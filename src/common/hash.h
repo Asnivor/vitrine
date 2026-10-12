@@ -11,7 +11,7 @@
 namespace vitrine {
 
 // 64-bit FNV-1a. Fast enough for per-frame video/audio fingerprints in run records and golden
-// tests, and trivially reproducible in any language (AIHawk's harness uses the same algorithm).
+// tests, and trivially reproducible in any language (the BizHawk-side test harness uses the same algorithm).
 // Not for security or content identity; use SHA-1 for firmware and media.
 class Fnv1a64 {
 public:

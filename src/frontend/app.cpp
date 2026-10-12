@@ -283,6 +283,8 @@ App::App(Options options)
                                                   [this](const std::filesystem::path& p) { play_movie(p); });
                                  },
                                  [this] { stop_movie(); },
+                                 [this] { record_video(); },
+                                 [this] { stop_video(); },
                                  SettingsScreen::Callbacks{
                                      [this](const std::string& page, const emu::SettingsValues& values) {
                                        if (page == "core" && session_) {
@@ -373,6 +375,13 @@ App::App(Options options)
 
 App::~App() {
   save_movie();
+  if (dumper_) {
+    try {
+      dumper_->finish();
+    } catch (const std::exception& e) {
+      SDL_Log("Vitrine: %s", e.what());
+    }
+  }
   save_config();
   session_.reset();
   host_input_.reset();
@@ -1077,21 +1086,7 @@ void App::play_movie(const std::filesystem::path& path) {
     }
     auto sync = emu::SettingsValues::from_json(factory->sync_schema(), movie.sync_settings);
     start_core(id, sync);
-    const auto movie_dir = path.parent_path();
-    const host::MediaResolver resolver = [movie_dir](const host::MediaEvent& e) -> std::optional<std::vector<std::uint8_t>> {
-      // Where it was recorded from, else next to the movie.
-      for (const auto& candidate : {std::filesystem::path(e.path), movie_dir / e.name}) {
-        std::error_code ec;
-        if (!candidate.empty() && std::filesystem::exists(candidate, ec)) {
-          const auto data = host::read_file(candidate);
-          std::vector<std::uint8_t> image(data.size());
-          std::memcpy(image.data(), data.data(), data.size());
-          return image;
-        }
-      }
-      return std::nullopt;
-    };
-    session_->start_playback(std::move(movie), resolver);
+    session_->start_playback(std::move(movie), host::file_media_resolver(path.parent_path()));
     movie_path_ = path;
     notify("Playing " + path.filename().string());
     set_state(State::Running);
@@ -1109,6 +1104,84 @@ void App::save_movie() {
     } catch (const std::exception& e) {
       notify(std::string("Could not save the movie: ") + e.what());
     }
+  }
+}
+
+emu::RunFlags App::frame_flags(bool render, bool audio) const {
+  return {.render_video = render || dumper_ != nullptr, .render_audio = audio || dumper_ != nullptr};
+}
+
+void App::dump_frame() {
+  if (!dumper_) {
+    return;
+  }
+  try {
+    dumper_->add(session_->core().video(), session_->core().audio(), session_->core().refresh_rate());
+  } catch (const std::exception& e) {
+    dumper_.reset();
+    ui_->set_video_active(false);
+    update_status();
+    notify(std::string("Video recording stopped: ") + e.what());
+  }
+}
+
+// BizHawk's "Record AVI/WAV": the extension picks the writer (ffmpeg for video containers).
+void App::record_video() {
+  if (!session_ || dumper_) {
+    return;
+  }
+  const auto stamp = std::format("{:%Y%m%d-%H%M}", std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
+  const auto start = data_dir("paths/videos", "videos") / (session_->factory().info().id + "-" + stamp + ".mkv");
+  dialogs_->save({{"Matroska video (ffmpeg)", "mkv"}, {"MP4 video (ffmpeg)", "mp4"}, {"PNG sequence + WAV", "png"},
+                  {"WAV audio only", "wav"}},
+                 start, [this](std::filesystem::path path) {
+                   if (!session_) {
+                     return;
+                   }
+                   if (path.extension().empty()) {
+                     path += ".mkv";
+                   }
+                   const auto ext = path.extension().string();
+                   try {
+                     if (ext == ".wav") {
+                       dumper_ = std::make_unique<host::AvDumper>(host::make_wav_writer(path));
+                     } else if (ext == ".png") {
+                       dumper_ = std::make_unique<host::AvDumper>(host::make_png_sequence_writer(path));
+                     } else {
+                       std::string ffmpeg = config_.get_string("paths/ffmpeg", "");
+                       if (ffmpeg.empty()) {
+                         ffmpeg = host::find_ffmpeg();
+                       }
+                       if (ffmpeg.empty()) {
+                         throw std::runtime_error("ffmpeg was not found. Install it (or set paths/ffmpeg in config.json), "
+                                                  "or record a .png sequence or .wav");
+                       }
+                       dumper_ = std::make_unique<host::AvDumper>(host::make_ffmpeg_writer(path, ffmpeg));
+                     }
+                     dump_path_ = path;
+                     ui_->set_video_active(true);
+                     notify("Recording video to " + path.filename().string());
+                     set_state(State::Running);
+                     update_status();
+                   } catch (const std::exception& e) {
+                     dumper_.reset();
+                     notify(std::string("Could not record video: ") + e.what());
+                   }
+                 });
+}
+
+void App::stop_video() {
+  if (!dumper_) {
+    return;
+  }
+  auto dumper = std::move(dumper_);
+  ui_->set_video_active(false);
+  update_status();
+  try {
+    dumper->finish();
+    notify(std::format("Video saved: {} ({} frames)", dump_path_.filename().string(), dumper->frames_written()));
+  } catch (const std::exception& e) {
+    notify(std::string("Could not finish the video: ") + e.what());
   }
 }
 
@@ -1229,6 +1302,7 @@ void App::stop_core() {
   if (session_ && session_->movie() != nullptr) {
     stop_movie();
   }
+  stop_video();
   save_config();
   lua_.reset();
   api_.reset();
@@ -1284,6 +1358,8 @@ void App::update_status() {
     ui_->set_status("Fast forward  ·  " + speed_settings_.get_string("fast_forward_speed") + "%");
   } else if (speed_settings_.get_bool("unthrottled")) {
     ui_->set_status("Unthrottled");
+  } else if (dumper_) {
+    ui_->set_status("Recording video");
   } else {
     ui_->set_status("");
   }
@@ -1309,7 +1385,8 @@ void App::run_frames(int count, bool with_audio, bool direct) {
       render = last || skip_counter_ >= static_cast<std::uint64_t>(skip);
     }
     skip_counter_ = render ? 0 : skip_counter_ + 1;
-    session_->run_frame(input, {.render_video = render, .render_audio = with_audio});
+    session_->run_frame(input, frame_flags(render, with_audio));
+    dump_frame();
     if (lua_) {
       lua_->after_frame();
     }
@@ -1351,10 +1428,12 @@ void App::run_unthrottled(Uint64 budget_ns) {
   const Uint64 start = SDL_GetTicksNS();
   int frames = 0;
   while (SDL_GetTicksNS() - start < budget_ns && frames < 1000) {
-    session_->run_frame(input_chain_.latch(host_state_), {.render_video = false, .render_audio = false});
+    session_->run_frame(input_chain_.latch(host_state_), frame_flags(false, false));
+    dump_frame();
     ++frames;
   }
-  session_->run_frame(input_chain_.latch(host_state_), {.render_video = true, .render_audio = false});
+  session_->run_frame(input_chain_.latch(host_state_), frame_flags(true, false));
+  dump_frame();
   frame_ready_ = true;
 }
 
@@ -1400,7 +1479,8 @@ void App::step_emulation() {
         time_debt_ = 0;
         break;
       }
-      session_->run_frame(input_chain_.latch(host_state_), {.render_video = i == due - 1, .render_audio = false});
+      session_->run_frame(input_chain_.latch(host_state_), frame_flags(i == due - 1, false));
+      dump_frame();
       frame_ready_ = true;
     }
     return;

@@ -7,7 +7,7 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 
 | Component | Upstream | Licence | Files in Vitrine |
 |---|---|---|---|
-| BizHawk / AIHawk (C# source, ported to C++) | AIHawk `src/` (BizHawk fork) | MIT, `Copyright (c) BizHawk team` (`licenses/BizHawk-MIT.txt`) | `src/host/audio_rate_controller.*` (SoundOutputProvider), `src/host/rewind/rewinder.*` (ZwinderBuffer design), `src/host/movie/input_log.*` (Bk2MnemonicLookup, Bk2 log format), `src/host/movie/movie_session.*` (MovieSession behaviour). ZXHawk/CPCHawk code is the user's own work. |
+| BizHawk (C# source, ported to C++) | BizHawk `src/` | MIT, `Copyright (c) BizHawk team` (`licenses/BizHawk-MIT.txt`) | `src/host/audio_rate_controller.*` (SoundOutputProvider), `src/host/rewind/rewinder.*` (ZwinderBuffer design), `src/host/movie/input_log.*` (Bk2MnemonicLookup, Bk2 log format), `src/host/movie/movie_session.*` (MovieSession behaviour). ZXHawk/CPCHawk code is the user's own work. |
 | RmlUi SDL3 platform layer and SDL_GPU renderer | RmlUi 6.3, `Backends/` (github.com/mikke89/RmlUi, tag `6.3`) | MIT (`external/rmlui_sdl_gpu/LICENSE.txt`) | `external/rmlui_sdl_gpu/**` |
 
 ## Shipped data files (not compiled into the program)

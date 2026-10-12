@@ -61,6 +61,7 @@ struct Ui::Impl {
   bool menu_button_visible = false;
   Uint64 menu_button_until = 0;
   bool movie_active = false;
+  bool video_active = false;
   Rml::String movie_badge;
   bool movie_recording = false;
   Uint64 toast_until = 0;
@@ -136,6 +137,13 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   if (auto ctor = s.context->CreateDataModel("overlay")) {
     ctor.Bind("system", &s.running_system);
     ctor.Bind("movie_active", &s.movie_active);
+    ctor.Bind("video_active", &s.video_active);
+    ctor.BindEventCallback("record_video", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.callbacks.record_video();
+    });
+    ctor.BindEventCallback("stop_video", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.callbacks.stop_video();
+    });
     ctor.BindEventCallback("media", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
       s.callbacks.open_media();
     });
@@ -269,6 +277,14 @@ void Ui::set_movie_active(bool active) {
   if (s.movie_active != active) {
     s.movie_active = active;
     s.overlay_model.DirtyVariable("movie_active");
+  }
+}
+
+void Ui::set_video_active(bool active) {
+  auto& s = *impl_;
+  if (s.video_active != active) {
+    s.video_active = active;
+    s.overlay_model.DirtyVariable("video_active");
   }
 }
 

@@ -9,6 +9,7 @@
 #include "host/rewind/rewinder.h"
 
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -35,6 +36,8 @@ struct InsertedMedia {
 // Finds a medium for movie playback: given a recorded event (name, path hint, SHA-1), returns its
 // bytes or nullopt. The caller checks the SHA-1.
 using MediaResolver = std::function<std::optional<std::vector<std::uint8_t>>(const MediaEvent& event)>;
+// Looks where each medium was recorded from, then beside the movie.
+[[nodiscard]] MediaResolver file_media_resolver(std::filesystem::path movie_dir);
 
 // The emulator minus the window: one running core plus everything the host layers around it.
 // Contains no UI, no GPU, no audio device and no threads, so the GUI, the headless CLI and tests

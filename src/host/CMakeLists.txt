@@ -8,6 +8,8 @@ find_package(miniz CONFIG REQUIRED)
 add_library(vitrine_host STATIC
   audio_rate_controller.cpp
   audio_rate_controller.h
+  avdump/av_dump.cpp
+  avdump/av_dump.h
   config.cpp
   config.h
   frame_digest.cpp

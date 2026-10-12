@@ -11,6 +11,7 @@
 #include "frontend/hotkeys.h"
 #include "frontend/presenter.h"
 #include "frontend/ui.h"
+#include "host/avdump/av_dump.h"
 #include "host/config.h"
 #include "host/input/input_chain.h"
 #include "host/session.h"
@@ -84,6 +85,11 @@ private:
   void stop_movie();
   void save_movie();
   void update_movie();
+  void record_video();
+  void stop_video();
+  // While recording video every frame is rendered with sound and handed to the dumper.
+  [[nodiscard]] emu::RunFlags frame_flags(bool render, bool audio) const;
+  void dump_frame();
   [[nodiscard]] std::filesystem::path data_dir(std::string_view key, std::string_view fallback) const;
   void open_settings();
   void process_capture(const host::HostInput& raw);
@@ -132,6 +138,8 @@ private:
   bool rewind_exhausted_noted_ = false;
   int current_slot_ = 1;
   std::filesystem::path movie_path_;
+  std::unique_ptr<host::AvDumper> dumper_;
+  std::filesystem::path dump_path_;
   Uint64 movie_saved_at_ = 0;
   bool frame_advance_pending_ = false;
   std::optional<Uint64> frame_advance_held_since_;  // set while the frame-advance hotkey is held

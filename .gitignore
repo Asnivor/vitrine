@@ -30,3 +30,6 @@ vcpkg_installed/
 *.State
 *.bak
 /runs/
+
+# Test media (games, disk and tape images): never committed
+/media/

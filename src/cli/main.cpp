@@ -10,6 +10,9 @@
 #include "common/hash.h"
 #include "common/version.h"
 #include "cores/registry.h"
+#include "host/avdump/av_dump.h"
+#include "host/input_generator.h"
+#include "host/movie/movie.h"
 #include "host/runner.h"
 #include "host/session.h"
 #include "host/state/savestate_file.h"
@@ -47,6 +50,7 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli run --core <id> [options]
   vitrine-cli verify-determinism --core <id> [options]
   vitrine-cli serve --core <id> [options]      remote control; frames run only on request
+  vitrine-cli play <movie.vtm> [options]        play a movie to its end (with --dump: render it)
 
 options:
   --sync key=value        set a sync setting (repeatable)
@@ -64,6 +68,12 @@ options:
   --address A             serve: address to listen on (default 127.0.0.1)
   --port N                serve: TCP port (default 47800; 0 picks a free one)
   --watchdog SECONDS      abort with exit code 4 if no frame completes for this long
+  --dump PATH             run/play: write the video and audio (.mkv/.mp4/... via ffmpeg,
+                          .png for a numbered PNG sequence plus .wav, .wav for audio only)
+  --dump-format F         auto|ffmpeg|png|wav (default auto: from the extension)
+  --ffmpeg PATH           the ffmpeg executable (default: found on the PATH)
+  --video-args "ARGS"     ffmpeg video codec options (default libx264 crf 16)
+  --audio-args "ARGS"     ffmpeg audio codec options (default flac)
 
 exit codes: 0 ok, 1 check failed, 2 usage error, 3 runtime error, 4 watchdog
 )";
@@ -89,6 +99,12 @@ struct Args {
   std::uint16_t port = 47800;
   std::uint64_t watchdog_seconds = 0;
   bool frames_given = false;
+  std::string movie;
+  std::string dump;
+  std::string dump_format = "auto";
+  std::string ffmpeg;
+  std::string video_args;
+  std::string audio_args;
 };
 
 std::uint64_t parse_u64(std::string_view option, std::string_view text) {
@@ -144,6 +160,18 @@ Args parse_args(int argc, char** argv) {
       args.state_text_path = value();
     } else if (opt == "--save-state") {
       args.save_state_path = value();
+    } else if (opt == "--dump") {
+      args.dump = value();
+    } else if (opt == "--dump-format") {
+      args.dump_format = value();
+    } else if (opt == "--ffmpeg") {
+      args.ffmpeg = value();
+    } else if (opt == "--video-args") {
+      args.video_args = value();
+    } else if (opt == "--audio-args") {
+      args.audio_args = value();
+    } else if (args.command == "play" && args.movie.empty() && !opt.starts_with("--")) {
+      args.movie = opt;
     } else {
       throw UsageError{"unknown option " + std::string(opt)};
     }
@@ -222,7 +250,7 @@ int cmd_list_cores() {
 }
 
 // Kills the process if no frame completes for the given time: a hung core must not hang a test run
-// (AIHawk needed an external script for this).
+// (BizHawk needs an external script for this).
 class Watchdog {
 public:
   explicit Watchdog(std::uint64_t seconds) : seconds_(seconds) {
@@ -283,7 +311,55 @@ void insert_media(host::Session& session, const std::vector<std::string>& media)
   }
 }
 
-int cmd_run_script(const Args& args, host::Session& session, Watchdog& watchdog) {
+std::unique_ptr<host::AvDumper> make_dumper(const Args& args) {
+  if (args.dump.empty()) {
+    return nullptr;
+  }
+  const std::filesystem::path path = args.dump;
+  std::string format = args.dump_format;
+  if (format == "auto") {
+    const auto ext = path.extension().string();
+    format = ext == ".wav" ? "wav" : ext == ".png" ? "png" : "ffmpeg";
+  }
+  if (format == "wav") {
+    return std::make_unique<host::AvDumper>(host::make_wav_writer(path));
+  }
+  if (format == "png") {
+    return std::make_unique<host::AvDumper>(host::make_png_sequence_writer(path));
+  }
+  if (format != "ffmpeg") {
+    throw UsageError{"--dump-format expects auto, ffmpeg, png or wav"};
+  }
+  const std::string ffmpeg = args.ffmpeg.empty() ? host::find_ffmpeg() : args.ffmpeg;
+  if (ffmpeg.empty()) {
+    throw std::runtime_error("ffmpeg was not found on the PATH (use --ffmpeg, or dump .png or .wav)");
+  }
+  if (args.video_args.empty() && args.audio_args.empty()) {
+    return std::make_unique<host::AvDumper>(host::make_ffmpeg_writer(path, ffmpeg));
+  }
+  return std::make_unique<host::AvDumper>(host::make_ffmpeg_writer(
+      path, ffmpeg, args.video_args.empty() ? "-c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p" : args.video_args,
+      args.audio_args.empty() ? "-c:a flac" : args.audio_args));
+}
+
+void dump_frame(host::AvDumper* dumper, host::Session& session) {
+  if (dumper != nullptr) {
+    dumper->add(session.core().video(), session.core().audio(), session.core().refresh_rate());
+  }
+}
+
+void finish_dump(host::AvDumper* dumper, const Args& args) {
+  if (dumper == nullptr) {
+    return;
+  }
+  dumper->finish();
+  std::printf("dumped      %s: %llu video frames (%llu duplicated, %llu dropped)\n", args.dump.c_str(),
+              static_cast<unsigned long long>(dumper->frames_written()),
+              static_cast<unsigned long long>(dumper->frames_duplicated()),
+              static_cast<unsigned long long>(dumper->frames_dropped()));
+}
+
+int cmd_run_script(const Args& args, host::Session& session, Watchdog& watchdog, host::AvDumper* dumper) {
   host::InputChain input(session.controller());
   automation::Api api(session, input);
   automation::LuaHost lua(api, [](std::string_view line) { std::printf("%.*s\n", static_cast<int>(line.size()), line.data()); });
@@ -301,6 +377,7 @@ int cmd_run_script(const Args& args, host::Session& session, Watchdog& watchdog)
     }
     lua.before_frame();
     session.run_frame(input.latch_overrides_only());
+    dump_frame(dumper, session);
     watchdog.tick();
     ++frames;
     lua.after_frame();
@@ -349,12 +426,35 @@ int cmd_run(const Args& args) {
                         make_values(factory.settings_schema(), args.settings));
   insert_media(session, args.media);
   Watchdog watchdog(args.watchdog_seconds);
+  const auto dumper = make_dumper(args);
   if (!args.script.empty()) {
-    const int code = cmd_run_script(args, session, watchdog);
+    const int code = cmd_run_script(args, session, watchdog, dumper.get());
+    finish_dump(dumper.get(), args);
     if (!args.save_state_path.empty()) {
       host::save_state_file(session, args.save_state_path);
     }
     return code;
+  }
+  if (dumper) {
+    // Dumping runs frame by frame here rather than through host::run.
+    std::optional<host::RandomInput> random;
+    if (args.input_seed) {
+      random.emplace(session.controller(), *args.input_seed);
+    }
+    auto input = session.make_input();
+    for (std::uint64_t i = 0; i < args.frames; ++i) {
+      if (random) {
+        random->fill(input, session.core().counters().frame);
+      }
+      session.run_frame(input);
+      dump_frame(dumper.get(), session);
+      watchdog.tick();
+    }
+    finish_dump(dumper.get(), args);
+    if (!args.save_state_path.empty()) {
+      host::save_state_file(session, args.save_state_path);
+    }
+    return kExitOk;
   }
   host::RunOptions options;
   options.frames = args.frames;
@@ -377,6 +477,47 @@ int cmd_run(const Args& args) {
   if (!args.state_text_path.empty()) {
     write_file(args.state_text_path, session.dump_state_text());
   }
+  if (!args.save_state_path.empty()) {
+    host::save_state_file(session, args.save_state_path);
+  }
+  return kExitOk;
+}
+
+int cmd_play(const Args& args) {
+  if (args.movie.empty()) {
+    throw UsageError{"play needs a movie file"};
+  }
+  const std::filesystem::path path = args.movie;
+  host::Movie movie = host::Movie::load(path);
+  const std::string core = movie.header("Core");
+  const std::string id = core.starts_with("Vitrine.") ? core.substr(8) : core;
+  const auto* factory = cores::find_core(id);
+  if (factory == nullptr) {
+    throw std::runtime_error("this movie is for a machine Vitrine doesn't have (" + core + ")");
+  }
+  host::Session session(*factory, emu::SettingsValues::from_json(factory->sync_schema(), movie.sync_settings),
+                        make_values(factory->settings_schema(), args.settings));
+  const auto length = movie.frames.size();
+  session.start_playback(std::move(movie), host::file_media_resolver(path.parent_path()));
+  Watchdog watchdog(args.watchdog_seconds);
+  const auto dumper = make_dumper(args);
+  const std::uint64_t limit = args.frames_given ? args.frames : ~std::uint64_t{0};
+  std::uint64_t frames = 0;
+  // Playback supplies the input; the frame given here is ignored while the movie plays.
+  const auto input = session.make_input();
+  while (frames < limit) {
+    session.run_frame(input);
+    dump_frame(dumper.get(), session);
+    watchdog.tick();
+    ++frames;
+    if (session.take_movie_ended()) {
+      break;
+    }
+  }
+  finish_dump(dumper.get(), args);
+  std::printf("played      %llu of %llu frames\n", static_cast<unsigned long long>(frames),
+              static_cast<unsigned long long>(length));
+  std::printf("final       %s\n", to_hex(session.digest().video).c_str());
   if (!args.save_state_path.empty()) {
     host::save_state_file(session, args.save_state_path);
   }
@@ -421,6 +562,9 @@ int main(int argc, char** argv) {
     }
     if (args.command == "serve") {
       return cmd_serve(args);
+    }
+    if (args.command == "play") {
+      return cmd_play(args);
     }
     throw UsageError{"unknown command '" + args.command + "'"};
   } catch (const UsageError& e) {

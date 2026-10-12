@@ -21,6 +21,8 @@
     <div class="item" data-if="!movie_active" data-event-click="record_here()">Record movie from here</div>
     <div class="item" data-event-click="play_movie()">Play movie…</div>
     <div class="item" data-if="movie_active" data-event-click="stop_movie()">Stop movie</div>
+    <div class="item" data-if="!video_active" data-event-click="record_video()">Record video…</div>
+    <div class="item" data-if="video_active" data-event-click="stop_video()">Stop video</div>
     <div class="sep"/>
     <div class="item" data-event-click="view()">View</div>
     <div class="item" data-event-click="speed()">Speed</div>

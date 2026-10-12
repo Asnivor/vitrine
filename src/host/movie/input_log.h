@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: AIHawk src/BizHawk.Emulation.Common/Base Implementations/Bk2MnemonicLookup.cs and
+// Derived from: BizHawk src/BizHawk.Emulation.Common/Base Implementations/Bk2MnemonicLookup.cs and
 //               src/BizHawk.Client.Common/movie/bk2/Bk2LogEntryGenerator.cs, Bk2Controller.cs
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

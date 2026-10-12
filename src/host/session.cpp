@@ -5,11 +5,28 @@
 
 #include "common/sha1.h"
 #include "common/version.h"
+#include "host/state/savestate_file.h"
 
+#include <cstring>
 #include <format>
 #include <stdexcept>
 
 namespace vitrine::host {
+
+MediaResolver file_media_resolver(std::filesystem::path movie_dir) {
+  return [movie_dir = std::move(movie_dir)](const MediaEvent& e) -> std::optional<std::vector<std::uint8_t>> {
+    for (const auto& candidate : {std::filesystem::path(e.path), movie_dir / e.name}) {
+      std::error_code ec;
+      if (!candidate.empty() && std::filesystem::exists(candidate, ec)) {
+        const auto data = read_file(candidate);
+        std::vector<std::uint8_t> image(data.size());
+        std::memcpy(image.data(), data.data(), data.size());
+        return image;
+      }
+    }
+    return std::nullopt;
+  };
+}
 
 namespace {
 

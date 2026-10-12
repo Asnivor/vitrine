@@ -36,6 +36,8 @@ public:
     std::function<void(bool from_power_on)> record_movie;
     std::function<void()> play_movie;
     std::function<void()> stop_movie;
+    std::function<void()> record_video;
+    std::function<void()> stop_video;
     SettingsScreen::Callbacks settings;
     StatesScreen::Callbacks states;
     MediaScreen::Callbacks media;
@@ -68,6 +70,8 @@ public:
   // Movie items in the pause menu, and the REC / PLAY badge in the HUD (empty text hides it).
   void set_movie_active(bool active);
   void set_movie_badge(const std::string& text, bool recording);
+  // The video-recording items in the pause menu.
+  void set_video_active(bool active);
   // True while a screen over the pause menu (settings, states) is open.
   [[nodiscard]] bool sub_screen_open() const;
 

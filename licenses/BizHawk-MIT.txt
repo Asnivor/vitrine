@@ -1,4 +1,4 @@
-Applies to the parts of Vitrine derived from BizHawk / AIHawk source (see THIRD-PARTY-NOTICES.md).
+Applies to the parts of Vitrine derived from BizHawk source (see THIRD-PARTY-NOTICES.md).
 
 MIT License
 

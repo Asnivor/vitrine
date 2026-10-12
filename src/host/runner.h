@@ -52,7 +52,7 @@ struct DeterminismReport {
   std::string detail;
 };
 
-// AIHawk's core-health check, extended. With the same seeded input on every pass:
+// BizHawk's core-health check, extended. With the same seeded input on every pass:
 //  1. replay: run 0..N saving a state at N/2, reload it and replay N/2..N - every frame must match;
 //  2. power-on: a second fresh session must match the first frame for frame;
 //  3. save/load round trip: the state saved after reloading must equal the original bytes.
