@@ -1,0 +1,347 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/storage/tape/deck/tape_deck.h"
+#include "devices/storage/tape/formats/tape_formats.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cctype>
+#include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <vector>
+
+using namespace vitrine::devices;
+
+namespace {
+
+// A ROM-saved block: flag, payload, XOR checksum.
+std::vector<std::uint8_t> rom_block(std::uint8_t flag, const std::vector<std::uint8_t>& payload) {
+  std::vector<std::uint8_t> b{flag};
+  b.insert(b.end(), payload.begin(), payload.end());
+  std::uint8_t x = 0;
+  for (const auto v : b) {
+    x ^= v;
+  }
+  b.push_back(x);
+  return b;
+}
+
+std::vector<std::uint8_t> make_tap(const std::vector<std::vector<std::uint8_t>>& blocks) {
+  std::vector<std::uint8_t> tap;
+  for (const auto& b : blocks) {
+    tap.push_back(static_cast<std::uint8_t>(b.size()));
+    tap.push_back(static_cast<std::uint8_t>(b.size() >> 8));
+    tap.insert(tap.end(), b.begin(), b.end());
+  }
+  return tap;
+}
+
+std::vector<std::uint8_t> tzx_header() { return {'Z', 'X', 'T', 'a', 'p', 'e', '!', 0x1A, 1, 20}; }
+
+void put16(std::vector<std::uint8_t>& v, int x) {
+  v.push_back(static_cast<std::uint8_t>(x));
+  v.push_back(static_cast<std::uint8_t>(x >> 8));
+}
+
+void put32(std::vector<std::uint8_t>& v, std::uint32_t x) {
+  put16(v, static_cast<int>(x & 0xFFFF));
+  put16(v, static_cast<int>(x >> 16));
+}
+
+// A machine whose only job is a cycle counter.
+class FakeHost final : public TapeHost {
+public:
+  std::int64_t cycles = 0;
+  int stops = 0;
+  [[nodiscard]] std::int64_t total_cycles() const override { return cycles; }
+  void notify_stopped_auto() override { ++stops; }
+};
+
+// Plays the tape through a deck, sampling the EAR line every 16 cycles like a loader polling the
+// port, and decodes ROM-format bytes from the edge timings: a pilot, two syncs, then two equal
+// half-periods per bit (855 for 0, 1710 for 1).
+std::vector<std::vector<std::uint8_t>> load_like_the_rom(TapeDeck& deck, FakeHost& host, std::int64_t max_cycles) {
+  std::vector<std::vector<std::uint8_t>> out;
+  std::vector<int> halves;
+  bool last = deck.ear_bit(host.cycles);
+  std::int64_t last_edge = host.cycles;
+  auto flush = [&] {
+    // find the sync (a half period under 1000 after pilot pulses), then bits
+    std::size_t i = 0;
+    while (i < halves.size() && halves[i] > 1500) {
+      ++i;
+    }
+    i += 2;  // two sync pulses
+    std::vector<std::uint8_t> bytes;
+    int bitn = 0;
+    std::uint8_t cur = 0;
+    for (; i + 1 < halves.size(); i += 2) {
+      const int h = halves[i];
+      if (h > 2500) {
+        break;
+      }
+      cur = static_cast<std::uint8_t>((cur << 1) | (h > 1280 ? 1 : 0));
+      if (++bitn == 8) {
+        bytes.push_back(cur);
+        bitn = 0;
+        cur = 0;
+      }
+    }
+    if (!bytes.empty()) {
+      out.push_back(bytes);
+    }
+    halves.clear();
+  };
+  while (host.cycles < max_cycles && deck.playing()) {
+    host.cycles += 16;
+    const bool now = deck.ear_bit(host.cycles);
+    if (now != last) {
+      const int h = static_cast<int>(host.cycles - last_edge);
+      last_edge = host.cycles;
+      last = now;
+      if (h > 100000) {
+        flush();  // a pause: the block is over
+      } else {
+        halves.push_back(h);
+      }
+    }
+  }
+  flush();
+  return out;
+}
+
+} // namespace
+
+TEST_CASE("TAP blocks become ROM-timed pulses", "[tape]") {
+  const auto header = rom_block(0x00, {0x03, 'h', 'e', 'l', 'l', 'o', ' ', ' ', ' ', ' ', ' ', 0x10, 0x00, 0x00, 0x80, 0x00, 0x80});
+  const auto data = rom_block(0xFF, {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16});
+  const auto blocks = read_tap(make_tap({header, data}));
+  REQUIRE(blocks.size() == 2);
+  // pilot, 2 syncs, 16 pulses per byte, then the pause (2)
+  CHECK(blocks[0].periods.size() == 8063 + 2 + header.size() * 16 + 2);
+  CHECK(blocks[1].periods.size() == 3223 + 2 + data.size() * 16 + 2);
+  CHECK(blocks[0].periods[0] == 2168);
+  CHECK(blocks[0].periods[8063] == 667);
+  CHECK(blocks[0].periods[8064] == 735);
+  CHECK(blocks[1].data == data);
+}
+
+TEST_CASE("A TZX standard block matches the TAP encoding", "[tape]") {
+  const auto data = rom_block(0xFF, {0xAA, 0x55, 0x00, 0xFF});
+  auto tzx = tzx_header();
+  tzx.push_back(0x10);
+  put16(tzx, 1000);
+  put16(tzx, static_cast<int>(data.size()));
+  tzx.insert(tzx.end(), data.begin(), data.end());
+  const auto from_tzx = read_tzx(tzx);
+  const auto from_tap = read_tap(make_tap({data}));
+  REQUIRE(from_tzx.size() == 2);  // the block plus the closing pause
+  // Same pilot, sync and data pulses (the pause is encoded differently).
+  const std::size_t body = 3223 + 2 + data.size() * 16;
+  REQUIRE(from_tzx[0].periods.size() >= body);
+  CHECK(std::equal(from_tap[0].periods.begin(), from_tap[0].periods.begin() + static_cast<std::ptrdiff_t>(body),
+                   from_tzx[0].periods.begin()));
+  CHECK(from_tzx[0].block_id == 0x10);
+  CHECK(from_tzx.back().type == TapeBlockType::PauseOrStop);
+}
+
+TEST_CASE("TZX loops and jumps are expanded into a linear tape", "[tape]") {
+  auto tzx = tzx_header();
+  // loop 3 { pure tone 10 x 500 } ; jump +2 (skips the next) ; tone 7 x 600 ; tone 5 x 700
+  tzx.push_back(0x24);
+  put16(tzx, 3);
+  tzx.push_back(0x12);
+  put16(tzx, 500);
+  put16(tzx, 10);
+  tzx.push_back(0x25);
+  tzx.push_back(0x23);
+  put16(tzx, 2);
+  tzx.push_back(0x12);
+  put16(tzx, 600);
+  put16(tzx, 7);
+  tzx.push_back(0x12);
+  put16(tzx, 700);
+  put16(tzx, 5);
+  const auto blocks = read_tzx(tzx);
+  std::vector<int> tones;
+  for (const auto& b : blocks) {
+    if (b.type == TapeBlockType::PureTone) {
+      tones.push_back(b.periods.front());
+    }
+  }
+  CHECK(tones == std::vector<int>{500, 500, 500, 700});
+}
+
+TEST_CASE("TZX generalized data block emits its symbols", "[tape]") {
+  auto tzx = tzx_header();
+  // pilot: 1 symbol (one 1000-pulse) x 4; data: 2 symbols (0: 2x300, 1: 2x600), 8 symbols from 0xA5
+  std::vector<std::uint8_t> body;
+  put16(body, 0);         // pause
+  put32(body, 1);         // TOTP
+  body.push_back(1);      // NPP
+  body.push_back(1);      // ASP
+  put32(body, 8);         // TOTD
+  body.push_back(2);      // NPD
+  body.push_back(2);      // ASD
+  body.push_back(0);      // pilot symdef: flags
+  put16(body, 1000);
+  body.push_back(0);      // PRLE: symbol 0
+  put16(body, 4);         // x4
+  body.push_back(0);      // data symdef 0
+  put16(body, 300);
+  put16(body, 300);
+  body.push_back(0);      // data symdef 1
+  put16(body, 600);
+  put16(body, 600);
+  body.push_back(0xA5);   // the data stream
+  tzx.push_back(0x19);
+  put32(tzx, static_cast<std::uint32_t>(body.size()));
+  tzx.insert(tzx.end(), body.begin(), body.end());
+  const auto blocks = read_tzx(tzx);
+  REQUIRE(blocks.size() == 2);
+  // 0xA5 = 1010 0101
+  const std::vector<int> want{1000, 1000, 1000, 1000, 600, 600, 300, 300, 600, 600, 300, 300,
+                              300,  300,  600,  600,  300, 300, 600, 600};
+  CHECK(blocks[0].periods == want);
+}
+
+TEST_CASE("The deck plays a tape back to the bytes it holds", "[tape]") {
+  const auto header = rom_block(0x00, {0x03, 'v', 'i', 't', 'r', 'i', 'n', 'e', ' ', ' ', ' ', 0x04, 0x00, 0x00, 0x80, 0x00, 0x80});
+  const auto data = rom_block(0xFF, {0xDE, 0xAD, 0xBE, 0xEF});
+  FakeHost host;
+  TapeDeck deck(host, 1.0);
+  deck.load(read_tap(make_tap({header, data})));
+  deck.play();
+  const auto got = load_like_the_rom(deck, host, 3'500'000LL * 30);
+  REQUIRE(got.size() == 2);
+  CHECK(got[0] == header);
+  CHECK(got[1] == data);
+  // Played to the end, the deck rewinds and stops.
+  CHECK_FALSE(deck.playing());
+  CHECK(deck.current_block() == 0);
+}
+
+TEST_CASE("A deck resumes from where its motor stopped", "[tape]") {
+  const auto data = rom_block(0xFF, {1, 2, 3});
+  FakeHost host;
+  TapeDeck deck(host, 1.0);
+  deck.load(read_tap(make_tap({data})));
+  deck.play();
+  host.cycles += 2168 * 1000;
+  deck.ear_bit(host.cycles);
+  const int pos = deck.position();
+  CHECK(pos > 900);
+  deck.stop(false);
+  host.cycles += 1'000'000;  // the motor is off: time passes, the tape doesn't move
+  deck.play();
+  CHECK(deck.position() == pos);
+}
+
+TEST_CASE("A deck state round-trips", "[tape]") {
+  const auto data = rom_block(0xFF, {9, 8, 7});
+  FakeHost host;
+  TapeDeck deck(host, 1.0);
+  deck.load(read_tap(make_tap({data})));
+  deck.play();
+  host.cycles += 123456;
+  deck.ear_bit(host.cycles);
+  std::vector<std::byte> state;
+  auto w = vitrine::emu::StateArchive::writer(state);
+  deck.sync_state(w);
+  TapeDeck other(host, 1.0);
+  other.load(read_tap(make_tap({data})));
+  auto r = vitrine::emu::StateArchive::reader(state);
+  other.sync_state(r);
+  CHECK(other.playing());
+  CHECK(other.position() == deck.position());
+  host.cycles += 50000;
+  CHECK(other.ear_bit(host.cycles) == deck.ear_bit(host.cycles));
+  CHECK(other.position() == deck.position());
+}
+
+TEST_CASE("CSW v1 and a WAV of the same signal decode to the same pulses", "[tape]") {
+  // 44.1 kHz; pulses of 10, 20, 10, 40 samples.
+  const std::vector<int> pulses{10, 20, 10, 40, 20, 20, 10, 30};
+  std::vector<std::uint8_t> csw{'C', 'o', 'm', 'p', 'r', 'e', 's', 's', 'e', 'd', ' ', 'S', 'q', 'u', 'a', 'r', 'e', ' ', 'W', 'a', 'v', 'e', 0x1A, 1, 1};
+  put16(csw, 44100);
+  csw.push_back(1);  // RLE
+  csw.push_back(0);  // flags
+  csw.insert(csw.end(), {0, 0, 0});
+  for (const int p : pulses) {
+    csw.push_back(static_cast<std::uint8_t>(p));
+  }
+  const auto c = read_csw(csw);
+  REQUIRE(c.size() == 1);
+  REQUIRE(c[0].periods.size() == pulses.size() + 1);
+  CHECK(c[0].periods[0] == 10 * ((69888 * 50) / 44100));
+
+  // The same pulses as a 16-bit mono WAV (with leading silence-free square wave).
+  std::vector<std::uint8_t> wav{'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E', 'f', 'm', 't', ' '};
+  put32(wav, 16);
+  put16(wav, 1);
+  put16(wav, 1);
+  put32(wav, 44100);
+  put32(wav, 44100 * 2);
+  put16(wav, 2);
+  put16(wav, 16);
+  std::vector<std::int16_t> samples;
+  bool high = false;
+  for (int rep = 0; rep < 50; ++rep) {
+    for (const int p : pulses) {
+      high = !high;
+      samples.insert(samples.end(), static_cast<std::size_t>(p), static_cast<std::int16_t>(high ? 20000 : -20000));
+    }
+  }
+  wav.insert(wav.end(), {'d', 'a', 't', 'a'});
+  put32(wav, static_cast<std::uint32_t>(samples.size() * 2));
+  for (const auto s : samples) {
+    put16(wav, s);
+  }
+  const auto w = read_wav(wav);
+  REQUIRE(w.size() == 1);
+  // After the trackers settle, every pulse is one of the lengths in T-states (within a sample), and
+  // any run of eight is the whole pattern.
+  const double sample = 3'500'000.0 / 44100.0;
+  const auto& per = w[0].periods;
+  REQUIRE(per.size() > 300);
+  for (std::size_t i = 100; i < 300; ++i) {
+    const double n = per[i] / sample;
+    CHECK(std::abs(n - std::round(n / 10) * 10) < 1.01);
+    double run = 0;
+    for (std::size_t k = 0; k < pulses.size(); ++k) {
+      run += per[i + k];
+    }
+    CHECK(std::abs(run / sample - 160) < 1.01);
+  }
+}
+
+TEST_CASE("Real tapes in tests/data/local parse", "[tape][local]") {
+  const auto dir = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/tapes";
+  std::error_code ec;
+  if (!std::filesystem::is_directory(dir, ec)) {
+    SKIP("no local tapes");
+  }
+  int n = 0;
+  for (const auto& e : std::filesystem::recursive_directory_iterator(dir)) {
+    auto ext = e.path().extension().string();
+    for (auto& ch : ext) {
+      ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    }
+    if (ext != ".tzx" && ext != ".tap" && ext != ".pzx" && ext != ".csw" && ext != ".cdt") {
+      continue;
+    }
+    std::ifstream in(e.path(), std::ios::binary);
+    const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), {});
+    INFO(e.path().string());
+    std::vector<TapeBlock> blocks;
+    CHECK_NOTHROW(blocks = read_tape(bytes));
+    CHECK_FALSE(blocks.empty());
+    ++n;
+  }
+  INFO(n << " tapes");
+  CHECK(n >= 0);
+}

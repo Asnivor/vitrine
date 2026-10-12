@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
+// Copyright (c) BizHawk team
+// Derived from: BizHawk src/BizHawk.Emulation.Cores/Tapes/WavTapeDecoder.cs
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+
+// A tape recording as audio: sliced into pulses with an adaptive threshold (DC tracking, a decaying
+// peak and hysteresis), so a real recording's drift and level changes along the tape don't matter.
+
+#include "devices/storage/tape/formats/tape_formats.h"
+
+#include <algorithm>
+#include <bit>
+#include <cmath>
+#include <cstring>
+
+namespace vitrine::devices {
+
+namespace {
+
+constexpr double kTStatesPerSecond = 3'500'000.0;
+
+double read_sample(std::span<const std::uint8_t> d, std::size_t i, int bits, bool is_float) {
+  if (is_float) {
+    std::uint32_t raw = d[i] | (d[i + 1] << 8) | (d[i + 2] << 16) | (static_cast<std::uint32_t>(d[i + 3]) << 24);
+    return std::bit_cast<float>(raw);
+  }
+  switch (bits) {
+  case 8: return (d[i] - 128) / 128.0;
+  case 16: return static_cast<std::int16_t>(d[i] | (d[i + 1] << 8)) / 32768.0;
+  case 24: return static_cast<std::int32_t>((d[i] << 8) | (d[i + 1] << 16) | (static_cast<std::uint32_t>(d[i + 2]) << 24)) / 2147483648.0;
+  default:
+    return static_cast<std::int32_t>(d[i] | (d[i + 1] << 8) | (d[i + 2] << 16) | (static_cast<std::uint32_t>(d[i + 3]) << 24)) / 2147483648.0;
+  }
+}
+
+} // namespace
+
+bool is_wav(std::span<const std::uint8_t> data) {
+  return data.size() >= 12 && std::memcmp(data.data(), "RIFF", 4) == 0 && std::memcmp(data.data() + 8, "WAVE", 4) == 0;
+}
+
+std::vector<TapeBlock> read_wav(std::span<const std::uint8_t> data) {
+  using namespace tape_detail;
+  if (!is_wav(data)) {
+    throw TapeFormatError("this is not a WAV file");
+  }
+  int format = 0, channels = 0, sample_rate = 0, bits = 0;
+  std::size_t data_start = 0, data_length = 0;
+  bool have_data = false;
+  for (std::size_t pos = 12; pos + 8 <= data.size();) {
+    const auto id = ascii(data, pos, 4);
+    const auto size = int32(data, pos + 4);
+    const std::size_t body = pos + 8;
+    if (size < 0 || body > data.size()) {
+      break;
+    }
+    if (id == "fmt " && body + 16 <= data.size()) {
+      format = word(data, body);
+      channels = word(data, body + 2);
+      sample_rate = int32(data, body + 4);
+      bits = word(data, body + 14);
+      // WAVE_FORMAT_EXTENSIBLE: the real format is in its sub-format GUID's first two bytes.
+      if (format == 0xFFFE && size >= 26 && body + 26 <= data.size()) {
+        format = word(data, body + 24);
+      }
+    } else if (id == "data") {
+      data_start = body;
+      data_length = std::min(static_cast<std::size_t>(size), data.size() - body);
+      have_data = true;
+      break;
+    }
+    pos = body + static_cast<std::size_t>(size) + static_cast<std::size_t>(size & 1);
+  }
+  if (!have_data || channels <= 0 || sample_rate <= 0) {
+    throw TapeFormatError("the WAV file has no usable format or data");
+  }
+  const bool is_float = format == 3;
+  if (!is_float && format != 1) {
+    throw TapeFormatError("unsupported WAV encoding " + std::to_string(format));
+  }
+  if (is_float ? bits != 32 : (bits != 8 && bits != 16 && bits != 24 && bits != 32)) {
+    throw TapeFormatError("unsupported WAV sample size " + std::to_string(bits));
+  }
+  const auto bytes_per_sample = static_cast<std::size_t>(bits / 8);
+  const auto frame_bytes = bytes_per_sample * static_cast<std::size_t>(channels);
+  const std::size_t frames = data_length / frame_bytes;
+  const double tstates_per_sample = kTStatesPerSecond / sample_rate;
+  // DC tracking over ~20 ms (far longer than any tape pulse); the peak decays over ~50 ms.
+  const double dc_alpha = 1.0 / (sample_rate * 0.02);
+  const double peak_decay = std::exp(-1.0 / (sample_rate * 0.05));
+
+  auto mono = [&](std::size_t f) {
+    double sum = 0;
+    const std::size_t at = data_start + f * frame_bytes;
+    for (int c = 0; c < channels; ++c) {
+      sum += read_sample(data, at + static_cast<std::size_t>(c) * bytes_per_sample, bits, is_float);
+    }
+    return sum / channels;
+  };
+
+  // The recording's overall level, so the hysteresis never shrinks to the hiss through a long
+  // silent leader.
+  double floor = 0;
+  {
+    double dc0 = 0;
+    for (std::size_t f = 0; f < frames; ++f) {
+      const double s = mono(f);
+      if (f == 0) {
+        dc0 = s;
+      }
+      dc0 += (s - dc0) * dc_alpha;
+      floor = std::max(floor, std::abs(s - dc0));
+    }
+    floor *= 0.15;
+  }
+
+  TapeBlock t;
+  t.type = TapeBlockType::WavRecording;
+  t.set_block_id(0);
+  double dc = 0, peak = 0, since = 0;
+  bool level = false;
+  for (std::size_t f = 0; f < frames; ++f) {
+    const double s = mono(f);
+    if (f == 0) {
+      dc = s;
+    }
+    dc += (s - dc) * dc_alpha;
+    const double v = s - dc;
+    const double mag = std::abs(v);
+    peak = mag > peak ? mag : peak * peak_decay;
+    since += tstates_per_sample;
+    // A tenth of the recent peak either side of zero, and never less than the floor.
+    const double band = std::max(peak * 0.1, floor);
+    const bool flip = level ? v < -band : v > band;
+    if (flip && peak > 1e-4) {
+      t.add_period(static_cast<int>(std::nearbyint(since)), level);
+      level = !level;
+      since = 0;
+    }
+  }
+  // A tenth of a second of silence at the final level.
+  t.add_period(static_cast<int>(std::nearbyint(since + kTStatesPerSecond / 10)), level);
+  std::vector<TapeBlock> blocks;
+  blocks.push_back(std::move(t));
+  return blocks;
+}
+
+} // namespace vitrine::devices

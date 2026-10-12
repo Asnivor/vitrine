@@ -117,7 +117,7 @@ TEST_CASE("A sound savestate continues the output bit for bit", "[sound]") {
   auto make = [](StereoSynth& synth, Ay3891x& ay, OneBitBeeper& beeper) {
     synth.set_rates(kClock, 48000);
     ay.init(1'773'400, 3'500'000, kFrame);
-    for (const auto [r, v] : {std::pair{7, 0x30}, {8, 0x0C}, {9, 0x10}, {11, 0x40}, {13, 0x0E}}) {
+    for (const auto& [r, v] : {std::pair{7, 0x30}, {8, 0x0C}, {9, 0x10}, {11, 0x40}, {13, 0x0E}}) {
       ay.select_register(r);
       ay.write(v);
     }

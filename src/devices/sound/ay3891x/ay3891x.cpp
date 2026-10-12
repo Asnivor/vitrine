@@ -44,7 +44,7 @@ constexpr std::array<std::uint32_t, 32> kAyVolumes{
 std::array<std::uint32_t, 32> ym_volumes() {
   std::array<std::uint32_t, 32> t{};
   for (int n = 1; n < 32; ++n) {
-    t[static_cast<std::size_t>(n)] = static_cast<std::uint32_t>(std::lround(65535.0 * std::pow(10.0, -1.5 * (31 - n) / 20.0)));
+    t[static_cast<std::size_t>(n)] = static_cast<std::uint32_t>(std::nearbyint(65535.0 * std::pow(10.0, -1.5 * (31 - n) / 20.0)));
   }
   return t;
 }
@@ -55,7 +55,7 @@ void Ay3891x::init(int chip_clock_hz, int host_clock_hz, int frame_length) {
   frame_length_ = frame_length;
   // The tone and noise generators run at the base-tick rate, clock / 8 (/16 with the YM's /SEL low).
   const double base_tick_rate = chip_clock_hz / (half_clock_ ? 16.0 : 8.0);
-  base_ticks_per_frame_ = static_cast<int>(std::lround(base_tick_rate * frame_length / static_cast<double>(host_clock_hz)));
+  base_ticks_per_frame_ = static_cast<int>(std::nearbyint(base_tick_rate * frame_length / static_cast<double>(host_clock_hz)));
   rebuild_volume_tables();
   reset();
 }
