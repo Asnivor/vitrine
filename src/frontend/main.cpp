@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "frontend/app.h"
+#include "frontend/file_dialogs.h"
 
 #include <SDL3/SDL_main.h>
 
@@ -16,6 +17,7 @@ namespace {
 // Options for development and automated screenshots:
 //   --core <id>       start that core directly instead of showing the launcher
 //   --pause-at <N>    open the pause overlay once the machine reaches frame N
+//   --lua <script.lua>   run a Lua script alongside the machine (client.exit() closes Vitrine)
 //   --pause-screen settings[:<tab>] | view | states:save | states:load
 //                     ...and open that screen over the pause menu
 vitrine::frontend::App::Options parse_options(int argc, char** argv) {
@@ -28,6 +30,8 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
     const std::string_view value = argv[++i];
     if (arg == "--core") {
       options.core = value;
+    } else if (arg == "--lua") {
+      options.lua_script = vitrine::frontend::path_from_utf8(std::string(value).c_str());
     } else if (arg == "--pause-screen") {
       options.pause_screen = value;
     } else if (arg == "--pause-at") {

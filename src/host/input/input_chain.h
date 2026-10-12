@@ -10,6 +10,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace vitrine::host {
@@ -28,6 +29,8 @@ public:
   void set_bindings(const std::map<std::string, std::string>& bindings);
   // Every control, "" for an unbound one (so "unbound" survives a save/load over core defaults).
   [[nodiscard]] std::map<std::string, std::string> bindings() const;
+  // Every host input name bound to some control (for hotkey/machine priority).
+  [[nodiscard]] std::unordered_set<std::string> bound_names() const;
   // Rebinds one control (empty text unbinds it). Returns false for an unknown control.
   bool set_binding(const std::string& control, const std::string& text);
 

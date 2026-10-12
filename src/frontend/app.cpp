@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <array>
+#include <unordered_set>
 #include <cctype>
 #include <chrono>
 #include <cstdio>
@@ -88,6 +89,11 @@ const emu::SettingsSchema& host_schema() {
   static const emu::SettingsSchema schema = [] {
     emu::SettingsSchema s;
     s.add_int("volume", "Volume", "Output volume, 0 to 100.", 100, 0, 100);
+    s.add_enum("input_priority", "Input priority",
+               "When a key is both a hotkey and a machine control. Hotkeys first: the hotkey wins. Machine "
+               "first: the machine gets it and the hotkey is ignored. Both: both get it. Scroll Lock cycles "
+               "this.",
+               "hotkeys", {{"hotkeys", "Hotkeys first"}, {"machine", "Machine first"}, {"both", "Both"}});
     s.add_int("audio_buffer_ms", "Audio buffer (ms)",
               "Lower is more responsive, higher is safer on busy machines. Takes effect when Vitrine restarts.", 80,
               20, 500);
@@ -262,6 +268,11 @@ App::App(Options options)
                                  [this] { stop_core(); },
                                  [this] { running_ = false; },
                                  [this] { open_settings(); },
+                                 [this] {
+                                   if (state_ == State::Running || state_ == State::Halted) {
+                                     set_state(State::Menu);
+                                   }
+                                 },
                                  [this] { open_view(); },
                                  [this] { open_speed(); },
                                  [this](StatesScreen::Mode mode) { open_states(mode); },
@@ -348,6 +359,7 @@ App::App(Options options)
                                  },
                              });
   SDL_ShowWindow(window_);
+  ui_->set_menu_key(hotkeys_.primary(Hotkey::Menu));
   if (!startup_notice.empty()) {
     notify(startup_notice);
   }
@@ -420,18 +432,40 @@ int App::run() {
       hotkeys_.resync(host_state_);  // keys used while capturing must not fire hotkeys
       host_state_.pressed.clear();   // ...or reach the machine
     } else {
-      hotkeys_.update(host_state_);
-      hotkeys_.strip_held(host_state_);
+      // BizHawk's input priority: who gets a key that is both a hotkey and a machine control.
+      const std::string priority = host_settings_.get_string("input_priority");
+      std::unordered_set<std::string> machine_keys;
+      if (priority == "machine" && session_) {
+        machine_keys = input_chain_.bound_names();
+      }
+      hotkeys_.update(host_state_, priority == "machine" ? &machine_keys : nullptr);
+      if (priority == "hotkeys") {
+        hotkeys_.strip_held(host_state_);
+      }
       handle_hotkeys();
     }
+    // The mouse cursor hides over a running game once the mouse is idle.
+    if (state_ == State::Running && SDL_GetTicksNS() - last_mouse_move_ns_ > 2'500'000'000) {
+      SDL_HideCursor();
+    }
     dialogs_->pump();
+    if (lua_) {
+      lua_->tick();
+      if (const auto code = lua_->exit_code(); code && !lua_->running()) {
+        exit_code_ = *code;
+        if (*code != 1) {  // client.exit() closes Vitrine; a script error (1) only stops the script
+          running_ = false;
+        }
+        lua_.reset();
+      }
+    }
     step_emulation();
     update_movie();
     update_info();
     ui_->update();
     render();
   }
-  return 0;
+  return exit_code_;
 }
 
 void App::handle_event(SDL_Event& event) {
@@ -440,6 +474,24 @@ void App::handle_event(SDL_Event& event) {
     return;
   }
   host_input_->handle_event(event);
+  if (event.type == SDL_EVENT_MOUSE_MOTION) {
+    last_mouse_move_ns_ = SDL_GetTicksNS();
+    SDL_ShowCursor();
+    if (state_ == State::Running || state_ == State::Halted) {
+      ui_->reveal_menu_button();
+    }
+  }
+  // Escape is the machine's while it runs (CPC ESC, Spectrum BREAK mappings). In menus it backs out.
+  if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE && !event.key.repeat && !capture_) {
+    if (ui_->sub_screen_open()) {
+      ui_->show(Ui::Screen::Paused);
+      return;
+    }
+    if (state_ == State::Menu) {
+      set_state(State::Running);
+      return;
+    }
+  }
   if (event.type == SDL_EVENT_DROP_FILE && event.drop.data != nullptr) {
     handle_dropped_file(path_from_utf8(event.drop.data));
     return;
@@ -507,6 +559,15 @@ void App::handle_hotkeys() {
     speed_settings_.set("unthrottled", unthrottled);
     apply_speed_settings();
     notify(unthrottled ? "Unthrottled" : "Throttled");
+    save_config();
+  }
+  if (hotkeys_.pressed(Hotkey::ToggleInputPriority)) {
+    const std::string now = host_settings_.get_string("input_priority");
+    const std::string next = now == "hotkeys" ? "machine" : now == "machine" ? "both" : "hotkeys";
+    host_settings_.set("input_priority", next);
+    notify(next == "hotkeys"   ? "Input priority: hotkeys first"
+           : next == "machine" ? "Input priority: machine first (hotkeys on its keys are ignored)"
+                               : "Input priority: both");
     save_config();
   }
   if (hotkeys_.pressed(Hotkey::ToggleReadOnly) && session_ != nullptr && session_->movie() != nullptr) {
@@ -715,6 +776,24 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   config_.set_string("launcher/last_core", core_id);
   save_config();
 
+  if (api_) {
+    api_->rebind(*session_, input_chain_);
+  } else {
+    api_ = std::make_unique<automation::Api>(*session_, input_chain_);
+  }
+  if (!options_.lua_script.empty() && !lua_started_) {
+    lua_started_ = true;
+    lua_ = std::make_unique<automation::LuaHost>(*api_, [](std::string_view line) {
+      SDL_Log("lua: %.*s", static_cast<int>(line.size()), line.data());
+    });
+    try {
+      lua_->start(options_.lua_script);
+    } catch (const std::exception& e) {
+      SDL_Log("Vitrine: %s", e.what());
+      lua_.reset();
+    }
+  }
+
   frame_ready_ = false;
   fast_forward_ = false;
   time_debt_ = 0;
@@ -874,7 +953,17 @@ void App::process_capture(const host::HostInput& raw) {
     }
   }
   ui_->settings().set_binding(page, target, text);
-  notify(text.empty() ? target + " is now unbound" : target + " bound to " + text);
+  std::string message = text.empty() ? target + " is now unbound" : target + " bound to " + text;
+  // Warn about a key that is now both a hotkey and a machine control.
+  if (!text.empty() && page == "controls") {
+    for (const auto h : hotkeys_.using_name(key)) {
+      message += "  ·  also the \"" + std::string(hotkey_info(h).label) + "\" hotkey";
+    }
+  } else if (!text.empty() && page == "hotkeys" && session_ && input_chain_.bound_names().contains(key)) {
+    message += "  ·  also a machine control (see Input priority)";
+  }
+  notify(message);
+  ui_->set_menu_key(hotkeys_.primary(Hotkey::Menu));
   save_config();
 }
 
@@ -1141,6 +1230,8 @@ void App::stop_core() {
     stop_movie();
   }
   save_config();
+  lua_.reset();
+  api_.reset();
   input_chain_ = {};
   session_.reset();
   frame_ready_ = false;
@@ -1206,6 +1297,9 @@ void App::run_frames(int count, bool with_audio, bool direct) {
   const int skip = std::stoi(speed_settings_.get_string("frame_skip"));
   const bool auto_minimize = speed_settings_.get_bool("auto_minimize_skipping");
   for (int i = 0; i < count; ++i) {
+    if (lua_) {
+      lua_->before_frame();  // onframestart may call joypad.set for this very frame
+    }
     const auto& input = input_chain_.latch(host_state_);
     const bool last = i == count - 1;
     bool render = last;
@@ -1216,6 +1310,9 @@ void App::run_frames(int count, bool with_audio, bool direct) {
     }
     skip_counter_ = render ? 0 : skip_counter_ + 1;
     session_->run_frame(input, {.render_video = render, .render_audio = with_audio});
+    if (lua_) {
+      lua_->after_frame();
+    }
     if (with_audio) {
       if (direct) {
         audio_->push_direct(session_->core().audio().samples);

@@ -3,6 +3,10 @@
 
 // vitrine-cli: the headless runner.
 
+#include "automation/api.h"
+#include "automation/lua/lua_host.h"
+#include "automation/remote/dispatch.h"
+#include "automation/remote/server.h"
 #include "common/hash.h"
 #include "common/version.h"
 #include "cores/registry.h"
@@ -10,7 +14,11 @@
 #include "host/session.h"
 #include "host/state/savestate_file.h"
 
+#include <atomic>
 #include <charconv>
+#include <chrono>
+#include <cstdlib>
+#include <thread>
 #include <cstdio>
 #include <exception>
 #include <stdexcept>
@@ -31,12 +39,14 @@ constexpr int kExitOk = 0;
 constexpr int kExitCheckFailed = 1;
 constexpr int kExitUsage = 2;
 constexpr int kExitError = 3;
+constexpr int kExitWatchdog = 4;
 
 constexpr const char* kUsage = R"(usage:
   vitrine-cli --version
   vitrine-cli list-cores
   vitrine-cli run --core <id> [options]
   vitrine-cli verify-determinism --core <id> [options]
+  vitrine-cli serve --core <id> [options]      remote control; frames run only on request
 
 options:
   --sync key=value        set a sync setting (repeatable)
@@ -47,8 +57,15 @@ options:
   --record PATH           run: write a JSON run record
   --state-text PATH       run: write the final state as text
   --save-state PATH       run: write the final state as a savestate file
+  --script FILE.lua       run: drive the core with a Lua script (stops when it ends;
+                          --frames then defaults to unlimited); client.exit(n) sets the exit code
+  --userdata key=value    values for the script's userdata.get (repeatable)
+  --media slot=PATH       insert a medium before the first frame (repeatable)
+  --address A             serve: address to listen on (default 127.0.0.1)
+  --port N                serve: TCP port (default 47800; 0 picks a free one)
+  --watchdog SECONDS      abort with exit code 4 if no frame completes for this long
 
-exit codes: 0 ok, 1 check failed, 2 usage error, 3 runtime error
+exit codes: 0 ok, 1 check failed, 2 usage error, 3 runtime error, 4 watchdog
 )";
 
 struct UsageError {
@@ -65,6 +82,13 @@ struct Args {
   std::string record_path;
   std::string state_text_path;
   std::string save_state_path;
+  std::string script;
+  std::vector<std::string> userdata;
+  std::vector<std::string> media;
+  std::string address = "127.0.0.1";
+  std::uint16_t port = 47800;
+  std::uint64_t watchdog_seconds = 0;
+  bool frames_given = false;
 };
 
 std::uint64_t parse_u64(std::string_view option, std::string_view text) {
@@ -99,6 +123,19 @@ Args parse_args(int argc, char** argv) {
       args.settings.emplace_back(value());
     } else if (opt == "--frames") {
       args.frames = parse_u64(opt, value());
+      args.frames_given = true;
+    } else if (opt == "--script") {
+      args.script = value();
+    } else if (opt == "--userdata") {
+      args.userdata.emplace_back(value());
+    } else if (opt == "--media") {
+      args.media.emplace_back(value());
+    } else if (opt == "--address") {
+      args.address = value();
+    } else if (opt == "--port") {
+      args.port = static_cast<std::uint16_t>(parse_u64(opt, value()));
+    } else if (opt == "--watchdog") {
+      args.watchdog_seconds = parse_u64(opt, value());
     } else if (opt == "--input-seed") {
       args.input_seed = parse_u64(opt, value());
     } else if (opt == "--record") {
@@ -184,10 +221,141 @@ int cmd_list_cores() {
   return kExitOk;
 }
 
+// Kills the process if no frame completes for the given time: a hung core must not hang a test run
+// (AIHawk needed an external script for this).
+class Watchdog {
+public:
+  explicit Watchdog(std::uint64_t seconds) : seconds_(seconds) {
+    if (seconds_ == 0) {
+      return;
+    }
+    thread_ = std::thread([this] {
+      auto last = progress_.load();
+      auto since = std::chrono::steady_clock::now();
+      while (!stop_) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        const auto now = progress_.load();
+        if (now != last) {
+          last = now;
+          since = std::chrono::steady_clock::now();
+        } else if (idle_allowed_) {
+          since = std::chrono::steady_clock::now();
+        } else if (std::chrono::steady_clock::now() - since > std::chrono::seconds(seconds_)) {
+          std::fprintf(stderr, "vitrine-cli: watchdog: no frame completed in %llu s\n",
+                       static_cast<unsigned long long>(seconds_));
+          std::fflush(stderr);
+          std::_Exit(kExitWatchdog);
+        }
+      }
+    });
+  }
+  ~Watchdog() {
+    stop_ = true;
+    if (thread_.joinable()) {
+      thread_.join();
+    }
+  }
+  void tick() { ++progress_; }
+  // While waiting for a remote client, idleness is not a hang.
+  void set_idle_allowed(bool allowed) { idle_allowed_ = allowed; }
+
+private:
+  std::uint64_t seconds_;
+  std::atomic<std::uint64_t> progress_{0};
+  std::atomic<bool> idle_allowed_{false};
+  std::atomic<bool> stop_{false};
+  std::thread thread_;
+};
+
+void insert_media(host::Session& session, const std::vector<std::string>& media) {
+  for (const auto& m : media) {
+    const auto eq = m.find('=');
+    if (eq == std::string::npos) {
+      throw UsageError{"--media expects slot=path"};
+    }
+    const auto slot = parse_u64("--media", std::string_view(m).substr(0, eq));
+    const std::filesystem::path path = m.substr(eq + 1);
+    const auto data = host::read_file(path);
+    session.insert_media(static_cast<std::size_t>(slot), std::vector<std::uint8_t>(
+                             reinterpret_cast<const std::uint8_t*>(data.data()),
+                             reinterpret_cast<const std::uint8_t*>(data.data()) + data.size()),
+                         path.filename().string(), path.string());
+  }
+}
+
+int cmd_run_script(const Args& args, host::Session& session, Watchdog& watchdog) {
+  host::InputChain input(session.controller());
+  automation::Api api(session, input);
+  automation::LuaHost lua(api, [](std::string_view line) { std::printf("%.*s\n", static_cast<int>(line.size()), line.data()); });
+  for (const auto& kv : args.userdata) {
+    const auto eq = kv.find('=');
+    lua.set_userdata(kv.substr(0, eq), eq == std::string::npos ? "" : kv.substr(eq + 1));
+  }
+  lua.start(args.script);
+  const std::uint64_t limit = args.frames_given ? args.frames : ~std::uint64_t{0};
+  std::uint64_t frames = 0;
+  while (lua.running() && frames < limit) {
+    lua.tick();
+    if (!lua.running()) {
+      break;
+    }
+    lua.before_frame();
+    session.run_frame(input.latch_overrides_only());
+    watchdog.tick();
+    ++frames;
+    lua.after_frame();
+  }
+  std::fflush(stdout);
+  return lua.exit_code().value_or(kExitOk);
+}
+
+int cmd_serve(const Args& args) {
+  const auto& factory = require_core(args);
+  host::Session session(factory, make_values(factory.sync_schema(), args.sync),
+                        make_values(factory.settings_schema(), args.settings));
+  insert_media(session, args.media);
+  host::InputChain input(session.controller());
+  automation::Api api(session, input);
+  automation::RemoteServer server(args.address, args.port);
+  Watchdog watchdog(args.watchdog_seconds);
+  std::printf("listening %s:%u\n", args.address.c_str(), static_cast<unsigned>(server.port()));
+  std::fflush(stdout);
+
+  std::optional<int> exit_code;
+  const automation::RemoteHost remote{
+      [&](std::uint64_t count) {
+        watchdog.set_idle_allowed(false);
+        for (std::uint64_t i = 0; i < count; ++i) {
+          session.run_frame(input.latch_overrides_only());
+          watchdog.tick();
+        }
+        watchdog.set_idle_allowed(true);
+        return session.digest();
+      },
+      [&](int code) { exit_code = code; },
+  };
+  watchdog.set_idle_allowed(true);
+  while (!exit_code) {
+    if (auto request = server.next(250)) {
+      server.respond(automation::dispatch(*request, api, remote));
+    }
+  }
+  return *exit_code;
+}
+
 int cmd_run(const Args& args) {
   const auto& factory = require_core(args);
   host::Session session(factory, make_values(factory.sync_schema(), args.sync),
                         make_values(factory.settings_schema(), args.settings));
+  insert_media(session, args.media);
+  Watchdog watchdog(args.watchdog_seconds);
+  if (!args.script.empty()) {
+    const int code = cmd_run_script(args, session, watchdog);
+    if (!args.save_state_path.empty()) {
+      host::save_state_file(session, args.save_state_path);
+    }
+    return code;
+  }
   host::RunOptions options;
   options.frames = args.frames;
   options.input_seed = args.input_seed;
@@ -250,6 +418,9 @@ int main(int argc, char** argv) {
     }
     if (args.command == "verify-determinism") {
       return cmd_verify_determinism(args);
+    }
+    if (args.command == "serve") {
+      return cmd_serve(args);
     }
     throw UsageError{"unknown command '" + args.command + "'"};
   } catch (const UsageError& e) {

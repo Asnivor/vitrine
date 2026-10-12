@@ -6,6 +6,7 @@ include(Catch)
 
 add_executable(vitrine_tests
   integration/testcore_tests.cpp
+  unit/automation/automation_tests.cpp
   unit/common/hash_tests.cpp
   unit/common/rational_tests.cpp
   unit/frontend/fit_tests.cpp
@@ -18,7 +19,8 @@ add_executable(vitrine_tests
   unit/host/movie_tests.cpp
   unit/host/savestate_tests.cpp
   unit/host/session_tests.cpp)
-target_link_libraries(vitrine_tests PRIVATE vitrine::host vitrine::cores Catch2::Catch2WithMain)
+find_package(nlohmann_json CONFIG REQUIRED)
+target_link_libraries(vitrine_tests PRIVATE vitrine::automation vitrine::cores nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
 vitrine_target_defaults(vitrine_tests)
 
 catch_discover_tests(vitrine_tests)

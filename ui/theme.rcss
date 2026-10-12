@@ -149,6 +149,8 @@ body {
 
 .panel {
   position: relative;  /* positioned, so it paints above the absolutely-positioned scrim */
+  max-height: 94%;
+  overflow-y: auto;    /* small windows: the menu scrolls rather than overflowing */
   width: 340dp;
   padding: 26dp 18dp 18dp 18dp;
   box-sizing: border-box;
@@ -222,10 +224,29 @@ body {
 
 #hud { pointer-events: none; }
 
-.toast {
+.menu-button {
   position: absolute;
   top: 18dp;
   left: 18dp;
+  padding: 9dp 14dp;
+  border-radius: 10dp;
+  background-color: #141a26e8;
+  border: 1dp #2b3449;
+  font-size: 13dp;
+  font-weight: 600;
+  color: #e8ecf3;
+  cursor: pointer;
+  pointer-events: none;  /* hidden: let clicks through */
+  opacity: 0;
+  transition: opacity background-color 0.25s cubic-out;
+}
+.menu-button.visible { opacity: 1; pointer-events: auto; }
+.menu-button:hover { background-color: #5b8cff; border-color: #5b8cff; }
+
+.toast {
+  position: absolute;
+  top: 18dp;
+  left: 118dp;
   padding: 9dp 14dp;
   border-radius: 10dp;
   background-color: #0b0e14d0;

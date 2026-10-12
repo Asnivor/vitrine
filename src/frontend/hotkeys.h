@@ -9,8 +9,10 @@
 #include <array>
 #include <cstddef>
 #include <optional>
+#include <unordered_set>
 #include <string_view>
 #include <string>
+#include <vector>
 
 namespace vitrine::frontend {
 
@@ -30,6 +32,7 @@ enum class Hotkey : std::size_t {
   NextSlot,
   PreviousSlot,
   ToggleReadOnly,
+  ToggleInputPriority,
   Fullscreen,
   Count
 };
@@ -54,8 +57,10 @@ public:
   void load(const host::Config& config);   // "hotkeys/<id>", default when absent
   void save(host::Config& config) const;
 
-  // Call once per loop with the current host input.
-  void update(const host::HostInput& input);
+  // Call once per loop with the current host input. Hotkeys whose matched keys are in `reserved`
+  // (keys the machine owns, under "machine first" priority) don't fire - except the priority toggle
+  // itself, so the user can always switch back.
+  void update(const host::HostInput& input, const std::unordered_set<std::string>* reserved = nullptr);
   [[nodiscard]] bool pressed(Hotkey h) const { return pressed_[index(h)]; }  // went down this update
   [[nodiscard]] bool released(Hotkey h) const { return released_[index(h)]; }
   [[nodiscard]] bool held(Hotkey h) const { return held_[index(h)]; }
@@ -67,6 +72,9 @@ public:
 
   // The first key of a hotkey's binding, for on-screen hints ("F10").
   [[nodiscard]] std::string primary(Hotkey h) const;
+
+  // Which hotkeys use `name` (for clash warnings when rebinding).
+  [[nodiscard]] std::vector<Hotkey> using_name(const std::string& name) const;
 
   // Removes the names used by currently-held hotkeys.
   void strip_held(host::HostInput& input) const;

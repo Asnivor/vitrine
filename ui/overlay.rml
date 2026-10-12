@@ -11,7 +11,7 @@
     <div class="panel-kicker">{{ system }}</div>
     <div class="panel-title">Paused</div>
 
-    <div class="item" id="first-item" data-event-click="resume()">Resume<span class="hint">Esc</span></div>
+    <div class="item" id="first-item" data-event-click="resume()">Resume<span class="hint">F12 / Esc</span></div>
     <div class="item" data-event-click="reset()">Reset machine</div>
     <div class="item" data-event-click="save_state()">Save state<span class="hint">F5</span></div>
     <div class="item" data-event-click="load_state()">Load state<span class="hint">F7</span></div>

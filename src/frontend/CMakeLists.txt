@@ -31,7 +31,7 @@ add_executable(vitrine
   ui.h)
 
 target_link_libraries(vitrine PRIVATE
-  vitrine::host
+  vitrine::automation
   vitrine::cores
   vitrine_rmlui_sdl_gpu
   SDL3::SDL3

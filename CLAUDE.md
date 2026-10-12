@@ -178,7 +178,22 @@ vitrine-cli run --core testcore --frames 600 --input-seed 1 [--sync k=v] [--reco
 vitrine-cli verify-determinism --core testcore [--sync k=v] [--frames N]
 ```
 
-Exit codes: 0 ok, 1 check failed, 2 usage, 3 runtime error.
+Exit codes: 0 ok, 1 check failed, 2 usage, 3 runtime error, 4 watchdog.
+
+**Automation (plan §12).** There is one API, `automation::Api`, exposed two ways:
+- **Lua 5.4**, with BizHawk-style names (`emu`, `memory`, `joypad`, `savestate`, `client`, `media`,
+  `event`, `userdata`):
+  - `vitrine-cli run --core X --script s.lua [--userdata k=v]` runs it in lockstep; `client.exit(n)`
+    sets the exit code.
+  - `vitrine --lua s.lua` runs it alongside the GUI.
+- **Remote:** `vitrine-cli serve --core X --port 0` prints `listening addr:port`. Frames only run on
+  request.
+  - Protocol: `u32 len | u8 kind | payload`. JSON requests and responses, plus binary attachments.
+  - Methods are listed in `src/automation/remote/dispatch.h`.
+  - Python client: `tools/vitrine_client` (`python -m vitrine_client <vitrine-cli>` runs its smoke
+    test).
+
+Use `--watchdog <s>` on unattended runs.
 
 **GUI** (`build/<preset>/src/frontend/vitrine`):
 

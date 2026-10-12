@@ -19,6 +19,7 @@ namespace {
 
 constexpr Uint64 kToastMilliseconds = 3000;
 constexpr Uint64 kNoticeMilliseconds = 3500;
+constexpr Uint64 kMenuButtonMilliseconds = 2500;
 
 struct CoreCard {
   Rml::String id;
@@ -56,6 +57,9 @@ struct Ui::Impl {
   Uint64 notice_until = 0;
   Rml::String info;
   Rml::String input_text;
+  Rml::String menu_key = "F12";
+  bool menu_button_visible = false;
+  Uint64 menu_button_until = 0;
   bool movie_active = false;
   Rml::String movie_badge;
   bool movie_recording = false;
@@ -175,6 +179,11 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("notice_visible", &s.notice_visible);
     ctor.Bind("info", &s.info);
     ctor.Bind("input_text", &s.input_text);
+    ctor.Bind("menu_key", &s.menu_key);
+    ctor.Bind("menu_button_visible", &s.menu_button_visible);
+    ctor.BindEventCallback("open_menu", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.callbacks.open_menu();
+    });
     ctor.Bind("movie_badge", &s.movie_badge);
     ctor.Bind("movie_recording", &s.movie_recording);
     s.hud_model = ctor.GetModelHandle();
@@ -214,6 +223,10 @@ void Ui::update() {
   if (s.toast_visible && SDL_GetTicks() >= s.toast_until) {
     s.toast_visible = false;
     s.hud_model.DirtyVariable("toast_visible");
+  }
+  if (s.menu_button_visible && SDL_GetTicks() >= s.menu_button_until) {
+    s.menu_button_visible = false;
+    s.hud_model.DirtyVariable("menu_button_visible");
   }
   if (s.notice_visible && SDL_GetTicks() >= s.notice_until) {
     s.notice_visible = false;
@@ -266,6 +279,21 @@ void Ui::set_movie_badge(const std::string& text, bool recording) {
     s.movie_recording = recording;
     s.hud_model.DirtyVariable("movie_badge");
     s.hud_model.DirtyVariable("movie_recording");
+  }
+}
+
+void Ui::set_menu_key(const std::string& key) {
+  auto& s = *impl_;
+  s.menu_key = key;
+  s.hud_model.DirtyVariable("menu_key");
+}
+
+void Ui::reveal_menu_button() {
+  auto& s = *impl_;
+  s.menu_button_until = SDL_GetTicks() + kMenuButtonMilliseconds;
+  if (!s.menu_button_visible) {
+    s.menu_button_visible = true;
+    s.hud_model.DirtyVariable("menu_button_visible");
   }
 }
 
@@ -334,6 +362,8 @@ void Ui::show(Screen screen) {
     s.settings->close();
     s.states->close();
     s.media->close();
+    s.menu_button_visible = false;
+    s.hud_model.DirtyVariable("menu_button_visible");
     s.toast_visible = false;
     s.hud_model.DirtyVariable("toast_visible");
     s.overlay->Show(Rml::ModalFlag::Modal);

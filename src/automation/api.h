@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "host/frame_digest.h"
+#include "host/input/input_chain.h"
+#include "host/session.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <map>
+#include <span>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace vitrine::automation {
+
+// A request a script or remote client got wrong (unknown domain, address out of range...). The
+// message is meant for that client.
+class ApiError : public std::runtime_error {
+public:
+  using std::runtime_error::runtime_error;
+};
+
+struct FrameInfo {
+  std::uint64_t frame = 0;
+  std::uint64_t lag_count = 0;
+  bool lagged = false;
+  std::uint64_t cycles = 0;
+};
+
+// The one automation API (plan §12.1). Lua scripts and the remote protocol are thin skins over it,
+// so both can do exactly the same things. It never runs frames itself - the embedding app (CLI or
+// GUI) does, so scripts and clients stay in lockstep with it.
+class Api {
+public:
+  Api(host::Session& session, host::InputChain& input) : session_(&session), input_(&input) {}
+  void rebind(host::Session& session, host::InputChain& input) {
+    session_ = &session;
+    input_ = &input;
+  }
+
+  [[nodiscard]] host::Session& session() { return *session_; }
+
+  // ---- emu ----
+  [[nodiscard]] FrameInfo info() const;
+  [[nodiscard]] std::string core_id() const { return session_->factory().info().id; }
+  [[nodiscard]] host::FrameDigest digest() const { return session_->digest(); }
+  [[nodiscard]] std::map<std::string, std::uint64_t> registers() const;
+  void set_register(const std::string& name, std::uint64_t value);
+
+  // ---- joypad: forced for the next frame only (BizHawk's joypad.set) ----
+  void set_button(const std::string& name, bool pressed);
+  void set_axis(const std::string& name, std::int32_t value);
+  [[nodiscard]] std::map<std::string, bool> buttons() const;  // as the core last received them
+  [[nodiscard]] std::vector<std::string> button_names() const;
+  [[nodiscard]] std::vector<std::string> axis_names() const;
+
+  // ---- memory ----
+  [[nodiscard]] std::vector<std::string> memory_domains() const;
+  [[nodiscard]] std::uint64_t domain_size(const std::string& domain) const;
+  [[nodiscard]] std::vector<std::uint8_t> read(const std::string& domain, std::uint64_t address, std::uint64_t length) const;
+  void write(const std::string& domain, std::uint64_t address, std::span<const std::uint8_t> bytes);
+  [[nodiscard]] std::uint64_t hash(const std::string& domain, std::uint64_t address, std::uint64_t length) const;
+
+  // ---- states ----
+  [[nodiscard]] std::vector<std::byte> save_state() { return session_->save_state(); }
+  void load_state(std::span<const std::byte> state) { session_->load_state(state); }
+  void save_state_file(const std::filesystem::path& path);
+  void load_state_file(const std::filesystem::path& path);
+
+  // ---- video / audio ----
+  [[nodiscard]] std::vector<std::byte> screenshot_png() const;
+  void screenshot(const std::filesystem::path& path) const;
+  [[nodiscard]] std::vector<std::uint32_t> framebuffer(int& width, int& height) const;
+
+  // ---- media ----
+  void insert_media(std::size_t slot, const std::filesystem::path& path);
+  void eject_media(std::size_t slot) { session_->eject_media(slot); }
+
+private:
+  [[nodiscard]] emu::MemoryDomain& domain(const std::string& name) const;
+
+  host::Session* session_;
+  host::InputChain* input_;
+};
+
+} // namespace vitrine::automation

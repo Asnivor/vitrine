@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "automation/api.h"
+
+#include "common/hash.h"
+#include "host/state/codec.h"
+#include "host/state/savestate_file.h"
+
+#include <cstring>
+#include <fstream>
+
+namespace vitrine::automation {
+
+FrameInfo Api::info() const {
+  const auto c = session_->core().counters();
+  FrameInfo out{c.frame, c.lag_count, c.is_lag, 0};
+  if (const auto* dbg = session_->core().service<emu::Debuggable>()) {
+    out.cycles = dbg->total_cycles();
+  }
+  return out;
+}
+
+std::map<std::string, std::uint64_t> Api::registers() const {
+  std::map<std::string, std::uint64_t> out;
+  if (const auto* dbg = session_->core().service<emu::Debuggable>()) {
+    for (const auto& r : dbg->registers()) {
+      out[r.name] = r.value;
+    }
+  }
+  return out;
+}
+
+void Api::set_register(const std::string& name, std::uint64_t value) {
+  auto* dbg = session_->core().service<emu::Debuggable>();
+  if (dbg == nullptr || !dbg->set_register(name, value)) {
+    throw ApiError("no writable register '" + name + "'");
+  }
+}
+
+void Api::set_button(const std::string& name, bool pressed) {
+  const auto index = session_->controller().find_button(name);
+  if (!index) {
+    throw ApiError("no button '" + name + "'");
+  }
+  input_->override_button(*index, pressed);
+}
+
+void Api::set_axis(const std::string& name, std::int32_t value) {
+  const auto index = session_->controller().find_axis(name);
+  if (!index) {
+    throw ApiError("no axis '" + name + "'");
+  }
+  input_->override_axis(*index, value);
+}
+
+std::map<std::string, bool> Api::buttons() const {
+  std::map<std::string, bool> out;
+  const auto& frame = input_->current();
+  const auto names = session_->controller().buttons();
+  for (std::size_t i = 0; i < names.size() && i < frame.button_count(); ++i) {
+    out[names[i].name] = frame.pressed(i);
+  }
+  return out;
+}
+
+std::vector<std::string> Api::button_names() const {
+  std::vector<std::string> out;
+  for (const auto& b : session_->controller().buttons()) {
+    out.push_back(b.name);
+  }
+  return out;
+}
+
+std::vector<std::string> Api::axis_names() const {
+  std::vector<std::string> out;
+  for (const auto& a : session_->controller().axes()) {
+    out.push_back(a.name);
+  }
+  return out;
+}
+
+emu::MemoryDomain& Api::domain(const std::string& name) const {
+  auto* domains = session_->core().service<emu::MemoryDomains>();
+  if (domains == nullptr) {
+    throw ApiError("this machine exposes no memory");
+  }
+  emu::MemoryDomain* d = name.empty() ? domains->main_memory() : domains->find(name);
+  if (d == nullptr) {
+    throw ApiError("no memory domain '" + name + "'");
+  }
+  return *d;
+}
+
+std::vector<std::string> Api::memory_domains() const {
+  std::vector<std::string> out;
+  if (auto* domains = session_->core().service<emu::MemoryDomains>()) {
+    for (auto* d : domains->domains()) {
+      out.emplace_back(d->name());
+    }
+  }
+  return out;
+}
+
+std::uint64_t Api::domain_size(const std::string& name) const { return domain(name).size(); }
+
+std::vector<std::uint8_t> Api::read(const std::string& name, std::uint64_t address, std::uint64_t length) const {
+  auto& d = domain(name);
+  if (address > d.size() || length > d.size() - address) {
+    throw ApiError("read past the end of '" + std::string(d.name()) + "'");
+  }
+  std::vector<std::uint8_t> out(static_cast<std::size_t>(length));
+  for (std::uint64_t i = 0; i < length; ++i) {
+    out[static_cast<std::size_t>(i)] = d.peek(address + i);
+  }
+  return out;
+}
+
+void Api::write(const std::string& name, std::uint64_t address, std::span<const std::uint8_t> bytes) {
+  auto& d = domain(name);
+  if (!d.writable()) {
+    throw ApiError("'" + std::string(d.name()) + "' is read-only");
+  }
+  if (address > d.size() || bytes.size() > d.size() - address) {
+    throw ApiError("write past the end of '" + std::string(d.name()) + "'");
+  }
+  for (std::size_t i = 0; i < bytes.size(); ++i) {
+    d.poke(address + i, bytes[i]);
+  }
+}
+
+std::uint64_t Api::hash(const std::string& name, std::uint64_t address, std::uint64_t length) const {
+  const auto bytes = read(name, address, length);
+  return fnv1a64(std::as_bytes(std::span(bytes)));
+}
+
+void Api::save_state_file(const std::filesystem::path& path) { host::save_state_file(*session_, path); }
+
+void Api::load_state_file(const std::filesystem::path& path) { host::load_state_file(*session_, path); }
+
+std::vector<std::byte> Api::screenshot_png() const { return host::encode_png(session_->core().video()); }
+
+void Api::screenshot(const std::filesystem::path& path) const {
+  const auto png = screenshot_png();
+  std::ofstream out(path, std::ios::binary | std::ios::trunc);
+  out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+  if (!out) {
+    throw ApiError("could not write " + path.string());
+  }
+}
+
+std::vector<std::uint32_t> Api::framebuffer(int& width, int& height) const {
+  const auto v = session_->core().video();
+  width = v.width;
+  height = v.height;
+  std::vector<std::uint32_t> out(static_cast<std::size_t>(v.width) * v.height);
+  for (int y = 0; y < v.height; ++y) {
+    std::memcpy(out.data() + static_cast<std::size_t>(y) * v.width, v.row(y).data(),
+                static_cast<std::size_t>(v.width) * 4);
+  }
+  return out;
+}
+
+void Api::insert_media(std::size_t slot, const std::filesystem::path& path) {
+  const auto data = host::read_file(path);
+  std::vector<std::uint8_t> image(data.size());
+  std::memcpy(image.data(), data.data(), data.size());
+  session_->insert_media(slot, std::move(image), path.filename().string(), path.string());
+}
+
+} // namespace vitrine::automation

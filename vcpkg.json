@@ -7,7 +7,10 @@
   "dependencies": [
     "nlohmann-json",
     "zstd",
-    "miniz"
+    "miniz",
+    "lua",
+    "sol2",
+    "asio"
   ],
   "features": {
     "tests": {
@@ -52,5 +55,11 @@
   "default-features": [
     "tests",
     "gui"
+  ],
+  "overrides": [
+    {
+      "name": "lua",
+      "version": "5.4.8"
+    }
   ]
 }

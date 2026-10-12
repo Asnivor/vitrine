@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "automation/api.h"
+#include "automation/remote/server.h"
+
+#include <cstdint>
+#include <functional>
+#include <optional>
+
+namespace vitrine::automation {
+
+// What the embedding app does for requests that need more than the Api: running frames (it owns
+// pacing and input) and leaving.
+struct RemoteHost {
+  // Runs `count` frames, returning the digest of the last.
+  std::function<host::FrameDigest(std::uint64_t count)> run_frames;
+  std::function<void(int code)> exit;
+};
+
+// Executes one request against the Api and returns the response. Never throws: errors become
+// {"error": "..."} responses. Methods (params in brackets):
+//   emu.info · emu.frame_advance [n=1] · emu.run_to_frame [frame] · emu.digest · emu.registers
+//   emu.set_register [name, value] · emu.verify_determinism [frames=600, seed=1]
+//   joypad.definition · joypad.set [buttons{name:bool}, axes{name:int}] (next frame only)
+//   memory.domains · memory.read [domain, address, length] -> 1 attachment
+//   memory.write [domain, address] + 1 attachment · memory.hash [domain, address, length]
+//   video.frame -> attachment (ARGB words, width, height) · video.png -> attachment · video.save_png [path]
+//   state.save -> attachment · state.load + attachment · state.save_file [path] · state.load_file [path]
+//   media.insert [slot, path] · media.eject [slot]
+//   client.exit [code=0]
+[[nodiscard]] RemoteMessage dispatch(const RemoteMessage& request, Api& api, const RemoteHost& host);
+
+} // namespace vitrine::automation

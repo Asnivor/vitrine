@@ -32,6 +32,16 @@ std::map<std::string, std::string> InputChain::bindings() const {
   return out;
 }
 
+std::unordered_set<std::string> InputChain::bound_names() const {
+  std::unordered_set<std::string> out;
+  for (const auto& b : button_bindings_) {
+    for (auto& n : b.names()) {
+      out.insert(std::move(n));
+    }
+  }
+  return out;
+}
+
 bool InputChain::set_binding(const std::string& control, const std::string& text) {
   const auto index = def_ != nullptr ? def_->find_button(control) : std::nullopt;
   if (!index) {

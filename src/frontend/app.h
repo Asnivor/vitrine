@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "automation/api.h"
+#include "automation/lua/lua_host.h"
 #include "frontend/audio_output.h"
 #include "frontend/file_dialogs.h"
 #include "frontend/host_input_sdl.h"
@@ -32,6 +34,7 @@ public:
     std::string core;                       // start this core immediately, skipping the launcher
     std::optional<std::uint64_t> pause_at;  // open the pause overlay after this many frames
     std::string pause_screen;               // with pause_at: "settings" opens the settings screen
+    std::filesystem::path lua_script;       // run this Lua script alongside the machine
   };
 
   explicit App(Options options = {});
@@ -104,6 +107,10 @@ private:
 
   std::unique_ptr<host::Session> session_;
   host::InputChain input_chain_;  // rebuilt for each session (it refers to the core's controller)
+  std::unique_ptr<automation::Api> api_;
+  std::unique_ptr<automation::LuaHost> lua_;
+  bool lua_started_ = false;
+  int exit_code_ = 0;
 
   // Key capture for rebinding: which binding, and what was already held when it started.
   struct Capture {
@@ -129,6 +136,7 @@ private:
   bool frame_advance_pending_ = false;
   std::optional<Uint64> frame_advance_held_since_;  // set while the frame-advance hotkey is held
   Uint64 last_ticks_ns_ = 0;
+  Uint64 last_mouse_move_ns_ = 0;
   Uint64 fps_window_start_ = 0;
   std::uint64_t fps_window_frame_ = 0;
   double fps_ = 0;

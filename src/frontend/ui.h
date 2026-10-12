@@ -28,6 +28,7 @@ public:
     std::function<void()> quit_to_launcher;
     std::function<void()> quit;
     std::function<void()> open_settings;
+    std::function<void()> open_menu;
     std::function<void()> open_view;
     std::function<void()> open_speed;
     std::function<void(StatesScreen::Mode)> open_states;
@@ -55,8 +56,12 @@ public:
   void show(Screen screen);
   // Shown in the HUD toast and the overlay header.
   void set_running_core(const std::string& system, const std::string& name);
-  // Briefly shows the "<core> · Esc menu" hint.
+  // Briefly shows the "<core> · F12 menu" hint.
   void show_toast();
+  // The key shown in that hint.
+  void set_menu_key(const std::string& key);
+  // Fades in the clickable menu button for a few seconds (on mouse movement).
+  void reveal_menu_button();
   [[nodiscard]] SettingsScreen& settings();
   [[nodiscard]] StatesScreen& states();
   [[nodiscard]] MediaScreen& media();

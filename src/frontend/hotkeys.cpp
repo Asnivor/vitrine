@@ -11,7 +11,7 @@ namespace vitrine::frontend {
 namespace {
 
 constexpr std::array<HotkeyInfo, static_cast<std::size_t>(Hotkey::Count)> kHotkeys = {{
-    {"menu", "Menu", "Escape, F12, Pad1 Guide"},
+    {"menu", "Menu", "F12, Pad1 Guide"},
     {"pause", "Pause", "Pause, F9"},
     {"frame_advance", "Frame advance", "F10"},
     {"fast_forward", "Fast forward (hold)", "F8, Pad1 RT"},
@@ -26,6 +26,7 @@ constexpr std::array<HotkeyInfo, static_cast<std::size_t>(Hotkey::Count)> kHotke
     {"next_slot", "Next state slot", "F6"},
     {"previous_slot", "Previous state slot", "Shift+F6"},
     {"toggle_read_only", "Movie: toggle read-only", "Shift+F9"},
+    {"toggle_input_priority", "Cycle input priority (hotkeys / machine / both)", "ScrollLock"},
     {"fullscreen", "Fullscreen", "F11, Alt+Return"},
 }};
 
@@ -58,9 +59,24 @@ Hotkeys::Hotkeys() {
 
 void Hotkeys::load(const host::Config& config) {
   for (std::size_t i = 0; i < kCount; ++i) {
-    bindings_[i] =
-        host::Binding::parse(config.get_string(std::string("hotkeys/") + kHotkeys[i].id, kHotkeys[i].default_binding));
+    std::string text = config.get_string(std::string("hotkeys/") + kHotkeys[i].id, kHotkeys[i].default_binding);
+    // Migration: Escape was the menu key until full-keyboard machines needed it.
+    if (i == static_cast<std::size_t>(Hotkey::Menu) && text == "Escape, F12, Pad1 Guide") {
+      text = kHotkeys[i].default_binding;
+    }
+    bindings_[i] = host::Binding::parse(text);
   }
+}
+
+std::vector<Hotkey> Hotkeys::using_name(const std::string& name) const {
+  std::vector<Hotkey> out;
+  for (std::size_t i = 0; i < kCount; ++i) {
+    const auto names = bindings_[i].names();
+    if (std::find(names.begin(), names.end(), name) != names.end()) {
+      out.push_back(static_cast<Hotkey>(i));
+    }
+  }
+  return out;
 }
 
 void Hotkeys::save(host::Config& config) const {
@@ -69,10 +85,17 @@ void Hotkeys::save(host::Config& config) const {
   }
 }
 
-void Hotkeys::update(const host::HostInput& input) {
+void Hotkeys::update(const host::HostInput& input, const std::unordered_set<std::string>* reserved) {
   std::array<const std::vector<std::string>*, kCount> matched{};
   for (std::size_t i = 0; i < kCount; ++i) {
     matched[i] = bindings_[i].matched(input);
+    if (matched[i] != nullptr && reserved != nullptr && i != static_cast<std::size_t>(Hotkey::ToggleInputPriority)) {
+      const bool machine_key = std::any_of(matched[i]->begin(), matched[i]->end(),
+                                           [&](const std::string& n) { return reserved->contains(n); });
+      if (machine_key) {
+        matched[i] = nullptr;
+      }
+    }
   }
   // A chord that is a strict subset of another active hotkey's chord yields to it.
   for (std::size_t i = 0; i < kCount; ++i) {
