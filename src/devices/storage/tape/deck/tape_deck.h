@@ -58,6 +58,8 @@ public:
   [[nodiscard]] int position() const;
   [[nodiscard]] bool playing() const { return playing_; }
   [[nodiscard]] bool ear_level() const { return level_; }
+  // The level the EAR input sees while the tape is stopped (a machine feeds its own output back).
+  void set_ear_level(bool level) { level_ = level; }
 
   // Starts playing from wherever the head is: a deck does not rewind when its motor stops, and a
   // loader that drops the motor between records (the CPC firmware) must carry on where it left off.

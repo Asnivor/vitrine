@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
+// Copyright (c) BizHawk team
+// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Hardware/Disk/ (Upd765DiskController.cs,
+//               BetaDiskController.cs)
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+
+#include "cores/zxspectrum/hardware/disk_controllers.h"
+
+namespace vitrine::cores::zx {
+
+// ---- +3 ----
+
+Plus3Disk::Plus3Disk(std::function<std::int64_t()> cycles, std::int64_t clock_hz) : FloppyController(std::move(cycles)) {
+  drive_ = std::make_unique<devices::FloppyDrive>(devices::FloppyDriveProfile::kEme150);
+  fdc_.drives[0] = drive_.get();
+  fdc_.configure_timing(clock_hz);
+  fdc_.reset();
+  last_cycle_ = cycles_();
+}
+
+bool Plus3Disk::read_port(std::uint16_t port, int& value) {
+  if (port == 0x3FFD) {
+    catch_up(fdc_);
+    value = fdc_.read_data();
+    return true;
+  }
+  if (port == 0x2FFD) {
+    catch_up(fdc_);
+    value = fdc_.read_status();
+    return true;
+  }
+  return false;
+}
+
+bool Plus3Disk::write_port(std::uint16_t port, std::uint8_t value) {
+  if (port == 0x3FFD) {
+    catch_up(fdc_);
+    fdc_.write_data(value);
+    return true;
+  }
+  if (port == 0x1FFD) {
+    catch_up(fdc_);
+    motor_ = (value & 0x08) != 0;
+    drive_->motor_on = motor_;
+    return true;
+  }
+  return false;
+}
+
+void Plus3Disk::sync_state(emu::StateArchive& ar) {
+  ar.section("Plus3Disk", 1, [&] {
+    ar.sync("motor", motor_);
+    ar.sync("last_cycle", last_cycle_);
+    fdc_.sync_state(ar);
+    drive_->sync_state(ar);
+  });
+}
+
+// ---- Beta 128 ----
+
+namespace {
+
+// A0-A4 high selects the Beta; A7 high is the system latch (&FF), else A5-A6 pick the register.
+bool decode(std::uint16_t port, bool& system, int& reg) {
+  system = false;
+  reg = 0;
+  const int lb = port & 0xFF;
+  if ((lb & 0x1F) != 0x1F) {
+    return false;
+  }
+  if ((lb & 0x80) != 0) {
+    system = true;
+    return true;
+  }
+  reg = (lb >> 5) & 0x03;
+  return true;
+}
+
+} // namespace
+
+BetaDisk::BetaDisk(std::function<std::int64_t()> cycles, std::int64_t clock_hz, bool five_quarter_inch)
+    : FloppyController(std::move(cycles)) {
+  const devices::FloppyDriveProfile five{80, 2, 300, 750, 6, 15};
+  drive_ = std::make_unique<devices::FloppyDrive>(five_quarter_inch ? five : devices::FloppyDriveProfile::kFloppy35);
+  fdc_.drives[0] = drive_.get();
+  fdc_.configure_timing(clock_hz);
+  fdc_.reset();
+  last_cycle_ = cycles_();
+}
+
+bool BetaDisk::read_port(std::uint16_t port, int& value) {
+  bool system = false;
+  int reg = 0;
+  if (!decode(port, system, reg)) {
+    return false;
+  }
+  catch_up(fdc_);
+  if (system) {
+    value = (fdc_.int_request() ? 0x80 : 0x00) | (fdc_.data_request() ? 0x40 : 0x00) | 0x3F;
+    return true;
+  }
+  switch (reg) {
+  case 0: value = fdc_.read_status(); break;
+  case 1: value = fdc_.read_track(); break;
+  case 2: value = fdc_.read_sector(); break;
+  default: value = fdc_.read_data(); break;
+  }
+  return true;
+}
+
+bool BetaDisk::write_port(std::uint16_t port, std::uint8_t v) {
+  bool system = false;
+  int reg = 0;
+  if (!decode(port, system, reg)) {
+    return false;
+  }
+  catch_up(fdc_);
+  if (system) {
+    system_ = v;
+    const int drive = v & 0x03;
+    const int side = ((v >> 4) & 0x01) ^ 1;
+    const bool double_density = (v & 0x40) == 0;
+    fdc_.set_system(drive, side, double_density);
+    motor_ = true;
+    drive_->motor_on = true;
+    if ((v & 0x04) == 0) {
+      fdc_.reset();  // MR held low
+    }
+    return true;
+  }
+  switch (reg) {
+  case 0: fdc_.write_command(v); break;
+  case 1: fdc_.write_track(v); break;
+  case 2: fdc_.write_sector(v); break;
+  default: fdc_.write_data(v); break;
+  }
+  return true;
+}
+
+void BetaDisk::sync_state(emu::StateArchive& ar) {
+  ar.section("BetaDisk", 1, [&] {
+    ar.sync("motor", motor_);
+    ar.sync("last_cycle", last_cycle_);
+    ar.sync("system", system_);
+    fdc_.sync_state(ar);
+    drive_->sync_state(ar);
+  });
+}
+
+} // namespace vitrine::cores::zx

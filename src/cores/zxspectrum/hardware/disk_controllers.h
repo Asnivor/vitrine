@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
+// Copyright (c) BizHawk team
+// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Hardware/Disk/ (IFloppyDiskController.cs,
+//               Upd765DiskController.cs, BetaDiskController.cs)
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+
+#pragma once
+
+#include "devices/storage/floppy/controllers/upd765/upd765.h"
+#include "devices/storage/floppy/controllers/wd1793/wd1793.h"
+#include "devices/storage/floppy/drives/floppy_drive.h"
+#include "emu/state_archive.h"
+
+#include <cstdint>
+#include <functional>
+#include <memory>
+
+namespace vitrine::cores::zx {
+
+// A Spectrum's floppy interface: its ports, its drive, and the disk in it. The controller runs
+// lazily: it is caught up to the CPU's cycle count whenever the CPU touches it.
+class FloppyController {
+public:
+  explicit FloppyController(std::function<std::int64_t()> cycles) : cycles_(std::move(cycles)) {}
+  virtual ~FloppyController() = default;
+
+  virtual bool read_port(std::uint16_t port, int& value) = 0;
+  virtual bool write_port(std::uint16_t port, std::uint8_t value) = 0;
+
+  void insert(std::shared_ptr<devices::FluxDisk> disk) { drive_->disk = std::move(disk); }
+  void eject() { drive_->disk.reset(); }
+  [[nodiscard]] bool loaded() const { return drive_->disk != nullptr; }
+  [[nodiscard]] devices::FluxDisk* disk() { return drive_->disk.get(); }
+  [[nodiscard]] bool motor() const { return motor_; }
+  [[nodiscard]] virtual bool drive_light() const = 0;
+
+  virtual void sync_state(emu::StateArchive& ar) = 0;
+
+protected:
+  template <class Fdc>
+  void catch_up(Fdc& fdc) {
+    std::int64_t delta = cycles_() - last_cycle_;
+    last_cycle_ = cycles_();
+    while (delta > 0) {
+      const int step = static_cast<int>(std::min<std::int64_t>(delta, 100'000));
+      fdc.clock(step);
+      delta -= step;
+    }
+  }
+
+  std::function<std::int64_t()> cycles_;
+  std::unique_ptr<devices::FloppyDrive> drive_;
+  std::int64_t last_cycle_ = 0;
+  bool motor_ = false;
+};
+
+// The +3: a uPD765A at &2FFD (status) and &3FFD (data); &1FFD bit 3 is the motor. One EME-156.
+class Plus3Disk final : public FloppyController {
+public:
+  Plus3Disk(std::function<std::int64_t()> cycles, std::int64_t clock_hz);
+  bool read_port(std::uint16_t port, int& value) override;
+  bool write_port(std::uint16_t port, std::uint8_t value) override;
+  [[nodiscard]] bool drive_light() const override { return motor_ && fdc_.active(); }
+  void sync_state(emu::StateArchive& ar) override;
+
+private:
+  devices::Upd765 fdc_;
+};
+
+// The Pentagon's Beta 128: a WD1793 at &1F/&3F/&5F/&7F and the system latch at &FF, visible only
+// while TR-DOS is paged in. One 3.5" (or 5.25") drive.
+class BetaDisk final : public FloppyController {
+public:
+  BetaDisk(std::function<std::int64_t()> cycles, std::int64_t clock_hz, bool five_quarter_inch);
+  bool read_port(std::uint16_t port, int& value) override;
+  bool write_port(std::uint16_t port, std::uint8_t value) override;
+  [[nodiscard]] bool drive_light() const override { return motor_ && fdc_.active(); }
+  void sync_state(emu::StateArchive& ar) override;
+
+private:
+  devices::Wd1793 fdc_;
+  std::uint8_t system_ = 0;
+};
+
+} // namespace vitrine::cores::zx

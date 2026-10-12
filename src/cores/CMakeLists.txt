@@ -7,10 +7,27 @@ add_library(vitrine_testcore STATIC
 target_link_libraries(vitrine_testcore PUBLIC vitrine::emu)
 vitrine_target_defaults(vitrine_testcore)
 
+add_library(vitrine_zxspectrum STATIC
+  zxspectrum/hardware/datacorder.cpp
+  zxspectrum/hardware/datacorder.h
+  zxspectrum/hardware/disk_controllers.cpp
+  zxspectrum/hardware/disk_controllers.h
+  zxspectrum/hardware/input.h
+  zxspectrum/machine/models.cpp
+  zxspectrum/machine/net_random.h
+  zxspectrum/machine/spectrum_base.cpp
+  zxspectrum/machine/spectrum_base.h
+  zxspectrum/machine/ula.cpp
+  zxspectrum/machine/ula.h
+  zxspectrum/zx_spectrum.cpp
+  zxspectrum/zx_spectrum.h)
+target_link_libraries(vitrine_zxspectrum PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_zxspectrum)
+
 # All compiled-in cores, behind one registry.
 add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum)
 vitrine_target_defaults(vitrine_cores)

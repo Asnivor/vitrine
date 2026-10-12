@@ -1,0 +1,239 @@
+// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
+// Copyright (c) BizHawk team
+// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/SpectrumBase*.cs,
+//               Machine/CPUMonitor.cs, ZXSpectrum.CpuLink.cs
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+
+#pragma once
+
+#include "cores/zxspectrum/hardware/datacorder.h"
+#include "cores/zxspectrum/hardware/disk_controllers.h"
+#include "cores/zxspectrum/hardware/input.h"
+#include "cores/zxspectrum/machine/ula.h"
+#include "devices/cpu/z80/z80.h"
+#include "devices/sound/ay3891x/ay3891x.h"
+#include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/sound/synth/band_limited_synth.h"
+#include "emu/core.h"
+#include "emu/state_archive.h"
+
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace vitrine::cores::zx {
+
+class SpectrumBase;
+
+// The Z80's view of the machine.
+struct CpuLink {
+  SpectrumBase* m = nullptr;
+  std::uint8_t FetchMemory(std::uint16_t address);
+  std::uint8_t ReadMemory(std::uint16_t address);
+  void WriteMemory(std::uint16_t address, std::uint8_t value);
+  std::uint8_t ReadHardware(std::uint16_t address);
+  void WriteHardware(std::uint16_t address, std::uint8_t value);
+  std::uint8_t FetchDB();
+  void OnExecFetch(std::uint16_t address);
+  void IRQCallback() {}
+  void NMICallback() {}
+  void IRQACKCallback() {}
+};
+
+using Cpu = devices::Z80<CpuLink>;
+
+// What the machine needs from the core around it.
+struct MachineConfig {
+  MachineType type = MachineType::ZX48;
+  BorderType border = BorderType::Full;
+  std::array<JoystickType, 3> joysticks{JoystickType::Kempston, JoystickType::SinclairLeft, JoystickType::SinclairRight};
+  bool auto_load_tape = true;
+  bool pentagon_525_drive = false;
+  emu::MessageSink message;  // on-screen notices; may be empty
+};
+
+// Everything common to the Spectrum models: the CPU and its contention, the ULA, memory banks
+// and paging state, the keyboard, joysticks, beeper, AY, tape and disk, and the frame loop. Each
+// model supplies its memory map and port decoding (ZXHawk's class structure, kept so fixes can be
+// carried between the two).
+class SpectrumBase {
+public:
+  explicit SpectrumBase(const MachineConfig& config);
+  virtual ~SpectrumBase() = default;
+  SpectrumBase(const SpectrumBase&) = delete;
+  SpectrumBase& operator=(const SpectrumBase&) = delete;
+
+  [[nodiscard]] MachineType type() const { return config_.type; }
+  [[nodiscard]] Cpu& cpu() { return cpu_; }
+  [[nodiscard]] const Cpu& cpu() const { return cpu_; }
+  [[nodiscard]] Ula& ula() { return *ula_; }
+  [[nodiscard]] const Ula& ula() const { return *ula_; }
+  [[nodiscard]] Keyboard& keyboard() { return keyboard_; }
+  [[nodiscard]] Datacorder& tape() { return *tape_; }
+  [[nodiscard]] FloppyController* disk() { return disk_.get(); }
+  [[nodiscard]] devices::Ay3891x* ay() { return ay_ ? &*ay_ : nullptr; }
+  [[nodiscard]] std::span<const Joystick> joysticks() const { return joysticks_; }
+
+  // The firmware: one image holding the model's ROMs back to back.
+  virtual void init_rom(std::span<const std::uint8_t> rom) = 0;
+
+  // ---- one frame ----
+  struct Controls;  // the control indices, set by the core (see zx_spectrum.cpp)
+  void execute_frame(const emu::InputFrame& input, const Controls& controls);
+  [[nodiscard]] std::span<const std::int16_t> audio() const { return audio_; }
+  [[nodiscard]] bool input_read() const { return input_read_; }
+  int frame_count = 0;
+
+  [[nodiscard]] std::int64_t current_frame_cycle() const { return cpu_.TotalExecutedCycles - last_frame_start_cpu_tick_; }
+
+  virtual void hard_reset();
+  virtual void soft_reset();
+
+  // ---- memory (ZXHawk's names in comments) ----
+  [[nodiscard]] std::uint8_t read_memory_mapped(std::uint16_t addr) {  // ReadMemoryMapped
+    return read_map_[0] == nullptr ? read_memory(addr) : read_map_[addr >> 14][addr & 0x3FFF];
+  }
+  void write_memory_mapped(std::uint16_t addr, std::uint8_t value) {  // WriteMemoryMapped
+    if (write_map_valid_) {
+      if (auto* bank = write_map_[addr >> 14]) {
+        bank[addr & 0x3FFF] = value;
+      }
+      return;
+    }
+    write_memory(addr, value);
+  }
+  [[nodiscard]] virtual std::uint8_t read_bus(std::uint16_t addr) = 0;  // no side effects (debuggers)
+  virtual void write_bus(std::uint16_t addr, std::uint8_t value) = 0;
+  [[nodiscard]] virtual std::uint8_t read_memory(std::uint16_t addr) { return read_bus(addr); }
+  virtual void write_memory(std::uint16_t addr, std::uint8_t value) { write_bus(addr, value); }
+  [[nodiscard]] virtual std::uint8_t fetch_screen_memory(std::uint16_t addr) {
+    return read_bus(static_cast<std::uint16_t>((addr & 0x3FFF) + 0x4000));
+  }
+  [[nodiscard]] virtual bool is_contended(std::uint16_t addr) const = 0;
+  [[nodiscard]] virtual bool contended_bank_paged() const = 0;
+  [[nodiscard]] virtual bool is_in_48k_mode() const { return paging_disabled; }
+  virtual void rebuild_memory_map();
+  virtual void trap_trdos(std::uint16_t) {}
+  [[nodiscard]] virtual std::uint8_t push_bus() { return 0xFF; }
+
+  // ---- ports ----
+  [[nodiscard]] virtual std::uint8_t read_port(std::uint16_t port) = 0;
+  virtual void write_port(std::uint16_t port, std::uint8_t value) = 0;
+
+  // ---- media ----
+  void insert_tape(std::vector<devices::TapeBlock> blocks) { tape_->load(std::move(blocks)); }
+  void eject_tape() { tape_->eject(); }
+
+  void sync_state(emu::StateArchive& ar);
+
+  // Settings that change at runtime.
+  void set_volumes(int ear, int tape, int ay);
+  void set_ay_pan(devices::Ay3891x::Pan pan);
+
+  // ---- state shared with the models (ZXHawk's fields) ----
+  std::array<std::array<std::uint8_t, 0x4000>, 4> rom{};
+  std::array<std::array<std::uint8_t, 0x4000>, 8> ram{};
+  bool shadow_paged = false;    // SHADOWPaged: the screen comes from bank 7
+  bool trdos_paged = false;     // TRDOSPaged (Pentagon)
+  int ram_paged = 0;            // RAMPaged: the bank at &C000
+  bool paging_disabled = false; // PagingDisabled
+  int rom_paged = 0;            // ROMPaged
+  bool rom_high = false;        // ROMhigh (+2A/+3)
+  bool rom_low = false;         // ROMlow (+2A/+3)
+  bool special_paging_mode = false;
+  int paging_configuration = 0;
+  std::uint8_t last_contended_read_byte = 0;
+  std::uint8_t last_7ffd = 0, last_fe = 0, last_1ffd = 0;
+  std::uint8_t last_ula_out_byte = 0;
+  bool printer_port_strobe = false;
+  std::array<bool, 4> page_contended{};
+  bool input_read_ = false;  // InputRead: the frame read the keyboard or joystick
+
+  // CPU monitor (contention)
+  std::uint16_t last_port_addr = 0;
+  bool next_mem_read_contended = false;
+
+  void message(const std::string& text) const {
+    if (config_.message) {
+      config_.message(text);
+    }
+  }
+
+protected:
+  static constexpr int BORDER_BIT = 0x07;
+  static constexpr int EAR_BIT = 0x10;
+
+  void rebuild_page_contention();
+  // Port &FE output: border, beeper and the tape's MIC/EAR.
+  void ula_out(std::uint16_t port, std::uint8_t value);
+  // The AY on 128K-era machines: &FFFD selects (and reads), &BFFD writes.
+  bool ay_read_port(std::uint16_t port, int& value);
+  bool ay_write_port(std::uint16_t port, std::uint8_t value);
+  [[nodiscard]] const Joystick* kempston() const;
+  void zero_ram();
+  void reset_cpu(bool full);
+
+  // Fast paths: per 16K page, the bank to read and write, or null (read: model logic; write: ROM).
+  std::array<std::uint8_t*, 4> read_map_{};
+  std::array<std::uint8_t*, 4> write_map_{};
+  bool write_map_valid_ = false;
+
+  MachineConfig config_;
+  Cpu cpu_;
+  std::unique_ptr<Ula> ula_;
+  Keyboard keyboard_;
+  std::vector<Joystick> joysticks_;
+  devices::StereoSynth synth_;
+  devices::OneBitBeeper beeper_{"SystemBuzzer"};
+  devices::OneBitBeeper tape_beeper_{"TapeBuzzer"};
+  std::optional<devices::Ay3891x> ay_;
+  std::unique_ptr<Datacorder> tape_;
+  std::unique_ptr<FloppyController> disk_;
+
+private:
+  friend class Datacorder;
+  void execute_cycle();  // CPUMonitor.ExecuteCycle
+  std::uint16_t busrq_address(std::uint16_t busrq) const;
+  bool check_io(std::uint16_t busrq);
+  bool io_cycle_contended(int t) const;
+  void poll_input(const emu::InputFrame& input, const Controls& controls);
+
+  int overflow_ = 0;
+  std::int64_t last_frame_start_cpu_tick_ = 0;
+  std::span<const std::int16_t> audio_;
+  // edge detection for the one-shot controls
+  std::array<bool, 16> pressed_{};
+};
+
+// The control indices of the core's ControllerDefinition, resolved once.
+struct SpectrumBase::Controls {
+  std::array<int, 40> matrix{};                 // per Keyboard::kMatrix entry
+  std::vector<std::pair<int, std::string>> extended;  // "Key Delete" etc.
+  std::array<std::array<int, 5>, 3> joystick{};  // per joystick, in its button order
+  int play = -1, stop = -1, rtz = -1, next_block = -1, prev_block = -1, tape_status = -1;
+  int power = -1, reset = -1, disk_status = -1;
+};
+
+// ---- the CPU link ----
+
+inline std::uint8_t CpuLink::FetchMemory(std::uint16_t a) { return m->read_memory_mapped(a); }
+inline std::uint8_t CpuLink::ReadMemory(std::uint16_t a) { return m->read_memory_mapped(a); }
+inline void CpuLink::WriteMemory(std::uint16_t a, std::uint8_t v) { m->write_memory_mapped(a, v); }
+inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) { return m->read_port(a); }
+inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) { m->write_port(a, v); }
+inline std::uint8_t CpuLink::FetchDB() { return m->push_bus(); }
+inline void CpuLink::OnExecFetch(std::uint16_t a) {
+  if (m->type() == MachineType::Pentagon128) {
+    m->trap_trdos(a);
+  }
+}
+
+// Builds the model.
+[[nodiscard]] std::unique_ptr<SpectrumBase> make_machine(const MachineConfig& config);
+
+} // namespace vitrine::cores::zx

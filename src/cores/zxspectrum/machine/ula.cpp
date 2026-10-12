@@ -1,0 +1,464 @@
+// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
+// Copyright (c) BizHawk team
+// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/ULA.cs and the per-model
+//               Screen classes
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+
+#include "cores/zxspectrum/machine/ula.h"
+
+#include "cores/zxspectrum/machine/spectrum_base.h"
+
+#include <array>
+
+namespace vitrine::cores::zx {
+
+namespace {
+
+constexpr std::uint32_t argb(std::uint32_t r, std::uint32_t g, std::uint32_t b) { return 0xFF000000u | (r << 16) | (g << 8) | b; }
+
+constexpr std::array<std::uint32_t, 16> kPalette = {
+    argb(0x00, 0x00, 0x00), argb(0x00, 0x00, 0xD7), argb(0xD7, 0x00, 0x00), argb(0xD7, 0x00, 0xD7),
+    argb(0x00, 0xD7, 0x00), argb(0x00, 0xD7, 0xD7), argb(0xD7, 0xD7, 0x00), argb(0xD7, 0xD7, 0xD7),
+    argb(0x00, 0x00, 0x00), argb(0x00, 0x00, 0xFF), argb(0xFF, 0x00, 0x00), argb(0xFF, 0x00, 0xFF),
+    argb(0x00, 0xFF, 0x00), argb(0x00, 0xFF, 0xFF), argb(0xFF, 0xFF, 0x00), argb(0xFF, 0xFF, 0xFF),
+};
+
+std::uint16_t byte_address(int x, int y) {
+  x >>= 2;
+  const int vp = x | (y << 5);
+  return static_cast<std::uint16_t>((vp & 0x181F) | ((vp & 0x0700) >> 3) | ((vp & 0x00E0) << 3));
+}
+
+std::uint16_t attribute_address(int x, int y) {
+  x >>= 2;
+  const int ap = x | ((y >> 3) << 5);
+  return static_cast<std::uint16_t>(6144 + ap);
+}
+
+} // namespace
+
+Ula::Ula(SpectrumBase& machine, MachineType type, BorderType border) : machine_(machine), type_(type), border_(border) {
+  switch (type) {
+  case MachineType::ZX16:
+  case MachineType::ZX48:
+    interrupt_start_time = 3;
+    interrupt_length = 32;
+    render_table_offset = 56;
+    contention_offset = 6;
+    floating_bus_offset = 1;
+    clock_speed = 3'500'000;
+    frame_cycle_length = 69888;
+    scanline_time = 224;
+    first_paper_line = 64;
+    first_paper_tstate = 64;
+    border_4t = true;
+    border_4t_stage = 0;
+    break;
+  case MachineType::ZX128:
+  case MachineType::ZX128Plus2:
+    interrupt_start_time = 3;
+    interrupt_length = 36;
+    render_table_offset = 58;
+    contention_offset = 6;
+    floating_bus_offset = 1;
+    clock_speed = 3'546'900;
+    frame_cycle_length = 70908;
+    scanline_time = 228;
+    first_paper_line = 63;
+    first_paper_tstate = 64;
+    border_4t = true;
+    border_4t_stage = 2;
+    break;
+  case MachineType::ZX128Plus2a:
+  case MachineType::ZX128Plus3:
+    interrupt_start_time = 0;
+    interrupt_length = 32;
+    render_table_offset = 58;
+    contention_offset = 9;
+    floating_bus_offset = 0;
+    clock_speed = 3'546'900;
+    frame_cycle_length = 70908;
+    scanline_time = 228;
+    first_paper_line = 63;
+    first_paper_tstate = 64;
+    border_4t = true;
+    border_4t_stage = 2;
+    // the +2A/+3 floating bus answers on ports 1, 5, 9, ... 4093
+    for (int r = 1; r <= 4093; r += 4) {
+      plus3_fb_ports_.push_back(static_cast<std::uint16_t>(r));
+    }
+    break;
+  case MachineType::Pentagon128:
+    interrupt_start_time = 0;
+    interrupt_length = 36;
+    render_table_offset = 1;
+    contention_offset = 6;
+    floating_bus_offset = 1;
+    clock_speed = 3'584'000;
+    frame_cycle_length = 71680;
+    scanline_time = 224;
+    first_paper_line = 80;
+    first_paper_tstate = 68;
+    border_4t = false;
+    border_4t_stage = 1;
+    break;
+  }
+  border_left_time = 24;
+  border_right_time = 24;
+  scanline_width_ = border_left_ + screen_width_ + border_right_;
+  buffer_width_ = scanline_width_;
+  buffer_height_ = screen_height_ + border_top_ + border_bottom_;
+  screen_.assign(static_cast<std::size_t>(buffer_width_) * buffer_height_, 0);
+  switch (border_) {
+  case BorderType::Full:
+    out_width_ = buffer_width_;
+    out_height_ = buffer_height_;
+    break;
+  case BorderType::Widescreen:
+    out_width_ = buffer_width_;
+    out_height_ = screen_height_;
+    break;
+  case BorderType::Medium:
+    out_width_ = screen_width_ + 48;
+    out_height_ = screen_height_ + 48;
+    break;
+  case BorderType::Small:
+    out_width_ = screen_width_ + 20;
+    out_height_ = screen_height_ + 20;
+    break;
+  case BorderType::None:
+    out_width_ = screen_width_;
+    out_height_ = screen_height_;
+    break;
+  }
+  output_.assign(static_cast<std::size_t>(out_width_) * out_height_, 0xFF000000u);
+  build_render_table();
+}
+
+void Ula::build_render_table() {
+  renderer_.assign(static_cast<std::size_t>(frame_cycle_length), {});
+  for (int t = 0; t < frame_cycle_length; ++t) {
+    int screen_t = t + render_table_offset;
+    if (screen_t < 0) {
+      screen_t += frame_cycle_length;
+    } else if (screen_t >= frame_cycle_length) {
+      screen_t -= frame_cycle_length;
+    }
+    calculate_render_item(t, screen_t / scanline_time, screen_t % scanline_time);
+  }
+  create_contention();
+  contention_by_cycle_.resize(renderer_.size());
+  for (std::size_t t = 0; t < renderer_.size(); ++t) {
+    contention_by_cycle_[t] = renderer_[t].contention;
+  }
+}
+
+void Ula::calculate_render_item(int item, int line, int pix) {
+  auto& r = renderer_[static_cast<std::size_t>(item)];
+  r.action = RenderAction::None;
+  const int pitch = screen_width_ + border_right_ + border_left_;
+  const int scr_pix = pix - first_paper_tstate;
+  const int scr_lin = line - first_paper_line;
+  if (first_paper_line - border_top_ <= line && line < first_paper_line + 192 + border_bottom_ &&
+      first_paper_tstate - border_left_time <= pix && pix < first_paper_tstate + 128 + border_right_time) {
+    if (first_paper_line <= line && line < first_paper_line + 192 && first_paper_tstate <= pix &&
+        pix < first_paper_tstate + 128) {
+      // the pixel area: fetches run ahead of the shifting (the +n are the prefetch)
+      switch (scr_pix & 7) {
+      case 0:
+        r.action = RenderAction::Shift1AndFetchByte2;
+        r.byte_address = byte_address(scr_pix + 4, scr_lin);
+        break;
+      case 1:
+        r.action = RenderAction::Shift1AndFetchAttribute2;
+        r.attribute_address = attribute_address(scr_pix + 3, scr_lin);
+        break;
+      case 2: r.action = RenderAction::Shift1; break;
+      case 3: r.action = RenderAction::Shift1Last; break;
+      case 4:
+      case 5: r.action = RenderAction::Shift2; break;
+      case 6:
+        r.action = pix < first_paper_tstate + 128 - 2 ? RenderAction::Shift2AndFetchByte1 : RenderAction::Shift2;
+        r.byte_address = byte_address(scr_pix + 2, scr_lin);
+        break;
+      case 7:
+        r.action = pix < first_paper_tstate + 128 - 2 ? RenderAction::Shift2AndFetchAttribute1 : RenderAction::Shift2;
+        r.attribute_address = attribute_address(scr_pix + 1, scr_lin);
+        break;
+      default: break;
+      }
+    } else if (first_paper_line <= line && line < first_paper_line + 192 && pix == first_paper_tstate - 2) {
+      r.action = RenderAction::BorderAndFetchByte1;
+      r.byte_address = byte_address(scr_pix + 2, scr_lin);
+    } else if (first_paper_line <= line && line < first_paper_line + 192 && pix == first_paper_tstate - 1) {
+      r.action = RenderAction::BorderAndFetchAttribute1;
+      r.attribute_address = attribute_address(scr_pix + 1, scr_lin);
+    } else {
+      r.action = RenderAction::Border;
+    }
+    const int wy = line - (first_paper_line - border_top_);
+    const int wx = (pix - (first_paper_tstate - border_left_time)) * 2;
+    r.line_offset = wy * pitch + wx;
+  }
+}
+
+void Ula::create_contention() {
+  std::array<int, 8> pattern{};
+  switch (type_) {
+  case MachineType::ZX16:
+  case MachineType::ZX48:
+  case MachineType::ZX128:
+  case MachineType::ZX128Plus2: pattern = {6, 5, 4, 3, 2, 1, 0, 0}; break;
+  case MachineType::ZX128Plus2a:
+  case MachineType::ZX128Plus3: pattern = {1, 0, 7, 6, 5, 4, 3, 2}; break;
+  case MachineType::Pentagon128: break;  // none
+  }
+  for (int t = 0; t < frame_cycle_length; ++t) {
+    int shifted = t + render_table_offset + contention_offset;
+    if (shifted < 0) {
+      shifted += frame_cycle_length;
+    }
+    shifted %= frame_cycle_length;
+    auto& r = renderer_[static_cast<std::size_t>(t)];
+    r.contention = 0;
+    const int line = shifted / scanline_time;
+    const int pix = shifted % scanline_time;
+    if (line < first_paper_line || line >= first_paper_line + 192) {
+      continue;
+    }
+    const int scr_pix = pix - first_paper_tstate;
+    if (scr_pix < 0 || scr_pix >= 128) {
+      continue;
+    }
+    r.contention = static_cast<std::uint8_t>(pattern[static_cast<std::size_t>(scr_pix % 8)]);
+  }
+}
+
+void Ula::calc_flash_counter() {
+  if (++flash_counter_ > 15) {
+    flash_on = !flash_on;
+    flash_counter_ = 0;
+  }
+}
+
+void Ula::cycle_clock(std::int64_t total_cycles) {
+  // The ULA always renders (as ZXHawk does under deterministic emulation): the frame buffer is part
+  // of the state, so it must not depend on whether the host wanted a picture.
+  render_screen(static_cast<int>(machine_.current_frame_cycle()));
+  const std::int64_t ticks = total_cycles - last_ula_tick;
+  last_ula_tick = total_cycles;
+  auto& cpu = machine_.cpu();
+  for (std::int64_t i = 0; i < ticks; ++i) {
+    ++ula_cycle_counter;
+    if (interrupt_raised_) {
+      if (ula_cycle_counter < interrupt_length + interrupt_start_time) {
+        cpu.FlagI = true;  // /INT still held low
+      } else {
+        cpu.FlagI = false;
+        interrupt_raised_ = false;
+      }
+    } else if (ula_cycle_counter == frame_cycle_length + interrupt_start_time) {
+      interrupt_raised_ = true;
+      cpu.FlagI = true;
+      frame_end = true;
+      ula_cycle_counter = interrupt_start_time;
+      calc_flash_counter();
+    }
+  }
+}
+
+void Ula::process_ink_paper(std::uint8_t attr) {
+  bright_ = (attr & 0x40) >> 3;
+  flash_ = (attr & 0x80) >> 7;
+  ink_ = attr & 0x07;
+  paper_ = (attr >> 3) & 0x07;
+  pal_ink_ = kPalette[static_cast<std::size_t>(ink_ + bright_)];
+  pal_paper_ = kPalette[static_cast<std::size_t>(paper_ + bright_)];
+  if (flash_on && flash_ != 0) {
+    std::swap(pal_ink_, pal_paper_);
+  }
+}
+
+void Ula::render_screen(int to_cycle) {
+  if (to_cycle > frame_cycle_length) {
+    to_cycle = frame_cycle_length;
+  }
+  auto px = [&](int off, std::uint32_t c) { screen_[static_cast<std::size_t>(off)] = c; };
+  for (int t = last_tstate; t < to_cycle; ++t) {
+    if (!border_4t || (t & 3) == border_4t_stage) {
+      fetch_border_ = border_color;
+    }
+    const auto& item = renderer_[static_cast<std::size_t>(t)];
+    const std::uint32_t border = kPalette[static_cast<std::size_t>(fetch_border_)];
+    switch (item.action) {
+    case RenderAction::None: break;
+    case RenderAction::Border:
+      px(item.line_offset, border);
+      px(item.line_offset + 1, border);
+      break;
+    case RenderAction::BorderAndFetchByte1:
+      px(item.line_offset, border);
+      px(item.line_offset + 1, border);
+      fetch_b1_ = machine_.fetch_screen_memory(item.byte_address);
+      break;
+    case RenderAction::BorderAndFetchAttribute1:
+      px(item.line_offset, border);
+      px(item.line_offset + 1, border);
+      fetch_a1_ = machine_.fetch_screen_memory(item.attribute_address);
+      process_ink_paper(fetch_a1_);
+      break;
+    case RenderAction::Shift1AndFetchByte2:
+      px(item.line_offset, (fetch_b1_ & 0x80) != 0 ? pal_ink_ : pal_paper_);
+      px(item.line_offset + 1, (fetch_b1_ & 0x40) != 0 ? pal_ink_ : pal_paper_);
+      fetch_b1_ = static_cast<std::uint8_t>(fetch_b1_ << 2);
+      fetch_b2_ = machine_.fetch_screen_memory(item.byte_address);
+      break;
+    case RenderAction::Shift1AndFetchAttribute2:
+      px(item.line_offset, (fetch_b1_ & 0x80) != 0 ? pal_ink_ : pal_paper_);
+      px(item.line_offset + 1, (fetch_b1_ & 0x40) != 0 ? pal_ink_ : pal_paper_);
+      fetch_b1_ = static_cast<std::uint8_t>(fetch_b1_ << 2);
+      fetch_a2_ = machine_.fetch_screen_memory(item.attribute_address);
+      break;
+    case RenderAction::Shift1:
+      px(item.line_offset, (fetch_b1_ & 0x80) != 0 ? pal_ink_ : pal_paper_);
+      px(item.line_offset + 1, (fetch_b1_ & 0x40) != 0 ? pal_ink_ : pal_paper_);
+      fetch_b1_ = static_cast<std::uint8_t>(fetch_b1_ << 2);
+      break;
+    case RenderAction::Shift1Last:
+      px(item.line_offset, (fetch_b1_ & 0x80) != 0 ? pal_ink_ : pal_paper_);
+      px(item.line_offset + 1, (fetch_b1_ & 0x40) != 0 ? pal_ink_ : pal_paper_);
+      fetch_b1_ = static_cast<std::uint8_t>(fetch_b1_ << 2);
+      process_ink_paper(fetch_a2_);
+      break;
+    case RenderAction::Shift2:
+    case RenderAction::Shift2Last:
+      px(item.line_offset, (fetch_b2_ & 0x80) != 0 ? pal_ink_ : pal_paper_);
+      px(item.line_offset + 1, (fetch_b2_ & 0x40) != 0 ? pal_ink_ : pal_paper_);
+      fetch_b2_ = static_cast<std::uint8_t>(fetch_b2_ << 2);
+      break;
+    case RenderAction::Shift2AndFetchByte1:
+      px(item.line_offset, (fetch_b2_ & 0x80) != 0 ? pal_ink_ : pal_paper_);
+      px(item.line_offset + 1, (fetch_b2_ & 0x40) != 0 ? pal_ink_ : pal_paper_);
+      fetch_b2_ = static_cast<std::uint8_t>(fetch_b2_ << 2);
+      fetch_b1_ = machine_.fetch_screen_memory(item.byte_address);
+      break;
+    case RenderAction::Shift2AndFetchAttribute1:
+      px(item.line_offset, (fetch_b2_ & 0x80) != 0 ? pal_ink_ : pal_paper_);
+      px(item.line_offset + 1, (fetch_b2_ & 0x40) != 0 ? pal_ink_ : pal_paper_);
+      fetch_b2_ = static_cast<std::uint8_t>(fetch_b2_ << 2);
+      fetch_a1_ = machine_.fetch_screen_memory(item.attribute_address);
+      process_ink_paper(fetch_a1_);
+      break;
+    }
+  }
+  last_tstate = to_cycle;
+}
+
+void Ula::read_floating_bus(int tstate, int& result, std::uint16_t port) const {
+  tstate += floating_bus_offset;
+  const int n = static_cast<int>(renderer_.size());
+  if (tstate >= n) {
+    tstate -= n;
+  }
+  if (tstate < 0) {
+    tstate += n;
+  }
+  const auto& item = renderer_[static_cast<std::size_t>(tstate)];
+  const bool is_byte = item.action == RenderAction::BorderAndFetchByte1 || item.action == RenderAction::Shift1AndFetchByte2 ||
+                       item.action == RenderAction::Shift2AndFetchByte1;
+  const bool is_attr = item.action == RenderAction::BorderAndFetchAttribute1 ||
+                       item.action == RenderAction::Shift1AndFetchAttribute2 ||
+                       item.action == RenderAction::Shift2AndFetchAttribute1;
+  switch (type_) {
+  case MachineType::ZX16:
+  case MachineType::ZX48:
+  case MachineType::ZX128:
+  case MachineType::ZX128Plus2:
+    if (is_byte) {
+      result = machine_.fetch_screen_memory(item.byte_address);
+    } else if (is_attr) {
+      result = machine_.fetch_screen_memory(item.attribute_address);
+    }
+    break;
+  case MachineType::ZX128Plus2a:
+  case MachineType::ZX128Plus3: {
+    // http://sky.relative-path.com/zx/floating_bus.html - only on some ports, always with bit 0 set
+    if (machine_.paging_disabled) {
+      result = 0xFF;
+      break;
+    }
+    if (port == 0 || (port & 3) != 1 || port > 4093) {
+      result = 0xFF;
+      break;
+    }
+    if (is_byte) {
+      result = machine_.fetch_screen_memory(item.byte_address) | 0x01;
+    } else if (is_attr) {
+      result = machine_.fetch_screen_memory(item.attribute_address) | 0x01;
+    } else {
+      result = machine_.last_contended_read_byte | 0x01;
+    }
+    break;
+  }
+  case MachineType::Pentagon128: break;  // ZXHawk gives none: the port reads &FF
+  }
+}
+
+std::vector<std::uint32_t> Ula::cropped() const {
+  const int left = (buffer_width_ - out_width_) / 2;
+  const int top = border_ == BorderType::Widescreen ? border_top_ : (buffer_height_ - out_height_) / 2;
+  std::vector<std::uint32_t> raw(static_cast<std::size_t>(out_width_) * out_height_);
+  for (int y = 0; y < out_height_; ++y) {
+    const auto* src = screen_.data() + static_cast<std::size_t>(top + y) * buffer_width_ + left;
+    std::copy_n(src, out_width_, raw.data() + static_cast<std::size_t>(y) * out_width_);
+  }
+  return raw;
+}
+
+void Ula::produce_output(bool blend) {
+  auto raw = cropped();
+  if (blend && previous_.size() == raw.size()) {
+    for (std::size_t i = 0; i < raw.size(); ++i) {
+      const std::uint32_t c = raw[i], p = previous_[i];
+      const std::uint32_t r = ((((c >> 16) & 0xFF) + ((p >> 16) & 0xFF)) >> 1) & 0xFF;
+      const std::uint32_t g = ((((c >> 8) & 0xFF) + ((p >> 8) & 0xFF)) >> 1) & 0xFF;
+      const std::uint32_t b = (((c & 0xFF) + (p & 0xFF)) >> 1) & 0xFF;
+      output_[i] = 0xFF000000u | (r << 16) | (g << 8) | b;
+    }
+  } else {
+    output_ = raw;
+  }
+  previous_ = std::move(raw);
+}
+
+void Ula::sync_state(emu::StateArchive& ar) {
+  ar.section("ULA", 1, [&] {
+    ar.sync_array("screen", std::span(screen_));
+    ar.sync("border_color", border_color);
+    ar.sync("last_tstate", last_tstate);
+    ar.sync("flash_on", flash_on);
+    ar.sync("flash_counter", flash_counter_);  // ZXHawk leaves this out, so FLASH phase drifted after a load
+    ar.sync("fetch_b1", fetch_b1_);
+    ar.sync("fetch_a1", fetch_a1_);
+    ar.sync("fetch_b2", fetch_b2_);
+    ar.sync("fetch_a2", fetch_a2_);
+    ar.sync("ink", ink_);
+    ar.sync("paper", paper_);
+    ar.sync("fetch_border", fetch_border_);
+    ar.sync("bright", bright_);
+    ar.sync("flash", flash_);
+    ar.sync("pal_paper", pal_paper_);
+    ar.sync("pal_ink", pal_ink_);
+    ar.sync("last_ula_tick", last_ula_tick);
+    ar.sync("ula_cycle_counter", ula_cycle_counter);
+    ar.sync("frame_end", frame_end);
+    ar.sync("interrupt_raised", interrupt_raised_);
+  });
+  if (ar.is_reading()) {
+    // At a frame boundary the screen holds the last completed frame, which is what the next frame
+    // blends with: the same as on the timeline the state came from.
+    previous_ = cropped();
+  }
+}
+
+} // namespace vitrine::cores::zx
