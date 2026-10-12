@@ -135,6 +135,15 @@ body {
 .model .hint { float: right; font-size: 12dp; color: #8b95a7; }
 .model:hover .hint { color: #e8ecf3; }
 .model.back { margin-top: 12dp; color: #8b95a7; }
+.models.firmware { width: 560dp; margin-left: -280dp; }
+.fw-note { font-size: 12dp; color: #8b95a7; margin-bottom: 10dp; }
+.fw-row { display: block; padding: 7dp 4dp; border-bottom: 1dp #222a3b; }
+.fw-name { font-size: 13dp; color: #e8ecf3; }
+.fw-status { font-size: 12dp; color: #d0a447; margin-top: 2dp; }
+.fw-status.ok { color: #5fbf7f; }
+.fw-status.missing { color: #e05a5a; }
+.footer .link { color: #8b95a7; cursor: pointer; }
+.footer .link:hover { color: #5b8cff; }
 
 .card.unavailable { cursor: unavailable; }
 .card.unavailable .card-name, .card.unavailable .card-system { color: #566074; }

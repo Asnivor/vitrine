@@ -25,6 +25,8 @@ public:
     std::function<void(const std::string& core_id)> start_core;
     // A model chosen in the launcher's model picker.
     std::function<void(const std::string& core_id, const std::string& model)> start_model;
+    std::function<void()> open_firmware;
+    std::function<void()> open_firmware_folder;
     std::function<void()> resume;
     std::function<void()> reset;
     std::function<void()> quit_to_launcher;
@@ -68,6 +70,16 @@ public:
   void show_models(const std::string& core_id, const std::string& system, const std::string& name,
                    const std::vector<ModelChoice>& models, const std::string& last);
   void hide_models();
+  // The launcher's firmware page.
+  struct FirmwareRow {
+    std::string system;
+    std::string description;
+    std::string status;
+    std::string state;  // ok / warn / missing / optional
+  };
+  void show_firmware(const std::vector<FirmwareRow>& rows);
+  void hide_firmware();
+  [[nodiscard]] bool firmware_open() const;
   [[nodiscard]] bool models_open() const;
   // Briefly shows the "<core> · F12 menu" hint.
   void show_toast();

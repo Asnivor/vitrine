@@ -44,6 +44,14 @@ public:
   // A provider for one core's CoreCreateParams.
   [[nodiscard]] emu::FirmwareProvider provider(std::span<const emu::FirmwareRequirement> requirements);
 
+  // Which of these requirements a file is a known dump of, if any (hashing it only if its size
+  // matches one).
+  struct Identified {
+    const emu::FirmwareRequirement* requirement = nullptr;
+    emu::KnownDump dump;
+  };
+  [[nodiscard]] std::optional<Identified> identify(const std::filesystem::path& file,
+                                                   std::span<const emu::FirmwareRequirement> requirements);
   // Copies a file into the user directory (keeping its name) and returns where it went.
   std::filesystem::path import(const std::filesystem::path& file);
   // Forgets cached hashes (after files change outside Vitrine).

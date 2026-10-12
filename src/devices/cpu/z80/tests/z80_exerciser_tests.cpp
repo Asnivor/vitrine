@@ -133,7 +133,8 @@ CodeBlock read_code_block(const std::filesystem::path& path) {
 
 // Loads the code, sets the stubs and runs from the load address until the program returns to the
 // ROM or `max_tstates` pass. Returns the printed output.
-std::string run_exerciser(const std::string& tape_name, std::int64_t max_tstates, bool& finished) {
+std::string run_exerciser(const std::string& tape_name, std::int64_t max_tstates, const std::string& done_marker,
+                          bool& finished) {
   const auto path = find_tape(tape_name);
   if (!path) {
     SKIP(tape_name + " not found (see the comment at the top of this file)");
@@ -159,8 +160,16 @@ std::string run_exerciser(const std::string& tape_name, std::int64_t max_tstates
   bus.mem[0xFF00] = 0x00;
   bus.mem[0xFF01] = 0x00;
   cpu.SetInterruptMode(1);
+  // zexdoc/zexall loop forever once done, so their completion message ends the run too.
+  std::size_t checked = 0;
   while (!bus.finished && cpu.TotalExecutedCycles < max_tstates) {
     cpu.ExecuteOne();
+    if (bus.output.size() != checked) {
+      checked = bus.output.size();
+      if (bus.output.find(done_marker) != std::string::npos) {
+        bus.finished = true;
+      }
+    }
   }
   finished = bus.finished;
   if (bus.stray_rom_call != 0) {
@@ -177,7 +186,7 @@ void check_exerciser(const std::string& tape, const std::string& must_not_contai
   if (const char* env = std::getenv("VITRINE_Z80TESTS_BUDGET")) {
     budget = std::atoll(env);
   }
-  const auto output = run_exerciser(tape, budget, finished);
+  const auto output = run_exerciser(tape, budget, must_contain, finished);
   INFO(output);
   CHECK(finished);
   CHECK(output.find(must_not_contain) == std::string::npos);

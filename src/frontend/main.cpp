@@ -21,6 +21,7 @@ namespace {
 //   --pause-screen settings[:<tab>] | view | states:save | states:load
 //                     ...and open that screen over the pause menu
 //   --choose-core <id>   open the launcher's model picker for that core
+//   --panel firmware     open the launcher's firmware page
 //   --capture <file.png> save the window's own rendering (no screen grab needed), then exit
 //   --capture-at <ms>    ...this long after start (default 3000)
 vitrine::frontend::App::Options parse_options(int argc, char** argv) {
@@ -35,6 +36,11 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
       options.core = value;
     } else if (arg == "--lua") {
       options.lua_script = vitrine::frontend::path_from_utf8(std::string(value).c_str());
+    } else if (arg == "--panel") {
+      if (value != "firmware") {
+        throw std::runtime_error("--panel expects firmware");
+      }
+      options.show_firmware = true;
     } else if (arg == "--choose-core") {
       options.choose_core = value;
     } else if (arg == "--capture") {

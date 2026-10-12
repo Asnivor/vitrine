@@ -32,6 +32,19 @@
     <div class="model back" data-event-click="cancel_models()">Back</div>
   </div>
 
-  <div class="footer">Vitrine {{ version }}  ·  GPL-3.0-or-later</div>
+  <div class="models-scrim" data-if="firmware_open" data-event-click="close_firmware()"/>
+  <div class="models firmware" data-if="firmware_open">
+    <div class="panel-kicker">Firmware</div>
+    <div class="panel-title">System ROMs</div>
+    <div class="fw-note">Drop ROM files onto this window to install them.</div>
+    <div class="fw-row" data-for="r : firmware">
+      <div class="fw-name">{{ r.system }}  ·  {{ r.description }}</div>
+      <div class="fw-status" data-class-ok="r.state == 'ok'" data-class-missing="r.state == 'missing'">{{ r.status }}</div>
+    </div>
+    <div class="model" data-event-click="open_firmware_folder()">Open the firmware folder</div>
+    <div class="model back" data-event-click="close_firmware()">Close</div>
+  </div>
+
+  <div class="footer"><span class="link" data-event-click="open_firmware()">Firmware…</span>  ·  Vitrine {{ version }}  ·  GPL-3.0-or-later</div>
 </body>
 </rml>

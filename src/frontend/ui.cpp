@@ -27,6 +27,13 @@ struct ModelRow {
   bool last = false;
 };
 
+struct FwRow {
+  Rml::String system;
+  Rml::String description;
+  Rml::String status;
+  Rml::String state;
+};
+
 struct CoreCard {
   Rml::String id;
   Rml::String system;
@@ -54,6 +61,8 @@ struct Ui::Impl {
   // data models
   std::vector<CoreCard> cards;
   std::vector<ModelRow> models;
+  std::vector<FwRow> firmware;
+  bool firmware_open = false;
   bool choosing = false;
   Rml::String choosing_core;
   Rml::String choosing_system;
@@ -141,6 +150,25 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.RegisterArray<std::vector<ModelRow>>();
     ctor.Bind("models", &s.models);
     ctor.Bind("choosing", &s.choosing);
+    if (auto row = ctor.RegisterStruct<FwRow>()) {
+      row.RegisterMember("system", &FwRow::system);
+      row.RegisterMember("description", &FwRow::description);
+      row.RegisterMember("status", &FwRow::status);
+      row.RegisterMember("state", &FwRow::state);
+    }
+    ctor.RegisterArray<std::vector<FwRow>>();
+    ctor.Bind("firmware", &s.firmware);
+    ctor.Bind("firmware_open", &s.firmware_open);
+    ctor.BindEventCallback("open_firmware", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.callbacks.open_firmware();
+    });
+    ctor.BindEventCallback("close_firmware", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.firmware_open = false;
+      s.launcher_model.DirtyVariable("firmware_open");
+    });
+    ctor.BindEventCallback("open_firmware_folder", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.callbacks.open_firmware_folder();
+    });
     ctor.Bind("choosing_system", &s.choosing_system);
     ctor.Bind("choosing_name", &s.choosing_name);
     ctor.BindEventCallback("pick", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
@@ -361,6 +389,27 @@ void Ui::hide_models() {
 }
 
 bool Ui::models_open() const { return impl_->choosing; }
+
+void Ui::show_firmware(const std::vector<FirmwareRow>& rows) {
+  auto& s = *impl_;
+  s.firmware.clear();
+  for (const auto& r : rows) {
+    s.firmware.push_back({r.system, r.description, r.status, r.state});
+  }
+  s.firmware_open = true;
+  s.launcher_model.DirtyVariable("firmware");
+  s.launcher_model.DirtyVariable("firmware_open");
+}
+
+void Ui::hide_firmware() {
+  auto& s = *impl_;
+  if (s.firmware_open) {
+    s.firmware_open = false;
+    s.launcher_model.DirtyVariable("firmware_open");
+  }
+}
+
+bool Ui::firmware_open() const { return impl_->firmware_open; }
 
 void Ui::set_menu_key(const std::string& key) {
   auto& s = *impl_;

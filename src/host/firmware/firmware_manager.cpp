@@ -130,6 +130,30 @@ emu::FirmwareProvider FirmwareManager::provider(std::span<const emu::FirmwareReq
   };
 }
 
+std::optional<FirmwareManager::Identified> FirmwareManager::identify(
+    const std::filesystem::path& file, std::span<const emu::FirmwareRequirement> requirements) {
+  std::error_code ec;
+  const auto size = std::filesystem::file_size(file, ec);
+  if (ec) {
+    return std::nullopt;
+  }
+  std::string sha;
+  for (const auto& req : requirements) {
+    for (const auto& d : req.known_dumps) {
+      if (d.size != size) {
+        continue;
+      }
+      if (sha.empty()) {
+        sha = hash_of(file);
+      }
+      if (d.sha1 == sha) {
+        return Identified{&req, d};
+      }
+    }
+  }
+  return std::nullopt;
+}
+
 std::filesystem::path FirmwareManager::import(const std::filesystem::path& file) {
   std::filesystem::create_directories(user_dir_);
   auto dest = user_dir_ / file.filename();

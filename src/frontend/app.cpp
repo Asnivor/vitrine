@@ -260,6 +260,12 @@ App::App(Options options)
                              Ui::Callbacks{
                                  [this](const std::string& id) { choose_core(id); },
                                  [this](const std::string& id, const std::string& model) { start_model(id, model); },
+                                 [this] { show_firmware(); },
+                                 [this] {
+                                   std::filesystem::create_directories(firmware().user_dir());
+                                   const auto url = "file:///" + firmware().user_dir().generic_string();
+                                   SDL_OpenURL(url.c_str());
+                                 },
                                  [this] { set_state(State::Running); },
                                  [this] {
                                    if (session_) {
@@ -375,6 +381,9 @@ App::App(Options options)
   }
   if (!options_.choose_core.empty()) {
     choose_core(options_.choose_core);
+  }
+  if (options_.show_firmware) {
+    show_firmware();
   }
 }
 
@@ -500,6 +509,10 @@ void App::handle_event(SDL_Event& event) {
   if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE && !event.key.repeat && !capture_) {
     if (state_ == State::Launcher && ui_->models_open()) {
       ui_->hide_models();
+      return;
+    }
+    if (state_ == State::Launcher && ui_->firmware_open()) {
+      ui_->hide_firmware();
       return;
     }
     if (ui_->sub_screen_open()) {
@@ -770,6 +783,65 @@ const emu::SettingField* model_field(const emu::CoreFactory& f) {
 
 } // namespace
 
+host::FirmwareManager& App::firmware() {
+  if (!firmware_) {
+    const char* base = SDL_GetBasePath();
+    firmware_ = std::make_unique<host::FirmwareManager>(data_dir("paths/firmware", "firmware"),
+                                                        host::default_bundled_firmware_dir(base != nullptr ? base : ""));
+    for (const auto& [id, path] : config_.get_string_map("firmware/overrides")) {
+      firmware_->set_override(id, path);
+    }
+  }
+  return *firmware_;
+}
+
+void App::show_firmware() {
+  std::vector<Ui::FirmwareRow> rows;
+  for (const auto* f : cores::all_cores()) {
+    for (const auto& req : f->firmware()) {
+      const auto r = firmware().resolve(req);
+      Ui::FirmwareRow row{f->info().system, req.description, {}, {}};
+      if (!r.found()) {
+        row.status = req.required ? "Missing" : "Not installed (optional)";
+        row.state = req.required ? "missing" : "optional";
+      } else {
+        const char* where = r.source == host::FirmwareResolution::Source::Bundled ? "bundled"
+                            : r.source == host::FirmwareResolution::Source::User ? "installed"
+                                                                                  : "chosen";
+        const bool good = r.dump && r.dump->status != emu::KnownDump::Status::Bad;
+        row.status = std::string(good ? "OK" : "Unknown or bad dump") + " (" + where + "): " + r.path.filename().string();
+        row.state = good ? "ok" : "warn";
+      }
+      rows.push_back(std::move(row));
+    }
+  }
+  ui_->show_firmware(rows);
+}
+
+bool App::install_firmware(const std::filesystem::path& path) {
+  std::vector<emu::FirmwareRequirement> all;
+  for (const auto* f : cores::all_cores()) {
+    for (const auto& req : f->firmware()) {
+      all.push_back(req);
+    }
+  }
+  const auto found = firmware().identify(path, all);
+  if (!found) {
+    return false;
+  }
+  try {
+    firmware().import(path);
+    firmware().rescan();
+    notify("Installed " + found->requirement->description + " (" + found->dump.label + ")");
+  } catch (const std::exception& e) {
+    notify(std::string("Could not install the ROM: ") + e.what());
+  }
+  if (ui_->firmware_open()) {
+    show_firmware();
+  }
+  return true;
+}
+
 void App::choose_core(const std::string& core_id) {
   const auto* factory = cores::find_core(core_id);
   const auto* field = factory != nullptr ? model_field(*factory) : nullptr;
@@ -818,14 +890,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
 
   // Drop the old chain before the session that owns its controller definition goes away.
   input_chain_ = {};
-  if (!firmware_) {
-    const char* base = SDL_GetBasePath();
-    firmware_ = std::make_unique<host::FirmwareManager>(data_dir("paths/firmware", "firmware"),
-                                                        host::default_bundled_firmware_dir(base != nullptr ? base : ""));
-  }
-  for (const auto& [id, path] : config_.get_string_map("firmware/overrides")) {
-    firmware_->set_override(id, path);
-  }
+  (void)firmware();
   host::SessionOptions session_options;
   session_options.firmware = firmware_->provider(factory->firmware());
   session_options.message = [this](std::string_view m) { notify(std::string(m)); };
@@ -1110,6 +1175,9 @@ void App::handle_dropped_file(const std::filesystem::path& path) {
   std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
   if ("." + ext == host::Movie::kExtension) {
     play_movie(path);
+    return;
+  }
+  if (install_firmware(path)) {
     return;
   }
   if (!session_) {

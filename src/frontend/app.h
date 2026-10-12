@@ -38,6 +38,7 @@ public:
     std::string pause_screen;               // with pause_at: "settings" opens the settings screen
     std::filesystem::path lua_script;       // run this Lua script alongside the machine
     std::string choose_core;                // open the launcher's model picker for this core
+    bool show_firmware = false;             // open the launcher's firmware page
     std::filesystem::path capture;          // save the window's picture here, then exit
     std::uint64_t capture_at_ms = 3000;     // ...this long after start
   };
@@ -93,6 +94,10 @@ private:
   // The launcher's card: a core with models opens the model picker, others start at once.
   void choose_core(const std::string& core_id);
   void start_model(const std::string& core_id, const std::string& model);
+  host::FirmwareManager& firmware();
+  void show_firmware();
+  // A dropped file that is a known ROM is installed; returns true if it was one.
+  bool install_firmware(const std::filesystem::path& path);
   void stop_video();
   // While recording video every frame is rendered with sound and handed to the dumper.
   [[nodiscard]] emu::RunFlags frame_flags(bool render, bool audio) const;
@@ -101,6 +106,7 @@ private:
   void capture_window(SDL_GPUTexture* swapchain_format_source, Uint32 w, Uint32 h);
   Uint64 start_ns_ = 0;
   bool captured_ = false;
+  bool show_firmware_at_start_ = false;
   [[nodiscard]] std::filesystem::path data_dir(std::string_view key, std::string_view fallback) const;
   void open_settings();
   void process_capture(const host::HostInput& raw);
