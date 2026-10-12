@@ -49,21 +49,24 @@ for the launcher and in-game menus? Is it practical to build?
 6. **Cost.** The GUI dependencies (SDL3, SDL3_image, RmlUi, FreeType, libpng) build once through
    vcpkg in a few minutes. The debug `vitrine.exe` is about 17 MB.
 
-## Not yet done (rest of phase 2)
+## Follow-up (done after the spike, 2026-10-12)
 
-- Audio output with dynamic rate control.
-- The proper throttle, frame skip, fast-forward and frame advance.
-- The input binding system and adapter chain. The spike keymap is: arrows, Z = fire, A/B/Space
-  keys, F5 = reset.
-- Generated settings pages.
-- Config persistence.
-- Our own shader pipeline (shadercross). That brings sharp-bilinear scaling and the paused-blur
-  effect.
-- The OSD.
-- Unit tests for `fit_picture`.
-- **Linux GUI build:** WSL needs SDL's X11/Wayland development packages. Linux is built headless
-  for now (`-DVITRINE_BUILD_GUI=OFF -DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=ON
+The rest of phase 2 was built on this foundation:
+
+| Area | What was built |
+|---|---|
+| Audio | Ported BizHawk's dynamic rate control, plus an SDL3 audio stream. |
+| Pacing | Pause, frame advance, and 4x fast-forward with frame skip. |
+| Input | Binding grammar, the input chain, hotkeys and `config.json`. |
+| Settings | A settings screen generated from the schemas, with click-to-rebind. |
+| Rendering | Our own shader pipeline: sharp-bilinear scaling, and frosted menus that blur the paused game. This was finding 4's first option. |
+| OSD | Notifications and an optional FPS / frame counter readout. |
+
+**Still open:**
+- **Linux GUI build.** WSL needs SDL's X11/Wayland development packages. Linux is built headless for
+  now (`-DVITRINE_BUILD_GUI=OFF -DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=ON
   -DVCPKG_MANIFEST_FEATURES=tests`).
+- **Firmware manager UI.** No core needs firmware yet. Build it with the first core that does.
 
 ## Recommendation
 

@@ -1,6 +1,6 @@
 # Vitrine: implementation plan
 
-**Status:** v1.1 (2026-10-12): decisions D1–D9 resolved. **Phases 0 and 1 complete**; phase 2 next.
+**Status:** v1.1 (2026-10-12): decisions D1–D9 resolved. **Phases 0 and 1 complete. Phase 2 complete on Windows**; still open are the Linux GUI build and the firmware manager UI, which is deferred until the first core needs firmware. Phase 3 is next.
 **Scope:** The base application, plus everything a ported core needs. The ZX Spectrum and Amstrad CPC
 cores are *not* ported in this plan. They are still being brought to readiness in AIHawk. This plan
 gets Vitrine ready to receive them.
