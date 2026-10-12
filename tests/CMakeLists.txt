@@ -8,6 +8,7 @@ add_executable(vitrine_tests
   integration/testcore_tests.cpp
   unit/common/hash_tests.cpp
   unit/common/rational_tests.cpp
+  unit/frontend/fit_tests.cpp
   unit/emu/controller_tests.cpp
   unit/emu/settings_tests.cpp
   unit/emu/state_archive_tests.cpp

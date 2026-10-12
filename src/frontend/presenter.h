@@ -4,6 +4,7 @@
 #pragma once
 
 #include "emu/types.h"
+#include "frontend/fit.h"
 
 #include <SDL3/SDL.h>
 
@@ -11,44 +12,66 @@
 
 namespace vitrine::frontend {
 
-struct Rect {
-  int x = 0, y = 0, w = 0, h = 0;
-};
-
-// Where the emulated picture goes in a window: the core's virtual (aspect-correct) size, scaled to
-// fit and centred. With integer scaling, the largest whole multiple of the virtual size that fits
-// is used when there is one. Pure function, so it is unit-testable.
-[[nodiscard]] Rect fit_picture(int virtual_w, int virtual_h, int window_w, int window_h, bool integer_scaling);
-
-// Gets the core's framebuffer onto the swapchain. Spike-level: upload + scaled blit, no shaders.
-// The filter chain of plan §9 (prescale, shader presets, overlays) replaces the blit later.
+// Gets the core's framebuffer onto the swapchain with our own shaders (compiled from shaders/ at
+// build time for Vulkan, Direct3D 12 and Metal):
+//  - Picture: sharp-bilinear scaling of the aspect-correct picture, letterboxed.
+//  - Frosted: the picture blurred, dimmed and stretched to cover the window - the backdrop for
+//    menus, so the UI floats over the paused game.
+// This is the start of plan §9's filter chain; user shader presets slot in here later.
 class Presenter {
 public:
-  explicit Presenter(SDL_GPUDevice* device);
+  enum class Mode { Clear, Picture, Frosted };
+
+  Presenter(SDL_GPUDevice* device, SDL_Window* window);
   ~Presenter();
   Presenter(const Presenter&) = delete;
   Presenter& operator=(const Presenter&) = delete;
 
-  // Copies a frame into the GPU texture. Call outside any render pass.
+  // Copies a frame into the GPU texture. Call before draw(), outside any pass.
   void upload(SDL_GPUCommandBuffer* cmd, const emu::VideoView& video);
 
-  // Clears the target, then draws the last uploaded frame (if any) letterboxed into it.
+  // Fills `target` (the swapchain) according to `mode`.
   void draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uint32_t target_w, std::uint32_t target_h,
-            bool show_picture);
+            Mode mode);
 
   void set_integer_scaling(bool on) { integer_scaling_ = on; }
 
 private:
-  void ensure_resources(int w, int h);
-  void release();
+  struct QuadUniforms {
+    float rect[4];  // NDC x0, y0, x1, y1
+    float uv[4];
+  };
+  struct FragmentUniforms {
+    float a[2];     // sharp-bilinear: source size; blur: step
+    float b[2];     // sharp-bilinear: scale
+    float tint[4];
+  };
+
+  void create_pipelines(SDL_GPUTextureFormat swapchain_format);
+  void ensure_picture(int w, int h);
+  void ensure_blur_targets(std::uint32_t w, std::uint32_t h);
+  void pass(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, bool clear, SDL_GPUGraphicsPipeline* pipeline,
+            SDL_GPUTexture* source, const QuadUniforms& quad, const FragmentUniforms& params, const Rect* viewport,
+            std::uint32_t target_w, std::uint32_t target_h);
+  void release_picture();
+  void release_blur();
 
   SDL_GPUDevice* device_;
-  SDL_GPUTexture* texture_ = nullptr;
+  SDL_GPUSampler* sampler_ = nullptr;
+  SDL_GPUGraphicsPipeline* sharp_to_swapchain_ = nullptr;
+  SDL_GPUGraphicsPipeline* sharp_to_offscreen_ = nullptr;
+  SDL_GPUGraphicsPipeline* blur_to_offscreen_ = nullptr;
+
+  SDL_GPUTexture* picture_ = nullptr;
   SDL_GPUTransferBuffer* transfer_ = nullptr;
   int tex_w_ = 0, tex_h_ = 0;
   int virtual_w_ = 0, virtual_h_ = 0;
   bool has_frame_ = false;
   bool integer_scaling_ = true;
+
+  SDL_GPUTexture* blur_a_ = nullptr;
+  SDL_GPUTexture* blur_b_ = nullptr;
+  std::uint32_t blur_w_ = 0, blur_h_ = 0;
 };
 
 } // namespace vitrine::frontend

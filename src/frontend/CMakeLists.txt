@@ -3,11 +3,14 @@
 
 find_package(SDL3 CONFIG REQUIRED)
 
+include(VitrineShaders)
+
 add_executable(vitrine
   app.cpp
   app.h
   audio_output.cpp
   audio_output.h
+  fit.h
   host_input_sdl.cpp
   host_input_sdl.h
   hotkeys.cpp
@@ -25,6 +28,11 @@ target_link_libraries(vitrine PRIVATE
   vitrine::cores
   vitrine_rmlui_sdl_gpu
   SDL3::SDL3)
+
+vitrine_add_shaders(vitrine
+  shaders/quad.vert.hlsl
+  shaders/sharp_bilinear.frag.hlsl
+  shaders/blur.frag.hlsl)
 
 # Development builds read ui/ straight from the source tree (see find_ui_dir()).
 target_compile_definitions(vitrine PRIVATE VITRINE_SOURCE_UI_DIR="${PROJECT_SOURCE_DIR}/ui")

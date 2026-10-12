@@ -135,7 +135,7 @@ App::App(Options options) : host_settings_(host_schema()), options_(std::move(op
   }
   SDL_Log("Vitrine: GPU driver %s", SDL_GetGPUDeviceDriver(device_));
 
-  presenter_ = std::make_unique<Presenter>(device_);
+  presenter_ = std::make_unique<Presenter>(device_, window_);
   audio_ = std::make_unique<AudioOutput>(static_cast<int>(host_settings_.get_int("audio_buffer_ms")));
   apply_host_settings();
   host_input_ = std::make_unique<SdlHostInput>();
@@ -573,7 +573,12 @@ void App::render() {
     presenter_->upload(cmd, session_->core().video());
     frame_ready_ = false;
   }
-  presenter_->draw(cmd, swapchain, w, h, state_ != State::Launcher && session_ != nullptr);
+  Presenter::Mode mode = Presenter::Mode::Clear;
+  if (session_ && state_ != State::Launcher) {
+    // Menus float over a frosted copy of the paused game.
+    mode = state_ == State::Menu ? Presenter::Mode::Frosted : Presenter::Mode::Picture;
+  }
+  presenter_->draw(cmd, swapchain, w, h, mode);
   ui_->render(cmd, swapchain, w, h);
   SDL_SubmitGPUCommandBuffer(cmd);
 }

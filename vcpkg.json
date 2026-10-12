@@ -4,20 +4,46 @@
   "version": "0.1.0",
   "license": "GPL-3.0-or-later",
   "builtin-baseline": "e456309491fd875487bf02b8a0dca76c1b1b00cc",
-  "dependencies": [ "nlohmann-json" ],
+  "dependencies": [
+    "nlohmann-json"
+  ],
   "features": {
     "tests": {
       "description": "Build the test suite",
-      "dependencies": [ "catch2" ]
+      "dependencies": [
+        "catch2"
+      ]
     },
     "gui": {
       "description": "Build the vitrine GUI (SDL3 + SDL_GPU, RmlUi)",
       "dependencies": [
-        { "name": "sdl3", "features": [ "vulkan" ] },
-        { "name": "sdl3-image", "features": [ "png" ] },
-        { "name": "rmlui", "features": [ "freetype" ] }
+        {
+          "name": "sdl3",
+          "features": [
+            "vulkan"
+          ]
+        },
+        {
+          "name": "sdl3-image",
+          "features": [
+            "png"
+          ]
+        },
+        {
+          "name": "rmlui",
+          "features": [
+            "freetype"
+          ]
+        },
+        {
+          "name": "sdl3-shadercross",
+          "host": true
+        }
       ]
     }
   },
-  "default-features": [ "tests", "gui" ]
+  "default-features": [
+    "tests",
+    "gui"
+  ]
 }
