@@ -15,6 +15,7 @@ add_executable(vitrine_tests
   unit/host/audio_rate_controller_tests.cpp
   unit/host/config_tests.cpp
   unit/host/input_tests.cpp
+  unit/host/movie_tests.cpp
   unit/host/savestate_tests.cpp
   unit/host/session_tests.cpp)
 target_link_libraries(vitrine_tests PRIVATE vitrine::host vitrine::cores Catch2::Catch2WithMain)

@@ -154,8 +154,9 @@ shell.
 ./scripts/build.ps1 -NoTest
 ```
 
-**Linux / WSL.** Driven from Windows, a non-interactive `bash -lc` does not read `~/.bashrc`, so
-set `VCPKG_ROOT` explicitly:
+**Linux / WSL.** The GUI builds too: SDL's X11, Wayland and audio development packages are
+installed in WSL. Driven from Windows, a non-interactive `bash -lc` does not read `~/.bashrc`, so set
+`VCPKG_ROOT` explicitly:
 
 ```powershell
 wsl -d Ubuntu-24.04 -e bash -lc 'export VCPKG_ROOT=$HOME/vcpkg; cd /mnt/d/Repos/vitrine && cmake --preset linux-gcc-debug && cmake --build --preset linux-gcc-debug && ctest --preset linux-gcc-debug'

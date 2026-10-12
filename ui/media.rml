@@ -1,0 +1,29 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>Media</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<body id="media" data-model="media">
+  <div class="scrim"/>
+  <div class="media-sheet">
+    <div class="states-head">
+      <div>
+        <div class="sheet-title">Media</div>
+        <div class="note">Tapes, disks and cartridges. You can also drop a file onto the window.</div>
+      </div>
+      <div class="tab back" data-event-click="back()">‹  Back<span class="hint">Esc</span></div>
+    </div>
+    <div class="media-row" data-for="slot : slots">
+      <div class="media-text">
+        <div class="row-label">{{ slot.label }}</div>
+        <div class="media-name" data-class-empty="!slot.filled">{{ slot.inserted }}</div>
+        <div class="row-desc">{{ slot.formats }}</div>
+      </div>
+      <div class="button" data-event-click="insert(slot.index)">Insert…</div>
+      <div class="button secondary" data-if="slot.filled" data-event-click="eject(slot.index)">Eject</div>
+    </div>
+  </div>
+</body>
+</rml>

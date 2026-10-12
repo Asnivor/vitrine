@@ -5,13 +5,16 @@
 
 #include "emu/core.h"
 #include "host/frame_digest.h"
+#include "host/movie/movie_session.h"
 #include "host/rewind/rewinder.h"
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace vitrine::host {
@@ -20,10 +23,23 @@ struct SessionOptions {
   bool deterministic = true;
 };
 
+// A medium currently in one of the core's MediaBay slots.
+struct InsertedMedia {
+  std::size_t slot = 0;
+  std::string name;
+  std::string path;
+  std::string sha1;
+  std::vector<std::uint8_t> image;
+};
+
+// Finds a medium for movie playback: given a recorded event (name, path hint, SHA-1), returns its
+// bytes or nullopt. The caller checks the SHA-1.
+using MediaResolver = std::function<std::optional<std::vector<std::uint8_t>>(const MediaEvent& event)>;
+
 // The emulator minus the window: one running core plus everything the host layers around it.
 // Contains no UI, no GPU, no audio device and no threads, so the GUI, the headless CLI and tests
-// all drive exactly the same code (plan §4). Phase 1 covers the core lifecycle, frames and
-// in-memory states; input chain, movies, rewind and A/V dumping attach here in later phases.
+// all drive exactly the same code (plan §4): core lifecycle, frames, media, states, rewind and
+// movies.
 class Session {
 public:
   // Throws on failure: invalid settings, missing firmware, core construction errors.
@@ -57,6 +73,27 @@ public:
   // The state as text, for diffing.
   [[nodiscard]] std::string dump_state_text();
 
+  // ---- media (plan §7) ----
+  // All media changes go through the Session so a recording movie can log them. Throws if the core
+  // has no such slot or rejects the image.
+  void insert_media(std::size_t slot, std::vector<std::uint8_t> image, std::string name, std::string path = {});
+  void eject_media(std::size_t slot);
+  [[nodiscard]] const std::vector<InsertedMedia>& media() const { return media_; }
+
+  // ---- movies (plan §8.3) ----
+  // Starts recording from the current state. From power-on (frame 0 of a fresh session) the movie
+  // needs no anchor; otherwise the counters are reset and the state is stored as its anchor. Media
+  // already inserted is recorded as frame-0 events.
+  void start_recording(std::string author);
+  // Starts playing `movie`, which must be for this core and these sync settings. All its media is
+  // resolved and verified first. Throws with a user-facing message.
+  void start_playback(Movie movie, const MediaResolver& resolver);
+  void stop_movie() { movie_.reset(); }
+  [[nodiscard]] MovieSession* movie() { return movie_ ? &*movie_ : nullptr; }
+  [[nodiscard]] const MovieSession* movie() const { return movie_ ? &*movie_ : nullptr; }
+  // True once, after the frame in which playback reached the end of the movie.
+  [[nodiscard]] bool take_movie_ended() { return std::exchange(movie_ended_, false); }
+
   // ---- rewind (plan §8.2) ----
   // While enabled, a state is captured before frames, at the rewinder's interval.
   void enable_rewind(const RewindConfig& config);
@@ -73,6 +110,8 @@ public:
 private:
   void sync_with_header(emu::StateArchive& archive);
   void load_state_keep_rewind(std::span<const std::byte> state);
+  void apply_media_event(const MediaEvent& event);
+  [[nodiscard]] emu::MediaBay& media_bay();
 
   const emu::CoreFactory* factory_;
   emu::SettingsValues sync_settings_;
@@ -82,6 +121,11 @@ private:
   std::optional<Rewinder> rewinder_;
   bool rewind_suspended_ = false;
   std::vector<std::byte> capture_buffer_;  // reused every capture
+  std::vector<InsertedMedia> media_;
+  std::optional<MovieSession> movie_;
+  std::vector<std::pair<std::string, std::vector<std::uint8_t>>> movie_media_;  // sha1 -> image (playback)
+  bool movie_ended_ = false;
+  bool skip_media_at_frame0_ = false;
 };
 
 } // namespace vitrine::host

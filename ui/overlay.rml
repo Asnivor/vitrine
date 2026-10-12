@@ -15,6 +15,13 @@
     <div class="item" data-event-click="reset()">Reset machine</div>
     <div class="item" data-event-click="save_state()">Save state<span class="hint">F5</span></div>
     <div class="item" data-event-click="load_state()">Load state<span class="hint">F7</span></div>
+    <div class="item" data-event-click="media()">Media</div>
+    <div class="sep"/>
+    <div class="item" data-if="!movie_active" data-event-click="record_power_on()">Record movie from power-on</div>
+    <div class="item" data-if="!movie_active" data-event-click="record_here()">Record movie from here</div>
+    <div class="item" data-event-click="play_movie()">Play movie…</div>
+    <div class="item" data-if="movie_active" data-event-click="stop_movie()">Stop movie</div>
+    <div class="sep"/>
     <div class="item" data-event-click="view()">View</div>
     <div class="item" data-event-click="speed()">Speed</div>
     <div class="item" data-event-click="settings()">Settings</div>

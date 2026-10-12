@@ -63,9 +63,7 @@ The rest of phase 2 was built on this foundation:
 | OSD | Notifications and an optional FPS / frame counter readout. |
 
 **Still open:**
-- **Linux GUI build.** WSL needs SDL's X11/Wayland development packages. Linux is built headless for
-  now (`-DVITRINE_BUILD_GUI=OFF -DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=ON
-  -DVCPKG_MANIFEST_FEATURES=tests`).
+- ~~Linux GUI build~~: done 2026-10-12 (SDL dev packages in WSL; D-Bus without systemd in vcpkg.json).
 - **Firmware manager UI.** No core needs firmware yet. Build it with the first core that does.
 
 ## Recommendation

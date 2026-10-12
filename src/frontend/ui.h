@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "frontend/media_screen.h"
 #include "frontend/settings_screen.h"
 #include "frontend/states_screen.h"
 
@@ -30,8 +31,13 @@ public:
     std::function<void()> open_view;
     std::function<void()> open_speed;
     std::function<void(StatesScreen::Mode)> open_states;
+    std::function<void()> open_media;
+    std::function<void(bool from_power_on)> record_movie;
+    std::function<void()> play_movie;
+    std::function<void()> stop_movie;
     SettingsScreen::Callbacks settings;
     StatesScreen::Callbacks states;
+    MediaScreen::Callbacks media;
   };
 
   Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& ui_dir, Callbacks callbacks);
@@ -53,6 +59,10 @@ public:
   void show_toast();
   [[nodiscard]] SettingsScreen& settings();
   [[nodiscard]] StatesScreen& states();
+  [[nodiscard]] MediaScreen& media();
+  // Movie items in the pause menu, and the REC / PLAY badge in the HUD (empty text hides it).
+  void set_movie_active(bool active);
+  void set_movie_badge(const std::string& text, bool recording);
   // True while a screen over the pause menu (settings, states) is open.
   [[nodiscard]] bool sub_screen_open() const;
 

@@ -16,6 +16,12 @@ add_library(vitrine_host STATIC
   input/binding.h
   input/input_chain.cpp
   input/input_chain.h
+  movie/input_log.cpp
+  movie/input_log.h
+  movie/movie.cpp
+  movie/movie.h
+  movie/movie_session.cpp
+  movie/movie_session.h
   input_generator.cpp
   input_generator.h
   runner.cpp

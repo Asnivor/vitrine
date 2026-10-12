@@ -4,14 +4,18 @@
 #include "frontend/app.h"
 
 #include "cores/registry.h"
+#include "host/movie/movie.h"
 #include "host/state/savestate_file.h"
 
 #include <SDL3_image/SDL_image.h>
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <chrono>
+#include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <format>
 #include <sstream>
 #include <filesystem>
@@ -77,6 +81,7 @@ std::string core_path(const std::string& core_id, std::string_view leaf) {
 }
 
 constexpr int kSlotCount = 10;
+constexpr Uint64 kMovieAutosaveNs = 180'000'000'000;  // every three minutes while recording
 
 // Vitrine's own options, shown as the "Vitrine" settings tab and stored under "host".
 const emu::SettingsSchema& host_schema() {
@@ -112,19 +117,25 @@ const emu::SettingsSchema& view_schema() {
 }
 
 // "2026-10-12T20:29:03Z" (UTC, as stored in Info.json) -> "2026-10-12 21:29" in local time.
+// (Calendar types plus C localtime, as GCC 13's library has no chrono::parse or time zones.)
 std::string local_time_text(const std::string& iso_utc) {
-  std::istringstream in(iso_utc);
-  std::chrono::sys_seconds t;
-  in >> std::chrono::parse("%Y-%m-%dT%H:%M:%SZ", t);
-  if (in.fail()) {
+  int y = 0, mo = 0, d = 0, h = 0, mi = 0, s = 0;
+  if (std::sscanf(iso_utc.c_str(), "%d-%d-%dT%d:%d:%dZ", &y, &mo, &d, &h, &mi, &s) != 6) {
     return {};
   }
-  try {
-    const std::chrono::zoned_time local{std::chrono::current_zone(), t};
-    return std::format("{:%Y-%m-%d %H:%M}", local);
-  } catch (const std::exception&) {
-    return std::format("{:%Y-%m-%d %H:%M} UTC", t);  // no time-zone database available
-  }
+  const std::chrono::sys_days day = std::chrono::year_month_day{
+      std::chrono::year{y}, std::chrono::month{static_cast<unsigned>(mo)}, std::chrono::day{static_cast<unsigned>(d)}};
+  const auto when = day + std::chrono::hours{h} + std::chrono::minutes{mi} + std::chrono::seconds{s};
+  const std::time_t t = std::chrono::system_clock::to_time_t(when);
+  std::tm local{};
+#ifdef _WIN32
+  localtime_s(&local, &t);
+#else
+  localtime_r(&t, &local);
+#endif
+  char text[32];
+  std::strftime(text, sizeof text, "%Y-%m-%d %H:%M", &local);
+  return text;
 }
 
 // Speed and frame skip: BizHawk's Speed/Skip menu, stored under "speed".
@@ -237,6 +248,7 @@ App::App(Options options)
   audio_ = std::make_unique<AudioOutput>(static_cast<int>(host_settings_.get_int("audio_buffer_ms")));
   apply_host_settings();
   host_input_ = std::make_unique<SdlHostInput>();
+  dialogs_ = std::make_unique<FileDialogs>(window_);
   ui_ = std::make_unique<Ui>(window_, device_, find_ui_dir(),
                              Ui::Callbacks{
                                  [this](const std::string& id) { start_core(id); },
@@ -253,6 +265,13 @@ App::App(Options options)
                                  [this] { open_view(); },
                                  [this] { open_speed(); },
                                  [this](StatesScreen::Mode mode) { open_states(mode); },
+                                 [this] { open_media(); },
+                                 [this](bool from_power_on) { record_movie(from_power_on); },
+                                 [this] {
+                                   dialogs_->open({{"Vitrine movie", "vtm"}}, data_dir("paths/movies", "movies"),
+                                                  [this](const std::filesystem::path& p) { play_movie(p); });
+                                 },
+                                 [this] { stop_movie(); },
                                  SettingsScreen::Callbacks{
                                      [this](const std::string& page, const emu::SettingsValues& values) {
                                        if (page == "core" && session_) {
@@ -298,6 +317,35 @@ App::App(Options options)
                                      },
                                      [this] { ui_->show(Ui::Screen::Paused); },
                                  },
+                                 MediaScreen::Callbacks{
+                                     [this](int slot) {
+                                       auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+                                       if (bay == nullptr || slot < 0 || static_cast<std::size_t>(slot) >= bay->slots().size()) {
+                                         return;
+                                       }
+                                       const auto& info = bay->slots()[static_cast<std::size_t>(slot)];
+                                       std::string pattern;
+                                       for (const auto& ext : info.extensions) {
+                                         pattern += (pattern.empty() ? "" : ";") + ext;
+                                       }
+                                       const auto key = core_path(session_->factory().info().id, "last_media_dir");
+                                       dialogs_->open({{info.label, pattern}, {"All files", "*"}},
+                                                      config_.get_string(key, ""),
+                                                      [this, slot, key](const std::filesystem::path& p) {
+                                                        config_.set_string(key, p.parent_path().string());
+                                                        insert_media_file(static_cast<std::size_t>(slot), p);
+                                                        open_media();
+                                                      });
+                                     },
+                                     [this](int slot) {
+                                       if (session_) {
+                                         session_->eject_media(static_cast<std::size_t>(slot));
+                                         notify("Ejected");
+                                         open_media();
+                                       }
+                                     },
+                                     [this] { ui_->show(Ui::Screen::Paused); },
+                                 },
                              });
   SDL_ShowWindow(window_);
   if (!startup_notice.empty()) {
@@ -312,6 +360,7 @@ App::App(Options options)
 }
 
 App::~App() {
+  save_movie();
   save_config();
   session_.reset();
   host_input_.reset();
@@ -375,7 +424,9 @@ int App::run() {
       hotkeys_.strip_held(host_state_);
       handle_hotkeys();
     }
+    dialogs_->pump();
     step_emulation();
+    update_movie();
     update_info();
     ui_->update();
     render();
@@ -389,6 +440,10 @@ void App::handle_event(SDL_Event& event) {
     return;
   }
   host_input_->handle_event(event);
+  if (event.type == SDL_EVENT_DROP_FILE && event.drop.data != nullptr) {
+    handle_dropped_file(path_from_utf8(event.drop.data));
+    return;
+  }
   // While the machine runs, the keyboard belongs to it; the UI only gets window and mouse events.
   const bool keyboard_event = event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP ||
                               event.type == SDL_EVENT_TEXT_INPUT;
@@ -454,6 +509,11 @@ void App::handle_hotkeys() {
     notify(unthrottled ? "Unthrottled" : "Throttled");
     save_config();
   }
+  if (hotkeys_.pressed(Hotkey::ToggleReadOnly) && session_ != nullptr && session_->movie() != nullptr) {
+    auto* movie = session_->movie();
+    movie->set_read_only(!movie->read_only());
+    notify(movie->read_only() ? "Movie read-only" : "Movie read-write");
+  }
   if (hotkeys_.pressed(Hotkey::ToggleRewind) && session_ != nullptr) {
     if (session_->rewinder() == nullptr) {
       notify("Rewind is turned off (Settings, Vitrine)");
@@ -492,6 +552,10 @@ void App::set_rewinding(bool on) {
   }
   rewinding_ = on;
   rewind_exhausted_noted_ = false;
+  if (on && session_ != nullptr && session_->movie() != nullptr &&
+      session_->movie()->mode() == host::MovieMode::Record) {
+    session_->movie()->count_rerecord();  // BizHawk: once per rewind burst while recording
+  }
   audio_->silence();  // rewind is muted; the stream restarts cleanly afterwards
   if (on && (session_ == nullptr || session_->rewinder() == nullptr)) {
     notify("Rewind is turned off (Settings, Vitrine)");
@@ -612,13 +676,17 @@ void App::open_states(StatesScreen::Mode mode) {
   ui_->states().open(mode, std::move(slots), current_slot_);
 }
 
-void App::start_core(const std::string& core_id) {
+void App::start_core(const std::string& core_id, std::optional<emu::SettingsValues> sync_override) {
   const emu::CoreFactory* factory = cores::find_core(core_id);
   if (factory == nullptr) {
     return;
   }
+  if (session_ && session_->movie() != nullptr) {
+    stop_movie();
+  }
   std::vector<std::string> problems;
-  auto sync = config_.get_settings(core_path(core_id, "sync"), factory->sync_schema(), &problems);
+  auto sync = sync_override ? *sync_override
+                            : config_.get_settings(core_path(core_id, "sync"), factory->sync_schema(), &problems);
   auto settings = config_.get_settings(core_path(core_id, "settings"), factory->settings_schema(), &problems);
   for (const auto& p : problems) {
     SDL_Log("Vitrine: config: %s/%s", core_id.c_str(), p.c_str());
@@ -639,8 +707,11 @@ void App::start_core(const std::string& core_id) {
   }
   input_chain_.set_bindings(bindings);
 
-  // Write everything back, defaults included, so config.json shows every option.
-  config_.set_settings(core_path(core_id, "sync"), sync);
+  // Write everything back, defaults included, so config.json shows every option. (A movie's own
+  // settings are used for its playback only, not saved as the user's.)
+  if (!sync_override) {
+    config_.set_settings(core_path(core_id, "sync"), sync);
+  }
   config_.set_string("launcher/last_core", core_id);
   save_config();
 
@@ -807,6 +878,203 @@ void App::process_capture(const host::HostInput& raw) {
   save_config();
 }
 
+std::filesystem::path App::data_dir(std::string_view key, std::string_view fallback) const {
+  return config_.get_string(key, (config_path_.parent_path() / std::string(fallback)).string());
+}
+
+void App::open_media() {
+  if (!session_) {
+    return;
+  }
+  auto* bay = session_->core().service<emu::MediaBay>();
+  if (bay == nullptr) {
+    notify("This machine has no media slots");
+    return;
+  }
+  std::vector<MediaScreen::Slot> slots;
+  for (std::size_t i = 0; i < bay->slots().size(); ++i) {
+    const auto& info = bay->slots()[i];
+    std::string formats;
+    for (const auto& ext : info.extensions) {
+      std::string upper = ext;
+      std::transform(upper.begin(), upper.end(), upper.begin(),
+                     [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+      formats += (formats.empty() ? "" : ", ") + upper;
+    }
+    slots.push_back({info.label, bay->inserted(i).value_or(""), formats});
+  }
+  ui_->media().open(std::move(slots));
+}
+
+void App::insert_media_file(std::size_t slot, const std::filesystem::path& path) {
+  try {
+    const auto data = host::read_file(path);
+    std::vector<std::uint8_t> image(data.size());
+    std::memcpy(image.data(), data.data(), data.size());
+    session_->insert_media(slot, std::move(image), path.filename().string(), path.string());
+    notify("Inserted " + path.filename().string());
+  } catch (const std::exception& e) {
+    notify(std::string("Could not insert: ") + e.what());
+  }
+}
+
+// Dropping a file on the window: a movie plays; otherwise it goes in the first slot that takes its
+// extension.
+void App::handle_dropped_file(const std::filesystem::path& path) {
+  std::string ext = path.extension().string();
+  if (!ext.empty()) {
+    ext.erase(0, 1);
+  }
+  std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  if ("." + ext == host::Movie::kExtension) {
+    play_movie(path);
+    return;
+  }
+  if (!session_) {
+    notify("Start a machine first, then drop media onto it");
+    return;
+  }
+  if (auto* bay = session_->core().service<emu::MediaBay>()) {
+    for (std::size_t i = 0; i < bay->slots().size(); ++i) {
+      const auto& exts = bay->slots()[i].extensions;
+      if (std::find(exts.begin(), exts.end(), ext) != exts.end()) {
+        insert_media_file(i, path);
+        return;
+      }
+    }
+  }
+  notify("This machine doesn't take ." + ext + " files");
+}
+
+void App::record_movie(bool from_power_on) {
+  if (!session_) {
+    return;
+  }
+  const auto stamp = std::format("{:%Y%m%d-%H%M}", std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
+  const auto start = data_dir("paths/movies", "movies") / (session_->factory().info().id + "-" + stamp + ".vtm");
+  dialogs_->save({{"Vitrine movie", "vtm"}}, start, [this, from_power_on](std::filesystem::path path) {
+    if (path.extension() != host::Movie::kExtension) {
+      path += host::Movie::kExtension;
+    }
+    try {
+      if (from_power_on) {
+        // A fresh machine with the same media in, recording from its first frame.
+        const auto media = session_->media();
+        start_core(session_->factory().info().id);
+        for (const auto& m : media) {
+          session_->insert_media(m.slot, m.image, m.name, m.path);
+        }
+      }
+      const char* user = SDL_getenv("USERNAME") != nullptr ? SDL_getenv("USERNAME") : SDL_getenv("USER");
+      session_->start_recording(config_.get_string("movie/author", user != nullptr ? user : ""));
+      movie_path_ = path;
+      save_movie();
+      notify("Recording " + path.filename().string());
+      set_state(State::Running);
+    } catch (const std::exception& e) {
+      notify(std::string("Could not start recording: ") + e.what());
+    }
+  });
+}
+
+void App::play_movie(const std::filesystem::path& path) {
+  try {
+    host::Movie movie = host::Movie::load(path);
+    const std::string core = movie.header("Core");
+    const std::string id = core.starts_with("Vitrine.") ? core.substr(8) : core;
+    const emu::CoreFactory* factory = cores::find_core(id);
+    if (factory == nullptr) {
+      throw std::runtime_error("this movie is for a machine Vitrine doesn't have (" + core + ")");
+    }
+    auto sync = emu::SettingsValues::from_json(factory->sync_schema(), movie.sync_settings);
+    start_core(id, sync);
+    const auto movie_dir = path.parent_path();
+    const host::MediaResolver resolver = [movie_dir](const host::MediaEvent& e) -> std::optional<std::vector<std::uint8_t>> {
+      // Where it was recorded from, else next to the movie.
+      for (const auto& candidate : {std::filesystem::path(e.path), movie_dir / e.name}) {
+        std::error_code ec;
+        if (!candidate.empty() && std::filesystem::exists(candidate, ec)) {
+          const auto data = host::read_file(candidate);
+          std::vector<std::uint8_t> image(data.size());
+          std::memcpy(image.data(), data.data(), data.size());
+          return image;
+        }
+      }
+      return std::nullopt;
+    };
+    session_->start_playback(std::move(movie), resolver);
+    movie_path_ = path;
+    notify("Playing " + path.filename().string());
+    set_state(State::Running);
+  } catch (const std::exception& e) {
+    notify(std::string("Could not play the movie: ") + e.what());
+  }
+}
+
+void App::save_movie() {
+  if (session_ && session_->movie() != nullptr && !movie_path_.empty() &&
+      session_->movie()->mode() != host::MovieMode::Play) {
+    try {
+      session_->movie()->movie().save(movie_path_);
+      movie_saved_at_ = SDL_GetTicksNS();
+    } catch (const std::exception& e) {
+      notify(std::string("Could not save the movie: ") + e.what());
+    }
+  }
+}
+
+void App::stop_movie() {
+  if (!session_ || session_->movie() == nullptr) {
+    return;
+  }
+  const bool was_recording = session_->movie()->mode() == host::MovieMode::Record ||
+                             (!session_->movie()->read_only() && session_->movie()->mode() == host::MovieMode::Finished);
+  if (was_recording) {
+    save_movie();
+  }
+  session_->stop_movie();
+  notify(was_recording ? "Movie saved and stopped" : "Movie stopped");
+  movie_path_.clear();
+  ui_->show(Ui::Screen::Paused);
+}
+
+// Per loop: autosave while recording, end-of-movie handling, the HUD badge.
+void App::update_movie() {
+  const auto* movie = session_ ? session_->movie() : nullptr;
+  ui_->set_movie_active(movie != nullptr);
+  if (movie == nullptr) {
+    ui_->set_movie_badge("", false);
+    return;
+  }
+  if (movie->mode() == host::MovieMode::Record && SDL_GetTicksNS() - movie_saved_at_ > kMovieAutosaveNs) {
+    save_movie();
+  }
+  if (session_->take_movie_ended()) {
+    notify("Movie finished");
+    if (movie->end_action == host::MovieEndAction::Pause && state_ == State::Running) {
+      set_state(State::Halted);
+    }
+  }
+  const auto frame = session_->core().counters().frame;
+  const auto total = movie->movie().frames.size();
+  switch (movie->mode()) {
+  case host::MovieMode::Record:
+    ui_->set_movie_badge("● REC   " + std::to_string(frame) + "   ·   rerecords " +
+                             std::to_string(movie->movie().rerecords()),
+                         true);
+    break;
+  case host::MovieMode::Play:
+    ui_->set_movie_badge("▶ PLAY   " + std::to_string(frame) + " / " + std::to_string(total) +
+                             (movie->read_only() ? "" : "   ·   read-write"),
+                         false);
+    break;
+  case host::MovieMode::Finished:
+    ui_->set_movie_badge("■ FINISHED   " + std::to_string(total), false);
+    break;
+  case host::MovieMode::Inactive: ui_->set_movie_badge("", false); break;
+  }
+}
+
 void App::open_view() {
   open_settings();
   // The View tab comes after Machine and (if the core has cosmetic settings) Picture & sound.
@@ -869,6 +1137,9 @@ void App::change_speed(int direction) {
 }
 
 void App::stop_core() {
+  if (session_ && session_->movie() != nullptr) {
+    stop_movie();
+  }
   save_config();
   input_chain_ = {};
   session_.reset();

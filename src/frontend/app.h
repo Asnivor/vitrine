@@ -4,6 +4,7 @@
 #pragma once
 
 #include "frontend/audio_output.h"
+#include "frontend/file_dialogs.h"
 #include "frontend/host_input_sdl.h"
 #include "frontend/hotkeys.h"
 #include "frontend/presenter.h"
@@ -47,7 +48,7 @@ private:
 
   void handle_event(SDL_Event& event);
   void handle_hotkeys();
-  void start_core(const std::string& core_id);
+  void start_core(const std::string& core_id, std::optional<emu::SettingsValues> sync_override = std::nullopt);
   void stop_core();
   void set_state(State state);
   void set_fast_forward(bool on);
@@ -72,6 +73,15 @@ private:
   void save_slot(int slot);
   bool load_slot(int slot);
   void show_framebuffer_png(const std::vector<std::byte>& png);
+  void open_media();
+  void insert_media_file(std::size_t slot, const std::filesystem::path& path);
+  void handle_dropped_file(const std::filesystem::path& path);
+  void record_movie(bool from_power_on);
+  void play_movie(const std::filesystem::path& path);
+  void stop_movie();
+  void save_movie();
+  void update_movie();
+  [[nodiscard]] std::filesystem::path data_dir(std::string_view key, std::string_view fallback) const;
   void open_settings();
   void process_capture(const host::HostInput& raw);
 
@@ -84,6 +94,7 @@ private:
   std::unique_ptr<AudioOutput> audio_;
   std::unique_ptr<Ui> ui_;
   std::unique_ptr<SdlHostInput> host_input_;
+  std::unique_ptr<FileDialogs> dialogs_;
 
   emu::SettingsValues host_settings_;
   emu::SettingsValues view_settings_;
@@ -113,6 +124,8 @@ private:
   std::uint64_t skip_counter_ = 0;  // manual frame skip: frames since the last rendered one
   bool rewind_exhausted_noted_ = false;
   int current_slot_ = 1;
+  std::filesystem::path movie_path_;
+  Uint64 movie_saved_at_ = 0;
   bool frame_advance_pending_ = false;
   std::optional<Uint64> frame_advance_held_since_;  // set while the frame-advance hotkey is held
   Uint64 last_ticks_ns_ = 0;

@@ -3,6 +3,9 @@
 
 #include "host/session.h"
 
+#include "common/sha1.h"
+#include "common/version.h"
+
 #include <format>
 #include <stdexcept>
 
@@ -34,8 +37,23 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
       rewinder_->capture(frame, capture_buffer_);
     }
   }
-  const auto result = core_->run_frame(input, flags);
+  const emu::InputFrame* in = &input;
+  if (movie_) {
+    const auto frame = core_->counters().frame;
+    if (frame == 0 && skip_media_at_frame0_) {
+      skip_media_at_frame0_ = false;
+    } else {
+      for (const auto& event : movie_->media_due(frame)) {
+        apply_media_event(event);
+      }
+    }
+    in = &movie_->input_for_frame(frame, input);
+  }
+  const auto result = core_->run_frame(*in, flags);
   last_lagged_ = result.lagged;
+  if (movie_ && movie_->after_frame(core_->counters().frame)) {
+    movie_ended_ = true;
+  }
   return result;
 }
 
@@ -83,6 +101,119 @@ void Session::load_state(std::span<const std::byte> state) {
 }
 
 void Session::enable_rewind(const RewindConfig& config) { rewinder_.emplace(config); }
+
+emu::MediaBay& Session::media_bay() {
+  auto* bay = core_->service<emu::MediaBay>();
+  if (bay == nullptr) {
+    throw std::runtime_error("this machine has no media slots");
+  }
+  return *bay;
+}
+
+void Session::insert_media(std::size_t slot, std::vector<std::uint8_t> image, std::string name, std::string path) {
+  auto& bay = media_bay();
+  if (slot >= bay.slots().size()) {
+    throw std::out_of_range("no such media slot");
+  }
+  InsertedMedia item{slot, std::move(name), std::move(path), sha1_hex(std::as_bytes(std::span(image))), {}};
+  bay.insert(slot, image, item.name);
+  item.image = std::move(image);
+  if (movie_) {
+    movie_->record_media({core_->counters().frame, MediaEvent::Action::Insert, slot, item.sha1, item.name, item.path});
+  }
+  std::erase_if(media_, [&](const InsertedMedia& m) { return m.slot == slot; });
+  media_.push_back(std::move(item));
+}
+
+void Session::eject_media(std::size_t slot) {
+  media_bay().eject(slot);
+  if (movie_) {
+    movie_->record_media({core_->counters().frame, MediaEvent::Action::Eject, slot, {}, {}, {}});
+  }
+  std::erase_if(media_, [&](const InsertedMedia& m) { return m.slot == slot; });
+}
+
+void Session::apply_media_event(const MediaEvent& event) {
+  if (event.action == MediaEvent::Action::Eject) {
+    media_bay().eject(event.slot);
+    std::erase_if(media_, [&](const InsertedMedia& m) { return m.slot == event.slot; });
+    return;
+  }
+  for (const auto& [sha1, image] : movie_media_) {
+    if (sha1 == event.sha1) {
+      media_bay().insert(event.slot, image, event.name);
+      std::erase_if(media_, [&](const InsertedMedia& m) { return m.slot == event.slot; });
+      media_.push_back({event.slot, event.name, event.path, event.sha1, image});
+      return;
+    }
+  }
+}
+
+void Session::start_recording(std::string author) {
+  Movie movie;
+  movie.set_header("MovieVersion", std::string(Movie::kMovieVersion));
+  movie.set_header("emuVersion", std::string("Vitrine ") + version::kString);
+  movie.set_header("OriginalEmuVersion", std::string("Vitrine ") + version::kString);
+  movie.set_header("Platform", factory_->info().system_id);
+  movie.set_header("Core", "Vitrine." + factory_->info().id);
+  movie.set_header("GameName", media_.empty() ? std::string("NoMedia") : media_.front().name);
+  movie.set_header("Author", std::move(author));
+  movie.set_rerecords(0);
+  movie.sync_settings = sync_settings_.to_json();
+  for (const auto& m : media_) {
+    movie.media.push_back({0, MediaEvent::Action::Insert, m.slot, m.sha1, m.name, m.path});
+  }
+  if (core_->counters().frame != 0) {
+    core_->reset_counters();
+    movie.set_header("StartsFromSavestate", "True");
+    movie.anchor_state = save_state();
+  }
+  if (rewinder_) {
+    rewinder_->clear();
+  }
+  movie_.emplace(std::move(movie), controller(), factory_->info().system_id, MovieMode::Record);
+  movie_ended_ = false;
+}
+
+void Session::start_playback(Movie movie, const MediaResolver& resolver) {
+  if (movie.header("Core") != "Vitrine." + factory_->info().id) {
+    throw std::runtime_error("this movie is for " + movie.header("Core") + ", not this machine");
+  }
+  if (movie.sync_settings != sync_settings_.to_json()) {
+    throw std::runtime_error("this movie was recorded with different machine settings");
+  }
+  // Resolve every medium first, so playback never stops halfway for a missing tape.
+  movie_media_.clear();
+  for (const auto& e : movie.media) {
+    if (e.action != MediaEvent::Action::Insert) {
+      continue;
+    }
+    const auto image = resolver ? resolver(e) : std::nullopt;
+    if (!image) {
+      throw std::runtime_error("the movie needs \"" + e.name + "\", which could not be found");
+    }
+    if (sha1_hex(std::as_bytes(std::span(*image))) != e.sha1) {
+      throw std::runtime_error("\"" + e.name + "\" is not the same file the movie was recorded with");
+    }
+    movie_media_.emplace_back(e.sha1, *image);
+  }
+  movie_.reset();
+  skip_media_at_frame0_ = false;
+  movie_.emplace(std::move(movie), controller(), factory_->info().system_id, MovieMode::Play);
+  // Frame-0 media goes in before an anchor state loads (states check which media is inserted).
+  if (movie_->movie().anchor_state) {
+    for (const auto& event : movie_->media_due(0)) {
+      apply_media_event(event);
+    }
+    load_state_keep_rewind(*movie_->movie().anchor_state);
+    // The anchor already has them in, at their recorded positions: don't insert them again.
+    skip_media_at_frame0_ = true;
+  }
+  if (rewinder_) {
+    rewinder_->clear();
+  }
+  movie_ended_ = false;
+}
 
 bool Session::rewind_step() {
   if (!rewinder_) {

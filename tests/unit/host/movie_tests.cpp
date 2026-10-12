@@ -1,0 +1,245 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "common/sha1.h"
+#include "cores/registry.h"
+#include "host/input_generator.h"
+#include "host/movie/input_log.h"
+#include "host/movie/movie.h"
+#include "host/session.h"
+#include "host/state/savestate_file.h"
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include <map>
+#include <vector>
+
+using namespace vitrine;
+using Catch::Matchers::ContainsSubstring;
+
+namespace {
+
+const emu::CoreFactory& testcore() { return *cores::find_core("testcore"); }
+
+host::Session make_session() {
+  return host::Session(testcore(), emu::SettingsValues(testcore().sync_schema()),
+                       emu::SettingsValues(testcore().settings_schema()));
+}
+
+// Plays `frames` frames with seeded input, collecting digests.
+std::vector<host::FrameDigest> play(host::Session& s, int frames, std::uint64_t seed = 5) {
+  std::vector<host::FrameDigest> out;
+  const host::RandomInput gen(s.controller(), seed);
+  auto in = s.make_input();
+  for (int i = 0; i < frames; ++i) {
+    gen.fill(in, s.core().counters().frame);
+    s.run_frame(in);
+    out.push_back(s.digest());
+  }
+  return out;
+}
+
+// Plays back: the user's input is ignored (neutral), the movie drives the core.
+std::vector<host::FrameDigest> replay(host::Session& s, int frames) {
+  std::vector<host::FrameDigest> out;
+  auto in = s.make_input();
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(in);
+    out.push_back(s.digest());
+  }
+  return out;
+}
+
+std::vector<std::uint8_t> tape(std::uint8_t seed) {
+  std::vector<std::uint8_t> t(300);
+  for (std::size_t i = 0; i < t.size(); ++i) {
+    t[i] = static_cast<std::uint8_t>(i * seed + 7);
+  }
+  return t;
+}
+
+} // namespace
+
+TEST_CASE("Mnemonics follow BizHawk's tables", "[host][movie]") {
+  CHECK(host::mnemonic("P1 Up", "TestCore") == 'U');
+  CHECK(host::mnemonic("P2 Fire", "TestCore") == 'F');
+  CHECK(host::mnemonic("Reset", "TestCore") == 'r');
+  CHECK(host::mnemonic("Key A", "TestCore") == 'A');
+  CHECK(host::mnemonic("Key Caps Shift", "ZXSpectrum") == '^');
+  CHECK(host::mnemonic("Key Symbol Shift", "ZXSpectrum") == 'v');
+  CHECK(host::mnemonic("Play Tape", "ZXSpectrum") == 'P');
+  CHECK(host::mnemonic("Something Long", "TestCore") == '!');
+}
+
+TEST_CASE("The input log codec writes BizHawk's line format and reads it back", "[host][movie]") {
+  emu::ControllerDefinition def("Test");
+  const auto up = def.add_button("P1 Up");
+  const auto fire = def.add_button("P1 Fire");
+  const auto reset = def.add_button("Reset");
+  const auto paddle = def.add_axis("P1 Paddle", {0, 255, 128});
+
+  const host::InputLogCodec codec(def, "TestCore");
+  CHECK(codec.log_key() == "#Reset|#P1 Paddle|P1 Up|P1 Fire|");
+
+  emu::InputFrame in(def);
+  in.set_pressed(up, true);
+  in.set_pressed(reset, true);
+  in.set_axis(paddle, 42);
+  const auto line = codec.encode(in);
+  CHECK(line == "|r|   42,U.|");
+
+  emu::InputFrame out(def);
+  codec.decode(line, out);
+  CHECK(out == in);
+  CHECK_FALSE(out.pressed(fire));
+}
+
+TEST_CASE("A movie's own LogKey decides the column order on playback", "[host][movie]") {
+  emu::ControllerDefinition def("Test");
+  const auto up = def.add_button("P1 Up");
+  const auto fire = def.add_button("P1 Fire");
+  // Columns swapped, plus one the core does not have.
+  const host::InputLogCodec codec(def, "TestCore", "#P1 Fire|P1 Gone|P1 Up|");
+  emu::InputFrame out(def);
+  codec.decode("|F.U|", out);
+  CHECK(out.pressed(fire));
+  CHECK(out.pressed(up));
+  CHECK_THROWS(codec.decode("|F|", out));
+}
+
+TEST_CASE("A recorded movie replays frame-for-frame in a fresh session", "[host][movie]") {
+  auto rec = make_session();
+  rec.start_recording("tester");
+  const auto original = play(rec, 300);
+  REQUIRE(rec.movie()->movie().frames.size() == 300);
+
+  // Through bytes, as on disk.
+  const auto movie = host::Movie::from_bytes(rec.movie()->movie().to_bytes());
+  CHECK(movie.header("MovieVersion") == "Vitrine v1");
+  CHECK(movie.header("Core") == "Vitrine.testcore");
+  CHECK(movie.header("Platform") == "TestCore");
+  CHECK(movie.header("Author") == "tester");
+  CHECK_FALSE(movie.anchor_state.has_value());
+
+  auto pb = make_session();
+  pb.start_playback(movie, {});
+  CHECK(replay(pb, 300) == original);
+  CHECK(pb.take_movie_ended());
+  CHECK(pb.movie()->mode() == host::MovieMode::Finished);
+}
+
+TEST_CASE("A movie recorded from a savestate replays from its anchor", "[host][movie]") {
+  auto rec = make_session();
+  play(rec, 77, 9);  // some play before recording starts
+  rec.start_recording("tester");
+  CHECK(rec.core().counters().frame == 0);
+  const auto original = play(rec, 120);
+
+  const auto movie = host::Movie::from_bytes(rec.movie()->movie().to_bytes());
+  REQUIRE(movie.anchor_state.has_value());
+  CHECK(movie.header("StartsFromSavestate") == "True");
+
+  auto pb = make_session();
+  pb.start_playback(movie, {});
+  CHECK(replay(pb, 120) == original);
+}
+
+TEST_CASE("Media changes are recorded and replayed from verified files", "[host][movie]") {
+  auto rec = make_session();
+  rec.insert_media(0, tape(3), "first.tap", "C:/games/first.tap");
+  rec.start_recording("tester");
+  auto original = play(rec, 40);
+  rec.insert_media(0, tape(5), "second.tap", "C:/games/second.tap");  // mid-movie swap
+  const auto more = play(rec, 40);
+  original.insert(original.end(), more.begin(), more.end());
+
+  const auto movie = host::Movie::from_bytes(rec.movie()->movie().to_bytes());
+  REQUIRE(movie.media.size() == 2);
+  CHECK(movie.media[0].frame == 0);
+  CHECK(movie.media[1].frame == 40);
+  CHECK(movie.media[1].name == "second.tap");
+
+  const std::map<std::string, std::vector<std::uint8_t>> files = {{"C:/games/first.tap", tape(3)},
+                                                                  {"C:/games/second.tap", tape(5)}};
+  const host::MediaResolver resolver = [&](const host::MediaEvent& e) -> std::optional<std::vector<std::uint8_t>> {
+    const auto it = files.find(e.path);
+    return it != files.end() ? std::optional(it->second) : std::nullopt;
+  };
+  auto pb = make_session();
+  pb.start_playback(movie, resolver);
+  CHECK(replay(pb, 80) == original);
+
+  SECTION("a missing file is reported before playback starts") {
+    auto other = make_session();
+    CHECK_THROWS_WITH(other.start_playback(movie, {}), ContainsSubstring("first.tap"));
+  }
+  SECTION("a different file with the same name is rejected") {
+    auto other = make_session();
+    const host::MediaResolver wrong = [](const host::MediaEvent&) { return std::optional(tape(9)); };
+    CHECK_THROWS_WITH(other.start_playback(movie, wrong), ContainsSubstring("not the same file"));
+  }
+}
+
+TEST_CASE("Loading a state while recording carries on from that point", "[host][movie]") {
+  auto rec = make_session();
+  rec.start_recording("tester");
+  play(rec, 50);
+  const auto state = host::write_savestate(rec);
+  play(rec, 50, 99);  // a mistake...
+  REQUIRE(rec.movie()->movie().frames.size() == 100);
+
+  host::read_savestate(rec, state);  // ...undone (read-write)
+  CHECK(rec.movie()->movie().frames.size() == 50);
+  CHECK(rec.movie()->movie().rerecords() == 1);
+  CHECK(rec.movie()->mode() == host::MovieMode::Record);
+  const auto redo = play(rec, 30, 7);
+
+  // The movie now holds the original 50 frames plus the redo, and replays to the same picture.
+  auto pb = make_session();
+  pb.start_playback(host::Movie::from_bytes(rec.movie()->movie().to_bytes()), {});
+  const auto replayed = replay(pb, 80);
+  CHECK(std::vector<host::FrameDigest>(replayed.begin() + 50, replayed.end()) == redo);
+}
+
+TEST_CASE("Read-only playback rejects a state from another timeline", "[host][movie]") {
+  auto rec = make_session();
+  rec.start_recording("tester");
+  play(rec, 60);
+  const auto movie = host::Movie::from_bytes(rec.movie()->movie().to_bytes());
+
+  // A state from a different recording of the same machine.
+  auto other = make_session();
+  other.start_recording("someone else");
+  play(other, 30, 42);
+  const auto foreign_state = host::write_savestate(other);
+
+  auto pb = make_session();
+  pb.start_playback(movie, {});
+  replay(pb, 10);
+  const auto own_state = host::write_savestate(pb);
+  CHECK_THROWS_WITH(host::read_savestate(pb, foreign_state), ContainsSubstring("different timeline"));
+  replay(pb, 20);
+  CHECK_NOTHROW(host::read_savestate(pb, own_state));
+  CHECK(pb.core().counters().frame == 10);
+  CHECK(pb.movie()->mode() == host::MovieMode::Play);
+
+  SECTION("a state without a movie log is refused during a movie") {
+    auto plain = make_session();
+    play(plain, 5);
+    CHECK_THROWS_WITH(host::read_savestate(pb, host::write_savestate(plain)),
+                      ContainsSubstring("not made during this movie"));
+  }
+}
+
+TEST_CASE("Playback refuses a movie for other sync settings", "[host][movie]") {
+  auto rec = make_session();
+  rec.start_recording("tester");
+  play(rec, 5);
+  const auto movie = rec.movie()->movie();
+
+  emu::SettingsValues sync(testcore().sync_schema());
+  sync.set_assignment("seed=77");
+  host::Session other(testcore(), sync, emu::SettingsValues(testcore().settings_schema()));
+  CHECK_THROWS_WITH(other.start_playback(movie, {}), ContainsSubstring("different machine settings"));
+}

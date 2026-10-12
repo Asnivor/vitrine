@@ -11,12 +11,16 @@ add_executable(vitrine
   app.h
   audio_output.cpp
   audio_output.h
+  file_dialogs.cpp
+  file_dialogs.h
   fit.h
   host_input_sdl.cpp
   host_input_sdl.h
   hotkeys.cpp
   hotkeys.h
   main.cpp
+  media_screen.cpp
+  media_screen.h
   presenter.cpp
   presenter.h
   settings_screen.cpp

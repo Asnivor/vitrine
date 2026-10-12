@@ -25,6 +25,7 @@ constexpr std::array<HotkeyInfo, static_cast<std::size_t>(Hotkey::Count)> kHotke
     {"load_state", "Load state from the current slot", "F7"},
     {"next_slot", "Next state slot", "F6"},
     {"previous_slot", "Previous state slot", "Shift+F6"},
+    {"toggle_read_only", "Movie: toggle read-only", "Shift+F9"},
     {"fullscreen", "Fullscreen", "F11, Alt+Return"},
 }};
 

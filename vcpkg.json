@@ -26,6 +26,11 @@
           ]
         },
         {
+          "name": "dbus",
+          "default-features": false,
+          "platform": "linux"
+        },
+        {
           "name": "sdl3-image",
           "features": [
             "png"

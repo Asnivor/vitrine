@@ -14,7 +14,8 @@ if(VITRINE_BUILD_GUI)
     rmlui_sdl_gpu/RmlUi_Platform_SDL.h
     rmlui_sdl_gpu/RmlUi_Renderer_SDL_GPU.cpp
     rmlui_sdl_gpu/RmlUi_Renderer_SDL_GPU.h)
-  target_include_directories(vitrine_rmlui_sdl_gpu PUBLIC rmlui_sdl_gpu)
+  # SYSTEM: third-party headers must not trip Vitrine's own warning flags.
+  target_include_directories(vitrine_rmlui_sdl_gpu SYSTEM PUBLIC rmlui_sdl_gpu)
   target_compile_definitions(vitrine_rmlui_sdl_gpu PUBLIC RMLUI_SDL_VERSION_MAJOR=3)
   target_link_libraries(vitrine_rmlui_sdl_gpu PUBLIC RmlUi::RmlUi SDL3::SDL3 PRIVATE SDL3_image::SDL3_image)
 endif()

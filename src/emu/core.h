@@ -24,6 +24,8 @@ namespace vitrine::emu {
 
 struct CoreInfo {
   std::string id;           // short, stable, lower-case: "testcore", "zxspectrum"
+  std::string system_id;    // BizHawk's VSystemID where one exists ("ZXSpectrum"): movie Platform
+                            // header and input-log mnemonic overrides
   std::string system;       // the system emulated: "ZX Spectrum"
   std::string name;         // display name of the core
   std::string authors;

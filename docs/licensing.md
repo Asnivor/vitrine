@@ -28,6 +28,13 @@ Apache-2.0 and GPL-3.0-only code, which a GPLv2 project cannot.
    // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
    ```
 
+   For MIT sources (BizHawk/AIHawk) the licence's one condition, keeping the notice with
+   "substantial portions", is met by the full text in `licenses/` plus the entry in
+   THIRD-PARTY-NOTICES. The per-file SPDX/`Derived from` lines are a convenience for tooling and
+   for tracing provenance; keep them short. Code the user wrote themselves (ZXHawk, CPCHawk) is
+   theirs to relicense and owes no notice. Other BizHawk contributors' work (e.g. the original Z80A)
+   does.
+
 3. **Record every third-party origin in [`../THIRD-PARTY-NOTICES.md`](../THIRD-PARTY-NOTICES.md):**
    the component, the upstream source, the licence, and which files were taken from it. Do this in
    the same commit that brings the code in.

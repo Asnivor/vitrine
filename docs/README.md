@@ -7,6 +7,7 @@ All working documents for the project live here. **When you add a document, add 
 | [implementation-plan.md](implementation-plan.md) | The architecture and phased plan for the base application. **Start here.** |
 | [licensing.md](licensing.md) | GPL-3.0-or-later policy, the compatibility table, and how to record borrowed code |
 | [ui-spike.md](ui-spike.md) | Phase 2 spike: RmlUi on SDL_GPU, findings and recommendation |
+| [backlog.md](backlog.md) | Requested features not yet scheduled (model images, monitor overlays, on-screen keyboard, animated datacorder...) |
 
 ## Research (AIHawk survey, 2026-10-12)
 

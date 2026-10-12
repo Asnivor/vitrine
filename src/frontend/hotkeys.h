@@ -29,6 +29,7 @@ enum class Hotkey : std::size_t {
   LoadState,
   NextSlot,
   PreviousSlot,
+  ToggleReadOnly,
   Fullscreen,
   Count
 };

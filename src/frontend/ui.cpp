@@ -56,11 +56,15 @@ struct Ui::Impl {
   Uint64 notice_until = 0;
   Rml::String info;
   Rml::String input_text;
+  bool movie_active = false;
+  Rml::String movie_badge;
+  bool movie_recording = false;
   Uint64 toast_until = 0;
   Rml::DataModelHandle overlay_model;
   Rml::DataModelHandle hud_model;
   std::unique_ptr<SettingsScreen> settings;
   std::unique_ptr<StatesScreen> states;
+  std::unique_ptr<MediaScreen> media;
 };
 
 Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& ui_dir, Callbacks callbacks)
@@ -127,6 +131,22 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
 
   if (auto ctor = s.context->CreateDataModel("overlay")) {
     ctor.Bind("system", &s.running_system);
+    ctor.Bind("movie_active", &s.movie_active);
+    ctor.BindEventCallback("media", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.callbacks.open_media();
+    });
+    ctor.BindEventCallback("record_power_on", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.callbacks.record_movie(true);
+    });
+    ctor.BindEventCallback("record_here", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.callbacks.record_movie(false);
+    });
+    ctor.BindEventCallback("play_movie", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.callbacks.play_movie();
+    });
+    ctor.BindEventCallback("stop_movie", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.callbacks.stop_movie();
+    });
     ctor.BindEventCallback("resume", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.resume(); });
     ctor.BindEventCallback("reset", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.reset(); });
     ctor.BindEventCallback("launcher",
@@ -155,6 +175,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("notice_visible", &s.notice_visible);
     ctor.Bind("info", &s.info);
     ctor.Bind("input_text", &s.input_text);
+    ctor.Bind("movie_badge", &s.movie_badge);
+    ctor.Bind("movie_recording", &s.movie_recording);
     s.hud_model = ctor.GetModelHandle();
   }
 
@@ -171,11 +193,13 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.overlay = load("overlay.rml");
   s.settings = std::make_unique<SettingsScreen>(s.context, ui_dir, s.callbacks.settings);
   s.states = std::make_unique<StatesScreen>(s.context, ui_dir, s.callbacks.states);
+  s.media = std::make_unique<MediaScreen>(s.context, ui_dir, s.callbacks.media);
 
   show(Screen::Launcher);
 }
 
 Ui::~Ui() {
+  impl_->media.reset();
   impl_->states.reset();
   impl_->settings.reset();
   impl_->context = nullptr;
@@ -221,7 +245,29 @@ SettingsScreen& Ui::settings() { return *impl_->settings; }
 
 StatesScreen& Ui::states() { return *impl_->states; }
 
-bool Ui::sub_screen_open() const { return impl_->settings->is_open() || impl_->states->is_open(); }
+MediaScreen& Ui::media() { return *impl_->media; }
+
+bool Ui::sub_screen_open() const {
+  return impl_->settings->is_open() || impl_->states->is_open() || impl_->media->is_open();
+}
+
+void Ui::set_movie_active(bool active) {
+  auto& s = *impl_;
+  if (s.movie_active != active) {
+    s.movie_active = active;
+    s.overlay_model.DirtyVariable("movie_active");
+  }
+}
+
+void Ui::set_movie_badge(const std::string& text, bool recording) {
+  auto& s = *impl_;
+  if (s.movie_badge != text || s.movie_recording != recording) {
+    s.movie_badge = text;
+    s.movie_recording = recording;
+    s.hud_model.DirtyVariable("movie_badge");
+    s.hud_model.DirtyVariable("movie_recording");
+  }
+}
 
 void Ui::set_input_display(const std::string& text) {
   auto& s = *impl_;
@@ -269,6 +315,7 @@ void Ui::show(Screen screen) {
   case Screen::Launcher:
     s.settings->close();
     s.states->close();
+    s.media->close();
     s.overlay->Hide();
     s.launcher->Show();
     s.hud->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
@@ -277,6 +324,7 @@ void Ui::show(Screen screen) {
   case Screen::Running:
     s.settings->close();
     s.states->close();
+    s.media->close();
     s.launcher->Hide();
     s.overlay->Hide();
     s.hud->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
@@ -285,6 +333,7 @@ void Ui::show(Screen screen) {
   case Screen::Paused:
     s.settings->close();
     s.states->close();
+    s.media->close();
     s.toast_visible = false;
     s.hud_model.DirtyVariable("toast_visible");
     s.overlay->Show(Rml::ModalFlag::Modal);

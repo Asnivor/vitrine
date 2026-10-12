@@ -432,7 +432,7 @@ private:
 class TestCoreFactory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"testcore", "Test Machine", "TestCore", "Vitrine contributors",
+    static const CoreInfo kInfo{"testcore", "TestCore", "Test Machine", "TestCore", "Vitrine contributors",
                                 "A synthetic machine for testing Vitrine itself."};
     return kInfo;
   }

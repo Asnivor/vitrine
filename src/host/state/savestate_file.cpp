@@ -24,6 +24,8 @@ constexpr const char* kCoreName = "Core.bin.zst";
 constexpr const char* kSyncName = "SyncSettings.json";
 constexpr const char* kFramebufferName = "Framebuffer.png";
 constexpr const char* kInfoName = "Info.json";
+constexpr const char* kInputLogName = "Input Log.txt";
+constexpr const char* kMediaName = "Media.txt";
 constexpr int kZstdLevel = 3;
 
 std::string emulator_string() { return std::string("Vitrine ") + version::kString; }
@@ -79,6 +81,11 @@ std::vector<std::byte> write_savestate(Session& session) {
     zip.add(kFramebufferName, encode_png(video), false);
   }
   zip.add_text(kInfoName, info.dump(2));
+  if (const MovieSession* movie = session.movie()) {
+    // As in BizHawk: a state taken during a movie carries the whole input log.
+    zip.add_text(kInputLogName, movie->state_input_log(session.core().counters().frame));
+    zip.add_text(kMediaName, movie->movie().media_text());
+  }
   return zip.finish();
 }
 
@@ -124,7 +131,31 @@ LoadedSavestate read_savestate(Session& session, std::span<const std::byte> file
     }
     throw emu::StateError("this savestate was made with different machine settings");
   }
-  // 3. The state itself (Session also checks the core id and restores itself on failure).
+  // 3. During a movie, the state must carry the movie's input log; read-only loads must also be on
+  //    the movie's timeline (checked before anything changes).
+  MovieSession* movie = session.movie();
+  std::uint64_t state_frame = 0;
+  std::vector<std::string> state_frames;
+  std::vector<MediaEvent> state_media;
+  if (movie != nullptr) {
+    const auto log = zip->read(kInputLogName);
+    if (!log) {
+      throw emu::StateError("this savestate was not made during this movie");
+    }
+    std::string key;
+    state_frame = Movie::parse_input_log(to_string(*log), key, state_frames).value_or(state_frames.size());
+    if (const auto media = zip->read(kMediaName)) {
+      state_media = Movie::parse_media_text(to_string(*media));
+    }
+    if (movie->read_only()) {
+      try {
+        movie->check_timeline(state_frame, state_frames);
+      } catch (const std::runtime_error& e) {
+        throw emu::StateError(e.what());
+      }
+    }
+  }
+  // 4. The state itself (Session also checks the core id and restores itself on failure).
   const auto core = zip->read(kCoreName);
   if (!core) {
     throw emu::StateError("the savestate has no machine state");
@@ -136,7 +167,10 @@ LoadedSavestate read_savestate(Session& session, std::span<const std::byte> file
     throw emu::StateError("the savestate is damaged");
   }
   session.load_state(state);
-  // 4. The framebuffer, for showing straight away.
+  if (movie != nullptr) {
+    movie->on_state_loaded(state_frame, std::move(state_frames), std::move(state_media));
+  }
+  // 5. The framebuffer, for showing straight away.
   loaded.framebuffer_png = zip->read(kFramebufferName).value_or(std::vector<std::byte>{});
   return loaded;
 }

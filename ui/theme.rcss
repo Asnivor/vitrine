@@ -592,3 +592,58 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   font-weight: 600;
   color: #ffffff;
 }
+
+/* ---- media slots ---------------------------------------------------------------------------- */
+
+#media {
+  nav: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.media-sheet {
+  position: relative;
+  width: 640dp;
+  max-width: 94%;
+  padding: 24dp 26dp 18dp 26dp;
+  box-sizing: border-box;
+  background-color: #141a26;
+  border: 1dp #2b3449;
+  border-radius: 18dp;
+}
+
+.media-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 14dp 0;
+  border-bottom: 1dp #1f2738;
+}
+.media-text { flex: 1; }
+.media-name { margin-top: 3dp; font-size: 14dp; color: #ffffff; }
+.media-name.empty { color: #566074; }
+.media-row .button { margin-left: 8dp; }
+.button.secondary { background-color: #2b3449; }
+.button.secondary:hover, .button.secondary:focus { background-color: #3a4560; }
+
+/* ---- movie badge (HUD) ---------------------------------------------------------------------- */
+
+.movie-badge {
+  position: absolute;
+  top: 18dp;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: 240dp;
+  padding: 7dp 12dp;
+  box-sizing: border-box;
+  border-radius: 10dp;
+  background-color: #0b0e14d8;
+  border: 1dp #283044;
+  font-size: 13dp;
+  font-weight: 600;
+  text-align: center;
+  color: #e8ecf3;
+}
+.movie-badge.recording { border-color: #ff6b6b; color: #ffb3b3; }
