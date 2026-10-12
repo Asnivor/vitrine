@@ -21,7 +21,8 @@ add_executable(vitrine_tests
   unit/host/movie_tests.cpp
   unit/host/savestate_tests.cpp
   unit/host/session_tests.cpp
-  ${VITRINE_DEVICE_TESTS})
+  ${VITRINE_DEVICE_TESTS}
+  ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/zx_tests.cpp)
 find_package(nlohmann_json CONFIG REQUIRED)
 target_compile_definitions(vitrine_tests PRIVATE VITRINE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 target_link_libraries(vitrine_tests PRIVATE vitrine::devices vitrine::automation vitrine::cores nlohmann_json::nlohmann_json Catch2::Catch2WithMain)

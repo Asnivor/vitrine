@@ -99,8 +99,9 @@ void BandLimitedSynth::sync_state(emu::StateArchive& ar, std::string_view tag) {
 void StereoSynth::set_rates(double clock_rate, double sample_rate) {
   left_.set_rates(clock_rate, sample_rate);
   right_.set_rates(clock_rate, sample_rate);
-  // A corner near 5 Hz: far below any machine's lowest note.
-  dc_pole_ = std::exp(-2.0 * std::numbers::pi * 5.0 / sample_rate);
+  // A corner near 5 Hz: far below any machine's lowest note. At the usual 48 kHz the pole is a
+  // constant, so the output does not depend on the platform's exp() (audio digests must match).
+  dc_pole_ = sample_rate == 48000.0 ? 0x1.ffaa3ddc61fb0p-1 : std::exp(-2.0 * std::numbers::pi * 5.0 / sample_rate);
 }
 
 std::span<const std::int16_t> StereoSynth::end_frame(std::uint32_t time) {

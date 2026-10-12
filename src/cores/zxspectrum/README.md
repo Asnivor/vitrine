@@ -1,0 +1,61 @@
+# ZX Spectrum core
+
+The Sinclair ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, and the Pentagon 128: a port of ZXHawk
+(BizHawk's Spectrum core, `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/`) onto Vitrine's
+shared devices (`src/devices/`). MIT (BizHawk team) for the original; GPL-3.0-or-later for the
+changes.
+
+| File | What | ZXHawk origin |
+|---|---|---|
+| `zx_spectrum.*` | the core: settings, the controller, media slots, memory domains, registers, state | `ZXSpectrum*.cs` |
+| `machine/spectrum_base.*` | the machine: CPU and contention (CPUMonitor), frame loop, input poll, resets, ports shared by all models, state | `Machine/SpectrumBase*.cs`, `Machine/CPUMonitor.cs` |
+| `machine/models.cpp` | the models' memory maps and port decoding | `Machine/ZXSpectrum16K`, `48K`, `128K`, `128KPlus2`, `128KPlus2a`, `128KPlus3`, `Pentagon128K` |
+| `machine/ula.*` | the ULA: render table, contention table, interrupt, floating bus, border cropping, gigascreen blend | `Machine/ULA.cs`, the models' `*.Screen.cs` |
+| `hardware/input.h` | keyboard matrix, Kempston, Sinclair and Cursor joysticks | `Hardware/Input/` |
+| `hardware/datacorder.*` | the tape connection: EAR/MIC, tape noise, auto play/stop | `Hardware/Datacorder/DatacorderDevice.cs` |
+| `hardware/disk_controllers.*` | the +3's uPD765 and the Pentagon's Beta 128 | `Hardware/Disk/` |
+
+**Kept from ZXHawk:**
+- the control names, which movies and Lua scripts refer to;
+- the SyncSettings values (`machine=ZXSpectrum48` and so on);
+- the class structure, so fixes can be carried across in either direction.
+
+ROMs come from the firmware manager. The Amstrad ROMs ship in `firmware/zxspectrum/`; the
+Pentagon and TR-DOS ROMs are supplied by the user.
+
+## Differences from ZXHawk
+
+- **Rendering and sound always run.** The machine always renders and always makes its sound, which
+  ZXHawk only does with deterministic emulation on. The frame buffer and the sound generators are
+  part of the state, so they must not depend on whether the host wanted a picture this frame.
+- **One synth for all sound.** The beeper, tape noise and AY add band-limited steps to one
+  `StereoSynth` in CPU T-states (see `src/devices/sound/README.md`). ZXHawk instead mixes three
+  44.1 kHz buffers, truncated to 882 samples per frame.
+- **+2A/+3 paging fix.** In special paging configuration 0, the +2A/+3 now reads bank 2 at &8000.
+  ZXHawk read bank 0 there while writing bank 2.
+- **More state saved:**
+  - the ULA's FLASH counter (ZXHawk lost the flash phase on a load);
+  - the Kempston line;
+  - edge detection for the tape and power buttons.
+- **The 128's extra keys work.** BREAK, EDIT, GRAPH, EXTEND, TRUE/INV VIDEO, CAPS LOCK and the
+  punctuation keys are wired as the 128/+2 keyboards wire them. ZXHawk declared these controls but
+  only handled DELETE and the cursors.
+- **Gigascreen blending survives savestate loads.** The blend's reference frame is restored on load.
+- **One medium per slot.** A slot holds one medium, through the media bay; "Insert Next/Previous
+  Tape/Disk" do nothing. A double-sided image on the +3 presents side A.
+
+## Not ported (yet)
+
+- **Turbo tape loading.** It is not deterministic; ZXHawk only offers it with determinism off.
+- **Snapshots** (`.sna`, `.z80`, `.szx`) and ZXHawk's SZX export.
+- **Tracing, code-data logging and the disassembler service.**
+- **Some disk formats:** the copy-protection display, and the flux-level formats (IPF, SCP and so on;
+  see the floppy README).
+
+## Tests (`tests/zx_tests.cpp`)
+
+- Each Sinclair model boots to its ROM's screen.
+- Goldens for the 48K and 128K boot frames.
+- Determinism across savestates on the 48K, 128 and +3.
+- `[local]`: a savestate in the middle of a real tape load continues identically, and refuses a
+  session without that tape.
