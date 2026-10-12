@@ -62,6 +62,7 @@ private:
   void open_view();
   void open_speed();
   void apply_speed_settings();
+  void update_present_mode();
   void change_speed(int direction);
   void run_unthrottled(Uint64 budget_ns);
   void open_states(StatesScreen::Mode mode);
@@ -108,6 +109,7 @@ private:
   bool fast_forward_ = false;
   bool rewinding_ = false;
   bool turbo_ = false;
+  std::optional<SDL_GPUPresentMode> present_mode_;
   std::uint64_t skip_counter_ = 0;  // manual frame skip: frames since the last rendered one
   bool rewind_exhausted_noted_ = false;
   int current_slot_ = 1;

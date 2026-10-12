@@ -466,6 +466,7 @@ void App::handle_hotkeys() {
     if (const bool turbo = !rewinding_ && hotkeys_.held(Hotkey::Turbo); turbo != turbo_) {
       turbo_ = turbo;
       audio_->silence();
+      update_present_mode();
       update_status();
     }
   }
@@ -811,18 +812,28 @@ void App::open_speed() {
   ui_->settings().select_tab(has_core_page ? 3 : 2);  // right after View
 }
 
-void App::apply_speed_settings() {
-  // VSync throttle needs vsync; otherwise follow the setting. Fall back to whatever the driver offers.
-  const bool vsync = speed_settings_.get_bool("vsync") || speed_settings_.get_string("throttle") == "vsync";
+// VSync throttle needs vsync; unthrottled, turbo and fast-forward must not wait for it (BizHawk turns
+// vsync off for them too), or the display's refresh caps emulation speed. Otherwise follow the
+// setting, falling back to whatever the driver offers.
+void App::update_present_mode() {
+  const bool racing = turbo_ || fast_forward_ || speed_settings_.get_bool("unthrottled");
+  const bool vsync = (speed_settings_.get_bool("vsync") && !racing) || speed_settings_.get_string("throttle") == "vsync";
   SDL_GPUPresentMode mode = SDL_GPU_PRESENTMODE_VSYNC;
   if (!vsync) {
-    if (SDL_WindowSupportsGPUPresentMode(device_, window_, SDL_GPU_PRESENTMODE_MAILBOX)) {
-      mode = SDL_GPU_PRESENTMODE_MAILBOX;
-    } else if (SDL_WindowSupportsGPUPresentMode(device_, window_, SDL_GPU_PRESENTMODE_IMMEDIATE)) {
+    if (SDL_WindowSupportsGPUPresentMode(device_, window_, SDL_GPU_PRESENTMODE_IMMEDIATE)) {
       mode = SDL_GPU_PRESENTMODE_IMMEDIATE;
+    } else if (SDL_WindowSupportsGPUPresentMode(device_, window_, SDL_GPU_PRESENTMODE_MAILBOX)) {
+      mode = SDL_GPU_PRESENTMODE_MAILBOX;
     }
   }
-  SDL_SetGPUSwapchainParameters(device_, window_, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode);
+  if (present_mode_ != mode) {
+    SDL_SetGPUSwapchainParameters(device_, window_, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode);
+    present_mode_ = mode;
+  }
+}
+
+void App::apply_speed_settings() {
+  update_present_mode();
   if (audio_) {
     audio_->silence();  // the pacing source may have changed
   }
@@ -865,6 +876,7 @@ void App::set_state(State state) {
     fast_forward_ = false;
     rewinding_ = false;
     turbo_ = false;
+    update_present_mode();
   }
   switch (state) {
   case State::Launcher: ui_->show(Ui::Screen::Launcher); break;
@@ -886,6 +898,7 @@ void App::set_fast_forward(bool on) {
   fast_forward_ = on;
   // Fast-forward is muted; the audio stream restarts cleanly afterwards.
   audio_->silence();
+  update_present_mode();
   update_status();
 }
 
