@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
+// Copyright (c) BizHawk team
+// Derived from: BizHawk src/BizHawk.Emulation.Cores/Sound/AY391x.cs
+//               (itself based on Unreal Speccy's sndchip by SMT, public domain)
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+
+#pragma once
+
+#include "devices/sound/synth/band_limited_synth.h"
+#include "emu/state_archive.h"
+
+#include <array>
+#include <cstdint>
+#include <functional>
+
+namespace vitrine::devices {
+
+// The AY-3-891x / YM2149 programmable sound generator: three square-wave tone channels, a noise
+// generator and an envelope, with the mixer and volume DAC. The chip is stepped at its base-tick
+// rate (clock / 8) and every change in the panned left/right output goes to the machine's
+// StereoSynth as a band-limited step, so nothing aliases.
+//
+// Bus decoding (which port selects a register, which writes it) belongs to the machine; this is the
+// chip. Time is in the host's clock (e.g. CPU T-states into the frame): call update(t) before each
+// register write so the output up to that moment is generated with the old settings.
+class Ay3891x {
+public:
+  enum class Variant { AY_3_8910, AY_3_8912, AY_3_8913, YM2149 };
+  enum class Pan { Mono = 0, ABC, ACB, BAC, BCA, CAB, CBA };
+
+  // `chip_clock_hz`: the AY's master clock. `host_clock_hz`: the clock `frame_length` (and every
+  // time passed in) is counted in.
+  void init(int chip_clock_hz, int host_clock_hz, int frame_length);
+
+  void set_variant(Variant v);
+  // YM2149 with /SEL low: the input clock is halved. Set before init().
+  void set_half_clock(bool half) { half_clock_ = half; }
+  void set_pan(Pan pan);
+  [[nodiscard]] Pan pan() const { return pan_; }
+  void set_volume(int volume);  // 0-100
+  [[nodiscard]] int volume() const { return volume_; }
+
+  void reset();
+
+  // ---- the bus ----
+  void select_register(int reg) { active_register_ = static_cast<std::uint8_t>(reg); }
+  [[nodiscard]] int selected_register() const { return active_register_; }
+  [[nodiscard]] int read() const;
+  void write(int value);
+  // I/O ports: read callbacks (absent on machines that don't wire them).
+  std::function<std::uint8_t()> port_a_input;
+  std::function<std::uint8_t()> port_b_input;
+  [[nodiscard]] const std::array<int, 16>& registers() const { return registers_; }
+
+  // ---- time ----
+  // Generates output up to `host_time` into the current frame.
+  void update(StereoSynth& out, int host_time);
+  // Runs to the end of the frame; the next frame starts at time 0.
+  void end_frame(StereoSynth& out);
+
+  void sync_state(emu::StateArchive& ar);
+
+private:
+  void rebuild_volume_tables();
+
+  // configuration (not saved: set by the machine)
+  Variant variant_ = Variant::AY_3_8912;
+  bool half_clock_ = false;
+  Pan pan_ = Pan::ABC;
+  int volume_ = 75;
+  int frame_length_ = 1;
+  int base_ticks_per_frame_ = 1;
+  std::array<std::array<std::uint32_t, 32>, 6> volume_tables_{};
+
+  // chip state
+  std::array<int, 16> registers_{};
+  std::array<int, 16> raw_write_{};
+  std::uint8_t active_register_ = 0;
+  int bit_a_ = 0, bit_b_ = 0, bit_c_ = 0, bit_n_ = 0;
+  int e_state_ = 0, e_direction_ = 0;
+  int noise_seed_ = 0x1FFFF;
+  int bit0_ = 0, bit1_ = 0, bit2_ = 0, bit3_ = 0, bit4_ = 0, bit5_ = 0;
+  int e_mask_a_ = 0, e_mask_b_ = 0, e_mask_c_ = 0;
+  int v_a_ = 1, v_b_ = 1, v_c_ = 1;
+  int count_a_ = 0, count_b_ = 0, count_c_ = 0, count_e_ = 0, count_n_ = 0;
+  int divider_a_ = 0, divider_b_ = 0, divider_c_ = 0, divider_e_ = 0, divider_n_ = 0;
+  bool port_a_is_input_ = true, port_b_is_input_ = true;
+  int last_l_ = 0, last_r_ = 0;
+  int tick_ = 0;  // base ticks generated so far this frame
+};
+
+} // namespace vitrine::devices

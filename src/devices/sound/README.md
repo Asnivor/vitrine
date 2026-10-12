@@ -1,0 +1,20 @@
+# Sound
+
+Shared sound hardware. Every source adds its level changes, as band-limited steps, to one
+`StereoSynth` per machine, clocked in that machine's own clock (CPU T-states). Mixing in the step
+domain is exact, and the frame's sample count is exactly what the machine's clock and frame length
+give at 48 kHz, so there is no per-source resampling or sample-count reconciliation.
+
+This differs from BizHawk, where each source renders its own buffer and a mixer truncates or pads
+them to a fixed count each frame. The beeper uses the same synth as the AY here, rather than
+blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble roll-off.
+
+| Folder | What | Origin |
+|---|---|---|
+| `synth/` | `BandLimitedSynth` (48-tap windowed-sinc band-limited steps), `StereoSynth` (two of them plus the output DC blocker) | BizHawk `Sound/BandLimitedSynth.cs`; the DC blocker from `Sound/AY391x.cs` (MIT) |
+| `beeper/` | `OneBitBeeper`: a one-bit speaker line (the Spectrum beeper, the tape's EAR signal) | BizHawk `Sound/OneBitBeeper.cs` (MIT) |
+| `ay3891x/` | `Ay3891x`: AY-3-8910/8912/8913 and YM2149 | BizHawk `Sound/AY391x.cs` (MIT), itself based on Unreal Speccy's sndchip (SMT, public domain) |
+
+The synth's kernel is a precomputed table (`synth/band_limited_synth_kernel.inc`, from
+`tools/generators/synth_kernel.py`), so the output is bit-identical on every platform, and all the
+state that affects later output is saved in savestates (`tests/sound_tests.cpp` checks both).

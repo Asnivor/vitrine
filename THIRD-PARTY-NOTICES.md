@@ -7,8 +7,14 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 
 | Component | Upstream | Licence | Files in Vitrine |
 |---|---|---|---|
-| BizHawk (C# source, ported to C++) | BizHawk `src/` | MIT, `Copyright (c) BizHawk team` (`licenses/BizHawk-MIT.txt`) | `src/host/audio_rate_controller.*` (SoundOutputProvider), `src/host/rewind/rewinder.*` (ZwinderBuffer design), `src/host/movie/input_log.*` (Bk2MnemonicLookup, Bk2 log format), `src/host/movie/movie_session.*` (MovieSession behaviour). ZXHawk/CPCHawk code is the user's own work. |
+| BizHawk (C# source, ported to C++) | BizHawk `src/` | MIT, `Copyright (c) BizHawk team` (`licenses/BizHawk-MIT.txt`) | `src/host/audio_rate_controller.*` (SoundOutputProvider), `src/host/rewind/rewinder.*` (ZwinderBuffer design), `src/host/movie/input_log.*` (Bk2MnemonicLookup, Bk2 log format), `src/host/movie/movie_session.*` (MovieSession behaviour), `src/host/avdump/av_dump.*` (VideoStretcher), `src/devices/cpu/z80/**` (Z80AOpt CPU and its FUSE test runner). ZXHawk/CPCHawk code is the user's own work. |
 | RmlUi SDL3 platform layer and SDL_GPU renderer | RmlUi 6.3, `Backends/` (github.com/mikke89/RmlUi, tag `6.3`) | MIT (`external/rmlui_sdl_gpu/LICENSE.txt`) | `external/rmlui_sdl_gpu/**` |
+
+## Test data (in this repository, not shipped)
+
+| Component | Upstream | Licence | Files in Vitrine |
+|---|---|---|---|
+| FUSE Z80 test suite (`tests.in`, `tests.expected`) | Fuse, the Free Unix Spectrum Emulator (fuse-emulator.sourceforge.net), via floooh/chips-test | GPL-2.0-or-later, Copyright (c) Philip Kendall and the Fuse contributors | `src/devices/cpu/z80/tests/fuse/*` |
 
 ## Shipped data files (not compiled into the program)
 

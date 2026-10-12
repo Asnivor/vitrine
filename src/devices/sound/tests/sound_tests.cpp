@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/sound/ay3891x/ay3891x.h"
+#include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/sound/synth/band_limited_synth.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cmath>
+#include <cstdlib>
+#include <vector>
+
+using namespace vitrine;
+using namespace vitrine::devices;
+
+namespace {
+
+// A 48K Spectrum frame: 69888 T-states at 3.5 MHz.
+constexpr int kFrame = 69888;
+constexpr double kClock = 3'500'000;
+
+// Counts rising zero crossings of the left channel.
+int rising_crossings(const std::vector<std::int16_t>& stereo) {
+  int n = 0;
+  for (std::size_t i = 2; i < stereo.size(); i += 2) {
+    if (stereo[i - 2] < 0 && stereo[i] >= 0) {
+      ++n;
+    }
+  }
+  return n;
+}
+
+} // namespace
+
+TEST_CASE("StereoSynth produces exactly rate x time samples over many frames", "[sound]") {
+  StereoSynth synth;
+  synth.set_rates(kClock, 48000);
+  std::size_t total = 0;
+  for (int f = 0; f < 500; ++f) {
+    total += synth.end_frame(kFrame).size() / 2;
+  }
+  // 500 frames of 69888 T at 3.5 MHz is 9.984 s: 479232 samples, within one.
+  const double expected = 500.0 * kFrame / kClock * 48000;
+  CHECK(std::abs(static_cast<double>(total) - expected) <= 1.0);
+}
+
+TEST_CASE("Beeper square wave has the right pitch and level", "[sound]") {
+  StereoSynth synth;
+  synth.set_rates(kClock, 48000);
+  OneBitBeeper beeper("test");
+  beeper.set_volume(100);
+  std::vector<std::int16_t> all;
+  // 1 kHz: toggle every 1750 T-states.
+  std::int64_t k = 0;
+  for (int f = 0; f < 100; ++f) {
+    const std::int64_t frame_start = static_cast<std::int64_t>(f) * kFrame;
+    for (; k * 1750 < frame_start + kFrame; ++k) {
+      beeper.set_level(synth, static_cast<std::uint32_t>(k * 1750 - frame_start), k % 2 == 1);
+    }
+    const auto out = synth.end_frame(kFrame);
+    all.insert(all.end(), out.begin(), out.end());
+  }
+  // Skip the DC filter's settling; ~1 kHz over the remaining ~1.5 s.
+  const std::vector<std::int16_t> tail(all.begin() + 48000 * 2 / 2, all.end());
+  const double seconds = static_cast<double>(tail.size() / 2) / 48000.0;
+  const double hz = rising_crossings(tail) / seconds;
+  CHECK(std::abs(hz - 1000.0) < 5.0);
+  int peak = 0;
+  for (std::size_t i = 0; i < tail.size(); i += 2) {
+    peak = std::max(peak, std::abs(static_cast<int>(tail[i])));
+  }
+  // +/- half of 10900 after the DC blocker centres it.
+  CHECK(peak > 4500);
+  CHECK(peak < 7000);
+}
+
+TEST_CASE("AY tone channel plays the programmed pitch", "[sound]") {
+  StereoSynth synth;
+  synth.set_rates(kClock, 48000);
+  Ay3891x ay;
+  ay.init(1'773'400, 3'500'000, kFrame);
+  // Tone A period 0x100: 1773400 / (16 * 256) = 433 Hz; mixer: tone A only; volume 15.
+  auto set = [&](int reg, int val) {
+    ay.select_register(reg);
+    ay.write(val);
+  };
+  set(0, 0x00);
+  set(1, 0x01);
+  set(7, 0x3E);
+  set(8, 0x0F);
+  std::vector<std::int16_t> all;
+  for (int f = 0; f < 100; ++f) {
+    ay.end_frame(synth);
+    const auto out = synth.end_frame(kFrame);
+    all.insert(all.end(), out.begin(), out.end());
+  }
+  const std::vector<std::int16_t> tail(all.begin() + 48000, all.end());
+  const double seconds = static_cast<double>(tail.size() / 2) / 48000.0;
+  const double hz = rising_crossings(tail) / seconds;
+  CHECK(std::abs(hz - 1'773'400.0 / (16 * 256)) < 3.0);
+}
+
+TEST_CASE("A sound savestate continues the output bit for bit", "[sound]") {
+  auto run = [](StereoSynth& synth, Ay3891x& ay, OneBitBeeper& beeper, int frames, std::vector<std::int16_t>& out) {
+    for (int f = 0; f < frames; ++f) {
+      for (int t = 0; t < kFrame; t += 997) {
+        beeper.set_level(synth, static_cast<std::uint32_t>(t), (t / 997) % 3 == 0);
+      }
+      ay.select_register(0);
+      ay.write(0x40 + f);
+      ay.end_frame(synth);
+      const auto s = synth.end_frame(kFrame);
+      out.insert(out.end(), s.begin(), s.end());
+    }
+  };
+  auto make = [](StereoSynth& synth, Ay3891x& ay, OneBitBeeper& beeper) {
+    synth.set_rates(kClock, 48000);
+    ay.init(1'773'400, 3'500'000, kFrame);
+    for (const auto [r, v] : {std::pair{7, 0x30}, {8, 0x0C}, {9, 0x10}, {11, 0x40}, {13, 0x0E}}) {
+      ay.select_register(r);
+      ay.write(v);
+    }
+    beeper.set_volume(80);
+  };
+
+  StereoSynth s1;
+  Ay3891x a1;
+  OneBitBeeper b1("t");
+  make(s1, a1, b1);
+  std::vector<std::int16_t> warm, rest1;
+  run(s1, a1, b1, 10, warm);
+  std::vector<std::byte> state;
+  {
+    auto ar = emu::StateArchive::writer(state);
+    s1.sync_state(ar);
+    a1.sync_state(ar);
+    b1.sync_state(ar);
+  }
+  run(s1, a1, b1, 10, rest1);
+
+  StereoSynth s2;
+  Ay3891x a2;
+  OneBitBeeper b2("t");
+  make(s2, a2, b2);
+  {
+    auto ar = emu::StateArchive::reader(state);
+    s2.sync_state(ar);
+    a2.sync_state(ar);
+    b2.sync_state(ar);
+  }
+  std::vector<std::int16_t> rest2;
+  run(s2, a2, b2, 10, rest2);
+  CHECK(rest1 == rest2);
+}
