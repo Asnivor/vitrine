@@ -12,6 +12,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <span>
@@ -103,6 +104,11 @@ public:
   [[nodiscard]] virtual const SettingsSchema& sync_schema() const = 0;
   [[nodiscard]] virtual const SettingsSchema& settings_schema() const = 0;
   [[nodiscard]] virtual std::span<const FirmwareRequirement> firmware() const { return {}; }
+
+  // Default host bindings: control name -> binding text, e.g. {"P1 Fire", "Z, Pad1 A"}. Host input
+  // names are the host's (see host/input/binding.h): SDL key names ("Z", "Left Shift", "Return"),
+  // "Pad<n> <button>" and "Mouse <button>". Avoid F-keys: they are the host's hotkeys.
+  [[nodiscard]] virtual std::map<std::string, std::string> default_bindings() const { return {}; }
 
   // Throws on failure (missing firmware, invalid settings combination...).
   [[nodiscard]] virtual std::unique_ptr<Core> create(const CoreCreateParams& params) const = 0;

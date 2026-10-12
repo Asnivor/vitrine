@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "host/input/input_chain.h"
+
+namespace vitrine::host {
+
+InputChain::InputChain(const emu::ControllerDefinition& def)
+    : def_(&def),
+      button_bindings_(def.buttons().size()),
+      button_overrides_(def.buttons().size()),
+      axis_overrides_(def.axes().size()),
+      frame_(def) {}
+
+void InputChain::set_bindings(const std::map<std::string, std::string>& bindings) {
+  for (auto& b : button_bindings_) {
+    b = {};
+  }
+  for (const auto& [control, text] : bindings) {
+    if (const auto index = def_->find_button(control)) {
+      button_bindings_[*index] = Binding::parse(text);
+    }
+  }
+}
+
+std::map<std::string, std::string> InputChain::bindings() const {
+  std::map<std::string, std::string> out;
+  const auto buttons = def_->buttons();
+  for (std::size_t i = 0; i < buttons.size(); ++i) {
+    if (!button_bindings_[i].empty()) {
+      out[buttons[i].name] = button_bindings_[i].to_string();
+    }
+  }
+  return out;
+}
+
+void InputChain::override_button(std::size_t button, bool pressed) { button_overrides_[button] = pressed; }
+
+void InputChain::override_axis(std::size_t axis, std::int32_t value) { axis_overrides_[axis] = value; }
+
+void InputChain::apply_overrides() {
+  for (std::size_t i = 0; i < button_overrides_.size(); ++i) {
+    if (button_overrides_[i]) {
+      frame_.set_pressed(i, *button_overrides_[i]);
+      button_overrides_[i].reset();
+    }
+  }
+  for (std::size_t i = 0; i < axis_overrides_.size(); ++i) {
+    if (axis_overrides_[i]) {
+      frame_.set_axis(i, *axis_overrides_[i]);
+      axis_overrides_[i].reset();
+    }
+  }
+}
+
+const emu::InputFrame& InputChain::latch(const HostInput& host) {
+  frame_.clear();
+  for (std::size_t i = 0; i < button_bindings_.size(); ++i) {
+    if (button_bindings_[i].active(host)) {
+      frame_.set_pressed(i, true);
+    }
+  }
+  apply_overrides();
+  return frame_;
+}
+
+const emu::InputFrame& InputChain::latch_overrides_only() {
+  frame_.clear();
+  apply_overrides();
+  return frame_;
+}
+
+} // namespace vitrine::host

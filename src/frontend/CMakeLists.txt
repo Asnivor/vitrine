@@ -8,6 +8,10 @@ add_executable(vitrine
   app.h
   audio_output.cpp
   audio_output.h
+  host_input_sdl.cpp
+  host_input_sdl.h
+  hotkeys.cpp
+  hotkeys.h
   main.cpp
   presenter.cpp
   presenter.h

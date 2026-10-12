@@ -6,10 +6,10 @@
 #include "cores/registry.h"
 
 #include <algorithm>
-#include <array>
 #include <filesystem>
 #include <stdexcept>
 #include <string_view>
+#include <vector>
 
 #ifndef VITRINE_SOURCE_UI_DIR
 #define VITRINE_SOURCE_UI_DIR ""
@@ -24,6 +24,8 @@ constexpr double kFastForwardSpeed = 4.0;
 constexpr int kMaxFastForwardFramesPerPass = 16;
 // Holding frame advance this long switches to continuous play until it is released (BizHawk).
 constexpr Uint64 kFrameAdvanceHoldNs = 500'000'000;
+constexpr int kDefaultWindowWidth = 1280;
+constexpr int kDefaultWindowHeight = 800;
 
 // UI assets live next to the executable in a packaged build; during development fall back to the
 // source tree so edits to .rml/.rcss need no copy step.
@@ -41,17 +43,26 @@ std::filesystem::path find_ui_dir() {
   throw std::runtime_error("could not find the ui/ directory");
 }
 
-constexpr std::array<std::pair<std::string_view, SDL_Scancode>, 9> kDefaultKeys = {{
-    {"P1 Up", SDL_SCANCODE_UP},
-    {"P1 Down", SDL_SCANCODE_DOWN},
-    {"P1 Left", SDL_SCANCODE_LEFT},
-    {"P1 Right", SDL_SCANCODE_RIGHT},
-    {"P1 Fire", SDL_SCANCODE_Z},
-    {"Key A", SDL_SCANCODE_A},
-    {"Key B", SDL_SCANCODE_B},
-    {"Key Space", SDL_SCANCODE_SPACE},
-    {"Reset", SDL_SCANCODE_F5},
-}};
+// Portable mode when a portable.txt sits beside the executable; otherwise the per-user data folder
+// (e.g. %APPDATA%\Vitrine\Vitrine on Windows, ~/.local/share/Vitrine/Vitrine on Linux).
+std::filesystem::path find_config_path() {
+  if (const char* base = SDL_GetBasePath()) {
+    const std::filesystem::path dir(base);
+    if (std::filesystem::exists(dir / "portable.txt")) {
+      return dir / "config.json";
+    }
+  }
+  if (char* pref = SDL_GetPrefPath("Vitrine", "Vitrine")) {
+    std::filesystem::path path = std::filesystem::path(pref) / "config.json";
+    SDL_free(pref);
+    return path;
+  }
+  return "config.json";
+}
+
+std::string core_path(const std::string& core_id, std::string_view leaf) {
+  return "cores/" + core_id + "/" + std::string(leaf);
+}
 
 } // namespace
 
@@ -61,13 +72,25 @@ App::App(Options options) : options_(std::move(options)) {
   }
   SDL_SetHint(SDL_HINT_IME_IMPLEMENTED_UI, "composition");
 
+  config_path_ = find_config_path();
+  if (const auto problem = config_.load(config_path_); !problem.empty()) {
+    SDL_Log("Vitrine: %s", problem.c_str());
+  }
+  SDL_Log("Vitrine: config %s", config_path_.string().c_str());
+  hotkeys_.load(config_);
+
   const float scale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
-  window_ = SDL_CreateWindow("Vitrine", static_cast<int>(1280 * scale), static_cast<int>(800 * scale),
+  const auto width = config_.get_int("window/width", static_cast<std::int64_t>(kDefaultWindowWidth * scale));
+  const auto height = config_.get_int("window/height", static_cast<std::int64_t>(kDefaultWindowHeight * scale));
+  window_ = SDL_CreateWindow("Vitrine", static_cast<int>(width), static_cast<int>(height),
                              SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
   if (window_ == nullptr) {
     throw std::runtime_error(std::string("could not create the window: ") + SDL_GetError());
   }
   SDL_SetWindowMinimumSize(window_, 640, 400);
+  if (config_.get_bool("window/fullscreen", false)) {
+    SDL_SetWindowFullscreen(window_, true);
+  }
 
   device_ = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXIL | SDL_GPU_SHADERFORMAT_MSL,
 #ifdef NDEBUG
@@ -86,14 +109,17 @@ App::App(Options options) : options_(std::move(options)) {
   SDL_Log("Vitrine: GPU driver %s", SDL_GetGPUDeviceDriver(device_));
 
   presenter_ = std::make_unique<Presenter>(device_);
-  audio_ = std::make_unique<AudioOutput>();
+  presenter_->set_integer_scaling(config_.get_bool("video/integer_scaling", true));
+  audio_ = std::make_unique<AudioOutput>(static_cast<int>(config_.get_int("audio/buffer_ms", 80)));
+  audio_->set_volume(static_cast<float>(config_.get_int("audio/volume", 100)) / 100.0f);
+  host_input_ = std::make_unique<SdlHostInput>();
   ui_ = std::make_unique<Ui>(window_, device_, find_ui_dir(),
                              Ui::Callbacks{
                                  [this](const std::string& id) { start_core(id); },
                                  [this] { set_state(State::Running); },
                                  [this] {
                                    if (session_) {
-                                     // Spike: a "reset" is a fresh power-on of the same machine.
+                                     // A full power cycle of the same machine.
                                      start_core(session_->factory().info().id);
                                    }
                                  },
@@ -110,7 +136,9 @@ App::App(Options options) : options_(std::move(options)) {
 }
 
 App::~App() {
+  save_config();
   session_.reset();
+  host_input_.reset();
   audio_.reset();
   ui_.reset();
   presenter_.reset();
@@ -125,6 +153,31 @@ App::~App() {
   SDL_Quit();
 }
 
+void App::save_config() {
+  if (window_ != nullptr) {
+    const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+    config_.set_bool("window/fullscreen", fullscreen);
+    if (!fullscreen) {
+      int w = 0;
+      int h = 0;
+      SDL_GetWindowSize(window_, &w, &h);
+      config_.set_int("window/width", w);
+      config_.set_int("window/height", h);
+    }
+  }
+  hotkeys_.save(config_);
+  if (session_) {
+    const auto& id = session_->factory().info().id;
+    config_.set_settings(core_path(id, "settings"), session_->settings());
+    config_.set_string_map(core_path(id, "bindings"), input_chain_.bindings());
+  }
+  try {
+    config_.save(config_path_);
+  } catch (const std::exception& e) {
+    SDL_Log("Vitrine: %s", e.what());
+  }
+}
+
 int App::run() {
   last_ticks_ns_ = SDL_GetTicksNS();
   while (running_) {
@@ -132,6 +185,10 @@ int App::run() {
     while (SDL_PollEvent(&event)) {
       handle_event(event);
     }
+    host_state_ = host_input_->poll();
+    hotkeys_.update(host_state_);
+    hotkeys_.strip_held(host_state_);
+    handle_hotkeys();
     step_emulation();
     ui_->update();
     render();
@@ -144,10 +201,8 @@ void App::handle_event(SDL_Event& event) {
     running_ = false;
     return;
   }
-  if ((event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP) && handle_hotkey(event.key)) {
-    return;
-  }
-  // While the machine runs, the keyboard belongs to it; the UI only gets window events.
+  host_input_->handle_event(event);
+  // While the machine runs, the keyboard belongs to it; the UI only gets window and mouse events.
   const bool keyboard_event = event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP ||
                               event.type == SDL_EVENT_TEXT_INPUT;
   if ((state_ == State::Running || state_ == State::Halted) && keyboard_event) {
@@ -156,63 +211,41 @@ void App::handle_event(SDL_Event& event) {
   ui_->process_event(event);
 }
 
-// Spike-level fixed hotkeys; the binding system (plan §11) replaces these later in phase 2.
-//   Esc menu · P pause · F frame advance (hold to run) · Tab fast-forward (hold) · F11 fullscreen
-bool App::handle_hotkey(const SDL_KeyboardEvent& key) {
-  const bool down = key.down;
+void App::handle_hotkeys() {
+  if (hotkeys_.pressed(Hotkey::Fullscreen)) {
+    const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+    SDL_SetWindowFullscreen(window_, !fullscreen);
+  }
+
   const bool machine = state_ == State::Running || state_ == State::Halted;
-  switch (key.key) {
-  case SDLK_ESCAPE:
-    if (down && !key.repeat) {
-      if (machine) {
-        set_state(State::Menu);
-        return true;
-      }
-      if (state_ == State::Menu) {
-        set_state(State::Running);
-        return true;
-      }
+  if (hotkeys_.pressed(Hotkey::Menu)) {
+    if (machine) {
+      set_state(State::Menu);
+      return;
     }
-    return false;
-  case SDLK_F11:
-    if (down && !key.repeat) {
-      const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
-      SDL_SetWindowFullscreen(window_, !fullscreen);
+    if (state_ == State::Menu) {
+      set_state(State::Running);
+      return;
     }
-    return true;
-  case SDLK_P:
-  case SDLK_PAUSE:
-    if (!machine) {
-      return false;
+  }
+  if (!machine) {
+    return;
+  }
+  if (hotkeys_.pressed(Hotkey::Pause)) {
+    set_state(state_ == State::Running ? State::Halted : State::Running);
+  }
+  if (hotkeys_.pressed(Hotkey::FrameAdvance)) {
+    if (state_ == State::Running) {
+      set_state(State::Halted);
     }
-    if (down && !key.repeat) {
-      set_state(state_ == State::Running ? State::Halted : State::Running);
-    }
-    return true;
-  case SDLK_F:
-    if (!machine) {
-      return false;
-    }
-    if (down && !key.repeat) {
-      if (state_ == State::Running) {
-        set_state(State::Halted);
-      }
-      frame_advance_pending_ = true;
-      frame_advance_held_since_ = SDL_GetTicksNS();
-    } else if (!down) {
-      frame_advance_held_since_.reset();
-      update_status();
-    }
-    return true;
-  case SDLK_TAB:
-    if (!machine) {
-      return false;
-    }
-    if (!key.repeat) {
-      set_fast_forward(down);
-    }
-    return true;
-  default: return false;
+    frame_advance_pending_ = true;
+    frame_advance_held_since_ = SDL_GetTicksNS();
+  } else if (hotkeys_.released(Hotkey::FrameAdvance)) {
+    frame_advance_held_since_.reset();
+    update_status();
+  }
+  if (state_ == State::Running) {
+    set_fast_forward(hotkeys_.held(Hotkey::FastForward));
   }
 }
 
@@ -221,15 +254,28 @@ void App::start_core(const std::string& core_id) {
   if (factory == nullptr) {
     return;
   }
-  session_ = std::make_unique<host::Session>(*factory, emu::SettingsValues(factory->sync_schema()),
-                                             emu::SettingsValues(factory->settings_schema()));
-  input_ = session_->make_input();
-  key_bindings_.clear();
-  for (const auto& [name, scancode] : kDefaultKeys) {
-    if (const auto index = session_->controller().find_button(name)) {
-      key_bindings_.emplace_back(scancode, *index);
-    }
+  std::vector<std::string> problems;
+  auto sync = config_.get_settings(core_path(core_id, "sync"), factory->sync_schema(), &problems);
+  auto settings = config_.get_settings(core_path(core_id, "settings"), factory->settings_schema(), &problems);
+  for (const auto& p : problems) {
+    SDL_Log("Vitrine: config: %s/%s", core_id.c_str(), p.c_str());
   }
+
+  // Drop the old chain before the session that owns its controller definition goes away.
+  input_chain_ = {};
+  session_ = std::make_unique<host::Session>(*factory, sync, settings);
+  input_chain_ = host::InputChain(session_->controller());
+  auto bindings = factory->default_bindings();
+  for (auto& [control, binding] : config_.get_string_map(core_path(core_id, "bindings"))) {
+    bindings[control] = binding;
+  }
+  input_chain_.set_bindings(bindings);
+
+  // Write everything back, defaults included, so config.json shows every option.
+  config_.set_settings(core_path(core_id, "sync"), sync);
+  config_.set_string("launcher/last_core", core_id);
+  save_config();
+
   frame_ready_ = false;
   fast_forward_ = false;
   time_debt_ = 0;
@@ -240,6 +286,8 @@ void App::start_core(const std::string& core_id) {
 }
 
 void App::stop_core() {
+  save_config();
+  input_chain_ = {};
   session_.reset();
   frame_ready_ = false;
   set_state(State::Launcher);
@@ -277,7 +325,8 @@ void App::set_fast_forward(bool on) {
 
 void App::update_status() {
   if (state_ == State::Halted && !frame_advance_held_since_) {
-    ui_->set_status("Paused  ·  F frame advance  ·  P resume");
+    ui_->set_status("Paused  ·  " + hotkeys_.primary(Hotkey::FrameAdvance) + " frame advance  ·  " +
+                    hotkeys_.primary(Hotkey::Pause) + " resume");
   } else if (fast_forward_) {
     ui_->set_status("Fast forward  ·  4×");
   } else {
@@ -285,23 +334,13 @@ void App::update_status() {
   }
 }
 
-void App::latch_input() {
-  const bool* keys = SDL_GetKeyboardState(nullptr);
-  input_.clear();
-  for (const auto& [scancode, button] : key_bindings_) {
-    if (keys[scancode]) {
-      input_.set_pressed(button, true);
-    }
-  }
-}
-
 // Runs `count` frames. Only the last is rendered (frame skip while catching up or fast-forwarding);
 // every frame's audio goes to the device when `with_audio`.
 void App::run_frames(int count, bool with_audio) {
   for (int i = 0; i < count; ++i) {
-    latch_input();
+    const auto& input = input_chain_.latch(host_state_);
     const bool last = i == count - 1;
-    session_->run_frame(input_, {.render_video = last, .render_audio = with_audio});
+    session_->run_frame(input, {.render_video = last, .render_audio = with_audio});
     if (with_audio) {
       audio_->push_frame(session_->core().audio().samples);
     }

@@ -6,8 +6,14 @@ find_package(nlohmann_json CONFIG REQUIRED)
 add_library(vitrine_host STATIC
   audio_rate_controller.cpp
   audio_rate_controller.h
+  config.cpp
+  config.h
   frame_digest.cpp
   frame_digest.h
+  input/binding.cpp
+  input/binding.h
+  input/input_chain.cpp
+  input/input_chain.h
   input_generator.cpp
   input_generator.h
   runner.cpp

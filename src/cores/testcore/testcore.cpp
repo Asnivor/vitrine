@@ -441,6 +441,19 @@ public:
   [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
     return std::make_unique<TestCore>(params);
   }
+  [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
+    return {
+        {"P1 Up", "Up, Pad1 Up, Pad1 LStickUp"},
+        {"P1 Down", "Down, Pad1 Down, Pad1 LStickDown"},
+        {"P1 Left", "Left, Pad1 Left, Pad1 LStickLeft"},
+        {"P1 Right", "Right, Pad1 Right, Pad1 LStickRight"},
+        {"P1 Fire", "Z, Pad1 A"},
+        {"Key A", "A"},
+        {"Key B", "B"},
+        {"Key Space", "Space"},
+        {"Reset", "Ctrl+Backspace, Pad1 Back"},
+    };
+  }
 };
 
 } // namespace

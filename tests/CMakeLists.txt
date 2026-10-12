@@ -12,6 +12,8 @@ add_executable(vitrine_tests
   unit/emu/settings_tests.cpp
   unit/emu/state_archive_tests.cpp
   unit/host/audio_rate_controller_tests.cpp
+  unit/host/config_tests.cpp
+  unit/host/input_tests.cpp
   unit/host/session_tests.cpp)
 target_link_libraries(vitrine_tests PRIVATE vitrine::host vitrine::cores Catch2::Catch2WithMain)
 vitrine_target_defaults(vitrine_tests)
