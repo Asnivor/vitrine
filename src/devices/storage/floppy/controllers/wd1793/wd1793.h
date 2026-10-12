@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
+// Copyright (c) BizHawk team
+// Derived from: BizHawk src/BizHawk.Emulation.Cores/Floppy/Controllers/Wd1793Fdc.cs
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+
+#pragma once
+
+#include "devices/storage/floppy/controllers/fdc_host.h"
+#include "devices/storage/floppy/drives/floppy_drive.h"
+#include "devices/storage/floppy/media/mfm_format.h"
+#include "emu/state_archive.h"
+
+#include <array>
+#include <cstdint>
+#include <vector>
+
+namespace vitrine::devices {
+
+// The Western Digital WD1793 of the Beta Disk interface (TR-DOS): positioning (restore, seek, step)
+// with the datasheet's step rates and head-settle times, read/write sector (single and multiple),
+// read address, read track (a reconstructed stream) and write track (format). Data moves on
+// demand as the host polls the data register; a missing sector reports Record Not Found after the
+// ~1 s the chip spends searching.
+class Wd1793 {
+public:
+  Wd1793() { recompute_timing(); }
+
+  std::array<FloppyDrive*, 4> drives{};
+  FdcHost* host = nullptr;
+  WeakBitRng weak_rng{0};
+
+  void configure_timing(std::int64_t cpu_clock_hz);
+  [[nodiscard]] bool int_request() const { return intrq_; }
+  [[nodiscard]] bool data_request() const { return drq_; }
+  [[nodiscard]] bool active() const { return state_ != State::Idle; }
+
+  void reset();
+  void clock(int cpu_cycles);
+
+  // The Beta's system latch (port &FF): drive, side, density; selecting a drive starts its motor.
+  void set_system(int drive, int side, bool double_density);
+
+  // The registers (the Beta maps them to ports &1F, &3F, &5F, &7F).
+  std::uint8_t read_status();
+  void write_command(std::uint8_t value);
+  [[nodiscard]] std::uint8_t read_track() const { return track_reg_; }
+  void write_track(std::uint8_t value) { track_reg_ = value; }
+  [[nodiscard]] std::uint8_t read_sector() const { return sector_reg_; }
+  void write_sector(std::uint8_t value) { sector_reg_ = value; }
+  std::uint8_t read_data();
+  void write_data(std::uint8_t value);
+
+  void sync_state(emu::StateArchive& ar);
+
+private:
+  enum class State {
+    Idle,
+    TypeISeek,     // stepping toward the target cylinder
+    TypeISettle,   // head settle after the last step
+    TypeIVerify,   // checking an ID's track against the track register
+    ReadSearch,    // finding the requested sector
+    ReadTransfer,  // its bytes going to the data register
+    WriteWait,
+    WriteTransfer,
+    ReadAddress,   // the 6-byte ID field
+    RnfWait,       // not found: the search runs out before Record Not Found
+  };
+
+  FloppyDrive* active_drive() const { return drives[static_cast<std::size_t>(unit_ & 3)]; }
+  void recompute_timing();
+  void begin_type1(std::uint8_t cmd);
+  void begin_type2(std::uint8_t cmd);
+  void begin_type3(std::uint8_t cmd);
+  void force_interrupt(std::uint8_t cmd);
+  void tick_seek(int cpu_cycles);
+  void do_verify();
+  void finish_type1();
+  void do_read_search();
+  void finish_read_sector();
+  void finish_read_address();
+  void finish_type2_error(std::uint8_t status_bit);
+  void begin_rnf_wait();
+  void start_read_address();
+  void start_write_sector();
+  void finish_write_sector();
+  void start_read_track();
+  void start_write_track();
+  void finish_write_track();
+  std::uint8_t compose_status() const;
+  void raise_intrq(bool asserted);
+  void raise_drq(bool asserted);
+
+  std::int64_t cpu_hz_ = 3'546'900;
+  std::uint8_t status_ = 0, command_ = 0, track_reg_ = 0, sector_reg_ = 0, data_reg_ = 0;
+  int unit_ = 0;
+  int side_ = 0;
+  bool dden_ = true;
+  State state_ = State::Idle;
+  bool intrq_ = false;
+  bool drq_ = false;
+  bool type1_status_ = true;  // the status register composed as Type I or Type II/III
+  int seek_target_cyl_ = 0;
+  int step_dir_ = 0;
+  bool verify_after_seek_ = false;
+  int cycles_per_step_ = 1;
+  int settle_cycles_ = 0;         // Type II/III E flag: 15 ms
+  int rnf_timeout_ = 1;           // ~5 revolutions
+  int verify_settle_cycles_ = 0;  // Type I verify: 30 ms at the Beta's 1 MHz FDC clock
+  int timer_ = 0;
+  std::vector<std::uint8_t> xfer_;
+  int xfer_ptr_ = 0;
+  bool xfer_crc_error_ = false;
+  bool multi_ = false;
+  bool deleted_data_ = false;
+  bool format_mode_ = false;
+  std::vector<TrackSector> write_sectors_;
+  int write_index_ = 0;
+  std::vector<std::uint8_t> format_buf_;
+  int read_addr_index_ = 0;
+};
+
+} // namespace vitrine::devices

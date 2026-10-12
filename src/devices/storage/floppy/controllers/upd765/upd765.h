@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
+// Copyright (c) BizHawk team
+// Derived from: BizHawk src/BizHawk.Emulation.Cores/Floppy/Controllers/Upd765Fdc.cs
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+
+#pragma once
+
+#include "devices/storage/floppy/controllers/fdc_host.h"
+#include "devices/storage/floppy/drives/floppy_drive.h"
+#include "devices/storage/floppy/media/mfm_format.h"
+#include "emu/state_archive.h"
+
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <vector>
+
+namespace vitrine::devices {
+
+// The NEC uPD765A floppy controller of the Spectrum +3 and the Amstrad CPC: the command, execution
+// and result phases; overlapped seeks timed by the step rate and the drive's mechanics; reads that
+// wait for sectors to come round under the head and deliver bytes at the data rate; overrun when
+// the host stops taking (or giving) bytes; read/write/format/scan/read-track/read-ID; weak sectors.
+// Its behaviour is checked against Kevin Thacker's FDC test suites run on a real 6128 and against
+// Arnold (see the BizHawk source's notes, carried into comments here).
+//
+// The host maps ports to read_status() (MSR), read_data() and write_data(), and calls clock() as
+// the CPU runs. Drives are attached by pointer; two unit numbers may name one drive (the CPC wires
+// a single select line).
+class Upd765 {
+public:
+  Upd765() { recompute_timing(); }
+
+  std::array<FloppyDrive*, 4> drives{};
+  FdcHost* host = nullptr;
+  WeakBitRng weak_rng{0};
+
+  void configure_timing(std::int64_t cpu_clock_hz);
+  [[nodiscard]] std::int64_t cpu_clock_hz() const { return cpu_hz_; }
+  [[nodiscard]] bool int_pending() const { return int_active_; }
+  [[nodiscard]] bool active() const { return phase_ != Phase::Idle; }
+
+  void reset();
+  void clock(int cpu_cycles);
+
+  [[nodiscard]] std::uint8_t read_status();
+  std::uint8_t read_data();
+  void write_data(std::uint8_t data);
+
+  void sync_state(emu::StateArchive& ar);
+
+private:
+  enum class Phase { Idle, Command, Execution, Result };
+  enum class ScanCondition { None, Equal, LowOrEqual, HighOrEqual };
+
+  FloppyDrive* active_drive() const { return drives[static_cast<std::size_t>(unit_ & 3)]; }
+  std::vector<TrackSector>* write_list();
+
+  void recompute_timing();
+  void end_search();
+  std::uint8_t segment_r() const;
+  void begin_gap(int cell);
+  void not_ready(std::uint8_t r);
+  bool at_sector_boundary_not_ready(std::uint8_t& next_r) const;
+  std::int64_t cycles_until_cell(const MfmTrack* track, int cell, std::int64_t after = 0) const;
+  std::int64_t head_load_cycles() const { return head_loaded_cycles_ > 0 ? 0 : cpu_hz_ * hlt_ms_ / 1000; }
+  std::int64_t cycles_until_second_index(std::int64_t after = 0) const;
+  void begin_search(std::int64_t cycles, std::int64_t hlt, bool then_result);
+  void begin_post();
+  void write_overrun();
+  void overrun();
+  void clock_seeks(int cpu_cycles);
+  void step_drive(int u, FloppyDrive& drive, bool outward);
+  void complete_seek(int u);
+  int effective_step_cycles(int u) const;
+  int settle_cycles(int u) const;
+
+  void begin_command(std::uint8_t cmd);
+  void execute();
+  void do_specify();
+  void do_seek(bool recalibrate);
+  void do_sense_interrupt();
+  void do_sense_drive();
+  void do_read_id();
+  void do_read_data(bool read_deleted);
+  void do_version();
+  void do_write_data(bool deleted);
+  void do_format();
+  void begin_write_execution(int expected_bytes, bool format);
+  void finalize_write_exec();
+  void finalize_write();
+  void commit_written_sectors(int bytes, std::uint8_t fill);
+  bool write_sector_boundary(int bytes, std::uint8_t& next_r);
+  void finalize_format();
+  void do_read_track();
+  void do_scan(ScanCondition condition);
+  void finalize_scan_sector();
+  void finish_scan();
+  void do_invalid();
+  void prepare_result_chrn(std::uint8_t st0, std::uint8_t st1, std::uint8_t st2, std::uint8_t c, std::uint8_t h,
+                           std::uint8_t r, std::uint8_t n, bool raw_st0 = false);
+  void enter_result();
+  void enter_result_prepared();
+  void raise_int();
+  void lower_int();
+
+  std::int64_t cpu_hz_ = 3'546'900;
+  Phase phase_ = Phase::Idle;
+  int opcode_ = 0;
+  bool mt_ = false, mf_ = false, sk_ = false;
+  std::array<std::uint8_t, 9> params_{};
+  int param_count_ = 0, param_needed_ = 0;
+  std::array<std::uint8_t, 7> result_{};
+  int res_ptr_ = 0, res_len_ = 0;
+  std::vector<std::uint8_t> exec_;
+  int exec_ptr_ = 0;
+  bool exec_byte_ready_ = false;  // a transfer byte is available (delivered/accepted on demand)
+  bool exec_write_ = false;       // true: the host writes into the FDC (write/format/scan)
+  bool format_mode_ = false;
+  // Overrun: a byte the host does not take (or supply) for 8 byte times ends the command with OR.
+  bool exec_started_ = false;
+  std::int64_t exec_idle_cycles_ = 0;
+  // The search for a read's first sector (MSR &10 during head load, then EXM); _then_result: a
+  // search that ends in the result phase (a missing sector, reported after two index holes).
+  bool searching_ = false;
+  bool search_then_result_ = false;
+  std::int64_t search_cycles_ = 0;
+  std::int64_t search_total_ = 0;
+  std::int64_t search_hlt_ = 0;
+  // The head stays loaded for HUT after a command; a command inside that needs no head load.
+  std::int64_t head_loaded_cycles_ = 0;
+  int hut_ms_ = 16;
+  // After a read's last byte: the CRC is read before the result phase (~154 us).
+  bool post_ = false;
+  std::int64_t post_cycles_ = 0;
+  // Bytes come off the disc at the data rate (one per 16 cells), sectors where they lie.
+  std::int64_t byte_cycles_ = 0;
+  std::int64_t stream_cycles_ = 0;
+  int pace_start_ = 0;
+  std::vector<int> pace_end_;
+  std::vector<int> pace_cell_;
+  std::vector<int> seg_end_;            // where each read sector ends in exec_
+  std::vector<std::uint8_t> seg_r_;     // its R
+  std::vector<std::uint8_t> seg_crc_;   // whether its data CRC failed (0/1)
+  [[nodiscard]] std::int64_t overrun_cycles() const { return cpu_hz_ * 256 / 1'000'000; }
+
+  std::optional<std::vector<TrackSector>> write_list_;
+  std::vector<int> write_targets_;
+  bool write_deleted_ = false;
+  std::uint8_t format_filler_ = 0;
+  std::uint8_t format_n_ = 0;
+
+  int srt_ms_ = 6, hlt_ms_ = 2;
+  bool non_dma_ = false;
+  int cycles_per_step_ = 1;
+
+  std::array<bool, 4> seek_active_{};
+  std::array<bool, 4> seek_settling_{};
+  std::array<int, 4> seek_target_{};
+  std::array<int, 4> seek_step_timer_{};
+  std::array<int, 4> seek_settle_timer_{};
+  std::array<bool, 4> seek_int_pending_{};
+  std::array<std::uint8_t, 4> pcn_{};
+  std::array<int, 4> read_id_index_{};
+  std::array<bool, 4> seek_recal_{};
+  std::array<int, 4> recal_pulses_{};
+  std::array<bool, 4> seek_ec_{};
+  std::array<bool, 4> seek_nr_{};
+  std::int64_t seek_clock_ = 0;
+  std::array<std::int64_t, 4> last_step_at_{INT64_MIN / 2, INT64_MIN / 2, INT64_MIN / 2, INT64_MIN / 2};
+  std::array<bool, 4> last_step_out_{};
+
+  std::uint8_t write_cyl_ = 0, write_head_ = 0, write_n_ = 0;
+  std::int64_t write_gap_cycles_ = 0;
+  std::int64_t cmd_busy_cycles_ = 0;
+  std::uint8_t write_next_r_ = 0, write_gpl_ = 0;
+
+  ScanCondition scan_condition_ = ScanCondition::None;
+  std::vector<std::vector<std::uint8_t>> scan_sectors_;
+  int scan_index_ = 0;
+  std::uint8_t scan_st0_ = 0, scan_st1_ = 0, scan_st2_ = 0;
+  std::uint8_t scan_c_ = 0, scan_h_ = 0, scan_r_ = 0, scan_n_ = 0, scan_stp_ = 0;
+
+  int unit_ = 0;
+  int side_ = 0;
+  bool int_active_ = false;
+};
+
+} // namespace vitrine::devices

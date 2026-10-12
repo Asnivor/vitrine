@@ -12,6 +12,20 @@ add_library(vitrine_devices STATIC
   sound/beeper/one_bit_beeper.h
   sound/synth/band_limited_synth.cpp
   sound/synth/band_limited_synth.h
+  storage/floppy/controllers/fdc_host.h
+  storage/floppy/controllers/upd765/upd765.cpp
+  storage/floppy/controllers/upd765/upd765.h
+  storage/floppy/controllers/wd1793/wd1793.cpp
+  storage/floppy/controllers/wd1793/wd1793.h
+  storage/floppy/drives/floppy_drive.cpp
+  storage/floppy/drives/floppy_drive.h
+  storage/floppy/formats/disk_formats.h
+  storage/floppy/formats/dsk/dsk_format.cpp
+  storage/floppy/formats/sector_formats.cpp
+  storage/floppy/media/flux_disk.cpp
+  storage/floppy/media/flux_disk.h
+  storage/floppy/media/mfm_format.cpp
+  storage/floppy/media/mfm_format.h
   storage/tape/deck/tape_deck.cpp
   storage/tape/deck/tape_deck.h
   storage/tape/formats/csw/csw_format.cpp
@@ -33,5 +47,6 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_fuse_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_exerciser_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tests/sound_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/floppy_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_tests.cpp
   PARENT_SCOPE)

@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
+// Copyright (c) BizHawk team
+// Derived from: BizHawk src/BizHawk.Emulation.Cores/Floppy/FloppyDrive.cs, Floppy/Drives/*.cs
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+
+#pragma once
+
+#include "devices/storage/floppy/media/flux_disk.h"
+#include "emu/state_archive.h"
+
+#include <cstdint>
+#include <memory>
+
+namespace vitrine::devices {
+
+// A drive mechanism's characteristics.
+struct FloppyDriveProfile {
+  int cylinders = 0;          // nominal reach; 0 = unspecified
+  int sides = 2;              // heads
+  int rpm = 300;
+  int spin_up_ms = 1000;      // motor on to at-speed
+  int track_to_track_ms = 0;  // fastest step (0 = no floor)
+  int settle_ms = 0;          // after the last step
+
+  static const FloppyDriveProfile kGeneric;
+  // The 3" drives of the Spectrum +3 and the CPC (Matsushita EME-150 / EME-156): single-sided,
+  // 40 tracks, 12 ms a step.
+  static const FloppyDriveProfile kEme150;
+  // A 3.5" double-sided 80-track drive.
+  static const FloppyDriveProfile kFloppy35;
+};
+
+// A floppy drive: motor, head position and rotation, holding a FluxDisk.
+class FloppyDrive {
+public:
+  explicit FloppyDrive(FloppyDriveProfile profile = FloppyDriveProfile::kGeneric) : profile_(profile) {}
+
+  [[nodiscard]] const FloppyDriveProfile& profile() const { return profile_; }
+  void set_profile(const FloppyDriveProfile& p) {
+    profile_ = p;
+    cycles_per_rev_ = 0;  // re-derive the timing on the next clock
+  }
+
+  // The disk in the drive (none = empty).
+  std::shared_ptr<FluxDisk> disk;
+
+  bool motor_on = false;
+  [[nodiscard]] int current_cylinder() const { return cylinder_; }
+  [[nodiscard]] bool write_protected() const { return disk && disk->write_protected; }
+  [[nodiscard]] bool track0() const { return cylinder_ == 0; }
+  [[nodiscard]] bool ready() const { return disk && motor_on && disk->cylinders() > 0; }
+  [[nodiscard]] int side_count() const { return disk ? disk->sides() : 0; }
+  [[nodiscard]] int track_to_track_ms() const { return profile_.track_to_track_ms; }
+  [[nodiscard]] int settle_ms() const { return profile_.settle_ms; }
+
+  [[nodiscard]] bool at_speed() const { return cycles_spin_up_ > 0 && spin_up_ >= cycles_spin_up_; }
+  [[nodiscard]] bool index() const { return at_speed() && rotation_ < index_window_; }
+  [[nodiscard]] int rotation_cycles() const { return rotation_; }
+  [[nodiscard]] int cycles_per_revolution();
+
+  void configure_timing(std::int64_t cpu_clock_hz);
+  void clock(int cpu_cycles);
+
+  // The head can go a little past the nominal cylinder count (disks are often formatted to 42
+  // tracks on a 40-track 3" drive), so stepping in is not clamped.
+  void step(bool toward_higher_cylinder) {
+    if (toward_higher_cylinder) {
+      ++cylinder_;
+    } else if (cylinder_ > 0) {
+      --cylinder_;
+    }
+  }
+  void seek_to(int cylinder) { cylinder_ = cylinder < 0 ? 0 : cylinder; }
+
+  // A single-sided drive has one head and ignores side select, so side 1 reads side 0.
+  [[nodiscard]] FluxDisk::Track current_track(int side) const {
+    return disk ? disk->track(cylinder_, head(side)) : nullptr;
+  }
+  void write_track(int side, FluxDisk::Track track) {
+    if (disk) {
+      disk->write_track(cylinder_, head(side), std::move(track));
+    }
+  }
+
+  void sync_state(emu::StateArchive& ar);
+
+private:
+  [[nodiscard]] int head(int side) const { return profile_.sides == 1 ? 0 : side; }
+
+  FloppyDriveProfile profile_;
+  int cylinder_ = 0;
+  std::int64_t cpu_hz_ = 3'546'900;
+  int cycles_per_rev_ = 0;
+  int cycles_spin_up_ = 0;
+  int index_window_ = 0;
+  int rotation_ = 0;  // position within a revolution, in CPU cycles
+  int spin_up_ = 0;   // spin-up so far, in CPU cycles
+};
+
+} // namespace vitrine::devices

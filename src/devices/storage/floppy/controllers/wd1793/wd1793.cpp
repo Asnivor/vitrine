@@ -1,0 +1,647 @@
+// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
+// Copyright (c) BizHawk team
+// Derived from: BizHawk src/BizHawk.Emulation.Cores/Floppy/Controllers/Wd1793Fdc.cs
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+
+#include "devices/storage/floppy/controllers/wd1793/wd1793.h"
+
+#include <algorithm>
+#include <string>
+
+namespace vitrine::devices {
+
+namespace {
+
+// Status, Type I
+constexpr std::uint8_t ST_BUSY = 0x01;
+constexpr std::uint8_t ST1_INDEX = 0x02;
+constexpr std::uint8_t ST1_TRACK0 = 0x04;
+constexpr std::uint8_t ST1_SEEKERR = 0x10;
+constexpr std::uint8_t ST1_HEADLOADED = 0x20;
+constexpr std::uint8_t ST_WRITEPROT = 0x40;
+constexpr std::uint8_t ST_NOTREADY = 0x80;
+// Status, Type II/III
+constexpr std::uint8_t ST2_DRQ = 0x02;
+constexpr std::uint8_t ST2_CRC = 0x08;
+constexpr std::uint8_t ST2_RNF = 0x10;
+constexpr std::uint8_t ST2_RECTYPE = 0x20;
+
+constexpr std::array<int, 4> kStepRatesMs{6, 12, 20, 30};  // r1r0 at the Beta's 1 MHz FDC clock
+
+std::uint8_t u8(int v) { return static_cast<std::uint8_t>(v); }
+
+// A Write Track stream: gap (&4E), sync (&00), &F5 (written as A1 syncs), &FE + C H R N + &F7 (the ID
+// CRC), gap and sync, &FB or &F8 (deleted), the data, &F7.
+std::vector<TrackSector> parse_format_stream(const std::vector<std::uint8_t>& buf) {
+  std::vector<TrackSector> list;
+  std::size_t i = 0;
+  const std::size_t n = buf.size();
+  while (i < n) {
+    if (buf[i++] != 0xFE) {
+      continue;
+    }
+    if (i + 4 > n) {
+      break;
+    }
+    TrackSector ts;
+    ts.c = buf[i++];
+    ts.h = buf[i++];
+    ts.r = buf[i++];
+    ts.n = buf[i++];
+    while (i < n && buf[i] != 0xFB && buf[i] != 0xF8 && buf[i] != 0xFE) {
+      ++i;
+    }
+    std::vector<std::uint8_t> data(static_cast<std::size_t>(128 << (ts.n & 7)));
+    if (i < n && (buf[i] == 0xFB || buf[i] == 0xF8)) {
+      ts.deleted = buf[i] == 0xF8;
+      ++i;
+      for (std::size_t k = 0; k < data.size() && i < n; ++k) {
+        data[k] = buf[i++];
+      }
+    }
+    ts.data = std::move(data);
+    list.push_back(std::move(ts));
+  }
+  return list;
+}
+
+} // namespace
+
+void Wd1793::configure_timing(std::int64_t cpu_clock_hz) {
+  cpu_hz_ = cpu_clock_hz > 0 ? cpu_clock_hz : 3'546'900;
+  recompute_timing();
+  for (auto* d : drives) {
+    if (d != nullptr) {
+      d->configure_timing(cpu_hz_);
+    }
+  }
+}
+
+void Wd1793::recompute_timing() {
+  // The E-flag settle is 15 ms; the Type I verify settle doubles to 30 ms at a 1 MHz FDC clock.
+  settle_cycles_ = static_cast<int>(cpu_hz_ * 15 / 1000);
+  verify_settle_cycles_ = static_cast<int>(cpu_hz_ * 30 / 1000);
+  // Record Not Found after ~5 revolutions: about a second at 300 rpm.
+  rnf_timeout_ = std::max(1, static_cast<int>(cpu_hz_));
+}
+
+void Wd1793::reset() {
+  status_ = command_ = track_reg_ = sector_reg_ = data_reg_ = 0;
+  state_ = State::Idle;
+  drq_ = false;
+  type1_status_ = true;
+  xfer_.clear();
+  xfer_ptr_ = 0;
+  raise_intrq(false);
+  // A reset also issues a Restore: modelled by parking the heads.
+  for (auto* d : drives) {
+    if (d != nullptr) {
+      d->seek_to(0);
+    }
+  }
+  track_reg_ = 0;
+}
+
+void Wd1793::set_system(int drive, int side, bool double_density) {
+  unit_ = drive & 3;
+  side_ = side & 1;
+  dden_ = double_density;
+  if (auto* d = active_drive()) {
+    d->motor_on = true;
+  }
+}
+
+std::uint8_t Wd1793::read_status() {
+  raise_intrq(false);
+  return compose_status();
+}
+
+void Wd1793::write_command(std::uint8_t value) {
+  command_ = value;
+  // Force Interrupt is taken even while busy; anything else is ignored then.
+  if ((value >> 4) == 0xD) {
+    force_interrupt(value);
+    return;
+  }
+  if ((status_ & ST_BUSY) != 0) {
+    return;
+  }
+  raise_intrq(false);
+  if (value < 0x80) {
+    begin_type1(value);
+  } else if (value < 0xC0) {
+    begin_type2(value);
+  } else {
+    begin_type3(value);
+  }
+}
+
+std::uint8_t Wd1793::read_data() {
+  const std::uint8_t v = data_reg_;
+  if ((state_ == State::ReadTransfer || state_ == State::ReadAddress) && drq_) {
+    ++xfer_ptr_;
+    if (xfer_ptr_ < static_cast<int>(xfer_.size())) {
+      data_reg_ = xfer_[static_cast<std::size_t>(xfer_ptr_)];
+    } else {
+      drq_ = false;
+      raise_drq(false);
+      if (state_ == State::ReadAddress) {
+        finish_read_address();
+      } else {
+        finish_read_sector();
+      }
+    }
+  }
+  return v;
+}
+
+void Wd1793::write_data(std::uint8_t value) {
+  data_reg_ = value;
+  if (state_ != State::WriteTransfer || !drq_) {
+    return;
+  }
+  if (format_mode_) {
+    format_buf_.push_back(value);
+    // A DD track is ~6250 bytes (250 kbit/s at 300 rpm): the index-to-index write window.
+    if (format_buf_.size() >= 6250) {
+      drq_ = false;
+      raise_drq(false);
+      finish_write_track();
+    }
+    return;
+  }
+  xfer_[static_cast<std::size_t>(xfer_ptr_++)] = value;
+  if (xfer_ptr_ >= static_cast<int>(xfer_.size())) {
+    drq_ = false;
+    raise_drq(false);
+    finish_write_sector();
+  }
+}
+
+void Wd1793::begin_type1(std::uint8_t cmd) {
+  type1_status_ = true;
+  status_ = ST_BUSY;
+  raise_intrq(false);
+  cycles_per_step_ = std::max(1, static_cast<int>(cpu_hz_ * kStepRatesMs[cmd & 0x03] / 1000));
+  verify_after_seek_ = (cmd & 0x04) != 0;
+  auto* d = active_drive();
+  const int cur = d != nullptr ? d->current_cylinder() : 0;
+  switch (cmd >> 4) {
+  case 0x0:  // Restore
+    seek_target_cyl_ = 0;
+    track_reg_ = u8(cur);
+    break;
+  case 0x1:  // Seek to the data register's cylinder
+    seek_target_cyl_ = data_reg_;
+    break;
+  case 0x2:  // Step (the last direction)
+  case 0x3: seek_target_cyl_ = cur + (step_dir_ >= 0 ? 1 : -1); break;
+  case 0x4:  // Step in
+  case 0x5:
+    step_dir_ = 1;
+    seek_target_cyl_ = cur + 1;
+    break;
+  case 0x6:  // Step out
+  case 0x7:
+    step_dir_ = -1;
+    seek_target_cyl_ = cur - 1;
+    break;
+  default: break;
+  }
+  seek_target_cyl_ = std::max(seek_target_cyl_, 0);
+  step_dir_ = seek_target_cyl_ >= cur ? 1 : -1;
+  timer_ = cycles_per_step_;
+  state_ = State::TypeISeek;
+}
+
+void Wd1793::begin_type2(std::uint8_t cmd) {
+  type1_status_ = false;
+  status_ = ST_BUSY;
+  multi_ = (cmd & 0x10) != 0;
+  const bool write = (cmd & 0x20) != 0;
+  deleted_data_ = write && (cmd & 0x01) != 0;
+  timer_ = (cmd & 0x04) != 0 ? settle_cycles_ : 0;  // E: 15 ms settle first
+  if (write) {
+    start_write_sector();
+  } else {
+    state_ = State::ReadSearch;
+  }
+}
+
+void Wd1793::begin_type3(std::uint8_t cmd) {
+  type1_status_ = false;
+  status_ = ST_BUSY;
+  multi_ = false;
+  deleted_data_ = false;
+  timer_ = (cmd & 0x04) != 0 ? settle_cycles_ : 0;
+  switch (cmd >> 4) {
+  case 0xC: start_read_address(); break;
+  case 0xE: start_read_track(); break;
+  case 0xF: start_write_track(); break;
+  default: break;
+  }
+}
+
+void Wd1793::force_interrupt(std::uint8_t cmd) {
+  state_ = State::Idle;
+  status_ = u8(status_ & ~ST_BUSY);
+  drq_ = false;
+  raise_drq(false);
+  type1_status_ = true;
+  if ((cmd & 0x08) != 0) {
+    raise_intrq(true);  // immediate interrupt
+  }
+}
+
+void Wd1793::clock(int cpu_cycles) {
+  for (auto* d : drives) {
+    if (d != nullptr) {
+      d->clock(cpu_cycles);
+    }
+  }
+  switch (state_) {
+  case State::TypeISeek: tick_seek(cpu_cycles); break;
+  case State::TypeISettle:
+    if ((timer_ -= cpu_cycles) <= 0) {
+      if (verify_after_seek_) {
+        state_ = State::TypeIVerify;
+      } else {
+        finish_type1();
+      }
+    }
+    break;
+  case State::TypeIVerify: do_verify(); break;
+  case State::ReadSearch:
+    if ((timer_ -= cpu_cycles) <= 0) {
+      do_read_search();
+    }
+    break;
+  case State::RnfWait:
+    if ((timer_ -= cpu_cycles) <= 0) {
+      finish_type2_error(ST2_RNF);
+    }
+    break;
+  default: break;  // transfers move on demand as the data register is used
+  }
+}
+
+void Wd1793::tick_seek(int cpu_cycles) {
+  auto* d = active_drive();
+  if ((timer_ -= cpu_cycles) > 0) {
+    return;
+  }
+  const int cur = d != nullptr ? d->current_cylinder() : 0;
+  if (cur == seek_target_cyl_) {
+    // Arrived: a verify takes the 30 ms settle before checking the ID.
+    if (verify_after_seek_ && verify_settle_cycles_ > 0) {
+      timer_ = verify_settle_cycles_;
+      state_ = State::TypeISettle;
+    } else if (verify_after_seek_) {
+      state_ = State::TypeIVerify;
+    } else {
+      finish_type1();
+    }
+    return;
+  }
+  if (d != nullptr) {
+    d->step(seek_target_cyl_ > cur);
+  }
+  track_reg_ = u8(d != nullptr ? d->current_cylinder() : 0);
+  timer_ = cycles_per_step_;
+}
+
+void Wd1793::do_verify() {
+  auto* d = active_drive();
+  const auto track = d != nullptr ? d->current_track(side_) : nullptr;
+  bool ok = false;
+  if (track) {
+    for (const auto& s : mfm_format::decode_sectors(*track, weak_rng)) {
+      if (s.id_crc_ok && s.c == track_reg_) {
+        ok = true;
+        break;
+      }
+    }
+  }
+  if (!ok) {
+    status_ |= ST1_SEEKERR;
+  }
+  finish_type1();
+}
+
+void Wd1793::finish_type1() {
+  status_ = u8(status_ & ~ST_BUSY);
+  state_ = State::Idle;
+  raise_intrq(true);
+}
+
+void Wd1793::do_read_search() {
+  auto* d = active_drive();
+  if (d == nullptr || !d->ready()) {
+    finish_type2_error(ST_NOTREADY);
+    return;
+  }
+  const auto track = d->current_track(side_);
+  std::vector<DecodedSector> sectors;
+  if (track) {
+    sectors = mfm_format::decode_sectors(*track, weak_rng);
+  }
+  const DecodedSector* found = nullptr;
+  for (const auto& s : sectors) {
+    // R against the sector register and C against the track register; the side is the latch's.
+    if (s.r == sector_reg_ && s.c == track_reg_) {
+      found = &s;
+      break;
+    }
+  }
+  if (found == nullptr) {
+    begin_rnf_wait();
+    return;
+  }
+  xfer_ = found->data;
+  xfer_ptr_ = 0;
+  xfer_crc_error_ = !found->data_crc_ok;
+  deleted_data_ = found->deleted;
+  if (xfer_.empty()) {
+    finish_read_sector();
+    return;
+  }
+  data_reg_ = xfer_[0];
+  drq_ = true;
+  raise_drq(true);
+  state_ = State::ReadTransfer;
+}
+
+void Wd1793::finish_read_sector() {
+  if (xfer_crc_error_) {
+    status_ |= ST2_CRC;
+  }
+  if (deleted_data_) {
+    status_ |= ST2_RECTYPE;
+  }
+  if (multi_) {
+    ++sector_reg_;
+    state_ = State::ReadSearch;
+    timer_ = 0;
+    return;
+  }
+  status_ = u8(status_ & ~ST_BUSY);
+  state_ = State::Idle;
+  raise_intrq(true);
+}
+
+void Wd1793::finish_read_address() {
+  if (xfer_crc_error_) {
+    status_ |= ST2_CRC;
+  }
+  status_ = u8(status_ & ~ST_BUSY);
+  state_ = State::Idle;
+  raise_intrq(true);
+}
+
+void Wd1793::finish_type2_error(std::uint8_t status_bit) {
+  status_ = u8(status_bit & ~ST_BUSY);
+  state_ = State::Idle;
+  raise_intrq(true);
+}
+
+void Wd1793::begin_rnf_wait() {
+  timer_ = rnf_timeout_;
+  state_ = State::RnfWait;
+}
+
+void Wd1793::start_read_address() {
+  auto* d = active_drive();
+  if (d == nullptr || !d->ready()) {
+    finish_type2_error(ST_NOTREADY);
+    return;
+  }
+  const auto track = d->current_track(side_);
+  std::vector<DecodedSector> sectors;
+  if (track) {
+    sectors = mfm_format::decode_sectors(*track, weak_rng);
+  }
+  if (sectors.empty()) {
+    begin_rnf_wait();
+    return;
+  }
+  // Successive calls rotate through the IDs, standing in for whichever is under the head.
+  const auto& s = sectors[static_cast<std::size_t>(read_addr_index_) % sectors.size()];
+  ++read_addr_index_;
+  const auto crc = mfm_format::id_field_crc(s.c, s.h, s.r, s.n);
+  xfer_ = {s.c, s.h, s.r, s.n, u8(crc >> 8), u8(crc & 0xFF)};
+  xfer_ptr_ = 0;
+  xfer_crc_error_ = !s.id_crc_ok;
+  sector_reg_ = s.c;  // Read Address copies the ID's track into the sector register
+  data_reg_ = xfer_[0];
+  drq_ = true;
+  raise_drq(true);
+  state_ = State::ReadAddress;
+}
+
+void Wd1793::start_write_sector() {
+  auto* d = active_drive();
+  if (d == nullptr || !d->ready()) {
+    finish_type2_error(ST_NOTREADY);
+    return;
+  }
+  if (d->write_protected()) {
+    finish_type2_error(ST_WRITEPROT);
+    return;
+  }
+  const auto track = d->current_track(side_);
+  write_sectors_ = track ? mfm_format::to_track_sectors(*track, weak_rng) : std::vector<TrackSector>{};
+  write_index_ = -1;
+  for (std::size_t i = 0; i < write_sectors_.size(); ++i) {
+    if (write_sectors_[i].r == sector_reg_ && write_sectors_[i].c == track_reg_) {
+      write_index_ = static_cast<int>(i);
+      break;
+    }
+  }
+  if (write_index_ < 0) {
+    begin_rnf_wait();
+    return;
+  }
+  xfer_.assign(static_cast<std::size_t>(write_sectors_[static_cast<std::size_t>(write_index_)].size_bytes()), 0);
+  xfer_ptr_ = 0;
+  format_mode_ = false;
+  drq_ = true;
+  raise_drq(true);
+  state_ = State::WriteTransfer;
+}
+
+void Wd1793::finish_write_sector() {
+  auto& ts = write_sectors_[static_cast<std::size_t>(write_index_)];
+  ts.data = xfer_;
+  ts.deleted = deleted_data_;
+  ts.data_crc_error = false;  // a fresh write lays down a good CRC
+  if (auto* d = active_drive()) {
+    d->write_track(side_, mfm_format::build_standard_track(write_sectors_));
+  }
+  if (multi_) {
+    ++sector_reg_;
+    start_write_sector();  // the next record (re-decoding the track just written)
+    return;
+  }
+  status_ = u8(status_ & ~ST_BUSY);
+  state_ = State::Idle;
+  raise_intrq(true);
+}
+
+// A reconstruction of the track's byte stream from its sectors (not a cell-level dump): enough for
+// TR-DOS and copiers that scan a track. CRC bytes are left 0.
+void Wd1793::start_read_track() {
+  auto* d = active_drive();
+  if (d == nullptr || !d->ready()) {
+    finish_type2_error(ST_NOTREADY);
+    return;
+  }
+  const auto track = d->current_track(side_);
+  std::vector<DecodedSector> sectors;
+  if (track) {
+    sectors = mfm_format::decode_sectors(*track, weak_rng);
+  }
+  if (sectors.empty()) {
+    begin_rnf_wait();
+    return;
+  }
+  std::vector<std::uint8_t> buf;
+  buf.reserve(sectors.size() * 400);
+  for (const auto& s : sectors) {
+    buf.insert(buf.end(), 12, 0x4E);
+    buf.insert(buf.end(), {0x00, 0x00, 0x00, 0xA1, 0xA1, 0xA1, 0xFE, s.c, s.h, s.r, s.n, 0x00, 0x00});
+    buf.insert(buf.end(), 22, 0x4E);
+    buf.insert(buf.end(), {0x00, 0x00, 0x00, 0xA1, 0xA1, 0xA1, u8(s.deleted ? 0xF8 : 0xFB)});
+    buf.insert(buf.end(), s.data.begin(), s.data.end());
+    buf.insert(buf.end(), {0x00, 0x00});
+  }
+  xfer_ = std::move(buf);
+  xfer_ptr_ = 0;
+  xfer_crc_error_ = false;
+  deleted_data_ = false;
+  multi_ = false;
+  data_reg_ = xfer_[0];
+  drq_ = true;
+  raise_drq(true);
+  state_ = State::ReadTransfer;
+}
+
+void Wd1793::start_write_track() {
+  auto* d = active_drive();
+  if (d == nullptr || !d->ready()) {
+    finish_type2_error(ST_NOTREADY);
+    return;
+  }
+  if (d->write_protected()) {
+    finish_type2_error(ST_WRITEPROT);
+    return;
+  }
+  format_buf_.clear();
+  format_mode_ = true;
+  drq_ = true;
+  raise_drq(true);
+  state_ = State::WriteTransfer;
+}
+
+void Wd1793::finish_write_track() {
+  const auto sectors = parse_format_stream(format_buf_);
+  if (!sectors.empty()) {
+    if (auto* d = active_drive()) {
+      d->write_track(side_, mfm_format::build_standard_track(sectors));
+    }
+  }
+  status_ = u8(status_ & ~ST_BUSY);
+  state_ = State::Idle;
+  raise_intrq(true);
+}
+
+std::uint8_t Wd1793::compose_status() const {
+  const auto* d = active_drive();
+  std::uint8_t s = status_;
+  if (d == nullptr || !d->ready()) {
+    s |= ST_NOTREADY;
+  } else {
+    s = u8(s & ~ST_NOTREADY);
+  }
+  if (type1_status_) {
+    s = d != nullptr && d->track0() ? u8(s | ST1_TRACK0) : u8(s & ~ST1_TRACK0);
+    s = d != nullptr && d->index() ? u8(s | ST1_INDEX) : u8(s & ~ST1_INDEX);
+    if (d != nullptr && d->motor_on) {
+      s |= ST1_HEADLOADED;
+    }
+    if (d != nullptr && d->write_protected()) {
+      s |= ST_WRITEPROT;
+    }
+  } else {
+    s = drq_ ? u8(s | ST2_DRQ) : u8(s & ~ST2_DRQ);
+  }
+  return s;
+}
+
+void Wd1793::raise_intrq(bool asserted) {
+  if (intrq_ == asserted) {
+    return;
+  }
+  intrq_ = asserted;
+  if (host != nullptr) {
+    host->on_fdc_interrupt(asserted);
+  }
+}
+
+void Wd1793::raise_drq(bool asserted) {
+  if (host != nullptr) {
+    host->on_fdc_data_request(asserted);
+  }
+}
+
+void Wd1793::sync_state(emu::StateArchive& ar) {
+  ar.section("Wd1793", 1, [&] {
+    ar.sync("status", status_);
+    ar.sync("command", command_);
+    ar.sync("track_reg", track_reg_);
+    ar.sync("sector_reg", sector_reg_);
+    ar.sync("data_reg", data_reg_);
+    ar.sync("unit", unit_);
+    ar.sync("side", side_);
+    ar.sync("dden", dden_);
+    ar.sync("state", state_);
+    ar.sync("intrq", intrq_);
+    ar.sync("drq", drq_);
+    ar.sync("type1_status", type1_status_);
+    ar.sync("seek_target_cyl", seek_target_cyl_);
+    ar.sync("step_dir", step_dir_);
+    ar.sync("verify_after_seek", verify_after_seek_);
+    ar.sync("cycles_per_step", cycles_per_step_);
+    ar.sync("timer", timer_);
+    ar.sync_vector("xfer", xfer_);
+    ar.sync("xfer_ptr", xfer_ptr_);
+    ar.sync("xfer_crc_error", xfer_crc_error_);
+    ar.sync("multi", multi_);
+    ar.sync("deleted_data", deleted_data_);
+    ar.sync("format_mode", format_mode_);
+    ar.sync("write_index", write_index_);
+    ar.sync("read_addr_index", read_addr_index_);
+    // A write or format in progress survives a load too (BizHawk leaves these out).
+    ar.sync_vector("format_buf", format_buf_);
+    auto count = static_cast<std::uint32_t>(write_sectors_.size());
+    ar.sync("write_sector_count", count);
+    write_sectors_.resize(count);
+    for (std::uint32_t i = 0; i < count; ++i) {
+      auto& s = write_sectors_[i];
+      const auto n = std::to_string(i);
+      ar.sync("ws_c" + n, s.c);
+      ar.sync("ws_h" + n, s.h);
+      ar.sync("ws_r" + n, s.r);
+      ar.sync("ws_n" + n, s.n);
+      ar.sync_vector("ws_data" + n, s.data);
+      ar.sync("ws_deleted" + n, s.deleted);
+      ar.sync("ws_id_crc_error" + n, s.id_crc_error);
+      ar.sync("ws_data_crc_error" + n, s.data_crc_error);
+    }
+    auto weak_state = weak_rng.state();
+    ar.sync("weak_rng", weak_state);
+    weak_rng.set_state(weak_state);
+  });
+  recompute_timing();
+}
+
+} // namespace vitrine::devices

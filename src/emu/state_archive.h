@@ -137,6 +137,18 @@ void StateArchive::sync(std::string_view name, T& value) {
 template <class T, std::size_t Extent>
   requires std::is_integral_v<T>
 void StateArchive::sync_array(std::string_view name, std::span<T, Extent> values) {
+  if constexpr (std::is_same_v<std::remove_cv_t<T>, bool>) {
+    // bools as one byte each
+    std::vector<std::uint8_t> bytes(values.size());
+    for (std::size_t i = 0; i < values.size(); ++i) {
+      bytes[i] = values[i] ? 1 : 0;
+    }
+    sync_array(name, std::span(bytes));
+    for (std::size_t i = 0; i < values.size(); ++i) {
+      values[i] = bytes[i] != 0;
+    }
+    return;
+  } else {
   using U = std::make_unsigned_t<T>;
   switch (mode_) {
   case Mode::Write:
@@ -166,6 +178,7 @@ void StateArchive::sync_array(std::string_view name, std::span<T, Extent> values
     }
     write_text_line(name, line);
     break;
+  }
   }
   }
 }

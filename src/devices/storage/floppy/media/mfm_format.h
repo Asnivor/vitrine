@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
+// Copyright (c) BizHawk team
+// Derived from: BizHawk src/BizHawk.Emulation.Cores/Floppy/Converters/StandardMfmFormat.cs
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+
+#pragma once
+
+#include "devices/storage/floppy/media/flux_disk.h"
+
+#include <cstdint>
+#include <memory>
+#include <vector>
+
+namespace vitrine::devices {
+
+// A sector to lay down on a track.
+struct TrackSector {
+  std::uint8_t c = 0, h = 0, r = 0, n = 0;
+  std::vector<std::uint8_t> data;
+  bool deleted = false;          // a Deleted DAM (&F8) instead of &FB
+  bool id_crc_error = false;     // corrupt the ID field's CRC
+  bool data_crc_error = false;   // corrupt the data field's CRC
+  // Several recorded reads of a weak sector: where they disagree the bytes are written weak.
+  std::vector<std::vector<std::uint8_t>> weak_copies;
+  int data_size_override = 0;    // a data field of this size rather than N's
+  [[nodiscard]] int size_bytes() const { return 128 << (n & 7); }
+};
+
+// A sector as read back off a track.
+struct DecodedSector {
+  std::uint8_t c = 0, h = 0, r = 0, n = 0;
+  std::vector<std::uint8_t> data;
+  bool has_data = false;
+  bool id_crc_ok = false;
+  bool data_crc_ok = false;
+  bool deleted = false;
+  [[nodiscard]] int size_bytes() const { return 128 << (n & 7); }
+};
+
+struct SectorLocation {
+  DecodedSector sector;
+  int data_start_cell = 0;  // where its first data byte starts on the track
+};
+
+// The IBM System-34 MFM track layout: building standard tracks and decoding any track's sectors.
+namespace mfm_format {
+
+[[nodiscard]] std::shared_ptr<const MfmTrack> build_standard_track(const std::vector<TrackSector>& sectors, int gap3 = 78);
+// Every sector on the track once, in the order they pass the head from cell 0.
+[[nodiscard]] std::vector<SectorLocation> decode_sector_locations(const MfmTrack& track, WeakBitRng& rng);
+[[nodiscard]] std::vector<DecodedSector> decode_sectors(const MfmTrack& track, WeakBitRng& rng);
+[[nodiscard]] std::vector<TrackSector> to_track_sectors(const MfmTrack& track, WeakBitRng& rng);
+[[nodiscard]] std::uint16_t id_field_crc(std::uint8_t c, std::uint8_t h, std::uint8_t r, std::uint8_t n);
+
+} // namespace mfm_format
+
+} // namespace vitrine::devices

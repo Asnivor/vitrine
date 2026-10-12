@@ -173,7 +173,11 @@ std::string run_exerciser(const std::string& tape_name, std::int64_t max_tstates
 // "Result: all tests passed." or "Result: N of M tests failed.".
 void check_exerciser(const std::string& tape, const std::string& must_not_contain, const std::string& must_contain) {
   bool finished = false;
-  const auto output = run_exerciser(tape, 200'000'000'000LL, finished);
+  std::int64_t budget = 200'000'000'000LL;
+  if (const char* env = std::getenv("VITRINE_Z80TESTS_BUDGET")) {
+    budget = std::atoll(env);
+  }
+  const auto output = run_exerciser(tape, budget, finished);
   INFO(output);
   CHECK(finished);
   CHECK(output.find(must_not_contain) == std::string::npos);

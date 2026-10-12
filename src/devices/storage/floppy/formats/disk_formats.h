@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
+// Copyright (c) BizHawk team
+// Derived from: BizHawk src/BizHawk.Emulation.Cores/Floppy/DiskImageLoader.cs and Floppy/Converters/
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+
+#pragma once
+
+#include "devices/storage/floppy/media/flux_disk.h"
+#include "devices/storage/floppy/media/mfm_format.h"
+
+#include <cstdint>
+#include <span>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+
+namespace vitrine::devices {
+
+// A disk image that could not be read; the message is for the user.
+class DiskFormatError : public std::runtime_error {
+public:
+  using std::runtime_error::runtime_error;
+};
+
+// The layout of a headerless sector image.
+struct DiskGeometry {
+  int cylinders = 0;
+  int heads = 1;
+  int sectors_per_track = 0;
+  int sector_size = 512;
+  int first_sector_id = 1;
+  int gap3 = 78;
+
+  static DiskGeometry plus3() { return {40, 1, 9, 512, 1, 78}; }
+  static DiskGeometry trdos() { return {80, 2, 16, 256, 1, 78}; }
+};
+
+// The +3/CPC .dsk and extended .dsk as parsed, before it becomes flux.
+struct ParsedDsk {
+  struct Track {
+    int cylinder = 0;
+    int side = 0;
+    std::uint8_t gap3 = 0;
+    std::vector<TrackSector> sectors;
+  };
+  bool extended = false;
+  int track_count = 0;
+  int side_count = 0;
+  std::vector<Track> tracks;
+};
+
+[[nodiscard]] bool is_cpc_dsk(std::span<const std::uint8_t> d);
+[[nodiscard]] ParsedDsk parse_cpc_dsk(std::span<const std::uint8_t> d);
+// A plain DSK cannot hold Speedlock's weak sector; this recreates it from the dump's tell-tales.
+void apply_speedlock_weak_synthesis(ParsedDsk& disk);
+[[nodiscard]] FluxDisk flux_from_cpc_dsk(std::span<const std::uint8_t> d);
+
+[[nodiscard]] FluxDisk flux_from_raw_sectors(std::span<const std::uint8_t> d, const DiskGeometry& g);
+
+[[nodiscard]] bool is_trd(std::span<const std::uint8_t> d);
+[[nodiscard]] FluxDisk flux_from_trd(std::span<const std::uint8_t> d);
+[[nodiscard]] bool is_scl(std::span<const std::uint8_t> d);
+[[nodiscard]] std::vector<std::uint8_t> scl_to_trd(std::span<const std::uint8_t> d);
+[[nodiscard]] FluxDisk flux_from_scl(std::span<const std::uint8_t> d);
+[[nodiscard]] bool is_udi(std::span<const std::uint8_t> d);
+[[nodiscard]] FluxDisk flux_from_udi(std::span<const std::uint8_t> d);
+[[nodiscard]] bool is_fdi(std::span<const std::uint8_t> d);
+[[nodiscard]] FluxDisk flux_from_fdi(std::span<const std::uint8_t> d);
+
+// Identifies the image by content (DSK/EDSK, UDI, FDI, SCL, TRD) and converts it; a headerless
+// image is taken as raw sectors with `raw_fallback` (default: the +3's 40x9x512).
+[[nodiscard]] FluxDisk load_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* raw_fallback = nullptr);
+
+namespace disk_protection {
+// Speedlock's +3/CPC disks: 9 sectors on track 0, "SPEEDLOCK" in the first.
+[[nodiscard]] bool is_speedlock(int sector_count, std::span<const std::uint8_t> first_sector);
+// The weak bytes of its sector 2: 32 at &150 if the sector starts with filler, else all of it.
+[[nodiscard]] std::pair<int, int> speedlock_weak_region(std::span<const std::uint8_t> data);
+} // namespace disk_protection
+
+} // namespace vitrine::devices
