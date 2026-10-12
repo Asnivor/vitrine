@@ -1,6 +1,6 @@
 # Vitrine: implementation plan
 
-**Status:** v1.1 (2026-10-12): decisions D1–D9 resolved. **Phase 0 complete**; phase 1 next.
+**Status:** v1.1 (2026-10-12): decisions D1–D9 resolved. **Phases 0 and 1 complete**; phase 2 next.
 **Scope:** The base application, plus everything a ported core needs. The ZX Spectrum and Amstrad CPC
 cores are *not* ported in this plan. They are still being brought to readiness in AIHawk. This plan
 gets Vitrine ready to receive them.
@@ -274,23 +274,29 @@ degrade gracefully when a service is absent, as BizHawk requires.
 ### 5.5 Settings: replacing .NET reflection
 
 BizHawk builds its settings UI and JSON from `[DisplayName]/[Description]/[DefaultValue]` attributes
-on POCOs. C++ has no reflection, so each core declares a **settings schema**:
+on POCOs. C++ has no reflection, so each core declares a **settings schema** at runtime
+(`src/emu/settings.h`):
 
 ```cpp
-struct ZxSyncSettings { MachineType machine; JoystickType joy1; bool deterministic; /*...*/ };
-VITRINE_SETTINGS(ZxSyncSettings, Sync,
-  field(&ZxSyncSettings::machine, "machine", "Machine", "Emulated model", MachineType::ZX48)
-    .options({{"ZX16","16K"},{"ZX48","48K"}, /*...*/}).requires_reboot(),
-  field(&ZxSyncSettings::joy1, "joystick1", "Joystick 1", "…", JoystickType::Kempston),
-  ...)
+SettingsSchema s;
+s.add_enum("machine", "Machine", "Emulated model", "48k", {{"16k", "16K"}, {"48k", "48K"}, {"128k", "128K"}});
+s.add_int("ram_kb", "RAM (KB)", "…", 64, 1, 16384);
+s.add_bool("turbo_tape", "Turbo tape loading", "…", true);
 ```
 
+A `SettingsValues` is always a complete, valid set of values for one schema. Cores read it once
+at creation (`get_string("machine")`) and copy what they need into their own typed fields. This
+was chosen over binding struct members through a macro: it is simpler, has no template machinery,
+and adding a setting is one line.
+
 From that one declaration the host gets:
-- the ImGui property editor;
-- JSON load and save;
-- defaults;
-- the "requires reboot" dirty bit;
+- the generated settings UI;
+- canonical JSON load and save;
+- `--sync key=value` parsing in the CLI;
+- defaults and validation;
 - the movie's `SyncSettings.json`.
+
+Any SyncSettings change requires a reboot by definition.
 
 The **Settings / SyncSettings split is kept exactly**:
 - **SyncSettings** are fixed per instance, written into movies and states, and compared on state

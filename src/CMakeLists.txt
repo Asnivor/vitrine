@@ -5,4 +5,7 @@
 # Includes are rooted at src/, e.g. #include "common/rational.h".
 
 add_subdirectory(common)
+add_subdirectory(emu)
+add_subdirectory(cores)
+add_subdirectory(host)
 add_subdirectory(cli)

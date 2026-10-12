@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
+
+namespace vitrine::emu {
+
+// Every core produces interleaved stereo s16 at this rate (decision D1). Cores synthesise straight
+// to it (blip_buf resamples from the machine clock), so nothing downstream resamples core audio.
+inline constexpr std::uint32_t kAudioSampleRate = 48000;
+inline constexpr int kAudioChannels = 2;
+
+struct RunFlags {
+  bool render_video = true;
+  bool render_audio = true;
+};
+
+struct FrameResult {
+  bool lagged = false;          // the machine did not poll input this frame
+  std::uint64_t cycles = 0;     // machine cycles executed this frame
+};
+
+// Part of every core's state (see CLAUDE.md determinism rules).
+struct FrameCounters {
+  std::uint64_t frame = 0;
+  std::uint64_t lag_count = 0;
+  bool is_lag = false;
+};
+
+// A view of the core's framebuffer, valid until the next run_frame().
+// Pixels are 0xAARRGGBB with alpha always 0xFF; rows are `pitch` pixels apart.
+// width/height are the buffer's real pixel dimensions; virtual_width/height are the
+// aspect-correct display size (e.g. a CPC mode 2 640x200 buffer displays as 640x480).
+struct VideoView {
+  const std::uint32_t* pixels = nullptr;
+  int width = 0;
+  int height = 0;
+  int pitch = 0;
+  int virtual_width = 0;
+  int virtual_height = 0;
+
+  [[nodiscard]] std::span<const std::uint32_t> row(int y) const {
+    return {pixels + static_cast<std::ptrdiff_t>(y) * pitch, static_cast<std::size_t>(width)};
+  }
+};
+
+// This frame's audio: interleaved stereo s16 at kAudioSampleRate. Valid until the next run_frame().
+struct AudioView {
+  std::span<const std::int16_t> samples;
+
+  [[nodiscard]] std::size_t frames() const { return samples.size() / kAudioChannels; }
+};
+
+} // namespace vitrine::emu

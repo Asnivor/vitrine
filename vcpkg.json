@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "license": "GPL-3.0-or-later",
   "builtin-baseline": "e456309491fd875487bf02b8a0dca76c1b1b00cc",
-  "dependencies": [],
+  "dependencies": [ "nlohmann-json" ],
   "features": {
     "tests": {
       "description": "Build the test suite",

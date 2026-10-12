@@ -160,3 +160,19 @@ wsl -d Ubuntu-24.04 -e bash -lc 'export VCPKG_ROOT=$HOME/vcpkg; cd /mnt/d/Repos/
 - `macos-release`
 
 Builds go to `build/<preset>/`. Tests are Catch2 and are registered with CTest.
+
+**Headless runner** (`build/<preset>/src/cli/vitrine-cli`):
+
+```
+vitrine-cli list-cores                                   # cores and every setting with allowed values
+vitrine-cli run --core testcore --frames 600 --input-seed 1 [--sync k=v] [--record run.json] [--state-text s.txt]
+vitrine-cli verify-determinism --core testcore [--sync k=v] [--frames N]
+```
+
+Exit codes: 0 ok, 1 check failed, 2 usage, 3 runtime error.
+
+**Golden digest.** `tests/integration/testcore_tests.cpp` pins testcore's 600-frame run digest. It
+must be identical on MSVC, GCC and Clang.
+- A failure on **one platform only** means something platform-dependent has leaked into emulation.
+  Fix the cause; don't update the constant.
+- Update the constant only when testcore is changed deliberately.

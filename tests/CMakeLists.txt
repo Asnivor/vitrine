@@ -5,9 +5,14 @@ find_package(Catch2 3 CONFIG REQUIRED)
 include(Catch)
 
 add_executable(vitrine_tests
+  integration/testcore_tests.cpp
   unit/common/hash_tests.cpp
-  unit/common/rational_tests.cpp)
-target_link_libraries(vitrine_tests PRIVATE vitrine::common Catch2::Catch2WithMain)
+  unit/common/rational_tests.cpp
+  unit/emu/controller_tests.cpp
+  unit/emu/settings_tests.cpp
+  unit/emu/state_archive_tests.cpp
+  unit/host/session_tests.cpp)
+target_link_libraries(vitrine_tests PRIVATE vitrine::host vitrine::cores Catch2::Catch2WithMain)
 vitrine_target_defaults(vitrine_tests)
 
 catch_discover_tests(vitrine_tests)

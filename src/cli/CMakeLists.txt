@@ -3,5 +3,5 @@
 
 add_executable(vitrine_cli main.cpp)
 set_target_properties(vitrine_cli PROPERTIES OUTPUT_NAME vitrine-cli)
-target_link_libraries(vitrine_cli PRIVATE vitrine::common)
+target_link_libraries(vitrine_cli PRIVATE vitrine::host vitrine::cores)
 vitrine_target_defaults(vitrine_cli)

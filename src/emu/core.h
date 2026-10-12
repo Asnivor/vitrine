@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "common/rational.h"
+#include "emu/controller.h"
+#include "emu/services.h"
+#include "emu/settings.h"
+#include "emu/state_archive.h"
+#include "emu/types.h"
+
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace vitrine::emu {
+
+struct CoreInfo {
+  std::string id;           // short, stable, lower-case: "testcore", "zxspectrum"
+  std::string system;       // the system emulated: "ZX Spectrum"
+  std::string name;         // display name of the core
+  std::string authors;
+  std::string description;  // one or two sentences for the launcher
+};
+
+// A firmware image a core needs. Declared by the core, resolved by the host's firmware manager
+// (plan §14.1). Resolution is not implemented yet.
+struct KnownDump {
+  std::string sha1;   // lower-case hex
+  std::uint64_t size = 0;
+  std::string label;
+  enum class Status { Ideal, Acceptable, Bad } status = Status::Ideal;
+};
+
+struct FirmwareRequirement {
+  std::string id;  // "zx.rom48"
+  std::string description;
+  bool required = true;
+  std::vector<KnownDump> known_dumps;
+};
+
+// Returns the firmware's bytes, or nullopt if it could not be resolved.
+using FirmwareProvider = std::function<std::optional<std::vector<std::uint8_t>>(std::string_view firmware_id)>;
+using MessageSink = std::function<void(std::string_view message)>;
+
+// Only valid during CoreFactory::create(): a core copies what it needs and keeps no references.
+struct CoreCreateParams {
+  const SettingsValues& sync_settings;
+  const SettingsValues& settings;
+  // True whenever a movie is involved. A core must then avoid anything that trades determinism for
+  // speed. (All Vitrine cores should be deterministic regardless; this mirrors BizHawk's flag.)
+  bool deterministic = true;
+  FirmwareProvider firmware;
+  MessageSink message;
+};
+
+// One emulated machine. Created by its CoreFactory with fixed SyncSettings, booted with no media.
+//
+// Rules for implementers (see CLAUDE.md): run_frame() must not allocate, throw or do I/O, and
+// must be deterministic. Virtual dispatch stops here - nothing inside a core is virtual per cycle.
+class Core {
+public:
+  virtual ~Core() = default;
+
+  [[nodiscard]] virtual const ControllerDefinition& controller() const = 0;
+
+  virtual FrameResult run_frame(const InputFrame& input, RunFlags flags) = 0;
+  [[nodiscard]] virtual VideoView video() const = 0;
+  [[nodiscard]] virtual AudioView audio() const = 0;
+  // Exact frame rate in Hz.
+  [[nodiscard]] virtual Rational refresh_rate() const = 0;
+
+  [[nodiscard]] virtual FrameCounters counters() const = 0;
+  virtual void reset_counters() = 0;
+
+  // Saves or loads the complete machine state, including the frame counters.
+  virtual void sync_state(StateArchive& archive) = 0;
+
+  // Cosmetic settings may change at any time.
+  virtual void put_settings(const SettingsValues& settings) = 0;
+
+  template <class S>
+  [[nodiscard]] S* service() {
+    return static_cast<S*>(query_service(S::kId));
+  }
+
+protected:
+  // Return a pointer to the object implementing the service's interface, or nullptr.
+  [[nodiscard]] virtual void* query_service(ServiceId) { return nullptr; }
+};
+
+class CoreFactory {
+public:
+  virtual ~CoreFactory() = default;
+
+  [[nodiscard]] virtual const CoreInfo& info() const = 0;
+  [[nodiscard]] virtual const SettingsSchema& sync_schema() const = 0;
+  [[nodiscard]] virtual const SettingsSchema& settings_schema() const = 0;
+  [[nodiscard]] virtual std::span<const FirmwareRequirement> firmware() const { return {}; }
+
+  // Throws on failure (missing firmware, invalid settings combination...).
+  [[nodiscard]] virtual std::unique_ptr<Core> create(const CoreCreateParams& params) const = 0;
+};
+
+} // namespace vitrine::emu
