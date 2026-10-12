@@ -48,6 +48,11 @@ public:
   void show_toast();
   [[nodiscard]] SettingsScreen& settings();
 
+  // A short message that fades out after a few seconds (replaces any current one).
+  void notify(const std::string& text);
+  // The optional readout in the corner (FPS, frame counter). Empty hides it.
+  void set_info(const std::string& text);
+
   // A persistent status pill in the HUD ("Paused", "Fast forward"). Empty hides it.
   void set_status(const std::string& text);
 

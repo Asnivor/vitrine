@@ -10,5 +10,7 @@
     <span class="toast-core">{{ core }}</span><span class="kbd">Esc</span>menu
   </div>
   <div class="status" data-class-visible="status != ''">{{ status }}</div>
+  <div class="notice" data-class-visible="notice_visible">{{ notice }}</div>
+  <div class="info" data-if="info != ''">{{ info }}</div>
 </body>
 </rml>

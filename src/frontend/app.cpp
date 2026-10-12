@@ -43,9 +43,13 @@ std::filesystem::path find_ui_dir() {
   throw std::runtime_error("could not find the ui/ directory");
 }
 
-// Portable mode when a portable.txt sits beside the executable; otherwise the per-user data folder
-// (e.g. %APPDATA%\Vitrine\Vitrine on Windows, ~/.local/share/Vitrine/Vitrine on Linux).
+// VITRINE_CONFIG names the file outright (tests, side-by-side setups). Otherwise portable mode when a
+// portable.txt sits beside the executable, else the per-user data folder (e.g.
+// %APPDATA%\Vitrine\Vitrine on Windows, ~/.local/share/Vitrine/Vitrine on Linux).
 std::filesystem::path find_config_path() {
+  if (const char* explicit_path = SDL_getenv("VITRINE_CONFIG"); explicit_path != nullptr && *explicit_path != 0) {
+    return explicit_path;
+  }
   if (const char* base = SDL_GetBasePath()) {
     const std::filesystem::path dir(base);
     if (std::filesystem::exists(dir / "portable.txt")) {
@@ -71,6 +75,8 @@ const emu::SettingsSchema& host_schema() {
     s.add_bool("integer_scaling", "Integer scaling",
                "Scale the picture by whole numbers only, for perfectly even pixels. Off: fill the window.", true);
     s.add_int("volume", "Volume", "Output volume, 0 to 100.", 100, 0, 100);
+    s.add_bool("show_fps", "Show FPS", "Show the emulation speed in the corner.", false);
+    s.add_bool("show_frame_counter", "Show frame counter", "Show the frame and lag counters in the corner.", false);
     s.add_int("audio_buffer_ms", "Audio buffer (ms)",
               "Lower is more responsive, higher is safer on busy machines. Takes effect when Vitrine restarts.", 80,
               20, 500);
@@ -93,8 +99,10 @@ App::App(Options options) : host_settings_(host_schema()), options_(std::move(op
   SDL_SetHint(SDL_HINT_IME_IMPLEMENTED_UI, "composition");
 
   config_path_ = find_config_path();
+  std::string startup_notice;
   if (const auto problem = config_.load(config_path_); !problem.empty()) {
     SDL_Log("Vitrine: %s", problem.c_str());
+    startup_notice = "Your settings file could not be read, so defaults are in use. The old file was kept.";
   }
   SDL_Log("Vitrine: config %s", config_path_.string().c_str());
   hotkeys_.load(config_);
@@ -181,6 +189,9 @@ App::App(Options options) : host_settings_(host_schema()), options_(std::move(op
                                  },
                              });
   SDL_ShowWindow(window_);
+  if (!startup_notice.empty()) {
+    ui_->notify(startup_notice);
+  }
   if (!options_.core.empty()) {
     if (cores::find_core(options_.core) == nullptr) {
       throw std::runtime_error("unknown core '" + options_.core + "'");
@@ -251,6 +262,7 @@ int App::run() {
       handle_hotkeys();
     }
     step_emulation();
+    update_info();
     ui_->update();
     render();
   }
@@ -350,6 +362,42 @@ void App::start_core(const std::string& core_id) {
   ui_->show_toast();
 }
 
+// The corner readout: emulation speed (frames emulated per wall-clock second, averaged over half a
+// second) and the frame/lag counters, each optional.
+void App::update_info() {
+  const bool fps = host_settings_.get_bool("show_fps");
+  const bool counter = host_settings_.get_bool("show_frame_counter");
+  if (!session_ || state_ == State::Launcher || (!fps && !counter)) {
+    ui_->set_info("");
+    return;
+  }
+  const Uint64 now = SDL_GetTicksNS();
+  const auto frame = session_->core().counters().frame;
+  if (fps_window_start_ == 0) {
+    fps_window_start_ = now;
+    fps_window_frame_ = frame;
+  } else if (now - fps_window_start_ >= 500'000'000) {
+    const double seconds = static_cast<double>(now - fps_window_start_) / 1e9;
+    fps_ = static_cast<double>(frame - fps_window_frame_) / seconds;
+    fps_window_start_ = now;
+    fps_window_frame_ = frame;
+  }
+  std::string text;
+  if (fps) {
+    char buf[32];
+    SDL_snprintf(buf, sizeof buf, "%.1f fps", fps_);
+    text = buf;
+  }
+  if (counter) {
+    const auto c = session_->core().counters();
+    if (!text.empty()) {
+      text += "   ·   ";
+    }
+    text += "frame " + std::to_string(c.frame) + "   lag " + std::to_string(c.lag_count);
+  }
+  ui_->set_info(text);
+}
+
 void App::apply_host_settings() {
   presenter_->set_integer_scaling(host_settings_.get_bool("integer_scaling"));
   audio_->set_volume(static_cast<float>(host_settings_.get_int("volume")) / 100.0f);
@@ -435,6 +483,7 @@ void App::process_capture(const host::HostInput& raw) {
     }
   }
   ui_->settings().set_binding(page, target, text);
+  ui_->notify(text.empty() ? target + " is now unbound" : target + " bound to " + text);
   save_config();
 }
 

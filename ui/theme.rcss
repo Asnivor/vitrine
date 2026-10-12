@@ -256,6 +256,40 @@ body {
 
 .status.visible { opacity: 1; }
 
+.notice {
+  position: absolute;
+  bottom: 22dp;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: 420dp;
+  padding: 11dp 16dp;
+  box-sizing: border-box;
+  border-radius: 12dp;
+  background-color: #141a26f0;
+  border: 1dp #2b3449;
+  font-size: 14dp;
+  text-align: center;
+  color: #e8ecf3;
+  opacity: 0;
+  transform: translateY(8dp);
+  transition: opacity transform 0.25s cubic-out;
+}
+
+.notice.visible { opacity: 1; transform: translateY(0dp); }
+
+.info {
+  position: absolute;
+  bottom: 18dp;
+  left: 18dp;
+  padding: 6dp 10dp;
+  border-radius: 8dp;
+  background-color: #0b0e14c0;
+  font-size: 12dp;
+  font-weight: 500;
+  color: #aeb7c7;
+}
+
 .kbd {
   padding: 1dp 6dp;
   margin: 0 3dp 0 10dp;

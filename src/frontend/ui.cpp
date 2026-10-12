@@ -18,6 +18,7 @@ namespace vitrine::frontend {
 namespace {
 
 constexpr Uint64 kToastMilliseconds = 3000;
+constexpr Uint64 kNoticeMilliseconds = 3500;
 
 struct CoreCard {
   Rml::String id;
@@ -50,6 +51,10 @@ struct Ui::Impl {
   Rml::String running_name;
   bool toast_visible = false;
   Rml::String status;
+  Rml::String notice;
+  bool notice_visible = false;
+  Uint64 notice_until = 0;
+  Rml::String info;
   Uint64 toast_until = 0;
   Rml::DataModelHandle overlay_model;
   Rml::DataModelHandle hud_model;
@@ -134,6 +139,9 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("core", &s.running_name);
     ctor.Bind("toast_visible", &s.toast_visible);
     ctor.Bind("status", &s.status);
+    ctor.Bind("notice", &s.notice);
+    ctor.Bind("notice_visible", &s.notice_visible);
+    ctor.Bind("info", &s.info);
     s.hud_model = ctor.GetModelHandle();
   }
 
@@ -168,6 +176,10 @@ void Ui::update() {
     s.toast_visible = false;
     s.hud_model.DirtyVariable("toast_visible");
   }
+  if (s.notice_visible && SDL_GetTicks() >= s.notice_until) {
+    s.notice_visible = false;
+    s.hud_model.DirtyVariable("notice_visible");
+  }
   s.context->Update();
 }
 
@@ -199,6 +211,23 @@ void Ui::show_toast() {
   s.hud_model.DirtyVariable("toast_visible");
 }
 
+void Ui::notify(const std::string& text) {
+  auto& s = *impl_;
+  s.notice = text;
+  s.notice_visible = true;
+  s.notice_until = SDL_GetTicks() + kNoticeMilliseconds;
+  s.hud_model.DirtyVariable("notice");
+  s.hud_model.DirtyVariable("notice_visible");
+}
+
+void Ui::set_info(const std::string& text) {
+  auto& s = *impl_;
+  if (s.info != text) {
+    s.info = text;
+    s.hud_model.DirtyVariable("info");
+  }
+}
+
 void Ui::set_status(const std::string& text) {
   auto& s = *impl_;
   if (s.status != text) {
@@ -213,14 +242,16 @@ void Ui::show(Screen screen) {
   case Screen::Launcher:
     s.settings->close();
     s.overlay->Hide();
-    s.hud->Hide();
     s.launcher->Show();
+    s.hud->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    s.hud->PullToFront();
     break;
   case Screen::Running:
     s.settings->close();
     s.launcher->Hide();
     s.overlay->Hide();
     s.hud->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    s.hud->PullToFront();
     break;
   case Screen::Paused:
     s.settings->close();

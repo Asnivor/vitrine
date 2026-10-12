@@ -57,6 +57,7 @@ private:
   void update_status();
   void save_config();
   void apply_host_settings();
+  void update_info();
   void open_settings();
   void process_capture(const host::HostInput& raw);
 
@@ -93,6 +94,9 @@ private:
   bool frame_advance_pending_ = false;
   std::optional<Uint64> frame_advance_held_since_;  // set while the frame-advance hotkey is held
   Uint64 last_ticks_ns_ = 0;
+  Uint64 fps_window_start_ = 0;
+  std::uint64_t fps_window_frame_ = 0;
+  double fps_ = 0;
   double time_debt_ = 0;  // seconds of emulation owed
 };
 
