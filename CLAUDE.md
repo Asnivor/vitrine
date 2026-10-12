@@ -30,8 +30,12 @@ asked. Audio and video fidelity are the product.
    - Ported code keeps its original notice plus a `Derived from:` line.
    - Every third-party origin goes into `THIRD-PARTY-NOTICES.md` in the same commit.
    - **Never** bring in GPL-2.0-only, non-commercial or unlicensed code.
-4. **The repo is local only for now.** Don't add a remote unless asked.
-5. **No subagents without direct authorisation.** Their token cost is too high for routine use.
+4. **Code and notices say BizHawk, never AIHawk.** Comments, `Derived from:` headers,
+   THIRD-PARTY-NOTICES and licence files name BizHawk and BizHawk's paths
+   (`Derived from: BizHawk src/...`). AIHawk is a private fork, and it is named only in working
+   documents like this one.
+5. **The repo is local only for now.** Don't add a remote unless asked.
+6. **No subagents without direct authorisation.** Their token cost is too high for routine use.
    Do not spawn subagents, agents, workflows or parallel agent fan-outs unless the user has directly
    authorised it for the task at hand. Do the work yourself in the main session.
    **Background shells are fine, and preferred** for long-running commands such as builds, test

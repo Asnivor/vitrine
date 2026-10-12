@@ -1,6 +1,6 @@
 # Vitrine: implementation plan
 
-**Status:** v1.1 (2026-10-12): decisions D1–D9 resolved. **Phases 0–3 complete on Windows** (savestates, slots, rewind and BizHawk-style View options included). Still open from phase 2: the Linux GUI build, and the firmware manager UI, which is deferred until the first core needs firmware. Phase 4 (movies) is next.
+**Status:** v1.2 (2026-10-13). **Phases 0-7 are complete** on Windows and Linux, and the **ZX Spectrum core** is ported (16K, 48K, 128K, +2, +2A, +3, Pentagon 128; `src/cores/zxspectrum/`). Phase 7 means: the Z80 passes FUSE and Patrik Rak's z80test suite, plus sound, tape and floppy (`src/devices/`). The firmware manager is in, with headless resolution and CLI; its UI page is still to do. Next: the CPC, when CPCHawk settles; debug tools (phase 8); packaging (phase 9).
 **Scope:** The base application, plus everything a ported core needs. The ZX Spectrum and Amstrad CPC
 cores are *not* ported in this plan. They are still being brought to readiness in AIHawk. This plan
 gets Vitrine ready to receive them.
@@ -807,6 +807,17 @@ come after, once AIHawk's ZX and CPC are ready.
 | **7** | Shared devices | `devices/sound` (blip_buf wrapper, beeper, **AY391x port**, mixer, DC filter); **`devices/cpu/z80`, a rewrite from AIHawk's `Z80AOpt`** keeping every accuracy fix (Q, MEMPTR, block-repeat flags, BUSRQ/MEMRQ contention, CPC I/O timing); `devices/tape` (deck + TZX/CDT unified converter, TAP, PZX, CSW, WAV); `devices/floppy` (FluxDisk, drives, uPD765, WD1793, image formats) | **Z80:** FUSE, z80doc/full/ccf/memptr/flags and zexall all pass, and a lockstep differential against AIHawk's managed Z80 traces is clean. **Tape and floppy:** AIHawk's existing unit tests are ported and pass. |
 | 8 | Debug tools | Memory viewer, registers/disassembly/step/breakpoints, trace logger, media panel | — |
 | 9 | Platform polish | macOS build, packaging (zip / AppImage / app bundle), CI | — |
+
+**Progress (2026-10-13):**
+- **Phases 0-7: done.**
+- **Phase 7 notes:**
+  - The Z80 is converted mechanically from Z80AOpt; zexdoc/zexall are run as long hidden tests.
+  - Sound uses one band-limited `StereoSynth` per machine instead of a blip_buf wrapper and a mixer.
+  - The tape and floppy formats were ported from the fork's current shared code.
+- **ZX Spectrum core: ported.** It boots every Sinclair model, loads TZX/TAP and +3 DSK, and has its own determinism, golden and movie tests.
+- **Next:**
+  - Debug tools (phase 8), the firmware manager UI and packaging (phase 9).
+  - The CPC, once CPCHawk settles.
 | — | *Then* | **ZX Spectrum port**, then **Amstrad CPC port**, each with a differential harness against AIHawk via shared input logs (§8.3) | (separate plans) |
 
 **Source layout for phase 7 (user decision, 2026-10-12).** Shared components are organised by

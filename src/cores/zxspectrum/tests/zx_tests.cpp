@@ -154,3 +154,36 @@ TEST_CASE("A savestate in the middle of a tape load continues identically", "[zx
   auto c = boot("ZXSpectrum48");
   CHECK_THROWS(c->load_state(state));
 }
+
+TEST_CASE("A Spectrum movie plays back to the same machine", "[zx][movie]") {
+  auto rec = boot("ZXSpectrum128");
+  rec->start_recording("test");
+  const auto& def = rec->controller();
+  auto in = rec->make_input();
+  // Enter the 128 BASIC from the menu (cursor down, ENTER) and type a little.
+  const std::vector<std::pair<int, const char*>> script = {{120, "Key Down Cursor"}, {140, "Key Return"},
+                                                           {220, "Key P"},           {240, "Key R"},
+                                                           {260, "Key I"},           {280, "Key Return"}};
+  for (int f = 0; f < 340; ++f) {
+    in.clear();
+    for (const auto& [at, name] : script) {
+      if (f >= at && f < at + 4) {
+        for (std::size_t i = 0; i < def.buttons().size(); ++i) {
+          if (def.buttons()[i].name == name) {
+            in.set_pressed(i, true);
+          }
+        }
+      }
+    }
+    rec->run_frame(in);
+  }
+  const auto expected = rec->digest();
+  auto movie = rec->movie()->movie();
+  REQUIRE(movie.frames.size() == 340);
+
+  auto play = boot("ZXSpectrum128");
+  play->start_playback(std::move(movie), [](const host::MediaEvent&) { return std::nullopt; });
+  run(*play, 340);
+  CHECK(play->digest().video == expected.video);
+  CHECK(play->digest().audio == expected.audio);
+}

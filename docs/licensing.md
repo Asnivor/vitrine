@@ -24,7 +24,7 @@ Apache-2.0 and GPL-3.0-only code, which a GPLv2 project cannot.
    ```cpp
    // SPDX-License-Identifier: MIT
    // Copyright (c) BizHawk team
-   // Derived from: AIHawk src/BizHawk.Emulation.Cores/CPUs/Z80A/*.cs @ <commit>
+   // Derived from: BizHawk src/BizHawk.Emulation.Cores/CPUs/Z80A/*.cs @ <commit>
    // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
    ```
 
