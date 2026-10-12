@@ -25,7 +25,7 @@ Session::Session(const emu::CoreFactory& factory, emu::SettingsValues sync_setti
 }
 
 emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags flags) {
-  if (rewinder_) {
+  if (rewinder_ && !rewind_suspended_) {
     const auto frame = core_->counters().frame;
     if (rewinder_->should_capture(frame)) {
       capture_buffer_.clear();

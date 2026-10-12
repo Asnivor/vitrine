@@ -454,6 +454,14 @@ void App::handle_hotkeys() {
     notify(unthrottled ? "Unthrottled" : "Throttled");
     save_config();
   }
+  if (hotkeys_.pressed(Hotkey::ToggleRewind) && session_ != nullptr) {
+    if (session_->rewinder() == nullptr) {
+      notify("Rewind is turned off (Settings, Vitrine)");
+    } else {
+      session_->set_rewind_suspended(!session_->rewind_suspended());
+      notify(session_->rewind_suspended() ? "Rewind suspended" : "Rewind enabled");
+    }
+  }
   if (hotkeys_.pressed(Hotkey::IncreaseSpeed)) {
     change_speed(+1);
   }

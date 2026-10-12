@@ -217,6 +217,19 @@ TEST_CASE("Rewinding a session replays the same frames", "[host][rewind]") {
   }
 }
 
+TEST_CASE("Suspending rewind stops captures but keeps the buffer", "[host][rewind]") {
+  auto s = make_session();
+  s.enable_rewind({.buffer_bytes = 64u * 1024 * 1024, .target_frames = 600, .fixed_interval = 1, .compress = true});
+  run(s, 20);
+  const auto before = s.rewinder()->count();
+  s.set_rewind_suspended(true);
+  run(s, 20);
+  CHECK(s.rewinder()->count() == before);
+  s.set_rewind_suspended(false);
+  run(s, 5);
+  CHECK(s.rewinder()->count() > before);
+}
+
 TEST_CASE("Loading a state empties the rewind buffer", "[host][rewind]") {
   auto s = make_session();
   s.enable_rewind({});

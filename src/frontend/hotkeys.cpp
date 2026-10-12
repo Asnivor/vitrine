@@ -20,6 +20,7 @@ constexpr std::array<HotkeyInfo, static_cast<std::size_t>(Hotkey::Count)> kHotke
     {"decrease_speed", "Decrease speed", "F1"},
     {"increase_speed", "Increase speed", "F2"},
     {"rewind", "Rewind (hold)", "F4, Pad1 LT"},
+    {"toggle_rewind", "Toggle rewind (suspend or resume capture)", "Shift+F4"},
     {"save_state", "Save state to the current slot", "F5"},
     {"load_state", "Load state from the current slot", "F7"},
     {"next_slot", "Next state slot", "F6"},

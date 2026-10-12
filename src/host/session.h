@@ -61,6 +61,9 @@ public:
   // While enabled, a state is captured before frames, at the rewinder's interval.
   void enable_rewind(const RewindConfig& config);
   void disable_rewind() { rewinder_.reset(); }
+  // BizHawk's "Toggle Rewind": stop capturing (keeping what is stored) without discarding the buffer.
+  void set_rewind_suspended(bool suspended) { rewind_suspended_ = suspended; }
+  [[nodiscard]] bool rewind_suspended() const { return rewind_suspended_; }
   [[nodiscard]] const Rewinder* rewinder() const { return rewinder_ ? &*rewinder_ : nullptr; }
   // Steps back: loads the newest captured state from before the previous frame. The caller then runs
   // one frame (with the same input as originally, if replaying) so the picture is fresh - BizHawk's
@@ -77,6 +80,7 @@ private:
   std::unique_ptr<emu::Core> core_;
   bool last_lagged_ = false;
   std::optional<Rewinder> rewinder_;
+  bool rewind_suspended_ = false;
   std::vector<std::byte> capture_buffer_;  // reused every capture
 };
 

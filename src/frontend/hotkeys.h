@@ -24,6 +24,7 @@ enum class Hotkey : std::size_t {
   DecreaseSpeed,
   IncreaseSpeed,
   Rewind,
+  ToggleRewind,
   SaveState,
   LoadState,
   NextSlot,
