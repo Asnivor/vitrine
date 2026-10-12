@@ -136,6 +136,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
                            [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.open_settings(); });
     ctor.BindEventCallback("view",
                            [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.open_view(); });
+    ctor.BindEventCallback("speed",
+                           [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.open_speed(); });
     ctor.BindEventCallback("save_state", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
       s.callbacks.open_states(StatesScreen::Mode::Save);
     });

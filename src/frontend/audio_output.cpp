@@ -84,6 +84,13 @@ void AudioOutput::update() {
   }
 }
 
+void AudioOutput::push_direct(std::span<const std::int16_t> samples) {
+  if (stream_ != nullptr && !samples.empty()) {
+    SDL_PutAudioStreamData(stream_, samples.data(), static_cast<int>(samples.size() * sizeof(std::int16_t)));
+    primed_ = true;
+  }
+}
+
 void AudioOutput::silence() {
   if (stream_ == nullptr) {
     return;

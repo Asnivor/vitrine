@@ -16,6 +16,7 @@
     <div class="item" data-event-click="save_state()">Save state<span class="hint">F5</span></div>
     <div class="item" data-event-click="load_state()">Load state<span class="hint">F7</span></div>
     <div class="item" data-event-click="view()">View</div>
+    <div class="item" data-event-click="speed()">Speed</div>
     <div class="item" data-event-click="settings()">Settings</div>
     <div class="sep"/>
     <div class="item" data-event-click="launcher()">Quit to launcher</div>

@@ -28,6 +28,7 @@ public:
     std::function<void()> quit;
     std::function<void()> open_settings;
     std::function<void()> open_view;
+    std::function<void()> open_speed;
     std::function<void(StatesScreen::Mode)> open_states;
     SettingsScreen::Callbacks settings;
     StatesScreen::Callbacks states;

@@ -9,6 +9,7 @@
 #include <SDL3_image/SDL_image.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstring>
 #include <format>
@@ -28,7 +29,6 @@ namespace vitrine::frontend {
 namespace {
 
 constexpr int kMaxCatchUpFrames = 3;
-constexpr double kFastForwardSpeed = 4.0;
 constexpr int kMaxFastForwardFramesPerPass = 16;
 // Holding frame advance this long switches to continuous play until it is released (BizHawk).
 constexpr Uint64 kFrameAdvanceHoldNs = 500'000'000;
@@ -127,6 +127,33 @@ std::string local_time_text(const std::string& iso_utc) {
   }
 }
 
+// Speed and frame skip: BizHawk's Speed/Skip menu, stored under "speed".
+const emu::SettingsSchema& speed_schema() {
+  static const emu::SettingsSchema schema = [] {
+    emu::SettingsSchema s;
+    s.add_enum("throttle", "Throttle",
+               "What paces emulation. Clock: the computer's clock (smooth, any display). Audio: the sound card "
+               "(perfect sound, may stutter the picture). VSync: one frame per display refresh (smooth only when "
+               "the display rate matches the machine's).",
+               "clock", {{"clock", "Clock"}, {"audio", "Audio"}, {"vsync", "VSync"}});
+    s.add_bool("unthrottled", "Unthrottled", "Run as fast as possible. Sound is muted.", false);
+    s.add_bool("vsync", "VSync", "Wait for the display's refresh when presenting: no tearing.", true);
+    s.add_enum("speed", "Speed", "Emulation speed with the clock throttle. Sound is muted away from 100%.", "100",
+               {{"50", "50%"}, {"75", "75%"}, {"100", "100%"}, {"150", "150%"}, {"200", "200%"}, {"400", "400%"}});
+    s.add_enum("fast_forward_speed", "Fast-forward speed", "Speed while the fast-forward key is held.", "400",
+               {{"150", "150%"}, {"200", "200%"}, {"400", "400%"}, {"800", "800%"}});
+    s.add_enum("frame_skip", "Frame skip", "Draw only one frame in every N+1. 0 draws every frame.", "0",
+               {{"0", "0"}, {"1", "1"}, {"2", "2"}, {"3", "3"}, {"4", "4"}, {"5", "5"}, {"6", "6"}, {"7", "7"},
+                {"8", "8"}, {"9", "9"}});
+    s.add_bool("auto_minimize_skipping", "Auto-minimise skipping",
+               "Skip frames only when the computer can't keep up, up to the frame-skip setting.", true);
+    return s;
+  }();
+  return schema;
+}
+
+constexpr std::array<int, 6> kSpeedSteps = {50, 75, 100, 150, 200, 400};
+
 // A slot-file-safe version of a medium's name.
 std::string file_label(std::string name) {
   for (char& c : name) {
@@ -145,7 +172,10 @@ bool is_modifier(const std::string& name) {
 } // namespace
 
 App::App(Options options)
-    : host_settings_(host_schema()), view_settings_(view_schema()), options_(std::move(options)) {
+    : host_settings_(host_schema()),
+      view_settings_(view_schema()),
+      speed_settings_(speed_schema()),
+      options_(std::move(options)) {
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
     throw std::runtime_error(std::string("SDL_Init failed: ") + SDL_GetError());
   }
@@ -163,6 +193,7 @@ App::App(Options options)
     std::vector<std::string> problems;
     host_settings_ = config_.get_settings("host", host_schema(), &problems);
     view_settings_ = config_.get_settings("view", view_schema(), &problems);
+    speed_settings_ = config_.get_settings("speed", speed_schema(), &problems);
     for (const auto& p : problems) {
       SDL_Log("Vitrine: config: %s", p.c_str());
     }
@@ -197,8 +228,12 @@ App::App(Options options)
     throw std::runtime_error(std::string("could not attach the GPU to the window: ") + SDL_GetError());
   }
   SDL_Log("Vitrine: GPU driver %s", SDL_GetGPUDeviceDriver(device_));
+  if (const SDL_DisplayMode* dm = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window_))) {
+    SDL_Log("Vitrine: display %dx%d at %.2f Hz", dm->w, dm->h, static_cast<double>(dm->refresh_rate));
+  }
 
   presenter_ = std::make_unique<Presenter>(device_, window_);
+  apply_speed_settings();
   audio_ = std::make_unique<AudioOutput>(static_cast<int>(host_settings_.get_int("audio_buffer_ms")));
   apply_host_settings();
   host_input_ = std::make_unique<SdlHostInput>();
@@ -216,6 +251,7 @@ App::App(Options options)
                                  [this] { running_ = false; },
                                  [this] { open_settings(); },
                                  [this] { open_view(); },
+                                 [this] { open_speed(); },
                                  [this](StatesScreen::Mode mode) { open_states(mode); },
                                  SettingsScreen::Callbacks{
                                      [this](const std::string& page, const emu::SettingsValues& values) {
@@ -229,6 +265,9 @@ App::App(Options options)
                                        } else if (page == "view") {
                                          view_settings_ = values;
                                          apply_host_settings();
+                                       } else if (page == "speed") {
+                                         speed_settings_ = values;
+                                         apply_speed_settings();
                                        }
                                        save_config();
                                      },
@@ -305,6 +344,7 @@ void App::save_config() {
   hotkeys_.save(config_);
   config_.set_settings("host", host_settings_);
   config_.set_settings("view", view_settings_);
+  config_.set_settings("speed", speed_settings_);
   config_.set_int("states/slot", current_slot_);
   if (session_) {
     const auto& id = session_->factory().info().id;
@@ -407,9 +447,27 @@ void App::handle_hotkeys() {
   if (hotkeys_.pressed(Hotkey::LoadState)) {
     load_slot(current_slot_);
   }
+  if (hotkeys_.pressed(Hotkey::ToggleThrottle)) {
+    const bool unthrottled = !speed_settings_.get_bool("unthrottled");
+    speed_settings_.set("unthrottled", unthrottled);
+    apply_speed_settings();
+    notify(unthrottled ? "Unthrottled" : "Throttled");
+    save_config();
+  }
+  if (hotkeys_.pressed(Hotkey::IncreaseSpeed)) {
+    change_speed(+1);
+  }
+  if (hotkeys_.pressed(Hotkey::DecreaseSpeed)) {
+    change_speed(-1);
+  }
   if (state_ == State::Running) {
     set_rewinding(hotkeys_.held(Hotkey::Rewind));
     set_fast_forward(!rewinding_ && hotkeys_.held(Hotkey::FastForward));
+    if (const bool turbo = !rewinding_ && hotkeys_.held(Hotkey::Turbo); turbo != turbo_) {
+      turbo_ = turbo;
+      audio_->silence();
+      update_status();
+    }
   }
 }
 
@@ -668,6 +726,8 @@ void App::open_settings() {
                      session_->settings(), false});
   }
   pages.push_back({"view", "View", "What is shown over the picture. Shared by every machine.", view_settings_, false});
+  pages.push_back({"speed", "Speed", "How fast emulation runs and what paces it. Shared by every machine.",
+                   speed_settings_, false});
   pages.push_back({"host", "Vitrine", "Options for Vitrine itself, shared by every machine.", host_settings_, false});
 
   std::vector<SettingsScreen::BindingPage> binding_pages;
@@ -745,6 +805,50 @@ void App::open_view() {
   ui_->settings().select_tab(has_core_page ? 2 : 1);
 }
 
+void App::open_speed() {
+  open_settings();
+  const bool has_core_page = session_ && !session_->factory().settings_schema().fields().empty();
+  ui_->settings().select_tab(has_core_page ? 3 : 2);  // right after View
+}
+
+void App::apply_speed_settings() {
+  // VSync throttle needs vsync; otherwise follow the setting. Fall back to whatever the driver offers.
+  const bool vsync = speed_settings_.get_bool("vsync") || speed_settings_.get_string("throttle") == "vsync";
+  SDL_GPUPresentMode mode = SDL_GPU_PRESENTMODE_VSYNC;
+  if (!vsync) {
+    if (SDL_WindowSupportsGPUPresentMode(device_, window_, SDL_GPU_PRESENTMODE_MAILBOX)) {
+      mode = SDL_GPU_PRESENTMODE_MAILBOX;
+    } else if (SDL_WindowSupportsGPUPresentMode(device_, window_, SDL_GPU_PRESENTMODE_IMMEDIATE)) {
+      mode = SDL_GPU_PRESENTMODE_IMMEDIATE;
+    }
+  }
+  SDL_SetGPUSwapchainParameters(device_, window_, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode);
+  if (audio_) {
+    audio_->silence();  // the pacing source may have changed
+  }
+  time_debt_ = 0;
+  if (ui_) {  // also called from the constructor, before the UI exists
+    update_status();
+  }
+}
+
+void App::change_speed(int direction) {
+  const int current = std::stoi(speed_settings_.get_string("speed"));
+  auto it = std::find(kSpeedSteps.begin(), kSpeedSteps.end(), current);
+  if (it == kSpeedSteps.end()) {
+    it = std::find(kSpeedSteps.begin(), kSpeedSteps.end(), 100);
+  }
+  if (direction > 0 && it + 1 != kSpeedSteps.end()) {
+    ++it;
+  } else if (direction < 0 && it != kSpeedSteps.begin()) {
+    --it;
+  }
+  speed_settings_.set("speed", std::to_string(*it));
+  apply_speed_settings();
+  notify("Speed " + std::to_string(*it) + "%");
+  save_config();
+}
+
 void App::stop_core() {
   save_config();
   input_chain_ = {};
@@ -760,6 +864,7 @@ void App::set_state(State state) {
     audio_->silence();
     fast_forward_ = false;
     rewinding_ = false;
+    turbo_ = false;
   }
   switch (state) {
   case State::Launcher: ui_->show(Ui::Screen::Launcher); break;
@@ -790,24 +895,43 @@ void App::update_status() {
                     hotkeys_.primary(Hotkey::Pause) + " resume");
   } else if (rewinding_) {
     ui_->set_status("Rewinding");
+  } else if (turbo_) {
+    ui_->set_status("Turbo");
   } else if (fast_forward_) {
-    ui_->set_status("Fast forward  ·  4×");
+    ui_->set_status("Fast forward  ·  " + speed_settings_.get_string("fast_forward_speed") + "%");
+  } else if (speed_settings_.get_bool("unthrottled")) {
+    ui_->set_status("Unthrottled");
   } else {
     ui_->set_status("");
   }
 }
 
-// Runs `count` frames. Only the last is rendered (frame skip while catching up or fast-forwarding);
-// every frame's audio goes to the device when `with_audio`.
-void App::run_frames(int count, bool with_audio) {
+// Runs `count` frames and decides which are drawn (BizHawk's frame skip):
+//  - auto-minimise on: when catching up, only the last frame of the pass is drawn;
+//  - frame skip N: at most one frame in N+1 is drawn (with auto-minimise, only while behind).
+// Every frame's audio goes to the device when `with_audio` (`direct`: audio throttle, no rate control).
+void App::run_frames(int count, bool with_audio, bool direct) {
+  const int skip = std::stoi(speed_settings_.get_string("frame_skip"));
+  const bool auto_minimize = speed_settings_.get_bool("auto_minimize_skipping");
   for (int i = 0; i < count; ++i) {
     const auto& input = input_chain_.latch(host_state_);
     const bool last = i == count - 1;
-    session_->run_frame(input, {.render_video = last, .render_audio = with_audio});
-    if (with_audio) {
-      audio_->push_frame(session_->core().audio().samples);
+    bool render = last;
+    if (!auto_minimize && skip > 0) {
+      render = skip_counter_ >= static_cast<std::uint64_t>(skip);
+    } else if (auto_minimize && skip > 0 && count > 1) {
+      render = last || skip_counter_ >= static_cast<std::uint64_t>(skip);
     }
-    if (last) {
+    skip_counter_ = render ? 0 : skip_counter_ + 1;
+    session_->run_frame(input, {.render_video = render, .render_audio = with_audio});
+    if (with_audio) {
+      if (direct) {
+        audio_->push_direct(session_->core().audio().samples);
+      } else {
+        audio_->push_frame(session_->core().audio().samples);
+      }
+    }
+    if (render) {
       frame_ready_ = true;
     }
     if (options_.pause_at && session_->core().counters().frame == *options_.pause_at) {
@@ -828,9 +952,21 @@ void App::run_frames(int count, bool with_audio) {
       return;
     }
   }
-  if (with_audio && count > 0) {
+  if (with_audio && !direct && count > 0) {
     audio_->update();
   }
+}
+
+// Unthrottled / turbo: as many frames as fit in the time budget, drawing only the last, muted.
+void App::run_unthrottled(Uint64 budget_ns) {
+  const Uint64 start = SDL_GetTicksNS();
+  int frames = 0;
+  while (SDL_GetTicksNS() - start < budget_ns && frames < 1000) {
+    session_->run_frame(input_chain_.latch(host_state_), {.render_video = false, .render_audio = false});
+    ++frames;
+  }
+  session_->run_frame(input_chain_.latch(host_state_), {.render_video = true, .render_audio = false});
+  frame_ready_ = true;
 }
 
 // Pacing: the wall clock decides how many frames are due (plan §10). Presentation happens on vsync
@@ -847,7 +983,7 @@ void App::step_emulation() {
     const bool continuous = frame_advance_held_since_ && now - *frame_advance_held_since_ >= kFrameAdvanceHoldNs;
     if (frame_advance_pending_) {
       frame_advance_pending_ = false;
-      run_frames(1, false);
+      run_frames(1, false, false);
       return;
     }
     if (!continuous) {
@@ -881,7 +1017,33 @@ void App::step_emulation() {
     return;
   }
 
-  const double speed = fast_forward_ ? kFastForwardSpeed : 1.0;
+  // Unthrottled or turbo: as fast as possible (a slice of each display refresh, so the UI stays live).
+  if (turbo_ || speed_settings_.get_bool("unthrottled")) {
+    run_unthrottled(12'000'000);
+    time_debt_ = 0;
+    return;
+  }
+
+  const std::string throttle = speed_settings_.get_string("throttle");
+  if (throttle == "vsync" && !fast_forward_) {
+    // One frame per display refresh: the loop is paced by vsync in render().
+    run_frames(1, state_ == State::Running, false);
+    time_debt_ = 0;
+    return;
+  }
+  if (throttle == "audio" && !fast_forward_ && audio_->available()) {
+    // The sound card's clock paces emulation: run frames until its queue is topped up.
+    const double samples_per_frame = static_cast<double>(emu::kAudioSampleRate) * period;
+    const int room = audio_->buffer_samples() - audio_->queued();
+    const int due = std::clamp(static_cast<int>(room / samples_per_frame), 0, kMaxCatchUpFrames);
+    run_frames(due, true, true);
+    time_debt_ = 0;
+    return;
+  }
+
+  // Clock throttle (the default), at the chosen speed.
+  const double speed = fast_forward_ ? std::stoi(speed_settings_.get_string("fast_forward_speed")) / 100.0
+                                     : std::stoi(speed_settings_.get_string("speed")) / 100.0;
   const int max_frames = fast_forward_ ? kMaxFastForwardFramesPerPass : kMaxCatchUpFrames;
   time_debt_ += elapsed * speed;
   const int due = static_cast<int>(std::min(time_debt_ / period, static_cast<double>(max_frames)));
@@ -889,8 +1051,9 @@ void App::step_emulation() {
   if (time_debt_ > period * max_frames) {
     time_debt_ = 0;  // too far behind (debugger, window drag): resync rather than race to catch up
   }
-  const bool with_audio = state_ == State::Running && !fast_forward_;
-  run_frames(due, with_audio);
+  // Sound only plays at exactly 100%: anything else would be choppy.
+  const bool with_audio = state_ == State::Running && !fast_forward_ && speed == 1.0;
+  run_frames(due, with_audio, false);
 }
 
 void App::render() {

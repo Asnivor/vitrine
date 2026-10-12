@@ -52,7 +52,7 @@ private:
   void set_state(State state);
   void set_fast_forward(bool on);
   void step_emulation();
-  void run_frames(int count, bool with_audio);
+  void run_frames(int count, bool with_audio, bool direct);
   void render();
   void update_status();
   void save_config();
@@ -60,6 +60,10 @@ private:
   void update_info();
   void notify(const std::string& text);
   void open_view();
+  void open_speed();
+  void apply_speed_settings();
+  void change_speed(int direction);
+  void run_unthrottled(Uint64 budget_ns);
   void open_states(StatesScreen::Mode mode);
   void set_rewinding(bool on);
   [[nodiscard]] std::filesystem::path slot_path(int slot) const;
@@ -82,6 +86,7 @@ private:
 
   emu::SettingsValues host_settings_;
   emu::SettingsValues view_settings_;
+  emu::SettingsValues speed_settings_;
   Hotkeys hotkeys_;
   host::HostInput host_state_;  // this loop's physical input, minus keys held for hotkeys
 
@@ -102,6 +107,8 @@ private:
   bool frame_ready_ = false;
   bool fast_forward_ = false;
   bool rewinding_ = false;
+  bool turbo_ = false;
+  std::uint64_t skip_counter_ = 0;  // manual frame skip: frames since the last rendered one
   bool rewind_exhausted_noted_ = false;
   int current_slot_ = 1;
   bool frame_advance_pending_ = false;

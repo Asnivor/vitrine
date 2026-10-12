@@ -31,6 +31,11 @@ public:
   void push_frame(std::span<const std::int16_t> samples);
   // Once per loop pass in which at least one frame ran: tops the device up.
   void update();
+  // Audio throttle: the device's own clock paces emulation, so samples go straight to it with no
+  // rate control. queued() is how much is waiting to play.
+  void push_direct(std::span<const std::int16_t> samples);
+  [[nodiscard]] int queued() const { return stream_ != nullptr ? queued_samples() : 0; }
+  [[nodiscard]] int buffer_samples() const { return buffer_samples_; }
   // Stop sounding (pause, menu, launcher) and drop whatever is queued.
   void silence();
   // Something discontinuous happened (fast-forward, rewind): don't learn from it.
