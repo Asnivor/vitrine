@@ -265,3 +265,194 @@ body {
   font-weight: 600;
   color: #ffffff;
 }
+
+/* ---- settings ------------------------------------------------------------------------------- */
+
+#settings {
+  nav: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  width: 880dp;
+  max-width: 94%;
+  height: 82%;
+  background-color: #141a26;  /* opaque: the pause menu sits underneath */
+  border: 1dp #2b3449;
+  border-radius: 18dp;
+}
+
+.sheet-side {
+  display: flex;
+  flex-direction: column;
+  width: 220dp;
+  flex-shrink: 0;
+  padding: 24dp 14dp 14dp 14dp;
+  box-sizing: border-box;
+  background-color: #10151f;
+  border-right: 1dp #222a3b;
+  border-radius: 17dp 0 0 17dp;  /* RmlUi does not clip children to the parent's radius */
+}
+
+.sheet-title {
+  padding: 0 10dp;
+  margin-bottom: 16dp;
+  font-family: "Inter Display";
+  font-weight: 700;
+  font-size: 24dp;
+  color: #ffffff;
+}
+
+.tab {
+  padding: 10dp 12dp;
+  margin-bottom: 2dp;
+  border-radius: 9dp;
+  font-weight: 500;
+  color: #aeb7c7;
+  tab-index: auto;
+  nav: vertical;
+  cursor: pointer;
+  transition: background-color color 0.12s linear-in-out;
+}
+.tab:hover, .tab:focus { background-color: #1d2535; color: #ffffff; }
+.tab.selected { background-color: #5b8cff; color: #ffffff; }
+.tab .hint { float: right; font-size: 12dp; color: #7f8aa0; }
+.side-spacer { flex: 1; }
+
+.sheet-main {
+  flex: 1;
+  padding: 26dp 28dp;
+  overflow-y: auto;
+}
+
+.note {
+  margin-bottom: 14dp;
+  font-size: 13dp;
+  line-height: 19dp;
+  color: #8b95a7;
+}
+
+.restart-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14dp;
+  padding: 12dp 14dp;
+  border-radius: 10dp;
+  background-color: #2a2414;
+  border: 1dp #6b5a24;
+  font-size: 13dp;
+  color: #f1d58a;
+}
+
+.button {
+  padding: 7dp 14dp;
+  border-radius: 8dp;
+  background-color: #5b8cff;
+  font-weight: 600;
+  color: #ffffff;
+  tab-index: auto;
+  cursor: pointer;
+}
+.button:hover, .button:focus { background-color: #7aa2ff; }
+
+.row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 14dp 0;
+  border-bottom: 1dp #1f2738;
+}
+
+.row-text { flex: 1; padding-right: 20dp; }
+.row-label { font-weight: 500; color: #e8ecf3; }
+.row-desc { margin-top: 3dp; font-size: 12dp; line-height: 17dp; color: #7f8aa0; }
+.row-control { flex-shrink: 0; }
+
+.switch {
+  position: relative;
+  width: 42dp;
+  height: 24dp;
+  border-radius: 12dp;
+  background-color: #2b3449;
+  tab-index: auto;
+  cursor: pointer;
+  transition: background-color 0.15s cubic-out;
+}
+.switch.on { background-color: #5b8cff; }
+.switch .knob {
+  position: absolute;
+  top: 3dp;
+  left: 3dp;
+  width: 18dp;
+  height: 18dp;
+  border-radius: 9dp;
+  background-color: #ffffff;
+  transition: transform 0.15s cubic-out;
+}
+.switch.on .knob { transform: translateX(18dp); }
+
+.pills {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 360dp;
+}
+.pill {
+  margin: 2dp 0 2dp 6dp;
+  padding: 6dp 12dp;
+  border-radius: 8dp;
+  background-color: #1d2535;
+  border: 1dp #2b3449;
+  font-size: 13dp;
+  color: #c7cfdc;
+  tab-index: auto;
+  cursor: pointer;
+  transition: background-color border-color 0.12s linear-in-out;
+}
+.pill:hover, .pill:focus { border-color: #5b8cff; }
+.pill.selected { background-color: #5b8cff; border-color: #5b8cff; color: #ffffff; }
+
+input.field {
+  display: inline-block;
+  width: 140dp;
+  padding: 7dp 10dp;
+  border-radius: 8dp;
+  background-color: #0e131c;
+  border: 1dp #2b3449;
+  color: #e8ecf3;
+  text-align: right;
+  cursor: text;
+}
+input.field:focus { border-color: #5b8cff; }
+input.field.invalid { border-color: #ff6b6b; }
+
+.bind {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 12dp 12dp;
+  margin-bottom: 4dp;
+  border-radius: 10dp;
+  background-color: #182030;
+  tab-index: auto;
+  nav: vertical;
+  cursor: pointer;
+  transition: background-color 0.12s linear-in-out;
+}
+.bind:hover, .bind:focus { background-color: #212b40; }
+.bind.capturing { background-color: #2a3a66; }
+.bind-label { flex: 1; font-weight: 500; }
+.bind-value { font-size: 13dp; color: #aeb7c7; }
+.bind.capturing .bind-value { color: #ffffff; }
+
+scrollbarvertical { width: 8dp; margin-left: 4dp; }
+scrollbarvertical slidertrack { background-color: transparent; }
+scrollbarvertical sliderbar { background-color: #2b3449; border-radius: 4dp; }
+scrollbarvertical sliderbar:hover { background-color: #3a4560; }

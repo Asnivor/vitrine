@@ -15,7 +15,7 @@
     <div class="item" data-event-click="reset()">Reset machine</div>
     <div class="item disabled">Save state<span class="hint">phase 3</span></div>
     <div class="item disabled">Load state<span class="hint">phase 3</span></div>
-    <div class="item disabled">Settings</div>
+    <div class="item" data-event-click="settings()">Settings</div>
     <div class="sep"/>
     <div class="item" data-event-click="launcher()">Quit to launcher</div>
     <div class="item danger" data-event-click="quit()">Exit Vitrine</div>

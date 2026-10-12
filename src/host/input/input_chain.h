@@ -26,7 +26,10 @@ public:
 
   // control name -> binding text. Unknown control names are ignored (a stale config entry, say).
   void set_bindings(const std::map<std::string, std::string>& bindings);
+  // Every control, "" for an unbound one (so "unbound" survives a save/load over core defaults).
   [[nodiscard]] std::map<std::string, std::string> bindings() const;
+  // Rebinds one control (empty text unbinds it). Returns false for an unknown control.
+  bool set_binding(const std::string& control, const std::string& text);
 
   // Forces a button or axis for the next latched frame only (Lua joypad.set semantics).
   void override_button(std::size_t button, bool pressed);

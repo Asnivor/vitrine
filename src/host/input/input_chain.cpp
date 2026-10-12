@@ -27,11 +27,18 @@ std::map<std::string, std::string> InputChain::bindings() const {
   std::map<std::string, std::string> out;
   const auto buttons = def_->buttons();
   for (std::size_t i = 0; i < buttons.size(); ++i) {
-    if (!button_bindings_[i].empty()) {
-      out[buttons[i].name] = button_bindings_[i].to_string();
-    }
+    out[buttons[i].name] = button_bindings_[i].to_string();  // "" = deliberately unbound
   }
   return out;
+}
+
+bool InputChain::set_binding(const std::string& control, const std::string& text) {
+  const auto index = def_ != nullptr ? def_->find_button(control) : std::nullopt;
+  if (!index) {
+    return false;
+  }
+  button_bindings_[*index] = Binding::parse(text);
+  return true;
 }
 
 void InputChain::override_button(std::size_t button, bool pressed) { button_overrides_[button] = pressed; }

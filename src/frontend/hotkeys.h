@@ -8,6 +8,8 @@
 
 #include <array>
 #include <cstddef>
+#include <optional>
+#include <string_view>
 #include <string>
 
 namespace vitrine::frontend {
@@ -21,6 +23,8 @@ struct HotkeyInfo {
 };
 
 [[nodiscard]] const HotkeyInfo& hotkey_info(Hotkey hotkey);
+// nullopt if no hotkey has that config id.
+[[nodiscard]] std::optional<Hotkey> find_hotkey(std::string_view id);
 
 // Host actions bound to keys, polled once per loop. A key held for an active hotkey is removed from
 // what the emulated machine sees that frame (hotkeys win).
@@ -36,6 +40,11 @@ public:
   [[nodiscard]] bool pressed(Hotkey h) const { return pressed_[index(h)]; }  // went down this update
   [[nodiscard]] bool released(Hotkey h) const { return released_[index(h)]; }
   [[nodiscard]] bool held(Hotkey h) const { return held_[index(h)]; }
+
+  [[nodiscard]] std::string binding_text(Hotkey h) const { return bindings_[index(h)].to_string(); }
+  void set_binding(Hotkey h, const std::string& text) { bindings_[index(h)] = host::Binding::parse(text); }
+  // Absorbs the current input without reporting edges (after a key-capture, say).
+  void resync(const host::HostInput& input);
 
   // The first key of a hotkey's binding, for on-screen hints ("F10").
   [[nodiscard]] std::string primary(Hotkey h) const;

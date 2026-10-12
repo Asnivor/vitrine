@@ -1,0 +1,58 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>Settings</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<body id="settings" data-model="settings">
+  <div class="scrim"/>
+  <div class="sheet">
+    <div class="sheet-side">
+      <div class="sheet-title">Settings</div>
+      <div class="tab" data-for="tab, i : tabs"
+           data-class-selected="i == current"
+           data-event-click="tab(i)">{{ tab.title }}</div>
+      <div class="side-spacer"/>
+      <div class="tab back" data-event-click="back()">‹  Back<span class="hint">Esc</span></div>
+    </div>
+
+    <div class="sheet-main">
+      <div class="note" data-if="note != ''">{{ note }}</div>
+
+      <div class="restart-bar" data-if="restart_visible">
+        <span>These changes take effect when the machine restarts.</span>
+        <div class="button" data-event-click="restart()">Restart machine</div>
+      </div>
+
+      <div data-if="!is_binding_tab">
+        <div class="row" data-for="row : rows">
+          <div class="row-text">
+            <div class="row-label">{{ row.label }}</div>
+            <div class="row-desc">{{ row.description }}</div>
+          </div>
+          <div class="row-control">
+            <div data-if="row.kind == 'bool'" class="switch" data-class-on="row.on"
+                 data-event-click="toggle(row.key)"><div class="knob"/></div>
+            <div data-if="row.kind == 'enum'" class="pills">
+              <div class="pill" data-for="opt : row.options"
+                   data-class-selected="opt.value == row.text"
+                   data-event-click="choose(row.key, opt.value)">{{ opt.label }}</div>
+            </div>
+            <input data-if="row.kind == 'text'" type="text" class="field" data-class-invalid="row.error"
+                   data-attr-value="row.text" data-event-change="edit(row.key)"/>
+          </div>
+        </div>
+      </div>
+
+      <div data-if="is_binding_tab">
+        <div class="bind" data-for="b : binds" data-class-capturing="b.capturing"
+             data-event-click="capture(b.name)">
+          <div class="bind-label">{{ b.label }}</div>
+          <div class="bind-value">{{ b.display }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</rml>

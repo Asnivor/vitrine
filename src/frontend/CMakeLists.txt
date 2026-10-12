@@ -15,6 +15,8 @@ add_executable(vitrine
   main.cpp
   presenter.cpp
   presenter.h
+  settings_screen.cpp
+  settings_screen.h
   ui.cpp
   ui.h)
 

@@ -64,9 +64,29 @@ std::string core_path(const std::string& core_id, std::string_view leaf) {
   return "cores/" + core_id + "/" + std::string(leaf);
 }
 
+// Vitrine's own options, shown as the "Vitrine" settings tab and stored under "host".
+const emu::SettingsSchema& host_schema() {
+  static const emu::SettingsSchema schema = [] {
+    emu::SettingsSchema s;
+    s.add_bool("integer_scaling", "Integer scaling",
+               "Scale the picture by whole numbers only, for perfectly even pixels. Off: fill the window.", true);
+    s.add_int("volume", "Volume", "Output volume, 0 to 100.", 100, 0, 100);
+    s.add_int("audio_buffer_ms", "Audio buffer (ms)",
+              "Lower is more responsive, higher is safer on busy machines. Takes effect when Vitrine restarts.", 80,
+              20, 500);
+    return s;
+  }();
+  return schema;
+}
+
+bool is_modifier(const std::string& name) {
+  return name == "Shift" || name == "Ctrl" || name == "Alt" || name == "Gui" || name.ends_with(" Shift") ||
+         name.ends_with(" Ctrl") || name.ends_with(" Alt") || name.ends_with(" GUI");
+}
+
 } // namespace
 
-App::App(Options options) : options_(std::move(options)) {
+App::App(Options options) : host_settings_(host_schema()), options_(std::move(options)) {
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
     throw std::runtime_error(std::string("SDL_Init failed: ") + SDL_GetError());
   }
@@ -78,6 +98,13 @@ App::App(Options options) : options_(std::move(options)) {
   }
   SDL_Log("Vitrine: config %s", config_path_.string().c_str());
   hotkeys_.load(config_);
+  {
+    std::vector<std::string> problems;
+    host_settings_ = config_.get_settings("host", host_schema(), &problems);
+    for (const auto& p : problems) {
+      SDL_Log("Vitrine: config: host/%s", p.c_str());
+    }
+  }
 
   const float scale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
   const auto width = config_.get_int("window/width", static_cast<std::int64_t>(kDefaultWindowWidth * scale));
@@ -109,9 +136,8 @@ App::App(Options options) : options_(std::move(options)) {
   SDL_Log("Vitrine: GPU driver %s", SDL_GetGPUDeviceDriver(device_));
 
   presenter_ = std::make_unique<Presenter>(device_);
-  presenter_->set_integer_scaling(config_.get_bool("video/integer_scaling", true));
-  audio_ = std::make_unique<AudioOutput>(static_cast<int>(config_.get_int("audio/buffer_ms", 80)));
-  audio_->set_volume(static_cast<float>(config_.get_int("audio/volume", 100)) / 100.0f);
+  audio_ = std::make_unique<AudioOutput>(static_cast<int>(host_settings_.get_int("audio_buffer_ms")));
+  apply_host_settings();
   host_input_ = std::make_unique<SdlHostInput>();
   ui_ = std::make_unique<Ui>(window_, device_, find_ui_dir(),
                              Ui::Callbacks{
@@ -125,6 +151,34 @@ App::App(Options options) : options_(std::move(options)) {
                                  },
                                  [this] { stop_core(); },
                                  [this] { running_ = false; },
+                                 [this] { open_settings(); },
+                                 SettingsScreen::Callbacks{
+                                     [this](const std::string& page, const emu::SettingsValues& values) {
+                                       if (page == "core" && session_) {
+                                         session_->put_settings(values);
+                                         config_.set_settings(core_path(session_->factory().info().id, "settings"),
+                                                              values);
+                                       } else if (page == "host") {
+                                         host_settings_ = values;
+                                         apply_host_settings();
+                                       }
+                                       save_config();
+                                     },
+                                     [this](const std::string& page, const emu::SettingsValues& values) {
+                                       if (page == "sync" && session_) {
+                                         const auto id = session_->factory().info().id;
+                                         config_.set_settings(core_path(id, "sync"), values);
+                                         start_core(id);
+                                       }
+                                     },
+                                     [this](const std::string& page, const std::string& name) {
+                                       capture_ = Capture{page, name, host_input_->poll()};
+                                     },
+                                     [this] {
+                                       capture_.reset();
+                                       ui_->show(Ui::Screen::Paused);
+                                     },
+                                 },
                              });
   SDL_ShowWindow(window_);
   if (!options_.core.empty()) {
@@ -166,6 +220,7 @@ void App::save_config() {
     }
   }
   hotkeys_.save(config_);
+  config_.set_settings("host", host_settings_);
   if (session_) {
     const auto& id = session_->factory().info().id;
     config_.set_settings(core_path(id, "settings"), session_->settings());
@@ -186,9 +241,15 @@ int App::run() {
       handle_event(event);
     }
     host_state_ = host_input_->poll();
-    hotkeys_.update(host_state_);
-    hotkeys_.strip_held(host_state_);
-    handle_hotkeys();
+    if (capture_) {
+      process_capture(host_state_);
+      hotkeys_.resync(host_state_);  // keys used while capturing must not fire hotkeys
+      host_state_.pressed.clear();   // ...or reach the machine
+    } else {
+      hotkeys_.update(host_state_);
+      hotkeys_.strip_held(host_state_);
+      handle_hotkeys();
+    }
     step_emulation();
     ui_->update();
     render();
@@ -219,6 +280,10 @@ void App::handle_hotkeys() {
 
   const bool machine = state_ == State::Running || state_ == State::Halted;
   if (hotkeys_.pressed(Hotkey::Menu)) {
+    if (ui_->settings().is_open()) {
+      ui_->show(Ui::Screen::Paused);  // back out of settings to the pause menu
+      return;
+    }
     if (machine) {
       set_state(State::Menu);
       return;
@@ -283,6 +348,94 @@ void App::start_core(const std::string& core_id) {
   ui_->set_running_core(factory->info().system, factory->info().name);
   set_state(State::Running);
   ui_->show_toast();
+}
+
+void App::apply_host_settings() {
+  presenter_->set_integer_scaling(host_settings_.get_bool("integer_scaling"));
+  audio_->set_volume(static_cast<float>(host_settings_.get_int("volume")) / 100.0f);
+}
+
+void App::open_settings() {
+  if (!session_) {
+    return;
+  }
+  const auto& factory = session_->factory();
+  std::vector<SettingsScreen::SettingsPage> pages;
+  pages.push_back({"sync", "Machine", "How the " + factory.info().system +
+                                          " is built. Changes restart the machine and are stored with "
+                                          "savestates and movies.",
+                   session_->sync_settings(), true});
+  if (!factory.settings_schema().fields().empty()) {
+    pages.push_back({"core", "Picture & sound", "Cosmetic options for this machine. They apply immediately.",
+                     session_->settings(), false});
+  }
+  pages.push_back({"host", "Vitrine", "Options for Vitrine itself, shared by every machine.", host_settings_, false});
+
+  std::vector<SettingsScreen::BindingPage> binding_pages;
+  SettingsScreen::BindingPage controls{"controls", "Controls",
+                                       "Click a control, then press a key or gamepad button.", {}};
+  const auto bindings = input_chain_.bindings();
+  for (const auto& button : session_->controller().buttons()) {
+    const auto it = bindings.find(button.name);
+    controls.rows.push_back({button.name, button.name, it != bindings.end() ? it->second : ""});
+  }
+  binding_pages.push_back(std::move(controls));
+  SettingsScreen::BindingPage hotkeys{"hotkeys", "Hotkeys",
+                                      "Vitrine's own keys. F-keys by default, so machines with full keyboards keep "
+                                      "every key they need.",
+                                      {}};
+  for (std::size_t i = 0; i < static_cast<std::size_t>(Hotkey::Count); ++i) {
+    const auto h = static_cast<Hotkey>(i);
+    hotkeys.rows.push_back({hotkey_info(h).id, hotkey_info(h).label, hotkeys_.binding_text(h)});
+  }
+  binding_pages.push_back(std::move(hotkeys));
+  ui_->settings().open(std::move(pages), std::move(binding_pages));
+}
+
+// Rebinding: the first key or pad button pressed after capture began (with any modifiers held as
+// a chord) becomes the binding. Escape cancels, Delete unbinds. Mouse buttons are ignored here,
+// since the mouse is how capture was started; bind them by editing config.json.
+void App::process_capture(const host::HostInput& raw) {
+  auto& cap = *capture_;
+  // Keys released since capture began may count again when re-pressed.
+  std::erase_if(cap.baseline.pressed, [&](const std::string& n) { return !raw.is_pressed(n); });
+
+  std::string key;
+  for (const auto& name : raw.pressed) {
+    if (!cap.baseline.is_pressed(name) && !is_modifier(name) && !name.starts_with("Mouse ")) {
+      key = name;
+      break;
+    }
+  }
+  if (key.empty()) {
+    return;
+  }
+
+  const std::string page = cap.page;
+  const std::string target = cap.name;
+  capture_.reset();
+  if (key == "Escape") {
+    ui_->settings().cancel_capture();
+    return;
+  }
+  std::string text;
+  if (key != "Delete") {
+    for (const char* mod : {"Ctrl", "Shift", "Alt", "Gui"}) {
+      if (raw.is_pressed(mod)) {
+        text += std::string(mod) + "+";
+      }
+    }
+    text += key;
+  }
+  if (page == "controls" && session_) {
+    input_chain_.set_binding(target, text);
+  } else if (page == "hotkeys") {
+    if (const auto h = find_hotkey(target)) {
+      hotkeys_.set_binding(*h, text);
+    }
+  }
+  ui_->settings().set_binding(page, target, text);
+  save_config();
 }
 
 void App::stop_core() {
@@ -351,6 +504,13 @@ void App::run_frames(int count, bool with_audio) {
       options_.pause_at.reset();
       frame_ready_ = true;
       set_state(State::Menu);
+      if (options_.pause_screen.starts_with("settings")) {
+        open_settings();
+        const auto colon = options_.pause_screen.find(':');
+        if (colon != std::string::npos) {
+          ui_->settings().select_tab(std::stoi(options_.pause_screen.substr(colon + 1)));
+        }
+      }
       return;
     }
   }

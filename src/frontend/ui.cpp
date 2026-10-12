@@ -53,6 +53,7 @@ struct Ui::Impl {
   Uint64 toast_until = 0;
   Rml::DataModelHandle overlay_model;
   Rml::DataModelHandle hud_model;
+  std::unique_ptr<SettingsScreen> settings;
 };
 
 Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& ui_dir, Callbacks callbacks)
@@ -124,6 +125,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.BindEventCallback("launcher",
                            [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.quit_to_launcher(); });
     ctor.BindEventCallback("quit", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.quit(); });
+    ctor.BindEventCallback("settings",
+                           [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.open_settings(); });
     s.overlay_model = ctor.GetModelHandle();
   }
 
@@ -145,11 +148,13 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.hud = load("hud.rml");
   s.launcher = load("launcher.rml");
   s.overlay = load("overlay.rml");
+  s.settings = std::make_unique<SettingsScreen>(s.context, ui_dir, s.callbacks.settings);
 
   show(Screen::Launcher);
 }
 
 Ui::~Ui() {
+  impl_->settings.reset();
   impl_->context = nullptr;
   Rml::Shutdown();
   impl_->render_interface.Shutdown();
@@ -185,6 +190,8 @@ void Ui::set_running_core(const std::string& system, const std::string& name) {
   s.hud_model.DirtyVariable("core");
 }
 
+SettingsScreen& Ui::settings() { return *impl_->settings; }
+
 void Ui::show_toast() {
   auto& s = *impl_;
   s.toast_visible = true;
@@ -204,16 +211,19 @@ void Ui::show(Screen screen) {
   auto& s = *impl_;
   switch (screen) {
   case Screen::Launcher:
+    s.settings->close();
     s.overlay->Hide();
     s.hud->Hide();
     s.launcher->Show();
     break;
   case Screen::Running:
+    s.settings->close();
     s.launcher->Hide();
     s.overlay->Hide();
     s.hud->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
     break;
   case Screen::Paused:
+    s.settings->close();
     s.toast_visible = false;
     s.hud_model.DirtyVariable("toast_visible");
     s.overlay->Show(Rml::ModalFlag::Modal);

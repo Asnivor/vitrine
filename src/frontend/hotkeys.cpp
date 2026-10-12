@@ -21,6 +21,23 @@ constexpr std::array<HotkeyInfo, static_cast<std::size_t>(Hotkey::Count)> kHotke
 
 const HotkeyInfo& hotkey_info(Hotkey hotkey) { return kHotkeys[static_cast<std::size_t>(hotkey)]; }
 
+std::optional<Hotkey> find_hotkey(std::string_view id) {
+  for (std::size_t i = 0; i < kHotkeys.size(); ++i) {
+    if (id == kHotkeys[i].id) {
+      return static_cast<Hotkey>(i);
+    }
+  }
+  return std::nullopt;
+}
+
+void Hotkeys::resync(const host::HostInput& input) {
+  for (std::size_t i = 0; i < kCount; ++i) {
+    held_[i] = bindings_[i].active(input);
+    pressed_[i] = false;
+    released_[i] = false;
+  }
+}
+
 Hotkeys::Hotkeys() {
   for (std::size_t i = 0; i < kCount; ++i) {
     bindings_[i] = host::Binding::parse(kHotkeys[i].default_binding);

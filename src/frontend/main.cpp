@@ -16,6 +16,7 @@ namespace {
 // Options for development and automated screenshots:
 //   --core <id>       start that core directly instead of showing the launcher
 //   --pause-at <N>    open the pause overlay once the machine reaches frame N
+//   --pause-screen settings[:<tab>]   ...and open the settings screen (optionally on tab N)
 vitrine::frontend::App::Options parse_options(int argc, char** argv) {
   vitrine::frontend::App::Options options;
   for (int i = 1; i < argc; ++i) {
@@ -26,6 +27,8 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
     const std::string_view value = argv[++i];
     if (arg == "--core") {
       options.core = value;
+    } else if (arg == "--pause-screen") {
+      options.pause_screen = value;
     } else if (arg == "--pause-at") {
       std::uint64_t n = 0;
       const auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), n);

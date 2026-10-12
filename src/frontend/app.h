@@ -30,6 +30,7 @@ public:
   struct Options {
     std::string core;                       // start this core immediately, skipping the launcher
     std::optional<std::uint64_t> pause_at;  // open the pause overlay after this many frames
+    std::string pause_screen;               // with pause_at: "settings" opens the settings screen
   };
 
   explicit App(Options options = {});
@@ -55,6 +56,9 @@ private:
   void render();
   void update_status();
   void save_config();
+  void apply_host_settings();
+  void open_settings();
+  void process_capture(const host::HostInput& raw);
 
   host::Config config_;
   std::filesystem::path config_path_;
@@ -66,11 +70,20 @@ private:
   std::unique_ptr<Ui> ui_;
   std::unique_ptr<SdlHostInput> host_input_;
 
+  emu::SettingsValues host_settings_;
   Hotkeys hotkeys_;
   host::HostInput host_state_;  // this loop's physical input, minus keys held for hotkeys
 
   std::unique_ptr<host::Session> session_;
   host::InputChain input_chain_;  // rebuilt for each session (it refers to the core's controller)
+
+  // Key capture for rebinding: which binding, and what was already held when it started.
+  struct Capture {
+    std::string page;  // "controls" | "hotkeys"
+    std::string name;
+    host::HostInput baseline;
+  };
+  std::optional<Capture> capture_;
 
   Options options_;
   State state_ = State::Launcher;

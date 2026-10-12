@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "frontend/settings_screen.h"
+
 #include <SDL3/SDL.h>
 
 #include <filesystem>
@@ -23,6 +25,8 @@ public:
     std::function<void()> reset;
     std::function<void()> quit_to_launcher;
     std::function<void()> quit;
+    std::function<void()> open_settings;
+    SettingsScreen::Callbacks settings;
   };
 
   Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& ui_dir, Callbacks callbacks);
@@ -42,6 +46,8 @@ public:
   void set_running_core(const std::string& system, const std::string& name);
   // Briefly shows the "<core> · Esc menu" hint.
   void show_toast();
+  [[nodiscard]] SettingsScreen& settings();
+
   // A persistent status pill in the HUD ("Paused", "Fast forward"). Empty hides it.
   void set_status(const std::string& text);
 

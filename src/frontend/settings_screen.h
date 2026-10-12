@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "emu/settings.h"
+
+#include <filesystem>
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace Rml {
+class Context;
+}
+
+namespace vitrine::frontend {
+
+// The settings screen, generated from settings schemas (plan §5.5): every SettingsSchema becomes a
+// tab of toggles (bool), pill selectors (enum) and validated text fields (int, string), so any core
+// gets a settings UI for free. Binding tabs list controls or hotkeys with click-to-rebind.
+class SettingsScreen {
+public:
+  struct SettingsPage {
+    std::string id;     // reported back in callbacks
+    std::string title;  // tab label
+    std::string note;   // shown above the rows
+    emu::SettingsValues values;
+    // true: edits are held until "Restart machine" (SyncSettings). false: each edit applies live.
+    bool apply_on_restart = false;
+  };
+  struct BindingRow {
+    std::string name;   // control name or hotkey id
+    std::string label;
+    std::string binding;
+  };
+  struct BindingPage {
+    std::string id;
+    std::string title;
+    std::string note;
+    std::vector<BindingRow> rows;
+  };
+  struct Callbacks {
+    std::function<void(const std::string& page, const emu::SettingsValues& values)> changed;
+    std::function<void(const std::string& page, const emu::SettingsValues& values)> restart;
+    std::function<void(const std::string& page, const std::string& name)> capture;
+    std::function<void()> close;
+  };
+
+  SettingsScreen(Rml::Context* context, const std::filesystem::path& ui_dir, Callbacks callbacks);
+  ~SettingsScreen();
+  SettingsScreen(const SettingsScreen&) = delete;
+  SettingsScreen& operator=(const SettingsScreen&) = delete;
+
+  void open(std::vector<SettingsPage> pages, std::vector<BindingPage> binding_pages);
+  void close();
+  void select_tab(int index);
+  [[nodiscard]] bool is_open() const;
+
+  // After a capture: shows the new binding (empty = unbound) and leaves capture mode.
+  void set_binding(const std::string& page, const std::string& name, const std::string& binding);
+  void cancel_capture();
+
+private:
+  struct Impl;
+  std::unique_ptr<Impl> impl_;
+};
+
+} // namespace vitrine::frontend
