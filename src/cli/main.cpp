@@ -11,6 +11,7 @@
 #include "common/version.h"
 #include "cores/registry.h"
 #include "host/avdump/av_dump.h"
+#include "host/firmware/firmware_manager.h"
 #include "host/input_generator.h"
 #include "host/movie/movie.h"
 #include "host/runner.h"
@@ -51,6 +52,7 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli verify-determinism --core <id> [options]
   vitrine-cli serve --core <id> [options]      remote control; frames run only on request
   vitrine-cli play <movie.vtm> [options]        play a movie to its end (with --dump: render it)
+  vitrine-cli firmware [--core <id>]           list each core's firmware and where it resolves
 
 options:
   --sync key=value        set a sync setting (repeatable)
@@ -68,6 +70,8 @@ options:
   --address A             serve: address to listen on (default 127.0.0.1)
   --port N                serve: TCP port (default 47800; 0 picks a free one)
   --watchdog SECONDS      abort with exit code 4 if no frame completes for this long
+  --firmware-dir PATH     the user firmware directory (default: $VITRINE_FIRMWARE, else none);
+                          the bundled firmware/ is always searched after it
   --dump PATH             run/play: write the video and audio (.mkv/.mp4/... via ffmpeg,
                           .png for a numbered PNG sequence plus .wav, .wav for audio only)
   --dump-format F         auto|ffmpeg|png|wav (default auto: from the extension)
@@ -105,6 +109,7 @@ struct Args {
   std::string ffmpeg;
   std::string video_args;
   std::string audio_args;
+  std::string firmware_dir;
 };
 
 std::uint64_t parse_u64(std::string_view option, std::string_view text) {
@@ -160,6 +165,8 @@ Args parse_args(int argc, char** argv) {
       args.state_text_path = value();
     } else if (opt == "--save-state") {
       args.save_state_path = value();
+    } else if (opt == "--firmware-dir") {
+      args.firmware_dir = value();
     } else if (opt == "--dump") {
       args.dump = value();
     } else if (opt == "--dump-format") {
@@ -177,6 +184,42 @@ Args parse_args(int argc, char** argv) {
     }
   }
   return args;
+}
+
+std::filesystem::path g_exe_dir;
+
+host::FirmwareManager make_firmware(const Args& args) {
+  std::filesystem::path user = args.firmware_dir;
+  if (user.empty()) {
+    if (const char* env = std::getenv("VITRINE_FIRMWARE")) {
+      user = env;
+    }
+  }
+  return host::FirmwareManager(user, host::default_bundled_firmware_dir(g_exe_dir));
+}
+
+// Session options for a core: its firmware resolved through `fw` (which must outlive the session).
+host::SessionOptions session_options(const emu::CoreFactory& factory, host::FirmwareManager& fw) {
+  host::SessionOptions o;
+  o.firmware = fw.provider(factory.firmware());
+  o.message = [](std::string_view m) { std::fprintf(stderr, "%.*s\n", static_cast<int>(m.size()), m.data()); };
+  return o;
+}
+
+int cmd_firmware(const Args& args) {
+  auto fw = make_firmware(args);
+  bool missing = false;
+  for (const auto* f : cores::all_cores()) {
+    if (!args.core.empty() && f->info().id != args.core) {
+      continue;
+    }
+    for (const auto& req : f->firmware()) {
+      const auto r = fw.resolve(req);
+      missing = missing || (req.required && !r.found());
+      std::printf("%-12s %s\n", f->info().id.c_str(), host::describe(req, r).c_str());
+    }
+  }
+  return missing ? kExitCheckFailed : kExitOk;
 }
 
 const emu::CoreFactory& require_core(const Args& args) {
@@ -388,8 +431,9 @@ int cmd_run_script(const Args& args, host::Session& session, Watchdog& watchdog,
 
 int cmd_serve(const Args& args) {
   const auto& factory = require_core(args);
+  auto fw = make_firmware(args);
   host::Session session(factory, make_values(factory.sync_schema(), args.sync),
-                        make_values(factory.settings_schema(), args.settings));
+                        make_values(factory.settings_schema(), args.settings), session_options(factory, fw));
   insert_media(session, args.media);
   host::InputChain input(session.controller());
   automation::Api api(session, input);
@@ -422,8 +466,9 @@ int cmd_serve(const Args& args) {
 
 int cmd_run(const Args& args) {
   const auto& factory = require_core(args);
+  auto fw = make_firmware(args);
   host::Session session(factory, make_values(factory.sync_schema(), args.sync),
-                        make_values(factory.settings_schema(), args.settings));
+                        make_values(factory.settings_schema(), args.settings), session_options(factory, fw));
   insert_media(session, args.media);
   Watchdog watchdog(args.watchdog_seconds);
   const auto dumper = make_dumper(args);
@@ -495,8 +540,9 @@ int cmd_play(const Args& args) {
   if (factory == nullptr) {
     throw std::runtime_error("this movie is for a machine Vitrine doesn't have (" + core + ")");
   }
+  auto fw = make_firmware(args);
   host::Session session(*factory, emu::SettingsValues::from_json(factory->sync_schema(), movie.sync_settings),
-                        make_values(factory->settings_schema(), args.settings));
+                        make_values(factory->settings_schema(), args.settings), session_options(*factory, fw));
   const auto length = movie.frames.size();
   session.start_playback(std::move(movie), host::file_media_resolver(path.parent_path()));
   Watchdog watchdog(args.watchdog_seconds);
@@ -531,7 +577,8 @@ int cmd_verify_determinism(const Args& args) {
   }
   const auto sync = make_values(factory.sync_schema(), args.sync);
   const auto seed = args.input_seed.value_or(1);
-  const auto report = host::verify_determinism(factory, sync, args.frames, seed);
+  auto fw = make_firmware(args);
+  const auto report = host::verify_determinism(factory, sync, args.frames, seed, session_options(factory, fw));
   if (report.passed) {
     std::printf("PASS  %s: %llu frames, input seed %llu\n", factory.info().id.c_str(),
                 static_cast<unsigned long long>(args.frames), static_cast<unsigned long long>(seed));
@@ -549,6 +596,7 @@ int main(int argc, char** argv) {
     std::printf("vitrine-cli %s\n", vitrine::version::kString);
     return kExitOk;
   }
+  g_exe_dir = std::filesystem::absolute(std::filesystem::path(argv[0])).parent_path();
   try {
     const Args args = parse_args(argc, argv);
     if (args.command == "list-cores") {
@@ -565,6 +613,9 @@ int main(int argc, char** argv) {
     }
     if (args.command == "play") {
       return cmd_play(args);
+    }
+    if (args.command == "firmware") {
+      return cmd_firmware(args);
     }
     throw UsageError{"unknown command '" + args.command + "'"};
   } catch (const UsageError& e) {

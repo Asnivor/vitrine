@@ -58,6 +58,6 @@ struct DeterminismReport {
 //  3. save/load round trip: the state saved after reloading must equal the original bytes.
 [[nodiscard]] DeterminismReport verify_determinism(const emu::CoreFactory& factory,
                                                    const emu::SettingsValues& sync_settings, std::uint64_t frames,
-                                                   std::uint64_t input_seed);
+                                                   std::uint64_t input_seed, const SessionOptions& options = {});
 
 } // namespace vitrine::host

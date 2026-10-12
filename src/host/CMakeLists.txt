@@ -12,6 +12,8 @@ add_library(vitrine_host STATIC
   avdump/av_dump.h
   config.cpp
   config.h
+  firmware/firmware_manager.cpp
+  firmware/firmware_manager.h
   frame_digest.cpp
   frame_digest.h
   input/binding.cpp
@@ -41,5 +43,8 @@ add_library(vitrine::host ALIAS vitrine_host)
 target_link_libraries(vitrine_host
   PUBLIC vitrine::emu
   PRIVATE nlohmann_json::nlohmann_json $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static> miniz::miniz)
+
+# Development builds find the bundled firmware/ in the source tree (see default_bundled_firmware_dir()).
+target_compile_definitions(vitrine_host PRIVATE VITRINE_SOURCE_FIRMWARE_DIR="${PROJECT_SOURCE_DIR}/firmware")
 
 vitrine_target_defaults(vitrine_host)

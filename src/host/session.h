@@ -22,6 +22,9 @@ namespace vitrine::host {
 
 struct SessionOptions {
   bool deterministic = true;
+  // Resolves the core's firmware (see FirmwareManager::provider); empty = none available.
+  emu::FirmwareProvider firmware;
+  emu::MessageSink message;
 };
 
 // A medium currently in one of the core's MediaBay slots.
@@ -50,6 +53,8 @@ public:
           SessionOptions options = {});
 
   [[nodiscard]] const emu::CoreFactory& factory() const { return *factory_; }
+  // How this session was made (a second session for the same machine is made the same way).
+  [[nodiscard]] const SessionOptions& options() const { return options_; }
   [[nodiscard]] emu::Core& core() { return *core_; }
   [[nodiscard]] const emu::Core& core() const { return *core_; }
   [[nodiscard]] const emu::ControllerDefinition& controller() const { return core_->controller(); }
@@ -117,6 +122,7 @@ private:
   [[nodiscard]] emu::MediaBay& media_bay();
 
   const emu::CoreFactory* factory_;
+  SessionOptions options_;
   emu::SettingsValues sync_settings_;
   emu::SettingsValues settings_;
   std::unique_ptr<emu::Core> core_;

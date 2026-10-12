@@ -13,6 +13,7 @@
 #include "frontend/ui.h"
 #include "host/avdump/av_dump.h"
 #include "host/config.h"
+#include "host/firmware/firmware_manager.h"
 #include "host/input/input_chain.h"
 #include "host/session.h"
 
@@ -139,6 +140,7 @@ private:
   int current_slot_ = 1;
   std::filesystem::path movie_path_;
   std::unique_ptr<host::AvDumper> dumper_;
+  std::unique_ptr<host::FirmwareManager> firmware_;
   std::filesystem::path dump_path_;
   Uint64 movie_saved_at_ = 0;
   bool frame_advance_pending_ = false;

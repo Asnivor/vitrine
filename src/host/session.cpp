@@ -40,7 +40,8 @@ Session::Session(const emu::CoreFactory& factory, emu::SettingsValues sync_setti
   if (&sync_settings_.schema() != &factory.sync_schema() || &settings_.schema() != &factory.settings_schema()) {
     throw std::invalid_argument("settings were not made from this core's schemas");
   }
-  const emu::CoreCreateParams params{sync_settings_, settings_, options.deterministic, {}, {}};
+  const emu::CoreCreateParams params{sync_settings_, settings_, options.deterministic, options.firmware, options.message};
+  options_ = std::move(options);
   core_ = factory.create(params);
 }
 

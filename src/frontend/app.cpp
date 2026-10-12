@@ -764,7 +764,37 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
 
   // Drop the old chain before the session that owns its controller definition goes away.
   input_chain_ = {};
-  session_ = std::make_unique<host::Session>(*factory, sync, settings);
+  if (!firmware_) {
+    const char* base = SDL_GetBasePath();
+    firmware_ = std::make_unique<host::FirmwareManager>(data_dir("paths/firmware", "firmware"),
+                                                        host::default_bundled_firmware_dir(base != nullptr ? base : ""));
+  }
+  for (const auto& [id, path] : config_.get_string_map("firmware/overrides")) {
+    firmware_->set_override(id, path);
+  }
+  host::SessionOptions session_options;
+  session_options.firmware = firmware_->provider(factory->firmware());
+  session_options.message = [this](std::string_view m) { notify(std::string(m)); };
+  try {
+    session_ = std::make_unique<host::Session>(*factory, sync, settings, std::move(session_options));
+  } catch (const std::exception& e) {
+    // Most likely missing firmware: say exactly what, and stay where we are.
+    std::string message = factory->info().system + " could not start: " + e.what();
+    for (const auto& req : factory->firmware()) {
+      const auto r = firmware_->resolve(req);
+      if (req.required && !r.found()) {
+        message += "  ·  missing " + req.description + " (put it in " + firmware_->user_dir().string() + ")";
+      }
+    }
+    SDL_Log("Vitrine: %s", message.c_str());
+    notify(message);
+    if (session_) {
+      stop_core();  // its input chain is already gone
+    } else {
+      set_state(State::Launcher);
+    }
+    return;
+  }
   if (host_settings_.get_bool("rewind")) {
     host::RewindConfig rewind;
     rewind.buffer_bytes = static_cast<std::size_t>(host_settings_.get_int("rewind_buffer_mb")) * 1024 * 1024;

@@ -30,3 +30,6 @@ vcpkg_installed/
 *.State
 *.bak
 /runs/
+
+# shipped firmware (redistributable ROMs, see each README)
+!/firmware/**

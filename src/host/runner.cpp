@@ -104,12 +104,12 @@ std::string to_json(const RunRecord& record) {
 }
 
 DeterminismReport verify_determinism(const emu::CoreFactory& factory, const emu::SettingsValues& sync_settings,
-                                     std::uint64_t frames, std::uint64_t input_seed) {
+                                     std::uint64_t frames, std::uint64_t input_seed, const SessionOptions& options) {
   const emu::SettingsValues settings(factory.settings_schema());
   const std::uint64_t mid = frames / 2;
 
   // Pass A: power-on to N, saving a state at N/2.
-  Session a(factory, sync_settings, settings);
+  Session a(factory, sync_settings, settings, options);
   const RandomInput input_gen(a.controller(), input_seed);
   std::vector<FrameDigest> first;
   first.reserve(static_cast<std::size_t>(frames));
@@ -131,7 +131,7 @@ DeterminismReport verify_determinism(const emu::CoreFactory& factory, const emu:
   }
 
   // 2. A second, independent power-on.
-  Session b(factory, sync_settings, settings);
+  Session b(factory, sync_settings, settings, options);
   std::vector<FrameDigest> second;
   run_span(b, &input_gen, 0, frames, second);
   for (std::uint64_t f = 0; f < frames; ++f) {

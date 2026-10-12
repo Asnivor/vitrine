@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "common/sha1.h"
+#include "host/firmware/firmware_manager.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <filesystem>
+#include <fstream>
+#include <vector>
+
+using namespace vitrine;
+
+namespace {
+
+struct TempDir {
+  std::filesystem::path path;
+  explicit TempDir(const char* name) : path(std::filesystem::temp_directory_path() / name) {
+    std::filesystem::remove_all(path);
+    std::filesystem::create_directories(path);
+  }
+  ~TempDir() {
+    std::error_code ec;
+    std::filesystem::remove_all(path, ec);
+  }
+};
+
+std::vector<std::uint8_t> blob(std::size_t n, std::uint8_t seed) {
+  std::vector<std::uint8_t> v(n);
+  for (std::size_t i = 0; i < n; ++i) {
+    v[i] = static_cast<std::uint8_t>(seed + i * 3);
+  }
+  return v;
+}
+
+void put(const std::filesystem::path& p, const std::vector<std::uint8_t>& data) {
+  std::filesystem::create_directories(p.parent_path());
+  std::ofstream out(p, std::ios::binary);
+  out.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+}
+
+std::string sha(const std::vector<std::uint8_t>& d) { return sha1_hex(std::as_bytes(std::span(d))); }
+
+} // namespace
+
+TEST_CASE("Firmware resolves by SHA-1, best status first, user before bundled", "[firmware]") {
+  TempDir user("vitrine_fw_user");
+  TempDir bundled("vitrine_fw_bundled");
+  const auto ideal = blob(1024, 1);
+  const auto acceptable = blob(1024, 2);
+  const auto stranger = blob(1024, 3);
+
+  emu::FirmwareRequirement req;
+  req.id = "test.rom";
+  req.description = "Test ROM";
+  req.known_dumps = {{sha(ideal), 1024, "v1", emu::KnownDump::Status::Ideal},
+                     {sha(acceptable), 1024, "v0", emu::KnownDump::Status::Acceptable}};
+
+  host::FirmwareManager fw(user.path, bundled.path);
+  CHECK_FALSE(fw.resolve(req).found());
+
+  put(bundled.path / "sys" / "a.rom", acceptable);
+  put(user.path / "whatever.bin", stranger);  // right size, unknown hash: ignored
+  auto r = fw.resolve(req);
+  REQUIRE(r.found());
+  CHECK(r.source == host::FirmwareResolution::Source::Bundled);
+  CHECK(r.dump->label == "v0");
+
+  put(bundled.path / "sys" / "b.rom", ideal);
+  r = fw.resolve(req);
+  CHECK(r.dump->label == "v1");  // a better dump wins
+  CHECK(r.source == host::FirmwareResolution::Source::Bundled);
+
+  put(user.path / "mine.rom", ideal);
+  r = fw.resolve(req);
+  CHECK(r.source == host::FirmwareResolution::Source::User);  // same status: the user's wins
+
+  // An explicit choice wins whatever it is.
+  fw.set_override("test.rom", user.path / "whatever.bin");
+  r = fw.resolve(req);
+  CHECK(r.source == host::FirmwareResolution::Source::Override);
+  CHECK_FALSE(r.dump.has_value());
+
+  auto provider = fw.provider(std::span(&req, 1));
+  CHECK(provider("test.rom") == stranger);
+  CHECK_FALSE(provider("other").has_value());
+}

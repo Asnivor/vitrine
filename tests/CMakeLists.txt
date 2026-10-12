@@ -16,6 +16,7 @@ add_executable(vitrine_tests
   unit/host/audio_rate_controller_tests.cpp
   unit/host/av_dump_tests.cpp
   unit/host/config_tests.cpp
+  unit/host/firmware_tests.cpp
   unit/host/input_tests.cpp
   unit/host/movie_tests.cpp
   unit/host/savestate_tests.cpp
