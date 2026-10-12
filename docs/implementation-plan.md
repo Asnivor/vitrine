@@ -1,6 +1,6 @@
 # Vitrine: implementation plan
 
-**Status:** Proposal v1.1 (2026-10-12): decisions D1–D9 resolved; nothing is built yet.
+**Status:** v1.1 (2026-10-12): decisions D1–D9 resolved. **Phase 0 complete**; phase 1 next.
 **Scope:** The base application, plus everything a ported core needs. The ZX Spectrum and Amstrad CPC
 cores are *not* ported in this plan. They are still being brought to readiness in AIHawk. This plan
 gets Vitrine ready to receive them.
@@ -150,13 +150,21 @@ vitrine/
       registry.cpp          explicit list of compiled-in cores
     host/                   vitrine::host      (Session, movie/, state/, rewind/, input/, avdump/)
     automation/             vitrine::automation (api, lua/, remote/)
-    frontend/               vitrine GUI app (SDL3 + ImGui)
+    frontend/               vitrine GUI app (SDL3 + RmlUi shell + ImGui tools)
     cli/                    vitrine-cli
+  ui/                       RmlUi documents and theme (.rml / .rcss), fonts, icons
+  firmware/                 redistributable system ROMs, one folder per system, each with a README (§14.1)
   shaders/                  HLSL sources → compiled at build time
-  tests/                    Catch2: unit/, integration/, golden/
+  tests/                    Catch2: unit/<component>/, integration/, golden/
+  scripts/                  developer scripts (build.ps1 …)
   tools/                    python remote client, run-record diff, etc.
   docs/
 ```
+
+Each component keeps **its headers next to its sources** (`src/common/hash.h` beside `hash.cpp`).
+Includes are rooted at `src/`: `#include "common/hash.h"`. This is the usual layout for an
+application whose libraries are internal; a per-library `include/` split only pays off for libraries
+other projects install.
 
 Cores are **compiled in and statically registered** through an explicit list in
 `cores/registry.cpp`. This is deliberately not a list built by static initialisers, because static

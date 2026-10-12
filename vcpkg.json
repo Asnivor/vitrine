@@ -1,0 +1,15 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "vitrine",
+  "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
+  "builtin-baseline": "e456309491fd875487bf02b8a0dca76c1b1b00cc",
+  "dependencies": [],
+  "features": {
+    "tests": {
+      "description": "Build the test suite",
+      "dependencies": [ "catch2" ]
+    }
+  },
+  "default-features": [ "tests" ]
+}

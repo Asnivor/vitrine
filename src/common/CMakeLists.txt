@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Vitrine contributors
+
+configure_file(version.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/common/version.h" @ONLY)
+
+add_library(vitrine_common STATIC
+  hash.cpp
+  hash.h
+  rational.h
+  version.h.in)
+add_library(vitrine::common ALIAS vitrine_common)
+
+target_include_directories(vitrine_common PUBLIC
+  "${PROJECT_SOURCE_DIR}/src"
+  "${CMAKE_CURRENT_BINARY_DIR}/generated")
+
+vitrine_target_defaults(vitrine_common)

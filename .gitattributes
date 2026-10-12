@@ -1,0 +1,11 @@
+# Normalise line endings: LF in the repository and working tree on every OS, so Windows and
+# WSL/Linux builds share files cleanly. Windows-only scripts keep CRLF.
+* text=auto eol=lf
+
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.png binary
+*.bin binary
+*.zst binary

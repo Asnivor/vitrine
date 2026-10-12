@@ -31,6 +31,11 @@ asked. Audio and video fidelity are the product.
    - Every third-party origin goes into `THIRD-PARTY-NOTICES.md` in the same commit.
    - **Never** bring in GPL-2.0-only, non-commercial or unlicensed code.
 4. **The repo is local only for now.** Don't add a remote unless asked.
+5. **No subagents without direct authorisation.** Their token cost is too high for routine use.
+   Do not spawn subagents, agents, workflows or parallel agent fan-outs unless the user has directly
+   authorised it for the task at hand. Do the work yourself in the main session.
+   **Background shells are fine, and preferred** for long-running commands such as builds, test
+   runs and installs, so that other work can continue meanwhile.
 
 ---
 
@@ -103,13 +108,55 @@ Movies depend on this.
 
 ---
 
+## Code layout and conventions
+
+- **Layout:** `src/<component>/` with headers next to their `.cpp` files.
+  - Includes are rooted at `src/`, e.g. `#include "common/rational.h"`.
+  - Tests mirror that tree under `tests/unit/<component>/`.
+- **CMake:**
+  - Each component is one target named `vitrine_<component>`, with the alias `vitrine::<component>`.
+  - Call `vitrine_target_defaults(<target>)` on every Vitrine-owned target, never on third-party ones.
+- **Namespace:** `vitrine`. Common basics live directly in it (`vitrine::Rational`); larger
+  components get a sub-namespace (`vitrine::host`, `vitrine::emu`, …).
+- **Formatting:** `.clang-format` (LLVM base, 2-space indent, 120 columns).
+- **Line endings:** LF everywhere (`.gitattributes`); `*.ps1`/`*.bat` keep CRLF.
+- **Every file** starts with its SPDX header (see `docs/licensing.md`).
+
 ## Environment
 
 - Windows 11; PowerShell is the primary shell, and Git Bash is available.
-- **VS 2026 Professional** (MSVC 14.51) is installed. CMake, Ninja and vcpkg are **not yet**
-  installed; that is phase 0 of the plan.
-- WSL2 Ubuntu 24.04 is available as the Linux build and test target.
+- **VS 2026 Professional** (MSVC 14.51), plus VS 2022.
+- **CMake 4.4** at `C:\Program Files\CMake` and **Ninja** via winget, both standalone.
+- **vcpkg** at `D:\Repos\vcpkg`, with the user environment variable `VCPKG_ROOT` set.
+- **WSL2 Ubuntu 24.04** is the Linux build and test target (GCC 13, Clang 18). It has its own
+  vcpkg at `~/vcpkg`. Build from `/mnt/d/Repos/vitrine`; the Linux presets use separate build
+  directories.
 
 ## Build and test
 
-_Not yet set up. Phase 0 will add CMake presets. Fill this section in when it exists._
+Dependencies come from `vcpkg.json` (manifest mode, pinned by `builtin-baseline`). The first
+configure builds them, which is slow; after that they are cached. Run long builds in a background
+shell.
+
+**Windows.** MSVC + Ninja needs the VS developer environment, and the script enters it:
+
+```powershell
+./scripts/build.ps1                              # win-msvc-debug: configure + build + test
+./scripts/build.ps1 -Preset win-msvc-release
+./scripts/build.ps1 -NoTest
+```
+
+**Linux / WSL.** Driven from Windows, a non-interactive `bash -lc` does not read `~/.bashrc`, so
+set `VCPKG_ROOT` explicitly:
+
+```powershell
+wsl -d Ubuntu-24.04 -e bash -lc 'export VCPKG_ROOT=$HOME/vcpkg; cd /mnt/d/Repos/vitrine && cmake --preset linux-gcc-debug && cmake --build --preset linux-gcc-debug && ctest --preset linux-gcc-debug'
+# likewise linux-clang-debug, linux-*-release
+```
+
+**Presets:**
+- `win-msvc-{debug,release}`
+- `linux-{gcc,clang}-{debug,release}`
+- `macos-release`
+
+Builds go to `build/<preset>/`. Tests are Catch2 and are registered with CTest.
