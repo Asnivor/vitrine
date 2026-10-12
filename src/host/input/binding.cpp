@@ -57,6 +57,17 @@ bool Binding::active(const HostInput& input) const {
   });
 }
 
+const std::vector<std::string>* Binding::matched(const HostInput& input) const {
+  const std::vector<std::string>* best = nullptr;
+  for (const auto& chord : alternatives_) {
+    const bool all = std::all_of(chord.begin(), chord.end(), [&](const std::string& n) { return input.is_pressed(n); });
+    if (all && (best == nullptr || chord.size() > best->size())) {
+      best = &chord;
+    }
+  }
+  return best;
+}
+
 std::string Binding::to_string() const {
   std::string out;
   for (const auto& chord : alternatives_) {

@@ -8,6 +8,7 @@
 #include "cores/registry.h"
 #include "host/runner.h"
 #include "host/session.h"
+#include "host/state/savestate_file.h"
 
 #include <charconv>
 #include <cstdio>
@@ -45,6 +46,7 @@ options:
                           (run: default none; verify-determinism: default 1)
   --record PATH           run: write a JSON run record
   --state-text PATH       run: write the final state as text
+  --save-state PATH       run: write the final state as a savestate file
 
 exit codes: 0 ok, 1 check failed, 2 usage error, 3 runtime error
 )";
@@ -62,6 +64,7 @@ struct Args {
   std::optional<std::uint64_t> input_seed;
   std::string record_path;
   std::string state_text_path;
+  std::string save_state_path;
 };
 
 std::uint64_t parse_u64(std::string_view option, std::string_view text) {
@@ -102,6 +105,8 @@ Args parse_args(int argc, char** argv) {
       args.record_path = value();
     } else if (opt == "--state-text") {
       args.state_text_path = value();
+    } else if (opt == "--save-state") {
+      args.save_state_path = value();
     } else {
       throw UsageError{"unknown option " + std::string(opt)};
     }
@@ -203,6 +208,9 @@ int cmd_run(const Args& args) {
   }
   if (!args.state_text_path.empty()) {
     write_file(args.state_text_path, session.dump_state_text());
+  }
+  if (!args.save_state_path.empty()) {
+    host::save_state_file(session, args.save_state_path);
   }
   return kExitOk;
 }

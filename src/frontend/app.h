@@ -58,6 +58,15 @@ private:
   void save_config();
   void apply_host_settings();
   void update_info();
+  void notify(const std::string& text);
+  void open_view();
+  void open_states(StatesScreen::Mode mode);
+  void set_rewinding(bool on);
+  [[nodiscard]] std::filesystem::path slot_path(int slot) const;
+  [[nodiscard]] std::filesystem::path thumbnail_path(int slot) const;
+  void save_slot(int slot);
+  bool load_slot(int slot);
+  void show_framebuffer_png(const std::vector<std::byte>& png);
   void open_settings();
   void process_capture(const host::HostInput& raw);
 
@@ -72,6 +81,7 @@ private:
   std::unique_ptr<SdlHostInput> host_input_;
 
   emu::SettingsValues host_settings_;
+  emu::SettingsValues view_settings_;
   Hotkeys hotkeys_;
   host::HostInput host_state_;  // this loop's physical input, minus keys held for hotkeys
 
@@ -91,6 +101,9 @@ private:
   bool running_ = true;
   bool frame_ready_ = false;
   bool fast_forward_ = false;
+  bool rewinding_ = false;
+  bool rewind_exhausted_noted_ = false;
+  int current_slot_ = 1;
   bool frame_advance_pending_ = false;
   std::optional<Uint64> frame_advance_held_since_;  // set while the frame-advance hotkey is held
   Uint64 last_ticks_ns_ = 0;

@@ -102,3 +102,11 @@ TEST_CASE("testcore's default bindings all name real controls", "[host][input]")
     CHECK_FALSE(Binding::parse(binding).empty());
   }
 }
+
+TEST_CASE("Binding reports the most specific chord that matched", "[host][input]") {
+  const auto b = Binding::parse("F6, Shift+F6");
+  CHECK(b.matched(held({})) == nullptr);
+  REQUIRE(b.matched(held({"F6"})) != nullptr);
+  CHECK(b.matched(held({"F6"}))->size() == 1);
+  CHECK(b.matched(held({"Shift", "F6"}))->size() == 2);
+}

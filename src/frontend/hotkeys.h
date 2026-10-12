@@ -14,7 +14,19 @@
 
 namespace vitrine::frontend {
 
-enum class Hotkey : std::size_t { Menu, Pause, FrameAdvance, FastForward, Fullscreen, Count };
+enum class Hotkey : std::size_t {
+  Menu,
+  Pause,
+  FrameAdvance,
+  FastForward,
+  Rewind,
+  SaveState,
+  LoadState,
+  NextSlot,
+  PreviousSlot,
+  Fullscreen,
+  Count
+};
 
 struct HotkeyInfo {
   const char* id;               // config key
@@ -27,7 +39,8 @@ struct HotkeyInfo {
 [[nodiscard]] std::optional<Hotkey> find_hotkey(std::string_view id);
 
 // Host actions bound to keys, polled once per loop. A key held for an active hotkey is removed from
-// what the emulated machine sees that frame (hotkeys win).
+// what the emulated machine sees that frame (hotkeys win). When one hotkey's chord contains
+// another's (Shift+F6 vs F6), only the more specific one fires.
 class Hotkeys {
 public:
   Hotkeys();

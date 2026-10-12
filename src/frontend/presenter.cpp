@@ -249,6 +249,23 @@ void Presenter::upload(SDL_GPUCommandBuffer* cmd, const emu::VideoView& video) {
   has_frame_ = true;
 }
 
+void Presenter::show_image(std::vector<std::uint32_t> pixels, int width, int height, int virtual_width,
+                           int virtual_height) {
+  pending_ = PendingImage{std::move(pixels), width, height, virtual_width, virtual_height};
+}
+
+bool Presenter::upload_pending(SDL_GPUCommandBuffer* cmd) {
+  if (!pending_) {
+    return false;
+  }
+  const PendingImage image = std::move(*pending_);
+  pending_.reset();
+  const emu::VideoView view{image.pixels.data(), image.width,         image.height,
+                            image.width,         image.virtual_width, image.virtual_height};
+  upload(cmd, view);
+  return true;
+}
+
 void Presenter::pass(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, bool clear, SDL_GPUGraphicsPipeline* pipeline,
                      SDL_GPUTexture* source, const QuadUniforms& quad, const FragmentUniforms& params,
                      const Rect* viewport, std::uint32_t target_w, std::uint32_t target_h) {

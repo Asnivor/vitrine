@@ -28,6 +28,8 @@ public:
   [[nodiscard]] static Binding parse(std::string_view text);
 
   [[nodiscard]] bool active(const HostInput& input) const;
+  // The largest alternative that is fully pressed, or nullptr if none is.
+  [[nodiscard]] const std::vector<std::string>* matched(const HostInput& input) const;
   [[nodiscard]] bool empty() const { return alternatives_.empty(); }
   // Canonical text: "A, B+C".
   [[nodiscard]] std::string to_string() const;

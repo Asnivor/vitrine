@@ -4,6 +4,7 @@
 #pragma once
 
 #include "frontend/settings_screen.h"
+#include "frontend/states_screen.h"
 
 #include <SDL3/SDL.h>
 
@@ -26,7 +27,10 @@ public:
     std::function<void()> quit_to_launcher;
     std::function<void()> quit;
     std::function<void()> open_settings;
+    std::function<void()> open_view;
+    std::function<void(StatesScreen::Mode)> open_states;
     SettingsScreen::Callbacks settings;
+    StatesScreen::Callbacks states;
   };
 
   Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& ui_dir, Callbacks callbacks);
@@ -47,11 +51,16 @@ public:
   // Briefly shows the "<core> · Esc menu" hint.
   void show_toast();
   [[nodiscard]] SettingsScreen& settings();
+  [[nodiscard]] StatesScreen& states();
+  // True while a screen over the pause menu (settings, states) is open.
+  [[nodiscard]] bool sub_screen_open() const;
 
   // A short message that fades out after a few seconds (replaces any current one).
   void notify(const std::string& text);
   // The optional readout in the corner (FPS, frame counter). Empty hides it.
   void set_info(const std::string& text);
+  // The input display: the controls currently pressed. Empty hides it.
+  void set_input_display(const std::string& text);
 
   // A persistent status pill in the HUD ("Paused", "Fast forward"). Empty hides it.
   void set_status(const std::string& text);

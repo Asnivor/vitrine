@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Vitrine contributors
 
 find_package(SDL3 CONFIG REQUIRED)
+find_package(SDL3_image CONFIG REQUIRED)
 
 include(VitrineShaders)
 
@@ -20,6 +21,8 @@ add_executable(vitrine
   presenter.h
   settings_screen.cpp
   settings_screen.h
+  states_screen.cpp
+  states_screen.h
   ui.cpp
   ui.h)
 
@@ -27,7 +30,8 @@ target_link_libraries(vitrine PRIVATE
   vitrine::host
   vitrine::cores
   vitrine_rmlui_sdl_gpu
-  SDL3::SDL3)
+  SDL3::SDL3
+  SDL3_image::SDL3_image)
 
 vitrine_add_shaders(vitrine
   shaders/quad.vert.hlsl

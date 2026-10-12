@@ -9,6 +9,8 @@
 #include <SDL3/SDL.h>
 
 #include <cstdint>
+#include <optional>
+#include <vector>
 
 namespace vitrine::frontend {
 
@@ -29,6 +31,11 @@ public:
 
   // Copies a frame into the GPU texture. Call before draw(), outside any pass.
   void upload(SDL_GPUCommandBuffer* cmd, const emu::VideoView& video);
+  // Queues a picture to show instead of the core's current buffer (a loaded state's framebuffer).
+  // Pixels are 0xAARRGGBB; uploaded at the next render.
+  void show_image(std::vector<std::uint32_t> pixels, int width, int height, int virtual_width, int virtual_height);
+  // Uploads a queued image, if any. Returns true if it did.
+  bool upload_pending(SDL_GPUCommandBuffer* cmd);
 
   // Fills `target` (the swapchain) according to `mode`.
   void draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uint32_t target_w, std::uint32_t target_h,
@@ -68,6 +75,12 @@ private:
   int virtual_w_ = 0, virtual_h_ = 0;
   bool has_frame_ = false;
   bool integer_scaling_ = true;
+
+  struct PendingImage {
+    std::vector<std::uint32_t> pixels;
+    int width = 0, height = 0, virtual_width = 0, virtual_height = 0;
+  };
+  std::optional<PendingImage> pending_;
 
   SDL_GPUTexture* blur_a_ = nullptr;
   SDL_GPUTexture* blur_b_ = nullptr;

@@ -55,10 +55,12 @@ struct Ui::Impl {
   bool notice_visible = false;
   Uint64 notice_until = 0;
   Rml::String info;
+  Rml::String input_text;
   Uint64 toast_until = 0;
   Rml::DataModelHandle overlay_model;
   Rml::DataModelHandle hud_model;
   std::unique_ptr<SettingsScreen> settings;
+  std::unique_ptr<StatesScreen> states;
 };
 
 Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& ui_dir, Callbacks callbacks)
@@ -132,6 +134,14 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.BindEventCallback("quit", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.quit(); });
     ctor.BindEventCallback("settings",
                            [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.open_settings(); });
+    ctor.BindEventCallback("view",
+                           [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.open_view(); });
+    ctor.BindEventCallback("save_state", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.callbacks.open_states(StatesScreen::Mode::Save);
+    });
+    ctor.BindEventCallback("load_state", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.callbacks.open_states(StatesScreen::Mode::Load);
+    });
     s.overlay_model = ctor.GetModelHandle();
   }
 
@@ -142,6 +152,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("notice", &s.notice);
     ctor.Bind("notice_visible", &s.notice_visible);
     ctor.Bind("info", &s.info);
+    ctor.Bind("input_text", &s.input_text);
     s.hud_model = ctor.GetModelHandle();
   }
 
@@ -157,11 +168,13 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.launcher = load("launcher.rml");
   s.overlay = load("overlay.rml");
   s.settings = std::make_unique<SettingsScreen>(s.context, ui_dir, s.callbacks.settings);
+  s.states = std::make_unique<StatesScreen>(s.context, ui_dir, s.callbacks.states);
 
   show(Screen::Launcher);
 }
 
 Ui::~Ui() {
+  impl_->states.reset();
   impl_->settings.reset();
   impl_->context = nullptr;
   Rml::Shutdown();
@@ -204,6 +217,18 @@ void Ui::set_running_core(const std::string& system, const std::string& name) {
 
 SettingsScreen& Ui::settings() { return *impl_->settings; }
 
+StatesScreen& Ui::states() { return *impl_->states; }
+
+bool Ui::sub_screen_open() const { return impl_->settings->is_open() || impl_->states->is_open(); }
+
+void Ui::set_input_display(const std::string& text) {
+  auto& s = *impl_;
+  if (s.input_text != text) {
+    s.input_text = text;
+    s.hud_model.DirtyVariable("input_text");
+  }
+}
+
 void Ui::show_toast() {
   auto& s = *impl_;
   s.toast_visible = true;
@@ -241,6 +266,7 @@ void Ui::show(Screen screen) {
   switch (screen) {
   case Screen::Launcher:
     s.settings->close();
+    s.states->close();
     s.overlay->Hide();
     s.launcher->Show();
     s.hud->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
@@ -248,6 +274,7 @@ void Ui::show(Screen screen) {
     break;
   case Screen::Running:
     s.settings->close();
+    s.states->close();
     s.launcher->Hide();
     s.overlay->Hide();
     s.hud->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
@@ -255,6 +282,7 @@ void Ui::show(Screen screen) {
     break;
   case Screen::Paused:
     s.settings->close();
+    s.states->close();
     s.toast_visible = false;
     s.hud_model.DirtyVariable("toast_visible");
     s.overlay->Show(Rml::ModalFlag::Modal);

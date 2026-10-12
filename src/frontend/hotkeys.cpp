@@ -3,6 +3,7 @@
 
 #include "frontend/hotkeys.h"
 
+#include <algorithm>
 #include <string>
 
 namespace vitrine::frontend {
@@ -14,6 +15,11 @@ constexpr std::array<HotkeyInfo, static_cast<std::size_t>(Hotkey::Count)> kHotke
     {"pause", "Pause", "Pause, F9"},
     {"frame_advance", "Frame advance", "F10"},
     {"fast_forward", "Fast forward (hold)", "F8, Pad1 RT"},
+    {"rewind", "Rewind (hold)", "F4, Pad1 LT"},
+    {"save_state", "Save state to the current slot", "F5"},
+    {"load_state", "Load state from the current slot", "F7"},
+    {"next_slot", "Next state slot", "F6"},
+    {"previous_slot", "Previous state slot", "Shift+F6"},
     {"fullscreen", "Fullscreen", "F11, Alt+Return"},
 }};
 
@@ -58,8 +64,26 @@ void Hotkeys::save(host::Config& config) const {
 }
 
 void Hotkeys::update(const host::HostInput& input) {
+  std::array<const std::vector<std::string>*, kCount> matched{};
   for (std::size_t i = 0; i < kCount; ++i) {
-    const bool now = bindings_[i].active(input);
+    matched[i] = bindings_[i].matched(input);
+  }
+  // A chord that is a strict subset of another active hotkey's chord yields to it.
+  for (std::size_t i = 0; i < kCount; ++i) {
+    for (std::size_t j = 0; j < kCount && matched[i] != nullptr; ++j) {
+      if (i == j || matched[j] == nullptr || matched[j]->size() <= matched[i]->size()) {
+        continue;
+      }
+      const bool subset = std::all_of(matched[i]->begin(), matched[i]->end(), [&](const std::string& n) {
+        return std::find(matched[j]->begin(), matched[j]->end(), n) != matched[j]->end();
+      });
+      if (subset) {
+        matched[i] = nullptr;
+      }
+    }
+  }
+  for (std::size_t i = 0; i < kCount; ++i) {
+    const bool now = matched[i] != nullptr;
     pressed_[i] = now && !held_[i];
     released_[i] = !now && held_[i];
     held_[i] = now;

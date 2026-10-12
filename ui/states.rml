@@ -1,0 +1,32 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>States</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<body id="states" data-model="states">
+  <div class="scrim"/>
+  <div class="states-sheet">
+    <div class="states-head">
+      <div>
+        <div class="sheet-title">{{ title }}</div>
+        <div class="note">{{ hint }}</div>
+      </div>
+      <div class="tab back" data-event-click="back()">‹  Back<span class="hint">Esc</span></div>
+    </div>
+    <div class="slot-grid">
+      <div class="slot" data-for="slot : slots"
+           data-class-filled="slot.filled" data-class-current="slot.current"
+           data-event-click="pick(slot.number)">
+        <div class="slot-thumb">
+          <img data-if="slot.thumbnail != ''" data-attr-src="slot.thumbnail"/>
+          <div data-if="slot.thumbnail == ''" class="slot-empty">Empty</div>
+        </div>
+        <div class="slot-label">Slot {{ slot.number }}<span class="slot-current" data-if="slot.current">current</span></div>
+        <div class="slot-detail">{{ slot.detail }}</div>
+      </div>
+    </div>
+  </div>
+</body>
+</rml>

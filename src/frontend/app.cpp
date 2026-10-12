@@ -4,9 +4,17 @@
 #include "frontend/app.h"
 
 #include "cores/registry.h"
+#include "host/state/savestate_file.h"
+
+#include <SDL3_image/SDL_image.h>
 
 #include <algorithm>
+#include <chrono>
+#include <cstring>
+#include <format>
+#include <sstream>
 #include <filesystem>
+#include <fstream>
 #include <stdexcept>
 #include <string_view>
 #include <vector>
@@ -68,21 +76,65 @@ std::string core_path(const std::string& core_id, std::string_view leaf) {
   return "cores/" + core_id + "/" + std::string(leaf);
 }
 
+constexpr int kSlotCount = 10;
+
 // Vitrine's own options, shown as the "Vitrine" settings tab and stored under "host".
 const emu::SettingsSchema& host_schema() {
   static const emu::SettingsSchema schema = [] {
     emu::SettingsSchema s;
-    s.add_bool("integer_scaling", "Integer scaling",
-               "Scale the picture by whole numbers only, for perfectly even pixels. Off: fill the window.", true);
     s.add_int("volume", "Volume", "Output volume, 0 to 100.", 100, 0, 100);
-    s.add_bool("show_fps", "Show FPS", "Show the emulation speed in the corner.", false);
-    s.add_bool("show_frame_counter", "Show frame counter", "Show the frame and lag counters in the corner.", false);
     s.add_int("audio_buffer_ms", "Audio buffer (ms)",
               "Lower is more responsive, higher is safer on busy machines. Takes effect when Vitrine restarts.", 80,
               20, 500);
+    s.add_bool("rewind", "Rewind", "Keep recent states in memory so play can be rewound (hold the rewind key).",
+               true);
+    s.add_int("rewind_buffer_mb", "Rewind memory (MB)",
+              "Memory set aside for rewind. Takes effect when the machine next starts.", 256, 16, 4096);
     return s;
   }();
   return schema;
+}
+
+// The View options (BizHawk's View menu), stored under "view": what is drawn over the picture.
+const emu::SettingsSchema& view_schema() {
+  static const emu::SettingsSchema schema = [] {
+    emu::SettingsSchema s;
+    s.add_bool("integer_scaling", "Integer scaling",
+               "Scale the picture by whole numbers only, for perfectly even pixels. Off: fill the window.", true);
+    s.add_bool("show_fps", "Show FPS", "The emulation speed, in the bottom-left corner.", false);
+    s.add_bool("show_frame_counter", "Show frame counter", "The number of frames since the machine started.", false);
+    s.add_bool("show_lag_counter", "Show lag counter", "Frames in which the machine did not read its input.", false);
+    s.add_bool("show_input", "Show input display", "The controls being pressed, in the bottom-right corner.", false);
+    s.add_bool("show_messages", "Show messages", "Short notices such as \"Saved to slot 3\".", true);
+    return s;
+  }();
+  return schema;
+}
+
+// "2026-10-12T20:29:03Z" (UTC, as stored in Info.json) -> "2026-10-12 21:29" in local time.
+std::string local_time_text(const std::string& iso_utc) {
+  std::istringstream in(iso_utc);
+  std::chrono::sys_seconds t;
+  in >> std::chrono::parse("%Y-%m-%dT%H:%M:%SZ", t);
+  if (in.fail()) {
+    return {};
+  }
+  try {
+    const std::chrono::zoned_time local{std::chrono::current_zone(), t};
+    return std::format("{:%Y-%m-%d %H:%M}", local);
+  } catch (const std::exception&) {
+    return std::format("{:%Y-%m-%d %H:%M} UTC", t);  // no time-zone database available
+  }
+}
+
+// A slot-file-safe version of a medium's name.
+std::string file_label(std::string name) {
+  for (char& c : name) {
+    if (c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|') {
+      c = '_';
+    }
+  }
+  return name.empty() ? "NoMedia" : name;
 }
 
 bool is_modifier(const std::string& name) {
@@ -92,7 +144,8 @@ bool is_modifier(const std::string& name) {
 
 } // namespace
 
-App::App(Options options) : host_settings_(host_schema()), options_(std::move(options)) {
+App::App(Options options)
+    : host_settings_(host_schema()), view_settings_(view_schema()), options_(std::move(options)) {
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
     throw std::runtime_error(std::string("SDL_Init failed: ") + SDL_GetError());
   }
@@ -109,9 +162,11 @@ App::App(Options options) : host_settings_(host_schema()), options_(std::move(op
   {
     std::vector<std::string> problems;
     host_settings_ = config_.get_settings("host", host_schema(), &problems);
+    view_settings_ = config_.get_settings("view", view_schema(), &problems);
     for (const auto& p : problems) {
-      SDL_Log("Vitrine: config: host/%s", p.c_str());
+      SDL_Log("Vitrine: config: %s", p.c_str());
     }
+    current_slot_ = static_cast<int>(std::clamp<std::int64_t>(config_.get_int("states/slot", 1), 1, kSlotCount));
   }
 
   const float scale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
@@ -160,6 +215,8 @@ App::App(Options options) : host_settings_(host_schema()), options_(std::move(op
                                  [this] { stop_core(); },
                                  [this] { running_ = false; },
                                  [this] { open_settings(); },
+                                 [this] { open_view(); },
+                                 [this](StatesScreen::Mode mode) { open_states(mode); },
                                  SettingsScreen::Callbacks{
                                      [this](const std::string& page, const emu::SettingsValues& values) {
                                        if (page == "core" && session_) {
@@ -168,6 +225,9 @@ App::App(Options options) : host_settings_(host_schema()), options_(std::move(op
                                                               values);
                                        } else if (page == "host") {
                                          host_settings_ = values;
+                                         apply_host_settings();
+                                       } else if (page == "view") {
+                                         view_settings_ = values;
                                          apply_host_settings();
                                        }
                                        save_config();
@@ -187,10 +247,22 @@ App::App(Options options) : host_settings_(host_schema()), options_(std::move(op
                                        ui_->show(Ui::Screen::Paused);
                                      },
                                  },
+                                 StatesScreen::Callbacks{
+                                     [this](StatesScreen::Mode mode, int slot) {
+                                       current_slot_ = slot;
+                                       if (mode == StatesScreen::Mode::Save) {
+                                         save_slot(slot);
+                                         ui_->show(Ui::Screen::Paused);
+                                       } else if (load_slot(slot)) {
+                                         set_state(State::Running);
+                                       }
+                                     },
+                                     [this] { ui_->show(Ui::Screen::Paused); },
+                                 },
                              });
   SDL_ShowWindow(window_);
   if (!startup_notice.empty()) {
-    ui_->notify(startup_notice);
+    notify(startup_notice);
   }
   if (!options_.core.empty()) {
     if (cores::find_core(options_.core) == nullptr) {
@@ -232,6 +304,8 @@ void App::save_config() {
   }
   hotkeys_.save(config_);
   config_.set_settings("host", host_settings_);
+  config_.set_settings("view", view_settings_);
+  config_.set_int("states/slot", current_slot_);
   if (session_) {
     const auto& id = session_->factory().info().id;
     config_.set_settings(core_path(id, "settings"), session_->settings());
@@ -292,8 +366,8 @@ void App::handle_hotkeys() {
 
   const bool machine = state_ == State::Running || state_ == State::Halted;
   if (hotkeys_.pressed(Hotkey::Menu)) {
-    if (ui_->settings().is_open()) {
-      ui_->show(Ui::Screen::Paused);  // back out of settings to the pause menu
+    if (ui_->sub_screen_open()) {
+      ui_->show(Ui::Screen::Paused);  // back out of settings or states to the pause menu
       return;
     }
     if (machine) {
@@ -321,9 +395,154 @@ void App::handle_hotkeys() {
     frame_advance_held_since_.reset();
     update_status();
   }
-  if (state_ == State::Running) {
-    set_fast_forward(hotkeys_.held(Hotkey::FastForward));
+  if (hotkeys_.pressed(Hotkey::NextSlot) || hotkeys_.pressed(Hotkey::PreviousSlot)) {
+    const int step = hotkeys_.pressed(Hotkey::NextSlot) ? 1 : kSlotCount - 1;
+    current_slot_ = (current_slot_ - 1 + step) % kSlotCount + 1;
+    std::error_code ec;
+    notify("Slot " + std::to_string(current_slot_) + (std::filesystem::exists(slot_path(current_slot_), ec) ? "" : "  (empty)"));
   }
+  if (hotkeys_.pressed(Hotkey::SaveState)) {
+    save_slot(current_slot_);
+  }
+  if (hotkeys_.pressed(Hotkey::LoadState)) {
+    load_slot(current_slot_);
+  }
+  if (state_ == State::Running) {
+    set_rewinding(hotkeys_.held(Hotkey::Rewind));
+    set_fast_forward(!rewinding_ && hotkeys_.held(Hotkey::FastForward));
+  }
+}
+
+void App::notify(const std::string& text) {
+  if (view_settings_.get_bool("show_messages")) {
+    ui_->notify(text);
+  }
+}
+
+void App::set_rewinding(bool on) {
+  if (on == rewinding_) {
+    return;
+  }
+  rewinding_ = on;
+  rewind_exhausted_noted_ = false;
+  audio_->silence();  // rewind is muted; the stream restarts cleanly afterwards
+  if (on && (session_ == nullptr || session_->rewinder() == nullptr)) {
+    notify("Rewind is turned off (Settings, Vitrine)");
+  }
+  update_status();
+}
+
+std::filesystem::path App::slot_path(int slot) const {
+  std::string media;
+  if (auto* bay = session_->core().service<emu::MediaBay>()) {
+    for (std::size_t i = 0; i < bay->slots().size() && media.empty(); ++i) {
+      media = bay->inserted(i).value_or("");
+    }
+  }
+  const auto dir = std::filesystem::path(config_.get_string("paths/states", (config_path_.parent_path() / "states").string()));
+  return dir / session_->factory().info().id / (file_label(media) + ".Slot" + std::to_string(slot) + ".State");
+}
+
+std::filesystem::path App::thumbnail_path(int slot) const {
+  auto p = slot_path(slot);
+  return p.parent_path() / ".thumbnails" / (p.filename().string() + ".png");
+}
+
+void App::save_slot(int slot) {
+  if (!session_) {
+    return;
+  }
+  try {
+    host::save_state_file(*session_, slot_path(slot));
+    notify("Saved to slot " + std::to_string(slot));
+  } catch (const std::exception& e) {
+    notify(std::string("Could not save: ") + e.what());
+  }
+}
+
+bool App::load_slot(int slot) {
+  if (!session_) {
+    return false;
+  }
+  const auto path = slot_path(slot);
+  std::error_code ec;
+  if (!std::filesystem::exists(path, ec)) {
+    notify("Slot " + std::to_string(slot) + " is empty");
+    return false;
+  }
+  try {
+    const auto loaded = host::load_state_file(*session_, path);
+    for (const auto& w : loaded.warnings) {
+      SDL_Log("Vitrine: state %s: %s", path.string().c_str(), w.c_str());
+    }
+    show_framebuffer_png(loaded.framebuffer_png);
+    audio_->silence();
+    time_debt_ = 0;
+    notify("Loaded slot " + std::to_string(slot));
+    return true;
+  } catch (const std::exception& e) {
+    notify(std::string("Could not load: ") + e.what());
+    return false;
+  }
+}
+
+// Shows a loaded state's picture straight away (the core redraws only when its next frame runs).
+void App::show_framebuffer_png(const std::vector<std::byte>& png) {
+  if (png.empty()) {
+    return;
+  }
+  SDL_Surface* decoded = IMG_Load_IO(SDL_IOFromConstMem(png.data(), png.size()), true);
+  if (decoded == nullptr) {
+    return;
+  }
+  SDL_Surface* argb = SDL_ConvertSurface(decoded, SDL_PIXELFORMAT_ARGB8888);
+  SDL_DestroySurface(decoded);
+  if (argb == nullptr) {
+    return;
+  }
+  std::vector<std::uint32_t> pixels(static_cast<std::size_t>(argb->w) * argb->h);
+  for (int y = 0; y < argb->h; ++y) {
+    std::memcpy(pixels.data() + static_cast<std::size_t>(y) * argb->w,
+                static_cast<const std::uint8_t*>(argb->pixels) + static_cast<std::ptrdiff_t>(y) * argb->pitch,
+                static_cast<std::size_t>(argb->w) * 4);
+  }
+  const auto video = session_->core().video();
+  const int vw = video.virtual_width > 0 ? video.virtual_width : argb->w;
+  const int vh = video.virtual_height > 0 ? video.virtual_height : argb->h;
+  presenter_->show_image(std::move(pixels), argb->w, argb->h, vw, vh);
+  SDL_DestroySurface(argb);
+}
+
+void App::open_states(StatesScreen::Mode mode) {
+  if (!session_) {
+    return;
+  }
+  std::vector<StatesScreen::Slot> slots;
+  for (int n = 1; n <= kSlotCount; ++n) {
+    StatesScreen::Slot slot{n, false, "", ""};
+    std::error_code ec;
+    if (std::filesystem::exists(slot_path(n), ec)) {
+      try {
+        std::vector<std::byte> png;
+        if (const auto info = host::peek_savestate(host::read_file(slot_path(n)), &png)) {
+          slot.filled = true;
+          const std::string when = local_time_text(info->saved_at);
+          slot.detail = "frame " + std::to_string(info->frame) + (when.empty() ? "" : "  ·  " + when);
+          if (!png.empty()) {
+            const auto thumb = thumbnail_path(n);
+            std::filesystem::create_directories(thumb.parent_path(), ec);
+            std::ofstream(thumb, std::ios::binary).write(reinterpret_cast<const char*>(png.data()),
+                                                         static_cast<std::streamsize>(png.size()));
+            slot.thumbnail = thumb.generic_string();
+          }
+        }
+      } catch (const std::exception&) {
+        slot.detail = "unreadable";
+      }
+    }
+    slots.push_back(std::move(slot));
+  }
+  ui_->states().open(mode, std::move(slots), current_slot_);
 }
 
 void App::start_core(const std::string& core_id) {
@@ -341,6 +560,11 @@ void App::start_core(const std::string& core_id) {
   // Drop the old chain before the session that owns its controller definition goes away.
   input_chain_ = {};
   session_ = std::make_unique<host::Session>(*factory, sync, settings);
+  if (host_settings_.get_bool("rewind")) {
+    host::RewindConfig rewind;
+    rewind.buffer_bytes = static_cast<std::size_t>(host_settings_.get_int("rewind_buffer_mb")) * 1024 * 1024;
+    session_->enable_rewind(rewind);
+  }
   input_chain_ = host::InputChain(session_->controller());
   auto bindings = factory->default_bindings();
   for (auto& [control, binding] : config_.get_string_map(core_path(core_id, "bindings"))) {
@@ -362,12 +586,38 @@ void App::start_core(const std::string& core_id) {
   ui_->show_toast();
 }
 
-// The corner readout: emulation speed (frames emulated per wall-clock second, averaged over half a
-// second) and the frame/lag counters, each optional.
+// The View readouts: emulation speed (frames emulated per wall-clock second, averaged over half a
+// second), the frame and lag counters, and the input display - each optional.
 void App::update_info() {
-  const bool fps = host_settings_.get_bool("show_fps");
-  const bool counter = host_settings_.get_bool("show_frame_counter");
-  if (!session_ || state_ == State::Launcher || (!fps && !counter)) {
+  const bool fps = view_settings_.get_bool("show_fps");
+  const bool counter = view_settings_.get_bool("show_frame_counter");
+  const bool lag = view_settings_.get_bool("show_lag_counter");
+  const bool input = view_settings_.get_bool("show_input");
+  if (!session_ || state_ == State::Launcher) {
+    ui_->set_info("");
+    ui_->set_input_display("");
+    return;
+  }
+  if (input) {
+    std::string pressed;
+    const auto& frame = input_chain_.current();
+    const auto buttons = session_->controller().buttons();
+    for (std::size_t i = 0; i < buttons.size() && i < frame.button_count(); ++i) {
+      if (frame.pressed(i)) {
+        pressed += (pressed.empty() ? "" : "   ") + buttons[i].name;
+      }
+    }
+    const auto axes = session_->controller().axes();
+    for (std::size_t i = 0; i < axes.size() && i < frame.axis_count(); ++i) {
+      if (frame.axis(i) != axes[i].spec.neutral) {
+        pressed += (pressed.empty() ? "" : "   ") + axes[i].name + " " + std::to_string(frame.axis(i));
+      }
+    }
+    ui_->set_input_display(pressed);
+  } else {
+    ui_->set_input_display("");
+  }
+  if (!fps && !counter && !lag) {
     ui_->set_info("");
     return;
   }
@@ -388,18 +638,18 @@ void App::update_info() {
     SDL_snprintf(buf, sizeof buf, "%.1f fps", fps_);
     text = buf;
   }
+  const auto c = session_->core().counters();
   if (counter) {
-    const auto c = session_->core().counters();
-    if (!text.empty()) {
-      text += "   ·   ";
-    }
-    text += "frame " + std::to_string(c.frame) + "   lag " + std::to_string(c.lag_count);
+    text += (text.empty() ? "" : "   ·   ") + std::string("frame ") + std::to_string(c.frame);
+  }
+  if (lag) {
+    text += (text.empty() ? "" : "   ·   ") + std::string("lag ") + std::to_string(c.lag_count);
   }
   ui_->set_info(text);
 }
 
 void App::apply_host_settings() {
-  presenter_->set_integer_scaling(host_settings_.get_bool("integer_scaling"));
+  presenter_->set_integer_scaling(view_settings_.get_bool("integer_scaling"));
   audio_->set_volume(static_cast<float>(host_settings_.get_int("volume")) / 100.0f);
 }
 
@@ -417,6 +667,7 @@ void App::open_settings() {
     pages.push_back({"core", "Picture & sound", "Cosmetic options for this machine. They apply immediately.",
                      session_->settings(), false});
   }
+  pages.push_back({"view", "View", "What is shown over the picture. Shared by every machine.", view_settings_, false});
   pages.push_back({"host", "Vitrine", "Options for Vitrine itself, shared by every machine.", host_settings_, false});
 
   std::vector<SettingsScreen::BindingPage> binding_pages;
@@ -483,8 +734,15 @@ void App::process_capture(const host::HostInput& raw) {
     }
   }
   ui_->settings().set_binding(page, target, text);
-  ui_->notify(text.empty() ? target + " is now unbound" : target + " bound to " + text);
+  notify(text.empty() ? target + " is now unbound" : target + " bound to " + text);
   save_config();
+}
+
+void App::open_view() {
+  open_settings();
+  // The View tab comes after Machine and (if the core has cosmetic settings) Picture & sound.
+  const bool has_core_page = session_ && !session_->factory().settings_schema().fields().empty();
+  ui_->settings().select_tab(has_core_page ? 2 : 1);
 }
 
 void App::stop_core() {
@@ -501,6 +759,7 @@ void App::set_state(State state) {
   if (state != State::Running) {
     audio_->silence();
     fast_forward_ = false;
+    rewinding_ = false;
   }
   switch (state) {
   case State::Launcher: ui_->show(Ui::Screen::Launcher); break;
@@ -529,6 +788,8 @@ void App::update_status() {
   if (state_ == State::Halted && !frame_advance_held_since_) {
     ui_->set_status("Paused  ·  " + hotkeys_.primary(Hotkey::FrameAdvance) + " frame advance  ·  " +
                     hotkeys_.primary(Hotkey::Pause) + " resume");
+  } else if (rewinding_) {
+    ui_->set_status("Rewinding");
   } else if (fast_forward_) {
     ui_->set_status("Fast forward  ·  4×");
   } else {
@@ -553,7 +814,11 @@ void App::run_frames(int count, bool with_audio) {
       options_.pause_at.reset();
       frame_ready_ = true;
       set_state(State::Menu);
-      if (options_.pause_screen.starts_with("settings")) {
+      if (options_.pause_screen == "states:save" || options_.pause_screen == "states:load") {
+        open_states(options_.pause_screen == "states:save" ? StatesScreen::Mode::Save : StatesScreen::Mode::Load);
+      } else if (options_.pause_screen == "view") {
+        open_view();
+      } else if (options_.pause_screen.starts_with("settings")) {
         open_settings();
         const auto colon = options_.pause_screen.find(':');
         if (colon != std::string::npos) {
@@ -594,6 +859,28 @@ void App::step_emulation() {
 
   const Rational rate = session_->core().refresh_rate();
   const double period = static_cast<double>(rate.den) / static_cast<double>(rate.num);
+
+  if (rewinding_) {
+    // BizHawk's rewind: each step loads the newest state from before the previous frame and runs one
+    // frame to refresh the picture. At normal speed, muted.
+    time_debt_ += elapsed;
+    const int due = static_cast<int>(std::min(time_debt_ / period, static_cast<double>(kMaxCatchUpFrames)));
+    time_debt_ -= due * period;
+    for (int i = 0; i < due; ++i) {
+      if (!session_->rewind_step()) {
+        if (!rewind_exhausted_noted_) {
+          notify("Rewound as far as the buffer goes");
+          rewind_exhausted_noted_ = true;
+        }
+        time_debt_ = 0;
+        break;
+      }
+      session_->run_frame(input_chain_.latch(host_state_), {.render_video = i == due - 1, .render_audio = false});
+      frame_ready_ = true;
+    }
+    return;
+  }
+
   const double speed = fast_forward_ ? kFastForwardSpeed : 1.0;
   const int max_frames = fast_forward_ ? kMaxFastForwardFramesPerPass : kMaxCatchUpFrames;
   time_debt_ += elapsed * speed;
@@ -618,7 +905,9 @@ void App::render() {
     SDL_CancelGPUCommandBuffer(cmd);  // minimised: nothing to draw into
     return;
   }
-  if (session_ && frame_ready_) {
+  if (presenter_->upload_pending(cmd)) {
+    frame_ready_ = false;  // a loaded state's picture replaces the stale core buffer
+  } else if (session_ && frame_ready_) {
     presenter_->upload(cmd, session_->core().video());
     frame_ready_ = false;
   }

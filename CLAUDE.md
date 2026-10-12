@@ -183,11 +183,11 @@ Exit codes: 0 ok, 1 check failed, 2 usage, 3 runtime error.
 
 | Topic | Details |
 |---|---|
-| Dev options | `--core <id>` skips the launcher; `--pause-at <frame>` opens the pause menu at that frame; `--pause-screen settings[:<tab>]` opens settings on top. Use these to drive the GUI into a state for screenshots. **Never send synthetic keypresses**: they reach the user's other windows. |
+| Dev options | `--core <id>` skips the launcher; `--pause-at <frame>` opens the pause menu at that frame; `--pause-screen settings[:<tab>]`, `view`, `states:save` or `states:load` opens that screen on top. `vitrine-cli run ... --save-state <file>` writes a state file, e.g. to fill slots. Use these to drive the GUI into a state for screenshots. **Never send synthetic keypresses**: they reach the user's other windows. |
 | Config | `%APPDATA%\Vitrine\Vitrine\config.json`, or beside the exe if `portable.txt` exists. `VITRINE_CONFIG=<file>` overrides it; use that for automated runs so the user's real config is untouched. |
 | Audio in automated runs | Set `SDL_AUDIO_DRIVER=dummy`, otherwise the test tone plays on the user's headset. |
 | Logs | Go to stderr (`SDL_Log`). Audio underruns are counted and logged on exit. |
-| Default hotkeys | F-keys, because ZX and CPC need the rest of the keyboard: menu Esc/F12, pause Pause/F9, frame advance F10, fast-forward F8 (hold), fullscreen F11/Alt+Enter. |
+| Default hotkeys | F-keys, because ZX and CPC need the rest of the keyboard: menu Esc/F12, rewind F4 (hold), save state F5, next/previous slot F6/Shift+F6, load state F7, fast-forward F8 (hold), pause Pause/F9, frame advance F10, fullscreen F11/Alt+Enter. A more specific chord wins over the hotkeys it contains. |
 | UI | RmlUi documents in `ui/` (`.rml`/`.rcss`, read from the source tree in dev builds). RmlUi follows CSS stacking rules: positioned elements paint above in-flow ones. It does not clip to `border-radius`. |
 | Shaders | HLSL in `shaders/` (`<name>.vert.hlsl` / `<name>.frag.hlsl`), compiled at build time by shadercross to SPIR-V, DXIL and MSL. SDL_GPU registers: vertex uniforms `b0, space1`; fragment textures/samplers `t0/s0, space2`; fragment uniforms `b0, space3`. |
 

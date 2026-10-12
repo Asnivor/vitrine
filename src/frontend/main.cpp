@@ -16,7 +16,8 @@ namespace {
 // Options for development and automated screenshots:
 //   --core <id>       start that core directly instead of showing the launcher
 //   --pause-at <N>    open the pause overlay once the machine reaches frame N
-//   --pause-screen settings[:<tab>]   ...and open the settings screen (optionally on tab N)
+//   --pause-screen settings[:<tab>] | view | states:save | states:load
+//                     ...and open that screen over the pause menu
 vitrine::frontend::App::Options parse_options(int argc, char** argv) {
   vitrine::frontend::App::Options options;
   for (int i = 1; i < argc; ++i) {
