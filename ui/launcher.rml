@@ -1,0 +1,27 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>Vitrine</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<body id="launcher" data-model="launcher">
+  <div class="brand">
+    <div class="wordmark">Vitrine<span>.</span></div>
+    <div class="tagline">Choose a machine to start</div>
+  </div>
+
+  <div class="cards">
+    <div class="card" data-for="core : cores"
+         data-class-unavailable="!core.available"
+         data-event-click="start(core.id)">
+      <div class="card-system">{{ core.system }}</div>
+      <div class="card-name">{{ core.name }}</div>
+      <div class="card-desc">{{ core.description }}</div>
+      <div class="badge" data-if="!core.available">Coming soon</div>
+    </div>
+  </div>
+
+  <div class="footer">Vitrine {{ version }}  ·  GPL-3.0-or-later</div>
+</body>
+</rml>

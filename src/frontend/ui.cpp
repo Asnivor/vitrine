@@ -1,0 +1,219 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "frontend/ui.h"
+
+#include "common/version.h"
+#include "cores/registry.h"
+
+#include <RmlUi/Core.h>
+#include <RmlUi_Platform_SDL.h>
+#include <RmlUi_Renderer_SDL_GPU.h>
+
+#include <stdexcept>
+#include <vector>
+
+namespace vitrine::frontend {
+
+namespace {
+
+constexpr Uint64 kToastMilliseconds = 3000;
+
+struct CoreCard {
+  Rml::String id;
+  Rml::String system;
+  Rml::String name;
+  Rml::String description;
+  bool available = true;
+};
+
+} // namespace
+
+struct Ui::Impl {
+  Impl(SDL_Window* w, SDL_GPUDevice* d) : window(w), system_interface(w), render_interface(d, w) {}
+
+  SDL_Window* window;
+  SystemInterface_SDL system_interface;
+  RenderInterface_SDL_GPU render_interface;
+  TextInputMethodEditor_SDL text_input;
+  Callbacks callbacks;
+
+  Rml::Context* context = nullptr;
+  Rml::ElementDocument* launcher = nullptr;
+  Rml::ElementDocument* overlay = nullptr;
+  Rml::ElementDocument* hud = nullptr;
+
+  // data models
+  std::vector<CoreCard> cards;
+  Rml::String version = version::kString;
+  Rml::String running_system;
+  Rml::String running_name;
+  bool toast_visible = false;
+  Uint64 toast_until = 0;
+  Rml::DataModelHandle overlay_model;
+  Rml::DataModelHandle hud_model;
+};
+
+Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& ui_dir, Callbacks callbacks)
+    : impl_(std::make_unique<Impl>(window, device)) {
+  auto& s = *impl_;
+  s.callbacks = std::move(callbacks);
+
+  Rml::SetSystemInterface(&s.system_interface);
+  Rml::SetRenderInterface(&s.render_interface);
+  Rml::SetTextInputHandler(&s.text_input);
+  if (!Rml::Initialise()) {
+    throw std::runtime_error("could not initialise RmlUi");
+  }
+
+  for (const char* face : {"Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf",
+                           "InterDisplay-Bold.ttf"}) {
+    const auto path = (ui_dir / "fonts" / "inter" / face).string();
+    if (!Rml::LoadFontFace(path, face == std::string("Inter-Regular.ttf"))) {
+      throw std::runtime_error("could not load font " + path);
+    }
+  }
+
+  int w = 0;
+  int h = 0;
+  SDL_GetWindowSizeInPixels(window, &w, &h);
+  s.context = Rml::CreateContext("main", {w, h});
+  if (s.context == nullptr) {
+    throw std::runtime_error("could not create the RmlUi context");
+  }
+  s.context->SetDensityIndependentPixelRatio(SDL_GetWindowDisplayScale(window));
+
+  // Launcher model: compiled-in cores, plus the systems that are planned (spike: shows the look
+  // of a fuller launcher).
+  for (const auto* factory : cores::all_cores()) {
+    const auto& info = factory->info();
+    s.cards.push_back({info.id, info.system, info.name, info.description, true});
+  }
+  s.cards.push_back({"zxspectrum", "Sinclair", "ZX Spectrum", "16K, 48K, 128K, +2, +2A and +3.", false});
+  s.cards.push_back({"amstradcpc", "Amstrad", "CPC", "464, 664, 6128 and the Plus range.", false});
+
+  if (auto ctor = s.context->CreateDataModel("launcher")) {
+    if (auto card = ctor.RegisterStruct<CoreCard>()) {
+      card.RegisterMember("id", &CoreCard::id);
+      card.RegisterMember("system", &CoreCard::system);
+      card.RegisterMember("name", &CoreCard::name);
+      card.RegisterMember("description", &CoreCard::description);
+      card.RegisterMember("available", &CoreCard::available);
+    }
+    ctor.RegisterArray<std::vector<CoreCard>>();
+    ctor.Bind("cores", &s.cards);
+    ctor.Bind("version", &s.version);
+    ctor.BindEventCallback("start", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      if (args.empty()) {
+        return;
+      }
+      const auto id = args[0].Get<Rml::String>();
+      for (const auto& card : s.cards) {
+        if (card.id == id && card.available) {
+          s.callbacks.start_core(id);
+        }
+      }
+    });
+  }
+
+  if (auto ctor = s.context->CreateDataModel("overlay")) {
+    ctor.Bind("system", &s.running_system);
+    ctor.BindEventCallback("resume", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.resume(); });
+    ctor.BindEventCallback("reset", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.reset(); });
+    ctor.BindEventCallback("launcher",
+                           [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.quit_to_launcher(); });
+    ctor.BindEventCallback("quit", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.quit(); });
+    s.overlay_model = ctor.GetModelHandle();
+  }
+
+  if (auto ctor = s.context->CreateDataModel("hud")) {
+    ctor.Bind("core", &s.running_name);
+    ctor.Bind("toast_visible", &s.toast_visible);
+    s.hud_model = ctor.GetModelHandle();
+  }
+
+  auto load = [&](const char* file) {
+    const auto path = (ui_dir / file).string();
+    Rml::ElementDocument* doc = s.context->LoadDocument(path);
+    if (doc == nullptr) {
+      throw std::runtime_error("could not load UI document " + path);
+    }
+    return doc;
+  };
+  s.hud = load("hud.rml");
+  s.launcher = load("launcher.rml");
+  s.overlay = load("overlay.rml");
+
+  show(Screen::Launcher);
+}
+
+Ui::~Ui() {
+  impl_->context = nullptr;
+  Rml::Shutdown();
+  impl_->render_interface.Shutdown();
+}
+
+void Ui::process_event(SDL_Event& event) { RmlSDL::InputEventHandler(impl_->context, impl_->window, event); }
+
+void Ui::update() {
+  auto& s = *impl_;
+  if (s.toast_visible && SDL_GetTicks() >= s.toast_until) {
+    s.toast_visible = false;
+    s.hud_model.DirtyVariable("toast_visible");
+  }
+  s.context->Update();
+}
+
+void Ui::render(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uint32_t width, std::uint32_t height) {
+  auto& s = *impl_;
+  const Rml::Vector2i size(static_cast<int>(width), static_cast<int>(height));
+  if (s.context->GetDimensions() != size) {
+    s.context->SetDimensions(size);
+  }
+  s.render_interface.BeginFrame(cmd, target, width, height);
+  s.context->Render();
+  s.render_interface.EndFrame();
+}
+
+void Ui::set_running_core(const std::string& system, const std::string& name) {
+  auto& s = *impl_;
+  s.running_system = system;
+  s.running_name = name;
+  s.overlay_model.DirtyVariable("system");
+  s.hud_model.DirtyVariable("core");
+}
+
+void Ui::show(Screen screen) {
+  auto& s = *impl_;
+  switch (screen) {
+  case Screen::Launcher:
+    s.overlay->Hide();
+    s.hud->Hide();
+    s.launcher->Show();
+    break;
+  case Screen::Running:
+    s.launcher->Hide();
+    s.overlay->Hide();
+    s.hud->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    s.toast_visible = true;
+    s.toast_until = SDL_GetTicks() + kToastMilliseconds;
+    s.hud_model.DirtyVariable("toast_visible");
+    break;
+  case Screen::Paused:
+    s.toast_visible = false;
+    s.hud_model.DirtyVariable("toast_visible");
+    s.overlay->Show(Rml::ModalFlag::Modal);
+    if (Rml::Element* panel = s.overlay->GetElementById("panel")) {
+      // Restart the entrance animation every time the overlay opens.
+      panel->SetClass("open", false);
+      s.context->Update();
+      panel->SetClass("open", true);
+    }
+    if (Rml::Element* first = s.overlay->GetElementById("first-item")) {
+      first->Focus(true);
+    }
+    break;
+  }
+}
+
+} // namespace vitrine::frontend

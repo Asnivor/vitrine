@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Vitrine contributors
+
+find_package(SDL3 CONFIG REQUIRED)
+
+add_executable(vitrine
+  app.cpp
+  app.h
+  main.cpp
+  presenter.cpp
+  presenter.h
+  ui.cpp
+  ui.h)
+
+target_link_libraries(vitrine PRIVATE
+  vitrine::host
+  vitrine::cores
+  vitrine_rmlui_sdl_gpu
+  SDL3::SDL3)
+
+# Development builds read ui/ straight from the source tree (see find_ui_dir()).
+target_compile_definitions(vitrine PRIVATE VITRINE_SOURCE_UI_DIR="${PROJECT_SOURCE_DIR}/ui")
+
+vitrine_target_defaults(vitrine)

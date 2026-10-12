@@ -1,0 +1,13 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>HUD</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<body id="hud" data-model="hud">
+  <div class="toast" data-class-visible="toast_visible">
+    <span class="toast-core">{{ core }}</span><span class="kbd">Esc</span>menu
+  </div>
+</body>
+</rml>

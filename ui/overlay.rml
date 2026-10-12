@@ -1,0 +1,24 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>Paused</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<body id="overlay" data-model="overlay">
+  <div class="scrim"/>
+  <div class="panel" id="panel">
+    <div class="panel-kicker">{{ system }}</div>
+    <div class="panel-title">Paused</div>
+
+    <div class="item" id="first-item" data-event-click="resume()">Resume<span class="hint">Esc</span></div>
+    <div class="item" data-event-click="reset()">Reset machine</div>
+    <div class="item disabled">Save state<span class="hint">phase 3</span></div>
+    <div class="item disabled">Load state<span class="hint">phase 3</span></div>
+    <div class="item disabled">Settings</div>
+    <div class="sep"/>
+    <div class="item" data-event-click="launcher()">Quit to launcher</div>
+    <div class="item danger" data-event-click="quit()">Exit Vitrine</div>
+  </div>
+</body>
+</rml>

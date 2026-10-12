@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include <SDL3/SDL.h>
+
+#include <filesystem>
+#include <functional>
+#include <memory>
+#include <string>
+
+namespace vitrine::frontend {
+
+// The RmlUi shell (plan §9.1): the launcher, the in-game overlay and the HUD. Owns RmlUi and its
+// SDL/SDL_GPU backends. It only presents and reports intent through Callbacks; it never touches
+// the emulator itself.
+class Ui {
+public:
+  struct Callbacks {
+    std::function<void(const std::string& core_id)> start_core;
+    std::function<void()> resume;
+    std::function<void()> reset;
+    std::function<void()> quit_to_launcher;
+    std::function<void()> quit;
+  };
+
+  Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& ui_dir, Callbacks callbacks);
+  ~Ui();
+  Ui(const Ui&) = delete;
+  Ui& operator=(const Ui&) = delete;
+
+  // Feeds an SDL event to RmlUi.
+  void process_event(SDL_Event& event);
+  void update();
+  // Draws the UI over whatever is already in `target`.
+  void render(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uint32_t width, std::uint32_t height);
+
+  enum class Screen { Launcher, Running, Paused };
+  void show(Screen screen);
+  // Shown in the HUD toast and the overlay header.
+  void set_running_core(const std::string& system, const std::string& name);
+
+private:
+  struct Impl;
+  std::unique_ptr<Impl> impl_;
+};
+
+} // namespace vitrine::frontend

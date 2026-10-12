@@ -17,11 +17,13 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 option(VITRINE_BUILD_TESTS "Build the test suite" ON)
+option(VITRINE_BUILD_GUI "Build the vitrine GUI (needs the vcpkg 'gui' feature)" ON)
 option(VITRINE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(VitrineTargetDefaults)
 
+add_subdirectory(external)
 add_subdirectory(src)
 
 if(VITRINE_BUILD_TESTS)

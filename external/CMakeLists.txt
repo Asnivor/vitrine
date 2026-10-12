@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Vitrine contributors
+
+# Vendored third-party code. Never apply vitrine_target_defaults() here.
+
+if(VITRINE_BUILD_GUI)
+  find_package(SDL3 CONFIG REQUIRED)
+  find_package(SDL3_image CONFIG REQUIRED)
+  find_package(RmlUi CONFIG REQUIRED)
+
+  # RmlUi's SDL3 platform layer and SDL_GPU renderer (MIT, RmlUi 6.3 Backends/).
+  add_library(vitrine_rmlui_sdl_gpu STATIC
+    rmlui_sdl_gpu/RmlUi_Platform_SDL.cpp
+    rmlui_sdl_gpu/RmlUi_Platform_SDL.h
+    rmlui_sdl_gpu/RmlUi_Renderer_SDL_GPU.cpp
+    rmlui_sdl_gpu/RmlUi_Renderer_SDL_GPU.h)
+  target_include_directories(vitrine_rmlui_sdl_gpu PUBLIC rmlui_sdl_gpu)
+  target_compile_definitions(vitrine_rmlui_sdl_gpu PUBLIC RMLUI_SDL_VERSION_MAJOR=3)
+  target_link_libraries(vitrine_rmlui_sdl_gpu PUBLIC RmlUi::RmlUi SDL3::SDL3 PRIVATE SDL3_image::SDL3_image)
+endif()

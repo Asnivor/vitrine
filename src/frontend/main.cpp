@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "frontend/app.h"
+
+#include <SDL3/SDL_main.h>
+
+#include <charconv>
+#include <exception>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+
+namespace {
+
+// Options for development and automated screenshots:
+//   --core <id>       start that core directly instead of showing the launcher
+//   --pause-at <N>    open the pause overlay once the machine reaches frame N
+vitrine::frontend::App::Options parse_options(int argc, char** argv) {
+  vitrine::frontend::App::Options options;
+  for (int i = 1; i < argc; ++i) {
+    const std::string_view arg = argv[i];
+    if (i + 1 >= argc) {
+      throw std::runtime_error("option " + std::string(arg) + " needs a value");
+    }
+    const std::string_view value = argv[++i];
+    if (arg == "--core") {
+      options.core = value;
+    } else if (arg == "--pause-at") {
+      std::uint64_t n = 0;
+      const auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), n);
+      if (ec != std::errc{} || ptr != value.data() + value.size()) {
+        throw std::runtime_error("--pause-at expects a frame number");
+      }
+      options.pause_at = n;
+    } else {
+      throw std::runtime_error("unknown option " + std::string(arg));
+    }
+  }
+  return options;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+  try {
+    vitrine::frontend::App app(parse_options(argc, argv));
+    return app.run();
+  } catch (const std::exception& e) {
+    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Vitrine: %s", e.what());
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Vitrine", e.what(), nullptr);
+    return 1;
+  }
+}

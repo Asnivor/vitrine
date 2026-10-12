@@ -1,0 +1,251 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Vitrine contributors */
+
+/* RmlUi has no user-agent stylesheet: every element needs an explicit display. */
+body, div, p, h1, h2 { display: block; }
+span { display: inline; }
+
+/* ---- design tokens (kept here as comments; RCSS has no variables) -----------------------------
+   background   #0b0e14 -> #161b26     surface  #171d2a   surface-hi #202839
+   border       #283044                text     #e8ecf3   muted      #8b95a7   faint #566074
+   accent       #5b8cff                danger   #ff6b6b
+   radius       14dp cards, 10dp items, 18dp panels
+--------------------------------------------------------------------------------------------- */
+
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  font-family: Inter;
+  font-weight: 400;
+  font-size: 15dp;
+  color: #e8ecf3;
+}
+
+/* ---- launcher ------------------------------------------------------------------------------ */
+
+#launcher {
+  nav: auto;  /* arrow keys move focus into the cards from the document itself */
+  decorator: vertical-gradient(#161b26 #0b0e14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand { text-align: center; }
+
+.wordmark {
+  font-family: "Inter Display";
+  font-weight: 700;
+  font-size: 68dp;
+  color: #ffffff;
+}
+
+.wordmark span { color: #5b8cff; }
+
+.tagline {
+  margin-top: 6dp;
+  font-size: 17dp;
+  color: #8b95a7;
+}
+
+.cards {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 44dp;
+  max-width: 900dp;
+}
+
+.card {
+  width: 250dp;
+  height: 168dp;
+  margin: 10dp;
+  padding: 22dp 22dp;
+  box-sizing: border-box;
+  background-color: #171d2a;
+  border: 1dp #283044;
+  border-radius: 14dp;
+  tab-index: auto;
+  nav: auto;
+  cursor: pointer;
+  transition: transform background-color border-color 0.18s cubic-out;
+}
+
+.card:hover, .card:focus {
+  background-color: #202839;
+  border-color: #5b8cff;
+  transform: translateY(-4dp);
+}
+
+.card:active { transform: translateY(-1dp); }
+
+.card-system {
+  font-size: 12dp;
+  font-weight: 600;
+  color: #5b8cff;
+}
+
+.card-name {
+  margin-top: 6dp;
+  font-size: 22dp;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.card-desc {
+  margin-top: 10dp;
+  font-size: 13dp;
+  line-height: 19dp;
+  color: #8b95a7;
+}
+
+.card.unavailable { cursor: unavailable; }
+.card.unavailable .card-name, .card.unavailable .card-system { color: #566074; }
+.card.unavailable:hover, .card.unavailable:focus {
+  background-color: #171d2a;
+  border-color: #283044;
+  transform: none;
+}
+
+.badge {
+  margin-top: 12dp;
+  display: inline-block;
+  padding: 3dp 9dp;
+  border-radius: 9dp;
+  background-color: #222a3b;
+  font-size: 11dp;
+  font-weight: 600;
+  color: #8b95a7;
+}
+
+.footer {
+  margin-top: 48dp;
+  font-size: 12dp;
+  color: #566074;
+}
+
+/* ---- in-game overlay ------------------------------------------------------------------------ */
+
+#overlay {
+  nav: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scrim {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  background-color: #05070bc8;
+}
+
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(10dp) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0dp) scale(1); }
+}
+
+.panel {
+  position: relative;  /* positioned, so it paints above the absolutely-positioned scrim */
+  width: 340dp;
+  padding: 26dp 18dp 18dp 18dp;
+  box-sizing: border-box;
+  background-color: #141a26f2;
+  border: 1dp #2b3449;
+  border-radius: 18dp;
+}
+
+.panel.open { animation: 0.2s cubic-out panel-in; }
+
+.panel-kicker {
+  padding: 0 10dp;
+  font-size: 12dp;
+  font-weight: 600;
+  color: #5b8cff;
+}
+
+.panel-title {
+  padding: 0 10dp;
+  margin-top: 2dp;
+  margin-bottom: 16dp;
+  font-family: "Inter Display";
+  font-weight: 700;
+  font-size: 30dp;
+  color: #ffffff;
+}
+
+.item {
+  padding: 11dp 12dp;
+  border-radius: 10dp;
+  font-weight: 500;
+  color: #d5dbe6;
+  tab-index: auto;
+  nav: vertical;
+  cursor: pointer;
+  transition: background-color color 0.12s linear-in-out;
+}
+
+.item:hover, .item:focus {
+  background-color: #5b8cff;
+  color: #ffffff;
+}
+
+.item .hint {
+  float: right;
+  font-size: 12dp;
+  font-weight: 500;
+  color: #7f8aa0;
+}
+
+.item:hover .hint, .item:focus .hint { color: #dfe7ff; }
+
+.item.disabled {
+  color: #566074;
+  tab-index: none;
+  cursor: unavailable;
+}
+
+.item.disabled:hover { background-color: transparent; color: #566074; }
+
+.item.danger { color: #ff8a8a; }
+.item.danger:hover, .item.danger:focus { background-color: #ff6b6b; color: #ffffff; }
+
+.sep {
+  height: 1dp;
+  margin: 8dp 10dp;
+  background-color: #283044;
+}
+
+/* ---- HUD ------------------------------------------------------------------------------------ */
+
+#hud { pointer-events: none; }
+
+.toast {
+  position: absolute;
+  top: 18dp;
+  left: 18dp;
+  padding: 9dp 14dp;
+  border-radius: 10dp;
+  background-color: #0b0e14d0;
+  border: 1dp #283044;
+  font-size: 13dp;
+  color: #d5dbe6;
+  opacity: 0;
+  transition: opacity 0.5s cubic-in-out;
+}
+
+.toast.visible { opacity: 1; }
+
+.toast-core { font-weight: 600; color: #ffffff; }
+
+.kbd {
+  padding: 1dp 6dp;
+  margin: 0 3dp 0 10dp;
+  border-radius: 5dp;
+  background-color: #283044;
+  font-size: 12dp;
+  font-weight: 600;
+  color: #ffffff;
+}
