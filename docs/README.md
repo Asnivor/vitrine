@@ -28,4 +28,5 @@ into that repo and will drift.
 | 2 | 2026-10-12 | The Z80 is **Vitrine's own C++ rewrite of AIHawk's managed `Z80AOpt`**, keeping its accuracy fixes. MSXHawk's `Z80A.cpp` is not used. |
 | 3 | 2026-10-12 | **No TAS functionality.** Savestates, rewind and movie recording are in scope, because they reproduce a play session for longplays. TAStudio-style tooling is out of scope. |
 
+| 5 | 2026-10-12 | Movies get a Vitrine-specific file extension, not `.bk2` (`.vtm` proposed; confirm at phase 4). Shared components are laid out by function, then component, one folder each (plan §16, phase 7). |
 | 4 | 2026-10-12 | D1–D9 resolved. 48 kHz audio; in-window UI (RmlUi shell plus ImGui tools, subject to a spike); media inserted after boot with `Media.txt`; `.bk2` structure-compatible; SDL_GPU only; BizHawk-like Lua names; single main thread; firmware manager with ROMs shipped as files rather than embedded; vcpkg. Details in [implementation-plan.md §18](implementation-plan.md#18-decisions-resolved-2026-10-12). |

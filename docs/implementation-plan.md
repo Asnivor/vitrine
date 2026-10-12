@@ -426,6 +426,11 @@ Port the `ZwinderBuffer` design wholesale. It is simple and proven.
 
 ### 8.3 Movies
 
+**File extension (user decision, 2026-10-12).** Vitrine movies do **not** use `.bk2`. A
+Vitrine-specific extension makes it obvious the file is not a BizHawk movie and won't play in
+BizHawk. The working proposal is **`.vtm`** (Vitrine movie), to be confirmed at phase 4. The
+contents keep the BizHawk-structured layout described below.
+
 **Purpose.** A movie records a play session from power-on, or from an anchor savestate, so it can be
 replayed exactly. The main use is re-encoding a longplay at any later time and with any settings.
 The workflow to support:
@@ -803,6 +808,24 @@ come after, once AIHawk's ZX and CPC are ready.
 | 8 | Debug tools | Memory viewer, registers/disassembly/step/breakpoints, trace logger, media panel | — |
 | 9 | Platform polish | macOS build, packaging (zip / AppImage / app bundle), CI | — |
 | — | *Then* | **ZX Spectrum port**, then **Amstrad CPC port**, each with a differential harness against AIHawk via shared input logs (§8.3) | (separate plans) |
+
+**Source layout for phase 7 (user decision, 2026-10-12).** Shared components are organised by
+**function, then component, one folder per component**, never MAME-style with every component of a
+type in a single folder. Each component's folder holds its sources, its own tests and a README that
+records where it was ported from:
+
+```
+src/devices/
+  cpu/z80/                         z80.h, z80_ops.cpp, z80_disasm.cpp, ...
+  sound/blip/  sound/beeper/  sound/ay3891x/  sound/mixer/  sound/dc_filter/
+  storage/tape/deck/               transport, pulse blocks, EAR signal
+  storage/tape/formats/tzx/  .../tap/  .../pzx/  .../csw/  .../wav/
+  storage/floppy/flux/             FluxDisk, MFM tracks
+  storage/floppy/drives/           EME-150/156, 3.5" profiles
+  storage/floppy/controllers/upd765/  .../wd1793/
+  storage/floppy/formats/dsk/  .../ipf/  .../hfe/  .../scp/  ...
+  storage/floppy/protection/
+```
 
 **Timing note for phase 7.** Its sub-parts track AIHawk's stability. The Z80 (`Z80AOpt`) is mature
 and can go first. Tape and floppy should be ported from a pinned AIHawk commit, recorded in

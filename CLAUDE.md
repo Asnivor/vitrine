@@ -95,6 +95,14 @@ Movies depend on this.
   ordering. Movie input logs must stay exchangeable with AIHawk for differential testing.
 - Every core gets a determinism test: save at N/2, run to N, reload, replay, compare frame hashes.
 
+**Shared components layout**
+- `src/devices/` is organised by **function, then component, one folder per component**, e.g.
+  `devices/sound/ay3891x/` and `devices/storage/floppy/controllers/upd765/` (see plan §16, phase 7).
+- **Never** put every component of a type in one flat folder, MAME-style.
+- Each component folder holds its sources, tests and a README recording where it was ported from.
+
+**Movies** use a Vitrine-specific extension, never `.bk2` (`.vtm` is proposed; confirm at phase 4).
+
 **Firmware**
 - Cores *declare* their firmware (id, known SHA-1s, status) and the host's firmware manager resolves
   it.

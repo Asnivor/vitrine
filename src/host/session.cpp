@@ -25,6 +25,15 @@ Session::Session(const emu::CoreFactory& factory, emu::SettingsValues sync_setti
 }
 
 emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags flags) {
+  if (rewinder_) {
+    const auto frame = core_->counters().frame;
+    if (rewinder_->should_capture(frame)) {
+      capture_buffer_.clear();
+      auto ar = emu::StateArchive::writer(capture_buffer_);
+      sync_with_header(ar);
+      rewinder_->capture(frame, capture_buffer_);
+    }
+  }
   const auto result = core_->run_frame(input, flags);
   last_lagged_ = result.lagged;
   return result;
@@ -67,6 +76,31 @@ void Session::sync_with_header(emu::StateArchive& ar) {
 }
 
 void Session::load_state(std::span<const std::byte> state) {
+  load_state_keep_rewind(state);
+  if (rewinder_) {
+    rewinder_->clear();
+  }
+}
+
+void Session::enable_rewind(const RewindConfig& config) { rewinder_.emplace(config); }
+
+bool Session::rewind_step() {
+  if (!rewinder_) {
+    return false;
+  }
+  const auto current = core_->counters().frame;
+  if (current < 2) {
+    return false;
+  }
+  const auto state = rewinder_->newest_before(current - 1);
+  if (state.empty()) {
+    return false;
+  }
+  load_state_keep_rewind(state);
+  return true;
+}
+
+void Session::load_state_keep_rewind(std::span<const std::byte> state) {
   // A failed load can leave a core half-written (and the header check runs after last_lagged_ is
   // read), so keep a known-good copy and restore it on any failure.
   const auto backup = save_state();

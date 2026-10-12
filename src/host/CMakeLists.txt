@@ -2,6 +2,8 @@
 # Copyright (C) 2026 Vitrine contributors
 
 find_package(nlohmann_json CONFIG REQUIRED)
+find_package(zstd CONFIG REQUIRED)
+find_package(miniz CONFIG REQUIRED)
 
 add_library(vitrine_host STATIC
   audio_rate_controller.cpp
@@ -18,12 +20,18 @@ add_library(vitrine_host STATIC
   input_generator.h
   runner.cpp
   runner.h
+  rewind/rewinder.cpp
+  rewind/rewinder.h
   session.cpp
-  session.h)
+  session.h
+  state/codec.cpp
+  state/codec.h
+  state/savestate_file.cpp
+  state/savestate_file.h)
 add_library(vitrine::host ALIAS vitrine_host)
 
 target_link_libraries(vitrine_host
   PUBLIC vitrine::emu
-  PRIVATE nlohmann_json::nlohmann_json)
+  PRIVATE nlohmann_json::nlohmann_json $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static> miniz::miniz)
 
 vitrine_target_defaults(vitrine_host)
