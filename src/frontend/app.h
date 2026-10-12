@@ -37,6 +37,9 @@ public:
     std::optional<std::uint64_t> pause_at;  // open the pause overlay after this many frames
     std::string pause_screen;               // with pause_at: "settings" opens the settings screen
     std::filesystem::path lua_script;       // run this Lua script alongside the machine
+    std::string choose_core;                // open the launcher's model picker for this core
+    std::filesystem::path capture;          // save the window's picture here, then exit
+    std::uint64_t capture_at_ms = 3000;     // ...this long after start
   };
 
   explicit App(Options options = {});
@@ -87,10 +90,17 @@ private:
   void save_movie();
   void update_movie();
   void record_video();
+  // The launcher's card: a core with models opens the model picker, others start at once.
+  void choose_core(const std::string& core_id);
+  void start_model(const std::string& core_id, const std::string& model);
   void stop_video();
   // While recording video every frame is rendered with sound and handed to the dumper.
   [[nodiscard]] emu::RunFlags frame_flags(bool render, bool audio) const;
   void dump_frame();
+  // Renders the frame again into an offscreen texture and saves it as a PNG (dev captures).
+  void capture_window(SDL_GPUTexture* swapchain_format_source, Uint32 w, Uint32 h);
+  Uint64 start_ns_ = 0;
+  bool captured_ = false;
   [[nodiscard]] std::filesystem::path data_dir(std::string_view key, std::string_view fallback) const;
   void open_settings();
   void process_capture(const host::HostInput& raw);

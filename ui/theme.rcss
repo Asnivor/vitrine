@@ -102,6 +102,40 @@ body {
   color: #8b95a7;
 }
 
+.models-scrim {
+  position: absolute;
+  left: 0; top: 0; right: 0; bottom: 0;
+  background-color: #0b0e14c0;
+}
+.models {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 380dp;
+  margin-left: -190dp;
+  transform: translateY(-50%);
+  padding: 26dp 22dp 18dp 22dp;
+  box-sizing: border-box;
+  background-color: #141a26;
+  border: 1dp #2b3449;
+  border-radius: 18dp;
+}
+.model {
+  display: block;
+  padding: 11dp 14dp;
+  margin-top: 4dp;
+  border-radius: 10dp;
+  font-size: 15dp;
+  color: #e8ecf3;
+  cursor: pointer;
+  tab-index: auto;
+}
+.model:hover, .model:focus { background-color: #5b8cff; color: #ffffff; }
+.model.last { border: 1dp #5b8cff; }
+.model .hint { float: right; font-size: 12dp; color: #8b95a7; }
+.model:hover .hint { color: #e8ecf3; }
+.model.back { margin-top: 12dp; color: #8b95a7; }
+
 .card.unavailable { cursor: unavailable; }
 .card.unavailable .card-name, .card.unavailable .card-system { color: #566074; }
 .card.unavailable:hover, .card.unavailable:focus {

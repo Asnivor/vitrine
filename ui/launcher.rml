@@ -22,6 +22,16 @@
     </div>
   </div>
 
+  <div class="models-scrim" data-if="choosing" data-event-click="cancel_models()"/>
+  <div class="models" data-if="choosing">
+    <div class="panel-kicker">{{ choosing_name }}</div>
+    <div class="panel-title">{{ choosing_system }}</div>
+    <div class="model" data-for="m : models" data-class-last="m.last" data-event-click="pick(m.value)">
+      {{ m.label }}<span class="hint" data-if="m.last">last used</span>
+    </div>
+    <div class="model back" data-event-click="cancel_models()">Back</div>
+  </div>
+
   <div class="footer">Vitrine {{ version }}  ·  GPL-3.0-or-later</div>
 </body>
 </rml>

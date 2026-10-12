@@ -20,6 +20,9 @@ namespace {
 //   --lua <script.lua>   run a Lua script alongside the machine (client.exit() closes Vitrine)
 //   --pause-screen settings[:<tab>] | view | states:save | states:load
 //                     ...and open that screen over the pause menu
+//   --choose-core <id>   open the launcher's model picker for that core
+//   --capture <file.png> save the window's own rendering (no screen grab needed), then exit
+//   --capture-at <ms>    ...this long after start (default 3000)
 vitrine::frontend::App::Options parse_options(int argc, char** argv) {
   vitrine::frontend::App::Options options;
   for (int i = 1; i < argc; ++i) {
@@ -32,6 +35,17 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
       options.core = value;
     } else if (arg == "--lua") {
       options.lua_script = vitrine::frontend::path_from_utf8(std::string(value).c_str());
+    } else if (arg == "--choose-core") {
+      options.choose_core = value;
+    } else if (arg == "--capture") {
+      options.capture = vitrine::frontend::path_from_utf8(std::string(value).c_str());
+    } else if (arg == "--capture-at") {
+      std::uint64_t n = 0;
+      const auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), n);
+      if (ec != std::errc{} || ptr != value.data() + value.size()) {
+        throw std::runtime_error("--capture-at expects milliseconds");
+      }
+      options.capture_at_ms = n;
     } else if (arg == "--pause-screen") {
       options.pause_screen = value;
     } else if (arg == "--pause-at") {

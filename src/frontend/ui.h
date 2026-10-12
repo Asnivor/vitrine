@@ -23,6 +23,8 @@ class Ui {
 public:
   struct Callbacks {
     std::function<void(const std::string& core_id)> start_core;
+    // A model chosen in the launcher's model picker.
+    std::function<void(const std::string& core_id, const std::string& model)> start_model;
     std::function<void()> resume;
     std::function<void()> reset;
     std::function<void()> quit_to_launcher;
@@ -58,6 +60,15 @@ public:
   void show(Screen screen);
   // Shown in the HUD toast and the overlay header.
   void set_running_core(const std::string& system, const std::string& name);
+  // The launcher's model picker: the models of a core, the last-used one highlighted.
+  struct ModelChoice {
+    std::string value;
+    std::string label;
+  };
+  void show_models(const std::string& core_id, const std::string& system, const std::string& name,
+                   const std::vector<ModelChoice>& models, const std::string& last);
+  void hide_models();
+  [[nodiscard]] bool models_open() const;
   // Briefly shows the "<core> · F12 menu" hint.
   void show_toast();
   // The key shown in that hint.

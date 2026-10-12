@@ -5,6 +5,7 @@
 
 #include "cores/registry.h"
 #include "host/movie/movie.h"
+#include "host/state/codec.h"
 #include "host/state/savestate_file.h"
 
 #include <SDL3_image/SDL_image.h>
@@ -257,7 +258,8 @@ App::App(Options options)
   dialogs_ = std::make_unique<FileDialogs>(window_);
   ui_ = std::make_unique<Ui>(window_, device_, find_ui_dir(),
                              Ui::Callbacks{
-                                 [this](const std::string& id) { start_core(id); },
+                                 [this](const std::string& id) { choose_core(id); },
+                                 [this](const std::string& id, const std::string& model) { start_model(id, model); },
                                  [this] { set_state(State::Running); },
                                  [this] {
                                    if (session_) {
@@ -371,6 +373,9 @@ App::App(Options options)
     }
     start_core(options_.core);
   }
+  if (!options_.choose_core.empty()) {
+    choose_core(options_.choose_core);
+  }
 }
 
 App::~App() {
@@ -430,6 +435,7 @@ void App::save_config() {
 
 int App::run() {
   last_ticks_ns_ = SDL_GetTicksNS();
+  start_ns_ = last_ticks_ns_;
   while (running_) {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
@@ -492,6 +498,10 @@ void App::handle_event(SDL_Event& event) {
   }
   // Escape is the machine's while it runs (CPC ESC, Spectrum BREAK mappings). In menus it backs out.
   if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE && !event.key.repeat && !capture_) {
+    if (state_ == State::Launcher && ui_->models_open()) {
+      ui_->hide_models();
+      return;
+    }
     if (ui_->sub_screen_open()) {
       ui_->show(Ui::Screen::Paused);
       return;
@@ -744,6 +754,50 @@ void App::open_states(StatesScreen::Mode mode) {
     slots.push_back(std::move(slot));
   }
   ui_->states().open(mode, std::move(slots), current_slot_);
+}
+
+namespace {
+
+// The sync setting that picks a machine's model, by convention "machine" or "model".
+const emu::SettingField* model_field(const emu::CoreFactory& f) {
+  for (const auto& field : f.sync_schema().fields()) {
+    if ((field.key == "machine" || field.key == "model") && field.type == emu::SettingType::Enum) {
+      return &field;
+    }
+  }
+  return nullptr;
+}
+
+} // namespace
+
+void App::choose_core(const std::string& core_id) {
+  const auto* factory = cores::find_core(core_id);
+  const auto* field = factory != nullptr ? model_field(*factory) : nullptr;
+  if (field == nullptr) {
+    start_core(core_id);
+    return;
+  }
+  std::vector<std::string> problems;
+  const auto sync = config_.get_settings(core_path(core_id, "sync"), factory->sync_schema(), &problems);
+  std::vector<Ui::ModelChoice> models;
+  for (const auto& o : field->options) {
+    models.push_back({o.value, o.label});
+  }
+  ui_->show_models(core_id, factory->info().system, factory->info().name, models, sync.get_string(field->key));
+}
+
+void App::start_model(const std::string& core_id, const std::string& model) {
+  const auto* factory = cores::find_core(core_id);
+  const auto* field = factory != nullptr ? model_field(*factory) : nullptr;
+  if (field == nullptr) {
+    return;
+  }
+  std::vector<std::string> problems;
+  auto sync = config_.get_settings(core_path(core_id, "sync"), factory->sync_schema(), &problems);
+  sync.set(field->key, model);
+  // Remember the choice: it is highlighted next time, and the next quick start uses it.
+  config_.set_settings(core_path(core_id, "sync"), sync);
+  start_core(core_id);
 }
 
 void App::start_core(const std::string& core_id, std::optional<emu::SettingsValues> sync_override) {
@@ -1581,6 +1635,70 @@ void App::render() {
   presenter_->draw(cmd, swapchain, w, h, mode);
   ui_->render(cmd, swapchain, w, h);
   SDL_SubmitGPUCommandBuffer(cmd);
+
+  if (!options_.capture.empty() && !captured_ && SDL_GetTicksNS() - start_ns_ >= options_.capture_at_ms * 1'000'000) {
+    captured_ = true;
+    capture_window(swapchain, w, h);
+    running_ = false;
+  }
+}
+
+void App::capture_window(SDL_GPUTexture*, Uint32 w, Uint32 h) {
+  // The same drawing into a texture we can read back (a swapchain image may not be copyable).
+  SDL_GPUTextureCreateInfo info{};
+  info.type = SDL_GPU_TEXTURETYPE_2D;
+  info.format = SDL_GetGPUSwapchainTextureFormat(device_, window_);
+  info.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
+  info.width = w;
+  info.height = h;
+  info.layer_count_or_depth = 1;
+  info.num_levels = 1;
+  SDL_GPUTexture* target = SDL_CreateGPUTexture(device_, &info);
+  SDL_GPUTransferBufferCreateInfo tinfo{};
+  tinfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
+  tinfo.size = w * h * 4;
+  SDL_GPUTransferBuffer* buffer = SDL_CreateGPUTransferBuffer(device_, &tinfo);
+  if (target == nullptr || buffer == nullptr) {
+    SDL_Log("Vitrine: capture failed: %s", SDL_GetError());
+    return;
+  }
+  SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(device_);
+  Presenter::Mode mode = Presenter::Mode::Clear;
+  if (session_ && state_ != State::Launcher) {
+    mode = state_ == State::Menu ? Presenter::Mode::Frosted : Presenter::Mode::Picture;
+  }
+  presenter_->draw(cmd, target, w, h, mode);
+  ui_->render(cmd, target, w, h);
+  SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
+  SDL_GPUTextureRegion src{};
+  src.texture = target;
+  src.w = w;
+  src.h = h;
+  src.d = 1;
+  SDL_GPUTextureTransferInfo dst{};
+  dst.transfer_buffer = buffer;
+  SDL_DownloadFromGPUTexture(copy, &src, &dst);
+  SDL_EndGPUCopyPass(copy);
+  SDL_GPUFence* fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
+  SDL_WaitForGPUFences(device_, true, &fence, 1);
+  SDL_ReleaseGPUFence(device_, fence);
+  const auto* bytes = static_cast<const std::uint8_t*>(SDL_MapGPUTransferBuffer(device_, buffer, false));
+  std::vector<std::uint32_t> pixels(static_cast<std::size_t>(w) * h);
+  const bool bgra = info.format == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM || info.format == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM_SRGB;
+  for (std::size_t i = 0; i < pixels.size(); ++i) {
+    const auto* p = bytes + i * 4;
+    const std::uint32_t r = bgra ? p[2] : p[0], g = p[1], b = bgra ? p[0] : p[2];
+    pixels[i] = 0xFF000000u | (r << 16) | (g << 8) | b;
+  }
+  SDL_UnmapGPUTransferBuffer(device_, buffer);
+  SDL_ReleaseGPUTransferBuffer(device_, buffer);
+  SDL_ReleaseGPUTexture(device_, target);
+  const emu::VideoView view{pixels.data(), static_cast<int>(w), static_cast<int>(h), static_cast<int>(w),
+                            static_cast<int>(w), static_cast<int>(h)};
+  const auto png = host::encode_png(view);
+  std::ofstream out(options_.capture, std::ios::binary);
+  out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+  SDL_Log("Vitrine: captured %s", options_.capture.string().c_str());
 }
 
 } // namespace vitrine::frontend

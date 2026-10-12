@@ -21,6 +21,12 @@ constexpr Uint64 kToastMilliseconds = 3000;
 constexpr Uint64 kNoticeMilliseconds = 3500;
 constexpr Uint64 kMenuButtonMilliseconds = 2500;
 
+struct ModelRow {
+  Rml::String value;
+  Rml::String label;
+  bool last = false;
+};
+
 struct CoreCard {
   Rml::String id;
   Rml::String system;
@@ -47,6 +53,12 @@ struct Ui::Impl {
 
   // data models
   std::vector<CoreCard> cards;
+  std::vector<ModelRow> models;
+  bool choosing = false;
+  Rml::String choosing_core;
+  Rml::String choosing_system;
+  Rml::String choosing_name;
+  Rml::DataModelHandle launcher_model;
   Rml::String version = version::kString;
   Rml::String running_system;
   Rml::String running_name;
@@ -105,10 +117,10 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   // of a fuller launcher).
   for (const auto* factory : cores::all_cores()) {
     const auto& info = factory->info();
-    s.cards.push_back({info.id, info.system, info.name, info.description, true});
+    // the core's name as the kicker, the system it emulates as the title
+    s.cards.push_back({info.id, info.name, info.system, info.description, true});
   }
-  s.cards.push_back({"zxspectrum", "Sinclair", "ZX Spectrum", "16K, 48K, 128K, +2, +2A and +3.", false});
-  s.cards.push_back({"amstradcpc", "Amstrad", "CPC", "464, 664, 6128 and the Plus range.", false});
+  s.cards.push_back({"amstradcpc", "CPCHawk", "Amstrad CPC", "464, 664, 6128 and the Plus range.", false});
 
   if (auto ctor = s.context->CreateDataModel("launcher")) {
     if (auto card = ctor.RegisterStruct<CoreCard>()) {
@@ -121,6 +133,31 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.RegisterArray<std::vector<CoreCard>>();
     ctor.Bind("cores", &s.cards);
     ctor.Bind("version", &s.version);
+    if (auto row = ctor.RegisterStruct<ModelRow>()) {
+      row.RegisterMember("value", &ModelRow::value);
+      row.RegisterMember("label", &ModelRow::label);
+      row.RegisterMember("last", &ModelRow::last);
+    }
+    ctor.RegisterArray<std::vector<ModelRow>>();
+    ctor.Bind("models", &s.models);
+    ctor.Bind("choosing", &s.choosing);
+    ctor.Bind("choosing_system", &s.choosing_system);
+    ctor.Bind("choosing_name", &s.choosing_name);
+    ctor.BindEventCallback("pick", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      if (args.empty()) {
+        return;
+      }
+      const std::string core = s.choosing_core;
+      const auto model = args[0].Get<Rml::String>();
+      s.choosing = false;
+      s.launcher_model.DirtyVariable("choosing");
+      s.callbacks.start_model(core, model);
+    });
+    ctor.BindEventCallback("cancel_models", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.choosing = false;
+      s.launcher_model.DirtyVariable("choosing");
+    });
+    s.launcher_model = ctor.GetModelHandle();
     ctor.BindEventCallback("start", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
       if (args.empty()) {
         return;
@@ -297,6 +334,33 @@ void Ui::set_movie_badge(const std::string& text, bool recording) {
     s.hud_model.DirtyVariable("movie_recording");
   }
 }
+
+void Ui::show_models(const std::string& core_id, const std::string& system, const std::string& name,
+                     const std::vector<ModelChoice>& models, const std::string& last) {
+  auto& s = *impl_;
+  s.models.clear();
+  for (const auto& m : models) {
+    s.models.push_back({m.value, m.label, m.value == last});
+  }
+  s.choosing_core = core_id;
+  s.choosing_system = system;
+  s.choosing_name = name;
+  s.choosing = true;
+  s.launcher_model.DirtyVariable("models");
+  s.launcher_model.DirtyVariable("choosing");
+  s.launcher_model.DirtyVariable("choosing_system");
+  s.launcher_model.DirtyVariable("choosing_name");
+}
+
+void Ui::hide_models() {
+  auto& s = *impl_;
+  if (s.choosing) {
+    s.choosing = false;
+    s.launcher_model.DirtyVariable("choosing");
+  }
+}
+
+bool Ui::models_open() const { return impl_->choosing; }
 
 void Ui::set_menu_key(const std::string& key) {
   auto& s = *impl_;
