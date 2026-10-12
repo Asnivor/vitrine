@@ -1,0 +1,30 @@
+# Vitrine documentation
+
+All working documents for the project live here. **When you add a document, add it to this index.**
+
+| Document | Contents |
+|---|---|
+| [implementation-plan.md](implementation-plan.md) | The architecture and phased plan for the base application. **Start here.** |
+| [licensing.md](licensing.md) | GPL-3.0-or-later policy, the compatibility table, and how to record borrowed code |
+
+## Research (AIHawk survey, 2026-10-12)
+
+These notes were written from a read-only survey of `D:\Repos\AIHawk`. The `file:line` anchors point
+into that repo and will drift.
+
+| Document | Contents |
+|---|---|
+| [research/aihawk-core-contract-and-shared-components.md](research/aihawk-core-contract-and-shared-components.md) | `IEmulator` and services, settings, states, controllers; the shared Z80/AY/tape/floppy components; MSXHawk native pattern |
+| [research/aihawk-frontend-av-input-loop.md](research/aihawk-frontend-av-input-loop.md) | Graphics filter chain, sound output and rate control, input adapter chain, main loop and throttle, config and firmware |
+| [research/aihawk-movies-savestates-rewind.md](research/aihawk-movies-savestates-rewind.md) | `.bk2` format, movie state machine, savestate container, Zwinder rewind, determinism rules |
+| [research/aihawk-remote-control-and-testing.md](research/aihawk-remote-control-and-testing.md) | Lua, ApiHawk, IPC, CLI flags, how AIHawk actually tests, what a remote interface needs |
+
+## Decisions log
+
+| # | Date | Decision |
+|---|---|---|
+| 1 | 2026-10-12 | Licence: **GPL-3.0-or-later** |
+| 2 | 2026-10-12 | The Z80 is **Vitrine's own C++ rewrite of AIHawk's managed `Z80AOpt`**, keeping its accuracy fixes. MSXHawk's `Z80A.cpp` is not used. |
+| 3 | 2026-10-12 | **No TAS functionality.** Savestates, rewind and movie recording are in scope, because they reproduce a play session for longplays. TAStudio-style tooling is out of scope. |
+
+| 4 | 2026-10-12 | D1–D9 resolved. 48 kHz audio; in-window UI (RmlUi shell plus ImGui tools, subject to a spike); media inserted after boot with `Media.txt`; `.bk2` structure-compatible; SDL_GPU only; BizHawk-like Lua names; single main thread; firmware manager with ROMs shipped as files rather than embedded; vcpkg. Details in [implementation-plan.md §18](implementation-plan.md#18-decisions-resolved-2026-10-12). |

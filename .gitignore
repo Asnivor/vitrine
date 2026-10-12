@@ -1,0 +1,32 @@
+# build output
+/build/
+/out/
+/install/
+CMakeUserPresets.json
+vcpkg_installed/
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+*.user
+
+# local test data — commercial media and system ROMs must never be committed
+/tests/data/local/
+*.tzx
+*.tap
+*.dsk
+*.cdt
+*.ipf
+*.scp
+*.hfe
+*.sna
+*.z80
+*.rom
+!/tests/data/public/**
+
+# run artefacts
+*.bk2
+*.State
+*.bak
+/runs/
