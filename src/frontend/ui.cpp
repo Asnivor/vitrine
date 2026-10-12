@@ -49,6 +49,7 @@ struct Ui::Impl {
   Rml::String running_system;
   Rml::String running_name;
   bool toast_visible = false;
+  Rml::String status;
   Uint64 toast_until = 0;
   Rml::DataModelHandle overlay_model;
   Rml::DataModelHandle hud_model;
@@ -129,6 +130,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   if (auto ctor = s.context->CreateDataModel("hud")) {
     ctor.Bind("core", &s.running_name);
     ctor.Bind("toast_visible", &s.toast_visible);
+    ctor.Bind("status", &s.status);
     s.hud_model = ctor.GetModelHandle();
   }
 
@@ -183,6 +185,21 @@ void Ui::set_running_core(const std::string& system, const std::string& name) {
   s.hud_model.DirtyVariable("core");
 }
 
+void Ui::show_toast() {
+  auto& s = *impl_;
+  s.toast_visible = true;
+  s.toast_until = SDL_GetTicks() + kToastMilliseconds;
+  s.hud_model.DirtyVariable("toast_visible");
+}
+
+void Ui::set_status(const std::string& text) {
+  auto& s = *impl_;
+  if (s.status != text) {
+    s.status = text;
+    s.hud_model.DirtyVariable("status");
+  }
+}
+
 void Ui::show(Screen screen) {
   auto& s = *impl_;
   switch (screen) {
@@ -195,9 +212,6 @@ void Ui::show(Screen screen) {
     s.launcher->Hide();
     s.overlay->Hide();
     s.hud->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
-    s.toast_visible = true;
-    s.toast_until = SDL_GetTicks() + kToastMilliseconds;
-    s.hud_model.DirtyVariable("toast_visible");
     break;
   case Screen::Paused:
     s.toast_visible = false;

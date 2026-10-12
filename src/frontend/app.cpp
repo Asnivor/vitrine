@@ -5,6 +5,7 @@
 
 #include "cores/registry.h"
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <stdexcept>
@@ -19,6 +20,10 @@ namespace vitrine::frontend {
 namespace {
 
 constexpr int kMaxCatchUpFrames = 3;
+constexpr double kFastForwardSpeed = 4.0;
+constexpr int kMaxFastForwardFramesPerPass = 16;
+// Holding frame advance this long switches to continuous play until it is released (BizHawk).
+constexpr Uint64 kFrameAdvanceHoldNs = 500'000'000;
 
 // UI assets live next to the executable in a packaged build; during development fall back to the
 // source tree so edits to .rml/.rcss need no copy step.
@@ -81,6 +86,7 @@ App::App(Options options) : options_(std::move(options)) {
   SDL_Log("Vitrine: GPU driver %s", SDL_GetGPUDeviceDriver(device_));
 
   presenter_ = std::make_unique<Presenter>(device_);
+  audio_ = std::make_unique<AudioOutput>();
   ui_ = std::make_unique<Ui>(window_, device_, find_ui_dir(),
                              Ui::Callbacks{
                                  [this](const std::string& id) { start_core(id); },
@@ -105,6 +111,7 @@ App::App(Options options) : options_(std::move(options)) {
 
 App::~App() {
   session_.reset();
+  audio_.reset();
   ui_.reset();
   presenter_.reset();
   if (device_ != nullptr) {
@@ -137,28 +144,76 @@ void App::handle_event(SDL_Event& event) {
     running_ = false;
     return;
   }
-  if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE && !event.key.repeat) {
-    if (state_ == State::Running) {
-      set_state(State::Paused);
-      return;
-    }
-    if (state_ == State::Paused) {
-      set_state(State::Running);
-      return;
-    }
-  }
-  if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_F11 && !event.key.repeat) {
-    const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
-    SDL_SetWindowFullscreen(window_, !fullscreen);
+  if ((event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP) && handle_hotkey(event.key)) {
     return;
   }
   // While the machine runs, the keyboard belongs to it; the UI only gets window events.
   const bool keyboard_event = event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP ||
                               event.type == SDL_EVENT_TEXT_INPUT;
-  if (state_ == State::Running && keyboard_event) {
+  if ((state_ == State::Running || state_ == State::Halted) && keyboard_event) {
     return;
   }
   ui_->process_event(event);
+}
+
+// Spike-level fixed hotkeys; the binding system (plan §11) replaces these later in phase 2.
+//   Esc menu · P pause · F frame advance (hold to run) · Tab fast-forward (hold) · F11 fullscreen
+bool App::handle_hotkey(const SDL_KeyboardEvent& key) {
+  const bool down = key.down;
+  const bool machine = state_ == State::Running || state_ == State::Halted;
+  switch (key.key) {
+  case SDLK_ESCAPE:
+    if (down && !key.repeat) {
+      if (machine) {
+        set_state(State::Menu);
+        return true;
+      }
+      if (state_ == State::Menu) {
+        set_state(State::Running);
+        return true;
+      }
+    }
+    return false;
+  case SDLK_F11:
+    if (down && !key.repeat) {
+      const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+      SDL_SetWindowFullscreen(window_, !fullscreen);
+    }
+    return true;
+  case SDLK_P:
+  case SDLK_PAUSE:
+    if (!machine) {
+      return false;
+    }
+    if (down && !key.repeat) {
+      set_state(state_ == State::Running ? State::Halted : State::Running);
+    }
+    return true;
+  case SDLK_F:
+    if (!machine) {
+      return false;
+    }
+    if (down && !key.repeat) {
+      if (state_ == State::Running) {
+        set_state(State::Halted);
+      }
+      frame_advance_pending_ = true;
+      frame_advance_held_since_ = SDL_GetTicksNS();
+    } else if (!down) {
+      frame_advance_held_since_.reset();
+      update_status();
+    }
+    return true;
+  case SDLK_TAB:
+    if (!machine) {
+      return false;
+    }
+    if (!key.repeat) {
+      set_fast_forward(down);
+    }
+    return true;
+  default: return false;
+  }
 }
 
 void App::start_core(const std::string& core_id) {
@@ -176,9 +231,12 @@ void App::start_core(const std::string& core_id) {
     }
   }
   frame_ready_ = false;
+  fast_forward_ = false;
   time_debt_ = 0;
+  audio_->begin(session_->core().refresh_rate());
   ui_->set_running_core(factory->info().system, factory->info().name);
   set_state(State::Running);
+  ui_->show_toast();
 }
 
 void App::stop_core() {
@@ -189,6 +247,11 @@ void App::stop_core() {
 
 void App::set_state(State state) {
   state_ = state;
+  frame_advance_pending_ = false;
+  if (state != State::Running) {
+    audio_->silence();
+    fast_forward_ = false;
+  }
   switch (state) {
   case State::Launcher: ui_->show(Ui::Screen::Launcher); break;
   case State::Running:
@@ -196,7 +259,29 @@ void App::set_state(State state) {
     last_ticks_ns_ = SDL_GetTicksNS();
     ui_->show(Ui::Screen::Running);
     break;
-  case State::Paused: ui_->show(Ui::Screen::Paused); break;
+  case State::Halted: break;
+  case State::Menu: ui_->show(Ui::Screen::Paused); break;
+  }
+  update_status();
+}
+
+void App::set_fast_forward(bool on) {
+  if (on == fast_forward_) {
+    return;
+  }
+  fast_forward_ = on;
+  // Fast-forward is muted; the audio stream restarts cleanly afterwards.
+  audio_->silence();
+  update_status();
+}
+
+void App::update_status() {
+  if (state_ == State::Halted && !frame_advance_held_since_) {
+    ui_->set_status("Paused  ·  F frame advance  ·  P resume");
+  } else if (fast_forward_) {
+    ui_->set_status("Fast forward  ·  4×");
+  } else {
+    ui_->set_status("");
   }
 }
 
@@ -210,34 +295,67 @@ void App::latch_input() {
   }
 }
 
-// Spike pacing: run however many frames wall-clock time says are due (at most a few), then present
-// on vsync. The proper throttle, audio-driven rate control and frame skip come later in phase 2.
+// Runs `count` frames. Only the last is rendered (frame skip while catching up or fast-forwarding);
+// every frame's audio goes to the device when `with_audio`.
+void App::run_frames(int count, bool with_audio) {
+  for (int i = 0; i < count; ++i) {
+    latch_input();
+    const bool last = i == count - 1;
+    session_->run_frame(input_, {.render_video = last, .render_audio = with_audio});
+    if (with_audio) {
+      audio_->push_frame(session_->core().audio().samples);
+    }
+    if (last) {
+      frame_ready_ = true;
+    }
+    if (options_.pause_at && session_->core().counters().frame == *options_.pause_at) {
+      options_.pause_at.reset();
+      frame_ready_ = true;
+      set_state(State::Menu);
+      return;
+    }
+  }
+  if (with_audio && count > 0) {
+    audio_->update();
+  }
+}
+
+// Pacing: the wall clock decides how many frames are due (plan §10). Presentation happens on vsync
+// afterwards; audio follows through rate control.
 void App::step_emulation() {
   const Uint64 now = SDL_GetTicksNS();
   const double elapsed = static_cast<double>(now - last_ticks_ns_) / 1e9;
   last_ticks_ns_ = now;
-  if (state_ != State::Running || !session_) {
+  if (!session_) {
     return;
   }
-  const Rational rate = session_->core().refresh_rate();
-  const double period = static_cast<double>(rate.den) / static_cast<double>(rate.num);
-  time_debt_ += elapsed;
-  int frames = 0;
-  while (time_debt_ >= period && frames < kMaxCatchUpFrames) {
-    latch_input();
-    session_->run_frame(input_);
-    time_debt_ -= period;
-    ++frames;
-    frame_ready_ = true;
-    if (options_.pause_at && session_->core().counters().frame == *options_.pause_at) {
-      options_.pause_at.reset();
-      set_state(State::Paused);
+
+  if (state_ == State::Halted) {
+    const bool continuous = frame_advance_held_since_ && now - *frame_advance_held_since_ >= kFrameAdvanceHoldNs;
+    if (frame_advance_pending_) {
+      frame_advance_pending_ = false;
+      run_frames(1, false);
       return;
     }
+    if (!continuous) {
+      return;
+    }
+  } else if (state_ != State::Running) {
+    return;
   }
-  if (time_debt_ > period * kMaxCatchUpFrames) {
-    time_debt_ = 0;  // too far behind (debugger, window drag): resync rather than fast-forward
+
+  const Rational rate = session_->core().refresh_rate();
+  const double period = static_cast<double>(rate.den) / static_cast<double>(rate.num);
+  const double speed = fast_forward_ ? kFastForwardSpeed : 1.0;
+  const int max_frames = fast_forward_ ? kMaxFastForwardFramesPerPass : kMaxCatchUpFrames;
+  time_debt_ += elapsed * speed;
+  const int due = static_cast<int>(std::min(time_debt_ / period, static_cast<double>(max_frames)));
+  time_debt_ -= due * period;
+  if (time_debt_ > period * max_frames) {
+    time_debt_ = 0;  // too far behind (debugger, window drag): resync rather than race to catch up
   }
+  const bool with_audio = state_ == State::Running && !fast_forward_;
+  run_frames(due, with_audio);
 }
 
 void App::render() {

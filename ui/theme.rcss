@@ -240,6 +240,22 @@ body {
 
 .toast-core { font-weight: 600; color: #ffffff; }
 
+.status {
+  position: absolute;
+  top: 18dp;
+  right: 18dp;
+  padding: 9dp 14dp;
+  border-radius: 10dp;
+  background-color: #5b8cffe6;
+  font-size: 13dp;
+  font-weight: 600;
+  color: #ffffff;
+  opacity: 0;
+  transition: opacity 0.2s cubic-out;
+}
+
+.status.visible { opacity: 1; }
+
 .kbd {
   padding: 1dp 6dp;
   margin: 0 3dp 0 10dp;

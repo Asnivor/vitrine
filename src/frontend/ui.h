@@ -40,6 +40,10 @@ public:
   void show(Screen screen);
   // Shown in the HUD toast and the overlay header.
   void set_running_core(const std::string& system, const std::string& name);
+  // Briefly shows the "<core> · Esc menu" hint.
+  void show_toast();
+  // A persistent status pill in the HUD ("Paused", "Fast forward"). Empty hides it.
+  void set_status(const std::string& text);
 
 private:
   struct Impl;

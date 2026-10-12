@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "frontend/audio_output.h"
 #include "frontend/presenter.h"
 #include "frontend/ui.h"
 #include "host/session.h"
@@ -36,19 +37,26 @@ public:
   int run();
 
 private:
-  enum class State { Launcher, Running, Paused };
+  // Launcher: no machine. Running: emulating in real time. Halted: paused with the picture showing
+  // (frame advance works). Menu: paused with the overlay open.
+  enum class State { Launcher, Running, Halted, Menu };
 
   void handle_event(SDL_Event& event);
+  bool handle_hotkey(const SDL_KeyboardEvent& key);
   void start_core(const std::string& core_id);
   void stop_core();
   void set_state(State state);
+  void set_fast_forward(bool on);
   void step_emulation();
+  void run_frames(int count, bool with_audio);
   void render();
   void latch_input();
+  void update_status();
 
   SDL_Window* window_ = nullptr;
   SDL_GPUDevice* device_ = nullptr;
   std::unique_ptr<Presenter> presenter_;
+  std::unique_ptr<AudioOutput> audio_;
   std::unique_ptr<Ui> ui_;
 
   std::unique_ptr<host::Session> session_;
@@ -61,6 +69,9 @@ private:
   State state_ = State::Launcher;
   bool running_ = true;
   bool frame_ready_ = false;
+  bool fast_forward_ = false;
+  bool frame_advance_pending_ = false;
+  std::optional<Uint64> frame_advance_held_since_;  // set while the frame-advance key is down
   Uint64 last_ticks_ns_ = 0;
   double time_debt_ = 0;  // seconds of emulation owed
 };

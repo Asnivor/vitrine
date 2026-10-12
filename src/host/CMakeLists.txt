@@ -4,6 +4,8 @@
 find_package(nlohmann_json CONFIG REQUIRED)
 
 add_library(vitrine_host STATIC
+  audio_rate_controller.cpp
+  audio_rate_controller.h
   frame_digest.cpp
   frame_digest.h
   input_generator.cpp

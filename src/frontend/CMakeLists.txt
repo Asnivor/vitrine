@@ -6,6 +6,8 @@ find_package(SDL3 CONFIG REQUIRED)
 add_executable(vitrine
   app.cpp
   app.h
+  audio_output.cpp
+  audio_output.h
   main.cpp
   presenter.cpp
   presenter.h

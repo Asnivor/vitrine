@@ -9,5 +9,6 @@
   <div class="toast" data-class-visible="toast_visible">
     <span class="toast-core">{{ core }}</span><span class="kbd">Esc</span>menu
   </div>
+  <div class="status" data-class-visible="status != ''">{{ status }}</div>
 </body>
 </rml>
