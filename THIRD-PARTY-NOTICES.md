@@ -36,4 +36,11 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 | bzip2, Brotli | bzip2 licence, MIT | via FreeType (GUI) |
 | robin-hood-hashing, itlib | MIT | via RmlUi (GUI) |
 | nlohmann/json | MIT | settings JSON, run records |
+| zstd | BSD-3-Clause | savestate and rewind compression |
+| miniz | MIT | zip files: savestates, movies, media archives |
+| Lua | MIT | the Lua 5.4 scripting engine |
+| sol2 | MIT | Lua bindings |
+| Asio (standalone) | BSL-1.0 | the remote-control TCP server |
+| D-Bus | AFL-2.1 OR GPL-2.0-or-later (used under GPL-2.0-or-later) | via SDL3 on Linux (GUI) |
+| SDL_shadercross, with SPIRV-Cross and DirectXShaderCompiler | zlib; Apache-2.0; NCSA/MIT | build-time shader compiler only: not linked or shipped |
 | Catch2 | BSL-1.0 | tests only, not distributed |
