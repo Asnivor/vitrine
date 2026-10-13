@@ -72,6 +72,9 @@ void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& c
   if (tape_allowed) {
     tape_->end_frame();
   }
+  if (disk_) {
+    disk_->end_frame();
+  }
 }
 
 // CPUMonitor.ExecuteCycle: the ULA's cycle, then contention for the CPU's next cycle, then the CPU.

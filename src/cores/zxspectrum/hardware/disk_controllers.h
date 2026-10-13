@@ -11,6 +11,7 @@
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "emu/state_archive.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -32,7 +33,14 @@ public:
   [[nodiscard]] bool loaded() const { return drive_->disk != nullptr; }
   [[nodiscard]] devices::FluxDisk* disk() { return drive_->disk.get(); }
   [[nodiscard]] bool motor() const { return motor_; }
-  [[nodiscard]] virtual bool drive_light() const = 0;
+  // ZXHawk's DriveLight (motor on and the controller busy), held for a few frames: a command lasts
+  // milliseconds, so a light sampled once a frame would hardly ever be seen. For display only; not
+  // part of the state.
+  [[nodiscard]] bool drive_light() const { return motor_ && (light_frames_ > 0 || busy()); }
+  void end_frame() {
+    light_frames_ = busy_seen_ || busy() ? kLightFrames : std::max(light_frames_ - 1, 0);
+    busy_seen_ = false;
+  }
 
   virtual void sync_state(emu::StateArchive& ar) = 0;
 
@@ -46,12 +54,19 @@ protected:
       fdc.clock(step);
       delta -= step;
     }
+    busy_seen_ = busy_seen_ || (motor_ && fdc.active());
   }
+  [[nodiscard]] virtual bool busy() const = 0;
 
   std::function<std::int64_t()> cycles_;
   std::unique_ptr<devices::FloppyDrive> drive_;
   std::int64_t last_cycle_ = 0;
   bool motor_ = false;
+
+private:
+  static constexpr int kLightFrames = 5;
+  bool busy_seen_ = false;
+  int light_frames_ = 0;
 };
 
 // The +3: a uPD765A at &2FFD (status) and &3FFD (data); &1FFD bit 3 is the motor. One EME-156.
@@ -60,10 +75,10 @@ public:
   Plus3Disk(std::function<std::int64_t()> cycles, std::int64_t clock_hz);
   bool read_port(std::uint16_t port, int& value) override;
   bool write_port(std::uint16_t port, std::uint8_t value) override;
-  [[nodiscard]] bool drive_light() const override { return motor_ && fdc_.active(); }
   void sync_state(emu::StateArchive& ar) override;
 
 private:
+  [[nodiscard]] bool busy() const override { return fdc_.active(); }
   devices::Upd765 fdc_;
 };
 
@@ -74,10 +89,10 @@ public:
   BetaDisk(std::function<std::int64_t()> cycles, std::int64_t clock_hz, bool five_quarter_inch);
   bool read_port(std::uint16_t port, int& value) override;
   bool write_port(std::uint16_t port, std::uint8_t value) override;
-  [[nodiscard]] bool drive_light() const override { return motor_ && fdc_.active(); }
   void sync_state(emu::StateArchive& ar) override;
 
 private:
+  [[nodiscard]] bool busy() const override { return fdc_.active(); }
   devices::Wd1793 fdc_;
   std::uint8_t system_ = 0;
 };

@@ -45,6 +45,9 @@ Pentagon and TR-DOS ROMs are supplied by the user.
 - **Snapshots load.** `.sna` and `.z80` files go into a "Snapshot" slot. The snapshot is applied
   over a freshly reset machine, and movies record it as a media event. A 48K snapshot on a
   128K-family model runs with 48 BASIC paged and paging locked.
+- **The drive light is held.** It stays lit for a few frames after the disk controller was seen busy,
+  so short commands show. ZXHawk sampled it once a frame, which rarely caught a command. The light
+  is not part of the state.
 - **One medium per slot.** A slot holds one medium, through the media bay; "Insert Next/Previous
   Tape/Disk" do nothing. A double-sided image on the +3 presents side A.
 
