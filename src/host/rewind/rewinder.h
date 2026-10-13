@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -46,6 +47,11 @@ public:
   [[nodiscard]] std::size_t count() const { return entries_.size(); }
   [[nodiscard]] std::size_t used_bytes() const { return used_; }
   [[nodiscard]] std::uint32_t interval() const;
+  // Captures are this many times further apart than interval() (1: as configured). A frontend
+  // running faster than real time sets its speed here, so the buffer keeps covering the same span of
+  // wall-clock time and capturing costs no more per second than at normal speed.
+  void set_interval_scale(std::uint32_t scale) { interval_scale_ = std::max<std::uint32_t>(scale, 1); }
+  [[nodiscard]] std::uint32_t interval_scale() const { return interval_scale_; }
   [[nodiscard]] std::uint64_t oldest_frame() const { return entries_.empty() ? 0 : entries_.front().frame; }
   [[nodiscard]] std::uint64_t newest_frame() const { return entries_.empty() ? 0 : entries_.back().frame; }
 
@@ -65,6 +71,7 @@ private:
   std::deque<Entry> entries_;
   std::size_t used_ = 0;
   std::size_t last_state_size_ = 0;
+  std::uint32_t interval_scale_ = 1;
   std::vector<std::byte> scratch_;
   std::vector<std::byte> out_;
 };

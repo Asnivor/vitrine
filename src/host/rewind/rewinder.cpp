@@ -34,7 +34,7 @@ bool Rewinder::should_capture(std::uint64_t frame) const {
   if (frame == entries_.back().frame) {
     return false;  // already have it (e.g. just rewound to it)
   }
-  return frame - entries_.back().frame >= std::max<std::uint32_t>(interval(), 1);
+  return frame - entries_.back().frame >= std::uint64_t{std::max<std::uint32_t>(interval(), 1)} * interval_scale_;
 }
 
 void Rewinder::clear() {

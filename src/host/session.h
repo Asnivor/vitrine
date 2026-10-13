@@ -109,6 +109,12 @@ public:
   // BizHawk's "Toggle Rewind": stop capturing (keeping what is stored) without discarding the buffer.
   void set_rewind_suspended(bool suspended) { rewind_suspended_ = suspended; }
   [[nodiscard]] bool rewind_suspended() const { return rewind_suspended_; }
+  // See Rewinder::set_interval_scale.
+  void set_rewind_interval_scale(std::uint32_t scale) {
+    if (rewinder_) {
+      rewinder_->set_interval_scale(scale);
+    }
+  }
   [[nodiscard]] const Rewinder* rewinder() const { return rewinder_ ? &*rewinder_ : nullptr; }
   // Steps back: loads the newest captured state from before the previous frame. The caller then runs
   // one frame (with the same input as originally, if replaying) so the picture is fresh - BizHawk's

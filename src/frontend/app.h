@@ -93,6 +93,7 @@ private:
   void save_movie();
   void update_movie();
   void update_drive_status();
+  void update_rewind_racing();
   void record_video();
   void tape_action(const std::string& action);
   void check_vsync_rate();
@@ -171,6 +172,8 @@ private:
   Uint64 fps_window_start_ = 0;
   std::uint64_t fps_window_frame_ = 0;
   double fps_ = 0;
+  bool rewind_paused_for_racing_ = false;  // rewind suspended by the "rewind_racing" setting
+  bool rewind_suspended_before_racing_ = false;
   double time_debt_ = 0;  // seconds of emulation owed
 };
 

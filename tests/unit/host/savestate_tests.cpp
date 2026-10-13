@@ -191,6 +191,18 @@ TEST_CASE("Rewinder adapts its interval to the state size", "[host][rewind]") {
   CHECK(r.should_capture(3));        // going back in time starts a new timeline
 }
 
+TEST_CASE("Rewinder spaces captures further apart when scaled", "[host][rewind]") {
+  host::Rewinder r({.buffer_bytes = 100 * 1000, .target_frames = 600, .fixed_interval = 2, .compress = false});
+  r.capture(0, std::vector<std::byte>(1000));
+  r.set_interval_scale(4);  // e.g. fast-forward at 400%
+  CHECK(r.interval() == 2);
+  CHECK_FALSE(r.should_capture(7));
+  CHECK(r.should_capture(8));
+  r.set_interval_scale(0);  // treated as 1
+  CHECK(r.interval_scale() == 1);
+  CHECK(r.should_capture(2));
+}
+
 TEST_CASE("Rewinder survives a state bigger than the whole buffer", "[host][rewind]") {
   host::Rewinder r({.buffer_bytes = 100, .target_frames = 600, .fixed_interval = 1, .compress = false});
   r.capture(0, std::vector<std::byte>(1000));

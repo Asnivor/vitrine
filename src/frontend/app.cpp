@@ -100,6 +100,11 @@ const emu::SettingsSchema& host_schema() {
               20, 500);
     s.add_bool("rewind", "Rewind", "Keep recent states in memory so play can be rewound (hold the rewind key).",
                true);
+    s.add_enum("rewind_racing", "Rewind while racing",
+               "How rewind captures while running faster than normal (fast-forward, turbo, unthrottled). "
+               "Scale: capture less often in proportion to the speed, so the buffer covers the same time and "
+               "racing stays fast. Every frame: as at normal speed (BizHawk). Pause: no captures while racing.",
+               "scale", {{"scale", "Scale with speed"}, {"every", "Every frame"}, {"pause", "Pause"}});
     s.add_int("rewind_buffer_mb", "Rewind memory (MB)",
               "Memory set aside for rewind. Takes effect when the machine next starts.", 256, 16, 4096);
     return s;
@@ -966,6 +971,8 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
 
   frame_ready_ = false;
   fast_forward_ = false;
+  rewind_paused_for_racing_ = false;
+  rewind_suspended_before_racing_ = false;
   time_debt_ = 0;
   audio_->begin(session_->core().refresh_rate());
   check_vsync_rate();
@@ -1005,13 +1012,9 @@ void App::update_info() {
   } else {
     ui_->set_input_display("");
   }
-  if (!fps && !counter && !lag) {
-    ui_->set_info("");
-    return;
-  }
   const Uint64 now = SDL_GetTicksNS();
   const auto frame = session_->core().counters().frame;
-  if (fps_window_start_ == 0) {
+  if (fps_window_start_ == 0 || frame < fps_window_frame_) {  // first time, or rewound / loaded
     fps_window_start_ = now;
     fps_window_frame_ = frame;
   } else if (now - fps_window_start_ >= 500'000'000) {
@@ -1019,6 +1022,11 @@ void App::update_info() {
     fps_ = static_cast<double>(frame - fps_window_frame_) / seconds;
     fps_window_start_ = now;
     fps_window_frame_ = frame;
+  }
+  update_rewind_racing();
+  if (!fps && !counter && !lag) {
+    ui_->set_info("");
+    return;
   }
   std::string text;
   if (fps) {
@@ -1034,6 +1042,25 @@ void App::update_info() {
     text += (text.empty() ? "" : "   ·   ") + std::string("lag ") + std::to_string(c.lag_count);
   }
   ui_->set_info(text);
+}
+
+// Rewind capture while racing (see the "rewind_racing" setting): scaled by the measured speed.
+void App::update_rewind_racing() {
+  const bool racing = turbo_ || fast_forward_ || speed_settings_.get_bool("unthrottled");
+  const auto& mode = host_settings_.get_string("rewind_racing");
+  const double nominal = session_->core().refresh_rate().to_double();
+  std::uint32_t scale = 1;
+  if (racing && mode == "scale" && nominal > 0) {
+    scale = static_cast<std::uint32_t>(std::clamp(fps_ / nominal, 1.0, 64.0) + 0.5);
+  }
+  session_->set_rewind_interval_scale(scale);
+  if (const bool pause = racing && mode == "pause"; pause != rewind_paused_for_racing_) {
+    rewind_paused_for_racing_ = pause;
+    if (pause) {
+      rewind_suspended_before_racing_ = session_->rewind_suspended();  // Toggle Rewind's choice
+    }
+    session_->set_rewind_suspended(pause || rewind_suspended_before_racing_);
+  }
 }
 
 void App::apply_host_settings() {
