@@ -37,6 +37,9 @@ asked. Audio and video fidelity are the product.
 5. **The only remote is the private `origin`, https://github.com/Asnivor/vitrine.** Push there only
    when asked, and check that nothing licence-incompatible goes with it. Git's global config pins
    GitHub to another account, so the remote URL names `Asnivor@` to use the right credentials.
+   **Every commit and push is as Asnivor** (`Asnivor <coding@asnitech.co.uk>`), never RMG-E24-ADMIN:
+   the repository's local config sets `user.name`, `user.email` and the GitHub credential username;
+   don't override them.
 6. **No subagents without direct authorisation.** Their token cost is too high for routine use.
    Do not spawn subagents, agents, workflows or parallel agent fan-outs unless the user has directly
    authorised it for the task at hand. Do the work yourself in the main session.
