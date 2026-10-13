@@ -592,3 +592,47 @@ TEST_CASE("A movie records queue changes and replays them", "[zx][media]") {
   CHECK(bay->current(0) == 1u);
   CHECK(pb->digest() == rec->digest());
 }
+
+TEST_CASE("The +3 reports its drive for drive sounds", "[zx][drive-sounds]") {
+  auto s = boot("ZXSpectrum128Plus3");
+  const auto* activity = s->core().service<emu::DriveActivity>();
+  REQUIRE(activity != nullptr);
+  const auto drives = activity->drives();
+  REQUIRE(drives.size() == 1);
+  CHECK(drives[0].kind == "3inch");
+  CHECK_FALSE(drives[0].disk);
+  CHECK(boot("ZXSpectrum48")->core().service<emu::DriveActivity>()->drives().empty());
+}
+
+TEST_CASE("A real +3 disk load spins the motor and steps the head (local)", "[zx][drive-sounds][local]") {
+  const auto path = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/disks/flux/Midnight Resistance (1990)(Ocean)(48K-128K).ipf";
+  std::error_code ec;
+  if (!std::filesystem::exists(path, ec)) {
+    SKIP("Midnight Resistance IPF not in tests/data/local/disks/flux");
+  }
+  const auto bytes = host::read_file(path);
+  std::vector<std::uint8_t> image(bytes.size());
+  std::memcpy(image.data(), bytes.data(), bytes.size());
+  auto s = boot("ZXSpectrum128Plus3");
+  s->insert_media(1, image, "mr.ipf");
+  run(*s, 200);
+  auto enter = s->make_input();
+  const auto buttons = s->controller().buttons();
+  for (std::size_t i = 0; i < buttons.size(); ++i) {
+    if (buttons[i].name == "Key Return") {
+      enter.set_pressed(i, true);
+    }
+  }
+  for (int i = 0; i < 4; ++i) {
+    s->run_frame(enter);
+  }
+  const auto* activity = s->core().service<emu::DriveActivity>();
+  bool motor = false;
+  for (int i = 0; i < 400; ++i) {
+    run(*s, 1);
+    motor = motor || activity->drives()[0].motor;
+  }
+  CHECK(motor);
+  CHECK(activity->drives()[0].disk);
+  CHECK(activity->drives()[0].steps > 0);
+}

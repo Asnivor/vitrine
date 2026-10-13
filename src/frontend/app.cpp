@@ -46,6 +46,18 @@ constexpr int kDefaultWindowHeight = 800;
 
 // UI assets live next to the executable in a packaged build; during development fall back to the
 // source tree so edits to .rml/.rcss need no copy step.
+// The drive sound recordings: beside the program, an installed tree's share/vitrine, or the sources.
+std::filesystem::path find_sounds_dir() {
+  if (const char* base = SDL_GetBasePath()) {
+    for (const auto& dir : {std::filesystem::path(base) / "sounds", std::filesystem::path(base) / "../share/vitrine/sounds"}) {
+      if (std::filesystem::is_directory(dir)) {
+        return dir.lexically_normal();
+      }
+    }
+  }
+  return VITRINE_SOURCE_SOUNDS_DIR;
+}
+
 std::filesystem::path find_ui_dir() {
   if (const char* base = SDL_GetBasePath()) {
     // beside the program (Windows, portable), or an installed tree's share/vitrine (Linux)
@@ -122,6 +134,11 @@ const emu::SettingsSchema& host_schema() {
                "Scale: capture less often in proportion to the speed, so the buffer covers the same time and "
                "racing stays fast. Every frame: as at normal speed (BizHawk). Pause: no captures while racing.",
                "scale", {{"scale", "Scale with speed"}, {"every", "Every frame"}, {"pause", "Pause"}});
+    s.add_bool("drive_sounds", "Drive sounds",
+               "The disk drive's motor and head, from recordings of the real mechanism (a 3-inch drive). Mixed into "
+               "what you hear only: never into the machine, its movies or recorded videos.",
+               true);
+    s.add_int("drive_sounds_volume", "Drive sound volume", "0 to 100.", 60, 0, 100);
     s.add_bool("artwork", "Box art and media scans",
                "Look each tape and disk up at Spectrum Computing (ZXDB, through ZXInfo) and show its box art over "
                "the on-screen keyboard and its cassette on the datacorder. Only the file's MD5 is sent; what comes "
@@ -303,6 +320,7 @@ App::App(Options options)
   apply_host_settings();
   host_input_ = std::make_unique<SdlHostInput>();
   dialogs_ = std::make_unique<FileDialogs>(window_);
+  drive_sounds_ = std::make_unique<DriveSounds>(find_sounds_dir());
   debug_ = std::make_unique<DebugTools>(window_, device_,
                                         DebugTools::Callbacks{
                                             [this](bool paused) {
@@ -983,6 +1001,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   debug_->attach(nullptr);  // before the machine it may be tracing goes
   try {
     session_ = std::make_unique<host::Session>(*factory, sync, settings, std::move(session_options));
+    drive_sounds_->reset();
   } catch (const std::exception& e) {
     // Most likely missing firmware: say exactly what, and stay where we are.
     std::string message = factory->info().system + " could not start: " + e.what();
@@ -1378,6 +1397,17 @@ const std::string& App::media_md5(const host::InsertedMedia& media) {
 
 // Box art over the keyboard, from the tape or disk that is in (the tape first), and the tape's own
 // scan for the datacorder. Lookups run in the background and are cached by MD5.
+void App::drive_sound_frame(std::span<std::int16_t> audio) {
+  const auto* activity = session_ ? session_->core().service<emu::DriveActivity>() : nullptr;
+  if (activity == nullptr || !drive_sounds_) {
+    return;
+  }
+  const bool on = host_settings_.get_bool("drive_sounds");
+  const auto drives = activity->drives();
+  drive_sounds_->frame(on ? audio : std::span<std::int16_t>{}, drives,
+                       static_cast<float>(host_settings_.get_int("drive_sounds_volume")) / 100.0f);
+}
+
 void App::update_artwork() {
   std::filesystem::path art;
   tape_scan_.clear();
@@ -1942,11 +1972,16 @@ void App::run_frames(int count, bool with_audio, bool direct) {
       lua_->after_frame();
     }
     if (with_audio) {
+      const auto samples = session_->core().audio().samples;
+      mixed_audio_.assign(samples.begin(), samples.end());
+      drive_sound_frame(mixed_audio_);
       if (direct) {
-        audio_->push_direct(session_->core().audio().samples);
+        audio_->push_direct(mixed_audio_);
       } else {
-        audio_->push_frame(session_->core().audio().samples);
+        audio_->push_frame(mixed_audio_);
       }
+    } else {
+      drive_sound_frame({});
     }
     if (render) {
       frame_ready_ = true;
@@ -1983,10 +2018,12 @@ void App::run_unthrottled(Uint64 budget_ns) {
   while (SDL_GetTicksNS() - start < budget_ns && frames < 1000) {
     session_->run_frame(latch_input(), frame_flags(false, false));
     dump_frame();
+    drive_sound_frame({});
     ++frames;
   }
   session_->run_frame(latch_input(), frame_flags(true, false));
   dump_frame();
+  drive_sound_frame({});
   frame_ready_ = true;
 }
 
@@ -2034,6 +2071,7 @@ void App::step_emulation() {
       }
       session_->run_frame(latch_input(), frame_flags(i == due - 1, false));
       dump_frame();
+      drive_sound_frame({});
       frame_ready_ = true;
     }
     return;

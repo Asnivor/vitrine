@@ -21,6 +21,7 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 | Component | Upstream | Licence | Files in Vitrine |
 |---|---|---|---|
 | Inter typeface (Regular, Medium, SemiBold, Bold, Display Bold) | Inter 4.1 (github.com/rsms/inter, release `v4.1`) | SIL Open Font License 1.1 (`ui/fonts/inter/OFL.txt`) | `ui/fonts/inter/*.ttf` |
+| Drive sounds of a 3" drive (motor start, loop and stop; head step), cut from "CPC6128 loading Turbo Esprit from floppy disk" | Wikimedia Commons, by Morn (commons.wikimedia.org/wiki/File:CPC6128_loading_Turbo_Esprit_from_floppy_disk.flac) | CC BY-SA 4.0 (`sounds/README.md`) | `sounds/3inch/*.wav` |
 
 ## Libraries linked via vcpkg (`vcpkg.json`)
 

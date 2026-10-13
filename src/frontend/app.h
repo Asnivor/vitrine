@@ -7,6 +7,7 @@
 #include "automation/lua/lua_host.h"
 #include "frontend/audio_output.h"
 #include "frontend/debug/debug_tools.h"
+#include "frontend/drive_sounds.h"
 #include "frontend/file_dialogs.h"
 #include "frontend/host_input_sdl.h"
 #include "frontend/hotkeys.h"
@@ -100,6 +101,9 @@ private:
   void update_movie();
   void update_drive_status();
   void update_artwork();
+  // After every emulated frame: the drives' sounds into `audio` (the frame's samples, about to go to
+  // the device), or, with no audio, just keeping up with the drives.
+  void drive_sound_frame(std::span<std::int16_t> audio);
   // The MD5 of a medium Session holds (computed once per file).
   [[nodiscard]] const std::string& media_md5(const host::InsertedMedia& media);
   void update_rewind_racing();
@@ -141,6 +145,8 @@ private:
   std::unique_ptr<AudioOutput> audio_;
   std::unique_ptr<Ui> ui_;
   std::unique_ptr<DebugTools> debug_;
+  std::unique_ptr<DriveSounds> drive_sounds_;
+  std::vector<std::int16_t> mixed_audio_;  // a frame's audio with the drive sounds added
   // Box art and media scans (Vitrine > "Box art and media scans"): created when first needed.
   std::unique_ptr<host::ArtworkService> artwork_;
   std::map<std::string, std::string> media_md5_;  // SHA-1 -> MD5

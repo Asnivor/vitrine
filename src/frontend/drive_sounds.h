@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "emu/services.h"
+
+#include <cstdint>
+#include <filesystem>
+#include <map>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace vitrine::frontend {
+
+// Disk drive sounds (backlog 8): the motor spinning up, running and spinning down, and the head
+// stepping, from recordings of the real mechanism (sounds/<kind>/). They are mixed into the sound the
+// user hears, after the machine's own audio and outside emulation, so movies, savestates and video
+// dumps are untouched. The drive state comes from the core's DriveActivity service, once a frame.
+class DriveSounds {
+public:
+  explicit DriveSounds(std::filesystem::path sounds_dir);
+
+  // One emulated frame: adds the drives' sounds to `frame` (interleaved stereo s16) at `volume`
+  // (0 to 1). An empty `frame` keeps up with the drives without making a sound (fast-forward,
+  // rewind), so their steps don't all click at once afterwards.
+  void frame(std::span<std::int16_t> frame, std::span<const emu::DriveActivity::Drive> drives, float volume);
+  // A different machine: forget what the drives were doing.
+  void reset();
+
+private:
+  struct Samples {
+    std::vector<std::int16_t> motor_start, motor_loop, motor_stop, step;  // mono, 48 kHz
+    bool loaded = false;
+  };
+  struct Voice {
+    const std::vector<std::int16_t>* samples = nullptr;
+    std::size_t pos = 0;
+    std::int64_t delay = 0;  // sample frames before it starts
+    bool loop = false;
+    int fade = 0;            // > 0: fading out over this many more sample frames
+    std::size_t drive = 0;
+    bool motor = false;      // the motor loop (stopped when the motor stops)
+  };
+  struct DriveSeen {
+    bool known = false;
+    bool motor = false;
+    std::uint64_t steps = 0;
+  };
+
+  const Samples& samples(const std::string& kind);
+
+  std::filesystem::path dir_;
+  std::map<std::string, Samples> sets_;
+  std::vector<DriveSeen> seen_;
+  std::vector<Voice> voices_;
+};
+
+} // namespace vitrine::frontend

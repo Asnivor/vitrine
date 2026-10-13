@@ -26,6 +26,7 @@ enum class ServiceId : std::uint32_t {
   Tracer = 7,
   ExecHooks = 8,
   OnScreenKeyboard = 9,
+  DriveActivity = 10,
 };
 
 // ---- Memory domains ---------------------------------------------------------------------------
@@ -149,6 +150,25 @@ public:
   // While set, called with the address of each instruction before it runs. An empty function
   // removes it. Not part of the state; the hook must not change the machine.
   virtual void set_exec_hook(std::function<void(std::uint64_t address)> hook) = 0;
+};
+
+// ---- Drive activity (drive sounds) ------------------------------------------------------------
+
+// What a machine's disk drives are doing, for the frontend's drive sounds: they are mixed into the
+// sound the user hears, outside emulation, so nothing here may change the machine.
+class DriveActivity {
+public:
+  static constexpr ServiceId kId = ServiceId::DriveActivity;
+  virtual ~DriveActivity() = default;
+
+  struct Drive {
+    std::string kind;            // the mechanism, which picks the samples: "3inch", "3.5inch"
+    bool motor = false;          // spinning
+    bool disk = false;           // a disk is in
+    std::uint64_t steps = 0;     // tracks the head has moved, ever (the difference is what matters)
+    int step_ms = 6;             // the time one step takes, for spacing several in a frame
+  };
+  [[nodiscard]] virtual std::vector<Drive> drives() const = 0;
 };
 
 // ---- On-screen keyboard ----------------------------------------------------------------------

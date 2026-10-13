@@ -43,6 +43,8 @@ public:
   std::shared_ptr<FluxDisk> disk;
 
   bool motor_on = false;
+  // Tracks the head has moved, ever: for drive sounds. Not machine state (savestates leave it be).
+  std::uint64_t steps_taken = 0;
   [[nodiscard]] int current_cylinder() const { return cylinder_; }
   [[nodiscard]] bool write_protected() const { return disk && disk->write_protected; }
   [[nodiscard]] bool track0() const { return cylinder_ == 0; }
@@ -64,11 +66,17 @@ public:
   void step(bool toward_higher_cylinder) {
     if (toward_higher_cylinder) {
       ++cylinder_;
+      ++steps_taken;
     } else if (cylinder_ > 0) {
       --cylinder_;
+      ++steps_taken;
     }
   }
-  void seek_to(int cylinder) { cylinder_ = cylinder < 0 ? 0 : cylinder; }
+  void seek_to(int cylinder) {
+    const int target = cylinder < 0 ? 0 : cylinder;
+    steps_taken += static_cast<std::uint64_t>(target > cylinder_ ? target - cylinder_ : cylinder_ - target);
+    cylinder_ = target;
+  }
 
   // A single-sided drive has one head and ignores side select, so side 1 reads side 0.
   [[nodiscard]] FluxDisk::Track current_track(int side) const {

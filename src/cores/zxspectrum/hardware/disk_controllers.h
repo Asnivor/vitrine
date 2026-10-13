@@ -32,6 +32,7 @@ public:
   void eject() { drive_->disk.reset(); }
   [[nodiscard]] bool loaded() const { return drive_->disk != nullptr; }
   [[nodiscard]] devices::FluxDisk* disk() { return drive_->disk.get(); }
+  [[nodiscard]] const devices::FloppyDrive& drive() const { return *drive_; }
   [[nodiscard]] bool motor() const { return motor_; }
   // ZXHawk's DriveLight (motor on and the controller busy), held for a few frames: a command lasts
   // milliseconds, so a light sampled once a frame would hardly ever be seen. For display only; not

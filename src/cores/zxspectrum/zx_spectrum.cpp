@@ -173,7 +173,8 @@ class ZxSpectrum final : public Core,
                          private Disassembler,
                          private Tracer,
                          private ExecHooks,
-                         private OnScreenKeyboard {
+                         private OnScreenKeyboard,
+                         private DriveActivity {
 public:
   explicit ZxSpectrum(const CoreCreateParams& params) : controller_def_(make_controller(params.sync_settings)) {
     const auto& sync = params.sync_settings;
@@ -315,6 +316,7 @@ protected:
     case ServiceId::Tracer: return static_cast<Tracer*>(this);
     case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
     case ServiceId::OnScreenKeyboard: return static_cast<OnScreenKeyboard*>(this);
+    case ServiceId::DriveActivity: return static_cast<DriveActivity*>(this);
     }
     return nullptr;
   }
@@ -741,6 +743,18 @@ private:
           {"Key Right Cursor", "\xE2\x86\x92", ""}, {"Key Space", "", "", 4.5f}, {"Key Up Cursor", "\xE2\x86\x91", ""},
           {"Key Down Cursor", "\xE2\x86\x93", ""}, {"Key Comma", ",", ""}, symb}},
     };
+  }
+
+  // ---- DriveActivity ----
+
+  // The +3's 3" drive, or the Pentagon's 3.5" (5.25" set aside: it has no samples of its own).
+  [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
+    if (!has_disk_) {
+      return {};
+    }
+    const auto& d = machine_->disk()->drive();
+    const bool plus3 = machine_->type() == MachineType::ZX128Plus3;
+    return {{plus3 ? "3inch" : "3.5inch", d.motor_on, d.disk != nullptr, d.steps_taken, plus3 ? 12 : 6}};
   }
 
   // ---- DriveLight ----
