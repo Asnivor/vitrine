@@ -12,6 +12,8 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/hardware/datacorder.h
   zxspectrum/hardware/disk_controllers.cpp
   zxspectrum/hardware/disk_controllers.h
+  zxspectrum/hardware/keyboards.cpp
+  zxspectrum/hardware/keyboards.h
   zxspectrum/hardware/input.h
   zxspectrum/machine/models.cpp
   zxspectrum/machine/net_random.h

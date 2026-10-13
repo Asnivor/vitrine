@@ -124,7 +124,7 @@ public:
   void set_box_art(const std::filesystem::path& image);
   // The on-screen keyboard: the machine's keys (empty hides it), which are down, and what a click
   // on a key does (its control name).
-  void set_keyboard(const std::vector<emu::KeyboardRow>& rows);
+  void set_keyboard(const std::vector<emu::KeyboardRow>& rows, const emu::KeyboardStyle& style = {});
   void set_keyboard_down(const std::function<bool(const std::string& control)>& down);
   void on_keyboard_click(std::function<void(const std::string& control)> click);
   // Where it sits ("right", "left", "bottom") and how much it is scaled to fit there.

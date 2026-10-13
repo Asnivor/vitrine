@@ -49,8 +49,11 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   so short commands show. ZXHawk sampled it once a frame, which rarely caught a command. The light
   is not part of the state.
 - **Debugging and the on-screen keyboard.** The core offers a disassembler, a CPU trace in
-  ZXHawk's format, execute hooks for breakpoints, and its keyboard's layout (the 48K's 40 keys with
-  the symbol-shift legends; the 128K family adds rows of its extra keys).
+  ZXHawk's format, execute hooks for breakpoints, and the keyboard of each model with its legends as
+  printed (`hardware/keyboards.*`, from photographs): the 16K/48K's rubber keys with the case's
+  coloured legends and block graphics; the Spectrum+ and 128K's black keys with every legend on the
+  key; the grey +2's and the black +2A/+3's plain keys. The Keyboard setting (display only) can show
+  any of them on any model: a 48K with the Spectrum+ keyboard is the 48K+.
 - **Media queues** (docs/media-queue.md). The tape and disk slots each hold a queue of media, as
   ZXHawk's media lists do, but filled after boot: from the media screen, a dropped zip, or
   `--media` repeated. "Insert Next/Previous Tape/Disk" move through the queue, wrapping round. A

@@ -173,12 +173,40 @@ public:
 
 // ---- On-screen keyboard ----------------------------------------------------------------------
 
+// One printed legend of a key, where the real keyboard has it. A keyboard style (KeyboardStyle)
+// decides how each place is drawn.
+struct KeyLegend {
+  enum class Place {
+    Above,        // printed on the case above the key (the 48K's keyword and colour names)
+    Top,          // small, at the top of the key (the Spectrum+'s extended-mode words)
+    Middle,       // on the key, above the main legend (the Spectrum+'s keyword and symbol)
+    Main,         // the key's own character or name
+    TopRight,     // on the key, top right (the 48K's red symbol, or block graphic)
+    BottomRight,  // on the key, bottom right (the 48K's keyword)
+    Below,        // printed on the case below the key
+  };
+  Place place = Place::Main;
+  std::string text;
+  std::uint32_t color = 0;   // 0xRRGGBB; 0 for the style's own colour for that place
+  std::uint8_t graphic = 0;  // a 2x2 block graphic instead of text: bit 0 top left, 1 top right,
+                             // 2 bottom left, 3 bottom right are ink; 0x80 alone draws it blank
+  bool boxed = false;        // printed in a box of its own (the 48K's BLACK)
+};
+
 struct KeyCap {
   std::string control;  // the controller button it presses ("Key Q")
   std::string label;    // the main legend ("Q", "CAPS SHIFT")
   std::string alt;      // a second legend, e.g. the symbol-shifted one ("<="); may be empty
   float width = 1.0f;   // in standard keys
   bool sticky = false;  // a shift: stays down until the next other key has been pressed
+  // The legends as printed; when present they are drawn instead of label and alt.
+  std::vector<KeyLegend> legends;
+};
+
+// How the keyboard looks: the frontend has a look for each shape it knows ("zx-48k", "zx-plus",
+// "zx-plus2", "zx-plus3") and draws any other as plain keys.
+struct KeyboardStyle {
+  std::string shape;
 };
 
 struct KeyboardRow {
@@ -194,6 +222,7 @@ public:
   virtual ~OnScreenKeyboard() = default;
 
   [[nodiscard]] virtual std::vector<KeyboardRow> keyboard_layout() const = 0;
+  [[nodiscard]] virtual KeyboardStyle keyboard_style() const { return {}; }
 };
 
 // ---- Media ------------------------------------------------------------------------------------

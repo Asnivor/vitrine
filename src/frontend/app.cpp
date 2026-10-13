@@ -1382,7 +1382,7 @@ void App::update_keyboard() {
     return;
   }
   keyboard_layout_ = osk->keyboard_layout();
-  ui_->set_keyboard(keyboard_layout_);
+  ui_->set_keyboard(keyboard_layout_, osk->keyboard_style());
   {
     // Beside the picture: as large as the gap between it and the window's edge allows. When that gap
     // is too narrow for comfortable keys, the picture moves over to make room.

@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "emu/services.h"
+
+#include <string_view>
+#include <vector>
+
+namespace vitrine::cores::zx {
+
+// The Spectrum keyboards, key for key with their legends as printed, for the on-screen keyboard.
+// Taken from photographs of each model. Every key presses one of the controller's keys (one
+// controller serves every model), so any keyboard can be shown on any model.
+enum class KeyboardModel {
+  Rubber48,  // 16K and 48K: 40 rubber keys, legends on the case above and below them
+  Plus,      // the Spectrum+ ("48K+") and the 128K: 58 black keys, legends on the keys
+  Plus2,     // the grey +2: the same 58 keys, plain legends
+  Plus3,     // the black +2A and +3: as the +2
+};
+
+[[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(KeyboardModel keyboard);
+// The frontend's look for it (emu::KeyboardStyle::shape).
+[[nodiscard]] std::string_view keyboard_shape(KeyboardModel keyboard);
+
+} // namespace vitrine::cores::zx

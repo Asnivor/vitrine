@@ -7,6 +7,7 @@
 #include "cores/zxspectrum/zx_spectrum.h"
 
 #include "common/hash.h"
+#include "cores/zxspectrum/hardware/keyboards.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
@@ -116,6 +117,15 @@ const SettingsSchema& settings_schema_instance() {
                true);
     s.add_enum("osd", "Messages", "Which of the machine's messages to show.", "Medium",
                {{"Full", "All"}, {"Medium", "Device messages"}, {"None", "None"}});
+    s.add_enum("keyboard", "Keyboard",
+               "The keyboard the on-screen keyboard shows. Each model has its own; a 48K with the Spectrum+ "
+               "keyboard is the 48K+. Display only.",
+               "auto",
+               {{"auto", "The model's own"},
+                {"48k", "16K / 48K (rubber keys)"},
+                {"plus", "Spectrum+ / 128K"},
+                {"plus2", "+2 (grey)"},
+                {"plus3", "+2A / +3 (black)"}});
     return s;
   }();
   return schema;
@@ -302,6 +312,7 @@ public:
                                         : P::ABC);
     blend_ = s.get_bool("gigascreen_blend");
     osd_ = s.get_string("osd");
+    keyboard_ = s.get_string("keyboard");
   }
 
 protected:
@@ -687,63 +698,31 @@ private:
 
   // ---- OnScreenKeyboard ----
 
-  // The 16K/48K (and the Pentagon): 40 rubber keys with the red symbol-shift legends. The 128,
-  // +2, +2A and +3 share one 58-key arrangement (from photos of each): the extra keys of the 128 in
-  // their places, ENTER over two rows, two CAPS SHIFTs and two SYMBOL SHIFTs.
-  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
-    static const std::map<std::string, std::string> kSymbol = {
-        {"1", "!"},   {"2", "@"},   {"3", "#"},  {"4", "$"},   {"5", "%"},   {"6", "&"},    {"7", "'"},   {"8", "("},
-        {"9", ")"},   {"0", "_"},   {"Q", "<="}, {"W", "<>"},  {"E", ">="},  {"R", "<"},    {"T", ">"},   {"Y", "AND"},
-        {"U", "OR"},  {"I", "AT"},  {"O", ";"},  {"P", "\""},  {"A", "STOP"}, {"S", "NOT"}, {"D", "STEP"}, {"F", "TO"},
-        {"G", "THEN"}, {"H", "^"},  {"J", "-"},  {"K", "+"},   {"L", "="},   {"Z", ":"},    {"X", "\xC2\xA3"}, {"C", "?"},
-        {"V", "/"},   {"B", "*"},   {"N", ","},  {"M", "."}};
-    const auto key = [](const std::string& label, float width = 1.0f) {
-      const auto it = kSymbol.find(label);
-      return KeyCap{"Key " + label, label, it != kSymbol.end() ? it->second : "", width};
-    };
-    const auto keys = [&](std::string_view letters) {
-      std::vector<KeyCap> out;
-      for (const char c : letters) {
-        out.push_back(key(std::string(1, c)));
-      }
-      return out;
-    };
-    const auto join = [](std::vector<KeyCap> a, const std::vector<KeyCap>& b) {
-      a.insert(a.end(), b.begin(), b.end());
-      return a;
-    };
-    const KeyCap caps{"Key Caps Shift", "CAPS SHIFT", "", 1.75f, true};
-    const KeyCap symbol{"Key Symbol Shift", "SYMBOL SHIFT", "", 1.5f, true};
-
-    const auto type = machine_->type();
-    if (type == zx::MachineType::ZX16 || type == zx::MachineType::ZX48 || type == zx::MachineType::Pentagon128) {
-      return {
-          {keys("1234567890")},
-          {keys("QWERTYUIOP"), 0.5f},
-          {join(keys("ASDFGHJKL"), {{"Key Return", "ENTER", "", 1.5f}}), 0.75f},
-          {join(join({caps}, keys("ZXCVBNM")), {symbol, {"Key Space", "BREAK SPACE", "", 1.5f}})},
-      };
+  // The model's own keyboard (hardware/keyboards), or the one chosen in the settings: a 48K with
+  // the Spectrum+ keyboard is a "48K+".
+  [[nodiscard]] zx::KeyboardModel keyboard() const {
+    if (keyboard_ == "48k") {
+      return zx::KeyboardModel::Rubber48;
     }
-    auto caps_l = caps;
-    caps_l.width = 2.0f;
-    auto caps_r = caps;
-    caps_r.width = 3.0f;
-    auto symb = symbol;
-    symb.width = 1.25f;
-    symb.label = "SYMB SHIFT";
-    return {
-        {join(join({{"Key True Video", "TRUE VIDEO", "", 1.25f}, {"Key Inv Video", "INV VIDEO", "", 1.25f}}, keys("1234567890")),
-              {{"Key Break", "BREAK", "", 1.5f}})},
-        {join(join({{"Key Delete", "DELETE", "", 1.5f}, {"Key Graph", "GRAPH", ""}}, keys("QWERTYUIOP")),
-              {{"Key Return", "ENTER", "", 1.5f}})},
-        {join(join({{"Key Extend Mode", "EXTEND MODE", "", 1.5f}, {"Key Edit", "EDIT", ""}}, keys("ASDFGHJKL")),
-              {{"Key Return", "ENTER", "", 2.5f}})},
-        {join(join({caps_l, {"Key Caps Lock", "CAPS LOCK", ""}}, keys("ZXCVBNM")), {{"Key Period", ".", ""}, caps_r})},
-        {{symb, {"Key Semi-Colon", ";", ""}, {"Key Quote", "\"", ""}, {"Key Left Cursor", "\xE2\x86\x90", ""},
-          {"Key Right Cursor", "\xE2\x86\x92", ""}, {"Key Space", "", "", 4.5f}, {"Key Up Cursor", "\xE2\x86\x91", ""},
-          {"Key Down Cursor", "\xE2\x86\x93", ""}, {"Key Comma", ",", ""}, symb}},
-    };
+    if (keyboard_ == "plus") {
+      return zx::KeyboardModel::Plus;
+    }
+    if (keyboard_ == "plus2") {
+      return zx::KeyboardModel::Plus2;
+    }
+    if (keyboard_ == "plus3") {
+      return zx::KeyboardModel::Plus3;
+    }
+    switch (machine_->type()) {
+    case MachineType::ZX128: return zx::KeyboardModel::Plus;
+    case MachineType::ZX128Plus2: return zx::KeyboardModel::Plus2;
+    case MachineType::ZX128Plus2a:
+    case MachineType::ZX128Plus3: return zx::KeyboardModel::Plus3;
+    default: return zx::KeyboardModel::Rubber48;  // 16K, 48K, and the Pentagon
+    }
   }
+  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return zx::keyboard_rows(keyboard()); }
+  [[nodiscard]] KeyboardStyle keyboard_style() const override { return {std::string(zx::keyboard_shape(keyboard()))}; }
 
   // ---- DriveActivity ----
 
@@ -830,6 +809,7 @@ private:
   int frame_length_ = 1;
   bool blend_ = true;
   std::string osd_ = "Medium";
+  std::string keyboard_ = "auto";  // Settings: which keyboard the on-screen keyboard shows
   MessageSink message_;
   bool has_disk_ = false;
 

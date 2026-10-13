@@ -3,6 +3,7 @@
 
 #include "common/hash.h"
 #include "cores/registry.h"
+#include "cores/zxspectrum/hardware/keyboards.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/movie/movie.h"
 #include "host/runner.h"
@@ -465,6 +466,35 @@ TEST_CASE("Every on-screen key presses one of the machine's controls", "[zx][key
     }
     CHECK(keys == (std::string(model) == "ZXSpectrum48" ? 40u : 59u));  // 58 keys, ENTER drawn on two rows
   }
+}
+
+TEST_CASE("Every keyboard's keys press the machine's controls, with the legends as printed", "[zx][keyboard]") {
+  auto s = boot("ZXSpectrum48");  // one controller serves every model: any keyboard fits any model
+  const auto buttons = s->controller().buttons();
+  using cores::zx::KeyboardModel;
+  for (const auto model : {KeyboardModel::Rubber48, KeyboardModel::Plus, KeyboardModel::Plus2, KeyboardModel::Plus3}) {
+    INFO(cores::zx::keyboard_shape(model));
+    std::size_t keys = 0;
+    for (const auto& row : cores::zx::keyboard_rows(model)) {
+      for (const auto& key : row.keys) {
+        INFO(key.control);
+        CHECK(std::ranges::any_of(buttons, [&](const auto& b) { return b.name == key.control; }));
+        CHECK(std::ranges::count_if(key.legends, [](const emu::KeyLegend& l) {
+                return l.place == emu::KeyLegend::Place::Main;
+              }) == 1);
+        ++keys;
+      }
+    }
+    CHECK(keys == (model == KeyboardModel::Rubber48 ? 40u : 59u));
+  }
+  // the 48K's Q key, as printed: SIN above, <= and PLOT on it, ASN below
+  const auto q = cores::zx::keyboard_rows(KeyboardModel::Rubber48)[1].keys[0];
+  REQUIRE(q.legends.size() == 5u);
+  CHECK(q.legends[0].text == "SIN");
+  CHECK(q.legends[1].text == "Q");
+  CHECK(q.legends[2].text == "<=");
+  CHECK(q.legends[3].text == "PLOT");
+  CHECK(q.legends[4].text == "ASN");
 }
 
 TEST_CASE("Reset and Power keep the media in", "[zx]") {

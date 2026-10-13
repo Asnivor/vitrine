@@ -35,14 +35,19 @@
     <img class="disk-scan" data-attr-src="disk_scan"/>
     <div class="disk-led"/>
   </div>
-  <div class="osk" data-if="osk_visible" data-attr-class="'osk ' + osk_side" data-style-transform="osk_transform" data-style-width="osk_width">
+  <div class="osk" data-if="osk_visible" data-attr-class="'osk ' + osk_side + ' ' + osk_shape" data-style-transform="osk_transform" data-style-width="osk_width">
     <img class="osk-art" data-if="box_art != ''" data-attr-src="box_art" title="Click to enlarge"
          data-event-click="open_box_art()"/>
     <div class="osk-row" data-for="row : osk_rows" data-style-padding-left="row.indent">
       <div class="osk-key" data-for="k : row.keys" data-style-width="k.width" data-class-down="k.down"
            data-event-mousedown="osk_press(k.control)">
-        <div class="osk-alt">{{ k.alt }}</div>
-        <div class="osk-label">{{ k.label }}</div>
+        <div class="osk-alt" data-if="k.plain">{{ k.alt }}</div>
+        <div class="osk-label" data-if="k.plain">{{ k.label }}</div>
+        <!-- the legends as printed, each where the real keyboard has it (emu::KeyLegend) -->
+        <div data-for="g : k.legends" data-attr-class="'lg lg-' + g.place + (k.word ? ' word' : '')"
+             data-class-boxed="g.boxed" data-style-color="g.color">{{ g.text }}<div class="gfx" data-if="g.graphic"><div
+          class="q q0" data-class-on="g.q0"/><div class="q q1" data-class-on="g.q1"/><div class="q q2" data-class-on="g.q2"/><div
+          class="q q3" data-class-on="g.q3"/></div></div>
       </div>
     </div>
   </div>

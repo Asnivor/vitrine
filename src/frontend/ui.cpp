@@ -11,6 +11,7 @@
 #include <RmlUi_Renderer_SDL_GPU.h>
 
 #include <algorithm>
+#include <map>
 #include <stdexcept>
 #include <vector>
 
@@ -35,12 +36,26 @@ struct FwRow {
   Rml::String state;
 };
 
+// One printed legend (emu::KeyLegend): `place` is its CSS class ("above1", "main", "top2"...), the
+// number counting the legends in that place from the top.
+struct OskLegend {
+  Rml::String place;
+  Rml::String text;
+  Rml::String color;  // "#rrggbb", or empty for the style's
+  bool graphic = false;
+  bool q0 = false, q1 = false, q2 = false, q3 = false;  // a block graphic's ink quadrants
+  bool boxed = false;
+};
+
 struct OskKey {
   Rml::String control;
   Rml::String label;
   Rml::String alt;
   Rml::String width;  // "84dp"
   bool down = false;
+  std::vector<OskLegend> legends;
+  bool plain = true;  // no legends: label and alt
+  bool word = false;  // its main legend is a word (CAPS SHIFT), not a character
 };
 
 struct OskRow {
@@ -48,9 +63,23 @@ struct OskRow {
   Rml::String indent;  // "22dp"
 };
 
-// One standard key, and the gap between keys (the .osk-key margin in theme.rcss).
-constexpr float kKeyDp = 40.0f;
-constexpr float kKeyGapDp = 4.0f;
+// One standard key, and the gap between keys (the .osk-key margin in theme.rcss), by keyboard shape.
+struct KeySize {
+  const char* shape;
+  float key_dp;
+  float gap_dp;
+};
+constexpr KeySize kKeySizes[] = {{"", 40.0f, 4.0f}, {"zx-48k", 50.0f, 12.0f}, {"zx-plus", 52.0f, 4.0f},
+                                 {"zx-plus2", 46.0f, 4.0f}, {"zx-plus3", 46.0f, 4.0f}};
+
+KeySize key_size(std::string_view shape) {
+  for (const auto& k : kKeySizes) {
+    if (shape == k.shape) {
+      return k;
+    }
+  }
+  return kKeySizes[0];
+}
 // The panel's padding and border around the keys (.osk in theme.rcss).
 constexpr float kOskChromeDp = 22.0f;
 
@@ -113,6 +142,7 @@ struct Ui::Impl {
   std::vector<OskRow> osk_rows;
   bool osk_visible = false;
   Rml::String osk_side = "right";
+  Rml::String osk_shape;  // emu::KeyboardStyle::shape: the keyboard's look (theme.rcss)
   Rml::String osk_transform;
   Rml::String osk_width;  // the widest row, in dp
   float osk_width_dp = 0;
@@ -325,7 +355,22 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     });
     ctor.Bind("movie_badge", &s.movie_badge);
     ctor.Bind("drive_light", &s.drive_light);
+    if (auto legend = ctor.RegisterStruct<OskLegend>()) {
+      legend.RegisterMember("place", &OskLegend::place);
+      legend.RegisterMember("text", &OskLegend::text);
+      legend.RegisterMember("color", &OskLegend::color);
+      legend.RegisterMember("graphic", &OskLegend::graphic);
+      legend.RegisterMember("q0", &OskLegend::q0);
+      legend.RegisterMember("q1", &OskLegend::q1);
+      legend.RegisterMember("q2", &OskLegend::q2);
+      legend.RegisterMember("q3", &OskLegend::q3);
+      legend.RegisterMember("boxed", &OskLegend::boxed);
+    }
+    ctor.RegisterArray<std::vector<OskLegend>>();
     if (auto key = ctor.RegisterStruct<OskKey>()) {
+      key.RegisterMember("legends", &OskKey::legends);
+      key.RegisterMember("plain", &OskKey::plain);
+      key.RegisterMember("word", &OskKey::word);
       key.RegisterMember("control", &OskKey::control);
       key.RegisterMember("label", &OskKey::label);
       key.RegisterMember("alt", &OskKey::alt);
@@ -341,6 +386,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("osk_rows", &s.osk_rows);
     ctor.Bind("osk_visible", &s.osk_visible);
     ctor.Bind("osk_side", &s.osk_side);
+    ctor.Bind("osk_shape", &s.osk_shape);
     ctor.Bind("osk_transform", &s.osk_transform);
     ctor.Bind("osk_width", &s.osk_width);
     ctor.BindEventCallback("osk_press", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
@@ -530,30 +576,80 @@ void Ui::set_cassette(const std::optional<Cassette>& cassette, const std::string
   set(s.pack_right, scale(cassette->right_scale), "pack_right");
 }
 
-void Ui::set_keyboard(const std::vector<emu::KeyboardRow>& rows) {
+void Ui::set_keyboard(const std::vector<emu::KeyboardRow>& rows, const emu::KeyboardStyle& style) {
   auto& s = *impl_;
   std::vector<OskRow> out;
-  const auto dp = [](float keys) { return Rml::CreateString("%.1fdp", keys * kKeyDp + (keys - 1.0f) * kKeyGapDp); };
+  const auto size = key_size(style.shape);
+  const auto dp = [&](float keys) {
+    return Rml::CreateString("%.1fdp", keys * size.key_dp + (keys - 1.0f) * size.gap_dp);
+  };
+  using Place = emu::KeyLegend::Place;
+  const auto place_name = [](Place p) {
+    switch (p) {
+    case Place::Above: return "above";
+    case Place::Top: return "top";
+    case Place::Middle: return "middle";
+    case Place::Main: return "main";
+    case Place::TopRight: return "topright";
+    case Place::BottomRight: return "bottomright";
+    case Place::Below: return "below";
+    }
+    return "main";
+  };
   float widest = 0;
   for (const auto& row : rows) {
     float units = row.indent;
     for (const auto& k : row.keys) {
       units += k.width;
     }
-    widest = std::max(widest, units * (kKeyDp + kKeyGapDp));
+    widest = std::max(widest, units * (size.key_dp + size.gap_dp));  // each key has its gap after it
     OskRow r;
-    r.indent = Rml::CreateString("%.1fdp", row.indent * (kKeyDp + kKeyGapDp));
+    r.indent = Rml::CreateString("%.1fdp", row.indent * (size.key_dp + size.gap_dp));
     for (const auto& k : row.keys) {
-      r.keys.push_back({k.control, k.label, k.alt, dp(k.width), false});
+      OskKey key{k.control, k.label, k.alt, dp(k.width), false, {}, k.legends.empty(), false};
+      // above: numbered so the last is nearest the key; elsewhere from the top
+      std::map<Place, int> count;
+      std::map<Place, int> seen;
+      for (const auto& l : k.legends) {
+        ++count[l.place];
+      }
+      for (const auto& l : k.legends) {
+        const int n = ++seen[l.place];
+        const int index = l.place == Place::Above ? 2 - (count[l.place] - n) : n;
+        OskLegend v;
+        v.place = Rml::CreateString("%s%d", place_name(l.place), index);
+        v.text = l.text;
+        v.color = l.color != 0 ? Rml::CreateString("#%06x", static_cast<unsigned>(l.color)) : Rml::String();
+        v.graphic = l.graphic != 0;
+        v.q0 = (l.graphic & 1) != 0;
+        v.q1 = (l.graphic & 2) != 0;
+        v.q2 = (l.graphic & 4) != 0;
+        v.q3 = (l.graphic & 8) != 0;
+        v.boxed = l.boxed;
+        if (l.place == Place::Main) {
+          // more than one character (counting UTF-8 sequences as one): a word, drawn smaller
+          key.word = std::count_if(l.text.begin(), l.text.end(), [](char c) { return (c & 0xC0) != 0x80; }) > 1;
+        }
+        key.legends.push_back(std::move(v));
+      }
+      r.keys.push_back(std::move(key));
     }
     out.push_back(std::move(r));
+  }
+  if (const Rml::String shape = style.shape; s.osk_shape != shape) {
+    s.osk_shape = shape;
+    s.hud_model.DirtyVariable("osk_shape");
+    s.osk_rows.clear();  // a new look: rebuild the keys
   }
   const bool visible = !out.empty();
   const bool same = visible == s.osk_visible && out.size() == s.osk_rows.size() &&
                     std::equal(out.begin(), out.end(), s.osk_rows.begin(), [](const OskRow& a, const OskRow& b) {
                       return a.keys.size() == b.keys.size() &&
                              std::equal(a.keys.begin(), a.keys.end(), b.keys.begin(),
-                                        [](const OskKey& x, const OskKey& y) { return x.control == y.control && x.label == y.label; });
+                                        [](const OskKey& x, const OskKey& y) {
+                                          return x.control == y.control && x.label == y.label &&
+                                                 x.legends.size() == y.legends.size();
+                                        });
                     });
   if (same) {
     return;

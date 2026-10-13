@@ -1,0 +1,294 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "cores/zxspectrum/hardware/keyboards.h"
+
+#include <string>
+
+namespace vitrine::cores::zx {
+
+namespace {
+
+using emu::KeyCap;
+using emu::KeyLegend;
+using emu::KeyboardRow;
+using Place = KeyLegend::Place;
+
+// The 48K's printing: red for symbol shift, green for extended mode, the colour keys in their colours.
+constexpr std::uint32_t kRed = 0xFF4B3E;
+constexpr std::uint32_t kGreen = 0x55D255;
+constexpr std::uint32_t kBlue = 0x3FA9F5;
+constexpr std::uint32_t kMagenta = 0xF05BE0;
+constexpr std::uint32_t kCyan = 0x3FD9E8;
+constexpr std::uint32_t kYellow = 0xFFC93C;
+constexpr std::uint32_t kWhite = 0xFFFFFF;
+
+// The block graphics on keys 1 to 8 (CHR$ 129-135, then 128): ink quadrants, bit 0 top left,
+// 1 top right, 2 bottom left, 3 bottom right.
+constexpr std::uint8_t kGraphic[8] = {0x02, 0x01, 0x03, 0x08, 0x0A, 0x09, 0x0B, 0x80};
+
+KeyLegend text(Place place, std::string s, std::uint32_t color = 0) { return {place, std::move(s), color, 0, false}; }
+KeyLegend graphic(Place place, std::uint8_t bits) { return {place, {}, 0, bits, false}; }
+
+KeyCap key(std::string control, std::vector<KeyLegend> legends, float width = 1.0f, bool sticky = false) {
+  KeyCap k{"Key " + control, {}, {}, width, sticky, std::move(legends)};
+  for (const auto& l : k.legends) {
+    if (l.place == Place::Main) {
+      k.label = l.text;  // for anything drawing plain keys
+    }
+  }
+  return k;
+}
+
+// ---- 16K / 48K ----
+
+struct Rubber {
+  const char* key;
+  const char* above;     // green (letters) or the colour name (numbers)
+  std::uint32_t above_color;
+  const char* above2;    // white, under the first (numbers: EDIT, CAPS LOCK...)
+  const char* symbol;    // red, on the key
+  const char* keyword;   // white, on the key
+  const char* below;     // red, under the key
+};
+
+constexpr Rubber kRubberNumbers[] = {
+    {"1", "BLUE", kBlue, "EDIT", "!", nullptr, "DEF FN"},
+    {"2", "RED", kRed, "CAPS LOCK", "@", nullptr, "FN"},
+    {"3", "MAGENTA", kMagenta, "TRUE VIDEO", "#", nullptr, "LINE"},
+    {"4", "GREEN", kGreen, "INV.VIDEO", "$", nullptr, "OPEN #"},
+    {"5", "CYAN", kCyan, "\xE2\x86\x90", "%", nullptr, "CLOSE #"},
+    {"6", "YELLOW", kYellow, "\xE2\x86\x93", "&", nullptr, "MOVE"},
+    {"7", "WHITE", kWhite, "\xE2\x86\x91", "'", nullptr, "ERASE"},
+    {"8", nullptr, 0, "\xE2\x86\x92", "(", nullptr, "POINT"},
+    {"9", nullptr, 0, "GRAPHICS", ")", nullptr, "CAT"},
+    {"0", "BLACK", 0, "DELETE", "_", nullptr, "FORMAT"},
+};
+
+constexpr Rubber kRubberLetters[] = {
+    {"Q", "SIN", kGreen, nullptr, "<=", "PLOT", "ASN"},       {"W", "COS", kGreen, nullptr, "<>", "DRAW", "ACS"},
+    {"E", "TAN", kGreen, nullptr, ">=", "REM", "ATN"},        {"R", "INT", kGreen, nullptr, "<", "RUN", "VERIFY"},
+    {"T", "RND", kGreen, nullptr, ">", "RAND", "MERGE"},      {"Y", "STR$", kGreen, nullptr, "AND", "RETURN", "["},
+    {"U", "CHR$", kGreen, nullptr, "OR", "IF", "]"},          {"I", "CODE", kGreen, nullptr, "AT", "INPUT", "IN"},
+    {"O", "PEEK", kGreen, nullptr, ";", "POKE", "OUT"},       {"P", "TAB", kGreen, nullptr, "\"", "PRINT", "\xC2\xA9"},
+    {"A", "READ", kGreen, nullptr, "STOP", "NEW", "~"},       {"S", "RESTORE", kGreen, nullptr, "NOT", "SAVE", "|"},
+    {"D", "DATA", kGreen, nullptr, "STEP", "DIM", "\\"},      {"F", "SGN", kGreen, nullptr, "TO", "FOR", "{"},
+    {"G", "ABS", kGreen, nullptr, "THEN", "GOTO", "}"},       {"H", "SQR", kGreen, nullptr, "\xE2\x86\x91", "GOSUB", "CIRCLE"},
+    {"J", "VAL", kGreen, nullptr, "-", "LOAD", "VAL$"},       {"K", "LEN", kGreen, nullptr, "+", "LIST", "SCREEN$"},
+    {"L", "USR", kGreen, nullptr, "=", "LET", "ATTR"},        {"Z", "LN", kGreen, nullptr, ":", "COPY", "BEEP"},
+    {"X", "EXP", kGreen, nullptr, "\xC2\xA3", "CLEAR", "INK"}, {"C", "L PRINT", kGreen, nullptr, "?", "CONT", "PAPER"},
+    {"V", "L LIST", kGreen, nullptr, "/", "CLS", "FLASH"},    {"B", "BIN", kGreen, nullptr, "*", "BORDER", "BRIGHT"},
+    {"N", "IN KEY$", kGreen, nullptr, ",", "NEXT", "OVER"},   {"M", "PI", kGreen, nullptr, ".", "PAUSE", "INVERSE"},
+};
+
+KeyCap rubber(const Rubber& r, int graphic_index = -1) {
+  std::vector<KeyLegend> l;
+  if (r.above != nullptr) {
+    auto above = text(Place::Above, r.above, r.above_color);
+    above.boxed = std::string(r.above) == "BLACK";  // black ink can't be printed on a black case
+    l.push_back(above);
+  }
+  if (r.above2 != nullptr) {
+    l.push_back(text(Place::Above, r.above2, kWhite));
+  }
+  l.push_back(text(Place::Main, r.key));
+  if (graphic_index >= 0) {
+    l.push_back(graphic(Place::TopRight, kGraphic[graphic_index]));
+    l.push_back(text(Place::BottomRight, r.symbol, kRed));
+  } else {
+    l.push_back(text(Place::TopRight, r.symbol, kRed));
+    if (r.keyword != nullptr) {
+      l.push_back(text(Place::BottomRight, r.keyword, kWhite));
+    }
+  }
+  if (r.below != nullptr) {
+    l.push_back(text(Place::Below, r.below, kRed));
+  }
+  return key(r.key, std::move(l));
+}
+
+std::vector<KeyboardRow> rubber48() {
+  KeyboardRow numbers;
+  for (int i = 0; i < 10; ++i) {
+    numbers.keys.push_back(rubber(kRubberNumbers[i], i < 8 ? i : -1));
+  }
+  KeyboardRow q{{}, 0.5f};
+  KeyboardRow a{{}, 0.75f};
+  KeyboardRow z;
+  z.keys.push_back(key("Caps Shift", {text(Place::Main, "CAPS SHIFT")}, 1.3f, true));
+  for (const auto& r : kRubberLetters) {
+    const char c = r.key[0];
+    auto& row = std::string_view("QWERTYUIOP").find(c) != std::string_view::npos   ? q
+                : std::string_view("ASDFGHJKL").find(c) != std::string_view::npos ? a
+                                                                                   : z;
+    row.keys.push_back(rubber(r));
+  }
+  a.keys.push_back(key("Return", {text(Place::Main, "ENTER")}));
+  z.keys.push_back(key("Symbol Shift", {text(Place::Main, "SYMBOL SHIFT", kRed)}, 1.0f, true));
+  z.keys.push_back(key("Space", {text(Place::Top, "BREAK"), text(Place::Main, "SPACE")}, 1.6f));
+  return {numbers, q, a, z};
+}
+
+// ---- Spectrum+ and 128K: the legends on the keys ----
+
+struct Plus {
+  const char* key;
+  const char* top1;    // extended mode
+  const char* top2;    // extended mode with symbol shift
+  const char* middle;  // the keyword
+  const char* symbol;  // symbol shift
+};
+
+constexpr Plus kPlusNumbers[] = {
+    {"1", "BLUE", "DEF FN", nullptr, "!"},  {"2", "RED", "FN", nullptr, "@"},
+    {"3", "MGNTA", "LINE", nullptr, "#"},   {"4", "GREEN", "OPEN #", nullptr, "$"},
+    {"5", "CYAN", "CLOSE #", nullptr, "%"}, {"6", "YELLOW", "MOVE", nullptr, "&"},
+    {"7", "WHITE", "ERASE", nullptr, "'"},  {"8", "POINT", nullptr, nullptr, "("},
+    {"9", "CAT", nullptr, nullptr, ")"},    {"0", "BLACK", "FORMAT", nullptr, "_"},
+};
+
+constexpr Plus kPlusLetters[] = {
+    {"Q", "SIN", "ASN", "PLOT", "<="},       {"W", "COS", "ACS", "DRAW", "<>"},
+    {"E", "TAN", "ATN", "REM", ">="},        {"R", "INT", "VERIFY", "RUN", "<"},
+    {"T", "RND", "MERGE", "RAND", ">"},      {"Y", "STR$", "[", "RETURN", "AND"},
+    {"U", "CHR$", "]", "IF", "OR"},          {"I", "CODE", "IN", "INPUT", "AT"},
+    {"O", "PEEK", "OUT", "POKE", ";"},       {"P", "TAB", "\xC2\xA9", "PRINT", "\""},
+    {"A", "READ", "~", "NEW", "STOP"},       {"S", "RESTR", "|", "SAVE", "NOT"},
+    {"D", "DATA", "\\", "DIM", "STEP"},      {"F", "SGN", "{", "FOR", "TO"},
+    {"G", "ABS", "}", "GOTO", "THEN"},       {"H", "SQR", "CIRCLE", "GOSUB", "\xE2\x86\x91"},
+    {"J", "VAL", "VAL$", "LOAD", "-"},       {"K", "LEN", "SCRN$", "LIST", "+"},
+    {"L", "USR", "ATTR", "LET", "="},        {"Z", "LN", "BEEP", "COPY", ":"},
+    {"X", "EXP", "INK", "CLEAR", "\xC2\xA3"}, {"C", "LPRINT", "PAPER", "CONT", "?"},
+    {"V", "LLIST", "FLASH", "CLS", "/"},     {"B", "BIN", "BRIGHT", "BORDER", "*"},
+    {"N", "INKEY$", "OVER", "NEXT", nullptr}, {"M", "PI", "INVERS", "PAUSE", nullptr},
+};
+
+KeyCap plus(const Plus& p, int graphic_index = -1) {
+  std::vector<KeyLegend> l;
+  for (const char* t : {p.top1, p.top2}) {
+    if (t != nullptr) {
+      l.push_back(text(Place::Top, t));
+    }
+  }
+  if (graphic_index >= 0) {
+    l.push_back(graphic(Place::Middle, kGraphic[graphic_index]));
+  }
+  if (p.middle != nullptr) {
+    l.push_back(text(Place::Middle, p.middle));
+  }
+  if (p.symbol != nullptr) {
+    // beside the block graphic on the number keys, under the keyword on the letters
+    l.push_back(text(graphic_index >= 0 ? Place::TopRight : Place::Middle, p.symbol));
+  }
+  l.push_back(text(Place::Main, p.key));
+  return key(p.key, std::move(l));
+}
+
+// ---- +2, +2A, +3: the symbol above the character, a few words ----
+
+const char* plus2_symbol(char c) {
+  switch (c) {
+  case '1': return "!";
+  case '2': return "@";
+  case '3': return "#";
+  case '4': return "$";
+  case '5': return "%";
+  case '6': return "&";
+  case '7': return "'";
+  case '8': return "(";
+  case '9': return ")";
+  case '0': return "_";
+  case 'R': return "< RUN";
+  case 'T': return ">";
+  case 'I': return "CODE";
+  case 'H': return "\xE2\x86\x91";
+  case 'J': return "- LOAD";
+  case 'K': return "+";
+  case 'L': return "=";
+  case 'Z': return ":";
+  case 'X': return "\xC2\xA3";
+  case 'C': return "?";
+  case 'V': return "/";
+  case 'B': return "*";
+  default: return nullptr;
+  }
+}
+
+KeyCap plus2(char c) {
+  std::vector<KeyLegend> l;
+  if (const char* s = plus2_symbol(c)) {
+    l.push_back(text(Place::Top, s));
+  }
+  l.push_back(text(Place::Main, std::string(1, c)));
+  return key(std::string(1, c), std::move(l));
+}
+
+// The 58-key arrangement shared by the Spectrum+, 128K, +2, +2A and +3: the extra keys in their
+// places, ENTER over two rows, two CAPS SHIFTs and two SYMBOL SHIFTs.
+std::vector<KeyboardRow> keys58(KeyboardModel k) {
+  const bool p = k == KeyboardModel::Plus;
+  const auto word = [](std::string control, std::string label, float width = 1.0f, bool sticky = false) {
+    return key(std::move(control), {text(Place::Main, std::move(label))}, width, sticky);
+  };
+  const auto letter = [&](char c) -> KeyCap {
+    if (!p) {
+      return plus2(c);
+    }
+    for (const auto& r : kPlusLetters) {
+      if (r.key[0] == c) {
+        return plus(r);
+      }
+    }
+    for (int i = 0; i < 10; ++i) {
+      if (kPlusNumbers[i].key[0] == c) {
+        return plus(kPlusNumbers[i], i < 8 ? i : -1);
+      }
+    }
+    return word(std::string(1, c), std::string(1, c));
+  };
+  const auto letters = [&](std::string_view s) {
+    std::vector<KeyCap> out;
+    for (const char c : s) {
+      out.push_back(letter(c));
+    }
+    return out;
+  };
+  const auto row = [](std::vector<KeyCap> a, const std::vector<KeyCap>& b, std::vector<KeyCap> c) {
+    a.insert(a.end(), b.begin(), b.end());
+    a.insert(a.end(), c.begin(), c.end());
+    return KeyboardRow{std::move(a), 0.0f};
+  };
+  const char* symb = p ? "SYMBOL SHIFT" : "SYMB SHIFT";
+  return {
+      row({word("True Video", "TRUE VIDEO", 1.25f), word("Inv Video", "INV VIDEO", 1.25f)}, letters("1234567890"),
+          {word("Break", "BREAK", 1.5f)}),
+      row({word("Delete", "DELETE", 1.5f), word("Graph", "GRAPH")}, letters("QWERTYUIOP"), {word("Return", "ENTER", 1.5f)}),
+      row({word("Extend Mode", "EXTEND MODE", 1.5f), word("Edit", "EDIT")}, letters("ASDFGHJKL"),
+          {word("Return", "ENTER", 2.5f)}),
+      row({word("Caps Shift", "CAPS SHIFT", 2.0f, true), word("Caps Lock", "CAPS LOCK")}, letters("ZXCVBNM"),
+          {word("Period", "."), word("Caps Shift", "CAPS SHIFT", 3.0f, true)}),
+      row({word("Symbol Shift", symb, 1.25f, true), word("Semi-Colon", ";"), word("Quote", "\"")},
+          {word("Left Cursor", p ? "\xE2\x86\x90" : "<"), word("Right Cursor", p ? "\xE2\x86\x92" : ">"),
+           word("Space", "", 4.5f), word("Up Cursor", p ? "\xE2\x86\x91" : "^"), word("Down Cursor", p ? "\xE2\x86\x93" : "v"),
+           word("Comma", ",")},
+          {word("Symbol Shift", symb, 1.25f, true)}),
+  };
+}
+
+} // namespace
+
+std::vector<emu::KeyboardRow> keyboard_rows(KeyboardModel keyboard) {
+  return keyboard == KeyboardModel::Rubber48 ? rubber48() : keys58(keyboard);
+}
+
+std::string_view keyboard_shape(KeyboardModel keyboard) {
+  switch (keyboard) {
+  case KeyboardModel::Rubber48: return "zx-48k";
+  case KeyboardModel::Plus: return "zx-plus";
+  case KeyboardModel::Plus2: return "zx-plus2";
+  case KeyboardModel::Plus3: return "zx-plus3";
+  }
+  return {};
+}
+
+} // namespace vitrine::cores::zx
