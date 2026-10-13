@@ -828,8 +828,11 @@ come after, once AIHawk's ZX and CPC are ready.
   - Breakpoints pause at the end of the frame that reaches one, as BizHawk's do. Stopping mid-frame
     (and instruction stepping) needs the frame contract to allow a partial frame: not done.
   - The media panel is the pause menu's media screen (done earlier).
+- **Phase 9 (platform polish), in progress:** CPack packages: a portable ZIP on Windows and a
+  `.tar.gz` (bin/, share/vitrine/) on Linux, both smoke-tested from a clean unpack (`scripts/package.*`).
+  Not done: macOS (no Mac to build on), an AppImage (needs linuxdeploy), CI (the repository is
+  local only).
 - **Next:**
-  - Packaging (phase 9).
   - The CPC, once CPCHawk settles.
 | — | *Then* | **ZX Spectrum port**, then **Amstrad CPC port**, each with a differential harness against AIHawk via shared input logs (§8.3) | (separate plans) |
 
