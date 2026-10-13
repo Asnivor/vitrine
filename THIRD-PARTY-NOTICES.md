@@ -32,6 +32,7 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 | zlib | zlib | compression, via libpng/FreeType (GUI) |
 | RmlUi | MIT | user interface (GUI) |
 | FreeType | FreeType License (FTL) | font rendering, via RmlUi (GUI) |
+| Dear ImGui | MIT | debug tool windows (GUI) |
 | bzip2, Brotli | bzip2 licence, MIT | via FreeType (GUI) |
 | robin-hood-hashing, itlib | MIT | via RmlUi (GUI) |
 | nlohmann/json | MIT | settings JSON, run records |

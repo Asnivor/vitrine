@@ -168,7 +168,8 @@ class ZxSpectrum final : public Core,
                          private TapeDeckStatus,
                          private DriveLight,
                          private Disassembler,
-                         private Tracer {
+                         private Tracer,
+                         private ExecHooks {
 public:
   explicit ZxSpectrum(const CoreCreateParams& params) : controller_def_(make_controller(params.sync_settings)) {
     const auto& sync = params.sync_settings;
@@ -306,6 +307,7 @@ protected:
     case ServiceId::DriveLight: return static_cast<DriveLight*>(this);
     case ServiceId::Disassembler: return static_cast<Disassembler*>(this);
     case ServiceId::Tracer: return static_cast<Tracer*>(this);
+    case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
     }
     return nullptr;
   }
@@ -538,18 +540,34 @@ private:
   }
   [[nodiscard]] std::string trace_header() const override { return devices::kZ80TraceHeader; }
   void set_trace_sink(std::function<void(const TraceLine&)> sink) override {
-    if (!sink) {
+    trace_sink_ = std::move(sink);
+    hook_cpu();
+  }
+  void set_exec_hook(std::function<void(std::uint64_t)> hook) override {
+    exec_hook_ = std::move(hook);
+    hook_cpu();
+  }
+  // The CPU has one callback before each instruction; the trace and the exec hook share it.
+  void hook_cpu() {
+    if (!trace_sink_ && !exec_hook_) {
       machine_->cpu().TraceCallback = nullptr;
       return;
     }
-    machine_->cpu().TraceCallback = [this, sink = std::move(sink)](const char* event) {
+    machine_->cpu().TraceCallback = [this](const char* event) {
       if (event != nullptr) {
-        sink({event, {}});
+        if (trace_sink_) {
+          trace_sink_({event, {}});
+        }
         return;
       }
       const auto& cpu = machine_->cpu();
-      sink({devices::z80_trace_disassembly(cpu.reg16(zx::Cpu::PCl, zx::Cpu::PCh), peek()),
-            devices::z80_trace_registers(cpu)});
+      const auto pc = cpu.reg16(zx::Cpu::PCl, zx::Cpu::PCh);
+      if (trace_sink_) {
+        trace_sink_({devices::z80_trace_disassembly(pc, peek()), devices::z80_trace_registers(cpu)});
+      }
+      if (exec_hook_) {
+        exec_hook_(pc);
+      }
     };
   }
   // The CPU's view of memory, without side effects (contention, floating bus).
@@ -622,6 +640,8 @@ private:
 
   ControllerDefinition controller_def_;
   std::unique_ptr<zx::SpectrumBase> machine_;
+  std::function<void(const TraceLine&)> trace_sink_;
+  std::function<void(std::uint64_t)> exec_hook_;
   zx::SpectrumBase::Controls controls_;
   FrameCounters counters_;
   int clock_ = 0;

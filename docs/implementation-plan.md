@@ -815,8 +815,21 @@ come after, once AIHawk's ZX and CPC are ready.
   - Sound uses one band-limited `StereoSynth` per machine instead of a blip_buf wrapper and a mixer.
   - The tape and floppy formats were ported from the fork's current shared code.
 - **ZX Spectrum core: ported.** It boots every Sinclair model, loads TZX/TAP and +3 DSK, and has its own determinism, golden and movie tests.
+- **Phase 7 exit criteria:** FUSE, z80doc/full/ccf/memptr/flags, zexdoc and zexall all pass
+  (2026-10-13). The lockstep differential against the fork's managed Z80 is not done.
+- **Phase 8 (debug tools), in progress:**
+  - Core services: `Disassembler`, `Tracer` and `ExecHooks` (BizHawk's IDisassemblable, ITraceable
+    and execute callbacks); the ZX core has all three. The Z80 disassembler and trace lines keep
+    BizHawk's format, so traces can be diffed against BizHawk's.
+  - `vitrine-cli run/play --trace PATH`; Lua `emu.disassemble`.
+  - GUI (Dear ImGui, Shift+F12 or `--panel debug`): CPU (registers, editable while paused;
+    disassembly following PC; breakpoints), Memory (hex view per domain, poke while paused) and
+    Trace logger windows.
+  - Breakpoints pause at the end of the frame that reaches one, as BizHawk's do. Stopping mid-frame
+    (and instruction stepping) needs the frame contract to allow a partial frame: not done.
+  - The media panel is the pause menu's media screen (done earlier).
 - **Next:**
-  - Debug tools (phase 8), the firmware manager UI and packaging (phase 9).
+  - Packaging (phase 9).
   - The CPC, once CPCHawk settles.
 | — | *Then* | **ZX Spectrum port**, then **Amstrad CPC port**, each with a differential harness against AIHawk via shared input logs (§8.3) | (separate plans) |
 

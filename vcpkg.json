@@ -20,7 +20,7 @@
       ]
     },
     "gui": {
-      "description": "Build the vitrine GUI (SDL3 + SDL_GPU, RmlUi)",
+      "description": "Build the vitrine GUI (SDL3 + SDL_GPU, RmlUi, Dear ImGui debug tools)",
       "dependencies": [
         {
           "name": "sdl3",
@@ -43,6 +43,14 @@
           "name": "rmlui",
           "features": [
             "freetype"
+          ]
+        },
+        {
+          "name": "imgui",
+          "features": [
+            "docking-experimental",
+            "sdl3-binding",
+            "sdlgpu3-binding"
           ]
         },
         {

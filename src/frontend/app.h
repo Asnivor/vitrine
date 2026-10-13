@@ -6,6 +6,7 @@
 #include "automation/api.h"
 #include "automation/lua/lua_host.h"
 #include "frontend/audio_output.h"
+#include "frontend/debug/debug_tools.h"
 #include "frontend/file_dialogs.h"
 #include "frontend/host_input_sdl.h"
 #include "frontend/hotkeys.h"
@@ -40,6 +41,7 @@ public:
     std::filesystem::path lua_script;       // run this Lua script alongside the machine
     std::string choose_core;                // open the launcher's model picker for this core
     bool show_firmware = false;             // open the launcher's firmware page
+    bool show_debug_tools = false;          // open the debug tools
     std::vector<std::filesystem::path> drop;  // treat these as dropped onto the window at start
     std::filesystem::path capture;          // save the window's picture here, then exit
     std::uint64_t capture_at_ms = 3000;     // ...this long after start
@@ -125,6 +127,7 @@ private:
   std::unique_ptr<Presenter> presenter_;
   std::unique_ptr<AudioOutput> audio_;
   std::unique_ptr<Ui> ui_;
+  std::unique_ptr<DebugTools> debug_;
   std::unique_ptr<SdlHostInput> host_input_;
   std::unique_ptr<FileDialogs> dialogs_;
 

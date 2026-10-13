@@ -24,6 +24,7 @@ enum class ServiceId : std::uint32_t {
   DriveLight = 5,
   Disassembler = 6,
   Tracer = 7,
+  ExecHooks = 8,
 };
 
 // ---- Memory domains ---------------------------------------------------------------------------
@@ -136,6 +137,17 @@ public:
   // While set, called before each instruction and as interrupts are taken. An empty function
   // stops tracing. Not part of the state; tracing does not change emulation.
   virtual void set_trace_sink(std::function<void(const TraceLine&)> sink) = 0;
+};
+
+// Breakpoints and the like (BizHawk's execute callbacks).
+class ExecHooks {
+public:
+  static constexpr ServiceId kId = ServiceId::ExecHooks;
+  virtual ~ExecHooks() = default;
+
+  // While set, called with the address of each instruction before it runs. An empty function
+  // removes it. Not part of the state; the hook must not change the machine.
+  virtual void set_exec_hook(std::function<void(std::uint64_t address)> hook) = 0;
 };
 
 // ---- Media ------------------------------------------------------------------------------------

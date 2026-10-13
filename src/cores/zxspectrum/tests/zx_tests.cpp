@@ -352,3 +352,29 @@ TEST_CASE("The CPU trace follows the ROM and does not change emulation", "[zx][t
   CHECK(dis->disassemble(0x0002).text == "LD DE, FFFFh");
   CHECK(dis->disassemble(0x0002).length == 3);
 }
+
+TEST_CASE("The exec hook sees each instruction and does not change emulation", "[zx][trace]") {
+  auto plain = boot("ZXSpectrum48");
+  run(*plain, 20);
+
+  auto hooked = boot("ZXSpectrum48");
+  auto* hooks = hooked->core().service<emu::ExecHooks>();
+  REQUIRE(hooks != nullptr);
+  std::vector<std::uint64_t> first;
+  bool reached_start = false;  // START at 0000, then JP 11CB (START/NEW)
+  hooks->set_exec_hook([&](std::uint64_t pc) {
+    if (first.size() < 4) {
+      first.push_back(pc);
+    }
+    reached_start = reached_start || pc == 0x11CB;
+  });
+  // the tracer and the hook share the CPU's callback: removing one leaves the other
+  hooked->core().service<emu::Tracer>()->set_trace_sink([](const emu::TraceLine&) {});
+  hooked->core().service<emu::Tracer>()->set_trace_sink({});
+  run(*hooked, 20);
+  hooks->set_exec_hook({});
+
+  CHECK(first == std::vector<std::uint64_t>{0x0000, 0x0001, 0x0002, 0x0005});
+  CHECK(reached_start);
+  CHECK(hooked->digest() == plain->digest());
+}

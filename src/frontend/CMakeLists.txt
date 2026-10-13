@@ -3,6 +3,7 @@
 
 find_package(SDL3 CONFIG REQUIRED)
 find_package(SDL3_image CONFIG REQUIRED)
+find_package(imgui CONFIG REQUIRED)
 
 include(VitrineShaders)
 
@@ -11,6 +12,8 @@ add_executable(vitrine
   app.h
   audio_output.cpp
   audio_output.h
+  debug/debug_tools.cpp
+  debug/debug_tools.h
   file_dialogs.cpp
   file_dialogs.h
   fit.h
@@ -35,7 +38,8 @@ target_link_libraries(vitrine PRIVATE
   vitrine::cores
   vitrine_rmlui_sdl_gpu
   SDL3::SDL3
-  SDL3_image::SDL3_image)
+  SDL3_image::SDL3_image
+  imgui::imgui)
 
 vitrine_add_shaders(vitrine
   shaders/quad.vert.hlsl

@@ -265,6 +265,22 @@ App::App(Options options)
   apply_host_settings();
   host_input_ = std::make_unique<SdlHostInput>();
   dialogs_ = std::make_unique<FileDialogs>(window_);
+  debug_ = std::make_unique<DebugTools>(window_, device_,
+                                        DebugTools::Callbacks{
+                                            [this](bool paused) {
+                                              if (state_ == State::Running || state_ == State::Halted) {
+                                                set_state(paused ? State::Halted : State::Running);
+                                              }
+                                            },
+                                            [this] {
+                                              if (state_ == State::Running) {
+                                                set_state(State::Halted);
+                                              }
+                                              if (state_ == State::Halted) {
+                                                frame_advance_pending_ = true;
+                                              }
+                                            },
+                                        });
   ui_ = std::make_unique<Ui>(window_, device_, find_ui_dir(),
                              Ui::Callbacks{
                                  [this](const std::string& id) { choose_core(id); },
@@ -392,6 +408,7 @@ App::App(Options options)
   if (!options_.choose_core.empty()) {
     choose_core(options_.choose_core);
   }
+  debug_->set_visible(options_.show_debug_tools);
   if (options_.show_firmware) {
     show_firmware();
   }
@@ -410,9 +427,11 @@ App::~App() {
     }
   }
   save_config();
+  debug_->attach(nullptr);  // before the machine it may be tracing goes
   session_.reset();
   host_input_.reset();
   audio_.reset();
+  debug_.reset();
   ui_.reset();
   presenter_.reset();
   if (device_ != nullptr) {
@@ -496,11 +515,19 @@ int App::run() {
         lua_.reset();
       }
     }
+    debug_->attach(session_.get());
     step_emulation();
+    if (const auto hit = debug_->take_break(); hit && !rewinding_ && state_ == State::Running) {
+      set_state(State::Halted);
+      char text[48];
+      SDL_snprintf(text, sizeof text, "Breakpoint at %04llX", static_cast<unsigned long long>(*hit));
+      notify(text);
+    }
     update_movie();
     update_drive_status();
     update_info();
     ui_->update();
+    debug_->build(state_ != State::Running, data_dir("paths/traces", "traces"));
     render();
   }
   return exit_code_;
@@ -510,6 +537,9 @@ void App::handle_event(SDL_Event& event) {
   if (event.type == SDL_EVENT_QUIT) {
     running_ = false;
     return;
+  }
+  if (debug_->process_event(event)) {
+    return;  // a click or typing in a tool window
   }
   host_input_->handle_event(event);
   if (event.type == SDL_EVENT_MOUSE_MOTION) {
@@ -555,6 +585,9 @@ void App::handle_event(SDL_Event& event) {
 }
 
 void App::handle_hotkeys() {
+  if (hotkeys_.pressed(Hotkey::DebugTools)) {
+    debug_->set_visible(!debug_->visible());
+  }
   if (hotkeys_.pressed(Hotkey::Fullscreen)) {
     const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
     SDL_SetWindowFullscreen(window_, !fullscreen);
@@ -911,6 +944,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   host::SessionOptions session_options;
   session_options.firmware = firmware_->provider(factory->firmware());
   session_options.message = [this](std::string_view m) { notify(std::string(m)); };
+  debug_->attach(nullptr);  // before the machine it may be tracing goes
   try {
     session_ = std::make_unique<host::Session>(*factory, sync, settings, std::move(session_options));
   } catch (const std::exception& e) {
@@ -1584,6 +1618,7 @@ void App::stop_core() {
   lua_.reset();
   api_.reset();
   input_chain_ = {};
+  debug_->attach(nullptr);
   session_.reset();
   frame_ready_ = false;
   set_state(State::Launcher);
@@ -1829,6 +1864,7 @@ void App::render() {
   }
   presenter_->draw(cmd, swapchain, w, h, mode);
   ui_->render(cmd, swapchain, w, h);
+  debug_->render(cmd, swapchain);
   SDL_SubmitGPUCommandBuffer(cmd);
 
   if (!options_.capture.empty() && !captured_ && SDL_GetTicksNS() - start_ns_ >= options_.capture_at_ms * 1'000'000) {
@@ -1864,6 +1900,7 @@ void App::capture_window(SDL_GPUTexture*, Uint32 w, Uint32 h) {
   }
   presenter_->draw(cmd, target, w, h, mode);
   ui_->render(cmd, target, w, h);
+  debug_->render(cmd, target);
   SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
   SDL_GPUTextureRegion src{};
   src.texture = target;

@@ -40,10 +40,13 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
     } else if (arg == "--drop") {
       options.drop.push_back(vitrine::frontend::path_from_utf8(std::string(value).c_str()));
     } else if (arg == "--panel") {
-      if (value != "firmware") {
-        throw std::runtime_error("--panel expects firmware");
+      if (value == "firmware") {
+        options.show_firmware = true;
+      } else if (value == "debug") {
+        options.show_debug_tools = true;
+      } else {
+        throw std::runtime_error("--panel expects firmware or debug");
       }
-      options.show_firmware = true;
     } else if (arg == "--choose-core") {
       options.choose_core = value;
     } else if (arg == "--capture") {
