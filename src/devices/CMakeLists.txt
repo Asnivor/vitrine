@@ -14,6 +14,10 @@ add_library(vitrine_devices STATIC
   sound/beeper/one_bit_beeper.h
   sound/synth/band_limited_synth.cpp
   sound/synth/band_limited_synth.h
+  storage/floppy/analysis/disk_info.cpp
+  storage/floppy/analysis/disk_info.h
+  storage/floppy/analysis/disk_protection.cpp
+  storage/floppy/analysis/disk_protection.h
   storage/floppy/controllers/fdc_host.h
   storage/floppy/controllers/upd765/upd765.cpp
   storage/floppy/controllers/upd765/upd765.h
@@ -58,6 +62,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_exerciser_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_disassembler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tests/sound_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/disk_protection_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/floppy_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/flux_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_tests.cpp

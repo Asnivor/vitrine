@@ -205,6 +205,7 @@ release. Don't add workflows that run on push or pull request until the reposito
 vitrine-cli list-cores                                   # cores and every setting with allowed values
 vitrine-cli run --core testcore --frames 600 --input-seed 1 [--sync k=v] [--record run.json] [--state-text s.txt]
 vitrine-cli verify-determinism --core testcore [--sync k=v] [--frames N]
+vitrine-cli disk-info <image>                          # tracks, sectors, catalogue, protection
 ```
 
 Exit codes: 0 ok, 1 check failed, 2 usage, 3 runtime error, 4 watchdog.

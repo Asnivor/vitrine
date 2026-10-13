@@ -1,6 +1,6 @@
 # Tape and disk panels, and a tape-to-+3-disk utility
 
-**Status:** design, 2026-10-13. Not started. Requested by the user:
+**Status:** design, 2026-10-13; questions answered the same day. Being built in the order below. Requested by the user:
 1. a tape transport panel that can stay open while the machine runs, with program and block
    information, and jumps to another program or block on the same tape (other emulators have this);
 2. a read-only disk information panel: the disk's structure, its catalogue, detected protections;
@@ -157,15 +157,19 @@ the loader again) and says which option it can offer.
 ## Order
 
 1. Disk panel's data first: port `DiskProtection` (with its tests) and add `DiskInfo` and
-   `vitrine-cli disk-info`. Small, read-only, and it also closes the backlog's DiskProtection item.
+   `vitrine-cli disk-info`. **Done 2026-10-13** (`devices/storage/floppy/analysis`): the detector
+   (with one fix: ids 1-9 on tracks 3-5 are the +3's own format, not Exopal, which the C# original
+   reported for every ordinary +3 disk), `analyse_disk` (sectors, usual layout, boot sector, +3DOS
+   and TR-DOS catalogues) and `vitrine-cli disk-info`. The core service comes with the panel.
 2. Tape panel: `TapeInfo`, the tape-seek media event (with a movie test), the panel.
 3. Disk panel UI.
 4. Tape to disk: the +3DOS writer and the file-copy route (with the boot test), then the snapshot
    route, then multi-load.
 
-## Questions for the user
+## Decided (the user, 2026-10-13)
 
-- Should the panels dock (making room like the keyboard) or float over the picture, or both?
-- Tape to disk: a separate tool window, or a page of the Media sheet ("Make a +3 disk from this
-  tape...")?
-- For snapshot conversions, is a disk that only works on a 128K +3 fine (no 48K mode)?
+- **Panels:** both docking (making room beside the picture, like the on-screen keyboard) and
+  floating over it; a setting chooses.
+- **Tape to disk:** a separate tool window, opened from the tape transport panel.
+- **Snapshot conversions** target the +3 only (128K mode): a user who drops to 48K mode loses the
+  disk drive anyway. Per-game exceptions can come later.

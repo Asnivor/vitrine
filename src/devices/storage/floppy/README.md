@@ -18,6 +18,7 @@ Floppy disks as the drive head sees them, the drives, and the controllers of the
 | `formats/kryoflux/` | KryoFlux stream files (`trackNN.S.raw`), one track each | ported from the author's C# |
 | `formats/hxc_stream/` | HxC/Pauline stream files (`trackNN.S.hxcstream`), with their LZ4 blocks | ported from the author's C# |
 | `formats/flux/` | the shared software data separator (flux intervals to MFM cells), best-revolution choice, and flux stream sets: a disk's per-track stream files packed into one image | ported from the author's C# |
+| `analysis/` | `detect_disk_protection` (Speedlock, Alkatraz, Paul Owens, Hexagon, Opera Soft, DiscSys and twenty more, for reporting) and `analyse_disk`: each track's sectors (deleted, CRC errors, weak), the usual layout, the +3 boot sector, and the +3DOS or TR-DOS catalogue with +3DOS headers. Read-only; the disk information panel and `vitrine-cli disk-info` | ported from the author's C# (the detector); new (the rest) |
 
 All of it is the author's own work, ported from their C# floppy subsystem: GPL-3.0-or-later.
 

@@ -11,6 +11,8 @@
 #include "common/md5.h"
 #include "common/version.h"
 #include "cores/registry.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
 #include "host/media/media_files.h"
 #include "host/avdump/av_dump.h"
 #include "host/artwork/artwork_service.h"
@@ -61,6 +63,8 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli artwork <file> [--artwork-dir D]  look a tape or disk up at Spectrum Computing (ZXInfo) by its
                                                MD5 and fetch its box art and media scans (default
                                                cache: userdata/artwork beside the programs)
+  vitrine-cli disk-info <file>                 a disk image's tracks and sectors, its catalogue and any
+                                               copy protection recognised
 
 options:
   --sync key=value        set a sync setting (repeatable)
@@ -193,7 +197,8 @@ Args parse_args(int argc, char** argv) {
       args.audio_args = value();
     } else if (opt == "--artwork-dir") {
       args.artwork_dir = value();
-    } else if ((args.command == "play" || args.command == "artwork") && args.movie.empty() && !opt.starts_with("--")) {
+    } else if ((args.command == "play" || args.command == "artwork" || args.command == "disk-info") && args.movie.empty() &&
+               !opt.starts_with("--")) {
       args.movie = opt;
     } else {
       throw UsageError{"unknown option " + std::string(opt)};
@@ -262,6 +267,76 @@ int cmd_artwork(const Args& args) {
     std::printf("media scan  %s (%dx%d, %s)\n", scan.file.string().c_str(), scan.width, scan.height,
                 !shape ? "?" : *shape == host::MediaShape::Disk ? "disk" : "cassette");
   }
+  return kExitOk;
+}
+
+// A disk image read as a drive would: geometry, the tracks that are not plain nine-sector tracks,
+// the catalogue and the protection (devices/storage/floppy/analysis).
+int cmd_disk_info(const Args& args) {
+  if (args.movie.empty()) {
+    throw UsageError{"disk-info needs a disk image"};
+  }
+  const auto bytes = host::read_file(args.movie);
+  const std::span<const std::uint8_t> data(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
+  const auto report = devices::analyse_disk(devices::load_disk_image(data));
+  std::printf("geometry    %d cylinders, %d side%s\n", report.cylinders, report.sides, report.sides == 1 ? "" : "s");
+  std::printf("protection  %s\n", std::string(devices::disk_protection_name(report.protection)).c_str());
+  std::printf("filesystem  %s\n", report.filesystem.empty() ? "(not recognised)" : report.filesystem.c_str());
+  if (report.boot_sector) {
+    std::printf("boots       from its boot sector (track 0, sector 1)\n");
+  }
+  std::printf("layout      %d sectors of %d bytes per track, mostly\n", report.usual_sectors, 128 << (report.usual_n & 7));
+  if (!report.label.empty()) {
+    std::printf("label       %s\n", report.label.c_str());
+  }
+  if (report.free_bytes >= 0) {
+    std::printf("free        %dK\n", report.free_bytes / 1024);
+  }
+  if (!report.files.empty()) {
+    std::printf("\nfiles\n");
+    for (const auto& f : report.files) {
+      std::string detail = f.kind;
+      if (f.autostart) {
+        detail += " LINE " + std::to_string(*f.autostart);
+      }
+      if (f.address) {
+        detail += " " + std::to_string(*f.address) + "," + std::to_string(f.length);
+      }
+      std::printf("  %-14s %6d  %s%s%s\n", f.name.c_str(), f.size, detail.c_str(), f.system ? " (hidden)" : "",
+                  f.read_only ? " (read-only)" : "");
+    }
+  }
+  int standard = 0;
+  std::printf("\ntracks that differ from that, or have deleted, damaged or weak sectors\n");
+  for (const auto& t : report.tracks) {
+    if (!devices::unusual(report, t)) {
+      ++standard;
+      continue;
+    }
+    std::printf("  %2d.%d  ", t.cylinder, t.side);
+    if (!t.present) {
+      std::printf("(not in the image)\n");
+      continue;
+    }
+    if (t.sectors.empty()) {
+      std::printf("unformatted\n");
+      continue;
+    }
+    std::printf("%zu sectors:", t.sectors.size());
+    for (const auto& sec : t.sectors) {
+      std::string flags;
+      if (sec.deleted) flags += "D";
+      if (!sec.id_crc_ok) flags += "I";
+      if (!sec.data_crc_ok) flags += "C";
+      if (!sec.has_data) flags += "N";
+      if (sec.weak) flags += "W";
+      std::printf(" %02X/%d%s%s", sec.r, sec.n, flags.empty() ? "" : ":", flags.c_str());
+    }
+    std::printf("\n");
+  }
+  std::printf("  (%d usual tracks not listed; flags: D deleted, I ID CRC error, C data CRC error, N no data,"
+              " W weak)\n",
+              standard);
   return kExitOk;
 }
 
@@ -688,6 +763,9 @@ int main(int argc, char** argv) {
     }
     if (args.command == "artwork") {
       return cmd_artwork(args);
+    }
+    if (args.command == "disk-info") {
+      return cmd_disk_info(args);
     }
     throw UsageError{"unknown command '" + args.command + "'"};
   } catch (const UsageError& e) {
