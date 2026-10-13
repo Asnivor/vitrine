@@ -70,24 +70,45 @@ struct BezelLayout {
   Rect screen;  // the picture, inside it
 };
 
-// The case fitted into `room` around a picture of the core's virtual size: as large as fits, the
-// picture an integer multiple of its size if `integer_scaling` and one fits.
+// How a bezel is fitted (View > Bezel fit).
+enum class BezelFit {
+  Picture,  // the picture as large as it can be with a band of the surround round it; the rest of the
+            // case runs off the window's edges where there is no room for it
+  Case,     // the whole case in the window, the picture as large as that allows
+};
+
+// The band of surround kept round the picture when the picture comes first, in picture heights.
+inline constexpr float kBezelPictureFrame = 0.045f;
+
+// The case fitted into `room` around a picture of the core's virtual size, the picture an integer
+// multiple of its size if `integer_scaling` and one fits. On an axis with room for the whole case
+// the case is centred; on one without, the picture is.
 [[nodiscard]] constexpr BezelLayout fit_bezel(const BezelModel& m, int virtual_w, int virtual_h, Rect room,
-                                              bool integer_scaling) {
+                                              bool integer_scaling, BezelFit fit = BezelFit::Picture) {
   const float across = 1.0f + m.left + m.right;
   const float down = 1.0f + m.top + m.bottom;
-  const int box_w = static_cast<int>(static_cast<float>(room.w) / across);
-  const int box_h = static_cast<int>(static_cast<float>(room.h) / down);
+  int box_w = 0;
+  int box_h = 0;
+  if (fit == BezelFit::Case) {
+    box_w = static_cast<int>(static_cast<float>(room.w) / across);
+    box_h = static_cast<int>(static_cast<float>(room.h) / down);
+  } else {
+    // the picture plus its band on every side within the room
+    box_h = static_cast<int>(static_cast<float>(room.h) / (1.0f + 2.0f * kBezelPictureFrame));
+    box_w = room.w - static_cast<int>(2.0f * kBezelPictureFrame * static_cast<float>(box_h));
+  }
   const Rect pic = fit_picture(virtual_w, virtual_h, box_w, box_h, integer_scaling);
   if (pic.w <= 0 || pic.h <= 0) {
     return {};
   }
   const int dw = static_cast<int>(static_cast<float>(pic.w) * across + 0.5f);
   const int dh = static_cast<int>(static_cast<float>(pic.h) * down + 0.5f);
-  const Rect device{room.x + (room.w - dw) / 2, room.y + (room.h - dh) / 2, dw, dh};
-  const Rect screen{device.x + static_cast<int>(static_cast<float>(pic.w) * m.left + 0.5f),
-                    device.y + static_cast<int>(static_cast<float>(pic.h) * m.top + 0.5f), pic.w, pic.h};
-  return {device, screen};
+  const int left = static_cast<int>(static_cast<float>(pic.w) * m.left + 0.5f);
+  const int top = static_cast<int>(static_cast<float>(pic.h) * m.top + 0.5f);
+  const int dx = dw <= room.w ? room.x + (room.w - dw) / 2 : room.x + (room.w - pic.w) / 2 - left;
+  const int dy = dh <= room.h ? room.y + (room.h - dh) / 2 : room.y + (room.h - pic.h) / 2 - top;
+  const Rect device{dx, dy, dw, dh};
+  return {device, {dx + left, dy + top, pic.w, pic.h}};
 }
 
 // ---- the models -------------------------------------------------------------------------------
@@ -185,7 +206,7 @@ inline constexpr BezelLabel kPlusLabels[] = {
 } // namespace bezel_detail
 
 inline constexpr BezelModel kBezelModels[] = {
-    {"tv", "Portable colour TV", 0.185f, 0.189f, 0.258f, 0.60f, 0.053f, 0.054f, 0.82f, 0.02f, 0.035f, 0x1C1C1D, 0x121213,
+    {"tv", "Portable colour TV", 0.185f, 0.189f, 0.258f, 0.42f, 0.053f, 0.054f, 0.805f, 0.02f, 0.035f, 0x1C1C1D, 0x121213,
      bezel_detail::kTvShapes, bezel_detail::kTvLabels},
     {"ctm644", "Amstrad CTM644 colour monitor", 0.167f, 0.185f, 0.205f, 0.325f, 0.063f, 0.043f, 0.858f, 0.015f, 0.03f,
      0x2E3236, 0x232629, bezel_detail::kCtm644Shapes, bezel_detail::kCtm644Labels},

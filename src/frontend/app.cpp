@@ -179,6 +179,11 @@ const emu::SettingsSchema& view_schema() {
                 {"ctm644", "Amstrad CTM644 (colour)"},
                 {"gt65", "Amstrad GT65 (green screen)"},
                 {"plus", "Amstrad Plus monitor (white)"}});
+    s.add_enum("bezel_fit", "Bezel fit",
+               "Picture first: the picture as large as the window allows, with a band of the case round it; the "
+               "rest of the case runs off the edges. Whole case: all of the TV or monitor in the window, the "
+               "picture smaller.",
+               "picture", {{"picture", "Picture first"}, {"case", "Whole case"}});
     s.add_bool("show_fps", "Show FPS", "The emulation speed, in the bottom-left corner.", false);
     s.add_bool("show_frame_counter", "Show frame counter", "The number of frames since the machine started.", false);
     s.add_bool("show_lag_counter", "Show lag counter", "Frames in which the machine did not read its input.", false);
@@ -1231,6 +1236,10 @@ const BezelModel* App::bezel_model() const {
   return find_bezel(id);
 }
 
+BezelFit App::bezel_fit() const {
+  return view_settings_.get_string("bezel_fit") == "case" ? BezelFit::Case : BezelFit::Picture;
+}
+
 // The case's lettering, laid over where the presenter drew it.
 void App::update_bezel_text() {
   const auto& layout = presenter_->bezel_layout();
@@ -1450,7 +1459,7 @@ void App::update_keyboard() {
     if (side != "bottom" && w > 0 && h > 0) {
       const auto video = session_->core().video();
       (void)video;
-      presenter_->set_bezel(bezel_model(), true);
+      presenter_->set_bezel(bezel_model(), true, bezel_fit());
       presenter_->set_reserved(0, 0);  // measured as if the whole window were free
       const Rect r = presenter_->content_rect(w, h);  // the picture, or the case around it
       const float room = static_cast<float>(w - r.w) / 2.0f - margins;
@@ -2370,7 +2379,7 @@ void App::render() {
     // Paused, the game stays as it is under the menu bar and its dropdowns (no frosting).
     mode = Presenter::Mode::Picture;
   }
-  presenter_->set_bezel(bezel_model(), state_ != State::Launcher);
+  presenter_->set_bezel(bezel_model(), state_ != State::Launcher, bezel_fit());
   presenter_->draw(cmd, swapchain, w, h, mode);
   update_bezel_text();
   ui_->render(cmd, swapchain, w, h);

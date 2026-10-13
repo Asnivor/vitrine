@@ -108,6 +108,7 @@ private:
   void update_drive_status();
   void update_artwork();
   [[nodiscard]] const BezelModel* bezel_model() const;
+  [[nodiscard]] BezelFit bezel_fit() const;
   void update_bezel_text();
   // The box art clicked: the release's pictures in the viewer, the machine paused meanwhile.
   void open_box_art();

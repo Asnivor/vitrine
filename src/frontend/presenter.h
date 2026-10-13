@@ -47,13 +47,15 @@ public:
 
   void set_integer_scaling(bool on) { integer_scaling_ = on; }
   // The TV or monitor drawn around the picture (null: none); `lamp` lights its indicator.
-  void set_bezel(const BezelModel* model, bool lamp) {
+  void set_bezel(const BezelModel* model, bool lamp, BezelFit fit = BezelFit::Picture) {
     bezel_ = model;
     bezel_lamp_ = lamp;
+    bezel_fit_ = fit;
   }
   // Where the last draw put the case and the picture, if it drew a bezel (for the UI's lettering).
   [[nodiscard]] const std::optional<BezelLayout>& bezel_layout() const { return bezel_layout_; }
-  // Where the picture, or the case around it, goes in a window of that size (for laying the UI out).
+  // Where the picture, or the part of the case around it in the window, goes in a window of that
+  // size (for laying the UI out).
   [[nodiscard]] Rect content_rect(int target_w, int target_h) const;
   void set_style(Style style) { style_ = style; }
   // Pixels at the window's left and right edges kept clear of the picture (an on-screen keyboard
@@ -119,6 +121,7 @@ private:
   SDL_GPUGraphicsPipeline* bezel_to_swapchain_ = nullptr;  // blended over the picture
   const BezelModel* bezel_ = nullptr;
   bool bezel_lamp_ = false;
+  BezelFit bezel_fit_ = BezelFit::Picture;
   std::optional<BezelLayout> bezel_layout_;
   Style style_ = Style::Sharp;
   int reserved_left_ = 0;

@@ -25,8 +25,12 @@ constexpr int kBlurIterations = 2;
 constexpr float kBlurSpread = 1.6f;
 constexpr float kFrostedDim = 0.55f;  // brightness of the frosted backdrop
 
-// The window area a case is fitted into: a small margin all round, so it stands clear of the edges.
-Rect bezel_room(int x, int w, int h) {
+// The window area a case is fitted into: with the whole case, a small margin all round so it stands
+// clear of the edges; with the picture first, all of it (the case may run off the edges anyway).
+Rect bezel_room(int x, int w, int h, BezelFit fit) {
+  if (fit == BezelFit::Picture) {
+    return {x, 0, w, h};
+  }
   const int margin = std::max(std::min(w, h) / 40, 4);
   return {x + margin, margin, std::max(w - 2 * margin, 1), std::max(h - 2 * margin, 1)};
 }
@@ -340,7 +344,8 @@ void Presenter::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uin
     r.x += reserved_left_;
     if (bezel_ != nullptr) {
       const auto layout = fit_bezel(*bezel_, virtual_w_, virtual_h_,
-                                    bezel_room(reserved_left_, room, static_cast<int>(target_h)), integer_scaling_);
+                                    bezel_room(reserved_left_, room, static_cast<int>(target_h), bezel_fit_),
+                                    integer_scaling_, bezel_fit_);
       if (layout.screen.w > 0) {
         r = layout.screen;
         bezel_layout_ = layout;
@@ -441,9 +446,15 @@ void Presenter::draw_crt(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std:
 Rect Presenter::content_rect(int target_w, int target_h) const {
   const int room = std::max(target_w - reserved_left_ - reserved_right_, 1);
   if (bezel_ != nullptr) {
-    const auto layout = fit_bezel(*bezel_, virtual_w_, virtual_h_, bezel_room(reserved_left_, room, target_h), integer_scaling_);
+    const auto layout = fit_bezel(*bezel_, virtual_w_, virtual_h_, bezel_room(reserved_left_, room, target_h, bezel_fit_),
+                                  integer_scaling_, bezel_fit_);
     if (layout.screen.w > 0) {
-      return layout.device;
+      // the part of the case inside the window
+      const int x0 = std::max(layout.device.x, 0);
+      const int y0 = std::max(layout.device.y, 0);
+      const int x1 = std::min(layout.device.x + layout.device.w, target_w);
+      const int y1 = std::min(layout.device.y + layout.device.h, target_h);
+      return {x0, y0, x1 - x0, y1 - y0};
     }
   }
   Rect r = fit_picture(virtual_w_, virtual_h_, room, target_h, integer_scaling_);

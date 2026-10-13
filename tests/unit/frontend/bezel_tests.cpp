@@ -13,7 +13,7 @@ TEST_CASE("A bezel fits its case in the window with the picture inside", "[front
   const Rect room{0, 0, 1600, 1000};
   for (const auto& m : kBezelModels) {
     INFO(m.id);
-    const auto l = fit_bezel(m, 352, 288, room, false);
+    const auto l = fit_bezel(m, 352, 288, room, false, BezelFit::Case);
     REQUIRE(l.screen.w > 0);
     // the case fits, and the picture keeps its aspect inside it
     CHECK(l.device.x >= room.x);
@@ -58,6 +58,21 @@ TEST_CASE("Each bezel's surround encloses its screen and its details sit on the 
   }
   CHECK(find_bezel("ctm644") != nullptr);
   CHECK(find_bezel("off") == nullptr);
+}
+
+TEST_CASE("Picture first: the picture as large as the window allows, the case running off", "[frontend][bezel]") {
+  const Rect room{0, 0, 1600, 1000};
+  for (const auto& m : kBezelModels) {
+    INFO(m.id);
+    const auto whole = fit_bezel(m, 352, 288, room, false, BezelFit::Case);
+    const auto l = fit_bezel(m, 352, 288, room, false, BezelFit::Picture);
+    CHECK(l.screen.h > whole.screen.h);
+    // the picture fills the window's height but for its band of surround, and is centred
+    CHECK(l.screen.h >= static_cast<int>(1000 / (1.0f + 2.0f * kBezelPictureFrame)) - 1);
+    CHECK(std::abs((l.screen.y - room.y) - (room.y + room.h - l.screen.y - l.screen.h)) <= 1);
+    // the case still sits where it should around it
+    CHECK(l.screen.x - l.device.x == static_cast<int>(static_cast<float>(l.screen.w) * m.left + 0.5f));
+  }
 }
 
 TEST_CASE("With integer scaling the bezel's picture is a whole multiple", "[frontend][bezel]") {
