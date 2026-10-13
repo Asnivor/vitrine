@@ -10,9 +10,24 @@ Floppy disks as the drive head sees them, the drives, and the controllers of the
 | `controllers/upd765/` | the uPD765A | BizHawk `Floppy/Controllers/Upd765Fdc.cs` |
 | `controllers/wd1793/` | the WD1793 | BizHawk `Floppy/Controllers/Wd1793Fdc.cs` |
 | `formats/dsk/` | `.dsk` and extended `.dsk`, with Speedlock's weak sector recreated from a plain dump | BizHawk `Floppy/Converters/CpcDskConverter.cs`, `DiskProtection.cs` (Speedlock) |
-| `formats/sector_formats.cpp` | raw sector images, TR-DOS `.trd` and `.scl`, `.udi`, `.fdi`, and `load_disk_image` | BizHawk `Floppy/Converters/` (Raw, Trd, Scl, Udi, Fdi), `DiskImageLoader.cs` |
+| `formats/sector_formats.cpp` | raw sector images, TR-DOS `.trd` and `.scl`, `.udi`, `.fdi`, and `load_disk_image` (identifies every format below by content) | BizHawk `Floppy/Converters/` (Raw, Trd, Scl, Udi, Fdi), `DiskImageLoader.cs` |
+| `formats/ipf/` | SPS IPF: the CAPS records rolled into MFM cells, Fuzzy elements as weak cells | Vitrine |
+| `formats/ct_raw/` | SPS CT Raw: revolution 0 as the track, weak cells inferred where the other revolutions disagree (compared between sync marks) | Vitrine |
+| `formats/hfe/` | HxC HFE v1/v2 (v3 is refused with a message) | Vitrine |
+| `formats/scp/` | SuperCard Pro flux: the best revolution as the track, weak bytes from revolutions that disagree in sectors failing their CRC | Vitrine |
+| `formats/kryoflux/` | KryoFlux stream files (`trackNN.S.raw`), one track each | Vitrine |
+| `formats/hxc_stream/` | HxC/Pauline stream files (`trackNN.S.hxcstream`), with their LZ4 blocks | Vitrine |
+| `formats/flux/` | the shared software data separator (flux intervals to MFM cells), best-revolution choice, and flux stream sets: a disk's per-track stream files packed into one image | Vitrine |
 
-All MIT (BizHawk team); changes GPL-3.0-or-later.
+The BizHawk-derived files are MIT (BizHawk team) with changes GPL-3.0-or-later; the files marked
+Vitrine are GPL-3.0-or-later.
+
+**Which machine.** The converters don't care which machine a disk was made for: a CPC-only image
+loads and decodes here too. Whether it boots is the core's business.
+
+**Flux stream sets.** A KryoFlux or HxC dump is a file per track and side, so one track file alone
+is refused; the whole set is opened as one medium (a zip of its track files) and packed into a
+`VITFLUXSET` image, an internal container that is never written to disk.
 
 The disk is modelled at the level of MFM cells, so weak bits, missing or corrupt address marks,
 deleted data marks, odd sector sizes and CRC errors behave as on hardware. The uPD765 times
@@ -27,12 +42,15 @@ image.
 Differences from BizHawk: a scan in progress (uPD765) and a write or format in progress (WD1793)
 are saved too.
 
-Not yet ported: the flux-level preservation formats (IPF, SCP, KryoFlux, HFE, CT Raw), and the
-copy-protection detector (`DiskProtection.cs`), apart from Speedlock, which the DSK reader needs.
+Not yet ported: the copy-protection detector (`DiskProtection.cs`), apart from Speedlock, which the
+DSK reader needs. Not read: IPF's record and data CRCs, which only flag a damaged file.
 
 ## Tests (`tests/`)
 
-MFM round trips, weak sectors, DSK/TRD/SCL conversion, and the uPD765 and WD1793 driven as a
+MFM round trips, weak sectors, DSK/TRD/SCL conversion, synthetic HFE, SCP, IPF and CT Raw images
+(including CT Raw's weak-cell inference and its rejection of a failed alignment), stream file names
+and sets, LZ4, and the uPD765 and WD1793 driven as a
 polling host drives them: seek, read ID, read, write, format, a missing sector, and a savestate in
 the middle of a multi-sector read. `[local]` loads every image in `tests/data/local/disks/` (not
-committed).
+committed), and checks real flux dumps in `disks/flux/`: Midnight Resistance's IPF (Speedlock's
+oversized deleted sector), Pipe Mania as SCP and HFE, and an Atari ST CT Raw.

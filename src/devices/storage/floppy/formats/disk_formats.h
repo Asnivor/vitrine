@@ -67,8 +67,33 @@ void apply_speedlock_weak_synthesis(ParsedDsk& disk);
 [[nodiscard]] bool is_fdi(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_fdi(std::span<const std::uint8_t> d);
 
-// Identifies the image by content (DSK/EDSK, UDI, FDI, SCL, TRD) and converts it; a headerless
-// image is taken as raw sectors with `raw_fallback` (default: the +3's 40x9x512).
+// ---- flux-level preservation formats (formats/ipf, ct_raw, hfe, scp, kryoflux, hxc_stream) ----
+
+// The SPS CAPS container: IPF has an INFO record, CT Raw TRCK records.
+[[nodiscard]] bool caps_has_record(std::span<const std::uint8_t> d, const char* type);
+[[nodiscard]] bool is_ipf(std::span<const std::uint8_t> d);
+[[nodiscard]] FluxDisk flux_from_ipf(std::span<const std::uint8_t> d);
+[[nodiscard]] bool is_ct_raw(std::span<const std::uint8_t> d);
+[[nodiscard]] FluxDisk flux_from_ct_raw(std::span<const std::uint8_t> d);
+[[nodiscard]] bool is_hfe(std::span<const std::uint8_t> d);
+[[nodiscard]] bool is_hfe_v3(std::span<const std::uint8_t> d);
+[[nodiscard]] FluxDisk flux_from_hfe(std::span<const std::uint8_t> d);
+[[nodiscard]] bool is_scp(std::span<const std::uint8_t> d);
+[[nodiscard]] FluxDisk flux_from_scp(std::span<const std::uint8_t> d);
+// One track's stream file each; a whole disk comes as a flux stream set (formats/flux/flux_tools.h).
+[[nodiscard]] bool is_kryoflux_stream(std::span<const std::uint8_t> d);
+[[nodiscard]] std::shared_ptr<const MfmTrack> decode_kryoflux_track(std::span<const std::uint8_t> d);
+[[nodiscard]] bool is_hxc_stream(std::span<const std::uint8_t> d);
+[[nodiscard]] std::shared_ptr<const MfmTrack> decode_hxc_stream_track(std::span<const std::uint8_t> d);
+[[nodiscard]] std::vector<std::uint8_t> lz4_block_decode(std::span<const std::uint8_t> src, std::size_t output_size);
+
+// True when the image has a header this layer recognises (raw sector images have none, so a caller
+// asking "is this a disk image?" can get a no).
+[[nodiscard]] bool is_known_disk_image(std::span<const std::uint8_t> d);
+
+// Identifies the image by content (IPF, CT Raw, HFE, SCP, UDI, FDI, DSK/EDSK, a flux stream set, SCL,
+// TRD) and converts it; a headerless image is taken as raw sectors with `raw_fallback` (default: the
+// +3's 40x9x512).
 [[nodiscard]] FluxDisk load_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* raw_fallback = nullptr);
 
 namespace disk_protection {

@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
+
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/mfm_format.h"
+
+#include <algorithm>
+#include <cctype>
+#include <string>
+
+namespace vitrine::devices {
+
+namespace {
+
+constexpr std::string_view kSetMagic = "VITFLUXSET";
+
+} // namespace
+
+std::vector<std::uint8_t> flux_to_cells(std::span<const std::int64_t> flux, std::int64_t cell_time_ns, int& cell_count) {
+  // Seed the cell estimate from this track's own flux: total time over total cells, iterated so the
+  // classification settles (long gap and index intervals are left out of the average).
+  double cell = static_cast<double>(cell_time_ns);
+  for (int iter = 0; iter < 4; ++iter) {
+    std::int64_t sum_ns = 0;
+    std::int64_t sum_cells = 0;
+    for (const auto f : flux) {
+      int n = static_cast<int>(static_cast<double>(f) / cell + 0.5);
+      n = std::max(n, 1);
+      if (n > 5) {
+        continue;
+      }
+      sum_ns += f;
+      sum_cells += n;
+    }
+    if (sum_cells == 0) {
+      break;
+    }
+    // a dump won't be off by more than about 15%
+    cell = std::clamp(static_cast<double>(sum_ns) / static_cast<double>(sum_cells),
+                      static_cast<double>(cell_time_ns) * 0.85, static_cast<double>(cell_time_ns) * 1.15);
+  }
+
+  // The loop: `centre` stays fixed and `freq` accumulates the per-cell rate error, so the working
+  // period follows slow drift while the small gain averages out jitter. Clamped to +/-20%.
+  constexpr double kKi = 0.01;
+  const double centre = cell;
+  double freq = 0.0;
+  const double lo = centre * 0.80;
+  const double hi = centre * 1.20;
+  std::vector<bool> cells;
+  cells.reserve(flux.size() * 3);
+  for (const auto f : flux) {
+    const double period = std::clamp(centre + freq, lo, hi);
+    int n = static_cast<int>(static_cast<double>(f) / period + 0.5);
+    n = std::max(n, 1);
+    if (n <= 5) {  // follow real data intervals, not long gaps
+      freq += (static_cast<double>(f) / n - period) * kKi;
+    }
+    for (int c = 0; c < n - 1; ++c) {
+      cells.push_back(false);
+    }
+    cells.push_back(true);  // the flux transition, on the last cell
+  }
+
+  cell_count = static_cast<int>(cells.size());
+  std::vector<std::uint8_t> packed((cells.size() + 7) >> 3);
+  for (std::size_t i = 0; i < cells.size(); ++i) {
+    if (cells[i]) {
+      packed[i >> 3] |= static_cast<std::uint8_t>(1 << (i & 7));
+    }
+  }
+  return packed;
+}
+
+std::shared_ptr<const MfmTrack> best_revolution(std::span<const std::int64_t> flux, std::span<const int> cuts,
+                                                std::int64_t cell_time_ns) {
+  std::vector<std::span<const std::int64_t>> revolutions;
+  for (std::size_t i = 0; i + 1 < cuts.size(); ++i) {
+    const int from = std::clamp(cuts[i], 0, static_cast<int>(flux.size()));
+    const int to = std::clamp(cuts[i + 1], 0, static_cast<int>(flux.size()));
+    if (to - from > 1000) {
+      revolutions.push_back(flux.subspan(static_cast<std::size_t>(from), static_cast<std::size_t>(to - from)));
+    }
+  }
+  if (revolutions.empty()) {
+    revolutions.push_back(flux);  // no whole revolution between index pulses: the capture as one pass
+  }
+
+  std::shared_ptr<const MfmTrack> best;
+  int best_good = -1;
+  WeakBitRng rng;
+  for (const auto rev : revolutions) {
+    int count = 0;
+    auto packed = flux_to_cells(rev, cell_time_ns, count);
+    if (count == 0) {
+      continue;
+    }
+    auto track = std::make_shared<const MfmTrack>(std::move(packed), count);
+    int good = 0;
+    for (const auto& loc : mfm_format::decode_sector_locations(*track, rng)) {
+      if (loc.sector.id_crc_ok && loc.sector.data_crc_ok) {
+        ++good;
+      }
+    }
+    if (good > best_good) {
+      best_good = good;
+      best = std::move(track);
+    }
+  }
+  return best;
+}
+
+bool is_flux_stream_set(std::span<const std::uint8_t> d) {
+  return d.size() > kSetMagic.size() && std::equal(kSetMagic.begin(), kSetMagic.end(), d.begin());
+}
+
+std::vector<std::uint8_t> pack_flux_stream_set(std::vector<FluxStreamTrack> tracks) {
+  std::ranges::stable_sort(tracks, [](const FluxStreamTrack& a, const FluxStreamTrack& b) {
+    return a.cylinder != b.cylinder ? a.cylinder < b.cylinder : a.side < b.side;
+  });
+  std::vector<std::uint8_t> out(kSetMagic.begin(), kSetMagic.end());
+  out.push_back(1);
+  for (const auto& t : tracks) {
+    const auto n = static_cast<std::uint32_t>(t.data.size());
+    out.push_back(static_cast<std::uint8_t>(t.cylinder));
+    out.push_back(static_cast<std::uint8_t>(t.side));
+    for (int i = 0; i < 4; ++i) {
+      out.push_back(static_cast<std::uint8_t>(n >> (8 * i)));
+    }
+    out.insert(out.end(), t.data.begin(), t.data.end());
+  }
+  return out;
+}
+
+FluxDisk flux_from_stream_set(std::span<const std::uint8_t> d) {
+  FluxDisk disk;
+  std::size_t p = kSetMagic.size() + 1;
+  while (p + 6 <= d.size()) {
+    const int cyl = d[p];
+    const int side = d[p + 1];
+    const std::size_t len = static_cast<std::uint32_t>(d[p + 2] | (d[p + 3] << 8) | (d[p + 4] << 16)) |
+                            (static_cast<std::uint32_t>(d[p + 5]) << 24);
+    p += 6;
+    if (p + len > d.size()) {
+      break;
+    }
+    const auto data = d.subspan(p, len);
+    p += len;
+    auto track = is_hxc_stream(data) ? decode_hxc_stream_track(data) : decode_kryoflux_track(data);
+    if (track) {
+      disk.set_track(cyl, side, std::move(track));
+    }
+  }
+  return disk;
+}
+
+bool parse_flux_stream_name(std::string_view file_name, std::span<const std::uint8_t> data, int& cylinder, int& side) {
+  std::string name(file_name);
+  std::ranges::transform(name, name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  if (const auto slash = name.find_last_of("/\\"); slash != std::string::npos) {
+    name.erase(0, slash + 1);
+  }
+  std::string_view rest;
+  if (name.ends_with(".raw") && is_kryoflux_stream(data)) {
+    rest = std::string_view(name).substr(0, name.size() - 4);
+  } else if (name.ends_with(".hxcstream") && is_hxc_stream(data)) {
+    rest = std::string_view(name).substr(0, name.size() - 10);
+  } else {
+    return false;
+  }
+  // "...track" NN ".S", NN one to three digits
+  if (rest.size() < 3 || rest[rest.size() - 2] != '.' || (rest.back() != '0' && rest.back() != '1')) {
+    return false;
+  }
+  side = rest.back() - '0';
+  rest.remove_suffix(2);
+  std::size_t digits = 0;
+  while (digits < rest.size() && digits < 4 && std::isdigit(static_cast<unsigned char>(rest[rest.size() - 1 - digits]))) {
+    ++digits;
+  }
+  if (digits < 1 || digits > 3 || !rest.substr(0, rest.size() - digits).ends_with("track")) {
+    return false;
+  }
+  cylinder = std::stoi(std::string(rest.substr(rest.size() - digits)));
+  return true;
+}
+
+} // namespace vitrine::devices

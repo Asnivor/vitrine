@@ -23,6 +23,14 @@ add_library(vitrine_devices STATIC
   storage/floppy/drives/floppy_drive.h
   storage/floppy/formats/disk_formats.h
   storage/floppy/formats/dsk/dsk_format.cpp
+  storage/floppy/formats/ct_raw/ct_raw_format.cpp
+  storage/floppy/formats/flux/flux_tools.cpp
+  storage/floppy/formats/flux/flux_tools.h
+  storage/floppy/formats/hfe/hfe_format.cpp
+  storage/floppy/formats/hxc_stream/hxc_stream_format.cpp
+  storage/floppy/formats/ipf/ipf_format.cpp
+  storage/floppy/formats/kryoflux/kryoflux_format.cpp
+  storage/floppy/formats/scp/scp_format.cpp
   storage/floppy/formats/sector_formats.cpp
   storage/floppy/media/flux_disk.cpp
   storage/floppy/media/flux_disk.h
@@ -51,5 +59,6 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_disassembler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tests/sound_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/floppy_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/flux_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_tests.cpp
   PARENT_SCOPE)

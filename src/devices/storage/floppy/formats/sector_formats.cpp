@@ -8,6 +8,8 @@
 
 #include "devices/storage/floppy/formats/disk_formats.h"
 
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
+
 #include <algorithm>
 
 namespace vitrine::devices {
@@ -233,9 +235,26 @@ FluxDisk flux_from_fdi(std::span<const std::uint8_t> d) {
   return disk;
 }
 
+bool is_known_disk_image(std::span<const std::uint8_t> d) {
+  return d.size() >= 8 && (is_ipf(d) || is_ct_raw(d) || is_hfe(d) || is_hfe_v3(d) || is_scp(d) || is_udi(d) || is_fdi(d) ||
+                           is_cpc_dsk(d) || is_flux_stream_set(d) || is_scl(d) || is_trd(d));
+}
+
 FluxDisk load_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* raw_fallback) {
   if (d.size() < 8) {
     throw DiskFormatError("the disk image is empty or too small");
+  }
+  if (is_ipf(d)) {
+    return flux_from_ipf(d);
+  }
+  if (is_ct_raw(d)) {
+    return flux_from_ct_raw(d);
+  }
+  if (is_hfe(d) || is_hfe_v3(d)) {
+    return flux_from_hfe(d);
+  }
+  if (is_scp(d)) {
+    return flux_from_scp(d);
   }
   if (is_udi(d)) {
     return flux_from_udi(d);
@@ -245,6 +264,12 @@ FluxDisk load_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* ra
   }
   if (is_cpc_dsk(d)) {
     return flux_from_cpc_dsk(d);
+  }
+  if (is_flux_stream_set(d)) {
+    return flux_from_stream_set(d);
+  }
+  if (is_kryoflux_stream(d) || is_hxc_stream(d)) {
+    throw DiskFormatError("this is one track of a flux stream dump: open the whole set (a zip of its track files)");
   }
   if (is_scl(d)) {
     return flux_from_scl(d);

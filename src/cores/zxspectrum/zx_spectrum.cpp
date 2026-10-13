@@ -210,9 +210,9 @@ public:
     has_disk_ = model.type == MachineType::ZX128Plus3 || model.type == MachineType::Pentagon128;
     media_slots_.push_back({"tape", "Tape", {"tzx", "tap", "pzx", "csw", "wav", "cdt"}});
     if (model.type == MachineType::ZX128Plus3) {
-      media_slots_.push_back({"disk", "Disk", {"dsk", "udi", "fdi"}});
+      media_slots_.push_back({"disk", "Disk", {"dsk", "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr"}});
     } else if (model.type == MachineType::Pentagon128) {
-      media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi"}});
+      media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr"}});
     }
     media_slots_.push_back({"snapshot", "Snapshot", {"sna", "z80"}});
     snapshot_slot_ = media_slots_.size() - 1;
