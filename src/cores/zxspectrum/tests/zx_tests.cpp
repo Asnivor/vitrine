@@ -10,6 +10,7 @@
 #include "host/state/savestate_file.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <miniz.h>
 
 #include <algorithm>
 #include <cstring>
@@ -248,6 +249,60 @@ std::vector<std::uint8_t> make_z80_v1() {
 }
 
 // .z80 v3 for a 128: the program in bank 3, paged in at &C000; &8000 jumps there.
+// .szx (zx-state): a 48K with its RAM as three pages (one zlib-compressed), or a 128 whose program
+// is in bank 3 paged at &C000.
+std::vector<std::uint8_t> make_szx(bool is128) {
+  std::vector<std::uint8_t> f{'Z', 'X', 'S', 'T', 1, 4, static_cast<std::uint8_t>(is128 ? 2 : 1), 0};
+  const auto block = [&](const char* id, const std::vector<std::uint8_t>& body) {
+    f.insert(f.end(), id, id + 4);
+    for (int i = 0; i < 4; ++i) {
+      f.push_back(static_cast<std::uint8_t>(body.size() >> (8 * i)));
+    }
+    f.insert(f.end(), body.begin(), body.end());
+  };
+  std::vector<std::uint8_t> regs(37, 0);
+  const std::uint16_t pc = is128 ? 0xC000 : 0x8000;
+  regs[20] = 0x00;  // SP = &FF00
+  regs[21] = 0xFF;
+  regs[22] = static_cast<std::uint8_t>(pc);
+  regs[23] = static_cast<std::uint8_t>(pc >> 8);
+  regs[28] = 1;  // IM 1
+  block("Z80R", regs);
+  block("SPCR", {7, static_cast<std::uint8_t>(is128 ? 0x03 : 0x00), 0, 0, 0, 0, 0, 0});
+  const auto page = [&](int number, const std::vector<std::uint8_t>& data, bool compress) {
+    std::vector<std::uint8_t> body{static_cast<std::uint8_t>(compress ? 1 : 0), 0, static_cast<std::uint8_t>(number)};
+    if (compress) {
+      mz_ulong size = mz_compressBound(static_cast<mz_ulong>(data.size()));
+      std::vector<std::uint8_t> packed(size);
+      REQUIRE(mz_compress(packed.data(), &size, data.data(), static_cast<mz_ulong>(data.size())) == MZ_OK);
+      body.insert(body.end(), packed.begin(), packed.begin() + static_cast<std::ptrdiff_t>(size));
+    } else {
+      body.insert(body.end(), data.begin(), data.end());
+    }
+    block("RAMP", body);
+  };
+  if (!is128) {
+    const auto ram = ram48();
+    const auto part = [&](int k) { return std::vector<std::uint8_t>(ram.begin() + k * 0x4000, ram.begin() + (k + 1) * 0x4000); };
+    page(5, part(0), true);
+    page(2, part(1), false);
+    page(0, part(2), false);
+  } else {
+    for (int bank = 0; bank < 8; ++bank) {
+      std::vector<std::uint8_t> data(0x4000, 0);
+      if (bank == 5) {
+        std::fill(data.begin() + 0x1800, data.begin() + 0x1B00, 0x38);
+      }
+      if (bank == 3) {
+        std::copy(kProgram.begin(), kProgram.end(), data.begin());
+        data[kProgram.size() - 1] = 0xFE;
+      }
+      page(bank, data, bank % 2 == 0);
+    }
+  }
+  return f;
+}
+
 std::vector<std::uint8_t> make_z80_v3_128() {
   std::vector<std::uint8_t> z(30 + 2 + 54, 0);
   z[8] = 0x00;
@@ -314,6 +369,18 @@ TEST_CASE("Snapshots load and run", "[zx][snapshot]") {
     auto s = boot("ZXSpectrum128Plus2a");
     insert(*s, make_z80_v3_128(), "test.z80");
     run(*s, 6);  // a few frames: gigascreen blending averages with the frame before
+    CHECK(screen_filled(*s));
+  }
+  SECTION("48K .szx with a compressed page") {
+    auto s = boot("ZXSpectrum48");
+    insert(*s, make_szx(false), "test.szx");
+    run(*s, 6);
+    CHECK(screen_filled(*s));
+  }
+  SECTION("128K .szx with paging, on a +3") {
+    auto s = boot("ZXSpectrum128Plus3");
+    insert(*s, make_szx(true), "test.szx");
+    run(*s, 6);
     CHECK(screen_filled(*s));
   }
   SECTION("a 128K snapshot is refused by a 48K") {

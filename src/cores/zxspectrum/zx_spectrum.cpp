@@ -217,7 +217,7 @@ public:
     } else if (model.type == MachineType::Pentagon128) {
       media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr"}});
     }
-    media_slots_.push_back({"snapshot", "Snapshot", {"sna", "z80"}, false});
+    media_slots_.push_back({"snapshot", "Snapshot", {"sna", "z80", "szx"}, false});
     snapshot_slot_ = media_slots_.size() - 1;
     clock_ = machine_->ula().clock_speed;
     frame_length_ = machine_->ula().frame_length();
@@ -472,7 +472,9 @@ private:
       std::string ext = name.size() >= 4 ? name.substr(name.size() - 4) : "";
       std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
       try {
-        machine_->apply_snapshot(ext == ".sna" ? zx::read_sna(image) : zx::read_z80(image));
+        machine_->apply_snapshot(zx::is_szx(image) ? zx::read_szx(image)
+                                 : ext == ".sna"     ? zx::read_sna(image)
+                                                     : zx::read_z80(image));
       } catch (const zx::SnapshotError& e) {
         throw std::runtime_error(e.what());
       }

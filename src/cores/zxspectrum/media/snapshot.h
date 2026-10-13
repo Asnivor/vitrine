@@ -12,8 +12,9 @@
 
 namespace vitrine::cores::zx {
 
-// A machine snapshot (.sna or .z80) decoded: registers, memory by bank, and the paging and sound
-// state the file records. Formats: https://worldofspectrum.org/faq/reference/formats.htm
+// A machine snapshot (.sna, .z80 or .szx) decoded: registers, memory by bank, and the paging and sound
+// state the file records. Formats: https://worldofspectrum.org/faq/reference/formats.htm, and
+// Spectaculator's zx-state (.szx), as Fuse and most emulators write it.
 struct Snapshot {
   enum class Machine { K48, K128, Plus2, Plus2a, Plus3 };
   Machine machine = Machine::K48;
@@ -42,5 +43,7 @@ public:
 
 [[nodiscard]] Snapshot read_sna(std::span<const std::uint8_t> data);
 [[nodiscard]] Snapshot read_z80(std::span<const std::uint8_t> data);
+[[nodiscard]] bool is_szx(std::span<const std::uint8_t> data);
+[[nodiscard]] Snapshot read_szx(std::span<const std::uint8_t> data);
 
 } // namespace vitrine::cores::zx

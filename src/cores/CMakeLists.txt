@@ -23,7 +23,8 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/media/snapshot.h
   zxspectrum/zx_spectrum.cpp
   zxspectrum/zx_spectrum.h)
-target_link_libraries(vitrine_zxspectrum PUBLIC vitrine::emu PRIVATE vitrine::devices)
+find_package(miniz CONFIG REQUIRED)
+target_link_libraries(vitrine_zxspectrum PUBLIC vitrine::emu PRIVATE vitrine::devices miniz::miniz)
 vitrine_target_defaults(vitrine_zxspectrum)
 
 # All compiled-in cores, behind one registry.

@@ -3,7 +3,10 @@
 
 #include "cores/zxspectrum/media/snapshot.h"
 
+#include <miniz.h>
+
 #include <algorithm>
+#include <string>
 
 namespace vitrine::cores::zx {
 
@@ -215,6 +218,114 @@ Snapshot read_z80(std::span<const std::uint8_t> d) {
     }
     if (bank >= 0) {
       s.banks[static_cast<std::size_t>(bank)] = std::move(data);
+    }
+  }
+  return s;
+}
+
+// ---- .szx: a "ZXST" header, then blocks of a 4-character id and a 32-bit length ----
+//   header: magic, major and minor version, machine (0 16K, 1 48K, 2 128K, 3 +2, 4 +2A, 5 +3, 6 +3e,
+//           7 Pentagon 128), flags
+//   Z80R:   AF BC DE HL AF' BC' DE' HL' IX IY SP PC (16-bit LE), I R IFF1 IFF2 IM, cycles (32),
+//           hold-int cycles, flags, MEMPTR
+//   SPCR:   border, port &7FFD, port &1FFD (or &EFF7), port &FE, 4 reserved
+//   RAMP:   flags (16-bit; bit 0: zlib-compressed), page number, the page
+//   AY:     flags, the selected register, the 16 registers
+// Other blocks (keyboard, joysticks, tape, disk, peripherals) are not needed to resume the machine.
+
+bool is_szx(std::span<const std::uint8_t> d) {
+  return d.size() >= 8 && d[0] == 'Z' && d[1] == 'X' && d[2] == 'S' && d[3] == 'T';
+}
+
+Snapshot read_szx(std::span<const std::uint8_t> d) {
+  if (!is_szx(d)) {
+    throw SnapshotError("this is not a .szx snapshot");
+  }
+  Snapshot s;
+  switch (d[6]) {
+  case 0:
+  case 1: s.machine = Snapshot::Machine::K48; break;
+  case 2:
+  case 7: s.machine = Snapshot::Machine::K128; break;  // the Pentagon pages as a 128 does
+  case 3: s.machine = Snapshot::Machine::Plus2; break;
+  case 4: s.machine = Snapshot::Machine::Plus2a; break;
+  case 5:
+  case 6: s.machine = Snapshot::Machine::Plus3; break;
+  default: throw SnapshotError("unsupported machine in the .szx snapshot");
+  }
+  const auto le32 = [&](std::size_t at) {
+    return static_cast<std::uint32_t>(d[at] | (d[at + 1] << 8) | (d[at + 2] << 16)) | (static_cast<std::uint32_t>(d[at + 3]) << 24);
+  };
+  bool have_regs = false;
+  std::size_t at = 8;
+  while (at + 8 <= d.size()) {
+    const std::string id(reinterpret_cast<const char*>(d.data() + at), 4);
+    const std::size_t size = le32(at + 4);
+    at += 8;
+    if (at + size > d.size()) {
+      throw SnapshotError("the snapshot is truncated");
+    }
+    const auto b = d.subspan(at, size);
+    if (id == "Z80R" && size >= 29) {
+      s.af = le16(b, 0);
+      s.bc = le16(b, 2);
+      s.de = le16(b, 4);
+      s.hl = le16(b, 6);
+      s.af_ = le16(b, 8);
+      s.bc_ = le16(b, 10);
+      s.de_ = le16(b, 12);
+      s.hl_ = le16(b, 14);
+      s.ix = le16(b, 16);
+      s.iy = le16(b, 18);
+      s.sp = le16(b, 20);
+      s.pc = le16(b, 22);
+      s.i = b[24];
+      s.r = b[25];
+      s.iff1 = b[26] != 0;
+      s.iff2 = b[27] != 0;
+      s.im = b[28] & 0x03;
+      have_regs = true;
+    } else if (id == "SPCR" && size >= 4) {
+      s.border = b[0] & 0x07;
+      if (s.is_128()) {
+        s.port_7ffd = b[1];
+      }
+      if (s.machine == Snapshot::Machine::Plus2a || s.machine == Snapshot::Machine::Plus3) {
+        s.port_1ffd = b[2];
+      }
+    } else if (id == "RAMP" && size >= 3) {
+      const bool compressed = (le16(b, 0) & 0x0001) != 0;
+      const int page = b[2];
+      std::vector<std::uint8_t> data(kBank);
+      if (compressed) {
+        mz_ulong out = kBank;
+        if (mz_uncompress(data.data(), &out, b.data() + 3, static_cast<mz_ulong>(size - 3)) != MZ_OK || out != kBank) {
+          throw SnapshotError("a memory page in the snapshot will not decompress");
+        }
+      } else {
+        if (size - 3 < kBank) {
+          throw SnapshotError("the snapshot is truncated");
+        }
+        std::copy_n(b.begin() + 3, kBank, data.begin());
+      }
+      if (page >= 0 && page < 8) {
+        s.banks[static_cast<std::size_t>(page)] = std::move(data);
+      }
+    } else if (id == std::string("AY\0\0", 4) && size >= 18) {
+      s.ay_selected = b[1];
+      std::array<std::uint8_t, 16> ay{};
+      std::copy_n(b.begin() + 2, 16, ay.begin());
+      s.ay_registers = ay;
+    }
+    at += size;
+  }
+  if (!have_regs) {
+    throw SnapshotError("the snapshot has no Z80 registers");
+  }
+  if (!s.is_128()) {
+    // the 48K's RAM: pages 5, 2 and 0 at &4000, &8000, &C000 (a 16K has only page 5)
+    for (const int page : {1, 3, 4, 6, 7}) {
+      s.banks[static_cast<std::size_t>(page)].reset();
     }
   }
   return s;

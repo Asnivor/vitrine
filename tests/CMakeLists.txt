@@ -28,7 +28,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/zx_tests.cpp)
 find_package(nlohmann_json CONFIG REQUIRED)
 target_compile_definitions(vitrine_tests PRIVATE VITRINE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
-target_link_libraries(vitrine_tests PRIVATE vitrine::devices vitrine::automation vitrine::cores nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
+find_package(miniz CONFIG REQUIRED)
+target_link_libraries(vitrine_tests PRIVATE miniz::miniz vitrine::devices vitrine::automation vitrine::cores nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
 vitrine_target_defaults(vitrine_tests)
 
 catch_discover_tests(vitrine_tests)

@@ -14,7 +14,7 @@ changes.
 | `hardware/input.h` | keyboard matrix, Kempston, Sinclair and Cursor joysticks | `Hardware/Input/` |
 | `hardware/datacorder.*` | the tape connection: EAR/MIC, tape noise, auto play/stop | `Hardware/Datacorder/DatacorderDevice.cs` |
 | `hardware/disk_controllers.*` | the +3's uPD765 and the Pentagon's Beta 128 | `Hardware/Disk/` |
-| `media/snapshot.*` | `.sna` (48K and 128K) and `.z80` (v1, v2, v3; compressed) snapshots | new (ZXHawk has none) |
+| `media/snapshot.*` | `.sna` (48K and 128K), `.z80` (v1, v2, v3; compressed) and `.szx` (zx-state, as Fuse writes it) snapshots | new (ZXHawk loads none) |
 
 **Kept from ZXHawk:**
 - the control names, which movies and Lua scripts refer to;
@@ -42,7 +42,7 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   punctuation keys are wired as the 128/+2 keyboards wire them. ZXHawk declared these controls but
   only handled DELETE and the cursors.
 - **Gigascreen blending survives savestate loads.** The blend's reference frame is restored on load.
-- **Snapshots load.** `.sna` and `.z80` files go into a "Snapshot" slot. The snapshot is applied
+- **Snapshots load.** `.sna`, `.z80` and `.szx` files go into a "Snapshot" slot. The snapshot is applied
   over a freshly reset machine, and movies record it as a media event. A 48K snapshot on a
   128K-family model runs with 48 BASIC paged and paging locked.
 - **The drive light is held.** It stays lit for a few frames after the disk controller was seen busy,
@@ -63,7 +63,7 @@ Pentagon and TR-DOS ROMs are supplied by the user.
 ## Not ported (yet)
 
 - **Turbo tape loading.** It is not deterministic; ZXHawk only offers it with determinism off.
-- **SZX snapshots,** and ZXHawk's SZX export.
+- **ZXHawk's SZX export** (loading `.szx` is supported).
 - **Tracing, code-data logging and the disassembler service.**
 - **Some disk formats:** the copy-protection display, and the flux-level formats (IPF, SCP and so on;
   see the floppy README).
@@ -78,6 +78,6 @@ Pentagon and TR-DOS ROMs are supplied by the user.
 - Each Sinclair model boots to its ROM's screen.
 - Goldens for the 48K and 128K boot frames.
 - Determinism across savestates on the 48K, 128 and +3.
-- Snapshots: `.sna`, compressed `.z80` v1, and a 128K `.z80` v3 with paging (synthetic images).
+- Snapshots: `.sna`, compressed `.z80` v1, a 128K `.z80` v3 with paging, and `.szx` 48K (a zlib page) and 128K (synthetic images).
 - `[local]`: a savestate in the middle of a real tape load continues identically, and refuses a
   session without that tape.
