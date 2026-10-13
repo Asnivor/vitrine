@@ -19,6 +19,7 @@ enum class ServiceId : std::uint32_t {
   MemoryDomains = 1,
   Debuggable = 2,
   MediaBay = 3,
+  TapeDeck = 4,
 };
 
 // ---- Memory domains ---------------------------------------------------------------------------
@@ -121,6 +122,28 @@ public:
   virtual void eject(std::size_t slot) = 0;
   // The inserted image's name, if any.
   [[nodiscard]] virtual std::optional<std::string> inserted(std::size_t slot) const = 0;
+};
+
+// ---- Tape deck ------------------------------------------------------------------------------
+
+// A read-only view of a core's cassette deck, for a transport panel (and, later, an animated deck).
+// Operating it goes through the core's own controls (named in controls()), pressed through the input
+// chain like any other input, so movies record the presses and replay them.
+class TapeDeckStatus {
+public:
+  static constexpr ServiceId kId = ServiceId::TapeDeck;
+  virtual ~TapeDeckStatus() = default;
+
+  struct Controls {
+    std::string play, stop, rewind, next_block, prev_block;
+  };
+
+  [[nodiscard]] virtual std::size_t media_slot() const = 0;  // the MediaBay slot it plays
+  [[nodiscard]] virtual bool loaded() const = 0;
+  [[nodiscard]] virtual bool playing() const = 0;
+  [[nodiscard]] virtual int current_block() const = 0;       // -1 with no tape
+  [[nodiscard]] virtual std::vector<std::string> blocks() const = 0;  // a description per block
+  [[nodiscard]] virtual Controls controls() const = 0;
 };
 
 } // namespace vitrine::emu

@@ -24,7 +24,16 @@ public:
     std::string inserted;   // file name, or empty
     std::string formats;    // "TZX, TAP, PZX" - shown as a hint
   };
+  // A tape deck's transport, shown under its slot.
+  struct Tape {
+    bool present = false;
+    bool playing = false;
+    std::string status;
+    std::vector<std::string> blocks;
+    int current = -1;
+  };
   struct Callbacks {
+    std::function<void(const std::string& action)> tape;  // play, stop, rewind, next, prev
     std::function<void(int slot)> insert;
     std::function<void(int slot)> eject;
     std::function<void()> close;
@@ -35,7 +44,7 @@ public:
   MediaScreen(const MediaScreen&) = delete;
   MediaScreen& operator=(const MediaScreen&) = delete;
 
-  void open(std::vector<Slot> slots);
+  void open(std::vector<Slot> slots, Tape tape = {});
   void close();
   [[nodiscard]] bool is_open() const;
 

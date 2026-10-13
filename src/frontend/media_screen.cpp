@@ -11,6 +11,11 @@ namespace vitrine::frontend {
 
 namespace {
 
+struct BlockView {
+  Rml::String text;
+  bool current = false;
+};
+
 struct SlotView {
   int index = 0;
   Rml::String label;
@@ -26,6 +31,10 @@ struct MediaScreen::Impl {
   Rml::DataModelHandle model;
   Callbacks callbacks;
   Rml::Vector<SlotView> slots;
+  bool tape_present = false;
+  bool tape_playing = false;
+  Rml::String tape_status;
+  Rml::Vector<BlockView> blocks;
 };
 
 MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_dir, Callbacks callbacks)
@@ -45,6 +54,15 @@ MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_
   }
   ctor.RegisterArray<Rml::Vector<SlotView>>();
   ctor.Bind("slots", &s.slots);
+  if (auto block = ctor.RegisterStruct<BlockView>()) {
+    block.RegisterMember("text", &BlockView::text);
+    block.RegisterMember("current", &BlockView::current);
+  }
+  ctor.RegisterArray<Rml::Vector<BlockView>>();
+  ctor.Bind("blocks", &s.blocks);
+  ctor.Bind("tape_present", &s.tape_present);
+  ctor.Bind("tape_playing", &s.tape_playing);
+  ctor.Bind("tape_status", &s.tape_status);
   using Args = const Rml::VariantList&;
   ctor.BindEventCallback("insert", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
     if (!args.empty()) {
@@ -57,6 +75,11 @@ MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_
     }
   });
   ctor.BindEventCallback("back", [&s](Rml::DataModelHandle, Rml::Event&, Args) { s.callbacks.close(); });
+  ctor.BindEventCallback("tape", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (!args.empty()) {
+      s.callbacks.tape(args[0].Get<Rml::String>());
+    }
+  });
   s.model = ctor.GetModelHandle();
 
   const auto path = (ui_dir / "media.rml").string();
@@ -68,8 +91,15 @@ MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_
 
 MediaScreen::~MediaScreen() = default;
 
-void MediaScreen::open(std::vector<Slot> slots) {
+void MediaScreen::open(std::vector<Slot> slots, Tape tape) {
   auto& s = *impl_;
+  s.tape_present = tape.present;
+  s.tape_playing = tape.playing;
+  s.tape_status = tape.status;
+  s.blocks.clear();
+  for (std::size_t i = 0; i < tape.blocks.size(); ++i) {
+    s.blocks.push_back({std::to_string(i + 1) + ".  " + tape.blocks[i], static_cast<int>(i) == tape.current});
+  }
   s.slots.clear();
   int i = 0;
   for (auto& slot : slots) {

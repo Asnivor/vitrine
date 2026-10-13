@@ -158,7 +158,7 @@ private:
   zx::SpectrumBase& m_;
 };
 
-class ZxSpectrum final : public Core, private MemoryDomains, private Debuggable, private MediaBay {
+class ZxSpectrum final : public Core, private MemoryDomains, private Debuggable, private MediaBay, private TapeDeckStatus {
 public:
   explicit ZxSpectrum(const CoreCreateParams& params) : controller_def_(make_controller(params.sync_settings)) {
     const auto& sync = params.sync_settings;
@@ -290,6 +290,7 @@ protected:
     case ServiceId::MemoryDomains: return static_cast<MemoryDomains*>(this);
     case ServiceId::Debuggable: return static_cast<Debuggable*>(this);
     case ServiceId::MediaBay: return static_cast<MediaBay*>(this);
+    case ServiceId::TapeDeck: return static_cast<TapeDeckStatus*>(this);
     }
     return nullptr;
   }
@@ -489,6 +490,51 @@ private:
 
   [[nodiscard]] std::optional<std::string> inserted(std::size_t slot) const override {
     return slot == 0 ? tape_name_ : slot == 1 ? disk_name_ : std::nullopt;
+  }
+
+  // ---- TapeDeckStatus ----
+
+  [[nodiscard]] std::size_t media_slot() const override { return 0; }
+  [[nodiscard]] bool loaded() const override { return machine_->tape().loaded(); }
+  [[nodiscard]] bool playing() const override { return machine_->tape().playing(); }
+  [[nodiscard]] int current_block() const override { return machine_->tape().deck().current_block(); }
+  [[nodiscard]] std::vector<std::string> blocks() const override {
+    std::vector<std::string> out;
+    const auto& deck = machine_->tape().deck();
+    for (std::size_t i = 0; i < deck.blocks().size(); ++i) {
+      const auto& b = deck.blocks()[i];
+      out.push_back(describe_block(b));
+    }
+    return out;
+  }
+  // What the ROM would say about a block ("Program: name", "Bytes: name"), else its kind and first
+  // descriptive entry.
+  static std::string describe_block(const devices::TapeBlock& b) {
+    const auto& d = b.data;
+    if (d.size() == 19 && d[0] == 0x00) {
+      static constexpr const char* kTypes[] = {"Program", "Number array", "Character array", "Bytes"};
+      std::string name(reinterpret_cast<const char*>(d.data() + 2), 10);
+      while (!name.empty() && name.back() == ' ') {
+        name.pop_back();
+      }
+      return std::string(d[1] < 4 ? kTypes[d[1]] : "Header") + ": " + name;
+    }
+    if (!d.empty()) {
+      const auto bytes = std::to_string(d.size() >= 2 ? d.size() - 2 : d.size());
+      return d[0] == 0xFF ? "Data, " + bytes + " bytes" : std::string(devices::tape_block_type_name(b.type)) + ", " + bytes + " bytes";
+    }
+    std::string text = devices::tape_block_type_name(b.type);
+    for (const auto& [kind, value] : b.info) {
+      if (kind != devices::TapeInfo::BlockId) {
+        text += " - " + value;
+        break;
+      }
+    }
+    return text;
+  }
+
+  [[nodiscard]] Controls controls() const override {
+    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block"};
   }
 
   ControllerDefinition controller_def_;

@@ -24,6 +24,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace vitrine::frontend {
 
@@ -39,6 +40,7 @@ public:
     std::filesystem::path lua_script;       // run this Lua script alongside the machine
     std::string choose_core;                // open the launcher's model picker for this core
     bool show_firmware = false;             // open the launcher's firmware page
+    std::vector<std::filesystem::path> drop;  // treat these as dropped onto the window at start
     std::filesystem::path capture;          // save the window's picture here, then exit
     std::uint64_t capture_at_ms = 3000;     // ...this long after start
   };
@@ -91,6 +93,7 @@ private:
   void save_movie();
   void update_movie();
   void record_video();
+  void tape_action(const std::string& action);
   // The launcher's card: a core with models opens the model picker, others start at once.
   void choose_core(const std::string& core_id);
   void start_model(const std::string& core_id, const std::string& model);

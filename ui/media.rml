@@ -24,6 +24,22 @@
       <div class="button" data-event-click="insert(slot.index)">Insert…</div>
       <div class="button secondary" data-if="slot.filled" data-event-click="eject(slot.index)">Eject</div>
     </div>
+    <div class="tape-panel" data-if="tape_present">
+      <div class="tape-head">
+        <div class="row-label">Tape deck</div>
+        <div class="row-desc">{{ tape_status }}</div>
+      </div>
+      <div class="tape-buttons">
+        <div class="button" data-if="!tape_playing" data-event-click="tape('play')">▶  Play</div>
+        <div class="button" data-if="tape_playing" data-event-click="tape('stop')">■  Stop</div>
+        <div class="button secondary" data-event-click="tape('rewind')">«  Rewind</div>
+        <div class="button secondary" data-event-click="tape('prev')">‹  Block</div>
+        <div class="button secondary" data-event-click="tape('next')">Block  ›</div>
+      </div>
+      <div class="tape-blocks">
+        <div class="tape-block" data-for="b : blocks" data-class-current="b.current">{{ b.text }}</div>
+      </div>
+    </div>
   </div>
 </body>
 </rml>

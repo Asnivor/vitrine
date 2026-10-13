@@ -18,10 +18,11 @@ namespace {
 //   --core <id>       start that core directly instead of showing the launcher
 //   --pause-at <N>    open the pause overlay once the machine reaches frame N
 //   --lua <script.lua>   run a Lua script alongside the machine (client.exit() closes Vitrine)
-//   --pause-screen settings[:<tab>] | view | states:save | states:load
+//   --pause-screen settings[:<tab>] | view | media | states:save | states:load
 //                     ...and open that screen over the pause menu
 //   --choose-core <id>   open the launcher's model picker for that core
 //   --panel firmware     open the launcher's firmware page
+//   --drop <file>        as if the file were dropped onto the window (repeatable)
 //   --capture <file.png> save the window's own rendering (no screen grab needed), then exit
 //   --capture-at <ms>    ...this long after start (default 3000)
 vitrine::frontend::App::Options parse_options(int argc, char** argv) {
@@ -36,6 +37,8 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
       options.core = value;
     } else if (arg == "--lua") {
       options.lua_script = vitrine::frontend::path_from_utf8(std::string(value).c_str());
+    } else if (arg == "--drop") {
+      options.drop.push_back(vitrine::frontend::path_from_utf8(std::string(value).c_str()));
     } else if (arg == "--panel") {
       if (value != "firmware") {
         throw std::runtime_error("--panel expects firmware");

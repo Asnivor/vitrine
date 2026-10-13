@@ -689,6 +689,12 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .media-name.empty { color: #566074; }
 .media-row .button { margin-left: 8dp; }
 .button.secondary { background-color: #2b3449; }
+.tape-panel { margin-top: 14dp; }
+.tape-buttons { display: flex; flex-direction: row; margin-top: 10dp; }
+.tape-buttons .button { margin-right: 8dp; }
+.tape-blocks { margin-top: 12dp; max-height: 220dp; overflow-y: auto; }
+.tape-block { display: block; padding: 4dp 8dp; font-size: 12dp; color: #8b95a7; border-radius: 6dp; }
+.tape-block.current { background-color: #2b3449; color: #ffffff; }
 .button.secondary:hover, .button.secondary:focus { background-color: #3a4560; }
 
 /* ---- movie badge (HUD) ---------------------------------------------------------------------- */

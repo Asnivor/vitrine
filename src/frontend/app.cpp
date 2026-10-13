@@ -339,6 +339,7 @@ App::App(Options options)
                                      [this] { ui_->show(Ui::Screen::Paused); },
                                  },
                                  MediaScreen::Callbacks{
+                                     [this](const std::string& action) { tape_action(action); },
                                      [this](int slot) {
                                        auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
                                        if (bay == nullptr || slot < 0 || static_cast<std::size_t>(slot) >= bay->slots().size()) {
@@ -384,6 +385,9 @@ App::App(Options options)
   }
   if (options_.show_firmware) {
     show_firmware();
+  }
+  for (const auto& file : options_.drop) {
+    handle_dropped_file(file);
   }
 }
 
@@ -1150,7 +1154,45 @@ void App::open_media() {
     }
     slots.push_back({info.label, bay->inserted(i).value_or(""), formats});
   }
-  ui_->media().open(std::move(slots));
+  MediaScreen::Tape tape;
+  if (const auto* deck = session_->core().service<emu::TapeDeckStatus>(); deck != nullptr && deck->loaded()) {
+    tape.present = true;
+    tape.playing = deck->playing();
+    tape.blocks = deck->blocks();
+    tape.current = deck->current_block();
+    tape.status = std::string(tape.playing ? "Playing" : "Stopped") + "  ·  block " + std::to_string(tape.current + 1) +
+                  " of " + std::to_string(tape.blocks.size());
+  }
+  ui_->media().open(std::move(slots), std::move(tape));
+}
+
+// A transport button presses the core's own control for one frame (so a movie records it) and runs
+// that frame, so the panel shows the result straight away.
+void App::tape_action(const std::string& action) {
+  if (!session_) {
+    return;
+  }
+  const auto* deck = session_->core().service<emu::TapeDeckStatus>();
+  if (deck == nullptr) {
+    return;
+  }
+  const auto c = deck->controls();
+  const std::string& name = action == "play"     ? c.play
+                            : action == "stop"   ? c.stop
+                            : action == "rewind" ? c.rewind
+                            : action == "next"   ? c.next_block
+                                                 : c.prev_block;
+  const auto buttons = session_->controller().buttons();
+  for (std::size_t i = 0; i < buttons.size(); ++i) {
+    if (buttons[i].name == name) {
+      input_chain_.override_button(i, true);
+      session_->run_frame(input_chain_.latch(host_state_), frame_flags(true, false));
+      dump_frame();
+      frame_ready_ = true;
+      break;
+    }
+  }
+  open_media();
 }
 
 void App::insert_media_file(std::size_t slot, const std::filesystem::path& path) {
@@ -1558,6 +1600,8 @@ void App::run_frames(int count, bool with_audio, bool direct) {
       set_state(State::Menu);
       if (options_.pause_screen == "states:save" || options_.pause_screen == "states:load") {
         open_states(options_.pause_screen == "states:save" ? StatesScreen::Mode::Save : StatesScreen::Mode::Load);
+      } else if (options_.pause_screen == "media") {
+        open_media();
       } else if (options_.pause_screen == "view") {
         open_view();
       } else if (options_.pause_screen.starts_with("settings")) {
