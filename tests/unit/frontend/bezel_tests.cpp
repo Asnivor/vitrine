@@ -75,6 +75,20 @@ TEST_CASE("Picture first: the picture as large as the window allows, the case ru
   }
 }
 
+TEST_CASE("Picture and chin: between the two, with the whole chin in the window", "[frontend][bezel]") {
+  const Rect room{0, 0, 1600, 1000};
+  for (const auto& m : kBezelModels) {
+    INFO(m.id);
+    const auto whole = fit_bezel(m, 352, 288, room, false, BezelFit::Case);
+    const auto first = fit_bezel(m, 352, 288, room, false, BezelFit::Picture);
+    const auto chin = fit_bezel(m, 352, 288, room, false, BezelFit::Chin);
+    CHECK(chin.screen.h >= whole.screen.h);
+    CHECK(chin.screen.h <= first.screen.h);
+    CHECK(chin.device.y + chin.device.h <= room.y + room.h + 1);  // the case's foot is in view
+    CHECK(chin.screen.y >= room.y);                               // and the picture's top
+  }
+}
+
 TEST_CASE("With integer scaling the bezel's picture is a whole multiple", "[frontend][bezel]") {
   const auto* tv = find_bezel("tv");
   REQUIRE(tv != nullptr);

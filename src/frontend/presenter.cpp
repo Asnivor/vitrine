@@ -28,7 +28,7 @@ constexpr float kFrostedDim = 0.55f;  // brightness of the frosted backdrop
 // The window area a case is fitted into: with the whole case, a small margin all round so it stands
 // clear of the edges; with the picture first, all of it (the case may run off the edges anyway).
 Rect bezel_room(int x, int w, int h, BezelFit fit) {
-  if (fit == BezelFit::Picture) {
+  if (fit != BezelFit::Case) {
     return {x, 0, w, h};
   }
   const int margin = std::max(std::min(w, h) / 40, 4);

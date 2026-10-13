@@ -181,9 +181,10 @@ const emu::SettingsSchema& view_schema() {
                 {"plus", "Amstrad Plus monitor (white)"}});
     s.add_enum("bezel_fit", "Bezel fit",
                "Picture first: the picture as large as the window allows, with a band of the case round it; the "
-               "rest of the case runs off the edges. Whole case: all of the TV or monitor in the window, the "
-               "picture smaller.",
-               "picture", {{"picture", "Picture first"}, {"case", "Whole case"}});
+               "rest of the case runs off the edges. Picture and chin: as large as still leaves the controls and "
+               "the name below the picture in view. Whole case: all of the TV or monitor in the window, the "
+               "picture smallest.",
+               "picture", {{"picture", "Picture first"}, {"chin", "Picture and chin"}, {"case", "Whole case"}});
     s.add_bool("show_fps", "Show FPS", "The emulation speed, in the bottom-left corner.", false);
     s.add_bool("show_frame_counter", "Show frame counter", "The number of frames since the machine started.", false);
     s.add_bool("show_lag_counter", "Show lag counter", "Frames in which the machine did not read its input.", false);
@@ -1237,7 +1238,8 @@ const BezelModel* App::bezel_model() const {
 }
 
 BezelFit App::bezel_fit() const {
-  return view_settings_.get_string("bezel_fit") == "case" ? BezelFit::Case : BezelFit::Picture;
+  const auto& fit = view_settings_.get_string("bezel_fit");
+  return fit == "case" ? BezelFit::Case : fit == "chin" ? BezelFit::Chin : BezelFit::Picture;
 }
 
 // The case's lettering, laid over where the presenter drew it.

@@ -74,6 +74,7 @@ struct BezelLayout {
 enum class BezelFit {
   Picture,  // the picture as large as it can be with a band of the surround round it; the rest of the
             // case runs off the window's edges where there is no room for it
+  Chin,     // as Picture, but with the whole of the case below the picture (its controls and name)
   Case,     // the whole case in the window, the picture as large as that allows
 };
 
@@ -93,8 +94,9 @@ inline constexpr float kBezelPictureFrame = 0.045f;
     box_w = static_cast<int>(static_cast<float>(room.w) / across);
     box_h = static_cast<int>(static_cast<float>(room.h) / down);
   } else {
-    // the picture plus its band on every side within the room
-    box_h = static_cast<int>(static_cast<float>(room.h) / (1.0f + 2.0f * kBezelPictureFrame));
+    // the picture plus its band on every side (or, with the chin, everything below it) within the room
+    const float below = fit == BezelFit::Chin ? m.bottom : kBezelPictureFrame;
+    box_h = static_cast<int>(static_cast<float>(room.h) / (1.0f + kBezelPictureFrame + below));
     box_w = room.w - static_cast<int>(2.0f * kBezelPictureFrame * static_cast<float>(box_h));
   }
   const Rect pic = fit_picture(virtual_w, virtual_h, box_w, box_h, integer_scaling);
@@ -106,7 +108,10 @@ inline constexpr float kBezelPictureFrame = 0.045f;
   const int left = static_cast<int>(static_cast<float>(pic.w) * m.left + 0.5f);
   const int top = static_cast<int>(static_cast<float>(pic.h) * m.top + 0.5f);
   const int dx = dw <= room.w ? room.x + (room.w - dw) / 2 : room.x + (room.w - pic.w) / 2 - left;
-  const int dy = dh <= room.h ? room.y + (room.h - dh) / 2 : room.y + (room.h - pic.h) / 2 - top;
+  int dy = dh <= room.h ? room.y + (room.h - dh) / 2 : room.y + (room.h - pic.h) / 2 - top;
+  if (fit == BezelFit::Chin && dh > room.h) {
+    dy = room.y + room.h - dh;  // the case's foot on the window's bottom edge: all of the chin shows
+  }
   const Rect device{dx, dy, dw, dh};
   return {device, {dx + left, dy + top, pic.w, pic.h}};
 }
