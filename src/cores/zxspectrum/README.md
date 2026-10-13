@@ -14,6 +14,7 @@ changes.
 | `hardware/input.h` | keyboard matrix, Kempston, Sinclair and Cursor joysticks | `Hardware/Input/` |
 | `hardware/datacorder.*` | the tape connection: EAR/MIC, tape noise, auto play/stop | `Hardware/Datacorder/DatacorderDevice.cs` |
 | `hardware/disk_controllers.*` | the +3's uPD765 and the Pentagon's Beta 128 | `Hardware/Disk/` |
+| `media/snapshot.*` | `.sna` (48K and 128K) and `.z80` (v1, v2, v3; compressed) snapshots | new (ZXHawk has none) |
 
 **Kept from ZXHawk:**
 - the control names, which movies and Lua scripts refer to;
@@ -41,13 +42,16 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   punctuation keys are wired as the 128/+2 keyboards wire them. ZXHawk declared these controls but
   only handled DELETE and the cursors.
 - **Gigascreen blending survives savestate loads.** The blend's reference frame is restored on load.
+- **Snapshots load.** `.sna` and `.z80` files go into a "Snapshot" slot. The snapshot is applied
+  over a freshly reset machine, and movies record it as a media event. A 48K snapshot on a
+  128K-family model runs with 48 BASIC paged and paging locked.
 - **One medium per slot.** A slot holds one medium, through the media bay; "Insert Next/Previous
   Tape/Disk" do nothing. A double-sided image on the +3 presents side A.
 
 ## Not ported (yet)
 
 - **Turbo tape loading.** It is not deterministic; ZXHawk only offers it with determinism off.
-- **Snapshots** (`.sna`, `.z80`, `.szx`) and ZXHawk's SZX export.
+- **SZX snapshots,** and ZXHawk's SZX export.
 - **Tracing, code-data logging and the disassembler service.**
 - **Some disk formats:** the copy-protection display, and the flux-level formats (IPF, SCP and so on;
   see the floppy README).
@@ -57,5 +61,6 @@ Pentagon and TR-DOS ROMs are supplied by the user.
 - Each Sinclair model boots to its ROM's screen.
 - Goldens for the 48K and 128K boot frames.
 - Determinism across savestates on the 48K, 128 and +3.
+- Snapshots: `.sna`, compressed `.z80` v1, and a 128K `.z80` v3 with paging (synthetic images).
 - `[local]`: a savestate in the middle of a real tape load continues identically, and refuses a
   session without that tape.

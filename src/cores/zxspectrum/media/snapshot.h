@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <stdexcept>
+#include <vector>
+
+namespace vitrine::cores::zx {
+
+// A machine snapshot (.sna or .z80) decoded: registers, memory by bank, and the paging and sound
+// state the file records. Formats: https://worldofspectrum.org/faq/reference/formats.htm
+struct Snapshot {
+  enum class Machine { K48, K128, Plus2, Plus2a, Plus3 };
+  Machine machine = Machine::K48;
+
+  std::uint16_t af = 0, bc = 0, de = 0, hl = 0, af_ = 0, bc_ = 0, de_ = 0, hl_ = 0;
+  std::uint16_t ix = 0, iy = 0, sp = 0, pc = 0;
+  std::uint8_t i = 0, r = 0;
+  bool iff1 = false, iff2 = false;
+  int im = 1;
+  std::uint8_t border = 7;
+
+  // 48K: banks 5, 2 and 0 hold &4000, &8000 and &C000 (the 128's numbering). 128K: all eight.
+  std::array<std::optional<std::vector<std::uint8_t>>, 8> banks;
+  std::uint8_t port_7ffd = 0;
+  std::optional<std::uint8_t> port_1ffd;
+  std::optional<std::array<std::uint8_t, 16>> ay_registers;
+  std::uint8_t ay_selected = 0;
+
+  [[nodiscard]] bool is_128() const { return machine != Machine::K48; }
+};
+
+class SnapshotError : public std::runtime_error {
+public:
+  using std::runtime_error::runtime_error;
+};
+
+[[nodiscard]] Snapshot read_sna(std::span<const std::uint8_t> data);
+[[nodiscard]] Snapshot read_z80(std::span<const std::uint8_t> data);
+
+} // namespace vitrine::cores::zx

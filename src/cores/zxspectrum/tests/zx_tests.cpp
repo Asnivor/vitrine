@@ -187,3 +187,134 @@ TEST_CASE("A Spectrum movie plays back to the same machine", "[zx][movie]") {
   CHECK(play->digest().video == expected.video);
   CHECK(play->digest().audio == expected.audio);
 }
+
+namespace {
+
+// A program at &8000 that fills the bitmap with &AA, sets the border red and loops:
+//   LD HL,&4000 / LD DE,&4001 / LD BC,&17FF / LD (HL),&AA / LDIR / LD A,2 / OUT (&FE),A / JR $
+const std::vector<std::uint8_t> kProgram = {0x21, 0x00, 0x40, 0x11, 0x01, 0x40, 0x01, 0xFF, 0x17, 0x36, 0xAA, 0xED,
+                                            0xB0, 0x3E, 0x02, 0xD3, 0xFE, 0x18, 0xFE};
+
+// The 48K RAM (&4000-&FFFF) with the program at &8000.
+std::vector<std::uint8_t> ram48() {
+  std::vector<std::uint8_t> ram(0xC000, 0);
+  std::fill(ram.begin() + 0x1800, ram.begin() + 0x1B00, 0x38);  // attributes: black ink on white paper
+  std::copy(kProgram.begin(), kProgram.end(), ram.begin() + 0x4000);
+  return ram;
+}
+
+std::vector<std::uint8_t> make_sna48() {
+  auto ram = ram48();
+  // PC on the stack at &FF00
+  ram[0xFF00 - 0x4000] = 0x00;
+  ram[0xFF01 - 0x4000] = 0x80;
+  std::vector<std::uint8_t> sna(27, 0);
+  sna[19] = 0x00;  // interrupts off
+  sna[23] = 0x00;  // SP = &FF00
+  sna[24] = 0xFF;
+  sna[25] = 1;     // IM 1
+  sna[26] = 7;
+  sna.insert(sna.end(), ram.begin(), ram.end());
+  return sna;
+}
+
+// .z80 v1, compressed.
+std::vector<std::uint8_t> make_z80_v1() {
+  std::vector<std::uint8_t> z(30, 0);
+  z[6] = 0x00;  // PC = &8000
+  z[7] = 0x80;
+  z[8] = 0x00;  // SP = &FF00
+  z[9] = 0xFF;
+  z[12] = 0x20 | (7 << 1);  // compressed, border white
+  z[29] = 1;
+  const auto ram = ram48();
+  for (std::size_t i = 0; i < ram.size();) {
+    std::size_t run = 1;
+    while (i + run < ram.size() && ram[i + run] == ram[i] && run < 255) {
+      ++run;
+    }
+    if (run >= 5 || ram[i] == 0xED) {
+      z.insert(z.end(), {0xED, 0xED, static_cast<std::uint8_t>(run), ram[i]});
+    } else {
+      z.insert(z.end(), ram.begin() + static_cast<std::ptrdiff_t>(i), ram.begin() + static_cast<std::ptrdiff_t>(i + run));
+    }
+    i += run;
+  }
+  z.insert(z.end(), {0x00, 0xED, 0xED, 0x00});  // the v1 end marker
+  return z;
+}
+
+// .z80 v3 for a 128: the program in bank 3, paged in at &C000; &8000 jumps there.
+std::vector<std::uint8_t> make_z80_v3_128() {
+  std::vector<std::uint8_t> z(30 + 2 + 54, 0);
+  z[8] = 0x00;
+  z[9] = 0xFF;
+  z[12] = 7 << 1;
+  z[29] = 1;
+  z[30] = 54;   // v3 header length
+  z[32] = 0x00;  // PC = &C000
+  z[33] = 0xC0;
+  z[34] = 4;    // 128K
+  z[35] = 0x03; // 7FFD: bank 3 at &C000
+  auto page = [&](int number, const std::vector<std::uint8_t>& data) {
+    z.push_back(0xFF);  // length &FFFF: uncompressed
+    z.push_back(0xFF);
+    z.push_back(static_cast<std::uint8_t>(number));
+    z.insert(z.end(), data.begin(), data.end());
+  };
+  for (int bank = 0; bank < 8; ++bank) {
+    std::vector<std::uint8_t> data(0x4000, 0);
+    if (bank == 5) {
+      std::fill(data.begin() + 0x1800, data.begin() + 0x1B00, 0x38);
+    }
+    if (bank == 3) {
+      std::copy(kProgram.begin(), kProgram.end(), data.begin());
+      data[kProgram.size() - 1] = 0xFE;  // JR $ still loops on itself
+    }
+    page(bank + 3, data);
+  }
+  return z;
+}
+
+bool screen_filled(host::Session& s) {
+  // a pixel of the bitmap's second row of characters and the red border
+  return pixel(s, 48 + 1, 48 + 9) != pixel(s, 48 + 0, 48 + 9) && pixel(s, 2, 2) == 0xFFD70000u;
+}
+
+} // namespace
+
+TEST_CASE("Snapshots load and run", "[zx][snapshot]") {
+  auto insert = [](host::Session& s, const std::vector<std::uint8_t>& image, const char* name) {
+    const auto* bay = s.core().service<emu::MediaBay>();
+    REQUIRE(bay != nullptr);
+    for (std::size_t i = 0; i < bay->slots().size(); ++i) {
+      if (bay->slots()[i].id == "snapshot") {
+        s.insert_media(i, image, name);
+        return;
+      }
+    }
+    FAIL("no snapshot slot");
+  };
+  SECTION("48K .sna") {
+    auto s = boot("ZXSpectrum48");
+    insert(*s, make_sna48(), "test.sna");
+    run(*s, 6);  // a few frames: gigascreen blending averages with the frame before
+    CHECK(screen_filled(*s));
+  }
+  SECTION("48K .z80 v1 (compressed), on a 128") {
+    auto s = boot("ZXSpectrum128");
+    insert(*s, make_z80_v1(), "test.z80");
+    run(*s, 6);  // a few frames: gigascreen blending averages with the frame before
+    CHECK(screen_filled(*s));
+  }
+  SECTION("128K .z80 v3 with paging, on a +2A") {
+    auto s = boot("ZXSpectrum128Plus2a");
+    insert(*s, make_z80_v3_128(), "test.z80");
+    run(*s, 6);  // a few frames: gigascreen blending averages with the frame before
+    CHECK(screen_filled(*s));
+  }
+  SECTION("a 128K snapshot is refused by a 48K") {
+    auto s = boot("ZXSpectrum48");
+    CHECK_THROWS(insert(*s, make_z80_v3_128(), "test.z80"));
+  }
+}

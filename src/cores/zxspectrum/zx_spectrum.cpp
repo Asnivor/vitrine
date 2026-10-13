@@ -11,7 +11,9 @@
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 
+#include <algorithm>
 #include <array>
+#include <cctype>
 #include <stdexcept>
 #include <string>
 
@@ -202,6 +204,8 @@ public:
     } else if (model.type == MachineType::Pentagon128) {
       media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi"}});
     }
+    media_slots_.push_back({"snapshot", "Snapshot", {"sna", "z80"}});
+    snapshot_slot_ = media_slots_.size() - 1;
     clock_ = machine_->ula().clock_speed;
     frame_length_ = machine_->ula().frame_length();
   }
@@ -440,6 +444,20 @@ private:
       throw std::out_of_range("no such media slot");
     }
     const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+    if (slot == snapshot_slot_) {
+      // Applied at once: the machine's state is the snapshot's from here on, so (unlike a tape)
+      // nothing of it needs checking in later savestates.
+      std::string ext = name.size() >= 4 ? name.substr(name.size() - 4) : "";
+      std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+      try {
+        machine_->apply_snapshot(ext == ".sna" ? zx::read_sna(image) : zx::read_z80(image));
+      } catch (const zx::SnapshotError& e) {
+        throw std::runtime_error(e.what());
+      }
+      snapshot_name_ = std::move(name);
+      machine_->message("Snapshot loaded: " + *snapshot_name_);
+      return;
+    }
     if (slot == 0) {
       try {
         machine_->insert_tape(devices::read_tape(image));
@@ -477,6 +495,10 @@ private:
   }
 
   void eject(std::size_t slot) override {
+    if (slot == snapshot_slot_) {
+      snapshot_name_.reset();
+      return;
+    }
     if (slot == 0) {
       machine_->eject_tape();
       tape_hash_ = 0;
@@ -489,7 +511,10 @@ private:
   }
 
   [[nodiscard]] std::optional<std::string> inserted(std::size_t slot) const override {
-    return slot == 0 ? tape_name_ : slot == 1 ? disk_name_ : std::nullopt;
+    if (slot == snapshot_slot_) {
+      return snapshot_name_;
+    }
+    return slot == 0 ? tape_name_ : slot == 1 && has_disk_ ? disk_name_ : std::nullopt;
   }
 
   // ---- TapeDeckStatus ----
@@ -550,7 +575,8 @@ private:
 
   std::vector<MediaSlot> media_slots_;
   std::uint64_t tape_hash_ = 0, disk_hash_ = 0;
-  std::optional<std::string> tape_name_, disk_name_;
+  std::optional<std::string> tape_name_, disk_name_, snapshot_name_;
+  std::size_t snapshot_slot_ = 0;
 
   std::vector<std::unique_ptr<MemoryDomain>> owned_;
   std::vector<MemoryDomain*> domain_ptrs_;

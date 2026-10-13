@@ -19,6 +19,8 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/machine/spectrum_base.h
   zxspectrum/machine/ula.cpp
   zxspectrum/machine/ula.h
+  zxspectrum/media/snapshot.cpp
+  zxspectrum/media/snapshot.h
   zxspectrum/zx_spectrum.cpp
   zxspectrum/zx_spectrum.h)
 target_link_libraries(vitrine_zxspectrum PUBLIC vitrine::emu PRIVATE vitrine::devices)

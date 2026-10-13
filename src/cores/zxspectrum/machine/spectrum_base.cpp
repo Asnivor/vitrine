@@ -344,6 +344,85 @@ const Joystick* SpectrumBase::kempston() const {
   return nullptr;
 }
 
+// ---- snapshots ----
+
+void SpectrumBase::apply_snapshot(const Snapshot& s) {
+  const auto t = config_.type;
+  const bool is48 = t == MachineType::ZX16 || t == MachineType::ZX48;
+  const bool plus2a = t == MachineType::ZX128Plus2a || t == MachineType::ZX128Plus3;
+  if (s.is_128() && is48) {
+    throw std::runtime_error("this is a 128K snapshot: choose a 128K model");
+  }
+  if (t == MachineType::ZX16 && (s.banks[2] || s.banks[0])) {
+    throw std::runtime_error("this is a 48K snapshot: choose the 48K model");
+  }
+  hard_reset();
+  // memory: on a 48K, banks 5, 2, 0 (the 128's numbering) are its RAM at &4000, &8000, &C000
+  for (std::size_t b = 0; b < 8; ++b) {
+    if (!s.banks[b]) {
+      continue;
+    }
+    std::size_t target = b;
+    if (is48) {
+      target = b == 5 ? 0 : b == 2 ? 1 : 2;
+    }
+    std::copy_n(s.banks[b]->begin(), std::min<std::size_t>(0x4000, s.banks[b]->size()), ram[target].begin());
+  }
+  // paging
+  if (!is48) {
+    const std::uint8_t p7ffd = s.is_128() ? s.port_7ffd : std::uint8_t{0x30};  // a 48K snapshot: 48 BASIC, locked
+    ram_paged = p7ffd & 0x07;
+    shadow_paged = (p7ffd & 0x08) != 0;
+    paging_disabled = (p7ffd & 0x20) != 0;
+    last_7ffd = p7ffd;
+    if (plus2a) {
+      rom_low = (p7ffd & 0x10) != 0;
+      if (s.port_1ffd) {
+        const auto v = *s.port_1ffd;
+        special_paging_mode = (v & 0x01) != 0;
+        paging_configuration = (v >> 1) & 0x03;
+        rom_high = (v & 0x04) != 0;
+        last_1ffd = v;
+      } else {
+        // From a 128 (or a 48K): its two ROMs are the +2A's editor (0) and 48 BASIC (3).
+        rom_high = rom_low;
+      }
+    } else {
+      rom_paged = (p7ffd & 0x10) != 0 ? 1 : 0;
+    }
+  }
+  rebuild_memory_map();
+  if (ay_ && s.ay_registers) {
+    for (int r = 0; r < 16; ++r) {
+      ay_->select_register(r);
+      ay_->write((*s.ay_registers)[static_cast<std::size_t>(r)]);
+    }
+    ay_->select_register(s.ay_selected & 0x0F);
+  }
+  ula_->border_color = s.border;
+  last_fe = s.border;
+  // the CPU: a clean fetch at the snapshot's PC
+  cpu_.Reset();
+  cpu_.DiscardResetSequence();
+  cpu_.set_reg16(Cpu::F, Cpu::A, s.af);
+  cpu_.set_reg16(Cpu::C, Cpu::B, s.bc);
+  cpu_.set_reg16(Cpu::E, Cpu::D, s.de);
+  cpu_.set_reg16(Cpu::L, Cpu::H, s.hl);
+  cpu_.set_reg16(Cpu::F_s, Cpu::A_s, s.af_);
+  cpu_.set_reg16(Cpu::C_s, Cpu::B_s, s.bc_);
+  cpu_.set_reg16(Cpu::E_s, Cpu::D_s, s.de_);
+  cpu_.set_reg16(Cpu::L_s, Cpu::H_s, s.hl_);
+  cpu_.set_reg16(Cpu::Ixl, Cpu::Ixh, s.ix);
+  cpu_.set_reg16(Cpu::Iyl, Cpu::Iyh, s.iy);
+  cpu_.set_reg16(Cpu::SPl, Cpu::SPh, s.sp);
+  cpu_.set_reg16(Cpu::PCl, Cpu::PCh, s.pc);
+  cpu_.Regs[Cpu::I] = s.i;
+  cpu_.Regs[Cpu::R] = s.r;
+  cpu_.SetIFF1(s.iff1);
+  cpu_.SetIFF2(s.iff2);
+  cpu_.SetInterruptMode(s.im > 2 ? 1 : s.im);
+}
+
 // ---- state ----
 
 void SpectrumBase::sync_state(emu::StateArchive& ar) {

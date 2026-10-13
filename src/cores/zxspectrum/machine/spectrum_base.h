@@ -10,6 +10,7 @@
 #include "cores/zxspectrum/hardware/disk_controllers.h"
 #include "cores/zxspectrum/hardware/input.h"
 #include "cores/zxspectrum/machine/ula.h"
+#include "cores/zxspectrum/media/snapshot.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
@@ -128,6 +129,9 @@ public:
   // ---- media ----
   void insert_tape(std::vector<devices::TapeBlock> blocks) { tape_->load(std::move(blocks)); }
   void eject_tape() { tape_->eject(); }
+  // Loads a snapshot over a freshly reset machine. Throws std::runtime_error if this model cannot
+  // run it (a 128K snapshot on a 48K).
+  void apply_snapshot(const Snapshot& snapshot);
 
   void sync_state(emu::StateArchive& ar);
 
