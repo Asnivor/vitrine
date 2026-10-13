@@ -11,6 +11,7 @@ add_executable(vitrine_tests
   unit/common/rational_tests.cpp
   unit/frontend/cassette_tests.cpp
   unit/frontend/fit_tests.cpp
+  unit/frontend/key_presser_tests.cpp
   unit/emu/controller_tests.cpp
   unit/emu/settings_tests.cpp
   unit/emu/state_archive_tests.cpp

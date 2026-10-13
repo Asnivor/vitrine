@@ -74,8 +74,8 @@ private:
   std::map<std::filesystem::path, CachedHash> cache_;
 };
 
-// The bundled firmware directory: `firmware/` beside the executable in a packaged build, else the
-// source tree's (development builds).
+// The bundled firmware directory: `firmware/` beside the executable (Windows, portable) or in
+// `../share/vitrine` (an installed Linux tree), else the source tree's (development builds).
 [[nodiscard]] std::filesystem::path default_bundled_firmware_dir(const std::filesystem::path& executable_dir);
 
 // "zx.rom48: ideal (bundled: firmware/zxspectrum/48.ROM)" - for logs and the CLI.

@@ -34,6 +34,23 @@ struct FwRow {
   Rml::String state;
 };
 
+struct OskKey {
+  Rml::String control;
+  Rml::String label;
+  Rml::String alt;
+  Rml::String width;  // "84dp"
+  bool down = false;
+};
+
+struct OskRow {
+  std::vector<OskKey> keys;
+  Rml::String indent;  // "22dp"
+};
+
+// One standard key, and the gap between keys (the .osk-key margin in theme.rcss).
+constexpr float kKeyDp = 40.0f;
+constexpr float kKeyGapDp = 4.0f;
+
 struct CoreCard {
   Rml::String id;
   Rml::String system;
@@ -85,6 +102,9 @@ struct Ui::Impl {
   bool video_active = false;
   Rml::String movie_badge;
   Rml::String drive_light;
+  std::vector<OskRow> osk_rows;
+  bool osk_visible = false;
+  std::function<void(const std::string&)> osk_click;
   bool cassette_visible = false;
   bool cassette_playing = false;
   Rml::String cassette_label;
@@ -269,6 +289,26 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     });
     ctor.Bind("movie_badge", &s.movie_badge);
     ctor.Bind("drive_light", &s.drive_light);
+    if (auto key = ctor.RegisterStruct<OskKey>()) {
+      key.RegisterMember("control", &OskKey::control);
+      key.RegisterMember("label", &OskKey::label);
+      key.RegisterMember("alt", &OskKey::alt);
+      key.RegisterMember("width", &OskKey::width);
+      key.RegisterMember("down", &OskKey::down);
+    }
+    ctor.RegisterArray<std::vector<OskKey>>();
+    if (auto row = ctor.RegisterStruct<OskRow>()) {
+      row.RegisterMember("keys", &OskRow::keys);
+      row.RegisterMember("indent", &OskRow::indent);
+    }
+    ctor.RegisterArray<std::vector<OskRow>>();
+    ctor.Bind("osk_rows", &s.osk_rows);
+    ctor.Bind("osk_visible", &s.osk_visible);
+    ctor.BindEventCallback("osk_press", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      if (!args.empty() && s.osk_click) {
+        s.osk_click(args[0].Get<Rml::String>());
+      }
+    });
     ctor.Bind("cassette_visible", &s.cassette_visible);
     ctor.Bind("cassette_playing", &s.cassette_playing);
     ctor.Bind("cassette_label", &s.cassette_label);
@@ -396,6 +436,52 @@ void Ui::set_cassette(const std::optional<Cassette>& cassette, const std::string
   set(s.pack_left, scale(cassette->left_scale), "pack_left");
   set(s.pack_right, scale(cassette->right_scale), "pack_right");
 }
+
+void Ui::set_keyboard(const std::vector<emu::KeyboardRow>& rows) {
+  auto& s = *impl_;
+  std::vector<OskRow> out;
+  const auto dp = [](float keys) { return Rml::CreateString("%.1fdp", keys * kKeyDp + (keys - 1.0f) * kKeyGapDp); };
+  for (const auto& row : rows) {
+    OskRow r;
+    r.indent = Rml::CreateString("%.1fdp", row.indent * (kKeyDp + kKeyGapDp));
+    for (const auto& k : row.keys) {
+      r.keys.push_back({k.control, k.label, k.alt, dp(k.width), false});
+    }
+    out.push_back(std::move(r));
+  }
+  const bool visible = !out.empty();
+  const bool same = visible == s.osk_visible && out.size() == s.osk_rows.size() &&
+                    std::equal(out.begin(), out.end(), s.osk_rows.begin(), [](const OskRow& a, const OskRow& b) {
+                      return a.keys.size() == b.keys.size() &&
+                             std::equal(a.keys.begin(), a.keys.end(), b.keys.begin(),
+                                        [](const OskKey& x, const OskKey& y) { return x.control == y.control && x.label == y.label; });
+                    });
+  if (same) {
+    return;
+  }
+  s.osk_rows = std::move(out);
+  s.osk_visible = visible;
+  s.hud_model.DirtyVariable("osk_rows");
+  s.hud_model.DirtyVariable("osk_visible");
+}
+
+void Ui::set_keyboard_down(const std::function<bool(const std::string&)>& down) {
+  auto& s = *impl_;
+  bool changed = false;
+  for (auto& row : s.osk_rows) {
+    for (auto& k : row.keys) {
+      if (const bool d = down(k.control); d != k.down) {
+        k.down = d;
+        changed = true;
+      }
+    }
+  }
+  if (changed) {
+    s.hud_model.DirtyVariable("osk_rows");
+  }
+}
+
+void Ui::on_keyboard_click(std::function<void(const std::string&)> click) { impl_->osk_click = std::move(click); }
 
 void Ui::set_drive_light(const std::string& label) {
   auto& s = *impl_;

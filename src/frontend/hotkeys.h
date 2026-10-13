@@ -35,6 +35,7 @@ enum class Hotkey : std::size_t {
   ToggleInputPriority,
   Fullscreen,
   DebugTools,
+  ToggleKeyboard,
   Count
 };
 

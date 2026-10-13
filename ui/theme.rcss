@@ -810,6 +810,52 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 }
 .cassette.playing .cassette-counter { color: #5fdf7f; }
 
+/* ---- on-screen keyboard (HUD) ------------------------------------------------------------------- */
+
+.osk {
+  position: absolute;
+  bottom: 18dp;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: 560dp;
+  padding: 8dp 10dp 4dp 10dp;
+  border-radius: 10dp;
+  background-color: #0b0e14b0;
+  border: 1dp #283044;
+}
+.osk-row {
+  display: block;
+  height: 44dp;
+}
+.osk-key {  /* 40dp wide per standard key (kKeyDp in ui.cpp), 4dp apart */
+  display: inline-block;
+  vertical-align: top;
+  height: 40dp;
+  margin-right: 4dp;
+  border-radius: 5dp;
+  background-color: #232836;
+  border: 1dp #39415a;
+  cursor: pointer;
+  text-align: center;
+}
+.osk-key:hover { background-color: #2d3446; }
+.osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk-alt {
+  display: block;
+  height: 14dp;
+  padding-top: 3dp;
+  font-size: 9dp;
+  color: #ff7a7a;
+}
+.osk-label {
+  display: block;
+  line-height: 11dp;
+  font-size: 10dp;
+  font-weight: 600;
+  color: #e8ecf3;
+}
+
 /* ---- drive light (HUD) ----------------------------------------------------------------------- */
 
 .drive-light {

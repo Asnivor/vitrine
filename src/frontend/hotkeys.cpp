@@ -29,6 +29,7 @@ constexpr std::array<HotkeyInfo, static_cast<std::size_t>(Hotkey::Count)> kHotke
     {"toggle_input_priority", "Cycle input priority (hotkeys / machine / both)", "ScrollLock"},
     {"fullscreen", "Fullscreen", "F11, Alt+Return"},
     {"debug_tools", "Debug tools (CPU, memory, trace)", "Shift+F12"},
+    {"toggle_keyboard", "Show or hide the on-screen keyboard", "Shift+F10"},
 }};
 
 } // namespace

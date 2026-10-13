@@ -163,9 +163,13 @@ std::filesystem::path FirmwareManager::import(const std::filesystem::path& file)
 
 std::filesystem::path default_bundled_firmware_dir(const std::filesystem::path& executable_dir) {
   std::error_code ec;
-  const auto beside = executable_dir / "firmware";
-  if (!executable_dir.empty() && std::filesystem::is_directory(beside, ec)) {
-    return beside;
+  if (!executable_dir.empty()) {
+    // beside the program (Windows, portable), or an installed tree's share/vitrine (Linux)
+    for (const auto& dir : {executable_dir / "firmware", executable_dir / "../share/vitrine/firmware"}) {
+      if (std::filesystem::is_directory(dir, ec)) {
+        return dir.lexically_normal();
+      }
+    }
   }
   return VITRINE_SOURCE_FIRMWARE_DIR;
 }

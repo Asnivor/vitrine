@@ -16,11 +16,13 @@ add_executable(vitrine
   debug/debug_tools.h
   file_dialogs.cpp
   file_dialogs.h
+  cassette.h
   fit.h
   host_input_sdl.cpp
   host_input_sdl.h
   hotkeys.cpp
   hotkeys.h
+  key_presser.h
   main.cpp
   media_screen.cpp
   media_screen.h

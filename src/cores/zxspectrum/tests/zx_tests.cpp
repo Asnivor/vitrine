@@ -10,6 +10,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstring>
 #include <filesystem>
 #include <string>
@@ -377,4 +378,23 @@ TEST_CASE("The exec hook sees each instruction and does not change emulation", "
   CHECK(first == std::vector<std::uint64_t>{0x0000, 0x0001, 0x0002, 0x0005});
   CHECK(reached_start);
   CHECK(hooked->digest() == plain->digest());
+}
+
+TEST_CASE("Every on-screen key presses one of the machine's controls", "[zx][keyboard]") {
+  for (const char* model : {"ZXSpectrum48", "ZXSpectrum128", "ZXSpectrum128Plus3"}) {
+    INFO(model);
+    auto s = boot(model);
+    const auto* osk = s->core().service<emu::OnScreenKeyboard>();
+    REQUIRE(osk != nullptr);
+    const auto buttons = s->controller().buttons();
+    std::size_t keys = 0;
+    for (const auto& row : osk->keyboard_layout()) {
+      for (const auto& key : row.keys) {
+        INFO(key.control);
+        CHECK(std::ranges::any_of(buttons, [&](const auto& b) { return b.name == key.control; }));
+        ++keys;
+      }
+    }
+    CHECK(keys == (std::string(model) == "ZXSpectrum48" ? 40u : 56u));
+  }
 }

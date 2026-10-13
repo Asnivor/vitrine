@@ -45,9 +45,11 @@ constexpr int kDefaultWindowHeight = 800;
 // source tree so edits to .rml/.rcss need no copy step.
 std::filesystem::path find_ui_dir() {
   if (const char* base = SDL_GetBasePath()) {
-    const auto beside = std::filesystem::path(base) / "ui";
-    if (std::filesystem::exists(beside / "launcher.rml")) {
-      return beside;
+    // beside the program (Windows, portable), or an installed tree's share/vitrine (Linux)
+    for (const auto& dir : {std::filesystem::path(base) / "ui", std::filesystem::path(base) / "../share/vitrine/ui"}) {
+      if (std::filesystem::exists(dir / "launcher.rml")) {
+        return dir.lexically_normal();
+      }
     }
   }
   const std::filesystem::path source(VITRINE_SOURCE_UI_DIR);
@@ -126,6 +128,10 @@ const emu::SettingsSchema& view_schema() {
                "A cassette in the corner whose reels turn as the tape plays, with the deck's counter.", "playing",
                {{"playing", "While the tape plays"}, {"loaded", "While a tape is in"}, {"off", "Off"}});
     s.add_bool("drive_light", "Show drive light", "A light while the tape plays or a disk drive is busy.", true);
+    s.add_bool("keyboard", "On-screen keyboard",
+               "The machine's keyboard over the picture: click keys to press them (shifts stay down for the next "
+               "key). Shift+F10 shows or hides it.",
+               false);
     s.add_bool("show_messages", "Show messages", "Short notices such as \"Saved to slot 3\".", true);
     return s;
   }();
@@ -409,6 +415,7 @@ App::App(Options options)
     choose_core(options_.choose_core);
   }
   debug_->set_visible(options_.show_debug_tools);
+  ui_->on_keyboard_click([this](const std::string& control) { keyboard_click(control); });
   if (options_.show_firmware) {
     show_firmware();
   }
@@ -525,6 +532,7 @@ int App::run() {
     }
     update_movie();
     update_drive_status();
+    update_keyboard();
     update_info();
     ui_->update();
     debug_->build(state_ != State::Running, data_dir("paths/traces", "traces"));
@@ -585,6 +593,9 @@ void App::handle_event(SDL_Event& event) {
 }
 
 void App::handle_hotkeys() {
+  if (hotkeys_.pressed(Hotkey::ToggleKeyboard)) {
+    view_settings_.set("keyboard", !view_settings_.get_bool("keyboard"));
+  }
   if (hotkeys_.pressed(Hotkey::DebugTools)) {
     debug_->set_visible(!debug_->visible());
   }
@@ -1238,6 +1249,60 @@ void App::open_media() {
 
 // A transport button presses the core's own control for one frame (so a movie records it) and runs
 // that frame, so the panel shows the result straight away.
+// The on-screen keyboard (View > On-screen keyboard), shown while the machine runs.
+void App::update_keyboard() {
+  const auto* osk = session_ ? session_->core().service<emu::OnScreenKeyboard>() : nullptr;
+  const bool show = osk != nullptr && view_settings_.get_bool("keyboard") &&
+                    (state_ == State::Running || state_ == State::Halted);
+  if (!show) {
+    keyboard_layout_.clear();
+    keyboard_keys_.clear();
+    ui_->set_keyboard({});
+    return;
+  }
+  keyboard_layout_ = osk->keyboard_layout();
+  ui_->set_keyboard(keyboard_layout_);
+  const auto buttons = session_->controller().buttons();
+  const auto& frame = input_chain_.current();
+  ui_->set_keyboard_down([&](const std::string& control) {
+    if (keyboard_keys_.held(control)) {
+      return true;
+    }
+    for (std::size_t i = 0; i < buttons.size() && i < frame.button_count(); ++i) {
+      if (buttons[i].name == control) {
+        return frame.pressed(i);
+      }
+    }
+    return false;
+  });
+}
+
+// A click on an on-screen key (see KeyPresser for how long it is held).
+void App::keyboard_click(const std::string& control) {
+  for (const auto& row : keyboard_layout_) {
+    for (const auto& key : row.keys) {
+      if (key.control == control) {
+        keyboard_keys_.click(control, key.sticky);
+        return;
+      }
+    }
+  }
+}
+
+const emu::InputFrame& App::latch_input() {
+  if (!keyboard_keys_.idle()) {
+    const auto buttons = session_->controller().buttons();
+    for (const auto& name : keyboard_keys_.next_frame()) {
+      for (std::size_t i = 0; i < buttons.size(); ++i) {
+        if (buttons[i].name == name) {
+          input_chain_.override_button(i, true);
+        }
+      }
+    }
+  }
+  return input_chain_.latch(host_state_);
+}
+
 // The HUD's datacorder and drive light. The cassette stands in for the light while the tape plays.
 void App::update_drive_status() {
   const auto* deck = session_ ? session_->core().service<emu::TapeDeckStatus>() : nullptr;
@@ -1282,7 +1347,7 @@ void App::tape_action(const std::string& action) {
   for (std::size_t i = 0; i < buttons.size(); ++i) {
     if (buttons[i].name == name) {
       input_chain_.override_button(i, true);
-      session_->run_frame(input_chain_.latch(host_state_), frame_flags(true, false));
+      session_->run_frame(latch_input(), frame_flags(true, false));
       dump_frame();
       frame_ready_ = true;
       break;
@@ -1688,7 +1753,7 @@ void App::run_frames(int count, bool with_audio, bool direct) {
     if (lua_) {
       lua_->before_frame();  // onframestart may call joypad.set for this very frame
     }
-    const auto& input = input_chain_.latch(host_state_);
+    const auto& input = latch_input();
     const bool last = i == count - 1;
     bool render = last;
     if (!auto_minimize && skip > 0) {
@@ -1742,11 +1807,11 @@ void App::run_unthrottled(Uint64 budget_ns) {
   const Uint64 start = SDL_GetTicksNS();
   int frames = 0;
   while (SDL_GetTicksNS() - start < budget_ns && frames < 1000) {
-    session_->run_frame(input_chain_.latch(host_state_), frame_flags(false, false));
+    session_->run_frame(latch_input(), frame_flags(false, false));
     dump_frame();
     ++frames;
   }
-  session_->run_frame(input_chain_.latch(host_state_), frame_flags(true, false));
+  session_->run_frame(latch_input(), frame_flags(true, false));
   dump_frame();
   frame_ready_ = true;
 }
@@ -1793,7 +1858,7 @@ void App::step_emulation() {
         time_debt_ = 0;
         break;
       }
-      session_->run_frame(input_chain_.latch(host_state_), frame_flags(i == due - 1, false));
+      session_->run_frame(latch_input(), frame_flags(i == due - 1, false));
       dump_frame();
       frame_ready_ = true;
     }

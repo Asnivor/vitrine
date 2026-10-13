@@ -174,6 +174,15 @@ wsl -d Ubuntu-24.04 -e bash -lc 'export VCPKG_ROOT=$HOME/vcpkg; cd /mnt/d/Repos/
 
 Builds go to `build/<preset>/`. Tests are Catch2 and are registered with CTest.
 
+`./scripts/build.ps1 -Target vitrine` builds one target (useful while a long test run holds the test
+executable open).
+
+**Packages** (phase 9): `./scripts/package.ps1` (a portable ZIP: the programs with `ui/`,
+`firmware/` and the licences beside them) and `scripts/package.sh` (a `.tar.gz` with `bin/` and
+`share/vitrine/`). They land in `build/<preset>/packages/`. The install rules are in
+`cmake/VitrinePackaging.cmake`; the programs look for `ui/` and `firmware/` beside themselves, then
+in `../share/vitrine`.
+
 **Headless runner** (`build/<preset>/src/cli/vitrine-cli`):
 
 ```

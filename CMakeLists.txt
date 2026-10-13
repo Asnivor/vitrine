@@ -25,6 +25,7 @@ include(VitrineTargetDefaults)
 
 add_subdirectory(external)
 add_subdirectory(src)
+include(VitrinePackaging)
 
 if(VITRINE_BUILD_TESTS)
   enable_testing()

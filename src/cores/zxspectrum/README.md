@@ -48,6 +48,9 @@ Pentagon and TR-DOS ROMs are supplied by the user.
 - **The drive light is held.** It stays lit for a few frames after the disk controller was seen busy,
   so short commands show. ZXHawk sampled it once a frame, which rarely caught a command. The light
   is not part of the state.
+- **Debugging and the on-screen keyboard.** The core offers a disassembler, a CPU trace in
+  ZXHawk's format, execute hooks for breakpoints, and its keyboard's layout (the 48K's 40 keys with
+  the symbol-shift legends; the 128K family adds rows of its extra keys).
 - **One medium per slot.** A slot holds one medium, through the media bay; "Insert Next/Previous
   Tape/Disk" do nothing. A double-sided image on the +3 presents side A.
 

@@ -10,6 +10,7 @@
 #include "frontend/file_dialogs.h"
 #include "frontend/host_input_sdl.h"
 #include "frontend/hotkeys.h"
+#include "frontend/key_presser.h"
 #include "frontend/presenter.h"
 #include "frontend/ui.h"
 #include "host/avdump/av_dump.h"
@@ -96,6 +97,10 @@ private:
   void update_movie();
   void update_drive_status();
   void update_rewind_racing();
+  void update_keyboard();
+  void keyboard_click(const std::string& control);
+  // This frame's input: the host's, plus any on-screen keyboard presses.
+  const emu::InputFrame& latch_input();
   void record_video();
   void tape_action(const std::string& action);
   void check_vsync_rate();
@@ -175,6 +180,9 @@ private:
   Uint64 fps_window_start_ = 0;
   std::uint64_t fps_window_frame_ = 0;
   double fps_ = 0;
+  // On-screen keyboard: its layout, and the keys its clicks hold down.
+  std::vector<emu::KeyboardRow> keyboard_layout_;
+  KeyPresser keyboard_keys_;
   bool rewind_paused_for_racing_ = false;  // rewind suspended by the "rewind_racing" setting
   bool rewind_suspended_before_racing_ = false;
   double time_debt_ = 0;  // seconds of emulation owed

@@ -27,6 +27,15 @@
     </div>
     <div class="cassette-counter">{{ cassette_counter }}</div>
   </div>
+  <div class="osk" data-if="osk_visible">
+    <div class="osk-row" data-for="row : osk_rows" data-style-padding-left="row.indent">
+      <div class="osk-key" data-for="k : row.keys" data-style-width="k.width" data-class-down="k.down"
+           data-event-mousedown="osk_press(k.control)">
+        <div class="osk-alt">{{ k.alt }}</div>
+        <div class="osk-label">{{ k.label }}</div>
+      </div>
+    </div>
+  </div>
   <div class="drive-light" data-if="drive_light != ''"><span class="led"/>{{ drive_light }}</div>
 </body>
 </rml>

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "emu/services.h"
 #include "frontend/cassette.h"
 #include "frontend/media_screen.h"
 #include "frontend/settings_screen.h"
@@ -107,6 +108,11 @@ public:
   // The datacorder: a cassette whose reels show the tape's progress, labelled with the tape's name.
   // Empty hides it.
   void set_cassette(const std::optional<Cassette>& cassette, const std::string& label, bool playing);
+  // The on-screen keyboard: the machine's keys (empty hides it), which are down, and what a click
+  // on a key does (its control name).
+  void set_keyboard(const std::vector<emu::KeyboardRow>& rows);
+  void set_keyboard_down(const std::function<bool(const std::string& control)>& down);
+  void on_keyboard_click(std::function<void(const std::string& control)> click);
   // The activity light ("Tape", "Disk"). Empty hides it.
   void set_drive_light(const std::string& label);
   // The input display: the controls currently pressed. Empty hides it.

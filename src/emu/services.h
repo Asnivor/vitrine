@@ -25,6 +25,7 @@ enum class ServiceId : std::uint32_t {
   Disassembler = 6,
   Tracer = 7,
   ExecHooks = 8,
+  OnScreenKeyboard = 9,
 };
 
 // ---- Memory domains ---------------------------------------------------------------------------
@@ -148,6 +149,31 @@ public:
   // While set, called with the address of each instruction before it runs. An empty function
   // removes it. Not part of the state; the hook must not change the machine.
   virtual void set_exec_hook(std::function<void(std::uint64_t address)> hook) = 0;
+};
+
+// ---- On-screen keyboard ----------------------------------------------------------------------
+
+struct KeyCap {
+  std::string control;  // the controller button it presses ("Key Q")
+  std::string label;    // the main legend ("Q", "CAPS SHIFT")
+  std::string alt;      // a second legend, e.g. the symbol-shifted one ("<="); may be empty
+  float width = 1.0f;   // in standard keys
+  bool sticky = false;  // a shift: stays down until the next other key has been pressed
+};
+
+struct KeyboardRow {
+  std::vector<KeyCap> keys;
+  float indent = 0.0f;  // in standard keys
+};
+
+// The machine's keyboard as rows of keys, for a clickable on-screen keyboard. The frontend presses
+// the keys through the input chain like any other input, so movies record them.
+class OnScreenKeyboard {
+public:
+  static constexpr ServiceId kId = ServiceId::OnScreenKeyboard;
+  virtual ~OnScreenKeyboard() = default;
+
+  [[nodiscard]] virtual std::vector<KeyboardRow> keyboard_layout() const = 0;
 };
 
 // ---- Media ------------------------------------------------------------------------------------

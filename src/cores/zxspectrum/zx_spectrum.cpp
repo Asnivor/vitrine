@@ -169,7 +169,8 @@ class ZxSpectrum final : public Core,
                          private DriveLight,
                          private Disassembler,
                          private Tracer,
-                         private ExecHooks {
+                         private ExecHooks,
+                         private OnScreenKeyboard {
 public:
   explicit ZxSpectrum(const CoreCreateParams& params) : controller_def_(make_controller(params.sync_settings)) {
     const auto& sync = params.sync_settings;
@@ -308,6 +309,7 @@ protected:
     case ServiceId::Disassembler: return static_cast<Disassembler*>(this);
     case ServiceId::Tracer: return static_cast<Tracer*>(this);
     case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
+    case ServiceId::OnScreenKeyboard: return static_cast<OnScreenKeyboard*>(this);
     }
     return nullptr;
   }
@@ -573,6 +575,40 @@ private:
   // The CPU's view of memory, without side effects (contention, floating bus).
   [[nodiscard]] std::function<std::uint8_t(std::uint16_t)> peek() const {
     return [m = machine_.get()](std::uint16_t a) { return m->read_bus(a); };
+  }
+
+  // ---- OnScreenKeyboard ----
+
+  // The 40-key layout of the 16K/48K (and the Pentagon), with the red symbol-shift legends. The
+  // 128K family adds a row of its extra keys: a working arrangement, not a picture of its keyboard.
+  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
+    const auto key = [](const char* label, const char* alt) { return KeyCap{std::string("Key ") + label, label, alt}; };
+    std::vector<KeyboardRow> rows = {
+        {{key("1", "!"), key("2", "@"), key("3", "#"), key("4", "$"), key("5", "%"), key("6", "&"), key("7", "'"),
+          key("8", "("), key("9", ")"), key("0", "_")}},
+        {{key("Q", "<="), key("W", "<>"), key("E", ">="), key("R", "<"), key("T", ">"), key("Y", "AND"), key("U", "OR"),
+          key("I", "AT"), key("O", ";"), key("P", "\"")},
+         0.5f},
+        {{key("A", "STOP"), key("S", "NOT"), key("D", "STEP"), key("F", "TO"), key("G", "THEN"), key("H", "^"),
+          key("J", "-"), key("K", "+"), key("L", "="), {"Key Return", "ENTER", "", 1.5f}},
+         0.75f},
+        {{{"Key Caps Shift", "CAPS SHIFT", "", 1.75f, true}, key("Z", ":"), key("X", "\xC2\xA3"  /* pound */), key("C", "?"),
+          key("V", "/"), key("B", "*"), key("N", ","), key("M", "."), {"Key Symbol Shift", "SYMBOL SHIFT", "", 1.5f, true},
+          {"Key Space", "BREAK SPACE", "", 1.5f}}},
+    };
+    const auto type = machine_->type();
+    if (type != zx::MachineType::ZX16 && type != zx::MachineType::ZX48 && type != zx::MachineType::Pentagon128) {
+      constexpr float w = 1.25f;
+      rows.push_back({{{"Key True Video", "TRUE VIDEO", "", w}, {"Key Inv Video", "INV. VIDEO", "", w},
+                       {"Key Break", "BREAK", "", w}, {"Key Delete", "DELETE", "", w}, {"Key Graph", "GRAPH", "", w},
+                       {"Key Extend Mode", "EXTEND", "", w}, {"Key Edit", "EDIT", "", w},
+                       {"Key Caps Lock", "CAPS LOCK", "", w}}});
+      rows.push_back({{{"Key Semi-Colon", ";", "", w}, {"Key Quote", "\"", "", w}, {"Key Comma", ",", "", w},
+                       {"Key Period", ".", "", w}, {"Key Left Cursor", "\xE2\x86\x90", "", w},
+                       {"Key Right Cursor", "\xE2\x86\x92", "", w}, {"Key Up Cursor", "\xE2\x86\x91", "", w},
+                       {"Key Down Cursor", "\xE2\x86\x93", "", w}}});
+    }
+    return rows;
   }
 
   // ---- DriveLight ----
