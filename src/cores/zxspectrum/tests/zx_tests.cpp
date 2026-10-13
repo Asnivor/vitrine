@@ -13,6 +13,7 @@
 #include <cstring>
 #include <filesystem>
 #include <string>
+#include <vector>
 
 using namespace vitrine;
 
@@ -317,4 +318,37 @@ TEST_CASE("Snapshots load and run", "[zx][snapshot]") {
     auto s = boot("ZXSpectrum48");
     CHECK_THROWS(insert(*s, make_z80_v3_128(), "test.z80"));
   }
+}
+
+TEST_CASE("The CPU trace follows the ROM and does not change emulation", "[zx][trace]") {
+  auto plain = boot("ZXSpectrum48");
+  run(*plain, 150);
+
+  auto traced = boot("ZXSpectrum48");
+  auto* tracer = traced->core().service<emu::Tracer>();
+  REQUIRE(tracer != nullptr);
+  std::vector<emu::TraceLine> lines;
+  std::size_t interrupts = 0;
+  tracer->set_trace_sink([&](const emu::TraceLine& line) {
+    if (line.registers.empty()) {
+      CHECK(line.disassembly == "====IRQ====");
+      ++interrupts;
+    } else if (lines.size() < 4) {
+      lines.push_back(line);
+    }
+  });
+  run(*traced, 150);
+  tracer->set_trace_sink({});
+
+  REQUIRE(lines.size() == 4);
+  CHECK(lines[0].disassembly.starts_with("0000: F3           DI"));
+  CHECK(lines[1].disassembly.starts_with("0001: AF           XOR A"));
+  CHECK(lines[2].registers.starts_with("AF:0044 "));  // after XOR A: Z and P set
+  CHECK(interrupts > 0);                             // the ROM enables interrupts after its RAM test
+  CHECK(traced->digest() == plain->digest());
+
+  const auto* dis = traced->core().service<emu::Disassembler>();
+  REQUIRE(dis != nullptr);
+  CHECK(dis->disassemble(0x0002).text == "LD DE, FFFFh");
+  CHECK(dis->disassemble(0x0002).length == 3);
 }

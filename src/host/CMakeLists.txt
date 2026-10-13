@@ -37,7 +37,9 @@ add_library(vitrine_host STATIC
   state/codec.cpp
   state/codec.h
   state/savestate_file.cpp
-  state/savestate_file.h)
+  state/savestate_file.h
+  trace/trace_logger.cpp
+  trace/trace_logger.h)
 add_library(vitrine::host ALIAS vitrine_host)
 
 target_link_libraries(vitrine_host

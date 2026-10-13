@@ -51,6 +51,8 @@ public:
   [[nodiscard]] host::FrameDigest digest() const { return session_->digest(); }
   [[nodiscard]] std::map<std::string, std::uint64_t> registers() const;
   void set_register(const std::string& name, std::uint64_t value);
+  // The instruction at `address` (throws ApiError if the machine has no disassembler).
+  [[nodiscard]] emu::Disassembly disassemble(std::uint64_t address) const;
 
   // ---- joypad: forced for the next frame only (BizHawk's joypad.set) ----
   void set_button(const std::string& name, bool pressed);

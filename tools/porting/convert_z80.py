@@ -147,9 +147,11 @@ for old, new in [
   // Indices are bounded by the instruction builders exactly as before, so this is safe.
   ref ushort ci0 = ref cur_instr[0];
 """, ""),
-    ("      TraceCallback?.Invoke(State());\n", "      if (TraceCallback) {\n        TraceCallback();\n      }\n"),
-    ("""      TraceCallback?.Invoke(new(disassembly: "====NMI====", registerInfo: string.Empty));\n\n""", ""),
-    ("""      TraceCallback?.Invoke(new(disassembly: "====IRQ====", registerInfo: string.Empty));\n\n""", ""),
+    ("      TraceCallback?.Invoke(State());\n", "      if (TraceCallback) {\n        TraceCallback(nullptr);\n      }\n"),
+    ("""      TraceCallback?.Invoke(new(disassembly: "====NMI====", registerInfo: string.Empty));\n""",
+     """      if (TraceCallback) {\n        TraceCallback("====NMI====");\n      }\n"""),
+    ("""      TraceCallback?.Invoke(new(disassembly: "====IRQ====", registerInfo: string.Empty));\n""",
+     """      if (TraceCallback) {\n        TraceCallback("====IRQ====");\n      }\n"""),
     ("IFF1 = IFF2 = true;", "iff1 = iff2 = true;"),
     ("IFF1 = IFF2 = false;", "iff1 = iff2 = false;"),
     ("ushort src_t = PRE_SRC;", "src_t = PRE_SRC;"),

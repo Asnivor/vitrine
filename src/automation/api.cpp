@@ -31,6 +31,14 @@ std::map<std::string, std::uint64_t> Api::registers() const {
   return out;
 }
 
+emu::Disassembly Api::disassemble(std::uint64_t address) const {
+  const auto* dis = session_->core().service<emu::Disassembler>();
+  if (dis == nullptr) {
+    throw ApiError("this machine has no disassembler");
+  }
+  return dis->disassemble(address);
+}
+
 void Api::set_register(const std::string& name, std::uint64_t value) {
   auto* dbg = session_->core().service<emu::Debuggable>();
   if (dbg == nullptr || !dbg->set_register(name, value)) {

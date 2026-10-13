@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -21,6 +22,8 @@ enum class ServiceId : std::uint32_t {
   MediaBay = 3,
   TapeDeck = 4,
   DriveLight = 5,
+  Disassembler = 6,
+  Tracer = 7,
 };
 
 // ---- Memory domains ---------------------------------------------------------------------------
@@ -98,6 +101,41 @@ public:
   // Returns false if the register is unknown or read-only.
   virtual bool set_register(std::string_view name, std::uint64_t value) = 0;
   [[nodiscard]] virtual std::uint64_t total_cycles() const = 0;
+};
+
+// ---- Disassembly and tracing (BizHawk's IDisassemblable and ITraceable) ------------------------
+
+struct Disassembly {
+  std::string text;  // in the CPU's usual notation
+  int length = 1;    // bytes
+};
+
+class Disassembler {
+public:
+  static constexpr ServiceId kId = ServiceId::Disassembler;
+  virtual ~Disassembler() = default;
+
+  [[nodiscard]] virtual std::string cpu_name() const = 0;     // "Z80"
+  [[nodiscard]] virtual std::string pc_register() const = 0;  // the register name in Debuggable
+  // The instruction at `address` as the CPU sees memory now, read without side effects.
+  [[nodiscard]] virtual Disassembly disassemble(std::uint64_t address) const = 0;
+};
+
+struct TraceLine {
+  std::string disassembly;  // address, bytes and instruction; or an event such as "====IRQ===="
+  std::string registers;    // empty for an event
+};
+
+class Tracer {
+public:
+  static constexpr ServiceId kId = ServiceId::Tracer;
+  virtual ~Tracer() = default;
+
+  // What the columns are, for the top of a trace file.
+  [[nodiscard]] virtual std::string trace_header() const = 0;
+  // While set, called before each instruction and as interrupts are taken. An empty function
+  // stops tracing. Not part of the state; tracing does not change emulation.
+  virtual void set_trace_sink(std::function<void(const TraceLine&)> sink) = 0;
 };
 
 // ---- Media ------------------------------------------------------------------------------------

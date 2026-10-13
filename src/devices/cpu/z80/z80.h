@@ -357,8 +357,9 @@ public:
   bool halted = false;
   bool I_skip = false;
 
-  // Called before each instruction's opcode fetch when set (a trace logger).
-  std::function<void()> TraceCallback;
+  // A trace logger: called with null before each instruction's opcode fetch, and with
+  // "====IRQ====" or "====NMI====" as an interrupt is taken.
+  std::function<void(const char* event)> TraceCallback;
 
   // The instruction just completed was LD A,I or LD A,R, which copied IFF2 into P/V.
   bool _ldAirJustSetP = false;

@@ -17,11 +17,13 @@
 #include "host/runner.h"
 #include "host/session.h"
 #include "host/state/savestate_file.h"
+#include "host/trace/trace_logger.h"
 
 #include <atomic>
 #include <charconv>
 #include <chrono>
 #include <cstdlib>
+#include <memory>
 #include <thread>
 #include <cstdio>
 #include <exception>
@@ -63,6 +65,7 @@ options:
   --record PATH           run: write a JSON run record
   --state-text PATH       run: write the final state as text
   --save-state PATH       run: write the final state as a savestate file
+  --trace PATH            run/play: write a CPU trace (BizHawk's format; large: keep runs short)
   --script FILE.lua       run: drive the core with a Lua script (stops when it ends;
                           --frames then defaults to unlimited); client.exit(n) sets the exit code
   --userdata key=value    values for the script's userdata.get (repeatable)
@@ -96,6 +99,7 @@ struct Args {
   std::string record_path;
   std::string state_text_path;
   std::string save_state_path;
+  std::string trace_path;
   std::string script;
   std::vector<std::string> userdata;
   std::vector<std::string> media;
@@ -165,6 +169,8 @@ Args parse_args(int argc, char** argv) {
       args.state_text_path = value();
     } else if (opt == "--save-state") {
       args.save_state_path = value();
+    } else if (opt == "--trace") {
+      args.trace_path = value();
     } else if (opt == "--firmware-dir") {
       args.firmware_dir = value();
     } else if (opt == "--dump") {
@@ -204,6 +210,14 @@ host::SessionOptions session_options(const emu::CoreFactory& factory, host::Firm
   o.firmware = fw.provider(factory.firmware());
   o.message = [](std::string_view m) { std::fprintf(stderr, "%.*s\n", static_cast<int>(m.size()), m.data()); };
   return o;
+}
+
+// The CPU trace, while the returned logger lives (none without --trace).
+std::unique_ptr<host::TraceLogger> make_trace(const Args& args, host::Session& session) {
+  if (args.trace_path.empty()) {
+    return nullptr;
+  }
+  return std::make_unique<host::TraceLogger>(session.core(), args.trace_path);
 }
 
 int cmd_firmware(const Args& args) {
@@ -470,6 +484,7 @@ int cmd_run(const Args& args) {
   host::Session session(factory, make_values(factory.sync_schema(), args.sync),
                         make_values(factory.settings_schema(), args.settings), session_options(factory, fw));
   insert_media(session, args.media);
+  const auto trace = make_trace(args, session);
   Watchdog watchdog(args.watchdog_seconds);
   const auto dumper = make_dumper(args);
   if (!args.script.empty()) {
@@ -545,6 +560,7 @@ int cmd_play(const Args& args) {
                         make_values(factory->settings_schema(), args.settings), session_options(*factory, fw));
   const auto length = movie.frames.size();
   session.start_playback(std::move(movie), host::file_media_resolver(path.parent_path()));
+  const auto trace = make_trace(args, session);
   Watchdog watchdog(args.watchdog_seconds);
   const auto dumper = make_dumper(args);
   const std::uint64_t limit = args.frames_given ? args.frames : ~std::uint64_t{0};

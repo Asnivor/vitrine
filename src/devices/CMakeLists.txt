@@ -7,6 +7,8 @@
 
 add_library(vitrine_devices STATIC
   cpu/z80/z80.h
+  cpu/z80/z80_disassembler.cpp
+  cpu/z80/z80_disassembler.h
   sound/ay3891x/ay3891x.cpp
   sound/ay3891x/ay3891x.h
   sound/beeper/one_bit_beeper.h
@@ -46,6 +48,7 @@ vitrine_target_defaults(vitrine_devices)
 set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_fuse_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_exerciser_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_disassembler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tests/sound_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/floppy_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_tests.cpp

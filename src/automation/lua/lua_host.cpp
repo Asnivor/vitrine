@@ -133,6 +133,14 @@ void LuaHost::Impl::bind() {
     return t;
   };
   emu["setregister"] = [&a](const std::string& name, std::uint64_t value) { a.set_register(name, value); };
+  // BizHawk: emu.disassemble(pc) returns { disasm = "...", length = n }
+  emu["disassemble"] = [&a, this](std::uint64_t address) {
+    const auto d = a.disassemble(address);
+    sol::table t = lua.create_table();
+    t["disasm"] = d.text;
+    t["length"] = d.length;
+    return t;
+  };
 
   auto memory = lua.create_named_table("memory");
   memory["getmemorydomainlist"] = [&a, this] { return sol::as_table(a.memory_domains()); };

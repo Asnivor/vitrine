@@ -29,7 +29,7 @@ void ExecuteOne()
       // Read the opcode of the next instruction
       _link.OnExecFetch(RegPC);
       if (TraceCallback) {
-        TraceCallback();
+        TraceCallback(nullptr);
       }
       opcode = _link.FetchMemory(RegPC++);
       FetchInstruction();
@@ -538,6 +538,10 @@ void ExecuteOne()
     {
       nonMaskableInterruptPending = false;
 
+      if (TraceCallback) {
+        TraceCallback("====NMI====");
+      }
+
       iff2 = iff1;
       iff1 = false;
       NMI_();
@@ -561,6 +565,10 @@ void ExecuteOne()
 
       iff1 = iff2 = false;
       EI_pending = 0;
+
+      if (TraceCallback) {
+        TraceCallback("====IRQ====");
+      }
 
       switch (interruptMode)
       {

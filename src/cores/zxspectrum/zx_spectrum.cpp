@@ -8,6 +8,7 @@
 
 #include "common/hash.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
+#include "devices/cpu/z80/z80_trace.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 
@@ -165,7 +166,9 @@ class ZxSpectrum final : public Core,
                          private Debuggable,
                          private MediaBay,
                          private TapeDeckStatus,
-                         private DriveLight {
+                         private DriveLight,
+                         private Disassembler,
+                         private Tracer {
 public:
   explicit ZxSpectrum(const CoreCreateParams& params) : controller_def_(make_controller(params.sync_settings)) {
     const auto& sync = params.sync_settings;
@@ -301,6 +304,8 @@ protected:
     case ServiceId::MediaBay: return static_cast<MediaBay*>(this);
     case ServiceId::TapeDeck: return static_cast<TapeDeckStatus*>(this);
     case ServiceId::DriveLight: return static_cast<DriveLight*>(this);
+    case ServiceId::Disassembler: return static_cast<Disassembler*>(this);
+    case ServiceId::Tracer: return static_cast<Tracer*>(this);
     }
     return nullptr;
   }
@@ -521,6 +526,35 @@ private:
       return snapshot_name_;
     }
     return slot == 0 ? tape_name_ : slot == 1 && has_disk_ ? disk_name_ : std::nullopt;
+  }
+
+  // ---- Disassembler and Tracer ----
+
+  [[nodiscard]] std::string cpu_name() const override { return "Z80"; }
+  [[nodiscard]] std::string pc_register() const override { return "PC"; }
+  [[nodiscard]] emu::Disassembly disassemble(std::uint64_t address) const override {
+    auto d = devices::disassemble_z80(static_cast<std::uint16_t>(address), peek());
+    return {std::move(d.text), d.length};
+  }
+  [[nodiscard]] std::string trace_header() const override { return devices::kZ80TraceHeader; }
+  void set_trace_sink(std::function<void(const TraceLine&)> sink) override {
+    if (!sink) {
+      machine_->cpu().TraceCallback = nullptr;
+      return;
+    }
+    machine_->cpu().TraceCallback = [this, sink = std::move(sink)](const char* event) {
+      if (event != nullptr) {
+        sink({event, {}});
+        return;
+      }
+      const auto& cpu = machine_->cpu();
+      sink({devices::z80_trace_disassembly(cpu.reg16(zx::Cpu::PCl, zx::Cpu::PCh), peek()),
+            devices::z80_trace_registers(cpu)});
+    };
+  }
+  // The CPU's view of memory, without side effects (contention, floating bus).
+  [[nodiscard]] std::function<std::uint8_t(std::uint16_t)> peek() const {
+    return [m = machine_.get()](std::uint16_t a) { return m->read_bus(a); };
   }
 
   // ---- DriveLight ----
