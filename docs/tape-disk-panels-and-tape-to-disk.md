@@ -174,6 +174,14 @@ the loader again) and says which option it can offer.
    Shift+F5.
 4. Tape to disk: the +3DOS writer and the file-copy route (with the boot test), then the snapshot
    route, then multi-load.
+   - **4a done 2026-10-13:** `devices/storage/floppy/filesystems/plus3dos` (a standard +3 disk with
+     +3DOS headers, written as EDSK), `cores/zxspectrum/tools/tape_to_disk` (the plan: header-and-data
+     files, DISK, the loading screen, why a tape needs the snapshot route; the BASIC rewrite of
+     `LOAD ""`/`MERGE ""` by type, with the listing) and `vitrine-cli tape-to-disk <tape> [out.dsk]`.
+     Tested end to end: a synthetic tape converted boots on a +3 and runs; Rebelstar II too (local).
+   - 4b: the tool window, opened from the tape panel.
+   - 4c: the snapshot route (a Z80 restorer reading memory files through +3DOS).
+   - 4d: multi-load.
 
 ## Decided (the user, 2026-10-13)
 

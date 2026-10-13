@@ -11,6 +11,7 @@
 #include "common/md5.h"
 #include "common/version.h"
 #include "cores/registry.h"
+#include "cores/zxspectrum/tools/tape_to_disk.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "host/media/media_files.h"
@@ -65,6 +66,9 @@ constexpr const char* kUsage = R"(usage:
                                                cache: userdata/artwork beside the programs)
   vitrine-cli disk-info <file>                 a disk image's tracks and sectors, its catalogue and any
                                                copy protection recognised
+  vitrine-cli tape-to-disk <tape> [out.dsk]    plan a bootable +3 disk from a Spectrum tape (its files, the
+                                               rewritten loader), and write it if the tape loads through the
+                                               ROM
 
 options:
   --sync key=value        set a sync setting (repeatable)
@@ -126,6 +130,7 @@ struct Args {
   std::string audio_args;
   std::string firmware_dir;
   std::string artwork_dir;
+  std::string output;  // tape-to-disk: the disk to write
 };
 
 std::uint64_t parse_u64(std::string_view option, std::string_view text) {
@@ -197,8 +202,11 @@ Args parse_args(int argc, char** argv) {
       args.audio_args = value();
     } else if (opt == "--artwork-dir") {
       args.artwork_dir = value();
-    } else if ((args.command == "play" || args.command == "artwork" || args.command == "disk-info") && args.movie.empty() &&
-               !opt.starts_with("--")) {
+    } else if (args.command == "tape-to-disk" && !args.movie.empty() && args.output.empty() && !opt.starts_with("--")) {
+      args.output = opt;
+    } else if ((args.command == "play" || args.command == "artwork" || args.command == "disk-info" ||
+                args.command == "tape-to-disk") &&
+               args.movie.empty() && !opt.starts_with("--")) {
       args.movie = opt;
     } else {
       throw UsageError{"unknown option " + std::string(opt)};
@@ -337,6 +345,48 @@ int cmd_disk_info(const Args& args) {
   std::printf("  (%d usual tracks not listed; flags: D deleted, I ID CRC error, C data CRC error, N no data,"
               " W weak)\n",
               standard);
+  return kExitOk;
+}
+
+// A +3 disk from a tape (cores/zxspectrum/tools/tape_to_disk): the plan, and the disk if it can be made.
+int cmd_tape_to_disk(const Args& args) {
+  if (args.movie.empty()) {
+    throw UsageError{"tape-to-disk needs a tape"};
+  }
+  const auto bytes = host::read_file(args.movie);
+  const std::span<const std::uint8_t> data(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
+  const auto plan = cores::zx::plan_tape_to_disk(data);
+  static constexpr const char* kTypes[] = {"BASIC", "Number array", "Character array", "CODE"};
+  std::printf("files\n");
+  for (const auto& f : plan.files) {
+    std::printf("  %-10s -> %-12s %-8s %6zu  %u,%u%s\n", f.tape_name.c_str(), f.disk_name.c_str(),
+                kTypes[static_cast<int>(f.type)], f.data.size(), f.param1, f.param2, f.checksum_ok ? "" : "  (bad checksum)");
+  }
+  if (plan.screen) {
+    std::printf("loading screen: %s\n", plan.files[static_cast<std::size_t>(*plan.screen)].tape_name.c_str());
+  }
+  std::printf("\n");
+  for (const auto& n : plan.notes) {
+    std::printf("%s\n", n.c_str());
+  }
+  if (!plan.listing.empty()) {
+    std::printf("\nDISK\n");
+    for (const auto& l : plan.listing) {
+      std::printf("  %s\n", l.c_str());
+    }
+  }
+  if (!plan.standard) {
+    return kExitCheckFailed;
+  }
+  if (!args.output.empty()) {
+    const auto disk = cores::zx::make_tape_disk(plan);
+    std::ofstream out(std::filesystem::path(std::u8string(args.output.begin(), args.output.end())), std::ios::binary);
+    out.write(reinterpret_cast<const char*>(disk.data()), static_cast<std::streamsize>(disk.size()));
+    if (!out) {
+      throw std::runtime_error("could not write " + args.output);
+    }
+    std::printf("\nwrote %s\n", args.output.c_str());
+  }
   return kExitOk;
 }
 
@@ -766,6 +816,9 @@ int main(int argc, char** argv) {
     }
     if (args.command == "disk-info") {
       return cmd_disk_info(args);
+    }
+    if (args.command == "tape-to-disk") {
+      return cmd_tape_to_disk(args);
     }
     throw UsageError{"unknown command '" + args.command + "'"};
   } catch (const UsageError& e) {

@@ -206,6 +206,7 @@ vitrine-cli list-cores                                   # cores and every setti
 vitrine-cli run --core testcore --frames 600 --input-seed 1 [--sync k=v] [--record run.json] [--state-text s.txt]
 vitrine-cli verify-determinism --core testcore [--sync k=v] [--frames N]
 vitrine-cli disk-info <image>                          # tracks, sectors, catalogue, protection
+vitrine-cli tape-to-disk <tape> [out.dsk]              # a bootable +3 disk from a ROM-loading tape
 ```
 
 Exit codes: 0 ok, 1 check failed, 2 usage, 3 runtime error, 4 watchdog.

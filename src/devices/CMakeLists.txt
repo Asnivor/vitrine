@@ -18,6 +18,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/analysis/disk_info.h
   storage/floppy/analysis/disk_protection.cpp
   storage/floppy/analysis/disk_protection.h
+  storage/floppy/filesystems/plus3dos/plus3dos.cpp
+  storage/floppy/filesystems/plus3dos/plus3dos.h
   storage/floppy/controllers/fdc_host.h
   storage/floppy/controllers/upd765/upd765.cpp
   storage/floppy/controllers/upd765/upd765.h
