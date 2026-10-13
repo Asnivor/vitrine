@@ -61,6 +61,10 @@ public:
   // tape (the reels turn through a long pause), not for timing.
   [[nodiscard]] std::int64_t elapsed_tstates() const;
   [[nodiscard]] std::int64_t length_tstates() const { return block_starts_.empty() ? 0 : block_starts_.back(); }
+  // Where a block starts on the tape, in tape T-states (0 if out of range).
+  [[nodiscard]] std::int64_t block_start_tstates(int index) const {
+    return index >= 0 && index < static_cast<int>(block_starts_.size()) ? block_starts_[static_cast<std::size_t>(index)] : 0;
+  }
   [[nodiscard]] bool playing() const { return playing_; }
   [[nodiscard]] bool ear_level() const { return level_; }
   // The level the EAR input sees while the tape is stopped (a machine feeds its own output back).

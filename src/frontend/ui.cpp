@@ -148,6 +148,7 @@ struct Ui::Impl {
   Rml::String osk_side = "right";
   std::vector<BezelTextView> bezel_text;
   Rml::String osk_shape;  // emu::KeyboardStyle::shape: the keyboard's look (theme.rcss)
+  Rml::String osk_margin = "0px";  // in from its edge, beside a docked panel
   Rml::String osk_transform;
   Rml::String osk_width;  // the widest row, in dp
   float osk_width_dp = 0;
@@ -174,6 +175,7 @@ struct Ui::Impl {
   std::unique_ptr<StatesScreen> states;
   std::unique_ptr<MediaScreen> media;
   std::unique_ptr<PictureViewer> viewer;
+  std::unique_ptr<TapePanel> tape;
 };
 
 Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& ui_dir, Callbacks callbacks)
@@ -399,6 +401,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("osk_visible", &s.osk_visible);
     ctor.Bind("osk_side", &s.osk_side);
     ctor.Bind("osk_shape", &s.osk_shape);
+    ctor.Bind("osk_margin", &s.osk_margin);
     if (auto bz = ctor.RegisterStruct<BezelTextView>()) {
       bz.RegisterMember("text", &BezelTextView::text);
       bz.RegisterMember("left", &BezelTextView::left);
@@ -450,6 +453,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.settings = std::make_unique<SettingsScreen>(s.context, ui_dir, s.callbacks.settings);
   s.states = std::make_unique<StatesScreen>(s.context, ui_dir, s.callbacks.states);
   s.media = std::make_unique<MediaScreen>(s.context, ui_dir, s.callbacks.media);
+  s.tape = std::make_unique<TapePanel>(s.context, ui_dir, s.callbacks.tape);
   s.viewer = std::make_unique<PictureViewer>(s.context, window, ui_dir, [&s] {
     if (s.callbacks.viewer_closed) {
       s.callbacks.viewer_closed();
@@ -482,6 +486,9 @@ void Ui::update() {
       s.bar_peek = false;
       s.menubar->Hide();
     }
+  }
+  if (s.tape->visible()) {
+    s.tape->raise();  // over the HUD; the menu bar and the viewer follow, in front of it
   }
   // The menu bar stays in front of the screens it opens, which drop down from their item.
   if (s.menubar != nullptr && s.menubar->IsVisible()) {
@@ -532,6 +539,8 @@ StatesScreen& Ui::states() { return *impl_->states; }
 MediaScreen& Ui::media() { return *impl_->media; }
 
 PictureViewer& Ui::viewer() { return *impl_->viewer; }
+
+TapePanel& Ui::tape_panel() { return *impl_->tape; }
 
 bool Ui::sub_screen_open() const {
   return impl_->settings->is_open() || impl_->states->is_open() || impl_->media->is_open();
@@ -702,8 +711,12 @@ void Ui::set_keyboard_down(const std::function<bool(const std::string&)>& down) 
   }
 }
 
-void Ui::set_keyboard_placement(const std::string& side, float scale) {
+void Ui::set_keyboard_placement(const std::string& side, float scale, float offset_px) {
   auto& s = *impl_;
+  if (const auto margin = Rml::CreateString("%.1fpx", offset_px); s.osk_margin != margin) {
+    s.osk_margin = margin;
+    s.hud_model.DirtyVariable("osk_margin");
+  }
   const Rml::String transform = side == "bottom" ? Rml::CreateString("scale(%.3f)", scale)
                                                  : Rml::CreateString("translateY(-50%%) scale(%.3f)", scale);
   if (s.osk_side != side) {

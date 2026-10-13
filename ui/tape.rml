@@ -1,0 +1,47 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>Tape</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<!-- The tape transport panel (frontend/tape_panel): docked beside the picture or floating, open while
+     the machine runs. Programs and their blocks; a click winds the tape there. -->
+<body id="tape-panel" data-model="tape">
+  <div data-attr-class="'tape-dock ' + placement">
+    <div class="tape-top">
+      <div class="tape-head">
+        <div class="tape-kicker">Tape</div>
+        <div class="tape-name">{{ has_tape ? name : 'No tape in' }}</div>
+      </div>
+      <div class="tape-close" data-event-click="close()">×</div>
+    </div>
+    <div class="tape-state" data-if="has_tape">
+      <span data-class-playing="playing">{{ status }}</span><span class="tape-time">{{ time }}</span>
+    </div>
+    <div class="tape-progress" data-if="has_tape"><div class="tape-progress-fill" data-style-width="progress_width"/></div>
+    <div class="tape-transport" data-if="has_tape">
+      <div class="button secondary small" data-event-click="transport('rewind')">«  Rewind</div>
+      <div class="button small" data-if="!playing" data-event-click="transport('play')">▶  Play</div>
+      <div class="button small" data-if="playing" data-event-click="transport('stop')">■  Stop</div>
+      <div class="button secondary small" data-event-click="make_disk()">Make +3 disk…</div>
+    </div>
+    <div class="tape-empty" data-if="!has_tape">Insert a tape from Media to see its programs and blocks here.</div>
+    <div class="tape-list" data-if="has_tape">
+      <div class="tape-program" data-for="p : programs" data-class-current="p.current">
+        <div class="tape-program-head" data-event-click="seek(p.first)">
+          <span class="tape-program-name">{{ p.name }}</span><span class="tape-program-start">{{ p.start }}</span>
+        </div>
+        <div class="tape-block" data-for="b : p.blocks" data-class-current="b.current" data-class-bad="b.bad"
+             data-event-click="seek(b.index)">
+          <div class="tape-block-title">{{ b.title }}</div>
+          <div class="tape-block-meta">{{ b.meta }}</div>
+          <div class="tape-fields" data-if="b.current">
+            <div class="tape-field" data-for="f : b.fields"><span class="tape-field-name">{{ f.name }}</span>{{ f.value }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</rml>

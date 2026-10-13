@@ -90,6 +90,15 @@ public:
   [[nodiscard]] std::vector<std::string> media_queue(std::size_t slot) const;
   [[nodiscard]] std::optional<std::size_t> media_current(std::size_t slot) const;
 
+  // ---- tape (the tape panel's view; docs/tape-disk-panels-and-tape-to-disk.md) ----
+  // Every block with its program, title, type and timings; empty with no tape (or no deck).
+  [[nodiscard]] std::vector<emu::TapeDeckStatus::Block> tape_blocks() const;
+  // The block under the head (-1 with no tape) and whether it is playing.
+  [[nodiscard]] int tape_position() const;
+  [[nodiscard]] bool tape_playing() const;
+  // Winds the tape to a block (logged by a recording movie). Throws if there is no tape or no such block.
+  void tape_seek(std::size_t block);
+
 private:
   [[nodiscard]] emu::MemoryDomain& domain(const std::string& name) const;
 

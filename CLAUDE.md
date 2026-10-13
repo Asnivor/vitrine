@@ -212,7 +212,7 @@ Exit codes: 0 ok, 1 check failed, 2 usage, 3 runtime error, 4 watchdog.
 
 **Automation (plan §12).** There is one API, `automation::Api`, exposed two ways:
 - **Lua 5.4**, with BizHawk-style names (`emu`, `memory`, `joypad`, `savestate`, `client`, `media`,
-  `event`, `userdata`):
+  `tape`, `event`, `userdata`):
   - `vitrine-cli run --core X --script s.lua [--userdata k=v]` runs it in lockstep; `client.exit(n)`
     sets the exit code.
   - `vitrine --lua s.lua` runs it alongside the GUI.

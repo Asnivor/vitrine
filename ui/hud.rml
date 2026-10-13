@@ -39,7 +39,8 @@
     <img class="disk-scan" data-attr-src="disk_scan"/>
     <div class="disk-led"/>
   </div>
-  <div class="osk" data-if="osk_visible" data-attr-class="'osk ' + osk_side + ' ' + osk_shape" data-style-transform="osk_transform" data-style-width="osk_width">
+  <div class="osk" data-if="osk_visible" data-attr-class="'osk ' + osk_side + ' ' + osk_shape" data-style-transform="osk_transform" data-style-width="osk_width"
+       data-style-margin-left="osk_side == 'left' ? osk_margin : '0px'" data-style-margin-right="osk_side == 'right' ? osk_margin : '0px'">
     <img class="osk-art" data-if="box_art != ''" data-attr-src="box_art" title="Click to enlarge"
          data-event-click="open_box_art()"/>
     <div class="osk-row" data-for="row : osk_rows" data-style-padding-left="row.indent">

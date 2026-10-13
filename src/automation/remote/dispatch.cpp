@@ -142,6 +142,27 @@ RemoteMessage dispatch(const RemoteMessage& request, Api& api, const RemoteHost&
       const auto slot = params.at("slot").get<std::size_t>();
       const auto current = api.media_current(slot);
       result = {{"queue", api.media_queue(slot)}, {"current", current ? json(*current) : json(nullptr)}};
+    } else if (method == "tape.blocks") {
+      json blocks = json::array();
+      for (const auto& b : api.tape_blocks()) {
+        json fields = json::object();
+        for (const auto& [k, v] : b.fields) {
+          fields[k] = v;
+        }
+        blocks.push_back({{"title", b.title},
+                          {"type", b.type},
+                          {"program", b.program},
+                          {"program_name", b.program_name},
+                          {"starts_program", b.starts_program},
+                          {"start_seconds", b.start_seconds},
+                          {"length_seconds", b.length_seconds},
+                          {"checksum_ok", b.checksum_ok ? json(*b.checksum_ok) : json(nullptr)},
+                          {"screen", b.screen},
+                          {"fields", fields}});
+      }
+      result = {{"blocks", blocks}, {"position", api.tape_position()}, {"playing", api.tape_playing()}};
+    } else if (method == "tape.seek") {
+      api.tape_seek(params.at("block").get<std::size_t>());
     } else if (method == "client.exit") {
       host.exit(params.value("code", 0));
     } else {

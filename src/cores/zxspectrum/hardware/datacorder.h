@@ -34,6 +34,8 @@ public:
   void stop() { deck_.stop(); }
   void rewind() { deck_.rewind(); }
   void skip_block(bool forward) { deck_.skip_block(forward); }
+  // Winds to a block's start, keeping the deck playing or stopped as it was.
+  void seek_block(int index) { deck_.set_current_block(index); }
   void reset() { deck_.reset(); }
   void tape_cycle() { deck_.tape_cycle(); }
   void end_frame() { monitor_frame(); }

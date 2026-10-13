@@ -259,6 +259,10 @@ public:
   virtual void select(std::size_t slot, std::optional<std::size_t> index) = 0;
   // Drops an entry from the queue, ejecting it if it is in.
   virtual void remove(std::size_t slot, std::size_t index) = 0;
+  // Winds the slot's medium to a position - a tape's block - as a hand on the transport would.
+  // Changes the machine, so it goes through the Session (a movie logs it). False if the slot has no
+  // such position.
+  virtual bool seek(std::size_t /*slot*/, std::size_t /*position*/) { return false; }
   [[nodiscard]] virtual std::vector<std::string> queue(std::size_t slot) const = 0;
   [[nodiscard]] virtual std::optional<std::size_t> current(std::size_t slot) const = 0;
   // Files from one archive that make a single medium only together (a flux dump's per-track
@@ -315,6 +319,22 @@ public:
   [[nodiscard]] virtual double position_seconds() const = 0;
   [[nodiscard]] virtual double length_seconds() const = 0;
   [[nodiscard]] virtual Controls controls() const = 0;
+
+  // A block in full, for the tape panel. The tape reads as programs: a program begins at a ROM
+  // header naming a program, or at a TZX group, or at the start of the tape, and runs until the next.
+  struct Block {
+    std::string type;    // "Standard speed data", "Turbo speed data", "Pause"...
+    std::string title;   // "Program: ROBOCOP", "Bytes: SCREEN", "Data, 6912 bytes"
+    std::vector<std::pair<std::string, std::string>> fields;  // timings and the format's own entries
+    int program = 0;     // which program it belongs to (counting from 0)
+    bool starts_program = false;
+    std::string program_name;  // the program's name (on every block of it)
+    double start_seconds = 0;
+    double length_seconds = 0;
+    std::optional<bool> checksum_ok;  // for a ROM-format data block: its XOR checksum
+    bool screen = false;  // a 6912-byte block loaded at 16384: a loading screen
+  };
+  [[nodiscard]] virtual std::vector<Block> block_details() const { return {}; }
 };
 
 } // namespace vitrine::emu

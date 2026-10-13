@@ -204,4 +204,36 @@ std::vector<std::string> Api::media_queue(std::size_t slot) const { return bay_o
 
 std::optional<std::size_t> Api::media_current(std::size_t slot) const { return bay_of(*session_).current(slot); }
 
+namespace {
+
+const emu::TapeDeckStatus* deck_of(host::Session& s) { return s.core().service<emu::TapeDeckStatus>(); }
+
+} // namespace
+
+std::vector<emu::TapeDeckStatus::Block> Api::tape_blocks() const {
+  const auto* deck = deck_of(*session_);
+  return deck != nullptr && deck->loaded() ? deck->block_details() : std::vector<emu::TapeDeckStatus::Block>{};
+}
+
+int Api::tape_position() const {
+  const auto* deck = deck_of(*session_);
+  return deck != nullptr ? deck->current_block() : -1;
+}
+
+bool Api::tape_playing() const {
+  const auto* deck = deck_of(*session_);
+  return deck != nullptr && deck->playing();
+}
+
+void Api::tape_seek(std::size_t block) {
+  const auto* deck = deck_of(*session_);
+  if (deck == nullptr || !deck->loaded()) {
+    throw ApiError("no tape in");
+  }
+  if (block >= deck->blocks().size()) {
+    throw ApiError("the tape has " + std::to_string(deck->blocks().size()) + " blocks");
+  }
+  session_->seek_media(deck->media_slot(), block);
+}
+
 } // namespace vitrine::automation

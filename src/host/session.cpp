@@ -169,6 +169,11 @@ void Session::do_media(MediaEvent event, std::vector<std::uint8_t> image) {
   }
   case A::Eject: bay.select(event.slot, std::nullopt); break;
   case A::Select: bay.select(event.slot, selected()); break;
+  case A::Seek:
+    if (event.index >= 0) {
+      bay.seek(event.slot, static_cast<std::size_t>(event.index));
+    }
+    break;
   case A::Remove:
     if (event.index >= 0) {
       bay.remove(event.slot, static_cast<std::size_t>(event.index));
@@ -180,7 +185,9 @@ void Session::do_media(MediaEvent event, std::vector<std::uint8_t> image) {
     break;
   }
   event.frame = 0;
-  media_history_.push_back(event);
+  if (event.action != A::Seek) {
+    media_history_.push_back(event);
+  }
   if (movie_) {
     event.frame = core_->counters().frame;
     movie_->record_media(std::move(event));
@@ -202,6 +209,12 @@ std::size_t Session::add_media(std::size_t slot, std::vector<std::uint8_t> image
 void Session::select_media(std::size_t slot, std::optional<std::size_t> index) {
   MediaEvent e{0, MediaEvent::Action::Select, slot, {}, {}, {}};
   e.index = index ? static_cast<int>(*index) : -1;
+  do_media(std::move(e), {});
+}
+
+void Session::seek_media(std::size_t slot, std::size_t position) {
+  MediaEvent e{0, MediaEvent::Action::Seek, slot, {}, {}, {}};
+  e.index = static_cast<int>(position);
   do_media(std::move(e), {});
 }
 

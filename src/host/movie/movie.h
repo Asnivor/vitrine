@@ -20,14 +20,15 @@ namespace vitrine::host {
 // Insert is Add then Select of the new entry; Eject is Select of nothing. Add, Select and Remove
 // edit the slot's queue (docs/media-queue.md).
 struct MediaEvent {
-  enum class Action { Insert, Eject, Add, Select, Remove };
+  // Seek winds a slot's medium to a position (a tape's block); it is input, not part of the queues.
+  enum class Action { Insert, Eject, Add, Select, Remove, Seek };
   std::uint64_t frame = 0;
   Action action = Action::Insert;
   std::size_t slot = 0;
   std::string sha1;  // insert only
   std::string name;
   std::string path;  // where it was loaded from; a hint for finding it again
-  int index = -1;    // Select (-1: eject) and Remove: the queue entry
+  int index = -1;    // Select (-1: eject) and Remove: the queue entry; Seek: the position
 
   friend bool operator==(const MediaEvent&, const MediaEvent&) = default;
 };

@@ -7,6 +7,7 @@
 #include "frontend/cassette.h"
 #include "frontend/media_screen.h"
 #include "frontend/picture_viewer.h"
+#include "frontend/tape_panel.h"
 #include "frontend/settings_screen.h"
 #include "frontend/states_screen.h"
 
@@ -53,6 +54,7 @@ public:
     SettingsScreen::Callbacks settings;
     StatesScreen::Callbacks states;
     MediaScreen::Callbacks media;
+    TapePanel::Callbacks tape;
   };
 
   Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& ui_dir, Callbacks callbacks);
@@ -99,6 +101,7 @@ public:
   [[nodiscard]] StatesScreen& states();
   [[nodiscard]] MediaScreen& media();
   [[nodiscard]] PictureViewer& viewer();
+  [[nodiscard]] TapePanel& tape_panel();
   // Movie items in the pause menu, and the REC / PLAY badge in the HUD (empty text hides it).
   void set_movie_active(bool active);
   void set_movie_badge(const std::string& text, bool recording);
@@ -136,7 +139,8 @@ public:
   void set_keyboard_down(const std::function<bool(const std::string& control)>& down);
   void on_keyboard_click(std::function<void(const std::string& control)> click);
   // Where it sits ("right", "left", "bottom") and how much it is scaled to fit there.
-  void set_keyboard_placement(const std::string& side, float scale);
+  // `offset_px`: how far in from its edge (beside a panel docked on the same side).
+  void set_keyboard_placement(const std::string& side, float scale, float offset_px = 0);
   // The keyboard panel's width at scale 1 (dp), for the current layout.
   [[nodiscard]] float keyboard_width_dp() const;
   // The activity light ("Tape", "Disk"). Empty hides it.

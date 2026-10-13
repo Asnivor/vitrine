@@ -1198,3 +1198,55 @@ body .dropdown-sheet {
 /* in outline: the outline effect paints a thickened copy of each letter behind it, so the letters are
    filled with the badge's own colour (bezel.h) and the white edge reads as an outline */
 .bz.monitor-logo.outline { font-effect: outline(1.5px #f2f2f2); }
+
+/* ---- the tape panel (tape.rml): docked beside the picture or floating over it ---------------- */
+
+#tape-panel { pointer-events: none; }  /* only the panel takes clicks */
+.tape-dock {
+  pointer-events: auto;
+  position: absolute;
+  width: 330dp;  /* TapePanel::kWidthDp */
+  box-sizing: border-box;
+  padding: 14dp 14dp 10dp 14dp;
+  background-color: #0e1118f2;
+  overflow-y: auto;
+}
+.tape-dock.right { right: 0; top: 0; bottom: 0; border-left: 1dp #232a3a; }
+.tape-dock.left { left: 0; top: 0; bottom: 0; border-right: 1dp #232a3a; }
+.tape-dock.floating {
+  right: 16dp; top: 64dp; max-height: 72%;
+  border-radius: 10dp; border: 1dp #283044; background-color: #0e1118e6;
+}
+.tape-top { display: flex; align-items: flex-start; }
+.tape-head { flex: 1; }
+.tape-kicker { font-size: 11dp; font-weight: 600; color: #5b8cff; }
+.tape-name { font-size: 15dp; font-weight: 600; color: #e8ecf3; }
+.tape-close { width: 26dp; text-align: center; font-size: 18dp; color: #6f7a90; cursor: pointer; border-radius: 4dp; }
+.tape-close:hover { color: #e8ecf3; background-color: #1d2333; }
+.tape-state { margin-top: 6dp; font-size: 12dp; color: #9aa3b5; }
+.tape-state .playing { color: #5fdf7f; }
+.tape-time { margin-left: 10dp; color: #6f7a90; }
+.tape-progress { margin-top: 6dp; height: 4dp; border-radius: 2dp; background-color: #1d2333; }
+.tape-progress-fill { height: 4dp; border-radius: 2dp; background-color: #5b8cff; }
+.tape-transport { display: flex; margin: 10dp 0 8dp 0; }
+.tape-transport .button { margin-right: 6dp; }
+.tape-empty { margin-top: 14dp; font-size: 12dp; color: #8b95a7; }
+.tape-list { margin-top: 4dp; }
+.tape-program { margin-top: 8dp; }
+.tape-program-head {
+  display: flex; padding: 4dp 6dp; border-radius: 4dp; cursor: pointer;
+  font-size: 12dp; font-weight: 600; color: #c9d1e0;
+}
+.tape-program-head:hover { background-color: #1d2333; }
+.tape-program.current .tape-program-head { color: #ffffff; }
+.tape-program-name { flex: 1; }
+.tape-program-start { color: #6f7a90; font-weight: 400; }
+.tape-block { margin-left: 10dp; padding: 4dp 6dp; border-radius: 4dp; cursor: pointer; border-left: 2dp #00000000; }
+.tape-block:hover { background-color: #161b26; }
+.tape-block.current { background-color: #1a2236; border-left-color: #5b8cff; }
+.tape-block-title { font-size: 12dp; color: #dfe5ef; }
+.tape-block-meta { font-size: 10.5dp; color: #6f7a90; }
+.tape-block.bad .tape-block-meta { color: #ff7a7a; }
+.tape-fields { margin-top: 4dp; }
+.tape-field { font-size: 10.5dp; color: #9aa3b5; }
+.tape-field-name { color: #6f7a90; margin-right: 6dp; }

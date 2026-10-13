@@ -198,6 +198,11 @@ const emu::SettingsSchema& view_schema() {
                "running",
                {{"running", "While the drive runs"}, {"loaded", "While a disk is in"}, {"off", "Off"}});
     s.add_bool("drive_light", "Show drive light", "A light while the tape plays or a disk drive is busy.", true);
+    s.add_enum("tape_panel", "Tape panel",
+               "The tape's programs and blocks, open while the machine runs: click one to wind the tape there. "
+               "Docked, the picture makes room for it; floating, it sits over the picture. Shift+F7 shows or hides "
+               "it.",
+               "off", {{"off", "Off"}, {"right", "Docked right"}, {"left", "Docked left"}, {"floating", "Floating"}});
     s.add_bool("keyboard", "On-screen keyboard",
                "The machine's keyboard over the picture: click keys to press them (shifts stay down for the next "
                "key). Shift+F10 shows or hides it.",
@@ -509,6 +514,23 @@ App::App(Options options)
                                      },
                                      [this] { ui_->show(Ui::Screen::Paused); },
                                  },
+                                 TapePanel::Callbacks{
+                                     [this](int block) {
+                                       const auto* deck = session_ ? session_->core().service<emu::TapeDeckStatus>() : nullptr;
+                                       if (deck != nullptr && block >= 0) {
+                                         session_->seek_media(deck->media_slot(), static_cast<std::size_t>(block));
+                                       }
+                                     },
+                                     [this](const std::string& action) { tape_action(action, false); },
+                                     [this] { notify("Making a +3 disk from a tape is the next tool to come"); },
+                                     [this] {
+                                       const auto& now = view_settings_.get_string("tape_panel");
+                                       if (now != "off") {
+                                         tape_panel_last_ = now;
+                                       }
+                                       view_settings_.set("tape_panel", std::string("off"));
+                                     },
+                                 },
                              });
   SDL_ShowWindow(window_);
   ui_->set_menu_key(hotkeys_.primary(Hotkey::Menu));
@@ -645,6 +667,7 @@ int App::run() {
     update_movie();
     update_artwork();
     update_drive_status();
+    update_tape_panel();
     update_keyboard();
     update_info();
     ui_->update();
@@ -725,6 +748,13 @@ void App::handle_event(SDL_Event& event) {
 void App::handle_hotkeys() {
   if (hotkeys_.pressed(Hotkey::ToggleKeyboard)) {
     view_settings_.set("keyboard", !view_settings_.get_bool("keyboard"));
+  }
+  if (hotkeys_.pressed(Hotkey::ToggleTapePanel)) {
+    const auto& now = view_settings_.get_string("tape_panel");
+    if (now != "off") {
+      tape_panel_last_ = now;
+    }
+    view_settings_.set("tape_panel", now == "off" ? tape_panel_last_ : std::string("off"));
   }
   if (hotkeys_.pressed(Hotkey::DebugTools)) {
     debug_->set_visible(!debug_->visible());
@@ -1458,14 +1488,50 @@ void App::open_media() {
 // A transport button presses the core's own control for one frame (so a movie records it) and runs
 // that frame, so the panel shows the result straight away.
 // The on-screen keyboard (View > On-screen keyboard), shown while the machine runs.
+// The tape panel (View > Tape panel): the tape's blocks when they change, the head every frame.
+void App::update_tape_panel() {
+  const auto& where = view_settings_.get_string("tape_panel");
+  const auto* deck = session_ ? session_->core().service<emu::TapeDeckStatus>() : nullptr;
+  const bool show = deck != nullptr && where != "off" && state_ != State::Launcher;
+  tape_panel_docked_ = show && where == "left" ? -1 : show && where == "right" ? 1 : 0;
+  auto& panel = ui_->tape_panel();
+  if (!show) {
+    if (panel.visible()) {
+      panel.hide();
+    }
+    return;
+  }
+  std::string name;
+  if (auto* bay = session_->core().service<emu::MediaBay>()) {
+    name = bay->inserted(deck->media_slot()).value_or("");
+  }
+  // the blocks only when the tape (or its length) changed: cheap to compare, dear to rebuild
+  if (name != tape_panel_name_ || deck->blocks().size() != tape_panel_blocks_) {
+    tape_panel_name_ = name;
+    tape_panel_blocks_ = deck->blocks().size();
+    panel.set_tape(name, deck->loaded() ? deck->block_details() : std::vector<emu::TapeDeckStatus::Block>{});
+  }
+  panel.set_position(deck->current_block(), deck->playing(), deck->position_seconds(), deck->length_seconds());
+  panel.show(where == "left" ? TapePanel::Placement::Left : where == "right" ? TapePanel::Placement::Right
+                                                                             : TapePanel::Placement::Floating);
+}
+
 void App::update_keyboard() {
   const auto* osk = session_ ? session_->core().service<emu::OnScreenKeyboard>() : nullptr;
   const bool show = osk != nullptr && view_settings_.get_bool("keyboard") &&
                     (state_ == State::Running || state_ == State::Halted);
+  // a docked tape panel takes its strip of the window first
+  int panel_left = 0;
+  int panel_right = 0;
+  if (tape_panel_docked_ != 0) {
+    const float dp = std::max(SDL_GetWindowDisplayScale(window_), 0.5f);
+    const int px = static_cast<int>(TapePanel::kWidthDp * dp);
+    (tape_panel_docked_ < 0 ? panel_left : panel_right) = px;
+  }
   if (!show) {
     keyboard_layout_.clear();
     keyboard_keys_.clear();
-    presenter_->set_reserved(0, 0);
+    presenter_->set_reserved(panel_left, panel_right);
     ui_->set_keyboard({});
     return;
   }
@@ -1489,9 +1555,11 @@ void App::update_keyboard() {
       const auto video = session_->core().video();
       (void)video;
       presenter_->set_bezel(bezel_model(), true, bezel_fit());
-      presenter_->set_reserved(0, 0);  // measured as if the whole window were free
-      const Rect r = presenter_->content_rect(w, h);  // the picture, or the case around it
-      const float room = static_cast<float>(w - r.w) / 2.0f - margins;
+      presenter_->set_reserved(panel_left, panel_right);  // measured with only the panel's strip taken
+      const Rect r = presenter_->content_rect(w, h);       // the picture, or the case around it
+      const float gap = side == "left" ? static_cast<float>(r.x - panel_left)
+                                       : static_cast<float>(w - panel_right - (r.x + r.w));
+      const float room = gap - margins;
       if (room >= keyboard * kSideScale) {
         scale = std::min(room / keyboard, 1.0f);
       } else {
@@ -1501,8 +1569,8 @@ void App::update_keyboard() {
     } else if (w > 0) {
       scale = std::clamp(static_cast<float>(w) * 0.9f / keyboard, 0.4f, 1.0f);
     }
-    presenter_->set_reserved(side == "left" ? reserve : 0, side == "right" ? reserve : 0);
-    ui_->set_keyboard_placement(side, scale);
+    presenter_->set_reserved(panel_left + (side == "left" ? reserve : 0), panel_right + (side == "right" ? reserve : 0));
+    ui_->set_keyboard_placement(side, scale, static_cast<float>(side == "left" ? panel_left : side == "right" ? panel_right : 0));
   }
   const auto buttons = session_->controller().buttons();
   const auto& frame = input_chain_.current();
@@ -1693,7 +1761,7 @@ void App::update_drive_status() {
   ui_->set_drive_light(label);
 }
 
-void App::tape_action(const std::string& action) {
+void App::tape_action(const std::string& action, bool reopen_media) {
   if (!session_) {
     return;
   }
@@ -1708,7 +1776,9 @@ void App::tape_action(const std::string& action) {
                             : action == "next"   ? c.next_block
                                                  : c.prev_block;
   press_control(name);
-  open_media();
+  if (reopen_media) {
+    open_media();
+  }
 }
 
 // Presses one of the machine's own buttons for a frame and runs that frame, through the input chain

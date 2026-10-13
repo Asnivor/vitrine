@@ -91,6 +91,9 @@ public:
   std::size_t add_media(std::size_t slot, std::vector<std::uint8_t> image, std::string name, std::string path = {});
   void select_media(std::size_t slot, std::optional<std::size_t> index);
   void remove_media(std::size_t slot, std::size_t index);
+  // Winds a slot's medium (a tape) to a position (a block). Logged by a recording movie; not part
+  // of media_history(), which describes the queues (a state already holds the tape's position).
+  void seek_media(std::size_t slot, std::size_t position);
   // Every medium added this session, in order.
   [[nodiscard]] const std::vector<InsertedMedia>& media() const { return media_; }
   // Per queue entry of the slot, the index in media() of the file it came from.

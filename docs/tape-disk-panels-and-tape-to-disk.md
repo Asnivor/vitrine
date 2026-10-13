@@ -161,7 +161,12 @@ the loader again) and says which option it can offer.
    (with one fix: ids 1-9 on tracks 3-5 are the +3's own format, not Exopal, which the C# original
    reported for every ordinary +3 disk), `analyse_disk` (sectors, usual layout, boot sector, +3DOS
    and TR-DOS catalogues) and `vitrine-cli disk-info`. The core service comes with the panel.
-2. Tape panel: `TapeInfo`, the tape-seek media event (with a movie test), the panel.
+2. Tape panel: `TapeInfo`, the tape-seek media event (with a movie test), the panel. **Done
+   2026-10-13:** `TapeDeckStatus::block_details()` (programs from ROM headers or TZX groups, titles,
+   fields, timings, checksums, the loading screen), `MediaBay::seek` and the `seek` media event
+   (logged in a recording movie, kept out of `media_history()`), `tape.*` in Lua and the remote
+   protocol, and the panel (`frontend/tape_panel`, `ui/tape.rml`): View > Tape panel (docked left or
+   right, or floating), Shift+F7.
 3. Disk panel UI.
 4. Tape to disk: the +3DOS writer and the file-copy route (with the boot test), then the snapshot
    route, then multi-load.

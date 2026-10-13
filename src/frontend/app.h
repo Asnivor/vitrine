@@ -119,13 +119,14 @@ private:
   [[nodiscard]] const std::string& media_md5(const host::InsertedMedia& media);
   void update_rewind_racing();
   void update_keyboard();
+  void update_tape_panel();
   bool press_control(const std::string& name);
   void reset_machine(bool power);
   void keyboard_click(const std::string& control);
   // This frame's input: the host's, plus any on-screen keyboard presses.
   const emu::InputFrame& latch_input();
   void record_video();
-  void tape_action(const std::string& action);
+  void tape_action(const std::string& action, bool reopen_media = true);
   void check_vsync_rate();
   // The launcher's card: a core with models opens the model picker, others start at once.
   void choose_core(const std::string& core_id);
@@ -159,6 +160,10 @@ private:
   std::unique_ptr<DriveSounds> drive_sounds_;
   // what the media screen's Recent lists show, per slot, so a click finds its file
   std::vector<std::vector<host::RecentMedia::Entry>> recent_shown_;
+  int tape_panel_docked_ = 0;            // -1 docked left, 1 right, 0 floating or hidden
+  std::string tape_panel_last_ = "right";  // where Shift+F7 brings it back to
+  std::string tape_panel_name_;          // the tape it last listed
+  std::size_t tape_panel_blocks_ = 0;
   std::vector<std::filesystem::path> pending_drops_;  // files of a drop still arriving (SDL_EVENT_DROP_*)
   std::vector<std::int16_t> mixed_audio_;  // a frame's audio with the drive sounds added
   // Box art and media scans (Vitrine > "Box art and media scans"): created when first needed.

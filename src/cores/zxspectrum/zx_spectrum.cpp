@@ -554,6 +554,16 @@ private:
     }
   }
 
+  bool seek(std::size_t slot, std::size_t position) override {
+    if (slot != 0 || !machine_->tape().loaded() || position >= machine_->tape().deck().blocks().size()) {
+      return false;
+    }
+    machine_->tape().seek_block(static_cast<int>(position));
+    machine_->message("Tape: block " + std::to_string(position + 1) + " of " +
+                      std::to_string(machine_->tape().deck().blocks().size()));
+    return true;
+  }
+
   void remove(std::size_t slot, std::size_t index) override {
     if (slot == 0) {
       if (tapes_.current() == index) {
@@ -797,6 +807,75 @@ private:
 
   [[nodiscard]] Controls controls() const override {
     return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block"};
+  }
+
+  // The tape as programs and blocks, for the tape panel.
+  [[nodiscard]] std::vector<TapeDeckStatus::Block> block_details() const override {
+    std::vector<TapeDeckStatus::Block> out;
+    auto& deck = machine_->tape().deck();
+    const auto& blocks = deck.blocks();
+    int program = -1;
+    std::string program_name;
+    std::optional<std::pair<int, int>> pending_screen;  // a Bytes header for the next data block: (length, address)
+    for (std::size_t i = 0; i < blocks.size(); ++i) {
+      const auto& b = blocks[i];
+      TapeDeckStatus::Block d;
+      d.type = devices::tape_block_type_name(b.type);
+      d.title = describe_block(b);
+      const auto& data = b.data;
+      const bool header = data.size() == 19 && data[0] == 0x00;
+      // a new program: a ROM header naming a Program, a TZX group, or the start of the tape
+      if (header && data[1] == 0) {
+        program_name = d.title.substr(d.title.find(':') + 2);
+        d.starts_program = true;
+      } else if (b.type == devices::TapeBlockType::GroupStart) {
+        program_name = "Group";
+        for (const auto& [kind, value] : b.info) {
+          if (kind != devices::TapeInfo::BlockId) {
+            program_name = value;
+          }
+        }
+        d.starts_program = true;
+      } else if (program < 0) {
+        program_name = "Start of tape";
+        d.starts_program = true;
+      }
+      if (d.starts_program) {
+        ++program;
+      }
+      d.program = program;
+      d.program_name = program_name;
+      if (header) {
+        const int length = data[12] | (data[13] << 8);
+        const int address = data[14] | (data[15] << 8);
+        pending_screen = data[1] == 3 ? std::optional<std::pair<int, int>>({length, address}) : std::nullopt;
+      } else if (!data.empty() && data[0] == 0xFF) {
+        d.screen = pending_screen && pending_screen->first == 6912 && pending_screen->second == 16384;
+        pending_screen.reset();
+      }
+      if (data.size() >= 2 && (header || data[0] == 0xFF)) {
+        std::uint8_t x = 0;
+        for (const auto v : data) {
+          x ^= v;
+        }
+        d.checksum_ok = x == 0;
+      }
+      for (const auto& [kind, value] : b.info) {
+        if (kind != devices::TapeInfo::BlockId) {
+          d.fields.emplace_back(devices::tape_info_name(kind), value);
+        }
+      }
+      const bool pause_listed = std::ranges::any_of(d.fields, [](const auto& f) { return f.first.find("Pause") != std::string::npos; });
+      if (b.pause_ms > 0 && !pause_listed) {
+        d.fields.emplace_back("Pause after", std::to_string(b.pause_ms) + " ms");
+      }
+      d.start_seconds = static_cast<double>(deck.block_start_tstates(static_cast<int>(i))) / kTapeClock;
+      d.length_seconds =
+          static_cast<double>(deck.block_start_tstates(static_cast<int>(i) + 1) - deck.block_start_tstates(static_cast<int>(i))) /
+          kTapeClock;
+      out.push_back(std::move(d));
+    }
+    return out;
   }
 
   ControllerDefinition controller_def_;

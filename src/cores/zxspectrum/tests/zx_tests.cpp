@@ -778,3 +778,96 @@ TEST_CASE("Batman: The Movie loads on the +3 (local)", "[zx][disk][local]") {
   }
   CHECK(static_cast<double>(lit) / (v.width * v.height) < 0.5);
 }
+
+namespace {
+
+// A .tap of two programs: ONE (a header and its BASIC), a loading screen (a Bytes header for 6912
+// bytes at 16384 and the screen), and TWO (a header and its BASIC).
+std::vector<std::uint8_t> two_program_tap() {
+  std::vector<std::uint8_t> tap;
+  const auto block = [&](std::vector<std::uint8_t> body) {
+    std::uint8_t x = 0;
+    for (const auto b : body) {
+      x ^= b;
+    }
+    body.push_back(x);
+    tap.push_back(static_cast<std::uint8_t>(body.size() & 0xFF));
+    tap.push_back(static_cast<std::uint8_t>(body.size() >> 8));
+    tap.insert(tap.end(), body.begin(), body.end());
+  };
+  const auto header = [&](int type, const char* name, int length, int p1) {
+    std::vector<std::uint8_t> h{0x00, static_cast<std::uint8_t>(type)};
+    std::string n(name);
+    n.resize(10, ' ');
+    h.insert(h.end(), n.begin(), n.end());
+    for (const int v : {length, p1, 0}) {
+      h.push_back(static_cast<std::uint8_t>(v & 0xFF));
+      h.push_back(static_cast<std::uint8_t>(v >> 8));
+    }
+    block(h);
+  };
+  const auto data = [&](std::size_t n) {
+    std::vector<std::uint8_t> d{0xFF};
+    d.resize(n + 1, 0x55);
+    block(d);
+  };
+  header(0, "ONE", 20, 10);
+  data(20);
+  header(3, "SCREEN", 6912, 16384);
+  data(6912);
+  header(0, "TWO", 30, 10);
+  data(30);
+  return tap;
+}
+
+} // namespace
+
+TEST_CASE("The tape reads as programs and blocks, with its loading screen", "[zx][tape]") {
+  auto s = boot("ZXSpectrum48");
+  s->insert_media(0, two_program_tap(), "two.tap");
+  const auto* deck = s->core().service<emu::TapeDeckStatus>();
+  REQUIRE(deck != nullptr);
+  const auto blocks = deck->block_details();
+  REQUIRE(blocks.size() >= 6u);
+  // ONE's header, its data, the screen's header and the screen; then TWO's header and data
+  CHECK(blocks[0].starts_program);
+  CHECK(blocks[0].program_name == "ONE");
+  CHECK(blocks[0].title == "Program: ONE");
+  CHECK(blocks[3].program == 0);
+  CHECK(blocks[3].screen);
+  CHECK_FALSE(blocks[1].screen);
+  CHECK(blocks[4].starts_program);
+  CHECK(blocks[4].program == 1);
+  CHECK(blocks[5].program_name == "TWO");
+  for (std::size_t i = 0; i < 6; ++i) {
+    CHECK(blocks[i].checksum_ok == true);
+    CHECK(blocks[i].length_seconds > 0.0);
+  }
+  CHECK(blocks[1].start_seconds > blocks[0].start_seconds);
+}
+
+TEST_CASE("Winding the tape to a block is logged by a movie and replays the same", "[zx][tape][movie]") {
+  const auto image = two_program_tap();
+  auto rec = boot("ZXSpectrum48");
+  rec->insert_media(0, image, "two.tap", "C:/tapes/two.tap");
+  rec->start_recording("tester");
+  run(*rec, 10);
+  rec->seek_media(0, 4);  // to the start of TWO
+  const auto* deck = rec->core().service<emu::TapeDeckStatus>();
+  CHECK(deck->current_block() == 4);
+  run(*rec, 10);
+  const auto movie = host::Movie::from_bytes(rec->movie()->movie().to_bytes());
+  REQUIRE(movie.media.size() == 2u);
+  CHECK(movie.media[1].action == host::MediaEvent::Action::Seek);
+  CHECK(movie.media[1].frame == 10);
+  CHECK(movie.media[1].index == 4);
+  CHECK(rec->media_history().size() == 1u);  // the seek is input, not part of the queues
+
+  auto pb = boot("ZXSpectrum48");
+  pb->start_playback(movie, [&](const host::MediaEvent&) { return std::optional(image); });
+  run(*pb, 10);
+  CHECK(pb->core().service<emu::TapeDeckStatus>()->current_block() == 0);
+  run(*pb, 10);
+  CHECK(pb->core().service<emu::TapeDeckStatus>()->current_block() == 4);
+  CHECK(pb->dump_state_text() == rec->dump_state_text());
+}

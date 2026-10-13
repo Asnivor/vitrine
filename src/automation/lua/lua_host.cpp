@@ -223,6 +223,33 @@ void LuaHost::Impl::bind() {
     return c ? sol::optional<std::size_t>(*c) : sol::nullopt;
   };
 
+  // The tape as the tape panel sees it (0-based blocks): tape.blocks(), tape.position(),
+  // tape.playing(), tape.seek(n).
+  auto tape = lua.create_named_table("tape");
+  tape["blocks"] = [&a, this]() {
+    auto list = lua.create_table();
+    int i = 1;
+    for (const auto& b : a.tape_blocks()) {
+      auto t = lua.create_table();
+      t["title"] = b.title;
+      t["type"] = b.type;
+      t["program"] = b.program;
+      t["program_name"] = b.program_name;
+      t["starts_program"] = b.starts_program;
+      t["start_seconds"] = b.start_seconds;
+      t["length_seconds"] = b.length_seconds;
+      t["screen"] = b.screen;
+      if (b.checksum_ok) {
+        t["checksum_ok"] = *b.checksum_ok;
+      }
+      list[i++] = t;
+    }
+    return list;
+  };
+  tape["position"] = [&a]() { return a.tape_position(); };
+  tape["playing"] = [&a]() { return a.tape_playing(); };
+  tape["seek"] = [&a](std::size_t block) { a.tape_seek(block); };
+
   auto event = lua.create_named_table("event");
   event["onframestart"] = [this](sol::protected_function fn, sol::optional<std::string> name) {
     on_frame_start.emplace_back(name.value_or(""), std::move(fn));
