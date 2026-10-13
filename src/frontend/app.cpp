@@ -136,6 +136,10 @@ const emu::SettingsSchema& view_schema() {
                "The machine's keyboard over the picture: click keys to press them (shifts stay down for the next "
                "key). Shift+F10 shows or hides it.",
                false);
+    s.add_enum("keyboard_position", "On-screen keyboard position",
+               "Right or left: beside the picture, scaled to fit the space there (widescreen windows). Bottom: "
+               "under the picture, over its lower part.",
+               "right", {{"right", "Right"}, {"left", "Left"}, {"bottom", "Bottom"}});
     s.add_bool("show_messages", "Show messages", "Short notices such as \"Saved to slot 3\".", true);
     return s;
   }();
@@ -1267,11 +1271,44 @@ void App::update_keyboard() {
   if (!show) {
     keyboard_layout_.clear();
     keyboard_keys_.clear();
+    presenter_->set_reserved(0, 0);
     ui_->set_keyboard({});
     return;
   }
   keyboard_layout_ = osk->keyboard_layout();
   ui_->set_keyboard(keyboard_layout_);
+  {
+    // Beside the picture: as large as the gap between it and the window's edge allows. When that gap
+    // is too narrow for comfortable keys, the picture moves over to make room.
+    constexpr float kKeyboardWidthDp = 582.0f;
+    constexpr float kMarginDp = 12.0f;
+    constexpr float kSideScale = 0.62f;  // the smallest scale a side keyboard is drawn at
+    const auto& side = view_settings_.get_string("keyboard_position");
+    float scale = 1.0f;
+    int reserve = 0;
+    int w = 0;
+    int h = 0;
+    SDL_GetWindowSizeInPixels(window_, &w, &h);
+    const float dp = std::max(SDL_GetWindowDisplayScale(window_), 0.5f);
+    const float keyboard = kKeyboardWidthDp * dp;
+    const float margins = 2.0f * kMarginDp * dp;
+    if (side != "bottom" && w > 0 && h > 0) {
+      const auto video = session_->core().video();
+      const Rect r = fit_picture(video.virtual_width, video.virtual_height, w, h,
+                                 view_settings_.get_bool("integer_scaling"));
+      const float room = static_cast<float>(w - r.w) / 2.0f - margins;
+      if (room >= keyboard * kSideScale) {
+        scale = std::min(room / keyboard, 1.0f);
+      } else {
+        scale = std::min(kSideScale, (static_cast<float>(w) * 0.5f - margins) / keyboard);
+        reserve = static_cast<int>(keyboard * scale + margins);
+      }
+    } else if (w > 0) {
+      scale = std::clamp(static_cast<float>(w) * 0.9f / keyboard, 0.4f, 1.0f);
+    }
+    presenter_->set_reserved(side == "left" ? reserve : 0, side == "right" ? reserve : 0);
+    ui_->set_keyboard_placement(side, scale);
+  }
   const auto buttons = session_->controller().buttons();
   const auto& frame = input_chain_.current();
   ui_->set_keyboard_down([&](const std::string& control) {

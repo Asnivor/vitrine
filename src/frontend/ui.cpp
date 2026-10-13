@@ -104,6 +104,8 @@ struct Ui::Impl {
   Rml::String drive_light;
   std::vector<OskRow> osk_rows;
   bool osk_visible = false;
+  Rml::String osk_side = "right";
+  Rml::String osk_transform;
   std::function<void(const std::string&)> osk_click;
   bool cassette_visible = false;
   bool cassette_playing = false;
@@ -306,6 +308,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.RegisterArray<std::vector<OskRow>>();
     ctor.Bind("osk_rows", &s.osk_rows);
     ctor.Bind("osk_visible", &s.osk_visible);
+    ctor.Bind("osk_side", &s.osk_side);
+    ctor.Bind("osk_transform", &s.osk_transform);
     ctor.BindEventCallback("osk_press", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
       if (!args.empty() && s.osk_click) {
         s.osk_click(args[0].Get<Rml::String>());
@@ -480,6 +484,20 @@ void Ui::set_keyboard_down(const std::function<bool(const std::string&)>& down) 
   }
   if (changed) {
     s.hud_model.DirtyVariable("osk_rows");
+  }
+}
+
+void Ui::set_keyboard_placement(const std::string& side, float scale) {
+  auto& s = *impl_;
+  const Rml::String transform = side == "bottom" ? Rml::CreateString("scale(%.3f)", scale)
+                                                 : Rml::CreateString("translateY(-50%%) scale(%.3f)", scale);
+  if (s.osk_side != side) {
+    s.osk_side = side;
+    s.hud_model.DirtyVariable("osk_side");
+  }
+  if (s.osk_transform != transform) {
+    s.osk_transform = transform;
+    s.hud_model.DirtyVariable("osk_transform");
   }
 }
 

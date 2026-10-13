@@ -114,6 +114,8 @@ public:
   void set_keyboard(const std::vector<emu::KeyboardRow>& rows);
   void set_keyboard_down(const std::function<bool(const std::string& control)>& down);
   void on_keyboard_click(std::function<void(const std::string& control)> click);
+  // Where it sits ("right", "left", "bottom") and how much it is scaled to fit there.
+  void set_keyboard_placement(const std::string& side, float scale);
   // The activity light ("Tape", "Disk"). Empty hides it.
   void set_drive_light(const std::string& label);
   // The input display: the controls currently pressed. Empty hides it.

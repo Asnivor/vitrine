@@ -812,18 +812,18 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 
 /* ---- on-screen keyboard (HUD) ------------------------------------------------------------------- */
 
-.osk {
+.osk {  /* 582dp wide in all (kKeyboardWidthDp in app.cpp) */
   position: absolute;
-  bottom: 18dp;
-  left: 0;
-  right: 0;
-  margin: 0 auto;
   width: 560dp;
   padding: 8dp 10dp 4dp 10dp;
   border-radius: 10dp;
   background-color: #0b0e14b0;
   border: 1dp #283044;
 }
+/* placement: View > On-screen keyboard position; the app scales a side keyboard to fit */
+.osk.bottom { bottom: 18dp; left: 0; right: 0; margin: 0 auto; transform-origin: 50% 100%; }
+.osk.right { right: 12dp; top: 50%; transform-origin: 100% 50%; }
+.osk.left { left: 12dp; top: 50%; transform-origin: 0% 50%; }
 .osk-row {
   display: block;
   height: 44dp;

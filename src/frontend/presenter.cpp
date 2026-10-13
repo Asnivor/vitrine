@@ -312,8 +312,9 @@ void Presenter::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uin
   const auto tex_h = static_cast<float>(tex_h_);
 
   if (mode == Mode::Picture) {
-    const Rect r = fit_picture(virtual_w_, virtual_h_, static_cast<int>(target_w), static_cast<int>(target_h),
-                               integer_scaling_);
+    const int room = std::max(static_cast<int>(target_w) - reserved_left_ - reserved_right_, 1);
+    Rect r = fit_picture(virtual_w_, virtual_h_, room, static_cast<int>(target_h), integer_scaling_);
+    r.x += reserved_left_;
     if (style_ != Style::Sharp) {
       draw_crt(cmd, target, target_w, target_h, r);
       return;

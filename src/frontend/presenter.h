@@ -46,6 +46,12 @@ public:
 
   void set_integer_scaling(bool on) { integer_scaling_ = on; }
   void set_style(Style style) { style_ = style; }
+  // Pixels at the window's left and right edges kept clear of the picture (an on-screen keyboard
+  // beside it); the picture is fitted into the rest.
+  void set_reserved(int left, int right) {
+    reserved_left_ = left;
+    reserved_right_ = right;
+  }
 
 private:
   struct QuadUniforms {
@@ -88,6 +94,8 @@ private:
   SDL_GPUGraphicsPipeline* blur_to_offscreen_ = nullptr;
   SDL_GPUGraphicsPipeline* crt_to_swapchain_ = nullptr;
   Style style_ = Style::Sharp;
+  int reserved_left_ = 0;
+  int reserved_right_ = 0;
 
   SDL_GPUTexture* picture_ = nullptr;
   SDL_GPUTransferBuffer* transfer_ = nullptr;
