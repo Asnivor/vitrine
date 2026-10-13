@@ -3,6 +3,7 @@
 
 #include "common/hash.h"
 #include "cores/registry.h"
+#include "cores/zxspectrum/hardware/disk_controllers.h"
 #include "cores/zxspectrum/hardware/keyboards.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/movie/movie.h"
@@ -720,4 +721,60 @@ TEST_CASE("Reset and power off and on after a +3 game come back to the menu (loc
     run(*s, 1500);
     CHECK(lit() < 0.5);  // and the game loads again
   }
+}
+
+// The +3 wires only US0 to the drives: unit 2 answers as drive A, units 1 and 3 as the absent drive B
+// (BizHawk's ZXDiskWriteTests.Plus3_Unit2_IsDriveA). Ocean's Batman: The Movie reads its game data as
+// unit 2 and fell back to the +3 menu when that answered "not ready".
+TEST_CASE("The +3's drive answers on units 0 and 2", "[zx][disk]") {
+  std::int64_t cycles = 0;
+  cores::zx::Plus3Disk disk([&] { return cycles; }, 3'546'900);
+  const auto sense = [&](int unit) {  // Sense Drive Status, then ST3
+    cycles += 1000;
+    disk.write_port(0x3FFD, 0x04);
+    cycles += 1000;
+    disk.write_port(0x3FFD, static_cast<std::uint8_t>(unit));
+    cycles += 1000;
+    int st3 = 0;
+    disk.read_port(0x3FFD, st3);
+    return st3;
+  };
+  CHECK((sense(0) & 0x90) == 0x10);  // present, at track 0
+  CHECK((sense(2) & 0x90) == 0x10);  // the same drive
+  CHECK((sense(1) & 0x80) == 0x80);  // no drive B
+  CHECK((sense(3) & 0x80) == 0x80);
+}
+
+TEST_CASE("Batman: The Movie loads on the +3 (local)", "[zx][disk][local]") {
+  const auto path = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/disks/Batman - The Movie.dsk";
+  std::error_code ec;
+  if (!std::filesystem::exists(path, ec)) {
+    SKIP("Batman - The Movie.dsk not in tests/data/local/disks");
+  }
+  const auto bytes = host::read_file(path);
+  std::vector<std::uint8_t> image(bytes.size());
+  std::memcpy(image.data(), bytes.data(), bytes.size());
+  auto s = boot("ZXSpectrum128Plus3");
+  s->insert_media(1, image, "Batman - The Movie.dsk");
+  run(*s, 150);
+  auto enter = s->make_input();
+  const auto buttons = s->controller().buttons();
+  for (std::size_t i = 0; i < buttons.size(); ++i) {
+    if (buttons[i].name == "Key Return") {
+      enter.set_pressed(i, true);
+    }
+  }
+  for (int i = 0; i < 3; ++i) {
+    s->run_frame(enter);
+  }
+  run(*s, 3000);
+  // the game's own (mostly black) screens, not the +3's grey menu
+  const auto v = s->core().video();
+  int lit = 0;
+  for (int y = 0; y < v.height; ++y) {
+    for (const auto px : v.row(y)) {
+      lit += (px & 0xFFFFFF) != 0 ? 1 : 0;
+    }
+  }
+  CHECK(static_cast<double>(lit) / (v.width * v.height) < 0.5);
 }

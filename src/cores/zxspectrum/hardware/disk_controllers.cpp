@@ -12,7 +12,11 @@ namespace vitrine::cores::zx {
 
 Plus3Disk::Plus3Disk(std::function<std::int64_t()> cycles, std::int64_t clock_hz) : FloppyController(std::move(cycles)) {
   drive_ = std::make_unique<devices::FloppyDrive>(devices::FloppyDriveProfile::kEme150);
+  // The +3 wires only US0 to the drives, so unit 2 is drive A again (and unit 3 the absent drive B),
+  // as on the CPC. Ocean's Batman: The Movie reads its game data as unit 2 and fell back to the +3
+  // menu when that answered "not ready". (The uPD765 turns a drive on two units once.)
   fdc_.drives[0] = drive_.get();
+  fdc_.drives[2] = drive_.get();
   fdc_.configure_timing(clock_hz);
   fdc_.reset();
   last_cycle_ = cycles_();
