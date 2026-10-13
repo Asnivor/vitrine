@@ -173,7 +173,8 @@ const emu::SettingsSchema& speed_schema() {
                "(perfect sound, may stutter the picture). VSync: one frame per display refresh (smooth only when "
                "the display rate matches the machine's).",
                "clock", {{"clock", "Clock"}, {"audio", "Audio"}, {"vsync", "VSync"}});
-    s.add_bool("unthrottled", "Unthrottled", "Run as fast as possible. Sound is muted.", false);
+    s.add_bool("unthrottled", "Unthrottled",
+               "Run as fast as possible, muted. For this session only: Vitrine always starts throttled.", false);
     s.add_bool("vsync", "VSync", "Wait for the display's refresh when presenting: no tearing.", true);
     s.add_enum("speed", "Speed", "Emulation speed with the clock throttle. Sound is muted away from 100%.", "100",
                {{"50", "50%"}, {"75", "75%"}, {"100", "100%"}, {"150", "150%"}, {"200", "200%"}, {"400", "400%"}});
@@ -231,6 +232,9 @@ App::App(Options options)
     host_settings_ = config_.get_settings("host", host_schema(), &problems);
     view_settings_ = config_.get_settings("view", view_schema(), &problems);
     speed_settings_ = config_.get_settings("speed", speed_schema(), &problems);
+    // Unthrottled (F3) mutes the sound, so it is for this session only, like fast-forward: a
+    // forgotten toggle must not leave the next start silent.
+    speed_settings_.set("unthrottled", false);
     for (const auto& p : problems) {
       SDL_Log("Vitrine: config: %s", p.c_str());
     }

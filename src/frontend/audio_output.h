@@ -55,6 +55,11 @@ private:
   int samples_per_frame_ = 0;
   bool primed_ = false;
   int underruns_ = 0;
+  bool log_ = false;
+  Uint64 log_start_ = 0;
+  int log_updates_ = 0;
+  int log_pushed_ = 0;
+  int log_min_queued_ = 1 << 30;
 };
 
 } // namespace vitrine::frontend

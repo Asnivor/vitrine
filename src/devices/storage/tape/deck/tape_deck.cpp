@@ -12,6 +12,7 @@ namespace vitrine::devices {
 void TapeDeck::load(std::vector<TapeBlock> blocks) {
   stop(false);
   blocks_ = std::move(blocks);
+  played_block_ = -1;
   block_starts_.assign(1, 0);
   for (const auto& block : blocks_) {
     std::int64_t length = 0;
@@ -28,6 +29,7 @@ void TapeDeck::load(std::vector<TapeBlock> blocks) {
 void TapeDeck::eject() {
   stop(false);
   blocks_.clear();
+  played_block_ = -1;
   block_starts_.clear();
   current_ = 0;
   position_ = 0;
@@ -55,14 +57,24 @@ std::int64_t TapeDeck::elapsed_tstates() const {
   if (blocks_.empty() || current_ < 0 || current_ >= static_cast<int>(blocks_.size())) {
     return length_tstates();
   }
-  const auto index = static_cast<std::size_t>(current_);
-  const auto count = blocks_[index].periods.size();
-  const std::int64_t start = block_starts_[index];
-  if (count == 0) {
-    return start;
+  const auto& periods = blocks_[static_cast<std::size_t>(current_)].periods;
+  const auto done = std::min<std::size_t>(static_cast<std::size_t>(std::max(position_, 0)), periods.size());
+  // The periods already played in this block, summed incrementally from the last call.
+  if (played_block_ != current_ || played_count_ > done) {
+    played_block_ = current_;
+    played_count_ = 0;
+    played_tstates_ = 0;
   }
-  const auto played = static_cast<double>(std::min<std::size_t>(static_cast<std::size_t>(std::max(position_, 0)), count));
-  return start + static_cast<std::int64_t>(static_cast<double>(block_starts_[index + 1] - start) * played / static_cast<double>(count));
+  for (; played_count_ < done; ++played_count_) {
+    played_tstates_ += periods[played_count_];
+  }
+  std::int64_t elapsed = block_starts_[static_cast<std::size_t>(current_)] + played_tstates_;
+  // While the motor runs, part of the current period has gone by too (a long pause is one period).
+  if (playing_ && done < periods.size()) {
+    const auto into = static_cast<double>(host_.total_cycles() - last_cycle_) / cycles_per_tape_tstate_;
+    elapsed += static_cast<std::int64_t>(std::clamp(into, 0.0, static_cast<double>(periods[done])));
+  }
+  return elapsed;
 }
 
 std::string TapeDeck::block_info(int index) const {

@@ -345,3 +345,34 @@ TEST_CASE("Real tapes in tests/data/local parse", "[tape][local]") {
   INFO(n << " tapes");
   CHECK(n >= 0);
 }
+
+TEST_CASE("The tape position moves through a long pause while the motor runs", "[tape]") {
+  FakeHost host;
+  TapeDeck deck(host, 1.0);
+  TapeBlock tone;
+  tone.periods.assign(10, 1000);  // 10,000 T-states of pulses
+  TapeBlock pause;
+  pause.periods = {3'500'000};  // one second of silence: a single period
+  deck.load({tone, pause});
+  CHECK(deck.length_tstates() == 3'510'000);
+  CHECK(deck.elapsed_tstates() == 0);
+
+  deck.play();
+  // into the pause: the tone is done, then half a second of silence
+  for (host.cycles = 0; host.cycles < 10'000 + 1'750'000; host.cycles += 100) {
+    (void)deck.ear_bit(host.cycles);
+  }
+  const auto mid = deck.elapsed_tstates();
+  CHECK(mid > 1'700'000);
+  CHECK(mid <= 1'760'000);
+
+  // no EAR activity in a pause, but the position still advances with the clock
+  host.cycles += 500'000;
+  CHECK(deck.elapsed_tstates() > mid + 400'000);
+
+  // stopped: it stays put
+  deck.stop(false);
+  const auto stopped = deck.elapsed_tstates();
+  host.cycles += 500'000;
+  CHECK(deck.elapsed_tstates() == stopped);
+}

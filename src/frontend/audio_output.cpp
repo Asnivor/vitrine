@@ -30,6 +30,7 @@ AudioOutput::AudioOutput(int buffer_ms)
     return;
   }
   drc_.set_max_deficit(buffer_samples_);
+  log_ = SDL_getenv("VITRINE_AUDIO_LOG") != nullptr;
   SDL_ResumeAudioStreamDevice(stream_);
   const char* name = SDL_GetAudioDeviceName(SDL_GetAudioStreamDevice(stream_));
   SDL_Log("Vitrine: audio %s via %s, %d ms buffer", name != nullptr ? name : "(default device)",
@@ -81,6 +82,21 @@ void AudioOutput::update() {
   const auto out = drc_.pull(std::max(buffer_samples_ - queued, 0));
   if (!out.empty()) {
     SDL_PutAudioStreamData(stream_, out.data(), static_cast<int>(out.size() * sizeof(std::int16_t)));
+  }
+  if (log_) {
+    // VITRINE_AUDIO_LOG=1: once a second, how full the device was and how much went in.
+    ++log_updates_;
+    log_min_queued_ = std::min(log_min_queued_, queued);
+    log_pushed_ += static_cast<int>(out.size() / emu::kAudioChannels);
+    const Uint64 now = SDL_GetTicksNS();
+    if (now - log_start_ >= 1'000'000'000) {
+      SDL_Log("Vitrine: audio: %d updates, %d samples queued in, min queue %d, underruns %d", log_updates_,
+              log_pushed_, log_min_queued_, underruns_);
+      log_start_ = now;
+      log_updates_ = 0;
+      log_pushed_ = 0;
+      log_min_queued_ = 1 << 30;
+    }
   }
 }
 

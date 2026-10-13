@@ -62,6 +62,11 @@ Pentagon and TR-DOS ROMs are supplied by the user.
 - **Some disk formats:** the copy-protection display, and the flux-level formats (IPF, SCP and so on;
   see the floppy README).
 
+## Verified by hand
+
+- **Pentagon 128** (2026-10-13, with the user's ROMs): boots to its menu, TR-DOS 6.04 lists an
+  `.scl` disk and `RUN "F.D.M."` loads 1st Division Manager; `verify-determinism` passes.
+
 ## Tests (`tests/zx_tests.cpp`)
 
 - Each Sinclair model boots to its ROM's screen.

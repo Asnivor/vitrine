@@ -56,8 +56,9 @@ public:
   // Moves to the start of a block (ignored when out of range or already there).
   void set_current_block(int index);
   [[nodiscard]] int position() const;
-  // How far through the tape it is, and how long it is, in tape T-states (3.5 MHz). Within a block
-  // the position is estimated from the share of its periods played: for showing, not timing.
+  // How far through the tape it is, and how long it is, in tape T-states (3.5 MHz): the periods
+  // played, plus the part of the current one that has gone by while the motor runs. For showing the
+  // tape (the reels turn through a long pause), not for timing.
   [[nodiscard]] std::int64_t elapsed_tstates() const;
   [[nodiscard]] std::int64_t length_tstates() const { return block_starts_.empty() ? 0 : block_starts_.back(); }
   [[nodiscard]] bool playing() const { return playing_; }
@@ -105,6 +106,10 @@ private:
   double cycles_per_tape_tstate_;
   std::vector<TapeBlock> blocks_;
   std::vector<std::int64_t> block_starts_;  // each block's start, then the tape's end (from blocks_)
+  // elapsed_tstates()'s running sum of the current block's played periods (a cache, not state)
+  mutable int played_block_ = -1;
+  mutable std::size_t played_count_ = 0;
+  mutable std::int64_t played_tstates_ = 0;
   int counter_ = 0;
   int current_ = 0;
   int position_ = 0;
