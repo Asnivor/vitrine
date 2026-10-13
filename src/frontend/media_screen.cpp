@@ -5,6 +5,7 @@
 
 #include <RmlUi/Core.h>
 
+#include <map>
 #include <stdexcept>
 
 namespace vitrine::frontend {
@@ -23,6 +24,13 @@ struct EntryView {
   bool current = false;
 };
 
+struct RecentView {
+  int slot = 0;
+  int index = 0;
+  Rml::String name;    // the file's name
+  Rml::String folder;  // the folder it is in
+};
+
 struct SlotView {
   int index = 0;
   Rml::String label;
@@ -32,6 +40,9 @@ struct SlotView {
   Rml::Vector<EntryView> queue;
   bool has_queue = false;  // more than one medium: the queue is listed
   bool queues = true;
+  Rml::Vector<RecentView> recent;
+  bool has_recent = false;
+  bool show_recent = false;  // the list is open (the Recent button)
 };
 
 } // namespace
@@ -45,6 +56,9 @@ struct MediaScreen::Impl {
   bool tape_playing = false;
   Rml::String tape_status;
   Rml::Vector<BlockView> blocks;
+  // a slot's Recent list opened or closed by hand (kept while the screen reopens); otherwise it is
+  // open while the slot is empty, when a file is about to be chosen
+  std::map<int, bool> recent_open;
 };
 
 MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_dir, Callbacks callbacks)
@@ -62,7 +76,17 @@ MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_
     entry.RegisterMember("current", &EntryView::current);
   }
   ctor.RegisterArray<Rml::Vector<EntryView>>();
+  if (auto recent = ctor.RegisterStruct<RecentView>()) {
+    recent.RegisterMember("slot", &RecentView::slot);
+    recent.RegisterMember("index", &RecentView::index);
+    recent.RegisterMember("name", &RecentView::name);
+    recent.RegisterMember("folder", &RecentView::folder);
+  }
+  ctor.RegisterArray<Rml::Vector<RecentView>>();
   if (auto slot = ctor.RegisterStruct<SlotView>()) {
+    slot.RegisterMember("recent", &SlotView::recent);
+    slot.RegisterMember("has_recent", &SlotView::has_recent);
+    slot.RegisterMember("show_recent", &SlotView::show_recent);
     slot.RegisterMember("queue", &SlotView::queue);
     slot.RegisterMember("has_queue", &SlotView::has_queue);
     slot.RegisterMember("queues", &SlotView::queues);
@@ -104,6 +128,29 @@ MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_
       s.callbacks.remove(args[0].Get<int>(), args[1].Get<int>());
     }
   });
+  ctor.BindEventCallback("toggle_recent", [&s](Rml::DataModelHandle model, Rml::Event&, Args args) {
+    if (args.empty()) {
+      return;
+    }
+    const int slot = args[0].Get<int>();
+    if (slot < 0 || static_cast<std::size_t>(slot) >= s.slots.size()) {
+      return;
+    }
+    auto& view = s.slots[static_cast<std::size_t>(slot)];
+    view.show_recent = !view.show_recent;
+    s.recent_open[slot] = view.show_recent;
+    model.DirtyVariable("slots");
+  });
+  ctor.BindEventCallback("recent", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (args.size() >= 2) {
+      s.callbacks.recent(args[0].Get<int>(), args[1].Get<int>());
+    }
+  });
+  ctor.BindEventCallback("forget", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (args.size() >= 2) {
+      s.callbacks.forget(args[0].Get<int>(), args[1].Get<int>());
+    }
+  });
   ctor.BindEventCallback("eject", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
     if (!args.empty()) {
       s.callbacks.eject(args[0].Get<int>());
@@ -140,11 +187,20 @@ void MediaScreen::open(std::vector<Slot> slots, Tape tape) {
   for (auto& slot : slots) {
     const bool filled = !slot.inserted.empty();
     SlotView view{i, slot.label, filled ? slot.inserted : Rml::String("Empty"), slot.formats, filled, {}, slot.queue.size() > 1,
-                  slot.queues};
+                  slot.queues, {}, false, false};
     for (std::size_t e = 0; e < slot.queue.size(); ++e) {
       view.queue.push_back({i, static_cast<int>(e), std::to_string(e + 1) + ".  " + slot.queue[e],
                             static_cast<int>(e) == slot.current});
     }
+    for (std::size_t e = 0; e < slot.recent.size(); ++e) {
+      const auto name = slot.recent[e].filename().u8string();
+      const auto folder = slot.recent[e].parent_path().filename().u8string();
+      view.recent.push_back({i, static_cast<int>(e), Rml::String(name.begin(), name.end()),
+                             Rml::String(folder.begin(), folder.end())});
+    }
+    view.has_recent = !view.recent.empty();
+    const auto chosen = s.recent_open.find(i);
+    view.show_recent = view.has_recent && (chosen != s.recent_open.end() ? chosen->second : !filled);
     s.slots.push_back(std::move(view));
     ++i;
   }

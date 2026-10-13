@@ -743,6 +743,39 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .media-text { flex: 1; }
 .media-slot { border-bottom: 1dp #1f2738; }
 .media-slot .media-row { border-bottom: none; }
+/* a slot's recent files (the Recent button): a click puts one in */
+.media-recent {
+  margin: 2dp 0 8dp 0;
+  padding: 4dp;
+  border-radius: 6dp;
+  background-color: #0b0e14;
+  border: 1dp #232a3a;
+}
+.recent-entry {
+  display: flex;
+  align-items: center;
+  border-radius: 4dp;
+}
+.recent-entry:hover { background-color: #1d2333; }
+.recent-text {
+  flex: 1;
+  padding: 6dp 8dp;
+  cursor: pointer;
+}
+.recent-name { color: #e8ecf3; font-size: 13dp; }
+.recent-folder { color: #6f7a90; font-size: 11dp; margin-left: 10dp; }
+.recent-forget {
+  width: 26dp;
+  padding: 4dp 0;
+  text-align: center;
+  color: #6f7a90;
+  font-size: 15dp;
+  border-radius: 4dp;
+  cursor: pointer;
+}
+.recent-forget:hover { color: #ff7a7a; background-color: #2a1d24; }
+.button.open { background-color: #2d3446; }
+
 .media-queue { margin: -4dp 0 12dp 0; }
 .queue-entry { display: flex; flex-direction: row; align-items: center; padding: 3dp 8dp; border-radius: 6dp; }
 .queue-entry.current { background-color: #1d2536; }

@@ -7,6 +7,7 @@
 #include "common/version.h"
 #include "cores/registry.h"
 #include "host/media/media_files.h"
+#include "host/media/recent_media.h"
 #include "host/movie/movie.h"
 #include "host/state/codec.h"
 #include "host/state/savestate_file.h"
@@ -451,6 +452,21 @@ App::App(Options options)
                                      [this](int slot, int entry) {
                                        if (session_) {
                                          session_->remove_media(static_cast<std::size_t>(slot), static_cast<std::size_t>(entry));
+                                         open_media();
+                                       }
+                                     },
+                                     [this](int slot, int entry) {
+                                       if (const auto* path = recent_file(slot, entry)) {
+                                         const auto file = *path;  // open_media() relists
+                                         insert_media_file(static_cast<std::size_t>(slot), file);
+                                         open_media();
+                                       }
+                                     },
+                                     [this](int slot, int entry) {
+                                       if (const auto* path = recent_file(slot, entry)) {
+                                         const auto& info = session_->core().service<emu::MediaBay>()->slots()
+                                                                [static_cast<std::size_t>(slot)];
+                                         host::RecentMedia(config_).remove(session_->factory().info().id, info.id, *path);
                                          open_media();
                                        }
                                      },
@@ -1289,8 +1305,17 @@ void App::open_media() {
     return;
   }
   std::vector<MediaScreen::Slot> slots;
+  const host::RecentMedia recent(config_);
+  recent_shown_.assign(bay->slots().size(), {});
   for (std::size_t i = 0; i < bay->slots().size(); ++i) {
     const auto& info = bay->slots()[i];
+    // the files still there (one on an unplugged drive stays listed for when it is back)
+    for (auto& path : recent.list(session_->factory().info().id, info.id)) {
+      std::error_code ec;
+      if (std::filesystem::is_regular_file(path, ec)) {
+        recent_shown_[i].push_back(std::move(path));
+      }
+    }
     std::string formats;
     for (const auto& ext : info.extensions) {
       std::string upper = ext;
@@ -1300,7 +1325,7 @@ void App::open_media() {
     }
     const auto in = bay->current(i);
     slots.push_back({info.label, bay->inserted(i).value_or(""), formats, bay->queue(i), in ? static_cast<int>(*in) : -1,
-                     info.queues});
+                     info.queues, recent_shown_[i]});
   }
   MediaScreen::Tape tape;
   if (const auto* deck = session_->core().service<emu::TapeDeckStatus>(); deck != nullptr && deck->loaded()) {
@@ -1572,6 +1597,15 @@ void App::reset_machine(bool power) {
   notify(power ? "Power off and on" : "Reset");
 }
 
+// The file behind a media screen Recent entry (as last listed), or null.
+const std::filesystem::path* App::recent_file(int slot, int entry) const {
+  if (!session_ || slot < 0 || entry < 0 || static_cast<std::size_t>(slot) >= recent_shown_.size() ||
+      static_cast<std::size_t>(entry) >= recent_shown_[static_cast<std::size_t>(slot)].size()) {
+    return nullptr;
+  }
+  return &recent_shown_[static_cast<std::size_t>(slot)][static_cast<std::size_t>(entry)];
+}
+
 // The media screen's Insert… and Add to queue…: a file dialog for the slot's formats (and zips).
 void App::choose_media_file(int slot, bool add_only) {
   auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
@@ -1612,6 +1646,7 @@ void App::insert_media_file(std::size_t slot, const std::filesystem::path& path,
         session_->add_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
       }
     }
+    host::RecentMedia(config_).add(session_->factory().info().id, bay->slots()[slot].id, path);
     notify(add_only ? "Queued " + first_name + (count > 1 ? "  (+" + std::to_string(count - 1) + " more)" : "")
                     : "Inserted " + first_name + (count > 1 ? "  (+" + std::to_string(count - 1) + " more in the queue)" : ""));
   } catch (const std::exception& e) {

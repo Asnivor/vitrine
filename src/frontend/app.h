@@ -94,6 +94,7 @@ private:
   void show_framebuffer_png(const std::vector<std::byte>& png);
   void open_media();
   void choose_media_file(int slot, bool add_only);
+  [[nodiscard]] const std::filesystem::path* recent_file(int slot, int entry) const;
   void insert_media_file(std::size_t slot, const std::filesystem::path& path, bool add_only = false);
   void handle_dropped_file(const std::filesystem::path& path);
   void record_movie(bool from_power_on);
@@ -148,6 +149,8 @@ private:
   std::unique_ptr<Ui> ui_;
   std::unique_ptr<DebugTools> debug_;
   std::unique_ptr<DriveSounds> drive_sounds_;
+  // what the media screen's Recent lists show, per slot, so a click finds its file
+  std::vector<std::vector<std::filesystem::path>> recent_shown_;
   std::vector<std::int16_t> mixed_audio_;  // a frame's audio with the drive sounds added
   // Box art and media scans (Vitrine > "Box art and media scans"): created when first needed.
   std::unique_ptr<host::ArtworkService> artwork_;

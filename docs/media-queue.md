@@ -65,3 +65,12 @@ entries to the slot:
 | `host` `media_files` | reading plain files and zip entries; `archive.zip|entry` paths |
 | `frontend` media screen | each slot's queue: insert, eject, remove, add more |
 | automation | `media.add`, `media.select`, `media.remove`, `media.queue`; `media.insert` and `media.eject` as before |
+
+## Recent files
+
+Every file put in a slot (Insert…, Add to queue…, a drop, or the list itself) goes to the top of
+that slot's recent list: `host::RecentMedia`, kept in the config per core and slot
+(`cores/<core>/recent/<slot id>`), newest first, a dozen at most, one entry per file. The media
+sheet's **Recent** button opens a slot's list (it is open by default while the slot is empty); a
+click inserts the file as Insert… would, × forgets it. Files that can't be found are left out of
+the list shown but kept, for a drive that is unplugged for now.

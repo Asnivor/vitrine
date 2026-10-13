@@ -28,6 +28,8 @@ public:
     std::vector<std::string> queue;
     int current = -1;       // the queue entry that is in
     bool queues = true;     // offers "Add to queue"
+    // Files recently put in this slot, newest first (host::RecentMedia): a click puts one back in.
+    std::vector<std::filesystem::path> recent;
   };
   // A tape deck's transport, shown under its slot.
   struct Tape {
@@ -44,6 +46,8 @@ public:
     std::function<void(int slot)> eject;
     std::function<void(int slot, int entry)> select;
     std::function<void(int slot, int entry)> remove;
+    std::function<void(int slot, int entry)> recent;  // insert that recent file
+    std::function<void(int slot, int entry)> forget;  // take it off the recent list
     std::function<void()> close;
   };
 
