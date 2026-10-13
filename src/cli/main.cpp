@@ -11,6 +11,7 @@
 #include "common/md5.h"
 #include "common/version.h"
 #include "cores/registry.h"
+#include "cores/zxspectrum/tools/snapshot_to_disk.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
@@ -69,6 +70,9 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli tape-to-disk <tape> [out.dsk]    plan a bootable +3 disk from a Spectrum tape (its files, the
                                                rewritten loader), and write it if the tape loads through the
                                                ROM
+  vitrine-cli snapshot-to-disk <snap> [out.dsk]
+                                               a bootable +3 disk that restores a Spectrum snapshot (.z80,
+                                               .sna or .szx): for tapes with their own loaders
 
 options:
   --sync key=value        set a sync setting (repeatable)
@@ -79,6 +83,8 @@ options:
   --record PATH           run: write a JSON run record
   --state-text PATH       run: write the final state as text
   --save-state PATH       run: write the final state as a savestate file
+  --save-snapshot PATH    run: then one more frame, and the machine as the system's snapshot file
+                          (a ZX Spectrum's .z80), as at the start of that frame's first instruction
   --trace PATH            run/play: write a CPU trace (BizHawk's format; large: keep runs short)
   --script FILE.lua       run: drive the core with a Lua script (stops when it ends;
                           --frames then defaults to unlimited); client.exit(n) sets the exit code
@@ -114,6 +120,7 @@ struct Args {
   std::string record_path;
   std::string state_text_path;
   std::string save_state_path;
+  std::string save_snapshot_path;
   std::string trace_path;
   std::string script;
   std::vector<std::string> userdata;
@@ -186,6 +193,8 @@ Args parse_args(int argc, char** argv) {
       args.state_text_path = value();
     } else if (opt == "--save-state") {
       args.save_state_path = value();
+    } else if (opt == "--save-snapshot") {
+      args.save_snapshot_path = value();
     } else if (opt == "--trace") {
       args.trace_path = value();
     } else if (opt == "--firmware-dir") {
@@ -202,10 +211,10 @@ Args parse_args(int argc, char** argv) {
       args.audio_args = value();
     } else if (opt == "--artwork-dir") {
       args.artwork_dir = value();
-    } else if (args.command == "tape-to-disk" && !args.movie.empty() && args.output.empty() && !opt.starts_with("--")) {
+    } else if ((args.command == "tape-to-disk" || args.command == "snapshot-to-disk") && !args.movie.empty() && args.output.empty() && !opt.starts_with("--")) {
       args.output = opt;
     } else if ((args.command == "play" || args.command == "artwork" || args.command == "disk-info" ||
-                args.command == "tape-to-disk") &&
+                args.command == "tape-to-disk" || args.command == "snapshot-to-disk") &&
                args.movie.empty() && !opt.starts_with("--")) {
       args.movie = opt;
     } else {
@@ -380,6 +389,34 @@ int cmd_tape_to_disk(const Args& args) {
   }
   if (!args.output.empty()) {
     const auto disk = cores::zx::make_tape_disk(plan);
+    std::ofstream out(std::filesystem::path(std::u8string(args.output.begin(), args.output.end())), std::ios::binary);
+    out.write(reinterpret_cast<const char*>(disk.data()), static_cast<std::streamsize>(disk.size()));
+    if (!out) {
+      throw std::runtime_error("could not write " + args.output);
+    }
+    std::printf("\nwrote %s\n", args.output.c_str());
+  }
+  return kExitOk;
+}
+
+// A +3 disk that restores a snapshot (cores/zxspectrum/tools/snapshot_to_disk).
+int cmd_snapshot_to_disk(const Args& args) {
+  if (args.movie.empty()) {
+    throw UsageError{"snapshot-to-disk needs a snapshot"};
+  }
+  const auto bytes = host::read_file(args.movie);
+  const std::vector<std::uint8_t> data(reinterpret_cast<const std::uint8_t*>(bytes.data()),
+                                       reinterpret_cast<const std::uint8_t*>(bytes.data()) + bytes.size());
+  const auto snapshot = cores::zx::read_any_snapshot(data, args.movie);
+  const auto plan = cores::zx::plan_snapshot_disk(snapshot);
+  for (const auto& n : plan.notes) {
+    std::printf("%s\n", n.c_str());
+  }
+  if (!plan.possible) {
+    return kExitCheckFailed;
+  }
+  if (!args.output.empty()) {
+    const auto disk = cores::zx::make_snapshot_disk(snapshot);
     std::ofstream out(std::filesystem::path(std::u8string(args.output.begin(), args.output.end())), std::ios::binary);
     out.write(reinterpret_cast<const char*>(disk.data()), static_cast<std::streamsize>(disk.size()));
     if (!out) {
@@ -655,6 +692,24 @@ int cmd_serve(const Args& args) {
   return *exit_code;
 }
 
+// --save-snapshot: one more frame, to reach an instruction boundary, then the core's snapshot file.
+void save_snapshot(host::Session& session, const std::string& path) {
+  if (path.empty()) {
+    return;
+  }
+  auto* exporter = session.core().service<emu::SnapshotExport>();
+  if (exporter == nullptr) {
+    throw std::runtime_error("this core does not write snapshots");
+  }
+  exporter->request_snapshot();
+  session.run_frame(session.make_input());
+  const auto bytes = exporter->take_snapshot();
+  if (!bytes) {
+    throw std::runtime_error("no snapshot: the CPU is halted with interrupts off");
+  }
+  write_file(path, std::string(bytes->begin(), bytes->end()));
+}
+
 int cmd_run(const Args& args) {
   const auto& factory = require_core(args);
   auto fw = make_firmware(args);
@@ -670,6 +725,7 @@ int cmd_run(const Args& args) {
     if (!args.save_state_path.empty()) {
       host::save_state_file(session, args.save_state_path);
     }
+    save_snapshot(session, args.save_snapshot_path);
     return code;
   }
   if (dumper) {
@@ -691,6 +747,7 @@ int cmd_run(const Args& args) {
     if (!args.save_state_path.empty()) {
       host::save_state_file(session, args.save_state_path);
     }
+    save_snapshot(session, args.save_snapshot_path);
     return kExitOk;
   }
   host::RunOptions options;
@@ -717,6 +774,7 @@ int cmd_run(const Args& args) {
   if (!args.save_state_path.empty()) {
     host::save_state_file(session, args.save_state_path);
   }
+  save_snapshot(session, args.save_snapshot_path);
   return kExitOk;
 }
 
@@ -819,6 +877,9 @@ int main(int argc, char** argv) {
     }
     if (args.command == "tape-to-disk") {
       return cmd_tape_to_disk(args);
+    }
+    if (args.command == "snapshot-to-disk") {
+      return cmd_snapshot_to_disk(args);
     }
     throw UsageError{"unknown command '" + args.command + "'"};
   } catch (const UsageError& e) {

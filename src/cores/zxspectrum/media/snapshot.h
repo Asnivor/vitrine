@@ -46,4 +46,8 @@ public:
 [[nodiscard]] bool is_szx(std::span<const std::uint8_t> data);
 [[nodiscard]] Snapshot read_szx(std::span<const std::uint8_t> data);
 
+// A .z80 (version 3, pages uncompressed): what every emulator reads. A 48K snapshot's missing banks
+// are written as zeros.
+[[nodiscard]] std::vector<std::uint8_t> write_z80(const Snapshot& snapshot);
+
 } // namespace vitrine::cores::zx

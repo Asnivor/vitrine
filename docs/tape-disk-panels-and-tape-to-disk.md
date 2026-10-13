@@ -183,7 +183,40 @@ the loader again) and says which option it can offer.
      from the tape panel's "Make +3 disk...": the loading screen (rendered from the tape's bytes), the
      route and why, the files as they go on the disk, the rewritten DISK listing, Save disk... and
      Save and insert (through the media path, so it joins Recent). Esc closes it.
-   - 4c: the snapshot route (a Z80 restorer reading memory files through +3DOS).
+   - **4c done 2026-10-13:** the snapshot route. `cores/zxspectrum/tools/snapshot_to_disk` turns
+     any snapshot (`.z80`, `.sna`, `.szx`, or the running machine) into a +3 disk:
+     - DISK: `LOAD "SCREEN" SCREEN$ : CLEAR 24575 : LOAD "S1" CODE 24576 : RANDOMIZE USR 24576`.
+     - S1, at 24576 in bank 5, pages in +3DOS, switches off the RAM disk and cache (they live in
+       banks 1, 3, 4 and 6), and reads each non-blank bank from its own file (BANKn) into place.
+       The game's bank 5 goes to bank 6, its bank 7 (+3DOS's workspace) to bank 3, and S2 to
+       bank 4; blank banks are filled. Then all-RAM paging 4-5-6-7 and `JP 0`. A +3DOS error
+       gives a red border.
+     - S2, in bank 4 at address 0, copies banks 5 and 7 into place and refills the spare banks.
+       It restores the AY, the border, the alternate registers, IX, IY, DE, HL, I, IM and R, then
+       jumps to a 23-byte stub in the game's bank 5. The stub goes just below the stack, or in the
+       longest run of one value. It sets &1FFD and &7FFD, loads BC and SP, pops AF (written below
+       the game's SP with PC), sets EI/DI and RETs into the game.
+     - Limit: banks 3, 4 and 6 must be blank, and bank 3 only when bank 7 is used. That holds for
+       every 48K game and the 128K games seen so far; the plan says why when it doesn't.
+     - 48K games run in the +3's 48K mode (&7FFD = &30, &1FFD = &04).
+     - `plus3dos::make_disk` now writes sectors with an interleave of 3 (1,4,7,2,5,8,3,6,9).
+       +3DOS reads a sector at a time, and with 1-9 in order it missed the next one every time.
+       A 16K file now loads in about 5 s instead of 9 s, for both routes.
+     - Capture: `SpectrumBase::request_capture()` sets up a snapshot outside the frame, and the
+       next opcode fetch fills it in, so the capture is on an instruction boundary and emulation
+       is untouched. The `emu::SnapshotExport` service (ServiceId 12) hands it over as `.z80` (the
+       new `zx::write_z80`, v3, uncompressed).
+     - CLI: `vitrine-cli snapshot-to-disk <snap> [out.dsk]`, and `vitrine-cli run ...
+       --save-snapshot f.z80` (one more frame, then the snapshot).
+     - The tool: for a tape that needs this route, "Capture the game now" takes the running game.
+       It runs one frame through the input chain, so a movie stays in step, then shows the
+       captured screen, the files and DISK. It can capture again. `--pause-screen
+       tapedisk:capture` presses it for screenshots.
+     - Tested: synthetic 48K and 128K snapshots boot on a +3 with every register, bank and the
+       paging back. A capture round-trips through the writer. Starbike (turbo, local), loaded on a
+       128, captured at its title and converted, comes back on the +3 at the same screen.
+     - Not done: the hidden full-speed machine that loads the tape by itself (the user loads it
+       in the running machine instead), and the boot-it-now check in the tool.
    - 4d: multi-load.
 
 ## Decided (the user, 2026-10-13)

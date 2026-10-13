@@ -207,6 +207,7 @@ vitrine-cli run --core testcore --frames 600 --input-seed 1 [--sync k=v] [--reco
 vitrine-cli verify-determinism --core testcore [--sync k=v] [--frames N]
 vitrine-cli disk-info <image>                          # tracks, sectors, catalogue, protection
 vitrine-cli tape-to-disk <tape> [out.dsk]              # a bootable +3 disk from a ROM-loading tape
+vitrine-cli snapshot-to-disk <snap> [out.dsk]          # a +3 disk that restores a .z80/.sna/.szx (run ... --save-snapshot f.z80 takes one)
 ```
 
 Exit codes: 0 ok, 1 check failed, 2 usage, 3 runtime error, 4 watchdog.
@@ -230,7 +231,7 @@ Use `--watchdog <s>` on unattended runs.
 
 | Topic | Details |
 |---|---|
-| Dev options | `--core <id>` skips the launcher; `--pause-at <frame>` opens the pause menu at that frame; `--pause-screen settings[:<tab>]`, `view`, `media`, `viewer` (the box art enlarged), `tapedisk` (the tape-to-disk tool), `states:save` or `states:load` opens that screen on top. `vitrine-cli run ... --save-state <file>` writes a state file, e.g. to fill slots. Use these to drive the GUI into a state for screenshots. **Never send synthetic keypresses**: they reach the user's other windows. |
+| Dev options | `--core <id>` skips the launcher; `--pause-at <frame>` opens the pause menu at that frame; `--pause-screen settings[:<tab>]`, `view`, `media`, `viewer` (the box art enlarged), `tapedisk` (the tape-to-disk tool; `tapedisk:capture` also presses Capture), `states:save` or `states:load` opens that screen on top. `vitrine-cli run ... --save-state <file>` writes a state file, e.g. to fill slots. Use these to drive the GUI into a state for screenshots. **Never send synthetic keypresses**: they reach the user's other windows. |
 | Config | Portable: `userdata/config.json` next to the exe, with states, movies, videos, user firmware and the artwork cache beside it; the per-user folder (`%APPDATA%\Vitrine\Vitrine`) only when the exe's folder is read-only. `VITRINE_CONFIG=<file>` overrides it; use that for automated runs so the user's real config is untouched. |
 | Audio in automated runs | Set `SDL_AUDIO_DRIVER=dummy`, otherwise the test tone plays on the user's headset. |
 | Logs | Go to stderr (`SDL_Log`). Audio underruns are counted and logged on exit. |

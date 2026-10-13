@@ -16,6 +16,7 @@
 #include "frontend/ui.h"
 #include "host/artwork/artwork_service.h"
 #include "host/avdump/av_dump.h"
+#include "cores/zxspectrum/tools/snapshot_to_disk.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
 #include "host/config.h"
 #include "host/media/recent_media.h"
@@ -30,6 +31,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -124,6 +126,8 @@ private:
   void update_disk_panel();
   void open_tape_disk_tool();
   void save_tape_disk(bool insert);
+  void capture_tape_disk();
+  [[nodiscard]] std::filesystem::path tape_disk_screen(std::span<const std::uint8_t> screen);
   bool press_control(const std::string& name);
   void reset_machine(bool power);
   void keyboard_click(const std::string& control);
@@ -170,6 +174,7 @@ private:
   std::size_t tape_panel_blocks_ = 0;
   int disk_panel_docked_ = 0;
   std::optional<cores::zx::TapeToDiskPlan> tape_disk_plan_;  // the tool's, while it is open
+  std::optional<cores::zx::Snapshot> tape_disk_snapshot_;     // the snapshot route's capture
   std::string tape_disk_name_;
   std::string tape_disk_source_;  // where the tape came from (the disk is saved beside it)
   int tape_disk_screens_ = 0;

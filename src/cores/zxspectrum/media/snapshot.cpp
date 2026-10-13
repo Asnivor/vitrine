@@ -331,4 +331,68 @@ Snapshot read_szx(std::span<const std::uint8_t> d) {
   return s;
 }
 
+std::vector<std::uint8_t> write_z80(const Snapshot& s) {
+  std::vector<std::uint8_t> d(32 + 55, 0);
+  const auto put16 = [&d](std::size_t at, std::uint16_t v) {
+    d[at] = static_cast<std::uint8_t>(v & 0xFF);
+    d[at + 1] = static_cast<std::uint8_t>(v >> 8);
+  };
+  d[0] = static_cast<std::uint8_t>(s.af >> 8);
+  d[1] = static_cast<std::uint8_t>(s.af & 0xFF);
+  put16(2, s.bc);
+  put16(4, s.hl);
+  put16(6, 0);  // version 2 or later: PC is in the extra header
+  put16(8, s.sp);
+  d[10] = s.i;
+  d[11] = static_cast<std::uint8_t>(s.r & 0x7F);
+  d[12] = static_cast<std::uint8_t>(((s.r >> 7) & 0x01) | ((s.border & 0x07) << 1));
+  put16(13, s.de);
+  put16(15, s.bc_);
+  put16(17, s.de_);
+  put16(19, s.hl_);
+  d[21] = static_cast<std::uint8_t>(s.af_ >> 8);
+  d[22] = static_cast<std::uint8_t>(s.af_ & 0xFF);
+  put16(23, s.iy);
+  put16(25, s.ix);
+  d[27] = s.iff1 ? 1 : 0;
+  d[28] = s.iff2 ? 1 : 0;
+  d[29] = static_cast<std::uint8_t>(s.im & 0x03);
+  put16(30, 55);  // version 3, with &1FFD
+  put16(32, s.pc);
+  switch (s.machine) {
+  case Snapshot::Machine::K48: d[34] = 0; break;
+  case Snapshot::Machine::K128: d[34] = 4; break;
+  case Snapshot::Machine::Plus2: d[34] = 12; break;
+  case Snapshot::Machine::Plus2a: d[34] = 13; break;
+  case Snapshot::Machine::Plus3: d[34] = 7; break;
+  }
+  if (s.is_128()) {
+    d[35] = s.port_7ffd;
+    d[37] = 0x04;  // the AY is in use
+    d[38] = s.ay_selected;
+    if (s.ay_registers) {
+      std::copy(s.ay_registers->begin(), s.ay_registers->end(), d.begin() + 39);
+    }
+    d[32 + 54] = s.port_1ffd.value_or(0);
+  }
+  const auto page = [&](int number, const std::optional<std::vector<std::uint8_t>>& bank) {
+    d.insert(d.end(), {0xFF, 0xFF, static_cast<std::uint8_t>(number)});  // &FFFF: 16K, uncompressed
+    if (bank && bank->size() == kBank) {
+      d.insert(d.end(), bank->begin(), bank->end());
+    } else {
+      d.insert(d.end(), kBank, 0);
+    }
+  };
+  if (s.is_128()) {
+    for (int b = 0; b < 8; ++b) {
+      page(b + 3, s.banks[static_cast<std::size_t>(b)]);
+    }
+  } else {
+    page(8, s.banks[5]);
+    page(4, s.banks[2]);
+    page(5, s.banks[0]);
+  }
+  return d;
+}
+
 } // namespace vitrine::cores::zx

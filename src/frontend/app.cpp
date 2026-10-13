@@ -547,7 +547,11 @@ App::App(Options options)
                                  },
                                  TapeDiskTool::Callbacks{
                                      [this](bool insert) { save_tape_disk(insert); },
-                                     [this] { tape_disk_plan_.reset(); },
+                                     [this] {
+                                       tape_disk_plan_.reset();
+                                       tape_disk_snapshot_.reset();
+                                     },
+                                     [this] { capture_tape_disk(); },
                                  },
                              });
   SDL_ShowWindow(window_);
@@ -1555,6 +1559,7 @@ void App::open_tape_disk_tool() {
     return;
   }
   tape_disk_plan_ = cores::zx::plan_tape_to_disk(tape->image);
+  tape_disk_snapshot_.reset();
   tape_disk_name_ = tape->name;
   tape_disk_source_ = tape->path;
   const auto& plan = *tape_disk_plan_;
@@ -1562,8 +1567,13 @@ void App::open_tape_disk_tool() {
   view.tape = tape->name;
   view.can_make = plan.standard;
   view.route = plan.standard ? "A file copy: every file loads through the ROM"
-                             : "This tape needs the snapshot route (coming next): its loader is its own";
+                             : "The snapshot route: this tape's loader is its own";
   view.notes = plan.notes;
+  view.can_capture = !plan.standard && session_->core().service<emu::SnapshotExport>() != nullptr;
+  if (view.can_capture) {
+    view.notes.push_back("Load the game from the tape and get it to its title screen, then press Capture: the disk "
+                         "will bring the game back just as it is then.");
+  }
   view.listing = plan.listing;
   auto* bay = session_->core().service<emu::MediaBay>();
   view.has_drive = bay != nullptr && std::ranges::any_of(bay->slots(), [](const emu::MediaSlot& s) {
@@ -1574,31 +1584,84 @@ void App::open_tape_disk_tool() {
     view.files.push_back({f.tape_name, f.disk_name, kTypes[static_cast<int>(f.type)],
                           std::to_string(f.data.size()), !f.checksum_ok});
   }
-  // the loading screen as a picture (a new name each time: the UI caches pictures by name)
   if (plan.screen) {
-    const auto pixels = cores::zx::render_screen(plan.files[static_cast<std::size_t>(*plan.screen)].data);
-    const emu::VideoView v{pixels.data(), 256, 192, 256, 256, 192};
-    const auto png = host::encode_png(v);
-    const auto dir = data_dir("paths/cache", "cache");
-    std::error_code ec;
-    std::filesystem::create_directories(dir, ec);
-    view.screen = dir / ("tape-screen-" + std::to_string(++tape_disk_screens_) + ".png");
-    std::ofstream out(view.screen, std::ios::binary);
-    out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
-    if (!out) {
-      view.screen.clear();
+    view.screen = tape_disk_screen(plan.files[static_cast<std::size_t>(*plan.screen)].data);
+  }
+  ui_->tape_disk_tool().open(view);
+}
+
+// A Spectrum screen as a picture for the tool (a new name each time: the UI caches pictures by name).
+std::filesystem::path App::tape_disk_screen(std::span<const std::uint8_t> screen) {
+  const auto pixels = cores::zx::render_screen(screen);
+  const emu::VideoView v{pixels.data(), 256, 192, 256, 256, 192};
+  const auto png = host::encode_png(v);
+  const auto dir = data_dir("paths/cache", "cache");
+  std::error_code ec;
+  std::filesystem::create_directories(dir, ec);
+  auto path = dir / ("tape-screen-" + std::to_string(++tape_disk_screens_) + ".png");
+  std::ofstream out(path, std::ios::binary);
+  out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+  return out ? path : std::filesystem::path{};
+}
+
+// The snapshot route: the running game, taken at the next instruction (one frame, run through the
+// input chain like any other so a movie stays in step), and the disk it would make.
+void App::capture_tape_disk() {
+  auto* exporter = session_ ? session_->core().service<emu::SnapshotExport>() : nullptr;
+  if (exporter == nullptr) {
+    return;
+  }
+  exporter->request_snapshot();
+  session_->run_frame(latch_input(), frame_flags(true, false));
+  dump_frame();
+  frame_ready_ = true;
+  const auto bytes = exporter->take_snapshot();
+  if (!bytes) {
+    notify("The machine is halted: nothing to capture");
+    return;
+  }
+  cores::zx::SnapshotDiskPlan plan;
+  try {
+    tape_disk_snapshot_ = cores::zx::read_z80(*bytes);
+    plan = cores::zx::plan_snapshot_disk(*tape_disk_snapshot_);
+  } catch (const std::exception& e) {
+    notify(std::string("Could not capture the game: ") + e.what());
+    return;
+  }
+  TapeDiskTool::View view;
+  view.tape = tape_disk_name_;
+  view.can_make = plan.possible;
+  view.can_capture = true;  // again, if this wasn't the moment
+  view.route = plan.possible ? "The snapshot route: the game as it was just now"
+                             : "The snapshot route: this game can't be put on a disk yet";
+  view.notes = plan.notes;
+  if (plan.possible) {
+    view.notes.push_back("Not the moment you wanted? Carry on and press Capture again.");
+    for (const auto& f : plan.files) {
+      const bool bank = f.starts_with("BANK");
+      const std::string from = bank ? "RAM bank " + f.substr(4) : f == "SCREEN" ? "the screen" : "the loader";
+      view.files.push_back({from, f, f == "DISK" ? "BASIC" : "CODE", bank ? "16384" : f == "SCREEN" ? "6912" : "", false});
     }
+    view.listing = {plan.listing};
+  }
+  auto* bay = session_->core().service<emu::MediaBay>();
+  view.has_drive = bay != nullptr && std::ranges::any_of(bay->slots(), [](const emu::MediaSlot& s) {
+                     return std::ranges::find(s.extensions, std::string("dsk")) != s.extensions.end();
+                   });
+  if (tape_disk_snapshot_->banks[5]) {
+    view.screen = tape_disk_screen(std::span(*tape_disk_snapshot_->banks[5]).first(6912));
   }
   ui_->tape_disk_tool().open(view);
 }
 
 void App::save_tape_disk(bool insert) {
-  if (!tape_disk_plan_ || !tape_disk_plan_->standard) {
+  if (!tape_disk_snapshot_ && (!tape_disk_plan_ || !tape_disk_plan_->standard)) {
     return;
   }
   std::vector<std::uint8_t> image;
   try {
-    image = cores::zx::make_tape_disk(*tape_disk_plan_);
+    image = tape_disk_snapshot_ ? cores::zx::make_snapshot_disk(*tape_disk_snapshot_)
+                                : cores::zx::make_tape_disk(*tape_disk_plan_);
   } catch (const std::exception& e) {
     notify(std::string("Could not make the disk: ") + e.what());
     return;
@@ -2457,8 +2520,11 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
         open_states(options_.pause_screen == "states:save" ? StatesScreen::Mode::Save : StatesScreen::Mode::Load);
       } else if (options_.pause_screen == "media") {
         open_media();
-      } else if (options_.pause_screen == "tapedisk") {
+      } else if (options_.pause_screen == "tapedisk" || options_.pause_screen == "tapedisk:capture") {
         open_tape_disk_tool();
+        if (options_.pause_screen == "tapedisk:capture") {
+          capture_tape_disk();
+        }
       } else if (options_.pause_screen == "viewer") {
         update_artwork();
         open_box_art();

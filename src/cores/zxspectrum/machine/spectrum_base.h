@@ -135,6 +135,13 @@ public:
   // Loads a snapshot over a freshly reset machine. Throws std::runtime_error if this model cannot
   // run it (a 128K snapshot on a 48K).
   void apply_snapshot(const Snapshot& snapshot);
+  // A snapshot of the running machine, taken at the next instruction boundary (frames end inside
+  // instructions): request_capture() readies it - outside run_frame, where it can allocate - and
+  // the next opcode fetch fills it in. Nothing about the emulation changes, so it is not in the state.
+  void request_capture();
+  [[nodiscard]] std::optional<Snapshot> take_capture();  // once filled in (then cleared)
+  void capture_now(std::uint16_t pc);
+  bool capture_pending_ = false;
 
   void sync_state(emu::StateArchive& ar);
 
@@ -203,6 +210,8 @@ protected:
   std::unique_ptr<FloppyController> disk_;
 
 private:
+  std::optional<Snapshot> capture_;
+  bool capture_ready_ = false;
   friend class Datacorder;
   void execute_cycle();  // CPUMonitor.ExecuteCycle
   std::uint16_t busrq_address(std::uint16_t busrq) const;
@@ -235,6 +244,9 @@ inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) { return m->read_port
 inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) { m->write_port(a, v); }
 inline std::uint8_t CpuLink::FetchDB() { return m->push_bus(); }
 inline void CpuLink::OnExecFetch(std::uint16_t a) {
+  if (m->capture_pending_) [[unlikely]] {
+    m->capture_now(a);
+  }
   if (m->type() == MachineType::Pentagon128) {
     m->trap_trdos(a);
   }

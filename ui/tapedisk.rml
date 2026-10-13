@@ -33,6 +33,7 @@
       </div>
     </div>
     <div class="td-actions">
+      <div class="button" data-if="can_capture" data-event-click="capture()">Capture the game now</div>
       <div class="button" data-if="can_make" data-event-click="save(false)">Save disk…</div>
       <div class="button" data-if="can_make &amp;&amp; has_drive" data-event-click="save(true)">Save and insert</div>
       <div class="button secondary" data-event-click="close()">Close</div>

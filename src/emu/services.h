@@ -28,6 +28,7 @@ enum class ServiceId : std::uint32_t {
   OnScreenKeyboard = 9,
   DriveActivity = 10,
   DiskInfo = 11,
+  SnapshotExport = 12,
 };
 
 // ---- Memory domains ---------------------------------------------------------------------------
@@ -218,6 +219,22 @@ public:
   [[nodiscard]] virtual std::optional<Report> disk_report(int drive) const = 0;
   [[nodiscard]] virtual Live disk_live(int drive) const = 0;
   [[nodiscard]] virtual int disk_drives() const = 0;
+};
+
+// ---- Snapshot export ------------------------------------------------------------------------
+
+// The running machine as the system's own snapshot file (the ZX Spectrum's .z80), for tools that
+// rebuild a game from its memory (the tape-to-+3-disk tool). It is taken at the next instruction
+// boundary: request one, run a frame, then collect it. Emulation is unaffected.
+class SnapshotExport {
+public:
+  static constexpr ServiceId kId = ServiceId::SnapshotExport;
+  virtual ~SnapshotExport() = default;
+
+  [[nodiscard]] virtual std::string snapshot_extension() const = 0;  // "z80"
+  virtual void request_snapshot() = 0;
+  // The snapshot, once taken (and then forgotten); nullopt until then.
+  [[nodiscard]] virtual std::optional<std::vector<std::uint8_t>> take_snapshot() = 0;
 };
 
 // ---- On-screen keyboard ----------------------------------------------------------------------

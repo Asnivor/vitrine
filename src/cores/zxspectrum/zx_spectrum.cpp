@@ -186,7 +186,8 @@ class ZxSpectrum final : public Core,
                          private ExecHooks,
                          private OnScreenKeyboard,
                          private DriveActivity,
-                         private DiskInfo {
+                         private DiskInfo,
+                         private SnapshotExport {
 public:
   explicit ZxSpectrum(const CoreCreateParams& params) : controller_def_(make_controller(params.sync_settings)) {
     const auto& sync = params.sync_settings;
@@ -331,6 +332,7 @@ protected:
     case ServiceId::OnScreenKeyboard: return static_cast<OnScreenKeyboard*>(this);
     case ServiceId::DriveActivity: return static_cast<DriveActivity*>(this);
     case ServiceId::DiskInfo: return has_disk_ ? static_cast<DiskInfo*>(this) : nullptr;
+    case ServiceId::SnapshotExport: return static_cast<SnapshotExport*>(this);
     }
     return nullptr;
   }
@@ -747,6 +749,18 @@ private:
     const auto& d = machine_->disk()->drive();
     const bool plus3 = machine_->type() == MachineType::ZX128Plus3;
     return {{plus3 ? "3inch" : "3.5inch", d.motor_on, d.disk != nullptr, d.steps_taken, plus3 ? 12 : 6}};
+  }
+
+  // ---- SnapshotExport ----
+
+  [[nodiscard]] std::string snapshot_extension() const override { return "z80"; }
+  void request_snapshot() override { machine_->request_capture(); }
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> take_snapshot() override {
+    auto s = machine_->take_capture();
+    if (!s) {
+      return std::nullopt;
+    }
+    return zx::write_z80(*s);
   }
 
   // ---- DiskInfo ----

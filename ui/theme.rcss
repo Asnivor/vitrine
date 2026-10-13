@@ -1315,6 +1315,6 @@ body .dropdown-sheet {
 .td-file-disk { display: inline-block; width: 90dp; font-weight: 600; }
 .td-file-type { display: inline-block; width: 70dp; color: #8b95a7; }
 .td-listing { padding: 8dp; border-radius: 4dp; background-color: #0b0e14; border: 1dp #232a3a; }
-.td-line { font-size: 12dp; color: #dfe5ef; white-space: pre; }
+.td-line { font-size: 12dp; color: #dfe5ef; white-space: pre-wrap; }
 .td-actions { display: flex; margin-top: 14dp; }
 .td-actions .button { margin-right: 8dp; }

@@ -36,6 +36,10 @@ void put_name(std::uint8_t* at, const std::string& name) {
   }
 }
 
+// The sectors' order round the track: an interleave of 3, so that +3DOS, reading a sector at a time,
+// finds the next one coming up rather than just gone - a file loads in about half the time.
+constexpr std::array<int, 9> kOrder{1, 4, 7, 2, 5, 8, 3, 6, 9};
+
 // The extended .dsk image of 40 tracks of 9 x 512 (ids 1-9), from the disk's logical sectors.
 std::vector<std::uint8_t> to_edsk(const std::vector<std::array<std::uint8_t, kSectorBytes>>& sectors) {
   std::vector<std::uint8_t> out(256, 0);
@@ -62,14 +66,14 @@ std::vector<std::uint8_t> to_edsk(const std::vector<std::array<std::uint8_t, kSe
       auto* e = info.data() + 0x18 + s * 8;
       e[0] = static_cast<std::uint8_t>(t);
       e[1] = 0;
-      e[2] = static_cast<std::uint8_t>(s + 1);
+      e[2] = static_cast<std::uint8_t>(kOrder[static_cast<std::size_t>(s)]);
       e[3] = 2;
       e[6] = kSectorBytes & 0xFF;
       e[7] = kSectorBytes >> 8;
     }
     out.insert(out.end(), info.begin(), info.end());
     for (int s = 0; s < kSectors; ++s) {
-      const auto& d = sectors[static_cast<std::size_t>(t * kSectors + s)];
+      const auto& d = sectors[static_cast<std::size_t>(t * kSectors + kOrder[static_cast<std::size_t>(s)] - 1)];
       out.insert(out.end(), d.begin(), d.end());
     }
   }

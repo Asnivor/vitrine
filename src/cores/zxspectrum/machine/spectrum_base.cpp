@@ -7,6 +7,7 @@
 #include "cores/zxspectrum/machine/spectrum_base.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace vitrine::cores::zx {
 
@@ -444,6 +445,93 @@ void SpectrumBase::apply_snapshot(const Snapshot& s) {
   cpu_.SetIFF1(s.iff1);
   cpu_.SetIFF2(s.iff2);
   cpu_.SetInterruptMode(s.im > 2 ? 1 : s.im);
+}
+
+void SpectrumBase::request_capture() {
+  const auto t = config_.type;
+  Snapshot s;
+  switch (t) {
+  case MachineType::ZX16:
+  case MachineType::ZX48: s.machine = Snapshot::Machine::K48; break;
+  case MachineType::ZX128:
+  case MachineType::Pentagon128: s.machine = Snapshot::Machine::K128; break;
+  case MachineType::ZX128Plus2: s.machine = Snapshot::Machine::Plus2; break;
+  case MachineType::ZX128Plus2a: s.machine = Snapshot::Machine::Plus2a; break;
+  case MachineType::ZX128Plus3: s.machine = Snapshot::Machine::Plus3; break;
+  }
+  for (const int b : s.is_128() ? std::vector<int>{0, 1, 2, 3, 4, 5, 6, 7} : std::vector<int>{5, 2, 0}) {
+    s.banks[static_cast<std::size_t>(b)] = std::vector<std::uint8_t>(0x4000, 0);
+  }
+  if (ay_) {
+    s.ay_registers = std::array<std::uint8_t, 16>{};
+  }
+  capture_ = std::move(s);
+  capture_ready_ = false;
+  capture_pending_ = true;
+}
+
+std::optional<Snapshot> SpectrumBase::take_capture() {
+  if (!capture_ready_) {
+    return std::nullopt;
+  }
+  capture_ready_ = false;
+  return std::exchange(capture_, std::nullopt);
+}
+
+void SpectrumBase::capture_now(std::uint16_t pc) {
+  capture_pending_ = false;
+  if (!capture_) {
+    return;
+  }
+  auto& s = *capture_;
+  const auto t = config_.type;
+  const bool is48 = t == MachineType::ZX16 || t == MachineType::ZX48;
+  if (is48) {
+    // a 48K's RAM at &4000, &8000, &C000 is banks 5, 2, 0 in the 128's numbering
+    std::ranges::copy(ram[0], s.banks[5]->begin());
+    if (t == MachineType::ZX48) {
+      std::ranges::copy(ram[1], s.banks[2]->begin());
+      std::ranges::copy(ram[2], s.banks[0]->begin());
+    }
+  } else {
+    for (std::size_t b = 0; b < 8; ++b) {
+      std::ranges::copy(ram[b], s.banks[b]->begin());
+    }
+    s.port_7ffd = static_cast<std::uint8_t>(ram_paged | (shadow_paged ? 0x08 : 0) | (paging_disabled ? 0x20 : 0) |
+                                            ((t == MachineType::ZX128Plus2a || t == MachineType::ZX128Plus3)
+                                                 ? (rom_low ? 0x10 : 0)
+                                                 : (rom_paged != 0 ? 0x10 : 0)));
+    if (t == MachineType::ZX128Plus2a || t == MachineType::ZX128Plus3) {
+      s.port_1ffd = static_cast<std::uint8_t>(special_paging_mode ? (0x01 | (paging_configuration << 1))
+                                                                  : (rom_high ? 0x04 : 0x00));
+    }
+  }
+  if (ay_ && s.ay_registers) {
+    for (std::size_t r = 0; r < 16; ++r) {
+      (*s.ay_registers)[r] = static_cast<std::uint8_t>(ay_->registers()[r]);
+    }
+    s.ay_selected = static_cast<std::uint8_t>(ay_->selected_register());
+  }
+  s.border = static_cast<std::uint8_t>(ula_->border_color & 0x07);
+  s.af = cpu_.reg16(Cpu::F, Cpu::A);
+  s.bc = cpu_.reg16(Cpu::C, Cpu::B);
+  s.de = cpu_.reg16(Cpu::E, Cpu::D);
+  s.hl = cpu_.reg16(Cpu::L, Cpu::H);
+  s.af_ = cpu_.reg16(Cpu::F_s, Cpu::A_s);
+  s.bc_ = cpu_.reg16(Cpu::C_s, Cpu::B_s);
+  s.de_ = cpu_.reg16(Cpu::E_s, Cpu::D_s);
+  s.hl_ = cpu_.reg16(Cpu::L_s, Cpu::H_s);
+  s.ix = cpu_.reg16(Cpu::Ixl, Cpu::Ixh);
+  s.iy = cpu_.reg16(Cpu::Iyl, Cpu::Iyh);
+  s.sp = cpu_.reg16(Cpu::SPl, Cpu::SPh);
+  s.pc = pc;
+  s.i = static_cast<std::uint8_t>(cpu_.Regs[Cpu::I]);
+  s.r = static_cast<std::uint8_t>(cpu_.Regs[Cpu::R]);
+  // an EI just done: interrupts are on from the next instruction, as they will be after the restore
+  s.iff1 = cpu_.IFF1();
+  s.iff2 = cpu_.IFF2();
+  s.im = cpu_.InterruptMode();
+  capture_ready_ = true;
 }
 
 // ---- state ----
