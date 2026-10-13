@@ -31,6 +31,8 @@ add_executable(vitrine
   picture_viewer.cpp
   disk_panel.cpp
   disk_panel.h
+  tape_disk_tool.cpp
+  tape_disk_tool.h
   tape_panel.cpp
   tape_panel.h
   picture_viewer.h

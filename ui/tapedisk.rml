@@ -1,0 +1,42 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>Make a +3 disk</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<!-- The tape-to-+3-disk tool (frontend/tape_disk_tool), opened from the tape panel. -->
+<body id="tapedisk" data-model="tapedisk">
+  <div class="td-backdrop" data-event-click="close()"/>
+  <div class="td-window">
+    <div class="tape-top">
+      <div class="tape-head">
+        <div class="tape-kicker">Make a +3 disk</div>
+        <div class="tape-name">{{ tape }}</div>
+      </div>
+      <div class="tape-close" data-event-click="close()">×</div>
+    </div>
+    <div class="td-body">
+      <div class="td-left">
+        <img class="td-screen" data-if="screen != ''" data-attr-src="screen"/>
+        <div class="td-noscreen" data-if="screen == ''">No loading screen found on the tape</div>
+      </div>
+      <div class="td-right">
+        <div class="td-route" data-class-ok="can_make">{{ route }}</div>
+        <div class="td-note" data-for="n : notes">{{ n.text }}</div>
+        <div class="disk-section" data-if="files.size > 0">Files</div>
+        <div class="td-file" data-for="f : files" data-class-bad="f.bad">
+          <span class="td-file-tape">{{ f.tape_name }}</span><span class="td-arrow">→</span><span class="td-file-disk">{{ f.disk_name }}</span><span class="td-file-type">{{ f.type }}</span>{{ f.size }}
+        </div>
+        <div class="disk-section" data-if="listing.size > 0">The loader, DISK</div>
+        <div class="td-listing" data-if="listing.size > 0"><div class="td-line" data-for="l : listing">{{ l.text }}</div></div>
+      </div>
+    </div>
+    <div class="td-actions">
+      <div class="button" data-if="can_make" data-event-click="save(false)">Save disk…</div>
+      <div class="button" data-if="can_make &amp;&amp; has_drive" data-event-click="save(true)">Save and insert</div>
+      <div class="button secondary" data-event-click="close()">Close</div>
+    </div>
+  </div>
+</body>
+</rml>

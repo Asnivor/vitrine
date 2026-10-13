@@ -179,7 +179,10 @@ the loader again) and says which option it can offer.
      files, DISK, the loading screen, why a tape needs the snapshot route; the BASIC rewrite of
      `LOAD ""`/`MERGE ""` by type, with the listing) and `vitrine-cli tape-to-disk <tape> [out.dsk]`.
      Tested end to end: a synthetic tape converted boots on a +3 and runs; Rebelstar II too (local).
-   - 4b: the tool window, opened from the tape panel.
+   - **4b done 2026-10-13:** the tool window (`frontend/tape_disk_tool`, `ui/tapedisk.rml`), opened
+     from the tape panel's "Make +3 disk...": the loading screen (rendered from the tape's bytes), the
+     route and why, the files as they go on the disk, the rewritten DISK listing, Save disk... and
+     Save and insert (through the media path, so it joins Recent). Esc closes it.
    - 4c: the snapshot route (a Z80 restorer reading memory files through +3DOS).
    - 4d: multi-load.
 

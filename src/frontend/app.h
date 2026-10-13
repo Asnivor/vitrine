@@ -16,6 +16,7 @@
 #include "frontend/ui.h"
 #include "host/artwork/artwork_service.h"
 #include "host/avdump/av_dump.h"
+#include "cores/zxspectrum/tools/tape_to_disk.h"
 #include "host/config.h"
 #include "host/media/recent_media.h"
 #include "host/firmware/firmware_manager.h"
@@ -121,6 +122,8 @@ private:
   void update_keyboard();
   void update_tape_panel();
   void update_disk_panel();
+  void open_tape_disk_tool();
+  void save_tape_disk(bool insert);
   bool press_control(const std::string& name);
   void reset_machine(bool power);
   void keyboard_click(const std::string& control);
@@ -166,6 +169,10 @@ private:
   std::string tape_panel_name_;          // the tape it last listed
   std::size_t tape_panel_blocks_ = 0;
   int disk_panel_docked_ = 0;
+  std::optional<cores::zx::TapeToDiskPlan> tape_disk_plan_;  // the tool's, while it is open
+  std::string tape_disk_name_;
+  std::string tape_disk_source_;  // where the tape came from (the disk is saved beside it)
+  int tape_disk_screens_ = 0;
   std::string disk_panel_last_ = "right";
   std::vector<std::filesystem::path> pending_drops_;  // files of a drop still arriving (SDL_EVENT_DROP_*)
   std::vector<std::int16_t> mixed_audio_;  // a frame's audio with the drive sounds added

@@ -177,6 +177,7 @@ struct Ui::Impl {
   std::unique_ptr<PictureViewer> viewer;
   std::unique_ptr<TapePanel> tape;
   std::unique_ptr<DiskPanel> disk;
+  std::unique_ptr<TapeDiskTool> tape_disk;
 };
 
 Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& ui_dir, Callbacks callbacks)
@@ -456,6 +457,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.media = std::make_unique<MediaScreen>(s.context, ui_dir, s.callbacks.media);
   s.tape = std::make_unique<TapePanel>(s.context, ui_dir, s.callbacks.tape);
   s.disk = std::make_unique<DiskPanel>(s.context, ui_dir, s.callbacks.disk);
+  s.tape_disk = std::make_unique<TapeDiskTool>(s.context, ui_dir, s.callbacks.tape_disk);
   s.viewer = std::make_unique<PictureViewer>(s.context, window, ui_dir, [&s] {
     if (s.callbacks.viewer_closed) {
       s.callbacks.viewer_closed();
@@ -494,6 +496,9 @@ void Ui::update() {
   }
   if (s.disk->visible()) {
     s.disk->raise();
+  }
+  if (s.tape_disk->is_open()) {
+    s.tape_disk->raise();  // a window over the panels
   }
   // The menu bar stays in front of the screens it opens, which drop down from their item.
   if (s.menubar != nullptr && s.menubar->IsVisible()) {
@@ -548,6 +553,8 @@ PictureViewer& Ui::viewer() { return *impl_->viewer; }
 TapePanel& Ui::tape_panel() { return *impl_->tape; }
 
 DiskPanel& Ui::disk_panel() { return *impl_->disk; }
+
+TapeDiskTool& Ui::tape_disk_tool() { return *impl_->tape_disk; }
 
 bool Ui::sub_screen_open() const {
   return impl_->settings->is_open() || impl_->states->is_open() || impl_->media->is_open();

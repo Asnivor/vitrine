@@ -1290,3 +1290,31 @@ body .dropdown-sheet {
 .disk-file.hidden { color: #7f8aa0; }
 .disk-file-name { display: inline-block; width: 110dp; }
 .disk-file-size { display: inline-block; width: 52dp; color: #6f7a90; }
+
+/* ---- the tape-to-+3-disk tool (tapedisk.rml) ---------------------------------------------------- */
+
+.td-backdrop { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background-color: #05070bb0; }
+.td-window {
+  position: absolute; left: 50%; top: 50%; width: 820dp; margin-left: -410dp; margin-top: -300dp;
+  max-height: 600dp; box-sizing: border-box; padding: 16dp 18dp 14dp 18dp; overflow-y: auto;
+  border-radius: 12dp; background-color: #121620; border: 1dp #283044;
+}
+.td-body { display: flex; margin-top: 12dp; }
+.td-left { width: 300dp; flex: 0 0 300dp; }
+.td-right { flex: 1; margin-left: 18dp; }
+.td-screen { width: 288dp; height: 216dp; border: 1dp #283044; }
+.td-noscreen { width: 288dp; height: 216dp; padding-top: 96dp; box-sizing: border-box; text-align: center;
+  font-size: 12dp; color: #6f7a90; border: 1dp #283044; border-radius: 4dp; }
+.td-route { font-size: 14dp; font-weight: 600; color: #ffc56b; }
+.td-route.ok { color: #5fdf7f; }
+.td-note { margin-top: 6dp; font-size: 12dp; color: #9aa3b5; }
+.td-file { font-size: 12dp; color: #c9d1e0; padding: 1dp 0; }
+.td-file.bad { color: #ff8a7a; }
+.td-file-tape { display: inline-block; width: 100dp; }
+.td-arrow { display: inline-block; width: 20dp; color: #6f7a90; }
+.td-file-disk { display: inline-block; width: 90dp; font-weight: 600; }
+.td-file-type { display: inline-block; width: 70dp; color: #8b95a7; }
+.td-listing { padding: 8dp; border-radius: 4dp; background-color: #0b0e14; border: 1dp #232a3a; }
+.td-line { font-size: 12dp; color: #dfe5ef; white-space: pre; }
+.td-actions { display: flex; margin-top: 14dp; }
+.td-actions .button { margin-right: 8dp; }

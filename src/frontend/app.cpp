@@ -6,6 +6,7 @@
 #include "common/md5.h"
 #include "common/version.h"
 #include "cores/registry.h"
+#include "cores/zxspectrum/tools/tape_to_disk.h"
 #include "host/media/media_files.h"
 #include "host/media/media_set.h"
 #include "host/media/recent_media.h"
@@ -526,7 +527,7 @@ App::App(Options options)
                                        }
                                      },
                                      [this](const std::string& action) { tape_action(action, false); },
-                                     [this] { notify("Making a +3 disk from a tape is the next tool to come"); },
+                                     [this] { open_tape_disk_tool(); },
                                      [this] {
                                        const auto& now = view_settings_.get_string("tape_panel");
                                        if (now != "off") {
@@ -543,6 +544,10 @@ App::App(Options options)
                                        }
                                        view_settings_.set("disk_panel", std::string("off"));
                                      },
+                                 },
+                                 TapeDiskTool::Callbacks{
+                                     [this](bool insert) { save_tape_disk(insert); },
+                                     [this] { tape_disk_plan_.reset(); },
                                  },
                              });
   SDL_ShowWindow(window_);
@@ -718,6 +723,10 @@ void App::handle_event(SDL_Event& event) {
     }
     if (state_ == State::Launcher && ui_->firmware_open()) {
       ui_->hide_firmware();
+      return;
+    }
+    if (ui_->tape_disk_tool().is_open()) {
+      ui_->tape_disk_tool().close();
       return;
     }
     if (ui_->sub_screen_open()) {
@@ -1535,6 +1544,91 @@ void App::update_tape_panel() {
   panel.set_position(deck->current_block(), deck->playing(), deck->position_seconds(), deck->length_seconds());
   panel.show(where == "left" ? TapePanel::Placement::Left : where == "right" ? TapePanel::Placement::Right
                                                                              : TapePanel::Placement::Floating);
+}
+
+// The tape-to-+3-disk tool, for the tape that is in (the tape panel's "Make +3 disk...").
+void App::open_tape_disk_tool() {
+  const auto* deck = session_ ? session_->core().service<emu::TapeDeckStatus>() : nullptr;
+  const auto* tape = deck != nullptr ? session_->current_media(deck->media_slot()) : nullptr;
+  if (tape == nullptr) {
+    notify("Insert a tape first");
+    return;
+  }
+  tape_disk_plan_ = cores::zx::plan_tape_to_disk(tape->image);
+  tape_disk_name_ = tape->name;
+  tape_disk_source_ = tape->path;
+  const auto& plan = *tape_disk_plan_;
+  TapeDiskTool::View view;
+  view.tape = tape->name;
+  view.can_make = plan.standard;
+  view.route = plan.standard ? "A file copy: every file loads through the ROM"
+                             : "This tape needs the snapshot route (coming next): its loader is its own";
+  view.notes = plan.notes;
+  view.listing = plan.listing;
+  auto* bay = session_->core().service<emu::MediaBay>();
+  view.has_drive = bay != nullptr && std::ranges::any_of(bay->slots(), [](const emu::MediaSlot& s) {
+                     return std::ranges::find(s.extensions, std::string("dsk")) != s.extensions.end();
+                   });
+  static constexpr const char* kTypes[] = {"BASIC", "Number array", "Character array", "CODE"};
+  for (const auto& f : plan.files) {
+    view.files.push_back({f.tape_name, f.disk_name, kTypes[static_cast<int>(f.type)],
+                          std::to_string(f.data.size()), !f.checksum_ok});
+  }
+  // the loading screen as a picture (a new name each time: the UI caches pictures by name)
+  if (plan.screen) {
+    const auto pixels = cores::zx::render_screen(plan.files[static_cast<std::size_t>(*plan.screen)].data);
+    const emu::VideoView v{pixels.data(), 256, 192, 256, 256, 192};
+    const auto png = host::encode_png(v);
+    const auto dir = data_dir("paths/cache", "cache");
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);
+    view.screen = dir / ("tape-screen-" + std::to_string(++tape_disk_screens_) + ".png");
+    std::ofstream out(view.screen, std::ios::binary);
+    out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+    if (!out) {
+      view.screen.clear();
+    }
+  }
+  ui_->tape_disk_tool().open(view);
+}
+
+void App::save_tape_disk(bool insert) {
+  if (!tape_disk_plan_ || !tape_disk_plan_->standard) {
+    return;
+  }
+  std::vector<std::uint8_t> image;
+  try {
+    image = cores::zx::make_tape_disk(*tape_disk_plan_);
+  } catch (const std::exception& e) {
+    notify(std::string("Could not make the disk: ") + e.what());
+    return;
+  }
+  // beside the tape, named after it
+  auto start = path_from_utf8(tape_disk_source_.c_str());
+  start = start.has_parent_path() ? start.parent_path() / path_from_utf8(tape_disk_name_.c_str()).stem()
+                                  : data_dir("paths/media", "media") / path_from_utf8(tape_disk_name_.c_str()).stem();
+  start += ".dsk";
+  dialogs_->save({{"+3 disk", "dsk"}}, start, [this, image = std::move(image), insert](std::filesystem::path path) {
+    if (path.extension().empty()) {
+      path += ".dsk";
+    }
+    std::ofstream out(path, std::ios::binary);
+    out.write(reinterpret_cast<const char*>(image.data()), static_cast<std::streamsize>(image.size()));
+    if (!out) {
+      notify("Could not write " + path.filename().string());
+      return;
+    }
+    out.close();
+    notify("Saved " + path.filename().string());
+    if (insert) {
+      if (auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr) {
+        if (const auto slot = host::media_slot_for(path, *bay)) {
+          insert_media_files(*slot, {path});
+        }
+      }
+      ui_->tape_disk_tool().close();
+    }
+  });
 }
 
 // The disk panel (View > Disk panel): the report when the disk changes, the head every frame.
@@ -2363,6 +2457,8 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
         open_states(options_.pause_screen == "states:save" ? StatesScreen::Mode::Save : StatesScreen::Mode::Load);
       } else if (options_.pause_screen == "media") {
         open_media();
+      } else if (options_.pause_screen == "tapedisk") {
+        open_tape_disk_tool();
       } else if (options_.pause_screen == "viewer") {
         update_artwork();
         open_box_art();
