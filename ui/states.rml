@@ -6,8 +6,8 @@
   <link type="text/rcss" href="theme.rcss"/>
 </head>
 <body id="states" data-model="states">
-  <div class="scrim"/>
-  <div class="states-sheet">
+  <div class="scrim" data-event-click="back()"/>
+  <div class="states-sheet dropdown-sheet" id="sheet">
     <div class="states-head">
       <div>
         <div class="sheet-title">{{ title }}</div>

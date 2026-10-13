@@ -6,8 +6,8 @@
   <link type="text/rcss" href="theme.rcss"/>
 </head>
 <body id="media" data-model="media">
-  <div class="scrim"/>
-  <div class="media-sheet">
+  <div class="scrim" data-event-click="back()"/>
+  <div class="media-sheet dropdown-sheet" id="sheet">
     <div class="states-head">
       <div>
         <div class="sheet-title">Media</div>

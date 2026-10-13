@@ -94,4 +94,6 @@ void StatesScreen::close() { impl_->document->Hide(); }
 
 bool StatesScreen::is_open() const { return impl_->document->IsVisible(); }
 
+Rml::ElementDocument* StatesScreen::document() const { return impl_->document; }
+
 } // namespace vitrine::frontend

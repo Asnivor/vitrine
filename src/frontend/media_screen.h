@@ -11,6 +11,7 @@
 
 namespace Rml {
 class Context;
+class ElementDocument;
 }
 
 namespace vitrine::frontend {
@@ -54,6 +55,8 @@ public:
   void open(std::vector<Slot> slots, Tape tape);
   void close();
   [[nodiscard]] bool is_open() const;
+  // The document, for the menu bar to place it as a dropdown.
+  [[nodiscard]] Rml::ElementDocument* document() const;
 
 private:
   struct Impl;

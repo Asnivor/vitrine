@@ -303,6 +303,7 @@ body {
 }
 .mb-item:hover, .mb-item.active { background-color: #1d2536; color: #ffffff; }
 .mb-resume { color: #5fdf7f; }
+.mb-pause { color: #ffd166; }
 .mb-label { display: inline; }
 .mb-drop {
   position: absolute;
@@ -317,8 +318,7 @@ body {
 }
 .mb-drop .item { padding: 9dp 12dp; font-size: 13dp; }
 
-/* the screens opened from the bar centre below it */
-#settings, #states, #media { padding-top: 52dp; box-sizing: border-box; }
+
 
 /* ---- HUD ------------------------------------------------------------------------------------ */
 
@@ -944,3 +944,22 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   border-radius: 4dp;
   background-color: #5fdf7f;
 }
+
+/* ---- dropdowns: last, so they win over each screen's own sheet rules ------------------------ */
+
+/* the screens opened from the bar drop down from their item (Ui::update places them) */
+body#settings, body#states, body#media { display: block; }
+@keyframes drop-in {
+  from { opacity: 0; transform: translateY(-8dp); }
+  to   { opacity: 1; transform: translateY(0dp); }
+}
+body .dropdown-sheet {
+  position: absolute;
+  top: 44dp;
+  left: 0;
+  max-width: none;
+  border-top: none;
+  border-radius: 0 0 16dp 16dp;
+  animation: 0.15s cubic-out drop-in;
+}
+.paused-card.hidden { display: none; }

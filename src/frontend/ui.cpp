@@ -10,6 +10,7 @@
 #include <RmlUi_Platform_SDL.h>
 #include <RmlUi_Renderer_SDL_GPU.h>
 
+#include <algorithm>
 #include <stdexcept>
 #include <vector>
 
@@ -78,6 +79,9 @@ struct Ui::Impl {
   Rml::ElementDocument* hud = nullptr;
   Rml::ElementDocument* menubar = nullptr;
   Rml::String dropdown;  // the menu bar's open dropdown, or empty
+  Rml::String anchor;    // the bar item the open screen drops down from ("media", "settings"...)
+  bool paused = false;   // the bar's first item: Resume (paused) or Pause (running)
+  bool bar_peek = false; // shown while running because the mouse moved
 
   // data models
   std::vector<CoreCard> cards;
@@ -242,56 +246,56 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("movie_active", &s.movie_active);
     ctor.Bind("video_active", &s.video_active);
     ctor.Bind("dropdown", &s.dropdown);
+    ctor.Bind("paused", &s.paused);
+    ctor.Bind("anchor", &s.anchor);
+    // A bar action pauses first (the bar shows while running when the mouse moves). `anchor` names
+    // the bar item a screen drops down from.
+    const auto bind = [&ctor, &s](const char* name, const char* anchor, std::function<void()> action) {
+      ctor.BindEventCallback(name, [&s, anchor, action = std::move(action)](Rml::DataModelHandle, Rml::Event&,
+                                                                             const Rml::VariantList&) {
+        if (!s.paused) {
+          s.callbacks.open_menu();
+        }
+        // one dropdown at a time: the action reopens what it needs
+        s.settings->close();
+        s.states->close();
+        s.media->close();
+        if (anchor != nullptr) {
+          s.anchor = anchor;
+          s.overlay_model.DirtyVariable("anchor");
+        }
+        action();
+      });
+    };
     ctor.BindEventCallback("toggle", [&s](Rml::DataModelHandle model, Rml::Event&, const Rml::VariantList& args) {
       if (!args.empty()) {
+        if (!s.paused) {
+          s.callbacks.open_menu();
+        }
         const auto name = args[0].Get<Rml::String>();
         s.dropdown = s.dropdown == name ? Rml::String() : name;
         model.DirtyVariable("dropdown");
       }
     });
-    ctor.BindEventCallback("debug", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-      s.callbacks.toggle_debug();
-    });
-    ctor.BindEventCallback("record_video", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-      s.callbacks.record_video();
-    });
-    ctor.BindEventCallback("stop_video", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-      s.callbacks.stop_video();
-    });
-    ctor.BindEventCallback("media", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-      s.callbacks.open_media();
-    });
-    ctor.BindEventCallback("record_power_on", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-      s.callbacks.record_movie(true);
-    });
-    ctor.BindEventCallback("record_here", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-      s.callbacks.record_movie(false);
-    });
-    ctor.BindEventCallback("play_movie", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-      s.callbacks.play_movie();
-    });
-    ctor.BindEventCallback("stop_movie", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-      s.callbacks.stop_movie();
-    });
     ctor.BindEventCallback("resume", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.resume(); });
-    ctor.BindEventCallback("reset", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.reset(); });
-    ctor.BindEventCallback("power_cycle",
-                           [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.power_cycle(); });
-    ctor.BindEventCallback("launcher",
-                           [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.quit_to_launcher(); });
-    ctor.BindEventCallback("quit", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.quit(); });
-    ctor.BindEventCallback("settings",
-                           [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.open_settings(); });
-    ctor.BindEventCallback("view",
-                           [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.open_view(); });
-    ctor.BindEventCallback("speed",
-                           [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.open_speed(); });
-    ctor.BindEventCallback("save_state", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-      s.callbacks.open_states(StatesScreen::Mode::Save);
-    });
-    ctor.BindEventCallback("load_state", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-      s.callbacks.open_states(StatesScreen::Mode::Load);
-    });
+    ctor.BindEventCallback("pause", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.open_menu(); });
+    bind("debug", nullptr, [&s] { s.callbacks.toggle_debug(); });
+    bind("record_video", nullptr, [&s] { s.callbacks.record_video(); });
+    bind("stop_video", nullptr, [&s] { s.callbacks.stop_video(); });
+    bind("media", "media", [&s] { s.callbacks.open_media(); });
+    bind("record_power_on", nullptr, [&s] { s.callbacks.record_movie(true); });
+    bind("record_here", nullptr, [&s] { s.callbacks.record_movie(false); });
+    bind("play_movie", nullptr, [&s] { s.callbacks.play_movie(); });
+    bind("stop_movie", nullptr, [&s] { s.callbacks.stop_movie(); });
+    bind("reset", nullptr, [&s] { s.callbacks.reset(); });
+    bind("power_cycle", nullptr, [&s] { s.callbacks.power_cycle(); });
+    bind("launcher", nullptr, [&s] { s.callbacks.quit_to_launcher(); });
+    bind("quit", nullptr, [&s] { s.callbacks.quit(); });
+    bind("settings", "settings", [&s] { s.callbacks.open_settings(); });
+    bind("view", "view", [&s] { s.callbacks.open_view(); });
+    bind("speed", "speed", [&s] { s.callbacks.open_speed(); });
+    bind("save_state", "states", [&s] { s.callbacks.open_states(StatesScreen::Mode::Save); });
+    bind("load_state", "states", [&s] { s.callbacks.open_states(StatesScreen::Mode::Load); });
     s.overlay_model = ctor.GetModelHandle();
   }
 
@@ -378,9 +382,21 @@ void Ui::process_event(SDL_Event& event) { RmlSDL::InputEventHandler(impl_->cont
 
 void Ui::update() {
   auto& s = *impl_;
-  // The menu bar stays in front of the screens it opens (settings, states, media).
+  // While running, the bar hides a few seconds after the mouse stops, unless the pointer is on it.
+  if (s.bar_peek) {
+    const auto* hover = s.context->GetHoverElement();
+    const bool over = hover != nullptr && hover->GetOwnerDocument() == s.menubar;
+    if (over) {
+      s.menu_button_until = SDL_GetTicks() + kMenuButtonMilliseconds;
+    } else if (SDL_GetTicks() >= s.menu_button_until && s.dropdown.empty()) {
+      s.bar_peek = false;
+      s.menubar->Hide();
+    }
+  }
+  // The menu bar stays in front of the screens it opens, which drop down from their item.
   if (s.menubar != nullptr && s.menubar->IsVisible()) {
     s.menubar->PullToFront();
+    place_dropdowns();
   }
   if (s.toast_visible && SDL_GetTicks() >= s.toast_until) {
     s.toast_visible = false;
@@ -609,12 +625,56 @@ void Ui::set_menu_key(const std::string& key) {
   s.hud_model.DirtyVariable("menu_key");
 }
 
+// While running, the mouse moving brings the menu bar down for a few seconds.
+// Each open screen hangs from its bar item: left-aligned under it, kept inside the window, and no
+// taller than the room below the bar.
+void Ui::place_dropdowns() {
+  auto& s = *impl_;
+  const auto size = s.context->GetDimensions();
+  const float dp = s.context->GetDensityIndependentPixelRatio();
+  const float top = 44.0f * dp;
+  const float margin = 10.0f * dp;
+  const struct {
+    Rml::ElementDocument* doc;
+    const char* fallback;  // when opened without the bar (a hotkey)
+    float height_dp;       // a fixed height, or 0 to size to the content
+  } screens[] = {{s.settings->document(), "settings", 720.0f}, {s.states->document(), "states", 0.0f},
+                 {s.media->document(), "media", 0.0f}};
+  bool any = false;
+  for (const auto& screen : screens) {
+    if (screen.doc == nullptr || !screen.doc->IsVisible()) {
+      continue;
+    }
+    any = true;
+    Rml::Element* sheet = screen.doc->GetElementById("sheet");
+    if (sheet == nullptr) {
+      continue;
+    }
+    const Rml::String id = "mb-" + (s.anchor.empty() ? Rml::String(screen.fallback) : s.anchor);
+    Rml::Element* item = s.menubar->GetElementById(id);
+    const float width = sheet->GetOffsetWidth();
+    float left = item != nullptr ? item->GetAbsoluteLeft() : margin;
+    left = std::max(margin, std::min(left, static_cast<float>(size.x) - width - margin));
+    sheet->SetProperty("left", Rml::CreateString("%.1fpx", left));
+    const float room = static_cast<float>(size.y) - top - margin;
+    if (screen.height_dp > 0) {
+      sheet->SetProperty("height", Rml::CreateString("%.1fpx", std::min(screen.height_dp * dp, room)));
+    } else {
+      sheet->SetProperty("max-height", Rml::CreateString("%.1fpx", room));
+    }
+  }
+  // the Paused card would show beside a dropdown
+  if (Rml::Element* card = s.overlay->GetElementById("panel")) {
+    card->SetClass("hidden", any);
+  }
+}
+
 void Ui::reveal_menu_button() {
   auto& s = *impl_;
   s.menu_button_until = SDL_GetTicks() + kMenuButtonMilliseconds;
-  if (!s.menu_button_visible) {
-    s.menu_button_visible = true;
-    s.hud_model.DirtyVariable("menu_button_visible");
+  if (!s.paused && !s.menubar->IsVisible() && !s.launcher->IsVisible()) {
+    s.bar_peek = true;
+    s.menubar->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
   }
 }
 
@@ -667,6 +727,7 @@ void Ui::show(Screen screen) {
     s.media->close();
     s.overlay->Hide();
     s.menubar->Hide();
+    s.bar_peek = false;
     s.launcher->Show();
     s.hud->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
     s.hud->PullToFront();
@@ -678,6 +739,11 @@ void Ui::show(Screen screen) {
     s.launcher->Hide();
     s.overlay->Hide();
     s.menubar->Hide();
+    s.bar_peek = false;
+    s.paused = false;
+    s.anchor.clear();
+    s.overlay_model.DirtyVariable("paused");
+    s.overlay_model.DirtyVariable("anchor");
     s.hud->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
     s.hud->PullToFront();
     break;
@@ -691,6 +757,11 @@ void Ui::show(Screen screen) {
     s.hud_model.DirtyVariable("toast_visible");
     s.dropdown.clear();
     s.overlay_model.DirtyVariable("dropdown");
+    s.bar_peek = false;
+    s.paused = true;
+    s.anchor.clear();
+    s.overlay_model.DirtyVariable("paused");
+    s.overlay_model.DirtyVariable("anchor");
     // Not modal: the bar, in its own document, must take clicks over every screen it opens.
     s.overlay->Show(Rml::ModalFlag::None);
     s.menubar->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);

@@ -6,7 +6,6 @@
   <link type="text/rcss" href="theme.rcss"/>
 </head>
 <body id="hud" data-model="hud">
-  <div class="menu-button" data-class-visible="menu_button_visible" data-event-click="open_menu()">☰  Menu</div>
   <div class="toast" data-class-visible="toast_visible">
     <span class="toast-core">{{ core }}</span><span class="kbd">{{ menu_key }}</span>menu
   </div>

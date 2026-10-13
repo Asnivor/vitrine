@@ -128,6 +128,7 @@ public:
   void set_status(const std::string& text);
 
 private:
+  void place_dropdowns();
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };

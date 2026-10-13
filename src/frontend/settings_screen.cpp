@@ -306,4 +306,6 @@ void SettingsScreen::set_binding(const std::string& page, const std::string& nam
 
 void SettingsScreen::cancel_capture() { impl_->rebuild(); }
 
+Rml::ElementDocument* SettingsScreen::document() const { return impl_->document; }
+
 } // namespace vitrine::frontend

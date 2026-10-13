@@ -13,6 +13,7 @@
 
 namespace Rml {
 class Context;
+class ElementDocument;
 }
 
 namespace vitrine::frontend {
@@ -57,6 +58,8 @@ public:
   void close();
   void select_tab(int index);
   [[nodiscard]] bool is_open() const;
+  // The document, for the menu bar to place it as a dropdown.
+  [[nodiscard]] Rml::ElementDocument* document() const;
 
   // After a capture: shows the new binding (empty = unbound) and leaves capture mode.
   void set_binding(const std::string& page, const std::string& name, const std::string& binding);

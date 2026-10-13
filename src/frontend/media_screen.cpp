@@ -158,4 +158,6 @@ void MediaScreen::close() { impl_->document->Hide(); }
 
 bool MediaScreen::is_open() const { return impl_->document->IsVisible(); }
 
+Rml::ElementDocument* MediaScreen::document() const { return impl_->document; }
+
 } // namespace vitrine::frontend
