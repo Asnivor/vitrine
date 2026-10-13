@@ -1193,3 +1193,8 @@ body .dropdown-sheet {
 .bz.centred { text-align: center; }
 .bz.logo { font-family: Inter; font-weight: 700; }
 .bz.boxed { border: 1.5px #e8e8e8; padding: 0 0.25em; }
+.bz.tv-logo { font-family: "Krona One"; font-weight: 400; }
+.bz.monitor-logo { font-family: Anton; font-weight: 400; }
+/* in outline: the outline effect paints a thickened copy of each letter behind it, so the letters are
+   filled with the badge's own colour (bezel.h) and the white edge reads as an outline */
+.bz.monitor-logo.outline { font-effect: outline(1.5px #f2f2f2); }

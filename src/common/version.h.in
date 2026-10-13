@@ -10,5 +10,7 @@ inline constexpr int kMajor = @PROJECT_VERSION_MAJOR@;
 inline constexpr int kMinor = @PROJECT_VERSION_MINOR@;
 inline constexpr int kPatch = @PROJECT_VERSION_PATCH@;
 inline constexpr const char* kString = "@PROJECT_VERSION@";
+// Which build this is, as CI stamps it ("dev-20261013-1a2b3c4d5"); empty in a local build.
+inline constexpr const char* kBuild = "@VITRINE_BUILD_ID@";
 
 } // namespace vitrine::version

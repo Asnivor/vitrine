@@ -21,6 +21,8 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 | Component | Upstream | Licence | Files in Vitrine |
 |---|---|---|---|
 | Inter typeface (Regular, Medium, SemiBold, Bold, Display Bold) | Inter 4.1 (github.com/rsms/inter, release `v4.1`) | SIL Open Font License 1.1 (`ui/fonts/inter/OFL.txt`) | `ui/fonts/inter/*.ttf` |
+| Anton typeface (Regular), unmodified: the bezels' monitor lettering | google/fonts `ofl/anton` (Copyright 2020 The Anton Project Authors) | SIL Open Font License 1.1 (`ui/fonts/anton/OFL.txt`) | `ui/fonts/anton/Anton-Regular.ttf` |
+| Krona One typeface (Regular), unmodified: the bezels' TV lettering | google/fonts `ofl/kronaone` (Copyright (c) 2011 Sorkin Type Co; Reserved Font Names "Krona", "Krona One") | SIL Open Font License 1.1 (`ui/fonts/kronaone/OFL.txt`) | `ui/fonts/kronaone/KronaOne-Regular.ttf` |
 | Drive sounds of a 3" drive (motor start, loop and stop; head step), cut from "CPC6128 loading Turbo Esprit from floppy disk" | Wikimedia Commons, by Morn (commons.wikimedia.org/wiki/File:CPC6128_loading_Turbo_Esprit_from_floppy_disk.flac) | CC BY-SA 4.0 (`sounds/README.md`) | `sounds/3inch/*.wav` |
 
 ## Libraries linked via vcpkg (`vcpkg.json`)

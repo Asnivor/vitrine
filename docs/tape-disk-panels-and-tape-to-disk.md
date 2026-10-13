@@ -1,0 +1,171 @@
+# Tape and disk panels, and a tape-to-+3-disk utility
+
+**Status:** design, 2026-10-13. Not started. Requested by the user:
+1. a tape transport panel that can stay open while the machine runs, with program and block
+   information, and jumps to another program or block on the same tape (other emulators have this);
+2. a read-only disk information panel: the disk's structure, its catalogue, detected protections;
+3. a utility that takes a Spectrum tape and walks the user through making a bootable +3 `.dsk`.
+
+All three must be reachable headlessly (CLAUDE.md: every GUI feature goes through `host::Session`),
+and anything that changes the machine must be deterministic and logged in movies.
+
+---
+
+## 1. Tape transport panel
+
+### What it shows
+
+A panel docked beside the picture (left or right, like the on-screen keyboard; or floating),
+**non-modal**: the machine keeps running and the keyboard stays the machine's. Shift+F-key toggles
+it; View has a setting for where it docks.
+
+- **The tape as programs, not just blocks.** Standard ROM headers name what follows:
+  `Program: "ROBOCOP"`, `Bytes: "SCREEN"` (6912 bytes at 16384 is shown as the loading screen),
+  `Bytes: "CODE" 24000,32768`. The panel groups each header with its data block and folds turbo
+  and custom blocks under the program they follow. TZX group, text-description, message and
+  archive-info blocks give names where the tape has them; PZX and CSW have fewer.
+- **Each block's detail on request:** TZX block type and ID, length, pilot/sync/bit timings (turbo
+  and custom loaders show up here), pause after, checksum good or bad.
+- **Where the tape is:** the current block highlighted, a progress bar within it, the counter and
+  the elapsed / total time (`TapeDeck::elapsed_tstates` is already exact), and the datacorder's
+  reels if wanted.
+- **The loading screen**, once it has loaded (see 3a), as a thumbnail at the top.
+
+### What it does
+
+Play, stop, rewind; **jump to a program** (the header block) or **to any block**; next / previous
+program. "Jump" is what other emulators call it: the tape winds to that block, as it would by hand.
+
+### Determinism
+
+The tape's position is machine state, so a jump must be **input**, logged by movies and replayed
+exactly. Today only Next/Previous Tape Block are controls. Two ways:
+- **A media event** (preferred): `Media.txt` gains `tape-seek <slot> <block>`, applied by the Session
+  at the frame it happened, like `select`. One event per jump, whatever the distance. The core gets
+  `TapeDeck::seek(block)` behind the MediaBay service.
+- Or pressing Next/Previous N times over N frames (works with old movies, but slow and noisy).
+
+A savestate already holds the tape position, so loading one restores where the tape was.
+
+### Headless
+
+`host::Session::tape_seek(slot, block)`; the automation API gets `tape.blocks()`,
+`tape.position()`, `tape.seek(n)`, `tape.play()`, `tape.stop()` (Lua `tape.*`, remote methods).
+A new core service `TapeInfo` returns the block list with types, names, timings and groupings, so
+the frontend only draws.
+
+---
+
+## 2. Disk information panel (read-only)
+
+The same docking, non-modal. For the disk in each drive:
+- **Format and geometry:** the file format (EDSK, IPF, SCP...), sides, tracks, and per track the
+  sectors with their IDs (C/H/R/N), sizes, gaps; flagged: deleted data marks, CRC errors, weak or
+  fuzzy sectors, unformatted or long tracks, non-standard IDs. A grid of tracks coloured by state
+  reads at a glance; clicking a track lists its sectors.
+- **Catalogue:** the +3DOS directory (file names, sizes, +3DOS headers: BASIC with autostart line,
+  CODE with load address), or the TR-DOS catalogue on the Pentagon. CP/M-style user areas shown.
+- **Protection:** the scheme detected, ported from BizHawk's `Floppy/DiskProtection.cs` (Speedlock,
+  Alkatraz, Paul Owens, Hexagon, Opera Soft, Long Track, Shadow of the Beast, Rainbow Arts, KBI,
+  DiscLoc, WRM, Exopal, Armourloc, Rubi, PMS, Latis, Micro Key System and others), with what
+  makes it so (the track and the fingerprint). Report only: the flux model already reproduces the
+  protections. **Pull this in first** (the backlog's DiskProtection item), with BizHawk's tests.
+- **Live:** the head's track, motor, and the last command (read sector 0-2-1-2...), as the drive
+  light and drive sounds already know.
+
+Nothing here changes the machine. Headless: a core service `DiskInfo` (geometry, sector table,
+catalogue, protection), and `vitrine-cli disk-info <file>` printing the same for a file.
+
+---
+
+## 3. Tape to +3 disk
+
+A guided utility (a wizard in the GUI, and `vitrine-cli tape-to-disk <tape> <out.dsk>` for the
+parts that need no decisions) that makes a `.dsk` a +3 boots from its Loader menu.
+
+### How a +3 boots a disk
+
+The +3's Loader runs the BASIC program called `DISK` on drive A. So the disk gets a `DISK` BASIC
+program that loads and runs the rest, and the files it needs, each with a +3DOS header. Vitrine
+writes the disk itself: a standard +3 format (40 tracks, 9 x 512-byte sectors, +3DOS directory),
+built by a small `devices/storage/floppy/filesystems/plus3dos` writer, and saved as EDSK.
+
+### a) The loading screen
+
+- **Standard tapes:** a `Bytes` header for 6912 bytes at 16384 is the screen; show it at once.
+- **Protected tapes:** the screen arrives through the custom loader, so run the tape in a hidden
+  machine and watch screen memory: when the 6912 bytes stop changing for a while during loading,
+  that is the screen. Show it in the wizard; put it on the disk as `SCREEN$` loaded first, so the
+  disk shows it while it loads, as the tape did.
+
+### b) Standard and protected loaders
+
+Two routes, chosen per tape (the wizard detects which applies and says why):
+
+1. **File copy (standard ROM loaders).** The tape's blocks are ordinary headers and data. The
+   wizard copies each to a +3DOS file and writes a `DISK` program that mirrors the tape's own BASIC:
+   `LOAD "name" SCREEN$`, `LOAD "name" CODE`, `RANDOMIZE USR` the same way, with the tape loads
+   turned into disk loads (`LOAD "..."` reads drive A on a +3 by default). Where the tape's BASIC is
+   simple, it is rewritten automatically and shown for the user to check; where it isn't, they edit
+   it in the wizard. Small, clean, and the game runs from the real code.
+2. **Snapshot (custom and protected loaders: Speedlock, Alkatraz, Bleepload...).** Copying blocks is
+   useless when the loader decodes them itself. Instead the tape is loaded in a hidden machine (at
+   full speed, unthrottled) until the game is running: the user presses "This is the game's start"
+   when the title or menu shows (Vitrine can suggest the moment: the tape stops and the keyboard is
+   being read). The machine's state - RAM (all banks on a 128K), registers, paging, AY, border - is
+   then written to the disk as memory files plus a small machine-code restorer, and `DISK` loads
+   them and jumps in. This is how snapshot-to-disk transfer tools worked. The restorer needs a few
+   bytes of RAM the game doesn't use, found by watching what the game touches (or, failing that,
+   tucked into the screen's attribute area while it restores and fixed up last).
+   - 48K games run on the +3 in 48K mode only if the restorer sets that up; most 48K games run in
+     128K mode anyway, and the wizard can test the result straight away (below).
+
+Either way the wizard **boots the new disk in a +3 there and then**, so the user sees it work before
+saving.
+
+### c) Saving
+
+The file dialog saves the `.dsk` (EDSK) anywhere; the default name is the tape's with `.dsk`. It
+also goes in the disk slot's recent list, and can be inserted at once.
+
+### d) Multi-load games
+
+Rare on the 128K, as the user notes, but real. After the first part the game asks for the tape and
+loads a level with its own loader. Options, best first:
+1. **File copy, when the levels are standard blocks** and the game loads them through the ROM: the
+   disk gets each level as a file, and the game's tape-load call is patched to a +3DOS load (a short
+   routine that reads the named file into the same address). Needs the call site found: the wizard
+   watches where the game enters the ROM's LD-BYTES routine during the first level load.
+2. **Snapshot per stage, when they aren't:** load each level in the hidden machine and snapshot at
+   each level's start, with a menu on the disk to pick the level. Loses the score and lives between
+   levels; honest about it.
+3. **Known-game patches:** a small table of per-title patches (as disk conversions were done by
+   hand in the day) for the multi-loaders people care about. Data, not code; can grow over time.
+
+The wizard detects a multi-load (the tape has more data after the game starts, or the game calls
+the loader again) and says which option it can offer.
+
+### Where it lives
+
+- `devices/storage/floppy/filesystems/plus3dos`: format a disk, write files with +3DOS headers.
+- `cores/zxspectrum/tools/tape_to_disk`: the analysis (header parsing, BASIC tokens to text and
+  back, loading-screen capture, snapshot and restorer), UI-free and tested headlessly.
+- `vitrine-cli tape-to-disk` for the automatic cases; the GUI wizard for the decisions.
+
+---
+
+## Order
+
+1. Disk panel's data first: port `DiskProtection` (with its tests) and add `DiskInfo` and
+   `vitrine-cli disk-info`. Small, read-only, and it also closes the backlog's DiskProtection item.
+2. Tape panel: `TapeInfo`, the tape-seek media event (with a movie test), the panel.
+3. Disk panel UI.
+4. Tape to disk: the +3DOS writer and the file-copy route (with the boot test), then the snapshot
+   route, then multi-load.
+
+## Questions for the user
+
+- Should the panels dock (making room like the keyboard) or float over the picture, or both?
+- Tape to disk: a separate tool window, or a page of the Media sheet ("Make a +3 disk from this
+  tape...")?
+- For snapshot conversions, is a disk that only works on a 128K +3 fine (no 48K mode)?

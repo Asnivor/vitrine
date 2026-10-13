@@ -195,6 +195,10 @@ anywhere:
 The install rules are in `cmake/VitrinePackaging.cmake`; the programs look for `ui/`, `sounds/` and
 `firmware/` beside themselves, then in `../share/vitrine`.
 
+**CI** ([`docs/ci.md`](docs/ci.md)): while the repository is private, the only workflow is
+`.github/workflows/dev-build.yml`, run by hand, which publishes a Windows dev build as a dated
+release. Don't add workflows that run on push or pull request until the repository is public.
+
 **Headless runner** (`build/<preset>/src/cli/vitrine-cli`):
 
 ```

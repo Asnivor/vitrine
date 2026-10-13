@@ -38,13 +38,16 @@ struct BezelShape {
 struct BezelLabel {
   enum Style : std::uint8_t {
     Small = 0,     // small print (control names)
-    Logo = 1,      // a maker's name: bold, condensed
-    LogoBoxed = 2, // a maker's name in an outlined box
+    Logo = 1,      // a name in bold
+    LogoBoxed = 2, // a name in an outlined box
+    TvLogo = 3,    // the TV maker's lettering: wide, heavy capitals (Krona One)
+    MonitorLogo = 4,       // the monitors' lettering: tall condensed capitals, solid (Anton)
+    MonitorLogoOutline = 5, // the same, drawn in outline as on the CTM644's badge
   };
   const char* text;
   float x, y;     // its left edge (or centre, if centred) and middle, in case units
   float size;     // letter height, in case heights
-  std::uint32_t color;
+  std::uint32_t color;  // the letters' colour (in outline: their fill, the badge's colour)
   Style style;
   bool centred;
 };
@@ -122,7 +125,7 @@ namespace bezel_detail {
 
 // A portable colour TV of the mid-80s, as a Spectrum was usually plugged into (after a Matsui):
 // black, square, a deep surround; a strip of channel buttons and a row of knobs below. The maker's
-// name is Vitrine's.
+// name is Vitrine's, lettered as the original's: a red dot, then wide heavy capitals.
 inline constexpr BezelShape kTvShapes[] = {
     {0.03f, 0.865f, 0.97f, 0.869f, BezelShape::Groove, 0},
     {0.10f, 0.882f, 0.111f, 0.891f, BezelShape::Light, 0},                // the dot before the name
@@ -144,8 +147,8 @@ inline constexpr BezelShape kTvShapes[] = {
     {0.49f, 0.932f, 0.95f, 0.962f, BezelShape::Panel, 0},                // the flap
 };
 inline constexpr BezelLabel kTvLabels[] = {
-    {"Vitrine", 0.118f, 0.8865f, 0.020f, 0xEDEDED, BezelLabel::Logo, false},
-    {"DIRECT TUNING CHANNEL SELECTION", 0.245f, 0.8875f, 0.0075f, 0xB8B8B8, BezelLabel::Small, false},
+    {"VITRINE", 0.118f, 0.8865f, 0.0165f, 0xEDEDED, BezelLabel::TvLogo, false},
+    {"DIRECT TUNING CHANNEL SELECTION", 0.275f, 0.8875f, 0.0075f, 0xB8B8B8, BezelLabel::Small, false},
     {"VR", 0.6015f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
     {"7", 0.6305f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
     {"6", 0.6595f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
@@ -162,7 +165,8 @@ inline constexpr BezelLabel kTvLabels[] = {
 };
 
 // Amstrad CTM644: the CPC's colour monitor. Charcoal, a deep stepped surround, a chin with the
-// badge, the model plate, the 12 V socket, a long panel and the power button.
+// badge, the model plate, the 12 V socket, a long panel and the power button. The badge carries
+// VITRINE in the style of the original's lettering (tall condensed capitals in outline).
 inline constexpr BezelShape kCtm644Shapes[] = {
     {0.02f, 0.874f, 0.98f, 0.878f, BezelShape::Groove, 0},
     {0.03f, 0.913f, 0.267f, 0.964f, BezelShape::Plate, 0x3E4954},       // the badge plate
@@ -172,7 +176,7 @@ inline constexpr BezelShape kCtm644Shapes[] = {
     {0.950f, 0.928f, 0.972f, 0.952f, BezelShape::Button, 0},             // power
 };
 inline constexpr BezelLabel kCtm644Labels[] = {
-    {"AMSTRAD", 0.148f, 0.939f, 0.024f, 0xF2F2F2, BezelLabel::LogoBoxed, true},
+    {"VITRINE", 0.148f, 0.939f, 0.030f, 0x3E4954, BezelLabel::MonitorLogoOutline, true},  // filled as the plate
     {"CTM 644", 0.338f, 0.930f, 0.012f, 0xC8C8C8, BezelLabel::Small, true},
     {"Colour Monitor", 0.338f, 0.943f, 0.0065f, 0xC8C8C8, BezelLabel::Small, true},
     {"12V DC", 0.418f, 0.951f, 0.0065f, 0xC8C8C8, BezelLabel::Small, true},
@@ -189,7 +193,7 @@ inline constexpr BezelShape kGt65Shapes[] = {
 };
 inline constexpr BezelLabel kGt65Labels[] = {
     {"GT65 MONITOR", 0.05f, 0.888f, 0.010f, 0xC8C8C8, BezelLabel::Small, false},
-    {"AMSTRAD", 0.5f, 0.851f, 0.016f, 0xF2F2F2, BezelLabel::Logo, true},
+    {"VITRINE", 0.5f, 0.851f, 0.019f, 0xF2F2F2, BezelLabel::MonitorLogo, true},
     {"12V DC", 0.11f, 0.955f, 0.008f, 0xC8C8C8, BezelLabel::Small, true},
     {"BRIGHTNESS", 0.34f, 0.93f, 0.008f, 0xC8C8C8, BezelLabel::Small, true},
     {"CONTRAST", 0.47f, 0.93f, 0.008f, 0xC8C8C8, BezelLabel::Small, true},
@@ -205,7 +209,7 @@ inline constexpr BezelShape kPlusShapes[] = {
     {0.03f, 0.975f, 0.97f, 0.979f, BezelShape::Groove, 0},
 };
 inline constexpr BezelLabel kPlusLabels[] = {
-    {"AMSTRAD", 0.5f, 0.9365f, 0.022f, 0x3A3A3A, BezelLabel::Logo, true},
+    {"VITRINE", 0.5f, 0.9365f, 0.026f, 0x3A3A3A, BezelLabel::MonitorLogo, true},
 };
 
 } // namespace bezel_detail

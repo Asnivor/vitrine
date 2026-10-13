@@ -661,7 +661,8 @@ int cmd_verify_determinism(const Args& args) {
 
 int main(int argc, char** argv) {
   if (argc >= 2 && (std::string_view(argv[1]) == "--version" || std::string_view(argv[1]) == "-v")) {
-    std::printf("vitrine-cli %s\n", vitrine::version::kString);
+    std::printf("vitrine-cli %s%s%s\n", vitrine::version::kString, *vitrine::version::kBuild != '\0' ? " " : "",
+                vitrine::version::kBuild);
     return kExitOk;
   }
   g_exe_dir = std::filesystem::absolute(std::filesystem::path(argv[0])).parent_path();

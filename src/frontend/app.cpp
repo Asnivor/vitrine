@@ -1275,10 +1275,22 @@ void App::update_bezel_text() {
     t.font_px = l.size * dh / 0.72f;  // a letter's height is about 0.72 of its font size
     t.top = static_cast<float>(d.y) + l.y * dh - t.font_px / 2;
     // centred: about 0.6 of the font size per letter (Inter), so a boxed name's box hugs it
-    const float estimate = static_cast<float>(std::strlen(l.text)) * t.font_px * (l.style == BezelLabel::Small ? 0.62f : 0.68f);
+    // each typeface's letters are about this wide for their size
+    const float per_letter = l.style == BezelLabel::Small                                                 ? 0.62f
+                             : l.style == BezelLabel::TvLogo                                              ? 1.05f
+                             : l.style == BezelLabel::MonitorLogo || l.style == BezelLabel::MonitorLogoOutline ? 0.43f
+                                                                                                          : 0.68f;
+    const float estimate = static_cast<float>(std::strlen(l.text)) * t.font_px * per_letter;
     t.left = static_cast<float>(d.x) + l.x * dw - (l.centred ? estimate / 2 : 0.0f);
     t.color = l.color;
-    t.style = l.style == BezelLabel::Small ? "small" : l.style == BezelLabel::Logo ? "logo" : "logo boxed";
+    switch (l.style) {
+    case BezelLabel::Small: t.style = "small"; break;
+    case BezelLabel::Logo: t.style = "logo"; break;
+    case BezelLabel::LogoBoxed: t.style = "logo boxed"; break;
+    case BezelLabel::TvLogo: t.style = "tv-logo"; break;
+    case BezelLabel::MonitorLogo: t.style = "monitor-logo"; break;
+    case BezelLabel::MonitorLogoOutline: t.style = "monitor-logo outline"; break;
+    }
     text.push_back(std::move(t));
   }
   ui_->set_bezel_text(text);

@@ -126,7 +126,7 @@ struct Ui::Impl {
   Rml::String choosing_system;
   Rml::String choosing_name;
   Rml::DataModelHandle launcher_model;
-  Rml::String version = version::kString;
+  Rml::String version = std::string(version::kString) + (*version::kBuild != '\0' ? std::string("  ·  ") + version::kBuild : "");
   Rml::String running_system;
   Rml::String running_name;
   bool toast_visible = false;
@@ -193,6 +193,13 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     const auto path = (ui_dir / "fonts" / "inter" / face).string();
     if (!Rml::LoadFontFace(path, face == std::string("Inter-Regular.ttf"))) {
       throw std::runtime_error("could not load font " + path);
+    }
+  }
+  // the bezels' lettering (bezel.h): a condensed grotesque for the monitors, a wide one for the TV
+  for (const char* face : {"anton/Anton-Regular.ttf", "kronaone/KronaOne-Regular.ttf"}) {
+    const auto path = (ui_dir / "fonts" / face).string();
+    if (!Rml::LoadFontFace(path, false)) {
+      SDL_Log("Vitrine: could not load font %s", path.c_str());
     }
   }
 
