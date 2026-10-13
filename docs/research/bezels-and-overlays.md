@@ -36,6 +36,23 @@ third-party images at all.
 3. Keep **user-supplied overlays** possible: a folder in `userdata/` where people put their own
    PNG bezels (RetroArch's `.cfg` overlay format is simple to read), never shipped by us.
 
+## What was built (2026-10-13)
+
+Vitrine draws its own bezels; no third-party code or artwork went in. `frontend/bezel.h` holds each
+model as numbers measured from the user's photographs (the case's proportions around the screen,
+the surround, the colours, and the chin's details as shapes and lettering), and
+`shaders/bezel.frag.hlsl` draws the case with signed distances: the plastic with a faint sheen and
+a lit top rim, the surround's walls shaded as lit from above with the screen's own light glowing
+on them, dark glass in the tube's corners, and the plates, panels, buttons, sockets, knobs, grooves,
+stripes and lamp. It is drawn over the picture, transparent where the tube is. The lettering
+("AMSTRAD", "Vitrine", control names) is laid over by the HUD (`Ui::set_bezel_text`). View > Bezel:
+the machine's own (the portable TV for the Spectrum, the CTM644 for the CPC), any model, or Off.
+Window only: never in recorded video. Mega Bezel's ideas (a generated bezel, reflections) were the
+inspiration; none of its code was used, so nothing needs a notice.
+
+Still to do: a typeface closer to Amstrad's logo (an OFL condensed bold), the GT65's green phosphor
+on the picture (with the CPC core), and the tube's curvature matched to the CRT picture style.
+
 ## The user's references (2026-10-13)
 
 Photos the user supplied as design references (not to be copied or shipped; the bezels are drawn

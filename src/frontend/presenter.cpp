@@ -3,6 +3,7 @@
 
 #include "frontend/presenter.h"
 
+#include "shaders/bezel.frag.h"
 #include "shaders/blur.frag.h"
 #include "shaders/crt.frag.h"
 #include "shaders/quad.vert.h"
@@ -23,6 +24,12 @@ constexpr std::uint32_t kBlurDownscale = 4;  // blur at a quarter of the window 
 constexpr int kBlurIterations = 2;
 constexpr float kBlurSpread = 1.6f;
 constexpr float kFrostedDim = 0.55f;  // brightness of the frosted backdrop
+
+// The window area a case is fitted into: a small margin all round, so it stands clear of the edges.
+Rect bezel_room(int x, int w, int h) {
+  const int margin = std::max(std::min(w, h) / 40, 4);
+  return {x + margin, margin, std::max(w - 2 * margin, 1), std::max(h - 2 * margin, 1)};
+}
 
 struct ShaderBytes {
   const unsigned char* spirv;
@@ -66,9 +73,18 @@ SDL_GPUShader* create_shader(SDL_GPUDevice* device, const ShaderBytes& bytes, SD
 }
 
 SDL_GPUGraphicsPipeline* create_pipeline(SDL_GPUDevice* device, SDL_GPUShader* vert, SDL_GPUShader* frag,
-                                         SDL_GPUTextureFormat target_format) {
+                                         SDL_GPUTextureFormat target_format, bool blend = false) {
   SDL_GPUColorTargetDescription target{};
   target.format = target_format;
+  if (blend) {  // premultiplied alpha over what is there
+    target.blend_state.enable_blend = true;
+    target.blend_state.src_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+    target.blend_state.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+    target.blend_state.color_blend_op = SDL_GPU_BLENDOP_ADD;
+    target.blend_state.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+    target.blend_state.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+    target.blend_state.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
+  }
   SDL_GPUGraphicsPipelineCreateInfo info{};
   info.vertex_shader = vert;
   info.fragment_shader = frag;
@@ -130,7 +146,8 @@ Presenter::Presenter(SDL_GPUDevice* device, SDL_Window* window) : device_(device
 Presenter::~Presenter() {
   release_picture();
   release_blur();
-  for (SDL_GPUGraphicsPipeline* p : {sharp_to_swapchain_, sharp_to_offscreen_, blur_to_offscreen_, crt_to_swapchain_}) {
+  for (SDL_GPUGraphicsPipeline* p :
+       {sharp_to_swapchain_, sharp_to_offscreen_, blur_to_offscreen_, crt_to_swapchain_, bezel_to_swapchain_}) {
     if (p != nullptr) {
       SDL_ReleaseGPUGraphicsPipeline(device_, p);
     }
@@ -155,10 +172,15 @@ void Presenter::create_pipelines(SDL_GPUTextureFormat swapchain_format) {
   SDL_GPUShader* sharp_frag = create_shader(device_, sharp, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
   SDL_GPUShader* blur_frag = create_shader(device_, blur, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
   SDL_GPUShader* crt_frag = create_shader(device_, crt, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
+  const ShaderBytes bezel{bezel_frag_spirv, bezel_frag_spirv_size, bezel_frag_dxil,
+                          bezel_frag_dxil_size, bezel_frag_msl, bezel_frag_msl_size};
+  SDL_GPUShader* bezel_frag = create_shader(device_, bezel, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
   sharp_to_swapchain_ = create_pipeline(device_, vert, sharp_frag, swapchain_format);
   sharp_to_offscreen_ = create_pipeline(device_, vert, sharp_frag, kOffscreenFormat);
   blur_to_offscreen_ = create_pipeline(device_, vert, blur_frag, kOffscreenFormat);
   crt_to_swapchain_ = create_pipeline(device_, vert, crt_frag, swapchain_format);
+  bezel_to_swapchain_ = create_pipeline(device_, vert, bezel_frag, swapchain_format, true);
+  SDL_ReleaseGPUShader(device_, bezel_frag);
   SDL_ReleaseGPUShader(device_, vert);
   SDL_ReleaseGPUShader(device_, sharp_frag);
   SDL_ReleaseGPUShader(device_, blur_frag);
@@ -311,12 +333,24 @@ void Presenter::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uin
   const auto tex_w = static_cast<float>(tex_w_);
   const auto tex_h = static_cast<float>(tex_h_);
 
+  bezel_layout_.reset();
   if (mode == Mode::Picture) {
     const int room = std::max(static_cast<int>(target_w) - reserved_left_ - reserved_right_, 1);
     Rect r = fit_picture(virtual_w_, virtual_h_, room, static_cast<int>(target_h), integer_scaling_);
     r.x += reserved_left_;
+    if (bezel_ != nullptr) {
+      const auto layout = fit_bezel(*bezel_, virtual_w_, virtual_h_,
+                                    bezel_room(reserved_left_, room, static_cast<int>(target_h)), integer_scaling_);
+      if (layout.screen.w > 0) {
+        r = layout.screen;
+        bezel_layout_ = layout;
+      }
+    }
     if (style_ != Style::Sharp) {
       draw_crt(cmd, target, target_w, target_h, r);
+      if (bezel_layout_) {
+        draw_bezel(cmd, target, target_w, target_h, *bezel_layout_);
+      }
       return;
     }
     QuadUniforms quad{};
@@ -326,6 +360,9 @@ void Presenter::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uin
                                   {static_cast<float>(r.w) / tex_w, static_cast<float>(r.h) / tex_h},
                                   {1, 1, 1, 1}};
     pass(cmd, target, true, sharp_to_swapchain_, picture_, quad, params, nullptr, target_w, target_h);
+    if (bezel_layout_) {
+      draw_bezel(cmd, target, target_w, target_h, *bezel_layout_);
+    }
     return;
   }
 
@@ -391,6 +428,72 @@ void Presenter::draw_crt(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std:
   color.clear_color = kBackground;
   SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(cmd, &color, 1, nullptr);
   SDL_BindGPUGraphicsPipeline(rp, crt_to_swapchain_);
+  const SDL_GPUViewport vp{0, 0, static_cast<float>(target_w), static_cast<float>(target_h), 0, 1};
+  SDL_SetGPUViewport(rp, &vp);
+  const SDL_GPUTextureSamplerBinding binding{picture_, sampler_};
+  SDL_BindGPUFragmentSamplers(rp, 0, &binding, 1);
+  SDL_PushGPUVertexUniformData(cmd, 0, &quad, sizeof(quad));
+  SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof(u));
+  SDL_DrawGPUPrimitives(rp, 4, 1, 0, 0);
+  SDL_EndGPURenderPass(rp);
+}
+
+Rect Presenter::content_rect(int target_w, int target_h) const {
+  const int room = std::max(target_w - reserved_left_ - reserved_right_, 1);
+  if (bezel_ != nullptr) {
+    const auto layout = fit_bezel(*bezel_, virtual_w_, virtual_h_, bezel_room(reserved_left_, room, target_h), integer_scaling_);
+    if (layout.screen.w > 0) {
+      return layout.device;
+    }
+  }
+  Rect r = fit_picture(virtual_w_, virtual_h_, room, target_h, integer_scaling_);
+  r.x += reserved_left_;
+  return r;
+}
+
+// The case over the picture (bezel.frag.hlsl), transparent where the tube is.
+void Presenter::draw_bezel(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uint32_t target_w,
+                           std::uint32_t target_h, const BezelLayout& layout) {
+  const auto& m = *bezel_;
+  const auto rgb = [](std::uint32_t c, float* out) {
+    out[0] = static_cast<float>((c >> 16) & 0xFF) / 255.0f;
+    out[1] = static_cast<float>((c >> 8) & 0xFF) / 255.0f;
+    out[2] = static_cast<float>(c & 0xFF) / 255.0f;
+  };
+  const auto& d = layout.device;
+  const auto& sc = layout.screen;
+  BezelUniforms u{};
+  u.device[0] = static_cast<float>(d.x), u.device[1] = static_cast<float>(d.y);
+  u.device[2] = static_cast<float>(d.w), u.device[3] = static_cast<float>(d.h);
+  u.screen[0] = static_cast<float>(sc.x), u.screen[1] = static_cast<float>(sc.y);
+  u.screen[2] = static_cast<float>(sc.w), u.screen[3] = static_cast<float>(sc.h);
+  u.recess[0] = static_cast<float>(d.x) + m.recess_x * static_cast<float>(d.w);
+  u.recess[1] = static_cast<float>(d.y) + m.recess_top * static_cast<float>(d.h);
+  u.recess[2] = static_cast<float>(d.x + d.w) - m.recess_x * static_cast<float>(d.w);
+  u.recess[3] = static_cast<float>(d.y) + m.recess_bottom * static_cast<float>(d.h);
+  rgb(m.body, u.body);
+  u.body[3] = m.case_radius * static_cast<float>(d.h);
+  rgb(m.recess, u.walls);
+  u.walls[3] = m.tube_radius * static_cast<float>(sc.h);
+  const std::size_t count = std::min<std::size_t>(m.shapes.size(), 24);
+  u.info[0] = static_cast<float>(count);
+  u.info[1] = bezel_lamp_ ? 1.0f : 0.0f;
+  for (std::size_t i = 0; i < count; ++i) {
+    const auto& sh = m.shapes[i];
+    u.shape_rect[i][0] = sh.x0, u.shape_rect[i][1] = sh.y0, u.shape_rect[i][2] = sh.x1, u.shape_rect[i][3] = sh.y1;
+    u.shape_info[i][0] = static_cast<float>(sh.kind);
+    rgb(sh.color, &u.shape_info[i][1]);
+  }
+
+  QuadUniforms quad{};
+  to_ndc(d, target_w, target_h, quad.rect);
+  quad.uv[0] = 0, quad.uv[1] = 0, quad.uv[2] = 1, quad.uv[3] = 1;
+  SDL_GPUColorTargetInfo color{};
+  color.texture = target;
+  color.load_op = SDL_GPU_LOADOP_LOAD;
+  color.store_op = SDL_GPU_STOREOP_STORE;
+  SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(cmd, &color, 1, nullptr);
+  SDL_BindGPUGraphicsPipeline(rp, bezel_to_swapchain_);
   const SDL_GPUViewport vp{0, 0, static_cast<float>(target_w), static_cast<float>(target_h), 0, 1};
   SDL_SetGPUViewport(rp, &vp);
   const SDL_GPUTextureSamplerBinding binding{picture_, sampler_};

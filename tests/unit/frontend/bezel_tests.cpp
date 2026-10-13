@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "frontend/bezel.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cstdlib>
+
+using namespace vitrine::frontend;
+
+TEST_CASE("A bezel fits its case in the window with the picture inside", "[frontend][bezel]") {
+  const Rect room{0, 0, 1600, 1000};
+  for (const auto& m : kBezelModels) {
+    INFO(m.id);
+    const auto l = fit_bezel(m, 352, 288, room, false);
+    REQUIRE(l.screen.w > 0);
+    // the case fits, and the picture keeps its aspect inside it
+    CHECK(l.device.x >= room.x);
+    CHECK(l.device.y >= room.y);
+    CHECK(l.device.x + l.device.w <= room.x + room.w + 1);
+    CHECK(l.device.y + l.device.h <= room.y + room.h + 1);
+    CHECK(l.screen.x > l.device.x);
+    CHECK(l.screen.y > l.device.y);
+    CHECK(l.screen.x + l.screen.w < l.device.x + l.device.w);
+    CHECK(l.screen.y + l.screen.h < l.device.y + l.device.h);
+    CHECK(std::abs(l.screen.w * 288 - l.screen.h * 352) <= 352);
+  }
+}
+
+TEST_CASE("Each bezel's surround encloses its screen and its details sit on the case", "[frontend][bezel]") {
+  for (const auto& m : kBezelModels) {
+    INFO(m.id);
+    const float down = 1.0f + m.top + m.bottom;
+    const float across = 1.0f + m.left + m.right;
+    // the screen's edges in case units
+    const float screen_top = m.top / down;
+    const float screen_bottom = (m.top + 1.0f) / down;
+    const float screen_left = m.left / across;
+    CHECK(m.recess_top < screen_top);
+    CHECK(m.recess_bottom > screen_bottom);
+    CHECK(m.recess_x < screen_left);
+    CHECK(m.shapes.size() <= 24u);  // bezel.frag.hlsl's MAX_SHAPES
+    for (const auto& s : m.shapes) {
+      CHECK(s.x0 >= 0.0f);
+      CHECK(s.x1 <= 1.0f);
+      CHECK(s.y0 >= 0.0f);
+      CHECK(s.y1 <= 1.0f);
+      CHECK(s.x0 < s.x1);
+      CHECK(s.y0 < s.y1);
+    }
+    for (const auto& l : m.labels) {
+      CHECK(l.x >= 0.0f);
+      CHECK(l.x <= 1.0f);
+      CHECK(l.y > screen_bottom);  // lettering is on the chin, below the picture
+      CHECK(l.y < 1.0f);
+    }
+  }
+  CHECK(find_bezel("ctm644") != nullptr);
+  CHECK(find_bezel("off") == nullptr);
+}
+
+TEST_CASE("With integer scaling the bezel's picture is a whole multiple", "[frontend][bezel]") {
+  const auto* tv = find_bezel("tv");
+  REQUIRE(tv != nullptr);
+  const auto l = fit_bezel(*tv, 352, 288, {0, 0, 1920, 1080}, true);
+  CHECK(l.screen.w % 352 == 0);
+  CHECK(l.screen.h % 288 == 0);
+}

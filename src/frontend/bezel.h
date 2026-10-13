@@ -1,0 +1,207 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "frontend/fit.h"
+
+#include <cstdint>
+#include <span>
+#include <string_view>
+
+namespace vitrine::frontend {
+
+// The TV or monitor drawn around the picture (View > Bezel): the case, the deep surround of the
+// tube and the controls below it, drawn by bezel.frag.hlsl with the lettering laid over by the UI.
+// Each model is measured from photographs of the real one (docs/research/bezels-and-overlays.md);
+// nothing here comes from anyone's artwork. Window-only: never in video dumps or the emulation.
+// Header-only data and arithmetic so the layout is unit-tested directly.
+
+// A shape on the case, in units of the case (0..1 across, 0..1 down).
+struct BezelShape {
+  enum Kind : std::uint32_t {
+    Plate = 0,   // a flat panel a shade lighter or darker than the case, its colour given
+    Panel = 1,   // a recessed panel
+    Button = 2,  // a small raised square button
+    Socket = 3,  // a round dark socket
+    Knob = 4,    // a round knob with a highlight
+    Stripes = 5, // a red, green and blue stripe badge
+    Groove = 6,  // a thin moulded line
+    Light = 7,   // a small indicator lamp (lit while the machine runs)
+  };
+  float x0, y0, x1, y1;
+  Kind kind;
+  std::uint32_t color;  // 0xRRGGBB, for Plate (0: the case's own, shaded)
+};
+
+// A word printed on the case, placed by the UI over the drawn case.
+struct BezelLabel {
+  enum Style : std::uint8_t {
+    Small = 0,     // small print (control names)
+    Logo = 1,      // a maker's name: bold, condensed
+    LogoBoxed = 2, // a maker's name in an outlined box
+  };
+  const char* text;
+  float x, y;     // its left edge (or centre, if centred) and middle, in case units
+  float size;     // letter height, in case heights
+  std::uint32_t color;
+  Style style;
+  bool centred;
+};
+
+struct BezelModel {
+  const char* id;
+  const char* label;
+  // The case around the screen: in screen widths (left, right) and screen heights (top, bottom).
+  float left, right, top, bottom;
+  // The surround: the recess's outer edge, inset from the case, in case units.
+  float recess_x, recess_top, recess_bottom;
+  float case_radius;  // in case heights
+  float tube_radius;  // in screen heights
+  std::uint32_t body;    // the case's plastic
+  std::uint32_t recess;  // the surround's walls
+  std::span<const BezelShape> shapes;
+  std::span<const BezelLabel> labels;
+};
+
+// Where the case and the screen go in a window area.
+struct BezelLayout {
+  Rect device;  // the whole case
+  Rect screen;  // the picture, inside it
+};
+
+// The case fitted into `room` around a picture of the core's virtual size: as large as fits, the
+// picture an integer multiple of its size if `integer_scaling` and one fits.
+[[nodiscard]] constexpr BezelLayout fit_bezel(const BezelModel& m, int virtual_w, int virtual_h, Rect room,
+                                              bool integer_scaling) {
+  const float across = 1.0f + m.left + m.right;
+  const float down = 1.0f + m.top + m.bottom;
+  const int box_w = static_cast<int>(static_cast<float>(room.w) / across);
+  const int box_h = static_cast<int>(static_cast<float>(room.h) / down);
+  const Rect pic = fit_picture(virtual_w, virtual_h, box_w, box_h, integer_scaling);
+  if (pic.w <= 0 || pic.h <= 0) {
+    return {};
+  }
+  const int dw = static_cast<int>(static_cast<float>(pic.w) * across + 0.5f);
+  const int dh = static_cast<int>(static_cast<float>(pic.h) * down + 0.5f);
+  const Rect device{room.x + (room.w - dw) / 2, room.y + (room.h - dh) / 2, dw, dh};
+  const Rect screen{device.x + static_cast<int>(static_cast<float>(pic.w) * m.left + 0.5f),
+                    device.y + static_cast<int>(static_cast<float>(pic.h) * m.top + 0.5f), pic.w, pic.h};
+  return {device, screen};
+}
+
+// ---- the models -------------------------------------------------------------------------------
+
+namespace bezel_detail {
+
+// A portable colour TV of the mid-80s, as a Spectrum was usually plugged into (after a Matsui):
+// black, square, a deep surround; a strip of channel buttons and a row of knobs below. The maker's
+// name is Vitrine's.
+inline constexpr BezelShape kTvShapes[] = {
+    {0.03f, 0.865f, 0.97f, 0.869f, BezelShape::Groove, 0},
+    {0.10f, 0.882f, 0.111f, 0.891f, BezelShape::Light, 0},                // the dot before the name
+    {0.592f, 0.893f, 0.611f, 0.909f, BezelShape::Button, 0},             // VR and channels 7..1
+    {0.621f, 0.893f, 0.640f, 0.909f, BezelShape::Button, 0},
+    {0.650f, 0.893f, 0.669f, 0.909f, BezelShape::Button, 0},
+    {0.679f, 0.893f, 0.698f, 0.909f, BezelShape::Button, 0},
+    {0.708f, 0.893f, 0.727f, 0.909f, BezelShape::Button, 0},
+    {0.737f, 0.893f, 0.756f, 0.909f, BezelShape::Button, 0},
+    {0.766f, 0.893f, 0.785f, 0.909f, BezelShape::Button, 0},
+    {0.795f, 0.893f, 0.814f, 0.909f, BezelShape::Button, 0},
+    {0.866f, 0.886f, 0.935f, 0.905f, BezelShape::Stripes, 0},
+    {0.03f, 0.922f, 0.97f, 0.926f, BezelShape::Groove, 0},
+    {0.145f, 0.945f, 0.165f, 0.978f, BezelShape::Button, 0},             // on/off rocker
+    {0.222f, 0.947f, 0.250f, 0.975f, BezelShape::Knob, 0},               // volume, brightness, contrast, colour
+    {0.287f, 0.947f, 0.315f, 0.975f, BezelShape::Knob, 0},
+    {0.352f, 0.947f, 0.380f, 0.975f, BezelShape::Knob, 0},
+    {0.417f, 0.947f, 0.445f, 0.975f, BezelShape::Knob, 0},
+    {0.49f, 0.932f, 0.95f, 0.962f, BezelShape::Panel, 0},                // the flap
+};
+inline constexpr BezelLabel kTvLabels[] = {
+    {"Vitrine", 0.118f, 0.8865f, 0.020f, 0xEDEDED, BezelLabel::Logo, false},
+    {"DIRECT TUNING CHANNEL SELECTION", 0.245f, 0.8875f, 0.0075f, 0xB8B8B8, BezelLabel::Small, false},
+    {"VR", 0.6015f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
+    {"7", 0.6305f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
+    {"6", 0.6595f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
+    {"5", 0.6885f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
+    {"4", 0.7175f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
+    {"3", 0.7465f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
+    {"2", 0.7755f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
+    {"1", 0.8045f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
+    {"ON  OFF", 0.155f, 0.935f, 0.0065f, 0xB8B8B8, BezelLabel::Small, true},
+    {"VOLUME", 0.236f, 0.935f, 0.0065f, 0xB8B8B8, BezelLabel::Small, true},
+    {"BRIGHTNESS", 0.301f, 0.935f, 0.0065f, 0xB8B8B8, BezelLabel::Small, true},
+    {"CONTRAST", 0.366f, 0.935f, 0.0065f, 0xB8B8B8, BezelLabel::Small, true},
+    {"COLOUR", 0.431f, 0.935f, 0.0065f, 0xB8B8B8, BezelLabel::Small, true},
+};
+
+// Amstrad CTM644: the CPC's colour monitor. Charcoal, a deep stepped surround, a chin with the
+// badge, the model plate, the 12 V socket, a long panel and the power button.
+inline constexpr BezelShape kCtm644Shapes[] = {
+    {0.02f, 0.874f, 0.98f, 0.878f, BezelShape::Groove, 0},
+    {0.03f, 0.913f, 0.267f, 0.964f, BezelShape::Plate, 0x3E4954},       // the badge plate
+    {0.29f, 0.920f, 0.387f, 0.950f, BezelShape::Plate, 0x24282C},       // the model plate
+    {0.410f, 0.918f, 0.426f, 0.938f, BezelShape::Socket, 0},             // 12 V DC
+    {0.547f, 0.898f, 0.933f, 0.970f, BezelShape::Panel, 0},
+    {0.950f, 0.928f, 0.972f, 0.952f, BezelShape::Button, 0},             // power
+};
+inline constexpr BezelLabel kCtm644Labels[] = {
+    {"AMSTRAD", 0.148f, 0.939f, 0.024f, 0xF2F2F2, BezelLabel::LogoBoxed, true},
+    {"CTM 644", 0.338f, 0.930f, 0.012f, 0xC8C8C8, BezelLabel::Small, true},
+    {"Colour Monitor", 0.338f, 0.943f, 0.0065f, 0xC8C8C8, BezelLabel::Small, true},
+    {"12V DC", 0.418f, 0.951f, 0.0065f, 0xC8C8C8, BezelLabel::Small, true},
+    {"power", 0.961f, 0.915f, 0.009f, 0xE0E0E0, BezelLabel::Small, true},
+};
+
+// Amstrad GT65: the green-screen monitor. Charcoal, a shallower surround, the badge in the middle
+// of the chin and its controls' names along it.
+inline constexpr BezelShape kGt65Shapes[] = {
+    {0.03f, 0.872f, 0.97f, 0.876f, BezelShape::Groove, 0},
+    {0.445f, 0.838f, 0.555f, 0.864f, BezelShape::Plate, 0x3A3F45},      // the badge
+    {0.095f, 0.905f, 0.125f, 0.935f, BezelShape::Socket, 0},             // 12 V DC
+    {0.80f, 0.905f, 0.86f, 0.935f, BezelShape::Button, 0},               // power
+};
+inline constexpr BezelLabel kGt65Labels[] = {
+    {"GT65 MONITOR", 0.05f, 0.888f, 0.010f, 0xC8C8C8, BezelLabel::Small, false},
+    {"AMSTRAD", 0.5f, 0.851f, 0.016f, 0xF2F2F2, BezelLabel::Logo, true},
+    {"12V DC", 0.11f, 0.955f, 0.008f, 0xC8C8C8, BezelLabel::Small, true},
+    {"BRIGHTNESS", 0.34f, 0.93f, 0.008f, 0xC8C8C8, BezelLabel::Small, true},
+    {"CONTRAST", 0.47f, 0.93f, 0.008f, 0xC8C8C8, BezelLabel::Small, true},
+    {"V. HOLD", 0.59f, 0.93f, 0.008f, 0xC8C8C8, BezelLabel::Small, true},
+    {"POWER", 0.83f, 0.885f, 0.008f, 0xC8C8C8, BezelLabel::Small, true},
+};
+
+// The white monitor of the Plus range (464 Plus, 6128 Plus, GX4000): putty grey, a thin even
+// bezel, the badge on the lower lip and a push button at the right.
+inline constexpr BezelShape kPlusShapes[] = {
+    {0.40f, 0.915f, 0.60f, 0.958f, BezelShape::Plate, 0xE9E6DF},       // the badge
+    {0.815f, 0.905f, 0.865f, 0.945f, BezelShape::Button, 0},             // power
+    {0.03f, 0.975f, 0.97f, 0.979f, BezelShape::Groove, 0},
+};
+inline constexpr BezelLabel kPlusLabels[] = {
+    {"AMSTRAD", 0.5f, 0.9365f, 0.022f, 0x3A3A3A, BezelLabel::Logo, true},
+};
+
+} // namespace bezel_detail
+
+inline constexpr BezelModel kBezelModels[] = {
+    {"tv", "Portable colour TV", 0.185f, 0.189f, 0.258f, 0.60f, 0.053f, 0.054f, 0.82f, 0.02f, 0.035f, 0x1C1C1D, 0x121213,
+     bezel_detail::kTvShapes, bezel_detail::kTvLabels},
+    {"ctm644", "Amstrad CTM644 colour monitor", 0.167f, 0.185f, 0.205f, 0.325f, 0.063f, 0.043f, 0.858f, 0.015f, 0.03f,
+     0x2E3236, 0x232629, bezel_detail::kCtm644Shapes, bezel_detail::kCtm644Labels},
+    {"gt65", "Amstrad GT65 green-screen monitor", 0.067f, 0.089f, 0.197f, 0.293f, 0.035f, 0.10f, 0.828f, 0.02f, 0.03f,
+     0x2A2C2F, 0x202225, bezel_detail::kGt65Shapes, bezel_detail::kGt65Labels},
+    {"plus", "Amstrad Plus monitor (white)", 0.107f, 0.094f, 0.158f, 0.18f, 0.06f, 0.07f, 0.905f, 0.02f, 0.03f,
+     0xD8D3C7, 0xC4BEB1, bezel_detail::kPlusShapes, bezel_detail::kPlusLabels},
+};
+
+[[nodiscard]] constexpr const BezelModel* find_bezel(std::string_view id) {
+  for (const auto& m : kBezelModels) {
+    if (id == m.id) {
+      return &m;
+    }
+  }
+  return nullptr;
+}
+
+} // namespace vitrine::frontend

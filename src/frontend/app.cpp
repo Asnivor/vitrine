@@ -169,6 +169,16 @@ const emu::SettingsSchema& view_schema() {
                "Sharp: square pixels, as the machine made them. Rounded corners: the same, with a screen's rounded "
                "corners. CRT: a gently curved screen with scanlines and darker edges.",
                "sharp", {{"sharp", "Sharp"}, {"rounded", "Rounded corners"}, {"crt", "CRT"}});
+    s.add_enum("bezel", "Bezel",
+               "The TV or monitor drawn around the picture, as the machine was usually seen: a portable colour TV "
+               "for the Spectrum, the CTM644 for the CPC. Drawn in the window only, never in recorded video.",
+               "auto",
+               {{"auto", "The machine's own"},
+                {"off", "Off"},
+                {"tv", "Portable colour TV"},
+                {"ctm644", "Amstrad CTM644 (colour)"},
+                {"gt65", "Amstrad GT65 (green screen)"},
+                {"plus", "Amstrad Plus monitor (white)"}});
     s.add_bool("show_fps", "Show FPS", "The emulation speed, in the bottom-left corner.", false);
     s.add_bool("show_frame_counter", "Show frame counter", "The number of frames since the machine started.", false);
     s.add_bool("show_lag_counter", "Show lag counter", "Frames in which the machine did not read its input.", false);
@@ -1208,6 +1218,46 @@ void App::update_rewind_racing() {
   }
 }
 
+// The bezel to draw (View > Bezel), or null for none.
+const BezelModel* App::bezel_model() const {
+  if (!session_) {
+    return nullptr;
+  }
+  auto id = view_settings_.get_string("bezel");
+  if (id == "auto") {
+    const auto& core = session_->factory().info().id;
+    id = core == "zxspectrum" ? "tv" : core == "amstradcpc" ? "ctm644" : "off";
+  }
+  return find_bezel(id);
+}
+
+// The case's lettering, laid over where the presenter drew it.
+void App::update_bezel_text() {
+  const auto& layout = presenter_->bezel_layout();
+  const auto* model = bezel_model();
+  if (!layout || model == nullptr || state_ == State::Launcher) {
+    ui_->set_bezel_text({});
+    return;
+  }
+  const auto& d = layout->device;
+  const auto dw = static_cast<float>(d.w);
+  const auto dh = static_cast<float>(d.h);
+  std::vector<Ui::BezelText> text;
+  for (const auto& l : model->labels) {
+    Ui::BezelText t;
+    t.text = l.text;
+    t.font_px = l.size * dh / 0.72f;  // a letter's height is about 0.72 of its font size
+    t.top = static_cast<float>(d.y) + l.y * dh - t.font_px / 2;
+    // centred: about 0.6 of the font size per letter (Inter), so a boxed name's box hugs it
+    const float estimate = static_cast<float>(std::strlen(l.text)) * t.font_px * (l.style == BezelLabel::Small ? 0.62f : 0.68f);
+    t.left = static_cast<float>(d.x) + l.x * dw - (l.centred ? estimate / 2 : 0.0f);
+    t.color = l.color;
+    t.style = l.style == BezelLabel::Small ? "small" : l.style == BezelLabel::Logo ? "logo" : "logo boxed";
+    text.push_back(std::move(t));
+  }
+  ui_->set_bezel_text(text);
+}
+
 void App::apply_host_settings() {
   presenter_->set_integer_scaling(view_settings_.get_bool("integer_scaling"));
   {
@@ -1399,8 +1449,10 @@ void App::update_keyboard() {
     const float margins = 2.0f * kMarginDp * dp;
     if (side != "bottom" && w > 0 && h > 0) {
       const auto video = session_->core().video();
-      const Rect r = fit_picture(video.virtual_width, video.virtual_height, w, h,
-                                 view_settings_.get_bool("integer_scaling"));
+      (void)video;
+      presenter_->set_bezel(bezel_model(), true);
+      presenter_->set_reserved(0, 0);  // measured as if the whole window were free
+      const Rect r = presenter_->content_rect(w, h);  // the picture, or the case around it
       const float room = static_cast<float>(w - r.w) / 2.0f - margins;
       if (room >= keyboard * kSideScale) {
         scale = std::min(room / keyboard, 1.0f);
@@ -2318,7 +2370,9 @@ void App::render() {
     // Paused, the game stays as it is under the menu bar and its dropdowns (no frosting).
     mode = Presenter::Mode::Picture;
   }
+  presenter_->set_bezel(bezel_model(), state_ != State::Launcher);
   presenter_->draw(cmd, swapchain, w, h, mode);
+  update_bezel_text();
   ui_->render(cmd, swapchain, w, h);
   debug_->render(cmd, swapchain);
   SDL_SubmitGPUCommandBuffer(cmd);

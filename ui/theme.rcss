@@ -1186,3 +1186,10 @@ body .dropdown-sheet {
 .viewer-prev { left: 18dp; top: 50%; margin-top: -22dp; }
 .viewer-next { right: 18dp; top: 50%; margin-top: -22dp; }
 .viewer-close { right: 18dp; top: 18dp; font-size: 24dp; }
+
+/* ---- the lettering on the TV or monitor around the picture (Ui::set_bezel_text) --------------- */
+
+.bz { position: absolute; white-space: nowrap; pointer-events: none; font-weight: 600; }
+.bz.centred { text-align: center; }
+.bz.logo { font-family: Inter; font-weight: 700; }
+.bz.boxed { border: 1.5px #e8e8e8; padding: 0 0.25em; }

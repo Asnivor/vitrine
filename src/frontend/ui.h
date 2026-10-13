@@ -120,6 +120,14 @@ public:
   // The disk in the drive: a scan of the actual disk (empty hides it) whose width is `aspect` times
   // its height, its light lit while `busy`.
   void set_disk(const std::filesystem::path& scan, float aspect, bool busy);
+  // The lettering on the TV or monitor drawn around the picture (Presenter's bezel), in window pixels.
+  struct BezelText {
+    std::string text;
+    float left = 0, top = 0, width = 0, font_px = 0;
+    std::uint32_t color = 0;
+    std::string style;  // "small", "logo", "logo boxed"
+  };
+  void set_bezel_text(const std::vector<BezelText>& text);
   // Box art over the on-screen keyboard (empty hides it).
   void set_box_art(const std::filesystem::path& image);
   // The on-screen keyboard: the machine's keys (empty hides it), which are down, and what a click

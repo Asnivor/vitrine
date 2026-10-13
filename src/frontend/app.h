@@ -107,6 +107,8 @@ private:
   void update_movie();
   void update_drive_status();
   void update_artwork();
+  [[nodiscard]] const BezelModel* bezel_model() const;
+  void update_bezel_text();
   // The box art clicked: the release's pictures in the viewer, the machine paused meanwhile.
   void open_box_art();
   // After every emulated frame: the drives' sounds into `audio` (the frame's samples, about to go to

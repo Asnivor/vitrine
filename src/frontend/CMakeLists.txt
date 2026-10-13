@@ -13,6 +13,7 @@ add_executable(vitrine
   audio_output.cpp
   audio_output.h
   debug/debug_tools.cpp
+  bezel.h
   drive_sounds.cpp
   drive_sounds.h
   debug/debug_tools.h
@@ -53,7 +54,8 @@ vitrine_add_shaders(vitrine
   shaders/quad.vert.hlsl
   shaders/sharp_bilinear.frag.hlsl
   shaders/blur.frag.hlsl
-  shaders/crt.frag.hlsl)
+  shaders/crt.frag.hlsl
+  shaders/bezel.frag.hlsl)
 
 # Development builds read ui/ straight from the source tree (see find_ui_dir()).
 target_compile_definitions(vitrine PRIVATE VITRINE_SOURCE_UI_DIR="${PROJECT_SOURCE_DIR}/ui"

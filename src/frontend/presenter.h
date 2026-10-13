@@ -4,6 +4,7 @@
 #pragma once
 
 #include "emu/types.h"
+#include "frontend/bezel.h"
 #include "frontend/fit.h"
 
 #include <SDL3/SDL.h>
@@ -45,6 +46,15 @@ public:
             Mode mode);
 
   void set_integer_scaling(bool on) { integer_scaling_ = on; }
+  // The TV or monitor drawn around the picture (null: none); `lamp` lights its indicator.
+  void set_bezel(const BezelModel* model, bool lamp) {
+    bezel_ = model;
+    bezel_lamp_ = lamp;
+  }
+  // Where the last draw put the case and the picture, if it drew a bezel (for the UI's lettering).
+  [[nodiscard]] const std::optional<BezelLayout>& bezel_layout() const { return bezel_layout_; }
+  // Where the picture, or the case around it, goes in a window of that size (for laying the UI out).
+  [[nodiscard]] Rect content_rect(int target_w, int target_h) const;
   void set_style(Style style) { style_ = style; }
   // Pixels at the window's left and right edges kept clear of the picture (an on-screen keyboard
   // beside it); the picture is fitted into the rest.
@@ -76,7 +86,20 @@ private:
     float unused[2];
   };
 
+  struct BezelUniforms {  // bezel.frag.hlsl's Params
+    float device[4];
+    float screen[4];
+    float recess[4];
+    float body[4];
+    float walls[4];
+    float info[4];
+    float shape_rect[24][4];
+    float shape_info[24][4];
+  };
+
   void create_pipelines(SDL_GPUTextureFormat swapchain_format);
+  void draw_bezel(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uint32_t target_w, std::uint32_t target_h,
+                  const BezelLayout& layout);
   void draw_crt(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uint32_t target_w, std::uint32_t target_h,
                 const Rect& r);
   void ensure_picture(int w, int h);
@@ -93,6 +116,10 @@ private:
   SDL_GPUGraphicsPipeline* sharp_to_offscreen_ = nullptr;
   SDL_GPUGraphicsPipeline* blur_to_offscreen_ = nullptr;
   SDL_GPUGraphicsPipeline* crt_to_swapchain_ = nullptr;
+  SDL_GPUGraphicsPipeline* bezel_to_swapchain_ = nullptr;  // blended over the picture
+  const BezelModel* bezel_ = nullptr;
+  bool bezel_lamp_ = false;
+  std::optional<BezelLayout> bezel_layout_;
   Style style_ = Style::Sharp;
   int reserved_left_ = 0;
   int reserved_right_ = 0;

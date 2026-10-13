@@ -58,6 +58,10 @@ struct OskKey {
   bool word = false;  // its main legend is a word (CAPS SHIFT), not a character
 };
 
+struct BezelTextView {
+  Rml::String text, left, top, width, size, color, style;
+};
+
 struct OskRow {
   std::vector<OskKey> keys;
   Rml::String indent;  // "22dp"
@@ -142,6 +146,7 @@ struct Ui::Impl {
   std::vector<OskRow> osk_rows;
   bool osk_visible = false;
   Rml::String osk_side = "right";
+  std::vector<BezelTextView> bezel_text;
   Rml::String osk_shape;  // emu::KeyboardStyle::shape: the keyboard's look (theme.rcss)
   Rml::String osk_transform;
   Rml::String osk_width;  // the widest row, in dp
@@ -387,6 +392,17 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("osk_visible", &s.osk_visible);
     ctor.Bind("osk_side", &s.osk_side);
     ctor.Bind("osk_shape", &s.osk_shape);
+    if (auto bz = ctor.RegisterStruct<BezelTextView>()) {
+      bz.RegisterMember("text", &BezelTextView::text);
+      bz.RegisterMember("left", &BezelTextView::left);
+      bz.RegisterMember("top", &BezelTextView::top);
+      bz.RegisterMember("width", &BezelTextView::width);
+      bz.RegisterMember("size", &BezelTextView::size);
+      bz.RegisterMember("color", &BezelTextView::color);
+      bz.RegisterMember("style", &BezelTextView::style);
+    }
+    ctor.RegisterArray<std::vector<BezelTextView>>();
+    ctor.Bind("bezel_text", &s.bezel_text);
     ctor.Bind("osk_transform", &s.osk_transform);
     ctor.Bind("osk_width", &s.osk_width);
     ctor.BindEventCallback("osk_press", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
@@ -696,6 +712,25 @@ void Ui::set_keyboard_placement(const std::string& side, float scale) {
 float Ui::keyboard_width_dp() const { return impl_->osk_width_dp + kOskChromeDp; }
 
 void Ui::on_keyboard_click(std::function<void(const std::string&)> click) { impl_->osk_click = std::move(click); }
+
+void Ui::set_bezel_text(const std::vector<BezelText>& text) {
+  auto& s = *impl_;
+  std::vector<BezelTextView> views;
+  for (const auto& t : text) {
+    views.push_back({t.text, Rml::CreateString("%.1fpx", t.left), Rml::CreateString("%.1fpx", t.top),
+                     t.width > 0 ? Rml::CreateString("%.1fpx", t.width) : Rml::String("auto"),
+                     Rml::CreateString("%.1fpx", t.font_px),
+                     Rml::CreateString("#%06x", static_cast<unsigned>(t.color)), t.style});
+  }
+  const auto same = [](const BezelTextView& a, const BezelTextView& b) {
+    return a.text == b.text && a.left == b.left && a.top == b.top && a.size == b.size && a.style == b.style;
+  };
+  if (views.size() == s.bezel_text.size() && std::equal(views.begin(), views.end(), s.bezel_text.begin(), same)) {
+    return;
+  }
+  s.bezel_text = std::move(views);
+  s.hud_model.DirtyVariable("bezel_text");
+}
 
 void Ui::set_disk(const std::filesystem::path& scan, float aspect, bool busy) {
   auto& s = *impl_;
