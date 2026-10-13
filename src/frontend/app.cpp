@@ -44,8 +44,6 @@ constexpr Uint64 kFrameAdvanceHoldNs = 500'000'000;
 constexpr int kDefaultWindowWidth = 1280;
 constexpr int kDefaultWindowHeight = 800;
 
-// UI assets live next to the executable in a packaged build; during development fall back to the
-// source tree so edits to .rml/.rcss need no copy step.
 // The drive sound recordings: beside the program, an installed tree's share/vitrine, or the sources.
 std::filesystem::path find_sounds_dir() {
   if (const char* base = SDL_GetBasePath()) {
@@ -58,6 +56,8 @@ std::filesystem::path find_sounds_dir() {
   return VITRINE_SOURCE_SOUNDS_DIR;
 }
 
+// UI assets live next to the executable in a packaged build; during development fall back to the
+// source tree so edits to .rml/.rcss need no copy step.
 std::filesystem::path find_ui_dir() {
   if (const char* base = SDL_GetBasePath()) {
     // beside the program (Windows, portable), or an installed tree's share/vitrine (Linux)
@@ -71,7 +71,10 @@ std::filesystem::path find_ui_dir() {
   if (!source.empty() && std::filesystem::exists(source / "launcher.rml")) {
     return source;
   }
-  throw std::runtime_error("could not find the ui/ directory");
+  // a build folder copied elsewhere: its source tree is gone
+  throw std::runtime_error("could not find the ui/ directory beside the program.\n\n"
+                           "A build folder only runs where it was built. For a copy that runs anywhere, "
+                           "use the folder made by scripts/package.ps1 or scripts/package.sh (in dist/).");
 }
 
 // Vitrine is portable: its config and everything else it keeps (states, movies, videos, the user

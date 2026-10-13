@@ -2,6 +2,7 @@
 /build/
 /out/
 /install/
+/dist/
 CMakeUserPresets.json
 vcpkg_installed/
 

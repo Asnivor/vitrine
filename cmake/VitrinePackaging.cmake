@@ -36,6 +36,15 @@ install(FILES "${PROJECT_SOURCE_DIR}/LICENSE" "${PROJECT_SOURCE_DIR}/THIRD-PARTY
         DESTINATION "${VITRINE_INSTALL_DOC}")
 install(DIRECTORY "${PROJECT_SOURCE_DIR}/licenses/" DESTINATION "${VITRINE_INSTALL_DOC}/licenses")
 
+# The MSVC C++ runtime (msvcp140, vcruntime140...) goes beside the programs, so the folder runs on a
+# machine without the Visual C++ Redistributable. Microsoft permits this app-local copy; the UCRT
+# itself is part of Windows 10 and later.
+if(MSVC)
+  set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION "${VITRINE_INSTALL_BIN}")
+  set(CMAKE_INSTALL_UCRT_LIBRARIES OFF)
+  include(InstallRequiredSystemLibraries)
+endif()
+
 set(CPACK_PACKAGE_NAME "vitrine")
 set(CPACK_PACKAGE_VENDOR "Vitrine contributors")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "${PROJECT_DESCRIPTION}")

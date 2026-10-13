@@ -182,11 +182,18 @@ Builds go to `build/<preset>/`. Tests are Catch2 and are registered with CTest.
 `./scripts/build.ps1 -Target vitrine` builds one target (useful while a long test run holds the test
 executable open).
 
-**Packages** (phase 9): `./scripts/package.ps1` (a portable ZIP: the programs with `ui/`,
-`firmware/` and the licences beside them) and `scripts/package.sh` (a `.tar.gz` with `bin/` and
-`share/vitrine/`). They land in `build/<preset>/packages/`. The install rules are in
-`cmake/VitrinePackaging.cmake`; the programs look for `ui/` and `firmware/` beside themselves, then
-in `../share/vitrine`.
+**Packages** (phase 9). A build folder is **not portable**: it reads `ui/`, `sounds/` and
+`firmware/` from the source tree, so a copy of it fails on another machine. For a copy that runs
+anywhere:
+- `./scripts/package.ps1 [-NoTest] [-NoZip]` makes `dist/vitrine-<version>-windows-amd64/`, a
+  ready-to-copy folder: the programs with `ui/`, `sounds/`, `firmware/`, the MSVC runtime DLLs and the
+  licences beside them. It also zips that into `build/win-msvc-release/packages/`.
+- `scripts/package.sh [--no-test] [preset]` does the same on Linux: `dist/<name>/` with `bin/` and
+  `share/vitrine/`, plus a `.tar.gz`.
+- Re-running keeps any `userdata/` in the dist folder. `dist/` is gitignored.
+
+The install rules are in `cmake/VitrinePackaging.cmake`; the programs look for `ui/`, `sounds/` and
+`firmware/` beside themselves, then in `../share/vitrine`.
 
 **Headless runner** (`build/<preset>/src/cli/vitrine-cli`):
 
