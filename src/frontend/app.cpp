@@ -316,10 +316,23 @@ App::App(Options options)
   }
 
   const float scale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
-  const auto width = config_.get_int("window/width", static_cast<std::int64_t>(kDefaultWindowWidth * scale));
-  const auto height = config_.get_int("window/height", static_cast<std::int64_t>(kDefaultWindowHeight * scale));
-  window_ = SDL_CreateWindow("Vitrine", static_cast<int>(width), static_cast<int>(height),
-                             SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
+  auto width = static_cast<int>(config_.get_int("window/width", static_cast<std::int64_t>(kDefaultWindowWidth * scale)));
+  auto height = static_cast<int>(config_.get_int("window/height", static_cast<std::int64_t>(kDefaultWindowHeight * scale)));
+  // A size saved on a bigger screen doesn't fit this one: open maximised on it instead, with a
+  // restore size that fits.
+  bool maximised = config_.get_bool("window/maximized", false);
+  if (SDL_Rect usable{}; SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &usable) && usable.w > 0 && usable.h > 0) {
+    if (width > usable.w || height > usable.h) {
+      maximised = true;
+      const float shrink = std::min(0.85f * static_cast<float>(usable.w) / static_cast<float>(width),
+                                    0.85f * static_cast<float>(usable.h) / static_cast<float>(height));
+      width = std::max(static_cast<int>(static_cast<float>(width) * shrink), 640);
+      height = std::max(static_cast<int>(static_cast<float>(height) * shrink), 400);
+    }
+  }
+  window_ = SDL_CreateWindow("Vitrine", width, height,
+                             SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN |
+                                 (maximised ? SDL_WINDOW_MAXIMIZED : 0));
   if (window_ == nullptr) {
     throw std::runtime_error(std::string("could not create the window: ") + SDL_GetError());
   }
@@ -552,8 +565,10 @@ App::~App() {
 void App::save_config() {
   if (window_ != nullptr) {
     const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+    const bool maximised = (SDL_GetWindowFlags(window_) & SDL_WINDOW_MAXIMIZED) != 0;
     config_.set_bool("window/fullscreen", fullscreen);
-    if (!fullscreen) {
+    config_.set_bool("window/maximized", maximised);
+    if (!fullscreen && !maximised) {  // the size it goes back to, not the screen's
       int w = 0;
       int h = 0;
       SDL_GetWindowSize(window_, &w, &h);
