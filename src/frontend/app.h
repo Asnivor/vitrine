@@ -13,6 +13,7 @@
 #include "frontend/key_presser.h"
 #include "frontend/presenter.h"
 #include "frontend/ui.h"
+#include "host/artwork/artwork_service.h"
 #include "host/avdump/av_dump.h"
 #include "host/config.h"
 #include "host/firmware/firmware_manager.h"
@@ -23,6 +24,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -97,6 +99,9 @@ private:
   void save_movie();
   void update_movie();
   void update_drive_status();
+  void update_artwork();
+  // The MD5 of a medium Session holds (computed once per file).
+  [[nodiscard]] const std::string& media_md5(const host::InsertedMedia& media);
   void update_rewind_racing();
   void update_keyboard();
   bool press_control(const std::string& name);
@@ -136,6 +141,10 @@ private:
   std::unique_ptr<AudioOutput> audio_;
   std::unique_ptr<Ui> ui_;
   std::unique_ptr<DebugTools> debug_;
+  // Box art and media scans (Vitrine > "Box art and media scans"): created when first needed.
+  std::unique_ptr<host::ArtworkService> artwork_;
+  std::map<std::string, std::string> media_md5_;  // SHA-1 -> MD5
+  std::filesystem::path tape_scan_;               // for the datacorder: the current tape's scan
   std::unique_ptr<SdlHostInput> host_input_;
   std::unique_ptr<FileDialogs> dialogs_;
 

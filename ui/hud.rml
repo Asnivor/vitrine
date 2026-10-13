@@ -14,8 +14,10 @@
   <div class="info" data-if="info != ''">{{ info }}</div>
   <div class="movie-badge" data-if="movie_badge != ''" data-class-recording="movie_recording">{{ movie_badge }}</div>
   <div class="input-display" data-if="input_text != ''">{{ input_text }}</div>
-  <div class="cassette" data-if="cassette_visible" data-class-playing="cassette_playing">
-    <div class="cassette-label"><span class="cassette-kind">{{ cassette_kind }}</span>{{ cassette_label }}</div>
+  <div class="cassette" data-if="cassette_visible" data-class-playing="cassette_playing"
+       data-class-scanned="cassette_scan != ''">
+    <img class="cassette-scan" data-if="cassette_scan != ''" data-attr-src="cassette_scan"/>
+    <div class="cassette-label" data-if="cassette_scan == ''"><span class="cassette-kind">{{ cassette_kind }}</span>{{ cassette_label }}</div>
     <div class="reel reel-left">
       <div class="pack" data-style-transform="pack_left"/>
       <div class="hub" data-style-transform="reel_left"><div class="spoke"/><div class="spoke s60"/><div class="spoke s120"/><div class="hole"/></div>
@@ -27,6 +29,7 @@
     <div class="cassette-counter">{{ cassette_counter }}</div>
   </div>
   <div class="osk" data-if="osk_visible" data-attr-class="'osk ' + osk_side" data-style-transform="osk_transform" data-style-width="osk_width">
+    <img class="osk-art" data-if="box_art != ''" data-attr-src="box_art"/>
     <div class="osk-row" data-for="row : osk_rows" data-style-padding-left="row.indent">
       <div class="osk-key" data-for="k : row.keys" data-style-width="k.width" data-class-down="k.down"
            data-event-mousedown="osk_press(k.control)">

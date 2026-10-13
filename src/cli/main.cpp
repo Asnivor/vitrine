@@ -8,10 +8,12 @@
 #include "automation/remote/dispatch.h"
 #include "automation/remote/server.h"
 #include "common/hash.h"
+#include "common/md5.h"
 #include "common/version.h"
 #include "cores/registry.h"
 #include "host/media/media_files.h"
 #include "host/avdump/av_dump.h"
+#include "host/artwork/artwork_service.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input_generator.h"
 #include "host/movie/movie.h"
@@ -56,6 +58,9 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli serve --core <id> [options]      remote control; frames run only on request
   vitrine-cli play <movie.vtm> [options]        play a movie to its end (with --dump: render it)
   vitrine-cli firmware [--core <id>]           list each core's firmware and where it resolves
+  vitrine-cli artwork <file> [--artwork-dir D]  look a tape or disk up at Spectrum Computing (ZXInfo) by its
+                                               MD5 and fetch its box art and media scans (default
+                                               cache: userdata/artwork beside the programs)
 
 options:
   --sync key=value        set a sync setting (repeatable)
@@ -116,6 +121,7 @@ struct Args {
   std::string video_args;
   std::string audio_args;
   std::string firmware_dir;
+  std::string artwork_dir;
 };
 
 std::uint64_t parse_u64(std::string_view option, std::string_view text) {
@@ -185,7 +191,9 @@ Args parse_args(int argc, char** argv) {
       args.video_args = value();
     } else if (opt == "--audio-args") {
       args.audio_args = value();
-    } else if (args.command == "play" && args.movie.empty() && !opt.starts_with("--")) {
+    } else if (opt == "--artwork-dir") {
+      args.artwork_dir = value();
+    } else if ((args.command == "play" || args.command == "artwork") && args.movie.empty() && !opt.starts_with("--")) {
       args.movie = opt;
     } else {
       throw UsageError{"unknown option " + std::string(opt)};
@@ -220,6 +228,39 @@ std::unique_ptr<host::TraceLogger> make_trace(const Args& args, host::Session& s
     return nullptr;
   }
   return std::make_unique<host::TraceLogger>(session.core(), args.trace_path);
+}
+
+int cmd_artwork(const Args& args) {
+  if (args.movie.empty()) {
+    throw UsageError{"artwork needs a tape or disk file"};
+  }
+  const auto data = host::read_file(args.movie);
+  const auto md5 = md5_hex(data);
+  const std::filesystem::path dir =
+      args.artwork_dir.empty() ? g_exe_dir / "userdata" / "artwork" : std::filesystem::path(args.artwork_dir);  // as the GUI
+  host::ArtworkService service(dir, std::string("Vitrine/") + version::kString + " (vitrine-cli)");
+  service.request(md5);
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(60);
+  while (service.status(md5) == host::ArtworkService::Status::Pending && std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  }
+  std::printf("md5         %s\n", md5.c_str());
+  const auto status = service.status(md5);
+  if (status == host::ArtworkService::Status::NotFound) {
+    std::printf("not in the database\n");
+    return kExitCheckFailed;
+  }
+  const auto art = service.artwork(md5);
+  if (!art) {
+    std::printf("lookup failed (offline?)\n");
+    return kExitError;
+  }
+  std::printf("title       %s (%s, %d)\n", art->title.c_str(), art->publisher.c_str(), art->year);
+  std::printf("inlay       %s\n", art->inlay.empty() ? "-" : art->inlay.string().c_str());
+  for (const auto& scan : art->media_scans) {
+    std::printf("media scan  %s\n", scan.file.string().c_str());
+  }
+  return kExitOk;
 }
 
 int cmd_firmware(const Args& args) {
@@ -641,6 +682,9 @@ int main(int argc, char** argv) {
     }
     if (args.command == "firmware") {
       return cmd_firmware(args);
+    }
+    if (args.command == "artwork") {
+      return cmd_artwork(args);
     }
     throw UsageError{"unknown command '" + args.command + "'"};
   } catch (const UsageError& e) {

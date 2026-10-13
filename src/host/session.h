@@ -93,6 +93,8 @@ public:
   void remove_media(std::size_t slot, std::size_t index);
   // Every medium added this session, in order.
   [[nodiscard]] const std::vector<InsertedMedia>& media() const { return media_; }
+  // The file the slot's inserted medium came from (one file may be several entries: a disk's sides).
+  [[nodiscard]] const InsertedMedia* current_media(std::size_t slot) const;
   // Every media change this session (frames not set), which rebuilds the queues exactly when
   // replayed onto a fresh machine with replay_media().
   [[nodiscard]] const std::vector<MediaEvent>& media_history() const { return media_history_; }

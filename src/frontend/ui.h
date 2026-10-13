@@ -109,7 +109,12 @@ public:
   void set_info(const std::string& text);
   // The datacorder: a cassette whose reels show the tape's progress, labelled with the tape's name.
   // Empty hides it.
-  void set_cassette(const std::optional<Cassette>& cassette, const std::string& label, bool playing);
+  // `scan`: a photo of the actual cassette (empty for none): shown as the cassette's face, the reels
+  // turning over its hub holes.
+  void set_cassette(const std::optional<Cassette>& cassette, const std::string& label, bool playing,
+                    const std::filesystem::path& scan = {});
+  // Box art over the on-screen keyboard (empty hides it).
+  void set_box_art(const std::filesystem::path& image);
   // The on-screen keyboard: the machine's keys (empty hides it), which are down, and what a click
   // on a key does (its control name).
   void set_keyboard(const std::vector<emu::KeyboardRow>& rows);

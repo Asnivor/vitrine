@@ -10,7 +10,14 @@
     "miniz",
     "lua",
     "sol2",
-    "asio"
+    "asio",
+    {
+      "name": "curl",
+      "default-features": false,
+      "features": [
+        "ssl"
+      ]
+    }
   ],
   "features": {
     "tests": {
@@ -36,6 +43,7 @@
         {
           "name": "sdl3-image",
           "features": [
+            "jpeg",
             "png"
           ]
         },

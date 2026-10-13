@@ -876,6 +876,30 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 }
 .cassette.playing .cassette-counter { color: #5fdf7f; }
 
+/* With a scan of the actual cassette (Spectrum Computing's media scans): the photo is the face, in
+   its own proportions, and the hubs turn over its hub holes - at about 30% and 71% across and 44%
+   down on a standard cassette. The drawn tape packs and label give way to the photo. */
+.cassette.scanned {
+  width: 208dp;
+  height: 130dp;
+  background-color: #000000;
+  border-radius: 6dp;
+}
+.cassette-scan {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 208dp;
+  height: 130dp;
+}
+.cassette.scanned .reel { top: 17dp; transform: scale(0.66); }   /* centres at y 57dp */
+.cassette.scanned .reel-left { left: 22dp; }                     /* centre x 62dp */
+.cassette.scanned .reel-right { left: 108dp; right: auto; }      /* centre x 148dp */
+.cassette.scanned .pack { display: none; }
+.cassette.scanned .hub { background-color: #e9e6df; }
+.cassette.scanned .cassette-counter { left: 88dp; top: 106dp; }
+
+
 /* ---- on-screen keyboard (HUD) ------------------------------------------------------------------- */
 
 .osk {  /* the width comes from the layout (Ui::set_keyboard); 22dp of padding and border */
@@ -889,6 +913,12 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.bottom { bottom: 18dp; left: 0; right: 0; margin: 0 auto; transform-origin: 50% 100%; }
 .osk.right { right: 12dp; top: 50%; transform-origin: 100% 50%; }
 .osk.left { left: 12dp; top: 50%; transform-origin: 0% 50%; }
+.osk-art {  /* the game's box art, over the keys */
+  display: block;
+  width: 100%;
+  margin-bottom: 8dp;
+  border-radius: 6dp;
+}
 .osk-row {
   display: block;
   height: 44dp;

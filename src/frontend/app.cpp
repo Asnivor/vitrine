@@ -3,6 +3,8 @@
 
 #include "frontend/app.h"
 
+#include "common/md5.h"
+#include "common/version.h"
 #include "cores/registry.h"
 #include "host/media/media_files.h"
 #include "host/movie/movie.h"
@@ -60,25 +62,37 @@ std::filesystem::path find_ui_dir() {
   throw std::runtime_error("could not find the ui/ directory");
 }
 
-// VITRINE_CONFIG names the file outright (tests, side-by-side setups). Otherwise portable mode when a
-// portable.txt sits beside the executable, else the per-user data folder (e.g.
-// %APPDATA%\Vitrine\Vitrine on Windows, ~/.local/share/Vitrine/Vitrine on Linux).
+// Vitrine is portable: its config and everything else it keeps (states, movies, videos, the user
+// firmware folder, the artwork cache - all beside the config) live in "userdata" next to the program.
+// Only where that folder cannot be written (an installed copy under Program Files or /usr/bin) does it
+// fall back to the per-user data folder (%APPDATA%\Vitrine\Vitrine, ~/.local/share/Vitrine/Vitrine).
+// VITRINE_CONFIG names the file outright (tests, side-by-side setups).
 std::filesystem::path find_config_path() {
   if (const char* explicit_path = SDL_getenv("VITRINE_CONFIG"); explicit_path != nullptr && *explicit_path != 0) {
     return explicit_path;
   }
+  std::filesystem::path per_user;
+  if (char* pref = SDL_GetPrefPath("Vitrine", "Vitrine")) {
+    per_user = std::filesystem::path(pref) / "config.json";
+    SDL_free(pref);
+  }
   if (const char* base = SDL_GetBasePath()) {
-    const std::filesystem::path dir(base);
-    if (std::filesystem::exists(dir / "portable.txt")) {
-      return dir / "config.json";
+    const auto dir = std::filesystem::path(base) / "userdata";
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);
+    const auto probe = dir / ".write-test";
+    const bool writable = !ec && std::ofstream(probe).good();
+    std::filesystem::remove(probe, ec);
+    if (writable) {
+      const auto config = dir / "config.json";
+      // The first portable run takes over the settings of an earlier per-user install.
+      if (!std::filesystem::exists(config, ec) && !per_user.empty() && std::filesystem::exists(per_user, ec)) {
+        std::filesystem::copy_file(per_user, config, ec);
+      }
+      return config;
     }
   }
-  if (char* pref = SDL_GetPrefPath("Vitrine", "Vitrine")) {
-    std::filesystem::path path = std::filesystem::path(pref) / "config.json";
-    SDL_free(pref);
-    return path;
-  }
-  return "config.json";
+  return per_user.empty() ? std::filesystem::path("config.json") : per_user;
 }
 
 std::string core_path(const std::string& core_id, std::string_view leaf) {
@@ -108,6 +122,11 @@ const emu::SettingsSchema& host_schema() {
                "Scale: capture less often in proportion to the speed, so the buffer covers the same time and "
                "racing stays fast. Every frame: as at normal speed (BizHawk). Pause: no captures while racing.",
                "scale", {{"scale", "Scale with speed"}, {"every", "Every frame"}, {"pause", "Pause"}});
+    s.add_bool("artwork", "Box art and media scans",
+               "Look each tape and disk up at Spectrum Computing (ZXDB, through ZXInfo) and show its box art over "
+               "the on-screen keyboard and its cassette on the datacorder. Only the file's MD5 is sent; what comes "
+               "back is kept in the artwork folder.",
+               true);
     s.add_int("rewind_buffer_mb", "Rewind memory (MB)",
               "Memory set aside for rewind. Takes effect when the machine next starts.", 256, 16, 4096);
     return s;
@@ -536,6 +555,7 @@ int App::run() {
       notify(text);
     }
     update_movie();
+    update_artwork();
     update_drive_status();
     update_keyboard();
     update_info();
@@ -1348,6 +1368,51 @@ const emu::InputFrame& App::latch_input() {
   return input_chain_.latch(host_state_);
 }
 
+const std::string& App::media_md5(const host::InsertedMedia& media) {
+  auto it = media_md5_.find(media.sha1);
+  if (it == media_md5_.end()) {
+    it = media_md5_.emplace(media.sha1, md5_hex(std::as_bytes(std::span(media.image)))).first;
+  }
+  return it->second;
+}
+
+// Box art over the keyboard, from the tape or disk that is in (the tape first), and the tape's own
+// scan for the datacorder. Lookups run in the background and are cached by MD5.
+void App::update_artwork() {
+  std::filesystem::path art;
+  tape_scan_.clear();
+  auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+  if (bay == nullptr || !host_settings_.get_bool("artwork")) {
+    ui_->set_box_art({});
+    return;
+  }
+  if (!artwork_) {
+    artwork_ = std::make_unique<host::ArtworkService>(data_dir("paths/artwork", "artwork"),
+                                                      std::string("Vitrine/") + version::kString);
+  }
+  const auto* deck = session_->core().service<emu::TapeDeckStatus>();
+  for (std::size_t slot = 0; slot < bay->slots().size(); ++slot) {
+    const auto* media = session_->current_media(slot);
+    if (media == nullptr) {
+      continue;
+    }
+    const auto& md5 = media_md5(*media);
+    artwork_->request(md5);
+    const auto found = artwork_->artwork(md5);
+    if (!found) {
+      continue;
+    }
+    if (art.empty()) {
+      art = found->inlay;
+    }
+    if (deck != nullptr && slot == deck->media_slot() && !found->media_scans.empty()) {
+      const auto name = bay->inserted(slot).value_or(media->name);
+      tape_scan_ = found->media_scans[host::pick_media_scan(found->media_scans, name)].file;
+    }
+  }
+  ui_->set_box_art(art);
+}
+
 // The HUD's datacorder and drive light. The cassette stands in for the light while the tape plays.
 void App::update_drive_status() {
   const auto* deck = session_ ? session_->core().service<emu::TapeDeckStatus>() : nullptr;
@@ -1359,7 +1424,7 @@ void App::update_drive_status() {
       const auto stem = path_from_utf8(bay->inserted(deck->media_slot()).value_or("").c_str()).stem().u8string();
       label.assign(stem.begin(), stem.end());
     }
-    ui_->set_cassette(cassette_at(deck->position_seconds(), deck->length_seconds()), label, deck->playing());
+    ui_->set_cassette(cassette_at(deck->position_seconds(), deck->length_seconds()), label, deck->playing(), tape_scan_);
   } else {
     ui_->set_cassette(std::nullopt, "", false);
   }

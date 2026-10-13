@@ -4,8 +4,11 @@
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(zstd CONFIG REQUIRED)
 find_package(miniz CONFIG REQUIRED)
+find_package(CURL CONFIG REQUIRED)
 
 add_library(vitrine_host STATIC
+  artwork/artwork_service.cpp
+  artwork/artwork_service.h
   audio_rate_controller.cpp
   audio_rate_controller.h
   avdump/av_dump.cpp
@@ -46,7 +49,7 @@ add_library(vitrine::host ALIAS vitrine_host)
 
 target_link_libraries(vitrine_host
   PUBLIC vitrine::emu
-  PRIVATE nlohmann_json::nlohmann_json $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static> miniz::miniz)
+  PRIVATE CURL::libcurl nlohmann_json::nlohmann_json $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static> miniz::miniz)
 
 # Development builds find the bundled firmware/ in the source tree (see default_bundled_firmware_dir()).
 target_compile_definitions(vitrine_host PRIVATE VITRINE_SOURCE_FIRMWARE_DIR="${PROJECT_SOURCE_DIR}/firmware")

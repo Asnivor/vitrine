@@ -126,6 +126,8 @@ struct Ui::Impl {
   Rml::String reel_right;
   Rml::String pack_left;
   Rml::String pack_right;
+  Rml::String cassette_scan;  // an image path for RmlUi, or empty
+  Rml::String box_art;
   bool movie_recording = false;
   Uint64 toast_until = 0;
   Rml::DataModelHandle overlay_model;
@@ -346,6 +348,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("reel_right", &s.reel_right);
     ctor.Bind("pack_left", &s.pack_left);
     ctor.Bind("pack_right", &s.pack_right);
+    ctor.Bind("cassette_scan", &s.cassette_scan);
+    ctor.Bind("box_art", &s.box_art);
     ctor.Bind("movie_recording", &s.movie_recording);
     s.hud_model = ctor.GetModelHandle();
   }
@@ -458,7 +462,28 @@ void Ui::set_video_active(bool active) {
   }
 }
 
-void Ui::set_cassette(const std::optional<Cassette>& cassette, const std::string& label, bool playing) {
+// An image path as RmlUi's default path joining wants it: absolute Windows paths pass as they are,
+// but it strips one leading '/', so a POSIX absolute path gets another.
+Rml::String rml_image_path(const std::filesystem::path& path) {
+  if (path.empty()) {
+    return {};
+  }
+  const auto u = path.generic_u8string();
+  Rml::String s(u.begin(), u.end());
+  return s.starts_with('/') ? "/" + s : s;
+}
+
+void Ui::set_box_art(const std::filesystem::path& image) {
+  auto& s = *impl_;
+  const auto src = rml_image_path(image);
+  if (s.box_art != src) {
+    s.box_art = src;
+    s.hud_model.DirtyVariable("box_art");
+  }
+}
+
+void Ui::set_cassette(const std::optional<Cassette>& cassette, const std::string& label, bool playing,
+                      const std::filesystem::path& scan) {
   auto& s = *impl_;
   const auto set = [&s](auto& field, const auto& value, const char* name) {
     if (field != value) {
@@ -473,6 +498,7 @@ void Ui::set_cassette(const std::optional<Cassette>& cassette, const std::string
   const auto rotate = [](double degrees) { return Rml::CreateString("rotate(%.1fdeg)", degrees); };
   const auto scale = [](double factor) { return Rml::CreateString("scale(%.3f)", factor); };
   set(s.cassette_playing, playing, "cassette_playing");
+  set(s.cassette_scan, rml_image_path(scan), "cassette_scan");
   set(s.cassette_label, Rml::String(label), "cassette_label");
   set(s.cassette_kind, Rml::CreateString("C%d", cassette->minutes), "cassette_kind");
   set(s.cassette_counter, Rml::CreateString("%03d", cassette->counter), "cassette_counter");

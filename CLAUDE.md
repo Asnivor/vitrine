@@ -218,7 +218,7 @@ Use `--watchdog <s>` on unattended runs.
 | Topic | Details |
 |---|---|
 | Dev options | `--core <id>` skips the launcher; `--pause-at <frame>` opens the pause menu at that frame; `--pause-screen settings[:<tab>]`, `view`, `states:save` or `states:load` opens that screen on top. `vitrine-cli run ... --save-state <file>` writes a state file, e.g. to fill slots. Use these to drive the GUI into a state for screenshots. **Never send synthetic keypresses**: they reach the user's other windows. |
-| Config | `%APPDATA%\Vitrine\Vitrine\config.json`, or beside the exe if `portable.txt` exists. `VITRINE_CONFIG=<file>` overrides it; use that for automated runs so the user's real config is untouched. |
+| Config | Portable: `userdata/config.json` next to the exe, with states, movies, videos, user firmware and the artwork cache beside it; the per-user folder (`%APPDATA%\Vitrine\Vitrine`) only when the exe's folder is read-only. `VITRINE_CONFIG=<file>` overrides it; use that for automated runs so the user's real config is untouched. |
 | Audio in automated runs | Set `SDL_AUDIO_DRIVER=dummy`, otherwise the test tone plays on the user's headset. |
 | Logs | Go to stderr (`SDL_Log`). Audio underruns are counted and logged on exit. |
 | Default hotkeys | F-keys, because ZX and CPC need the rest of the keyboard: menu Esc/F12, rewind F4 (hold), toggle rewind Shift+F4, save state F5, next/previous slot F6/Shift+F6, load state F7, fast-forward F8 (hold), turbo Shift+F8 (hold), speed down/up F1/F2, toggle throttle F3, pause Pause/F9, frame advance F10, fullscreen F11/Alt+Enter. A more specific chord wins over the hotkeys it contains. |

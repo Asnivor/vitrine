@@ -701,8 +701,10 @@ Longplay is the use case that matters most:
 
 ## 14. Config, paths and persistence
 
-- `config.json`, written with nlohmann. The location is **portable mode** if `portable.txt` sits next
-  to the executable, otherwise `SDL_GetPrefPath("Vitrine","Vitrine")`. The file is versioned, and a
+- `config.json`, written with nlohmann. **Portable by default** (user decision, 2026-10-13): it and
+  everything Vitrine keeps (states, movies, videos, user firmware, the artwork cache) live in
+  `userdata/` next to the executable. Only if that folder cannot be written (an installed copy) is
+  `SDL_GetPrefPath("Vitrine","Vitrine")` used; the first portable run copies a config found there. The file is versioned, and a
   corrupt one is backed up and regenerated.
 - **Per-core settings and SyncSettings** come from the schema's JSON (§5.5), keyed by core ID.
 - **Paths** for firmware, saves, states, movies, screenshots, dumps and scripts: a global entry plus

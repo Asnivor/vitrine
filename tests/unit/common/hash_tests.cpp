@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "common/hash.h"
+#include "common/md5.h"
 #include "common/sha1.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -42,4 +43,12 @@ TEST_CASE("SHA-1 matches the FIPS 180 test vectors", "[common][hash]") {
         "84983e441c3bd26ebaae4aa1f95129e5e54670f1");
   const std::string million(1'000'000, 'a');
   CHECK(vitrine::sha1_hex(bytes_of(million)) == "34aa973cd4c4daa4f61eeb2bdbad27316534016f");
+}
+
+TEST_CASE("MD5 matches RFC 1321's test suite", "[common][hash]") {
+  CHECK(vitrine::md5_hex(bytes_of("")) == "d41d8cd98f00b204e9800998ecf8427e");
+  CHECK(vitrine::md5_hex(bytes_of("abc")) == "900150983cd24fb0d6963f7d28e17f72");
+  CHECK(vitrine::md5_hex(bytes_of("message digest")) == "f96b697d7cb7938d525a2f31aaf161d0");
+  CHECK(vitrine::md5_hex(bytes_of("12345678901234567890123456789012345678901234567890123456789012345678901234567890")) ==
+        "57edf4a22be3c955ac49da2e2107b67a");
 }

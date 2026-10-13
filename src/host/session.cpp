@@ -239,6 +239,18 @@ void Session::clear_media() {
   queue_sources_.clear();
 }
 
+const InsertedMedia* Session::current_media(std::size_t slot) const {
+  const auto* bay = core_->service<emu::MediaBay>();
+  if (bay == nullptr || slot >= queue_sources_.size()) {
+    return nullptr;
+  }
+  const auto in = bay->current(slot);
+  if (!in || *in >= queue_sources_[slot].size() || queue_sources_[slot][*in] >= media_.size()) {
+    return nullptr;
+  }
+  return &media_[queue_sources_[slot][*in]];
+}
+
 void Session::reconcile_media() {
   auto* bay = core_->service<emu::MediaBay>();
   if (bay == nullptr) {

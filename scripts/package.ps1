@@ -7,8 +7,8 @@
 
 .DESCRIPTION
   Runs build.ps1 for the release preset (with its tests unless -NoTest), then CPack. The ZIP holds
-  vitrine.exe and vitrine-cli.exe with ui/, firmware/ and the licences beside them. Put an empty
-  portable.txt next to vitrine.exe to keep settings in that folder instead of the user profile.
+  vitrine.exe and vitrine-cli.exe with ui/, firmware/ and the licences beside them. Vitrine is
+  portable: it keeps its settings, states, movies and artwork in userdata/ beside vitrine.exe.
 
 .EXAMPLE
   ./scripts/package.ps1

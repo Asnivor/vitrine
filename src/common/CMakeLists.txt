@@ -6,6 +6,8 @@ configure_file(version.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/common/versio
 add_library(vitrine_common STATIC
   hash.cpp
   hash.h
+  md5.cpp
+  md5.h
   sha1.cpp
   sha1.h
   rational.h

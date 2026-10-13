@@ -37,6 +37,9 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 | robin-hood-hashing, itlib | MIT | via RmlUi (GUI) |
 | nlohmann/json | MIT | settings JSON, run records |
 | zstd | BSD-3-Clause | savestate and rewind compression |
+| curl (libcurl) | curl licence (MIT-style) | artwork downloads from ZXInfo / Spectrum Computing |
+| OpenSSL | Apache-2.0 | TLS for libcurl on Linux (Windows uses its own Schannel) |
+| libjpeg-turbo | IJG, BSD-3-Clause, zlib | JPEG decoding, via SDL3_image (GUI): box art and media scans |
 | miniz | MIT | zip files: savestates, movies, media archives |
 | Lua | MIT | the Lua 5.4 scripting engine |
 | sol2 | MIT | Lua bindings |
