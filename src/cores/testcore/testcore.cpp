@@ -206,8 +206,8 @@ protected:
     case ServiceId::MemoryDomains: return static_cast<MemoryDomains*>(this);
     case ServiceId::Debuggable: return static_cast<Debuggable*>(this);
     case ServiceId::MediaBay: return static_cast<MediaBay*>(this);
+    default: return nullptr;
     }
-    return nullptr;
   }
 
 private:

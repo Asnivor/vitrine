@@ -5,11 +5,21 @@
 
 #include "devices/storage/tape/deck/tape_deck.h"
 
+#include <algorithm>
+
 namespace vitrine::devices {
 
 void TapeDeck::load(std::vector<TapeBlock> blocks) {
   stop(false);
   blocks_ = std::move(blocks);
+  block_starts_.assign(1, 0);
+  for (const auto& block : blocks_) {
+    std::int64_t length = 0;
+    for (const int period : block.periods) {
+      length += period;
+    }
+    block_starts_.push_back(block_starts_.back() + length);
+  }
   current_ = 0;
   position_ = 0;
   wait_edge_ = 0;
@@ -18,6 +28,7 @@ void TapeDeck::load(std::vector<TapeBlock> blocks) {
 void TapeDeck::eject() {
   stop(false);
   blocks_.clear();
+  block_starts_.clear();
   current_ = 0;
   position_ = 0;
   wait_edge_ = 0;
@@ -38,6 +49,20 @@ int TapeDeck::position() const {
     return 0;
   }
   return position_;
+}
+
+std::int64_t TapeDeck::elapsed_tstates() const {
+  if (blocks_.empty() || current_ < 0 || current_ >= static_cast<int>(blocks_.size())) {
+    return length_tstates();
+  }
+  const auto index = static_cast<std::size_t>(current_);
+  const auto count = blocks_[index].periods.size();
+  const std::int64_t start = block_starts_[index];
+  if (count == 0) {
+    return start;
+  }
+  const auto played = static_cast<double>(std::min<std::size_t>(static_cast<std::size_t>(std::max(position_, 0)), count));
+  return start + static_cast<std::int64_t>(static_cast<double>(block_starts_[index + 1] - start) * played / static_cast<double>(count));
 }
 
 std::string TapeDeck::block_info(int index) const {

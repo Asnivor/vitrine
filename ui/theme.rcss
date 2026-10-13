@@ -718,6 +718,98 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 }
 .movie-badge.recording { border-color: #ff6b6b; color: #ffb3b3; }
 
+/* ---- datacorder (HUD): a cassette at 1.6dp per mm ------------------------------------------- */
+
+.cassette {
+  position: absolute;
+  right: 18dp;
+  bottom: 52dp;
+  width: 172dp;
+  height: 118dp;
+  border-radius: 8dp;
+  background-color: #1c2029d8;
+  border: 1dp #3a4256;
+}
+.cassette-label {
+  position: absolute;
+  left: 8dp;
+  right: 8dp;
+  top: 6dp;
+  height: 16dp;
+  padding: 2dp 6dp 0 6dp;
+  border-radius: 3dp;
+  background-color: #e9e1c8;
+  color: #2b2b2b;
+  font-size: 10dp;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.cassette-kind {
+  color: #b0412e;
+  margin-right: 6dp;
+}
+.reel {
+  position: absolute;
+  top: 28dp;
+  width: 80dp;
+  height: 80dp;
+}
+.reel-left { left: 12dp; }   /* reel centres 42.5mm apart */
+.reel-right { right: 12dp; }
+.pack {  /* a full C90 pack (25mm radius), scaled to the tape on the reel */
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 80dp;
+  height: 80dp;
+  border-radius: 40dp;
+  background-color: #4a3426;
+}
+.hub {  /* 11mm radius */
+  position: absolute;
+  left: 22.4dp;
+  top: 22.4dp;
+  width: 35.2dp;
+  height: 35.2dp;
+  border-radius: 17.6dp;
+  background-color: #ece8e0;
+}
+.spoke {
+  position: absolute;
+  left: 15.6dp;
+  top: 3dp;
+  width: 4dp;
+  height: 29.2dp;
+  border-radius: 2dp;
+  background-color: #59606e;
+}
+.spoke.s60 { transform: rotate(60deg); }
+.spoke.s120 { transform: rotate(120deg); }
+.hole {
+  position: absolute;
+  left: 11.6dp;
+  top: 11.6dp;
+  width: 12dp;
+  height: 12dp;
+  border-radius: 6dp;
+  background-color: #1c2029;
+}
+.cassette-counter {
+  position: absolute;
+  left: 70dp;
+  top: 94dp;
+  width: 32dp;
+  padding: 1dp 0;
+  border-radius: 3dp;
+  background-color: #0b0e14;
+  color: #9aa3b5;
+  font-size: 10dp;
+  font-weight: 600;
+  text-align: center;
+}
+.cassette.playing .cassette-counter { color: #5fdf7f; }
+
 /* ---- drive light (HUD) ----------------------------------------------------------------------- */
 
 .drive-light {

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "frontend/cassette.h"
 #include "frontend/media_screen.h"
 #include "frontend/settings_screen.h"
 #include "frontend/states_screen.h"
@@ -12,6 +13,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace vitrine::frontend {
@@ -102,6 +104,9 @@ public:
   void notify(const std::string& text);
   // The optional readout in the corner (FPS, frame counter). Empty hides it.
   void set_info(const std::string& text);
+  // The datacorder: a cassette whose reels show the tape's progress, labelled with the tape's name.
+  // Empty hides it.
+  void set_cassette(const std::optional<Cassette>& cassette, const std::string& label, bool playing);
   // The activity light ("Tape", "Disk"). Empty hides it.
   void set_drive_light(const std::string& label);
   // The input display: the controls currently pressed. Empty hides it.

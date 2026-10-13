@@ -9,6 +9,7 @@ add_executable(vitrine_tests
   unit/automation/automation_tests.cpp
   unit/common/hash_tests.cpp
   unit/common/rational_tests.cpp
+  unit/frontend/cassette_tests.cpp
   unit/frontend/fit_tests.cpp
   unit/emu/controller_tests.cpp
   unit/emu/settings_tests.cpp

@@ -549,6 +549,13 @@ private:
     }
     return out;
   }
+  [[nodiscard]] double position_seconds() const override {
+    return static_cast<double>(machine_->tape().deck().elapsed_tstates()) / kTapeClock;
+  }
+  [[nodiscard]] double length_seconds() const override {
+    return static_cast<double>(machine_->tape().deck().length_tstates()) / kTapeClock;
+  }
+  static constexpr double kTapeClock = 3'500'000.0;  // the tape formats' T-states
   // What the ROM would say about a block ("Program: name", "Bytes: name"), else its kind and first
   // descriptive entry.
   static std::string describe_block(const devices::TapeBlock& b) {

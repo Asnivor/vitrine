@@ -117,6 +117,9 @@ const emu::SettingsSchema& view_schema() {
     s.add_bool("show_frame_counter", "Show frame counter", "The number of frames since the machine started.", false);
     s.add_bool("show_lag_counter", "Show lag counter", "Frames in which the machine did not read its input.", false);
     s.add_bool("show_input", "Show input display", "The controls being pressed, in the bottom-right corner.", false);
+    s.add_enum("datacorder", "Show datacorder",
+               "A cassette in the corner whose reels turn as the tape plays, with the deck's counter.", "playing",
+               {{"playing", "While the tape plays"}, {"loaded", "While a tape is in"}, {"off", "Off"}});
     s.add_bool("drive_light", "Show drive light", "A light while the tape plays or a disk drive is busy.", true);
     s.add_bool("show_messages", "Show messages", "Short notices such as \"Saved to slot 3\".", true);
     return s;
@@ -490,10 +493,7 @@ int App::run() {
     }
     step_emulation();
     update_movie();
-    {
-      const auto* light = session_ ? session_->core().service<emu::DriveLight>() : nullptr;
-      ui_->set_drive_light(light != nullptr && light->light_on() && view_settings_.get_bool("drive_light") ? light->light_label() : "");
-    }
+    update_drive_status();
     update_info();
     ui_->update();
     render();
@@ -1177,6 +1177,32 @@ void App::open_media() {
 
 // A transport button presses the core's own control for one frame (so a movie records it) and runs
 // that frame, so the panel shows the result straight away.
+// The HUD's datacorder and drive light. The cassette stands in for the light while the tape plays.
+void App::update_drive_status() {
+  const auto* deck = session_ ? session_->core().service<emu::TapeDeckStatus>() : nullptr;
+  const auto& when = view_settings_.get_string("datacorder");
+  const bool cassette = deck != nullptr && deck->loaded() && (when == "loaded" || (when == "playing" && deck->playing()));
+  if (cassette) {
+    std::string label;
+    if (auto* bay = session_->core().service<emu::MediaBay>()) {
+      const auto stem = path_from_utf8(bay->inserted(deck->media_slot()).value_or("").c_str()).stem().u8string();
+      label.assign(stem.begin(), stem.end());
+    }
+    ui_->set_cassette(cassette_at(deck->position_seconds(), deck->length_seconds()), label, deck->playing());
+  } else {
+    ui_->set_cassette(std::nullopt, "", false);
+  }
+  const auto* light = session_ ? session_->core().service<emu::DriveLight>() : nullptr;
+  std::string label;
+  if (light != nullptr && light->light_on() && view_settings_.get_bool("drive_light")) {
+    label = light->light_label();
+    if (cassette && label == "Tape") {
+      label.clear();
+    }
+  }
+  ui_->set_drive_light(label);
+}
+
 void App::tape_action(const std::string& action) {
   if (!session_) {
     return;

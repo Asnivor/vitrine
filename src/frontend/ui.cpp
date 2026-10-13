@@ -85,6 +85,15 @@ struct Ui::Impl {
   bool video_active = false;
   Rml::String movie_badge;
   Rml::String drive_light;
+  bool cassette_visible = false;
+  bool cassette_playing = false;
+  Rml::String cassette_label;
+  Rml::String cassette_kind;
+  Rml::String cassette_counter;
+  Rml::String reel_left;
+  Rml::String reel_right;
+  Rml::String pack_left;
+  Rml::String pack_right;
   bool movie_recording = false;
   Uint64 toast_until = 0;
   Rml::DataModelHandle overlay_model;
@@ -260,6 +269,15 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     });
     ctor.Bind("movie_badge", &s.movie_badge);
     ctor.Bind("drive_light", &s.drive_light);
+    ctor.Bind("cassette_visible", &s.cassette_visible);
+    ctor.Bind("cassette_playing", &s.cassette_playing);
+    ctor.Bind("cassette_label", &s.cassette_label);
+    ctor.Bind("cassette_kind", &s.cassette_kind);
+    ctor.Bind("cassette_counter", &s.cassette_counter);
+    ctor.Bind("reel_left", &s.reel_left);
+    ctor.Bind("reel_right", &s.reel_right);
+    ctor.Bind("pack_left", &s.pack_left);
+    ctor.Bind("pack_right", &s.pack_right);
     ctor.Bind("movie_recording", &s.movie_recording);
     s.hud_model = ctor.GetModelHandle();
   }
@@ -353,6 +371,30 @@ void Ui::set_video_active(bool active) {
     s.video_active = active;
     s.overlay_model.DirtyVariable("video_active");
   }
+}
+
+void Ui::set_cassette(const std::optional<Cassette>& cassette, const std::string& label, bool playing) {
+  auto& s = *impl_;
+  const auto set = [&s](auto& field, const auto& value, const char* name) {
+    if (field != value) {
+      field = value;
+      s.hud_model.DirtyVariable(name);
+    }
+  };
+  set(s.cassette_visible, cassette.has_value(), "cassette_visible");
+  if (!cassette) {
+    return;
+  }
+  const auto rotate = [](double degrees) { return Rml::CreateString("rotate(%.1fdeg)", degrees); };
+  const auto scale = [](double factor) { return Rml::CreateString("scale(%.3f)", factor); };
+  set(s.cassette_playing, playing, "cassette_playing");
+  set(s.cassette_label, Rml::String(label), "cassette_label");
+  set(s.cassette_kind, Rml::CreateString("C%d", cassette->minutes), "cassette_kind");
+  set(s.cassette_counter, Rml::CreateString("%03d", cassette->counter), "cassette_counter");
+  set(s.reel_left, rotate(cassette->left_degrees), "reel_left");
+  set(s.reel_right, rotate(cassette->right_degrees), "reel_right");
+  set(s.pack_left, scale(cassette->left_scale), "pack_left");
+  set(s.pack_right, scale(cassette->right_scale), "pack_right");
 }
 
 void Ui::set_drive_light(const std::string& label) {

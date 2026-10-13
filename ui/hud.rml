@@ -15,6 +15,18 @@
   <div class="info" data-if="info != ''">{{ info }}</div>
   <div class="movie-badge" data-if="movie_badge != ''" data-class-recording="movie_recording">{{ movie_badge }}</div>
   <div class="input-display" data-if="input_text != ''">{{ input_text }}</div>
+  <div class="cassette" data-if="cassette_visible" data-class-playing="cassette_playing">
+    <div class="cassette-label"><span class="cassette-kind">{{ cassette_kind }}</span>{{ cassette_label }}</div>
+    <div class="reel reel-left">
+      <div class="pack" data-style-transform="pack_left"/>
+      <div class="hub" data-style-transform="reel_left"><div class="spoke"/><div class="spoke s60"/><div class="spoke s120"/><div class="hole"/></div>
+    </div>
+    <div class="reel reel-right">
+      <div class="pack" data-style-transform="pack_right"/>
+      <div class="hub" data-style-transform="reel_right"><div class="spoke"/><div class="spoke s60"/><div class="spoke s120"/><div class="hole"/></div>
+    </div>
+    <div class="cassette-counter">{{ cassette_counter }}</div>
+  </div>
   <div class="drive-light" data-if="drive_light != ''"><span class="led"/>{{ drive_light }}</div>
 </body>
 </rml>

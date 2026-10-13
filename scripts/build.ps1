@@ -18,6 +18,7 @@
 #>
 param(
   [string]$Preset = 'win-msvc-debug',
+  [string]$Target,  # build only this target (implies -NoTest)
   [switch]$NoTest
 )
 
@@ -48,7 +49,12 @@ Push-Location $repo
 try {
   cmake --preset $Preset
   if ($LASTEXITCODE) { throw "configure failed ($LASTEXITCODE)" }
-  cmake --build --preset $Preset
+  if ($Target) {
+    cmake --build --preset $Preset --target $Target
+    $NoTest = $true
+  } else {
+    cmake --build --preset $Preset
+  }
   if ($LASTEXITCODE) { throw "build failed ($LASTEXITCODE)" }
   if (-not $NoTest) {
     ctest --preset $Preset

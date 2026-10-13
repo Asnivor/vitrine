@@ -45,7 +45,7 @@ public:
     std::uint64_t capture_at_ms = 3000;     // ...this long after start
   };
 
-  explicit App(Options options = {});
+  explicit App(Options options);
   ~App();
   App(const App&) = delete;
   App& operator=(const App&) = delete;
@@ -92,6 +92,7 @@ private:
   void stop_movie();
   void save_movie();
   void update_movie();
+  void update_drive_status();
   void record_video();
   void tape_action(const std::string& action);
   void check_vsync_rate();

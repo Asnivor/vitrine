@@ -155,6 +155,10 @@ public:
   [[nodiscard]] virtual bool playing() const = 0;
   [[nodiscard]] virtual int current_block() const = 0;       // -1 with no tape
   [[nodiscard]] virtual std::vector<std::string> blocks() const = 0;  // a description per block
+  // How far the tape has played and how long it is, in seconds at normal speed (0 with no tape).
+  // Estimated within a block: for drawing the deck, not for timing.
+  [[nodiscard]] virtual double position_seconds() const = 0;
+  [[nodiscard]] virtual double length_seconds() const = 0;
   [[nodiscard]] virtual Controls controls() const = 0;
 };
 

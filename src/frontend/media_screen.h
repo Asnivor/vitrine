@@ -44,7 +44,7 @@ public:
   MediaScreen(const MediaScreen&) = delete;
   MediaScreen& operator=(const MediaScreen&) = delete;
 
-  void open(std::vector<Slot> slots, Tape tape = {});
+  void open(std::vector<Slot> slots, Tape tape);
   void close();
   [[nodiscard]] bool is_open() const;
 
