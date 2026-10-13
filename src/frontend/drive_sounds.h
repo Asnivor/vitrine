@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <numbers>
 #include <map>
 #include <span>
 #include <string>
@@ -42,6 +43,16 @@ private:
     int fade = 0;            // > 0: fading out over this many more sample frames
     std::size_t drive = 0;
     bool motor = false;      // the motor loop (stopped when the motor stops)
+    float level = 1.0f;      // the motor sits below the head steps
+  };
+  // A 2nd-order Butterworth high-pass (RBJ cookbook) on the drive sounds alone: the recording is
+  // bass heavy, and the machine's own sound is left as it is.
+  struct HighPass {
+    float b0 = 0, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
+    float x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    HighPass(float cutoff_hz, float rate_hz);
+    float operator()(float x);
+    void clear() { x1 = x2 = y1 = y2 = 0; }
   };
   struct DriveSeen {
     bool known = false;
@@ -55,6 +66,8 @@ private:
   std::map<std::string, Samples> sets_;
   std::vector<DriveSeen> seen_;
   std::vector<Voice> voices_;
+  std::vector<float> bus_;  // one frame of the drive sounds, mono, before the high-pass
+  HighPass low_cut_;
 };
 
 } // namespace vitrine::frontend

@@ -5,9 +5,11 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <string>
 #include <vector>
 
 using vitrine::emu::DriveActivity;
@@ -35,14 +37,25 @@ void write_wav(const std::filesystem::path& path, const std::vector<std::int16_t
   out.write(reinterpret_cast<const char*>(samples.data()), bytes);
 }
 
-// sounds/3inch with recognisable levels: start 1000, loop 100, stop 2000, step 5000 (10 samples)
-std::filesystem::path make_sounds() {
-  const auto dir = std::filesystem::temp_directory_path() / "vitrine_drive_sounds_tests";
+// The test sounds alternate in sign every sample (the highest frequency there is), so the drive
+// sounds' 200 Hz low cut passes them whole, and their size says which are playing.
+std::vector<std::int16_t> tone(std::size_t n, std::int16_t level) {
+  std::vector<std::int16_t> v(n);
+  for (std::size_t i = 0; i < n; ++i) {
+    v[i] = static_cast<std::int16_t>(i % 2 == 0 ? level : -level);
+  }
+  return v;
+}
+
+// sounds/3inch with recognisable levels: start 1000, loop 500, stop 2000 (the motor plays them at
+// 0.4: 400, 200, 800), step 5000 (10 samples)
+std::filesystem::path make_sounds(const std::string& name = "vitrine_drive_sounds_tests") {
+  const auto dir = std::filesystem::temp_directory_path() / name;
   std::filesystem::create_directories(dir / "3inch");
-  write_wav(dir / "3inch/motor_start.wav", std::vector<std::int16_t>(400, 1000));
-  write_wav(dir / "3inch/motor_loop.wav", std::vector<std::int16_t>(300, 100));
-  write_wav(dir / "3inch/motor_stop.wav", std::vector<std::int16_t>(200, 2000));
-  write_wav(dir / "3inch/step.wav", std::vector<std::int16_t>(10, 5000));
+  write_wav(dir / "3inch/motor_start.wav", tone(400, 1000));
+  write_wav(dir / "3inch/motor_loop.wav", tone(300, 500));
+  write_wav(dir / "3inch/motor_stop.wav", tone(200, 2000));
+  write_wav(dir / "3inch/step.wav", tone(10, 5000));
   return dir;
 }
 
@@ -51,6 +64,11 @@ std::vector<std::int16_t> run(DriveSounds& sounds, const DriveActivity::Drive& d
   const std::vector<DriveActivity::Drive> drives{drive};
   sounds.frame(frame, drives, 1.0f);
   return frame;
+}
+
+// the size of the sample, within the filter's few percent
+bool near(std::int16_t sample, int expected) {
+  return std::abs(std::abs(sample) - expected) <= expected / 20 + 20;
 }
 
 } // namespace
@@ -62,24 +80,24 @@ TEST_CASE("Drive sounds: spin-up into the motor loop, steps at the step rate, sp
 
   d.motor = true;
   const auto start = run(sounds, d);
-  CHECK(start[0] == 1000);            // the spin-up
-  CHECK(start[2 * 350] == 1000 + 100);  // the loop joins at three quarters of it
-  CHECK(start[2 * 500] == 100);        // then the loop alone
-  CHECK(start[1] == start[0]);         // both channels
+  CHECK(near(start[2 * 10], 400));        // the spin-up, below the head
+  CHECK(near(start[2 * 350], 400 + 200)); // the loop joins at three quarters of it
+  CHECK(near(start[2 * 500], 200));       // then the loop alone
+  CHECK(start[1] == start[0]);            // both channels
 
   d.steps = 3;  // three steps, 6 ms (288 samples) apart
   const auto steps = run(sounds, d);
-  CHECK(steps[0] == 5100);
-  CHECK(steps[2 * 288] == 5100);
-  CHECK(steps[2 * 576] == 5100);
-  CHECK(steps[2 * 100] == 100);
+  CHECK(near(steps[2 * 2], 5200));
+  CHECK(near(steps[2 * 288], 5200));
+  CHECK(near(steps[2 * 576], 5200));
+  CHECK(near(steps[2 * 100], 200));
 
   d.motor = false;
   const auto stop = run(sounds, d);
-  CHECK(stop[0] > 2000);          // the spin-down, over the loop fading out (20 ms)
-  CHECK(stop[2 * 500] > 0);
-  CHECK(stop[2 * 500] < 100);
-  CHECK(run(sounds, d)[0] == 0);  // the next frame: both done
+  CHECK(std::abs(stop[2 * 2]) > 800);  // the spin-down, over the loop fading out (20 ms)
+  CHECK(std::abs(stop[2 * 500]) > 0);
+  CHECK(std::abs(stop[2 * 500]) < 200);
+  CHECK(std::abs(run(sounds, d)[0]) < 20);  // the next frame: both done
 }
 
 TEST_CASE("Drive sounds keep up silently, so steps don't burst out later", "[frontend][drive-sounds]") {
@@ -93,5 +111,17 @@ TEST_CASE("Drive sounds keep up silently, so steps don't burst out later", "[fro
     sounds.frame({}, drives, 1.0f);
   }
   const auto later = run(sounds, d);
-  CHECK(later[0] == 100);  // only the motor: the steps were heard (silently) when they happened
+  CHECK(near(later[2 * 10], 200));  // only the motor: the steps were heard (silently) when they happened
+}
+
+TEST_CASE("Drive sounds lose their bass below 200 Hz", "[frontend][drive-sounds]") {
+  const auto dir = make_sounds("vitrine_drive_sounds_lowcut");
+  write_wav(dir / "3inch/step.wav", std::vector<std::int16_t>(960, 5000));  // a 20 ms push of DC
+  DriveSounds sounds(dir);
+  DriveActivity::Drive d{"3inch", false, true, 0, 6};
+  run(sounds, d);
+  d.steps = 1;
+  const auto frame = run(sounds, d);
+  CHECK(std::abs(frame[0]) > 4000);         // the edge gets through
+  CHECK(std::abs(frame[2 * 800]) < 250);    // the steady part does not
 }

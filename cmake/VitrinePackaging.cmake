@@ -15,6 +15,11 @@
 
 include(GNUInstallDirs)
 
+# "./ui" on Windows becomes "ui": what we want, and it quietens CMake 3.31+.
+if(POLICY CMP0177)
+  cmake_policy(SET CMP0177 NEW)
+endif()
+
 if(WIN32)
   set(VITRINE_INSTALL_BIN ".")
   set(VITRINE_INSTALL_DATA ".")

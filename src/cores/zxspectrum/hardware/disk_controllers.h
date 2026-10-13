@@ -44,6 +44,8 @@ public:
   }
 
   virtual void sync_state(emu::StateArchive& ar) = 0;
+  // The machine's reset line: the controller's own RESET pin is wired to it. The disk stays in.
+  virtual void reset() = 0;
 
 protected:
   template <class Fdc>
@@ -77,6 +79,7 @@ public:
   bool read_port(std::uint16_t port, int& value) override;
   bool write_port(std::uint16_t port, std::uint8_t value) override;
   void sync_state(emu::StateArchive& ar) override;
+  void reset() override;
 
 private:
   [[nodiscard]] bool busy() const override { return fdc_.active(); }
@@ -91,6 +94,7 @@ public:
   bool read_port(std::uint16_t port, int& value) override;
   bool write_port(std::uint16_t port, std::uint8_t value) override;
   void sync_state(emu::StateArchive& ar) override;
+  void reset() override;
 
 private:
   [[nodiscard]] bool busy() const override { return fdc_.active(); }

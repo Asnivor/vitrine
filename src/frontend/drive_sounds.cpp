@@ -4,6 +4,7 @@
 #include "frontend/drive_sounds.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <fstream>
 #include <iterator>
@@ -15,6 +16,8 @@ namespace {
 constexpr int kRate = 48000;
 constexpr int kFadeFrames = kRate / 50;            // 20 ms, when the motor loop stops
 constexpr std::uint64_t kMaxStepsPerFrame = 40;    // a long seek still sounds like one
+constexpr float kMotorLevel = 0.4f;                 // the motor, relative to the head steps
+constexpr float kLowCutHz = 200.0f;
 
 std::uint32_t le32(const std::uint8_t* p) {
   return static_cast<std::uint32_t>(p[0] | (p[1] << 8) | (p[2] << 16)) | (static_cast<std::uint32_t>(p[3]) << 24);
@@ -50,11 +53,34 @@ std::vector<std::int16_t> load_wav(const std::filesystem::path& path) {
 
 } // namespace
 
-DriveSounds::DriveSounds(std::filesystem::path sounds_dir) : dir_(std::move(sounds_dir)) {}
+DriveSounds::HighPass::HighPass(float cutoff_hz, float rate_hz) {
+  const double w0 = 2.0 * std::numbers::pi * cutoff_hz / rate_hz;
+  const double q = 1.0 / std::numbers::sqrt2;  // Butterworth
+  const double alpha = std::sin(w0) / (2.0 * q);
+  const double a0 = 1.0 + alpha;
+  b0 = static_cast<float>((1.0 + std::cos(w0)) / 2.0 / a0);
+  b1 = static_cast<float>(-(1.0 + std::cos(w0)) / a0);
+  b2 = b0;
+  a1 = static_cast<float>(-2.0 * std::cos(w0) / a0);
+  a2 = static_cast<float>((1.0 - alpha) / a0);
+}
+
+float DriveSounds::HighPass::operator()(float x) {
+  const float y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+  x2 = x1;
+  x1 = x;
+  y2 = y1;
+  y1 = y;
+  return y;
+}
+
+DriveSounds::DriveSounds(std::filesystem::path sounds_dir)
+    : dir_(std::move(sounds_dir)), low_cut_(kLowCutHz, static_cast<float>(kRate)) {}
 
 void DriveSounds::reset() {
   seen_.clear();
   voices_.clear();
+  low_cut_.clear();
 }
 
 const DriveSounds::Samples& DriveSounds::samples(const std::string& kind) {
@@ -90,19 +116,20 @@ void DriveSounds::frame(std::span<std::int16_t> frame, std::span<const emu::Driv
     if (!seen.known) {  // first sight: a motor already running just hums; no backlog of steps
       seen = {true, d.motor, d.steps};
       if (d.motor) {
-        voices_.push_back({&s.motor_loop, 0, 0, true, 0, i, true});
+        voices_.push_back({&s.motor_loop, 0, 0, true, 0, i, true, kMotorLevel});
       }
     }
     if (d.motor && !seen.motor) {
-      voices_.push_back({&s.motor_start, 0, 0, false, 0, i, false});
-      voices_.push_back({&s.motor_loop, 0, static_cast<std::int64_t>(s.motor_start.size()) * 3 / 4, true, 0, i, true});
+      voices_.push_back({&s.motor_start, 0, 0, false, 0, i, false, kMotorLevel});
+      voices_.push_back(
+          {&s.motor_loop, 0, static_cast<std::int64_t>(s.motor_start.size()) * 3 / 4, true, 0, i, true, kMotorLevel});
     } else if (!d.motor && seen.motor) {
       for (auto& v : voices_) {
         if (v.drive == i && v.motor && v.fade == 0) {
           v.fade = kFadeFrames;
         }
       }
-      voices_.push_back({&s.motor_stop, 0, 0, false, 0, i, false});
+      voices_.push_back({&s.motor_stop, 0, 0, false, 0, i, false, kMotorLevel});
     }
     const auto steps = std::min(d.steps - seen.steps, kMaxStepsPerFrame);
     const std::int64_t spacing = std::max(d.step_ms, 1) * kRate / 1000;
@@ -113,8 +140,9 @@ void DriveSounds::frame(std::span<std::int16_t> frame, std::span<const emu::Driv
     seen.steps = d.steps;
   }
 
-  // mix (or, with no frame, just move every voice on)
+  // mix onto the bus (or, with no frame, just move every voice on)
   const float gain = std::clamp(volume, 0.0f, 1.0f);
+  bus_.assign(frame.empty() ? 0 : static_cast<std::size_t>(length), 0.0f);
   for (auto& v : voices_) {
     for (std::int64_t t = 0; t < length; ++t) {
       if (v.delay > 0) {
@@ -127,7 +155,7 @@ void DriveSounds::frame(std::span<std::int16_t> frame, std::span<const emu::Driv
         }
         v.pos = 0;
       }
-      float sample = static_cast<float>((*v.samples)[v.pos++]) * gain;
+      float sample = static_cast<float>((*v.samples)[v.pos++]) * gain * v.level;
       if (v.fade > 0) {
         sample *= static_cast<float>(v.fade) / kFadeFrames;
         if (--v.fade == 0) {
@@ -135,12 +163,19 @@ void DriveSounds::frame(std::span<std::int16_t> frame, std::span<const emu::Driv
           break;
         }
       }
-      if (!frame.empty()) {
-        for (int c = 0; c < 2; ++c) {
-          auto& out = frame[static_cast<std::size_t>(t) * 2 + static_cast<std::size_t>(c)];
-          out = static_cast<std::int16_t>(std::clamp(static_cast<float>(out) + sample, -32768.0f, 32767.0f));
-        }
+      if (!bus_.empty()) {
+        bus_[static_cast<std::size_t>(t)] += sample;
       }
+    }
+  }
+  if (bus_.empty()) {
+    low_cut_.clear();  // silent: start the filter afresh when the sound comes back
+  }
+  for (std::size_t t = 0; t < bus_.size(); ++t) {
+    const float sample = low_cut_(bus_[t]);
+    for (std::size_t c = 0; c < 2; ++c) {
+      auto& out = frame[t * 2 + c];
+      out = static_cast<std::int16_t>(std::clamp(static_cast<float>(out) + sample, -32768.0f, 32767.0f));
     }
   }
   std::erase_if(voices_, [](const Voice& v) {

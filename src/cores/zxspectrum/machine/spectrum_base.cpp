@@ -220,9 +220,11 @@ void SpectrumBase::poll_input(const emu::InputFrame& in, const Controls& c) {
             (d.playing() ? ", playing" : ", stopped"));
   }
   if (edge(c.power, 6)) {
+    reset_line();
     hard_reset();
   }
   if (edge(c.reset, 7)) {
+    reset_line();
     soft_reset();
   }
   if (edge(c.disk_status, 8) && disk_ != nullptr) {
@@ -232,6 +234,24 @@ void SpectrumBase::poll_input(const emu::InputFrame& in, const Controls& c) {
 
 // ---- resets ----
 
+// ZXHawk's resets set the registers and the 128's paging, but not the Z80 itself, the +2A/+3 latches
+// or the disk controller. A game leaving the Z80 halted with interrupts on (Robocop on the +3), or a
+// +3 ROM or the shadow screen paged in, came back from a reset to a black screen.
+void SpectrumBase::reset_line() {
+  cpu_.ResetLine();
+  shadow_paged = false;
+  rom_low = false;
+  rom_high = false;
+  paging_configuration = 0;
+  trdos_paged = false;
+  last_7ffd = 0;
+  last_1ffd = 0;
+  printer_port_strobe = false;
+  if (disk_ != nullptr) {
+    disk_->reset();
+  }
+}
+
 void SpectrumBase::zero_ram() {
   for (auto& bank : ram) {
     bank.fill(0);
@@ -239,7 +259,7 @@ void SpectrumBase::zero_ram() {
 }
 
 void SpectrumBase::reset_cpu(bool full) {
-  // ZXHawk sets the registers but does not reset the Z80 itself.
+  // ZXHawk sets the registers but does not reset the Z80 itself (the Reset and Power buttons do, above).
   cpu_.RegPC = 0;
   cpu_.set_reg16(Cpu::SPl, Cpu::SPh, 0xFFFF);
   cpu_.set_reg16(Cpu::F, Cpu::A, 0xFFFF);

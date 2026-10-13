@@ -239,6 +239,30 @@ public:
     NO_prefix = true;
   }
 
+  // The /RESET line on a running machine (its reset or power button): PC, I and R to zero,
+  // interrupts off in mode 0, out of HALT, and whatever instruction was under way abandoned, so the
+  // next opcode fetch is from &0000. The other registers are left to the caller, and the cycle count
+  // runs on (the machine's frame timing depends on it).
+  void ResetLine() {
+    ResetInterrupts();
+    EI_pending = 0;
+    halted = false;
+    I_skip = false;
+    _ldAirJustSetP = false;
+    RegPC = 0;
+    Regs[I] = 0;
+    Regs[R] = 0;
+    Q = 0;
+    QPrev = 0;
+    PopulateCURINSTR(IDLE, IDLE, IDLE);
+    PopulateBUSRQ(0, 0, 0);
+    PopulateMEMRQ(0, 0, 0);
+    IRQS = 3;
+    instr_pntr = mem_pntr = bus_pntr = irq_pntr = 0;
+    NO_prefix = true;
+    CB_prefix = IX_prefix = IY_prefix = IXCB_prefix = IYCB_prefix = EXTD_prefix = false;
+  }
+
   // Replaces what Reset() leaves queued - decrementing AF and SP to their power-on value of &FFFF -
   // with idle cycles of the same length, for a caller that has just loaded every register itself,
   // such as a snapshot loader.

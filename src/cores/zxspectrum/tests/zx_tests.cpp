@@ -636,3 +636,58 @@ TEST_CASE("A real +3 disk load spins the motor and steps the head (local)", "[zx
   CHECK(activity->drives()[0].disk);
   CHECK(activity->drives()[0].steps > 0);
 }
+
+// Robocop leaves the Z80 halted with interrupts on in IM 2. ZXHawk's reset only set the registers, so
+// the Z80 stayed halted (or was taken away by its interrupts) and the screen stayed black.
+TEST_CASE("Reset and power off and on after a +3 game come back to the menu (local)", "[zx][reset][local]") {
+  const auto path = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/disks/Robocop.dsk";
+  std::error_code ec;
+  if (!std::filesystem::exists(path, ec)) {
+    SKIP("Robocop.dsk not in tests/data/local/disks");
+  }
+  const auto bytes = host::read_file(path);
+  std::vector<std::uint8_t> image(bytes.size());
+  std::memcpy(image.data(), bytes.data(), bytes.size());
+  auto s = boot("ZXSpectrum128Plus3");
+  s->insert_media(1, image, "Robocop.dsk");
+
+  const auto press = [&](const char* button) {
+    auto input = s->make_input();
+    const auto buttons = s->controller().buttons();
+    for (std::size_t i = 0; i < buttons.size(); ++i) {
+      if (buttons[i].name == button) {
+        input.set_pressed(i, true);
+      }
+    }
+    for (int i = 0; i < 3; ++i) {
+      s->run_frame(input);
+    }
+    s->run_frame(s->make_input());  // released
+  };
+  // the share of the picture that is not black: the +3 menu is mostly grey, Robocop mostly black
+  const auto lit = [&] {
+    const auto v = s->core().video();
+    int count = 0;
+    for (int y = 0; y < v.height; ++y) {
+      for (const auto px : v.row(y)) {
+        count += (px & 0xFFFFFF) != 0 ? 1 : 0;
+      }
+    }
+    return static_cast<double>(count) / (v.width * v.height);
+  };
+
+  run(*s, 150);
+  press("Key Return");  // Loader
+  run(*s, 1500);
+  REQUIRE(lit() < 0.5);  // the game's title screen
+
+  for (const char* button : {"Reset", "Power"}) {
+    INFO(button);
+    press(button);
+    run(*s, 400);
+    CHECK(lit() > 0.5);  // the menu
+    press("Key Return");
+    run(*s, 1500);
+    CHECK(lit() < 0.5);  // and the game loads again
+  }
+}

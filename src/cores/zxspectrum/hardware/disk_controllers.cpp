@@ -47,6 +47,14 @@ bool Plus3Disk::write_port(std::uint16_t port, std::uint8_t value) {
   return false;
 }
 
+// The +3's reset clears the &1FFD latch, so the motor stops, and resets the uPD765.
+void Plus3Disk::reset() {
+  catch_up(fdc_);
+  fdc_.reset();
+  motor_ = false;
+  drive_->motor_on = false;
+}
+
 void Plus3Disk::sync_state(emu::StateArchive& ar) {
   ar.section("Plus3Disk", 1, [&] {
     ar.sync("motor", motor_);
@@ -57,6 +65,11 @@ void Plus3Disk::sync_state(emu::StateArchive& ar) {
 }
 
 // ---- Beta 128 ----
+
+void BetaDisk::reset() {
+  catch_up(fdc_);
+  fdc_.reset();
+}
 
 namespace {
 

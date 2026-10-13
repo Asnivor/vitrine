@@ -94,6 +94,9 @@ public:
 
   virtual void hard_reset();
   virtual void soft_reset();
+  // What the Reset and Power buttons do before ZXHawk's resets: the Z80's /RESET, and the latches
+  // and the disk controller wired to the same line. Power-on (construction) does not need it.
+  void reset_line();
 
   // ---- memory (ZXHawk's names in comments) ----
   [[nodiscard]] std::uint8_t read_memory_mapped(std::uint16_t addr) {  // ReadMemoryMapped
