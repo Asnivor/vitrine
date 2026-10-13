@@ -182,8 +182,9 @@ body {
 .scrim {
   position: absolute;
   top: 0; right: 0; bottom: 0; left: 0;
-  background-color: #05070b40;  /* light: the presenter already blurs and dims the game */
+  background-color: #05070b40;  /* light: a dropdown's sheet stands out, the game still shows */
 }
+#overlay .scrim { background-color: transparent; }  /* paused: the game exactly as it is */
 
 @keyframes panel-in {
   from { opacity: 0; transform: translateY(10dp) scale(0.97); }
@@ -263,8 +264,6 @@ body {
   background-color: #283044;
 }
 
-.paused-card { width: 300dp; }
-.paused-note { padding: 12dp 12dp 2dp 12dp; font-size: 12dp; color: #7f8aa0; }
 
 /* ---- menu bar (menubar.rml): across the top while paused ------------------------------------ */
 
@@ -900,6 +899,51 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .cassette.scanned .cassette-counter { left: 88dp; top: 106dp; }
 
 
+/* ---- the disk in the drive (HUD) ---------------------------------------------------------------- */
+
+/* A scan of the actual disk, at a fixed height in its own proportions (a 3" disk is portrait, a 3.5"
+   about square). Its corner light glows while the drive works. */
+.disk {
+  position: absolute;
+  right: 18dp;
+  bottom: 52dp;
+  padding: 4dp;
+  border-radius: 6dp;
+  background-color: #0b0e14c8;
+  border: 1dp #283044;
+}
+.disk.beside { right: 238dp; }  /* left of the datacorder (208dp wide, 12dp apart) */
+.disk-scan {
+  display: block;
+  width: 100%;  /* .disk's width comes from the scan's proportions (Ui::set_disk) */
+  height: 150dp;
+  border-radius: 3dp;
+}
+.disk-led {
+  position: absolute;
+  right: 9dp;
+  top: 9dp;
+  width: 9dp;
+  height: 9dp;
+  border-radius: 5dp;
+  background-color: #3a1612;
+  border: 1dp #00000080;
+}
+@keyframes disk-busy {
+  from { opacity: 1; }
+  to   { opacity: 0.55; }
+}
+.disk.busy .disk-led {
+  background-color: #ff5a3c;
+  animation: 0.18s linear-in-out infinite alternate disk-busy;
+}
+.disk.busy { border-color: #ff5a3c80; }
+
+/* out of the on-screen keyboard's way (hud.rml) */
+.cassette.dock-left, .disk.dock-left, .drive-light.dock-left { right: auto; left: 18dp; }
+.disk.beside.dock-left { left: 238dp; }
+.cassette.dock-top, .disk.dock-top, .drive-light.dock-top { bottom: auto; top: 70dp; }
+
 /* ---- on-screen keyboard (HUD) ------------------------------------------------------------------- */
 
 .osk {  /* the width comes from the layout (Ui::set_keyboard); 22dp of padding and border */
@@ -992,4 +1036,3 @@ body .dropdown-sheet {
   border-radius: 0 0 16dp 16dp;
   animation: 0.15s cubic-out drop-in;
 }
-.paused-card.hidden { display: none; }

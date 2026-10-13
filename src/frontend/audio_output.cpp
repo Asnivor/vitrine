@@ -107,6 +107,41 @@ void AudioOutput::push_direct(std::span<const std::int16_t> samples) {
   }
 }
 
+void AudioOutput::push_racing(std::span<const std::int16_t> samples) {
+  if (stream_ == nullptr || samples.empty()) {
+    return;
+  }
+  const int frames = static_cast<int>(samples.size()) / emu::kAudioChannels;
+  const int queued = queued_samples();
+  if (queued + frames > buffer_samples_) {
+    racing_gap_ = true;
+    return;
+  }
+  racing_.assign(samples.begin(), samples.end());
+  const int fade = std::min(static_cast<int>(emu::kAudioSampleRate) / 500, frames / 2);  // 2 ms
+  const auto ramp = [&](int frame, float gain) {
+    for (int c = 0; c < emu::kAudioChannels; ++c) {
+      auto& s = racing_[static_cast<std::size_t>(frame * emu::kAudioChannels + c)];
+      s = static_cast<std::int16_t>(static_cast<float>(s) * gain);
+    }
+  };
+  if (racing_gap_) {
+    for (int i = 0; i < fade; ++i) {
+      ramp(i, static_cast<float>(i) / static_cast<float>(fade));
+    }
+  }
+  // the next frame won't fit: end this run quietly rather than with a click
+  racing_gap_ = queued + 2 * frames > buffer_samples_;
+  if (racing_gap_) {
+    for (int i = 0; i < fade; ++i) {
+      ramp(frames - 1 - i, static_cast<float>(i) / static_cast<float>(fade));
+    }
+  }
+  SDL_PutAudioStreamData(stream_, racing_.data(), static_cast<int>(racing_.size() * sizeof(std::int16_t)));
+  drc_.on_volatility();
+  primed_ = true;
+}
+
 void AudioOutput::silence() {
   if (stream_ == nullptr) {
     return;
@@ -114,6 +149,7 @@ void AudioOutput::silence() {
   SDL_ClearAudioStream(stream_);
   drc_.discard();
   primed_ = false;
+  racing_gap_ = true;
 }
 
 void AudioOutput::set_volume(float gain) {

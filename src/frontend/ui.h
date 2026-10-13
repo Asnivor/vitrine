@@ -113,6 +113,9 @@ public:
   // turning over its hub holes.
   void set_cassette(const std::optional<Cassette>& cassette, const std::string& label, bool playing,
                     const std::filesystem::path& scan = {});
+  // The disk in the drive: a scan of the actual disk (empty hides it) whose width is `aspect` times
+  // its height, its light lit while `busy`.
+  void set_disk(const std::filesystem::path& scan, float aspect, bool busy);
   // Box art over the on-screen keyboard (empty hides it).
   void set_box_art(const std::filesystem::path& image);
   // The on-screen keyboard: the machine's keys (empty hides it), which are down, and what a click

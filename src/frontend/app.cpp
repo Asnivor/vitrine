@@ -41,6 +41,9 @@ constexpr int kMaxCatchUpFrames = 3;
 constexpr int kMaxFastForwardFramesPerPass = 16;
 // Holding frame advance this long switches to continuous play until it is released (BizHawk).
 constexpr Uint64 kFrameAdvanceHoldNs = 500'000'000;
+// "Show disk: while the drive runs" keeps the disk up this long after the motor stops, so a game
+// loading in bursts doesn't flicker it.
+constexpr Uint64 kDiskArtHoldNs = 3'000'000'000;
 constexpr int kDefaultWindowWidth = 1280;
 constexpr int kDefaultWindowHeight = 800;
 
@@ -171,6 +174,11 @@ const emu::SettingsSchema& view_schema() {
     s.add_enum("datacorder", "Show datacorder",
                "A cassette in the corner whose reels turn as the tape plays, with the deck's counter.", "playing",
                {{"playing", "While the tape plays"}, {"loaded", "While a tape is in"}, {"off", "Off"}});
+    s.add_enum("disk_art", "Show disk",
+               "A scan of the actual disk in the drive (from Spectrum Computing, where it has one), its light lit "
+               "while the drive works.",
+               "running",
+               {{"running", "While the drive runs"}, {"loaded", "While a disk is in"}, {"off", "Off"}});
     s.add_bool("drive_light", "Show drive light", "A light while the tape plays or a disk drive is busy.", true);
     s.add_bool("keyboard", "On-screen keyboard",
                "The machine's keyboard over the picture: click keys to press them (shifts stay down for the next "
@@ -218,15 +226,19 @@ const emu::SettingsSchema& speed_schema() {
                "the display rate matches the machine's).",
                "clock", {{"clock", "Clock"}, {"audio", "Audio"}, {"vsync", "VSync"}});
     s.add_bool("unthrottled", "Unthrottled",
-               "Run as fast as possible, muted. For this session only: Vitrine always starts throttled.", false);
+               "Run as fast as possible. For this session only: Vitrine always starts throttled.", false);
     s.add_bool("vsync", "VSync", "Wait for the display's refresh when presenting: no tearing.", true);
-    s.add_enum("speed", "Speed", "Emulation speed with the clock throttle. Sound is muted away from 100%.", "100",
+    s.add_enum("speed", "Speed", "Emulation speed with the clock throttle.", "100",
                {{"50", "50%"}, {"75", "75%"}, {"100", "100%"}, {"150", "150%"}, {"200", "200%"}, {"400", "400%"}});
     s.add_enum("fast_forward_speed", "Fast-forward speed", "Speed while the fast-forward key is held.", "400",
                {{"150", "150%"}, {"200", "200%"}, {"400", "400%"}, {"800", "800%"}});
     s.add_enum("frame_skip", "Frame skip", "Draw only one frame in every N+1. 0 draws every frame.", "0",
                {{"0", "0"}, {"1", "1"}, {"2", "2"}, {"3", "3"}, {"4", "4"}, {"5", "5"}, {"6", "6"}, {"7", "7"},
                 {"8", "8"}, {"9", "9"}});
+    s.add_bool("sound_off_speed", "Sound away from normal speed",
+               "Play sound while unthrottled, in turbo, fast-forwarding or at another speed: whole frames at their "
+               "own pitch, as many as the sound card has room for, so it is choppy. Off mutes it.",
+               true);
     s.add_bool("auto_minimize_skipping", "Auto-minimise skipping",
                "Skip frames only when the computer can't keep up, up to the frame-skip setting.", true);
     return s;
@@ -1414,6 +1426,7 @@ void App::drive_sound_frame(std::span<std::int16_t> audio) {
 void App::update_artwork() {
   std::filesystem::path art;
   tape_scan_.clear();
+  disk_scan_.clear();
   auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
   if (bay == nullptr || !host_settings_.get_bool("artwork")) {
     ui_->set_box_art({});
@@ -1438,9 +1451,17 @@ void App::update_artwork() {
     if (art.empty()) {
       art = found->inlay;
     }
-    if (deck != nullptr && slot == deck->media_slot() && !found->media_scans.empty()) {
-      const auto name = bay->inserted(slot).value_or(media->name);
-      tape_scan_ = found->media_scans[host::pick_media_scan(found->media_scans, name)].file;
+    // a tape's scan is a cassette, a disk's a disk: an entry's scans mix its releases' media
+    const bool tape = deck != nullptr && slot == deck->media_slot();
+    const auto name = bay->inserted(slot).value_or(media->name);
+    const auto pick = host::pick_media_scan(found->media_scans, name,
+                                            tape ? host::MediaShape::Cassette : host::MediaShape::Disk);
+    if (pick) {
+      const auto& scan = found->media_scans[*pick];
+      (tape ? tape_scan_ : disk_scan_) = scan.file;
+      if (!tape) {
+        disk_scan_aspect_ = scan.height > 0 ? static_cast<float>(scan.width) / static_cast<float>(scan.height) : 0.0f;
+      }
     }
   }
   ui_->set_box_art(art);
@@ -1461,12 +1482,32 @@ void App::update_drive_status() {
   } else {
     ui_->set_cassette(std::nullopt, "", false);
   }
+  // the disk: shown while its drive runs (and a moment after), or while it is in
+  const auto* activity = session_ ? session_->core().service<emu::DriveActivity>() : nullptr;
+  bool motor = false;
+  bool disk_in = false;
+  if (activity != nullptr) {
+    for (const auto& d : activity->drives()) {
+      motor = motor || d.motor;
+      disk_in = disk_in || d.disk;
+    }
+  }
+  const Uint64 now = SDL_GetTicksNS();
+  if (motor) {
+    disk_motor_seen_ns_ = now;
+  }
+  const auto& disk_when = view_settings_.get_string("disk_art");
+  const bool disk_shown = !disk_scan_.empty() && disk_in &&
+                          (disk_when == "loaded" ||
+                           (disk_when == "running" && now - disk_motor_seen_ns_ < kDiskArtHoldNs));
   const auto* light = session_ ? session_->core().service<emu::DriveLight>() : nullptr;
+  const bool disk_busy = light != nullptr && light->light_on() && light->light_label() == "Disk";
+  ui_->set_disk(disk_shown ? disk_scan_ : std::filesystem::path{}, disk_scan_aspect_, disk_busy || motor);
   std::string label;
   if (light != nullptr && light->light_on() && view_settings_.get_bool("drive_light")) {
     label = light->light_label();
-    if (cassette && label == "Tape") {
-      label.clear();
+    if ((cassette && label == "Tape") || (disk_shown && label == "Disk")) {
+      label.clear();  // the cassette or the disk shows it
     }
   }
   ui_->set_drive_light(label);
@@ -1924,7 +1965,7 @@ void App::set_fast_forward(bool on) {
     return;
   }
   fast_forward_ = on;
-  // Fast-forward is muted; the audio stream restarts cleanly afterwards.
+  // The audio stream restarts cleanly either way (fast-forward is heard in snatches: push_racing).
   audio_->silence();
   update_present_mode();
   update_status();
@@ -1953,7 +1994,8 @@ void App::update_status() {
 //  - auto-minimise on: when catching up, only the last frame of the pass is drawn;
 //  - frame skip N: at most one frame in N+1 is drawn (with auto-minimise, only while behind).
 // Every frame's audio goes to the device when `with_audio` (`direct`: audio throttle, no rate control).
-void App::run_frames(int count, bool with_audio, bool direct) {
+// `racing` (away from normal speed): frames are heard only as the device has room (push_racing).
+void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
   const int skip = std::stoi(speed_settings_.get_string("frame_skip"));
   const bool auto_minimize = speed_settings_.get_bool("auto_minimize_skipping");
   for (int i = 0; i < count; ++i) {
@@ -1969,16 +2011,19 @@ void App::run_frames(int count, bool with_audio, bool direct) {
       render = last || skip_counter_ >= static_cast<std::uint64_t>(skip);
     }
     skip_counter_ = render ? 0 : skip_counter_ + 1;
-    session_->run_frame(input, frame_flags(render, with_audio));
+    const bool heard = with_audio || (racing && audio_->racing_room());
+    session_->run_frame(input, frame_flags(render, heard));
     dump_frame();
     if (lua_) {
       lua_->after_frame();
     }
-    if (with_audio) {
+    if (heard) {
       const auto samples = session_->core().audio().samples;
       mixed_audio_.assign(samples.begin(), samples.end());
       drive_sound_frame(mixed_audio_);
-      if (direct) {
+      if (!with_audio) {
+        audio_->push_racing(mixed_audio_);
+      } else if (direct) {
         audio_->push_direct(mixed_audio_);
       } else {
         audio_->push_frame(mixed_audio_);
@@ -2014,20 +2059,35 @@ void App::run_frames(int count, bool with_audio, bool direct) {
   }
 }
 
-// Unthrottled / turbo: as many frames as fit in the time budget, drawing only the last, muted.
+// Unthrottled / turbo: as many frames as fit in the time budget, drawing only the last. Heard in
+// snatches (push_racing) unless "Sound away from normal speed" is off.
 void App::run_unthrottled(Uint64 budget_ns) {
+  const bool racing = racing_sound();
+  const auto frame = [&](bool render) {
+    const bool heard = racing && audio_->racing_room();
+    session_->run_frame(latch_input(), frame_flags(render, heard));
+    dump_frame();
+    if (heard) {
+      const auto samples = session_->core().audio().samples;
+      mixed_audio_.assign(samples.begin(), samples.end());
+      drive_sound_frame(mixed_audio_);
+      audio_->push_racing(mixed_audio_);
+    } else {
+      drive_sound_frame({});
+    }
+  };
   const Uint64 start = SDL_GetTicksNS();
   int frames = 0;
   while (SDL_GetTicksNS() - start < budget_ns && frames < 1000) {
-    session_->run_frame(latch_input(), frame_flags(false, false));
-    dump_frame();
-    drive_sound_frame({});
+    frame(false);
     ++frames;
   }
-  session_->run_frame(latch_input(), frame_flags(true, false));
-  dump_frame();
-  drive_sound_frame({});
+  frame(true);
   frame_ready_ = true;
+}
+
+bool App::racing_sound() const {
+  return state_ == State::Running && speed_settings_.get_bool("sound_off_speed") && audio_->available();
 }
 
 // Pacing: the wall clock decides how many frames are due (plan §10). Presentation happens on vsync
@@ -2114,9 +2174,9 @@ void App::step_emulation() {
   if (time_debt_ > period * max_frames) {
     time_debt_ = 0;  // too far behind (debugger, window drag): resync rather than race to catch up
   }
-  // Sound only plays at exactly 100%: anything else would be choppy.
+  // Sound plays smoothly at exactly 100%; at any other speed, in snatches (or not at all).
   const bool with_audio = state_ == State::Running && !fast_forward_ && speed == 1.0;
-  run_frames(due, with_audio, false);
+  run_frames(due, with_audio, false, !with_audio && racing_sound());
 }
 
 void App::render() {
@@ -2139,8 +2199,8 @@ void App::render() {
   }
   Presenter::Mode mode = Presenter::Mode::Clear;
   if (session_ && state_ != State::Launcher) {
-    // Menus float over a frosted copy of the paused game.
-    mode = state_ == State::Menu ? Presenter::Mode::Frosted : Presenter::Mode::Picture;
+    // Paused, the game stays as it is under the menu bar and its dropdowns (no frosting).
+    mode = Presenter::Mode::Picture;
   }
   presenter_->draw(cmd, swapchain, w, h, mode);
   ui_->render(cmd, swapchain, w, h);
@@ -2176,7 +2236,7 @@ void App::capture_window(SDL_GPUTexture*, Uint32 w, Uint32 h) {
   SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(device_);
   Presenter::Mode mode = Presenter::Mode::Clear;
   if (session_ && state_ != State::Launcher) {
-    mode = state_ == State::Menu ? Presenter::Mode::Frosted : Presenter::Mode::Picture;
+    mode = Presenter::Mode::Picture;
   }
   presenter_->draw(cmd, target, w, h, mode);
   ui_->render(cmd, target, w, h);

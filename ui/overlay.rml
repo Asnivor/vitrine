@@ -5,14 +5,10 @@
   <title>Paused</title>
   <link type="text/rcss" href="theme.rcss"/>
 </head>
-<!-- Under the menu bar (menubar.rml) while paused: everything else is in the bar. -->
+<!-- Under the menu bar (menubar.rml) while paused. Everything is in the bar (its Resume says it is
+     paused), so the game shows as it is: this is only a clear layer that closes a dropdown when the
+     picture is clicked. -->
 <body id="overlay" data-model="overlay">
   <div class="scrim" data-event-click="dropdown = ''"/>
-  <div class="panel paused-card" id="panel">
-    <div class="panel-kicker">{{ system }}</div>
-    <div class="panel-title">Paused</div>
-    <div class="item" id="first-item" data-event-click="resume()">Resume<span class="hint">F12 / Esc</span></div>
-    <div class="paused-note">Media, states, movies, video and settings are in the bar at the top.</div>
-  </div>
 </body>
 </rml>

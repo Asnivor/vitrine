@@ -127,6 +127,9 @@ struct Ui::Impl {
   Rml::String pack_left;
   Rml::String pack_right;
   Rml::String cassette_scan;  // an image path for RmlUi, or empty
+  Rml::String disk_scan;      // likewise, for the disk in the drive
+  bool disk_busy = false;
+  Rml::String disk_width;     // the scan's width at the widget's height (RmlUi won't size around an image)
   Rml::String box_art;
   bool movie_recording = false;
   Uint64 toast_until = 0;
@@ -349,6 +352,9 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("pack_left", &s.pack_left);
     ctor.Bind("pack_right", &s.pack_right);
     ctor.Bind("cassette_scan", &s.cassette_scan);
+    ctor.Bind("disk_scan", &s.disk_scan);
+    ctor.Bind("disk_busy", &s.disk_busy);
+    ctor.Bind("disk_width", &s.disk_width);
     ctor.Bind("box_art", &s.box_art);
     ctor.Bind("movie_recording", &s.movie_recording);
     s.hud_model = ctor.GetModelHandle();
@@ -579,6 +585,24 @@ float Ui::keyboard_width_dp() const { return impl_->osk_width_dp + kOskChromeDp;
 
 void Ui::on_keyboard_click(std::function<void(const std::string&)> click) { impl_->osk_click = std::move(click); }
 
+void Ui::set_disk(const std::filesystem::path& scan, float aspect, bool busy) {
+  auto& s = *impl_;
+  constexpr float kDiskHeightDp = 150.0f;  // .disk-scan's height in theme.rcss
+  if (const auto width = Rml::CreateString("%.1fdp", kDiskHeightDp * (aspect > 0 ? aspect : 0.8f));
+      s.disk_width != width) {
+    s.disk_width = width;
+    s.hud_model.DirtyVariable("disk_width");
+  }
+  if (const auto src = rml_image_path(scan); s.disk_scan != src) {
+    s.disk_scan = src;
+    s.hud_model.DirtyVariable("disk_scan");
+  }
+  if (s.disk_busy != busy) {
+    s.disk_busy = busy;
+    s.hud_model.DirtyVariable("disk_busy");
+  }
+}
+
 void Ui::set_drive_light(const std::string& label) {
   auto& s = *impl_;
   if (s.drive_light != label) {
@@ -666,12 +690,10 @@ void Ui::place_dropdowns() {
     float height_dp;       // a fixed height, or 0 to size to the content
   } screens[] = {{s.settings->document(), "settings", 720.0f}, {s.states->document(), "states", 0.0f},
                  {s.media->document(), "media", 0.0f}};
-  bool any = false;
   for (const auto& screen : screens) {
     if (screen.doc == nullptr || !screen.doc->IsVisible()) {
       continue;
     }
-    any = true;
     Rml::Element* sheet = screen.doc->GetElementById("sheet");
     if (sheet == nullptr) {
       continue;
@@ -688,10 +710,6 @@ void Ui::place_dropdowns() {
     } else {
       sheet->SetProperty("max-height", Rml::CreateString("%.1fpx", room));
     }
-  }
-  // the Paused card would show beside a dropdown
-  if (Rml::Element* card = s.overlay->GetElementById("panel")) {
-    card->SetClass("hidden", any);
   }
 }
 
@@ -792,15 +810,6 @@ void Ui::show(Screen screen) {
     s.overlay->Show(Rml::ModalFlag::None);
     s.menubar->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
     s.menubar->PullToFront();
-    if (Rml::Element* panel = s.overlay->GetElementById("panel")) {
-      // Restart the entrance animation every time the overlay opens.
-      panel->SetClass("open", false);
-      s.context->Update();
-      panel->SetClass("open", true);
-    }
-    if (Rml::Element* first = s.overlay->GetElementById("first-item")) {
-      first->Focus(true);
-    }
     break;
   }
 }

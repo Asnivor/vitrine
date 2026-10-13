@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <span>
+#include <vector>
 
 namespace vitrine::frontend {
 
@@ -35,6 +36,13 @@ public:
   // rate control. queued() is how much is waiting to play.
   void push_direct(std::span<const std::int16_t> samples);
   [[nodiscard]] int queued() const { return stream_ != nullptr ? queued_samples() : 0; }
+  // Away from normal speed (unthrottled, turbo, fast-forward, another speed): a frame plays whole,
+  // at its own pitch, when the device has room for it, and the frames in between are dropped. Choppy,
+  // as in BizHawk, but heard. Each run of frames is faded in and out to soften the joins.
+  [[nodiscard]] bool racing_room() const {
+    return stream_ != nullptr && queued_samples() + samples_per_frame_ <= buffer_samples_;
+  }
+  void push_racing(std::span<const std::int16_t> samples);
   [[nodiscard]] int buffer_samples() const { return buffer_samples_; }
   // Stop sounding (pause, menu, launcher) and drop whatever is queued.
   void silence();
@@ -60,6 +68,8 @@ private:
   int log_updates_ = 0;
   int log_pushed_ = 0;
   int log_min_queued_ = 1 << 30;
+  bool racing_gap_ = true;              // the last racing frame was faded out (or dropped)
+  std::vector<std::int16_t> racing_;    // scratch for push_racing
 };
 
 } // namespace vitrine::frontend

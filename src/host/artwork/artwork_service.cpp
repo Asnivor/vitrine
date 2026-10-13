@@ -21,6 +21,8 @@ constexpr const char* kApi = "https://api.zxinfo.dk/v3";
 constexpr const char* kFiles = "https://spectrumcomputing.co.uk";
 constexpr long kTimeoutSeconds = 20;
 constexpr std::size_t kMaxDownload = 16u << 20;  // no inlay is anywhere near this
+// artwork.json: 2 picks the release's own inlays and scans (1 took the entry's first inlay)
+constexpr int kCacheVersion = 2;
 
 std::string lower(std::string_view s) {
   std::string out(s);
@@ -85,7 +87,35 @@ std::optional<std::string> parse_zxinfo_filecheck(std::string_view text) {
   return j["entry_id"].get<std::string>();
 }
 
-ArtworkEntry parse_zxinfo_entry(std::string_view text) {
+namespace {
+
+std::string file_name(std::string_view path) {
+  const auto slash = path.find_last_of('/');
+  return std::string(slash == std::string_view::npos ? path : path.substr(slash + 1));
+}
+
+// letters and digits only, lower case: "The Hit Squad" and "HitSquad" compare as "thehitsquad", "hitsquad"
+std::string squash(std::string_view s) {
+  std::string out;
+  for (const unsigned char c : s) {
+    if (std::isalnum(c) != 0) {
+      out.push_back(static_cast<char>(std::tolower(c)));
+    }
+  }
+  return out;
+}
+
+// The publisher a picture's name gives: "RoboCop(HitSquad)_Media.jpg" -> "hitsquad"; none -> "".
+std::string publisher_tag(std::string_view path) {
+  const auto name = file_name(path);
+  const auto open = name.find('(');
+  const auto close = name.find(')', open == std::string::npos ? 0 : open);
+  return open == std::string::npos || close == std::string::npos ? "" : squash(name.substr(open + 1, close - open - 1));
+}
+
+} // namespace
+
+ArtworkEntry parse_zxinfo_entry(std::string_view text, std::string_view md5) {
   ArtworkEntry e;
   const auto j = json::parse(text, nullptr, false);
   if (j.is_discarded() || !j.is_object()) {
@@ -97,6 +127,39 @@ ArtworkEntry parse_zxinfo_entry(std::string_view text) {
   if (s.contains("publishers") && s["publishers"].is_array() && !s["publishers"].empty()) {
     e.publisher = s["publishers"][0].value("name", "");
   }
+
+  // the release: md5 -> its archive (or file) -> the release with that file -> its publisher
+  std::string release_publisher;
+  if (!md5.empty() && s.contains("md5hash") && s["md5hash"].is_array()) {
+    for (const auto& h : s["md5hash"]) {
+      if (h.value("md5", "") != md5) {
+        continue;
+      }
+      const auto archive = h.value("archive", h.value("filename", ""));
+      for (const auto& r : s.value("releases", json::array())) {
+        for (const auto& f : r.value("files", json::array())) {
+          if (!archive.empty() && file_name(f.value("path", "")) == archive) {
+            e.release = r.value("releaseSeq", 0);
+            const auto pubs = r.value("publishers", json::array());
+            if (!pubs.empty()) {
+              release_publisher = squash(pubs[0].value("name", ""));
+            }
+          }
+        }
+      }
+    }
+  }
+  // a picture is the release's if its name's publisher is the release's (none for the original)
+  const auto ours = [&](const std::string& path) {
+    const auto tag = publisher_tag(path);
+    if (e.release == 0) {
+      return tag.empty() || (!release_publisher.empty() && release_publisher.find(tag) != std::string::npos);
+    }
+    return !tag.empty() && !release_publisher.empty() &&
+           (release_publisher.find(tag) != std::string::npos || tag.find(release_publisher) != std::string::npos);
+  };
+
+  std::vector<std::string> fronts, inlays, scans;
   if (s.contains("additionalDownloads") && s["additionalDownloads"].is_array()) {
     for (const auto& d : s["additionalDownloads"]) {
       const std::string type = d.value("type", "");
@@ -104,26 +167,56 @@ ArtworkEntry parse_zxinfo_entry(std::string_view text) {
       if (path.empty() || !is_picture(path)) {
         continue;
       }
-      if (type == "Inlay - Front" && e.inlay_path.empty()) {
-        e.inlay_path = path;
+      if (type == "Inlay - Front") {
+        fronts.push_back(path);
+      } else if (type.starts_with("Inlay")) {
+        inlays.push_back(path);
       } else if (type == "Media scan") {
-        e.scan_paths.push_back(path);
-      }
-    }
-    if (e.inlay_path.empty()) {  // no front alone: a whole inlay will do
-      for (const auto& d : s["additionalDownloads"]) {
-        const std::string path = d.value("path", "");
-        if (d.value("type", "").starts_with("Inlay") && is_picture(path)) {
-          e.inlay_path = path;
-          break;
-        }
+        scans.push_back(path);
       }
     }
   }
+  // the release's own, or every one if none is clearly the release's
+  const auto choose = [&](const std::vector<std::string>& all) {
+    std::vector<std::string> mine;
+    std::ranges::copy_if(all, std::back_inserter(mine), ours);
+    return mine.empty() ? all : mine;
+  };
+  e.inlay_paths = choose(fronts.empty() ? inlays : fronts);  // no front alone: a whole inlay will do
+  e.scan_paths = choose(scans);
   return e;
 }
 
-std::size_t pick_media_scan(const std::vector<Artwork::Scan>& scans, std::string_view medium_name) {
+std::optional<std::size_t> pick_inlay(const std::vector<Artwork::Scan>& inlays) {
+  if (inlays.empty()) {
+    return std::nullopt;
+  }
+  for (std::size_t i = 0; i < inlays.size(); ++i) {
+    if (inlays[i].width > 0 && inlays[i].height > 0 && inlays[i].width * 10 <= inlays[i].height * 13) {
+      return i;
+    }
+  }
+  return 0;
+}
+
+std::optional<MediaShape> scan_shape(const Artwork::Scan& scan) {
+  if (scan.width <= 0 || scan.height <= 0) {
+    return std::nullopt;
+  }
+  return scan.width * 4 > scan.height * 5 ? MediaShape::Cassette : MediaShape::Disk;  // wider than 1.25:1
+}
+
+std::optional<std::size_t> pick_media_scan(const std::vector<Artwork::Scan>& scans, std::string_view medium_name,
+                                           MediaShape shape) {
+  std::vector<std::size_t> fit;
+  for (std::size_t i = 0; i < scans.size(); ++i) {
+    if (scan_shape(scans[i]).value_or(shape) == shape) {
+      fit.push_back(i);
+    }
+  }
+  if (fit.empty()) {
+    return std::nullopt;
+  }
   const auto name = lower(medium_name);
   // the side the medium's name gives, as letter or number
   for (const auto& [words, marks] : std::vector<std::pair<std::vector<std::string>, std::vector<std::string>>>{
@@ -132,14 +225,45 @@ std::size_t pick_media_scan(const std::vector<Artwork::Scan>& scans, std::string
     if (std::ranges::none_of(words, [&](const std::string& w) { return name.find(w) != std::string::npos; })) {
       continue;
     }
-    for (std::size_t i = 0; i < scans.size(); ++i) {
+    for (const auto i : fit) {
       const auto scan = lower(scans[i].name);
       if (std::ranges::any_of(marks, [&](const std::string& m) { return scan.find(m) != std::string::npos; })) {
         return i;
       }
     }
   }
-  return 0;
+  return fit.front();
+}
+
+std::optional<std::pair<int, int>> image_size(std::span<const std::uint8_t> d) {
+  const auto be16 = [&](std::size_t at) { return (d[at] << 8) | d[at + 1]; };
+  if (d.size() >= 24 && d[0] == 0x89 && d[1] == 'P' && d[2] == 'N' && d[3] == 'G') {  // IHDR comes first
+    const auto be32 = [&](std::size_t at) { return (be16(at) << 16) | be16(at + 2); };
+    return std::pair{be32(16), be32(20)};
+  }
+  if (d.size() < 4 || d[0] != 0xFF || d[1] != 0xD8) {
+    return std::nullopt;
+  }
+  // JPEG: walk the markers to a start-of-frame (SOF0-SOF15, but not DHT C4, JPG C8 or DAC CC)
+  for (std::size_t at = 2; at + 9 < d.size();) {
+    if (d[at] != 0xFF) {
+      return std::nullopt;
+    }
+    const int marker = d[at + 1];
+    if (marker == 0xFF) {  // fill byte
+      ++at;
+      continue;
+    }
+    if (marker == 0xD8 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {  // no length
+      at += 2;
+      continue;
+    }
+    if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC) {
+      return std::pair{be16(at + 7), be16(at + 5)};
+    }
+    at += 2 + static_cast<std::size_t>(be16(at + 2));
+  }
+  return std::nullopt;
 }
 
 ArtworkService::ArtworkService(std::filesystem::path cache_dir, std::string user_agent)
@@ -212,6 +336,9 @@ bool ArtworkService::load_cached(const std::string& md5) {
   if (j.is_discarded()) {
     return false;
   }
+  if (j.value("found", false) && j.value("version", 1) < kCacheVersion) {
+    return false;  // from before the release's own pictures were picked: look again
+  }
   const std::lock_guard lock(mutex_);
   if (!j.value("found", false)) {
     status_[md5] = Status::NotFound;
@@ -221,12 +348,27 @@ bool ArtworkService::load_cached(const std::string& md5) {
   a.title = j.value("title", "");
   a.publisher = j.value("publisher", "");
   a.year = j.value("year", 0);
-  if (const auto inlay = j.value("inlay", ""); !inlay.empty()) {
-    a.inlay = dir / inlay;
+  const auto pictures = [&](const char* key) {
+    std::vector<Artwork::Scan> out;
+    for (const auto& s : j.value(key, json::array())) {
+      Artwork::Scan scan{s.value("name", ""), dir / s.value("file", "")};
+      std::ifstream file(scan.file, std::ios::binary);
+      std::vector<std::uint8_t> head(64 * 1024);  // a JPEG's frame header is near the start
+      file.read(reinterpret_cast<char*>(head.data()), static_cast<std::streamsize>(head.size()));
+      head.resize(static_cast<std::size_t>(file.gcount()));
+      if (const auto size = image_size(head)) {
+        scan.width = size->first;
+        scan.height = size->second;
+      }
+      out.push_back(std::move(scan));
+    }
+    return out;
+  };
+  a.inlays = pictures("inlays");
+  if (const auto best = pick_inlay(a.inlays)) {
+    a.inlay = a.inlays[*best].file;
   }
-  for (const auto& s : j.value("scans", json::array())) {
-    a.media_scans.push_back({s.value("name", ""), dir / s.value("file", "")});
-  }
+  a.media_scans = pictures("scans");
   artwork_[md5] = std::move(a);
   status_[md5] = Status::Found;
   return true;
@@ -256,8 +398,10 @@ void ArtworkService::lookup(const std::string& md5) {
     fail(Status::Failed);
     return;
   }
-  const auto entry = parse_zxinfo_entry(entry_response.body);
-  json info{{"found", true}, {"id", *id}, {"title", entry.title}, {"publisher", entry.publisher}, {"year", entry.year}};
+  const auto entry = parse_zxinfo_entry(entry_response.body, md5);
+  json info{{"found", true},           {"version", kCacheVersion}, {"id", *id},
+            {"title", entry.title},    {"publisher", entry.publisher},
+            {"year", entry.year},      {"release", entry.release}};
   const auto download = [&](const std::string& path, const std::string& file) {
     const auto r = get(std::string(kFiles) + path, user_agent_);
     return r.code == 200 && !r.body.empty() && write_file(dir / file, r.body);
@@ -266,19 +410,18 @@ void ArtworkService::lookup(const std::string& md5) {
     const auto dot = path.find_last_of('.');
     return dot == std::string::npos ? std::string(".jpg") : lower(path.substr(dot));
   };
-  if (!entry.inlay_path.empty() && download(entry.inlay_path, "inlay" + ext(entry.inlay_path))) {
-    info["inlay"] = "inlay" + ext(entry.inlay_path);
-  }
-  json scans = json::array();
-  for (std::size_t i = 0; i < entry.scan_paths.size(); ++i) {
-    const auto& path = entry.scan_paths[i];
-    const auto file = "scan" + std::to_string(i + 1) + ext(path);
-    if (download(path, file)) {
-      const auto slash = path.find_last_of('/');
-      scans.push_back({{"name", path.substr(slash == std::string::npos ? 0 : slash + 1)}, {"file", file}});
+  const auto fetch = [&](const std::vector<std::string>& paths, const char* stem, std::size_t most) {
+    json out = json::array();
+    for (std::size_t i = 0; i < paths.size() && i < most; ++i) {
+      const auto file = stem + std::to_string(i + 1) + ext(paths[i]);
+      if (download(paths[i], file)) {
+        out.push_back({{"name", file_name(paths[i])}, {"file", file}});
+      }
     }
-  }
-  info["scans"] = scans;
+    return out;
+  };
+  info["inlays"] = fetch(entry.inlay_paths, "inlay", 4);
+  info["scans"] = fetch(entry.scan_paths, "scan", 8);
   write_file(dir / "artwork.json", info.dump(2));
   if (!load_cached(md5)) {
     fail(Status::Failed);

@@ -8,7 +8,10 @@
 #include <filesystem>
 #include <map>
 #include <mutex>
+#include <cstdint>
 #include <optional>
+#include <span>
+#include <utility>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -23,29 +26,50 @@ struct Artwork {
   struct Scan {
     std::string name;  // the file's name in the database ("Starbike_SideA.jpg")
     std::filesystem::path file;
+    int width = 0;  // the picture's size, 0 if unknown
+    int height = 0;
   };
   std::string title;
   std::string publisher;
   int year = 0;
   std::filesystem::path inlay;  // the front inlay (box art); empty if there is none
+  std::vector<Scan> inlays;      // every front inlay of the release; `inlay` is the best of them
   std::vector<Scan> media_scans;  // the cassette or disk itself, side by side
 };
 
 // What ZXInfo says about an entry (parsed; for tests and the service).
+//
+// The database doesn't tie its pictures to a release (a "Media scan" is just a path), but a
+// re-release's files carry its publisher in their names ("RoboCop(HitSquad)_Media.jpg") and the
+// original's carry none. The file's MD5 gives its archive, the archive its release, and so the
+// release's own inlays and scans: the +3 disk's box rather than the cassette's, say.
 struct ArtworkEntry {
   std::string title;
   std::string publisher;
   int year = 0;
-  std::string inlay_path;               // site path, e.g. /zxdb/sinclair/entries/0004849/Starbike.jpg
-  std::vector<std::string> scan_paths;  // media scans, in the database's order
+  int release = 0;                       // the release the MD5 belongs to (0: the original)
+  std::vector<std::string> inlay_paths;  // site paths, e.g. /zxdb/sinclair/entries/0004849/Starbike.jpg
+  std::vector<std::string> scan_paths;   // media scans, in the database's order
 };
 
 // ZXInfo's /v3/filecheck/{md5} response: the entry id, or nullopt if the file is not known.
 [[nodiscard]] std::optional<std::string> parse_zxinfo_filecheck(std::string_view json);
-// ZXInfo's /v3/games/{id}?mode=full response.
-[[nodiscard]] ArtworkEntry parse_zxinfo_entry(std::string_view json);
-// Of a tape's media scans, the one for the side named in `medium_name` ("... Side B.tzx").
-[[nodiscard]] std::size_t pick_media_scan(const std::vector<Artwork::Scan>& scans, std::string_view medium_name);
+// ZXInfo's /v3/games/{id}?mode=full response; `md5` (the file's) picks the release's pictures.
+[[nodiscard]] ArtworkEntry parse_zxinfo_entry(std::string_view json, std::string_view md5 = {});
+// Of a release's front inlays, the box art: the first that is a single panel (no wider than 1.3:1),
+// as an unfolded cassette inlay is too small to read; else the first.
+[[nodiscard]] std::optional<std::size_t> pick_inlay(const std::vector<Artwork::Scan>& inlays);
+// What a media scan shows. The database doesn't say, and one entry mixes its tape and disk releases'
+// scans, but the shape does: a cassette is landscape (about 1.55:1), a 3" disk portrait (about 0.8:1),
+// a 3.5" or 5.25" disk about square.
+enum class MediaShape { Cassette, Disk };
+[[nodiscard]] std::optional<MediaShape> scan_shape(const Artwork::Scan& scan);
+// Of the media scans of that shape (or of unknown shape), the one for the side named in `medium_name`
+// ("... Side B.tzx"), else the first; nullopt if there is none of that shape.
+[[nodiscard]] std::optional<std::size_t> pick_media_scan(const std::vector<Artwork::Scan>& scans,
+                                                         std::string_view medium_name, MediaShape shape);
+// A JPEG's or PNG's width and height from its header; nullopt for anything else.
+[[nodiscard]] std::optional<std::pair<int, int>> image_size(std::span<const std::uint8_t> bytes);
 
 // Looks media up at ZXInfo (api.zxinfo.dk, ZXDB's API) and downloads their artwork from Spectrum
 // Computing, on a background thread, caching everything under `cache_dir`/<md5>/: a lookup is made

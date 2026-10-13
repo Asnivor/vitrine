@@ -70,7 +70,9 @@ private:
   void set_state(State state);
   void set_fast_forward(bool on);
   void step_emulation();
-  void run_frames(int count, bool with_audio, bool direct);
+  void run_frames(int count, bool with_audio, bool direct, bool racing = false);
+  // Away from normal speed, sound plays in snatches unless the user turned it off.
+  [[nodiscard]] bool racing_sound() const;
   void render();
   void update_status();
   void save_config();
@@ -151,6 +153,9 @@ private:
   std::unique_ptr<host::ArtworkService> artwork_;
   std::map<std::string, std::string> media_md5_;  // SHA-1 -> MD5
   std::filesystem::path tape_scan_;               // for the datacorder: the current tape's scan
+  std::filesystem::path disk_scan_;               // the current disk's scan (a disk-shaped one)
+  float disk_scan_aspect_ = 0;                    // its width over its height
+  Uint64 disk_motor_seen_ns_ = 0;                 // when a drive's motor was last seen running
   std::unique_ptr<SdlHostInput> host_input_;
   std::unique_ptr<FileDialogs> dialogs_;
 

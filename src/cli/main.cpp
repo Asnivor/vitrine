@@ -258,7 +258,9 @@ int cmd_artwork(const Args& args) {
   std::printf("title       %s (%s, %d)\n", art->title.c_str(), art->publisher.c_str(), art->year);
   std::printf("inlay       %s\n", art->inlay.empty() ? "-" : art->inlay.string().c_str());
   for (const auto& scan : art->media_scans) {
-    std::printf("media scan  %s\n", scan.file.string().c_str());
+    const auto shape = host::scan_shape(scan);
+    std::printf("media scan  %s (%dx%d, %s)\n", scan.file.string().c_str(), scan.width, scan.height,
+                !shape ? "?" : *shape == host::MediaShape::Disk ? "disk" : "cassette");
   }
   return kExitOk;
 }
