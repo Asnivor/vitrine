@@ -138,6 +138,7 @@ struct Ui::Impl {
   std::unique_ptr<SettingsScreen> settings;
   std::unique_ptr<StatesScreen> states;
   std::unique_ptr<MediaScreen> media;
+  std::unique_ptr<PictureViewer> viewer;
 };
 
 Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& ui_dir, Callbacks callbacks)
@@ -317,6 +318,11 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.BindEventCallback("open_menu", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
       s.callbacks.open_menu();
     });
+    ctor.BindEventCallback("open_box_art", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      if (s.callbacks.open_box_art) {
+        s.callbacks.open_box_art();
+      }
+    });
     ctor.Bind("movie_badge", &s.movie_badge);
     ctor.Bind("drive_light", &s.drive_light);
     if (auto key = ctor.RegisterStruct<OskKey>()) {
@@ -375,6 +381,11 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.settings = std::make_unique<SettingsScreen>(s.context, ui_dir, s.callbacks.settings);
   s.states = std::make_unique<StatesScreen>(s.context, ui_dir, s.callbacks.states);
   s.media = std::make_unique<MediaScreen>(s.context, ui_dir, s.callbacks.media);
+  s.viewer = std::make_unique<PictureViewer>(s.context, window, ui_dir, [&s] {
+    if (s.callbacks.viewer_closed) {
+      s.callbacks.viewer_closed();
+    }
+  });
 
   show(Screen::Launcher);
 }
@@ -407,6 +418,9 @@ void Ui::update() {
   if (s.menubar != nullptr && s.menubar->IsVisible()) {
     s.menubar->PullToFront();
     place_dropdowns();
+  }
+  if (s.viewer->is_open()) {
+    s.viewer->raise();  // and the picture viewer in front of everything
   }
   if (s.toast_visible && SDL_GetTicks() >= s.toast_until) {
     s.toast_visible = false;
@@ -447,6 +461,8 @@ SettingsScreen& Ui::settings() { return *impl_->settings; }
 StatesScreen& Ui::states() { return *impl_->states; }
 
 MediaScreen& Ui::media() { return *impl_->media; }
+
+PictureViewer& Ui::viewer() { return *impl_->viewer; }
 
 bool Ui::sub_screen_open() const {
   return impl_->settings->is_open() || impl_->states->is_open() || impl_->media->is_open();

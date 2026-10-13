@@ -27,6 +27,10 @@ add_executable(vitrine
   key_presser.h
   main.cpp
   media_screen.cpp
+  picture_viewer.cpp
+  picture_viewer.h
+  viewer_frame.cpp
+  viewer_frame.h
   media_screen.h
   presenter.cpp
   presenter.h

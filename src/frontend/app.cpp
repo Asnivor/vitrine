@@ -388,6 +388,13 @@ App::App(Options options)
                                  [this] { record_video(); },
                                  [this] { stop_video(); },
                                  [this] { debug_->set_visible(!debug_->visible()); },
+                                 [this] { open_box_art(); },
+                                 [this] {
+                                   if (resume_after_viewer_ && state_ == State::Halted) {
+                                     set_state(State::Running);
+                                   }
+                                   resume_after_viewer_ = false;
+                                 },
                                  SettingsScreen::Callbacks{
                                      [this](const std::string& page, const emu::SettingsValues& values) {
                                        if (page == "core" && session_) {
@@ -623,6 +630,9 @@ void App::handle_event(SDL_Event& event) {
   }
   if (debug_->process_event(event)) {
     return;  // a click or typing in a tool window
+  }
+  if (ui_->viewer().handle_event(event)) {
+    return;  // the picture viewer's: zooming, dragging, its keys
   }
   host_input_->handle_event(event);
   if (event.type == SDL_EVENT_MOUSE_MOTION) {
@@ -1455,6 +1465,41 @@ const std::string& App::media_md5(const host::InsertedMedia& media) {
 
 // Box art over the keyboard, from the tape or disk that is in (the tape first), and the tape's own
 // scan for the datacorder. Lookups run in the background and are cached by MD5.
+void App::open_box_art() {
+  const auto found = artwork_ && !box_art_md5_.empty() ? artwork_->artwork(box_art_md5_) : std::nullopt;
+  if (!found) {
+    return;
+  }
+  // the box art first, then the release's other front inlays, then its media scans
+  std::vector<PictureViewer::Picture> pictures;
+  std::size_t first = 0;
+  for (std::size_t i = 0; i < found->inlays.size(); ++i) {
+    const auto& p = found->inlays[i];
+    if (p.file == found->inlay) {
+      first = pictures.size();
+    }
+    pictures.push_back({p.file, p.width, p.height, found->inlays.size() > 1 ? "Inlay " + std::to_string(i + 1) : "Inlay"});
+  }
+  for (std::size_t i = 0; i < found->media_scans.size(); ++i) {
+    const auto& p = found->media_scans[i];
+    const auto shape = host::scan_shape(p);
+    const std::string what = !shape ? "Media scan" : *shape == host::MediaShape::Disk ? "Disk" : "Cassette";
+    pictures.push_back({p.file, p.width, p.height, what + (found->media_scans.size() > 1 ? " " + std::to_string(i + 1) : "")});
+  }
+  if (pictures.empty()) {
+    return;
+  }
+  const std::string title = found->title + (found->year > 0 ? " (" + std::to_string(found->year) + ")" : "");
+  for (auto& p : pictures) {
+    p.caption = title + "  ·  " + p.caption;
+  }
+  resume_after_viewer_ = state_ == State::Running;
+  if (resume_after_viewer_) {
+    set_state(State::Halted);  // looking, not playing
+  }
+  ui_->viewer().open(std::move(pictures), first);
+}
+
 void App::drive_sound_frame(std::span<std::int16_t> audio) {
   const auto* activity = session_ ? session_->core().service<emu::DriveActivity>() : nullptr;
   if (activity == nullptr || !drive_sounds_) {
@@ -1468,6 +1513,7 @@ void App::drive_sound_frame(std::span<std::int16_t> audio) {
 
 void App::update_artwork() {
   std::filesystem::path art;
+  box_art_md5_.clear();
   tape_scan_.clear();
   disk_scan_.clear();
   auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
@@ -1493,6 +1539,7 @@ void App::update_artwork() {
     }
     if (art.empty()) {
       art = found->inlay;
+      box_art_md5_ = md5;
     }
     // a tape's scan is a cassette, a disk's a disk: an entry's scans mix its releases' media
     const bool tape = deck != nullptr && slot == deck->media_slot();
@@ -2108,6 +2155,9 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
         open_states(options_.pause_screen == "states:save" ? StatesScreen::Mode::Save : StatesScreen::Mode::Load);
       } else if (options_.pause_screen == "media") {
         open_media();
+      } else if (options_.pause_screen == "viewer") {
+        update_artwork();
+        open_box_art();
       } else if (options_.pause_screen == "view") {
         open_view();
       } else if (options_.pause_screen.starts_with("settings")) {

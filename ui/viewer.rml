@@ -1,0 +1,23 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>Pictures</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<!-- The picture viewer (frontend/picture_viewer): the game's box art and scans, full-window. Where the
+     picture sits comes from ViewerFrame; the mouse and keys are handled in C++. -->
+<body id="viewer" data-model="viewer">
+  <div class="viewer-backdrop"/>
+  <img class="viewer-picture" data-attr-src="src" data-style-left="left" data-style-top="top"
+       data-style-width="width" data-style-height="height"/>
+  <div class="viewer-bar">
+    <span class="viewer-caption">{{ caption }}</span>
+    <span class="viewer-position" data-if="many">{{ position }}</span>
+    <span class="viewer-hint">Wheel zoom  ·  drag to move  ·  double-click 1:1  ·  Esc close</span>
+  </div>
+  <div class="viewer-control viewer-prev" data-if="many" data-event-click="prev()">‹</div>
+  <div class="viewer-control viewer-next" data-if="many" data-event-click="next()">›</div>
+  <div class="viewer-control viewer-close" data-event-click="close()">×</div>
+</body>
+</rml>

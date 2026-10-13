@@ -224,7 +224,7 @@ Use `--watchdog <s>` on unattended runs.
 
 | Topic | Details |
 |---|---|
-| Dev options | `--core <id>` skips the launcher; `--pause-at <frame>` opens the pause menu at that frame; `--pause-screen settings[:<tab>]`, `view`, `states:save` or `states:load` opens that screen on top. `vitrine-cli run ... --save-state <file>` writes a state file, e.g. to fill slots. Use these to drive the GUI into a state for screenshots. **Never send synthetic keypresses**: they reach the user's other windows. |
+| Dev options | `--core <id>` skips the launcher; `--pause-at <frame>` opens the pause menu at that frame; `--pause-screen settings[:<tab>]`, `view`, `media`, `viewer` (the box art enlarged), `states:save` or `states:load` opens that screen on top. `vitrine-cli run ... --save-state <file>` writes a state file, e.g. to fill slots. Use these to drive the GUI into a state for screenshots. **Never send synthetic keypresses**: they reach the user's other windows. |
 | Config | Portable: `userdata/config.json` next to the exe, with states, movies, videos, user firmware and the artwork cache beside it; the per-user folder (`%APPDATA%\Vitrine\Vitrine`) only when the exe's folder is read-only. `VITRINE_CONFIG=<file>` overrides it; use that for automated runs so the user's real config is untouched. |
 | Audio in automated runs | Set `SDL_AUDIO_DRIVER=dummy`, otherwise the test tone plays on the user's headset. |
 | Logs | Go to stderr (`SDL_Log`). Audio underruns are counted and logged on exit. |

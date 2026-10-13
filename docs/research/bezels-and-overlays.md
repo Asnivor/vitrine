@@ -36,6 +36,22 @@ third-party images at all.
 3. Keep **user-supplied overlays** possible: a folder in `userdata/` where people put their own
    PNG bezels (RetroArch's `.cfg` overlay format is simple to read), never shipped by us.
 
+## The user's references (2026-10-13)
+
+Photos the user supplied as design references (not to be copied or shipped; the bezels are drawn
+from scratch to match):
+
+| Model | For | What to reproduce |
+|---|---|---|
+| **Amstrad CTM644** colour monitor | CPC 464, 664, 6128 | Charcoal-grey case, almost square; a deep stepped surround (outer frame, a recessed second frame, then the tube); a separate chin strip below with the AMSTRAD badge on a lighter grey plate at the left, the model plate and 12V DC socket centre-left, a long recessed panel to the right and a small square power button far right with "power" above it. |
+| **Amstrad GT65** green-screen monitor | CPC 464, 664, 6128 | The same family in charcoal, more compact; a shallower surround; the chin carries "GT65 MONITOR" at the left, the Amstrad badge centred, small brightness / contrast / vertical-sync labels, a power switch at the right. Phosphor green screen. |
+| **Amstrad white monitor** (MM12 / CM14 family) | 464 Plus, 6128 Plus, GX4000 | Light warm-grey ("putty") case; a thin even bezel around a near-square tube; a raised lower lip with the red-slashed AMSTRAD badge centred and a small push button at the right. |
+| **Matsui portable colour TV** | ZX Spectrum | Black case with a deep square surround; a chin with the maker name (to be **Vitrine**), "direct tuning channel selection", a row of seven channel buttons plus VR with small indicators above them, a red/green/blue stripe badge at the right; below it a lower strip with an on/off rocker and volume, brightness, contrast and colour knobs. |
+
+**Logos:** the Amstrad monitors keep the AMSTRAD logo (decided by the user: it is the hardware
+being emulated); the TV's maker name becomes "Vitrine" in a similar typeface. Each logo is a
+separate asset so it can be swapped.
+
 ## Sources
 
 - Mega Bezel package README and headers: <https://github.com/libretro/slang-shaders/tree/master/bezel/Mega_Bezel>

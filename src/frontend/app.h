@@ -107,6 +107,8 @@ private:
   void update_movie();
   void update_drive_status();
   void update_artwork();
+  // The box art clicked: the release's pictures in the viewer, the machine paused meanwhile.
+  void open_box_art();
   // After every emulated frame: the drives' sounds into `audio` (the frame's samples, about to go to
   // the device), or, with no audio, just keeping up with the drives.
   void drive_sound_frame(std::span<std::int16_t> audio);
@@ -162,6 +164,8 @@ private:
   std::filesystem::path tape_scan_;               // for the datacorder: the current tape's scan
   std::filesystem::path disk_scan_;               // the current disk's scan (a disk-shaped one)
   float disk_scan_aspect_ = 0;                    // its width over its height
+  std::string box_art_md5_;                        // the medium whose artwork is the box art
+  bool resume_after_viewer_ = false;               // the machine was running when the viewer opened
   Uint64 disk_motor_seen_ns_ = 0;                 // when a drive's motor was last seen running
   std::unique_ptr<SdlHostInput> host_input_;
   std::unique_ptr<FileDialogs> dialogs_;

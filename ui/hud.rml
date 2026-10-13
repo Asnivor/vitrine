@@ -36,7 +36,8 @@
     <div class="disk-led"/>
   </div>
   <div class="osk" data-if="osk_visible" data-attr-class="'osk ' + osk_side" data-style-transform="osk_transform" data-style-width="osk_width">
-    <img class="osk-art" data-if="box_art != ''" data-attr-src="box_art"/>
+    <img class="osk-art" data-if="box_art != ''" data-attr-src="box_art" title="Click to enlarge"
+         data-event-click="open_box_art()"/>
     <div class="osk-row" data-for="row : osk_rows" data-style-padding-left="row.indent">
       <div class="osk-key" data-for="k : row.keys" data-style-width="k.width" data-class-down="k.down"
            data-event-mousedown="osk_press(k.control)">

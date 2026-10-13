@@ -6,6 +6,7 @@
 #include "emu/services.h"
 #include "frontend/cassette.h"
 #include "frontend/media_screen.h"
+#include "frontend/picture_viewer.h"
 #include "frontend/settings_screen.h"
 #include "frontend/states_screen.h"
 
@@ -47,6 +48,8 @@ public:
     std::function<void()> record_video;
     std::function<void()> stop_video;
     std::function<void()> toggle_debug;
+    std::function<void()> open_box_art;   // the box art was clicked: show it big
+    std::function<void()> viewer_closed;  // the picture viewer closed
     SettingsScreen::Callbacks settings;
     StatesScreen::Callbacks states;
     MediaScreen::Callbacks media;
@@ -95,6 +98,7 @@ public:
   [[nodiscard]] SettingsScreen& settings();
   [[nodiscard]] StatesScreen& states();
   [[nodiscard]] MediaScreen& media();
+  [[nodiscard]] PictureViewer& viewer();
   // Movie items in the pause menu, and the REC / PLAY badge in the HUD (empty text hides it).
   void set_movie_active(bool active);
   void set_movie_badge(const std::string& text, bool recording);

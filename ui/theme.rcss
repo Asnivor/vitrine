@@ -990,8 +990,9 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.bottom { bottom: 18dp; left: 0; right: 0; margin: 0 auto; transform-origin: 50% 100%; }
 .osk.right { right: 12dp; top: 50%; transform-origin: 100% 50%; }
 .osk.left { left: 12dp; top: 50%; transform-origin: 0% 50%; }
-.osk-art {  /* the game's box art, over the keys */
+.osk-art {  /* the game's box art, over the keys: a click enlarges it (the picture viewer) */
   display: block;
+  cursor: pointer;
   width: 100%;
   margin-bottom: 8dp;
   border-radius: 6dp;
@@ -1069,3 +1070,40 @@ body .dropdown-sheet {
   border-radius: 0 0 16dp 16dp;
   animation: 0.15s cubic-out drop-in;
 }
+
+/* ---- picture viewer (viewer.rml): box art and scans, full-window -------------------------------- */
+
+#viewer { width: 100%; height: 100%; }
+.viewer-backdrop {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  background-color: #05070bf0;
+}
+.viewer-picture { position: absolute; }  /* left, top, width, height from ViewerFrame */
+.viewer-bar {
+  position: absolute;
+  left: 0; right: 0; bottom: 14dp;
+  text-align: center;
+  font-size: 13dp;
+  color: #c9d1e0;
+}
+.viewer-caption { font-weight: 600; color: #e8ecf3; }
+.viewer-position { margin-left: 14dp; color: #9aa3b5; }
+.viewer-hint { margin-left: 14dp; color: #6f7a90; font-size: 12dp; }
+.viewer-control {
+  position: absolute;
+  width: 44dp;
+  height: 44dp;
+  line-height: 40dp;
+  text-align: center;
+  font-size: 30dp;
+  color: #c9d1e0;
+  border-radius: 22dp;
+  background-color: #1c2029c0;
+  border: 1dp #3a4256;
+  cursor: pointer;
+}
+.viewer-control:hover { background-color: #2d3446; color: #ffffff; }
+.viewer-prev { left: 18dp; top: 50%; margin-top: -22dp; }
+.viewer-next { right: 18dp; top: 50%; margin-top: -22dp; }
+.viewer-close { right: 18dp; top: 18dp; font-size: 24dp; }

@@ -11,7 +11,9 @@ add_executable(vitrine_tests
   unit/common/rational_tests.cpp
   unit/frontend/cassette_tests.cpp
   unit/frontend/drive_sounds_tests.cpp
+  unit/frontend/viewer_frame_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/frontend/drive_sounds.cpp
+  ${PROJECT_SOURCE_DIR}/src/frontend/viewer_frame.cpp
   unit/frontend/fit_tests.cpp
   unit/frontend/key_presser_tests.cpp
   unit/emu/controller_tests.cpp
