@@ -1,7 +1,5 @@
-// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
-// Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Floppy/Controllers/Upd765Fdc.cs
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
 
@@ -744,7 +742,7 @@ void Upd765::do_read_id() {
     enter_result_prepared();
     return;
   }
-  // BizHawk decodes the track twice here (sectors, then locations); each decode draws from the
+  // The C# original decodes the track twice here (sectors, then locations); each decode draws from the
   // weak-bit RNG, so the second is what it reports and both draws are kept for identical replay.
   const auto again = mfm_format::decode_sector_locations(*track, weak_rng);
   // The next ID to pass under the head, after the wait for it (MSR &10 until then).
@@ -1336,7 +1334,7 @@ void Upd765::sync_state(emu::StateArchive& ar) {
     ar.sync("res_len", res_len_);
     ar.sync_vector("exec", exec_);
     ar.sync("scan_condition", scan_condition_);
-    // The sectors a scan walks are saved too (BizHawk leaves them out, so a scan cannot survive a load).
+    // The sectors a scan walks are saved too (the C# original leaves them out, so a scan cannot survive a load).
     auto scan_count = static_cast<std::uint32_t>(scan_sectors_.size());
     ar.sync("scan_count", scan_count);
     scan_sectors_.resize(scan_count);

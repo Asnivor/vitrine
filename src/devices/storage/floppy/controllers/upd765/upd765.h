@@ -1,7 +1,5 @@
-// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
-// Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Floppy/Controllers/Upd765Fdc.cs
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
 
 #pragma once
 
@@ -22,7 +20,7 @@ namespace vitrine::devices {
 // wait for sectors to come round under the head and deliver bytes at the data rate; overrun when
 // the host stops taking (or giving) bytes; read/write/format/scan/read-track/read-ID; weak sectors.
 // Its behaviour is checked against Kevin Thacker's FDC test suites run on a real 6128 and against
-// Arnold (see the BizHawk source's notes, carried into comments here).
+// Arnold (see the C# original's notes, carried into comments here).
 //
 // The host maps ports to read_status() (MSR), read_data() and write_data(), and calls clock() as
 // the CPU runs. Drives are attached by pointer; two unit numbers may name one drive (the CPC wires

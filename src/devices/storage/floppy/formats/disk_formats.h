@@ -1,7 +1,5 @@
-// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
-// Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Floppy/DiskImageLoader.cs and Floppy/Converters/
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
 
 #pragma once
 

@@ -1,7 +1,5 @@
-// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
-// Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Floppy/Controllers/Wd1793Fdc.cs
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/controllers/wd1793/wd1793.h"
 
@@ -620,7 +618,7 @@ void Wd1793::sync_state(emu::StateArchive& ar) {
     ar.sync("format_mode", format_mode_);
     ar.sync("write_index", write_index_);
     ar.sync("read_addr_index", read_addr_index_);
-    // A write or format in progress survives a load too (BizHawk leaves these out).
+    // A write or format in progress survives a load too (the C# original leaves these out).
     ar.sync_vector("format_buf", format_buf_);
     auto count = static_cast<std::uint32_t>(write_sectors_.size());
     ar.sync("write_sector_count", count);

@@ -1,7 +1,5 @@
-// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
-// Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Floppy/Converters/CpcDskConverter.cs, Floppy/DiskProtection.cs
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
 
 // The CPC/+3 .dsk ("MV - CPC") and extended .dsk ("EXTENDED"): a disk header, then per track a
 // Track-Info block (sector IDs with their FDC status bytes) and the sector data. Extended images

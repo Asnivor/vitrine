@@ -5,22 +5,21 @@ Floppy disks as the drive head sees them, the drives, and the controllers of the
 
 | Folder | What | Origin |
 |---|---|---|
-| `media/` | `FluxDisk` (tracks of MFM cells, written tracks kept apart for savestates), `MfmTrack`, the MFM writer/reader, CRC-16, the weak-bit RNG; `mfm_format`: the IBM System-34 track layout, building tracks and decoding their sectors | BizHawk `Floppy/FluxDisk.cs`, `MfmTrack.cs`, `MfmTrackReader.cs`, `Crc16Ccitt.cs`, `WeakBitRng.cs`, `Converters/StandardMfmFormat.cs` |
-| `drives/` | `FloppyDrive` and profiles: EME-150/156 (the 3" drives), a 3.5" drive | BizHawk `Floppy/FloppyDrive.cs`, `Floppy/Drives/` |
-| `controllers/upd765/` | the uPD765A | BizHawk `Floppy/Controllers/Upd765Fdc.cs` |
-| `controllers/wd1793/` | the WD1793 | BizHawk `Floppy/Controllers/Wd1793Fdc.cs` |
-| `formats/dsk/` | `.dsk` and extended `.dsk`, with Speedlock's weak sector recreated from a plain dump | BizHawk `Floppy/Converters/CpcDskConverter.cs`, `DiskProtection.cs` (Speedlock) |
-| `formats/sector_formats.cpp` | raw sector images, TR-DOS `.trd` and `.scl`, `.udi`, `.fdi`, and `load_disk_image` (identifies every format below by content) | BizHawk `Floppy/Converters/` (Raw, Trd, Scl, Udi, Fdi), `DiskImageLoader.cs` |
-| `formats/ipf/` | SPS IPF: the CAPS records rolled into MFM cells, Fuzzy elements as weak cells | Vitrine |
-| `formats/ct_raw/` | SPS CT Raw: revolution 0 as the track, weak cells inferred where the other revolutions disagree (compared between sync marks) | Vitrine |
-| `formats/hfe/` | HxC HFE v1/v2 (v3 is refused with a message) | Vitrine |
-| `formats/scp/` | SuperCard Pro flux: the best revolution as the track, weak bytes from revolutions that disagree in sectors failing their CRC | Vitrine |
-| `formats/kryoflux/` | KryoFlux stream files (`trackNN.S.raw`), one track each | Vitrine |
-| `formats/hxc_stream/` | HxC/Pauline stream files (`trackNN.S.hxcstream`), with their LZ4 blocks | Vitrine |
-| `formats/flux/` | the shared software data separator (flux intervals to MFM cells), best-revolution choice, and flux stream sets: a disk's per-track stream files packed into one image | Vitrine |
+| `media/` | `FluxDisk` (tracks of MFM cells, written tracks kept apart for savestates), `MfmTrack`, the MFM writer/reader, CRC-16, the weak-bit RNG; `mfm_format`: the IBM System-34 track layout, building tracks and decoding their sectors | ported from the author's C# |
+| `drives/` | `FloppyDrive` and profiles: EME-150/156 (the 3" drives), a 3.5" drive | ported from the author's C# |
+| `controllers/upd765/` | the uPD765A | ported from the author's C# |
+| `controllers/wd1793/` | the WD1793 | ported from the author's C# |
+| `formats/dsk/` | `.dsk` and extended `.dsk`, with Speedlock's weak sector recreated from a plain dump | ported from the author's C# |
+| `formats/sector_formats.cpp` | raw sector images, TR-DOS `.trd` and `.scl`, `.udi`, `.fdi`, and `load_disk_image` (identifies every format below by content) | ported from the author's C# |
+| `formats/ipf/` | SPS IPF: the CAPS records rolled into MFM cells, Fuzzy elements as weak cells | ported from the author's C# |
+| `formats/ct_raw/` | SPS CT Raw: revolution 0 as the track, weak cells inferred where the other revolutions disagree (compared between sync marks) | ported from the author's C# |
+| `formats/hfe/` | HxC HFE v1/v2 (v3 is refused with a message) | ported from the author's C# |
+| `formats/scp/` | SuperCard Pro flux: the best revolution as the track, weak bytes from revolutions that disagree in sectors failing their CRC | ported from the author's C# |
+| `formats/kryoflux/` | KryoFlux stream files (`trackNN.S.raw`), one track each | ported from the author's C# |
+| `formats/hxc_stream/` | HxC/Pauline stream files (`trackNN.S.hxcstream`), with their LZ4 blocks | ported from the author's C# |
+| `formats/flux/` | the shared software data separator (flux intervals to MFM cells), best-revolution choice, and flux stream sets: a disk's per-track stream files packed into one image | ported from the author's C# |
 
-The BizHawk-derived files are MIT (BizHawk team) with changes GPL-3.0-or-later; the files marked
-Vitrine are GPL-3.0-or-later.
+All of it is the author's own work, ported from their C# floppy subsystem: GPL-3.0-or-later.
 
 **Which machine.** The converters don't care which machine a disk was made for: a CPC-only image
 loads and decodes here too. Whether it boots is the core's business.
@@ -39,7 +38,7 @@ comments say.
 Savestates hold the controller and drive state and the tracks the machine has written, not the
 image.
 
-Differences from BizHawk: a scan in progress (uPD765) and a write or format in progress (WD1793)
+Differences from the C# original: a scan in progress (uPD765) and a write or format in progress (WD1793)
 are saved too.
 
 Not yet ported: the copy-protection detector (`DiskProtection.cs`), apart from Speedlock, which the

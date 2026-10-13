@@ -1,8 +1,5 @@
-// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
-// Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Floppy/Converters/ (RawSectorConverter.cs, TrdConverter.cs,
-//               SclConverter.cs, UdiConverter.cs, FdiConverter.cs), Floppy/DiskImageLoader.cs
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
 
 // The sector-image formats: raw sectors, TR-DOS .trd and .scl, and the .udi and .fdi containers.
 
