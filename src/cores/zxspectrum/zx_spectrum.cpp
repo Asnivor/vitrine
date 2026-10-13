@@ -851,8 +851,13 @@ private:
 class ZxSpectrumFactory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"zxspectrum", "ZXSpectrum", "ZX Spectrum", "ZXHawk", "Asnivor, Alyosha (BizHawk); Vitrine contributors",
-                                "Sinclair ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, and the Pentagon 128."};
+    static const CoreInfo kInfo{"zxspectrum",
+                                "ZXSpectrum",
+                                "ZX Spectrum",
+                                "ZX Spectrum",
+                                "Asnivor, Alyosha (BizHawk); Vitrine contributors",
+                                "Sinclair ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, and the Pentagon 128.",
+                                "Sinclair"};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

@@ -21,6 +21,7 @@ into that repo and will drift.
 | [research/aihawk-frontend-av-input-loop.md](research/aihawk-frontend-av-input-loop.md) | Graphics filter chain, sound output and rate control, input adapter chain, main loop and throttle, config and firmware |
 | [research/aihawk-movies-savestates-rewind.md](research/aihawk-movies-savestates-rewind.md) | `.bk2` format, movie state machine, savestate container, Zwinder rewind, determinism rules |
 | [research/aihawk-remote-control-and-testing.md](research/aihawk-remote-control-and-testing.md) | Lua, ApiHawk, IPC, CLI flags, how AIHawk actually tests, what a remote interface needs |
+| [research/bezels-and-overlays.md](research/bezels-and-overlays.md) | TV and monitor bezels: which open-source bezels and overlays are licence-clean (Mega Bezel's GPL-3+ generated bezel is), and the plan |
 
 ## Decisions log
 

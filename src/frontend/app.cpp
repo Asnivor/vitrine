@@ -7,6 +7,7 @@
 #include "common/version.h"
 #include "cores/registry.h"
 #include "host/media/media_files.h"
+#include "host/media/media_set.h"
 #include "host/media/recent_media.h"
 #include "host/movie/movie.h"
 #include "host/state/codec.h"
@@ -456,17 +457,17 @@ App::App(Options options)
                                        }
                                      },
                                      [this](int slot, int entry) {
-                                       if (const auto* path = recent_file(slot, entry)) {
-                                         const auto file = *path;  // open_media() relists
-                                         insert_media_file(static_cast<std::size_t>(slot), file);
+                                       if (const auto* files = recent_entry(slot, entry)) {
+                                         auto set = *files;  // open_media() relists
+                                         insert_media_files(static_cast<std::size_t>(slot), std::move(set));
                                          open_media();
                                        }
                                      },
                                      [this](int slot, int entry) {
-                                       if (const auto* path = recent_file(slot, entry)) {
+                                       if (const auto* files = recent_entry(slot, entry)) {
                                          const auto& info = session_->core().service<emu::MediaBay>()->slots()
                                                                 [static_cast<std::size_t>(slot)];
-                                         host::RecentMedia(config_).remove(session_->factory().info().id, info.id, *path);
+                                         host::RecentMedia(config_).remove(session_->factory().info().id, info.id, *files);
                                          open_media();
                                        }
                                      },
@@ -492,8 +493,8 @@ App::App(Options options)
   if (options_.show_firmware) {
     show_firmware();
   }
-  for (const auto& file : options_.drop) {
-    handle_dropped_file(file);
+  if (!options_.drop.empty()) {
+    handle_dropped_files(options_.drop);  // --drop given several times: one drop of them all
   }
 }
 
@@ -653,8 +654,22 @@ void App::handle_event(SDL_Event& event) {
   if (event.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED) {
     check_vsync_rate();  // moved to a display with another refresh rate
   }
+  // A drop of several files arrives as one DROP_FILE each between DROP_BEGIN and DROP_COMPLETE:
+  // they are handled together, so a game's disks dropped at once make one set.
+  if (event.type == SDL_EVENT_DROP_BEGIN) {
+    pending_drops_.clear();
+    return;
+  }
   if (event.type == SDL_EVENT_DROP_FILE && event.drop.data != nullptr) {
-    handle_dropped_file(path_from_utf8(event.drop.data));
+    pending_drops_.push_back(path_from_utf8(event.drop.data));
+    return;
+  }
+  if (event.type == SDL_EVENT_DROP_COMPLETE) {
+    auto dropped = std::move(pending_drops_);
+    pending_drops_.clear();
+    if (!dropped.empty()) {
+      handle_dropped_files(dropped);
+    }
     return;
   }
   // While the machine runs, the keyboard belongs to it; the UI only gets window and mouse events.
@@ -1309,11 +1324,14 @@ void App::open_media() {
   recent_shown_.assign(bay->slots().size(), {});
   for (std::size_t i = 0; i < bay->slots().size(); ++i) {
     const auto& info = bay->slots()[i];
-    // the files still there (one on an unplugged drive stays listed for when it is back)
-    for (auto& path : recent.list(session_->factory().info().id, info.id)) {
-      std::error_code ec;
-      if (std::filesystem::is_regular_file(path, ec)) {
-        recent_shown_[i].push_back(std::move(path));
+    // the entries whose files are all still there (one on an unplugged drive stays listed for when
+    // it is back)
+    for (auto& entry : recent.list(session_->factory().info().id, info.id)) {
+      if (std::ranges::all_of(entry, [](const std::filesystem::path& p) {
+            std::error_code ec;
+            return std::filesystem::is_regular_file(p, ec);
+          })) {
+        recent_shown_[i].push_back(std::move(entry));
       }
     }
     std::string formats;
@@ -1597,8 +1615,8 @@ void App::reset_machine(bool power) {
   notify(power ? "Power off and on" : "Reset");
 }
 
-// The file behind a media screen Recent entry (as last listed), or null.
-const std::filesystem::path* App::recent_file(int slot, int entry) const {
+// The files behind a media screen Recent entry (as last listed), or null.
+const std::vector<std::filesystem::path>* App::recent_entry(int slot, int entry) const {
   if (!session_ || slot < 0 || entry < 0 || static_cast<std::size_t>(slot) >= recent_shown_.size() ||
       static_cast<std::size_t>(entry) >= recent_shown_[static_cast<std::size_t>(slot)].size()) {
     return nullptr;
@@ -1619,68 +1637,81 @@ void App::choose_media_file(int slot, bool add_only) {
   }
   pattern += ";zip";
   const auto key = core_path(session_->factory().info().id, "last_media_dir");
-  dialogs_->open({{info.label, pattern}, {"All files", "*"}}, config_.get_string(key, ""),
-                 [this, slot, key, add_only](const std::filesystem::path& p) {
-                   config_.set_string(key, p.parent_path().string());
-                   insert_media_file(static_cast<std::size_t>(slot), p, add_only);
-                   open_media();
-                 });
+  // A slot with a queue takes several at once: a game's tapes or disks (host::load_media_set).
+  auto chosen = [this, slot, key, add_only](std::vector<std::filesystem::path> paths) {
+    config_.set_string(key, paths.front().parent_path().string());
+    insert_media_files(static_cast<std::size_t>(slot), std::move(paths), add_only);
+    open_media();
+  };
+  const std::vector<FileDialogs::Filter> filters{{info.label, pattern}, {"All files", "*"}};
+  if (info.queues) {
+    dialogs_->open_many(filters, config_.get_string(key, ""), std::move(chosen));
+  } else {
+    dialogs_->open(filters, config_.get_string(key, ""),
+                   [chosen](const std::filesystem::path& p) { chosen({p}); });
+  }
 }
 
-// A file (or every medium in a zip) into a slot's queue: the first goes in (unless only adding),
-// the rest wait in the queue for the machine's Insert Next/Previous or the media screen.
-void App::insert_media_file(std::size_t slot, const std::filesystem::path& path, bool add_only) {
+// Files (and every medium in a zip) into a slot's queue, in the media's own order: the first goes in
+// (unless only adding), the rest wait for the machine's Insert Next/Previous or the media screen.
+// Media already queued are not added twice.
+void App::insert_media_files(std::size_t slot, std::vector<std::filesystem::path> paths, bool add_only) {
+  if (!session_ || paths.empty()) {
+    return;
+  }
   try {
-    auto* bay = session_->core().service<emu::MediaBay>();
-    if (bay == nullptr) {
-      return;
+    const auto r = host::load_media_set(*session_, slot, paths, add_only);
+    const auto& info = session_->core().service<emu::MediaBay>()->slots()[slot];
+    host::RecentMedia(config_).add(session_->factory().info().id, info.id, paths);
+    const auto more = r.added + r.already > 1 ? r.added + r.already - 1 : 0;
+    std::string text = (add_only ? "Queued " : "Inserted ") + r.first;
+    if (more > 0) {
+      text += "  (+" + std::to_string(more) + (add_only ? " more)" : " more in the queue)");
     }
-    auto files = host::read_media_files(path, *bay, slot);
-    const auto first_name = files.front().name;
-    const auto count = files.size();
-    for (std::size_t i = 0; i < files.size(); ++i) {
-      auto& f = files[i];
-      if (i == 0 && !add_only) {
-        session_->insert_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
-      } else {
-        session_->add_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
-      }
+    if (r.already > 0 && r.added == 0) {
+      text = (add_only ? "Already queued: " : "Inserted (already queued): ") + r.first;
     }
-    host::RecentMedia(config_).add(session_->factory().info().id, bay->slots()[slot].id, path);
-    notify(add_only ? "Queued " + first_name + (count > 1 ? "  (+" + std::to_string(count - 1) + " more)" : "")
-                    : "Inserted " + first_name + (count > 1 ? "  (+" + std::to_string(count - 1) + " more in the queue)" : ""));
+    if (!r.errors.empty()) {
+      text += "  ·  skipped " + std::to_string(r.errors.size()) + ": " + r.errors.front();
+    }
+    notify(text);
   } catch (const std::exception& e) {
     notify(std::string("Could not insert: ") + e.what());
   }
 }
 
-// Dropping a file on the window: a movie plays; otherwise it goes in the first slot that takes its
-// extension.
-void App::handle_dropped_file(const std::filesystem::path& path) {
-  std::string ext = path.extension().string();
-  if (!ext.empty()) {
-    ext.erase(0, 1);
-  }
-  std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-  if ("." + ext == host::Movie::kExtension) {
-    play_movie(path);
-    return;
-  }
-  if (install_firmware(path)) {
-    return;
-  }
-  if (!session_) {
-    notify("Start a machine first, then drop media onto it");
-    return;
-  }
-  if (auto* bay = session_->core().service<emu::MediaBay>()) {
-    if (const auto slot = host::media_slot_for(path, *bay)) {
-      insert_media_file(*slot, path);
-      return;
+// Dropping files on the window: a movie plays and firmware installs; media go to the first slot that
+// takes their extension, all of one slot's together as a set.
+void App::handle_dropped_files(const std::vector<std::filesystem::path>& paths) {
+  std::map<std::size_t, std::vector<std::filesystem::path>> sets;  // by slot, in slot order
+  for (const auto& path : paths) {
+    std::string ext = path.extension().string();
+    if (!ext.empty()) {
+      ext.erase(0, 1);
     }
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if ("." + ext == host::Movie::kExtension) {
+      play_movie(path);
+      continue;
+    }
+    if (install_firmware(path)) {
+      continue;
+    }
+    if (!session_) {
+      notify("Start a machine first, then drop media onto it");
+      continue;
+    }
+    auto* bay = session_->core().service<emu::MediaBay>();
+    if (const auto slot = bay != nullptr ? host::media_slot_for(path, *bay) : std::nullopt) {
+      sets[*slot].push_back(path);
+      continue;
+    }
+    notify(host::is_archive(path) ? "Nothing in this archive is for this machine"
+                                  : "This machine doesn't take ." + ext + " files");
   }
-  notify(host::is_archive(path) ? "Nothing in this archive is for this machine"
-                                : "This machine doesn't take ." + ext + " files");
+  for (auto& [slot, set] : sets) {
+    insert_media_files(slot, std::move(set));
+  }
 }
 
 void App::record_movie(bool from_power_on) {

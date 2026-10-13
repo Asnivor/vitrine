@@ -17,6 +17,7 @@
 #include "host/artwork/artwork_service.h"
 #include "host/avdump/av_dump.h"
 #include "host/config.h"
+#include "host/media/recent_media.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input/input_chain.h"
 #include "host/session.h"
@@ -94,9 +95,11 @@ private:
   void show_framebuffer_png(const std::vector<std::byte>& png);
   void open_media();
   void choose_media_file(int slot, bool add_only);
-  [[nodiscard]] const std::filesystem::path* recent_file(int slot, int entry) const;
-  void insert_media_file(std::size_t slot, const std::filesystem::path& path, bool add_only = false);
-  void handle_dropped_file(const std::filesystem::path& path);
+  [[nodiscard]] const std::vector<std::filesystem::path>* recent_entry(int slot, int entry) const;
+  // Files (one, or a set chosen together) into a slot through host::load_media_set.
+  void insert_media_files(std::size_t slot, std::vector<std::filesystem::path> paths, bool add_only = false);
+  // Files dropped together: movies and firmware one by one, media as one set per slot.
+  void handle_dropped_files(const std::vector<std::filesystem::path>& paths);
   void record_movie(bool from_power_on);
   void play_movie(const std::filesystem::path& path);
   void stop_movie();
@@ -150,7 +153,8 @@ private:
   std::unique_ptr<DebugTools> debug_;
   std::unique_ptr<DriveSounds> drive_sounds_;
   // what the media screen's Recent lists show, per slot, so a click finds its file
-  std::vector<std::vector<std::filesystem::path>> recent_shown_;
+  std::vector<std::vector<host::RecentMedia::Entry>> recent_shown_;
+  std::vector<std::filesystem::path> pending_drops_;  // files of a drop still arriving (SDL_EVENT_DROP_*)
   std::vector<std::int16_t> mixed_audio_;  // a frame's audio with the drive sounds added
   // Box art and media scans (Vitrine > "Box art and media scans"): created when first needed.
   std::unique_ptr<host::ArtworkService> artwork_;

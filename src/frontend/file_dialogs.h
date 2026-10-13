@@ -28,10 +28,13 @@ public:
     std::string pattern;  // "tzx;tap" (SDL syntax: extensions separated by ';', or "*")
   };
   using Done = std::function<void(const std::filesystem::path& chosen)>;  // not called if cancelled
+  using DoneMany = std::function<void(std::vector<std::filesystem::path> chosen)>;
 
   explicit FileDialogs(SDL_Window* window) : window_(window) {}
 
   void open(std::vector<Filter> filters, const std::filesystem::path& start, Done done);
+  // The same, choosing any number of files (Ctrl/Shift-click).
+  void open_many(std::vector<Filter> filters, const std::filesystem::path& start, DoneMany done);
   void save(std::vector<Filter> filters, const std::filesystem::path& start, Done done);
 
   // Runs the callbacks of dialogs that have finished. Call once per loop.
@@ -43,13 +46,13 @@ private:
     std::vector<Filter> filters;
     std::vector<SDL_DialogFileFilter> sdl_filters;
     std::string start;
-    Done done;
+    DoneMany done;
   };
   static void SDLCALL on_result(void* userdata, const char* const* files, int filter);
 
   SDL_Window* window_;
   std::mutex mutex_;
-  std::vector<std::pair<Done, std::filesystem::path>> ready_;
+  std::vector<std::pair<DoneMany, std::vector<std::filesystem::path>>> ready_;
 };
 
 } // namespace vitrine::frontend

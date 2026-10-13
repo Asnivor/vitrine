@@ -66,11 +66,28 @@ entries to the slot:
 | `frontend` media screen | each slot's queue: insert, eject, remove, add more |
 | automation | `media.add`, `media.select`, `media.remove`, `media.queue`; `media.insert` and `media.eject` as before |
 
+## Media sets
+
+Several tapes or disks chosen at once (the file picker takes Ctrl/Shift-clicks for a slot with a
+queue; files dropped together count too) go in as a set: `host::load_media_set`.
+- **Their own order.** The media are sorted by name as a person reads it (numbers as numbers, case
+  aside: "Disk 2" before "Disk 10", "Side A" before "Side B"), then by path, never in the order a
+  picker or a drop gave them. The same files always make the same queue.
+- **No duplicates.** A medium already in the slot's queue (same SHA-1) is not added again, nor one
+  chosen twice.
+- **The first goes in.** Unless only adding, the first medium in order is inserted (selected, if it
+  was queued already); the rest follow it in the queue.
+- **Logged like any change.** Every step is a Session add, insert or select, so a recording movie
+  logs it and playback rebuilds the same queue.
+- A slot without a queue (a snapshot) takes only the first.
+
 ## Recent files
 
 Every file put in a slot (Insert…, Add to queue…, a drop, or the list itself) goes to the top of
 that slot's recent list: `host::RecentMedia`, kept in the config per core and slot
-(`cores/<core>/recent/<slot id>`), newest first, a dozen at most, one entry per file. The media
+(`cores/<core>/recent/<slot id>`), newest first, a dozen at most, one entry per file. A set chosen
+together is one entry (its paths in name order, one per line), shown by what its names share and
+how many files ("10 Computer Hits 5  ·  8 files"). The media
 sheet's **Recent** button opens a slot's list (it is open by default while the slot is empty); a
 click inserts the file as Insert… would, × forgets it. Files that can't be found are left out of
 the list shown but kept, for a drive that is unplugged for now.

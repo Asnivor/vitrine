@@ -8,6 +8,7 @@
 #include <string>
 
 using namespace vitrine::host;
+using Entry = RecentMedia::Entry;
 
 TEST_CASE("Recent media: newest first, once each, at most a dozen", "[host][recent]") {
   std::vector<std::string> list;
@@ -26,18 +27,32 @@ TEST_CASE("Recent media: newest first, once each, at most a dozen", "[host][rece
 TEST_CASE("Recent media are kept per core and slot in the config", "[host][recent]") {
   Config config;
   RecentMedia recent(config);
-  recent.add("zxspectrum", "tape", "games/Starbike.tzx");
-  recent.add("zxspectrum", "disk", "games/Robocop.dsk");
-  recent.add("zxspectrum", "tape", "games/Robocop.tzx");
+  recent.add("zxspectrum", "tape", {"games/Starbike.tzx"});
+  recent.add("zxspectrum", "disk", {"games/Robocop.dsk"});
+  recent.add("zxspectrum", "tape", {"games/Robocop.tzx"});
   CHECK(recent.list("zxspectrum", "tape") ==
-        std::vector<std::filesystem::path>{"games/Robocop.tzx", "games/Starbike.tzx"});
-  CHECK(recent.list("zxspectrum", "disk") == std::vector<std::filesystem::path>{"games/Robocop.dsk"});
+        std::vector<Entry>{{"games/Robocop.tzx"}, {"games/Starbike.tzx"}});
+  CHECK(recent.list("zxspectrum", "disk") == std::vector<Entry>{{"games/Robocop.dsk"}});
   CHECK(recent.list("testcore", "tape").empty());
   const auto stored = std::filesystem::path("games/Robocop.dsk").lexically_normal().string();  // native slashes
   CHECK(config.get_string_list("cores/zxspectrum/recent/disk") == std::vector<std::string>{stored});
 
-  recent.remove("zxspectrum", "tape", "games/Starbike.tzx");
-  CHECK(recent.list("zxspectrum", "tape") == std::vector<std::filesystem::path>{"games/Robocop.tzx"});
+  recent.remove("zxspectrum", "tape", {"games/Starbike.tzx"});
+  CHECK(recent.list("zxspectrum", "tape") == std::vector<Entry>{{"games/Robocop.tzx"}});
+}
+
+TEST_CASE("A set chosen together is one recent entry, the same whatever order it was chosen in", "[host][recent]") {
+  Config config;
+  RecentMedia recent(config);
+  recent.add("zxspectrum", "disk", {"g/Hits (Disk 2).dsk", "g/Hits (Disk 10).dsk", "g/Hits (Disk 1).dsk"});
+  const std::vector<Entry> one{{"g/Hits (Disk 1).dsk", "g/Hits (Disk 2).dsk", "g/Hits (Disk 10).dsk"}};
+  CHECK(recent.list("zxspectrum", "disk") == one);
+  recent.add("zxspectrum", "disk", {"g/Hits (Disk 10).dsk", "g/Hits (Disk 1).dsk", "g/Hits (Disk 2).dsk"});
+  CHECK(recent.list("zxspectrum", "disk") == one);  // the same set: still one entry
+  recent.add("zxspectrum", "disk", {"g/Hits (Disk 1).dsk"});  // one of them alone is another entry
+  CHECK(recent.list("zxspectrum", "disk").size() == 2u);
+  recent.remove("zxspectrum", "disk", one.front());
+  CHECK(recent.list("zxspectrum", "disk") == std::vector<Entry>{{"g/Hits (Disk 1).dsk"}});
 }
 
 #ifdef _WIN32

@@ -45,6 +45,35 @@ struct SlotView {
   bool show_recent = false;  // the list is open (the Recent button)
 };
 
+Rml::String utf8(const std::filesystem::path& p) {
+  const auto s = p.u8string();
+  return {s.begin(), s.end()};
+}
+
+// A recent entry's name: the file's; for a set, what its names share ("Hits 5 (Disk") cut back to a
+// clean end, with how many files - or the first name and how many more if they share little.
+Rml::String recent_name(const std::vector<std::filesystem::path>& entry) {
+  const auto first = utf8(entry.front().filename());
+  if (entry.size() == 1) {
+    return first;
+  }
+  auto common = first;
+  for (const auto& p : entry) {
+    const auto name = utf8(p.filename());
+    std::size_t n = 0;
+    while (n < common.size() && n < name.size() && common[n] == name[n]) {
+      ++n;
+    }
+    common.resize(n);
+  }
+  while (!common.empty() && Rml::String(" ([-_.,").find(common.back()) != Rml::String::npos) {
+    common.pop_back();
+  }
+  const auto count = std::to_string(entry.size());
+  return common.size() >= 4 ? common + "  ·  " + count + " files"
+                            : first + "  +" + std::to_string(entry.size() - 1) + " more";
+}
+
 } // namespace
 
 struct MediaScreen::Impl {
@@ -193,10 +222,8 @@ void MediaScreen::open(std::vector<Slot> slots, Tape tape) {
                             static_cast<int>(e) == slot.current});
     }
     for (std::size_t e = 0; e < slot.recent.size(); ++e) {
-      const auto name = slot.recent[e].filename().u8string();
-      const auto folder = slot.recent[e].parent_path().filename().u8string();
-      view.recent.push_back({i, static_cast<int>(e), Rml::String(name.begin(), name.end()),
-                             Rml::String(folder.begin(), folder.end())});
+      const auto& entry = slot.recent[e];
+      view.recent.push_back({i, static_cast<int>(e), recent_name(entry), utf8(entry.front().parent_path().filename())});
     }
     view.has_recent = !view.recent.empty();
     const auto chosen = s.recent_open.find(i);

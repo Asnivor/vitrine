@@ -27,9 +27,10 @@ struct CoreInfo {
   std::string system_id;    // BizHawk's VSystemID where one exists ("ZXSpectrum"): movie Platform
                             // header and input-log mnemonic overrides
   std::string system;       // the system emulated: "ZX Spectrum"
-  std::string name;         // display name of the core
+  std::string name;         // display name of the core: Vitrine's cores go by their system's name
   std::string authors;
   std::string description;  // one or two sentences for the launcher
+  std::string maker;        // who made the system: the launcher card's kicker ("Sinclair")
 };
 
 // A firmware image a core needs. Declared by the core, resolved by the host's firmware manager

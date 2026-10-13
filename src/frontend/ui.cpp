@@ -173,10 +173,10 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   // of a fuller launcher).
   for (const auto* factory : cores::all_cores()) {
     const auto& info = factory->info();
-    // the core's name as the kicker, the system it emulates as the title
-    s.cards.push_back({info.id, info.name, info.system, info.description, true});
+    // who made the system as the kicker, the system as the title
+    s.cards.push_back({info.id, info.maker, info.system, info.description, true});
   }
-  s.cards.push_back({"amstradcpc", "CPCHawk", "Amstrad CPC", "464, 664, 6128 and the Plus range.", false});
+  s.cards.push_back({"amstradcpc", "Amstrad", "Amstrad CPC", "464, 664, 6128 and the Plus range.", false});
 
   if (auto ctor = s.context->CreateDataModel("launcher")) {
     if (auto card = ctor.RegisterStruct<CoreCard>()) {

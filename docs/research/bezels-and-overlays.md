@@ -1,0 +1,46 @@
+# TV and monitor bezels: what can be used
+
+**Status:** research, 2026-10-13. The user was not happy with the Wikimedia Commons TV and monitor
+photos gathered for review, and asked whether other open-source projects (front ends, launchers)
+offer licence-compliant bezels or full overlays that Vitrine could adapt.
+
+## Short answer
+
+Yes, but only a little ready-made *artwork* is clean. The cleanest route is **code that draws the
+TV or monitor**, not a picture of one: the Mega Bezel shader package is GPL-3.0-or-later, the same
+licence as Vitrine, and it generates its bezel procedurally (tube shape, frame, colour, the game's
+light reflected in the frame, glass). Porting that part to our SDL_GPU presenter gives a bezel we
+can shape and colour per machine (a 1980s portable TV, the CPC's CTM644 and GT65 monitors) with no
+third-party images at all.
+
+## What was checked
+
+| Source | Licence | What it has | Usable? |
+|---|---|---|---|
+| **Mega Bezel** (HyperspaceMadness), in libretro `slang-shaders/bezel/Mega_Bezel` | **GPL-3.0-or-later** (README: "The base Mega_Bezel package and included components licensing are GPLv3"; every source file carries the GPL-3+ header) | A generated bezel and frame, reflections of the screen in it, tube curvature, glass, shadows; layers for user images | **Yes: the base package's shader code.** Port to HLSL with a `Derived from:` header and a THIRD-PARTY-NOTICES entry. Its *community* packs (Duimon's graphics and others) have their own terms: not usable without checking each. |
+| **koko-aio** (kokoko3k), `koko-aio-slang` | GPL-3.0 (GitHub) | CRT shader with a bezel (borrowed from Mega Bezel with permission), ambient light, vignette | Yes in principle (check whether -only or -or-later before porting; GPL-3.0-only code cannot come in). Useful mainly for its ambient-light idea. |
+| libretro `common-overlays` | CC-BY-4.0 (GitHub) | `effects/crt-bezels/horizontal.png`: a plain black rounded-tube mask; `borders/img/tv-integer.png`: a photo of a 1970s portable TV | The CRT mask: yes, with attribution (trivial to draw ourselves anyway). The TV photo: its origin is not recorded (it reached the repo in a reorganisation commit), so not without finding its author. |
+| libretro `overlay-borders` | MIT at repository level | Per-system bezels, including NyNy77's "SinclairZXSpectrum" and "AmstradCPC" | **No.** The NyNy77 collection was uploaded in 2017 by a third party from a LaunchBox forum post ("credit in the file name"), so the artist never put it under MIT; and it carries the Sinclair and Amstrad logos (trademarks). |
+| The Bezel Project, Batocera `batocera-bezel` | none found / disputed | Per-system and per-game bezels | **No.** No licence file found; a bezel author has publicly complained that Batocera's set contains modified copies of his CC BY-NC-SA work without attribution. Non-commercial terms are excluded by `docs/licensing.md` anyway. |
+| MAME artwork, arcade bezel packs | mostly scans of manufacturers' artwork | Cabinet bezels | No: copyrighted artwork, not ours to redistribute. |
+
+## Recommendation
+
+1. **Port Mega Bezel's generated bezel** into `shaders/` as a presenter mode ("TV", "Monitor"),
+   GPL-3.0-or-later, `Derived from: libretro slang-shaders bezel/Mega_Bezel` (HyperspaceMadness).
+   Per-machine presets set the frame colour, corner radius, tube curvature and bezel width: a
+   cream or wood-effect portable TV for the Spectrum, the CTM644's dark grey for the CPC, the GT65's
+   green tint.
+2. **Draw the machine-specific details ourselves** (a monitor's lower chin with its controls, a TV's
+   speaker grille): simple shapes in the shader or SVGs we author, so they are ours under GPL.
+3. Keep **user-supplied overlays** possible: a folder in `userdata/` where people put their own
+   PNG bezels (RetroArch's `.cfg` overlay format is simple to read), never shipped by us.
+
+## Sources
+
+- Mega Bezel package README and headers: <https://github.com/libretro/slang-shaders/tree/master/bezel/Mega_Bezel>
+- libretro `common-overlays` (CC-BY-4.0): <https://github.com/libretro/common-overlays>
+- libretro `overlay-borders` (MIT): <https://github.com/libretro/overlay-borders> (NyNy77 collection commit, 2017-05-10)
+- koko-aio: <https://github.com/kokoko3k/koko-aio-slang>
+- Bezel attribution dispute: <https://forums.libretro.com/t/duimon-hsm-mega-bezel-graphics-and-presets-feedback-and-updates/28146/2031>
+- Batocera decorations: <https://wiki.batocera.org/decoration>
