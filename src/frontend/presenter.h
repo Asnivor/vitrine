@@ -23,6 +23,9 @@ namespace vitrine::frontend {
 class Presenter {
 public:
   enum class Mode { Clear, Picture, Frosted };
+  // How the picture is drawn: plain, with rounded corners, or as a CRT (curvature, scanlines,
+  // vignette and rounded corners).
+  enum class Style { Sharp, Rounded, Crt };
 
   Presenter(SDL_GPUDevice* device, SDL_Window* window);
   ~Presenter();
@@ -42,6 +45,7 @@ public:
             Mode mode);
 
   void set_integer_scaling(bool on) { integer_scaling_ = on; }
+  void set_style(Style style) { style_ = style; }
 
 private:
   struct QuadUniforms {
@@ -54,7 +58,21 @@ private:
     float tint[4];
   };
 
+  struct CrtUniforms {  // crt.frag.hlsl's Params
+    float source_size[2];
+    float scale[2];
+    float output_size[2];
+    float corner_radius;
+    float curvature;
+    float background[4];
+    float scanlines;
+    float vignette;
+    float unused[2];
+  };
+
   void create_pipelines(SDL_GPUTextureFormat swapchain_format);
+  void draw_crt(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uint32_t target_w, std::uint32_t target_h,
+                const Rect& r);
   void ensure_picture(int w, int h);
   void ensure_blur_targets(std::uint32_t w, std::uint32_t h);
   void pass(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, bool clear, SDL_GPUGraphicsPipeline* pipeline,
@@ -68,6 +86,8 @@ private:
   SDL_GPUGraphicsPipeline* sharp_to_swapchain_ = nullptr;
   SDL_GPUGraphicsPipeline* sharp_to_offscreen_ = nullptr;
   SDL_GPUGraphicsPipeline* blur_to_offscreen_ = nullptr;
+  SDL_GPUGraphicsPipeline* crt_to_swapchain_ = nullptr;
+  Style style_ = Style::Sharp;
 
   SDL_GPUTexture* picture_ = nullptr;
   SDL_GPUTransferBuffer* transfer_ = nullptr;

@@ -4,6 +4,7 @@
 #include "frontend/presenter.h"
 
 #include "shaders/blur.frag.h"
+#include "shaders/crt.frag.h"
 #include "shaders/quad.vert.h"
 #include "shaders/sharp_bilinear.frag.h"
 
@@ -129,7 +130,7 @@ Presenter::Presenter(SDL_GPUDevice* device, SDL_Window* window) : device_(device
 Presenter::~Presenter() {
   release_picture();
   release_blur();
-  for (SDL_GPUGraphicsPipeline* p : {sharp_to_swapchain_, sharp_to_offscreen_, blur_to_offscreen_}) {
+  for (SDL_GPUGraphicsPipeline* p : {sharp_to_swapchain_, sharp_to_offscreen_, blur_to_offscreen_, crt_to_swapchain_}) {
     if (p != nullptr) {
       SDL_ReleaseGPUGraphicsPipeline(device_, p);
     }
@@ -147,16 +148,21 @@ void Presenter::create_pipelines(SDL_GPUTextureFormat swapchain_format) {
                           sharp_bilinear_frag_msl,   sharp_bilinear_frag_msl_size};
   const ShaderBytes blur{blur_frag_spirv, blur_frag_spirv_size, blur_frag_dxil,
                          blur_frag_dxil_size, blur_frag_msl, blur_frag_msl_size};
+  const ShaderBytes crt{crt_frag_spirv, crt_frag_spirv_size, crt_frag_dxil,
+                        crt_frag_dxil_size, crt_frag_msl, crt_frag_msl_size};
 
   SDL_GPUShader* vert = create_shader(device_, quad, SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
   SDL_GPUShader* sharp_frag = create_shader(device_, sharp, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
   SDL_GPUShader* blur_frag = create_shader(device_, blur, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
+  SDL_GPUShader* crt_frag = create_shader(device_, crt, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
   sharp_to_swapchain_ = create_pipeline(device_, vert, sharp_frag, swapchain_format);
   sharp_to_offscreen_ = create_pipeline(device_, vert, sharp_frag, kOffscreenFormat);
   blur_to_offscreen_ = create_pipeline(device_, vert, blur_frag, kOffscreenFormat);
+  crt_to_swapchain_ = create_pipeline(device_, vert, crt_frag, swapchain_format);
   SDL_ReleaseGPUShader(device_, vert);
   SDL_ReleaseGPUShader(device_, sharp_frag);
   SDL_ReleaseGPUShader(device_, blur_frag);
+  SDL_ReleaseGPUShader(device_, crt_frag);
 }
 
 void Presenter::release_picture() {
@@ -308,6 +314,10 @@ void Presenter::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uin
   if (mode == Mode::Picture) {
     const Rect r = fit_picture(virtual_w_, virtual_h_, static_cast<int>(target_w), static_cast<int>(target_h),
                                integer_scaling_);
+    if (style_ != Style::Sharp) {
+      draw_crt(cmd, target, target_w, target_h, r);
+      return;
+    }
     QuadUniforms quad{};
     to_ndc(r, target_w, target_h, quad.rect);
     quad.uv[0] = 0, quad.uv[1] = 0, quad.uv[2] = 1, quad.uv[3] = 1;
@@ -345,6 +355,49 @@ void Presenter::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uin
   // A scale below 1 makes sharp-bilinear plain bilinear: a smooth upscale of the blurred image.
   const FragmentUniforms composite{{bw, bh}, {0.5f, 0.5f}, {kFrostedDim, kFrostedDim, kFrostedDim, 1}};
   pass(cmd, target, true, sharp_to_swapchain_, blur_a_, quad, composite, nullptr, target_w, target_h);
+}
+
+void Presenter::draw_crt(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uint32_t target_w,
+                         std::uint32_t target_h, const Rect& r) {
+  const auto tex_w = static_cast<float>(tex_w_);
+  const auto tex_h = static_cast<float>(tex_h_);
+  const float shorter = static_cast<float>(std::min(r.w, r.h));
+  const bool crt = style_ == Style::Crt;
+  CrtUniforms u{};
+  u.source_size[0] = tex_w;
+  u.source_size[1] = tex_h;
+  u.scale[0] = static_cast<float>(r.w) / tex_w;
+  u.scale[1] = static_cast<float>(r.h) / tex_h;
+  u.output_size[0] = static_cast<float>(r.w);
+  u.output_size[1] = static_cast<float>(r.h);
+  u.corner_radius = shorter * (crt ? 0.05f : 0.03f);
+  u.curvature = crt ? 0.035f : 0.0f;
+  u.background[0] = kBackground.r;
+  u.background[1] = kBackground.g;
+  u.background[2] = kBackground.b;
+  u.background[3] = 1.0f;
+  u.scanlines = crt ? 0.3f : 0.0f;
+  u.vignette = crt ? 0.3f : 0.0f;
+
+  QuadUniforms quad{};
+  to_ndc(r, target_w, target_h, quad.rect);
+  quad.uv[0] = 0, quad.uv[1] = 0, quad.uv[2] = 1, quad.uv[3] = 1;
+
+  SDL_GPUColorTargetInfo color{};
+  color.texture = target;
+  color.load_op = SDL_GPU_LOADOP_CLEAR;
+  color.store_op = SDL_GPU_STOREOP_STORE;
+  color.clear_color = kBackground;
+  SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(cmd, &color, 1, nullptr);
+  SDL_BindGPUGraphicsPipeline(rp, crt_to_swapchain_);
+  const SDL_GPUViewport vp{0, 0, static_cast<float>(target_w), static_cast<float>(target_h), 0, 1};
+  SDL_SetGPUViewport(rp, &vp);
+  const SDL_GPUTextureSamplerBinding binding{picture_, sampler_};
+  SDL_BindGPUFragmentSamplers(rp, 0, &binding, 1);
+  SDL_PushGPUVertexUniformData(cmd, 0, &quad, sizeof(quad));
+  SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof(u));
+  SDL_DrawGPUPrimitives(rp, 4, 1, 0, 0);
+  SDL_EndGPURenderPass(rp);
 }
 
 } // namespace vitrine::frontend

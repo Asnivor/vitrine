@@ -46,7 +46,8 @@ target_link_libraries(vitrine PRIVATE
 vitrine_add_shaders(vitrine
   shaders/quad.vert.hlsl
   shaders/sharp_bilinear.frag.hlsl
-  shaders/blur.frag.hlsl)
+  shaders/blur.frag.hlsl
+  shaders/crt.frag.hlsl)
 
 # Development builds read ui/ straight from the source tree (see find_ui_dir()).
 target_compile_definitions(vitrine PRIVATE VITRINE_SOURCE_UI_DIR="${PROJECT_SOURCE_DIR}/ui")

@@ -120,6 +120,10 @@ const emu::SettingsSchema& view_schema() {
     emu::SettingsSchema s;
     s.add_bool("integer_scaling", "Integer scaling",
                "Scale the picture by whole numbers only, for perfectly even pixels. Off: fill the window.", true);
+    s.add_enum("picture_style", "Picture style",
+               "Sharp: square pixels, as the machine made them. Rounded corners: the same, with a screen's rounded "
+               "corners. CRT: a gently curved screen with scanlines and darker edges.",
+               "sharp", {{"sharp", "Sharp"}, {"rounded", "Rounded corners"}, {"crt", "CRT"}});
     s.add_bool("show_fps", "Show FPS", "The emulation speed, in the bottom-left corner.", false);
     s.add_bool("show_frame_counter", "Show frame counter", "The number of frames since the machine started.", false);
     s.add_bool("show_lag_counter", "Show lag counter", "Frames in which the machine did not read its input.", false);
@@ -1110,6 +1114,12 @@ void App::update_rewind_racing() {
 
 void App::apply_host_settings() {
   presenter_->set_integer_scaling(view_settings_.get_bool("integer_scaling"));
+  {
+    const auto& style = view_settings_.get_string("picture_style");
+    presenter_->set_style(style == "crt"       ? Presenter::Style::Crt
+                          : style == "rounded" ? Presenter::Style::Rounded
+                                               : Presenter::Style::Sharp);
+  }
   audio_->set_volume(static_cast<float>(host_settings_.get_int("volume")) / 100.0f);
 }
 
