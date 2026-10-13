@@ -33,3 +33,7 @@ vcpkg_installed/
 
 # shipped firmware (redistributable ROMs, see each README)
 !/firmware/**
+
+# Python bytecode
+__pycache__/
+*.pyc

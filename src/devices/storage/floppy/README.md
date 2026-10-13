@@ -52,5 +52,5 @@ MFM round trips, weak sectors, DSK/TRD/SCL conversion, synthetic HFE, SCP, IPF a
 and sets, LZ4, and the uPD765 and WD1793 driven as a
 polling host drives them: seek, read ID, read, write, format, a missing sector, and a savestate in
 the middle of a multi-sector read. `[local]` loads every image in `tests/data/local/disks/` (not
-committed), and checks real flux dumps in `disks/flux/`: Midnight Resistance's IPF (Speedlock's
+committed); the hidden `[flux-dumps]` test (run it in a Release build) checks real flux dumps in `disks/flux/`: Midnight Resistance's IPF (Speedlock's
 oversized deleted sector), Pipe Mania as SCP and HFE, and an Atari ST CT Raw.

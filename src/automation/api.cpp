@@ -4,6 +4,7 @@
 #include "automation/api.h"
 
 #include "common/hash.h"
+#include "host/media/media_files.h"
 #include "host/state/codec.h"
 #include "host/state/savestate_file.h"
 
@@ -169,11 +170,38 @@ std::vector<std::uint32_t> Api::framebuffer(int& width, int& height) const {
   return out;
 }
 
-void Api::insert_media(std::size_t slot, const std::filesystem::path& path) {
-  const auto data = host::read_file(path);
-  std::vector<std::uint8_t> image(data.size());
-  std::memcpy(image.data(), data.data(), data.size());
-  session_->insert_media(slot, std::move(image), path.filename().string(), path.string());
+namespace {
+
+emu::MediaBay& bay_of(host::Session& s) {
+  auto* bay = s.core().service<emu::MediaBay>();
+  if (bay == nullptr) {
+    throw ApiError("this machine has no media slots");
+  }
+  return *bay;
 }
+
+} // namespace
+
+void Api::insert_media(std::size_t slot, const std::filesystem::path& path) {
+  auto files = host::read_media_files(path, bay_of(*session_), slot);
+  for (std::size_t i = 0; i < files.size(); ++i) {
+    auto& f = files[i];
+    if (i == 0) {
+      session_->insert_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
+    } else {
+      session_->add_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
+    }
+  }
+}
+
+void Api::add_media(std::size_t slot, const std::filesystem::path& path) {
+  for (auto& f : host::read_media_files(path, bay_of(*session_), slot)) {
+    session_->add_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
+  }
+}
+
+std::vector<std::string> Api::media_queue(std::size_t slot) const { return bay_of(*session_).queue(slot); }
+
+std::optional<std::size_t> Api::media_current(std::size_t slot) const { return bay_of(*session_).current(slot); }
 
 } // namespace vitrine::automation

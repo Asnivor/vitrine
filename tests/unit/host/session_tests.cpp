@@ -79,11 +79,26 @@ TEST_CASE("Session refuses a state saved with different media inserted", "[host]
   run(s, 10);
   const auto state = s.save_state();
 
+  bay->remove(0, 0);
   bay->insert(0, {4, 5, 6}, "b.tap");
-  CHECK_THROWS_WITH(s.load_state(state), ContainsSubstring("different tape"));
+  CHECK_THROWS_WITH(s.load_state(state), ContainsSubstring("different media"));
 
+  bay->remove(0, 0);
   bay->insert(0, {1, 2, 3}, "a-again.tap");  // same bytes, different name: fine
   CHECK_NOTHROW(s.load_state(state));
+
+  // A state from before a medium was added: the later entry goes, as the timeline moves back.
+  bay->add(0, {7, 8, 9}, "c.tap");
+  REQUIRE(bay->queue(0).size() == 2);
+  CHECK_NOTHROW(s.load_state(state));
+  CHECK(bay->queue(0).size() == 1);
+
+  // A state needing media the queue doesn't have is refused.
+  bay->add(0, {7, 8, 9}, "c.tap");
+  run(s, 1);
+  const auto two = s.save_state();
+  bay->remove(0, 1);
+  CHECK_THROWS_WITH(s.load_state(two), ContainsSubstring("saved with 2 media in the queue"));
 }
 
 TEST_CASE("Cosmetic settings change video but not machine state", "[host][session]") {

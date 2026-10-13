@@ -15,7 +15,8 @@ class Context;
 
 namespace vitrine::frontend {
 
-// The machine's media slots (tape deck, disk drives...) with what is in each, and Insert / Eject.
+// The machine's media slots (tape deck, disk drives...): each slot's queue with the medium that is
+// in, Insert / Add / Eject, and per queue entry Insert and Remove (docs/media-queue.md).
 // Which file types a slot takes is the core's call (emu::MediaSlot::extensions).
 class MediaScreen {
 public:
@@ -23,6 +24,9 @@ public:
     std::string label;      // "Tape"
     std::string inserted;   // file name, or empty
     std::string formats;    // "TZX, TAP, PZX" - shown as a hint
+    std::vector<std::string> queue;
+    int current = -1;       // the queue entry that is in
+    bool queues = true;     // offers "Add to queue"
   };
   // A tape deck's transport, shown under its slot.
   struct Tape {
@@ -34,8 +38,11 @@ public:
   };
   struct Callbacks {
     std::function<void(const std::string& action)> tape;  // play, stop, rewind, next, prev
-    std::function<void(int slot)> insert;
+    std::function<void(int slot)> insert;  // choose a file: it goes in (a zip's others queue)
+    std::function<void(int slot)> add;     // choose a file: it queues
     std::function<void(int slot)> eject;
+    std::function<void(int slot, int entry)> select;
+    std::function<void(int slot, int entry)> remove;
     std::function<void()> close;
   };
 

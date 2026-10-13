@@ -211,6 +211,17 @@ void LuaHost::Impl::bind() {
   auto media = lua.create_named_table("media");
   media["insert"] = [&a](std::size_t slot, const std::string& path) { a.insert_media(slot, path); };
   media["eject"] = [&a](std::size_t slot) { a.eject_media(slot); };
+  // The slot's queue (0-based entries, like the slots): add, select (nil ejects), remove, list.
+  media["add"] = [&a](std::size_t slot, const std::string& path) { a.add_media(slot, path); };
+  media["select"] = [&a](std::size_t slot, sol::optional<std::size_t> index) {
+    a.select_media(slot, index ? std::optional<std::size_t>(*index) : std::nullopt);
+  };
+  media["remove"] = [&a](std::size_t slot, std::size_t index) { a.remove_media(slot, index); };
+  media["queue"] = [&a, this](std::size_t slot) { return sol::as_table(a.media_queue(slot)); };
+  media["current"] = [&a](std::size_t slot) -> sol::optional<std::size_t> {
+    const auto c = a.media_current(slot);
+    return c ? sol::optional<std::size_t>(*c) : sol::nullopt;
+  };
 
   auto event = lua.create_named_table("event");
   event["onframestart"] = [this](sol::protected_function fn, sol::optional<std::string> name) {

@@ -5,6 +5,7 @@
 
 #include "common/sha1.h"
 #include "common/version.h"
+#include "host/media/media_files.h"
 #include "host/state/savestate_file.h"
 
 #include <cstring>
@@ -13,18 +14,31 @@
 
 namespace vitrine::host {
 
+namespace {
+
+std::filesystem::path from_utf8(std::string_view s) {
+  return std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(s.data()), s.size()));
+}
+
+std::string to_utf8(const std::filesystem::path& p) {
+  const auto u = p.u8string();
+  return {u.begin(), u.end()};
+}
+
+} // namespace
+
 MediaResolver file_media_resolver(std::filesystem::path movie_dir) {
   return [movie_dir = std::move(movie_dir)](const MediaEvent& e) -> std::optional<std::vector<std::uint8_t>> {
-    for (const auto& candidate : {std::filesystem::path(e.path), movie_dir / e.name}) {
-      std::error_code ec;
-      if (!candidate.empty() && std::filesystem::exists(candidate, ec)) {
-        const auto data = read_file(candidate);
-        std::vector<std::uint8_t> image(data.size());
-        std::memcpy(image.data(), data.data(), data.size());
-        return image;
-      }
+    // Where it was; else a file of the same name beside the movie (an archive entry keeps its
+    // "|entry" part).
+    if (auto image = read_media_path(e.path)) {
+      return image;
     }
-    return std::nullopt;
+    const auto bar = e.path.find('|');
+    const std::string file = e.path.substr(0, bar);
+    const std::string entry = bar == std::string::npos ? std::string() : e.path.substr(bar);
+    const auto name = file.empty() ? from_utf8(e.name) : from_utf8(file).filename();
+    return read_media_path(to_utf8(movie_dir / name) + entry);
   };
 }
 
@@ -128,43 +142,147 @@ emu::MediaBay& Session::media_bay() {
   return *bay;
 }
 
-void Session::insert_media(std::size_t slot, std::vector<std::uint8_t> image, std::string name, std::string path) {
+void Session::do_media(MediaEvent event, std::vector<std::uint8_t> image) {
   auto& bay = media_bay();
-  if (slot >= bay.slots().size()) {
+  if (event.slot >= bay.slots().size()) {
     throw std::out_of_range("no such media slot");
   }
-  InsertedMedia item{slot, std::move(name), std::move(path), sha1_hex(std::as_bytes(std::span(image))), {}};
-  bay.insert(slot, image, item.name);
-  item.image = std::move(image);
-  if (movie_) {
-    movie_->record_media({core_->counters().frame, MediaEvent::Action::Insert, slot, item.sha1, item.name, item.path});
+  using A = MediaEvent::Action;
+  const auto selected = [&]() -> std::optional<std::size_t> {
+    return event.index >= 0 ? std::optional<std::size_t>(static_cast<std::size_t>(event.index)) : std::nullopt;
+  };
+  switch (event.action) {
+  case A::Insert:
+  case A::Add: {
+    if (event.sha1.empty()) {
+      event.sha1 = sha1_hex(std::as_bytes(std::span(image)));
+    }
+    const auto index = bay.add(event.slot, image, event.name);
+    if (event.action == A::Insert) {
+      bay.select(event.slot, index);
+    }
+    queue_sources_.resize(bay.slots().size());
+    auto& sources = queue_sources_[event.slot];
+    sources.resize(bay.queue(event.slot).size(), media_.size());  // one file may be several entries
+    media_.push_back({event.slot, event.name, event.path, event.sha1, std::move(image)});
+    break;
   }
-  std::erase_if(media_, [&](const InsertedMedia& m) { return m.slot == slot; });
-  media_.push_back(std::move(item));
+  case A::Eject: bay.select(event.slot, std::nullopt); break;
+  case A::Select: bay.select(event.slot, selected()); break;
+  case A::Remove:
+    if (event.index >= 0) {
+      bay.remove(event.slot, static_cast<std::size_t>(event.index));
+      if (event.slot < queue_sources_.size() && static_cast<std::size_t>(event.index) < queue_sources_[event.slot].size()) {
+        auto& sources = queue_sources_[event.slot];
+        sources.erase(sources.begin() + event.index);
+      }
+    }
+    break;
+  }
+  event.frame = 0;
+  media_history_.push_back(event);
+  if (movie_) {
+    event.frame = core_->counters().frame;
+    movie_->record_media(std::move(event));
+  }
 }
 
-void Session::eject_media(std::size_t slot) {
-  media_bay().eject(slot);
-  if (movie_) {
-    movie_->record_media({core_->counters().frame, MediaEvent::Action::Eject, slot, {}, {}, {}});
+void Session::insert_media(std::size_t slot, std::vector<std::uint8_t> image, std::string name, std::string path) {
+  do_media({0, MediaEvent::Action::Insert, slot, {}, std::move(name), std::move(path)}, std::move(image));
+}
+
+void Session::eject_media(std::size_t slot) { do_media({0, MediaEvent::Action::Eject, slot, {}, {}, {}}, {}); }
+
+std::size_t Session::add_media(std::size_t slot, std::vector<std::uint8_t> image, std::string name, std::string path) {
+  const auto before = media_bay().queue(slot).size();
+  do_media({0, MediaEvent::Action::Add, slot, {}, std::move(name), std::move(path)}, std::move(image));
+  return before;
+}
+
+void Session::select_media(std::size_t slot, std::optional<std::size_t> index) {
+  MediaEvent e{0, MediaEvent::Action::Select, slot, {}, {}, {}};
+  e.index = index ? static_cast<int>(*index) : -1;
+  do_media(std::move(e), {});
+}
+
+void Session::remove_media(std::size_t slot, std::size_t index) {
+  MediaEvent e{0, MediaEvent::Action::Remove, slot, {}, {}, {}};
+  e.index = static_cast<int>(index);
+  do_media(std::move(e), {});
+}
+
+void Session::replay_media(const std::vector<MediaEvent>& history, const std::vector<InsertedMedia>& media) {
+  for (const auto& e : history) {
+    std::vector<std::uint8_t> image;
+    if (e.action == MediaEvent::Action::Insert || e.action == MediaEvent::Action::Add) {
+      const auto it = std::ranges::find_if(media, [&](const InsertedMedia& m) { return m.sha1 == e.sha1; });
+      if (it == media.end()) {
+        continue;
+      }
+      image = it->image;
+    }
+    do_media(e, std::move(image));
   }
-  std::erase_if(media_, [&](const InsertedMedia& m) { return m.slot == slot; });
+}
+
+// Empties every slot's queue (before a movie plays its own media in).
+void Session::clear_media() {
+  if (auto* bay = core_->service<emu::MediaBay>()) {
+    for (std::size_t slot = 0; slot < bay->slots().size(); ++slot) {
+      for (auto n = bay->queue(slot).size(); n > 0; --n) {
+        bay->remove(slot, n - 1);
+      }
+    }
+  }
+  media_.clear();
+  media_history_.clear();
+  queue_sources_.clear();
+}
+
+void Session::reconcile_media() {
+  auto* bay = core_->service<emu::MediaBay>();
+  if (bay == nullptr) {
+    return;
+  }
+  bool shrunk = false;
+  for (std::size_t slot = 0; slot < queue_sources_.size(); ++slot) {
+    const auto n = bay->queue(slot).size();
+    if (queue_sources_[slot].size() > n) {
+      queue_sources_[slot].resize(n);
+      shrunk = true;
+    }
+  }
+  if (!shrunk) {
+    return;
+  }
+  // The history becomes the queues as they now stand: each source added once, then what is in.
+  media_history_.clear();
+  for (std::size_t slot = 0; slot < queue_sources_.size(); ++slot) {
+    std::optional<std::size_t> last;
+    for (const auto source : queue_sources_[slot]) {
+      if (source != last) {
+        const auto& m = media_[source];
+        media_history_.push_back({0, MediaEvent::Action::Add, slot, m.sha1, m.name, m.path});
+        last = source;
+      }
+    }
+    MediaEvent select{0, MediaEvent::Action::Select, slot, {}, {}, {}};
+    const auto in = bay->current(slot);
+    select.index = in ? static_cast<int>(*in) : -1;
+    media_history_.push_back(select);
+  }
 }
 
 void Session::apply_media_event(const MediaEvent& event) {
-  if (event.action == MediaEvent::Action::Eject) {
-    media_bay().eject(event.slot);
-    std::erase_if(media_, [&](const InsertedMedia& m) { return m.slot == event.slot; });
-    return;
-  }
-  for (const auto& [sha1, image] : movie_media_) {
-    if (sha1 == event.sha1) {
-      media_bay().insert(event.slot, image, event.name);
-      std::erase_if(media_, [&](const InsertedMedia& m) { return m.slot == event.slot; });
-      media_.push_back({event.slot, event.name, event.path, event.sha1, image});
+  std::vector<std::uint8_t> image;
+  if (event.action == MediaEvent::Action::Insert || event.action == MediaEvent::Action::Add) {
+    const auto it = std::ranges::find_if(movie_media_, [&](const auto& m) { return m.first == event.sha1; });
+    if (it == movie_media_.end()) {
       return;
     }
+    image = it->second;
   }
+  do_media(event, std::move(image));
 }
 
 void Session::start_recording(std::string author) {
@@ -178,8 +296,9 @@ void Session::start_recording(std::string author) {
   movie.set_header("Author", std::move(author));
   movie.set_rerecords(0);
   movie.sync_settings = sync_settings_.to_json();
-  for (const auto& m : media_) {
-    movie.media.push_back({0, MediaEvent::Action::Insert, m.slot, m.sha1, m.name, m.path});
+  // the queues as they stand: every change so far, at frame 0
+  for (const auto& e : media_history_) {
+    movie.media.push_back(e);
   }
   if (core_->counters().frame != 0) {
     core_->reset_counters();
@@ -203,10 +322,13 @@ void Session::start_playback(Movie movie, const MediaResolver& resolver) {
   // Resolve every medium first, so playback never stops halfway for a missing tape.
   movie_media_.clear();
   for (const auto& e : movie.media) {
-    if (e.action != MediaEvent::Action::Insert) {
+    if (e.action != MediaEvent::Action::Insert && e.action != MediaEvent::Action::Add) {
       continue;
     }
-    const auto image = resolver ? resolver(e) : std::nullopt;
+    auto image = resolver ? resolver(e) : std::nullopt;
+    if (image && e.path.ends_with("|*")) {  // a medium the core merged from an archive's files
+      image = merge_archive(*image, media_bay(), e.slot);
+    }
     if (!image) {
       throw std::runtime_error("the movie needs \"" + e.name + "\", which could not be found");
     }
@@ -216,6 +338,7 @@ void Session::start_playback(Movie movie, const MediaResolver& resolver) {
     movie_media_.emplace_back(e.sha1, *image);
   }
   movie_.reset();
+  clear_media();  // the movie brings its own
   skip_media_at_frame0_ = false;
   movie_.emplace(std::move(movie), controller(), factory_->info().system_id, MovieMode::Play);
   // Frame-0 media goes in before an anchor state loads (states check which media is inserted).
@@ -262,6 +385,7 @@ void Session::load_state_keep_rewind(std::span<const std::byte> state) {
     sync_with_header(restore);
     throw;
   }
+  reconcile_media();
 }
 
 std::string Session::dump_state_text() {

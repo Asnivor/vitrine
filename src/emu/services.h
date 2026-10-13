@@ -186,19 +186,49 @@ struct MediaSlot {
   std::string id;     // stable identifier, e.g. "tape", "drive_a"
   std::string label;  // shown in the UI
   std::vector<std::string> extensions;  // lower-case, without the dot
+  bool queues = true;  // false: a medium is applied at once (a snapshot), nothing waits behind it
 };
 
+// A file from an archive, offered to a slot together with the others (see merge_files).
+struct NamedFile {
+  std::string name;  // the name inside the archive
+  std::span<const std::uint8_t> data;
+};
+
+// Each slot holds a queue of media, at most one of them inserted (docs/media-queue.md).
 class MediaBay {
 public:
   static constexpr ServiceId kId = ServiceId::MediaBay;
   virtual ~MediaBay() = default;
 
   [[nodiscard]] virtual std::span<const MediaSlot> slots() const = 0;
-  // Throws std::runtime_error if the image is not acceptable for the slot.
-  virtual void insert(std::size_t slot, std::vector<std::uint8_t> image, std::string name) = 0;
-  virtual void eject(std::size_t slot) = 0;
-  // The inserted image's name, if any.
-  [[nodiscard]] virtual std::optional<std::string> inserted(std::size_t slot) const = 0;
+  // Appends a medium to the slot's queue and returns its index; with nothing inserted, it goes in.
+  // An image may become more than one entry (each side of a double-sided disk); the index is the
+  // first. Throws std::runtime_error if the image is not acceptable for the slot.
+  virtual std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) = 0;
+  // Inserts that entry, or ejects (nullopt); the queue keeps every entry.
+  virtual void select(std::size_t slot, std::optional<std::size_t> index) = 0;
+  // Drops an entry from the queue, ejecting it if it is in.
+  virtual void remove(std::size_t slot, std::size_t index) = 0;
+  [[nodiscard]] virtual std::vector<std::string> queue(std::size_t slot) const = 0;
+  [[nodiscard]] virtual std::optional<std::size_t> current(std::size_t slot) const = 0;
+  // Files from one archive that make a single medium only together (a flux dump's per-track
+  // files): the medium's image, or nullopt to take the files one by one.
+  [[nodiscard]] virtual std::optional<std::vector<std::uint8_t>> merge_files(std::size_t /*slot*/,
+                                                                             std::span<const NamedFile> /*files*/) const {
+    return std::nullopt;
+  }
+
+  // Adds the medium and puts it in.
+  void insert(std::size_t slot, std::vector<std::uint8_t> image, std::string name) {
+    select(slot, add(slot, std::move(image), std::move(name)));
+  }
+  void eject(std::size_t slot) { select(slot, std::nullopt); }
+  // The inserted medium's name, if any.
+  [[nodiscard]] std::optional<std::string> inserted(std::size_t slot) const {
+    const auto c = current(slot);
+    return c ? std::optional<std::string>(queue(slot)[*c]) : std::nullopt;
+  }
 };
 
 // ---- Drive light ----------------------------------------------------------------------------

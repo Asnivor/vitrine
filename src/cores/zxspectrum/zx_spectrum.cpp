@@ -10,10 +10,13 @@
 #include "cores/zxspectrum/machine/spectrum_base.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
+#include "emu/media_queue.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 
 #include <algorithm>
 #include <array>
+#include <map>
 #include <cctype>
 #include <stdexcept>
 #include <string>
@@ -214,7 +217,7 @@ public:
     } else if (model.type == MachineType::Pentagon128) {
       media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr"}});
     }
-    media_slots_.push_back({"snapshot", "Snapshot", {"sna", "z80"}});
+    media_slots_.push_back({"snapshot", "Snapshot", {"sna", "z80"}, false});
     snapshot_slot_ = media_slots_.size() - 1;
     clock_ = machine_->ula().clock_speed;
     frame_length_ = machine_->ula().frame_length();
@@ -228,6 +231,7 @@ public:
     // The machine always renders and always makes its sound (as ZXHawk under deterministic
     // emulation): both are part of its state, so they must not depend on the host's flags.
     const auto before = machine_->cpu().TotalExecutedCycles;
+    media_buttons(input);
     machine_->execute_frame(input, controls_);
     machine_->ula().produce_output(blend_);
     counters_.is_lag = !machine_->input_read();
@@ -259,25 +263,26 @@ public:
         ar.sync("lag_count", counters_.lag_count);
         ar.sync("is_lag", counters_.is_lag);
       });
-      // The inserted media is not in the state; which media it was is.
-      ar.section("media", 1, [&] {
-        auto tape = tape_hash_;
-        auto disk = disk_hash_;
-        ar.sync("tape_hash", tape);
-        ar.sync("disk_hash", disk);
+      // The media are not in the state; which media were queued and which was in is. The drives
+      // are loaded with the state's choice before the machine's own state is read over them.
+      ar.section("media", 2, [&] {
+        ar.section("tapes", 1, [&] { tapes_.sync_state(ar, "zxspectrum/tape"); });
+        ar.section("disks", 1, [&] { disks_.sync_state(ar, "zxspectrum/disk"); });
+        ar.sync_array("media_buttons", std::span(media_buttons_));
         if (ar.is_reading()) {
-          if (tape != tape_hash_) {
-            throw StateError("state: zxspectrum: the state was saved with a different tape inserted");
+          if (tapes_.current() != tape_in_drive_) {
+            load_tape_drive();
           }
-          if (disk != disk_hash_) {
-            throw StateError("state: zxspectrum: the state was saved with a different disk inserted");
+          if (disks_.current() != disk_in_drive_) {
+            load_disk_drive();
           }
         }
       });
       machine_->cpu().sync_state(ar);
       machine_->sync_state(ar);
-      if (auto* d = machine_->disk(); d != nullptr && d->disk() != nullptr) {
-        d->disk()->sync_writes(ar);
+      // what the machine wrote to every disk in the queue, not only the one in the drive
+      for (auto& e : disks_.entries()) {
+        e.value->sync_writes(ar);
       }
     });
   }
@@ -351,6 +356,8 @@ private:
         controls_.joystick[j][b] = index(names[b]);
       }
     }
+    media_controls_ = {index("Insert Next Tape"), index("Insert Previous Tape"), index("Insert Next Disk"),
+                       index("Insert Previous Disk")};
     controls_.play = index("Play Tape");
     controls_.stop = index("Stop Tape");
     controls_.rtz = index("RTZ Tape");
@@ -454,7 +461,7 @@ private:
 
   [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
 
-  void insert(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
+  std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
     if (slot >= media_slots_.size()) {
       throw std::out_of_range("no such media slot");
     }
@@ -471,18 +478,21 @@ private:
       }
       snapshot_name_ = std::move(name);
       machine_->message("Snapshot loaded: " + *snapshot_name_);
-      return;
+      return 0;
     }
+    std::size_t first = 0;
     if (slot == 0) {
+      std::vector<devices::TapeBlock> blocks;
       try {
-        machine_->insert_tape(devices::read_tape(image));
+        blocks = devices::read_tape(image);
       } catch (const devices::TapeFormatError& e) {
         throw std::runtime_error(e.what());
       }
-      tape_hash_ = hash;
-      tape_name_ = std::move(name);
-      machine_->message("Tape inserted: " + *tape_name_);
-      return;
+      first = tapes_.add(std::move(name), hash, std::move(blocks));
+      if (!tapes_.current()) {
+        select(slot, first);
+      }
+      return first;
     }
     const bool trdos = devices::is_trd(image) || devices::is_scl(image);
     if (trdos && machine_->type() != MachineType::Pentagon128) {
@@ -491,45 +501,139 @@ private:
     if (!trdos && machine_->type() == MachineType::Pentagon128 && devices::is_cpc_dsk(image)) {
       throw std::runtime_error("this is a +3 disk: choose the ZX Spectrum +3 model");
     }
-    std::shared_ptr<devices::FluxDisk> disk;
+    devices::FluxDisk flux;
     try {
       const auto geometry = machine_->type() == MachineType::Pentagon128 ? devices::DiskGeometry::trdos() : devices::DiskGeometry::plus3();
-      auto flux = devices::load_disk_image(image, &geometry);
-      // The +3's drive has one head: a double-sided image presents side A.
-      if (machine_->type() == MachineType::ZX128Plus3 && flux.sides() > 1) {
-        flux = flux.extract_side(0);
-      }
-      disk = std::make_shared<devices::FluxDisk>(std::move(flux));
+      flux = devices::load_disk_image(image, &geometry);
     } catch (const devices::DiskFormatError& e) {
       throw std::runtime_error(e.what());
     }
-    machine_->disk()->insert(std::move(disk));
-    disk_hash_ = hash;
-    disk_name_ = std::move(name);
-    machine_->message("Disk inserted: " + *disk_name_);
+    if (machine_->type() == MachineType::ZX128Plus3 && flux.sides() > 1) {
+      // The +3's drive has one head: each side of a double-sided image is a disk of its own.
+      first = disks_.add(name + " (side A)", hash, std::make_shared<devices::FluxDisk>(flux.extract_side(0)));
+      disks_.add(name + " (side B)", hash ^ 0x5B5B5B5B5B5B5B5Bull, std::make_shared<devices::FluxDisk>(flux.extract_side(1)));
+    } else {
+      first = disks_.add(std::move(name), hash, std::make_shared<devices::FluxDisk>(std::move(flux)));
+    }
+    if (!disks_.current()) {
+      select(slot, first);
+    }
+    return first;
   }
 
-  void eject(std::size_t slot) override {
-    if (slot == snapshot_slot_) {
+  void select(std::size_t slot, std::optional<std::size_t> index) override {
+    if (slot == 0) {
+      tapes_.set_current(index);
+      load_tape_drive();
+      if (const auto* e = tapes_.current_entry()) {
+        machine_->message("Tape inserted: " + e->name);
+      }
+    } else if (slot == 1 && has_disk_) {
+      disks_.set_current(index);
+      load_disk_drive();
+      if (const auto* e = disks_.current_entry()) {
+        machine_->message("Disk inserted: " + e->name);
+      }
+    } else if (slot == snapshot_slot_ && !index) {
       snapshot_name_.reset();
+    }
+  }
+
+  void remove(std::size_t slot, std::size_t index) override {
+    if (slot == 0) {
+      if (tapes_.current() == index) {
+        select(slot, std::nullopt);
+      }
+      tapes_.remove(index);
+      tape_in_drive_ = tapes_.current();
+    } else if (slot == 1 && has_disk_) {
+      if (disks_.current() == index) {
+        select(slot, std::nullopt);
+      }
+      disks_.remove(index);
+      disk_in_drive_ = disks_.current();
+    } else if (slot == snapshot_slot_) {
+      snapshot_name_.reset();
+    }
+  }
+
+  [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    if (slot == snapshot_slot_) {
+      return snapshot_name_ ? std::vector<std::string>{*snapshot_name_} : std::vector<std::string>{};
+    }
+    return slot == 0 ? tapes_.names() : slot == 1 && has_disk_ ? disks_.names() : std::vector<std::string>{};
+  }
+
+  [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    if (slot == snapshot_slot_) {
+      return snapshot_name_ ? std::optional<std::size_t>(0) : std::nullopt;
+    }
+    return slot == 0 ? tapes_.current() : slot == 1 && has_disk_ ? disks_.current() : std::nullopt;
+  }
+
+  // A KryoFlux or HxC dump's per-track files make one disk.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    if (slot != 1 || !has_disk_) {
+      return std::nullopt;
+    }
+    std::vector<devices::FluxStreamTrack> tracks;
+    for (const auto& f : files) {
+      int cylinder = 0;
+      int side = 0;
+      if (devices::parse_flux_stream_name(f.name, f.data, cylinder, side)) {
+        tracks.push_back({cylinder, side, {f.data.begin(), f.data.end()}});
+      }
+    }
+    if (tracks.empty()) {
+      return std::nullopt;
+    }
+    return devices::pack_flux_stream_set(std::move(tracks));
+  }
+
+  // The drives hold the queues' current entries.
+  void load_tape_drive() {
+    tape_in_drive_ = tapes_.current();
+    if (const auto* e = tapes_.current_entry()) {
+      machine_->insert_tape(e->value);
+    } else {
+      machine_->eject_tape();
+    }
+  }
+  void load_disk_drive() {
+    if (!has_disk_) {
       return;
     }
-    if (slot == 0) {
-      machine_->eject_tape();
-      tape_hash_ = 0;
-      tape_name_.reset();
-    } else if (slot == 1 && has_disk_) {
+    disk_in_drive_ = disks_.current();
+    if (const auto* e = disks_.current_entry()) {
+      machine_->disk()->insert(e->value);
+    } else {
       machine_->disk()->eject();
-      disk_hash_ = 0;
-      disk_name_.reset();
     }
   }
 
-  [[nodiscard]] std::optional<std::string> inserted(std::size_t slot) const override {
-    if (slot == snapshot_slot_) {
-      return snapshot_name_;
+  // ZXHawk's Insert Next/Previous Tape/Disk: on the press, the neighbouring entry of the queue
+  // goes in (wrapping round), at the start of the frame.
+  void media_buttons(const InputFrame& input) {
+    for (std::size_t i = 0; i < media_controls_.size(); ++i) {
+      const int index = media_controls_[i];
+      const bool down = index >= 0 && input.pressed(static_cast<std::size_t>(index));
+      const bool pressed = down && media_buttons_[i] == 0;
+      media_buttons_[i] = down ? 1 : 0;
+      if (!pressed) {
+        continue;
+      }
+      const bool next = i % 2 == 0;
+      if (i < 2) {
+        if (const auto n = tapes_.neighbour(next)) {
+          select(0, n);
+        }
+      } else if (has_disk_) {
+        if (const auto n = disks_.neighbour(next)) {
+          select(1, n);
+        }
+      }
     }
-    return slot == 0 ? tape_name_ : slot == 1 && has_disk_ ? disk_name_ : std::nullopt;
   }
 
   // ---- Disassembler and Tracer ----
@@ -579,36 +683,62 @@ private:
 
   // ---- OnScreenKeyboard ----
 
-  // The 40-key layout of the 16K/48K (and the Pentagon), with the red symbol-shift legends. The
-  // 128K family adds a row of its extra keys: a working arrangement, not a picture of its keyboard.
+  // The 16K/48K (and the Pentagon): 40 rubber keys with the red symbol-shift legends. The 128,
+  // +2, +2A and +3 share one 58-key arrangement (from photos of each): the extra keys of the 128 in
+  // their places, ENTER over two rows, two CAPS SHIFTs and two SYMBOL SHIFTs.
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
-    const auto key = [](const char* label, const char* alt) { return KeyCap{std::string("Key ") + label, label, alt}; };
-    std::vector<KeyboardRow> rows = {
-        {{key("1", "!"), key("2", "@"), key("3", "#"), key("4", "$"), key("5", "%"), key("6", "&"), key("7", "'"),
-          key("8", "("), key("9", ")"), key("0", "_")}},
-        {{key("Q", "<="), key("W", "<>"), key("E", ">="), key("R", "<"), key("T", ">"), key("Y", "AND"), key("U", "OR"),
-          key("I", "AT"), key("O", ";"), key("P", "\"")},
-         0.5f},
-        {{key("A", "STOP"), key("S", "NOT"), key("D", "STEP"), key("F", "TO"), key("G", "THEN"), key("H", "^"),
-          key("J", "-"), key("K", "+"), key("L", "="), {"Key Return", "ENTER", "", 1.5f}},
-         0.75f},
-        {{{"Key Caps Shift", "CAPS SHIFT", "", 1.75f, true}, key("Z", ":"), key("X", "\xC2\xA3"  /* pound */), key("C", "?"),
-          key("V", "/"), key("B", "*"), key("N", ","), key("M", "."), {"Key Symbol Shift", "SYMBOL SHIFT", "", 1.5f, true},
-          {"Key Space", "BREAK SPACE", "", 1.5f}}},
+    static const std::map<std::string, std::string> kSymbol = {
+        {"1", "!"},   {"2", "@"},   {"3", "#"},  {"4", "$"},   {"5", "%"},   {"6", "&"},    {"7", "'"},   {"8", "("},
+        {"9", ")"},   {"0", "_"},   {"Q", "<="}, {"W", "<>"},  {"E", ">="},  {"R", "<"},    {"T", ">"},   {"Y", "AND"},
+        {"U", "OR"},  {"I", "AT"},  {"O", ";"},  {"P", "\""},  {"A", "STOP"}, {"S", "NOT"}, {"D", "STEP"}, {"F", "TO"},
+        {"G", "THEN"}, {"H", "^"},  {"J", "-"},  {"K", "+"},   {"L", "="},   {"Z", ":"},    {"X", "\xC2\xA3"}, {"C", "?"},
+        {"V", "/"},   {"B", "*"},   {"N", ","},  {"M", "."}};
+    const auto key = [](const std::string& label, float width = 1.0f) {
+      const auto it = kSymbol.find(label);
+      return KeyCap{"Key " + label, label, it != kSymbol.end() ? it->second : "", width};
     };
+    const auto keys = [&](std::string_view letters) {
+      std::vector<KeyCap> out;
+      for (const char c : letters) {
+        out.push_back(key(std::string(1, c)));
+      }
+      return out;
+    };
+    const auto join = [](std::vector<KeyCap> a, const std::vector<KeyCap>& b) {
+      a.insert(a.end(), b.begin(), b.end());
+      return a;
+    };
+    const KeyCap caps{"Key Caps Shift", "CAPS SHIFT", "", 1.75f, true};
+    const KeyCap symbol{"Key Symbol Shift", "SYMBOL SHIFT", "", 1.5f, true};
+
     const auto type = machine_->type();
-    if (type != zx::MachineType::ZX16 && type != zx::MachineType::ZX48 && type != zx::MachineType::Pentagon128) {
-      constexpr float w = 1.25f;
-      rows.push_back({{{"Key True Video", "TRUE VIDEO", "", w}, {"Key Inv Video", "INV. VIDEO", "", w},
-                       {"Key Break", "BREAK", "", w}, {"Key Delete", "DELETE", "", w}, {"Key Graph", "GRAPH", "", w},
-                       {"Key Extend Mode", "EXTEND", "", w}, {"Key Edit", "EDIT", "", w},
-                       {"Key Caps Lock", "CAPS LOCK", "", w}}});
-      rows.push_back({{{"Key Semi-Colon", ";", "", w}, {"Key Quote", "\"", "", w}, {"Key Comma", ",", "", w},
-                       {"Key Period", ".", "", w}, {"Key Left Cursor", "\xE2\x86\x90", "", w},
-                       {"Key Right Cursor", "\xE2\x86\x92", "", w}, {"Key Up Cursor", "\xE2\x86\x91", "", w},
-                       {"Key Down Cursor", "\xE2\x86\x93", "", w}}});
+    if (type == zx::MachineType::ZX16 || type == zx::MachineType::ZX48 || type == zx::MachineType::Pentagon128) {
+      return {
+          {keys("1234567890")},
+          {keys("QWERTYUIOP"), 0.5f},
+          {join(keys("ASDFGHJKL"), {{"Key Return", "ENTER", "", 1.5f}}), 0.75f},
+          {join(join({caps}, keys("ZXCVBNM")), {symbol, {"Key Space", "BREAK SPACE", "", 1.5f}})},
+      };
     }
-    return rows;
+    auto caps_l = caps;
+    caps_l.width = 2.0f;
+    auto caps_r = caps;
+    caps_r.width = 3.0f;
+    auto symb = symbol;
+    symb.width = 1.25f;
+    symb.label = "SYMB SHIFT";
+    return {
+        {join(join({{"Key True Video", "TRUE VIDEO", "", 1.25f}, {"Key Inv Video", "INV VIDEO", "", 1.25f}}, keys("1234567890")),
+              {{"Key Break", "BREAK", "", 1.5f}})},
+        {join(join({{"Key Delete", "DELETE", "", 1.5f}, {"Key Graph", "GRAPH", ""}}, keys("QWERTYUIOP")),
+              {{"Key Return", "ENTER", "", 1.5f}})},
+        {join(join({{"Key Extend Mode", "EXTEND MODE", "", 1.5f}, {"Key Edit", "EDIT", ""}}, keys("ASDFGHJKL")),
+              {{"Key Return", "ENTER", "", 2.5f}})},
+        {join(join({caps_l, {"Key Caps Lock", "CAPS LOCK", ""}}, keys("ZXCVBNM")), {{"Key Period", ".", ""}, caps_r})},
+        {{symb, {"Key Semi-Colon", ";", ""}, {"Key Quote", "\"", ""}, {"Key Left Cursor", "\xE2\x86\x90", ""},
+          {"Key Right Cursor", "\xE2\x86\x92", ""}, {"Key Space", "", "", 4.5f}, {"Key Up Cursor", "\xE2\x86\x91", ""},
+          {"Key Down Cursor", "\xE2\x86\x93", ""}, {"Key Comma", ",", ""}, symb}},
+    };
   }
 
   // ---- DriveLight ----
@@ -688,8 +818,14 @@ private:
   bool has_disk_ = false;
 
   std::vector<MediaSlot> media_slots_;
-  std::uint64_t tape_hash_ = 0, disk_hash_ = 0;
-  std::optional<std::string> tape_name_, disk_name_, snapshot_name_;
+  emu::MediaQueue<std::vector<devices::TapeBlock>> tapes_;
+  emu::MediaQueue<std::shared_ptr<devices::FluxDisk>> disks_;
+  std::optional<std::string> snapshot_name_;
+  std::optional<std::size_t> tape_in_drive_, disk_in_drive_;  // which entries the drives were loaded with
+  // Insert Next Tape, Insert Previous Tape, Insert Next Disk, Insert Previous Disk: control index,
+  // and whether each was down last frame (in the state, so a held button acts once)
+  std::array<int, 4> media_controls_{-1, -1, -1, -1};
+  std::array<std::uint8_t, 4> media_buttons_{};
   std::size_t snapshot_slot_ = 0;
 
   std::vector<std::unique_ptr<MemoryDomain>> owned_;

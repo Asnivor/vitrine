@@ -1,0 +1,59 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>Menu bar</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<!-- Across the top while the machine is paused, in front of every screen. Shares the overlay's data model. -->
+<body id="menubar" data-model="overlay">
+  <div class="menubar">
+    <div class="mb-brand">{{ system }}</div>
+    <div class="mb-item mb-resume" data-event-click="dropdown = ''; resume()">▶  Resume</div>
+
+    <div class="mb-item" data-class-active="dropdown == 'machine'">
+      <span class="mb-label" data-event-click="toggle('machine')">Machine</span>
+      <div class="mb-drop" data-event-click="dropdown = ''" data-if="dropdown == 'machine'">
+        <div class="item" data-event-click="reset()">Reset</div>
+        <div class="item" data-event-click="power_cycle()">Power off and on</div>
+        <div class="sep"/>
+        <div class="item" data-event-click="launcher()">Quit to launcher</div>
+        <div class="item danger" data-event-click="quit()">Exit Vitrine</div>
+      </div>
+    </div>
+
+    <div class="mb-item" data-event-click="dropdown = ''; media()">Media</div>
+
+    <div class="mb-item" data-class-active="dropdown == 'states'">
+      <span class="mb-label" data-event-click="toggle('states')">States</span>
+      <div class="mb-drop" data-event-click="dropdown = ''" data-if="dropdown == 'states'">
+        <div class="item" data-event-click="save_state()">Save state…<span class="hint">F5</span></div>
+        <div class="item" data-event-click="load_state()">Load state…<span class="hint">F7</span></div>
+      </div>
+    </div>
+
+    <div class="mb-item" data-class-active="dropdown == 'movie'">
+      <span class="mb-label" data-event-click="toggle('movie')">Movie</span>
+      <div class="mb-drop" data-event-click="dropdown = ''" data-if="dropdown == 'movie'">
+        <div class="item" data-if="!movie_active" data-event-click="record_power_on()">Record from power-on</div>
+        <div class="item" data-if="!movie_active" data-event-click="record_here()">Record from here</div>
+        <div class="item" data-event-click="play_movie()">Play movie…</div>
+        <div class="item" data-if="movie_active" data-event-click="stop_movie()">Stop movie</div>
+      </div>
+    </div>
+
+    <div class="mb-item" data-class-active="dropdown == 'video'">
+      <span class="mb-label" data-event-click="toggle('video')">Video</span>
+      <div class="mb-drop" data-event-click="dropdown = ''" data-if="dropdown == 'video'">
+        <div class="item" data-if="!video_active" data-event-click="record_video()">Record video…</div>
+        <div class="item" data-if="video_active" data-event-click="stop_video()">Stop video</div>
+      </div>
+    </div>
+
+    <div class="mb-item" data-event-click="dropdown = ''; view()">View</div>
+    <div class="mb-item" data-event-click="dropdown = ''; speed()">Speed</div>
+    <div class="mb-item" data-event-click="dropdown = ''; settings()">Settings</div>
+    <div class="mb-item" data-event-click="dropdown = ''; debug()">Debug</div>
+  </div>
+</body>
+</rml>

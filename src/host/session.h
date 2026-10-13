@@ -27,7 +27,7 @@ struct SessionOptions {
   emu::MessageSink message;
 };
 
-// A medium currently in one of the core's MediaBay slots.
+// A medium added to one of the core's MediaBay slots.
 struct InsertedMedia {
   std::size_t slot = 0;
   std::string name;
@@ -84,9 +84,19 @@ public:
   // ---- media (plan §7) ----
   // All media changes go through the Session so a recording movie can log them. Throws if the core
   // has no such slot or rejects the image.
+  // Each slot has a queue (docs/media-queue.md); insert is add-then-select, eject selects nothing.
   void insert_media(std::size_t slot, std::vector<std::uint8_t> image, std::string name, std::string path = {});
   void eject_media(std::size_t slot);
+  // Appends to the slot's queue (going in if nothing is in); returns the new entry's index.
+  std::size_t add_media(std::size_t slot, std::vector<std::uint8_t> image, std::string name, std::string path = {});
+  void select_media(std::size_t slot, std::optional<std::size_t> index);
+  void remove_media(std::size_t slot, std::size_t index);
+  // Every medium added this session, in order.
   [[nodiscard]] const std::vector<InsertedMedia>& media() const { return media_; }
+  // Every media change this session (frames not set), which rebuilds the queues exactly when
+  // replayed onto a fresh machine with replay_media().
+  [[nodiscard]] const std::vector<MediaEvent>& media_history() const { return media_history_; }
+  void replay_media(const std::vector<MediaEvent>& history, const std::vector<InsertedMedia>& media);
 
   // ---- movies (plan §8.3) ----
   // Starts recording from the current state. From power-on (frame 0 of a fresh session) the movie
@@ -125,6 +135,12 @@ private:
   void sync_with_header(emu::StateArchive& archive);
   void load_state_keep_rewind(std::span<const std::byte> state);
   void apply_media_event(const MediaEvent& event);
+  // Carries out a media change, keeping the history, and logs it to a recording movie.
+  void do_media(MediaEvent event, std::vector<std::uint8_t> image);
+  void clear_media();
+  // After a state load: a state from before a medium was added leaves the queue shorter (see
+  // emu::MediaQueue); the history follows it.
+  void reconcile_media();
   [[nodiscard]] emu::MediaBay& media_bay();
 
   const emu::CoreFactory* factory_;
@@ -137,6 +153,8 @@ private:
   bool rewind_suspended_ = false;
   std::vector<std::byte> capture_buffer_;  // reused every capture
   std::vector<InsertedMedia> media_;
+  std::vector<MediaEvent> media_history_;
+  std::vector<std::vector<std::size_t>> queue_sources_;  // per slot, per queue entry: its index in media_
   std::optional<MovieSession> movie_;
   std::vector<std::pair<std::string, std::vector<std::uint8_t>>> movie_media_;  // sha1 -> image (playback)
   bool movie_ended_ = false;

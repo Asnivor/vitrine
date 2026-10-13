@@ -130,6 +130,18 @@ RemoteMessage dispatch(const RemoteMessage& request, Api& api, const RemoteHost&
       api.insert_media(params.at("slot").get<std::size_t>(), params.at("path").get<std::string>());
     } else if (method == "media.eject") {
       api.eject_media(params.at("slot").get<std::size_t>());
+    } else if (method == "media.add") {
+      api.add_media(params.at("slot").get<std::size_t>(), params.at("path").get<std::string>());
+    } else if (method == "media.select") {
+      const auto& index = params.at("index");
+      api.select_media(params.at("slot").get<std::size_t>(),
+                       index.is_null() ? std::nullopt : std::optional<std::size_t>(index.get<std::size_t>()));
+    } else if (method == "media.remove") {
+      api.remove_media(params.at("slot").get<std::size_t>(), params.at("index").get<std::size_t>());
+    } else if (method == "media.queue") {
+      const auto slot = params.at("slot").get<std::size_t>();
+      const auto current = api.media_current(slot);
+      result = {{"queue", api.media_queue(slot)}, {"current", current ? json(*current) : json(nullptr)}};
     } else if (method == "client.exit") {
       host.exit(params.value("code", 0));
     } else {

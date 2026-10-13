@@ -92,11 +92,17 @@ std::optional<std::uint64_t> Movie::parse_input_log(std::string_view text, std::
 }
 
 std::string Movie::media_text() const {
-  // One event per line: frame, action, slot, sha1, name, path - tab-separated (names may have spaces).
+  // One event per line: frame, action, slot, sha1, name, path, and for select/remove the queue
+  // entry - tab-separated (names may have spaces).
+  static constexpr const char* kActions[] = {"insert", "eject", "add", "select", "remove"};
   std::string out;
   for (const auto& e : media) {
-    out += std::to_string(e.frame) + '\t' + (e.action == MediaEvent::Action::Insert ? "insert" : "eject") + '\t' +
-           std::to_string(e.slot) + '\t' + e.sha1 + '\t' + e.name + '\t' + e.path + '\n';
+    out += std::to_string(e.frame) + '\t' + kActions[static_cast<int>(e.action)] + '\t' + std::to_string(e.slot) + '\t' +
+           e.sha1 + '\t' + e.name + '\t' + e.path;
+    if (e.action == MediaEvent::Action::Select || e.action == MediaEvent::Action::Remove) {
+      out += '\t' + std::to_string(e.index);
+    }
+    out += '\n';
   }
   return out;
 }
@@ -120,7 +126,14 @@ std::vector<MediaEvent> Movie::parse_media_text(std::string_view text) {
     }
     MediaEvent e;
     e.frame = to_u64(f[0]);
-    e.action = f[1] == "eject" ? MediaEvent::Action::Eject : MediaEvent::Action::Insert;
+    e.action = f[1] == "eject"    ? MediaEvent::Action::Eject
+               : f[1] == "add"    ? MediaEvent::Action::Add
+               : f[1] == "select" ? MediaEvent::Action::Select
+               : f[1] == "remove" ? MediaEvent::Action::Remove
+                                  : MediaEvent::Action::Insert;
+    if (f.size() >= 7 && !f[6].empty()) {
+      e.index = f[6] == "-1" ? -1 : static_cast<int>(to_u64(f[6]));
+    }
     e.slot = static_cast<std::size_t>(to_u64(f[2]));
     e.sha1 = f[3];
     e.name = f[4];

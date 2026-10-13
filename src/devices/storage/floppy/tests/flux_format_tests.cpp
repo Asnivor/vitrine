@@ -372,7 +372,9 @@ TEST_CASE("LZ4 blocks decode literals and overlapping matches", "[floppy][flux]"
   CHECK_THROWS_AS(lz4_block_decode(std::vector<std::uint8_t>{0x10, 'a', 0x05, 0x00}, 10), DiskFormatError);
 }
 
-TEST_CASE("Real flux dumps decode (local)", "[floppy][flux][local]") {
+// Hidden: separating these dumps' flux takes minutes in a Debug build. Run in Release:
+//   vitrine_tests "[flux-dumps]"
+TEST_CASE("Real flux dumps decode (local)", "[.][floppy][flux-dumps][local]") {
   const auto dir = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/disks/flux";
   std::error_code ec;
   if (!std::filesystem::is_directory(dir, ec)) {

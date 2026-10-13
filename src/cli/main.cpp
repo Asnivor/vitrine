@@ -10,6 +10,7 @@
 #include "common/hash.h"
 #include "common/version.h"
 #include "cores/registry.h"
+#include "host/media/media_files.h"
 #include "host/avdump/av_dump.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input_generator.h"
@@ -69,7 +70,8 @@ options:
   --script FILE.lua       run: drive the core with a Lua script (stops when it ends;
                           --frames then defaults to unlimited); client.exit(n) sets the exit code
   --userdata key=value    values for the script's userdata.get (repeatable)
-  --media slot=PATH       insert a medium before the first frame (repeatable)
+  --media slot=PATH       insert a medium before the first frame; repeating it for a slot (or
+                          a zip of several) queues the rest behind the first
   --address A             serve: address to listen on (default 127.0.0.1)
   --port N                serve: TCP port (default 47800; 0 picks a free one)
   --watchdog SECONDS      abort with exit code 4 if no frame completes for this long
@@ -358,13 +360,20 @@ void insert_media(host::Session& session, const std::vector<std::string>& media)
     if (eq == std::string::npos) {
       throw UsageError{"--media expects slot=path"};
     }
-    const auto slot = parse_u64("--media", std::string_view(m).substr(0, eq));
+    const auto slot = static_cast<std::size_t>(parse_u64("--media", std::string_view(m).substr(0, eq)));
     const std::filesystem::path path = m.substr(eq + 1);
-    const auto data = host::read_file(path);
-    session.insert_media(static_cast<std::size_t>(slot), std::vector<std::uint8_t>(
-                             reinterpret_cast<const std::uint8_t*>(data.data()),
-                             reinterpret_cast<const std::uint8_t*>(data.data()) + data.size()),
-                         path.filename().string(), path.string());
+    auto* bay = session.core().service<emu::MediaBay>();
+    if (bay == nullptr) {
+      throw std::runtime_error("this machine has no media slots");
+    }
+    // the first medium for a slot goes in; the rest (more --media, or a zip's others) queue behind it
+    for (auto& f : host::read_media_files(path, *bay, slot)) {
+      if (bay->queue(slot).empty()) {
+        session.insert_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
+      } else {
+        session.add_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
+      }
+    }
   }
 }
 

@@ -80,8 +80,15 @@ public:
   [[nodiscard]] std::vector<std::uint32_t> framebuffer(int& width, int& height) const;
 
   // ---- media ----
+  // A file, or every medium in a zip, into the slot's queue: insert puts the first in, add only
+  // queues them (docs/media-queue.md).
   void insert_media(std::size_t slot, const std::filesystem::path& path);
+  void add_media(std::size_t slot, const std::filesystem::path& path);
   void eject_media(std::size_t slot) { session_->eject_media(slot); }
+  void select_media(std::size_t slot, std::optional<std::size_t> index) { session_->select_media(slot, index); }
+  void remove_media(std::size_t slot, std::size_t index) { session_->remove_media(slot, index); }
+  [[nodiscard]] std::vector<std::string> media_queue(std::size_t slot) const;
+  [[nodiscard]] std::optional<std::size_t> media_current(std::size_t slot) const;
 
 private:
   [[nodiscard]] emu::MemoryDomain& domain(const std::string& name) const;

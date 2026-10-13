@@ -29,7 +29,8 @@ struct RemoteHost {
 //   memory.write [domain, address] + 1 attachment · memory.hash [domain, address, length]
 //   video.frame -> attachment (ARGB words, width, height) · video.png -> attachment · video.save_png [path]
 //   state.save -> attachment · state.load + attachment · state.save_file [path] · state.load_file [path]
-//   media.insert [slot, path] · media.eject [slot]
+//   media.insert [slot, path] · media.eject [slot] · media.add [slot, path]
+//   media.select [slot, index|null] · media.remove [slot, index] · media.queue [slot] -> {queue, current}
 //   client.exit [code=0]
 [[nodiscard]] RemoteMessage dispatch(const RemoteMessage& request, Api& api, const RemoteHost& host);
 

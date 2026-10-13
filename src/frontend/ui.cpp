@@ -50,6 +50,8 @@ struct OskRow {
 // One standard key, and the gap between keys (the .osk-key margin in theme.rcss).
 constexpr float kKeyDp = 40.0f;
 constexpr float kKeyGapDp = 4.0f;
+// The panel's padding and border around the keys (.osk in theme.rcss).
+constexpr float kOskChromeDp = 22.0f;
 
 struct CoreCard {
   Rml::String id;
@@ -74,6 +76,8 @@ struct Ui::Impl {
   Rml::ElementDocument* launcher = nullptr;
   Rml::ElementDocument* overlay = nullptr;
   Rml::ElementDocument* hud = nullptr;
+  Rml::ElementDocument* menubar = nullptr;
+  Rml::String dropdown;  // the menu bar's open dropdown, or empty
 
   // data models
   std::vector<CoreCard> cards;
@@ -106,6 +110,8 @@ struct Ui::Impl {
   bool osk_visible = false;
   Rml::String osk_side = "right";
   Rml::String osk_transform;
+  Rml::String osk_width;  // the widest row, in dp
+  float osk_width_dp = 0;
   std::function<void(const std::string&)> osk_click;
   bool cassette_visible = false;
   bool cassette_playing = false;
@@ -235,6 +241,17 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("system", &s.running_system);
     ctor.Bind("movie_active", &s.movie_active);
     ctor.Bind("video_active", &s.video_active);
+    ctor.Bind("dropdown", &s.dropdown);
+    ctor.BindEventCallback("toggle", [&s](Rml::DataModelHandle model, Rml::Event&, const Rml::VariantList& args) {
+      if (!args.empty()) {
+        const auto name = args[0].Get<Rml::String>();
+        s.dropdown = s.dropdown == name ? Rml::String() : name;
+        model.DirtyVariable("dropdown");
+      }
+    });
+    ctor.BindEventCallback("debug", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.callbacks.toggle_debug();
+    });
     ctor.BindEventCallback("record_video", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
       s.callbacks.record_video();
     });
@@ -310,6 +327,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("osk_visible", &s.osk_visible);
     ctor.Bind("osk_side", &s.osk_side);
     ctor.Bind("osk_transform", &s.osk_transform);
+    ctor.Bind("osk_width", &s.osk_width);
     ctor.BindEventCallback("osk_press", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
       if (!args.empty() && s.osk_click) {
         s.osk_click(args[0].Get<Rml::String>());
@@ -339,6 +357,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.hud = load("hud.rml");
   s.launcher = load("launcher.rml");
   s.overlay = load("overlay.rml");
+  s.menubar = load("menubar.rml");
   s.settings = std::make_unique<SettingsScreen>(s.context, ui_dir, s.callbacks.settings);
   s.states = std::make_unique<StatesScreen>(s.context, ui_dir, s.callbacks.states);
   s.media = std::make_unique<MediaScreen>(s.context, ui_dir, s.callbacks.media);
@@ -359,6 +378,10 @@ void Ui::process_event(SDL_Event& event) { RmlSDL::InputEventHandler(impl_->cont
 
 void Ui::update() {
   auto& s = *impl_;
+  // The menu bar stays in front of the screens it opens (settings, states, media).
+  if (s.menubar != nullptr && s.menubar->IsVisible()) {
+    s.menubar->PullToFront();
+  }
   if (s.toast_visible && SDL_GetTicks() >= s.toast_until) {
     s.toast_visible = false;
     s.hud_model.DirtyVariable("toast_visible");
@@ -447,7 +470,13 @@ void Ui::set_keyboard(const std::vector<emu::KeyboardRow>& rows) {
   auto& s = *impl_;
   std::vector<OskRow> out;
   const auto dp = [](float keys) { return Rml::CreateString("%.1fdp", keys * kKeyDp + (keys - 1.0f) * kKeyGapDp); };
+  float widest = 0;
   for (const auto& row : rows) {
+    float units = row.indent;
+    for (const auto& k : row.keys) {
+      units += k.width;
+    }
+    widest = std::max(widest, units * (kKeyDp + kKeyGapDp));
     OskRow r;
     r.indent = Rml::CreateString("%.1fdp", row.indent * (kKeyDp + kKeyGapDp));
     for (const auto& k : row.keys) {
@@ -467,6 +496,9 @@ void Ui::set_keyboard(const std::vector<emu::KeyboardRow>& rows) {
   }
   s.osk_rows = std::move(out);
   s.osk_visible = visible;
+  s.osk_width_dp = widest;
+  s.osk_width = Rml::CreateString("%.1fdp", widest);
+  s.hud_model.DirtyVariable("osk_width");
   s.hud_model.DirtyVariable("osk_rows");
   s.hud_model.DirtyVariable("osk_visible");
 }
@@ -500,6 +532,8 @@ void Ui::set_keyboard_placement(const std::string& side, float scale) {
     s.hud_model.DirtyVariable("osk_transform");
   }
 }
+
+float Ui::keyboard_width_dp() const { return impl_->osk_width_dp + kOskChromeDp; }
 
 void Ui::on_keyboard_click(std::function<void(const std::string&)> click) { impl_->osk_click = std::move(click); }
 
@@ -632,6 +666,7 @@ void Ui::show(Screen screen) {
     s.states->close();
     s.media->close();
     s.overlay->Hide();
+    s.menubar->Hide();
     s.launcher->Show();
     s.hud->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
     s.hud->PullToFront();
@@ -642,6 +677,7 @@ void Ui::show(Screen screen) {
     s.media->close();
     s.launcher->Hide();
     s.overlay->Hide();
+    s.menubar->Hide();
     s.hud->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
     s.hud->PullToFront();
     break;
@@ -653,7 +689,12 @@ void Ui::show(Screen screen) {
     s.hud_model.DirtyVariable("menu_button_visible");
     s.toast_visible = false;
     s.hud_model.DirtyVariable("toast_visible");
-    s.overlay->Show(Rml::ModalFlag::Modal);
+    s.dropdown.clear();
+    s.overlay_model.DirtyVariable("dropdown");
+    // Not modal: the bar, in its own document, must take clicks over every screen it opens.
+    s.overlay->Show(Rml::ModalFlag::None);
+    s.menubar->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    s.menubar->PullToFront();
     if (Rml::Element* panel = s.overlay->GetElementById("panel")) {
       // Restart the entrance animation every time the overlay opens.
       panel->SetClass("open", false);

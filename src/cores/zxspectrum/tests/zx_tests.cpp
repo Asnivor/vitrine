@@ -4,6 +4,7 @@
 #include "common/hash.h"
 #include "cores/registry.h"
 #include "host/firmware/firmware_manager.h"
+#include "host/movie/movie.h"
 #include "host/runner.h"
 #include "host/session.h"
 #include "host/state/savestate_file.h"
@@ -395,7 +396,7 @@ TEST_CASE("Every on-screen key presses one of the machine's controls", "[zx][key
         ++keys;
       }
     }
-    CHECK(keys == (std::string(model) == "ZXSpectrum48" ? 40u : 56u));
+    CHECK(keys == (std::string(model) == "ZXSpectrum48" ? 40u : 59u));  // 58 keys, ENTER drawn on two rows
   }
 }
 
@@ -422,4 +423,105 @@ TEST_CASE("Reset and Power keep the media in", "[zx]") {
     CHECK(deck->loaded());
     CHECK(pixel(*s, 5, 5) == 0xFFD7D7D7u);  // booted again to the copyright screen
   }
+}
+
+TEST_CASE("Media queues: Insert Next/Previous move through them, and savestates keep them", "[zx][media]") {
+  auto s = boot("ZXSpectrum48");
+  auto* bay = s->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  CHECK(s->add_media(0, {0x03, 0x00, 0xFF, 0x01, 0xFE}, "one.tap") == 0);
+  CHECK(s->add_media(0, {0x03, 0x00, 0xFF, 0x02, 0xFD}, "two.tap") == 1);
+  CHECK(bay->queue(0) == std::vector<std::string>{"one.tap", "two.tap"});
+  CHECK(bay->current(0) == 0u);  // the first added went in
+
+  const auto press = [&](const char* button) {
+    auto input = s->make_input();
+    const auto buttons = s->controller().buttons();
+    for (std::size_t i = 0; i < buttons.size(); ++i) {
+      if (buttons[i].name == button) {
+        input.set_pressed(i, true);
+      }
+    }
+    s->run_frame(input);
+    s->run_frame(s->make_input());  // released
+  };
+  press("Insert Next Tape");
+  CHECK(bay->current(0) == 1u);
+  const auto state = s->save_state();
+  press("Insert Next Tape");  // wraps round
+  CHECK(bay->current(0) == 0u);
+  press("Insert Previous Tape");
+  CHECK(bay->current(0) == 1u);
+
+  s->select_media(0, 0);
+  s->load_state(state);
+  CHECK(bay->current(0) == 1u);  // the state's choice
+
+  s->eject_media(0);
+  CHECK_FALSE(bay->current(0).has_value());
+  CHECK(bay->queue(0).size() == 2);  // ejecting keeps the queue
+  s->remove_media(0, 0);
+  CHECK(bay->queue(0) == std::vector<std::string>{"two.tap"});
+}
+
+TEST_CASE("A double-sided disk is two entries on the +3", "[zx][media]") {
+  // a standard DSK with two sides of one track each
+  std::vector<std::uint8_t> dsk(0x100);
+  const std::string sig = "MV - CPCEMU Disk-File\r\nDisk-Info\r\n";
+  std::copy(sig.begin(), sig.end(), dsk.begin());
+  dsk[0x30] = 1;  // tracks
+  dsk[0x31] = 2;  // sides
+  dsk[0x32] = 0x00;
+  dsk[0x33] = 0x13;  // track size &1300: header + 9 x 512
+  for (int side = 0; side < 2; ++side) {
+    std::vector<std::uint8_t> track(0x1300);
+    const std::string tsig = "Track-Info\r\n";
+    std::copy(tsig.begin(), tsig.end(), track.begin());
+    track[0x10] = 0;
+    track[0x11] = static_cast<std::uint8_t>(side);
+    track[0x14] = 2;
+    track[0x15] = 9;
+    track[0x16] = 0x52;
+    track[0x17] = 0xE5;
+    for (int r = 0; r < 9; ++r) {
+      track[0x18 + r * 8] = 0;
+      track[0x19 + r * 8] = static_cast<std::uint8_t>(side);
+      track[0x1A + r * 8] = static_cast<std::uint8_t>(r + 1);
+      track[0x1B + r * 8] = 2;
+    }
+    dsk.insert(dsk.end(), track.begin(), track.end());
+  }
+  auto s = boot("ZXSpectrum128Plus3");
+  CHECK(s->add_media(1, dsk, "game.dsk") == 0);
+  auto* bay = s->core().service<emu::MediaBay>();
+  CHECK(bay->queue(1) == std::vector<std::string>{"game.dsk (side A)", "game.dsk (side B)"});
+  CHECK(bay->current(1) == 0u);
+}
+
+TEST_CASE("A movie records queue changes and replays them", "[zx][media]") {
+  auto rec = boot("ZXSpectrum48");
+  const std::vector<std::uint8_t> one{0x03, 0x00, 0xFF, 0x01, 0xFE};
+  const std::vector<std::uint8_t> two{0x03, 0x00, 0xFF, 0x02, 0xFD};
+  rec->add_media(0, one, "one.tap", "one.tap");
+  rec->add_media(0, two, "two.tap", "two.tap");
+  rec->start_recording("tester");
+  run(*rec, 10);
+  rec->select_media(0, 1);
+  run(*rec, 10);
+  const auto movie = host::Movie::from_bytes(rec->movie()->movie().to_bytes());
+  REQUIRE(movie.media.size() == 3);  // add, add (frame 0), select (frame 10)
+  CHECK(movie.media[2].action == host::MediaEvent::Action::Select);
+  CHECK(movie.media[2].index == 1);
+  CHECK(movie.media[2].frame == 10);
+
+  auto pb = boot("ZXSpectrum48");
+  const host::MediaResolver files = [&](const host::MediaEvent& e) -> std::optional<std::vector<std::uint8_t>> {
+    return e.name == "one.tap" ? one : two;
+  };
+  pb->start_playback(movie, files);
+  run(*pb, 20);
+  auto* bay = pb->core().service<emu::MediaBay>();
+  CHECK(bay->queue(0).size() == 2);
+  CHECK(bay->current(0) == 1u);
+  CHECK(pb->digest() == rec->digest());
 }

@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "emu/services.h"
+
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace vitrine::host {
+
+// A medium read from disk, ready for Session::add_media / insert_media.
+struct MediaFile {
+  std::string name;  // shown to the user: the file's name, or the entry's within an archive
+  std::string path;  // where it came from: "C:/games/x.tzx", or "C:/games/x.zip|disk1.dsk" (BizHawk's notation)
+  std::vector<std::uint8_t> data;
+};
+
+[[nodiscard]] bool is_archive(const std::filesystem::path& path);
+
+// The media `path` holds for `slot` (docs/media-queue.md): the file itself; or, for a zip, the
+// entries whose extensions the slot takes, in name order - except that files the core merges into
+// one medium (a flux dump's per-track files) come back as one, named after the archive. Throws
+// std::runtime_error with a user-facing message if there is nothing usable.
+[[nodiscard]] std::vector<MediaFile> read_media_files(const std::filesystem::path& path, const emu::MediaBay& bay,
+                                                      std::size_t slot);
+
+// The slot that takes `path` (for a zip, the first slot that takes one of its entries), if any.
+[[nodiscard]] std::optional<std::size_t> media_slot_for(const std::filesystem::path& path, const emu::MediaBay& bay);
+
+// A medium the core merged from an archive's files has the path "archive.zip|*"; this redoes the
+// merge from the archive's bytes. nullopt if the core makes nothing of them.
+[[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_archive(std::span<const std::uint8_t> zip,
+                                                                     const emu::MediaBay& bay, std::size_t slot);
+
+// The bytes at a MediaFile path, archive entries included ("x.zip|*" gives the whole archive, for
+// merge_archive). nullopt if it cannot be read.
+[[nodiscard]] std::optional<std::vector<std::uint8_t>> read_media_path(std::string_view path);
+
+} // namespace vitrine::host

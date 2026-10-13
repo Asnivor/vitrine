@@ -1,0 +1,67 @@
+# Media queues and archives
+
+**Status:** implemented, 2026-10-13. Requested by the user: a game that swaps tapes or disks during play
+needs every one of them available at once, or a movie of it cannot be reproduced.
+
+## The problem
+
+Each MediaBay slot held one medium. A multi-load tape on two cassettes, or a game on four disk
+sides, meant the user ejecting and inserting files mid-game. Each swap was logged in the movie by
+SHA-1, but nothing guaranteed the other media were at hand when the movie or a savestate was played
+back. The ZX core's own "Insert Next/Previous Tape/Disk" controls did nothing.
+
+BizHawk loads all of a game's media up front (an archive or an XML bundle) into a list per media
+type. Its Next/Previous controls move through that list, and a movie records them like any other
+input.
+
+## The design
+
+**One queue per slot.** A slot holds an ordered list of media, and at most one of them is inserted.
+- *Add* appends a medium. If nothing is inserted, the added medium goes in.
+- *Select* inserts an entry, or ejects (the entry stays in the queue).
+- *Remove* drops an entry, ejecting it if it is in.
+- The machine's own controls ("Insert Next Tape", ...) select the neighbouring entry. They are
+  input, so movies record them and nothing else is needed.
+
+**Writes stay with their disk.** Each disk entry keeps its own written tracks, so swapping to side B
+and back finds side A as the machine left it. A savestate holds the written tracks of every disk in
+the queue.
+
+**Savestates check the whole queue.** The state records each slot's queue (by hash) and which entry
+is in. It loads into a session whose queue starts with the same media. If the session's queue is
+longer (the state is from before a medium was added, as when rewinding past it), the later entries
+are dropped, as the timeline moves back: a recording movie drops its later events in the same way,
+and a playing movie adds them again when it reaches their frame. A state that needs media the
+queue lacks is refused, saying which.
+
+**Movies log queue changes.** `Media.txt` gains `add`, `select` and `remove` events. The old
+`insert` (add, then select it) and `eject` keep their meaning, so existing movies still play.
+Recording from here writes the current queues at frame 0.
+
+**Double-sided images.** On a machine with single-sided drives (the +3), a double-sided image adds
+two entries, "(side A)" and "(side B)", as BizHawk does.
+
+**Snapshots** have no queue: a snapshot is applied the moment it is added.
+
+## Archives
+
+A medium can be a file inside a zip, as in BizHawk. The host reads the archive and offers its
+entries to the slot:
+- Entries whose extensions the slot accepts are added in name order, so a zip of "Disk 1 Side A",
+  "Disk 1 Side B"... fills the queue in sequence.
+- A group of files that only makes sense together is offered to the core first
+  (`MediaBay::merge_files`). The ZX core packs KryoFlux and HxC per-track stream files into one
+  disk this way.
+- A medium from an archive is named `archive.zip|entry`, BizHawk's notation. Movies use the same
+  notation as their path hint, so playback can find the entry again.
+
+## Where it lives
+
+| Layer | What |
+|---|---|
+| `emu::MediaBay` | `add`, `select`, `remove`, `queue`, `current`, `merge_files` |
+| `cores/zxspectrum` | queues for the tape and disk slots, per-entry disks, the Next/Previous controls, state v2 |
+| `host::Session` | the queue mirror (image, SHA-1, path per entry); the movie events |
+| `host` `media_files` | reading plain files and zip entries; `archive.zip|entry` paths |
+| `frontend` media screen | each slot's queue: insert, eject, remove, add more |
+| automation | `media.add`, `media.select`, `media.remove`, `media.queue`; `media.insert` and `media.eject` as before |

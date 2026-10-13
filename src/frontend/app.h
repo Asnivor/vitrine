@@ -88,7 +88,8 @@ private:
   bool load_slot(int slot);
   void show_framebuffer_png(const std::vector<std::byte>& png);
   void open_media();
-  void insert_media_file(std::size_t slot, const std::filesystem::path& path);
+  void choose_media_file(int slot, bool add_only);
+  void insert_media_file(std::size_t slot, const std::filesystem::path& path, bool add_only = false);
   void handle_dropped_file(const std::filesystem::path& path);
   void record_movie(bool from_power_on);
   void play_movie(const std::filesystem::path& path);

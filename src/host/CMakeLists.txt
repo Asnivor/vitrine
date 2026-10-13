@@ -26,6 +26,8 @@ add_library(vitrine_host STATIC
   movie/movie.h
   movie/movie_session.cpp
   movie/movie_session.h
+  media/media_files.cpp
+  media/media_files.h
   input_generator.cpp
   input_generator.h
   runner.cpp

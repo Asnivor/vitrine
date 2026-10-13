@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "host/media/media_files.h"
+
+#include "host/state/codec.h"
+#include "host/state/savestate_file.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cstring>
+#include <stdexcept>
+
+namespace vitrine::host {
+
+namespace {
+
+std::string lower(std::string s) {
+  std::ranges::transform(s, s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  return s;
+}
+
+std::string extension_of(std::string_view name) {
+  const auto dot = name.find_last_of('.');
+  const auto slash = name.find_last_of("/\\");
+  if (dot == std::string_view::npos || (slash != std::string_view::npos && dot < slash)) {
+    return {};
+  }
+  return lower(std::string(name.substr(dot + 1)));
+}
+
+std::string file_part(std::string_view name) {
+  const auto slash = name.find_last_of("/\\");
+  return std::string(slash == std::string_view::npos ? name : name.substr(slash + 1));
+}
+
+bool takes(const emu::MediaSlot& slot, std::string_view name) {
+  const auto ext = extension_of(name);
+  return !ext.empty() && std::ranges::find(slot.extensions, ext) != slot.extensions.end();
+}
+
+std::vector<std::uint8_t> to_bytes(std::span<const std::byte> b) {
+  std::vector<std::uint8_t> out(b.size());
+  if (!b.empty()) {
+    std::memcpy(out.data(), b.data(), b.size());
+  }
+  return out;
+}
+
+std::string utf8(const std::filesystem::path& p) {
+  const auto u = p.u8string();
+  return {u.begin(), u.end()};
+}
+
+} // namespace
+
+bool is_archive(const std::filesystem::path& path) { return lower(path.extension().string()) == ".zip"; }
+
+std::vector<MediaFile> read_media_files(const std::filesystem::path& path, const emu::MediaBay& bay, std::size_t slot) {
+  if (slot >= bay.slots().size()) {
+    throw std::runtime_error("no such media slot");
+  }
+  const auto data = read_file(path);
+  if (!is_archive(path)) {
+    return {{utf8(path.filename()), utf8(path), to_bytes(data)}};
+  }
+  const ZipReader zip(data);
+  auto names = zip.names();
+  std::ranges::sort(names);
+  std::erase_if(names, [](const std::string& n) { return n.empty() || n.back() == '/'; });
+
+  // Files that make one medium only together come first: the core decides.
+  std::vector<std::vector<std::uint8_t>> contents;
+  std::vector<emu::NamedFile> files;
+  contents.reserve(names.size());
+  for (const auto& n : names) {
+    contents.push_back(to_bytes(*zip.read(n)));
+  }
+  for (std::size_t i = 0; i < names.size(); ++i) {
+    files.push_back({names[i], contents[i]});
+  }
+  if (auto merged = bay.merge_files(slot, files)) {
+    return {{utf8(path.filename()), utf8(path) + "|*", std::move(*merged)}};
+  }
+
+  std::vector<MediaFile> out;
+  for (std::size_t i = 0; i < names.size(); ++i) {
+    if (takes(bay.slots()[slot], names[i])) {
+      out.push_back({file_part(names[i]), utf8(path) + "|" + names[i], std::move(contents[i])});
+    }
+  }
+  if (out.empty()) {
+    throw std::runtime_error(utf8(path.filename()) + " holds nothing the " + bay.slots()[slot].label + " slot takes");
+  }
+  return out;
+}
+
+std::optional<std::size_t> media_slot_for(const std::filesystem::path& path, const emu::MediaBay& bay) {
+  const auto slots = bay.slots();
+  if (!is_archive(path)) {
+    for (std::size_t i = 0; i < slots.size(); ++i) {
+      if (takes(slots[i], utf8(path.filename()))) {
+        return i;
+      }
+    }
+    return std::nullopt;
+  }
+  try {
+    const ZipReader zip(read_file(path));
+    auto names = zip.names();
+    std::ranges::sort(names);
+    for (std::size_t i = 0; i < slots.size(); ++i) {
+      for (const auto& n : names) {
+        if (takes(slots[i], n)) {
+          return i;
+        }
+      }
+    }
+    // nothing by extension: a set of files a slot merges (a flux dump's track files)
+    std::vector<std::vector<std::uint8_t>> contents;
+    std::vector<emu::NamedFile> files;
+    for (const auto& n : names) {
+      contents.push_back(to_bytes(*zip.read(n)));
+    }
+    for (std::size_t k = 0; k < names.size(); ++k) {
+      files.push_back({names[k], contents[k]});
+    }
+    for (std::size_t i = 0; i < slots.size(); ++i) {
+      if (bay.merge_files(i, files)) {
+        return i;
+      }
+    }
+  } catch (const std::exception&) {
+  }
+  return std::nullopt;
+}
+
+std::optional<std::vector<std::uint8_t>> merge_archive(std::span<const std::uint8_t> zip, const emu::MediaBay& bay,
+                                                       std::size_t slot) {
+  try {
+    const ZipReader reader(std::as_bytes(zip));
+    auto names = reader.names();
+    std::ranges::sort(names);
+    std::vector<std::vector<std::uint8_t>> contents;
+    std::vector<emu::NamedFile> files;
+    for (const auto& n : names) {
+      contents.push_back(to_bytes(*reader.read(n)));
+    }
+    for (std::size_t i = 0; i < names.size(); ++i) {
+      files.push_back({names[i], contents[i]});
+    }
+    return bay.merge_files(slot, files);
+  } catch (const std::exception&) {
+    return std::nullopt;
+  }
+}
+
+std::optional<std::vector<std::uint8_t>> read_media_path(std::string_view path) {
+  try {
+    const auto bar = path.find('|');
+    const std::filesystem::path file(std::u8string(reinterpret_cast<const char8_t*>(path.data()),
+                                                   bar == std::string_view::npos ? path.size() : bar));
+    std::error_code ec;
+    if (file.empty() || !std::filesystem::exists(file, ec)) {
+      return std::nullopt;
+    }
+    const auto data = read_file(file);
+    if (bar == std::string_view::npos || path.substr(bar + 1) == "*") {
+      return to_bytes(data);
+    }
+    const ZipReader zip(data);
+    if (const auto entry = zip.read(path.substr(bar + 1))) {
+      return to_bytes(*entry);
+    }
+  } catch (const std::exception&) {
+  }
+  return std::nullopt;
+}
+
+} // namespace vitrine::host

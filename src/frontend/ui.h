@@ -46,6 +46,7 @@ public:
     std::function<void()> stop_movie;
     std::function<void()> record_video;
     std::function<void()> stop_video;
+    std::function<void()> toggle_debug;
     SettingsScreen::Callbacks settings;
     StatesScreen::Callbacks states;
     MediaScreen::Callbacks media;
@@ -116,6 +117,8 @@ public:
   void on_keyboard_click(std::function<void(const std::string& control)> click);
   // Where it sits ("right", "left", "bottom") and how much it is scaled to fit there.
   void set_keyboard_placement(const std::string& side, float scale);
+  // The keyboard panel's width at scale 1 (dp), for the current layout.
+  [[nodiscard]] float keyboard_width_dp() const;
   // The activity light ("Tape", "Disk"). Empty hides it.
   void set_drive_light(const std::string& label);
   // The input display: the controls currently pressed. Empty hides it.

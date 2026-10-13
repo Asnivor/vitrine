@@ -4,6 +4,7 @@
 #include "frontend/app.h"
 
 #include "cores/registry.h"
+#include "host/media/media_files.h"
 #include "host/movie/movie.h"
 #include "host/state/codec.h"
 #include "host/state/savestate_file.h"
@@ -332,6 +333,7 @@ App::App(Options options)
                                  [this] { stop_movie(); },
                                  [this] { record_video(); },
                                  [this] { stop_video(); },
+                                 [this] { debug_->set_visible(!debug_->visible()); },
                                  SettingsScreen::Callbacks{
                                      [this](const std::string& page, const emu::SettingsValues& values) {
                                        if (page == "core" && session_) {
@@ -379,29 +381,24 @@ App::App(Options options)
                                  },
                                  MediaScreen::Callbacks{
                                      [this](const std::string& action) { tape_action(action); },
-                                     [this](int slot) {
-                                       auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
-                                       if (bay == nullptr || slot < 0 || static_cast<std::size_t>(slot) >= bay->slots().size()) {
-                                         return;
-                                       }
-                                       const auto& info = bay->slots()[static_cast<std::size_t>(slot)];
-                                       std::string pattern;
-                                       for (const auto& ext : info.extensions) {
-                                         pattern += (pattern.empty() ? "" : ";") + ext;
-                                       }
-                                       const auto key = core_path(session_->factory().info().id, "last_media_dir");
-                                       dialogs_->open({{info.label, pattern}, {"All files", "*"}},
-                                                      config_.get_string(key, ""),
-                                                      [this, slot, key](const std::filesystem::path& p) {
-                                                        config_.set_string(key, p.parent_path().string());
-                                                        insert_media_file(static_cast<std::size_t>(slot), p);
-                                                        open_media();
-                                                      });
-                                     },
+                                     [this](int slot) { choose_media_file(slot, false); },
+                                     [this](int slot) { choose_media_file(slot, true); },
                                      [this](int slot) {
                                        if (session_) {
                                          session_->eject_media(static_cast<std::size_t>(slot));
                                          notify("Ejected");
+                                         open_media();
+                                       }
+                                     },
+                                     [this](int slot, int entry) {
+                                       if (session_) {
+                                         session_->select_media(static_cast<std::size_t>(slot), static_cast<std::size_t>(entry));
+                                         open_media();
+                                       }
+                                     },
+                                     [this](int slot, int entry) {
+                                       if (session_) {
+                                         session_->remove_media(static_cast<std::size_t>(slot), static_cast<std::size_t>(entry));
                                          open_media();
                                        }
                                      },
@@ -1247,7 +1244,9 @@ void App::open_media() {
                      [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
       formats += (formats.empty() ? "" : ", ") + upper;
     }
-    slots.push_back({info.label, bay->inserted(i).value_or(""), formats});
+    const auto in = bay->current(i);
+    slots.push_back({info.label, bay->inserted(i).value_or(""), formats, bay->queue(i), in ? static_cast<int>(*in) : -1,
+                     info.queues});
   }
   MediaScreen::Tape tape;
   if (const auto* deck = session_->core().service<emu::TapeDeckStatus>(); deck != nullptr && deck->loaded()) {
@@ -1280,7 +1279,6 @@ void App::update_keyboard() {
   {
     // Beside the picture: as large as the gap between it and the window's edge allows. When that gap
     // is too narrow for comfortable keys, the picture moves over to make room.
-    constexpr float kKeyboardWidthDp = 582.0f;
     constexpr float kMarginDp = 12.0f;
     constexpr float kSideScale = 0.62f;  // the smallest scale a side keyboard is drawn at
     const auto& side = view_settings_.get_string("keyboard_position");
@@ -1290,7 +1288,7 @@ void App::update_keyboard() {
     int h = 0;
     SDL_GetWindowSizeInPixels(window_, &w, &h);
     const float dp = std::max(SDL_GetWindowDisplayScale(window_), 0.5f);
-    const float keyboard = kKeyboardWidthDp * dp;
+    const float keyboard = ui_->keyboard_width_dp() * dp;
     const float margins = 2.0f * kMarginDp * dp;
     if (side != "bottom" && w > 0 && h > 0) {
       const auto video = session_->core().video();
@@ -1421,28 +1419,62 @@ void App::reset_machine(bool power) {
     notify(power ? "Power off and on" : "Reset");
     return;
   }
-  auto media = session_->media();
+  const auto media = session_->media();
+  const auto history = session_->media_history();
   start_core(session_->factory().info().id);
   if (!session_) {
     return;
   }
-  for (auto& m : media) {
-    try {
-      session_->insert_media(m.slot, std::move(m.image), m.name, m.path);
-    } catch (const std::exception& e) {
-      notify(std::string("Could not put back ") + m.name + ": " + e.what());
-    }
+  try {
+    session_->replay_media(history, media);  // the same queues, the same media in
+  } catch (const std::exception& e) {
+    notify(std::string("Could not put the media back: ") + e.what());
   }
   notify(power ? "Power off and on" : "Reset");
 }
 
-void App::insert_media_file(std::size_t slot, const std::filesystem::path& path) {
+// The media screen's Insert… and Add to queue…: a file dialog for the slot's formats (and zips).
+void App::choose_media_file(int slot, bool add_only) {
+  auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+  if (bay == nullptr || slot < 0 || static_cast<std::size_t>(slot) >= bay->slots().size()) {
+    return;
+  }
+  const auto& info = bay->slots()[static_cast<std::size_t>(slot)];
+  std::string pattern;
+  for (const auto& ext : info.extensions) {
+    pattern += (pattern.empty() ? "" : ";") + ext;
+  }
+  pattern += ";zip";
+  const auto key = core_path(session_->factory().info().id, "last_media_dir");
+  dialogs_->open({{info.label, pattern}, {"All files", "*"}}, config_.get_string(key, ""),
+                 [this, slot, key, add_only](const std::filesystem::path& p) {
+                   config_.set_string(key, p.parent_path().string());
+                   insert_media_file(static_cast<std::size_t>(slot), p, add_only);
+                   open_media();
+                 });
+}
+
+// A file (or every medium in a zip) into a slot's queue: the first goes in (unless only adding),
+// the rest wait in the queue for the machine's Insert Next/Previous or the media screen.
+void App::insert_media_file(std::size_t slot, const std::filesystem::path& path, bool add_only) {
   try {
-    const auto data = host::read_file(path);
-    std::vector<std::uint8_t> image(data.size());
-    std::memcpy(image.data(), data.data(), data.size());
-    session_->insert_media(slot, std::move(image), path.filename().string(), path.string());
-    notify("Inserted " + path.filename().string());
+    auto* bay = session_->core().service<emu::MediaBay>();
+    if (bay == nullptr) {
+      return;
+    }
+    auto files = host::read_media_files(path, *bay, slot);
+    const auto first_name = files.front().name;
+    const auto count = files.size();
+    for (std::size_t i = 0; i < files.size(); ++i) {
+      auto& f = files[i];
+      if (i == 0 && !add_only) {
+        session_->insert_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
+      } else {
+        session_->add_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
+      }
+    }
+    notify(add_only ? "Queued " + first_name + (count > 1 ? "  (+" + std::to_string(count - 1) + " more)" : "")
+                    : "Inserted " + first_name + (count > 1 ? "  (+" + std::to_string(count - 1) + " more in the queue)" : ""));
   } catch (const std::exception& e) {
     notify(std::string("Could not insert: ") + e.what());
   }
@@ -1468,15 +1500,13 @@ void App::handle_dropped_file(const std::filesystem::path& path) {
     return;
   }
   if (auto* bay = session_->core().service<emu::MediaBay>()) {
-    for (std::size_t i = 0; i < bay->slots().size(); ++i) {
-      const auto& exts = bay->slots()[i].extensions;
-      if (std::find(exts.begin(), exts.end(), ext) != exts.end()) {
-        insert_media_file(i, path);
-        return;
-      }
+    if (const auto slot = host::media_slot_for(path, *bay)) {
+      insert_media_file(*slot, path);
+      return;
     }
   }
-  notify("This machine doesn't take ." + ext + " files");
+  notify(host::is_archive(path) ? "Nothing in this archive is for this machine"
+                                : "This machine doesn't take ." + ext + " files");
 }
 
 void App::record_movie(bool from_power_on) {
@@ -1493,10 +1523,9 @@ void App::record_movie(bool from_power_on) {
       if (from_power_on) {
         // A fresh machine with the same media in, recording from its first frame.
         const auto media = session_->media();
+        const auto history = session_->media_history();
         start_core(session_->factory().info().id);
-        for (const auto& m : media) {
-          session_->insert_media(m.slot, m.image, m.name, m.path);
-        }
+        session_->replay_media(history, media);
       }
       const char* user = SDL_getenv("USERNAME") != nullptr ? SDL_getenv("USERNAME") : SDL_getenv("USER");
       session_->start_recording(config_.get_string("movie/author", user != nullptr ? user : ""));

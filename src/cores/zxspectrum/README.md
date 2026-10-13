@@ -51,8 +51,14 @@ Pentagon and TR-DOS ROMs are supplied by the user.
 - **Debugging and the on-screen keyboard.** The core offers a disassembler, a CPU trace in
   ZXHawk's format, execute hooks for breakpoints, and its keyboard's layout (the 48K's 40 keys with
   the symbol-shift legends; the 128K family adds rows of its extra keys).
-- **One medium per slot.** A slot holds one medium, through the media bay; "Insert Next/Previous
-  Tape/Disk" do nothing. A double-sided image on the +3 presents side A.
+- **Media queues** (docs/media-queue.md). The tape and disk slots each hold a queue of media, as
+  ZXHawk's media lists do, but filled after boot: from the media screen, a dropped zip, or
+  `--media` repeated. "Insert Next/Previous Tape/Disk" move through the queue, wrapping round. A
+  double-sided image on the +3 is two entries, side A and side B, as in ZXHawk. Every disk keeps
+  what the machine wrote to it while it is out, and savestates hold the writes of every disk in
+  the queue.
+- **Disk formats.** As well as DSK/EDSK, TRD, SCL, UDI and FDI, the disk slots take the flux-level
+  formats: IPF, CT Raw, HFE, SCP, and KryoFlux or HxC stream dumps (a zip of the track files).
 
 ## Not ported (yet)
 

@@ -275,7 +275,7 @@ void SettingsScreen::open(std::vector<SettingsPage> pages, std::vector<BindingPa
   }
   s.current = 0;
   s.rebuild();
-  s.document->Show(Rml::ModalFlag::Modal);
+  s.document->Show(Rml::ModalFlag::None);  // not modal: the menu bar stays clickable
 }
 
 void SettingsScreen::close() { impl_->document->Hide(); }

@@ -87,7 +87,7 @@ void StatesScreen::open(Mode mode, std::vector<Slot> slots, int current_slot) {
     s.slots.push_back({slot.number, slot.filled, slot.number == current_slot, slot.thumbnail, slot.detail});
   }
   s.model.DirtyAllVariables();
-  s.document->Show(Rml::ModalFlag::Modal);
+  s.document->Show(Rml::ModalFlag::None);  // not modal: the menu bar stays clickable
 }
 
 void StatesScreen::close() { impl_->document->Hide(); }

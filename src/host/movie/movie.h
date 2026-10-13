@@ -17,14 +17,17 @@ namespace vitrine::host {
 
 // A media change recorded in a movie: Vitrine boots machines empty and media goes in afterwards
 // (plan §7), so the movie says when, where and exactly what (by SHA-1).
+// Insert is Add then Select of the new entry; Eject is Select of nothing. Add, Select and Remove
+// edit the slot's queue (docs/media-queue.md).
 struct MediaEvent {
-  enum class Action { Insert, Eject };
+  enum class Action { Insert, Eject, Add, Select, Remove };
   std::uint64_t frame = 0;
   Action action = Action::Insert;
   std::size_t slot = 0;
   std::string sha1;  // insert only
   std::string name;
   std::string path;  // where it was loaded from; a hint for finding it again
+  int index = -1;    // Select (-1: eject) and Remove: the queue entry
 
   friend bool operator==(const MediaEvent&, const MediaEvent&) = default;
 };

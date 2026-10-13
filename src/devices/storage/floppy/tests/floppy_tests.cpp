@@ -368,7 +368,8 @@ TEST_CASE("Real disk images in tests/data/local parse", "[floppy][local]") {
   }
   int n = 0;
   for (const auto& e : std::filesystem::recursive_directory_iterator(dir)) {
-    if (!e.is_regular_file()) {
+    // flux dumps are tens of megabytes of flux: flux_format_tests.cpp checks them, hidden
+    if (!e.is_regular_file() || e.path().parent_path().filename() == "flux") {
       continue;
     }
     std::ifstream in(e.path(), std::ios::binary);

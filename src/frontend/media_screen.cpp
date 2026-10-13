@@ -16,12 +16,22 @@ struct BlockView {
   bool current = false;
 };
 
+struct EntryView {
+  int slot = 0;
+  int index = 0;
+  Rml::String name;
+  bool current = false;
+};
+
 struct SlotView {
   int index = 0;
   Rml::String label;
   Rml::String inserted;
   Rml::String formats;
   bool filled = false;
+  Rml::Vector<EntryView> queue;
+  bool has_queue = false;  // more than one medium: the queue is listed
+  bool queues = true;
 };
 
 } // namespace
@@ -45,7 +55,17 @@ MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_
   if (!ctor) {
     throw std::runtime_error("could not create the media data model");
   }
+  if (auto entry = ctor.RegisterStruct<EntryView>()) {
+    entry.RegisterMember("slot", &EntryView::slot);
+    entry.RegisterMember("index", &EntryView::index);
+    entry.RegisterMember("name", &EntryView::name);
+    entry.RegisterMember("current", &EntryView::current);
+  }
+  ctor.RegisterArray<Rml::Vector<EntryView>>();
   if (auto slot = ctor.RegisterStruct<SlotView>()) {
+    slot.RegisterMember("queue", &SlotView::queue);
+    slot.RegisterMember("has_queue", &SlotView::has_queue);
+    slot.RegisterMember("queues", &SlotView::queues);
     slot.RegisterMember("index", &SlotView::index);
     slot.RegisterMember("label", &SlotView::label);
     slot.RegisterMember("inserted", &SlotView::inserted);
@@ -67,6 +87,21 @@ MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_
   ctor.BindEventCallback("insert", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
     if (!args.empty()) {
       s.callbacks.insert(args[0].Get<int>());
+    }
+  });
+  ctor.BindEventCallback("add", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (!args.empty()) {
+      s.callbacks.add(args[0].Get<int>());
+    }
+  });
+  ctor.BindEventCallback("select", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (args.size() >= 2) {
+      s.callbacks.select(args[0].Get<int>(), args[1].Get<int>());
+    }
+  });
+  ctor.BindEventCallback("remove", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (args.size() >= 2) {
+      s.callbacks.remove(args[0].Get<int>(), args[1].Get<int>());
     }
   });
   ctor.BindEventCallback("eject", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
@@ -104,11 +139,18 @@ void MediaScreen::open(std::vector<Slot> slots, Tape tape) {
   int i = 0;
   for (auto& slot : slots) {
     const bool filled = !slot.inserted.empty();
-    s.slots.push_back({i++, slot.label, filled ? slot.inserted : Rml::String("Empty"), slot.formats, filled});
+    SlotView view{i, slot.label, filled ? slot.inserted : Rml::String("Empty"), slot.formats, filled, {}, slot.queue.size() > 1,
+                  slot.queues};
+    for (std::size_t e = 0; e < slot.queue.size(); ++e) {
+      view.queue.push_back({i, static_cast<int>(e), std::to_string(e + 1) + ".  " + slot.queue[e],
+                            static_cast<int>(e) == slot.current});
+    }
+    s.slots.push_back(std::move(view));
+    ++i;
   }
   s.model.DirtyAllVariables();
   if (!s.document->IsVisible()) {
-    s.document->Show(Rml::ModalFlag::Modal);
+    s.document->Show(Rml::ModalFlag::None);  // not modal: the menu bar stays clickable
   }
 }
 

@@ -4,6 +4,7 @@
 #include "cores/testcore/testcore.h"
 
 #include "common/hash.h"
+#include "emu/media_queue.h"
 
 #include <algorithm>
 #include <array>
@@ -137,8 +138,8 @@ public:
       rng_ ^= static_cast<std::uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count());
     }
     ram_[rng_ % ram_.size()] = static_cast<std::uint8_t>(rng_ >> 56);
-    if (!tape_.empty()) {
-      ram_[0] ^= tape_[tape_pos_ % tape_.size()];
+    if (const auto* tape = this->tape()) {
+      ram_[0] ^= (*tape)[tape_pos_ % tape->size()];
       ++tape_pos_;
     }
 
@@ -187,13 +188,9 @@ public:
         ar.sync("flash", flash_);
         ar.sync_array("ram", std::span(ram_));
       });
-      ar.section("tape", 1, [&] {
-        std::uint64_t hash = tape_hash_;
-        ar.sync("image_hash", hash);
+      ar.section("tape", 2, [&] {
+        tapes_.sync_state(ar, "testcore/tape");
         ar.sync("position", tape_pos_);
-        if (ar.is_reading() && hash != tape_hash_) {
-          throw StateError("state: testcore/tape: the state was saved with a different tape inserted");
-        }
       });
     });
   }
@@ -363,28 +360,43 @@ private:
   // ---- MediaBay ----
 
   [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
-  void insert(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
+  std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
     if (slot != 0) {
       throw std::out_of_range("testcore has one media slot");
     }
     if (image.empty()) {
       throw std::runtime_error("testcore: an empty tape image cannot be inserted");
     }
-    tape_hash_ = fnv1a64(std::as_bytes(std::span(image)));
-    tape_ = std::move(image);
-    tape_name_ = std::move(name);
-    tape_pos_ = 0;
+    const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+    const auto index = tapes_.add(std::move(name), hash, std::move(image));
+    if (!tapes_.current()) {
+      select(slot, index);
+    }
+    return index;
   }
-  void eject(std::size_t slot) override {
+  void select(std::size_t slot, std::optional<std::size_t> index) override {
     if (slot == 0) {
-      tape_.clear();
-      tape_name_.reset();
-      tape_hash_ = 0;
+      tapes_.set_current(index);
       tape_pos_ = 0;
     }
   }
-  [[nodiscard]] std::optional<std::string> inserted(std::size_t slot) const override {
-    return slot == 0 ? tape_name_ : std::nullopt;
+  void remove(std::size_t slot, std::size_t index) override {
+    if (slot == 0) {
+      if (tapes_.current() == index) {
+        select(slot, std::nullopt);
+      }
+      tapes_.remove(index);
+    }
+  }
+  [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    return slot == 0 ? tapes_.names() : std::vector<std::string>{};
+  }
+  [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    return slot == 0 ? tapes_.current() : std::nullopt;
+  }
+  [[nodiscard]] const std::vector<std::uint8_t>* tape() const {
+    const auto c = tapes_.current();
+    return c ? &tapes_.entries()[*c].value : nullptr;
   }
 
   // configuration (from SyncSettings)
@@ -413,9 +425,7 @@ private:
   std::uint64_t tape_pos_ = 0;
 
   // media (not in the state; identified by hash)
-  std::vector<std::uint8_t> tape_;
-  std::optional<std::string> tape_name_;
-  std::uint64_t tape_hash_ = 0;
+  emu::MediaQueue<std::vector<std::uint8_t>> tapes_;
 
   // outputs
   std::vector<std::uint32_t> framebuffer_;
