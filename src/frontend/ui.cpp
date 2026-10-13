@@ -256,6 +256,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     });
     ctor.BindEventCallback("resume", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.resume(); });
     ctor.BindEventCallback("reset", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.reset(); });
+    ctor.BindEventCallback("power_cycle",
+                           [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.power_cycle(); });
     ctor.BindEventCallback("launcher",
                            [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.quit_to_launcher(); });
     ctor.BindEventCallback("quit", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.quit(); });

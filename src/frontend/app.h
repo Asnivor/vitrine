@@ -98,6 +98,8 @@ private:
   void update_drive_status();
   void update_rewind_racing();
   void update_keyboard();
+  bool press_control(const std::string& name);
+  void reset_machine(bool power);
   void keyboard_click(const std::string& control);
   // This frame's input: the host's, plus any on-screen keyboard presses.
   const emu::InputFrame& latch_input();

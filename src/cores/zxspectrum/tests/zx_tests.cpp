@@ -398,3 +398,28 @@ TEST_CASE("Every on-screen key presses one of the machine's controls", "[zx][key
     CHECK(keys == (std::string(model) == "ZXSpectrum48" ? 40u : 56u));
   }
 }
+
+TEST_CASE("Reset and Power keep the media in", "[zx]") {
+  auto s = boot("ZXSpectrum48");
+  // a one-block .tap: length 3, then flag FF, one byte, checksum
+  s->insert_media(0, {0x03, 0x00, 0xFF, 0xAA, 0x55}, "tiny.tap");
+  run(*s, 150);
+  const auto& def = s->controller();
+  for (const char* button : {"Reset", "Power"}) {
+    INFO(button);
+    auto input = s->make_input();
+    const auto buttons = def.buttons();
+    for (std::size_t i = 0; i < buttons.size(); ++i) {
+      if (buttons[i].name == button) {
+        input.set_pressed(i, true);
+      }
+    }
+    s->run_frame(input);
+    run(*s, 150);
+    CHECK(s->media().size() == 1);
+    const auto* deck = s->core().service<emu::TapeDeckStatus>();
+    REQUIRE(deck != nullptr);
+    CHECK(deck->loaded());
+    CHECK(pixel(*s, 5, 5) == 0xFFD7D7D7u);  // booted again to the copyright screen
+  }
+}

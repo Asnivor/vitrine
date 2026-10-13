@@ -31,7 +31,8 @@ public:
     std::function<void()> open_firmware;
     std::function<void()> open_firmware_folder;
     std::function<void()> resume;
-    std::function<void()> reset;
+    std::function<void()> reset;        // the machine's reset button
+    std::function<void()> power_cycle;  // off and on again
     std::function<void()> quit_to_launcher;
     std::function<void()> quit;
     std::function<void()> open_settings;

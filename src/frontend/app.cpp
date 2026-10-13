@@ -306,12 +306,8 @@ App::App(Options options)
                                    SDL_OpenURL(url.c_str());
                                  },
                                  [this] { set_state(State::Running); },
-                                 [this] {
-                                   if (session_) {
-                                     // A full power cycle of the same machine.
-                                     start_core(session_->factory().info().id);
-                                   }
-                                 },
+                                 [this] { reset_machine(false); },
+                                 [this] { reset_machine(true); },
                                  [this] { stop_core(); },
                                  [this] { running_ = false; },
                                  [this] { open_settings(); },
@@ -1357,6 +1353,13 @@ void App::tape_action(const std::string& action) {
                             : action == "rewind" ? c.rewind
                             : action == "next"   ? c.next_block
                                                  : c.prev_block;
+  press_control(name);
+  open_media();
+}
+
+// Presses one of the machine's own buttons for a frame and runs that frame, through the input chain
+// so a movie records it. False if the machine has no such button.
+bool App::press_control(const std::string& name) {
   const auto buttons = session_->controller().buttons();
   for (std::size_t i = 0; i < buttons.size(); ++i) {
     if (buttons[i].name == name) {
@@ -1364,10 +1367,36 @@ void App::tape_action(const std::string& action) {
       session_->run_frame(latch_input(), frame_flags(true, false));
       dump_frame();
       frame_ready_ = true;
-      break;
+      return true;
     }
   }
-  open_media();
+  return false;
+}
+
+// Reset (the machine's reset button) or a power cycle (its power button), as BizHawk does: the
+// media stays in. A machine without the button is restarted with the same media put back.
+void App::reset_machine(bool power) {
+  if (!session_) {
+    return;
+  }
+  set_state(State::Running);
+  if (press_control(power ? "Power" : "Reset")) {
+    notify(power ? "Power off and on" : "Reset");
+    return;
+  }
+  auto media = session_->media();
+  start_core(session_->factory().info().id);
+  if (!session_) {
+    return;
+  }
+  for (auto& m : media) {
+    try {
+      session_->insert_media(m.slot, std::move(m.image), m.name, m.path);
+    } catch (const std::exception& e) {
+      notify(std::string("Could not put back ") + m.name + ": " + e.what());
+    }
+  }
+  notify(power ? "Power off and on" : "Reset");
 }
 
 void App::insert_media_file(std::size_t slot, const std::filesystem::path& path) {
