@@ -871,3 +871,42 @@ TEST_CASE("Winding the tape to a block is logged by a movie and replays the same
   CHECK(pb->core().service<emu::TapeDeckStatus>()->current_block() == 4);
   CHECK(pb->dump_state_text() == rec->dump_state_text());
 }
+
+TEST_CASE("The disk panel's report: layout, catalogue, head (blank +3 disk)", "[zx][disk][diskinfo]") {
+  auto s = boot("ZXSpectrum128Plus3");
+  const auto* info = s->core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  CHECK(info->disk_drives() == 1);
+  CHECK_FALSE(info->disk_report(0).has_value());  // no disk in
+  // a headerless image is taken as the +3's own 40 x 9 x 512 format: a freshly formatted disk
+  std::vector<std::uint8_t> raw(40 * 9 * 512, 0xE5);
+  s->insert_media(1, raw, "blank.dsk");
+  const auto report = info->disk_report(0);
+  REQUIRE(report.has_value());
+  CHECK(report->name == "blank.dsk");
+  CHECK(report->cylinders == 40);
+  CHECK(report->layout == "9 sectors of 512 bytes");
+  CHECK(report->protection.empty());
+  CHECK(report->files.empty());
+  CHECK(report->tracks.size() == 40u);
+  CHECK(info->disk_live(0).cylinder == 0);
+  CHECK(boot("ZXSpectrum48")->core().service<emu::DiskInfo>() == nullptr);  // no drive, no panel
+}
+
+TEST_CASE("The disk panel's report for Batman: The Movie (local)", "[zx][disk][diskinfo][local]") {
+  const auto path = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/disks/Batman - The Movie.dsk";
+  std::error_code ec;
+  if (!std::filesystem::exists(path, ec)) {
+    SKIP("Batman - The Movie.dsk not in tests/data/local/disks");
+  }
+  const auto bytes = host::read_file(path);
+  std::vector<std::uint8_t> image(bytes.size());
+  std::memcpy(image.data(), bytes.data(), bytes.size());
+  auto s = boot("ZXSpectrum128Plus3");
+  s->insert_media(1, image, "Batman - The Movie.dsk");
+  const auto report = s->core().service<emu::DiskInfo>()->disk_report(0);
+  REQUIRE(report.has_value());
+  CHECK(report->protection == "Paul Owens");
+  CHECK(report->boot_sector);
+  CHECK(std::ranges::count_if(report->tracks, [](const emu::DiskInfo::Track& t) { return t.unusual; }) > 5);
+}

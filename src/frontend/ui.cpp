@@ -176,6 +176,7 @@ struct Ui::Impl {
   std::unique_ptr<MediaScreen> media;
   std::unique_ptr<PictureViewer> viewer;
   std::unique_ptr<TapePanel> tape;
+  std::unique_ptr<DiskPanel> disk;
 };
 
 Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& ui_dir, Callbacks callbacks)
@@ -454,6 +455,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.states = std::make_unique<StatesScreen>(s.context, ui_dir, s.callbacks.states);
   s.media = std::make_unique<MediaScreen>(s.context, ui_dir, s.callbacks.media);
   s.tape = std::make_unique<TapePanel>(s.context, ui_dir, s.callbacks.tape);
+  s.disk = std::make_unique<DiskPanel>(s.context, ui_dir, s.callbacks.disk);
   s.viewer = std::make_unique<PictureViewer>(s.context, window, ui_dir, [&s] {
     if (s.callbacks.viewer_closed) {
       s.callbacks.viewer_closed();
@@ -489,6 +491,9 @@ void Ui::update() {
   }
   if (s.tape->visible()) {
     s.tape->raise();  // over the HUD; the menu bar and the viewer follow, in front of it
+  }
+  if (s.disk->visible()) {
+    s.disk->raise();
   }
   // The menu bar stays in front of the screens it opens, which drop down from their item.
   if (s.menubar != nullptr && s.menubar->IsVisible()) {
@@ -541,6 +546,8 @@ MediaScreen& Ui::media() { return *impl_->media; }
 PictureViewer& Ui::viewer() { return *impl_->viewer; }
 
 TapePanel& Ui::tape_panel() { return *impl_->tape; }
+
+DiskPanel& Ui::disk_panel() { return *impl_->disk; }
 
 bool Ui::sub_screen_open() const {
   return impl_->settings->is_open() || impl_->states->is_open() || impl_->media->is_open();

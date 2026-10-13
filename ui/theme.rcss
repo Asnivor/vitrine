@@ -1201,7 +1201,7 @@ body .dropdown-sheet {
 
 /* ---- the tape panel (tape.rml): docked beside the picture or floating over it ---------------- */
 
-#tape-panel { pointer-events: none; }  /* only the panel takes clicks */
+#tape-panel, #disk-panel { pointer-events: none; }  /* only the panel takes clicks */
 .tape-dock {
   pointer-events: auto;
   position: absolute;
@@ -1250,3 +1250,43 @@ body .dropdown-sheet {
 .tape-fields { margin-top: 4dp; }
 .tape-field { font-size: 10.5dp; color: #9aa3b5; }
 .tape-field-name { color: #6f7a90; margin-right: 6dp; }
+
+/* ---- the disk panel (disk.rml): the tape panel's frame, its own contents ---------------------- */
+
+.disk-line { margin-top: 4dp; font-size: 12dp; color: #9aa3b5; }
+.disk-line.motor { color: #5fdf7f; }
+.disk-protection { color: #ffc56b; font-weight: 600; }
+.disk-free { margin-left: 10dp; color: #6f7a90; }
+.disk-section { margin: 14dp 0 6dp 0; font-size: 11dp; font-weight: 600; color: #5b8cff; }
+.disk-row { display: block; height: 16dp; }
+.disk-cell {
+  display: inline-block; width: 6dp; height: 14dp; margin-right: 1dp;
+  border-radius: 1dp; cursor: pointer; background-color: #3a4256;
+}
+.disk-cell.usual { background-color: #3a4256; }
+.disk-cell.odd { background-color: #4a6cf7; }
+.disk-cell.deleted { background-color: #d9a441; }
+.disk-cell.damaged { background-color: #e05a4f; }
+.disk-cell.weak { background-color: #b46be0; }
+.disk-cell.missing { background-color: #151922; }
+.disk-cell.blank { background-color: #20252f; }
+.disk-cell.head { height: 11dp; border-bottom: 3dp #5fdf7f; }  /* the head's track: a green foot */
+.disk-cell.selected { background-color: #e8ecf3; }
+.disk-key { margin-top: 6dp; font-size: 10dp; color: #6f7a90; }
+.disk-swatch { display: inline-block; width: 8dp; height: 8dp; margin: 0 3dp 0 6dp; border-radius: 1dp; }
+.disk-swatch.usual { background-color: #3a4256; }
+.disk-swatch.odd { background-color: #4a6cf7; }
+.disk-swatch.deleted { background-color: #d9a441; }
+.disk-swatch.damaged { background-color: #e05a4f; }
+.disk-swatch.weak { background-color: #b46be0; }
+.disk-swatch.missing { background-color: #151922; border: 1dp #3a4256; }
+.disk-track { margin-top: 8dp; padding: 6dp; border-radius: 4dp; background-color: #161b26; }
+.disk-track-title { font-size: 11.5dp; font-weight: 600; color: #dfe5ef; margin-bottom: 3dp; }
+.disk-sector { font-size: 10.5dp; color: #9aa3b5; }
+.disk-sector.bad { color: #ff8a7a; }
+.disk-sector-chrn { display: inline-block; width: 90dp; color: #c9d1e0; }
+.disk-sector-size { display: inline-block; width: 44dp; color: #6f7a90; }
+.disk-file { font-size: 11.5dp; color: #c9d1e0; padding: 1dp 0; }
+.disk-file.hidden { color: #7f8aa0; }
+.disk-file-name { display: inline-block; width: 110dp; }
+.disk-file-size { display: inline-block; width: 52dp; color: #6f7a90; }

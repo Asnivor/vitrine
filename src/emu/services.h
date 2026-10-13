@@ -27,6 +27,7 @@ enum class ServiceId : std::uint32_t {
   ExecHooks = 8,
   OnScreenKeyboard = 9,
   DriveActivity = 10,
+  DiskInfo = 11,
 };
 
 // ---- Memory domains ---------------------------------------------------------------------------
@@ -169,6 +170,54 @@ public:
     int step_ms = 6;             // the time one step takes, for spacing several in a frame
   };
   [[nodiscard]] virtual std::vector<Drive> drives() const = 0;
+};
+
+// ---- Disk information (the disk panel) ----------------------------------------------------------
+
+// What the disk in each drive holds, read off its tracks (devices/storage/floppy/analysis), for the
+// disk information panel. Read-only: nothing here changes the machine.
+class DiskInfo {
+public:
+  static constexpr ServiceId kId = ServiceId::DiskInfo;
+  virtual ~DiskInfo() = default;
+
+  struct Sector {
+    std::uint8_t c = 0, h = 0, r = 0, n = 0;
+    int bytes = 0;
+    bool deleted = false, id_crc_error = false, data_crc_error = false, no_data = false, weak = false;
+  };
+  struct Track {
+    int cylinder = 0, side = 0;
+    bool present = false;
+    bool unusual = false;  // differs from the disk's usual layout, or has a flagged sector
+    std::vector<Sector> sectors;
+  };
+  struct File {
+    std::string name;
+    int size = 0;
+    std::string detail;  // "BASIC LINE 10", "CODE 32768,6912"
+    bool hidden = false;
+  };
+  struct Report {
+    std::string name;        // the medium's name
+    int cylinders = 0, sides = 0;
+    std::string layout;      // "9 sectors of 512 bytes"
+    std::string protection;  // empty when none is recognised
+    std::string filesystem;  // empty when not recognised
+    bool boot_sector = false;
+    std::string label;
+    int free_bytes = -1;
+    std::vector<File> files;
+    std::vector<Track> tracks;
+  };
+  struct Live {
+    int cylinder = 0;  // the head
+    bool motor = false;
+  };
+  // The drive's disk (nullopt: no disk). Kept until the disk changes, so it is cheap to ask again.
+  [[nodiscard]] virtual std::optional<Report> disk_report(int drive) const = 0;
+  [[nodiscard]] virtual Live disk_live(int drive) const = 0;
+  [[nodiscard]] virtual int disk_drives() const = 0;
 };
 
 // ---- On-screen keyboard ----------------------------------------------------------------------

@@ -203,6 +203,10 @@ const emu::SettingsSchema& view_schema() {
                "Docked, the picture makes room for it; floating, it sits over the picture. Shift+F7 shows or hides "
                "it.",
                "off", {{"off", "Off"}, {"right", "Docked right"}, {"left", "Docked left"}, {"floating", "Floating"}});
+    s.add_enum("disk_panel", "Disk panel",
+               "What the disk in the drive holds: its tracks (click one for its sectors), catalogue and copy "
+               "protection, with the head's track marked. Read-only. Shift+F5 shows or hides it.",
+               "off", {{"off", "Off"}, {"right", "Docked right"}, {"left", "Docked left"}, {"floating", "Floating"}});
     s.add_bool("keyboard", "On-screen keyboard",
                "The machine's keyboard over the picture: click keys to press them (shifts stay down for the next "
                "key). Shift+F10 shows or hides it.",
@@ -531,6 +535,15 @@ App::App(Options options)
                                        view_settings_.set("tape_panel", std::string("off"));
                                      },
                                  },
+                                 DiskPanel::Callbacks{
+                                     [this] {
+                                       const auto& now = view_settings_.get_string("disk_panel");
+                                       if (now != "off") {
+                                         disk_panel_last_ = now;
+                                       }
+                                       view_settings_.set("disk_panel", std::string("off"));
+                                     },
+                                 },
                              });
   SDL_ShowWindow(window_);
   ui_->set_menu_key(hotkeys_.primary(Hotkey::Menu));
@@ -668,6 +681,7 @@ int App::run() {
     update_artwork();
     update_drive_status();
     update_tape_panel();
+    update_disk_panel();
     update_keyboard();
     update_info();
     ui_->update();
@@ -748,6 +762,13 @@ void App::handle_event(SDL_Event& event) {
 void App::handle_hotkeys() {
   if (hotkeys_.pressed(Hotkey::ToggleKeyboard)) {
     view_settings_.set("keyboard", !view_settings_.get_bool("keyboard"));
+  }
+  if (hotkeys_.pressed(Hotkey::ToggleDiskPanel)) {
+    const auto& now = view_settings_.get_string("disk_panel");
+    if (now != "off") {
+      disk_panel_last_ = now;
+    }
+    view_settings_.set("disk_panel", now == "off" ? disk_panel_last_ : std::string("off"));
   }
   if (hotkeys_.pressed(Hotkey::ToggleTapePanel)) {
     const auto& now = view_settings_.get_string("tape_panel");
@@ -1516,17 +1537,44 @@ void App::update_tape_panel() {
                                                                              : TapePanel::Placement::Floating);
 }
 
+// The disk panel (View > Disk panel): the report when the disk changes, the head every frame.
+void App::update_disk_panel() {
+  const auto& where = view_settings_.get_string("disk_panel");
+  const auto* info = session_ ? session_->core().service<emu::DiskInfo>() : nullptr;
+  const bool show = info != nullptr && info->disk_drives() > 0 && where != "off" && state_ != State::Launcher;
+  disk_panel_docked_ = show && where == "left" ? -1 : show && where == "right" ? 1 : 0;
+  auto& panel = ui_->disk_panel();
+  if (!show) {
+    if (panel.visible()) {
+      panel.hide();
+    }
+    return;
+  }
+  panel.set_disk(info->disk_report(0));
+  panel.set_live(info->disk_live(0));
+  // beside a tape panel docked on the same side
+  const float dp = std::max(SDL_GetWindowDisplayScale(window_), 0.5f);
+  const float offset = tape_panel_docked_ != 0 && tape_panel_docked_ == disk_panel_docked_ ? TapePanel::kWidthDp * dp : 0.0f;
+  panel.show(where == "left" ? DiskPanel::Placement::Left : where == "right" ? DiskPanel::Placement::Right
+                                                                             : DiskPanel::Placement::Floating,
+             offset);
+}
+
 void App::update_keyboard() {
   const auto* osk = session_ ? session_->core().service<emu::OnScreenKeyboard>() : nullptr;
   const bool show = osk != nullptr && view_settings_.get_bool("keyboard") &&
                     (state_ == State::Running || state_ == State::Halted);
-  // a docked tape panel takes its strip of the window first
+  // docked panels take their strips of the window first (the disk panel beside the tape panel)
   int panel_left = 0;
   int panel_right = 0;
-  if (tape_panel_docked_ != 0) {
+  {
     const float dp = std::max(SDL_GetWindowDisplayScale(window_), 0.5f);
-    const int px = static_cast<int>(TapePanel::kWidthDp * dp);
-    (tape_panel_docked_ < 0 ? panel_left : panel_right) = px;
+    if (tape_panel_docked_ != 0) {
+      (tape_panel_docked_ < 0 ? panel_left : panel_right) += static_cast<int>(TapePanel::kWidthDp * dp);
+    }
+    if (disk_panel_docked_ != 0) {
+      (disk_panel_docked_ < 0 ? panel_left : panel_right) += static_cast<int>(DiskPanel::kWidthDp * dp);
+    }
   }
   if (!show) {
     keyboard_layout_.clear();

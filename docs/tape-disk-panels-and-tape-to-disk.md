@@ -167,7 +167,11 @@ the loader again) and says which option it can offer.
    (logged in a recording movie, kept out of `media_history()`), `tape.*` in Lua and the remote
    protocol, and the panel (`frontend/tape_panel`, `ui/tape.rml`): View > Tape panel (docked left or
    right, or floating), Shift+F7.
-3. Disk panel UI.
+3. Disk panel UI. **Done 2026-10-13:** the `DiskInfo` core service (the report, cached per disk;
+   the head's track and motor live) and the panel (`frontend/disk_panel`, `ui/disk.rml`): layout,
+   protection, boot sector, catalogue, a grid of tracks coloured by state with the head marked, a
+   track's sectors on a click. View > Disk panel (docked beside the tape panel or floating),
+   Shift+F5.
 4. Tape to disk: the +3DOS writer and the file-copy route (with the boot test), then the snapshot
    route, then multi-load.
 

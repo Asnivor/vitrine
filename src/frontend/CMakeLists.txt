@@ -29,6 +29,8 @@ add_executable(vitrine
   main.cpp
   media_screen.cpp
   picture_viewer.cpp
+  disk_panel.cpp
+  disk_panel.h
   tape_panel.cpp
   tape_panel.h
   picture_viewer.h

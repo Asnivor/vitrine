@@ -1,0 +1,51 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>Disk</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<!-- The disk information panel (frontend/disk_panel): read-only. Shares the tape panel's look. -->
+<body id="disk-panel" data-model="disk">
+  <div data-attr-class="'tape-dock ' + placement" data-style-margin-left="placement == 'left' ? offset : '0px'"
+       data-style-margin-right="placement == 'right' ? offset : '0px'">
+    <div class="tape-top">
+      <div class="tape-head">
+        <div class="tape-kicker">Disk</div>
+        <div class="tape-name">{{ has_disk ? name : 'No disk in' }}</div>
+      </div>
+      <div class="tape-close" data-event-click="close()">×</div>
+    </div>
+    <div class="tape-empty" data-if="!has_disk">Insert a disk from Media to see its tracks, catalogue and protection here.</div>
+    <div data-if="has_disk">
+      <div class="disk-line">{{ summary }}</div>
+      <div class="disk-line" data-class-motor="motor">{{ head_text }}</div>
+      <div class="disk-line disk-protection" data-if="protection != ''">Protection: {{ protection }}</div>
+      <div class="disk-line" data-if="boot">Boots from its boot sector</div>
+      <div class="disk-line">{{ filesystem }}<span class="disk-free" data-if="free_text != ''">{{ free_text }}</span></div>
+
+      <div class="disk-section">Tracks</div>
+      <div class="disk-row" data-for="r : rows">
+        <div class="disk-cell" data-for="c : r.cells"
+             data-attr-class="'disk-cell ' + c.state + (c.head ? ' head' : '') + (c.selected ? ' selected' : '')"
+             data-event-click="pick(c.index)"/>
+      </div>
+      <div class="disk-key">
+        <span class="disk-swatch usual"/>usual <span class="disk-swatch odd"/>other layout <span class="disk-swatch deleted"/>deleted
+        <span class="disk-swatch damaged"/>CRC error <span class="disk-swatch weak"/>weak <span class="disk-swatch missing"/>missing
+      </div>
+      <div class="disk-track" data-if="track_title != ''">
+        <div class="disk-track-title">{{ track_title }}</div>
+        <div class="disk-sector" data-for="s : sectors" data-class-bad="s.bad">
+          <span class="disk-sector-chrn">{{ s.chrn }}</span><span class="disk-sector-size">{{ s.size }}</span>{{ s.flags }}
+        </div>
+      </div>
+
+      <div class="disk-section" data-if="files.size > 0">Files</div>
+      <div class="disk-file" data-for="f : files" data-class-hidden="f.hidden">
+        <span class="disk-file-name">{{ f.name }}</span><span class="disk-file-size">{{ f.size }}</span>{{ f.detail }}
+      </div>
+    </div>
+  </div>
+</body>
+</rml>

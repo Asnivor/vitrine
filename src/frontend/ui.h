@@ -7,6 +7,7 @@
 #include "frontend/cassette.h"
 #include "frontend/media_screen.h"
 #include "frontend/picture_viewer.h"
+#include "frontend/disk_panel.h"
 #include "frontend/tape_panel.h"
 #include "frontend/settings_screen.h"
 #include "frontend/states_screen.h"
@@ -55,6 +56,7 @@ public:
     StatesScreen::Callbacks states;
     MediaScreen::Callbacks media;
     TapePanel::Callbacks tape;
+    DiskPanel::Callbacks disk;
   };
 
   Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& ui_dir, Callbacks callbacks);
@@ -102,6 +104,7 @@ public:
   [[nodiscard]] MediaScreen& media();
   [[nodiscard]] PictureViewer& viewer();
   [[nodiscard]] TapePanel& tape_panel();
+  [[nodiscard]] DiskPanel& disk_panel();
   // Movie items in the pause menu, and the REC / PLAY badge in the HUD (empty text hides it).
   void set_movie_active(bool active);
   void set_movie_badge(const std::string& text, bool recording);

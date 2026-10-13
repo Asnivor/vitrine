@@ -8,6 +8,7 @@
 
 #include "common/hash.h"
 #include "cores/zxspectrum/hardware/keyboards.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
@@ -184,7 +185,8 @@ class ZxSpectrum final : public Core,
                          private Tracer,
                          private ExecHooks,
                          private OnScreenKeyboard,
-                         private DriveActivity {
+                         private DriveActivity,
+                         private DiskInfo {
 public:
   explicit ZxSpectrum(const CoreCreateParams& params) : controller_def_(make_controller(params.sync_settings)) {
     const auto& sync = params.sync_settings;
@@ -328,6 +330,7 @@ protected:
     case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
     case ServiceId::OnScreenKeyboard: return static_cast<OnScreenKeyboard*>(this);
     case ServiceId::DriveActivity: return static_cast<DriveActivity*>(this);
+    case ServiceId::DiskInfo: return has_disk_ ? static_cast<DiskInfo*>(this) : nullptr;
     }
     return nullptr;
   }
@@ -746,6 +749,62 @@ private:
     return {{plus3 ? "3inch" : "3.5inch", d.motor_on, d.disk != nullptr, d.steps_taken, plus3 ? 12 : 6}};
   }
 
+  // ---- DiskInfo ----
+
+  [[nodiscard]] int disk_drives() const override { return has_disk_ ? 1 : 0; }
+  [[nodiscard]] DiskInfo::Live disk_live(int) const override {
+    if (!has_disk_) {
+      return {};
+    }
+    const auto& d = machine_->disk()->drive();
+    return {d.current_cylinder(), d.motor_on};
+  }
+  // Analysed once per disk (it reads every track twice); a disk the machine writes to keeps its first
+  // report until it goes back in.
+  [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int) const override {
+    if (!has_disk_ || !machine_->disk()->loaded()) {
+      return std::nullopt;
+    }
+    const auto* disk = machine_->disk()->disk();
+    if (disk != report_disk_) {
+      report_disk_ = disk;
+      const auto r = devices::analyse_disk(*disk);
+      DiskInfo::Report out;
+      const auto& entries = disks_.entries();
+      if (disks_.current() && *disks_.current() < entries.size()) {
+        out.name = entries[*disks_.current()].name;
+      }
+      out.cylinders = r.cylinders;
+      out.sides = r.sides;
+      out.layout = std::to_string(r.usual_sectors) + " sectors of " + std::to_string(128 << (r.usual_n & 7)) + " bytes";
+      out.protection = r.protection == devices::DiskProtection::None ? "" : std::string(devices::disk_protection_name(r.protection));
+      out.filesystem = r.filesystem;
+      out.boot_sector = r.boot_sector;
+      out.label = r.label;
+      out.free_bytes = r.free_bytes;
+      for (const auto& f : r.files) {
+        std::string detail = f.kind;
+        if (f.autostart) {
+          detail += " LINE " + std::to_string(*f.autostart);
+        }
+        if (f.address) {
+          detail += " " + std::to_string(*f.address) + "," + std::to_string(f.length);
+        }
+        out.files.push_back({f.name, f.size, detail, f.system});
+      }
+      for (const auto& t : r.tracks) {
+        DiskInfo::Track track{t.cylinder, t.side, t.present, devices::unusual(r, t), {}};
+        for (const auto& sec : t.sectors) {
+          track.sectors.push_back({sec.c, sec.h, sec.r, sec.n, sec.data_bytes, sec.deleted, !sec.id_crc_ok,
+                                   !sec.data_crc_ok, !sec.has_data, sec.weak});
+        }
+        out.tracks.push_back(std::move(track));
+      }
+      report_ = std::move(out);
+    }
+    return report_;
+  }
+
   // ---- DriveLight ----
 
   [[nodiscard]] bool light_on() const override {
@@ -891,6 +950,8 @@ private:
   std::string keyboard_ = "auto";  // Settings: which keyboard the on-screen keyboard shows
   MessageSink message_;
   bool has_disk_ = false;
+  mutable const devices::FluxDisk* report_disk_ = nullptr;  // the disk report_ describes
+  mutable std::optional<DiskInfo::Report> report_;
 
   std::vector<MediaSlot> media_slots_;
   emu::MediaQueue<std::vector<devices::TapeBlock>> tapes_;

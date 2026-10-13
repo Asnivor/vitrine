@@ -120,6 +120,7 @@ private:
   void update_rewind_racing();
   void update_keyboard();
   void update_tape_panel();
+  void update_disk_panel();
   bool press_control(const std::string& name);
   void reset_machine(bool power);
   void keyboard_click(const std::string& control);
@@ -164,6 +165,8 @@ private:
   std::string tape_panel_last_ = "right";  // where Shift+F7 brings it back to
   std::string tape_panel_name_;          // the tape it last listed
   std::size_t tape_panel_blocks_ = 0;
+  int disk_panel_docked_ = 0;
+  std::string disk_panel_last_ = "right";
   std::vector<std::filesystem::path> pending_drops_;  // files of a drop still arriving (SDL_EVENT_DROP_*)
   std::vector<std::int16_t> mixed_audio_;  // a frame's audio with the drive sounds added
   // Box art and media scans (Vitrine > "Box art and media scans"): created when first needed.
