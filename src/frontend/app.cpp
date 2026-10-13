@@ -528,6 +528,9 @@ void App::handle_event(SDL_Event& event) {
       return;
     }
   }
+  if (event.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED) {
+    check_vsync_rate();  // moved to a display with another refresh rate
+  }
   if (event.type == SDL_EVENT_DROP_FILE && event.drop.data != nullptr) {
     handle_dropped_file(path_from_utf8(event.drop.data));
     return;
@@ -960,6 +963,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   fast_forward_ = false;
   time_debt_ = 0;
   audio_->begin(session_->core().refresh_rate());
+  check_vsync_rate();
   ui_->set_running_core(factory->info().system, factory->info().name);
   set_state(State::Running);
   ui_->show_toast();
@@ -1464,8 +1468,29 @@ void App::update_present_mode() {
   }
 }
 
+// Backlog 6: with the VSync throttle the machine runs one frame per display refresh, so a display
+// far from the machine's rate (an RDP session's 32 Hz, a 120 Hz monitor) changes its speed. Say so.
+void App::check_vsync_rate() {
+  if (!session_ || speed_settings_.get_string("throttle") != "vsync") {
+    return;
+  }
+  const SDL_DisplayMode* dm = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window_));
+  if (dm == nullptr || dm->refresh_rate <= 0) {
+    return;
+  }
+  const auto rate = session_->core().refresh_rate();
+  const double machine_hz = static_cast<double>(rate.num) / static_cast<double>(rate.den);
+  const double speed = dm->refresh_rate / machine_hz;
+  if (speed < 0.98 || speed > 1.02) {
+    notify(std::format("This display runs at {:.0f} Hz: with the VSync throttle the machine runs at {:.0f}% speed. "
+                       "The clock throttle (Speed settings) runs it at 100%.",
+                       dm->refresh_rate, speed * 100.0));
+  }
+}
+
 void App::apply_speed_settings() {
   update_present_mode();
+  check_vsync_rate();
   if (audio_) {
     audio_->silence();  // the pacing source may have changed
   }

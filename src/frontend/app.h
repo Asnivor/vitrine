@@ -94,6 +94,7 @@ private:
   void update_movie();
   void record_video();
   void tape_action(const std::string& action);
+  void check_vsync_rate();
   // The launcher's card: a core with models opens the model picker, others start at once.
   void choose_core(const std::string& core_id);
   void start_model(const std::string& core_id, const std::string& model);
