@@ -132,6 +132,12 @@ std::string directory_name(std::string_view tape_name, std::set<std::string>& us
 }
 
 std::vector<std::uint8_t> make_disk(const std::vector<File>& files) {
+  std::vector<Placement> placements;
+  return make_disk(files, placements);
+}
+
+std::vector<std::uint8_t> make_disk(const std::vector<File>& files, std::vector<Placement>& placements) {
+  placements.clear();
   std::vector<std::array<std::uint8_t, kSectorBytes>> sectors(static_cast<std::size_t>(kTracks * kSectors));
   for (auto& s : sectors) {
     s.fill(0xE5);  // as FORMAT leaves them
@@ -156,8 +162,9 @@ std::vector<std::uint8_t> make_disk(const std::vector<File>& files) {
     if (!names.insert(name).second) {
       throw std::runtime_error("two files called " + name);
     }
-    auto bytes = header(f.type, f.data.size(), f.param1, f.param2);
+    auto bytes = f.header ? header(f.type, f.data.size(), f.param1, f.param2) : std::vector<std::uint8_t>{};
     bytes.insert(bytes.end(), f.data.begin(), f.data.end());
+    placements.push_back({next_block * 2});
     const int blocks = static_cast<int>((bytes.size() + kBlockBytes - 1) / kBlockBytes);
     if (next_block + blocks > kBlocks) {
       throw std::runtime_error("the files don't fit on one +3 disk (" + std::to_string(kCapacity / 1024) + "K)");

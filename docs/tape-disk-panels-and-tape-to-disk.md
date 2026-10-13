@@ -184,20 +184,28 @@ the loader again) and says which option it can offer.
      route and why, the files as they go on the disk, the rewritten DISK listing, Save disk... and
      Save and insert (through the media path, so it joins Recent). Esc closes it.
    - **4c done 2026-10-13:** the snapshot route. `cores/zxspectrum/tools/snapshot_to_disk` turns
-     any snapshot (`.z80`, `.sna`, `.szx`, or the running machine) into a +3 disk:
+     any snapshot (`.z80`, `.sna`, `.szx`, or the running machine) into a +3 disk, for any 48K or
+     128K game:
+     - Each bank the game uses is a headerless file, first on the disk, so each starts on a
+       sector at a known place. Then come DISK, SCREEN and S1.
      - DISK: `LOAD "SCREEN" SCREEN$ : CLEAR 24575 : LOAD "S1" CODE 24576 : RANDOMIZE USR 24576`.
-     - S1, at 24576 in bank 5, pages in +3DOS, switches off the RAM disk and cache (they live in
-       banks 1, 3, 4 and 6), and reads each non-blank bank from its own file (BANKn) into place.
-       The game's bank 5 goes to bank 6, its bank 7 (+3DOS's workspace) to bank 3, and S2 to
-       bank 4; blank banks are filled. Then all-RAM paging 4-5-6-7 and `JP 0`. A +3DOS error
-       gives a red border.
-     - S2, in bank 4 at address 0, copies banks 5 and 7 into place and refills the spare banks.
-       It restores the AY, the border, the alternate registers, IX, IY, DE, HL, I, IM and R, then
-       jumps to a 23-byte stub in the game's bank 5. The stub goes just below the stack, or in the
-       longest run of one value. It sets &1FFD and &7FFD, loads BC and SP, pops AF (written below
-       the game's SP with PC), sets EI/DI and RETs into the game.
-     - Limit: banks 3, 4 and 6 must be blank, and bank 3 only when bank 7 is used. That holds for
-       every 48K game and the 128K games seen so far; the plan says why when it doesn't.
+     - S1 fills the banks that are one value throughout, copies L into two sectors of bank 2 (on
+       one track) and jumps to it.
+     - L drives the uPD765 itself and reads every bank into place a track at a time, paging each
+       in at &C000. It skips only its own two sectors. Polled from bank 2, which is uncontended,
+       a byte takes 78 T-states, inside the drive's 112. L then restores the AY, the border, AF',
+       BC', DE', HL', IX, IY, I and IM, puts T in bank 2's longest run of one value, seeks, sets
+       R and jumps to T.
+     - T reads L's two sectors back and sets the game's &1FFD and &7FFD. It then jumps to eight
+       bytes just below the game's SP: `LDIR` (wiping T back to its value), `POP BC/DE/HL/AF`,
+       `EI`/`DI`, `RET`. Those bytes and the words they pop were written into the bank images
+       beforehand.
+     - The first version loaded banks through +3DOS and needed banks 3, 4 and 6 free. That ruled
+       out real 128K games: Robocop uses all eight. +3DOS also loaded headerless files wrongly
+       with the cache off (the directory turned up in the game's memory) and was slow (5 x 16K
+       took about 30 s; L reads 128K in about 24 s).
+     - Limits: bank 2 needs a run of one value of about 100 bytes for T, and the game can't be
+       caught in the +3's all-RAM paging. The plan says why when either fails.
      - 48K games run in the +3's 48K mode (&7FFD = &30, &1FFD = &04).
      - `plus3dos::make_disk` now writes sectors with an interleave of 3 (1,4,7,2,5,8,3,6,9).
        +3DOS reads a sector at a time, and with 1-9 in order it missed the next one every time.
@@ -212,9 +220,10 @@ the loader again) and says which option it can offer.
        It runs one frame through the input chain, so a movie stays in step, then shows the
        captured screen, the files and DISK. It can capture again. `--pause-screen
        tapedisk:capture` presses it for screenshots.
-     - Tested: synthetic 48K and 128K snapshots boot on a +3 with every register, bank and the
-       paging back. A capture round-trips through the writer. Starbike (turbo, local), loaded on a
-       128, captured at its title and converted, comes back on the +3 at the same screen.
+     - Tested: a synthetic 48K snapshot, and a 128K one using all eight banks, boot on a +3 with
+       every register, bank and the paging back. A capture round-trips through the writer.
+       Starbike (turbo) and Robocop (Speedlock, all 128K in use), both local, were loaded on a
+       128, captured at their titles and converted. Each comes back on the +3 and runs.
      - Not done: the hidden full-speed machine that loads the tape by itself (the user loads it
        in the running machine instead), and the boot-it-now check in the tool.
    - 4d: multi-load.

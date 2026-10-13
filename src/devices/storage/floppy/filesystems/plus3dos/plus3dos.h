@@ -26,6 +26,17 @@ struct File {
   // without its variables; CODE - the load address and (unused) 32768.
   std::uint16_t param1 = 0;
   std::uint16_t param2 = 0;
+  // Without the 128-byte +3DOS header (a plain CP/M file): the data starts at its first sector, for
+  // loaders that read sectors themselves. +3DOS reads such a file from its start.
+  bool header = true;
+};
+
+// Where a file's data starts on the disk: logical sector n of the data area is on track 1 + n / 9,
+// sector id n % 9 + 1; a file's sectors run on from there.
+struct Placement {
+  int first_sector = 0;  // logical, from the start of the data area (track 1)
+  [[nodiscard]] int track(int sector) const { return 1 + (first_sector + sector) / 9; }
+  [[nodiscard]] int id(int sector) const { return (first_sector + sector) % 9 + 1; }
 };
 
 // The bytes free on an empty disk for files (their headers included).
@@ -34,6 +45,8 @@ inline constexpr int kCapacity = 173 * 1024;
 // The disk with `files` on it, as an extended .dsk image. Throws std::runtime_error if they don't
 // fit or a name is repeated.
 [[nodiscard]] std::vector<std::uint8_t> make_disk(const std::vector<File>& files);
+// The same, also saying where each file went (in the order given).
+[[nodiscard]] std::vector<std::uint8_t> make_disk(const std::vector<File>& files, std::vector<Placement>& placements);
 
 // A name a +3 directory takes (8.3, upper case, the characters CP/M allows), made from a tape's
 // 10-character name, and unique among `used` (which it is added to): "Robocop  2" -> "ROBOCOP2".

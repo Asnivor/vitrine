@@ -18,16 +18,19 @@ namespace {
 
 using devices::plus3dos::FileType;
 
-constexpr int kStage1 = 24576;         // S1's address (above RAMTOP after CLEAR 24575)
-constexpr std::uint16_t kBankM = 23388;   // +3 BASIC's copy of port &7FFD
-constexpr std::uint16_t kBank678 = 23399; // and of port &1FFD
-constexpr std::uint16_t kDosOpen = 0x0106;
-constexpr std::uint16_t kDosClose = 0x0109;
-constexpr std::uint16_t kDosRead = 0x0112;
-constexpr std::uint16_t kDosSet1346 = 0x013F;
-constexpr int kStubSize = 23;
+constexpr int kStage1 = 24576;            // S1's address (above RAMTOP after CLEAR 24575)
+constexpr int kBank = 0x4000;
+constexpr int kSector = 512;
+constexpr int kLoaderSize = 2 * kSector;  // L, its tables and its stack: two sectors on one track
+// Below the game's SP: the last few instructions (LDIR, POP BC, POP DE, POP HL, POP AF, EI or DI,
+// RET), then the words they pop (BC, DE, HL, AF, PC).
+constexpr int kTail = 8;
+constexpr int kBelowSp = kTail + 10;
+// The banks come first on the disk, headerless, 16K (32 sectors) each, bank 2 first, after the two
+// directory blocks: so where each one is doesn't depend on anything after them.
+constexpr int kFirstSector = 4;
 
-// A Z80 assembler just big enough for the two stages: bytes, words and labelled relative jumps.
+// A Z80 assembler just big enough for the loaders: bytes, words and labelled jumps.
 class Asm {
 public:
   explicit Asm(int origin) : origin_(origin) {}
@@ -35,6 +38,10 @@ public:
     for (const int x : bytes) {
       out_.push_back(static_cast<std::uint8_t>(x));
     }
+    return *this;
+  }
+  Asm& bytes(const std::vector<std::uint8_t>& data) {
+    out_.insert(out_.end(), data.begin(), data.end());
     return *this;
   }
   Asm& w(int word) { return b({word & 0xFF, (word >> 8) & 0xFF}); }
@@ -80,15 +87,30 @@ public:
   Asm& out_c_a() { return b({0xED, 0x79}); }
   Asm& ldir() { return b({0xED, 0xB0}); }
   Asm& call(int nn) { return b({0xCD}).w(nn); }
+  Asm& call(const std::string& target) { return b({0xCD}).addr(target); }
   Asm& jp(int nn) { return b({0xC3}).w(nn); }
+  Asm& jp_p(const std::string& target) { return b({0xF2}).addr(target); }  // JP P: the FDC not ready
+  Asm& jp_z(const std::string& target) { return b({0xCA}).addr(target); }
   // fill `count` bytes from `at` with `value`
   Asm& fill(int at, int count, int value) {
     ld_hl(at).b({0x36, value & 0xFF}).ld_de(at + 1).ld_bc(count - 1).ldir();
     return *this;
   }
-  Asm& copy(int from, int to, int count) { return ld_hl(from).ld_de(to).ld_bc(count).ldir(); }
-  // &1FFD: special (all-RAM) paging, configuration n
-  Asm& all_ram(int config) { return ld_bc(0x1FFD).ld_a(1 | (config << 1)).out_c_a(); }
+
+  // The uPD765's execution phase, reading into (HL) until it stops sending, then its seven result
+  // bytes. Polled from uncontended memory: 78 T-states a byte, inside the 112 the drive allows.
+  Asm& fdc_read(const std::string& tag) {
+    b({0x0E, 0xFD});                                                     // LD C,&FD
+    label(tag + "x").b({0x06, 0x2F});                                    // LD B,&2F (status)
+    label(tag + "w").b({0xED, 0x78}).jp_p(tag + "w");                    // IN A,(C) : JP P (not ready)
+    b({0xE6, 0x20}).jr(0x28, tag + "r");                                 // AND &20 : JR Z (execution over)
+    b({0x06, 0x3F, 0xED, 0xA2}).jr(0x18, tag + "x");                     // LD B,&3F : INI : JR
+    label(tag + "r").b({0x1E, 0x07});                                    // LD E,7
+    label(tag + "y").b({0x06, 0x2F});
+    label(tag + "v").b({0xED, 0x78}).jp_p(tag + "v");
+    b({0x06, 0x3F, 0xED, 0x78, 0x1D}).jr(0x20, tag + "y");               // LD B,&3F : IN A,(C) : DEC E : JR NZ
+    return *this;
+  }
 
 private:
   int origin_;
@@ -99,120 +121,157 @@ private:
 };
 
 // A bank that is one value throughout (unused), and that value.
-std::optional<std::uint8_t> blank(const std::optional<std::vector<std::uint8_t>>& bank) {
-  if (!bank || bank->empty()) {
+std::optional<std::uint8_t> blank(const std::vector<std::uint8_t>& bank) {
+  if (bank.empty()) {
     return 0;
   }
-  const auto v = bank->front();
-  return std::ranges::all_of(*bank, [v](std::uint8_t x) { return x == v; }) ? std::optional(v) : std::nullopt;
+  const auto v = bank.front();
+  return std::ranges::all_of(bank, [v](std::uint8_t x) { return x == v; }) ? std::optional(v) : std::nullopt;
 }
 
+std::string bank_file(int b) { return "BANK" + std::to_string(b); }
+
+// What goes where.
 struct Layout {
-  std::array<std::vector<std::uint8_t>, 8> banks;  // every bank, 16K
+  std::array<std::vector<std::uint8_t>, 8> banks;  // every bank, 16K, with the tail written in
+  std::vector<int> present;                        // the banks the game has (5, 2, 0 on a 48K)
   std::uint8_t p7ffd = 0;
   std::uint8_t p1ffd = 0;
-  int stub = -1;
+  int loader = -1;      // L: the two sectors of bank 2 the loader runs in (and reads last)
+  int last = -1;        // T: where the last stage goes, a run of one value it leaves as it found it
+  std::uint8_t last_fill = 0;
+  int tail = -1;        // the last few instructions, below the game's SP
   std::vector<std::string> notes;
   bool ok = false;
 };
 
-// Writes `value` at `address` as the game will see memory (bank 5 at &4000, 2 at &8000, the paged
-// bank at &C000).
-void poke(Layout& l, int address, std::uint8_t value) {
-  address &= 0xFFFF;
-  const int bank = address < 0x8000 ? 5 : address < 0xC000 ? 2 : (l.p7ffd & 7);
-  l.banks[static_cast<std::size_t>(bank)][static_cast<std::size_t>(address & 0x3FFF)] = value;
+// The bank the game sees at `address` (bank 5 at &4000, 2 at &8000, the paged bank at &C000).
+int bank_at(const Layout& l, int address) {
+  return address < 0x8000 ? 5 : address < 0xC000 ? 2 : (l.p7ffd & 7);
 }
 
-Layout lay_out(const Snapshot& s) {
+void poke(Layout& l, int address, std::uint8_t value) {
+  address &= 0xFFFF;
+  l.banks[static_cast<std::size_t>(bank_at(l, address))][static_cast<std::size_t>(address & 0x3FFF)] = value;
+}
+
+bool overlaps(int a, int a_size, int b, int b_size) { return a < b + b_size && b < a + a_size; }
+
+Layout lay_out(const Snapshot& s, int last_size) {
   Layout l;
   for (std::size_t b = 0; b < 8; ++b) {
-    l.banks[b] = s.banks[b] && s.banks[b]->size() == 0x4000 ? *s.banks[b] : std::vector<std::uint8_t>(0x4000, 0);
+    l.banks[b] = s.banks[b] && s.banks[b]->size() == kBank ? *s.banks[b] : std::vector<std::uint8_t>(kBank, 0);
   }
+  l.present = s.is_128() ? std::vector<int>{0, 1, 2, 3, 4, 5, 6, 7} : std::vector<int>{0, 2, 5};
   if (s.is_128()) {
     l.p7ffd = s.port_7ffd;
     // a 128's ROM 1 is 48 BASIC; on the +3 that is ROM 3, chosen by &1FFD's bit 2 as well
-    l.p1ffd = static_cast<std::uint8_t>(s.port_1ffd ? (*s.port_1ffd & 0x17) : ((s.port_7ffd & 0x10) != 0 ? 0x04 : 0x00));
+    l.p1ffd = static_cast<std::uint8_t>(s.port_1ffd ? (*s.port_1ffd & 0x1E) : ((s.port_7ffd & 0x10) != 0 ? 0x04 : 0x00));
   } else {
     l.p7ffd = 0x30;  // RAM 0 at &C000, ROM 3 (48 BASIC), paging locked: the +3's 48K mode
     l.p1ffd = 0x04;
   }
-  // the spare banks S1 and S2 need: 4 (S2), 6 (bank 5's image), and 3 (bank 7's, when it is used)
-  const bool bank7_used = s.is_128() && !blank(s.banks[7]);
-  for (const int b : {4, 6}) {
-    if (s.is_128() && !blank(s.banks[static_cast<std::size_t>(b)])) {
-      l.notes.push_back("The game uses bank " + std::to_string(b) +
-                        " of its 128K, which the disk's loader needs: this one can't be done this way yet.");
-      return l;
-    }
-  }
-  if (bank7_used && !blank(s.banks[3])) {
-    l.notes.push_back("The game uses banks 3 and 7 of its 128K; the loader needs one of them: this one can't be done "
-                      "this way yet.");
-    return l;
-  }
   if (s.port_1ffd && (*s.port_1ffd & 0x01) != 0) {
-    // the stub runs from bank 5, which two of the four all-RAM configurations page out
     l.notes.push_back("The game was using the +3's all-RAM paging when it was captured: capture it at another "
                       "moment.");
     return l;
   }
-  if (s.sp < 0x4004) {
+  if (s.sp < 0x4000 + kBelowSp) {
     l.notes.push_back("The game's stack is in ROM: not a snapshot that can be resumed.");
     return l;
   }
-  // PC and AF onto the game's stack, where the stub's POP AF and RET take them
-  poke(l, s.sp - 1, static_cast<std::uint8_t>(s.pc >> 8));
-  poke(l, s.sp - 2, static_cast<std::uint8_t>(s.pc & 0xFF));
-  poke(l, s.sp - 3, static_cast<std::uint8_t>(s.af >> 8));
-  poke(l, s.sp - 4, static_cast<std::uint8_t>(s.af & 0xFF));
-  // the stub: below the stack if that is in bank 5, else the longest run of one value there
-  const int below = s.sp - 4 - kStubSize - 16;
-  if (s.sp - 4 <= 0x8000 && below >= 0x5B00) {
-    l.stub = below;
-    l.notes.push_back("The loader's last few bytes go just below the game's stack, where they are never read.");
-  } else {
-    const auto& b5 = l.banks[5];
-    int best = -1;
-    int best_length = 0;
-    for (int i = 0x1B00; i < 0x4000;) {
-      int j = i;
-      while (j < 0x4000 && b5[static_cast<std::size_t>(j)] == b5[static_cast<std::size_t>(i)]) {
-        ++j;
-      }
-      if (j - i > best_length) {
-        best_length = j - i;
-        best = i;
-      }
-      i = j;
-    }
-    if (best_length < kStubSize) {
-      l.notes.push_back("No room in the game's memory for the loader's last few bytes.");
-      return l;
-    }
-    l.stub = 0x4000 + best;
-    l.notes.push_back("The loader's last few bytes go into an unused run of the game's memory.");
+  // the tail, and what it pops, below the game's SP: memory there is free by the Z80's own rules
+  l.tail = s.sp - kBelowSp;
+  const std::array<int, kBelowSp> tail{
+      0xED, 0xB0, 0xC1, 0xD1, 0xE1, 0xF1, s.iff1 ? 0xFB : 0xF3, 0xC9,  // LDIR, POP BC/DE/HL/AF, EI|DI, RET
+      s.bc & 0xFF, s.bc >> 8, s.de & 0xFF, s.de >> 8, s.hl & 0xFF, s.hl >> 8,
+      s.af & 0xFF, s.af >> 8, s.pc & 0xFF, s.pc >> 8};
+  for (int i = 0; i < kBelowSp; ++i) {
+    poke(l, l.tail + i, static_cast<std::uint8_t>(tail[static_cast<std::size_t>(i)]));
   }
-  // the stub itself, at its place in bank 5
-  const std::uint16_t af_sp = static_cast<std::uint16_t>(s.sp - 4);
-  const std::vector<int> stub{
-      0x01, 0xFD, 0x1F, 0x3E, l.p1ffd, 0xED, 0x79,                 // LD BC,&1FFD : LD A,1ffd : OUT (C),A
-      0x01, 0xFD, 0x7F, 0x3E, l.p7ffd, 0xED, 0x79,                 // LD BC,&7FFD : LD A,7ffd : OUT (C),A
-      0x01, s.bc & 0xFF, s.bc >> 8,                                // LD BC,bc
-      0x31, af_sp & 0xFF, af_sp >> 8,                              // LD SP,sp-4
-      0xF1,                                                        // POP AF
-      s.iff1 ? 0xFB : 0xF3,                                        // EI / DI
-      0xC9};                                                       // RET (to PC)
-  static_assert(kStubSize == 23);
-  for (std::size_t i = 0; i < stub.size(); ++i) {
-    l.banks[5][static_cast<std::size_t>(l.stub - 0x4000) + i] = static_cast<std::uint8_t>(stub[i]);
+  // T: the longest run of one value in bank 2 (uncontended, so it can keep up with the drive),
+  // clear of the tail
+  int best = -1;
+  int best_length = 0;
+  const auto& b2 = l.banks[2];
+  for (int i = 0; i < kBank;) {
+    int j = i;
+    while (j < kBank && b2[static_cast<std::size_t>(j)] == b2[static_cast<std::size_t>(i)]) {
+      ++j;
+    }
+    // trim the run where it meets the tail
+    int start = i;
+    int end = j;
+    if (overlaps(0x8000 + start, end - start, l.tail, kBelowSp)) {
+      const int t0 = l.tail - 0x8000;
+      if (t0 - start >= end - (t0 + kBelowSp)) {
+        end = t0;
+      } else {
+        start = t0 + kBelowSp;
+      }
+    }
+    if (end - start > best_length) {
+      best_length = end - start;
+      best = start;
+    }
+    i = j;
+  }
+  if (best_length < last_size) {
+    l.notes.push_back("No room in the game's memory for the loader's last stage (" + std::to_string(last_size) +
+                      " bytes of one value in its bank 2).");
+    return l;
+  }
+  l.last = 0x8000 + best;
+  l.last_fill = b2[static_cast<std::size_t>(best)];
+  // L: two sectors of bank 2 on one track (bank 2's file is first on the disk), clear of T and the
+  // tail
+  for (int at = 0x8000; at + kLoaderSize <= 0xC000; at += kSector) {
+    const int n = kFirstSector + (at - 0x8000) / kSector;
+    if (n % 9 != 8 && !overlaps(at, kLoaderSize, l.last, last_size) && !overlaps(at, kLoaderSize, l.tail, kBelowSp)) {
+      l.loader = at;
+      break;
+    }
+  }
+  if (l.loader < 0) {
+    l.notes.push_back("No room for the loader in the game's bank 2.");
+    return l;
   }
   l.ok = true;
   return l;
 }
 
-// The file names on the disk: "BANK0".."BANK7", "S1", "S2", "SCREEN" (and DISK).
-std::string bank_file(int b) { return "BANK" + std::to_string(b); }
+// The banks on the disk, in disk order: 2 and 5 always, then the others the game uses (the rest
+// are one value throughout, and S1 fills them).
+std::vector<int> disk_banks(const Layout& l) {
+  std::vector<int> out{2, 5};
+  for (const int b : l.present) {
+    if (b != 2 && b != 5 && !blank(l.banks[static_cast<std::size_t>(b)])) {
+      out.push_back(b);
+    }
+  }
+  return out;
+}
+
+int first_sector(const std::vector<int>& files, int bank) {
+  const auto at = std::ranges::find(files, bank);
+  return kFirstSector + 32 * static_cast<int>(at - files.begin());
+}
+
+// T: reads L's two sectors back, sets the game's paging, and leaves through the tail, which wipes T.
+std::vector<std::uint8_t> assemble_last(const Snapshot& s, const Layout& l, int origin, int size, int cylinder,
+                                        int id) {
+  Asm a(origin);
+  a.b({0x21}).addr("cmd").b({0x1E, 0x09});                      // LD HL,cmd : LD E,9
+  a.label("send").ld_bc(0x2FFD);
+  a.label("ready").b({0xED, 0x78}).jp_p("ready");
+  a.b({0x06, 0x3F, 0x7E, 0xED, 0x79, 0x23, 0x1D}).jr(0x20, "send");  // LD B,&3F : LD A,(HL) : OUT : INC HL : DEC E
+  a.ld_hl(l.loader).fdc_read("t");
+  a.ld_bc(0x1FFD).ld_a(l.p1ffd).out_c_a().b({0x06, 0x7F}).ld_a(l.p7ffd).out_c_a();
+  a.ld_sp(s.sp - 10);
+  a.ld_hl(origin).ld_de(origin + 1).ld_bc(size - 1).ld_a(l.last_fill).b({0x77}).jp(l.tail);
+  a.label("cmd").b({0x46, 0x00, cylinder, 0x00, id, 0x02, id + 1, 0x2A, 0xFF});  // READ DATA, L's two sectors
+  return a.finish();
+}
 
 } // namespace
 
@@ -225,25 +284,30 @@ Snapshot read_any_snapshot(const std::vector<std::uint8_t>& data, const std::str
   return ext == ".sna" ? read_sna(data) : read_z80(data);
 }
 
+namespace {
+
+// T's size doesn't depend on where it goes.
+int last_size(const Snapshot& s) {
+  Layout dummy;
+  dummy.loader = 0x8000;
+  dummy.tail = 0x8000;
+  return static_cast<int>(assemble_last(s, dummy, 0x8000, 100, 0, 1).size());
+}
+
+} // namespace
+
 SnapshotDiskPlan plan_snapshot_disk(const Snapshot& snapshot) {
-  const auto l = lay_out(snapshot);
+  const auto l = lay_out(snapshot, last_size(snapshot));
   SnapshotDiskPlan plan;
   plan.possible = l.ok;
   plan.notes = l.notes;
   plan.is_128 = snapshot.is_128();
-  plan.stub_address = l.stub;
+  plan.stub_address = l.last;
   if (l.ok) {
     plan.files = {"DISK", "SCREEN", "S1"};
-    for (const int b : {0, 1, 2}) {
-      if (!blank(std::optional(l.banks[static_cast<std::size_t>(b)]))) {
-        plan.files.push_back(bank_file(b));
-      }
+    for (const int b : disk_banks(l)) {
+      plan.files.push_back(bank_file(b));
     }
-    plan.files.push_back(bank_file(5));
-    if (snapshot.is_128() && !blank(snapshot.banks[7])) {
-      plan.files.push_back(bank_file(7));
-    }
-    plan.files.push_back("S2");
     plan.listing = "10 LOAD \"SCREEN\" SCREEN$ : CLEAR 24575 : LOAD \"S1\" CODE 24576 : RANDOMIZE USR 24576";
     plan.notes.insert(plan.notes.begin(), snapshot.is_128() ? "A 128K game: restored with its paging, on a +3."
                                                             : "A 48K game: restored in the +3's 48K mode.");
@@ -252,123 +316,110 @@ SnapshotDiskPlan plan_snapshot_disk(const Snapshot& snapshot) {
 }
 
 std::vector<std::uint8_t> make_snapshot_disk(const Snapshot& s) {
-  auto l = lay_out(s);
+  const int t_size = last_size(s);
+  auto l = lay_out(s, t_size);
   if (!l.ok) {
     throw std::runtime_error(l.notes.empty() ? "this snapshot can't be put on a disk" : l.notes.back());
   }
-  const bool bank7_used = s.is_128() && !blank(s.banks[7]);
-  // what S1 reads, and where: (page at &C000, address, file); bank 2 straight to &8000
-  struct Load {
-    int page;
-    int address;
-    std::string file;
-  };
-  std::vector<Load> loads;
-  std::vector<std::pair<int, std::uint8_t>> fill_c000;  // banks 0, 1 to fill at &C000 (bank, value)
-  std::optional<std::uint8_t> fill_8000;               // bank 2, if blank
-  for (const int b : {0, 1, 2}) {
-    const auto v = blank(std::optional(l.banks[static_cast<std::size_t>(b)]));
-    if (v) {
-      if (b == 2) {
-        fill_8000 = v;
-      } else {
-        fill_c000.emplace_back(b, *v);
-      }
-    } else {
-      loads.push_back({b == 2 ? 0 : b, b == 2 ? 0x8000 : 0xC000, bank_file(b)});
-    }
-  }
-  loads.push_back({6, 0xC000, bank_file(5)});  // bank 5's image, into spare bank 6
-  if (bank7_used) {
-    loads.push_back({3, 0xC000, bank_file(7)});  // bank 7's, into spare bank 3
-  }
-  loads.push_back({4, 0xC000, "S2"});  // the second stage, into spare bank 4
+  const auto files_on_disk = disk_banks(l);
 
-  // ---- S2, in bank 4, at 0 under all-RAM paging configuration 1 (4, 5, 6, 7) ----
-  Asm a2(0x0000);
-  a2.b({0xF3}).ld_sp(0x3FF0);
-  a2.copy(0x8000, 0x4000, 0x4000);  // bank 5's image (in bank 6) into bank 5
-  const auto fill6 = blank(s.banks[6]).value_or(0);
-  if (bank7_used) {
-    a2.all_ram(3);                     // 7, 6, 3 at &4000, &8000, &C000
-    a2.copy(0xC000, 0x4000, 0x4000);   // bank 7's image (in bank 3) into bank 7
-    a2.fill(0xC000, 0x4000, blank(s.banks[3]).value_or(0));  // bank 3 back as it was
-    a2.all_ram(1);
-  } else {
-    const auto fill7 = blank(std::optional(l.banks[7])).value_or(0);
-    a2.fill(0xC000, 0x4000, fill7);   // bank 7 (unused) as the game had it
-    a2.all_ram(2);                    // 4, 5, 6, 3: bank 3 as the game had it
-    a2.fill(0xC000, 0x4000, blank(std::optional(l.banks[3])).value_or(0));
-    a2.all_ram(1);
-  }
-  a2.fill(0x8000, 0x4000, fill6);     // bank 6 back as it was
+  // ---- T, at its run in bank 2: reads L's two sectors (of bank 2's file) back ----
+  const int l_sector = first_sector(files_on_disk, 2) + (l.loader - 0x8000) / kSector;
+  const int l_cylinder = 1 + l_sector / 9;
+  const int l_id = l_sector % 9 + 1;
+  const auto last = assemble_last(s, l, l.last, t_size, l_cylinder, l_id);
+
+  // ---- L, in bank 2: every bank through the FDC, the registers, then T ----
+  Asm al(l.loader);
+  al.ld_sp(l.loader + kLoaderSize);
+  al.ld_bc(0x1FFD).ld_a(0x08).out_c_a();             // motor on, ordinary paging
+  al.b({0xDD, 0x21}).addr("segments");               // LD IX,segments
+  al.label("segment").b({0xDD, 0x7E, 0x00, 0xFE, 0xFF}).jp_z("loaded");    // LD A,(IX+0) : CP &FF : JP Z
+  al.ld_bc(0x7FFD).b({0xDD, 0x7E, 0x04}).out_c_a();  // the bank at &C000: LD A,(IX+4) : OUT
+  al.b({0xDD, 0x7E, 0x00}).call("seek");
+  al.ld_a(0x46).call("out").b({0xAF}).call("out");                          // READ DATA, drive 0
+  al.b({0xDD, 0x7E, 0x00}).call("out").b({0xAF}).call("out");               // C, H
+  al.b({0xDD, 0x7E, 0x01}).call("out").ld_a(2).call("out");                 // R, N
+  al.b({0xDD, 0x7E, 0x02}).call("out").ld_a(0x2A).call("out").ld_a(0xFF).call("out");  // EOT, GPL, DTL
+  al.b({0xDD, 0x66, 0x03, 0x2E, 0x00});                                     // LD H,(IX+3) : LD L,0
+  al.fdc_read("l");
+  al.ld_de(5).b({0xDD, 0x19}).jr(0x18, "segment");                          // ADD IX,DE : JR
+  al.label("loaded");
   if (s.ay_registers) {
-    for (int r = 0; r < 16; ++r) {
-      a2.ld_bc(0xFFFD).ld_a(r).out_c_a().b({0x06, 0xBF}).ld_a((*s.ay_registers)[static_cast<std::size_t>(r)]).out_c_a();
-    }
-    a2.ld_bc(0xFFFD).ld_a(s.ay_selected & 0x0F).out_c_a();
+    al.b({0x21}).addr("ay");                                                // LD HL,ay
+    al.b({0xAF});                                                           // XOR A
+    al.label("ayl").ld_bc(0xFFFD).out_c_a().b({0x57, 0x7E, 0x06, 0xBF}).out_c_a();  // LD D,A : LD A,(HL) : LD B,&BF
+    al.b({0x23, 0x7A, 0x3C, 0xFE, 0x10}).jr(0x20, "ayl");                   // INC HL : LD A,D : INC A : CP 16 : JR NZ
+    al.ld_bc(0xFFFD).ld_a(s.ay_selected & 0x0F).out_c_a();
   }
-  a2.ld_a(s.border & 7).b({0xD3, 0xFE});                                           // OUT (&FE),A
-  // the registers: AF' from a word below, then the alternates, then the rest
-  a2.b({0x31}).addr("af_alt").b({0xF1, 0x08});                                      // LD SP,af_alt : POP AF : EX AF,AF'
-  a2.ld_bc(s.bc_).ld_de(s.de_).ld_hl(s.hl_).b({0xD9});                             // EXX
-  a2.b({0xDD, 0x21}).w(s.ix).b({0xFD, 0x21}).w(s.iy);
-  a2.ld_de(s.de).ld_hl(s.hl);
-  a2.ld_a(s.i).b({0xED, 0x47});                                                    // LD I,A
-  a2.b({0xED, s.im == 2 ? 0x5E : s.im == 0 ? 0x46 : 0x56});                        // IM n
-  a2.ld_a(s.r).b({0xED, 0x4F});                                                    // LD R,A
-  a2.jp(l.stub);
-  a2.label("af_alt").w(s.af_);
-  const auto s2 = a2.finish();
+  al.ld_a(s.border & 7).b({0xD3, 0xFE});                                    // OUT (&FE),A
+  al.b({0x31}).addr("af_alt").b({0xF1, 0x08}).ld_sp(l.loader + kLoaderSize);  // LD SP,af_alt : POP AF : EX AF,AF'
+  al.ld_bc(s.bc_).ld_de(s.de_).ld_hl(s.hl_).b({0xD9});                      // EXX
+  al.b({0xDD, 0x21}).w(s.ix).b({0xFD, 0x21}).w(s.iy);
+  al.ld_a(s.i).b({0xED, 0x47});                                             // LD I,A
+  al.b({0xED, s.im == 2 ? 0x5E : s.im == 0 ? 0x46 : 0x56});                 // IM n
+  al.b({0x21}).addr("last").ld_de(l.last).ld_bc(t_size).ldir();             // T into place
+  al.ld_a(l_cylinder).call("seek");
+  al.ld_a(s.r).b({0xED, 0x4F});                                             // LD R,A
+  al.jp(l.last);
+  // seek to cylinder A, and wait until the FDC says it is there
+  al.label("seek").b({0xF5}).ld_a(0x0F).call("out").b({0xAF}).call("out").b({0xF1}).call("out");
+  al.label("sense").ld_a(0x08).call("out").call("in").b({0xFE, 0x80}).jr(0x28, "sense");  // CP &80: nothing yet
+  al.b({0x5F}).call("in").b({0xCB, 0x6B}).jr(0x28, "sense").b({0xC9});      // LD E,A : BIT 5,E : JR Z : RET
+  al.label("out").b({0xF5});
+  al.label("outw").ld_bc(0x2FFD).b({0xED, 0x78}).jp_p("outw");
+  al.b({0xF1, 0x06, 0x3F}).out_c_a().b({0xC9});
+  al.label("in").ld_bc(0x2FFD).b({0xED, 0x78}).jp_p("in");
+  al.b({0x06, 0x3F, 0xED, 0x78, 0xC9});
+  al.label("af_alt").w(s.af_);
+  if (s.ay_registers) {
+    al.label("ay");
+    for (const auto r : *s.ay_registers) {
+      al.b({r});
+    }
+  }
+  // the sectors to read, a run of them on one track at a time: cylinder, first id, last id, where,
+  // the bank at &C000; all but L's own two sectors, which T reads last
+  al.label("segments");
+  const int l_index = (l.loader - 0x8000) / kSector;
+  const auto is_loader = [&](int b, int j) { return b == 2 && (j == l_index || j == l_index + 1); };
+  for (const int b : files_on_disk) {
+    const int first = first_sector(files_on_disk, b);
+    const int base = b == 5 ? 0x40 : b == 2 ? 0x80 : 0xC0;
+    for (int j = 0; j < 32;) {
+      if (is_loader(b, j)) {
+        ++j;
+        continue;
+      }
+      const int n = first + j;
+      const int track = 1 + n / 9;
+      int k = j;
+      while (k + 1 < 32 && 1 + (first + k + 1) / 9 == track && !is_loader(b, k + 1)) {
+        ++k;
+      }
+      al.b({track, n % 9 + 1, (first + k) % 9 + 1, base + 2 * j, b == 2 || b == 5 ? 0 : b});
+      j = k + 1;
+    }
+  }
+  al.b({0xFF});
+  al.label("last").bytes(last);
+  const auto loader = al.finish();
+  if (static_cast<int>(loader.size()) > kLoaderSize - 32) {
+    throw std::logic_error("the loader is too big for its sector");
+  }
 
-  // ---- S1, at 24576, from +3 BASIC ----
+  // ---- S1, at 24576, from +3 BASIC: the banks that are one value filled, then L into place ----
   Asm a1(kStage1);
   a1.b({0xF3});                                                                    // DI
-  // +3DOS in: ROM 2 and RAM 7, as the +3 manual pages them (BANKM, BANK678 kept in step)
-  a1.b({0x3A}).w(kBankM).b({0xCB, 0xA7, 0xF6, 0x07}).ld_bc(0x7FFD).b({0x32}).w(kBankM).out_c_a();
-  a1.b({0x3A}).w(kBank678).b({0xCB, 0xD7}).b({0x06, 0x1F}).b({0x32}).w(kBank678).out_c_a();
-  a1.b({0xFB});                                                                    // EI
-  // no RAM disk and no cache: they live in banks 1, 3, 4 and 6, which the game's banks go into
-  a1.b({0x11, 0x00, 0x00, 0x21, 0x00, 0x00}).call(kDosSet1346);                    // LD DE,0 : LD HL,0
-  // the table pointer lives in memory: +3DOS corrupts IX
-  a1.b({0x21}).addr("table").b({0x22}).addr("ptr");                                // LD HL,table : LD (ptr),HL
-  a1.label("next");
-  a1.b({0xDD, 0x2A}).addr("ptr");                                                  // LD IX,(ptr)
-  a1.b({0xDD, 0x7E, 0x00, 0xFE, 0xFF}).jr(0x28, "loaded");                         // LD A,(IX+0) : CP &FF : JR Z
-  // DOS_OPEN file 0, exclusive read, open (reading its +3DOS header): name at IX+5
-  a1.b({0xDD, 0xE5, 0xE1, 0x11, 0x05, 0x00, 0x19});                                // PUSH IX : POP HL : LD DE,5 : ADD HL,DE
-  a1.b({0x06, 0x00, 0x0E, 0x01, 0x16, 0x00, 0x1E, 0x01}).call(kDosOpen).jr(0x30, "fail");
-  // DOS_READ file 0: page (IX+0), address (IX+1), length (IX+3)
-  a1.b({0xDD, 0x2A}).addr("ptr");
-  a1.b({0x06, 0x00, 0xDD, 0x4E, 0x00, 0xDD, 0x6E, 0x01, 0xDD, 0x66, 0x02, 0xDD, 0x5E, 0x03, 0xDD, 0x56, 0x04});
-  a1.call(kDosRead).jr(0x30, "fail");
-  a1.b({0x06, 0x00}).call(kDosClose).jr(0x30, "fail");
-  // past this entry's name (to after its &FF)
-  a1.b({0x2A}).addr("ptr").b({0x11, 0x05, 0x00, 0x19});                            // LD HL,(ptr) : LD DE,5 : ADD HL,DE
-  a1.label("skip").b({0x7E, 0x23, 0xFE, 0xFF}).jr(0x20, "skip");                    // LD A,(HL) : INC HL : CP &FF : JR NZ
-  a1.b({0x22}).addr("ptr").jr(0x18, "next");                                       // LD (ptr),HL : JR next
-  a1.label("fail");
-  a1.ld_a(2).b({0xD3, 0xFE, 0xF3, 0x76});                                          // red border, DI, HALT
-  a1.label("loaded");
-  a1.b({0xF3});                                                                    // DI: +3DOS is done with
-  for (const auto& [bank, value] : fill_c000) {
-    a1.ld_bc(0x7FFD).ld_a(0x10 | bank).out_c_a().fill(0xC000, 0x4000, value);
-  }
-  if (fill_8000) {
-    a1.fill(0x8000, 0x4000, *fill_8000);
-  }
-  a1.all_ram(1).jp(0x0000);                                                        // banks 4,5,6,7; S2 at 0
-  a1.label("ptr").w(0);
-  a1.label("table");
-  for (const auto& ld : loads) {
-    const int length = ld.file == "S2" ? static_cast<int>(s2.size()) : 0x4000;
-    a1.b({ld.page, ld.address & 0xFF, ld.address >> 8, length & 0xFF, length >> 8});
-    for (const char c : ld.file) {
-      a1.b({c});
+  for (const int b : l.present) {
+    const auto v = blank(l.banks[static_cast<std::size_t>(b)]);
+    if (v && std::ranges::find(files_on_disk, b) == files_on_disk.end()) {
+      a1.ld_bc(0x7FFD).ld_a(0x10 | b).out_c_a().fill(0xC000, kBank, *v);
     }
-    a1.b({0xFF});
   }
-  a1.b({0xFF});
+  a1.b({0x21}).addr("loader").ld_de(l.loader).ld_bc(static_cast<int>(loader.size())).ldir();
+  a1.jp(l.loader);
+  a1.label("loader").bytes(loader);
   const auto s1 = a1.finish();
 
   // ---- DISK: show the captured screen, then CLEAR 24575 : LOAD "S1" CODE 24576 : RANDOMIZE USR 24576
@@ -388,18 +439,22 @@ std::vector<std::uint8_t> make_snapshot_disk(const Snapshot& s) {
   std::vector<std::uint8_t> basic{0x00, 0x0A, static_cast<std::uint8_t>(line.size() & 0xFF), static_cast<std::uint8_t>(line.size() >> 8)};
   basic.insert(basic.end(), line.begin(), line.end());
 
+  // the banks first (headerless, so each starts on a sector), then the rest
   std::vector<devices::plus3dos::File> files;
+  for (const int b : files_on_disk) {
+    files.push_back({bank_file(b), FileType::Code, l.banks[static_cast<std::size_t>(b)], 0, 0, false});
+  }
   files.push_back({"DISK", FileType::Basic, basic, 10, static_cast<std::uint16_t>(basic.size())});
   files.push_back({"SCREEN", FileType::Code, std::vector<std::uint8_t>(l.banks[5].begin(), l.banks[5].begin() + 6912), 16384, 32768});
   files.push_back({"S1", FileType::Code, s1, static_cast<std::uint16_t>(kStage1), 32768});
-  files.push_back({"S2", FileType::Code, s2, 0xC000, 32768});
-  for (const auto& ld : loads) {
-    if (ld.file.starts_with("BANK")) {
-      const int b = ld.file[4] - '0';
-      files.push_back({ld.file, FileType::Code, l.banks[static_cast<std::size_t>(b)], static_cast<std::uint16_t>(ld.address), 32768});
+  std::vector<devices::plus3dos::Placement> placements;
+  auto image = devices::plus3dos::make_disk(files, placements);
+  for (std::size_t i = 0; i < files_on_disk.size(); ++i) {
+    if (placements[i].first_sector != first_sector(files_on_disk, files_on_disk[i])) {
+      throw std::logic_error("the bank files are not where the loader expects them");
     }
   }
-  return devices::plus3dos::make_disk(files);
+  return image;
 }
 
 } // namespace vitrine::cores::zx

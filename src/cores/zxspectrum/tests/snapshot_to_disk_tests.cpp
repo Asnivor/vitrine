@@ -95,7 +95,7 @@ Booted boot(const std::vector<std::uint8_t>& image) {
   for (int i = 0; i < 3; ++i) {
     s.run_frame(enter);
   }
-  for (int i = 0; i < 1800; ++i) {  // the disk takes about 20 seconds
+  for (int i = 0; i < 2000; ++i) {  // a 128K game takes about 30 seconds
     s.run_frame(idle);
   }
   return b;
@@ -132,7 +132,6 @@ TEST_CASE("Snapshot to disk: a 48K game is restored on a +3", "[zx][snapshot-to-
   s.sp = 0x7F00;
   const auto plan = cores::zx::plan_snapshot_disk(s);
   REQUIRE(plan.possible);
-  CHECK(plan.stub_address < 0x7F00);
 
   const auto image = cores::zx::make_snapshot_disk(s);
   const auto report = devices::analyse_disk(devices::load_disk_image(image));
@@ -142,27 +141,33 @@ TEST_CASE("Snapshot to disk: a 48K game is restored on a +3", "[zx][snapshot-to-
     names.push_back(f.name);
   }
   std::ranges::sort(names);
-  CHECK(names == std::vector<std::string>{"BANK0", "BANK2", "BANK5", "DISK", "S1", "S2", "SCREEN"});
+  CHECK(names == std::vector<std::string>{"BANK0", "BANK2", "BANK5", "DISK", "S1", "SCREEN"});
 
   auto b = boot(image);
   check_registers(b, 0x7F00);
   CHECK(b.peek("RAM - BANK 0", 0x1234) == 0xE5);
-  CHECK(b.peek("RAM - BANK 2", 0x1234) == 0x00);  // filled, not loaded
+  CHECK(b.peek("RAM - BANK 2", 0x1234) == 0x00);
 }
 
-TEST_CASE("Snapshot to disk: a 128K game gets its banks and paging back", "[zx][snapshot-to-disk]") {
+TEST_CASE("Snapshot to disk: a 128K game gets every bank and its paging back", "[zx][snapshot-to-disk]") {
   auto s = base_snapshot();
   s.machine = Snapshot::Machine::K128;
+  // every bank in use: a different pattern in each, as a real 128K game's memory is
   for (std::size_t i = 0; i < 8; ++i) {
     s.banks[i] = bank();
+    for (std::size_t k = 0; k < 0x4000; ++k) {
+      (*s.banks[i])[k] = static_cast<std::uint8_t>((k * (i + 3) + i * 17) & 0xFF);
+    }
   }
-  s.banks[7] = bank(0x77);  // bank 7 in use (so bank 3 holds its image on the way)
-  s.banks[1] = bank(0x11);
+  std::fill(s.banks[5]->begin(), s.banks[5]->begin() + 0x1800, 0);       // a blank picture
+  std::fill(s.banks[5]->begin() + 0x1800, s.banks[5]->begin() + 0x1B00, 0x38);
+  std::fill(s.banks[2]->begin() + 0x0000, s.banks[2]->begin() + 0x0200, 0x00);  // where the game writes
+  std::fill(s.banks[2]->begin() + 0x2000, s.banks[2]->begin() + 0x2100, 0xAA);  // a run the loader can use
   const auto code = game_code();
   std::ranges::copy(code, s.banks[1]->begin());  // bank 1 paged at &C000
   s.port_7ffd = 0x11;                            // RAM 1, 48 BASIC ROM
   s.pc = 0xC000;
-  s.sp = 0xBF00;  // in bank 2: the stub goes into a run of bank 5
+  s.sp = 0xBF00;
   s.ay_registers = std::array<std::uint8_t, 16>{1, 2, 3, 4, 5, 6, 7, 0x38, 9, 10, 11, 12, 13, 14, 15, 0};
   const auto plan = cores::zx::plan_snapshot_disk(s);
   REQUIRE(plan.possible);
@@ -170,23 +175,32 @@ TEST_CASE("Snapshot to disk: a 128K game gets its banks and paging back", "[zx][
 
   auto b = boot(cores::zx::make_snapshot_disk(s));
   check_registers(b, 0xBF00);
-  CHECK(b.peek("RAM - BANK 7 (Shadow Screen)", 0x2000) == 0x77);
-  CHECK(b.peek("RAM - BANK 1", 0x2000) == 0x11);
-  CHECK(b.peek("RAM - BANK 3", 0x2000) == 0x00);  // put back after holding bank 7
-  CHECK(b.peek("RAM - BANK 6", 0x2000) == 0x00);  // and after holding bank 5
+  static constexpr const char* kNames[] = {"RAM - BANK 0", "RAM - BANK 1", "RAM - BANK 2", "RAM - BANK 3",
+                                           "RAM - BANK 4", "RAM - BANK 5 (Screen)", "RAM - BANK 6",
+                                           "RAM - BANK 7 (Shadow Screen)"};
+  for (std::size_t i = 0; i < 8; ++i) {
+    INFO("bank " << i);
+    int differ = 0;
+    for (int k = 0; k < 0x4000; ++k) {
+      differ += b.peek(kNames[i], k) != (*s.banks[i])[static_cast<std::size_t>(k)] ? 1 : 0;
+    }
+    // the game's own writes: its registers at &9000 (bank 2), its attributes (bank 5), the stack's
+    // last few bytes below SP (bank 2)
+    CHECK(differ <= (i == 5 ? 0x300 : i == 2 ? 40 : 0));
+  }
 }
 
-TEST_CASE("Snapshot to disk: a 128K game that uses bank 4 can't be done yet", "[zx][snapshot-to-disk]") {
+TEST_CASE("Snapshot to disk: a game caught in all-RAM paging can't be done", "[zx][snapshot-to-disk]") {
   auto s = base_snapshot();
-  s.machine = Snapshot::Machine::K128;
+  s.machine = Snapshot::Machine::Plus3;
   for (std::size_t i = 0; i < 8; ++i) {
     s.banks[i] = bank();
   }
-  (*s.banks[4])[100] = 1;
+  s.port_1ffd = 0x03;
   s.sp = 0x7F00;
   const auto plan = cores::zx::plan_snapshot_disk(s);
   CHECK_FALSE(plan.possible);
-  CHECK(std::ranges::any_of(plan.notes, [](const std::string& n) { return n.find("bank 4") != std::string::npos; }));
+  CHECK(std::ranges::any_of(plan.notes, [](const std::string& n) { return n.find("all-RAM") != std::string::npos; }));
   CHECK_THROWS(cores::zx::make_snapshot_disk(s));
 }
 

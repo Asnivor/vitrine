@@ -15,23 +15,24 @@ namespace vitrine::cores::zx {
 // running game, captured as a snapshot, put on a +3 disk that restores it. For tapes whose loaders
 // are their own (Speedlock, Alkatraz, headerless and turbo blocks).
 //
-// The disk: DISK (BASIC) shows the captured screen and loads S1, the first stage, at 24576. S1 pages
-// in +3DOS and reads each 16K bank of the game from its own file straight into that bank - all but
-// banks 5 and 7, which hold S1 itself and +3DOS's workspace: those go into the spare banks 6 and 3.
-// S1 then switches to the +3's all-RAM paging (banks 4, 5, 6, 7) and jumps to S2, which it read
-// into bank 4 and which now sits at address 0. S2 copies banks 5 and 7 into place, refills the spare
-// banks, restores the sound chip, the border and the registers, and jumps to a 23-byte stub written
-// into the game's own bank 5 (just below its stack where it can, where those bytes are disposable),
-// which sets the game's paging, loads SP and AF and returns into the game.
+// The disk: each 16K bank the game uses as a headerless file (so it starts on a sector), then DISK
+// (BASIC), SCREEN and S1. DISK shows the captured screen and runs S1, which fills the banks that are
+// one value throughout, copies L into two sectors of bank 2 and jumps to it. L drives the uPD765
+// itself (polled from uncontended bank 2, quick enough for the drive) and reads every bank into
+// place, paging each in at &C000, all but its own two sectors. It restores the AY, the border and
+// the registers that need no memory, puts T into a run of one value in bank 2, and jumps to it. T
+// reads L's two sectors back, sets the game's paging, and jumps to eight bytes just below the
+// game's SP (free memory by the Z80's own rules), which wipe T back to its one value, pop BC, DE,
+// HL and AF, and return into the game.
 //
-// So the game must leave banks 3, 4 and 6 unused (each one value throughout): every 48K game does;
-// many 128K games do. A 48K game runs in the +3's 48K mode (ROM 3, paging locked).
+// So any 48K or 128K game can be restored, as long as bank 2 has a run of one value long enough
+// for T (about 100 bytes). A 48K game runs in the +3's 48K mode (ROM 3, paging locked).
 
 struct SnapshotDiskPlan {
   bool possible = false;
   std::vector<std::string> notes;  // what was found, and why it can't be done if it can't
   bool is_128 = false;
-  int stub_address = 0;            // where the stub went
+  int stub_address = 0;            // where T went
   std::vector<std::string> files;  // the disk's files, in the order they load
   std::string listing;             // DISK's one line
 };
