@@ -717,3 +717,26 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   color: #e8ecf3;
 }
 .movie-badge.recording { border-color: #ff6b6b; color: #ffb3b3; }
+
+/* ---- drive light (HUD) ----------------------------------------------------------------------- */
+
+.drive-light {
+  position: absolute;
+  right: 18dp;
+  bottom: 52dp;  /* above the input display */
+  padding: 6dp 12dp 6dp 10dp;
+  border-radius: 10dp;
+  background-color: #0b0e14c8;
+  border: 1dp #283044;
+  font-size: 12dp;
+  font-weight: 600;
+  color: #e8ecf3;
+}
+.drive-light .led {
+  display: inline-block;
+  width: 8dp;
+  height: 8dp;
+  margin-right: 7dp;
+  border-radius: 4dp;
+  background-color: #5fdf7f;
+}

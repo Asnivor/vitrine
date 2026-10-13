@@ -15,5 +15,6 @@
   <div class="info" data-if="info != ''">{{ info }}</div>
   <div class="movie-badge" data-if="movie_badge != ''" data-class-recording="movie_recording">{{ movie_badge }}</div>
   <div class="input-display" data-if="input_text != ''">{{ input_text }}</div>
+  <div class="drive-light" data-if="drive_light != ''"><span class="led"/>{{ drive_light }}</div>
 </body>
 </rml>

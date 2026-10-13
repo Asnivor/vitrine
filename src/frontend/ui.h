@@ -102,6 +102,8 @@ public:
   void notify(const std::string& text);
   // The optional readout in the corner (FPS, frame counter). Empty hides it.
   void set_info(const std::string& text);
+  // The activity light ("Tape", "Disk"). Empty hides it.
+  void set_drive_light(const std::string& label);
   // The input display: the controls currently pressed. Empty hides it.
   void set_input_display(const std::string& text);
 

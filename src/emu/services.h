@@ -20,6 +20,7 @@ enum class ServiceId : std::uint32_t {
   Debuggable = 2,
   MediaBay = 3,
   TapeDeck = 4,
+  DriveLight = 5,
 };
 
 // ---- Memory domains ---------------------------------------------------------------------------
@@ -122,6 +123,17 @@ public:
   virtual void eject(std::size_t slot) = 0;
   // The inserted image's name, if any.
   [[nodiscard]] virtual std::optional<std::string> inserted(std::size_t slot) const = 0;
+};
+
+// ---- Drive light ----------------------------------------------------------------------------
+
+// An activity light (BizHawk's IDriveLight): the tape playing, a disk drive busy.
+class DriveLight {
+public:
+  static constexpr ServiceId kId = ServiceId::DriveLight;
+  virtual ~DriveLight() = default;
+  [[nodiscard]] virtual bool light_on() const = 0;
+  [[nodiscard]] virtual std::string light_label() const = 0;  // "Tape", "Disk"
 };
 
 // ---- Tape deck ------------------------------------------------------------------------------

@@ -117,6 +117,7 @@ const emu::SettingsSchema& view_schema() {
     s.add_bool("show_frame_counter", "Show frame counter", "The number of frames since the machine started.", false);
     s.add_bool("show_lag_counter", "Show lag counter", "Frames in which the machine did not read its input.", false);
     s.add_bool("show_input", "Show input display", "The controls being pressed, in the bottom-right corner.", false);
+    s.add_bool("drive_light", "Show drive light", "A light while the tape plays or a disk drive is busy.", true);
     s.add_bool("show_messages", "Show messages", "Short notices such as \"Saved to slot 3\".", true);
     return s;
   }();
@@ -489,6 +490,10 @@ int App::run() {
     }
     step_emulation();
     update_movie();
+    {
+      const auto* light = session_ ? session_->core().service<emu::DriveLight>() : nullptr;
+      ui_->set_drive_light(light != nullptr && light->light_on() && view_settings_.get_bool("drive_light") ? light->light_label() : "");
+    }
     update_info();
     ui_->update();
     render();

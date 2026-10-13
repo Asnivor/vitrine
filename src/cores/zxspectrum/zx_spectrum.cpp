@@ -160,7 +160,12 @@ private:
   zx::SpectrumBase& m_;
 };
 
-class ZxSpectrum final : public Core, private MemoryDomains, private Debuggable, private MediaBay, private TapeDeckStatus {
+class ZxSpectrum final : public Core,
+                         private MemoryDomains,
+                         private Debuggable,
+                         private MediaBay,
+                         private TapeDeckStatus,
+                         private DriveLight {
 public:
   explicit ZxSpectrum(const CoreCreateParams& params) : controller_def_(make_controller(params.sync_settings)) {
     const auto& sync = params.sync_settings;
@@ -295,6 +300,7 @@ protected:
     case ServiceId::Debuggable: return static_cast<Debuggable*>(this);
     case ServiceId::MediaBay: return static_cast<MediaBay*>(this);
     case ServiceId::TapeDeck: return static_cast<TapeDeckStatus*>(this);
+    case ServiceId::DriveLight: return static_cast<DriveLight*>(this);
     }
     return nullptr;
   }
@@ -515,6 +521,17 @@ private:
       return snapshot_name_;
     }
     return slot == 0 ? tape_name_ : slot == 1 && has_disk_ ? disk_name_ : std::nullopt;
+  }
+
+  // ---- DriveLight ----
+
+  [[nodiscard]] bool light_on() const override {
+    auto* disk = machine_->disk();
+    return machine_->tape().playing() || (disk != nullptr && disk->drive_light());
+  }
+  [[nodiscard]] std::string light_label() const override {
+    auto* disk = machine_->disk();
+    return disk != nullptr && disk->drive_light() ? "Disk" : "Tape";
   }
 
   // ---- TapeDeckStatus ----

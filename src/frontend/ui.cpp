@@ -84,6 +84,7 @@ struct Ui::Impl {
   bool movie_active = false;
   bool video_active = false;
   Rml::String movie_badge;
+  Rml::String drive_light;
   bool movie_recording = false;
   Uint64 toast_until = 0;
   Rml::DataModelHandle overlay_model;
@@ -258,6 +259,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       s.callbacks.open_menu();
     });
     ctor.Bind("movie_badge", &s.movie_badge);
+    ctor.Bind("drive_light", &s.drive_light);
     ctor.Bind("movie_recording", &s.movie_recording);
     s.hud_model = ctor.GetModelHandle();
   }
@@ -350,6 +352,14 @@ void Ui::set_video_active(bool active) {
   if (s.video_active != active) {
     s.video_active = active;
     s.overlay_model.DirtyVariable("video_active");
+  }
+}
+
+void Ui::set_drive_light(const std::string& label) {
+  auto& s = *impl_;
+  if (s.drive_light != label) {
+    s.drive_light = label;
+    s.hud_model.DirtyVariable("drive_light");
   }
 }
 
