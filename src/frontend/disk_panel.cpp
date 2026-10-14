@@ -172,6 +172,11 @@ DiskPanel::DiskPanel(Rml::Context* context, const std::filesystem::path& ui_dir,
       s.select(args[0].Get<int>());
     }
   });
+  ctor.BindEventCallback("reset", [&s](Rml::DataModelHandle, Rml::Event&, Args) {
+    if (s.callbacks.reset) {
+      s.callbacks.reset();
+    }
+  });
   ctor.BindEventCallback("close", [&s](Rml::DataModelHandle, Rml::Event&, Args) {
     if (s.callbacks.close) {
       s.callbacks.close();
@@ -270,6 +275,8 @@ void DiskPanel::show(Placement placement, float offset_px) {
 void DiskPanel::hide() { impl_->document->Hide(); }
 
 bool DiskPanel::visible() const { return impl_->document->IsVisible(); }
+
+Rml::Element* DiskPanel::window() const { return impl_->document->GetElementById("disk-window"); }
 
 void DiskPanel::raise() { impl_->document->PullToFront(); }
 

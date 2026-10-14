@@ -125,6 +125,13 @@ private:
   void update_keyboard();
   void update_tape_panel();
   void update_disk_panel();
+  void toggle_tape_panel();
+  void toggle_disk_panel();
+  void close_window(const std::string& id);
+  void set_window_place(const std::string& id, std::optional<std::pair<float, float>> place);
+  [[nodiscard]] std::optional<std::pair<float, float>> window_place(const std::string& id);
+  std::map<std::string, std::pair<float, float>> window_places_;  // where floating windows were left
+  bool window_places_loaded_ = false;
   void open_tape_disk_tool();
   void save_tape_disk(bool insert);
   void capture_tape_disk();

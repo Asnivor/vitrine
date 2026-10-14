@@ -7,13 +7,17 @@
 </head>
 <!-- The disk information panel (frontend/disk_panel): read-only. Shares the tape panel's look. -->
 <body id="disk-panel" data-model="disk">
-  <div data-attr-class="'tape-dock ' + placement" data-style-margin-left="placement == 'left' ? offset : '0px'"
+  <div id="disk-window" data-attr-class="'tape-dock ' + placement" data-style-margin-left="placement == 'left' ? offset : '0px'"
        data-style-margin-right="placement == 'right' ? offset : '0px'">
+    <!-- floating: drag it by its title; the ↺ puts it back in the automatic stack -->
+    <handle class="win-grip-over" data-if="placement == 'floating'" move_target="#disk-window"/>
     <div class="tape-top">
       <div class="tape-head">
         <div class="tape-kicker">Disk</div>
         <div class="tape-name">{{ has_disk ? name : 'No disk in' }}</div>
       </div>
+      <div class="tape-close" data-if="placement == 'floating'" title="Back to the automatic place"
+           data-event-click="reset()">↺</div>
       <div class="tape-close" data-event-click="close()">×</div>
     </div>
     <div class="tape-empty" data-if="!has_disk">Insert a disk from Media to see its tracks, catalogue and protection here.</div>

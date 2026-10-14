@@ -986,10 +986,15 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   background-color: #0b0e14b0;
   border: 1dp #283044;
 }
+/* The HUD lets clicks through (#hud), except to what is meant for them. pointer-events is inherited,
+   so each of these turns it back on. */
+.osk, .art-window, .cassette, .disk { pointer-events: auto; }
+.cassette, .disk { cursor: pointer; }
 /* placement: View > On-screen keyboard position; the app scales a side keyboard to fit */
 .osk.bottom { bottom: 18dp; left: 0; right: 0; margin: 0 auto; transform-origin: 50% 100%; }
 .osk.right { right: 12dp; top: 50%; transform-origin: 100% 50%; }
 .osk.left { left: 12dp; top: 50%; transform-origin: 0% 50%; }
+.osk.floating { left: 0; top: 0; transform-origin: 0 0; }  /* placed by the layout (Ui::place_windows) */
 .osk-art {  /* the game's box art, over the keys: a click enlarges it (the picture viewer) */
   display: block;
   cursor: pointer;
@@ -1318,3 +1323,19 @@ body .dropdown-sheet {
 .td-line { font-size: 12dp; color: #dfe5ef; white-space: pre-wrap; }
 .td-actions { display: flex; margin-top: 14dp; }
 .td-actions .button { margin-right: 8dp; }
+
+/* ---- floating windows (Ui::place_windows; dragged by their bar, an RmlUi <handle>) ---------------- */
+
+.win-bar { display: flex; align-items: center; margin: -2dp 0 6dp 0; }
+.win-grip {
+  flex: 1; cursor: move; font-size: 11dp; font-weight: 600; color: #5b8cff; padding: 4dp 2dp;
+}
+.win-btn { width: 24dp; text-align: center; font-size: 15dp; color: #6f7a90; cursor: pointer; border-radius: 4dp; }
+.win-btn:hover { color: #e8ecf3; background-color: #1d2333; }
+/* a panel's title row, made the grip when it floats (its buttons stay clear at the right) */
+.win-grip-over { position: absolute; left: 0; top: 0; right: 70dp; height: 44dp; cursor: move; }
+.art-window {
+  position: absolute; width: 240dp; box-sizing: border-box; padding: 8dp 10dp 10dp 10dp;
+  border-radius: 10dp; background-color: #0e1118e6; border: 1dp #283044;
+}
+.art-image { display: block; width: 100%; border-radius: 6dp; cursor: pointer; }

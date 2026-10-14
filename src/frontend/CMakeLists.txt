@@ -38,6 +38,8 @@ add_executable(vitrine
   picture_viewer.h
   viewer_frame.cpp
   viewer_frame.h
+  window_layout.cpp
+  window_layout.h
   media_screen.h
   presenter.cpp
   presenter.h

@@ -120,6 +120,11 @@ TapePanel::TapePanel(Rml::Context* context, const std::filesystem::path& ui_dir,
       s.callbacks.make_disk();
     }
   });
+  ctor.BindEventCallback("reset", [&s](Rml::DataModelHandle, Rml::Event&, Args) {
+    if (s.callbacks.reset) {
+      s.callbacks.reset();
+    }
+  });
   ctor.BindEventCallback("close", [&s](Rml::DataModelHandle, Rml::Event&, Args) {
     if (s.callbacks.close) {
       s.callbacks.close();
@@ -220,6 +225,8 @@ void TapePanel::show(Placement placement) {
 void TapePanel::hide() { impl_->document->Hide(); }
 
 bool TapePanel::visible() const { return impl_->document->IsVisible(); }
+
+Rml::Element* TapePanel::window() const { return impl_->document->GetElementById("tape-window"); }
 
 void TapePanel::raise() { impl_->document->PullToFront(); }
 

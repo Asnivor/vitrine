@@ -8,12 +8,16 @@
 <!-- The tape transport panel (frontend/tape_panel): docked beside the picture or floating, open while
      the machine runs. Programs and their blocks; a click winds the tape there. -->
 <body id="tape-panel" data-model="tape">
-  <div data-attr-class="'tape-dock ' + placement">
+  <div id="tape-window" data-attr-class="'tape-dock ' + placement">
+    <!-- floating: drag it by its title; the ↺ puts it back in the automatic stack -->
+    <handle class="win-grip-over" data-if="placement == 'floating'" move_target="#tape-window"/>
     <div class="tape-top">
       <div class="tape-head">
         <div class="tape-kicker">Tape</div>
         <div class="tape-name">{{ has_tape ? name : 'No tape in' }}</div>
       </div>
+      <div class="tape-close" data-if="placement == 'floating'" title="Back to the automatic place"
+           data-event-click="reset()">↺</div>
       <div class="tape-close" data-event-click="close()">×</div>
     </div>
     <div class="tape-state" data-if="has_tape">

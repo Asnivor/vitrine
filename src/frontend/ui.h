@@ -53,6 +53,12 @@ public:
     std::function<void()> toggle_debug;
     std::function<void()> open_box_art;   // the box art was clicked: show it big
     std::function<void()> viewer_closed;  // the picture viewer closed
+    // A floating window ("tape", "disk", "keyboard", "art") was dragged to a place (fractions of the
+    // free area), or sent back to the automatic stack (nullopt); or its close button was clicked.
+    std::function<void(const std::string& id, std::optional<std::pair<float, float>> place)> window_moved;
+    std::function<void(const std::string& id)> window_closed;
+    std::function<void()> toggle_tape_panel;  // the datacorder in the HUD was clicked
+    std::function<void()> toggle_disk_panel;  // the disk in the HUD was clicked
     SettingsScreen::Callbacks settings;
     StatesScreen::Callbacks states;
     MediaScreen::Callbacks media;
@@ -139,12 +145,19 @@ public:
   void set_bezel_text(const std::vector<BezelText>& text);
   // Box art over the on-screen keyboard (empty hides it).
   void set_box_art(const std::filesystem::path& image);
+  // Where the box art goes: "keyboard" (over the keys), "floating" (a window of its own) or "off".
+  void set_box_art_placement(const std::string& where);
+  // The floating windows (window_layout.h): which float, and where the user left each (fractions of
+  // the free area; nullopt: stacked automatically). The strips docked panels take at the window's
+  // sides, which floating windows keep out of.
+  void set_floating(const std::string& id, bool floating, std::optional<std::pair<float, float>> place);
+  void set_dock_strips(float left_px, float right_px);
   // The on-screen keyboard: the machine's keys (empty hides it), which are down, and what a click
   // on a key does (its control name).
   void set_keyboard(const std::vector<emu::KeyboardRow>& rows, const emu::KeyboardStyle& style = {});
   void set_keyboard_down(const std::function<bool(const std::string& control)>& down);
   void on_keyboard_click(std::function<void(const std::string& control)> click);
-  // Where it sits ("right", "left", "bottom") and how much it is scaled to fit there.
+  // Where it sits ("right", "left", "bottom", "floating") and how much it is scaled to fit there.
   // `offset_px`: how far in from its edge (beside a panel docked on the same side).
   void set_keyboard_placement(const std::string& side, float scale, float offset_px = 0);
   // The keyboard panel's width at scale 1 (dp), for the current layout.
@@ -159,6 +172,7 @@ public:
 
 private:
   void place_dropdowns();
+  void place_windows();
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };

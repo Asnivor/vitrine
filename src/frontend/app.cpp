@@ -214,8 +214,13 @@ const emu::SettingsSchema& view_schema() {
                false);
     s.add_enum("keyboard_position", "On-screen keyboard position",
                "Right or left: beside the picture, scaled to fit the space there (widescreen windows). Bottom: "
-               "under the picture, over its lower part.",
-               "right", {{"right", "Right"}, {"left", "Left"}, {"bottom", "Bottom"}});
+               "under the picture, over its lower part. Floating: a window of its own, which stacks with the other "
+               "floating windows and can be dragged by its bar.",
+               "right", {{"right", "Right"}, {"left", "Left"}, {"bottom", "Bottom"}, {"floating", "Floating"}});
+    s.add_enum("box_art", "Box art",
+               "The game's box art (from Spectrum Computing, where it has one): over the on-screen keyboard, or in "
+               "a floating window of its own. Click it to see it big.",
+               "keyboard", {{"keyboard", "With the keyboard"}, {"floating", "Floating"}, {"off", "Off"}});
     s.add_bool("show_messages", "Show messages", "Short notices such as \"Saved to slot 3\".", true);
     return s;
   }();
@@ -434,6 +439,12 @@ App::App(Options options)
                                    }
                                    resume_after_viewer_ = false;
                                  },
+                                 [this](const std::string& id, std::optional<std::pair<float, float>> place) {
+                                   set_window_place(id, place);
+                                 },
+                                 [this](const std::string& id) { close_window(id); },
+                                 [this] { toggle_tape_panel(); },
+                                 [this] { toggle_disk_panel(); },
                                  SettingsScreen::Callbacks{
                                      [this](const std::string& page, const emu::SettingsValues& values) {
                                        if (page == "core" && session_) {
@@ -528,22 +539,12 @@ App::App(Options options)
                                      },
                                      [this](const std::string& action) { tape_action(action, false); },
                                      [this] { open_tape_disk_tool(); },
-                                     [this] {
-                                       const auto& now = view_settings_.get_string("tape_panel");
-                                       if (now != "off") {
-                                         tape_panel_last_ = now;
-                                       }
-                                       view_settings_.set("tape_panel", std::string("off"));
-                                     },
+                                     [this] { close_window("tape"); },
+                                     [this] { set_window_place("tape", std::nullopt); },
                                  },
                                  DiskPanel::Callbacks{
-                                     [this] {
-                                       const auto& now = view_settings_.get_string("disk_panel");
-                                       if (now != "off") {
-                                         disk_panel_last_ = now;
-                                       }
-                                       view_settings_.set("disk_panel", std::string("off"));
-                                     },
+                                     [this] { close_window("disk"); },
+                                     [this] { set_window_place("disk", std::nullopt); },
                                  },
                                  TapeDiskTool::Callbacks{
                                      [this](bool insert) { save_tape_disk(insert); },
@@ -780,23 +781,77 @@ void App::handle_event(SDL_Event& event) {
   ui_->process_event(event);
 }
 
+// Shift+F7, or a click on the datacorder: the tape panel off, or back where it was.
+void App::toggle_tape_panel() {
+  const auto& now = view_settings_.get_string("tape_panel");
+  if (now != "off") {
+    tape_panel_last_ = now;
+  }
+  view_settings_.set("tape_panel", now == "off" ? tape_panel_last_ : std::string("off"));
+}
+
+// Shift+F5, or a click on the disk: likewise the disk panel.
+void App::toggle_disk_panel() {
+  const auto& now = view_settings_.get_string("disk_panel");
+  if (now != "off") {
+    disk_panel_last_ = now;
+  }
+  view_settings_.set("disk_panel", now == "off" ? disk_panel_last_ : std::string("off"));
+}
+
+// A floating window's close button.
+void App::close_window(const std::string& id) {
+  if (id == "tape" || id == "disk") {
+    const auto key = id + "_panel";
+    const auto& now = view_settings_.get_string(key);
+    if (now != "off") {
+      (id == "tape" ? tape_panel_last_ : disk_panel_last_) = now;
+    }
+    view_settings_.set(key, std::string("off"));
+  } else if (id == "keyboard") {
+    view_settings_.set("keyboard", false);
+  } else if (id == "art") {
+    view_settings_.set("box_art", std::string("off"));
+  }
+}
+
+// Where the user left a floating window (fractions of the free area; nullopt: back in the stack),
+// kept in the config as "windows/<id>".
+void App::set_window_place(const std::string& id, std::optional<std::pair<float, float>> place) {
+  if (place) {
+    window_places_[id] = *place;
+    config_.set_string("windows/" + id, std::to_string(place->first) + "," + std::to_string(place->second));
+  } else {
+    window_places_.erase(id);
+    config_.set_string("windows/" + id, "");
+  }
+}
+
+std::optional<std::pair<float, float>> App::window_place(const std::string& id) {
+  if (!window_places_loaded_) {
+    window_places_loaded_ = true;
+    for (const auto* w : {"tape", "disk", "keyboard", "art"}) {
+      const auto text = config_.get_string(std::string("windows/") + w, "");
+      float x = 0;
+      float y = 0;
+      if (std::sscanf(text.c_str(), "%f,%f", &x, &y) == 2) {
+        window_places_[w] = {x, y};
+      }
+    }
+  }
+  const auto it = window_places_.find(id);
+  return it == window_places_.end() ? std::nullopt : std::optional(it->second);
+}
+
 void App::handle_hotkeys() {
   if (hotkeys_.pressed(Hotkey::ToggleKeyboard)) {
     view_settings_.set("keyboard", !view_settings_.get_bool("keyboard"));
   }
   if (hotkeys_.pressed(Hotkey::ToggleDiskPanel)) {
-    const auto& now = view_settings_.get_string("disk_panel");
-    if (now != "off") {
-      disk_panel_last_ = now;
-    }
-    view_settings_.set("disk_panel", now == "off" ? disk_panel_last_ : std::string("off"));
+    toggle_disk_panel();
   }
   if (hotkeys_.pressed(Hotkey::ToggleTapePanel)) {
-    const auto& now = view_settings_.get_string("tape_panel");
-    if (now != "off") {
-      tape_panel_last_ = now;
-    }
-    view_settings_.set("tape_panel", now == "off" ? tape_panel_last_ : std::string("off"));
+    toggle_tape_panel();
   }
   if (hotkeys_.pressed(Hotkey::DebugTools)) {
     debug_->set_visible(!debug_->visible());
@@ -1554,6 +1609,7 @@ void App::update_tape_panel() {
     panel.set_tape(name, deck->loaded() ? deck->block_details() : std::vector<emu::TapeDeckStatus::Block>{});
   }
   panel.set_position(deck->current_block(), deck->playing(), deck->position_seconds(), deck->length_seconds());
+  ui_->set_floating("tape", where == "floating", window_place("tape"));
   panel.show(where == "left" ? TapePanel::Placement::Left : where == "right" ? TapePanel::Placement::Right
                                                                              : TapePanel::Placement::Floating);
 }
@@ -1791,6 +1847,7 @@ void App::update_disk_panel() {
   }
   panel.set_disk(info->disk_report(0));
   panel.set_live(info->disk_live(0));
+  ui_->set_floating("disk", where == "floating", window_place("disk"));
   // beside a tape panel docked on the same side
   const float dp = std::max(SDL_GetWindowDisplayScale(window_), 0.5f);
   const float offset = tape_panel_docked_ != 0 && tape_panel_docked_ == disk_panel_docked_ ? TapePanel::kWidthDp * dp : 0.0f;
@@ -1815,11 +1872,15 @@ void App::update_keyboard() {
       (disk_panel_docked_ < 0 ? panel_left : panel_right) += static_cast<int>(DiskPanel::kWidthDp * dp);
     }
   }
+  ui_->set_dock_strips(static_cast<float>(panel_left), static_cast<float>(panel_right));
+  ui_->set_box_art_placement(view_settings_.get_string("box_art"));
+  ui_->set_floating("art", view_settings_.get_string("box_art") == "floating", window_place("art"));
   if (!show) {
     keyboard_layout_.clear();
     keyboard_keys_.clear();
     presenter_->set_reserved(panel_left, panel_right);
     ui_->set_keyboard({});
+    ui_->set_floating("keyboard", false, std::nullopt);
     return;
   }
   keyboard_layout_ = osk->keyboard_layout();
@@ -1838,7 +1899,12 @@ void App::update_keyboard() {
     const float dp = std::max(SDL_GetWindowDisplayScale(window_), 0.5f);
     const float keyboard = ui_->keyboard_width_dp() * dp;
     const float margins = 2.0f * kMarginDp * dp;
-    if (side != "bottom" && w > 0 && h > 0) {
+    if (side == "floating") {
+      // a window of its own over the picture, as big as fits comfortably
+      if (w > 0) {
+        scale = std::clamp(static_cast<float>(w) * 0.55f / keyboard, 0.4f, 1.0f);
+      }
+    } else if (side != "bottom" && w > 0 && h > 0) {
       const auto video = session_->core().video();
       (void)video;
       presenter_->set_bezel(bezel_model(), true, bezel_fit());
@@ -1858,6 +1924,7 @@ void App::update_keyboard() {
     }
     presenter_->set_reserved(panel_left + (side == "left" ? reserve : 0), panel_right + (side == "right" ? reserve : 0));
     ui_->set_keyboard_placement(side, scale, static_cast<float>(side == "left" ? panel_left : side == "right" ? panel_right : 0));
+    ui_->set_floating("keyboard", side == "floating", window_place("keyboard"));
   }
   const auto buttons = session_->controller().buttons();
   const auto& frame = input_chain_.current();

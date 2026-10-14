@@ -12,6 +12,7 @@
 
 namespace Rml {
 class Context;
+class Element;
 }
 
 namespace vitrine::frontend {
@@ -24,6 +25,7 @@ class DiskPanel {
 public:
   struct Callbacks {
     std::function<void()> close;
+    std::function<void()> reset;  // floating: back to the automatic place
   };
   enum class Placement { Left, Right, Floating };
 
@@ -39,6 +41,8 @@ public:
   void show(Placement placement, float offset_px = 0);
   void hide();
   [[nodiscard]] bool visible() const;
+  // Its window (what the floating layout places).
+  [[nodiscard]] Rml::Element* window() const;
   void raise();
   static constexpr float kWidthDp = 330.0f;
 

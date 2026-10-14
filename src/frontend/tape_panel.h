@@ -13,6 +13,7 @@
 
 namespace Rml {
 class Context;
+class Element;
 class ElementDocument;
 }
 
@@ -29,6 +30,7 @@ public:
     std::function<void(const std::string& action)> transport;  // play, stop, rewind
     std::function<void()> make_disk;  // the tape-to-+3-disk tool
     std::function<void()> close;
+    std::function<void()> reset;  // floating: back to the automatic place
   };
   enum class Placement { Left, Right, Floating };
 
@@ -44,6 +46,8 @@ public:
   void show(Placement placement);
   void hide();
   [[nodiscard]] bool visible() const;
+  // Its window (what the floating layout places).
+  [[nodiscard]] Rml::Element* window() const;
   // In front of the HUD (the keyboard, the box art); the menu bar and the viewer go in front of it.
   void raise();
   // Its width when docked, in dp (the picture makes room for it).

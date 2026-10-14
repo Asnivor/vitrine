@@ -3,6 +3,8 @@
 
 #include "frontend/ui.h"
 
+#include "frontend/window_layout.h"
+
 #include "common/version.h"
 #include "cores/registry.h"
 
@@ -167,6 +169,19 @@ struct Ui::Impl {
   bool disk_busy = false;
   Rml::String disk_width;     // the scan's width at the widget's height (RmlUi won't size around an image)
   Rml::String box_art;
+  bool art_with_keyboard = true;
+  bool art_floating = false;
+  float osk_scale = 1.0f;
+  // the floating windows: which float, where the user left them, and the one being dragged
+  struct Floating {
+    bool floating = false;
+    std::optional<std::pair<float, float>> place;
+    Rml::String left, top;  // as last set
+  };
+  std::map<std::string, Floating> windows;
+  float strip_left = 0, strip_right = 0;
+  std::string dragging;
+  std::unique_ptr<Rml::EventListener> drag_listener;
   bool movie_recording = false;
   Uint64 toast_until = 0;
   Rml::DataModelHandle overlay_model;
@@ -369,6 +384,32 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
         s.callbacks.open_box_art();
       }
     });
+    ctor.Bind("art_with_keyboard", &s.art_with_keyboard);
+    ctor.Bind("art_floating", &s.art_floating);
+    ctor.BindEventCallback("window_reset", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      if (!args.empty()) {
+        const auto id = args[0].Get<Rml::String>();
+        s.windows[id].place.reset();
+        if (s.callbacks.window_moved) {
+          s.callbacks.window_moved(id, std::nullopt);
+        }
+      }
+    });
+    ctor.BindEventCallback("window_close", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      if (!args.empty() && s.callbacks.window_closed) {
+        s.callbacks.window_closed(args[0].Get<Rml::String>());
+      }
+    });
+    ctor.BindEventCallback("toggle_tape", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      if (s.callbacks.toggle_tape_panel) {
+        s.callbacks.toggle_tape_panel();
+      }
+    });
+    ctor.BindEventCallback("toggle_disk", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      if (s.callbacks.toggle_disk_panel) {
+        s.callbacks.toggle_disk_panel();
+      }
+    });
     ctor.Bind("movie_badge", &s.movie_badge);
     ctor.Bind("drive_light", &s.drive_light);
     if (auto legend = ctor.RegisterStruct<OskLegend>()) {
@@ -464,6 +505,48 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     }
   });
 
+  // Dragging a floating window by its bar (an RmlUi <handle>, which moves its move_target): while it
+  // is held the layout leaves it alone; let go, it stays there.
+  struct DragListener final : Rml::EventListener {
+    Impl& s;
+    explicit DragListener(Impl& impl) : s(impl) {}
+    void ProcessEvent(Rml::Event& event) override {
+      auto* handle = event.GetTargetElement();
+      const auto target = handle != nullptr ? handle->GetAttribute<Rml::String>("move_target", "") : Rml::String();
+      static const std::map<Rml::String, std::string> kIds{
+          {"#tape-window", "tape"}, {"#disk-window", "disk"}, {"#osk-window", "keyboard"}, {"#art-window", "art"}};
+      const auto id = kIds.find(target);
+      if (id == kIds.end()) {
+        return;
+      }
+      if (event.GetId() == Rml::EventId::Dragstart) {
+        s.dragging = id->second;
+        return;
+      }
+      s.dragging.clear();
+      auto* moved = handle->GetOwnerDocument()->GetElementById(target.substr(1));
+      if (moved == nullptr) {
+        return;
+      }
+      const auto dims = s.context->GetDimensions();
+      const float dp = s.context->GetDensityIndependentPixelRatio();
+      const WindowArea area{s.strip_left, 56.0f * dp, static_cast<float>(dims.x) - s.strip_right,
+                            static_cast<float>(dims.y) - 8.0f * dp};
+      const float scale = id->second == "keyboard" ? s.osk_scale : 1.0f;
+      const auto place = to_fraction({moved->GetAbsoluteLeft(), moved->GetAbsoluteTop()},
+                                     moved->GetOffsetWidth() * scale, moved->GetOffsetHeight() * scale, area);
+      auto& w = s.windows[id->second];
+      w.place = place;
+      w.left.clear();  // placed again from the fraction next frame
+      if (s.callbacks.window_moved) {
+        s.callbacks.window_moved(id->second, place);
+      }
+    }
+  };
+  s.drag_listener = std::make_unique<DragListener>(s);
+  s.context->GetRootElement()->AddEventListener(Rml::EventId::Dragstart, s.drag_listener.get());
+  s.context->GetRootElement()->AddEventListener(Rml::EventId::Dragend, s.drag_listener.get());
+
   show(Screen::Launcher);
 }
 
@@ -492,10 +575,20 @@ void Ui::update() {
     }
   }
   if (s.tape->visible()) {
-    s.tape->raise();  // over the HUD; the menu bar and the viewer follow, in front of it
+    s.tape->raise();  // over the HUD; the menus, the tool and the viewer follow, in front of it
   }
   if (s.disk->visible()) {
     s.disk->raise();
+  }
+  place_windows();
+  // the paused screens (the menus' dropdowns and what they open) in front of the panels
+  if (s.overlay->IsVisible()) {
+    s.overlay->PullToFront();
+  }
+  for (auto* doc : {s.settings->document(), s.states->document(), s.media->document()}) {
+    if (doc != nullptr && doc->IsVisible()) {
+      doc->PullToFront();
+    }
   }
   if (s.tape_disk->is_open()) {
     s.tape_disk->raise();  // a window over the panels
@@ -593,6 +686,121 @@ void Ui::set_box_art(const std::filesystem::path& image) {
   if (s.box_art != src) {
     s.box_art = src;
     s.hud_model.DirtyVariable("box_art");
+  }
+}
+
+void Ui::set_box_art_placement(const std::string& where) {
+  auto& s = *impl_;
+  const bool with_keyboard = where == "keyboard";
+  const bool floating = where == "floating";
+  if (s.art_with_keyboard != with_keyboard || s.art_floating != floating) {
+    s.art_with_keyboard = with_keyboard;
+    s.art_floating = floating;
+    s.hud_model.DirtyVariable("art_with_keyboard");
+    s.hud_model.DirtyVariable("art_floating");
+  }
+  s.windows["art"].floating = floating;
+}
+
+void Ui::set_floating(const std::string& id, bool floating, std::optional<std::pair<float, float>> place) {
+  auto& w = impl_->windows[id];
+  w.floating = floating;
+  if (impl_->dragging != id) {
+    w.place = place;
+  }
+}
+
+void Ui::set_dock_strips(float left_px, float right_px) {
+  impl_->strip_left = left_px;
+  impl_->strip_right = right_px;
+}
+
+// The floating windows' places (window_layout.h), each frame: they stack clear of each other and of
+// a docked keyboard, except where the user has dragged one.
+void Ui::place_windows() {
+  auto& s = *impl_;
+  const auto dims = s.context->GetDimensions();
+  const float dp = s.context->GetDensityIndependentPixelRatio();
+  const WindowArea area{s.strip_left, 56.0f * dp, static_cast<float>(dims.x) - s.strip_right,
+                        static_cast<float>(dims.y) - 8.0f * dp};
+  struct Item {
+    std::string id;
+    Rml::Element* element;
+    float scale;
+  };
+  std::vector<Item> items;
+  const auto floating = [&](const char* id) { return s.windows.contains(id) && s.windows[id].floating; };
+  // a window that has stopped floating goes back to where its stylesheet docks it
+  for (auto& [id, w] : s.windows) {
+    if (w.floating || w.left.empty()) {
+      continue;
+    }
+    Rml::Element* e = id == "tape" ? s.tape->window() : id == "disk" ? s.disk->window()
+                    : id == "keyboard" ? s.hud->GetElementById("osk-window") : s.hud->GetElementById("art-window");
+    if (e != nullptr) {
+      for (const auto* side : {"left", "top", "right", "bottom"}) {
+        e->RemoveProperty(side);
+      }
+    }
+    w.left.clear();
+    w.top.clear();
+  }
+  if (floating("tape") && s.tape->visible()) {
+    items.push_back({"tape", s.tape->window(), 1.0f});
+  }
+  if (floating("disk") && s.disk->visible()) {
+    items.push_back({"disk", s.disk->window(), 1.0f});
+  }
+  auto* osk = s.hud->GetElementById("osk-window");
+  if (floating("keyboard") && osk != nullptr) {
+    items.push_back({"keyboard", osk, s.osk_scale});
+  }
+  if (floating("art")) {
+    if (auto* art = s.hud->GetElementById("art-window")) {
+      items.push_back({"art", art, 1.0f});
+    }
+  }
+  if (items.empty()) {
+    return;
+  }
+  // a docked keyboard is in the way too: where theme.rcss and its transform put it
+  std::vector<WindowRect> obstacles;
+  if (osk != nullptr && !floating("keyboard")) {
+    const float w = osk->GetOffsetWidth() * s.osk_scale;
+    const float h = osk->GetOffsetHeight() * s.osk_scale;
+    const float margin = 12.0f * dp;
+    if (s.osk_side == "right") {
+      obstacles.push_back({static_cast<float>(dims.x) - s.strip_right - margin - w, (static_cast<float>(dims.y) - h) / 2, w, h});
+    } else if (s.osk_side == "left") {
+      obstacles.push_back({s.strip_left + margin, (static_cast<float>(dims.y) - h) / 2, w, h});
+    } else if (s.osk_side == "bottom") {
+      obstacles.push_back({(static_cast<float>(dims.x) - w) / 2, static_cast<float>(dims.y) - 18.0f * dp - h, w, h});
+    }
+  }
+  std::vector<FloatingWindow> windows;
+  for (const auto& item : items) {
+    const auto& w = s.windows[item.id];
+    windows.push_back({item.id, item.element->GetOffsetWidth() * item.scale, item.element->GetOffsetHeight() * item.scale,
+                       w.place ? std::optional(w.place->first) : std::nullopt,
+                       w.place ? std::optional(w.place->second) : std::nullopt});
+  }
+  const auto places = stack_windows(windows, area, 10.0f * dp, obstacles);
+  for (std::size_t i = 0; i < items.size(); ++i) {
+    auto& w = s.windows[items[i].id];
+    if (s.dragging == items[i].id) {
+      continue;  // the user has it
+    }
+    const auto left = Rml::CreateString("%.0fpx", places[i].x);
+    const auto top = Rml::CreateString("%.0fpx", places[i].y);
+    auto* e = items[i].element;
+    if (w.left != left || w.top != top || e->GetProperty("left") == nullptr) {
+      e->SetProperty("left", left);
+      e->SetProperty("top", top);
+      e->SetProperty("right", "auto");
+      e->SetProperty("bottom", "auto");
+      w.left = left;
+      w.top = top;
+    }
   }
 }
 
@@ -727,12 +935,15 @@ void Ui::set_keyboard_down(const std::function<bool(const std::string&)>& down) 
 
 void Ui::set_keyboard_placement(const std::string& side, float scale, float offset_px) {
   auto& s = *impl_;
+  s.osk_scale = scale;
+  s.windows["keyboard"].floating = side == "floating";
   if (const auto margin = Rml::CreateString("%.1fpx", offset_px); s.osk_margin != margin) {
     s.osk_margin = margin;
     s.hud_model.DirtyVariable("osk_margin");
   }
-  const Rml::String transform = side == "bottom" ? Rml::CreateString("scale(%.3f)", scale)
-                                                 : Rml::CreateString("translateY(-50%%) scale(%.3f)", scale);
+  const Rml::String transform = side == "bottom" || side == "floating"
+                                     ? Rml::CreateString("scale(%.3f)", scale)
+                                     : Rml::CreateString("translateY(-50%%) scale(%.3f)", scale);
   if (s.osk_side != side) {
     s.osk_side = side;
     s.hud_model.DirtyVariable("osk_side");
