@@ -9,6 +9,7 @@
 #include "host/state/savestate_file.h"
 
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 
 namespace vitrine::automation {
@@ -223,6 +224,37 @@ int Api::tape_position() const {
 bool Api::tape_playing() const {
   const auto* deck = deck_of(*session_);
   return deck != nullptr && deck->playing();
+}
+
+void Api::arm_load_capture() {
+  auto* exporter = session_->core().service<emu::SnapshotExport>();
+  if (exporter == nullptr) {
+    throw ApiError("this core does not take snapshots");
+  }
+  exporter->arm_load_capture(true);
+}
+
+std::optional<int> Api::take_load_capture(const std::string& path) {
+  auto* exporter = session_->core().service<emu::SnapshotExport>();
+  if (exporter == nullptr) {
+    throw ApiError("this core does not take snapshots");
+  }
+  const auto capture = exporter->take_load_capture();
+  if (!capture) {
+    return std::nullopt;
+  }
+  const auto write = [](const std::string& file, const std::vector<std::uint8_t>& bytes) {
+    std::ofstream out(std::filesystem::path(std::u8string(file.begin(), file.end())), std::ios::binary);
+    out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    if (!out) {
+      throw ApiError("could not write " + file);
+    }
+  };
+  write(path, capture->snapshot);
+  if (!capture->loading_screen.empty()) {
+    write(path + ".scr", capture->loading_screen);
+  }
+  return capture->next_block;
 }
 
 void Api::tape_seek(std::size_t block) {

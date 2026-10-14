@@ -35,6 +35,7 @@ struct MultiloadOptions {
   // was captured (0: the one given), which `tape_block` counts in.
   std::vector<std::vector<std::uint8_t>> more_sides;
   int tape_side = 0;
+  std::vector<std::uint8_t> loading_screen;  // as SnapshotDiskExtras::loading_screen
 };
 
 struct MultiloadPlan {

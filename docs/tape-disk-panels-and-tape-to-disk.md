@@ -322,6 +322,49 @@ the loader again) and says which option it can offer.
        - **Next:** a smaller routine, which would bring in the seven "no room" games. The
          resident part could shrink to a stub, with the rest in a free bank or loaded on demand.
 
+## The capture and the loading screen (2026-10-14)
+
+The user's points: the disk showed the screen at the capture, not the tape's loading screen; and
+Capture had to be pressed the moment loading ended, or the start of the game (its music, say) was
+lost.
+
+- **Capture as it loads** (the tool's button, `SnapshotExport::arm_load_capture`, Lua
+  `tape.armcapture()` / `tape.takecapture(path)`):
+  - The tool rewinds the tape, powers the machine off and on, and types the load: Enter at a
+    128's or +3's menu, or `LOAD ""` on a 48K.
+  - The core captures the machine each time a tape block's data ends. That is when the block's
+    last period (its pause) begins; a block without a pause ends when the next one starts.
+  - The capture is taken at the next instruction fetched from RAM. Code in ROM (BASIC, after a
+    loader returns to it) carries the 128's ROM addresses on its stack, and a +3's different ROMs
+    would not resume them.
+  - When the tape has stayed stopped for 10 seconds, the last capture is the game the moment
+    loading ended, along with the block that comes next (where a multi-load goes on). Robocop's
+    loader stops the tape for nearly 7 seconds between its parts.
+  - The buffers are allocated when the capture is armed, never inside a frame.
+- **Loading screens**, the first of:
+  1. The tape's own blocks (`find_loading_screen`, `vitrine-cli tape-screen`), as
+     screen-extracting tools find them:
+     - a 6912-byte block (or 6913/6914 with its flag and checksum, or 6911, one attribute short);
+     - Speedlock's 6144-byte bitmap with its 768-byte attributes up to four blocks later;
+     - the screen's part of a CODE file whose header loads it over 16384.
+
+     A candidate counts only if it is a picture: its attributes are not all one value, and at
+     least 8% of its bitmap is 0x00 or 0xFF. Every real screen tried has 16% or more, while
+     encrypted or compressed ones (Speedlock 4 and 7, Alkatraz) have none. This finds 16 of the
+     55 local tape files, with no false ones; most of the misses are side Bs and protected tapes.
+  2. The screen as loading left it (`SnapshotExport::tape_loading_screen`): what is on screen
+     when each block's data ends. However the loader drew it (in one go, in parts, line by line),
+     it is complete then and not yet touched by the game.
+  3. Spectrum Computing's `.scr`, through ZXInfo: the artwork service now fetches the "Loading
+     screen" screen dump with the box art (cache version 3).
+  4. The capture's own screen.
+- **Limits found:**
+  - **Starbike** won't run on a +3 at all after loading (its start-up resets the machine). Only
+    a capture taken later, at its title, after that start-up code has run on the 128, makes a
+    working disk. "Capture now" stays for that.
+  - A capture made on a 128 while the game is still being started by 128 BASIC can't resume on
+    a +3, because the editor ROMs differ.
+
 ## Decided (the user, 2026-10-13)
 
 - **Panels:** both docking (making room beside the picture, like the on-screen keyboard) and

@@ -235,6 +235,22 @@ public:
   virtual void request_snapshot() = 0;
   // The snapshot, once taken (and then forgotten); nullopt until then.
   [[nodiscard]] virtual std::optional<std::vector<std::uint8_t>> take_snapshot() = 0;
+
+  // A capture made as a tape loads (the tape-to-disk tool's automatic route). Armed, the machine is
+  // captured each time a tape block's data has finished loading, and the loading screen kept as the
+  // tape drew it; when the tape stops for good, the last capture is the game the moment loading
+  // ended. Optional: a core without tapes leaves these as they are.
+  struct LoadCapture {
+    std::vector<std::uint8_t> snapshot;     // as take_snapshot's
+    std::vector<std::uint8_t> loading_screen;  // the system's screen format (the Spectrum's 6912 bytes), or empty
+    int next_block = -1;  // the tape block after the last one loaded (where a multi-load goes on)
+  };
+  virtual void arm_load_capture(bool /*armed*/) {}
+  // The loading screen as the tape left it: the screen when the last tape block that drew a picture
+  // finished (whether or not a capture is armed), in the system's screen format; empty if none yet.
+  [[nodiscard]] virtual std::vector<std::uint8_t> tape_loading_screen() const { return {}; }
+  [[nodiscard]] virtual bool load_capture_armed() const { return false; }
+  [[nodiscard]] virtual std::optional<LoadCapture> take_load_capture() { return std::nullopt; }
 };
 
 // ---- On-screen keyboard ----------------------------------------------------------------------

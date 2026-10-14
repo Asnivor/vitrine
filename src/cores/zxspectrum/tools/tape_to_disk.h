@@ -53,6 +53,18 @@ struct TapeToDiskPlan {
                                                       std::size_t& next);
 // The program as text ("10 LOAD "SCREEN" SCREEN$ : ..."), line by line.
 [[nodiscard]] std::vector<std::string> basic_listing(std::span<const std::uint8_t> program);
+// The loading screen in a tape's own blocks, as screen-extracting tools find it: a block of a
+// screen's 6912 bytes (with its flag and checksum, or one byte short as some loaders leave the
+// last attribute), or a 6144-byte bitmap followed by its 768 bytes of attributes (Speedlock's
+// way), standard, turbo or pure-data alike, or the screen's part of a CODE file loaded over it. The
+// first that looks like a picture. nullopt if there is none: a screen a loader stores encrypted or
+// compressed (Speedlock's, Alkatraz's) can't be found this way.
+struct TapeScreen {
+  std::vector<std::uint8_t> screen;  // 6912 bytes
+  int block = -1;                    // where it is (the bitmap's block, for two)
+};
+[[nodiscard]] std::optional<TapeScreen> find_loading_screen(std::span<const std::uint8_t> tape);
+
 // A Spectrum screen (6912 bytes: the bitmap, then the attributes) as 256 x 192 pixels, 0xAARRGGBB,
 // FLASH shown in its first phase.
 [[nodiscard]] std::vector<std::uint32_t> render_screen(std::span<const std::uint8_t> screen);

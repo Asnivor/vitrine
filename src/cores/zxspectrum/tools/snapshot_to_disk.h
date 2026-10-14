@@ -46,6 +46,9 @@ struct SnapshotDiskPlan {
 // files (so where they go is known before the disk is made: see snapshot_disk_first_free), and a
 // bigger disk with raw areas for a 3.5" drive.
 struct SnapshotDiskExtras {
+  // The disk's SCREEN, shown while it loads: the tape's loading screen (6912 bytes), where it is
+  // known; empty: the screen in the snapshot.
+  std::vector<std::uint8_t> loading_screen;
   std::vector<devices::plus3dos::File> files;
   devices::plus3dos::Geometry geometry;
   std::vector<devices::plus3dos::RawArea> raw;

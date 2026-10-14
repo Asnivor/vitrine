@@ -137,11 +137,16 @@ public:
   // Loads a snapshot over a freshly reset machine. Throws std::runtime_error if this model cannot
   // run it (a 128K snapshot on a 48K).
   void apply_snapshot(const Snapshot& snapshot);
-  // A snapshot of the running machine, taken at the next instruction boundary (frames end inside
-  // instructions): request_capture() readies it - outside run_frame, where it can allocate - and
+  // A snapshot of the running machine, taken at the next instruction boundary in RAM (frames end
+  // inside instructions; see CpuLink::OnExecFetch): request_capture() readies it - outside run_frame, where it can allocate - and
   // the next opcode fetch fills it in. Nothing about the emulation changes, so it is not in the state.
   void request_capture();
   [[nodiscard]] std::optional<Snapshot> take_capture();  // once filled in (then cleared)
+  // The same without allocating, for use while frames run: rearm reuses the buffers of the last
+  // request_capture(); copy_capture copies a filled-in capture into `out` (same sizes: no allocation).
+  void rearm_capture();
+  [[nodiscard]] bool capture_ready() const { return capture_ready_; }
+  bool copy_capture(Snapshot& out);
   void capture_now(std::uint16_t pc);
   bool capture_pending_ = false;
 
@@ -246,7 +251,9 @@ inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) { return m->read_port
 inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) { m->write_port(a, v); }
 inline std::uint8_t CpuLink::FetchDB() { return m->push_bus(); }
 inline void CpuLink::OnExecFetch(std::uint16_t a) {
-  if (m->capture_pending_) [[unlikely]] {
+  // in RAM only: code running in ROM (BASIC, after a loader returns to it) has the 128's ROM addresses
+  // on its stack, which a +3's different ROMs would not resume
+  if (m->capture_pending_ && a >= 0x4000) [[unlikely]] {
     m->capture_now(a);
   }
   if (m->type() == MachineType::Pentagon128) {

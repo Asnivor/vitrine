@@ -552,6 +552,12 @@ App::App(Options options)
                                        tape_disk_plan_.reset();
                                        tape_disk_snapshot_.reset();
                                        tape_disk_multiload_.reset();
+                                       if (tape_disk_armed_) {
+                                         if (auto* x = session_ ? session_->core().service<emu::SnapshotExport>() : nullptr) {
+                                           x->arm_load_capture(false);
+                                         }
+                                         tape_disk_armed_ = false;
+                                       }
                                      },
                                      [this] { capture_tape_disk(); },
                                      [this] {
@@ -561,6 +567,7 @@ App::App(Options options)
                                          show_tape_disk_capture();
                                        }
                                      },
+                                     [this] { capture_tape_disk_loading(); },
                                  },
                              });
   SDL_ShowWindow(window_);
@@ -700,6 +707,7 @@ int App::run() {
     update_drive_status();
     update_tape_panel();
     update_disk_panel();
+    update_tape_disk_capture();
     update_keyboard();
     update_info();
     ui_->update();
@@ -1682,22 +1690,95 @@ void App::capture_tape_disk() {
   frame_ready_ = true;
   const auto bytes = exporter->take_snapshot();
   if (!bytes) {
-    notify("The machine is halted: nothing to capture");
+    notify("The machine is halted (or never runs from RAM): nothing to capture");
     return;
   }
+  const auto* deck = session_->core().service<emu::TapeDeckStatus>();
+  adopt_tape_disk_capture(*bytes, deck != nullptr ? std::max(0, deck->current_block()) : 0,
+                          exporter->tape_loading_screen());
+}
+
+// The tape-to-disk tool's "Capture as it loads": the tape back to its start, the machine off and
+// on, the capture armed (SnapshotExport::arm_load_capture) and the load typed - Enter on a 128's
+// menu (Loader), LOAD "" on a 48K. When the tape has finished, update_tape_disk_capture takes it.
+void App::capture_tape_disk_loading() {
+  auto* exporter = session_ ? session_->core().service<emu::SnapshotExport>() : nullptr;
+  if (exporter == nullptr) {
+    return;
+  }
+  tape_action("rewind", false);
+  reset_machine(true);
+  exporter->arm_load_capture(true);
+  tape_disk_armed_ = true;
+  const auto& machine = session_->sync_settings().get_string("machine");
+  typing_.clear();
+  if (machine == "ZXSpectrum16" || machine == "ZXSpectrum48") {
+    typing_ = {{120, {"Key J"}}, {10, {"Key Symbol Shift", "Key P"}}, {10, {"Key Symbol Shift", "Key P"}},
+               {10, {"Key Return"}}};
+  } else {
+    typing_ = {{150, {"Key Return"}}};  // the menu's first item: Tape Loader, or the +3's Loader
+  }
+  typing_wait_ = typing_.front().wait;
+  if (state_ != State::Running) {
+    set_state(State::Running);
+  }
+  ui_->tape_disk_tool().close_quietly();
+  notify("Loading the tape: the game is captured the moment it has loaded");
+}
+
+// While a capture is armed: the typing, and the capture once the tape has finished.
+void App::update_tape_disk_capture() {
+  if (!tape_disk_armed_ || !session_) {
+    return;
+  }
+  auto* exporter = session_->core().service<emu::SnapshotExport>();
+  if (exporter == nullptr) {
+    tape_disk_armed_ = false;
+    return;
+  }
+  if (auto capture = exporter->take_load_capture()) {
+    exporter->arm_load_capture(false);
+    tape_disk_armed_ = false;
+    adopt_tape_disk_capture(capture->snapshot, capture->next_block, std::move(capture->loading_screen));
+    notify("Captured: the game the moment loading ended");
+  }
+}
+
+// A capture for the tool (manual or as loading ended): the multi-load set if the game has more to
+// load through the ROM, and the loading screen - from the tape's own blocks, else as loading left
+// the screen, else Spectrum Computing's, else the capture's own screen.
+void App::adopt_tape_disk_capture(const std::vector<std::uint8_t>& bytes, int tape_block,
+                                  std::vector<std::uint8_t> core_screen) {
   try {
-    tape_disk_snapshot_ = cores::zx::read_z80(*bytes);
+    tape_disk_snapshot_ = cores::zx::read_z80(bytes);
   } catch (const std::exception& e) {
     notify(std::string("Could not capture the game: ") + e.what());
     return;
   }
+  tape_disk_loading_screen_.clear();
+  tape_disk_screen_from_.clear();
   // a multi-load game: the tape has more to come and the game loads it through the ROM
   tape_disk_multiload_.reset();
   const auto* deck = session_->core().service<emu::TapeDeckStatus>();
   const auto* tape = deck != nullptr ? session_->current_media(deck->media_slot()) : nullptr;
   if (tape != nullptr) {
+    if (auto found = cores::zx::find_loading_screen(tape->image)) {
+      tape_disk_loading_screen_ = std::move(found->screen);
+      tape_disk_screen_from_ = "The loading screen: from the tape's own blocks.";
+    } else if (core_screen.size() == 6912) {
+      tape_disk_loading_screen_ = std::move(core_screen);
+      tape_disk_screen_from_ = "The loading screen: as the tape left it when it finished loading.";
+    } else if (const auto art = artwork_ ? artwork_->artwork(media_md5(*tape)) : std::nullopt;
+               art && !art->loading_screen.empty()) {
+      std::ifstream in(art->loading_screen, std::ios::binary);
+      std::vector<std::uint8_t> scr((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+      if (scr.size() == 6912) {
+        tape_disk_loading_screen_ = std::move(scr);
+        tape_disk_screen_from_ = "The loading screen: Spectrum Computing's.";
+      }
+    }
     TapeDiskMultiload ml{tape->image, {}};
-    ml.options.tape_block = std::max(0, deck->current_block());
+    ml.options.tape_block = tape_block;
     // a tape in several files (side A, side B...) queued in the slot: all of them, in order, with the
     // first as the tape and the capture's position in the one that is in
     const auto slot = deck->media_slot();
@@ -1728,6 +1809,9 @@ void App::capture_tape_disk() {
     if (plan.possible && more) {
       tape_disk_multiload_ = std::move(ml);
     }
+  }
+  if (tape_disk_multiload_) {
+    tape_disk_multiload_->options.loading_screen = tape_disk_loading_screen_;
   }
   show_tape_disk_capture();
 }
@@ -1770,7 +1854,12 @@ void App::show_tape_disk_capture() {
       view.files.push_back({"the tape", "TAPE" + std::to_string(side), "side " + std::to_string(side), "", false});
     }
   }
-  if (tape_disk_snapshot_->banks[5]) {
+  if (!tape_disk_screen_from_.empty()) {
+    view.notes.insert(view.notes.begin(), tape_disk_screen_from_);
+  }
+  if (tape_disk_loading_screen_.size() == 6912) {
+    view.screen = tape_disk_screen(tape_disk_loading_screen_);
+  } else if (tape_disk_snapshot_->banks[5]) {
     view.screen = tape_disk_screen(std::span(*tape_disk_snapshot_->banks[5]).first(6912));
   }
   ui_->tape_disk_tool().open(view);
@@ -1786,7 +1875,9 @@ void App::save_tape_disk(bool insert) {
       images = cores::zx::make_multiload_disks(*tape_disk_snapshot_, tape_disk_multiload_->tape,
                                                tape_disk_multiload_->options);
     } else {
-      images.push_back(tape_disk_snapshot_ ? cores::zx::make_snapshot_disk(*tape_disk_snapshot_)
+      cores::zx::SnapshotDiskExtras extras;
+      extras.loading_screen = tape_disk_loading_screen_;
+      images.push_back(tape_disk_snapshot_ ? cores::zx::make_snapshot_disk(*tape_disk_snapshot_, extras)
                                            : cores::zx::make_tape_disk(*tape_disk_plan_));
     }
   } catch (const std::exception& e) {
@@ -1954,6 +2045,14 @@ void App::keyboard_click(const std::string& control) {
 }
 
 const emu::InputFrame& App::latch_input() {
+  if (!typing_.empty() && keyboard_keys_.idle() && --typing_wait_ <= 0) {
+    const auto step = typing_.front();
+    typing_.erase(typing_.begin());
+    for (std::size_t i = 0; i < step.keys.size(); ++i) {
+      keyboard_keys_.click(step.keys[i], i + 1 < step.keys.size());  // the shifts held for the last key
+    }
+    typing_wait_ = typing_.empty() ? 0 : typing_.front().wait;
+  }
   if (!keyboard_keys_.idle()) {
     const auto buttons = session_->controller().buttons();
     for (const auto& name : keyboard_keys_.next_frame()) {
@@ -2669,10 +2768,12 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
         open_states(options_.pause_screen == "states:save" ? StatesScreen::Mode::Save : StatesScreen::Mode::Load);
       } else if (options_.pause_screen == "media") {
         open_media();
-      } else if (options_.pause_screen == "tapedisk" || options_.pause_screen == "tapedisk:capture") {
+      } else if (options_.pause_screen.starts_with("tapedisk")) {
         open_tape_disk_tool();
         if (options_.pause_screen == "tapedisk:capture") {
           capture_tape_disk();
+        } else if (options_.pause_screen == "tapedisk:load") {
+          capture_tape_disk_loading();
         }
       } else if (options_.pause_screen == "viewer") {
         update_artwork();

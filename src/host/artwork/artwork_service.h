@@ -35,6 +35,8 @@ struct Artwork {
   std::filesystem::path inlay;  // the front inlay (box art); empty if there is none
   std::vector<Scan> inlays;      // every front inlay of the release; `inlay` is the best of them
   std::vector<Scan> media_scans;  // the cassette or disk itself, side by side
+  // The loading screen as a screen dump (the Spectrum's 6912 bytes), empty if the database has none.
+  std::filesystem::path loading_screen;
 };
 
 // What ZXInfo says about an entry (parsed; for tests and the service).
@@ -50,6 +52,7 @@ struct ArtworkEntry {
   int release = 0;                       // the release the MD5 belongs to (0: the original)
   std::vector<std::string> inlay_paths;  // site paths, e.g. /zxdb/sinclair/entries/0004849/Starbike.jpg
   std::vector<std::string> scan_paths;   // media scans, in the database's order
+  std::string loading_screen_path;       // the "Loading screen" screen dump (.scr), if any
 };
 
 // ZXInfo's /v3/filecheck/{md5} response: the entry id, or nullopt if the file is not known.

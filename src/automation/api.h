@@ -13,6 +13,7 @@
 #include <map>
 #include <span>
 #include <stdexcept>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -98,6 +99,11 @@ public:
   [[nodiscard]] bool tape_playing() const;
   // Winds the tape to a block (logged by a recording movie). Throws if there is no tape or no such block.
   void tape_seek(std::size_t block);
+  // The capture as a tape loads (emu::SnapshotExport::arm_load_capture): arm it, then, once loading
+  // has ended, write the snapshot to `path` (and the loading screen to `path` + ".scr", if one was
+  // seen). Returns the tape block after the last one loaded, or nullopt while not done yet.
+  void arm_load_capture();
+  [[nodiscard]] std::optional<int> take_load_capture(const std::string& path);
 
 private:
   [[nodiscard]] emu::MemoryDomain& domain(const std::string& name) const;

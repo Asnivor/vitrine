@@ -88,6 +88,11 @@ TapeDiskTool::TapeDiskTool(Rml::Context* context, const std::filesystem::path& u
       s.callbacks.capture();
     }
   });
+  ctor.BindEventCallback("capture_loading", [&s](Rml::DataModelHandle, Rml::Event&, Args) {
+    if (s.callbacks.capture_loading) {
+      s.callbacks.capture_loading();
+    }
+  });
   ctor.BindEventCallback("toggle_drive", [&s](Rml::DataModelHandle, Rml::Event&, Args) {
     if (s.callbacks.toggle_drive) {
       s.callbacks.toggle_drive();
@@ -139,6 +144,12 @@ void TapeDiskTool::close() {
     if (s.callbacks.close) {
       s.callbacks.close();
     }
+  }
+}
+
+void TapeDiskTool::close_quietly() {
+  if (impl_->document->IsVisible()) {
+    impl_->document->Hide();
   }
 }
 

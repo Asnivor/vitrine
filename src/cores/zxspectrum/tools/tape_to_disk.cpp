@@ -5,6 +5,7 @@
 
 #include "devices/storage/tape/formats/tape_formats.h"
 
+#include <algorithm>
 #include <iterator>
 #include <set>
 #include <stdexcept>
@@ -204,6 +205,71 @@ std::vector<std::uint32_t> render_screen(std::span<const std::uint8_t> screen) {
     }
   }
   return out;
+}
+
+std::optional<TapeScreen> find_loading_screen(std::span<const std::uint8_t> tape) {
+  std::vector<devices::TapeBlock> blocks;
+  try {
+    blocks = devices::read_tape(tape);
+  } catch (const std::exception&) {
+    return std::nullopt;
+  }
+  // A picture: its attributes not all one value, and plenty of its bitmap empty or solid (a real
+  // screen's 0x00 and 0xFF bytes are 16% or more; a screen a loader stores encrypted or compressed
+  // has next to none).
+  const auto picture = [](const std::vector<std::uint8_t>& s) {
+    const auto a = s.begin() + 6144;
+    const bool coloured = std::any_of(a, s.end(), [&](std::uint8_t x) { return x != *a; });
+    const auto plain = std::count_if(s.begin(), a, [](std::uint8_t x) { return x == 0x00 || x == 0xFF; });
+    return coloured && plain * 100 >= 6144 * 8;
+  };
+  // the data blocks, in order, with their index
+  std::vector<std::pair<int, const std::vector<std::uint8_t>*>> data;
+  for (std::size_t i = 0; i < blocks.size(); ++i) {
+    if (!blocks[i].data.empty()) {
+      data.emplace_back(static_cast<int>(i), &blocks[i].data);
+    }
+  }
+  for (std::size_t k = 0; k < data.size(); ++k) {
+    const auto& d = *data[k].second;
+    std::vector<std::uint8_t> screen;
+    switch (d.size()) {
+    case 6912: screen.assign(d.begin(), d.end()); break;
+    case 6913: screen.assign(d.begin() + 1, d.end()); break;          // a flag byte first
+    case 6914: screen.assign(d.begin() + 1, d.end() - 1); break;      // a flag and a checksum
+    case 6911: screen.assign(d.begin(), d.end()); screen.push_back(d.back()); break;  // the last attribute short
+    default: break;
+    }
+    // a bitmap and then its attributes, each perhaps with a flag (and checksum), the attributes
+    // within the next few blocks (Speedlock 7 puts short blocks between them)
+    if (screen.empty() && d.size() >= 6144 && d.size() <= 6146) {
+      for (std::size_t j = k + 1; j < data.size() && j <= k + 4; ++j) {
+        const auto& a = *data[j].second;
+        if (a.size() >= 768 && a.size() <= 770) {
+          const auto skip = [](std::size_t size, std::size_t want) { return size == want ? 0 : 1; };
+          screen.assign(d.begin() + skip(d.size(), 6144), d.begin() + skip(d.size(), 6144) + 6144);
+          screen.insert(screen.end(), a.begin() + skip(a.size(), 768), a.begin() + skip(a.size(), 768) + 768);
+          break;
+        }
+      }
+    }
+    // a CODE file whose header puts it over the screen: the screen's part of it
+    if (screen.empty() && k > 0 && d.size() >= 2 && d[0] == 0xFF) {
+      const auto& h = *data[k - 1].second;
+      if (h.size() == 19 && h[0] == 0x00 && h[1] == 3) {
+        const int length = h[12] | (h[13] << 8);
+        const int address = h[14] | (h[15] << 8);
+        if (address <= 16384 && address + length >= 16384 + 6912 && static_cast<int>(d.size()) >= 16384 - address + 6912 + 1) {
+          const auto from = d.begin() + 1 + (16384 - address);
+          screen.assign(from, from + 6912);
+        }
+      }
+    }
+    if (screen.size() == 6912 && picture(screen)) {
+      return TapeScreen{std::move(screen), data[k].first};
+    }
+  }
+  return std::nullopt;
 }
 
 TapeToDiskPlan plan_tape_to_disk(std::span<const std::uint8_t> tape) {

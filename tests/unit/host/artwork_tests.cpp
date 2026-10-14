@@ -13,7 +13,7 @@ TEST_CASE("ZXInfo's filecheck gives the entry id, or nothing", "[host][artwork]"
   CHECK_FALSE(parse_zxinfo_filecheck("not json").has_value());
 }
 
-TEST_CASE("ZXInfo's entry gives the front inlay and the media scans", "[host][artwork]") {
+TEST_CASE("ZXInfo's entry gives the front inlay, the media scans and the loading screen", "[host][artwork]") {
   const auto e = parse_zxinfo_entry(R"({"_source":{"title":"Starbike","originalYearOfRelease":1984,
     "publishers":[{"name":"The Edge"}],
     "additionalDownloads":[
@@ -28,6 +28,7 @@ TEST_CASE("ZXInfo's entry gives the front inlay and the media scans", "[host][ar
   CHECK(e.inlay_paths == std::vector<std::string>{"/zxdb/sinclair/entries/0004849/Starbike.jpg"});
   CHECK(e.scan_paths == std::vector<std::string>{"/zxdb/sinclair/entries/0004849/Starbike_SideA.jpg",
                                                  "/zxdb/sinclair/entries/0004849/Starbike_SideB.jpg"});
+  CHECK(e.loading_screen_path == "/pub/sinclair/screens/load/s/scr/Starbike.scr");
 }
 
 // Robocop's entry, cut down: the original (Ocean, tape and +3 disk) and The Hit Squad's re-release,

@@ -21,8 +21,9 @@ constexpr const char* kApi = "https://api.zxinfo.dk/v3";
 constexpr const char* kFiles = "https://spectrumcomputing.co.uk";
 constexpr long kTimeoutSeconds = 20;
 constexpr std::size_t kMaxDownload = 16u << 20;  // no inlay is anywhere near this
-// artwork.json: 2 picks the release's own inlays and scans (1 took the entry's first inlay)
-constexpr int kCacheVersion = 2;
+// artwork.json: 3 adds the loading screen; 2 picks the release's own inlays and scans (1 took the
+// entry's first inlay)
+constexpr int kCacheVersion = 3;
 
 std::string lower(std::string_view s) {
   std::string out(s);
@@ -159,11 +160,15 @@ ArtworkEntry parse_zxinfo_entry(std::string_view text, std::string_view md5) {
            (release_publisher.find(tag) != std::string::npos || tag.find(release_publisher) != std::string::npos);
   };
 
-  std::vector<std::string> fronts, inlays, scans;
+  std::vector<std::string> fronts, inlays, scans, loading;
   if (s.contains("additionalDownloads") && s["additionalDownloads"].is_array()) {
     for (const auto& d : s["additionalDownloads"]) {
       const std::string type = d.value("type", "");
       const std::string path = d.value("path", "");
+      if (type == "Loading screen" && lower(path).ends_with(".scr")) {
+        loading.push_back(path);
+        continue;
+      }
       if (path.empty() || !is_picture(path)) {
         continue;
       }
@@ -184,6 +189,9 @@ ArtworkEntry parse_zxinfo_entry(std::string_view text, std::string_view md5) {
   };
   e.inlay_paths = choose(fronts.empty() ? inlays : fronts);  // no front alone: a whole inlay will do
   e.scan_paths = choose(scans);
+  if (const auto mine = choose(loading); !mine.empty()) {
+    e.loading_screen_path = mine.front();
+  }
   return e;
 }
 
@@ -369,6 +377,9 @@ bool ArtworkService::load_cached(const std::string& md5) {
     a.inlay = a.inlays[*best].file;
   }
   a.media_scans = pictures("scans");
+  if (const auto scr = j.value("loading_screen", std::string()); !scr.empty()) {
+    a.loading_screen = dir / scr;
+  }
   artwork_[md5] = std::move(a);
   status_[md5] = Status::Found;
   return true;
@@ -422,6 +433,9 @@ void ArtworkService::lookup(const std::string& md5) {
   };
   info["inlays"] = fetch(entry.inlay_paths, "inlay", 4);
   info["scans"] = fetch(entry.scan_paths, "scan", 8);
+  if (!entry.loading_screen_path.empty() && download(entry.loading_screen_path, "loading.scr")) {
+    info["loading_screen"] = "loading.scr";
+  }
   write_file(dir / "artwork.json", info.dump(2));
   if (!load_cached(md5)) {
     fail(Status::Failed);

@@ -470,6 +470,24 @@ void SpectrumBase::request_capture() {
   capture_pending_ = true;
 }
 
+void SpectrumBase::rearm_capture() {
+  if (!capture_) {
+    request_capture();  // (the first time only: when arming, outside a frame)
+    return;
+  }
+  capture_ready_ = false;
+  capture_pending_ = true;
+}
+
+bool SpectrumBase::copy_capture(Snapshot& out) {
+  if (!capture_ready_ || !capture_) {
+    return false;
+  }
+  out = *capture_;
+  capture_ready_ = false;
+  return true;
+}
+
 std::optional<Snapshot> SpectrumBase::take_capture() {
   if (!capture_ready_) {
     return std::nullopt;

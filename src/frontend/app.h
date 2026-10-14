@@ -135,6 +135,20 @@ private:
   void open_tape_disk_tool();
   void save_tape_disk(bool insert);
   void capture_tape_disk();
+  void capture_tape_disk_loading();
+  void adopt_tape_disk_capture(const std::vector<std::uint8_t>& snapshot, int tape_block,
+                               std::vector<std::uint8_t> core_screen);
+  void update_tape_disk_capture();
+  // keys typed for the machine, a step at a time (the load command after a power cycle)
+  struct TypedKey {
+    int wait = 0;  // frames before it
+    std::vector<std::string> keys;  // a shift first, then the key
+  };
+  std::vector<TypedKey> typing_;
+  int typing_wait_ = 0;
+  bool tape_disk_armed_ = false;
+  std::vector<std::uint8_t> tape_disk_loading_screen_;  // the disk's SCREEN (empty: the capture's own)
+  std::string tape_disk_screen_from_;
   [[nodiscard]] std::filesystem::path tape_disk_screen(std::span<const std::uint8_t> screen);
   bool press_control(const std::string& name);
   void reset_machine(bool power);

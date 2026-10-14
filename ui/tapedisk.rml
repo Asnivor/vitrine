@@ -33,7 +33,9 @@
       </div>
     </div>
     <div class="td-actions">
-      <div class="button" data-if="can_capture" data-event-click="capture()">Capture the game now</div>
+      <div class="button" data-if="can_capture" title="Rewinds the tape, restarts the machine and loads it: the game is captured the moment loading ends"
+           data-event-click="capture_loading()">Capture as it loads</div>
+      <div class="button secondary" data-if="can_capture" data-event-click="capture()">Capture now</div>
       <div class="button secondary" data-if="multiload" data-event-click="toggle_drive()">For: {{ drive }}</div>
       <div class="button" data-if="can_make" data-event-click="save(false)">Save disk…</div>
       <div class="button" data-if="can_make &amp;&amp; has_drive" data-event-click="save(true)">Save and insert</div>

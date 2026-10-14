@@ -388,7 +388,10 @@ std::vector<std::uint8_t> make_snapshot_disk(const Snapshot& s, const SnapshotDi
   }
   files.insert(files.end(), extras.files.begin(), extras.files.end());
   files.push_back({"DISK", FileType::Basic, basic, 10, static_cast<std::uint16_t>(basic.size())});
-  files.push_back({"SCREEN", FileType::Code, std::vector<std::uint8_t>(l.banks[5].begin(), l.banks[5].begin() + 6912), 16384, 32768});
+  auto screen = extras.loading_screen.size() == 6912
+                    ? extras.loading_screen
+                    : std::vector<std::uint8_t>(l.banks[5].begin(), l.banks[5].begin() + 6912);
+  files.push_back({"SCREEN", FileType::Code, std::move(screen), 16384, 32768});
   files.push_back({"S1", FileType::Code, s1, static_cast<std::uint16_t>(kStage1), 32768});
   std::vector<devices::plus3dos::Placement> placements;
   auto image = devices::plus3dos::make_disk(files, placements, extras.geometry, extras.raw);

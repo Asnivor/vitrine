@@ -790,6 +790,7 @@ std::vector<std::vector<std::uint8_t>> make_multiload_disks(const Snapshot& snap
     return File{"TAPE" + std::to_string(side), FileType::Code, data, 0, 0, false};
   };
   SnapshotDiskExtras extras;
+  extras.loading_screen = options.loading_screen;
   const bool side1_file = std::ranges::any_of(p.tape.extents, [](const Extent& e) { return e.side == 1 && !e.raw; });
   if (side1_file) {
     extras.files.push_back(tape_file(1));

@@ -25,6 +25,7 @@ public:
     std::function<void()> close;
     std::function<void()> capture;  // the snapshot route: take the running game as it is now
     std::function<void()> toggle_drive;  // a multi-load set: 3" sides <-> one 3.5" disk
+    std::function<void()> capture_loading;  // load the tape from the start and capture as it ends
   };
   struct File {
     std::string tape_name, disk_name, type, size;
@@ -51,6 +52,8 @@ public:
 
   void open(const View& view);
   void close();
+  // Closes without the close callback (the tool goes away while its capture runs).
+  void close_quietly();
   [[nodiscard]] bool is_open() const;
   void raise();
 

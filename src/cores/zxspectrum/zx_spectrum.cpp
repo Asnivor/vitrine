@@ -252,6 +252,9 @@ public:
     const auto before = machine_->cpu().TotalExecutedCycles;
     media_buttons(input);
     machine_->execute_frame(input, controls_);
+    if (machine_->tape().loaded()) {
+      tape_frame();
+    }
     machine_->ula().produce_output(blend_);
     counters_.is_lag = !machine_->input_read();
     if (counters_.is_lag) {
@@ -760,6 +763,44 @@ private:
 
   // ---- SnapshotExport ----
 
+  [[nodiscard]] std::vector<std::uint8_t> tape_loading_screen() const override {
+    return tape_screen_valid_ ? std::vector<std::uint8_t>(tape_screen_.begin(), tape_screen_.end())
+                              : std::vector<std::uint8_t>{};
+  }
+  void arm_load_capture(bool armed) override {
+    const int block = load_.block;
+    const bool block_done = load_.block_done;
+    load_ = {};
+    load_.block = block;  // (where the tape watch had got to)
+    load_.block_done = block_done;
+    if (armed) {
+      // the buffers now, outside the frames: a capture, the copy kept, the screen
+      load_.armed = true;
+      machine_->request_capture();  // allocates the machine's capture, which rearm_capture reuses
+      load_.latest = zx::Snapshot{};
+      // shaped as the machine's captures are (copy_capture then reuses them)
+      for (std::size_t b = 0; b < 8; ++b) {
+        load_.latest->banks[b] = std::vector<std::uint8_t>(0x4000, 0);
+      }
+      load_.latest->ay_registers = std::array<std::uint8_t, 16>{};
+
+      machine_->capture_pending_ = false;  // armed, not asked for yet
+    }
+  }
+  [[nodiscard]] bool load_capture_armed() const override { return load_.armed; }
+  [[nodiscard]] std::optional<LoadCapture> take_load_capture() override {
+    if (!load_.ready || !load_.latest) {
+      return std::nullopt;
+    }
+    LoadCapture out;
+    out.snapshot = zx::write_z80(*load_.latest);
+    out.loading_screen = tape_loading_screen();
+    out.next_block = load_.latest_next;
+    load_.ready = false;
+    load_.have_capture = false;
+    return out;
+  }
+
   [[nodiscard]] std::string snapshot_extension() const override { return "z80"; }
   void request_snapshot() override { machine_->request_capture(); }
   [[nodiscard]] std::optional<std::vector<std::uint8_t>> take_snapshot() override {
@@ -975,6 +1016,96 @@ private:
   mutable std::optional<DiskInfo::Report> report_;
 
   std::vector<MediaSlot> media_slots_;
+
+  // The automatic capture as a tape loads (SnapshotExport::arm_load_capture).
+  struct LoadCaptureState {
+    bool armed = false;
+    bool ready = false;
+    int block = -1;          // the deck's block, and whether its data had finished, last frame
+    bool block_done = false;
+    bool pending = false;    // a capture asked for (at a data block's end)
+    int pending_next = -1;
+    std::optional<zx::Snapshot> latest;  // the last capture made
+    bool have_capture = false;
+    int latest_next = -1;
+    int stopped_frames = 0;
+    bool played = false;
+  } load_;
+
+
+
+  // The loading screen as the tape left it (tape_loading_screen): what is on screen each time a tape
+  // block's data ends, if it is a picture (its attributes not all one value). The last of them is
+  // complete however the loader drew it (in one go, in parts, line by line) and not yet touched by
+  // the game.
+  std::array<std::uint8_t, 6912> tape_screen_{};
+  bool tape_screen_valid_ = false;
+
+  // Once a frame with a tape in: the loading screen at each block's end; and, armed, a capture each
+  // time (at the next instruction in RAM), done when the tape has stopped after playing.
+  void tape_frame() {
+    auto& l = load_;
+    if (l.armed && l.pending && machine_->capture_ready()) {
+      machine_->copy_capture(*l.latest);
+      l.pending = false;
+      l.have_capture = true;
+      l.latest_next = l.pending_next;
+    }
+    auto& tape = machine_->tape();
+    auto& deck = tape.deck();
+    const auto& blocks = deck.blocks();
+    const int index = deck.current_block();
+    const bool playing = tape.playing();
+    l.played = l.played || playing;
+    // has this block's data (all but its trailing pause) gone by?
+    bool done = false;
+    if (index >= 0 && index < static_cast<int>(blocks.size())) {
+      const auto& b = blocks[static_cast<std::size_t>(index)];
+      const int periods = static_cast<int>(b.periods.size());
+      // into its last period, the pause (a block without one ends when the next begins)
+      done = b.pause_tstates > 0 && periods > 0 && deck.position() >= periods - 1;
+    }
+    const auto finished = [&](int which) {
+      if (which < 0 || which >= static_cast<int>(blocks.size())) {
+        return;
+      }
+      const auto size = blocks[static_cast<std::size_t>(which)].data.size();
+      if (size == 0) {
+        return;
+      }
+      // the screen on show (bank 5, or 7 when a 128 shows its shadow screen; a 48K's first)
+      const auto t = machine_->type();
+      const bool is48 = t == MachineType::ZX16 || t == MachineType::ZX48;
+      const auto& bank = is48 ? machine_->ram[0] : machine_->shadow_paged ? machine_->ram[7] : machine_->ram[5];
+      const auto attributes = bank.begin() + 6144;
+      if (std::any_of(attributes, bank.begin() + 6912, [&](std::uint8_t a) { return a != *attributes; })) {
+        std::copy_n(bank.begin(), 6912, tape_screen_.begin());
+        tape_screen_valid_ = true;
+      }
+      if (l.armed) {
+        machine_->rearm_capture();
+        l.pending = true;
+        l.pending_next = which + 1;
+      }
+    };
+    if (index != l.block) {
+      if (!l.block_done) {
+        finished(l.block);  // it ended between frames
+      }
+      l.block = index;
+      l.block_done = false;
+    }
+    if (playing && done && !l.block_done) {
+      finished(index);
+      l.block_done = true;
+    }
+    // done once the tape has stayed stopped for 10 seconds (a loader may stop it between its parts:
+    // Robocop's for nearly 7); still armed, so if it plays again a later capture follows
+    l.stopped_frames = l.played && !playing ? l.stopped_frames + 1 : 0;
+    if (l.armed && l.stopped_frames >= 500 && l.have_capture && !l.pending) {
+      l.ready = true;
+    }
+  }
   emu::MediaQueue<std::vector<devices::TapeBlock>> tapes_;
   emu::MediaQueue<std::shared_ptr<devices::FluxDisk>> disks_;
   std::optional<std::string> snapshot_name_;

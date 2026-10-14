@@ -71,6 +71,8 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli tape-to-disk <tape> [out.dsk]    plan a bootable +3 disk from a Spectrum tape (its files, the
                                                rewritten loader), and write it if the tape loads through the
                                                ROM
+  vitrine-cli tape-screen <tape> [out.scr]     the loading screen in a Spectrum tape's blocks, as a
+                                               6912-byte screen dump
   vitrine-cli snapshot-to-disk <snap> [out.dsk]
                                                a bootable +3 disk that restores a Spectrum snapshot (.z80,
                                                .sna or .szx): for tapes with their own loaders.
@@ -79,7 +81,8 @@ constexpr const char* kUsage = R"(usage:
                                                the disk too, and the game loads from there (--tape again
                                                for side B...; --tape-side S, --tape-block N: where the
                                                tape was; --drive 3.5: one disk for the +3's 3.5" drive
-                                               option, else 3" sides out-1.dsk, out-2.dsk...)
+                                               option, else 3" sides out-1.dsk, out-2.dsk...).
+                                               --screen S.scr: the loading screen to show (6912 bytes)
 
 options:
   --sync key=value        set a sync setting (repeatable)
@@ -147,6 +150,7 @@ struct Args {
   std::string output;  // tape-to-disk: the disk to write
   std::vector<std::string> ml_tapes;  // snapshot-to-disk --tape (each side, in order): a multi-load game's tape
   int ml_tape_side = 0;               // snapshot-to-disk --tape-side
+  std::string loading_screen;         // snapshot-to-disk --screen
   int ml_tape_block = 0;        // snapshot-to-disk --tape-block
   bool ml_35 = false;           // snapshot-to-disk --drive 3.5
 };
@@ -206,6 +210,8 @@ Args parse_args(int argc, char** argv) {
       args.save_state_path = value();
     } else if (opt == "--tape") {
       args.ml_tapes.emplace_back(value());
+    } else if (opt == "--screen") {
+      args.loading_screen = value();
     } else if (opt == "--tape-side") {
       args.ml_tape_side = std::stoi(std::string(value()));
     } else if (opt == "--tape-block") {
@@ -234,10 +240,11 @@ Args parse_args(int argc, char** argv) {
       args.audio_args = value();
     } else if (opt == "--artwork-dir") {
       args.artwork_dir = value();
-    } else if ((args.command == "tape-to-disk" || args.command == "snapshot-to-disk") && !args.movie.empty() && args.output.empty() && !opt.starts_with("--")) {
+    } else if ((args.command == "tape-to-disk" || args.command == "snapshot-to-disk" || args.command == "tape-screen") &&
+               !args.movie.empty() && args.output.empty() && !opt.starts_with("--")) {
       args.output = opt;
     } else if ((args.command == "play" || args.command == "artwork" || args.command == "disk-info" ||
-                args.command == "tape-to-disk" || args.command == "snapshot-to-disk") &&
+                args.command == "tape-to-disk" || args.command == "snapshot-to-disk" || args.command == "tape-screen") &&
                args.movie.empty() && !opt.starts_with("--")) {
       args.movie = opt;
     } else {
@@ -422,6 +429,30 @@ int cmd_tape_to_disk(const Args& args) {
   return kExitOk;
 }
 
+// The loading screen in a tape's blocks (cores/zxspectrum/tools/tape_to_disk).
+int cmd_tape_screen(const Args& args) {
+  if (args.movie.empty()) {
+    throw UsageError{"tape-screen needs a tape"};
+  }
+  const auto bytes = host::read_file(args.movie);
+  const std::span<const std::uint8_t> data(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
+  const auto found = cores::zx::find_loading_screen(data);
+  if (!found) {
+    std::printf("no loading screen in the tape's blocks\n");
+    return kExitCheckFailed;
+  }
+  std::printf("loading screen in block %d\n", found->block);
+  if (!args.output.empty()) {
+    std::ofstream out(std::filesystem::path(std::u8string(args.output.begin(), args.output.end())), std::ios::binary);
+    out.write(reinterpret_cast<const char*>(found->screen.data()), static_cast<std::streamsize>(found->screen.size()));
+    if (!out) {
+      throw std::runtime_error("could not write " + args.output);
+    }
+    std::printf("wrote %s\n", args.output.c_str());
+  }
+  return kExitOk;
+}
+
 // A +3 disk that restores a snapshot (cores/zxspectrum/tools/snapshot_to_disk).
 int cmd_snapshot_to_disk(const Args& args) {
   if (args.movie.empty()) {
@@ -431,6 +462,15 @@ int cmd_snapshot_to_disk(const Args& args) {
   const std::vector<std::uint8_t> data(reinterpret_cast<const std::uint8_t*>(bytes.data()),
                                        reinterpret_cast<const std::uint8_t*>(bytes.data()) + bytes.size());
   const auto snapshot = cores::zx::read_any_snapshot(data, args.movie);
+  std::vector<std::uint8_t> loading_screen;
+  if (!args.loading_screen.empty()) {
+    const auto raw = host::read_file(args.loading_screen);
+    loading_screen.assign(reinterpret_cast<const std::uint8_t*>(raw.data()),
+                          reinterpret_cast<const std::uint8_t*>(raw.data()) + raw.size());
+    if (loading_screen.size() != 6912) {
+      throw UsageError{"--screen needs a 6912-byte screen"};
+    }
+  }
   if (!args.ml_tapes.empty()) {
     const auto read = [](const std::string& path) {
       const auto raw = host::read_file(path);
@@ -446,6 +486,7 @@ int cmd_snapshot_to_disk(const Args& args) {
       options.more_sides.push_back(read(args.ml_tapes[i]));
     }
     options.tape_side = args.ml_tape_side;
+    options.loading_screen = loading_screen;
     const auto ml = cores::zx::plan_multiload(snapshot, tape, options);
     std::printf("%d ROM blocks on the tape\n", ml.blocks);
     for (const auto& n : ml.notes) {
@@ -484,7 +525,9 @@ int cmd_snapshot_to_disk(const Args& args) {
     return kExitCheckFailed;
   }
   if (!args.output.empty()) {
-    const auto disk = cores::zx::make_snapshot_disk(snapshot);
+    cores::zx::SnapshotDiskExtras extras;
+    extras.loading_screen = loading_screen;
+    const auto disk = cores::zx::make_snapshot_disk(snapshot, extras);
     std::ofstream out(std::filesystem::path(std::u8string(args.output.begin(), args.output.end())), std::ios::binary);
     out.write(reinterpret_cast<const char*>(disk.data()), static_cast<std::streamsize>(disk.size()));
     if (!out) {
@@ -945,6 +988,9 @@ int main(int argc, char** argv) {
     }
     if (args.command == "tape-to-disk") {
       return cmd_tape_to_disk(args);
+    }
+    if (args.command == "tape-screen") {
+      return cmd_tape_screen(args);
     }
     if (args.command == "snapshot-to-disk") {
       return cmd_snapshot_to_disk(args);
