@@ -194,17 +194,18 @@ the loader again) and says which option it can offer.
      - L drives the uPD765 itself and reads every bank into place a track at a time, paging each
        in at &C000. It skips only its own two sectors. Polled from bank 2, which is uncontended,
        a byte takes 78 T-states, inside the drive's 112. L then restores the AY, the border, AF',
-       BC', DE', HL', IX, IY, I and IM, puts T in bank 2's longest run of one value, seeks, sets
-       R and jumps to T.
-     - T reads L's two sectors back and sets the game's &1FFD and &7FFD. It then jumps to eight
-       bytes just below the game's SP: `LDIR` (wiping T back to its value), `POP BC/DE/HL/AF`,
-       `EI`/`DI`, `RET`. Those bytes and the words they pop were written into the bank images
+       BC', DE', HL', IX, IY, I and IM, puts T in a run of one value in an uncontended bank (bank
+       2 at &8000, else 0, 1 or 3 paged in at &C000), seeks, sets R and jumps to T.
+     - T reads L's two sectors back and sets the game's &1FFD. It then jumps to fifteen bytes
+       just below the game's SP: `LDIR` (wiping T back to its value), `OUT` the game's &7FFD (last,
+       as T may be at &C000), `POP BC/DE/HL/AF`, `EI`/`DI`, `RET`. Those bytes and the words they pop were written into the bank images
        beforehand.
      - The first version loaded banks through +3DOS and needed banks 3, 4 and 6 free. That ruled
        out real 128K games: Robocop uses all eight. +3DOS also loaded headerless files wrongly
        with the cache off (the directory turned up in the game's memory) and was slow (5 x 16K
        took about 30 s; L reads 128K in about 24 s).
-     - Limits: bank 2 needs a run of one value of about 100 bytes for T, and the game can't be
+     - Limits: banks 0 to 3 need a run of one value of about 100 bytes for T (Smash TV's bank 2
+       has none; its bank 1 does), and the game can't be
        caught in the +3's all-RAM paging. The plan says why when either fails.
      - 48K games run in the +3's 48K mode (&7FFD = &30, &1FFD = &04).
      - `plus3dos::make_disk` now writes sectors with an interleave of 3 (1,4,7,2,5,8,3,6,9).
@@ -222,11 +223,47 @@ the loader again) and says which option it can offer.
        tapedisk:capture` presses it for screenshots.
      - Tested: a synthetic 48K snapshot, and a 128K one using all eight banks, boot on a +3 with
        every register, bank and the paging back. A capture round-trips through the writer.
-       Starbike (turbo) and Robocop (Speedlock, all 128K in use), both local, were loaded on a
-       128, captured at their titles and converted. Each comes back on the +3 and runs.
+       Starbike (turbo), Robocop (Speedlock, all 128K in use), Midnight Resistance (Speedlock 4,
+       128K) and Smash TV (Speedlock 7), all local, were loaded on a 128, captured at their titles
+       and converted. Each comes back on the +3 and runs.
      - Not done: the hidden full-speed machine that loads the tape by itself (the user loads it
        in the running machine instead), and the boot-it-now check in the tool.
-   - 4d: multi-load.
+   - 4d: multi-load. Findings so far (2026-10-14, the TOSEC tapes, local):
+     - **Street Fighter II** (U.S. Gold, 128K) loads everything through the ROM: the main code
+       `sf2c0` (36K at 28928), then 54 level files `sf2-00`... (505K in all, so three 3" sides at
+       least). The game's routine at &A8D9 reads headers with `CALL &0556` until one is named
+       `sf2-NN`, then loads its data at the header's address, after paging a bank in at &C000
+       (`&7FFD` = &16, &17...). It has "REWIND TAPE TO START OF SIDE A/B" prompts (the tape is two
+       sides). It uses bank 7, so +3DOS (whose workspace is there) can't be called mid-game: a disk
+       version needs its own uPD765 loader, as the snapshot route has. Banks 1 and 3 are empty at
+       the title, but the levels may fill them later, so free RAM for the patch isn't known.
+     - **Final Fight** (U.S. Gold, 128K) and **Midnight Resistance** (Ocean, 128K) load with their
+       own (Speedlock-style) loaders: no ROM calls to redirect. Both had official +3 disk releases
+       (Final Fight on two sides), which TOSEC has.
+     - The +3's drive is the 3" EME-150: one side, 40 tracks, 173K usable. More means flipping or
+       swapping disks.
+     - **Decided (the user, 2026-10-14):** both several 3" sides (the default) and a 3.5" 80-track
+       double-sided drive option for the +3 (one 720K disk). Custom-loader multi-loads aren't
+       converted; the tool says an official +3 version exists, where one does.
+     - **Not multi-loads after all:** Midnight Resistance (Ocean, 128K) loads all of its 128K in
+       one go at the start (Speedlock 4), and Smash TV (Ocean, Speedlock 7) is one 51K load. Both
+       are single loads in 128K mode, so the snapshot route handles them.
+     - **Other 128K multi-loads** (PixelatedArcade's "multi-loader in 128K mode" list, 53 titles,
+       checked against TOSEC 2023-09 for an official +3 disk release):
+       - With a +3 release: Afterburner, Alien Syndrome, California Games, Darius+, Double Dragon,
+         Double Dragon II, Fiendish Freddy's Big Top o'Fun, Gauntlet, Hostages, Motorbike Madness,
+         NARC, The New Zealand Story, The Ninja Warriors, North & South, Rainbow Islands, Rick
+         Dangerous 2, Shinobi, Turbo Out Run, X-Out, Xenon; and Final Fight.
+       - Without: Aaargh!, Ace of Aces, Altered Beast, Black Tiger, Crack Down, Double Dragon III,
+         Dragon's Lair, Frank Bruno's Boxing, Hammerfist, Indiana Jones and the Last Crusade,
+         Indiana Jones and the Temple of Doom, Infiltrator, Karateka, Karnov, Knight Force, Koronis
+         Rift, Lemmings, Meganova, Rastan, The Real Ghostbusters, Skate or Die, Summer Games, Techno
+         Cop, Times of Lore, Wild Streets, Wizard Warz, World Class Leader Board, World Games; and
+         Street Fighter II.
+       - Not found in TOSEC under those names (to check): Bad Street Brawler, The Games: Summer and
+         Winter Editions, Gun.Smoke, N.Y. Warriors.
+       Which of the ones without a +3 release load through the ROM (convertible, like Street
+       Fighter II) and which through their own loaders is still to be checked tape by tape.
 
 ## Decided (the user, 2026-10-13)
 

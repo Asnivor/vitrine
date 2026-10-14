@@ -22,9 +22,9 @@ constexpr int kStage1 = 24576;            // S1's address (above RAMTOP after CL
 constexpr int kBank = 0x4000;
 constexpr int kSector = 512;
 constexpr int kLoaderSize = 2 * kSector;  // L, its tables and its stack: two sectors on one track
-// Below the game's SP: the last few instructions (LDIR, POP BC, POP DE, POP HL, POP AF, EI or DI,
-// RET), then the words they pop (BC, DE, HL, AF, PC).
-constexpr int kTail = 8;
+// Below the game's SP: the last few instructions (LDIR, the game's &7FFD, POP BC, POP DE, POP HL,
+// POP AF, EI or DI, RET), then the words they pop (BC, DE, HL, AF, PC).
+constexpr int kTail = 15;
 constexpr int kBelowSp = kTail + 10;
 // The banks come first on the disk, headerless, 16K (32 sectors) each, bank 2 first, after the two
 // directory blocks: so where each one is doesn't depend on anything after them.
@@ -139,6 +139,7 @@ struct Layout {
   std::uint8_t p1ffd = 0;
   int loader = -1;      // L: the two sectors of bank 2 the loader runs in (and reads last)
   int last = -1;        // T: where the last stage goes, a run of one value it leaves as it found it
+  int last_bank = 2;    // T's bank: 2 at &8000, or 0, 1 or 3 paged in at &C000 (all uncontended)
   std::uint8_t last_fill = 0;
   int tail = -1;        // the last few instructions, below the game's SP
   std::vector<std::string> notes;
@@ -183,51 +184,71 @@ Layout lay_out(const Snapshot& s, int last_size) {
   // the tail, and what it pops, below the game's SP: memory there is free by the Z80's own rules
   l.tail = s.sp - kBelowSp;
   const std::array<int, kBelowSp> tail{
-      0xED, 0xB0, 0xC1, 0xD1, 0xE1, 0xF1, s.iff1 ? 0xFB : 0xF3, 0xC9,  // LDIR, POP BC/DE/HL/AF, EI|DI, RET
+      0xED, 0xB0,                                     // LDIR (wipes T)
+      0x01, 0xFD, 0x7F, 0x3E, l.p7ffd, 0xED, 0x79,    // LD BC,&7FFD : LD A,7ffd : OUT (C),A
+      0xC1, 0xD1, 0xE1, 0xF1, s.iff1 ? 0xFB : 0xF3, 0xC9,  // POP BC/DE/HL/AF, EI|DI, RET
       s.bc & 0xFF, s.bc >> 8, s.de & 0xFF, s.de >> 8, s.hl & 0xFF, s.hl >> 8,
       s.af & 0xFF, s.af >> 8, s.pc & 0xFF, s.pc >> 8};
   for (int i = 0; i < kBelowSp; ++i) {
     poke(l, l.tail + i, static_cast<std::uint8_t>(tail[static_cast<std::size_t>(i)]));
   }
-  // T: the longest run of one value in bank 2 (uncontended, so it can keep up with the drive),
-  // clear of the tail
-  int best = -1;
-  int best_length = 0;
-  const auto& b2 = l.banks[2];
-  for (int i = 0; i < kBank;) {
-    int j = i;
-    while (j < kBank && b2[static_cast<std::size_t>(j)] == b2[static_cast<std::size_t>(i)]) {
-      ++j;
+  // T: a run of one value in uncontended memory, so it can keep up with the drive, clear of the
+  // tail: bank 2 at &8000 first, then 0, 1 or 3 paged in at &C000. If the tail is at &C000 itself,
+  // T must leave the game's own bank there (the tail runs before the paging changes).
+  const int game_c000 = l.p7ffd & 7;
+  const bool tail_at_c000 = l.tail + kBelowSp > 0xC000;
+  std::vector<int> candidates{2};
+  for (const int b : {game_c000, 0, 1, 3}) {
+    if (b <= 3 && b != 2 && std::ranges::find(candidates, b) == candidates.end() && (!tail_at_c000 || b == game_c000)) {
+      candidates.push_back(b);
     }
-    // trim the run where it meets the tail
-    int start = i;
-    int end = j;
-    if (overlaps(0x8000 + start, end - start, l.tail, kBelowSp)) {
-      const int t0 = l.tail - 0x8000;
-      if (t0 - start >= end - (t0 + kBelowSp)) {
-        end = t0;
-      } else {
-        start = t0 + kBelowSp;
-      }
-    }
-    if (end - start > best_length) {
-      best_length = end - start;
-      best = start;
-    }
-    i = j;
   }
-  if (best_length < last_size) {
+  for (const int bank : candidates) {
+    const int base = bank == 2 ? 0x8000 : 0xC000;
+    const bool tail_here = bank == 2 ? overlaps(0x8000, kBank, l.tail, kBelowSp) : tail_at_c000;
+    const auto& data = l.banks[static_cast<std::size_t>(bank)];
+    int best = -1;
+    int best_length = 0;
+    for (int i = 0; i < kBank;) {
+      int j = i;
+      while (j < kBank && data[static_cast<std::size_t>(j)] == data[static_cast<std::size_t>(i)]) {
+        ++j;
+      }
+      // trim the run where it meets the tail
+      int start = i;
+      int end = j;
+      if (tail_here && overlaps(base + start, end - start, l.tail, kBelowSp)) {
+        const int t0 = l.tail - base;
+        if (t0 - start >= end - (t0 + kBelowSp)) {
+          end = t0;
+        } else {
+          start = t0 + kBelowSp;
+        }
+      }
+      if (end - start > best_length) {
+        best_length = end - start;
+        best = start;
+      }
+      i = j;
+    }
+    if (best_length >= last_size) {
+      l.last = base + best;
+      l.last_bank = bank;
+      l.last_fill = data[static_cast<std::size_t>(best)];
+      break;
+    }
+  }
+  if (l.last < 0) {
     l.notes.push_back("No room in the game's memory for the loader's last stage (" + std::to_string(last_size) +
-                      " bytes of one value in its bank 2).");
+                      " bytes of one value in banks 0 to 3).");
     return l;
   }
-  l.last = 0x8000 + best;
-  l.last_fill = b2[static_cast<std::size_t>(best)];
   // L: two sectors of bank 2 on one track (bank 2's file is first on the disk), clear of T and the
   // tail
   for (int at = 0x8000; at + kLoaderSize <= 0xC000; at += kSector) {
     const int n = kFirstSector + (at - 0x8000) / kSector;
-    if (n % 9 != 8 && !overlaps(at, kLoaderSize, l.last, last_size) && !overlaps(at, kLoaderSize, l.tail, kBelowSp)) {
+    if (n % 9 != 8 && !(l.last_bank == 2 && overlaps(at, kLoaderSize, l.last, last_size)) &&
+        !overlaps(at, kLoaderSize, l.tail, kBelowSp)) {
       l.loader = at;
       break;
     }
@@ -266,7 +287,7 @@ std::vector<std::uint8_t> assemble_last(const Snapshot& s, const Layout& l, int 
   a.label("ready").b({0xED, 0x78}).jp_p("ready");
   a.b({0x06, 0x3F, 0x7E, 0xED, 0x79, 0x23, 0x1D}).jr(0x20, "send");  // LD B,&3F : LD A,(HL) : OUT : INC HL : DEC E
   a.ld_hl(l.loader).fdc_read("t");
-  a.ld_bc(0x1FFD).ld_a(l.p1ffd).out_c_a().b({0x06, 0x7F}).ld_a(l.p7ffd).out_c_a();
+  a.ld_bc(0x1FFD).ld_a(l.p1ffd).out_c_a();  // (&7FFD last, in the tail: T may be at &C000)
   a.ld_sp(s.sp - 10);
   a.ld_hl(origin).ld_de(origin + 1).ld_bc(size - 1).ld_a(l.last_fill).b({0x77}).jp(l.tail);
   a.label("cmd").b({0x46, 0x00, cylinder, 0x00, id, 0x02, id + 1, 0x2A, 0xFF});  // READ DATA, L's two sectors
@@ -358,6 +379,8 @@ std::vector<std::uint8_t> make_snapshot_disk(const Snapshot& s) {
   al.b({0xDD, 0x21}).w(s.ix).b({0xFD, 0x21}).w(s.iy);
   al.ld_a(s.i).b({0xED, 0x47});                                             // LD I,A
   al.b({0xED, s.im == 2 ? 0x5E : s.im == 0 ? 0x46 : 0x56});                 // IM n
+  // at &C000: T's bank, or the game's own when T is in bank 2 (the tail may be there)
+  al.ld_bc(0x7FFD).ld_a(l.last_bank == 2 ? (l.p7ffd & 7) : l.last_bank).out_c_a();
   al.b({0x21}).addr("last").ld_de(l.last).ld_bc(t_size).ldir();             // T into place
   al.ld_a(l_cylinder).call("seek");
   al.ld_a(s.r).b({0xED, 0x4F});                                             // LD R,A

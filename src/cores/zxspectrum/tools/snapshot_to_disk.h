@@ -20,13 +20,13 @@ namespace vitrine::cores::zx {
 // one value throughout, copies L into two sectors of bank 2 and jumps to it. L drives the uPD765
 // itself (polled from uncontended bank 2, quick enough for the drive) and reads every bank into
 // place, paging each in at &C000, all but its own two sectors. It restores the AY, the border and
-// the registers that need no memory, puts T into a run of one value in bank 2, and jumps to it. T
-// reads L's two sectors back, sets the game's paging, and jumps to eight bytes just below the
-// game's SP (free memory by the Z80's own rules), which wipe T back to its one value, pop BC, DE,
-// HL and AF, and return into the game.
+// the registers that need no memory, puts T into a run of one value in an uncontended bank (2 at
+// &8000, or 0, 1 or 3 at &C000), and jumps to it. T reads L's two sectors back, sets &1FFD, and
+// jumps to fifteen bytes just below the game's SP (free memory by the Z80's own rules), which wipe
+// T back to its one value, set &7FFD, pop BC, DE, HL and AF, and return into the game.
 //
-// So any 48K or 128K game can be restored, as long as bank 2 has a run of one value long enough
-// for T (about 100 bytes). A 48K game runs in the +3's 48K mode (ROM 3, paging locked).
+// So any 48K or 128K game can be restored, as long as banks 0 to 3 have a run of one value long
+// enough for T (about 100 bytes). A 48K game runs in the +3's 48K mode (ROM 3, paging locked).
 
 struct SnapshotDiskPlan {
   bool possible = false;

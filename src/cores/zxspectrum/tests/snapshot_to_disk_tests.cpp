@@ -10,6 +10,7 @@
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
 #include <cstdio>
@@ -161,8 +162,10 @@ TEST_CASE("Snapshot to disk: a 128K game gets every bank and its paging back", "
   }
   std::fill(s.banks[5]->begin(), s.banks[5]->begin() + 0x1800, 0);       // a blank picture
   std::fill(s.banks[5]->begin() + 0x1800, s.banks[5]->begin() + 0x1B00, 0x38);
-  std::fill(s.banks[2]->begin() + 0x0000, s.banks[2]->begin() + 0x0200, 0x00);  // where the game writes
-  std::fill(s.banks[2]->begin() + 0x2000, s.banks[2]->begin() + 0x2100, 0xAA);  // a run the loader can use
+  // a run the loader's last stage can use: in bank 2, or (when bank 2 has none) in bank 3
+  const auto run_bank = static_cast<std::size_t>(GENERATE(2, 3));
+  INFO("the free run is in bank " << run_bank);
+  std::fill(s.banks[run_bank]->begin() + 0x2000, s.banks[run_bank]->begin() + 0x2100, 0xAA);
   const auto code = game_code();
   std::ranges::copy(code, s.banks[1]->begin());  // bank 1 paged at &C000
   s.port_7ffd = 0x11;                            // RAM 1, 48 BASIC ROM
@@ -172,6 +175,7 @@ TEST_CASE("Snapshot to disk: a 128K game gets every bank and its paging back", "
   const auto plan = cores::zx::plan_snapshot_disk(s);
   REQUIRE(plan.possible);
   CHECK(plan.is_128);
+  CHECK(plan.stub_address == (run_bank == 2 ? 0xA000 : 0xE000));
 
   auto b = boot(cores::zx::make_snapshot_disk(s));
   check_registers(b, 0xBF00);
@@ -184,9 +188,9 @@ TEST_CASE("Snapshot to disk: a 128K game gets every bank and its paging back", "
     for (int k = 0; k < 0x4000; ++k) {
       differ += b.peek(kNames[i], k) != (*s.banks[i])[static_cast<std::size_t>(k)] ? 1 : 0;
     }
-    // the game's own writes: its registers at &9000 (bank 2), its attributes (bank 5), the stack's
-    // last few bytes below SP (bank 2)
-    CHECK(differ <= (i == 5 ? 0x300 : i == 2 ? 40 : 0));
+    // the game's own writes: its 18 bytes of registers at &9000 (bank 2) and its attributes (bank
+    // 5); and the loader's 25 bytes below SP (bank 2)
+    CHECK(differ <= (i == 5 ? 0x300 : i == 2 ? 18 + 25 : 0));
   }
 }
 
