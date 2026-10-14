@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>A home computer emulator for longplays: play it, record it, reproduce it exactly.</strong>
+  <strong>A passion project: the computers I want to emulate, with the extras each one deserves.</strong>
 </p>
 
 <p align="center">
@@ -20,9 +20,19 @@
 
 ---
 
-Vitrine is a cross-platform, multi-system emulator written in C++20. It re-implements
-[BizHawk](https://github.com/TASEmulators/BizHawk)'s emulation designs natively, with audio and
-video fidelity first. You choose a machine, then put media into it, as with the real thing.
+Vitrine is a personal project: a cross-platform, multi-system emulator written in C++20, and a home
+for the computers I want to implement. It builds on [BizHawk](https://github.com/TASEmulators/BizHawk)'s
+emulation, re-implemented natively, but where BizHawk is a general-purpose platform, Vitrine has
+room for what's particular to each machine. For the ZX Spectrum, that means things like:
+
+- a tape-to-+3-disk converter;
+- RZX recording and playback;
+- a live tape and disk view;
+- the machine's own keyboard on screen;
+- the TV it was plugged into.
+
+You choose a machine, then put media into it, as with the real thing. Savestates, rewind, movies
+and A/V dumps come with every system.
 
 ## Features
 
@@ -94,7 +104,8 @@ log.
 
 ## Status
 
-Vitrine is in active development. The ZX Spectrum is the first system; the Amstrad CPC comes next.
+Vitrine is a hobby project in active development, built around the machines I want to emulate. The
+ZX Spectrum is the first; the Amstrad CPC comes next.
 
 ## Licence
 
