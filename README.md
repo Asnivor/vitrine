@@ -1,67 +1,108 @@
 <p align="center">
-  <img src="branding/vitrine-logo.png" alt="Vitrine" width="560">
+  <img src="branding/vitrine-logo.png" alt="Vitrine" width="520">
 </p>
 
-<p align="center"><em>A home computer emulator for longplays: what it records, it reproduces exactly.</em></p>
+<p align="center">
+  <strong>A home computer emulator for longplays: play it, record it, reproduce it exactly.</strong>
+</p>
+
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="docs/README.md">Documentation</a> ·
+  <a href="#licence">Licence</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/screenshot-zx-spectrum.png" alt="Vitrine running the ZX Spectrum +3, its boot menu on the portable TV bezel" width="800">
+</p>
 
 ---
 
-Vitrine is a cross-platform, multi-system emulator written in C++20. Its emulation follows
-[BizHawk](https://github.com/TASEmulators/BizHawk)'s designs, re-implemented natively, with the
-focus on audio and video fidelity.
+Vitrine is a cross-platform, multi-system emulator written in C++20. It re-implements
+[BizHawk](https://github.com/TASEmulators/BizHawk)'s emulation designs natively, with audio and
+video fidelity first. You choose a machine, then put media into it, as with the real thing.
 
-You choose a machine first, then put media in it, as with the real thing.
-
-## What it does
+## Features
 
 - **ZX Spectrum:** the 16K, 48K, 128K, +2, +2A and +3, and the Pentagon 128.
-  - **Tapes:** TZX, TAP, PZX, CSW and WAV, played on a working datacorder.
-  - **Disks:** the +3's DSK, with IPF, SCP, HFE and KryoFlux flux images, and TR-DOS images on the
-    Pentagon.
-  - **Snapshots:** SNA, Z80 and SZX.
-  - **RZX:** input recordings, played and recorded, compatible with Fuse, Spectaculator and SPIN.
-  - **Tape to +3 disk:** a tool that turns a tape into a disk image that boots on a +3.
+  - **Media:**
+    - tapes (TZX, TAP, PZX, CSW, WAV) on a working datacorder;
+    - +3 and TR-DOS disks, including IPF, SCP, HFE and KryoFlux flux images;
+    - snapshots (SNA, Z80, SZX).
+  - **RZX input recordings,** played and recorded, compatible with Fuse, Spectaculator and SPIN.
+  - **Tape to +3 disk:** turns a tape into a disk image that boots on a +3.
 - **Exact reproduction:**
   - savestates and rewind;
-  - movies (`.vtm`) that replay a session frame for frame on any platform;
+  - movies that replay a session frame for frame on any platform;
   - A/V dumps through ffmpeg.
-- **Automation:** one API, from Lua 5.4 (BizHawk-style names), a TCP remote-control protocol (with a
-  Python client), and a headless runner, `vitrine-cli`.
-- **A polished GUI:** SDL3 and SDL_GPU, an RmlUi interface drawn in the window, CRT picture styles
-  and drawn TV and monitor bezels, an on-screen keyboard, and tape and disk panels.
+- **Automation:**
+  - Lua 5.4 scripting (BizHawk-style API);
+  - a TCP remote-control protocol with a Python client;
+  - a headless runner, `vitrine-cli`.
+- **A polished interface:**
+  - CRT picture styles and drawn TV and monitor bezels;
+  - an on-screen keyboard;
+  - tape and disk panels;
+  - box art from ZXInfo.
 
-Amstrad CPC support is planned.
+## Getting started
 
-## Building
+### Build from source
 
-Vitrine builds with CMake presets and vcpkg (manifest mode): see `CMakePresets.json` and
-`vcpkg.json`.
+You need CMake 3.28 or later, Ninja, a C++20 compiler (MSVC 2022 or later, GCC 13, Clang 18) and
+[vcpkg](https://vcpkg.io) with `VCPKG_ROOT` set. Dependencies install from `vcpkg.json` on the first
+configure.
+
+Windows:
 
 ```powershell
-./scripts/build.ps1                              # Windows: win-msvc-debug, configure + build + test
-./scripts/build.ps1 -Preset win-msvc-release
+./scripts/build.ps1 -Preset win-msvc-release       # configure, build and test
+./scripts/package.ps1                              # a portable folder and zip, in dist/
 ```
+
+Linux:
 
 ```sh
-cmake --preset linux-gcc-debug && cmake --build --preset linux-gcc-debug && ctest --preset linux-gcc-debug
+cmake --preset linux-gcc-release
+cmake --build --preset linux-gcc-release
+ctest --preset linux-gcc-release
+scripts/package.sh                                 # a portable tree and tar.gz, in dist/
 ```
 
-`./scripts/package.ps1` (Windows) and `scripts/package.sh` (Linux) make a portable, ready-to-copy
-build.
+The packaged folder runs from anywhere and keeps its settings in a `userdata/` folder beside the
+program.
 
-## Running
+## Usage
 
+```sh
+vitrine                                              # choose a machine, then drop media onto it
+vitrine-cli list-cores                               # the machines and every setting
+vitrine-cli run --core zxspectrum --frames 600       # headless
+vitrine-cli run --core zxspectrum --script game.lua  # scripted, in lockstep
 ```
-vitrine                                           # the GUI: choose a machine, then drop media onto it
-vitrine-cli list-cores                            # the machines and every setting
-vitrine-cli run --core zxspectrum --frames 600    # headless
-```
 
-The ZX Spectrum's ROMs (Amstrad's, which may be redistributed for emulators) ship in `firmware/`.
+The ZX Spectrum's ROMs, which Amstrad allows emulators to distribute, ship in `firmware/`. ROMs that
+can't be redistributed (the Pentagon 128's) can be dropped onto the launcher.
+
+## Documentation
+
+The documentation index is [docs/README.md](docs/README.md). It covers the implementation plan,
+the design notes (RZX, the tape-to-disk tool, media queues, branding), research, and the decisions
+log.
+
+## Status
+
+Vitrine is in active development. The ZX Spectrum is the first system; the Amstrad CPC comes next.
 
 ## Licence
 
-Vitrine is free software under the **GNU General Public License, version 3 or later**
-(`LICENSE`). Third-party code and assets, and their licences, are listed in
-`THIRD-PARTY-NOTICES.md`. The icon and logo are Vitrine's own (`branding/`, made by
-`tools/branding/make_branding.py`); the wordmark is set in Inter, under the SIL Open Font License.
+Vitrine is free software under the [GNU General Public License, version 3 or later](LICENSE).
+Third-party code and assets, and their licences, are listed in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+The icon and logo are Vitrine's own (`branding/`). The wordmark is set in
+[Inter](https://rsms.me/inter/), under the SIL Open Font License.
+
+Vitrine builds on [BizHawk](https://github.com/TASEmulators/BizHawk)'s emulation cores and designs.
