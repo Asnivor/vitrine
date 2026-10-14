@@ -104,6 +104,11 @@ const SettingsSchema& sync_schema_instance() {
                "The +3's drive A: its own 3\" drive (one side, 40 tracks), or the common 3.5\" fitting (two sides, "
                "80 tracks), which takes disks too big for a 3\" side.",
                "Drive3Inch", {{"Drive3Inch", "3\" (original)"}, {"Drive35Inch", "3.5\" (80 tracks, two sides)"}});
+    s.add_bool("accelerate_loaders", "Accelerate loaders",
+               "While a tape loads, the loader's wait for each edge of the signal is cut short, as Fuse does: "
+               "the ROM's loader and the protected ones (Speedlock, Alkatraz...) still read every bit, much "
+               "sooner. The loading takes far fewer frames than on the machine. Off, it loads in real time.",
+               true);
     s.add_bool("flash_load", "Flash loading",
                "Tape blocks the ROM loads (standard speed) go straight into memory, without playing them: a "
                "BASIC loader and its code load at once, while the game's own loaders (turbo, Speedlock...) "
@@ -224,6 +229,7 @@ public:
     config.plus3_35_drive = sync.get_string("plus3_drive") == "Drive35Inch";
     config.ulaplus = sync.get_bool("ulaplus");
     config.flash_load = sync.get_bool("flash_load");
+    config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.message = [this](std::string_view m) {
       if (osd_ != "None" && message_) {
         message_(m);

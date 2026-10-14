@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "cores/zxspectrum/hardware/loader_accel.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "emu/state_archive.h"
 
@@ -39,6 +40,9 @@ public:
   void reset() { deck_.reset(); }
   void tape_cycle() { deck_.tape_cycle(); }
   void end_frame() { monitor_frame(); }
+  // Loader acceleration (hardware/loader_accel.h), a sync setting.
+  void set_accelerate(bool on) { accelerate_ = on; }
+  [[nodiscard]] LoaderAccel& accel() { return accel_; }
 
   bool read_port(std::uint16_t port, int& result);
   bool write_port(std::uint16_t port, std::uint8_t value);
@@ -65,6 +69,8 @@ private:
   SpectrumBase& machine_;
   devices::TapeDeck deck_;
   bool auto_play_;
+  bool accelerate_ = false;
+  LoaderAccel accel_;
   std::int64_t last_in_cycle_ = 0;
   int monitor_count_ = 0;
   int monitor_timeout_ = 0;

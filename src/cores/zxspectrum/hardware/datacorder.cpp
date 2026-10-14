@@ -32,11 +32,15 @@ void Datacorder::feed_beeper(bool ear_level) {
 
 // (The deck notifies even with no tape in it, e.g. on reset; those are not news.)
 void Datacorder::notify_play() {
+  accel_.reset();
+  machine_.accel_pending_ = false;
   if (loaded()) {
     machine_.message("Tape playing");
   }
 }
 void Datacorder::notify_stop() {
+  accel_.reset();
+  machine_.accel_pending_ = false;
   if (loaded()) {
     machine_.message("Tape stopped");
   }
@@ -130,7 +134,19 @@ void Datacorder::monitor_frame() {
 
 bool Datacorder::read_port(std::uint16_t, int& result) {
   if (playing()) {
-    deck_.ear_bit(machine_.cpu().TotalExecutedCycles);
+    const auto cycle = machine_.cpu().TotalExecutedCycles;
+    deck_.ear_bit(cycle);
+    // not while an RZX recording plays or records: its port reads and fetch counts are the record
+    if (accelerate_ && machine_.rzx_mode == SpectrumBase::RzxMode::Off) {
+      const auto pc = machine_.cpu().reg16(Cpu::PCl, Cpu::PCh);
+      accel_.on_ear_read(machine_, deck_, cycle, pc);
+      machine_.accel_pending_ = accel_.pending();
+      if (accel_.pending()) {
+        // an edge taken: a loader is loading. (Auto-stop counts on its tight polling, which the
+        // acceleration has just cut short, so it would stop the tape part way through a block.)
+        monitor_timeout_ = 50;
+      }
+    }
   }
   if (deck_.ear_level()) {
     result |= TAPE_BIT;
@@ -158,7 +174,7 @@ bool Datacorder::write_port(std::uint16_t, std::uint8_t value) {
 }
 
 void Datacorder::sync_state(emu::StateArchive& ar) {
-  ar.section("Datacorder", 1, [&] {
+  ar.section("Datacorder", 2, [&] {
     deck_.sync_state(ar);
     ar.sync("last_in_cycle", last_in_cycle_);
     ar.sync("monitor_count", monitor_count_);
@@ -166,6 +182,12 @@ void Datacorder::sync_state(emu::StateArchive& ar) {
     ar.sync("monitor_last_pc", monitor_last_pc_);
     ar.sync_array("monitor_last_regs", std::span(monitor_last_regs_));
     ar.sync("monitor_have_regs", monitor_have_regs_);
+    if (ar.section_version() >= 2) {  // loader acceleration
+      accel_.sync_state(ar);
+    } else {
+      accel_.reset();
+    }
+    machine_.accel_pending_ = accel_.pending();
   });
 }
 

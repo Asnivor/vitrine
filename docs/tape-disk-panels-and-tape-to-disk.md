@@ -384,6 +384,27 @@ lost.
   the +3's ROM 3), whatever the model. A turbo or custom block, a part load or a playing tape
   loads for real; so does everything while an RZX recording plays or records. The core's capture
   counts a flash-loaded block as played (`SpectrumBase::flash_loads`, `last_flash_block`).
+- **Loader acceleration** (the Spectrum's sync setting `accelerate_loaders`, **on by default**, the
+  user's choice; `hardware/loader_accel.*`, ported from Fuse's `loader.c`, GPL-2.0-or-later). On each
+  read of the EAR port while the tape plays, the code before the IN is matched against the edge
+  loops of the known loaders (the ROM's, Speedlock, Alkatraz and its variant, Dinaload, Bleepload,
+  Microsphere, Paul Owens, the Search Loader, Digital Integration). In one, with a data pulse in
+  progress, the tape jumps to the pulse's end, and at the next instruction the loop is left as if it
+  had found the edge: B a short or a long count, C's bit 5 the new level, the carry set, and its RET.
+  Pilots, syncs, pauses and raw-pulse blocks (CSW, WAV) play in real time, as in Fuse. Notes:
+  - The tape's blocks now record their data pulses (`TapeBlock::data_from`, `data_to`, `bit0`) from
+    the TZX (10, 11, 14) and TAP readers, so the deck can say whether the pulse in progress is a 0 or
+    a 1 (`TapeDeck::pulse_length_class`), and take its end at once (`next_edge_now`).
+  - An edge that came by itself since the last one taken is left to the loop (Fuse's bug #387: one
+    would be lost).
+  - The register changes happen at the next instruction fetch (`SpectrumBase::accel_pending_`), as
+    flash loading's do; the state (Datacorder section v2) carries all of it.
+  - Auto-stop would stop the tape: it counts on a loader's tight polling, which acceleration cuts
+    short. Each edge taken counts as loading.
+  - Not while an RZX recording plays or records.
+  - Measured on a 128 (frames to the capture as it loads, flash loading off): All Hallows (ROM)
+    15312 to 7031, Colony (custom) 13820 to 5939, Infiltrator (Alkatraz) 7908 to 4971, Aaargh!
+    (Speedlock 7) 12676 to 4443, each at the same block and the same screen as without.
 - **Fast tape loading** (the machine's menu › Devices › Tape loading: Normal or Fast; any core
   with a tape): while the tape plays, the GUI runs the machine unthrottled, a frame at a time
   through the input chain, so every loader works and movies are the same either way. BizHawk's

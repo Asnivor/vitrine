@@ -10,6 +10,7 @@ vitrine_target_defaults(vitrine_testcore)
 add_library(vitrine_zxspectrum STATIC
   zxspectrum/hardware/datacorder.cpp
   zxspectrum/hardware/flash_load.cpp
+  zxspectrum/hardware/loader_accel.cpp
   zxspectrum/hardware/datacorder.h
   zxspectrum/hardware/disk_controllers.cpp
   zxspectrum/hardware/disk_controllers.h

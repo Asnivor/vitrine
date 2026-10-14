@@ -60,6 +60,7 @@ struct MachineConfig {
   bool plus3_35_drive = false;  // the +3's drive A is a 3.5" 80-track double-sided drive
   bool ulaplus = false;         // a ULAplus: the 64-colour palette (Ula::ulaplus_*)
   bool flash_load = false;      // standard ROM blocks load at once (hardware/flash_load.h)
+  bool accelerate_loaders = false;  // loaders' edge waits cut short (hardware/loader_accel.h)
   emu::MessageSink message;  // on-screen notices; may be empty
 };
 
@@ -157,8 +158,13 @@ public:
   bool capture_pending_ = false;
   bool capture_anywhere_ = false;  // an RZX recording's start: in ROM too
 
-  // ---- flash loading (hardware/flash_load.h) ----
+  // ---- flash loading (hardware/flash_load.h) and loader acceleration (hardware/loader_accel.h) ----
   bool flash_load_ = false;
+  bool accel_pending_ = false;  // an edge taken: at the next fetch, the loader's loop is left
+  void apply_accel() {
+    accel_pending_ = false;
+    tape_->accel().apply(*this);
+  }
   void note_flash_load(int block) {
     ++flash_loads_;
     last_flash_block_ = block;
@@ -338,6 +344,11 @@ inline void CpuLink::OnInstructionEnd() {
   }
 }
 inline void CpuLink::OnExecFetch(std::uint16_t a) {
+  // loader acceleration: the edge loop's RET done (PC moves on; the fetch is from there)
+  if (m->accel_pending_) [[unlikely]] {
+    m->apply_accel();
+    return;
+  }
   // flash loading: LD-BYTES's first RET NZ (a load moves PC on to the RET at &05E2, fetched next);
   // not while an RZX recording plays or records, whose fetch counts it would upset
   if (a == 0x056B && m->flash_load_ && m->rzx_mode == SpectrumBase::RzxMode::Off) [[unlikely]] {

@@ -124,6 +124,12 @@ struct TapeBlock {
   TapeCommand command = TapeCommand::None;
   int pause_ms = 0;
   int pause_tstates = 0;
+  // The data bits' periods (two a bit) as [data_from, data_to), and a 0 bit's period: for loader
+  // acceleration, which needs to know whether the pulse in progress is a short or a long one. -1 in
+  // blocks without them (pilots, raw pulses, CSW).
+  int data_from = -1;
+  int data_to = -1;
+  int bit0 = 0;
   // Control flow (consumed during expansion): jump offset or loop count, call/select offsets.
   int control_value = 0;
   std::vector<int> control_offsets;
