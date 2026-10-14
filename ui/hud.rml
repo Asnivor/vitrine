@@ -43,7 +43,9 @@
        data-style-margin-left="osk_side == 'left' ? osk_margin : '0px'" data-style-margin-right="osk_side == 'right' ? osk_margin : '0px'">
     <!-- floating: a bar to drag it by, put it back in the automatic stack, or close it -->
     <div class="win-bar" data-if="osk_side == 'floating'">
-      <handle class="win-grip" move_target="osk-window">Keyboard</handle>
+      <!-- edge_margin none: RmlUi would keep the keyboard's unscaled box on screen, short of the edges;
+           the layout keeps what is seen inside once it is dropped -->
+      <handle class="win-grip" move_target="osk-window" edge_margin="none">Keyboard</handle>
       <div class="win-btn" title="Smaller" data-event-click="keyboard_zoom(-1)">−</div>
       <div class="osk-zoom-value">{{ osk_zoom }}</div>
       <div class="win-btn" title="Larger" data-event-click="keyboard_zoom(1)">+</div>
