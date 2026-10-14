@@ -882,6 +882,42 @@ private:
     machine_->start_rzx_recording();
     return true;
   }
+  bool take_over_recording() override {
+    if (!rzx_ || machine_->rzx_mode != zx::SpectrumBase::RzxMode::Playing) {
+      return false;
+    }
+    // the recording up to here: the segments begun, the frames played of the last
+    const auto& r = *rzx_;
+    rec_.emplace();
+    auto& file = rec_->file;
+    file.creator = "Vitrine";
+    file.creator_minor = 1;
+    std::size_t inputs = 0;
+    for (std::uint32_t seg = 0; seg <= r.segment && seg < r.file.segments.size(); ++seg) {
+      auto segment = r.file.segments[seg];
+      if (seg == r.segment) {
+        segment.frames.resize(std::min<std::size_t>(r.frame, segment.frames.size()));
+      }
+      // the values move: each frame's own, end to end (a repeated frame gets its copy)
+      for (auto& frame : segment.frames) {
+        const auto from = r.file.inputs.begin() + frame.in_offset;
+        frame.in_offset = static_cast<std::uint32_t>(file.inputs.size());
+        file.inputs.insert(file.inputs.end(), from, from + frame.in_count);
+      }
+      inputs = file.inputs.size();
+      file.segments.push_back(std::move(segment));
+    }
+    rec_->pending_start = inputs;
+    rec_->marks.push_back({counters_.frame, file.inputs.size(), rec_->pending_start,
+                           file.segments.empty() ? 0 : file.segments.back().frames.size(), file.segments.size()});
+    if (file.segments.empty()) {
+      rec_.reset();
+      return false;
+    }
+    machine_->continue_rzx_recording();
+    machine_->message("RZX: recording on from frame " + std::to_string(r.played));
+    return true;
+  }
   [[nodiscard]] bool recording() const override { return rec_.has_value(); }
   [[nodiscard]] std::uint64_t recorded_frames() const override { return rec_ ? rec_->file.frame_count() : 0; }
 
@@ -1274,7 +1310,11 @@ private:
     std::uint32_t segment = 0, frame = 0;  // the next frame to play
     std::uint64_t played = 0;
     bool out_of_step = false;
-    bool spin05 = false;  // made by SPIN 0.5, whose quirk Fuse works around (rzx_played_frame)
+    bool spin05 = false;  // made by SPIN 0.5, whose quirks Fuse works around (rzx_played_frame)
+    bool spin_saving = false;  // SPIN 0.5 saving to tape: its frames' leftover values are dropped
+    bool cmos = false;         // made by Spectaculator before 6.25, with a CMOS Z80
+    bool cpu_hint = false;     // Spectaculator 6.25 or later: its CPU was the user's choice
+    bool old_fuse = false;     // Fuse before 0.7, which lost R's top bit when loading a snapshot
   };
   std::optional<RzxPlay> rzx_;
 
@@ -1311,11 +1351,23 @@ private:
       throw std::runtime_error(std::string("the RZX file's snapshot: ") + e.what());
     }
     machine_->apply_snapshot(*play.snapshots.front());  // throws if this model can't run it
+    if (play.old_fuse) {
+      machine_->cpu().Regs[zx::Cpu::R] &= 0x7F;
+    }
+    machine_->cpu().Cmos = play.cmos;
     machine_->draw_screen_now();
     play.name = std::move(name);
     play.hash = hash;
     play.total = play.file.frame_count();
-    play.spin05 = play.file.creator == "SPIN 0.5" && play.file.creator_major == 0 && play.file.creator_minor == 5;
+    // The emulators whose quirks Fuse works around (Fuse's rzx.c), by name and version
+    const auto& f = play.file;
+    play.spin05 = f.creator == "SPIN 0.5" && f.creator_major == 0 && f.creator_minor == 5;
+    const bool spectaculator = f.creator == "Spectaculator";
+    // 6.25 brought a choice of CPU; build 550 was its first release, major 62 before it being 6.20
+    const bool selectable = f.creator_major > 62 || (f.creator_major == 62 && f.creator_minor >= 550);
+    play.cmos = spectaculator && !selectable;
+    play.cpu_hint = spectaculator && selectable;
+    play.old_fuse = f.creator == "Fuse" && f.creator_major < 7;
     rzx_ = std::move(play);
     machine_->rzx_mode = zx::SpectrumBase::RzxMode::Playing;
     machine_->rzx_ran_out = false;
@@ -1326,14 +1378,13 @@ private:
 
   void unload_rzx() {
     if (machine_->rzx_mode == zx::SpectrumBase::RzxMode::Playing) {
-      machine_->rzx_mode = zx::SpectrumBase::RzxMode::Off;
+      machine_->end_rzx_playback();
     }
     rzx_.reset();
   }
 
   void rzx_stop(const std::string& why) {
-    machine_->rzx_mode = zx::SpectrumBase::RzxMode::Off;
-    machine_->rzx_in = {};
+    machine_->end_rzx_playback();
     machine_->message(why);
   }
 
@@ -1350,6 +1401,9 @@ private:
       if (r.segment < r.file.segments.size() && r.snapshots[r.segment]) {
         try {
           machine_->apply_snapshot(*r.snapshots[r.segment]);
+          if (r.old_fuse) {
+            machine_->cpu().Regs[zx::Cpu::R] &= 0x7F;
+          }
         } catch (const std::exception&) {
           rzx_stop("RZX playback stopped: a later snapshot is for another model");
           return false;
@@ -1380,25 +1434,45 @@ private:
     return true;
   }
 
+  // After a frame played: every recorded value must have been read, as Fuse (libspectrum) checks,
+  // allowing for SPIN 0.5's two quirks as Fuse does. A frame reading more than recorded was caught
+  // as it read (rzx_ran_out).
   void rzx_played_frame() {
     auto& r = *rzx_;
-    // SPIN 0.5 stored a port read made just after a frame's interrupt boundary in that frame: one
-    // value left over, interrupts on, is the next frame's first (as Fuse plays these files)
-    if (r.spin05 && !machine_->rzx_ran_out && machine_->rzx_in.size() - machine_->rzx_in_pos == 1 &&
-        machine_->cpu().IFF1()) {
-      machine_->rzx_carry = true;
-      machine_->rzx_carry_value = machine_->rzx_in.back();
+    auto& m = *machine_;
+    std::size_t left = m.rzx_ran_out ? 0 : m.rzx_in.size() - m.rzx_in_pos;
+    if (r.spin05 && !m.rzx_ran_out) {
+      // saving to tape through the 48K ROM, SPIN stored values the ROM never reads
+      const auto pc = m.cpu().reg16(zx::Cpu::PCl, zx::Cpu::PCh);
+      const bool saving = m.type() == MachineType::ZX48 && pc >= 0x04C2 && pc <= 0x053F;
+      if (left > 0 && (r.spin_saving || saving)) {
+        r.spin_saving = true;
+        left = 0;
+      }
+      if (r.spin_saving && !saving) {
+        r.spin_saving = false;
+      }
+      // a read made just after the frame's boundary, stored in it: the next frame's first
+      if (left == 1 && m.rzx_iff1_at_end && !r.spin_saving) {
+        m.rzx_carry = true;
+        m.rzx_carry_value = m.rzx_in.back();
+        left = 0;
+      }
     }
     ++r.frame;
     ++r.played;
-    if (machine_->rzx_ran_out) {
+    if (m.rzx_ran_out || left > 0) {
       r.out_of_step = true;
-      rzx_stop("RZX playback is out of step at frame " + std::to_string(r.played) + ": stopped");
+      std::string why = m.rzx_ran_out ? "read more ports than recorded" : "read fewer ports than recorded";
+      if (r.cpu_hint) {
+        why += "; it was made with Spectaculator, whose CPU (NMOS or CMOS) was the user's choice";
+      }
+      rzx_stop("RZX playback is out of step at frame " + std::to_string(r.played) + " (" + why + "): stopped");
     }
   }
 
   void rzx_sync_state(StateArchive& ar) {
-    ar.section("rzx", 1, [&] {
+    ar.section("rzx", 2, [&] {
       std::uint64_t hash = rzx_ ? rzx_->hash : 0;
       std::uint32_t segment = rzx_ ? rzx_->segment : 0, frame = rzx_ ? rzx_->frame : 0;
       std::uint64_t played = rzx_ ? rzx_->played : 0;
@@ -1408,6 +1482,10 @@ private:
       ar.sync("frame", frame);
       ar.sync("played", played);
       ar.sync("out_of_step", out_of_step);
+      bool spin_saving = rzx_ && rzx_->spin_saving;
+      if (ar.section_version() >= 2) {
+        ar.sync("spin_saving", spin_saving);
+      }
       if (ar.is_reading()) {
         if (hash != 0 && (!rzx_ || rzx_->hash != hash)) {
           throw StateError("this state is playing an RZX recording that is not loaded");
@@ -1417,6 +1495,7 @@ private:
           rzx_->frame = frame;
           rzx_->played = played;
           rzx_->out_of_step = out_of_step;
+          rzx_->spin_saving = spin_saving;
         }
       }
     });

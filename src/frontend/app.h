@@ -54,6 +54,7 @@ public:
     std::vector<std::filesystem::path> drop;  // treat these as dropped onto the window at start
     std::filesystem::path capture;          // save the window's picture here, then exit
     std::uint64_t capture_at_ms = 3000;     // ...this long after start
+    std::string drag_window;                // at pause_at, not pausing: "tape:200,100" drags that window
   };
 
   explicit App(Options options);

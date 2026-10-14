@@ -370,6 +370,11 @@ public:
   // M1 opcode fetches (R's steps without an interrupt's or NMI's): what an RZX input recording
   // counts its frames in. Only counted; the system clears it and keeps it in its own state.
   std::uint32_t FetchCount = 0;
+  // A CMOS Z80 instead of the NMOS one the machines shipped with. It differs in three places: OUT
+  // (C),0 writes &FF, SCF and CCF take bits 3 and 5 from A alone (not from Q), and an interrupt
+  // taken at the end of LD A,I or LD A,R leaves P/V as IFF2 read. Only RZX playback sets it (old
+  // Spectaculator recordings were made with one); the system keeps it in its own state.
+  bool Cmos = false;
 
   ushort PRE_SRC = 0;
   int instr_pntr = 0;

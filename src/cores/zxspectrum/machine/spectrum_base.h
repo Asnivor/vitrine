@@ -170,8 +170,13 @@ public:
   // a value read first, before the frame's own (SPIN 0.5 put a read just after a frame's end in it)
   bool rzx_carry = false;
   std::uint8_t rzx_carry_value = 0;
-  // recording: from the start snapshot (start_rzx_recording) on
+  // recording: from the start snapshot (start_rzx_recording) on, or from a frame just played
+  // (continue_rzx_recording: no snapshot, the next frame counts from here)
   void start_rzx_recording();
+  void continue_rzx_recording();
+  // Playing ends here (stopped, finished or out of step): the interrupt it offered is withdrawn,
+  // and the ULA raises its own again.
+  void end_rzx_playback();
   std::vector<std::uint8_t> rzx_rec;  // this frame's port values; 65535 at most
   std::uint32_t rzx_rec_count = 0;
   // the RZX frames that ended in the frame just run: each one's fetches, and how many of rzx_rec's
@@ -189,6 +194,7 @@ public:
   bool rzx_rec_started = false;       // the snapshot is taken: frames count from it
   bool rzx_rec_overflow = false;      // a frame read more ports than a recording can hold
   bool rzx_forced = false;            // playing: this frame's interrupt has been raised
+  bool rzx_iff1_at_end = false;       // playing: IFF1 at the frame's end, before its interrupt is taken
   // At an instruction boundary: playing, the recorded interrupt once the frame's fetches are done;
   // recording, the end of an RZX frame (the interrupt is sampled here, where a player raises it).
   void rzx_boundary();

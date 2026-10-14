@@ -62,8 +62,10 @@ void OUT_Func(ushort dest_l, ushort dest_h, ushort src)
 
 void OUT_INC_Func(ushort dest_l, ushort dest_h, ushort src)
 {
-  Regs[DB] = Regs[src];
-  _link.WriteHardware(static_cast<ushort>(Regs[dest_l] | (Regs[dest_h] << 8)), static_cast<byte>(Regs[src]));
+  // OUT (C),0 is the only user of ZERO here: a CMOS Z80 puts &FF on the bus
+  const ushort value = (src == ZERO && Cmos) ? ushort{0xFF} : Regs[src];
+  Regs[DB] = value;
+  _link.WriteHardware(static_cast<ushort>(Regs[dest_l] | (Regs[dest_h] << 8)), static_cast<byte>(value));
   INC16_Func(dest_l, dest_h);
 }
 
@@ -315,7 +317,7 @@ void SCF_Func(ushort src)
 
 void SetUndocumentedFlagsFromQ(ushort src)
 {
-  int xy = ((QPrev ^ Regs[F]) | Regs[src]) & 0x28;
+  int xy = ((Cmos ? 0 : (QPrev ^ Regs[F])) | Regs[src]) & 0x28;
   Regs[F] = static_cast<ushort>((Regs[F] & ~0x28) | xy);
   Q = Regs[F];
 }

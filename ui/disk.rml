@@ -10,7 +10,7 @@
   <div id="disk-window" data-attr-class="'tape-dock ' + placement" data-style-margin-left="placement == 'left' ? offset : '0px'"
        data-style-margin-right="placement == 'right' ? offset : '0px'">
     <!-- floating: drag it by its title; the ↺ puts it back in the automatic stack -->
-    <handle class="win-grip-over" data-if="placement == 'floating'" move_target="#disk-window"/>
+    <handle class="win-grip-over" data-if="placement == 'floating'" move_target="disk-window"/>
     <div class="tape-top">
       <div class="tape-head">
         <div class="tape-kicker">Disk</div>

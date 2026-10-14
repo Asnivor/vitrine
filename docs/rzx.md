@@ -38,8 +38,9 @@ input block, compressed, with repeated frames written as repeats.
     there and at no other boundary, so it is lost if interrupts are off.
   - The ULA raises none of its own. The rest of the picture is drawn, and the next frame starts with
     the ULA where its interrupt would be.
-  - Every port read returns the next recorded value; the hardware isn't read. More reads than the
-    frame recorded means playback is out of step: it stops there and the machine carries on live.
+  - Every port read returns the next recorded value; the hardware isn't read. As in Fuse
+    (libspectrum), a frame must read exactly the values it recorded: more or fewer means playback
+    is out of step. It stops there, says which, and the machine carries on live.
   - The controller is ignored.
 - **Fuse's interrupt rules.** RZX files in practice follow Fuse, so Vitrine does too (Fuse's
   `z80/z80.c` and `spectrum.c` were read for reference; no code was taken):
@@ -68,9 +69,9 @@ input block, compressed, with repeated frames written as repeats.
 | Layer | What |
 |---|---|
 | `emu::InputRecording` (ServiceId 13) | format and extension, the slot, playback status, stop playback, start/collect/finish recording |
-| Lua | `rzx.play(path)`, `rzx.status()` (`loaded`, `playing`, `frame`, `frames`, `outofstep`, `creator`, `recording`), `rzx.stop()`, `rzx.record()`, `rzx.finish(path)` |
+| Lua | `rzx.play(path)`, `rzx.status()` (`loaded`, `playing`, `frame`, `frames`, `outofstep`, `creator`, `recording`), `rzx.stop()`, `rzx.record()`, `rzx.takeover()`, `rzx.finish(path)` |
 | CLI | `vitrine-cli run --core zxspectrum --media <slot>=game.rzx` plays one (the slot is the last: 2 on a 48K or 128, 3 on a +3) |
-| GUI | the core menu (click **ZX Spectrum** at the left of the menu bar): Play RZX recording…, Stop RZX playback (play on from here), Record RZX from here, Stop RZX recording and save…, and Tape to +3 disk… |
+| GUI | the core menu (click **ZX Spectrum** at the left of the menu bar): Play RZX recording…, Stop RZX playback (play on from here), Take over (play on and record, keeping the RZX so far), Record RZX from here, Stop RZX recording and save…, and Tape to +3 disk… |
 | GUI | a dropped `.rzx` plays the same way. Playback switches to the model the recording was made on, shows its first picture paused under a notice (frames, creator), and the HUD badge counts frames |
 
 ## Test files
@@ -93,24 +94,35 @@ Recordings made in Vitrine, with a state loaded mid-recording, play back in step
 
 The user's view is that SPIN fails many of the community test suites in several places, so a SPIN
 recording that loses step is SPIN's inaccuracy before it is Vitrine's, and it is not worth chasing.
-Fuse's two SPIN 0.5 fixes:
-- **A port read made just after a frame's boundary, stored in that frame.** Vitrine applies this
-  one: if a frame ends with exactly one value left over and interrupts on, that value is the next
-  frame's first read.
-- **Tape saving.** Vitrine doesn't apply this yet.
+Vitrine applies Fuse's fixes for other emulators' recordings, chosen by the creator block:
+- **SPIN 0.5: a port read made just after a frame's boundary, stored in that frame.** If a frame
+  ends with exactly one value left over and interrupts on (as they were at the boundary, before
+  the interrupt is taken), that value is the next frame's first read.
+- **SPIN 0.5: saving to tape.** On a 48K, while the ROM's SA-BYTES runs (PC &04C2 to &053F), a
+  frame's leftover values are dropped rather than counted against it, until the PC leaves.
+- **Spectaculator before 6.25** (major version below 62, or 62 before build 550) emulated a CMOS
+  Z80, so playback uses one. The Z80's CMOS mode:
+  - `OUT (C),0` writes &FF;
+  - SCF and CCF take bits 3 and 5 from A alone;
+  - there's no LD A,I / LD A,R parity quirk.
+
+  From 6.25 the CPU was the user's choice, so an out-of-step message says the file was recorded
+  with Spectaculator, where the CPU (NMOS or CMOS) was selectable.
+- **Fuse before 0.7** didn't restore R's top bit when loading a snapshot, so it's cleared.
 
 **Found on the way:** a snapshot applied mid-session (an RZX segment, or a `.z80` dropped onto a
 running machine) reset the CPU's cycle count. The frame is measured in that count, so the next frame
 ran from a huge negative position and the machine crashed. The count now runs on across the reset.
 
+**Taking over.** While a recording plays, "Take over" (the core menu, Lua `rzx.takeover()`,
+`InputRecording::take_over_recording`) stops it where it is and records on, keeping it. The
+finished file holds the recording's segments and frames up to that point, then the new play, with
+no new snapshot: the next frame simply counts on from the last one played. Stopping playback (by
+hand, at its end or out of step) now also withdraws the interrupt it offered at its last boundary,
+which could otherwise have been taken once more by the machine playing on.
+
 ## Open
 
-- Fuse's other compatibility fixes, if files need them:
-  - SPIN 0.5's tape-saving fix;
-  - Spectaculator before 6.25 recorded with a CMOS Z80 (`OUT (C),0` writes &FF);
-  - old Fuse versions didn't restore R's top bit.
-- Fuse's stricter check: a frame that reads *fewer* ports than recorded is also out of step. Vitrine
-  stops only when a frame reads more than were recorded.
 - Rollback: Fuse's bookmarks within a recording.
-- Taking over from a recording mid-way: playback can be stopped (the machine is then live) and
-  recording started from there. A one-step "continue recording from here" could follow.
+- Spectaculator's +D compatibility fix: Vitrine has no +D yet.
+- A user setting for a CMOS Z80, as Fuse has; only playback uses one for now.

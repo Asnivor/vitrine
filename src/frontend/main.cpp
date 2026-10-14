@@ -19,6 +19,8 @@ namespace {
 //   --pause-at <N>    open the pause overlay once the machine reaches frame N
 //   --lua <script.lua>   run a Lua script alongside the machine (client.exit() closes Vitrine)
 //   --pause-screen settings[:<tab>] | view | media | states:save | states:load | menu:<name>
+//   --drag-window <id>:<dx>,<dy>  at the --pause-at frame, instead of pausing: drags that floating window (tape, disk, keyboard, art) by
+//                     its bar, through the UI's own input (never the system's), as a test of dragging
 //                     ...and open that screen over the pause menu
 //   --choose-core <id>   open the launcher's model picker for that core
 //   --panel firmware     open the launcher's firmware page
@@ -60,6 +62,8 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
       options.capture_at_ms = n;
     } else if (arg == "--pause-screen") {
       options.pause_screen = value;
+    } else if (arg == "--drag-window") {
+      options.drag_window = value;
     } else if (arg == "--pause-at") {
       std::uint64_t n = 0;
       const auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), n);

@@ -7,7 +7,8 @@
 </head>
 <body id="launcher" data-model="launcher">
   <div class="brand">
-    <div class="wordmark">Vitrine<span>.</span></div>
+    <!-- the logo (docs/branding.md): the icon and VITRINE beside it -->
+    <div class="wordmark"><img class="wordmark-icon" data-attr-src="logo"/><div class="wordmark-text">VITRINE</div></div>
     <div class="tagline">Choose a machine to start</div>
   </div>
 

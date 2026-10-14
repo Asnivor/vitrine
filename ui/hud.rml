@@ -43,9 +43,18 @@
        data-style-margin-left="osk_side == 'left' ? osk_margin : '0px'" data-style-margin-right="osk_side == 'right' ? osk_margin : '0px'">
     <!-- floating: a bar to drag it by, put it back in the automatic stack, or close it -->
     <div class="win-bar" data-if="osk_side == 'floating'">
-      <handle class="win-grip" move_target="#osk-window">Keyboard</handle>
+      <handle class="win-grip" move_target="osk-window">Keyboard</handle>
+      <div class="win-btn" title="Smaller" data-event-click="keyboard_zoom(-1)">−</div>
+      <div class="osk-zoom-value">{{ osk_zoom }}</div>
+      <div class="win-btn" title="Larger" data-event-click="keyboard_zoom(1)">+</div>
       <div class="win-btn" title="Back to the automatic place" data-event-click="window_reset('keyboard')">↺</div>
       <div class="win-btn" data-event-click="window_close('keyboard')">×</div>
+    </div>
+    <!-- docked: the zoom buttons above its top right corner -->
+    <div class="osk-zoom" data-if="osk_side != 'floating'">
+      <div class="win-btn" title="Smaller" data-event-click="keyboard_zoom(-1)">−</div>
+      <div class="osk-zoom-value">{{ osk_zoom }}</div>
+      <div class="win-btn" title="Larger" data-event-click="keyboard_zoom(1)">+</div>
     </div>
     <img class="osk-art" data-if="box_art != '' &amp;&amp; art_with_keyboard" data-attr-src="box_art" title="Click to enlarge"
          data-event-click="open_box_art()"/>
@@ -65,7 +74,7 @@
   <!-- the box art in a window of its own (View > Box art: floating) -->
   <div id="art-window" class="art-window" data-if="box_art != '' &amp;&amp; art_floating">
     <div class="win-bar">
-      <handle class="win-grip" move_target="#art-window">Box art</handle>
+      <handle class="win-grip" move_target="art-window">Box art</handle>
       <div class="win-btn" title="Back to the automatic place" data-event-click="window_reset('art')">↺</div>
       <div class="win-btn" data-event-click="window_close('art')">×</div>
     </div>

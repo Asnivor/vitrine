@@ -285,6 +285,9 @@ public:
   // Starts recording from a snapshot taken at the next instruction. False if it can't (a recording
   // is playing).
   virtual bool start_recording() = 0;
+  // While a recording plays: stops it where it is and records on from there, keeping what was
+  // played, so the finished file is the recording so far and then the new play. False if none plays.
+  virtual bool take_over_recording() = 0;
   [[nodiscard]] virtual bool recording() const = 0;
   [[nodiscard]] virtual std::uint64_t recorded_frames() const = 0;
   // After each frame run while recording.

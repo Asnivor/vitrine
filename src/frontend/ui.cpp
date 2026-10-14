@@ -104,6 +104,8 @@ struct CoreCard {
 
 } // namespace
 
+Rml::String rml_image_path(const std::filesystem::path& path);  // below
+
 struct Ui::Impl {
   Impl(SDL_Window* w, SDL_GPUDevice* d) : window(w), system_interface(w), render_interface(d, w) {}
 
@@ -133,6 +135,7 @@ struct Ui::Impl {
   Rml::String choosing_system;
   Rml::String choosing_name;
   Rml::DataModelHandle launcher_model;
+  Rml::String logo;  // the launcher's icon (ui/vitrine-icon.png), as an absolute path
   Rml::String version = std::string(version::kString) + (*version::kBuild != '\0' ? std::string("  ·  ") + version::kBuild : "");
   Rml::String running_system;
   Rml::String running_name;
@@ -154,6 +157,8 @@ struct Ui::Impl {
   std::vector<CoreMenuEntry> core_menu_items;
   std::vector<Ui::CoreMenuItem> core_menu_source;
   std::function<void(const std::string&)> core_menu_click;
+  std::function<void(int)> keyboard_zoom;
+  Rml::String osk_zoom = "100%";
   Rml::String movie_badge;
   Rml::String drive_light;
   std::vector<OskRow> osk_rows;
@@ -251,6 +256,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   }
   s.cards.push_back({"amstradcpc", "Amstrad", "Amstrad CPC", "464, 664, 6128 and the Plus range.", false});
 
+  s.logo = rml_image_path(ui_dir / "vitrine-icon.png");
   if (auto ctor = s.context->CreateDataModel("launcher")) {
     if (auto card = ctor.RegisterStruct<CoreCard>()) {
       card.RegisterMember("id", &CoreCard::id);
@@ -262,6 +268,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.RegisterArray<std::vector<CoreCard>>();
     ctor.Bind("cores", &s.cards);
     ctor.Bind("version", &s.version);
+    ctor.Bind("logo", &s.logo);
     if (auto row = ctor.RegisterStruct<ModelRow>()) {
       row.RegisterMember("value", &ModelRow::value);
       row.RegisterMember("label", &ModelRow::label);
@@ -410,6 +417,12 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     });
     ctor.Bind("art_with_keyboard", &s.art_with_keyboard);
     ctor.Bind("art_floating", &s.art_floating);
+    ctor.Bind("osk_zoom", &s.osk_zoom);
+    ctor.BindEventCallback("keyboard_zoom", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      if (!args.empty() && s.keyboard_zoom) {
+        s.keyboard_zoom(args[0].Get<int>());
+      }
+    });
     ctor.BindEventCallback("window_reset", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
       if (!args.empty()) {
         const auto id = args[0].Get<Rml::String>();
@@ -531,8 +544,9 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     }
   });
 
-  // Dragging a floating window by its bar (an RmlUi <handle>, which moves its move_target): while it
-  // is held the layout leaves it alone; let go, it stays there.
+  // Dragging a floating window by its bar (an RmlUi <handle>, which moves its move_target - an
+  // element id, without a '#': RmlUi takes "#..." for its own names like "#parent"): while it is held
+  // the layout leaves it alone; let go, it stays there.
   struct DragListener final : Rml::EventListener {
     Impl& s;
     explicit DragListener(Impl& impl) : s(impl) {}
@@ -540,9 +554,14 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       auto* handle = event.GetTargetElement();
       const auto target = handle != nullptr ? handle->GetAttribute<Rml::String>("move_target", "") : Rml::String();
       static const std::map<Rml::String, std::string> kIds{
-          {"#tape-window", "tape"}, {"#disk-window", "disk"}, {"#osk-window", "keyboard"}, {"#art-window", "art"}};
+          {"tape-window", "tape"}, {"disk-window", "disk"}, {"osk-window", "keyboard"}, {"art-window", "art"}};
       const auto id = kIds.find(target);
       if (id == kIds.end()) {
+        return;
+      }
+      auto* moved = handle->GetOwnerDocument() != nullptr ? handle->GetOwnerDocument()->GetElementById(target) : nullptr;
+      if (moved == nullptr) {
+        SDL_Log("Vitrine: ui: the %s window's handle moves '%s', which isn't there", id->second.c_str(), target.c_str());
         return;
       }
       if (event.GetId() == Rml::EventId::Dragstart) {
@@ -550,10 +569,6 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
         return;
       }
       s.dragging.clear();
-      auto* moved = handle->GetOwnerDocument()->GetElementById(target.substr(1));
-      if (moved == nullptr) {
-        return;
-      }
       const auto dims = s.context->GetDimensions();
       const float dp = s.context->GetDensityIndependentPixelRatio();
       const WindowArea area{s.strip_left, 56.0f * dp, static_cast<float>(dims.x) - s.strip_right,
@@ -703,6 +718,44 @@ void Ui::set_core_menu(const std::string& title, const std::vector<CoreMenuItem>
 }
 
 void Ui::on_core_menu(std::function<void(const std::string& id)> click) { impl_->core_menu_click = std::move(click); }
+
+bool Ui::simulate_drag(const std::string& id, float dx, float dy) {
+  auto& s = *impl_;
+  Rml::Element* window = id == "tape" ? s.tape->window()
+                         : id == "disk" ? s.disk->window()
+                         : id == "keyboard" ? s.hud->GetElementById("osk-window")
+                                            : s.hud->GetElementById("art-window");
+  if (window == nullptr) {
+    return false;
+  }
+  Rml::ElementList handles;
+  window->GetElementsByTagName(handles, "handle");
+  if (handles.empty()) {
+    return false;
+  }
+  auto* handle = handles.front();
+  const auto at = handle->GetAbsoluteOffset(Rml::BoxArea::Border) + handle->GetBox().GetSize(Rml::BoxArea::Border) * 0.5f;
+  s.context->ProcessMouseMove(static_cast<int>(at.x), static_cast<int>(at.y), 0);
+  s.context->ProcessMouseButtonDown(0, 0);
+  for (int i = 1; i <= 10; ++i) {
+    s.context->ProcessMouseMove(static_cast<int>(at.x + dx * static_cast<float>(i) / 10.0f),
+                                static_cast<int>(at.y + dy * static_cast<float>(i) / 10.0f), 0);
+    s.context->Update();
+  }
+  s.context->ProcessMouseButtonUp(0, 0);
+  s.context->Update();
+  return true;
+}
+
+void Ui::on_keyboard_zoom(std::function<void(int step)> zoom) { impl_->keyboard_zoom = std::move(zoom); }
+
+void Ui::set_keyboard_zoom(int percent) {
+  auto& s = *impl_;
+  if (const auto text = Rml::CreateString("%d%%", percent); s.osk_zoom != text) {
+    s.osk_zoom = text;
+    s.hud_model.DirtyVariable("osk_zoom");
+  }
+}
 
 void Ui::open_dropdown(const std::string& name) {
   auto& s = *impl_;

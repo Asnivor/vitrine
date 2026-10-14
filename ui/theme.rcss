@@ -36,13 +36,18 @@ body {
 .brand { text-align: center; }
 
 .wordmark {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.wordmark-icon { width: 84dp; height: 84dp; margin-right: 26dp; }
+.wordmark-text {
   font-family: "Inter Display";
   font-weight: 700;
-  font-size: 68dp;
+  font-size: 54dp;
+  letter-spacing: 8dp;
   color: #ffffff;
 }
-
-.wordmark span { color: #5b8cff; }
 
 .tagline {
   margin-top: 6dp;
@@ -1337,6 +1342,14 @@ body .dropdown-sheet {
 }
 .win-btn { width: 24dp; text-align: center; font-size: 15dp; color: #6f7a90; cursor: pointer; border-radius: 4dp; }
 .win-btn:hover { color: #e8ecf3; background-color: #1d2333; }
+/* the on-screen keyboard's zoom: in its bar when it floats, above its top right corner when docked */
+.osk-zoom-value { width: 40dp; text-align: center; font-size: 11dp; color: #8b95a7; }
+.osk-zoom {  /* inside the keyboard, so drawn at its scale: sized up to stay easy to hit */
+  position: absolute; right: 0; top: -50dp; display: flex; align-items: center;
+  padding: 3dp 6dp; border-radius: 8dp; background-color: #0b0e14d8; border: 1dp #283044;
+}
+.osk-zoom .win-btn { width: 36dp; font-size: 24dp; }
+.osk-zoom .osk-zoom-value { width: 64dp; font-size: 17dp; }
 /* a panel's title row, made the grip when it floats (its buttons stay clear at the right) */
 .win-grip-over { position: absolute; left: 0; top: 0; right: 70dp; height: 44dp; cursor: move; }
 .art-window {

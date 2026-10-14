@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Vitrine
+GenericName=Home computer emulator
+Comment=Emulates the ZX Spectrum, for longplays recorded and replayed exactly
+Exec=vitrine
+Icon=vitrine
+Terminal=false
+Categories=Game;Emulator;

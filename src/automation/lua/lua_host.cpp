@@ -268,6 +268,7 @@ void LuaHost::Impl::bind() {
   };
   rzx["stop"] = [&a] { a.rzx_stop_playback(); };
   rzx["record"] = [&a] { a.rzx_record(); };
+  rzx["takeover"] = [&a] { a.rzx_take_over(); };
   rzx["finish"] = [&a](const std::string& path) { return a.rzx_finish(path); };
   // the capture once loading has ended: the next block's index, or nil while not done
   tape["takecapture"] = [&a](const std::string& path) -> sol::optional<int> {

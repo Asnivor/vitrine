@@ -182,6 +182,11 @@ Builds go to `build/<preset>/`. Tests are Catch2 and are registered with CTest.
 `./scripts/build.ps1 -Target vitrine` builds one target (useful while a long test run holds the test
 executable open).
 
+**Keep `win-msvc-release` current.** The user tests from `build/win-msvc-release` straight away. After
+every change set, before reporting or committing, rebuild it in full
+(`./scripts/build.ps1 -Preset win-msvc-release -NoTest`), alongside the debug suite. If the user's
+`vitrine.exe` from that folder is running, the GUI can't link: say so, and don't close their window.
+
 **Packages** (phase 9). A build folder is **not portable**: it reads `ui/`, `sounds/` and
 `firmware/` from the source tree, so a copy of it fails on another machine. For a copy that runs
 anywhere:
@@ -231,7 +236,7 @@ Use `--watchdog <s>` on unattended runs.
 
 | Topic | Details |
 |---|---|
-| Dev options | `--core <id>` skips the launcher; `--pause-at <frame>` opens the pause menu at that frame; `--pause-screen settings[:<tab>]`, `view`, `media`, `viewer` (the box art enlarged), `tapedisk` (the tape-to-disk tool; `tapedisk:capture` also presses Capture now, `tapedisk:load` Capture as it loads), `states:save` or `states:load` opens that screen on top; `menu:<name>` opens a menu bar dropdown (`machine`, `states`, `movie`, `video`, `core`: the running system's own menu). `vitrine-cli run ... --save-state <file>` writes a state file, e.g. to fill slots. Use these to drive the GUI into a state for screenshots. **Never send synthetic keypresses**: they reach the user's other windows. |
+| Dev options | `--core <id>` skips the launcher; `--pause-at <frame>` opens the pause menu at that frame; `--pause-screen settings[:<tab>]`, `view`, `media`, `viewer` (the box art enlarged), `tapedisk` (the tape-to-disk tool; `tapedisk:capture` also presses Capture now, `tapedisk:load` Capture as it loads), `states:save` or `states:load` opens that screen on top; `menu:<name>` opens a menu bar dropdown (`machine`, `states`, `movie`, `video`, `core`: the running system's own menu). `--drag-window <id>:<dx>,<dy>` (`tape`, `disk`, `keyboard`, `art`) drags that floating window by its bar at the `--pause-at` frame instead of pausing, through RmlUi's own input (not the system's), to test dragging and the saved place. `vitrine-cli run ... --save-state <file>` writes a state file, e.g. to fill slots. Use these to drive the GUI into a state for screenshots. **Never send synthetic keypresses**: they reach the user's other windows. |
 | Config | Portable: `userdata/config.json` next to the exe, with states, movies, videos, user firmware and the artwork cache beside it; the per-user folder (`%APPDATA%\Vitrine\Vitrine`) only when the exe's folder is read-only. `VITRINE_CONFIG=<file>` overrides it; use that for automated runs so the user's real config is untouched. |
 | Audio in automated runs | Set `SDL_AUDIO_DRIVER=dummy`, otherwise the test tone plays on the user's headset. |
 | Logs | Go to stderr (`SDL_Log`). Audio underruns are counted and logged on exit. |

@@ -166,8 +166,14 @@ public:
   };
   void set_core_menu(const std::string& title, const std::vector<CoreMenuItem>& items);
   void on_core_menu(std::function<void(const std::string& id)> click);
+  // The on-screen keyboard's zoom buttons: -1 or +1 a step; and the zoom shown between them (percent).
+  void on_keyboard_zoom(std::function<void(int step)> zoom);
+  void set_keyboard_zoom(int percent);
   // Opens a menu bar dropdown ("machine", "states", "movie", "video", "core"), as a click on it would.
   void open_dropdown(const std::string& name);
+  // Drags a floating window ("tape", "disk", "keyboard", "art") by its bar, as a mouse would: a dev
+  // option's test of dragging, fed to the UI's own input, never the system's. False if it isn't there.
+  bool simulate_drag(const std::string& id, float dx, float dy);
   // Where it sits ("right", "left", "bottom", "floating") and how much it is scaled to fit there.
   // `offset_px`: how far in from its edge (beside a panel docked on the same side).
   void set_keyboard_placement(const std::string& side, float scale, float offset_px = 0);

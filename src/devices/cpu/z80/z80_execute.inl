@@ -570,7 +570,7 @@ void ExecuteOne()
       // The NMOS Z80's LD A,I / LD A,R quirk: an interrupt accepted at the end of either leaves P/V
       // reading 0, not IFF2. Arnold's cpu test ("ld a,r/ld a,i p/v int") expects exactly the two
       // delays that land the interrupt there to read 0.
-      if (_ldAirJustSetP) Regs[F] = static_cast<ushort>(Regs[F] & ~0x04);
+      if (_ldAirJustSetP && !Cmos) Regs[F] = static_cast<ushort>(Regs[F] & ~0x04);
 
       iff1 = iff2 = false;
       EI_pending = 0;

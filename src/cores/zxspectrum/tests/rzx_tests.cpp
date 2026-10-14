@@ -212,3 +212,34 @@ TEST_CASE("A snapshot applied mid-session keeps the frame's timing", "[zx][rzx]"
     CHECK(r.cycles < 70908 + 64);
   }
 }
+
+TEST_CASE("Taking over from a playing RZX keeps it and records on", "[zx][rzx]") {
+  // a recording to play: Vitrine's own, made here
+  auto rec = boot("ZXSpectrum48");
+  int clock = 0;
+  run(*rec, 60);
+  REQUIRE(recording(*rec).start_recording());
+  run_typing(*rec, 200, clock);
+  const auto first = recording(*rec).finish_recording();
+  REQUIRE(first.error.empty());
+
+  // play half of it, take over, and play on live
+  auto s = boot("ZXSpectrum48");
+  s->insert_media(recording(*s).recording_slot(), first.file, "first.rzx");
+  run(*s, 100);
+  REQUIRE(recording(*s).take_over_recording());
+  CHECK_FALSE(recording(*s).playback().playing);
+  run_typing(*s, 150, clock);
+  const auto frames = recording(*s).recorded_frames();
+  const auto done = recording(*s).finish_recording();
+  REQUIRE(done.error.empty());
+  CHECK(frames >= 100 + 149);
+
+  // the result: the first part and then the new play, in step to the same picture
+  auto play = boot("ZXSpectrum48");
+  play->insert_media(recording(*play).recording_slot(), done.file, "taken.rzx");
+  run(*play, static_cast<int>(frames));
+  CHECK(recording(*play).playback().frame == frames);
+  CHECK_FALSE(recording(*play).playback().out_of_step);
+  CHECK(play->digest().video == s->digest().video);
+}

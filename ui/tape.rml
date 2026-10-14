@@ -10,7 +10,7 @@
 <body id="tape-panel" data-model="tape">
   <div id="tape-window" data-attr-class="'tape-dock ' + placement">
     <!-- floating: drag it by its title; the ↺ puts it back in the automatic stack -->
-    <handle class="win-grip-over" data-if="placement == 'floating'" move_target="#tape-window"/>
+    <handle class="win-grip-over" data-if="placement == 'floating'" move_target="tape-window"/>
     <div class="tape-top">
       <div class="tape-head">
         <div class="tape-kicker">Tape</div>

@@ -533,6 +533,31 @@ void SpectrumBase::start_rzx_recording() {
   capture_anywhere_ = true;
 }
 
+void SpectrumBase::continue_rzx_recording() {
+  end_rzx_playback();
+  rzx_rec.assign(0xFFFF, 0);
+  rzx_rec_count = 0;
+  rzx_rec_overflow = false;
+  rzx_rec_splits = 0;
+  rzx_split_pending = false;
+  rzx_late_pending = false;
+  rzx_rec_started = true;
+  rzx_mode = RzxMode::Recording;
+  cpu_.FetchCount = 0;
+}
+
+void SpectrumBase::end_rzx_playback() {
+  if (rzx_int_offered || rzx_int_retry) {
+    cpu_.FlagI = false;
+  }
+  rzx_int_offered = false;
+  rzx_int_retry = false;
+  rzx_carry = false;
+  rzx_in = {};
+  cpu_.Cmos = false;  // the machine goes on as itself
+  rzx_mode = RzxMode::Off;
+}
+
 // A reset while recording: an RZX file can't say so, so a new segment starts from a snapshot taken
 // after it.
 void SpectrumBase::rzx_reset() {
@@ -562,6 +587,7 @@ void SpectrumBase::rzx_boundary() {
       rzx_int_offered = true;
     }
     if (!rzx_forced && cpu_.FetchCount >= rzx_fetches) {
+      rzx_iff1_at_end = cpu_.IFF1();
       ula_->force_frame_end();
       rzx_forced = true;
       cpu_.FetchCount = 0;
@@ -703,6 +729,7 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
       ar.sync("rzx_int_retry", rzx_int_retry);
       ar.sync("rzx_carry", rzx_carry);
       ar.sync("rzx_carry_value", rzx_carry_value);
+      ar.sync("cmos", cpu_.Cmos);
     }
     if (ar.is_reading() && (rzx_playing || rzx_mode == RzxMode::Playing)) {
       rzx_mode = rzx_playing ? RzxMode::Playing : RzxMode::Off;

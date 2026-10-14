@@ -111,6 +111,8 @@ public:
   [[nodiscard]] emu::InputRecording::Playback rzx_playback() const;
   void rzx_stop_playback();
   void rzx_record();
+  // Stops the recording playing and records on, keeping it (emu::InputRecording::take_over_recording).
+  void rzx_take_over();
   [[nodiscard]] bool rzx_recording() const;
   // Ends the recording and writes it to `path`; returns its frames.
   std::uint64_t rzx_finish(const std::string& path);

@@ -218,6 +218,10 @@ const emu::SettingsSchema& view_schema() {
                "under the picture, over its lower part. Floating: a window of its own, which stacks with the other "
                "floating windows and can be dragged by its bar.",
                "right", {{"right", "Right"}, {"left", "Left"}, {"bottom", "Bottom"}, {"floating", "Floating"}});
+    s.add_int("keyboard_zoom", "On-screen keyboard zoom (%)",
+              "The keyboard larger or smaller than its automatic size, in 10% steps (its - and + buttons do the "
+              "same). Beside the picture, a larger keyboard moves the picture over to make room.",
+              100, 50, 200);
     s.add_enum("box_art", "Box art",
                "The game's box art (from Spectrum Computing, where it has one): over the on-screen keyboard, or in "
                "a floating window of its own. Click it to see it big.",
@@ -353,6 +357,10 @@ App::App(Options options)
     throw std::runtime_error(std::string("could not create the window: ") + SDL_GetError());
   }
   SDL_SetWindowMinimumSize(window_, 640, 400);
+  if (SDL_Surface* icon = IMG_Load((find_ui_dir() / "vitrine-icon.png").string().c_str())) {
+    SDL_SetWindowIcon(window_, icon);  // the title bar, the taskbar and Alt+Tab
+    SDL_DestroySurface(icon);
+  }
   if (config_.get_bool("window/fullscreen", false)) {
     SDL_SetWindowFullscreen(window_, true);
   }
@@ -588,6 +596,11 @@ App::App(Options options)
   debug_->set_visible(options_.show_debug_tools);
   ui_->on_keyboard_click([this](const std::string& control) { keyboard_click(control); });
   ui_->on_core_menu([this](const std::string& id) { core_menu(id); });
+  ui_->on_keyboard_zoom([this](int step) {
+    const auto zoom = std::clamp<std::int64_t>(view_settings_.get_int("keyboard_zoom") + 10 * step, 50, 200);
+    view_settings_.set("keyboard_zoom", zoom);
+    save_config();
+  });
   if (options_.show_firmware) {
     show_firmware();
   }
@@ -836,6 +849,7 @@ void App::set_window_place(const std::string& id, std::optional<std::pair<float,
     window_places_.erase(id);
     config_.set_string("windows/" + id, "");
   }
+  save_config();  // at once: the place survives even if Vitrine doesn't close cleanly
 }
 
 std::optional<std::pair<float, float>> App::window_place(const std::string& id) {
@@ -1637,6 +1651,7 @@ void App::update_core_menu() {
       items.push_back({"rzx_play", "Play " + format + " recording…"});
       if (p.playing) {
         items.push_back({"rzx_stop_play", "Stop " + format + " playback: play on from here"});
+        items.push_back({"rzx_take_over", "Take over: play on and record, keeping the " + format + " so far"});
       } else if (rec->recording()) {
         items.push_back({"rzx_finish", "Stop " + format + " recording and save…"});
       } else {
@@ -1668,6 +1683,11 @@ void App::core_menu(const std::string& id) {
   } else if (id == "rzx_stop_play") {
     rec->stop_playback();
     notify(rec->recording_format() + " playback stopped: the machine is yours from here");
+  } else if (id == "rzx_take_over") {
+    if (rec->take_over_recording()) {
+      notify("Recording on from here: the " + rec->recording_format() + " so far is kept");
+      set_state(State::Running);
+    }
   } else if (id == "rzx_record") {
     if (rec->start_recording()) {
       notify("Recording " + rec->recording_format() + " from here");
@@ -2115,10 +2135,12 @@ void App::update_keyboard() {
     const float dp = std::max(SDL_GetWindowDisplayScale(window_), 0.5f);
     const float keyboard = ui_->keyboard_width_dp() * dp;
     const float margins = 2.0f * kMarginDp * dp;
+    // the user's zoom (its - and + buttons), on top of the automatic size
+    const float zoom = static_cast<float>(std::clamp<std::int64_t>(view_settings_.get_int("keyboard_zoom"), 50, 200)) / 100.0f;
     if (side == "floating") {
       // a window of its own over the picture, as big as fits comfortably
       if (w > 0) {
-        scale = std::clamp(static_cast<float>(w) * 0.55f / keyboard, 0.4f, 1.0f);
+        scale = std::clamp(static_cast<float>(w) * 0.55f / keyboard, 0.4f, 1.0f) * zoom;
       }
     } else if (side != "bottom" && w > 0 && h > 0) {
       const auto video = session_->core().video();
@@ -2135,9 +2157,18 @@ void App::update_keyboard() {
         scale = std::min(kSideScale, (static_cast<float>(w) * 0.5f - margins) / keyboard);
         reserve = static_cast<int>(keyboard * scale + margins);
       }
+      // zoomed past the room beside the picture: the picture moves over (but leaves half the window)
+      scale = std::min(scale * zoom, (static_cast<float>(w) * 0.5f - margins) / keyboard);
+      if (keyboard * scale > room) {
+        reserve = static_cast<int>(keyboard * scale + margins);
+      }
     } else if (w > 0) {
-      scale = std::clamp(static_cast<float>(w) * 0.9f / keyboard, 0.4f, 1.0f);
+      scale = std::clamp(static_cast<float>(w) * 0.9f / keyboard, 0.4f, 1.0f) * zoom;
     }
+    if (w > 0) {
+      scale = std::min(scale, static_cast<float>(w) * 0.95f / keyboard);  // never wider than the window
+    }
+    ui_->set_keyboard_zoom(static_cast<int>(zoom * 100.0f + 0.5f));
     presenter_->set_reserved(panel_left + (side == "left" ? reserve : 0), panel_right + (side == "right" ? reserve : 0));
     ui_->set_keyboard_placement(side, scale, static_cast<float>(side == "left" ? panel_left : side == "right" ? panel_right : 0));
     ui_->set_floating("keyboard", side == "floating", window_place("keyboard"));
@@ -2907,6 +2938,18 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
     }
     if (render) {
       frame_ready_ = true;
+    }
+    if (options_.pause_at && session_->core().counters().frame == *options_.pause_at && !options_.drag_window.empty()) {
+      // the dev drag, while running (paused, the menu's scrim would take the mouse)
+      options_.pause_at.reset();
+      const auto colon = options_.drag_window.find(':');
+      float dx = 0;
+      float dy = 0;
+      const auto id = options_.drag_window.substr(0, colon);
+      if (colon == std::string::npos || std::sscanf(options_.drag_window.c_str() + colon + 1, "%f,%f", &dx, &dy) != 2 ||
+          !ui_->simulate_drag(id, dx, dy)) {
+        SDL_Log("Vitrine: --drag-window %s: no such floating window", options_.drag_window.c_str());
+      }
     }
     if (options_.pause_at && session_->core().counters().frame == *options_.pause_at) {
       options_.pause_at.reset();

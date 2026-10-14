@@ -8,6 +8,7 @@ find_package(imgui CONFIG REQUIRED)
 include(VitrineShaders)
 
 add_executable(vitrine
+  $<$<PLATFORM_ID:Windows>:vitrine.rc>
   app.cpp
   app.h
   audio_output.cpp

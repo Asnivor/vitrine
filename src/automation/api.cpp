@@ -256,6 +256,12 @@ void Api::rzx_record() {
   }
 }
 
+void Api::rzx_take_over() {
+  if (!input_recording(*session_).take_over_recording()) {
+    throw ApiError("no recording is playing");
+  }
+}
+
 bool Api::rzx_recording() const { return input_recording(*session_).recording(); }
 
 std::uint64_t Api::rzx_finish(const std::string& path) {
