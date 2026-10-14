@@ -187,6 +187,11 @@ const emu::SettingsSchema& view_schema() {
 const emu::SettingsSchema& devices_schema() {
   static const emu::SettingsSchema schema = [] {
     emu::SettingsSchema s;
+    s.add_enum("tape_speed", "Tape loading",
+               "Normal: the tape loads in real time, as on the machine. Fast: while the tape plays, the machine "
+               "runs as fast as this computer can take it, then back to normal speed. Every loader works (the "
+               "machine still reads each pulse), and movies and recordings are the same either way.",
+               "normal", {{"normal", "Normal speed"}, {"fast", "Fast"}});
     s.add_enum("datacorder", "Show datacorder",
                "A cassette in the corner whose reels turn as the tape plays, with the deck's counter.", "playing",
                {{"playing", "While the tape plays"}, {"loaded", "While a tape is in"}, {"off", "Off"}});
@@ -752,6 +757,7 @@ int App::run() {
     update_tape_panel();
     update_disk_panel();
     update_tape_disk_capture();
+    update_tape_racing();
     update_core_menu();
     update_keyboard();
     update_info();
@@ -1006,6 +1012,7 @@ void App::handle_hotkeys() {
 }
 
 void App::notify(const std::string& text) {
+  SDL_Log("Vitrine: notice: %s", text.c_str());  // in the log too, for automated runs
   if (view_settings_.get_bool("show_messages")) {
     ui_->notify(text);
   }
@@ -1403,7 +1410,7 @@ void App::update_info() {
 
 // Rewind capture while racing (see the "rewind_racing" setting): scaled by the measured speed.
 void App::update_rewind_racing() {
-  const bool racing = turbo_ || fast_forward_ || speed_settings_.get_bool("unthrottled");
+  const bool racing = this->racing();
   const auto& mode = host_settings_.get_string("rewind_racing");
   const double nominal = session_->core().refresh_rate().to_double();
   std::uint32_t scale = 1;
@@ -1550,7 +1557,7 @@ void App::open_core_settings(const std::string& tab) {
       fields.insert(fields.end(), keys.begin(), keys.end());
     }
   };
-  add(tape, {"datacorder", "tape_panel"});
+  add(tape, {"tape_speed", "datacorder", "tape_panel"});
   add(disk, {"disk_art", "disk_panel"});
   add(core.service<emu::DriveLight>() != nullptr, {"drive_light"});
   add(keyboard, {"keyboard", "keyboard_position", "keyboard_zoom"});
@@ -1992,13 +1999,27 @@ void App::capture_tape_disk() {
 // The tape-to-disk tool's "Capture as it loads": the tape back to its start, the machine off and
 // on, the capture armed (SnapshotExport::arm_load_capture) and the load typed - Enter on a 128's
 // menu (Loader), LOAD "" on a 48K. When the tape has finished, update_tape_disk_capture takes it.
+// It goes as fast as it can: blocks the ROM loads are flash-loaded (the machine restarts with Flash
+// loading on for it, the user's own setting saved as it was, so the next reset puts it back), and
+// the rest of the tape plays at full speed (tape_racing).
 void App::capture_tape_disk_loading() {
+  if (session_ == nullptr || session_->core().service<emu::SnapshotExport>() == nullptr) {
+    return;
+  }
+  tape_action("rewind", false);
+  const auto& factory = session_->factory();
+  if (factory.sync_schema().find("flash_load") != nullptr) {
+    // the saved machine settings (any pending change applies now, as with any restart), flash loading on
+    auto sync = config_.get_settings(core_path(factory.info().id, "sync"), factory.sync_schema(), nullptr);
+    sync.set("flash_load", true);
+    restart_machine(false, std::move(sync));
+  } else {
+    reset_machine(true);
+  }
   auto* exporter = session_ ? session_->core().service<emu::SnapshotExport>() : nullptr;
   if (exporter == nullptr) {
     return;
   }
-  tape_action("rewind", false);
-  reset_machine(true);
   exporter->arm_load_capture(true);
   tape_disk_armed_ = true;
   const auto& machine = session_->sync_settings().get_string("machine");
@@ -2684,10 +2705,10 @@ bool App::sync_settings_pending() const {
 
 // The machine built again from the saved settings (the Machine page's, changed or not), the same
 // queues and the same media in.
-void App::restart_machine(bool new_settings) {
+void App::restart_machine(bool new_settings, std::optional<emu::SettingsValues> sync) {
   const auto media = session_->media();
   const auto history = session_->media_history();
-  start_core(session_->factory().info().id);
+  start_core(session_->factory().info().id, std::move(sync));
   if (!session_) {
     return;
   }
@@ -3030,7 +3051,7 @@ void App::open_speed() {
 // vsync off for them too), or the display's refresh caps emulation speed. Otherwise follow the
 // setting, falling back to whatever the driver offers.
 void App::update_present_mode() {
-  const bool racing = turbo_ || fast_forward_ || speed_settings_.get_bool("unthrottled");
+  const bool racing = this->racing();
   const bool vsync = (speed_settings_.get_bool("vsync") && !racing) || speed_settings_.get_string("throttle") == "vsync";
   SDL_GPUPresentMode mode = SDL_GPU_PRESENTMODE_VSYNC;
   if (!vsync) {
@@ -3152,6 +3173,8 @@ void App::update_status() {
     ui_->set_status("Rewinding");
   } else if (turbo_) {
     ui_->set_status("Turbo");
+  } else if (tape_racing_) {
+    ui_->set_status(tape_disk_armed_ ? "Capturing as it loads: the tape at full speed" : "Loading the tape at full speed");
   } else if (fast_forward_) {
     ui_->set_status("Fast forward  ·  " + speed_settings_.get_string("fast_forward_speed") + "%");
   } else if (speed_settings_.get_bool("unthrottled")) {
@@ -3286,6 +3309,34 @@ void App::run_unthrottled(Uint64 budget_ns) {
   frame_ready_ = true;
 }
 
+bool App::racing() const {
+  return turbo_ || fast_forward_ || speed_settings_.get_bool("unthrottled") || tape_racing_;
+}
+
+bool App::tape_racing() const {
+  if (!session_ || state_ != State::Running || dumper_) {
+    return false;  // a video is recorded at normal speed, to be watched as it is made
+  }
+  if (tape_disk_armed_) {
+    return true;
+  }
+  const auto* deck = session_->core().service<emu::TapeDeckStatus>();
+  return deck != nullptr && deck->playing() && devices_settings_.get_string("tape_speed") == "fast";
+}
+
+// Once a loop: into or out of fast tape loading (the display stops waiting for vsync meanwhile).
+void App::update_tape_racing() {
+  if (const bool now = tape_racing(); now != tape_racing_) {
+    tape_racing_ = now;
+    time_debt_ = 0;
+    if (audio_) {
+      audio_->silence();
+    }
+    update_present_mode();
+    update_status();
+  }
+}
+
 bool App::racing_sound() const {
   return state_ == State::Running && speed_settings_.get_bool("sound_off_speed") && audio_->available();
 }
@@ -3340,9 +3391,10 @@ void App::step_emulation() {
     return;
   }
 
-  // Unthrottled or turbo: as fast as possible (a slice of each display refresh, so the UI stays live).
-  if (turbo_ || speed_settings_.get_bool("unthrottled")) {
-    run_unthrottled(12'000'000);
+  // Unthrottled, turbo or a tape loading fast: as fast as possible (a slice of each display refresh,
+  // so the UI stays live; a larger one for a tape, which is watched rather than played).
+  if (turbo_ || speed_settings_.get_bool("unthrottled") || tape_racing_) {
+    run_unthrottled(tape_racing_ && !turbo_ ? 28'000'000 : 12'000'000);
     time_debt_ = 0;
     return;
   }

@@ -104,6 +104,11 @@ const SettingsSchema& sync_schema_instance() {
                "The +3's drive A: its own 3\" drive (one side, 40 tracks), or the common 3.5\" fitting (two sides, "
                "80 tracks), which takes disks too big for a 3\" side.",
                "Drive3Inch", {{"Drive3Inch", "3\" (original)"}, {"Drive35Inch", "3.5\" (80 tracks, two sides)"}});
+    s.add_bool("flash_load", "Flash loading",
+               "Tape blocks the ROM loads (standard speed) go straight into memory, without playing them: a "
+               "BASIC loader and its code load at once, while the game's own loaders (turbo, Speedlock...) "
+               "still play for real. As Fuse's tape traps. Off, every block plays as on the machine.",
+               false);
     s.add_bool("ulaplus", "ULAplus",
                "A ULAplus (a replacement ULA, or the ZX-HD and SLAM+ boards): a 64-colour palette software can set, "
                "through ports &BF3B and &FF3B. Games and demos written for it use it; others look and behave as "
@@ -218,6 +223,7 @@ public:
     config.pentagon_525_drive = sync.get_string("pentagon_drive") == "Drive525Inch";
     config.plus3_35_drive = sync.get_string("plus3_drive") == "Drive35Inch";
     config.ulaplus = sync.get_bool("ulaplus");
+    config.flash_load = sync.get_bool("flash_load");
     config.message = [this](std::string_view m) {
       if (osd_ != "None" && message_) {
         message_(m);
@@ -1224,6 +1230,7 @@ private:
     int latest_next = -1;
     int stopped_frames = 0;
     bool played = false;
+    std::uint64_t flash_loads = 0;
   } load_;
 
 
@@ -1250,7 +1257,10 @@ private:
     const auto& blocks = deck.blocks();
     const int index = deck.current_block();
     const bool playing = tape.playing();
-    l.played = l.played || playing;
+    // a flash-loaded block counts as played (the tape moved on without its motor running)
+    l.played = l.played || playing || machine_->flash_loads() != l.flash_loads;
+    const bool flashed = machine_->flash_loads() != l.flash_loads;
+    l.flash_loads = machine_->flash_loads();
     // has this block's data (all but its trailing pause) gone by?
     bool done = false;
     if (index >= 0 && index < static_cast<int>(blocks.size())) {
@@ -1284,7 +1294,8 @@ private:
     };
     if (index != l.block) {
       if (!l.block_done) {
-        finished(l.block);  // it ended between frames
+        // it ended between frames; flash-loaded, perhaps several blocks did: the last of them counts
+        finished(flashed ? machine_->last_flash_block() : l.block);
       }
       l.block = index;
       l.block_done = false;

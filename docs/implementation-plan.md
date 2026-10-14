@@ -870,11 +870,11 @@ come after, once AIHawk's ZX and CPC are ready.
   dated Windows release. While the repository is private, it runs on the user's laptop as a
   self-hosted runner; GitHub's own runners wait until it's public.
 - **Next:**
-  - Tape to +3 disk (parked by the user):
+  - Tape to +3 disk:
     - a smaller multi-load routine (seven games lack room for it);
-    - World Class Leader Board's stall at "press 0";
-    - "Capture as it loads" is slow, loading at real speed. Run it unthrottled, or headless in a
-      session of its own (the user, 2026-10-14).
+    - World Class Leader Board's stall at "press 0".
+    ("Capture as it loads" is fast since 2026-10-14: flash loading plus fast tape loading,
+    decision 11.)
   - The CPC, once CPCHawk settles.
 | — | *Then* | **ZX Spectrum port**, then **Amstrad CPC port**, each with a differential harness against AIHawk via shared input logs (§8.3) | (separate plans) |
 

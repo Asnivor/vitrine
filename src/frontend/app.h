@@ -79,6 +79,11 @@ private:
   void run_frames(int count, bool with_audio, bool direct, bool racing = false);
   // Away from normal speed, sound plays in snatches unless the user turned it off.
   [[nodiscard]] bool racing_sound() const;
+  // Running faster than normal for any reason: turbo, fast-forward, unthrottled, or a tape loading fast.
+  [[nodiscard]] bool racing() const;
+  // A tape loading as fast as the machine can go (Devices > Tape loading, or a capture as it loads).
+  [[nodiscard]] bool tape_racing() const;
+  void update_tape_racing();
   void render();
   void update_status();
   void save_config();
@@ -141,7 +146,7 @@ private:
   void update_core_menu();
   // Machine settings saved but not yet in the running machine (it restarts to apply them).
   [[nodiscard]] bool sync_settings_pending() const;
-  void restart_machine(bool new_settings);
+  void restart_machine(bool new_settings, std::optional<emu::SettingsValues> sync = std::nullopt);
   void insert_queued_disk(int index);
   void core_menu(const std::string& id);
   // An RZX recording played from its start, on the model it was made on, paused first with a notice
@@ -159,6 +164,7 @@ private:
   std::vector<TypedKey> typing_;
   int typing_wait_ = 0;
   bool tape_disk_armed_ = false;
+  bool tape_racing_ = false;  // tape_racing() when last looked at (the status and present mode follow it)
   std::vector<std::uint8_t> tape_disk_loading_screen_;  // the disk's SCREEN (empty: the capture's own)
   std::string tape_disk_screen_from_;
   [[nodiscard]] std::filesystem::path tape_disk_screen(std::span<const std::uint8_t> screen);

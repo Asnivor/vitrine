@@ -15,6 +15,7 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 | Component | Upstream | Licence | Files in Vitrine |
 |---|---|---|---|
 | FUSE Z80 test suite (`tests.in`, `tests.expected`) | Fuse, the Free Unix Spectrum Emulator (fuse-emulator.sourceforge.net), via floooh/chips-test | GPL-2.0-or-later, Copyright (c) Philip Kendall and the Fuse contributors | `src/devices/cpu/z80/tests/fuse/*` |
+| Fuse's tape traps (`tape_load_trap`, `trap_load_block` in `tape.c`), ported to C++ as flash loading | Fuse, the Free Unix Spectrum Emulator (fuse-emulator.sourceforge.net) | GPL-2.0-or-later, Copyright (c) 1999-2016 Philip Kendall, Darren Salt, Witold Filipczyk; (c) 2015 UB880D; (c) 2016 Fredrick Meunier | `src/cores/zxspectrum/hardware/flash_load.*` |
 
 ## Shipped data files (not compiled into the program)
 

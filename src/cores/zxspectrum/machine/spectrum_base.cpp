@@ -14,6 +14,7 @@ namespace vitrine::cores::zx {
 SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(CpuLink{this}) {
   ula_ = std::make_unique<Ula>(*this, config.type, config.border);
   ula_->ulaplus = config.ulaplus;
+  flash_load_ = config.flash_load;
   synth_.set_rates(ula_->clock_speed, emu::kAudioSampleRate);
   for (int i = 0; i < 3; ++i) {
     joysticks_.emplace_back(config.joysticks[static_cast<std::size_t>(i)], i + 1);

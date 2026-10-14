@@ -341,6 +341,26 @@ lost.
     loading ended, along with the block that comes next (where a multi-load goes on). Robocop's
     loader stops the tape for nearly 7 seconds between its parts.
   - The buffers are allocated when the capture is armed, never inside a frame.
+  - **It goes as fast as it can (2026-10-14).** The machine restarts for the capture with
+    **Flash loading** on (below), from the saved machine settings; the user's own setting stays
+    saved as it was, so the next reset puts it back. Blocks the ROM loads go in at once. The rest
+    of the tape (a turbo or protected loader's blocks) plays with the machine unthrottled until the
+    capture is taken. Colony, Street Fighter II and All Hallows capture in about 2 seconds, where
+    they took 28-40 at normal speed; the captures are the same block for block.
+- **Flash loading** (the Spectrum's sync setting `flash_load`, off by default;
+  `hardware/flash_load.*`, ported from Fuse's tape traps, GPL-2.0-or-later). When the 48K BASIC
+  ROM's LD-BYTES reaches its first `RET NZ` (&056B) with a standard-speed block next on a stopped
+  tape, the block's bytes go straight into memory, the registers are left as the ROM leaves them
+  (Fuse's `trap_load_block`), and PC moves to the `RET` at &05E2. The tape moves on to the next
+  block. The ROM is recognised by its bytes at &0556, &056B and &05E2 (the 48K, the 128's ROM 1,
+  the +3's ROM 3), whatever the model. A turbo or custom block, a part load or a playing tape
+  loads for real; so does everything while an RZX recording plays or records. The core's capture
+  counts a flash-loaded block as played (`SpectrumBase::flash_loads`, `last_flash_block`).
+- **Fast tape loading** (the machine's menu › Devices › Tape loading: Normal or Fast; any core
+  with a tape): while the tape plays, the GUI runs the machine unthrottled, a frame at a time
+  through the input chain, so every loader works and movies are the same either way. BizHawk's
+  ZXHawk has the same idea ("Turbo Loading", several machine frames per host frame) but has to turn
+  it off for movies; here it needs nothing turned off. Not while a video is recorded.
 - **Loading screens**, the first of:
   1. The tape's own blocks (`find_loading_screen`, `vitrine-cli tape-screen`), as
      screen-extracting tools find them:

@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "cores/zxspectrum/hardware/flash_load.h"
 #include "cores/zxspectrum/hardware/datacorder.h"
 #include "cores/zxspectrum/hardware/disk_controllers.h"
 #include "cores/zxspectrum/hardware/input.h"
@@ -58,6 +59,7 @@ struct MachineConfig {
   bool pentagon_525_drive = false;
   bool plus3_35_drive = false;  // the +3's drive A is a 3.5" 80-track double-sided drive
   bool ulaplus = false;         // a ULAplus: the 64-colour palette (Ula::ulaplus_*)
+  bool flash_load = false;      // standard ROM blocks load at once (hardware/flash_load.h)
   emu::MessageSink message;  // on-screen notices; may be empty
 };
 
@@ -154,6 +156,17 @@ public:
   void capture_now(std::uint16_t pc);
   bool capture_pending_ = false;
   bool capture_anywhere_ = false;  // an RZX recording's start: in ROM too
+
+  // ---- flash loading (hardware/flash_load.h) ----
+  bool flash_load_ = false;
+  void note_flash_load(int block) {
+    ++flash_loads_;
+    last_flash_block_ = block;
+  }
+  // Blocks flash-loaded since power-on, and the last of them (not state: what a host watching the
+  // tape needs to know).
+  [[nodiscard]] std::uint64_t flash_loads() const { return flash_loads_; }
+  [[nodiscard]] int last_flash_block() const { return last_flash_block_; }
 
   // ---- RZX input recordings (media/rzx.h) ----
   // Playing, each frame ends with an interrupt after the recording's opcode fetches, not at the
@@ -273,6 +286,8 @@ private:
   std::optional<Snapshot> capture_;
   bool capture_ready_ = false;
   friend class Datacorder;
+  std::uint64_t flash_loads_ = 0;
+  int last_flash_block_ = -1;
   void execute_cycle();  // CPUMonitor.ExecuteCycle
   std::uint16_t busrq_address(std::uint16_t busrq) const;
   bool check_io(std::uint16_t busrq);
@@ -323,6 +338,12 @@ inline void CpuLink::OnInstructionEnd() {
   }
 }
 inline void CpuLink::OnExecFetch(std::uint16_t a) {
+  // flash loading: LD-BYTES's first RET NZ (a load moves PC on to the RET at &05E2, fetched next);
+  // not while an RZX recording plays or records, whose fetch counts it would upset
+  if (a == 0x056B && m->flash_load_ && m->rzx_mode == SpectrumBase::RzxMode::Off) [[unlikely]] {
+    flash_load(*m);
+    return;
+  }
   // in RAM only: code running in ROM (BASIC, after a loader returns to it) has the 128's ROM addresses
   // on its stack, which a +3's different ROMs would not resume
   if (m->capture_pending_ && (a >= 0x4000 || m->capture_anywhere_)) [[unlikely]] {
