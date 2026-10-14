@@ -39,6 +39,8 @@ struct TapeDiskTool::Impl {
   bool can_make = false;
   bool has_drive = false;
   bool can_capture = false;
+  bool multiload = false;
+  Rml::String drive;
   Rml::Vector<LineView> notes;
   Rml::Vector<FileView> files;
   Rml::Vector<LineView> listing;
@@ -70,6 +72,8 @@ TapeDiskTool::TapeDiskTool(Rml::Context* context, const std::filesystem::path& u
   ctor.Bind("can_make", &s.can_make);
   ctor.Bind("has_drive", &s.has_drive);
   ctor.Bind("can_capture", &s.can_capture);
+  ctor.Bind("multiload", &s.multiload);
+  ctor.Bind("drive", &s.drive);
   ctor.Bind("notes", &s.notes);
   ctor.Bind("files", &s.files);
   ctor.Bind("listing", &s.listing);
@@ -82,6 +86,11 @@ TapeDiskTool::TapeDiskTool(Rml::Context* context, const std::filesystem::path& u
   ctor.BindEventCallback("capture", [&s](Rml::DataModelHandle, Rml::Event&, Args) {
     if (s.callbacks.capture) {
       s.callbacks.capture();
+    }
+  });
+  ctor.BindEventCallback("toggle_drive", [&s](Rml::DataModelHandle, Rml::Event&, Args) {
+    if (s.callbacks.toggle_drive) {
+      s.callbacks.toggle_drive();
     }
   });
   ctor.BindEventCallback("close", [this](Rml::DataModelHandle, Rml::Event&, Args) { close(); });
@@ -103,6 +112,8 @@ void TapeDiskTool::open(const View& view) {
   s.can_make = view.can_make;
   s.has_drive = view.has_drive;
   s.can_capture = view.can_capture;
+  s.multiload = view.multiload;
+  s.drive = view.drive;
   s.notes.clear();
   for (const auto& n : view.notes) {
     s.notes.push_back({n});

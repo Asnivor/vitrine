@@ -4,6 +4,7 @@
 #pragma once
 
 #include "cores/zxspectrum/media/snapshot.h"
+#include "devices/storage/floppy/filesystems/plus3dos/plus3dos.h"
 
 #include <cstdint>
 #include <string>
@@ -40,6 +41,21 @@ struct SnapshotDiskPlan {
 [[nodiscard]] SnapshotDiskPlan plan_snapshot_disk(const Snapshot& snapshot);
 // The disk, as an extended .dsk. Throws std::runtime_error if the plan says it isn't possible.
 [[nodiscard]] std::vector<std::uint8_t> make_snapshot_disk(const Snapshot& snapshot);
+
+// More on the same disk, for multi-load conversions (tools/multiload): files right after the bank
+// files (so where they go is known before the disk is made: see snapshot_disk_first_free), and a
+// bigger disk with raw areas for a 3.5" drive.
+struct SnapshotDiskExtras {
+  std::vector<devices::plus3dos::File> files;
+  devices::plus3dos::Geometry geometry;
+  std::vector<devices::plus3dos::RawArea> raw;
+};
+[[nodiscard]] std::vector<std::uint8_t> make_snapshot_disk(const Snapshot& snapshot, const SnapshotDiskExtras& extras);
+// The first logical sector (+3DOS data area) after the snapshot's bank files: where the first of
+// SnapshotDiskExtras::files goes.
+[[nodiscard]] int snapshot_disk_first_free(const Snapshot& snapshot);
+// The 512-byte sectors the rest of the snapshot's disk takes (DISK, SCREEN and S1, at most).
+inline constexpr int kSnapshotDiskOverhead = 24;
 // Any of .z80, .sna or .szx (by content, then by `name`'s extension).
 [[nodiscard]] Snapshot read_any_snapshot(const std::vector<std::uint8_t>& data, const std::string& name);
 

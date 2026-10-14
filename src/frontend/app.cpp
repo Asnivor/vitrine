@@ -550,8 +550,16 @@ App::App(Options options)
                                      [this] {
                                        tape_disk_plan_.reset();
                                        tape_disk_snapshot_.reset();
+                                       tape_disk_multiload_.reset();
                                      },
                                      [this] { capture_tape_disk(); },
+                                     [this] {
+                                       if (tape_disk_multiload_) {
+                                         auto& o = tape_disk_multiload_->options;
+                                         o.three_and_a_half = !o.three_and_a_half;
+                                         show_tape_disk_capture();
+                                       }
+                                     },
                                  },
                              });
   SDL_ShowWindow(window_);
@@ -1560,6 +1568,7 @@ void App::open_tape_disk_tool() {
   }
   tape_disk_plan_ = cores::zx::plan_tape_to_disk(tape->image);
   tape_disk_snapshot_.reset();
+  tape_disk_multiload_.reset();
   tape_disk_name_ = tape->name;
   tape_disk_source_ = tape->path;
   const auto& plan = *tape_disk_plan_;
@@ -1620,14 +1629,59 @@ void App::capture_tape_disk() {
     notify("The machine is halted: nothing to capture");
     return;
   }
-  cores::zx::SnapshotDiskPlan plan;
   try {
     tape_disk_snapshot_ = cores::zx::read_z80(*bytes);
-    plan = cores::zx::plan_snapshot_disk(*tape_disk_snapshot_);
   } catch (const std::exception& e) {
     notify(std::string("Could not capture the game: ") + e.what());
     return;
   }
+  // a multi-load game: the tape has more to come and the game loads it through the ROM
+  tape_disk_multiload_.reset();
+  const auto* deck = session_->core().service<emu::TapeDeckStatus>();
+  const auto* tape = deck != nullptr ? session_->current_media(deck->media_slot()) : nullptr;
+  if (tape != nullptr) {
+    TapeDiskMultiload ml{tape->image, {}};
+    ml.options.tape_block = std::max(0, deck->current_block());
+    // a tape in several files (side A, side B...) queued in the slot: all of them, in order, with the
+    // first as the tape and the capture's position in the one that is in
+    const auto slot = deck->media_slot();
+    const auto sources = session_->queue_sources(slot);
+    const auto* bay = session_->core().service<emu::MediaBay>();
+    const auto in = bay != nullptr ? bay->current(slot) : std::nullopt;
+    std::vector<std::size_t> files;
+    int side_in = 0;
+    for (std::size_t q = 0; q < sources.size(); ++q) {
+      if (std::ranges::find(files, sources[q]) == files.end()) {
+        files.push_back(sources[q]);
+      }
+      if (in && *in == q) {
+        side_in = static_cast<int>(std::ranges::find(files, sources[q]) - files.begin());
+      }
+    }
+    if (files.size() > 1) {
+      ml.tape = session_->media()[files[0]].image;
+      for (std::size_t i = 1; i < files.size(); ++i) {
+        ml.options.more_sides.push_back(session_->media()[files[i]].image);
+      }
+      ml.options.tape_side = side_in;
+    }
+    const auto plan = cores::zx::plan_multiload(*tape_disk_snapshot_, ml.tape, ml.options);
+    const auto blocks = deck->blocks();
+    const bool more = (deck->current_block() >= 0 && deck->current_block() + 1 < static_cast<int>(blocks.size())) ||
+                      ml.options.tape_side < static_cast<int>(ml.options.more_sides.size());
+    if (plan.possible && more) {
+      tape_disk_multiload_ = std::move(ml);
+    }
+  }
+  show_tape_disk_capture();
+}
+
+// The tool after a capture: the snapshot route's disk, or a multi-load game's set.
+void App::show_tape_disk_capture() {
+  if (!tape_disk_snapshot_) {
+    return;
+  }
+  cores::zx::SnapshotDiskPlan plan = cores::zx::plan_snapshot_disk(*tape_disk_snapshot_);
   TapeDiskTool::View view;
   view.tape = tape_disk_name_;
   view.can_make = plan.possible;
@@ -1648,6 +1702,18 @@ void App::capture_tape_disk() {
   view.has_drive = bay != nullptr && std::ranges::any_of(bay->slots(), [](const emu::MediaSlot& s) {
                      return std::ranges::find(s.extensions, std::string("dsk")) != s.extensions.end();
                    });
+  if (tape_disk_multiload_) {
+    const auto ml = cores::zx::plan_multiload(*tape_disk_snapshot_, tape_disk_multiload_->tape, tape_disk_multiload_->options);
+    view.multiload = true;
+    view.drive = tape_disk_multiload_->options.three_and_a_half ? "3.5\" disk" : "3\" sides";
+    view.can_make = ml.possible;
+    view.route = "A multi-load game: its later loads come from the disk";
+    view.notes = ml.notes;
+    view.notes.push_back("Not the moment you wanted? Carry on and press Capture again.");
+    for (int side = 1; side <= ml.disks; ++side) {
+      view.files.push_back({"the tape", "TAPE" + std::to_string(side), "side " + std::to_string(side), "", false});
+    }
+  }
   if (tape_disk_snapshot_->banks[5]) {
     view.screen = tape_disk_screen(std::span(*tape_disk_snapshot_->banks[5]).first(6912));
   }
@@ -1658,10 +1724,15 @@ void App::save_tape_disk(bool insert) {
   if (!tape_disk_snapshot_ && (!tape_disk_plan_ || !tape_disk_plan_->standard)) {
     return;
   }
-  std::vector<std::uint8_t> image;
+  std::vector<std::vector<std::uint8_t>> images;
   try {
-    image = tape_disk_snapshot_ ? cores::zx::make_snapshot_disk(*tape_disk_snapshot_)
-                                : cores::zx::make_tape_disk(*tape_disk_plan_);
+    if (tape_disk_snapshot_ && tape_disk_multiload_) {
+      images = cores::zx::make_multiload_disks(*tape_disk_snapshot_, tape_disk_multiload_->tape,
+                                               tape_disk_multiload_->options);
+    } else {
+      images.push_back(tape_disk_snapshot_ ? cores::zx::make_snapshot_disk(*tape_disk_snapshot_)
+                                           : cores::zx::make_tape_disk(*tape_disk_plan_));
+    }
   } catch (const std::exception& e) {
     notify(std::string("Could not make the disk: ") + e.what());
     return;
@@ -1671,22 +1742,33 @@ void App::save_tape_disk(bool insert) {
   start = start.has_parent_path() ? start.parent_path() / path_from_utf8(tape_disk_name_.c_str()).stem()
                                   : data_dir("paths/media", "media") / path_from_utf8(tape_disk_name_.c_str()).stem();
   start += ".dsk";
-  dialogs_->save({{"+3 disk", "dsk"}}, start, [this, image = std::move(image), insert](std::filesystem::path path) {
+  dialogs_->save({{"+3 disk", "dsk"}}, start, [this, images = std::move(images), insert](std::filesystem::path path) {
     if (path.extension().empty()) {
       path += ".dsk";
     }
-    std::ofstream out(path, std::ios::binary);
-    out.write(reinterpret_cast<const char*>(image.data()), static_cast<std::streamsize>(image.size()));
-    if (!out) {
-      notify("Could not write " + path.filename().string());
-      return;
+    // a set of sides: name-1.dsk, name-2.dsk...
+    std::vector<std::filesystem::path> paths;
+    for (std::size_t i = 0; i < images.size(); ++i) {
+      auto p = path;
+      if (images.size() > 1) {
+        p = path.parent_path() / path.stem();
+        p += "-" + std::to_string(i + 1);
+        p += path.extension();
+      }
+      std::ofstream out(p, std::ios::binary);
+      out.write(reinterpret_cast<const char*>(images[i].data()), static_cast<std::streamsize>(images[i].size()));
+      if (!out) {
+        notify("Could not write " + p.filename().string());
+        return;
+      }
+      paths.push_back(p);
     }
-    out.close();
-    notify("Saved " + path.filename().string());
+    notify(paths.size() == 1 ? "Saved " + paths[0].filename().string()
+                             : "Saved " + std::to_string(paths.size()) + " disk sides");
     if (insert) {
       if (auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr) {
-        if (const auto slot = host::media_slot_for(path, *bay)) {
-          insert_media_files(*slot, {path});
+        if (const auto slot = host::media_slot_for(paths[0], *bay)) {
+          insert_media_files(*slot, paths);
         }
       }
       ui_->tape_disk_tool().close();

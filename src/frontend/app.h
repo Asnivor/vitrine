@@ -16,6 +16,7 @@
 #include "frontend/ui.h"
 #include "host/artwork/artwork_service.h"
 #include "host/avdump/av_dump.h"
+#include "cores/zxspectrum/tools/multiload.h"
 #include "cores/zxspectrum/tools/snapshot_to_disk.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
 #include "host/config.h"
@@ -175,6 +176,13 @@ private:
   int disk_panel_docked_ = 0;
   std::optional<cores::zx::TapeToDiskPlan> tape_disk_plan_;  // the tool's, while it is open
   std::optional<cores::zx::Snapshot> tape_disk_snapshot_;     // the snapshot route's capture
+  // a multi-load game's set: its tape (as captured: the image and where it was) and the drive
+  struct TapeDiskMultiload {
+    std::vector<std::uint8_t> tape;
+    cores::zx::MultiloadOptions options;
+  };
+  std::optional<TapeDiskMultiload> tape_disk_multiload_;
+  void show_tape_disk_capture();
   std::string tape_disk_name_;
   std::string tape_disk_source_;  // where the tape came from (the disk is saved beside it)
   int tape_disk_screens_ = 0;

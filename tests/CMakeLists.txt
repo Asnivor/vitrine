@@ -33,6 +33,7 @@ add_executable(vitrine_tests
   unit/host/savestate_tests.cpp
   unit/host/session_tests.cpp
   ${VITRINE_DEVICE_TESTS}
+  ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/multiload_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/snapshot_to_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/tape_to_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/zx_tests.cpp)

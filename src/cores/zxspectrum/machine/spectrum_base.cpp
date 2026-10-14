@@ -25,7 +25,7 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   tape_ = std::make_unique<Datacorder>(*this, config.auto_load_tape);
   auto cycles = [this] { return cpu_.TotalExecutedCycles; };
   if (config.type == MachineType::ZX128Plus3) {
-    disk_ = std::make_unique<Plus3Disk>(cycles, ula_->clock_speed);
+    disk_ = std::make_unique<Plus3Disk>(cycles, ula_->clock_speed, config.plus3_35_drive);
   } else if (config.type == MachineType::Pentagon128) {
     disk_ = std::make_unique<BetaDisk>(cycles, ula_->clock_speed, config.pentagon_525_drive);
   }

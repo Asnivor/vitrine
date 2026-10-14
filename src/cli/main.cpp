@@ -11,6 +11,7 @@
 #include "common/md5.h"
 #include "common/version.h"
 #include "cores/registry.h"
+#include "cores/zxspectrum/tools/multiload.h"
 #include "cores/zxspectrum/tools/snapshot_to_disk.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
@@ -72,7 +73,13 @@ constexpr const char* kUsage = R"(usage:
                                                ROM
   vitrine-cli snapshot-to-disk <snap> [out.dsk]
                                                a bootable +3 disk that restores a Spectrum snapshot (.z80,
-                                               .sna or .szx): for tapes with their own loaders
+                                               .sna or .szx): for tapes with their own loaders.
+                                               --tape T: a multi-load game captured after its first
+                                               load, whose levels load through the ROM: its tape goes on
+                                               the disk too, and the game loads from there (--tape again
+                                               for side B...; --tape-side S, --tape-block N: where the
+                                               tape was; --drive 3.5: one disk for the +3's 3.5" drive
+                                               option, else 3" sides out-1.dsk, out-2.dsk...)
 
 options:
   --sync key=value        set a sync setting (repeatable)
@@ -138,6 +145,10 @@ struct Args {
   std::string firmware_dir;
   std::string artwork_dir;
   std::string output;  // tape-to-disk: the disk to write
+  std::vector<std::string> ml_tapes;  // snapshot-to-disk --tape (each side, in order): a multi-load game's tape
+  int ml_tape_side = 0;               // snapshot-to-disk --tape-side
+  int ml_tape_block = 0;        // snapshot-to-disk --tape-block
+  bool ml_35 = false;           // snapshot-to-disk --drive 3.5
 };
 
 std::uint64_t parse_u64(std::string_view option, std::string_view text) {
@@ -193,6 +204,18 @@ Args parse_args(int argc, char** argv) {
       args.state_text_path = value();
     } else if (opt == "--save-state") {
       args.save_state_path = value();
+    } else if (opt == "--tape") {
+      args.ml_tapes.emplace_back(value());
+    } else if (opt == "--tape-side") {
+      args.ml_tape_side = std::stoi(std::string(value()));
+    } else if (opt == "--tape-block") {
+      args.ml_tape_block = std::stoi(std::string(value()));
+    } else if (opt == "--drive") {
+      const std::string d(value());
+      if (d != "3" && d != "3.5") {
+        throw UsageError{"--drive is 3 or 3.5"};
+      }
+      args.ml_35 = d == "3.5";
     } else if (opt == "--save-snapshot") {
       args.save_snapshot_path = value();
     } else if (opt == "--trace") {
@@ -408,6 +431,51 @@ int cmd_snapshot_to_disk(const Args& args) {
   const std::vector<std::uint8_t> data(reinterpret_cast<const std::uint8_t*>(bytes.data()),
                                        reinterpret_cast<const std::uint8_t*>(bytes.data()) + bytes.size());
   const auto snapshot = cores::zx::read_any_snapshot(data, args.movie);
+  if (!args.ml_tapes.empty()) {
+    const auto read = [](const std::string& path) {
+      const auto raw = host::read_file(path);
+      return std::vector<std::uint8_t>(reinterpret_cast<const std::uint8_t*>(raw.data()),
+                                       reinterpret_cast<const std::uint8_t*>(raw.data()) + raw.size());
+    };
+    const auto first = read(args.ml_tapes[0]);
+    const std::span<const std::uint8_t> tape(first);
+    cores::zx::MultiloadOptions options;
+    options.three_and_a_half = args.ml_35;
+    options.tape_block = args.ml_tape_block;
+    for (std::size_t i = 1; i < args.ml_tapes.size(); ++i) {
+      options.more_sides.push_back(read(args.ml_tapes[i]));
+    }
+    options.tape_side = args.ml_tape_side;
+    const auto ml = cores::zx::plan_multiload(snapshot, tape, options);
+    std::printf("%d ROM blocks on the tape\n", ml.blocks);
+    for (const auto& n : ml.notes) {
+      std::printf("%s\n", n.c_str());
+    }
+    if (!ml.possible) {
+      return kExitCheckFailed;
+    }
+    std::printf("the disk routine at %d\n", ml.routine_address);
+    if (!args.output.empty()) {
+      const auto disks = cores::zx::make_multiload_disks(snapshot, tape, options);
+      const std::filesystem::path out_path(std::u8string(args.output.begin(), args.output.end()));
+      for (std::size_t i = 0; i < disks.size(); ++i) {
+        auto path = out_path;
+        if (disks.size() > 1) {
+          path = out_path.parent_path() / (out_path.stem().u8string() + u8"-" +
+                                           std::u8string(reinterpret_cast<const char8_t*>(std::to_string(i + 1).c_str())) +
+                                           out_path.extension().u8string());
+        }
+        std::ofstream out(path, std::ios::binary);
+        out.write(reinterpret_cast<const char*>(disks[i].data()), static_cast<std::streamsize>(disks[i].size()));
+        if (!out) {
+          throw std::runtime_error("could not write the disk");
+        }
+        const auto shown = path.u8string();
+        std::printf("wrote %s\n", std::string(shown.begin(), shown.end()).c_str());
+      }
+    }
+    return kExitOk;
+  }
   const auto plan = cores::zx::plan_snapshot_disk(snapshot);
   for (const auto& n : plan.notes) {
     std::printf("%s\n", n.c_str());

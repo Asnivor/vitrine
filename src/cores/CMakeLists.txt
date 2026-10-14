@@ -14,10 +14,13 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/hardware/disk_controllers.h
   zxspectrum/hardware/keyboards.cpp
   zxspectrum/hardware/keyboards.h
+  zxspectrum/tools/multiload.cpp
+  zxspectrum/tools/multiload.h
   zxspectrum/tools/snapshot_to_disk.cpp
   zxspectrum/tools/tape_to_disk.cpp
   zxspectrum/tools/snapshot_to_disk.h
   zxspectrum/tools/tape_to_disk.h
+  zxspectrum/tools/z80_asm.h
   zxspectrum/hardware/input.h
   zxspectrum/machine/models.cpp
   zxspectrum/machine/net_random.h

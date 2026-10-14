@@ -75,7 +75,8 @@ private:
 // The +3: a uPD765A at &2FFD (status) and &3FFD (data); &1FFD bit 3 is the motor. One EME-156.
 class Plus3Disk final : public FloppyController {
 public:
-  Plus3Disk(std::function<std::int64_t()> cycles, std::int64_t clock_hz);
+  // `three_and_a_half`: a 3.5" 80-track double-sided drive A instead of the 3" EME-150.
+  Plus3Disk(std::function<std::int64_t()> cycles, std::int64_t clock_hz, bool three_and_a_half = false);
   bool read_port(std::uint16_t port, int& value) override;
   bool write_port(std::uint16_t port, std::uint8_t value) override;
   void sync_state(emu::StateArchive& ar) override;

@@ -264,6 +264,63 @@ the loader again) and says which option it can offer.
          Winter Editions, Gun.Smoke, N.Y. Warriors.
        Which of the ones without a +3 release load through the ROM (convertible, like Street
        Fighter II) and which through their own loaders is still to be checked tape by tape.
+     - **Built (2026-10-14): `cores/zxspectrum/tools/multiload`**, the general approach. A
+       captured game's calls to the ROM's LD-BYTES go to a disk routine:
+       - `CALL`/`JP &0556` with an SCF just before.
+       - `&0562`, inside LD-BYTES after its preamble, with an EX AF,AF' just before. Lemmings and
+         Skate or Die call it like this; it returns with interrupts off and the border as it was.
+
+       The routine serves the tape's ROM blocks from a "virtual tape" on the disk, in tape order,
+       one block per call:
+       - Each block is sector-aligned and prefixed with its length.
+       - A flag that doesn't match passes the block over and fails, as on tape.
+       - The tape wraps round at the end, as a rewind would.
+
+       So the game's own header searches and headerless loads run unchanged. The routine drives
+       the uPD765 itself, because the game may use bank 7, where +3DOS keeps its workspace. Its
+       byte loop runs from uncontended bank 2, copied there for each read when the routine itself
+       is in bank 5.
+
+       The 3" and 3.5" layouts:
+       - **3":** side 1 holds the game and TAPE1, and further sides one TAPEn file each. Each starts
+         with a label sector. When the wrong side is in, the routine flashes the border in the
+         side's colour until the right one is.
+       - **3.5":** one double-sided 80-track disk, using the new `plus3_drive` sync option. The
+         +3DOS area is on side 0, tracks 0-39; the raw tape follows on the rest.
+
+       A tape in several files (side A, side B) goes on in order. The position the game was
+       captured at (side, block) is where the virtual tape starts. Tested:
+       - **Synthetic:** a game loading levels by name, with headers through &0556 and data through
+         &0562. All levels load, on the 3" set (asking for side 2, then side 1 again for the
+         rewind) and on the 3.5" disk (36 levels, onto the second head). Each level's sum checks.
+       - **Street Fighter II:** the game's own loader, called directly, loads `sf2-00`, `sf2-14`,
+         `sf2-55` and `sf2-00` again byte-exact from the 3.5" disk, and from the four 3" sides with
+         the side changes.
+       - Core fix found on the way: the +3 split double-sided images into flip sides A and B even
+         with the 3.5" drive. It now only does that for the 3" drive.
+     - **Every candidate checked (2026-10-14).** All 33 multi-load titles without a +3 release
+       were downloaded from TOSEC and classified by their tape blocks. The 17 with ROM blocks
+       were loaded on a 128, captured after the first load, converted, booted on a +3, then
+       compared with the tape version under the same key presses.
+       - **Convert, and their loads work from disk:** Lemmings (reaches "Level 01" after two
+         headerless loads), Karnov (reaches play) and Street Fighter II (as above).
+       - **Convert, but not yet seen loading:** World Class Leader Board. It waits at "press 0"
+         on disk while the tape version goes on; to look at.
+       - **Not converted, no room for the routine** (about 940 bytes of one value, outside every
+         place a later load writes): Dragon's Lair, Frank Bruno's Boxing, Karateka, Knight Force,
+         Meganova, Skate or Die, Wild Streets. Dragon's Lair, Knight Force and Wild Streets
+         loaded correctly from disk before the rule was added, but there their routine sat
+         where a later load lands. The fix: the routine now keeps out of each load named by an
+         `LD IX,nn : LD DE,nn` before a call, or by a CODE header on the tape.
+       - **Not converted, turbo or custom blocks still to come:** Altered Beast, Times of Lore.
+       - **Not converted, their own loader:** Gunsmoke, Koronis Rift, The Real Ghostbusters,
+         World Games. Gunsmoke jumps into LD-START; Koronis Rift and World Games use the ROM's
+         edge timing directly.
+       - **Custom loaders throughout (16):** Aaargh!, Ace of Aces, Black Tiger, Crack Down,
+         Double Dragon III, Final Fight, both The Games, Hammerfist, both Indiana Jones,
+         Infiltrator, Rastan, Summer Games, Techno Cop, Wizard Warz.
+       - **Next:** a smaller routine, which would bring in the seven "no room" games. The
+         resident part could shrink to a stub, with the rest in a free bank or loaded on demand.
 
 ## Decided (the user, 2026-10-13)
 

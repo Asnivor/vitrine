@@ -55,6 +55,7 @@ struct MachineConfig {
   std::array<JoystickType, 3> joysticks{JoystickType::Kempston, JoystickType::SinclairLeft, JoystickType::SinclairRight};
   bool auto_load_tape = true;
   bool pentagon_525_drive = false;
+  bool plus3_35_drive = false;  // the +3's drive A is a 3.5" 80-track double-sided drive
   emu::MessageSink message;  // on-screen notices; may be empty
 };
 
@@ -70,6 +71,7 @@ public:
   SpectrumBase& operator=(const SpectrumBase&) = delete;
 
   [[nodiscard]] MachineType type() const { return config_.type; }
+  [[nodiscard]] const MachineConfig& config() const { return config_; }
   [[nodiscard]] Cpu& cpu() { return cpu_; }
   [[nodiscard]] const Cpu& cpu() const { return cpu_; }
   [[nodiscard]] Ula& ula() { return *ula_; }

@@ -40,32 +40,36 @@ void put_name(std::uint8_t* at, const std::string& name) {
 // finds the next one coming up rather than just gone - a file loads in about half the time.
 constexpr std::array<int, 9> kOrder{1, 4, 7, 2, 5, 8, 3, 6, 9};
 
-// The extended .dsk image of 40 tracks of 9 x 512 (ids 1-9), from the disk's logical sectors.
-std::vector<std::uint8_t> to_edsk(const std::vector<std::array<std::uint8_t, kSectorBytes>>& sectors) {
+// The extended .dsk image of 9 x 512 (ids 1-9) a track, from the disk's sectors: track t, side h
+// is sectors[(t * heads + h) * 9 ...].
+std::vector<std::uint8_t> to_edsk(const std::vector<std::array<std::uint8_t, kSectorBytes>>& sectors, const Geometry& g) {
   std::vector<std::uint8_t> out(256, 0);
   const char* sig = "EXTENDED CPC DSK File\r\nDisk-Info\r\n";
   std::memcpy(out.data(), sig, std::strlen(sig));
   const char* creator = "Vitrine       ";
   std::memcpy(out.data() + 0x22, creator, 14);
-  out[0x30] = kTracks;
-  out[0x31] = 1;
+  out[0x30] = static_cast<std::uint8_t>(g.cylinders);
+  out[0x31] = static_cast<std::uint8_t>(g.heads);
   constexpr int kTrackBytes = 256 + kSectors * kSectorBytes;
-  for (int t = 0; t < kTracks; ++t) {
+  const int tracks = g.cylinders * g.heads;
+  for (int t = 0; t < tracks; ++t) {
     out[static_cast<std::size_t>(0x34 + t)] = static_cast<std::uint8_t>(kTrackBytes >> 8);
   }
-  for (int t = 0; t < kTracks; ++t) {
+  for (int t = 0; t < tracks; ++t) {
     std::vector<std::uint8_t> info(256, 0);
     std::memcpy(info.data(), "Track-Info\r\n", 12);
-    info[0x10] = static_cast<std::uint8_t>(t);
-    info[0x11] = 0;
+    const int cylinder = t / g.heads;
+    const int head = t % g.heads;
+    info[0x10] = static_cast<std::uint8_t>(cylinder);
+    info[0x11] = static_cast<std::uint8_t>(head);
     info[0x14] = 2;  // 512-byte sectors
     info[0x15] = kSectors;
     info[0x16] = 0x4E;  // gap 3
     info[0x17] = 0xE5;  // filler
     for (int s = 0; s < kSectors; ++s) {
       auto* e = info.data() + 0x18 + s * 8;
-      e[0] = static_cast<std::uint8_t>(t);
-      e[1] = 0;
+      e[0] = static_cast<std::uint8_t>(cylinder);
+      e[1] = static_cast<std::uint8_t>(head);
       e[2] = static_cast<std::uint8_t>(kOrder[static_cast<std::size_t>(s)]);
       e[3] = 2;
       e[6] = kSectorBytes & 0xFF;
@@ -137,20 +141,33 @@ std::vector<std::uint8_t> make_disk(const std::vector<File>& files) {
 }
 
 std::vector<std::uint8_t> make_disk(const std::vector<File>& files, std::vector<Placement>& placements) {
+  return make_disk(files, placements, Geometry{}, {});
+}
+
+std::vector<std::uint8_t> make_disk(const std::vector<File>& files, std::vector<Placement>& placements,
+                                    const Geometry& geometry, const std::vector<RawArea>& raw) {
+  if (geometry.cylinders < kTracks || geometry.heads < 1 || geometry.heads > 2 || geometry.cylinders > 85) {
+    throw std::invalid_argument("not a +3 disk geometry");
+  }
   placements.clear();
-  std::vector<std::array<std::uint8_t, kSectorBytes>> sectors(static_cast<std::size_t>(kTracks * kSectors));
+  const int heads = geometry.heads;
+  std::vector<std::array<std::uint8_t, kSectorBytes>> sectors(static_cast<std::size_t>(geometry.cylinders * heads * kSectors));
   for (auto& s : sectors) {
     s.fill(0xE5);  // as FORMAT leaves them
   }
+  const auto at = [&](int cylinder, int head, int s) -> std::array<std::uint8_t, kSectorBytes>& {
+    return sectors[static_cast<std::size_t>((cylinder * heads + head) * kSectors + s)];
+  };
   // track 0, sector 1: the disk specification, the rest of track 0 blank
   for (int s = 0; s < kSectors; ++s) {
-    sectors[static_cast<std::size_t>(s)].fill(0);
+    at(0, 0, s).fill(0);
   }
-  std::copy(kSpec.begin(), kSpec.end(), sectors[0].begin());
+  std::copy(kSpec.begin(), kSpec.end(), at(0, 0, 0).begin());
 
-  // the data area: logical 512-byte sectors from track 1; block b is logical sectors 2b and 2b+1
+  // the data area: logical 512-byte sectors from track 1 of side 0; block b is logical sectors 2b
+  // and 2b+1
   const auto logical = [&](int n) -> std::array<std::uint8_t, kSectorBytes>& {
-    return sectors[static_cast<std::size_t>(kSectors + n)];
+    return at(1 + n / kSectors, 0, n % kSectors);
   };
   std::vector<std::uint8_t> directory(kDirBlocks * kBlockBytes, 0xE5);
   std::set<std::string> names;
@@ -203,7 +220,22 @@ std::vector<std::uint8_t> make_disk(const std::vector<File>& files, std::vector<
   for (int i = 0; i < kDirBlocks * 2; ++i) {
     std::copy_n(directory.begin() + i * kSectorBytes, kSectorBytes, logical(i).begin());
   }
-  return to_edsk(sectors);
+  for (const auto& area : raw) {
+    const int count = static_cast<int>((area.data.size() + kSectorBytes - 1) / kSectorBytes);
+    for (int i = 0; i < count; ++i) {
+      const int cylinder = area.first_cylinder + i / kSectors;
+      if (area.head < 0 || area.head >= heads || cylinder >= geometry.cylinders ||
+          (area.head == 0 && cylinder < kTracks)) {
+        throw std::runtime_error("raw data outside the disk, or over its +3DOS tracks");
+      }
+      auto& sector = at(cylinder, area.head, i % kSectors);
+      sector.fill(0);
+      const std::size_t from = static_cast<std::size_t>(i) * kSectorBytes;
+      std::copy_n(area.data.begin() + static_cast<std::ptrdiff_t>(from),
+                  std::min<std::size_t>(kSectorBytes, area.data.size() - from), sector.begin());
+    }
+  }
+  return to_edsk(sectors, geometry);
 }
 
 } // namespace vitrine::devices::plus3dos

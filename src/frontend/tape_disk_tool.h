@@ -24,6 +24,7 @@ public:
     std::function<void(bool insert)> save;  // save the disk (and put it in the drive)
     std::function<void()> close;
     std::function<void()> capture;  // the snapshot route: take the running game as it is now
+    std::function<void()> toggle_drive;  // a multi-load set: 3" sides <-> one 3.5" disk
   };
   struct File {
     std::string tape_name, disk_name, type, size;
@@ -39,6 +40,8 @@ public:
     std::vector<std::string> listing;
     bool has_drive = false;          // the machine has a disk drive to put it in
     bool can_capture = false;        // the snapshot route is open: Capture takes the game
+    bool multiload = false;          // the game loads more from the tape: the set has it on disk
+    std::string drive;               // a multi-load set's drive: "3\" sides" / "3.5\" disk"
   };
 
   TapeDiskTool(Rml::Context* context, const std::filesystem::path& ui_dir, Callbacks callbacks);

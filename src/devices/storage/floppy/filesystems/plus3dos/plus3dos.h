@@ -48,6 +48,23 @@ inline constexpr int kCapacity = 173 * 1024;
 // The same, also saying where each file went (in the order given).
 [[nodiscard]] std::vector<std::uint8_t> make_disk(const std::vector<File>& files, std::vector<Placement>& placements);
 
+// A bigger disk than the +3's own, for a 3.5" drive: the +3DOS file system stays on the first 40
+// tracks of side 0 (so +3DOS reads it as an ordinary +3 disk), and the rest carries raw data that a
+// game's own loader reads.
+struct Geometry {
+  int cylinders = 40;
+  int heads = 1;
+};
+// Raw data written from sector id 1 of `first_cylinder` on `head`, 512 bytes a sector, 9 a track,
+// on through the cylinders.
+struct RawArea {
+  int head = 0;
+  int first_cylinder = 0;
+  std::vector<std::uint8_t> data;
+};
+[[nodiscard]] std::vector<std::uint8_t> make_disk(const std::vector<File>& files, std::vector<Placement>& placements,
+                                                  const Geometry& geometry, const std::vector<RawArea>& raw);
+
 // A name a +3 directory takes (8.3, upper case, the characters CP/M allows), made from a tape's
 // 10-character name, and unique among `used` (which it is added to): "Robocop  2" -> "ROBOCOP2".
 [[nodiscard]] std::string directory_name(std::string_view tape_name, std::set<std::string>& used);

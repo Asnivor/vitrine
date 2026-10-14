@@ -99,6 +99,10 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("pentagon_drive", "Pentagon disk drive",
                "The Beta 128 drive on the Pentagon. Both spin at 300 rpm; this changes spin-up and stepping.", "Drive35Inch",
                {{"Drive35Inch", "3.5\""}, {"Drive525Inch", "5.25\""}});
+    s.add_enum("plus3_drive", "+3 disk drive",
+               "The +3's drive A: its own 3\" drive (one side, 40 tracks), or the common 3.5\" fitting (two sides, "
+               "80 tracks), which takes disks too big for a 3\" side.",
+               "Drive3Inch", {{"Drive3Inch", "3\" (original)"}, {"Drive35Inch", "3.5\" (80 tracks, two sides)"}});
     return s;
   }();
   return schema;
@@ -205,6 +209,7 @@ public:
     }
     config.auto_load_tape = sync.get_bool("auto_load_tape");
     config.pentagon_525_drive = sync.get_string("pentagon_drive") == "Drive525Inch";
+    config.plus3_35_drive = sync.get_string("plus3_drive") == "Drive35Inch";
     config.message = [this](std::string_view m) {
       if (osd_ != "None" && message_) {
         message_(m);
@@ -528,8 +533,9 @@ private:
     } catch (const devices::DiskFormatError& e) {
       throw std::runtime_error(e.what());
     }
-    if (machine_->type() == MachineType::ZX128Plus3 && flux.sides() > 1) {
-      // The +3's drive has one head: each side of a double-sided image is a disk of its own.
+    if (machine_->type() == MachineType::ZX128Plus3 && flux.sides() > 1 && !machine_->config().plus3_35_drive) {
+      // The +3's own drive has one head: each side of a double-sided image is a disk of its own (the
+      // 3.5" drive option reads both).
       first = disks_.add(name + " (side A)", hash, std::make_shared<devices::FluxDisk>(flux.extract_side(0)));
       disks_.add(name + " (side B)", hash ^ 0x5B5B5B5B5B5B5B5Bull, std::make_shared<devices::FluxDisk>(flux.extract_side(1)));
     } else {
@@ -748,7 +754,8 @@ private:
     }
     const auto& d = machine_->disk()->drive();
     const bool plus3 = machine_->type() == MachineType::ZX128Plus3;
-    return {{plus3 ? "3inch" : "3.5inch", d.motor_on, d.disk != nullptr, d.steps_taken, plus3 ? 12 : 6}};
+    const bool three_inch = plus3 && !machine_->config().plus3_35_drive;
+    return {{three_inch ? "3inch" : "3.5inch", d.motor_on, d.disk != nullptr, d.steps_taken, three_inch ? 12 : 6}};
   }
 
   // ---- SnapshotExport ----
