@@ -2,6 +2,10 @@
 
 **Status:** 2026-10-13. The repository is private for now and will be made public later.
 
+**On hold until public (the user, 2026-10-14):** no Actions runs, the dev build included, while the
+repository is private. Windows minutes cost too much. Build and test locally, and refresh `dist/`
+with `scripts/package.ps1`.
+
 ## While private: one manual workflow
 
 GitHub Actions minutes on a private repository come out of a monthly allowance, and Windows
