@@ -22,8 +22,8 @@
 
 Vitrine is a personal project: a cross-platform, multi-system emulator written in C++20, and a home
 for the computers I want to implement. It builds on [BizHawk](https://github.com/TASEmulators/BizHawk)'s
-emulation, re-implemented natively, but where BizHawk is a general-purpose platform, Vitrine has
-room for what's particular to each machine. For the ZX Spectrum, that means things like:
+emulation, re-implemented natively. BizHawk centres on tool-assisted speedrunning, with tooling
+shared across its systems; Vitrine instead has room for what's particular to each machine. For the ZX Spectrum, that means things like:
 
 - a tape-to-+3-disk converter;
 - RZX recording and playback;
