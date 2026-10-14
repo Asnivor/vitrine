@@ -319,8 +319,36 @@ the loader again) and says which option it can offer.
        - **Custom loaders throughout (16):** Aaargh!, Ace of Aces, Black Tiger, Crack Down,
          Double Dragon III, Final Fight, both The Games, Hammerfist, both Indiana Jones,
          Infiltrator, Rastan, Summer Games, Techno Cop, Wizard Warz.
-       - **Next:** a smaller routine, which would bring in the seven "no room" games. The
-         resident part could shrink to a stub, with the rest in a free bank or loaded on demand.
+       - **The banked routine (2026-10-14)** brings in most of the seven "no room" games. They are
+         48K games that leave the 128's other banks unused, so the routine goes in one of them
+         (bank 3, else 1: uncontended on the +3; "unused" is one value throughout, 0 or the +3 RAM
+         disk's &E5), paged in at &C000 while it runs. A resident part of 173 bytes stays in the
+         game's memory, near the end of a free stretch in bank 2 (else 5):
+         - the entries, which save SP, BC and A in place (no stack: the game's may be at &C000),
+           switch to a stack at the top of the routine's bank, page it in and call it; and on the
+           way back page the game's bank in, and EI for LD-BYTES (an EI/NOP slot set by the entry);
+         - the copies of the 3 bytes before a load's place, with the game's bank in;
+         - the byte loop, run in place: it pages in the bank a read is for (the game's for a load,
+           the routine's for its own reads) and keeps DE in IX rather than on the stack. In place,
+           because a load can cover all of bank 2 (Karateka's 40K from &5F50), where the in-memory
+           routine copies its loop. In bank 5 it is contended during the display: fine in Vitrine,
+           whose uPD765 waits 256 us for a byte; a real +3 might overrun.
+       - **Calls in code that loads later** are redirected too: the tape's blocks are scanned for
+         the same calls, patched (the checksum kept right) and laid out again (same sizes, same
+         places). Karateka's loader arrives with its 40K block.
+       - **Capture on a +3.** A game captured on a 128 or 48K has run on that model's 48K ROM, and
+         the +3's ROM 3 differs from both (the part the 48K leaves spare, &386E-&3C96, and some
+         patched bytes): Dragon's Lair lost its high-score digits, Knight Force its messages and
+         Karateka its text on a +3 disk made from a 128 capture. "Capture as it loads" now
+         restarts as a +3 for the capture.
+       - **Refused: a BASIC loader with a LOAD still to come** (after PPC/SUBPPC in the program):
+         those loads go through the ROM's LOAD, which can't be pointed at the disk.
+       - **Results, captured on a +3** (the same keys on the snapshot with its tape and on the
+         disk): Dragon's Lair, Frank Bruno's Boxing, Knight Force and Wild Streets behave the same
+         from disk. Karateka loads its 40K from disk, then waits at "Pulse PLAY y espacio" (it
+         wants the tape's signal before its next load, not through the ROM). Skate or Die is
+         refused (its BASIC loads the later parts); Meganova has no room even for the resident
+         part (its free-looking stretches are where its levels load).
 
 ## The capture and the loading screen (2026-10-14)
 

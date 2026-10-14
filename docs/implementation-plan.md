@@ -871,10 +871,11 @@ come after, once AIHawk's ZX and CPC are ready.
   self-hosted runner; GitHub's own runners wait until it's public.
 - **Next:**
   - Tape to +3 disk:
-    - a smaller multi-load routine (seven games lack room for it);
-    - World Class Leader Board's stall at "press 0".
+    - World Class Leader Board's stall at "press 0";
+    - Karateka's wait for the tape's signal before its second load.
     ("Capture as it loads" is fast since 2026-10-14: flash loading plus fast tape loading,
-    decision 11.)
+    decision 11. The banked routine brought in four of the seven "no room" games.)
+  - Loader acceleration (Fuse's loader.c), on by default (the user, 2026-10-14).
   - The CPC, once CPCHawk settles.
 | — | *Then* | **ZX Spectrum port**, then **Amstrad CPC port**, each with a differential harness against AIHawk via shared input logs (§8.3) | (separate plans) |
 

@@ -2000,8 +2000,8 @@ void App::capture_tape_disk() {
 // on, the capture armed (SnapshotExport::arm_load_capture) and the load typed - Enter on a 128's
 // menu (Loader), LOAD "" on a 48K. When the tape has finished, update_tape_disk_capture takes it.
 // It goes as fast as it can: blocks the ROM loads are flash-loaded (the machine restarts with Flash
-// loading on for it, the user's own setting saved as it was, so the next reset puts it back), and
-// the rest of the tape plays at full speed (tape_racing).
+// loading on for it, and as a +3, the user's own settings saved as they were, so the next reset puts
+// them back), and the rest of the tape plays at full speed (tape_racing).
 void App::capture_tape_disk_loading() {
   if (session_ == nullptr || session_->core().service<emu::SnapshotExport>() == nullptr) {
     return;
@@ -2012,6 +2012,9 @@ void App::capture_tape_disk_loading() {
     // the saved machine settings (any pending change applies now, as with any restart), flash loading on
     auto sync = config_.get_settings(core_path(factory.info().id, "sync"), factory.sync_schema(), nullptr);
     sync.set("flash_load", true);
+    // on a +3, which the disk is for: a game captured on another model has run on that model's 48K
+    // ROM, and the +3's differs (in the part the 48K leaves spare, and a few bytes more)
+    sync.set("machine", std::string("ZXSpectrum128Plus3"));
     restart_machine(false, std::move(sync));
   } else {
     reset_machine(true);
@@ -2035,7 +2038,7 @@ void App::capture_tape_disk_loading() {
     set_state(State::Running);
   }
   ui_->tape_disk_tool().close_quietly();
-  notify("Loading the tape: the game is captured the moment it has loaded");
+  notify("Loading the tape on a +3: the game is captured the moment it has loaded");
 }
 
 // While a capture is armed: the typing, and the capture once the tape has finished.
