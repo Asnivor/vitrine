@@ -66,6 +66,16 @@ jobs:
         with:
           fetch-depth: 0  # the previous dev build's tag, for the change list
 
+      # "bash" is Git Bash: on a Windows machine with WSL, the first bash.exe on the PATH is WSL's
+      # launcher (WindowsApps), which runs the step in Linux, without the Windows tools or paths.
+      # GitHub's Windows runners have Git in the same place.
+      - name: Git Bash first on the PATH
+        shell: pwsh
+        run: |
+          $git = Join-Path $env:ProgramFiles "Git/bin"
+          if (-not (Test-Path (Join-Path $git "bash.exe"))) { throw "Git Bash is not in $git" }
+          $git | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
       - name: Identify build
         id: id
         shell: bash
