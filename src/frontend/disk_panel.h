@@ -26,6 +26,14 @@ public:
   struct Callbacks {
     std::function<void()> close;
     std::function<void()> reset;  // floating: back to the automatic place
+    std::function<void(int index)> insert;  // one of the drive's disks clicked: put it in
+  };
+  // The disks the drive holds (its queue), when there's more than one: the two sides of a disk, a
+  // game's several disks. The panel shows them as buttons, the one in the drive marked.
+  struct QueueEntry {
+    std::string label;  // short: "Side A", "Side 2", "Disk 3"
+    std::string title;  // the whole name, on hover
+    bool in = false;    // in the drive
   };
   enum class Placement { Left, Right, Floating };
 
@@ -37,6 +45,7 @@ public:
   // The disk (nullopt: none). Rebuilds only when it changed.
   void set_disk(const std::optional<emu::DiskInfo::Report>& report);
   void set_live(const emu::DiskInfo::Live& live);
+  void set_queue(const std::vector<QueueEntry>& queue);
   // `offset_px`: in from its edge, beside the tape panel docked on the same side.
   void show(Placement placement, float offset_px = 0);
   void hide();

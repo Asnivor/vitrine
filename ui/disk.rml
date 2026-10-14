@@ -20,6 +20,11 @@
            data-event-click="reset()">↺</div>
       <div class="tape-close" data-event-click="close()">×</div>
     </div>
+    <!-- the drive's disks, when it holds more than one (a disk's two sides): click one to put it in -->
+    <div class="disk-queue" data-if="queue.size > 1">
+      <div class="disk-queue-item" data-for="d : queue" data-class-in="d.in" data-attr-title="d.title"
+           data-event-click="insert(d.index)">{{ d.label }}</div>
+    </div>
     <div class="tape-empty" data-if="!has_disk">Insert a disk from Media to see its tracks, catalogue and protection here.</div>
     <div data-if="has_disk">
       <div class="disk-line">{{ summary }}</div>

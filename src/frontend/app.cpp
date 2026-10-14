@@ -554,6 +554,7 @@ App::App(Options options)
                                  DiskPanel::Callbacks{
                                      [this] { close_window("disk"); },
                                      [this] { set_window_place("disk", std::nullopt); },
+                                     [this](int index) { insert_queued_disk(index); },
                                  },
                                  TapeDiskTool::Callbacks{
                                      [this](bool insert) { save_tape_disk(insert); },
@@ -2069,6 +2070,91 @@ void App::save_tape_disk(bool insert) {
 }
 
 // The disk panel (View > Disk panel): the report when the disk changes, the head every frame.
+namespace {
+// Short names for a drive's disks, for its buttons: "Side A" / "Side 2" where the names say which side
+// (a double-sided image split in two, or a set named so), else what tells them apart once their
+// common start and end are taken off, else "Disk n".
+std::vector<std::string> disk_labels(const std::vector<std::string>& names) {
+  std::vector<std::string> out;
+  const auto lower = [](std::string t) {
+    std::transform(t.begin(), t.end(), t.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return t;
+  };
+  bool all_sides = true;
+  for (const auto& n : names) {
+    const auto l = lower(n);
+    std::size_t at = std::string::npos;
+    for (std::size_t from = 0; (from = l.find("side", from)) != std::string::npos; ++from) {
+      at = from;  // the last "side" in the name
+    }
+    std::string which;
+    if (at != std::string::npos) {
+      std::size_t i = at + 4;
+      while (i < n.size() && (n[i] == ' ' || n[i] == '_' || n[i] == '-')) {
+        ++i;
+      }
+      while (i < n.size() && std::isalnum(static_cast<unsigned char>(n[i])) != 0) {
+        which += static_cast<char>(std::toupper(static_cast<unsigned char>(n[i])));
+        ++i;
+      }
+    }
+    if (which.empty() || which.size() > 2) {
+      all_sides = false;
+      break;
+    }
+    out.push_back("Side " + which);
+  }
+  if (all_sides && !names.empty()) {
+    return out;
+  }
+  out.clear();
+  std::size_t prefix = 0;
+  std::size_t suffix = 0;
+  if (names.size() > 1) {
+    const auto& first = names.front();
+    while (prefix < first.size() && std::ranges::all_of(names, [&](const std::string& n) {
+             return prefix < n.size() && n[prefix] == first[prefix];
+           })) {
+      ++prefix;
+    }
+    while (suffix < first.size() - prefix && std::ranges::all_of(names, [&](const std::string& n) {
+             return suffix < n.size() - std::min(prefix, n.size()) && n[n.size() - 1 - suffix] == first[first.size() - 1 - suffix];
+           })) {
+      ++suffix;
+    }
+  }
+  for (std::size_t i = 0; i < names.size(); ++i) {
+    const auto& n = names[i];
+    std::string part = n.size() > prefix + suffix ? n.substr(prefix, n.size() - prefix - suffix) : std::string();
+    while (!part.empty() && (part.front() == ' ' || part.front() == '-' || part.front() == '(' || part.front() == '_')) {
+      part.erase(part.begin());
+    }
+    while (!part.empty() && (part.back() == ' ' || part.back() == '-' || part.back() == ')' || part.back() == '_')) {
+      part.pop_back();
+    }
+    out.push_back(part.empty() || part.size() > 20 ? "Disk " + std::to_string(i + 1) : part);
+  }
+  return out;
+}
+} // namespace
+
+// A disk of the drive's queue clicked in the disk panel: in it goes (a disk turned over, say),
+// through the Session, so a recording movie logs it.
+void App::insert_queued_disk(int index) {
+  auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+  if (bay == nullptr || index < 0) {
+    return;
+  }
+  for (std::size_t slot = 0; slot < bay->slots().size(); ++slot) {
+    if (bay->slots()[slot].id == "disk") {
+      if (static_cast<std::size_t>(index) < bay->queue(slot).size()) {
+        session_->select_media(slot, static_cast<std::size_t>(index));
+      }
+      return;
+    }
+  }
+}
+
 void App::update_disk_panel() {
   const auto& where = view_settings_.get_string("disk_panel");
   const auto* info = session_ ? session_->core().service<emu::DiskInfo>() : nullptr;
@@ -2083,6 +2169,21 @@ void App::update_disk_panel() {
   }
   panel.set_disk(info->disk_report(0));
   panel.set_live(info->disk_live(0));
+  // the drive's disks, to switch between (a disk's two sides)
+  std::vector<DiskPanel::QueueEntry> queue;
+  if (const auto* bay = session_->core().service<emu::MediaBay>()) {
+    for (std::size_t slot = 0; slot < bay->slots().size(); ++slot) {
+      if (bay->slots()[slot].id == "disk") {
+        const auto names = bay->queue(slot);
+        const auto labels = disk_labels(names);
+        const auto in = bay->current(slot);
+        for (std::size_t i = 0; i < names.size(); ++i) {
+          queue.push_back({labels[i], names[i], in && *in == i});
+        }
+      }
+    }
+  }
+  panel.set_queue(queue);
   ui_->set_floating("disk", where == "floating", window_place("disk"));
   // beside a tape panel docked on the same side
   const float dp = std::max(SDL_GetWindowDisplayScale(window_), 0.5f);

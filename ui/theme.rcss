@@ -1269,6 +1269,14 @@ body .dropdown-sheet {
 /* ---- the disk panel (disk.rml): the tape panel's frame, its own contents ---------------------- */
 
 .disk-line { margin-top: 4dp; font-size: 12dp; color: #9aa3b5; }
+/* the drive's disks (a disk's sides): click one to put it in */
+.disk-queue { display: flex; flex-wrap: wrap; margin: 2dp 0 6dp 0; }
+.disk-queue-item {
+  margin: 0 6dp 4dp 0; padding: 4dp 10dp; border-radius: 6dp; font-size: 12dp; font-weight: 600;
+  color: #aeb7c7; background-color: #1a2030; border: 1dp #2b3449; cursor: pointer;
+}
+.disk-queue-item:hover { color: #e8ecf3; background-color: #232b3f; }
+.disk-queue-item.in { color: #ffffff; background-color: #2a3f7a; border-color: #5b8cff; }
 .disk-line.motor { color: #5fdf7f; }
 .disk-protection { color: #ffc56b; font-weight: 600; }
 .disk-free { margin-left: 10dp; color: #6f7a90; }

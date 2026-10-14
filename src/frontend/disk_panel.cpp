@@ -23,6 +23,13 @@ struct RowView {
   Rml::Vector<CellView> cells;
 };
 
+struct QueueView {
+  int index = 0;
+  Rml::String label;
+  Rml::String title;
+  bool in = false;
+};
+
 struct FileView {
   Rml::String name;
   Rml::String size;
@@ -71,6 +78,8 @@ struct DiskPanel::Impl {
   Rml::String offset = "0px";
   Rml::String name, summary, protection, filesystem, free_text;
   bool boot = false;
+  Rml::Vector<QueueView> queue;
+  std::vector<DiskPanel::QueueEntry> queue_source;
   Rml::Vector<FileView> files;
   Rml::Vector<RowView> rows;
   Rml::String track_title;
@@ -136,6 +145,13 @@ DiskPanel::DiskPanel(Rml::Context* context, const std::filesystem::path& ui_dir,
     r.RegisterMember("cells", &RowView::cells);
   }
   ctor.RegisterArray<Rml::Vector<RowView>>();
+  if (auto q = ctor.RegisterStruct<QueueView>()) {
+    q.RegisterMember("index", &QueueView::index);
+    q.RegisterMember("label", &QueueView::label);
+    q.RegisterMember("title", &QueueView::title);
+    q.RegisterMember("in", &QueueView::in);
+  }
+  ctor.RegisterArray<Rml::Vector<QueueView>>();
   if (auto f = ctor.RegisterStruct<FileView>()) {
     f.RegisterMember("name", &FileView::name);
     f.RegisterMember("size", &FileView::size);
@@ -161,6 +177,7 @@ DiskPanel::DiskPanel(Rml::Context* context, const std::filesystem::path& ui_dir,
   ctor.Bind("free_text", &s.free_text);
   ctor.Bind("boot", &s.boot);
   ctor.Bind("files", &s.files);
+  ctor.Bind("queue", &s.queue);
   ctor.Bind("rows", &s.rows);
   ctor.Bind("track_title", &s.track_title);
   ctor.Bind("sectors", &s.sectors);
@@ -170,6 +187,11 @@ DiskPanel::DiskPanel(Rml::Context* context, const std::filesystem::path& ui_dir,
   ctor.BindEventCallback("pick", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
     if (!args.empty()) {
       s.select(args[0].Get<int>());
+    }
+  });
+  ctor.BindEventCallback("insert", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (!args.empty() && s.callbacks.insert) {
+      s.callbacks.insert(args[0].Get<int>());
     }
   });
   ctor.BindEventCallback("reset", [&s](Rml::DataModelHandle, Rml::Event&, Args) {
@@ -254,6 +276,23 @@ void DiskPanel::set_live(const emu::DiskInfo::Live& live) {
     }
     s.model.DirtyVariable("rows");
   }
+}
+
+void DiskPanel::set_queue(const std::vector<QueueEntry>& queue) {
+  auto& s = *impl_;
+  const bool same = queue.size() == s.queue_source.size() &&
+                    std::equal(queue.begin(), queue.end(), s.queue_source.begin(), [](const auto& a, const auto& b) {
+                      return a.label == b.label && a.title == b.title && a.in == b.in;
+                    });
+  if (same) {
+    return;
+  }
+  s.queue_source = queue;
+  s.queue.clear();
+  for (std::size_t i = 0; i < queue.size(); ++i) {
+    s.queue.push_back({static_cast<int>(i), queue[i].label, queue[i].title, queue[i].in});
+  }
+  s.model.DirtyVariable("queue");
 }
 
 void DiskPanel::show(Placement placement, float offset_px) {
