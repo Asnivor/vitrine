@@ -1,6 +1,6 @@
 # Vitrine: implementation plan
 
-**Status:** v1.2 (2026-10-13). **Phases 0-7 are complete** on Windows and Linux, and the **ZX Spectrum core** is ported (16K, 48K, 128K, +2, +2A, +3, Pentagon 128; `src/cores/zxspectrum/`). Phase 7 means: the Z80 passes FUSE and Patrik Rak's z80test suite, plus sound, tape and floppy (`src/devices/`). The firmware manager is in, with headless resolution and CLI; its UI page is still to do. Next: the CPC, when CPCHawk settles; debug tools (phase 8); packaging (phase 9).
+**Status:** v1.3 (2026-10-14). **Phases 0-7 are complete** on Windows and Linux, and the **ZX Spectrum core** is ported (16K, 48K, 128K, +2, +2A, +3, Pentagon 128; `src/cores/zxspectrum/`). Phase 7 means: the Z80 passes FUSE and Patrik Rak's z80test suite, plus sound, tape and floppy (`src/devices/`). The firmware manager is in, with its launcher page and CLI. Phases 8 (debug tools) and 9 (packaging and CI) are in progress. What the Spectrum has beyond the port is listed under "Progress" in section 16. Next: ULAplus; later, the CPC, when CPCHawk settles.
 **Scope:** The base application, plus everything a ported core needs. The ZX Spectrum and Amstrad CPC
 cores are *not* ported in this plan. They are still being brought to readiness in AIHawk. This plan
 gets Vitrine ready to receive them.
@@ -810,13 +810,42 @@ come after, once AIHawk's ZX and CPC are ready.
 | 8 | Debug tools | Memory viewer, registers/disassembly/step/breakpoints, trace logger, media panel | — |
 | 9 | Platform polish | macOS build, packaging (zip / AppImage / app bundle), CI | — |
 
-**Progress (2026-10-13):**
+**Progress (2026-10-14):**
 - **Phases 0-7: done.**
 - **Phase 7 notes:**
   - The Z80 is converted mechanically from Z80AOpt; zexdoc/zexall are run as long hidden tests.
   - Sound uses one band-limited `StereoSynth` per machine instead of a blip_buf wrapper and a mixer.
   - The tape and floppy formats were ported from the fork's current shared code.
 - **ZX Spectrum core: ported.** It boots every Sinclair model, loads TZX/TAP and +3 DSK, and has its own determinism, golden and movie tests.
+- **The Spectrum beyond the port** (what BizHawk doesn't have; each has its doc):
+  - **Media:**
+    - tapes (TZX, TAP, PZX, CSW, WAV);
+    - +3 and TR-DOS disks, with flux images (IPF, SCP, HFE, KryoFlux, CT Raw);
+    - snapshots (SNA, Z80, SZX);
+    - zip archives;
+    - a queue per drive (docs/media-queue.md);
+    - a double-sided image split into its two sides on the +3's 3" drive, or kept whole with the
+      3.5" drive option.
+  - **Panels** (docs/tape-disk-panels-and-tape-to-disk.md):
+    - the tape transport, with programs, blocks and jumps logged in movies;
+    - the disk information panel, with tracks, the catalogue, protection, the head, and a switcher
+      for the drive's disks (a disk's sides).
+  - **Tape to +3 disk:**
+    - the file-copy route;
+    - the snapshot route, with live capture or capture as the tape loads;
+    - the loading screen from the tape;
+    - multi-loads that load through the ROM.
+  - **RZX** recording and playback, following Fuse's rules, with take-over (docs/rzx.md).
+  - **Box art and media scans** from ZXInfo; an on-screen keyboard per model, with zoom.
+  - **The core menu:** the system's name at the left of the menu bar opens what only it has.
+  - **Presentation:**
+    - drawn TV and monitor bezels (docs/research/bezels-and-overlays.md);
+    - CRT picture styles;
+    - drive sounds (the 3" drive);
+    - an animated datacorder.
+  - **Floating windows:** the tape, disk, keyboard and box art panels can float. They stack, drag
+    and stay inside the window, and their places are saved.
+  - **The icon and logo** (docs/branding.md).
 - **Phase 7 exit criteria:** FUSE, z80doc/full/ccf/memptr/flags, zexdoc and zexall all pass
   (2026-10-13). The lockstep differential against the fork's managed Z80 is not done.
 - **Phase 8 (debug tools), in progress:**
@@ -832,9 +861,14 @@ come after, once AIHawk's ZX and CPC are ready.
   - The media panel is the pause menu's media screen (done earlier).
 - **Phase 9 (platform polish), in progress:** CPack packages: a portable ZIP on Windows and a
   `.tar.gz` (bin/, share/vitrine/) on Linux, both smoke-tested from a clean unpack (`scripts/package.*`).
-  Not done: macOS (no Mac to build on), an AppImage (needs linuxdeploy), CI (the repository is
-  local only).
+  Not done: macOS (no Mac to build on), an AppImage (needs linuxdeploy).
+  CI (docs/ci.md): the repository is private on GitHub. A manual dev-build workflow publishes a
+  dated Windows release. While the repository is private, it runs on the user's laptop as a
+  self-hosted runner; GitHub's own runners wait until it's public.
 - **Next:**
+  - ULAplus (the 64-colour palette) for the Spectrum.
+  - Tape to +3 disk (parked by the user): a smaller multi-load routine (seven games lack room for
+    it); World Class Leader Board's stall at "press 0".
   - The CPC, once CPCHawk settles.
 | — | *Then* | **ZX Spectrum port**, then **Amstrad CPC port**, each with a differential harness against AIHawk via shared input logs (§8.3) | (separate plans) |
 
