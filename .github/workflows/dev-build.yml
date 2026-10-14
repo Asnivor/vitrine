@@ -24,6 +24,13 @@ name: Windows dev build
 on:
   workflow_dispatch:
     inputs:
+      runner:
+        description: "Where to build: the user's laptop (a self-hosted runner, run.cmd started) or GitHub's"
+        type: choice
+        options:
+          - laptop
+          - github
+        default: laptop
       note:
         description: "Optional one-line note shown at the top of the release"
         required: false
@@ -41,15 +48,18 @@ concurrency:
 permissions:
   contents: write  # creates tags and releases
 
+# On GitHub's runner the vcpkg checkout and its package cache are set up below (VCPKG_ROOT and
+# VCPKG_BINARY_SOURCES then); on the laptop the user's own vcpkg (their VCPKG_ROOT) and its binary
+# cache are used as they are, so nothing is rebuilt.
 env:
-  VCPKG_ROOT: ${{ github.workspace }}/vcpkg
-  VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/vcpkg-cache,readwrite
   VCPKG_DISABLE_METRICS: 1
 
 jobs:
   build:
     name: Build, package and publish
-    runs-on: windows-latest
+    # The laptop: a self-hosted runner (D:\actions-runner, started by hand with run.cmd, not a service,
+    # so it runs as the user, with their VCPKG_ROOT and vcpkg cache). See docs/ci.md.
+    runs-on: ${{ inputs.runner == 'github' && 'windows-latest' || fromJSON('["self-hosted", "Windows", "X64"]') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -68,19 +78,38 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       # vcpkg at a known commit: the manifest's builtin-baseline must be in its history.
-      - name: vcpkg
+      - name: vcpkg (GitHub's runner)
+        if: ${{ inputs.runner == 'github' }}
         shell: bash
         run: |
+          VCPKG_ROOT="${{ github.workspace }}/vcpkg"
           git clone --filter=tree:0 https://github.com/microsoft/vcpkg.git "$VCPKG_ROOT"
           git -C "$VCPKG_ROOT" checkout ${{ steps.id.outputs.baseline }}
           "$VCPKG_ROOT/bootstrap-vcpkg.bat" -disableMetrics
           mkdir -p "${{ github.workspace }}/vcpkg-cache"
+          {
+            echo "VCPKG_ROOT=$VCPKG_ROOT"
+            echo "VCPKG_BINARY_SOURCES=clear;files,${{ github.workspace }}/vcpkg-cache,readwrite"
+          } >> "$GITHUB_ENV"
+
+      - name: vcpkg (the laptop's own)
+        if: ${{ inputs.runner != 'github' }}
+        shell: pwsh
+        run: |
+          if (-not $env:VCPKG_ROOT -or -not (Test-Path "$env:VCPKG_ROOT/vcpkg.exe")) {
+            throw "VCPKG_ROOT isn't set to a vcpkg here: start run.cmd from a shell that has it (not as a service)"
+          }
+          # the manifest's baseline must be in this vcpkg's history
+          git -C "$env:VCPKG_ROOT" cat-file -e "${{ steps.id.outputs.baseline }}^{commit}"
+          if ($LASTEXITCODE -ne 0) { throw "this vcpkg doesn't have the manifest's baseline: git pull it" }
+          "vcpkg: $env:VCPKG_ROOT"
 
       # Restored here, saved straight after Configure (where vcpkg builds the packages), not at the
       # job's end: actions/cache saves only when the whole job succeeds, so a run cancelled or failing
       # later would otherwise keep nothing, and every run would build the packages again (the first
       # build of them takes the best part of an hour).
       - name: Restore vcpkg packages
+        if: ${{ inputs.runner == 'github' }}
         id: vcpkg-cache
         uses: actions/cache/restore@v4
         with:
@@ -98,10 +127,10 @@ jobs:
 
       - name: Configure
         shell: pwsh
-        run: cmake --preset win-msvc-release -DVITRINE_BUILD_ID="dev-${{ steps.id.outputs.tag_date }}-${{ steps.id.outputs.sha }}"
+        run: cmake --fresh --preset win-msvc-release -DVITRINE_BUILD_ID="dev-${{ steps.id.outputs.tag_date }}-${{ steps.id.outputs.sha }}"
 
       - name: Save vcpkg packages
-        if: ${{ steps.vcpkg-cache.outputs.cache-hit != 'true' }}
+        if: ${{ inputs.runner == 'github' && steps.vcpkg-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v4
         with:
           path: ${{ github.workspace }}/vcpkg-cache

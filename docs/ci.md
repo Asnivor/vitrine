@@ -2,9 +2,29 @@
 
 **Status:** 2026-10-13. The repository is private for now and will be made public later.
 
-**On hold until public (the user, 2026-10-14):** no Actions runs, the dev build included, while the
+**On hold until public (the user, 2026-10-14):** no runs on GitHub's own runners while the
 repository is private. Windows minutes cost too much. Build and test locally, and refresh `dist/`
 with `scripts/package.ps1`.
+
+**The laptop as the runner (2026-10-14):** the dev build can run on the user's laptop instead, a
+self-hosted runner, at no Actions-minutes cost. When dispatching, choose **runner: laptop** (the
+default); **github** keeps GitHub's `windows-latest`.
+
+The runner:
+- lives in `D:ctions-runner`, named `RMG-PF506NQ1`;
+- has the default labels (`self-hosted`, `Windows`, `X64`) and work folder (`_work`);
+- **isn't a service**: the user starts `run.cmd` by hand, from a PowerShell with their environment.
+  So it runs as them, with their `VCPKG_ROOT` (`D:\Reposcpkg`) and its binary cache, and nothing
+  is rebuilt from source. A job dispatched while it isn't running waits in the queue, for up to a
+  day.
+
+On the laptop the workflow skips the vcpkg clone and the GitHub cache steps. It checks that
+`VCPKG_ROOT` points at a vcpkg that has the manifest's baseline. It checks out into
+`D:ctions-runner\_work`, not the user's own tree.
+
+**Before the repository goes public**, remove the runner or restrict it: a self-hosted runner runs
+whatever a workflow says, and on a public repository a pull request from a fork must never reach
+it. Once public, GitHub's own runners are free anyway.
 
 ## While private: one manual workflow
 
