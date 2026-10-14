@@ -83,6 +83,10 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
   }
   const auto result = core_->run_frame(*in, flags);
   last_lagged_ = result.lagged;
+  // a system's own input recording (an RZX) being made: the frame's share of it
+  if (auto* rec = core_->service<emu::InputRecording>(); rec != nullptr && rec->recording()) {
+    rec->collect_recorded_frame();
+  }
   if (movie_ && movie_->after_frame(core_->counters().frame)) {
     movie_ended_ = true;
   }

@@ -18,7 +18,7 @@ namespace {
 //   --core <id>       start that core directly instead of showing the launcher
 //   --pause-at <N>    open the pause overlay once the machine reaches frame N
 //   --lua <script.lua>   run a Lua script alongside the machine (client.exit() closes Vitrine)
-//   --pause-screen settings[:<tab>] | view | media | states:save | states:load
+//   --pause-screen settings[:<tab>] | view | media | states:save | states:load | menu:<name>
 //                     ...and open that screen over the pause menu
 //   --choose-core <id>   open the launcher's model picker for that core
 //   --panel firmware     open the launcher's firmware page

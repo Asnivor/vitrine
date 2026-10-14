@@ -292,6 +292,8 @@ public:
     interruptMode = value;
   }
   [[nodiscard]] int EIPending() const { return EI_pending; }
+  // An interrupt the system offers now is taken despite an EI just executed (RZX playback does so).
+  void ClearEIPending() { EI_pending = 0; }
 
   [[nodiscard]] ushort reg16(ushort lo, ushort hi) const { return static_cast<ushort>(Regs[lo] | (Regs[hi] << 8)); }
   void set_reg16(ushort lo, ushort hi, ushort value) {
@@ -365,6 +367,9 @@ public:
   PcRef RegPC{Regs};
 
   std::int64_t TotalExecutedCycles = 0;
+  // M1 opcode fetches (R's steps without an interrupt's or NMI's): what an RZX input recording
+  // counts its frames in. Only counted; the system clears it and keeps it in its own state.
+  std::uint32_t FetchCount = 0;
 
   ushort PRE_SRC = 0;
   int instr_pntr = 0;

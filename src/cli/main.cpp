@@ -44,6 +44,10 @@
 #include <variant>
 #include <vector>
 
+#if defined(_MSC_VER) && defined(_DEBUG)
+#include <crtdbg.h>
+#endif
+
 namespace {
 
 using namespace vitrine;
@@ -954,6 +958,14 @@ int cmd_verify_determinism(const Args& args) {
 } // namespace
 
 int main(int argc, char** argv) {
+#if defined(_MSC_VER) && defined(_DEBUG)
+  // A debug build's failed assertion goes to stderr and ends the run, never a dialog on the desktop:
+  // the runner is unattended.
+  for (const int type : {_CRT_WARN, _CRT_ERROR, _CRT_ASSERT}) {
+    _CrtSetReportMode(type, _CRTDBG_MODE_FILE | _CRTDBG_MODE_DEBUG);
+    _CrtSetReportFile(type, _CRTDBG_FILE_STDERR);
+  }
+#endif
   if (argc >= 2 && (std::string_view(argv[1]) == "--version" || std::string_view(argv[1]) == "-v")) {
     std::printf("vitrine-cli %s%s%s\n", vitrine::version::kString, *vitrine::version::kBuild != '\0' ? " " : "",
                 vitrine::version::kBuild);

@@ -250,6 +250,25 @@ void LuaHost::Impl::bind() {
   tape["playing"] = [&a]() { return a.tape_playing(); };
   tape["seek"] = [&a](std::size_t block) { a.tape_seek(block); };
   tape["armcapture"] = [&a] { a.arm_load_capture(); };
+
+  // the system's own input recordings (the Spectrum's .rzx)
+  auto rzx = lua.create_named_table("rzx");
+  rzx["play"] = [&a](const std::string& path) { a.rzx_play(std::filesystem::path(std::u8string(path.begin(), path.end()))); };
+  rzx["status"] = [&a, this]() {
+    const auto p = a.rzx_playback();
+    sol::table t = lua.create_table();
+    t["loaded"] = p.loaded;
+    t["playing"] = p.playing;
+    t["frame"] = p.frame;
+    t["frames"] = p.frames;
+    t["outofstep"] = p.out_of_step;
+    t["creator"] = p.creator;
+    t["recording"] = a.rzx_recording();
+    return t;
+  };
+  rzx["stop"] = [&a] { a.rzx_stop_playback(); };
+  rzx["record"] = [&a] { a.rzx_record(); };
+  rzx["finish"] = [&a](const std::string& path) { return a.rzx_finish(path); };
   // the capture once loading has ended: the next block's index, or nil while not done
   tape["takecapture"] = [&a](const std::string& path) -> sol::optional<int> {
     const auto next = a.take_load_capture(path);

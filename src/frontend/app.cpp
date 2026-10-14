@@ -6,6 +6,7 @@
 #include "common/md5.h"
 #include "common/version.h"
 #include "cores/registry.h"
+#include "cores/zxspectrum/media/rzx.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
 #include "host/media/media_files.h"
 #include "host/media/media_set.h"
@@ -586,6 +587,7 @@ App::App(Options options)
   }
   debug_->set_visible(options_.show_debug_tools);
   ui_->on_keyboard_click([this](const std::string& control) { keyboard_click(control); });
+  ui_->on_core_menu([this](const std::string& id) { core_menu(id); });
   if (options_.show_firmware) {
     show_firmware();
   }
@@ -708,6 +710,7 @@ int App::run() {
     update_tape_panel();
     update_disk_panel();
     update_tape_disk_capture();
+    update_core_menu();
     update_keyboard();
     update_info();
     ui_->update();
@@ -1623,6 +1626,128 @@ void App::update_tape_panel() {
 }
 
 // The tape-to-+3-disk tool, for the tape that is in (the tape panel's "Make +3 disk...").
+// ---- the core's own menu ----
+
+void App::update_core_menu() {
+  std::vector<Ui::CoreMenuItem> items;
+  if (session_) {
+    if (auto* rec = session_->core().service<emu::InputRecording>()) {
+      const auto format = rec->recording_format();
+      const auto p = rec->playback();
+      items.push_back({"rzx_play", "Play " + format + " recording…"});
+      if (p.playing) {
+        items.push_back({"rzx_stop_play", "Stop " + format + " playback: play on from here"});
+      } else if (rec->recording()) {
+        items.push_back({"rzx_finish", "Stop " + format + " recording and save…"});
+      } else {
+        items.push_back({"rzx_record", "Record " + format + " from here"});
+      }
+    }
+    if (session_->core().service<emu::SnapshotExport>() != nullptr &&
+        session_->core().service<emu::TapeDeckStatus>() != nullptr) {
+      items.push_back({"", ""});
+      items.push_back({"tape_disk", "Tape to +3 disk…"});
+    }
+  }
+  ui_->set_core_menu(session_ ? session_->factory().info().system : "", items);
+}
+
+void App::core_menu(const std::string& id) {
+  if (!session_) {
+    return;
+  }
+  auto* rec = session_->core().service<emu::InputRecording>();
+  if (id == "tape_disk") {
+    open_tape_disk_tool();
+  } else if (rec == nullptr) {
+    return;
+  } else if (id == "rzx_play") {
+    const auto ext = rec->recording_extension();
+    dialogs_->open({{rec->recording_format() + " recording", ext}}, data_dir("paths/recordings", "recordings"),
+                   [this](const std::filesystem::path& p) { play_input_recording(p); });
+  } else if (id == "rzx_stop_play") {
+    rec->stop_playback();
+    notify(rec->recording_format() + " playback stopped: the machine is yours from here");
+  } else if (id == "rzx_record") {
+    if (rec->start_recording()) {
+      notify("Recording " + rec->recording_format() + " from here");
+      set_state(State::Running);
+    } else {
+      notify("A recording is playing: stop it first");
+    }
+  } else if (id == "rzx_finish") {
+    finish_input_recording();
+  }
+}
+
+void App::play_input_recording(const std::filesystem::path& path) {
+  if (!session_) {
+    return;
+  }
+  try {
+    std::ifstream in(path, std::ios::binary);
+    std::vector<std::uint8_t> data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    if (!in && !in.eof()) {
+      throw std::runtime_error("could not read " + path.string());
+    }
+    // The model it was recorded on: a recording plays in step on another only by luck.
+    const auto rzx = cores::zx::read_rzx(data);
+    const auto machine = cores::zx::read_rzx_snapshot(rzx.segments.front()).machine;
+    using M = cores::zx::Snapshot::Machine;
+    const char* model = machine == M::K48      ? "ZXSpectrum48"
+                        : machine == M::K128   ? "ZXSpectrum128"
+                        : machine == M::Plus2  ? "ZXSpectrum128Plus2"
+                        : machine == M::Plus2a ? "ZXSpectrum128Plus2a"
+                                               : "ZXSpectrum128Plus3";
+    auto sync = session_->sync_settings();
+    std::string switched;
+    if (sync.get_string("machine") != model) {
+      sync.set("machine", std::string(model));
+      start_core(session_->factory().info().id, sync);
+      switched = " (on the " + std::string(model).substr(11) + ", the model it was made on)";
+    }
+    auto* rec = session_->core().service<emu::InputRecording>();
+    if (rec == nullptr) {
+      return;
+    }
+    session_->insert_media(rec->recording_slot(), std::move(data), path.filename().string(), path.string());
+    frame_ready_ = true;  // the recording's first picture, before it runs
+    const auto p = rec->playback();
+    // Paused first: a video, or a movie of it, can be started before it runs.
+    set_state(State::Menu);
+    ui_->notify(rec->recording_format() + " playback" + switched + ": " + path.filename().string() + ", " +
+                std::to_string(p.frames) + " frames" + (p.creator.empty() ? "" : ", recorded with " + p.creator) +
+                ". Paused: start a video or a movie now if you want one, then resume.");
+  } catch (const std::exception& e) {
+    notify(std::string("Could not play the recording: ") + e.what());
+  }
+}
+
+void App::finish_input_recording() {
+  auto* rec = session_ ? session_->core().service<emu::InputRecording>() : nullptr;
+  if (rec == nullptr || !rec->recording()) {
+    return;
+  }
+  const auto frames = rec->recorded_frames();
+  auto done = std::make_shared<emu::InputRecording::Finished>(rec->finish_recording());
+  if (!done->error.empty()) {
+    notify("The recording failed: " + done->error);
+    return;
+  }
+  const auto ext = rec->recording_extension();
+  const auto stamp = std::format("{:%Y%m%d-%H%M}", std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
+  const auto start = data_dir("paths/recordings", "recordings") / (session_->factory().info().id + "-" + stamp + "." + ext);
+  dialogs_->save({{rec->recording_format() + " recording", ext}}, start, [this, done, ext, frames](std::filesystem::path path) {
+    if (path.extension() != "." + ext) {
+      path += "." + ext;
+    }
+    std::ofstream out(path, std::ios::binary);
+    out.write(reinterpret_cast<const char*>(done->file.data()), static_cast<std::streamsize>(done->file.size()));
+    notify(out ? "Saved " + path.filename().string() + " (" + std::to_string(frames) + " frames)"
+               : "Could not write " + path.string());
+  });
+}
+
 void App::open_tape_disk_tool() {
   const auto* deck = session_ ? session_->core().service<emu::TapeDeckStatus>() : nullptr;
   const auto* tape = deck != nullptr ? session_->current_media(deck->media_slot()) : nullptr;
@@ -2363,7 +2488,12 @@ void App::handle_dropped_files(const std::vector<std::filesystem::path>& paths) 
     }
     auto* bay = session_->core().service<emu::MediaBay>();
     if (const auto slot = bay != nullptr ? host::media_slot_for(path, *bay) : std::nullopt) {
-      sets[*slot].push_back(path);
+      const auto* rec = session_->core().service<emu::InputRecording>();
+      if (rec != nullptr && *slot == rec->recording_slot()) {
+        play_input_recording(path);
+      } else {
+        sets[*slot].push_back(path);
+      }
       continue;
     }
     notify(host::is_archive(path) ? "Nothing in this archive is for this machine"
@@ -2534,7 +2664,25 @@ void App::update_movie() {
   const auto* movie = session_ ? session_->movie() : nullptr;
   ui_->set_movie_active(movie != nullptr);
   if (movie == nullptr) {
-    ui_->set_movie_badge("", false);
+    // a system's own recording (RZX) playing or being made
+    const auto* rec = session_ ? session_->core().service<emu::InputRecording>() : nullptr;
+    if (rec != nullptr && rec->recording()) {
+      ui_->set_movie_badge("● " + rec->recording_format() + "   " + std::to_string(rec->recorded_frames()), true);
+    } else if (const auto p = rec != nullptr ? rec->playback() : emu::InputRecording::Playback{}; p.playing) {
+      if (p.frame == 0 && state_ != State::Running) {
+        // not started yet: say what this is, and that it waits
+        ui_->set_movie_badge(rec->recording_format() + " playback, " + std::to_string(p.frames) + " frames" +
+                                 (p.creator.empty() ? "" : " (" + p.creator + ")") +
+                                 ". Paused: start a video or a movie now if you want one, then Resume.",
+                             false, true);
+      } else {
+        ui_->set_movie_badge("▶ " + rec->recording_format() + "   " + std::to_string(p.frame) + " / " +
+                                 std::to_string(p.frames),
+                             false);
+      }
+    } else {
+      ui_->set_movie_badge("", false);
+    }
     return;
   }
   if (movie->mode() == host::MovieMode::Record && SDL_GetTicksNS() - movie_saved_at_ > kMovieAutosaveNs) {
@@ -2775,6 +2923,8 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
         } else if (options_.pause_screen == "tapedisk:load") {
           capture_tape_disk_loading();
         }
+      } else if (options_.pause_screen.starts_with("menu:")) {
+        ui_->open_dropdown(options_.pause_screen.substr(5));
       } else if (options_.pause_screen == "viewer") {
         update_artwork();
         open_box_art();

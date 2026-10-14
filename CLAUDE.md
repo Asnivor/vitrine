@@ -214,7 +214,7 @@ Exit codes: 0 ok, 1 check failed, 2 usage, 3 runtime error, 4 watchdog.
 
 **Automation (plan §12).** There is one API, `automation::Api`, exposed two ways:
 - **Lua 5.4**, with BizHawk-style names (`emu`, `memory`, `joypad`, `savestate`, `client`, `media`,
-  `tape`, `event`, `userdata`):
+  `tape`, `rzx`, `event`, `userdata`):
   - `vitrine-cli run --core X --script s.lua [--userdata k=v]` runs it in lockstep; `client.exit(n)`
     sets the exit code.
   - `vitrine --lua s.lua` runs it alongside the GUI.
@@ -231,7 +231,7 @@ Use `--watchdog <s>` on unattended runs.
 
 | Topic | Details |
 |---|---|
-| Dev options | `--core <id>` skips the launcher; `--pause-at <frame>` opens the pause menu at that frame; `--pause-screen settings[:<tab>]`, `view`, `media`, `viewer` (the box art enlarged), `tapedisk` (the tape-to-disk tool; `tapedisk:capture` also presses Capture now, `tapedisk:load` Capture as it loads), `states:save` or `states:load` opens that screen on top. `vitrine-cli run ... --save-state <file>` writes a state file, e.g. to fill slots. Use these to drive the GUI into a state for screenshots. **Never send synthetic keypresses**: they reach the user's other windows. |
+| Dev options | `--core <id>` skips the launcher; `--pause-at <frame>` opens the pause menu at that frame; `--pause-screen settings[:<tab>]`, `view`, `media`, `viewer` (the box art enlarged), `tapedisk` (the tape-to-disk tool; `tapedisk:capture` also presses Capture now, `tapedisk:load` Capture as it loads), `states:save` or `states:load` opens that screen on top; `menu:<name>` opens a menu bar dropdown (`machine`, `states`, `movie`, `video`, `core`: the running system's own menu). `vitrine-cli run ... --save-state <file>` writes a state file, e.g. to fill slots. Use these to drive the GUI into a state for screenshots. **Never send synthetic keypresses**: they reach the user's other windows. |
 | Config | Portable: `userdata/config.json` next to the exe, with states, movies, videos, user firmware and the artwork cache beside it; the per-user folder (`%APPDATA%\Vitrine\Vitrine`) only when the exe's folder is read-only. `VITRINE_CONFIG=<file>` overrides it; use that for automated runs so the user's real config is untouched. |
 | Audio in automated runs | Set `SDL_AUDIO_DRIVER=dummy`, otherwise the test tone plays on the user's headset. |
 | Logs | Go to stderr (`SDL_Log`). Audio underruns are counted and logged on exit. |

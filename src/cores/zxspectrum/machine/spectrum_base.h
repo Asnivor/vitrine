@@ -41,6 +41,7 @@ struct CpuLink {
   void WriteHardware(std::uint16_t address, std::uint8_t value);
   std::uint8_t FetchDB();
   void OnExecFetch(std::uint16_t address);
+  void OnInstructionEnd();
   void IRQCallback() {}
   void NMICallback() {}
   void IRQACKCallback() {}
@@ -137,6 +138,8 @@ public:
   // Loads a snapshot over a freshly reset machine. Throws std::runtime_error if this model cannot
   // run it (a 128K snapshot on a 48K).
   void apply_snapshot(const Snapshot& snapshot);
+  // Draws the whole picture from memory now (after a snapshot, before a frame has run).
+  void draw_screen_now();
   // A snapshot of the running machine, taken at the next instruction boundary in RAM (frames end
   // inside instructions; see CpuLink::OnExecFetch): request_capture() readies it - outside run_frame, where it can allocate - and
   // the next opcode fetch fills it in. Nothing about the emulation changes, so it is not in the state.
@@ -149,6 +152,49 @@ public:
   bool copy_capture(Snapshot& out);
   void capture_now(std::uint16_t pc);
   bool capture_pending_ = false;
+  bool capture_anywhere_ = false;  // an RZX recording's start: in ROM too
+
+  // ---- RZX input recordings (media/rzx.h) ----
+  // Playing, each frame ends with an interrupt after the recording's opcode fetches, not at the
+  // ULA's own time, and every port read returns the recorded value (the hardware is not read).
+  // Recording, each frame's fetches and port values are kept for the core to collect between frames.
+  // The buffers are set up outside run_frame.
+  enum class RzxMode : std::uint8_t { Off, Playing, Recording };
+  RzxMode rzx_mode = RzxMode::Off;
+  // playing: the frame (set before it runs)
+  std::span<const std::uint8_t> rzx_in;
+  std::uint16_t rzx_fetches = 0;
+  std::uint32_t rzx_next_fetches = 0xFFFFFFFF;  // the frame after's (none: more than any)
+  std::uint32_t rzx_in_pos = 0;
+  bool rzx_ran_out = false;  // more port reads than the frame recorded: playback is out of step
+  // a value read first, before the frame's own (SPIN 0.5 put a read just after a frame's end in it)
+  bool rzx_carry = false;
+  std::uint8_t rzx_carry_value = 0;
+  // recording: from the start snapshot (start_rzx_recording) on
+  void start_rzx_recording();
+  std::vector<std::uint8_t> rzx_rec;  // this frame's port values; 65535 at most
+  std::uint32_t rzx_rec_count = 0;
+  // the RZX frames that ended in the frame just run: each one's fetches, and how many of rzx_rec's
+  // values were read by then (the rest are the next's)
+  struct RzxFrameEnd {
+    std::uint16_t fetches = 0;
+    std::uint32_t values = 0;
+  };
+  std::array<RzxFrameEnd, 4> rzx_rec_ends{};
+  std::size_t rzx_rec_splits = 0;
+  bool rzx_split_pending = false;     // the interrupt is raised: the RZX frame ends at the next boundary
+  bool rzx_late_pending = false;      // it wasn't taken there: a frame also ends where it is taken
+  bool rzx_int_offered = false;       // playing: the interrupt is offered at this boundary only
+  bool rzx_int_retry = false;         // playing: offered again at the next boundary (after an EI)
+  bool rzx_rec_started = false;       // the snapshot is taken: frames count from it
+  bool rzx_rec_overflow = false;      // a frame read more ports than a recording can hold
+  bool rzx_forced = false;            // playing: this frame's interrupt has been raised
+  // At an instruction boundary: playing, the recorded interrupt once the frame's fetches are done;
+  // recording, the end of an RZX frame (the interrupt is sampled here, where a player raises it).
+  void rzx_boundary();
+  bool rzx_restart_segment = false;   // a reset: the next segment starts from a new snapshot
+  std::uint8_t rzx_read_port(std::uint16_t port);
+  void rzx_reset();
 
   void sync_state(emu::StateArchive& ar);
 
@@ -247,13 +293,23 @@ struct SpectrumBase::Controls {
 inline std::uint8_t CpuLink::FetchMemory(std::uint16_t a) { return m->read_memory_mapped(a); }
 inline std::uint8_t CpuLink::ReadMemory(std::uint16_t a) { return m->read_memory_mapped(a); }
 inline void CpuLink::WriteMemory(std::uint16_t a, std::uint8_t v) { m->write_memory_mapped(a, v); }
-inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) { return m->read_port(a); }
+inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) {
+  if (m->rzx_mode != SpectrumBase::RzxMode::Off) [[unlikely]] {
+    return m->rzx_read_port(a);
+  }
+  return m->read_port(a);
+}
 inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) { m->write_port(a, v); }
 inline std::uint8_t CpuLink::FetchDB() { return m->push_bus(); }
+inline void CpuLink::OnInstructionEnd() {
+  if (m->rzx_mode != SpectrumBase::RzxMode::Off) [[unlikely]] {
+    m->rzx_boundary();
+  }
+}
 inline void CpuLink::OnExecFetch(std::uint16_t a) {
   // in RAM only: code running in ROM (BASIC, after a loader returns to it) has the 128's ROM addresses
   // on its stack, which a +3's different ROMs would not resume
-  if (m->capture_pending_ && a >= 0x4000) [[unlikely]] {
+  if (m->capture_pending_ && (a >= 0x4000 || m->capture_anywhere_)) [[unlikely]] {
     m->capture_now(a);
   }
   if (m->type() == MachineType::Pentagon128) {

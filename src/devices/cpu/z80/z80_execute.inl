@@ -38,6 +38,7 @@ void ExecuteOne()
       temp_R++;
       temp_R &= 0x7F;
       Regs[R] = static_cast<byte>((Regs[R] & 0x80) | temp_R);
+      ++FetchCount;
 
       instr_pntr = bus_pntr = mem_pntr = irq_pntr = 0;
       I_skip = true;
@@ -56,6 +57,7 @@ void ExecuteOne()
       temp_R++;
       temp_R &= 0x7F;
       Regs[R] = static_cast<byte>((Regs[R] & 0x80) | temp_R);
+      ++FetchCount;
       break;
     case RD:
       [&] { const auto a = take<3>(); Read_Func(a[0], a[1], a[2]); }();
@@ -259,6 +261,7 @@ void ExecuteOne()
         temp_R++;
         temp_R &= 0x7F;
         Regs[R] = static_cast<byte>((Regs[R] & 0x80) | temp_R);
+        ++FetchCount;
       }
 
       opcode = _link.FetchMemory(RegPC++);
@@ -531,6 +534,12 @@ void ExecuteOne()
     if (EI_pending > 0)
     {
       EI_pending--;
+    }
+
+    // An instruction boundary, where the interrupt is sampled: a system may raise one here (an RZX
+    // recording's frames end at a boundary).
+    if constexpr (requires { _link.OnInstructionEnd(); }) {
+      _link.OnInstructionEnd();
     }
 
     // NMI has priority

@@ -6,10 +6,21 @@
   <link type="text/rcss" href="theme.rcss"/>
 </head>
 <!-- Across the top while paused (and, while running, when the mouse moves), in front of every screen:
-     Media, States, View, Speed and Settings drop down from their items. Shares the overlay's data model. -->
+     Media, States, View, Speed and Settings drop down from their items, and the running system's own
+     menu from its name at the left. Shares the overlay's data model. -->
 <body id="menubar" data-model="overlay">
   <div class="menubar">
-    <div class="mb-brand">{{ system }}</div>
+    <!-- the system's name, which opens its own menu when it has one -->
+    <div class="mb-brand" data-if="core_menu_title == ''">{{ system }}</div>
+    <div class="mb-item mb-brand mb-brand-menu" data-if="core_menu_title != ''" data-class-active="dropdown == 'core'">
+      <span class="mb-label" data-event-click="toggle('core')">{{ system }}</span>
+      <div class="mb-drop" data-event-click="dropdown = ''" data-if="dropdown == 'core'">
+        <div data-for="it : core_menu_items">
+          <div class="sep" data-if="it.separator"/>
+          <div class="item" data-if="!it.separator" data-event-click="core_item(it.id)">{{ it.label }}</div>
+        </div>
+      </div>
+    </div>
     <div class="mb-item mb-resume" data-if="paused" data-event-click="dropdown = ''; resume()">▶  Resume</div>
     <div class="mb-item mb-pause" data-if="!paused" data-event-click="dropdown = ''; pause()">❚❚  Pause</div>
 

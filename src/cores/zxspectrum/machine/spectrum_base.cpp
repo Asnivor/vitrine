@@ -51,7 +51,9 @@ void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& c
   ula_->frame_end = false;
   ula_->ula_cycle_counter = current_frame_cycle();
   input_read_ = false;
-  poll_input(input, controls);
+  if (rzx_mode != RzxMode::Playing) {
+    poll_input(input, controls);
+  }
   const bool tape_allowed = disk_ == nullptr || !disk_->loaded();
   for (;;) {
     execute_cycle();
@@ -61,6 +63,16 @@ void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& c
     if (ula_->frame_end) {
       break;
     }
+  }
+  if (rzx_forced) {
+    // the recording's interrupt ended the frame, as if the ULA had raised it here
+    rzx_forced = false;
+    last_frame_start_cpu_tick_ = cpu_.TotalExecutedCycles - (ula_->frame_length() + ula_->interrupt_start_time);
+  } else if (rzx_mode == RzxMode::Recording && rzx_rec_started) {
+    rzx_split_pending = true;
+    rzx_late_pending = false;
+  } else if (rzx_mode == RzxMode::Off) {
+    cpu_.FetchCount = 0;
   }
   overflow_ = static_cast<int>(current_frame_cycle()) - ula_->frame_length();
   last_frame_start_cpu_tick_ = cpu_.TotalExecutedCycles - overflow_;
@@ -223,10 +235,12 @@ void SpectrumBase::poll_input(const emu::InputFrame& in, const Controls& c) {
   if (edge(c.power, 6)) {
     reset_line();
     hard_reset();
+    rzx_reset();
   }
   if (edge(c.reset, 7)) {
     reset_line();
     soft_reset();
+    rzx_reset();
   }
   if (edge(c.disk_status, 8) && disk_ != nullptr) {
     message(disk_->loaded() ? (disk_->motor() ? "Disk: motor on" : "Disk: motor off") : "Disk: no disk");
@@ -425,9 +439,12 @@ void SpectrumBase::apply_snapshot(const Snapshot& s) {
   }
   ula_->border_color = s.border;
   last_fe = s.border;
-  // the CPU: a clean fetch at the snapshot's PC
+  // the CPU: a clean fetch at the snapshot's PC. The cycle count runs on: the frame's timing is
+  // measured in it (a snapshot applied mid-session, or an RZX file's next segment).
+  const auto cycles = cpu_.TotalExecutedCycles;
   cpu_.Reset();
   cpu_.DiscardResetSequence();
+  cpu_.TotalExecutedCycles = cycles;
   cpu_.set_reg16(Cpu::F, Cpu::A, s.af);
   cpu_.set_reg16(Cpu::C, Cpu::B, s.bc);
   cpu_.set_reg16(Cpu::E, Cpu::D, s.de);
@@ -445,6 +462,13 @@ void SpectrumBase::apply_snapshot(const Snapshot& s) {
   cpu_.SetIFF1(s.iff1);
   cpu_.SetIFF2(s.iff2);
   cpu_.SetInterruptMode(s.im > 2 ? 1 : s.im);
+}
+
+void SpectrumBase::draw_screen_now() {
+  ula_->last_tstate = 0;
+  ula_->render_screen(ula_->frame_length());
+  ula_->produce_output(false);
+  ula_->last_tstate = 0;
 }
 
 void SpectrumBase::request_capture() {
@@ -496,8 +520,116 @@ std::optional<Snapshot> SpectrumBase::take_capture() {
   return std::exchange(capture_, std::nullopt);
 }
 
+void SpectrumBase::start_rzx_recording() {
+  rzx_rec.assign(0xFFFF, 0);
+  rzx_rec_count = 0;
+  rzx_rec_started = false;
+  rzx_rec_overflow = false;
+  rzx_rec_splits = 0;
+  rzx_split_pending = false;
+  rzx_late_pending = false;
+  rzx_mode = RzxMode::Recording;
+  request_capture();
+  capture_anywhere_ = true;
+}
+
+// A reset while recording: an RZX file can't say so, so a new segment starts from a snapshot taken
+// after it.
+void SpectrumBase::rzx_reset() {
+  if (rzx_mode == RzxMode::Recording && rzx_rec_started) {
+    rzx_rec_started = false;
+    rzx_restart_segment = true;
+    capture_anywhere_ = true;
+    capture_pending_ = true;  // (the buffers are the recording's start's)
+  }
+}
+
+// Fuse's rules, which RZX files in practice follow (Fuse's z80.c and spectrum.c). A player raises
+// the interrupt at the first boundary after the frame's fetches and at no other: lost if interrupts
+// are off. Just after an EI it is taken all the same, unless the next frame is of four fetches or
+// fewer - the recording's own late interrupt - when it waits for one more instruction. A recorder
+// ends a frame at the first boundary after the ULA raises the interrupt and, if it is not taken
+// there but is while the ULA still holds it, ends another where it is taken.
+void SpectrumBase::rzx_boundary() {
+  if (rzx_mode == RzxMode::Playing) {
+    if (rzx_int_offered) {
+      cpu_.FlagI = false;
+      rzx_int_offered = false;
+    }
+    if (rzx_int_retry) {
+      rzx_int_retry = false;
+      cpu_.FlagI = true;
+      rzx_int_offered = true;
+    }
+    if (!rzx_forced && cpu_.FetchCount >= rzx_fetches) {
+      ula_->force_frame_end();
+      rzx_forced = true;
+      cpu_.FetchCount = 0;
+      if (cpu_.IFF1() && cpu_.EIPending() > 0) {
+        if (rzx_next_fetches <= 4) {
+          cpu_.FlagI = false;
+          rzx_int_retry = true;
+          return;
+        }
+        cpu_.ClearEIPending();
+      }
+      rzx_int_offered = true;
+    }
+    return;
+  }
+  const bool taken = cpu_.FlagI && cpu_.IFF1() && cpu_.EIPending() == 0;
+  if (rzx_split_pending || (rzx_late_pending && taken)) {
+    rzx_late_pending = rzx_split_pending && !taken;
+    rzx_split_pending = false;
+    if (rzx_rec_splits < rzx_rec_ends.size()) {
+      rzx_rec_ends[rzx_rec_splits++] = {static_cast<std::uint16_t>(std::min<std::uint32_t>(cpu_.FetchCount, 0xFFFF)),
+                                        rzx_rec_count};
+    }
+    cpu_.FetchCount = 0;
+  } else if (rzx_late_pending && !cpu_.FlagI) {
+    rzx_late_pending = false;
+  }
+}
+
+std::uint8_t SpectrumBase::rzx_read_port(std::uint16_t port) {
+  if (rzx_mode == RzxMode::Playing) {
+    if (rzx_carry) {
+      rzx_carry = false;
+      input_read_ = true;
+      return rzx_carry_value;
+    }
+    if (rzx_in_pos < rzx_in.size()) {
+      input_read_ = true;
+      return rzx_in[rzx_in_pos++];
+    }
+    rzx_ran_out = true;
+    return read_port(port);
+  }
+  const std::uint8_t value = read_port(port);
+  if (rzx_rec_started) {
+    if (rzx_rec_count < rzx_rec.size()) {
+      rzx_rec[rzx_rec_count++] = value;
+    } else {
+      rzx_rec_overflow = true;
+    }
+  }
+  return value;
+}
+
 void SpectrumBase::capture_now(std::uint16_t pc) {
   capture_pending_ = false;
+  if (capture_anywhere_) {
+    // an RZX recording starts here: its first frame counts the fetches from this one on
+    capture_anywhere_ = false;
+    if (rzx_mode == RzxMode::Recording) {
+      rzx_rec_started = true;
+      rzx_rec_count = 0;
+      rzx_split_pending = false;
+      rzx_late_pending = false;
+      rzx_rec_splits = 0;
+      cpu_.FetchCount = 0;
+    }
+  }
   if (!capture_) {
     return;
   }
@@ -555,10 +687,26 @@ void SpectrumBase::capture_now(std::uint16_t pc) {
 // ---- state ----
 
 void SpectrumBase::sync_state(emu::StateArchive& ar) {
-  ar.section("ZXMachine", 1, [&] {
+  ar.section("ZXMachine", 2, [&] {
     ar.sync("overflow", overflow_);
     ar.sync("frame_count", frame_count);
     ar.sync("input_read", input_read_);
+    // (version 2) RZX playback is part of the state; recording is not: it is the host's, and goes on
+    // across a load
+    bool rzx_playing = rzx_mode == RzxMode::Playing;
+    if (ar.section_version() >= 2) {
+      ar.sync("rzx_playing", rzx_playing);
+      ar.sync("rzx_in_pos", rzx_in_pos);
+      ar.sync("rzx_ran_out", rzx_ran_out);
+      ar.sync("fetch_count", cpu_.FetchCount);
+      ar.sync("rzx_int_offered", rzx_int_offered);
+      ar.sync("rzx_int_retry", rzx_int_retry);
+      ar.sync("rzx_carry", rzx_carry);
+      ar.sync("rzx_carry_value", rzx_carry_value);
+    }
+    if (ar.is_reading() && (rzx_playing || rzx_mode == RzxMode::Playing)) {
+      rzx_mode = rzx_playing ? RzxMode::Playing : RzxMode::Off;
+    }
     ar.sync("last_frame_start_cpu_tick", last_frame_start_cpu_tick_);
     ar.sync("last_ula_out_byte", last_ula_out_byte);
     for (std::size_t i = 0; i < ram.size(); ++i) {

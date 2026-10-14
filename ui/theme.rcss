@@ -304,6 +304,9 @@ body {
 .mb-resume { color: #5fdf7f; }
 .mb-pause { color: #ffd166; }
 .mb-label { display: inline; }
+/* the system's name as its menu: the brand's look, an item's height and hover */
+.mb-item.mb-brand-menu { color: #5b8cff; font-weight: 700; margin-right: 8dp; }
+.mb-item.mb-brand-menu:hover, .mb-item.mb-brand-menu.active { color: #8fb0ff; }
 .mb-drop {
   position: absolute;
   top: 44dp;
@@ -815,6 +818,8 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   color: #e8ecf3;
 }
 .movie-badge.recording { border-color: #ff6b6b; color: #ffb3b3; }
+.movie-badge.below-bar { top: 58dp; }
+.movie-badge.wide { width: 460dp; font-weight: 500; }
 
 /* ---- datacorder (HUD): a cassette at 1.6dp per mm ------------------------------------------- */
 

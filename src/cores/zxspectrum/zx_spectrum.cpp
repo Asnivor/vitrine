@@ -10,6 +10,7 @@
 #include "cores/zxspectrum/hardware/keyboards.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
+#include "cores/zxspectrum/media/rzx.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
@@ -191,7 +192,8 @@ class ZxSpectrum final : public Core,
                          private OnScreenKeyboard,
                          private DriveActivity,
                          private DiskInfo,
-                         private SnapshotExport {
+                         private SnapshotExport,
+                         private InputRecording {
 public:
   explicit ZxSpectrum(const CoreCreateParams& params) : controller_def_(make_controller(params.sync_settings)) {
     const auto& sync = params.sync_settings;
@@ -238,6 +240,8 @@ public:
     }
     media_slots_.push_back({"snapshot", "Snapshot", {"sna", "z80", "szx"}, false});
     snapshot_slot_ = media_slots_.size() - 1;
+    media_slots_.push_back({"rzx", "RZX recording", {"rzx"}, false});
+    rzx_slot_ = media_slots_.size() - 1;
     clock_ = machine_->ula().clock_speed;
     frame_length_ = machine_->ula().frame_length();
   }
@@ -250,8 +254,14 @@ public:
     // The machine always renders and always makes its sound (as ZXHawk under deterministic
     // emulation): both are part of its state, so they must not depend on the host's flags.
     const auto before = machine_->cpu().TotalExecutedCycles;
-    media_buttons(input);
+    const bool playing = rzx_play_frame();
+    if (!playing) {
+      media_buttons(input);  // (a recording playing ignores the controller)
+    }
     machine_->execute_frame(input, controls_);
+    if (playing) {
+      rzx_played_frame();
+    }
     if (machine_->tape().loaded()) {
       tape_frame();
     }
@@ -279,12 +289,15 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("ZXSpectrum", 1, [&] {
+    ar.section("ZXSpectrum", 2, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
         ar.sync("is_lag", counters_.is_lag);
       });
+      if (ar.is_reading() && rec_) {
+        rzx_rewind_recording();
+      }
       // The media are not in the state; which media were queued and which was in is. The drives
       // are loaded with the state's choice before the machine's own state is read over them.
       ar.section("media", 2, [&] {
@@ -300,6 +313,9 @@ public:
           }
         }
       });
+      if (ar.section_version() >= 2) {
+        rzx_sync_state(ar);
+      }
       machine_->cpu().sync_state(ar);
       machine_->sync_state(ar);
       // what the machine wrote to every disk in the queue, not only the one in the drive
@@ -341,6 +357,7 @@ protected:
     case ServiceId::DriveActivity: return static_cast<DriveActivity*>(this);
     case ServiceId::DiskInfo: return has_disk_ ? static_cast<DiskInfo*>(this) : nullptr;
     case ServiceId::SnapshotExport: return static_cast<SnapshotExport*>(this);
+    case ServiceId::InputRecording: return static_cast<InputRecording*>(this);
     }
     return nullptr;
   }
@@ -492,6 +509,10 @@ private:
       throw std::out_of_range("no such media slot");
     }
     const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+    if (slot == rzx_slot_) {
+      load_rzx(image, std::move(name), hash);
+      return 0;
+    }
     if (slot == snapshot_slot_) {
       // Applied at once: the machine's state is the snapshot's from here on, so (unlike a tape)
       // nothing of it needs checking in later savestates.
@@ -565,6 +586,8 @@ private:
       }
     } else if (slot == snapshot_slot_ && !index) {
       snapshot_name_.reset();
+    } else if (slot == rzx_slot_ && !index) {
+      unload_rzx();
     }
   }
 
@@ -593,6 +616,8 @@ private:
       disk_in_drive_ = disks_.current();
     } else if (slot == snapshot_slot_) {
       snapshot_name_.reset();
+    } else if (slot == rzx_slot_) {
+      unload_rzx();
     }
   }
 
@@ -600,12 +625,18 @@ private:
     if (slot == snapshot_slot_) {
       return snapshot_name_ ? std::vector<std::string>{*snapshot_name_} : std::vector<std::string>{};
     }
+    if (slot == rzx_slot_) {
+      return rzx_ ? std::vector<std::string>{rzx_->name} : std::vector<std::string>{};
+    }
     return slot == 0 ? tapes_.names() : slot == 1 && has_disk_ ? disks_.names() : std::vector<std::string>{};
   }
 
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
     if (slot == snapshot_slot_) {
       return snapshot_name_ ? std::optional<std::size_t>(0) : std::nullopt;
+    }
+    if (slot == rzx_slot_) {
+      return rzx_ ? std::optional<std::size_t>(0) : std::nullopt;
     }
     return slot == 0 ? tapes_.current() : slot == 1 && has_disk_ ? disks_.current() : std::nullopt;
   }
@@ -809,6 +840,121 @@ private:
       return std::nullopt;
     }
     return zx::write_z80(*s);
+  }
+
+  // ---- InputRecording (RZX) ----
+
+  [[nodiscard]] std::string recording_format() const override { return "RZX"; }
+  [[nodiscard]] std::string recording_extension() const override { return "rzx"; }
+  [[nodiscard]] std::size_t recording_slot() const override { return rzx_slot_; }
+
+  [[nodiscard]] Playback playback() const override {
+    Playback out;
+    if (!rzx_) {
+      return out;
+    }
+    out.loaded = true;
+    out.playing = machine_->rzx_mode == zx::SpectrumBase::RzxMode::Playing;
+    out.frame = rzx_->played;
+    out.frames = rzx_->total;
+    out.out_of_step = rzx_->out_of_step;
+    out.creator = rzx_->file.creator;
+    if (rzx_->file.creator_major != 0 || rzx_->file.creator_minor != 0) {
+      out.creator += " " + std::to_string(rzx_->file.creator_major) + "." + std::to_string(rzx_->file.creator_minor);
+    }
+    return out;
+  }
+
+  void stop_playback() override {
+    if (machine_->rzx_mode == zx::SpectrumBase::RzxMode::Playing) {
+      rzx_stop("RZX playback stopped: carrying on live");
+    }
+  }
+
+  bool start_recording() override {
+    if (machine_->rzx_mode == zx::SpectrumBase::RzxMode::Playing || load_.armed) {
+      return false;
+    }
+    rec_.emplace();
+    rec_->file.creator = "Vitrine";
+    rec_->file.creator_minor = 1;
+    rec_->awaiting_snapshot = true;
+    machine_->start_rzx_recording();
+    return true;
+  }
+  [[nodiscard]] bool recording() const override { return rec_.has_value(); }
+  [[nodiscard]] std::uint64_t recorded_frames() const override { return rec_ ? rec_->file.frame_count() : 0; }
+
+  void collect_recorded_frame() override {
+    if (!rec_) {
+      return;
+    }
+    auto& m = *machine_;
+    if (rec_->awaiting_snapshot && m.capture_ready()) {
+      // a segment starts: at the recording's start, or after a reset
+      zx::Snapshot snap;
+      m.copy_capture(snap);
+      zx::RzxSegment segment;
+      segment.snapshot_ext = "z80";
+      segment.snapshot = zx::write_z80(snap);
+      // a restart after a reset drops the last segment's unfinished frame
+      rec_->file.inputs.resize(rec_->pending_start);
+      rec_->file.segments.push_back(std::move(segment));
+      rec_->pending_start = rec_->file.inputs.size();
+      rec_->awaiting_snapshot = false;
+    }
+    auto& r = *rec_;
+    if (!r.file.segments.empty()) {
+      // an RZX frame ends at the first instruction boundary after the interrupt, early in the next
+      // of the machine's frames: its port values are what was pending, and this frame's up to there
+      const auto base = r.file.inputs.size();
+      r.file.inputs.insert(r.file.inputs.end(), m.rzx_rec.begin(), m.rzx_rec.begin() + static_cast<std::ptrdiff_t>(m.rzx_rec_count));
+      for (std::size_t k = 0; k < m.rzx_rec_splits; ++k) {
+        const auto end = base + m.rzx_rec_ends[k].values;
+        if (end - r.pending_start > 0xFFFE) {
+          r.overflow = true;
+        }
+        zx::RzxFrame frame;
+        frame.fetches = m.rzx_rec_ends[k].fetches;
+        frame.in_offset = static_cast<std::uint32_t>(r.pending_start);
+        frame.in_count = static_cast<std::uint16_t>(std::min<std::size_t>(end - r.pending_start, 0xFFFE));
+        r.file.segments.back().frames.push_back(frame);
+        r.pending_start = end;
+      }
+      m.rzx_rec_splits = 0;
+      r.marks.push_back({counters_.frame, r.file.inputs.size(), r.pending_start, r.file.segments.back().frames.size(),
+                         r.file.segments.size()});
+    }
+    m.rzx_rec_count = 0;
+    if (m.rzx_rec_overflow) {
+      rec_->overflow = true;
+    }
+    if (m.rzx_restart_segment) {
+      // the machine was reset: the next segment starts from a snapshot after it
+      m.rzx_restart_segment = false;
+      rec_->awaiting_snapshot = true;
+    }
+  }
+
+  Finished finish_recording() override {
+    Finished out;
+    if (!rec_) {
+      out.error = "not recording";
+      return out;
+    }
+    machine_->rzx_mode = zx::SpectrumBase::RzxMode::Off;
+    machine_->capture_anywhere_ = false;
+    machine_->capture_pending_ = false;
+    machine_->rzx_rec = {};
+    if (rec_->overflow) {
+      out.error = "a frame read more ports than an RZX file can hold";
+    } else if (rec_->file.frame_count() == 0) {
+      out.error = "nothing was recorded";
+    } else {
+      out.file = zx::write_rzx(rec_->file);
+    }
+    rec_.reset();
+    return out;
   }
 
   // ---- DiskInfo ----
@@ -1115,6 +1261,199 @@ private:
   std::array<int, 4> media_controls_{-1, -1, -1, -1};
   std::array<std::uint8_t, 4> media_buttons_{};
   std::size_t snapshot_slot_ = 0;
+  std::size_t rzx_slot_ = 0;
+
+  // An RZX recording in its slot, playing (machine RzxMode::Playing) or played out. Which recording
+  // (its hash) and where it is are in the state; the file is not.
+  struct RzxPlay {
+    zx::Rzx file;
+    std::vector<std::optional<zx::Snapshot>> snapshots;  // each segment's, decoded
+    std::string name;
+    std::uint64_t hash = 0;
+    std::uint64_t total = 0;
+    std::uint32_t segment = 0, frame = 0;  // the next frame to play
+    std::uint64_t played = 0;
+    bool out_of_step = false;
+    bool spin05 = false;  // made by SPIN 0.5, whose quirk Fuse works around (rzx_played_frame)
+  };
+  std::optional<RzxPlay> rzx_;
+
+  // An RZX recording being made: its frames so far and the port values of the one under way (from
+  // pending_start). After each of the machine's frames, a mark of how far it had got: a savestate
+  // loaded while recording winds it back to the state's frame.
+  struct RzxRecord {
+    zx::Rzx file;
+    std::size_t pending_start = 0;
+    struct Mark {
+      std::uint64_t frame;
+      std::size_t inputs, pending_start, frames, segments;  // frames: in the last segment
+    };
+    std::vector<Mark> marks;
+    bool awaiting_snapshot = false;
+    bool overflow = false;
+  };
+  std::optional<RzxRecord> rec_;
+
+  void load_rzx(const std::vector<std::uint8_t>& image, std::string name, std::uint64_t hash) {
+    if (rec_) {
+      throw std::runtime_error("an RZX recording is being made: finish it first");
+    }
+    RzxPlay play;
+    try {
+      play.file = zx::read_rzx(image);
+      for (const auto& segment : play.file.segments) {
+        play.snapshots.push_back(segment.snapshot.empty() ? std::nullopt
+                                                          : std::optional<zx::Snapshot>(zx::read_rzx_snapshot(segment)));
+      }
+    } catch (const zx::RzxError& e) {
+      throw std::runtime_error(e.what());
+    } catch (const zx::SnapshotError& e) {
+      throw std::runtime_error(std::string("the RZX file's snapshot: ") + e.what());
+    }
+    machine_->apply_snapshot(*play.snapshots.front());  // throws if this model can't run it
+    machine_->draw_screen_now();
+    play.name = std::move(name);
+    play.hash = hash;
+    play.total = play.file.frame_count();
+    play.spin05 = play.file.creator == "SPIN 0.5" && play.file.creator_major == 0 && play.file.creator_minor == 5;
+    rzx_ = std::move(play);
+    machine_->rzx_mode = zx::SpectrumBase::RzxMode::Playing;
+    machine_->rzx_ran_out = false;
+    machine_->rzx_carry = false;
+    machine_->cpu().FetchCount = 0;
+    machine_->message("RZX recording loaded: " + rzx_->name);
+  }
+
+  void unload_rzx() {
+    if (machine_->rzx_mode == zx::SpectrumBase::RzxMode::Playing) {
+      machine_->rzx_mode = zx::SpectrumBase::RzxMode::Off;
+    }
+    rzx_.reset();
+  }
+
+  void rzx_stop(const std::string& why) {
+    machine_->rzx_mode = zx::SpectrumBase::RzxMode::Off;
+    machine_->rzx_in = {};
+    machine_->message(why);
+  }
+
+  // Before a frame: the recording's next frame set up for the machine, or false if none is playing.
+  // A segment's snapshot is applied as it starts (the first's was when the recording went in).
+  bool rzx_play_frame() {
+    if (!rzx_ || machine_->rzx_mode != zx::SpectrumBase::RzxMode::Playing) {
+      return false;
+    }
+    auto& r = *rzx_;
+    while (r.segment < r.file.segments.size() && r.frame >= r.file.segments[r.segment].frames.size()) {
+      ++r.segment;
+      r.frame = 0;
+      if (r.segment < r.file.segments.size() && r.snapshots[r.segment]) {
+        try {
+          machine_->apply_snapshot(*r.snapshots[r.segment]);
+        } catch (const std::exception&) {
+          rzx_stop("RZX playback stopped: a later snapshot is for another model");
+          return false;
+        }
+        machine_->rzx_mode = zx::SpectrumBase::RzxMode::Playing;
+        machine_->cpu().FetchCount = 0;
+      }
+    }
+    if (r.segment >= r.file.segments.size()) {
+      rzx_stop("RZX playback finished");
+      return false;
+    }
+    const auto& f = r.file.segments[r.segment].frames[r.frame];
+    machine_->rzx_fetches = f.fetches;
+    machine_->rzx_in = std::span(r.file.inputs).subspan(f.in_offset, f.in_count);
+    machine_->rzx_in_pos = 0;
+    machine_->rzx_ran_out = false;
+    // the frame after's fetches (for the interrupt just after an EI; see SpectrumBase::rzx_boundary)
+    machine_->rzx_next_fetches = 0xFFFFFFFF;
+    for (auto seg = r.segment, fr = r.frame + 1; seg < r.file.segments.size(); ++seg, fr = 0) {
+      if (fr < r.file.segments[seg].frames.size()) {
+        if (seg == r.segment || !r.snapshots[seg]) {
+          machine_->rzx_next_fetches = r.file.segments[seg].frames[fr].fetches;
+        }
+        break;
+      }
+    }
+    return true;
+  }
+
+  void rzx_played_frame() {
+    auto& r = *rzx_;
+    // SPIN 0.5 stored a port read made just after a frame's interrupt boundary in that frame: one
+    // value left over, interrupts on, is the next frame's first (as Fuse plays these files)
+    if (r.spin05 && !machine_->rzx_ran_out && machine_->rzx_in.size() - machine_->rzx_in_pos == 1 &&
+        machine_->cpu().IFF1()) {
+      machine_->rzx_carry = true;
+      machine_->rzx_carry_value = machine_->rzx_in.back();
+    }
+    ++r.frame;
+    ++r.played;
+    if (machine_->rzx_ran_out) {
+      r.out_of_step = true;
+      rzx_stop("RZX playback is out of step at frame " + std::to_string(r.played) + ": stopped");
+    }
+  }
+
+  void rzx_sync_state(StateArchive& ar) {
+    ar.section("rzx", 1, [&] {
+      std::uint64_t hash = rzx_ ? rzx_->hash : 0;
+      std::uint32_t segment = rzx_ ? rzx_->segment : 0, frame = rzx_ ? rzx_->frame : 0;
+      std::uint64_t played = rzx_ ? rzx_->played : 0;
+      bool out_of_step = rzx_ && rzx_->out_of_step;
+      ar.sync("hash", hash);
+      ar.sync("segment", segment);
+      ar.sync("frame", frame);
+      ar.sync("played", played);
+      ar.sync("out_of_step", out_of_step);
+      if (ar.is_reading()) {
+        if (hash != 0 && (!rzx_ || rzx_->hash != hash)) {
+          throw StateError("this state is playing an RZX recording that is not loaded");
+        }
+        if (rzx_) {
+          rzx_->segment = segment;
+          rzx_->frame = frame;
+          rzx_->played = played;
+          rzx_->out_of_step = out_of_step;
+        }
+      }
+    });
+  }
+
+  // A savestate loaded while recording: the frames after it go (and the segments begun after it);
+  // if the recording's start goes too, it starts again from a snapshot taken now.
+  void rzx_rewind_recording() {
+    auto& r = *rec_;
+    const auto at = counters_.frame;
+    while (!r.marks.empty() && r.marks.back().frame > at) {
+      r.marks.pop_back();
+    }
+    machine_->rzx_rec_count = 0;
+    machine_->rzx_rec_splits = 0;
+    if (r.marks.empty()) {
+      // before the recording began: it begins again, from a snapshot taken now
+      r = {};
+      r.file.creator = "Vitrine";
+      r.file.creator_minor = 1;
+      r.awaiting_snapshot = true;
+      machine_->start_rzx_recording();
+      return;
+    }
+    const auto& m = r.marks.back();
+    r.file.segments.resize(m.segments);
+    r.file.segments.back().frames.resize(m.frames);
+    r.file.inputs.resize(m.inputs);
+    r.pending_start = m.pending_start;
+    r.awaiting_snapshot = false;
+    // the machine goes on with the frame under way (its fetches are in the state)
+    machine_->rzx_rec_started = true;
+    machine_->rzx_split_pending = true;  // (a frame ended as the state's did)
+    machine_->rzx_late_pending = false;
+    machine_->capture_pending_ = false;
+    machine_->capture_anywhere_ = false;
+  }
 
   std::vector<std::unique_ptr<MemoryDomain>> owned_;
   std::vector<MemoryDomain*> domain_ptrs_;

@@ -68,9 +68,14 @@ public:
   // One CPU cycle (or more, after contention): renders, then advances the interrupt and frame end.
   void cycle_clock(std::int64_t total_cycles);
   void render_screen(int to_cycle);
+  // An RZX frame's end: the interrupt where the recording had it, not where this ULA would raise
+  // it (it raises none of its own while a recording plays; see SpectrumBase::RzxMode). It is offered
+  // at this one instruction boundary only, as RZX players do: taken there or lost. The rest of the
+  // picture is drawn first.
+  void force_frame_end();
   void read_floating_bus(int tstate, int& result, std::uint16_t port) const;
   [[nodiscard]] int contention_value(int tstate) const {
-    if (tstate >= frame_cycle_length) {
+    while (tstate >= frame_cycle_length) {  // (an RZX frame can run past the ULA's)
       tstate -= frame_cycle_length;
     }
     if (tstate < 0) {

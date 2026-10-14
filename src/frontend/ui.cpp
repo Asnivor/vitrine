@@ -60,6 +60,11 @@ struct OskKey {
   bool word = false;  // its main legend is a word (CAPS SHIFT), not a character
 };
 
+struct CoreMenuEntry {
+  Rml::String id, label;
+  bool separator = false;
+};
+
 struct BezelTextView {
   Rml::String text, left, top, width, size, color, style;
 };
@@ -143,6 +148,12 @@ struct Ui::Impl {
   Uint64 menu_button_until = 0;
   bool movie_active = false;
   bool video_active = false;
+  bool bar_visible = false;  // the menu bar is showing (the HUD's badge goes below it)
+  bool movie_badge_wide = false;  // the badge carries a sentence, not a counter
+  Rml::String core_menu_title;
+  std::vector<CoreMenuEntry> core_menu_items;
+  std::vector<Ui::CoreMenuItem> core_menu_source;
+  std::function<void(const std::string&)> core_menu_click;
   Rml::String movie_badge;
   Rml::String drive_light;
   std::vector<OskRow> osk_rows;
@@ -312,6 +323,14 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("system", &s.running_system);
     ctor.Bind("movie_active", &s.movie_active);
     ctor.Bind("video_active", &s.video_active);
+    if (auto item = ctor.RegisterStruct<CoreMenuEntry>()) {
+      item.RegisterMember("id", &CoreMenuEntry::id);
+      item.RegisterMember("label", &CoreMenuEntry::label);
+      item.RegisterMember("separator", &CoreMenuEntry::separator);
+    }
+    ctor.RegisterArray<std::vector<CoreMenuEntry>>();
+    ctor.Bind("core_menu_title", &s.core_menu_title);
+    ctor.Bind("core_menu_items", &s.core_menu_items);
     ctor.Bind("dropdown", &s.dropdown);
     ctor.Bind("paused", &s.paused);
     ctor.Bind("anchor", &s.anchor);
@@ -347,6 +366,11 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.BindEventCallback("resume", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.resume(); });
     ctor.BindEventCallback("pause", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.open_menu(); });
     bind("debug", nullptr, [&s] { s.callbacks.toggle_debug(); });
+    ctor.BindEventCallback("core_item", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      if (!args.empty() && s.core_menu_click) {
+        s.core_menu_click(args[0].Get<Rml::String>());
+      }
+    });
     bind("record_video", nullptr, [&s] { s.callbacks.record_video(); });
     bind("stop_video", nullptr, [&s] { s.callbacks.stop_video(); });
     bind("media", "media", [&s] { s.callbacks.open_media(); });
@@ -411,6 +435,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       }
     });
     ctor.Bind("movie_badge", &s.movie_badge);
+    ctor.Bind("bar_visible", &s.bar_visible);
+    ctor.Bind("movie_badge_wide", &s.movie_badge_wide);
     ctor.Bind("drive_light", &s.drive_light);
     if (auto legend = ctor.RegisterStruct<OskLegend>()) {
       legend.RegisterMember("place", &OskLegend::place);
@@ -593,6 +619,10 @@ void Ui::update() {
   if (s.tape_disk->is_open()) {
     s.tape_disk->raise();  // a window over the panels
   }
+  if (const bool bar = s.menubar != nullptr && s.menubar->IsVisible(); bar != s.bar_visible) {
+    s.bar_visible = bar;
+    s.hud_model.DirtyVariable("bar_visible");
+  }
   // The menu bar stays in front of the screens it opens, which drop down from their item.
   if (s.menubar != nullptr && s.menubar->IsVisible()) {
     s.menubar->PullToFront();
@@ -651,6 +681,33 @@ TapeDiskTool& Ui::tape_disk_tool() { return *impl_->tape_disk; }
 
 bool Ui::sub_screen_open() const {
   return impl_->settings->is_open() || impl_->states->is_open() || impl_->media->is_open();
+}
+
+void Ui::set_core_menu(const std::string& title, const std::vector<CoreMenuItem>& items) {
+  auto& s = *impl_;
+  const bool same = s.core_menu_title == title && s.core_menu_source.size() == items.size() &&
+                    std::equal(items.begin(), items.end(), s.core_menu_source.begin(), [](const auto& a, const auto& b) {
+                      return a.id == b.id && a.label == b.label;
+                    });
+  if (same) {
+    return;
+  }
+  s.core_menu_source = items;
+  s.core_menu_title = items.empty() ? Rml::String() : Rml::String(title);
+  s.core_menu_items.clear();
+  for (const auto& i : items) {
+    s.core_menu_items.push_back({i.id, i.label, i.id.empty()});
+  }
+  s.overlay_model.DirtyVariable("core_menu_title");
+  s.overlay_model.DirtyVariable("core_menu_items");
+}
+
+void Ui::on_core_menu(std::function<void(const std::string& id)> click) { impl_->core_menu_click = std::move(click); }
+
+void Ui::open_dropdown(const std::string& name) {
+  auto& s = *impl_;
+  s.dropdown = name;
+  s.overlay_model.DirtyVariable("dropdown");
 }
 
 void Ui::set_movie_active(bool active) {
@@ -1003,13 +1060,15 @@ void Ui::set_drive_light(const std::string& label) {
   }
 }
 
-void Ui::set_movie_badge(const std::string& text, bool recording) {
+void Ui::set_movie_badge(const std::string& text, bool recording, bool wide) {
   auto& s = *impl_;
-  if (s.movie_badge != text || s.movie_recording != recording) {
+  if (s.movie_badge != text || s.movie_recording != recording || s.movie_badge_wide != wide) {
     s.movie_badge = text;
     s.movie_recording = recording;
+    s.movie_badge_wide = wide;
     s.hud_model.DirtyVariable("movie_badge");
     s.hud_model.DirtyVariable("movie_recording");
+    s.hud_model.DirtyVariable("movie_badge_wide");
   }
 }
 

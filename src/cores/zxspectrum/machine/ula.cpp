@@ -257,7 +257,8 @@ void Ula::cycle_clock(std::int64_t total_cycles) {
         cpu.FlagI = false;
         interrupt_raised_ = false;
       }
-    } else if (ula_cycle_counter == frame_cycle_length + interrupt_start_time) {
+    } else if (ula_cycle_counter == frame_cycle_length + interrupt_start_time &&
+               machine_.rzx_mode != SpectrumBase::RzxMode::Playing) {
       interrupt_raised_ = true;
       cpu.FlagI = true;
       frame_end = true;
@@ -265,6 +266,14 @@ void Ula::cycle_clock(std::int64_t total_cycles) {
       calc_flash_counter();
     }
   }
+}
+
+void Ula::force_frame_end() {
+  render_screen(frame_cycle_length);
+  machine_.cpu().FlagI = true;  // (lowered as the next frame starts)
+  frame_end = true;
+  ula_cycle_counter = interrupt_start_time;
+  calc_flash_counter();
 }
 
 void Ula::process_ink_paper(std::uint8_t attr) {

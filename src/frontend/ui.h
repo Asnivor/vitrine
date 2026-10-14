@@ -116,7 +116,8 @@ public:
   [[nodiscard]] TapeDiskTool& tape_disk_tool();
   // Movie items in the pause menu, and the REC / PLAY badge in the HUD (empty text hides it).
   void set_movie_active(bool active);
-  void set_movie_badge(const std::string& text, bool recording);
+  // wide: a sentence rather than a counter
+  void set_movie_badge(const std::string& text, bool recording, bool wide = false);
   // The video-recording items in the pause menu.
   void set_video_active(bool active);
   // True while a screen over the pause menu (settings, states) is open.
@@ -157,6 +158,16 @@ public:
   void set_keyboard(const std::vector<emu::KeyboardRow>& rows, const emu::KeyboardStyle& style = {});
   void set_keyboard_down(const std::function<bool(const std::string& control)>& down);
   void on_keyboard_click(std::function<void(const std::string& control)> click);
+  // The running core's own menu, opened from the system's name at the left of the menu bar: what
+  // only this system has (its RZX recordings, say). No items: no menu. A click gives the item's id.
+  struct CoreMenuItem {
+    std::string id;     // empty: a separator
+    std::string label;
+  };
+  void set_core_menu(const std::string& title, const std::vector<CoreMenuItem>& items);
+  void on_core_menu(std::function<void(const std::string& id)> click);
+  // Opens a menu bar dropdown ("machine", "states", "movie", "video", "core"), as a click on it would.
+  void open_dropdown(const std::string& name);
   // Where it sits ("right", "left", "bottom", "floating") and how much it is scaled to fit there.
   // `offset_px`: how far in from its edge (beside a panel docked on the same side).
   void set_keyboard_placement(const std::string& side, float scale, float offset_px = 0);

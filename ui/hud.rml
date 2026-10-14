@@ -16,7 +16,7 @@
   <div class="status" data-class-visible="status != ''">{{ status }}</div>
   <div class="notice" data-class-visible="notice_visible">{{ notice }}</div>
   <div class="info" data-if="info != ''">{{ info }}</div>
-  <div class="movie-badge" data-if="movie_badge != ''" data-class-recording="movie_recording">{{ movie_badge }}</div>
+  <div class="movie-badge" data-if="movie_badge != ''" data-class-recording="movie_recording" data-class-below-bar="bar_visible" data-class-wide="movie_badge_wide">{{ movie_badge }}</div>
   <div class="input-display" data-if="input_text != ''">{{ input_text }}</div>
   <!-- The drive widgets (datacorder, disk, light) sit bottom right, out of the on-screen keyboard's
        way: bottom left when it is on the right, top right when it is along the bottom. -->

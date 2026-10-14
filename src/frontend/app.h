@@ -136,6 +136,13 @@ private:
   void save_tape_disk(bool insert);
   void capture_tape_disk();
   void capture_tape_disk_loading();
+  // The running core's own menu (Ui::set_core_menu): its input recordings (RZX) and tools.
+  void update_core_menu();
+  void core_menu(const std::string& id);
+  // An RZX recording played from its start, on the model it was made on, paused first with a notice
+  // (so a video or a movie can be started before it runs).
+  void play_input_recording(const std::filesystem::path& path);
+  void finish_input_recording();
   void adopt_tape_disk_capture(const std::vector<std::uint8_t>& snapshot, int tape_block,
                                std::vector<std::uint8_t> core_screen);
   void update_tape_disk_capture();

@@ -29,6 +29,7 @@ enum class ServiceId : std::uint32_t {
   DriveActivity = 10,
   DiskInfo = 11,
   SnapshotExport = 12,
+  InputRecording = 13,
 };
 
 // ---- Memory domains ---------------------------------------------------------------------------
@@ -251,6 +252,49 @@ public:
   [[nodiscard]] virtual std::vector<std::uint8_t> tape_loading_screen() const { return {}; }
   [[nodiscard]] virtual bool load_capture_armed() const { return false; }
   [[nodiscard]] virtual std::optional<LoadCapture> take_load_capture() { return std::nullopt; }
+};
+
+// The system's own input-recording format, which its other emulators play and make too (the ZX
+// Spectrum's RZX): a snapshot, then for each frame what the machine read from its ports and when its
+// interrupt came. Playing one is a medium - the MediaBay's slot recording_slot() takes it and it
+// starts at once - so movies and savestates record it like any other. Played, the machine ignores
+// the controller. Recording is the host's to drive: start it, collect each frame after it has run
+// (the core keeps only the frame just run, so run_frame allocates nothing), then finish to get the
+// file. A savestate loaded while recording winds the recording back to the state's frame.
+class InputRecording {
+public:
+  static constexpr ServiceId kId = ServiceId::InputRecording;
+  virtual ~InputRecording() = default;
+
+  [[nodiscard]] virtual std::string recording_format() const = 0;     // "RZX"
+  [[nodiscard]] virtual std::string recording_extension() const = 0;  // "rzx"
+  [[nodiscard]] virtual std::size_t recording_slot() const = 0;
+
+  struct Playback {
+    bool loaded = false;    // a recording is in its slot
+    bool playing = false;   // and still playing (false once it ends or is stopped)
+    std::uint64_t frame = 0;   // frames played
+    std::uint64_t frames = 0;  // frames in the recording
+    bool out_of_step = false;  // the machine read more ports than recorded: playback stopped there
+    std::string creator;       // the emulator that recorded it
+  };
+  [[nodiscard]] virtual Playback playback() const = 0;
+  // Stops playing where it is: the machine carries on from there, played live.
+  virtual void stop_playback() = 0;
+
+  // Starts recording from a snapshot taken at the next instruction. False if it can't (a recording
+  // is playing).
+  virtual bool start_recording() = 0;
+  [[nodiscard]] virtual bool recording() const = 0;
+  [[nodiscard]] virtual std::uint64_t recorded_frames() const = 0;
+  // After each frame run while recording.
+  virtual void collect_recorded_frame() = 0;
+  // Ends the recording: the file, or an error message (nothing was recorded, a frame overflowed).
+  struct Finished {
+    std::vector<std::uint8_t> file;
+    std::string error;
+  };
+  virtual Finished finish_recording() = 0;
 };
 
 // ---- On-screen keyboard ----------------------------------------------------------------------

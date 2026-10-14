@@ -105,6 +105,16 @@ public:
   void arm_load_capture();
   [[nodiscard]] std::optional<int> take_load_capture(const std::string& path);
 
+  // The system's own input recordings (emu::InputRecording: the Spectrum's RZX). Playing one is
+  // inserting it in its media slot (rzx_play). Throws ApiError if the core has none.
+  void rzx_play(const std::filesystem::path& path);
+  [[nodiscard]] emu::InputRecording::Playback rzx_playback() const;
+  void rzx_stop_playback();
+  void rzx_record();
+  [[nodiscard]] bool rzx_recording() const;
+  // Ends the recording and writes it to `path`; returns its frames.
+  std::uint64_t rzx_finish(const std::string& path);
+
 private:
   [[nodiscard]] emu::MemoryDomain& domain(const std::string& name) const;
 

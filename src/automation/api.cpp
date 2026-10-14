@@ -234,6 +234,45 @@ void Api::arm_load_capture() {
   exporter->arm_load_capture(true);
 }
 
+namespace {
+emu::InputRecording& input_recording(host::Session& session) {
+  auto* rec = session.core().service<emu::InputRecording>();
+  if (rec == nullptr) {
+    throw ApiError("this core has no input recordings (RZX)");
+  }
+  return *rec;
+}
+} // namespace
+
+void Api::rzx_play(const std::filesystem::path& path) { insert_media(input_recording(*session_).recording_slot(), path); }
+
+emu::InputRecording::Playback Api::rzx_playback() const { return input_recording(*session_).playback(); }
+
+void Api::rzx_stop_playback() { input_recording(*session_).stop_playback(); }
+
+void Api::rzx_record() {
+  if (!input_recording(*session_).start_recording()) {
+    throw ApiError("can't record while a recording plays");
+  }
+}
+
+bool Api::rzx_recording() const { return input_recording(*session_).recording(); }
+
+std::uint64_t Api::rzx_finish(const std::string& path) {
+  auto& rec = input_recording(*session_);
+  const auto frames = rec.recorded_frames();
+  auto done = rec.finish_recording();
+  if (!done.error.empty()) {
+    throw ApiError("the recording failed: " + done.error);
+  }
+  std::ofstream out(std::filesystem::path(std::u8string(path.begin(), path.end())), std::ios::binary);
+  out.write(reinterpret_cast<const char*>(done.file.data()), static_cast<std::streamsize>(done.file.size()));
+  if (!out) {
+    throw ApiError("could not write " + path);
+  }
+  return frames;
+}
+
 std::optional<int> Api::take_load_capture(const std::string& path) {
   auto* exporter = session_->core().service<emu::SnapshotExport>();
   if (exporter == nullptr) {
