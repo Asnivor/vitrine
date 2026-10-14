@@ -106,11 +106,14 @@ private:
                 const Rect& r);
   void ensure_picture(int w, int h);
   void ensure_blur_targets(std::uint32_t w, std::uint32_t h);
+  void ensure_glow_targets();
+  void make_glow(SDL_GPUCommandBuffer* cmd);
   void pass(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, bool clear, SDL_GPUGraphicsPipeline* pipeline,
             SDL_GPUTexture* source, const QuadUniforms& quad, const FragmentUniforms& params, const Rect* viewport,
             std::uint32_t target_w, std::uint32_t target_h);
   void release_picture();
   void release_blur();
+  void release_glow();
 
   SDL_GPUDevice* device_;
   SDL_GPUSampler* sampler_ = nullptr;
@@ -143,6 +146,14 @@ private:
   SDL_GPUTexture* blur_a_ = nullptr;
   SDL_GPUTexture* blur_b_ = nullptr;
   std::uint32_t blur_w_ = 0, blur_h_ = 0;
+
+  // The picture's light on the case's surround (bezel.frag.hlsl): the picture halved a few times
+  // (each halving a 2x2 average), then blurred, so it is a soft wash of its colours, not its detail.
+  static constexpr int kGlowLevels = 3;
+  SDL_GPUTexture* glow_[kGlowLevels] = {};
+  SDL_GPUTexture* glow_spare_ = nullptr;  // the blur's other half, the smallest level's size
+  std::uint32_t glow_w_[kGlowLevels] = {}, glow_h_[kGlowLevels] = {};
+  bool has_glow_ = false;
 };
 
 } // namespace vitrine::frontend

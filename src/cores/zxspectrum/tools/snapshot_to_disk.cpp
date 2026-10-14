@@ -89,12 +89,12 @@ Layout lay_out(const Snapshot& s, int last_size) {
                       "moment.");
     return l;
   }
-  if (s.sp < 0x4000 + kBelowSp) {
+  if (stack_top(s.sp) < 0x4000 + kBelowSp) {
     l.notes.push_back("The game's stack is in ROM: not a snapshot that can be resumed.");
     return l;
   }
   // the tail, and what it pops, below the game's SP: memory there is free by the Z80's own rules
-  l.tail = s.sp - kBelowSp;
+  l.tail = stack_top(s.sp) - kBelowSp;
   const std::array<int, kBelowSp> tail{
       0xED, 0xB0,                                     // LDIR (wipes T)
       0x01, 0xFD, 0x7F, 0x3E, l.p7ffd, 0xED, 0x79,    // LD BC,&7FFD : LD A,7ffd : OUT (C),A
@@ -200,7 +200,7 @@ std::vector<std::uint8_t> assemble_last(const Snapshot& s, const Layout& l, int 
   a.b({0x06, 0x3F, 0x7E, 0xED, 0x79, 0x23, 0x1D}).jr(0x20, "send");  // LD B,&3F : LD A,(HL) : OUT : INC HL : DEC E
   a.ld_hl(l.loader).fdc_read("t");
   a.ld_bc(0x1FFD).ld_a(l.p1ffd).out_c_a();  // (&7FFD last, in the tail: T may be at &C000)
-  a.ld_sp(s.sp - 10);
+  a.ld_sp(static_cast<std::uint16_t>(stack_top(s.sp) - 10));
   a.ld_hl(origin).ld_de(origin + 1).ld_bc(size - 1).ld_a(l.last_fill).b({0x77}).jp(l.tail);
   a.label("cmd").b({0x46, 0x00, cylinder, 0x00, id, 0x02, id + 1, 0x2A, 0xFF});  // READ DATA, L's two sectors
   return a.finish();

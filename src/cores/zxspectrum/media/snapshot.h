@@ -32,6 +32,13 @@ struct Snapshot {
   std::optional<std::uint8_t> port_1ffd;
   std::optional<std::array<std::uint8_t, 16>> ay_registers;
   std::uint8_t ay_selected = 0;
+  // ULAplus (SZX's PLTT block): the 64 palette entries, the selected register, the palette on or not
+  struct Ulaplus {
+    std::array<std::uint8_t, 64> palette{};
+    std::uint8_t reg = 0;
+    bool on = false;
+  };
+  std::optional<Ulaplus> ulaplus;
 
   [[nodiscard]] bool is_128() const { return machine != Machine::K48; }
 };
@@ -47,7 +54,8 @@ public:
 [[nodiscard]] Snapshot read_szx(std::span<const std::uint8_t> data);
 
 // A .z80 (version 3, pages uncompressed): what every emulator reads. A 48K snapshot's missing banks
-// are written as zeros.
+// are written as zeros. It can't hold a ULAplus palette: write_szx can.
+[[nodiscard]] std::vector<std::uint8_t> write_szx(const Snapshot& snapshot);
 [[nodiscard]] std::vector<std::uint8_t> write_z80(const Snapshot& snapshot);
 
 } // namespace vitrine::cores::zx

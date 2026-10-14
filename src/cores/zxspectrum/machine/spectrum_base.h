@@ -57,6 +57,7 @@ struct MachineConfig {
   bool auto_load_tape = true;
   bool pentagon_525_drive = false;
   bool plus3_35_drive = false;  // the +3's drive A is a 3.5" 80-track double-sided drive
+  bool ulaplus = false;         // a ULAplus: the 64-colour palette (Ula::ulaplus_*)
   emu::MessageSink message;  // on-screen notices; may be empty
 };
 
@@ -303,9 +304,18 @@ inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) {
   if (m->rzx_mode != SpectrumBase::RzxMode::Off) [[unlikely]] {
     return m->rzx_read_port(a);
   }
+  if (m->ula().ulaplus && (a == Ula::kUlaplusRegister || a == Ula::kUlaplusData)) [[unlikely]] {
+    return m->ula().ulaplus_read(a);
+  }
   return m->read_port(a);
 }
-inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) { m->write_port(a, v); }
+inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) {
+  if (m->ula().ulaplus && (a == Ula::kUlaplusRegister || a == Ula::kUlaplusData)) [[unlikely]] {
+    m->ula().ulaplus_write(a, v);
+    return;
+  }
+  m->write_port(a, v);
+}
 inline std::uint8_t CpuLink::FetchDB() { return m->push_bus(); }
 inline void CpuLink::OnInstructionEnd() {
   if (m->rzx_mode != SpectrumBase::RzxMode::Off) [[unlikely]] {

@@ -24,6 +24,8 @@ constexpr std::uint32_t kBlurDownscale = 4;  // blur at a quarter of the window 
 constexpr int kBlurIterations = 2;
 constexpr float kBlurSpread = 1.6f;
 constexpr float kFrostedDim = 0.55f;  // brightness of the frosted backdrop
+constexpr int kGlowBlurIterations = 2;
+constexpr float kGlowBlurSpread = 1.5f;
 
 // The window area a case is fitted into: with the whole case, a small margin all round so it stands
 // clear of the edges; with the picture first, all of it (the case may run off the edges anyway).
@@ -150,6 +152,7 @@ Presenter::Presenter(SDL_GPUDevice* device, SDL_Window* window) : device_(device
 Presenter::~Presenter() {
   release_picture();
   release_blur();
+  release_glow();
   for (SDL_GPUGraphicsPipeline* p :
        {sharp_to_swapchain_, sharp_to_offscreen_, blur_to_offscreen_, crt_to_swapchain_, bezel_to_swapchain_}) {
     if (p != nullptr) {
@@ -213,6 +216,20 @@ void Presenter::release_blur() {
   blur_w_ = blur_h_ = 0;
 }
 
+void Presenter::release_glow() {
+  for (SDL_GPUTexture*& t : glow_) {
+    if (t != nullptr) {
+      SDL_ReleaseGPUTexture(device_, t);
+      t = nullptr;
+    }
+  }
+  if (glow_spare_ != nullptr) {
+    SDL_ReleaseGPUTexture(device_, glow_spare_);
+    glow_spare_ = nullptr;
+  }
+  has_glow_ = false;
+}
+
 void Presenter::ensure_picture(int w, int h) {
   if (picture_ != nullptr && w == tex_w_ && h == tex_h_) {
     return;
@@ -244,6 +261,59 @@ void Presenter::ensure_blur_targets(std::uint32_t w, std::uint32_t h) {
   blur_b_ = create_texture(device_, bw, bh, kOffscreenFormat, usage);
   blur_w_ = bw;
   blur_h_ = bh;
+}
+
+void Presenter::ensure_glow_targets() {
+  auto w = static_cast<std::uint32_t>(tex_w_);
+  auto h = static_cast<std::uint32_t>(tex_h_);
+  std::uint32_t sizes[kGlowLevels][2];
+  for (auto& size : sizes) {
+    w = std::max<std::uint32_t>(w / 2, 1);
+    h = std::max<std::uint32_t>(h / 2, 1);
+    size[0] = w, size[1] = h;
+  }
+  if (glow_[0] != nullptr && glow_w_[0] == sizes[0][0] && glow_h_[0] == sizes[0][1]) {
+    return;
+  }
+  release_glow();
+  const auto usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
+  for (int i = 0; i < kGlowLevels; ++i) {
+    glow_[i] = create_texture(device_, sizes[i][0], sizes[i][1], kOffscreenFormat, usage);
+    glow_w_[i] = sizes[i][0];
+    glow_h_[i] = sizes[i][1];
+  }
+  glow_spare_ = create_texture(device_, w, h, kOffscreenFormat, usage);
+}
+
+// The picture halved kGlowLevels times, then blurred: what its light looks like on the surround.
+void Presenter::make_glow(SDL_GPUCommandBuffer* cmd) {
+  ensure_glow_targets();
+  QuadUniforms quad{};
+  quad.uv[0] = 0, quad.uv[1] = 0, quad.uv[2] = 1, quad.uv[3] = 1;
+  SDL_GPUTexture* source = picture_;
+  auto source_w = static_cast<float>(tex_w_);
+  auto source_h = static_cast<float>(tex_h_);
+  for (int i = 0; i < kGlowLevels; ++i) {
+    const Rect full{0, 0, static_cast<int>(glow_w_[i]), static_cast<int>(glow_h_[i])};
+    to_ndc(full, glow_w_[i], glow_h_[i], quad.rect);
+    // a scale of 1 makes sharp-bilinear plain bilinear; each output pixel's centre falls between
+    // four source texels, so it is their average
+    const FragmentUniforms halve{{source_w, source_h}, {1, 1}, {1, 1, 1, 1}};
+    pass(cmd, glow_[i], true, sharp_to_offscreen_, source, quad, halve, nullptr, glow_w_[i], glow_h_[i]);
+    source = glow_[i];
+    source_w = static_cast<float>(glow_w_[i]);
+    source_h = static_cast<float>(glow_h_[i]);
+  }
+  constexpr int last = kGlowLevels - 1;
+  for (int i = 0; i < kGlowBlurIterations; ++i) {
+    const FragmentUniforms horizontal{{kGlowBlurSpread / source_w, 0}, {0, 0}, {1, 1, 1, 1}};
+    pass(cmd, glow_spare_, true, blur_to_offscreen_, glow_[last], quad, horizontal, nullptr, glow_w_[last],
+         glow_h_[last]);
+    const FragmentUniforms vertical{{0, kGlowBlurSpread / source_h}, {0, 0}, {1, 1, 1, 1}};
+    pass(cmd, glow_[last], true, blur_to_offscreen_, glow_spare_, quad, vertical, nullptr, glow_w_[last],
+         glow_h_[last]);
+  }
+  has_glow_ = true;
 }
 
 void Presenter::upload(SDL_GPUCommandBuffer* cmd, const emu::VideoView& video) {
@@ -279,6 +349,7 @@ void Presenter::upload(SDL_GPUCommandBuffer* cmd, const emu::VideoView& video) {
   virtual_w_ = video.virtual_width;
   virtual_h_ = video.virtual_height;
   has_frame_ = true;
+  make_glow(cmd);
 }
 
 void Presenter::show_image(std::vector<std::uint32_t> pixels, int width, int height, int virtual_width,
@@ -507,7 +578,7 @@ void Presenter::draw_bezel(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, st
   SDL_BindGPUGraphicsPipeline(rp, bezel_to_swapchain_);
   const SDL_GPUViewport vp{0, 0, static_cast<float>(target_w), static_cast<float>(target_h), 0, 1};
   SDL_SetGPUViewport(rp, &vp);
-  const SDL_GPUTextureSamplerBinding binding{picture_, sampler_};
+  const SDL_GPUTextureSamplerBinding binding{has_glow_ ? glow_[kGlowLevels - 1] : picture_, sampler_};
   SDL_BindGPUFragmentSamplers(rp, 0, &binding, 1);
   SDL_PushGPUVertexUniformData(cmd, 0, &quad, sizeof(quad));
   SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof(u));

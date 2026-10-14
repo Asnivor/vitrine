@@ -61,6 +61,7 @@ struct SettingsScreen::Impl {
   std::vector<BindingPage> binding_pages;
 
   // view state
+  Rml::String title = "Settings";
   Rml::Vector<TabView> tabs;
   int current = 0;
   bool is_binding_tab = false;
@@ -90,6 +91,9 @@ struct SettingsScreen::Impl {
       note = page->note;
       restart_visible = page->apply_on_restart && dirty[static_cast<std::size_t>(current)];
       for (const auto& field : page->values.schema().fields()) {
+        if (!page->fields.empty() && std::find(page->fields.begin(), page->fields.end(), field.key) == page->fields.end()) {
+          continue;
+        }
         RowView row;
         row.key = field.key;
         row.label = field.label;
@@ -139,9 +143,8 @@ struct SettingsScreen::Impl {
     }
     if (page->apply_on_restart) {
       dirty[static_cast<std::size_t>(current)] = true;
-    } else {
-      callbacks.changed(page->id, page->values);
     }
+    callbacks.changed(page->id, page->values);
     rebuild();
   }
 };
@@ -184,6 +187,7 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
   }
   ctor.RegisterArray<Rml::Vector<TabView>>();
 
+  ctor.Bind("title", &s.title);
   ctor.Bind("tabs", &s.tabs);
   ctor.Bind("current", &s.current);
   ctor.Bind("is_binding_tab", &s.is_binding_tab);
@@ -261,11 +265,16 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
 
 SettingsScreen::~SettingsScreen() = default;
 
-void SettingsScreen::open(std::vector<SettingsPage> pages, std::vector<BindingPage> binding_pages) {
+void SettingsScreen::open(std::vector<SettingsPage> pages, std::vector<BindingPage> binding_pages,
+                          const std::string& title) {
   auto& s = *impl_;
+  s.title = title;
   s.pages = std::move(pages);
   s.binding_pages = std::move(binding_pages);
   s.dirty.assign(s.pages.size(), false);
+  for (std::size_t i = 0; i < s.pages.size(); ++i) {
+    s.dirty[i] = s.pages[i].apply_on_restart && s.pages[i].pending;
+  }
   s.tabs.clear();
   for (const auto& p : s.pages) {
     s.tabs.push_back({p.title});

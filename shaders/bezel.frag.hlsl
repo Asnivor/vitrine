@@ -10,7 +10,7 @@
 //   - the tube: dark glass at its corners, a faint reflection across it;
 //   - the details: plates, panels, buttons, sockets, knobs, grooves, stripes and a lamp.
 
-Texture2D<float4> picture : register(t0, space2);
+Texture2D<float4> glow : register(t0, space2);  // the picture, small and blurred (Presenter::make_glow)
 SamplerState linear_sampler : register(s0, space2);
 
 #define MAX_SHAPES 24
@@ -39,19 +39,21 @@ float cover(float d) { return saturate(0.5 - d); }  // coverage of a pixel at si
 // A cheap hash for the plastic's grain.
 float grain(float2 p) { return frac(sin(dot(floor(p), float2(12.9898, 78.233))) * 43758.5453) - 0.5; }
 
-// The picture's light at the screen's edge nearest p, softened over a few taps.
+// The picture's light near the screen's edge nearest p: a little way in from the edge, and spread
+// along it, over an already blurred copy, so stripes and detail become a soft wash of colour.
 float3 screen_light(float2 p) {
   const float2 lo = screen.xy;
   const float2 hi = screen.xy + screen.zw;
   const float2 q = clamp(p, lo, hi);
-  const float2 uv = (q - lo) / screen.zw;
-  const float2 step = 0.04 * float2(1.0, screen.z / screen.w);
-  float3 sum = picture.Sample(linear_sampler, saturate(uv)).rgb;
-  sum += picture.Sample(linear_sampler, saturate(uv + float2(step.x, 0))).rgb;
-  sum += picture.Sample(linear_sampler, saturate(uv - float2(step.x, 0))).rgb;
-  sum += picture.Sample(linear_sampler, saturate(uv + float2(0, step.y))).rgb;
-  sum += picture.Sample(linear_sampler, saturate(uv - float2(0, step.y))).rgb;
-  return sum / 5.0;
+  const float2 uv = lerp((q - lo) / screen.zw, float2(0.5, 0.5), 0.08);
+  const float2 spread = float2(0.12, 0.12 * screen.z / screen.w);
+  float3 sum = float3(0, 0, 0);
+  [unroll] for (int y = -1; y <= 1; ++y) {
+    [unroll] for (int x = -1; x <= 1; ++x) {
+      sum += glow.Sample(linear_sampler, saturate(uv + float2(x, y) * spread)).rgb;
+    }
+  }
+  return sum / 9.0;
 }
 
 float4 main(float2 texcoord : TEXCOORD0) : SV_Target0 {
@@ -82,8 +84,8 @@ float4 main(float2 texcoord : TEXCOORD0) : SV_Target0 {
     const float2 out_dir = normalize(p - clamp(p, tlo + tube_r, thi - tube_r) + 1e-4);
     const float light = 1.0 + 0.45 * out_dir.y;  // top wall shaded, bottom wall lit
     float3 w = walls.rgb * light * (0.72 + 0.28 * wall);
-    const float glow = exp(-max(d_tube, 0.0) / max(scale * 0.02, 1.0));
-    w += screen_light(p) * glow * 0.22;
+    const float falloff = exp(-max(d_tube, 0.0) / max(scale * 0.03, 1.0));
+    w += screen_light(p) * falloff * 0.2;
     // the lip at the surround's outer edge
     w += 0.05 * saturate(1.0 - abs(d_recess) / 1.5) * (out_dir.y < 0 ? 1.0 : 0.3);
     colour = lerp(colour, w, cover(d_recess));

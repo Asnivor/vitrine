@@ -139,6 +139,9 @@ private:
   void capture_tape_disk_loading();
   // The running core's own menu (Ui::set_core_menu): its input recordings (RZX) and tools.
   void update_core_menu();
+  // Machine settings saved but not yet in the running machine (it restarts to apply them).
+  [[nodiscard]] bool sync_settings_pending() const;
+  void restart_machine(bool new_settings);
   void insert_queued_disk(int index);
   void core_menu(const std::string& id);
   // An RZX recording played from its start, on the model it was made on, paused first with a notice
@@ -185,6 +188,8 @@ private:
   bool show_firmware_at_start_ = false;
   [[nodiscard]] std::filesystem::path data_dir(std::string_view key, std::string_view fallback) const;
   void open_settings();
+  // The machine's own settings (its core menu): Machine, Picture & sound, Devices, Controls.
+  void open_core_settings(const std::string& tab = {});
   void process_capture(const host::HostInput& raw);
 
   host::Config config_;
@@ -233,6 +238,7 @@ private:
 
   emu::SettingsValues host_settings_;
   emu::SettingsValues view_settings_;
+  emu::SettingsValues devices_settings_;  // tape, disk, keyboard and artwork options (in the core menu)
   emu::SettingsValues speed_settings_;
   Hotkeys hotkeys_;
   host::HostInput host_state_;  // this loop's physical input, minus keys held for hotkeys

@@ -25,8 +25,10 @@ public:
 
   // One emulated frame: adds the drives' sounds to `frame` (interleaved stereo s16) at `volume`
   // (0 to 1). An empty `frame` keeps up with the drives without making a sound (fast-forward,
-  // rewind), so their steps don't all click at once afterwards.
-  void frame(std::span<std::int16_t> frame, std::span<const emu::DriveActivity::Drive> drives, float volume);
+  // rewind), so their steps don't all click at once afterwards. motor false: the head alone (some
+  // games leave the motor running throughout).
+  void frame(std::span<std::int16_t> frame, std::span<const emu::DriveActivity::Drive> drives, float volume,
+             bool motor = true);
   // A different machine: forget what the drives were doing.
   void reset();
 
@@ -44,6 +46,7 @@ private:
     std::size_t drive = 0;
     bool motor = false;      // the motor loop (stopped when the motor stops)
     float level = 1.0f;      // the motor sits below the head steps
+    bool head = false;       // a head step (the rest are the motor's sounds)
   };
   // A 2nd-order Butterworth high-pass (RBJ cookbook) on the drive sounds alone: the recording is
   // bass heavy, and the machine's own sound is left as it is.

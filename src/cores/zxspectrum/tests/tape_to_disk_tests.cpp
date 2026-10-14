@@ -4,6 +4,7 @@
 #include "cores/registry.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
+#include "emu/services.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
@@ -198,4 +199,60 @@ TEST_CASE("Tape to disk: Rebelstar II, converted, loads on the +3 (local)", "[zx
     }
   }
   CHECK(static_cast<double>(lit) / (v.width * v.height) < 0.5);
+}
+
+TEST_CASE("Tape to disk: a loader's music-while-loading doesn't crash the disk load (local)", "[zx][tape-to-disk][local]") {
+  // All Hallows runs AGD Musicizer (music from an interrupt routine) between its loads, then loads the
+  // game over it. From tape the ROM loads with interrupts off; +3DOS doesn't, so the interrupt ran
+  // into the half-loaded game and the +3 reset. The rewritten loader puts IM 1 back first.
+  const auto path = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/ulaplus/ALLHallowsULA.tap";
+  std::error_code ec;
+  if (!std::filesystem::exists(path, ec)) {
+    SKIP("ALLHallowsULA.tap not in tests/data/local/ulaplus");
+  }
+  std::ifstream in(path, std::ios::binary);
+  const std::vector<std::uint8_t> tape((std::istreambuf_iterator<char>(in)), {});
+  const auto plan = cores::zx::plan_tape_to_disk(tape);
+  REQUIRE(plan.standard);
+  REQUIRE(plan.listing.size() >= 2);
+  CHECK(plan.listing[0].starts_with("0 REM"));
+  const bool guarded = std::ranges::any_of(plan.listing, [](const std::string& l) {
+    return l.find("RANDOMIZE USR VAL \"PEEK23635+256*PEEK23636+5\": LOAD \"HALLOWU\" CODE") != std::string::npos;
+  });
+  CHECK(guarded);
+
+  const auto* f = cores::find_core("zxspectrum");
+  static host::FirmwareManager fw({}, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("machine", "ZXSpectrum128Plus3");
+  host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+  s.insert_media(1, cores::zx::make_tape_disk(plan), "allhallows.dsk");
+  const auto& def = s.controller();
+  auto enter = s.make_input();
+  for (std::size_t b = 0; b < def.buttons().size(); ++b) {
+    if (def.buttons()[b].name == "Key Return") {
+      enter.set_pressed(b, true);
+    }
+  }
+  const auto idle = s.make_input();
+  for (int i = 0; i < 150; ++i) {
+    s.run_frame(idle);
+  }
+  for (int i = 0; i < 4; ++i) {
+    s.run_frame(enter);
+  }
+  for (int i = 0; i < 1800; ++i) {
+    s.run_frame(idle);
+  }
+  // the game's title, running in RAM - not the +3's menu, in ROM
+  const auto regs = s.core().service<emu::Debuggable>()->registers();
+  std::uint64_t pc = 0;
+  for (const auto& r : regs) {
+    if (r.name == "PC") {
+      pc = r.value;
+    }
+  }
+  CHECK(pc >= 0x4000);
 }

@@ -9,7 +9,7 @@
   <div class="scrim" data-event-click="back()"/>
   <div class="sheet dropdown-sheet" id="sheet">
     <div class="sheet-side">
-      <div class="sheet-title">Settings</div>
+      <div class="sheet-title">{{ title }}</div>
       <div class="tab" data-for="tab, i : tabs"
            data-class-selected="i == current"
            data-event-click="tab(i)">{{ tab.title }}</div>

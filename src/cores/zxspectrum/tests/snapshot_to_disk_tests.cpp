@@ -251,3 +251,20 @@ TEST_CASE("Snapshot to disk: a running machine is captured as a .z80", "[zx][sna
   CHECK(again.port_7ffd == snap.port_7ffd);
   CHECK(again.banks == snap.banks);
 }
+
+TEST_CASE("Snapshot to disk: a stack at the top of memory (SP &0000) is resumed", "[zx][snapshot-to-disk]") {
+  // Many games set SP to &0000: the first push writes &FFFF. It was taken for a stack in ROM.
+  auto s = base_snapshot();
+  s.banks[5] = bank();
+  s.banks[2] = bank();
+  s.banks[0] = bank(0xE5);
+  (*s.banks[0])[0] = 1;
+  const auto code = game_code();
+  std::ranges::copy(code, s.banks[2]->begin());
+  s.pc = 0x8000;
+  s.sp = 0x0000;
+  const auto plan = cores::zx::plan_snapshot_disk(s);
+  REQUIRE(plan.possible);
+  auto b = boot(cores::zx::make_snapshot_disk(s));
+  check_registers(b, 0x0000);
+}

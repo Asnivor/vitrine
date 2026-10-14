@@ -1,6 +1,6 @@
 # Vitrine: implementation plan
 
-**Status:** v1.3 (2026-10-14). **Phases 0-7 are complete** on Windows and Linux, and the **ZX Spectrum core** is ported (16K, 48K, 128K, +2, +2A, +3, Pentagon 128; `src/cores/zxspectrum/`). Phase 7 means: the Z80 passes FUSE and Patrik Rak's z80test suite, plus sound, tape and floppy (`src/devices/`). The firmware manager is in, with its launcher page and CLI. Phases 8 (debug tools) and 9 (packaging and CI) are in progress. What the Spectrum has beyond the port is listed under "Progress" in section 16. Next: ULAplus; later, the CPC, when CPCHawk settles.
+**Status:** v1.3 (2026-10-14). **Phases 0-7 are complete** on Windows and Linux, and the **ZX Spectrum core** is ported (16K, 48K, 128K, +2, +2A, +3, Pentagon 128; `src/cores/zxspectrum/`). Phase 7 means: the Z80 passes FUSE and Patrik Rak's z80test suite, plus sound, tape and floppy (`src/devices/`). The firmware manager is in, with its launcher page and CLI. Phases 8 (debug tools) and 9 (packaging and CI) are in progress. What the Spectrum has beyond the port is listed under "Progress" in section 16. Next: the queued items in section 16; later, the CPC, when CPCHawk settles.
 **Scope:** The base application, plus everything a ported core needs. The ZX Spectrum and Amstrad CPC
 cores are *not* ported in this plan. They are still being brought to readiness in AIHawk. This plan
 gets Vitrine ready to receive them.
@@ -836,8 +836,12 @@ come after, once AIHawk's ZX and CPC are ready.
     - the loading screen from the tape;
     - multi-loads that load through the ROM.
   - **RZX** recording and playback, following Fuse's rules, with take-over (docs/rzx.md).
+  - **ULAplus** (docs/ulaplus.md): the 64-colour palette, a sync setting.
   - **Box art and media scans** from ZXInfo; an on-screen keyboard per model, with zoom.
-  - **The core menu:** the system's name at the left of the menu bar opens what only it has.
+  - **The core menu:** the system's name at the left of the menu bar opens what only it has: its
+    recordings and tools, its panels shown or hidden, and its own settings sheet (Machine, Picture &
+    sound, Devices, Controls, Panel keys), each shown only where the machine has the device. The
+    generic Settings keep only what every machine has (View, Speed, Vitrine, Hotkeys); decision 10.
   - **Presentation:**
     - drawn TV and monitor bezels (docs/research/bezels-and-overlays.md);
     - CRT picture styles;
@@ -866,9 +870,13 @@ come after, once AIHawk's ZX and CPC are ready.
   dated Windows release. While the repository is private, it runs on the user's laptop as a
   self-hosted runner; GitHub's own runners wait until it's public.
 - **Next:**
-  - ULAplus (the 64-colour palette) for the Spectrum.
-  - Tape to +3 disk (parked by the user): a smaller multi-load routine (seven games lack room for
-    it); World Class Leader Board's stall at "press 0".
+  - Tape to +3 disk (parked by the user):
+    - a smaller multi-load routine (seven games lack room for it);
+    - World Class Leader Board's stall at "press 0";
+    - "Capture as it loads" is slow, loading at real speed. Run it unthrottled, or headless in a
+      session of its own (the user, 2026-10-14).
+  - Drive sounds: a 3.5" drive set, sourced like the 3" one (the user, 2026-10-14). The motor can
+    already be silenced (Devices › Drive motor sound) for games that leave it running.
   - The CPC, once CPCHawk settles.
 | — | *Then* | **ZX Spectrum port**, then **Amstrad CPC port**, each with a differential harness against AIHawk via shared input logs (§8.3) | (separate plans) |
 

@@ -7,12 +7,14 @@
 </head>
 <!-- Across the top while paused (and, while running, when the mouse moves), in front of every screen:
      Media, States, View, Speed and Settings drop down from their items, and the running system's own
-     menu from its name at the left. Shares the overlay's data model. -->
+     menu from its name at the left: everything that belongs to that machine (its settings, controls,
+     panels and tools), so the other menus hold only what every machine has. Shares the overlay's data
+     model. -->
 <body id="menubar" data-model="overlay">
   <div class="menubar">
     <!-- the system's name, which opens its own menu when it has one -->
     <div class="mb-brand" data-if="core_menu_title == ''">{{ system }}</div>
-    <div class="mb-item mb-brand mb-brand-menu" data-if="core_menu_title != ''" data-class-active="dropdown == 'core'">
+    <div class="mb-item mb-brand mb-brand-menu" id="mb-core" data-if="core_menu_title != ''" data-class-active="dropdown == 'core'">
       <span class="mb-label" data-event-click="toggle('core')">{{ system }}</span>
       <div class="mb-drop" data-event-click="dropdown = ''" data-if="dropdown == 'core'">
         <div data-for="it : core_menu_items">

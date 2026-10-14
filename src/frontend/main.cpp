@@ -18,7 +18,7 @@ namespace {
 //   --core <id>       start that core directly instead of showing the launcher
 //   --pause-at <N>    open the pause overlay once the machine reaches frame N
 //   --lua <script.lua>   run a Lua script alongside the machine (client.exit() closes Vitrine)
-//   --pause-screen settings[:<tab>] | view | media | states:save | states:load | menu:<name>
+//   --pause-screen settings[:<tab>] | machine[:<page id>] | view | media | states:save | states:load | menu:<name>
 //   --drag-window <id>:<dx>,<dy>  at the --pause-at frame, instead of pausing: drags that floating window (tape, disk, keyboard, art) by
 //                     its bar, through the UI's own input (never the system's), as a test of dragging
 //                     ...and open that screen over the pause menu

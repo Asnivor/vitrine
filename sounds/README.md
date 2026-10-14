@@ -1,7 +1,7 @@
 # Drive sounds
 
-Recordings of disk drive mechanisms, played by the GUI's drive sounds (Settings › Vitrine ›
-"Drive sounds"). They are mixed into what you hear only, never into the emulated machine, its movies
+Recordings of disk drive mechanisms, played by the GUI's drive sounds (the machine's menu ›
+Devices › "Drive sounds"). They are mixed into what you hear only, never into the emulated machine, its movies
 or recorded videos. Each folder is one mechanism, named by the `kind` a core reports through
 `emu::DriveActivity`; a mechanism without its own folder uses `3inch`.
 

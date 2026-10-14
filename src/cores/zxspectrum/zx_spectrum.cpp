@@ -104,6 +104,11 @@ const SettingsSchema& sync_schema_instance() {
                "The +3's drive A: its own 3\" drive (one side, 40 tracks), or the common 3.5\" fitting (two sides, "
                "80 tracks), which takes disks too big for a 3\" side.",
                "Drive3Inch", {{"Drive3Inch", "3\" (original)"}, {"Drive35Inch", "3.5\" (80 tracks, two sides)"}});
+    s.add_bool("ulaplus", "ULAplus",
+               "A ULAplus (a replacement ULA, or the ZX-HD and SLAM+ boards): a 64-colour palette software can set, "
+               "through ports &BF3B and &FF3B. Games and demos written for it use it; others look and behave as "
+               "usual (it is off until software turns it on).",
+               true);
     return s;
   }();
   return schema;
@@ -212,6 +217,7 @@ public:
     config.auto_load_tape = sync.get_bool("auto_load_tape");
     config.pentagon_525_drive = sync.get_string("pentagon_drive") == "Drive525Inch";
     config.plus3_35_drive = sync.get_string("plus3_drive") == "Drive35Inch";
+    config.ulaplus = sync.get_bool("ulaplus");
     config.message = [this](std::string_view m) {
       if (osd_ != "None" && message_) {
         message_(m);
@@ -931,8 +937,14 @@ private:
       zx::Snapshot snap;
       m.copy_capture(snap);
       zx::RzxSegment segment;
-      segment.snapshot_ext = "z80";
-      segment.snapshot = zx::write_z80(snap);
+      if (snap.ulaplus) {
+        // a .z80 can't hold the ULAplus palette; SZX (with its PLTT block) can, and RZX players read it
+        segment.snapshot_ext = "szx";
+        segment.snapshot = zx::write_szx(snap);
+      } else {
+        segment.snapshot_ext = "z80";
+        segment.snapshot = zx::write_z80(snap);
+      }
       // a restart after a reset drops the last segment's unfinished frame
       rec_->file.inputs.resize(rec_->pending_start);
       rec_->file.segments.push_back(std::move(segment));

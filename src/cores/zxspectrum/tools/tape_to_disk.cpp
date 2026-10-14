@@ -37,6 +37,30 @@ constexpr std::uint8_t kScreen = 0xAA;
 constexpr std::uint8_t kData = 0xE4;
 constexpr std::uint8_t kRem = 0xEA;
 constexpr std::uint8_t kNumber = 0x0E;  // five bytes of the number follow
+constexpr std::uint8_t kUsr = 0xC0;
+
+// Machine code a loader runs between its loads may leave an interrupt routine going: music while the
+// tape loads (AGD Musicizer, say). The ROM's tape loader runs with interrupts off, but +3DOS loads
+// with them on, so when the next file loads over that routine the machine crashes. Before such a load
+// the rewritten loader puts the ROM's own interrupt back (IM 1), from a few bytes in a REM at line 0:
+// RANDOMIZE USR VAL "PEEK 23635+256*PEEK 23636+5" - PROG, past the line's number, length and REM.
+constexpr std::uint8_t kRandomize = 0xF9;
+constexpr std::uint8_t kVal = 0xB0;
+constexpr std::uint8_t kPeek = 0xBE;
+const std::vector<std::uint8_t> kIm1Line = {0x00, 0x00, 0x07, 0x00,                // line 0, 7 bytes
+                                            kRem, 0xF3, 0xED, 0x56, 0xFB, 0xC9,  // REM : DI : IM 1 : EI : RET
+                                            0x0D};
+std::vector<std::uint8_t> im1_call() {
+  std::vector<std::uint8_t> out{kRandomize, kUsr, kVal, '"', kPeek};
+  for (const char c : std::string("23635+256*")) {
+    out.push_back(static_cast<std::uint8_t>(c));
+  }
+  out.push_back(kPeek);
+  for (const char c : std::string("23636+5\":")) {
+    out.push_back(static_cast<std::uint8_t>(c));
+  }
+  return out;
+}
 
 std::string trim(std::string s) {
   while (!s.empty() && s.back() == ' ') {
@@ -86,7 +110,9 @@ std::vector<std::string> basic_listing(std::span<const std::uint8_t> program) {
       if (b == '"' && !in_rem) {
         in_string = !in_string;
       }
-      if (b >= 0xA3 && !in_string && !in_rem) {
+      if (b >= 0xA3 && in_string && !in_rem) {
+        text += kTokens[b - 0xA3];  // a keyword in a string (for VAL) lists as the word, unspaced
+      } else if (b >= 0xA3 && !in_rem) {
         const std::string token = kTokens[b - 0xA3];
         if (!text.empty() && text.back() != ' ') {
           text += ' ';
@@ -111,6 +137,8 @@ std::vector<std::uint8_t> rewrite_loads(std::span<const std::uint8_t> program, c
   // the rest of the program (its variables) is copied as it is
   std::vector<std::uint8_t> out;
   std::size_t consumed = 0;
+  bool code_ran = false;  // a USR before this point: the next load first puts IM 1 back
+  bool im1_used = false;
   for (auto line : lines_of(program)) {
     consumed += 4 + line.body.size();
     std::vector<std::uint8_t> body;
@@ -122,6 +150,14 @@ std::vector<std::uint8_t> rewrite_loads(std::span<const std::uint8_t> program, c
                     line.body.begin() + static_cast<std::ptrdiff_t>(std::min(i + 6, line.body.size())));
         i += 5;
         continue;
+      }
+      if (b == kUsr && !in_rem) {
+        code_ran = true;
+      }
+      if (b == kLoad && !in_rem && code_ran) {
+        const auto call = im1_call();
+        body.insert(body.end(), call.begin(), call.end());
+        im1_used = true;
       }
       body.push_back(b);
       if (b == kRem) {
@@ -180,6 +216,9 @@ std::vector<std::uint8_t> rewrite_loads(std::span<const std::uint8_t> program, c
     out.insert(out.end(), body.begin(), body.end());
   }
   out.insert(out.end(), program.begin() + static_cast<std::ptrdiff_t>(std::min(consumed, program.size())), program.end());
+  if (im1_used) {
+    out.insert(out.begin(), kIm1Line.begin(), kIm1Line.end());
+  }
   return out;
 }
 

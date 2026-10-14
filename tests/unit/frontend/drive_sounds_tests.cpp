@@ -125,3 +125,22 @@ TEST_CASE("Drive sounds lose their bass below 200 Hz", "[frontend][drive-sounds]
   CHECK(std::abs(frame[0]) > 4000);         // the edge gets through
   CHECK(std::abs(frame[2 * 800]) < 250);    // the steady part does not
 }
+
+TEST_CASE("Drive sounds without the motor: the head alone", "[frontend][drive-sounds]") {
+  DriveSounds sounds(make_sounds("vitrine_drive_sounds_nomotor"));
+  DriveActivity::Drive d{"3inch", false, true, 0, 6};
+  const std::vector<std::int16_t> silence(960 * 2, 0);
+  const auto quiet = [&](const DriveActivity::Drive& drive) {
+    auto frame = silence;
+    const std::vector<DriveActivity::Drive> drives{drive};
+    sounds.frame(frame, drives, 1.0f, false);
+    return frame;
+  };
+  quiet(d);
+  d.motor = true;
+  CHECK(quiet(d)[2 * 500] == 0);  // spinning up and running, unheard
+  d.steps = 1;
+  CHECK(near(quiet(d)[2 * 2], 5000));  // the step, without the loop under it
+  d.motor = false;
+  CHECK(std::abs(quiet(d)[2 * 100]) < 20);  // nor the spin-down
+}

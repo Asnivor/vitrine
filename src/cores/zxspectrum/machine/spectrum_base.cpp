@@ -13,6 +13,7 @@ namespace vitrine::cores::zx {
 
 SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(CpuLink{this}) {
   ula_ = std::make_unique<Ula>(*this, config.type, config.border);
+  ula_->ulaplus = config.ulaplus;
   synth_.set_rates(ula_->clock_speed, emu::kAudioSampleRate);
   for (int i = 0; i < 3; ++i) {
     joysticks_.emplace_back(config.joysticks[static_cast<std::size_t>(i)], i + 1);
@@ -254,6 +255,7 @@ void SpectrumBase::poll_input(const emu::InputFrame& in, const Controls& c) {
 // +3 ROM or the shadow screen paged in, came back from a reset to a black screen.
 void SpectrumBase::reset_line() {
   cpu_.ResetLine();
+  ula_->ulaplus_reset(false);  // the mode off; the palette kept
   shadow_paged = false;
   rom_low = false;
   rom_high = false;
@@ -294,6 +296,7 @@ void SpectrumBase::reset_cpu(bool full) {
 }
 
 void SpectrumBase::hard_reset() {
+  ula_->ulaplus_reset(true);
   rom_paged = 0;
   special_paging_mode = false;
   paging_disabled = false;
@@ -439,6 +442,9 @@ void SpectrumBase::apply_snapshot(const Snapshot& s) {
   }
   ula_->border_color = s.border;
   last_fe = s.border;
+  if (ula_->ulaplus && s.ulaplus) {
+    ula_->ulaplus_restore(s.ulaplus->palette, s.ulaplus->reg, s.ulaplus->on ? 1 : 0);
+  }
   // the CPU: a clean fetch at the snapshot's PC. The cycle count runs on: the frame's timing is
   // measured in it (a snapshot applied mid-session, or an RZX file's next segment).
   const auto cycles = cpu_.TotalExecutedCycles;
@@ -488,6 +494,9 @@ void SpectrumBase::request_capture() {
   }
   if (ay_) {
     s.ay_registers = std::array<std::uint8_t, 16>{};
+  }
+  if (ula_->ulaplus) {
+    s.ulaplus = Snapshot::Ulaplus{};
   }
   capture_ = std::move(s);
   capture_ready_ = false;
@@ -629,9 +638,12 @@ std::uint8_t SpectrumBase::rzx_read_port(std::uint16_t port) {
       return rzx_in[rzx_in_pos++];
     }
     rzx_ran_out = true;
-    return read_port(port);
+    return ula_->ulaplus && (port == Ula::kUlaplusRegister || port == Ula::kUlaplusData) ? ula_->ulaplus_read(port)
+                                                                                         : read_port(port);
   }
-  const std::uint8_t value = read_port(port);
+  const std::uint8_t value = ula_->ulaplus && (port == Ula::kUlaplusRegister || port == Ula::kUlaplusData)
+                                ? ula_->ulaplus_read(port)
+                                : read_port(port);
   if (rzx_rec_started) {
     if (rzx_rec_count < rzx_rec.size()) {
       rzx_rec[rzx_rec_count++] = value;
@@ -689,6 +701,11 @@ void SpectrumBase::capture_now(std::uint16_t pc) {
     s.ay_selected = static_cast<std::uint8_t>(ay_->selected_register());
   }
   s.border = static_cast<std::uint8_t>(ula_->border_color & 0x07);
+  if (ula_->ulaplus && s.ulaplus) {
+    s.ulaplus->palette = ula_->ulaplus_palette();
+    s.ulaplus->reg = ula_->ulaplus_register();
+    s.ulaplus->on = ula_->ulaplus_on();
+  }
   s.af = cpu_.reg16(Cpu::F, Cpu::A);
   s.bc = cpu_.reg16(Cpu::C, Cpu::B);
   s.de = cpu_.reg16(Cpu::E, Cpu::D);

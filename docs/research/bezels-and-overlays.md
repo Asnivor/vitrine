@@ -46,7 +46,8 @@ a lit top rim, the surround's walls shaded as lit from above with the screen's o
 on them, dark glass in the tube's corners, and the plates, panels, buttons, sockets, knobs, grooves,
 stripes and lamp. It is drawn over the picture, transparent where the tube is. The lettering
 ("AMSTRAD", "Vitrine", control names) is laid over by the HUD (`Ui::set_bezel_text`). View > Bezel:
-the machine's own (the portable TV for the Spectrum, the CTM644 for the CPC), any model, or Off.
+the machine's own (the portable TV for the Spectrum, the CTM644 for the CPC) or Off. A machine with
+several (the CPC's CTM644, GT65 and Plus monitor) will offer the choice in its own menu (decision 10).
 Window only: never in recorded video. Mega Bezel's ideas (a generated bezel, reflections) were the
 inspiration; none of its code was used, so nothing needs a notice.
 

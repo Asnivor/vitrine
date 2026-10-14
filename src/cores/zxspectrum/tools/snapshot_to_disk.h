@@ -11,6 +11,12 @@
 #include <vector>
 
 namespace vitrine::cores::zx {
+// Where a snapshot's stack really is: SP &0000 means the top of memory (a push writes &FFFF and
+// &FFFE first), as many games set it, so it is 0x10000 here, not 0.
+[[nodiscard]] constexpr int stack_top(std::uint16_t sp) { return sp == 0 ? 0x10000 : sp; }
+} // namespace vitrine::cores::zx
+
+namespace vitrine::cores::zx {
 
 // The snapshot route of the tape-to-+3-disk tool (docs/tape-disk-panels-and-tape-to-disk.md): a
 // running game, captured as a snapshot, put on a +3 disk that restores it. For tapes whose loaders

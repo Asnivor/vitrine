@@ -42,6 +42,7 @@ and A/V dumps come with every system.
     - +3 and TR-DOS disks, including IPF, SCP, HFE and KryoFlux flux images;
     - snapshots (SNA, Z80, SZX).
   - **RZX input recordings,** played and recorded, compatible with Fuse, Spectaculator and SPIN.
+  - **ULAplus,** the 64-colour palette, for the games and demos written for it.
   - **Tape to +3 disk:** turns a tape into a disk image that boots on a +3.
 - **Exact reproduction:**
   - savestates and rewind;

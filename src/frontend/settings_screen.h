@@ -28,8 +28,11 @@ public:
     std::string title;  // tab label
     std::string note;   // shown above the rows
     emu::SettingsValues values;
-    // true: edits are held until "Restart machine" (SyncSettings). false: each edit applies live.
+    // true: edits take effect when the machine restarts (SyncSettings); each is still reported
+    // (changed), so it is saved at once and any restart applies it. false: each edit applies live.
     bool apply_on_restart = false;
+    bool pending = false;  // apply_on_restart: these values were changed and the machine not yet restarted
+    std::vector<std::string> fields;  // the keys shown, in schema order (empty: all of them)
   };
   struct BindingRow {
     std::string name;   // control name or hotkey id
@@ -54,7 +57,9 @@ public:
   SettingsScreen(const SettingsScreen&) = delete;
   SettingsScreen& operator=(const SettingsScreen&) = delete;
 
-  void open(std::vector<SettingsPage> pages, std::vector<BindingPage> binding_pages);
+  // title: the sheet's heading ("Settings", or the machine's name for its own settings).
+  void open(std::vector<SettingsPage> pages, std::vector<BindingPage> binding_pages,
+            const std::string& title = "Settings");
   void close();
   void select_tab(int index);
   [[nodiscard]] bool is_open() const;

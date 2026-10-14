@@ -144,16 +144,6 @@ const emu::SettingsSchema& host_schema() {
                "Scale: capture less often in proportion to the speed, so the buffer covers the same time and "
                "racing stays fast. Every frame: as at normal speed (BizHawk). Pause: no captures while racing.",
                "scale", {{"scale", "Scale with speed"}, {"every", "Every frame"}, {"pause", "Pause"}});
-    s.add_bool("drive_sounds", "Drive sounds",
-               "The disk drive's motor and head, from recordings of the real mechanism (a 3-inch drive). Mixed into "
-               "what you hear only: never into the machine, its movies or recorded videos.",
-               true);
-    s.add_int("drive_sounds_volume", "Drive sound volume", "0 to 100.", 60, 0, 100);
-    s.add_bool("artwork", "Box art and media scans",
-               "Look each tape and disk up at Spectrum Computing (ZXDB, through ZXInfo) and show its box art over "
-               "the on-screen keyboard and its cassette on the datacorder. Only the file's MD5 is sent; what comes "
-               "back is kept in the artwork folder.",
-               true);
     s.add_int("rewind_buffer_mb", "Rewind memory (MB)",
               "Memory set aside for rewind. Takes effect when the machine next starts.", 256, 16, 4096);
     return s;
@@ -172,15 +162,9 @@ const emu::SettingsSchema& view_schema() {
                "corners. CRT: a gently curved screen with scanlines and darker edges.",
                "sharp", {{"sharp", "Sharp"}, {"rounded", "Rounded corners"}, {"crt", "CRT"}});
     s.add_enum("bezel", "Bezel",
-               "The TV or monitor drawn around the picture, as the machine was usually seen: a portable colour TV "
-               "for the Spectrum, the CTM644 for the CPC. Drawn in the window only, never in recorded video.",
-               "auto",
-               {{"auto", "The machine's own"},
-                {"off", "Off"},
-                {"tv", "Portable colour TV"},
-                {"ctm644", "Amstrad CTM644 (colour)"},
-                {"gt65", "Amstrad GT65 (green screen)"},
-                {"plus", "Amstrad Plus monitor (white)"}});
+               "The TV or monitor drawn around the picture, as the machine was usually seen (the Spectrum on a "
+               "portable colour TV). Drawn in the window only, never in recorded video.",
+               "auto", {{"auto", "The machine's own"}, {"off", "Off"}});
     s.add_enum("bezel_fit", "Bezel fit",
                "Picture first: the picture as large as the window allows, with a band of the case round it; the "
                "rest of the case runs off the edges. Picture and chin: as large as still leaves the controls and "
@@ -191,6 +175,18 @@ const emu::SettingsSchema& view_schema() {
     s.add_bool("show_frame_counter", "Show frame counter", "The number of frames since the machine started.", false);
     s.add_bool("show_lag_counter", "Show lag counter", "Frames in which the machine did not read its input.", false);
     s.add_bool("show_input", "Show input display", "The controls being pressed, in the bottom-right corner.", false);
+    s.add_bool("show_messages", "Show messages", "Short notices such as \"Saved to slot 3\".", true);
+    return s;
+  }();
+  return schema;
+}
+
+// The options for a machine's tape, disks, keyboard and artwork, stored under "devices" and shared by
+// every machine that has them. They are in the machine's own menu (its Devices tab), each shown only
+// where the machine has the device.
+const emu::SettingsSchema& devices_schema() {
+  static const emu::SettingsSchema schema = [] {
+    emu::SettingsSchema s;
     s.add_enum("datacorder", "Show datacorder",
                "A cassette in the corner whose reels turn as the tape plays, with the deck's counter.", "playing",
                {{"playing", "While the tape plays"}, {"loaded", "While a tape is in"}, {"off", "Off"}});
@@ -226,7 +222,20 @@ const emu::SettingsSchema& view_schema() {
                "The game's box art (from Spectrum Computing, where it has one): over the on-screen keyboard, or in "
                "a floating window of its own. Click it to see it big.",
                "keyboard", {{"keyboard", "With the keyboard"}, {"floating", "Floating"}, {"off", "Off"}});
-    s.add_bool("show_messages", "Show messages", "Short notices such as \"Saved to slot 3\".", true);
+    s.add_bool("drive_sounds", "Drive sounds",
+               "The disk drive's motor and head, from recordings of the real mechanism (a 3-inch drive). Mixed into "
+               "what you hear only: never into the machine, its movies or recorded videos.",
+               true);
+    s.add_int("drive_sounds_volume", "Drive sound volume", "0 to 100.", 60, 0, 100);
+    s.add_bool("drive_motor_sound", "Drive motor sound",
+               "The motor's hum with the head's steps. Off: the head alone, for games that leave the motor "
+               "running throughout (some +3 games do).",
+               true);
+    s.add_bool("artwork", "Box art and media scans",
+               "Look each tape and disk up at Spectrum Computing (ZXDB, through ZXInfo) and show its box art over "
+               "the on-screen keyboard and its cassette on the datacorder. Only the file's MD5 is sent; what comes "
+               "back is kept in the artwork folder.",
+               true);
     return s;
   }();
   return schema;
@@ -306,6 +315,7 @@ bool is_modifier(const std::string& name) {
 App::App(Options options)
     : host_settings_(host_schema()),
       view_settings_(view_schema()),
+      devices_settings_(devices_schema()),
       speed_settings_(speed_schema()),
       options_(std::move(options)) {
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
@@ -323,8 +333,19 @@ App::App(Options options)
   hotkeys_.load(config_);
   {
     std::vector<std::string> problems;
-    host_settings_ = config_.get_settings("host", host_schema(), &problems);
-    view_settings_ = config_.get_settings("view", view_schema(), &problems);
+    host_settings_ = config_.get_settings("host", host_schema(), nullptr);
+    view_settings_ = config_.get_settings("view", view_schema(), nullptr);  // older builds kept device options here
+    if (config_.get_int("devices/keyboard_zoom", -1) >= 0) {
+      devices_settings_ = config_.get_settings("devices", devices_schema(), &problems);
+    } else {
+      // first run after the split: the options from where older builds kept them
+      const auto from_view = config_.get_settings("view", devices_schema(), nullptr);
+      const auto from_host = config_.get_settings("host", devices_schema(), nullptr);
+      for (const auto& field : devices_schema().fields()) {
+        const bool host_key = field.key == "drive_sounds" || field.key == "drive_sounds_volume" || field.key == "artwork";
+        devices_settings_.set(field.key, (host_key ? from_host : from_view).get(field.key));
+      }
+    }
     speed_settings_ = config_.get_settings("speed", speed_schema(), &problems);
     // Unthrottled (F3) mutes the sound, so it is for this session only, like fast-forward: a
     // forgotten toggle must not leave the next start silent.
@@ -466,17 +487,23 @@ App::App(Options options)
                                        } else if (page == "view") {
                                          view_settings_ = values;
                                          apply_host_settings();
+                                       } else if (page == "devices") {
+                                         devices_settings_ = values;
+                                         update_artwork();
                                        } else if (page == "speed") {
                                          speed_settings_ = values;
                                          apply_speed_settings();
+                                       } else if (page == "sync" && session_) {
+                                         // saved now; any restart of the machine applies it
+                                         config_.set_settings(core_path(session_->factory().info().id, "sync"), values);
                                        }
                                        save_config();
                                      },
                                      [this](const std::string& page, const emu::SettingsValues& values) {
                                        if (page == "sync" && session_) {
-                                         const auto id = session_->factory().info().id;
-                                         config_.set_settings(core_path(id, "sync"), values);
-                                         start_core(id);
+                                         config_.set_settings(core_path(session_->factory().info().id, "sync"), values);
+                                         save_config();
+                                         restart_machine(true);
                                        }
                                      },
                                      [this](const std::string& page, const std::string& name) {
@@ -598,8 +625,8 @@ App::App(Options options)
   ui_->on_keyboard_click([this](const std::string& control) { keyboard_click(control); });
   ui_->on_core_menu([this](const std::string& id) { core_menu(id); });
   ui_->on_keyboard_zoom([this](int step) {
-    const auto zoom = std::clamp<std::int64_t>(view_settings_.get_int("keyboard_zoom") + 10 * step, 50, 200);
-    view_settings_.set("keyboard_zoom", zoom);
+    const auto zoom = std::clamp<std::int64_t>(devices_settings_.get_int("keyboard_zoom") + 10 * step, 50, 200);
+    devices_settings_.set("keyboard_zoom", zoom);
     save_config();
   });
   if (options_.show_firmware) {
@@ -655,6 +682,7 @@ void App::save_config() {
   hotkeys_.save(config_);
   config_.set_settings("host", host_settings_);
   config_.set_settings("view", view_settings_);
+  config_.set_settings("devices", devices_settings_);
   config_.set_settings("speed", speed_settings_);
   config_.set_int("states/slot", current_slot_);
   if (session_) {
@@ -808,35 +836,35 @@ void App::handle_event(SDL_Event& event) {
 
 // Shift+F7, or a click on the datacorder: the tape panel off, or back where it was.
 void App::toggle_tape_panel() {
-  const auto& now = view_settings_.get_string("tape_panel");
+  const auto& now = devices_settings_.get_string("tape_panel");
   if (now != "off") {
     tape_panel_last_ = now;
   }
-  view_settings_.set("tape_panel", now == "off" ? tape_panel_last_ : std::string("off"));
+  devices_settings_.set("tape_panel", now == "off" ? tape_panel_last_ : std::string("off"));
 }
 
 // Shift+F5, or a click on the disk: likewise the disk panel.
 void App::toggle_disk_panel() {
-  const auto& now = view_settings_.get_string("disk_panel");
+  const auto& now = devices_settings_.get_string("disk_panel");
   if (now != "off") {
     disk_panel_last_ = now;
   }
-  view_settings_.set("disk_panel", now == "off" ? disk_panel_last_ : std::string("off"));
+  devices_settings_.set("disk_panel", now == "off" ? disk_panel_last_ : std::string("off"));
 }
 
 // A floating window's close button.
 void App::close_window(const std::string& id) {
   if (id == "tape" || id == "disk") {
     const auto key = id + "_panel";
-    const auto& now = view_settings_.get_string(key);
+    const auto& now = devices_settings_.get_string(key);
     if (now != "off") {
       (id == "tape" ? tape_panel_last_ : disk_panel_last_) = now;
     }
-    view_settings_.set(key, std::string("off"));
+    devices_settings_.set(key, std::string("off"));
   } else if (id == "keyboard") {
-    view_settings_.set("keyboard", false);
+    devices_settings_.set("keyboard", false);
   } else if (id == "art") {
-    view_settings_.set("box_art", std::string("off"));
+    devices_settings_.set("box_art", std::string("off"));
   }
 }
 
@@ -871,7 +899,7 @@ std::optional<std::pair<float, float>> App::window_place(const std::string& id) 
 
 void App::handle_hotkeys() {
   if (hotkeys_.pressed(Hotkey::ToggleKeyboard)) {
-    view_settings_.set("keyboard", !view_settings_.get_bool("keyboard"));
+    devices_settings_.set("keyboard", !devices_settings_.get_bool("keyboard"));
   }
   if (hotkeys_.pressed(Hotkey::ToggleDiskPanel)) {
     toggle_disk_panel();
@@ -1397,12 +1425,12 @@ const BezelModel* App::bezel_model() const {
   if (!session_) {
     return nullptr;
   }
-  auto id = view_settings_.get_string("bezel");
-  if (id == "auto") {
-    const auto& core = session_->factory().info().id;
-    id = core == "zxspectrum" ? "tv" : core == "amstradcpc" ? "ctm644" : "off";
+  if (view_settings_.get_string("bezel") == "off") {
+    return nullptr;
   }
-  return find_bezel(id);
+  // the machine's own (a CPC's choice of monitor will be in its own menu)
+  const auto& core = session_->factory().info().id;
+  return find_bezel(core == "zxspectrum" ? "tv" : core == "amstradcpc" ? "ctm644" : "off");
 }
 
 BezelFit App::bezel_fit() const {
@@ -1464,40 +1492,113 @@ void App::open_settings() {
   if (!session_) {
     return;
   }
-  const auto& factory = session_->factory();
   std::vector<SettingsScreen::SettingsPage> pages;
-  pages.push_back({"sync", "Machine", "How the " + factory.info().system +
-                                          " is built. Changes restart the machine and are stored with "
-                                          "savestates and movies.",
-                   session_->sync_settings(), true});
-  if (!factory.settings_schema().fields().empty()) {
-    pages.push_back({"core", "Picture & sound", "Cosmetic options for this machine. They apply immediately.",
-                     session_->settings(), false});
-  }
   pages.push_back({"view", "View", "What is shown over the picture. Shared by every machine.", view_settings_, false});
   pages.push_back({"speed", "Speed", "How fast emulation runs and what paces it. Shared by every machine.",
                    speed_settings_, false});
   pages.push_back({"host", "Vitrine", "Options for Vitrine itself, shared by every machine.", host_settings_, false});
 
   std::vector<SettingsScreen::BindingPage> binding_pages;
+  SettingsScreen::BindingPage hotkeys{"hotkeys", "Hotkeys",
+                                      "Vitrine's own keys. F-keys by default, so machines with full keyboards keep "
+                                      "every key they need. The keys for a machine's own panels are in its menu.",
+                                      {}};
+  for (std::size_t i = 0; i < static_cast<std::size_t>(Hotkey::Count); ++i) {
+    const auto h = static_cast<Hotkey>(i);
+    if (h != Hotkey::ToggleKeyboard && h != Hotkey::ToggleTapePanel && h != Hotkey::ToggleDiskPanel) {
+      hotkeys.rows.push_back({hotkey_info(h).id, hotkey_info(h).label, hotkeys_.binding_text(h)});
+    }
+  }
+  binding_pages.push_back(std::move(hotkeys));
+  ui_->settings().open(std::move(pages), std::move(binding_pages));
+}
+
+// The machine's own settings, from its menu: how it is built, its picture and sound, its devices'
+// options and its controls. Only what this machine has is shown. tab: a page id to open on.
+void App::open_core_settings(const std::string& tab) {
+  if (!session_) {
+    return;
+  }
+  if (state_ == State::Running || state_ == State::Halted) {
+    set_state(State::Menu);
+  }
+  const auto& factory = session_->factory();
+  auto& core = session_->core();
+  const auto& system = factory.info().system;
+  std::vector<SettingsScreen::SettingsPage> pages;
+  auto saved_sync = config_.get_settings(core_path(factory.info().id, "sync"), factory.sync_schema(), nullptr);
+  const bool sync_pending = saved_sync.to_json() != session_->sync_settings().to_json();
+  pages.push_back({"sync", "Machine", "How the " + system +
+                                          " is built. Changes take effect when the machine restarts (here, or "
+                                          "Machine > Reset or Power off and on), and are stored with savestates "
+                                          "and movies.",
+                   std::move(saved_sync), true, sync_pending});
+  if (!factory.settings_schema().fields().empty()) {
+    pages.push_back({"core", "Picture & sound", "Cosmetic options for the " + system + ". They apply immediately.",
+                     session_->settings(), false});
+  }
+
+  // the device options this machine has a use for
+  const bool tape = core.service<emu::TapeDeckStatus>() != nullptr;
+  const auto* disk_info = core.service<emu::DiskInfo>();
+  const bool disk = disk_info != nullptr && disk_info->disk_drives() > 0;
+  const bool keyboard = core.service<emu::OnScreenKeyboard>() != nullptr;
+  const bool bay = core.service<emu::MediaBay>() != nullptr;
+  std::vector<std::string> fields;
+  const auto add = [&fields](bool has, std::initializer_list<const char*> keys) {
+    if (has) {
+      fields.insert(fields.end(), keys.begin(), keys.end());
+    }
+  };
+  add(tape, {"datacorder", "tape_panel"});
+  add(disk, {"disk_art", "disk_panel"});
+  add(core.service<emu::DriveLight>() != nullptr, {"drive_light"});
+  add(keyboard, {"keyboard", "keyboard_position", "keyboard_zoom"});
+  add(bay, {"box_art", "artwork"});
+  add(core.service<emu::DriveActivity>() != nullptr, {"drive_sounds", "drive_sounds_volume", "drive_motor_sound"});
+  if (!fields.empty()) {
+    pages.push_back({"devices", "Devices",
+                     "The " + system + "'s tape, disks, keyboard and artwork, as Vitrine shows them. Shared by "
+                     "every machine that has them; they apply immediately.",
+                     devices_settings_, false, false, std::move(fields)});
+  }
+
+  std::vector<SettingsScreen::BindingPage> binding_pages;
   SettingsScreen::BindingPage controls{"controls", "Controls",
-                                       "Click a control, then press a key or gamepad button.", {}};
+                                       "The " + system + "'s controls. Click one, then press a key or gamepad button.",
+                                       {}};
   const auto bindings = input_chain_.bindings();
   for (const auto& button : session_->controller().buttons()) {
     const auto it = bindings.find(button.name);
     controls.rows.push_back({button.name, button.name, it != bindings.end() ? it->second : ""});
   }
   binding_pages.push_back(std::move(controls));
-  SettingsScreen::BindingPage hotkeys{"hotkeys", "Hotkeys",
-                                      "Vitrine's own keys. F-keys by default, so machines with full keyboards keep "
-                                      "every key they need.",
-                                      {}};
-  for (std::size_t i = 0; i < static_cast<std::size_t>(Hotkey::Count); ++i) {
-    const auto h = static_cast<Hotkey>(i);
-    hotkeys.rows.push_back({hotkey_info(h).id, hotkey_info(h).label, hotkeys_.binding_text(h)});
+  SettingsScreen::BindingPage keys{"hotkeys", "Panel keys", "Vitrine's keys for the " + system + "'s panels.", {}};
+  const auto add_key = [&](bool has, Hotkey h) {
+    if (has) {
+      keys.rows.push_back({hotkey_info(h).id, hotkey_info(h).label, hotkeys_.binding_text(h)});
+    }
+  };
+  add_key(keyboard, Hotkey::ToggleKeyboard);
+  add_key(tape, Hotkey::ToggleTapePanel);
+  add_key(disk, Hotkey::ToggleDiskPanel);
+  if (!keys.rows.empty()) {
+    binding_pages.push_back(std::move(keys));
   }
-  binding_pages.push_back(std::move(hotkeys));
-  ui_->settings().open(std::move(pages), std::move(binding_pages));
+
+  int index = 0;
+  for (std::size_t i = 0; i < pages.size(); ++i) {
+    if (pages[i].id == tab) {
+      index = static_cast<int>(i);
+    }
+  }
+  for (std::size_t i = 0; i < binding_pages.size(); ++i) {
+    if (binding_pages[i].id == tab) {
+      index = static_cast<int>(pages.size() + i);
+    }
+  }
+  ui_->settings().open(std::move(pages), std::move(binding_pages), system);
+  ui_->settings().select_tab(index);
 }
 
 // Rebinding: the first key or pad button pressed after capture began (with any modifiers held as
@@ -1613,7 +1714,7 @@ void App::open_media() {
 // The on-screen keyboard (View > On-screen keyboard), shown while the machine runs.
 // The tape panel (View > Tape panel): the tape's blocks when they change, the head every frame.
 void App::update_tape_panel() {
-  const auto& where = view_settings_.get_string("tape_panel");
+  const auto& where = devices_settings_.get_string("tape_panel");
   const auto* deck = session_ ? session_->core().service<emu::TapeDeckStatus>() : nullptr;
   const bool show = deck != nullptr && where != "off" && state_ != State::Launcher;
   tape_panel_docked_ = show && where == "left" ? -1 : show && where == "right" ? 1 : 0;
@@ -1659,11 +1760,44 @@ void App::update_core_menu() {
         items.push_back({"rzx_record", "Record " + format + " from here"});
       }
     }
-    if (session_->core().service<emu::SnapshotExport>() != nullptr &&
-        session_->core().service<emu::TapeDeckStatus>() != nullptr) {
-      items.push_back({"", ""});
+    auto& core = session_->core();
+    if (core.service<emu::SnapshotExport>() != nullptr && core.service<emu::TapeDeckStatus>() != nullptr) {
+      if (!items.empty()) {
+        items.push_back({"", ""});
+      }
       items.push_back({"tape_disk", "Tape to +3 disk…"});
     }
+    // the machine's panels, shown or hidden
+    const auto* disk_info = core.service<emu::DiskInfo>();
+    std::vector<Ui::CoreMenuItem> panels;
+    if (core.service<emu::OnScreenKeyboard>() != nullptr) {
+      panels.push_back({"toggle_keyboard", devices_settings_.get_bool("keyboard") ? "Hide the on-screen keyboard"
+                                                                                  : "Show the on-screen keyboard"});
+    }
+    if (core.service<emu::TapeDeckStatus>() != nullptr) {
+      panels.push_back({"toggle_tape_panel", devices_settings_.get_string("tape_panel") != "off" ? "Hide the tape panel"
+                                                                                                : "Show the tape panel"});
+    }
+    if (disk_info != nullptr && disk_info->disk_drives() > 0) {
+      panels.push_back({"toggle_disk_panel", devices_settings_.get_string("disk_panel") != "off" ? "Hide the disk panel"
+                                                                                                : "Show the disk panel"});
+    }
+    if (!panels.empty()) {
+      if (!items.empty()) {
+        items.push_back({"", ""});
+      }
+      items.insert(items.end(), panels.begin(), panels.end());
+    }
+    // its settings
+    if (!items.empty()) {
+      items.push_back({"", ""});
+    }
+    items.push_back({"settings:sync", "Machine settings…"});
+    if (!session_->factory().settings_schema().fields().empty()) {
+      items.push_back({"settings:core", "Picture & sound…"});
+    }
+    items.push_back({"settings:devices", "Devices…"});
+    items.push_back({"settings:controls", "Controls…"});
   }
   ui_->set_core_menu(session_ ? session_->factory().info().system : "", items);
 }
@@ -1673,7 +1807,18 @@ void App::core_menu(const std::string& id) {
     return;
   }
   auto* rec = session_->core().service<emu::InputRecording>();
-  if (id == "tape_disk") {
+  if (id.starts_with("settings:")) {
+    open_core_settings(id.substr(9));
+  } else if (id == "toggle_keyboard") {
+    devices_settings_.set("keyboard", !devices_settings_.get_bool("keyboard"));
+    save_config();
+  } else if (id == "toggle_tape_panel") {
+    toggle_tape_panel();
+    save_config();
+  } else if (id == "toggle_disk_panel") {
+    toggle_disk_panel();
+    save_config();
+  } else if (id == "tape_disk") {
     open_tape_disk_tool();
   } else if (rec == nullptr) {
     return;
@@ -2156,7 +2301,7 @@ void App::insert_queued_disk(int index) {
 }
 
 void App::update_disk_panel() {
-  const auto& where = view_settings_.get_string("disk_panel");
+  const auto& where = devices_settings_.get_string("disk_panel");
   const auto* info = session_ ? session_->core().service<emu::DiskInfo>() : nullptr;
   const bool show = info != nullptr && info->disk_drives() > 0 && where != "off" && state_ != State::Launcher;
   disk_panel_docked_ = show && where == "left" ? -1 : show && where == "right" ? 1 : 0;
@@ -2195,7 +2340,7 @@ void App::update_disk_panel() {
 
 void App::update_keyboard() {
   const auto* osk = session_ ? session_->core().service<emu::OnScreenKeyboard>() : nullptr;
-  const bool show = osk != nullptr && view_settings_.get_bool("keyboard") &&
+  const bool show = osk != nullptr && devices_settings_.get_bool("keyboard") &&
                     (state_ == State::Running || state_ == State::Halted);
   // docked panels take their strips of the window first (the disk panel beside the tape panel)
   int panel_left = 0;
@@ -2210,8 +2355,8 @@ void App::update_keyboard() {
     }
   }
   ui_->set_dock_strips(static_cast<float>(panel_left), static_cast<float>(panel_right));
-  ui_->set_box_art_placement(view_settings_.get_string("box_art"));
-  ui_->set_floating("art", view_settings_.get_string("box_art") == "floating", window_place("art"));
+  ui_->set_box_art_placement(devices_settings_.get_string("box_art"));
+  ui_->set_floating("art", devices_settings_.get_string("box_art") == "floating", window_place("art"));
   if (!show) {
     keyboard_layout_.clear();
     keyboard_keys_.clear();
@@ -2227,7 +2372,7 @@ void App::update_keyboard() {
     // is too narrow for comfortable keys, the picture moves over to make room.
     constexpr float kMarginDp = 12.0f;
     constexpr float kSideScale = 0.62f;  // the smallest scale a side keyboard is drawn at
-    const auto& side = view_settings_.get_string("keyboard_position");
+    const auto& side = devices_settings_.get_string("keyboard_position");
     float scale = 1.0f;
     int reserve = 0;
     int w = 0;
@@ -2237,7 +2382,7 @@ void App::update_keyboard() {
     const float keyboard = ui_->keyboard_width_dp() * dp;
     const float margins = 2.0f * kMarginDp * dp;
     // the user's zoom (its - and + buttons), on top of the automatic size
-    const float zoom = static_cast<float>(std::clamp<std::int64_t>(view_settings_.get_int("keyboard_zoom"), 50, 200)) / 100.0f;
+    const float zoom = static_cast<float>(std::clamp<std::int64_t>(devices_settings_.get_int("keyboard_zoom"), 50, 200)) / 100.0f;
     if (side == "floating") {
       // a window of its own over the picture, as big as fits comfortably
       if (w > 0) {
@@ -2373,10 +2518,11 @@ void App::drive_sound_frame(std::span<std::int16_t> audio) {
   if (activity == nullptr || !drive_sounds_) {
     return;
   }
-  const bool on = host_settings_.get_bool("drive_sounds");
+  const bool on = devices_settings_.get_bool("drive_sounds");
   const auto drives = activity->drives();
   drive_sounds_->frame(on ? audio : std::span<std::int16_t>{}, drives,
-                       static_cast<float>(host_settings_.get_int("drive_sounds_volume")) / 100.0f);
+                       static_cast<float>(devices_settings_.get_int("drive_sounds_volume")) / 100.0f,
+                       devices_settings_.get_bool("drive_motor_sound"));
 }
 
 void App::update_artwork() {
@@ -2385,7 +2531,7 @@ void App::update_artwork() {
   tape_scan_.clear();
   disk_scan_.clear();
   auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
-  if (bay == nullptr || !host_settings_.get_bool("artwork")) {
+  if (bay == nullptr || !devices_settings_.get_bool("artwork")) {
     ui_->set_box_art({});
     return;
   }
@@ -2428,7 +2574,7 @@ void App::update_artwork() {
 // The HUD's datacorder and drive light. The cassette stands in for the light while the tape plays.
 void App::update_drive_status() {
   const auto* deck = session_ ? session_->core().service<emu::TapeDeckStatus>() : nullptr;
-  const auto& when = view_settings_.get_string("datacorder");
+  const auto& when = devices_settings_.get_string("datacorder");
   const bool cassette = deck != nullptr && deck->loaded() && (when == "loaded" || (when == "playing" && deck->playing()));
   if (cassette) {
     std::string label;
@@ -2454,7 +2600,7 @@ void App::update_drive_status() {
   if (motor) {
     disk_motor_seen_ns_ = now;
   }
-  const auto& disk_when = view_settings_.get_string("disk_art");
+  const auto& disk_when = devices_settings_.get_string("disk_art");
   const bool disk_shown = !disk_scan_.empty() && disk_in &&
                           (disk_when == "loaded" ||
                            (disk_when == "running" && now - disk_motor_seen_ns_ < kDiskArtHoldNs));
@@ -2462,7 +2608,7 @@ void App::update_drive_status() {
   const bool disk_busy = light != nullptr && light->light_on() && light->light_label() == "Disk";
   ui_->set_disk(disk_shown ? disk_scan_ : std::filesystem::path{}, disk_scan_aspect_, disk_busy || motor);
   std::string label;
-  if (light != nullptr && light->light_on() && view_settings_.get_bool("drive_light")) {
+  if (light != nullptr && light->light_on() && devices_settings_.get_bool("drive_light")) {
     label = light->light_label();
     if ((cassette && label == "Tape") || (disk_shown && label == "Disk")) {
       label.clear();  // the cassette or the disk shows it
@@ -2514,22 +2660,46 @@ void App::reset_machine(bool power) {
     return;
   }
   set_state(State::Running);
+  // machine settings changed since it started (saved, pending): the machine is built again with them
+  if (sync_settings_pending()) {
+    restart_machine(true);
+    return;
+  }
   if (press_control(power ? "Power" : "Reset")) {
     notify(power ? "Power off and on" : "Reset");
     return;
   }
+  restart_machine(false);
+  notify(power ? "Power off and on" : "Reset");
+}
+
+bool App::sync_settings_pending() const {
+  if (!session_) {
+    return false;
+  }
+  const auto& factory = session_->factory();
+  return config_.get_settings(core_path(factory.info().id, "sync"), factory.sync_schema(), nullptr).to_json() !=
+         session_->sync_settings().to_json();
+}
+
+// The machine built again from the saved settings (the Machine page's, changed or not), the same
+// queues and the same media in.
+void App::restart_machine(bool new_settings) {
   const auto media = session_->media();
   const auto history = session_->media_history();
   start_core(session_->factory().info().id);
   if (!session_) {
     return;
   }
+  set_state(State::Running);
   try {
-    session_->replay_media(history, media);  // the same queues, the same media in
+    session_->replay_media(history, media);
   } catch (const std::exception& e) {
     notify(std::string("Could not put the media back: ") + e.what());
   }
-  notify(power ? "Power off and on" : "Reset");
+  if (new_settings) {
+    notify("Restarted with the new machine settings");
+  }
 }
 
 // The files behind a media screen Recent entry (as last listed), or null.
@@ -2848,15 +3018,12 @@ void App::update_movie() {
 
 void App::open_view() {
   open_settings();
-  // The View tab comes after Machine and (if the core has cosmetic settings) Picture & sound.
-  const bool has_core_page = session_ && !session_->factory().settings_schema().fields().empty();
-  ui_->settings().select_tab(has_core_page ? 2 : 1);
+  ui_->settings().select_tab(0);
 }
 
 void App::open_speed() {
   open_settings();
-  const bool has_core_page = session_ && !session_->factory().settings_schema().fields().empty();
-  ui_->settings().select_tab(has_core_page ? 3 : 2);  // right after View
+  ui_->settings().select_tab(1);  // right after View
 }
 
 // VSync throttle needs vsync; unthrottled, turbo and fast-forward must not wait for it (BizHawk turns
@@ -3074,6 +3241,9 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
         open_box_art();
       } else if (options_.pause_screen == "view") {
         open_view();
+      } else if (options_.pause_screen.starts_with("machine")) {
+        const auto colon = options_.pause_screen.find(':');
+        open_core_settings(colon != std::string::npos ? options_.pause_screen.substr(colon + 1) : std::string());
       } else if (options_.pause_screen.starts_with("settings")) {
         open_settings();
         const auto colon = options_.pause_screen.find(':');

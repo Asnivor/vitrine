@@ -100,7 +100,8 @@ const DriveSounds::Samples& DriveSounds::samples(const std::string& kind) {
   return it->second;
 }
 
-void DriveSounds::frame(std::span<std::int16_t> frame, std::span<const emu::DriveActivity::Drive> drives, float volume) {
+void DriveSounds::frame(std::span<std::int16_t> frame, std::span<const emu::DriveActivity::Drive> drives, float volume,
+                        bool motor) {
   const std::int64_t length = static_cast<std::int64_t>(frame.empty() ? kRate / 50 : frame.size() / 2);
   if (seen_.size() != drives.size()) {
     reset();
@@ -134,7 +135,7 @@ void DriveSounds::frame(std::span<std::int16_t> frame, std::span<const emu::Driv
     const auto steps = std::min(d.steps - seen.steps, kMaxStepsPerFrame);
     const std::int64_t spacing = std::max(d.step_ms, 1) * kRate / 1000;
     for (std::uint64_t k = 0; k < steps; ++k) {
-      voices_.push_back({&s.step, 0, static_cast<std::int64_t>(k) * spacing, false, 0, i, false});
+      voices_.push_back({&s.step, 0, static_cast<std::int64_t>(k) * spacing, false, 0, i, false, 1.0f, true});
     }
     seen.motor = d.motor;
     seen.steps = d.steps;
@@ -144,6 +145,7 @@ void DriveSounds::frame(std::span<std::int16_t> frame, std::span<const emu::Driv
   const float gain = std::clamp(volume, 0.0f, 1.0f);
   bus_.assign(frame.empty() ? 0 : static_cast<std::size_t>(length), 0.0f);
   for (auto& v : voices_) {
+    const float level = v.head || motor ? v.level : 0.0f;  // a silenced motor still runs, unheard
     for (std::int64_t t = 0; t < length; ++t) {
       if (v.delay > 0) {
         --v.delay;
@@ -155,7 +157,7 @@ void DriveSounds::frame(std::span<std::int16_t> frame, std::span<const emu::Driv
         }
         v.pos = 0;
       }
-      float sample = static_cast<float>((*v.samples)[v.pos++]) * gain * v.level;
+      float sample = static_cast<float>((*v.samples)[v.pos++]) * gain * level;
       if (v.fade > 0) {
         sample *= static_cast<float>(v.fade) / kFadeFrames;
         if (--v.fade == 0) {

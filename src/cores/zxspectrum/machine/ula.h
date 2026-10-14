@@ -8,6 +8,7 @@
 
 #include "emu/state_archive.h"
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
@@ -93,6 +94,26 @@ public:
 
   void sync_state(emu::StateArchive& ar);
 
+  // ULAplus (https://sinclair.wiki.zxnet.co.uk/wiki/ULAplus, as the ZX-Uno's ULA implements it).
+  // Two fully decoded ports: the register (&BF3B: bits 7-6 the group, 00 palette or 01 mode; bits
+  // 5-0 a palette entry) and the data (&FF3B: that entry, a GGGRRRBB colour; or the mode: bit 0 the
+  // 64-colour palette on, bit 1 grayscale). Reading &BF3B gives the register, &FF3B the entry or
+  // the mode. With the palette on, an attribute's FLASH and BRIGHT pick one of four 16-entry
+  // tables (ink 0-7, paper 8-15) and nothing flashes; the border is the first table's paper.
+  static constexpr std::uint16_t kUlaplusRegister = 0xBF3B;
+  static constexpr std::uint16_t kUlaplusData = 0xFF3B;
+  bool ulaplus = false;  // fitted (the sync setting)
+  void ulaplus_write(std::uint16_t port, std::uint8_t value);
+  [[nodiscard]] std::uint8_t ulaplus_read(std::uint16_t port) const;
+  // /RESET clears the mode (back to the ULA's own colours); power-on clears the palette too.
+  void ulaplus_reset(bool power_on);
+  [[nodiscard]] bool ulaplus_on() const { return (ulaplus_mode_ & 1) != 0; }
+  // for snapshots (SZX's PLTT): the palette, the register and the mode
+  [[nodiscard]] const std::array<std::uint8_t, 64>& ulaplus_palette() const { return ulaplus_palette_; }
+  [[nodiscard]] std::uint8_t ulaplus_register() const { return ulaplus_register_; }
+  [[nodiscard]] std::uint8_t ulaplus_mode() const { return ulaplus_mode_; }
+  void ulaplus_restore(const std::array<std::uint8_t, 64>& palette, std::uint8_t reg, std::uint8_t mode);
+
   // per-frame state the machine drives
   std::int64_t ula_cycle_counter = 0;
   std::int64_t last_ula_tick = 0;
@@ -114,6 +135,11 @@ private:
   BorderType border_;
   bool interrupt_raised_ = false;
   int flash_counter_ = 0;
+  std::uint8_t ulaplus_register_ = 0;
+  std::uint8_t ulaplus_mode_ = 0;
+  std::array<std::uint8_t, 64> ulaplus_palette_{};
+  std::array<std::uint32_t, 64> ulaplus_argb_{};  // the palette as drawn (from the entries and the mode)
+  void ulaplus_refresh();
 
   // geometry
   int screen_width_ = 256, screen_height_ = 192;

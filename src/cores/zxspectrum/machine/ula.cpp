@@ -276,7 +276,79 @@ void Ula::force_frame_end() {
   calc_flash_counter();
 }
 
+// ---- ULAplus ----
+
+void Ula::ulaplus_write(std::uint16_t port, std::uint8_t value) {
+  if (port == kUlaplusRegister) {
+    ulaplus_register_ = value;
+    return;
+  }
+  switch (ulaplus_register_ >> 6) {
+  case 0:  // the palette
+    ulaplus_palette_[ulaplus_register_ & 0x3F] = value;
+    ulaplus_refresh();
+    break;
+  case 1:  // the mode
+    ulaplus_mode_ = value;
+    ulaplus_refresh();
+    break;
+  default: break;  // groups 2 and 3: reserved
+  }
+}
+
+std::uint8_t Ula::ulaplus_read(std::uint16_t port) const {
+  if (port == kUlaplusRegister) {
+    return ulaplus_register_;
+  }
+  switch (ulaplus_register_ >> 6) {
+  case 0: return ulaplus_palette_[ulaplus_register_ & 0x3F];
+  case 1: return ulaplus_mode_;
+  default: return 0xFF;
+  }
+}
+
+void Ula::ulaplus_restore(const std::array<std::uint8_t, 64>& palette, std::uint8_t reg, std::uint8_t mode) {
+  ulaplus_palette_ = palette;
+  ulaplus_register_ = reg;
+  ulaplus_mode_ = mode;
+  ulaplus_refresh();
+}
+
+void Ula::ulaplus_reset(bool power_on) {
+  ulaplus_register_ = 0;
+  ulaplus_mode_ = 0;
+  if (power_on) {
+    ulaplus_palette_.fill(0);
+  }
+  ulaplus_refresh();
+}
+
+// GGGRRRBB to 24 bits: blue's missing low bit is the OR of its two (so any blue but none ends in 1),
+// and each 3-bit level fills 8 bits by repetition (hml -> hmlhmlhm). In grayscale (mode bit 1) an
+// entry is an intensity.
+void Ula::ulaplus_refresh() {
+  const auto widen = [](std::uint32_t v3) { return (v3 << 5) | (v3 << 2) | (v3 >> 1); };
+  for (std::size_t i = 0; i < ulaplus_argb_.size(); ++i) {
+    const std::uint32_t v = ulaplus_palette_[i];
+    if ((ulaplus_mode_ & 2) != 0) {
+      ulaplus_argb_[i] = argb(v, v, v);
+      continue;
+    }
+    const std::uint32_t g = (v >> 5) & 7;
+    const std::uint32_t r = (v >> 2) & 7;
+    const std::uint32_t b = ((v & 3) << 1) | ((v & 1) | ((v >> 1) & 1));
+    ulaplus_argb_[i] = argb(widen(r), widen(g), widen(b));
+  }
+}
+
 void Ula::process_ink_paper(std::uint8_t attr) {
+  if (ulaplus_on()) {
+    // FLASH and BRIGHT pick the table; nothing flashes
+    const std::size_t table = static_cast<std::size_t>(attr >> 6) * 16;
+    pal_ink_ = ulaplus_argb_[table + (attr & 0x07)];
+    pal_paper_ = ulaplus_argb_[table + 8 + ((attr >> 3) & 0x07)];
+    return;
+  }
   bright_ = (attr & 0x40) >> 3;
   flash_ = (attr & 0x80) >> 7;
   ink_ = attr & 0x07;
@@ -298,7 +370,8 @@ void Ula::render_screen(int to_cycle) {
       fetch_border_ = border_color;
     }
     const auto& item = renderer_[static_cast<std::size_t>(t)];
-    const std::uint32_t border = kPalette[static_cast<std::size_t>(fetch_border_)];
+    const std::uint32_t border = ulaplus_on() ? ulaplus_argb_[8 + static_cast<std::size_t>(fetch_border_ & 7)]
+                                              : kPalette[static_cast<std::size_t>(fetch_border_)];
     switch (item.action) {
     case RenderAction::None: break;
     case RenderAction::Border:
@@ -441,12 +514,20 @@ void Ula::produce_output(bool blend) {
 }
 
 void Ula::sync_state(emu::StateArchive& ar) {
-  ar.section("ULA", 1, [&] {
+  ar.section("ULA", 2, [&] {
     ar.sync_array("screen", std::span(screen_));
     ar.sync("border_color", border_color);
     ar.sync("last_tstate", last_tstate);
     ar.sync("flash_on", flash_on);
     ar.sync("flash_counter", flash_counter_);  // ZXHawk leaves this out, so FLASH phase drifted after a load
+    if (ar.section_version() >= 2) {  // ULAplus
+      ar.sync("ulaplus_register", ulaplus_register_);
+      ar.sync("ulaplus_mode", ulaplus_mode_);
+      ar.sync_array("ulaplus_palette", std::span(ulaplus_palette_));
+      if (ar.is_reading()) {
+        ulaplus_refresh();
+      }
+    }
     ar.sync("fetch_b1", fetch_b1_);
     ar.sync("fetch_a1", fetch_a1_);
     ar.sync("fetch_b2", fetch_b2_);

@@ -697,11 +697,12 @@ Prepared prepare(const Snapshot& s, std::span<const std::uint8_t> tape_image, co
       int a0 = base + i;
       int a1 = base + j;
       // keep clear of the stack: 512 bytes below SP, 64 above
-      if (a0 < s.sp + 64 && s.sp - 512 < a1) {
-        if (s.sp - 512 - a0 >= a1 - (s.sp + 64)) {
-          a1 = s.sp - 512;
+      const int sp = stack_top(s.sp);
+      if (a0 < sp + 64 && sp - 512 < a1) {
+        if (sp - 512 - a0 >= a1 - (sp + 64)) {
+          a1 = sp - 512;
         } else {
-          a0 = s.sp + 64;
+          a0 = sp + 64;
         }
       }
       if (a1 - a0 > best.second) {
@@ -724,7 +725,7 @@ Prepared prepare(const Snapshot& s, std::span<const std::uint8_t> tape_image, co
     // the byte loop's two places in bank 2, away from the stack
     std::vector<int> places;
     for (const int at : {0x8040, 0x9800, 0xA800, 0xBF00}) {
-      if (std::abs(at - s.sp) > 0x200) {
+      if (std::abs(at - stack_top(s.sp)) > 0x200) {
         places.push_back(at);
       }
     }

@@ -71,7 +71,7 @@ input block, compressed, with repeated frames written as repeats.
 | `emu::InputRecording` (ServiceId 13) | format and extension, the slot, playback status, stop playback, start/collect/finish recording |
 | Lua | `rzx.play(path)`, `rzx.status()` (`loaded`, `playing`, `frame`, `frames`, `outofstep`, `creator`, `recording`), `rzx.stop()`, `rzx.record()`, `rzx.takeover()`, `rzx.finish(path)` |
 | CLI | `vitrine-cli run --core zxspectrum --media <slot>=game.rzx` plays one (the slot is the last: 2 on a 48K or 128, 3 on a +3) |
-| GUI | the core menu (click **ZX Spectrum** at the left of the menu bar): Play RZX recording…, Stop RZX playback (play on from here), Take over (play on and record, keeping the RZX so far), Record RZX from here, Stop RZX recording and save…, and Tape to +3 disk… |
+| GUI | the core menu (click **ZX Spectrum** at the left of the menu bar): Play RZX recording…, Stop RZX playback (play on from here), Take over (play on and record, keeping the RZX so far), Record RZX from here, Stop RZX recording and save…, then Tape to +3 disk…, the panels and the machine's settings |
 | GUI | a dropped `.rzx` plays the same way. Playback switches to the model the recording was made on, shows its first picture paused under a notice (frames, creator), and the HUD badge counts frames |
 
 ## Test files

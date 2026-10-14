@@ -375,6 +375,12 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     bind("debug", nullptr, [&s] { s.callbacks.toggle_debug(); });
     ctor.BindEventCallback("core_item", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
       if (!args.empty() && s.core_menu_click) {
+        // one dropdown at a time; the machine's own sheets drop down from its name
+        s.settings->close();
+        s.states->close();
+        s.media->close();
+        s.anchor = "core";
+        s.overlay_model.DirtyVariable("anchor");
         s.core_menu_click(args[0].Get<Rml::String>());
       }
     });

@@ -231,6 +231,8 @@ Snapshot read_z80(std::span<const std::uint8_t> d) {
 //   SPCR:   border, port &7FFD, port &1FFD (or &EFF7), port &FE, 4 reserved
 //   RAMP:   flags (16-bit; bit 0: zlib-compressed), page number, the page
 //   AY:     flags, the selected register, the 16 registers
+//   PLTT:   ULAplus: flags (1: the 64-colour palette on), the selected register, the 64 entries
+//           (then, from zx-state 1.5, Timex port &FF, not used)
 // Other blocks (keyboard, joysticks, tape, disk, peripherals) are not needed to resume the machine.
 
 bool is_szx(std::span<const std::uint8_t> d) {
@@ -311,6 +313,12 @@ Snapshot read_szx(std::span<const std::uint8_t> d) {
       if (page >= 0 && page < 8) {
         s.banks[static_cast<std::size_t>(page)] = std::move(data);
       }
+    } else if (id == "PLTT" && size >= 66) {
+      Snapshot::Ulaplus u;
+      u.on = (b[0] & 0x01) != 0;
+      u.reg = b[1];
+      std::copy_n(b.begin() + 2, 64, u.palette.begin());
+      s.ulaplus = u;
     } else if (id == std::string("AY\0\0", 4) && size >= 18) {
       s.ay_selected = b[1];
       std::array<std::uint8_t, 16> ay{};
@@ -329,6 +337,59 @@ Snapshot read_szx(std::span<const std::uint8_t> d) {
     }
   }
   return s;
+}
+
+std::vector<std::uint8_t> write_szx(const Snapshot& s) {
+  std::vector<std::uint8_t> d{'Z', 'X', 'S', 'T', 1, 4};
+  switch (s.machine) {
+  case Snapshot::Machine::K48: d.push_back(1); break;
+  case Snapshot::Machine::K128: d.push_back(2); break;
+  case Snapshot::Machine::Plus2: d.push_back(3); break;
+  case Snapshot::Machine::Plus2a: d.push_back(4); break;
+  case Snapshot::Machine::Plus3: d.push_back(5); break;
+  }
+  d.push_back(0);  // flags
+  const auto put16 = [&](std::vector<std::uint8_t>& v, std::uint16_t x) {
+    v.push_back(static_cast<std::uint8_t>(x));
+    v.push_back(static_cast<std::uint8_t>(x >> 8));
+  };
+  const auto block = [&](const char* id, const std::vector<std::uint8_t>& body) {
+    d.insert(d.end(), id, id + 4);
+    const auto n = static_cast<std::uint32_t>(body.size());
+    for (int i = 0; i < 4; ++i) {
+      d.push_back(static_cast<std::uint8_t>(n >> (8 * i)));
+    }
+    d.insert(d.end(), body.begin(), body.end());
+  };
+  std::vector<std::uint8_t> z80r;
+  for (const auto r : {s.af, s.bc, s.de, s.hl, s.af_, s.bc_, s.de_, s.hl_, s.ix, s.iy, s.sp, s.pc}) {
+    put16(z80r, r);
+  }
+  z80r.insert(z80r.end(), {s.i, s.r, static_cast<std::uint8_t>(s.iff1), static_cast<std::uint8_t>(s.iff2),
+                           static_cast<std::uint8_t>(s.im)});
+  z80r.insert(z80r.end(), {0, 0, 0, 0, 0, 0, 0, 0});  // cycles, hold-int cycles, flags, MEMPTR
+  block("Z80R", z80r);
+  block("SPCR", {s.border, s.port_7ffd, s.port_1ffd.value_or(0), s.border, 0, 0, 0, 0});
+  for (std::size_t b = 0; b < 8; ++b) {
+    if (!s.banks[b]) {
+      continue;
+    }
+    std::vector<std::uint8_t> ramp{0, 0, static_cast<std::uint8_t>(b)};  // uncompressed
+    ramp.insert(ramp.end(), s.banks[b]->begin(), s.banks[b]->end());
+    ramp.resize(3 + kBank, 0);
+    block("RAMP", ramp);
+  }
+  if (s.ay_registers) {
+    std::vector<std::uint8_t> ay{0, s.ay_selected};
+    ay.insert(ay.end(), s.ay_registers->begin(), s.ay_registers->end());
+    block("AY\0\0", ay);
+  }
+  if (s.ulaplus) {
+    std::vector<std::uint8_t> pltt{static_cast<std::uint8_t>(s.ulaplus->on ? 1 : 0), s.ulaplus->reg};
+    pltt.insert(pltt.end(), s.ulaplus->palette.begin(), s.ulaplus->palette.end());
+    block("PLTT", pltt);
+  }
+  return d;
 }
 
 std::vector<std::uint8_t> write_z80(const Snapshot& s) {
