@@ -12,8 +12,9 @@ name: Windows dev build
 # someone testing"), not a side effect of pushing. Once the repository is public, Actions are free
 # and push / pull-request CI (Windows, Linux, macOS) can follow - see docs/ci.md.
 #
-# The vcpkg packages (SDL, RmlUi, curl, the shader compiler...) are cached, so only the first run, or
-# one after vcpkg.json changes, builds them. Tests are optional (off by default, to save minutes):
+# The vcpkg packages (SDL, RmlUi, curl, the shader compiler...) are cached as soon as they are built,
+# so only the first run, or one after vcpkg.json changes, builds them: that first run takes the best
+# part of an hour; later ones, about ten minutes. Tests are optional (off by default, to save minutes):
 # run the suite locally before dispatching, as scripts/build.ps1 does.
 #
 # Releases, not workflow artifacts: they don't expire or count against the storage quota. They are
@@ -75,8 +76,13 @@ jobs:
           "$VCPKG_ROOT/bootstrap-vcpkg.bat" -disableMetrics
           mkdir -p "${{ github.workspace }}/vcpkg-cache"
 
-      - name: Cache vcpkg packages
-        uses: actions/cache@v4
+      # Restored here, saved straight after Configure (where vcpkg builds the packages), not at the
+      # job's end: actions/cache saves only when the whole job succeeds, so a run cancelled or failing
+      # later would otherwise keep nothing, and every run would build the packages again (the first
+      # build of them takes the best part of an hour).
+      - name: Restore vcpkg packages
+        id: vcpkg-cache
+        uses: actions/cache/restore@v4
         with:
           path: ${{ github.workspace }}/vcpkg-cache
           key: vcpkg-win-msvc-release-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
@@ -93,6 +99,13 @@ jobs:
       - name: Configure
         shell: pwsh
         run: cmake --preset win-msvc-release -DVITRINE_BUILD_ID="dev-${{ steps.id.outputs.tag_date }}-${{ steps.id.outputs.sha }}"
+
+      - name: Save vcpkg packages
+        if: ${{ steps.vcpkg-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/vcpkg-cache
+          key: vcpkg-win-msvc-release-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
 
       - name: Build
         shell: pwsh

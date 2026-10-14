@@ -11,9 +11,12 @@ runs on push or pull request) and exactly one workflow:
 **`.github/workflows/dev-build.yml` - Windows dev build.** Run it by hand from the Actions tab
 ("Run workflow"), optionally with a one-line note and with the tests ticked. It:
 
-1. clones vcpkg at the manifest's `builtin-baseline` and restores the cached vcpkg packages (only
+1. clones vcpkg at the manifest's `builtin-baseline` and restores the cached vcpkg packages. Only
    the first run, or one after `vcpkg.json` changes, builds SDL, RmlUi, curl and the shader
-   compiler);
+   compiler: the best part of an hour on a GitHub Windows runner, against about ten minutes once
+   cached. The cache is saved straight after configuring, where vcpkg builds them, not at the job's
+   end, because `actions/cache` saves only when the whole job succeeds: a first run cancelled at
+   20 minutes (2026-10-14) had kept nothing. **Let the first run finish.**
 2. configures `win-msvc-release` with `VITRINE_BUILD_ID=dev-<date>-<commit>` - the launcher footer
    and `vitrine-cli --version` show it, so a bug report can name the build;
 3. builds, runs `ctest` if asked, and installs the portable folder (as `scripts/package.ps1` does:
