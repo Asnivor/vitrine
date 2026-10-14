@@ -32,7 +32,7 @@ public:
     // (changed), so it is saved at once and any restart applies it. false: each edit applies live.
     bool apply_on_restart = false;
     bool pending = false;  // apply_on_restart: these values were changed and the machine not yet restarted
-    std::vector<std::string> fields;  // the keys shown, in schema order (empty: all of them)
+    std::vector<std::string> fields = {};  // the keys shown, in schema order (empty: all of them)
   };
   struct BindingRow {
     std::string name;   // control name or hotkey id
