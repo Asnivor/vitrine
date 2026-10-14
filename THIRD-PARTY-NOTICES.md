@@ -24,6 +24,7 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 | Anton typeface (Regular), unmodified: the bezels' monitor lettering | google/fonts `ofl/anton` (Copyright 2020 The Anton Project Authors) | SIL Open Font License 1.1 (`ui/fonts/anton/OFL.txt`) | `ui/fonts/anton/Anton-Regular.ttf` |
 | Krona One typeface (Regular), unmodified: the bezels' TV lettering | google/fonts `ofl/kronaone` (Copyright (c) 2011 Sorkin Type Co; Reserved Font Names "Krona", "Krona One") | SIL Open Font License 1.1 (`ui/fonts/kronaone/OFL.txt`) | `ui/fonts/kronaone/KronaOne-Regular.ttf` |
 | Drive sounds of a 3" drive (motor start, loop and stop; head step), cut from "CPC6128 loading Turbo Esprit from floppy disk" | Wikimedia Commons, by Morn (commons.wikimedia.org/wiki/File:CPC6128_loading_Turbo_Esprit_from_floppy_disk.flac) | CC BY-SA 4.0 (`sounds/README.md`) | `sounds/3inch/*.wav` |
+| Drive sounds of a 3.5" drive (motor start, loop and stop; head step), cut from "Amiga 2000 loading Lotus Turbo Challenge 2 from floppy disk" | Wikimedia Commons, by Morn (commons.wikimedia.org/wiki/File:Amiga_2000_loading_Lotus_Turbo_Challenge_2_from_floppy_disk.flac) | CC BY-SA 4.0 (`sounds/README.md`) | `sounds/3.5inch/*.wav` |
 
 ## Libraries linked via vcpkg (`vcpkg.json`)
 

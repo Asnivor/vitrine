@@ -875,8 +875,6 @@ come after, once AIHawk's ZX and CPC are ready.
     - World Class Leader Board's stall at "press 0";
     - "Capture as it loads" is slow, loading at real speed. Run it unthrottled, or headless in a
       session of its own (the user, 2026-10-14).
-  - Drive sounds: a 3.5" drive set, sourced like the 3" one (the user, 2026-10-14). The motor can
-    already be silenced (Devices › Drive motor sound) for games that leave it running.
   - The CPC, once CPCHawk settles.
 | — | *Then* | **ZX Spectrum port**, then **Amstrad CPC port**, each with a differential harness against AIHawk via shared input logs (§8.3) | (separate plans) |
 

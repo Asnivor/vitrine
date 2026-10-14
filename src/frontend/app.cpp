@@ -223,8 +223,8 @@ const emu::SettingsSchema& devices_schema() {
                "a floating window of its own. Click it to see it big.",
                "keyboard", {{"keyboard", "With the keyboard"}, {"floating", "Floating"}, {"off", "Off"}});
     s.add_bool("drive_sounds", "Drive sounds",
-               "The disk drive's motor and head, from recordings of the real mechanism (a 3-inch drive). Mixed into "
-               "what you hear only: never into the machine, its movies or recorded videos.",
+               "The disk drive's motor and head, from recordings of real mechanisms (a 3-inch drive, a 3.5-inch "
+               "one). Mixed into what you hear only: never into the machine, its movies or recorded videos.",
                true);
     s.add_int("drive_sounds_volume", "Drive sound volume", "0 to 100.", 60, 0, 100);
     s.add_bool("drive_motor_sound", "Drive motor sound",
