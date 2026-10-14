@@ -96,3 +96,21 @@ TEST_CASE("With integer scaling the bezel's picture is a whole multiple", "[fron
   CHECK(l.screen.w % 352 == 0);
   CHECK(l.screen.h % 288 == 0);
 }
+
+TEST_CASE("Picture and chin scales smoothly even with integer scaling", "[frontend][bezel]") {
+  // Kept to whole multiples it came out the same as the whole case at common window sizes (the
+  // user's report, a 1920-wide window with the keyboard docked: both 2x).
+  const auto* tv = find_bezel("tv");
+  REQUIRE(tv != nullptr);
+  const Rect room{0, 0, 1460, 1137};
+  const auto chin = fit_bezel(*tv, 352, 296, room, true, BezelFit::Chin);
+  const auto smooth = fit_bezel(*tv, 352, 296, room, false, BezelFit::Chin);
+  const auto whole = fit_bezel(*tv, 352, 296, room, true, BezelFit::Case);
+  CHECK(chin.screen.w == smooth.screen.w);
+  CHECK(chin.screen.h == smooth.screen.h);
+  CHECK(chin.screen.h > whole.screen.h);
+  CHECK(chin.device.y + chin.device.h <= room.y + room.h + 1);
+  // the others keep to whole multiples
+  CHECK(whole.screen.h % 296 == 0);
+  CHECK(fit_bezel(*tv, 352, 296, room, true, BezelFit::Picture).screen.h % 296 == 0);
+}

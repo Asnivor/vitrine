@@ -184,8 +184,8 @@ const emu::SettingsSchema& view_schema() {
     s.add_enum("bezel_fit", "Bezel fit",
                "Picture first: the picture as large as the window allows, with a band of the case round it; the "
                "rest of the case runs off the edges. Picture and chin: as large as still leaves the controls and "
-               "the name below the picture in view. Whole case: all of the TV or monitor in the window, the "
-               "picture smallest.",
+               "the name below the picture in view (scaled smoothly, whatever Integer scaling says). Whole "
+               "case: all of the TV or monitor in the window, the picture smallest.",
                "picture", {{"picture", "Picture first"}, {"chin", "Picture and chin"}, {"case", "Whole case"}});
     s.add_bool("show_fps", "Show FPS", "The emulation speed, in the bottom-left corner.", false);
     s.add_bool("show_frame_counter", "Show frame counter", "The number of frames since the machine started.", false);

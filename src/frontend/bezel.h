@@ -85,8 +85,8 @@ enum class BezelFit {
 inline constexpr float kBezelPictureFrame = 0.045f;
 
 // The case fitted into `room` around a picture of the core's virtual size, the picture an integer
-// multiple of its size if `integer_scaling` and one fits. On an axis with room for the whole case
-// the case is centred; on one without, the picture is.
+// multiple of its size if `integer_scaling` and one fits (except for BezelFit::Chin). On an axis
+// with room for the whole case the case is centred; on one without, the picture is.
 [[nodiscard]] constexpr BezelLayout fit_bezel(const BezelModel& m, int virtual_w, int virtual_h, Rect room,
                                               bool integer_scaling, BezelFit fit = BezelFit::Picture) {
   const float across = 1.0f + m.left + m.right;
@@ -102,7 +102,9 @@ inline constexpr float kBezelPictureFrame = 0.045f;
     box_h = static_cast<int>(static_cast<float>(room.h) / (1.0f + kBezelPictureFrame + below));
     box_w = room.w - static_cast<int>(2.0f * kBezelPictureFrame * static_cast<float>(box_h));
   }
-  const Rect pic = fit_picture(virtual_w, virtual_h, box_w, box_h, integer_scaling);
+  // Picture and chin scales smoothly: kept to whole multiples, it mostly came out the same size as
+  // the whole case (the next multiple up rarely leaves room for the chin).
+  const Rect pic = fit_picture(virtual_w, virtual_h, box_w, box_h, integer_scaling && fit != BezelFit::Chin);
   if (pic.w <= 0 || pic.h <= 0) {
     return {};
   }
@@ -127,41 +129,41 @@ namespace bezel_detail {
 // black, square, a deep surround; a strip of channel buttons and a row of knobs below. The maker's
 // name is Vitrine's, lettered as the original's: a red dot, then wide heavy capitals.
 inline constexpr BezelShape kTvShapes[] = {
-    {0.03f, 0.865f, 0.97f, 0.869f, BezelShape::Groove, 0},
-    {0.10f, 0.882f, 0.111f, 0.891f, BezelShape::Light, 0},                // the dot before the name
-    {0.592f, 0.893f, 0.611f, 0.909f, BezelShape::Button, 0},             // VR and channels 7..1
-    {0.621f, 0.893f, 0.640f, 0.909f, BezelShape::Button, 0},
-    {0.650f, 0.893f, 0.669f, 0.909f, BezelShape::Button, 0},
-    {0.679f, 0.893f, 0.698f, 0.909f, BezelShape::Button, 0},
-    {0.708f, 0.893f, 0.727f, 0.909f, BezelShape::Button, 0},
-    {0.737f, 0.893f, 0.756f, 0.909f, BezelShape::Button, 0},
-    {0.766f, 0.893f, 0.785f, 0.909f, BezelShape::Button, 0},
-    {0.795f, 0.893f, 0.814f, 0.909f, BezelShape::Button, 0},
-    {0.866f, 0.886f, 0.935f, 0.905f, BezelShape::Stripes, 0},
-    {0.03f, 0.922f, 0.97f, 0.926f, BezelShape::Groove, 0},
-    {0.145f, 0.945f, 0.165f, 0.978f, BezelShape::Button, 0},             // on/off rocker
-    {0.222f, 0.947f, 0.250f, 0.975f, BezelShape::Knob, 0},               // volume, brightness, contrast, colour
-    {0.287f, 0.947f, 0.315f, 0.975f, BezelShape::Knob, 0},
-    {0.352f, 0.947f, 0.380f, 0.975f, BezelShape::Knob, 0},
-    {0.417f, 0.947f, 0.445f, 0.975f, BezelShape::Knob, 0},
-    {0.49f, 0.932f, 0.95f, 0.962f, BezelShape::Panel, 0},                // the flap
+    {0.03f, 0.8608f, 0.97f, 0.8649f, BezelShape::Groove, 0},
+    {0.10f, 0.8784f, 0.111f, 0.8876f, BezelShape::Light, 0},                // the dot before the name
+    {0.592f, 0.8897f, 0.611f, 0.9062f, BezelShape::Button, 0},             // VR and channels 7..1
+    {0.621f, 0.8897f, 0.640f, 0.9062f, BezelShape::Button, 0},
+    {0.650f, 0.8897f, 0.669f, 0.9062f, BezelShape::Button, 0},
+    {0.679f, 0.8897f, 0.698f, 0.9062f, BezelShape::Button, 0},
+    {0.708f, 0.8897f, 0.727f, 0.9062f, BezelShape::Button, 0},
+    {0.737f, 0.8897f, 0.756f, 0.9062f, BezelShape::Button, 0},
+    {0.766f, 0.8897f, 0.785f, 0.9062f, BezelShape::Button, 0},
+    {0.795f, 0.8897f, 0.814f, 0.9062f, BezelShape::Button, 0},
+    {0.866f, 0.8825f, 0.935f, 0.9021f, BezelShape::Stripes, 0},
+    {0.03f, 0.9196f, 0.97f, 0.9237f, BezelShape::Groove, 0},
+    {0.145f, 0.9433f, 0.165f, 0.9773f, BezelShape::Button, 0},             // on/off rocker
+    {0.222f, 0.9454f, 0.250f, 0.9742f, BezelShape::Knob, 0},               // volume, brightness, contrast, colour
+    {0.287f, 0.9454f, 0.315f, 0.9742f, BezelShape::Knob, 0},
+    {0.352f, 0.9454f, 0.380f, 0.9742f, BezelShape::Knob, 0},
+    {0.417f, 0.9454f, 0.445f, 0.9742f, BezelShape::Knob, 0},
+    {0.49f, 0.9299f, 0.95f, 0.9608f, BezelShape::Panel, 0},                // the flap
 };
 inline constexpr BezelLabel kTvLabels[] = {
-    {"VITRINE", 0.118f, 0.8865f, 0.0165f, 0xEDEDED, BezelLabel::TvLogo, false},
-    {"DIRECT TUNING CHANNEL SELECTION", 0.275f, 0.8875f, 0.0075f, 0xB8B8B8, BezelLabel::Small, false},
-    {"VR", 0.6015f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
-    {"7", 0.6305f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
-    {"6", 0.6595f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
-    {"5", 0.6885f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
-    {"4", 0.7175f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
-    {"3", 0.7465f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
-    {"2", 0.7755f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
-    {"1", 0.8045f, 0.879f, 0.0075f, 0xB8B8B8, BezelLabel::Small, true},
-    {"ON  OFF", 0.155f, 0.935f, 0.0065f, 0xB8B8B8, BezelLabel::Small, true},
-    {"VOLUME", 0.236f, 0.935f, 0.0065f, 0xB8B8B8, BezelLabel::Small, true},
-    {"BRIGHTNESS", 0.301f, 0.935f, 0.0065f, 0xB8B8B8, BezelLabel::Small, true},
-    {"CONTRAST", 0.366f, 0.935f, 0.0065f, 0xB8B8B8, BezelLabel::Small, true},
-    {"COLOUR", 0.431f, 0.935f, 0.0065f, 0xB8B8B8, BezelLabel::Small, true},
+    {"VITRINE", 0.118f, 0.883f, 0.017f, 0xEDEDED, BezelLabel::TvLogo, false},
+    {"DIRECT TUNING CHANNEL SELECTION", 0.275f, 0.884f, 0.0077f, 0xB8B8B8, BezelLabel::Small, false},
+    {"VR", 0.6015f, 0.8753f, 0.0077f, 0xB8B8B8, BezelLabel::Small, true},
+    {"7", 0.6305f, 0.8753f, 0.0077f, 0xB8B8B8, BezelLabel::Small, true},
+    {"6", 0.6595f, 0.8753f, 0.0077f, 0xB8B8B8, BezelLabel::Small, true},
+    {"5", 0.6885f, 0.8753f, 0.0077f, 0xB8B8B8, BezelLabel::Small, true},
+    {"4", 0.7175f, 0.8753f, 0.0077f, 0xB8B8B8, BezelLabel::Small, true},
+    {"3", 0.7465f, 0.8753f, 0.0077f, 0xB8B8B8, BezelLabel::Small, true},
+    {"2", 0.7755f, 0.8753f, 0.0077f, 0xB8B8B8, BezelLabel::Small, true},
+    {"1", 0.8045f, 0.8753f, 0.0077f, 0xB8B8B8, BezelLabel::Small, true},
+    {"ON  OFF", 0.155f, 0.933f, 0.0067f, 0xB8B8B8, BezelLabel::Small, true},
+    {"VOLUME", 0.236f, 0.933f, 0.0067f, 0xB8B8B8, BezelLabel::Small, true},
+    {"BRIGHTNESS", 0.301f, 0.933f, 0.0067f, 0xB8B8B8, BezelLabel::Small, true},
+    {"CONTRAST", 0.366f, 0.933f, 0.0067f, 0xB8B8B8, BezelLabel::Small, true},
+    {"COLOUR", 0.431f, 0.933f, 0.0067f, 0xB8B8B8, BezelLabel::Small, true},
 };
 
 // Amstrad CTM644: the CPC's colour monitor. Charcoal, a deep stepped surround, a chin with the
@@ -215,7 +217,7 @@ inline constexpr BezelLabel kPlusLabels[] = {
 } // namespace bezel_detail
 
 inline constexpr BezelModel kBezelModels[] = {
-    {"tv", "Portable colour TV", 0.185f, 0.189f, 0.258f, 0.42f, 0.053f, 0.054f, 0.805f, 0.02f, 0.035f, 0x1C1C1D, 0x121213,
+    {"tv", "Portable colour TV", 0.185f, 0.189f, 0.258f, 0.3697f, 0.053f, 0.0557f, 0.8299f, 0.0206f, 0.035f, 0x1C1C1D, 0x121213,
      bezel_detail::kTvShapes, bezel_detail::kTvLabels},
     {"ctm644", "Amstrad CTM644 colour monitor", 0.167f, 0.185f, 0.205f, 0.325f, 0.063f, 0.043f, 0.858f, 0.015f, 0.03f,
      0x2E3236, 0x232629, bezel_detail::kCtm644Shapes, bezel_detail::kCtm644Labels},
