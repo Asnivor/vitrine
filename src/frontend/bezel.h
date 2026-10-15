@@ -40,7 +40,7 @@ struct BezelLabel {
     Small = 0,     // small print (control names)
     Logo = 1,      // a name in bold
     LogoBoxed = 2, // a name in an outlined box
-    TvLogo = 3,    // the TV maker's lettering: wide, heavy capitals (Krona One)
+    TvLogo = 3,    // the TV's VITRINE: the logo's wordmark (Inter Display Bold, widely tracked)
     MonitorLogo = 4,       // the monitors' lettering: tall condensed capitals, solid (Anton)
     MonitorLogoOutline = 5, // the same, drawn in outline as on the CTM644's badge
   };

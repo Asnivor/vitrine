@@ -189,7 +189,8 @@ body {
   top: 0; right: 0; bottom: 0; left: 0;
   background-color: #05070b40;  /* light: a dropdown's sheet stands out, the game still shows */
 }
-#overlay .scrim { background-color: transparent; }  /* paused: the game exactly as it is */
+#overlay { pointer-events: none; }  /* paused: clicks go through, to the floating windows */
+#overlay .scrim { background-color: transparent; pointer-events: auto; }  /* the game exactly as it is */
 
 @keyframes panel-in {
   from { opacity: 0; transform: translateY(10dp) scale(0.97); }
@@ -754,13 +755,22 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .media-text { flex: 1; }
 .media-slot { border-bottom: 1dp #1f2738; }
 .media-slot .media-row { border-bottom: none; }
-/* a slot's recent files (the Recent button): a click puts one in */
+/* a slot's recent files: the Recent button's dropdown, under the row's buttons and over the slots
+   below it; a click puts one in */
+.media-row { position: relative; }
 .media-recent {
-  margin: 2dp 0 8dp 0;
+  position: absolute;
+  right: 0;
+  top: 100%;
+  margin-top: -6dp;
+  width: 440dp;
+  max-height: 300dp;
+  overflow-y: auto;
+  z-index: 10;
   padding: 4dp;
   border-radius: 6dp;
   background-color: #0b0e14;
-  border: 1dp #232a3a;
+  border: 1dp #3a4256;  /* no box-shadow: the renderer doesn't draw RmlUi's shadow textures */
 }
 .recent-entry {
   display: flex;
@@ -943,6 +953,32 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .cassette.scanned .pack { display: none; }
 .cassette.scanned .hub { background-color: #e9e6df; }
 .cassette.scanned .cassette-counter { left: 88dp; top: 106dp; }
+/* The window between the hubs, over the photo's own (whose tape stands still): smoked plastic, and the
+   two packs of tape behind it, centred on the hubs (62dp and 148dp across, 57dp down) and as big as
+   the tape on each spool, so the tape winds across as it plays. Clipped to the window. */
+.cassette-window {
+  position: absolute;
+  left: 74dp;
+  top: 41dp;
+  width: 62dp;
+  height: 32dp;
+  overflow: hidden;  /* square: with a border-radius RmlUi would clip with a mask, which isn't drawn */
+  clip: always;      /* RmlUi clips only content past the right or bottom; the left pack is past the left */
+  background-color: #17110dee;
+  border: 1dp #00000080;
+}
+.win-pack {  /* placed and sized by the code (win_pack_left/right) */
+  position: absolute;
+  background-color: #5a3f2c;
+}
+.win-glass {  /* a faint reflection across the top of the plastic */
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  height: 11dp;
+  background-color: #ffffff12;
+}
 
 
 /* ---- the disk in the drive (HUD) ---------------------------------------------------------------- */
@@ -1211,7 +1247,9 @@ body .dropdown-sheet {
 .bz.centred { text-align: center; }
 .bz.logo { font-family: Inter; font-weight: 700; }
 .bz.boxed { border: 1.5px #e8e8e8; padding: 0 0.25em; }
-.bz.tv-logo { font-family: "Krona One"; font-weight: 400; }
+/* the TV's VITRINE in the logo's typeface and tracking (docs/branding.md): Inter Display Bold, 8dp at
+   54dp in the launcher */
+.bz.tv-logo { font-family: "Inter Display"; font-weight: 700; letter-spacing: 0.15em; }
 .bz.monitor-logo { font-family: Anton; font-weight: 400; }
 /* in outline: the outline effect paints a thickened copy of each letter behind it, so the letters are
    filled with the badge's own colour (bezel.h) and the white edge reads as an outline */

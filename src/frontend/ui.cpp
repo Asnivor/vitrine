@@ -180,6 +180,10 @@ struct Ui::Impl {
   Rml::String reel_right;
   Rml::String pack_left;
   Rml::String pack_right;
+  // the packs in the window over a scan: "left;top;size" in dp, sized rather than scaled (RmlUi does
+  // not clip a transformed element to its parent's overflow)
+  Rml::String win_pack_left;
+  Rml::String win_pack_right;
   Rml::String cassette_scan;  // an image path for RmlUi, or empty
   Rml::String disk_scan;      // likewise, for the disk in the drive
   bool disk_busy = false;
@@ -231,7 +235,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     }
   }
   // the bezels' lettering (bezel.h): a condensed grotesque for the monitors, a wide one for the TV
-  for (const char* face : {"anton/Anton-Regular.ttf", "kronaone/KronaOne-Regular.ttf"}) {
+  for (const char* face : {"anton/Anton-Regular.ttf"}) {
     const auto path = (ui_dir / "fonts" / face).string();
     if (!Rml::LoadFontFace(path, false)) {
       SDL_Log("Vitrine: could not load font %s", path.c_str());
@@ -517,6 +521,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("reel_right", &s.reel_right);
     ctor.Bind("pack_left", &s.pack_left);
     ctor.Bind("pack_right", &s.pack_right);
+    ctor.Bind("win_pack_left", &s.win_pack_left);
+    ctor.Bind("win_pack_right", &s.win_pack_right);
     ctor.Bind("cassette_scan", &s.cassette_scan);
     ctor.Bind("disk_scan", &s.disk_scan);
     ctor.Bind("disk_busy", &s.disk_busy);
@@ -740,6 +746,7 @@ bool Ui::simulate_drag(const std::string& id, float dx, float dy) {
     return false;
   }
   auto* handle = handles.front();
+  s.context->Update();  // the screen as it now is (paused: the overlay without its scrim)
   const auto at = handle->GetAbsoluteOffset(Rml::BoxArea::Border) + handle->GetBox().GetSize(Rml::BoxArea::Border) * 0.5f;
   s.context->ProcessMouseMove(static_cast<int>(at.x), static_cast<int>(at.y), 0);
   s.context->ProcessMouseButtonDown(0, 0);
@@ -944,6 +951,15 @@ void Ui::set_cassette(const std::optional<Cassette>& cassette, const std::string
   set(s.reel_right, rotate(cassette->right_degrees), "reel_right");
   set(s.pack_left, scale(cassette->left_scale), "pack_left");
   set(s.pack_right, scale(cassette->right_scale), "pack_right");
+  // over a scan, in the window (theme.rcss .cassette-window: 74dp across, 41dp down from the face's
+  // corner): a full pack is 52.8dp across, centred on its hub at 62dp or 148dp across, 57dp down
+  const auto window_pack = [](double factor, double centre_x) {
+    const double size = 52.8 * factor;
+    return Rml::CreateString("left: %.2fdp; top: %.2fdp; width: %.2fdp; height: %.2fdp; border-radius: %.2fdp;",
+                             centre_x - 74.0 - size / 2, 57.0 - 41.0 - size / 2, size, size, size / 2);
+  };
+  set(s.win_pack_left, window_pack(cassette->left_scale, 62.0), "win_pack_left");
+  set(s.win_pack_right, window_pack(cassette->right_scale, 148.0), "win_pack_right");
 }
 
 void Ui::set_keyboard(const std::vector<emu::KeyboardRow>& rows, const emu::KeyboardStyle& style) {

@@ -43,6 +43,8 @@ struct SlotView {
   Rml::Vector<RecentView> recent;
   bool has_recent = false;
   bool show_recent = false;  // the list is open (the Recent button)
+  bool protectable = false;  // the inserted medium has a write-protect tab
+  bool write_protected = false;
 };
 
 Rml::String utf8(const std::filesystem::path& p) {
@@ -85,9 +87,7 @@ struct MediaScreen::Impl {
   bool tape_playing = false;
   Rml::String tape_status;
   Rml::Vector<BlockView> blocks;
-  // a slot's Recent list opened or closed by hand (kept while the screen reopens); otherwise it is
-  // open while the slot is empty, when a file is about to be chosen
-  std::map<int, bool> recent_open;
+  int recent_open = -1;  // the slot whose Recent dropdown is open, if any
 };
 
 MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_dir, Callbacks callbacks)
@@ -116,6 +116,8 @@ MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_
     slot.RegisterMember("recent", &SlotView::recent);
     slot.RegisterMember("has_recent", &SlotView::has_recent);
     slot.RegisterMember("show_recent", &SlotView::show_recent);
+    slot.RegisterMember("protectable", &SlotView::protectable);
+    slot.RegisterMember("write_protected", &SlotView::write_protected);
     slot.RegisterMember("queue", &SlotView::queue);
     slot.RegisterMember("has_queue", &SlotView::has_queue);
     slot.RegisterMember("queues", &SlotView::queues);
@@ -165,19 +167,27 @@ MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_
     if (slot < 0 || static_cast<std::size_t>(slot) >= s.slots.size()) {
       return;
     }
-    auto& view = s.slots[static_cast<std::size_t>(slot)];
-    view.show_recent = !view.show_recent;
-    s.recent_open[slot] = view.show_recent;
+    // one dropdown at a time: the button opens its own, or closes it
+    s.recent_open = s.recent_open == slot ? -1 : slot;
+    for (auto& view : s.slots) {
+      view.show_recent = view.has_recent && view.index == s.recent_open;
+    }
     model.DirtyVariable("slots");
   });
   ctor.BindEventCallback("recent", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
     if (args.size() >= 2) {
+      s.recent_open = -1;  // chosen: the dropdown closes
       s.callbacks.recent(args[0].Get<int>(), args[1].Get<int>());
     }
   });
   ctor.BindEventCallback("forget", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
     if (args.size() >= 2) {
       s.callbacks.forget(args[0].Get<int>(), args[1].Get<int>());
+    }
+  });
+  ctor.BindEventCallback("protect", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (!args.empty() && s.callbacks.protect) {
+      s.callbacks.protect(args[0].Get<int>());
     }
   });
   ctor.BindEventCallback("eject", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
@@ -211,6 +221,9 @@ void MediaScreen::open(std::vector<Slot> slots, Tape tape) {
   for (std::size_t i = 0; i < tape.blocks.size(); ++i) {
     s.blocks.push_back({std::to_string(i + 1) + ".  " + tape.blocks[i], static_cast<int>(i) == tape.current});
   }
+  if (!s.document->IsVisible()) {
+    s.recent_open = -1;  // the screen opens with every dropdown closed
+  }
   s.slots.clear();
   int i = 0;
   for (auto& slot : slots) {
@@ -226,8 +239,9 @@ void MediaScreen::open(std::vector<Slot> slots, Tape tape) {
       view.recent.push_back({i, static_cast<int>(e), recent_name(entry), utf8(entry.front().parent_path().filename())});
     }
     view.has_recent = !view.recent.empty();
-    const auto chosen = s.recent_open.find(i);
-    view.show_recent = view.has_recent && (chosen != s.recent_open.end() ? chosen->second : !filled);
+    view.show_recent = view.has_recent && i == s.recent_open;
+    view.protectable = slot.write_protected.has_value();
+    view.write_protected = slot.write_protected.value_or(false);
     s.slots.push_back(std::move(view));
     ++i;
   }
@@ -238,6 +252,15 @@ void MediaScreen::open(std::vector<Slot> slots, Tape tape) {
 }
 
 void MediaScreen::close() { impl_->document->Hide(); }
+
+void MediaScreen::open_recent(int slot) {
+  auto& s = *impl_;
+  s.recent_open = slot;
+  for (auto& view : s.slots) {
+    view.show_recent = view.has_recent && view.index == s.recent_open;
+  }
+  s.model.DirtyVariable("slots");
+}
 
 bool MediaScreen::is_open() const { return impl_->document->IsVisible(); }
 

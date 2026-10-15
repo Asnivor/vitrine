@@ -5,6 +5,7 @@
 
 #include <filesystem>
 #include <functional>
+#include <optional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -31,6 +32,8 @@ public:
     // Files recently put in this slot, newest first (host::RecentMedia): a click puts one back in.
     // An entry of several files is a set chosen together.
     std::vector<std::vector<std::filesystem::path>> recent;
+    // The inserted medium's write-protect tab (a disk's), or nullopt where it has none.
+    std::optional<bool> write_protected;
   };
   // A tape deck's transport, shown under its slot.
   struct Tape {
@@ -49,6 +52,7 @@ public:
     std::function<void(int slot, int entry)> remove;
     std::function<void(int slot, int entry)> recent;  // insert that recent file
     std::function<void(int slot, int entry)> forget;  // take it off the recent list
+    std::function<void(int slot)> protect;             // flip the inserted medium's write-protect tab
     std::function<void()> close;
   };
 
@@ -59,6 +63,8 @@ public:
 
   void open(std::vector<Slot> slots, Tape tape);
   void close();
+  // opens a slot's Recent dropdown, as its button does (for --pause-screen media:recent:<slot>)
+  void open_recent(int slot);
   [[nodiscard]] bool is_open() const;
   // The document, for the menu bar to place it as a dropdown.
   [[nodiscard]] Rml::ElementDocument* document() const;

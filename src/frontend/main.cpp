@@ -25,6 +25,7 @@ namespace {
 //   --choose-core <id>   open the launcher's model picker for that core
 //   --panel firmware     open the launcher's firmware page
 //   --drop <file>        as if the file were dropped onto the window (repeatable)
+//   --show-bar 1         keep the menu bar showing while running (as a mouse move does), for screenshots
 //   --capture <file.png> save the window's own rendering (no screen grab needed), then exit
 //   --capture-at <ms>    ...this long after start (default 3000)
 vitrine::frontend::App::Options parse_options(int argc, char** argv) {
@@ -64,6 +65,8 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
       options.pause_screen = value;
     } else if (arg == "--drag-window") {
       options.drag_window = value;
+    } else if (arg == "--show-bar") {
+      options.show_bar = value != "0";
     } else if (arg == "--pause-at") {
       std::uint64_t n = 0;
       const auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), n);

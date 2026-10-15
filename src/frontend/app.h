@@ -55,6 +55,7 @@ public:
     std::filesystem::path capture;          // save the window's picture here, then exit
     std::uint64_t capture_at_ms = 3000;     // ...this long after start
     std::string drag_window;                // at pause_at, not pausing: "tape:200,100" drags that window
+    bool show_bar = false;                  // the menu bar shown while running, as after a mouse move
   };
 
   explicit App(Options options);

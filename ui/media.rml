@@ -11,7 +11,7 @@
     <div class="states-head">
       <div>
         <div class="sheet-title">Media</div>
-        <div class="note">Tapes, disks and cartridges. A slot holds a queue: the machine's Insert Next / Previous moves through it. Drop files (or a zip) onto the window too; Recent lists the files you've used.</div>
+        <div class="note">Tapes, disks and cartridges. A slot holds a queue: the machine's Insert Next / Previous moves through it. Drop files (or a zip) onto the window too; Recent drops down the files you've used.</div>
       </div>
       <div class="tab back" data-event-click="back()">‹  Back<span class="hint">Esc</span></div>
     </div>
@@ -26,14 +26,17 @@
         <div class="button secondary" data-if="slot.has_recent" data-class-open="slot.show_recent"
              data-event-click="toggle_recent(slot.index)">Recent</div>
         <div class="button secondary" data-if="slot.queues" data-event-click="add(slot.index)">Add to queue…</div>
+        <div class="button secondary" data-if="slot.protectable" data-class-open="slot.write_protected"
+             title="The disk's write-protect tab" data-event-click="protect(slot.index)">{{ slot.write_protected ? 'Protected' : 'Writable' }}</div>
         <div class="button secondary" data-if="slot.filled" data-event-click="eject(slot.index)">Eject</div>
-      </div>
-      <div class="media-recent" data-if="slot.show_recent">
-        <div class="recent-entry" data-for="r : slot.recent">
-          <div class="recent-text" data-event-click="recent(r.slot, r.index)">
-            <span class="recent-name">{{ r.name }}</span><span class="recent-folder">{{ r.folder }}</span>
+        <!-- the Recent button's dropdown, over what follows -->
+        <div class="media-recent" data-if="slot.show_recent">
+          <div class="recent-entry" data-for="r : slot.recent">
+            <div class="recent-text" data-event-click="recent(r.slot, r.index)">
+              <span class="recent-name">{{ r.name }}</span><span class="recent-folder">{{ r.folder }}</span>
+            </div>
+            <div class="recent-forget" title="Take off the list" data-event-click="forget(r.slot, r.index)">×</div>
           </div>
-          <div class="recent-forget" title="Take off the list" data-event-click="forget(r.slot, r.index)">×</div>
         </div>
       </div>
       <div class="media-queue" data-if="slot.has_queue">

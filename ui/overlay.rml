@@ -7,8 +7,9 @@
 </head>
 <!-- Under the menu bar (menubar.rml) while paused. Everything is in the bar (its Resume says it is
      paused), so the game shows as it is: this is only a clear layer that closes a dropdown when the
-     picture is clicked. -->
+     picture is clicked. With no dropdown open it isn't there, and clicks reach the floating windows
+     below (they can be dragged while paused). -->
 <body id="overlay" data-model="overlay">
-  <div class="scrim" data-event-click="dropdown = ''"/>
+  <div class="scrim" data-if="dropdown != ''" data-event-click="dropdown = ''"/>
 </body>
 </rml>

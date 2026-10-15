@@ -569,6 +569,18 @@ App::App(Options options)
                                          open_media();
                                        }
                                      },
+                                     [this](int slot) {
+                                       if (!session_) {
+                                         return;
+                                       }
+                                       const auto now = session_->core().service<emu::MediaBay>()->write_protected(
+                                           static_cast<std::size_t>(slot));
+                                       if (now) {
+                                         session_->set_write_protected(static_cast<std::size_t>(slot), !*now);
+                                         notify(*now ? "Disk writable" : "Disk write-protected");
+                                         open_media();
+                                       }
+                                     },
                                      [this] { ui_->show(Ui::Screen::Paused); },
                                  },
                                  TapePanel::Callbacks{
@@ -761,6 +773,9 @@ int App::run() {
     update_core_menu();
     update_keyboard();
     update_info();
+    if (options_.show_bar && (state_ == State::Running || state_ == State::Halted)) {
+      ui_->reveal_menu_button();
+    }
     ui_->update();
     debug_->build(state_ != State::Running, data_dir("paths/traces", "traces"));
     render();
@@ -1465,7 +1480,7 @@ void App::update_bezel_text() {
     // centred: about 0.6 of the font size per letter (Inter), so a boxed name's box hugs it
     // each typeface's letters are about this wide for their size
     const float per_letter = l.style == BezelLabel::Small                                                 ? 0.62f
-                             : l.style == BezelLabel::TvLogo                                              ? 1.05f
+                             : l.style == BezelLabel::TvLogo                                              ? 0.85f
                              : l.style == BezelLabel::MonitorLogo || l.style == BezelLabel::MonitorLogoOutline ? 0.43f
                                                                                                           : 0.68f;
     const float estimate = static_cast<float>(std::strlen(l.text)) * t.font_px * per_letter;
@@ -1702,7 +1717,7 @@ void App::open_media() {
     }
     const auto in = bay->current(i);
     slots.push_back({info.label, bay->inserted(i).value_or(""), formats, bay->queue(i), in ? static_cast<int>(*in) : -1,
-                     info.queues, recent_shown_[i]});
+                     info.queues, recent_shown_[i], bay->write_protected(i)});
   }
   MediaScreen::Tape tape;
   if (const auto* deck = session_->core().service<emu::TapeDeckStatus>(); deck != nullptr && deck->loaded()) {
@@ -3234,8 +3249,10 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
       frame_ready_ = true;
     }
     if (options_.pause_at && session_->core().counters().frame == *options_.pause_at && !options_.drag_window.empty()) {
-      // the dev drag, while running (paused, the menu's scrim would take the mouse)
+      // the dev drag: pause, then drag the window by its bar (floating windows move while paused)
       options_.pause_at.reset();
+      frame_ready_ = true;
+      set_state(State::Menu);
       const auto colon = options_.drag_window.find(':');
       float dx = 0;
       float dy = 0;
@@ -3253,6 +3270,9 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
         open_states(options_.pause_screen == "states:save" ? StatesScreen::Mode::Save : StatesScreen::Mode::Load);
       } else if (options_.pause_screen == "media") {
         open_media();
+      } else if (options_.pause_screen.starts_with("media:recent:")) {
+        open_media();
+        ui_->media().open_recent(std::atoi(options_.pause_screen.c_str() + 13));
       } else if (options_.pause_screen.starts_with("tapedisk")) {
         open_tape_disk_tool();
         if (options_.pause_screen == "tapedisk:capture") {
