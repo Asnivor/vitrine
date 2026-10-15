@@ -78,7 +78,7 @@ std::string screen_text(emu::MemoryDomain& bus, const Font& font) {
         const int y = row * 8 + py;
         const int address = 0x4000 | ((y & 0xC0) << 5) | ((y & 0x07) << 8) | ((y & 0x38) << 2) | (col >> 1);
         const auto b = bus.peek(static_cast<std::uint64_t>(address));
-        key = (key << 4) | ((col & 1) == 0 ? (b >> 4) : b) & 0x0F;
+        key = (key << 4) | (((col & 1) == 0 ? (b >> 4) : b) & 0x0F);
       }
       const auto it = font.glyphs.find(key);
       line += it != font.glyphs.end() ? it->second : '?';
@@ -335,9 +335,9 @@ SuiteResult run_suite(const std::string& suite, int max_frames) {
     for (std::size_t i = 0; i + 3 < code.size(); ++i) {
       const int target = code[i + 2] | (code[i + 3] << 8);
       if (code[i] == 0xDD && code[i + 1] == 0x21 && target >= result_buffer && target < result_buffer + 0x100) {
-        const int moved = 0x5E00 + target - result_buffer;
-        code[i + 2] = static_cast<std::uint8_t>(moved & 0xFF);
-        code[i + 3] = static_cast<std::uint8_t>(moved >> 8);
+        const int to = 0x5E00 + target - result_buffer;
+        code[i + 2] = static_cast<std::uint8_t>(to & 0xFF);
+        code[i + 3] = static_cast<std::uint8_t>(to >> 8);
       }
     }
     res.log.push_back("MOVED " + std::to_string(ix_targets[result_buffer]) + " LD IX," +
@@ -443,21 +443,21 @@ SuiteResult run_suite(const std::string& suite, int max_frames) {
   hooks->set_exec_hook([&](std::uint64_t pc) {
     if (dump_next > 0) {
       --dump_next;
-      std::ostringstream o;
-      o << std::hex << "  STEP PC=" << pc << " A=" << reg("A") << " F=" << reg("F") << " BC=" << reg("BC")
+      std::ostringstream line;
+      line << std::hex << "  STEP PC=" << pc << " A=" << reg("A") << " F=" << reg("F") << " BC=" << reg("BC")
         << " HL=" << reg("HL");
-      res.log.push_back(o.str());
+      res.log.push_back(line.str());
     }
     if (trace && current != "?" && pc != 0x5D5D && pc < 0x8000 && prev_pc >= 0x8000 && jumps < 40) {
       ++jumps;
       res.log.push_back("JUMP " + std::to_string(prev_pc) + " -> " + std::to_string(pc) + " SP=" +
                         std::to_string(reg("SP")));
       if (jumps == 1) {
-        std::ostringstream o;
+        std::ostringstream line;
         for (std::size_t k = 0; k < ring.size(); ++k) {
-          o << std::hex << ring[(ring_at + k) % ring.size()] << ' ';
+          line << std::hex << ring[(ring_at + k) % ring.size()] << ' ';
         }
-        res.log.push_back("  PCs before: " + o.str());
+        res.log.push_back("  PCs before: " + line.str());
       }
     }
     if (trace) {
@@ -604,11 +604,11 @@ SuiteResult run_suite(const std::string& suite, int max_frames) {
         for (const int pc : ring) {
           ++pcs[pc];
         }
-        std::ostringstream o;
+        std::ostringstream line;
         for (const auto& [pc, n] : pcs) {
-          o << std::hex << pc << 'x' << std::dec << n << ' ';
+          line << std::hex << pc << 'x' << std::dec << n << ' ';
         }
-        res.log.push_back("  LOOP: " + o.str());
+        res.log.push_back("  LOOP: " + line.str());
       }
       break;
     }
