@@ -15,6 +15,7 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   ula_ = std::make_unique<Ula>(*this, config.type, config.border);
   ula_->ulaplus = config.ulaplus;
   flash_load_ = config.flash_load;
+  cpu_.Cmos = config.cmos;
   synth_.set_rates(ula_->clock_speed, emu::kAudioSampleRate);
   for (int i = 0; i < 3; ++i) {
     joysticks_.emplace_back(config.joysticks[static_cast<std::size_t>(i)], i + 1);
@@ -565,7 +566,7 @@ void SpectrumBase::end_rzx_playback() {
   rzx_int_retry = false;
   rzx_carry = false;
   rzx_in = {};
-  cpu_.Cmos = false;  // the machine goes on as itself
+  cpu_.Cmos = config_.cmos;  // the machine goes on as itself (a recording may have had the other kind)
   rzx_mode = RzxMode::Off;
 }
 

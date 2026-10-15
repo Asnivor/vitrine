@@ -104,6 +104,11 @@ const SettingsSchema& sync_schema_instance() {
                "The +3's drive A: its own 3\" drive (one side, 40 tracks), or the common 3.5\" fitting (two sides, "
                "80 tracks), which takes disks too big for a 3\" side.",
                "Drive3Inch", {{"Drive3Inch", "3\" (original)"}, {"Drive35Inch", "3.5\" (80 tracks, two sides)"}});
+    s.add_enum("cpu", "Z80",
+               "The Spectrum's CPU. Nearly every Spectrum has an NMOS Z80. A CMOS one (in some later and "
+               "replacement boards) differs in a few details: OUT (C),0 sends &FF, SCF and CCF set bits 3 and 5 "
+               "from A alone, and LD A,I and LD A,R have no interrupt quirk. A few programs tell them apart.",
+               "NMOS", {{"NMOS", "NMOS (as nearly every Spectrum)"}, {"CMOS", "CMOS"}});
     s.add_bool("accelerate_loaders", "Accelerate loaders",
                "While a tape loads, the loader's wait for each edge of the signal is cut short, as Fuse does: "
                "the ROM's loader and the protected ones (Speedlock, Alkatraz...) still read every bit, much "
@@ -230,6 +235,7 @@ public:
     config.ulaplus = sync.get_bool("ulaplus");
     config.flash_load = sync.get_bool("flash_load");
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
+    config.cmos = sync.get_string("cpu") == "CMOS";
     config.message = [this](std::string_view m) {
       if (osd_ != "None" && message_) {
         message_(m);

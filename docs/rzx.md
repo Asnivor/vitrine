@@ -123,6 +123,11 @@ which could otherwise have been taken once more by the machine playing on.
 
 ## Open
 
-- Rollback: Fuse's bookmarks within a recording.
+- ~~Rollback: Fuse's bookmarks within a recording.~~ Covered (checked 2026-10-15): Fuse's bookmarks
+  are snapshots to return to while recording, the frames after them dropped. In Vitrine any
+  savestate load while recording, rewind included, winds the recording back to that frame
+  (`rzx_rewind_recording`), so the finished file is the play that was kept.
 - Spectaculator's +D compatibility fix: Vitrine has no +D yet.
-- A user setting for a CMOS Z80, as Fuse has; only playback uses one for now.
+- ~~A user setting for a CMOS Z80, as Fuse has.~~ Done 2026-10-15: the machine settings' "Z80"
+  (NMOS or CMOS). A recording plays on the CPU it was made on and the machine goes back to the
+  setting's afterwards.

@@ -63,6 +63,46 @@ std::uint32_t pixel(host::Session& s, int x, int y) {
 
 } // namespace
 
+// The Z80 setting: OUT (C),0 sends 0 on an NMOS Z80 and &FF on a CMOS one, which the border shows
+// (black or white).
+TEST_CASE("The Z80 setting: OUT (C),0 sends &FF on a CMOS Z80", "[zx][cpu]") {
+  for (const char* type : {"NMOS", "CMOS"}) {
+    INFO(type);
+    const auto& f = zx();
+    emu::SettingsValues sync(f.sync_schema());
+    sync.set("machine", std::string("ZXSpectrum48"));
+    sync.set("cpu", std::string(type));
+    host::Session s(f, sync, emu::SettingsValues(f.settings_schema()), options());
+    run(s, 150);
+    const auto white = pixel(s, 2, 2);  // the ROM leaves the border white
+    auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
+    const std::uint8_t code[] = {0xF3, 0x01, 0xFE, 0x00, 0xED, 0x71, 0x18, 0xFE};  // DI : LD BC,&FE : OUT (C),0 : JR $
+    for (std::size_t i = 0; i < sizeof code; ++i) {
+      bus->poke(0x8000 + i, code[i]);
+    }
+    // to &8000 at an instruction boundary (set between frames, PC could be undone mid-instruction)
+    auto* hooks = s.core().service<emu::ExecHooks>();
+    auto* debug = s.core().service<emu::Debuggable>();
+    bool sent = false;
+    hooks->set_exec_hook([&](std::uint64_t pc) {
+      if (!sent && (pc < 0x38 || pc > 0x52)) {
+        debug->set_register("SP", 0x7F00);
+        debug->set_register("PC", 0x8000);
+        sent = true;
+      }
+    });
+    run(s, 3);
+    hooks->set_exec_hook({});
+    REQUIRE(sent);
+    const auto border = pixel(s, 2, 2);
+    if (std::string(type) == "CMOS") {
+      CHECK(border == white);  // &FF: border 7
+    } else {
+      CHECK((border & 0xFFFFFF) == 0u);  // 0: black
+    }
+  }
+}
+
 TEST_CASE("Every Sinclair model boots to its ROM's screen", "[zx]") {
   struct Boot {
     const char* model;

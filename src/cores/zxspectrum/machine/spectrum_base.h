@@ -61,6 +61,7 @@ struct MachineConfig {
   bool ulaplus = false;         // a ULAplus: the 64-colour palette (Ula::ulaplus_*)
   bool flash_load = false;      // standard ROM blocks load at once (hardware/flash_load.h)
   bool accelerate_loaders = false;  // loaders' edge waits cut short (hardware/loader_accel.h)
+  bool cmos = false;            // a CMOS Z80 (OUT (C),0 sends &FF; SCF/CCF; no LD A,I/R parity quirk)
   emu::MessageSink message;  // on-screen notices; may be empty
 };
 
