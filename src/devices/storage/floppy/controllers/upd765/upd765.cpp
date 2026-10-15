@@ -127,6 +127,7 @@ void Upd765::reset() {
     seek_recal_[i] = seek_ec_[i] = seek_nr_[i] = last_step_out_[i] = false;
     last_step_at_[i] = INT64_MIN / 2;
     pcn_[i] = 0;
+    polled_ready_[i] = ready_int_pending_[i] = false;
   }
   lower_int();
 }
@@ -141,6 +142,9 @@ void Upd765::clock(int cpu_cycles) {
     }
   }
   clock_seeks(cpu_cycles);
+  if (phase_ == Phase::Idle) {
+    poll_ready();
+  }
   if (cmd_busy_cycles_ > 0) {
     cmd_busy_cycles_ = std::max<std::int64_t>(0, cmd_busy_cycles_ - cpu_cycles);
   }
@@ -418,6 +422,22 @@ void Upd765::step_drive(int u, FloppyDrive& drive, bool outward) {
   last_step_out_[u] = outward;
 }
 
+// Kevin Thacker's fdc_gen, "motor on (wait), sense int, motor off (wait), sense int": with the drive's
+// motor started, Sense Interrupt gives &C0 (and the PCN); stopped, &C8.
+void Upd765::poll_ready() {
+  for (std::size_t u = 0; u < 4; ++u) {
+    const bool ready = drives[u] != nullptr && drives[u]->ready();
+    if (ready != polled_ready_[u]) {
+      polled_ready_[u] = ready;
+      ready_int_pending_[u] = true;
+    }
+  }
+  // the line stays up while a change is unreported (reading a result drops it for that result)
+  if (std::find(ready_int_pending_.begin(), ready_int_pending_.end(), true) != ready_int_pending_.end()) {
+    raise_int();
+  }
+}
+
 void Upd765::complete_seek(int u) {
   seek_active_[u] = false;
   seek_settling_[u] = false;
@@ -674,7 +694,18 @@ void Upd765::do_sense_interrupt() {
       break;
     }
   }
-  if (unit < 0) {
+  int ready_unit = -1;
+  for (int i = 0; i < 4 && unit < 0 && ready_unit < 0; ++i) {
+    if (ready_int_pending_[i]) {
+      ready_unit = i;
+    }
+  }
+  if (ready_unit >= 0) {
+    ready_int_pending_[ready_unit] = false;
+    result_[0] = u8(ST0_IC_ABTERM | ST0_IC_INVALID | (polled_ready_[ready_unit] ? 0 : ST0_NR) | ready_unit);
+    result_[1] = pcn_[ready_unit];
+    res_len_ = 2;
+  } else if (unit < 0) {
     result_[0] = ST0_IC_INVALID;  // nothing pending
     res_len_ = 1;
   } else {
@@ -829,7 +860,11 @@ void Upd765::do_read_data(bool read_deleted) {
       first_cell = cell_here;
     }
     pace_cell.push_back(cell_here);
-    data.insert(data.end(), s->data.begin(), s->data.end());
+    // N = 0: DTL is the data length. Only the first DTL bytes of each 128 go to the host; the chip
+    // reads the rest for the CRC without transferring it (datasheet; fdctest3 "read data (all dtl)").
+    const std::size_t take =
+        n == 0 && params_[7] < s->data.size() ? static_cast<std::size_t>(params_[7]) : s->data.size();
+    data.insert(data.end(), s->data.begin(), s->data.begin() + static_cast<std::ptrdiff_t>(take));
     seg_end.push_back(static_cast<int>(data.size()));
     seg_r.push_back(cur_r);
     seg_crc.push_back(s->data_crc_ok ? 0 : 1);
@@ -1320,7 +1355,7 @@ void Upd765::lower_int() {
 }
 
 void Upd765::sync_state(emu::StateArchive& ar) {
-  ar.section("Upd765", 1, [&] {
+  ar.section("Upd765", 2, [&] {
     ar.sync("phase", phase_);
     ar.sync("opcode", opcode_);
     ar.sync("mt", mt_);
@@ -1401,6 +1436,16 @@ void Upd765::sync_state(emu::StateArchive& ar) {
     ar.sync_array("last_step_at", std::span(last_step_at_));
     ar.sync_array("last_step_out", std::span(last_step_out_));
     ar.sync("seek_clock", seek_clock_);
+    if (!ar.is_reading() || ar.section_version() >= 2) {
+      ar.sync_array("polled_ready", std::span(polled_ready_));
+      ar.sync_array("ready_int_pending", std::span(ready_int_pending_));
+    } else {
+      // a state from before polling: the lines as they stand, nothing pending
+      for (std::size_t u = 0; u < 4; ++u) {
+        polled_ready_[u] = drives[u] != nullptr && drives[u]->ready();
+        ready_int_pending_[u] = false;
+      }
+    }
     ar.sync("write_cyl", write_cyl_);
     ar.sync("write_head", write_head_);
     ar.sync("write_n", write_n_);

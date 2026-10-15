@@ -1,0 +1,357 @@
+// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
+// Copyright (c) BizHawk team
+// Derived from: BizHawk src/BizHawk.Tests.Emulation.Cores/Floppy/Upd765FdcTests.cs
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+
+// The uPD765 through its registers, with its timing: the MSR through a read (Kevin Thacker's fdc_read),
+// No Data and Missing Address Mark (not Not Ready on a ready drive), Read ID, a timed seek reported
+// through Sense Interrupt with the interrupt line (fdc_gen's busy bit), Sense Drive, the drive's
+// spin-up and index pulse, Read Deleted Data and the Control Mark, Write Data and its refusal on a
+// protected disk, Format, and the EME-150's step floor and settle (fdc_seek on a 6128).
+
+#include "devices/storage/floppy/controllers/upd765/upd765.h"
+#include "devices/storage/floppy/media/flux_disk.h"
+#include "devices/storage/floppy/media/mfm_format.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cstdint>
+#include <memory>
+#include <vector>
+
+using namespace vitrine;
+using namespace vitrine::devices;
+
+namespace {
+
+constexpr std::uint8_t kCb = 0x10, kExm = 0x20, kDio = 0x40, kRqm = 0x80;
+constexpr std::uint8_t kSt0Abnormal = 0x40, kSt0Se = 0x20, kSt0Nr = 0x08;
+constexpr std::uint8_t kSt1Ma = 0x01, kSt1Nw = 0x02, kSt1Nd = 0x04, kSt1En = 0x80;
+constexpr std::uint8_t kSt3T0 = 0x10, kSt3Ry = 0x20;
+constexpr int kHz = 3'546'900;
+
+std::vector<std::uint8_t> fill(int n, std::uint8_t v) { return std::vector<std::uint8_t>(static_cast<std::size_t>(n), v); }
+
+TrackSector sector(std::uint8_t r, std::uint8_t v, bool deleted = false) {
+  TrackSector s;
+  s.r = r, s.n = 2, s.data = fill(512, v), s.deleted = deleted;
+  return s;
+}
+
+struct Host : FdcHost {
+  bool line = false;
+  int edges = 0;
+  void on_fdc_interrupt(bool asserted) override {
+    line = asserted;
+    ++edges;
+  }
+};
+
+struct Rig {
+  FloppyDrive drive;
+  Upd765 fdc;
+
+  // a track of two sectors: R1 of &11, R2 of &22 (or `sectors`); no disk at all with `no_disk`
+  explicit Rig(std::vector<TrackSector> sectors = {sector(1, 0x11), sector(2, 0x22)}, bool protect = false,
+               bool no_disk = false, FloppyDriveProfile profile = FloppyDriveProfile::kGeneric)
+      : drive(profile) {
+    if (!no_disk) {
+      auto disk = std::make_shared<FluxDisk>();
+      disk->set_track(0, 0, mfm_format::build_standard_track(sectors));
+      disk->write_protected = protect;
+      drive.disk = disk;
+    }
+    drive.motor_on = true;
+    fdc.drives[0] = &drive;
+    fdc.configure_timing(kHz);
+    fdc.reset();
+    // Vitrine: a drive ready at reset is reported by polling (ST0 &C0); taken here, so each test
+    // starts with nothing pending
+    fdc.clock(1);
+    if (fdc.int_pending()) {
+      send({0x08});
+      (void)fdc.read_data();
+      (void)fdc.read_data();
+    }
+  }
+
+  void send(std::initializer_list<std::uint8_t> bytes) {
+    for (const auto b : bytes) {
+      fdc.write_data(b);
+    }
+  }
+  void wait_rqm() {
+    int guard = 0;
+    while ((fdc.read_status() & kRqm) == 0) {
+      fdc.clock(64);
+      REQUIRE(++guard < 1'000'000);
+    }
+  }
+  std::vector<std::uint8_t> read_exec(int count) {
+    std::vector<std::uint8_t> out;
+    for (int i = 0; i < count; ++i) {
+      wait_rqm();
+      out.push_back(fdc.read_data());
+    }
+    return out;
+  }
+  void write_exec(const std::vector<std::uint8_t>& data) {
+    for (const auto b : data) {
+      wait_rqm();
+      fdc.write_data(b);
+    }
+  }
+  // past the CRC tail (or a search) to the result phase, then its seven bytes
+  std::vector<std::uint8_t> result() {
+    int guard = 0;
+    while ((fdc.read_status() & (kRqm | kDio | kExm)) != (kRqm | kDio)) {
+      fdc.clock(64);
+      REQUIRE(++guard < 1'000'000);
+    }
+    std::vector<std::uint8_t> r;
+    for (int i = 0; i < 7; ++i) {
+      r.push_back(fdc.read_data());
+    }
+    return r;
+  }
+};
+
+} // namespace
+
+TEST_CASE("uPD765 Read Data: busy while searching, the bytes on demand, then the result", "[floppy][upd765]") {
+  Rig rig;
+  rig.send({0x46, 0x00, 0, 0, 1, 2, 1, 0x2A, 0xFF});
+  CHECK(rig.fdc.read_status() == kCb);  // searching: CB only (fdc_read: &10)
+  int guard = 0;
+  while ((rig.fdc.read_status() & kRqm) == 0) {
+    rig.fdc.clock(64);
+    REQUIRE(++guard < 1'000'000);
+  }
+  const auto st = rig.fdc.read_status();
+  CHECK((st & kExm) != 0);
+  CHECK((st & kDio) != 0);
+  CHECK((st & kCb) != 0);
+  const auto data = rig.read_exec(512);
+  for (const auto b : data) {
+    REQUIRE(b == 0x11);
+  }
+  const auto r = rig.result();
+  CHECK((r[1] & kSt1En) == kSt1En);
+  CHECK((r[0] & 0xC0) == kSt0Abnormal);  // EN without Terminal Count
+  CHECK(r[5] == 1);
+  CHECK((rig.fdc.read_status() & kCb) == 0);
+}
+
+TEST_CASE("uPD765 Read Data of a missing sector reports No Data", "[floppy][upd765]") {
+  Rig rig;
+  rig.send({0x46, 0x00, 0, 0, 9, 2, 9, 0x2A, 0xFF});
+  CHECK((rig.fdc.read_status() & kExm) == 0);
+  const auto r = rig.result();
+  CHECK((r[1] & kSt1Nd) == kSt1Nd);
+  CHECK((r[0] & 0xC0) == kSt0Abnormal);
+}
+
+TEST_CASE("uPD765 Read ID returns a real sector's CHRN", "[floppy][upd765]") {
+  Rig rig;
+  rig.send({0x4A, 0x00});
+  const auto first = rig.fdc.read_status();
+  CHECK((first == kCb || first == (kCb | kExm)));  // loading the head, then EXM while it looks
+  const auto r = rig.result();
+  CHECK((r[5] == 1 || r[5] == 2));
+  CHECK(r[6] == 2);
+}
+
+TEST_CASE("uPD765 Read ID on a ready drive with no marks is Missing Address Mark, not Not Ready",
+          "[floppy][upd765]") {
+  Rig rig;
+  rig.drive.disk->set_track(0, 0, std::make_shared<MfmTrack>(std::vector<std::uint8_t>(2000), 16000));  // no sync
+  rig.send({0x4A, 0x00});
+  const auto r = rig.result();
+  CHECK((r[0] & 0xC0) == kSt0Abnormal);
+  CHECK((r[0] & kSt0Nr) == 0);
+  CHECK((r[1] & kSt1Ma) == kSt1Ma);
+}
+
+TEST_CASE("uPD765 Read ID with no disk reports Not Ready", "[floppy][upd765]") {
+  Rig rig({}, false, true);
+  rig.send({0x4A, 0x00});
+  const auto r = rig.result();
+  CHECK((r[0] & kSt0Nr) == kSt0Nr);
+}
+
+TEST_CASE("uPD765 a seek is timed and reported through Sense Interrupt, with the interrupt line",
+          "[floppy][upd765]") {
+  Rig rig;
+  Host host;
+  rig.fdc.host = &host;
+  rig.send({0x0F, 0x00, 0x05});
+  CHECK_FALSE(rig.fdc.int_pending());
+  CHECK((rig.fdc.read_status() & 0x01) != 0);  // drive 0 busy
+  rig.fdc.clock(2'000'000);
+  CHECK(rig.fdc.int_pending());
+  CHECK(host.line);
+  CHECK((rig.fdc.read_status() & 0x0F) == 0x01);  // busy until sensed (fdc_gen, 6128)
+  rig.send({0x08});
+  const auto st0 = rig.fdc.read_data();
+  const auto pcn = rig.fdc.read_data();
+  CHECK((rig.fdc.read_status() & 0x0F) == 0);
+  CHECK((st0 & kSt0Se) == kSt0Se);
+  CHECK(pcn == 5);
+  CHECK_FALSE(rig.fdc.int_pending());
+  CHECK_FALSE(host.line);
+  rig.send({0x08});  // nothing pending
+  CHECK(rig.fdc.read_data() == 0x80);
+}
+
+// Vitrine: polling (Kevin Thacker's fdc_gen, "motor on (wait), sense int, motor off (wait), sense int"
+// on the +3: &C0 then &C8, each with the PCN)
+TEST_CASE("uPD765 polls the drives: a ready change raises an interrupt that Sense Interrupt reports",
+          "[floppy][upd765]") {
+  Rig rig;
+  Host host;
+  rig.fdc.host = &host;
+  rig.drive.motor_on = false;
+  rig.fdc.clock(64);
+  CHECK(rig.fdc.int_pending());
+  CHECK(host.line);
+  CHECK((rig.fdc.read_status() & 0x0F) == 0);  // no busy bit: nothing was sought
+  rig.send({0x08});
+  CHECK(rig.fdc.read_data() == 0xC8);  // IC = 11 (ready changed), NR: unit 0 went not ready
+  CHECK(rig.fdc.read_data() == 0);     // the PCN
+  rig.fdc.clock(64);
+  CHECK_FALSE(rig.fdc.int_pending());
+  rig.send({0x08});
+  CHECK(rig.fdc.read_data() == 0x80);  // nothing more
+  rig.drive.motor_on = true;
+  rig.fdc.clock(64);
+  CHECK(rig.fdc.int_pending());
+  rig.send({0x08});
+  CHECK(rig.fdc.read_data() == 0xC0);  // ready again
+  (void)rig.fdc.read_data();
+  // while a command runs the lines are not polled: a change then is reported once it ends
+  rig.send({0x04});  // Sense Drive Status: command phase, waiting for its parameter
+  rig.drive.motor_on = false;
+  rig.fdc.clock(64);
+  CHECK_FALSE(rig.fdc.int_pending());
+  rig.send({0x00});
+  (void)rig.fdc.read_data();  // ST3
+  rig.fdc.clock(64);
+  CHECK(rig.fdc.int_pending());
+  rig.send({0x08});
+  CHECK(rig.fdc.read_data() == 0xC8);
+}
+
+// Vitrine: with N = 0 the data length is DTL (Kevin Thacker's fdctest3, "read data (all dtl)")
+TEST_CASE("uPD765 Read Data with N = 0 transfers DTL bytes of the sector", "[floppy][upd765]") {
+  TrackSector small;
+  small.r = 1, small.n = 0, small.data = fill(128, 0x5A);
+  Rig rig({small});
+  rig.send({0x46, 0x00, 0, 0, 1, 0, 1, 0x2A, 0x50});  // N 0, EOT 1, DTL &50
+  int bytes = 0;
+  for (;;) {
+    const auto msr = rig.fdc.read_status();
+    if ((msr & kExm) == 0 && (msr & (kRqm | kDio)) == (kRqm | kDio)) {
+      break;
+    }
+    if ((msr & (kRqm | kExm)) == (kRqm | kExm)) {
+      CHECK(rig.fdc.read_data() == 0x5A);
+      ++bytes;
+    } else {
+      rig.fdc.clock(16);
+    }
+  }
+  CHECK(bytes == 0x50);
+  const auto r = rig.result();
+  CHECK((r[1] & kSt1En) == kSt1En);  // EOT reached, no TC
+  CHECK(r[5] == 1);
+}
+
+TEST_CASE("uPD765 Sense Drive Status reports ready and track 0", "[floppy][upd765]") {
+  Rig rig;
+  rig.send({0x04, 0x00});
+  const auto st3 = rig.fdc.read_data();
+  CHECK((st3 & kSt3Ry) == kSt3Ry);
+  CHECK((st3 & kSt3T0) == kSt3T0);
+}
+
+TEST_CASE("A drive spins up and pulses its index once a revolution", "[floppy][upd765]") {
+  FloppyDrive drive;
+  drive.motor_on = true;
+  drive.configure_timing(kHz);
+  CHECK_FALSE(drive.at_speed());
+  drive.clock(3'600'000);  // just over a second
+  CHECK(drive.at_speed());
+  CHECK(drive.index());
+  const int half = static_cast<int>(static_cast<std::int64_t>(kHz) * 200 / 1000 / 2);
+  drive.clock(half);
+  CHECK_FALSE(drive.index());
+  drive.clock(half);
+  CHECK(drive.index());
+}
+
+TEST_CASE("uPD765 Read Deleted Data reads a deleted sector; Read Data flags its Control Mark",
+          "[floppy][upd765]") {
+  Rig rig({sector(1, 0x11), sector(2, 0x22, true)});
+  rig.send({0x4C, 0x00, 0, 0, 2, 2, 2, 0x2A, 0xFF});
+  for (const auto b : rig.read_exec(512)) {
+    REQUIRE(b == 0x22);
+  }
+  CHECK((rig.result()[2] & 0x40) == 0);
+  rig.send({0x46, 0x00, 0, 0, 2, 2, 2, 0x2A, 0xFF});
+  CHECK(rig.read_exec(512)[0] == 0x22);
+  CHECK((rig.result()[2] & 0x40) == 0x40);
+}
+
+TEST_CASE("uPD765 Write Data round-trips through the flux", "[floppy][upd765]") {
+  Rig rig;
+  rig.send({0x45, 0x00, 0, 0, 1, 2, 1, 0x2A, 0xFF});
+  CHECK((rig.fdc.read_status() & kDio) == 0);  // host to FDC
+  rig.write_exec(fill(512, 0x55));
+  const auto r = rig.result();
+  CHECK((r[0] & 0xC0) == kSt0Abnormal);
+  CHECK((r[1] & kSt1En) == kSt1En);
+  rig.send({0x46, 0x00, 0, 0, 1, 2, 1, 0x2A, 0xFF});
+  for (const auto b : rig.read_exec(512)) {
+    REQUIRE(b == 0x55);
+  }
+  rig.result();
+}
+
+TEST_CASE("uPD765 Write Data on a protected disk reports Not Writable", "[floppy][upd765]") {
+  Rig rig({sector(1, 0x11)}, true);
+  rig.send({0x45, 0x00, 0, 0, 1, 2, 1, 0x2A, 0xFF});
+  CHECK((rig.fdc.read_status() & kExm) == 0);
+  CHECK((rig.result()[1] & kSt1Nw) == kSt1Nw);
+}
+
+TEST_CASE("uPD765 Format lays down sectors of the filler byte", "[floppy][upd765]") {
+  Rig rig;
+  rig.send({0x4D, 0x00, 2, 3, 0x2A, 0xE5});  // N, SC, GPL, filler
+  rig.write_exec({0, 0, 1, 2, 0, 0, 2, 2, 0, 0, 3, 2});
+  rig.result();
+  rig.send({0x46, 0x00, 0, 0, 3, 2, 3, 0x2A, 0xFF});
+  for (const auto b : rig.read_exec(512)) {
+    REQUIRE(b == 0xE5);
+  }
+  rig.result();
+}
+
+TEST_CASE("The EME-150's seek keeps to its step floor and settle (fdc_seek, 6128)", "[floppy][upd765]") {
+  Rig rig({sector(1, 1)}, false, false, FloppyDriveProfile::kEme150);
+  CHECK(rig.drive.profile().cylinders == 40);
+  CHECK(rig.drive.track_to_track_ms() == 12);
+  CHECK(rig.drive.settle_ms() == 15);
+  // 0 to 5: the first step at once, four more 12 ms apart, 15 ms settle = 63 ms
+  rig.send({0x0F, 0x00, 0x05});
+  const int per_ms = kHz / 1000;
+  rig.fdc.clock(60 * per_ms);
+  CHECK_FALSE(rig.fdc.int_pending());
+  rig.fdc.clock(6 * per_ms);
+  CHECK(rig.fdc.int_pending());
+  rig.send({0x08});
+  CHECK((rig.fdc.read_data() & 0x20) == 0x20);
+  CHECK(rig.fdc.read_data() == 5);
+  // the head goes past the nominal 40 (over-formatted disks)
+  rig.drive.seek_to(41);
+  CHECK(rig.drive.current_cylinder() == 41);
+}

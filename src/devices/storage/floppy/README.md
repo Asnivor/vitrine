@@ -41,7 +41,11 @@ Savestates hold the controller and drive state and the tracks the machine has wr
 image.
 
 Differences from the C# original: a scan in progress (uPD765) and a write or format in progress (WD1793)
-are saved too.
+are saved too. The uPD765 polls its drives while idle, as the chip does: a READY line that changes
+(the motor coming up or stopping, a disk going in or out) raises the interrupt, and Sense Interrupt
+reports it as `&C0`/`&C8 | unit` with the PCN, after any seek end that is waiting (Kevin Thacker's
+`fdc_gen` "motor on (wait), sense int, motor off (wait), sense int"). READ DATA with N = 0 transfers DTL
+bytes of each sector, as the datasheet says.
 
 Not yet ported: the copy-protection detector (`DiskProtection.cs`), apart from Speedlock, which the
 DSK reader needs. Not read: IPF's record and data CRCs, which only flag a damaged file.
@@ -55,3 +59,8 @@ polling host drives them: seek, read ID, read, write, format, a missing sector, 
 the middle of a multi-sector read. `[local]` loads every image in `tests/data/local/disks/` (not
 committed); the hidden `[flux-dumps]` test (run it in a Release build) checks real flux dumps in `disks/flux/`: Midnight Resistance's IPF (Speedlock's
 oversized deleted sector), Pipe Mania as SCP and HFE, and an Atari ST CT Raw.
+
+`upd765_fdc_tests.cpp`, `upd765_command_set_tests.cpp` and `wd1793_tests.cpp` are ports of the C#
+original's controller tests (BizHawk `src/BizHawk.Tests.Emulation.Cores/Floppy/`), with Vitrine's own
+additions marked. Kevin Thacker's FDC suites themselves run on the +3 through the hidden
+`[fdcsuite]` harness in `src/cores/zxspectrum/tests/fdc_suite_tests.cpp`; see `docs/fdc-suites.md`.

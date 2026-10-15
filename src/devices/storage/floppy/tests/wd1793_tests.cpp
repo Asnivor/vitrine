@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
+// Copyright (c) BizHawk team
+// Derived from: BizHawk src/BizHawk.Tests.Emulation.Cores/Floppy/Wd1793FdcTests.cs
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+
+// The WD1793 (Beta 128 / Pentagon) through its registers, on a disk made in code: Type I seeks, Read
+// Sector, Write Sector (round trip through the flux), the write-protect refusal, Read Address
+// (rotation and real ID CRCs), Record Not Found after the search, a state round trip, and Write
+// Track formatting.
+
+#include "devices/storage/floppy/controllers/wd1793/wd1793.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/mfm_format.h"
+#include "emu/state_archive.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cstdint>
+#include <memory>
+#include <set>
+#include <vector>
+
+using namespace vitrine;
+using namespace vitrine::devices;
+
+namespace {
+
+constexpr std::uint8_t kBusy = 0x01, kWriteProtect = 0x40, kRnf = 0x10;
+constexpr int kCyls = 2, kHeads = 2, kSectors = 16, kSecSize = 256;
+
+// a byte pattern that tells every sector and offset apart
+std::vector<std::uint8_t> make_raw() {
+  std::vector<std::uint8_t> raw(static_cast<std::size_t>(kCyls * kHeads * kSectors * kSecSize));
+  for (std::size_t i = 0; i < raw.size(); ++i) {
+    raw[i] = static_cast<std::uint8_t>((i * 31 + 7) & 0xFF);
+  }
+  return raw;
+}
+
+std::size_t raw_offset(int cyl, int side, int sec) {
+  return static_cast<std::size_t>(((cyl * kHeads + side) * kSectors + (sec - 1)) * kSecSize);
+}
+
+struct Rig {
+  FloppyDrive drive{FloppyDriveProfile{kCyls, kHeads, 300}};
+  Wd1793 fdc;
+
+  explicit Rig(const std::vector<std::uint8_t>& raw, bool write_protect = false) {
+    auto disk = std::make_shared<FluxDisk>(flux_from_raw_sectors(raw, DiskGeometry{kCyls, kHeads, kSectors, kSecSize, 1, 78}));
+    disk->write_protected = write_protect;
+    drive.disk = disk;
+    drive.motor_on = true;
+    fdc.drives[0] = &drive;
+    fdc.configure_timing(3'546'900);
+    fdc.reset();
+  }
+
+  void run_until_idle(int guard = 4'000'000) {
+    for (int i = 0; i < guard && (fdc.read_status() & kBusy) != 0; i += 16) {
+      fdc.clock(16);
+    }
+  }
+
+  void seek(int side, int cyl) {
+    fdc.set_system(0, side, true);
+    fdc.write_data(static_cast<std::uint8_t>(cyl));
+    fdc.write_command(0x18);  // Seek, no verify, 6 ms
+    run_until_idle();
+  }
+
+  // a command's data bytes as the host reads them (DRQ polled), to the end of the command
+  std::vector<std::uint8_t> read_out(int guard = 4'000'000) {
+    std::vector<std::uint8_t> data;
+    for (int i = 0; i < guard; ++i) {
+      const auto st = fdc.read_status();
+      if (fdc.data_request()) {
+        data.push_back(fdc.read_data());
+      }
+      if ((st & kBusy) == 0) {
+        break;
+      }
+      fdc.clock(16);
+    }
+    if (fdc.data_request()) {
+      data.push_back(fdc.read_data());
+    }
+    return data;
+  }
+
+  std::vector<std::uint8_t> read_sector(int side, int cyl, int sec) {
+    seek(side, cyl);
+    fdc.write_track(static_cast<std::uint8_t>(cyl));
+    fdc.write_sector(static_cast<std::uint8_t>(sec));
+    fdc.write_command(0x80);  // Read Sector, single
+    return read_out();
+  }
+
+  std::uint8_t write_sector(int side, int cyl, int sec, const std::vector<std::uint8_t>& payload) {
+    seek(side, cyl);
+    fdc.write_track(static_cast<std::uint8_t>(cyl));
+    fdc.write_sector(static_cast<std::uint8_t>(sec));
+    fdc.write_command(0xA0);  // Write Sector, single
+    std::size_t p = 0;
+    for (int i = 0; i < 4'000'000; ++i) {
+      const auto st = fdc.read_status();
+      if ((st & kBusy) == 0) {
+        break;
+      }
+      if (fdc.data_request() && p < payload.size()) {
+        fdc.write_data(payload[p++]);
+      } else {
+        fdc.clock(16);
+      }
+    }
+    return fdc.read_status();
+  }
+};
+
+} // namespace
+
+TEST_CASE("WD1793: Read Sector returns the disk's bytes", "[floppy][wd1793]") {
+  const auto raw = make_raw();
+  Rig rig(raw);
+  for (const auto& [cyl, side, sec] : {std::tuple{0, 0, 1}, {0, 1, 5}, {1, 0, 16}, {1, 1, 9}}) {
+    INFO("cyl " << cyl << " side " << side << " sec " << sec);
+    const auto got = rig.read_sector(side, cyl, sec);
+    REQUIRE(got.size() == static_cast<std::size_t>(kSecSize));
+    const auto off = raw_offset(cyl, side, sec);
+    for (int i = 0; i < kSecSize; ++i) {
+      REQUIRE(got[static_cast<std::size_t>(i)] == raw[off + static_cast<std::size_t>(i)]);
+    }
+  }
+}
+
+TEST_CASE("WD1793: Write Sector round-trips through the flux and leaves its neighbours", "[floppy][wd1793]") {
+  const auto raw = make_raw();
+  Rig rig(raw);
+  std::vector<std::uint8_t> payload(kSecSize);
+  for (int i = 0; i < kSecSize; ++i) {
+    payload[static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(0xC0 ^ i);
+  }
+  const auto st = rig.write_sector(1, 1, 7, payload);
+  CHECK((st & kBusy) == 0);
+  CHECK((st & kRnf) == 0);
+  CHECK(rig.read_sector(1, 1, 7) == payload);
+  const auto other = rig.read_sector(1, 1, 8);
+  const auto off = raw_offset(1, 1, 8);
+  REQUIRE(other.size() == static_cast<std::size_t>(kSecSize));
+  for (int i = 0; i < kSecSize; ++i) {
+    REQUIRE(other[static_cast<std::size_t>(i)] == raw[off + static_cast<std::size_t>(i)]);
+  }
+}
+
+TEST_CASE("WD1793: Write Sector on a write-protected disk is refused", "[floppy][wd1793]") {
+  Rig rig(make_raw(), true);
+  const auto st = rig.write_sector(0, 0, 1, std::vector<std::uint8_t>(kSecSize));
+  CHECK((st & kWriteProtect) != 0);
+}
+
+TEST_CASE("WD1793: Read Address goes round every sector's ID, with real CRCs", "[floppy][wd1793]") {
+  Rig rig(make_raw());
+  rig.seek(0, 0);
+  std::set<std::uint8_t> seen;
+  for (int call = 0; call < kSectors; ++call) {
+    rig.fdc.write_command(0xC0);  // Read Address
+    const auto id = rig.read_out(100'000);
+    REQUIRE(id.size() == 6);
+    seen.insert(id[2]);
+    const auto crc = mfm_format::id_field_crc(id[0], id[1], id[2], id[3]);
+    CHECK(id[4] == static_cast<std::uint8_t>(crc >> 8));
+    CHECK(id[5] == static_cast<std::uint8_t>(crc & 0xFF));
+  }
+  CHECK(seen.size() == static_cast<std::size_t>(kSectors));
+}
+
+TEST_CASE("WD1793: a missing sector reports Record Not Found after the search", "[floppy][wd1793]") {
+  Rig rig(make_raw());
+  rig.seek(0, 0);
+  rig.fdc.write_track(0);
+  rig.fdc.write_sector(99);  // no such sector
+  rig.fdc.write_command(0x80);
+  int cycles = 0;
+  std::uint8_t st = 0;
+  for (int i = 0; i < 16'000'000; i += 16) {
+    st = rig.fdc.read_status();
+    if ((st & kBusy) == 0) {
+      break;
+    }
+    rig.fdc.clock(16);
+    cycles += 16;
+  }
+  CHECK((st & kBusy) == 0);
+  CHECK((st & kRnf) != 0);
+  INFO("cycles " << cycles);
+  CHECK(cycles > 1'000'000);  // several revolutions, not at once
+}
+
+TEST_CASE("WD1793: a state round trip restores the registers and the head", "[floppy][wd1793]") {
+  const auto raw = make_raw();
+  Rig a(raw);
+  a.seek(1, 1);
+  a.fdc.write_track(1);
+  a.fdc.write_sector(5);
+  std::vector<std::byte> state;
+  {
+    auto w = emu::StateArchive::writer(state);
+    a.fdc.sync_state(w);
+    a.drive.sync_state(w);
+  }
+  Rig b(raw);
+  {
+    auto r = emu::StateArchive::reader(state);
+    b.fdc.sync_state(r);
+    b.drive.sync_state(r);
+  }
+  CHECK(b.fdc.read_track() == a.fdc.read_track());
+  CHECK(b.fdc.read_sector() == a.fdc.read_sector());
+  CHECK(b.drive.current_cylinder() == a.drive.current_cylinder());
+  // the restored controller reads the right sector without seeking again
+  b.fdc.set_system(0, 1, true);
+  b.fdc.write_command(0x80);
+  const auto got = b.read_out();
+  const auto off = raw_offset(1, 1, 5);
+  REQUIRE(got.size() == static_cast<std::size_t>(kSecSize));
+  for (int i = 0; i < kSecSize; ++i) {
+    REQUIRE(got[static_cast<std::size_t>(i)] == raw[off + static_cast<std::size_t>(i)]);
+  }
+}
+
+TEST_CASE("WD1793: Write Track formats a track that then reads back", "[floppy][wd1793]") {
+  Rig rig(make_raw());
+  rig.seek(0, 1);
+  // an IBM format stream: 16 sectors of &E5, padded to a track
+  std::vector<std::uint8_t> stream;
+  for (int s = 1; s <= kSectors; ++s) {
+    stream.insert(stream.end(), 12, 0x4E);
+    stream.insert(stream.end(), 3, 0x00);
+    stream.insert(stream.end(), 3, 0xF5);
+    stream.insert(stream.end(), {0xFE, 1, 0, static_cast<std::uint8_t>(s), 1, 0xF7});
+    stream.insert(stream.end(), 22, 0x4E);
+    stream.insert(stream.end(), 3, 0x00);
+    stream.insert(stream.end(), 3, 0xF5);
+    stream.push_back(0xFB);
+    stream.insert(stream.end(), kSecSize, 0xE5);
+    stream.push_back(0xF7);
+  }
+  while (stream.size() < 6250) {
+    stream.push_back(0x4E);
+  }
+  rig.fdc.write_track(1);
+  rig.fdc.write_command(0xF0);  // Write Track
+  std::size_t p = 0;
+  for (int i = 0; i < 8'000'000; ++i) {
+    const auto st = rig.fdc.read_status();
+    if ((st & kBusy) == 0) {
+      break;
+    }
+    if (rig.fdc.data_request() && p < stream.size()) {
+      rig.fdc.write_data(stream[p++]);
+    } else {
+      rig.fdc.clock(16);
+    }
+  }
+  CHECK(p >= 6250);
+  const auto got = rig.read_sector(0, 1, 10);
+  REQUIRE(got.size() == static_cast<std::size_t>(kSecSize));
+  for (const auto b : got) {
+    REQUIRE(b == 0xE5);
+  }
+}

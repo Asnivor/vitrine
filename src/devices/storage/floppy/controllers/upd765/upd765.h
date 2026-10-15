@@ -68,6 +68,7 @@ private:
   void write_overrun();
   void overrun();
   void clock_seeks(int cpu_cycles);
+  void poll_ready();
   void step_drive(int u, FloppyDrive& drive, bool outward);
   void complete_seek(int u);
   int effective_step_cycles(int u) const;
@@ -167,6 +168,11 @@ private:
   std::int64_t seek_clock_ = 0;
   std::array<std::int64_t, 4> last_step_at_{INT64_MIN / 2, INT64_MIN / 2, INT64_MIN / 2, INT64_MIN / 2};
   std::array<bool, 4> last_step_out_{};
+  // Polling: while idle the chip watches each unit's READY line, and a change raises an interrupt
+  // that Sense Interrupt reports as IC = 11 (&C0 | unit, with NR if the drive went not ready). The
+  // lines start not ready, so a drive ready at reset is reported too.
+  std::array<bool, 4> polled_ready_{};
+  std::array<bool, 4> ready_int_pending_{};
 
   std::uint8_t write_cyl_ = 0, write_head_ = 0, write_n_ = 0;
   std::int64_t write_gap_cycles_ = 0;
