@@ -120,6 +120,12 @@ const SettingsSchema& sync_schema_instance() {
                "BASIC loader and its code load at once, while the game's own loaders (turbo, Speedlock...) "
                "still play for real. As Fuse's tape traps. Off, every block plays as on the machine.",
                false);
+    s.add_enum("board_issue", "Board issue (16K/48K)",
+               "With no tape playing, the EAR bit of port &FE reads back the machine's own output. On an "
+               "Issue 3 board (and every later model) only the speaker bit does; on an Issue 2 board the MIC "
+               "bit does too. A few programs read the EAR bit and behave differently on the two (some "
+               "keyboard routines, for example). The 128K models and later are always as Issue 3.",
+               "Issue3", {{"Issue3", "Issue 3 (and later)"}, {"Issue2", "Issue 2"}});
     s.add_bool("ulaplus", "ULAplus",
                "A ULAplus (a replacement ULA, or the ZX-HD and SLAM+ boards): a 64-colour palette software can set, "
                "through ports &BF3B and &FF3B. Games and demos written for it use it; others look and behave as "
@@ -237,6 +243,7 @@ public:
     config.flash_load = sync.get_bool("flash_load");
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.cmos = sync.get_string("cpu") == "CMOS";
+    config.issue2 = sync.get_string("board_issue") == "Issue2";
     config.message = [this](std::string_view m) {
       if (osd_ != "None" && message_) {
         message_(m);

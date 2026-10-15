@@ -251,9 +251,12 @@ the board-level U/V biasing.)
   between them "at the inhibit clock stopping gate", to remove a glitch on the clock at high temperature.
 - **The audio pin** (085): the 7K010's EAR input has explicit hysteresis, and /MIC/LS is a three-level
   output, as on the 48K ULA.
-- **Still to read:** the 7K010's top-level logic (022, the clearer copy; 084 is faded) gives its interrupt
-  length and contention timing. Vitrine uses 36 T-states and the 48K pattern, from ZXHawk/Fuse; neither is
-  checked against the drawing yet (§8).
+- **The frame** (022): unlike the 6C001's chain of single flip-flops, the 7K010 draws its counters as
+  blocks: a **÷456** pixel counter ("MOD 2", 456 pixels = **228 T-states per line**) and a **÷311** line
+  counter ("MOD 3"). 228 x 311 = **70908 T-states**, exactly the 128's frame as Vitrine (and Fuse) have it.
+  Its N.INT, N.BLANK, N.SYNC, N.FIELD and VIDEN are NOR decodes of those counters, as on the 48K.
+- **Not traced:** which counter bits feed the 7K010's N.INT, which would give its length. Vitrine's 36
+  T-states comes from Fuse's measurements of real machines, so a trace would confirm rather than correct it.
 
 ## 5. The board around the ULA
 
@@ -295,21 +298,22 @@ For when Vitrine grows beyond the Spectrum and CPC:
 | Contention pattern | Clock held while D or E is high: 6,5,4,3,2,1,0,0 (094, 017) | The same | None |
 | Contention sampling | Address sampled with /MREQ still high (094) | Address-based contention per machine cycle | None. A gate-level trace would pin the exact T-state offset |
 | I/O contention and A0 | 5C102 test contends on /IORQ; A0's role unconfirmed (§3.4) | Even ports contended at the ULA; odd ports only if the high byte is &40-&7F | Trace the 6C001 net (§8) |
-| **EAR reads back MIC/speaker (Issue 2/3)** | Shared pin; levels and EAR threshold measured (089, 094) | **Not modelled**: with no tape playing, bit 6 is the deck's level only | **Add it**: an Issue 2 / Issue 3 sync setting choosing which of bits 3 and 4 make bit 6 read high when no signal comes in; default Issue 3 (bit 4) |
+| **EAR reads back MIC/speaker (Issue 2/3)** | Shared pin; levels and EAR threshold measured (089, 094) | Issue 3 only: with no tape playing, bit 4 of the last OUT is read back (as ZXHawk) | **Done** (2026-10-15): the `board_issue` sync setting gives the 16K/48K an Issue 2 board, where bit 3 counts too |
 | **Snow** | Refresh with I in &40-&7F disturbs the ULA's fetches (070, 058) | **Not modelled** | Backlog: needs the refresh cycle's timing against the fetch (§8) |
 | **Colours** | Measured Y/U/V levels (089, 094) | Conventional RGB (0xD7/0xFF) | Optional: a "measured (composite)" palette derived from the levels |
-| 128 interrupt length, contention | 7K010 logic (022) | 36 T-states, 48K pattern (ZXHawk/Fuse) | Read 022 to confirm (§8) |
+| 128 frame | ÷456 pixel and ÷311 line counters: 228 x 311 = 70908 T-states (022) | The same | None |
+| 128 interrupt length, contention | 7K010 logic (022); D/E clock-stop gate (034) | 36 T-states (measured, Fuse), 48K pattern | Optional: trace 022's N.INT (§8) |
 | Floating bus | 470R isolation; ULA fetches visible (069, 071) | Reads the fetch in progress | None |
 
 Nothing found so far contradicts Vitrine's timing model. The ZXHawk/Fuse values it inherited agree with the
-chip's own design. There are two clear gaps, EAR feedback and snow, and one optional improvement, the
-measured palette.
+chip's own design. There were two gaps: the Issue 2 EAR read-back (now done) and snow. There is one optional
+improvement, the measured palette.
 
 ## 8. Follow-up work
 
-1. **Issue 2/3 EAR feedback.** A small, self-contained change: a sync setting (stored in movies and states)
-   and port &FE bit 6 composed from the last OUT when no tape signal is present. It needs a test against
-   software known to depend on it.
+1. **Issue 2/3 EAR feedback.** Done 2026-10-15. Vitrine already read back bit 4 (Issue 3), as ZXHawk does.
+   The `board_issue` sync setting now gives the 16K/48K an Issue 2 board, where MIC alone (bit 3) also
+   reads high. The Spectrum FAQ's measured table agrees with Ferranti's levels.
 2. **A gate-level trace of the 6C001 (017).** The drawing is clean enough to turn into a netlist: counter
    flip-flops A-X, the CPU interface latches, the decodes, the address multiplexer and the colour logic.
    Simulated, it would be ground truth for:
@@ -321,8 +325,11 @@ measured palette.
    will be doing the same with this release.
 3. **The Membrain test vectors (091, 092)** for the 6C001 list each functional test with cycle counts
    (COUNTER TEST 229376 clocks, READ ROW/COL ADD, TEST INT, TEST CPU HALTING...). Decoding the Membrain
-   syntax would give an independent check of item 2.
-4. **The 7K010 (022)**, to confirm the 128's interrupt length and contention.
+   syntax would give an independent check of item 2. The listings are legible: numbered steps setting
+   pins high and low, clock bursts ("C(30000)+42"), repeats and pin groups. The header's channel
+   assignments give the pin-to-channel map needed to decode them.
+4. **The 7K010 (022).** Its frame (228 x 311) is confirmed. Tracing its N.INT inputs would confirm the
+   36 T-state interrupt that Fuse measured.
 5. **Snow**, once item 2 gives the refresh/fetch timing.
 6. **A measured palette**, from §3.8: convert Y/U/V to RGB with the standard PAL matrix, normalise, and
    offer it beside the conventional palette.

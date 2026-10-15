@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-10-15 15:26 +0100**
+**Last updated: 2026-10-15 22:07 +0100**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -16,6 +16,27 @@ also look for amendments newer than your mark.
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
 
 ---
+
+## 2026-10-15 22:07 +0100: ZX Spectrum: an Issue 2 board reads MIC back on the EAR bit
+
+**AIHawk:** `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Hardware/Datacorder/DatacorderDevice.cs`,
+`WritePort`. With no tape playing, the EAR level becomes bit 4 of the OUT (the speaker) on every
+model. That is the Issue 3 behaviour; there is no Issue 2 board.
+
+**Hardware:** MIC, speaker and EAR share one ULA pin. Ferranti's own measurements of the ULA
+(released in the 2026 Ferranti archive; see `docs/ferranti-ula.md` §3.7) put the pin at about 0.74 V
+with MIC alone and above 3.7 V with the speaker bit, and the EAR comparator reads 1 at 1 V and 0 at
+0.5 V. The MIC-only level sits at the threshold: an Issue 2 board's resistors make it read 1, an
+Issue 3 board's 0. The Spectrum FAQ's measured table agrees (MIC alone: 0.73 V Issue 2, reads 1;
+0.66 V Issue 3, reads 0). The 128K and later are Issue 3 in this respect.
+
+**Vitrine's change** (`src/cores/zxspectrum/hardware/datacorder.cpp`, `write_port`): a new sync
+setting, `board_issue` (Issue 3, the default, or Issue 2), applying to the 16K and 48K. On Issue 2,
+bit 3 or bit 4 sets the EAR level; otherwise bit 4 alone, as before. Existing movies, with no value
+for the setting, get Issue 3 and play as before. Test: "EAR reads back the ULA's output: MIC alone
+counts on an Issue 2 board only" in `src/cores/zxspectrum/tests/ear_feedback_tests.cpp`.
+
+**Vitrine commit:** (to be filled in once pushed).
 
 ## 2026-10-15 15:14 +0100: uPD765: READ DATA with N = 0 transfers DTL bytes
 

@@ -167,8 +167,14 @@ bool Datacorder::read_port(std::uint16_t, int& result) {
 
 bool Datacorder::write_port(std::uint16_t, std::uint8_t value) {
   if (!playing()) {
-    // the MIC/EAR output is what the EAR input sees when no tape is playing
-    deck_.set_ear_level((value & 0x10) != 0);
+    // With no tape signal, the EAR input reads the ULA's own output: MIC, speaker and EAR share one
+    // pin. Speaker on (bit 4) is ~3.6 V, well above the EAR threshold; MIC alone (bit 3) is ~0.7 V,
+    // right at it (Ferranti measured 0.74 V, and an EAR threshold between 0.5 V and 1 V), so it reads
+    // high on an Issue 2 board and low on an Issue 3 one, through their different resistors. See
+    // docs/ferranti-ula.md, section 3.7.
+    const auto type = machine_.type();
+    const bool issue2 = machine_.config().issue2 && (type == MachineType::ZX16 || type == MachineType::ZX48);
+    deck_.set_ear_level((value & (issue2 ? 0x18 : 0x10)) != 0);
   }
   return true;
 }

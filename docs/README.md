@@ -31,7 +31,7 @@ into that repo and will drift.
 | [rzx.md](rzx.md) | RZX input recordings on the ZX Spectrum: the format, how playback and recording follow Fuse's interrupt rules, the core menu, test files and results |
 | [ci.md](ci.md) | CI and dev builds: the one manual Windows dev-build workflow while private; what follows once public |
 | [research/bezels-and-overlays.md](research/bezels-and-overlays.md) | TV and monitor bezels: which open-source bezels and overlays are licence-clean (Mega Bezel's GPL-3+ generated bezel is), and the plan |
-| [ferranti-ula.md](ferranti-ula.md) | The Ferranti archive (2026): what Ferranti's own ULA drawings, timing diagrams and test notes establish about the Spectrum (5C102/5C112/6C001) and 128 (7K010) ULAs, checked against Vitrine (timing confirmed; EAR feedback and snow missing; a measured palette), and the ZX81, printer and interface material for later cores. The scans stay local; [ferranti/index.md](ferranti/index.md) describes all 169 documents |
+| [ferranti-ula.md](ferranti-ula.md) | The Ferranti archive (2026): what Ferranti's own ULA drawings, timing diagrams and test notes establish about the Spectrum (5C102/5C112/6C001) and 128 (7K010) ULAs, checked against Vitrine (timing confirmed; the Issue 2 EAR read-back added; snow missing; a measured palette to derive), and the ZX81, printer and interface material for later cores. The scans stay local; [ferranti/index.md](ferranti/index.md) describes all 169 documents |
 
 ## Decisions log
 
