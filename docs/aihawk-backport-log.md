@@ -36,7 +36,7 @@ bit 3 or bit 4 sets the EAR level; otherwise bit 4 alone, as before. Existing mo
 for the setting, get Issue 3 and play as before. Test: "EAR reads back the ULA's output: MIC alone
 counts on an Issue 2 board only" in `src/cores/zxspectrum/tests/ear_feedback_tests.cpp`.
 
-**Vitrine commit:** (to be filled in once pushed).
+**Vitrine commit:** `39e842e` (ZXSpectrum: an Issue 2 board reads MIC back on the EAR bit).
 
 ## 2026-10-15 15:14 +0100: uPD765: READ DATA with N = 0 transfers DTL bytes
 
