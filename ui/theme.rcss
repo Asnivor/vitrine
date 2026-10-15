@@ -308,6 +308,9 @@ body {
 .mb-item:hover, .mb-item.active { background-color: #1d2536; color: #ffffff; }
 .mb-resume { color: #5fdf7f; }
 .mb-pause { color: #ffd166; }
+/* the pause sign, drawn (the UI fonts have no U+275A) */
+.pause-bars { display: inline-block; width: 3dp; height: 10dp; margin-right: 8dp;
+               border-left: 3dp #ffd166; border-right: 3dp #ffd166; }
 .mb-label { display: inline; }
 /* the system's name as its menu: the brand's look, an item's height and hover */
 .mb-item.mb-brand-menu { color: #5b8cff; font-weight: 700; margin-right: 8dp; }

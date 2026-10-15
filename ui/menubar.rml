@@ -24,7 +24,7 @@
       </div>
     </div>
     <div class="mb-item mb-resume" data-if="paused" data-event-click="dropdown = ''; resume()">▶  Resume</div>
-    <div class="mb-item mb-pause" data-if="!paused" data-event-click="dropdown = ''; pause()">❚❚  Pause</div>
+    <div class="mb-item mb-pause" data-if="!paused" data-event-click="dropdown = ''; pause()"><span class="pause-bars"/>Pause</div>
 
     <div class="mb-item" data-class-active="dropdown == 'machine'">
       <span class="mb-label" data-event-click="toggle('machine')">Machine</span>
