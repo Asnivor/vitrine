@@ -38,3 +38,8 @@ vcpkg_installed/
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Ferranti archive scans (released 2026, "educational & archival use only, strictly non-commercial"): local
+# only. Our own index of them is committed.
+docs/ferranti/*
+!docs/ferranti/index.md
