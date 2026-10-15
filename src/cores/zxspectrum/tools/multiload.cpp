@@ -602,8 +602,11 @@ Routine assemble(int origin, const Layout& tape, std::pair<int, int> start, std:
   a.b({0x87, 0x87}).call("fout");
   ld_a_from("v_cyl");
   a.call("fout");
+  // Sense Interrupt until the seek's own end (SE): the drives are polled, so a ready change (the motor
+  // coming up, a disk going in) may be reported first, as &C0 with its cylinder
   a.label("sense").ld_a(0x08).call("fout").call("fin").b({0xFE, 0x80}).jr(0x28, "sense");
-  a.call("fin").b({0xC9});                                       // (its cylinder)
+  a.b({0x5F}).call("fin").b({0xCB, 0x6B}).jr(0x28, "sense");     // LD E,A : (its cylinder) : BIT 5,E : JR Z
+  a.b({0xC9});
   a.label("fout").b({0xF5});
   a.label("fo").ld_bc(0x2FFD).b({0xED, 0x78, 0x87}).jr(0x30, "fo");  // IN A,(C) : ADD A,A : JR NC
   a.b({0xF1, 0x06, 0x3F}).out_c_a().b({0xC9});
