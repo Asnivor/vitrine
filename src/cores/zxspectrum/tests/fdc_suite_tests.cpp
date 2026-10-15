@@ -544,6 +544,13 @@ SuiteResult run_suite(const std::string& suite, int max_frames) {
         }
       }
       ++waits;
+      // fdc_wp: "Please WRITE PROTECT disc", once its test disk is formatted - the tab, as by hand
+      if (text.find(fold("Please WRITE PROTECT disc")) != std::string::npos) {
+        if (auto* bay = s.core().service<emu::MediaBay>(); bay != nullptr && !bay->write_protected(1).value_or(true)) {
+          bay->set_write_protected(1, true);
+          res.log.push_back("WRITE PROTECTED the disk");
+        }
+      }
       if (text.find(fold("Done.")) != std::string::npos) {
         res.done = true;  // "Done. Press a key to exit", then RST 0
       }

@@ -30,6 +30,7 @@ public:
   [[nodiscard]] std::size_t size() const { return entries_.size(); }
   [[nodiscard]] std::optional<std::size_t> current() const { return current_; }
   [[nodiscard]] Entry* current_entry() { return current_ ? &entries_[*current_] : nullptr; }
+  [[nodiscard]] const Entry* current_entry() const { return current_ ? &entries_[*current_] : nullptr; }
   [[nodiscard]] std::vector<std::string> names() const {
     std::vector<std::string> out;
     for (const auto& e : entries_) {

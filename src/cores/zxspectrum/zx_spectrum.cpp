@@ -7,6 +7,7 @@
 #include "cores/zxspectrum/zx_spectrum.h"
 
 #include "common/hash.h"
+#include "cores/zxspectrum/hardware/disk_controllers.h"
 #include "cores/zxspectrum/hardware/keyboards.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
@@ -581,7 +582,8 @@ private:
     } catch (const devices::DiskFormatError& e) {
       throw std::runtime_error(e.what());
     }
-    if (machine_->type() == MachineType::ZX128Plus3 && flux.sides() > 1 && !machine_->config().plus3_35_drive) {
+    if (machine_->type() == MachineType::ZX128Plus3 && flux.sides() > 1 && !machine_->config().plus3_35_drive &&
+        !needs_three_and_a_half(flux)) {
       // The +3's own drive has one head: each side of a double-sided image is a disk of its own (the
       // 3.5" drive option reads both).
       first = disks_.add(name + " (side A)", hash, std::make_shared<devices::FluxDisk>(flux.extract_side(0)));
@@ -613,6 +615,29 @@ private:
     } else if (slot == rzx_slot_ && !index) {
       unload_rzx();
     }
+  }
+
+  // The disk's write-protect tab: on the medium in the drive (each side of a split image has its own).
+  [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
+    if (slot != 1 || !has_disk_) {
+      return std::nullopt;
+    }
+    const auto* e = disks_.current_entry();
+    return e != nullptr ? std::optional<bool>(e->value->write_protected) : std::nullopt;
+  }
+  bool set_write_protected(std::size_t slot, bool on) override {
+    if (slot != 1 || !has_disk_) {
+      return false;
+    }
+    const auto* e = disks_.current_entry();
+    if (e == nullptr) {
+      return false;
+    }
+    if (e->value->write_protected != on) {
+      e->value->write_protected = on;
+      machine_->message(on ? "Disk write-protected" : "Disk writable");
+    }
+    return true;
   }
 
   bool seek(std::size_t slot, std::size_t position) override {
@@ -694,12 +719,28 @@ private:
       machine_->eject_tape();
     }
   }
+  // An image no 3" drive could read (80 tracks) goes into a 3.5" drive, whatever drive A is set to: the
+  // +3's drive A becomes a 3.5" drive while it is in, and the setting's drive comes back with the next
+  // disk. Told from the image, so a movie replays it the same way.
+  static bool needs_three_and_a_half(const devices::FluxDisk& disk) { return disk.cylinders() > 50; }
+
   void load_disk_drive() {
     if (!has_disk_) {
       return;
     }
     disk_in_drive_ = disks_.current();
-    if (const auto* e = disks_.current_entry()) {
+    const auto* e = disks_.current_entry();
+    if (auto* plus3 = dynamic_cast<zx::Plus3Disk*>(machine_->disk())) {
+      const bool wide = machine_->config().plus3_35_drive || (e != nullptr && needs_three_and_a_half(*e->value));
+      if (wide != plus3->three_and_a_half()) {
+        plus3->set_three_and_a_half(wide);
+        if (!machine_->config().plus3_35_drive) {
+          machine_->message(wide ? "An 80-track disk: drive A works as a 3.5\" drive while it is in"
+                                 : "Drive A is the 3\" drive again");
+        }
+      }
+    }
+    if (e != nullptr) {
       machine_->disk()->insert(e->value);
     } else {
       machine_->disk()->eject();
@@ -812,7 +853,8 @@ private:
     }
     const auto& d = machine_->disk()->drive();
     const bool plus3 = machine_->type() == MachineType::ZX128Plus3;
-    const bool three_inch = plus3 && !machine_->config().plus3_35_drive;
+    const auto* plus3_disk = dynamic_cast<const zx::Plus3Disk*>(machine_->disk());
+    const bool three_inch = plus3 && plus3_disk != nullptr && !plus3_disk->three_and_a_half();
     return {{three_inch ? "3inch" : "3.5inch", d.motor_on, d.disk != nullptr, d.steps_taken, three_inch ? 12 : 6}};
   }
 

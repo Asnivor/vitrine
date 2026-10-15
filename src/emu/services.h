@@ -392,6 +392,11 @@ public:
   // Changes the machine, so it goes through the Session (a movie logs it). False if the slot has no
   // such position.
   virtual bool seek(std::size_t /*slot*/, std::size_t /*position*/) { return false; }
+  // The inserted medium's write-protect tab (a disk's): nullopt where the slot has none or nothing is
+  // in. Setting it changes the machine, so it goes through the Session (a movie logs it); false if
+  // the slot has no tab.
+  [[nodiscard]] virtual std::optional<bool> write_protected(std::size_t /*slot*/) const { return std::nullopt; }
+  virtual bool set_write_protected(std::size_t /*slot*/, bool /*on*/) { return false; }
   [[nodiscard]] virtual std::vector<std::string> queue(std::size_t slot) const = 0;
   [[nodiscard]] virtual std::optional<std::size_t> current(std::size_t slot) const = 0;
   // Files from one archive that make a single medium only together (a flux dump's per-track

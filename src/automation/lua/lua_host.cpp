@@ -217,6 +217,13 @@ void LuaHost::Impl::bind() {
     a.select_media(slot, index ? std::optional<std::size_t>(*index) : std::nullopt);
   };
   media["remove"] = [&a](std::size_t slot, std::size_t index) { a.remove_media(slot, index); };
+  // The inserted disk's write-protect tab: protect(slot, true/false); protected(slot) is nil where
+  // the slot has none.
+  media["protect"] = [&a](std::size_t slot, bool on) { a.protect_media(slot, on); };
+  media["protected"] = [&a](std::size_t slot) -> sol::optional<bool> {
+    const auto on = a.media_protected(slot);
+    return on ? sol::optional<bool>(*on) : sol::nullopt;
+  };
   media["queue"] = [&a, this](std::size_t slot) { return sol::as_table(a.media_queue(slot)); };
   media["current"] = [&a](std::size_t slot) -> sol::optional<std::size_t> {
     const auto c = a.media_current(slot);

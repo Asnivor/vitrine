@@ -136,6 +136,8 @@ RemoteMessage dispatch(const RemoteMessage& request, Api& api, const RemoteHost&
       const auto& index = params.at("index");
       api.select_media(params.at("slot").get<std::size_t>(),
                        index.is_null() ? std::nullopt : std::optional<std::size_t>(index.get<std::size_t>()));
+    } else if (method == "media.protect") {
+      api.protect_media(params.at("slot").get<std::size_t>(), params.at("on").get<bool>());
     } else if (method == "media.remove") {
       api.remove_media(params.at("slot").get<std::size_t>(), params.at("index").get<std::size_t>());
     } else if (method == "media.queue") {

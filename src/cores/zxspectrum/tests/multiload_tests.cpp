@@ -6,6 +6,7 @@
 #include "cores/zxspectrum/tools/z80_asm.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
+#include "host/movie/movie.h"
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -192,7 +193,8 @@ TEST_CASE("Multi-load: the levels load from disk, across sides, and the tape rew
   o.firmware = fw.provider(f->firmware());
   emu::SettingsValues sync(f->sync_schema());
   sync.set("machine", "ZXSpectrum128Plus3");
-  sync.set("plus3_drive", big ? "Drive35Inch" : "Drive3Inch");
+  // drive A stays set to 3": the 80-track image of the 3.5" case makes it a 3.5" drive by itself
+  sync.set("plus3_drive", "Drive3Inch");
   host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), o);
   s.insert_media(1, disks[0], "game-1.dsk");
   auto* memory = s.core().service<emu::MemoryDomains>()->find("System Bus");
@@ -240,4 +242,66 @@ TEST_CASE("Multi-load: the levels load from disk, across sides, and the tape rew
     const int got = peek(kResults + 2 * i) | (peek(kResults + 2 * i + 1) << 8);
     CHECK(got == sum16(level_data(level)));
   }
+}
+
+TEST_CASE("An 80-track disk makes the +3's 3\" drive A a 3.5\" drive while it is in", "[zx][disk]") {
+  const auto small = cores::zx::make_multiload_disks(game(kLevels), tape(kLevels), options(false, 4));
+  const auto big = cores::zx::make_multiload_disks(game(kBigLevels), tape(kBigLevels), options(true, 4));
+  REQUIRE(!small.empty());
+  REQUIRE(big.size() == 1u);
+  const auto* f = cores::find_core("zxspectrum");
+  REQUIRE(f != nullptr);
+  static host::FirmwareManager fw({}, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("machine", "ZXSpectrum128Plus3");
+  sync.set("plus3_drive", "Drive3Inch");
+  host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+  auto* drives = s.core().service<emu::DriveActivity>();
+  REQUIRE(drives != nullptr);
+  const auto kind = [&] { return drives->drives().at(0).kind; };
+  CHECK(kind() == "3inch");
+  s.insert_media(1, big[0], "big.dsk");
+  CHECK(kind() == "3.5inch");
+  s.insert_media(1, small[0], "small.dsk");
+  CHECK(kind() == "3inch");
+  // the setting itself is unchanged
+  CHECK(s.sync_settings().get_string("plus3_drive") == "Drive3Inch");
+}
+
+TEST_CASE("A disk's write-protect tab is set through the Session and logged by a movie", "[zx][disk][movie]") {
+  const auto disks = cores::zx::make_multiload_disks(game(kLevels), tape(kLevels), options(false, 4));
+  REQUIRE(!disks.empty());
+  const auto* f = cores::find_core("zxspectrum");
+  REQUIRE(f != nullptr);
+  static host::FirmwareManager fw({}, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("machine", "ZXSpectrum128Plus3");
+  host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+  const auto* bay = s.core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  CHECK_FALSE(bay->write_protected(1).has_value());  // nothing in
+  CHECK_FALSE(bay->write_protected(0).has_value());  // a tape has no tab
+  s.insert_media(1, disks[0], "game.dsk");
+  REQUIRE(bay->write_protected(1).has_value());
+  CHECK_FALSE(*bay->write_protected(1));
+  s.start_recording("tester");
+  const auto idle = s.make_input();
+  for (int i = 0; i < 5; ++i) {
+    s.run_frame(idle);
+  }
+  s.set_write_protected(1, true);
+  CHECK(*bay->write_protected(1));
+  CHECK(s.core().service<emu::DriveActivity>() != nullptr);
+  const auto movie = host::Movie::from_bytes(s.movie()->movie().to_bytes());
+  REQUIRE(movie.media.size() == 2u);
+  CHECK(movie.media[1].action == host::MediaEvent::Action::WriteProtect);
+  CHECK(movie.media[1].frame == 5);
+  CHECK(movie.media[1].index == 1);
+  CHECK(s.media_history().back().action == host::MediaEvent::Action::WriteProtect);  // states re-apply it
+  s.set_write_protected(1, false);
+  CHECK_FALSE(*bay->write_protected(1));
 }

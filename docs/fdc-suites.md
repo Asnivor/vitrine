@@ -67,8 +67,8 @@ it instead.
 **Not runnable:**
 - **`fdc_time`.** Its `spec_fdctest.dsk` is byte-identical to `fdc_write`'s, a stale copy in the
   distribution, so it has no +3 build.
-- **`fdc_wp`.** It needs the disk write-protected at its prompt, and the core has no write-protect
-  switch yet (queued in the plan). Until then it answers the prompt for ever.
+- **`fdc_wp`** runs: at its "Please WRITE PROTECT disc" prompt the harness sets the disk's
+  write-protect tab (`MediaBay::set_write_protected`, the Media screen's Protected/Writable button).
 
 ## What they found in Vitrine's uPD765
 
@@ -95,7 +95,7 @@ Run on 2026-10-15, release build, with the polling change:
 | `fdc_write` | 7 | 5 | 1 | yes | 15 / 7 |
 | `fdctest3` | 21 | 37 | 4 | yes | 18 / 2 |
 | `fdc_time` | no +3 build | | | | 6 / 6 |
-| `fdc_wp` | needs a write-protect switch | | | | 10 / 0 |
+| `fdc_wp` | 10 | 0 | 0 | yes | 10 / 0 |
 
 The two columns don't compare test for test. The +3 disks carry older builds, with different test
 tables (fewer write tests, more seek tests). AIHawk counted the suites' on-screen verdicts, while
@@ -133,7 +133,6 @@ Open: none of these has been worked through yet.
 
 ## Next
 
-- A per-drive write-protect switch in the core and Media, then `fdc_wp`.
 - Work through the failure groups above, each against the datasheet and the CPC results, and note
   which are the +3's wiring and which are the controller's.
 - The same harness approach for the WD1772 (+D) once it exists.

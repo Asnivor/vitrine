@@ -203,6 +203,11 @@ void Api::add_media(std::size_t slot, const std::filesystem::path& path) {
 
 std::vector<std::string> Api::media_queue(std::size_t slot) const { return bay_of(*session_).queue(slot); }
 
+std::optional<bool> Api::media_protected(std::size_t slot) const {
+  const auto* bay = session_->core().service<emu::MediaBay>();
+  return bay != nullptr ? bay->write_protected(slot) : std::nullopt;
+}
+
 std::optional<std::size_t> Api::media_current(std::size_t slot) const { return bay_of(*session_).current(slot); }
 
 namespace {

@@ -88,6 +88,9 @@ public:
   void eject_media(std::size_t slot) { session_->eject_media(slot); }
   void select_media(std::size_t slot, std::optional<std::size_t> index) { session_->select_media(slot, index); }
   void remove_media(std::size_t slot, std::size_t index) { session_->remove_media(slot, index); }
+  // The inserted disk's write-protect tab: nullopt where the slot has none or nothing is in.
+  void protect_media(std::size_t slot, bool on) { session_->set_write_protected(slot, on); }
+  [[nodiscard]] std::optional<bool> media_protected(std::size_t slot) const;
   [[nodiscard]] std::vector<std::string> media_queue(std::size_t slot) const;
   [[nodiscard]] std::optional<std::size_t> media_current(std::size_t slot) const;
 

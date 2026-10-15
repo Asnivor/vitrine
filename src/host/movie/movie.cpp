@@ -94,13 +94,13 @@ std::optional<std::uint64_t> Movie::parse_input_log(std::string_view text, std::
 std::string Movie::media_text() const {
   // One event per line: frame, action, slot, sha1, name, path, and for select/remove the queue
   // entry - tab-separated (names may have spaces).
-  static constexpr const char* kActions[] = {"insert", "eject", "add", "select", "remove", "seek"};
+  static constexpr const char* kActions[] = {"insert", "eject", "add", "select", "remove", "seek", "protect"};
   std::string out;
   for (const auto& e : media) {
     out += std::to_string(e.frame) + '\t' + kActions[static_cast<int>(e.action)] + '\t' + std::to_string(e.slot) + '\t' +
            e.sha1 + '\t' + e.name + '\t' + e.path;
     if (e.action == MediaEvent::Action::Select || e.action == MediaEvent::Action::Remove ||
-        e.action == MediaEvent::Action::Seek) {
+        e.action == MediaEvent::Action::Seek || e.action == MediaEvent::Action::WriteProtect) {
       out += '\t' + std::to_string(e.index);
     }
     out += '\n';
@@ -132,6 +132,7 @@ std::vector<MediaEvent> Movie::parse_media_text(std::string_view text) {
                : f[1] == "select" ? MediaEvent::Action::Select
                : f[1] == "remove" ? MediaEvent::Action::Remove
                : f[1] == "seek"   ? MediaEvent::Action::Seek
+               : f[1] == "protect" ? MediaEvent::Action::WriteProtect
                                   : MediaEvent::Action::Insert;
     if (f.size() >= 7 && !f[6].empty()) {
       e.index = f[6] == "-1" ? -1 : static_cast<int>(to_u64(f[6]));

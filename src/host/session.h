@@ -94,6 +94,8 @@ public:
   // Winds a slot's medium (a tape) to a position (a block). Logged by a recording movie; not part
   // of media_history(), which describes the queues (a state already holds the tape's position).
   void seek_media(std::size_t slot, std::size_t position);
+  // The inserted medium's write-protect tab (MediaBay::set_write_protected), logged in a movie.
+  void set_write_protected(std::size_t slot, bool on);
   // Every medium added this session, in order.
   [[nodiscard]] const std::vector<InsertedMedia>& media() const { return media_; }
   // Per queue entry of the slot, the index in media() of the file it came from.

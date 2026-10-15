@@ -77,6 +77,10 @@ class Plus3Disk final : public FloppyController {
 public:
   // `three_and_a_half`: a 3.5" 80-track double-sided drive A instead of the 3" EME-150.
   Plus3Disk(std::function<std::int64_t()> cycles, std::int64_t clock_hz, bool three_and_a_half = false);
+  // Drive A's mechanism: a 3" drive takes a 3.5" drive's place while an 80-track image is in it (the
+  // core decides, from the image; the user's drive setting stays as it is).
+  void set_three_and_a_half(bool on);
+  [[nodiscard]] bool three_and_a_half() const { return three_and_a_half_; }
   bool read_port(std::uint16_t port, int& value) override;
   bool write_port(std::uint16_t port, std::uint8_t value) override;
   void sync_state(emu::StateArchive& ar) override;
@@ -85,6 +89,7 @@ public:
 private:
   [[nodiscard]] bool busy() const override { return fdc_.active(); }
   devices::Upd765 fdc_;
+  bool three_and_a_half_ = false;
 };
 
 // The Pentagon's Beta 128: a WD1793 at &1F/&3F/&5F/&7F and the system latch at &FF, visible only

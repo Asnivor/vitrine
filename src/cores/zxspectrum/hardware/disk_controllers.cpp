@@ -11,7 +11,7 @@ namespace vitrine::cores::zx {
 // ---- +3 ----
 
 Plus3Disk::Plus3Disk(std::function<std::int64_t()> cycles, std::int64_t clock_hz, bool three_and_a_half)
-    : FloppyController(std::move(cycles)) {
+    : FloppyController(std::move(cycles)), three_and_a_half_(three_and_a_half) {
   drive_ = std::make_unique<devices::FloppyDrive>(three_and_a_half ? devices::FloppyDriveProfile::kFloppy35
                                                                    : devices::FloppyDriveProfile::kEme150);
   // The +3 wires only US0 to the drives, so unit 2 is drive A again (and unit 3 the absent drive B),
@@ -61,10 +61,24 @@ void Plus3Disk::reset() {
   drive_->motor_on = false;
 }
 
+void Plus3Disk::set_three_and_a_half(bool on) {
+  if (on == three_and_a_half_) {
+    return;
+  }
+  three_and_a_half_ = on;
+  drive_->set_profile(on ? devices::FloppyDriveProfile::kFloppy35 : devices::FloppyDriveProfile::kEme150);
+}
+
 void Plus3Disk::sync_state(emu::StateArchive& ar) {
-  ar.section("Plus3Disk", 1, [&] {
+  ar.section("Plus3Disk", 2, [&] {
     ar.sync("motor", motor_);
     ar.sync("last_cycle", last_cycle_);
+    // version 2: drive A's mechanism (a state from before kept the one the machine was made with)
+    bool wide = three_and_a_half_;
+    if (!ar.is_reading() || ar.section_version() >= 2) {
+      ar.sync("three_and_a_half", wide);
+    }
+    set_three_and_a_half(wide);
     fdc_.sync_state(ar);
     drive_->sync_state(ar);
   });

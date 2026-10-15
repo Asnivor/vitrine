@@ -178,6 +178,7 @@ void Session::do_media(MediaEvent event, std::vector<std::uint8_t> image) {
       bay.seek(event.slot, static_cast<std::size_t>(event.index));
     }
     break;
+  case A::WriteProtect: bay.set_write_protected(event.slot, event.index > 0); break;
   case A::Remove:
     if (event.index >= 0) {
       bay.remove(event.slot, static_cast<std::size_t>(event.index));
@@ -219,6 +220,12 @@ void Session::select_media(std::size_t slot, std::optional<std::size_t> index) {
 void Session::seek_media(std::size_t slot, std::size_t position) {
   MediaEvent e{0, MediaEvent::Action::Seek, slot, {}, {}, {}};
   e.index = static_cast<int>(position);
+  do_media(std::move(e), {});
+}
+
+void Session::set_write_protected(std::size_t slot, bool on) {
+  MediaEvent e{0, MediaEvent::Action::WriteProtect, slot, {}, {}, {}};
+  e.index = on ? 1 : 0;
   do_media(std::move(e), {});
 }
 
