@@ -1,0 +1,132 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# Fixes for AIHawk to backport
+
+A running log of what Vitrine has found and fixed in behaviour that AIHawk shares, written to be
+handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
+what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
+
+**Last updated: 2026-10-15 15:14 +0100**
+
+**For the reader:** entries are newest first, and each one is headed by when it was logged
+(`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
+you come back, take only the entries logged after it. An entry that is later amended (a commit
+hash filled in, a correction) keeps its own timestamp and gets an "Amended <timestamp>" line, so
+also look for amendments newer than your mark.
+
+AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
+
+---
+
+## 2026-10-15 15:14 +0100: uPD765: READ DATA with N = 0 transfers DTL bytes
+
+**AIHawk:** `src/BizHawk.Emulation.Cores/Floppy/Controllers/Upd765Fdc.cs`. READ DATA ignores DTL (the
+eighth parameter) and always transfers the whole sector.
+
+**Hardware (NEC datasheet):** when N = 0, DTL is the data length. The FDC transfers the first DTL
+bytes of each 128-byte sector, and reads the rest internally for the CRC check without transferring
+it. With N other than 0, DTL is ignored (programs pass `&FF`).
+
+**Vitrine's change** (`upd765.cpp`, `do_read_data`): with N = 0 and DTL below the sector's length,
+only DTL bytes of each sector go into the execution buffer. The sector's place on the track still
+paces the next one. Unit test: "uPD765 Read Data with N = 0 transfers DTL bytes of the sector" in
+`upd765_fdc_tests.cpp`.
+
+**Not done yet:** WRITE DATA with N = 0 (the datasheet's matching rule), and the CRC tail's timing
+after a short transfer, which now starts after the DTL bytes rather than the full sector.
+`fdctest3`'s "read data (all dtl) (N=0)" can't confirm either, because its expected table is built
+wrongly (its setup loop steps IX by 128 instead of 4).
+
+**Vitrine commit:** (pending)
+
+---
+
+## 2026-10-15 12:40 +0100: uPD765: drive polling, ready-change interrupts
+
+**AIHawk:** `src/BizHawk.Emulation.Cores/Floppy/Controllers/Upd765Fdc.cs`. Sense Interrupt reports
+only seek and recalibrate ends; the chip never reports a drive's READY line changing.
+
+**Hardware:** the uPD765 polls its four units while idle. A change on a unit's READY line raises
+INT, and Sense Interrupt reports it with IC = 11: ST0 `&C0 | unit` when the drive became ready, and
+`&C8 | unit` (NR) when it went not ready, followed by that unit's PCN. The lines start not ready, so a
+drive that is ready at reset is reported too. MAME's `upd765.cpp` models this, with the ready line
+wired on both the CPC and the +3. Fuse does not.
+
+**Evidence:** Kevin Thacker's `fdc_gen`, "motor on (wait), sense int, motor off (wait), sense int",
+expects `&C0` then `&C8`, each with the PCN (`res_sense_intr_motor`). Without polling,
+`get_ready_change` loops forever on Sense Interrupt, so the suite hangs at that test. With polling it
+passes, and on the +3 builds `fdc_gen` runs to the end: 24 pass / 9 fail.
+
+**Vitrine's change** (`src/devices/storage/floppy/controllers/upd765/upd765.{h,cpp}`):
+- `polled_ready_[4]` and `ready_int_pending_[4]`, cleared on reset.
+- `poll_ready()` runs from `clock()` only while the phase is Idle. It records any change per unit,
+  and keeps INT raised while a change is unreported.
+- `do_sense_interrupt()`: a pending seek end is reported first, as before. Otherwise a pending ready
+  change is reported (ST0 `&C0`/`&C8 | unit`, then PCN). Otherwise `&80`.
+- States: section version 2 syncs both arrays. An older state takes the lines as they stand, with
+  nothing pending.
+- Unit test: "uPD765 polls the drives: a ready change raises an interrupt that Sense Interrupt
+  reports" in `src/devices/storage/floppy/tests/upd765_fdc_tests.cpp`. The ported `Rig` takes the
+  reset-time `&C0` itself, so the other ported tests start with nothing pending.
+
+**Order chosen:** seek ends before ready changes. Real silicon reports whichever unit its poll
+reaches first. Seek-first keeps software that issues one Sense Interrupt after a seek working.
+
+**Watch for:** code that takes the first Sense Interrupt result that isn't `&80` as the end of a
+seek. A ready change (the motor coming up, a disk going in) can now come first. Vitrine's own
+tape-to-disk multi-load routine did this and was fixed to wait for SE (bit 5) and read the PCN in
+either case. The +3 ROM and the TOSEC discs tested behave as before. Check any AIHawk code that
+drives the FDC directly the same way.
+
+**Vitrine commit:** (pending)
+
+---
+
+## 2026-10-15 12:50 +0100: Kevin Thacker's +3 FDC suite builds can be run, with five patches
+
+Amended 2026-10-15 13:53 +0100: a sixth suite bug, and the tests that cannot run on a +3 (the end of
+this entry).
+Amended 2026-10-15 14:42 +0100: a seventh suite bug, `fdctest3`'s missing table end (the end of this entry).
+
+**AIHawk:** `aihawk-docs/cores/fdc-hardware-tests.md` says "The `spec_fdctest.dsk` builds on the +3
+are not run". They can be run. Five bugs in the suites' Spectrum library and runner have to be
+patched in memory first (real hardware would hit them too). Vitrine's harness is
+`src/cores/zxspectrum/tests/fdc_suite_tests.cpp` (hidden tag `[fdcsuite]`):
+1. `lib/spec/writetext.asm`: `refresh_coords` calls `scc2`, a label inside `set_char_coords` that
+   comes after its pushes, so `scc2`'s RET goes to the caller's HL, a screen address. The harness
+   sends the call to `set_char_coords` instead.
+2. `lib/spec/keyfn.asm`: `wait_key` returns the matrix ORed together, not a character, so no menu
+   can be answered. The harness answers at `wait_key`'s entry: it returns with A set.
+3. `lib/spec/init.asm`: the IM 2 table at `&FDFD-&FEFF` is cleared by the suite's own buffer clear
+   (`&DF9A-&FF99`), so the next interrupt resets the machine. The harness moves the table to `&5C00`
+   (I = `&5C`, JP at `&5D5D`).
+4. `result_buffer` is placed straight after the program (`&FF9A` in `fdc_read`), under SP = `&0000`,
+   so large result sets overwrite the stack. The harness moves it to `&5E00`.
+5. `lib/test.asm`: `run_all_tests` ends each test with `JR run_tests`, so every test nests one call
+   deeper. About 50 tests in, the stack has sunk into the data buffer. The harness sends the JR to
+   `run_all_tests`.
+
+The disk builds are older than the `.asm` files beside them, so test names have to come from the
+running table (IX at `jphl`), not the source. Tests the source has since commented out (for example
+"write data (overrun)", which compares 18K of results, and "seek (command during seek)") are skipped.
+`fdc_time/spec_fdctest.dsk` is byte-identical to `fdc_write`'s, so `fdc_time` has no +3 build.
+
+A sixth bug, which hangs on any machine, CPC included: `fdctest3` "format (all GPL)" calls
+`common_read_data` (which already ends `JP fdc_result_phase`) and then `fdc_result_phase` again. The
+second call waits for a result phase that never comes, because the FDC is idle with MSR `&80`. If
+AIHawk's CPC runs of `fdctest3` reach that test, it is the suite hanging, not the FDC.
+
+Tests that cannot run on a +3 at all, because their got/expected results do not fit in 64K, are also
+skipped:
+- `fdctest3` "read track (MFM)": 8192 pairs, 16K.
+- `fdctest3` "read data overrun (multi sector)" and "write data overrun (multi sector)":
+  `8*2048` pairs, 32K.
+- `fdc_write` "write data (overrun)", already retired: `18*512` pairs, 18K.
+
+A seventh bug, also on any machine: `fdctest3` ends its test table with `END_TESTS`, which is not the
+end macro (`testdef.asm` defines `DEFINE_END_TEST`). The assembler took it as a label, so there is no
+end marker, and after "format overrun" the runner treats the format tables that follow
+(`norm_11_fd`: `14 00 40 02 ...`) as a test and jumps to `&0240`. Check whether the CPC build of
+`fdctest3` has the same table. If it does, its run ends in a crash after the last test, not at
+"Done".
+
+**Vitrine commit:** (pending)

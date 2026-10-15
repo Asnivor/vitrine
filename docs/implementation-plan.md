@@ -871,10 +871,20 @@ come after, once AIHawk's ZX and CPC are ready.
   self-hosted runner; GitHub's own runners wait until it's public.
 - **Next:**
   - Tape to +3 disk:
-    - World Class Leader Board's stall at "press 0";
+    - World Class Leader Board's later loads (refused for now; see the design note);
     - Karateka's wait for the tape's signal before its second load.
     ("Capture as it loads" is fast since 2026-10-14: flash loading plus fast tape loading,
     decision 11. The banked routine brought in four of the seven "no room" games.)
+  - A per-drive disk write-protect switch (core and Media), then Kevin Thacker's `fdc_wp` on the +3;
+    work through the other suites' failure groups (docs/fdc-suites.md).
+  - Floating windows (tape, disk, keyboard, box art) movable while the machine is paused.
+  - The tape window's cassette art: show the tape's real progress (the reels winding from one
+    spool to the other as the counter runs), smoothly, instead of the image's static reels.
+  - The Media screen is getting cluttered: each slot's recent files go in a dropdown under its
+    Recent button, closed until asked for, instead of a list shown under every slot.
+  - A 3.5" disk image inserted into a 3" drive gets a 3.5" drive for that image automatically (told
+    from the image itself: 80 tracks, double-sided, density), without changing the user's drive
+    settings.
   - The CPC, once CPCHawk settles.
 | — | *Then* | **ZX Spectrum port**, then **Amstrad CPC port**, each with a differential harness against AIHawk via shared input logs (§8.3) | (separate plans) |
 

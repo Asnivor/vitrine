@@ -305,7 +305,12 @@ the loader again) and says which option it can offer.
        - **Convert, and their loads work from disk:** Lemmings (reaches "Level 01" after two
          headerless loads), Karnov (reaches play) and Street Fighter II (as above).
        - **Convert, but not yet seen loading:** World Class Leader Board. It waits at "press 0"
-         on disk while the tape version goes on; to look at.
+         on disk while the tape version goes on. **2026-10-15: refused now** by the BASIC check:
+         its line 0 is `... : LOAD "" CODE : GO TO USR 1366` (LD-BYTES called from BASIC, the
+         block loading over the stack so that it "returns" into the game), and line 10 has two
+         more LOADs (with a SAVE "WCLEADER": a mastering line, most likely never run). Its later
+         loads come from game code that doesn't call LD-BYTES in a way the tool recognises;
+         finding how would take tracing the game.
        - **Not converted, no room for the routine** (about 940 bytes of one value, outside every
          place a later load writes): Dragon's Lair, Frank Bruno's Boxing, Karateka, Knight Force,
          Meganova, Skate or Die, Wild Streets. Dragon's Lair, Knight Force and Wild Streets
