@@ -135,7 +135,9 @@ V2.2, 2024), Ramsoft's DISCiPLE/+D Technical Guide, the MGT manual, Fuse's `plus
    the firmware declared; the state (RAM, paging, latch, FDC); the Spectaculator RZX rule.
 5. **Tests:** boot the system tape, make a system disk, RUN it, SAVE and LOAD, the snapshot button
    (save a 48K and a 128K snapshot and load them back); a Zenobi adventure from disk.
-6. **Later:** the disk panel's report for the MGT filesystem; the DISCiPLE; UNI-DOS.
+6. **The DISCiPLE** on the same parts ([disciple.md](disciple.md)): its own paging, ports and boot
+   flip-flop over the shared WD1772, images and overlay; "Disk interface: None / +D / DISCiPLE".
+7. **Later:** the disk panel's report for the MGT filesystem; UNI-DOS.
 
 ## Sources
 
