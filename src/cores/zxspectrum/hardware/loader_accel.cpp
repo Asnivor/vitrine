@@ -109,74 +109,121 @@ int detect(SpectrumBase& m, std::uint16_t pc, std::uint16_t in_end) {
   }
 }
 
+// The shape of an edge loop in general, for loaders Fuse doesn't list (Ballbreaker II's, which
+// tests the EAR bit with OR A : AND &40 rather than RRA : AND &20): INC B or DEC B : RET Z, LD A,n
+// (or not), IN A,(&FE); then up to three of RRA, OR A, AND A, NOP, RET NC, RET C, RET Z; XOR C :
+// AND n; and JR Z or JP Z back to the INC/DEC. Nothing else in the loop, so a pass changes only A, F
+// and B. 1 increasing, 2 decreasing, 0 none.
+int detect_shape(SpectrumBase& m, std::uint16_t in_end) {
+  const auto at = [&](int address) { return static_cast<int>(m.read_memory_mapped(static_cast<std::uint16_t>(address))); };
+  if (at(in_end - 2) != 0xDB || at(in_end - 1) != 0xFE) {
+    return 0;
+  }
+  int start = -1;
+  if (at(in_end - 4) == 0x3E && at(in_end - 5) == 0xC8 && (at(in_end - 6) == 0x04 || at(in_end - 6) == 0x05)) {
+    start = in_end - 6;
+  } else if (at(in_end - 3) == 0xC8 && (at(in_end - 4) == 0x04 || at(in_end - 4) == 0x05)) {
+    start = in_end - 4;
+  }
+  if (start < 0) {
+    return 0;
+  }
+  int i = in_end;
+  for (int n = 0; n < 3; ++n) {
+    const int b = at(i);
+    if (b == 0x1F || b == 0xB7 || b == 0xA7 || b == 0x00 || b == 0xD0 || b == 0xD8 || b == 0xC8) {
+      ++i;
+    } else {
+      break;
+    }
+  }
+  if (at(i) != 0xA9 || at(i + 1) != 0xE6) {
+    return 0;
+  }
+  i += 3;
+  const bool back = (at(i) == 0x28 && ((i + 2 + static_cast<std::int8_t>(at(i + 1))) & 0xFFFF) == (start & 0xFFFF)) ||
+                    (at(i) == 0xCA && (at(i + 1) | (at(i + 2) << 8)) == (start & 0xFFFF));
+  if (!back) {
+    return 0;
+  }
+  return at(start) == 0x04 ? 1 : 2;
+}
+
 } // namespace
 
 void LoaderAccel::reset() {
   mode_ = kNone;
+  pass_ = 0;
   last_block_ = last_position_ = -1;
   pending_ = false;
 }
 
 void LoaderAccel::on_ear_read(SpectrumBase& m, devices::TapeDeck& deck, std::int64_t cycle, std::uint16_t pc) {
+  const int block = deck.current_block();
+  const int position = deck.position();
   // an IN somewhere else: not the loop being accelerated
   if (mode_ != kNone && pc != pc_) {
     mode_ = kNone;
   }
   if (mode_ == kNone) {
     mode_ = detect(m, static_cast<std::uint16_t>(pc - 6), pc);
+    if (mode_ == kNone) {
+      mode_ = detect_shape(m, pc);
+    }
     pc_ = pc;
-  }
-  if (mode_ == kNone || pending_) {
-    return;
-  }
-  // An edge since the last one taken here came by itself: this IN sees it, and the loop ends as it
-  // would. Taking the next edge as well would lose one (Fuse's bug #387), so this time, wait.
-  const int block = deck.current_block();
-  const int position = deck.position();
-  if (block != last_block_ || position != last_position_) {
+    pass_ = 0;
+    last_in_ = cycle;
     last_block_ = block;
     last_position_ = position;
     return;
   }
-  const int pulse = deck.pulse_length_class();  // 0 unknown, 1 short, 2 long
-  if (pulse == 0) {
-    return;  // a pilot, a sync, a pause or a block of raw pulses: as it comes
+  // a pass's length: two INs in a row here (a later return to the loop, after an edge, takes longer)
+  const auto since = cycle - last_in_;
+  last_in_ = cycle;
+  if (since > 0 && since < 256) {
+    pass_ = static_cast<int>(since);
   }
-  deck.next_edge_now(cycle);
+  // An edge since the last IN here came by itself: this IN sees it, and the loop ends as it would.
+  // (Fuse's bug #387: taking the next edge as well would lose one.)
+  const bool moved = block != last_block_ || position != last_position_;
+  last_block_ = block;
+  last_position_ = position;
+  if (moved || pending_ || pass_ == 0) {
+    return;
+  }
+  const auto remaining = deck.cycles_to_next_edge(cycle);
+  if (remaining <= 0) {
+    return;
+  }
+  // the passes the loop would make before an IN saw the edge, and B after them
+  const auto passes = (remaining + pass_ - 1) / pass_;
+  const int b = m.cpu().Regs[Cpu::B];
+  if (mode_ == kIncreasing ? b + passes > 255 : passes >= b) {
+    return;  // the count runs out first: the loader times out, in its own time
+  }
+  b_ = static_cast<std::uint8_t>(mode_ == kIncreasing ? b + passes : b - passes);
+  deck.skip_edge(cycle, passes * pass_ - remaining);
   last_block_ = deck.current_block();
   last_position_ = deck.position();
-  long_pulse_ = pulse == 2;
-  level_ = deck.ear_level();
   pending_ = true;
 }
 
-// Fuse's do_acceleration: B a count beyond (or short of) the loader's threshold for the pulse's
-// length, C's bit 5 the new level, the carry set, and the loop's RET.
+// B as the skipped passes left it; the rest (the IN's new level, the loop's end, the loader's own
+// code after it) happens as it would.
 void LoaderAccel::apply(SpectrumBase& m) {
   pending_ = false;
-  auto& cpu = m.cpu();
-  auto& r = cpu.Regs;
-  const bool b_high = long_pulse_ != (mode_ == kDecreasing);
-  r[Cpu::B] = b_high ? 0xFE : 0x00;
-  // C's bit 5 is the level the loop compares the EAR bit (after RRA) with: the new one. (Fuse sets it
-  // from the level before its jump to the edge, inverted; here the level is taken after it.)
-  r[Cpu::C] = static_cast<std::uint8_t>((r[Cpu::C] & ~0x20) | (level_ ? 0x20 : 0x00));
-  r[Cpu::F] = static_cast<std::uint8_t>(r[Cpu::F] | 0x01);
-  std::uint16_t sp = cpu.reg16(Cpu::SPl, Cpu::SPh);
-  const std::uint8_t lo = m.read_memory_mapped(sp);
-  const std::uint8_t hi = m.read_memory_mapped(static_cast<std::uint16_t>(sp + 1));
-  cpu.set_reg16(Cpu::SPl, Cpu::SPh, static_cast<std::uint16_t>(sp + 2));
-  cpu.set_reg16(Cpu::PCl, Cpu::PCh, static_cast<std::uint16_t>(lo | (hi << 8)));
+  m.cpu().Regs[Cpu::B] = b_;
 }
 
 void LoaderAccel::sync_state(emu::StateArchive& ar) {
   ar.sync("accel_mode", mode_);
   ar.sync("accel_pc", pc_);
+  ar.sync("accel_last_in", last_in_);
+  ar.sync("accel_pass", pass_);
   ar.sync("accel_last_block", last_block_);
   ar.sync("accel_last_position", last_position_);
   ar.sync("accel_pending", pending_);
-  ar.sync("accel_long", long_pulse_);
-  ar.sync("accel_level", level_);
+  ar.sync("accel_b", b_);
 }
 
 } // namespace vitrine::cores::zx

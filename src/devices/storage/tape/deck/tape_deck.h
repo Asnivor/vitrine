@@ -92,10 +92,11 @@ public:
   }
   // The EAR level at `cpu_cycle`.
   bool ear_bit(std::int64_t cpu_cycle);
-  // Loader acceleration: the pulse in progress, 1 a short data pulse (a 0 bit), 2 a long one, 0
-  // anything else; and its end taken now (the deck brought up to `cpu_cycle` first).
-  [[nodiscard]] int pulse_length_class() const;
-  void next_edge_now(std::int64_t cpu_cycle);
+  // Loader acceleration: CPU cycles from `cpu_cycle` to the next edge (the deck brought up to it
+  // first; -1 if not playing); and that edge taken now, with `past` cycles of the pulse after it
+  // already gone by (where the CPU would be when it saw the edge).
+  [[nodiscard]] std::int64_t cycles_to_next_edge(std::int64_t cpu_cycle);
+  void skip_edge(std::int64_t cpu_cycle, std::int64_t past);
   // Restarts the activity timestamp (for a host that auto-stops after a quiet period).
   void reset_last_cycle_to_now() { last_cycle_ = host_.total_cycles(); }
 

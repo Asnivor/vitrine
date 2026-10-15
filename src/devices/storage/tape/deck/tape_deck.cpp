@@ -235,23 +235,20 @@ bool TapeDeck::ear_bit(std::int64_t cpu_cycle) {
   return level_;
 }
 
-int TapeDeck::pulse_length_class() const {
-  if (!playing_ || current_ < 0 || current_ >= static_cast<int>(blocks_.size())) {
-    return 0;
+std::int64_t TapeDeck::cycles_to_next_edge(std::int64_t cpu_cycle) {
+  ear_bit(cpu_cycle);
+  if (!playing_ || current_ < 0) {
+    return -1;
   }
-  const auto& b = blocks_[static_cast<std::size_t>(current_)];
-  if (position_ < b.data_from || position_ >= b.data_to || position_ >= static_cast<int>(b.periods.size())) {
-    return 0;
-  }
-  return b.periods[static_cast<std::size_t>(position_)] == b.bit0 ? 1 : 2;
+  return wait_edge_ - (cpu_cycle - last_cycle_);
 }
 
-void TapeDeck::next_edge_now(std::int64_t cpu_cycle) {
+void TapeDeck::skip_edge(std::int64_t cpu_cycle, std::int64_t past) {
   ear_bit(cpu_cycle);
   if (!playing_) {
     return;
   }
-  last_cycle_ = cpu_cycle - wait_edge_;  // the rest of the pulse gone by
+  last_cycle_ = cpu_cycle - wait_edge_ - past;  // the rest of the pulse, and `past` of the next, gone by
   ear_bit(cpu_cycle);
 }
 

@@ -17,22 +17,24 @@ namespace vitrine::cores::zx {
 
 class SpectrumBase;
 
-// Loader acceleration (Fuse's "accelerate loaders"): nearly every loader, the ROM's and the custom
-// ones (Speedlock, Alkatraz, Dinaload, Digital Integration, the Search Loader...), finds each tape
-// edge with a short loop of INC B (or DEC B), IN A,(&FE) and a test against the last level. When the
-// code before an IN from the EAR port is such a loop and the pulse being waited for is a data bit
-// (a short or a long one), the tape jumps to its next edge at once and, at the next instruction,
-// the loop is left as if it had found it: B set to a short or a long count, C's bit 5 to the new
-// level, the carry set, and the loop's RET done. The loader still decodes every bit itself, so
-// protected loaders work; it just doesn't wait for them.
+// Loader acceleration (after Fuse's "accelerate loaders"). Nearly every loader, the ROM's and the
+// custom ones, finds each tape edge with a short loop: INC B (or DEC B) : RET Z, an IN from &FE, a
+// test of the EAR bit against C, and a jump back. Each pass changes only A, F and B. When the code
+// round an IN from the EAR port is such a loop (Fuse's patterns for the known loaders, or that shape
+// in general), the passes until the edge are skipped: the tape jumps to the edge (and as far past it
+// as the last pass would have been), B is given the count those passes would have made, and the IN
+// reads the new level, so the loop ends by itself and the loader's own code after it runs (its
+// border stripes too). The loader sees every pulse's true length, so pilots, syncs, data, custom
+// timings and raw-pulse blocks are all accelerated. A pass's length is measured from two INs in a
+// row. A count that would run out before the edge (the loader timing out) is left to happen in time.
 class LoaderAccel {
 public:
-  // On each read of the EAR port while the tape plays (the deck brought up to `cycle`). `pc` is the
-  // CPU's PC as the IN reads (just past it).
+  // On each read of the EAR port while the tape plays. `pc` is the CPU's PC as the IN reads (just
+  // past it); `cycle` the cycle count. May jump the tape to its next edge.
   void on_ear_read(SpectrumBase& m, devices::TapeDeck& deck, std::int64_t cycle, std::uint16_t pc);
   // The tape stopped or started: nothing to carry over.
   void reset();
-  // At the next instruction's fetch, once an edge was taken: the loop left as if it found it.
+  // At the next instruction's fetch, once an edge was taken: B as the skipped passes left it.
   [[nodiscard]] bool pending() const { return pending_; }
   void apply(SpectrumBase& m);
 
@@ -41,12 +43,13 @@ public:
 private:
   enum Mode : int { kNone = 0, kIncreasing = 1, kDecreasing = 2 };
   int mode_ = kNone;
-  std::uint16_t pc_ = 0;     // the IN being accelerated (just past it)
-  int last_block_ = -1;      // where the tape was after the last edge taken here: an edge since,
-  int last_position_ = -1;   // not taken here, means the loop is about to see it for itself
+  std::uint16_t pc_ = 0;           // the IN being accelerated (just past it)
+  std::int64_t last_in_ = 0;       // the cycle of the last IN there
+  int pass_ = 0;                   // cycles a pass takes (0: not measured yet)
+  int last_block_ = -1;            // where the tape was at the last IN there: an edge since, not
+  int last_position_ = -1;         // taken here, means this IN sees it and the loop ends by itself
   bool pending_ = false;
-  bool long_pulse_ = false;  // the pulse just skipped
-  bool level_ = false;       // the EAR level after it
+  std::uint8_t b_ = 0;             // B for apply
 };
 
 } // namespace vitrine::cores::zx

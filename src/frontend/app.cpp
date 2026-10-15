@@ -191,7 +191,7 @@ const emu::SettingsSchema& devices_schema() {
                "Normal: the tape loads in real time, as on the machine. Fast: while the tape plays, the machine "
                "runs as fast as this computer can take it, then back to normal speed. Every loader works (the "
                "machine still reads each pulse), and movies and recordings are the same either way.",
-               "normal", {{"normal", "Normal speed"}, {"fast", "Fast"}});
+               "fast", {{"normal", "Normal speed"}, {"fast", "Fast"}});
     s.add_enum("datacorder", "Show datacorder",
                "A cassette in the corner whose reels turn as the tape plays, with the deck's counter.", "playing",
                {{"playing", "While the tape plays"}, {"loaded", "While a tape is in"}, {"off", "Off"}});

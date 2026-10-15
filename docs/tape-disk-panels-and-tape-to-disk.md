@@ -385,27 +385,40 @@ lost.
   loads for real; so does everything while an RZX recording plays or records. The core's capture
   counts a flash-loaded block as played (`SpectrumBase::flash_loads`, `last_flash_block`).
 - **Loader acceleration** (the Spectrum's sync setting `accelerate_loaders`, **on by default**, the
-  user's choice; `hardware/loader_accel.*`, ported from Fuse's `loader.c`, GPL-2.0-or-later). On each
-  read of the EAR port while the tape plays, the code before the IN is matched against the edge
-  loops of the known loaders (the ROM's, Speedlock, Alkatraz and its variant, Dinaload, Bleepload,
-  Microsphere, Paul Owens, the Search Loader, Digital Integration). In one, with a data pulse in
-  progress, the tape jumps to the pulse's end, and at the next instruction the loop is left as if it
-  had found the edge: B a short or a long count, C's bit 5 the new level, the carry set, and its RET.
-  Pilots, syncs, pauses and raw-pulse blocks (CSW, WAV) play in real time, as in Fuse. Notes:
-  - The tape's blocks now record their data pulses (`TapeBlock::data_from`, `data_to`, `bit0`) from
-    the TZX (10, 11, 14) and TAP readers, so the deck can say whether the pulse in progress is a 0 or
-    a 1 (`TapeDeck::pulse_length_class`), and take its end at once (`next_edge_now`).
-  - An edge that came by itself since the last one taken is left to the loop (Fuse's bug #387: one
-    would be lost).
-  - The register changes happen at the next instruction fetch (`SpectrumBase::accel_pending_`), as
-    flash loading's do; the state (Datacorder section v2) carries all of it.
-  - Auto-stop would stop the tape: it counts on a loader's tight polling, which acceleration cuts
-    short. Each edge taken counts as loading.
+  user's choice; `hardware/loader_accel.*`, after Fuse's `loader.c`, GPL-2.0-or-later). Nearly every
+  loader finds each edge with a short loop: INC B (or DEC B) : RET Z, an IN from &FE, a test of the
+  EAR bit against C, a jump back; each pass changes only A, F and B.
+  - **Recognised** by Fuse's patterns for the known loaders (the ROM's, Speedlock, Alkatraz and its
+    variant, Dinaload, Bleepload, Microsphere, Paul Owens, the Search Loader, Digital Integration),
+    or by that shape in general (2026-10-15): Ballbreaker II's own loader tests the EAR bit with
+    `OR A : AND &40` instead of `RRA : AND &20`, which no Fuse pattern has.
+  - **Accelerated exactly** (2026-10-15). A pass's length is measured from two INs in a row; at an
+    IN with no edge yet, the passes until an IN would see the edge are counted, B is given what they
+    would have made, and the tape jumps to the edge and as far past it as that last pass would be
+    (`TapeDeck::cycles_to_next_edge`, `skip_edge`). The IN reads the new level, so the loop ends by
+    itself and the loader's own code after it runs: the ROM's border stripes (its `OUT (&FE)` after
+    each edge), its handling of C. The loader sees every pulse's true length, so pilots and syncs
+    are accelerated as well as data (the ROM's pilot check wants B over &C6, its sync check under
+    &D4; a fixed "short" or "long" count can't stand in for those), and so are custom timings and
+    raw-pulse blocks (CSW, WAV). A count that would run out before the edge (the loader timing out,
+    in a pause) is left to happen in time.
+  - **Superseded** (2026-10-14, first version): Fuse's own way, which only touched pulses marked as
+    data bits, set B to &00 or &FE, set C's bit 5 and the carry, and did the loop's RET itself. That
+    skipped the loader's code after the loop (no border stripes) and left pilots in real time.
+  - An edge since the last IN that came by itself is left to the loop (Fuse's bug #387).
+  - B is set at the next instruction's fetch (`SpectrumBase::accel_pending_`); the state is in the
+    Datacorder's section (v3; v2's first-version fields are read and dropped).
+  - Each edge taken counts as loading for auto-stop, which otherwise looks for a loader's tight
+    polling (cut short here) and would stop the tape part way through a block.
   - Not while an RZX recording plays or records.
-  - Measured on a 128 (frames to the capture as it loads, flash loading off): All Hallows (ROM)
-    15312 to 7031, Colony (custom) 13820 to 5939, Infiltrator (Alkatraz) 7908 to 4971, Aaargh!
-    (Speedlock 7) 12676 to 4443, each at the same block and the same screen as without.
-- **Fast tape loading** (the machine's menu › Devices › Tape loading: Normal or Fast; any core
+  - What is left of the time is mostly the loaders' own work: the ROM's LD-EDGE counts down a
+    358 T-state delay before it samples, every edge. All Hallows' first header: 295 frames plain,
+    141 accelerated (50 of them its 1 s pause).
+  - Measured (frames to the capture as it loads on a 128, flash loading off; the same block and
+    screen as without): All Hallows (ROM) 15312 to 7127, Colony (custom) 13820 to 6575,
+    Infiltrator (Alkatraz) 7908 to 5297, Aaargh! (Speedlock 7) 12676 to 4948, Ballbreaker II 12547
+    to 5901.
+- **Fast tape loading** (the machine's menu › Devices › Tape loading: Normal or Fast, **Fast by default** since 2026-10-15, as Fuse's fastload is; any core
   with a tape): while the tape plays, the GUI runs the machine unthrottled, a frame at a time
   through the input chain, so every loader works and movies are the same either way. BizHawk's
   ZXHawk has the same idea ("Turbo Loading", several machine frames per host frame) but has to turn

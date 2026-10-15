@@ -584,8 +584,6 @@ private:
       toggle();
       t_.add_period(sync2_, signal_);
     }
-    t_.data_from = static_cast<int>(t_.periods.size());
-    t_.bit0 = bit0_;
     for (; block_len_ > 0; --block_len_) {
       int bits = block_len_ == 1 ? bits_in_last_byte_ : 8;
       int b = byte(data_, pos_);
@@ -600,7 +598,6 @@ private:
       }
       ++pos_;
     }
-    t_.data_to = static_cast<int>(t_.periods.size());
     do_pause();
   }
 

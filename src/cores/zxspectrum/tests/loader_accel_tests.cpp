@@ -13,6 +13,8 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -157,4 +159,45 @@ TEST_CASE("Loader acceleration: a savestate in the middle of the load carries on
     s->run_frame(idle);
   }
   CHECK(s->digest() == expected);
+}
+
+// Ballbreaker II's own loader (loaded by its first blocks) tests the EAR bit with OR A : AND &40,
+// a shape none of Fuse's patterns has: accelerated all the same, it gets through its two big blocks
+// in far fewer frames.
+TEST_CASE("Loader acceleration: a loader Fuse doesn't list (Ballbreaker II, local)", "[zx][tape][accel][local]") {
+  const auto path = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/tapes/ballbreaker2/Ballbreaker II.tzx";
+  if (!std::filesystem::exists(path)) {
+    SKIP("Ballbreaker II not in tests/data/local/tapes/ballbreaker2");
+  }
+  std::ifstream in(path, std::ios::binary);
+  const std::vector<std::uint8_t> tape((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const auto frames_to_end = [&](bool accelerate) {
+    auto s = boot(accelerate);
+    const auto idle = s->make_input();
+    for (int i = 0; i < 150; ++i) {
+      s->run_frame(idle);
+    }
+    s->insert_media(0, tape, "bb2.tzx");
+    press(*s, {"Key J"});
+    press(*s, {"Key Symbol Shift", "Key P"});
+    press(*s, {"Key Symbol Shift", "Key P"});
+    press(*s, {"Key Return"});
+    const auto* deck = s->core().service<emu::TapeDeckStatus>();
+    bool in_last = false;
+    for (int frame = 0; frame < 20000; ++frame) {
+      s->run_frame(idle);
+      const int block = deck->current_block();
+      in_last = in_last || block == 4;
+      if (block > 4 || (in_last && block < 4)) {
+        return frame;  // past the last block (the 34K one)
+      }
+    }
+    return -1;
+  };
+  const int plain = frames_to_end(false);
+  const int fast = frames_to_end(true);
+  INFO("frames: " << plain << " plain, " << fast << " accelerated");
+  REQUIRE(plain > 0);
+  REQUIRE(fast > 0);
+  CHECK(fast * 2 < plain);
 }

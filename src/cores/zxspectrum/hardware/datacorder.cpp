@@ -174,7 +174,7 @@ bool Datacorder::write_port(std::uint16_t, std::uint8_t value) {
 }
 
 void Datacorder::sync_state(emu::StateArchive& ar) {
-  ar.section("Datacorder", 2, [&] {
+  ar.section("Datacorder", 3, [&] {
     deck_.sync_state(ar);
     ar.sync("last_in_cycle", last_in_cycle_);
     ar.sync("monitor_count", monitor_count_);
@@ -182,9 +182,21 @@ void Datacorder::sync_state(emu::StateArchive& ar) {
     ar.sync("monitor_last_pc", monitor_last_pc_);
     ar.sync_array("monitor_last_regs", std::span(monitor_last_regs_));
     ar.sync("monitor_have_regs", monitor_have_regs_);
-    if (ar.section_version() >= 2) {  // loader acceleration
+    if (ar.section_version() >= 3) {  // loader acceleration
       accel_.sync_state(ar);
     } else {
+      if (ar.section_version() == 2) {  // the first acceleration's fields, read and dropped
+        int mode = 0, block = 0, position = 0;
+        std::uint16_t pc = 0;
+        bool pending = false, long_pulse = false, level = false;
+        ar.sync("accel_mode", mode);
+        ar.sync("accel_pc", pc);
+        ar.sync("accel_last_block", block);
+        ar.sync("accel_last_position", position);
+        ar.sync("accel_pending", pending);
+        ar.sync("accel_long", long_pulse);
+        ar.sync("accel_level", level);
+      }
       accel_.reset();
     }
     machine_.accel_pending_ = accel_.pending();

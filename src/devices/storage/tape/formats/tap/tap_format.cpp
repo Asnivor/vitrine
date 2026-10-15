@@ -52,8 +52,6 @@ std::vector<TapeBlock> read_tap(std::span<const std::uint8_t> data) {
     }
     pulse(kSync1);
     pulse(kSync2);
-    t.data_from = static_cast<int>(t.periods.size());
-    t.bit0 = kBit0;
     for (const auto b : payload) {
       for (int bit = 0x80; bit != 0; bit >>= 1) {
         const int p = (b & bit) != 0 ? kBit1 : kBit0;
@@ -61,7 +59,6 @@ std::vector<TapeBlock> read_tap(std::span<const std::uint8_t> data) {
         pulse(p);
       }
     }
-    t.data_to = static_cast<int>(t.periods.size());
     // A short inversion, then the rest of the default one-second pause.
     t.pause_ms = 1000;
     t.pause_tstates = translate_pause(t.pause_ms);
