@@ -84,6 +84,26 @@ a net's drivers (or between two points), cropped from the scan. That's how false
 
 ## Status
 
-On the 6C001-1 master, the symbols are found reliably: 378 components, checked by eye over the sheet.
-104 nets are read but not driven, and 12 have several drivers. Each one is a remaining tracing fault, worked
-through with `junctions.py` and recorded in `manual.json`. With those done, `sim.py` can run the whole chip.
+**6C001-1 master (017): traced and running.**
+- 383 components; every net that is read has exactly one driver. `6c001-1_gates.json` holds the symbols and `6c001-1_manual.json` the checked corrections.
+- `sim.py` models the cell macros exactly as sheet 6C001/2 defines them:
+  - T: toggles on the falling edge; the R variant resets synchronously.
+  - Dc: a latch, transparent while its clock is low.
+  - D1/D2: latches D1 OR D2.
+  - E/N.E counter cell: E toggles, N.E holds, both low clears.
+  - The G/N.G/N.E/N.F selector.
+- **Result:** run from the oscillator alone, the netlist counts 224-T-state lines (H-J divide by 7) and 312 lines (N-S divide by 39), and drives /INT low for 32 T-states once every 69,888, at counter line 248.
+
+To reproduce:
+
+```
+tracer.py build <pdf> c017
+gates.py template ...                      (as above)
+gates.py detect c017 0.85
+copy 6c001-1_manual.json to c017/manual.json
+netlist.py build c017
+sim.py check c017                          -> 0 undriven, 0 multiply driven
+frame.py c017 600000                       -> N.INT low pulses 32 T wide, every 69888 T
+```
+
+The simulation uses a unit gate delay. The zero-width glitches it shows on decoded outputs are hazards of that model, not of the chip.

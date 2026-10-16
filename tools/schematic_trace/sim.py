@@ -31,6 +31,7 @@ class Sim:
         self.state = [0] * len(self.comps)
         self.last_clk = [1] * len(self.comps)
         self.queue = []
+        self.seq = 0
         self.t = 0
         self.watch = {}
         self.trace = defaultdict(list)
@@ -55,6 +56,8 @@ class Sim:
             v = self.ins(c, "in")
             outs["out"] = v[0] if v else 0
         elif t.startswith("box"):
+            if t == "box_yuv":
+                return
             clk_role = {"boxt": "t", "boxd": "c", "boxe": "ck", "boxdd": "ck"}.get(t)
             clk = self.ins(c, clk_role)
             clk = clk[0] if clk else 1
@@ -62,7 +65,7 @@ class Sim:
             self.last_clk[ci] = clk
             s = self.state[ci]
             if t == "boxt" and fell:
-                s ^= 1
+                s = 0 if (self.ins(c, "r") or [0])[0] else s ^ 1
             elif t == "boxd":
                 d = self.ins(c, "d")
                 if (clk == 0) == self.latch_low and d:
@@ -75,6 +78,16 @@ class Sim:
                 s = 1 - nq
                 if r:
                     s = 0
+            elif t == "boxsel":
+                g = (self.ins(c, "g") or [0])[0]; ng = (self.ins(c, "ng") or [1])[0]
+                ne = (self.ins(c, "ne") or [1])[0]; nf = (self.ins(c, "nf") or [1])[0]
+                # sheet 6C001/2: NOR(NOR(N.F, N.E), G) OR NOR(N.G, N.E, N.F)
+                s = 1 if ((not g and (nf or ne)) or (not ng and not ne and not nf)) else 0
+                outs["q"] = s
+                for p in c["pins"]:
+                    if p["role"] in outs:
+                        self.schedule(p["net"], outs[p["role"]], GATE_DELAY)
+                return
             elif t == "boxdd" and fell:
                 s = 1 if any(self.ins(c, "d1") + self.ins(c, "d2")) else 0
             self.state[ci] = s
@@ -85,14 +98,18 @@ class Sim:
                 self.schedule(p["net"], outs[p["role"]], GATE_DELAY)
 
     def schedule(self, net, v, delay):
-        heapq.heappush(self.queue, (self.t + delay, net, v))
+        # (a sequence number keeps events at one time in the order they were scheduled: the
+        # latest evaluation of a gate wins)
+        self.seq += 1
+        heapq.heappush(self.queue, (self.t + delay, self.seq, net, v))
 
     def set(self, name, v, at=None):
-        heapq.heappush(self.queue, (self.t if at is None else at, self.ids[name], v))
+        self.seq += 1
+        heapq.heappush(self.queue, (self.t if at is None else at, self.seq, self.ids[name], v))
 
     def run_until(self, t_end):
         while self.queue and self.queue[0][0] <= t_end:
-            t, net, v = heapq.heappop(self.queue)
+            t, _, net, v = heapq.heappop(self.queue)
             self.t = t
             if len(self.drivers[net]) > 1:
                 pass  # resolved below as wired-AND of all drivers' last values

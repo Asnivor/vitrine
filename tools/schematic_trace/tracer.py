@@ -150,6 +150,15 @@ def build(pdf, cache):
     # The red channel: blue and dark ink darken it, the red-pen annotations don't (they would be
     # traced as wires otherwise).
     contrast = box_sum(c[:, :, 0], 20) / (41 * 41) - c[:, :, 0]
+    # Parts photographed with a colour cast (listed in the drawing's manual.json as "colour_cast"
+    # boxes) grey the ink out of the red channel: there, whichever channel darkens most.
+    mpath = os.path.join(cache, "manual.json")
+    for x0, y0, x1, y1 in (json.load(open(mpath)).get("colour_cast", []) if os.path.exists(mpath) else []):
+        sub = c[y0:y1, x0:x1]
+        best = np.zeros(sub.shape[:2])
+        for k in range(3):
+            best = np.maximum(best, box_sum(sub[:, :, k], 20) / (41 * 41) - sub[:, :, k])
+        contrast[y0:y1, x0:x1] = best
     g = -contrast
     bg = np.zeros_like(g)
     ink = (g < bg - 28).astype(np.uint8)
@@ -262,7 +271,9 @@ class Graph:
                     else:
                         side = 1 if hy - Vy0[j] <= TOL + 2 else -1
                         t_join = not self.covered("v", vx, hy - side * 18)
-                if (h_end and v_end) or self.has_dot(vx, hy) or t_join:
+                # (scraps a few pixels long, left where wires cross, don't make corners)
+                scrap = min(x1 - x0, Vy1[j] - Vy0[j]) < 24
+                if (h_end and v_end and not scrap) or self.has_dot(vx, hy) or (t_join and not scrap):
                     adj[i].add(vi); adj[vi].add(i)
         # which ends of each segment meet a perpendicular one (turn a corner or join at a dot)
         turned = [[False, False] for _ in range(n)]
@@ -318,6 +329,22 @@ class Graph:
                                 if any(b[0] - 4 <= mx <= b[2] + 4 and b[1] - 4 <= my <= b[3] + 4 for b in self.blockers):
                                     gap_ok = False  # (a gap across a symbol is the symbol, not a break)
                             if gap_ok or (sx - ex < 0 and min(ex - sx, tx - sx) >= 40 and length(s) >= 40):
+                                adj[i].add(j); adj[j].add(i)
+        # Doubled lines: the same wire found twice a few pixels apart (a thick or slanted stroke)
+        for kind in ("h", "v"):
+            rows = defaultdict(list)
+            for i, (k, sg) in enumerate(self.segs):
+                if k != kind:
+                    continue
+                c = (sg[1] + sg[3]) / 2 if kind == "h" else (sg[0] + sg[2]) / 2
+                lo, hi = (min(sg[0], sg[2]), max(sg[0], sg[2])) if kind == "h" else (min(sg[1], sg[3]), max(sg[1], sg[3]))
+                rows[int(c) // 4].append((c, lo, hi, i))
+            for b, items in rows.items():
+                for c, lo, hi, i in items:
+                    for bb in (b - 1, b, b + 1):
+                        for c2, lo2, hi2, j in rows.get(bb, ()):
+                            ov = min(hi, hi2) - max(lo, lo2)
+                            if j > i and abs(c2 - c) <= 4.5 and ov >= 10 and ov >= 0.5 * min(hi - lo, hi2 - lo2):
                                 adj[i].add(j); adj[j].add(i)
         self.seam_joins(adj, turned)
         self._adj = adj
