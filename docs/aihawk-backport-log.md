@@ -47,7 +47,7 @@ I/O access. There is no option for that board. (Nothing is wrong in AIHawk's def
 - **For AIHawk:** add the board choice to the 48K sync settings, and in `IsIOCycleContended` set
   `lowBitSet = false` for it.
 
-**Vitrine commit:** (to be filled in)
+**Vitrine commit:** 8fc43b3
 
 ---
 
