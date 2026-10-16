@@ -20,6 +20,7 @@ constexpr std::uint8_t ST_WRITEPROT = 0x40;
 constexpr std::uint8_t ST_NOTREADY = 0x80;
 // Status, Type II/III
 constexpr std::uint8_t ST2_DRQ = 0x02;
+constexpr std::uint8_t ST2_LOSTDATA = 0x04;
 constexpr std::uint8_t ST2_CRC = 0x08;
 constexpr std::uint8_t ST2_RNF = 0x10;
 constexpr std::uint8_t ST2_RECTYPE = 0x20;
@@ -279,6 +280,16 @@ void Wd1793::clock(int cpu_cycles) {
       finish_type2_error(ST2_RNF);
     }
     break;
+  case State::WriteTransfer:
+    // Write Track: writing starts at the next index pulse. If the host hasn't put the first byte in the
+    // data register by then, the command ends there with Lost Data (the datasheet), nothing written.
+    if (format_mode_ && format_buf_.empty() && (timer_ -= cpu_cycles) <= 0) {
+      format_mode_ = false;
+      drq_ = false;
+      raise_drq(false);
+      finish_type2_error(ST2_LOSTDATA);
+    }
+    break;
   default: break;  // transfers move on demand as the data register is used
   }
 }
@@ -535,6 +546,7 @@ void Wd1793::start_write_track() {
   }
   format_buf_.clear();
   format_mode_ = true;
+  timer_ = static_cast<int>(cpu_hz_ / 5);  // up to a revolution (300 rpm) to the index pulse
   drq_ = true;
   raise_drq(true);
   state_ = State::WriteTransfer;

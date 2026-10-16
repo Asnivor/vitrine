@@ -268,3 +268,33 @@ TEST_CASE("WD1793: Write Track formats a track that then reads back", "[floppy][
     REQUIRE(b == 0xE5);
   }
 }
+
+// TR-DOS on the Scorpion can issue a Write Track (&FC) where it means something else. On the chip, a
+// Write Track whose first byte isn't in the data register by the index pulse ends there with Lost
+// Data, writing nothing, so the host's wait for INTRQ ends.
+TEST_CASE("WD1793: Write Track with no data ends at the index pulse with Lost Data", "[floppy][wd1793]") {
+  constexpr std::uint8_t kLostData = 0x04;
+  const auto raw = make_raw();
+  Rig rig(raw);
+  rig.seek(0, 1);
+  rig.fdc.write_track(1);
+  rig.fdc.write_command(0xFC);
+  int cycles = 0;
+  for (int i = 0; i < 4'000'000 && rig.fdc.active(); i += 16) {
+    rig.fdc.clock(16);
+    cycles += 16;
+  }
+  CHECK(rig.fdc.int_request());  // before the status read, which clears it
+  const auto st = rig.fdc.read_status();
+  CHECK((st & kBusy) == 0);
+  CHECK((st & kLostData) != 0);
+  INFO("cycles " << cycles);
+  CHECK(cycles > 3'546'900 / 10);       // not at once
+  CHECK(cycles <= 3'546'900 / 5 + 64);  // within a revolution
+  const auto got = rig.read_sector(0, 1, 3);
+  const auto off = raw_offset(1, 0, 3);
+  REQUIRE(got.size() == static_cast<std::size_t>(kSecSize));
+  for (int i = 0; i < kSecSize; ++i) {
+    REQUIRE(got[static_cast<std::size_t>(i)] == raw[off + static_cast<std::size_t>(i)]);  // the track untouched
+  }
+}
