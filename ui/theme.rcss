@@ -369,6 +369,7 @@ body {
 }
 
 .toast.visible { opacity: 1; }
+.toast.below-bar { top: 58dp; }  /* the menu bar is showing: below it */
 
 .toast-core { font-weight: 600; color: #ffffff; }
 
@@ -387,6 +388,7 @@ body {
 }
 
 .status.visible { opacity: 1; }
+.status.below-bar { top: 58dp; }
 
 .notice {
   position: absolute;

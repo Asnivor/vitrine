@@ -151,7 +151,7 @@ struct Ui::Impl {
   Uint64 menu_button_until = 0;
   bool movie_active = false;
   bool video_active = false;
-  bool bar_visible = false;  // the menu bar is showing (the HUD's badge goes below it)
+  bool bar_visible = false;  // the menu bar is showing (the HUD's toast, status and badge go below it)
   bool movie_badge_wide = false;  // the badge carries a sentence, not a counter
   Rml::String core_menu_title;
   std::vector<CoreMenuEntry> core_menu_items;

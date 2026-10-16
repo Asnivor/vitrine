@@ -10,10 +10,10 @@
   <div data-for="b : bezel_text" data-attr-class="'bz ' + b.style" data-style-left="b.left" data-style-top="b.top"
        data-style-width="b.width" data-style-font-size="b.size" data-style-line-height="b.size"
        data-style-color="b.color">{{ b.text }}</div>
-  <div class="toast" data-class-visible="toast_visible">
+  <div class="toast" data-class-visible="toast_visible" data-class-below-bar="bar_visible">
     <span class="toast-core">{{ core }}</span><span class="kbd">{{ menu_key }}</span>menu
   </div>
-  <div class="status" data-class-visible="status != ''">{{ status }}</div>
+  <div class="status" data-class-visible="status != ''" data-class-below-bar="bar_visible">{{ status }}</div>
   <div class="notice" data-class-visible="notice_visible">{{ notice }}</div>
   <div class="info" data-if="info != ''">{{ info }}</div>
   <div class="movie-badge" data-if="movie_badge != ''" data-class-recording="movie_recording" data-class-below-bar="bar_visible" data-class-wide="movie_badge_wide">{{ movie_badge }}</div>
