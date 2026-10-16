@@ -114,6 +114,17 @@ public:
   [[nodiscard]] std::uint8_t ulaplus_mode() const { return ulaplus_mode_; }
   void ulaplus_restore(const std::array<std::uint8_t, 64>& palette, std::uint8_t reg, std::uint8_t mode);
 
+  // ULA snow (docs/ferranti-ula.md): a refresh cycle whose I is in contended memory, at T4 = t4 (a
+  // frame cycle), with refresh address R (7 bits). The ULA fetches a cell pair per 2 T-states, four
+  // bytes per 8: bitmap 1, attribute 1, bitmap 2, attribute 2, starting two T-states into each
+  // 8-T-state contention group. When T4 falls on the bitmap-1 fetch, the refresh's MREQ has dropped
+  // /RAS before the ULA's row was on the bus: pair 1 comes from row R ((address & &FF80) | R) and,
+  // /RAS held, pair 2 repeats pair 1. On the bitmap-2 fetch, /RAS can't rise between the pairs: pair 2
+  // repeats pair 1. As Weiv's and MartianGirl's measurements, implemented in ESPectrum. `page` is the
+  // RAM bank snowed bytes come from (-1: the screen's).
+  void refresh_cycle(int t4, std::uint8_t r, int page);
+  bool snow = true;  // the Settings switch (cosmetic: only the picture changes)
+
   // per-frame state the machine drives
   std::int64_t ula_cycle_counter = 0;
   std::int64_t last_ula_tick = 0;
@@ -128,6 +139,8 @@ private:
   void create_contention();
   void process_ink_paper(std::uint8_t attr);
   void calc_flash_counter();
+  [[nodiscard]] int fetch_phase(int t) const;  // the T-state within an 8-T fetch group, or -1 outside the screen
+  [[nodiscard]] std::uint8_t snow_read(std::uint16_t addr) const;
   [[nodiscard]] std::vector<std::uint32_t> cropped() const;
 
   SpectrumBase& machine_;
@@ -155,6 +168,13 @@ private:
   std::uint8_t fetch_b1_ = 0, fetch_a1_ = 0, fetch_b2_ = 0, fetch_a2_ = 0;
   int ink_ = 0, paper_ = 0, fetch_border_ = 0, bright_ = 0, flash_ = 0;
   std::uint32_t pal_paper_ = 0, pal_ink_ = 0;
+  // snow: the pending effect (0 none, 1 pair 1 from row R and pair 2 repeated, 2 pair 2 repeated),
+  // until the end of its fetch group; the last pair-1 bytes as fetched
+  int snow_kind_ = 0;
+  std::uint8_t snow_r_ = 0;
+  int snow_page_ = -1;
+  int snow_until_ = -1;
+  std::uint8_t last_b1_ = 0, last_a1_ = 0;
 
   std::vector<std::uint32_t> screen_;  // the full bordered frame being drawn
   std::vector<std::uint32_t> output_;  // cropped (and blended) for display

@@ -19,6 +19,7 @@ from PIL import Image, ImageDraw
 Image.MAX_IMAGE_PIXELS = None
 
 MIN_RUN = 16      # shortest wire run, px
+DARK = 30          # contrast of solid ink
 SOLID = 0.7       # share of a wire that must be dark ink
 CHUNK = 240       # longest straight piece of a long wire, px
 TOL = 6           # how near counts as touching
@@ -142,9 +143,15 @@ def build(pdf, cache):
     import fitz
     os.makedirs(cache, exist_ok=True)
     page = fitz.open(pdf)[0]
-    pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), colorspace=fitz.csGRAY)
-    g = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width).astype(np.int32)
-    bg = box_sum(g, 20) / (41 * 41)
+    # Ink contrast: how far below its local background a pixel is. As "g < bg - t" below, with g the
+    # negated contrast and bg 0.
+    pix = page.get_pixmap(matrix=fitz.Matrix(2, 2))
+    c = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width, pix.n)[:, :, :3].astype(np.int32)
+    # The red channel: blue and dark ink darken it, the red-pen annotations don't (they would be
+    # traced as wires otherwise).
+    contrast = box_sum(c[:, :, 0], 20) / (41 * 41) - c[:, :, 0]
+    g = -contrast
+    bg = np.zeros_like(g)
     ink = (g < bg - 28).astype(np.uint8)
     Image.fromarray(((1 - ink) * 255).astype(np.uint8)).save(os.path.join(cache, "ink.png"))
     # faint, thin stretches of a line break up: wires are found on a fainter threshold, closed by a
@@ -158,7 +165,7 @@ def build(pdf, cache):
     vs = runs_to_segments(fv, False)
     # a wire is drawn in solid ink: keep only segments mostly covered by dark ink (the photo-stitch
     # seams and pencil notes are faint)
-    dark = (g < bg - 40)
+    dark = (g < bg - DARK)
     dk = dark.copy()
     for dy in (-2, -1, 1, 2):
         dk |= np.roll(dark, dy, 0)
@@ -198,6 +205,7 @@ class Graph:
         self.chain = [("h", s[4]) if len(s) > 4 else None for s in self.h] + [("v", s[4]) if len(s) > 4 else None for s in self.v]
         self.segs = [("h", s[:4]) for s in self.h] + [("v", s[:4]) for s in self.v]
         self.dot_arr = np.array(self.dots, float) if self.dots else np.zeros((0, 2))
+        self.blockers = []  # symbol boxes a gap may not be bridged across (set by netlist.py)
         # a junction dot leaves short fragments of its own: they are the dot, not wires
         keep = [i for i, (k, s) in enumerate(self.segs)
                 if length(s) >= 34 or not self.has_dot((s[0] + s[2]) / 2, (s[1] + s[3]) / 2, 14)]
@@ -244,7 +252,17 @@ class Graph:
                          (Vy1[j] - hy <= TOL + 2 and self.real_end[vi][1]))
                 # a corner (both ends meet) connects; a T or a crossing only at a dot (the CAD's
                 # convention; a wire ending on a gate's flat back is a T without one)
-                if (h_end and v_end) or self.has_dot(vx, hy):
+                # A T - one wire ending on another - joins as well, provided the ending wire doesn't
+                # carry on beyond the other (then it's a crossing the scan broke into pieces).
+                t_join = False
+                if h_end != v_end:
+                    if h_end:
+                        side = 1 if vx - x0 <= TOL + 2 else -1  # the h wire lies on this side of vx
+                        t_join = not self.covered("h", vx - side * 18, hy)
+                    else:
+                        side = 1 if hy - Vy0[j] <= TOL + 2 else -1
+                        t_join = not self.covered("v", vx, hy - side * 18)
+                if (h_end and v_end) or self.has_dot(vx, hy) or t_join:
                     adj[i].add(vi); adj[vi].add(i)
         # which ends of each segment meet a perpendicular one (turn a corner or join at a dot)
         turned = [[False, False] for _ in range(n)]
@@ -269,7 +287,7 @@ class Graph:
                 adj[a].add(b); adj[b].add(a)
         # collinear continuations (seams, breaks): a segment's end near the next one's start along
         # the same line, found through a grid of end points
-        GAP, OFF, OVERLAP, JOG = 40, 4, 200, 22
+        GAP, OFF, OVERLAP, JOG = 70, 4, 200, 0  # (jogs: off, they bridged bus lines)
         for kind, group in (("h", H), ("v", V)):
             starts = defaultdict(list)
             for i, s in group:
@@ -295,6 +313,10 @@ class Graph:
                             # A gap is bridged only between two free ends: where a wire turns a
                             # corner it ends there, and a wire on the same line beyond is another net.
                             gap_ok = 0 <= sx - ex <= GAP and not turned[i][1] and not turned[j][0]
+                            if gap_ok and sx - ex > 8:
+                                mx, my = ((ex + sx) / 2, ey) if kind == "h" else (ey, (ex + sx) / 2)
+                                if any(b[0] - 4 <= mx <= b[2] + 4 and b[1] - 4 <= my <= b[3] + 4 for b in self.blockers):
+                                    gap_ok = False  # (a gap across a symbol is the symbol, not a break)
                             if gap_ok or (sx - ex < 0 and min(ex - sx, tx - sx) >= 40 and length(s) >= 40):
                                 adj[i].add(j); adj[j].add(i)
         self.seam_joins(adj, turned)
@@ -336,10 +358,35 @@ class Graph:
                     d = [sy2 - y for sx2, sy2 in near_starts if 0 < sx2 - x <= 120 and abs(sy2 - y) <= 35]
                     if len(d) == 1:
                         offs.append(d[0])
-                off = float(np.median(offs)) if offs else 0.0
+                # a seam breaks several lines at once: without three neighbours agreeing, it is
+                # not one, and the ends are different wires
+                if len(offs) < 3 or np.ptp(offs) > 8:
+                    continue
+                off = float(np.median(offs))
                 best = min(cand, key=lambda c: abs(c[1] - ey - off))
                 if abs(best[1] - ey - off) <= 8:
                     adj[i].add(best[2]); adj[best[2]].add(i)
+
+    def covered(self, kind, x, y):
+        """Is there a segment of this kind through (x, y)?"""
+        if not hasattr(self, "_cover"):
+            self._cover = {"h": defaultdict(list), "v": defaultdict(list)}
+            for i, (k, s) in enumerate(self.segs):
+                if k == "h":
+                    self._cover["h"][int((s[1] + s[3]) / 2) // 8].append(s)
+                else:
+                    self._cover["v"][int((s[0] + s[2]) / 2) // 8].append(s)
+        if kind == "h":
+            for b in (int(y) // 8 - 1, int(y) // 8, int(y) // 8 + 1):
+                for s in self._cover["h"][b]:
+                    if abs((s[1] + s[3]) / 2 - y) <= 4 and min(s[0], s[2]) - 2 <= x <= max(s[0], s[2]) + 2:
+                        return True
+        else:
+            for b in (int(x) // 8 - 1, int(x) // 8, int(x) // 8 + 1):
+                for s in self._cover["v"][b]:
+                    if abs((s[0] + s[2]) / 2 - x) <= 4 and min(s[1], s[3]) - 2 <= y <= max(s[1], s[3]) + 2:
+                        return True
+        return False
 
     def nearest(self, x, y):
         best, bi = 1e9, -1

@@ -162,7 +162,7 @@ The /RAS tristate is part of a board-level arrangement that Ferranti's 1983 repo
   R57 left out on some issues.
 - **The design notes** say the I register must not be &40-&7F (070). This is the origin of the Spectrum
   "snow" effect: with I in that range, the refresh address points into the lower DRAM, and refresh cycles
-  disturb the ULA's fetches. Vitrine doesn't model snow yet (§7).
+  disturb the ULA's fetches. See §3.9.
 
 ### 3.6 The ports
 
@@ -234,6 +234,34 @@ These give a **measured composite palette**: the Spectrum's colours as the ULA r
 than the conventional 0xD7/0xFF RGB values. (The Timex/Sinclair clamp-circuit correspondence (043) covers
 the board-level U/V biasing.)
 
+### 3.9 Snow
+
+**What the drawing shows.** These parts of the 6C001's DRAM control are traced from the master drawing
+(017), with `tools/schematic_trace` and by eye:
+
+| Signal | Logic |
+|---|---|
+| **RASEXT**, a CPU access to the lower 16K | NOR(/MREQ, A15, NOT A14): high for any MREQ with A15 = 0 and A14 = 1 |
+| **The /RAS pin** | NOR(RASEXT, RASINT), where RASINT is the ULA's own fetch timing, a decode of counter bits A–E. The pin goes low for either source, so a CPU access holds /RAS low whatever the ULA is doing |
+| **The /RAS tristate** | The pin is a tristate buffer, enabled by NOR(/MREQ, A15, A14, a video term). It floats when the CPU addresses the ROM area outside the fetch window. That's how the Z80's /RFSH reaches the lower RAM through R57 (058, 059) |
+| **ADSEL**, the DRAM row/column select | NOT RASINT. The address pins' enable (N.ADEN) is the inverse of ADEN |
+
+**The timing**, from the 5C102 pixel-level diagram (077):
+- **The fetch group:** the ULA stops the CPU's clock from two T-states before its first /RAS. So the four fetches (bitmap 1, attribute 1, bitmap 2, attribute 2) start two T-states into each 8-T-state contention group.
+- **The pairs:** each pair is one /RAS with two /CAS. The ULA puts its row on the bus half a T-state before /RAS falls, and /RAS rises half a T-state before the second pair's /RAS.
+
+**The mechanism.** The refresh half of an M1 (T3–T4) puts IR on the bus with /MREQ low. With I in
+&40–&7F, RASEXT fires, and the NOR forces /RAS low:
+- **On the bitmap-1 fetch:** /RAS falls before the ULA's row is on the bus, so the DRAM latches the refresh's row, R. Pair 1 then reads `(address & &FF80) | R`, and /RAS, still held, makes pair 2 repeat pair 1.
+- **On the bitmap-2 fetch:** /RAS can't rise between the pairs, so the second pair is read with the first pair's row. Since a bitmap byte and its attribute share their low seven address bits (that's why they can share one /RAS), this is pair 1 again.
+
+This matches Chris Smith's measurements of a real Issue 3 (zxdesign.info, "Dynamic RAM and Snow"). It also matches
+Weiv's and MartianGirl's measured rules as ESPectrum implements them, which Vitrine follows.
+
+**Vitrine** (2026-10-16) watches each M1's refresh from the Spectrum side; the shared Z80 is unchanged:
+- **Models:** snow applies on the 16K, 48K, 128K and grey +2. On the 128 it also applies with I at &C0–&FF while a contended bank is paged at &C000. It is a display setting, "ULA snow", on by default.
+- **Exact edges, still to confirm:** the exact half-T-state positions (the clock skew 073 mentions, and the gate delays of the 23.9.83 Mk7 mod) are still to be confirmed by simulating the traced netlist. The trace so far agrees with the published rules.
+
 ## 4. The Spectrum 128 ULA (7K010)
 
 - **What it is** (028, 086): a "customised CML array, video display generator" in a **48-pin** package.
@@ -299,14 +327,14 @@ For when Vitrine grows beyond the Spectrum and CPC:
 | Contention sampling | Address sampled with /MREQ still high (094) | Address-based contention per machine cycle | None. A gate-level trace would pin the exact T-state offset |
 | I/O contention and A0 | 5C102 test contends on /IORQ; A0's role unconfirmed (§3.4) | Even ports contended at the ULA; odd ports only if the high byte is &40-&7F | Trace the 6C001 net (§8) |
 | **EAR reads back MIC/speaker (Issue 2/3)** | Shared pin; levels and EAR threshold measured (089, 094) | Issue 3 only: with no tape playing, bit 4 of the last OUT is read back (as ZXHawk) | **Done** (2026-10-15): the `board_issue` sync setting gives the 16K/48K an Issue 2 board, where bit 3 counts too |
-| **Snow** | Refresh with I in &40-&7F disturbs the ULA's fetches (070, 058) | **Not modelled** | Backlog: needs the refresh cycle's timing against the fetch (§8) |
+| **Snow** | /RAS = NOR(RASEXT, RASINT); a refresh with I in &40-&7F holds or drops /RAS (017, 077, §3.9) | Not modelled | **Done** (2026-10-16): the published rules (Smith; Weiv and MartianGirl via ESPectrum), confirmed so far by the trace |
 | **Colours** | Measured Y/U/V levels (089, 094) | Conventional RGB (0xD7/0xFF) | Optional: a "measured (composite)" palette derived from the levels |
 | 128 frame | ÷456 pixel and ÷311 line counters: 228 x 311 = 70908 T-states (022) | The same | None |
 | 128 interrupt length, contention | 7K010 logic (022); D/E clock-stop gate (034) | 36 T-states (measured, Fuse), 48K pattern | Optional: trace 022's N.INT (§8) |
 | Floating bus | 470R isolation; ULA fetches visible (069, 071) | Reads the fetch in progress | None |
 
 Nothing found so far contradicts Vitrine's timing model. The ZXHawk/Fuse values it inherited agree with the
-chip's own design. There were two gaps: the Issue 2 EAR read-back (now done) and snow. There is one optional
+chip's own design. There were two gaps: the Issue 2 EAR read-back and snow, both now done. There is one optional
 improvement, the measured palette.
 
 ## 8. Follow-up work
@@ -330,7 +358,8 @@ improvement, the measured palette.
    assignments give the pin-to-channel map needed to decode them.
 4. **The 7K010 (022).** Its frame (228 x 311) is confirmed. Tracing its N.INT inputs would confirm the
    36 T-state interrupt that Fuse measured.
-5. **Snow**, once item 2 gives the refresh/fetch timing.
+5. **Snow.** Done, from the published rules. Simulating the traced netlist (item 2) will confirm the
+   half-T-state edges.
 6. **A measured palette**, from §3.8: convert Y/U/V to RGB with the standard PAL matrix, normalise, and
    offer it beside the conventional palette.
 7. **Future cores and devices:** the ZX81 (§6) has its complete ULA logic here, and so do the ZX Printer

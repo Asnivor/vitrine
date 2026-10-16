@@ -148,6 +148,11 @@ const SettingsSchema& settings_schema_instance() {
                "Average each frame with the one before, as a TV's persistence does. Programs that alternate two "
                "pictures every frame for extra colours (gigascreen) then look as intended. Display only.",
                true);
+    s.add_bool("ula_snow", "ULA snow",
+               "With the I register pointing at contended memory (some games and demos set it so), the ULA reads "
+               "wrong screen bytes and the picture shows \"snow\", as on a real 16K, 48K, 128K or grey +2. Off, "
+               "the picture stays clean. Display only.",
+               true);
     s.add_enum("osd", "Messages", "Which of the machine's messages to show.", "Medium",
                {{"Full", "All"}, {"Medium", "Device messages"}, {"None", "None"}});
     s.add_enum("keyboard", "Keyboard",
@@ -370,6 +375,7 @@ public:
                          : pan == "CBA" ? P::CBA
                                         : P::ABC);
     blend_ = s.get_bool("gigascreen_blend");
+    machine_->ula().snow = s.get_bool("ula_snow");
     osd_ = s.get_string("osd");
     keyboard_ = s.get_string("keyboard");
   }

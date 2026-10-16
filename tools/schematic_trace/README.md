@@ -66,10 +66,24 @@ gates.py template c017 pad2 1030,2512,1083,2565
 
 Then copy `6c001-1_manual.json` to `c017/manual.json`.
 
+## Manual corrections (`manual.json`)
+
+Every entry is checked against the scan by eye:
+
+| Key | Meaning |
+|---|---|
+| `names` | Pin labels: a point on each named wire |
+| `components` | Symbols the detector missed, such as a pad touched by a wire, or the Y/U/V DAC block. `sides` limits which of their edges take wires |
+| `erase` | Boxes of annotation (pencil notes, printed labels touching wires, a photo crease) that hold no wire |
+| `no_join` | Points where wires cross without connecting, but the trace joined them |
+| `cuts`, `joins` | A connection to remove between two points, or one to add |
+| `ignore` | Regions whose symbols to drop, such as the title block |
+
+`junctions.py <cache> <pdf> <net | "x,y;x,y"> out.jpg` makes one contact sheet of every doubtful join between
+a net's drivers (or between two points), cropped from the scan. That's how false joins are found quickly.
+
 ## Status
 
-On the 6C001-1 master, the symbols are found reliably: 377 components, checked by eye over the sheet.
-Automatic wiring still breaks or bridges some nets: 110 nets are read but not driven. Known causes: some pad cells (the circled crosses) are not detected, so wires through them bridge; and dense routing near the output buffers.
-
-The next step is to make `manual.json` complete. It records joins, names and ignored regions, each
-checked against the scan. With that done, `sim.py` can run the whole chip.
+On the 6C001-1 master, the symbols are found reliably: 378 components, checked by eye over the sheet.
+104 nets are read but not driven, and 12 have several drivers. Each one is a remaining tracing fault, worked
+through with `junctions.py` and recorded in `manual.json`. With those done, `sim.py` can run the whole chip.

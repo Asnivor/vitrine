@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tracer  # noqa: E402
+from tracer import length  # noqa: E402
 
 warnings.filterwarnings("ignore")
 Image.MAX_IMAGE_PIXELS = None
@@ -30,7 +31,9 @@ def load_manual(cache):
     return json.load(open(p)) if os.path.exists(p) else {}
 
 
-def build(cache):
+def prepare(cache):
+    """The wire graph as the netlist sees it (symbol outlines, annotations and gate backs dropped,
+    manual cuts applied), with the symbols and the manual corrections."""
     g = tracer.Graph(cache)
     gates = json.load(open(os.path.join(cache, "gates.json")))
     manual = load_manual(cache)
@@ -38,14 +41,64 @@ def build(cache):
         gates = [s for s in gates if not inside(r, (s["box"][0] + s["box"][2]) / 2, (s["box"][1] + s["box"][3]) / 2)]
     gates += manual.get("components", [])
     # symbol outlines are not wires: drop segments lying within a symbol's box
+    def gate_back(k, s):
+        """A segment along a NOR's back: gates with many inputs extend the back line past the
+        symbol (and a wire must not join through it)."""
+        for gt in gates:
+            if gt["type"] not in ("nor", "nor2"):
+                continue
+            x0, y0, x1, y1 = gt["box"]; d = gt.get("dir", "r")
+            if d in ("r", "l") and k == "v":
+                bx = x0 + 10 if d == "r" else x1 - 10
+                if abs(s[0] - bx) <= 26 and y0 - 70 <= min(s[1], s[3]) and max(s[1], s[3]) <= y1 + 70:
+                    return True
+            if d in ("u", "d") and k == "h":
+                by = y1 - 10 if d == "u" else y0 + 10
+                if abs(s[1] - by) <= 26 and x0 - 70 <= min(s[0], s[2]) and max(s[0], s[2]) <= x1 + 70:
+                    return True
+        return False
+
+    erase = manual.get("erase", [])  # annotations (pencil, pen) checked by eye: no wire inside
     keep, chain = [], []
     for (k, s), c in zip(g.segs, g.chain):
+        if any(inside(e, s[0], s[1]) and inside(e, s[2], s[3]) for e in erase):
+            continue
         if any(inside(gt["box"], s[0], s[1], 5) and inside(gt["box"], s[2], s[3], 5) for gt in gates):
+            continue
+        if length(s) <= 140 and gate_back(k, s):
             continue
         keep.append((k, s)); chain.append(c)
     g.segs, g.chain = keep, chain
     g.compute_real_ends()
+    g.blockers = [gt["box"] for gt in gates]
     g._adj = None
+    adj = g.adj()
+    # cuts: every join between a wire through the first point and a wire through the second
+    def through(x, y, r=6):
+        out = set()
+        for i, (k, s) in enumerate(g.segs):
+            if min(s[0], s[2]) - r <= x <= max(s[0], s[2]) + r and min(s[1], s[3]) - r <= y <= max(s[1], s[3]) + r:
+                out.add(i)
+        return out
+    # no_join: points where wires cross (or a stray mark meets a wire) without connecting
+    for x, y in manual.get("no_join", []):
+        near = through(x, y, 8)
+        for i in near:
+            for j in near:
+                if g.segs[i][0] != g.segs[j][0]:
+                    adj[i].discard(j)
+    for x0, y0, x1, y1 in manual.get("cuts", []):
+        a_set, b_set = through(x0, y0), through(x1, y1)
+        if not a_set or not b_set:
+            print("cut", (x0, y0, x1, y1), "is not on a wire at both ends")
+        for i in a_set:
+            for j in b_set - a_set:
+                adj[i].discard(j); adj[j].discard(i)
+    return g, gates, manual
+
+
+def build(cache):
+    g, gates, manual = prepare(cache)
     adj = g.adj()
     # nets: connected components
     net_of = [-1] * len(g.segs)
@@ -73,9 +126,15 @@ def build(cache):
                 if not inside(box, x, y, MARGIN):
                     continue
                 side = side_of(box, x, y)
+                if gt["type"] in ("nor", "nor2", "inv", "invs", "buf"):
+                    # a gate's inputs end inside its curved back: the side is where the wire goes
+                    dx, dy = ox - x, oy - y
+                    side = ("r" if dx > 0 else "l") if abs(dx) >= abs(dy) else ("d" if dy > 0 else "u")
+                if "sides" in gt and side not in gt["sides"]:
+                    continue  # (a manual component: only the sides it is wired on)
                 # the wire must lead away from the symbol on that side, not run along it
                 away = {"l": ox < x - 4, "r": ox > x + 4, "u": oy < y - 4, "d": oy > y + 4}[side]
-                if not away:
+                if not away and not gt["type"].startswith("pad"):
                     continue
                 if side not in (gt.get("dir", "r"), OPP[gt.get("dir", "r")]) and gt["type"] in ("nor", "nor2", "inv", "invs"):
                     continue  # gates have no pins on their sides
@@ -96,7 +155,17 @@ def build(cache):
         return a
     for c in comps:
         if c["type"].startswith("pad"):
-            ns = sorted({p["net"] for p in c["pins"]})
+            # a pad cell connects along its own line only (left to right, or top to bottom): a wire
+            # passing across it, as the N.ADEN line does past the address pins' cells, is not joined
+            horiz = c.get("dir", "r") in ("r", "l")
+            ends = [p for p in c["pins"] if p["side"] in (("l", "r") if horiz else ("u", "d"))]
+            a_side = [p for p in ends if p["side"] == ("l" if horiz else "u")]
+            b_side = [p for p in ends if p["side"] == ("r" if horiz else "d")]
+            if not a_side or not b_side:
+                continue
+            mid = (c["box"][1] + c["box"][3]) / 2 if horiz else (c["box"][0] + c["box"][2]) / 2
+            key = (lambda p: abs(p["y"] - mid)) if horiz else (lambda p: abs(p["x"] - mid))
+            ns = [min(a_side, key=key)["net"], min(b_side, key=key)["net"]]
             for a in ns[1:]:
                 union[find(a)] = find(ns[0])
     # manual joins: checked against the drawing where the automatic trace broke a wire

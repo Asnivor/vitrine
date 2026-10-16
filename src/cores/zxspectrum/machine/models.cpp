@@ -145,6 +145,10 @@ public:
   std::uint8_t fetch_screen_memory(std::uint16_t addr) override {
     return ram[shadow_paged && !paging_disabled ? 7 : 5][addr & 0x3FFF];
   }
+  std::size_t snow_bank_for_c000() const override {
+    const bool shadow = shadow_paged && !paging_disabled;
+    return ram_paged == 1 || ram_paged == 3 ? (shadow ? 3 : 1) : (shadow ? 7 : 5);
+  }
   void rebuild_memory_map() override {
     SpectrumBase::rebuild_memory_map();
     read_map_ = {rom[rom_paged == 0 ? 0 : 1].data(), ram[5].data(), ram[2].data(), ram[static_cast<std::size_t>(ram_paged)].data()};

@@ -234,6 +234,45 @@ void Ula::create_contention() {
   }
 }
 
+int Ula::fetch_phase(int t) const {
+  if (type_ == MachineType::Pentagon128 || type_ == MachineType::ZX128Plus2a || type_ == MachineType::ZX128Plus3) {
+    return -1;
+  }
+  int shifted = (t + render_table_offset + contention_offset) % frame_cycle_length;
+  if (shifted < 0) {
+    shifted += frame_cycle_length;
+  }
+  const int line = shifted / scanline_time;
+  const int pix = shifted % scanline_time - first_paper_tstate;
+  if (line < first_paper_line || line >= first_paper_line + 192 || pix < 0 || pix >= 128) {
+    return -1;
+  }
+  return pix & 7;  // 0 is the contention pattern's first T-state (6 delay)
+}
+
+void Ula::refresh_cycle(int t4, std::uint8_t r, int page) {
+  // The fetches start two T-states into the contention group (Ferranti's timing diagram: the CPU is
+  // stopped from two T-states before the first /RAS): bitmap 1 at 2, bitmap 2 at 4.
+  const int phase = fetch_phase(t4);
+  if (phase != 2 && phase != 4) {
+    return;
+  }
+  // This ULA draws a group's four fetches at phases 4-7 (its own picture timing, two T-states later
+  // than the hardware's), so the effect applies to the next four fetches, within this group.
+  snow_kind_ = phase == 2 ? 1 : 2;
+  snow_r_ = static_cast<std::uint8_t>(r & 0x7F);
+  snow_page_ = page;
+  snow_until_ = t4 + 8 - phase;
+}
+
+std::uint8_t Ula::snow_read(std::uint16_t addr) const {
+  const auto a = static_cast<std::uint16_t>((addr & 0xFF80) | snow_r_);
+  if (snow_page_ >= 0) {
+    return machine_.ram[static_cast<std::size_t>(snow_page_)][a & 0x3FFF];
+  }
+  return machine_.fetch_screen_memory(a);
+}
+
 void Ula::calc_flash_counter() {
   if (++flash_counter_ > 15) {
     flash_on = !flash_on;
@@ -370,6 +409,9 @@ void Ula::render_screen(int to_cycle) {
       fetch_border_ = border_color;
     }
     const auto& item = renderer_[static_cast<std::size_t>(t)];
+    if (snow_kind_ != 0 && t >= snow_until_) {
+      snow_kind_ = 0;
+    }
     const std::uint32_t border = ulaplus_on() ? ulaplus_argb_[8 + static_cast<std::size_t>(fetch_border_ & 7)]
                                               : kPalette[static_cast<std::size_t>(fetch_border_)];
     switch (item.action) {
@@ -381,25 +423,28 @@ void Ula::render_screen(int to_cycle) {
     case RenderAction::BorderAndFetchByte1:
       px(item.line_offset, border);
       px(item.line_offset + 1, border);
-      fetch_b1_ = machine_.fetch_screen_memory(item.byte_address);
+      fetch_b1_ = snow_kind_ == 1 ? snow_read(item.byte_address) : machine_.fetch_screen_memory(item.byte_address);
+      last_b1_ = fetch_b1_;
       break;
     case RenderAction::BorderAndFetchAttribute1:
       px(item.line_offset, border);
       px(item.line_offset + 1, border);
-      fetch_a1_ = machine_.fetch_screen_memory(item.attribute_address);
+      fetch_a1_ = snow_kind_ == 1 ? snow_read(item.attribute_address) : machine_.fetch_screen_memory(item.attribute_address);
+      last_a1_ = fetch_a1_;
       process_ink_paper(fetch_a1_);
       break;
     case RenderAction::Shift1AndFetchByte2:
       px(item.line_offset, (fetch_b1_ & 0x80) != 0 ? pal_ink_ : pal_paper_);
       px(item.line_offset + 1, (fetch_b1_ & 0x40) != 0 ? pal_ink_ : pal_paper_);
       fetch_b1_ = static_cast<std::uint8_t>(fetch_b1_ << 2);
-      fetch_b2_ = machine_.fetch_screen_memory(item.byte_address);
+      fetch_b2_ = snow_kind_ != 0 ? last_b1_ : machine_.fetch_screen_memory(item.byte_address);  // (snow: pair 1 again)
       break;
     case RenderAction::Shift1AndFetchAttribute2:
       px(item.line_offset, (fetch_b1_ & 0x80) != 0 ? pal_ink_ : pal_paper_);
       px(item.line_offset + 1, (fetch_b1_ & 0x40) != 0 ? pal_ink_ : pal_paper_);
       fetch_b1_ = static_cast<std::uint8_t>(fetch_b1_ << 2);
-      fetch_a2_ = machine_.fetch_screen_memory(item.attribute_address);
+      fetch_a2_ = snow_kind_ != 0 ? last_a1_ : machine_.fetch_screen_memory(item.attribute_address);
+      snow_kind_ = 0;
       break;
     case RenderAction::Shift1:
       px(item.line_offset, (fetch_b1_ & 0x80) != 0 ? pal_ink_ : pal_paper_);
@@ -422,13 +467,15 @@ void Ula::render_screen(int to_cycle) {
       px(item.line_offset, (fetch_b2_ & 0x80) != 0 ? pal_ink_ : pal_paper_);
       px(item.line_offset + 1, (fetch_b2_ & 0x40) != 0 ? pal_ink_ : pal_paper_);
       fetch_b2_ = static_cast<std::uint8_t>(fetch_b2_ << 2);
-      fetch_b1_ = machine_.fetch_screen_memory(item.byte_address);
+      fetch_b1_ = snow_kind_ == 1 ? snow_read(item.byte_address) : machine_.fetch_screen_memory(item.byte_address);
+      last_b1_ = fetch_b1_;
       break;
     case RenderAction::Shift2AndFetchAttribute1:
       px(item.line_offset, (fetch_b2_ & 0x80) != 0 ? pal_ink_ : pal_paper_);
       px(item.line_offset + 1, (fetch_b2_ & 0x40) != 0 ? pal_ink_ : pal_paper_);
       fetch_b2_ = static_cast<std::uint8_t>(fetch_b2_ << 2);
-      fetch_a1_ = machine_.fetch_screen_memory(item.attribute_address);
+      fetch_a1_ = snow_kind_ == 1 ? snow_read(item.attribute_address) : machine_.fetch_screen_memory(item.attribute_address);
+      last_a1_ = fetch_a1_;
       process_ink_paper(fetch_a1_);
       break;
     }
@@ -514,7 +561,7 @@ void Ula::produce_output(bool blend) {
 }
 
 void Ula::sync_state(emu::StateArchive& ar) {
-  ar.section("ULA", 2, [&] {
+  ar.section("ULA", 3, [&] {
     ar.sync_array("screen", std::span(screen_));
     ar.sync("border_color", border_color);
     ar.sync("last_tstate", last_tstate);
@@ -543,6 +590,14 @@ void Ula::sync_state(emu::StateArchive& ar) {
     ar.sync("ula_cycle_counter", ula_cycle_counter);
     ar.sync("frame_end", frame_end);
     ar.sync("interrupt_raised", interrupt_raised_);
+    if (ar.section_version() >= 3) {  // snow
+      ar.sync("snow_kind", snow_kind_);
+      ar.sync("snow_r", snow_r_);
+      ar.sync("snow_page", snow_page_);
+      ar.sync("snow_until", snow_until_);
+      ar.sync("last_b1", last_b1_);
+      ar.sync("last_a1", last_a1_);
+    }
   });
   if (ar.is_reading()) {
     // At a frame boundary the screen holds the last completed frame, which is what the next frame

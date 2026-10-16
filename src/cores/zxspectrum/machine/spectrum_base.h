@@ -129,6 +129,9 @@ public:
   }
   [[nodiscard]] virtual bool is_contended(std::uint16_t addr) const = 0;
   [[nodiscard]] virtual bool contended_bank_paged() const = 0;
+  // ULA snow with I at &C0-&FF on the 128 (a contended bank paged at &C000): the bank its snowed
+  // pair comes from. As ESPectrum: 1 or 3 with bank 1 or 3 paged, 5 or 7 with 5 or 7 (by the screen).
+  [[nodiscard]] virtual std::size_t snow_bank_for_c000() const { return 5; }
   [[nodiscard]] virtual bool is_in_48k_mode() const { return paging_disabled; }
   virtual void rebuild_memory_map();
   virtual void trap_trdos(std::uint16_t) {}
@@ -290,10 +293,20 @@ protected:
   std::unique_ptr<Datacorder> tape_;
   std::unique_ptr<FloppyController> disk_;
 
+  // ULA snow (Ula::refresh_cycle): the Z80 calls FetchMemory at T3 of every M1, first ones after
+  // OnExecFetch, before R steps; a prefixed opcode's second M1 after R has stepped (FetchCount with
+  // it). FetchMemory for a DDCB opcode, no M1, steps neither. A halted CPU's NOPs step FetchCount
+  // without a fetch (execute_cycle).
+  void on_opcode_fetch();
+  void refresh_at(std::int64_t t4, std::uint8_t r);
+  bool exec_fetch_ = false;
+  std::uint32_t fetch_count_seen_ = 0;
+
 private:
   std::optional<Snapshot> capture_;
   bool capture_ready_ = false;
   friend class Datacorder;
+  friend struct CpuLink;
   std::uint64_t flash_loads_ = 0;
   int last_flash_block_ = -1;
   void execute_cycle();  // CPUMonitor.ExecuteCycle
@@ -320,7 +333,10 @@ struct SpectrumBase::Controls {
 
 // ---- the CPU link ----
 
-inline std::uint8_t CpuLink::FetchMemory(std::uint16_t a) { return m->read_memory_mapped(a); }
+inline std::uint8_t CpuLink::FetchMemory(std::uint16_t a) {
+  m->on_opcode_fetch();
+  return m->read_memory_mapped(a);
+}
 inline std::uint8_t CpuLink::ReadMemory(std::uint16_t a) { return m->read_memory_mapped(a); }
 inline void CpuLink::WriteMemory(std::uint16_t a, std::uint8_t v) { m->write_memory_mapped(a, v); }
 inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) {
@@ -346,6 +362,7 @@ inline void CpuLink::OnInstructionEnd() {
   }
 }
 inline void CpuLink::OnExecFetch(std::uint16_t a) {
+  m->exec_fetch_ = true;  // (the fetch that follows is an instruction's first M1; see on_opcode_fetch)
   // loader acceleration: the edge loop's RET done (PC moves on; the fetch is from there)
   if (m->accel_pending_) [[unlikely]] {
     m->apply_accel();

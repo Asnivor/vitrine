@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-10-15 22:07 +0100**
+**Last updated: 2026-10-16 07:33 +0100**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -16,6 +16,32 @@ also look for amendments newer than your mark.
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
 
 ---
+
+## 2026-10-16 07:33 +0100: ZX Spectrum: ULA snow
+
+**AIHawk:** `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/ULA.cs` (and the per-model
+Screen classes) and `Machine/CPUMonitor.cs`. A refresh cycle never affects what the ULA fetches,
+so a program that sets I to &40-&7F (or &C0-&FF on the 128 with a contended bank paged) shows a clean
+picture. On a real 16K, 48K, 128K or grey +2 it shows snow. Checked with the zxdesign.info test
+(DI; LD A,&40; LD I,A; EI): Vitrine (ported from AIHawk) drew it pixel for pixel the same as with I = 0.
+
+**Hardware:** the ULA's /RAS output is NOR(RASEXT, RASINT), where RASEXT = MREQ.A14./A15. This is traced
+from Ferranti's 6C001 drawing; see `docs/ferranti-ula.md` §3.9. The refresh half of an M1 (T3-T4)
+therefore forces /RAS low when I is in contended memory. The ULA fetches bitmap 1, attribute 1,
+bitmap 2 and attribute 2 at T-states 2-5 of each 8-T-state contention group:
+- T4 on the bitmap-1 fetch: pair 1 is read from `(address & &FF80) | R`, and pair 2 repeats pair 1.
+- T4 on the bitmap-2 fetch: pair 2 repeats pair 1.
+
+This follows Weiv's and MartianGirl's measurements, as implemented in ESPectrum, and Chris
+Smith's analysis. R is the refresh address: the value before this M1 steps it.
+
+**Vitrine's change**, which leaves the shared Z80 unchanged:
+- **Finding the refresh:** in `src/cores/zxspectrum/machine/spectrum_base.{h,cpp}`, the CPU link's `FetchMemory` (T3 of every M1) and `OnExecFetch` find each M1's refresh. The Z80's `FetchCount` tells a prefixed opcode's M1 (R already stepped) from a DDCB read (no M1), and a halted NOP's M1 is found in `execute_cycle`.
+- **The effect:** `Ula::refresh_cycle` works out the fetch phase from the contention table, and the renderer substitutes the bytes (`ula.{h,cpp}`; ULA state section version 3).
+- **Setting:** a display setting, `ula_snow`, on by default.
+- **Test:** "ULA snow: I in contended memory corrupts the picture on the 48K and 128K only", in `src/cores/zxspectrum/tests/snow_tests.cpp`.
+
+**Vitrine commit:** (to be filled in once pushed).
 
 ## 2026-10-15 22:07 +0100: ZX Spectrum: an Issue 2 board reads MIC back on the EAR bit
 

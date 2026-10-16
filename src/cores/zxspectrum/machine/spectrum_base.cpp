@@ -114,7 +114,61 @@ void SpectrumBase::execute_cycle() {
       }
     }
   }
+  const bool was_halted = cpu_.halted;
+  const auto fetches = cpu_.FetchCount;
   cpu_.ExecuteOne();
+  if (was_halted && cpu_.FetchCount != fetches) [[unlikely]] {
+    // a halted CPU's NOP: its M1 ends here, at T4, with R stepped
+    fetch_count_seen_ = cpu_.FetchCount;
+    const auto r = cpu_.Regs[Cpu::R];
+    refresh_at(current_frame_cycle() - 1, static_cast<std::uint8_t>((r - 1) & 0x7F));
+  }
+}
+
+void SpectrumBase::on_opcode_fetch() {
+  const auto r = cpu_.Regs[Cpu::R];
+  const auto t3 = current_frame_cycle();
+  if (exec_fetch_) {
+    exec_fetch_ = false;
+    fetch_count_seen_ = cpu_.FetchCount + 1;  // (it steps after this fetch)
+    refresh_at(t3 + 1, static_cast<std::uint8_t>(r & 0x7F));
+  } else if (cpu_.FetchCount != fetch_count_seen_) {
+    fetch_count_seen_ = cpu_.FetchCount;  // a prefixed opcode's M1: R has stepped already
+    refresh_at(t3 + 1, static_cast<std::uint8_t>((r - 1) & 0x7F));
+  }
+}
+
+// The refresh half of an M1 (T3-T4) puts IR on the bus with MREQ. With I in contended memory the ULA
+// takes it for a CPU access to its own RAM and drives the DRAM's /RAS for it (on the 6C001,
+// /RAS = NOR(RASEXT, RASINT), RASEXT = MREQ.A14./A15): snow. See docs/ferranti-ula.md.
+void SpectrumBase::refresh_at(std::int64_t t4, std::uint8_t r) {
+  if (!ula_->snow || rzx_mode == RzxMode::Playing) {
+    return;
+  }
+  const std::uint8_t i = static_cast<std::uint8_t>(cpu_.Regs[Cpu::I]);
+  int page = -1;  // -1: the screen's own bank
+  switch (config_.type) {
+  case MachineType::ZX16:
+  case MachineType::ZX48:
+    if ((i & 0xC0) != 0x40) {
+      return;
+    }
+    break;
+  case MachineType::ZX128:
+  case MachineType::ZX128Plus2:
+    if ((i & 0xC0) == 0x40) {
+      break;
+    }
+    if ((i & 0xC0) != 0xC0 || !contended_bank_paged()) {
+      return;
+    }
+    // a contended bank at &C000: the RAS lands in that bank's pair of the four (1/3 or 5/7)
+    page = static_cast<int>(snow_bank_for_c000());
+    break;
+  default:
+    return;  // the +2A/+3 and Pentagon don't snow
+  }
+  ula_->refresh_cycle(static_cast<int>(t4), r, page);
 }
 
 std::uint16_t SpectrumBase::busrq_address(std::uint16_t busrq) const {
