@@ -15,6 +15,8 @@ add_library(vitrine_host STATIC
   avdump/av_dump.h
   config.cpp
   config.h
+  core_settings.cpp
+  core_settings.h
   firmware/firmware_manager.cpp
   firmware/firmware_manager.h
   frame_digest.cpp

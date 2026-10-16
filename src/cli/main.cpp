@@ -19,6 +19,7 @@
 #include "host/media/media_files.h"
 #include "host/avdump/av_dump.h"
 #include "host/artwork/artwork_service.h"
+#include "host/core_settings.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input_generator.h"
 #include "host/movie/movie.h"
@@ -577,6 +578,17 @@ emu::SettingsValues make_values(const emu::SettingsSchema& schema, const std::ve
   return values;
 }
 
+// The sync settings: the defaults, the model's own defaults (e.g. its joysticks), then --sync's.
+emu::SettingsValues make_sync(const emu::CoreFactory& factory, const std::vector<std::string>& assignments) {
+  auto values = make_values(factory.sync_schema(), assignments);
+  std::vector<std::string> given;
+  for (const auto& a : assignments) {
+    given.push_back(a.substr(0, a.find('=')));
+  }
+  host::apply_model_defaults(factory, values, given);
+  return values;
+}
+
 void write_file(const std::string& path, const std::string& content) {
   std::ofstream out(path, std::ios::binary);
   out << content;
@@ -775,7 +787,7 @@ int cmd_run_script(const Args& args, host::Session& session, Watchdog& watchdog,
 int cmd_serve(const Args& args) {
   const auto& factory = require_core(args);
   auto fw = make_firmware(args);
-  host::Session session(factory, make_values(factory.sync_schema(), args.sync),
+  host::Session session(factory, make_sync(factory, args.sync),
                         make_values(factory.settings_schema(), args.settings), session_options(factory, fw));
   insert_media(session, args.media);
   host::InputChain input(session.controller());
@@ -828,7 +840,7 @@ void save_snapshot(host::Session& session, const std::string& path) {
 int cmd_run(const Args& args) {
   const auto& factory = require_core(args);
   auto fw = make_firmware(args);
-  host::Session session(factory, make_values(factory.sync_schema(), args.sync),
+  host::Session session(factory, make_sync(factory, args.sync),
                         make_values(factory.settings_schema(), args.settings), session_options(factory, fw));
   insert_media(session, args.media);
   const auto trace = make_trace(args, session);
@@ -941,7 +953,7 @@ int cmd_verify_determinism(const Args& args) {
   if (!args.settings.empty()) {
     throw UsageError{"--setting has no effect on determinism; omit it"};
   }
-  const auto sync = make_values(factory.sync_schema(), args.sync);
+  const auto sync = make_sync(factory, args.sync);
   const auto seed = args.input_seed.value_or(1);
   auto fw = make_firmware(args);
   const auto report = host::verify_determinism(factory, sync, args.frames, seed, session_options(factory, fw));

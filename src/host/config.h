@@ -50,6 +50,9 @@ public:
                                                  std::vector<std::string>* problems = nullptr) const;
   void set_settings(std::string_view path, const emu::SettingsValues& values);
 
+  [[nodiscard]] bool contains(std::string_view path) const;
+  void erase(std::string_view path);  // nothing happens if it isn't there
+
   [[nodiscard]] std::string dump() const;
 
 private:

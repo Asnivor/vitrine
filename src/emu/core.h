@@ -113,6 +113,14 @@ public:
   // "Pad<n> <button>" and "Mouse <button>". Avoid F-keys: they are the host's hotkeys.
   [[nodiscard]] virtual std::map<std::string, std::string> default_bindings() const { return {}; }
 
+  // The sync settings each model keeps its own value of (the host remembers them per model), and a
+  // model's defaults for them where they differ from the schema's. `model` is the value of the
+  // core's "machine" or "model" setting. E.g. the joysticks fitted, which differ between machines.
+  [[nodiscard]] virtual std::vector<std::string> per_model_sync_keys() const { return {}; }
+  [[nodiscard]] virtual std::map<std::string, SettingValue> model_sync_defaults(std::string_view /*model*/) const {
+    return {};
+  }
+
   // Throws on failure (missing firmware, invalid settings combination...).
   [[nodiscard]] virtual std::unique_ptr<Core> create(const CoreCreateParams& params) const = 0;
 };

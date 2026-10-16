@@ -1680,6 +1680,19 @@ public:
     return kFirmware;
   }
 
+  // Each model has its own joysticks. The Scorpion starts without a Kempston, as in Fuse, where it is
+  // an add-on: the Scorpion's service monitor (its 128 TR-DOS) waits for port &1F to read bits 5-7
+  // high, which a Kempston pulls low.
+  [[nodiscard]] std::vector<std::string> per_model_sync_keys() const override {
+    return {"joystick1", "joystick2", "joystick3"};
+  }
+  [[nodiscard]] std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
+    if (model == "Scorpion256") {
+      return {{"joystick1", std::string("NULL")}};
+    }
+    return {};
+  }
+
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     std::map<std::string, std::string> b{
         {"P1 Up", "Pad1 Up, Pad1 LStickUp"},

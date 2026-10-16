@@ -8,6 +8,7 @@
 #include "cores/registry.h"
 #include "cores/zxspectrum/media/rzx.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
+#include "host/core_settings.h"
 #include "host/media/media_files.h"
 #include "host/media/media_set.h"
 #include "host/media/recent_media.h"
@@ -500,13 +501,13 @@ App::App(Options options)
                                          apply_speed_settings();
                                        } else if (page == "sync" && session_) {
                                          // saved now; any restart of the machine applies it
-                                         config_.set_settings(core_path(session_->factory().info().id, "sync"), values);
+                                         host::save_sync_settings(config_, session_->factory(), values);
                                        }
                                        save_config();
                                      },
                                      [this](const std::string& page, const emu::SettingsValues& values) {
                                        if (page == "sync" && session_) {
-                                         config_.set_settings(core_path(session_->factory().info().id, "sync"), values);
+                                         host::save_sync_settings(config_, session_->factory(), values);
                                          save_config();
                                          restart_machine(true);
                                        }
@@ -1163,20 +1164,6 @@ void App::open_states(StatesScreen::Mode mode) {
   ui_->states().open(mode, std::move(slots), current_slot_);
 }
 
-namespace {
-
-// The sync setting that picks a machine's model, by convention "machine" or "model".
-const emu::SettingField* model_field(const emu::CoreFactory& f) {
-  for (const auto& field : f.sync_schema().fields()) {
-    if ((field.key == "machine" || field.key == "model") && field.type == emu::SettingType::Enum) {
-      return &field;
-    }
-  }
-  return nullptr;
-}
-
-} // namespace
-
 host::FirmwareManager& App::firmware() {
   if (!firmware_) {
     const char* base = SDL_GetBasePath();
@@ -1238,13 +1225,13 @@ bool App::install_firmware(const std::filesystem::path& path) {
 
 void App::choose_core(const std::string& core_id) {
   const auto* factory = cores::find_core(core_id);
-  const auto* field = factory != nullptr ? model_field(*factory) : nullptr;
+  const auto* field = factory != nullptr ? host::model_field(*factory) : nullptr;
   if (field == nullptr) {
     start_core(core_id);
     return;
   }
   std::vector<std::string> problems;
-  const auto sync = config_.get_settings(core_path(core_id, "sync"), factory->sync_schema(), &problems);
+  const auto sync = host::load_sync_settings(config_, *factory, &problems);
   std::vector<Ui::ModelChoice> models;
   for (const auto& o : field->options) {
     models.push_back({o.value, o.label});
@@ -1254,15 +1241,15 @@ void App::choose_core(const std::string& core_id) {
 
 void App::start_model(const std::string& core_id, const std::string& model) {
   const auto* factory = cores::find_core(core_id);
-  const auto* field = factory != nullptr ? model_field(*factory) : nullptr;
+  const auto* field = factory != nullptr ? host::model_field(*factory) : nullptr;
   if (field == nullptr) {
     return;
   }
   std::vector<std::string> problems;
-  auto sync = config_.get_settings(core_path(core_id, "sync"), factory->sync_schema(), &problems);
-  sync.set(field->key, model);
+  // the model's own per-model settings (its joysticks) come with it
+  const auto sync = host::load_sync_settings(config_, *factory, &problems, model);
   // Remember the choice: it is highlighted next time, and the next quick start uses it.
-  config_.set_settings(core_path(core_id, "sync"), sync);
+  host::save_sync_settings(config_, *factory, sync);
   start_core(core_id);
 }
 
@@ -1276,7 +1263,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   }
   std::vector<std::string> problems;
   auto sync = sync_override ? *sync_override
-                            : config_.get_settings(core_path(core_id, "sync"), factory->sync_schema(), &problems);
+                            : host::load_sync_settings(config_, *factory, &problems);
   auto settings = config_.get_settings(core_path(core_id, "settings"), factory->settings_schema(), &problems);
   for (const auto& p : problems) {
     SDL_Log("Vitrine: config: %s/%s", core_id.c_str(), p.c_str());
@@ -1325,7 +1312,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   // Write everything back, defaults included, so config.json shows every option. (A movie's own
   // settings are used for its playback only, not saved as the user's.)
   if (!sync_override) {
-    config_.set_settings(core_path(core_id, "sync"), sync);
+    host::save_sync_settings(config_, *factory, sync);
   }
   config_.set_string("launcher/last_core", core_id);
   save_config();
@@ -1548,7 +1535,7 @@ void App::open_core_settings(const std::string& tab) {
   auto& core = session_->core();
   const auto& system = factory.info().system;
   std::vector<SettingsScreen::SettingsPage> pages;
-  auto saved_sync = config_.get_settings(core_path(factory.info().id, "sync"), factory.sync_schema(), nullptr);
+  auto saved_sync = host::load_sync_settings(config_, factory, nullptr);
   const bool sync_pending = saved_sync.to_json() != session_->sync_settings().to_json();
   pages.push_back({"sync", "Machine", "How the " + system +
                                           " is built. Changes take effect when the machine restarts (here, or "
@@ -2025,11 +2012,10 @@ void App::capture_tape_disk_loading() {
   const auto& factory = session_->factory();
   if (factory.sync_schema().find("flash_load") != nullptr) {
     // the saved machine settings (any pending change applies now, as with any restart), flash loading on
-    auto sync = config_.get_settings(core_path(factory.info().id, "sync"), factory.sync_schema(), nullptr);
-    sync.set("flash_load", true);
     // on a +3, which the disk is for: a game captured on another model has run on that model's 48K
     // ROM, and the +3's differs (in the part the 48K leaves spare, and a few bytes more)
-    sync.set("machine", std::string("ZXSpectrum128Plus3"));
+    auto sync = host::load_sync_settings(config_, factory, nullptr, "ZXSpectrum128Plus3");
+    sync.set("flash_load", true);
     restart_machine(false, std::move(sync));
   } else {
     reset_machine(true);
@@ -2717,7 +2703,7 @@ bool App::sync_settings_pending() const {
     return false;
   }
   const auto& factory = session_->factory();
-  return config_.get_settings(core_path(factory.info().id, "sync"), factory.sync_schema(), nullptr).to_json() !=
+  return host::load_sync_settings(config_, factory, nullptr).to_json() !=
          session_->sync_settings().to_json();
 }
 

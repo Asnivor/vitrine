@@ -172,6 +172,15 @@ void Config::set_settings(std::string_view path, const emu::SettingsValues& valu
   impl_->root[pointer(path)] = nlohmann::json::parse(values.to_json());
 }
 
+bool Config::contains(std::string_view path) const { return impl_->find(path) != nullptr; }
+
+void Config::erase(std::string_view path) {
+  const auto ptr = pointer(path);
+  if (impl_->root.contains(ptr)) {
+    impl_->root.at(ptr.parent_pointer()).erase(ptr.back());
+  }
+}
+
 std::string Config::dump() const { return impl_->root.dump(2); }
 
 } // namespace vitrine::host
