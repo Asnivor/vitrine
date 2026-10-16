@@ -41,7 +41,7 @@ A Write Track that has had its first byte goes on as before.
 (`src/devices/storage/floppy/tests/wd1793_tests.cpp`) checks INTRQ, Lost Data, the timing (between a
 half and one revolution) and an untouched track.
 
-**Vitrine commit:** (pending)
+**Vitrine commit:** ff73c31
 
 ---
 
