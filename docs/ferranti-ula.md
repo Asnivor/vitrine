@@ -262,6 +262,35 @@ Weiv's and MartianGirl's measured rules as ESPectrum implements them, which Vitr
 - **Models:** snow applies on the 16K, 48K, 128K and grey +2. On the 128 it also applies with I at &C0–&FF while a contended bank is paged at &C000. It is a display setting, "ULA snow", on by default.
 - **Exact edges, still to confirm:** the exact half-T-state positions (the clock skew 073 mentions, and the gate delays of the 23.9.83 Mk7 mod) are still to be confirmed by simulating the traced netlist. The trace so far agrees with the published rules.
 
+### 3.10 The traced netlist, running
+
+The 6C001 master drawing (017) is traced into a netlist with `tools/schematic_trace`: 383 cells, and every net
+that is read has exactly one driver. It is simulated with the cell macros of sheet 6C001/2. Run from the
+oscillator alone, with the CPU bus idle, it reproduces the documented chip:
+
+| Check | Netlist | Documents |
+|---|---|---|
+| Line | H-J divide by 7: 224 T-states | 070, 081, 094 |
+| Frame | N-S divide by 39: 312 lines, 69,888 T-states | 070, 080 |
+| /INT | Low 32 T-states, once a frame, at counter line 248 (decoded with the field-sync window, counter lines 248-251) | 080 |
+| Video fetch | Per 8 T-states, two /RAS pulses each with two /CAS (bitmap then attribute) | 051, 073, 077 |
+| Contention | With a contended address and /MREQ high, the CPU clock runs 2 T-states in 8 and is held low for 6 (6,5,4,3,2,1,0,0). It stops 2 T-states before the group's first /RAS | 077, 094 |
+
+**The refresh, at gate level.** A Z80 bus model (`snowsim.py`, `snowsweep.py`) drives the netlist with NOPs from
+uncontended memory and I=&40. The refresh's /MREQ, with IR in &4000-&7FFF, does drive /RAS through
+RASEXT, as §3.9 says. Two further results come out of the simulation:
+- **IR contention at T1.** At the rising clock edge that starts the next M1, the Z80 has not yet replaced IR on
+  the bus (its address delay is about 110 ns), so the ULA samples a contended address with /MREQ high and stops
+  the clock once. After that, 4-T-state instruction streams lock their refresh to two phases of the 8-T-state
+  group.
+- **No corruption in the locked phases.** In one, /RAS falls 3/8 T-state early while the ULA already drives its
+  row. In the other, the refresh only stretches /RAS after the second pair.
+
+Both depend on analogue timing that a unit-delay simulation can't settle: the ULA's sampling point against
+the Z80's output delays. Real snow (irregular, measured by Chris Smith on an Issue 3) shows the refresh does
+reach the fetch in practice. **Open:** compare the IR contention at T1 with measurements on real hardware
+before modelling it in Vitrine. Vitrine's snow follows the published measured rules (§3.9).
+
 ## 4. The Spectrum 128 ULA (7K010)
 
 - **What it is** (028, 086): a "customised CML array, video display generator" in a **48-pin** package.
