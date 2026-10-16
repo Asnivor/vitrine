@@ -141,9 +141,15 @@ gate it describes: **INHIBIT Ø STOP**, fed by two flip-flops, **MREQ'** and **I
 - **I/O:** in the 5C102 test (094), taking /IORQ low with the clock stopped keeps it stopped until D and
   E are both 0. The 128's change request (034) describes the same "inhibit clock stopping gate" built from
   D and E.
-- **To verify:** whether the 6C001's I/O term includes A0. The I/O contention patterns Vitrine uses contend
-  only even ports at the ULA. The 5C102 test doesn't mention A0. In the traced netlist, the hold gate
-  (nor61) has no A0 input, and the Membrain listing only tests with A0 low (§3.11). Still open.
+- **No A0 term in the drawing.** The I/O hold gate (nor61) takes /IORQ, the display window, the IORQ' latch,
+  the CPU clock and NOR(D,E), and nothing else. A0 goes only to the port decodes: nor70 clocks the border
+  and MIC latches on OUT, and nor248 puts the keyboard and EAR on the data bus on IN. So, per the drawing,
+  every I/O cycle (odd ports too) stalls at the ULA in the same way. This was checked by eye on the scan
+  (2026-10-16), not only in the netlist.
+- **This contradicts the measured rule** that Vitrine (as Fuse and ZXHawk) uses: odd ports with a high byte
+  outside &40-&7F are uncontended. The Membrain listing only tests with A0 low (§3.11), and the drawing has
+  been wrong at least once (A2's row bit, §3.11). Vitrine keeps the measured rule. Settling it needs a
+  port-timing test on a real 48K with a 6C001.
 
 ### 3.5 Memory decoding and refresh
 
@@ -391,9 +397,8 @@ steps can't all fit one unit-delay model. Again, this is a matter of absolute de
   MREQ' latch samples the bus.
 - **I/O contention** holds the clock while /IORQ is low, until counter bits D and E are both 0 (gate nor61,
   with the IORQ' latch).
-- **Open:** in the traced netlist, nor61 has no A0 input, yet measured Spectrums contend only even ports at
-  the ULA. The listing only tests A0 low, so it can't settle this. Check the drawing around nor61 and the
-  IORQ' latch.
+- **No A0 term:** the drawing, checked by eye, has no A0 input to nor61 or the IORQ' latch, unlike the
+  measured even-ports-only rule. The listing only tests A0 low. See §3.4.
 
 ## 4. The Spectrum 128 ULA (7K010)
 
@@ -486,8 +491,8 @@ improvement, the measured palette.
    will be doing the same with this release.
 3. **The Membrain test vectors (091, 092).** Done 2026-10-16 (§3.11). The package test is decoded and
    replayed on the netlist. It found six tracing errors and one drawing error (A2's row bit). The functional
-   tests pass. The rest disagree by one oscillator cycle on the delay-tuned fetch paths. Open: the A0 term
-   of I/O contention (nor61).
+   tests pass. The rest disagree by one oscillator cycle on the delay-tuned fetch paths. The drawing has no
+   A0 term in I/O contention, against measured machines (§3.4): only a real 48K can settle it.
 4. **The 7K010 (022).** Its frame (228 x 311) is confirmed. Tracing its N.INT inputs would confirm the
    36 T-state interrupt that Fuse measured.
 5. **Snow.** Done, from the published rules. Simulating the traced netlist (item 2) will confirm the
