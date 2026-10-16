@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-10-16 07:33 +0100**
+**Last updated: 2026-10-16 14:22 +0100**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -14,6 +14,40 @@ hash filled in, a correction) keeps its own timestamp and gets an "Amended <time
 also look for amendments newer than your mark.
 
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
+
+---
+
+## 2026-10-16 14:22 +0100: ZX Spectrum: Issue 2 board without the spider mod (I/O contention)
+
+**AIHawk:** `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/CPUMonitor.cs`
+(`IsIOCycleContended`). The 16K/48K I/O contention uses the measured A0 rule: an odd port is
+contended only by address (high byte &40-&7F), never by the ULA. That is right for Issue 3 and later
+boards. It is not right for an Issue 2 board without the "spider" mod, where the ULA contends every
+I/O access. There is no option for that board. (Nothing is wrong in AIHawk's default.)
+
+**Hardware:**
+- **The chip:** the 6C001's clock-stopping gate for I/O (nor61 on Ferranti's drawing 017) takes /IORQ,
+  the display window, the IORQ' latch, the CPU clock and counter bits D and E. It has **no A0 input**:
+  A0 only reaches the port decodes.
+- **The board:** Issue 3 boards add A0 with TR6, a ZTX313 emitter follower (collector +5 V, emitter on the
+  ULA's /IORQ pin 33 beyond R27, base to the Z80's A0). It holds the ULA's /IORQ high for odd ports. Issue 2
+  boards received it as the spider mod; one without it contends odd ports exactly as even ones.
+- **Evidence:** `docs/ferranti-ula.md` §3.4, the Issue 3 schematic (Ferranti archive 074), and
+  spectrumforeveryone.com's "ZX Spectrum ULA Types".
+
+**Vitrine's change:**
+- **The option:** a third value for the 16K/48K `board_issue` sync setting, `Issue2NoMod` ("Issue 2,
+  no spider mod"). It also has the Issue 2 EAR read-back, and the default is unchanged (`Issue3`).
+- **The contention:** in `src/cores/zxspectrum/machine/spectrum_base.cpp`, `io_cycle_contended` treats
+  the port's low bit as clear when the option is on, so an odd port gets the even-port patterns (C:1, C:3 at
+  &40-&7F, otherwise N:1, C:3).
+- **The config:** `MachineConfig::no_spider_mod` in `spectrum_base.h`, set in `zx_spectrum.cpp`.
+- **The test:** `src/cores/zxspectrum/tests/io_contention_tests.cpp` counts IN A,(C) per frame. An odd port
+  matches an even one only with the option.
+- **For AIHawk:** add the board choice to the 48K sync settings, and in `IsIOCycleContended` set
+  `lowBitSet = false` for it.
+
+**Vitrine commit:** (to be filled in)
 
 ---
 

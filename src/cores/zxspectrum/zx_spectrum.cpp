@@ -124,8 +124,12 @@ const SettingsSchema& sync_schema_instance() {
                "With no tape playing, the EAR bit of port &FE reads back the machine's own output. On an "
                "Issue 3 board (and every later model) only the speaker bit does; on an Issue 2 board the MIC "
                "bit does too. A few programs read the EAR bit and behave differently on the two (some "
-               "keyboard routines, for example). The 128K models and later are always as Issue 3.",
-               "Issue3", {{"Issue3", "Issue 3 (and later)"}, {"Issue2", "Issue 2"}});
+               "keyboard routines, for example). Most Issue 2 boards were also given the \"spider\" mod, a "
+               "transistor that Issue 3 boards have built in (TR6): without it, the ULA delays the CPU for "
+               "every I/O access, odd ports too, which changes the timing of some programs. The 128K models "
+               "and later are always as Issue 3.",
+               "Issue3",
+               {{"Issue3", "Issue 3 (and later)"}, {"Issue2", "Issue 2"}, {"Issue2NoMod", "Issue 2, no spider mod"}});
     s.add_bool("ulaplus", "ULAplus",
                "A ULAplus (a replacement ULA, or the ZX-HD and SLAM+ boards): a 64-colour palette software can set, "
                "through ports &BF3B and &FF3B. Games and demos written for it use it; others look and behave as "
@@ -248,7 +252,9 @@ public:
     config.flash_load = sync.get_bool("flash_load");
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.cmos = sync.get_string("cpu") == "CMOS";
-    config.issue2 = sync.get_string("board_issue") == "Issue2";
+    const auto& issue = sync.get_string("board_issue");
+    config.issue2 = issue == "Issue2" || issue == "Issue2NoMod";
+    config.no_spider_mod = issue == "Issue2NoMod";
     config.message = [this](std::string_view m) {
       if (osd_ != "None" && message_) {
         message_(m);

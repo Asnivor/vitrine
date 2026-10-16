@@ -154,8 +154,8 @@ gate it describes: **INHIBIT Ø STOP**, fed by two flip-flops, **MREQ'** and **I
 - **So the measured rule is right for Issue 3 and later boards**, and for Issue 2 boards with the spider mod:
   only even ports are contended at the ULA. Fuse (`spec48_port_from_ula`: every even port), ZXHawk and
   Vitrine all do this. MAME doesn't emulate contended I/O at all.
-- **An Issue 2 board without the mod** would contend every I/O cycle at the ULA, odd ports too. Vitrine's
-  Issue 2 setting (`board_issue`) doesn't model that (yet).
+- **An Issue 2 board without the mod** contends every I/O cycle at the ULA, odd ports too. Vitrine models it
+  as a non-default choice of the `board_issue` sync setting, "Issue 2, no spider mod" (2026-10-16).
 
 ### 3.5 Memory decoding and refresh
 

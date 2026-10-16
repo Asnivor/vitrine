@@ -63,6 +63,7 @@ struct MachineConfig {
   bool accelerate_loaders = false;  // loaders' edge waits cut short (hardware/loader_accel.h)
   bool cmos = false;            // a CMOS Z80 (OUT (C),0 sends &FF; SCF/CCF; no LD A,I/R parity quirk)
   bool issue2 = false;          // a 16K/48K Issue 2 board: MIC alone (bit 3) also reads back on EAR
+  bool no_spider_mod = false;   // ...without the spider mod (TR6): the ULA sees /IORQ for odd ports too
   emu::MessageSink message;  // on-screen notices; may be empty
 };
 

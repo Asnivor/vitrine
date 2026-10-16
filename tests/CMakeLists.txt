@@ -40,6 +40,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/snapshot_to_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/tape_to_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/ear_feedback_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/io_contention_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/snow_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/ulaplus_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/flash_load_tests.cpp

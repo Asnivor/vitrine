@@ -220,11 +220,18 @@ bool SpectrumBase::check_io(std::uint16_t busrq) {
 // The I/O contention patterns: high byte &40-&7F (or a contended bank at &C000 on the 128) and
 // the low bit decide which T-states of the access are contended.
 bool SpectrumBase::io_cycle_contended(int t) const {
-  const bool low_bit_set = (last_port_addr & 0x0001) != 0;
+  bool low_bit_set = (last_port_addr & 0x0001) != 0;
   bool high_407f = false;
   switch (config_.type) {
   case MachineType::ZX16:
-  case MachineType::ZX48: high_407f = (last_port_addr & 0xC000) == 0x4000; break;
+  case MachineType::ZX48:
+    high_407f = (last_port_addr & 0xC000) == 0x4000;
+    // The ULA's clock-stopping gate has no A0 term (the 6C001 drawing); on Issue 3 and later boards
+    // TR6 holds the ULA's /IORQ high when A0 is high. Without it, an odd port stalls as an even one.
+    if (config_.no_spider_mod) {
+      low_bit_set = false;
+    }
+    break;
   case MachineType::ZX128:
   case MachineType::ZX128Plus2:
     high_407f = (last_port_addr & 0xC000) == 0x4000 || ((last_port_addr & 0xC000) == 0xC000 && contended_bank_paged());
