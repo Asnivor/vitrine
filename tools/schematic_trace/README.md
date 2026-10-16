@@ -93,6 +93,7 @@ a net's drivers (or between two points), cropped from the scan. That's how false
   - E/N.E counter cell: E toggles, N.E holds, both low clears.
   - The G/N.G/N.E/N.F selector.
 - **Result:** run from the oscillator alone, the netlist counts 224-T-state lines (H-J divide by 7) and 312 lines (N-S divide by 39), and drives /INT low for 32 T-states once every 69,888, at counter line 248.
+- **Ferranti's own test program** (092), replayed with `membrain.py`, passes its functional tests: decodes, the counter test mode, /INT, CPU halting and every DRAM row bit. The fetch edges are one oscillator cycle early (§3.11 of `docs/ferranti-ula.md`).
 
 To reproduce:
 
@@ -107,3 +108,29 @@ frame.py c017 600000                       -> N.INT low pulses 32 T wide, every 
 ```
 
 The simulation uses a unit gate delay. The zero-width glitches it shows on decoded outputs are hazards of that model, not of the chip.
+
+## Replaying Ferranti's production test (`membrain.py`)
+
+`membrain.py` runs a Membrain tester listing against a netlist, and reports every compare that disagrees.
+The language is decoded in `docs/ferranti-ula.md` §3.11. The listings themselves (091, 092) aren't in the
+repository: transcribe them locally, e.g. to `tests/data/local/ferranti-work/membrain/package.mb`.
+
+```
+membrain.py c017 package.mb --trace --show --inertial --cycle 40,80,52 --invs 12 [--video]
+```
+
+| Option | Meaning |
+|---|---|
+| `--trace`, `--show` | Print every compare, and the masked pins' values |
+| `--inertial` | Inertial gate delays: a pulse shorter than a gate is swallowed (`--gate N` sets the delay, default 2) |
+| `--cycle R,F,S` | One tester cycle, in gate delays: the oscillator rises at R and falls at F; compares strobe at S (`end`: settled) |
+| `--invs N` | The drawing's small "invs" inverters (the /CAS delay chain) take N gate delays |
+| `--video` | Compare channel 58 (luminance) and 45 (sync) through approximations from the colour DAC's logic inputs |
+| `--probe net,net` | Print these nets at each compare |
+| `--save T file`, `--load file --from T` | Checkpoint at step T, and resume from it (a whole run is about 1.5 M oscillator cycles) |
+| `--half N`, `--settle N`, `--strobe N`, `--osc-high`, `--osc-invert`, `--hold-high`, `--latch-high`, `--edge-rise` | Other timing models tried; see §3.11 |
+
+The netlist corrections the replay found are in `6c001-1_manual.json`, as for the drawing. The A2 row-bit
+correction goes **against** the drawing, on the test's evidence, and is described in that file's `notes`.
+
+`netlist.py`: a `no_join` point also stops the facing-ends rule bridging the gap it sits in.

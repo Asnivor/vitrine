@@ -13,12 +13,13 @@ GATE_DELAY = 1
 
 
 class Sim:
-    def __init__(self, cache, latch_low=True):
+    def __init__(self, cache, latch_low=True, edge_rise=False):
         nl = json.load(open(os.path.join(cache, "netlist.json")))
         self.names = {int(k): v for k, v in nl["names"].items()}
         self.ids = {v: k for k, v in self.names.items()}
         self.comps = nl["comps"]
         self.latch_low = latch_low
+        self.edge_rise = edge_rise  # experiments: clock the counter cells on the rising edge
         self.drivers = defaultdict(list)
         self.readers = defaultdict(list)
         for ci, c in enumerate(self.comps):
@@ -61,7 +62,7 @@ class Sim:
             clk_role = {"boxt": "t", "boxd": "c", "boxe": "ck", "boxdd": "ck"}.get(t)
             clk = self.ins(c, clk_role)
             clk = clk[0] if clk else 1
-            fell = self.last_clk[ci] == 1 and clk == 0
+            fell = (self.last_clk[ci] == 0 and clk == 1) if self.edge_rise else (self.last_clk[ci] == 1 and clk == 0)
             self.last_clk[ci] = clk
             s = self.state[ci]
             if t == "boxt" and fell:

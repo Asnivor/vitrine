@@ -142,7 +142,8 @@ gate it describes: **INHIBIT Ø STOP**, fed by two flip-flops, **MREQ'** and **I
   E are both 0. The 128's change request (034) describes the same "inhibit clock stopping gate" built from
   D and E.
 - **To verify:** whether the 6C001's I/O term includes A0. The I/O contention patterns Vitrine uses contend
-  only even ports at the ULA. The 5C102 test doesn't mention A0, and the net hasn't been traced yet (§8).
+  only even ports at the ULA. The 5C102 test doesn't mention A0. In the traced netlist, the hold gate
+  (nor61) has no A0 input, and the Membrain listing only tests with A0 low (§3.11). Still open.
 
 ### 3.5 Memory decoding and refresh
 
@@ -291,6 +292,109 @@ the Z80's output delays. Real snow (irregular, measured by Chris Smith on an Iss
 reach the fetch in practice. **Open:** compare the IR contention at T1 with measurements on real hardware
 before modelling it in Vitrine. Vitrine's snow follows the published measured rules (§3.9).
 
+### 3.11 Ferranti's production test, replayed on the netlist
+
+Ferranti tested every 6C001 on a Membrain tester. The archive keeps two of its programs:
+- 092: the package test, issue 2, 27 June 1983;
+- 091: the earlier part-probe test.
+
+Both are listings of the tester's own language. `tools/schematic_trace/membrain.py` replays such a listing
+against the traced netlist, step by step, and reports every compare that disagrees. This is the strongest
+check of the trace there is: it is silicon's own behaviour, written down cycle by cycle in 1983.
+
+**The language** (decoded from the listings; the header gives the pin map):
+
+| Statement | Meaning |
+|---|---|
+| `H<pins>`, `L<pins>` | Drive a chip input high or low, or set the level expected on a chip output |
+| `I<pins>`, `O<pins>` | The tester drives these pins (chip inputs), or reads them (chip outputs). `I*`: all driven |
+| `M<pins>`, `N<pins>`, `N*` | Include pins in the compare, leave them out, compare nothing |
+| `X` | Compare every included pin |
+| `C(n)+42` | n pulses on channel 42: the buffer card's clock into the oscillator pin (39, disconnected from the tester) |
+| `C(n)-3` | n negative pulses on pin 3 (/RD) |
+| `GP(n)` | Compare, and if every pin agrees, jump to step n. Used to search for a counter state |
+| `R(n)[...]`, `D(n)`, `B(n)`, `T(n)` | Repeat; strobe delay; fail bin; step label |
+| Channel 41 | The buffer card's pull on floating pins: low pulls up, high pulls down. /RAS and A0-A6 are tristate |
+| Channels 44-68 | Buffer-card comparators on the analogue outputs: sync (45), luminance (58), the Y levels (59-68), tape (51-53) |
+
+**What the listing tests, in order:**
+1. The bus and decodes: /ROMCS = A14 OR A15; /CAS, /DRAMWE and /RAS for CPU accesses; the keyboard data path.
+2. **The counter**, through a test mode: with /MREQ and /IORQ both low (impossible on a Z80) and /RD high,
+   /WR low, KB0 becomes an output carrying the top counter bit, and A14 = A15 = 1 splits the counter. The
+   program searches (`GP`) for its edge, then checks that it stays high for exactly 229,376 oscillator cycles
+   and low for 50,176.
+3. /INT: low at count 222,208, high 128 cycles later.
+4. **CPU clock halting**: memory contention (A14 high, /MREQ high) and I/O contention (/IORQ low), one
+   oscillator cycle at a time.
+5. **The DRAM addresses**: the row and both column addresses of each fetch, the /RAS and /CAS edges, and
+   that A0-A6 float between fetches. Fourteen row reads follow, each at a count where one more row bit
+   changes.
+6. Video: sync width, the pixel shift register (the tester supplies the screen bytes on D0-D7), the border,
+   EAR and MIC, blanking, the Y levels and FLASH. The FLASH test uses the second test mode (/MREQ, /IORQ and
+   /RD low, /WR high): each /RD pulse then clocks the line counter, 2,184 pulses a frame.
+
+**Tracing errors the vectors found**, now corrected in `6c001-1_manual.json`:
+- **/ROMCS** was joined to the /DRAMWE logic by an earlier manual wire. It is NOR(A14, A15) inverted.
+- **The test-mode detectors** (nor63, nor64) read N.VIDACC instead of /RD and /WR, through a pencil stroke
+  in a hand-written "WR" note and a T-join at a corner.
+- **CASINT1's third input** was joined to the OSC/2 net at a crossing with no dot. It is counter cell C.
+- **D4's output driver** and **an input of the BURST gate** had broken wires.
+- **A2's row address bit.** The drawing, at issues 2 (020) and 3 (017), takes it from cell F's NQ: the same
+  bit as A1, inverted. That would scramble every other pair of screen columns. Silicon takes it from cell G,
+  as the row reads require. This is the one correction made **against** the drawing, on the vectors'
+  evidence. The same vertical also feeds inv108 (the counter enable logic); the counter tests pass with the
+  change.
+
+**Results**, with the tester model below: 8,953 compares, 77 disagreeing.
+
+| Section | Compares | Disagree | Note |
+|---|---|---|---|
+| Bus and decodes | 14 | 0 | |
+| Counter (test mode) | 12, plus the searches | 0 | Exact to the oscillator cycle |
+| Keyboard | 8 | 4 | The harness: see below |
+| /INT | 8 | 0 | |
+| CPU read and write | 16 | 4 | The harness: see below |
+| **CPU halting** | 47 | 0 | Memory and I/O contention, cycle by cycle |
+| DRAM address reads | 219 | 10 | Every row bit right; a few edges one cycle early |
+| Sync | 70 | 2 | The width is exact (64 cycles); the pulse is one cycle early |
+| Pixel shift register | 64 | 22 | Depends on when the attribute and bitmap are latched |
+| Border | 28 | 15 | As above |
+| EAR/MIC | 5 | 1 | Needs the buffer card's analogue tape drive |
+| Blanking | 662 | 1 | |
+| FLASH | 35 | 18 | The flash divider counts correctly; FLASH never reaches the output, as the attribute latch misses its bit |
+
+Lost: steps 328-352 (the U and V levels) are on a fanfold page that lies under another in the photograph.
+
+**What the remaining disagreements are.** Nearly all are the same thing: the video fetch is one oscillator
+cycle (35 ns) earlier in the simulation than on silicon. The column address switches, the second /RAS falls
+and sync starts one cycle early, and the tester's screen bytes are then latched at the wrong moment. These
+are the paths Ferranti tuned with deliberate delays: the six small inverters on /CAS, the four-inverter
+chain that stretches /RAS, and the Mk7's extra gates on ADSEL and /CAS (018). A unit-delay simulation can't
+place them in absolute time.
+
+**The tester model** that fits best:
+- The oscillator pin is low for the first half of each tester cycle and high for the second.
+- The tester strobes the outputs 4-20 gate delays after the oscillator rises. Results are the same anywhere in
+  that range, and later strobes do worse.
+- Gates are inertial: a pulse shorter than a gate delay is swallowed. Without this, a ripple glitch on
+  NOR(D,E) opens the IORQ' latch and the I/O contention never happens.
+- The six small inverters on /CAS each take about six gate delays.
+
+With this model, a static compare that follows a burst (keyboard T113-T116, read/write T136-T139) disagrees.
+A strobe that matches the listing straight after a burst becomes wrong once the logic settles, so these
+steps can't all fit one unit-delay model. Again, this is a matter of absolute delays.
+
+**Findings for the chip:**
+- **The test modes** are as the 1982 description (094) says. The second one clocks the line counter from
+  /RD, 2,184 pulses a frame.
+- **Memory contention** is confirmed edge by edge: the clock stops, and restarts, on a CPU clock edge, as the
+  MREQ' latch samples the bus.
+- **I/O contention** holds the clock while /IORQ is low, until counter bits D and E are both 0 (gate nor61,
+  with the IORQ' latch).
+- **Open:** in the traced netlist, nor61 has no A0 input, yet measured Spectrums contend only even ports at
+  the ULA. The listing only tests A0 low, so it can't settle this. Check the drawing around nor61 and the
+  IORQ' latch.
+
 ## 4. The Spectrum 128 ULA (7K010)
 
 - **What it is** (028, 086): a "customised CML array, video display generator" in a **48-pin** package.
@@ -380,11 +484,10 @@ improvement, the measured palette.
 
    A large but well-defined job. The photos need careful net-following across tiles, and other people
    will be doing the same with this release.
-3. **The Membrain test vectors (091, 092)** for the 6C001 list each functional test with cycle counts
-   (COUNTER TEST 229376 clocks, READ ROW/COL ADD, TEST INT, TEST CPU HALTING...). Decoding the Membrain
-   syntax would give an independent check of item 2. The listings are legible: numbered steps setting
-   pins high and low, clock bursts ("C(30000)+42"), repeats and pin groups. The header's channel
-   assignments give the pin-to-channel map needed to decode them.
+3. **The Membrain test vectors (091, 092).** Done 2026-10-16 (§3.11). The package test is decoded and
+   replayed on the netlist. It found six tracing errors and one drawing error (A2's row bit). The functional
+   tests pass. The rest disagree by one oscillator cycle on the delay-tuned fetch paths. Open: the A0 term
+   of I/O contention (nor61).
 4. **The 7K010 (022).** Its frame (228 x 311) is confirmed. Tracing its N.INT inputs would confirm the
    36 T-state interrupt that Fuse measured.
 5. **Snow.** Done, from the published rules. Simulating the traced netlist (item 2) will confirm the

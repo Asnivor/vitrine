@@ -125,7 +125,8 @@ def prepare(cache):
             for j in inside_pad:
                 if g.segs[i][0] != g.segs[j][0]:
                     adj[i].discard(j)
-    # no_join: points where wires cross (or a stray mark meets a wire) without connecting
+    # no_join: points where wires cross (or a stray mark meets a wire) without connecting; a
+    # no_join point inside a gap also stops the facing-ends rule below from bridging it
     for x, y in manual.get("no_join", []):
         near = through(x, y, 8)
         for i in near:
@@ -294,7 +295,9 @@ def build(cache):
                 gap, off = (x2 - x) * d, abs(y2 - y)
             else:
                 gap, off = (y2 - y) * d, abs(x2 - x)
-            if 0 <= gap <= FACE_GAP and off <= 6 and not blocked(x, y, x2, y2):
+            if 0 <= gap <= FACE_GAP and off <= 6 and not blocked(x, y, x2, y2) and not any(
+                    abs(nx - (x + x2) / 2) <= 8 + abs(x2 - x) / 2 and abs(ny - (y + y2) / 2) <= 8 + abs(y2 - y) / 2
+                    for nx, ny in manual.get("no_join", [])):
                 union[find(m)] = find(n)
     # manual joins: checked against the drawing where the automatic trace broke a wire
     for x0, y0, x1, y1 in manual.get("joins", []):
