@@ -14,7 +14,7 @@
 
 namespace vitrine::cores::zx {
 
-enum class MachineType { ZX16, ZX48, ZX128, ZX128Plus2, ZX128Plus2a, ZX128Plus3, Pentagon128 };
+enum class MachineType { ZX16, ZX48, ZX128, ZX128Plus2, ZX128Plus2a, ZX128Plus3, Pentagon128, Scorpion256 };
 enum class BorderType { Full, Medium, Small, None, Widescreen };
 
 class SpectrumBase;

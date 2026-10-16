@@ -455,6 +455,142 @@ public:
   }
 };
 
+// ======================================================================================
+// Scorpion ZS-256 (St Petersburg, 1991): the Pentagon's bus (no contention, the Beta 128 with
+// TR-DOS paged in at &3D00-&3DFF from the 48 BASIC ROM) with 256K of RAM and +3-style paging. Port
+// &7FFD is the 128's; port &1FFD adds:
+//   bit 0  RAM page 0 at &0000 (writable) instead of a ROM
+//   bit 1  ROM 2, the service monitor, instead of the ROM &7FFD selects
+//   bit 4  the high bit of the RAM page at &C000 (pages 8-15)
+// Both lock with &7FFD's bit 5. The image is four 16K banks: 128 editor and menu, 48 BASIC, service
+// monitor, TR-DOS. Timings and port decoding as Fuse's scorpion.c and libspectrum's timings.
+// ======================================================================================
+class Scorpion final : public SpectrumBase {
+public:
+  explicit Scorpion(const MachineConfig& c) : SpectrumBase(c) {}
+
+  void init_rom(std::span<const std::uint8_t> r) override {
+    for (std::size_t b = 0; b < 4; ++b) {
+      copy_rom(r, b, rom[b]);
+    }
+    rebuild_memory_map();
+  }
+  void hard_reset() override {
+    SpectrumBase::hard_reset();
+    clear_high();
+  }
+  void soft_reset() override {
+    SpectrumBase::soft_reset();
+    clear_high();
+  }
+
+  std::uint8_t read_bus(std::uint16_t addr) override {
+    const auto index = static_cast<std::size_t>(addr & 0x3FFF);
+    switch (addr >> 14) {
+    case 0:
+      if (trdos_paged) {
+        return rom[3][index];
+      }
+      if ((last_1ffd & 0x01) != 0) {
+        return ram[0][index];
+      }
+      return rom[(last_1ffd & 0x02) != 0 ? 2 : rom_paged == 0 ? 0 : 1][index];
+    case 1: return ram[5][index];
+    case 2: return ram[2][index];
+    default: return ram_page(page_at_c000())[index];
+    }
+  }
+  void write_bus(std::uint16_t addr, std::uint8_t v) override {
+    const auto index = static_cast<std::size_t>(addr & 0x3FFF);
+    switch (addr >> 14) {
+    case 0:
+      if (!trdos_paged && (last_1ffd & 0x01) != 0) {
+        ram[0][index] = v;
+      }
+      break;
+    case 1: ram[5][index] = v; break;
+    case 2: ram[2][index] = v; break;
+    default: ram_page(page_at_c000())[index] = v; break;
+    }
+  }
+  bool is_contended(std::uint16_t) const override { return false; }
+  bool contended_bank_paged() const override { return false; }
+  std::uint8_t fetch_screen_memory(std::uint16_t addr) override {
+    return ram[shadow_paged && !paging_disabled ? 7 : 5][addr & 0x3FFF];
+  }
+  // TR-DOS pages in at &3D00-&3DFF from the 48 BASIC ROM (as Fuse: any ROM but the 128 editor) and
+  // out again once the CPU runs from RAM.
+  void trap_trdos(std::uint16_t addr) override {
+    if (!trdos_paged) {
+      if (addr >= 0x3D00 && addr <= 0x3DFF && (last_1ffd & 0x01) == 0 && (rom_paged == 1 || (last_1ffd & 0x02) != 0)) {
+        trdos_paged = true;
+      }
+    } else if (addr >= 0x4000) {
+      trdos_paged = false;
+    }
+  }
+
+  std::uint8_t read_port(std::uint16_t port) override {
+    int result = 0xFF;
+    if (beta_ports() && disk_->read_port(port, result)) {
+      return static_cast<std::uint8_t>(result);
+    }
+    if (ay_read_port(port, result)) {
+      return static_cast<std::uint8_t>(result);
+    }
+    if ((port & 0xFF) == 0x1F) {
+      if (const auto* j = kempston()) {
+        return static_cast<std::uint8_t>(j->line());
+      }
+      input_read_ = true;
+    } else if (keyboard_.read_port(port, result)) {
+      input_read_ = true;
+      (void)tape_->read_port(port, result);
+    }
+    return static_cast<std::uint8_t>(result);  // no floating bus: an unattached port reads &FF
+  }
+
+  void write_port(std::uint16_t port, std::uint8_t value) override {
+    if (beta_ports() && disk_->write_port(port, value)) {
+      return;
+    }
+    (void)ay_write_port(port, value);
+    // +3-style decoding, as Fuse's: &7FFD is A15 = 0, A14 = 1, A1 = 0; &1FFD is A15-A13 = 0, A12 = 1, A1 = 0
+    if ((port & 0xC002) == 0x4000) {
+      last_7ffd = value;
+      if (!paging_disabled) {
+        ram_paged = value & 0x07;
+        shadow_paged = (value & 0x08) != 0;
+        rom_paged = (value & 0x10) != 0 ? 1 : 0;
+        paging_disabled = (value & 0x20) != 0;
+        rebuild_memory_map();
+      }
+    } else if ((port & 0xF002) == 0x1000) {
+      if (!paging_disabled) {
+        last_1ffd = value;
+        rebuild_memory_map();
+      }
+    }
+    if ((port & 0x0001) == 0) {
+      last_fe = value;
+      last_ula_out_byte = value;
+      ula_out(port, value);
+    }
+  }
+
+private:
+  [[nodiscard]] int page_at_c000() const { return ram_paged | ((last_1ffd & 0x10) != 0 ? 8 : 0); }
+  // The Beta 128's ports answer only while TR-DOS is paged in (as Fuse's Scorpion)
+  [[nodiscard]] bool beta_ports() const { return trdos_paged; }
+  void clear_high() {
+    last_1ffd = 0;
+    for (auto& bank : ram_high) {
+      bank.fill(0);
+    }
+    rebuild_memory_map();
+  }
+};
+
 } // namespace
 
 std::unique_ptr<SpectrumBase> make_machine(const MachineConfig& config) {
@@ -466,6 +602,7 @@ std::unique_ptr<SpectrumBase> make_machine(const MachineConfig& config) {
   case MachineType::ZX128Plus2a:
   case MachineType::ZX128Plus3: return std::make_unique<ZxPlus2a>(config);
   case MachineType::Pentagon128: return std::make_unique<Pentagon>(config);
+  case MachineType::Scorpion256: return std::make_unique<Scorpion>(config);
   }
   throw std::invalid_argument("unknown Spectrum model");
 }

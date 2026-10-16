@@ -30,7 +30,7 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   auto cycles = [this] { return cpu_.TotalExecutedCycles; };
   if (config.type == MachineType::ZX128Plus3) {
     disk_ = std::make_unique<Plus3Disk>(cycles, ula_->clock_speed, config.plus3_35_drive);
-  } else if (config.type == MachineType::Pentagon128) {
+  } else if (config.type == MachineType::Pentagon128 || config.type == MachineType::Scorpion256) {
     disk_ = std::make_unique<BetaDisk>(cycles, ula_->clock_speed, config.pentagon_525_drive);
   }
 }
@@ -166,7 +166,7 @@ void SpectrumBase::refresh_at(std::int64_t t4, std::uint8_t r) {
     page = static_cast<int>(snow_bank_for_c000());
     break;
   default:
-    return;  // the +2A/+3 and Pentagon don't snow
+    return;  // the +2A/+3, Pentagon and Scorpion don't snow
   }
   ula_->refresh_cycle(static_cast<int>(t4), r, page);
 }
@@ -237,7 +237,7 @@ bool SpectrumBase::io_cycle_contended(int t) const {
     high_407f = (last_port_addr & 0xC000) == 0x4000 || ((last_port_addr & 0xC000) == 0xC000 && contended_bank_paged());
     break;
   default:
-    // +2A/+3: the ULA contends only while MREQ is active, which it isn't during I/O. Pentagon: none.
+    // +2A/+3: the ULA contends only while MREQ is active, which it isn't during I/O. Pentagon, Scorpion: none.
     return false;
   }
   if (high_407f) {
@@ -548,7 +548,8 @@ void SpectrumBase::request_capture() {
   case MachineType::ZX16:
   case MachineType::ZX48: s.machine = Snapshot::Machine::K48; break;
   case MachineType::ZX128:
-  case MachineType::Pentagon128: s.machine = Snapshot::Machine::K128; break;
+  case MachineType::Pentagon128:
+  case MachineType::Scorpion256: s.machine = Snapshot::Machine::K128; break;  // (the Scorpion's pages 8-15 are left out)
   case MachineType::ZX128Plus2: s.machine = Snapshot::Machine::Plus2; break;
   case MachineType::ZX128Plus2a: s.machine = Snapshot::Machine::Plus2a; break;
   case MachineType::ZX128Plus3: s.machine = Snapshot::Machine::Plus3; break;
@@ -819,6 +820,11 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
     ar.sync("last_ula_out_byte", last_ula_out_byte);
     for (std::size_t i = 0; i < ram.size(); ++i) {
       ar.sync_array("RAM" + std::to_string(i), std::span(ram[i]));
+    }
+    if (config_.type == MachineType::Scorpion256) {  // only the Scorpion's states carry its upper 128K
+      for (std::size_t i = 0; i < ram_high.size(); ++i) {
+        ar.sync_array("RAM" + std::to_string(i + 8), std::span(ram_high[i]));
+      }
     }
     ar.sync("rom_paged", rom_paged);
     ar.sync("trdos_paged", trdos_paged);

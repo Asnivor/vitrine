@@ -237,6 +237,11 @@ public:
   // ---- state shared with the models (ZXHawk's fields) ----
   std::array<std::array<std::uint8_t, 0x4000>, 4> rom{};
   std::array<std::array<std::uint8_t, 0x4000>, 8> ram{};
+  std::array<std::array<std::uint8_t, 0x4000>, 8> ram_high{};  // the Scorpion's pages 8-15 (port &1FFD bit 4)
+  // RAM page n: 0-7 as the 128's, 8-15 the Scorpion's upper 128K
+  [[nodiscard]] std::array<std::uint8_t, 0x4000>& ram_page(int n) {
+    return n < 8 ? ram[static_cast<std::size_t>(n)] : ram_high[static_cast<std::size_t>(n - 8)];
+  }
   bool shadow_paged = false;    // SHADOWPaged: the screen comes from bank 7
   bool trdos_paged = false;     // TRDOSPaged (Pentagon)
   int ram_paged = 0;            // RAMPaged: the bank at &C000
@@ -364,6 +369,11 @@ inline void CpuLink::OnInstructionEnd() {
 }
 inline void CpuLink::OnExecFetch(std::uint16_t a) {
   m->exec_fetch_ = true;  // (the fetch that follows is an instruction's first M1; see on_opcode_fetch)
+  // The Scorpion's M1 cycles start on even T-states (Fuse's EVEN_M1): one that would start on an odd one
+  // waits a T-state. This is T3 of the M1, which has T1's parity.
+  if (m->type() == MachineType::Scorpion256 && (m->current_frame_cycle() & 1) != 0) [[unlikely]] {
+    m->cpu_.TotalExecutedCycles += 1;
+  }
   // loader acceleration: the edge loop's RET done (PC moves on; the fetch is from there)
   if (m->accel_pending_) [[unlikely]] {
     m->apply_accel();
@@ -380,7 +390,7 @@ inline void CpuLink::OnExecFetch(std::uint16_t a) {
   if (m->capture_pending_ && (a >= 0x4000 || m->capture_anywhere_)) [[unlikely]] {
     m->capture_now(a);
   }
-  if (m->type() == MachineType::Pentagon128) {
+  if (m->type() == MachineType::Pentagon128 || m->type() == MachineType::Scorpion256) {
     m->trap_trdos(a);
   }
 }

@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-10-16 14:22 +0100**
+**Last updated: 2026-10-16 16:56 +0100**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -14,6 +14,34 @@ hash filled in, a correction) keeps its own timestamp and gets an "Amended <time
 also look for amendments newer than your mark.
 
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
+
+---
+
+## 2026-10-16 16:56 +0100: WD1793: Write Track with no data never ends
+
+**AIHawk:** `src/BizHawk.Emulation.Cores/Floppy/Controllers/Wd1793Fdc.cs` (`StartWriteTrack`,
+`Clock`). Write Track raises DRQ and waits in `State.WriteTransfer` for the host's first byte, with
+no time limit. A host that never writes one waits for INTRQ forever.
+
+**Hardware:** the WD179x datasheet (Write Track): after DRQ is raised, if the data register has not
+been loaded by the time the index pulse is encountered, the command ends there, Not Busy, with Lost
+Data (status bit 2) set and INTRQ raised. Nothing is written.
+
+**How it shows:** the Scorpion ZS-256's TR-DOS 5.03 issues &FC (a Write Track) on RUN with a disk
+in: B still holds the RUN token &F7 when it builds a command. It then waits for INTRQ and hangs.
+Under the datasheet's rule it gets Lost Data a revolution later and carries on to the A> prompt, as
+on the machine. The Pentagon's TR-DOS doesn't take that path, so AIHawk's Pentagon isn't affected.
+
+**Vitrine:** `src/devices/storage/floppy/controllers/wd1793/wd1793.cpp`. `start_write_track` sets a
+timer of one revolution (`cpu_hz_ / 5`, 300 rpm). In `clock()`, `State::WriteTransfer` ends a
+Write Track whose buffer is still empty when the timer runs out, with `ST2_LOSTDATA` and INTRQ.
+A Write Track that has had its first byte goes on as before.
+
+**Evidence:** the new test "WD1793: Write Track with no data ends at the index pulse with Lost Data"
+(`src/devices/storage/floppy/tests/wd1793_tests.cpp`) checks INTRQ, Lost Data, the timing (between a
+half and one revolution) and an untouched track.
+
+**Vitrine commit:** (pending)
 
 ---
 

@@ -39,7 +39,7 @@ struct ModelInfo {
   const char* firmware;
 };
 
-constexpr std::array<ModelInfo, 7> kModels{{
+constexpr std::array<ModelInfo, 8> kModels{{
     {"ZXSpectrum16", "ZX Spectrum 16K", MachineType::ZX16, "zx.rom48"},
     {"ZXSpectrum48", "ZX Spectrum 48K / 48K+", MachineType::ZX48, "zx.rom48"},
     {"ZXSpectrum128", "ZX Spectrum 128", MachineType::ZX128, "zx.rom128"},
@@ -47,7 +47,11 @@ constexpr std::array<ModelInfo, 7> kModels{{
     {"ZXSpectrum128Plus2a", "ZX Spectrum +2A", MachineType::ZX128Plus2a, "zx.romplus2a"},
     {"ZXSpectrum128Plus3", "ZX Spectrum +3", MachineType::ZX128Plus3, "zx.romplus2a"},
     {"Pentagon128", "Pentagon 128", MachineType::Pentagon128, "zx.rompentagon"},
+    {"Scorpion256", "Scorpion ZS-256", MachineType::Scorpion256, "zx.romscorpion"},
 }};
+
+// The models with a Beta 128 disk interface and TR-DOS.
+constexpr bool is_beta(MachineType t) { return t == MachineType::Pentagon128 || t == MachineType::Scorpion256; }
 
 const ModelInfo& model_info(const std::string& value) {
   for (const auto& m : kModels) {
@@ -98,8 +102,10 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("joystick3", "Joystick 3", "The joystick on P3's controls.", "SinclairRIGHT", joystick_options());
     s.add_bool("auto_load_tape", "Auto-load/stop tape",
                "Start the tape when the machine is seen loading, and stop it when it stops.", true);
-    s.add_enum("pentagon_drive", "Pentagon disk drive",
-               "The Beta 128 drive on the Pentagon. Both spin at 300 rpm; this changes spin-up and stepping.", "Drive35Inch",
+    s.add_enum("pentagon_drive", "Beta 128 disk drive",
+               "The Beta 128 drive on the Pentagon and the Scorpion. Both spin at 300 rpm; this changes spin-up and "
+               "stepping.",
+               "Drive35Inch",
                {{"Drive35Inch", "3.5\""}, {"Drive525Inch", "5.25\""}});
     s.add_enum("plus3_drive", "+3 disk drive",
                "The +3's drive A: its own 3\" drive (one side, 40 tracks), or the common 3.5\" fitting (two sides, "
@@ -274,11 +280,11 @@ public:
     resolve_controls();
     put_settings(params.settings);
     machine_->hard_reset();
-    has_disk_ = model.type == MachineType::ZX128Plus3 || model.type == MachineType::Pentagon128;
+    has_disk_ = model.type == MachineType::ZX128Plus3 || is_beta(model.type);
     media_slots_.push_back({"tape", "Tape", {"tzx", "tap", "pzx", "csw", "wav", "cdt"}});
     if (model.type == MachineType::ZX128Plus3) {
       media_slots_.push_back({"disk", "Disk", {"dsk", "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr"}});
-    } else if (model.type == MachineType::Pentagon128) {
+    } else if (is_beta(model.type)) {
       media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr"}});
     }
     media_slots_.push_back({"snapshot", "Snapshot", {"sna", "z80", "szx"}, false});
@@ -486,6 +492,9 @@ private:
           add("ROM - 48K BASIC", m.rom[1], false);
           if (m.type() == MachineType::Pentagon128) {
             add("ROM - TR-DOS", m.rom[2], false);
+          } else if (m.type() == MachineType::Scorpion256) {
+            add("ROM - Service Monitor", m.rom[2], false);
+            add("ROM - TR-DOS", m.rom[3], false);
           }
         }
         add("RAM - BANK 5 (Screen)", m.ram[5]);
@@ -496,6 +505,11 @@ private:
         add("RAM - BANK 4", m.ram[4]);
         add("RAM - BANK 6", m.ram[6]);
         add("RAM - BANK 7 (Shadow Screen)", m.ram[7]);
+        if (m.type() == MachineType::Scorpion256) {
+          for (int b = 8; b < 16; ++b) {
+            add("RAM - BANK " + std::to_string(b), m.ram_page(b));
+          }
+        }
         break;
       }
       }
@@ -588,15 +602,15 @@ private:
       return first;
     }
     const bool trdos = devices::is_trd(image) || devices::is_scl(image);
-    if (trdos && machine_->type() != MachineType::Pentagon128) {
-      throw std::runtime_error("this is a TR-DOS disk: choose the Pentagon 128 model");
+    if (trdos && !is_beta(machine_->type())) {
+      throw std::runtime_error("this is a TR-DOS disk: choose the Pentagon 128 or Scorpion ZS-256 model");
     }
-    if (!trdos && machine_->type() == MachineType::Pentagon128 && devices::is_cpc_dsk(image)) {
+    if (!trdos && is_beta(machine_->type()) && devices::is_cpc_dsk(image)) {
       throw std::runtime_error("this is a +3 disk: choose the ZX Spectrum +3 model");
     }
     devices::FluxDisk flux;
     try {
-      const auto geometry = machine_->type() == MachineType::Pentagon128 ? devices::DiskGeometry::trdos() : devices::DiskGeometry::plus3();
+      const auto geometry = is_beta(machine_->type()) ? devices::DiskGeometry::trdos() : devices::DiskGeometry::plus3();
       flux = devices::load_disk_image(image, &geometry);
     } catch (const devices::DiskFormatError& e) {
       throw std::runtime_error(e.what());
@@ -857,7 +871,7 @@ private:
     case MachineType::ZX128Plus2: return zx::KeyboardModel::Plus2;
     case MachineType::ZX128Plus2a:
     case MachineType::ZX128Plus3: return zx::KeyboardModel::Plus3;
-    default: return zx::KeyboardModel::Rubber48;  // 16K, 48K, and the Pentagon
+    default: return zx::KeyboardModel::Rubber48;  // 16K, 48K, the Pentagon and the Scorpion
     }
   }
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return zx::keyboard_rows(keyboard()); }
@@ -865,7 +879,7 @@ private:
 
   // ---- DriveActivity ----
 
-  // The +3's 3" drive, or the Pentagon's 3.5" (5.25" set aside: it has no samples of its own).
+  // The +3's 3" drive, or the Pentagon's or Scorpion's 3.5" (5.25" set aside: it has no samples of its own).
   [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
     if (!has_disk_) {
       return {};
@@ -1642,7 +1656,7 @@ public:
                                 "ZX Spectrum",
                                 "ZX Spectrum",
                                 "Asnivor, Alyosha (BizHawk); Vitrine contributors",
-                                "Sinclair ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, and the Pentagon 128.",
+                                "Sinclair ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion ZS-256.",
                                 "Sinclair"};
     return kInfo;
   }
@@ -1659,6 +1673,9 @@ public:
          {{"a584272f21dc82c14b7d4f1ed440e23a976e71f0", 32768, "Pentagon 128 ROM", KnownDump::Status::Ideal}}},
         {"zx.romtrdos", "TR-DOS ROM (for the Pentagon model)", false,
          {{"282eb7bc819aad2a12fd954e76f7838a4e1a7929", 16384, "TR-DOS ROM", KnownDump::Status::Ideal}}},
+        // four 16K banks: 128 editor and menu, 48 BASIC, service monitor, TR-DOS 5.03 (CRC32 99F57CE1)
+        {"zx.romscorpion", "Scorpion ZS-256 ROM v2.94 (for the Scorpion model)", false,
+         {{"083bb57ad52cc871b92d3e1794fd9790872c3584", 65536, "Scorpion ZS-256 ROM v2.94", KnownDump::Status::Ideal}}},
     };
     return kFirmware;
   }

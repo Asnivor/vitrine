@@ -1,6 +1,6 @@
 # Vitrine: implementation plan
 
-**Status:** v1.3 (2026-10-14). **Phases 0-7 are complete** on Windows and Linux, and the **ZX Spectrum core** is ported (16K, 48K, 128K, +2, +2A, +3, Pentagon 128; `src/cores/zxspectrum/`). Phase 7 means: the Z80 passes FUSE and Patrik Rak's z80test suite, plus sound, tape and floppy (`src/devices/`). The firmware manager is in, with its launcher page and CLI. Phases 8 (debug tools) and 9 (packaging and CI) are in progress. What the Spectrum has beyond the port is listed under "Progress" in section 16. Next: the queued items in section 16; later, the CPC, when CPCHawk settles.
+**Status:** v1.3 (2026-10-14). **Phases 0-7 are complete** on Windows and Linux, and the **ZX Spectrum core** is ported (16K, 48K, 128K, +2, +2A, +3, Pentagon 128, and the Scorpion ZS-256, which BizHawk lacks; `src/cores/zxspectrum/`). Phase 7 means: the Z80 passes FUSE and Patrik Rak's z80test suite, plus sound, tape and floppy (`src/devices/`). The firmware manager is in, with its launcher page and CLI. Phases 8 (debug tools) and 9 (packaging and CI) are in progress. What the Spectrum has beyond the port is listed under "Progress" in section 16. Next: the queued items in section 16; later, the CPC, when CPCHawk settles.
 **Scope:** The base application, plus everything a ported core needs. The ZX Spectrum and Amstrad CPC
 cores are *not* ported in this plan. They are still being brought to readiness in AIHawk. This plan
 gets Vitrine ready to receive them.
@@ -835,6 +835,10 @@ come after, once AIHawk's ZX and CPC are ready.
     - the snapshot route, with live capture or capture as the tape loads;
     - the loading screen from the tape;
     - multi-loads that load through the ROM.
+  - **The Scorpion ZS-256** (2026-10-16), a 256K clone with TR-DOS, built on the Pentagon's Beta 128
+    disk and modelled after Fuse: 48K frame timing, no contention, M1 on even T-states, port &1FFD
+    (upper 128K, RAM at &0000, the service-monitor ROM), and its 64K ROM v2.94 (not
+    distributable: `zx.romscorpion`, kept in `tests/data/local/firmware`).
   - **RZX** recording and playback, following Fuse's rules, with take-over (docs/rzx.md).
   - **ULAplus** (docs/ulaplus.md): the 64-colour palette, a sync setting.
   - **Box art and media scans** from ZXInfo; an on-screen keyboard per model, with zoom.

@@ -15,5 +15,6 @@ and each derivative keeps the original's licence.
 | `zxspectrum/ZXSpectrum128Plus2.png` | [Spectrum 128-2 (retouched).jpg](https://commons.wikimedia.org/wiki/File:Spectrum_128-2_(retouched).jpg) | Doppelgangland | Public domain |
 | `zxspectrum/ZXSpectrum128Plus2a.png` | [Sinclair ZX Spectrum +2 (black) (RetroMadrid 2018).jpg](https://commons.wikimedia.org/wiki/File:Sinclair_ZX_Spectrum_%2B2_(black)_(RetroMadrid_2018).jpg). The black case of the +2A | AUIC (Asociación de Usuarios de Informática Clásica) | Public domain |
 | `zxspectrum/ZXSpectrum128Plus3.png` | [ZX Spectrum Plus3.jpeg](https://commons.wikimedia.org/wiki/File:ZX_Spectrum_Plus3.jpeg) | Frode Tennebø | Public domain |
+| `zxspectrum/Scorpion256.png` | [Плата компютера Scorpion ZS-256 Turbo.jpg](https://commons.wikimedia.org/wiki/File:%D0%9F%D0%BB%D0%B0%D1%82%D0%B0_%D0%BA%D0%BE%D0%BC%D0%BF%D1%8E%D1%82%D0%B5%D1%80%D0%B0_Scorpion_ZS-256_Turbo.jpg). The board: a Scorpion came as one, fitted in a case of the buyer's choice | Vinxru | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 
 The Pentagon 128 has no picture: Commons has no freely licensed photograph of one.

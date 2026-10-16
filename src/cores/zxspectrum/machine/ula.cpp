@@ -102,6 +102,23 @@ Ula::Ula(SpectrumBase& machine, MachineType type, BorderType border) : machine_(
     border_4t = false;
     border_4t_stage = 1;
     break;
+  case MachineType::Scorpion256:
+    // The 48K's frame (224 T-states a line, 312 lines; the first pixel 14336 T-states after the
+    // interrupt, as Fuse has it) at 3.5 MHz, with the 128's 36-T-state interrupt. No ULA: discrete
+    // logic, like the Pentagon's, so no contention and the border changes at any T-state.
+    interrupt_start_time = 3;
+    interrupt_length = 36;
+    render_table_offset = 56;
+    contention_offset = 6;
+    floating_bus_offset = 1;
+    clock_speed = 3'500'000;
+    frame_cycle_length = 69888;
+    scanline_time = 224;
+    first_paper_line = 64;
+    first_paper_tstate = 64;
+    border_4t = false;
+    border_4t_stage = 0;
+    break;
   }
   border_left_time = 24;
   border_right_time = 24;
@@ -211,7 +228,8 @@ void Ula::create_contention() {
   case MachineType::ZX128Plus2: pattern = {6, 5, 4, 3, 2, 1, 0, 0}; break;
   case MachineType::ZX128Plus2a:
   case MachineType::ZX128Plus3: pattern = {1, 0, 7, 6, 5, 4, 3, 2}; break;
-  case MachineType::Pentagon128: break;  // none
+  case MachineType::Pentagon128:
+  case MachineType::Scorpion256: break;  // none
   }
   for (int t = 0; t < frame_cycle_length; ++t) {
     int shifted = t + render_table_offset + contention_offset;
@@ -235,7 +253,8 @@ void Ula::create_contention() {
 }
 
 int Ula::fetch_phase(int t) const {
-  if (type_ == MachineType::Pentagon128 || type_ == MachineType::ZX128Plus2a || type_ == MachineType::ZX128Plus3) {
+  if (type_ == MachineType::Pentagon128 || type_ == MachineType::Scorpion256 || type_ == MachineType::ZX128Plus2a ||
+      type_ == MachineType::ZX128Plus3) {
     return -1;
   }
   int shifted = (t + render_table_offset + contention_offset) % frame_cycle_length;
@@ -529,7 +548,8 @@ void Ula::read_floating_bus(int tstate, int& result, std::uint16_t port) const {
     }
     break;
   }
-  case MachineType::Pentagon128: break;  // ZXHawk gives none: the port reads &FF
+  case MachineType::Pentagon128:
+  case MachineType::Scorpion256: break;  // ZXHawk gives none: the port reads &FF
   }
 }
 
