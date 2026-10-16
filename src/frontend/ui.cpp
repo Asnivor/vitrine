@@ -29,6 +29,7 @@ struct ModelRow {
   Rml::String value;
   Rml::String label;
   bool last = false;
+  Rml::String image;  // ui/models/<core>/<value>.png as an absolute path, or empty
 };
 
 struct FwRow {
@@ -136,6 +137,7 @@ struct Ui::Impl {
   Rml::String choosing_name;
   Rml::DataModelHandle launcher_model;
   Rml::String logo;  // the launcher's icon (ui/vitrine-icon.png), as an absolute path
+  std::filesystem::path ui_dir;
   Rml::String version = std::string(version::kString) + (*version::kBuild != '\0' ? std::string("  ·  ") + version::kBuild : "");
   Rml::String running_system;
   Rml::String running_name;
@@ -261,6 +263,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.cards.push_back({"amstradcpc", "Amstrad", "Amstrad CPC", "464, 664, 6128 and the Plus range.", false});
 
   s.logo = rml_image_path(ui_dir / "vitrine-icon.png");
+  s.ui_dir = ui_dir;
   if (auto ctor = s.context->CreateDataModel("launcher")) {
     if (auto card = ctor.RegisterStruct<CoreCard>()) {
       card.RegisterMember("id", &CoreCard::id);
@@ -277,6 +280,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       row.RegisterMember("value", &ModelRow::value);
       row.RegisterMember("label", &ModelRow::label);
       row.RegisterMember("last", &ModelRow::last);
+      row.RegisterMember("image", &ModelRow::image);
     }
     ctor.RegisterArray<std::vector<ModelRow>>();
     ctor.Bind("models", &s.models);
@@ -1152,7 +1156,11 @@ void Ui::show_models(const std::string& core_id, const std::string& system, cons
   auto& s = *impl_;
   s.models.clear();
   for (const auto& m : models) {
-    s.models.push_back({m.value, m.label, m.value == last});
+    // a picture of the model, if ui/models/<core>/<value>.png exists (ui/models/README.md)
+    const auto picture = s.ui_dir / "models" / core_id / (m.value + ".png");
+    std::error_code ec;
+    s.models.push_back({m.value, m.label, m.value == last,
+                        std::filesystem::is_regular_file(picture, ec) ? rml_image_path(picture) : Rml::String()});
   }
   s.choosing_core = core_id;
   s.choosing_system = system;

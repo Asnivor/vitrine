@@ -141,6 +141,41 @@ body {
 .model:hover .hint { color: #e8ecf3; }
 .model.back { margin-top: 12dp; color: #8b95a7; }
 .models.firmware { width: 560dp; margin-left: -280dp; }
+
+/* the model picker: a tile per model, four to a row, with its picture (ui/models/) when there is one */
+.models.pick { width: 900dp; margin-left: -450dp; }
+.model-grid { display: block; margin-top: 6dp; text-align: center; }
+.model-tile {
+  position: relative;
+  display: inline-block;
+  width: 200dp;
+  margin: 5dp;
+  padding: 10dp 10dp 9dp 10dp;
+  box-sizing: border-box;
+  border: 1dp #222a3b;
+  border-radius: 12dp;
+  background-color: #10151f;
+  text-align: center;
+  cursor: pointer;
+  tab-index: auto;
+  vertical-align: top;
+}
+.model-tile:hover, .model-tile:focus { background-color: #1d2740; border-color: #5b8cff; }
+.model-tile.last { border-color: #5b8cff; }
+.model-picture { display: block; height: 96dp; line-height: 96dp; }
+.model-picture img { max-width: 180dp; max-height: 96dp; vertical-align: middle; }
+.model-name { display: block; margin-top: 6dp; font-size: 14dp; color: #e8ecf3; }
+/* "last used": a badge in the tile's corner, so every tile is the same height */
+.model-hint {
+  position: absolute;
+  top: 7dp;
+  right: 8dp;
+  padding: 1dp 7dp;
+  border-radius: 8dp;
+  background-color: #5b8cff;
+  font-size: 10dp;
+  color: #ffffff;
+}
 .fw-note { font-size: 12dp; color: #8b95a7; margin-bottom: 10dp; }
 .fw-row { display: block; padding: 7dp 4dp; border-bottom: 1dp #222a3b; }
 .fw-name { font-size: 13dp; color: #e8ecf3; }
