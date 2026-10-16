@@ -41,7 +41,7 @@ Smith's analysis. R is the refresh address: the value before this M1 steps it.
 - **Setting:** a display setting, `ula_snow`, on by default.
 - **Test:** "ULA snow: I in contended memory corrupts the picture on the 48K and 128K only", in `src/cores/zxspectrum/tests/snow_tests.cpp`.
 
-**Vitrine commit:** (to be filled in once pushed).
+**Vitrine commit:** `a130ec4` (ZXSpectrum: ULA snow).
 
 ## 2026-10-15 22:07 +0100: ZX Spectrum: an Issue 2 board reads MIC back on the EAR bit
 
