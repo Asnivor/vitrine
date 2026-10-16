@@ -141,15 +141,21 @@ gate it describes: **INHIBIT Ø STOP**, fed by two flip-flops, **MREQ'** and **I
 - **I/O:** in the 5C102 test (094), taking /IORQ low with the clock stopped keeps it stopped until D and
   E are both 0. The 128's change request (034) describes the same "inhibit clock stopping gate" built from
   D and E.
-- **No A0 term in the drawing.** The I/O hold gate (nor61) takes /IORQ, the display window, the IORQ' latch,
-  the CPU clock and NOR(D,E), and nothing else. A0 goes only to the port decodes: nor70 clocks the border
-  and MIC latches on OUT, and nor248 puts the keyboard and EAR on the data bus on IN. So, per the drawing,
-  every I/O cycle (odd ports too) stalls at the ULA in the same way. This was checked by eye on the scan
-  (2026-10-16), not only in the netlist.
-- **This contradicts the measured rule** that Vitrine (as Fuse and ZXHawk) uses: odd ports with a high byte
-  outside &40-&7F are uncontended. The Membrain listing only tests with A0 low (§3.11), and the drawing has
-  been wrong at least once (A2's row bit, §3.11). Vitrine keeps the measured rule. Settling it needs a
-  port-timing test on a real 48K with a 6C001.
+- **No A0 term in the chip; the board adds it.** The I/O hold gate (nor61) takes /IORQ, the display window,
+  the IORQ' latch, the CPU clock and NOR(D,E), and nothing else. A0 goes only to the port decodes: nor70
+  clocks the border and MIC latches on OUT, and nor248 puts the keyboard and EAR on the data bus on IN. This
+  was checked by eye on the scan (2026-10-16), not only in the netlist.
+- **TR6 does the A0 gating.** The Issue 3 schematic (074) has TR6, a ZTX313 emitter follower: collector to
+  +5 V, emitter to the ULA's /IORQ pin (33) at the ULA end of R27 (470R, in series from the CPU's /IORQ). A
+  forum source puts its base on the Z80's A0 (pin 30); the sheet shows the base wire running to the CPU
+  side. With A0 high, TR6 holds the ULA's /IORQ high, so the ULA never sees an odd-port cycle: no I/O
+  contention and no port decode. This is the "spider" mod, which fixed the 5C112's over-contention, made
+  part of the board because the ULA had no pin to spare (spectrumforeveryone.com, "ZX Spectrum ULA Types").
+- **So the measured rule is right for Issue 3 and later boards**, and for Issue 2 boards with the spider mod:
+  only even ports are contended at the ULA. Fuse (`spec48_port_from_ula`: every even port), ZXHawk and
+  Vitrine all do this. MAME doesn't emulate contended I/O at all.
+- **An Issue 2 board without the mod** would contend every I/O cycle at the ULA, odd ports too. Vitrine's
+  Issue 2 setting (`board_issue`) doesn't model that (yet).
 
 ### 3.5 Memory decoding and refresh
 
@@ -397,8 +403,8 @@ steps can't all fit one unit-delay model. Again, this is a matter of absolute de
   MREQ' latch samples the bus.
 - **I/O contention** holds the clock while /IORQ is low, until counter bits D and E are both 0 (gate nor61,
   with the IORQ' latch).
-- **No A0 term:** the drawing, checked by eye, has no A0 input to nor61 or the IORQ' latch, unlike the
-  measured even-ports-only rule. The listing only tests A0 low. See §3.4.
+- **No A0 term in the chip:** nor61 and the IORQ' latch have no A0 input. The board adds it: TR6 holds the
+  ULA's /IORQ high when A0 is high (§3.4).
 
 ## 4. The Spectrum 128 ULA (7K010)
 
@@ -491,8 +497,8 @@ improvement, the measured palette.
    will be doing the same with this release.
 3. **The Membrain test vectors (091, 092).** Done 2026-10-16 (§3.11). The package test is decoded and
    replayed on the netlist. It found six tracing errors and one drawing error (A2's row bit). The functional
-   tests pass. The rest disagree by one oscillator cycle on the delay-tuned fetch paths. The drawing has no
-   A0 term in I/O contention, against measured machines (§3.4): only a real 48K can settle it.
+   tests pass. The rest disagree by one oscillator cycle on the delay-tuned fetch paths. The chip has no A0
+   term in I/O contention: on Issue 3 boards, TR6 supplies it (§3.4).
 4. **The 7K010 (022).** Its frame (228 x 311) is confirmed. Tracing its N.INT inputs would confirm the
    36 T-state interrupt that Fuse measured.
 5. **Snow.** Done, from the published rules. Simulating the traced netlist (item 2) will confirm the
