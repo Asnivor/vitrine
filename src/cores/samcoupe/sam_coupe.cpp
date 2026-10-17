@@ -1,0 +1,1320 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The SAM Coupé, Vitrine's own. References (read, not ported): the SAM Coupé Technical Manual v3.0;
+// SimCoupe (GPL-2.0-or-later) for the timing model, contention tables and raster mapping; the MiSTer
+// core (GPL-2.0-or-later) for the mode 3 colour index; MAME (GPL-2.0+) for the ports. See
+// docs/samcoupe.md.
+
+#include "cores/samcoupe/sam_coupe.h"
+
+#include "cores/samcoupe/keyboard.h"
+#include "common/hash.h"
+#include "devices/cpu/z80/z80.h"
+#include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/sound/saa1099/saa1099.h"
+#include "devices/sound/synth/band_limited_synth.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
+#include "devices/storage/floppy/drives/floppy_drive.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/sam/sam_formats.h"
+#include "devices/storage/tape/deck/tape_deck.h"
+#include "devices/storage/tape/formats/tape_formats.h"
+#include "emu/media_queue.h"
+
+#include <algorithm>
+#include <array>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace vitrine::cores {
+
+namespace {
+
+using namespace vitrine::emu;
+
+// ---- timing (SimCoupe's SAM.h; the manual) ----
+constexpr int kCpuHz = 6'000'000;
+constexpr int kSaaHz = 8'000'000;
+constexpr int kLineCycles = 384;    // 48 cells of 8 T-states
+constexpr int kLines = 312;
+constexpr int kFrameCycles = kLineCycles * kLines;  // 119,808: about 50.08 Hz
+constexpr int kTopBorder = 68;      // lines before the screen's first
+constexpr int kScreenLines = 192;
+constexpr int kSideCells = 8;       // border cells either side of the 32 screen cells
+constexpr int kRasterOffset = kSideCells * 8;  // the raster runs 64 T behind the frame
+constexpr int kIntActive = 128;     // T-states an interrupt is held
+constexpr int kAsicStartup = 291'675;  // the ASIC holds the CPU this long after power-on
+
+// ---- the visible picture: 4 border cells each side, 48 border lines above and below ----
+constexpr int kViewLeftCell = 4, kViewCells = 40;
+constexpr int kViewTop = kTopBorder - 48, kViewLines = kScreenLines + 96;
+constexpr int kWidth = kViewCells * 16;  // 640: a mode 3 pixel each
+constexpr int kHeight = kViewLines;      // 288
+
+// ---- ports ----
+constexpr std::uint8_t kStatusLine = 0x01, kStatusFrame = 0x08, kStatusMask = 0x1F;
+constexpr std::uint8_t kLmprPage = 0x1F, kLmprRam0 = 0x20, kLmprRom1 = 0x40, kLmprWprot = 0x80;
+constexpr std::uint8_t kHmprPage = 0x1F, kHmprMd3 = 0x60, kHmprExternal = 0x80;
+constexpr std::uint8_t kVmprPage = 0x1F, kVmprMode = 0x60;
+constexpr std::uint8_t kBorderBeep = 0x10, kBorderSoff = 0x80;
+
+constexpr std::size_t kPage = 0x4000;
+
+enum class Model : int { Coupe256, Coupe512, Elite };
+
+// The 128 colours: G1 R1 B1 I G0 R0 B0, each primary 3-bit with the half-bright bit as its LSB.
+std::array<std::uint32_t, 128> make_palette() {
+  std::array<std::uint32_t, 128> p{};
+  for (std::size_t i = 0; i < p.size(); ++i) {
+    const auto level = [&](unsigned hi, unsigned lo) {
+      const unsigned v = ((i >> hi & 1) << 2) | ((i >> lo & 1) << 1) | (i >> 3 & 1);
+      return v * 255 / 7;
+    };
+    const auto r = level(5, 1), g = level(6, 2), b = level(4, 0);
+    p[i] = 0xFF000000u | (r << 16) | (g << 8) | b;
+  }
+  return p;
+}
+
+const SettingsSchema& sync_schema_instance() {
+  static const SettingsSchema schema = [] {
+    SettingsSchema s;
+    s.add_enum("machine", "Model", "The SAM model.", "Coupe512",
+               {{"Coupe256", "SAM Coupé (256K)"}, {"Coupe512", "SAM Coupé (512K)"}, {"Elite", "SAM Élite (512K)"}});
+    s.add_int("external_mb", "External memory",
+              "Megabytes of external memory (1 MB packs on the expansion connector). MasterDOS, MasterBASIC and "
+              "a few programs use it.",
+              0, 0, 4);
+    const std::vector<SettingOption> joysticks = {
+        {"SAM1", "SAM joystick 1 (keys 6-0)"},
+        {"SAM2", "SAM joystick 2 (keys 1-5)"},
+        {"Kempston", "Kempston interface (port &1F)"},
+        {"None", "None"}};
+    s.add_enum("joystick1", "Joystick 1",
+               "What controller 1 is plugged into. The SAM's own port reads as keys 6-0 (two joysticks share it "
+               "through a splitter, the second as 1-5); a Kempston interface is an add-on for Spectrum games.",
+               "SAM1", joysticks);
+    s.add_enum("joystick2", "Joystick 2", "What controller 2 is plugged into.", "SAM2", joysticks);
+    s.add_bool("auto_tape", "Auto-load/stop tape",
+               "Start the tape when the machine's loader starts reading it, and stop it when the loader stops.", true);
+    s.add_bool("mouse", "MGT mouse",
+               "The MGT mouse in its port: read through the keyboard's ninth row at &FFFE, as SAM's own pointer "
+               "(the ROM's) and programs such as Flash! and the MasterDOS file manager use it.",
+               false);
+    return s;
+  }();
+  return schema;
+}
+
+const SettingsSchema& settings_schema_instance() {
+  static const SettingsSchema schema = [] {
+    SettingsSchema s;
+    s.add_int("saa_volume", "SAA volume", "The SAA 1099's volume.", 75, 0, 100);
+    s.add_int("beeper_volume", "Beeper volume", "The beeper's volume.", 50, 0, 100);
+    for (int ch = 0; ch < 6; ++ch) {
+      const auto n = std::to_string(ch);
+      s.add_int("gain_" + n, "Channel " + n + " level", "SAA channel " + n + "'s level in the mix, in percent.", 100, 0, 200);
+      s.add_bool("mute_" + n, "Mute channel " + n, "Silence SAA channel " + n + ".", false);
+    }
+    return s;
+  }();
+  return schema;
+}
+
+// The keyboard's nine rows (the manual's K1-K8 lines, and the ninth on port &FFFE), bit 0 first.
+// Rows 0-7 are selected by A8-A15 low; bits 0-4 read at &FE, bits 5-7 at STATUS (&F9).
+constexpr std::array<std::array<const char*, 8>, 9> kKeys = {{
+    {"Key Shift", "Key Z", "Key X", "Key C", "Key V", "Key F1", "Key F2", "Key F3"},
+    {"Key A", "Key S", "Key D", "Key F", "Key G", "Key F4", "Key F5", "Key F6"},
+    {"Key Q", "Key W", "Key E", "Key R", "Key T", "Key F7", "Key F8", "Key F9"},
+    {"Key 1", "Key 2", "Key 3", "Key 4", "Key 5", "Key Escape", "Key Tab", "Key Caps"},
+    {"Key 0", "Key 9", "Key 8", "Key 7", "Key 6", "Key Minus", "Key Plus", "Key Delete"},
+    {"Key P", "Key O", "Key I", "Key U", "Key Y", "Key Equals", "Key Quote", "Key F0"},
+    {"Key Return", "Key L", "Key K", "Key J", "Key H", "Key Semicolon", "Key Colon", "Key Edit"},
+    {"Key Space", "Key Symbol", "Key M", "Key N", "Key B", "Key Comma", "Key Period", "Key Inv"},
+    {"Key Cntrl", "Key Up", "Key Down", "Key Left", "Key Right", nullptr, nullptr, nullptr},
+}};
+
+// The joystick port is wired into the keyboard matrix as the Spectrum's Sinclair Interface 2 is:
+// SAM joystick 1 is keys 6-0 (row 4: fire 0, up 9, down 8, right 7, left 6), SAM joystick 2 keys
+// 1-5 (row 3: left 1, right 2, down 3, up 4, fire 5). A Kempston interface reads 000FUDLR at &1F.
+enum class Joystick : int { Sam1, Sam2, Kempston, None };
+constexpr const char* kStick[] = {"Up", "Down", "Left", "Right", "Button"};
+
+Joystick joystick_of(const std::string& v) {
+  return v == "SAM1" ? Joystick::Sam1 : v == "SAM2" ? Joystick::Sam2 : v == "Kempston" ? Joystick::Kempston : Joystick::None;
+}
+
+class SamCoupe;
+
+struct Link {
+  SamCoupe* m;
+  std::uint8_t FetchMemory(std::uint16_t a);
+  std::uint8_t ReadMemory(std::uint16_t a);
+  void WriteMemory(std::uint16_t a, std::uint8_t v);
+  std::uint8_t ReadHardware(std::uint16_t port);
+  void WriteHardware(std::uint16_t port, std::uint8_t v);
+  std::uint8_t FetchDB() { return 0xFF; }
+  void OnExecFetch(std::uint16_t) {}
+  void IRQCallback() {}
+  void NMICallback() {}
+  void IRQACKCallback() {}
+};
+using Cpu = devices::Z80<Link>;
+
+class SamCoupe final : public Core,
+                       private MemoryDomains,
+                       private MediaBay,
+                       private OnScreenKeyboard,
+                       private DriveActivity,
+                       private DriveLight,
+                       private TapeDeckStatus {
+public:
+  explicit SamCoupe(const CoreCreateParams& params) : cpu_(Link{this}), controller_def_("SAM Coupé Controller") {
+    const auto& m = params.sync_settings.get_string("machine");
+    model_ = m == "Coupe256" ? Model::Coupe256 : m == "Elite" ? Model::Elite : Model::Coupe512;
+    internal_pages_ = model_ == Model::Coupe256 ? 16 : 32;
+    external_pages_ = static_cast<int>(params.sync_settings.get_int("external_mb")) * 64;
+
+    auto rom = params.firmware ? params.firmware("sam.rom") : std::nullopt;
+    if (!rom || rom->size() != 2 * kPage) {
+      throw std::runtime_error("The SAM Coupé needs its 32K ROM (sam.rom): see the firmware manager.");
+    }
+    rom_ = std::move(*rom);
+    ram_.assign(static_cast<std::size_t>(internal_pages_ + external_pages_) * kPage, 0);
+    scratch_.assign(kPage, 0xFF);
+
+    for (std::size_t row = 0; row < kKeys.size(); ++row) {
+      for (std::size_t bit = 0; bit < 8; ++bit) {
+        if (kKeys[row][bit] != nullptr) {
+          key_index_[row][bit] = static_cast<int>(controller_def_.add_button(kKeys[row][bit], "Keyboard"));
+        }
+      }
+    }
+    joystick_[0] = joystick_of(params.sync_settings.get_string("joystick1"));
+    joystick_[1] = joystick_of(params.sync_settings.get_string("joystick2"));
+    for (std::size_t p = 0; p < 2; ++p) {
+      for (std::size_t b = 0; b < 5; ++b) {
+        stick_index_[p][b] = controller_def_.add_button("P" + std::to_string(p + 1) + " " + kStick[b],
+                                                        "Joystick " + std::to_string(p + 1));
+      }
+    }
+    mouse_fitted_ = params.sync_settings.get_bool("mouse");
+    if (mouse_fitted_) {
+      // movement since the last frame, in the mouse's own counts
+      axis_mouse_x_ = controller_def_.add_axis("Mouse X", {-127, 127, 0}, "Mouse");
+      axis_mouse_y_ = controller_def_.add_axis("Mouse Y", {-127, 127, 0}, "Mouse");
+      for (std::size_t b = 0; b < 3; ++b) {
+        mouse_button_index_[b] = controller_def_.add_button("Mouse Button " + std::to_string(b + 1), "Mouse");
+      }
+    }
+    for (const char* t : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block"}) {
+      tape_buttons_.push_back(controller_def_.add_button(t, "Tape"));
+    }
+    auto_tape_ = params.sync_settings.get_bool("auto_tape");
+    btn_nmi_ = controller_def_.add_button("NMI", "Power");  // the rear panel's break button
+    btn_reset_ = controller_def_.add_button("Reset", "Power");
+    btn_power_ = controller_def_.add_button("Power", "Power");
+
+    for (std::size_t d = 0; d < 2; ++d) {
+      fdc_[d].drives = {&drives_[d], nullptr};
+      fdc_[d].configure_timing(kCpuHz);
+      drives_[d].configure_timing(kCpuHz);
+      fdc_[d].reset();
+    }
+    framebuffer_.assign(static_cast<std::size_t>(kWidth) * kHeight, 0xFF000000u);
+    synth_.set_rates(kCpuHz, kAudioSampleRate);
+    saa_.init(kSaaHz, kCpuHz, kFrameCycles);
+    put_settings(params.settings);
+    power_on();
+  }
+
+  // ---- Core ----
+
+  [[nodiscard]] const ControllerDefinition& controller() const override { return controller_def_; }
+
+  FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
+    const bool power = input.pressed(btn_power_), reset = input.pressed(btn_reset_);
+    if (power && !power_held_) {
+      power_on();
+    } else if (!reset && reset_held_) {
+      reset_machine();  // the machine comes out of reset as the button is let go
+    }
+    power_held_ = power;
+    reset_held_ = reset;
+    cpu_.SetNonMaskableInterrupt(input.pressed(btn_nmi_));
+    for (std::size_t b = 0; b < tape_buttons_.size(); ++b) {
+      const bool down = input.pressed(tape_buttons_[b]);
+      if (down && !tape_held_[b]) {
+        tape_button(static_cast<int>(b));
+      }
+      tape_held_[b] = down;
+    }
+    if (deck_.playing() && auto_tape_ && --tape_idle_frames_ < 0) {
+      deck_.stop();  // the loader has stopped reading the tape
+    }
+    for (std::size_t row = 0; row < kKeys.size(); ++row) {
+      std::uint8_t bits = 0xFF;
+      for (std::size_t bit = 0; bit < 8; ++bit) {
+        const int i = key_index_[row][bit];
+        if (i >= 0 && input.pressed(static_cast<std::size_t>(i))) {
+          bits = static_cast<std::uint8_t>(bits & ~(1u << bit));
+        }
+      }
+      keys_[row] = bits;
+    }
+    kempston_ = 0;
+    for (std::size_t p = 0; p < 2; ++p) {
+      const auto held = [&](std::size_t b) { return input.pressed(stick_index_[p][b]); };
+      const bool up = held(0), down = held(1), left = held(2), right = held(3), fire = held(4);
+      switch (joystick_[p]) {
+      case Joystick::Sam1:
+        keys_[4] &= static_cast<std::uint8_t>(~((fire ? 1 : 0) | (up ? 2 : 0) | (down ? 4 : 0) | (right ? 8 : 0) | (left ? 16 : 0)));
+        break;
+      case Joystick::Sam2:
+        keys_[3] &= static_cast<std::uint8_t>(~((left ? 1 : 0) | (right ? 2 : 0) | (down ? 4 : 0) | (up ? 8 : 0) | (fire ? 16 : 0)));
+        break;
+      case Joystick::Kempston:
+        kempston_ |= static_cast<std::uint8_t>((right ? 1 : 0) | (left ? 2 : 0) | (down ? 4 : 0) | (up ? 8 : 0) | (fire ? 16 : 0));
+        break;
+      case Joystick::None:
+        break;
+      }
+    }
+    if (mouse_fitted_) {
+      // the screen's down is the mouse's minus
+      mouse_dx_ = std::clamp(mouse_dx_ + static_cast<int>(input.axis(axis_mouse_x_)), -127, 127);
+      mouse_dy_ = std::clamp(mouse_dy_ - static_cast<int>(input.axis(axis_mouse_y_)), -127, 127);
+      mouse_buttons_ = 0;
+      for (std::size_t b = 0; b < 3; ++b) {
+        if (input.pressed(mouse_button_index_[b])) {
+          mouse_buttons_ |= static_cast<std::uint8_t>(1u << b);
+        }
+      }
+    }
+    polled_ = false;
+
+    while (cpu_.TotalExecutedCycles < kFrameCycles) {
+      const auto t = static_cast<int>(cpu_.TotalExecutedCycles);
+      if (asic_hold_ > 0) {
+        // after power-on the ASIC holds the CPU (it sits in reset)
+        const int step = std::min(asic_hold_, kFrameCycles - t);
+        asic_hold_ -= step;
+        cpu_.TotalExecutedCycles += step;
+        continue;
+      }
+      if (reset_held_) {
+        // RESET held low: the CPU waits until the button is let go. (On the real machine the ASIC
+        // also stops the drives' clock, which could spoil a disk being written; that flaw is not
+        // reproduced: the drives run on.)
+        cpu_.TotalExecutedCycles = kFrameCycles;
+        break;
+      }
+      cpu_.FlagI = interrupt_active(t);
+      contend(t);
+      cpu_.ExecuteOne();
+    }
+    render_to(kFrameCycles);
+    catch_up_drives();
+    cpu_.TotalExecutedCycles -= kFrameCycles;
+    frame_base_ += kFrameCycles;
+    frame_line_ = 0;
+    frame_cell_ = 0;
+    if (++flash_count_ % 16 == 0) {
+      flash_ = !flash_;
+    }
+    saa_.end_frame(synth_);
+    audio_ = synth_.end_frame(static_cast<std::uint32_t>(kFrameCycles));
+    if (!flags.render_audio) {
+      audio_ = {};
+    }
+    ++counters_.frame;
+    counters_.is_lag = !polled_;
+    if (!polled_) {
+      ++counters_.lag_count;
+    }
+    return {counters_.is_lag, static_cast<std::uint64_t>(kFrameCycles)};
+  }
+
+  [[nodiscard]] VideoView video() const override {
+    // a mode 3 pixel is 1.229 lines wide at 576 lines (59:48 for a 6 MHz pixel, two per field line)
+    return {framebuffer_.data(), kWidth, kHeight, kWidth, kWidth * 59 / 48, kHeight * 2};
+  }
+  [[nodiscard]] AudioView audio() const override { return {audio_}; }
+  [[nodiscard]] Rational refresh_rate() const override { return Rational{kCpuHz, kFrameCycles}; }
+  [[nodiscard]] FrameCounters counters() const override { return counters_; }
+  void reset_counters() override { counters_ = {}; }
+
+  void put_settings(const SettingsValues& s) override {
+    saa_.set_volume(static_cast<int>(s.get_int("saa_volume")));
+    beeper_.set_volume(static_cast<int>(s.get_int("beeper_volume")));
+    for (int ch = 0; ch < 6; ++ch) {
+      const auto n = std::to_string(ch);
+      saa_.set_channel_gain(ch, s.get_bool("mute_" + n) ? 0 : static_cast<int>(s.get_int("gain_" + n)));
+    }
+  }
+
+  void sync_state(StateArchive& ar) override {
+    ar.section("samcoupe", 1, [&] {
+      ar.section("counters", 1, [&] {
+        ar.sync("frame", counters_.frame);
+        ar.sync("lag_count", counters_.lag_count);
+        ar.sync("is_lag", counters_.is_lag);
+      });
+      ar.section("asic", 1, [&] {
+        ar.sync("lmpr", lmpr_);
+        ar.sync("hmpr", hmpr_);
+        ar.sync("vmpr", vmpr_);
+        ar.sync("lepr", lepr_);
+        ar.sync("hepr", hepr_);
+        ar.sync("border", border_);
+        ar.sync("line_int", line_int_);
+        ar.sync_array("clut", std::span(clut_));
+        ar.sync("asic_hold", asic_hold_);
+        ar.sync("flash", flash_);
+        ar.sync("flash_count", flash_count_);
+        ar.sync("frame_line", frame_line_);
+        ar.sync("frame_cell", frame_cell_);
+        ar.sync("power_held", power_held_);
+        ar.sync("mouse_dx", mouse_dx_);
+        ar.sync("mouse_dy", mouse_dy_);
+        ar.sync("mouse_read_x", mouse_read_x_);
+        ar.sync("mouse_read_y", mouse_read_y_);
+        ar.sync("mouse_nibble", mouse_nibble_);
+        ar.sync("mouse_last_read", mouse_last_read_);
+        ar.sync("reset_held", reset_held_);
+        ar.sync_array("ram", std::span(ram_));
+        if (ar.is_reading()) {
+          page();
+        }
+      });
+      // the media are not in the state; which disks were queued and which were in is
+      ar.section("media", 1, [&] {
+        for (std::size_t d = 0; d < 2; ++d) {
+          disks_[d].sync_state(ar, "samcoupe/disk" + std::to_string(d + 1));
+          if (ar.is_reading() && disks_[d].current() != in_drive_[d]) {
+            load_drive(d);
+          }
+        }
+      });
+      ar.section("tape", 1, [&] {
+        tapes_.sync_state(ar, "samcoupe/tape");
+        if (ar.is_reading() && tapes_.current() != in_deck_) {
+          load_tape();
+        }
+        deck_.sync_state(ar);
+        ar.sync("idle_frames", tape_idle_frames_);
+        ar.sync("monitor_count", monitor_count_);
+        ar.sync("monitor_pc", monitor_pc_);
+        ar.sync("monitor_last_cycle", monitor_last_cycle_);
+        ar.sync_array("monitor_regs", std::span(monitor_regs_));
+        ar.sync_array("held", std::span(tape_held_));
+      });
+      ar.section("drives", 1, [&] {
+        ar.sync("frame_base", frame_base_);
+        ar.sync("fdc_cycle", fdc_cycle_);
+        for (std::size_t d = 0; d < 2; ++d) {
+          fdc_[d].sync_state(ar);
+          drives_[d].sync_state(ar);
+        }
+      });
+      cpu_.sync_state(ar);
+      saa_.sync_state(ar);
+      beeper_.sync_state(ar);
+      synth_.sync_state(ar);
+      // what the machine wrote to every disk in the queues, not only the ones in the drives
+      for (auto& q : disks_) {
+        for (auto& e : q.entries()) {
+          e.value->sync_writes(ar);
+        }
+      }
+    });
+  }
+
+  // ---- the bus ----
+
+  std::uint8_t read(std::uint16_t a) const { return read_[a >> 14][a & (kPage - 1)]; }
+
+  void write(std::uint16_t a, std::uint8_t v) {
+    const auto section = static_cast<std::size_t>(a >> 14);
+    if (write_[section] == nullptr) {
+      return;
+    }
+    if (shows_screen(section_page_[section])) {
+      render_to(static_cast<int>(cpu_.TotalExecutedCycles));
+    }
+    write_[section][a & (kPage - 1)] = v;
+  }
+
+  std::uint8_t in(std::uint16_t port) {
+    const int lo = port & 0xFF, hi = port >> 8;
+    const int t = static_cast<int>(cpu_.TotalExecutedCycles);
+    if ((lo & 0xE8) == 0xE0) {  // &E0-&E7 drive 1, &F0-&F7 drive 2
+      return fdc_access(port).read(lo & 3);
+    }
+    switch (lo) {
+    case 0xF8:
+      return (port & 0x100) != 0 ? hpen(t) : lpen(t);
+    case 0xF9: {  // STATUS: the interrupts (active low) and keyboard bits 5-7
+      std::uint8_t keys = 0xE0;
+      for (int row = 0; row < 8; ++row) {
+        if ((hi & (1 << row)) == 0) {
+          keys &= keys_[static_cast<std::size_t>(row)] & 0xE0;
+        }
+      }
+      polled_ = true;
+      return static_cast<std::uint8_t>(keys | status(t));
+    }
+    case 0xFA: return lmpr_;
+    case 0xFB: return hmpr_;
+    case 0xFC: return static_cast<std::uint8_t>(vmpr_ & 0x7F);  // bit 7: MIDI in (idle)
+    case 0xFE: {  // the keyboard's bits 0-4, the light pen, EAR, and bit 7 high
+      std::uint8_t keys = 0x1F;
+      for (int row = 0; row < 8; ++row) {
+        if ((hi & (1 << row)) == 0) {
+          keys &= keys_[static_cast<std::size_t>(row)] & 0x1F;
+        }
+      }
+      if (hi == 0xFF) {
+        keys &= keys_[8] & 0x1F;  // the ninth row (and the mouse, when one is fitted)
+        if (mouse_fitted_) {
+          keys &= mouse_read();
+        }
+      }
+      polled_ = true;
+      return static_cast<std::uint8_t>(0x80 | 0x20 | (ear(t) ? 0x40 : 0) | keys);
+    }
+    case 0xFF: return attribute(t);
+    case 0x1F:
+      if (joystick_[0] == Joystick::Kempston || joystick_[1] == Joystick::Kempston) {
+        polled_ = true;
+        return kempston_;
+      }
+      return 0xFF;
+    default: return 0xFF;
+    }
+  }
+
+  void out(std::uint16_t port, std::uint8_t v) {
+    const int lo = port & 0xFF;
+    const int t = static_cast<int>(cpu_.TotalExecutedCycles);
+    if ((lo & 0xE8) == 0xE0) {
+      fdc_access(port).write(lo & 3, v);
+      return;
+    }
+    switch (lo) {
+    case 0x80: lepr_ = v; page(); return;
+    case 0x81: hepr_ = v; page(); return;
+    case 0xF8:
+      render_to(t);
+      clut_[static_cast<std::size_t>((port >> 8) & 0x0F)] = static_cast<std::uint8_t>(v & 0x7F);
+      return;
+    case 0xF9: line_int_ = v; return;
+    case 0xFA: lmpr_ = v; page(); return;
+    case 0xFB:
+      render_to(t);  // (mode 3's colour bits)
+      hmpr_ = v;
+      page();
+      return;
+    case 0xFC:
+      render_to(t);
+      vmpr_ = v;
+      return;
+    case 0xFE:
+      render_to(t);
+      border_ = v;
+      beeper_.set_level(synth_, static_cast<std::uint32_t>(std::min(t, kFrameCycles)), (v & kBorderBeep) != 0);
+      return;
+    case 0xFF:
+      saa_.update(synth_, t);
+      if ((port & 0x100) != 0) {
+        saa_.write_address(v);
+      } else {
+        saa_.write_data(v);
+      }
+      return;
+    default: return;
+    }
+  }
+
+protected:
+  [[nodiscard]] void* query_service(ServiceId id) override {
+    switch (id) {
+    case ServiceId::MemoryDomains: return static_cast<MemoryDomains*>(this);
+    case ServiceId::MediaBay: return static_cast<MediaBay*>(this);
+    case ServiceId::OnScreenKeyboard: return static_cast<OnScreenKeyboard*>(this);
+    case ServiceId::DriveActivity: return static_cast<DriveActivity*>(this);
+    case ServiceId::DriveLight: return static_cast<DriveLight*>(this);
+    case ServiceId::TapeDeck: return static_cast<TapeDeckStatus*>(this);
+    default: return nullptr;
+    }
+  }
+
+private:
+  // ---- the drives: a VL1772 (a WD1772) each, at &E0 and &F0; A0-A1 the register, A2 the side ----
+
+  [[nodiscard]] std::int64_t now() const { return frame_base_ + cpu_.TotalExecutedCycles; }
+
+  void catch_up_drives() {
+    std::int64_t delta = now() - fdc_cycle_;
+    fdc_cycle_ = now();
+    while (delta > 0) {
+      const int step = static_cast<int>(std::min<std::int64_t>(delta, 100'000));
+      fdc_[0].clock(step);
+      fdc_[1].clock(step);
+      delta -= step;
+    }
+  }
+
+  devices::Wd1772& fdc_access(std::uint16_t port) {
+    catch_up_drives();
+    auto& fdc = fdc_[(port & 0x10) != 0 ? 1 : 0];
+    fdc.select(0, (port >> 2) & 1);
+    return fdc;
+  }
+
+  void load_drive(std::size_t d) {
+    in_drive_[d] = disks_[d].current();
+    const auto* e = disks_[d].current_entry();
+    drives_[d].disk = e != nullptr ? e->value : nullptr;
+  }
+
+  // ---- power and reset ----
+
+  void power_on() {
+    // RAM at power-on: &FF, with &00 in the first 128 bytes of every 256 (a fixed pattern, as
+    // SimCoupe's, so runs repeat)
+    for (std::size_t i = 0; i < ram_.size(); ++i) {
+      ram_[i] = (i & 0x80) == 0 ? 0x00 : 0xFF;
+    }
+    clut_ = {};
+    asic_hold_ = kAsicStartup;
+    flash_ = false;
+    flash_count_ = 0;
+    const auto cycles = cpu_.TotalExecutedCycles;  // (the frame's timing runs on)
+    cpu_.Reset();
+    cpu_.TotalExecutedCycles = cycles;
+    reset_asic();
+  }
+
+  // The reset button: /RESET to the CPU and the ASIC.
+  void reset_machine() {
+    cpu_.ResetLine();
+    reset_asic();
+  }
+
+  void reset_asic() {
+    lmpr_ = hmpr_ = vmpr_ = lepr_ = hepr_ = border_ = 0;
+    line_int_ = 0xFF;
+    page();
+    saa_.reset();
+    catch_up_drives();
+    fdc_[0].reset();
+    fdc_[1].reset();
+  }
+
+  // ---- paging ----
+
+  // Page numbers: 0-31 internal RAM, 32 + n external page n, kRom0/kRom1, or -1 (nothing there).
+  static constexpr int kExternal = 32, kRom0 = 1000, kRom1 = 1001;
+
+  void map(std::size_t section, int pg, bool writable) {
+    section_page_[section] = pg;
+    if (pg == kRom0 || pg == kRom1) {
+      read_[section] = rom_.data() + (pg == kRom1 ? kPage : 0);
+      write_[section] = nullptr;
+      contended_[section] = false;
+      return;
+    }
+    std::size_t base = 0;
+    bool present = false;
+    if (pg < kExternal) {
+      present = pg < internal_pages_;
+      base = static_cast<std::size_t>(pg);
+      contended_[section] = true;
+    } else {
+      const int e = pg - kExternal;
+      present = e < external_pages_;
+      base = static_cast<std::size_t>(internal_pages_ + e);
+      contended_[section] = false;  // external memory isn't the ASIC's
+    }
+    if (!present) {
+      read_[section] = scratch_.data();
+      write_[section] = nullptr;
+      return;
+    }
+    read_[section] = ram_.data() + base * kPage;
+    write_[section] = writable ? ram_.data() + base * kPage : nullptr;
+  }
+
+  void page() {
+    if ((lmpr_ & kLmprRam0) == 0) {
+      map(0, kRom0, false);
+    } else {
+      map(0, lmpr_ & kLmprPage, (lmpr_ & kLmprWprot) == 0);
+    }
+    map(1, (lmpr_ + 1) & kLmprPage, true);
+    if ((hmpr_ & kHmprExternal) != 0) {
+      map(2, kExternal + lepr_, true);
+      map(3, kExternal + hepr_, true);
+    } else {
+      map(2, hmpr_ & kHmprPage, true);
+      if ((lmpr_ & kLmprRom1) != 0) {
+        map(3, kRom1, false);
+      } else {
+        map(3, (hmpr_ + 1) & kHmprPage, true);
+      }
+    }
+  }
+
+  [[nodiscard]] bool mode34() const { return (vmpr_ & 0x40) != 0; }
+  [[nodiscard]] int screen_page() const { return mode34() ? (vmpr_ & kVmprPage & ~1) : (vmpr_ & kVmprPage); }
+  [[nodiscard]] bool shows_screen(int pg) const {
+    const int s = screen_page();
+    return pg == s || (mode34() && pg == s + 1);
+  }
+  [[nodiscard]] bool screen_off() const { return (border_ & kBorderSoff) != 0 && mode34(); }
+
+  // ---- interrupts ----
+
+  // STATUS bits 0-4, active low: the line interrupt from the start of its line (the right border
+  // before the screen line it names) and the frame interrupt from the frame's start, each held for
+  // 128 T-states.
+  [[nodiscard]] std::uint8_t status(int t) const {
+    std::uint8_t s = kStatusMask;
+    if (t < kIntActive) {
+      s &= static_cast<std::uint8_t>(~kStatusFrame);
+    }
+    if (line_int_ < kScreenLines) {
+      const int at = (line_int_ + kTopBorder) * kLineCycles;
+      if (t >= at && t < at + kIntActive) {
+        s &= static_cast<std::uint8_t>(~kStatusLine);
+      }
+    }
+    return s;
+  }
+  [[nodiscard]] bool interrupt_active(int t) const { return status(t) != kStatusMask; }
+
+  // ---- contention (SimCoupe's tables: an access waits for its slot) ----
+
+  // The wait for a memory access whose T3 falls at frame cycle `t3`: in the main screen of modes
+  // 2-4 slots come 1 in 8, elsewhere 1 in 4; mode 1 also takes 1 in 8 in the border's bands.
+  [[nodiscard]] int memory_wait(int t3) const {
+    const int t = t3 % kFrameCycles;
+    const int line = t / kLineCycles;
+    const int line_cycle = (t + 4) % kLineCycles;
+    const bool main_screen = line >= kTopBorder && line < kTopBorder + kScreenLines && line_cycle >= 2 * kRasterOffset;
+    int mask = 3;
+    if ((vmpr_ & kVmprMode) == 0) {
+      mask = main_screen || (line_cycle & 0x40) == 0 ? 7 : 3;
+    } else if (main_screen && !screen_off()) {
+      mask = 7;
+    }
+    return mask - ((t + 2) & mask);
+  }
+
+  // The CPU's next T-state: a memory access to the ASIC's RAM waits for its slot, as does any I/O
+  // to the ASIC's ports (&F8-&FF), which always comes 1 in 8. Waits are taken at T1 and timed as at
+  // T3 (memory) or T4 (I/O), where the ASIC samples them.
+  void contend(int t) {
+    const auto rq = cpu_.MEMRQ[static_cast<std::size_t>(cpu_.bus_pntr)];
+    if (rq == 0) {
+      return;
+    }
+    const auto& r = cpu_.Regs;
+    auto pair = [&](std::uint16_t lo, std::uint16_t hi) { return static_cast<std::uint16_t>(r[lo] | (r[hi] << 8)); };
+    if (rq == Cpu::BIO1 || rq == Cpu::WIO1) {
+      const auto port = rq == Cpu::BIO1 ? pair(Cpu::C, Cpu::B) : pair(Cpu::Z, Cpu::W);
+      if ((port & 0xFF) >= 0xF8) {
+        cpu_.TotalExecutedCycles += 7 - ((t + 3 + 2) & 7);
+      }
+      return;
+    }
+    if (rq >= Cpu::BIO1) {
+      return;
+    }
+    std::uint16_t addr = 0;
+    switch (rq) {
+    case Cpu::PCh: addr = pair(Cpu::PCl, Cpu::PCh); break;
+    case Cpu::SPh: addr = pair(Cpu::SPl, Cpu::SPh); break;
+    case Cpu::A: addr = pair(Cpu::F, Cpu::A); break;
+    case Cpu::B: addr = pair(Cpu::C, Cpu::B); break;
+    case Cpu::D: addr = pair(Cpu::E, Cpu::D); break;
+    case Cpu::H: addr = pair(Cpu::L, Cpu::H); break;
+    case Cpu::W: addr = pair(Cpu::Z, Cpu::W); break;
+    case Cpu::Ixh: addr = pair(Cpu::Ixl, Cpu::Ixh); break;
+    case Cpu::Iyh: addr = pair(Cpu::Iyl, Cpu::Iyh); break;
+    case Cpu::I: addr = pair(Cpu::R, Cpu::I); break;
+    default: return;
+    }
+    if (contended_[addr >> 14]) {
+      cpu_.TotalExecutedCycles += memory_wait(t + 2);
+    }
+  }
+
+  // ---- video ----
+
+  // The raster position of frame cycle t: line and cell (8 T-states, 16 mode 3 pixels).
+  static std::pair<int, int> raster(int t) {
+    const int r = std::max(0, t - kRasterOffset);
+    return {r / kLineCycles, (r % kLineCycles) / 8};
+  }
+
+  // Draws every cell the raster has passed, up to frame cycle t, with the ASIC's state as it is now.
+  void render_to(int t) {
+    auto [line, cell] = raster(std::min(t, kFrameCycles));
+    if (t >= kFrameCycles) {
+      line = kLines;
+      cell = 0;
+    }
+    while (frame_line_ < line || (frame_line_ == line && frame_cell_ < cell)) {
+      const int to = frame_line_ < line ? 48 : cell;
+      draw(frame_line_, frame_cell_, to);
+      if (frame_line_ < line) {
+        ++frame_line_;
+        frame_cell_ = 0;
+      } else {
+        frame_cell_ = to;
+      }
+    }
+  }
+
+  void draw(int line, int from, int to) {
+    if (line < kViewTop || line >= kViewTop + kViewLines) {
+      return;
+    }
+    from = std::max(from, kViewLeftCell);
+    to = std::min(to, kViewLeftCell + kViewCells);
+    if (from >= to) {
+      return;
+    }
+    auto* row = framebuffer_.data() + static_cast<std::ptrdiff_t>(line - kViewTop) * kWidth;
+    const auto colour = [&](int index) { return palette_[clut_[static_cast<std::size_t>(index & 15)]]; };
+    const auto border = colour(((border_ & 0x20) >> 2) | (border_ & 0x07));
+    const bool screen_line = line >= kTopBorder && line < kTopBorder + kScreenLines;
+    const int y = line - kTopBorder;
+    const auto* mem = ram_page(screen_page());
+    for (int cell = from; cell < to; ++cell) {
+      auto* px = row + (cell - kViewLeftCell) * 16;
+      if (screen_off()) {
+        std::fill(px, px + 16, 0xFF000000u);
+        continue;
+      }
+      if (!screen_line || cell < kSideCells || cell >= kSideCells + 32 || mem == nullptr) {
+        std::fill(px, px + 16, border);
+        continue;
+      }
+      const int x = cell - kSideCells;
+      switch ((vmpr_ & kVmprMode) >> 5) {
+      case 0:
+      case 1: {  // modes 1 and 2: a byte of pixels and its attribute
+        const bool m1 = (vmpr_ & kVmprMode) == 0;
+        const std::size_t data_at = m1 ? static_cast<std::size_t>(((y & 0xC0) << 5) | ((y & 7) << 8) | ((y & 0x38) << 2) | x)
+                                       : static_cast<std::size_t>((y << 5) | x);
+        const std::size_t attr_at = m1 ? static_cast<std::size_t>(6144 + ((y >> 3) << 5) + x) : data_at + 0x2000;
+        const std::uint8_t data = mem[data_at], attr = mem[attr_at];
+        int ink = ((attr >> 3) & 8) | (attr & 7), paper = (attr >> 3) & 15;
+        if (flash_ && (attr & 0x80) != 0) {
+          std::swap(ink, paper);
+        }
+        const auto ci = colour(ink), cp = colour(paper);
+        for (int b = 0; b < 8; ++b) {
+          px[b * 2] = px[b * 2 + 1] = (data >> (7 - b) & 1) != 0 ? ci : cp;
+        }
+        break;
+      }
+      case 2: {  // mode 3: 2 bits a pixel, 512 across; the index is HMPR bits 6-5, then the pixel's
+                 // two bits swapped (the MiSTer core's video.sv; the manual's "CLUT in mode 3")
+        const int hi = (hmpr_ & kHmprMd3) >> 3;
+        for (int b = 0; b < 4; ++b) {
+          const std::uint8_t data = mem[static_cast<std::size_t>((y << 7) + x * 4 + b)];
+          for (int p = 0; p < 4; ++p) {
+            const int v = (data >> (6 - 2 * p)) & 3;
+            px[b * 4 + p] = colour(hi | ((v & 1) << 1) | (v >> 1));
+          }
+        }
+        break;
+      }
+      default: {  // mode 4: 4 bits a pixel, 256 across
+        for (int b = 0; b < 4; ++b) {
+          const std::uint8_t data = mem[static_cast<std::size_t>((y << 7) + x * 4 + b)];
+          px[b * 4] = px[b * 4 + 1] = colour(data >> 4);
+          px[b * 4 + 2] = px[b * 4 + 3] = colour(data & 15);
+        }
+        break;
+      }
+      }
+    }
+  }
+
+  [[nodiscard]] const std::uint8_t* ram_page(int pg) const {
+    return pg < internal_pages_ ? ram_.data() + static_cast<std::size_t>(pg) * kPage : nullptr;
+  }
+
+  // ATTR (&FF): the byte the ASIC is showing (mode 1/2: the attribute; mode 3/4: the cell's last byte).
+  [[nodiscard]] std::uint8_t attribute(int t) const {
+    auto [line, cell] = raster(t);
+    line -= kTopBorder;
+    cell -= kSideCells;
+    if (cell < 0) {
+      --line;
+      cell = 31;
+    }
+    if (line < 0 || line >= kScreenLines || cell > 31) {
+      line = kScreenLines - 1;
+      cell = 31;
+    }
+    const auto* mem = ram_page(screen_page());
+    if (mem == nullptr) {
+      return 0xFF;
+    }
+    if (mode34()) {
+      return mem[static_cast<std::size_t>((line << 7) + cell * 4 + 3)];
+    }
+    if ((vmpr_ & kVmprMode) == 0) {
+      return mem[static_cast<std::size_t>(6144 + ((line >> 3) << 5) + cell)];
+    }
+    return mem[static_cast<std::size_t>((line << 5) + cell + 0x2000)];
+  }
+
+  // HPEN (&1F8): the screen line being drawn, or 192 in the border. LPEN (&F8): the horizontal
+  // position (in screen pixels, low two bits clear) and the border's CLUT bit 0.
+  [[nodiscard]] std::uint8_t hpen(int t) const {
+    const int line = raster(t).first - kTopBorder;
+    return static_cast<std::uint8_t>(line >= 0 && line < kScreenLines ? line : kScreenLines);
+  }
+  [[nodiscard]] std::uint8_t lpen(int t) const {
+    const int r = std::max(0, t - kRasterOffset) % kLineCycles;
+    const int x = std::clamp((r - kSideCells * 8) * 2, 0, 255);
+    return static_cast<std::uint8_t>((x & 0xFC) | (border_ & 1));
+  }
+
+  // ---- MemoryDomains ----
+
+  [[nodiscard]] std::span<MemoryDomain* const> domains() override {
+    if (domain_ptrs_.empty()) {
+      ram_domain_.rebind(ram_);
+      rom_domain_.rebind(rom_);
+      domain_ptrs_ = {&ram_domain_, &rom_domain_};
+    }
+    return domain_ptrs_;
+  }
+  [[nodiscard]] MemoryDomain* main_memory() override { return domains()[0]; }
+
+  // ---- the MGT mouse ----
+
+  // Each read of &FFFE (A8-A15 high) takes the next nibble of nine: a strobe and a dummy (&F), the
+  // buttons (active low), then Y and X as 12-bit two's complement, high nibble first. The movement is
+  // taken when the buttons nibble is reached and cleared once all nine have been read; after 38 us
+  // without a read the mouse starts again at the strobe. (SimCoupe's Mouse.cpp, read for the protocol.)
+  std::uint8_t mouse_read() {
+    if (now() - mouse_last_read_ > kCpuHz * 38 / 1'000'000) {
+      mouse_nibble_ = 0;
+    }
+    mouse_last_read_ = now();
+    if (mouse_nibble_ == 2) {
+      mouse_read_x_ = mouse_dx_;
+      mouse_read_y_ = mouse_dy_;
+    }
+    std::uint8_t v = 0x0F;
+    const auto x = static_cast<unsigned>(mouse_read_x_) & 0xFFF, y = static_cast<unsigned>(mouse_read_y_) & 0xFFF;
+    switch (mouse_nibble_) {
+    case 0:
+    case 1: v = 0x0F; break;
+    case 2: v = static_cast<std::uint8_t>(~mouse_buttons_ & 0x0F); break;
+    case 3: v = static_cast<std::uint8_t>((y >> 8) & 0x0F); break;
+    case 4: v = static_cast<std::uint8_t>((y >> 4) & 0x0F); break;
+    case 5: v = static_cast<std::uint8_t>(y & 0x0F); break;
+    case 6: v = static_cast<std::uint8_t>((x >> 8) & 0x0F); break;
+    case 7: v = static_cast<std::uint8_t>((x >> 4) & 0x0F); break;
+    default: v = static_cast<std::uint8_t>(x & 0x0F); break;
+    }
+    if (++mouse_nibble_ == 9) {
+      // all read: the movement reported comes off what has built up; on round from the buttons
+      mouse_dx_ -= mouse_read_x_;
+      mouse_dy_ -= mouse_read_y_;
+      mouse_read_x_ = mouse_read_y_ = 0;
+      mouse_nibble_ = 1;
+    }
+    return static_cast<std::uint8_t>(0xF0 | v);
+  }
+
+  // ---- tape: the deck on EAR (port &FE bit 6), its controls and auto play/stop ----
+
+  struct TapeLink final : devices::TapeHost {
+    SamCoupe* m = nullptr;
+    [[nodiscard]] std::int64_t total_cycles() const override { return m->now(); }
+  };
+
+  // EAR as the CPU reads it. With auto play on, a loader is recognised as the ZX core does: the same
+  // IN, a short interval, and exactly one register stepping by one, sixteen times in a row (the SAM
+  // ROM's edge loop counts in C).
+  bool ear(int) {
+    if (!deck_.loaded()) {
+      return false;
+    }
+    if (auto_tape_) {
+      const auto pc = cpu_.reg16(Cpu::PCl, Cpu::PCh);
+      const auto c = now();
+      const std::array<std::uint16_t, 7> regs{cpu_.Regs[Cpu::A], cpu_.Regs[Cpu::B], cpu_.Regs[Cpu::C], cpu_.Regs[Cpu::D],
+                                              cpu_.Regs[Cpu::E], cpu_.Regs[Cpu::H], cpu_.Regs[Cpu::L]};
+      const auto delta = c - monitor_last_cycle_;
+      if (delta > 0 && delta < 200 && pc == monitor_pc_) {
+        int changed = 0, diff = 0;
+        for (std::size_t i = 0; i < regs.size(); ++i) {
+          if (monitor_regs_[i] != regs[i]) {
+            diff = monitor_regs_[i] - regs[i];
+            ++changed;
+          }
+        }
+        monitor_count_ = changed == 1 && (diff == 1 || diff == -1) ? monitor_count_ + 1 : 0;
+        if (monitor_count_ >= 16 && !deck_.playing()) {
+          deck_.play();
+        }
+      }
+      if (deck_.playing() && monitor_count_ >= 16) {
+        tape_idle_frames_ = 50;
+      }
+      monitor_regs_ = regs;
+      monitor_pc_ = pc;
+      monitor_last_cycle_ = c;
+    }
+    return deck_.playing() && deck_.ear_bit(now());
+  }
+
+  void tape_button(int b) {
+    switch (b) {
+    case 0: deck_.play(); tape_idle_frames_ = 50; monitor_count_ = 16; break;
+    case 1: deck_.stop(); break;
+    case 2: deck_.rewind(); break;
+    case 3: deck_.skip_block(true); break;
+    case 4: deck_.skip_block(false); break;
+    default: break;
+    }
+  }
+
+  void load_tape() {
+    in_deck_ = tapes_.current();
+    if (const auto* e = tapes_.current_entry()) {
+      deck_.load(e->value);
+    } else {
+      deck_.eject();
+    }
+  }
+
+  // ---- TapeDeckStatus ----
+
+  [[nodiscard]] std::size_t media_slot() const override { return kTapeSlot; }
+  [[nodiscard]] bool loaded() const override { return deck_.loaded(); }
+  [[nodiscard]] bool playing() const override { return deck_.playing(); }
+  [[nodiscard]] int current_block() const override { return deck_.current_block(); }
+  [[nodiscard]] std::vector<std::string> blocks() const override {
+    std::vector<std::string> out;
+    for (const auto& b : deck_.blocks()) {
+      out.push_back(devices::tape_block_type_name(b.type));
+    }
+    return out;
+  }
+  [[nodiscard]] double position_seconds() const override { return static_cast<double>(deck_.elapsed_tstates()) / 3'500'000.0; }
+  [[nodiscard]] double length_seconds() const override { return static_cast<double>(deck_.length_tstates()) / 3'500'000.0; }
+  [[nodiscard]] Controls controls() const override {
+    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block"};
+  }
+
+  // ---- DriveActivity and DriveLight: the two 3.5" drives ----
+
+  [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
+    std::vector<DriveActivity::Drive> out;
+    for (const auto& d : drives_) {
+      DriveActivity::Drive a;
+      a.kind = "3.5inch";
+      a.motor = d.motor_on;
+      a.disk = d.disk != nullptr;
+      a.steps = d.steps_taken;
+      a.step_ms = 6;  // the VL1772's fastest rate, which SAMDOS uses
+      out.push_back(a);
+    }
+    return out;
+  }
+  [[nodiscard]] bool light_on() const override { return fdc_[0].busy() || fdc_[1].busy(); }
+  [[nodiscard]] std::string light_label() const override { return "Disk"; }
+
+  // ---- OnScreenKeyboard ----
+
+  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return sam::keyboard_rows(); }
+  [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"sam"}; }
+
+  // ---- MediaBay: Drive 1 and Drive 2 ----
+
+  [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
+
+  std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
+    if (slot == kTapeSlot) {
+      std::vector<devices::TapeBlock> blocks;
+      try {
+        blocks = devices::read_tape(image);
+      } catch (const devices::TapeFormatError& e) {
+        throw std::runtime_error(e.what());
+      }
+      const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+      const auto index = tapes_.add(std::move(name), hash, std::move(blocks));
+      if (!tapes_.current()) {
+        select(slot, index);
+      }
+      return index;
+    }
+    if (slot > 1) {
+      throw std::out_of_range("the SAM Coupé has two drives and a tape");
+    }
+    devices::FluxDisk flux;
+    try {
+      if (devices::is_sad(image)) {
+        flux = devices::flux_from_sad(image);
+      } else if (devices::is_sdf_size(image)) {
+        flux = devices::flux_from_sdf(image);
+      } else if (devices::is_mgt_size(image) && !devices::is_known_disk_image(image)) {
+        flux = devices::flux_from_mgt(image);  // .mgt, and TOSEC's SAM .dsk: an MGT dump
+      } else {
+        const auto mgt = devices::DiskGeometry::mgt();
+        flux = devices::load_disk_image(image, &mgt);
+      }
+    } catch (const devices::DiskFormatError& e) {
+      throw std::runtime_error(e.what());
+    }
+    const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+    const auto index = disks_[slot].add(std::move(name), hash, std::make_shared<devices::FluxDisk>(std::move(flux)));
+    if (!disks_[slot].current()) {
+      select(slot, index);
+    }
+    return index;
+  }
+
+  void select(std::size_t slot, std::optional<std::size_t> index) override {
+    if (slot == kTapeSlot) {
+      tapes_.set_current(index);
+      load_tape();
+      return;
+    }
+    if (slot > 1) {
+      return;
+    }
+    disks_[slot].set_current(index);
+    load_drive(slot);
+  }
+
+  void remove(std::size_t slot, std::size_t index) override {
+    if (slot == kTapeSlot) {
+      if (tapes_.current() == index) {
+        select(slot, std::nullopt);
+      }
+      tapes_.remove(index);
+      in_deck_ = tapes_.current();
+      return;
+    }
+    if (slot > 1) {
+      return;
+    }
+    if (disks_[slot].current() == index) {
+      select(slot, std::nullopt);
+    }
+    disks_[slot].remove(index);
+    in_drive_[slot] = disks_[slot].current();
+  }
+
+  [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
+    const auto* e = slot <= 1 ? disks_[slot].current_entry() : nullptr;
+    return e != nullptr ? std::optional<bool>(e->value->write_protected) : std::nullopt;
+  }
+  bool set_write_protected(std::size_t slot, bool on) override {
+    const auto* e = slot <= 1 ? disks_[slot].current_entry() : nullptr;
+    if (e == nullptr) {
+      return false;
+    }
+    e->value->write_protected = on;
+    return true;
+  }
+  [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    return slot <= 1 ? disks_[slot].names() : slot == kTapeSlot ? tapes_.names() : std::vector<std::string>{};
+  }
+  [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    return slot <= 1 ? disks_[slot].current() : slot == kTapeSlot ? tapes_.current() : std::nullopt;
+  }
+  bool seek(std::size_t slot, std::size_t position) override {
+    if (slot != kTapeSlot || position >= deck_.blocks().size()) {
+      return false;
+    }
+    deck_.set_current_block(static_cast<int>(position));
+    return true;
+  }
+  [[nodiscard]] std::optional<std::size_t> position(std::size_t slot) const override {
+    return slot == kTapeSlot && deck_.loaded() ? std::optional<std::size_t>(static_cast<std::size_t>(deck_.current_block()))
+                                               : std::nullopt;
+  }
+
+  // the machine
+  Cpu cpu_;
+  devices::Saa1099 saa_;
+  devices::OneBitBeeper beeper_{"beeper"};
+  devices::StereoSynth synth_;
+  std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35),
+                                              devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35)};
+  std::array<devices::Wd1772, 2> fdc_;
+  std::array<MediaQueue<std::shared_ptr<devices::FluxDisk>>, 2> disks_;
+  std::array<std::optional<std::size_t>, 2> in_drive_;
+  static constexpr std::size_t kTapeSlot = 2;
+  TapeLink tape_link_ = [this] {
+    TapeLink l;
+    l.m = this;
+    return l;
+  }();
+  devices::TapeDeck deck_{tape_link_, 6'000'000.0 / 3'500'000.0};  // tape timings are 3.5 MHz T-states
+  MediaQueue<std::vector<devices::TapeBlock>> tapes_;
+  std::optional<std::size_t> in_deck_;
+  bool auto_tape_ = true;
+  std::vector<std::size_t> tape_buttons_;
+  std::array<bool, 5> tape_held_{};
+  int tape_idle_frames_ = 0;
+  int monitor_count_ = 0;
+  std::uint16_t monitor_pc_ = 0;
+  std::int64_t monitor_last_cycle_ = 0;
+  std::array<std::uint16_t, 7> monitor_regs_{};
+  std::int64_t frame_base_ = 0;  // the cycles of the frames before this one (a clock that runs on)
+  std::int64_t fdc_cycle_ = 0;   // the drives have been run up to here
+  Model model_ = Model::Coupe512;
+  int internal_pages_ = 32, external_pages_ = 0;
+  std::vector<std::uint8_t> ram_, rom_, scratch_;
+  std::array<const std::uint8_t*, 4> read_{};
+  std::array<std::uint8_t*, 4> write_{};
+  std::array<int, 4> section_page_{};
+  std::array<bool, 4> contended_{};
+  std::uint8_t lmpr_ = 0, hmpr_ = 0, vmpr_ = 0, lepr_ = 0, hepr_ = 0, border_ = 0, line_int_ = 0xFF;
+  std::array<std::uint8_t, 16> clut_{};
+  int asic_hold_ = 0;
+  bool flash_ = false;
+  int flash_count_ = 0;
+  std::array<std::uint8_t, 9> keys_{};
+  bool polled_ = false;
+  bool power_held_ = false, reset_held_ = false;
+  FrameCounters counters_;
+
+  ControllerDefinition controller_def_;
+  std::array<std::array<int, 8>, 9> key_index_ = [] {
+    std::array<std::array<int, 8>, 9> a{};
+    for (auto& row : a) {
+      row.fill(-1);
+    }
+    return a;
+  }();
+  std::size_t btn_reset_ = 0, btn_power_ = 0, btn_nmi_ = 0;
+  std::array<Joystick, 2> joystick_{Joystick::Sam1, Joystick::Sam2};
+  std::array<std::array<std::size_t, 5>, 2> stick_index_{};
+  std::uint8_t kempston_ = 0;
+  bool mouse_fitted_ = false;
+  std::size_t axis_mouse_x_ = 0, axis_mouse_y_ = 0;
+  std::array<std::size_t, 3> mouse_button_index_{};
+  int mouse_dx_ = 0, mouse_dy_ = 0, mouse_read_x_ = 0, mouse_read_y_ = 0;
+  int mouse_nibble_ = 0;
+  std::uint8_t mouse_buttons_ = 0;
+  std::int64_t mouse_last_read_ = 0;
+
+  // video
+  const std::array<std::uint32_t, 128> palette_ = make_palette();
+  std::vector<std::uint32_t> framebuffer_;
+  int frame_line_ = 0, frame_cell_ = 0;  // how far this frame has been drawn
+  std::span<const std::int16_t> audio_;
+
+  ByteSpanDomain ram_domain_{"RAM", {}};
+  ByteSpanDomain rom_domain_{"ROM", {}, false};
+  std::vector<MemoryDomain*> domain_ptrs_;
+  std::vector<MediaSlot> media_slots_{{"disk1", "Drive 1", {"mgt", "dsk", "sad", "sdf", "img"}},
+                                      {"disk2", "Drive 2", {"mgt", "dsk", "sad", "sdf", "img"}},
+                                      {"tape", "Tape", {"tap", "tzx", "csw", "wav", "pzx"}}};
+};
+
+std::uint8_t Link::FetchMemory(std::uint16_t a) { return m->read(a); }
+std::uint8_t Link::ReadMemory(std::uint16_t a) { return m->read(a); }
+void Link::WriteMemory(std::uint16_t a, std::uint8_t v) { m->write(a, v); }
+std::uint8_t Link::ReadHardware(std::uint16_t port) { return m->in(port); }
+void Link::WriteHardware(std::uint16_t port, std::uint8_t v) { m->out(port, v); }
+
+class SamCoupeFactory final : public CoreFactory {
+public:
+  [[nodiscard]] const CoreInfo& info() const override {
+    static const CoreInfo kInfo{"samcoupe", "", "SAM Coupé", "SAM Coupé", "Vitrine contributors",
+                                "The SAM Coupé and SAM Élite: a 6 MHz Z80B with four screen modes, 128 colours and "
+                                "the SAA 1099's six-channel stereo sound.",
+                                "MGT"};
+    return kInfo;
+  }
+  [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
+  [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
+  [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {
+    static const std::vector<FirmwareRequirement> kFirmware = {
+        {"sam.rom", "SAM Coupé ROM (32K)", true,
+         {{"c86601633fb61a8c517f7657aad9af4e6870f2ee", 32768, "ROM v3.1", KnownDump::Status::Ideal},
+          {"d390f0be420dfb12b1e54a4f528b5055d7d97e2a", 32768, "ROM v3.0", KnownDump::Status::Ideal}}},
+    };
+    return kFirmware;
+  }
+  [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
+    return std::make_unique<SamCoupe>(params);
+  }
+  [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
+    std::map<std::string, std::string> b{
+        // where the SAM's keys sit: SYMBOL at the corners (Ctrl), CNTRL beside it (Left Alt), EDIT right
+        // of the space bar (AltGr)
+        {"Key Shift", "Left Shift, Right Shift"},
+        {"Key Symbol", "Left Ctrl, Right Ctrl"},
+        {"Key Cntrl", "Left Alt"},
+        {"Key Edit", "Right Alt"},
+        {"Key Return", "Return"},
+        {"Key Space", "Space"},
+        {"Key Delete", "Backspace"},
+        {"Key Escape", "Escape"},
+        {"Key Tab", "Tab"},
+        {"Key Caps", "CapsLock"},
+        {"Key Minus", "-"},
+        {"Key Plus", "="},
+        {"Key Equals", "["},
+        {"Key Quote", "]"},
+        {"Key Semicolon", ";"},
+        {"Key Colon", "'"},
+        {"Key Comma", ","},
+        {"Key Period", "., Keypad ."},
+        {"Key Inv", "\\, /"},
+        {"Key Up", "Up"},
+        {"Key Down", "Down"},
+        {"Key Left", "Left"},
+        {"Key Right", "Right"},
+    };
+    for (char c = '0'; c <= '9'; ++c) {
+      b[std::string("Key ") + c] = std::string(1, c);
+      b[std::string("Key F") + c] = std::string("Keypad ") + c;  // the SAM's F-keys on the keypad
+    }
+    for (char c = 'A'; c <= 'Z'; ++c) {
+      b[std::string("Key ") + c] = std::string(1, c);
+    }
+    for (int p = 1; p <= 2; ++p) {
+      const auto pad = "Pad" + std::to_string(p) + " ";
+      const auto n = "P" + std::to_string(p) + " ";
+      b[n + "Up"] = pad + "Up, " + pad + "LStickUp";
+      b[n + "Down"] = pad + "Down, " + pad + "LStickDown";
+      b[n + "Left"] = pad + "Left, " + pad + "LStickLeft";
+      b[n + "Right"] = pad + "Right, " + pad + "LStickRight";
+      b[n + "Button"] = pad + "A";
+    }
+    return b;
+  }
+};
+
+} // namespace
+
+const emu::CoreFactory& samcoupe_factory() {
+  static const SamCoupeFactory factory;
+  return factory;
+}
+
+} // namespace vitrine::cores

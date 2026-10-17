@@ -1,12 +1,50 @@
 # The SAM Coupé: research and implementation plan
 
-Status: **research and plan, 2026-10-17.** Nothing is built yet. The user asked for a SAM Coupé core:
+Status: **S0-S3 built, 2026-10-17** (see "Status" below); S4 onwards to come. The user asked for a SAM Coupé core:
 our own, written for Vitrine, with other emulators used as references only. Its SAA 1099 sound must
 match the AY's quality.
 
 Everything downloaded for this (references, firmware, software, photographs) is local under
 `tests/data/local/samcoupe/` and `tests/data/local/firmware/samcoupe/`, both gitignored. Nothing there
 is committed.
+
+## Status (2026-10-17)
+
+- **S0 (WD1772 and MGT images) done:** committed with the +D and DISCiPLE (24d5282, 298208e).
+- **S1, the SAA 1099** (`devices/sound/saa1099`):
+  - built and unit-tested;
+  - checked against SAASound 3.5 on 11 register scripts (correlation 0.97-1.00, levels within
+    2%; the device README has the table).
+- **S2, the machine** (`cores/samcoupe`). ROM 3.1 boots to the start-up screen and SAM BASIC on
+  the 256K, 512K and Élite. It has:
+  - the ASIC: paging, external memory, contention, line and frame interrupts, the power-on delay;
+  - modes 1-4 drawn cell by cell;
+  - the SAA 1099 and the beeper;
+  - the nine-row keyboard, the joysticks (SAM 1/2, Kempston), the MGT mouse, NMI, held Reset;
+  - the on-screen keyboard;
+  - a savestate test.
+- **S3, the disks:**
+  - two VL1772 drives;
+  - MGT, SAD (plain and gzipped), SDF and TOSEC's SAM .dsk (MGT dumps);
+  - Manic Miner boots with F9 to its mode 4 title.
+- **S4, tape:** the deck on EAR, the Tape slot (TAP/TZX/CSW/WAV/PZX), its controls and the tape
+  panel's status, and auto play/stop by the ZX core's loader detection. The Prince of Persia cover
+  demo (a SAM tape, local) loads from `LOAD ""`.
+- **Drive sounds and the drive light** (DriveActivity, DriveLight).
+- **Frontend:** the model picture, the white TV bezel and the SAM's on-screen keyboard are in.
+- **The start-up screen's ragged right edge** (the user, 2026-10-17) is the hardware's:
+  - the ROM changes the palette from the line interrupt's handler while its main code scans the
+    keyboard, not halted;
+  - the handler's OUT lands 5-21 T into the right border, in 8 T steps (the interrupted
+    instruction's length, then the ASIC's 1-in-8 I/O slots);
+  - MiSTer's video timing agrees: its interrupt at the right border's start, 44 T of right border
+    visible;
+  - SimCoupe's default view (2 border cells) crops most of it; a TV's overscan all of it.
+- **Next:**
+  - loader acceleration and flash loading for the SAM ROM's edge loop (below);
+  - the disk panel's MGT catalogue (shared with the +D);
+  - the accuracy pass (S6). The start-up screen's stripes change a few pixels into the right
+    border: check against a real capture.
 
 ## 1. Summary
 

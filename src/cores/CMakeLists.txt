@@ -55,10 +55,18 @@ find_package(miniz CONFIG REQUIRED)
 target_link_libraries(vitrine_zxspectrum PUBLIC vitrine::emu PRIVATE vitrine::devices miniz::miniz)
 vitrine_target_defaults(vitrine_zxspectrum)
 
+add_library(vitrine_samcoupe STATIC
+  samcoupe/keyboard.cpp
+  samcoupe/keyboard.h
+  samcoupe/sam_coupe.cpp
+  samcoupe/sam_coupe.h)
+target_link_libraries(vitrine_samcoupe PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_samcoupe)
+
 # All compiled-in cores, behind one registry.
 add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_aymusic)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_aymusic vitrine_samcoupe)
 vitrine_target_defaults(vitrine_cores)
