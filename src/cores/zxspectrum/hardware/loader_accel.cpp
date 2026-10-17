@@ -20,7 +20,7 @@ int detect(SpectrumBase& m, std::uint16_t pc, std::uint16_t in_end) {
   int state = 0;
   int count = 0;
   for (;;) {
-    const int b = m.read_memory_mapped(pc);
+    const int b = m.peek_memory(pc);
     pc = static_cast<std::uint16_t>(pc + 1);
     ++count;
     switch (state) {
@@ -115,7 +115,7 @@ int detect(SpectrumBase& m, std::uint16_t pc, std::uint16_t in_end) {
 // AND n; and JR Z or JP Z back to the INC/DEC. Nothing else in the loop, so a pass changes only A, F
 // and B. 1 increasing, 2 decreasing, 0 none.
 int detect_shape(SpectrumBase& m, std::uint16_t in_end) {
-  const auto at = [&](int address) { return static_cast<int>(m.read_memory_mapped(static_cast<std::uint16_t>(address))); };
+  const auto at = [&](int address) { return static_cast<int>(m.peek_memory(static_cast<std::uint16_t>(address))); };
   if (at(in_end - 2) != 0xDB || at(in_end - 1) != 0xFE) {
     return 0;
   }

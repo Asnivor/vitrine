@@ -42,8 +42,8 @@ std::uint8_t cp_flags(std::uint8_t a, std::uint8_t n) {
 bool flash_load(SpectrumBase& m) {
   // the 48K BASIC ROM, whichever of a model's ROMs that is: LD-BYTES's INC D, its RET NZ, and the RET
   // every load returns through
-  if (m.read_memory_mapped(0x0556) != 0x14 || m.read_memory_mapped(0x056B) != 0xC0 ||
-      m.read_memory_mapped(0x05E2) != 0xC9) {
+  if (m.peek_memory(0x0556) != 0x14 || m.peek_memory(0x056B) != 0xC0 ||
+      m.peek_memory(0x05E2) != 0xC9) {
     return false;
   }
   auto& tape = m.tape();
@@ -107,7 +107,7 @@ bool flash_load(SpectrumBase& m) {
         const auto byte = data[static_cast<std::size_t>(i + 1)];
         parity ^= byte;
         if (verify) {
-          if (m.read_memory_mapped(static_cast<std::uint16_t>(ix + i)) != byte) {
+          if (m.peek_memory(static_cast<std::uint16_t>(ix + i)) != byte) {
             l = byte;
             ok = false;
             break;

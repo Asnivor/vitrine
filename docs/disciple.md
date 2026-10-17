@@ -5,6 +5,9 @@ Research for the question "should the DISCiPLE be built alongside the +D?" (2026
 is yes, as a second front-end on the same parts (see "With the +D" below). Read with
 [plusd.md](plusd.md), which covers the +D, the MGT disk format, G+DOS and the ROM licence.
 
+**Status, 2026-10-17:** built with the +D on the shared WD1772 ([plusd.md](plusd.md#status-2026-10-17)).
+GDOS 3d loads from its system tape (a local test).
+
 ## What it was
 
 - **Miles Gordon Technology's first product** (Alan Miles and Bruce Gordon). Rockfort Products

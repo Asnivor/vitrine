@@ -52,6 +52,11 @@ constexpr std::array<ModelInfo, 8> kModels{{
 
 // The models with a Beta 128 disk interface and TR-DOS.
 constexpr bool is_beta(MachineType t) { return t == MachineType::Pentagon128 || t == MachineType::Scorpion256; }
+// The MGT interfaces fit the 48K, 128 and grey +2 (docs/plusd.md, docs/disciple.md); the +2A/+3's
+// changed expansion port needs Datel's Fixer board, which isn't modelled.
+bool takes_mgt_interface(MachineType t) {
+  return t == MachineType::ZX48 || t == MachineType::ZX128 || t == MachineType::ZX128Plus2;
+}
 
 const ModelInfo& model_info(const std::string& value) {
   for (const auto& m : kModels) {
@@ -111,6 +116,11 @@ const SettingsSchema& sync_schema_instance() {
                "The +3's drive A: its own 3\" drive (one side, 40 tracks), or the common 3.5\" fitting (two sides, "
                "80 tracks), which takes disks too big for a 3\" side.",
                "Drive3Inch", {{"Drive3Inch", "3\" (original)"}, {"Drive35Inch", "3.5\" (80 tracks, two sides)"}});
+    s.add_enum("disk_interface", "Disk interface",
+               "A disk interface on the expansion port, on the 48K, 128 and +2: MGT's +D (G+DOS) or DISCiPLE "
+               "(GDOS), with two 3.5\" drives, a printer port and a snapshot button. Each needs its ROM "
+               "(Firmware). Boot the interface's system tape or disk to load its DOS.",
+               "None", {{"None", "None"}, {"PlusD", "MGT +D"}, {"Disciple", "MGT DISCiPLE"}});
     s.add_enum("cpu", "Z80",
                "The Spectrum's CPU. Nearly every Spectrum has an NMOS Z80. A CMOS one (in some later and "
                "replacement boards) differs in a few details: OUT (C),0 sends &FF, SCF and CCF set bits 3 and 5 "
@@ -206,6 +216,9 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
   for (const char* d : {"Insert Next Disk", "Insert Previous Disk", "Get Disk Status"}) {
     def.add_button(d, "+3 Disk Drive");
   }
+  if (sync.get_string("disk_interface") != "None" && takes_mgt_interface(model_info(sync.get_string("machine")).type)) {
+    def.add_button("Snapshot Button", "Disk Interface");
+  }
   return def;
 }
 
@@ -215,8 +228,21 @@ public:
   explicit BusDomain(zx::SpectrumBase& m) : m_(m) {}
   [[nodiscard]] std::string_view name() const override { return "System Bus"; }
   [[nodiscard]] std::uint64_t size() const override { return 0x10000; }
-  [[nodiscard]] std::uint8_t peek(std::uint64_t a) const override { return m_.read_bus(static_cast<std::uint16_t>(a)); }
-  void poke(std::uint64_t a, std::uint8_t v) override { m_.write_bus(static_cast<std::uint16_t>(a), v); }
+  [[nodiscard]] std::uint8_t peek(std::uint64_t a) const override {
+    const auto addr = static_cast<std::uint16_t>(a);
+    if (const auto* mgt = m_.mgt(); mgt != nullptr && mgt->paged() && addr < 0x4000) {
+      return mgt->read(addr);
+    }
+    return m_.read_bus(addr);
+  }
+  void poke(std::uint64_t a, std::uint8_t v) override {
+    const auto addr = static_cast<std::uint16_t>(a);
+    if (auto* mgt = m_.mgt(); mgt != nullptr && mgt->paged() && addr < 0x4000) {
+      mgt->write(addr, v);
+      return;
+    }
+    m_.write_bus(addr, v);
+  }
 
 private:
   zx::SpectrumBase& m_;
@@ -261,6 +287,16 @@ public:
     const auto& issue = sync.get_string("board_issue");
     config.issue2 = issue == "Issue2" || issue == "Issue2NoMod";
     config.no_spider_mod = issue == "Issue2NoMod";
+    if (takes_mgt_interface(model.type)) {
+      const auto& iface = sync.get_string("disk_interface");
+      if (iface == "PlusD") {
+        config.disk_interface = zx::DiskInterface::PlusD;
+        config.disk_interface_rom = need(params, "zx.plusd");
+      } else if (iface == "Disciple") {
+        config.disk_interface = zx::DiskInterface::Disciple;
+        config.disk_interface_rom = need(params, "zx.disciple");
+      }
+    }
     config.message = [this](std::string_view m) {
       if (osd_ != "None" && message_) {
         message_(m);
@@ -280,9 +316,12 @@ public:
     resolve_controls();
     put_settings(params.settings);
     machine_->hard_reset();
-    has_disk_ = model.type == MachineType::ZX128Plus3 || is_beta(model.type);
+    mgt_ = machine_->mgt();
+    has_disk_ = model.type == MachineType::ZX128Plus3 || is_beta(model.type) || mgt_ != nullptr;
     media_slots_.push_back({"tape", "Tape", {"tzx", "tap", "pzx", "csw", "wav", "cdt"}});
-    if (model.type == MachineType::ZX128Plus3) {
+    if (mgt_ != nullptr) {
+      media_slots_.push_back({"disk", "Disk (D1)", {"mgt", "img", "dsk", "hfe", "scp", "ipf", "udi", "fdi"}});
+    } else if (model.type == MachineType::ZX128Plus3) {
       media_slots_.push_back({"disk", "Disk", {"dsk", "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr"}});
     } else if (is_beta(model.type)) {
       media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr"}});
@@ -306,6 +345,9 @@ public:
     const bool playing = rzx_play_frame();
     if (!playing) {
       media_buttons(input);  // (a recording playing ignores the controller)
+      if (snapshot_button_ >= 0) {
+        machine_->set_snapshot_button(input.pressed(static_cast<std::size_t>(snapshot_button_)));
+      }
     }
     machine_->execute_frame(input, controls_);
     if (playing) {
@@ -460,6 +502,7 @@ private:
     controls_.power = index("Power");
     controls_.reset = index("Reset");
     controls_.disk_status = index("Get Disk Status");
+    snapshot_button_ = index("Snapshot Button");
   }
 
   // ---- MemoryDomains ----
@@ -599,6 +642,26 @@ private:
       }
       first = tapes_.add(std::move(name), hash, std::move(blocks));
       if (!tapes_.current()) {
+        select(slot, first);
+      }
+      return first;
+    }
+    if (mgt_ != nullptr) {
+      devices::FluxDisk flux;
+      std::string lower = name;
+      std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+      try {
+        if (devices::is_mgt_size(image) && !devices::is_known_disk_image(image)) {
+          flux = devices::flux_from_mgt(image, lower.ends_with(".img"));  // .mgt, or .img's side-by-side order
+        } else {
+          const auto geometry = devices::DiskGeometry::mgt();
+          flux = devices::load_disk_image(image, &geometry);
+        }
+      } catch (const devices::DiskFormatError& e) {
+        throw std::runtime_error(e.what());
+      }
+      first = disks_.add(std::move(name), hash, std::make_shared<devices::FluxDisk>(std::move(flux)));
+      if (!disks_.current()) {
         select(slot, first);
       }
       return first;
@@ -765,6 +828,14 @@ private:
     }
     disk_in_drive_ = disks_.current();
     const auto* e = disks_.current_entry();
+    if (mgt_ != nullptr) {
+      if (e != nullptr) {
+        mgt_->insert(0, e->value);
+      } else {
+        mgt_->eject(0);
+      }
+      return;
+    }
     if (auto* plus3 = dynamic_cast<zx::Plus3Disk*>(machine_->disk())) {
       const bool wide = machine_->config().plus3_35_drive || (e != nullptr && needs_three_and_a_half(*e->value));
       if (wide != plus3->three_and_a_half()) {
@@ -899,6 +970,10 @@ private:
   [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
     if (!has_disk_) {
       return {};
+    }
+    if (mgt_ != nullptr) {
+      const auto& d = mgt_->drive(0);
+      return {{"3.5inch", d.motor_on, d.disk != nullptr, d.steps_taken, 3}};
     }
     const auto& d = machine_->disk()->drive();
     const bool plus3 = machine_->type() == MachineType::ZX128Plus3;
@@ -1121,16 +1196,16 @@ private:
     if (!has_disk_) {
       return {};
     }
-    const auto& d = machine_->disk()->drive();
+    const auto& d = mgt_ != nullptr ? mgt_->drive(0) : machine_->disk()->drive();
     return {d.current_cylinder(), d.motor_on};
   }
   // Analysed once per disk (it reads every track twice); a disk the machine writes to keeps its first
   // report until it goes back in.
   [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int) const override {
-    if (!has_disk_ || !machine_->disk()->loaded()) {
+    const devices::FluxDisk* disk = !has_disk_ ? nullptr : mgt_ != nullptr ? mgt_->drive(0).disk.get() : machine_->disk()->disk();
+    if (disk == nullptr) {
       return std::nullopt;
     }
-    const auto* disk = machine_->disk()->disk();
     if (disk != report_disk_) {
       report_disk_ = disk;
       const auto r = devices::analyse_disk(*disk);
@@ -1174,11 +1249,11 @@ private:
 
   [[nodiscard]] bool light_on() const override {
     auto* disk = machine_->disk();
-    return machine_->tape().playing() || (disk != nullptr && disk->drive_light());
+    return machine_->tape().playing() || (disk != nullptr && disk->drive_light()) || (mgt_ != nullptr && mgt_->motor());
   }
   [[nodiscard]] std::string light_label() const override {
     auto* disk = machine_->disk();
-    return disk != nullptr && disk->drive_light() ? "Disk" : "Tape";
+    return (disk != nullptr && disk->drive_light()) || (mgt_ != nullptr && mgt_->motor()) ? "Disk" : "Tape";
   }
 
   // ---- TapeDeckStatus ----
@@ -1317,6 +1392,8 @@ private:
   std::string keyboard_ = "auto";  // Settings: which keyboard the on-screen keyboard shows
   MessageSink message_;
   bool has_disk_ = false;
+  zx::MgtInterface* mgt_ = nullptr;  // the +D or DISCiPLE, when fitted (the machine owns it)
+  int snapshot_button_ = -1;         // its control
   mutable const devices::FluxDisk* report_disk_ = nullptr;  // the disk report_ describes
   mutable std::optional<DiskInfo::Report> report_;
 
@@ -1694,6 +1771,10 @@ public:
         // four 16K banks: 128 editor and menu, 48 BASIC, service monitor, TR-DOS 5.03 (CRC32 99F57CE1)
         {"zx.romscorpion", "Scorpion ZS-256 ROM v2.94 (for the Scorpion model)", false,
          {{"083bb57ad52cc871b92d3e1794fd9790872c3584", 65536, "Scorpion ZS-256 ROM v2.94", KnownDump::Status::Ideal}}},
+        {"zx.plusd", "MGT +D ROM (for the +D disk interface)", false,
+         {{"6b841dc5797ef7eb219ad455cd1e434ca3b9d30d", 8192, "+D ROM 1.A", KnownDump::Status::Ideal}}},
+        {"zx.disciple", "MGT DISCiPLE ROM (for the DISCiPLE disk interface)", false,
+         {{"9a75ed4b293f968985be4c9aa893cd88276d1ced", 8192, "DISCiPLE ROM (GDOS)", KnownDump::Status::Ideal}}},
     };
     return kFirmware;
   }

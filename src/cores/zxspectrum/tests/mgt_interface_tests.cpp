@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// MGT's disk interfaces on a 48K (hardware/mgt_interfaces): a +D boots G+DOS from disk (the Plus D
+// Disc Manager), and a DISCiPLE loads GDOS 3d from its system tape. Local: the ROMs in
+// tests/data/local/firmware/zxspectrum, the media in tests/data/local/mgt; otherwise they skip.
+
+#include "cores/registry.h"
+#include "emu/services.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/session.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <filesystem>
+#include <fstream>
+#include <initializer_list>
+#include <iterator>
+#include <string>
+#include <vector>
+
+using namespace vitrine;
+
+namespace {
+
+const std::filesystem::path kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
+
+const emu::CoreFactory& zx() {
+  const auto* f = cores::find_core("zxspectrum");
+  REQUIRE(f != nullptr);
+  return *f;
+}
+
+host::FirmwareManager& firmware() {
+  static host::FirmwareManager fw(kLocal / "firmware/zxspectrum", std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  return fw;
+}
+
+bool have(const char* id) {
+  for (const auto& r : zx().firmware()) {
+    if (r.id == id) {
+      return firmware().resolve(r).found();
+    }
+  }
+  return false;
+}
+
+std::vector<std::uint8_t> file(const std::filesystem::path& p) {
+  std::ifstream in(p, std::ios::binary);
+  return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+std::unique_ptr<host::Session> boot(const char* interface) {
+  emu::SettingsValues sync(zx().sync_schema());
+  sync.set("machine", std::string("ZXSpectrum48"));
+  sync.set("disk_interface", std::string(interface));
+  host::SessionOptions o;
+  o.firmware = firmware().provider(zx().firmware());
+  return std::make_unique<host::Session>(zx(), sync, emu::SettingsValues(zx().settings_schema()), o);
+}
+
+void run(host::Session& s, int frames) {
+  const auto idle = s.make_input();
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(idle);
+  }
+}
+
+void press(host::Session& s, std::initializer_list<const char*> names) {
+  auto in = s.make_input();
+  for (const auto* n : names) {
+    for (std::size_t i = 0; i < s.controller().buttons().size(); ++i) {
+      if (s.controller().buttons()[i].name == n) {
+        in.set_pressed(i, true);
+      }
+    }
+  }
+  for (int i = 0; i < 4; ++i) {
+    s.run_frame(in);
+  }
+  run(s, 6);
+}
+
+std::uint8_t peek(host::Session& s, std::uint16_t addr) {
+  return s.core().service<emu::MemoryDomains>()->find("System Bus")->peek(addr);
+}
+
+} // namespace
+
+// RUN on a +D with no program loads +SYS from drive 1. The +D's ROM starts it with a Force Interrupt
+// and waits for index pulses, so the WD1772 must turn the motor on for one (as Fuse's does).
+TEST_CASE("+D: G+DOS boots from disk and runs the Disc Manager", "[zx][mgt][plusd][local]") {
+  const auto disk = kLocal / "mgt/plusd_disc_manager.mgt";
+  if (!have("zx.plusd") || !std::filesystem::exists(disk)) {
+    SKIP("the +D ROM or the Disc Manager disk is not in tests/data/local");
+  }
+  auto s = boot("PlusD");
+  run(*s, 150);
+  s->insert_media(1, file(disk), "plusd_disc_manager.mgt");
+  press(*s, {"Key R"});  // RUN
+  press(*s, {"Key Return"});
+  run(*s, 1200);
+  CHECK(peek(*s, 0x5C3A) == 0xFF);  // ERR_NR: no report (a failed boot says CHECK DISC)
+  CHECK(!s->core().counters().is_lag);  // the Disc Manager's menu is reading the keyboard
+}
+
+// LOAD "" on a DISCiPLE with GDOS 3d's system tape: the BASIC and its code load (CONFIG1_C at 40300).
+TEST_CASE("DISCiPLE: GDOS 3d loads from its system tape", "[zx][mgt][disciple][local]") {
+  const auto tape = kLocal / "mgt/disciple_system_tape_v3d.tzx";
+  if (!have("zx.disciple") || !std::filesystem::exists(tape)) {
+    SKIP("the DISCiPLE ROM or its system tape is not in tests/data/local");
+  }
+  auto s = boot("Disciple");
+  run(*s, 150);
+  s->insert_media(0, file(tape), "disciple_system_tape_v3d.tzx");
+  press(*s, {"Key J"});
+  press(*s, {"Key Symbol Shift", "Key P"});
+  press(*s, {"Key Symbol Shift", "Key P"});
+  press(*s, {"Key Return"});
+  run(*s, 16000);
+  const std::uint8_t expected[] = {0x21, 0x3B, 0x9F, 0x22, 0x87, 0x9D, 0x21, 0xA4};
+  for (std::size_t i = 0; i < sizeof expected; ++i) {
+    INFO("byte " << i);
+    CHECK(peek(*s, static_cast<std::uint16_t>(40300 + i)) == expected[i]);
+  }
+}

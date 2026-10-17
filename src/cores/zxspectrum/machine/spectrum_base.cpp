@@ -33,6 +33,19 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   } else if (config.type == MachineType::Pentagon128 || config.type == MachineType::Scorpion256) {
     disk_ = std::make_unique<BetaDisk>(cycles, ula_->clock_speed, config.pentagon_525_drive);
   }
+  if (config.disk_interface != DiskInterface::None) {
+    mgt_ = std::make_unique<MgtInterface>(
+        config.disk_interface == DiskInterface::PlusD ? MgtInterface::Kind::PlusD : MgtInterface::Kind::Disciple, cycles,
+        ula_->clock_speed, config.disk_interface_rom);
+  }
+}
+
+std::uint8_t SpectrumBase::read_with_interface(std::uint16_t addr) {
+  (void)mgt_->on_read(addr);  // the +D pages in on reads of &0008, &003A, &0066
+  if (addr < 0x4000 && mgt_->paged()) {
+    return mgt_->read(addr);
+  }
+  return read_map_[0] == nullptr ? read_memory(addr) : read_map_[addr >> 14][addr & 0x3FFF];
 }
 
 void SpectrumBase::set_volumes(int ear, int tape, int ay) {
@@ -91,6 +104,9 @@ void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& c
   }
   if (disk_) {
     disk_->end_frame();
+  }
+  if (mgt_) {
+    mgt_->catch_up();
   }
 }
 
@@ -330,6 +346,9 @@ void SpectrumBase::reset_line() {
   printer_port_strobe = false;
   if (disk_ != nullptr) {
     disk_->reset();
+  }
+  if (mgt_ != nullptr) {
+    mgt_->reset();
   }
 }
 
@@ -857,6 +876,9 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
     tape_->sync_state(ar);
     if (disk_) {
       disk_->sync_state(ar);
+    }
+    if (mgt_) {
+      mgt_->sync_state(ar);
     }
   });
   if (ar.is_reading()) {

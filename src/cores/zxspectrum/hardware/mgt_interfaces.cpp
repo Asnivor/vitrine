@@ -1,0 +1,192 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "cores/zxspectrum/hardware/mgt_interfaces.h"
+
+
+#include <algorithm>
+
+namespace vitrine::cores::zx {
+
+MgtInterface::MgtInterface(Kind kind, std::function<std::int64_t()> cycles, std::int64_t clock_hz,
+                           std::vector<std::uint8_t> rom)
+    : kind_(kind), cycles_(std::move(cycles)), rom_(std::move(rom)) {
+  rom_.resize(0x2000, 0xFF);
+  fdc_.drives = {&drives_[0], &drives_[1]};
+  fdc_.configure_timing(clock_hz);
+  fdc_.reset();
+  apply_control();
+  last_cycle_ = cycles_();
+}
+
+std::uint8_t MgtInterface::read(std::uint16_t addr) const {
+  const bool upper = addr >= 0x2000;
+  const bool rom_here = kind_ == Kind::Disciple && boot_ ? upper : !upper;
+  return rom_here ? rom_[addr & 0x1FFF] : ram_[addr & 0x1FFF];
+}
+
+void MgtInterface::write(std::uint16_t addr, std::uint8_t value) {
+  const bool upper = addr >= 0x2000;
+  const bool ram_here = kind_ == Kind::Disciple && boot_ ? !upper : upper;
+  if (ram_here) {
+    ram_[addr & 0x1FFF] = value;
+  }
+}
+
+void MgtInterface::catch_up() {
+  std::int64_t delta = cycles_() - last_cycle_;
+  last_cycle_ = cycles_();
+  while (delta > 0) {
+    const int step = static_cast<int>(std::min<std::int64_t>(delta, 100'000));
+    fdc_.clock(step);
+    delta -= step;
+  }
+}
+
+// The control latch: which drive (and so which head and side the FDC sees).
+void MgtInterface::apply_control() {
+  int drive = -1;
+  int side = 0;
+  bool dden = true;
+  if (kind_ == Kind::PlusD) {
+    drive = (control_ & 0x01) != 0 ? 0 : (control_ & 0x02) != 0 ? 1 : -1;
+    side = (control_ & 0x80) != 0 ? 1 : 0;
+  } else {
+    drive = (control_ & 0x01) != 0 ? 0 : 1;
+    side = (control_ & 0x02) != 0 ? 1 : 0;
+    dden = (control_ & 0x04) == 0;  // b2 set: single density (not modelled: nothing is found)
+  }
+  fdc_.select(drive, side, dden);
+}
+
+bool MgtInterface::read_port(std::uint16_t port, std::uint8_t& value, bool& paging_changed) {
+  paging_changed = false;
+  const auto low = static_cast<std::uint8_t>(port & 0xFF);
+  if (kind_ == Kind::PlusD) {
+    switch (low & 0x7F) {  // A7 isn't decoded
+    case 0xE3 & 0x7F: catch_up(); value = fdc_.read(0); return true;
+    case 0xEB & 0x7F: catch_up(); value = fdc_.read(1); return true;
+    case 0xF3 & 0x7F: catch_up(); value = fdc_.read(2); return true;
+    case 0xFB & 0x7F: catch_up(); value = fdc_.read(3); return true;
+    case 0xE7 & 0x7F:
+      paging_changed = !paged_;
+      paged_ = true;
+      value = 0xFF;
+      return true;
+    case 0xF7 & 0x7F: value = 0x7F; return true;  // the printer, never busy
+    default: return false;
+    }
+  }
+  if (inhibited()) {
+    return false;
+  }
+  switch (low) {
+  case 0x1B: catch_up(); value = fdc_.read(0); return true;
+  case 0x5B: catch_up(); value = fdc_.read(1); return true;
+  case 0x9B: catch_up(); value = fdc_.read(2); return true;
+  case 0xDB: catch_up(); value = fdc_.read(3); return true;
+  case 0x7B:
+    boot_ = false;  // ROM back at &0000
+    paging_changed = true;
+    value = 0xFF;
+    return true;
+  case 0xBB:
+    paging_changed = !paged_;
+    paged_ = true;
+    value = 0xFF;
+    return true;
+  default: return false;  // &1F's joystick and printer bits are the machine's Kempston port
+  }
+}
+
+bool MgtInterface::write_port(std::uint16_t port, std::uint8_t value, bool& paging_changed) {
+  paging_changed = false;
+  const auto low = static_cast<std::uint8_t>(port & 0xFF);
+  if (kind_ == Kind::PlusD) {
+    switch (low & 0x7F) {
+    case 0xE3 & 0x7F: catch_up(); fdc_.write(0, value); return true;
+    case 0xEB & 0x7F: catch_up(); fdc_.write(1, value); return true;
+    case 0xF3 & 0x7F: catch_up(); fdc_.write(2, value); return true;
+    case 0xFB & 0x7F: catch_up(); fdc_.write(3, value); return true;
+    case 0xEF & 0x7F:
+      catch_up();
+      control_ = value;
+      apply_control();
+      return true;
+    case 0xE7 & 0x7F:
+      paging_changed = paged_;
+      paged_ = false;
+      return true;
+    case 0xF7 & 0x7F: return true;  // printer data
+    default: return false;
+    }
+  }
+  if (inhibited()) {
+    return false;
+  }
+  switch (low) {
+  case 0x1B: catch_up(); fdc_.write(0, value); return true;
+  case 0x5B: catch_up(); fdc_.write(1, value); return true;
+  case 0x9B: catch_up(); fdc_.write(2, value); return true;
+  case 0xDB: catch_up(); fdc_.write(3, value); return true;
+  case 0x1F:
+    catch_up();
+    control_ = value;
+    apply_control();
+    paging_changed = true;  // b3 (the ROM bank) and b4 (inhibit) can change what is seen
+    return true;
+  case 0x7B:
+    boot_ = true;  // RAM to &0000
+    paging_changed = true;
+    return true;
+  case 0xBB:
+    paging_changed = paged_;
+    paged_ = false;
+    return true;
+  case 0x3B: return true;  // the network's wait: no network, no wait
+  case 0xFB: return true;  // printer data
+  default: return false;
+  }
+}
+
+void MgtInterface::reset() {
+  catch_up();
+  fdc_.reset();
+  control_ = 0;
+  apply_control();
+  if (kind_ == Kind::Disciple) {
+    paged_ = false;
+    boot_ = false;
+    after_reset_ = true;
+  }
+}
+
+void MgtInterface::insert(int drive, std::shared_ptr<devices::FluxDisk> disk) {
+  catch_up();
+  drives_[static_cast<std::size_t>(drive & 1)].disk = std::move(disk);
+}
+
+void MgtInterface::eject(int drive) {
+  catch_up();
+  drives_[static_cast<std::size_t>(drive & 1)].disk.reset();
+}
+
+void MgtInterface::sync_state(emu::StateArchive& ar) {
+  ar.section("MgtInterface", 1, [&] {
+    ar.sync("last_cycle", last_cycle_);
+    ar.sync_array("ram", std::span(ram_));
+    ar.sync("paged", paged_);
+    ar.sync("control", control_);
+    ar.sync("boot", boot_);
+    ar.sync("inhibit_button", inhibit_button_);
+    ar.sync("after_reset", after_reset_);
+    fdc_.sync_state(ar);
+    drives_[0].sync_state(ar);
+    drives_[1].sync_state(ar);
+  });
+  if (ar.is_reading()) {
+    apply_control();
+  }
+}
+
+} // namespace vitrine::cores::zx

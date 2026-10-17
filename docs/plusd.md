@@ -1,7 +1,8 @@
 # The MGT +D (Plus D) disk and printer interface
 
-Research for adding the +D to the ZX Spectrum core (the user, 2026-10-15). No code yet: this note
-records what the interface was, who used it on what, how it works, what Vitrine needs, and the plan.
+Research for adding the +D to the ZX Spectrum core (the user, 2026-10-15). It records what the
+interface was, who used it on what, how it works, what Vitrine needs, and the plan. **Built
+2026-10-17:** see "Status" below.
 
 ## What it was, and who used it
 
@@ -138,6 +139,42 @@ V2.2, 2024), Ramsoft's DISCiPLE/+D Technical Guide, the MGT manual, Fuse's `plus
 6. **The DISCiPLE** on the same parts ([disciple.md](disciple.md)): its own paging, ports and boot
    flip-flop over the shared WD1772, images and overlay; "Disk interface: None / +D / DISCiPLE".
 7. **Later:** the disk panel's report for the MGT filesystem; UNI-DOS.
+
+## Status (2026-10-17)
+
+**Built:**
+- **The WD1772** (`devices/storage/floppy/controllers/wd1772`), written from the datasheet. 20 unit
+  tests, including MGT images read through it.
+- **MGT images:** `.mgt` and `.img` (`flux_from_mgt`, `mgt_from_flux`).
+- **The +D and the DISCiPLE** as `cores/zxspectrum/hardware/mgt_interfaces.*`:
+  - "Disk interface: None / +D / DISCiPLE" on the 48K, 128K and +2;
+  - the firmware declared (`zx.plusd`, `zx.disciple`);
+  - drive D1, the Snapshot button, the drive sounds, the disk panel.
+
+**Working** (local tests, `cores/zxspectrum/tests/mgt_interface_tests.cpp`):
+- a +D boots G+DOS from disk with RUN (the Plus D Disc Manager);
+- a DISCiPLE loads GDOS 3d from its system tape.
+
+**Found on the way:**
+- **Force Interrupt starts the WD1772's motor.** The datasheet doesn't say so, but Fuse's wd_fdc
+  does it for the 1770/1772. The +D's ROM sends &D0 at RUN and then waits for index pulses, so
+  without it every boot said "CHECK DISC".
+- **The local Plus D System Tape TZX** ("Emulated By Vax - 2001") can't be walked through. Its
+  CONFIG3_C (60 bytes for 49000) is turbo blocks of &FF only, so `USR 49000` after the title runs
+  filler and stops BASIC with interrupts off.
+  - Its block 9 is also marginal: the edge after block 8's 1 ms pause reaches the ROM loader two
+    passes before it times out. So it loads, or not, depending on where in the frame that falls;
+    loader acceleration moves it.
+  - Backlog 14: find a good dump, and check the TZX pause semantics against Fuse.
+  - The Disc Manager disk has the same utility intact.
+
+**Still to do (plan items 5 and 7):**
+- make a system disk and RUN it;
+- SAVE and LOAD;
+- the Snapshot button (48K and 128K snapshots, loaded back);
+- a Zenobi adventure;
+- the disk panel's MGT catalogue;
+- UNI-DOS.
 
 ## Sources
 

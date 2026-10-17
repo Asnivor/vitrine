@@ -51,6 +51,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/flash_load_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/loader_accel_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/fdc_suite_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/mgt_interface_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/zx_tests.cpp)
 find_package(nlohmann_json CONFIG REQUIRED)
 target_compile_definitions(vitrine_tests PRIVATE VITRINE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")

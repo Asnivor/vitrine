@@ -10,6 +10,7 @@
 #include "cores/zxspectrum/hardware/datacorder.h"
 #include "cores/zxspectrum/hardware/disk_controllers.h"
 #include "cores/zxspectrum/hardware/input.h"
+#include "cores/zxspectrum/hardware/mgt_interfaces.h"
 #include "cores/zxspectrum/machine/ula.h"
 #include "cores/zxspectrum/media/snapshot.h"
 #include "devices/cpu/z80/z80.h"
@@ -50,6 +51,9 @@ struct CpuLink {
 
 using Cpu = devices::Z80<CpuLink>;
 
+// A disk interface on the expansion port (docs/plusd.md, docs/disciple.md).
+enum class DiskInterface { None, PlusD, Disciple };
+
 // What the machine needs from the core around it.
 struct MachineConfig {
   MachineType type = MachineType::ZX48;
@@ -64,6 +68,8 @@ struct MachineConfig {
   bool cmos = false;            // a CMOS Z80 (OUT (C),0 sends &FF; SCF/CCF; no LD A,I/R parity quirk)
   bool issue2 = false;          // a 16K/48K Issue 2 board: MIC alone (bit 3) also reads back on EAR
   bool no_spider_mod = false;   // ...without the spider mod (TR6): the ULA sees /IORQ for odd ports too
+  DiskInterface disk_interface = DiskInterface::None;
+  std::vector<std::uint8_t> disk_interface_rom;  // its 8K ROM
   emu::MessageSink message;  // on-screen notices; may be empty
 };
 
@@ -87,6 +93,10 @@ public:
   [[nodiscard]] Keyboard& keyboard() { return keyboard_; }
   [[nodiscard]] Datacorder& tape() { return *tape_; }
   [[nodiscard]] FloppyController* disk() { return disk_.get(); }
+  [[nodiscard]] MgtInterface* mgt() { return mgt_.get(); }
+  [[nodiscard]] const MgtInterface* mgt() const { return mgt_.get(); }
+  // The interface's snapshot button: the Z80's NMI (held while pressed).
+  void set_snapshot_button(bool pressed) { cpu_.SetNonMaskableInterrupt(pressed); }
   [[nodiscard]] devices::Ay3891x* ay() { return ay_ ? &*ay_ : nullptr; }
   [[nodiscard]] std::span<const Joystick> joysticks() const { return joysticks_; }
 
@@ -110,9 +120,24 @@ public:
 
   // ---- memory (ZXHawk's names in comments) ----
   [[nodiscard]] std::uint8_t read_memory_mapped(std::uint16_t addr) {  // ReadMemoryMapped
+    if (mgt_ != nullptr) [[unlikely]] {
+      return read_with_interface(addr);
+    }
+    return read_map_[0] == nullptr ? read_memory(addr) : read_map_[addr >> 14][addr & 0x3FFF];
+  }
+  // What the CPU would read, without being a read: no disk interface pages in or out (for the code
+  // that looks at the machine's memory - loader acceleration, flash loading, traps).
+  [[nodiscard]] std::uint8_t peek_memory(std::uint16_t addr) {
+    if (mgt_ != nullptr && addr < 0x4000 && mgt_->paged()) [[unlikely]] {
+      return mgt_->read(addr);
+    }
     return read_map_[0] == nullptr ? read_memory(addr) : read_map_[addr >> 14][addr & 0x3FFF];
   }
   void write_memory_mapped(std::uint16_t addr, std::uint8_t value) {  // WriteMemoryMapped
+    if (mgt_ != nullptr && addr < 0x4000 && mgt_->paged()) [[unlikely]] {
+      mgt_->write(addr, value);
+      return;
+    }
     if (write_map_valid_) {
       if (auto* bank = write_map_[addr >> 14]) {
         bank[addr & 0x3FFF] = value;
@@ -300,6 +325,7 @@ protected:
   std::optional<devices::Ay3891x> ay_;
   std::unique_ptr<Datacorder> tape_;
   std::unique_ptr<FloppyController> disk_;
+  std::unique_ptr<MgtInterface> mgt_;
 
   // ULA snow (Ula::refresh_cycle): the Z80 calls FetchMemory at T3 of every M1, first ones after
   // OnExecFetch, before R steps; a prefixed opcode's second M1 after R has stepped (FetchCount with
@@ -311,6 +337,9 @@ protected:
   std::uint32_t fetch_count_seen_ = 0;
 
 private:
+  friend struct CpuLink;
+  // A read with a disk interface fitted: the +D's paging reads, then its memory over the ROM.
+  std::uint8_t read_with_interface(std::uint16_t addr);
   std::optional<Snapshot> capture_;
   bool capture_ready_ = false;
   friend class Datacorder;
@@ -354,11 +383,24 @@ inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) {
   if (m->ula().ulaplus && (a == Ula::kUlaplusRegister || a == Ula::kUlaplusData)) [[unlikely]] {
     return m->ula().ulaplus_read(a);
   }
+  if (m->mgt_ != nullptr) [[unlikely]] {
+    std::uint8_t value = 0xFF;
+    bool paging = false;
+    if (m->mgt_->read_port(a, value, paging)) {
+      return value;
+    }
+  }
   return m->read_port(a);
 }
 inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) {
   if (m->port_write_hook) [[unlikely]] {
     m->port_write_hook(a, v);
+  }
+  if (m->mgt_ != nullptr) [[unlikely]] {
+    bool paging = false;
+    if (m->mgt_->write_port(a, v, paging)) {
+      return;
+    }
   }
   if (m->ula().ulaplus && (a == Ula::kUlaplusRegister || a == Ula::kUlaplusData)) [[unlikely]] {
     m->ula().ulaplus_write(a, v);
@@ -397,6 +439,9 @@ inline void CpuLink::OnExecFetch(std::uint16_t a) {
   }
   if (m->type() == MachineType::Pentagon128 || m->type() == MachineType::Scorpion256) {
     m->trap_trdos(a);
+  }
+  if (m->mgt_ != nullptr) [[unlikely]] {
+    m->mgt_->on_fetch(a);  // the DISCiPLE pages in on M1 at its addresses
   }
 }
 

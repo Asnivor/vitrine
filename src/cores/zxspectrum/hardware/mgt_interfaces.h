@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
+#include "devices/storage/floppy/drives/floppy_drive.h"
+#include "emu/state_archive.h"
+
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <vector>
+
+namespace vitrine::cores::zx {
+
+// Miles Gordon Technology's disk interfaces (docs/plusd.md, docs/disciple.md): an 8K ROM and 8K RAM
+// over the Spectrum ROM's first 16K while paged in, a WD1772 with two drives, a printer port and the
+// snapshot button (the Z80's NMI, which pages the interface in at &0066). Written from the PAL
+// equations ("The MGT Disciple and Plus D PALS, finally unveiled", 2024) and Ramsoft's technical guide.
+//
+// +D: pages in on any memory read of &0008, &003A or &0066, or IN from &E7; out with OUT to &E7. Ports
+// &E3/&EB/&F3/&FB the FDC, &EF the control latch (b0 drive 1, b1 drive 2, b6 printer strobe, b7 side;
+// cleared on reset, the paging not), &F7 the printer (out: data; in: b7 busy). A7 is not decoded.
+//
+// DISCiPLE: pages in on an opcode fetch (M1) at &0001, &0008, &0066 or &028E (the 48K ROM's KEY-SCAN),
+// or IN from &BB; out with OUT to &BB or a reset. The boot flip-flop (IN &7B resets it, OUT &7B sets
+// it) chooses ROM at &0000 and RAM at &2000 (reset), or RAM at &0000 and ROM at &2000 (set). Ports
+// &1B/&5B/&9B/&DB the FDC, &1F the control latch (b0 drive: 1 = drive 1, b1 side, b2 density,
+// b3 ROM bank, b4 inhibit, b6 printer strobe, b7 network) and, in, joystick 1 (Kempston) with b6
+// printer busy, &FB the printer data, &3B the network (not modelled: a lone Spectrum is never kept
+// waiting). Joystick 2 (Sinclair, port &FE) is the machine's own joystick setting.
+class MgtInterface {
+public:
+  enum class Kind { PlusD, Disciple };
+
+  MgtInterface(Kind kind, std::function<std::int64_t()> cycles, std::int64_t clock_hz, std::vector<std::uint8_t> rom);
+
+  [[nodiscard]] Kind kind() const { return kind_; }
+  [[nodiscard]] bool paged() const { return paged_; }
+
+  // ---- memory: the CPU's reads and writes go here while the interface is fitted ----
+  // A read the +D's PAL watches for (&0008, &003A, &0066); true if it paged the interface in.
+  bool on_read(std::uint16_t addr) {
+    if (kind_ == Kind::PlusD && !paged_ && (addr == 0x0008 || addr == 0x003A || addr == 0x0066)) {
+      paged_ = true;
+      return true;
+    }
+    return false;
+  }
+  // An opcode fetch the DISCiPLE's PAL watches for (&0001, &0008, &0066, &028E); true if it paged in.
+  bool on_fetch(std::uint16_t addr) {
+    if (kind_ != Kind::Disciple || paged_ || inhibited()) {
+      return false;
+    }
+    if (addr == 0x0001 && after_reset_) {
+      after_reset_ = false;  // the first &0001 after a reset doesn't page (a race with RESET, per the PALs)
+      return false;
+    }
+    if (addr == 0x0001 || addr == 0x0008 || addr == 0x0066 || addr == 0x028E) {
+      paged_ = true;
+      return true;
+    }
+    return false;
+  }
+  // &0000-&3FFF while paged in.
+  [[nodiscard]] std::uint8_t read(std::uint16_t addr) const;
+  void write(std::uint16_t addr, std::uint8_t value);
+
+  // ---- ports: true if the interface answered (`paging_changed` set when it paged in or out) ----
+  bool read_port(std::uint16_t port, std::uint8_t& value, bool& paging_changed);
+  bool write_port(std::uint16_t port, std::uint8_t value, bool& paging_changed);
+
+  // The machine's reset line: the FDC and the control latch are cleared; the +D stays paged as it
+  // was, the DISCiPLE pages out and its boot flip-flop resets.
+  void reset();
+  // The inhibit button (DISCiPLE): pressed, the interface neither pages nor answers.
+  void set_inhibit_button(bool pressed) { inhibit_button_ = pressed; }
+
+  // The drives (D1, D2): 3.5", 80 tracks, two sides.
+  void insert(int drive, std::shared_ptr<devices::FluxDisk> disk);
+  void eject(int drive);
+  [[nodiscard]] const devices::FloppyDrive& drive(int index) const { return drives_[static_cast<std::size_t>(index & 1)]; }
+  [[nodiscard]] devices::FluxDisk* disk(int index) { return drives_[static_cast<std::size_t>(index & 1)].disk.get(); }
+  [[nodiscard]] bool busy() const { return fdc_.busy(); }
+  [[nodiscard]] bool motor() const { return fdc_.motor_on(); }
+
+  // Brings the controller and drives up to the CPU's time (also at the end of each frame).
+  void catch_up();
+
+  void sync_state(emu::StateArchive& ar);
+
+private:
+  [[nodiscard]] bool inhibited() const { return inhibit_button_ && (control_ & 0x10) != 0; }
+  void apply_control();
+
+  Kind kind_;
+  std::function<std::int64_t()> cycles_;
+  std::int64_t last_cycle_ = 0;
+  std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35),
+                                              devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35)};
+  devices::Wd1772 fdc_;
+  std::vector<std::uint8_t> rom_;  // 8K
+  std::array<std::uint8_t, 0x2000> ram_{};
+  bool paged_ = false;
+  std::uint8_t control_ = 0;
+  bool boot_ = false;              // DISCiPLE: RAM at &0000, ROM at &2000
+  bool inhibit_button_ = false;
+  bool after_reset_ = true;        // DISCiPLE: the fetch from &0001 that follows a reset
+};
+
+} // namespace vitrine::cores::zx
