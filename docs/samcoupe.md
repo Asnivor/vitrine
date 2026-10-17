@@ -32,19 +32,24 @@ is committed.
   demo (a SAM tape, local) loads from `LOAD ""`.
 - **Drive sounds and the drive light** (DriveActivity, DriveLight).
 - **Frontend:** the model picture, the white TV bezel and the SAM's on-screen keyboard are in.
-- **The start-up screen's ragged right edge** (the user, 2026-10-17) is the hardware's:
-  - the ROM changes the palette from the line interrupt's handler while its main code scans the
-    keyboard, not halted;
-  - the handler's OUT lands 5-21 T into the right border, in 8 T steps (the interrupted
-    instruction's length, then the ASIC's 1-in-8 I/O slots);
-  - MiSTer's video timing agrees: its interrupt at the right border's start, 44 T of right border
-    visible;
-  - SimCoupe's default view (2 border cells) crops most of it; a TV's overscan all of it.
+- **The start-up screen's ragged right edge** (the user, 2026-10-17). Not yet confirmed on hardware:
+  - the ROM's line interrupt rewrites CLUT 0, both the paper and the border (BORDER 08), every 11
+    lines, while its main code scans the keyboard rather than halting;
+  - the interrupt comes at the start of the right border, on the line before the one named. That is
+    the Technical Manual's own wording (LINE INT register), and MAME and SimCoupe agree;
+  - the handler's OUT lands about 390 T later, 5-21 T into the next line's right border, in 8 T
+    steps. It moves with whichever instruction was interrupted, so the edge wanders from frame to
+    frame. SimCoupe's contention tables give the same handler timing;
+  - the right border's first cell always takes the new colour, and cells 41-42 vary;
+  - an RGBtoHDMI capture of a real SAM (hoglet67/RGBtoHDMI issue 368) shows a straight edge, but only
+    about one cell of right border (its green-border shot shows how much). So it neither confirms nor
+    rules out the ragged cells;
+  - SimCoupe's default view (2 border cells) crops most of it, and a TV's overscan all of it.
 - **Next:**
   - loader acceleration and flash loading for the SAM ROM's edge loop (below);
   - the disk panel's MGT catalogue (shared with the +D);
-  - the accuracy pass (S6). The start-up screen's stripes change a few pixels into the right
-    border: check against a real capture.
+  - the accuracy pass (S6). The start-up screen's stripes change 1-3 cells into the right border:
+    check against a real capture that shows the whole right border.
 
 ## 1. Summary
 
