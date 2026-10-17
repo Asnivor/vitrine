@@ -185,6 +185,107 @@ RipResult rip_image(const std::string& name, std::vector<std::uint8_t> image, co
   return run_rip(*session, *slot, machine, options);
 }
 
+RipResult rip_media_set(const std::vector<std::filesystem::path>& files, const RipOptions& options,
+                        const std::function<void(std::size_t, std::size_t, const std::string&)>& on_medium) {
+  // Every medium in the set: a zip's tapes or disks each on their own.
+  std::vector<NamedMedium> media;
+  for (const auto& file : files) {
+    if (!host::is_archive(file)) {
+      const auto bytes = host::read_media_path(file.string());
+      if (!bytes) {
+        throw std::runtime_error("could not read " + file.string());
+      }
+      const auto u = file.filename().u8string();
+      media.push_back({std::string(u.begin(), u.end()), *bytes});
+      continue;
+    }
+    std::optional<std::vector<host::MediaFile>> found;
+    for (const auto* m : {"ZXSpectrum128", "ZXSpectrum128Plus3", "Pentagon128"}) {
+      auto session = make_spectrum(options.machine.empty() ? m : options.machine, options);
+      auto* bay = session->core().service<emu::MediaBay>();
+      if (const auto slot = host::media_slot_for(file, *bay)) {
+        found = host::read_media_files(file, *bay, *slot);
+        break;
+      }
+    }
+    if (!found) {
+      throw std::runtime_error(file.filename().string() + ": no tape, disk or snapshot the Spectrum takes");
+    }
+    for (auto& f : *found) {
+      media.push_back({std::move(f.name), std::move(f.data)});
+    }
+  }
+  return rip_images(std::move(media), options, on_medium);
+}
+
+namespace {
+
+bool is_tape(const std::string& name) {
+  const auto ext = lower_extension(name);
+  return ext == ".tzx" || ext == ".tap" || ext == ".pzx" || ext == ".csw" || ext == ".wav" || ext == ".cdt";
+}
+
+// A game across several tape sides, played as it would be: the sides in the deck's queue, each turned
+// over to the next once it has run out (and the loader picks it up). Side B's levels only load like
+// this, after side A has.
+RipResult rip_tape_sides(std::vector<NamedMedium> sides, const RipOptions& options) {
+  const auto machine = machine_for(options, ".tzx");
+  auto session = make_spectrum(machine, options);
+  auto* bay = session->core().service<emu::MediaBay>();
+  const auto slot = host::media_slot_for(sides.front().name, *bay);
+  if (!slot) {
+    throw std::runtime_error(sides.front().name + ": not a tape the Spectrum takes");
+  }
+  session->insert_media(*slot, std::move(sides.front().data), sides.front().name);
+  for (std::size_t i = 1; i < sides.size(); ++i) {
+    session->add_media(*slot, std::move(sides[i].data), sides[i].name);
+  }
+  return run_rip(*session, *slot, machine, options);
+}
+
+} // namespace
+
+RipResult rip_images(std::vector<NamedMedium> media, const RipOptions& options,
+                     const std::function<void(std::size_t, std::size_t, const std::string&)>& on_medium) {
+  RipResult all;
+  // A set of tape sides is played through in one machine first (side B's levels load only after
+  // side A); then every side but the first on its own, for sides with a loader of their own (a 128K
+  // version). The same tune found twice is dropped at the end.
+  const bool sides = media.size() > 1 && std::all_of(media.begin(), media.end(), [](const NamedMedium& m) { return is_tape(m.name); });
+  const std::size_t runs = sides ? media.size() : media.size();
+  if (sides) {
+    if (on_medium) {
+      on_medium(0, runs, media.front().name + " and the next side" + (media.size() > 2 ? "s" : ""));
+    }
+    auto chained = rip_tape_sides(media, options);
+    all.machine = chained.machine;
+    all.frames += chained.frames;
+    for (auto& t : chained.tunes) {
+      t.source = "all sides";
+      all.tunes.push_back(std::move(t));
+    }
+  }
+  for (std::size_t i = sides ? 1 : 0; i < media.size(); ++i) {
+    if (options.cancel != nullptr && options.cancel->load()) {
+      break;
+    }
+    if (on_medium) {
+      on_medium(i, media.size(), media[i].name);
+    }
+    auto one = rip_image(media[i].name, std::move(media[i].data), options);
+    if (all.machine.empty()) {
+      all.machine = one.machine;
+    }
+    all.frames += one.frames;
+    for (auto& t : one.tunes) {
+      t.source = media[i].name;
+      all.tunes.push_back(std::move(t));
+    }
+  }
+  remove_duplicates(all.tunes);
+  return all;
+}
+
 const std::vector<std::string>& scannable_extensions() {
   static const std::vector<std::string> kExtensions = {"tzx", "tap", "pzx", "csw", "wav", "cdt", "dsk", "trd", "scl",
                                                        "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr", "sna", "z80",
@@ -233,6 +334,9 @@ RipResult run_rip(host::Session& session, std::size_t slot, const std::string& m
   result.machine = machine;
   auto* bay = session.core().service<emu::MediaBay>();
   const bool snapshot = !bay->slots()[slot].queues;
+  // a tape that has run out, with another side behind it in the queue, is turned over to that side
+  auto* deck = session.core().service<emu::TapeDeckStatus>();
+  std::uint32_t tape_ended = 0;
 
   AyRipper ripper(session);
   const auto& buttons = session.controller().buttons();
@@ -275,6 +379,16 @@ RipResult run_rip(host::Session& session, std::size_t slot, const std::string& m
       break;
     }
     run(idle);
+    if (deck != nullptr && deck->media_slot() == slot && deck->loaded() && !deck->playing() &&
+        deck->current_block() >= static_cast<int>(deck->blocks().size()) - 1) {
+      const auto in = bay->current(slot);
+      if (in && *in + 1 < bay->queue(slot).size() && ++tape_ended == 100) {
+        session.select_media(slot, *in + 1);  // two seconds after it ended: the next side
+        tape_ended = 0;
+      }
+    } else {
+      tape_ended = 0;
+    }
     if (options.on_frames && result.frames % 25 == 0) {
       options.on_frames(result.frames, ripper.tunes().size());
     }

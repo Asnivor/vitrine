@@ -18,6 +18,7 @@
 #include "jukebox/track.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -43,10 +44,27 @@ std::string clock(std::uint64_t frames) {
 
 bool exportable(const jukebox::RippedTune& t) { return jukebox::can_export(t); }
 
-// The name tunes are saved under: the medium's, without its extension.
+// The name tunes are saved under: the medium's, without its extension, its side ("Robocop - Side A"
+// is Robocop's) or a zip's second extension ("Chronos.tzx.zip").
 std::string game_name(const std::string& media) {
-  auto stem = std::filesystem::path(std::u8string(media.begin(), media.end())).stem().u8string();
-  return {stem.begin(), stem.end()};
+  auto path = std::filesystem::path(std::u8string(media.begin(), media.end()));
+  auto stem_u8 = path.stem().u8string();
+  std::string stem(stem_u8.begin(), stem_u8.end());
+  if (const auto inner = std::filesystem::path(stem).extension().string(); !inner.empty() && inner.size() <= 4) {
+    stem = std::filesystem::path(stem).stem().string();
+  }
+  std::string lower = stem;
+  std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  for (const char* marker : {" - side ", " side ", "(side ", "_side"}) {
+    if (const auto at = lower.find(marker); at != std::string::npos && at > 0) {
+      stem.erase(at);
+      lower.erase(at);
+    }
+  }
+  while (!stem.empty() && (stem.back() == ' ' || stem.back() == '-' || stem.back() == '_')) {
+    stem.pop_back();
+  }
+  return stem.empty() ? std::string(stem_u8.begin(), stem_u8.end()) : stem;
 }
 
 } // namespace
@@ -63,11 +81,37 @@ void App::stop_music_scan(bool wait) {
   }
 }
 
-void App::start_music_scan(const std::string& name, std::vector<std::uint8_t> image, const std::string& machine) {
+void App::start_music_scan(std::vector<std::filesystem::path> files) {
+  if (files.empty()) {
+    return;
+  }
+  const auto u = files.front().filename().u8string();
+  auto label = std::string(u.begin(), u.end());
+  if (files.size() > 1) {
+    label += " and " + std::to_string(files.size() - 1) + " more";
+  }
+  launch_music_scan(std::move(files), {}, {}, label);
+}
+
+void App::start_music_scan(std::vector<jukebox::NamedMedium> media, const std::string& machine) {
+  if (media.empty()) {
+    return;
+  }
+  auto label = media.front().name;
+  if (media.size() > 1) {
+    label += " and " + std::to_string(media.size() - 1) + " more";
+  }
+  launch_music_scan({}, std::move(media), machine, label);
+}
+
+void App::launch_music_scan(std::vector<std::filesystem::path> files, std::vector<jukebox::NamedMedium> media,
+                            const std::string& machine, const std::string& label) {
   stop_music_scan(true);
   auto scan = std::make_unique<MusicScan>();
-  scan->media = name;
-  scan->game = game_name(name);
+  scan->media = label;
+  const auto u = files.empty() ? std::u8string() : files.front().filename().u8string();
+  const auto first = !media.empty() ? media.front().name : std::string(u.begin(), u.end());
+  scan->game = game_name(first);
   // The Spectrum's firmware, read here: the worker's machine takes it from this copy.
   auto roms = std::make_shared<std::map<std::string, std::vector<std::uint8_t>>>();
   if (const auto* zx = cores::find_core("zxspectrum")) {
@@ -91,14 +135,14 @@ void App::start_music_scan(const std::string& name, std::vector<std::uint8_t> im
     s->frames = frames;
     s->found = tunes;
   };
-  s->worker = std::thread([s, name, image = std::move(image), options]() mutable {
+  s->worker = std::thread([s, files = std::move(files), media = std::move(media), options]() mutable {
     try {
-      // No bytes: `name` is a file, read as the Spectrum reads it (a zip's media, in order).
-      if (image.empty()) {
-        s->result = jukebox::rip_media(std::filesystem::path(std::u8string(name.begin(), name.end())), options);
-      } else {
-        s->result = jukebox::rip_image(name, std::move(image), options);
-      }
+      const auto on_medium = [s](std::size_t i, std::size_t n, const std::string&) {
+        s->medium = i;
+        s->media_count = n;
+      };
+      s->result = media.empty() ? jukebox::rip_media_set(files, options, on_medium)
+                                : jukebox::rip_images(std::move(media), options, on_medium);
     } catch (const std::exception& e) {
       s->error = e.what();
     }
@@ -109,14 +153,13 @@ void App::start_music_scan(const std::string& name, std::vector<std::uint8_t> im
 }
 
 void App::choose_music_scan_file() {
-  dialogs_->open({{"Tapes, disks and snapshots", scan_pattern()}, {"All files", "*"}},
-                 config_.get_string("jukebox/last_scan_dir", ""), [this](const std::filesystem::path& p) {
-                   config_.set_string("jukebox/last_scan_dir", p.parent_path().string());
-                   save_config();
-                   const auto u = p.u8string();
-                   // the path, read on the worker (a zip's media are found there)
-                   start_music_scan(std::string(u.begin(), u.end()), {});
-                 });
+  // several at once: a game's tape sides or disks, scanned as one set
+  dialogs_->open_many({{"Tapes, disks and snapshots", scan_pattern()}, {"All files", "*"}},
+                      config_.get_string("jukebox/last_scan_dir", ""), [this](std::vector<std::filesystem::path> paths) {
+                        config_.set_string("jukebox/last_scan_dir", paths.front().parent_path().string());
+                        save_config();
+                        start_music_scan(std::move(paths));
+                      });
 }
 
 void App::update_music_scan() {
@@ -155,7 +198,9 @@ void App::show_music_browser() {
   view.folder = (!relative.empty() && !relative.string().starts_with("..") ? relative : folder).generic_string();
   view.can_play = session_ && session_->factory().info().id == "aymusic";
   if (!done) {
-    view.status = "Playing it on a Spectrum and listening: " + clock(s->frames) + " of the game, " +
+    const auto n = s->media_count.load();
+    view.status = (n > 1 ? "Medium " + std::to_string(s->medium.load() + 1) + " of " + std::to_string(n) + ": p" : "P") +
+                  "laying it on a Spectrum and listening: " + clock(s->frames) + " of the game, " +
                   std::to_string(s->found.load()) + (s->found == 1 ? " tune" : " tunes") + " so far";
   } else if (!s->error.empty()) {
     view.status = "Couldn't scan it: " + s->error;
@@ -170,7 +215,8 @@ void App::show_music_browser() {
     for (std::size_t i = 0; i < s->result.tunes.size(); ++i) {
       const auto& t = s->result.tunes[i];
       MusicBrowser::Tune row;
-      row.title = "Tune " + std::to_string(i + 1) + ", " + clock(t.first_frame) + " into the game";
+      row.title = "Tune " + std::to_string(i + 1) + (t.source.empty() ? "" : " (" + t.source + ")") + ", " +
+                  clock(t.first_frame) + " into the game";
       char where[64];
       std::snprintf(where, sizeof where, t.beeper ? "beeper music, carried on from &%04X" : "player &%04X", t.play);
       row.detail = where;
@@ -333,18 +379,18 @@ void App::update_now_playing() {
     view.channels.push_back({"Beeper", beeper, beeper_muted, beeper_muted || beeper != 50});
   }
   if (current) {
-    if (const auto f = cores::ay::parse(current->second)) {
+    if (const auto tracks = jukebox::tracks_in(path_from_utf8(current->first.c_str()), current->second); tracks && !tracks->empty()) {
       view.empty = false;
-      view.author = f->author;
-      view.misc = f->misc;
+      view.author = tracks->front().author;
+      view.misc = tracks->front().misc;
       view.file = current->first;
-      for (std::size_t i = 0; i < f->songs.size(); ++i) {
-        view.songs.push_back(f->songs[i].name.empty() ? "Song " + std::to_string(i + 1) : f->songs[i].name);
+      for (const auto& t : *tracks) {
+        view.songs.push_back(t.title);
       }
       view.current = static_cast<int>(song.value_or(0));
       if (view.current >= 0 && static_cast<std::size_t>(view.current) < view.songs.size()) {
         view.title = view.songs[static_cast<std::size_t>(view.current)];
-        const auto length = f->songs[static_cast<std::size_t>(view.current)].length_frames;
+        const auto length = (*tracks)[static_cast<std::size_t>(view.current)].length_frames;
         view.time = clock(frames) + (length > 0 ? " / " + clock(length) : "");
         view.progress = length > 0 ? std::min(1.0f, static_cast<float>(frames) / static_cast<float>(length)) : 0.0f;
       }
@@ -385,11 +431,11 @@ void App::step_song(int step) {
   auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
   const auto song = bay != nullptr ? bay->position(0) : std::nullopt;
   const auto current = current_music_file();
-  const auto f = current ? cores::ay::parse(current->second) : std::nullopt;
-  if (!song || !f || f->songs.empty()) {
+  const auto tracks = current ? jukebox::tracks_in(path_from_utf8(current->first.c_str()), current->second) : std::nullopt;
+  if (!song || !tracks || tracks->empty()) {
     return;
   }
-  const auto n = static_cast<int>(f->songs.size());
+  const auto n = static_cast<int>(tracks->size());
   session_->seek_media(0, static_cast<std::size_t>(((static_cast<int>(*song) + step) % n + n) % n));
   set_state(State::Running);
 }
@@ -411,18 +457,20 @@ void App::save_music_file_as() {
   });
 }
 
-void App::export_audio(const std::string& name, std::vector<std::uint8_t> file, std::vector<int> songs) {
+void App::export_audio(const std::string& name, std::vector<std::uint8_t> file, std::vector<int> songs,
+                       const std::string& source_name) {
   const auto start = jukebox_dir() / path_from_utf8((name + ".wav").c_str());
   dialogs_->save({{"WAV audio", "wav"}, {"FLAC audio (ffmpeg)", "flac"}, {"MP3 audio (ffmpeg)", "mp3"},
                   {"Ogg Vorbis audio (ffmpeg)", "ogg"}},
-                 start, [this, name, file = std::move(file), songs = std::move(songs)](const std::filesystem::path& chosen) {
+                 start, [this, name, file = std::move(file), songs = std::move(songs),
+                         source = source_name.empty() ? name + ".ay" : source_name](const std::filesystem::path& chosen) {
                    auto path = chosen;
                    if (path.extension().empty()) {
                      path += ".wav";
                    }
-                   const auto tracks = jukebox::tracks_in(name + ".ay", file);
+                   const auto tracks = jukebox::tracks_in(path_from_utf8(source.c_str()), file);
                    if (!tracks) {
-                     notify("Could not export: not an .ay file");
+                     notify("Could not export: not a music file");
                      return;
                    }
                    std::vector<jukebox::Track> chosen_tracks;
@@ -449,25 +497,27 @@ void App::export_current_song() {
     return;
   }
   const auto stem = game_name(current->first) + " - " + std::to_string(*song + 1);
-  export_audio(stem, current->second, {static_cast<int>(*song)});
+  export_audio(stem, current->second, {static_cast<int>(*song)}, current->first);
 }
 
 void App::add_to_playlist(int song) {
   const auto current = current_music_file();
-  const auto f = current ? cores::ay::parse(current->second) : std::nullopt;
-  if (!f) {
+  const auto tracks = current ? jukebox::tracks_in(path_from_utf8(current->first.c_str()), current->second) : std::nullopt;
+  if (!tracks) {
+    return;
+  }
+  if (!cores::ay::parse(current->second)) {  // a tracker module: no Z80 player to put in an .ay
+    notify("A playlist holds .ay songs for now: export this one as audio instead");
     return;
   }
   const auto add = [&](std::size_t i) {
-    const auto& name = f->songs[i].name;
-    playlist_.push_back({current->first, current->second, static_cast<int>(i),
-                         name.empty() ? game_name(current->first) + " " + std::to_string(i + 1) : name});
+    playlist_.push_back({current->first, current->second, static_cast<int>(i), (*tracks)[i].title});
   };
   if (song < 0) {
-    for (std::size_t i = 0; i < f->songs.size(); ++i) {
+    for (std::size_t i = 0; i < tracks->size(); ++i) {
       add(i);
     }
-  } else if (static_cast<std::size_t>(song) < f->songs.size()) {
+  } else if (static_cast<std::size_t>(song) < tracks->size()) {
     add(static_cast<std::size_t>(song));
   }
   now_playing_shown_.clear();

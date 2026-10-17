@@ -124,3 +124,32 @@ TEST_CASE("AY ripper: finds an interrupt-driven player and rips it as an .ay tha
   CHECK_FALSE(jukebox::export_tunes(none, "Nothing", dir, &why).has_value());
   CHECK(why.find("no music") != std::string::npos);
 }
+
+TEST_CASE("AY ripper: the same music found twice is kept once", "[jukebox][rip]") {
+  jukebox::RippedTune a;
+  for (int f = 0; f < 400; ++f) {
+    std::array<std::uint8_t, 14> r{};
+    r[0] = static_cast<std::uint8_t>(f * 7);
+    r[8] = static_cast<std::uint8_t>(f % 16);
+    a.registers.push_back(r);
+  }
+  a.play = 0xC000;
+  // the same tune from another side, taken 10 frames into it
+  auto later = a;
+  later.registers.erase(later.registers.begin(), later.registers.begin() + 10);
+  later.play = 0x8000;
+  CHECK(jukebox::same_music(a, later));
+  // another tune
+  auto other = a;
+  other.registers[250][0] ^= 1;
+  CHECK_FALSE(jukebox::same_music(a, other));
+  // beeper and AY music are never the same
+  auto beeper = a;
+  beeper.beeper = true;
+  CHECK_FALSE(jukebox::same_music(a, beeper));
+
+  std::vector<jukebox::RippedTune> tunes = {a, other, later};
+  jukebox::remove_duplicates(tunes);
+  CHECK(tunes.size() == 2);
+  CHECK(tunes[0].play == 0xC000);
+}

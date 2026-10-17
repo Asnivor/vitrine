@@ -172,13 +172,19 @@ private:
     std::atomic<bool> done{false};
     std::atomic<std::uint64_t> frames{0};
     std::atomic<std::size_t> found{0};
+    std::atomic<std::size_t> medium{0}, media_count{1};  // which of the set is being scanned
     jukebox::RipResult result;  // when done
     std::string error;          // when done, if it failed
     std::vector<bool> selected;
     bool shown_done = false;
     std::uint64_t shown_frames = 0;
   };
-  void start_music_scan(const std::string& name, std::vector<std::uint8_t> image, const std::string& machine = {});
+  // A game's media scanned as one set (a tape's sides, disks): files (read on the worker, a zip's
+  // media each on their own), or media already read (a running machine's), on `machine` if given.
+  void start_music_scan(std::vector<std::filesystem::path> files);
+  void start_music_scan(std::vector<jukebox::NamedMedium> media, const std::string& machine);
+  void launch_music_scan(std::vector<std::filesystem::path> files, std::vector<jukebox::NamedMedium> media,
+                         const std::string& machine, const std::string& label);
   void choose_music_scan_file();
   void update_music_scan();
   // The jukebox player's Now playing panel, while the AY music core runs.
@@ -194,7 +200,8 @@ private:
   void save_playlist();
   void export_playlist();
   // Renders tracks of one .ay file into an audio file the user picks (WAV, FLAC, MP3...).
-  void export_audio(const std::string& name, std::vector<std::uint8_t> file, std::vector<int> songs);
+  void export_audio(const std::string& name, std::vector<std::uint8_t> file, std::vector<int> songs,
+                    const std::string& source_name = {});
   std::vector<jukebox::PlaylistEntry> playlist_;
   // A channel's mute or level in the AY player (0-2: A-C, 3: the beeper): a cosmetic setting, kept.
   void change_channel(int channel, int step, bool toggle_mute, bool reset);

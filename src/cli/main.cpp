@@ -75,10 +75,11 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli jukebox render <file> [--track N] [--seconds S] --dump out.wav
                                                play a music file's tracks (or one) into a WAV, or
                                                FLAC etc. through ffmpeg, each to its length and fade
-  vitrine-cli jukebox rip <tape|disk|snapshot> [out.ay] [--sync machine=M] [--frames N] [--tunes N]
-                                               load it on a Spectrum, watch the AY music its interrupt
-                                               plays, check each tune played back, and write them as
-                                               an .ay
+  vitrine-cli jukebox rip <tape|disk|snapshot>... [out.ay] [--sync machine=M] [--frames N] [--tunes N]
+                                               load it on a Spectrum, find the music it plays (AY or
+                                               beeper), check each tune played back, and write them as
+                                               an .ay; a game's several media (a tape's two sides, or a
+                                               zip of them) are each scanned, and repeated tunes dropped
   vitrine-cli firmware [--core <id>]           list each core's firmware and where it resolves
   vitrine-cli artwork <file> [--artwork-dir D]  look a tape or disk up at Spectrum Computing (ZXInfo) by its
                                                MD5 and fetch its box art and media scans (default
@@ -979,7 +980,7 @@ int cmd_jukebox(const Args& args) {
   if (args.positional.size() < 2 ||
       (args.positional[0] != "list" && args.positional[0] != "render" && args.positional[0] != "rip")) {
     throw UsageError{"jukebox list <file|folder>..., jukebox render <file> [--track N] [--seconds S] --dump out.wav, "
-                     "or jukebox rip <tape|disk|snapshot> [out.ay] [--sync machine=M] [--frames N] [--tunes N]"};
+                     "or jukebox rip <tape|disk|snapshot>... [out.ay] [--sync machine=M] [--frames N] [--tunes N]"};
   }
   const auto& action = args.positional[0];
   auto path_of = [](const std::string& s) { return std::filesystem::path(std::u8string(s.begin(), s.end())); };
@@ -997,15 +998,33 @@ int cmd_jukebox(const Args& args) {
     }
     options.stop_after = static_cast<std::size_t>(args.tunes);
     options.progress = [](const std::string& m) { std::fprintf(stderr, "%s\n", m.c_str()); };
-    const auto media = path_of(args.positional[1]);
-    const auto result = jukebox::rip_media(media, options);
+    // every file but an .ay is a medium of the game (a tape's sides, disks); an .ay is where to write
+    std::vector<std::filesystem::path> files;
+    std::optional<std::filesystem::path> out_ay;
+    for (std::size_t i = 1; i < args.positional.size(); ++i) {
+      const auto p = path_of(args.positional[i]);
+      if (jukebox::is_music_file(p)) {
+        out_ay = p;
+      } else {
+        files.push_back(p);
+      }
+    }
+    if (files.empty()) {
+      throw UsageError{"jukebox rip needs a tape, disk or snapshot"};
+    }
+    const auto media = files.front();
+    const auto result = jukebox::rip_media_set(files, options, [](std::size_t i, std::size_t n, const std::string& name) {
+      if (n > 1) {
+        std::fprintf(stderr, "medium %zu of %zu: %s\n", i + 1, n, name.c_str());
+      }
+    });
     std::printf("%s on the %s: %llu frames, %zu tune(s)\n", media.filename().string().c_str(), result.machine.c_str(),
                 static_cast<unsigned long long>(result.frames), result.tunes.size());
     std::vector<jukebox::RippedTune> exportable;
     for (std::size_t i = 0; i < result.tunes.size(); ++i) {
       const auto& t = result.tunes[i];
-      std::printf("  %zu. from frame %llu: %s &%04X (path", i + 1, static_cast<unsigned long long>(t.first_frame),
-                  t.beeper ? "BEEPER at" : "PLAY", t.play);
+      std::printf("  %zu. %s%sfrom frame %llu: %s &%04X (path", i + 1, t.source.c_str(), t.source.empty() ? "" : ", ",
+                  static_cast<unsigned long long>(t.first_frame), t.beeper ? "BEEPER at" : "PLAY", t.play);
       for (const auto p : t.path) {
         std::printf(" &%04X", p);
       }
@@ -1021,8 +1040,8 @@ int cmd_jukebox(const Args& args) {
         exportable.push_back(t);
       }
     }
-    if (args.positional.size() >= 3 && !exportable.empty()) {
-      const auto out = path_of(args.positional[2]);
+    if (out_ay && !exportable.empty()) {
+      const auto out = *out_ay;
       std::string error;
       const auto bytes = cores::ay::write(jukebox::to_file(exportable, media.stem().string()), &error);
       if (!bytes) {

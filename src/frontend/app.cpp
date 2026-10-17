@@ -700,7 +700,7 @@ App::App(Options options)
     choose_core(options_.choose_core);
   }
   if (!options_.find_music.empty()) {
-    start_music_scan(options_.find_music, {});
+    start_music_scan(std::vector<std::filesystem::path>{path_from_utf8(options_.find_music.c_str())});
   }
   debug_->set_visible(options_.show_debug_tools);
   ui_->on_keyboard_click([this](const std::string& control) { keyboard_click(control); });
@@ -1915,12 +1915,20 @@ void App::core_menu(const std::string& id) {
   } else if (id == "show_music") {
     show_music_browser();
   } else if (id == "find_music") {
-    // the medium most recently put in (a tape, disk or snapshot), on this model
+    // the media put in the drive of the latest (a tape's sides, the disks), each once, on this model
     const auto& media = session_->media();
     if (media.empty()) {
       notify("Insert the game's tape or disk first");
     } else {
-      start_music_scan(media.back().name, media.back().image, session_->sync_settings().get_string("machine"));
+      std::vector<jukebox::NamedMedium> set;
+      std::vector<std::string> seen;
+      for (const auto& m : media) {
+        if (m.slot == media.back().slot && std::find(seen.begin(), seen.end(), m.sha1) == seen.end()) {
+          seen.push_back(m.sha1);
+          set.push_back({m.name, m.image});
+        }
+      }
+      start_music_scan(std::move(set), session_->sync_settings().get_string("machine"));
     }
   } else if (rec == nullptr) {
     return;
@@ -2876,17 +2884,17 @@ void App::insert_media_files(std::size_t slot, std::vector<std::filesystem::path
   }
   if (session_->factory().info().id == "aymusic") {
     // a game's tape, disk or snapshot in the jukebox: its music is found and shown, not inserted
-    std::vector<std::filesystem::path> music;
+    std::vector<std::filesystem::path> music, game;
     auto* bay = session_->core().service<emu::MediaBay>();
     for (auto& p : paths) {
       // a zip of .ay files is music; any other zip is a game to find music in
       if (jukebox::is_music_file(p) || (host::is_archive(p) && bay != nullptr && host::media_slot_for(p, *bay))) {
         music.push_back(std::move(p));
       } else {
-        const auto u = p.u8string();
-        start_music_scan(std::string(u.begin(), u.end()), {});
+        game.push_back(std::move(p));
       }
     }
+    start_music_scan(std::move(game));  // all of a game's media chosen together: one set
     paths = std::move(music);
     if (paths.empty()) {
       return;
@@ -2917,6 +2925,7 @@ void App::insert_media_files(std::size_t slot, std::vector<std::filesystem::path
 // takes their extension, all of one slot's together as a set.
 void App::handle_dropped_files(const std::vector<std::filesystem::path>& paths) {
   std::map<std::size_t, std::vector<std::filesystem::path>> sets;  // by slot, in slot order
+  std::vector<std::filesystem::path> dropped_games;  // on the jukebox
   for (const auto& path : paths) {
     std::string ext = path.extension().string();
     if (!ext.empty()) {
@@ -2937,8 +2946,7 @@ void App::handle_dropped_files(const std::vector<std::filesystem::path>& paths) 
     if (session_->factory().info().id == "aymusic" && !jukebox::is_music_file(path) &&
         !(host::is_archive(path) && session_->core().service<emu::MediaBay>() != nullptr &&
           host::media_slot_for(path, *session_->core().service<emu::MediaBay>()))) {
-      const auto u = path.u8string();
-      start_music_scan(std::string(u.begin(), u.end()), {});  // a game dropped on the jukebox: find its music
+      dropped_games.push_back(path);  // a game dropped on the jukebox: its media are scanned together
       continue;
     }
     auto* bay = session_->core().service<emu::MediaBay>();
@@ -2954,6 +2962,7 @@ void App::handle_dropped_files(const std::vector<std::filesystem::path>& paths) 
     notify(host::is_archive(path) ? "Nothing in this archive is for this machine"
                                   : "This machine doesn't take ." + ext + " files");
   }
+  start_music_scan(std::move(dropped_games));
   for (auto& [slot, set] : sets) {
     insert_media_files(slot, std::move(set));
   }

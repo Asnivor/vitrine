@@ -47,6 +47,20 @@ struct RipResult {
 // no dot).
 [[nodiscard]] const std::vector<std::string>& scannable_extensions();
 
+// A game on several media - a tape's two sides (two files, or a zip of both), several disks - each
+// scanned on its own (side B is often a loader of its own: the 128K version, or the levels), and the
+// tunes found merged, the same music found again dropped (remove_duplicates). Each tune says which
+// medium it came from. `on_medium` is told as each starts (index, count, name).
+[[nodiscard]] RipResult rip_media_set(const std::vector<std::filesystem::path>& files, const RipOptions& options,
+                                      const std::function<void(std::size_t, std::size_t, const std::string&)>& on_medium = {});
+// The same for media already read: name (its kind, by extension) and bytes.
+struct NamedMedium {
+  std::string name;
+  std::vector<std::uint8_t> data;
+};
+[[nodiscard]] RipResult rip_images(std::vector<NamedMedium> media, const RipOptions& options,
+                                   const std::function<void(std::size_t, std::size_t, const std::string&)>& on_medium = {});
+
 // Writes the tunes that can be an .ay (one bank, and played back the same) as <dir>/<game>.ay.
 // nullopt, with `why`, if there are none or the file can't be written.
 [[nodiscard]] std::optional<std::filesystem::path> export_tunes(const RipResult& result, const std::string& game,

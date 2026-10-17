@@ -24,6 +24,7 @@ struct CpuState {
 
 // A tune found by watching a Spectrum play (docs/jukebox.md §5.2, Method B).
 struct RippedTune {
+  std::string source;  // which medium it came from (a tape's side), when a set was scanned
   std::uint64_t first_frame = 0;      // the machine's frame its player first wrote the AY
   std::uint16_t play = 0;             // the routine the interrupt calls that plays it (INTERRUPT)
   std::vector<std::uint16_t> path;    // every routine from the interrupt's handler to the AY writes
@@ -165,6 +166,13 @@ private:
 [[nodiscard]] inline bool can_export(const RippedTune& t) {
   return !t.pages_memory && t.match >= (t.beeper ? 0.7 : 0.9);
 }
+
+// Whether two tunes are the same music: the same AY registers frame for frame (or, for beeper music,
+// the same speaker changes) over the frames both logged, at least four seconds of them. A game's
+// side B often repeats side A's music (a 128K version beside the 48K, levels with the title tune).
+[[nodiscard]] bool same_music(const RippedTune& a, const RippedTune& b);
+// Drops the tunes that are the same music as one before them, keeping the first.
+void remove_duplicates(std::vector<RippedTune>& tunes);
 
 // Checks a tune's .ay version against the game: for each routine on its path, plays the .ay in the
 // AY music core and compares the registers frame by frame; keeps the best (tune.play, tune.match).

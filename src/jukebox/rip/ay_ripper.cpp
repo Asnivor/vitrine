@@ -524,6 +524,63 @@ cores::ay::Song to_song(const RippedTune& tune, std::string name) {
   return s;
 }
 
+bool same_music(const RippedTune& a, const RippedTune& b) {
+  if (a.beeper != b.beeper) {
+    return false;
+  }
+  if (a.beeper) {
+    const auto n = std::min(a.beeps.size(), b.beeps.size());
+    if (n < 200) {
+      return false;
+    }
+    std::size_t close = 0;
+    for (std::size_t i = 0; i < n; ++i) {
+      close += std::abs(a.beeps[i] - b.beeps[i]) <= std::max(2, a.beeps[i] / 20) ? 1 : 0;
+    }
+    return close * 100 >= n * 95;
+  }
+  if (std::min(a.registers.size(), b.registers.size()) < 200) {
+    return a.play == b.play && a.memory == b.memory;
+  }
+  // One may have been taken a little later than the other (at its first audible frame): the logs are
+  // tried against each other up to a second apart, and must agree over at least four seconds.
+  auto equal = [](const std::array<std::uint8_t, 14>& x, const std::array<std::uint8_t, 14>& y) {
+    for (std::size_t r = 0; r < 14; ++r) {
+      if ((x[r] & kRegisterMask[r]) != (y[r] & kRegisterMask[r])) {
+        return false;
+      }
+    }
+    return true;
+  };
+  for (int shift = -50; shift <= 50; ++shift) {
+    std::size_t n = 0;
+    bool all = true;
+    for (std::size_t i = 0; i < a.registers.size() && all; ++i) {
+      const auto j = static_cast<std::ptrdiff_t>(i) + shift;
+      if (j < 0 || static_cast<std::size_t>(j) >= b.registers.size()) {
+        continue;
+      }
+      all = equal(a.registers[i], b.registers[static_cast<std::size_t>(j)]);
+      ++n;
+    }
+    if (all && n >= 200) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void remove_duplicates(std::vector<RippedTune>& tunes) {
+  std::vector<RippedTune> kept;
+  for (auto& t : tunes) {
+    const bool repeat = std::any_of(kept.begin(), kept.end(), [&](const RippedTune& k) { return same_music(k, t); });
+    if (!repeat) {
+      kept.push_back(std::move(t));
+    }
+  }
+  tunes = std::move(kept);
+}
+
 cores::ay::File to_file(const std::vector<RippedTune>& tunes, const std::string& game, const std::string& author) {
   cores::ay::File f;
   f.author = author;
