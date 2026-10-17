@@ -69,6 +69,7 @@
          data-event-click="open_box_art()"/>
     <div class="osk-row" data-for="row : osk_rows" data-style-padding-left="row.indent">
       <div class="osk-key" data-for="k : row.keys" data-style-width="k.width" data-class-down="k.down"
+           data-class-modifier="k.modifier" data-class-spacer="k.spacer"
            data-event-mousedown="osk_press(k.control)">
         <div class="osk-alt" data-if="k.plain">{{ k.alt }}</div>
         <div class="osk-label" data-if="k.plain">{{ k.label }}</div>

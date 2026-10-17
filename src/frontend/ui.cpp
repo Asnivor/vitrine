@@ -59,6 +59,8 @@ struct OskKey {
   std::vector<OskLegend> legends;
   bool plain = true;  // no legends: label and alt
   bool word = false;  // its main legend is a word (CAPS SHIFT), not a character
+  bool modifier = false;  // in the keyboard's second colour
+  bool spacer = false;    // a gap, not a key
 };
 
 struct CoreMenuEntry {
@@ -82,7 +84,7 @@ struct KeySize {
   float gap_dp;
 };
 constexpr KeySize kKeySizes[] = {{"", 40.0f, 4.0f}, {"zx-48k", 50.0f, 12.0f}, {"zx-plus", 52.0f, 4.0f},
-                                 {"zx-plus2", 46.0f, 4.0f}, {"zx-plus3", 46.0f, 4.0f}};
+                                 {"zx-plus2", 46.0f, 4.0f}, {"zx-plus3", 46.0f, 4.0f}, {"sam", 44.0f, 4.0f}};
 
 KeySize key_size(std::string_view shape) {
   for (const auto& k : kKeySizes) {
@@ -483,6 +485,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       key.RegisterMember("legends", &OskKey::legends);
       key.RegisterMember("plain", &OskKey::plain);
       key.RegisterMember("word", &OskKey::word);
+      key.RegisterMember("modifier", &OskKey::modifier);
+      key.RegisterMember("spacer", &OskKey::spacer);
       key.RegisterMember("control", &OskKey::control);
       key.RegisterMember("label", &OskKey::label);
       key.RegisterMember("alt", &OskKey::alt);
@@ -1005,6 +1009,8 @@ void Ui::set_keyboard(const std::vector<emu::KeyboardRow>& rows, const emu::Keyb
     r.indent = Rml::CreateString("%.1fdp", row.indent * (size.key_dp + size.gap_dp));
     for (const auto& k : row.keys) {
       OskKey key{k.control, k.label, k.alt, dp(k.width), false, {}, k.legends.empty(), false};
+      key.modifier = k.modifier;
+      key.spacer = k.control.empty();
       // above: numbered so the last is nearest the key; elsewhere from the top
       std::map<Place, int> count;
       std::map<Place, int> seen;

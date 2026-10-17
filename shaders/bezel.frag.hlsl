@@ -137,12 +137,20 @@ float4 main(float2 texcoord : TEXCOORD0) : SV_Target0 {
       const float d = box(p, lo, hi, 0.0);
       colour = lerp(colour, colour * 0.55, cover(d));
       colour += 0.04 * cover(box(p, float2(lo.x, hi.y), float2(hi.x, hi.y + 1.0), 0.0));
-    } else {  // lamp
+    } else if (kind < 7.5) {  // lamp
       const float2 c0 = (lo + hi) * 0.5;
       const float r = min(size.x, size.y) * 0.5;
       const float d = length(p - c0) - r;
       const float3 lamp = info.y > 0.5 ? float3(1.0, 0.25, 0.18) : float3(0.3, 0.08, 0.06);
       colour = lerp(colour, lamp, cover(d));
+    } else {  // round push button: its colour, lit from above, in a shadowed ring
+      const float2 c0 = (lo + hi) * 0.5;
+      const float r = min(size.x, size.y) * 0.5;
+      const float d = length(p - c0) - r;
+      const float2 n = (p - c0) / r;
+      const float3 base = any(tint > 0.0) ? tint : body.rgb * 0.62;
+      float3 c = base * (1.08 - 0.22 * n.y) + 0.10 * saturate(1.0 - length(n + float2(0.3, 0.5)) * 1.8);
+      colour = lerp(colour * (1.0 - 0.3 * saturate(1.0 - abs(d) / 2.5)), c, cover(d));
     }
   }
 

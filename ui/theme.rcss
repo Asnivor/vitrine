@@ -61,7 +61,9 @@ body {
   flex-wrap: wrap;
   justify-content: center;
   margin-top: 44dp;
-  max-width: 900dp;
+  /* a set width: RmlUi centres a max-width box on its unwrapped width, which pushed the rows left */
+  width: 900dp;
+  max-width: 100%;
 }
 
 .card {
@@ -1199,6 +1201,25 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.zx-plus2 .lg-main1.word, .osk.zx-plus3 .lg-main1.word {
   right: 4dp; bottom: 5dp; font-size: 8.5dp; line-height: 9dp; white-space: normal; text-align: left;
 }
+
+/* a gap between groups of keys */
+.osk-key.spacer { visibility: hidden; }
+
+/* The SAM Coupé: cream keys, the modifiers and DELETE / RETURN grey, legends in dark grey; the
+   shifted symbol top left, the character below it, words small. */
+.osk.sam { background-color: #dcd9d1f2; border-color: #c4c0b7; }
+.osk.sam .osk-row { height: 48dp; }
+.osk.sam .osk-key {
+  height: 44dp; border-radius: 4dp; color: #34343a;
+  background-color: #ece9e2; border: 1dp #f7f5f0; border-bottom-color: #b9b5ac; border-right-color: #c9c5bc;
+}
+.osk.sam .osk-key:hover { background-color: #f4f2ec; }
+.osk.sam .osk-key.modifier { background-color: #b7b3aa; border-color: #c8c4bb; border-bottom-color: #8f8b83; }
+.osk.sam .osk-key.modifier:hover { background-color: #c2beb5; }
+.osk.sam .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.sam .lg-top1 { left: 7dp; top: 4dp; font-size: 9dp; }
+.osk.sam .lg-main1 { left: 7dp; bottom: 5dp; font-size: 15dp; }
+.osk.sam .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
 
 /* ---- drive light (HUD) ----------------------------------------------------------------------- */
 

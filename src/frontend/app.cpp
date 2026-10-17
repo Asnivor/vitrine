@@ -1505,7 +1505,7 @@ const BezelModel* App::bezel_model() const {
   }
   // the machine's own (a CPC's choice of monitor will be in its own menu)
   const auto& core = session_->factory().info().id;
-  return find_bezel(core == "zxspectrum" ? "tv" : core == "amstradcpc" ? "ctm644" : "off");
+  return find_bezel(core == "zxspectrum" ? "tv" : core == "samcoupe" ? "whitetv" : core == "amstradcpc" ? "ctm644" : "off");
 }
 
 BezelFit App::bezel_fit() const {
@@ -2562,6 +2562,9 @@ void App::update_keyboard() {
 
 // A click on an on-screen key (see KeyPresser for how long it is held).
 void App::keyboard_click(const std::string& control) {
+  if (control.empty()) {
+    return;  // a gap between keys
+  }
   for (const auto& row : keyboard_layout_) {
     for (const auto& key : row.keys) {
       if (key.control == control) {

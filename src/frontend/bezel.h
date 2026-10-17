@@ -28,6 +28,7 @@ struct BezelShape {
     Stripes = 5, // a red, green and blue stripe badge
     Groove = 6,  // a thin moulded line
     Light = 7,   // a small indicator lamp (lit while the machine runs)
+    RoundButton = 8,  // a round push button, its colour given (0: a shade darker than the case)
   };
   float x0, y0, x1, y1;
   Kind kind;
@@ -214,6 +215,30 @@ inline constexpr BezelLabel kPlusLabels[] = {
     {"VITRINE", 0.5f, 0.9365f, 0.026f, 0x3A3A3A, BezelLabel::MonitorLogo, true},
 };
 
+// A white portable colour TV of the early 90s, as a SAM Coupé was plugged into through SCART (the
+// user's reference photo, a Philips portable): a white case with softly rounded corners and a deep
+// surround; below the tube a recessed control strip with a large round power button, three small
+// round buttons (menu, -, +), the maker's badge (VITRINE here) at the centre, a dark sensor window
+// and the headphone socket.
+inline constexpr BezelShape kWhiteTvShapes[] = {
+    {0.17f, 0.838f, 0.90f, 0.985f, BezelShape::Panel, 0},              // the control strip
+    {0.445f, 0.858f, 0.575f, 0.889f, BezelShape::Plate, 0xDCDAD5},     // the badge
+    {0.735f, 0.858f, 0.792f, 0.890f, BezelShape::Plate, 0x1E1E20},     // the sensor window
+    {0.805f, 0.866f, 0.817f, 0.882f, BezelShape::Light, 0},            // standby lamp
+    {0.833f, 0.861f, 0.855f, 0.887f, BezelShape::Socket, 0},           // headphones
+    {0.215f, 0.912f, 0.262f, 0.973f, BezelShape::RoundButton, 0x8E8E92},  // power
+    {0.300f, 0.927f, 0.322f, 0.955f, BezelShape::RoundButton, 0x9A9A9E},  // (programme)
+    {0.360f, 0.927f, 0.382f, 0.955f, BezelShape::RoundButton, 0x9A9A9E},  // menu
+    {0.420f, 0.927f, 0.442f, 0.955f, BezelShape::RoundButton, 0x9A9A9E},  // -
+    {0.480f, 0.927f, 0.502f, 0.955f, BezelShape::RoundButton, 0x9A9A9E},  // +
+};
+inline constexpr BezelLabel kWhiteTvLabels[] = {
+    {"VITRINE", 0.51f, 0.8735f, 0.0150f, 0xA4A29D, BezelLabel::TvLogo, true},
+    {"MENU", 0.371f, 0.968f, 0.0068f, 0x8C8A86, BezelLabel::Small, true},
+    {"-", 0.431f, 0.968f, 0.0080f, 0x8C8A86, BezelLabel::Small, true},
+    {"+", 0.491f, 0.968f, 0.0080f, 0x8C8A86, BezelLabel::Small, true},
+};
+
 } // namespace bezel_detail
 
 inline constexpr BezelModel kBezelModels[] = {
@@ -223,6 +248,8 @@ inline constexpr BezelModel kBezelModels[] = {
      0x2E3236, 0x232629, bezel_detail::kCtm644Shapes, bezel_detail::kCtm644Labels},
     {"gt65", "Amstrad GT65 green-screen monitor", 0.067f, 0.089f, 0.197f, 0.293f, 0.035f, 0.10f, 0.828f, 0.02f, 0.03f,
      0x2A2C2F, 0x202225, bezel_detail::kGt65Shapes, bezel_detail::kGt65Labels},
+    {"whitetv", "White portable colour TV", 0.13f, 0.13f, 0.17f, 0.30f, 0.045f, 0.048f, 0.815f, 0.035f, 0.05f,
+     0xE6E4DF, 0xCFCCC5, bezel_detail::kWhiteTvShapes, bezel_detail::kWhiteTvLabels},
     {"plus", "Amstrad Plus monitor (white)", 0.107f, 0.094f, 0.158f, 0.18f, 0.06f, 0.07f, 0.905f, 0.02f, 0.03f,
      0xD8D3C7, 0xC4BEB1, bezel_detail::kPlusShapes, bezel_detail::kPlusLabels},
 };
