@@ -52,6 +52,10 @@ private:
 // the sample count per frame is exactly what the machine's clock and frame length give.
 class StereoSynth {
 public:
+  // `max_samples_per_frame`: the most output samples one frame can produce (a machine whose frames
+  // vary, as the CPC's do, needs room for its longest).
+  explicit StereoSynth(int max_samples_per_frame = 2048) : left_(max_samples_per_frame), right_(max_samples_per_frame) {}
+
   void set_rates(double clock_rate, double sample_rate);
 
   void add_delta(std::uint32_t time, int left, int right) {

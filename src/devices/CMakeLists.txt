@@ -9,10 +9,14 @@ add_library(vitrine_devices STATIC
   cpu/z80/z80.h
   cpu/z80/z80_disassembler.cpp
   cpu/z80/z80_disassembler.h
+  io/ppi8255/ppi8255.h
+  logic/pal16l8/pal16l8.h
   sound/ay3891x/ay3891x.cpp
   sound/ay3891x/ay3891x.h
   sound/saa1099/saa1099.cpp
   sound/saa1099/saa1099.h
+  sound/sp0256/sp0256.cpp
+  sound/sp0256/sp0256.h
   sound/beeper/one_bit_beeper.h
   sound/synth/band_limited_synth.cpp
   sound/synth/band_limited_synth.h
@@ -20,6 +24,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/analysis/disk_info.h
   storage/floppy/analysis/disk_protection.cpp
   storage/floppy/analysis/disk_protection.h
+  storage/floppy/filesystems/cpm/cpm_volume.cpp
+  storage/floppy/filesystems/cpm/cpm_volume.h
   storage/floppy/filesystems/plus3dos/plus3dos.cpp
   storage/floppy/filesystems/plus3dos/plus3dos.h
   storage/floppy/controllers/fdc_host.h
@@ -59,7 +65,11 @@ add_library(vitrine_devices STATIC
   storage/tape/formats/tzx/tzx_format.cpp
   storage/tape/formats/wav/wav_format.cpp
   storage/tape/tape_block.cpp
-  storage/tape/tape_block.h)
+  storage/tape/tape_block.h
+  video/crt_monitor/crt_monitor.cpp
+  video/crt_monitor/crt_monitor.h
+  video/crtc6845/crtc6845.h
+  video/crtc6845/crtc6845.inl)
 add_library(vitrine::devices ALIAS vitrine_devices)
 find_package(miniz CONFIG REQUIRED)
 target_link_libraries(vitrine_devices PUBLIC vitrine::emu PRIVATE miniz::miniz)
@@ -81,4 +91,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/upd765_command_set_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/upd765_fdc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_counting_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/crt_monitor/tests/crt_monitor_tests.cpp
   PARENT_SCOPE)
