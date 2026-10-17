@@ -22,7 +22,8 @@ using namespace vitrine;
 
 namespace {
 
-std::unique_ptr<host::Session> boot(const std::string& machine = "Coupe512") {
+std::unique_ptr<host::Session> boot(const std::string& machine = "Coupe512",
+                                    std::initializer_list<std::pair<const char*, const char*>> settings = {}) {
   const auto* f = cores::find_core("samcoupe");
   REQUIRE(f != nullptr);
   static host::FirmwareManager fw({}, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
@@ -30,6 +31,9 @@ std::unique_ptr<host::Session> boot(const std::string& machine = "Coupe512") {
   o.firmware = fw.provider(f->firmware());
   emu::SettingsValues sync(f->sync_schema());
   sync.set("machine", machine);
+  for (const auto& [k, v] : settings) {
+    sync.set_from_string(k, v);
+  }
   return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), o);
 }
 
@@ -132,7 +136,7 @@ TEST_CASE("SAM Coupe: Manic Miner boots from disk (local)", "[samcoupe][local]")
   if (!std::filesystem::exists(disk)) {
     SKIP("Manic Miner's disk is not in tests/data/local/samcoupe/tosec/x");
   }
-  auto s = boot();
+  auto s = boot("Coupe512", {{"auto_boot", "false"}});  // (by hand)
   run(*s, 300);
   s->insert_media(0, read_file(disk), "manic.dsk");
   press(*s, {"Key F9"});
@@ -142,14 +146,13 @@ TEST_CASE("SAM Coupe: Manic Miner boots from disk (local)", "[samcoupe][local]")
   CHECK(lit_pixels(*s) > 50'000);  // the mode 4 title (75,000 lit; BASIC's screen a few hundred)
 }
 
-// LOAD "" with a SAM tape: auto play starts the deck at the ROM's loader, and its headers and first
-// blocks load (the Prince of Persia cover demo).
-TEST_CASE("SAM Coupe: a tape loads from LOAD \"\" with auto play (local)", "[samcoupe][tape][local]") {
-  const auto tape = kTosec / "pop_demo.tap";
-  if (!std::filesystem::exists(tape)) {
-    SKIP("the Prince of Persia demo tape is not in tests/data/local/samcoupe/tosec/x");
-  }
-  auto s = boot();
+namespace {
+
+// LOAD "" with a SAM tape, auto play on: the frames until the tape has played its first `blocks`
+// blocks (the program, its header again, the code's header...), or -1 within `limit`.
+int frames_to_load(const std::filesystem::path& tape, std::initializer_list<std::pair<const char*, const char*>> settings,
+                   int blocks, int limit) {
+  auto s = boot("Coupe512", settings);
   run(*s, 300);
   press(*s, {"Key Space"}, 3);
   run(*s, 60);
@@ -159,6 +162,77 @@ TEST_CASE("SAM Coupe: a tape loads from LOAD \"\" with auto play (local)", "[sam
   }
   const auto* deck = s->core().service<emu::TapeDeckStatus>();
   REQUIRE(deck != nullptr);
-  run(*s, 2500);
-  CHECK(deck->current_block() >= 4);  // the program, its header again, and the code's header in
+  const auto idle = s->make_input();
+  for (int frame = 0; frame < limit; ++frame) {
+    s->run_frame(idle);
+    if (deck->current_block() >= blocks) {
+      return frame;
+    }
+  }
+  return -1;
 }
+
+const std::filesystem::path kPopDemo = kTosec / "pop_demo.tap";
+
+} // namespace
+
+// The Prince of Persia cover demo (a SAM tape, local). Auto play starts the deck at the ROM's loader.
+TEST_CASE("SAM Coupe: a tape loads from LOAD \"\" with auto play (local)", "[samcoupe][tape][local]") {
+  if (!std::filesystem::exists(kPopDemo)) {
+    SKIP("the Prince of Persia demo tape is not in tests/data/local/samcoupe/tosec/x");
+  }
+  CHECK(frames_to_load(kPopDemo, {{"accelerate_loaders", "false"}}, 4, 2500) > 0);
+}
+
+// The ROM's edge loop skipped to each edge: the same blocks load, in a fraction of the frames.
+TEST_CASE("SAM Coupe: loader acceleration loads a tape much sooner (local)", "[samcoupe][tape][local]") {
+  if (!std::filesystem::exists(kPopDemo)) {
+    SKIP("the Prince of Persia demo tape is not in tests/data/local/samcoupe/tosec/x");
+  }
+  const int real = frames_to_load(kPopDemo, {{"accelerate_loaders", "false"}}, 4, 2500);
+  const int fast = frames_to_load(kPopDemo, {{"accelerate_loaders", "true"}}, 4, 2500);
+  INFO("real time " << real << " frames, accelerated " << fast);
+  REQUIRE(real > 0);
+  REQUIRE(fast > 0);
+  CHECK(fast * 3 < real);
+}
+
+// Flash loading: the blocks the ROM asks for go straight into memory, the tape stopped.
+TEST_CASE("SAM Coupe: flash loading takes the ROM's blocks at once (local)", "[samcoupe][tape][local]") {
+  if (!std::filesystem::exists(kPopDemo)) {
+    SKIP("the Prince of Persia demo tape is not in tests/data/local/samcoupe/tosec/x");
+  }
+  const int fast = frames_to_load(kPopDemo, {{"accelerate_loaders", "false"}, {"flash_load", "true"}}, 4, 2500);
+  INFO("flash loaded in " << fast << " frames");
+  CHECK(fast >= 0);
+  CHECK(fast < 100);
+}
+
+namespace {
+
+// Manic Miner, put in at frame `insert` with no keys pressed: true if it booted to its mode 4 title
+// (the drive's head stepped to the boot track, and the title is up: 75,000 lit; the start-up
+// screen's stripes light 100,000, BASIC's screen a few hundred).
+bool boots_by_itself(std::initializer_list<std::pair<const char*, const char*>> settings, int insert, int frames) {
+  auto s = boot("Coupe512", settings);
+  run(*s, insert);
+  s->insert_media(0, read_file(kTosec / "Manic Miner (1992)(Revelation Software).dsk"), "manic.dsk");
+  run(*s, frames);
+  const auto* drives = s->core().service<emu::DriveActivity>();
+  REQUIRE(drives != nullptr);
+  const int lit = lit_pixels(*s);
+  return drives->drives()[0].steps > 0 && lit > 50'000 && lit < 90'000;
+}
+
+} // namespace
+
+// Auto-boot: a disk put in at the start-up screen (or there from power-on) boots by itself.
+TEST_CASE("SAM Coupe: a disk in drive 1 at the start-up screen boots by itself (local)", "[samcoupe][local]") {
+  if (!std::filesystem::exists(kTosec / "Manic Miner (1992)(Revelation Software).dsk")) {
+    SKIP("Manic Miner's disk is not in tests/data/local/samcoupe/tosec/x");
+  }
+  CHECK(boots_by_itself({}, 300, 1000));                         // put in at the start-up screen
+  CHECK(boots_by_itself({}, 0, 1300));                           // there at power-on
+  CHECK_FALSE(boots_by_itself({{"auto_boot", "false"}}, 300, 1000));  // off: it waits for F9
+}
+

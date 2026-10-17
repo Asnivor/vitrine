@@ -30,6 +30,19 @@ is committed.
 - **S4, tape:** the deck on EAR, the Tape slot (TAP/TZX/CSW/WAV/PZX), its controls and the tape
   panel's status, and auto play/stop by the ZX core's loader detection. The Prince of Persia cover
   demo (a SAM tape, local) loads from `LOAD ""`.
+  - **Accelerate loaders** (sync setting, on): the ROM's edge loop (&2051, found by its bytes) is
+    skipped to each edge. A pass is exactly 48 T there (ROM, interrupts off, one ASIC I/O), so C,
+    R and the tape come out as the passes would leave them. The demo's first blocks load in 349
+    frames instead of 1,392.
+  - **Flash loading** (sync setting, off): at LDSTRT, a standard or turbo block of the type the ROM
+    wants goes straight into memory, and the ROM leaves through LOADEXIT. A block of another type is
+    passed over through LOADFAIL, as the ROM's own loop leaves it. The hooks are SimCoupe's byte
+    patterns. All 26 of the demo's blocks load in under 500 frames, and the demo then runs the same
+    as after a real-time load.
+- **Auto-boot** (sync setting, on; the user, 2026-10-17): a disk in drive 1 at the start-up screen
+  (put in then, or there at power-on or reset) boots by itself. F9 is pressed twice for the machine:
+  the first press leaves the start-up screen, and BASIC keeps the second. The start-up screen is
+  WTFK's return address on the stack, as SimCoupe finds it.
 - **Drive sounds and the drive light** (DriveActivity, DriveLight).
 - **Frontend:** the model picture, the white TV bezel and the SAM's on-screen keyboard are in.
 - **The start-up screen's ragged right edge was a bug, now fixed** (the user, 2026-10-17; a real
@@ -43,7 +56,7 @@ is committed.
     the border's SOFF (SimCoupe), and HPEN steps at the start of the right border with the ASIC's
     line counter, not 64 T later with the raster (SimCoupe, MiSTer).
 - **Next:**
-  - loader acceleration and flash loading for the SAM ROM's edge loop (below);
+  - TD0 and SBT images;
   - the disk panel's MGT catalogue (shared with the +D);
   - the accuracy pass (S6);
   - a light pen or gun (SPEN): when one is added, the ROM's raster sync is skipped, as on the real

@@ -100,6 +100,19 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("joystick2", "Joystick 2", "What controller 2 is plugged into.", "SAM2", joysticks);
     s.add_bool("auto_tape", "Auto-load/stop tape",
                "Start the tape when the machine's loader starts reading it, and stop it when the loader stops.", true);
+    s.add_bool("accelerate_loaders", "Accelerate loaders",
+               "While a tape loads, the ROM loader's wait for each edge of the signal is cut short (as SimCoupe's "
+               "fast tape): it still reads every bit, much sooner. The loading takes far fewer frames than on the "
+               "machine. Off, it loads in real time.",
+               true);
+    s.add_bool("flash_load", "Flash loading",
+               "Tape blocks the ROM loads go straight into memory, without playing them (as SimCoupe's tape traps). "
+               "Off, every block plays as on the machine.",
+               false);
+    s.add_bool("auto_boot", "Auto-boot disks",
+               "A disk in drive 1 at the start-up screen (put in then, or there at power-on or reset) boots by "
+               "itself: the machine is given F9 twice, as you would press it.",
+               true);
     s.add_bool("mouse", "MGT mouse",
                "The MGT mouse in its port: read through the keyboard's ninth row at &FFFE, as SAM's own pointer "
                "(the ROM's) and programs such as Flash! and the MasterDOS file manager use it.",
@@ -158,7 +171,7 @@ struct Link {
   std::uint8_t ReadHardware(std::uint16_t port);
   void WriteHardware(std::uint16_t port, std::uint8_t v);
   std::uint8_t FetchDB() { return 0xFF; }
-  void OnExecFetch(std::uint16_t) {}
+  void OnExecFetch(std::uint16_t a);
   void IRQCallback() {}
   void NMICallback() {}
   void IRQACKCallback() {}
@@ -172,6 +185,8 @@ class SamCoupe final : public Core,
                        private DriveActivity,
                        private DriveLight,
                        private TapeDeckStatus {
+  friend struct Link;  // (the fetch hook)
+
 public:
   explicit SamCoupe(const CoreCreateParams& params) : cpu_(Link{this}), controller_def_("SAM Coupé Controller") {
     const auto& m = params.sync_settings.get_string("machine");
@@ -215,6 +230,10 @@ public:
       tape_buttons_.push_back(controller_def_.add_button(t, "Tape"));
     }
     auto_tape_ = params.sync_settings.get_bool("auto_tape");
+    accelerate_ = params.sync_settings.get_bool("accelerate_loaders");
+    flash_load_ = params.sync_settings.get_bool("flash_load");
+    auto_boot_ = params.sync_settings.get_bool("auto_boot");
+    find_rom_hooks();
     btn_nmi_ = controller_def_.add_button("NMI", "Power");  // the rear panel's break button
     btn_reset_ = controller_def_.add_button("Reset", "Power");
     btn_power_ = controller_def_.add_button("Power", "Power");
@@ -266,6 +285,7 @@ public:
       }
       keys_[row] = bits;
     }
+    auto_boot_frame();
     kempston_ = 0;
     for (std::size_t p = 0; p < 2; ++p) {
       const auto held = [&](std::size_t b) { return input.pressed(stick_index_[p][b]); };
@@ -412,6 +432,10 @@ public:
         ar.sync("monitor_last_cycle", monitor_last_cycle_);
         ar.sync_array("monitor_regs", std::span(monitor_regs_));
         ar.sync_array("held", std::span(tape_held_));
+      });
+      ar.section("autoboot", 1, [&] {
+        ar.sync("wait", auto_boot_wait_);
+        ar.sync("step", auto_boot_step_);
       });
       ar.section("drives", 1, [&] {
         ar.sync("frame_base", frame_base_);
@@ -601,12 +625,14 @@ private:
     cpu_.Reset();
     cpu_.TotalExecutedCycles = cycles;
     reset_asic();
+    arm_auto_boot();
   }
 
   // The reset button: /RESET to the CPU and the ASIC.
   void reset_machine() {
     cpu_.ResetLine();
     reset_asic();
+    arm_auto_boot();
   }
 
   void reset_asic() {
@@ -988,7 +1014,215 @@ private:
       monitor_pc_ = pc;
       monitor_last_cycle_ = c;
     }
+    if (accelerate_ && deck_.playing()) {
+      accelerate();
+    }
     return deck_.playing() && deck_.ear_bit(now());
+  }
+
+  // ---- loader acceleration, flash loading and auto-boot (the ROM's own code, found by its bytes) ----
+
+  // ROM 3.1's edge loop (&2051; SimCoupe's EDGLP): IN A,(&FE) : INC C : RET Z : XOR B : AND &40 :
+  // LD A,B : JR Z back. C counts the passes up (it times the pulse; 0 is the timeout), B's bit 6 is the
+  // level last seen. Run from uncontended memory with interrupts off (the ROM loads after DI), a pass
+  // is 47 T made exactly 48 by the ASIC's 1-in-8 I/O slot. At such an IN, with no edge yet, the passes
+  // until an IN would see the edge are skipped: the tape jumps to it (and as far past it as that IN
+  // would come), C and R step as those passes would have stepped them, and this IN reads the new
+  // level, so the loop ends by itself and the loader's own code runs on.
+  static constexpr int kEdgePass = 48;
+  void accelerate() {
+    static constexpr std::array<std::uint8_t, 10> kLoop = {0xDB, 0xFE, 0x0C, 0xC8, 0xA8, 0xE6, 0x40, 0x78, 0x28, 0xF6};
+    const auto pc = cpu_.reg16(Cpu::PCl, Cpu::PCh);  // just past the IN
+    const auto at = static_cast<std::uint16_t>(pc - 2);
+    for (std::size_t i = 0; i < kLoop.size(); ++i) {
+      if (read(static_cast<std::uint16_t>(at + i)) != kLoop[i]) {
+        return;
+      }
+    }
+    if (cpu_.IFF1() || contended_[at >> 14] || contended_[(at + kLoop.size() - 1) >> 14]) {
+      return;
+    }
+    // the loader is reading the tape (auto play stays on, though C now steps by more than one)
+    tape_idle_frames_ = 50;
+    monitor_count_ = 16;
+    const auto cycle = now();
+    const auto remaining = deck_.cycles_to_next_edge(cycle);
+    const bool level = deck_.ear_level();
+    if (remaining <= 0 || level != ((cpu_.Regs[Cpu::B] & 0x40) != 0)) {
+      return;  // an edge already: this IN sees it
+    }
+    const auto passes = (remaining + kEdgePass - 1) / kEdgePass;
+    const int c = cpu_.Regs[Cpu::C];
+    if (c + passes + 1 > 0xFF) {
+      return;  // the count runs out first: the loader times out, in its own time
+    }
+    deck_.skip_edge(cycle, passes * kEdgePass - remaining);
+    cpu_.Regs[Cpu::C] = static_cast<std::uint8_t>(c + passes);
+    const int r = cpu_.Regs[Cpu::R];
+    cpu_.Regs[Cpu::R] = static_cast<std::uint8_t>((r & 0x80) | ((r + 7 * passes) & 0x7F));  // 7 M1s a pass
+    monitor_regs_[2] = cpu_.Regs[Cpu::C];
+  }
+
+  // The ROM's tape and start-up addresses, found as SimCoupe finds them: each by a byte pattern seen
+  // once in its ROM half (so other ROM versions work too). -1 where not found.
+  struct RomHooks {
+    int ldstrt = -1;    // LDSTRT: the loader's start, after the break test (call nn : ret z : LD B,8)
+    int loadexit = -1;  // LOADEXIT: LD A,L : CP 1 : RET (L, the parity, 0 for a good load)
+    int loadfail = -1;  // LOADFAIL: XOR H : RET NZ (A the type wanted, H the type read)
+    int wtfk = -1;      // WTFK: the start-up screen's CALL READKEY : JR Z,WTFK (the return address)
+  } hooks_;
+
+  void find_rom_hooks() {
+    const auto find = [&](std::size_t half, std::initializer_list<int> pattern, int offset) {
+      const auto* base = rom_.data() + half * kPage;
+      int found = -1;
+      for (std::size_t i = 0; i + pattern.size() <= kPage; ++i) {
+        std::size_t k = 0;
+        for (const int b : pattern) {
+          if (b >= 0 && base[i + k] != b) {
+            break;
+          }
+          ++k;
+        }
+        if (k == pattern.size()) {
+          if (found >= 0) {
+            return -1;  // more than once: not trusted
+          }
+          found = static_cast<int>(i);
+        }
+      }
+      return found < 0 ? -1 : static_cast<int>((half == 1 ? 0xC000 : 0) + found + offset);
+    };
+    hooks_.ldstrt = find(1, {0xCD, -1, -1, 0xC8, 0x06, 0x08}, 4);
+    hooks_.loadexit = find(1, {0x7D, 0xFE, 0x01, 0xC9}, 0);
+    hooks_.loadfail = find(1, {0xAC, 0xC0, 0x79}, 0);
+    hooks_.wtfk = find(0, {0xCD, -1, -1, 0x28, 0xFB}, 3);
+  }
+
+  // At each instruction's fetch (the CPU link). Flash loading: at LDSTRT in ROM 1 with a data block
+  // next on the tape, the block goes straight into memory and the loader returns through LOADEXIT.
+  void on_exec_fetch(std::uint16_t a) {
+    if (a == hooks_.ldstrt && section_page_[3] == kRom1) [[unlikely]] {
+      flash_load();
+    }
+  }
+
+  // As the ROM loads: HL the destination, DE and (&5AC8) the length (bits 0-15 and 16-23), A' the
+  // block's type byte, F' carry set for LOAD (clear: VERIFY, left to the ROM). The block is its type
+  // byte, the data and a parity byte; the bytes go in through the CPU's view of memory, HMPR stepping
+  // on as the ROM steps it when the destination passes &BFFF. On the way out, as the ROM's own loop
+  // leaves them: L the parity (0: good), H the parity byte, DE 0, HL' past the data. Anything else (no
+  // tape, a playing tape part way through a block, another type of block, a Spectrum header, too few
+  // bytes, a verify) loads as on the machine. A block of a type the ROM isn't asking for is passed
+  // over at once, where the machine would let it play by: the tape moves on to the next block and the
+  // ROM leaves through LOADFAIL as its own loop does on reading that type byte (AF swapped with AF',
+  // so A holds the type wanted, and H the type read), then looks for the next block.
+  void flash_load() {
+    if (hooks_.loadexit < 0 || hooks_.loadfail < 0 || !deck_.loaded() || (deck_.playing() && deck_.position() != 0) ||
+        (cpu_.Regs[Cpu::F_s] & 0x01) == 0) {
+      return;
+    }
+    const auto& blocks = deck_.blocks();
+    auto index = static_cast<std::size_t>(std::max(0, deck_.current_block()));
+    const auto metadata = [](const devices::TapeBlock& b) {
+      return b.data.empty() && b.periods.empty() && b.pause_tstates == 0 && b.command == devices::TapeCommand::None;
+    };
+    while (index < blocks.size() && metadata(blocks[index])) {
+      ++index;
+    }
+    if (index >= blocks.size()) {
+      return;
+    }
+    const auto& block = blocks[index];
+    if (block.type != devices::TapeBlockType::StandardSpeedData && block.type != devices::TapeBlockType::TurboSpeedData) {
+      return;
+    }
+    const auto& data = block.data;
+    const std::size_t wanted = (static_cast<std::size_t>(read(0x5AC8)) << 16) | cpu_.reg16(Cpu::E, Cpu::D);
+    if (data.empty() || data[0] == 0) {
+      return;
+    }
+    if (data[0] != cpu_.Regs[Cpu::A_s]) {
+      std::swap(cpu_.Regs[Cpu::A], cpu_.Regs[Cpu::A_s]);
+      std::swap(cpu_.Regs[Cpu::F], cpu_.Regs[Cpu::F_s]);
+      cpu_.Regs[Cpu::H] = data[0];
+      cpu_.set_reg16(Cpu::PCl, Cpu::PCh, static_cast<std::uint16_t>(hooks_.loadfail));
+      deck_.stop();
+      deck_.set_current_block(index + 1 < blocks.size() ? static_cast<int>(index + 1) : 0);
+      return;
+    }
+    if (data.size() < wanted + 2) {
+      return;
+    }
+    auto dest = cpu_.reg16(Cpu::L, Cpu::H);
+    std::uint8_t parity = data[0];
+    for (std::size_t i = 0; i < wanted; ++i) {
+      const auto byte = data[i + 1];
+      parity ^= byte;
+      write(dest, byte);
+      dest = static_cast<std::uint16_t>(dest + 1);
+      if (dest >= 0xC000) {
+        hmpr_ = static_cast<std::uint8_t>(hmpr_ + 1);  // IN A,(&FB) : INC A : OUT (&FB),A
+        page();
+        dest = static_cast<std::uint16_t>(dest - 0x4000);
+      }
+    }
+    const auto check = data[wanted + 1];
+    parity ^= check;
+    cpu_.Regs[Cpu::H] = check;
+    cpu_.Regs[Cpu::L] = parity;
+    cpu_.set_reg16(Cpu::E, Cpu::D, 0);
+    cpu_.set_reg16(Cpu::L_s, Cpu::H_s, dest);
+    cpu_.set_reg16(Cpu::PCl, Cpu::PCh, static_cast<std::uint16_t>(hooks_.loadexit));
+    // the tape on to the next block, stopped, ready for the next load
+    deck_.stop();
+    deck_.set_current_block(index + 1 < blocks.size() ? static_cast<int>(index + 1) : 0);
+    ++flash_loads_;
+  }
+
+  // Auto-boot: armed when a disk goes into drive 1, or at power-on or reset with one there; for the
+  // next 400 frames, once the ROM waits at its start-up screen (WTFK's return address on the stack,
+  // as SimCoupe tests for it), F9 is pressed for it twice: the first leaves the start-up screen for
+  // BASIC, the second (BASIC keeps it) boots the disk. Missed in that time (the machine was elsewhere),
+  // it is dropped.
+  static constexpr int kAutoBootWait = 400;
+  void arm_auto_boot() {
+    if (auto_boot_ && drives_[0].disk != nullptr) {
+      auto_boot_wait_ = kAutoBootWait;
+      auto_boot_step_ = -1;
+    }
+  }
+
+  [[nodiscard]] bool at_startup_screen() const {
+    if (hooks_.wtfk < 0 || section_page_[0] != kRom0) {
+      return false;
+    }
+    const auto sp = cpu_.reg16(Cpu::SPl, Cpu::SPh);
+    for (int i = 0; i < 15; ++i) {
+      const auto at = static_cast<std::uint16_t>(sp + i * 2);
+      if ((read(at) | (read(static_cast<std::uint16_t>(at + 1)) << 8)) == hooks_.wtfk) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Each frame, after the keyboard is read: F9 held for frames 0-3 of the sequence and 10-13.
+  void auto_boot_frame() {
+    if (auto_boot_wait_ > 0) {
+      --auto_boot_wait_;
+      if (at_startup_screen()) {
+        auto_boot_wait_ = 0;
+        auto_boot_step_ = 0;
+      }
+    }
+    if (auto_boot_step_ < 0) {
+      return;
+    }
+    if (auto_boot_step_ < 4 || (auto_boot_step_ >= 10 && auto_boot_step_ < 14)) {
+      keys_[2] &= static_cast<std::uint8_t>(~0x80);  // F9: row 2, bit 7
+    }
+    auto_boot_step_ = auto_boot_step_ + 1 < 14 ? auto_boot_step_ + 1 : -1;
   }
 
   void tape_button(int b) {
@@ -1109,6 +1343,9 @@ private:
     }
     disks_[slot].set_current(index);
     load_drive(slot);
+    if (slot == 0 && index) {
+      arm_auto_boot();
+    }
   }
 
   void remove(std::size_t slot, std::size_t index) override {
@@ -1180,6 +1417,12 @@ private:
   MediaQueue<std::vector<devices::TapeBlock>> tapes_;
   std::optional<std::size_t> in_deck_;
   bool auto_tape_ = true;
+  bool accelerate_ = true;
+  bool flash_load_ = false;
+  bool auto_boot_ = true;
+  int auto_boot_wait_ = 0;   // frames left to find the start-up screen (0: not armed)
+  int auto_boot_step_ = -1;  // the frame of the F9 presses (-1: none)
+  std::uint64_t flash_loads_ = 0;  // blocks flash-loaded (not state: for tests and hosts)
   std::vector<std::size_t> tape_buttons_;
   std::array<bool, 5> tape_held_{};
   int tape_idle_frames_ = 0;
@@ -1245,6 +1488,11 @@ std::uint8_t Link::ReadMemory(std::uint16_t a) { return m->read(a); }
 void Link::WriteMemory(std::uint16_t a, std::uint8_t v) { m->write(a, v); }
 std::uint8_t Link::ReadHardware(std::uint16_t port) { return m->in(port); }
 void Link::WriteHardware(std::uint16_t port, std::uint8_t v) { m->out(port, v); }
+void Link::OnExecFetch(std::uint16_t a) {
+  if (m->flash_load_) [[unlikely]] {
+    m->on_exec_fetch(a);
+  }
+}
 
 class SamCoupeFactory final : public CoreFactory {
 public:
