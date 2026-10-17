@@ -276,6 +276,15 @@ std::int64_t Upd765::cycles_until_cell(const MfmTrack* track, int cell, std::int
   return after + (delta < 0 ? delta + rev : delta);
 }
 
+std::int64_t Upd765::cycles_until_index(std::int64_t after) const {
+  auto* d = active_drive();
+  if (d == nullptr) {
+    return after;
+  }
+  const std::int64_t rev = d->cycles_per_revolution();
+  return after + (rev - ((d->rotation_cycles() + after) % rev));
+}
+
 std::int64_t Upd765::cycles_until_second_index(std::int64_t after) const {
   auto* d = active_drive();
   if (d == nullptr) {
@@ -961,11 +970,23 @@ void Upd765::do_write_data(bool deleted) {
   write_gpl_ = params_[6];
   write_gap_cycles_ = 0;
   begin_write_execution(expected, false);
+  seg_end_.clear();  // a drive gone not ready during the search reports the prepared R
   // No CM for a write.
   if (missing) {
     prepare_result_chrn(u8(st0 | ST0_IC_ABTERM), ST1_ND, miss_st2, cyl, head, cur_r, n);
   } else {
     prepare_result_chrn(st0, ST1_EN, 0, cyl, head, cur_r, n);
+  }
+  // The first byte is asked for when the first sector's data field comes round, as for a read: the
+  // chip finds its ID first. A host interrupted between the command and its transfer loop is still in
+  // time. The locations are decoded with a copy of the weak-bit generator, so weak sectors read later
+  // are not disturbed.
+  WeakBitRng scratch = weak_rng;
+  const auto locations = mfm_format::decode_sector_locations(*track, scratch);
+  if (static_cast<std::size_t>(write_targets_.front()) < locations.size()) {
+    const auto hlt = head_load_cycles();
+    begin_search(cycles_until_cell(track.get(), locations[static_cast<std::size_t>(write_targets_.front())].data_start_cell, hlt),
+                 hlt, false);
   }
 }
 
@@ -992,8 +1013,15 @@ void Upd765::do_format() {
     enter_result_prepared();
     return;
   }
-  begin_write_execution(sc * 4, true);  // C H R N per sector from the host
+  // The host supplies C H R N per sector during execution. The first isn't asked for until the track
+  // starts: the chip waits for the index hole and writes gap 4a, the index mark and gap 1 first. A host
+  // interrupted between the command and its transfer loop (the +3 ROM's 50 Hz handler is ~1,500
+  // T-states) is still in time; asking at once made Kevin Thacker's +3 suite overrun its test-disc
+  // format at track 12, so every later READ ID test met the disc's original sectors.
+  begin_write_execution(sc * 4, true);
   prepare_result_chrn(st0, 0, 0, 0, 0, 0, n);
+  const auto hlt = head_load_cycles();
+  begin_search(cycles_until_index(hlt) + format_preamble_cycles(), hlt, false);
 }
 
 void Upd765::begin_write_execution(int expected_bytes, bool format) {

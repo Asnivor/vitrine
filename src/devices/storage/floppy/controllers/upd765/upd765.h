@@ -63,6 +63,11 @@ private:
   std::int64_t cycles_until_cell(const MfmTrack* track, int cell, std::int64_t after = 0) const;
   std::int64_t head_load_cycles() const { return head_loaded_cycles_ > 0 ? 0 : cpu_hz_ * hlt_ms_ / 1000; }
   std::int64_t cycles_until_second_index(std::int64_t after = 0) const;
+  std::int64_t cycles_until_index(std::int64_t after = 0) const;
+  // From the index hole to FORMAT's first ID byte request: gap 4a (80), sync (12), the index mark (4),
+  // gap 1 (50), sync (12) and the ID mark (4), 162 MFM bytes of 32 us. The datasheet's track layout;
+  // when within the last bytes the request is raised is not measured.
+  [[nodiscard]] std::int64_t format_preamble_cycles() const { return cpu_hz_ * 162 * 32 / 1'000'000; }
   void begin_search(std::int64_t cycles, std::int64_t hlt, bool then_result);
   void begin_post();
   void write_overrun();
