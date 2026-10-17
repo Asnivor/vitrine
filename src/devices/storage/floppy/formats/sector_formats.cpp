@@ -70,6 +70,51 @@ bool is_trd(std::span<const std::uint8_t> d) {
   return d[kTrdInfo + 0xE7] == 0x10 && type >= 0x16 && type <= 0x19;
 }
 
+bool is_mgt_size(std::span<const std::uint8_t> d) { return d.size() == 80u * 2u * 10u * 512u; }
+
+FluxDisk flux_from_mgt(std::span<const std::uint8_t> d, bool side_by_side_order) {
+  if (!is_mgt_size(d)) {
+    throw DiskFormatError("an MGT disk image is 819200 bytes (80 tracks, two sides, ten 512-byte sectors)");
+  }
+  const auto g = DiskGeometry::mgt();
+  if (!side_by_side_order) {
+    return flux_from_raw_sectors(d, g);  // .mgt: cylinder by cylinder, side 0 then 1
+  }
+  // .img: side 0's 80 tracks, then side 1's: reordered to the .mgt order
+  constexpr std::size_t kTrack = 10 * 512;
+  std::vector<std::uint8_t> mgt(d.size());
+  for (std::size_t c = 0; c < 80; ++c) {
+    for (std::size_t h = 0; h < 2; ++h) {
+      const auto from = (h * 80 + c) * kTrack;
+      const auto to = (c * 2 + h) * kTrack;
+      std::copy_n(d.begin() + static_cast<std::ptrdiff_t>(from), kTrack, mgt.begin() + static_cast<std::ptrdiff_t>(to));
+    }
+  }
+  return flux_from_raw_sectors(mgt, g);
+}
+
+std::vector<std::uint8_t> mgt_from_flux(const FluxDisk& disk, bool side_by_side_order) {
+  constexpr std::size_t kTrack = 10 * 512;
+  std::vector<std::uint8_t> out(80 * 2 * kTrack, 0);
+  WeakBitRng rng;
+  for (int c = 0; c < 80; ++c) {
+    for (int h = 0; h < 2; ++h) {
+      const auto track = disk.track(c, h);
+      if (!track) {
+        continue;
+      }
+      const auto base = (side_by_side_order ? static_cast<std::size_t>(h * 80 + c) : static_cast<std::size_t>(c * 2 + h)) * kTrack;
+      for (const auto& s : mfm_format::decode_sectors(*track, rng)) {
+        if (s.r >= 1 && s.r <= 10 && s.has_data) {
+          const auto at = base + static_cast<std::size_t>(s.r - 1) * 512;
+          std::copy_n(s.data.begin(), std::min<std::size_t>(512, s.data.size()), out.begin() + static_cast<std::ptrdiff_t>(at));
+        }
+      }
+    }
+  }
+  return out;
+}
+
 FluxDisk flux_from_trd(std::span<const std::uint8_t> d) {
   auto g = DiskGeometry::trdos();
   if (d.size() > kTrdInfo + 0xE3) {

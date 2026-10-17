@@ -1,0 +1,26 @@
+# WD1772 (and VLSI's VL1772)
+
+The floppy controller of the MGT +D and DISCiPLE (`cores/zxspectrum/hardware/mgt_interfaces.*`).
+The SAM Coupé has one per drive. The controller is in `wd1772.{h,cpp}`; its tests are
+`../../tests/wd1772_tests.cpp`.
+
+## Where it comes from
+
+**Written for Vitrine from the datasheet:** WD177X-00, in Jean Louis-Guerin's corrected edition
+(2015). It is not ported from another emulator. It runs against the turning disk:
+- address marks are found in the track's cells;
+- bytes reach the data register as they pass the head, one every 32 µs in MFM, raising DRQ;
+- a byte not taken in time is Lost Data;
+- writes go into the track's cells where the head is.
+
+**One behaviour comes from Fuse's `wd_fdc.c`, not the datasheet:** a Force Interrupt turns the motor
+on (the datasheet is silent). The +D's ROM depends on it: RUN sends &D0 and then waits for index
+pulses.
+
+## Not modelled
+
+- FM (single density): no marks are found, so commands end in Record Not Found.
+- Write precompensation.
+- The delay of 16-32 µs before a register written can be read back.
+
+The interface around the chip chooses the drive and side.

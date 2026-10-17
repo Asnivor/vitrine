@@ -31,6 +31,9 @@ struct DiskGeometry {
 
   static DiskGeometry plus3() { return {40, 1, 9, 512, 1, 78}; }
   static DiskGeometry trdos() { return {80, 2, 16, 256, 1, 78}; }
+  // MGT's +D and DISCiPLE (G+DOS, GDOS) and the SAM Coupe: 80 x 2 x 10 x 512, sectors 1-10, with a
+  // gap 3 that fits ten 512-byte sectors in one revolution (6250 bytes).
+  static DiskGeometry mgt() { return {80, 2, 10, 512, 1, 24}; }
 };
 
 // The +3/CPC .dsk and extended .dsk as parsed, before it becomes flux.
@@ -54,6 +57,13 @@ void apply_speedlock_weak_synthesis(ParsedDsk& disk);
 [[nodiscard]] FluxDisk flux_from_cpc_dsk(std::span<const std::uint8_t> d);
 
 [[nodiscard]] FluxDisk flux_from_raw_sectors(std::span<const std::uint8_t> d, const DiskGeometry& g);
+
+// MGT disk images, headerless (so the file's name says which): .mgt holds each cylinder's two sides
+// one after the other; .img all of side 0, then all of side 1. 819200 bytes.
+[[nodiscard]] bool is_mgt_size(std::span<const std::uint8_t> d);
+[[nodiscard]] FluxDisk flux_from_mgt(std::span<const std::uint8_t> d, bool side_by_side_order = false);
+// The disk as an .mgt image again (sectors 1-10 of each track; one not found reads as zeros).
+[[nodiscard]] std::vector<std::uint8_t> mgt_from_flux(const FluxDisk& disk, bool side_by_side_order = false);
 
 [[nodiscard]] bool is_trd(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_trd(std::span<const std::uint8_t> d);

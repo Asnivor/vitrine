@@ -25,6 +25,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/controllers/upd765/upd765.h
   storage/floppy/controllers/wd1793/wd1793.cpp
   storage/floppy/controllers/wd1793/wd1793.h
+  storage/floppy/controllers/wd1772/wd1772.cpp
+  storage/floppy/controllers/wd1772/wd1772.h
   storage/floppy/drives/floppy_drive.cpp
   storage/floppy/drives/floppy_drive.h
   storage/floppy/formats/disk_formats.h
@@ -68,6 +70,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/floppy_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/flux_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/wd1793_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/wd1772_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/upd765_command_set_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/upd765_fdc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_tests.cpp
