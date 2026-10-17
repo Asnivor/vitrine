@@ -1221,6 +1221,22 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.sam .lg-main1 { left: 7dp; bottom: 5dp; font-size: 15dp; }
 .osk.sam .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
 
+/* The CPC 6128: a black case, light grey keys with black legends, the words on the grey modifier keys;
+   the shifted symbol top left, the character below it. */
+.osk.cpc { background-color: #1d1d20f2; border-color: #333338; }
+.osk.cpc .osk-row { height: 48dp; }
+.osk.cpc .osk-key {
+  height: 44dp; border-radius: 3dp; color: #1a1a1c;
+  background-color: #d6d5d0; border: 1dp #ecebe7; border-bottom-color: #9c9b96; border-right-color: #b3b2ad;
+}
+.osk.cpc .osk-key:hover { background-color: #e6e5e1; }
+.osk.cpc .osk-key.modifier { background-color: #a9a8a3; border-color: #bebdb8; border-bottom-color: #7c7b77; }
+.osk.cpc .osk-key.modifier:hover { background-color: #b8b7b2; }
+.osk.cpc .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.cpc .lg-top1 { left: 7dp; top: 4dp; font-size: 9dp; }
+.osk.cpc .lg-main1 { left: 7dp; bottom: 5dp; font-size: 15dp; }
+.osk.cpc .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+
 /* ---- drive light (HUD) ----------------------------------------------------------------------- */
 
 .drive-light {

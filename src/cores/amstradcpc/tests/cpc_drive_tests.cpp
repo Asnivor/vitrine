@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// Ported from CPCHawk's CpcSecondDriveTests and CpcDiskWriteTests: the FD-1 as drive B (only with the
+// setting, only on models with a drive port), each drive cataloguing its own disc, and a SAVE written to a
+// disc being part of the savestate. Vitrine gives drive B its own queue, so its controls cycle that.
+
+#include "cores/amstradcpc/media.h"
+#include "cores/amstradcpc/tests/cpc_test_support.h"
+
+using namespace cpc_test;
+
+namespace {
+
+std::vector<std::uint8_t> binary(const std::string& name) {
+  const std::vector<std::uint8_t> code = {0x3E, 0x5A, 0x32, 0x00, 0x80, 0x18, 0xFE};
+  std::vector<std::uint8_t> h(128, 0);
+  std::copy(name.begin(), name.end(), h.begin() + 1);
+  h[18] = 2;
+  h[22] = 0x40;
+  h[24] = static_cast<std::uint8_t>(code.size());
+  h[27] = 0x40;
+  h[64] = static_cast<std::uint8_t>(code.size());
+  int sum = 0;
+  for (int i = 0; i <= 66; ++i) {
+    sum += h[static_cast<std::size_t>(i)];
+  }
+  h[67] = static_cast<std::uint8_t>(sum);
+  h[68] = static_cast<std::uint8_t>(sum >> 8);
+  h.insert(h.end(), code.begin(), code.end());
+  return h;
+}
+
+std::vector<std::uint8_t> disc_with(const std::string& name) { return cores::cpc::amsdos_to_disk(binary(name)); }
+
+std::optional<std::size_t> slot_of(host::Session& s, const std::string& id) {
+  const auto slots = s.core().service<emu::MediaBay>()->slots();
+  for (std::size_t i = 0; i < slots.size(); ++i) {
+    if (slots[i].id == id) {
+      return i;
+    }
+  }
+  return std::nullopt;
+}
+
+bool listed(host::Session& s, const std::string& drive, const std::string& what) {
+  if (!drive.empty()) {
+    type(s, "|" + drive);
+  }
+  type(s, "cls:cat");
+  run(s, 150);
+  const auto os = read_file(firmware_dir() / "os6128.rom");
+  const auto ram = ram_of(s);
+  UNSCOPED_INFO(screen_dump(ram, os));
+  return screen_contains(ram, os, what);
+}
+
+} // namespace
+
+TEST_CASE("CPC drive B: only with the setting, only where there is a drive port", "[amstradcpc][drives]") {
+  auto off = boot("CPC6128");
+  CHECK_FALSE(slot_of(*off, "drive_b").has_value());
+  CHECK_FALSE(off->controller().find_button("Drive B: Eject").has_value());
+  for (const char* model : {"CPC6128", "CPC664", "CPC6128Plus"}) {
+    INFO(model);
+    auto on = boot(model, {{"second_drive", "true"}});
+    CHECK(slot_of(*on, "drive_b").has_value());
+    for (const char* b : {"Drive B: Insert Next Disk", "Drive B: Insert Previous Disk", "Drive B: Eject"}) {
+      CHECK(on->controller().find_button(b).has_value());
+    }
+  }
+  for (const char* model : {"CPC464", "CPC464Plus", "GX4000"}) {
+    INFO(model);
+    auto on = boot(model, {{"second_drive", "true"}});
+    CHECK_FALSE(slot_of(*on, "drive_b").has_value());
+    CHECK_FALSE(on->controller().find_button("Drive B: Eject").has_value());
+  }
+}
+
+TEST_CASE("CPC drive B: each drive catalogues its own disc", "[amstradcpc][drives]") {
+  for (const char* model : {"CPC6128", "CPC6128Plus"}) {
+    INFO(model);
+    auto s = boot(model, {{"second_drive", "true"}});
+    s->insert_media(*slot_of(*s, "drive_a"), disc_with("DRIVEA  BIN"), "discA.dsk");
+    s->insert_media(*slot_of(*s, "drive_b"), disc_with("DRIVEB  BIN"), "discB.dsk");
+    run(*s, 250);
+    CHECK(listed(*s, "b", "DRIVEB"));
+    CHECK(listed(*s, "", "Drive B: user 0"));
+    CHECK_FALSE(listed(*s, "", "DRIVEA"));
+    CHECK(listed(*s, "a", "DRIVEA"));
+    CHECK_FALSE(listed(*s, "", "DRIVEB"));
+  }
+}
+
+TEST_CASE("CPC drive B: its controls eject and cycle its own queue", "[amstradcpc][drives]") {
+  auto s = boot("CPC6128", {{"second_drive", "true"}});
+  const auto b = *slot_of(*s, "drive_b");
+  s->insert_media(b, disc_with("ONE     BIN"), "one.dsk");
+  s->add_media(b, disc_with("TWO     BIN"), "two.dsk");
+  auto* bay = s->core().service<emu::MediaBay>();
+  CHECK(bay->current(b) == 0u);
+  press(*s, {"Drive B: Insert Next Disk"});
+  CHECK(bay->current(b) == 1u);
+  press(*s, {"Drive B: Eject"});
+  CHECK_FALSE(bay->current(b).has_value());
+  press(*s, {"Drive B: Insert Previous Disk"});
+  CHECK(bay->current(b) == 1u);
+}
+
+TEST_CASE("CPC disc writes are part of the savestate, drive B's too", "[amstradcpc][drives]") {
+  for (const bool drive_b : {false, true}) {
+    INFO("drive B " << drive_b);
+    auto s = boot("CPC6128", {{"second_drive", drive_b ? "true" : "false"}});
+    s->insert_media(*slot_of(*s, "drive_a"), disc_with("DRIVEA  BIN"), "discA.dsk");
+    if (drive_b) {
+      s->insert_media(*slot_of(*s, "drive_b"), disc_with("DRIVEB  BIN"), "discB.dsk");
+    }
+    run(*s, 250);
+    if (drive_b) {
+      type(*s, "|b");
+    }
+    const auto before = s->save_state();
+    type(*s, "save\"hiscore\"");
+    run(*s, 300);
+    const auto after = s->save_state();
+    s->load_state(before);
+    CHECK_FALSE(listed(*s, "", "HISCORE"));
+    s->load_state(after);
+    CHECK(listed(*s, "", "HISCORE"));
+  }
+}

@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-10-17 21:50 +0100**
+**Last updated: 2026-10-17 23:10 +0100**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -16,6 +16,29 @@ also look for amendments newer than your mark.
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
 
 ---
+
+## 2026-10-17 23:10 +0100: CPCHawk: lag frames, the 464's FDC ports, the ASIC unlock in states
+
+Three things found while porting CPCHawk to Vitrine.
+
+**1. Every frame is a lag frame.** `CPCBase.InputRead` is cleared in `ExecuteFrame` and read for
+`IsLagFrame`, but nothing ever sets it (`CPCBase.Input.cs`; grep for `InputRead = true` finds
+nothing). Vitrine sets it when the keyboard line is read through the PSG's port A (register 14), in
+the `PortAInput` callback (`ReadKeyboardLine`). Evidence: Vitrine's test "CPC: two cold runs agree,
+and the keyboard is polled at BASIC" sees BASIC poll every frame.
+
+**2. An IN from the FDC ports on a 464 throws.** `CPC464.ReadPort` handles the expansion decode as
+the 6128 does and calls `UPDDiskDevice.ReadStatus`/`ReadData`, but the 464 (and the 464 Plus and
+GX4000, built on it) has no disc controller: `UPDDiskDevice` is null. Any IN with A10 and A7 low and
+A8 high (&FB7E, &FB7F) on those models raises a NullReferenceException. Vitrine lets the bus float
+there (no device answers, &FF unless another device drives it).
+
+**3. `GateArray.GateArrayUnlocked` is not saved.** It is set from `ASIC.Unlocked` on each
+register-select write and gates RMR2. Loading a state taken on an unlocked Plus leaves it as it was
+before the load, so RMR2 writes are ignored (or taken) wrongly until the next &BCxx write. Vitrine
+saves it with the Gate Array.
+
+**Vitrine commit:** (to fill in).
 
 ## 2026-10-17 21:50 +0100: AY-3-891x: the noise channel never sounds
 
@@ -40,7 +63,7 @@ test: "AY noise channel makes noise" in `src/devices/sound/tests/sound_tests.cpp
 **Watch for:** anything pinned to AY output (audio digests, golden runs) changes wherever a program
 enables noise.
 
-**Vitrine commit:** (to fill in).
+**Vitrine commit:** `321ecc9`. Amended 2026-10-17 22:35 +0100: commit filled in.
 
 ---
 

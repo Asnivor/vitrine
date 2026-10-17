@@ -63,10 +63,26 @@ add_library(vitrine_samcoupe STATIC
 target_link_libraries(vitrine_samcoupe PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_samcoupe)
 
+add_library(vitrine_amstradcpc STATIC
+  amstradcpc/amstrad_cpc.cpp
+  amstradcpc/amstrad_cpc.h
+  amstradcpc/asic.cpp
+  amstradcpc/gate_array.cpp
+  amstradcpc/keyboard.cpp
+  amstradcpc/keyboard.h
+  amstradcpc/m4_board.cpp
+  amstradcpc/m4_board.h
+  amstradcpc/machine.cpp
+  amstradcpc/machine.h
+  amstradcpc/media.cpp
+  amstradcpc/media.h)
+target_link_libraries(vitrine_amstradcpc PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_amstradcpc)
+
 # All compiled-in cores, behind one registry.
 add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_aymusic vitrine_samcoupe)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_aymusic vitrine_samcoupe vitrine_amstradcpc)
 vitrine_target_defaults(vitrine_cores)

@@ -3,6 +3,7 @@
 
 #include "cores/registry.h"
 
+#include "cores/amstradcpc/amstrad_cpc.h"
 #include "cores/aymusic/aymusic.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/testcore/testcore.h"
@@ -15,9 +16,10 @@ namespace vitrine::cores {
 // An explicit list rather than self-registration via static initialisers: static libraries
 // silently drop object files nothing references, which would make cores vanish from the build.
 std::span<const emu::CoreFactory* const> all_cores() {
-  static const std::array<const emu::CoreFactory*, 4> kCores = {
+  static const std::array<const emu::CoreFactory*, 5> kCores = {
       &zxspectrum_factory(),
       &samcoupe_factory(),
+      &amstradcpc_factory(),
       &aymusic_factory(),
       &testcore_factory(),
   };

@@ -84,7 +84,8 @@ struct KeySize {
   float gap_dp;
 };
 constexpr KeySize kKeySizes[] = {{"", 40.0f, 4.0f}, {"zx-48k", 50.0f, 12.0f}, {"zx-plus", 52.0f, 4.0f},
-                                 {"zx-plus2", 46.0f, 4.0f}, {"zx-plus3", 46.0f, 4.0f}, {"sam", 44.0f, 4.0f}};
+                                 {"zx-plus2", 46.0f, 4.0f}, {"zx-plus3", 46.0f, 4.0f}, {"sam", 44.0f, 4.0f},
+                                 {"cpc", 44.0f, 4.0f}};
 
 KeySize key_size(std::string_view shape) {
   for (const auto& k : kKeySizes) {
@@ -257,14 +258,12 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   }
   s.context->SetDensityIndependentPixelRatio(SDL_GetWindowDisplayScale(window));
 
-  // Launcher model: compiled-in cores, plus the systems that are planned (spike: shows the look
-  // of a fuller launcher).
+  // Launcher model: the compiled-in cores.
   for (const auto* factory : cores::all_cores()) {
     const auto& info = factory->info();
     // who made the system as the kicker, the system as the title
     s.cards.push_back({info.id, info.maker, info.system, info.description, true});
   }
-  s.cards.push_back({"amstradcpc", "Amstrad", "Amstrad CPC", "464, 664, 6128 and the Plus range.", false});
 
   s.logo = rml_image_path(ui_dir / "vitrine-icon.png");
   s.ui_dir = ui_dir;

@@ -231,6 +231,9 @@ private:
   void keyboard_click(const std::string& control);
   // This frame's input: the host's, plus any on-screen keyboard presses.
   const emu::InputFrame& latch_input();
+  // The mouse on the machine's axes: a light gun's follow the pointer over the picture, a mouse's
+  // (category "Mouse") take its movement since the last frame.
+  void pointer_axes();
   void record_video();
   void tape_action(const std::string& action, bool reopen_media = true);
   void check_vsync_rate();
@@ -342,6 +345,7 @@ private:
   std::optional<Uint64> frame_advance_held_since_;  // set while the frame-advance hotkey is held
   Uint64 last_ticks_ns_ = 0;
   Uint64 last_mouse_move_ns_ = 0;
+  float mouse_rel_x_ = 0.0f, mouse_rel_y_ = 0.0f;  // movement since the last frame, for a mouse's axes
   Uint64 fps_window_start_ = 0;
   std::uint64_t fps_window_frame_ = 0;
   double fps_ = 0;

@@ -21,6 +21,7 @@
 #include <SDL3_image/SDL_image.h>
 
 #include <algorithm>
+#include <cmath>
 #include <array>
 #include <unordered_set>
 #include <cctype>
@@ -863,6 +864,8 @@ void App::handle_event(SDL_Event& event) {
   }
   host_input_->handle_event(event);
   if (event.type == SDL_EVENT_MOUSE_MOTION) {
+    mouse_rel_x_ += event.motion.xrel;
+    mouse_rel_y_ += event.motion.yrel;
     last_mouse_move_ns_ = SDL_GetTicksNS();
     SDL_ShowCursor();
     if (state_ == State::Running || state_ == State::Halted) {
@@ -1503,9 +1506,17 @@ const BezelModel* App::bezel_model() const {
   if (view_settings_.get_string("bezel") == "off") {
     return nullptr;
   }
-  // the machine's own (a CPC's choice of monitor will be in its own menu)
+  // the machine's own: a CPC's is the monitor chosen in its settings (the CTM644, or the GT65 green
+  // screen), the Plus range's the white monitor they came with, and the GX4000 a TV
   const auto& core = session_->factory().info().id;
-  return find_bezel(core == "zxspectrum" ? "tv" : core == "samcoupe" ? "whitetv" : core == "amstradcpc" ? "ctm644" : "off");
+  if (core == "amstradcpc") {
+    const auto& model = session_->sync_settings().get_string("machine");
+    if (session_->settings().get_string("monitor") == "GT65") {
+      return find_bezel("gt65");
+    }
+    return find_bezel(model == "GX4000" ? "tv" : model == "CPC464Plus" || model == "CPC6128Plus" ? "plus" : "ctm644");
+  }
+  return find_bezel(core == "zxspectrum" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
 }
 
 BezelFit App::bezel_fit() const {
@@ -2601,7 +2612,42 @@ const emu::InputFrame& App::latch_input() {
       }
     }
   }
+  pointer_axes();
   return input_chain_.latch(host_state_);
+}
+
+void App::pointer_axes() {
+  const auto axes = session_->controller().axes();
+  if (axes.empty()) {
+    return;
+  }
+  float mx = 0.0f, my = 0.0f;
+  SDL_GetMouseState(&mx, &my);
+  const float density = SDL_GetWindowPixelDensity(window_);
+  int w = 0, h = 0;
+  SDL_GetWindowSizeInPixels(window_, &w, &h);
+  const auto& layout = presenter_->bezel_layout();
+  const Rect pic = layout ? layout->screen : presenter_->content_rect(w, h);
+  for (std::size_t i = 0; i < axes.size(); ++i) {
+    const auto& a = axes[i];
+    const bool is_x = a.name.ends_with(" X"), is_y = a.name.ends_with(" Y");
+    if (!is_x && !is_y) {
+      continue;
+    }
+    if (a.category == "Mouse") {
+      // relative: the movement since the last frame, in the machine's counts
+      float& rel = is_x ? mouse_rel_x_ : mouse_rel_y_;
+      const auto v = static_cast<std::int32_t>(std::lround(rel));
+      input_chain_.override_axis(i, std::clamp(v, a.spec.min, a.spec.max));
+      rel = 0.0f;
+    } else if (a.spec.min >= 0 && pic.w > 0 && pic.h > 0) {
+      // absolute: where the pointer is over the picture, as a fraction of the axis's range
+      const float at = is_x ? (mx * density - static_cast<float>(pic.x)) / static_cast<float>(pic.w)
+                            : (my * density - static_cast<float>(pic.y)) / static_cast<float>(pic.h);
+      const auto v = static_cast<std::int32_t>(at * static_cast<float>(a.spec.max - a.spec.min + 1)) + a.spec.min;
+      input_chain_.override_axis(i, std::clamp(v, a.spec.min, a.spec.max));
+    }
+  }
 }
 
 const std::string& App::media_md5(const host::InsertedMedia& media) {

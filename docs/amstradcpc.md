@@ -1,0 +1,181 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# The Amstrad CPC core
+
+A port of CPCHawk (the user's own work in AIHawk, `src/BizHawk.Emulation.Cores/Computers/AmstradCPC`)
+to Vitrine's C++, started 2026-10-17. Everything in CPCHawk is the user's code, so the ported files
+carry Vitrine's plain GPL-3.0-or-later header with no BizHawk notice (decision 17).
+
+The port was taken from AIHawk main `73fee51a66`; the CPC sources last changed in `8c5197570b`.
+
+## 1. Models
+
+| Value (CPCHawk's `MachineType`) | Machine | CRTC (default) | Gate Array | RAM | ROM |
+|---|---|---|---|---|---|
+| `CPC464` | CPC 464 | type 0 | 40008 | 64K | OS 464, BASIC 1.0 |
+| `CPC664` | CPC 664 | type 0 | 40008 | 64K (no PAL) | OS 664, BASIC 1.1 (664), AMSDOS |
+| `CPC6128` (default) | CPC 6128 | type 1 | 40010 | 128K (320K/576K expansions) | OS 6128, BASIC 1.1, AMSDOS |
+| `CPC464Plus` | 464 Plus | type 3 (only) | 40489 ASIC | 64K | the cartridge (a system cartridge when none) |
+| `CPC6128Plus` | 6128 Plus | type 3 (only) | 40489 ASIC | 128K | the cartridge (a system cartridge when none) |
+| `GX4000` | GX4000 | type 3 (only) | 40489 ASIC | 64K | the cartridge (none: the empty port) |
+
+The setting values are CPCHawk's names, so its settings and movies read the same.
+
+## 2. Where things are
+
+**Shared devices** (usable by later machines):
+- `devices/video/crtc6845/`: the 6845 in its five CPC variants, one frame engine with per-type traits.
+  The BBC Micro will use it.
+- `devices/video/crt_monitor/`: the CRT monitor: beam, horizontal PLL, vertical oscillator, light gun
+  sensor, picture controls. A `Profile` per monitor; the CTM644 is the first.
+- `devices/io/ppi8255/`: the 8255 in mode 0, with the Plus ASIC's quirks.
+- `devices/logic/pal16l8/`: the 6128's memory-mapping PAL.
+- `devices/sound/sp0256/`: the SP0256 speech chip (SSA-1, Dk'tronics).
+- `devices/storage/floppy/filesystems/cpm/`: a CP/M volume (AMSDOS, ParaDOS and IBM formats) read and
+  written through a FluxDisk, for the M4's SD card.
+
+**The core** (`cores/amstradcpc/`):
+- `machine.{h,cpp}`: the machine: memory and paging, ports, the frame loop, the tape, the drives,
+  reset, `.sna` snapshots, state.
+- `gate_array.cpp`: the Gate Array (16 MHz phases, R52 and the interrupt, C-HSYNC and C-VSYNC, pixel
+  output).
+- `asic.cpp`: the Plus ASIC (unlock, register page, palette, PRI, split, sprites, DMA sound, soft
+  scroll).
+- `m4_board.{h,cpp}`: the M4 Board's microcontroller, for its SD card.
+- `media.{h,cpp}`: `.cpr`/`.bin` cartridges, AMSDOS files (put on a disc), sideways ROMs.
+- `keyboard.{h,cpp}`: the on-screen keyboard (shape `cpc`).
+- `amstrad_cpc.cpp`: the core (settings, controller, media slots, services).
+
+The CPU is the shared Z80, with `IoOnThirdMicrosecond` on (ACCC 4.4.3).
+
+## 3. Controls, settings, media
+
+**Controls** are CPCHawk's names and order ("AmstradCPC Controller"):
+- the joysticks;
+- the keys (not on the GX4000);
+- the light gun's "Phazer X", "Phazer Y" and "Phazer Trigger", when one is fitted;
+- Reset and Power;
+- the datacorder (not on the GX4000);
+- the disc drive (6128, 664, 6128 Plus);
+- "Drive B: ..." when the FD-1 is fitted.
+
+**Sync settings:**
+- model;
+- CRTC type (Default, 0, 1, 1-B, 2, 3, 4; the Plus range is type 3 whatever is chosen);
+- border (the CTM's visible window, or the whole signal);
+- memory expansion (6128);
+- power-on RAM (DRAM pattern or zeroed);
+- auto start/stop tape;
+- tape load speed (Accurate, Turbo) and the turbo multiplier;
+- second drive (FD-1);
+- M4 Board (6128);
+- speech synthesiser (SSA-1, Dk'tronics);
+- light gun (Trojan, Magnum, West Phaser, Gun Stick).
+
+**Settings:**
+- AY panning and volume;
+- the monitor (CTM644 colour, GT65 green screen);
+- brightness, contrast and V-Hold;
+- blending frames;
+- tape volume;
+- the printer port DAC.
+
+**Media slots:**
+- **Drive A**, and **Drive B** with the FD-1: discs in any format the floppy subsystem reads. AMSDOS
+  files (`.bas`, `.bin` with a header) go on a fresh DATA disc. A double-sided 3" image becomes two
+  discs, one per side.
+- **Tape:** `.cdt`, `.tzx`, `.csw`, `.wav`.
+- **Cartridge:** `.cpr` or `.bin`. Putting one in power-cycles the machine.
+- **Snapshot:** `.sna`, applied at once.
+- **Expansion ROM:** a sideways ROM in the first free upper slot (6 down to 1), then a power cycle.
+
+**Bezels:**
+- the CTM644, or the GT65 with the green screen;
+- the white Plus monitor for the 464 Plus and 6128 Plus;
+- a TV for the GX4000.
+
+## 4. Firmware
+
+- `firmware/amstradcpc/` ships Amstrad's ROMs (permission in its README).
+- The M4 ROM and the SP0256-AL2 stay local, in `tests/data/local/firmware/amstradcpc/`. They are also
+  copied into each build's `userdata/firmware/amstradcpc/`.
+
+## 5. Where Vitrine differs from CPCHawk
+
+These are deliberate. Hardware behaviour wins over sync with AIHawk movies.
+
+1. **Lag frames.** CPCHawk never sets `InputRead`, so every frame is a lag frame. Vitrine counts a
+   frame as polled when the PSG's port A (the keyboard) is read. Logged for AIHawk.
+2. **The 464's FDC ports.** On a 464 (and 464 Plus), an IN from &FB7E or &FB7F dereferences a null
+   disc controller in CPCHawk. Vitrine floats the bus there. Logged for AIHawk.
+3. **`GateArrayUnlocked` is in the state.** CPCHawk doesn't save it, so a state loaded on an unlocked
+   Plus has RMR2 closed until the next register-select write. Logged for AIHawk.
+4. **The tape runs with a disc in the drive.** CPCHawk only cycles the tape when drive A is empty;
+   on hardware `|TAPE` loads with a disc in.
+5. **Light gun "Auto"** is not offered: it relied on BizHawk's game database, which Vitrine has none
+   of.
+6. **Media after boot.** Cartridges, snapshots and ROMs go in at run time. A cartridge or ROM
+   power-cycles the machine, as fitting one with the power on would not be done. The M4's SD card is
+   drive A's queue as it stands.
+7. **Sound** goes through Vitrine's one band-limited synth: AY, tape, printer DAC and speech, timed
+   in CPU cycles into the frame. The speech level is a third of full scale, as the beeper's.
+
+## 6. Tests
+
+Ported from AIHawk's `src/BizHawk.Tests.Emulation.Cores/Cpc`. The Shaker suites are not ported: the
+user's call, as they take hours and were the basis of weeks of work in AIHawk. Tests that need media
+that isn't in the repository (commercial cartridges and discs, the M4 and SP0256 ROMs) are tagged
+`[local]` and skip without it. The longest are hidden behind `[.slow]`.
+
+| Vitrine file | From CPCHawk |
+|---|---|
+| `devices/video/crtc6845/tests/crtc6845_tests.cpp` | CpcCrtcTests |
+| `devices/video/crtc6845/tests/crtc6845_counting_tests.cpp` | CpcCrtcCountingTests |
+| `devices/video/crt_monitor/tests/crt_monitor_tests.cpp` | CpcScreenTests (the monitor alone) |
+| `cores/amstradcpc/tests/cpc_boot_tests.cpp` | CpcBootTests, Cpc664Tests |
+| `cpc_asic_tests.cpp` | CpcAsicTests, CpcGateArrayTests, CpcGateArrayInterruptTests |
+| `cpc_ppi_tests.cpp` | CpcPpiTests |
+| `cpc_psg_reset_tests.cpp` | CpcPsgTests, CpcResetTests |
+| `cpc_cartridge_tests.cpp` | CpcCartridgeTests |
+| `cpc_media_tests.cpp` | CpcSnapshotTests, CpcMemoryExpansionTests, CpcKeyboardTests |
+| `cpc_disc_tests.cpp` | CpcAmsdosFileTests, CpcDiskTests |
+| `cpc_disc_read_tests.cpp` | CpcDiskReadTests, CpcPinballDreamsTests |
+| `cpc_drive_tests.cpp` | CpcSecondDriveTests, CpcDiskWriteTests |
+| `cpc_tape_tests.cpp` | CpcTapeTests |
+| `cpc_peripheral_tests.cpp` | CpcSpeechTests, CpcPrinterDacTests, CpcM4Tests |
+| `cpc_lightgun_tests.cpp` | CpcLightPhazerTests |
+| `cpc_timing_tests.cpp` | CpcInstructionTimingTests |
+| `cpc_screen_tests.cpp` | CpcScreenTests (the machine's picture) |
+| `cpc_misc_tests.cpp` | CpcRoudoudouTests, CpcWavTapeTests, Cpc664Tests (the rest) |
+
+Not ported:
+- the Shaker suites (CpcShakerTests, CpcShakerSweepTests);
+- the diagnostic sweeps, probes and dumps (CpcMediaSweepTests, CpcProtectionSurveyTests,
+  CpcTapeTraceTests, CpcCartridgeDump, CpcSnaExportProbe);
+- CpcCartridgeGamedbTests, CpcRoutingTests and CpcDskIdentifierTests, which test BizHawk's game
+  database and file routing, which Vitrine doesn't have;
+- CpcFluxStreamTests, whose flux-stream loading is covered by the shared floppy tests.
+
+Changes from CPCHawk's tests:
+- M4 save RAM became the disc image's own writes.
+- Drive B has its own queue.
+- The light gun's Magnum and Gun tests set the gun on the machine directly.
+
+## 7. Status and open items
+
+Done:
+- every model boots;
+- the shared devices above;
+- the core's services: media, tape deck, disc panel, drive sounds, debugger, disassembler, tracer,
+  hooks, on-screen keyboard.
+
+Open:
+- **Port the rest of CPCHawk's tests**, in order:
+  - Asic, GateArray, GateArrayInterrupt, Ppi, Psg, Crtc and CrtcCounting (the non-Shaker parts);
+  - Cartridge, Snapshot, AmsdosFile, Tape, WavTape, Disk, DiskRead, DiskWrite, SecondDrive,
+    MemoryExpansion, M4, Speech, PrinterDac, LightPhazer, Keyboard, Reset, Screen, Routing,
+    InstructionTiming, Roudoudou and PinballDreams.
+- **Mouse to light gun in the GUI.** The frontend binds no axis to the mouse yet (the SAM's mouse
+  needs it too). A light gun's Phazer X/Y need the pointer's position over the picture.
+- **Speed.** Release runs about 2.5 times real time (127 fps). The per-pixel monitor and the 16 MHz
+  loop are the places to look.
+- The CPC keyboard look for the on-screen keyboard (shape `cpc` draws as plain keys).
