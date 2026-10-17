@@ -44,6 +44,7 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/sector_formats.cpp
   storage/floppy/formats/sam/sam_formats.cpp
   storage/floppy/formats/sam/sam_formats.h
+  storage/floppy/formats/td0/td0_format.cpp
   storage/floppy/media/flux_disk.cpp
   storage/floppy/media/flux_disk.h
   storage/floppy/media/mfm_format.cpp

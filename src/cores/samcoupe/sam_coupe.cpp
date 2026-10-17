@@ -24,6 +24,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -1310,8 +1311,12 @@ private:
       throw std::out_of_range("the SAM Coupé has two drives and a tape");
     }
     devices::FluxDisk flux;
+    std::string lower = name;
+    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
     try {
-      if (devices::is_sad(image)) {
+      if (lower.ends_with(".sbt")) {
+        flux = devices::flux_from_sbt(image);  // a bootable file, put on a disk
+      } else if (devices::is_sad(image)) {
         flux = devices::flux_from_sad(image);
       } else if (devices::is_sdf_size(image)) {
         flux = devices::flux_from_sdf(image);
@@ -1478,8 +1483,8 @@ private:
   ByteSpanDomain ram_domain_{"RAM", {}};
   ByteSpanDomain rom_domain_{"ROM", {}, false};
   std::vector<MemoryDomain*> domain_ptrs_;
-  std::vector<MediaSlot> media_slots_{{"disk1", "Drive 1", {"mgt", "dsk", "sad", "sdf", "img"}},
-                                      {"disk2", "Drive 2", {"mgt", "dsk", "sad", "sdf", "img"}},
+  std::vector<MediaSlot> media_slots_{{"disk1", "Drive 1", {"mgt", "dsk", "sad", "sdf", "img", "td0", "sbt"}},
+                                      {"disk2", "Drive 2", {"mgt", "dsk", "sad", "sdf", "img", "td0", "sbt"}},
                                       {"tape", "Tape", {"tap", "tzx", "csw", "wav", "pzx"}}};
 };
 

@@ -65,6 +65,10 @@ void apply_speedlock_weak_synthesis(ParsedDsk& disk);
 // The disk as an .mgt image again (sectors 1-10 of each track; one not found reads as zeros).
 [[nodiscard]] std::vector<std::uint8_t> mgt_from_flux(const FluxDisk& disk, bool side_by_side_order = false);
 
+// Teledisk (.td0): plain ("TD") or with its "advanced" LZHUF compression ("td"); MFM tracks only.
+[[nodiscard]] bool is_td0(std::span<const std::uint8_t> d);
+[[nodiscard]] FluxDisk flux_from_td0(std::span<const std::uint8_t> d);
+
 [[nodiscard]] bool is_trd(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_trd(std::span<const std::uint8_t> d);
 [[nodiscard]] bool is_scl(std::span<const std::uint8_t> d);

@@ -11,6 +11,8 @@ Floppy disks as the drive head sees them, the drives, and the controllers of the
 | `controllers/wd1793/` | the WD1793 | ported from the author's C# |
 | `formats/dsk/` | `.dsk` and extended `.dsk`, with Speedlock's weak sector recreated from a plain dump | ported from the author's C# |
 | `formats/sector_formats.cpp` | raw sector images, TR-DOS `.trd` and `.scl`, `.udi`, `.fdi`, and `load_disk_image` (identifies every format below by content) | ported from the author's C# |
+| `formats/td0/` | Teledisk `.td0`, plain or with its "advanced" LZHUF compression (MFM tracks; FM is refused) | new: the layout from Dunfield's notes as SAMdisk reads it (MIT), LZHUF from Okumura and Yoshizaki's algorithm |
+| `formats/sam/` | SAM Coupé images: SAD, SDF and SBT (a bootable file on an MGT disk) | new: the layouts as SimCoupe and SAMdisk read them |
 | `formats/ipf/` | SPS IPF: the CAPS records rolled into MFM cells, Fuzzy elements as weak cells | ported from the author's C# |
 | `formats/ct_raw/` | SPS CT Raw: revolution 0 as the track, weak cells inferred where the other revolutions disagree (compared between sync marks) | ported from the author's C# |
 | `formats/hfe/` | HxC HFE v1/v2 (v3 is refused with a message) | ported from the author's C# |

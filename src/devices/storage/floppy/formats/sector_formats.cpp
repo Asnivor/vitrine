@@ -279,7 +279,7 @@ FluxDisk flux_from_fdi(std::span<const std::uint8_t> d) {
 
 bool is_known_disk_image(std::span<const std::uint8_t> d) {
   return d.size() >= 8 && (is_ipf(d) || is_ct_raw(d) || is_hfe(d) || is_hfe_v3(d) || is_scp(d) || is_udi(d) || is_fdi(d) ||
-                           is_cpc_dsk(d) || is_flux_stream_set(d) || is_scl(d) || is_trd(d));
+                           is_cpc_dsk(d) || is_td0(d) || is_flux_stream_set(d) || is_scl(d) || is_trd(d));
 }
 
 FluxDisk load_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* raw_fallback) {
@@ -306,6 +306,9 @@ FluxDisk load_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* ra
   }
   if (is_cpc_dsk(d)) {
     return flux_from_cpc_dsk(d);
+  }
+  if (is_td0(d)) {
+    return flux_from_td0(d);
   }
   if (is_flux_stream_set(d)) {
     return flux_from_stream_set(d);

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The layouts are from SimCoupe's Disk.cpp (SAD) and SAMdisk's types/sdf.cpp (SDF, MIT): read for the
-// formats, not ported.
+// The layouts are from SimCoupe's Disk.cpp (SAD) and SAMdisk's types/sdf.cpp and sbt.cpp (SDF and SBT,
+// MIT): read for the formats, not ported.
 
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 
@@ -192,6 +192,83 @@ FluxDisk flux_from_sdf(std::span<const std::uint8_t> d) {
     }
   }
   return disk;
+}
+
+FluxDisk flux_from_sbt(std::span<const std::uint8_t> file) {
+  constexpr std::size_t kSector = 512, kSectors = 10, kTracks = 80, kDirTracks = 4, kHeader = 9;
+  constexpr std::size_t kMaxFile = (kTracks * 2 - kDirTracks) * kSectors * (kSector - 2) - kHeader;
+  if (file.empty() || file.size() > kMaxFile) {
+    throw DiskFormatError("an SBT file must fit on an MGT disk (at most 795,591 bytes)");
+  }
+  std::vector<std::uint8_t> mgt(kTracks * 2 * kSectors * kSector, 0);
+  // .mgt order: each cylinder's side 0, then its side 1
+  const auto at = [&](std::size_t cyl, std::size_t head, std::size_t sector) {
+    return ((cyl * 2 + head) * kSectors + sector - 1) * kSector;
+  };
+  // the file's sectors in turn from track 4 sector 1, on to side 1 after track 79
+  const std::size_t size = file.size();
+  const std::size_t sectors = (size + kHeader + kSector - 3) / (kSector - 2);
+  struct Place {
+    std::size_t cyl, head, sector;
+  };
+  std::vector<Place> places;
+  for (std::size_t cyl = kDirTracks, head = 0, sector = 1; places.size() < sectors;) {
+    places.push_back({cyl, head, sector});
+    if (++sector > kSectors) {
+      sector = 1;
+      if (++cyl == kTracks) {
+        cyl = 0;
+        ++head;
+      }
+    }
+  }
+  // each: 510 bytes of the file (the first starts with its 9-byte header), then the next sector's
+  // track (bit 7 the side) and number; the last links to 0, 0
+  std::size_t done = 0;
+  for (std::size_t n = 0; n < sectors; ++n) {
+    auto* p = mgt.data() + at(places[n].cyl, places[n].head, places[n].sector);
+    std::size_t room = kSector - 2, offset = 0;
+    if (n == 0) {
+      const std::uint8_t header[kHeader] = {19,  // CODE
+                                            static_cast<std::uint8_t>(size), static_cast<std::uint8_t>((size >> 8) & 0x3F),
+                                            0x00, 0x80,                             // at offset &8000
+                                            0xFF, 0xFF,
+                                            static_cast<std::uint8_t>(size >> 14),  // whole pages
+                                            0x01};                                  // from page 1
+      std::copy(std::begin(header), std::end(header), p);
+      offset = kHeader;
+      room -= kHeader;
+    }
+    const auto take = std::min(room, size - done);
+    std::copy(file.begin() + static_cast<std::ptrdiff_t>(done), file.begin() + static_cast<std::ptrdiff_t>(done + take), p + offset);
+    done += take;
+    if (n + 1 < sectors) {
+      p[kSector - 2] = static_cast<std::uint8_t>(places[n + 1].cyl | (places[n + 1].head != 0 ? 0x80 : 0));
+      p[kSector - 1] = static_cast<std::uint8_t>(places[n + 1].sector);
+    }
+  }
+  // the directory's first entry (track 0 sector 1)
+  auto* e = mgt.data() + at(0, 0, 1);
+  e[0] = 19;
+  const char name[] = "autoExec  ";
+  std::copy(name, name + 10, e + 1);
+  e[11] = static_cast<std::uint8_t>(sectors >> 8);  // sectors used, MSB first
+  e[12] = static_cast<std::uint8_t>(sectors);
+  e[13] = kDirTracks;
+  e[14] = 1;
+  for (std::size_t n = 0; n < sectors; ++n) {  // the sector address map, from track 4 sector 1
+    e[15 + n / 8] = static_cast<std::uint8_t>(e[15 + n / 8] | (1u << (n % 8)));
+  }
+  e[236] = 0x01;  // page, offset, pages and length mod 16K, as the file's header
+  e[237] = 0x00;
+  e[238] = 0x80;
+  e[239] = static_cast<std::uint8_t>(size >> 14);
+  e[240] = static_cast<std::uint8_t>(size);
+  e[241] = static_cast<std::uint8_t>((size >> 8) & 0x3F);
+  e[242] = 2;  // auto-run: normal paging, at the load address
+  e[243] = 0x00;
+  e[244] = 0x80;
+  return flux_from_mgt(mgt);
 }
 
 } // namespace vitrine::devices

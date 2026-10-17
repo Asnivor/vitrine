@@ -27,6 +27,11 @@ namespace vitrine::devices {
 [[nodiscard]] bool is_sdf_size(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_sdf(std::span<const std::uint8_t> d);
 
+// SBT (Andrew Collier's SAM BooTable file): code that runs at &8000, put on an MGT disk as SAMdisk
+// does: one CODE file, "autoExec", from track 4 sector 1 (the sector the ROM boots from), so a file
+// marked BOOT at offset &F7 boots by itself. Known by its .sbt name; at most 795,591 bytes.
+[[nodiscard]] FluxDisk flux_from_sbt(std::span<const std::uint8_t> file);
+
 // A gzip file's contents (one member, any size), or empty if it isn't gzip or doesn't inflate.
 [[nodiscard]] std::vector<std::uint8_t> gunzip(std::span<const std::uint8_t> d);
 

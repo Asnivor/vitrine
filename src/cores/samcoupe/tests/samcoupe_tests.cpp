@@ -236,3 +236,24 @@ TEST_CASE("SAM Coupe: a disk in drive 1 at the start-up screen boots by itself (
   CHECK_FALSE(boots_by_itself({{"auto_boot", "false"}}, 300, 1000));  // off: it waits for F9
 }
 
+
+// An SBT file boots by itself: its code, at &8009 once the ROM has loaded its first sector to &8000
+// and found "BOOT" at &8100, turns the border red and stays there.
+TEST_CASE("SAM Coupe: an SBT file boots and runs its code", "[samcoupe]") {
+  std::vector<std::uint8_t> sbt(0x100, 0);
+  const std::uint8_t code[] = {0xF3, 0x3E, 0x02, 0xD3, 0xFE, 0x18, 0xFE};  // DI : LD A,2 : OUT (&FE),A : JR $
+  std::copy(std::begin(code), std::end(code), sbt.begin());
+  const char sig[] = "BOOT";
+  std::copy(sig, sig + 4, sbt.begin() + 0xF7);
+  auto s = boot();
+  run(*s, 300);
+  s->insert_media(0, sbt, "red.sbt");
+  run(*s, 600);
+  const auto v = s->core().video();
+  const auto corner = v.row(0)[0];
+  const int r = (corner >> 16) & 0xFF, g = (corner >> 8) & 0xFF, b = corner & 0xFF;
+  INFO("border " << r << "," << g << "," << b);
+  CHECK(r > 100);
+  CHECK(g < 60);
+  CHECK(b < 60);
+}
