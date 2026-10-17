@@ -41,8 +41,72 @@
   (player &F000, called from the IM 2 handler at &7070, music in bank 4). The `.ay` reproduces 100%
   of 500 frames of the game's AY registers, and it plays in any `.ay` player.
 
+- **The GUI (2026-10-17):** the user decided that the jukebox is reached from a launcher card *and* from
+  inside a running machine. Exports go to `userdata/jukebox/`. A player for loose tracker modules
+  (`.pt3` etc.) is wanted. The user asked that a scan *shows* what it found, leaving what to keep to
+  them.
+  - **The "AY music" launcher card** opens the player.
+  - **The player's screen** (drawn by the core, with its own 5x7 font, so it shows in captures and
+    dumps):
+    - the track and the time;
+    - per channel, its note, volume, and tone/noise/envelope;
+    - the beeper;
+    - the shared noise and envelope settings;
+    - the song's progress.
+  - **A Now playing panel** (`frontend/now_playing`): the song, author and notes, the file's songs to
+    click, and Previous/Next. The core reports the song through `MediaBay::position`.
+  - **The music finder** (`frontend/music_browser`, `app_jukebox.cpp`) scans a tape, disk or snapshot
+    on a worker thread with a Spectrum of its own. You reach it by:
+    - opening a game's tape or disk in the player (Insert, or dropping it on the window);
+    - the player's core menu;
+    - a running Spectrum's core menu, "Find the music in this game…" (its last inserted medium, on
+      its model).
+  - **The finder's window** shows live progress, then each tune: when it starts in the game, its
+    player and bank, and how exactly it plays back. You tick tunes, play them, and choose:
+    - **Open in the player:** save them as one `.ay` and open it;
+    - **Save as .ay;**
+    - **Render WAV.**
+  - **Dev option:** `--find-music <file>`.
+  - **The jukebox window** (2026-10-17, the user's request for transport controls and file management):
+    - **Transport:** Previous, Restart, Play/Pause, Next, with the time and progress. The core
+      reports the song's time through `MediaBay::position_frames`.
+    - **The file's songs**, each with + to add it to the playlist.
+    - **File actions:** Save file as…, Export song… (WAV, FLAC, MP3, Ogg; `host::make_audio_writer`
+      encodes through ffmpeg), and All to playlist.
+    - **A playlist** of songs from any files, with Up and remove. It plays, saves as one `.ay`
+      (`jukebox::build_playlist`; identical blocks are shared, and it is refused past the format's
+      64K), exports as one recording, or clears.
+  - **Ripping, improved the same day:**
+    - Every Spectrum format, zipped or not. A zip is tried on the 128, +3 and Pentagon in turn.
+    - TR-DOS disks without "boot" are started with `RUN "name"` of their first BASIC program, read
+      from the catalogue, with keys held long enough for TR-DOS.
+    - Music played from the main program once a frame (*Chronos*, from its BASIC loop) is followed
+      like interrupt music, and the routine nearest the writes that plays back wins.
+    - A second start at the first audible frame, for games that start the player before the tune
+      (*Renegade* +3: 2% became 100%).
+    - A tune heard again from the same player and bank is the same tune, not a new one.
+    - **Beeper music** (the user asked, for *Chronos*, Tim Follin's 48K beeper score):
+      - A frame with 40 or more speaker toggles, three frames running, is music.
+      - At the next instruction boundary the whole machine is taken: memory, and every register
+        through the Debuggable service (which now includes IM and IFF1/2).
+      - The `.ay` (player version 3, beeper) has an INIT that restores the registers and jumps back
+        into the loop: the tune carries on as in the game.
+      - When the loop runs with interrupts on, the game's handler time is measured and a handler of
+        the same length is put at &0038, so the tempo holds.
+      - The check compares the speaker's changes per frame (game vs `.ay`). 70% of frames within 5%
+        keeps a tune: they drift within a frame. *Chronos*: 79%, and its second-by-second pitch
+        activity matches the game's.
+      - The key nudge counts beeper music as music: it no longer presses a key over a beeper title.
+  - **Channels in the jukebox window** (the user asked):
+    - A, B, C and the beeper, each with Mute, a level in 10% steps (0-200%) and Reset.
+    - They are the AY player's cosmetic settings (`gain_a` to `gain_c`, `mute_a` to `mute_c`,
+      `beeper_volume`, `mute_beeper`). They are kept in the config, and they change what is heard and
+      exported, never the chip.
+    - `Ay3891x::set_channel_gain` scales a channel's entries in the volume tables. At 100% they are
+      unchanged, so the Spectrum's sound and the golden digest are untouched.
+    - The user noted that "AY player" may need a new name once other sound chips arrive.
+
 **Not yet:**
-- the GUI screen and launcher card;
 - gapless play and the library;
 - Method A (player signatures) and Method C (savestate tracks for beeper and multi-bank music);
 - loop detection;

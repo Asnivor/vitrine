@@ -15,6 +15,13 @@
 
 namespace vitrine::jukebox {
 
+// The Z80 at an instruction boundary: what a beeper tune's .ay restores to carry on where the game was.
+struct CpuState {
+  std::uint16_t af = 0, bc = 0, de = 0, hl = 0, af_ = 0, bc_ = 0, de_ = 0, hl_ = 0, ix = 0, iy = 0, sp = 0, pc = 0;
+  std::uint8_t i = 0, im = 0;
+  bool iff1 = false;
+};
+
 // A tune found by watching a Spectrum play (docs/jukebox.md §5.2, Method B).
 struct RippedTune {
   std::uint64_t first_frame = 0;      // the machine's frame its player first wrote the AY
@@ -27,6 +34,25 @@ struct RippedTune {
   std::vector<std::array<std::uint8_t, 14>> registers;
   bool pages_memory = false;  // the music is in more than one 128K bank: an .ay can't hold it
   int bank = -1;              // the 128K bank at &C000 while it plays (its contents are in `memory`)
+  bool all_ram = false;       // it plays with the +3's all-RAM paging (&1FFD bit 0): RAM at &0000
+  // Played from the main program once a frame (HALT, CALL the player), not from the interrupt: the
+  // path is then the program's own calls, and the routine nearest the writes that plays back wins.
+  bool main_loop = false;
+  // Beeper music: the speaker toggled by a busy loop, not the AY. Taken as the whole machine at an
+  // instruction boundary early in the tune (memory and `cpu`); its .ay restores the registers and goes
+  // on from there. `beeps`: the speaker's changes of level per frame from then, to check against.
+  bool beeper = false;
+  CpuState cpu;
+  std::vector<std::uint16_t> beeps;
+  // How long the game's interrupt handler ran, on average, while the tune played (T-states): the .ay's
+  // own handler at &0038 takes as long, so a loop that runs with interrupts on keeps its tempo.
+  std::uint32_t interrupt_tstates = 0;
+  // A second start: the memory and registers as the first audible frame began. A game may start its
+  // interrupt's player (writing silence) before it sets the tune going; verify() keeps whichever
+  // start plays back better. `audible_offset`: that frame's place in `registers`.
+  std::vector<std::uint8_t> audible_memory;
+  std::array<std::uint8_t, 16> audible_registers{};
+  std::size_t audible_offset = 0;
   bool calls_rom = false;     // PLAY runs code below &4000: in an .ay that's RETs and RST 38s
   // after verify(): the share of frames whose registers the .ay version reproduces, and the PLAY
   // that did best among the routines on the path
@@ -53,6 +79,7 @@ public:
   // What was seen: AY writes from interrupt code and from the rest, and interrupts taken.
   struct Counts {
     std::uint64_t interrupt_writes = 0, other_writes = 0, interrupts = 0;
+    std::uint64_t music_frames = 0;  // frames with music heard: the AY played, or the beeper busy
   };
   [[nodiscard]] const Counts& counts() const { return counts_; }
 
@@ -82,6 +109,10 @@ private:
 
   // this frame
   std::vector<std::uint16_t> frame_path_;  // the common path of this frame's interrupt AY writes
+  std::vector<std::uint16_t> frame_main_path_;  // and of its writes from the main program
+  bool frame_main_wrote_ = false;
+  std::uint16_t frame_main_sp_ = 0;
+  bool current_main_ = false;
   bool frame_wrote_ = false;
   std::uint8_t frame_banks_ = 0;  // the banks at &C000 during this frame's interrupt AY writes
   bool frame_rom_ = false;
@@ -103,12 +134,37 @@ private:
   std::vector<std::uint8_t> previous_banks_;           // their contents as the frame began
   std::vector<std::uint8_t> start_banks_;
   std::uint8_t last_7ffd_ = 0;
+  // beeper music
+  void capture_cpu();
+  std::uint8_t last_fe_ = 0;
+  std::uint32_t frame_beeps_ = 0;
+  std::uint32_t beeper_run_ = 0;      // frames in a row with the speaker busy
+  std::uint32_t beeper_quiet_ = 0;
+  bool beeper_capture_pending_ = false;
+  bool beeper_following_ = false;
+  std::uint32_t beeper_cooldown_ = 0;  // quiet frames needed before another beeper tune is taken
+  std::uint64_t irq_start_ = 0;        // the cycle count as the latest interrupt's handler began
+  std::uint64_t irq_total_ = 0, irq_count_ = 0;  // handler time while a beeper tune is followed
+  RippedTune beeper_tune_;
+  std::uint8_t last_1ffd_ = 0;
+  bool frame_all_ram_ = false, current_all_ram_ = false;
+  bool audible_taken_ = false;
+  std::vector<std::uint8_t> audible_memory_;
+  std::array<std::uint8_t, 16> audible_registers_{};
+  std::size_t audible_offset_ = 0;
   std::array<std::uint8_t, 16> previous_registers_{};
   std::array<std::uint8_t, 16> start_registers_{};
   std::uint16_t frame_irq_sp_ = 0;
   std::vector<RippedTune> tunes_;
   Counts counts_;
 };
+
+// Whether a tune is kept as an .ay: one bank, and its .ay plays back as the game did (AY music: 90% of
+// frames the same registers; beeper music, compared by the speaker's changes per frame, which drift
+// with its timing inside a frame: 70%).
+[[nodiscard]] inline bool can_export(const RippedTune& t) {
+  return !t.pages_memory && t.match >= (t.beeper ? 0.7 : 0.9);
+}
 
 // Checks a tune's .ay version against the game: for each routine on its path, plays the .ay in the
 // AY music core and compares the registers frame by frame; keeps the best (tune.play, tune.match).

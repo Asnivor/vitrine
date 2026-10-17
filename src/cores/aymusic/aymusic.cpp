@@ -5,6 +5,7 @@
 
 #include "common/hash.h"
 #include "cores/aymusic/ay_file.h"
+#include "cores/aymusic/pixel_font.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
@@ -14,6 +15,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
+#include <string>
 #include <stdexcept>
 
 namespace vitrine::cores {
@@ -58,6 +61,14 @@ const SettingsSchema& settings_schema_instance() {
     s.add_int("beeper_volume", "Beeper volume", "The Spectrum beeper's volume, for songs that use it.", 50, 0, 100);
     s.add_enum("stereo", "Stereo", "Where the AY's three channels sit.", "ABC",
                {{"Mono", "Mono"}, {"ABC", "ABC (A left, B centre, C right)"}, {"ACB", "ACB (A left, C centre, B right)"}});
+    // each channel's level in what is heard (and exported), and a mute: the chip's music is unchanged
+    for (const char* ch : {"a", "b", "c"}) {
+      const std::string up(1, static_cast<char>(ch[0] - 'a' + 'A'));
+      s.add_int(std::string("gain_") + ch, "Channel " + up + " level",
+                "Channel " + up + "'s level in the mix, in percent (100: as the chip).", 100, 0, 200);
+      s.add_bool(std::string("mute_") + ch, "Mute channel " + up, "Silence channel " + up + ".", false);
+    }
+    s.add_bool("mute_beeper", "Mute the beeper", "Silence the beeper.", false);
     return s;
   }();
   return schema;
@@ -134,6 +145,9 @@ public:
     for (std::size_t r = 0; r < ay_registers_.size(); ++r) {
       ay_registers_[r] = static_cast<std::uint8_t>(ay_.registers()[r]);
     }
+    beeper_view_[0] = static_cast<std::uint8_t>(beeper_toggles_ & 0xFF);
+    beeper_view_[1] = static_cast<std::uint8_t>(std::min(beeper_toggles_, 0xFFFFu) >> 8);
+    beeper_toggles_ = 0;
     if (flags.render_video) {
       render();
     }
@@ -182,7 +196,12 @@ public:
 
   void put_settings(const SettingsValues& settings) override {
     ay_.set_volume(static_cast<int>(settings.get_int("ay_volume")));
-    beeper_.set_volume(static_cast<int>(settings.get_int("beeper_volume")));
+    beeper_.set_volume(settings.get_bool("mute_beeper") ? 0 : static_cast<int>(settings.get_int("beeper_volume")));
+    int ch = 0;
+    for (const char* c : {"a", "b", "c"}) {
+      const bool mute = settings.get_bool(std::string("mute_") + c);
+      ay_.set_channel_gain(ch++, mute ? 0 : static_cast<int>(settings.get_int(std::string("gain_") + c)));
+    }
     const auto& stereo = settings.get_string("stereo");
     ay_.set_pan(stereo == "Mono" ? devices::Ay3891x::Pan::Mono
                 : stereo == "ACB" ? devices::Ay3891x::Pan::ACB
@@ -213,6 +232,9 @@ public:
       }
       if (lo == 0xFE) {
         bus_ = Bus::Spectrum;
+        if (((v & 0x10) != 0) != beeper_.level()) {
+          ++beeper_toggles_;
+        }
         beeper_.set_level(synth_, static_cast<std::uint32_t>(t), (v & 0x10) != 0);
         return;
       }
@@ -289,9 +311,11 @@ private:
     }
   }
 
-  // Bars per channel: the volume (or the envelope, in its own colour), with the tone's pitch as a
-  // marker and the noise as a flag; the beeper's level, and the song's progress along the bottom.
+  // The player's screen, labelled: which track and how far in; per AY channel its volume (or the
+  // envelope's, in its own colour), the note it plays and whether tone, noise and the envelope are
+  // on; the beeper; and the song's progress when the file gives its length.
   void render() {
+    using ay::PixelFont;
     std::fill(framebuffer_.begin(), framebuffer_.end(), rgb(14, 17, 24));
     const auto& r = ay_.registers();
     auto box = [&](int x0, int y0, int w, int h, std::uint32_t c) {
@@ -301,37 +325,72 @@ private:
         }
       }
     };
+    auto text = [&](int x, int y, std::string_view s, std::uint32_t c, int scale = 1) {
+      PixelFont::draw(framebuffer_, kWidth, kHeight, x, y, s, c, scale);
+    };
+    const auto dim = rgb(70, 78, 96), label = rgb(140, 150, 170), bright = rgb(235, 240, 250);
+    auto clock = [](std::uint64_t frames) {
+      char t[32];
+      std::snprintf(t, sizeof t, "%llu:%02llu", static_cast<unsigned long long>(frames / 50 / 60),
+                    static_cast<unsigned long long>(frames / 50 % 60));
+      return std::string(t);
+    };
+
+    const auto* f = file();
+    if (f == nullptr) {
+      text(20, 90, "NO MUSIC IN", label, 2);
+      text(20, 110, "OPEN AN .AY FILE, OR A GAME", dim);
+      text(20, 120, "TAPE OR DISK TO FIND ITS MUSIC", dim);
+      return;
+    }
+    const auto& song = f->songs[static_cast<std::size_t>(song_)];
+    text(12, 8, "TRACK " + std::to_string(song_ + 1) + " OF " + std::to_string(song_count()), bright);
+    const auto time = clock(song_frames_) + (song.length_frames > 0 ? " / " + clock(song.length_frames) : "");
+    text(kWidth - 12 - PixelFont::text_width(time), 8, time, bright);
+    if (bus_ == Bus::Cpc) {
+      text(150, 8, "CPC", dim);
+    }
+
     const std::array<std::uint32_t, 3> colour = {rgb(90, 160, 255), rgb(120, 220, 140), rgb(255, 150, 90)};
+    static constexpr std::array<const char*, 12> kNotes = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
     for (int ch = 0; ch < 3; ++ch) {
-      const int x = 30 + ch * 90;
+      const int x = 12 + ch * 92;
       const bool tone = (r[7] & (1 << ch)) == 0;
       const bool noise = (r[7] & (8 << ch)) == 0;
       const bool envelope = (r[8 + ch] & 0x10) != 0;
       const int level = envelope ? 15 : (r[8 + ch] & 0x0F);
-      box(x, 20, 60, 140, rgb(28, 33, 44));
-      const int h = level * 140 / 15;
-      box(x, 160 - h, 60, h, envelope ? rgb(220, 120, 255) : colour[static_cast<std::size_t>(ch)]);
+      const bool sounding = level > 0 && (tone || noise);
+      text(x, 24, std::string(1, static_cast<char>('A' + ch)), sounding ? colour[static_cast<std::size_t>(ch)] : dim, 2);
+      // the note: the AY's tone at clock / (16 x period)
+      const int period = std::max(1, ((r[ch * 2 + 1] & 0x0F) << 8) | r[ch * 2]);
       if (tone && level > 0) {
-        // the pitch, on a log scale from about 30 Hz (period 3700) to 8 kHz (period 14)
-        const int period = std::max(1, ((r[ch * 2 + 1] & 0x0F) << 8) | r[ch * 2]);
-        const double pos = std::clamp(std::log2(3700.0 / period) / std::log2(3700.0 / 14.0), 0.0, 1.0);
-        box(x - 4, 160 - static_cast<int>(pos * 140) - 1, 68, 3, rgb(240, 240, 240));
+        const double hz = static_cast<double>(timing_.ay_hz) / (16.0 * period);
+        const int midi = static_cast<int>(std::lround(69 + 12 * std::log2(hz / 440.0)));
+        if (midi >= 0 && midi < 128) {
+          const auto name = std::string(kNotes[static_cast<std::size_t>(midi % 12)]) + std::to_string(midi / 12 - 1);
+          text(x + 84 - PixelFont::text_width(name, 2), 24, name, bright, 2);
+        }
       }
-      box(x, 166, 28, 8, noise && level > 0 ? rgb(230, 230, 120) : rgb(40, 44, 56));
-      box(x + 32, 166, 28, 8, envelope ? rgb(220, 120, 255) : rgb(40, 44, 56));
+      // the volume, 0-15, as a bar (the envelope's own colour when it drives it)
+      text(x, 44, envelope ? "VOLUME: ENVELOPE" : "VOLUME " + std::to_string(level), label);
+      box(x, 54, 84, 94, rgb(28, 33, 44));
+      const int h = level * 94 / 15;
+      box(x, 148 - h, 84, h, envelope ? rgb(220, 120, 255) : colour[static_cast<std::size_t>(ch)]);
+      text(x, 154, "TONE", tone && level > 0 ? bright : dim);
+      text(x + 28, 154, "NOISE", noise && level > 0 ? rgb(230, 230, 120) : dim);
+      text(x + 63, 154, "ENV", envelope ? rgb(220, 120, 255) : dim);
     }
-    box(300, 20, 8, 140, beeper_.level() ? rgb(250, 250, 250) : rgb(28, 33, 44));
-    if (const auto* f = file()) {
-      const auto& s = f->songs[static_cast<std::size_t>(song_)];
-      if (s.length_frames > 0) {
-        const auto w = static_cast<int>(std::min<std::uint64_t>(song_frames_, s.length_frames) * 260 / s.length_frames);
-        box(30, 186, 260, 4, rgb(40, 44, 56));
-        box(30, 186, w, 4, rgb(90, 160, 255));
-      }
-      // which song, as a row of dots
-      for (int i = 0; i < std::min(song_count(), 40); ++i) {
-        box(30 + i * 7, 180, 4, 3, i == song_ ? rgb(250, 250, 250) : rgb(60, 66, 80));
-      }
+    // the beeper, for songs that use it
+    text(288, 44, "BEEP", dim);
+    box(294, 54, 12, 94, beeper_.level() ? rgb(250, 250, 250) : rgb(28, 33, 44));
+    // the noise and envelope settings, shared by the channels
+    char shared[48];
+    std::snprintf(shared, sizeof shared, "NOISE %d   ENVELOPE SHAPE %d", r[6] & 0x1F, r[13] & 0x0F);
+    text(12, 168, shared, label);
+    if (song.length_frames > 0) {
+      const auto w = static_cast<int>(std::min<std::uint64_t>(song_frames_, song.length_frames) * 296 / song.length_frames);
+      box(12, 184, 296, 4, rgb(40, 44, 56));
+      box(12, 184, w, 4, rgb(90, 160, 255));
     }
   }
 
@@ -342,7 +401,8 @@ private:
       ram_domain_.rebind(ram_);
       bus_domain_.rebind(ram_);
       ay_domain_.rebind(ay_registers_);
-      domain_ptrs_ = {&ram_domain_, &bus_domain_, &ay_domain_};
+      beeper_domain_.rebind(beeper_view_);
+      domain_ptrs_ = {&ram_domain_, &bus_domain_, &ay_domain_, &beeper_domain_};
     }
     return domain_ptrs_;
   }
@@ -394,6 +454,12 @@ private:
     start_song(static_cast<int>(position));
     return true;
   }
+  [[nodiscard]] std::optional<std::uint64_t> position_frames(std::size_t slot) const override {
+    return slot == 0 && file() != nullptr ? std::optional<std::uint64_t>(song_frames_) : std::nullopt;
+  }
+  [[nodiscard]] std::optional<std::size_t> position(std::size_t slot) const override {
+    return slot == 0 && file() != nullptr ? std::optional<std::size_t>(static_cast<std::size_t>(song_)) : std::nullopt;
+  }
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
     return slot == 0 ? files_.names() : std::vector<std::string>{};
   }
@@ -427,6 +493,10 @@ private:
   // the AY's registers as the frame ended (read-only: a view, not the chip)
   std::array<std::uint8_t, 16> ay_registers_{};
   ByteSpanDomain ay_domain_{"AY registers", {}, false};
+  // the beeper's changes of level in the frame just run (16 bits, little-endian; a view)
+  std::uint32_t beeper_toggles_ = 0;
+  std::array<std::uint8_t, 2> beeper_view_{};
+  ByteSpanDomain beeper_domain_{"Beeper toggles", {}, false};
   std::vector<MemoryDomain*> domain_ptrs_;
   std::vector<MediaSlot> media_slots_{{"ay", "AY music", {"ay"}}};
 };

@@ -32,6 +32,11 @@ add_executable(vitrine
   picture_viewer.cpp
   disk_panel.cpp
   disk_panel.h
+  app_jukebox.cpp
+  music_browser.cpp
+  music_browser.h
+  now_playing.cpp
+  now_playing.h
   tape_disk_tool.cpp
   tape_disk_tool.h
   tape_panel.cpp
@@ -54,6 +59,7 @@ add_executable(vitrine
 target_link_libraries(vitrine PRIVATE
   vitrine::automation
   vitrine::cores
+  vitrine::jukebox
   vitrine_rmlui_sdl_gpu
   SDL3::SDL3
   SDL3_image::SDL3_image

@@ -1420,6 +1420,54 @@ body .dropdown-sheet {
 .td-actions { display: flex; margin-top: 14dp; }
 .td-actions .button { margin-right: 8dp; }
 
+/* The jukebox player's Now playing panel (nowplaying.rml) */
+.np-panel { position: absolute; right: 16dp; top: 64dp; width: 320dp; max-height: 620dp; overflow-y: auto;
+  box-sizing: border-box; padding: 14dp 16dp; border-radius: 12dp; background-color: #121620e8; border: 1dp #283044; }
+.np-title { margin-top: 4dp; font-size: 18dp; font-weight: 600; color: #ffffff; }
+.np-line { margin-top: 3dp; font-size: 12dp; color: #c9d1e0; }
+.np-line.dim { color: #8b95a7; }
+.np-transport { display: flex; align-items: center; margin-top: 10dp; }
+.np-transport .button { margin-left: 0; margin-right: 5dp; }
+.np-time { margin-left: auto; font-size: 12dp; color: #c9d1e0; }
+.np-progress { margin-top: 8dp; height: 4dp; border-radius: 2dp; background-color: #283044; }
+.np-progress-fill { height: 4dp; border-radius: 2dp; background-color: #5a8dff; }
+.np-section { margin-top: 12dp; font-size: 11dp; font-weight: 600; color: #8fb0ff; }
+.np-actions { display: flex; flex-wrap: wrap; margin-top: 8dp; }
+.np-actions .button { margin-left: 0; margin-right: 5dp; margin-bottom: 4dp; }
+.np-song { display: flex; }
+.np-song-name { flex: 1; }
+.np-add { padding: 0 6dp; color: #8fb0ff; cursor: pointer; }
+.np-songs { margin-top: 10dp; }
+.np-song { padding: 3dp 6dp; border-radius: 4dp; font-size: 12dp; color: #b8c1d2; cursor: pointer; }
+.np-song:hover { background-color: #1c2333; }
+.np-song.current { background-color: #19213a; color: #ffffff; font-weight: 600; }
+.np-channel { display: flex; align-items: center; margin-top: 4dp; }
+.np-channel .button { margin-left: 0; margin-right: 4dp; }
+.np-channel.muted .np-ch-name { color: #6f7a90; }
+.np-ch-name { width: 52dp; font-size: 12dp; color: #e6ebf5; }
+.np-mute { width: 52dp; text-align: center; }
+.np-ch-level { width: 40dp; text-align: center; font-size: 12dp; color: #c9d1e0; }
+.np-find { margin-top: 12dp; font-size: 12dp; color: #8fb0ff; cursor: pointer; }
+
+/* The jukebox's music browser (music.rml) */
+.music-window { width: 640dp; margin-left: -320dp; margin-top: -260dp; max-height: 520dp; }
+.music-status { margin-top: 10dp; font-size: 13dp; color: #5fdf7f; }
+.music-status.busy { color: #ffc56b; }
+.music-list { margin-top: 10dp; }
+.music-tune { display: flex; align-items: center; padding: 7dp 8dp; margin-bottom: 4dp; border-radius: 6dp;
+  background-color: #171c28; border: 1dp #232a3a; }
+.music-tune.selected { border-color: #5a8dff; background-color: #19213a; }
+.music-tune.blocked { opacity: 0.6; }
+.music-tick { width: 18dp; height: 18dp; flex: 0 0 18dp; margin-right: 10dp; border-radius: 4dp; border: 1dp #5a6478;
+  text-align: center; font-size: 13dp; line-height: 18dp; color: #ffffff; cursor: pointer; }
+.music-tune.selected .music-tick { background-color: #5a8dff; border-color: #5a8dff; }
+.music-tick.off { border-color: #2b3240; cursor: auto; }
+.music-text { flex: 1; cursor: pointer; }
+.music-title { font-size: 13dp; font-weight: 600; color: #e6ebf5; }
+.music-detail { font-size: 11dp; color: #8b95a7; margin-top: 2dp; }
+.music-folder { margin-top: 10dp; font-size: 11dp; color: #6f7a90; word-break: break-word; }
+.music-link { color: #8fb0ff; cursor: pointer; }
+
 /* ---- floating windows (Ui::place_windows; dragged by their bar, an RmlUi <handle>) ---------------- */
 
 .win-bar { display: flex; align-items: center; margin: -2dp 0 6dp 0; }

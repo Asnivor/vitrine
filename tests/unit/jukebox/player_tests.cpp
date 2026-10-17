@@ -3,6 +3,7 @@
 
 #include "cores/aymusic/ay_file.h"
 #include "jukebox/player.h"
+#include "jukebox/playlist.h"
 #include "jukebox/track.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -96,4 +97,41 @@ TEST_CASE("Jukebox: a silent track ends on silence", "[jukebox]") {
   CHECK(p.ended_on_silence());
   CHECK(p.frame() == 50);  // never sounded: twice the silence allowance
   CHECK(p.length_frames() == o.default_length_frames);
+}
+
+TEST_CASE("Jukebox: a playlist of songs from several files is one .ay", "[jukebox]") {
+  const auto a = file(100, 50);
+  auto other = cores::ay::parse(file());
+  REQUIRE(other.has_value());
+  other->author = "Someone else";
+  other->songs[0].name = "Other tone";
+  const auto b = *cores::ay::write(*other);
+
+  std::string why;
+  const auto list = jukebox::build_playlist({{"a.ay", a, 0, "First"}, {"b.ay", b, 0, ""}, {"a.ay", a, 1, "Quiet"}},
+                                            "My list", &why);
+  INFO(why);
+  REQUIRE(list.has_value());
+  const auto f = cores::ay::parse(*list);
+  REQUIRE(f.has_value());
+  REQUIRE(f->songs.size() == 3);
+  CHECK(f->songs[0].name == "First");
+  CHECK(f->songs[1].name == "Other tone");  // its own name when none is given
+  CHECK(f->songs[2].name == "Quiet");
+  CHECK(f->author == "Various");
+  CHECK(f->misc == "My list");
+  CHECK(f->songs[0].length_frames == 100);
+  // the songs play as before: the first sounds
+  const auto tracks = jukebox::tracks_in("list.ay", *list);
+  REQUIRE(tracks.has_value());
+  jukebox::Player p((*tracks)[0], *list);
+  int loudest = 0;
+  for (int i = 0; i < 60 && p.step(); ++i) {
+    loudest = std::max(loudest, peak(p.audio()));
+  }
+  CHECK(loudest > 1000);
+
+  CHECK_FALSE(jukebox::build_playlist({}, "Empty", &why).has_value());
+  CHECK_FALSE(jukebox::build_playlist({{"a.ay", a, 7, ""}}, "Bad", &why).has_value());
+  CHECK(why.find("no song 8") != std::string::npos);
 }

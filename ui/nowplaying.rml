@@ -1,0 +1,74 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>Jukebox</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<!-- The jukebox window (frontend/now_playing), beside the AY player's own screen. -->
+<body id="nowplaying" data-model="nowplaying">
+  <div class="np-panel">
+    <div class="tape-kicker">Jukebox</div>
+    <div data-if="empty">
+      <div class="np-title">Nothing playing</div>
+      <div class="np-line">Open an .ay file from Media, or find the music in a game's tape or disk.</div>
+    </div>
+    <div data-if="!empty">
+      <div class="np-title">{{ title }}</div>
+      <div class="np-line" data-if="author != ''">{{ author }}</div>
+      <div class="np-line dim" data-if="misc != ''">{{ misc }}</div>
+      <div class="np-line dim">{{ position }} · {{ file }}</div>
+
+      <div class="np-transport">
+        <div class="button small secondary" data-event-click="previous()">Previous</div>
+        <div class="button small secondary" title="This song from its start" data-event-click="restart()">Restart</div>
+        <div class="button small" data-event-click="toggle_pause()">{{ playing ? 'Pause' : 'Play' }}</div>
+        <div class="button small secondary" data-event-click="next()">Next</div>
+        <div class="np-time">{{ time }}</div>
+      </div>
+      <div class="np-progress"><div class="np-progress-fill" data-style-width="progress_width"></div></div>
+
+      <div class="np-section">Channels</div>
+      <div class="np-channel" data-for="c : channels" data-class-muted="c.muted">
+        <span class="np-ch-name">{{ c.name }}</span>
+        <div class="button small secondary np-mute" data-class-open="c.muted" data-event-click="toggle_mute(c.index)">{{ c.muted ? 'Muted' : 'Mute' }}</div>
+        <div class="button small secondary" data-event-click="change_level(c.index, -10)">−</div>
+        <span class="np-ch-level">{{ c.level }}</span>
+        <div class="button small secondary" data-event-click="change_level(c.index, 10)">+</div>
+        <div class="button small secondary" data-if="c.changed" data-event-click="reset_level(c.index)">Reset</div>
+      </div>
+
+      <div class="np-section">Songs</div>
+      <div class="np-songs">
+        <div class="np-song" data-for="s : songs" data-class-current="s.current">
+          <span class="np-song-name" data-event-click="play(s.index)">{{ s.index + 1 }}. {{ s.name }}</span>
+          <span class="np-add" title="Add to the playlist" data-event-click="add_to_playlist(s.index)">+</span>
+        </div>
+      </div>
+      <div class="np-actions">
+        <div class="button small secondary" data-event-click="save_as()">Save file as…</div>
+        <div class="button small secondary" data-event-click="export_song()">Export song…</div>
+        <div class="button small secondary" data-event-click="add_to_playlist(-1)">All to playlist</div>
+      </div>
+    </div>
+
+    <div class="np-section">Playlist</div>
+    <div class="np-line dim" data-if="!has_playlist">Empty: + adds a song from any file you open.</div>
+    <div class="np-songs" data-if="has_playlist">
+      <div class="np-song" data-for="p : playlist">
+        <span class="np-song-name">{{ p.index + 1 }}. {{ p.name }}</span>
+        <span class="np-add" title="Up one" data-if="p.index > 0" data-event-click="playlist_up(p.index)">Up</span>
+        <span class="np-add" title="Take it off" data-event-click="playlist_remove(p.index)">×</span>
+      </div>
+    </div>
+    <div class="np-actions" data-if="has_playlist">
+      <div class="button small" data-event-click="playlist_play()">Play</div>
+      <div class="button small secondary" data-event-click="playlist_save()">Save as .ay…</div>
+      <div class="button small secondary" data-event-click="playlist_export()">Export…</div>
+      <div class="button small secondary" data-event-click="playlist_clear()">Clear</div>
+    </div>
+
+    <div class="np-find" data-event-click="find_music()">Find the music in a game…</div>
+  </div>
+</body>
+</rml>

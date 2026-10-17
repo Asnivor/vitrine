@@ -1004,7 +1004,8 @@ int cmd_jukebox(const Args& args) {
     std::vector<jukebox::RippedTune> exportable;
     for (std::size_t i = 0; i < result.tunes.size(); ++i) {
       const auto& t = result.tunes[i];
-      std::printf("  %zu. from frame %llu: PLAY &%04X (path", i + 1, static_cast<unsigned long long>(t.first_frame), t.play);
+      std::printf("  %zu. from frame %llu: %s &%04X (path", i + 1, static_cast<unsigned long long>(t.first_frame),
+                  t.beeper ? "BEEPER at" : "PLAY", t.play);
       for (const auto p : t.path) {
         std::printf(" &%04X", p);
       }
@@ -1013,9 +1014,10 @@ int cmd_jukebox(const Args& args) {
       } else {
         std::printf(")");
       }
-      std::printf(", stack &%04X, %.0f%% of %zu frames reproduced%s%s\n", t.stack, t.match * 100, t.registers.size(),
-                  t.pages_memory ? ", its music is in more than one 128K bank (not an .ay)" : "", t.calls_rom ? ", calls the ROM" : "");
-      if (!t.pages_memory) {
+      std::printf(", stack &%04X, %.0f%% of %zu frames reproduced%s%s\n", t.stack, t.match * 100, t.beeper ? t.beeps.size() : t.registers.size(),
+                  t.pages_memory ? ", its music is in more than one 128K bank (not an .ay)" : "",
+                  t.calls_rom && t.match < 0.9 ? ", calls the ROM" : t.all_ram ? ", plays with the +3's all-RAM paging" : "");
+      if (jukebox::can_export(t)) {
         exportable.push_back(t);
       }
     }

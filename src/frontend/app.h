@@ -24,9 +24,12 @@
 #include "host/firmware/firmware_manager.h"
 #include "host/input/input_chain.h"
 #include "host/session.h"
+#include "jukebox/playlist.h"
+#include "jukebox/rip/rip.h"
 
 #include <SDL3/SDL.h>
 
+#include <atomic>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -34,6 +37,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace vitrine::frontend {
@@ -49,6 +53,7 @@ public:
     std::string pause_screen;               // with pause_at: "settings" opens the settings screen
     std::filesystem::path lua_script;       // run this Lua script alongside the machine
     std::string choose_core;                // open the launcher's model picker for this core
+    std::string find_music;                 // scan this tape, disk or snapshot for music at start
     bool show_firmware = false;             // open the launcher's firmware page
     bool show_debug_tools = false;          // open the debug tools
     std::vector<std::filesystem::path> drop;  // treat these as dropped onto the window at start
@@ -157,6 +162,51 @@ private:
   void adopt_tape_disk_capture(const std::vector<std::uint8_t>& snapshot, int tape_block,
                                std::vector<std::uint8_t> core_screen);
   void update_tape_disk_capture();
+  // The jukebox's music finder (docs/jukebox.md §5): a tape, disk or snapshot scanned for AY music on
+  // a worker thread, and the browser of what it found.
+  struct MusicScan {
+    std::string media;  // what is scanned, as shown
+    std::string game;   // the name tunes are saved under
+    std::thread worker;
+    std::atomic<bool> cancel{false};
+    std::atomic<bool> done{false};
+    std::atomic<std::uint64_t> frames{0};
+    std::atomic<std::size_t> found{0};
+    jukebox::RipResult result;  // when done
+    std::string error;          // when done, if it failed
+    std::vector<bool> selected;
+    bool shown_done = false;
+    std::uint64_t shown_frames = 0;
+  };
+  void start_music_scan(const std::string& name, std::vector<std::uint8_t> image, const std::string& machine = {});
+  void choose_music_scan_file();
+  void update_music_scan();
+  // The jukebox player's Now playing panel, while the AY music core runs.
+  void update_now_playing();
+  void step_song(int step);
+  std::string now_playing_shown_;
+  // The music file in the player: its name and bytes, as they went in; and the song playing.
+  [[nodiscard]] std::optional<std::pair<std::string, std::vector<std::uint8_t>>> current_music_file() const;
+  void save_music_file_as();
+  void export_current_song();
+  void add_to_playlist(int song);
+  void play_playlist();
+  void save_playlist();
+  void export_playlist();
+  // Renders tracks of one .ay file into an audio file the user picks (WAV, FLAC, MP3...).
+  void export_audio(const std::string& name, std::vector<std::uint8_t> file, std::vector<int> songs);
+  std::vector<jukebox::PlaylistEntry> playlist_;
+  // A channel's mute or level in the AY player (0-2: A-C, 3: the beeper): a cosmetic setting, kept.
+  void change_channel(int channel, int step, bool toggle_mute, bool reset);
+  void show_music_browser();
+  void stop_music_scan(bool wait);
+  void play_found_tune(int index);
+  // nullopt if nothing was saved (and the user told why)
+  std::optional<std::filesystem::path> save_found_tunes_ay();
+  void open_found_tunes();
+  void render_found_tunes(const std::string& format);
+  [[nodiscard]] std::filesystem::path jukebox_dir();
+  std::unique_ptr<MusicScan> music_scan_;
   // keys typed for the machine, a step at a time (the load command after a power cycle)
   struct TypedKey {
     int wait = 0;  // frames before it

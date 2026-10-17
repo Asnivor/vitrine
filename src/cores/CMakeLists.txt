@@ -11,7 +11,8 @@ add_library(vitrine_aymusic STATIC
   aymusic/ay_file.cpp
   aymusic/ay_file.h
   aymusic/aymusic.cpp
-  aymusic/aymusic.h)
+  aymusic/aymusic.h
+  aymusic/pixel_font.h)
 target_link_libraries(vitrine_aymusic PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_aymusic)
 

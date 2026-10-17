@@ -23,6 +23,7 @@ namespace {
 //                     its bar, through the UI's own input (never the system's), as a test of dragging
 //                     ...and open that screen over the pause menu
 //   --choose-core <id>   open the launcher's model picker for that core
+//   --find-music <file>  scan a tape, disk or snapshot for its music and show what's found
 //   --panel firmware     open the launcher's firmware page
 //   --drop <file>        as if the file were dropped onto the window (repeatable)
 //   --show-bar 1         keep the menu bar showing while running (as a mouse move does), for screenshots
@@ -52,6 +53,8 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
       }
     } else if (arg == "--choose-core") {
       options.choose_core = value;
+    } else if (arg == "--find-music") {
+      options.find_music = value;
     } else if (arg == "--capture") {
       options.capture = vitrine::frontend::path_from_utf8(std::string(value).c_str());
     } else if (arg == "--capture-at") {

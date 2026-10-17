@@ -79,4 +79,19 @@ std::uint64_t render(const Track& track, std::vector<std::uint8_t> file, std::un
   return frames;
 }
 
+std::uint64_t render(const std::vector<Track>& tracks, const std::vector<std::uint8_t>& file,
+                     std::unique_ptr<host::AvWriter> writer, const PlayerOptions& options) {
+  host::AvDumper dumper(std::move(writer));
+  std::uint64_t frames = 0;
+  for (const auto& track : tracks) {
+    Player player(track, file, options);
+    while (player.step()) {
+      dumper.add(player.video(), emu::AudioView{player.audio()}, player.fps());
+      ++frames;
+    }
+  }
+  dumper.finish();
+  return frames;
+}
+
 } // namespace vitrine::jukebox

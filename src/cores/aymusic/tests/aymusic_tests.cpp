@@ -313,3 +313,29 @@ TEST_CASE("AY music: Project AY's files parse and play", "[.aymusic-archive][loc
   CHECK(cpc > 50);
   WARN(files << " files, " << spectrum << " Spectrum, " << cpc << " CPC, " << silent << " silent after 5 s");
 }
+
+TEST_CASE("AY music: a channel's level and mute change what is heard, not the chip", "[aymusic]") {
+  auto loudness = [](int gain_a, bool mute_a) {
+    const auto& f = cores::aymusic_factory();
+    emu::SettingsValues settings(f.settings_schema());
+    settings.set("gain_a", static_cast<std::int64_t>(gain_a));
+    settings.set("mute_a", mute_a);
+    host::Session s(f, emu::SettingsValues(f.sync_schema()), settings);
+    s.insert_media(0, bytes_of(two_songs()), "test.ay");
+    int peak = 0;
+    const auto idle = s.make_input();
+    for (int i = 0; i < 30; ++i) {
+      s.run_frame(idle);
+      for (const auto v : s.core().audio().samples) {
+        peak = std::max(peak, std::abs(static_cast<int>(v)));
+      }
+    }
+    return std::make_pair(peak, static_cast<int>(s.core().service<emu::MemoryDomains>()->find("AY registers")->peek(8)));
+  };
+  const auto full = loudness(100, false), half = loudness(50, false), muted = loudness(100, true);
+  CHECK(full.first > 1000);
+  CHECK(half.first < full.first * 3 / 4);
+  CHECK(half.first > full.first / 4);
+  CHECK(muted.first < 50);
+  CHECK(muted.second == full.second);  // the chip played the same: volume A is 15 either way
+}

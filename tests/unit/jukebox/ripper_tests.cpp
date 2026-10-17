@@ -12,10 +12,13 @@
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
 #include "jukebox/rip/ay_ripper.h"
+#include "jukebox/rip/rip.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <vector>
 
 using namespace vitrine;
@@ -95,4 +98,29 @@ TEST_CASE("AY ripper: finds an interrupt-driven player and rips it as an .ay tha
   REQUIRE(f.has_value());
   CHECK(f->songs.front().interrupt == 0xA000);
   CHECK(f->misc == "Test (ripped by Vitrine)");
+
+  // exported for the jukebox: only what can be an .ay, named after the game
+  jukebox::RipResult result;
+  result.tunes = {tune};
+  auto paged = tune;
+  paged.pages_memory = true;
+  result.tunes.push_back(paged);
+  const auto dir = std::filesystem::temp_directory_path() / "vitrine-ripper-test";
+  std::filesystem::remove_all(dir);
+  std::string why;
+  const auto path = jukebox::export_tunes(result, "Game: Part 1", dir, &why);
+  INFO(why);
+  REQUIRE(path.has_value());
+  CHECK(path->filename() == "Game_ Part 1.ay");
+  std::ifstream in(*path, std::ios::binary);
+  const std::vector<std::uint8_t> saved((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const auto g = cores::ay::parse(saved);
+  REQUIRE(g.has_value());
+  CHECK(g->songs.size() == 1);  // the paging one left out
+  in.close();
+  std::filesystem::remove_all(dir);
+
+  jukebox::RipResult none;
+  CHECK_FALSE(jukebox::export_tunes(none, "Nothing", dir, &why).has_value());
+  CHECK(why.find("no music") != std::string::npos);
 }

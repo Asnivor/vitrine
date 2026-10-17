@@ -6,6 +6,8 @@
 add_library(vitrine_jukebox STATIC
   player.cpp
   player.h
+  playlist.cpp
+  playlist.h
   rip/ay_ripper.cpp
   rip/ay_ripper.h
   rip/rip.cpp

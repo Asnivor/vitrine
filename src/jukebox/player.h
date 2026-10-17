@@ -67,5 +67,8 @@ private:
 // Plays a track to its end into a writer (WAV, or FLAC through ffmpeg). Returns the frames written.
 std::uint64_t render(const Track& track, std::vector<std::uint8_t> file, std::unique_ptr<host::AvWriter> writer,
                      const PlayerOptions& options = {});
+// Several tracks of one file, one after another, into one writer (a playlist as one recording).
+std::uint64_t render(const std::vector<Track>& tracks, const std::vector<std::uint8_t>& file,
+                     std::unique_ptr<host::AvWriter> writer, const PlayerOptions& options = {});
 
 } // namespace vitrine::jukebox

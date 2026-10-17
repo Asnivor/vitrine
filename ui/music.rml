@@ -1,0 +1,42 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>Music found</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<!-- The jukebox's music browser (frontend/music_browser): the tunes a scan of a tape, disk or
+     snapshot found, to listen to, pick and save. -->
+<body id="music" data-model="music">
+  <div class="td-backdrop" data-event-click="close()"/>
+  <div class="td-window music-window">
+    <div class="tape-top">
+      <div class="tape-head">
+        <div class="tape-kicker">Music found</div>
+        <div class="tape-name">{{ media }}</div>
+      </div>
+      <div class="tape-close" data-event-click="close()">×</div>
+    </div>
+    <div class="music-status" data-class-busy="scanning">{{ status }}</div>
+    <div class="music-list">
+      <div class="music-tune" data-for="t : tunes" data-class-selected="t.selected" data-class-blocked="!t.exportable">
+        <div class="music-tick" data-if="t.exportable" data-event-click="toggle(t.index)">{{ t.selected ? '✓' : '' }}</div>
+        <div class="music-tick off" data-if="!t.exportable"></div>
+        <div class="music-text" data-event-click="toggle(t.index)">
+          <div class="music-title">{{ t.title }}</div>
+          <div class="music-detail">{{ t.detail }}</div>
+        </div>
+        <div class="button small secondary" data-if="can_play &amp;&amp; t.exportable" data-event-click="play(t.index)">Play</div>
+      </div>
+    </div>
+    <div class="music-folder">Saves to {{ folder }} · <span class="music-link" data-event-click="open_folder()">Open the folder</span></div>
+    <div class="td-actions">
+      <div class="button secondary" data-if="scanning" data-event-click="stop()">Stop scanning</div>
+      <div class="button" data-if="any_selected" data-event-click="open_in_player()">Open in the player</div>
+      <div class="button secondary" data-if="any_selected" data-event-click="save_ay()">Save as .ay</div>
+      <div class="button secondary" data-if="any_selected" data-event-click="render('wav')">Export audio…</div>
+      <div class="button secondary" data-event-click="close()">Close</div>
+    </div>
+  </div>
+</body>
+</rml>

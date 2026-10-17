@@ -9,6 +9,8 @@
 #include "cores/zxspectrum/media/rzx.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
 #include "host/core_settings.h"
+#include "jukebox/rip/rip.h"
+#include "jukebox/track.h"
 #include "host/media/media_files.h"
 #include "host/media/media_set.h"
 #include "host/media/recent_media.h"
@@ -624,6 +626,64 @@ App::App(Options options)
                                      },
                                      [this] { capture_tape_disk_loading(); },
                                  },
+                                 MusicBrowser::Callbacks{
+                                     [this] { stop_music_scan(false); },
+                                     [this](int i) { play_found_tune(i); },
+                                     [this](int i) {
+                                       if (music_scan_ && i >= 0 && static_cast<std::size_t>(i) < music_scan_->selected.size()) {
+                                         music_scan_->selected[static_cast<std::size_t>(i)] =
+                                             !music_scan_->selected[static_cast<std::size_t>(i)];
+                                         show_music_browser();
+                                       }
+                                     },
+                                     [this] { (void)save_found_tunes_ay(); },
+                                     [this] { open_found_tunes(); },
+                                     [this](const std::string& format) { render_found_tunes(format); },
+                                     [this] {
+                                       std::filesystem::create_directories(jukebox_dir());
+                                       const auto url = "file:///" + jukebox_dir().generic_string();
+                                       SDL_OpenURL(url.c_str());
+                                     },
+                                     [this] { stop_music_scan(false); },
+                                 },
+                                 NowPlaying::Callbacks{
+                                     [this](int song) {
+                                       if (session_ && song >= 0) {
+                                         session_->seek_media(0, static_cast<std::size_t>(song));
+                                         set_state(State::Running);
+                                       }
+                                     },
+                                     [this] { step_song(-1); },
+                                     [this] { step_song(1); },
+                                     [this] { step_song(0); },
+                                     [this] { set_state(state_ == State::Running ? State::Halted : State::Running); },
+                                     [this] { save_music_file_as(); },
+                                     [this] { export_current_song(); },
+                                     [this](int song) { add_to_playlist(song); },
+                                     [this] { play_playlist(); },
+                                     [this](int i) {
+                                       if (i >= 0 && static_cast<std::size_t>(i) < playlist_.size()) {
+                                         playlist_.erase(playlist_.begin() + i);
+                                         now_playing_shown_.clear();
+                                       }
+                                     },
+                                     [this](int i) {
+                                       if (i > 0 && static_cast<std::size_t>(i) < playlist_.size()) {
+                                         std::swap(playlist_[static_cast<std::size_t>(i)], playlist_[static_cast<std::size_t>(i) - 1]);
+                                         now_playing_shown_.clear();
+                                       }
+                                     },
+                                     [this] { save_playlist(); },
+                                     [this] { export_playlist(); },
+                                     [this] {
+                                       playlist_.clear();
+                                       now_playing_shown_.clear();
+                                     },
+                                     [this] { choose_music_scan_file(); },
+                                     [this](int ch) { change_channel(ch, 0, true, false); },
+                                     [this](int ch, int step) { change_channel(ch, step, false, false); },
+                                     [this](int ch) { change_channel(ch, 0, false, true); },
+                                 },
                              });
   SDL_ShowWindow(window_);
   ui_->set_menu_key(hotkeys_.primary(Hotkey::Menu));
@@ -638,6 +698,9 @@ App::App(Options options)
   }
   if (!options_.choose_core.empty()) {
     choose_core(options_.choose_core);
+  }
+  if (!options_.find_music.empty()) {
+    start_music_scan(options_.find_music, {});
   }
   debug_->set_visible(options_.show_debug_tools);
   ui_->on_keyboard_click([this](const std::string& control) { keyboard_click(control); });
@@ -656,6 +719,7 @@ App::App(Options options)
 }
 
 App::~App() {
+  stop_music_scan(true);
   save_movie();
   if (dumper_) {
     try {
@@ -770,6 +834,8 @@ int App::run() {
     update_tape_panel();
     update_disk_panel();
     update_tape_disk_capture();
+    update_music_scan();
+    update_now_playing();
     update_tape_racing();
     update_core_menu();
     update_keyboard();
@@ -1776,6 +1842,21 @@ void App::update_core_menu() {
       }
       items.push_back({"tape_disk", "Tape to +3 disk…"});
     }
+    // the jukebox's music finder: in the AY player, from any tape or disk; in a Spectrum, from its own
+    const auto& id = session_->factory().info().id;
+    if (id == "aymusic" || id == "zxspectrum") {
+      if (!items.empty() && id == "zxspectrum") {
+        items.push_back({"", ""});
+      }
+      if (id == "zxspectrum") {
+        items.push_back({"find_music", "Find the music in this game…"});
+      } else {
+        items.push_back({"find_music_file", "Find music in a tape, disk or snapshot…"});
+      }
+      if (music_scan_ && !ui_->music_browser().is_open()) {
+        items.push_back({"show_music", "Show the music found"});
+      }
+    }
     // the machine's panels, shown or hidden
     const auto* disk_info = core.service<emu::DiskInfo>();
     std::vector<Ui::CoreMenuItem> panels;
@@ -1829,6 +1910,18 @@ void App::core_menu(const std::string& id) {
     save_config();
   } else if (id == "tape_disk") {
     open_tape_disk_tool();
+  } else if (id == "find_music_file") {
+    choose_music_scan_file();
+  } else if (id == "show_music") {
+    show_music_browser();
+  } else if (id == "find_music") {
+    // the medium most recently put in (a tape, disk or snapshot), on this model
+    const auto& media = session_->media();
+    if (media.empty()) {
+      notify("Insert the game's tape or disk first");
+    } else {
+      start_music_scan(media.back().name, media.back().image, session_->sync_settings().get_string("machine"));
+    }
   } else if (rec == nullptr) {
     return;
   } else if (id == "rzx_play") {
@@ -2748,6 +2841,7 @@ void App::choose_media_file(int slot, bool add_only) {
     pattern += (pattern.empty() ? "" : ";") + ext;
   }
   pattern += ";zip";
+  const bool jukebox = session_->factory().info().id == "aymusic";
   const auto key = core_path(session_->factory().info().id, "last_media_dir");
   // A slot with a queue takes several at once: a game's tapes or disks (host::load_media_set).
   auto chosen = [this, slot, key, add_only](std::vector<std::filesystem::path> paths) {
@@ -2755,7 +2849,16 @@ void App::choose_media_file(int slot, bool add_only) {
     insert_media_files(static_cast<std::size_t>(slot), std::move(paths), add_only);
     open_media();
   };
-  const std::vector<FileDialogs::Filter> filters{{info.label, pattern}, {"All files", "*"}};
+  std::vector<FileDialogs::Filter> filters{{info.label, pattern}, {"All files", "*"}};
+  if (jukebox) {
+    // the jukebox also opens a game's tape, disk or snapshot (zipped or not): its music is found and shown
+    std::string games;
+    for (const auto& e : jukebox::scannable_extensions()) {
+      games += (games.empty() ? "" : ";") + e;
+    }
+    filters.insert(filters.begin() + 1, {"Tapes, disks and snapshots (find their music)", games});
+    filters.front() = {info.label + ", tapes, disks and snapshots", pattern + ";" + games};
+  }
   if (info.queues) {
     dialogs_->open_many(filters, config_.get_string(key, ""), std::move(chosen));
   } else {
@@ -2770,6 +2873,24 @@ void App::choose_media_file(int slot, bool add_only) {
 void App::insert_media_files(std::size_t slot, std::vector<std::filesystem::path> paths, bool add_only) {
   if (!session_ || paths.empty()) {
     return;
+  }
+  if (session_->factory().info().id == "aymusic") {
+    // a game's tape, disk or snapshot in the jukebox: its music is found and shown, not inserted
+    std::vector<std::filesystem::path> music;
+    auto* bay = session_->core().service<emu::MediaBay>();
+    for (auto& p : paths) {
+      // a zip of .ay files is music; any other zip is a game to find music in
+      if (jukebox::is_music_file(p) || (host::is_archive(p) && bay != nullptr && host::media_slot_for(p, *bay))) {
+        music.push_back(std::move(p));
+      } else {
+        const auto u = p.u8string();
+        start_music_scan(std::string(u.begin(), u.end()), {});
+      }
+    }
+    paths = std::move(music);
+    if (paths.empty()) {
+      return;
+    }
   }
   try {
     const auto r = host::load_media_set(*session_, slot, paths, add_only);
@@ -2811,6 +2932,13 @@ void App::handle_dropped_files(const std::vector<std::filesystem::path>& paths) 
     }
     if (!session_) {
       notify("Start a machine first, then drop media onto it");
+      continue;
+    }
+    if (session_->factory().info().id == "aymusic" && !jukebox::is_music_file(path) &&
+        !(host::is_archive(path) && session_->core().service<emu::MediaBay>() != nullptr &&
+          host::media_slot_for(path, *session_->core().service<emu::MediaBay>()))) {
+      const auto u = path.u8string();
+      start_music_scan(std::string(u.begin(), u.end()), {});  // a game dropped on the jukebox: find its music
       continue;
     }
     auto* bay = session_->core().service<emu::MediaBay>();

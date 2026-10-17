@@ -6,7 +6,9 @@
 #include "host/session.h"
 #include "jukebox/rip/ay_ripper.h"
 
+#include <atomic>
 #include <cstdint>
+#include <optional>
 #include <filesystem>
 #include <functional>
 #include <string>
@@ -23,6 +25,9 @@ struct RipOptions {
   std::size_t stop_after = 1;
   host::SessionOptions session;  // firmware and messages
   std::function<void(const std::string&)> progress;
+  // Every half second of the machine's time: frames run and tunes found so far.
+  std::function<void(std::uint64_t frames, std::size_t tunes)> on_frames;
+  const std::atomic<bool>* cancel = nullptr;  // set to stop early (with what was found so far)
 };
 
 struct RipResult {
@@ -35,5 +40,17 @@ struct RipResult {
 // TR-DOS's RUN), runs it unthrottled while an AyRipper watches, and checks each tune it finds by
 // playing it back as an .ay (Method B, docs/jukebox.md §5.2). Throws if the file can't be loaded.
 [[nodiscard]] RipResult rip_media(const std::filesystem::path& file, const RipOptions& options);
+// The same for a medium already read (a running machine's: `name` gives its kind by extension).
+[[nodiscard]] RipResult rip_image(const std::string& name, std::vector<std::uint8_t> image, const RipOptions& options);
+
+// What rip_media takes: every Spectrum tape, disk and snapshot format, and zips of them (lower case,
+// no dot).
+[[nodiscard]] const std::vector<std::string>& scannable_extensions();
+
+// Writes the tunes that can be an .ay (one bank, and played back the same) as <dir>/<game>.ay.
+// nullopt, with `why`, if there are none or the file can't be written.
+[[nodiscard]] std::optional<std::filesystem::path> export_tunes(const RipResult& result, const std::string& game,
+                                                                const std::filesystem::path& dir,
+                                                                std::string* why = nullptr);
 
 } // namespace vitrine::jukebox

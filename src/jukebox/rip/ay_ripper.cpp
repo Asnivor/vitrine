@@ -24,8 +24,14 @@ std::vector<std::uint16_t> common_prefix(const std::vector<std::uint16_t>& a, co
   return {a.begin(), a.begin() + static_cast<std::ptrdiff_t>(n)};
 }
 
-// The routine that plays: the one the handler calls on the way to the writes, or the handler itself.
-std::uint16_t play_of(const std::vector<std::uint16_t>& path) { return path.size() > 1 ? path[1] : path.front(); }
+// The routine that plays: from the interrupt, the one the handler calls on the way to the writes (or
+// the handler itself); from the main program, the routine nearest the writes.
+std::uint16_t play_of(const std::vector<std::uint16_t>& path, bool main_loop) {
+  if (main_loop) {
+    return path.back();
+  }
+  return path.size() > 1 ? path[1] : path.front();
+}
 
 constexpr std::uint16_t kInitAddress = 0x0100;  // the AY set-up the .ay starts with: free in an .ay
 
@@ -83,11 +89,26 @@ void AyRipper::snapshot() {
 void AyRipper::step(std::uint64_t pc64, std::uint64_t sp64, bool interrupt) {
   const auto pc = static_cast<std::uint16_t>(pc64);
   const auto sp = static_cast<std::uint16_t>(sp64);
+  if (beeper_capture_pending_ && !interrupt) {
+    beeper_capture_pending_ = false;
+    capture_cpu();
+  }
   while (!stack_.empty() && sp > stack_.back().sp) {
+    if (stack_.back().interrupt && beeper_following_) {
+      if (auto* debug = session_.core().service<emu::Debuggable>()) {
+        irq_total_ += debug->total_cycles() - irq_start_;
+        ++irq_count_;
+      }
+    }
     stack_.pop_back();
   }
   if (interrupt) {
     ++counts_.interrupts;
+    if (beeper_following_) {
+      if (auto* debug = session_.core().service<emu::Debuggable>()) {
+        irq_start_ = debug->total_cycles();
+      }
+    }
     stack_.push_back({pc, sp, true});
     frame_irq_sp_ = static_cast<std::uint16_t>(sp + 2);
   } else if (prev_was_call_ && sp == static_cast<std::uint16_t>(prev_sp_ - 2)) {
@@ -134,37 +155,162 @@ void AyRipper::port_write(std::uint64_t port64, std::uint8_t value) {
       frame_path_ = frame_wrote_ ? common_prefix(frame_path_, *path) : *path;
       frame_wrote_ = true;
       frame_banks_ = static_cast<std::uint8_t>(frame_banks_ | (1 << (last_7ffd_ & 7)));
+      frame_all_ram_ = frame_all_ram_ || (last_1ffd_ & 1) != 0;
       ++counts_.interrupt_writes;
     } else {
       ++counts_.other_writes;
+      // the main program's writes: every routine on the stack, as far as it was followed
+      if (!stack_.empty()) {
+        std::vector<std::uint16_t> routines;
+        for (const auto& f : stack_) {
+          routines.push_back(f.entry);
+        }
+        frame_main_path_ = frame_main_wrote_ ? common_prefix(frame_main_path_, routines) : routines;
+        frame_main_wrote_ = true;
+        frame_main_sp_ = static_cast<std::uint16_t>(stack_.front().sp + 2);
+        frame_banks_ = static_cast<std::uint8_t>(frame_banks_ | (1 << (last_7ffd_ & 7)));
+        frame_all_ram_ = frame_all_ram_ || (last_1ffd_ & 1) != 0;
+      }
     }
+  } else if ((port & 0x0001) == 0) {  // the ULA's port: the speaker is bit 4
+    if (((value ^ last_fe_) & 0x10) != 0) {
+      ++frame_beeps_;
+    }
+    last_fe_ = value;
+  }
+  if ((port & 0x0001) == 0) {
+    return;
+  }
+  if ((port & 0xF002) == 0x1000) {  // &1FFD: the +3's paging (before &7FFD: both have A15 low)
+    last_1ffd_ = value;
   } else if ((port & 0x8002) == 0) {  // &7FFD: the 128's paging
     last_7ffd_ = value;
   }
 }
 
+// &4000-&FFFF as the frame now ending began, with `bank` (if any) at &C000.
+static std::vector<std::uint8_t> memory_with_bank(const std::vector<std::uint8_t>& bus, const std::vector<std::uint8_t>& banks,
+                                                  int bank) {
+  auto m = bus;
+  if (bank >= 0 && !banks.empty()) {
+    std::copy_n(banks.begin() + bank * 0x4000, 0x4000, m.begin() + 0x8000);
+  }
+  return m;
+}
+
+// The whole machine at this instruction boundary: the start of a beeper tune.
+void AyRipper::capture_cpu() {
+  auto* debug = session_.core().service<emu::Debuggable>();
+  if (debug == nullptr) {
+    return;
+  }
+  CpuState cpu;
+  for (const auto& r : debug->registers()) {
+    const auto v = static_cast<std::uint16_t>(r.value);
+    if (r.name == "AF") cpu.af = v;
+    else if (r.name == "BC") cpu.bc = v;
+    else if (r.name == "DE") cpu.de = v;
+    else if (r.name == "HL") cpu.hl = v;
+    else if (r.name == "Shadow AF") cpu.af_ = v;
+    else if (r.name == "Shadow BC") cpu.bc_ = v;
+    else if (r.name == "Shadow DE") cpu.de_ = v;
+    else if (r.name == "Shadow HL") cpu.hl_ = v;
+    else if (r.name == "IX") cpu.ix = v;
+    else if (r.name == "IY") cpu.iy = v;
+    else if (r.name == "SP") cpu.sp = v;
+    else if (r.name == "PC") cpu.pc = v;
+    else if (r.name == "I") cpu.i = static_cast<std::uint8_t>(v);
+    else if (r.name == "IM") cpu.im = static_cast<std::uint8_t>(v);
+    else if (r.name == "IFF1") cpu.iff1 = v != 0;
+  }
+  beeper_tune_ = RippedTune{};
+  beeper_tune_.beeper = true;
+  beeper_tune_.cpu = cpu;
+  beeper_tune_.play = cpu.pc;
+  beeper_tune_.path = {cpu.pc};
+  beeper_tune_.stack = cpu.sp;
+  beeper_tune_.first_frame = session_.core().counters().frame;
+  beeper_tune_.memory.resize(0xC000);
+  for (std::size_t i = 0; i < beeper_tune_.memory.size(); ++i) {
+    beeper_tune_.memory[i] = bus_->peek(0x4000 + i);  // as the CPU sees it now: the paged bank at &C000
+  }
+  beeper_tune_.start_registers = registers_;
+  beeper_tune_.calls_rom = cpu.pc < 0x4000;
+  beeper_following_ = true;
+  irq_total_ = irq_count_ = 0;
+}
+
 void AyRipper::frame_done() {
+  // Beeper music: the speaker changing level many times a frame (a tone of 1 kHz is 40 a frame),
+  // for a few frames running. The machine is taken at the next instruction boundary.
+  const bool busy = frame_beeps_ >= 40;
+  beeper_run_ = busy ? beeper_run_ + 1 : 0;
+  if (busy || frame_wrote_ || frame_main_wrote_) {
+    ++counts_.music_frames;
+  }
+  if (beeper_following_) {
+    if (beeper_tune_.beeps.size() < log_frames) {
+      beeper_tune_.beeps.push_back(static_cast<std::uint16_t>(std::min<std::uint32_t>(frame_beeps_, 0xFFFF)));
+    }
+    beeper_quiet_ = busy ? 0 : beeper_quiet_ + 1;
+    const bool done = beeper_tune_.beeps.size() >= log_frames || beeper_quiet_ > 50;
+    if (done) {
+      std::size_t busy_frames = 0;
+      for (const auto b : beeper_tune_.beeps) {
+        busy_frames += b >= 40 ? 1 : 0;
+      }
+      const bool known = std::any_of(tunes_.begin(), tunes_.end(), [&](const RippedTune& o) {
+        return o.beeper && o.cpu.pc == beeper_tune_.cpu.pc && o.memory == beeper_tune_.memory;
+      });
+      if (irq_count_ > 0) {
+        beeper_tune_.interrupt_tstates = static_cast<std::uint32_t>(irq_total_ / irq_count_);
+      }
+      if (busy_frames >= settle_frames && !known) {
+        tunes_.push_back(beeper_tune_);
+      }
+      beeper_following_ = false;
+      beeper_quiet_ = 0;
+      beeper_cooldown_ = 50;  // the same tune going on is not a new one: wait for a second of quiet
+    }
+  } else if (beeper_cooldown_ > 0) {
+    beeper_cooldown_ = busy ? 50 : beeper_cooldown_ - 1;
+  } else if (beeper_run_ >= 3 && !beeper_capture_pending_) {
+    beeper_capture_pending_ = true;
+  }
+  frame_beeps_ = 0;
+
   std::array<std::uint8_t, 14> regs{};
   std::copy_n(registers_.begin(), 14, regs.begin());
 
+  // Music from the main program, when the interrupt plays none: followed the same way.
+  bool frame_main = false;
+  if (!frame_wrote_ && frame_main_wrote_ && !frame_main_path_.empty()) {
+    frame_path_ = frame_main_path_;
+    frame_wrote_ = true;
+    frame_main = true;
+    frame_irq_sp_ = frame_main_sp_;
+  }
   const bool following = !current_path_.empty();
-  const bool other_tune = following && frame_wrote_ && !frame_path_.empty() && play_of(frame_path_) != play_of(current_path_);
+  const bool other_tune = following && frame_wrote_ && !frame_path_.empty() &&
+                          (frame_main != current_main_ || play_of(frame_path_, frame_main) != play_of(current_path_, current_main_));
   if (following && (other_tune || (!frame_wrote_ && ++quiet_frames_ > 50))) {
     current_path_.clear();  // the tune has stopped, or another player took over
   }
   if (!current_path_.empty() && frame_wrote_) {
     quiet_frames_ = 0;
     ++current_frames_;
-    current_path_ = common_prefix(current_path_, frame_path_);
-    if (current_path_.empty()) {
-      current_path_ = frame_path_;  // keep at least the handler
+    const auto common = common_prefix(current_path_, frame_path_);
+    if (!common.empty()) {
+      current_path_ = common;  // (an empty one keeps the last: at least the handler)
     }
     current_banks_ |= frame_banks_;
     current_rom_ |= frame_rom_;
+    current_all_ram_ = current_all_ram_ || frame_all_ram_;
   }
   if (current_path_.empty() && frame_wrote_ && !frame_path_.empty()) {
     // a tune starts: the memory as this frame began holds the player before its first call
     current_path_ = frame_path_;
+    current_main_ = frame_main;
     current_start_ = session_.core().counters().frame - 1;
     current_frames_ = 1;
     quiet_frames_ = 0;
@@ -174,8 +320,23 @@ void AyRipper::frame_done() {
     start_registers_ = previous_registers_;
     current_log_.clear();
     current_banks_ = frame_banks_;
+    current_all_ram_ = frame_all_ram_;
     current_rom_ = frame_rom_;
     current_taken_ = false;
+    audible_taken_ = false;
+  }
+  // the first frame the tune is heard: a volume up on a channel
+  if (!current_path_.empty() && !audible_taken_ && ((regs[8] | regs[9] | regs[10]) & 0x1F) != 0) {
+    int bank = -1;
+    for (int b = 0; b < 8; ++b) {
+      if (((current_banks_ | frame_banks_) >> b) & 1) {
+        bank = b;
+      }
+    }
+    audible_memory_ = memory_with_bank(previous_memory_, previous_banks_, bank);
+    audible_registers_ = previous_registers_;
+    audible_offset_ = current_log_.size();  // the index this frame's registers get, just below
+    audible_taken_ = true;
   }
   if (!current_path_.empty()) {
     if (current_log_.size() < log_frames) {
@@ -185,7 +346,8 @@ void AyRipper::frame_done() {
       RippedTune t;
       t.first_frame = current_start_;
       t.path = current_path_;
-      t.play = play_of(current_path_);
+      t.main_loop = current_main_;
+      t.play = play_of(current_path_, current_main_);
       t.stack = current_stack_;
       t.memory = start_memory_;
       t.start_registers = start_registers_;
@@ -205,9 +367,16 @@ void AyRipper::frame_done() {
         }
       }
       t.calls_rom = current_rom_;
-      // the same player and memory found again (a tune restarting): not a new tune
+      t.all_ram = current_all_ram_;
+      if (audible_taken_) {
+        t.audible_memory = audible_memory_;
+        t.audible_registers = audible_registers_;
+        t.audible_offset = audible_offset_;
+      }
+      // The same player again, on the same bank: the tune going on after a pause, or restarting: not a
+      // new tune (the first start is kept). A game's other tunes come from other players or INITs.
       const bool known = std::any_of(tunes_.begin(), tunes_.end(), [&](const RippedTune& o) {
-        return o.play == t.play && o.memory == t.memory;
+        return o.play == t.play && o.bank == t.bank && o.main_loop == t.main_loop;
       });
       if (!known) {
         tunes_.push_back(std::move(t));
@@ -217,23 +386,98 @@ void AyRipper::frame_done() {
     if (current_taken_ && !tunes_.empty() && tunes_.back().first_frame == current_start_) {
       tunes_.back().registers = current_log_;
       tunes_.back().path = current_path_;
-      tunes_.back().play = play_of(current_path_);
+      tunes_.back().play = play_of(current_path_, current_main_);
       int count = 0;
       for (int b = 0; b < 8; ++b) {
         count += (current_banks_ >> b) & 1;
       }
       tunes_.back().pages_memory = tunes_.back().pages_memory || count > 1;
+      if (audible_taken_ && tunes_.back().audible_memory.empty()) {
+        tunes_.back().audible_memory = audible_memory_;
+        tunes_.back().audible_registers = audible_registers_;
+        tunes_.back().audible_offset = audible_offset_;
+      }
     }
   }
 
   snapshot();
   previous_registers_ = registers_;
   frame_path_.clear();
-  frame_wrote_ = frame_rom_ = false;
+  frame_main_path_.clear();
+  frame_wrote_ = frame_rom_ = frame_main_wrote_ = false;
   frame_banks_ = 0;
+  frame_all_ram_ = false;
 }
 
+namespace {
+
+// A beeper tune's song: INIT puts the registers back as they were in the game and jumps to where it
+// was; it never returns (the tune is the game's own loop). INTERRUPT is 0, so if the game takes
+// interrupts it finds its own handler, in its own memory, or the .ay's at &0038.
+cores::ay::Song beeper_song(const RippedTune& tune, std::string name) {
+  cores::ay::Song s;
+  s.name = std::move(name);
+  s.hi_reg = static_cast<std::uint8_t>(tune.cpu.af >> 8);
+  s.lo_reg = static_cast<std::uint8_t>(tune.cpu.af & 0xFF);
+  s.stack = 0x0400;  // the stub's own stack, below the game's memory
+  s.init = kInitAddress;
+  s.interrupt = 0;
+  const auto& c = tune.cpu;
+  constexpr std::uint16_t kTable = 0x0180;
+  std::vector<std::uint8_t> code;
+  auto word = [&](std::uint16_t v) {
+    code.push_back(static_cast<std::uint8_t>(v & 0xFF));
+    code.push_back(static_cast<std::uint8_t>(v >> 8));
+  };
+  code.push_back(0xF3);  // DI
+  code.insert(code.end(), {0x3E, c.i, 0xED, 0x47});  // LD A,i : LD I,A
+  code.insert(code.end(), {0xED, static_cast<std::uint8_t>(c.im == 2 ? 0x5E : c.im == 1 ? 0x56 : 0x46)});  // IM n
+  code.push_back(0x31);  // LD SP,table
+  word(kTable);
+  // the shadow set first (popped into the main set, then swapped), then the main set, IX and IY
+  code.insert(code.end(), {0xF1, 0xC1, 0xD1, 0xE1, 0xD9, 0x08});  // POP AF,BC,DE,HL : EXX : EX AF,AF'
+  code.insert(code.end(), {0xF1, 0xC1, 0xD1, 0xE1});              // POP AF,BC,DE,HL
+  code.insert(code.end(), {0xDD, 0xE1, 0xFD, 0xE1});              // POP IX : POP IY
+  code.push_back(0x31);  // LD SP,sp
+  word(c.sp);
+  if (c.iff1) {
+    code.push_back(0xFB);  // EI (taking effect after the JP)
+  }
+  code.push_back(0xC3);  // JP pc
+  word(c.pc);
+  s.blocks.push_back({kInitAddress, code});
+  std::vector<std::uint8_t> table;
+  for (const auto v : {c.af_, c.bc_, c.de_, c.hl_, c.af, c.bc, c.de, c.hl, c.ix, c.iy}) {
+    table.push_back(static_cast<std::uint8_t>(v & 0xFF));
+    table.push_back(static_cast<std::uint8_t>(v >> 8));
+  }
+  s.blocks.push_back({kTable, table});
+  // With interrupts on, the game's handler (often the ROM's, scanning the keyboard) took time from the
+  // loop every frame; this one at &0038 takes as long: PUSH AF : PUSH BC : LD BC,n : loop: DEC BC :
+  // LD A,B : OR C : JR NZ,loop : POP BC : POP AF : EI : RET (61 + 26n T-states).
+  if (c.iff1 && c.im != 2 && tune.interrupt_tstates > 100) {
+    const auto n = static_cast<std::uint16_t>(std::clamp<std::uint32_t>((tune.interrupt_tstates - 61) / 26, 1, 0xFFFF));
+    s.blocks.push_back({0x0038, {0xF5, 0xC5, 0x01, static_cast<std::uint8_t>(n & 0xFF), static_cast<std::uint8_t>(n >> 8),
+                                 0x0B, 0x78, 0xB1, 0x20, 0xFB, 0xC1, 0xF1, 0xFB, 0xC9}});
+  }
+  return s;
+}
+
+} // namespace
+
 cores::ay::Song to_song(const RippedTune& tune, std::string name) {
+  if (tune.beeper) {
+    auto s = beeper_song(tune, std::move(name));
+    // the memory, as for any tune
+    RippedTune memory_only = tune;
+    memory_only.beeper = false;
+    memory_only.pages_memory = false;
+    auto rest = to_song(memory_only, "");
+    for (std::size_t i = 1; i < rest.blocks.size(); ++i) {  // [0] is the AY INIT, not wanted here
+      s.blocks.push_back(std::move(rest.blocks[i]));
+    }
+    return s;
+  }
   if (tune.pages_memory) {
     throw std::runtime_error("the tune's player pages 128K memory: an .ay file can't hold it");
   }
@@ -290,10 +534,89 @@ cores::ay::File to_file(const std::vector<RippedTune>& tunes, const std::string&
   return f;
 }
 
+namespace {
+
+// How well each routine on the path plays the tune back from its memory and registers: the best.
+std::pair<double, std::uint16_t> best_play(const RippedTune& tune);
+
+} // namespace
+
+namespace {
+
+double verify_beeper(const RippedTune& tune) {
+  const auto& factory = cores::aymusic_factory();
+  emu::SettingsValues sync(factory.sync_schema());
+  sync.set("system", std::string("Spectrum"));
+  cores::ay::File f;
+  f.songs.push_back(to_song(tune, "check"));
+  const auto bytes = cores::ay::write(f);
+  if (!bytes) {
+    return 0;
+  }
+  host::Session s(factory, sync, emu::SettingsValues(factory.settings_schema()));
+  s.insert_media(0, *bytes, "check.ay");
+  auto* beeps = s.core().service<emu::MemoryDomains>()->find("Beeper toggles");
+  const auto idle = s.make_input();
+  std::vector<int> got;
+  for (std::size_t i = 0; i < tune.beeps.size() + 1; ++i) {
+    s.run_frame(idle);
+    got.push_back(beeps->peek(0) | (beeps->peek(1) << 8));
+  }
+  // frames whose counts agree within a few percent; the .ay may start a frame early or late
+  double best = 0;
+  for (int shift = -1; shift <= 1; ++shift) {
+    std::size_t same = 0, n = 0;
+    for (std::size_t i = 0; i < tune.beeps.size(); ++i) {
+      const auto j = static_cast<std::ptrdiff_t>(i) + shift;
+      if (j < 0 || static_cast<std::size_t>(j) >= got.size()) {
+        continue;
+      }
+      ++n;
+      const int want = tune.beeps[i], have = got[static_cast<std::size_t>(j)];
+      same += std::abs(want - have) <= std::max(2, want / 20) ? 1 : 0;
+    }
+    if (n > 0) {
+      best = std::max(best, static_cast<double>(same) / static_cast<double>(n));
+    }
+  }
+  return best;
+}
+
+} // namespace
+
 void verify(RippedTune& tune) {
+  if (tune.beeper) {
+    tune.match = verify_beeper(tune);
+    tune.verified = true;
+    return;
+  }
   if (tune.pages_memory || tune.registers.empty()) {
     return;
   }
+  auto [match, play] = best_play(tune);
+  // the second start, at the first audible frame, if the first doesn't play back
+  if (match < 0.9 && !tune.audible_memory.empty() && tune.audible_offset < tune.registers.size()) {
+    RippedTune later = tune;
+    later.memory = tune.audible_memory;
+    later.start_registers = tune.audible_registers;
+    later.registers.erase(later.registers.begin(), later.registers.begin() + static_cast<std::ptrdiff_t>(tune.audible_offset));
+    const auto [m2, p2] = best_play(later);
+    if (m2 > match) {
+      later.first_frame = tune.first_frame + tune.audible_offset;
+      later.audible_memory.clear();
+      tune = std::move(later);
+      match = m2;
+      play = p2;
+    }
+  }
+  tune.play = play;
+  tune.match = std::max(match, 0.0);
+  tune.verified = true;
+}
+
+namespace {
+
+std::pair<double, std::uint16_t> best_play(const RippedTune& tune) {
   const auto& factory = cores::aymusic_factory();
   emu::SettingsValues sync(factory.sync_schema());
   sync.set("system", std::string("Spectrum"));
@@ -305,6 +628,10 @@ void verify(RippedTune& tune) {
   std::vector<std::uint16_t> candidates(tune.path.begin() + (tune.path.size() > 1 ? 1 : 0), tune.path.end());
   if (tune.path.size() > 1) {
     candidates.push_back(tune.path.front());
+  }
+  if (tune.main_loop) {
+    // from the main program: the routine nearest the writes first; the outer ones are the game's loops
+    candidates.assign(tune.path.rbegin(), tune.path.rend());
   }
   for (const auto play : candidates) {
     RippedTune t = tune;
@@ -335,9 +662,9 @@ void verify(RippedTune& tune) {
       best_play = play;
     }
   }
-  tune.play = best_play;
-  tune.match = std::max(best, 0.0);
-  tune.verified = true;
+  return {best, best_play};
 }
+
+} // namespace
 
 } // namespace vitrine::jukebox

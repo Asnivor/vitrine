@@ -406,6 +406,10 @@ public:
   // Changes the machine, so it goes through the Session (a movie logs it). False if the slot has no
   // such position.
   virtual bool seek(std::size_t /*slot*/, std::size_t /*position*/) { return false; }
+  // Where the slot's medium is, in seek()'s terms (a music file's song), if the slot has positions.
+  [[nodiscard]] virtual std::optional<std::size_t> position(std::size_t /*slot*/) const { return std::nullopt; }
+  // How far into that position the machine has played, in frames (a song's time), if it keeps count.
+  [[nodiscard]] virtual std::optional<std::uint64_t> position_frames(std::size_t /*slot*/) const { return std::nullopt; }
   // The inserted medium's write-protect tab (a disk's): nullopt where the slot has none or nothing is
   // in. Setting it changes the machine, so it goes through the Session (a movie logs it); false if
   // the slot has no tab.

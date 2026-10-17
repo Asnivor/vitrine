@@ -215,6 +215,8 @@ struct Ui::Impl {
   std::unique_ptr<TapePanel> tape;
   std::unique_ptr<DiskPanel> disk;
   std::unique_ptr<TapeDiskTool> tape_disk;
+  std::unique_ptr<MusicBrowser> music;
+  std::unique_ptr<NowPlaying> now_playing;
 };
 
 Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& ui_dir, Callbacks callbacks)
@@ -554,6 +556,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.tape = std::make_unique<TapePanel>(s.context, ui_dir, s.callbacks.tape);
   s.disk = std::make_unique<DiskPanel>(s.context, ui_dir, s.callbacks.disk);
   s.tape_disk = std::make_unique<TapeDiskTool>(s.context, ui_dir, s.callbacks.tape_disk);
+  s.music = std::make_unique<MusicBrowser>(s.context, ui_dir, s.callbacks.music);
+  s.now_playing = std::make_unique<NowPlaying>(s.context, ui_dir, s.callbacks.now_playing);
   s.viewer = std::make_unique<PictureViewer>(s.context, window, ui_dir, [&s] {
     if (s.callbacks.viewer_closed) {
       s.callbacks.viewer_closed();
@@ -709,6 +713,10 @@ TapePanel& Ui::tape_panel() { return *impl_->tape; }
 DiskPanel& Ui::disk_panel() { return *impl_->disk; }
 
 TapeDiskTool& Ui::tape_disk_tool() { return *impl_->tape_disk; }
+
+MusicBrowser& Ui::music_browser() { return *impl_->music; }
+
+NowPlaying& Ui::now_playing() { return *impl_->now_playing; }
 
 bool Ui::sub_screen_open() const {
   return impl_->settings->is_open() || impl_->states->is_open() || impl_->media->is_open();

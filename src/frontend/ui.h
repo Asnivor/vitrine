@@ -8,6 +8,8 @@
 #include "frontend/media_screen.h"
 #include "frontend/picture_viewer.h"
 #include "frontend/disk_panel.h"
+#include "frontend/music_browser.h"
+#include "frontend/now_playing.h"
 #include "frontend/tape_disk_tool.h"
 #include "frontend/tape_panel.h"
 #include "frontend/settings_screen.h"
@@ -65,6 +67,8 @@ public:
     TapePanel::Callbacks tape;
     DiskPanel::Callbacks disk;
     TapeDiskTool::Callbacks tape_disk;
+    MusicBrowser::Callbacks music;
+    NowPlaying::Callbacks now_playing;
   };
 
   Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& ui_dir, Callbacks callbacks);
@@ -114,6 +118,8 @@ public:
   [[nodiscard]] TapePanel& tape_panel();
   [[nodiscard]] DiskPanel& disk_panel();
   [[nodiscard]] TapeDiskTool& tape_disk_tool();
+  [[nodiscard]] MusicBrowser& music_browser();
+  [[nodiscard]] NowPlaying& now_playing();
   // Movie items in the pause menu, and the REC / PLAY badge in the HUD (empty text hides it).
   void set_movie_active(bool active);
   // wide: a sentence rather than a counter
