@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-10-16 16:56 +0100**
+**Last updated: 2026-10-17 21:50 +0100**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -14,6 +14,33 @@ hash filled in, a correction) keeps its own timestamp and gets an "Amended <time
 also look for amendments newer than your mark.
 
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
+
+---
+
+## 2026-10-17 21:50 +0100: AY-3-891x: the noise channel never sounds
+
+**AIHawk:** `src/BizHawk.Emulation.Cores/Sound/AY391x.cs` (line 222 at the time of writing:
+`_noiseSeed = 0x1FFFF;`, and the step in the render loop). The noise LFSR is Unreal Speccy's
+complemented form, `ns = (ns * 2 + 1) ^ (((ns >> 16) ^ (ns >> 13)) & 1)`, which shifts in 1 XOR the
+taps. In that form the all-ones state maps to itself: from &1FFFF the taps are 1 and 1, the new bit is
+1, and the register stays &1FFFF for ever. Bit 16, the noise output, never changes, so every channel
+with noise enabled plays only its tone (or a flat level): hi-hats, snares and explosions are missing.
+
+**Hardware:** the AY's 17-bit LFSR runs whenever it is clocked; noise is heard on every machine.
+
+**How it shows:** reported by the user on music in Vitrine's jukebox and in games. Simulated: from
+&1FFFF the output bit changes 0 times in 200,000 steps; from &FFFF (Unreal Speccy's own start) about
+100,000 times.
+
+**Vitrine's change:** `src/devices/sound/ay3891x/ay3891x.cpp`. The register starts at &FFFF, as Unreal
+Speccy starts it. The step masks it to 17 bits, so it no longer relies on signed int overflow. A
+savestate holding the stuck value is given the start value on load, so its noise starts again. Unit
+test: "AY noise channel makes noise" in `src/devices/sound/tests/sound_tests.cpp`.
+
+**Watch for:** anything pinned to AY output (audio digests, golden runs) changes wherever a program
+enables noise.
+
+**Vitrine commit:** (to fill in).
 
 ---
 

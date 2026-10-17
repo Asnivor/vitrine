@@ -153,3 +153,32 @@ TEST_CASE("A sound savestate continues the output bit for bit", "[sound]") {
   run(s2, a2, b2, 10, rest2);
   CHECK(rest1 == rest2);
 }
+
+// The noise channel sounds: noise alone on channel A swings its output through the frame, and keeps
+// doing so (the LFSR never settles; a start at all ones once silenced it for good).
+TEST_CASE("AY noise channel makes noise", "[sound]") {
+  StereoSynth synth;
+  synth.set_rates(kClock, 48000);
+  Ay3891x ay;
+  ay.init(1'773'400, 3'500'000, kFrame);
+  auto set = [&](int reg, int val) {
+    ay.select_register(reg);
+    ay.write(val);
+  };
+  set(6, 0x05);  // noise period 5
+  set(7, 0x37);  // mixer: noise on A only
+  set(8, 0x0F);  // volume 15
+  for (int f = 0; f < 50; ++f) {
+    ay.end_frame(synth);
+    const auto out = synth.end_frame(kFrame);
+    if (f < 10 && f % 3 != 0) {
+      continue;
+    }
+    int changes = 0;
+    for (std::size_t i = 2; i < out.size(); i += 2) {
+      changes += std::abs(out[i] - out[i - 2]) > 200 ? 1 : 0;
+    }
+    INFO("frame " << f);
+    CHECK(changes > 200);  // ~960 samples a frame, white noise at ~22 kHz steps
+  }
+}

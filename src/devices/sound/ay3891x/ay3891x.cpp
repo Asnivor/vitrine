@@ -13,6 +13,7 @@ namespace vitrine::devices {
 
 namespace {
 
+constexpr int kNoiseSeed = 0xFFFF;
 constexpr int AY_A_FINE = 0;
 constexpr int AY_A_COARSE = 1;
 constexpr int AY_B_FINE = 2;
@@ -61,6 +62,24 @@ void Ay3891x::init(int chip_clock_hz, int host_clock_hz, int frame_length) {
   reset();
 }
 
+void Ay3891x::init_variable(int chip_clock_hz, int host_clock_hz) {
+  variable_ = true;
+  // base ticks run at clock / 8 (/16 with the YM's /SEL low)
+  std::int64_t num = chip_clock_hz, den = static_cast<std::int64_t>(host_clock_hz) * (half_clock_ ? 16 : 8);
+  std::int64_t a = num, b = den;
+  while (b != 0) {
+    const auto r = a % b;
+    a = b;
+    b = r;
+  }
+  rate_num_ = num / a;
+  rate_den_ = den / a;
+  phase_ = 0;
+  frame_length_ = 1 << 30;  // no clamp: a frame is as long as the machine says
+  rebuild_volume_tables();
+  reset();
+}
+
 void Ay3891x::set_variant(Variant v) {
   variant_ = v;
   rebuild_volume_tables();
@@ -100,8 +119,10 @@ void Ay3891x::reset() {
   registers_.fill(0);
   raw_write_.fill(0);
   active_register_ = 0;
-  // The 17-bit noise LFSR powers up non-zero.
-  noise_seed_ = 0x1FFFF;
+  // The 17-bit noise LFSR, kept complemented (Unreal Speccy's form, shifting in 1 XOR the taps):
+  // all ones is the state that never leaves itself, so it starts as Unreal Speccy starts it. (BizHawk
+  // started it at &1FFFF, all ones, so the noise never sounded.)
+  noise_seed_ = kNoiseSeed;
   bit_a_ = bit_b_ = bit_c_ = bit_n_ = 0;
   e_state_ = 0;
   e_direction_ = 0;
@@ -197,14 +218,15 @@ void Ay3891x::update(StereoSynth& out, int host_time) {
   if (host_time > frame_length_) {
     host_time = frame_length_;
   }
-  const int target = static_cast<int>(static_cast<std::int64_t>(base_ticks_per_frame_) * host_time / frame_length_);
+  const int target = variable_ ? static_cast<int>((static_cast<std::int64_t>(host_time) * rate_num_ + phase_) / rate_den_)
+                               : static_cast<int>(static_cast<std::int64_t>(base_ticks_per_frame_) * host_time / frame_length_);
   while (tick_ < target) {
     if (++count_a_ >= divider_a_) { count_a_ = 0; bit_a_ ^= -1; }
     if (++count_b_ >= divider_b_) { count_b_ = 0; bit_b_ ^= -1; }
     if (++count_c_ >= divider_c_) { count_c_ = 0; bit_c_ ^= -1; }
     if (++count_n_ >= divider_n_) {
       count_n_ = 0;
-      noise_seed_ = (noise_seed_ * 2 + 1) ^ (((noise_seed_ >> 16) ^ (noise_seed_ >> 13)) & 1);
+      noise_seed_ = ((noise_seed_ * 2 + 1) ^ (((noise_seed_ >> 16) ^ (noise_seed_ >> 13)) & 1)) & 0x1FFFF;
       bit_n_ = 0 - ((noise_seed_ >> 16) & 1);
     }
     if (++count_e_ >= divider_e_) {
@@ -233,7 +255,9 @@ void Ay3891x::update(StereoSynth& out, int host_time) {
     const int r = static_cast<int>(volume_tables_[1][mix_a] + volume_tables_[3][mix_b] + volume_tables_[5][mix_c]);
     if (l != last_l_ || r != last_r_) {
       // The tick's moment in host time.
-      const auto t = static_cast<std::uint32_t>(static_cast<std::int64_t>(tick_) * frame_length_ / base_ticks_per_frame_);
+      const auto t = variable_ ? static_cast<std::uint32_t>(
+                                     std::max<std::int64_t>(0, (tick_ * rate_den_ - phase_ + rate_num_ - 1) / rate_num_))
+                               : static_cast<std::uint32_t>(static_cast<std::int64_t>(tick_) * frame_length_ / base_ticks_per_frame_);
       out.add_delta(t, l - last_l_, r - last_r_);
       last_l_ = l;
       last_r_ = r;
@@ -247,8 +271,14 @@ void Ay3891x::end_frame(StereoSynth& out) {
   tick_ = 0;
 }
 
+void Ay3891x::end_frame(StereoSynth& out, int frame_length) {
+  update(out, frame_length);
+  phase_ = (static_cast<std::int64_t>(frame_length) * rate_num_ + phase_) % rate_den_;
+  tick_ = 0;
+}
+
 void Ay3891x::sync_state(emu::StateArchive& ar) {
-  ar.section("AY3891x", 1, [&] {
+  ar.section("AY3891x", 2, [&] {
     ar.sync_array("registers", std::span(registers_));
     ar.sync_array("raw_write", std::span(raw_write_));
     ar.sync("active_register", active_register_);
@@ -259,6 +289,9 @@ void Ay3891x::sync_state(emu::StateArchive& ar) {
     ar.sync("e_state", e_state_);
     ar.sync("e_direction", e_direction_);
     ar.sync("noise_seed", noise_seed_);
+    if (ar.is_reading() && (noise_seed_ & 0x1FFFF) == 0x1FFFF) {
+      noise_seed_ = kNoiseSeed;  // a state saved stuck (before the fix above): its noise starts again
+    }
     ar.sync("bit0", bit0_);
     ar.sync("bit1", bit1_);
     ar.sync("bit2", bit2_);
@@ -286,6 +319,9 @@ void Ay3891x::sync_state(emu::StateArchive& ar) {
     ar.sync("last_l", last_l_);
     ar.sync("last_r", last_r_);
     ar.sync("tick", tick_);
+    if (ar.section_version() >= 2) {
+      ar.sync("phase", phase_);  // variable frames' carried fraction of a tick
+    }
   });
 }
 

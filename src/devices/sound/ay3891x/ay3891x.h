@@ -31,6 +31,9 @@ public:
   // `chip_clock_hz`: the AY's master clock. `host_clock_hz`: the clock `frame_length` (and every
   // time passed in) is counted in.
   void init(int chip_clock_hz, int host_clock_hz, int frame_length);
+  // Frames of any length (the CPC's end on VSYNC): time runs exactly at the clocks' ratio, carried
+  // across frames, and each frame ends with end_frame(out, its length).
+  void init_variable(int chip_clock_hz, int host_clock_hz);
 
   void set_variant(Variant v);
   // YM2149 with /SEL low: the input clock is halved. Set before init().
@@ -61,6 +64,8 @@ public:
   void update(StereoSynth& out, int host_time);
   // Runs to the end of the frame; the next frame starts at time 0.
   void end_frame(StereoSynth& out);
+  // The same for a frame of `frame_length` host cycles (init_variable).
+  void end_frame(StereoSynth& out, int frame_length);
 
   void sync_state(emu::StateArchive& ar);
 
@@ -83,7 +88,7 @@ private:
   std::uint8_t active_register_ = 0;
   int bit_a_ = 0, bit_b_ = 0, bit_c_ = 0, bit_n_ = 0;
   int e_state_ = 0, e_direction_ = 0;
-  int noise_seed_ = 0x1FFFF;
+  int noise_seed_ = 0xFFFF;
   int bit0_ = 0, bit1_ = 0, bit2_ = 0, bit3_ = 0, bit4_ = 0, bit5_ = 0;
   int e_mask_a_ = 0, e_mask_b_ = 0, e_mask_c_ = 0;
   int v_a_ = 1, v_b_ = 1, v_c_ = 1;
@@ -92,6 +97,9 @@ private:
   bool port_a_is_input_ = true, port_b_is_input_ = true;
   int last_l_ = 0, last_r_ = 0;
   int tick_ = 0;  // base ticks generated so far this frame
+  // variable frames: base ticks = (host time x num + phase) / den
+  bool variable_ = false;
+  std::int64_t rate_num_ = 1, rate_den_ = 1, phase_ = 0;
 };
 
 } // namespace vitrine::devices
