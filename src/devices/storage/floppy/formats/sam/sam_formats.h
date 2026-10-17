@@ -40,7 +40,4 @@ namespace vitrine::devices {
 [[nodiscard]] bool is_sam_disk(std::span<const std::uint8_t> d, std::string_view name);
 [[nodiscard]] FluxDisk load_sam_disk(std::span<const std::uint8_t> d, std::string_view name);
 
-// A gzip file's contents (one member, any size), or empty if it isn't gzip or doesn't inflate.
-[[nodiscard]] std::vector<std::uint8_t> gunzip(std::span<const std::uint8_t> d);
-
 } // namespace vitrine::devices

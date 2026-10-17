@@ -5,6 +5,8 @@ set(VITRINE_BUILD_ID "" CACHE STRING "The build's name, shown by the programs (s
 configure_file(version.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/common/version.h" @ONLY)
 
 add_library(vitrine_common STATIC
+  compress.cpp
+  compress.h
   hash.cpp
   hash.h
   md5.cpp
@@ -18,5 +20,8 @@ add_library(vitrine::common ALIAS vitrine_common)
 target_include_directories(vitrine_common PUBLIC
   "${PROJECT_SOURCE_DIR}/src"
   "${CMAKE_CURRENT_BINARY_DIR}/generated")
+
+find_package(miniz CONFIG REQUIRED)
+target_link_libraries(vitrine_common PRIVATE miniz::miniz)
 
 vitrine_target_defaults(vitrine_common)

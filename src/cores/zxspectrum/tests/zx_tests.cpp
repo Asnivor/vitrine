@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "common/compress.h"
 #include "common/hash.h"
 #include "cores/registry.h"
 #include "cores/zxspectrum/hardware/disk_controllers.h"
@@ -12,7 +13,6 @@
 #include "host/state/savestate_file.h"
 
 #include <catch2/catch_test_macros.hpp>
-#include <miniz.h>
 
 #include <algorithm>
 #include <cstring>
@@ -314,10 +314,9 @@ std::vector<std::uint8_t> make_szx(bool is128) {
   const auto page = [&](int number, const std::vector<std::uint8_t>& data, bool compress) {
     std::vector<std::uint8_t> body{static_cast<std::uint8_t>(compress ? 1 : 0), 0, static_cast<std::uint8_t>(number)};
     if (compress) {
-      mz_ulong size = mz_compressBound(static_cast<mz_ulong>(data.size()));
-      std::vector<std::uint8_t> packed(size);
-      REQUIRE(mz_compress(packed.data(), &size, data.data(), static_cast<mz_ulong>(data.size())) == MZ_OK);
-      body.insert(body.end(), packed.begin(), packed.begin() + static_cast<std::ptrdiff_t>(size));
+      const auto packed = zlib_deflate(data);
+      REQUIRE(packed);
+      body.insert(body.end(), packed->begin(), packed->end());
     } else {
       body.insert(body.end(), data.begin(), data.end());
     }

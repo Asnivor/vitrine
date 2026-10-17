@@ -6,7 +6,8 @@
 
 #include "devices/storage/tape/formats/tape_formats.h"
 
-#include <miniz.h>
+#include "common/compress.h"
+
 
 #include <algorithm>
 #include <format>
@@ -76,9 +77,7 @@ void csw_v2_pulses(std::span<const std::uint8_t> src, std::vector<std::uint8_t>&
     std::copy_n(src.begin(), n, out.begin());
   } else if (compression == 2) {
     // Z-RLE: a zlib stream.
-    const auto written = tinfl_decompress_mem_to_mem(out.data(), out.size(), src.data(), src.size(),
-                                                     TINFL_FLAG_PARSE_ZLIB_HEADER);
-    if (written == TINFL_DECOMPRESS_MEM_TO_MEM_FAILED) {
+    if (!zlib_inflate_into(src, out)) {
       throw TapeFormatError("the CSW data could not be decompressed");
     }
   } else {

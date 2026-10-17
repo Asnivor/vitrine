@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "common/compress.h"
+
+#include <miniz.h>
+
+namespace vitrine {
+
+namespace {
+
+// A miniz heap buffer as a vector (and freed).
+std::vector<std::uint8_t> take(void* p, std::size_t size) {
+  const auto* b = static_cast<const std::uint8_t*>(p);
+  std::vector<std::uint8_t> out(b, b + size);
+  mz_free(p);
+  return out;
+}
+
+} // namespace
+
+bool is_gzip(std::span<const std::uint8_t> d) { return d.size() > 18 && d[0] == 0x1F && d[1] == 0x8B && d[2] == 8; }
+
+std::optional<std::vector<std::uint8_t>> gunzip(std::span<const std::uint8_t> d) {
+  if (!is_gzip(d)) {
+    return std::nullopt;
+  }
+  // the member header (RFC 1952): 10 bytes, then the optional extra field, name, comment and header CRC
+  const std::uint8_t flags = d[3];
+  std::size_t at = 10;
+  if ((flags & 0x04) != 0) {
+    if (at + 2 > d.size()) {
+      return std::nullopt;
+    }
+    at += 2 + static_cast<std::size_t>(d[at] | (d[at + 1] << 8));
+  }
+  for (const std::uint8_t field : {std::uint8_t{0x08}, std::uint8_t{0x10}}) {  // name, comment: NUL-ended
+    if ((flags & field) != 0) {
+      while (at < d.size() && d[at] != 0) {
+        ++at;
+      }
+      ++at;
+    }
+  }
+  if ((flags & 0x02) != 0) {
+    at += 2;
+  }
+  if (at >= d.size()) {
+    return std::nullopt;
+  }
+  std::size_t size = 0;
+  void* p = tinfl_decompress_mem_to_heap(d.data() + at, d.size() - at, &size, 0);  // raw deflate
+  if (p == nullptr) {
+    return std::nullopt;
+  }
+  return take(p, size);
+}
+
+std::optional<std::vector<std::uint8_t>> zlib_inflate(std::span<const std::uint8_t> d) {
+  std::size_t size = 0;
+  void* p = tinfl_decompress_mem_to_heap(d.data(), d.size(), &size, TINFL_FLAG_PARSE_ZLIB_HEADER);
+  if (p == nullptr) {
+    return std::nullopt;
+  }
+  return take(p, size);
+}
+
+std::optional<std::size_t> zlib_inflate_into(std::span<const std::uint8_t> d, std::span<std::uint8_t> out) {
+  const auto written = tinfl_decompress_mem_to_mem(out.data(), out.size(), d.data(), d.size(), TINFL_FLAG_PARSE_ZLIB_HEADER);
+  if (written == TINFL_DECOMPRESS_MEM_TO_MEM_FAILED) {
+    return std::nullopt;
+  }
+  return written;
+}
+
+std::optional<std::vector<std::uint8_t>> zlib_deflate(std::span<const std::uint8_t> d) {
+  mz_ulong size = mz_compressBound(static_cast<mz_ulong>(d.size()));
+  std::vector<std::uint8_t> out(size);
+  if (mz_compress2(out.data(), &size, d.data(), static_cast<mz_ulong>(d.size()), MZ_BEST_COMPRESSION) != MZ_OK) {
+    return std::nullopt;
+  }
+  out.resize(size);
+  return out;
+}
+
+} // namespace vitrine

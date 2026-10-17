@@ -3,7 +3,8 @@
 
 #include "cores/zxspectrum/media/rzx.h"
 
-#include <miniz.h>
+#include "common/compress.h"
+
 
 #include <algorithm>
 #include <cctype>
@@ -38,25 +39,19 @@ void put32(std::vector<std::uint8_t>& out, std::uint32_t v) {
 }
 
 std::vector<std::uint8_t> inflate(std::span<const std::uint8_t> src) {
-  std::size_t size = 0;
-  void* p = tinfl_decompress_mem_to_heap(src.data(), src.size(), &size, TINFL_FLAG_PARSE_ZLIB_HEADER);
-  if (p == nullptr) {
+  auto out = zlib_inflate(src);
+  if (!out) {
     throw RzxError("the RZX file's compressed data is damaged");
   }
-  const auto* b = static_cast<const std::uint8_t*>(p);
-  std::vector<std::uint8_t> out(b, b + size);
-  mz_free(p);
-  return out;
+  return std::move(*out);
 }
 
 std::vector<std::uint8_t> deflate(std::span<const std::uint8_t> src) {
-  mz_ulong size = mz_compressBound(static_cast<mz_ulong>(src.size()));
-  std::vector<std::uint8_t> out(size);
-  if (mz_compress2(out.data(), &size, src.data(), static_cast<mz_ulong>(src.size()), MZ_BEST_COMPRESSION) != MZ_OK) {
+  auto out = zlib_deflate(src);
+  if (!out) {
     throw RzxError("could not compress the recording");
   }
-  out.resize(size);
-  return out;
+  return std::move(*out);
 }
 
 void block(std::vector<std::uint8_t>& out, std::uint8_t id, const std::vector<std::uint8_t>& body) {

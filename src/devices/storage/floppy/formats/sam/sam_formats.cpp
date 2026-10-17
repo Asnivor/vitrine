@@ -6,9 +6,10 @@
 
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 
+#include "common/compress.h"
+
 #include "devices/storage/floppy/media/mfm_format.h"
 
-#include <miniz.h>
 
 #include <algorithm>
 #include <cstring>
@@ -44,46 +45,7 @@ bool sad_header_ok(std::span<const std::uint8_t> d) {
          size <= 4096 && (size & (size - 1)) == 0;
 }
 
-bool is_gzip(std::span<const std::uint8_t> d) { return d.size() > 18 && d[0] == 0x1F && d[1] == 0x8B && d[2] == 8; }
-
 } // namespace
-
-std::vector<std::uint8_t> gunzip(std::span<const std::uint8_t> d) {
-  if (!is_gzip(d)) {
-    return {};
-  }
-  // the member header: 10 bytes, then the optional extra field, name, comment and header CRC
-  const std::uint8_t flags = d[3];
-  std::size_t at = 10;
-  if ((flags & 0x04) != 0) {
-    if (at + 2 > d.size()) {
-      return {};
-    }
-    at += 2 + static_cast<std::size_t>(d[at] | (d[at + 1] << 8));
-  }
-  for (const std::uint8_t field : {std::uint8_t{0x08}, std::uint8_t{0x10}}) {  // name, comment: NUL-ended
-    if ((flags & field) != 0) {
-      while (at < d.size() && d[at] != 0) {
-        ++at;
-      }
-      ++at;
-    }
-  }
-  if ((flags & 0x02) != 0) {
-    at += 2;
-  }
-  if (at >= d.size()) {
-    return {};
-  }
-  std::size_t out_size = 0;
-  void* p = tinfl_decompress_mem_to_heap(d.data() + at, d.size() - at, &out_size, 0);
-  if (p == nullptr) {
-    return {};
-  }
-  std::vector<std::uint8_t> out(static_cast<const std::uint8_t*>(p), static_cast<const std::uint8_t*>(p) + out_size);
-  mz_free(p);
-  return out;
-}
 
 bool is_sad(std::span<const std::uint8_t> d) {
   if (sad_header_ok(d)) {
@@ -93,13 +55,13 @@ bool is_sad(std::span<const std::uint8_t> d) {
     return false;
   }
   const auto inner = gunzip(d);
-  return sad_header_ok(inner);
+  return inner && sad_header_ok(*inner);
 }
 
 FluxDisk flux_from_sad(std::span<const std::uint8_t> d) {
   std::vector<std::uint8_t> inflated;
   if (!sad_header_ok(d)) {
-    inflated = gunzip(d);
+    inflated = gunzip(d).value_or(std::vector<std::uint8_t>{});
     d = inflated;
     if (!sad_header_ok(d)) {
       throw DiskFormatError("not a SAD disk image");

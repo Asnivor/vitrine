@@ -3,7 +3,8 @@
 
 #include "cores/zxspectrum/media/snapshot.h"
 
-#include <miniz.h>
+#include "common/compress.h"
+
 
 #include <algorithm>
 #include <string>
@@ -300,8 +301,8 @@ Snapshot read_szx(std::span<const std::uint8_t> d) {
       const int page = b[2];
       std::vector<std::uint8_t> data(kBank);
       if (compressed) {
-        mz_ulong out = kBank;
-        if (mz_uncompress(data.data(), &out, b.data() + 3, static_cast<mz_ulong>(size - 3)) != MZ_OK || out != kBank) {
+        const auto out = zlib_inflate_into(b.subspan(3, size - 3), data);
+        if (!out || *out != kBank) {
           throw SnapshotError("a memory page in the snapshot will not decompress");
         }
       } else {

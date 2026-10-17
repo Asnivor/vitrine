@@ -12,6 +12,8 @@
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
+#include "common/compress.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
@@ -106,11 +108,11 @@ TEST_CASE("SAM formats: a SAD image's sectors read back from its flux disk", "[f
 TEST_CASE("SAM formats: a gzipped (version 2) SAD reads the same, and other geometries fit a track", "[floppy][sam]") {
   const auto sad = make_sad(1, 4, 18, 256);
   const auto gz = gzip_stored(sad);
-  REQUIRE(gunzip(gz) == sad);
+  REQUIRE(vitrine::gunzip(gz) == sad);
   REQUIRE(is_sad(gz));
   check_sad(flux_from_sad(gz), 1, 4, 18, 256);
   CHECK_FALSE(is_sad(std::vector<std::uint8_t>(100, 0x41)));
-  CHECK(gunzip(sad).empty());
+  CHECK_FALSE(vitrine::gunzip(sad));
 }
 
 TEST_CASE("SAM formats: SDF tracks keep their IDs, CRC errors, deleted data and missing data fields", "[floppy][sam]") {
