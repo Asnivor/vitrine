@@ -1080,8 +1080,9 @@ int cmd_jukebox(const Args& args) {
           continue;
         }
         const auto& first = tracks->front();
-        std::printf("%s  (%s%s%s)\n", f.filename().string().c_str(), first.author.c_str(),
-                    first.misc.empty() ? "" : "; ", first.misc.c_str());
+        const auto about = first.author + (!first.author.empty() && !first.misc.empty() ? "; " : "") + first.misc;
+        std::printf("%s%s%s%s\n", f.filename().string().c_str(), about.empty() ? "" : "  (", about.c_str(),
+                    about.empty() ? "" : ")");
         for (const auto& t : *tracks) {
           std::printf("  %2d. %-40s %s\n", t.song + 1, t.title.c_str(),
                       t.length_frames ? (std::to_string(t.length_frames / 50 / 60) + ":" +

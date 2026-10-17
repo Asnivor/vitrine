@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include "cores/aymusic/tracker.h"
 #include "emu/state_archive.h"
 
 #include <array>
@@ -56,28 +57,20 @@ struct Pt3Module {
 
 // Reads a .pt3 file; nullopt with `error` if it isn't one.
 [[nodiscard]] std::optional<Pt3Module> parse_pt3(std::span<const std::uint8_t> bytes, std::string* error = nullptr);
-// How many frames the module plays before it first comes back to its loop point (its length), up to
-// `limit` (0 if it never does by then).
-[[nodiscard]] std::uint32_t pt3_length(const Pt3Module& module, std::uint32_t limit = 50 * 60 * 30);
 
 // Plays a module a frame at a time (50 Hz): the AY's registers for each frame. The state is the player's
 // alone: it is saved and loaded with sync_state for the machine's savestates.
-class Pt3Player {
+class Pt3Player final : public TrackerPlayer {
 public:
+  using Frame = TrackerFrame;
   explicit Pt3Player(const Pt3Module* module = nullptr) { reset(module); }
   void reset(const Pt3Module* module);
   // The module again after a state is loaded (the state holds the player, not the module).
   void attach(const Pt3Module* module) { m_ = module; }
 
-  struct Frame {
-    std::array<std::uint8_t, 14> registers{};  // R0-R13
-    bool write_envelope_shape = false;          // R13 is written (which restarts the envelope)
-  };
-  Frame next_frame();
-  // How many times the song has come back to its loop point.
-  [[nodiscard]] int loops() const { return loops_; }
-
-  void sync_state(emu::StateArchive& ar);
+  Frame next_frame() override;
+  [[nodiscard]] int loops() const override { return loops_; }
+  void sync_state(emu::StateArchive& ar) override;
 
 private:
   struct Slider {

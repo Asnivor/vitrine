@@ -118,8 +118,19 @@
       `*.debugay`, local in `tests/data/local/pt3`): every frame identical (4,720 and 1,400 frames).
     - A playlist holds `.ay` songs only: a module has no Z80 player to go in an `.ay`. Modules export
       as audio.
-    - Other tracker formats (STC, PT2, SQT, ASC, PSC...) would follow the same pattern. ZXTune has
-      dumps for PT2 and STC too.
+  - **ProTracker 2 and Sound Tracker modules** (`.pt2`, compiled `.stc`; added 2026-10-17 at the
+    user's request):
+    - `cores/aymusic/tracker.*` holds the common interface: a `TrackerModule` (title, author, the
+      tracker) makes a `TrackerPlayer`, which gives each frame's registers and saves its own state. PT3
+      is a `TrackerModule` too, and the core and jukebox only see the interface.
+    - PT3 is known by its header; PT2 and STC have none, so the extension says which format to read,
+      and the module must then read consistently (positions, pattern and sample offsets in range).
+    - Ported from ZXTune as for PT3 (`protracker2.cpp`, `soundtracker.cpp`, their format readers and
+      the frequency tables), with the same register handling: registers persist between frames, R7 is
+      rebuilt each frame, R13 is written only when set.
+    - **Checked against ZXTune's dumps** (`13.pt2`, `Agent-X_-_Film_Music_002.stc`, local): every
+      frame identical, in the same test as the PT3 modules.
+    - Other formats (SQT, ASC, PSC, ST3...) would follow the same pattern.
   - **Two-sided tapes** (the user: side B is usually where the level data lives, often duplicated):
     - `rip_media_set` and `rip_images` scan a game's several media together.
     - Tape sides are first played through in one machine: when a side has run out, the next goes in
@@ -445,7 +456,8 @@ A track is only offered after N seconds of continuous periodic activity.
   running machine as well.
 - **Where exported `.ay` files go by default:** beside the game, or in a jukebox folder under
   `userdata/` (exporting itself is settled: ripped tracks export as `.ay`).
-- **Whether a native PT3/STC player** (playing loose modules, not just game rips) is wanted soon.
+- ~~**Whether a native PT3/STC player** (playing loose modules, not just game rips) is wanted soon.~~
+  Yes: PT3, PT2 and STC play natively.
 
 ## Sources
 

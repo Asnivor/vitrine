@@ -6,7 +6,7 @@
 
 #include "cores/aymusic/ay_file.h"
 #include "cores/aymusic/aymusic.h"
-#include "cores/aymusic/pt3.h"
+#include "cores/aymusic/tracker.h"
 #include "common/hash.h"
 #include "emu/services.h"
 #include "emu/state_archive.h"
@@ -341,14 +341,14 @@ TEST_CASE("AY music: a channel's level and mute change what is heard, not the ch
   CHECK(muted.second == full.second);  // the chip played the same: volume A is 15 either way
 }
 
-// The ProTracker 3 player against ZXTune's own register dumps of two modules (its regression files,
+// The tracker players (PT3, PT2, STC) against ZXTune's own register dumps of four modules (its regression files,
 // kept local in tests/data/local/pt3: <module>.pt3 and <module>.pt3.debugay). A dump line is a frame:
 // each register's new value as two hex digits, or spaces if unchanged; "=" when none changed. R13 is
 // listed only when written (which restarts the envelope).
-TEST_CASE("AY music: the ProTracker 3 player plays as ZXTune does", "[aymusic][pt3][local]") {
+TEST_CASE("AY music: the tracker players play as ZXTune does", "[aymusic][pt3][local]") {
   const auto dir = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/pt3";
   int files = 0;
-  for (const char* name : {"hypergy.pt3", ";-).pt3"}) {
+  for (const char* name : {"hypergy.pt3", ";-).pt3", "13.pt2", "Agent-X_-_Film_Music_002.stc"}) {
     const auto module_path = dir / name;
     auto dump_path = module_path;
     dump_path += ".debugay";
@@ -358,9 +358,10 @@ TEST_CASE("AY music: the ProTracker 3 player plays as ZXTune does", "[aymusic][p
     ++files;
     std::ifstream in(module_path, std::ios::binary);
     const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    const auto module = ay::parse_pt3(bytes);
-    REQUIRE(module.has_value());
-    ay::Pt3Player player(&*module);
+    const auto module = ay::parse_tracker_module(bytes, module_path.extension().string());
+    REQUIRE(module != nullptr);
+    auto player_ptr = module->player();
+    auto& player = *player_ptr;
     std::ifstream dump(dump_path);
     std::string line;
     std::getline(dump, line);  // the header

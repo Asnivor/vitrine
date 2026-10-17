@@ -255,17 +255,6 @@ std::optional<Pt3Module> parse_pt3(std::span<const std::uint8_t> d, std::string*
   return m;
 }
 
-std::uint32_t pt3_length(const Pt3Module& module, std::uint32_t limit) {
-  Pt3Player player(&module);
-  for (std::uint32_t frame = 0; frame < limit; ++frame) {
-    (void)player.next_frame();
-    if (player.loops() > 0) {
-      return frame;
-    }
-  }
-  return 0;
-}
-
 void Pt3Player::reset(const Pt3Module* module) {
   m_ = module;
   channels_ = {};

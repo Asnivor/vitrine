@@ -51,8 +51,8 @@ and A/V dumps come with every system.
   - **ULAplus,** the 64-colour palette, for the games and demos written for it.
   - **Tape to +3 disk:** turns a tape into a disk image that boots on a +3.
 - **The jukebox:** Spectrum and Amstrad CPC music.
-  - **Playing:** plays `.ay` files and ProTracker 3 modules (`.pt3`, also from Vortex Tracker II),
-    with a screen showing each AY channel's note and level. Each channel, and the beeper, can be
+  - **Playing:** plays `.ay` files and tracker modules: ProTracker 3 (`.pt3`, also from Vortex
+    Tracker II), ProTracker 2 (`.pt2`) and compiled Sound Tracker (`.stc`), with a screen showing each AY channel's note and level. Each channel, and the beeper, can be
     muted or turned up or down.
   - **Finding music in games:** opens a game's tape, disk or snapshot and finds the music in it.
     Vitrine plays the game on a Spectrum of its own, listens for the music, and keeps each tune
