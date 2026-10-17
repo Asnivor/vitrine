@@ -6,6 +6,7 @@
 
 #include "cores/aymusic/ay_file.h"
 #include "cores/aymusic/aymusic.h"
+#include "cores/aymusic/pt3.h"
 #include "common/hash.h"
 #include "emu/services.h"
 #include "emu/state_archive.h"
@@ -338,4 +339,70 @@ TEST_CASE("AY music: a channel's level and mute change what is heard, not the ch
   CHECK(half.first > full.first / 4);
   CHECK(muted.first < 50);
   CHECK(muted.second == full.second);  // the chip played the same: volume A is 15 either way
+}
+
+// The ProTracker 3 player against ZXTune's own register dumps of two modules (its regression files,
+// kept local in tests/data/local/pt3: <module>.pt3 and <module>.pt3.debugay). A dump line is a frame:
+// each register's new value as two hex digits, or spaces if unchanged; "=" when none changed. R13 is
+// listed only when written (which restarts the envelope).
+TEST_CASE("AY music: the ProTracker 3 player plays as ZXTune does", "[aymusic][pt3][local]") {
+  const auto dir = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/pt3";
+  int files = 0;
+  for (const char* name : {"hypergy.pt3", ";-).pt3"}) {
+    const auto module_path = dir / name;
+    auto dump_path = module_path;
+    dump_path += ".debugay";
+    if (!std::filesystem::exists(module_path) || !std::filesystem::exists(dump_path)) {
+      continue;
+    }
+    ++files;
+    std::ifstream in(module_path, std::ios::binary);
+    const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const auto module = ay::parse_pt3(bytes);
+    REQUIRE(module.has_value());
+    ay::Pt3Player player(&*module);
+    std::ifstream dump(dump_path);
+    std::string line;
+    std::getline(dump, line);  // the header
+    std::array<int, 14> want{};
+    int frames = 0, wrong = 0, first_wrong = -1;
+    std::string first_detail;
+    while (std::getline(dump, line)) {
+      if (!line.empty() && line.back() == '\r') {
+        line.pop_back();
+      }
+      bool env_written = false;
+      if (line != "=") {
+        for (std::size_t r = 0; r < 14 && r * 2 + 1 < line.size(); ++r) {
+          const auto hex = line.substr(r * 2, 2);
+          if (hex != "  ") {
+            want[r] = std::stoi(hex, nullptr, 16);
+            env_written = env_written || r == 13;
+          }
+        }
+      }
+      const auto got = player.next_frame();
+      bool same = got.write_envelope_shape == env_written;
+      for (std::size_t r = 0; r < 13; ++r) {
+        same = same && got.registers[r] == want[r];
+      }
+      same = same && (!env_written || got.registers[13] == want[13]);
+      if (!same) {
+        ++wrong;
+        if (first_wrong < 0) {
+          first_wrong = frames;
+          for (std::size_t r = 0; r < 14; ++r) {
+            first_detail += "R" + std::to_string(r) + " " + std::to_string(got.registers[r]) + "/" + std::to_string(want[r]) + "  ";
+          }
+        }
+      }
+      ++frames;
+    }
+    INFO(name << ": " << wrong << " of " << frames << " frames differ; first at " << first_wrong << ": " << first_detail);
+    CHECK(frames > 100);
+    CHECK(wrong == 0);
+  }
+  if (files == 0) {
+    SKIP("ZXTune's PT3 regression files are not in tests/data/local/pt3");
+  }
 }

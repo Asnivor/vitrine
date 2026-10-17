@@ -4,6 +4,7 @@
 #include "jukebox/track.h"
 
 #include "cores/aymusic/ay_file.h"
+#include "cores/aymusic/pt3.h"
 
 #include <algorithm>
 #include <cctype>
@@ -29,7 +30,10 @@ bool fail(std::string* error, std::string why) {
 
 } // namespace
 
-bool is_music_file(const std::filesystem::path& file) { return lower_extension(file) == ".ay"; }
+bool is_music_file(const std::filesystem::path& file) {
+  const auto e = lower_extension(file);
+  return e == ".ay" || e == ".pt3";
+}
 
 std::optional<std::vector<Track>> tracks_in(const std::filesystem::path& file, std::string* error) {
   std::ifstream in(file, std::ios::binary);
@@ -43,9 +47,26 @@ std::optional<std::vector<Track>> tracks_in(const std::filesystem::path& file, s
 
 std::optional<std::vector<Track>> tracks_in(const std::filesystem::path& name, const std::vector<std::uint8_t>& bytes,
                                             std::string* error) {
-  if (lower_extension(name) != ".ay") {
+  if (!is_music_file(name)) {
     fail(error, name.filename().string() + ": not a music file the jukebox plays");
     return std::nullopt;
+  }
+  if (lower_extension(name) == ".pt3") {
+    std::string why;
+    const auto m = cores::ay::parse_pt3(bytes, &why);
+    if (!m) {
+      fail(error, name.filename().string() + ": " + why);
+      return std::nullopt;
+    }
+    Track t;
+    t.path = name;
+    t.core = "aymusic";
+    t.title = m->title.empty() ? name.stem().string() : m->title;
+    t.author = m->author;
+    t.misc = m->program;
+    t.length_frames = cores::ay::pt3_length(*m);
+    t.fade_frames = t.length_frames != 0 ? 50 * 5 : 0;
+    return std::vector<Track>{t};
   }
   std::string why;
   const auto f = cores::ay::parse(bytes, &why);

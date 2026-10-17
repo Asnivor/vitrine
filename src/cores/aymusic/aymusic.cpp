@@ -6,6 +6,7 @@
 #include "common/hash.h"
 #include "cores/aymusic/ay_file.h"
 #include "cores/aymusic/pixel_font.h"
+#include "cores/aymusic/pt3.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
@@ -14,6 +15,7 @@
 
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -122,7 +124,19 @@ public:
     next_held_ = next;
     previous_held_ = previous;
 
-    if (file() != nullptr) {
+    if (const auto* module = pt3()) {
+      // a tracker module: its player gives this frame's registers, written as the frame starts
+      (void)module;
+      const auto f = pt3_.next_frame();
+      for (int r = 0; r < 13; ++r) {
+        ay_.select_register(r);
+        ay_.write(f.registers[static_cast<std::size_t>(r)]);
+      }
+      if (f.write_envelope_shape) {
+        ay_.select_register(13);
+        ay_.write(f.registers[13]);
+      }
+    } else if (file() != nullptr) {
       while (cpu_.TotalExecutedCycles < timing_.frame_length) {
         cpu_.FlagI = cpu_.TotalExecutedCycles < kInterruptLength;
         cpu_.ExecuteOne();
@@ -188,6 +202,12 @@ public:
         ar.sync_array("ram", std::span(ram_));
       });
       cpu_.sync_state(ar);
+      ar.section("module", 1, [&] {
+        pt3_.sync_state(ar);
+        if (ar.is_reading()) {
+          pt3_.attach(pt3());
+        }
+      });
       ay_.sync_state(ar);
       beeper_.sync_state(ar);
       synth_.sync_state(ar);
@@ -267,9 +287,18 @@ protected:
 private:
   enum class Bus : std::int32_t { Unknown, Spectrum, Cpc };
 
+  // An .ay file, or a tracker module with what the player shows of it (its title, as one song).
+  struct Music {
+    ay::File info;
+    std::shared_ptr<const ay::Pt3Module> pt3;
+  };
   [[nodiscard]] const ay::File* file() const {
     const auto c = files_.current();
-    return c ? &files_.entries()[*c].value : nullptr;
+    return c ? &files_.entries()[*c].value.info : nullptr;
+  }
+  [[nodiscard]] const ay::Pt3Module* pt3() const {
+    const auto c = files_.current();
+    return c ? files_.entries()[*c].value.pt3.get() : nullptr;
   }
   [[nodiscard]] int song_count() const { return file() != nullptr ? static_cast<int>(file()->songs.size()) : 0; }
 
@@ -288,6 +317,13 @@ private:
     }
     song_ = std::clamp(index, 0, song_count() - 1);
     song_frames_ = 0;
+    if (const auto* module = pt3()) {
+      pt3_.reset(module);
+      ay_.reset();
+      beeper_.set_level(synth_, 0, false);
+      bus_ = Bus::Spectrum;
+      return;
+    }
     const auto& s = f->songs[static_cast<std::size_t>(song_)];
     ay::prepare_memory(s, ram_);
     cpu_.ResetLine();  // out of the last song's HALT, its instruction abandoned
@@ -416,12 +452,24 @@ private:
       throw std::out_of_range("AY music has one media slot");
     }
     std::string error;
-    auto parsed = ay::parse(image, &error);
-    if (!parsed) {
-      throw std::runtime_error(name + ": " + error);
+    Music music;
+    if (auto parsed = ay::parse(image, &error)) {
+      music.info = std::move(*parsed);
+    } else if (auto module = ay::parse_pt3(image)) {
+      // a ProTracker 3 module: one song, as long as it plays before it loops, with a fade into the loop
+      music.info.author = module->author;
+      music.info.misc = module->program;
+      ay::Song song;
+      song.name = module->title;
+      song.length_frames = static_cast<std::uint16_t>(std::min<std::uint32_t>(ay::pt3_length(*module), 0xFFFF));
+      song.fade_frames = song.length_frames != 0 ? 50 * 5 : 0;
+      music.info.songs.push_back(std::move(song));
+      music.pt3 = std::make_shared<const ay::Pt3Module>(std::move(*module));
+    } else {
+      throw std::runtime_error(name + ": not an .ay file or a ProTracker 3 module");
     }
     const auto hash = fnv1a64(std::as_bytes(std::span(image)));
-    const auto index = files_.add(std::move(name), hash, std::move(*parsed));
+    const auto index = files_.add(std::move(name), hash, std::move(music));
     if (!files_.current()) {
       select(slot, index);
     }
@@ -484,7 +532,8 @@ private:
 
   ControllerDefinition controller_def_;
   std::size_t btn_next_ = 0, btn_previous_ = 0;
-  MediaQueue<ay::File> files_;
+  MediaQueue<Music> files_;
+  ay::Pt3Player pt3_;
 
   std::vector<std::uint32_t> framebuffer_;
   std::span<const std::int16_t> audio_;
@@ -498,7 +547,7 @@ private:
   std::array<std::uint8_t, 2> beeper_view_{};
   ByteSpanDomain beeper_domain_{"Beeper toggles", {}, false};
   std::vector<MemoryDomain*> domain_ptrs_;
-  std::vector<MediaSlot> media_slots_{{"ay", "AY music", {"ay"}}};
+  std::vector<MediaSlot> media_slots_{{"ay", "Music", {"ay", "pt3"}}};
 };
 
 std::uint8_t Link::FetchMemory(std::uint16_t a) { return m->read(a); }
