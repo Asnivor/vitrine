@@ -180,7 +180,7 @@ bool Datacorder::write_port(std::uint16_t, std::uint8_t value) {
 }
 
 void Datacorder::sync_state(emu::StateArchive& ar) {
-  ar.section("Datacorder", 3, [&] {
+  ar.section("Datacorder", 4, [&] {
     deck_.sync_state(ar);
     ar.sync("last_in_cycle", last_in_cycle_);
     ar.sync("monitor_count", monitor_count_);

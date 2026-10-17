@@ -22,14 +22,14 @@ using namespace vitrine;
 
 namespace {
 
-std::unique_ptr<host::Session> boot(bool accelerate) {
+std::unique_ptr<host::Session> boot(bool accelerate, const char* machine = "ZXSpectrum48") {
   const auto* f = cores::find_core("zxspectrum");
   REQUIRE(f != nullptr);
   static host::FirmwareManager fw({}, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
   host::SessionOptions o;
   o.firmware = fw.provider(f->firmware());
   emu::SettingsValues sync(f->sync_schema());
-  sync.set("machine", std::string("ZXSpectrum48"));
+  sync.set("machine", std::string(machine));
   sync.set("accelerate_loaders", accelerate);
   sync.set("flash_load", false);
   return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), o);
@@ -163,7 +163,9 @@ TEST_CASE("Loader acceleration: a savestate in the middle of the load carries on
 
 // Ballbreaker II's own loader (loaded by its first blocks) tests the EAR bit with OR A : AND &40,
 // a shape none of Fuse's patterns has: accelerated all the same, it gets through its two big blocks
-// in far fewer frames.
+// in fewer frames. (Only passes in uncontended time are skipped, so B's count is exact: on the 48K
+// every IN from &FE is contended in screen time, where the loop runs itself. That keeps it to about
+// 1.5 times as fast; skipping through contention made it 2.2 times, and Robocop's count wrong.)
 TEST_CASE("Loader acceleration: a loader Fuse doesn't list (Ballbreaker II, local)", "[zx][tape][accel][local]") {
   const auto path = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/tapes/ballbreaker2/Ballbreaker II.tzx";
   if (!std::filesystem::exists(path)) {
@@ -199,5 +201,41 @@ TEST_CASE("Loader acceleration: a loader Fuse doesn't list (Ballbreaker II, loca
   INFO("frames: " << plain << " plain, " << fast << " accelerated");
   REQUIRE(plain > 0);
   REQUIRE(fast > 0);
+  CHECK(fast * 4 < plain * 3);
+}
+
+// Robocop's own loader (128K, side A) comes back to its edge loop about 150 cycles after leaving it,
+// against a 59-cycle pass. That way back once counted as a pass, so every skip gave B far too few
+// passes: no pilot was long enough, and the 128 played the tape round and round. It now loads every
+// level and stops the tape at the end, in far fewer frames than without acceleration.
+TEST_CASE("Loader acceleration: a loader whose way back to its loop is short (Robocop, local)", "[zx][tape][accel][local]") {
+  const auto path = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/tapes/Robocop - Side A.tzx";
+  if (!std::filesystem::exists(path)) {
+    SKIP("Robocop - Side A.tzx not in tests/data/local/tapes");
+  }
+  std::ifstream in(path, std::ios::binary);
+  const std::vector<std::uint8_t> tape((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const auto frames_to_end = [&](bool accelerate) {
+    auto s = boot(accelerate, "ZXSpectrum128");
+    const auto idle = s->make_input();
+    for (int i = 0; i < 120; ++i) {
+      s->run_frame(idle);
+    }
+    s->insert_media(0, tape, "robocop.tzx");
+    press(*s, {"Key Return"});  // the 128's menu: Tape Loader
+    const auto* deck = s->core().service<emu::TapeDeckStatus>();
+    for (int frame = 0; frame < 30000; ++frame) {
+      s->run_frame(idle);
+      if (deck->current_block() == 57 && !deck->playing()) {
+        return frame;  // stopped at the last block, the game loaded
+      }
+    }
+    return -1;
+  };
+  const int fast = frames_to_end(true);
+  const int plain = frames_to_end(false);
+  INFO("frames: " << plain << " plain, " << fast << " accelerated");
+  REQUIRE(fast > 0);
+  REQUIRE(plain > 0);
   CHECK(fast * 2 < plain);
 }

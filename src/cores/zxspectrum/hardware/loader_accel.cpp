@@ -149,6 +149,18 @@ int detect_shape(SpectrumBase& m, std::uint16_t in_end) {
   return at(start) == 0x04 ? 1 : 2;
 }
 
+// The first contended cycle in [from, to] (absolute cycles; `now` is the cycle at the machine's
+// current frame position), or INT64_MAX.
+std::int64_t first_contended(SpectrumBase& m, std::int64_t now, std::int64_t from, std::int64_t to) {
+  const auto frame_now = m.current_frame_cycle();
+  for (auto c = from; c <= to; ++c) {
+    if (m.ula().contention_value(static_cast<int>(frame_now + (c - now))) != 0) {
+      return c;
+    }
+  }
+  return INT64_MAX;
+}
+
 } // namespace
 
 void LoaderAccel::reset() {
@@ -156,6 +168,8 @@ void LoaderAccel::reset() {
   pass_ = 0;
   last_block_ = last_position_ = -1;
   pending_ = false;
+  after_exit_ = false;
+  scanned_from_ = -1;
 }
 
 void LoaderAccel::on_ear_read(SpectrumBase& m, devices::TapeDeck& deck, std::int64_t cycle, std::uint16_t pc) {
@@ -173,16 +187,22 @@ void LoaderAccel::on_ear_read(SpectrumBase& m, devices::TapeDeck& deck, std::int
     pc_ = pc;
     pass_ = 0;
     last_in_ = cycle;
+    last_level_ = deck.ear_level();
+    after_exit_ = false;
     last_block_ = block;
     last_position_ = position;
     return;
   }
-  // a pass's length: two INs in a row here (a later return to the loop, after an edge, takes longer)
+  // A pass's length: two INs in a row here, with no contention between them - in contended time a
+  // pass's length varies with where its IN falls, so only the uncontended length is the loop's own.
+  // Not from an IN that saw an edge: the loop ended there, and the time back to it is the loader's.
   const auto since = cycle - last_in_;
   last_in_ = cycle;
-  if (since > 0 && since < 256) {
+  if (!after_exit_ && since > 0 && since < 256 && first_contended(m, cycle, cycle - since, cycle) == INT64_MAX) {
     pass_ = static_cast<int>(since);
   }
+  after_exit_ = deck.ear_level() != last_level_;
+  last_level_ = deck.ear_level();
   // An edge since the last IN here came by itself: this IN sees it, and the loop ends as it would.
   // (Fuse's bug #387: taking the next edge as well would lose one.)
   const bool moved = block != last_block_ || position != last_position_;
@@ -201,10 +221,28 @@ void LoaderAccel::on_ear_read(SpectrumBase& m, devices::TapeDeck& deck, std::int
   if (mode_ == kIncreasing ? b + passes > 255 : passes >= b) {
     return;  // the count runs out first: the loader times out, in its own time
   }
+  // Only passes in uncontended time are skipped: each then takes exactly pass_, so B and the edge
+  // come out as on the machine. Where the span meets contention (the screen's lines, for a ULA port
+  // or a loop in contended memory) the loop runs itself, and is looked at again at its next IN.
+  // (Without this, Plus D's System Tape failed with a +D fitted: its interrupt hook moved the loader
+  // into screen time, and a skipped count one pass out tipped a bit of its last, non-standard block.)
+  const auto span_end = cycle + passes * pass_ + 8;
+  if (scanned_from_ < 0 || cycle < scanned_from_ || cycle > first_contended_) {
+    scanned_from_ = cycle;
+    first_contended_ = first_contended(m, cycle, cycle, span_end);
+  } else if (first_contended_ == INT64_MAX && span_end > scanned_from_) {
+    first_contended_ = first_contended(m, cycle, cycle, span_end);  // (the clean stretch, extended)
+    scanned_from_ = cycle;
+  }
+  if (first_contended_ <= span_end) {
+    return;
+  }
   b_ = static_cast<std::uint8_t>(mode_ == kIncreasing ? b + passes : b - passes);
   deck.skip_edge(cycle, passes * pass_ - remaining);
   last_block_ = deck.current_block();
   last_position_ = deck.position();
+  last_level_ = deck.ear_level();
+  after_exit_ = true;  // this IN reads the edge's level: the loop ends
   pending_ = true;
 }
 
@@ -224,6 +262,15 @@ void LoaderAccel::sync_state(emu::StateArchive& ar) {
   ar.sync("accel_last_position", last_position_);
   ar.sync("accel_pending", pending_);
   ar.sync("accel_b", b_);
+  if (ar.section_version() >= 4) {
+    ar.sync("accel_last_level", last_level_);
+    ar.sync("accel_after_exit", after_exit_);
+  } else if (ar.is_reading()) {
+    last_level_ = after_exit_ = false;
+  }
+  if (ar.is_reading()) {
+    scanned_from_ = -1;  // (derived: found again)
+  }
 }
 
 } // namespace vitrine::cores::zx

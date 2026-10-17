@@ -26,7 +26,8 @@ class SpectrumBase;
 // reads the new level, so the loop ends by itself and the loader's own code after it runs (its
 // border stripes too). The loader sees every pulse's true length, so pilots, syncs, data, custom
 // timings and raw-pulse blocks are all accelerated. A pass's length is measured from two INs in a
-// row. A count that would run out before the edge (the loader timing out) is left to happen in time.
+// row, never across a loop's end: from an IN that saw an edge, the loader's way back into the loop
+// (Robocop's takes about 150 cycles, against a 59-cycle pass) is not a pass. A count that would run out before the edge (the loader timing out) is left to happen in time.
 class LoaderAccel {
 public:
   // On each read of the EAR port while the tape plays. `pc` is the CPU's PC as the IN reads (just
@@ -46,10 +47,16 @@ private:
   std::uint16_t pc_ = 0;           // the IN being accelerated (just past it)
   std::int64_t last_in_ = 0;       // the cycle of the last IN there
   int pass_ = 0;                   // cycles a pass takes (0: not measured yet)
+  bool last_level_ = false;        // the level the last IN there read
+  bool after_exit_ = false;        // that IN saw an edge (so the loop ended there)
   int last_block_ = -1;            // where the tape was at the last IN there: an edge since, not
   int last_position_ = -1;         // taken here, means this IN sees it and the loop ends by itself
   bool pending_ = false;
   std::uint8_t b_ = 0;             // B for apply
+  // The cycles from scanned_from_ up to first_contended_ (the first contended one found there, or
+  // INT64_MAX) have no contention: skipped passes must all be uncontended, or their count isn't exact.
+  std::int64_t scanned_from_ = -1;
+  std::int64_t first_contended_ = 0;
 };
 
 } // namespace vitrine::cores::zx
