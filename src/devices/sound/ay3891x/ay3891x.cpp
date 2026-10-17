@@ -6,6 +6,7 @@
 
 #include "devices/sound/ay3891x/ay3891x.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace vitrine::devices {
@@ -75,6 +76,11 @@ void Ay3891x::set_volume(int volume) {
   rebuild_volume_tables();
 }
 
+void Ay3891x::set_channel_gain(int channel, int percent) {
+  channel_gain_[static_cast<std::size_t>(channel % 3)] = std::clamp(percent, 0, 400);
+  rebuild_volume_tables();
+}
+
 void Ay3891x::rebuild_volume_tables() {
   constexpr int upper_floor = 40000;
   constexpr int inc = (0xFFFF - upper_floor) / 100;
@@ -84,7 +90,8 @@ void Ay3891x::rebuild_volume_tables() {
   const auto& pan = kPanTabs[static_cast<std::size_t>(pan_)];
   for (std::size_t j = 0; j < 6; ++j) {
     for (std::size_t i = 0; i < 32; ++i) {
-      volume_tables_[j][i] = static_cast<std::uint32_t>((pan[j] * amps[i] * vol) / (3ull * 65535 * 100));
+      const auto gain = static_cast<std::uint64_t>(channel_gain_[j / 2]);
+      volume_tables_[j][i] = static_cast<std::uint32_t>((pan[j] * amps[i] * vol * gain) / (3ull * 65535 * 100 * 100));
     }
   }
 }

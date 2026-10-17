@@ -39,6 +39,10 @@ public:
   [[nodiscard]] Pan pan() const { return pan_; }
   void set_volume(int volume);  // 0-100
   [[nodiscard]] int volume() const { return volume_; }
+  // One channel's level in the mix, as a percentage (100 as the chip; 0 mutes it). What is heard only:
+  // the chip's state is untouched.
+  void set_channel_gain(int channel, int percent);
+  [[nodiscard]] int channel_gain(int channel) const { return channel_gain_[static_cast<std::size_t>(channel % 3)]; }
 
   void reset();
 
@@ -68,6 +72,7 @@ private:
   bool half_clock_ = false;
   Pan pan_ = Pan::ABC;
   int volume_ = 75;
+  std::array<int, 3> channel_gain_{100, 100, 100};
   int frame_length_ = 1;
   int base_ticks_per_frame_ = 1;
   std::array<std::array<std::uint32_t, 32>, 6> volume_tables_{};
