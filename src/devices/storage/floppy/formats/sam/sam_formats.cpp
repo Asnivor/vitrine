@@ -271,4 +271,37 @@ FluxDisk flux_from_sbt(std::span<const std::uint8_t> file) {
   return flux_from_mgt(mgt);
 }
 
+namespace {
+
+bool sbt_name(std::string_view name) {
+  if (name.size() < 4 || name[name.size() - 4] != '.') {
+    return false;
+  }
+  const auto lower = [&](std::size_t from_end) { return static_cast<char>(name[name.size() - from_end] | 0x20); };
+  return lower(3) == 's' && lower(2) == 'b' && lower(1) == 't';
+}
+
+} // namespace
+
+bool is_sam_disk(std::span<const std::uint8_t> d, std::string_view name) {
+  return sbt_name(name) || is_sad(d) || is_sdf_size(d) || (is_mgt_size(d) && !is_known_disk_image(d));
+}
+
+FluxDisk load_sam_disk(std::span<const std::uint8_t> d, std::string_view name) {
+  if (sbt_name(name)) {
+    return flux_from_sbt(d);  // a bootable file, put on a disk
+  }
+  if (is_sad(d)) {
+    return flux_from_sad(d);
+  }
+  if (is_sdf_size(d)) {
+    return flux_from_sdf(d);
+  }
+  if (is_mgt_size(d) && !is_known_disk_image(d)) {
+    return flux_from_mgt(d);  // .mgt, and TOSEC's SAM .dsk: an MGT dump
+  }
+  const auto mgt = DiskGeometry::mgt();
+  return load_disk_image(d, &mgt);
+}
+
 } // namespace vitrine::devices

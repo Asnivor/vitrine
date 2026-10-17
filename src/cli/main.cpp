@@ -16,6 +16,7 @@
 #include "cores/zxspectrum/tools/tape_to_disk.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/sam/sam_formats.h"
 #include "host/media/media_files.h"
 #include "host/avdump/av_dump.h"
 #include "host/artwork/artwork_service.h"
@@ -355,7 +356,9 @@ int cmd_disk_info(const Args& args) {
   }
   const auto bytes = host::read_file(args.movie);
   const std::span<const std::uint8_t> data(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
-  const auto report = devices::analyse_disk(devices::load_disk_image(data));
+  const auto& name = args.movie;  // (the image's path: an .sbt is known by its name)
+  const auto report = devices::analyse_disk(devices::is_sam_disk(data, name) ? devices::load_sam_disk(data, name)
+                                                                              : devices::load_disk_image(data));
   std::printf("geometry    %d cylinders, %d side%s\n", report.cylinders, report.sides, report.sides == 1 ? "" : "s");
   std::printf("protection  %s\n", std::string(devices::disk_protection_name(report.protection)).c_str());
   std::printf("filesystem  %s\n", report.filesystem.empty() ? "(not recognised)" : report.filesystem.c_str());

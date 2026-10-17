@@ -1208,39 +1208,12 @@ private:
     }
     if (disk != report_disk_) {
       report_disk_ = disk;
-      const auto r = devices::analyse_disk(*disk);
-      DiskInfo::Report out;
+      std::string name;
       const auto& entries = disks_.entries();
       if (disks_.current() && *disks_.current() < entries.size()) {
-        out.name = entries[*disks_.current()].name;
+        name = entries[*disks_.current()].name;
       }
-      out.cylinders = r.cylinders;
-      out.sides = r.sides;
-      out.layout = std::to_string(r.usual_sectors) + " sectors of " + std::to_string(128 << (r.usual_n & 7)) + " bytes";
-      out.protection = r.protection == devices::DiskProtection::None ? "" : std::string(devices::disk_protection_name(r.protection));
-      out.filesystem = r.filesystem;
-      out.boot_sector = r.boot_sector;
-      out.label = r.label;
-      out.free_bytes = r.free_bytes;
-      for (const auto& f : r.files) {
-        std::string detail = f.kind;
-        if (f.autostart) {
-          detail += " LINE " + std::to_string(*f.autostart);
-        }
-        if (f.address) {
-          detail += " " + std::to_string(*f.address) + "," + std::to_string(f.length);
-        }
-        out.files.push_back({f.name, f.size, detail, f.system});
-      }
-      for (const auto& t : r.tracks) {
-        DiskInfo::Track track{t.cylinder, t.side, t.present, devices::unusual(r, t), {}};
-        for (const auto& sec : t.sectors) {
-          track.sectors.push_back({sec.c, sec.h, sec.r, sec.n, sec.data_bytes, sec.deleted, !sec.id_crc_ok,
-                                   !sec.data_crc_ok, !sec.has_data, sec.weak});
-        }
-        out.tracks.push_back(std::move(track));
-      }
-      report_ = std::move(out);
+      report_ = devices::disk_info_report(devices::analyse_disk(*disk), std::move(name));
     }
     return report_;
   }

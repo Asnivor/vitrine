@@ -29,6 +29,9 @@ is committed.
   - Teledisk TD0, plain and LZHUF-compressed (shared, `formats/td0/`): both of TOSEC's TD0 demos tried
     decode to full SAM disks, as recorded;
   - SBT, a bootable file put on an MGT disk as `autoExec` from track 4 sector 1, as SAMdisk does;
+  - the disk panel and `vitrine-cli disk-info` list the catalogue: SAMDOS (and MasterDOS) entries
+    with their type, length, CODE address and BASIC start line, hidden and protected flags, and free
+    space. The same reader gives the +D and DISCiPLE's G+DOS catalogue.
   - Manic Miner boots with F9 to its mode 4 title.
 - **S4, tape:** the deck on EAR, the Tape slot (TAP/TZX/CSW/WAV/PZX), its controls and the tape
   panel's status, and auto play/stop by the ZX core's loader detection. The Prince of Persia cover
@@ -59,7 +62,6 @@ is committed.
     the border's SOFF (SimCoupe), and HPEN steps at the start of the right border with the ASIC's
     line counter, not 64 T later with the raster (SimCoupe, MiSTer).
 - **Next:**
-  - the disk panel's MGT catalogue (shared with the +D);
   - the accuracy pass (S6);
   - a light pen or gun (SPEN): when one is added, the ROM's raster sync is skipped, as on the real
     machine.

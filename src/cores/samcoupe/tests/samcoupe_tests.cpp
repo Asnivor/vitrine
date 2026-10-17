@@ -257,3 +257,21 @@ TEST_CASE("SAM Coupe: an SBT file boots and runs its code", "[samcoupe]") {
   CHECK(g < 60);
   CHECK(b < 60);
 }
+
+// The disk panel: each drive's disk and its SAMDOS catalogue.
+TEST_CASE("SAM Coupe: the disk panel lists a drive's files", "[samcoupe]") {
+  auto s = boot();
+  const auto* info = s->core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  CHECK(info->disk_drives() == 2);
+  CHECK_FALSE(info->disk_report(0));
+  s->insert_media(1, std::vector<std::uint8_t>(3000, 0x76), "halt.sbt");
+  const auto report = info->disk_report(1);
+  REQUIRE(report);
+  CHECK(report->name == "halt.sbt");
+  CHECK(report->filesystem == "SAMDOS");
+  REQUIRE(report->files.size() == 1);
+  CHECK(report->files[0].name == "autoExec");
+  CHECK(report->files[0].detail == "CODE 32768,3000");
+  CHECK_FALSE(info->disk_report(0));
+}

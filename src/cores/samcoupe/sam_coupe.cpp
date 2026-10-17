@@ -17,6 +17,7 @@
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -24,7 +25,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -185,6 +185,7 @@ class SamCoupe final : public Core,
                        private OnScreenKeyboard,
                        private DriveActivity,
                        private DriveLight,
+                       private DiskInfo,
                        private TapeDeckStatus {
   friend struct Link;  // (the fetch hook)
 
@@ -576,6 +577,7 @@ protected:
     case ServiceId::OnScreenKeyboard: return static_cast<OnScreenKeyboard*>(this);
     case ServiceId::DriveActivity: return static_cast<DriveActivity*>(this);
     case ServiceId::DriveLight: return static_cast<DriveLight*>(this);
+    case ServiceId::DiskInfo: return static_cast<DiskInfo*>(this);
     case ServiceId::TapeDeck: return static_cast<TapeDeckStatus*>(this);
     default: return nullptr;
     }
@@ -1281,6 +1283,32 @@ private:
     return out;
   }
   [[nodiscard]] bool light_on() const override { return fdc_[0].busy() || fdc_[1].busy(); }
+
+  // ---- DiskInfo: what each drive's disk holds (the disk panel), its catalogue SAMDOS's ----
+
+  [[nodiscard]] int disk_drives() const override { return 2; }
+  [[nodiscard]] DiskInfo::Live disk_live(int drive) const override {
+    const auto& d = drives_[static_cast<std::size_t>(drive & 1)];
+    return {d.current_cylinder(), d.motor_on};
+  }
+  // Analysed once per disk (it reads every track twice); a disk the machine writes to keeps its first
+  // report until it goes back in.
+  [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int drive) const override {
+    const auto d = static_cast<std::size_t>(drive & 1);
+    const devices::FluxDisk* disk = drives_[d].disk.get();
+    if (disk == nullptr) {
+      return std::nullopt;
+    }
+    if (disk != report_disk_[d]) {
+      report_disk_[d] = disk;
+      std::string name;
+      if (const auto current = disks_[d].current(); current && *current < disks_[d].entries().size()) {
+        name = disks_[d].entries()[*current].name;
+      }
+      report_[d] = devices::disk_info_report(devices::analyse_disk(*disk), std::move(name));
+    }
+    return report_[d];
+  }
   [[nodiscard]] std::string light_label() const override { return "Disk"; }
 
   // ---- OnScreenKeyboard ----
@@ -1311,21 +1339,8 @@ private:
       throw std::out_of_range("the SAM Coupé has two drives and a tape");
     }
     devices::FluxDisk flux;
-    std::string lower = name;
-    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
     try {
-      if (lower.ends_with(".sbt")) {
-        flux = devices::flux_from_sbt(image);  // a bootable file, put on a disk
-      } else if (devices::is_sad(image)) {
-        flux = devices::flux_from_sad(image);
-      } else if (devices::is_sdf_size(image)) {
-        flux = devices::flux_from_sdf(image);
-      } else if (devices::is_mgt_size(image) && !devices::is_known_disk_image(image)) {
-        flux = devices::flux_from_mgt(image);  // .mgt, and TOSEC's SAM .dsk: an MGT dump
-      } else {
-        const auto mgt = devices::DiskGeometry::mgt();
-        flux = devices::load_disk_image(image, &mgt);
-      }
+      flux = devices::load_sam_disk(image, name);
     } catch (const devices::DiskFormatError& e) {
       throw std::runtime_error(e.what());
     }
@@ -1422,6 +1437,8 @@ private:
   MediaQueue<std::vector<devices::TapeBlock>> tapes_;
   std::optional<std::size_t> in_deck_;
   bool auto_tape_ = true;
+  mutable std::array<const devices::FluxDisk*, 2> report_disk_{};  // (the disk panel's reports, cached)
+  mutable std::array<std::optional<DiskInfo::Report>, 2> report_{};
   bool accelerate_ = true;
   bool flash_load_ = false;
   bool auto_boot_ = true;

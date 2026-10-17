@@ -4,8 +4,10 @@
 // SAM Coupé disk images (formats/sam): SAD (plain and gzipped) and SDF become flux disks whose
 // sectors read back as written, with SDF's CRC errors, deleted data and missing data fields kept;
 // and a TOSEC SAD (local) reads as a SAM disk. SBT files go onto an MGT disk as a bootable file.
-// Teledisk (formats/td0): each storage method, and TOSEC's SAM TD0s (local; plain and compressed).
+// Teledisk (formats/td0): each storage method, and TOSEC's SAM TD0s (local; plain and compressed). The
+// MGT directory (analysis): SAMDOS and G+DOS catalogues.
 
+#include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 #include "devices/storage/floppy/media/mfm_format.h"
@@ -335,4 +337,47 @@ TEST_CASE("SAM formats: an SBT file goes onto an MGT disk as a bootable CODE fil
   CHECK(mgt[third + (1200 - 501 - 510) - 1] == file[1199]);
   CHECK(mgt[third + 510] == 0);  // the last: no link
   CHECK(mgt[third + 511] == 0);
+}
+
+TEST_CASE("Disk analysis: an MGT disk's SAMDOS catalogue", "[floppy][sam]") {
+  std::vector<std::uint8_t> file(40000, 0x55);
+  const auto report = analyse_disk(flux_from_sbt(file));
+  CHECK(report.filesystem == "SAMDOS");
+  REQUIRE(report.files.size() == 1);
+  const auto& f = report.files[0];
+  CHECK(f.name == "autoExec");
+  CHECK(f.kind == "CODE");
+  CHECK(f.length == 40000);
+  CHECK(f.address == 32768);
+  CHECK(f.size == 79 * 512);  // (40,000 + 9) / 510, rounded up
+  CHECK(report.free_bytes == (1560 - 79) * 510);
+}
+
+TEST_CASE("Disk analysis: TOSEC's SAM disks and a +D disk list their files (local)", "[floppy][sam][local]") {
+  const auto local = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
+  const auto manic = local / "samcoupe/tosec/x/Manic Miner (1992)(Revelation Software).dsk";
+  if (std::filesystem::exists(manic)) {
+    const auto d = read_local(manic);
+    REQUIRE(is_sam_disk(d, manic.filename().string()));
+    const auto report = analyse_disk(load_sam_disk(d, manic.filename().string()));
+    CHECK(report.filesystem == "SAMDOS");
+    REQUIRE(report.files.size() == 5);
+    CHECK(report.files[4].name == "AUTOminer");
+    CHECK(report.files[4].kind == "BASIC");
+    CHECK(report.files[1].system);     // the screen: hidden
+    CHECK(report.files[1].read_only);  // and protected
+  }
+  const auto plusd = local / "mgt/plusd_disc_manager.mgt";
+  if (std::filesystem::exists(plusd)) {
+    const auto d = read_local(plusd);
+    const auto report = analyse_disk(flux_from_mgt(d));
+    CHECK(report.filesystem == "G+DOS");
+    REQUIRE_FALSE(report.files.empty());
+    CHECK(report.files[0].name == "+SYS 2a");
+    CHECK(report.files[1].kind == "BASIC");
+    CHECK(report.files[1].autostart == 9100);
+  }
+  if (!std::filesystem::exists(manic) && !std::filesystem::exists(plusd)) {
+    SKIP("no local SAM or +D disks");
+  }
 }

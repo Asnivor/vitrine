@@ -242,6 +242,139 @@ bool read_trdos(const FluxDisk& disk, DiskReport& out) {
   return true;
 }
 
+// ---- the MGT format's directory: SAMDOS and MasterDOS (the SAM Coupé), G+DOS (the +D and DISCiPLE) ----
+
+// 80 tracks a side, 10 sectors of 512; the directory is tracks 0-3 of side 0, two 256-byte entries to a
+// sector. An entry: the type (0 erased; bit 7 hidden, bit 6 protected on the SAM), the name (10), the
+// sectors used (big-endian), the first track (bit 7 the side) and sector, the sector map; G+DOS keeps a
+// Spectrum tape header at 211-219, SAMDOS the file's page, offset, length (236-241) and its start
+// line or execution address (242-244). See the SAM Coupé Technical Manual, "SAMDOS directory".
+constexpr int kMgtDataSectors = (80 * 2 - 4) * 10;
+
+bool mgt_layout(const FluxDisk& disk) {
+  const auto t0 = disk.track(0, 0);
+  if (!t0) {
+    return false;
+  }
+  WeakBitRng rng(0);
+  const auto sectors = mfm_format::decode_sectors(*t0, rng);
+  for (int r = 1; r <= 10; ++r) {
+    const auto* s = find(sectors, r);
+    if (s == nullptr || s->data.size() != 512) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// A type the format knows: G+DOS's Spectrum files 1-11, the SAM's 16-23.
+bool mgt_type(int t) { return (t >= 1 && t <= 11) || (t >= 16 && t <= 23); }
+
+const char* mgt_kind(int t) {
+  switch (t) {
+  case 1: return "BASIC";
+  case 2: return "Number array";
+  case 3: return "Character array";
+  case 4: return "CODE";
+  case 5: return "48K snapshot";
+  case 6: return "Microdrive file";
+  case 7: return "SCREEN$";
+  case 8: return "Special";
+  case 9: return "128K snapshot";
+  case 10: return "Opentype";
+  case 11: return "Execute";
+  case 16: return "BASIC";
+  case 17: return "Number array";
+  case 18: return "Character array";
+  case 19: return "CODE";
+  case 20: return "SCREEN$";
+  case 21: return "Directory";
+  case 22: return "Driver";
+  case 23: return "Driver bootstrap";
+  default: return "";
+  }
+}
+
+bool read_mgt(const FluxDisk& disk, DiskReport& out) {
+  if (!mgt_layout(disk)) {
+    return false;
+  }
+  std::vector<CatalogueEntry> files;
+  int valid = 0, invalid = 0, used = 0;
+  bool sam = false;
+  for (int track = 0; track < 4; ++track) {
+    const auto t = disk.track(track, 0);
+    if (!t) {
+      continue;
+    }
+    WeakBitRng rng(0);
+    const auto sectors = mfm_format::decode_sectors(*t, rng);
+    for (int r = 1; r <= 10; ++r) {
+      const auto* s = find(sectors, r);
+      if (s == nullptr || s->data.size() != 512) {
+        continue;
+      }
+      for (std::size_t half = 0; half < 2; ++half) {
+        const auto e = std::span<const std::uint8_t>(s->data).subspan(half * 256, 256);
+        if (e[0] == 0) {
+          continue;  // erased, or never used
+        }
+        const int type = e[0] & 0x3F;
+        const int count = (e[11] << 8) | e[12];
+        const int first_track = e[13] & 0x7F, first_sector = e[14];
+        // a printable first letter (a control code later in a name is seen: one disk's DOS is "samdos", &14)
+        const bool name_ok = e[1] >= 0x20 && e[1] < 0x7F;
+        if (!mgt_type(type) || count < 1 || count > kMgtDataSectors || first_track >= 80 || first_sector < 1 ||
+            first_sector > 10 || ((e[13] & 0x80) == 0 && first_track < 4) || !name_ok) {
+          ++invalid;
+          continue;
+        }
+        ++valid;
+        used += count;
+        sam = sam || type >= 16;
+        CatalogueEntry f;
+        f.name = printable(e.subspan(1, 10));
+        f.size = count * 512;
+        f.kind = mgt_kind(type);
+        f.system = (e[0] & 0x80) != 0 && type >= 16;
+        f.read_only = (e[0] & 0x40) != 0 && type >= 16;
+        if (type >= 16) {
+          // SAMDOS: the length in pages and the rest; CODE's address from its page (one past ROM 0's
+          // section) and offset; BASIC's start line, if it starts itself
+          f.length = e[239] * 16384 + (le16(e, 240) & 0x3FFF);
+          if (type == 19) {
+            f.address = ((e[236] & 0x1F) + 1) * 16384 + (le16(e, 237) & 0x3FFF);
+          } else if (type == 16 && e[242] != 0xFF) {
+            f.autostart = le16(e, 243);
+          }
+        } else {
+          // G+DOS: the Spectrum tape header at 211-219 (type, length, start, length of program, line)
+          f.length = le16(e, 212);
+          if (type == 4) {
+            f.address = le16(e, 214);
+          } else if (type == 1 && le16(e, 218) < 10000) {
+            f.autostart = le16(e, 218);
+          } else if (type == 5) {
+            f.length = 49152;
+          } else if (type == 7) {
+            f.length = 6912;
+            f.address = 16384;
+          }
+        }
+        files.push_back(std::move(f));
+      }
+    }
+  }
+  // a directory that mostly makes sense (a disk of another format has none, or nonsense)
+  if (valid == 0 || invalid * 4 > valid) {
+    return false;
+  }
+  out.filesystem = sam ? "SAMDOS" : "G+DOS";
+  out.files = std::move(files);
+  out.free_bytes = std::max(kMgtDataSectors - used, 0) * 510;  // 510 bytes of each sector hold the file
+  return true;
+}
+
 } // namespace
 
 bool unusual(const DiskReport& report, const TrackReport& t) {
@@ -308,7 +441,7 @@ DiskReport analyse_disk(const FluxDisk& disk) {
     }
   }
   out.protection = detect_disk_protection(disk);
-  if (!read_trdos(disk, out)) {
+  if (!read_trdos(disk, out) && !read_mgt(disk, out)) {
     for (const auto* f : {&kPlus3, &kCpcData, &kCpcSystem}) {
       DiskReport attempt;
       if (read_cpm(disk, *f, attempt)) {
@@ -318,6 +451,38 @@ DiskReport analyse_disk(const FluxDisk& disk) {
         break;
       }
     }
+  }
+  return out;
+}
+
+emu::DiskInfo::Report disk_info_report(const DiskReport& r, std::string name) {
+  emu::DiskInfo::Report out;
+  out.name = std::move(name);
+  out.cylinders = r.cylinders;
+  out.sides = r.sides;
+  out.layout = std::to_string(r.usual_sectors) + " sectors of " + std::to_string(128 << (r.usual_n & 7)) + " bytes";
+  out.protection = r.protection == DiskProtection::None ? "" : std::string(disk_protection_name(r.protection));
+  out.filesystem = r.filesystem;
+  out.boot_sector = r.boot_sector;
+  out.label = r.label;
+  out.free_bytes = r.free_bytes;
+  for (const auto& f : r.files) {
+    std::string detail = f.kind;
+    if (f.autostart) {
+      detail += " LINE " + std::to_string(*f.autostart);
+    }
+    if (f.address) {
+      detail += " " + std::to_string(*f.address) + "," + std::to_string(f.length);
+    }
+    out.files.push_back({f.name, f.size, detail, f.system});
+  }
+  for (const auto& t : r.tracks) {
+    emu::DiskInfo::Track track{t.cylinder, t.side, t.present, unusual(r, t), {}};
+    for (const auto& sec : t.sectors) {
+      track.sectors.push_back({sec.c, sec.h, sec.r, sec.n, sec.data_bytes, sec.deleted, !sec.id_crc_ok,
+                               !sec.data_crc_ok, !sec.has_data, sec.weak});
+    }
+    out.tracks.push_back(std::move(track));
   }
   return out;
 }

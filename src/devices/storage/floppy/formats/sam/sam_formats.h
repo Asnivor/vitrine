@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <span>
+#include <string_view>
 #include <vector>
 
 namespace vitrine::devices {
@@ -31,6 +32,13 @@ namespace vitrine::devices {
 // does: one CODE file, "autoExec", from track 4 sector 1 (the sector the ROM boots from), so a file
 // marked BOOT at offset &F7 boots by itself. Known by its .sbt name; at most 795,591 bytes.
 [[nodiscard]] FluxDisk flux_from_sbt(std::span<const std::uint8_t> file);
+
+// A SAM disk image of any format the SAM's drives take, by its content (and an .sbt file by its name):
+// SAD, SDF, a headerless MGT image (.mgt, or TOSEC's .dsk), SBT, else anything load_disk_image knows
+// (EDSK, TD0...), a raw image read as MGT. True from is_sam_disk when the image needs this rather than
+// load_disk_image (SAD, SDF, MGT, SBT).
+[[nodiscard]] bool is_sam_disk(std::span<const std::uint8_t> d, std::string_view name);
+[[nodiscard]] FluxDisk load_sam_disk(std::span<const std::uint8_t> d, std::string_view name);
 
 // A gzip file's contents (one member, any size), or empty if it isn't gzip or doesn't inflate.
 [[nodiscard]] std::vector<std::uint8_t> gunzip(std::span<const std::uint8_t> d);
