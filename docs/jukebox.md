@@ -1,0 +1,364 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# The jukebox: an AY player, and music ripped from tapes and disks
+
+**Status:** design 2026-10-16; the first parts built 2026-10-17. Requested by the user:
+- an AY player that loads `.ay` files and plays them;
+- one that also finds AY music in tapes and disks by heuristics;
+- built as a top-level "jukebox" that handles AY, possibly beeper music, and later the music formats
+  of the machines Vitrine adds;
+- and ripped music must export as `.ay` files.
+
+**Built (2026-10-17):**
+- **The `aymusic` core** (`src/cores/aymusic/`, §2-3): the `.ay` reader and writer (`ay_file.*`), and
+  the player machine.
+  - It runs the Spectrum and CPC buses, found from the ports, with the beeper and a level meter for
+    video.
+  - Songs are the media slot's positions; the Next/Previous Track buttons move between them.
+  - Its "AY registers" memory domain shows the chip's registers at each frame's end.
+  - Every file in Project AY's archive (1,175 of them: 961 Spectrum, 214 CPC) parses and plays.
+    Only 3 are silent at 5 s (the hidden test `[.aymusic-archive]`, with the archive in
+    `tests/data/local/ay`).
+- **The `jukebox` component** (`src/jukebox/`, §2, §4):
+  - `Track` and `tracks_in` (the songs of a file);
+  - `Player` (the length, the fade-out and the end on silence, applied to a copy of the core's
+    sound);
+  - `render`.
+- **Method B ripping** (`src/jukebox/rip/`, §5.2):
+  - `AyRipper` follows calls and interrupts as a shadow stack (`ExecHooks::set_step_hook`) and sees
+    the AY writes (`set_port_write_hook`).
+  - It takes a tune once the interrupt has played it for 3 s, with the memory as the frame it began
+    started. On a 128, the bank the music played from goes at &C000.
+  - `verify` plays each routine on the path back as an `.ay` and keeps the one that reproduces the
+    game's registers.
+  - The `.ay` it writes starts with an INIT that sets the AY's registers as they were.
+  - `rip_media` loads the media on the right model and starts it (the 128 or +3 menu, LOAD "",
+    TR-DOS's RUN). If nothing plays for 6 s, it tries Space, Return, 1 and 0 in turn.
+- **The CLI:**
+  - `vitrine-cli jukebox list <file|folder>`
+  - `vitrine-cli jukebox render <file> [--track N] [--seconds S] --dump out.wav|.flac`
+  - `vitrine-cli jukebox rip <tape|disk|snapshot> [out.ay] [--sync machine=M] [--frames N] [--tunes N]`
+- **First result:** *Final Fight* (U.S. Gold, 128K) from its tape. The tune is found at frame 7,266
+  (player &F000, called from the IM 2 handler at &7070, music in bank 4). The `.ay` reproduces 100%
+  of 500 frames of the game's AY registers, and it plays in any `.ay` player.
+
+**Not yet:**
+- the GUI screen and launcher card;
+- gapless play and the library;
+- Method A (player signatures) and Method C (savestate tracks for beeper and multi-bank music);
+- loop detection;
+- several tunes per game (the ripper finds them, but the CLI stops at `--tunes`, default 1);
+- rip while playing.
+
+## 1. What the user gets
+
+The launcher gains a **Jukebox** card beside the systems. It opens a player window drawn in the same
+RmlUi shell, with these parts:
+- **A library:** `.ay` files, folders of them, and tracks ripped by Vitrine. They can be grouped by
+  file, by game, or by author.
+- **A transport:** play, pause, previous and next, and a seek bar (by frames, see §4.3).
+- **A visualiser:** the three AY channels' levels, with the tone, noise and envelope shown per
+  channel. Nice to have, but it costs little (§4.4).
+- **Track facts:** the title, author and comment from the `.ay` file, the length, and the loop.
+- **Export to audio:** WAV or FLAC through the A/V dump that longplays already use. Vitrine's
+  product is audio fidelity, so a clean render of a game's music is a natural addition.
+- **Rip music from…:** a tape, a disk or a snapshot (§5). It produces new library tracks, and
+  **exports them as `.ay` files** (the user, 2026-10-16: ripped music must be exportable as `.ay`).
+  An export is a standard ZXAYEMUL file, with the game's name as the misc text, a track per tune, and
+  the length found by loop detection. It plays in other `.ay` players (aylet, AYEmul, ZXTune), and
+  Vitrine's `.ay` writer is tested by reading its output back through our own parser and against
+  aylet's loader rules. Tracks that only Method C can hold (§5.3) can't become `.ay`; the export says
+  which, and why (beeper engine, paged 128K music).
+
+Everything is reachable headlessly first (CLAUDE.md: every GUI feature through the host):
+- `vitrine-cli jukebox list <file.ay>`
+- `vitrine-cli jukebox render <file.ay> --track N --seconds S out.wav`
+- `vitrine-cli jukebox rip <tape|disk|snapshot> [--out dir]`
+- the same through Lua (`jukebox.*`) and the remote protocol.
+
+## 2. Where it lives: a player is a core
+
+The cheapest route that keeps every existing facility is this: **a music format is played by a
+core.** An `.ay` file is Z80 code plus a sound chip, so playing it means running a small machine. That
+machine is exactly what an `emu::Core` already is:
+- it produces audio frames;
+- it has deterministic state (so seeking is a savestate, and a rewind buffer comes free);
+- `host::Session` already pipes its audio to the speakers, the A/V dumper and automation.
+
+- **`src/cores/aymusic/`**, a core called "AY music" (`aymusic`). It is a tiny Z80 machine with an
+  AY, a beeper and 64K of flat RAM, after the ZXAYEMUL rules (§3). Its media slot takes `.ay` files.
+  Its video is the visualiser, drawn by the core into its frame, so it shows in any build, the CLI
+  capture included. A sync setting picks the clock (the Spectrum's 3.5 MHz or 1.77345 MHz AY; the
+  CPC's 4 MHz or 1 MHz AY), and port autodetection picks the bus, as aylet does (§3.3).
+- **`src/jukebox/`**, a new top-level component (`vitrine::jukebox`, target `vitrine_jukebox`). It has
+  no UI and sits beside `host`. It holds:
+  - **the library:** scanning folders, the metadata index and the playlists. It lives in the config's
+    `jukebox/` and a cache file beside the artwork cache.
+  - **the track model:** a `Track` is a source, an entry (a sub-song) and metadata. It is played by
+    opening a `host::Session` on the right core.
+  - **the rippers (§5):** they take any machine core's media, run it, and produce tracks.
+  - **the format registry:** extension and sniffing → which core plays it. New machines register
+    their own formats (a CPC `.ay`, a future `.ym`/`.psg` register dump, `.vgm` for a console core,
+    SID for a C64 core).
+
+The frontend gets a **Jukebox screen**. It is a front end to `jukebox::Player`, which wraps a
+`Session` and adds track changes, a fade-out, silence detection and gapless queueing. **No player
+logic goes in the frontend.**
+
+**Why not one bespoke "music engine" outside the core contract?** It would duplicate audio output, the
+dumper, states, Lua and the remote protocol. A core costs a factory, a schema and a `run_frame`.
+Ripped tracks that need the real machine (§5.3) are played by the machine's own core in the same
+way, so the jukebox has one code path for both.
+
+## 3. The `.ay` format (ZXAYEMUL)
+
+### 3.1 Origin and references
+
+Patrik Rak designed the format for DeliAY (DeliTracker on the Amiga). James McKay brought it to the
+PC (AYPlay, and the AYMakeR/AYSplitR tools). It is the format of Project AY, World of Spectrum's
+archive of Spectrum and CPC music: about 7,000 files. The full specification is in the AYMakeR zip on
+World of Spectrum. The references used here:
+- **aylet 0.5** by Russell Marks and Ian Collier (GPL-2.0-or-later; compatible: read as reference,
+  and port only with the licence's notice kept). Its loader and the player stub are summarised below.
+- The AYMakeR documentation, for the parts aylet leaves out (the `I` register; player versions).
+  It still has to be fetched and read before building, and the points below marked "check" depend on it.
+
+### 3.2 The layout
+
+All words are **big-endian**. "Pointers" are signed 16-bit offsets from the pointer's own position.
+
+| Offset | Field |
+|---|---|
+| 0 | `ZXAY` (file ID) |
+| 4 | `EMUL` (type; `AMAD` is a rarer FXM-like type that aylet doesn't play: out of scope) |
+| 8 | file version |
+| 9 | player version: 0 unknown, 1 and 2 (2: the first 256 bytes are filled with RET), 3 (full Z80 and the beeper) |
+| 10 | pointer to a special player (unused: always 0) |
+| 12 | pointer to the author (ASCIIZ) |
+| 14 | pointer to the misc text (ASCIIZ) |
+| 16 | the number of songs − 1 |
+| 17 | the first song to play |
+| 18 | pointer to the song table: per song, a pointer to its name and a pointer to its data |
+
+Song data:
+
+| Offset | Field |
+|---|---|
+| 0–3 | the channel map: which of A/B/C/noise the Amiga's four channels take (ignored on a PC) |
+| 4 | the length in frames (0: unknown) |
+| 6 | the fade length in frames |
+| 8 | HiReg and LoReg: every register pair starts as Hi:Lo (AF, BC, DE, HL and the shadow set; IX = IY = HL) |
+| 10 | pointer to the points: stack, INIT, INTERRUPT (words) |
+| 12 | pointer to the blocks: address, length, offset (an offset is a pointer), ending at address 0 |
+
+### 3.3 The player procedure (from aylet)
+
+1. **Memory.** &0000–&00FF are filled with &C9 (RET), &0100–&3FFF with &FF, and &4000–&FFFF with 0.
+   &0038 is &FB (EI).
+2. **The stub at &0000.**
+   - With no INTERRUPT: `DI; CALL init; loop: IM 2; EI; HALT; JR loop`.
+   - With an INTERRUPT: `DI; CALL init; loop: IM 1; EI; HALT; CALL interrupt; JR loop`.
+   - A zero INIT means the first block's address.
+3. **Blocks.** Each block is copied to its address, with the length trimmed to the file and to 64K.
+4. **Registers** as in §3.2. `I` is 0 in aylet, but the AYMakeR spec gives **I = 3** (check). With
+   I = 3, IM 2 vectors through &03FF/&0400 (&FF &FF) to &FFFF. SP is the stack point and PC is 0.
+5. **Interrupts** come at 50 Hz: 69,888 T-states on the Spectrum. On the CPC it's 4 MHz / 50.
+6. **Ports.**
+   - **Spectrum:** an exact match on &FFFD (select) and &BFFD (write). With a low byte of &FD, the
+     high bits are masked (&C0 select, &80 write), for loose conversions.
+   - **Beeper:** port &FE, bit 4.
+   - **CPC:** port &F4 latches the data, and &F6 writes it (bits 7–6 = 10) or selects (11). The first
+     &F4 output switches to the CPC's clock and frame. A Spectrum port seen first rules the CPC out.
+   - Every IN reads &FF.
+
+Our Z80 is cycle-exact and our AY is the one the Spectrum core uses, so a `.ay` track sounds as the
+Spectrum core does. That is better than aylet, whose AY and beeper are approximate.
+
+### 3.4 What the core needs that the Spectrum core doesn't
+
+- **No contention and no ULA:** this is a flat 64K machine.
+- **The visualiser** as video: the registers sampled per frame. Envelope and noise use are read from
+  the mixer register.
+- **The track as a sync setting** (`track`). A track change rebuilds the machine, as any sync change
+  does, so states and movies stay well defined.
+- **The length and fade** come from the file. When the file gives 0, silence detection takes over
+  (aylet: N seconds of no AY change and a flat beeper).
+
+## 4. The jukebox player
+
+### 4.1 Gapless and fades
+
+Each track runs in its own `Session`. Pre-rolling the next session a second early, and cross-fading
+or butting them together in the host's audio path, gives gapless play. The fade-out at the track's
+length is applied in the jukebox's mixer, never in the core. The core's output stays the exact
+emulation, so a render is reproducible.
+
+### 4.2 Loop and length detection
+
+Many tracks loop forever. Two heuristics, both cheap with a deterministic core:
+- **Register stream:** hash the 14 AY registers each frame. A repeat of a window of N frames (with
+  N ≥ 2 s) that recurs marks the loop. The length is then intro + one loop, plus the fade.
+- **Memory:** the player's song-position bytes repeat. This is used only when the register test is
+  ambiguous (arpeggio-heavy tunes).
+
+### 4.3 Seeking
+
+Seeking is a savestate every few seconds, kept as the track plays (the rewind buffer already does
+this), then a run-forward to the target frame. This is instant in practice: the AY core runs at
+hundreds of times real time.
+
+### 4.4 The visualiser
+
+The core draws it into its own frame, so it is in captures and video dumps:
+- per channel, the tone period as a note name, the volume bar, and the noise and envelope flags;
+- the envelope's shape.
+
+A scope view per channel needs the chip's per-channel output. That is a small addition to
+`Ay3891x`: a tap, debug only, that never changes the mix.
+
+## 5. Ripping music from tapes and disks
+
+**The aim:** given a game's tape, disk or snapshot, produce its tunes as jukebox tracks, and as
+`.ay` files where the format can hold them. Two independent methods; the second covers what the
+first can't.
+
+### 5.1 Method A: recognise the music player's code (static)
+
+Most Spectrum music in games and demos is a tracker module (Sound Tracker, ProTracker 2/3, ASC Sound
+Master, SQ-Tracker, Pro Sound Creator, Fast Tracker, Global Tracker...) **compiled together with its
+replay routine**. The replay routines are standard and recognisable by their code.
+- **ZXTune** (LGPL-3.0, compatible) has detectors for these "compiled" forms. See
+  `src/formats/chiptune/aym/*_compiled.cpp`, e.g. `protracker3_compiled.cpp` and
+  `soundtracker_compiled.cpp`. It also reads the containers (TRD, SCL, Hobeta, snapshots, raw dumps).
+  It is the reference for the signatures: its byte patterns with wildcards, and the offsets of the
+  module inside the player.
+- **What a hit gives:** the player's base address and its INIT and PLAY entry points, which are fixed
+  offsets in each player. With the load address of the block it was found in, that is an `.ay` file
+  directly: one block (the player and module), INIT, INTERRUPT = PLAY, and the stack somewhere free.
+  This is what AYMakeR users did by hand.
+- **Sources to scan:**
+  - every **tape** block (we parse TZX/TAP/PZX already, and the tape panel lists the blocks);
+  - every file on a **disk** (the +3 catalogue, TR-DOS, MGT; the disk panel lists them);
+  - **snapshots;**
+  - and, best of all, **memory after loading** (§5.2), which also finds compressed or relocated
+    music.
+- **Limits:**
+  - It only knows the players it has signatures for.
+  - Bespoke in-house engines (Ultimate, Rob Hubbard's Spectrum ports, most 48K games' beeper
+    routines) are invisible to it.
+
+### 5.2 Method B: watch the machine play (dynamic)
+
+This is general, and it is our strength: we have a deterministic machine with instrumentation hooks
+(the exec hook the FDC suite harness uses, and the debugger's).
+1. **Load and run** the media in the real core, headless and unthrottled. Fast tape loading or
+   Accelerate loaders apply, and auto-type gets past the menus as tape-to-disk does
+   (`capture_tape_disk_loading`).
+2. **Watch the AY writes**: port &FFFD/&BFFD on the 128, the CPC's &F4/&F6, and their timing. Also
+   record **the call stack at each write**. The exec hook tracks CALL/RET and the interrupt entry,
+   so the writer is known: "inside the IM 2 handler at &FE00, in a routine at &C006 called from it".
+3. **Classify:**
+   - **Interrupt-driven music:** most AY music. Writes cluster once per frame, from a routine called
+     from the interrupt handler. That routine is PLAY.
+   - **Its INIT:** the last call before the writes began, to code that cleared the AY (registers 7
+     and 8–10 written to "off") and set the module pointers. Often it is the same entry with a flag,
+     as in PT3's INIT = base, PLAY = base+5.
+   - **CPU-bound music:** beeper engines, and AY-plus-beeper "digi" routines. The writes come from
+     the main program in a busy loop with interrupts off. These can't be separated from the game
+     reliably; Method C covers them.
+4. **Capture.** When PLAY is identified and the AY has been playing for a few seconds, the memory is
+   snapshot.
+   - **48K:** the 64K map at that moment becomes the `.ay` blocks (trimmed to what PLAY touched, by
+     a read/write coverage map from the exec hook, so files stay small).
+     - INTERRUPT = PLAY.
+     - INIT = a RET, because the module is mid-song: to start the song from its beginning, INIT is
+       the INIT found in step 3 and the memory is the snapshot taken *before* INIT ran.
+     - The stack is a free area that PLAY's coverage never touched.
+   - **128K:** if PLAY never pages (the coverage map shows it stayed in one bank set), the 64K seen
+     through the current paging is an ordinary `.ay`. If it pages, `.ay` can't hold it, and the track
+     is kept as Method C.
+5. **More than one tune.** Keep running, and watch for INIT being called again with different
+   registers (A, or a module pointer). Each call is a new track. For a game whose tunes follow its
+   levels, an automated run won't reach them; the user can **rip while playing** (§5.4).
+
+### 5.3 Method C: the machine itself as the player
+
+Some music can't become an `.ay`:
+- the beeper engines;
+- 128K music that pages;
+- music that depends on the ULA's timing;
+- CPC music that uses the CRTC's interrupts.
+
+For these, a track is **a savestate of the real machine plus its core and sync settings**. Played
+back, it runs that core with video hidden. Input is held at "no keys", or a recorded input log if
+the tune needs a key to start. This always works, and it is still exact: the same core, the same
+determinism. It is not portable to other players, so these tracks stay in Vitrine's library as a
+small Vitrine-specific file. A Vitrine extension, never anything that looks like `.ay`.
+
+**Beeper music** is handled by Method C, and also by `.ay` player version 3 when the engine is a
+self-contained loop. In that case INIT is the loop's entry, captured with its registers set by a tiny
+stub in the `.ay` (LD the registers, JP entry); INTERRUPT is 0.
+
+### 5.4 Ripping while playing
+
+A **Rip music** action in the running machine's core menu (Decision 10: machine-specific things live
+there). It arms Method B on the live session. When the next tune starts, it is captured and offered
+to the library ("Rip 2 tunes: title, in-game"). This is the counterpart of the tape-to-disk tool's
+"Capture as it loads", and it reaches every tune, however deep in the game.
+
+### 5.5 Telling music from sound effects
+
+Sound effects also write the AY from the interrupt. Three things separate them from music:
+- **Duration:** effects are short bursts.
+- **Periodicity:** music has a steady row rate, with register changes every 2–6 frames, aligned.
+- **The routine:** effects usually have their own routine, or a different entry in the same player
+  (e.g. PT3 has no effects, and a game using an AFX-style effects player calls it separately).
+
+A track is only offered after N seconds of continuous periodic activity.
+
+## 6. Licensing
+
+- **aylet** (GPL-2.0-or-later): the `.ay` loading rules and stub. Re-implemented after reading. If any
+  code is ported, it keeps its notice, a `Derived from:` line and a THIRD-PARTY-NOTICES row.
+- **ZXTune** (LGPL-3.0): the player signatures. Porting its detector tables means its notice, a
+  `Derived from:` line and THIRD-PARTY-NOTICES. LGPL-3.0 code may be used in a GPL-3.0 program.
+- **The AYMakeR documentation:** a specification, used as one.
+- **No tracker replay code is needed**: Method A uses the game's own player, run by our Z80.
+  - A native PT3 player (to play `.pt3` files on their own) would need a replay routine.
+  - Vortex Tracker's and Ay_Emu's code are Sergey Bulba's, and their licences need checking.
+  - ZXTune has its own LGPL replays.
+  - This is out of scope for the first version.
+- **Test media:** Project AY's archive and TOSEC games. Like other media, they stay local and are
+  never committed (`tests/data/local/`).
+
+## 7. A plan in steps
+
+1. **`aymusic` core.**
+   - `.ay` parsing and the player procedure, the Spectrum and CPC buses, the beeper, the visualiser,
+     length and fade, and silence detection.
+   - Tests: parse edge cases (bad pointers, trimmed blocks), a determinism test, and golden audio
+     hashes for a few Project AY files (local).
+   - CLI `jukebox render`.
+2. **`jukebox` component and screen.**
+   - The library, the player with fades and gapless play, the launcher card, the screen, and export
+     to WAV/FLAC.
+3. **Method B on the Spectrum core:** the AY write tracer with call stacks, PLAY/INIT detection,
+   coverage maps, and the `.ay` writer and export (CLI `jukebox rip --out`). Then rip while playing.
+4. **Method C** tracks (savestate + core), for beeper and paged music.
+5. **Method A** signatures from ZXTune for the common players, scanning tape blocks and disk files
+   without running the game.
+6. **Later machines:** CPC `.ay` (the core already handles the bus), and register-dump formats
+   (`.ym`, `.psg`, `.vtx`) as a "register log" core. Other systems register their own formats.
+
+## 8. Open questions for the user
+
+- **Where Jukebox lives in the UI:** a launcher card (as written) or a top-level menu item in a
+  running machine as well.
+- **Where exported `.ay` files go by default:** beside the game, or in a jukebox folder under
+  `userdata/` (exporting itself is settled: ripped tracks export as `.ay`).
+- **Whether a native PT3/STC player** (playing loose modules, not just game rips) is wanted soon.
+
+## Sources
+
+- [Project AY: technical notes](https://worldofspectrum.net/projectay/tech.htm) (World of Spectrum)
+- aylet 0.5 source, [main.c](https://sources.debian.org/src/aylet/0.5-2/main.c) (GPL-2.0-or-later)
+- [ZXTune](https://github.com/vitamin-caig/zxtune) (LGPL-3.0): `src/formats/chiptune/aym/`

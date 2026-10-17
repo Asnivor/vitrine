@@ -27,6 +27,8 @@ add_executable(vitrine_tests
   unit/host/av_dump_tests.cpp
   unit/host/config_tests.cpp
   unit/host/core_settings_tests.cpp
+  unit/jukebox/player_tests.cpp
+  unit/jukebox/ripper_tests.cpp
   unit/host/firmware_tests.cpp
   unit/host/input_tests.cpp
   unit/host/media_files_tests.cpp
@@ -39,6 +41,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/multiload_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/rzx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/scorpion_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/aymusic/tests/aymusic_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/snapshot_to_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/tape_to_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/ear_feedback_tests.cpp
@@ -52,7 +55,7 @@ add_executable(vitrine_tests
 find_package(nlohmann_json CONFIG REQUIRED)
 target_compile_definitions(vitrine_tests PRIVATE VITRINE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 find_package(miniz CONFIG REQUIRED)
-target_link_libraries(vitrine_tests PRIVATE miniz::miniz vitrine::devices vitrine::automation vitrine::cores nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
+target_link_libraries(vitrine_tests PRIVATE miniz::miniz vitrine::devices vitrine::automation vitrine::cores vitrine::jukebox nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
 vitrine_target_defaults(vitrine_tests)
 
 catch_discover_tests(vitrine_tests)

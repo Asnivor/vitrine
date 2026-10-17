@@ -821,9 +821,18 @@ private:
     exec_hook_ = std::move(hook);
     hook_cpu();
   }
-  // The CPU has one callback before each instruction; the trace and the exec hook share it.
+  bool set_step_hook(std::function<void(const Step&)> hook) override {
+    step_hook_ = std::move(hook);
+    hook_cpu();
+    return true;
+  }
+  bool set_port_write_hook(std::function<void(std::uint64_t, std::uint8_t)> hook) override {
+    machine_->port_write_hook = std::move(hook);
+    return true;
+  }
+  // The CPU has one callback before each instruction; the trace and the hooks share it.
   void hook_cpu() {
-    if (!trace_sink_ && !exec_hook_) {
+    if (!trace_sink_ && !exec_hook_ && !step_hook_) {
       machine_->cpu().TraceCallback = nullptr;
       return;
     }
@@ -832,6 +841,7 @@ private:
         if (trace_sink_) {
           trace_sink_({event, {}});
         }
+        interrupt_taken_ = true;
         return;
       }
       const auto& cpu = machine_->cpu();
@@ -842,6 +852,10 @@ private:
       if (exec_hook_) {
         exec_hook_(pc);
       }
+      if (step_hook_) {
+        step_hook_({pc, cpu.reg16(zx::Cpu::SPl, zx::Cpu::SPh), interrupt_taken_});
+      }
+      interrupt_taken_ = false;
     };
   }
   // The CPU's view of memory, without side effects (contention, floating bus).
@@ -1290,6 +1304,8 @@ private:
   std::unique_ptr<zx::SpectrumBase> machine_;
   std::function<void(const TraceLine&)> trace_sink_;
   std::function<void(std::uint64_t)> exec_hook_;
+  std::function<void(const Step&)> step_hook_;
+  bool interrupt_taken_ = false;
   zx::SpectrumBase::Controls controls_;
   FrameCounters counters_;
   int clock_ = 0;

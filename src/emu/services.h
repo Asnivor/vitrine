@@ -153,6 +153,20 @@ public:
   // While set, called with the address of each instruction before it runs. An empty function
   // removes it. Not part of the state; the hook must not change the machine.
   virtual void set_exec_hook(std::function<void(std::uint64_t address)> hook) = 0;
+
+  // For tools that follow the program, such as the jukebox's music ripper: before each instruction,
+  // its address and the stack pointer, and whether an interrupt has just been taken (this is the
+  // handler's first instruction); and each write to an I/O port. Not part of the state; the hooks
+  // must not change the machine. False if the core has no such hook. An empty function removes it.
+  struct Step {
+    std::uint64_t pc = 0;
+    std::uint64_t sp = 0;
+    bool interrupt = false;
+  };
+  virtual bool set_step_hook(std::function<void(const Step&)> /*hook*/) { return false; }
+  virtual bool set_port_write_hook(std::function<void(std::uint64_t port, std::uint8_t value)> /*hook*/) {
+    return false;
+  }
 };
 
 // ---- Drive activity (drive sounds) ------------------------------------------------------------

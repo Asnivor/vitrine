@@ -20,6 +20,10 @@
 #include "host/avdump/av_dump.h"
 #include "host/artwork/artwork_service.h"
 #include "host/core_settings.h"
+#include "cores/aymusic/ay_file.h"
+#include "jukebox/player.h"
+#include "jukebox/rip/rip.h"
+#include "jukebox/track.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input_generator.h"
 #include "host/movie/movie.h"
@@ -67,6 +71,14 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli verify-determinism --core <id> [options]
   vitrine-cli serve --core <id> [options]      remote control; frames run only on request
   vitrine-cli play <movie.vtm> [options]        play a movie to its end (with --dump: render it)
+  vitrine-cli jukebox list <file|folder>...     the tracks in music files (.ay)
+  vitrine-cli jukebox render <file> [--track N] [--seconds S] --dump out.wav
+                                               play a music file's tracks (or one) into a WAV, or
+                                               FLAC etc. through ffmpeg, each to its length and fade
+  vitrine-cli jukebox rip <tape|disk|snapshot> [out.ay] [--sync machine=M] [--frames N] [--tunes N]
+                                               load it on a Spectrum, watch the AY music its interrupt
+                                               plays, check each tune played back, and write them as
+                                               an .ay
   vitrine-cli firmware [--core <id>]           list each core's firmware and where it resolves
   vitrine-cli artwork <file> [--artwork-dir D]  look a tape or disk up at Spectrum Computing (ZXInfo) by its
                                                MD5 and fetch its box art and media scans (default
@@ -158,6 +170,10 @@ struct Args {
   std::string loading_screen;         // snapshot-to-disk --screen
   int ml_tape_block = 0;        // snapshot-to-disk --tape-block
   bool ml_35 = false;           // snapshot-to-disk --drive 3.5
+  std::vector<std::string> positional;  // jukebox: the action and its files
+  int track = 0;                        // jukebox render --track (1-based; 0: every track)
+  std::uint64_t seconds = 0;            // jukebox render --seconds (0: the track's own length)
+  std::uint64_t tunes = 1;              // jukebox rip --tunes (0: as many as play in --frames)
 };
 
 std::uint64_t parse_u64(std::string_view option, std::string_view text) {
@@ -245,6 +261,14 @@ Args parse_args(int argc, char** argv) {
       args.audio_args = value();
     } else if (opt == "--artwork-dir") {
       args.artwork_dir = value();
+    } else if (opt == "--track") {
+      args.track = static_cast<int>(parse_u64(opt, value()));
+    } else if (opt == "--seconds") {
+      args.seconds = parse_u64(opt, value());
+    } else if (opt == "--tunes") {
+      args.tunes = parse_u64(opt, value());
+    } else if (args.command == "jukebox" && !opt.starts_with("--")) {
+      args.positional.emplace_back(opt);
     } else if ((args.command == "tape-to-disk" || args.command == "snapshot-to-disk" || args.command == "tape-screen") &&
                !args.movie.empty() && args.output.empty() && !opt.starts_with("--")) {
       args.output = opt;
@@ -948,6 +972,145 @@ int cmd_play(const Args& args) {
   return kExitOk;
 }
 
+// The jukebox (docs/jukebox.md): `list` prints the tracks in music files (or folders of them);
+// `render` plays a file's tracks into --dump (WAV, or FLAC etc. through ffmpeg), each to its length
+// and fade or until it falls silent.
+int cmd_jukebox(const Args& args) {
+  if (args.positional.size() < 2 ||
+      (args.positional[0] != "list" && args.positional[0] != "render" && args.positional[0] != "rip")) {
+    throw UsageError{"jukebox list <file|folder>..., jukebox render <file> [--track N] [--seconds S] --dump out.wav, "
+                     "or jukebox rip <tape|disk|snapshot> [out.ay] [--sync machine=M] [--frames N] [--tunes N]"};
+  }
+  const auto& action = args.positional[0];
+  auto path_of = [](const std::string& s) { return std::filesystem::path(std::u8string(s.begin(), s.end())); };
+  if (action == "rip") {
+    auto fw = make_firmware(args);
+    jukebox::RipOptions options;
+    options.session = session_options(*cores::find_core("zxspectrum"), fw);
+    for (const auto& a : args.sync) {
+      if (a.starts_with("machine=")) {
+        options.machine = a.substr(8);
+      }
+    }
+    if (args.frames_given) {
+      options.max_frames = static_cast<std::uint32_t>(args.frames);
+    }
+    options.stop_after = static_cast<std::size_t>(args.tunes);
+    options.progress = [](const std::string& m) { std::fprintf(stderr, "%s\n", m.c_str()); };
+    const auto media = path_of(args.positional[1]);
+    const auto result = jukebox::rip_media(media, options);
+    std::printf("%s on the %s: %llu frames, %zu tune(s)\n", media.filename().string().c_str(), result.machine.c_str(),
+                static_cast<unsigned long long>(result.frames), result.tunes.size());
+    std::vector<jukebox::RippedTune> exportable;
+    for (std::size_t i = 0; i < result.tunes.size(); ++i) {
+      const auto& t = result.tunes[i];
+      std::printf("  %zu. from frame %llu: PLAY &%04X (path", i + 1, static_cast<unsigned long long>(t.first_frame), t.play);
+      for (const auto p : t.path) {
+        std::printf(" &%04X", p);
+      }
+      if (t.bank >= 0) {
+        std::printf("), bank %d at &C000", t.bank);
+      } else {
+        std::printf(")");
+      }
+      std::printf(", stack &%04X, %.0f%% of %zu frames reproduced%s%s\n", t.stack, t.match * 100, t.registers.size(),
+                  t.pages_memory ? ", its music is in more than one 128K bank (not an .ay)" : "", t.calls_rom ? ", calls the ROM" : "");
+      if (!t.pages_memory) {
+        exportable.push_back(t);
+      }
+    }
+    if (args.positional.size() >= 3 && !exportable.empty()) {
+      const auto out = path_of(args.positional[2]);
+      std::string error;
+      const auto bytes = cores::ay::write(jukebox::to_file(exportable, media.stem().string()), &error);
+      if (!bytes) {
+        throw std::runtime_error(error);
+      }
+      std::ofstream o(out, std::ios::binary);
+      o.write(reinterpret_cast<const char*>(bytes->data()), static_cast<std::streamsize>(bytes->size()));
+      if (!o) {
+        throw std::runtime_error("could not write " + out.string());
+      }
+      std::printf("wrote %s (%zu bytes)\n", out.string().c_str(), bytes->size());
+    }
+    return exportable.empty() ? kExitCheckFailed : kExitOk;
+  }
+  if (action == "list") {
+    int failures = 0;
+    for (std::size_t i = 1; i < args.positional.size(); ++i) {
+      std::vector<std::filesystem::path> files;
+      const auto root = path_of(args.positional[i]);
+      if (std::filesystem::is_directory(root)) {
+        for (const auto& e : std::filesystem::recursive_directory_iterator(root)) {
+          if (e.is_regular_file() && jukebox::is_music_file(e.path())) {
+            files.push_back(e.path());
+          }
+        }
+        std::sort(files.begin(), files.end());
+      } else {
+        files.push_back(root);
+      }
+      for (const auto& f : files) {
+        std::string error;
+        const auto tracks = jukebox::tracks_in(f, &error);
+        if (!tracks) {
+          std::printf("%s\n", error.c_str());
+          ++failures;
+          continue;
+        }
+        const auto& first = tracks->front();
+        std::printf("%s  (%s%s%s)\n", f.filename().string().c_str(), first.author.c_str(),
+                    first.misc.empty() ? "" : "; ", first.misc.c_str());
+        for (const auto& t : *tracks) {
+          std::printf("  %2d. %-40s %s\n", t.song + 1, t.title.c_str(),
+                      t.length_frames ? (std::to_string(t.length_frames / 50 / 60) + ":" +
+                                         (t.length_frames / 50 % 60 < 10 ? "0" : "") + std::to_string(t.length_frames / 50 % 60))
+                                            .c_str()
+                                      : "-");
+        }
+      }
+    }
+    return failures == 0 ? kExitOk : kExitCheckFailed;
+  }
+  if (args.dump.empty()) {
+    throw UsageError{"jukebox render needs --dump <out.wav|out.flac|...>"};
+  }
+  const auto file = path_of(args.positional[1]);
+  const auto bytes = host::read_file(file);
+  std::vector<std::uint8_t> data(reinterpret_cast<const std::uint8_t*>(bytes.data()),
+                                 reinterpret_cast<const std::uint8_t*>(bytes.data()) + bytes.size());
+  std::string error;
+  const auto tracks = jukebox::tracks_in(file, data, &error);
+  if (!tracks) {
+    throw std::runtime_error(error);
+  }
+  if (args.track < 0 || args.track > static_cast<int>(tracks->size())) {
+    throw UsageError{"--track: " + file.filename().string() + " has " + std::to_string(tracks->size()) + " tracks"};
+  }
+  auto dumper = make_dumper(args);
+  jukebox::PlayerOptions options;
+  std::uint64_t total = 0;
+  for (const auto& t : *tracks) {
+    if (args.track != 0 && t.song + 1 != args.track) {
+      continue;
+    }
+    auto track = t;
+    if (args.seconds != 0) {
+      track.length_frames = static_cast<std::uint32_t>(args.seconds * 50);
+      track.fade_frames = track.fade_frames != 0 ? track.fade_frames : 50 * 5;
+    }
+    jukebox::Player player(track, data, options);
+    while (player.step()) {
+      dumper->add(player.video(), emu::AudioView{player.audio()}, player.fps());
+    }
+    total += player.frame();
+    std::printf("%2d. %-40s %u frames%s\n", t.song + 1, t.title.c_str(), player.frame(),
+                player.ended_on_silence() ? " (ended on silence)" : "");
+  }
+  finish_dump(dumper.get(), args);
+  return total > 0 ? kExitOk : kExitCheckFailed;
+}
+
 int cmd_verify_determinism(const Args& args) {
   const auto& factory = require_core(args);
   if (!args.settings.empty()) {
@@ -1012,6 +1175,9 @@ int main(int argc, char** argv) {
     }
     if (args.command == "tape-to-disk") {
       return cmd_tape_to_disk(args);
+    }
+    if (args.command == "jukebox") {
+      return cmd_jukebox(args);
     }
     if (args.command == "tape-screen") {
       return cmd_tape_screen(args);

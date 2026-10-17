@@ -141,6 +141,8 @@ public:
   // ---- ports ----
   [[nodiscard]] virtual std::uint8_t read_port(std::uint16_t port) = 0;
   virtual void write_port(std::uint16_t port, std::uint8_t value) = 0;
+  // Told of every OUT before it happens (ExecHooks::set_port_write_hook); not part of the state.
+  std::function<void(std::uint64_t, std::uint8_t)> port_write_hook;
 
   // ---- media ----
   void insert_tape(std::vector<devices::TapeBlock> blocks) { tape_->load(std::move(blocks)); }
@@ -355,6 +357,9 @@ inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) {
   return m->read_port(a);
 }
 inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) {
+  if (m->port_write_hook) [[unlikely]] {
+    m->port_write_hook(a, v);
+  }
   if (m->ula().ulaplus && (a == Ula::kUlaplusRegister || a == Ula::kUlaplusData)) [[unlikely]] {
     m->ula().ulaplus_write(a, v);
     return;

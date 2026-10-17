@@ -7,6 +7,14 @@ add_library(vitrine_testcore STATIC
 target_link_libraries(vitrine_testcore PUBLIC vitrine::emu)
 vitrine_target_defaults(vitrine_testcore)
 
+add_library(vitrine_aymusic STATIC
+  aymusic/ay_file.cpp
+  aymusic/ay_file.h
+  aymusic/aymusic.cpp
+  aymusic/aymusic.h)
+target_link_libraries(vitrine_aymusic PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_aymusic)
+
 add_library(vitrine_zxspectrum STATIC
   zxspectrum/hardware/datacorder.cpp
   zxspectrum/hardware/flash_load.cpp
@@ -45,5 +53,5 @@ add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_aymusic)
 vitrine_target_defaults(vitrine_cores)
