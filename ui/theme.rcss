@@ -1308,6 +1308,8 @@ body .dropdown-sheet {
 /* the TV's VITRINE in the logo's typeface and tracking (docs/branding.md): Inter Display Bold, 8dp at
    54dp in the launcher */
 .bz.tv-logo { font-family: "Inter Display"; font-weight: 700; letter-spacing: 0.15em; }
+/* the tracking follows the last letter too: half of it again on the left keeps the word itself centred */
+.bz.tv-logo.centred { box-sizing: border-box; padding-left: 0.15em; }
 .bz.monitor-logo { font-family: Anton; font-weight: 400; }
 /* in outline: the outline effect paints a thickened copy of each letter behind it, so the letters are
    filled with the badge's own colour (bezel.h) and the white edge reads as an outline */

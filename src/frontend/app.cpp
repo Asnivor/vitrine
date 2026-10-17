@@ -1547,6 +1547,13 @@ void App::update_bezel_text() {
     case BezelLabel::MonitorLogo: t.style = "monitor-logo"; break;
     case BezelLabel::MonitorLogoOutline: t.style = "monitor-logo outline"; break;
     }
+    // centred exactly, not on the estimate: a box twice its width, centred on the point, its text
+    // centred in it (a boxed name keeps the estimate, so its outline hugs it)
+    if (l.centred && l.style != BezelLabel::LogoBoxed) {
+      t.width = estimate * 2;
+      t.left = static_cast<float>(d.x) + l.x * dw - estimate;
+      t.style += " centred";
+    }
     text.push_back(std::move(t));
   }
   ui_->set_bezel_text(text);
