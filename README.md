@@ -36,14 +36,32 @@ and A/V dumps come with every system.
 
 ## Features
 
-- **ZX Spectrum:** the 16K, 48K, 128K, +2, +2A and +3, and the Pentagon 128.
+- **ZX Spectrum:** the 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion ZS-256,
+  each chosen from a picker with its photograph.
+  - **Accuracy:** the Z80 passes the FUSE and Patrik Rak test suites. The ULA's timing, snow and
+    Issue 2/3 board differences were checked against Ferranti's own drawings of the chip.
   - **Media:**
-    - tapes (TZX, TAP, PZX, CSW, WAV) on a working datacorder;
-    - +3 and TR-DOS disks, including IPF, SCP, HFE and KryoFlux flux images;
-    - snapshots (SNA, Z80, SZX).
+    - tapes (TZX, TAP, PZX, CSW, WAV) on a working datacorder, with fast loading that every loader
+      survives;
+    - +3 and TR-DOS disks (DSK, TRD, SCL, UDI, FDI), including IPF, SCP, HFE and KryoFlux flux
+      images;
+    - snapshots (SNA, Z80, SZX);
+    - zip archives, and a queue per drive for multi-tape and multi-disk games.
   - **RZX input recordings,** played and recorded, compatible with Fuse, Spectaculator and SPIN.
   - **ULAplus,** the 64-colour palette, for the games and demos written for it.
   - **Tape to +3 disk:** turns a tape into a disk image that boots on a +3.
+- **The jukebox:** Spectrum and Amstrad CPC music.
+  - **Playing:** plays `.ay` files and ProTracker 3 modules (`.pt3`, also from Vortex Tracker II),
+    with a screen showing each AY channel's note and level. Each channel, and the beeper, can be
+    muted or turned up or down.
+  - **Finding music in games:** opens a game's tape, disk or snapshot and finds the music in it.
+    Vitrine plays the game on a Spectrum of its own, listens for the music, and keeps each tune
+    that plays back exactly as it did in the game. That covers AY music from the interrupt or the
+    main loop, and beeper music too. A two-sided tape is played through side by side, each side is
+    also scanned alone, and a tune found twice is kept once.
+  - **Saving:** found tunes are saved as `.ay` files that play in any `.ay` player.
+  - **Playlists:** songs from any files, saved as one `.ay` or exported as one recording.
+  - **Export:** to WAV, FLAC, MP3 or Ogg.
 - **Exact reproduction:**
   - savestates and rewind;
   - movies that replay a session frame for frame on any platform;
@@ -92,16 +110,19 @@ vitrine                                              # choose a machine, then dr
 vitrine-cli list-cores                               # the machines and every setting
 vitrine-cli run --core zxspectrum --frames 600       # headless
 vitrine-cli run --core zxspectrum --script game.lua  # scripted, in lockstep
+vitrine-cli jukebox rip game.tzx music.ay            # find a game's music and save it as .ay
+vitrine-cli jukebox render music.ay --dump out.flac  # play a music file into an audio file
 ```
 
 The ZX Spectrum's ROMs, which Amstrad allows emulators to distribute, ship in `firmware/`. ROMs that
-can't be redistributed (the Pentagon 128's) can be dropped onto the launcher.
+can't be redistributed (the Pentagon 128's, the Scorpion ZS-256's) can be dropped onto the launcher.
+Exporting to anything but WAV needs [ffmpeg](https://ffmpeg.org) on the PATH.
 
 ## Documentation
 
 The documentation index is [docs/README.md](docs/README.md). It covers the implementation plan,
-the design notes (RZX, the tape-to-disk tool, media queues, branding), research, and the decisions
-log.
+the design notes (the jukebox, RZX, the tape-to-disk tool, media queues, ULAplus, branding),
+research (Ferranti's ULA archive, the FDC test suites), and the decisions log.
 
 ## Status
 

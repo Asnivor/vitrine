@@ -105,6 +105,32 @@
     - `Ay3891x::set_channel_gain` scales a channel's entries in the volume tables. At 100% they are
       unchanged, so the Spectrum's sound and the golden digest are untouched.
     - The user noted that "AY player" may need a new name once other sound chips arrive.
+  - **ProTracker 3 modules** (`.pt3`, from ProTracker 3.x and Vortex Tracker II; the user asked for
+    loose modules):
+    - `cores/aymusic/pt3.*` is a native player: the module is read whole, and its patterns are decoded
+      as it plays, a channel at a time, as the replay routine does.
+    - The per-line logic, frequency tables and volume tables come from ZXTune (LGPL-3.0, credited).
+    - The core feeds the player's registers to the same AY each frame (R13 only when a note sets the
+      envelope), so the screen, channels, export, states and determinism all work as for `.ay`.
+    - A module's length is found by playing it silently to its loop point (exact, in microseconds),
+      with a 5 s fade into the loop.
+    - **Checked against ZXTune's own register dumps** of two modules (its regression files,
+      `*.debugay`, local in `tests/data/local/pt3`): every frame identical (4,720 and 1,400 frames).
+    - A playlist holds `.ay` songs only: a module has no Z80 player to go in an `.ay`. Modules export
+      as audio.
+    - Other tracker formats (STC, PT2, SQT, ASC, PSC...) would follow the same pattern. ZXTune has
+      dumps for PT2 and STC too.
+  - **Two-sided tapes** (the user: side B is usually where the level data lives, often duplicated):
+    - `rip_media_set` and `rip_images` scan a game's several media together.
+    - Tape sides are first played through in one machine: when a side has run out, the next goes in
+      for the loader (side B's levels load only after side A).
+    - Then each later side is scanned alone, for sides with a loader of their own.
+    - `remove_duplicates` drops a tune that is the same music as one found before. AY tunes are the
+      same if their registers agree frame for frame over at least 4 s, tried up to a second apart;
+      beeper tunes if their speaker changes agree in 95% of frames.
+    - The finder takes several files (or a zip of the sides), and a running Spectrum scans every
+      medium in its drive's queue. Names drop "- Side A".
+    - Robocop's sides showed a tape-loading fault rather than a ripping one (backlog 12).
 
 **Not yet:**
 - gapless play and the library;
