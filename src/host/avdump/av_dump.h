@@ -42,6 +42,9 @@ public:
 
 // WAV only.
 [[nodiscard]] std::unique_ptr<AvWriter> make_wav_writer(const std::filesystem::path& path);
+// Sound only, by the extension: .wav directly; anything else (.flac, .mp3, .ogg, .opus, .m4a) encoded
+// by ffmpeg (`ffmpeg` empty: found on the PATH). Throws if ffmpeg is needed and missing.
+[[nodiscard]] std::unique_ptr<AvWriter> make_audio_writer(const std::filesystem::path& path, const std::string& ffmpeg = {});
 // <stem>_000001.png, ... plus <stem>.wav.
 [[nodiscard]] std::unique_ptr<AvWriter> make_png_sequence_writer(const std::filesystem::path& path);
 // Encodes with an external ffmpeg: video is piped straight into the final codec, audio goes to a

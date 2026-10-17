@@ -7,6 +7,8 @@
 
 #include "host/state/codec.h"
 
+#include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -206,9 +208,59 @@ private:
   WavFile wav_;
 };
 
+// Sound only, in the format the file's extension names: written as a WAV beside it, then encoded by
+// ffmpeg (FLAC, MP3, Ogg, Opus, M4A...).
+class AudioFileWriter final : public AvWriter {
+public:
+  AudioFileWriter(std::filesystem::path path, std::string ffmpeg) : path_(std::move(path)), ffmpeg_(std::move(ffmpeg)) {}
+  void begin(const AvFormat& format) override {
+    tmp_ = path_;
+    tmp_ += ".audio.wav";
+    wav_.open(tmp_, format.sample_rate);
+  }
+  void frame(std::span<const std::uint32_t>) override {}
+  void audio(std::span<const std::int16_t> samples) override { wav_.write(samples); }
+  void finish() override {
+    wav_.close();
+    auto ext = path_.extension().string();
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    const std::string codec = ext == ".mp3"    ? "-c:a libmp3lame -q:a 2"
+                              : ext == ".flac" ? "-c:a flac"
+                              : ext == ".ogg"  ? "-c:a libvorbis -q:a 6"
+                              : ext == ".opus" ? "-c:a libopus -b:a 160k"
+                              : ext == ".m4a"  ? "-c:a aac -b:a 256k"
+                                               : "";
+    const std::string command = quote(ffmpeg_) + " -hide_banner -loglevel error -y -i " + quote(tmp_.string()) + " " +
+                                codec + " " + quote(path_.string());
+    if (run_command(command) != 0) {
+      throw std::runtime_error("ffmpeg failed to encode " + path_.filename().string() + " (the WAV is kept)");
+    }
+    std::error_code ec;
+    std::filesystem::remove(tmp_, ec);
+  }
+
+private:
+  std::filesystem::path path_, tmp_;
+  std::string ffmpeg_;
+  WavFile wav_;
+};
+
 } // namespace
 
 std::unique_ptr<AvWriter> make_wav_writer(const std::filesystem::path& path) { return std::make_unique<WavWriter>(path); }
+
+std::unique_ptr<AvWriter> make_audio_writer(const std::filesystem::path& path, const std::string& ffmpeg) {
+  auto ext = path.extension().string();
+  std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  if (ext == ".wav") {
+    return make_wav_writer(path);
+  }
+  const auto encoder = ffmpeg.empty() ? find_ffmpeg() : ffmpeg;
+  if (encoder.empty()) {
+    throw std::runtime_error("ffmpeg was not found on the PATH: it is needed for " + ext + " (WAV needs nothing)");
+  }
+  return std::make_unique<AudioFileWriter>(path, encoder);
+}
 
 std::unique_ptr<AvWriter> make_png_sequence_writer(const std::filesystem::path& path) {
   return std::make_unique<PngSequenceWriter>(path);
