@@ -38,7 +38,7 @@ struct SlotView {
   Rml::String formats;
   bool filled = false;
   Rml::Vector<EntryView> queue;
-  bool has_queue = false;  // more than one medium: the queue is listed
+  bool has_queue = false;  // the queue is listed: more than one medium, or one ejected
   bool queues = true;
   Rml::Vector<RecentView> recent;
   bool has_recent = false;
@@ -228,7 +228,10 @@ void MediaScreen::open(std::vector<Slot> slots, Tape tape) {
   int i = 0;
   for (auto& slot : slots) {
     const bool filled = !slot.inserted.empty();
-    SlotView view{i, slot.label, filled ? slot.inserted : Rml::String("Empty"), slot.formats, filled, {}, slot.queue.size() > 1,
+    // The queue is listed when it holds more than the medium shown: an ejected medium stays in it (eject
+    // selects nothing), and a hidden one would turn up again beside the next one inserted.
+    const bool list = slot.queue.size() > 1 || (!filled && !slot.queue.empty());
+    SlotView view{i, slot.label, filled ? slot.inserted : Rml::String("Empty"), slot.formats, filled, {}, list,
                   slot.queues, {}, false, false};
     for (std::size_t e = 0; e < slot.queue.size(); ++e) {
       view.queue.push_back({i, static_cast<int>(e), std::to_string(e + 1) + ".  " + slot.queue[e],
