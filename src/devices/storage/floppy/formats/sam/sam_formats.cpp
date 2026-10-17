@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The layouts are from SimCoupe's Disk.cpp (SAD) and SAMdisk's types/sdf.cpp (SDF, MIT): read for the
+// formats, not ported.
+
+#include "devices/storage/floppy/formats/sam/sam_formats.h"
+
+#include "devices/storage/floppy/media/mfm_format.h"
+
+#include <miniz.h>
+
+#include <algorithm>
+#include <cstring>
+#include <string_view>
+
+namespace vitrine::devices {
+
+namespace {
+
+constexpr std::string_view kSadSignature = "Aley's disk backup";
+constexpr std::size_t kSadHeader = 22;
+
+constexpr int kSdfTrack = 512 * 12;
+constexpr int kSdfSides = 2;
+constexpr std::uint8_t kSdfCrcError = 0x08, kSdfNotFound = 0x10, kSdfDeleted = 0x20;
+
+// A gap 3 that fits `count` sectors of `size` bytes in one revolution (6250 bytes of MFM at 250
+// kbit/s): each sector costs 62 bytes of ID, gaps and sync besides its data, and the track's start
+// about 146.
+int fitting_gap3(int count, int size) {
+  if (count <= 0) {
+    return 78;
+  }
+  return std::clamp((6250 - 146 - count * (62 + size)) / count, 1, 78);
+}
+
+bool sad_header_ok(std::span<const std::uint8_t> d) {
+  if (d.size() < kSadHeader || std::memcmp(d.data(), kSadSignature.data(), kSadSignature.size()) != 0) {
+    return false;
+  }
+  const int heads = d[18], cyls = d[19], sectors = d[20], size = d[21] << 6;
+  return heads >= 1 && heads <= 2 && cyls >= 1 && cyls <= 127 && sectors >= 1 && sectors <= 255 && size >= 128 &&
+         size <= 4096 && (size & (size - 1)) == 0;
+}
+
+bool is_gzip(std::span<const std::uint8_t> d) { return d.size() > 18 && d[0] == 0x1F && d[1] == 0x8B && d[2] == 8; }
+
+} // namespace
+
+std::vector<std::uint8_t> gunzip(std::span<const std::uint8_t> d) {
+  if (!is_gzip(d)) {
+    return {};
+  }
+  // the member header: 10 bytes, then the optional extra field, name, comment and header CRC
+  const std::uint8_t flags = d[3];
+  std::size_t at = 10;
+  if ((flags & 0x04) != 0) {
+    if (at + 2 > d.size()) {
+      return {};
+    }
+    at += 2 + static_cast<std::size_t>(d[at] | (d[at + 1] << 8));
+  }
+  for (const std::uint8_t field : {std::uint8_t{0x08}, std::uint8_t{0x10}}) {  // name, comment: NUL-ended
+    if ((flags & field) != 0) {
+      while (at < d.size() && d[at] != 0) {
+        ++at;
+      }
+      ++at;
+    }
+  }
+  if ((flags & 0x02) != 0) {
+    at += 2;
+  }
+  if (at >= d.size()) {
+    return {};
+  }
+  std::size_t out_size = 0;
+  void* p = tinfl_decompress_mem_to_heap(d.data() + at, d.size() - at, &out_size, 0);
+  if (p == nullptr) {
+    return {};
+  }
+  std::vector<std::uint8_t> out(static_cast<const std::uint8_t*>(p), static_cast<const std::uint8_t*>(p) + out_size);
+  mz_free(p);
+  return out;
+}
+
+bool is_sad(std::span<const std::uint8_t> d) {
+  if (sad_header_ok(d)) {
+    return true;
+  }
+  if (!is_gzip(d)) {
+    return false;
+  }
+  const auto inner = gunzip(d);
+  return sad_header_ok(inner);
+}
+
+FluxDisk flux_from_sad(std::span<const std::uint8_t> d) {
+  std::vector<std::uint8_t> inflated;
+  if (!sad_header_ok(d)) {
+    inflated = gunzip(d);
+    d = inflated;
+    if (!sad_header_ok(d)) {
+      throw DiskFormatError("not a SAD disk image");
+    }
+  }
+  const int heads = d[18], cyls = d[19], sectors = d[20], size = d[21] << 6;
+  const auto track_bytes = static_cast<std::size_t>(sectors) * static_cast<std::size_t>(size);
+  const auto data = d.subspan(kSadHeader);
+  std::uint8_t n = 0;
+  while ((128 << n) < size) {
+    ++n;
+  }
+  // MGT's own gap 3 for its 10 x 512 format (as the +D's DiskGeometry::mgt()); otherwise one that fits
+  const int gap3 = sectors == 10 && size == 512 ? 24 : fitting_gap3(sectors, size);
+  FluxDisk disk;
+  for (int h = 0; h < heads; ++h) {
+    for (int c = 0; c < cyls; ++c) {
+      // side by side: all of side 0, then side 1 (a part-written image reads the rest as zeros)
+      const auto base = (static_cast<std::size_t>(h) * static_cast<std::size_t>(cyls) + static_cast<std::size_t>(c)) * track_bytes;
+      std::vector<TrackSector> track;
+      for (int s = 0; s < sectors; ++s) {
+        TrackSector sec;
+        sec.c = static_cast<std::uint8_t>(c);
+        sec.h = static_cast<std::uint8_t>(h);
+        sec.r = static_cast<std::uint8_t>(s + 1);
+        sec.n = n;
+        sec.data.assign(static_cast<std::size_t>(size), 0);
+        const auto at = base + static_cast<std::size_t>(s) * static_cast<std::size_t>(size);
+        if (at < data.size()) {
+          std::copy_n(data.begin() + static_cast<std::ptrdiff_t>(at), std::min<std::size_t>(static_cast<std::size_t>(size), data.size() - at),
+                      sec.data.begin());
+        }
+        track.push_back(std::move(sec));
+      }
+      disk.set_track(c, h, mfm_format::build_standard_track(track, gap3));
+    }
+  }
+  return disk;
+}
+
+bool is_sdf_size(std::span<const std::uint8_t> d) {
+  for (int cyls = 80; cyls <= 83; ++cyls) {
+    if (d.size() == static_cast<std::size_t>(cyls) * kSdfSides * kSdfTrack) {
+      return true;
+    }
+  }
+  return false;
+}
+
+FluxDisk flux_from_sdf(std::span<const std::uint8_t> d) {
+  if (!is_sdf_size(d)) {
+    throw DiskFormatError("an SDF disk image is 80 to 83 cylinders of two 6144-byte tracks");
+  }
+  const int cyls = static_cast<int>(d.size() / (kSdfSides * kSdfTrack));
+  FluxDisk disk;
+  for (int c = 0; c < cyls; ++c) {
+    for (int h = 0; h < kSdfSides; ++h) {
+      const auto t = d.subspan((static_cast<std::size_t>(c) * kSdfSides + static_cast<std::size_t>(h)) * kSdfTrack, kSdfTrack);
+      std::vector<TrackSector> track;
+      std::size_t at = 1;
+      int largest = 128;
+      for (int i = 0; i < t[0]; ++i) {
+        if (at + 8 > t.size()) {
+          throw DiskFormatError("an SDF track's sectors run past its end");
+        }
+        const std::uint8_t id_status = t[at], data_status = t[at + 1];
+        TrackSector sec;
+        sec.c = t[at + 2];
+        sec.h = t[at + 3];
+        sec.r = t[at + 4];
+        sec.n = t[at + 5];
+        at += 8;
+        const auto bytes = static_cast<std::size_t>(sec.size_bytes());
+        largest = std::max(largest, sec.size_bytes());
+        sec.id_crc_error = (id_status & kSdfCrcError) != 0;
+        if (!sec.id_crc_error && (data_status & kSdfNotFound) == 0) {
+          if (at + bytes > t.size()) {
+            throw DiskFormatError("an SDF sector's data runs past its track");
+          }
+          sec.data.assign(t.begin() + static_cast<std::ptrdiff_t>(at), t.begin() + static_cast<std::ptrdiff_t>(at + bytes));
+          sec.deleted = (data_status & kSdfDeleted) != 0;
+          sec.data_crc_error = (data_status & kSdfCrcError) != 0;
+        } else if (!sec.id_crc_error) {
+          sec.no_data = true;
+        }
+        at += bytes;  // the record always holds the data's room
+        track.push_back(std::move(sec));
+      }
+      disk.set_track(c, h, mfm_format::build_standard_track(track, fitting_gap3(static_cast<int>(track.size()), largest)));
+    }
+  }
+  return disk;
+}
+
+} // namespace vitrine::devices

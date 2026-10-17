@@ -11,6 +11,8 @@ add_library(vitrine_devices STATIC
   cpu/z80/z80_disassembler.h
   sound/ay3891x/ay3891x.cpp
   sound/ay3891x/ay3891x.h
+  sound/saa1099/saa1099.cpp
+  sound/saa1099/saa1099.h
   sound/beeper/one_bit_beeper.h
   sound/synth/band_limited_synth.cpp
   sound/synth/band_limited_synth.h
@@ -40,6 +42,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/kryoflux/kryoflux_format.cpp
   storage/floppy/formats/scp/scp_format.cpp
   storage/floppy/formats/sector_formats.cpp
+  storage/floppy/formats/sam/sam_formats.cpp
+  storage/floppy/formats/sam/sam_formats.h
   storage/floppy/media/flux_disk.cpp
   storage/floppy/media/flux_disk.h
   storage/floppy/media/mfm_format.cpp
@@ -66,8 +70,10 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_exerciser_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_disassembler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tests/sound_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/saa1099/tests/saa1099_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/disk_protection_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/floppy_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/sam_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/flux_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/wd1793_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/wd1772_tests.cpp

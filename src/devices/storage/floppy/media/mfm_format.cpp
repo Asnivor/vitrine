@@ -88,6 +88,12 @@ std::shared_ptr<const MfmTrack> build_standard_track(const std::vector<TrackSect
     }
     write_crc(w, id_field_crc(s.c, s.h, s.r, s.n), s.id_crc_error);
     w.write_bytes(kGapByte, kGap2);
+    if (s.no_data) {
+      // the data field's room left as gap, so the track keeps its length
+      const int size = s.data_size_override > 0 ? s.data_size_override : s.size_bytes();
+      w.write_bytes(kGapByte, kSync + 4 + size + 2 + gap3);
+      continue;
+    }
     // Data field: sync, A1 A1 A1 DAM, data, CRC
     w.write_bytes(kSyncByte, kSync);
     w.write_sync_a1();
