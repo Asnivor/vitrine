@@ -32,24 +32,22 @@ is committed.
   demo (a SAM tape, local) loads from `LOAD ""`.
 - **Drive sounds and the drive light** (DriveActivity, DriveLight).
 - **Frontend:** the model picture, the white TV bezel and the SAM's on-screen keyboard are in.
-- **The start-up screen's ragged right edge** (the user, 2026-10-17). Not yet confirmed on hardware:
-  - the ROM's line interrupt rewrites CLUT 0, both the paper and the border (BORDER 08), every 11
-    lines, while its main code scans the keyboard rather than halting;
-  - the interrupt comes at the start of the right border, on the line before the one named. That is
-    the Technical Manual's own wording (LINE INT register), and MAME and SimCoupe agree;
-  - the handler's OUT lands about 390 T later, 5-21 T into the next line's right border, in 8 T
-    steps. It moves with whichever instruction was interrupted, so the edge wanders from frame to
-    frame. SimCoupe's contention tables give the same handler timing;
-  - the right border's first cell always takes the new colour, and cells 41-42 vary;
-  - an RGBtoHDMI capture of a real SAM (hoglet67/RGBtoHDMI issue 368) shows a straight edge, but only
-    about one cell of right border (its green-border shot shows how much). So it neither confirms nor
-    rules out the ragged cells;
-  - SimCoupe's default view (2 border cells) crops most of it, and a TV's overscan all of it.
+- **The start-up screen's ragged right edge was a bug, now fixed** (the user, 2026-10-17; a real
+  SAM in a repair video shows the stripes straight to about cell 43):
+  - the ROM's line interrupt rewrites CLUT 0 (the paper and the border) every 11 lines. It then
+    waits for HPEN to change before its OUT, so the change lands at the same raster position every
+    time (the manual's LINIV note: "wait for a change at the HPEN port");
+  - it skips that wait when KEYBOARD bit 5 (SPEN, the light pen) is high. We read SPEN as 1, as MAME
+    does, so the OUT took the interrupt's latency, which wanders in 8 T steps;
+  - fixes: SPEN reads 0 with no pen (the manual says "normally low", and SimCoupe agrees), bit 7 is
+    the border's SOFF (SimCoupe), and HPEN steps at the start of the right border with the ASIC's
+    line counter, not 64 T later with the raster (SimCoupe, MiSTer).
 - **Next:**
   - loader acceleration and flash loading for the SAM ROM's edge loop (below);
   - the disk panel's MGT catalogue (shared with the +D);
-  - the accuracy pass (S6). The start-up screen's stripes change 1-3 cells into the right border:
-    check against a real capture that shows the whole right border.
+  - the accuracy pass (S6);
+  - a light pen or gun (SPEN): when one is added, the ROM's raster sync is skipped, as on the real
+    machine.
 
 ## 1. Summary
 

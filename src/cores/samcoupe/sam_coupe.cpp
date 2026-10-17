@@ -485,7 +485,10 @@ public:
         }
       }
       polled_ = true;
-      return static_cast<std::uint8_t>(0x80 | 0x20 | (ear(t) ? 0x40 : 0) | keys);
+      // bit 5 is SPEN, the light pen, low unless one is plugged in: the ROM's line interrupt waits for
+      // HPEN to change only when it is low (so its palette changes land in the flyback), and skips the
+      // wait if a pen is seen. Bit 7 shows the border's SOFF bit (SimCoupe).
+      return static_cast<std::uint8_t>((border_ & kBorderSoff) | (ear(t) ? 0x40 : 0) | keys);
     }
     case 0xFF: return attribute(t);
     case 0x1F:
@@ -882,9 +885,12 @@ private:
 
   // HPEN (&1F8): the screen line being drawn, or 192 in the border. LPEN (&F8): the horizontal
   // position (in screen pixels, low two bits clear) and the border's CLUT bit 0.
+  // HPEN steps with the ASIC's line counter, at the start of the right border (as the line interrupt
+  // does), not with the raster 64 T later; screen line 0 starts at its first pixel (SimCoupe).
   [[nodiscard]] std::uint8_t hpen(int t) const {
-    const int line = raster(t).first - kTopBorder;
-    return static_cast<std::uint8_t>(line >= 0 && line < kScreenLines ? line : kScreenLines);
+    const int line = t / kLineCycles - kTopBorder;
+    const bool shown = line >= 0 && line < kScreenLines && (line > 0 || t % kLineCycles >= 2 * kRasterOffset);
+    return static_cast<std::uint8_t>(shown ? line : kScreenLines);
   }
   [[nodiscard]] std::uint8_t lpen(int t) const {
     const int r = std::max(0, t - kRasterOffset) % kLineCycles;
