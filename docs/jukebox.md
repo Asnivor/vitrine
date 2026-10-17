@@ -143,6 +143,9 @@
       medium in its drive's queue. Names drop "- Side A".
     - Robocop's sides showed a tape-loading fault rather than a ripping one (backlog 12).
 
+**Next (2026-10-17, the user):** one Jukebox core for every sound chip, starting with the SAM's
+SAA 1099 (§7a).
+
 **Not yet:**
 - gapless play and the library;
 - Method A (player signatures) and Method C (savestate tracks for beeper and multi-bank music);
@@ -449,6 +452,45 @@ A track is only offered after N seconds of continuous periodic activity.
    without running the game.
 6. **Later machines:** CPC `.ay` (the core already handles the bus), and register-dump formats
    (`.ym`, `.psg`, `.vtx`) as a "register log" core. Other systems register their own formats.
+
+## 7a. One jukebox for every sound chip (the user, 2026-10-17)
+
+The user: the jukebox must take the SAM's music, and later other chips', as **one** jukebox core that
+handles every format, not a core per chip. "AY music" becomes **Jukebox**.
+
+**The core** (`cores/jukebox/`, id `jukebox`, the launcher's "Jukebox" card; it replaces `aymusic`):
+- **Chips as parts.** A song brings the chips it plays on: the AY (with the Spectrum beeper), the
+  SAA 1099, and later the SN76489, the SID and others. Each is the device Vitrine's machines use, so
+  the jukebox sounds exactly as the machine does.
+- **Sources** (how a song drives its chips):
+  - **a Z80 machine** (`.ay`: the Spectrum and CPC buses, as now);
+  - **a tracker module** (a `TrackerModule` gives each frame's registers: PT3, PT2, STC for the AY;
+    E-Tracker for the SAA);
+  - **a register log** (VGM/VGZ: timed writes to any chip it names; the AY-3-8910 and the SAA 1099
+    first).
+- **One screen, drawn per chip:** each chip shows its channels in rows (the AY's three and the beeper;
+  the SAA's six with its two noise generators and two envelopes), with the shared transport and
+  progress.
+- **One set of channel controls:** each chip's channels get Mute and a level, named for the chip
+  (`ay_gain_a`, `saa_gain_1`...). They stay cosmetic settings.
+
+**SAM formats, in order:**
+1. **VGM/VGZ** (the SAA 1099 since VGM 1.71: header &C8 is its clock, command &BD writes a register).
+   VGM also brings AY rips from other machines (MSX, CPC, arcade) for free. Written from the VGM
+   specification.
+2. **E-Tracker modules** (ESI's tracker, the SAM's commonest), ported from ZXTune's E-Tracker player
+   (LGPL-3.0, as PT3), checked against ZXTune's register dumps as PT3 was.
+3. **Ripping SAM games** (Method B on the SAM core): watch the SAA writes once the music is found, and
+   export a **VGM** (a register log: `.ay` can't hold SAA music, and VGM plays in other players).
+
+**Compatibility:** saved config and recent files naming `aymusic` open in `jukebox`; `.ay` exports
+are unchanged.
+
+**Reverb (the user, 2026-10-17; the jukebox only):** an optional reverb on the jukebox's output, off by
+default, switched on and adjusted (room size, damping, wet/dry, width) from the jukebox panel. It is a
+cosmetic setting of the jukebox core, applied to what is heard and exported after the chips, so it
+never touches a chip, a state or a machine core's sound. A Freeverb-style algorithm (public domain),
+written in fixed point or deterministic float, so exports repeat exactly.
 
 ## 8. Open questions for the user
 

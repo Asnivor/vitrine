@@ -61,10 +61,25 @@ is committed.
   - fixes: SPEN reads 0 with no pen (the manual says "normally low", and SimCoupe agrees), bit 7 is
     the border's SOFF (SimCoupe), and HPEN steps at the start of the right border with the ASIC's
     line counter, not 64 T later with the raster (SimCoupe, MiSTer).
-- **Next:**
-  - the accuracy pass (S6);
-  - a light pen or gun (SPEN): when one is added, the ROM's raster sync is skipped, as on the real
+- **Open items (2026-10-17, paused for the CPC port):**
+  - **Plan exit tests not yet done:** Batz'n'Ball and the full Prince of Persia to their title
+    screens; Lemmings from its custom format; a pinned start-up screen digest.
+  - **Mouse capture in the GUI:** the MGT mouse is emulated (sync setting), but the frontend doesn't
+    capture the host mouse for it yet.
+  - **The accuracy pass (S6):** demos with mid-line effects, timing tests, comparison with SimCoupe's
+    screen and register traces on the same input. Re-check the MAME-derived defaults (the SPEN bit was
+    one).
+  - **A light pen or gun (SPEN):** when one is added, the ROM's raster sync is skipped, as on the real
     machine.
+  - **Peripherals (S7):** clocks (SAMBUS, Dallas; fixed start time as a sync setting), the printer to a
+    file, the DACs (EDdac/SAMdac, Blue Alpha, SAMVox, Paula), the Quazar SID, Atom/Atom Lite IDE (HDF),
+    the VoiceBox, MIDI out.
+  - **Jukebox (S8):** SAM music in the single Jukebox core: VGM/VGZ with the SAA 1099 (reader written,
+    not yet wired in), E-Tracker modules (ZXTune port), ripping SAM games to VGM. See
+    `docs/jukebox.md` §7a.
+  - **Known bad dump:** TOSEC's "Poker 18" (and the user's SAD of it): FILE2's sector chain stops at
+    205 of 274 sectors, so FILE7's `LOAD "FILE2" CODE` gives "End of file" as on the machine.
+    `LOAD "FILE6"` takes the intact FILE1 route instead.
 
 ## 1. Summary
 

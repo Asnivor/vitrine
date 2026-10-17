@@ -153,3 +153,28 @@ TEST_CASE("AY ripper: the same music found twice is kept once", "[jukebox][rip]"
   CHECK(tunes.size() == 2);
   CHECK(tunes[0].play == 0xC000);
 }
+
+// A ripped tune's length (for the player's progress bar and fade): its intro and one time round.
+TEST_CASE("Ripper: a tune's length is its intro and one time round its loop", "[jukebox][rip]") {
+  std::uint64_t seed = 1;
+  const auto noise = [&] {
+    seed = seed * 6364136223846793005ull + 1442695040888963407ull;
+    return seed >> 11;
+  };
+  // 300 frames of intro, then a 400-frame loop played three times
+  std::vector<std::uint64_t> intro(300), loop(400);
+  for (auto& x : intro) x = noise();
+  for (auto& x : loop) x = noise();
+  std::vector<std::uint64_t> frames = intro;
+  for (int i = 0; i < 3; ++i) frames.insert(frames.end(), loop.begin(), loop.end());
+  CHECK(jukebox::loop_length(frames) == 700);
+  // a tune that ends: 900 frames of music, then silence
+  std::vector<std::uint64_t> ends;
+  for (int i = 0; i < 900; ++i) ends.push_back(noise());
+  ends.insert(ends.end(), 600, 0);
+  CHECK(jukebox::loop_length(ends) == 900);
+  // no loop yet
+  std::vector<std::uint64_t> wandering;
+  for (int i = 0; i < 2000; ++i) wandering.push_back(noise());
+  CHECK(jukebox::loop_length(wandering) == 0);
+}

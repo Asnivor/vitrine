@@ -483,8 +483,8 @@ cores::ay::Song to_song(const RippedTune& tune, std::string name) {
   }
   cores::ay::Song s;
   s.name = std::move(name);
-  s.length_frames = 0;
-  s.fade_frames = 0;
+  s.length_frames = static_cast<std::uint16_t>(std::min<std::uint32_t>(tune.length_frames, 0xFFFF));
+  s.fade_frames = s.length_frames != 0 ? 50 * 5 : 0;
   s.hi_reg = 0x5C;  // IY = &5C3A, as BASIC leaves it, for players that expect it
   s.lo_reg = 0x3A;
   s.stack = tune.stack;
@@ -595,6 +595,7 @@ namespace {
 
 // How well each routine on the path plays the tune back from its memory and registers: the best.
 std::pair<double, std::uint16_t> best_play(const RippedTune& tune);
+std::uint32_t measure_length(const RippedTune& tune);
 
 } // namespace
 
@@ -669,9 +670,80 @@ void verify(RippedTune& tune) {
   tune.play = play;
   tune.match = std::max(match, 0.0);
   tune.verified = true;
+  tune.length_frames = measure_length(tune);
+}
+
+std::uint32_t loop_length(const std::vector<std::uint64_t>& h, std::size_t min_period) {
+  const std::size_t n = h.size();
+  if (n < 2 * min_period) {
+    return 0;
+  }
+  // a steady end (the tune stopped): it ends where the steady state starts
+  std::size_t steady = n - 1;
+  while (steady > 0 && h[steady - 1] == h[n - 1]) {
+    --steady;
+  }
+  if (n - steady >= 2 * min_period) {
+    return steady > 0 ? static_cast<std::uint32_t>(steady) : 0;
+  }
+  for (std::size_t p = min_period; 2 * p <= n; ++p) {
+    bool repeats = true;
+    for (std::size_t i = n - p; i < n && repeats; ++i) {
+      repeats = h[i] == h[i - p];
+    }
+    if (!repeats) {
+      continue;
+    }
+    // every frame from k on repeats the one p before it: [k - p, k) is one time round the loop
+    std::size_t k = n - p;
+    while (k > p && h[k - 1] == h[k - 1 - p]) {
+      --k;
+    }
+    return static_cast<std::uint32_t>(k);
+  }
+  return 0;
 }
 
 namespace {
+
+// Plays the tune's .ay for up to 12 minutes, a hash of its AY registers a frame, and looks for its
+// loop every 30 s of music (so a short tune stops early).
+std::uint32_t measure_length(const RippedTune& tune) {
+  if (tune.beeper || tune.pages_memory) {
+    return 0;
+  }
+  cores::ay::File f;
+  f.songs.push_back(to_song(tune, "length"));
+  const auto bytes = cores::ay::write(f);
+  if (!bytes) {
+    return 0;
+  }
+  const auto& factory = cores::aymusic_factory();
+  emu::SettingsValues sync(factory.sync_schema());
+  sync.set("system", std::string("Spectrum"));
+  host::Session s(factory, sync, emu::SettingsValues(factory.settings_schema()));
+  s.insert_media(0, *bytes, "length.ay");
+  auto* ay = s.core().service<emu::MemoryDomains>()->find("AY registers");
+  const auto idle = s.make_input();
+  s.run_frame(idle);  // the stub's frame
+  std::vector<std::uint64_t> frames;
+  constexpr std::size_t kLimit = 50 * 60 * 12, kStep = 50 * 30;
+  frames.reserve(kLimit);
+  while (frames.size() < kLimit) {
+    s.run_frame(idle);
+    std::uint64_t hash = 14695981039346656037ull;
+    for (std::size_t r = 0; r < 14; ++r) {
+      hash = (hash ^ (ay->peek(r) & kRegisterMask[r])) * 1099511628211ull;
+    }
+    frames.push_back(hash);
+    if (frames.size() % kStep == 0) {
+      if (const auto length = loop_length(frames); length != 0) {
+        return std::min<std::uint32_t>(length, 0xFFFF);  // (an .ay song's length is 16 bits)
+      }
+    }
+  }
+  return 0;
+}
 
 std::pair<double, std::uint16_t> best_play(const RippedTune& tune) {
   const auto& factory = cores::aymusic_factory();

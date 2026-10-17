@@ -59,7 +59,17 @@ struct RippedTune {
   // that did best among the routines on the path
   double match = 0;
   bool verified = false;
+  // after verify(): how long the .ay plays before it loops (its intro and one time round), in frames,
+  // found by playing it until its AY registers repeat; 0 if it didn't within the time tried (and for
+  // beeper tunes). A tune that falls silent ends there.
+  std::uint32_t length_frames = 0;
 };
+
+// The frame at which a register log (a hash a frame) has played its intro and one time round its
+// loop: the shortest period p (at least `min_period`) with which the whole of the log's end repeats,
+// one full period seen twice; the length is where that repetition begins. A log that ends in a
+// steady state (silence) ends where it begins. 0 if neither.
+[[nodiscard]] std::uint32_t loop_length(const std::vector<std::uint64_t>& frames, std::size_t min_period = 250);
 
 // Watches a Session running a ZX Spectrum and collects the tunes its interrupt plays on the AY.
 // Construct it once the machine is made; call frame_done() after each frame. The hooks come off when
