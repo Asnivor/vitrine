@@ -1,0 +1,206 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The 1541 on the serial bus: a D64 made here (a BAM, a directory, one BASIC program) LOADs through the KERNAL
+// and the 1541's own DOS (both local only: Commodore's ROMs), the directory lists, and the program RUNs. And the
+// disk's GCR round-trips back to the same sectors.
+
+#include "cores/registry.h"
+#include "devices/storage/floppy/media/gcr_disk.h"
+#include "emu/services.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/session.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cstring>
+#include <filesystem>
+#include <memory>
+#include <string>
+
+namespace {
+
+using namespace vitrine;
+
+std::filesystem::path local_firmware() {
+  return std::filesystem::path(VITRINE_SOURCE_DIR) / "tests" / "data" / "local" / "firmware" / "c64";
+}
+
+bool have_drive_rom() { return std::filesystem::exists(local_firmware() / "1541-II.251968-03.bin"); }
+
+std::unique_ptr<host::Session> boot(const std::string& model, const std::string& roms) {
+  const auto* f = cores::find_core("c64");
+  REQUIRE(f != nullptr);
+  static host::FirmwareManager fw(local_firmware(), std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("model", model);
+  sync.set("rom_set", roms);
+  sync.set("drive", "1541");
+  emu::SettingsValues settings(f->settings_schema());
+  settings.set("signal", "Clean");
+  return std::make_unique<host::Session>(*f, sync, settings, o);
+}
+
+void run(host::Session& s, int frames) {
+  const auto idle = s.make_input();
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(idle);
+  }
+}
+
+void press(host::Session& s, std::initializer_list<std::string> names, int hold = 3, int gap = 3) {
+  auto in = s.make_input();
+  for (const auto& n : names) {
+    const auto b = s.controller().find_button(n);
+    REQUIRE(b.has_value());
+    in.set_pressed(*b, true);
+  }
+  for (int i = 0; i < hold; ++i) {
+    s.run_frame(in);
+  }
+  run(s, gap);
+}
+
+void type(host::Session& s, const std::string& text) {
+  for (const char c : text) {
+    if (c == '"') {
+      press(s, {"Key Left Shift", "Key 2"});
+    } else if (c == ' ') {
+      press(s, {"Key Space"});
+    } else if (c == ',') {
+      press(s, {"Key Comma"});
+    } else if (c == '$') {
+      press(s, {"Key Left Shift", "Key 4"});
+    } else {
+      press(s, {std::string("Key ") + c});
+    }
+  }
+  press(s, {"Key Return"});
+}
+
+std::string screen(host::Session& s) {
+  auto* ram = s.core().service<emu::MemoryDomains>()->main_memory();
+  std::string out;
+  for (int r = 0; r < 25; ++r) {
+    for (int c = 0; c < 40; ++c) {
+      const int v = ram->peek(static_cast<std::uint64_t>(0x0400 + r * 40 + c)) & 0x7F;
+      out += v == 0 ? '@' : v < 27 ? static_cast<char>('A' + v - 1) : v < 64 ? static_cast<char>(v) : '?';
+    }
+    out += '\n';
+  }
+  return out;
+}
+
+// Runs until the screen shows READY. after `after` (or `limit` frames); true if it did.
+bool until_ready(host::Session& s, const std::string& after, int limit) {
+  for (int f = 0; f < limit; f += 20) {
+    run(s, 20);
+    const auto t = screen(s);
+    const auto at = t.rfind(after);
+    if (at != std::string::npos && t.find("READY.", at) != std::string::npos) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// 10 PRINT "DISK OK" at $0801
+std::vector<std::uint8_t> program() {
+  std::vector<std::uint8_t> line = {0x0A, 0x00, 0x99, 0x20, 0x22};
+  for (const char c : std::string("DISK OK")) {
+    line.push_back(static_cast<std::uint8_t>(c));
+  }
+  line.push_back(0x22);
+  line.push_back(0x00);
+  const auto next = static_cast<std::uint16_t>(0x0801 + 2 + line.size());
+  std::vector<std::uint8_t> prg = {0x01, 0x08, static_cast<std::uint8_t>(next & 0xFF), static_cast<std::uint8_t>(next >> 8)};
+  prg.insert(prg.end(), line.begin(), line.end());
+  prg.push_back(0x00);
+  prg.push_back(0x00);
+  return prg;
+}
+
+std::size_t sector_index(int track, int sector) {
+  std::size_t n = 0;
+  for (int t = 1; t < track; ++t) {
+    n += static_cast<std::size_t>(devices::gcr_sectors(t));
+  }
+  return (n + static_cast<std::size_t>(sector)) * 256;
+}
+
+// A 35-track D64: "VITRINE" with ID "VT", and HELLO (the program) on track 17 sector 0.
+std::vector<std::uint8_t> make_d64() {
+  std::vector<std::uint8_t> d(683 * 256, 0);
+  auto* bam = d.data() + sector_index(18, 0);
+  bam[0] = 18;
+  bam[1] = 1;
+  bam[2] = 0x41;
+  for (int t = 1; t <= 35; ++t) {
+    auto* e = bam + 4 * t;
+    const int n = devices::gcr_sectors(t);
+    e[0] = static_cast<std::uint8_t>(t == 18 || t == 17 ? n - 1 : n);
+    const std::uint32_t mask = (1u << n) - 1;
+    e[1] = static_cast<std::uint8_t>(mask);
+    e[2] = static_cast<std::uint8_t>(mask >> 8);
+    e[3] = static_cast<std::uint8_t>(mask >> 16);
+  }
+  std::memset(bam + 0x90, 0xA0, 0x1B);
+  std::memcpy(bam + 0x90, "VITRINE", 7);
+  bam[0xA2] = 'V';
+  bam[0xA3] = 'T';
+  bam[0xA5] = '2';
+  bam[0xA6] = 'A';
+  auto* dir = d.data() + sector_index(18, 1);
+  dir[0] = 0;
+  dir[1] = 0xFF;
+  dir[2] = 0x82;  // PRG, closed
+  dir[3] = 17;
+  dir[4] = 0;
+  std::memset(dir + 5, 0xA0, 16);
+  std::memcpy(dir + 5, "HELLO", 5);
+  dir[30] = 1;  // one block
+  const auto prg = program();
+  auto* file = d.data() + sector_index(17, 0);
+  file[0] = 0;
+  file[1] = static_cast<std::uint8_t>(1 + prg.size());  // the last byte used
+  std::memcpy(file + 2, prg.data(), prg.size());
+  return d;
+}
+
+} // namespace
+
+TEST_CASE("1541: a D64's GCR reads back to the same sectors", "[c64][disk]") {
+  const auto d64 = make_d64();
+  const auto disk = devices::load_gcr_disk(d64);
+  CHECK(disk.tracks[0].bit_count == 7692 * 8);
+  CHECK(disk.tracks[1].bit_count == 0);   // the half-tracks are empty
+  CHECK(disk.tracks[68].bit_count == 6250 * 8);  // track 35
+  CHECK(devices::to_d64(disk) == d64);
+}
+
+TEST_CASE("1541: a program LOADs from disk and the directory lists (Commodore's ROMs)", "[c64][disk]") {
+  if (!have_drive_rom()) {
+    SKIP("the 1541's and the C64's ROMs are local only");
+  }
+  for (const char* model : {"C64Pal", "C64Ntsc"}) {
+    INFO(model);
+    auto s = boot(model, "Commodore");
+    run(*s, 200);  // the C64 to READY., the drive through its self-test
+    s->insert_media(1, make_d64(), "test.d64");
+    type(*s, "LOAD\"$\",8");
+    REQUIRE(until_ready(*s, "LOADING", 3000));
+    type(*s, "LIST");
+    run(*s, 30);
+    INFO(screen(*s));
+    CHECK(screen(*s).find("VITRINE") != std::string::npos);
+    CHECK(screen(*s).find("\"HELLO\"") != std::string::npos);
+    type(*s, "LOAD\"HELLO\",8");
+    REQUIRE(until_ready(*s, "LOADING", 3000));
+    type(*s, "RUN");
+    run(*s, 20);
+    INFO(screen(*s));
+    CHECK(screen(*s).find("DISK OK") != std::string::npos);
+  }
+}

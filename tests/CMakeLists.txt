@@ -50,6 +50,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/bbc_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/bbc_b2_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_boot_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_tape_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_asic_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_ppi_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_psg_reset_tests.cpp

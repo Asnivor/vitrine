@@ -1,0 +1,456 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "cores/c64/machine.h"
+
+#include <algorithm>
+#include <utility>
+
+namespace vitrine::cores::c64 {
+
+namespace {
+
+// The clocks: PAL 17.734475 MHz / 18, NTSC 14.31818 MHz / 14.
+constexpr std::uint32_t kPalHz = 985'248;
+constexpr std::uint32_t kNtscHz = 1'022'727;
+
+} // namespace
+
+devices::Vic2Revision vic_revision(Model model) {
+  using R = devices::Vic2Revision;
+  switch (model) {
+    case Model::C64NtscEarly: return R::Ntsc6567R56A;
+    case Model::C64Pal: return R::Pal6569R3;
+    case Model::C64PalEarly: return R::Pal6569R1;
+    case Model::C64cPal: return R::Pal8565;
+    case Model::C64cNtsc: return R::Ntsc8562;
+    default: return R::Ntsc6567R8;
+  }
+}
+
+bool is_pal(Model model) {
+  return model == Model::C64Pal || model == Model::C64PalEarly || model == Model::C64cPal;
+}
+
+bool is_c64c(Model model) { return model == Model::C64cPal || model == Model::C64cNtsc; }
+
+std::uint8_t Link::read(std::uint16_t address) { return m->read(address); }
+void Link::write(std::uint16_t address, std::uint8_t value) { m->write(address, value); }
+
+Machine::Machine(Config config)
+    : deck(*this, static_cast<double>(is_pal(config.model) ? kPalHz : kNtscHz) / 3'500'000.0),
+      config_(std::move(config)), cpu_(link_, devices::M6502Variant::Nmos6502), vic_(vic_revision(config_.model)),
+      ram_(0x10000, 0) {
+  config_.kernal.resize(0x2000, 0xFF);
+  config_.basic.resize(0x2000, 0xFF);
+  config_.chargen.resize(0x1000, 0xFF);
+  const auto cia_model = is_c64c(config_.model) ? devices::Cia6526::Model::Mos8521 : devices::Cia6526::Model::Mos6526;
+  cia1_.set_model(cia_model);
+  cia2_.set_model(cia_model);
+  vic_.set_bus({ram_.data(), config_.chargen.data(), color_ram_.data(), nullptr, &cpu_data_});
+  config_.sid.clock_hz = cpu_hz();
+  sid_ = std::make_unique<devices::Sid>(config_.sid);
+  if (!config_.drive_rom.empty()) {
+    drive_ = std::make_unique<devices::Cbm1541>(devices::Cbm1541::Config{config_.drive_rom, 8});
+  }
+  // room for the longest frame's samples (a frame that rolls on: two of them), and some
+  sid_audio_.assign(static_cast<std::size_t>(sid_->max_samples(2 * 65 * 312)) + 64, 0);
+  power_on();
+}
+
+std::uint32_t Machine::cpu_hz() const { return is_pal(config_.model) ? kPalHz : kNtscHz; }
+
+void Machine::power_on() {
+  // DRAM comes up in runs of $00 and $FF (VICE's default pattern: 64 bytes each way)
+  for (std::size_t a = 0; a < ram_.size(); ++a) {
+    ram_[a] = (a & 0x40) != 0 ? 0xFF : 0x00;
+  }
+  // the colour RAM's nibbles are random on the chip; a fixed pattern keeps runs deterministic
+  for (std::size_t a = 0; a < color_ram_.size(); ++a) {
+    color_ram_[a] = static_cast<std::uint8_t>((a * 7 + 3) & 0x0F);
+  }
+  port_.power_on();
+  vic_.power_on();
+  cia1_.reset();
+  cia2_.reset();
+  cpu_.power_on();
+  sid_->reset();
+  if (drive_) {
+    drive_->power_on();
+  }
+  drive_acc_ = 0;
+  cpu_data_ = 0;
+  update_banking();
+  update_vic_bank(false);
+  tod_acc_ = 0;
+  update_tape();
+}
+
+void Machine::reset() {
+  clock_sid(cycles_);
+  sid_->reset();  // the RESET line reaches the SID's RES pin
+  if (drive_) {
+    drive_->reset();  // and the serial bus's RESET, the drive's
+  }
+  port_.power_on();
+  cia1_.reset();
+  cia2_.reset();
+  cpu_.reset_now();
+  update_banking();
+  update_vic_bank(false);
+}
+
+// ---- the PLA ----
+
+// Without a cartridge (GAME and EXROM high), LORAM, HIRAM and CHAREN from the 6510's port choose:
+//   $A000-$BFFF  BASIC when LORAM and HIRAM
+//   $D000-$DFFF  I/O when CHAREN and (LORAM or HIRAM); the character ROM when not CHAREN and (LORAM or
+//                HIRAM); RAM otherwise
+//   $E000-$FFFF  the KERNAL when HIRAM
+void Machine::update_banking() {
+  const std::uint8_t pins = port_.outputs();
+  const bool loram = (pins & 1) != 0, hiram = (pins & 2) != 0, charen = (pins & 4) != 0;
+  map_.fill(Source::Ram);
+  if (loram && hiram) {
+    map_[0xA] = map_[0xB] = Source::Basic;
+  }
+  if (loram || hiram) {
+    map_[0xD] = charen ? Source::Io : Source::CharRom;
+  }
+  if (hiram) {
+    map_[0xE] = map_[0xF] = Source::Kernal;
+  }
+}
+
+std::uint8_t Machine::peek(std::uint16_t a) const {
+  if (a < 2) {
+    return port_.read(a, cycles_);
+  }
+  switch (map_[a >> 12]) {
+    case Source::Basic: return config_.basic[a & 0x1FFF];
+    case Source::Kernal: return config_.kernal[a & 0x1FFF];
+    case Source::CharRom: return config_.chargen[a & 0x0FFF];
+    case Source::Io: return io_peek(a);
+    default: return ram_[a];
+  }
+}
+
+std::uint8_t Machine::read(std::uint16_t a) {
+  // A CPU held by RDY while the VIC has the bus: no access happens (and nothing read has effects)
+  if (vic_.owns_phi2()) {
+    return cpu_data_;
+  }
+  std::uint8_t v = 0;
+  if (a < 2) {
+    v = port_.read(a, cycles_);
+  } else {
+    switch (map_[a >> 12]) {
+      case Source::Basic: v = config_.basic[a & 0x1FFF]; break;
+      case Source::Kernal: v = config_.kernal[a & 0x1FFF]; break;
+      case Source::CharRom: v = config_.chargen[a & 0x0FFF]; break;
+      case Source::Io: v = io_read(a); break;
+      default: v = ram_[a]; break;
+    }
+  }
+  cpu_data_ = v;
+  return v;
+}
+
+void Machine::write(std::uint16_t a, std::uint8_t v) {
+  cpu_data_ = v;
+  if (a < 2) {
+    port_.write(a, v, cycles_);
+    update_banking();
+    update_tape();
+    // the RAM under the port is written too, with what the VIC last fetched (VICE's finding)
+    ram_[a] = vic_.phi1_data();
+    return;
+  }
+  if (map_[a >> 12] == Source::Io) {
+    io_write(a, v);
+    return;
+  }
+  ram_[a] = v;  // ROMs are written through to the RAM beneath
+}
+
+// ---- I/O ----
+
+std::uint8_t Machine::io_peek(std::uint16_t a) const {
+  switch ((a >> 8) & 0x0F) {
+    case 0x0: case 0x1: case 0x2: case 0x3:
+      return vic_.peek(a & 0x3F);
+    case 0x4: case 0x5: case 0x6: case 0x7:
+      return sid_->peek(a & 0x1F);
+    case 0x8: case 0x9: case 0xA: case 0xB:
+      return static_cast<std::uint8_t>((color_ram_[a & 0x3FF] & 0x0F) | (vic_.phi1_data() & 0xF0));
+    case 0xC:
+      return cia1_.peek(a & 0x0F);
+    case 0xD:
+      return cia2_.peek(a & 0x0F);
+    default:
+      return vic_.phi1_data();  // I/O 1 and 2: nothing there without a cartridge
+  }
+}
+
+std::uint8_t Machine::io_read(std::uint16_t a) {
+  switch ((a >> 8) & 0x0F) {
+    case 0x0: case 0x1: case 0x2: case 0x3:
+      return vic_.read(a & 0x3F);
+    case 0xC: {
+      const int reg = a & 0x0F;
+      if (reg <= 1) {
+        update_cia1_inputs();
+        input_read = true;
+      }
+      return cia1_.read(reg);
+    }
+    case 0xD:
+      return cia2_.read(a & 0x0F);
+    case 0x4: case 0x5: case 0x6: case 0x7:
+      clock_sid(cycles_ - 1);
+      return sid_->read(a & 0x1F);
+    default:
+      return io_peek(a);
+  }
+}
+
+void Machine::io_write(std::uint16_t a, std::uint8_t v) {
+  switch ((a >> 8) & 0x0F) {
+    case 0x0: case 0x1: case 0x2: case 0x3:
+      vic_.write(a & 0x3F, v);
+      return;
+    case 0x8: case 0x9: case 0xA: case 0xB:
+      color_ram_[a & 0x3FF] = v & 0x0F;
+      return;
+    case 0xC:
+      cia1_.write(a & 0x0F, v);
+      return;
+    case 0xD: {
+      const int reg = a & 0x0F;
+      cia2_.write(reg, v);
+      if (reg == 0 || reg == 2) {
+        update_vic_bank(reg == 2);
+      }
+      return;
+    }
+    case 0x4: case 0x5: case 0x6: case 0x7:
+      clock_sid(cycles_ - 1);
+      sid_->write(a & 0x1F, v);
+      return;
+    default:
+      return;  // I/O 1 and 2
+  }
+}
+
+// CIA2's PA0 and PA1 are VA14 and VA15, inverted.
+void Machine::update_vic_bank(bool ddr) { vic_.set_bank((~cia2_.port_a()) & 3, ddr); }
+
+void Machine::set_key(int column, int row, bool down) {
+  if (column < 0 || column > 7 || row < 0 || row > 7) {
+    return;
+  }
+  auto& m = matrix_[static_cast<std::size_t>(column)];
+  m = down ? static_cast<std::uint8_t>(m | (1 << row)) : static_cast<std::uint8_t>(m & ~(1 << row));
+}
+
+// The keyboard matrix between CIA1's ports: a key joins its column (port A) and row (port B), so a line
+// one side drives low pulls the other low. The joysticks pull port A (2) and B (1) directly.
+void Machine::update_cia1_inputs() {
+  std::array<std::uint8_t, 8> m = matrix_;
+  if (shift_lock_) {
+    m[1] |= 0x80;  // SHIFT LOCK holds the left SHIFT down
+  }
+  const std::uint8_t pa_driven = cia1_.port_a_driven();
+  const std::uint8_t pb_driven = cia1_.port_b_driven();
+  std::uint8_t pb_in = 0xFF;
+  std::uint8_t pa_in = 0xFF;
+  for (int col = 0; col < 8; ++col) {
+    const std::uint8_t rows = m[static_cast<std::size_t>(col)];
+    if ((pa_driven & (1 << col)) == 0) {
+      pb_in &= static_cast<std::uint8_t>(~rows);
+    }
+    if ((rows & ~pb_driven) != 0) {
+      pa_in &= static_cast<std::uint8_t>(~(1 << col));
+    }
+  }
+  pa_in &= static_cast<std::uint8_t>(~(joystick_[1] & 0x1F));
+  pb_in &= static_cast<std::uint8_t>(~(joystick_[0] & 0x1F));
+  cia1_.set_port_a_input(pa_in);
+  cia1_.set_port_b_input(pb_in);
+}
+
+// ---- the datasette ----
+
+void Machine::tape_press_play() {
+  if (!deck.loaded()) {
+    return;
+  }
+  play_down_ = true;
+  update_tape();
+}
+
+void Machine::tape_press_stop() {
+  play_down_ = false;
+  update_tape();
+}
+
+void Machine::update_tape() {
+  port_.set_input_low(0x10, play_down_);
+  motor_on_ = (port_.outputs() & 0x20) == 0;
+  const bool moving = play_down_ && motor_on_;
+  if (moving && !deck.playing()) {
+    deck.play();
+    next_tape_edge_ = cycles_;
+  } else if (!moving && deck.playing()) {
+    (void)deck.ear_bit(static_cast<std::int64_t>(cycles_));
+    deck.stop(false);  // the motor stops the tape where it is
+  }
+  if (!deck.playing() && play_down_ && !deck.loaded()) {
+    play_down_ = false;
+  }
+}
+
+// The read line brought up to now: a falling edge sets FLAG; then when it next changes.
+void Machine::tape_edge() {
+  const auto now = static_cast<std::int64_t>(cycles_);
+  const bool level = deck.ear_bit(now);
+  if (tape_level_ && !level) {
+    cia1_.flag_falling_edge();
+  }
+  tape_level_ = level;
+  const auto wait = deck.cycles_to_next_edge(now);
+  next_tape_edge_ = wait < 0 ? ~0ULL : cycles_ + static_cast<std::uint64_t>(std::max<std::int64_t>(wait, 1));
+  if (!deck.playing()) {
+    // the end of the tape (the deck rewinds): the datasette's keys come up there
+    next_tape_edge_ = ~0ULL;
+    play_down_ = false;
+    port_.set_input_low(0x10, false);
+  }
+}
+
+// ---- the serial bus ----
+
+// The machine's pulls on the bus to the drive, the drive's cycles due, then the lines back into CIA2.
+void Machine::serial_bus() {
+  const std::uint8_t pa = cia2_.port_a_driven();
+  const bool atn = (pa & 0x08) != 0, clk = (pa & 0x10) != 0, data = (pa & 0x20) != 0;
+  bool clk_line = clk, data_line = data;
+  if (drive_) {
+    drive_->set_bus({atn, clk, data});
+    drive_acc_ += 1'000'000;
+    const std::uint32_t hz = cpu_hz();
+    while (drive_acc_ >= hz) {
+      drive_acc_ -= hz;
+      drive_->tick();
+    }
+    clk_line = clk || drive_->pulls_clk();
+    data_line = data || drive_->pulls_data();
+  }
+  std::uint8_t in = 0xFF;
+  if (clk_line) {
+    in &= static_cast<std::uint8_t>(~0x40);
+  }
+  if (data_line) {
+    in &= static_cast<std::uint8_t>(~0x80);
+  }
+  cia2_.set_port_a_input(in);
+}
+
+// ---- the SID ----
+
+// Runs the SID up to cycle `to` (the cycles before an access: the access itself comes in its cycle, then that
+// cycle is clocked with the rest).
+void Machine::clock_sid(std::uint64_t to) {
+  if (to <= sid_cycles_) {
+    return;
+  }
+  const auto n = static_cast<unsigned>(to - sid_cycles_);
+  sid_cycles_ = to;
+  const int room = static_cast<int>(sid_audio_.size()) - sid_samples_;
+  if (sid_->max_samples(n) <= room) {
+    sid_samples_ += sid_->clock(n, sid_audio_.data() + sid_samples_);
+  } else {
+    // (a frame longer than any the VIC makes: keep the SID in step, drop what doesn't fit)
+    std::array<std::int16_t, 64> spill{};
+    for (unsigned left = n; left > 0;) {
+      const unsigned step = std::min(left, 1000u);
+      const int made = sid_->clock(step, spill.data());
+      left -= step;
+      for (int i = 0; i < made && sid_samples_ < static_cast<int>(sid_audio_.size()); ++i) {
+        sid_audio_[static_cast<std::size_t>(sid_samples_++)] = spill[static_cast<std::size_t>(i)];
+      }
+    }
+  }
+}
+
+// ---- the cycle ----
+
+void Machine::execute_frame() {
+  input_read = false;
+  sid_samples_ = 0;
+  const std::uint64_t start = cycles_;
+  const std::uint32_t hz = cpu_hz();
+  const auto mains = static_cast<std::uint32_t>(mains_hz());
+  for (;;) {
+    ++cycles_;
+    if (cycles_ >= next_tape_edge_ && deck.playing()) {
+      tape_edge();
+    }
+    serial_bus();
+    cia1_.tick();
+    cia2_.tick();
+    // the TOD pins: the power line's frequency
+    tod_acc_ += mains;
+    if (tod_acc_ >= hz) {
+      tod_acc_ -= hz;
+      cia1_.tod_pulse();
+      cia2_.tod_pulse();
+    }
+    vic_.tick();
+    cpu_.set_rdy(vic_.ba_low());
+    cpu_.set_irq(vic_.irq() || cia1_.irq());
+    cpu_.set_nmi(cia2_.irq() || restore_);
+    cpu_.tick();
+    if (vic_.take_frame_done()) {
+      break;
+    }
+  }
+  clock_sid(cycles_);
+  last_frame_cycles_ = static_cast<std::int64_t>(cycles_ - start);
+}
+
+void Machine::sync_state(emu::StateArchive& ar) {
+  ar.section("C64Machine", 2, [&] {
+    ar.sync_vector("ram", ram_);
+    ar.sync_array("color_ram", std::span(color_ram_));
+    ar.sync("cpu_data", cpu_data_);
+    ar.sync_array("matrix", std::span(matrix_));
+    ar.sync("shift_lock", shift_lock_);
+    ar.sync("restore", restore_);
+    ar.sync_array("joystick", std::span(joystick_));
+    ar.sync("cycles", cycles_);
+    ar.sync("tod_acc", tod_acc_);
+    ar.sync("last_frame_cycles", last_frame_cycles_);
+    cpu_.sync_state(ar);
+    port_.sync_state(ar);
+    vic_.sync_state(ar);
+    ar.section("cia1", 1, [&] { cia1_.sync_state(ar); });
+    ar.section("cia2", 1, [&] { cia2_.sync_state(ar); });
+    ar.sync("sid_cycles", sid_cycles_);
+    ar.sync("play_down", play_down_);
+    ar.sync("motor_on", motor_on_);
+    ar.sync("tape_level", tape_level_);
+    ar.sync("next_tape_edge", next_tape_edge_);
+    deck.sync_state(ar);
+    ar.sync("drive_acc", drive_acc_);
+    if (drive_) {
+      drive_->sync_state(ar);
+    }
+    sid_->sync_state(ar);
+    if (ar.is_reading()) {
+      update_banking();
+    }
+  });
+}
+
+} // namespace vitrine::cores::c64

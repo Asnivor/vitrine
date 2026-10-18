@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The C64 boots to BASIC's READY. with the MEGA65 Open ROMs (shipped) and with Commodore's (local only:
+// tests/data/local/firmware/c64; without them that part skips), on every model, and replays
+// deterministically.
+
+#include "cores/registry.h"
+#include "emu/services.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/runner.h"
+#include "host/session.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <filesystem>
+#include <memory>
+#include <string>
+
+namespace {
+
+using namespace vitrine;
+
+std::filesystem::path local_firmware() {
+  return std::filesystem::path(VITRINE_SOURCE_DIR) / "tests" / "data" / "local" / "firmware" / "c64";
+}
+
+host::SessionOptions options() {
+  const auto* f = cores::find_core("c64");
+  static host::FirmwareManager fw(local_firmware(), std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  return o;
+}
+
+emu::SettingsValues sync_for(const std::string& model, const std::string& roms) {
+  const auto* f = cores::find_core("c64");
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("model", model);
+  sync.set("rom_set", roms);
+  return sync;
+}
+
+std::unique_ptr<host::Session> boot(const std::string& model, const std::string& roms) {
+  const auto* f = cores::find_core("c64");
+  REQUIRE(f != nullptr);
+  emu::SettingsValues settings(f->settings_schema());
+  return std::make_unique<host::Session>(*f, sync_for(model, roms), settings, options());
+}
+
+void run(host::Session& s, int frames) {
+  const auto idle = s.make_input();
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(idle);
+  }
+}
+
+// The text screen at $0400 as ASCII (screen codes: 1-26 letters, 32-63 as ASCII).
+std::string screen(host::Session& s) {
+  auto* ram = s.core().service<emu::MemoryDomains>()->main_memory();
+  std::string out;
+  for (int r = 0; r < 25; ++r) {
+    for (int c = 0; c < 40; ++c) {
+      const int v = ram->peek(static_cast<std::uint64_t>(0x0400 + r * 40 + c)) & 0x7F;
+      out += v == 0 ? '@' : v < 27 ? static_cast<char>('A' + v - 1) : v < 64 ? static_cast<char>(v) : '?';
+    }
+    out += '\n';
+  }
+  return out;
+}
+
+} // namespace
+
+TEST_CASE("C64: every model boots to READY. with the Open ROMs", "[c64]") {
+  for (const char* model : {"C64Ntsc", "C64Pal", "C64NtscEarly", "C64PalEarly", "C64cNtsc", "C64cPal"}) {
+    auto s = boot(model, "OpenRoms");
+    run(*s, 200);
+    const auto text = screen(*s);
+    INFO(model << "\n" << text);
+    CHECK(text.find("READY.") != std::string::npos);
+  }
+}
+
+TEST_CASE("C64: boots to Commodore's banner with the original ROMs", "[c64]") {
+  if (!std::filesystem::exists(local_firmware())) {
+    SKIP("Commodore's ROMs are local only");
+  }
+  auto s = boot("C64Ntsc", "Commodore");
+  run(*s, 200);
+  const auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("COMMODORE 64 BASIC V2") != std::string::npos);
+  CHECK(text.find("38911 BASIC BYTES FREE") != std::string::npos);
+  CHECK(text.find("READY.") != std::string::npos);
+}
+
+TEST_CASE("C64: a frame is the VIC's frame, at its clock", "[c64]") {
+  auto s = boot("C64Ntsc", "OpenRoms");
+  const auto rate = s->core().refresh_rate();
+  CHECK(rate.num * 263 * 65 == 1'022'727 * rate.den);
+  auto pal = boot("C64Pal", "OpenRoms");
+  const auto pr = pal->core().refresh_rate();
+  CHECK(pr.num * 312 * 63 == 985'248 * pr.den);
+  // the picture: through the monitor (the 1702's), two rows a line of the 288 active less 6% overscan
+  const auto v = pal->core().video();
+  CHECK(v.height == 541);
+}
+
+TEST_CASE("C64: replays deterministically from a savestate", "[c64]") {
+  const auto* f = cores::find_core("c64");
+  for (const char* model : {"C64Ntsc", "C64Pal"}) {
+    const auto report = host::verify_determinism(*f, sync_for(model, "OpenRoms"), 200, 1, options());
+    INFO(model << ": " << report.check << " at frame " << report.frame << ": " << report.detail);
+    CHECK(report.passed);
+  }
+}

@@ -1,0 +1,954 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+// Derived from: VIC-II Kawari (github.com/randyrossi/vicii-kawari), hdl/comp_sync.v, hdl/equalization.v and
+//   hdl/serration.v (the composite sync timings in vic_sync), GPL-3.0, Copyright (c) 2022 Randy Rossi
+
+// The Commodore 64 (see docs/c64.md). The machine is in machine.h; this is the core around it: settings,
+// the controller, the firmware and the picture.
+
+#include "cores/c64/c64.h"
+
+#include "common/sha1.h"
+#include "cores/c64/keyboard.h"
+#include "cores/c64/machine.h"
+#include "cores/c64/osk.h"
+#include "cores/c64/tape_media.h"
+#include "devices/video/crt_monitor/crt_monitor.h"
+#include "devices/video/tv_decoder/tv_decoder.h"
+#include "devices/video/vic2/vic2_palette.h"
+#include "emu/media_queue.h"
+#include "emu/services.h"
+#include "devices/storage/tape/formats/c64tap/cbm_tape.h"
+#include "devices/storage/tape/formats/tape_formats.h"
+#include "devices/storage/floppy/media/gcr_disk.h"
+#include "common/hash.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <map>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace vitrine::cores {
+
+namespace {
+
+using namespace vitrine::emu;
+using c64::Model;
+
+// The MEGA65 Open ROMs (firmware/c64/README.md): the fallback when Commodore's aren't found.
+constexpr const char* kOpenKernal = "2ecf1bf1553bf77ba8a007a18a1a7c291d215b33";
+constexpr const char* kOpenBasic = "4468852d4fde3394ca750f45d1c83914e218dac5";
+constexpr const char* kOpenChargen = "466e399a5e994b52f6cef6019b32b9f6b504cd14";
+
+const SettingsSchema& sync_schema_instance() {
+  static const SettingsSchema schema = [] {
+    SettingsSchema s;
+    s.add_enum("model", "Model",
+               "The C64 to emulate. They differ in their VIC-II (timing and colours: NTSC 60 Hz or PAL 50 Hz), "
+               "their CIAs and their SID. The NTSC breadbin (6567R8) is the default.",
+               "C64Ntsc",
+               {{"C64Ntsc", "C64 (NTSC)"},
+                {"C64Pal", "C64 (PAL)"},
+                {"C64NtscEarly", "C64 (NTSC, early: 6567R56A)"},
+                {"C64PalEarly", "C64 (PAL, early: 6569R1)"},
+                {"C64cNtsc", "C64C (NTSC)"},
+                {"C64cPal", "C64C (PAL)"}});
+    s.add_enum("rom_set", "ROMs",
+               "Commodore's own KERNAL and BASIC, or MEGA65's Open ROMs, a free replacement (shipped with "
+               "Vitrine). Automatic uses Commodore's when they are found.",
+               "Auto", {{"Auto", "Automatic"}, {"Commodore", "Commodore"}, {"OpenRoms", "MEGA65 Open ROMs"}});
+    s.add_enum("drive", "Disk drive",
+               "A Commodore 1541 on the serial bus as device 8, emulated in full (its own 6502 and DOS ROM, its "
+               "VIAs and mechanism), or none. Automatic: a 1541 when its ROM is found (it is Commodore's: see the "
+               "firmware manager).",
+               "Auto", {{"Auto", "Automatic"}, {"1541", "Commodore 1541"}, {"None", "None"}});
+    // the SID (docs/research/sid.md): libresidfp's chip models, and its analogue settings
+    s.add_enum("sid_chip", "SID",
+               "The sound chip. The breadbin C64s have the 6581 (its filter dark and distorted, digis through the "
+               "volume register loud); the C64C has the 8580 (a clean, bright filter; volume-register digis near "
+               "silent). Automatic: the model's own. The 6581 is libresidfp's measured chip (a 6581R4AR 0687 14), "
+               "the 8580 a CSG 8580R5.",
+               "Auto", {{"Auto", "Automatic"}, {"6581R4AR", "MOS 6581R4AR"}, {"8580R5", "CSG 8580R5"}});
+    s.add_int("sid_6581_curve", "6581 filter curve",
+              "The 6581's filter cutoff curve, dark (0) to bright (100); every 6581 differed. 50: the measured chip's.",
+              50, 0, 100);
+    s.add_int("sid_6581_range", "6581 filter range",
+              "The 6581's filter cutoff range: where the curve sits, low (0) to high (100). 50: the measured chip's.",
+              50, 0, 100);
+    s.add_int("sid_8580_curve", "8580 filter curve",
+              "The 8580's filter cutoff curve, dark (0) to bright (100). 50: libresidfp's fit.", 50, 0, 100);
+    s.add_enum("sid_combined", "Combined waveforms",
+               "How strongly the combined waveforms (triangle with sawtooth, pulse with either) pull their bits "
+               "down: they varied chip to chip, and tunes that use them sound different.",
+               "Average", {{"Average", "Average"}, {"Weak", "Weak"}, {"Strong", "Strong"}});
+    s.add_enum("sid_caps", "6581 filter capacitors",
+               "The two capacitors by the 6581's filter: 470 pF on the C64, 2200 pF (the 6581's data sheet, on "
+               "the earliest boards), or 330 pF.",
+               "470", {{"470", "470 pF"}, {"2200", "2200 pF"}, {"330", "330 pF"}});
+    return s;
+  }();
+  return schema;
+}
+
+const SettingsSchema& settings_schema_instance() {
+  static const SettingsSchema schema = [] {
+    SettingsSchema s;
+    s.add_enum("display", "Monitor or TV",
+               "What the C64 is plugged into, and the bezel drawn round it (docs/research/commodore-monitors.md): "
+               "the Commodore 1702 (the C64's own monitor, from JVC), the 1701 before it, the 1084S of the C64C "
+               "and Amiga years, or a TV through the RF modulator. Automatic: the 1702 for a breadbin, the 1084S "
+               "for a C64C.",
+               "Auto",
+               {{"Auto", "Automatic"}, {"1702", "Commodore 1702"}, {"1701", "Commodore 1701"},
+                {"1084S", "Commodore 1084S"}, {"TV", "TV through the modulator"}});
+    s.add_enum("signal", "Signal",
+               "How the picture reaches the screen, and how the monitor decodes it: the C64's own cable to the "
+               "monitor's luma and chroma sockets (sharp; the colour soft, as its bandwidth is), composite (the "
+               "1702's front socket, or a TV: luma and chroma share the signal, so fine detail shows false "
+               "colour and dot crawl), or clean (the colours as measured, no monitor). Automatic: what the "
+               "monitor chosen takes (luma and chroma for a monitor, composite for a TV). PAL monitors average "
+               "each line's colour with the last (the delay line).",
+               "Auto",
+               {{"Auto", "Automatic"}, {"LumaChroma", "Luma and chroma (S-video)"}, {"Composite", "Composite"},
+                {"Clean", "Clean (no monitor)"}});
+    s.add_bool("green_screen", "Green screen (1084S)",
+               "The 1084S's GREEN switch: the picture in monochrome on the green phosphor alone, for text "
+               "(the luma drives the green gun). Only the 1084S has it.",
+               false);
+    s.add_int("h_hold", "H-Hold (1701/1702)",
+              "The 1701/1702's horizontal hold knob: the line oscillator's own frequency, 50 Hz a step. Turned a "
+              "little, the picture moves across; turned too far, it loses lock and tears into slanting bands.",
+              0, -20, 20);
+    s.add_int("v_hold", "V-Hold (1701/1702)",
+              "The 1701/1702's vertical hold knob: when the field oscillator retraces by itself. Turned too far "
+              "down it runs ahead of the C64's field sync and the picture rolls.",
+              0, -20, 20);
+    return s;
+  }();
+  return schema;
+}
+
+// The SID's settings from the sync settings: the model's own chip unless one is chosen.
+devices::Sid::Config sid_config(const SettingsValues& s, Model model) {
+  devices::Sid::Config c;
+  const auto& chip = s.get_string("sid_chip");
+  const bool c64c = model == Model::C64cPal || model == Model::C64cNtsc;
+  c.chip = chip == "8580R5" || (chip == "Auto" && c64c) ? devices::Sid::Chip::Csg8580 : devices::Sid::Chip::Mos6581;
+  c.sample_rate = static_cast<int>(kAudioSampleRate);
+  c.filter_6581_curve = static_cast<double>(s.get_int("sid_6581_curve")) / 100.0;
+  c.filter_6581_range = static_cast<double>(s.get_int("sid_6581_range")) / 100.0;
+  c.filter_8580_curve = static_cast<double>(s.get_int("sid_8580_curve")) / 100.0;
+  const auto& cws = s.get_string("sid_combined");
+  c.combined = cws == "Weak"     ? devices::Sid::CombinedWaveforms::Weak
+               : cws == "Strong" ? devices::Sid::CombinedWaveforms::Strong
+                                 : devices::Sid::CombinedWaveforms::Average;
+  const auto& caps = s.get_string("sid_caps");
+  c.caps = caps == "2200" ? devices::Sid::Caps6581::Caps2200
+           : caps == "330" ? devices::Sid::Caps6581::Caps330
+                           : devices::Sid::Caps6581::Caps470;
+  return c;
+}
+
+Model model_of(const std::string& v) {
+  if (v == "C64Pal") return Model::C64Pal;
+  if (v == "C64NtscEarly") return Model::C64NtscEarly;
+  if (v == "C64PalEarly") return Model::C64PalEarly;
+  if (v == "C64cNtsc") return Model::C64cNtsc;
+  if (v == "C64cPal") return Model::C64cPal;
+  return Model::C64Ntsc;
+}
+
+std::string sha1_of(const std::vector<std::uint8_t>& data) { return sha1_hex(std::as_bytes(std::span(data))); }
+
+// The picture: the visible part of the VIC's frame (its vertical blanking left out, and the
+// horizontal blanking by Bauer's first and last visible X), in the frame's pixels.
+struct Window {
+  int x = 0, width = 0;
+};
+Window visible_window(devices::Vic2Revision rev) {
+  switch (rev) {
+    case devices::Vic2Revision::Ntsc6567R56A: return {88, 412};
+    case devices::Vic2Revision::Ntsc6567R8:
+    case devices::Vic2Revision::Ntsc8562: return {80, 420};
+    default: return {88, 404};
+  }
+}
+
+// The VIC-II's composite sync and blanking, in the frame's pixels (cycle 1 first) and rasters: from VIC-II
+// Kawari (comp_sync.v, equalization.v, serration.v), the FPGA re-creation of the chips' video output.
+// - the line sync: pixels 10 to `hsync_end`; the picture from 90 to `visible_end`, the rest blanked;
+// - from raster `vblank_first`, nine lines: three of equalising pulses (10-30 and `eq_second` for 20 pixels;
+//   the 6567R8's second 21), three of broad pulses (10 to `broad_first_end`, `eq_second` to
+//   `broad_second_end`), three of equalising pulses; then a blank line.
+struct VicSync {
+  int hsync_end, visible_end, eq_second, eq_second_end, broad_first_end, broad_second_end, vblank_first;
+};
+VicSync vic_sync(devices::Vic2Revision rev) {
+  switch (rev) {
+    case devices::Vic2Revision::Ntsc6567R56A: return {48, 502, 266, 286, 230, 486, 14};
+    case devices::Vic2Revision::Ntsc6567R8:
+    case devices::Vic2Revision::Ntsc8562: return {49, 510, 270, 291, 234, 494, 14};
+    default: return {48, 494, 262, 282, 227, 479, 301};
+  }
+}
+constexpr int kHsyncStart = 10, kEqEnd = 30, kVisibleStart = 90;
+
+// The datasette's keys, as the other machines' (BizHawk's names).
+constexpr std::array<const char*, 9> kTapeControls = {"Play Tape",       "Stop Tape",       "RTZ Tape",
+                                                      "Record Tape",     "Insert Next Tape", "Insert Previous Tape",
+                                                      "Next Tape Block", "Prev Tape Block", "Get Tape Status"};
+
+class C64Core final : public Core,
+                      private MemoryDomains,
+                      private OnScreenKeyboard,
+                      private MediaBay,
+                      private TapeDeckStatus,
+                      private DriveLight,
+                      private DriveActivity {
+public:
+  explicit C64Core(const CoreCreateParams& params) : controller_def_("Commodore 64 Controller") {
+    const auto& sync = params.sync_settings;
+    c64::Config config;
+    config.model = model_of(sync.get_string("model"));
+    const auto get = [&](std::string_view id) {
+      return params.firmware ? params.firmware(id) : std::nullopt;
+    };
+    const auto& set = sync.get_string("rom_set");
+    auto kernal = get("c64.kernal");
+    auto basic = get("c64.basic");
+    const bool originals = kernal && basic && sha1_of(*kernal) != kOpenKernal && sha1_of(*basic) != kOpenBasic;
+    if (set == "Commodore" || (set == "Auto" && originals)) {
+      if (!originals) {
+        throw std::runtime_error("Commodore's KERNAL and BASIC ROMs are missing (c64.kernal, c64.basic): see the "
+                                 "firmware manager, or choose the Open ROMs.");
+      }
+    } else {
+      // the Open ROMs' KERNAL and BASIC go together
+      kernal = get("c64.openroms_kernal");
+      basic = get("c64.openroms_basic");
+      if (!kernal || !basic) {
+        throw std::runtime_error("The MEGA65 Open ROMs are missing (firmware/c64/open-roms).");
+      }
+    }
+    auto chargen = get("c64.chargen");
+    if (!chargen) {
+      throw std::runtime_error("The character ROM is missing (c64.chargen): see the firmware manager.");
+    }
+    config.kernal = std::move(*kernal);
+    config.basic = std::move(*basic);
+    config.chargen = std::move(*chargen);
+    config.sid = sid_config(sync, config.model);
+    // the 1541's DOS: the 1541-II's 16K ROM, or the first 1541's two halves
+    if (sync.get_string("drive") != "None") {
+      if (auto rom = get("c64.1541ii")) {
+        config.drive_rom = std::move(*rom);
+      } else if (auto lo = get("c64.1541.c000"), hi = get("c64.1541.e000"); lo && hi) {
+        config.drive_rom = std::move(*lo);
+        config.drive_rom.insert(config.drive_rom.end(), hi->begin(), hi->end());
+      } else if (sync.get_string("drive") == "1541") {
+        throw std::runtime_error("The 1541's DOS ROM is missing (c64.1541ii, or c64.1541.c000 and c64.1541.e000): "
+                                 "see the firmware manager, or choose no disk drive.");
+      }
+    }
+    machine_ = std::make_unique<c64::Machine>(std::move(config));
+    palette_ = devices::vic2_rgb_palette(c64::vic_revision(machine_->config().model));
+    window_ = visible_window(c64::vic_revision(machine_->config().model));
+    build_controller();
+    ram_domain_ = std::make_unique<ByteSpanDomain>("Main RAM", std::span(machine_->ram()));
+    domains_ = {ram_domain_.get()};
+    const auto& vic = machine_->vic();
+    picture_.assign(static_cast<std::size_t>(window_.width * (vic.lines_per_frame() - blank_lines())), 0xFF000000u);
+    audio_.reserve(machine_->frame_audio().size() + 8192);  // (a frame never allocates)
+    if (machine_->drive() != nullptr) {
+      drive_slot_ = media_slots_.size();
+      media_slots_.push_back({"drive8", "Drive 8", {"d64", "g64"}});
+    }
+    put_settings(params.settings);
+  }
+
+  [[nodiscard]] const ControllerDefinition& controller() const override { return controller_def_; }
+
+  FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
+    poll_input(input);
+    auto& m = *machine_;
+    m.execute_frame();
+    if (auto* d = m.drive()) {
+      // the head's moves, for the drive's sounds (not the machine's state)
+      steps_total_ += static_cast<std::uint64_t>(std::abs(d->take_steps()));
+      if (d->take_bump()) {
+        ++bumps_total_;
+        ++steps_total_;
+      }
+    }
+    if (flags.render_video) {
+      render();
+    }
+    // the SID's samples, the same on both channels
+    const auto sid = m.frame_audio();
+    audio_.resize(flags.render_audio ? sid.size() * kAudioChannels : 0);
+    if (flags.render_audio) {
+      for (std::size_t i = 0; i < sid.size(); ++i) {
+        audio_[2 * i] = audio_[2 * i + 1] = sid[i];
+      }
+    }
+    ++counters_.frame;
+    counters_.is_lag = !m.input_read;
+    if (counters_.is_lag) {
+      ++counters_.lag_count;
+    }
+    return {counters_.is_lag, static_cast<std::uint64_t>(m.last_frame_cycles())};
+  }
+
+  [[nodiscard]] VideoView video() const override {
+    if (!clean_) {
+      const auto& mon = *monitor_;
+      return {mon.picture().data(), mon.width(), mon.height(), mon.width(), mon.width(), mon.virtual_height(), 2};
+    }
+    const int h = machine_->vic().lines_per_frame() - blank_lines();
+    // pixel aspect: the VIC's dot clock against square pixels (PAL 0.936, NTSC 0.75)
+    const bool pal = machine_->vic().pal();
+    const int vw = pal ? window_.width * 15 / 16 : window_.width * 3 / 4;
+    return {picture_.data(), window_.width, h, window_.width, vw, h, 1};
+  }
+  [[nodiscard]] AudioView audio() const override { return {audio_}; }
+  [[nodiscard]] Rational refresh_rate() const override {
+    const auto& vic = machine_->vic();
+    return Rational{machine_->cpu_hz(), static_cast<std::uint64_t>(vic.cycles_per_line()) * static_cast<std::uint64_t>(vic.lines_per_frame())};
+  }
+  [[nodiscard]] FrameCounters counters() const override { return counters_; }
+  void reset_counters() override { counters_ = {}; }
+
+  void put_settings(const SettingsValues& s) override {
+    // the monitor's decoder (docs/research/commodore-monitors.md): its input and its bandwidths
+    const bool pal = machine_->vic().pal();
+    auto display = s.get_string("display");
+    if (display == "Auto") {
+      display = c64::is_c64c(machine_->config().model) ? "1084S" : "1702";
+    }
+    const auto& signal = s.get_string("signal");
+    clean_ = signal == "Clean";
+    devices::TvDecoder::Params p;
+    p.standard = pal ? devices::TvDecoder::Standard::Pal : devices::TvDecoder::Standard::Ntsc;
+    p.subcarrier_num = pal ? 9 : 7;  // the subcarrier against the VIC's dot clock: 9/16 PAL, 7/16 NTSC
+    p.subcarrier_den = 16;
+    p.pixel_hz = 8.0 * machine_->cpu_hz();
+    const bool tv = display == "TV";
+    p.input = signal == "Composite" || (signal == "Auto" && tv) ? devices::TvDecoder::Input::Composite
+                                                                : devices::TvDecoder::Input::LumaChroma;
+    if (tv) {
+      p.luma_hz = 3'000'000.0;  // through the tuner's IF
+      p.chroma_hz = 800'000.0;
+    } else if (display == "1084S") {
+      p.luma_hz = 5'200'000.0;  // the 1084-D's separated video
+      p.chroma_hz = 1'000'000.0;
+      p.aperture = 0.1f;        // its SHARPNESS knob at mid
+    } else {
+      p.luma_hz = 5'000'000.0;  // the 1701/1702
+      p.chroma_hz = 1'000'000.0;
+      p.aperture = 0.3f;        // the aperture compensation
+    }
+    p.delay_line = pal;
+    p.green = display == "1084S" && s.get_bool("green_screen");
+    decoder_.set_params(p);
+
+    // the monitor's timebases: rebuilt when the monitor changes, the holds turned as set
+    if (display != monitor_kind_ || !monitor_) {
+      const auto& vic = machine_->vic();
+      const auto sync = vic_sync(c64::vic_revision(machine_->config().model));
+      devices::CrtMonitor::Profile::Signal sig;
+      sig.pixel_hz = static_cast<int>(8 * machine_->cpu_hz());
+      sig.line_pixels = vic.frame_width();
+      sig.field_lines = vic.lines_per_frame();
+      sig.sync_pixels = sync.hsync_end - kHsyncStart;
+      sig.pal = pal;
+      // the picture: Kawari's unblanked span of the line, and the VIC's visible lines (Bauer's), against the
+      // field sync's broad pulses (three lines into the nine)
+      sig.active_start = kVisibleStart - kHsyncStart;
+      sig.active_width = sync.visible_end - kVisibleStart;
+      const int field_sync = sync.vblank_first + 3;
+      sig.active_first_line = (vic.vblank_last() + 1 - field_sync + vic.lines_per_frame()) % vic.lines_per_frame();
+      sig.active_lines = vic.lines_per_frame() - blank_lines();
+      using Profile = devices::CrtMonitor::Profile;
+      monitor_ = std::make_unique<devices::CrtMonitor>(display == "1084S" ? Profile::c1084s(sig)
+                                                       : tv                ? Profile::tv(sig)
+                                                                           : Profile::c1702(sig));
+      monitor_kind_ = display;
+    }
+    const bool knobs = display == "1702" || display == "1701";
+    monitor_->set_h_hold(knobs ? static_cast<int>(s.get_int("h_hold")) : 0);
+    monitor_->set_v_hold(knobs ? static_cast<int>(s.get_int("v_hold")) : 0);
+  }
+
+  void sync_state(StateArchive& ar) override {
+    ar.section("c64", 2, [&] {
+      ar.section("counters", 1, [&] {
+        ar.sync("frame", counters_.frame);
+        ar.sync("lag_count", counters_.lag_count);
+        ar.sync("is_lag", counters_.is_lag);
+      });
+      ar.sync_array("held", std::span(held_));
+      // the media are not in the state; which were queued and which was in is
+      ar.section("media", 1, [&] {
+        tapes_.sync_state(ar, "c64/tape");
+        if (ar.is_reading() && tapes_.current() != in_deck_) {
+          load_tape();
+        }
+        disks_.sync_state(ar, "c64/drive8");
+        if (ar.is_reading() && disks_.current() != in_drive_) {
+          load_drive();
+        }
+        // what the machine wrote to every disk in the queue
+        for (auto& e : disks_.entries()) {
+          e.value->sync_writes(ar);
+        }
+      });
+      machine_->sync_state(ar);
+    });
+  }
+
+protected:
+  [[nodiscard]] void* query_service(ServiceId id) override {
+    switch (id) {
+      case ServiceId::MemoryDomains: return static_cast<MemoryDomains*>(this);
+      case ServiceId::OnScreenKeyboard: return static_cast<OnScreenKeyboard*>(this);
+      case ServiceId::MediaBay: return static_cast<MediaBay*>(this);
+      case ServiceId::TapeDeck: return static_cast<TapeDeckStatus*>(this);
+      case ServiceId::DriveLight: return static_cast<DriveLight*>(this);
+      case ServiceId::DriveActivity: return machine_->drive() != nullptr ? static_cast<DriveActivity*>(this) : nullptr;
+      default: return nullptr;
+    }
+  }
+  [[nodiscard]] std::span<MemoryDomain* const> domains() override { return domains_; }
+  [[nodiscard]] MemoryDomain* main_memory() override { return ram_domain_.get(); }
+
+  // ---- OnScreenKeyboard: the breadbin's brown keys, or the C64C's light ones ----
+  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return c64::keyboard_rows(); }
+  [[nodiscard]] KeyboardStyle keyboard_style() const override {
+    return {c64::is_c64c(machine_->config().model) ? "c64c" : "c64"};
+  }
+
+private:
+  [[nodiscard]] int blank_lines() const {
+    const auto& vic = machine_->vic();
+    return (vic.vblank_last() - vic.vblank_first() + 1 + vic.lines_per_frame()) % vic.lines_per_frame();
+  }
+
+  void render() {
+    if (!clean_) {
+      render_signal();
+      return;
+    }
+    const auto& vic = machine_->vic();
+    const std::uint8_t* f = vic.frame();
+    const int skip = blank_lines();
+    const int h = vic.lines_per_frame() - skip;
+    for (int y = 0; y < h; ++y) {
+      const std::uint8_t* row = f + static_cast<std::ptrdiff_t>(y + skip) * vic.frame_stride() + window_.x;
+      std::uint32_t* out = picture_.data() + static_cast<std::ptrdiff_t>(y) * window_.width;
+      for (int x = 0; x < window_.width; ++x) {
+        out[x] = palette_[row[x] & 0x0F];
+      }
+    }
+  }
+
+  // The picture through the monitor: each pixel of the whole frame as the VIC-II's signal (its revision's
+  // measured luma and chroma, PAL's odd and even lines each their own; black where it blanks), decoded, then
+  // drawn by the monitor's timebases from the chip's composite sync.
+  void render_signal() {
+    const auto& vic = machine_->vic();
+    const std::uint8_t* f = vic.frame();
+    const int h = vic.lines_per_frame();
+    const int w = vic.frame_width();
+    const auto rev = c64::vic_revision(machine_->config().model);
+    const auto sync = vic_sync(rev);
+    const auto& sig = devices::vic2_signals(rev);
+    const auto size = static_cast<std::size_t>(w) * static_cast<std::size_t>(h);
+    sig_y_.resize(size);
+    sig_u_.resize(size);
+    sig_v_.resize(size);
+    // each colour's (y, u, v) for the two line types
+    std::array<std::array<float, 3>, 16> odd{}, even{};
+    for (std::size_t i = 0; i < 16; ++i) {
+      for (int t = 0; t < 2; ++t) {
+        const auto& s = vic.pal() ? (t == 0 ? sig.odd[i] : sig.even[i]) : sig.mean[i];
+        const double a = s.angle * 3.14159265358979323846 / 180.0;
+        auto& dst = t == 0 ? odd[i] : even[i];
+        dst = {s.luma, static_cast<float>(s.saturation * std::cos(a)), static_cast<float>(s.saturation * std::sin(a))};
+      }
+    }
+    const int first_raster = vic.vblank_first();
+    // the rows of the frame's blank lines (the field sync's nine and the one after)
+    const auto line_of_sync = [&](int y) { return ((first_raster + y) % h - sync.vblank_first + h) % h; };
+    for (int y = 0; y < h; ++y) {
+      const std::uint8_t* row = f + static_cast<std::ptrdiff_t>(y) * vic.frame_stride();
+      const auto& table = ((first_raster + y) & 1) != 0 ? odd : even;
+      const auto base = static_cast<std::size_t>(y) * static_cast<std::size_t>(w);
+      const bool blank_line = line_of_sync(y) <= 9;
+      for (int x = 0; x < w; ++x) {
+        const auto i = base + static_cast<std::size_t>(x);
+        if (blank_line || x < kVisibleStart || x >= sync.visible_end) {
+          sig_y_[i] = sig_u_[i] = sig_v_[i] = 0.0f;
+          continue;
+        }
+        const auto& c = table[row[x] & 0x0F];
+        sig_y_[i] = c[0];
+        sig_u_[i] = c[1];
+        sig_v_[i] = c[2];
+      }
+    }
+    // the subcarrier: its phase at the frame's first pixel, moving on each line and each frame
+    const auto& p = decoder_.params();
+    const double ratio = static_cast<double>(p.subcarrier_num) / p.subcarrier_den;
+    const double per_line = std::fmod(w * ratio, 1.0);
+    const double per_frame = std::fmod(per_line * h, 1.0);
+    const double phase0 = std::fmod(per_frame * static_cast<double>(counters_.frame % 1024), 1.0);
+    decoded_.resize(size);
+    decoder_.decode(sig_y_.data(), sig_u_.data(), sig_v_.data(), w, h, w, phase0, per_line, (first_raster & 1) != 0,
+                    decoded_.data(), w);
+    // the monitor: each pixel with the composite sync's two windows (the line pulses, and the field sync the
+    // separator finds in the broad pulses)
+    auto& mon = *monitor_;
+    for (int y = 0; y < h; ++y) {
+      const int k = line_of_sync(y);
+      const bool equalising = k <= 2 || (k >= 6 && k <= 8);
+      const bool broad = k >= 3 && k <= 5;
+      const std::uint32_t* src = decoded_.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(w);
+      for (int x = 0; x < w; ++x) {
+        bool hs;
+        if (equalising) {
+          hs = (x >= kHsyncStart && x < kEqEnd) || (x >= sync.eq_second && x < sync.eq_second_end);
+        } else if (broad) {
+          hs = (x >= kHsyncStart && x < sync.broad_first_end) || (x >= sync.eq_second && x < sync.broad_second_end);
+        } else {
+          hs = x >= kHsyncStart && x < sync.hsync_end;
+        }
+        mon.video_clock(src[x], hs, broad, true);
+      }
+    }
+    mon.end_frame();
+  }
+
+  // ---- MediaBay: the tape ----
+
+  [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
+
+  std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
+    if (slot == drive_slot_) {
+      std::shared_ptr<devices::GcrDisk> disk;
+      try {
+        if (!devices::is_g64(image) && !devices::is_d64(image)) {
+          throw std::runtime_error(name + " is not a disk image the 1541 reads (D64, G64)");
+        }
+        disk = std::make_shared<devices::GcrDisk>(devices::load_gcr_disk(image));
+      } catch (const devices::GcrFormatError& e) {
+        throw std::runtime_error(e.what());
+      }
+      const auto index = disks_.add(std::move(name), fnv1a64(std::as_bytes(std::span(image))), std::move(disk));
+      if (!disks_.current()) {
+        select(slot, index);
+      }
+      return index;
+    }
+    if (slot != tape_slot_) {
+      throw std::out_of_range("no such media slot");
+    }
+    const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+    const auto hz = machine_->cpu_hz();
+    auto blocks = devices::c64_tape_blocks(c64::tape_pulses(image, name, hz), hz);
+    const auto index = tapes_.add(std::move(name), hash, std::move(blocks));
+    if (!tapes_.current()) {
+      select(slot, index);
+    }
+    return index;
+  }
+  void select(std::size_t slot, std::optional<std::size_t> index) override {
+    if (slot == drive_slot_) {
+      disks_.set_current(index);
+      load_drive();
+      return;
+    }
+    if (slot == tape_slot_) {
+      tapes_.set_current(index);
+      load_tape();
+    }
+  }
+  void remove(std::size_t slot, std::size_t index) override {
+    if (slot == drive_slot_) {
+      if (disks_.current() == index) {
+        select(slot, std::nullopt);
+      }
+      disks_.remove(index);
+      in_drive_ = disks_.current();
+      return;
+    }
+    if (slot != tape_slot_) {
+      return;
+    }
+    if (tapes_.current() == index) {
+      select(slot, std::nullopt);
+    }
+    tapes_.remove(index);
+    in_deck_ = tapes_.current();
+  }
+  [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    return slot == tape_slot_ ? tapes_.names() : slot == drive_slot_ ? disks_.names() : std::vector<std::string>{};
+  }
+  [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    return slot == tape_slot_ ? tapes_.current() : slot == drive_slot_ ? disks_.current() : std::nullopt;
+  }
+  [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
+    const auto* e = slot == drive_slot_ ? disks_.current_entry() : nullptr;
+    return e != nullptr ? std::optional<bool>(e->value->write_protected) : std::nullopt;
+  }
+  bool set_write_protected(std::size_t slot, bool on) override {
+    const auto* e = slot == drive_slot_ ? disks_.current_entry() : nullptr;
+    if (e == nullptr) {
+      return false;
+    }
+    e->value->write_protected = on;
+    return true;
+  }
+  void load_drive() {
+    in_drive_ = disks_.current();
+    if (auto* d = machine_->drive()) {
+      if (const auto* e = disks_.current_entry()) {
+        d->insert(e->value);
+      } else {
+        d->eject();
+      }
+    }
+  }
+  bool seek(std::size_t slot, std::size_t position) override {
+    if (slot != tape_slot_ || position >= machine_->deck.blocks().size()) {
+      return false;
+    }
+    machine_->deck.set_current_block(static_cast<int>(position));
+    return true;
+  }
+  [[nodiscard]] std::optional<std::size_t> position(std::size_t slot) const override {
+    return slot == tape_slot_ && machine_->deck.loaded()
+               ? std::optional<std::size_t>(static_cast<std::size_t>(machine_->deck.current_block()))
+               : std::nullopt;
+  }
+  void load_tape() {
+    in_deck_ = tapes_.current();
+    machine_->tape_press_stop();
+    if (const auto* e = tapes_.current_entry()) {
+      machine_->deck.load(e->value);
+    } else {
+      machine_->deck.eject();
+    }
+  }
+
+  // ---- TapeDeckStatus ----
+
+  [[nodiscard]] std::size_t media_slot() const override { return tape_slot_; }
+  [[nodiscard]] bool loaded() const override { return machine_->deck.loaded(); }
+  [[nodiscard]] bool playing() const override { return machine_->deck.playing(); }
+  [[nodiscard]] int current_block() const override { return machine_->deck.current_block(); }
+  [[nodiscard]] std::vector<std::string> blocks() const override {
+    std::vector<std::string> out;
+    for (const auto& d : block_details()) {
+      out.push_back(d.title);
+    }
+    return out;
+  }
+  [[nodiscard]] double position_seconds() const override { return static_cast<double>(machine_->deck.elapsed_tstates()) / 3'500'000.0; }
+  [[nodiscard]] double length_seconds() const override { return static_cast<double>(machine_->deck.length_tstates()) / 3'500'000.0; }
+  [[nodiscard]] Controls controls() const override {
+    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block"};
+  }
+
+  // The tape as the KERNAL's files: a header names a program, and the program's data follows it; anything
+  // else is turbo data (a fast loader's own format) or a pause.
+  [[nodiscard]] std::vector<TapeDeckStatus::Block> block_details() const override {
+    namespace cbm = devices::cbm_tape;
+    std::vector<TapeDeckStatus::Block> out;
+    const auto& deck = machine_->deck;
+    const auto& blocks = deck.blocks();
+    int program = -1;
+    std::string program_name;
+    for (std::size_t i = 0; i < blocks.size(); ++i) {
+      const auto& b = blocks[i];
+      TapeDeckStatus::Block d;
+      d.start_seconds = static_cast<double>(deck.block_start_tstates(static_cast<int>(i))) / 3'500'000.0;
+      d.length_seconds = static_cast<double>(deck.block_start_tstates(static_cast<int>(i) + 1)) / 3'500'000.0 - d.start_seconds;
+      if (b.type == devices::TapeBlockType::Pause) {
+        d.type = "Pause";
+        d.title = "Pause, " + std::to_string(b.pause_ms) + " ms";
+      } else if (b.type == devices::TapeBlockType::C64RomData) {
+        d.type = "Standard (KERNAL) data";
+        const auto records = cbm::decode([&] {
+          std::vector<std::uint32_t> p;  // the block's pulses, from its periods
+          const double f = static_cast<double>(machine_->cpu_hz()) / 3'500'000.0;
+          for (std::size_t k = 0; k + 1 < b.periods.size(); k += 2) {
+            p.push_back(static_cast<std::uint32_t>(b.periods[k] * f) + static_cast<std::uint32_t>(b.periods[k + 1] * f));
+          }
+          return p;
+        }());
+        bool ok = !records.empty();
+        for (const auto& r : records) {
+          ok = ok && r.checksum_ok;
+        }
+        d.checksum_ok = ok;
+        if (const auto h = cbm::header(b.data)) {
+          static constexpr const char* kTypes[] = {"", "BASIC program", "", "Program", "Data file header", "End of tape"};
+          d.title = "Header: " + h->name;
+          d.fields.emplace_back("File type", kTypes[static_cast<int>(h->type)]);
+          char buf[16];
+          std::snprintf(buf, sizeof buf, "$%04X", h->start);
+          d.fields.emplace_back("Start", buf);
+          std::snprintf(buf, sizeof buf, "$%04X", h->end);
+          d.fields.emplace_back("End", buf);
+          d.starts_program = true;
+          ++program;
+          program_name = h->name;
+        } else {
+          d.title = "Program data, " + std::to_string(b.data.size()) + " bytes";
+        }
+        d.fields.emplace_back("Copies", std::to_string(records.size()));
+      } else {
+        d.type = "Turbo data";
+        d.title = "Turbo data, " + std::to_string(b.periods.size() / 2) + " pulses";
+      }
+      if (program < 0) {
+        program = 0;
+        d.starts_program = true;
+      }
+      d.program = program;
+      d.program_name = program_name;
+      out.push_back(std::move(d));
+    }
+    return out;
+  }
+
+  // ---- DriveLight: the 1541's LED, else the datasette's motor ----
+
+  [[nodiscard]] bool light_on() const override {
+    const auto* d = machine_->drive();
+    return (d != nullptr && d->led()) || (machine_->tape_motor() && machine_->deck.playing());
+  }
+  [[nodiscard]] std::string light_label() const override {
+    const auto* d = machine_->drive();
+    return d != nullptr && d->led() ? "Disk" : "Tape";
+  }
+
+  // ---- DriveActivity: the 1541's mechanism, for its sounds ----
+
+  [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
+    std::vector<DriveActivity::Drive> out;
+    if (const auto* d = machine_->drive()) {
+      DriveActivity::Drive a;
+      a.kind = "1541";
+      a.motor = d->motor();
+      a.disk = d->disk() != nullptr;
+      a.steps = steps_total_;
+      a.bumps = bumps_total_;
+      a.step_ms = 12;
+      out.push_back(a);
+    }
+    return out;
+  }
+
+  void build_controller() {
+    for (int p = 1; p <= 2; ++p) {
+      for (const char* d : {"Up", "Down", "Left", "Right", "Button"}) {
+        joy_[static_cast<std::size_t>(p - 1)].push_back(
+            controller_def_.add_button("P" + std::to_string(p) + " " + d, "Joystick " + std::to_string(p)));
+      }
+    }
+    for (const auto& k : c64::kKeys) {
+      key_buttons_.push_back(controller_def_.add_button(k.control, "Keyboard"));
+    }
+    btn_prev_disk_ = controller_def_.add_button("Previous Disk", "Disk");
+    btn_next_disk_ = controller_def_.add_button("Next Disk", "Disk");
+    btn_power_ = controller_def_.add_button("Power", "Power");
+    btn_reset_ = controller_def_.add_button("Reset", "Power");
+    for (const char* t : kTapeControls) {
+      tape_buttons_.push_back(controller_def_.add_button(t, "Cassette"));
+    }
+  }
+
+  void poll_input(const InputFrame& input) {
+    auto& m = *machine_;
+    const bool power = input.pressed(btn_power_);
+    if (power && !held_[0]) {
+      m.power_on();
+    }
+    held_[0] = power;
+    const bool reset = input.pressed(btn_reset_);
+    if (reset && !held_[1]) {
+      m.reset();
+    }
+    held_[1] = reset;
+    // the datasette's keys
+    for (std::size_t t = 0; t < tape_buttons_.size(); ++t) {
+      const bool down = input.pressed(tape_buttons_[t]);
+      const bool fresh = down && !held_[2 + t];
+      held_[2 + t] = down;
+      if (!fresh) {
+        continue;
+      }
+      switch (t) {
+        case 0: m.tape_press_play(); break;
+        case 1: m.tape_press_stop(); break;
+        case 2:
+          m.tape_press_stop();
+          m.deck.rewind();
+          break;
+        case 4:
+        case 5:
+          if (const auto n = tapes_.neighbour(t == 4)) {
+            select(tape_slot_, *n);
+          }
+          break;
+        case 6: m.deck.skip_block(true); break;
+        case 7: m.deck.skip_block(false); break;
+        default: break;  // Record Tape and Get Tape Status: nothing to do
+      }
+    }
+    m.clear_keys();
+    m.set_shift_lock(false);
+    m.set_restore(false);
+    for (std::size_t i = 0; i < c64::kKeys.size(); ++i) {
+      if (!input.pressed(key_buttons_[i])) {
+        continue;
+      }
+      const auto& k = c64::kKeys[i];
+      if (k.row == c64::kRestore) {
+        m.set_restore(true);
+      } else if (k.row == c64::kShiftLock) {
+        m.set_shift_lock(true);
+      } else {
+        m.set_key(k.column, k.row, true);
+      }
+    }
+    // the joystick ports: port 1 on CIA1's port B, port 2 on port A
+    for (int p = 0; p < 2; ++p) {
+      std::uint8_t bits = 0;
+      const auto& b = joy_[static_cast<std::size_t>(p)];
+      for (std::size_t i = 0; i < b.size(); ++i) {
+        if (input.pressed(b[i])) {
+          bits = static_cast<std::uint8_t>(bits | (1 << i));
+        }
+      }
+      m.set_joystick(p, bits);
+    }
+  }
+
+  ControllerDefinition controller_def_;
+  std::unique_ptr<c64::Machine> machine_;
+  std::array<std::uint32_t, 16> palette_{};
+  Window window_;
+  devices::TvDecoder decoder_;
+  std::unique_ptr<devices::CrtMonitor> monitor_;  // its timebases (display only: not in the state)
+  std::string monitor_kind_;
+  std::vector<std::uint32_t> decoded_;
+  bool clean_ = false;
+  std::vector<float> sig_y_, sig_u_, sig_v_;
+  std::vector<std::uint32_t> picture_;
+  std::vector<std::int16_t> audio_;
+  FrameCounters counters_;
+  std::array<std::vector<std::size_t>, 2> joy_;
+  std::vector<std::size_t> key_buttons_;
+  std::size_t btn_prev_disk_ = 0, btn_next_disk_ = 0, btn_power_ = 0, btn_reset_ = 0;
+  std::array<bool, 2 + kTapeControls.size()> held_{};
+  std::vector<std::size_t> tape_buttons_;
+  // the tape slot
+  static constexpr std::size_t tape_slot_ = 0;
+  std::vector<MediaSlot> media_slots_{{"tape", "Tape", {"tap", "prg", "t64", "p00"}}};
+  emu::MediaQueue<std::vector<devices::TapeBlock>> tapes_;
+  std::optional<std::size_t> in_deck_;
+  // the drive's slot (when there is a drive)
+  std::size_t drive_slot_ = ~std::size_t{0};
+  emu::MediaQueue<std::shared_ptr<devices::GcrDisk>> disks_;
+  std::optional<std::size_t> in_drive_;
+  std::uint64_t steps_total_ = 0, bumps_total_ = 0;  // the drive's head moves, for its sounds
+  std::unique_ptr<ByteSpanDomain> ram_domain_;
+  std::vector<MemoryDomain*> domains_;
+};
+
+class C64Factory final : public CoreFactory {
+public:
+  [[nodiscard]] const CoreInfo& info() const override {
+    static const CoreInfo kInfo{"c64", "C64", "Commodore 64", "Commodore 64", "Vitrine contributors",
+                                "The C64 and C64C, NTSC and PAL.", "Commodore"};
+    return kInfo;
+  }
+  [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
+  [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
+  [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {
+    using S = KnownDump::Status;
+    static const std::vector<FirmwareRequirement> kFirmware = {
+        {"c64.kernal", "KERNAL", false,
+         {{"1d503e56df85a62fee696e7618dc5b4e781df1bb", 8192, "KERNAL 901227-03", S::Ideal},
+          {"0e2e4ee3f2d41f00bed72f9ab588b83e306fdb13", 8192, "KERNAL 901227-02", S::Acceptable},
+          {"87cc04d61fc748b82df09856847bb5c2754a2033", 8192, "KERNAL 901227-01", S::Acceptable}}},
+        {"c64.basic", "BASIC V2", false,
+         {{"79015323128650c742a3694c9429aa91f355905e", 8192, "BASIC 901226-01", S::Ideal}}},
+        {"c64.chargen", "Character ROM", true,
+         {{"adc7c31e18c7c7413d54802ef2f4193da14711aa", 4096, "Character ROM 901225-01", S::Ideal},
+          {kOpenChargen, 4096, "MEGA65 Open ROMs character set", S::Acceptable}}},
+        {"c64.openroms_kernal", "MEGA65 Open ROMs KERNAL", true,
+         {{kOpenKernal, 8192, "Open ROMs KERNAL (generic)", S::Acceptable}}},
+        {"c64.openroms_basic", "MEGA65 Open ROMs BASIC", true,
+         {{kOpenBasic, 8192, "Open ROMs BASIC (generic)", S::Acceptable}}},
+        {"c64.1541ii", "1541-II DOS ROM", false,
+         {{"d3b78c3dbac55f5199f33f3fe0036439811f7fb3", 16384, "1541-II DOS 251968-03", S::Ideal}}},
+        {"c64.1541.c000", "1541 DOS ROM ($C000)", false,
+         {{"8e0547430135ba462525c224e76356bd3d430f11", 8192, "1541 DOS 325302-01", S::Ideal}}},
+        {"c64.1541.e000", "1541 DOS ROM ($E000)", false,
+         {{"f5d60777440829e46dc91285e662ba072acd2d8b", 8192, "1541 DOS 901229-05", S::Ideal},
+          {"03d17bd745066f1ead801c5183ac1d3af7809744", 8192, "1541 DOS 901229-03", S::Acceptable}}},
+    };
+    return kFirmware;
+  }
+  [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
+    return std::make_unique<C64Core>(params);
+  }
+  [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
+    // where the C64's keys sit, by position, on a UK PC keyboard; F1-F7 are left to the on-screen
+    // keyboard and remapping (the host's hotkeys use the F-keys)
+    std::map<std::string, std::string> b{
+        {"Key Left Arrow", "`"},        {"Key Plus", "-"},             {"Key Minus", "="},
+        {"Key Pound", "\\"},          {"Key Clear/Home", "Home"},    {"Key Insert/Delete", "Backspace"},
+        {"Key Control", "Tab"},         {"Key At", "["},               {"Key Asterisk", "]"},
+        {"Key Up Arrow", "Delete"},     {"Key Restore", "Page Up"},    {"Key Run/Stop", "Escape"},
+        {"Key Lck", "CapsLock"},        {"Key Colon", ";"},            {"Key Semicolon", "'"},
+        {"Key Equal", "#"},             {"Key Return", "Return"},      {"Key Commodore", "Left Ctrl"},
+        {"Key Left Shift", "Left Shift"}, {"Key Right Shift", "Right Shift"},
+        {"Key Comma", ","},             {"Key Period", "."},           {"Key Slash", "/"},
+        {"Key Cursor Up/Down", "Down"}, {"Key Cursor Left/Right", "Right"},
+        {"Key Space", "Space"},
+        // the first pad on port 2 (where most games read the joystick), the second on port 1
+        {"P2 Button", "Pad1 A"},        {"P1 Button", "Pad2 A"},
+    };
+    for (const auto& [p, pad] : {std::pair{"P2 ", "Pad1 "}, std::pair{"P1 ", "Pad2 "}}) {
+      const std::string n = p, d = pad;
+      b[n + "Up"] = d + "Up, " + d + "LStickUp";
+      b[n + "Down"] = d + "Down, " + d + "LStickDown";
+      b[n + "Left"] = d + "Left, " + d + "LStickLeft";
+      b[n + "Right"] = d + "Right, " + d + "LStickRight";
+    }
+    for (char c = '0'; c <= '9'; ++c) {
+      b[std::string("Key ") + c] = std::string(1, c);
+    }
+    for (char c = 'A'; c <= 'Z'; ++c) {
+      b[std::string("Key ") + c] = std::string(1, c);
+    }
+    return b;
+  }
+};
+
+} // namespace
+
+const emu::CoreFactory& c64_factory() {
+  static const C64Factory factory;
+  return factory;
+}
+
+} // namespace vitrine::cores

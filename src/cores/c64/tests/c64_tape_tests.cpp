@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The datasette: a PRG in the tape slot becomes a tape saved as the KERNAL saves it, and LOAD then PLAY reads it
+// through the C64's own KERNAL (the Open ROMs', and Commodore's where the ROMs are local), the program then
+// running; a TAP image of the same tape loads the same; the tape panel names the file.
+
+#include "cores/registry.h"
+#include "devices/storage/tape/formats/c64tap/cbm_tape.h"
+#include "emu/services.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/session.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cstring>
+#include <filesystem>
+#include <memory>
+#include <string>
+
+namespace {
+
+using namespace vitrine;
+
+std::filesystem::path local_firmware() {
+  return std::filesystem::path(VITRINE_SOURCE_DIR) / "tests" / "data" / "local" / "firmware" / "c64";
+}
+
+std::unique_ptr<host::Session> boot(const std::string& model, const std::string& roms) {
+  const auto* f = cores::find_core("c64");
+  REQUIRE(f != nullptr);
+  static host::FirmwareManager fw(local_firmware(), std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("model", model);
+  sync.set("rom_set", roms);
+  emu::SettingsValues settings(f->settings_schema());
+  settings.set("signal", "Clean");  // (no monitor to draw: quicker)
+  return std::make_unique<host::Session>(*f, sync, settings, o);
+}
+
+void run(host::Session& s, int frames) {
+  const auto idle = s.make_input();
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(idle);
+  }
+}
+
+void press(host::Session& s, std::initializer_list<std::string> names, int hold = 3, int gap = 3) {
+  auto in = s.make_input();
+  for (const auto& n : names) {
+    const auto b = s.controller().find_button(n);
+    REQUIRE(b.has_value());
+    in.set_pressed(*b, true);
+  }
+  for (int i = 0; i < hold; ++i) {
+    s.run_frame(in);
+  }
+  run(s, gap);
+}
+
+void type(host::Session& s, const std::string& text) {
+  for (const char c : text) {
+    if (c == '"') {
+      press(s, {"Key Left Shift", "Key 2"});
+    } else if (c == ' ') {
+      press(s, {"Key Space"});
+    } else if (c == ',') {
+      press(s, {"Key Comma"});
+    } else {
+      press(s, {std::string("Key ") + c});
+    }
+  }
+  press(s, {"Key Return"});
+}
+
+std::string screen(host::Session& s) {
+  auto* ram = s.core().service<emu::MemoryDomains>()->main_memory();
+  std::string out;
+  for (int r = 0; r < 25; ++r) {
+    for (int c = 0; c < 40; ++c) {
+      const int v = ram->peek(static_cast<std::uint64_t>(0x0400 + r * 40 + c)) & 0x7F;
+      out += v == 0 ? '@' : v < 27 ? static_cast<char>('A' + v - 1) : v < 64 ? static_cast<char>(v) : '?';
+    }
+    out += '\n';
+  }
+  return out;
+}
+
+// 10 PRINT "TAPE OK": a BASIC program as a PRG (its load address, $0801, first)
+std::vector<std::uint8_t> program() {
+  std::vector<std::uint8_t> line = {0x0A, 0x00, 0x99, 0x20, 0x22};
+  for (const char c : std::string("TAPE OK")) {
+    line.push_back(static_cast<std::uint8_t>(c));
+  }
+  line.push_back(0x22);
+  line.push_back(0x00);
+  const auto next = static_cast<std::uint16_t>(0x0801 + 2 + line.size());
+  std::vector<std::uint8_t> prg = {0x01, 0x08, static_cast<std::uint8_t>(next & 0xFF), static_cast<std::uint8_t>(next >> 8)};
+  prg.insert(prg.end(), line.begin(), line.end());
+  prg.push_back(0x00);
+  prg.push_back(0x00);
+  return prg;
+}
+
+// LOAD "",1, PLAY, and run until BASIC is READY. again; then the program in memory, and RUN prints.
+void load_and_run(host::Session& s, std::vector<std::uint8_t> image, const std::string& name) {
+  run(s, 150);
+  s.insert_media(0, std::move(image), name);
+  type(s, "LOAD \"\",1");  // device 1, the tape (a bare LOAD is the Open ROMs' disk)
+  run(s, 30);
+  press(s, {"Play Tape"});
+  int frames = 0;
+  for (; frames < 3000; frames += 25) {
+    run(s, 25);
+    const auto text = screen(s);
+    if (text.find("LOADING") != std::string::npos && text.rfind("READY.") > text.find("LOADING")) {
+      break;
+    }
+  }
+  INFO(screen(s));
+  REQUIRE(frames < 3000);
+  const auto prg = program();
+  auto* ram = s.core().service<emu::MemoryDomains>()->main_memory();
+  for (std::size_t i = 2; i < prg.size(); ++i) {
+    CHECK(ram->peek(0x0801 + i - 2) == prg[i]);
+  }
+  type(s, "RUN");
+  run(s, 20);
+  INFO(screen(s));
+  CHECK(screen(s).find("TAPE OK") != std::string::npos);
+}
+
+} // namespace
+
+TEST_CASE("C64 tape: a PRG LOADs from the datasette through the Open ROMs' KERNAL", "[c64][tape]") {
+  auto s = boot("C64Ntsc", "OpenRoms");
+  load_and_run(*s, program(), "test.prg");
+  // the tape panel: the header names the file
+  const auto details = s->core().service<emu::TapeDeckStatus>()->block_details();
+  REQUIRE(!details.empty());
+  CHECK(details[0].title == "Header: TEST");
+  CHECK(details[0].checksum_ok == true);
+}
+
+TEST_CASE("C64 tape: a PRG LOADs through Commodore's KERNAL", "[c64][tape]") {
+  if (!std::filesystem::exists(local_firmware())) {
+    SKIP("Commodore's ROMs are local only");
+  }
+  for (const char* model : {"C64Ntsc", "C64Pal"}) {
+    INFO(model);
+    auto s = boot(model, "Commodore");
+    load_and_run(*s, program(), "test.prg");
+  }
+}
+
+TEST_CASE("C64 tape: a TAP image of the tape loads the same", "[c64][tape]") {
+  const auto prg = program();
+  const auto pulses = devices::cbm_tape::encode_file("TEST", devices::cbm_tape::FileType::Relocatable, 0x0801,
+                                                     std::span(prg).subspan(2), 985'248 / 2);
+  std::vector<std::uint8_t> body;
+  for (const auto c : pulses) {
+    if (c / 8 >= 1 && c / 8 <= 255 && c % 8 == 0) {
+      body.push_back(static_cast<std::uint8_t>(c / 8));
+    } else {
+      body.insert(body.end(), {0, static_cast<std::uint8_t>(c), static_cast<std::uint8_t>(c >> 8), static_cast<std::uint8_t>(c >> 16)});
+    }
+  }
+  std::vector<std::uint8_t> tap(20, 0);
+  std::memcpy(tap.data(), "C64-TAPE-RAW", 12);
+  tap[12] = 1;
+  const auto n = static_cast<std::uint32_t>(body.size());
+  for (int i = 0; i < 4; ++i) {
+    tap[static_cast<std::size_t>(16 + i)] = static_cast<std::uint8_t>(n >> (8 * i));
+  }
+  tap.insert(tap.end(), body.begin(), body.end());
+  auto s = boot("C64Pal", "OpenRoms");
+  load_and_run(*s, tap, "test.tap");
+}

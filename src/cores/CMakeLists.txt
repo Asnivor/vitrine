@@ -73,6 +73,8 @@ add_library(vitrine_amstradcpc STATIC
   amstradcpc/asic.cpp
   amstradcpc/gate_array.cpp
   amstradcpc/keyboard.cpp
+  amstradcpc/loader_accel.cpp
+  amstradcpc/loader_accel.h
   amstradcpc/keyboard.h
   amstradcpc/m4_board.cpp
   amstradcpc/m4_board.h
@@ -97,10 +99,24 @@ add_library(vitrine_bbcmicro STATIC
 target_link_libraries(vitrine_bbcmicro PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_bbcmicro)
 
+add_library(vitrine_c64 STATIC
+  c64/c64.cpp
+  c64/c64.h
+  c64/keyboard.h
+  c64/machine.cpp
+  c64/machine.h
+  c64/osk.cpp
+  c64/osk.h
+  c64/tape_media.cpp
+  c64/tape_media.h
+)
+target_link_libraries(vitrine_c64 PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_c64)
+
 # All compiled-in cores, behind one registry.
 add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64)
 vitrine_target_defaults(vitrine_cores)
