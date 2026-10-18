@@ -16,7 +16,11 @@
 
 #include "devices/storage/floppy/formats/disk_formats.h"
 
+#include <algorithm>
+#include <cstdlib>
 #include <map>
+#include <optional>
+#include <utility>
 
 namespace vitrine::devices {
 
@@ -99,6 +103,10 @@ std::vector<bool> decode_delta(std::span<const std::uint8_t> d, std::size_t& p, 
   return cells;
 }
 
+// How far a mark may sit from where the previous pair puts it: revolutions differ in length by a few
+// hundred cells at most, and that spread over the whole track.
+constexpr std::ptrdiff_t kMaxDriftCells = 2048;
+
 std::vector<std::uint8_t> infer_weak(std::span<const std::uint8_t> d, std::size_t& p, std::size_t limit, const std::vector<bool>& rev0,
                                      const std::vector<std::size_t>& rev_sizes) {
   const auto anchors0 = sync_marks(rev0);
@@ -112,18 +120,50 @@ std::vector<std::uint8_t> infer_weak(std::span<const std::uint8_t> d, std::size_
       break;
     }
     const auto cells = decode_delta(d, p, limit, rev0, rev_sizes[rev] * kCellsPerByte);
-    // A different number of marks means a different structure: nothing to align against.
+    // Each of revolution 0's marks paired with the same mark in this one: the next whose sync and the
+    // byte after it read the same, near where the last pair puts it. A stray sync in either (noise
+    // where the index fell, say) is passed over, not allowed to shift every pair after it: paired by
+    // count, one stray made an ID field look weak and its track unreadable (Chase HQ's track 9).
     const auto anchors = sync_marks(cells);
-    if (anchors.size() != anchors0.size()) {
+    const auto same_mark = [&](std::size_t a, std::size_t b) {
+      for (std::size_t i = 0; i < 2 * kCellsPerByte * 2; ++i) {
+        if (a + i >= rev0.size() || b + i >= cells.size() || rev0[a + i] != cells[b + i]) {
+          return false;
+        }
+      }
+      return true;
+    };
+    std::vector<std::pair<std::size_t, std::size_t>> pairs;
+    std::size_t next = 0;
+    std::optional<std::ptrdiff_t> drift;
+    for (const auto a : anchors0) {
+      for (std::size_t j = next; j < anchors.size(); ++j) {
+        const auto offset = static_cast<std::ptrdiff_t>(anchors[j]) - static_cast<std::ptrdiff_t>(a);
+        if (drift && std::abs(offset - *drift) > kMaxDriftCells) {
+          if (offset > *drift) {
+            break;  // past where this mark could be
+          }
+          continue;
+        }
+        if (same_mark(a, anchors[j])) {
+          pairs.emplace_back(a, anchors[j]);
+          drift = offset;
+          next = j + 1;
+          break;
+        }
+      }
+    }
+    if (pairs.empty()) {
       continue;
     }
-    for (std::size_t k = 0; k < anchors0.size(); ++k) {
-      const std::size_t a_end = k + 1 < anchors0.size() ? anchors0[k + 1] : rev0.size();
-      const std::size_t b_end = k + 1 < anchors.size() ? anchors[k + 1] : cells.size();
-      const std::size_t n = std::min(a_end - anchors0[k], b_end - anchors[k]);
+    for (std::size_t k = 0; k < pairs.size(); ++k) {
+      const auto [a, b] = pairs[k];
+      const std::size_t a_end = k + 1 < pairs.size() ? pairs[k + 1].first : rev0.size();
+      const std::size_t b_end = k + 1 < pairs.size() ? pairs[k + 1].second : cells.size();
+      const std::size_t n = std::min(a_end - a, b_end - b);
       for (std::size_t i = 0; i < n; ++i) {
-        if (rev0[anchors0[k] + i] != cells[anchors[k] + i]) {
-          differs[anchors0[k] + i] = true;
+        if (rev0[a + i] != cells[b + i]) {
+          differs[a + i] = true;
         }
       }
     }

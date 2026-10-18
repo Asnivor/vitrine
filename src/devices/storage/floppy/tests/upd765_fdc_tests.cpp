@@ -302,6 +302,29 @@ TEST_CASE("uPD765 Read Deleted Data reads a deleted sector; Read Data flags its 
   CHECK((rig.result()[2] & 0x40) == 0x40);
 }
 
+TEST_CASE("uPD765 Read Deleted Data reads on through normal sectors to EOT; Read Data stops at a deleted one",
+          "[floppy][upd765]") {
+  // Speedlock 1989 (Chase HQ): READ DELETED DATA over C2-C7 with C2-C4 normal and C5-C7 deleted, its
+  // next stage read as one block. A normal sector sets CM but the read carries on.
+  Rig rig({sector(1, 0x11), sector(2, 0x22), sector(3, 0x33, true), sector(4, 0x44, true)});
+  rig.send({0x4C, 0x00, 0, 0, 2, 2, 4, 0x2A, 0xFF});
+  const auto data = rig.read_exec(3 * 512);
+  CHECK(data[0] == 0x22);
+  CHECK(data[512] == 0x33);
+  CHECK(data[1024] == 0x44);
+  const auto r = rig.result();
+  CHECK((r[2] & 0x40) == 0x40);         // CM: a normal sector was read
+  CHECK((r[1] & kSt1En) == kSt1En);     // and on to EOT
+  CHECK(r[5] == 4);
+  // READ DATA meeting a deleted sector stops there
+  rig.send({0x46, 0x00, 0, 0, 2, 2, 4, 0x2A, 0xFF});
+  (void)rig.read_exec(2 * 512);
+  const auto r2 = rig.result();
+  CHECK((r2[2] & 0x40) == 0x40);
+  CHECK((r2[1] & kSt1En) == 0);
+  CHECK(r2[5] == 3);
+}
+
 TEST_CASE("uPD765 Write Data round-trips through the flux", "[floppy][upd765]") {
   Rig rig;
   rig.send({0x45, 0x00, 0, 0, 1, 2, 1, 0x2A, 0xFF});

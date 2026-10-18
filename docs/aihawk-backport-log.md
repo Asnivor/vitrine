@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-10-18 07:32 +0100**
+**Last updated: 2026-10-18 08:09 +0100**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -14,6 +14,44 @@ hash filled in, a correction) keeps its own timestamp and gets an "Amended <time
 also look for amendments newer than your mark.
 
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
+
+---
+
+## 2026-10-18 08:09 +0100: uPD765 and CT Raw: Chase HQ (CPC, Speedlock 1989 disc) did not load
+
+The user's CT Raw dump of Chase HQ ("Chase_HQ_1 (CT-RAW) ENGLISH-FRENCH", CPCRulez lists its protection as
+speedlock-disk-v1989) reset to BASIC on Vitrine and on AIHawk. Two faults, both shared.
+
+**1. READ DELETED DATA stops at a normal sector.** `src/BizHawk.Emulation.Cores/Floppy/Controllers/Upd765Fdc.cs`,
+the read loop (`if (crcError || markMismatch) break;`). The loader (PC &0100, "SPEEDLOCK DISC PROTECTION
+SYSTEMS (C) 1989") sends `4C E0 00 00 C2 02 C7 2A FF`: READ DELETED DATA, SK = 0, sectors C2 to C7 of track 0,
+where C2-C4 carry a normal data mark and C5-C7 a deleted one (all five revolutions of the dump agree). It
+reads everything the chip transfers into &0181, copies &0B6D bytes of it to &9D3F and runs it, through three
+layers of R-register decryption; the third executes &9F41, offset &202, which is C3's data. Stopping at C2 with
+CM leaves the result bytes there, and the code runs into empty memory. So the chip reads on: Vitrine now has
+READ DELETED DATA meeting a normal sector set CM and carry on to EOT (here: ST0 &40, ST1 &80, ST2 &40, R = C7,
+3,072 bytes), and the decrypted stage then seeks and reads tracks 1-10 as it should. READ DATA meeting a deleted
+sector still stops there, as your hardware findings say; nothing measured contradicts the other direction
+(fdc_read's skip groups compare against the wrong table, as your notes say). MAME and Caprice32 stop in both
+directions, so neither loads this dump either.
+Vitrine: `src/devices/storage/floppy/controllers/upd765/upd765.cpp`, `do_read_data`; test "uPD765 Read Deleted
+Data reads on through normal sectors to EOT; Read Data stops at a deleted one".
+
+**2. CT Raw's weak-bit inference pairs sync marks by count.** `src/BizHawk.Emulation.Cores/Floppy/Converters/
+CtRawConverter.cs` (`if (anchors.Count != anchors0.Count) continue;` and the index pairing after it).
+Track 9's revolution 0 has a stray A1 sync (followed by &60) before its ID, and revolution 4 one after its data;
+the counts match, so every mark pairs with the wrong one, revolution 0's ID field is compared with revolution 4's
+data mark, and the difference (well under a tenth of the track) is kept as a weak mask over the ID. The ID then
+reads randomly and the track looks unformatted (READ ID: MA). Vitrine pairs each of revolution 0's marks with
+the next mark in the other revolution whose sync and following byte read the same, within 2,048 cells of where
+the previous pair puts it, and compares between pairs; strays are passed over. Track 9 then reads C1/6 (deleted,
+CRC error, weak, as tracks 1-8), and track 5 gets the weak flag it had lost the same way.
+Vitrine: `src/devices/storage/floppy/formats/ct_raw/ct_raw_format.cpp`, `infer_weak`.
+
+**Evidence:** with both, Chase HQ loads to its attract mode ("ESC TO REDEFINE KEYS", "C 1989 OCEAN
+SOFTWARE"). Vitrine's floppy, uPD765, disc and CPC suites pass (201 cases).
+
+Vitrine commit: (to be filled in)
 
 ---
 

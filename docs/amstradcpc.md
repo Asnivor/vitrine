@@ -172,6 +172,11 @@ Changes from CPCHawk's tests:
 - Drive B has its own queue.
 - The light gun's Magnum and Gun tests set the gun on the machine directly.
 
+**Speedlock 1989 discs** (2026-10-18): Chase HQ's CT Raw dump loads, after two fixes (the backport log has
+the detail): READ DELETED DATA reads on through normal sectors to EOT, setting CM, which the protection's
+next stage depends on; and the CT Raw importer pairs its revolutions' sync marks by content, so a stray
+sync no longer makes an ID field weak.
+
 ## 7. Status and open items
 
 Done:

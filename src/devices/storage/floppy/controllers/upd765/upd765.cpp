@@ -877,8 +877,11 @@ void Upd765::do_read_data(bool read_deleted) {
     seg_end.push_back(static_cast<int>(data.size()));
     seg_r.push_back(cur_r);
     seg_crc.push_back(s->data_crc_ok ? 0 : 1);
-    // A CRC error or a control mark stops on this sector without EN; only EOT gives EN.
-    if ((st1 & ST1_DE) != 0 || mark_mismatch) {
+    // A CRC error stops on this sector without EN, as does a control mark in READ DATA (a deleted
+    // sector). READ DELETED DATA reading a normal sector sets CM but carries on to EOT: Speedlock's 1989
+    // disc protection reads its next stage as one READ DELETED DATA over sectors of both kinds (Chase
+    // HQ's track 0: C2-C4 normal, C5-C7 deleted, read C2 to C7) and decrypts all of it. Only EOT gives EN.
+    if ((st1 & ST1_DE) != 0 || (mark_mismatch && !read_deleted)) {
       break;
     }
     if (cur_r == eot) {

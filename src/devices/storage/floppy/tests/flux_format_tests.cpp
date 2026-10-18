@@ -345,6 +345,24 @@ TEST_CASE("CT Raw: weak cells where revolutions differ, none where they agree", 
   CHECK(good_sectors(*wild_disk.track(0, 0), 0) == 9);
 }
 
+TEST_CASE("CT Raw: a stray sync in one revolution's gap doesn't misalign the others", "[floppy][flux]") {
+  // Chase HQ's track 9: revolution 0 has a stray A1 before its first ID, another revolution one at its
+  // end; the counts match, and pairing marks by count compared the ID with a data mark and made it weak.
+  const auto stable = cells_msb_first(*nine_sector_track(0, 0x41, 0));
+  const auto with_stray = [&](std::size_t at) {
+    auto r = stable;
+    r[at] = 0x44;  // an A1 sync, in the gap
+    r[at + 1] = 0x89;
+    r[at + 2] = 0x2A;
+    return r;
+  };
+  const auto disk = load_disk_image(make_ct_raw({{with_stray(8), stable, stable, stable, with_stray(stable.size() - 12)}}));
+  const auto t = disk.track(0, 0);
+  REQUIRE(t);
+  CHECK(weak_count(*t) <= 3 * 8);  // the strays' own cells at most: no ID or data field made weak
+  CHECK(good_sectors(*t, 0) == 9);
+}
+
 TEST_CASE("Flux stream sets: track file names, packing, and one track alone refused", "[floppy][flux]") {
   const std::vector<std::uint8_t> kf{0x0D, 0x04, 0x00, 0x00, 0x0E, 0x0E, 0x0E, 0x0E};
   int cyl = -1;
