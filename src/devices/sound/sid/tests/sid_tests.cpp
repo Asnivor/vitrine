@@ -30,8 +30,11 @@ Sid::Config config(Sid::Chip chip) {
 
 // Runs `cycles`, returning the samples made.
 std::vector<std::int16_t> run(Sid& sid, unsigned cycles) {
-  std::vector<std::int16_t> out(static_cast<std::size_t>(sid.max_samples(cycles)));
-  out.resize(static_cast<std::size_t>(sid.clock(cycles, out.data())));
+  const auto room = static_cast<std::size_t>(sid.max_samples(cycles));
+  std::vector<std::int16_t> out(room + 64);  // (room past max_samples, to catch it being exceeded)
+  const auto made = static_cast<std::size_t>(sid.clock(cycles, out.data()));
+  REQUIRE(made <= room);
+  out.resize(made);
   return out;
 }
 
