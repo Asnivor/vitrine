@@ -772,7 +772,7 @@
         case (0x8A<<3)|1: A=X;M6502_NZ(A);M6502_FETCH();break;
     /* ANE # (undoc) */
         case (0x8B<<3)|0: M6502_SA(PC++);break;
-        case (0x8B<<3)|1: A=(A|0xEE)&X&M6502_GD();M6502_NZ(A);M6502_FETCH();break;
+        case (0x8B<<3)|1: A=(A|(stall_step_==1?(0xEE&ane_magic_):ane_magic_))&X&M6502_GD();M6502_NZ(A);M6502_FETCH();break;
     /* STY abs */
         case (0x8C<<3)|0: M6502_SA(PC++);break;
         case (0x8C<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
@@ -813,7 +813,7 @@
         case (0x93<<3)|1: AD=M6502_GD();M6502_SA(AD);break;
         case (0x93<<3)|2: M6502_SA((AD+1)&0xFF);AD=M6502_GD();break;
         case (0x93<<3)|3: AD|=M6502_GD()<<8;M6502_SA((AD&0xFF00)|((AD+Y)&0xFF));break;
-        case (0x93<<3)|4: M6502_SA(AD+Y);M6502_SD(A&X&static_cast<std::uint8_t>((M6502_GA()>>8)+1));M6502_WR();break;
+        case (0x93<<3)|4: {const std::uint8_t v=sh_value(A&X,AD,4);M6502_SA(sh_address(AD,Y,A&X));M6502_SD(v);M6502_WR();}break;
         case (0x93<<3)|5: M6502_FETCH();break;
     /* STY zp,X */
         case (0x94<<3)|0: M6502_SA(PC++);break;
@@ -851,13 +851,13 @@
         case (0x9B<<3)|0: M6502_SA(PC++);break;
         case (0x9B<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
         case (0x9B<<3)|2: AD|=M6502_GD()<<8;M6502_SA((AD&0xFF00)|((AD+Y)&0xFF));break;
-        case (0x9B<<3)|3: M6502_SA(AD+Y);S=A&X;M6502_SD(S&static_cast<std::uint8_t>((M6502_GA()>>8)+1));M6502_WR();break;
+        case (0x9B<<3)|3: {S=A&X;const std::uint8_t v=sh_value(S,AD,3);M6502_SA(sh_address(AD,Y,S));M6502_SD(v);M6502_WR();}break;
         case (0x9B<<3)|4: M6502_FETCH();break;
     /* SHY abs,X (undoc) */
         case (0x9C<<3)|0: M6502_SA(PC++);break;
         case (0x9C<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
         case (0x9C<<3)|2: AD|=M6502_GD()<<8;M6502_SA((AD&0xFF00)|((AD+X)&0xFF));break;
-        case (0x9C<<3)|3: M6502_SA(AD+X);M6502_SD(Y&static_cast<std::uint8_t>((M6502_GA()>>8)+1));M6502_WR();break;
+        case (0x9C<<3)|3: {const std::uint8_t v=sh_value(Y,AD,3);M6502_SA(sh_address(AD,X,Y));M6502_SD(v);M6502_WR();}break;
         case (0x9C<<3)|4: M6502_FETCH();break;
     /* STA abs,X */
         case (0x9D<<3)|0: M6502_SA(PC++);break;
@@ -869,13 +869,13 @@
         case (0x9E<<3)|0: M6502_SA(PC++);break;
         case (0x9E<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
         case (0x9E<<3)|2: AD|=M6502_GD()<<8;M6502_SA((AD&0xFF00)|((AD+Y)&0xFF));break;
-        case (0x9E<<3)|3: M6502_SA(AD+Y);M6502_SD(X&static_cast<std::uint8_t>((M6502_GA()>>8)+1));M6502_WR();break;
+        case (0x9E<<3)|3: {const std::uint8_t v=sh_value(X,AD,3);M6502_SA(sh_address(AD,Y,X));M6502_SD(v);M6502_WR();}break;
         case (0x9E<<3)|4: M6502_FETCH();break;
     /* SHA abs,Y (undoc) */
         case (0x9F<<3)|0: M6502_SA(PC++);break;
         case (0x9F<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
         case (0x9F<<3)|2: AD|=M6502_GD()<<8;M6502_SA((AD&0xFF00)|((AD+Y)&0xFF));break;
-        case (0x9F<<3)|3: M6502_SA(AD+Y);M6502_SD(A&X&static_cast<std::uint8_t>((M6502_GA()>>8)+1));M6502_WR();break;
+        case (0x9F<<3)|3: {const std::uint8_t v=sh_value(A&X,AD,3);M6502_SA(sh_address(AD,Y,A&X));M6502_SD(v);M6502_WR();}break;
         case (0x9F<<3)|4: M6502_FETCH();break;
     /* LDY # */
         case (0xA0<<3)|0: M6502_SA(PC++);break;

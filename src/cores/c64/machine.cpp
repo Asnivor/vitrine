@@ -48,6 +48,7 @@ Machine::Machine(Config config)
   cia1_.set_model(cia_model);
   cia2_.set_model(cia_model);
   vic_.set_bus({ram_.data(), config_.chargen.data(), color_ram_.data(), nullptr, &cpu_data_});
+  cpu_.set_ane_magic(0xEF);  // the 6510's (VICE x64sc; its CPU/ane tests)
   config_.sid.clock_hz = cpu_hz();
   sid_ = std::make_unique<devices::Sid>(config_.sid);
   if (!config_.drive_rom.empty()) {
@@ -234,6 +235,10 @@ void Machine::io_write(std::uint16_t a, std::uint8_t v) {
       return;
     }
     case 0x4: case 0x5: case 0x6: case 0x7:
+      if (config_.debug_register && a == 0xD7FF) {
+        debug_ = {1, v};
+        return;
+      }
       clock_sid(cycles_ - 1);
       sid_->write(a & 0x1F, v);
       return;
@@ -443,6 +448,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("next_tape_edge", next_tape_edge_);
     deck.sync_state(ar);
     ar.sync("drive_acc", drive_acc_);
+    ar.sync_array("debug", std::span(debug_));
     if (drive_) {
       drive_->sync_state(ar);
     }

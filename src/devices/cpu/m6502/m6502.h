@@ -101,6 +101,9 @@ public:
     so_ = level;
   }
   void set_rdy(bool on) { pins_ = on ? (pins_ | M6502_RDY) : (pins_ & ~M6502_RDY); }
+  // ANE's "magic" constant, which differs between chips (A = (A | magic) & X & imm): $EE as Harte's tests and the
+  // BBC have it; the C64's 6510 is $EF (VICE x64sc), $EE when a RDY stall held the immediate's fetch.
+  void set_ane_magic(std::uint8_t magic) { ane_magic_ = magic; }
   // The RES line: the reset sequence starts at the next instruction (the registers keep their values,
   // as on the chip; S drops by three).
   void reset() { pins_ |= M6502_RES; }
@@ -127,7 +130,7 @@ public:
   [[nodiscard]] std::uint16_t instruction_pc() const { return instruction_pc_; }
 
   void sync_state(emu::StateArchive& ar) {
-    ar.section("M6502", 3, [&] {
+    ar.section("M6502", 4, [&] {
       ar.sync("IR", IR);
       ar.sync("PC", PC);
       ar.sync("AD", AD);
@@ -145,6 +148,9 @@ public:
       ar.sync("So", so_);
       ar.sync("InstructionPC", instruction_pc_);
       ar.sync("Cycles", cycles);
+      if (ar.section_version() >= 4) {
+        ar.sync("StallStep", stall_step_);
+      }
     });
   }
 
@@ -378,6 +384,19 @@ private:
       }
     }
   }
+  // The undocumented SH* stores (SHA, SHX, SHY, SHS): `reg` ANDed with the base address's high byte plus one,
+  // stored at the indexed address, except that a page crossed puts the value in the address's high byte. If RDY
+  // held the dummy read just before the write (the C64's VIC taking the bus), the AND drops out: the value is
+  // `reg` itself (VICE's and the "No More Secrets" description; VICE's CPU/sha, shxy and shs tests).
+  [[nodiscard]] std::uint8_t sh_value(std::uint8_t reg, std::uint16_t base, int write_step) const {
+    return stall_step_ == write_step ? reg : static_cast<std::uint8_t>(reg & ((base >> 8) + 1));
+  }
+  // (a page crossed takes `reg & (H + 1)` as the high byte even when DMA dropped the AND from the value: VICE x64sc)
+  [[nodiscard]] static std::uint16_t sh_address(std::uint16_t base, std::uint8_t index, std::uint8_t reg) {
+    const auto a = static_cast<std::uint16_t>(base + index);
+    const auto anded = static_cast<std::uint8_t>(reg & ((base >> 8) + 1));
+    return (base & 0xFF) + index > 0xFF ? static_cast<std::uint16_t>((a & 0xFF) | anded << 8) : a;
+  }
   // undocumented SBX: (A & X) - v into X, compared as CMP does
   void sbx(std::uint8_t v) {
     const int t = (A & X) - v;
@@ -401,11 +420,13 @@ private:
       if ((pins & (M6502_RW | M6502_RDY)) == (M6502_RW | M6502_RDY)) {
         last_pins_ = pins;
         irq_pip <<= 1;
+        stall_step_ = static_cast<std::uint8_t>(IR & 7);  // the step waiting on this read
         return false;
       }
       if ((pins & M6502_SYNC) != 0) {
         IR = static_cast<std::uint16_t>(static_cast<std::uint8_t>(pins >> 16) << 3);
         instruction_pc_ = PC;
+        stall_step_ = 0xFF;
         pins &= ~M6502_SYNC;
         // IRQ must be active through the whole cycle before SYNC; NMI's edge may come in any cycle
         // before it; RES takes effect as soon as it is seen. After a one-cycle NOP (the 65C12's undefined
@@ -529,6 +550,9 @@ private:
   std::uint32_t nmi_pip = 0;  // wider than floooh's: a latched edge is kept until it is taken
   std::uint8_t brk_flags = 0;
   bool no_poll_ = false;  // a one-cycle NOP just ran: no interrupt poll at the next instruction
+  // the step of this instruction a RDY stall last held (0xFF: none), for the SH* stores
+  std::uint8_t stall_step_ = 0xFF;
+  std::uint8_t ane_magic_ = 0xEE;
   bool so_ = true;        // the SO pin's level (high: inactive)
   std::uint16_t instruction_pc_ = 0;
 };

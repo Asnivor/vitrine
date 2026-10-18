@@ -66,6 +66,10 @@ const SettingsSchema& sync_schema_instance() {
                "VIAs and mechanism), or none. Automatic: a 1541 when its ROM is found (it is Commodore's: see the "
                "firmware manager).",
                "Auto", {{"Auto", "Automatic"}, {"1541", "Commodore 1541"}, {"None", "None"}});
+    s.add_bool("debug_register", "Test bench register",
+               "VICE's test bench register: a program's write to $D7FF is its result (shown in the Debug memory "
+               "domain) instead of reaching the SID. For running test programs; off on a real C64.",
+               false);
     // the SID (docs/research/sid.md): libresidfp's chip models, and its analogue settings
     s.add_enum("sid_chip", "SID",
                "The sound chip. The breadbin C64s have the 6581 (its filter dark and distorted, digis through the "
@@ -242,6 +246,7 @@ public:
     config.basic = std::move(*basic);
     config.chargen = std::move(*chargen);
     config.sid = sid_config(sync, config.model);
+    config.debug_register = sync.get_bool("debug_register");
     // the 1541's DOS: the 1541-II's 16K ROM, or the first 1541's two halves
     if (sync.get_string("drive") != "None") {
       if (auto rom = get("c64.1541ii")) {
@@ -260,6 +265,10 @@ public:
     build_controller();
     ram_domain_ = std::make_unique<ByteSpanDomain>("Main RAM", std::span(machine_->ram()));
     domains_ = {ram_domain_.get()};
+    if (machine_->config().debug_register) {
+      debug_domain_ = std::make_unique<ByteSpanDomain>("Debug", machine_->debug_register());
+      domains_.push_back(debug_domain_.get());
+    }
     const auto& vic = machine_->vic();
     picture_.assign(static_cast<std::size_t>(window_.width * (vic.lines_per_frame() - blank_lines())), 0xFF000000u);
     audio_.reserve(machine_->frame_audio().size() + 8192);  // (a frame never allocates)
@@ -868,7 +877,7 @@ private:
   emu::MediaQueue<std::shared_ptr<devices::GcrDisk>> disks_;
   std::optional<std::size_t> in_drive_;
   std::uint64_t steps_total_ = 0, bumps_total_ = 0;  // the drive's head moves, for its sounds
-  std::unique_ptr<ByteSpanDomain> ram_domain_;
+  std::unique_ptr<ByteSpanDomain> ram_domain_, debug_domain_;
   std::vector<MemoryDomain*> domains_;
 };
 

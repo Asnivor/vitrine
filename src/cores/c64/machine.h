@@ -43,6 +43,8 @@ struct Config {
   devices::Sid::Config sid;
   // a 1541 on the serial bus as device 8: its DOS ROM (16K), or none for no drive
   std::vector<std::uint8_t> drive_rom;
+  // VICE's test bench register: a write to $D7FF is a test's result (0 passed, $FF failed) and goes no further
+  bool debug_register = false;
 };
 
 class Machine;
@@ -109,6 +111,9 @@ public:
   [[nodiscard]] devices::Cbm1541* drive() { return drive_.get(); }
   [[nodiscard]] const devices::Cbm1541* drive() const { return drive_.get(); }
 
+  // ---- the test bench register ($D7FF, when configured): [0] 1 once written, [1] the value ----
+  [[nodiscard]] std::span<std::uint8_t> debug_register() { return debug_; }
+
   // ---- sound ----
   // The SID's samples made in the last frame (mono, at the SID's sample rate).
   [[nodiscard]] std::span<const std::int16_t> frame_audio() const {
@@ -144,6 +149,7 @@ private:
   std::unique_ptr<devices::Sid> sid_;
   std::unique_ptr<devices::Cbm1541> drive_;
   std::uint64_t drive_acc_ = 0;  // 1 MHz against the machine's clock
+  std::array<std::uint8_t, 2> debug_{};
   void serial_bus();
   std::uint64_t sid_cycles_ = 0;        // the cycles the SID has run
   std::vector<std::int16_t> sid_audio_;  // the frame's samples (sized once: no allocation in a frame)

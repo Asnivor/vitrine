@@ -317,8 +317,24 @@ TEST_CASE("CPC tape: loader acceleration loads a folder of tapes the same", "[.s
     for (std::size_t i = 0; i < fast.ram.size(); ++i) {
       differ += fast.ram[i] != slow.ram[i] ? 1 : 0;
     }
+    // where they differ, as ranges (the screen at &C000 animating while it loads is expected)
+    std::string ranges;
+    for (std::size_t i = 0; i < fast.ram.size();) {
+      if (fast.ram[i] == slow.ram[i]) {
+        ++i;
+        continue;
+      }
+      std::size_t j = i;
+      while (j < fast.ram.size() && fast.ram[j] != slow.ram[j]) {
+        ++j;
+      }
+      char buf[32];
+      std::snprintf(buf, sizeof buf, " &%05zX-&%05zX", i, j - 1);
+      ranges += buf;
+      i = j;
+    }
     WARN(name << ": to block " << slow.block << ", accelerated " << fast.frames << " frames, real time "
-              << slow.frames << ", " << differ << " bytes differ");
+              << slow.frames << ", " << differ << " bytes differ:" << ranges.substr(0, 600));
     CHECK(fast.frames < slow.frames);
     CHECK(differ < 64);
   }
