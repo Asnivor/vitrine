@@ -210,6 +210,15 @@ left out of the log (the players write every register every frame), except where
 does something (the AY's envelope shape, the SAA's envelopes and control). Test: an E-Tracker module
 saved as VGM and played back gives the module's SAA registers frame for frame.
 
+**CPC media in the music finder (2026-10-18):** the CPC's discs share the +3's image formats, so a
+medium is told by its contents (`jukebox::is_cpc_medium`): a `.cdt`, a `.cpr`, a `.sna` with "MV - SNA",
+or a disc whose first track numbers its sectors as the CPC's formats do (&C1-&C9, &41-&49; the +3's
+1-9). Those are played on a CPC (a tape on the 464, a disc on the 6128, a cartridge on the GX4000),
+started by typing `RUN"` (the disc's DISC program, else its first BASIC or binary file; `|CPM` for a
+disc with no AMSDOS files), and ripped as a VGM log; the browser offers it to play, save (`.vgz` in
+the jukebox folder) or export as audio. `jukebox rip` does the same from the CLI. Checked on The Living
+Daylights (CPC, TOSEC): music from frame 1,181, a 12.8 s loop.
+
 **In the GUI:** *Video → Record sound chips (VGM)…* records a running machine's chips from then until
 *Stop recording* (or the machine is closed), the whole log as played, to `.vgz` or `.vgm` in the
 videos folder. It goes frame by frame with the A/V dump, so rewound frames are recorded as played.

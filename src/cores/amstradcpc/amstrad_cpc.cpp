@@ -89,6 +89,15 @@ const SettingsSchema& sync_schema_instance() {
               20, 5, 50);
     s.add_bool("second_drive", "Second disc drive (FD-1)",
                "Fits Amstrad's FD-1 as drive B to the 6128, 664 or 6128 Plus (|B, B:).", false);
+    s.add_enum("drive_a", "Drive A",
+               "Drive A's mechanism: the CPC's own 3\" drive (one side, 40 tracks), or a 3.5\" drive fitted in its "
+               "place (two sides, 80 tracks), which takes discs too big for a 3\" side. A disc no 3\" drive could "
+               "read goes in as a 3.5\" whatever this says.",
+               "Drive3Inch", {{"Drive3Inch", "3\" (original)"}, {"Drive35Inch", "3.5\" (80 tracks, two sides)"}});
+    s.add_enum("drive_b", "Drive B",
+               "Drive B's mechanism, with a second drive fitted: the FD-1's 3\", or a 3.5\" (the commoner B drive "
+               "in later years).",
+               "Drive3Inch", {{"Drive3Inch", "3\" (FD-1)"}, {"Drive35Inch", "3.5\" (80 tracks, two sides)"}});
     s.add_bool("m4_board", "M4 Board",
                "Fits Duke's M4 Board (its SD card) to the CPC 6128, as games released for it need. The discs in drive "
                "A's queue are on its SD card, and it starts inside the first, so RUN\" works as from a drive. Needs "
@@ -120,10 +129,14 @@ const SettingsSchema& settings_schema_instance() {
     s.add_enum("ay_pan", "AY panning", "How the PSG's three channels are placed across the stereo picture.", "ABC",
                {{"MONO", "Mono"}, {"ABC", "ABC"}, {"ACB", "ACB"}, {"BAC", "BAC"}, {"BCA", "BCA"}, {"CAB", "CAB"}, {"CBA", "CBA"}});
     s.add_int("ay_volume", "AY volume", "The AY-3-8912's volume.", 75, 0, 100);
-    s.add_enum("monitor", "Monitor",
-               "The Amstrad monitor: the colour CTM640/644, or the green-screen GT64/GT65, which takes the CPC's "
-               "luminance line (R, G and B summed).",
-               "CTM644", {{"CTM644", "CTM644 (colour)"}, {"GT65", "GT65 (green screen)"}});
+    s.add_enum("display", "Monitor or TV",
+               "What the CPC is plugged into, and the bezel drawn round it. Auto: the model's own (the CTM644 for "
+               "the 464, 664 and 6128, the white monitor for the Plus range, a TV for the GX4000). The green-screen "
+               "GT64/GT65 takes the CPC's luminance line (R, G and B summed). A TV: through Amstrad's MP-1 or MP-2 "
+               "modulator, in colour.",
+               "Auto", {{"Auto", "Auto (the model's own)"}, {"CTM644", "CTM644 colour monitor"},
+                        {"GT65", "GT65 green-screen monitor"}, {"Plus", "Plus colour monitor (white)"},
+                        {"TV", "TV through the modulator (black)"}, {"WhiteTV", "TV through the modulator (white)"}});
     s.add_int("monitor_brightness", "Monitor brightness", "The brightness knob: turning it up lifts the black level.", 0,
               -100, 100);
     s.add_int("monitor_contrast", "Monitor contrast", "The green screen's contrast knob, as a gain in percent.", 100, 50,
@@ -230,6 +243,8 @@ public:
     config.turbo_tape = sync.get_string("tape_load_speed") == "Turbo";
     config.turbo_multiplier = static_cast<int>(sync.get_int("turbo_multiplier"));
     config.second_drive = sync.get_bool("second_drive") && cpc::has_disk(config.model);
+    config.drive_a_35 = sync.get_string("drive_a") == "Drive35Inch";
+    config.drive_b_35 = sync.get_string("drive_b") == "Drive35Inch";
 
     const auto& gun = sync.get_string("light_gun");
     config.light_gun = gun == "TrojanLightPhazer"   ? cpc::LightGun::Trojan
@@ -350,7 +365,7 @@ public:
 
   [[nodiscard]] VideoView video() const override {
     const auto& mon = machine_->monitor;
-    return {mon.picture().data(), mon.width(), mon.height(), mon.width(), mon.width(), mon.virtual_height()};
+    return {mon.picture().data(), mon.width(), mon.height(), mon.width(), mon.width(), mon.virtual_height(), 2};
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
   [[nodiscard]] Rational refresh_rate() const override { return Rational{kCpuHz, kNominalFrame}; }
@@ -364,7 +379,7 @@ public:
     m.set_ay_pan(pan == "MONO" ? Pan::Mono : pan == "ACB" ? Pan::ACB : pan == "BAC" ? Pan::BAC : pan == "BCA" ? Pan::BCA
                  : pan == "CAB" ? Pan::CAB : pan == "CBA" ? Pan::CBA : Pan::ABC);
     m.set_ay_volume(static_cast<int>(s.get_int("ay_volume")));
-    m.monitor.set_tube(s.get_string("monitor") == "GT65" ? devices::CrtMonitor::Tube::Green : devices::CrtMonitor::Tube::Colour);
+    m.monitor.set_tube(s.get_string("display") == "GT65" ? devices::CrtMonitor::Tube::Green : devices::CrtMonitor::Tube::Colour);
     m.monitor.set_brightness(static_cast<int>(s.get_int("monitor_brightness")));
     m.monitor.set_contrast(static_cast<int>(s.get_int("monitor_contrast")));
     m.monitor.set_v_hold(static_cast<int>(s.get_int("monitor_v_hold")));
@@ -635,7 +650,13 @@ private:
   void load_drive(std::size_t d) {
     in_drive_[d] = disks_[d].current();
     const auto* e = disks_[d].current_entry();
-    machine_->insert_disk(static_cast<int>(d), e != nullptr ? e->value.disk : nullptr);
+    const bool wide = machine_->insert_disk(static_cast<int>(d), e != nullptr ? e->value.disk : nullptr);
+    // as the +3 does: say so when an 80-track disc turns a 3" drive into a 3.5" one, and when it goes back
+    if (!machine_->drive_35(static_cast<int>(d)) && wide != drive_wide_[d]) {
+      say(std::string("Drive ") + (d == 0 ? "A" : "B") +
+          (wide ? ": an 80-track disc: the drive works as a 3.5\" drive while it is in" : " is the 3\" drive again"));
+    }
+    drive_wide_[d] = wide;
   }
 
   // The cartridge port's medium. A new cartridge means a power cycle (it is the ROM); a state's
@@ -734,8 +755,9 @@ private:
         throw std::runtime_error(name + " is not a disc image the CPC reads");
       }
       auto flux = devices::load_disk_image(image);
-      if (flux.sides() > 1 && flux.cylinders() <= 42) {
-        // the CPC's drives have one head: each side of a double-sided 3" image is a disc of its own
+      if (flux.sides() > 1 && flux.cylinders() <= 42 && !machine_->drive_35(d)) {
+        // a 3" drive has one head: each side of a double-sided 3" image is a disc of its own (a 3.5"
+        // drive reads both)
         sides.push_back(std::make_shared<devices::FluxDisk>(flux.extract_side(0)));
         sides.push_back(std::make_shared<devices::FluxDisk>(flux.extract_side(1)));
       } else {
@@ -899,11 +921,12 @@ private:
         continue;
       }
       DriveActivity::Drive a;
-      a.kind = drive->disk && drive->disk->cylinders() > 42 ? "3.5inch" : "3inch";
+      const bool three_inch = drive->profile().track_to_track_ms == devices::FloppyDriveProfile::kEme150.track_to_track_ms;
+      a.kind = three_inch ? "3inch" : "3.5inch";
       a.motor = drive->motor_on;
       a.disk = drive->disk != nullptr;
       a.steps = drive->steps_taken;
-      a.step_ms = 12;
+      a.step_ms = three_inch ? 12 : 6;
       out.push_back(a);
     }
     return out;
@@ -1079,6 +1102,7 @@ private:
   std::optional<std::size_t> in_deck_;
   std::array<MediaQueue<DiskEntry>, 2> disks_;
   std::array<std::optional<std::size_t>, 2> in_drive_;
+  std::array<bool, 2> drive_wide_{};  // a drive working as a 3.5" one for the disc in it (for the message)
   MediaQueue<cpc::CartridgeBanks> carts_;
   std::optional<std::size_t> in_port_;
   mutable std::array<const devices::FluxDisk*, 2> report_disk_{};
@@ -1097,8 +1121,7 @@ class AmstradCpcFactory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"amstradcpc", "AmstradCPC", "Amstrad CPC", "Amstrad CPC", "Vitrine contributors",
-                                "The CPC 464, 664 and 6128, the 464 Plus, 6128 Plus and GX4000: a 4 MHz Z80, the "
-                                "AY-3-8912 and the Plus ASIC's sprites.",
+                                "The CPC 464, 664 and 6128, the 464 Plus and 6128 Plus, and the GX4000.",
                                 "Amstrad"};
     return kInfo;
   }

@@ -31,6 +31,7 @@ struct CoreInfo {
   std::string authors;
   std::string description;  // one or two sentences for the launcher
   std::string maker;        // who made the system: the launcher card's kicker ("Sinclair")
+  bool on_launcher = true;  // false: reached only by id (the CLI, --core), as testcore is
 };
 
 // A firmware image a core needs. Declared by the core, resolved by the host's firmware manager

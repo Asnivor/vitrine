@@ -19,6 +19,7 @@ using json = nlohmann::json;
 
 constexpr const char* kApi = "https://api.zxinfo.dk/v3";
 constexpr const char* kFiles = "https://spectrumcomputing.co.uk";
+constexpr const char* kLibretro = "https://thumbnails.libretro.com";
 constexpr long kTimeoutSeconds = 20;
 constexpr std::size_t kMaxDownload = 16u << 20;  // no inlay is anywhere near this
 // artwork.json: 3 adds the loading screen; 2 picks the release's own inlays and scans (1 took the
@@ -290,14 +291,16 @@ ArtworkService::~ArtworkService() {
   curl_global_cleanup();
 }
 
-void ArtworkService::request(const std::string& md5) {
+void ArtworkService::request(const std::string& md5) { request(ArtworkQuery{md5}); }
+
+void ArtworkService::request(const ArtworkQuery& query) {
   {
     const std::lock_guard lock(mutex_);
-    if (md5.empty() || status_.contains(md5)) {
+    if (query.md5.empty() || status_.contains(query.md5)) {
       return;
     }
-    status_[md5] = Status::Pending;
-    queue_.push_back(md5);
+    status_[query.md5] = Status::Pending;
+    queue_.push_back(query);
   }
   wake_.notify_one();
 }
@@ -316,18 +319,22 @@ std::optional<Artwork> ArtworkService::artwork(const std::string& md5) const {
 
 void ArtworkService::run() {
   for (;;) {
-    std::string md5;
+    ArtworkQuery query;
     {
       std::unique_lock lock(mutex_);
       wake_.wait(lock, [this] { return stop_ || !queue_.empty(); });
       if (stop_) {
         return;
       }
-      md5 = queue_.front();
+      query = queue_.front();
       queue_.pop_front();
     }
-    if (!load_cached(md5)) {
-      lookup(md5);
+    if (!load_cached(query.md5)) {
+      if (query.source == ArtworkQuery::Source::Libretro) {
+        lookup_libretro(query);
+      } else {
+        lookup(query);
+      }
     }
   }
 }
@@ -377,6 +384,7 @@ bool ArtworkService::load_cached(const std::string& md5) {
     a.inlay = a.inlays[*best].file;
   }
   a.media_scans = pictures("scans");
+  a.screens = pictures("screens");
   if (const auto scr = j.value("loading_screen", std::string()); !scr.empty()) {
     a.loading_screen = dir / scr;
   }
@@ -385,7 +393,8 @@ bool ArtworkService::load_cached(const std::string& md5) {
   return true;
 }
 
-void ArtworkService::lookup(const std::string& md5) {
+void ArtworkService::lookup(const ArtworkQuery& query) {
+  const auto& md5 = query.md5;
   const auto fail = [&](Status s) {
     const std::lock_guard lock(mutex_);
     status_[md5] = s;
@@ -440,6 +449,154 @@ void ArtworkService::lookup(const std::string& md5) {
   if (!load_cached(md5)) {
     fail(Status::Failed);
   }
+}
+
+std::vector<std::string> libretro_names(std::string_view medium_name) {
+  // the extension (a short one with no space after the dot: a title may have dots of its own)
+  const auto drop_extension = [](std::string& n) {
+    while (!n.empty() && n.back() == ' ') {
+      n.pop_back();
+    }
+    if (const auto dot = n.find_last_of('.');
+        dot != std::string::npos && n.size() - dot <= 5 && n.find(' ', dot) == std::string::npos) {
+      n.erase(dot);
+    }
+  };
+  std::string name(medium_name);
+  drop_extension(name);
+  // TOSEC's flags in square brackets
+  for (auto open = name.find('['); open != std::string::npos; open = name.find('[')) {
+    const auto close = name.find(']', open);
+    name.erase(open, close == std::string::npos ? std::string::npos : close - open + 1);
+  }
+  // the groups in round brackets: the first two (year, publisher) are the release's; any saying which
+  // side or disc it is (Vitrine's own "(side A)" too) are left out
+  std::string kept, all;  // the first two groups; every group but the numbering (a language, say)
+  int groups = 0;
+  for (std::size_t i = 0; i < name.size();) {
+    if (name[i] == '(') {
+      const auto close = name.find(')', i);
+      const auto group = name.substr(i, close == std::string::npos ? std::string::npos : close - i + 1);
+      const auto l = lower(group);
+      const bool numbering = l.starts_with("(side") || l.starts_with("(disk") || l.starts_with("(disc") ||
+                             l.starts_with("(part") || l.starts_with("(tape");
+      if (!numbering) {
+        all += group;
+        if (groups < 2) {
+          kept += group;
+        }
+        ++groups;
+      }
+      i = close == std::string::npos ? name.size() : close + 1;
+    } else {
+      kept += name[i];
+      all += name[i++];
+    }
+  }
+  const auto trim = [](std::string s) {
+    while (!s.empty() && (s.back() == ' ' || s.back() == '-' || s.back() == '_')) {
+      s.pop_back();
+    }
+    while (!s.empty() && s.front() == ' ') {
+      s.erase(s.begin());
+    }
+    return s;
+  };
+  const auto safe = [](std::string s) {
+    static constexpr std::string_view kUnsafe = "&*/:`<>?\\|";
+    for (auto& c : s) {
+      if (kUnsafe.find(c) != std::string_view::npos) {
+        c = '_';
+      }
+    }
+    return s;
+  };
+  std::vector<std::string> out;
+  const auto add = [&](std::string s) {
+    s = safe(trim(std::move(s)));
+    if (!s.empty() && std::ranges::find(out, s) == out.end()) {
+      out.push_back(std::move(s));
+    }
+  };
+  drop_extension(kept);  // ("Game.dsk (side A)": Vitrine's side follows the extension)
+  drop_extension(all);
+  add(kept);
+  add(all);
+  add(kept.substr(0, kept.find(" (")));
+  add(kept.substr(0, kept.find('(')));
+  return out;
+}
+
+namespace {
+
+// A path segment for a URL: everything but the unreserved characters percent-encoded.
+std::string url_segment(std::string_view s) {
+  static constexpr char kHex[] = "0123456789ABCDEF";
+  std::string out;
+  for (const char ch : s) {
+    const auto c = static_cast<unsigned char>(ch);
+    if (std::isalnum(c) != 0 || c == '-' || c == '_' || c == '.' || c == '~') {
+      out.push_back(ch);
+    } else {
+      out.push_back('%');
+      out.push_back(kHex[c >> 4]);
+      out.push_back(kHex[c & 15]);
+    }
+  }
+  return out;
+}
+
+} // namespace
+
+// libretro's thumbnails by name: the box art (Named_Boxarts), the title screen (Named_Titles) and an
+// in-game shot (Named_Snaps), each a PNG under the game's name, for the first name the set has a box for.
+void ArtworkService::lookup_libretro(const ArtworkQuery& query) {
+  const auto& md5 = query.md5;
+  const auto fail = [&](Status s) {
+    const std::lock_guard lock(mutex_);
+    status_[md5] = s;
+  };
+  std::error_code ec;
+  const auto dir = cache_dir_ / md5;
+  const auto url = [&](std::string_view kind, const std::string& name) {
+    return std::string(kLibretro) + "/" + url_segment(query.system) + "/" + std::string(kind) + "/" +
+           url_segment(name) + ".png";
+  };
+  for (const auto& name : libretro_names(query.name)) {
+    const auto box = get(url("Named_Boxarts", name), user_agent_);
+    if (box.code == 0 || box.code >= 500) {
+      fail(Status::Failed);  // offline, or the server is down: try again another time
+      return;
+    }
+    if (box.code != 200 || box.body.empty()) {
+      continue;
+    }
+    std::filesystem::create_directories(dir, ec);
+    json info{{"found", true}, {"version", kCacheVersion}, {"source", "libretro"}, {"title", name}};
+    json inlays = json::array();
+    if (write_file(dir / "inlay1.png", box.body)) {
+      inlays.push_back({{"name", name + ".png"}, {"file", "inlay1.png"}});
+    }
+    info["inlays"] = inlays;
+    json screens = json::array();
+    for (const std::string_view kind : {std::string_view("Named_Titles"), std::string_view("Named_Snaps")}) {
+      const auto r = get(url(kind, name), user_agent_);
+      const std::string file = kind == "Named_Titles" ? "title.png" : "snap.png";
+      if (r.code == 200 && !r.body.empty() && write_file(dir / file, r.body)) {
+        screens.push_back({{"name", std::string(kind) + "/" + name + ".png"}, {"file", file}});
+      }
+    }
+    info["screens"] = screens;
+    info["scans"] = json::array();
+    write_file(dir / "artwork.json", info.dump(2));
+    if (!load_cached(md5)) {
+      fail(Status::Failed);
+    }
+    return;
+  }
+  std::filesystem::create_directories(dir, ec);
+  write_file(dir / "artwork.json", json{{"found", false}}.dump());
+  fail(Status::NotFound);
 }
 
 } // namespace vitrine::host

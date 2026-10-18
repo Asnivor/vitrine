@@ -4,10 +4,15 @@
 #include "jukebox/rip/rip.h"
 
 #include "cores/registry.h"
+#include "host/state/codec.h"
+#include "devices/storage/floppy/media/mfm_format.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
 #include "host/media/media_files.h"
 
 #include <algorithm>
+#include <span>
 #include <fstream>
+#include <iterator>
 #include <string_view>
 #include <cctype>
 #include <stdexcept>
@@ -187,6 +192,13 @@ RipResult rip_image(const std::string& name, std::vector<std::uint8_t> image, co
 
 RipResult rip_media_set(const std::vector<std::filesystem::path>& files, const RipOptions& options,
                         const std::function<void(std::size_t, std::size_t, const std::string&)>& on_medium) {
+  // the CPC's media (its discs are the +3's formats): played on a CPC, its music ripped as a VGM log
+  if (!files.empty() && options.machine.empty() && is_cpc_path(files.front())) {
+    if (on_medium) {
+      on_medium(0, 1, files.front().filename().string());
+    }
+    return rip_vgm("amstradcpc", files.front(), options);
+  }
   // Every medium in the set: a zip's tapes or disks each on their own.
   std::vector<NamedMedium> media;
   for (const auto& file : files) {
@@ -247,6 +259,17 @@ RipResult rip_tape_sides(std::vector<NamedMedium> sides, const RipOptions& optio
 
 RipResult rip_images(std::vector<NamedMedium> media, const RipOptions& options,
                      const std::function<void(std::size_t, std::size_t, const std::string&)>& on_medium) {
+  if (!media.empty() && (options.machine.empty() || options.machine.starts_with("CPC") || options.machine == "GX4000") &&
+      is_cpc_medium(media.front().name, media.front().data)) {
+    if (on_medium) {
+      on_medium(0, 1, media.front().name);
+    }
+    auto o = options;
+    if (!o.machine.starts_with("CPC")) {
+      o.machine.clear();
+    }
+    return rip_vgm_images("amstradcpc", std::move(media), o);
+  }
   RipResult all;
   // A set of tape sides is played through in one machine first (side B's levels load only after
   // side A); then every side but the first on its own, for sides with a loader of their own (a 128K
@@ -289,7 +312,7 @@ RipResult rip_images(std::vector<NamedMedium> media, const RipOptions& options,
 const std::vector<std::string>& scannable_extensions() {
   static const std::vector<std::string> kExtensions = {"tzx", "tap", "pzx", "csw", "wav", "cdt", "dsk", "trd", "scl",
                                                        "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr", "sna", "z80",
-                                                       "szx", "zip"};
+                                                       "szx", "zip", "cpr"};
   return kExtensions;
 }
 
@@ -441,6 +464,231 @@ RipResult run_rip(host::Session& session, std::size_t slot, const std::string& m
 
 } // namespace
 
+bool is_cpc_medium(const std::string& name, std::span<const std::uint8_t> bytes) {
+  const auto ext = lower_extension(name);
+  if (ext == ".cdt" || ext == ".cpr") {
+    return true;
+  }
+  if (ext == ".sna") {  // the CPC's snapshots carry a signature; the Spectrum's .sna has none
+    return bytes.size() >= 8 && std::equal(bytes.begin(), bytes.begin() + 8, "MV - SNA");
+  }
+  if (ext != ".dsk" && ext != ".ipf" && ext != ".scp" && ext != ".hfe" && ext != ".raw" && ext != ".ctr" &&
+      ext != ".udi" && ext != ".fdi" && ext != ".edsk") {
+    return false;
+  }
+  // a disc's first track: the CPC's formats number their sectors &C1-&C9 (data) or &41-&49 (system);
+  // the +3's own, 1-9
+  try {
+    const auto disk = devices::load_disk_image(bytes);
+    for (int c = 0; c < std::min(disk.cylinders(), 3); ++c) {
+      const auto track = disk.track(c, 0);
+      if (!track) {
+        continue;
+      }
+      devices::WeakBitRng rng(0);
+      const auto sectors = devices::mfm_format::decode_sectors(*track, rng);
+      int cpc = 0, plus3 = 0;
+      for (const auto& s : sectors) {
+        if ((s.r >= 0xC1 && s.r <= 0xC9) || (s.r >= 0x41 && s.r <= 0x49)) {
+          ++cpc;
+        } else if (s.r >= 1 && s.r <= 9) {
+          ++plus3;
+        }
+      }
+      if (cpc + plus3 > 0) {
+        return cpc > plus3;
+      }
+    }
+  } catch (const std::exception&) {
+  }
+  return false;
+}
+
+bool is_cpc_path(const std::filesystem::path& file) {
+  std::ifstream in(file, std::ios::binary);
+  const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const auto u8 = file.filename().u8string();
+  const std::string name(u8.begin(), u8.end());
+  if (!host::is_archive(file)) {
+    return is_cpc_medium(name, bytes);
+  }
+  try {
+    const host::ZipReader zip(std::as_bytes(std::span(bytes)));
+    for (const auto& entry : zip.names()) {
+      if (const auto data = zip.read(entry); data && is_cpc_medium(entry, std::span(reinterpret_cast<const std::uint8_t*>(data->data()), data->size()))) {
+        return true;
+      }
+    }
+  } catch (const std::exception&) {
+  }
+  return false;
+}
+
+namespace {
+
+// The keys that type a character at the CPC's BASIC (its UK keyboard), shifted where it needs it.
+std::vector<std::string> cpc_keys(char c) {
+  const char u = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  switch (u) {
+  case ' ': return {"Key SPACE"};
+  case '"': return {"Key SHIFT", "Key 2"};
+  case '|': return {"Key SHIFT", "Key @"};
+  case '.': return {"Key Period"};
+  case ':': return {"Key Colon"};
+  case '-': return {"Key Dash"};
+  case '\n': return {"Key RETURN"};
+  default: return {std::string("Key ") + u};
+  }
+}
+
+// What starts a CPC disc: RUN" its DISC (or DISK) program, else its first BASIC program, else its first
+// binary file; with no AMSDOS files (a system disc, or a protected one), |CPM boots its first track.
+std::string cpc_disc_command(host::Session& session) {
+  const auto* info = session.core().service<emu::DiskInfo>();
+  const auto report = info != nullptr ? info->disk_report(0) : std::nullopt;
+  std::vector<std::pair<std::string, std::string>> files;  // name, extension
+  if (report) {
+    for (const auto& f : report->files) {
+      std::string name, ext;
+      const auto dot = f.name.find('.');
+      for (const char ch : f.name.substr(0, dot)) {
+        if (ch != ' ') {
+          name.push_back(ch);
+        }
+      }
+      if (dot != std::string::npos) {
+        for (const char ch : f.name.substr(dot + 1)) {
+          if (ch != ' ') {
+            ext.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+          }
+        }
+      }
+      if (!name.empty()) {
+        files.emplace_back(name, ext);
+      }
+    }
+  }
+  const auto pick = [&](auto&& pred) -> std::optional<std::string> {
+    for (const auto& [n, e] : files) {
+      if (pred(n, e)) {
+        return n;
+      }
+    }
+    return std::nullopt;
+  };
+  auto run = pick([](const std::string& n, const std::string&) {
+    std::string u;
+    for (const char ch : n) {
+      u.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(ch))));
+    }
+    return u == "disc" || u == "disk";
+  });
+  if (!run) {
+    run = pick([](const std::string&, const std::string& e) { return e == "BAS"; });
+  }
+  if (!run) {
+    run = pick([](const std::string&, const std::string& e) { return e == "BIN" || e.empty(); });
+  }
+  return run ? "run\"" + *run + "\n" : std::string("|cpm\n");
+}
+
+} // namespace
+
+namespace {
+
+// The listening, once the medium is in: the CPC started (RUN" or |CPM), keys tried while nothing sounds,
+// the chips recorded to max_frames (not counting a tape's loading), and the music ripped from the log.
+RipResult run_vgm_rip(host::Session& session, const std::string& core_id, const std::string& file_name,
+                      const RipOptions& options) {
+  const auto* factory = &session.factory();
+  const bool tape = lower_extension(file_name) == ".cdt";
+  RipResult result;
+  result.machine = factory->info().name;
+  VgmRecorder vgm(session);
+  const auto& buttons = session.controller().buttons();
+  const auto idle = session.make_input();
+  const auto input_for = [&](const std::vector<std::string>& names) {
+    auto in = session.make_input();
+    for (const auto& name : names) {
+      const auto b = std::find_if(buttons.begin(), buttons.end(), [&](const auto& x) { return x.name == name; });
+      if (b != buttons.end()) {
+        in.set_pressed(static_cast<std::size_t>(b - buttons.begin()), true);
+      }
+    }
+    return in;
+  };
+  auto run = [&](const emu::InputFrame& in) {
+    session.run_frame(in, {false, false});
+    vgm.frame_done();
+    ++result.frames;
+    if (options.on_frames && result.frames % 25 == 0) {
+      options.on_frames(result.frames, 0);
+    }
+  };
+  const auto type = [&](const std::string& text) {
+    for (const char c : text) {
+      const auto in = input_for(cpc_keys(c));
+      for (int i = 0; i < 4; ++i) {
+        run(in);
+      }
+      for (int i = 0; i < 4; ++i) {
+        run(idle);
+      }
+    }
+  };
+  if (core_id == "amstradcpc" && lower_extension(file_name) != ".cpr" && lower_extension(file_name) != ".sna") {
+    // BASIC's Ready first, then what starts it: RUN" for a tape (and a key, for "Press PLAY then any key")
+    for (int i = 0; i < 150; ++i) {
+      run(idle);
+    }
+    if (tape) {
+      type("run\"\n");
+      for (int i = 0; i < 25; ++i) {
+        run(idle);
+      }
+      type(" ");
+    } else {
+      type(cpc_disc_command(session));
+    }
+  }
+  // nothing sounding for six seconds: a key in turn (a title waiting for one); not while a tape plays
+  const auto* deck = session.core().service<emu::TapeDeckStatus>();
+  const std::vector<std::string> nudges = {"Key Space", "Key Return", "Key 1", "Key 0", "Key SPACE", "Key RETURN"};
+  std::size_t nudge = 0;
+  std::uint64_t quiet_since = result.frames, loading = 0;
+  constexpr std::uint64_t kMaxLoading = 50 * 60 * 15;
+  while (result.frames < options.max_frames + loading) {
+    if (options.cancel != nullptr && options.cancel->load()) {
+      break;
+    }
+    run(idle);
+    const bool playing = deck != nullptr && deck->playing();
+    if (playing && loading < kMaxLoading) {
+      ++loading;  // (a tape's loading doesn't count against the time to listen)
+    }
+    if (vgm.audible() || playing) {
+      quiet_since = result.frames;
+    } else if (result.frames - quiet_since >= 300) {
+      std::vector<std::string> key;
+      for (std::size_t tries = 0; tries < nudges.size() && key.empty(); ++tries) {
+        const auto& name = nudges[nudge++ % nudges.size()];
+        if (std::any_of(buttons.begin(), buttons.end(), [&](const auto& x) { return x.name == name; })) {
+          key = {name};
+        }
+      }
+      const auto in = input_for(key);
+      for (int i = 0; i < 4; ++i) {
+        run(in);
+      }
+      quiet_since = result.frames;
+    }
+  }
+  result.vgm = vgm.rip(options.vgm_tag);
+  return result;
+}
+
+} // namespace
+
 RipResult rip_vgm(const std::string& core_id, const std::filesystem::path& file, const RipOptions& options) {
   if (core_id == "zxspectrum") {
     auto o = options;
@@ -451,8 +699,16 @@ RipResult rip_vgm(const std::string& core_id, const std::filesystem::path& file,
   if (factory == nullptr) {
     throw std::runtime_error("unknown core '" + core_id + "'");
   }
-  host::Session session(*factory, emu::SettingsValues(factory->sync_schema()),
-                        emu::SettingsValues(factory->settings_schema()), options.session);
+  const auto u8 = file.filename().u8string();
+  const std::string file_name(u8.begin(), u8.end());
+  const bool tape = lower_extension(file_name) == ".cdt";
+  emu::SettingsValues sync(factory->sync_schema());
+  if (core_id == "amstradcpc") {
+    // a tape on the 464 (its own deck), a disc on the 6128, a cartridge on the GX4000
+    const bool cart = lower_extension(file_name) == ".cpr";
+    sync.set("machine", options.machine.empty() ? std::string(cart ? "GX4000" : tape ? "CPC464" : "CPC6128") : options.machine);
+  }
+  host::Session session(*factory, sync, emu::SettingsValues(factory->settings_schema()), options.session);
   auto* bay = session.core().service<emu::MediaBay>();
   const auto slot = bay != nullptr ? host::media_slot_for(file, *bay) : std::nullopt;
   if (!slot) {
@@ -467,48 +723,35 @@ RipResult rip_vgm(const std::string& core_id, const std::filesystem::path& file,
       session.add_media(*slot, std::move(f.data), std::move(f.name), std::move(f.path));
     }
   }
-  RipResult result;
-  result.machine = factory->info().name;
-  VgmRecorder vgm(session);
-  const auto& buttons = session.controller().buttons();
-  const auto idle = session.make_input();
-  auto run = [&](const emu::InputFrame& in) {
-    session.run_frame(in, {false, false});
-    vgm.frame_done();
-    ++result.frames;
-  };
-  // nothing sounding for six seconds: a key in turn (a title waiting for one)
-  const std::vector<std::string> nudges = {"Key Space", "Key Return", "Key 1", "Key 0", "Key SPACE", "Key RETURN"};
-  std::size_t nudge = 0;
-  std::uint64_t quiet_since = 0;
-  while (result.frames < options.max_frames) {
-    if (options.cancel != nullptr && options.cancel->load()) {
-      break;
-    }
-    run(idle);
-    if (vgm.audible()) {
-      quiet_since = result.frames;
-    } else if (result.frames - quiet_since >= 300) {
-      auto in = session.make_input();
-      for (std::size_t tries = 0; tries < nudges.size(); ++tries) {
-        const auto& name = nudges[nudge++ % nudges.size()];
-        const auto b = std::find_if(buttons.begin(), buttons.end(), [&](const auto& x) { return x.name == name; });
-        if (b != buttons.end()) {
-          in.set_pressed(static_cast<std::size_t>(b - buttons.begin()), true);
-          break;
-        }
-      }
-      for (int i = 0; i < 4; ++i) {
-        run(in);
-      }
-      quiet_since = result.frames;
-    }
-    if (options.on_frames && result.frames % 25 == 0) {
-      options.on_frames(result.frames, 0);
+  return run_vgm_rip(session, core_id, file_name, options);
+}
+
+RipResult rip_vgm_images(const std::string& core_id, std::vector<NamedMedium> media, const RipOptions& options) {
+  const auto* factory = cores::find_core(core_id);
+  if (factory == nullptr || media.empty()) {
+    throw std::runtime_error("unknown core '" + core_id + "'");
+  }
+  const bool tape = lower_extension(media.front().name) == ".cdt";
+  emu::SettingsValues sync(factory->sync_schema());
+  if (core_id == "amstradcpc") {
+    const bool cart = lower_extension(media.front().name) == ".cpr";
+    sync.set("machine", options.machine.empty() ? std::string(cart ? "GX4000" : tape ? "CPC464" : "CPC6128") : options.machine);
+  }
+  host::Session session(*factory, sync, emu::SettingsValues(factory->settings_schema()), options.session);
+  auto* bay = session.core().service<emu::MediaBay>();
+  const auto slot = bay != nullptr ? host::media_slot_for(media.front().name, *bay) : std::nullopt;
+  if (!slot) {
+    throw std::runtime_error(media.front().name + ": not a medium the " + factory->info().name + " takes");
+  }
+  const auto first_name = media.front().name;
+  for (std::size_t i = 0; i < media.size(); ++i) {
+    if (i == 0) {
+      session.insert_media(*slot, std::move(media[i].data), media[i].name);
+    } else {
+      session.add_media(*slot, std::move(media[i].data), media[i].name);
     }
   }
-  result.vgm = vgm.rip(options.vgm_tag);
-  return result;
+  return run_vgm_rip(session, core_id, first_name, options);
 }
 
 } // namespace vitrine::jukebox

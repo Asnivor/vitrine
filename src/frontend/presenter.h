@@ -85,7 +85,8 @@ private:
     float background[4];
     float scanlines;
     float vignette;
-    float unused[2];
+    float line_rows;
+    float unused;
   };
 
   struct BezelUniforms {  // bezel.frag.hlsl's Params
@@ -133,6 +134,7 @@ private:
   SDL_GPUTexture* picture_ = nullptr;
   SDL_GPUTransferBuffer* transfer_ = nullptr;
   int tex_w_ = 0, tex_h_ = 0;
+  int line_rows_ = 1;  // the picture's rows a scanline takes (VideoView::rows_per_line)
   int virtual_w_ = 0, virtual_h_ = 0;
   bool has_frame_ = false;
   bool integer_scaling_ = true;

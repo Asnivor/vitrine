@@ -42,6 +42,7 @@ struct VideoView {
   int pitch = 0;
   int virtual_width = 0;
   int virtual_height = 0;
+  int rows_per_line = 1;  // buffer rows a scanline takes (the CPC's monitor draws two, for interlace)
 
   [[nodiscard]] std::span<const std::uint32_t> row(int y) const {
     return {pixels + static_cast<std::ptrdiff_t>(y) * pitch, static_cast<std::size_t>(width)};

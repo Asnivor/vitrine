@@ -17,7 +17,8 @@ cbuffer Params : register(b0, space3) {
   float4 background;     // shown outside the rounded screen
   float scanlines;       // 0 to 1: how dark the gaps between lines are
   float vignette;        // 0 to 1: how much the edges darken
-  float2 unused;
+  float line_rows;       // texels a scanline takes (2 where the picture holds both fields' rows)
+  float unused;
 };
 
 float4 sharp_sample(float2 uv) {
@@ -43,8 +44,8 @@ float4 main(float2 texcoord : TEXCOORD0) : SV_Target0 {
 
   float3 colour = sharp_sample(saturate(uv)).rgb;
   // Scanlines need a few output pixels per line to read as lines rather than moire.
-  const float lines = scanlines * saturate(scale.y - 2.0);
-  const float phase = frac(uv.y * source_size.y);
+  const float lines = scanlines * saturate(scale.y * line_rows - 2.0);
+  const float phase = frac(uv.y * source_size.y / line_rows);
   colour *= 1.0 - lines * (1.0 - pow(sin(3.14159265 * phase), 2.0));
   colour *= 1.0 - vignette * dot(bent, bent) * 0.5;
 

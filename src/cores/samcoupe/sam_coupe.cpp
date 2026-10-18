@@ -1551,8 +1551,7 @@ class SamCoupeFactory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"samcoupe", "", "SAM Coupé", "SAM Coupé", "Vitrine contributors",
-                                "The SAM Coupé and SAM Élite: a 6 MHz Z80B with four screen modes, 128 colours and "
-                                "the SAA 1099's six-channel stereo sound.",
+                                "The SAM Coupé (256K and 512K) and the SAM Élite.",
                                 "MGT"};
     return kInfo;
   }

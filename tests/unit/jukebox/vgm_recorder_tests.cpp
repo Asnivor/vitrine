@@ -11,6 +11,7 @@
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
+#include "jukebox/rip/rip.h"
 #include "jukebox/rip/vgm_recorder.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -120,4 +121,50 @@ TEST_CASE("VGM recorder: a machine with no sound chip to log is refused", "[juke
   const auto& f = cores::jukebox_factory();
   host::Session j(f, emu::SettingsValues(f.sync_schema()), emu::SettingsValues(f.settings_schema()));
   CHECK_THROWS(jukebox::VgmRecorder(j));
+}
+
+namespace {
+
+// A one-track EDSK whose sectors are numbered from `first_id` (nine of 512 bytes).
+std::vector<std::uint8_t> one_track_dsk(std::uint8_t first_id) {
+  std::vector<std::uint8_t> d(0x100, 0);
+  const char sig[] = "EXTENDED CPC DSK File\r\nDisk-Info\r\n";
+  std::copy(sig, sig + 34, d.begin());
+  d[0x30] = 1;
+  d[0x31] = 1;
+  d[0x34] = 0x13;  // 0x1300 bytes: the track header and nine sectors
+  std::vector<std::uint8_t> t(0x100, 0);
+  const char tsig[] = "Track-Info\r\n";
+  std::copy(tsig, tsig + 12, t.begin());
+  t[0x14] = 2;
+  t[0x15] = 9;
+  t[0x16] = 0x4E;
+  t[0x17] = 0xE5;
+  for (int s = 0; s < 9; ++s) {
+    auto* e = t.data() + 0x18 + s * 8;
+    e[0] = 0;
+    e[1] = 0;
+    e[2] = static_cast<std::uint8_t>(first_id + s);
+    e[3] = 2;
+    e[6] = 0x00;
+    e[7] = 0x02;
+  }
+  d.insert(d.end(), t.begin(), t.end());
+  d.resize(d.size() + 9 * 512, 0xE5);
+  return d;
+}
+
+} // namespace
+
+TEST_CASE("Ripper: a CPC disc, tape, cartridge or snapshot is told from a Spectrum's", "[jukebox][rip]") {
+  CHECK(jukebox::is_cpc_medium("game.dsk", one_track_dsk(0xC1)));   // the CPC's data format
+  CHECK(jukebox::is_cpc_medium("game.dsk", one_track_dsk(0x41)));   // its system format
+  CHECK_FALSE(jukebox::is_cpc_medium("game.dsk", one_track_dsk(1)));  // the +3's
+  CHECK(jukebox::is_cpc_medium("game.cdt", std::vector<std::uint8_t>(16, 0)));
+  CHECK(jukebox::is_cpc_medium("game.cpr", std::vector<std::uint8_t>(16, 0)));
+  std::vector<std::uint8_t> sna(0x100, 0);
+  CHECK_FALSE(jukebox::is_cpc_medium("game.sna", sna));  // a Spectrum .sna
+  std::copy_n("MV - SNA", 8, sna.begin());
+  CHECK(jukebox::is_cpc_medium("game.sna", sna));
+  CHECK_FALSE(jukebox::is_cpc_medium("game.tzx", std::vector<std::uint8_t>(16, 0)));
 }

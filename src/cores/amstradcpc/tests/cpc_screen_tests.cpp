@@ -82,7 +82,7 @@ TEST_CASE("CPC screen: the display area is bounded and roughly centred", "[amstr
 
 TEST_CASE("CPC screen: the green screen is monochrome, the colour monitor colour", "[amstradcpc][screen]") {
   {
-    auto s = boot("CPC6128", {}, {{"monitor", "GT65"}});
+    auto s = boot("CPC6128", {}, {{"display", "GT65"}});
     run(*s, 200);
     const auto v = s->core().video();
     std::set<std::uint32_t> shades;

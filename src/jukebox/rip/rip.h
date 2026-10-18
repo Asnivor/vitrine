@@ -12,6 +12,7 @@
 #include <optional>
 #include <filesystem>
 #include <functional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -48,6 +49,7 @@ struct RipResult {
 // core. For the Spectrum, rip_media with `vgm` set loads it as the .ay ripper does.
 [[nodiscard]] RipResult rip_vgm(const std::string& core_id, const std::filesystem::path& file, const RipOptions& options);
 
+
 // Loads a tape, disk or snapshot into a ZX Spectrum, starts it (the 128's or +3's menu, LOAD "",
 // TR-DOS's RUN), runs it unthrottled while an AyRipper watches, and checks each tune it finds by
 // playing it back as an .ay (Method B, docs/jukebox.md §5.2). Throws if the file can't be loaded.
@@ -70,8 +72,19 @@ struct NamedMedium {
   std::string name;
   std::vector<std::uint8_t> data;
 };
+
 [[nodiscard]] RipResult rip_images(std::vector<NamedMedium> media, const RipOptions& options,
                                    const std::function<void(std::size_t, std::size_t, const std::string&)>& on_medium = {});
+
+// The same for media already read (a running machine's), the first inserted and the rest queued.
+[[nodiscard]] RipResult rip_vgm_images(const std::string& core_id, std::vector<NamedMedium> media, const RipOptions& options);
+
+// Whether a medium is the CPC's: a .cdt tape, a .cpr cartridge, or a disc whose first track is numbered
+// as the CPC's formats number theirs (&C1-&C9, &41-&49) rather than the +3's (1-9). The two share their
+// disc image formats.
+[[nodiscard]] bool is_cpc_medium(const std::string& name, std::span<const std::uint8_t> bytes);
+// The same for a file (in a zip: any of its entries).
+[[nodiscard]] bool is_cpc_path(const std::filesystem::path& file);
 
 // Writes the tunes that can be an .ay (one bank, and played back the same) as <dir>/<game>.ay.
 // nullopt, with `why`, if there are none or the file can't be written.

@@ -81,17 +81,29 @@ The CPU is the shared Z80, with `IoOnThirdMicrosecond` on (ACCC 4.4.3).
 
 **Media slots:**
 - **Drive A**, and **Drive B** with the FD-1: discs in any format the floppy subsystem reads. AMSDOS
-  files (`.bas`, `.bin` with a header) go on a fresh DATA disc. A double-sided 3" image becomes two
-  discs, one per side.
+  files (`.bas`, `.bin` with a header) go on a fresh DATA disc.
+  - **3" or 3.5" drives** (sync settings *Drive A*, *Drive B*; 2026-10-18), as the Spectrum's +3
+    does it: the CPC's own 3" (one head, 40 tracks), or a fitted 3.5" (two heads, 80 tracks), the
+    aftermarket mod. A double-sided image is two discs for a 3" drive (one per side) and one for a
+    3.5". A disc no 3" drive could read (more than 42 tracks) turns a 3" drive into a 3.5" one while it
+    is in, with a message, and the next 3" disc brings the 3" back; the setting is never changed.
+  - The disc panel lists drive A's queue to switch between, as the Spectrum's does.
 - **Tape:** `.cdt`, `.tzx`, `.csw`, `.wav`.
 - **Cartridge:** `.cpr` or `.bin`. Putting one in power-cycles the machine.
 - **Snapshot:** `.sna`, applied at once.
+
+**Artwork** (2026-10-18): box art, the title screen and an in-game shot from libretro's thumbnail sets
+(`thumbnails.libretro.com`, "Amstrad - CPC"; "Amstrad - GX4000" for cartridges), by the medium's
+TOSEC-style name: the name is what is sent. The sets carry no licence of their own; they are scans
+of the publishers' packaging, fetched for the user's copy and cached, as the Spectrum's are.
 - **Expansion ROM:** a sideways ROM in the first free upper slot (6 down to 1), then a power cycle.
 
-**Bezels:**
-- the CTM644, or the GT65 with the green screen;
-- the white Plus monitor for the 464 Plus and 6128 Plus;
-- a TV for the GX4000.
+**Bezels:** from the cosmetic setting *Monitor or TV* (`display`), which also picks the tube:
+- Auto (the default): the CTM644 for the 464, 664 and 6128, the white Plus monitor for the 464 Plus
+  and 6128 Plus, and the white portable TV for the GX4000;
+- or any of: the CTM644; the GT65 (with the green screen); the Plus monitor; a TV through Amstrad's
+  MP-1/MP-2 modulator, the black portable or the white one (2026-10-18; it replaced the setting
+  `monitor`, so older configs start from Auto).
 
 ## 4. Firmware
 

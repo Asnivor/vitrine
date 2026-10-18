@@ -129,3 +129,65 @@ TEST_CASE("CPC disc writes are part of the savestate, drive B's too", "[amstradc
     CHECK(listed(*s, "", "HISCORE"));
   }
 }
+
+namespace {
+
+std::shared_ptr<devices::FluxDisk> blank_disc(int cylinders, int sides) {
+  auto disk = std::make_shared<devices::FluxDisk>();
+  for (int s = 0; s < sides; ++s) {
+    disk->set_track(cylinders - 1, s, std::make_shared<devices::MfmTrack>(std::vector<std::uint8_t>(16, 0), 128));
+  }
+  return disk;
+}
+
+bool three_inch(const cores::cpc::Machine& m, int drive) {
+  return m.drive(drive)->profile().sides == 1;
+}
+
+} // namespace
+
+TEST_CASE("CPC drives: a 3\" drive takes a 40-track disc; an 80-track disc, or a fitted 3.5\", is a 3.5\"",
+          "[amstradcpc][disc]") {
+  auto m = make_machine(cores::cpc::Model::Cpc6128);
+  CHECK(m->insert_disk(0, blank_disc(40, 1)) == false);
+  CHECK(three_inch(*m, 0));
+  CHECK(m->insert_disk(0, blank_disc(80, 2)) == true);  // no 3" drive reaches 80 tracks
+  CHECK_FALSE(three_inch(*m, 0));
+  CHECK(m->insert_disk(0, blank_disc(40, 1)) == false);  // and back
+  CHECK(three_inch(*m, 0));
+
+  auto c = config_for(cores::cpc::Model::Cpc6128);
+  c.drive_a_35 = true;
+  cores::cpc::Machine fitted(std::move(c));
+  CHECK(fitted.insert_disk(0, blank_disc(40, 2)) == true);
+  CHECK_FALSE(three_inch(fitted, 0));
+  CHECK(fitted.drive(0)->profile().sides == 2);  // both heads
+}
+
+TEST_CASE("CPC drives: a double-sided disc is two discs for a 3\" drive, one for a fitted 3.5\"", "[amstradcpc][disc]") {
+  // an EDSK of 40 tracks, two sides, nothing on them
+  std::vector<std::uint8_t> dsk(0x100, 0);
+  const char* sig = "EXTENDED CPC DSK File\r\nDisk-Info\r\n";
+  std::copy(sig, sig + 34, dsk.begin());
+  dsk[0x30] = 40;
+  dsk[0x31] = 2;
+  for (int t = 0; t < 80; ++t) {
+    dsk[0x34 + static_cast<std::size_t>(t)] = 1;  // 256 bytes: a track header, no sectors
+    std::vector<std::uint8_t> track(0x100, 0);
+    const char* tsig = "Track-Info\r\n";
+    std::copy(tsig, tsig + 12, track.begin());
+    track[0x10] = static_cast<std::uint8_t>(t / 2);
+    track[0x11] = static_cast<std::uint8_t>(t % 2);
+    track[0x14] = 2;
+    track[0x15] = 0;
+    dsk.insert(dsk.end(), track.begin(), track.end());
+  }
+  const auto queued = [&](const char* drive_a) {
+    auto s = boot("CPC6128", {{"drive_a", drive_a}});
+    auto* bay = s->core().service<emu::MediaBay>();
+    s->insert_media(*slot_of(*s, "drive_a"), dsk, "two.dsk");
+    return bay->queue(*slot_of(*s, "drive_a")).size();
+  };
+  CHECK(queued("Drive3Inch") == 2);   // side A and side B
+  CHECK(queued("Drive35Inch") == 1);  // the whole disc
+}

@@ -262,6 +262,9 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   // Launcher model: the compiled-in cores.
   for (const auto* factory : cores::all_cores()) {
     const auto& info = factory->info();
+    if (!info.on_launcher) {
+      continue;
+    }
     // who made the system as the kicker, the system as the title
     s.cards.push_back({info.id, info.maker, info.system, info.description, true});
   }

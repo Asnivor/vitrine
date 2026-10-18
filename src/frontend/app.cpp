@@ -226,15 +226,15 @@ const emu::SettingsSchema& devices_schema() {
                "Right or left: beside the picture, scaled to fit the space there (widescreen windows). Bottom: "
                "under the picture, over its lower part. Floating: a window of its own, which stacks with the other "
                "floating windows and can be dragged by its bar.",
-               "right", {{"right", "Right"}, {"left", "Left"}, {"bottom", "Bottom"}, {"floating", "Floating"}});
+               "floating", {{"right", "Right"}, {"left", "Left"}, {"bottom", "Bottom"}, {"floating", "Floating"}});
     s.add_int("keyboard_zoom", "On-screen keyboard zoom (%)",
               "The keyboard larger or smaller than its automatic size, in 10% steps (its - and + buttons do the "
               "same). Beside the picture, a larger keyboard moves the picture over to make room.",
               100, 50, 200);
     s.add_enum("box_art", "Box art",
-               "The game's box art (from Spectrum Computing, where it has one): over the on-screen keyboard, or in "
+               "The game's box art (from Spectrum Computing or libretro's thumbnails, where they have it): over the on-screen keyboard, or in "
                "a floating window of its own. Click it to see it big.",
-               "keyboard", {{"keyboard", "With the keyboard"}, {"floating", "Floating"}, {"off", "Off"}});
+               "floating", {{"keyboard", "With the keyboard"}, {"floating", "Floating"}, {"off", "Off"}});
     s.add_bool("drive_sounds", "Drive sounds",
                "The disk drive's motor and head, from recordings of real mechanisms (a 3-inch drive, a 3.5-inch "
                "one). Mixed into what you hear only: never into the machine, its movies or recorded videos.",
@@ -245,9 +245,10 @@ const emu::SettingsSchema& devices_schema() {
                "running throughout (some +3 games do).",
                true);
     s.add_bool("artwork", "Box art and media scans",
-               "Look each tape and disk up at Spectrum Computing (ZXDB, through ZXInfo) and show its box art over "
-               "the on-screen keyboard and its cassette on the datacorder. Only the file's MD5 is sent; what comes "
-               "back is kept in the artwork folder.",
+               "Look each tape and disk up and show its box art over the on-screen keyboard and its cassette on the "
+               "datacorder. The Spectrum's at Spectrum Computing (ZXDB, through ZXInfo): only the file's MD5 is sent. "
+               "The CPC's in libretro's thumbnails: the game's name is sent. What comes back is kept in the artwork "
+               "folder.",
                true);
     return s;
   }();
@@ -1514,15 +1515,17 @@ const BezelModel* App::bezel_model() const {
   if (view_settings_.get_string("bezel") == "off") {
     return nullptr;
   }
-  // the machine's own: a CPC's is the monitor chosen in its settings (the CTM644, or the GT65 green
-  // screen), the Plus range's the white monitor they came with, and the GX4000 a TV
+  // the machine's own: a CPC's is what its settings say it is plugged into (Monitor or TV); on Auto,
+  // the CTM644, the Plus range's white monitor, or the GX4000's white TV
   const auto& core = session_->factory().info().id;
   if (core == "amstradcpc") {
     const auto& model = session_->sync_settings().get_string("machine");
-    if (session_->settings().get_string("monitor") == "GT65") {
-      return find_bezel("gt65");
+    const auto& display = session_->settings().get_string("display");
+    if (display == "Auto") {
+      return find_bezel(model == "GX4000" ? "whitetv" : model == "CPC464Plus" || model == "CPC6128Plus" ? "plus" : "ctm644");
     }
-    return find_bezel(model == "GX4000" ? "tv" : model == "CPC464Plus" || model == "CPC6128Plus" ? "plus" : "ctm644");
+    return find_bezel(display == "GT65" ? "gt65" : display == "Plus" ? "plus" : display == "TV" ? "tv"
+                      : display == "WhiteTV" ? "whitetv" : "ctm644");
   }
   return find_bezel(core == "zxspectrum" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
 }
@@ -2433,6 +2436,20 @@ std::vector<std::string> disk_labels(const std::vector<std::string>& names) {
   }
   return out;
 }
+
+// The media slot of the drive the disk panel shows (its first): the Spectrum's "disk", the SAM's
+// "disk1", the CPC's "drive_a".
+std::optional<std::size_t> first_disk_slot(const emu::MediaBay& bay) {
+  for (const char* id : {"disk", "disk1", "drive_a"}) {
+    for (std::size_t slot = 0; slot < bay.slots().size(); ++slot) {
+      if (bay.slots()[slot].id == id) {
+        return slot;
+      }
+    }
+  }
+  return std::nullopt;
+}
+
 } // namespace
 
 // A disk of the drive's queue clicked in the disk panel: in it goes (a disk turned over, say),
@@ -2442,13 +2459,8 @@ void App::insert_queued_disk(int index) {
   if (bay == nullptr || index < 0) {
     return;
   }
-  for (std::size_t slot = 0; slot < bay->slots().size(); ++slot) {
-    if (bay->slots()[slot].id == "disk") {
-      if (static_cast<std::size_t>(index) < bay->queue(slot).size()) {
-        session_->select_media(slot, static_cast<std::size_t>(index));
-      }
-      return;
-    }
+  if (const auto slot = first_disk_slot(*bay); slot && static_cast<std::size_t>(index) < bay->queue(*slot).size()) {
+    session_->select_media(*slot, static_cast<std::size_t>(index));
   }
 }
 
@@ -2469,14 +2481,12 @@ void App::update_disk_panel() {
   // the drive's disks, to switch between (a disk's two sides)
   std::vector<DiskPanel::QueueEntry> queue;
   if (const auto* bay = session_->core().service<emu::MediaBay>()) {
-    for (std::size_t slot = 0; slot < bay->slots().size(); ++slot) {
-      if (bay->slots()[slot].id == "disk") {
-        const auto names = bay->queue(slot);
-        const auto labels = disk_labels(names);
-        const auto in = bay->current(slot);
-        for (std::size_t i = 0; i < names.size(); ++i) {
-          queue.push_back({labels[i], names[i], in && *in == i});
-        }
+    if (const auto slot = first_disk_slot(*bay)) {
+      const auto names = bay->queue(*slot);
+      const auto labels = disk_labels(names);
+      const auto in = bay->current(*slot);
+      for (std::size_t i = 0; i < names.size(); ++i) {
+        queue.push_back({labels[i], names[i], in && *in == i});
       }
     }
   }
@@ -2689,6 +2699,9 @@ void App::open_box_art() {
     const std::string what = !shape ? "Media scan" : *shape == host::MediaShape::Disk ? "Disk" : "Cassette";
     pictures.push_back({p.file, p.width, p.height, what + (found->media_scans.size() > 1 ? " " + std::to_string(i + 1) : "")});
   }
+  for (const auto& p : found->screens) {  // the title screen and an in-game shot (libretro's)
+    pictures.push_back({p.file, p.width, p.height, p.name.starts_with("Named_Titles") ? "Title screen" : "In game"});
+  }
   if (pictures.empty()) {
     return;
   }
@@ -2736,7 +2749,19 @@ void App::update_artwork() {
       continue;
     }
     const auto& md5 = media_md5(*media);
-    artwork_->request(md5);
+    // the Spectrum's from ZXInfo by the file's MD5; the CPC's (and the GX4000's cartridges) from
+    // libretro's thumbnails by the game's name; no source for the others yet
+    const auto& core = session_->factory().info().id;
+    if (core == "zxspectrum") {
+      artwork_->request(md5);
+    } else if (core == "amstradcpc") {
+      host::ArtworkQuery query{md5, host::ArtworkQuery::Source::Libretro,
+                               bay->slots()[slot].id == "cartridge" ? "Amstrad - GX4000" : "Amstrad - CPC",
+                               bay->inserted(slot).value_or(media->name)};
+      artwork_->request(query);
+    } else {
+      continue;
+    }
     const auto found = artwork_->artwork(md5);
     if (!found) {
       continue;

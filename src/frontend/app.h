@@ -285,7 +285,7 @@ private:
   // what the media screen's Recent lists show, per slot, so a click finds its file
   std::vector<std::vector<host::RecentMedia::Entry>> recent_shown_;
   int tape_panel_docked_ = 0;            // -1 docked left, 1 right, 0 floating or hidden
-  std::string tape_panel_last_ = "right";  // where Shift+F7 brings it back to
+  std::string tape_panel_last_ = "floating";  // where Shift+F7 brings it back to
   std::string tape_panel_name_;          // the tape it last listed
   std::size_t tape_panel_blocks_ = 0;
   int disk_panel_docked_ = 0;
@@ -301,7 +301,7 @@ private:
   std::string tape_disk_name_;
   std::string tape_disk_source_;  // where the tape came from (the disk is saved beside it)
   int tape_disk_screens_ = 0;
-  std::string disk_panel_last_ = "right";
+  std::string disk_panel_last_ = "floating";
   std::vector<std::filesystem::path> pending_drops_;  // files of a drop still arriving (SDL_EVENT_DROP_*)
   std::vector<std::int16_t> mixed_audio_;  // a frame's audio with the drive sounds added
   // Box art and media scans (Vitrine > "Box art and media scans"): created when first needed.

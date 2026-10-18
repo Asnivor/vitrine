@@ -1091,13 +1091,39 @@ int cmd_jukebox(const Args& args) {
       throw UsageError{"jukebox rip needs a tape, disk or snapshot"};
     }
     const auto media = files.front();
+    if (jukebox::is_cpc_path(media) && (!out_ay || !is_vgm_path(*out_ay))) {
+      // a CPC disc or tape: ripped on a CPC as a VGM log (an .ay holds Spectrum music)
+      options.session = session_options(*cores::find_core("amstradcpc"), fw);
+      options.vgm_tag.game = media.stem().string();
+      options.vgm_tag.system = "Amstrad CPC";
+      options.vgm_tag.notes = "Ripped by Vitrine";
+      if (!args.frames_given) {
+        options.max_frames = 50 * 60 * 4;
+      }
+      const auto result = jukebox::rip_media_set(files, options);
+      if (!result.vgm) {
+        std::printf("%s on the %s: %llu frames, no music heard\n", media.filename().string().c_str(),
+                    result.machine.c_str(), static_cast<unsigned long long>(result.frames));
+        return kExitCheckFailed;
+      }
+      std::printf("%s on the %s: music from frame %zu, %zu frames%s\n", media.filename().string().c_str(),
+                  result.machine.c_str(), result.vgm->start_frame, result.vgm->length_frames,
+                  result.vgm->looped ? ", looped" : ", no loop found");
+      if (out_ay) {
+        auto vgm_out = *out_ay;
+        vgm_out.replace_extension(".vgz");
+        save_vgm(vgm_out, result.vgm->file);
+        std::printf("a CPC's music is saved as a VGM log: wrote %s\n", vgm_out.string().c_str());
+      }
+      return kExitOk;
+    }
     // a .vgm or .vgz to write: the sound chips recorded and the music ripped from the log, on any
     // machine that logs its chips (--core: zxspectrum by default; samcoupe, amstradcpc)
     if (out_ay) {
       auto ext = out_ay->extension().string();
       std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
       if (ext == ".vgm" || ext == ".vgz") {
-        const std::string core = args.core.empty() ? "zxspectrum" : args.core;
+        const std::string core = !args.core.empty() ? args.core : jukebox::is_cpc_path(media) ? "amstradcpc" : "zxspectrum";
         const auto* factory = cores::find_core(core);
         if (factory == nullptr) {
           throw UsageError{"unknown core '" + core + "'"};

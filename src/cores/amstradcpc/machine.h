@@ -50,6 +50,9 @@ struct Config {
   int ram_banks = 1;            // 64K banks of the 6128's upper RAM: 1, 4 (320K) or 8 (576K)
   bool power_on_zeroed = false;
   bool second_drive = false;
+  // a 3.5" 80-track double-sided drive fitted in place of the 3" (the aftermarket mod); a disc wider
+  // than a 3" drive reaches goes in as a 3.5" whatever these say
+  bool drive_a_35 = false, drive_b_35 = false;
   Speech speech = Speech::None;
   LightGun light_gun = LightGun::None;
   bool auto_tape = true;
@@ -316,7 +319,9 @@ public:
                  std::function<std::shared_ptr<devices::FluxDisk>(int)> disk,
                  std::function<std::vector<std::uint8_t>(int)> image_bytes);
   [[nodiscard]] M4Board* m4() const { return m4_.get(); }
-  void insert_disk(int drive, std::shared_ptr<devices::FluxDisk> disk);
+  // Returns whether the drive is a 3.5" one with this disc in.
+  bool insert_disk(int drive, std::shared_ptr<devices::FluxDisk> disk);
+  [[nodiscard]] bool drive_35(int drive) const { return drive == 0 ? config_.drive_a_35 : config_.drive_b_35; }
   [[nodiscard]] const devices::FloppyDrive* drive(int d) const { return d == 0 ? &drive_a_ : drive_b_.get(); }
   [[nodiscard]] bool fdc_active() const { return fdc_motor_ && fdc_.active(); }
   [[nodiscard]] bool has_drive_b() const { return drive_b_ != nullptr; }

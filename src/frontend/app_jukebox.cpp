@@ -113,12 +113,15 @@ void App::launch_music_scan(std::vector<std::filesystem::path> files, std::vecto
   const auto u = files.empty() ? std::u8string() : files.front().filename().u8string();
   const auto first = !media.empty() ? media.front().name : std::string(u.begin(), u.end());
   scan->game = game_name(first);
-  // The Spectrum's firmware, read here: the worker's machine takes it from this copy.
+  // The Spectrum's and the CPC's firmware, read here: the worker's machine takes it from this copy (a
+  // CPC's disc or tape is played on a CPC).
   auto roms = std::make_shared<std::map<std::string, std::vector<std::uint8_t>>>();
-  if (const auto* zx = cores::find_core("zxspectrum")) {
-    for (const auto& req : zx->firmware()) {
-      if (auto bytes = firmware().load(req)) {
-        (*roms)[req.id] = std::move(*bytes);
+  for (const char* id : {"zxspectrum", "amstradcpc"}) {
+    if (const auto* core = cores::find_core(id)) {
+      for (const auto& req : core->firmware()) {
+        if (auto bytes = firmware().load(req)) {
+          (*roms)[req.id] = std::move(*bytes);
+        }
       }
     }
   }
@@ -132,6 +135,8 @@ void App::launch_music_scan(std::vector<std::filesystem::path> files, std::vecto
   };
   auto* s = scan.get();
   options.cancel = &s->cancel;
+  options.vgm_tag.game = scan->game;
+  options.vgm_tag.notes = "Ripped by Vitrine";
   options.on_frames = [s](std::uint64_t frames, std::size_t tunes) {
     s->frames = frames;
     s->found = tunes;
@@ -174,6 +179,9 @@ void App::update_music_scan() {
     for (std::size_t i = 0; i < s->result.tunes.size(); ++i) {
       s->selected[i] = exportable(s->result.tunes[i]);
     }
+    if (s->result.vgm) {
+      s->selected.assign(1, true);  // the CPC's music: one VGM log
+    }
   }
   if (!ui_->music_browser().is_open()) {
     return;
@@ -201,18 +209,32 @@ void App::show_music_browser() {
   if (!done) {
     const auto n = s->media_count.load();
     view.status = (n > 1 ? "Medium " + std::to_string(s->medium.load() + 1) + " of " + std::to_string(n) + ": p" : "P") +
-                  "laying it on a Spectrum and listening: " + clock(s->frames) + " of the game, " +
+                  "laying it on " + std::string(s->result.machine.empty() ? "the machine" : "a " + s->result.machine) +
+                  " and listening: " + clock(s->frames) + " of the game, " +
                   std::to_string(s->found.load()) + (s->found == 1 ? " tune" : " tunes") + " so far";
   } else if (!s->error.empty()) {
     view.status = "Couldn't scan it: " + s->error;
+  } else if (s->result.vgm) {
+    view.status = "Found its music in " + clock(s->result.frames) + " of the game (on the " + s->result.machine +
+                  "), as a VGM log of its sound chip.";
   } else if (s->result.tunes.empty()) {
-    view.status = "No AY music heard in " + clock(s->result.frames) + " of the game (on the " + s->result.machine + ")";
+    view.status = "No music heard in " + clock(s->result.frames) + " of the game (on the " + s->result.machine + ")";
   } else {
     const auto n = s->result.tunes.size();
     view.status = "Found " + std::to_string(n) + (n == 1 ? " tune" : " tunes") + " in " + clock(s->result.frames) +
                   " of the game. Tick the ones to keep.";
   }
-  if (done) {
+  if (done && s->result.vgm) {
+    const auto& r = *s->result.vgm;
+    MusicBrowser::Tune row;
+    row.title = "The music, " + clock(r.start_frame) + " into the game";
+    row.detail = "a VGM log, " + clock(r.length_frames) +
+                 (r.looped ? " (loops after " + clock(r.loop_frame) + ")" : std::string(" (no loop found)"));
+    row.exportable = true;
+    row.selected = !s->selected.empty() && s->selected[0];
+    view.tunes.push_back(std::move(row));
+    s->shown_done = true;
+  } else if (done) {
     for (std::size_t i = 0; i < s->result.tunes.size(); ++i) {
       const auto& t = s->result.tunes[i];
       MusicBrowser::Tune row;
@@ -244,6 +266,16 @@ void App::show_music_browser() {
 
 void App::play_found_tune(int index) {
   auto* s = music_scan_.get();
+  if (s != nullptr && s->result.vgm && index == 0 && session_) {
+    try {
+      session_->insert_media(0, s->result.vgm->file, s->game + ".vgm");
+      set_state(State::Running);
+      notify("Playing " + s->game);
+    } catch (const std::exception& e) {
+      notify(std::string("Could not play it: ") + e.what());
+    }
+    return;
+  }
   if (s == nullptr || index < 0 || static_cast<std::size_t>(index) >= s->result.tunes.size() || !session_) {
     return;
   }
@@ -265,6 +297,23 @@ std::optional<std::filesystem::path> App::save_found_tunes_ay() {
   auto* s = music_scan_.get();
   if (s == nullptr) {
     return std::nullopt;
+  }
+  if (s->result.vgm) {
+    // the CPC's music: its VGM log, gzipped, in the jukebox folder
+    auto bytes = gzip(s->result.vgm->file);
+    const auto path = jukebox_dir() / path_from_utf8((s->game + ".vgz").c_str());
+    std::error_code ec;
+    std::filesystem::create_directories(path.parent_path(), ec);
+    std::ofstream out(path, std::ios::binary);
+    if (bytes) {
+      out.write(reinterpret_cast<const char*>(bytes->data()), static_cast<std::streamsize>(bytes->size()));
+    }
+    if (!bytes || !out) {
+      notify("Not saved: could not write " + path.string());
+      return std::nullopt;
+    }
+    notify("Saved the music as " + path.filename().string());
+    return path;
   }
   jukebox::RipResult chosen = s->result;
   chosen.tunes.clear();
@@ -301,6 +350,10 @@ void App::open_found_tunes() {
 void App::render_found_tunes(const std::string& /*format*/) {
   auto* s = music_scan_.get();
   if (s == nullptr) {
+    return;
+  }
+  if (s->result.vgm) {
+    export_audio(s->game, s->result.vgm->file, {0}, s->game + ".vgm");
     return;
   }
   std::vector<jukebox::RippedTune> chosen;

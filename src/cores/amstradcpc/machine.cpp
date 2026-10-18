@@ -678,17 +678,19 @@ void Machine::fdc_catch_up() {
   }
 }
 
-// A disc wider than a 3" drive reaches goes in a 3.5" one.
-void Machine::insert_disk(int drive, std::shared_ptr<devices::FluxDisk> disk) {
+// The drive's own mechanism (the 3" EME-150, or a fitted 3.5"); a disc wider than a 3" drive reaches
+// goes in a 3.5" one whatever is fitted, as BizHawk's CPCHawk does.
+bool Machine::insert_disk(int drive, std::shared_ptr<devices::FluxDisk> disk) {
   devices::FloppyDrive* d = drive == 0 ? &drive_a_ : drive_b_.get();
   if (d == nullptr || !has_disk(config_.model)) {
-    return;
+    return false;
   }
   fdc_catch_up();
-  d->set_profile(disk && disk->cylinders() > 42 ? devices::FloppyDriveProfile::kFloppy35
-                                                 : devices::FloppyDriveProfile::kEme150);
+  const bool wide = drive_35(drive) || (disk && disk->cylinders() > 42);
+  d->set_profile(wide ? devices::FloppyDriveProfile::kFloppy35 : devices::FloppyDriveProfile::kEme150);
   d->configure_timing(kCpuHz);
   d->disk = std::move(disk);
+  return wide;
 }
 
 // ---- cartridges and ROMs ----

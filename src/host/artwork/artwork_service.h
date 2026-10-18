@@ -37,7 +37,23 @@ struct Artwork {
   std::vector<Scan> media_scans;  // the cassette or disk itself, side by side
   // The loading screen as a screen dump (the Spectrum's 6912 bytes), empty if the database has none.
   std::filesystem::path loading_screen;
+  // Pictures of the game running (libretro's title screen and in-game shot), where the source has them.
+  std::vector<Scan> screens;
 };
+
+// Where a medium's artwork is looked up. ZXInfo (the Spectrum) knows a file by its MD5; libretro's
+// thumbnail sets (the CPC, the GX4000) by the game's name, in TOSEC's style.
+struct ArtworkQuery {
+  std::string md5;  // the cache's key, whatever the source
+  enum class Source { ZxInfo, Libretro } source = Source::ZxInfo;
+  std::string system;  // libretro's set: "Amstrad - CPC"
+  std::string name;    // the medium's name: "Manic Miner (1992)(Revelation Software).dsk"
+};
+
+// The names to try in a libretro set for a medium's name, best first: the TOSEC name with its flags
+// ([a], [cr]...), side and disc numbering, and extension taken off ("Title (Year)(Publisher)"), then the
+// title alone; each with libretro's substitutes for the characters a file name can't hold (as _).
+[[nodiscard]] std::vector<std::string> libretro_names(std::string_view medium_name);
 
 // What ZXInfo says about an entry (parsed; for tests and the service).
 //
@@ -86,22 +102,24 @@ public:
   ArtworkService(const ArtworkService&) = delete;
   ArtworkService& operator=(const ArtworkService&) = delete;
 
-  // Starts a lookup unless one is known or under way. Returns at once.
+  // Starts a lookup unless one is known or under way. Returns at once. (By MD5 alone: ZXInfo.)
   void request(const std::string& md5);
+  void request(const ArtworkQuery& query);
   // nullopt: never requested.
   [[nodiscard]] std::optional<Status> status(const std::string& md5) const;
   [[nodiscard]] std::optional<Artwork> artwork(const std::string& md5) const;
 
 private:
   void run();
-  void lookup(const std::string& md5);
+  void lookup(const ArtworkQuery& query);
+  void lookup_libretro(const ArtworkQuery& query);
   [[nodiscard]] bool load_cached(const std::string& md5);
 
   std::filesystem::path cache_dir_;
   std::string user_agent_;
   mutable std::mutex mutex_;
   std::condition_variable wake_;
-  std::deque<std::string> queue_;
+  std::deque<ArtworkQuery> queue_;
   std::map<std::string, Status> status_;
   std::map<std::string, Artwork> artwork_;
   bool stop_ = false;

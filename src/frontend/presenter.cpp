@@ -338,6 +338,7 @@ void Presenter::upload(SDL_GPUCommandBuffer* cmd, const emu::VideoView& video) {
   src.transfer_buffer = transfer_;
   src.pixels_per_row = static_cast<Uint32>(video.width);
   src.rows_per_layer = static_cast<Uint32>(video.height);
+  line_rows_ = video.rows_per_line;
   SDL_GPUTextureRegion region{};
   region.texture = picture_;
   region.w = static_cast<Uint32>(video.width);
@@ -492,6 +493,7 @@ void Presenter::draw_crt(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std:
   u.background[3] = 1.0f;
   u.scanlines = crt ? 0.3f : 0.0f;
   u.vignette = crt ? 0.3f : 0.0f;
+  u.line_rows = static_cast<float>(std::max(line_rows_, 1));
 
   QuadUniforms quad{};
   to_ndc(r, target_w, target_h, quad.rect);

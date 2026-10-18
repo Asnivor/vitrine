@@ -1090,6 +1090,8 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   margin-bottom: 8dp;
   border-radius: 6dp;
 }
+/* under the picture the keyboard is wide: the box art stands beside it, at its left, not above it */
+.osk.bottom .osk-art { position: absolute; right: 100%; bottom: 0; width: 150dp; margin: 0 12dp 0 0; }
 .osk-row {
   display: block;
   height: 44dp;
