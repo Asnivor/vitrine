@@ -494,6 +494,12 @@ void Presenter::draw_crt(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std:
   u.scanlines = crt ? 0.3f : 0.0f;
   u.vignette = crt ? 0.3f : 0.0f;
   u.line_rows = static_cast<float>(std::max(line_rows_, 1));
+  // the bezel's tube: its phosphor mask, in the CRT style only
+  if (crt && tube_.mask != BezelTube::None && tube_.triads_across > 0) {
+    u.mask[0] = static_cast<float>(tube_.mask);
+    u.mask[1] = static_cast<float>(r.w) / tube_.triads_across;
+    u.mask[2] = tube_.strength;
+  }
 
   QuadUniforms quad{};
   to_ndc(r, target_w, target_h, quad.rect);
@@ -562,6 +568,7 @@ void Presenter::draw_bezel(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, st
   const std::size_t count = std::min<std::size_t>(m.shapes.size(), 24);
   u.info[0] = static_cast<float>(count);
   u.info[1] = bezel_lamp_ ? 1.0f : 0.0f;
+  u.info[3] = (m.recess_radius >= 0 ? m.recess_radius : 1.6f * m.tube_radius) * static_cast<float>(sc.h);
   for (std::size_t i = 0; i < count; ++i) {
     const auto& sh = m.shapes[i];
     u.shape_rect[i][0] = sh.x0, u.shape_rect[i][1] = sh.y0, u.shape_rect[i][2] = sh.x1, u.shape_rect[i][3] = sh.y1;

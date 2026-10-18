@@ -52,6 +52,8 @@ public:
     bezel_lamp_ = lamp;
     bezel_fit_ = fit;
   }
+  // The monitor's tube (its phosphor mask, for the CRT style), with or without its bezel drawn.
+  void set_tube(const BezelTube& tube) { tube_ = tube; }
   // Where the last draw put the case and the picture, if it drew a bezel (for the UI's lettering).
   [[nodiscard]] const std::optional<BezelLayout>& bezel_layout() const { return bezel_layout_; }
   // Where the picture, or the part of the case around it in the window, goes in a window of that
@@ -87,6 +89,7 @@ private:
     float vignette;
     float line_rows;
     float unused;
+    float mask[4];  // the tube's mask: kind, triad pitch (output pixels), strength, unused
   };
 
   struct BezelUniforms {  // bezel.frag.hlsl's Params
@@ -124,6 +127,7 @@ private:
   SDL_GPUGraphicsPipeline* crt_to_swapchain_ = nullptr;
   SDL_GPUGraphicsPipeline* bezel_to_swapchain_ = nullptr;  // blended over the picture
   const BezelModel* bezel_ = nullptr;
+  BezelTube tube_{};
   bool bezel_lamp_ = false;
   BezelFit bezel_fit_ = BezelFit::Picture;
   std::optional<BezelLayout> bezel_layout_;

@@ -19,7 +19,35 @@ cbuffer Params : register(b0, space3) {
   float vignette;        // 0 to 1: how much the edges darken
   float line_rows;       // texels a scanline takes (2 where the picture holds both fields' rows)
   float unused;
+  float4 mask;           // the tube's phosphor mask: kind (0 none, 1 slot, 2 aperture grille, 3 dots), the
+                         // triad pitch in output pixels, strength
 };
+
+// The phosphor mask's light at a point on the glass (output pixels): each triad a red, a green and a blue
+// stripe (or dot), soft-edged as phosphor glows, with dimmer gaps between slots or dots. Its mean is 1, so
+// it shades the picture without darkening it.
+float3 phosphor_mask(float2 p) {
+  const float pitch = mask.y;
+  const float kind = mask.x;
+  const float u = p.x / pitch;
+  const float col = floor(u);
+  // each primary peaks at its third of the triad, falling off smoothly to the others
+  const float3 centres = float3(1.0 / 6.0, 0.5, 5.0 / 6.0);
+  const float3 d = abs(frac(u) - centres);
+  const float3 dist = min(d, 1.0 - d);
+  float3 rgb = 0.6 + 0.8 * saturate(1.0 - dist * 3.0);
+  float gap = 1.0;
+  if (kind < 1.5) {
+    // slots: staggered by half a slot in alternate columns; the bridges between them dimmer
+    const float v = frac(p.y / (pitch * 1.5) + (fmod(col, 2.0) >= 1.0 ? 0.5 : 0.0));
+    gap = 0.75 + 0.25 * smoothstep(0.0, 0.12, min(v, 0.88 - v) + 0.06);
+  } else if (kind > 2.5) {
+    // dots: rows offset by half a triad, dimmer between them
+    const float row = p.y / (pitch * 0.866);
+    gap = 0.8 + 0.2 * (0.5 + 0.5 * cos(6.2831853 * row));
+  }
+  return rgb * gap;
+}
 
 float4 sharp_sample(float2 uv) {
   const float2 texel = uv * source_size;
@@ -48,6 +76,13 @@ float4 main(float2 texcoord : TEXCOORD0) : SV_Target0 {
   const float phase = frac(uv.y * source_size.y / line_rows);
   colour *= 1.0 - lines * (1.0 - pow(sin(3.14159265 * phase), 2.0));
   colour *= 1.0 - vignette * dot(bent, bent) * 0.5;
+  // the tube's mask: on the glass (flat, not following the picture's curve), and only where its triads
+  // are big enough to show without moire (from 5 output pixels, in full by 8). Subtle, as at a viewing
+  // distance on a real tube.
+  if (mask.x > 0.5) {
+    const float s = mask.z * saturate((mask.y - 5.0) / 3.0);
+    colour *= lerp(float3(1.0, 1.0, 1.0), phosphor_mask(texcoord * output_size), s);
+  }
 
   const float inside = saturate(0.5 - rounded_box(uv * output_size, output_size, corner_radius));
   return float4(lerp(background.rgb, colour, inside), 1.0);

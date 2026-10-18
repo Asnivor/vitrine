@@ -95,6 +95,10 @@ const DriveSounds::Samples& DriveSounds::samples(const std::string& kind) {
     s.motor_loop = load_wav(dir / "motor_loop.wav");
     s.motor_stop = load_wav(dir / "motor_stop.wav");
     s.step = load_wav(dir / "step.wav");
+    s.bump = load_wav(dir / "bump.wav");
+    if (s.bump.empty()) {
+      s.bump = s.step;
+    }
     s.loaded = !s.motor_loop.empty();
   }
   return it->second;
@@ -115,7 +119,7 @@ void DriveSounds::frame(std::span<std::int16_t> frame, std::span<const emu::Driv
       continue;
     }
     if (!seen.known) {  // first sight: a motor already running just hums; no backlog of steps
-      seen = {true, d.motor, d.steps};
+      seen = {true, d.motor, d.steps, d.bumps};
       if (d.motor) {
         voices_.push_back({&s.motor_loop, 0, 0, true, 0, i, true, kMotorLevel});
       }
@@ -132,13 +136,17 @@ void DriveSounds::frame(std::span<std::int16_t> frame, std::span<const emu::Driv
       }
       voices_.push_back({&s.motor_stop, 0, 0, false, 0, i, false, kMotorLevel});
     }
+    // the steps; the frame's bumps (steps against the stop) are its last ones, a bump sound each
     const auto steps = std::min(d.steps - seen.steps, kMaxStepsPerFrame);
+    const auto bumps = std::min(d.bumps - seen.bumps, steps);
     const std::int64_t spacing = std::max(d.step_ms, 1) * kRate / 1000;
     for (std::uint64_t k = 0; k < steps; ++k) {
-      voices_.push_back({&s.step, 0, static_cast<std::int64_t>(k) * spacing, false, 0, i, false, 1.0f, true});
+      const auto* sound = k >= steps - bumps ? &s.bump : &s.step;
+      voices_.push_back({sound, 0, static_cast<std::int64_t>(k) * spacing, false, 0, i, false, 1.0f, true});
     }
     seen.motor = d.motor;
     seen.steps = d.steps;
+    seen.bumps = d.bumps;
   }
 
   // mix onto the bus (or, with no frame, just move every voice on)

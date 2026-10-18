@@ -44,6 +44,8 @@ struct BezelLabel {
     TvLogo = 3,    // the TV's VITRINE: the logo's wordmark (Inter Display Bold, widely tracked)
     MonitorLogo = 4,       // the monitors' lettering: tall condensed capitals, solid (Anton)
     MonitorLogoOutline = 5, // the same, drawn in outline as on the CTM644's badge
+    Plate = 6,     // a model plate's print: bold, a little tracked (Inter Bold)
+    Badge = 7,     // a maker's badge: heavy display letters with a faint printed shadow (Inter Display Bold)
   };
   const char* text;
   float x, y;     // its left edge (or centre, if centred) and middle, in case units
@@ -51,6 +53,19 @@ struct BezelLabel {
   std::uint32_t color;  // the letters' colour (in outline: their fill, the badge's colour)
   Style style;
   bool centred;
+};
+
+// The tube behind the bezel, for the CRT picture style: its phosphor mask and how fine it is.
+struct BezelTube {
+  enum Mask : std::uint8_t {
+    None = 0,      // no mask drawn
+    Slot = 1,      // in-line guns behind a slot mask: RGB stripes broken into staggered slots
+    Aperture = 2,  // an aperture grille: unbroken RGB stripes
+    Dot = 3,       // a delta-gun shadow mask: RGB dots in triangles
+  };
+  Mask mask = None;
+  float triads_across = 0;  // phosphor triads across the picture
+  float strength = 0.0f;    // how far the mask shades the picture (0 to 1; its mean light is kept)
 };
 
 struct BezelModel {
@@ -66,6 +81,13 @@ struct BezelModel {
   std::uint32_t recess;  // the surround's walls
   std::span<const BezelShape> shapes;
   std::span<const BezelLabel> labels;
+  // The surround's outer corners, in screen heights; negative: 1.6 times the tube's (a deep, rounded
+  // surround). The 1702's black surround is near square.
+  float recess_radius = -1.0f;
+  // Its tube: what its service manual says where it is known (docs/research/commodore-monitors.md; the
+  // CTM644's in docs/amstradcpc.md), else a TV-grade 14" tube's (an estimate, noted at the model). A
+  // monochrome tube has no mask.
+  BezelTube tube{};
 };
 
 // Where the case and the screen go in a window area.
@@ -256,21 +278,94 @@ inline constexpr BezelLabel kCubLabels[] = {
     {"B", 0.2495f, 0.9705f, 0.0225f, 0x2FB04E, BezelLabel::MonitorLogo, true},
 };
 
+// Commodore 1702 (and the 1701, the same JVC case), the C64's own monitor, measured from a straight-on
+// photograph (Gona.eu, Wikimedia Commons; docs/research/commodore-monitors.md): a beige case round a black
+// stepped surround; on the chin the grey badge with its five colour stripes and the black power-lamp box,
+// the model plate and the power button; below, the long flap and the front VIDEO and AUDIO jacks. The
+// badge's maker's name is VITRINE, lettered lower case as the original's.
+inline constexpr BezelShape kC1702Shapes[] = {
+    {0.02f, 0.823f, 0.98f, 0.827f, BezelShape::Groove, 0},
+    {0.340f, 0.828f, 0.648f, 0.876f, BezelShape::Plate, 0x8C8882},  // the badge
+    {0.517f, 0.8320f, 0.577f, 0.8404f, BezelShape::Plate, 0xE03A2F},  // the stripes: red, orange,
+    {0.517f, 0.8404f, 0.577f, 0.8488f, BezelShape::Plate, 0xF0962A},  // yellow, green, blue
+    {0.517f, 0.8488f, 0.577f, 0.8572f, BezelShape::Plate, 0xF2D33A},
+    {0.517f, 0.8572f, 0.577f, 0.8656f, BezelShape::Plate, 0x47A84B},
+    {0.517f, 0.8656f, 0.577f, 0.8740f, BezelShape::Plate, 0x2A8ED6},
+    {0.579f, 0.829f, 0.621f, 0.875f, BezelShape::Plate, 0x1C1C1C},   // the power-lamp box
+    {0.593f, 0.837f, 0.607f, 0.845f, BezelShape::Light, 0},
+    {0.745f, 0.840f, 0.908f, 0.879f, BezelShape::Plate, 0xD9D3C7},   // the model plate
+    {0.923f, 0.846f, 0.966f, 0.876f, BezelShape::Button, 0},          // power
+    {0.01f, 0.882f, 0.99f, 0.886f, BezelShape::Groove, 0},
+    {0.011f, 0.900f, 0.825f, 0.985f, BezelShape::Panel, 0},           // the flap
+    {0.827f, 0.906f, 0.991f, 0.985f, BezelShape::Panel, 0},           // the jacks
+    {0.844f, 0.917f, 0.881f, 0.957f, BezelShape::Socket, 0},          // VIDEO
+    {0.893f, 0.917f, 0.930f, 0.957f, BezelShape::Socket, 0},          // AUDIO
+};
+inline constexpr BezelLabel kC1702Labels[] = {
+    {"vitrine", 0.432f, 0.852f, 0.024f, 0xF4F4F4, BezelLabel::Badge, true},
+    {"POWER", 0.600f, 0.866f, 0.0060f, 0xD0D0D0, BezelLabel::Plate, true},
+    {"VIDEO MONITOR", 0.826f, 0.851f, 0.0105f, 0x1E1E1E, BezelLabel::Plate, true},
+    {"MODEL 1702", 0.826f, 0.869f, 0.0105f, 0x1E1E1E, BezelLabel::Plate, true},
+    {"POWER", 0.945f, 0.893f, 0.0078f, 0x343434, BezelLabel::Plate, true},
+    {"VIDEO", 0.862f, 0.970f, 0.0078f, 0x343434, BezelLabel::Plate, true},
+    {"AUDIO", 0.911f, 0.970f, 0.0078f, 0x343434, BezelLabel::Plate, true},
+};
+inline constexpr BezelLabel kC1701Labels[] = {
+    {"vitrine", 0.432f, 0.852f, 0.024f, 0xF4F4F4, BezelLabel::Badge, true},
+    {"POWER", 0.600f, 0.866f, 0.0060f, 0xD0D0D0, BezelLabel::Plate, true},
+    {"VIDEO MONITOR", 0.826f, 0.851f, 0.0105f, 0x1E1E1E, BezelLabel::Plate, true},
+    {"MODEL 1701", 0.826f, 0.869f, 0.0105f, 0x1E1E1E, BezelLabel::Plate, true},
+    {"POWER", 0.945f, 0.893f, 0.0078f, 0x343434, BezelLabel::Plate, true},
+    {"VIDEO", 0.862f, 0.970f, 0.0078f, 0x343434, BezelLabel::Plate, true},
+    {"AUDIO", 0.911f, 0.970f, 0.0078f, 0x343434, BezelLabel::Plate, true},
+};
+
+// Commodore 1084S (and the 1084 before it), measured from a straight-on photograph of a 1084
+// (Gestumblindi, Wikimedia Commons): an off-white case with a wide sloped surround of the same plastic;
+// on the chin the model plate at the left, the flap over the controls with the maker's badge (VITRINE
+// here, in the badge's blue), and the power push button with its lamp at the right.
+inline constexpr BezelShape kC1084sShapes[] = {
+    {0.02f, 0.866f, 0.98f, 0.870f, BezelShape::Groove, 0},
+    {0.022f, 0.912f, 0.135f, 0.945f, BezelShape::Plate, 0xE9E7E1},   // the model plate
+    {0.318f, 0.885f, 0.808f, 0.994f, BezelShape::Plate, 0xD9D6CE},   // the flap, flush
+    {0.812f, 0.903f, 0.887f, 0.994f, BezelShape::Plate, 0xDDDAD3},   // the power button
+    {0.840f, 0.923f, 0.859f, 0.932f, BezelShape::Light, 0},
+};
+inline constexpr BezelLabel kC1084sLabels[] = {
+    {"1084S", 0.0785f, 0.9285f, 0.022f, 0x3C7FC0, BezelLabel::Badge, true},
+    {"Vitrine", 0.474f, 0.940f, 0.024f, 0x1F4E9A, BezelLabel::Badge, true},
+    {"POWER", 0.850f, 0.962f, 0.0080f, 0x333333, BezelLabel::Plate, true},
+};
+
 } // namespace bezel_detail
 
 inline constexpr BezelModel kBezelModels[] = {
     {"tv", "Portable colour TV", 0.17f, 0.175f, 0.215f, 0.305f, 0.053f, 0.0461f, 0.8553f, 0.021f, 0.035f, 0x1C1C1D, 0x121213,
-     bezel_detail::kTvShapes, bezel_detail::kTvLabels},
+     bezel_detail::kTvShapes, bezel_detail::kTvLabels, -1.0f,
+     {BezelTube::Slot, 360.0f, 0.3f}},  // a 14" TV's in-line tube, about 0.7 mm (an estimate)
     {"ctm644", "Amstrad CTM644 colour monitor", 0.167f, 0.185f, 0.205f, 0.325f, 0.063f, 0.043f, 0.858f, 0.015f, 0.03f,
-     0x2E3236, 0x232629, bezel_detail::kCtm644Shapes, bezel_detail::kCtm644Labels},
+     0x2E3236, 0x232629, bezel_detail::kCtm644Shapes, bezel_detail::kCtm644Labels, -1.0f,
+     {BezelTube::Slot, 385.0f, 0.3f}},  // its 14" P22 tube ("3701B22-TC20" in the parts list), a TV-grade slot mask: about 0.65 mm (estimate)
     {"gt65", "Amstrad GT65 green-screen monitor", 0.067f, 0.089f, 0.197f, 0.293f, 0.035f, 0.10f, 0.828f, 0.02f, 0.03f,
      0x2A2C2F, 0x202225, bezel_detail::kGt65Shapes, bezel_detail::kGt65Labels},
     {"whitetv", "White portable colour TV", 0.13f, 0.13f, 0.17f, 0.30f, 0.045f, 0.048f, 0.815f, 0.035f, 0.05f,
-     0xE6E4DF, 0xCFCCC5, bezel_detail::kWhiteTvShapes, bezel_detail::kWhiteTvLabels},
+     0xE6E4DF, 0xCFCCC5, bezel_detail::kWhiteTvShapes, bezel_detail::kWhiteTvLabels, -1.0f,
+     {BezelTube::Slot, 360.0f, 0.3f}},  // as the black portable's (an estimate)
     {"cub", "Microvitec Cub colour monitor", 0.15f, 0.166f, 0.187f, 0.15f, 0.028f, 0.045f, 0.918f, 0.02f, 0.07f,
-     0x2D2D30, 0x19191B, bezel_detail::kCubShapes, bezel_detail::kCubLabels},
+     0x2D2D30, 0x19191B, bezel_detail::kCubShapes, bezel_detail::kCubLabels, -1.0f,
+     {BezelTube::Slot, 385.0f, 0.3f}},  // the 1431's standard-resolution 14" tube (an estimate)
     {"plus", "Amstrad Plus monitor (white)", 0.107f, 0.094f, 0.158f, 0.18f, 0.06f, 0.07f, 0.905f, 0.02f, 0.03f,
-     0xD8D3C7, 0xC4BEB1, bezel_detail::kPlusShapes, bezel_detail::kPlusLabels},
+     0xD8D3C7, 0xC4BEB1, bezel_detail::kPlusShapes, bezel_detail::kPlusLabels, -1.0f,
+     {BezelTube::Slot, 385.0f, 0.3f}},  // a 14" TV-grade tube, as the CTM644's (an estimate)
+    {"c1702", "Commodore 1702 colour monitor", 0.177f, 0.162f, 0.197f, 0.474f, 0.020f, 0.013f, 0.812f, 0.008f, 0.045f,
+     0xC2B8A9, 0x1E1D1B, bezel_detail::kC1702Shapes, bezel_detail::kC1702Labels, 0.015f,
+     {BezelTube::Slot, 400.0f, 0.3f}},  // a 13" in-line TV-grade tube (about 0.64 mm)
+    {"c1701", "Commodore 1701 colour monitor", 0.177f, 0.162f, 0.197f, 0.474f, 0.020f, 0.013f, 0.812f, 0.008f, 0.045f,
+     0xC2B8A9, 0x1E1D1B, bezel_detail::kC1702Shapes, bezel_detail::kC1701Labels, 0.015f,
+     {BezelTube::Slot, 400.0f, 0.3f}},
+    {"c1084s", "Commodore 1084S colour monitor", 0.149f, 0.146f, 0.2125f, 0.3125f, 0.079f, 0.115f, 0.818f, 0.012f, 0.05f,
+     0xD5D1C7, 0xCFCBC2, bezel_detail::kC1084sShapes, bezel_detail::kC1084sLabels, 0.03f,
+     {BezelTube::Slot, 555.0f, 0.3f}},  // 0.42 mm across the 1084-D's 233 mm picture
 };
 
 [[nodiscard]] constexpr const BezelModel* find_bezel(std::string_view id) {

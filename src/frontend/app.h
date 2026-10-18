@@ -80,6 +80,8 @@ private:
   void handle_hotkeys();
   void start_core(const std::string& core_id, std::optional<emu::SettingsValues> sync_override = std::nullopt);
   void stop_core();
+  // The window's title: "Vitrine - <system> - <model>" while a machine runs, else "Vitrine".
+  void update_window_title(const emu::CoreFactory* factory, const emu::SettingsValues* sync);
   void set_state(State state);
   void set_fast_forward(bool on);
   void step_emulation();
@@ -125,6 +127,9 @@ private:
   void update_drive_status();
   void update_artwork();
   [[nodiscard]] const BezelModel* bezel_model() const;
+  [[nodiscard]] const BezelModel* machine_monitor() const;
+  // its tube for the CRT picture style: none when the view's "Phosphor mask" is off
+  [[nodiscard]] BezelTube machine_tube() const;
   [[nodiscard]] BezelFit bezel_fit() const;
   void update_bezel_text();
   // The box art clicked: the release's pictures in the viewer, the machine paused meanwhile.

@@ -3,7 +3,7 @@
 Recordings of disk drive mechanisms, played by the GUI's drive sounds (the machine's menu ›
 Devices › "Drive sounds"). They are mixed into what you hear only, never into the emulated machine, its movies
 or recorded videos. Each folder is one mechanism, named by the `kind` a core reports through
-`emu::DriveActivity` (`3inch`, `3.5inch`, `5.25inch`); a mechanism without its own folder uses `3inch`.
+`emu::DriveActivity` (`3inch`, `3.5inch`, `5.25inch`, `1541`); a mechanism without its own folder uses `3inch`.
 
 | File | What |
 |---|---|
@@ -11,6 +11,7 @@ or recorded videos. Each folder is one mechanism, named by the `kind` a core rep
 | `motor_loop.wav` | the motor running (a seamless loop) |
 | `motor_stop.wav` | the motor spinning down |
 | `step.wav` | one step of the head (a seek plays it once per track, at the drive's step rate) |
+| `bump.wav` | optional: the head knocking against its stop (the 1541's, when its DOS steps past track 1); without it a bump plays the step |
 
 All are 48 kHz, 16-bit mono.
 
@@ -36,6 +37,29 @@ YouTube (https://www.youtube.com/watch?v=_HFfrdFnRKI): the motor's tones and noi
 spin-up and braking, and the step's spectrum and decay. That recording was analysed only; none of its
 audio is in these files. It plays for the BBC Micro's drives (the Master Compact's is 3.5").
 `5.25inch/` is Vitrine's own work, under the program's licence (GPL-3.0-or-later).
+
+`1541/` was cut from **"C64 Floppy Sounds"** by **Oliver** of **Trackers-World.net**: his own recordings
+of an original Commodore 1541-II, https://www.twdotnet.de/wp/2016/11/c64-floppy-sounds/ (the archive
+http://twdotnet.de/wp/wp-content/uploads/2016/11/c1541ii.zip). They are published under the
+**Creative Commons Attribution 4.0 International** licence (CC BY 4.0,
+https://creativecommons.org/licenses/by/4.0/). `tools/generators/cut_drive_sounds_1541.py` makes the set:
+- **The hiss:** the recordings are quiet, with a hiss floor above 8 kHz. The floor each recording has
+  before the drive does anything is spectrally subtracted, and everything below 25 Hz goes.
+- **The cuts:**
+  - the motor running: a crossfaded loop of the disc spinning;
+  - its start: from the motor's onset, which is at speed within 10 ms;
+  - the step: one 21 ms tick;
+  - the bump: one knock of the initialisation's head bump, with its rebound.
+- **Made rather than cut:** the stop is the running motor slowed by a third and faded over 0.4 s, as the
+  recordings are gated before the motor stops.
+- **The gains:**
+  - the loop at -26 dB RMS (quieter than the other drives' -20.6, as a 1541-II is quiet);
+  - the step peaking at -3 dB;
+  - the bump at -1 dB, the loudest, as on the drive.
+
+It plays for the C64's drives; the breadbin 1541's belt-driven mechanism has no free recording yet, so the
+1541-II's stands in for it. `1541/` is shared under CC BY 4.0, crediting Oliver / Trackers-World.net; these
+excerpts are adapted (noise-reduced, cut, looped, slowed and faded, levelled).
 
 Licence of `3inch/` and `3.5inch/`: **Creative Commons Attribution-ShareAlike 4.0 International** (CC BY-SA 4.0),
 https://creativecommons.org/licenses/by-sa/4.0/. These excerpts are adapted from the recordings

@@ -6,6 +6,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdlib>
+#include <string_view>
 
 using namespace vitrine::frontend;
 
@@ -113,4 +114,20 @@ TEST_CASE("Picture and chin scales smoothly even with integer scaling", "[fronte
   // the others keep to whole multiples
   CHECK(whole.screen.h % 296 == 0);
   CHECK(fit_bezel(*tv, 352, 296, room, true, BezelFit::Picture).screen.h % 296 == 0);
+}
+
+TEST_CASE("Every colour monitor's bezel has its tube's mask; the green screen none", "[frontend][bezel]") {
+  for (const auto& m : kBezelModels) {
+    INFO(m.id);
+    if (std::string_view(m.id) == "gt65") {
+      CHECK(m.tube.mask == BezelTube::None);  // a monochrome P31 tube
+      continue;
+    }
+    CHECK(m.tube.mask != BezelTube::None);
+    // a 13" or 14" tube: a TV-grade mask (about 0.65 mm) to a computer monitor's (0.42 mm)
+    CHECK(m.tube.triads_across >= 300.0f);
+    CHECK(m.tube.triads_across <= 600.0f);
+    CHECK(m.tube.strength > 0.0f);
+    CHECK(m.tube.strength <= 0.5f);
+  }
 }

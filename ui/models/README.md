@@ -25,5 +25,7 @@ and each derivative keeps the original's licence.
 | `bbcmicro/B.png`, `bbcmicro/A.png`, `bbcmicro/BPlus.png` | [BBC Micro Front Restored.jpg](https://commons.wikimedia.org/wiki/File:BBC_Micro_Front_Restored.jpg). The Model A and B+ share the B's case | Stuart Brady; restored by Ubcu | Public domain |
 | `bbcmicro/Master128.png` | [Acorn BBC Master Series.jpg](https://commons.wikimedia.org/wiki/File:Acorn_BBC_Master_Series.jpg) | Dejdżer / Digga (Flickr); derivative work by Ubcule | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
 | `bbcmicro/MasterCompact.png` | [BBC Master Compact (Beeb at 30 event).jpg](https://commons.wikimedia.org/wiki/File:BBC_Master_Compact_(Beeb_at_30_event).jpg). The keyboard and system unit, the monitor above cropped off | Sam Radmall | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| `c64/C64Ntsc.png`, `c64/C64Pal.png`, `c64/C64NtscEarly.png`, `c64/C64PalEarly.png` | [Commodore-64-Computer-FL.png](https://commons.wikimedia.org/wiki/File:Commodore-64-Computer-FL.png). The breadbin: NTSC and PAL, early and late, share its case | Evan-Amos | Public domain |
+| `c64/C64cNtsc.png`, `c64/C64cPal.png` | [Commodore 64C vista dall'alto.jpg](https://commons.wikimedia.org/wiki/File:Commodore_64C_vista_dall%27alto.jpg). Cut out along the case's fitted edges rather than by GrabCut (a beige case on a red cloth) | A7N8X | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
 
 The Pentagon 128 has no picture: Commons has no freely licensed photograph of one.

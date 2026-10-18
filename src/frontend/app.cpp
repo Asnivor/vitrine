@@ -169,6 +169,11 @@ const emu::SettingsSchema& view_schema() {
                "Sharp: square pixels, as the machine made them. Rounded corners: the same, with a screen's rounded "
                "corners. CRT: a gently curved screen with scanlines and darker edges.",
                "sharp", {{"sharp", "Sharp"}, {"rounded", "Rounded corners"}, {"crt", "CRT"}});
+    s.add_bool("tube_mask", "Phosphor mask",
+               "In the CRT style, the tube's own phosphor pattern, faintly, where its bezel's monitor is known (its "
+               "slot or aperture-grille mask, at the tube's pitch). Off: the CRT style's scanlines and curve alone, on "
+               "any monitor.",
+               true);
     s.add_enum("bezel", "Bezel",
                "The TV or monitor drawn around the picture, as the machine was usually seen (the Spectrum on a "
                "portable colour TV). Drawn in the window only, never in recorded video.",
@@ -1424,6 +1429,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
     }
   }
 
+  update_window_title(factory, &sync);
   frame_ready_ = false;
   fast_forward_ = false;
   rewind_paused_for_racing_ = false;
@@ -1520,10 +1526,21 @@ void App::update_rewind_racing() {
 
 // The bezel to draw (View > Bezel), or null for none.
 const BezelModel* App::bezel_model() const {
-  if (!session_) {
+  if (view_settings_.get_string("bezel") == "off") {
     return nullptr;
   }
-  if (view_settings_.get_string("bezel") == "off") {
+  return machine_monitor();
+}
+
+// The monitor or TV the machine is plugged into, drawn or not (its tube's mask draws in the CRT style
+// either way).
+BezelTube App::machine_tube() const {
+  const auto* m = machine_monitor();
+  return m != nullptr && view_settings_.get_bool("tube_mask") ? m->tube : BezelTube{};
+}
+
+const BezelModel* App::machine_monitor() const {
+  if (!session_) {
     return nullptr;
   }
   // the machine's own: a CPC's is what its settings say it is plugged into (Monitor or TV); on Auto,
@@ -1537,6 +1554,16 @@ const BezelModel* App::bezel_model() const {
     }
     return find_bezel(display == "GT65" ? "gt65" : display == "Plus" ? "plus" : display == "TV" ? "tv"
                       : display == "WhiteTV" ? "whitetv" : "ctm644");
+  }
+  if (core == "c64") {
+    // the period monitors (docs/research/commodore-monitors.md): on Auto, the 1702 for a breadbin, the
+    // 1084S for a C64C
+    const auto& display = session_->settings().get_string("display");
+    if (display == "Auto") {
+      const auto& model = session_->sync_settings().get_string("model");
+      return find_bezel(model == "C64cNtsc" || model == "C64cPal" ? "c1084s" : "c1702");
+    }
+    return find_bezel(display == "1701" ? "c1701" : display == "1084S" ? "c1084s" : display == "TV" ? "tv" : "c1702");
   }
   if (core == "bbcmicro") {
     // the Microvitec Cub, the school BBC's; through the modulator, a TV
@@ -1573,6 +1600,7 @@ void App::update_bezel_text() {
     const float per_letter = l.style == BezelLabel::Small                                                 ? 0.62f
                              : l.style == BezelLabel::TvLogo                                              ? 0.85f
                              : l.style == BezelLabel::MonitorLogo || l.style == BezelLabel::MonitorLogoOutline ? 0.43f
+                             : l.style == BezelLabel::Plate                                               ? 0.70f
                                                                                                           : 0.68f;
     const float estimate = static_cast<float>(std::strlen(l.text)) * t.font_px * per_letter;
     t.left = static_cast<float>(d.x) + l.x * dw - (l.centred ? estimate / 2 : 0.0f);
@@ -1584,6 +1612,8 @@ void App::update_bezel_text() {
     case BezelLabel::TvLogo: t.style = "tv-logo"; break;
     case BezelLabel::MonitorLogo: t.style = "monitor-logo"; break;
     case BezelLabel::MonitorLogoOutline: t.style = "monitor-logo outline"; break;
+    case BezelLabel::Plate: t.style = "plate"; break;
+    case BezelLabel::Badge: t.style = "maker"; break;  // (not "badge": the UI has one)
     }
     // centred exactly, not on the estimate: a box twice its width, centred on the point, its text
     // centred in it (a boxed name keeps the estimate, so its outline hugs it)
@@ -2587,6 +2617,7 @@ void App::update_keyboard() {
       const auto video = session_->core().video();
       (void)video;
       presenter_->set_bezel(bezel_model(), true, bezel_fit());
+      presenter_->set_tube(machine_tube());
       presenter_->set_reserved(panel_left, panel_right);  // measured with only the panel's strip taken
       const Rect r = presenter_->content_rect(w, h);       // the picture, or the case around it
       const float gap = side == "left" ? static_cast<float>(r.x - panel_left)
@@ -3460,7 +3491,28 @@ void App::stop_core() {
   debug_->attach(nullptr);
   session_.reset();
   frame_ready_ = false;
+  update_window_title(nullptr, nullptr);
   set_state(State::Launcher);
+}
+
+void App::update_window_title(const emu::CoreFactory* factory, const emu::SettingsValues* sync) {
+  std::string title = "Vitrine";
+  if (factory != nullptr) {
+    title += " - " + factory->info().system;
+    // the model as the launcher's picker names it
+    if (const auto* field = host::model_field(*factory); field != nullptr && sync != nullptr) {
+      const auto value = sync->get_string(field->key);
+      for (const auto& o : field->options) {
+        if (o.value == value) {
+          title += " - " + o.label;
+          break;
+        }
+      }
+    }
+  }
+  if (window_ != nullptr) {
+    SDL_SetWindowTitle(window_, title.c_str());
+  }
 }
 
 void App::set_state(State state) {
@@ -3794,6 +3846,7 @@ void App::render() {
     mode = Presenter::Mode::Picture;
   }
   presenter_->set_bezel(bezel_model(), state_ != State::Launcher, bezel_fit());
+  presenter_->set_tube(machine_tube());
   presenter_->draw(cmd, swapchain, w, h, mode);
   update_bezel_text();
   ui_->render(cmd, swapchain, w, h);

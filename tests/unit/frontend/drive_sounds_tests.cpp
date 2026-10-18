@@ -144,3 +144,28 @@ TEST_CASE("Drive sounds without the motor: the head alone", "[frontend][drive-so
   d.motor = false;
   CHECK(std::abs(quiet(d)[2 * 100]) < 20);  // nor the spin-down
 }
+
+TEST_CASE("Drive sounds: a bump (the head against its stop) plays bump.wav, else the step", "[frontend][drive-sounds]") {
+  const auto dir = make_sounds("vitrine_drive_sounds_bump");
+  std::filesystem::create_directories(dir / "1541");
+  for (const char* f : {"motor_start.wav", "motor_loop.wav", "motor_stop.wav", "step.wav"}) {
+    std::filesystem::copy_file(dir / "3inch" / f, dir / "1541" / f, std::filesystem::copy_options::overwrite_existing);
+  }
+  write_wav(dir / "1541/bump.wav", tone(10, 9000));
+  DriveSounds sounds(dir);
+  DriveActivity::Drive d{"1541", false, true, 0, 6};
+  run(sounds, d);
+  d.steps = 3;  // three steps, the last two against the stop
+  d.bumps = 2;
+  const auto f = run(sounds, d);
+  CHECK(near(f[2 * 2], 5000));
+  CHECK(near(f[2 * 288], 9000));
+  CHECK(near(f[2 * 576], 9000));
+  // a drive without bump.wav knocks with its step
+  DriveSounds plain(make_sounds("vitrine_drive_sounds_nobump"));
+  DriveActivity::Drive p{"3inch", false, true, 0, 6};
+  run(plain, p);
+  p.steps = 1;
+  p.bumps = 1;
+  CHECK(near(run(plain, p)[2 * 2], 5000));
+}

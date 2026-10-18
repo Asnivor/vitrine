@@ -21,7 +21,7 @@ cbuffer Params : register(b0, space3) {
   float4 recess;     // x0, y0, x1, y1: the surround's outer edge
   float4 body;       // rgb, case corner radius
   float4 walls;      // rgb, tube corner radius
-  float4 info;       // shape count, lamp lit, dark case (1) or light (0), unused
+  float4 info;       // shape count, lamp lit, dark case (1) or light (0), the surround's corner radius
   float4 shape_rect[MAX_SHAPES];  // x0, y0, x1, y1 in case units
   float4 shape_info[MAX_SHAPES];  // kind, r, g, b
 };
@@ -77,7 +77,7 @@ float4 main(float2 texcoord : TEXCOORD0) : SV_Target0 {
   const float2 thi = screen.xy + screen.zw;
   const float tube_r = walls.w;
   const float d_tube = box(p, tlo, thi, tube_r);
-  const float d_recess = box(p, recess.xy, recess.zw, tube_r * 1.6);
+  const float d_recess = box(p, recess.xy, recess.zw, info.w);
   if (d_recess < 0.5) {
     // where on the wall: 0 at the tube, 1 at the outer edge
     const float wall = saturate(d_tube / max(-d_recess + d_tube, 1.0));

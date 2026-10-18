@@ -186,6 +186,8 @@ public:
     bool disk = false;           // a disk is in
     std::uint64_t steps = 0;     // tracks the head has moved, ever (the difference is what matters)
     int step_ms = 6;             // the time one step takes, for spacing several in a frame
+    std::uint64_t bumps = 0;     // steps that knocked the head against its stop, ever (the 1541's bump:
+                                 // its DOS steps past track 1 to find it); counted in `steps` too
   };
   [[nodiscard]] virtual std::vector<Drive> drives() const = 0;
 };
