@@ -15,6 +15,7 @@
 #include "cores/zxspectrum/tools/snapshot_to_disk.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 #include "host/media/media_files.h"
@@ -33,6 +34,7 @@
 #include "host/movie/movie.h"
 #include "host/runner.h"
 #include "host/session.h"
+#include "host/state/codec.h"
 #include "host/state/savestate_file.h"
 #include "host/trace/trace_logger.h"
 
@@ -369,11 +371,23 @@ int cmd_disk_info(const Args& args) {
   if (args.movie.empty()) {
     throw UsageError{"disk-info needs a disk image"};
   }
-  const auto bytes = host::read_file(args.movie);
+  auto bytes = host::read_file(args.movie);
+  std::string name = args.movie;
+  // a zip: its first entry (a TOSEC zip holds the one image)
+  if (host::is_archive(args.movie)) {
+    const host::ZipReader zip(std::as_bytes(std::span(bytes)));
+    const auto names = zip.names();
+    if (names.empty()) {
+      throw std::runtime_error(args.movie + ": an empty archive");
+    }
+    name = names.front();
+    bytes = std::move(zip.read(name).value());
+  }
   const std::span<const std::uint8_t> data(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
-  const auto& name = args.movie;  // (the image's path: an .sbt is known by its name)
-  const auto report = devices::analyse_disk(devices::is_sam_disk(data, name) ? devices::load_sam_disk(data, name)
-                                                                              : devices::load_disk_image(data));
+  // (by name: the SAM's .sbt, and the BBC's headerless .ssd/.dsd/.adf)
+  const auto report = devices::analyse_disk(devices::is_sam_disk(data, name)         ? devices::load_sam_disk(data, name)
+                                            : devices::is_acorn_disc_name(name)     ? devices::load_acorn_disc(name, data)
+                                                                                    : devices::load_disk_image(data));
   std::printf("geometry    %d cylinders, %d side%s\n", report.cylinders, report.sides, report.sides == 1 ? "" : "s");
   std::printf("protection  %s\n", std::string(devices::disk_protection_name(report.protection)).c_str());
   std::printf("filesystem  %s\n", report.filesystem.empty() ? "(not recognised)" : report.filesystem.c_str());
@@ -1091,11 +1105,12 @@ int cmd_jukebox(const Args& args) {
       throw UsageError{"jukebox rip needs a tape, disk or snapshot"};
     }
     const auto media = files.front();
-    if (jukebox::is_cpc_path(media) && (!out_ay || !is_vgm_path(*out_ay))) {
-      // a CPC disc or tape: ripped on a CPC as a VGM log (an .ay holds Spectrum music)
-      options.session = session_options(*cores::find_core("amstradcpc"), fw);
+    const bool bbc = jukebox::is_bbc_path(media);
+    if ((bbc || jukebox::is_cpc_path(media)) && (!out_ay || !is_vgm_path(*out_ay))) {
+      // a CPC's or a BBC's disc or tape: ripped on its own machine as a VGM log (an .ay holds Spectrum music)
+      options.session = session_options(*cores::find_core(bbc ? "bbcmicro" : "amstradcpc"), fw);
       options.vgm_tag.game = media.stem().string();
-      options.vgm_tag.system = "Amstrad CPC";
+      options.vgm_tag.system = bbc ? "BBC Micro" : "Amstrad CPC";
       options.vgm_tag.notes = "Ripped by Vitrine";
       if (!args.frames_given) {
         options.max_frames = 50 * 60 * 4;
@@ -1113,7 +1128,7 @@ int cmd_jukebox(const Args& args) {
         auto vgm_out = *out_ay;
         vgm_out.replace_extension(".vgz");
         save_vgm(vgm_out, result.vgm->file);
-        std::printf("a CPC's music is saved as a VGM log: wrote %s\n", vgm_out.string().c_str());
+        std::printf("a %s's music is saved as a VGM log: wrote %s\n", bbc ? "BBC" : "CPC", vgm_out.string().c_str());
       }
       return kExitOk;
     }
@@ -1123,7 +1138,10 @@ int cmd_jukebox(const Args& args) {
       auto ext = out_ay->extension().string();
       std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
       if (ext == ".vgm" || ext == ".vgz") {
-        const std::string core = !args.core.empty() ? args.core : jukebox::is_cpc_path(media) ? "amstradcpc" : "zxspectrum";
+        const std::string core = !args.core.empty()           ? args.core
+                                 : jukebox::is_bbc_path(media) ? "bbcmicro"
+                                 : jukebox::is_cpc_path(media) ? "amstradcpc"
+                                                               : "zxspectrum";
         const auto* factory = cores::find_core(core);
         if (factory == nullptr) {
           throw UsageError{"unknown core '" + core + "'"};

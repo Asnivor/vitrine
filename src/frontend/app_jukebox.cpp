@@ -113,10 +113,10 @@ void App::launch_music_scan(std::vector<std::filesystem::path> files, std::vecto
   const auto u = files.empty() ? std::u8string() : files.front().filename().u8string();
   const auto first = !media.empty() ? media.front().name : std::string(u.begin(), u.end());
   scan->game = game_name(first);
-  // The Spectrum's and the CPC's firmware, read here: the worker's machine takes it from this copy (a
-  // CPC's disc or tape is played on a CPC).
+  // The Spectrum's, the CPC's and the BBC's firmware, read here: the worker's machine takes it from this
+  // copy (a CPC's or a BBC's disc or tape is played on its own machine).
   auto roms = std::make_shared<std::map<std::string, std::vector<std::uint8_t>>>();
-  for (const char* id : {"zxspectrum", "amstradcpc"}) {
+  for (const char* id : {"zxspectrum", "amstradcpc", "bbcmicro"}) {
     if (const auto* core = cores::find_core(id)) {
       for (const auto& req : core->firmware()) {
         if (auto bytes = firmware().load(req)) {
@@ -454,7 +454,8 @@ void App::update_now_playing() {
 }
 
 std::vector<App::JukeboxRow> App::jukebox_rows() const {
-  // which chips the music uses: the jukebox's "Chips" domain (bit 0 the AY, bit 1 the SAA 1099)
+  // which chips the music uses: the jukebox's "Chips" domain (bit 0 the AY, bit 1 the SAA 1099, bit 2 the
+  // SN76489)
   int chips = 1;
   if (auto* domains = session_ ? session_->core().service<emu::MemoryDomains>() : nullptr) {
     for (const auto* d : domains->domains()) {
@@ -475,6 +476,12 @@ std::vector<App::JukeboxRow> App::jukebox_rows() const {
     for (int ch = 1; ch <= 6; ++ch) {
       const auto n = std::to_string(ch);
       rows.push_back({10 + ch, "SAA " + n, "saa_gain_" + n, "saa_mute_" + n, false});
+    }
+  }
+  if ((chips & 4) != 0) {
+    for (int ch = 1; ch <= 4; ++ch) {
+      const auto n = std::to_string(ch);
+      rows.push_back({30 + ch, ch == 4 ? std::string("Noise") : "Tone " + n, "sn_gain_" + n, "sn_mute_" + n, false});
     }
   }
   rows.push_back({20, "Room", "reverb_room", "", true});

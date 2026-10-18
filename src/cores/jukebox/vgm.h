@@ -16,13 +16,14 @@ namespace vitrine::cores::vgm {
 
 // VGM (Video Game Music) register logs, plain or gzipped (.vgz): timed writes to the sound chips a
 // header names, at 44,100 samples a second. Written from the VGM specification (1.71: the AY-3-8910
-// family since 1.51, the SAA 1099 since 1.71). The jukebox plays the chips Vitrine has: the AY
-// (header &74, command &A0) and the SAA 1099 (header &C8, command &BD); writes to other chips are
-// passed over, and a file with none of ours is refused.
+// family since 1.51, the SAA 1099 since 1.71). The jukebox plays the chips Vitrine has: the SN76489
+// (header &0C, its noise variant at &28-&2B; command &50), the AY (header &74, command &A0) and the SAA
+// 1099 (header &C8, command &BD); writes to other chips are passed over, and a file with none of ours
+// is refused.
 
 constexpr int kSampleRate = 44'100;
 
-enum class Chip : std::uint8_t { Ay, Saa };
+enum class Chip : std::uint8_t { Ay, Saa, Sn };
 
 struct File {
   std::uint32_t version = 0;  // BCD: &171 is 1.71
@@ -33,6 +34,12 @@ struct File {
   std::uint32_t ay_clock = 0;   // 0: no AY
   std::uint8_t ay_type = 0;     // 0 AY-3-8910, 1 -8912, 2 -8913, &10 YM2149...
   std::uint32_t saa_clock = 0;  // 0: no SAA 1099
+  std::uint32_t sn_clock = 0;   // 0: no SN76489
+  // its noise register's taps and length, and the flags (bit 0: a period of 0 is 1024); before 1.10
+  // the header has none, and the specification says to take Sega's (&0009, 16)
+  std::uint16_t sn_feedback = 0x0009;
+  std::uint8_t sn_width = 16;
+  std::uint8_t sn_flags = 0;
   // the GD3 tag (English where it gives both)
   std::string title, game, system, author, date, ripper, notes;
 };
@@ -81,6 +88,10 @@ struct Build {
   std::uint32_t ay_clock = 0;
   std::uint8_t ay_type = 0;
   std::uint32_t saa_clock = 0;
+  std::uint32_t sn_clock = 0;
+  std::uint16_t sn_feedback = 0x0003;
+  std::uint8_t sn_width = 15;
+  std::uint8_t sn_flags = 1;
   std::vector<std::uint8_t> commands;
   std::uint32_t total_samples = 0;
   std::optional<std::size_t> loop_command;
@@ -91,7 +102,7 @@ struct Build {
 // A VGM 1.71 file: a &100-byte header, the data ending &66, and the GD3 tag.
 [[nodiscard]] std::vector<std::uint8_t> build(const Build& b);
 // Commands: a wait of any length (as &61 waits of up to 65,535 samples, and the short forms), and a
-// chip's register write.
+// chip's register write (the SN76489 has no register: its byte is `value`).
 void put_wait(std::vector<std::uint8_t>& out, std::uint64_t samples);
 void put_write(std::vector<std::uint8_t>& out, Chip chip, std::uint8_t reg, std::uint8_t value);
 

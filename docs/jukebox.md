@@ -159,6 +159,16 @@
 - Tests: `cores/jukebox/tests/vgm_tests.cpp` (header and GD3, gzip, write timing and loops, AY and SAA
   tones, a muted SAA channel, state reload with both chips, the reverb's tail, the old id).
 
+**The SN76489 (2026-10-18):** VGM logs of the SN76489 play (header &0C its clock, &28-&2B its noise
+variant: the taps, the register's length, and whether a period of 0 is 1024; command &50 its byte), on
+the BBC Micro's device made configurable (`Sn76489::set_variant`), so Sega's and others' logs play with
+their own noise. The SN view: three tones (their notes) and the noise (white or periodic, its rate),
+each an attenuation bar. Mix rows "Tone 1-3" and "Noise" (`sn_gain_n`, `sn_mute_n`; the "Chips" domain's
+bit 2). The BBC Micro reports its chip through `SoundChipLog`, and `jukebox rip` takes the BBC's media
+(.ssd, .dsd, .uef): a Model B boots a disc with SHIFT+BREAK or CHAINs a tape, and the music is looked
+for after that (the power-on beep isn't it). Since the SN76489 has no registers to read back,
+`VgmRecorder` follows its latches from the bytes, and a rip starts by setting every latch.
+
 **E-Tracker modules (2026-10-18)** (`cores/jukebox/etracker.*`, ported from ZXTune, LGPL-3.0):
 - Known by "ETracker (C) BY ESI." at offset 10, whatever the file is called; the open dialog offers
   `.etc`, `.m`, `.sng` and `.cop` (no one extension is standard).

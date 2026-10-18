@@ -13,6 +13,7 @@
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/reverb/freeverb.h"
 #include "devices/sound/saa1099/saa1099.h"
+#include "devices/sound/sn76489/sn76489.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "emu/media_queue.h"
 
@@ -85,6 +86,14 @@ const SettingsSchema& settings_schema_instance() {
       s.add_int("saa_gain_" + n, "SAA channel " + n + " level",
                 "SAA channel " + n + "'s level in the mix, in percent (100: as the chip).", 100, 0, 200);
       s.add_bool("saa_mute_" + n, "Mute SAA channel " + n, "Silence SAA channel " + n + ".", false);
+    }
+    // the SN76489 (BBC Micro music, and VGM logs of Sega's and others')
+    s.add_int("sn_volume", "SN76489 volume", "The SN76489's volume.", 75, 0, 100);
+    for (int ch = 1; ch <= 4; ++ch) {
+      const auto n = std::to_string(ch);
+      const std::string name = ch == 4 ? "SN76489 noise" : "SN76489 tone " + n;
+      s.add_int("sn_gain_" + n, name + " level", name + "'s level in the mix, in percent (100: as the chip).", 100, 0, 200);
+      s.add_bool("sn_mute_" + n, "Mute " + name, "Silence " + name + ".", false);
     }
     // a reverb on what is heard and exported (the jukebox only)
     s.add_bool("reverb", "Reverb", "A room's reverb on the music, for listening (off: the chips as they are).", false);
@@ -162,6 +171,9 @@ public:
           ay_.update(synth_, t);
           ay_.select_register(w.reg);
           ay_write(t, w.value);
+        } else if (w.chip == vgm::Chip::Sn) {
+          sn_run(t);
+          sn_write(t, w.value);
         } else {
           saa_.update(synth_, t);
           saa_.write_address(w.reg);
@@ -199,6 +211,10 @@ public:
     if (timing_.cpu_hz == kVgm.cpu_hz) {  // a VGM log or an SAA module: the chips on the log's clock
       ay_.end_frame(synth_, timing_.frame_length);
       saa_.end_frame(synth_);
+      if (uses_sn()) {
+        sn_run(timing_.frame_length);
+        sn_next_ -= static_cast<std::int64_t>(timing_.frame_length) * sn_clock_;
+      }
     } else {
       ay_.end_frame(synth_);
     }
@@ -222,7 +238,7 @@ public:
       ay_registers_[r] = static_cast<std::uint8_t>(ay_.registers()[r]);
     }
     saa_registers_ = saa_.registers();
-    chips_[0] = static_cast<std::uint8_t>((uses_ay() ? 1 : 0) | (uses_saa() ? 2 : 0));
+    chips_[0] = static_cast<std::uint8_t>((uses_ay() ? 1 : 0) | (uses_saa() ? 2 : 0) | (uses_sn() ? 4 : 0));
     beeper_view_[0] = static_cast<std::uint8_t>(beeper_toggles_ & 0xFF);
     beeper_view_[1] = static_cast<std::uint8_t>(std::min(beeper_toggles_, 0xFFFFu) >> 8);
     beeper_toggles_ = 0;
@@ -279,6 +295,10 @@ public:
         if (vgm_player_ != nullptr) {
           vgm_player_->sync_state(ar);
           saa_.sync_state(ar);
+          if (uses_sn()) {
+            sn_.sync_state(ar);
+            ar.sync("sn_next", sn_next_);
+          }
         }
       });
       ar.section("module", 2, [&] {
@@ -317,6 +337,11 @@ public:
     for (int k = 1; k <= 6; ++k) {
       const auto n = std::to_string(k);
       saa_.set_channel_gain(k - 1, settings.get_bool("saa_mute_" + n) ? 0 : static_cast<int>(settings.get_int("saa_gain_" + n)));
+    }
+    sn_.set_volume(static_cast<int>(settings.get_int("sn_volume")));
+    for (int k = 1; k <= 4; ++k) {
+      const auto n = std::to_string(k);
+      sn_.set_channel_gain(k - 1, settings.get_bool("sn_mute_" + n) ? 0 : static_cast<int>(settings.get_int("sn_gain_" + n)));
     }
     const bool reverb = settings.get_bool("reverb");
     if (reverb && !reverb_on_) {
@@ -399,6 +424,10 @@ protected:
       const auto* v = vgm_file();
       chips.push_back({SoundChipLog::Kind::Saa, v != nullptr && v->saa_clock != 0 ? v->saa_clock : 8'000'000u, 0});
     }
+    if (uses_sn()) {
+      const auto* v = vgm_file();
+      chips.push_back({SoundChipLog::Kind::Sn76489, v->sn_clock, 0, v->sn_feedback, v->sn_width, v->sn_flags});
+    }
     return chips;
   }
   [[nodiscard]] std::uint32_t log_hz() const override { return static_cast<std::uint32_t>(timing_.cpu_hz); }
@@ -417,6 +446,9 @@ protected:
       for (const int v : ay_.registers()) {
         r.push_back(static_cast<std::uint8_t>(v));
       }
+    } else if (chip == SoundChipLog::Kind::Sn76489) {
+      const auto b = sn_.restore_bytes();
+      r.assign(b.begin(), b.end());
     } else {
       r.assign(saa_.registers().begin(), saa_.registers().end());
     }
@@ -442,6 +474,23 @@ protected:
                            static_cast<std::uint8_t>(saa_.selected_register()), static_cast<std::uint8_t>(v)});
     }
     saa_.write_data(v);
+  }
+
+  // The SN76489 has no registers to compare: every byte is logged (a latch byte alone changes the chip).
+  void sn_write(int t, int v) {
+    if (chip_logging_ && chip_log_.size() < chip_log_.capacity()) {
+      chip_log_.push_back({static_cast<std::uint32_t>(std::max(t, 0)), SoundChipLog::Kind::Sn76489, 0, static_cast<std::uint8_t>(v)});
+    }
+    sn_.write_byte(static_cast<std::uint8_t>(v));
+  }
+  // The SN76489's ticks (its clock / 16) before log cycle `t`: `sn_next_` is the next one's moment in log
+  // cycles x the SN's clock, so the rates needn't divide.
+  void sn_run(std::int64_t t) {
+    const std::int64_t limit = t * sn_clock_;
+    while (sn_next_ < limit) {
+      sn_.tick(false, 0, synth_, static_cast<std::uint32_t>(sn_next_ / sn_clock_));
+      sn_next_ += 16LL * kVgm.cpu_hz;
+    }
   }
 
 private:
@@ -482,6 +531,15 @@ private:
     ay_.set_variant(f.ay_type == 0x10 || f.ay_type == 0x11 ? devices::Ay3891x::Variant::YM2149
                                                            : devices::Ay3891x::Variant::AY_3_8912);
     saa_.init(f.saa_clock != 0 ? static_cast<int>(f.saa_clock) : 8'000'000, kVgm.cpu_hz, kVgm.frame_length);
+    if (f.sn_clock != 0) {
+      sn_clock_ = f.sn_clock;
+      sn_.set_variant(f.sn_feedback, f.sn_width, (f.sn_flags & 1) != 0);
+      sn_next_ = 0;
+    }
+  }
+  [[nodiscard]] bool uses_sn() const {
+    const auto* v = vgm_file();
+    return v != nullptr && v->sn_clock != 0;
   }
   [[nodiscard]] bool saa_module() const {
     const auto* t = tracker();
@@ -511,6 +569,7 @@ private:
       configure_vgm(*v);
       ay_.reset();
       saa_.reset();
+      sn_.reset(false);  // silent, as players start it
       vgm_player_ = std::make_unique<vgm::Player>(files_.entries()[*files_.current()].value.vgm);
       bus_ = Bus::Unknown;
       return;
@@ -607,6 +666,39 @@ private:
       return midi >= 0 && midi < 128 ? std::string(kNoteNames[static_cast<std::size_t>(midi % 12)]) + std::to_string(midi / 12 - 1)
                                      : std::string();
     };
+    if (uses_sn() && !uses_ay() && !uses_saa()) {
+      // the SN76489: three tones (clock / 32 period) and the noise, each an attenuation in 2 dB steps
+      text(150, 8, "SN76489", dim);
+      const std::array<std::uint32_t, 4> colours = {rgb(90, 160, 255), rgb(120, 220, 140), rgb(255, 150, 90),
+                                                    rgb(230, 230, 120)};
+      for (int ch = 0; ch < 4; ++ch) {
+        const int x = 12 + ch * 74;
+        const int level = 15 - sn_.attenuation(ch);
+        const auto c = colours[static_cast<std::size_t>(ch)];
+        text(x, 24, ch == 3 ? std::string("N") : std::to_string(ch + 1), level > 0 ? c : dim, 2);
+        if (ch < 3 && level > 0) {
+          const int period = sn_.period(ch) == 0 ? 1024 : sn_.period(ch);
+          const auto name = note_of(static_cast<double>(sn_clock_) / (32.0 * period));
+          text(x + 66 - PixelFont::text_width(name, 2), 24, name, bright, 2);
+        }
+        text(x, 44, "VOLUME " + std::to_string(level), label);
+        box(x, 54, 66, 94, rgb(28, 33, 44));
+        const int h = level * 94 / 15;
+        box(x, 148 - h, 66, h, c);
+        if (ch == 3) {
+          const int n = sn_.period(3);
+          static constexpr std::array<const char*, 4> kRates = {"/512", "/1024", "/2048", "TONE 3"};
+          text(x, 154, (n & 4) != 0 ? "WHITE" : "PERIODIC", level > 0 ? bright : dim);
+          text(x, 164, kRates[static_cast<std::size_t>(n & 3)], label);
+        }
+      }
+      if (song.length_frames > 0) {
+        const auto w = static_cast<int>(std::min<std::uint64_t>(song_frames_, song.length_frames) * 296 / song.length_frames);
+        box(12, 186, 296, 4, rgb(40, 44, 56));
+        box(12, 186, w, 4, rgb(90, 160, 255));
+      }
+      return;
+    }
     if (uses_saa() && !uses_ay()) {
       // the SAA 1099: six channels, each a left and a right level (an envelope drives 2 and 5 when on), its
       // note from octave and offset, and whether its tone and noise are on
@@ -817,6 +909,9 @@ private:
   MediaQueue<Music> files_;
   std::unique_ptr<ay::TrackerPlayer> player_;  // the module's replay, while a module is in
   devices::Saa1099 saa_;
+  devices::Sn76489 sn_;
+  std::uint32_t sn_clock_ = 4'000'000;
+  std::int64_t sn_next_ = 0;  // the next tick: log cycles x sn_clock_
   std::unique_ptr<vgm::Player> vgm_player_;    // the log's replay, while a VGM log is in
   std::vector<vgm::Write> writes_ = [] {
     std::vector<vgm::Write> w;

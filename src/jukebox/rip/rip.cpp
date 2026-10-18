@@ -192,6 +192,13 @@ RipResult rip_image(const std::string& name, std::vector<std::uint8_t> image, co
 
 RipResult rip_media_set(const std::vector<std::filesystem::path>& files, const RipOptions& options,
                         const std::function<void(std::size_t, std::size_t, const std::string&)>& on_medium) {
+  // the BBC Micro's media: played on a Model B, its music ripped as a VGM log
+  if (!files.empty() && options.machine.empty() && is_bbc_path(files.front())) {
+    if (on_medium) {
+      on_medium(0, 1, files.front().filename().string());
+    }
+    return rip_vgm("bbcmicro", files.front(), options);
+  }
   // the CPC's media (its discs are the +3's formats): played on a CPC, its music ripped as a VGM log
   if (!files.empty() && options.machine.empty() && is_cpc_path(files.front())) {
     if (on_medium) {
@@ -259,6 +266,12 @@ RipResult rip_tape_sides(std::vector<NamedMedium> sides, const RipOptions& optio
 
 RipResult rip_images(std::vector<NamedMedium> media, const RipOptions& options,
                      const std::function<void(std::size_t, std::size_t, const std::string&)>& on_medium) {
+  if (!media.empty() && options.machine.empty() && is_bbc_medium(media.front().name)) {
+    if (on_medium) {
+      on_medium(0, 1, media.front().name);
+    }
+    return rip_vgm_images("bbcmicro", std::move(media), options);
+  }
   if (!media.empty() && (options.machine.empty() || options.machine.starts_with("CPC") || options.machine == "GX4000") &&
       is_cpc_medium(media.front().name, media.front().data)) {
     if (on_medium) {
@@ -312,7 +325,7 @@ RipResult rip_images(std::vector<NamedMedium> media, const RipOptions& options,
 const std::vector<std::string>& scannable_extensions() {
   static const std::vector<std::string> kExtensions = {"tzx", "tap", "pzx", "csw", "wav", "cdt", "dsk", "trd", "scl",
                                                        "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr", "sna", "z80",
-                                                       "szx", "zip", "cpr"};
+                                                       "szx", "zip", "cpr", "ssd", "dsd", "uef"};
   return kExtensions;
 }
 
@@ -524,7 +537,43 @@ bool is_cpc_path(const std::filesystem::path& file) {
   return false;
 }
 
+bool is_bbc_medium(const std::string& name) {
+  const auto ext = lower_extension(name);
+  return ext == ".ssd" || ext == ".dsd" || ext == ".uef";
+}
+
+bool is_bbc_path(const std::filesystem::path& file) {
+  const auto u8 = file.filename().u8string();
+  const std::string name(u8.begin(), u8.end());
+  if (!host::is_archive(file)) {
+    return is_bbc_medium(name);
+  }
+  try {
+    std::ifstream in(file, std::ios::binary);
+    const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const host::ZipReader zip(std::as_bytes(std::span(bytes)));
+    const auto names = zip.names();
+    return std::any_of(names.begin(), names.end(), [](const auto& entry) { return is_bbc_medium(entry); });
+  } catch (const std::exception&) {
+  }
+  return false;
+}
+
 namespace {
+
+// The keys that type a character at the BBC Micro's BASIC, shifted where it needs it.
+std::vector<std::string> bbc_keys(char c) {
+  const char u = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  switch (u) {
+  case ' ': return {"Key SPACE"};
+  case '"': return {"Key SHIFT", "Key 2"};
+  case '*': return {"Key SHIFT", "Key Colon"};
+  case '.': return {"Key Period"};
+  case ':': return {"Key Colon"};
+  case '\n': return {"Key RETURN"};
+  default: return {std::string("Key ") + u};
+  }
+}
 
 // The keys that type a character at the CPC's BASIC (its UK keyboard), shifted where it needs it.
 std::vector<std::string> cpc_keys(char c) {
@@ -625,9 +674,10 @@ RipResult run_vgm_rip(host::Session& session, const std::string& core_id, const 
       options.on_frames(result.frames, 0);
     }
   };
+  const bool bbc = core_id == "bbcmicro";
   const auto type = [&](const std::string& text) {
     for (const char c : text) {
-      const auto in = input_for(cpc_keys(c));
+      const auto in = input_for(bbc ? bbc_keys(c) : cpc_keys(c));
       for (int i = 0; i < 4; ++i) {
         run(in);
       }
@@ -650,6 +700,29 @@ RipResult run_vgm_rip(host::Session& session, const std::string& core_id, const 
     } else {
       type(cpc_disc_command(session));
     }
+  }
+  std::size_t listen_from = 0;
+  if (bbc) {
+    // BASIC's prompt, then a tape CHAINed from *TAPE, or a disc booted with SHIFT+BREAK; the music is
+    // looked for after that (the power-on beep and BREAK's aren't it)
+    for (int i = 0; i < 100; ++i) {
+      run(idle);
+    }
+    const auto ext = lower_extension(file_name);
+    if (ext == ".uef") {
+      type("*TAPE\n");
+      type("CHAIN\"\"\n");
+    } else {
+      const auto boot = input_for({"Key SHIFT", "Key BREAK"});
+      for (int i = 0; i < 5; ++i) {
+        run(boot);
+      }
+      const auto shift = input_for({"Key SHIFT"});
+      for (int i = 0; i < 60; ++i) {
+        run(shift);
+      }
+    }
+    listen_from = static_cast<std::size_t>(result.frames);
   }
   // nothing sounding for six seconds: a key in turn (a title waiting for one); not while a tape plays
   const auto* deck = session.core().service<emu::TapeDeckStatus>();
@@ -683,7 +756,7 @@ RipResult run_vgm_rip(host::Session& session, const std::string& core_id, const 
       quiet_since = result.frames;
     }
   }
-  result.vgm = vgm.rip(options.vgm_tag);
+  result.vgm = vgm.rip(options.vgm_tag, 250, listen_from);
   return result;
 }
 

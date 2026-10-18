@@ -101,6 +101,18 @@ std::optional<File> parse(std::span<const std::uint8_t> bytes, std::string* erro
     f.loop_at = 0x1C + loop;
     f.loop_samples = le32(d, 0x20);
   }
+  f.sn_clock = header(0x0C) & 0x3FFFFFFF;  // (bit 31: a second chip; bit 30: the T6W28)
+  if (f.version >= 0x110 && 0x2B < header_end) {
+    if (const int fb = d[0x28] | (d[0x29] << 8); fb != 0) {
+      f.sn_feedback = static_cast<std::uint16_t>(fb);
+    }
+    if (d[0x2A] != 0) {
+      f.sn_width = d[0x2A];
+    }
+  }
+  if (f.version >= 0x151 && 0x2B < header_end) {
+    f.sn_flags = d[0x2B];
+  }
   if (f.version >= 0x151) {
     f.ay_clock = header(0x74) & 0x3FFFFFFF;
     f.ay_type = 0x78 < header_end ? d[0x78] : 0;
@@ -111,8 +123,8 @@ std::optional<File> parse(std::span<const std::uint8_t> bytes, std::string* erro
   if (f.data_start >= f.data_end) {
     return fail("a VGM file with no data");
   }
-  if (f.ay_clock == 0 && f.saa_clock == 0) {
-    return fail("a VGM log for chips the jukebox doesn't have (it plays the AY and the SAA 1099)");
+  if (f.ay_clock == 0 && f.saa_clock == 0 && f.sn_clock == 0) {
+    return fail("a VGM log for chips the jukebox doesn't have (it plays the AY, the SAA 1099 and the SN76489)");
   }
   // the GD3 tag: "Gd3 ", version, length, then eleven strings
   if (const auto gd3 = le32(d, 0x14); gd3 != 0 && 0x14 + gd3 + 12 <= d.size() &&
@@ -199,6 +211,8 @@ void Player::next(std::uint32_t samples, std::vector<Write>& out) {
       wait_ = (op & 0x0F) + 1u;
     } else if (op >= 0x80 && op <= 0x8F) {
       wait_ = op & 0x0Fu;  // (a YM2612 DAC write, then a wait)
+    } else if (op == 0x50 && file_->sn_clock != 0) {
+      out.push_back({at, Chip::Sn, 0, a});
     } else if (op == 0xA0 && (a & 0x80) == 0 && file_->ay_clock != 0) {
       out.push_back({at, Chip::Ay, static_cast<std::uint8_t>(a & 0x0F), b});  // (bit 7: a second AY)
     } else if (op == 0xBD && (a & 0x80) == 0 && file_->saa_clock != 0) {
@@ -271,6 +285,10 @@ void put_wait(std::vector<std::uint8_t>& out, std::uint64_t samples) {
 }
 
 void put_write(std::vector<std::uint8_t>& out, Chip chip, std::uint8_t reg, std::uint8_t value) {
+  if (chip == Chip::Sn) {
+    out.insert(out.end(), {std::uint8_t{0x50}, value});
+    return;
+  }
   out.insert(out.end(), {static_cast<std::uint8_t>(chip == Chip::Ay ? 0xA0 : 0xBD), reg, value});
 }
 
@@ -279,6 +297,13 @@ std::vector<std::uint8_t> build(const Build& b) {
   std::memcpy(d.data(), "Vgm ", 4);
   put32(d, 0x08, 0x171);
   put32(d, 0x18, b.total_samples);
+  put32(d, 0x0C, b.sn_clock);
+  if (b.sn_clock != 0) {
+    d[0x28] = static_cast<std::uint8_t>(b.sn_feedback);
+    d[0x29] = static_cast<std::uint8_t>(b.sn_feedback >> 8);
+    d[0x2A] = b.sn_width;
+    d[0x2B] = b.sn_flags;
+  }
   put32(d, 0x24, 50);  // the rate: a 50 Hz machine
   put32(d, 0x34, 0x100 - 0x34);
   put32(d, 0x74, b.ay_clock);

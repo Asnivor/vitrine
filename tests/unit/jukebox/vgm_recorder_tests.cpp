@@ -16,6 +16,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <vector>
 
@@ -115,6 +116,61 @@ TEST_CASE("VGM recorder: a SAM's SAA music, whole and ripped with its loop", "[j
     peak = std::max(peak, static_cast<int>(v < 0 ? -v : v));
   }
   CHECK(peak > 500);
+}
+
+TEST_CASE("VGM recorder: a BBC Micro's SOUND, its SN76489 writes frame by frame", "[jukebox][vgm][bbcmicro]") {
+  const auto rom_dir = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests" / "data" / "local" / "firmware" / "bbc";
+  if (!std::filesystem::exists(rom_dir / "OS12.ROM")) {
+    SKIP("The Acorn ROMs are not in tests/data/local/firmware/bbc");
+  }
+  const auto* f = cores::find_core("bbcmicro");
+  REQUIRE(f != nullptr);
+  static host::FirmwareManager fw(rom_dir, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  host::Session s(*f, emu::SettingsValues(f->sync_schema()), emu::SettingsValues(f->settings_schema()), o);
+  run(s, 150);  // past the power-on beep, to BASIC
+  jukebox::VgmRecorder rec(s);
+  // SOUND 1,-15,100,20: a second of a tone at full volume
+  const auto press = [&](std::initializer_list<const char*> keys) {
+    auto in = s.make_input();
+    for (const char* k : keys) {
+      in.set_pressed(*s.controller().find_button(k), true);
+    }
+    for (int i = 0; i < 4; ++i) {
+      s.run_frame(in);
+      rec.frame_done();
+    }
+    run(s, 4, &rec);
+  };
+  for (const char* k : {"Key S", "Key O", "Key U", "Key N", "Key D", "Key 1", "Key Comma"}) {
+    press({k});
+  }
+  press({"Key Minus"});
+  for (const char* k : {"Key 1", "Key 5", "Key Comma", "Key 1", "Key 0", "Key 0", "Key Comma", "Key 2", "Key 0", "Key RETURN"}) {
+    press({k});
+  }
+  run(s, 100, &rec);
+
+  const auto rip = rec.rip({});
+  REQUIRE(rip.has_value());
+  const auto log = cores::vgm::parse(rip->file);
+  REQUIRE(log.has_value());
+  CHECK(log->sn_clock == 4'000'000);
+  CHECK(log->sn_feedback == 0x0003);
+  CHECK(log->sn_width == 15);
+  CHECK(log->sn_flags == 1);
+  CHECK(log->ay_clock == 0);
+  // the writes: few (each frame's own, not every earlier frame's again), a channel at full volume
+  cores::vgm::Player p(std::make_shared<const cores::vgm::File>(*log));
+  std::vector<cores::vgm::Write> w, all;
+  for (int i = 0; i < 200 && !p.ended(); ++i) {
+    p.next(882, w);
+    all.insert(all.end(), w.begin(), w.end());
+  }
+  CHECK(all.size() < 200);
+  CHECK(std::any_of(all.begin(), all.end(), [](const auto& x) { return (x.value & 0x90) == 0x90 && (x.value & 0x0F) == 0; }));
+  CHECK(rip->length_frames >= 40);  // the tone's second (its envelope's release after)
 }
 
 TEST_CASE("VGM recorder: a machine with no sound chip to log is refused", "[jukebox][vgm]") {

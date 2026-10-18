@@ -85,6 +85,11 @@ struct NamedMedium {
 [[nodiscard]] bool is_cpc_medium(const std::string& name, std::span<const std::uint8_t> bytes);
 // The same for a file (in a zip: any of its entries).
 [[nodiscard]] bool is_cpc_path(const std::filesystem::path& file);
+// Whether a medium is the BBC Micro's: a DFS disc (.ssd, .dsd) or a UEF tape. (Its music is the SN76489's,
+// ripped as a VGM log.)
+[[nodiscard]] bool is_bbc_medium(const std::string& name);
+// The same for a file (in a zip: any of its entries).
+[[nodiscard]] bool is_bbc_path(const std::filesystem::path& file);
 
 // Writes the tunes that can be an .ay (one bank, and played back the same) as <dir>/<game>.ay.
 // nullopt, with `why`, if there are none or the file can't be written.
