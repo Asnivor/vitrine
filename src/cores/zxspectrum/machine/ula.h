@@ -69,6 +69,16 @@ public:
   // One CPU cycle (or more, after contention): renders, then advances the interrupt and frame end.
   void cycle_clock(std::int64_t total_cycles);
   void render_screen(int to_cycle);
+  // The picture drawn up to where it would have been had it been drawn at every step: the frame cycle
+  // of the last cycle_clock. Called before anything that changes what is drawn from then on (a memory
+  // write, a port write, snow, the flash flipping), so drawing in batches gives exactly the picture
+  // drawing at every step does.
+  void catch_up() { render_screen(clock_frame_cycle_); }
+  // A new frame: nothing drawn yet, and nowhere to catch up to until the first cycle_clock.
+  void start_frame() {
+    last_tstate = 0;
+    clock_frame_cycle_ = 0;
+  }
   // An RZX frame's end: the interrupt where the recording had it, not where this ULA would raise
   // it (it raises none of its own while a recording plays; see SpectrumBase::RzxMode). It is offered
   // at this one instruction boundary only, as RZX players do: taken there or lost. The rest of the
@@ -128,6 +138,7 @@ public:
   // per-frame state the machine drives
   std::int64_t ula_cycle_counter = 0;
   std::int64_t last_ula_tick = 0;
+  int clock_frame_cycle_ = 0;  // the frame cycle at the last cycle_clock (catch_up's target; not state)
   bool frame_end = false;
   int last_tstate = 0;
   int border_color = 7;

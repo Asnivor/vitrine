@@ -96,6 +96,24 @@ TEST_CASE("Disk protections are recognised from their structure", "[floppy][prot
   CHECK(disk_protection_name(DiskProtection::None) == "None (or unknown)");
 }
 
+TEST_CASE("Speedlock 1989: the signature in the loader's sector, not the first", "[floppy][protection]") {
+  // Chase HQ's layout: track 0 the CPC's data format (C1-C9), its loader sector C9 carrying the
+  // signature; track 1 a single 8K sector, which alone reads as Long track
+  std::vector<TrackSector> t0;
+  for (int r = 0xC1; r <= 0xC9; ++r) {
+    t0.push_back(sector(r, 2, r == 0xC9 ? ascii(std::string(321, ' ') + "SPEEDLOCK DISC PROTECTION SYSTEMS (C) 1989", 512)
+                                        : std::vector<std::uint8_t>{}));
+  }
+  FluxDisk disk;
+  disk.set_track(0, 0, mfm_format::build_standard_track(t0));
+  disk.set_track(1, 0, mfm_format::build_standard_track({sector(0xC1, 6, {}, true)}));
+  CHECK(detect_disk_protection(disk) == DiskProtection::Speedlock);
+  // without the signature it is the long track it looks like
+  t0.back() = sector(0xC9, 2);
+  disk.set_track(0, 0, mfm_format::build_standard_track(t0));
+  CHECK(detect_disk_protection(disk) == DiskProtection::LongTrack);
+}
+
 TEST_CASE("Real Speedlock dumps are recognised (local)", "[floppy][protection][local]") {
   const auto dir = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/disks";
   int checked = 0;

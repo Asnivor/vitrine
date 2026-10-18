@@ -276,6 +276,7 @@ void Ula::refresh_cycle(int t4, std::uint8_t r, int page) {
   if (phase != 2 && phase != 4) {
     return;
   }
+  catch_up();  // what is drawn so far, before the snow takes effect
   // This ULA draws a group's four fetches at phases 4-7 (its own picture timing, two T-states later
   // than the hardware's), so the effect applies to the next four fetches, within this group.
   snow_kind_ = phase == 2 ? 1 : 2;
@@ -301,8 +302,10 @@ void Ula::calc_flash_counter() {
 
 void Ula::cycle_clock(std::int64_t total_cycles) {
   // The ULA always renders (as ZXHawk does under deterministic emulation): the frame buffer is part
-  // of the state, so it must not depend on whether the host wanted a picture.
-  render_screen(static_cast<int>(machine_.current_frame_cycle()));
+  // of the state, so it must not depend on whether the host wanted a picture. It renders lazily: here
+  // it only notes how far it should have got, and catch_up draws to there before anything changes
+  // what it would draw (a step at a time cost a third of the machine's time).
+  clock_frame_cycle_ = static_cast<int>(machine_.current_frame_cycle());
   const std::int64_t ticks = total_cycles - last_ula_tick;
   last_ula_tick = total_cycles;
   auto& cpu = machine_.cpu();
@@ -321,6 +324,7 @@ void Ula::cycle_clock(std::int64_t total_cycles) {
       cpu.FlagI = true;
       frame_end = true;
       ula_cycle_counter = interrupt_start_time;
+      catch_up();  // (drawn with the flash as it was)
       calc_flash_counter();
     }
   }
@@ -423,6 +427,14 @@ void Ula::render_screen(int to_cycle) {
     to_cycle = frame_cycle_length;
   }
   auto px = [&](int off, std::uint32_t c) { screen_[static_cast<std::size_t>(off)] = c; };
+  // the border's colour, looked up again only when the latched border changes (the palette and ULA+
+  // only change by port writes, which catch up first)
+  const bool plus_palette = ulaplus_on();
+  const auto border_of = [&](int b) {
+    return plus_palette ? ulaplus_argb_[8 + static_cast<std::size_t>(b & 7)] : kPalette[static_cast<std::size_t>(b)];
+  };
+  int border_for = fetch_border_;
+  std::uint32_t border = border_of(border_for);
   for (int t = last_tstate; t < to_cycle; ++t) {
     if (!border_4t || (t & 3) == border_4t_stage) {
       fetch_border_ = border_color;
@@ -431,8 +443,10 @@ void Ula::render_screen(int to_cycle) {
     if (snow_kind_ != 0 && t >= snow_until_) {
       snow_kind_ = 0;
     }
-    const std::uint32_t border = ulaplus_on() ? ulaplus_argb_[8 + static_cast<std::size_t>(fetch_border_ & 7)]
-                                              : kPalette[static_cast<std::size_t>(fetch_border_)];
+    if (fetch_border_ != border_for) {
+      border_for = fetch_border_;
+      border = border_of(border_for);
+    }
     switch (item.action) {
     case RenderAction::None: break;
     case RenderAction::Border:

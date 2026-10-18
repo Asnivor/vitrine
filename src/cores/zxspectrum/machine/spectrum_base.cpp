@@ -96,7 +96,7 @@ void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& c
   overflow_ = static_cast<int>(current_frame_cycle()) - ula_->frame_length();
   last_frame_start_cpu_tick_ = cpu_.TotalExecutedCycles - overflow_;
   chip_log_frame_cycles = static_cast<std::uint32_t>(last_frame_start_cpu_tick_ - frame_start);
-  ula_->last_tstate = 0;
+  ula_->start_frame();
   if (ay_) {
     ay_->end_frame(synth_);
   }
@@ -561,10 +561,10 @@ void SpectrumBase::apply_snapshot(const Snapshot& s) {
 }
 
 void SpectrumBase::draw_screen_now() {
-  ula_->last_tstate = 0;
+  ula_->start_frame();
   ula_->render_screen(ula_->frame_length());
   ula_->produce_output(false);
-  ula_->last_tstate = 0;
+  ula_->start_frame();
 }
 
 void SpectrumBase::request_capture() {

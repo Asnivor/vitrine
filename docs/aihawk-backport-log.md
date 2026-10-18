@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-10-18 08:09 +0100**
+**Last updated: 2026-10-18 08:55 +0100**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -14,6 +14,54 @@ hash filled in, a correction) keeps its own timestamp and gets an "Amended <time
 also look for amendments newer than your mark.
 
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
+
+---
+
+## 2026-10-18 08:55 +0100: ZXHawk: the ULA drawn in batches, exactly (performance)
+
+Not a fault: a speed-up with identical output, and a fix to how AIHawk's event-driven display would be finished.
+
+**Where:** `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/ULA.cs`, `CycleClock`, which calls
+`RenderScreen(CurrentFrameCycle)` on every call (every T-state step, about 65,000 a frame). Profiled in
+Vitrine (gprof, Spectrum 128, 6,000 frames of Final Fight), `render_screen` was called exactly as often as the
+Z80's step and took 29% of the time, nearly all of it the call and loop set-up for one T-state at a time.
+AIHawk's `EventDrivenDisplay` mode already skips that call and catches up on screen writes
+(`SpectrumBase.Memory.cs` `ScreenWriteCatchUp`, 48K/16K only, with a TODO for 128K).
+
+**What Vitrine did** (`src/cores/zxspectrum/machine/ula.{h,cpp}`, `spectrum_base.{h,cpp}`): `cycle_clock` only
+records the frame cycle it would have drawn to; `catch_up()` draws to that recorded point, not to the
+current cycle, so the picture is the one drawing at every step makes, bit for bit. It is called:
+- before every CPU memory write (not only screen addresses, so no model needs its own map: the 128K
+  shadow screen, the +2A/+3 paging and the Pentagon and Scorpion are all covered);
+- before every port write (border, 7FFD screen select, ULA+ register and palette, everything else);
+- before snow takes effect (`refresh_cycle`, when it changes the snow state);
+- at the frame-end interrupt, before the flash counter flips;
+- and the recorded point resets with the frame (`start_frame`), so nothing is drawn from the last frame's.
+Flash loading's writes go through the same write path. Inside `render_screen`, the border's colour is
+looked up again only when the latched border changes, not every T-state.
+
+**Evidence:** run and final video and audio digests, or saved states (Core.bin and the frame buffer) and
+screenshots, bit-identical with the old code on all eight models with seeded input (16K, 48K, 128, +2,
++2A, +3, Pentagon, Scorpion); real loads of Starbike (48K), Colony (48K), Final Fight (128), Midnight
+Resistance (+2A), All Hallows and UWOL with ULA+ (128), Batman the Movie (+3 disc) and a TR-DOS disc on
+the Pentagon; and the snow test with I = &40 and &00. About 10-15% faster on a busy machine (best of
+four: 470 to 528 fps, 673 to 728 fps; timings noisy). The Spectrum, floppy and integration suites pass.
+
+Vitrine commit: (to be filled in)
+
+---
+
+## 2026-10-18 08:55 +0100: Disk protection: Speedlock 1989 discs read as Long track
+
+**Where:** `src/BizHawk.Emulation.Cores/Floppy/DiskProtection.cs`, `IsSpeedlock`, called with track 0's first
+decoded sector only. Speedlock's 1989 discs (Chase HQ, CPC) carry the signature ("SPEEDLOCK DISC PROTECTION
+SYSTEMS (C) 1989") in the loader's sector, C9 there, eighth on the track; the first sector is AMSDOS's
+directory. The scan then falls through to the 8K sectors of tracks 1-10 and reports Long track. Vitrine now
+looks for the signature in every sector of a nine-sector track 0 (`analysis/disk_protection.cpp`); the DSK
+loader's weak-sector synthesis keeps testing the first sector only, as the older weak-sector discs need.
+Test "Speedlock 1989: the signature in the loader's sector, not the first".
+
+Vitrine commit: (to be filled in)
 
 ---
 

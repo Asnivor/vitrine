@@ -146,6 +146,7 @@ public:
       mgt_->write(addr, value);
       return;
     }
+    ula_->catch_up();  // the picture so far, drawn from memory as it was
     if (write_map_valid_) {
       if (auto* bank = write_map_[addr >> 14]) {
         bank[addr & 0x3FFF] = value;
@@ -401,6 +402,7 @@ inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) {
   return m->read_port(a);
 }
 inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) {
+  m->ula().catch_up();  // the picture so far, before the border, the paging or ULA+ change
   if (m->port_write_hook) [[unlikely]] {
     m->port_write_hook(a, v);
   }

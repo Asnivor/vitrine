@@ -191,8 +191,15 @@ DiskProtection detect_disk_protection(const FluxDisk& disk) {
   const auto t0 = decode(disk, 0);
 
   // signature strings and distinctive ids first (the most reliable)
-  if (!t0.empty() && disk_protection::is_speedlock(static_cast<int>(t0.size()), t0[0].data)) {
-    return P::Speedlock;
+  // Speedlock: a nine-sector track 0 carrying its signature. The weak-sector discs have it in the first
+  // sector; the 1989 discs (deleted sectors on track 0, an 8K sector on the tracks after: Chase HQ) in
+  // their loader's sector, C9 there, which a test of the first sector alone left to read as Long track.
+  if (t0.size() == 9) {
+    for (const auto& s : t0) {
+      if (disk_protection::is_speedlock(9, s.data)) {
+        return P::Speedlock;
+      }
+    }
   }
   for (const auto& s : t0) {
     if (contains_ascii(s.data, "PAUL OWENS")) {
