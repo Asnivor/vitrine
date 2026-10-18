@@ -194,8 +194,13 @@
 - Tests: `tests/unit/jukebox/vgm_recorder_tests.cpp` (a SAM booting a program that steps a tone each
   frame: the whole log's length, the rip's start and 256-frame loop, the jukebox playing it back);
   `cores/amstradcpc/tests/cpc_vgm_tests.cpp` (BASIC's SOUND: its period, volume and end logged).
-- Seen while testing: Smash TV and Midnight Resistance (local tapes) never reach their music in the
-  ripper's 128K run, with or without the VGM log (they stay loading); not looked into yet.
+- Seen while testing, and settled:
+  - Midnight Resistance's loader runs eight minutes at the tape's speed (its countdown says so;
+    loader acceleration runs the host faster, not the tape), so the ripper gave up mid-load. Frames
+    while the tape plays no longer count against `--frames` (up to 15 minutes of loading), and no keys
+    are pressed while it plays. Its tune is now found at frame 17,826 and reproduced 100%.
+  - The local Smash TV `.tap` is an incomplete dump: a trainer's BASIC loader and three small blocks;
+    its `RANDOMIZE USR 27000` returns to BASIC ("0 OK, 70:1") with no game on the tape.
 
 **Any jukebox tune as a VGM (2026-10-18):** the jukebox core logs its own chips too, so
 `jukebox::export_vgm()` plays a track (an `.ay` song, a PT3/PT2/STC or E-Tracker module), records it

@@ -381,11 +381,19 @@ RipResult run_rip(host::Session& session, std::size_t slot, const std::string& m
   const std::vector<std::vector<std::string>> nudges = {{"Key Space"}, {"Key Return"}, {"Key 1"}, {"Key 0"}};
   std::size_t nudge = 0;
   std::uint64_t music_seen = ripper.counts().music_frames, quiet_since = result.frames;
-  while (result.frames < options.max_frames) {
+  // Frames while the tape plays don't count against max_frames: a long loader (Midnight Resistance's
+  // runs eight minutes at the tape's speed) would use them all up. Up to a limit, for a tape that
+  // never stops.
+  std::uint64_t loading = 0;
+  constexpr std::uint64_t kMaxLoading = 50 * 60 * 15;
+  while (result.frames < options.max_frames + loading) {
     if (options.cancel != nullptr && options.cancel->load()) {
       break;
     }
     run(idle);
+    if (deck != nullptr && deck->media_slot() == slot && deck->playing() && loading < kMaxLoading) {
+      ++loading;
+    }
     if (deck != nullptr && deck->media_slot() == slot && deck->loaded() && !deck->playing() &&
         deck->current_block() >= static_cast<int>(deck->blocks().size()) - 1) {
       const auto in = bay->current(slot);
@@ -402,7 +410,7 @@ RipResult run_rip(host::Session& session, std::size_t slot, const std::string& m
     if (ripper.counts().music_frames != music_seen) {
       music_seen = ripper.counts().music_frames;
       quiet_since = result.frames;
-    } else if (result.frames - quiet_since >= 300) {
+    } else if (result.frames - quiet_since >= 300 && (deck == nullptr || !deck->playing())) {
       const auto in = input_for(nudges[nudge++ % nudges.size()]);
       for (int i = 0; i < 4; ++i) {
         run(in);

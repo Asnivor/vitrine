@@ -21,7 +21,7 @@ struct RipOptions {
   // The Spectrum model to load it on; empty: by the media (a +3 disk on the +3, a TR-DOS disk on
   // the Pentagon, a tape on the 128, which has the AY).
   std::string machine;
-  std::uint32_t max_frames = 50 * 90;  // how long to let it run, looking
+  std::uint32_t max_frames = 50 * 90;  // how long to let it run, looking (not counting the tape's loading)
   // Stop once this many tunes are found (0: run to max_frames).
   std::size_t stop_after = 1;
   host::SessionOptions session;  // firmware and messages
