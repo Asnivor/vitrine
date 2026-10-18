@@ -196,6 +196,10 @@ anywhere:
 - `scripts/package.sh [--no-test] [preset]` does the same on Linux: `dist/<name>/` with `bin/` and
   `share/vitrine/`, plus a `.tar.gz`.
 - Re-running keeps any `userdata/` in the dist folder. `dist/` is gitignored.
+- **Keep `dist/vitrine-firmware.zip` current** (a standing rule): `./scripts/pack-firmware.ps1` packs every
+  firmware file the cores declare, as `vitrine-cli firmware` resolves them (bundled and local-only), laid
+  out for `userdata/firmware`, with a `MANIFEST.txt`. Rerun it whenever a core's firmware or the local ROMs
+  change. It is for testing on other machines and is never committed.
 
 The install rules are in `cmake/VitrinePackaging.cmake`; the programs look for `ui/`, `sounds/` and
 `firmware/` beside themselves, then in `../share/vitrine`.
