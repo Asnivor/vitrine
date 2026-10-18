@@ -70,6 +70,10 @@ enum class TapeBlockType {
   // others
   Pause,
   WavRecording,
+  // UEF (the Acorn machines)
+  UefData,
+  UefCarrier,
+  UefGap,
 };
 
 [[nodiscard]] const char* tape_block_type_name(TapeBlockType type);

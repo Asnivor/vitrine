@@ -15,6 +15,7 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `beeper/` | `OneBitBeeper`: a one-bit speaker line (the Spectrum beeper, the tape's EAR signal) | BizHawk `Sound/OneBitBeeper.cs` (MIT) |
 | `ay3891x/` | `Ay3891x`: AY-3-8910/8912/8913 and YM2149 | BizHawk `Sound/AY391x.cs` (MIT), itself based on Unreal Speccy's sndchip (SMT, public domain) |
 | `saa1099/` | `Saa1099`: the Philips SAA 1099 (the SAM Coupé) | see its README |
+| `sn76489/` | `Sn76489`: the TI SN76489AN (the BBC Micro) | see its README |
 | `sp0256/` | `Sp0256`: the SP0256-AL2 speech chip | see its README |
 | `reverb/` | `Freeverb`: a listening reverb for the jukebox, never in a state | Freeverb by Jezar (public domain), rewritten |
 

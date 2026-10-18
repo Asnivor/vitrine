@@ -503,11 +503,16 @@ public:
   static constexpr ServiceId kId = ServiceId::SoundChipLog;
   virtual ~SoundChipLog() = default;
 
-  enum class Kind : std::uint8_t { Ay, Saa };
+  enum class Kind : std::uint8_t { Ay, Saa, Sn76489 };
   struct Chip {
     Kind kind = Kind::Ay;
     std::uint32_t clock = 0;  // Hz
     std::uint8_t ay_type = 0;  // VGM's AY type: 0 AY-3-8910, 1 AY-3-8912, &10 YM2149
+    // an SN76489's family member, as VGM's header has it (the BBC's SN76489AN by default): the noise
+    // taps, the register's length, the flags (bit 0: a period of 0 is 1024)
+    std::uint16_t sn_feedback = 0x0003;
+    std::uint8_t sn_width = 15;
+    std::uint8_t sn_flags = 1;
   };
   struct Write {
     std::uint32_t cycle = 0;  // from the frame's start, in log_hz() cycles
@@ -521,7 +526,8 @@ public:
   // the last frame's writes, and its length in log_hz() cycles
   [[nodiscard]] virtual std::span<const Write> chip_writes() const = 0;
   [[nodiscard]] virtual std::uint32_t logged_frame_cycles() const = 0;
-  // A chip's registers now (the AY's 16, the SAA's 32), to begin a log mid-tune.
+  // A chip's registers now (the AY's 16, the SAA's 32; the SN76489's 8 latches as the bytes that set
+  // them), to begin a log mid-tune. An SN76489 write is the byte on its bus (`value`; `reg` unused).
   [[nodiscard]] virtual std::vector<std::uint8_t> chip_registers(Kind chip) const = 0;
 };
 

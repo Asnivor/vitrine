@@ -100,6 +100,9 @@ std::vector<TapeBlock> read_tape(std::span<const std::uint8_t> data) {
   if (is_wav(data)) {
     return read_wav(data);
   }
+  if (is_uef(data)) {
+    return read_uef(data);
+  }
   return read_tap(data);
 }
 

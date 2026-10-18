@@ -16,3 +16,15 @@ machine, told of the sync edges). Tests are in `tests/`.
   It was checked against Shaker's photographs of real chips in AIHawk.
 - **Tests:** `crtc6845_tests.cpp` and `crtc6845_counting_tests.cpp`, ported from CPCHawk's CpcCrtcTests
   and CpcCrtcCountingTests. The Shaker suites themselves are not ported (docs/amstradcpc.md §6).
+
+## The cursor (added for the BBC Micro)
+
+The CPC leaves CUDISP unconnected; the BBC's Video ULA draws it. `update_cursor()` raises CUDISP when:
+- the video pointer is on R14:R15;
+- the raster is within R10-R11;
+- the display is on;
+- the blink allows it (R10 bits 5-6: steady, off, or a 16- or 32-field cycle, counted on VSYNC).
+
+R8 bits 6-7 delay it by 0-2 characters, or turn it off (3), on the parts with the skew functions.
+`ra()` gives the raster address presented with the video pointer, for a machine (the BBC) that forms
+its own fetch address.

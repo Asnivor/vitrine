@@ -1535,6 +1535,11 @@ const BezelModel* App::bezel_model() const {
     return find_bezel(display == "GT65" ? "gt65" : display == "Plus" ? "plus" : display == "TV" ? "tv"
                       : display == "WhiteTV" ? "whitetv" : "ctm644");
   }
+  if (core == "bbcmicro") {
+    // the Microvitec Cub, the school BBC's; through the modulator, a TV
+    const auto& display = session_->settings().get_string("display");
+    return find_bezel(display == "TV" ? "tv" : "cub");
+  }
   return find_bezel(core == "zxspectrum" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
 }
 

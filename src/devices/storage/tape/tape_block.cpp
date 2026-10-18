@@ -46,6 +46,9 @@ const char* tape_block_type_name(TapeBlockType type) {
   case TapeBlockType::PzxPause: return "PAUS";
   case TapeBlockType::Pause: return "Pause";
   case TapeBlockType::WavRecording: return "WAV Recording";
+  case TapeBlockType::UefData: return "Data";
+  case TapeBlockType::UefCarrier: return "Carrier Tone";
+  case TapeBlockType::UefGap: return "Gap";
   }
   return "Unknown";
 }

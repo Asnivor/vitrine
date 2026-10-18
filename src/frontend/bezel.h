@@ -239,6 +239,23 @@ inline constexpr BezelLabel kWhiteTvLabels[] = {
     {"+", 0.491f, 0.968f, 0.0080f, 0x8C8A86, BezelLabel::Small, true},
 };
 
+// Microvitec Cub (1431), the school BBC's monitor, from the user's photograph of one on a BBC
+// (docs/bbcmicro.md §10): a charcoal case with a deep, softly squared surround and a well-rounded tube,
+// a thin grey lip below the tube, the CUB badge at the left of the chin (its letters blue, red and
+// green; VITRINE above them where the maker's name is) and a small red push button at the right.
+inline constexpr BezelShape kCubShapes[] = {
+    {0.17f, 0.925f, 0.83f, 0.931f, BezelShape::Plate, 0x5E5E62},   // the lip below the tube
+    {0.170f, 0.940f, 0.287f, 0.988f, BezelShape::Plate, 0x1B1B1D},  // the badge
+    {0.792f, 0.952f, 0.816f, 0.982f, BezelShape::Plate, 0xC42127},  // the push button
+    {0.03f, 0.991f, 0.97f, 0.994f, BezelShape::Groove, 0},
+};
+inline constexpr BezelLabel kCubLabels[] = {
+    {"VITRINE", 0.2285f, 0.9505f, 0.0052f, 0xB8B8BC, BezelLabel::Small, true},
+    {"C", 0.2075f, 0.9705f, 0.0225f, 0x2F6FE0, BezelLabel::MonitorLogo, true},
+    {"U", 0.2285f, 0.9705f, 0.0225f, 0xE0282E, BezelLabel::MonitorLogo, true},
+    {"B", 0.2495f, 0.9705f, 0.0225f, 0x2FB04E, BezelLabel::MonitorLogo, true},
+};
+
 } // namespace bezel_detail
 
 inline constexpr BezelModel kBezelModels[] = {
@@ -250,6 +267,8 @@ inline constexpr BezelModel kBezelModels[] = {
      0x2A2C2F, 0x202225, bezel_detail::kGt65Shapes, bezel_detail::kGt65Labels},
     {"whitetv", "White portable colour TV", 0.13f, 0.13f, 0.17f, 0.30f, 0.045f, 0.048f, 0.815f, 0.035f, 0.05f,
      0xE6E4DF, 0xCFCCC5, bezel_detail::kWhiteTvShapes, bezel_detail::kWhiteTvLabels},
+    {"cub", "Microvitec Cub colour monitor", 0.15f, 0.166f, 0.187f, 0.15f, 0.028f, 0.045f, 0.918f, 0.02f, 0.07f,
+     0x2D2D30, 0x19191B, bezel_detail::kCubShapes, bezel_detail::kCubLabels},
     {"plus", "Amstrad Plus monitor (white)", 0.107f, 0.094f, 0.158f, 0.18f, 0.06f, 0.07f, 0.905f, 0.02f, 0.03f,
      0xD8D3C7, 0xC4BEB1, bezel_detail::kPlusShapes, bezel_detail::kPlusLabels},
 };

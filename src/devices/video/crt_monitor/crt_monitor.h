@@ -53,11 +53,28 @@ public:
     // the picture handed to the front end: the working buffer less these
     int trim_left = 121, trim_top = 39, trim_right = 87, trim_bottom = 10;
     double display_aspect = 4.0 / 3.0;
+    // ---- a TDA1180-style line timebase (the Microvitec Cub) ----
+    // A coincidence gate (this many pixels either side of the expected pulse; 0: the LA7800's model
+    // above): locked, the phase detector sees only pulses within the gate, with the long time constant
+    // (h_loop_divisor), and other pulses in the line do nothing; with the main pulse outside it, the
+    // short time constant swings the oscillator a 1/h_capture_divisor of the error each line.
+    int coincidence_gate_pixels = 0;
+    int h_capture_divisor = 2;
+    // the field sync pulse inhibits the line phase detector (no "top flutter" from equalising pulses)
+    bool h_inhibit_in_vsync = false;
+    // Rows follow the scanlines since the field began (not the time), and a field that begins half a
+    // line later lands a row lower: an interlaced signal draws each field on its own rows, the two
+    // interleaved as on the tube; a progressive one fills both rows of each scanline.
+    bool interlace_rows = false;
 
     // The Amstrad CTM640/CTM644 (and the GT64/GT65, set up by eye on the same signals). `visible`:
     // what a CTM shows (ACCC chapter 23: 48 characters across from the 15th after C0 = R2, 272 lines
     // from the 34th after VSYNC), else the whole picture the signal carries.
     static Profile ctm644(bool visible);
+    // The Microvitec Cub (1431, the school BBC's), from its service manual: a TDA1180P line timebase (7 us
+    // coincidence gate, line pull-in 15-16 kHz), a TDA1170S field timebase (pull-in 45-65 Hz), 11.8 us line
+    // flyback.
+    static Profile cub();
   };
 
   enum class Tube : int { Colour, Green };  // a green screen takes the LUM pin: R + G + B summed
@@ -85,7 +102,7 @@ public:
         const auto cur = static_cast<std::size_t>(gun_pos_v_) * static_cast<std::size_t>(p_.buffer_width) +
                          static_cast<std::size_t>(gun_pos_h_);
         frame_buffer_[cur] = colour;
-        if (const auto next = cur + static_cast<std::size_t>(p_.buffer_width); next < frame_buffer_.size()) {
+        if (const auto next = cur + static_cast<std::size_t>(p_.buffer_width); double_rows_ && next < frame_buffer_.size()) {
           frame_buffer_[next] = colour;
         }
       }
@@ -172,6 +189,9 @@ private:
   int pull_fast_ = 0, pull_slow_ = 0;
   int time_pos_v_ = 0, vsync_held_ = 0, since_vsync_ = 0, raw_vsync_held_ = 0;
   int quiet_ = 0;  // derived from the above after each slow pixel (not state)
+  // interlace_rows: scanlines since the field began, the field's row offset, and whether the fields alternate
+  int field_lines_ = 0, field_offset_ = 0;
+  bool field_start_ = false, interlaced_ = false, double_rows_ = true;
   bool asic_calibrated_ = false;
   // the light gun
   int light_gun_h_ = -1, light_gun_v_ = -1;

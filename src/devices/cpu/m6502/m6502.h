@@ -1,0 +1,507 @@
+// SPDX-License-Identifier: Zlib AND GPL-3.0-or-later
+// Copyright (c) 2018 Andre Weissflog
+// Derived from: floooh/chips m6502.h (the cycle-stepped 6502), zlib licence:
+//
+//   This software is provided 'as-is', without any express or implied warranty. In no event will the
+//   authors be held liable for any damages arising from the use of this software. Permission is
+//   granted to anyone to use this software for any purpose, including commercial applications, and
+//   to alter it and redistribute it freely, subject to the following restrictions:
+//   1. The origin of this software must not be misrepresented; you must not claim that you wrote the
+//      original software. If you use this software in a product, an acknowledgment in the product
+//      documentation would be appreciated but is not required.
+//   2. Altered source versions must be plainly marked as such, and must not be misrepresented as
+//      being the original software.
+//   3. This notice may not be removed or altered from any source distribution.
+//
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Altered from the
+// original: a C++ class template over the machine's bus, the 65C12 (CMOS) decoder added, savestates.
+
+#pragma once
+
+#include "emu/state_archive.h"
+
+#include <cstdint>
+
+namespace vitrine::devices {
+
+enum class M6502Variant : int {
+  Nmos6502,  // the NMOS 6502 / 6502A (the BBC Model A, B and B+), its undocumented opcodes included
+  Cmos65C12  // the 65C12 (the BBC Master): the 65SC02's instructions, its own timings, no bit opcodes
+};
+
+// A cycle-stepped 6502. Every tick() is one clock: the decoder works out this cycle's bus access (one
+// switch case per instruction cycle, floooh's design) and the machine performs it through Link, which
+// is called directly (no virtual dispatch). Link provides:
+//
+//   std::uint8_t read(std::uint16_t address);
+//   void write(std::uint16_t address, std::uint8_t value);
+//
+// sync() is true on an opcode fetch, while Link::read runs for it. The interrupt lines are pins: IRQ is
+// level-sensitive, NMI edge-triggered; RES starts the reset sequence at the next instruction. RDY held
+// on a read cycle freezes the CPU on that cycle (the read repeats).
+template <class Link>
+class M6502 {
+public:
+  // ---- the pins (floooh's mask) ----
+  static constexpr std::uint64_t M6502_RW = 1ULL << 24;
+  static constexpr std::uint64_t M6502_SYNC = 1ULL << 25;
+  static constexpr std::uint64_t M6502_IRQ = 1ULL << 26;
+  static constexpr std::uint64_t M6502_NMI = 1ULL << 27;
+  static constexpr std::uint64_t M6502_RDY = 1ULL << 28;
+  static constexpr std::uint64_t M6502_RES = 1ULL << 30;
+  // ---- the status flags ----
+  static constexpr std::uint8_t M6502_CF = 1 << 0, M6502_ZF = 1 << 1, M6502_IF = 1 << 2, M6502_DF = 1 << 3,
+                                M6502_BF = 1 << 4, M6502_XF = 1 << 5, M6502_VF = 1 << 6, M6502_NF = 1 << 7;
+
+  M6502(Link& link, M6502Variant variant) : link_(link), cmos_(variant == M6502Variant::Cmos65C12) { power_on(); }
+
+  // Power-on: the registers cleared and the reset sequence to come (7 cycles, then the vector at &FFFC).
+  void power_on() {
+    IR = PC = AD = 0;
+    A = X = Y = S = 0;
+    P = M6502_ZF;
+    irq_pip = 0;
+    nmi_pip = 0;
+    brk_flags = 0;
+    pins_ = last_pins_ = M6502_RW | M6502_SYNC | M6502_RES;
+  }
+
+  // One clock.
+  void tick() {
+    decode();
+    access();
+  }
+  // A clock in two halves, for a machine that holds the CPU between them (the BBC's 1 MHz bus stretches
+  // the cycle after the address is out): decode() works out this cycle's access, address() and
+  // writing() show it, and access() performs it through Link.
+  void decode() { pins_ = cmos_ ? step_cmos(pins_) : step_nmos(pins_); }
+  void access() {
+    const auto address = static_cast<std::uint16_t>(pins_ & 0xFFFF);
+    if ((pins_ & M6502_RW) != 0) {
+      const std::uint8_t value = link_.read(address);
+      pins_ = (pins_ & ~0xFF0000ULL) | (static_cast<std::uint64_t>(value) << 16);
+    } else {
+      link_.write(address, static_cast<std::uint8_t>(pins_ >> 16));
+    }
+    ++cycles;
+  }
+
+  // ---- the lines ----
+  void set_irq(bool on) { pins_ = on ? (pins_ | M6502_IRQ) : (pins_ & ~M6502_IRQ); }
+  void set_nmi(bool on) { pins_ = on ? (pins_ | M6502_NMI) : (pins_ & ~M6502_NMI); }
+  void set_rdy(bool on) { pins_ = on ? (pins_ | M6502_RDY) : (pins_ & ~M6502_RDY); }
+  // The RES line: the reset sequence starts at the next instruction (the registers keep their values,
+  // as on the chip; S drops by three).
+  void reset() { pins_ |= M6502_RES; }
+  // RES pulled at once (a reset switch): the instruction in progress is abandoned and the reset sequence
+  // starts on the next clock.
+  void reset_now() { pins_ |= M6502_SYNC | M6502_RES | M6502_RW; }
+
+  // ---- the bus as it stands (after tick: this cycle's access) ----
+  [[nodiscard]] bool sync() const { return (pins_ & M6502_SYNC) != 0; }
+  [[nodiscard]] bool writing() const { return (pins_ & M6502_RW) == 0; }
+  [[nodiscard]] std::uint16_t address() const { return static_cast<std::uint16_t>(pins_ & 0xFFFF); }
+  [[nodiscard]] std::uint8_t data() const { return static_cast<std::uint8_t>(pins_ >> 16); }
+  [[nodiscard]] bool cmos() const { return cmos_; }
+  // After the decode that began an instruction: true if it is an interrupt's sequence (IRQ or NMI)
+  // rather than the opcode fetched.
+  [[nodiscard]] bool interrupting() const { return (brk_flags & (M6502_BRK_IRQ | M6502_BRK_NMI)) != 0; }
+
+  // Start executing at `pc` (tools and tests): as if the opcode there had just been fetched.
+  void jump(std::uint16_t pc, std::uint8_t opcode) {
+    pins_ = (pins_ & ~(0xFFFFFFULL | M6502_RES)) | M6502_SYNC | M6502_RW | pc | (static_cast<std::uint64_t>(opcode) << 16);
+    PC = pc;
+  }
+  // The address of the instruction being run (PC moves on as its operands are read).
+  [[nodiscard]] std::uint16_t instruction_pc() const { return instruction_pc_; }
+
+  void sync_state(emu::StateArchive& ar) {
+    ar.section("M6502", 1, [&] {
+      ar.sync("IR", IR);
+      ar.sync("PC", PC);
+      ar.sync("AD", AD);
+      ar.sync("A", A);
+      ar.sync("X", X);
+      ar.sync("Y", Y);
+      ar.sync("S", S);
+      ar.sync("P", P);
+      ar.sync("Pins", pins_);
+      ar.sync("LastPins", last_pins_);
+      ar.sync("IrqPip", irq_pip);
+      ar.sync("NmiPip", nmi_pip);
+      ar.sync("BrkFlags", brk_flags);
+      ar.sync("InstructionPC", instruction_pc_);
+      ar.sync("Cycles", cycles);
+    });
+  }
+
+  // ---- the registers (public: debuggers, snapshots and tests) ----
+  std::uint16_t IR = 0;  // the instruction register: opcode << 3 | cycle
+  std::uint16_t PC = 0;
+  std::uint16_t AD = 0;  // ADL/ADH, the internal address latch
+  std::uint8_t A = 0, X = 0, Y = 0, S = 0, P = 0;
+  std::uint64_t cycles = 0;
+
+private:
+  static constexpr std::uint8_t M6502_BRK_IRQ = 1 << 0;
+  static constexpr std::uint8_t M6502_BRK_NMI = 1 << 1;
+  static constexpr std::uint8_t M6502_BRK_RESET = 1 << 2;
+
+  // ---- the ALU (floooh's, with MAME's decimal mode) ----
+  void nz(std::uint8_t v) { P = static_cast<std::uint8_t>((P & ~(M6502_NF | M6502_ZF)) | (v != 0 ? (v & M6502_NF) : M6502_ZF)); }
+
+  void adc(std::uint8_t val) {
+    if ((P & M6502_DF) != 0) {
+      const int c = (P & M6502_CF) != 0 ? 1 : 0;
+      P &= static_cast<std::uint8_t>(~(M6502_NF | M6502_VF | M6502_ZF | M6502_CF));
+      int al = (A & 0x0F) + (val & 0x0F) + c;
+      if (al > 9) {
+        al += 6;
+      }
+      int ah = (A >> 4) + (val >> 4) + (al > 0x0F ? 1 : 0);
+      if (static_cast<std::uint8_t>(A + val + c) == 0) {
+        P |= M6502_ZF;
+      } else if ((ah & 0x08) != 0) {
+        P |= M6502_NF;
+      }
+      if ((~(A ^ val) & (A ^ (ah << 4)) & 0x80) != 0) {
+        P |= M6502_VF;
+      }
+      if (ah > 9) {
+        ah += 6;
+      }
+      if (ah > 15) {
+        P |= M6502_CF;
+      }
+      A = static_cast<std::uint8_t>((ah << 4) | (al & 0x0F));
+    } else {
+      adc_binary(val);
+    }
+  }
+
+  void adc_binary(std::uint8_t val) {
+    const int sum = A + val + ((P & M6502_CF) != 0 ? 1 : 0);
+    P &= static_cast<std::uint8_t>(~(M6502_VF | M6502_CF));
+    nz(static_cast<std::uint8_t>(sum));
+    if ((~(A ^ val) & (A ^ sum) & 0x80) != 0) {
+      P |= M6502_VF;
+    }
+    if ((sum & 0xFF00) != 0) {
+      P |= M6502_CF;
+    }
+    A = static_cast<std::uint8_t>(sum);
+  }
+
+  void sbc(std::uint8_t val) {
+    if ((P & M6502_DF) != 0) {
+      const int c = (P & M6502_CF) != 0 ? 0 : 1;
+      P &= static_cast<std::uint8_t>(~(M6502_NF | M6502_VF | M6502_ZF | M6502_CF));
+      const int diff = A - val - c;
+      auto al = static_cast<std::uint8_t>((A & 0x0F) - (val & 0x0F) - c);
+      if (static_cast<std::int8_t>(al) < 0) {
+        al = static_cast<std::uint8_t>(al - 6);
+      }
+      auto ah = static_cast<std::uint8_t>((A >> 4) - (val >> 4) - (static_cast<std::int8_t>(al) < 0 ? 1 : 0));
+      if (static_cast<std::uint8_t>(diff) == 0) {
+        P |= M6502_ZF;
+      } else if ((diff & 0x80) != 0) {
+        P |= M6502_NF;
+      }
+      if (((A ^ val) & (A ^ diff) & 0x80) != 0) {
+        P |= M6502_VF;
+      }
+      if ((diff & 0xFF00) == 0) {
+        P |= M6502_CF;
+      }
+      if ((ah & 0x80) != 0) {
+        ah = static_cast<std::uint8_t>(ah - 6);
+      }
+      A = static_cast<std::uint8_t>((ah << 4) | (al & 0x0F));
+    } else {
+      sbc_binary(val);
+    }
+  }
+
+  void sbc_binary(std::uint8_t val) {
+    const int diff = A - val - ((P & M6502_CF) != 0 ? 0 : 1);
+    P &= static_cast<std::uint8_t>(~(M6502_VF | M6502_CF));
+    nz(static_cast<std::uint8_t>(diff));
+    if (((A ^ val) & (A ^ diff) & 0x80) != 0) {
+      P |= M6502_VF;
+    }
+    if ((diff & 0xFF00) == 0) {
+      P |= M6502_CF;
+    }
+    A = static_cast<std::uint8_t>(diff);
+  }
+
+  // The CMOS decimal mode: the result corrected, N and Z taken from it (Bruce Clark's sequences); V
+  // and C as the NMOS part's.
+  void adc_cmos(std::uint8_t val) {
+    if ((P & M6502_DF) == 0) {
+      adc_binary(val);
+      return;
+    }
+    const int c = (P & M6502_CF) != 0 ? 1 : 0;
+    int al = (A & 0x0F) + (val & 0x0F) + c;
+    if (al >= 0x0A) {
+      al = ((al + 0x06) & 0x0F) + 0x10;
+    }
+    int sum = (A & 0xF0) + (val & 0xF0) + al;
+    // V: from the signed sum before the high nibble's correction
+    const int signed_sum = static_cast<std::int8_t>(A & 0xF0) + static_cast<std::int8_t>(val & 0xF0) + al;
+    if (sum >= 0xA0) {
+      sum += 0x60;
+    }
+    P &= static_cast<std::uint8_t>(~(M6502_NF | M6502_VF | M6502_ZF | M6502_CF));
+    if (signed_sum < -128 || signed_sum > 127) {
+      P |= M6502_VF;
+    }
+    if (sum >= 0x100) {
+      P |= M6502_CF;
+    }
+    A = static_cast<std::uint8_t>(sum);
+    nz(A);
+  }
+
+  void sbc_cmos(std::uint8_t val) {
+    if ((P & M6502_DF) == 0) {
+      sbc_binary(val);
+      return;
+    }
+    const int c = (P & M6502_CF) != 0 ? 1 : 0;
+    // C and V as in binary
+    const int binary = A - val - (1 - c);
+    P &= static_cast<std::uint8_t>(~(M6502_NF | M6502_VF | M6502_ZF | M6502_CF));
+    if (((A ^ val) & (A ^ binary) & 0x80) != 0) {
+      P |= M6502_VF;
+    }
+    if ((binary & 0xFF00) == 0) {
+      P |= M6502_CF;
+    }
+    const int al = (A & 0x0F) - (val & 0x0F) + c - 1;
+    int result = A - val + c - 1;
+    if (result < 0) {
+      result -= 0x60;
+    }
+    if (al < 0) {
+      result -= 0x06;
+    }
+    A = static_cast<std::uint8_t>(result);
+    nz(A);
+  }
+
+  void cmp(std::uint8_t r, std::uint8_t v) {
+    const int t = r - v;
+    nz(static_cast<std::uint8_t>(t));
+    P = static_cast<std::uint8_t>((P & ~M6502_CF) | ((t & 0xFF00) != 0 ? 0 : M6502_CF));
+  }
+  std::uint8_t asl(std::uint8_t v) {
+    const auto r = static_cast<std::uint8_t>(v << 1);
+    nz(r);
+    P = static_cast<std::uint8_t>((P & ~M6502_CF) | ((v & 0x80) != 0 ? M6502_CF : 0));
+    return r;
+  }
+  std::uint8_t lsr(std::uint8_t v) {
+    const auto r = static_cast<std::uint8_t>(v >> 1);
+    nz(r);
+    P = static_cast<std::uint8_t>((P & ~M6502_CF) | ((v & 0x01) != 0 ? M6502_CF : 0));
+    return r;
+  }
+  std::uint8_t rol(std::uint8_t v) {
+    const bool carry = (P & M6502_CF) != 0;
+    P &= static_cast<std::uint8_t>(~(M6502_NF | M6502_ZF | M6502_CF));
+    if ((v & 0x80) != 0) {
+      P |= M6502_CF;
+    }
+    v = static_cast<std::uint8_t>((v << 1) | (carry ? 1 : 0));
+    nz(v);
+    return v;
+  }
+  std::uint8_t ror(std::uint8_t v) {
+    const bool carry = (P & M6502_CF) != 0;
+    P &= static_cast<std::uint8_t>(~(M6502_NF | M6502_ZF | M6502_CF));
+    if ((v & 1) != 0) {
+      P |= M6502_CF;
+    }
+    v = static_cast<std::uint8_t>((v >> 1) | (carry ? 0x80 : 0));
+    nz(v);
+    return v;
+  }
+  void bit(std::uint8_t v) {
+    P &= static_cast<std::uint8_t>(~(M6502_NF | M6502_VF | M6502_ZF));
+    if ((A & v) == 0) {
+      P |= M6502_ZF;
+    }
+    P |= static_cast<std::uint8_t>(v & (M6502_NF | M6502_VF));
+  }
+  // undocumented ARR: the Lorenz suite tests it (MAME's)
+  void arr() {
+    const bool c = (P & M6502_CF) != 0;
+    if ((P & M6502_DF) != 0) {
+      P &= static_cast<std::uint8_t>(~(M6502_NF | M6502_VF | M6502_ZF | M6502_CF));
+      auto a = static_cast<std::uint8_t>((A >> 1) | (c ? 0x80 : 0));
+      nz(a);
+      if (((a ^ A) & 0x40) != 0) {
+        P |= M6502_VF;
+      }
+      if ((A & 0xF) >= 5) {
+        a = static_cast<std::uint8_t>(((a + 6) & 0xF) | (a & 0xF0));
+      }
+      if ((A & 0xF0) >= 0x50) {
+        a = static_cast<std::uint8_t>(a + 0x60);
+        P |= M6502_CF;
+      }
+      A = a;
+    } else {
+      P &= static_cast<std::uint8_t>(~(M6502_NF | M6502_VF | M6502_ZF | M6502_CF));
+      A = static_cast<std::uint8_t>((A >> 1) | (c ? 0x80 : 0));
+      nz(A);
+      if ((A & 0x40) != 0) {
+        P |= M6502_VF | M6502_CF;
+      }
+      if ((A & 0x20) != 0) {
+        P ^= M6502_VF;
+      }
+    }
+  }
+  // undocumented SBX: (A & X) - v into X, compared as CMP does
+  void sbx(std::uint8_t v) {
+    const int t = (A & X) - v;
+    nz(static_cast<std::uint8_t>(t));
+    P = static_cast<std::uint8_t>((P & ~M6502_CF) | ((t & 0xFF00) == 0 ? M6502_CF : 0));
+    X = static_cast<std::uint8_t>(t);
+  }
+
+  // The interrupt and instruction-start logic that runs before each cycle's decode (floooh's).
+  bool begin_cycle(std::uint64_t& pins) {
+    if ((pins & (M6502_SYNC | M6502_IRQ | M6502_NMI | M6502_RDY | M6502_RES)) != 0) {
+      // NMI is edge-triggered
+      if (((pins & (pins ^ last_pins_)) & M6502_NMI) != 0) {
+        nmi_pip |= 0x100;
+      }
+      // IRQ is level-triggered
+      if ((pins & M6502_IRQ) != 0 && (P & M6502_IF) == 0) {
+        irq_pip |= 0x100;
+      }
+      // RDY is only checked on read cycles
+      if ((pins & (M6502_RW | M6502_RDY)) == (M6502_RW | M6502_RDY)) {
+        last_pins_ = pins;
+        irq_pip <<= 1;
+        return false;
+      }
+      if ((pins & M6502_SYNC) != 0) {
+        IR = static_cast<std::uint16_t>(static_cast<std::uint8_t>(pins >> 16) << 3);
+        instruction_pc_ = PC;
+        pins &= ~M6502_SYNC;
+        // IRQ must be active through the whole cycle before SYNC; NMI's edge may come in any cycle
+        // before it; RES takes effect as soon as it is seen
+        if ((irq_pip & 0x400) != 0) {
+          brk_flags |= M6502_BRK_IRQ;
+        }
+        if ((nmi_pip & 0xFC00) != 0) {
+          brk_flags |= M6502_BRK_NMI;
+        }
+        if ((pins & M6502_RES) != 0) {
+          brk_flags |= M6502_BRK_RESET;
+        }
+        irq_pip &= 0x3FF;
+        nmi_pip &= 0x3FF;
+        // an interrupt or reset forces a BRK
+        if (brk_flags != 0) {
+          IR = 0;
+          P &= static_cast<std::uint8_t>(~M6502_BF);
+          pins &= ~M6502_RES;
+        } else {
+          PC++;
+        }
+      }
+    }
+    return true;
+  }
+
+  void end_cycle(std::uint64_t pins) {
+    last_pins_ = pins;
+    irq_pip <<= 1;
+    nmi_pip <<= 1;
+  }
+
+// the decoder's macros (floooh's, renamed)
+#define M6502_SA(addr) pins = (pins & ~0xFFFFULL) | ((addr) & 0xFFFFULL)
+#define M6502_GA() static_cast<std::uint16_t>(pins & 0xFFFFULL)
+#define M6502_SAD(addr, data) \
+  pins = (pins & ~0xFFFFFFULL) | ((static_cast<std::uint64_t>((data) & 0xFF) << 16) & 0xFF0000ULL) | ((addr) & 0xFFFFULL)
+#define M6502_FETCH() \
+  M6502_SA(PC);       \
+  M6502_ON(M6502_SYNC);
+#define M6502_SD(data) pins = (pins & ~0xFF0000ULL) | ((static_cast<std::uint64_t>((data) & 0xFF) << 16) & 0xFF0000ULL)
+#define M6502_GD() static_cast<std::uint8_t>((pins & 0xFF0000ULL) >> 16)
+#define M6502_ON(m) pins |= (m)
+#define M6502_OFF(m) pins &= ~(m)
+#define M6502_RD() M6502_ON(M6502_RW);
+#define M6502_WR() M6502_OFF(M6502_RW);
+#define M6502_NZ(v) nz(static_cast<std::uint8_t>(v))
+
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4244 4242 4245)
+#elif defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wconversion"
+#pragma GCC diagnostic ignored "-Wsign-conversion"
+#endif
+
+  std::uint64_t step_nmos(std::uint64_t pins) {
+    if (!begin_cycle(pins)) {
+      return pins;
+    }
+    M6502_RD();
+    switch (IR++) {
+#include "devices/cpu/m6502/m6502_nmos.inl"
+    default: break;
+    }
+    end_cycle(pins);
+    return pins;
+  }
+
+  std::uint64_t step_cmos(std::uint64_t pins) {
+    if (!begin_cycle(pins)) {
+      return pins;
+    }
+    M6502_RD();
+    switch (IR++) {
+#include "devices/cpu/m6502/m6502_cmos.inl"
+    default: break;
+    }
+    end_cycle(pins);
+    return pins;
+  }
+
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#elif defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
+
+#undef M6502_SA
+#undef M6502_GA
+#undef M6502_SAD
+#undef M6502_FETCH
+#undef M6502_SD
+#undef M6502_GD
+#undef M6502_ON
+#undef M6502_OFF
+#undef M6502_RD
+#undef M6502_WR
+#undef M6502_NZ
+
+  Link& link_;
+  bool cmos_;
+  std::uint64_t pins_ = 0, last_pins_ = 0;
+  std::uint16_t irq_pip = 0;
+  std::uint32_t nmi_pip = 0;  // wider, so an NMI isn't shifted out during a long instruction
+  std::uint8_t brk_flags = 0;
+  std::uint16_t instruction_pc_ = 0;
+};
+
+} // namespace vitrine::devices

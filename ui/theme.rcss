@@ -1267,6 +1267,27 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.cpc664 .osk-key.accent:hover { background-color: #5a8cca; }
 .osk.cpc464 .osk-key.down, .osk.cpc664 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 
+/* The BBC Micro (Model B, A, B+, Master): the cream case, every key dark with cream legends (the words
+   small) save the red function keys; the Master adds its keypad (bbc::keyboard_rows). */
+.osk.bbc, .osk.master, .osk.compact { background-color: #d8ccb0f2; border-color: #b9ad92; }
+.osk.bbc .osk-row, .osk.master .osk-row, .osk.compact .osk-row { height: 48dp; }
+.osk.bbc .osk-key, .osk.master .osk-key, .osk.compact .osk-key {
+  height: 44dp; border-radius: 3dp; color: #efe6cf;
+  background-color: #2e2a26; border: 1dp #48423c; border-bottom-color: #161412; border-right-color: #201d1a;
+}
+.osk.bbc .osk-key:hover, .osk.master .osk-key:hover, .osk.compact .osk-key:hover { background-color: #3d3833; }
+.osk.bbc .osk-key.modifier, .osk.master .osk-key.modifier, .osk.compact .osk-key.modifier { background-color: #282521; }
+.osk.bbc .osk-key.accent, .osk.master .osk-key.accent, .osk.compact .osk-key.accent {
+  color: #ffffff; background-color: #b52a24; border-color: #cd4a42; border-bottom-color: #7d1a16; border-right-color: #921f1a;
+}
+.osk.bbc .osk-key.accent:hover, .osk.master .osk-key.accent:hover, .osk.compact .osk-key.accent:hover { background-color: #c4352e; }
+.osk.bbc .osk-key.down, .osk.master .osk-key.down, .osk.compact .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.bbc .lg-top1, .osk.master .lg-top1, .osk.compact .lg-top1 { left: 7dp; top: 4dp; font-size: 9dp; }
+.osk.bbc .lg-main1, .osk.master .lg-main1, .osk.compact .lg-main1 { left: 7dp; bottom: 5dp; font-size: 15dp; }
+.osk.bbc .lg-main1.word, .osk.master .lg-main1.word, .osk.compact .lg-main1.word {
+  left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center;
+}
+
 /* ---- drive light (HUD) ----------------------------------------------------------------------- */
 
 .drive-light {

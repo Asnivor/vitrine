@@ -1,6 +1,6 @@
 # The BBC Micro: research and implementation plan
 
-Status: **research and plan, 2026-10-17.** Nothing is built. The user plans a BBC Micro core covering
+Status: **being built, 2026-10-18** (§11 tracks what is done). Planned 2026-10-17. The user plans a BBC Micro core covering
 the **Model A, Model B and the Master**, done "the same as the SAM": our own core, other emulators as
 references, accuracy first.
 
@@ -364,3 +364,91 @@ Procedural, in `shaders/bezel.frag.hlsl` like the others.
 - [BeebEm help: ROMs](https://acorn.huininga.nl/pub/software/BeebEm/BeebEm-4.14.68000-20160619/Help/roms.html)
 - [stardot: b2](https://stardot.org.uk/forums/viewtopic.php?t=13081)
 - [TOSEC BBC Micro complete set](https://archive.org/details/acorn-bbc-micro-complete-set-tosec)
+
+## 11. Progress
+
+### 2026-10-18: the machine boots, all five models
+
+**Shared devices, each with its README and tests:**
+- **`devices/cpu/m6502`:** floooh's decoder for the NMOS part (converted by
+  `tools/porting/convert_m6502.py`), and a 65C12 decoder generated from it
+  (`tools/porting/gen_m6502_cmos.py`).
+  - Every Harte case passes (5 million, every cycle's bus access), apart from the unstable NMOS
+    opcodes.
+  - Dormann's functional, 65C02 and decimal tests pass.
+  - The 65C12's undefined opcodes follow Dormann's test as b2 builds it. Harte's Synertek set
+    differs, and the README records the choice for a later core.
+- **`devices/io/via6522`:** b2's 6522, half-cycle stepped. Port A's CA2 clearing follows the
+  datasheet; see the README.
+- **`devices/sound/sn76489`:** b2's model of the BBC's SN76489, into the band-limited synth.
+- **`devices/video/saa5050`:**
+  - b2's SAA5050, with character rounding;
+  - CRS selects the field's row;
+  - the font is b2's hand-drawn table, not a ROM dump.
+- **`devices/io/upd7002`:** the ADC. **`devices/rtc/mc146818`:** the Master's CMOS clock, from a fixed
+  start.
+- **The 6845** gained its cursor (R10, R11, R14, R15, R8's cursor skew).
+- **The CRT monitor** gained the Cub's profile, from its service manual: a TDA1180P line timebase
+  with its 7 µs coincidence gate, the TDA1170S field, interlaced rows, the line detector inhibited
+  in field sync.
+  - The monitor's picture is now in the savestate (it also fixed the CPC's determinism, logged for
+    AIHawk).
+
+**The core (`src/cores/bbcmicro`):**
+- b2's 2 MHz cycle, and the 1 MHz bus's stretched cycles (b2's SHEILA regions per model).
+- Paging: ROMSEL, the B+'s and the Master's ACCCON, ANDY, HAZEL, and the shadow screen seen by the
+  MOS's VDU code.
+- The Video ULA, mode 7, the keyboard (auto-scan, the startup links), the addressable latch, the
+  SN76489, the joysticks (analogue on the B, B+ and Master; digital on the Compact).
+- The Master's CMOS with b2's default contents (BASIC, DFS, MODE 7, no Tube).
+- **All five models reach BASIC:** the B and A on OS 1.20 and BASIC II, the B+, the Master 128 (MOS
+  3.20 or 3.50) and the Compact (MOS 5.10).
+- **Tests (`src/cores/bbcmicro/tests`):** each model's banner, typing `PRINT 6*7` at BASIC, and the
+  determinism test on the B and Master.
+
+**Frontend:**
+- the Cub bezel, from the user's photograph: a charcoal case, the CUB badge with VITRINE above it,
+  the red button;
+- the BBC and Master on-screen keyboards (red function keys, the Master's keypad);
+- the model photographs from Commons, credited in `ui/models/README.md`.
+
+### 2026-10-18: tape and discs
+
+- **Tape:** the Serial ULA (beebjit's half-cycle decoder: carrier, DCD, the cassette motor relay) and
+  the 6850 ACIA (`devices/io/mc6850`); UEF (`devices/storage/tape/formats/uef`) as FSK pulses (and CSW, WAV) for
+  the deck. Arcadians loads with `*TAPE` and `CHAIN""`.
+- **FM in the floppy layer** (`media/fm_format`), and the WD1770 reads, writes and formats FM.
+- **Disc interfaces:** Acorn 1770 (DFS 2.26), Opus (DDOS 3.45), Watford (DDFS 1.53), the B+'s and the
+  Master's, with b2's control latches; **the Intel 8271** (`controllers/i8271`, beebjit's
+  microcode-level model) with DFS 0.90, for the Model A and B.
+- **Images:** SSD, DSD, BBC, ADS/ADM/ADL/ADF (`formats/acorn`). `disk-info` lists DFS and ADFS
+  catalogues.
+- Chuckie Egg boots with SHIFT+BREAK on the B, B+ and Master, and through the 8271 with DFS 0.90
+  (SAVE, LOAD and *CAT round-trip on it too).
+
+### 2026-10-18: the Cub's interlace, booting, music, drive sounds
+
+- **The Cub's interlace:** a 6845's mid-line field sync ends at a line start, so the monitor now tells
+  the fields by the pulse's length (half a line over is the upper field), not by the line phase where
+  it ends. Mode 7 weaves both fields instead of doubling each, which had blurred it and made it jump
+  half a line when the display dropped or repeated a frame (`crt_monitor/README.md`).
+- **BREAK is the PC's Insert key** (Pause is Vitrine's pause hotkey, which won). **Boot on BREAK**
+  (`boot_on_break`): the keyboard link that reverses SHIFT+BREAK on the A, B and B+ (*FX255 bit 3), or
+  *CONFIGURE BOOT on the Master (CMOS byte 16 bit 4): a disc boots at power-on and on BREAK.
+- **An 8K ROM mirrors** in its 16K bank (a 2764 ignores A13), as DFS 0.90 needs.
+- **The jukebox plays the SN76489** (VGM logs, with the noise variant from the header), and
+  `jukebox rip` rips a BBC game's music as a VGM (docs/jukebox.md). The machine's chip log was
+  cleared only when logging started, so every frame's writes went out again with each later frame's:
+  it is cleared each frame now.
+- **FSD images** (beebjit's loader): protected discs' sector dumps, with their odd IDs, deleted data,
+  CRC errors, weak bits (Sherston's and Folio's) and unformatted tracks. No FSD file was at hand to try:
+  the unit test builds one.
+- **The disk panel and `disk-info`** show DFS files as `*INFO` does (BASIC, or load and exec with the
+  I/O processor's FF), and `disk-info` reads the image inside a zip.
+- **5.25" drive sounds** (`sounds/5.25inch`), synthesised and matched to measurements of a TEAC
+  FD-55GFR (sounds/README.md); the Compact keeps the 3.5" set.
+
+### Still to do
+
+- The Compact's PCD8572 EEPROM; keeping the Master's CMOS between sessions.
+- b2's VIA and timing test discs; Kevin Edwards' protection tests.

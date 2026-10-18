@@ -22,5 +22,8 @@ and each derivative keeps the original's licence.
 | `amstradcpc/CPC6128.png` | [Amstrad CPC 6128 solo macchina.jpg](https://commons.wikimedia.org/wiki/File:Amstrad_CPC_6128_solo_macchina.jpg) | A7N8X | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
 | `amstradcpc/CPC6128Plus.png`, `amstradcpc/CPC464Plus.png` | [Amstrad 6128Plus (54848973881).jpg](https://commons.wikimedia.org/wiki/File:Amstrad_6128Plus_(54848973881).jpg). The 464 Plus has the same case with a cassette deck for the drive; the 6128 Plus stands in for it, as no free photograph of a 464 Plus was found | Thomas Vogt | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
 | `amstradcpc/GX4000.png` | [Amstrad-GX4000-Console-FL.jpg](https://commons.wikimedia.org/wiki/File:Amstrad-GX4000-Console-FL.jpg) | Evan-Amos | Public domain |
+| `bbcmicro/B.png`, `bbcmicro/A.png`, `bbcmicro/BPlus.png` | [BBC Micro Front Restored.jpg](https://commons.wikimedia.org/wiki/File:BBC_Micro_Front_Restored.jpg). The Model A and B+ share the B's case | Stuart Brady; restored by Ubcu | Public domain |
+| `bbcmicro/Master128.png` | [Acorn BBC Master Series.jpg](https://commons.wikimedia.org/wiki/File:Acorn_BBC_Master_Series.jpg) | Dejdżer / Digga (Flickr); derivative work by Ubcule | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| `bbcmicro/MasterCompact.png` | [BBC Master Compact (Beeb at 30 event).jpg](https://commons.wikimedia.org/wiki/File:BBC_Master_Compact_(Beeb_at_30_event).jpg). The keyboard and system unit, the monitor above cropped off | Sam Radmall | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
 
 The Pentagon 128 has no picture: Commons has no freely licensed photograph of one.

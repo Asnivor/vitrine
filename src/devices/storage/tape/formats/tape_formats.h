@@ -30,8 +30,12 @@ public:
 [[nodiscard]] std::vector<TapeBlock> read_csw(std::span<const std::uint8_t> data);
 [[nodiscard]] bool is_wav(std::span<const std::uint8_t> data);
 [[nodiscard]] std::vector<TapeBlock> read_wav(std::span<const std::uint8_t> data);
+// UEF, the Acorn machines' tape image (gzipped or not): its chunks as FSK pulses (a 1 is two cycles of
+// 2400 Hz, a 0 one of 1200 Hz, at 1200 baud; four times as many at 300), carrier tones and gaps.
+[[nodiscard]] bool is_uef(std::span<const std::uint8_t> data);
+[[nodiscard]] std::vector<TapeBlock> read_uef(std::span<const std::uint8_t> data);
 
-// Identifies the format by content (TZX/CDT, PZX, CSW, WAV signatures), falling back to .tap,
+// Identifies the format by content (TZX/CDT, PZX, CSW, WAV, UEF signatures), falling back to .tap,
 // which has none.
 [[nodiscard]] std::vector<TapeBlock> read_tape(std::span<const std::uint8_t> data);
 

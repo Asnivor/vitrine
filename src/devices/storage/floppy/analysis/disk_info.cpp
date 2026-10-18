@@ -3,9 +3,11 @@
 
 #include "devices/storage/floppy/analysis/disk_info.h"
 
+#include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <map>
 #include <span>
 
@@ -194,6 +196,151 @@ bool read_cpm(const FluxDisk& disk, const CpmFormat& f, DiskReport& out) {
     out.files.push_back(std::move(entry));
   }
   out.free_bytes = std::max(f.blocks - f.dir_entries * 32 / f.block_size - used_blocks, 0) * f.block_size;
+  return true;
+}
+
+// ---- the BBC Micro: Acorn DFS (FM) and ADFS (MFM) ----
+
+// A track's sectors in whichever density they are recorded: MFM, else FM.
+std::vector<DecodedSector> any_density(const MfmTrack& t, WeakBitRng& rng) {
+  auto s = mfm_format::decode_sectors(t, rng);
+  if (s.empty()) {
+    s = fm_format::decode_sectors(t, rng);
+  }
+  return s;
+}
+
+// DFS: track 0's sectors 0 and 1 hold the catalogue (the Advanced User Guide): the title's 12 characters
+// split between them, the entries' names and directories in sector 0 (8 bytes each from 8), their load,
+// exec, length and start sector in sector 1 (8 bytes each from 8, the top bits packed in byte 6 of each),
+// the number of entries x 8 at sector 1's byte 5, the boot option in byte 6 bits 4-5, the sector count in
+// byte 6 bits 0-1 and byte 7. A double-sided disc's other side is another catalogue (drive 2).
+bool read_dfs_side(const FluxDisk& disk, int side, DiskReport& out) {
+  const auto t0 = disk.track(0, side);
+  if (!t0) {
+    return false;
+  }
+  WeakBitRng rng(0);
+  const auto sectors = fm_format::decode_sectors(*t0, rng);
+  const auto* s0 = find(sectors, 0);
+  const auto* s1 = find(sectors, 1);
+  if (s0 == nullptr || s1 == nullptr || s0->data.size() < 256 || s1->data.size() < 256) {
+    return false;
+  }
+  const auto& a = s0->data;
+  const auto& b = s1->data;
+  const int count = b[5];
+  const int total = ((b[6] & 3) << 8) | b[7];
+  if ((count & 7) != 0 || count > 248 || total < 2 || total > 800) {
+    return false;
+  }
+  if (side == 0) {
+    out.filesystem = "Acorn DFS";
+    // the title: 8 characters in sector 0, 4 in sector 1, ended by a zero or padded with spaces
+    out.label.clear();
+    for (int i = 0; i < 12; ++i) {
+      const auto c = static_cast<char>(i < 8 ? a[static_cast<std::size_t>(i)] : b[static_cast<std::size_t>(i - 8)]);
+      if (c == 0) {
+        break;
+      }
+      out.label.push_back(c >= 32 && c < 127 ? c : '?');
+    }
+    while (!out.label.empty() && out.label.back() == ' ') {
+      out.label.pop_back();
+    }
+  }
+  int used = 2;
+  for (int e = 8; e <= count; e += 8) {
+    const std::uint8_t* n = a.data() + e;
+    const std::uint8_t* m = b.data() + e;
+    CatalogueEntry entry;
+    std::string name;
+    for (int i = 0; i < 7; ++i) {
+      const char c = static_cast<char>(n[i] & 0x7F);
+      if (c != ' ' && c != 0) {
+        name.push_back(c);
+      }
+    }
+    const char dir = static_cast<char>(n[7] & 0x7F);
+    entry.name = (side == 0 ? std::string() : std::string(":2.")) + dir + "." + name;
+    entry.read_only = (n[7] & 0x80) != 0;
+    const int extra = m[6];
+    entry.length = m[4] | (m[5] << 8) | (((extra >> 4) & 3) << 16);
+    entry.size = (entry.length + 255) / 256 * 256;
+    // load and exec as *INFO shows them: 18 bits, the top two set meaning the I/O processor (&FFxxxx);
+    // a program whose exec is BASIC's entry (&8023) is BASIC
+    const int load = m[0] | (m[1] << 8) | (((extra >> 2) & 3) << 16);
+    const int exec = m[2] | (m[3] << 8) | (((extra >> 6) & 3) << 16);
+    const auto info = [](int v) {
+      char buf[12];
+      std::snprintf(buf, sizeof buf, (v >> 16) == 3 ? "FF%04X" : "%06X", static_cast<unsigned>(v & ((v >> 16) == 3 ? 0xFFFF : 0x3FFFF)));
+      return std::string(buf);
+    };
+    entry.kind = (exec & 0xFFFF) == 0x8023 ? "BASIC" : "load " + info(load) + " exec " + info(exec);
+    used += entry.size / 256;
+    out.files.push_back(std::move(entry));
+  }
+  if (side == 0) {
+    out.free_bytes = std::max(total - used, 0) * 256;
+  }
+  return true;
+}
+
+bool read_dfs(const FluxDisk& disk, DiskReport& out) {
+  if (!read_dfs_side(disk, 0, out)) {
+    return false;
+  }
+  if (disk.sides() > 1) {
+    read_dfs_side(disk, 1, out);
+  }
+  return true;
+}
+
+// ADFS (the old map, S, M and L): the free space map in logical sectors 0 and 1, the root directory in
+// 2-6 ("Hugo" after its first byte), 47 entries of 26 bytes from byte 5: the name (10, the attributes
+// in its top bits), load, exec and length (4 each), the start sector (3).
+bool read_adfs(const FluxDisk& disk, DiskReport& out) {
+  const auto t0 = disk.track(0, 0);
+  if (!t0) {
+    return false;
+  }
+  WeakBitRng rng(0);
+  const auto sectors = mfm_format::decode_sectors(*t0, rng);
+  std::vector<std::uint8_t> dir;
+  for (int r = 2; r <= 6; ++r) {
+    const auto* s = find(sectors, r);
+    if (s == nullptr || s->data.size() < 256) {
+      return false;
+    }
+    dir.insert(dir.end(), s->data.begin(), s->data.end());
+  }
+  if (dir[1] != 'H' || dir[2] != 'u' || dir[3] != 'g' || dir[4] != 'o') {
+    return false;
+  }
+  out.filesystem = "Acorn ADFS";
+  for (int e = 0; e < 47; ++e) {
+    const std::uint8_t* x = dir.data() + 5 + e * 26;
+    if (x[0] == 0) {
+      break;
+    }
+    CatalogueEntry entry;
+    for (int i = 0; i < 10; ++i) {
+      const char c = static_cast<char>(x[i] & 0x7F);
+      if (c == 0 || c == 0x0D) {
+        break;
+      }
+      entry.name.push_back(c);
+    }
+    const bool directory = (x[3] & 0x80) != 0;
+    entry.read_only = (x[2] & 0x80) == 0 && (x[1] & 0x80) != 0;
+    entry.length = x[18] | (x[19] << 8) | (x[20] << 16) | (x[21] << 24);
+    entry.size = (entry.length + 255) / 256 * 256;
+    entry.kind = directory ? "directory" : "";
+    if (!directory) {
+      entry.address = x[10] | (x[11] << 8) | (x[12] << 16) | (x[13] << 24);
+    }
+    out.files.push_back(std::move(entry));
+  }
   return true;
 }
 
@@ -401,8 +548,8 @@ DiskReport analyse_disk(const FluxDisk& disk) {
         // read twice with different weak-bit draws: a sector that comes back different is weak
         WeakBitRng a(1);
         WeakBitRng b(2);
-        const auto one = mfm_format::decode_sectors(*tr, a);
-        const auto two = mfm_format::decode_sectors(*tr, b);
+        const auto one = any_density(*tr, a);
+        const auto two = any_density(*tr, b);
         for (std::size_t i = 0; i < one.size(); ++i) {
           const auto& s = one[i];
           SectorReport r{s.c, s.h, s.r, s.n, static_cast<int>(s.data.size()), s.deleted, s.id_crc_ok,
@@ -441,7 +588,7 @@ DiskReport analyse_disk(const FluxDisk& disk) {
     }
   }
   out.protection = detect_disk_protection(disk);
-  if (!read_trdos(disk, out) && !read_mgt(disk, out)) {
+  if (!read_trdos(disk, out) && !read_mgt(disk, out) && !read_dfs(disk, out) && !read_adfs(disk, out)) {
     for (const auto* f : {&kPlus3, &kCpcData, &kCpcSystem}) {
       DiskReport attempt;
       if (read_cpm(disk, *f, attempt)) {

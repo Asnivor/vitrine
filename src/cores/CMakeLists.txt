@@ -83,10 +83,22 @@ add_library(vitrine_amstradcpc STATIC
 target_link_libraries(vitrine_amstradcpc PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_amstradcpc)
 
+add_library(vitrine_bbcmicro STATIC
+  bbcmicro/bbc_micro.cpp
+  bbcmicro/bbc_micro.h
+  bbcmicro/keyboard.cpp
+  bbcmicro/keyboard.h
+  bbcmicro/machine.cpp
+  bbcmicro/machine.h
+  bbcmicro/video_ula.cpp
+  bbcmicro/video_ula.h)
+target_link_libraries(vitrine_bbcmicro PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_bbcmicro)
+
 # All compiled-in cores, behind one registry.
 add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro)
 vitrine_target_defaults(vitrine_cores)

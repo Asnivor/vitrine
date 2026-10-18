@@ -699,7 +699,30 @@ void Crtc6845<L>::update_display_enable() {
   if (s_.r6_conflict && s_.disptmg) {
     s_.border_on_second_byte = true;
   }
-  s_.cudisp = false;
+  update_cursor();
+}
+
+// The cursor (CUDISP): the video pointer on R14:R15 and the raster within R10-R11, in the display, blinking
+// as R10 bits 5-6 say (on; off; a 16-field or a 32-field cycle). R8 bits 6-7 delay it by 0-2 characters,
+// or (3) turn it off, on the parts with the skew functions. The CPC leaves the pin unconnected; the BBC
+// Micro's Video ULA draws it.
+template <class L>
+void Crtc6845<L>::update_cursor() {
+  const int start = regs_[R10] & 0x1F;
+  const int end = regs_[R11] & 0x1F;
+  const int ra = raster_address();
+  bool blink_on = true;
+  switch ((regs_[R10] >> 5) & 3) {
+  case 1: blink_on = false; break;
+  case 2: blink_on = (s_.fields & 0x08) != 0; break;
+  case 3: blink_on = (s_.fields & 0x10) != 0; break;
+  default: break;
+  }
+  const int address = ((regs_[R14] & 0x3F) << 8) | regs_[R15];
+  const bool now = blink_on && s_.display_unskewed && s_.latch_vdisp && s_.ma == address && ra >= start && ra <= end;
+  s_.cursor_history = ((s_.cursor_history << 1) | (now ? 1 : 0)) & 7;
+  const int skew = t_.has_skew_functions ? (regs_[R8] >> 6) & 3 : 0;
+  s_.cudisp = skew != 3 && ((s_.cursor_history >> skew) & 1) != 0;
 }
 
 template <class L>
@@ -1495,6 +1518,8 @@ void Crtc6845<L>::sync_fields(emu::StateArchive& ar, State& s) {
   ar.sync("parity_frame_odd_before", s.parity_frame_odd_before);
   ar.sync("display_unskewed", s.display_unskewed);
   ar.sync("display_history", s.display_history);
+  ar.sync("cursor_history", s.cursor_history);
+  ar.sync("fields", s.fields);
   ar.sync("r1_met_this_line", s.r1_met_this_line);
   ar.sync("vsync_latched", s.vsync_latched);
   ar.sync("lines_since_vsync", s.lines_since_vsync);

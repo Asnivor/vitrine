@@ -10,6 +10,7 @@ namespace vitrine::devices {
 const FloppyDriveProfile FloppyDriveProfile::kGeneric{};
 const FloppyDriveProfile FloppyDriveProfile::kEme150{40, 1, 300, 1000, 12, 15};
 const FloppyDriveProfile FloppyDriveProfile::kFloppy35{80, 2, 300, 400, 3, 15};
+const FloppyDriveProfile FloppyDriveProfile::kFloppy525{80, 2, 300, 500, 6, 15};
 
 int FloppyDrive::cycles_per_revolution() {
   if (cycles_per_rev_ == 0) {

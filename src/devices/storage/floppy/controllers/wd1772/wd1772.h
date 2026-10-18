@@ -13,8 +13,10 @@
 
 namespace vitrine::devices {
 
-// The Western Digital WD1772 (and VLSI's VL1772) of the MGT +D and DISCiPLE: written from the
-// datasheet (WD177X-00, in Jean Louis-Guerin's corrected edition of 2015), not from another emulator.
+// The Western Digital WD1772 (and VLSI's VL1772) of the MGT +D and DISCiPLE, and the WD1770 of the BBC
+// Micro B+, Master and the Acorn, Opus and Watford disc interfaces (set_1770: its slower step rates):
+// written from the datasheet (WD177X-00, in Jean Louis-Guerin's corrected edition of 2015), not from
+// another emulator.
 //
 // It runs as the chip does, against the turning disk: the head's place on the track comes from the
 // drive's rotation, address marks are found in the track's cells (an ID after exactly three A1
@@ -38,9 +40,13 @@ namespace vitrine::devices {
 // - Type IV: force interrupt, at once (i3), at every index pulse (i2), or none (D0).
 // - A write to a protected disk ends at once with Write Protect.
 //
-// Not modelled: FM (single density: no marks are found, so commands end in Record Not Found), write
-// precompensation (it changes nothing a program can see), and the 16-32 us before a register written
-// can be read back. The drive is chosen, and its side, by the interface around the chip.
+// - FM (single density, DDEN high: the interface's select): bytes every 64 us, the marks &FE, &FB and
+//   &F8 with the clock &C7 and &FC with &D7, six bytes of &00 before them, the CRC from the mark byte;
+//   write track takes F7 for the CRC and F8-FE as marks (the CRC preset at each).
+//
+// Not modelled: write precompensation (it changes nothing a program can see), and the 16-32 us before
+// a register written can be read back. The drive is chosen, and its side, by the interface around the
+// chip.
 class Wd1772 {
 public:
   Wd1772() = default;
@@ -51,6 +57,8 @@ public:
   WeakBitRng weak_rng{0};
 
   void configure_timing(std::int64_t cpu_clock_hz);
+  // The WD1770's step rates (6, 12, 20, 30 ms) rather than the 1772's (6, 12, 2, 3).
+  void set_1770(bool on) { is_1770_ = on; }
   void select(int drive, int side, bool double_density = true);
   [[nodiscard]] int selected_drive() const { return drive_; }
   [[nodiscard]] int selected_side() const { return side_; }
@@ -107,7 +115,16 @@ private:
   [[nodiscard]] int current_cell() const;
   [[nodiscard]] std::int64_t cycles_to_cell(int cell) const;
   [[nodiscard]] std::int64_t cycles_to_index() const;
-  [[nodiscard]] std::int64_t byte_cycles() const { return cpu_hz_ * 32 / 1'000'000; }
+  [[nodiscard]] std::int64_t byte_cycles() const { return cpu_hz_ * (dden_ ? 32 : 64) / 1'000'000; }
+  // cells a byte takes: 16 in MFM, 32 in FM
+  [[nodiscard]] int cpb() const { return dden_ ? 16 : 32; }
+  // a field's bytes off the track from `cell`, as the density reads them
+  [[nodiscard]] std::vector<std::uint8_t> read_field(int cell, int count);
+  // the CRC of a field from its mark: after the three A1 syncs in MFM, from the mark in FM
+  [[nodiscard]] std::uint16_t field_crc(std::uint8_t mark, const std::uint8_t* bytes, std::size_t count) const;
+  // where the data starts in a write's buffer: after 12 zeroes, three syncs and the mark (MFM), or six
+  // zeroes and the mark (FM)
+  [[nodiscard]] int data_offset() const { return dden_ ? 16 : 7; }
   [[nodiscard]] std::int64_t ms(int milliseconds) const { return cpu_hz_ * milliseconds / 1000; }
 
   void scan_marks();
@@ -142,6 +159,7 @@ private:
   void end_write_track();
 
   std::int64_t cpu_hz_ = 3'546'900;
+  bool is_1770_ = false;
 
   // registers
   std::uint8_t status_ = 0;   // the error/flag bits of the last command (S1-S6 as the command left them)

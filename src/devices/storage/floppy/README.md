@@ -6,13 +6,16 @@ Floppy disks as the drive head sees them, the drives, and the controllers of the
 | Folder | What | Origin |
 |---|---|---|
 | `media/` | `FluxDisk` (tracks of MFM cells, written tracks kept apart for savestates), `MfmTrack`, the MFM writer/reader, CRC-16, the weak-bit RNG; `mfm_format`: the IBM System-34 track layout, building tracks and decoding their sectors | ported from the author's C# |
-| `drives/` | `FloppyDrive` and profiles: EME-150/156 (the 3" drives), a 3.5" drive | ported from the author's C# |
+| `media/fm_format.*` | FM (single density) on the same 2 µs cells: each bit a clock cell and a data cell, the marks' missing clocks (&C7), building and decoding tracks (the BBC's DFS discs) | new |
+| `drives/` | `FloppyDrive` and profiles: EME-150/156 (the 3" drives), a 3.5" drive, a 5.25" drive (the BBC's) | ported from the author's C# |
 | `controllers/upd765/` | the uPD765A | ported from the author's C# |
 | `controllers/wd1793/` | the WD1793 | ported from the author's C# |
+| `controllers/i8271/` | the Intel 8271 (the BBC Model B's), from its decapped microcode | beebjit (Chris Evans), GPL-3.0: its README |
 | `formats/dsk/` | `.dsk` and extended `.dsk`, with Speedlock's weak sector recreated from a plain dump | ported from the author's C# |
 | `formats/sector_formats.cpp` | raw sector images, TR-DOS `.trd` and `.scl`, `.udi`, `.fdi`, and `load_disk_image` (identifies every format below by content) | ported from the author's C# |
 | `formats/td0/` | Teledisk `.td0`, plain or with its "advanced" LZHUF compression (MFM tracks; FM is refused) | new: the layout from Dunfield's notes as SAMdisk reads it (MIT), LZHUF from Okumura and Yoshizaki's algorithm |
 | `formats/sam/` | SAM Coupé images: SAD, SDF and SBT (a bootable file on an MGT disk) | new: the layouts as SimCoupe and SAMdisk read them |
+| `formats/acorn/` | the BBC Micro's headerless images, known by name: DFS `.ssd`/`.dsd` (FM, 10 x 256) and ADFS `.adf`/`.adl`/`.ads`/`.adm` (MFM, 16 x 256); FSD sector dumps of protected discs (`.fsd`) | new; FSD from beebjit's `disc_fsd.c` (GPL-3.0) |
 | `formats/ipf/` | SPS IPF: the CAPS records rolled into MFM cells, Fuzzy elements as weak cells | ported from the author's C# |
 | `formats/ct_raw/` | SPS CT Raw: revolution 0 as the track, weak cells inferred where the other revolutions disagree (compared between sync marks) | ported from the author's C# |
 | `formats/hfe/` | HxC HFE v1/v2 (v3 is refused with a message) | ported from the author's C# |
@@ -21,9 +24,10 @@ Floppy disks as the drive head sees them, the drives, and the controllers of the
 | `formats/hxc_stream/` | HxC/Pauline stream files (`trackNN.S.hxcstream`), with their LZ4 blocks | ported from the author's C# |
 | `formats/flux/` | the shared software data separator (flux intervals to MFM cells), best-revolution choice, and flux stream sets: a disk's per-track stream files packed into one image | ported from the author's C# |
 | `filesystems/plus3dos/` | writing a standard +3 disk (40 x 9 x 512, ids 1-9, one reserved track, 1K blocks) with +3DOS-headed files, as EDSK: for the tape-to-disk tool | new |
-| `analysis/` | `detect_disk_protection` (Speedlock, Alkatraz, Paul Owens, Hexagon, Opera Soft, DiscSys and twenty more, for reporting) and `analyse_disk`: each track's sectors (deleted, CRC errors, weak), the usual layout, the +3 boot sector, and the +3DOS or TR-DOS catalogue with +3DOS headers. Read-only; the disk information panel and `vitrine-cli disk-info` | ported from the author's C# (the detector); new (the rest) |
+| `analysis/` | `detect_disk_protection` (Speedlock, Alkatraz, Paul Owens, Hexagon, Opera Soft, DiscSys and twenty more, for reporting) and `analyse_disk`: each track's sectors (deleted, CRC errors, weak), the usual layout, the +3 boot sector, and the +3DOS, TR-DOS, MGT, Acorn DFS (as `*INFO` shows its files) or ADFS catalogue. Read-only; the disk information panel and `vitrine-cli disk-info` | ported from the author's C# (the detector); new (the rest) |
 
-All of it is the author's own work, ported from their C# floppy subsystem: GPL-3.0-or-later.
+The ported parts are the author's own work, from their C# floppy subsystem; the new parts are Vitrine's;
+all GPL-3.0-or-later. The 8271 is beebjit's (GPL-3.0, credited in THIRD-PARTY-NOTICES).
 
 **Which machine.** The converters don't care which machine a disk was made for: a CPC-only image
 loads and decodes here too. Whether it boots is the core's business.

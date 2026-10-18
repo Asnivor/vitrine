@@ -71,6 +71,8 @@ public:
   [[nodiscard]] int c4() const { return vcc(); }
   [[nodiscard]] int c9() const { return vlc(); }
   [[nodiscard]] int vma() const { return s_.ma; }
+  // The raster address presented with the video pointer (C9, or C9 and the field in interlace video mode).
+  [[nodiscard]] int ra() const { return s_.ra; }
   [[nodiscard]] std::uint8_t reg(int r) const { return regs_[static_cast<std::size_t>(r & 31)]; }
 
   // Characters between the address the CRTC is on as a pixel is drawn and the address its light pen
@@ -169,6 +171,9 @@ private:
     bool last_line_enlarged = false, mid_vsync_owed = false, parity_frame_odd_before = false;
     bool display_unskewed = false;
     int display_history = 0;
+    // the cursor: its last three characters (for R8's cursor skew) and the fields counted for its blink
+    int cursor_history = 0;
+    int fields = 0;
     bool r1_met_this_line = false;
     bool vsync_latched = false;
     int lines_since_vsync = 1000;
@@ -355,6 +360,7 @@ private:
     if (v != s_.vsync) {
       s_.vsync = v;
       if (v) {
+        s_.fields = (s_.fields + 1) & 0x1F;
         l_.crtc_vsync_on();
       } else {
         l_.crtc_vsync_off();
@@ -396,6 +402,7 @@ private:
   }
   void update_display_enable();
   [[nodiscard]] int skew_of(int r8);
+  void update_cursor();
   void apply_skew();
   void meet_r1_in_current_character();
   void latch_video_pointer();

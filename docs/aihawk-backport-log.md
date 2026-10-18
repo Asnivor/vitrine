@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-10-18 08:55 +0100**
+**Last updated: 2026-10-18 09:57 +0100**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -14,6 +14,39 @@ hash filled in, a correction) keeps its own timestamp and gets an "Amended <time
 also look for amendments newer than your mark.
 
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
+
+---
+
+## 2026-10-18 09:57 +0100: CPCHawk: the monitor's frame blend isn't in the savestate
+
+**Where:** `src/BizHawk.Emulation.Cores/Computers/AmstradCPC/Hardware/Screen.cs`.
+- With `BlendFrames` on, each frame's picture is mixed with the last.
+- The last picture is kept in `_previousFrame`, and `_blendReady` says whether it is valid.
+- Neither is in `SyncState`.
+
+**The fault:** after a savestate load, the first frame is blended with whatever picture the screen
+last made before the load, not the one before the saved frame.
+- A movie or rewind replay therefore gives a different first picture from the original run. Every
+  frame after it is right again.
+- Vitrine's determinism check (save at N/2, run to N, reload, replay, compare every frame's video
+  hash) failed at frame N/2 on the CPC because of it. The audio and the machine state were
+  identical.
+
+**What Vitrine did** (`src/devices/video/crt_monitor/crt_monitor.cpp`, `sync_state`):
+- the visible picture on the tube goes into the state (RGB, the picture area only; it compresses
+  well), with `blend_ready`;
+- on load it is put back both as the tube's picture and as the blend's previous frame.
+
+For AIHawk: sync `_blendReady`, and sync `_previousFrame` (the size of `_outputBuffer`, created on load
+if null).
+
+**Evidence:**
+- `vitrine-cli verify-determinism --core amstradcpc --frames 200`: FAIL at frame 100 (video only)
+  before, PASS after.
+- The BBC core, whose interlaced fields also leave the other field's rows on the tube, fails and
+  passes the same way.
+
+**Vitrine commit:** (to come)
 
 ---
 

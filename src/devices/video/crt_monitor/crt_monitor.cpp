@@ -7,7 +7,6 @@
 #include "devices/video/crt_monitor/crt_monitor.h"
 
 #include <algorithm>
-#include <cstdlib>
 
 namespace vitrine::devices {
 
@@ -21,6 +20,31 @@ CrtMonitor::Profile CrtMonitor::Profile::ctm644(bool visible) {
     p.trim_right += 33;
     p.trim_bottom += 17;
   }
+  return p;
+}
+
+CrtMonitor::Profile CrtMonitor::Profile::cub() {
+  Profile p;
+  // the field oscillator free-runs at the bottom of its pull-in range (45 Hz: 347 lines) and takes a
+  // sync up to 65 Hz
+  p.v_free_run_extra_lines = 35;
+  p.v_pull_in_centihz = 2000;
+  // the TDA1180's 7 us gate, its long time constant locked and its short one hunting
+  p.coincidence_gate_pixels = 56;
+  p.h_fine_pixels = 56;
+  p.h_loop_divisor = 16;
+  p.h_slew_pixels = 8;
+  p.h_capture_divisor = 2;
+  p.h_inhibit_in_vsync = true;
+  p.interlace_rows = true;
+  // other pulses in a line are gated out: no pull
+  p.step_late = p.step_early = p.lean_late = p.lean_early = {0, 0, 0, 0};
+  // the picture: the 11.8 us flyback and the tube's overscan trimmed (the BBC's standard modes centred)
+  p.h_pulse_centre = 32;
+  p.trim_left = 106;
+  p.trim_right = 102;
+  p.trim_top = 40;
+  p.trim_bottom = 25;
   return p;
 }
 
@@ -85,6 +109,10 @@ void CrtMonitor::video_clock_slow(std::uint32_t colour, bool c_hsync, bool c_vsy
 
   // ---- horizontal: a phase-locked loop nudged toward each sync pulse it accepts (ACCC 14.4) ----
   h_phase_ += 256;
+  const bool beam_hsync = c_hsync;
+  if (p_.h_inhibit_in_vsync && c_vsync) {
+    c_hsync = false;  // the field sync inhibits the line phase detector
+  }
   if (c_hsync) {
     ++h_pulse_length_;
   }
@@ -134,6 +162,7 @@ void CrtMonitor::video_clock_slow(std::uint32_t colour, bool c_hsync, bool c_vsy
     h_phase_ -= line_period * 256;
     ++h_lines_unlocked_;
     line_weighed_ = false;
+    ++field_lines_;
   }
 
   const int beam = (h_phase_ + pull_fast_ + pull_slow_) >> 8;
@@ -160,18 +189,37 @@ void CrtMonitor::video_clock_slow(std::uint32_t colour, bool c_hsync, bool c_vsy
     ++vsync_held_;
     gun_pos_v_ = 0;
     time_pos_v_ = 0;
+    field_start_ = true;
   } else {
+    const int held = vsync_held_;
     vsync_held_ = 0;
     if (time_pos_v_ >= v_free_run_pixels_) {
       gun_pos_v_ = 0;
       time_pos_v_ = 0;
+      field_start_ = true;
+    } else if (p_.interlace_rows) {
+      if (field_start_) {
+        // The field timebase triggers on the pulse's leading edge, but the rows are counted from its end.
+        // The two fields of an interlaced signal begin half a line apart, and a 6845's mid-line pulse still
+        // ends at a line start (it is counted in whole lines), so it is half a line shorter: a pulse of
+        // whole lines is the lower field, one of about half a line over is a row higher. (Deciding from the
+        // line phase at the end saw both fields alike, and drew each field's rows doubled over the other.)
+        field_start_ = false;
+        const int over = held % total;
+        const int offset = over >= total / 4 && over < total * 3 / 4 ? 0 : 1;
+        interlaced_ = offset != field_offset_;
+        field_offset_ = offset;
+        field_lines_ = 0;
+        double_rows_ = !interlaced_;
+      }
+      gun_pos_v_ = std::min(field_lines_ * 2 + field_offset_, p_.buffer_lines - 2);
     } else {
       gun_pos_v_ = std::min(time_pos_v_ / total * 2, p_.buffer_lines - 2);  // two rows a scanline
     }
   }
 
   // ---- the beam's colour: blanked through the syncs, else what it was given ----
-  if (c_hsync || c_vsync) {
+  if (beam_hsync || c_vsync) {
     colour = kBlanked;
   } else if (tube_ == Tube::Green) {
     colour = to_luminance(colour);
@@ -215,7 +263,7 @@ void CrtMonitor::video_clock_slow(std::uint32_t colour, bool c_hsync, bool c_vsy
   const auto cur = static_cast<std::size_t>(gun_pos_v_) * static_cast<std::size_t>(p_.buffer_width) + static_cast<std::size_t>(gun_pos_h_);
   frame_buffer_[cur] = colour;
   const auto next = cur + static_cast<std::size_t>(p_.buffer_width);
-  if (next < frame_buffer_.size()) {
+  if (double_rows_ && next < frame_buffer_.size()) {
     frame_buffer_[next] = colour;
   }
 }
@@ -226,7 +274,7 @@ void CrtMonitor::video_clock_slow(std::uint32_t colour, bool c_hsync, bool c_vsy
 // the beam moves down to the next scanline. One short of the first of those: that pixel goes slowly.
 int CrtMonitor::quiet_run() const {
   if (prev_hsync_ || vsync_held_ != 0 || raw_vsync_held_ != 0 || h_pulse_length_ != 0 || tube_ == Tube::Green ||
-      light_gun_v_ >= 0) {
+      light_gun_v_ >= 0 || field_start_) {
     return 0;
   }
   const int total = total_pixels();
@@ -254,6 +302,24 @@ void CrtMonitor::weigh_line() {
     if (main < 0 || std::abs(pulse_error_[static_cast<std::size_t>(i)]) < std::abs(pulse_error_[static_cast<std::size_t>(main)])) {
       main = i;
     }
+  }
+  if (p_.coincidence_gate_pixels > 0) {
+    // the TDA1180: a pulse inside the gate was taken as it ended (the long time constant); out of
+    // coincidence the short one swings the oscillator toward the nearest pulse; nothing else pulls
+    if (main >= 0) {
+      const int error = pulse_error_[static_cast<std::size_t>(main)];
+      if (std::abs(error) > p_.coincidence_gate_pixels * 256) {
+        h_phase_ -= error / p_.h_capture_divisor;
+      }
+      h_lines_unlocked_ = 0;
+      h_pulse_rejected_ = false;
+    }
+    prev_fine_valid_ = main_fine_ >= 0;
+    prev_fine_error_ = prev_fine_valid_ ? pulse_error_[static_cast<std::size_t>(main_fine_)] : 0;
+    pulse_count_ = 0;
+    main_fine_ = -1;
+    main_correction_ = 0;
+    return;
   }
   const int total = total_pixels();
   int pull_fast = 0, pull_slow = 0;
@@ -407,6 +473,9 @@ void CrtMonitor::reset() {
   // switched on ready for the first VSYNC, not slipping into lock for a dozen frames
   time_pos_v_ = v_earliest_pixels_;
   vsync_held_ = since_vsync_ = raw_vsync_held_ = 0;
+  field_lines_ = field_offset_ = 0;
+  field_start_ = interlaced_ = false;
+  double_rows_ = true;
   quiet_ = 0;
   rolled = false;
   std::fill(frame_buffer_.begin(), frame_buffer_.end(), 0u);
@@ -440,6 +509,42 @@ void CrtMonitor::sync_state(emu::StateArchive& ar) {
     ar.sync("raw_vsync_held", raw_vsync_held_);
     ar.sync("prev_hsync", prev_hsync_);
     ar.sync("rolled", rolled);
+    // The picture on the tube (its visible area): the last frame, which the next is blended with, and,
+    // for an interlaced signal, the other field's rows that the next pictures still show
+    std::vector<std::uint8_t> rows;
+    const int w = h_displayable(), h = v_displayable();
+    if (!ar.is_reading()) {
+      rows.resize(static_cast<std::size_t>(w) * static_cast<std::size_t>(h) * 3);
+      auto* out = rows.data();
+      for (int y = 0; y < h; ++y) {
+        const auto* src = frame_buffer_.data() + static_cast<std::size_t>(y + p_.trim_top) * p_.buffer_width + p_.trim_left;
+        for (int x = 0; x < w; ++x) {
+          *out++ = static_cast<std::uint8_t>(src[x] >> 16);
+          *out++ = static_cast<std::uint8_t>(src[x] >> 8);
+          *out++ = static_cast<std::uint8_t>(src[x]);
+        }
+      }
+    }
+    ar.sync_vector("picture", rows);
+    ar.sync("blend_ready", blend_ready_);
+    if (ar.is_reading() && rows.size() == static_cast<std::size_t>(w) * static_cast<std::size_t>(h) * 3) {
+      const auto* in = rows.data();
+      previous_.resize(output_.size());
+      for (int y = 0; y < h; ++y) {
+        auto* dst = frame_buffer_.data() + static_cast<std::size_t>(y + p_.trim_top) * p_.buffer_width + p_.trim_left;
+        for (int x = 0; x < w; ++x, in += 3) {
+          dst[x] = 0xFF000000u | (static_cast<std::uint32_t>(in[0]) << 16) | (static_cast<std::uint32_t>(in[1]) << 8) | in[2];
+          previous_[static_cast<std::size_t>(y) * w + x] = dst[x];
+        }
+      }
+    }
+    if (p_.interlace_rows) {
+      ar.sync("field_lines", field_lines_);
+      ar.sync("field_offset", field_offset_);
+      ar.sync("field_start", field_start_);
+      ar.sync("interlaced", interlaced_);
+      ar.sync("double_rows", double_rows_);
+    }
   });
   quiet_ = 0;  // worked out again by the next pixel
 }

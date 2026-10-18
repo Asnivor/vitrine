@@ -86,7 +86,8 @@ struct KeySize {
 };
 constexpr KeySize kKeySizes[] = {{"", 40.0f, 4.0f}, {"zx-48k", 50.0f, 12.0f}, {"zx-plus", 52.0f, 4.0f},
                                  {"zx-plus2", 46.0f, 4.0f}, {"zx-plus3", 46.0f, 4.0f}, {"sam", 44.0f, 4.0f},
-                                 {"cpc", 44.0f, 4.0f}, {"cpc464", 44.0f, 4.0f}, {"cpc664", 44.0f, 4.0f}};
+                                 {"cpc", 44.0f, 4.0f}, {"cpc464", 44.0f, 4.0f}, {"cpc664", 44.0f, 4.0f},
+                                 {"bbc", 44.0f, 4.0f}, {"master", 44.0f, 4.0f}, {"compact", 44.0f, 4.0f}};
 
 KeySize key_size(std::string_view shape) {
   for (const auto& k : kKeySizes) {

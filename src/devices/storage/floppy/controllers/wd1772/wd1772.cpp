@@ -4,6 +4,7 @@
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 
 #include "devices/storage/floppy/media/flux_disk.h"
+#include "devices/storage/floppy/media/fm_format.h"
 
 #include <algorithm>
 #include <limits>
@@ -21,8 +22,9 @@ constexpr std::uint8_t S_BUSY = 0x01, S_DRQ_IP = 0x02, S_LOST_T0 = 0x04, S_CRC =
 // The CRC after three A1 syncs from the preset &FFFF (the chip presets it on each sync).
 constexpr std::uint16_t kCrcAfterSyncs = 0xCDB4;
 
-// The 1772's stepping rates (r1 r0), in ms.
+// The stepping rates (r1 r0), in ms: the 1772's and the 1770's.
 constexpr int kStepMs[4] = {6, 12, 2, 3};
+constexpr int kStepMs1770[4] = {6, 12, 20, 30};
 
 std::uint16_t crc_of(std::uint8_t mark, const std::uint8_t* bytes, std::size_t count) {
   std::uint16_t crc = crc16::update(kCrcAfterSyncs, mark);
@@ -134,11 +136,27 @@ void Wd1772::scan_marks() {
   marks_.clear();
   marks_valid_ = true;
   const auto t = track();
-  if (!t || !dden_) {
-    return;  // nothing recorded, or FM, which isn't modelled: no marks
+  if (!t) {
+    return;  // nothing recorded: no marks
   }
   // a copy of the weak-bit source: finding the marks must leave the machine's state as it was
   WeakBitRng scan_rng = weak_rng;
+  if (!dden_) {
+    // FM: a mark is a byte with its clock bits missing; it counts as an MFM mark after its syncs
+    FmTrackReader fm(*t, scan_rng);
+    int pos = 0;
+    int last = -1;
+    for (int guard = 0; guard < 1024; ++guard) {
+      std::uint8_t mark = 0, clock = 0;
+      int start = 0;
+      if (!fm.find_address_mark(pos, mark, clock, start) || start <= last) {
+        break;
+      }
+      marks_.push_back({start, pos, 3, mark});
+      last = start;
+    }
+    return;
+  }
   MfmTrackReader reader(*t, scan_rng);
   int pos = 0;
   int last = -1;
@@ -188,7 +206,7 @@ void Wd1772::wait_for_next_id() {
     return;
   }
   const auto& m = marks_[static_cast<std::size_t>(pending_id_)];
-  wait_ = cycles_to_cell(phase_ == Phase::ReadAddress ? m.body_cell + 16 : m.body_cell + 6 * 16);
+  wait_ = cycles_to_cell(phase_ == Phase::ReadAddress ? m.body_cell + cpb() : m.body_cell + 6 * cpb());
 }
 
 // ---- lines ----
@@ -356,14 +374,10 @@ void Wd1772::event() {
     if (buffer_.empty()) {
       // the ID has come round: its six bytes, read as they pass
       const auto& m = marks_[static_cast<std::size_t>(pending_id_)];
-      if (auto t = track()) {
-        MfmTrackReader reader(*t, weak_rng);
-        int pos = m.body_cell;
-        buffer_ = reader.read_bytes(pos, 6);
-      }
+      buffer_ = read_field(m.body_cell, 6);
       field_cell_ = m.body_cell;
       buffer_pos_ = 0;
-      crc_ = crc_of(m.mark, buffer_.data(), 4);
+      crc_ = field_crc(m.mark, buffer_.data(), 4);
     }
     if (drq_) {
       status_ |= S_LOST_T0;
@@ -371,7 +385,7 @@ void Wd1772::event() {
     data_ = buffer_[static_cast<std::size_t>(buffer_pos_++)];
     set_drq(true);
     if (buffer_pos_ < 6) {
-      wait_ = cycles_to_cell(field_cell_ + (buffer_pos_ + 1) * 16);
+      wait_ = cycles_to_cell(field_cell_ + (buffer_pos_ + 1) * cpb());
     } else {
       sector_ = buffer_[0];  // the ID's track, for the program to compare
       const auto read_crc = static_cast<std::uint16_t>((buffer_[4] << 8) | buffer_[5]);
@@ -388,7 +402,7 @@ void Wd1772::event() {
       }
       data_ = buffer_[static_cast<std::size_t>(buffer_pos_++)];
       set_drq(true);
-      wait_ = cycles_to_cell(field_cell_ + (buffer_pos_ < size ? buffer_pos_ + 1 : size + 2) * 16);
+      wait_ = cycles_to_cell(field_cell_ + (buffer_pos_ < size ? buffer_pos_ + 1 : size + 2) * cpb());
       break;
     }
     // the CRC has passed the head
@@ -621,7 +635,7 @@ void Wd1772::begin_type1() {
     d->step(step_in_);
   }
   phase_ = Phase::Step;
-  wait_ = ms(kStepMs[command_ & 3]);
+  wait_ = ms((is_1770_ ? kStepMs1770 : kStepMs)[command_ & 3]);
 }
 
 // Restore and seek: one step toward the target, or the end.
@@ -650,7 +664,7 @@ void Wd1772::step_once() {
   }
   ++steps_;
   phase_ = Phase::Step;
-  wait_ = ms(kStepMs[command_ & 3]);
+  wait_ = ms((is_1770_ ? kStepMs1770 : kStepMs)[command_ & 3]);
 }
 
 void Wd1772::begin_verify() {
@@ -663,17 +677,12 @@ void Wd1772::begin_verify() {
 // An ID field's CRC has just passed the head (Verify, Search).
 void Wd1772::id_passed() {
   const auto& m = marks_[static_cast<std::size_t>(pending_id_)];
-  std::vector<std::uint8_t> id;
-  if (auto t = track()) {
-    MfmTrackReader reader(*t, weak_rng);
-    int pos = m.body_cell;
-    id = reader.read_bytes(pos, 6);
-  }
+  const std::vector<std::uint8_t> id = read_field(m.body_cell, 6);
   if (id.size() < 6) {
     wait_for_next_id();
     return;
   }
-  const bool crc_ok = crc_of(m.mark, id.data(), 4) == static_cast<std::uint16_t>((id[4] << 8) | id[5]);
+  const bool crc_ok = field_crc(m.mark, id.data(), 4) == static_cast<std::uint16_t>((id[4] << 8) | id[5]);
   if (phase_ == Phase::Verify) {
     if (id[0] == track_) {
       if (crc_ok) {
@@ -697,12 +706,12 @@ void Wd1772::id_passed() {
     return;
   }
   status_ = static_cast<std::uint8_t>(status_ & ~S_CRC);
-  const int id_end = m.body_cell + 6 * 16;
+  const int id_end = m.body_cell + 6 * cpb();
   if ((command_ & 0x20) != 0) {
     // write: DRQ now, and 22 bytes for the program to give the first one
     set_drq(true);
     phase_ = Phase::WriteGap;
-    field_cell_ = id_end + 22 * 16;
+    field_cell_ = id_end + (dden_ ? 22 : 11) * cpb();
     buffer_.assign(static_cast<std::size_t>(128 << (id[3] & 3)), 0);
     wait_ = cycles_to_cell(field_cell_);
     return;
@@ -720,7 +729,7 @@ void Wd1772::id_passed() {
     if (distance < 0) {
       distance += n;
     }
-    if (distance <= 43 * 16 && (found < 0 || distance < best)) {
+    if (distance <= (dden_ ? 43 : 30) * cpb() && (found < 0 || distance < best)) {
       found = static_cast<int>(i);
       best = distance;
     }
@@ -731,17 +740,13 @@ void Wd1772::id_passed() {
   }
   const auto size = 128 << (id[3] & 3);
   const auto& dm = marks_[static_cast<std::size_t>(found)];
-  if (auto t = track()) {
-    MfmTrackReader reader(*t, weak_rng);
-    int pos = dm.body_cell;
-    buffer_ = reader.read_bytes(pos, size + 2);
-  }
+  buffer_ = read_field(dm.body_cell, size + 2);
   deleted_ = dm.mark <= 0xF9;
-  crc_ = crc_of(dm.mark, buffer_.data(), static_cast<std::size_t>(size));
+  crc_ = field_crc(dm.mark, buffer_.data(), static_cast<std::size_t>(size));
   field_cell_ = dm.body_cell;
   buffer_pos_ = 0;
   phase_ = Phase::ReadData;
-  wait_ = cycles_to_cell(field_cell_ + 16);
+  wait_ = cycles_to_cell(field_cell_ + cpb());
 }
 
 // ---- Type II ----
@@ -757,44 +762,47 @@ void Wd1772::begin_type2_search() {
 // time, each taken from the data register as the one before it starts.
 void Wd1772::start_write_data() {
   const auto size = buffer_.size();
-  std::vector<std::uint8_t> field(12, 0x00);
-  field.insert(field.end(), {0xA1, 0xA1, 0xA1});
+  std::vector<std::uint8_t> field(dden_ ? 12 : 6, 0x00);
+  if (dden_) {
+    field.insert(field.end(), {0xA1, 0xA1, 0xA1});
+  }
   field.push_back((command_ & 0x01) != 0 ? 0xF8 : 0xFB);  // a0: a deleted data mark
   field.resize(field.size() + size, 0x00);
-  field[16] = data_;
+  field[static_cast<std::size_t>(data_offset())] = data_;
   buffer_ = std::move(field);
   buffer_pos_ = 1;  // the next data byte to take
   phase_ = Phase::WriteData;
   if (size > 1) {
     set_drq(true);
   }
-  wait_ = cycles_to_cell(field_cell_ + (16 + buffer_pos_) * 16);
+  wait_ = cycles_to_cell(field_cell_ + (data_offset() + buffer_pos_) * cpb());
 }
 
 void Wd1772::write_data_byte() {
-  const int size = static_cast<int>(buffer_.size()) - 16;
+  const int off = data_offset();
+  const int size = static_cast<int>(buffer_.size()) - off;
   if (buffer_pos_ < size) {
     if (drq_) {
       status_ |= S_LOST_T0;  // not given in time: a zero goes down and the write goes on
-      buffer_[static_cast<std::size_t>(16 + buffer_pos_)] = 0x00;
+      buffer_[static_cast<std::size_t>(off + buffer_pos_)] = 0x00;
     } else {
-      buffer_[static_cast<std::size_t>(16 + buffer_pos_)] = data_;
+      buffer_[static_cast<std::size_t>(off + buffer_pos_)] = data_;
     }
     ++buffer_pos_;
     if (buffer_pos_ < size) {
       set_drq(true);
-      wait_ = cycles_to_cell(field_cell_ + (16 + buffer_pos_) * 16);
+      wait_ = cycles_to_cell(field_cell_ + (off + buffer_pos_) * cpb());
     } else {
       // the CRC and a byte of FF follow the data
-      wait_ = cycles_to_cell(field_cell_ + (16 + size + 3) * 16);
+      wait_ = cycles_to_cell(field_cell_ + (off + size + 3) * cpb());
     }
     return;
   }
-  const auto crc = crc_of(buffer_[15], buffer_.data() + 16, static_cast<std::size_t>(size));
+  const auto crc = field_crc(buffer_[static_cast<std::size_t>(off - 1)], buffer_.data() + off, static_cast<std::size_t>(size));
   buffer_.push_back(static_cast<std::uint8_t>(crc >> 8));
   buffer_.push_back(static_cast<std::uint8_t>(crc));
   buffer_.push_back(0xFF);
-  commit_write(field_cell_, buffer_, 3, 12);
+  commit_write(field_cell_, buffer_, dden_ ? 3 : 1, dden_ ? 12 : 6);
   buffer_.clear();
   if ((command_ & 0x10) != 0) {
     ++sector_;
@@ -812,15 +820,25 @@ void Wd1772::commit_write(int start_cell, const std::vector<std::uint8_t>& bytes
   if (d == nullptr || !t) {
     return;
   }
-  MfmTrackWriter writer;
-  for (int i = 0; i < static_cast<int>(bytes.size()); ++i) {
-    if (i >= sync_at && i < sync_at + sync_count) {
-      writer.write_sync_a1();
-    } else {
-      writer.write_byte(bytes[static_cast<std::size_t>(i)]);
+  std::shared_ptr<const MfmTrack> written;
+  if (dden_) {
+    MfmTrackWriter writer;
+    for (int i = 0; i < static_cast<int>(bytes.size()); ++i) {
+      if (i >= sync_at && i < sync_at + sync_count) {
+        writer.write_sync_a1();
+      } else {
+        writer.write_byte(bytes[static_cast<std::size_t>(i)]);
+      }
     }
+    written = writer.build();
+  } else {
+    // FM: the mark (at sync_at) with its clock bits missing
+    FmTrackWriter writer;
+    for (int i = 0; i < static_cast<int>(bytes.size()); ++i) {
+      writer.write_byte(bytes[static_cast<std::size_t>(i)], i == sync_at ? FmTrackWriter::kMarkClock : 0xFF);
+    }
+    written = writer.build();
   }
-  const auto written = writer.build();
   const int n = t->cell_count();
   std::vector<std::uint8_t> cells = t->packed_cells();
   std::vector<std::uint8_t> weak = t->weak_mask();
@@ -859,8 +877,27 @@ void Wd1772::begin_read_track() {
     wait_ = kNever;  // nothing to read: the next index pulse ends it
     return;
   }
-  MfmTrackReader reader(*t, weak_rng);
   const int n = t->cell_count();
+  if (!dden_) {
+    // FM: a byte every 32 cells, re-synchronised on every mark
+    FmTrackReader fm(*t, weak_rng);
+    int pos = 0;
+    while (pos + 32 <= n) {
+      for (int k = 1; k < 32 && pos + k + 32 <= n; ++k) {
+        const auto c = fm.clock_at(pos + k);
+        if (c == FmTrackWriter::kMarkClock || c == FmTrackWriter::kIndexClock) {
+          pos += k;
+          break;
+        }
+      }
+      buffer_.push_back(fm.data_at(pos));
+      pos += 32;
+      stream_cells_.push_back(pos);
+    }
+    wait_ = stream_cells_.empty() ? kNever : cycles_to_cell(stream_cells_.front());
+    return;
+  }
+  MfmTrackReader reader(*t, weak_rng);
   int pos = 0;
   while (pos + 16 <= n) {
     // a sync starting within this byte's cells moves the byte boundary to it
@@ -917,14 +954,25 @@ void Wd1772::write_track_byte() {
       status_ |= S_LOST_T0;  // nothing given for this slot: a zero
       b = 0x00;
     }
-    if (b == 0xF5) {
+    if (!dden_ && (b == 0xF7 || (b >= 0xF8 && b <= 0xFE && b != 0xFD))) {
+      // FM: F7 the CRC; F8-FB and FE marks with the clock &C7, FC the index mark with &D7, the CRC preset
+      if (b == 0xF7) {
+        track_bytes_.push_back(static_cast<std::uint8_t>(crc_ >> 8));
+        track_syncs_.push_back(0);
+        crc_low_pending_ = true;
+      } else {
+        track_bytes_.push_back(b);
+        track_syncs_.push_back(b == 0xFC ? 4 : 3);
+        crc_ = crc16::update(crc16::kInit, b);
+      }
+    } else if (dden_ && b == 0xF5) {
       track_bytes_.push_back(0xA1);
       track_syncs_.push_back(1);
       crc_ = kCrcAfterSyncs;
-    } else if (b == 0xF6) {
+    } else if (dden_ && b == 0xF6) {
       track_bytes_.push_back(0xC2);
       track_syncs_.push_back(2);
-    } else if (b == 0xF7) {
+    } else if (dden_ && b == 0xF7) {
       track_bytes_.push_back(static_cast<std::uint8_t>(crc_ >> 8));
       track_syncs_.push_back(0);
       crc_low_pending_ = true;  // the second CRC byte takes the next slot
@@ -935,13 +983,22 @@ void Wd1772::write_track_byte() {
     }
     set_drq(true);  // the data register has gone to the shift register: the next byte, please
   }
-  field_cell_ += 16;
+  field_cell_ += cpb();
   wait_ = cycles_to_cell(field_cell_);
 }
 
 void Wd1772::end_write_track() {
   auto* d = drive();
-  if (d != nullptr && d->disk != nullptr) {
+  if (d != nullptr && d->disk != nullptr && !dden_) {
+    FmTrackWriter writer;
+    for (std::size_t i = 0; i < track_bytes_.size(); ++i) {
+      const auto clock = track_syncs_[i] == 3 ? FmTrackWriter::kMarkClock
+                         : track_syncs_[i] == 4 ? FmTrackWriter::kIndexClock
+                                                : std::uint8_t{0xFF};
+      writer.write_byte(track_bytes_[i], clock);
+    }
+    d->write_track(side_, writer.build());
+  } else if (d != nullptr && d->disk != nullptr) {
     MfmTrackWriter writer;
     for (std::size_t i = 0; i < track_bytes_.size(); ++i) {
       if (track_syncs_[i] == 1) {
@@ -958,6 +1015,26 @@ void Wd1772::end_write_track() {
   track_syncs_.clear();
   marks_valid_ = false;
   finish();
+}
+
+// ---- density ----
+
+std::vector<std::uint8_t> Wd1772::read_field(int cell, int count) {
+  const auto t = track();
+  if (!t) {
+    return {};
+  }
+  int pos = cell;
+  if (dden_) {
+    MfmTrackReader reader(*t, weak_rng);
+    return reader.read_bytes(pos, count);
+  }
+  FmTrackReader reader(*t, weak_rng);
+  return reader.read_bytes(pos, count);
+}
+
+std::uint16_t Wd1772::field_crc(std::uint8_t mark, const std::uint8_t* bytes, std::size_t count) const {
+  return dden_ ? crc_of(mark, bytes, count) : fm_format::crc(mark, bytes, count);
 }
 
 // ---- state ----

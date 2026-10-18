@@ -26,6 +26,9 @@ struct FloppyDriveProfile {
   static const FloppyDriveProfile kEme150;
   // A 3.5" double-sided 80-track drive.
   static const FloppyDriveProfile kFloppy35;
+  // A 5.25" double-sided 80-track drive (the BBC Micro's: 40-track discs read in it too, as an image's
+  // tracks are where the drive steps to).
+  static const FloppyDriveProfile kFloppy525;
 };
 
 // A floppy drive: motor, head position and rotation, holding a FluxDisk.
