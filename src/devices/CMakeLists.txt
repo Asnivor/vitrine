@@ -7,6 +7,7 @@
 
 add_library(vitrine_devices STATIC
   cpu/m6502/m6502.h
+  cpu/m6502/m6510_port.h
   cpu/m6502/m6502_cmos.inl
   cpu/m6502/m6502_disassembler.cpp
   cpu/m6502/m6502_disassembler.h
@@ -14,6 +15,8 @@ add_library(vitrine_devices STATIC
   cpu/z80/z80.h
   cpu/z80/z80_disassembler.cpp
   cpu/z80/z80_disassembler.h
+  io/cia6526/cia6526.cpp
+  io/cia6526/cia6526.h
   io/mc6850/mc6850.cpp
   io/mc6850/mc6850.h
   io/ppi8255/ppi8255.h
@@ -90,6 +93,13 @@ add_library(vitrine_devices STATIC
   storage/tape/formats/tape_formats.h
   storage/tape/formats/tzx/tzx_format.cpp
   storage/tape/formats/uef/uef_format.cpp
+  storage/tape/formats/c64tap/c64tap_format.cpp
+  storage/floppy/media/gcr_disk.cpp
+  storage/floppy/media/gcr_disk.h
+  storage/drives/cbm1541/cbm1541.cpp
+  storage/drives/cbm1541/cbm1541.h
+  storage/tape/formats/c64tap/cbm_tape.cpp
+  storage/tape/formats/c64tap/cbm_tape.h
   storage/tape/formats/wav/wav_format.cpp
   storage/tape/tape_block.cpp
   storage/tape/tape_block.h
@@ -99,16 +109,86 @@ add_library(vitrine_devices STATIC
   video/crtc6845/crtc6845.inl
   video/saa5050/saa5050.cpp
   video/saa5050/saa5050.h
-  video/saa5050/saa5050_font.inl)
+  video/saa5050/saa5050_font.inl
+  video/tv_decoder/tv_decoder.cpp
+  video/tv_decoder/tv_decoder.h
+  video/vic2/vic2.cpp
+  video/vic2/vic2.h
+  video/vic2/vic2_palette.cpp
+  video/vic2/vic2_palette.h)
 add_library(vitrine::devices ALIAS vitrine_devices)
 find_package(miniz CONFIG REQUIRED)
 target_link_libraries(vitrine_devices PUBLIC vitrine::emu PRIVATE miniz::miniz)
 vitrine_target_defaults(vitrine_devices)
 
+# The SID: libresidfp's emulation (sound/sid/residfp, ported) and Vitrine's wrapper (sound/sid/sid.*). A
+# target of its own, built at the compiler's default warning level: the ported code keeps upstream's style,
+# and vitrine_target_defaults is for Vitrine's own code. Only the wrapper's header is seen outside it.
+add_library(vitrine_sid STATIC
+  sound/sid/sid.cpp
+  sound/sid/sid.h
+  sound/sid/residfp/Dac.cpp
+  sound/sid/residfp/Dac.h
+  sound/sid/residfp/EnvelopeGenerator.cpp
+  sound/sid/residfp/EnvelopeGenerator.h
+  sound/sid/residfp/ExternalFilter.cpp
+  sound/sid/residfp/ExternalFilter.h
+  sound/sid/residfp/Filter.cpp
+  sound/sid/residfp/Filter.h
+  sound/sid/residfp/Filter6581.cpp
+  sound/sid/residfp/Filter6581.h
+  sound/sid/residfp/Filter8580.cpp
+  sound/sid/residfp/Filter8580.h
+  sound/sid/residfp/FilterModelConfig.cpp
+  sound/sid/residfp/FilterModelConfig.h
+  sound/sid/residfp/FilterModelConfig6581.cpp
+  sound/sid/residfp/FilterModelConfig6581.h
+  sound/sid/residfp/FilterModelConfig8580.cpp
+  sound/sid/residfp/FilterModelConfig8580.h
+  sound/sid/residfp/Integrator.h
+  sound/sid/residfp/Integrator6581.cpp
+  sound/sid/residfp/Integrator6581.h
+  sound/sid/residfp/Integrator8580.cpp
+  sound/sid/residfp/Integrator8580.h
+  sound/sid/residfp/Limiter.h
+  sound/sid/residfp/Noise.h
+  sound/sid/residfp/OpAmp.cpp
+  sound/sid/residfp/OpAmp.h
+  sound/sid/residfp/SID.cpp
+  sound/sid/residfp/SID.h
+  sound/sid/residfp/Spline.cpp
+  sound/sid/residfp/Spline.h
+  sound/sid/residfp/State.cpp
+  sound/sid/residfp/State.h
+  sound/sid/residfp/Voice.h
+  sound/sid/residfp/WaveformCalculator.cpp
+  sound/sid/residfp/WaveformCalculator.h
+  sound/sid/residfp/WaveformGenerator.cpp
+  sound/sid/residfp/WaveformGenerator.h
+  sound/sid/residfp/array.h
+  sound/sid/residfp/resample/PassThrough.h
+  sound/sid/residfp/resample/Resampler.h
+  sound/sid/residfp/resample/SincResampler.cpp
+  sound/sid/residfp/resample/SincResampler.h
+  sound/sid/residfp/resample/TwoPassSincResampler.h
+  sound/sid/residfp/resample/ZeroOrderResampler.h
+  sound/sid/residfp/residfp_defs.h
+  sound/sid/residfp/siddefs-fp.h
+  sound/sid/residfp/state_sync.cpp
+)
+target_compile_features(vitrine_sid PUBLIC cxx_std_20)
+if(MSVC)
+  target_compile_options(vitrine_sid PRIVATE /utf-8 /Zc:__cplusplus /permissive-)
+  target_compile_definitions(vitrine_sid PRIVATE NOMINMAX _USE_MATH_DEFINES)
+endif()
+target_link_libraries(vitrine_sid PUBLIC vitrine::emu)
+target_link_libraries(vitrine_devices PUBLIC vitrine_sid)
+
 # Test sources, collected by tests/CMakeLists.txt.
 set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_harte_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_program_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6510_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/via6522/tests/via6522_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_fuse_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_exerciser_tests.cpp
@@ -116,19 +196,24 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tests/sound_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/saa1099/tests/saa1099_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sn76489/tests/sn76489_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/sid/tests/sid_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/disk_protection_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/floppy_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/sam_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/acorn_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/pcd8572/tests/pcd8572_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/tube/tests/tube_ula_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/cia6526/tests/cia6526_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/flux_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/wd1793_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/wd1772_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/upd765_command_set_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/upd765_fdc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/c64tap_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_counting_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crt_monitor/tests/crt_monitor_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/vic2/tests/vic2_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/tv_decoder/tests/tv_decoder_tests.cpp
   PARENT_SCOPE)

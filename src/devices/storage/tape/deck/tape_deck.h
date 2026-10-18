@@ -97,6 +97,8 @@ public:
   // already gone by (where the CPU would be when it saw the edge).
   [[nodiscard]] std::int64_t cycles_to_next_edge(std::int64_t cpu_cycle);
   void skip_edge(std::int64_t cpu_cycle, std::int64_t past);
+  // The tape moved on `cycles` at once, short of the next edge (CPU cycles; a loader's skipped passes).
+  void advance(std::int64_t cpu_cycle, std::int64_t cycles);
   // Restarts the activity timestamp (for a host that auto-stops after a quiet period).
   void reset_last_cycle_to_now() { last_cycle_ = host_.total_cycles(); }
 

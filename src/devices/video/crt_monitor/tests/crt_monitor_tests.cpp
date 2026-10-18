@@ -9,6 +9,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdlib>
+#include <utility>
+
 using namespace vitrine::devices;
 
 namespace {
@@ -105,4 +108,120 @@ TEST_CASE("CRT monitor: brightness and the green screen's contrast are the knobs
   CHECK(centre(CrtMonitor::Tube::Colour, 50, 100, 0) == 0x404040u);
   CHECK(centre(CrtMonitor::Tube::Colour, 0, 50, 0x808080) == 0x808080u);
   CHECK(centre(CrtMonitor::Tube::Green, 0, 50, 0xC0C0C0) == 0x006000u);
+}
+
+// ---- Commodore's monitors, fed a PAL C64's signal: 504 pixels a line at 7.88 MHz, 312 lines, the line sync
+// pixels 10-48, the field sync's broad pulses three lines from line 304 ----
+
+namespace {
+
+constexpr int kC64Line = 504, kC64Field = 312;
+
+// (the picture: pixels 90-494, Kawari's; lines 16-299, from 24 lines after the field sync)
+CrtMonitor::Profile::Signal c64_pal() { return {7'881'984, kC64Line, kC64Field, 38, true, 80, 404, 24, 284}; }
+
+// `fields` fields of a grey picture with a red column at pixel `marker`; `field_sync` false leaves the field
+// sync out
+void c64_fields(CrtMonitor& crt, int fields, int marker, bool field_sync = true) {
+  for (int f = 0; f < fields; ++f) {
+    for (int line = 0; line < kC64Field; ++line) {
+      const bool vs = field_sync && line >= 304 && line < 307;
+      for (int x = 0; x < kC64Line; ++x) {
+        const bool hs = vs ? (x >= 10 && x < 227) || (x >= 262 && x < 479) : x >= 10 && x < 48;
+        const std::uint32_t colour = x == marker ? 0xFF0000u : 0x404040u;
+        crt.video_clock(colour, hs, vs, true);
+      }
+    }
+  }
+  crt.end_frame();
+}
+
+// the column of the red marker on the picture's middle row; -1 when none
+int marker_column(const CrtMonitor& crt) {
+  const int row = crt.height() / 2;
+  for (int x = 0; x < crt.width(); ++x) {
+    if ((crt.picture()[static_cast<std::size_t>(row * crt.width() + x)] & 0xFFFFFFu) == 0xFF0000u) {
+      return x;
+    }
+  }
+  return -1;
+}
+
+} // namespace
+
+TEST_CASE("CRT monitor: the 1084S's divider locks to a C64's 312 lines and narrows its window", "[crt_monitor]") {
+  CrtMonitor crt(CrtMonitor::Profile::c1084s(c64_pal()));
+  crt.set_blend_frames(false);
+  // switched on mid-field, it resets itself every 361.5 lines until the sync falls in its window (the
+  // sixth field), then needs 12 approved
+  c64_fields(crt, 11, 250);
+  CHECK_FALSE(crt.v_narrow_window());
+  c64_fields(crt, 8, 250);
+  CHECK(crt.v_narrow_window());  // 624 half lines: inside 622-628
+  // a steady picture: the marker in the same place field after field, on the picture's middle row
+  const int first = marker_column(crt);
+  CHECK(first > 0);
+  c64_fields(crt, 1, 250);
+  CHECK(marker_column(crt) == first);
+}
+
+TEST_CASE("CRT monitor: with no field sync, the 1084S's divider searches again and rolls", "[crt_monitor]") {
+  CrtMonitor crt(CrtMonitor::Profile::c1084s(c64_pal()));
+  c64_fields(crt, 20, 250);
+  REQUIRE(crt.v_narrow_window());
+  // each field the narrow window misses its sync counts down from 12; then the wide window, 361 lines a field
+  c64_fields(crt, 16, 250, false);
+  CHECK_FALSE(crt.v_narrow_window());
+}
+
+TEST_CASE("CRT monitor: the 1702's H-Hold moves the picture, then loses lock", "[crt_monitor]") {
+  const auto column_at = [](int hold) {
+    CrtMonitor crt(CrtMonitor::Profile::c1702(c64_pal()));
+    crt.set_blend_frames(false);
+    crt.set_h_hold(hold);
+    c64_fields(crt, 4, 250);
+    return std::pair{crt.h_locked(), marker_column(crt)};
+  };
+  const auto [locked0, centre] = column_at(0);
+  CHECK(locked0);
+  // locked, the static phase error: 600 Hz over 2.5 kHz/us is 0.24 us, about 2 pixels
+  const auto [locked12, right] = column_at(12);
+  CHECK(locked12);
+  CHECK(right - centre >= 1);
+  CHECK(right - centre <= 3);
+  // beyond 800 Hz it runs free: the column slants, so the middle row's marker is elsewhere
+  const auto [locked20, torn] = column_at(20);
+  CHECK_FALSE(locked20);
+  CHECK(torn != centre);
+}
+
+TEST_CASE("CRT monitor: the 1702 centres the signal's picture", "[crt_monitor]") {
+  CrtMonitor crt(CrtMonitor::Profile::c1702(c64_pal()));
+  crt.set_blend_frames(false);
+  // the middle of the picture: pixel (90 + 494) / 2
+  c64_fields(crt, 4, 292);
+  CHECK(std::abs(marker_column(crt) - crt.width() / 2) <= 1);
+}
+
+TEST_CASE("CRT monitor: the 1084S draws each line on its own rows, though its divider resets mid-line",
+          "[crt_monitor]") {
+  CrtMonitor crt(CrtMonitor::Profile::c1084s(c64_pal()));
+  crt.set_blend_frames(false);
+  // lines alternately red and blue: every row of the picture one colour from side to side
+  for (int f = 0; f < 20; ++f) {
+    for (int line = 0; line < kC64Field; ++line) {
+      const bool vs = line >= 304 && line < 307;
+      const std::uint32_t colour = (line & 1) != 0 ? 0xFF0000u : 0x0000FFu;
+      for (int x = 0; x < kC64Line; ++x) {
+        const bool hs = vs ? (x >= 10 && x < 227) || (x >= 262 && x < 479) : x >= 10 && x < 48;
+        crt.video_clock(colour, hs, vs, true);
+      }
+    }
+  }
+  crt.end_frame();
+  for (int row = 20; row < crt.height() - 20; row += 37) {
+    INFO("row " << row);
+    const auto* p = crt.picture().data() + static_cast<std::size_t>(row * crt.width());
+    CHECK((p[10] & 0xFFFFFFu) == (p[crt.width() - 10] & 0xFFFFFFu));
+  }
 }

@@ -67,6 +67,30 @@ public:
     // interleaved as on the tube; a progressive one fills both rows of each scanline.
     bool interlace_rows = false;
 
+    // ---- a signal off the whole-microsecond grid (the C64's VIC-II) ----
+    // The line in pixels (0: line_period_us x pixels_per_us) and the pixel clock in Hz (0: pixels_per_us MHz).
+    int line_pixels = 0;
+    int pixel_hz = 0;
+    // ---- the line oscillator's own frequency (0: it always runs at the signal's) ----
+    // It free-runs at h_free_run_centihz, plus h_hold_step_centihz a step of the H-Hold knob. A signal within
+    // h_hold_range_centihz of it holds it locked; once lost, it catches one again within h_catch_range_centihz.
+    // Locked, the loop's finite gain leaves a static phase error, the frequency difference over the control
+    // sensitivity (h_control_hz_per_us), which moves the picture across; out of lock the line runs at its own
+    // rate, the pulses steer nothing and the picture tears into slanting bands.
+    int h_free_run_centihz = 0;
+    int h_hold_range_centihz = 0, h_catch_range_centihz = 0;
+    int h_hold_step_centihz = 0;
+    int h_control_hz_per_us = 0;
+    // ---- a counting vertical divider (the TDA2579), in place of the triggered oscillator ----
+    // Counting half lines since its reset, it takes a field sync only inside a window: the wide (search) window
+    // until v_narrow_after syncs have come inside it, then the narrow one (60 Hz or 50 Hz, whichever the count
+    // fell in). With no sync in the window it resets itself at the window's end; in the narrow window each
+    // miss counts down, and at none left it searches again. The reset comes half a line after the sync began.
+    bool v_divider = false;
+    int v_wide_first = 488, v_wide_last = 722;
+    std::array<int, 2> v_narrow_first{522, 622}, v_narrow_last{528, 628};
+    int v_narrow_after = 12;
+
     // The Amstrad CTM640/CTM644 (and the GT64/GT65, set up by eye on the same signals). `visible`:
     // what a CTM shows (ACCC chapter 23: 48 characters across from the 15th after C0 = R2, 272 lines
     // from the 34th after VSYNC), else the whole picture the signal carries.
@@ -75,6 +99,29 @@ public:
     // coincidence gate, line pull-in 15-16 kHz), a TDA1170S field timebase (pull-in 45-65 Hz), 11.8 us line
     // flyback.
     static Profile cub();
+
+    // ---- Commodore's monitors for the C64 (docs/research/commodore-monitors.md) ----
+    // The signal they are fed: its pixel clock, its line and field, its line sync's width (pixels), and its
+    // picture: from `active_start` pixels after the line sync's leading edge for `active_width`, and from
+    // `active_first_line` lines after the field sync begins for `active_lines`. The monitors' centring
+    // controls put that picture in the middle of the scan.
+    struct Signal {
+      int pixel_hz = 0;
+      int line_pixels = 0;
+      int field_lines = 0;
+      int sync_pixels = 0;
+      bool pal = true;
+      int active_start = 0, active_width = 0;
+      int active_first_line = 0, active_lines = 0;
+    };
+    // The 1701/1702 (JVC's CM-141 chassis): an HA11244 line and field oscillator, the line an AFC loop, the
+    // field triggered (V-Hold), with H-Hold and V-Hold on the front.
+    static Profile c1702(const Signal& s);
+    // The 1084S-P (Philips): a TDA2579A, its line loop gated by a coincidence detector, its field a counting
+    // divider; no hold controls.
+    static Profile c1084s(const Signal& s);
+    // A TV through the modulator: an AFC line loop and a triggered field, overscanned more.
+    static Profile tv(const Signal& s);
   };
 
   enum class Tube : int { Colour, Green };  // a green screen takes the LUM pin: R + G + B summed
@@ -96,7 +143,7 @@ public:
       ++time_pos_v_;
       h_phase_ += 256;
       ++since_vsync_;
-      const int beam = (h_phase_ + pull_fast_ + pull_slow_) >> 8;
+      const int beam = (h_phase_ + pull_fast_ + pull_slow_ + h_offset_256_) >> 8;
       gun_pos_h_ = beam < 0 ? 0 : beam >= p_.buffer_width ? p_.buffer_width - 1 : beam;
       if (render) {
         const auto cur = static_cast<std::size_t>(gun_pos_v_) * static_cast<std::size_t>(p_.buffer_width) +
@@ -132,6 +179,9 @@ public:
   }
   [[nodiscard]] Tube tube() const { return tube_; }
   void set_v_hold(int steps);  // -20..20, two lines of free-running period a step
+  void set_h_hold(int steps);  // -20..20, h_hold_step_centihz a step (a profile with its own line oscillator)
+  [[nodiscard]] bool h_locked() const { return h_locked_; }
+  [[nodiscard]] bool v_narrow_window() const { return v_narrow_; }  // the divider has found the standard
   void set_brightness(int v);  // -100..100
   void set_contrast(int v);    // 50..150, the green screen's knob
   void set_blend_frames(bool b) { blend_frames_ = b; }
@@ -150,7 +200,19 @@ public:
   void sync_state(emu::StateArchive& ar);
 
 private:
-  [[nodiscard]] int total_pixels() const { return p_.line_period_us * p_.pixels_per_us; }
+  [[nodiscard]] int total_pixels() const {
+    return p_.line_pixels > 0 ? p_.line_pixels : p_.line_period_us * p_.pixels_per_us;
+  }
+  [[nodiscard]] std::int64_t pixel_hz() const {
+    return p_.pixel_hz > 0 ? p_.pixel_hz : static_cast<std::int64_t>(p_.pixels_per_us) * 1'000'000;
+  }
+  [[nodiscard]] std::int64_t line_rate_centihz() const { return 100 * pixel_hz() / total_pixels(); }
+  // the line's period while the oscillator runs free of the signal, in 256ths of a pixel
+  [[nodiscard]] int line_period_256() const;
+  void divider_clock(bool c_vsync);
+  [[nodiscard]] std::int64_t divider_window_end() const;
+  [[nodiscard]] bool anti_top_flutter() const;
+  void reset_field();
   [[nodiscard]] int h_displayable() const { return p_.buffer_width - p_.trim_left - p_.trim_right; }
   [[nodiscard]] int v_displayable() const { return p_.buffer_lines - p_.trim_top - p_.trim_bottom; }
   [[nodiscard]] int view_half_rows() const { return sensor_shape_ == SensorShape::Pulse ? 2 * kPulseHalfLines : 0; }
@@ -193,6 +255,14 @@ private:
   int field_lines_ = 0, field_offset_ = 0;
   bool field_start_ = false, interlaced_ = false, double_rows_ = true;
   bool asic_calibrated_ = false;
+  // The line oscillator's own frequency (set_h_hold), and the counting divider. Derived from the settings, or
+  // (the divider) settled within a few fields of any signal, so not part of the state: only display-only
+  // users (the C64) have either.
+  int h_hold_ = 0;
+  bool h_locked_ = true;
+  int h_offset_256_ = 0, h_free_period_256_ = 0;
+  bool prev_vsync_ = false, v_narrow_ = false;
+  int v_count_ = 0, v_narrow_index_ = 1, v_reset_in_ = 0, v_period_ = 0;
   // the light gun
   int light_gun_h_ = -1, light_gun_v_ = -1;
   bool light_gun_lit_ = false;

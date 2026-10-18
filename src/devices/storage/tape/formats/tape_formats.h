@@ -35,6 +35,19 @@ public:
 [[nodiscard]] bool is_uef(std::span<const std::uint8_t> data);
 [[nodiscard]] std::vector<TapeBlock> read_uef(std::span<const std::uint8_t> data);
 
+// C64 TAP ("C64-TAPE-RAW", versions 0-2): each pulse is the time between two falling edges of the
+// datasette's read line, in units of 8 cycles of the clock it was recorded at (its header names PAL, NTSC or
+// PAL-N); version 1 gives long pulses in cycles, version 2 (the C16's) half pulses.
+[[nodiscard]] bool is_c64_tap(std::span<const std::uint8_t> data);
+// Its pulses, in cycles of a CPU running at `cpu_hz` (scaled by time from the clock it was recorded at).
+[[nodiscard]] std::vector<std::uint32_t> read_c64_tap_pulses(std::span<const std::uint8_t> data, std::uint32_t cpu_hz);
+// Pulses (CPU cycles) as a deck's blocks: each pulse a falling edge, then the line low for the first half and
+// high for the second; periods in 3.5 MHz T-states chosen so a deck scaling them by cpu_hz / 3.5 MHz gets each
+// half back exactly. A new block starts at each gap of a tenth of a second or more (shown as a pause), and the
+// blocks are named by the KERNAL's records found in them (cbm_tape.h).
+[[nodiscard]] std::vector<TapeBlock> c64_tape_blocks(std::span<const std::uint32_t> pulses, std::uint32_t cpu_hz);
+[[nodiscard]] std::vector<TapeBlock> read_c64_tap(std::span<const std::uint8_t> data, std::uint32_t cpu_hz);
+
 // Identifies the format by content (TZX/CDT, PZX, CSW, WAV, UEF signatures), falling back to .tap,
 // which has none.
 [[nodiscard]] std::vector<TapeBlock> read_tape(std::span<const std::uint8_t> data);

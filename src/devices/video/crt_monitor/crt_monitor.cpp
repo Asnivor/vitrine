@@ -7,6 +7,8 @@
 #include "devices/video/crt_monitor/crt_monitor.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
 
 namespace vitrine::devices {
 
@@ -48,12 +50,202 @@ CrtMonitor::Profile CrtMonitor::Profile::cub() {
   return p;
 }
 
+namespace {
+
+// Where a Commodore monitor's scan lies. Its size is the broadcast standard's active picture (PAL: 52 us of the
+// line and 288 lines; NTSC: 52.6 us and 243) less the tube's overscan; its centring controls, set up for the
+// machine, put the signal's own picture in its middle. The line loop puts the sync pulse's centre at phase 0;
+// `rows_from_sync` is where the field's rows begin, in lines after the field sync begins (a triggered
+// oscillator: when the pulse ends; the divider: its reset half a line in, the rest of that line row 0, so
+// whole lines count from the sync).
+void commodore_scan(CrtMonitor::Profile& p, const CrtMonitor::Profile::Signal& s, double overscan,
+                    double rows_from_sync, int max_field_lines) {
+  const double ppu = s.pixel_hz / 1e6;  // pixels a microsecond
+  p.pixel_hz = s.pixel_hz;
+  p.line_pixels = s.line_pixels;
+  p.field_lines = s.field_lines;
+  p.display_aspect = 4.0 / 3.0;
+  // the loop's reach, scaled from the CTM644's (in microseconds)
+  p.h_pulse_centre = 0;
+  p.h_min_pulse_pixels = static_cast<int>(0.5 * ppu);
+  p.h_hold_pixels = static_cast<int>(7.4 * ppu);
+  p.h_fine_pixels = static_cast<int>(3.0 * ppu);
+  p.h_slew_pixels = static_cast<int>(0.5 * ppu);
+  p.h_inhibit_in_vsync = true;  // the field sync's broad pulses steer nothing; the flywheel coasts
+  p.step_late = p.step_early = p.lean_late = p.lean_early = {0, 0, 0, 0};
+  // horizontal: the visible span, centred on the signal's picture
+  const double visible = (s.pal ? 52.0 : 52.6) * (1.0 - overscan) * ppu;
+  const double centre = s.active_start + s.active_width / 2.0;
+  const int left = static_cast<int>(std::lround(centre - visible / 2.0)) - s.sync_pixels / 2;
+  const int width = static_cast<int>(std::lround(visible));
+  p.buffer_width = s.line_pixels + s.line_pixels / 8;  // room for a line run slow out of lock
+  p.trim_left = left;
+  p.trim_right = p.buffer_width - left - width;
+  // vertical: two rows a scanline, centred on the signal's picture
+  const double visible_lines = (s.pal ? 288.0 : 243.0) * (1.0 - overscan);
+  const double top = s.active_first_line + s.active_lines / 2.0 - visible_lines / 2.0 - rows_from_sync;
+  p.buffer_lines = 2 * (max_field_lines + 4);
+  p.trim_top = static_cast<int>(std::lround(2.0 * top));
+  p.trim_bottom = p.buffer_lines - p.trim_top - static_cast<int>(std::lround(2.0 * visible_lines));
+}
+
+// A triggered field oscillator free-running at `free_hz` and pulled in up to `pull_in_hz` above it.
+void triggered_field(CrtMonitor::Profile& p, const CrtMonitor::Profile::Signal& s, double free_hz, double pull_in_hz) {
+  const double line_hz = static_cast<double>(s.pixel_hz) / s.line_pixels;
+  p.v_free_run_extra_lines = static_cast<int>(std::lround(line_hz / free_hz)) - s.field_lines;
+  p.v_pull_in_centihz = static_cast<int>(std::lround(100.0 * (free_hz + pull_in_hz - line_hz / (s.field_lines + p.v_free_run_extra_lines))));
+}
+
+} // namespace
+
+// The 1701/1702 (service manual 314004-001): the HA11244's line oscillator in an AFC loop, the H-Hold knob on the
+// front, and its field oscillator triggered by the separated field sync, with V-Hold. The manual gives no
+// ranges, so these are a typical AFC's (estimates): it holds within 800 Hz and catches within 500, its control
+// sensitivity 2.5 kHz/us; the field free-runs at 55 Hz (NTSC; 46 Hz PAL) and pulls in 10 Hz (16.5 Hz) above.
+// A monitor shows a TV's overscan, about 6%.
+CrtMonitor::Profile CrtMonitor::Profile::c1702(const Signal& s) {
+  Profile p;
+  triggered_field(p, s, s.pal ? 46.0 : 55.0, s.pal ? 16.5 : 10.0);
+  commodore_scan(p, s, 0.06, 3.0, s.field_lines + p.v_free_run_extra_lines + 40);
+  p.h_free_run_centihz = s.pal ? 1'562'500 : 1'573'426;
+  p.h_hold_range_centihz = 80'000;
+  p.h_catch_range_centihz = 50'000;
+  p.h_hold_step_centihz = 5'000;
+  p.h_control_hz_per_us = 2'500;
+  return p;
+}
+
+// The 1084S-P1 (service manual 314688-01): a TDA2579A. Its line loop (the TDA2579's data sheet): a coincidence
+// detector gating the phase detector, holding within 800 Hz, catching within 1100, the normal time constant's
+// control sensitivity 5 kHz/us, the phase detector inhibited through the field sync; the oscillator set to
+// 15,625 Hz (+-60 Hz). Its field: the counting divider, the search window 488-722 half lines, the narrow ones
+// 522-528 and 622-628 after 12 syncs in the window. A computer monitor, set up to show 80 columns: about 3%
+// overscan.
+CrtMonitor::Profile CrtMonitor::Profile::c1084s(const Signal& s) {
+  Profile p;
+  commodore_scan(p, s, 0.03, 0.0, 361 + 2);
+  p.v_divider = true;
+  p.v_free_run_extra_lines = 361 - s.field_lines;
+  p.coincidence_gate_pixels = static_cast<int>(3.5 * s.pixel_hz / 1e6);
+  p.h_fine_pixels = p.coincidence_gate_pixels;
+  p.h_loop_divisor = 8;
+  p.h_capture_divisor = 2;
+  p.h_free_run_centihz = s.pal ? 1'562'500 : 1'573'426;
+  p.h_hold_range_centihz = 80'000;
+  p.h_catch_range_centihz = 110'000;
+  p.h_control_hz_per_us = 5'000;
+  return p;
+}
+
+// A TV: an AFC line loop and a triggered field as the 1702's, its hold controls inside, and more overscan
+// (about 8%).
+CrtMonitor::Profile CrtMonitor::Profile::tv(const Signal& s) {
+  Profile p = c1702(s);
+  const int extra = p.v_free_run_extra_lines;
+  commodore_scan(p, s, 0.08, 3.0, s.field_lines + extra + 40);
+  p.h_hold_step_centihz = 0;
+  return p;
+}
+
 CrtMonitor::CrtMonitor(const Profile& profile) : p_(profile) {
   frame_buffer_.assign(static_cast<std::size_t>(p_.buffer_width) * p_.buffer_lines, 0);
   output_.assign(static_cast<std::size_t>(h_displayable()) * v_displayable(), 0);
   v_escape_pixels_ = (p_.field_lines + p_.v_free_run_extra_lines) * total_pixels();
   set_v_hold(0);
+  set_h_hold(0);
   reset();
+}
+
+// The H-Hold knob: the line oscillator's own frequency, against the signal's.
+void CrtMonitor::set_h_hold(int steps) {
+  quiet_ = 0;
+  h_hold_ = std::clamp(steps, -20, 20);
+  if (p_.h_free_run_centihz == 0) {
+    h_locked_ = true;
+    h_offset_256_ = 0;
+    return;
+  }
+  const std::int64_t own = p_.h_free_run_centihz + static_cast<std::int64_t>(h_hold_) * p_.h_hold_step_centihz;
+  const std::int64_t diff = own - line_rate_centihz();
+  h_locked_ = std::abs(diff) <= (h_locked_ ? p_.h_hold_range_centihz : p_.h_catch_range_centihz);
+  // the static phase error: diff / sensitivity microseconds, the oscillator running fast drawing the picture later
+  h_offset_256_ = h_locked_ ? static_cast<int>(diff * pixel_hz() * 256 / (100LL * p_.h_control_hz_per_us * 1'000'000)) : 0;
+  h_free_period_256_ = static_cast<int>(pixel_hz() * 100 * 256 / own);
+}
+
+int CrtMonitor::line_period_256() const {
+  if (!h_locked_) {
+    return h_free_period_256_;
+  }
+  return (h_lines_unlocked_ >= 2 && h_pulse_rejected_ ? total_pixels() + p_.h_hold_pixels : total_pixels()) * 256;
+}
+
+// The divider's window, in half lines since its reset; its end, in pixels, is where it resets itself.
+std::int64_t CrtMonitor::divider_window_end() const {
+  const int last = v_narrow_ ? p_.v_narrow_last[static_cast<std::size_t>(v_narrow_index_)] : p_.v_wide_last;
+  return static_cast<std::int64_t>(last + 1) * total_pixels() / 2;
+}
+
+// The TDA2579's anti-top-flutter pulse, inhibiting the line phase detector: in the narrow window from the
+// first equalising pulses (three and a half lines before the reset it expects) to the end of the second
+// sequence (five and a half lines after it); searching, from the reset.
+bool CrtMonitor::anti_top_flutter() const {
+  const auto half_lines = static_cast<int>(static_cast<std::int64_t>(time_pos_v_) * 2 / total_pixels());
+  return half_lines < 11 || (v_narrow_ && half_lines >= v_period_ - 7);
+}
+
+void CrtMonitor::reset_field() {
+  gun_pos_v_ = 0;
+  time_pos_v_ = 0;
+  field_lines_ = 0;
+}
+
+// The TDA2579's vertical divider: two counts a line since its reset. A field sync beginning inside the window is
+// approved and resets it half a line later; with none, it resets itself at the window's end.
+void CrtMonitor::divider_clock(bool c_vsync) {
+  const int total = total_pixels();
+  if (c_vsync && !prev_vsync_ && v_reset_in_ == 0) {
+    const int half_lines = static_cast<int>(static_cast<std::int64_t>(time_pos_v_) * 2 / total);
+    const auto inside = [&](std::size_t i) {
+      return half_lines >= p_.v_narrow_first[i] && half_lines <= p_.v_narrow_last[i];
+    };
+    const bool approved = v_narrow_ ? inside(static_cast<std::size_t>(v_narrow_index_))
+                                    : half_lines >= p_.v_wide_first && half_lines <= p_.v_wide_last;
+    if (approved) {
+      v_reset_in_ = total / 2;
+      v_period_ = half_lines + 1;  // the reset comes a count later
+      if (!v_narrow_ && ++v_count_ >= p_.v_narrow_after) {
+        // the narrow window of the standard the count fell in
+        for (std::size_t i = 0; i < p_.v_narrow_first.size(); ++i) {
+          if (inside(i)) {
+            v_narrow_ = true;
+            v_narrow_index_ = static_cast<int>(i);
+          }
+        }
+        if (!v_narrow_) {
+          v_count_ = p_.v_narrow_after;  // a non-standard count: still searching
+        }
+      } else if (v_narrow_) {
+        v_count_ = std::min(v_count_ + 1, p_.v_narrow_after);
+      }
+    }
+  }
+  prev_vsync_ = c_vsync;
+  if (v_reset_in_ > 0) {
+    if (--v_reset_in_ == 0) {
+      reset_field();
+    }
+  } else if (time_pos_v_ >= divider_window_end()) {
+    // no sync in the window: the divider resets itself; in the narrow window that is a miss
+    if (v_narrow_ && --v_count_ < 1) {
+      v_narrow_ = false;
+      v_count_ = 0;
+    }
+    reset_field();
+  }
+  // Rows by the lines drawn since the reset (the line oscillator's wraps), not its time: the reset falls in
+  // mid-line, and counted by time each line's second half went a row down.
+  gun_pos_v_ = std::min(field_lines_ * 2, p_.buffer_lines - 2);
 }
 
 // The V-Hold knob: when the oscillator retraces by itself, and so how early a VSYNC it takes.
@@ -63,9 +255,9 @@ void CrtMonitor::set_v_hold(int steps) {
   const int free_run_lines = p_.field_lines + p_.v_free_run_extra_lines + v_hold_ * 2;
   v_free_run_pixels_ = free_run_lines * total_pixels();
   // the shortest period the pull-in range reaches: 1 / (f0 + pull-in)
-  const std::int64_t line_rate_centihz = 100LL * 1'000'000 / p_.line_period_us;  // 15625 Hz at 64 us
-  const std::int64_t fastest = line_rate_centihz / free_run_lines + p_.v_pull_in_centihz;
-  v_earliest_pixels_ = static_cast<int>(line_rate_centihz * total_pixels() / fastest);
+  const std::int64_t line_rate = line_rate_centihz();  // 15625 Hz at 64 us
+  const std::int64_t fastest = line_rate / free_run_lines + p_.v_pull_in_centihz;
+  v_earliest_pixels_ = static_cast<int>(line_rate * total_pixels() / fastest);
 }
 
 void CrtMonitor::set_brightness(int v) { brightness_ = std::clamp(v, -100, 100); }
@@ -110,8 +302,11 @@ void CrtMonitor::video_clock_slow(std::uint32_t colour, bool c_hsync, bool c_vsy
   // ---- horizontal: a phase-locked loop nudged toward each sync pulse it accepts (ACCC 14.4) ----
   h_phase_ += 256;
   const bool beam_hsync = c_hsync;
-  if (p_.h_inhibit_in_vsync && c_vsync) {
+  if ((p_.h_inhibit_in_vsync && c_vsync) || (p_.v_divider && anti_top_flutter())) {
     c_hsync = false;  // the field sync inhibits the line phase detector
+  }
+  if (!h_locked_) {
+    c_hsync = false;  // out of its hold range the oscillator runs free: no pulse steers it
   }
   if (c_hsync) {
     ++h_pulse_length_;
@@ -157,15 +352,15 @@ void CrtMonitor::video_clock_slow(std::uint32_t colour, bool c_hsync, bool c_vsy
   prev_hsync_ = c_hsync;
 
   // hunting for a pulse it keeps turning away, it slips (Shaker AT); with none it free-runs
-  const int line_period = h_lines_unlocked_ >= 2 && h_pulse_rejected_ ? total + p_.h_hold_pixels : total;
-  if (h_phase_ >= line_period * 256) {
-    h_phase_ -= line_period * 256;
+  const int line_period = line_period_256();
+  if (h_phase_ >= line_period) {
+    h_phase_ -= line_period;
     ++h_lines_unlocked_;
     line_weighed_ = false;
     ++field_lines_;
   }
 
-  const int beam = (h_phase_ + pull_fast_ + pull_slow_) >> 8;
+  const int beam = (h_phase_ + pull_fast_ + pull_slow_ + h_offset_256_) >> 8;
   gun_pos_h_ = std::min(std::max(beam, 0), p_.buffer_width - 1);
 
   // ---- the frame's escape: no VSYNC at all (or one that never ends) for longer than any monitor waits ----
@@ -183,9 +378,11 @@ void CrtMonitor::video_clock_slow(std::uint32_t colour, bool c_hsync, bool c_vsy
     }
   }
 
-  // ---- vertical: triggered, but only within the pull-in range (ACCC 16.7) ----
+  // ---- vertical: triggered, but only within the pull-in range (ACCC 16.7); or a counting divider ----
   const bool vsync_accepted = c_vsync && (vsync_held_ > 0 || time_pos_v_ >= v_earliest_pixels_);
-  if (vsync_accepted && vsync_held_ < v_free_run_pixels_) {
+  if (p_.v_divider) {
+    divider_clock(c_vsync);
+  } else if (vsync_accepted && vsync_held_ < v_free_run_pixels_) {
     ++vsync_held_;
     gun_pos_v_ = 0;
     time_pos_v_ = 0;
@@ -214,6 +411,7 @@ void CrtMonitor::video_clock_slow(std::uint32_t colour, bool c_hsync, bool c_vsy
       }
       gun_pos_v_ = std::min(field_lines_ * 2 + field_offset_, p_.buffer_lines - 2);
     } else {
+      field_start_ = false;  // (only interlace_rows needs it; left set, it kept every pixel off the quiet path)
       gun_pos_v_ = std::min(time_pos_v_ / total * 2, p_.buffer_lines - 2);  // two rows a scanline
     }
   }
@@ -277,14 +475,19 @@ int CrtMonitor::quiet_run() const {
       light_gun_v_ >= 0 || field_start_) {
     return 0;
   }
+  if (p_.v_divider && (prev_vsync_ || v_reset_in_ > 0)) {
+    return 0;
+  }
   const int total = total_pixels();
   // pixels j = 1.. until h_phase_ + 256 j reaches a mark; the pixel that reaches it is not quiet
   const auto before = [&](std::int64_t mark) -> std::int64_t {
     const std::int64_t gap = mark - h_phase_;
     return gap <= 0 ? 0 : (gap + 255) / 256 - 1;
   };
-  std::int64_t run = before(static_cast<std::int64_t>(
-      (h_lines_unlocked_ >= 2 && h_pulse_rejected_ ? total + p_.h_hold_pixels : total)) * 256);
+  std::int64_t run = before(line_period_256());
+  if (p_.v_divider) {
+    run = std::min<std::int64_t>(run, divider_window_end() - time_pos_v_ - 1);
+  }
   if (!line_weighed_) {
     run = std::min(run, before(static_cast<std::int64_t>(total) * 128));
   }

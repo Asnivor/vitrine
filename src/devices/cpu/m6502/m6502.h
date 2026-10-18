@@ -64,6 +64,7 @@ public:
     nmi_pip = 0;
     brk_flags = 0;
     no_poll_ = false;
+    so_ = true;
     pins_ = last_pins_ = M6502_RW | M6502_SYNC | M6502_RES;
   }
 
@@ -90,6 +91,15 @@ public:
   // ---- the lines ----
   void set_irq(bool on) { pins_ = on ? (pins_ | M6502_IRQ) : (pins_ & ~M6502_IRQ); }
   void set_nmi(bool on) { pins_ = on ? (pins_ | M6502_NMI) : (pins_ & ~M6502_NMI); }
+  // The SO (set overflow) pin, active low: its falling edge sets V. The 1541 wires its byte-ready line
+  // here, and its DOS waits on BVC. (floooh has no SO; the chip samples it each cycle, so the edge
+  // takes effect at once.)
+  void set_so(bool level) {
+    if (so_ && !level) {
+      P |= M6502_VF;
+    }
+    so_ = level;
+  }
   void set_rdy(bool on) { pins_ = on ? (pins_ | M6502_RDY) : (pins_ & ~M6502_RDY); }
   // The RES line: the reset sequence starts at the next instruction (the registers keep their values,
   // as on the chip; S drops by three).
@@ -117,7 +127,7 @@ public:
   [[nodiscard]] std::uint16_t instruction_pc() const { return instruction_pc_; }
 
   void sync_state(emu::StateArchive& ar) {
-    ar.section("M6502", 2, [&] {
+    ar.section("M6502", 3, [&] {
       ar.sync("IR", IR);
       ar.sync("PC", PC);
       ar.sync("AD", AD);
@@ -132,6 +142,7 @@ public:
       ar.sync("NmiPip", nmi_pip);
       ar.sync("BrkFlags", brk_flags);
       ar.sync("NoPoll", no_poll_);
+      ar.sync("So", so_);
       ar.sync("InstructionPC", instruction_pc_);
       ar.sync("Cycles", cycles);
     });
@@ -518,6 +529,7 @@ private:
   std::uint32_t nmi_pip = 0;  // wider than floooh's: a latched edge is kept until it is taken
   std::uint8_t brk_flags = 0;
   bool no_poll_ = false;  // a one-cycle NOP just ran: no interrupt poll at the next instruction
+  bool so_ = true;        // the SO pin's level (high: inactive)
   std::uint16_t instruction_pc_ = 0;
 };
 

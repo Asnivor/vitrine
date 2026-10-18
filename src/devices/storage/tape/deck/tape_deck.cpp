@@ -252,6 +252,15 @@ void TapeDeck::skip_edge(std::int64_t cpu_cycle, std::int64_t past) {
   ear_bit(cpu_cycle);
 }
 
+void TapeDeck::advance(std::int64_t cpu_cycle, std::int64_t cycles) {
+  ear_bit(cpu_cycle);
+  if (!playing_ || cycles <= 0) {
+    return;
+  }
+  last_cycle_ -= cycles;
+  ear_bit(cpu_cycle);
+}
+
 void TapeDeck::sync_state(emu::StateArchive& ar) {
   ar.section("TapeDeck", 1, [&] {
     ar.sync("counter", counter_);
