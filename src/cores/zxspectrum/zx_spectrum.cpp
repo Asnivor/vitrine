@@ -1531,6 +1531,9 @@ private:
   // pending_start). After each of the machine's frames, a mark of how far it had got: a savestate
   // loaded while recording winds it back to the state's frame.
   struct RzxRecord {
+    // (user-provided: optional<RzxRecord>::emplace() is checked while the class is still incomplete, and Clang
+    // finds a defaulted constructor's member initialisers unusable there)
+    RzxRecord() {}
     zx::Rzx file;
     std::size_t pending_start = 0;
     struct Mark {
