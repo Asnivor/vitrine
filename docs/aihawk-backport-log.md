@@ -47,7 +47,7 @@ Resistance (+2A), All Hallows and UWOL with ULA+ (128), Batman the Movie (+3 dis
 the Pentagon; and the snow test with I = &40 and &00. About 10-15% faster on a busy machine (best of
 four: 470 to 528 fps, 673 to 728 fps; timings noisy). The Spectrum, floppy and integration suites pass.
 
-Vitrine commit: (to be filled in)
+Vitrine commit: 9df07e7
 
 ---
 
@@ -61,7 +61,7 @@ looks for the signature in every sector of a nine-sector track 0 (`analysis/disk
 loader's weak-sector synthesis keeps testing the first sector only, as the older weak-sector discs need.
 Test "Speedlock 1989: the signature in the loader's sector, not the first".
 
-Vitrine commit: (to be filled in)
+Vitrine commit: 9df07e7
 
 ---
 
