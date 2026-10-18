@@ -34,6 +34,7 @@ CrtMonitor::CrtMonitor(const Profile& profile) : p_(profile) {
 
 // The V-Hold knob: when the oscillator retraces by itself, and so how early a VSYNC it takes.
 void CrtMonitor::set_v_hold(int steps) {
+  quiet_ = 0;
   v_hold_ = std::clamp(steps, -20, 20);
   const int free_run_lines = p_.field_lines + p_.v_free_run_extra_lines + v_hold_ * 2;
   v_free_run_pixels_ = free_run_lines * total_pixels();
@@ -47,6 +48,7 @@ void CrtMonitor::set_brightness(int v) { brightness_ = std::clamp(v, -100, 100);
 void CrtMonitor::set_contrast(int v) { contrast_ = std::clamp(v, 50, 150); }
 
 void CrtMonitor::aim_light_gun(int x, int y, int max) {
+  quiet_ = 0;
   if (x < 0 || y < 0) {
     light_gun_h_ = light_gun_v_ = -1;
     return;
@@ -77,7 +79,7 @@ std::uint32_t to_luminance(std::uint32_t argb) {
 
 } // namespace
 
-void CrtMonitor::video_clock(std::uint32_t colour, bool c_hsync, bool c_vsync, bool render) {
+void CrtMonitor::video_clock_slow(std::uint32_t colour, bool c_hsync, bool c_vsync, bool render) {
   const int total = total_pixels();
   ++time_pos_v_;
 
@@ -206,6 +208,7 @@ void CrtMonitor::video_clock(std::uint32_t colour, bool c_hsync, bool c_vsync, b
     }
   }
 
+  quiet_ = quiet_run();
   if (!render) {
     return;
   }
@@ -215,6 +218,32 @@ void CrtMonitor::video_clock(std::uint32_t colour, bool c_hsync, bool c_vsync, b
   if (next < frame_buffer_.size()) {
     frame_buffer_[next] = colour;
   }
+}
+
+// The quiet pixels that can follow (video_clock's fast path): with no sync this pixel or held, the
+// green tube's conversion and the light gun aside, each next pixel only moves the beam, until the
+// half line is reached (the pulses weighed), the line ends, the frame's escape or free-run comes, or
+// the beam moves down to the next scanline. One short of the first of those: that pixel goes slowly.
+int CrtMonitor::quiet_run() const {
+  if (prev_hsync_ || vsync_held_ != 0 || raw_vsync_held_ != 0 || h_pulse_length_ != 0 || tube_ == Tube::Green ||
+      light_gun_v_ >= 0) {
+    return 0;
+  }
+  const int total = total_pixels();
+  // pixels j = 1.. until h_phase_ + 256 j reaches a mark; the pixel that reaches it is not quiet
+  const auto before = [&](std::int64_t mark) -> std::int64_t {
+    const std::int64_t gap = mark - h_phase_;
+    return gap <= 0 ? 0 : (gap + 255) / 256 - 1;
+  };
+  std::int64_t run = before(static_cast<std::int64_t>(
+      (h_lines_unlocked_ >= 2 && h_pulse_rejected_ ? total + p_.h_hold_pixels : total)) * 256);
+  if (!line_weighed_) {
+    run = std::min(run, before(static_cast<std::int64_t>(total) * 128));
+  }
+  run = std::min<std::int64_t>(run, v_escape_pixels_ - since_vsync_ - 1);
+  run = std::min<std::int64_t>(run, v_free_run_pixels_ - time_pos_v_ - 1);
+  run = std::min<std::int64_t>(run, total - 1 - time_pos_v_ % total);  // the same scanline
+  return run > 0 ? static_cast<int>(run) : 0;
 }
 
 // The line's pulses weighed at mid-line: the nearest steers the oscillator; any other pulls the
@@ -378,6 +407,7 @@ void CrtMonitor::reset() {
   // switched on ready for the first VSYNC, not slipping into lock for a dozen frames
   time_pos_v_ = v_earliest_pixels_;
   vsync_held_ = since_vsync_ = raw_vsync_held_ = 0;
+  quiet_ = 0;
   rolled = false;
   std::fill(frame_buffer_.begin(), frame_buffer_.end(), 0u);
 }
@@ -411,6 +441,7 @@ void CrtMonitor::sync_state(emu::StateArchive& ar) {
     ar.sync("prev_hsync", prev_hsync_);
     ar.sync("rolled", rolled);
   });
+  quiet_ = 0;  // worked out again by the next pixel
 }
 
 } // namespace vitrine::devices

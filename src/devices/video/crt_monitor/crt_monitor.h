@@ -67,7 +67,32 @@ public:
 
   // One pixel clock: the colour (RGB, alpha ignored) and the two composite sync windows. `render`
   // false still runs the beam and the sensor (a frame no one will see).
-  void video_clock(std::uint32_t colour, bool c_hsync, bool c_vsync, bool render);
+  //
+  // Most pixels change nothing but the beam's place: no sync now or a pixel ago, none being held, no
+  // light gun, and no line, half line or frame threshold reached. The slow path, which does
+  // everything, works out after each pixel how many such quiet pixels can follow before anything
+  // else could happen (quiet_), and those take this inline path: the same result, a few adds. Any
+  // sync edge, wherever in the line (a CRTC's mid-line HSYNC or VSYNC), ends the run.
+  void video_clock(std::uint32_t colour, bool c_hsync, bool c_vsync, bool render) {
+    if (quiet_ > 0 && !c_hsync && !c_vsync) {
+      --quiet_;
+      ++time_pos_v_;
+      h_phase_ += 256;
+      ++since_vsync_;
+      const int beam = (h_phase_ + pull_fast_ + pull_slow_) >> 8;
+      gun_pos_h_ = beam < 0 ? 0 : beam >= p_.buffer_width ? p_.buffer_width - 1 : beam;
+      if (render) {
+        const auto cur = static_cast<std::size_t>(gun_pos_v_) * static_cast<std::size_t>(p_.buffer_width) +
+                         static_cast<std::size_t>(gun_pos_h_);
+        frame_buffer_[cur] = colour;
+        if (const auto next = cur + static_cast<std::size_t>(p_.buffer_width); next < frame_buffer_.size()) {
+          frame_buffer_[next] = colour;
+        }
+      }
+      return;
+    }
+    video_clock_slow(colour, c_hsync, c_vsync, render);
+  }
 
   // ---- the frame ----
   // The vertical oscillator gave up waiting for any VSYNC (or one never ended): the machine's frame
@@ -84,7 +109,10 @@ public:
   }
 
   // ---- settings (display only) ----
-  void set_tube(Tube t) { tube_ = t; }
+  void set_tube(Tube t) {
+    tube_ = t;
+    quiet_ = 0;
+  }
   [[nodiscard]] Tube tube() const { return tube_; }
   void set_v_hold(int steps);  // -20..20, two lines of free-running period a step
   void set_brightness(int v);  // -100..100
@@ -109,6 +137,9 @@ private:
   [[nodiscard]] int h_displayable() const { return p_.buffer_width - p_.trim_left - p_.trim_right; }
   [[nodiscard]] int v_displayable() const { return p_.buffer_lines - p_.trim_top - p_.trim_bottom; }
   [[nodiscard]] int view_half_rows() const { return sensor_shape_ == SensorShape::Pulse ? 2 * kPulseHalfLines : 0; }
+  void video_clock_slow(std::uint32_t colour, bool c_hsync, bool c_vsync, bool render);
+  // How many quiet pixels can follow now (see video_clock): 0 if the next must take the slow path.
+  [[nodiscard]] int quiet_run() const;
   void weigh_line();
   [[nodiscard]] int pull(const std::array<int, 4>& table, int width, int weight) const;
   [[nodiscard]] int late_step_weight(int distance) const;
@@ -140,6 +171,7 @@ private:
   bool line_weighed_ = false;
   int pull_fast_ = 0, pull_slow_ = 0;
   int time_pos_v_ = 0, vsync_held_ = 0, since_vsync_ = 0, raw_vsync_held_ = 0;
+  int quiet_ = 0;  // derived from the above after each slow pixel (not state)
   bool asic_calibrated_ = false;
   // the light gun
   int light_gun_h_ = -1, light_gun_v_ = -1;

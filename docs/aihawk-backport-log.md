@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-10-17 23:10 +0100**
+**Last updated: 2026-10-18 07:32 +0100**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -14,6 +14,41 @@ hash filled in, a correction) keeps its own timestamp and gets an "Amended <time
 also look for amendments newer than your mark.
 
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
+
+---
+
+## 2026-10-18 07:32 +0100: CPCHawk: the CRT monitor's quiet pixels, a fast path (performance)
+
+Not a fault: a speed-up with identical output, likely to matter more in AIHawk's .NET than in Vitrine.
+
+**Where:** `src/BizHawk.Emulation.Cores/Computers/AmstradCPC/Hardware/Screen.cs`, `VideoClock`, called
+from `GateArray.cs` for each of the 320,000 16 MHz pixels a frame. Profiled in Vitrine (gprof, 1,500
+frames), the monitor's per-pixel step was 42% of the core's time.
+
+**What Vitrine did** (`src/devices/video/crt_monitor/crt_monitor.{h,cpp}`): the full per-pixel logic is
+kept as the slow path. After each slow pixel it works out how many *quiet* pixels can follow, ones that
+can change nothing but the beam's place:
+- no HSYNC or VSYNC on this pixel, nor HSYNC on the pixel before (so no pulse ends);
+- no VSYNC being held (`vsyncHeld`, the raw held count both 0) and no pulse being measured;
+- not the green tube (its luminance conversion), and no light gun aimed;
+- and, counting from the current phase, the run stops one pixel short of the first of: the half-line
+  mark where the line's pulses are weighed (if not yet weighed), the end of the line period (with
+  the hold slip when unlocked), the frame escape (`since_vsync` reaching the escape), the vertical
+  free-run, and the next scanline (`timePosV` crossing a multiple of the line's pixels, where
+  `gunPosV` changes).
+
+A quiet pixel then only does `timePosV++`, `hPhase += 256`, `sinceVsync++`, the beam's column from the
+phase (clamped), and the frame-buffer write (two rows), inline. Any sync edge anywhere in a line, a
+CRTC's mid-line HSYNC or VSYNC included, ends the run, so those are always handled by the full path.
+The run is cleared by reset, a state load, V-Hold, the tube and the light gun's aim.
+
+**Evidence:** the CPC runs at about 205 fps headless against about 130 before (+55%). The run and final
+video and audio digests are bit-identical with the old code over: 1,500 frames of BASIC with seeded
+input; 3,000 frames of Shaker 27 (CRTC sync tricks) with seeded input; 3,000 frames of a commercial
+disc; the GT65 green screen; and a Plus cartridge (Barbarian II). Vitrine's monitor and CRTC suites and
+the CPC tests pass unchanged.
+
+Vitrine commit: (to be filled in)
 
 ---
 

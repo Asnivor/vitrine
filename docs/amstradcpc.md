@@ -184,13 +184,14 @@ Done:
 - the host mouse drives pointer axes (light guns, mice) in the GUI (`App::pointer_axes()`).
 
 Open:
-- **Speed.** Release runs about 2.5 times real time (about 130 fps headless, without the CLI's
-  per-frame digest). Profiled 2026-10-18 (gprof, Linux GCC release, 1,500 frames): the CRT monitor's
-  `video_clock` (called for each of the 320,000 16 MHz pixels a frame) is 42% of the time, the
-  Z80 10%, the Gate Array's `output_byte` 8%, the CRTC 2%. Replacing the monitor's per-pixel
-  division (its beam row) with a running count gained only about 3%, within the noise, so it was
-  not kept; the cost is the phase-locked loop's per-pixel logic. A real gain would need the monitor
-  to run a span of pixels at a time between sync edges.
+- ~~**Speed.**~~ (2026-10-18) Profiled (gprof, Linux GCC release, 1,500 frames): the CRT monitor's
+  `video_clock`, called for each of the 320,000 16 MHz pixels a frame, was 42% of the time; the Z80
+  10%, the Gate Array's `output_byte` 8%, the CRTC 2%. The monitor now takes most pixels by an inline
+  fast path: after each full pixel it works out how many can follow that change nothing but the
+  beam's place (no sync edge, none held, no light gun, short of the half line, the line's end, the
+  frame's escape or free-run, and the next scanline). About 205 fps headless against 130, with every
+  digest bit-identical (BASIC, Shaker 27, a commercial disc, the GT65, a Plus cartridge). Logged for
+  AIHawk in the backport log.
 - ~~The CPC keyboard look~~ (2026-10-18): checked by eye. The 6128 and the Plus range draw grey keys
   with darker word keys; the 464 charcoal keys with green word keys and a blue keypad, ENTER and
   RETURN; the 664 light keys with pale blue word keys and blue cursor keys (shapes `cpc`, `cpc464`,
