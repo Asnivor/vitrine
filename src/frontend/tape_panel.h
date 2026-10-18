@@ -31,6 +31,14 @@ public:
     std::function<void()> make_disk;  // the tape-to-+3-disk tool
     std::function<void()> close;
     std::function<void()> reset;  // floating: back to the automatic place
+    std::function<void(int index)> insert;  // one of the deck's tapes clicked: put it in
+  };
+  // The tapes the deck holds (its queue), when there's more than one: a game's sides, its several
+  // tapes. Shown as buttons, as the disk panel shows its disks, the one in the deck marked.
+  struct QueueEntry {
+    std::string label;  // short: "Side A", "Tape 2"
+    std::string title;  // the whole name, on hover
+    bool in = false;    // in the deck
   };
   enum class Placement { Left, Right, Floating };
 
@@ -43,6 +51,9 @@ public:
   void set_tape(const std::string& name, const std::vector<emu::TapeDeckStatus::Block>& blocks);
   // Where the head is: once a frame is plenty.
   void set_position(int block, bool playing, double seconds, double length_seconds);
+  void set_queue(const std::vector<QueueEntry>& queue);
+  // The tape-to-+3-disk tool's button: only where there is one (the Spectrum).
+  void set_can_make_disk(bool can);
   void show(Placement placement);
   void hide();
   [[nodiscard]] bool visible() const;

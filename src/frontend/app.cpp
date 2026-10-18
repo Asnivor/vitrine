@@ -605,6 +605,14 @@ App::App(Options options)
                                      [this] { open_tape_disk_tool(); },
                                      [this] { close_window("tape"); },
                                      [this] { set_window_place("tape", std::nullopt); },
+                                     [this](int index) {
+                                       const auto* deck = session_ ? session_->core().service<emu::TapeDeckStatus>() : nullptr;
+                                       auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+                                       if (deck != nullptr && bay != nullptr && index >= 0 &&
+                                           static_cast<std::size_t>(index) < bay->queue(deck->media_slot()).size()) {
+                                         session_->select_media(deck->media_slot(), static_cast<std::size_t>(index));
+                                       }
+                                     },
                                  },
                                  DiskPanel::Callbacks{
                                      [this] { close_window("disk"); },
@@ -1817,6 +1825,11 @@ void App::open_media() {
 // that frame, so the panel shows the result straight away.
 // The on-screen keyboard (View > On-screen keyboard), shown while the machine runs.
 // The tape panel (View > Tape panel): the tape's blocks when they change, the head every frame.
+namespace {
+// Short names for a queue's media ("Side A", "Disk 2"): defined with the disk panel's below.
+std::vector<std::string> disk_labels(const std::vector<std::string>& names);
+} // namespace
+
 void App::update_tape_panel() {
   const auto& where = devices_settings_.get_string("tape_panel");
   const auto* deck = session_ ? session_->core().service<emu::TapeDeckStatus>() : nullptr;
@@ -1840,6 +1853,18 @@ void App::update_tape_panel() {
     panel.set_tape(name, deck->loaded() ? deck->block_details() : std::vector<emu::TapeDeckStatus::Block>{});
   }
   panel.set_position(deck->current_block(), deck->playing(), deck->position_seconds(), deck->length_seconds());
+  // the deck's tapes, to switch between (a game's sides), as the disk panel lists its disks
+  std::vector<TapePanel::QueueEntry> queue;
+  if (const auto* bay = session_->core().service<emu::MediaBay>()) {
+    const auto names = bay->queue(deck->media_slot());
+    const auto labels = disk_labels(names);
+    const auto in = bay->current(deck->media_slot());
+    for (std::size_t i = 0; i < names.size(); ++i) {
+      queue.push_back({labels[i].starts_with("Disk ") ? "Tape " + labels[i].substr(5) : labels[i], names[i], in && *in == i});
+    }
+  }
+  panel.set_queue(queue);
+  panel.set_can_make_disk(session_->factory().info().id == "zxspectrum");
   ui_->set_floating("tape", where == "floating", window_place("tape"));
   panel.show(where == "left" ? TapePanel::Placement::Left : where == "right" ? TapePanel::Placement::Right
                                                                              : TapePanel::Placement::Floating);

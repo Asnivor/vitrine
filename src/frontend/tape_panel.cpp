@@ -46,6 +46,16 @@ Rml::String seconds_text(double seconds) {
 
 } // namespace
 
+namespace {
+
+struct QueueView {
+  int index = 0;
+  Rml::String label, title;
+  bool in = false;
+};
+
+} // namespace
+
 struct TapePanel::Impl {
   Rml::ElementDocument* document = nullptr;
   Rml::DataModelHandle model;
@@ -60,6 +70,9 @@ struct TapePanel::Impl {
   float progress = 0;  // 0..1
   Rml::String progress_width;
   Rml::Vector<ProgramView> programs;
+  Rml::Vector<QueueView> queue;
+  std::vector<TapePanel::QueueEntry> queue_source;
+  bool can_make_disk = true;
 
   std::vector<emu::TapeDeckStatus::Block> blocks;  // as last set
   int current = -1;
@@ -97,6 +110,15 @@ TapePanel::TapePanel(Rml::Context* context, const std::filesystem::path& ui_dir,
   }
   ctor.RegisterArray<Rml::Vector<ProgramView>>();
   ctor.Bind("programs", &s.programs);
+  if (auto q = ctor.RegisterStruct<QueueView>()) {
+    q.RegisterMember("index", &QueueView::index);
+    q.RegisterMember("label", &QueueView::label);
+    q.RegisterMember("title", &QueueView::title);
+    q.RegisterMember("in", &QueueView::in);
+  }
+  ctor.RegisterArray<Rml::Vector<QueueView>>();
+  ctor.Bind("queue", &s.queue);
+  ctor.Bind("can_make_disk", &s.can_make_disk);
   ctor.Bind("name", &s.name);
   ctor.Bind("status", &s.status);
   ctor.Bind("time", &s.time);
@@ -123,6 +145,11 @@ TapePanel::TapePanel(Rml::Context* context, const std::filesystem::path& ui_dir,
   ctor.BindEventCallback("reset", [&s](Rml::DataModelHandle, Rml::Event&, Args) {
     if (s.callbacks.reset) {
       s.callbacks.reset();
+    }
+  });
+  ctor.BindEventCallback("insert", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (!args.empty() && s.callbacks.insert) {
+      s.callbacks.insert(args[0].Get<int>());
     }
   });
   ctor.BindEventCallback("close", [&s](Rml::DataModelHandle, Rml::Event&, Args) {
@@ -229,5 +256,30 @@ bool TapePanel::visible() const { return impl_->document->IsVisible(); }
 Rml::Element* TapePanel::window() const { return impl_->document->GetElementById("tape-window"); }
 
 void TapePanel::raise() { impl_->document->PullToFront(); }
+
+void TapePanel::set_queue(const std::vector<QueueEntry>& queue) {
+  auto& s = *impl_;
+  const bool same = queue.size() == s.queue_source.size() &&
+                    std::equal(queue.begin(), queue.end(), s.queue_source.begin(), [](const auto& a, const auto& b) {
+                      return a.label == b.label && a.title == b.title && a.in == b.in;
+                    });
+  if (same) {
+    return;
+  }
+  s.queue_source = queue;
+  s.queue.clear();
+  for (std::size_t i = 0; i < queue.size(); ++i) {
+    s.queue.push_back({static_cast<int>(i), queue[i].label, queue[i].title, queue[i].in});
+  }
+  s.model.DirtyVariable("queue");
+}
+
+void TapePanel::set_can_make_disk(bool can) {
+  auto& s = *impl_;
+  if (s.can_make_disk != can) {
+    s.can_make_disk = can;
+    s.model.DirtyVariable("can_make_disk");
+  }
+}
 
 } // namespace vitrine::frontend
