@@ -55,6 +55,7 @@ std::uint8_t Link::ReadHardware(std::uint16_t port) {
   return m->read_port(port);
 }
 void Link::WriteHardware(std::uint16_t port, std::uint8_t v) {
+  ++m->bus_writes;
   if (m->port_access_observer) {
     m->port_access_observer(port, true);
   }
@@ -63,7 +64,11 @@ void Link::WriteHardware(std::uint16_t port, std::uint8_t v) {
 // Read by the Z80 only when it acknowledges an interrupt in IM 2: a classic CPC leaves the bus floating,
 // a Plus drives the ASIC's vector (whether or not the ASIC is unlocked: Chany's Dreamend depends on it).
 std::uint8_t Link::FetchDB() { return m->push_bus(); }
-void Link::OnExecFetch(std::uint16_t) {}
+void Link::OnExecFetch(std::uint16_t) {
+  if (m->loader_accel.watching()) [[unlikely]] {
+    m->loader_accel.at_fetch(*m);
+  }
+}
 void Link::IRQACKCallback() { m->ga.iorqa(); }
 
 // ---- the speech synthesiser ----
@@ -304,6 +309,7 @@ std::uint8_t Machine::read_memory(std::uint16_t addr) {
 }
 
 void Machine::write_memory(std::uint16_t addr, std::uint8_t value) {
+  ++bus_writes;
   auto* p = write_[addr >> 14];
   if (p != nullptr) {
     p[addr & (kPage - 1)] = value;
@@ -547,6 +553,9 @@ int Machine::ppi_port_b_input() {
   // the cassette's data; on the Plus range it idles high (Shaker A4 and AI read #DE/#DF on a Plus), and a
   // running deck is read as on a CPC (unmeasured)
   const bool ear = tape_ear(cpu.TotalExecutedCycles);
+  if (config_.accelerate_loaders && tape_motor_ && deck.playing()) {
+    loader_accel.on_port_read(cpu.reg16(Cpu::PCl, Cpu::PCh), cpu.TotalExecutedCycles, ear);
+  }
   if ((asic_ && !(tape_motor_ && deck.playing())) || ear) {
     v |= 0x80;
   }
@@ -1015,7 +1024,7 @@ void Machine::apply_snapshot(const Snapshot& s) {
 // ---- state ----
 
 void Machine::sync_state(emu::StateArchive& ar) {
-  ar.section("CPCMachine", 1, [&] {
+  ar.section("CPCMachine", 2, [&] {
     ar.sync("last_bus_read", last_bus_read);
     ar.sync("crtc_write_pending", crtc_write_pending_);
     ar.sync("crtc_write_port", crtc_write_port_);
@@ -1066,6 +1075,13 @@ void Machine::sync_state(emu::StateArchive& ar) {
       speech_->sync_state(ar);
     }
     deck.sync_state(ar);
+    if (ar.section_version() >= 2) {
+      ar.sync("bus_writes", bus_writes);
+      loader_accel.sync_state(ar);
+    } else if (ar.is_reading()) {
+      bus_writes = 0;
+      loader_accel.reset();
+    }
     if (has_disk(config_.model)) {
       fdc_.sync_state(ar);
       drive_a_.sync_state(ar);

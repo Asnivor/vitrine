@@ -7,7 +7,13 @@
 // firmware asking for the tape and starting the motor.
 
 #include "cores/amstradcpc/tests/cpc_test_support.h"
+#include "cores/amstradcpc/tests/cpcec_loaders.h"
 #include "devices/storage/tape/formats/tape_formats.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <map>
 
 using namespace cpc_test;
 using cores::cpc::Model;
@@ -181,4 +187,216 @@ TEST_CASE("CPC tape: the firmware asks for the tape and starts the motor", "[ams
     played = deck->playing();
   }
   CHECK(played);
+}
+
+namespace {
+
+struct LoadResult {
+  int frames = -1;  // when the deck stopped at the block wanted (-1: it didn't)
+  std::vector<std::uint8_t> ram;
+  std::vector<std::string> blocks;
+  int block = 0;         // where the tape was at the end
+  bool playing = false;  // and whether it was still playing
+};
+
+// LOADs a tape on a 464 (RUN" and a key) and runs until the deck has stopped at block `until` or later (by
+// default its last), or for `limit` frames.
+LoadResult load_tape(const std::filesystem::path& file, bool accelerate, int limit, int until = -1) {
+  auto s = boot("CPC464", {{"accelerate_loaders", accelerate ? "true" : "false"}});
+  const auto slots = s->core().service<emu::MediaBay>()->slots();
+  std::size_t tape = 0;
+  for (std::size_t i = 0; i < slots.size(); ++i) {
+    if (slots[i].id == "tape") {
+      tape = i;
+    }
+  }
+  s->insert_media(tape, read_file(file), file.filename().string());
+  run(*s, 250);
+  type(*s, "run\"");
+  run(*s, 20);
+  press(*s, {"Key SPACE"});
+  auto* deck = s->core().service<emu::TapeDeckStatus>();
+  LoadResult r;
+  r.blocks = deck->blocks();
+  const int last = until >= 0 ? until : static_cast<int>(r.blocks.size()) - 1;
+  for (int f = 0; f < limit; ++f) {
+    run(*s, 1);
+    if (!deck->playing() && deck->current_block() >= last) {
+      r.frames = f;
+      break;
+    }
+  }
+  r.block = deck->current_block();
+  r.playing = deck->playing();
+  r.ram = ram_of(*s);
+  return r;
+}
+
+} // namespace
+
+TEST_CASE("CPC tape: the deck reads the firmware's headers and checks their CRCs", "[amstradcpc][tape]") {
+  const auto file = local_dir() / "amstradcpc" / "tape" / "Stardust__RERELEASE_KIXX.cdt";
+  if (!std::filesystem::exists(file)) {
+    SKIP("local test media absent");
+  }
+  auto s = boot("CPC464");
+  const auto slots = s->core().service<emu::MediaBay>()->slots();
+  for (std::size_t i = 0; i < slots.size(); ++i) {
+    if (slots[i].id == "tape") {
+      s->insert_media(i, read_file(file), "Stardust.cdt");
+    }
+  }
+  auto* deck = s->core().service<emu::TapeDeckStatus>();
+  // the data blocks (the tape opens with a pause)
+  std::vector<emu::TapeDeckStatus::Block> blocks;
+  for (const auto& b : deck->block_details()) {
+    if (b.title.rfind("Header", 0) == 0 || b.title.rfind("Data", 0) == 0) {
+      blocks.push_back(b);
+    }
+  }
+  REQUIRE(blocks.size() >= 4);
+  CHECK(blocks[0].title == "Header: STARDUST, block 1");
+  CHECK(blocks[0].starts_program);
+  CHECK(blocks[0].checksum_ok == std::optional<bool>(true));
+  CHECK(blocks[1].title.rfind("Data, ", 0) == 0);
+  CHECK(blocks[1].checksum_ok == std::optional<bool>(true));
+  CHECK(blocks[2].title == "Header: LOADER, block 1");
+  CHECK(blocks[2].starts_program);
+  CHECK(blocks[2].program == blocks[0].program + 1);
+  CHECK(blocks[2].program_name == "LOADER");
+}
+
+// Slow (minutes of tape twice): run it in a release build.
+TEST_CASE("CPC tape: loader acceleration loads the same, sooner", "[amstradcpc][tape][.slow]") {
+  const auto file = local_dir() / "amstradcpc" / "tape" / "Stardust__RERELEASE_KIXX.cdt";
+  if (!std::filesystem::exists(file)) {
+    SKIP("local test media absent");
+  }
+  const auto fast = load_tape(file, true, 60'000);
+  REQUIRE(fast.frames > 0);
+  const auto slow = load_tape(file, false, 60'000);
+  REQUIRE(slow.frames > 0);
+  INFO("accelerated " << fast.frames << " frames, real time " << slow.frames);
+  CHECK(fast.frames * 3 < slow.frames);
+  // what was loaded is the same: count the bytes that differ (the loader's own timing variables and the
+  // stack may)
+  REQUIRE(fast.ram.size() == slow.ram.size());
+  std::size_t differ = 0;
+  for (std::size_t i = 0; i < fast.ram.size(); ++i) {
+    differ += fast.ram[i] != slow.ram[i] ? 1 : 0;
+  }
+  CHECK(differ < 64);
+}
+
+// The same on a folder of tapes (VITRINE_ACCEL_DIR): each loaded in real time until the tape stops for good
+// (its last block, or a multiload waiting for the game), then with acceleration until it stops at the same
+// block, and the RAM compared. For checking the accelerator on loaders the survey finds (docs/cpc-loaders.md).
+TEST_CASE("CPC tape: loader acceleration loads a folder of tapes the same", "[.slow]") {
+  const char* dir_env = std::getenv("VITRINE_ACCEL_DIR");
+  if (dir_env == nullptr) {
+    SKIP("VITRINE_ACCEL_DIR not set");
+  }
+  for (const auto& e : std::filesystem::directory_iterator(dir_env)) {
+    if (!e.is_regular_file() || e.path().extension() != ".cdt") {
+      continue;
+    }
+    const auto name = e.path().filename().string();
+    INFO(name);
+    auto slow = load_tape(e.path(), false, 90'000);
+    if (slow.playing) {
+      WARN(name << ": still loading after 90,000 frames in real time; not compared");
+      continue;
+    }
+    // stopped short of the end (a multiload): the frame it stopped at, found again
+    if (slow.frames < 0) {
+      slow = load_tape(e.path(), false, 90'000, slow.block);
+    }
+    const auto fast = load_tape(e.path(), true, 90'000, slow.block);
+    REQUIRE(fast.frames >= 0);
+    std::size_t differ = 0;
+    for (std::size_t i = 0; i < fast.ram.size(); ++i) {
+      differ += fast.ram[i] != slow.ram[i] ? 1 : 0;
+    }
+    WARN(name << ": to block " << slow.block << ", accelerated " << fast.frames << " frames, real time "
+              << slow.frames << ", " << differ << " bytes differ");
+    CHECK(fast.frames < slow.frames);
+    CHECK(differ < 64);
+  }
+}
+
+// The loaders' edge loops on a folder of tapes (VITRINE_CDT_DIR, else the local test tapes): each
+// tape LOADed on a 464 for VITRINE_SURVEY_FRAMES frames (default 3000) with acceleration, and every edge
+// loop found reported with its code and whether it was accelerated. A tool for widening the
+// accelerator (docs/cpc-loaders.md), not a check.
+TEST_CASE("CPC tape: survey of the loaders' edge loops", "[.survey]") {
+  const char* dir_env = std::getenv("VITRINE_CDT_DIR");
+  const std::filesystem::path dir = dir_env != nullptr ? dir_env : (local_dir() / "amstradcpc").string();
+  const char* frames_env = std::getenv("VITRINE_SURVEY_FRAMES");
+  const int limit = frames_env != nullptr ? std::atoi(frames_env) : 3000;
+  struct Seen {
+    cores::cpc::LoaderAccel::LoopReport report;
+    std::vector<std::string> tapes;
+  };
+  std::map<std::string, Seen> loops;  // by the loop's code
+  for (const auto& e : std::filesystem::recursive_directory_iterator(dir)) {
+    auto ext = e.path().extension().string();
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (!e.is_regular_file() || ext != ".cdt") {
+      continue;
+    }
+    std::map<std::uint16_t, cores::cpc::LoaderAccel::LoopReport> survey;
+    cores::cpc::LoaderAccel::set_survey(&survey);
+    try {
+      auto s = boot("CPC464");
+      const auto slots = s->core().service<emu::MediaBay>()->slots();
+      for (std::size_t i = 0; i < slots.size(); ++i) {
+        if (slots[i].id == "tape") {
+          s->insert_media(i, read_file(e.path()), e.path().filename().string());
+        }
+      }
+      run(*s, 250);
+      type(*s, "run\"");
+      run(*s, 20);
+      press(*s, {"Key SPACE"});
+      run(*s, limit);
+    } catch (const std::exception& ex) {
+      std::printf("%s: %s\n", e.path().filename().string().c_str(), ex.what());
+    }
+    cores::cpc::LoaderAccel::set_survey(nullptr);
+    for (const auto& [pc, r] : survey) {
+      std::string key;
+      char hex[4];
+      for (std::size_t k = 0; k < r.bytes.size(); ++k) {
+        std::snprintf(hex, sizeof hex, "%02X", r.bytes[k]);
+        key += hex;
+        if (k + 1 < r.bytes.size()) {
+          key += k + 1 == 32 ? " | " : " ";
+        }
+      }
+      auto& seen = loops[key];
+      if (seen.tapes.empty()) {
+        seen.report = r;
+      } else {
+        seen.report.steady_passes += r.steady_passes;
+        seen.report.skips += r.skips;
+        seen.report.skipped_passes += r.skipped_passes;
+      }
+      seen.tapes.push_back(e.path().filename().string());
+    }
+  }
+  for (const auto& [key, seen] : loops) {
+    const auto& r = seen.report;
+    const auto name = cpcec_loaders::name_of(r.pc, [&](std::uint16_t a) {
+      const int k = static_cast<std::int16_t>(a - r.pc) + 32;
+      return k >= 0 && k < static_cast<int>(r.bytes.size()) ? r.bytes[static_cast<std::size_t>(k)] : std::uint8_t{0};
+    });
+    std::printf("[%s] ", name.empty() ? "unlisted" : name.c_str());
+    std::printf("loop at &%04X, %d cycles a pass: %s; %lld steady passes, %lld skips of %lld passes\n  %s\n  tapes:",
+                r.pc, r.pass_cycles, r.verdict.c_str(), static_cast<long long>(r.steady_passes),
+                static_cast<long long>(r.skips), static_cast<long long>(r.skipped_passes), key.c_str());
+    for (const auto& t : seen.tapes) {
+      std::printf(" %s;", t.c_str());
+    }
+    std::printf("\n");
+  }
 }

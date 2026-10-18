@@ -659,7 +659,10 @@ private:
   // ---- DriveLight: the cassette motor's LED ----
 
   [[nodiscard]] bool light_on() const override { return machine_->tape_motor() || machine_->fdc_active(); }
-  [[nodiscard]] std::string light_label() const override { return machine_->has_disc() ? "Disc" : "Tape"; }
+  // what the light is showing: the cassette motor while it runs and no disc is busy
+  [[nodiscard]] std::string light_label() const override {
+    return machine_->fdc_active() || (machine_->has_disc() && !machine_->tape_motor()) ? "Disc" : "Tape";
+  }
 
   // ---- DriveActivity and DiskInfo: the 5.25" drives (the Compact's 3.5") ----
 

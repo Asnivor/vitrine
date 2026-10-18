@@ -15,6 +15,7 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
+#include "cores/amstradcpc/loader_accel.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/video/crt_monitor/crt_monitor.h"
 #include "devices/video/crtc6845/crtc6845.h"
@@ -56,6 +57,7 @@ struct Config {
   Speech speech = Speech::None;
   LightGun light_gun = LightGun::None;
   bool auto_tape = true;
+  bool accelerate_loaders = true;  // loaders' edge waits cut short (loader_accel.h)
   bool turbo_tape = false;      // CPCHawk's Turbo tape load speed: several machine frames a frame while a tape plays
   int turbo_multiplier = 20;
   // firmware (16K each; empty where the model has none)
@@ -367,6 +369,9 @@ public:
 
   // the chips (public: the Gate Array, the ASIC and tests reach them)
   Cpu cpu;
+  // loader acceleration (loader_accel.h), and the count of the CPU's memory and port writes it checks
+  LoaderAccel loader_accel;
+  std::uint64_t bus_writes = 0;
   GateArray ga;
   Crtc crtc;
   devices::Ppi8255<Machine> ppi;

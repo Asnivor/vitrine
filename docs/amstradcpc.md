@@ -105,6 +105,17 @@ of the publishers' packaging, fetched for the user's copy and cached, as the Spe
   MP-1/MP-2 modulator, the black portable or the white one (2026-10-18; it replaced the setting
   `monitor`, so older configs start from Auto).
 
+**The tubes** (the CRT picture style's phosphor mask; View > Phosphor mask turns it off on any monitor):
+- **CTM640/CTM644:** the 6128's service manual (the CTM644's parts list) names its tube "C.R.T. 3701B22-TC20"
+  (part 170307): a 370 mm (14") EIAJ-type colour tube with standard P22 phosphors, of the family of Toshiba's
+  slot-mask, in-line-gun 14" TV tubes. No data sheet for it was found, so its mask is drawn as a TV-grade slot
+  mask of about 0.65 mm (385 triads across the picture): an estimate. It fits the CTM's soft mode 2.
+- **GT64/GT65:** the green tube, "310GNB31" (a 12" tube with P31 green phosphor), is monochrome: no mask.
+- **The Plus monitor and the portable TVs:** 14" TV-grade tubes, estimated the same way (the TVs about
+  0.7 mm).
+
+The manual is kept locally in `tests/data/local/amstradcpc/ref/monitors/` (Amstrad's copyright; archive.org).
+
 ## 4. Firmware
 
 - `firmware/amstradcpc/` ships Amstrad's ROMs (permission in its README).

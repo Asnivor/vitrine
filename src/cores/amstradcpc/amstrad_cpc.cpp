@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -80,10 +81,16 @@ const SettingsSchema& sync_schema_instance() {
                "Start the tape when the machine turns the cassette motor on, and stop it (after the transport runs "
                "down) when it turns it off.",
                true);
+    s.add_bool("accelerate_loaders", "Accelerate loaders",
+               "Cut short the loader's wait for each edge on the tape: the loop that watches the tape is recognised, "
+               "and the tape moves on to the next edge at once, the loop's counters stepped as if it had waited. "
+               "The loader still measures every pulse at its true length, so custom and protected loaders load as "
+               "ever, much sooner, while the machine runs at its normal speed.",
+               true);
     s.add_enum("tape_load_speed", "Tape load speed",
                "Accurate plays the tape in real time, as the hardware does. Turbo runs several machine frames each "
-               "frame while a tape plays: the loader still reads every pulse, so protected tapes load as ever, in "
-               "far less time.",
+               "frame while a tape plays (CPCHawk's way): the picture updates only every few machine frames. "
+               "Accelerate loaders is faster for most tapes, at full frame rate.",
                "Accurate", {{"Accurate", "Accurate"}, {"Turbo", "Turbo"}});
     s.add_int("turbo_multiplier", "Turbo load multiplier", "Machine frames run each frame while a tape plays in Turbo.",
               20, 5, 50);
@@ -241,6 +248,7 @@ public:
     config.power_on_zeroed = sync.get_string("power_on_ram") == "Zeroed";
     config.auto_tape = sync.get_bool("auto_tape");
     config.turbo_tape = sync.get_string("tape_load_speed") == "Turbo";
+    config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.turbo_multiplier = static_cast<int>(sync.get_int("turbo_multiplier"));
     config.second_drive = sync.get_bool("second_drive") && cpc::has_disk(config.model);
     config.drive_a_35 = sync.get_string("drive_a") == "Drive35Inch";
@@ -900,8 +908,146 @@ private:
   [[nodiscard]] int current_block() const override { return machine_->deck.current_block(); }
   [[nodiscard]] std::vector<std::string> blocks() const override {
     std::vector<std::string> out;
-    for (const auto& b : machine_->deck.blocks()) {
-      out.push_back(devices::tape_block_type_name(b.type));
+    for (const auto& d : block_details()) {
+      out.push_back(d.title);
+    }
+    return out;
+  }
+
+  // The tape as programs and blocks, for the tape panel. Blocks in the firmware's format are read as it
+  // writes them: a sync byte (&2C a header, &16 data), then 256-byte segments each with a CRC-16
+  // (CCITT, inverted, high byte first). A header names the file and gives its block number, type,
+  // length and address. Protected tapes reuse the shape with their own contents: their fields are
+  // shown only when they make sense.
+  [[nodiscard]] std::vector<TapeDeckStatus::Block> block_details() const override {
+    std::vector<TapeDeckStatus::Block> out;
+    const auto& deck = machine_->deck;
+    const auto& blocks = deck.blocks();
+    int program = -1;
+    std::string program_name;
+    std::string last_file;
+    int pending_length = -1, pending_address = -1;
+    for (std::size_t i = 0; i < blocks.size(); ++i) {
+      const auto& b = blocks[i];
+      const auto& data = b.data;
+      TapeDeckStatus::Block d;
+      d.type = devices::tape_block_type_name(b.type);
+      d.title = d.type;
+      const int segments = data.size() >= 259 ? static_cast<int>((data.size() - 1) / 258) : 0;
+      if (segments > 0 && (data[0] == 0x2C || data[0] == 0x16)) {
+        bool ok = true;
+        for (int seg = 0; seg < segments; ++seg) {
+          const std::size_t at = 1 + static_cast<std::size_t>(seg) * 258;
+          std::uint16_t crc = 0xFFFF;
+          for (std::size_t k = 0; k < 256; ++k) {
+            crc = static_cast<std::uint16_t>(crc ^ (data[at + k] << 8));
+            for (int bit = 0; bit < 8; ++bit) {
+              crc = (crc & 0x8000) != 0 ? static_cast<std::uint16_t>((crc << 1) ^ 0x1021) : static_cast<std::uint16_t>(crc << 1);
+            }
+          }
+          crc = static_cast<std::uint16_t>(~crc);
+          ok = ok && crc == static_cast<std::uint16_t>(data[at + 256] << 8 | data[at + 257]);
+        }
+        d.checksum_ok = ok;
+        if (data[0] == 0x2C) {
+          const std::uint8_t* h = data.data() + 1;
+          std::string name;
+          for (int k = 0; k < 16 && h[k] != 0; ++k) {
+            name += h[k] >= 0x20 && h[k] < 0x7F ? static_cast<char>(h[k]) : '?';
+          }
+          while (!name.empty() && name.back() == ' ') {
+            name.pop_back();
+          }
+          if (name.empty()) {
+            name = "(no name)";
+          }
+          const int block_no = h[16];
+          const bool plausible = block_no >= 1 && (h[17] == 0 || h[17] == 0xFF) && (h[23] == 0 || h[23] == 0xFF);
+          d.title = "Header: " + name;
+          if (plausible) {
+            static constexpr const char* kTypes[] = {"BASIC", "Protected BASIC", "Binary", "Protected binary",
+                                                     "Screen", "Protected screen", "ASCII", "Protected ASCII"};
+            const int type = h[18];
+            const int length = h[19] | h[20] << 8;
+            const int address = h[21] | h[22] << 8;
+            d.title += ", block " + std::to_string(block_no);
+            d.fields.emplace_back("File type", (type >> 1 & 7) < 8 ? kTypes[(type >> 1) & 7] : "?");
+            d.fields.emplace_back("Block length", std::to_string(length) + " bytes");
+            char buf[16];
+            std::snprintf(buf, sizeof buf, "&%04X", address);
+            d.fields.emplace_back("Load address", buf);
+            if (h[23] == 0xFF) {
+              const int exec = h[26] | h[27] << 8;
+              std::snprintf(buf, sizeof buf, "&%04X", exec);
+              d.fields.emplace_back("Execution address", buf);
+              d.fields.emplace_back("File length", std::to_string(h[24] | h[25] << 8) + " bytes");
+            }
+            if (h[17] == 0xFF) {
+              d.fields.emplace_back("Last block", "Yes");
+            }
+            pending_length = length;
+            pending_address = address;
+            // a new program: the first block of a file with a new name
+            if (block_no == 1 || name != last_file) {
+              d.starts_program = name != last_file || block_no == 1;
+            }
+          } else {
+            pending_length = pending_address = -1;
+            d.starts_program = name != last_file;
+          }
+          if (d.starts_program) {
+            program_name = name;
+          }
+          last_file = name;
+        } else {
+          const int bytes = pending_length >= 0 ? pending_length : segments * 256;
+          d.title = "Data, " + std::to_string(bytes) + " bytes";
+          d.screen = pending_address == 0xC000 && pending_length == 0x4000;
+          pending_length = pending_address = -1;
+        }
+      } else if (!data.empty()) {
+        d.title = d.type + ", " + std::to_string(data.size()) + " bytes";
+      } else {
+        for (const auto& [kind, value] : b.info) {
+          if (kind != devices::TapeInfo::BlockId) {
+            d.title += " - " + value;
+            break;
+          }
+        }
+      }
+      if (b.type == devices::TapeBlockType::GroupStart) {
+        program_name = "Group";
+        for (const auto& [kind, value] : b.info) {
+          if (kind != devices::TapeInfo::BlockId) {
+            program_name = value;
+          }
+        }
+        d.starts_program = true;
+      }
+      if (program < 0 && !d.starts_program) {
+        program_name = "Start of tape";
+        d.starts_program = true;
+      }
+      if (d.starts_program) {
+        ++program;
+      }
+      d.program = program;
+      d.program_name = program_name;
+      for (const auto& [kind, value] : b.info) {
+        if (kind != devices::TapeInfo::BlockId) {
+          d.fields.emplace_back(devices::tape_info_name(kind), value);
+        }
+      }
+      const bool pause_listed =
+          std::ranges::any_of(d.fields, [](const auto& f) { return f.first.find("Pause") != std::string::npos; });
+      if (b.pause_ms > 0 && !pause_listed) {
+        d.fields.emplace_back("Pause after", std::to_string(b.pause_ms) + " ms");
+      }
+      d.start_seconds = static_cast<double>(deck.block_start_tstates(static_cast<int>(i))) / 3'500'000.0;
+      d.length_seconds = static_cast<double>(deck.block_start_tstates(static_cast<int>(i) + 1) -
+                                             deck.block_start_tstates(static_cast<int>(i))) /
+                         3'500'000.0;
+      out.push_back(std::move(d));
     }
     return out;
   }
@@ -935,7 +1081,11 @@ private:
     return machine_->deck.playing() || machine_->fdc_active() ||
            (machine_->m4() != nullptr && machine_->m4()->active(machine_->frame_count));
   }
-  [[nodiscard]] std::string light_label() const override { return has_disk_ ? "Disc" : "Tape"; }
+  // what the light is showing: the tape while it plays (a 6128 has a drive, but no disc need be in it)
+  [[nodiscard]] std::string light_label() const override {
+    const bool disc = machine_->fdc_active() || (machine_->m4() != nullptr && machine_->m4()->active(machine_->frame_count));
+    return disc || (has_disk_ && !machine_->deck.playing()) ? "Disc" : "Tape";
+  }
 
   [[nodiscard]] int disk_drives() const override { return machine_->has_drive_b() ? 2 : 1; }
   [[nodiscard]] DiskInfo::Live disk_live(int drive) const override {
