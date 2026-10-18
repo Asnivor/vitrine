@@ -46,7 +46,7 @@ if null).
 - The BBC core, whose interlaced fields also leave the other field's rows on the tube, fails and
   passes the same way.
 
-**Vitrine commit:** (to come)
+**Vitrine commit:** 1a5d1c7
 
 ---
 
