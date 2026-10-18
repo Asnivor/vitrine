@@ -15,6 +15,8 @@ add_library(vitrine_devices STATIC
   sound/ay3891x/ay3891x.h
   sound/saa1099/saa1099.cpp
   sound/saa1099/saa1099.h
+  sound/reverb/freeverb.cpp
+  sound/reverb/freeverb.h
   sound/sp0256/sp0256.cpp
   sound/sp0256/sp0256.h
   sound/beeper/one_bit_beeper.h

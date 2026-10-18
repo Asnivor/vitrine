@@ -166,16 +166,12 @@ Done:
 - every model boots;
 - the shared devices above;
 - the core's services: media, tape deck, disc panel, drive sounds, debugger, disassembler, tracer,
-  hooks, on-screen keyboard.
+  hooks, on-screen keyboard;
+- CPCHawk's tests, ported (`src/cores/amstradcpc/tests/`, 106 cases plus two slow ones), except the
+  CRTC Shaker suites (as agreed);
+- the host mouse drives pointer axes (light guns, mice) in the GUI (`App::pointer_axes()`).
 
 Open:
-- **Port the rest of CPCHawk's tests**, in order:
-  - Asic, GateArray, GateArrayInterrupt, Ppi, Psg, Crtc and CrtcCounting (the non-Shaker parts);
-  - Cartridge, Snapshot, AmsdosFile, Tape, WavTape, Disk, DiskRead, DiskWrite, SecondDrive,
-    MemoryExpansion, M4, Speech, PrinterDac, LightPhazer, Keyboard, Reset, Screen, Routing,
-    InstructionTiming, Roudoudou and PinballDreams.
-- **Mouse to light gun in the GUI.** The frontend binds no axis to the mouse yet (the SAM's mouse
-  needs it too). A light gun's Phazer X/Y need the pointer's position over the picture.
 - **Speed.** Release runs about 2.5 times real time (127 fps). The per-pixel monitor and the 16 MHz
   loop are the places to look.
 - The CPC keyboard look for the on-screen keyboard (shape `cpc` draws as plain keys).

@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/aymusic/aymusic.h"
+#include "cores/jukebox/jukebox.h"
 
 #include "common/hash.h"
-#include "cores/aymusic/ay_file.h"
-#include "cores/aymusic/pixel_font.h"
-#include "cores/aymusic/tracker.h"
+#include "cores/jukebox/ay_file.h"
+#include "cores/jukebox/pixel_font.h"
+#include "cores/jukebox/tracker.h"
+#include "cores/jukebox/vgm.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/sound/reverb/freeverb.h"
+#include "devices/sound/saa1099/saa1099.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "emu/media_queue.h"
 
@@ -36,6 +39,9 @@ struct Timing {
 };
 constexpr Timing kSpectrum{3'500'000, 1'773'400, 69'888};
 constexpr Timing kCpc{4'000'000, 1'000'000, 80'000};
+// A VGM log: its own clock, a hundredth of a VGM sample (44.1 kHz), so a 50 Hz frame is 88,200.
+constexpr Timing kVgm{4'410'000, 1'773'400, 88'200};
+constexpr int kVgmFrameSamples = vgm::kSampleRate / 50;
 constexpr int kInterruptLength = 32;  // T-states the INT line is held, as on the 48K
 
 constexpr int kWidth = 320, kHeight = 200;
@@ -72,12 +78,26 @@ const SettingsSchema& settings_schema_instance() {
       s.add_bool(std::string("mute_") + ch, "Mute channel " + up, "Silence channel " + up + ".", false);
     }
     s.add_bool("mute_beeper", "Mute the beeper", "Silence the beeper.", false);
+    // the SAA 1099 (SAM Coupé music)
+    s.add_int("saa_volume", "SAA volume", "The SAA 1099's volume.", 75, 0, 100);
+    for (int ch = 1; ch <= 6; ++ch) {
+      const auto n = std::to_string(ch);
+      s.add_int("saa_gain_" + n, "SAA channel " + n + " level",
+                "SAA channel " + n + "'s level in the mix, in percent (100: as the chip).", 100, 0, 200);
+      s.add_bool("saa_mute_" + n, "Mute SAA channel " + n, "Silence SAA channel " + n + ".", false);
+    }
+    // a reverb on what is heard and exported (the jukebox only)
+    s.add_bool("reverb", "Reverb", "A room's reverb on the music, for listening (off: the chips as they are).", false);
+    s.add_int("reverb_room", "Reverb room", "The room's size: how long the reverb rings.", 50, 0, 100);
+    s.add_int("reverb_damping", "Reverb damping", "How fast the reverb's high notes die away.", 50, 0, 100);
+    s.add_int("reverb_wet", "Reverb level", "The reverb's level against the music.", 30, 0, 100);
+    s.add_int("reverb_width", "Reverb width", "The reverb's stereo spread.", 100, 0, 100);
     return s;
   }();
   return schema;
 }
 
-class AyMusic;
+class Jukebox;
 
 std::string extension_of(const std::string& name) {
   const auto dot = name.rfind('.');
@@ -88,7 +108,7 @@ std::string extension_of(const std::string& name) {
 
 // The bus, called by the Z80 directly.
 struct Link {
-  AyMusic* m;
+  Jukebox* m;
   std::uint8_t FetchMemory(std::uint16_t a);
   std::uint8_t ReadMemory(std::uint16_t a);
   void WriteMemory(std::uint16_t a, std::uint8_t v);
@@ -102,9 +122,9 @@ struct Link {
 };
 using Cpu = devices::Z80<Link>;
 
-class AyMusic final : public Core, private MemoryDomains, private MediaBay {
+class Jukebox final : public Core, private MemoryDomains, private MediaBay {
 public:
-  explicit AyMusic(const CoreCreateParams& params) : cpu_(Link{this}), controller_def_("AY Music Controller") {
+  explicit Jukebox(const CoreCreateParams& params) : cpu_(Link{this}), controller_def_("Jukebox Controller") {
     const auto& system = params.sync_settings.get_string("system");
     forced_ = system == "Spectrum" ? Bus::Spectrum : system == "CPC" ? Bus::Cpc : Bus::Unknown;
     btn_next_ = controller_def_.add_button("Next Track", "Player");
@@ -132,7 +152,22 @@ public:
     next_held_ = next;
     previous_held_ = previous;
 
-    if (player_ != nullptr) {
+    if (vgm_player_ != nullptr) {
+      // a VGM log: its writes, each at its moment in the frame
+      vgm_player_->next(kVgmFrameSamples, writes_);
+      for (const auto& w : writes_) {
+        const auto t = static_cast<int>(w.at * (kVgm.frame_length / kVgmFrameSamples));
+        if (w.chip == vgm::Chip::Ay) {
+          ay_.update(synth_, t);
+          ay_.select_register(w.reg);
+          ay_.write(w.value);
+        } else {
+          saa_.update(synth_, t);
+          saa_.write_address(w.reg);
+          saa_.write_data(w.value);
+        }
+      }
+    } else if (player_ != nullptr) {
       // a tracker module: its player gives this frame's registers, written as the frame starts
       const auto f = player_->next_frame();
       for (int r = 0; r < 13; ++r) {
@@ -151,8 +186,18 @@ public:
       cpu_.FlagI = false;
       cpu_.TotalExecutedCycles -= timing_.frame_length;  // the next frame starts at 0
     }
-    ay_.end_frame(synth_);
+    if (vgm_player_ != nullptr) {
+      ay_.end_frame(synth_, timing_.frame_length);
+      saa_.end_frame(synth_);
+    } else {
+      ay_.end_frame(synth_);
+    }
     audio_ = synth_.end_frame(static_cast<std::uint32_t>(timing_.frame_length));
+    if (reverb_on_ && !audio_.empty()) {
+      reverbed_.assign(audio_.begin(), audio_.end());
+      reverb_.process(reverbed_);
+      audio_ = reverbed_;
+    }
     if (!flags.render_audio) {
       audio_ = {};
     }
@@ -166,6 +211,8 @@ public:
     for (std::size_t r = 0; r < ay_registers_.size(); ++r) {
       ay_registers_[r] = static_cast<std::uint8_t>(ay_.registers()[r]);
     }
+    saa_registers_ = saa_.registers();
+    chips_[0] = static_cast<std::uint8_t>((uses_ay() ? 1 : 0) | (uses_saa() ? 2 : 0));
     beeper_view_[0] = static_cast<std::uint8_t>(beeper_toggles_ & 0xFF);
     beeper_view_[1] = static_cast<std::uint8_t>(std::min(beeper_toggles_, 0xFFFFu) >> 8);
     beeper_toggles_ = 0;
@@ -185,13 +232,13 @@ public:
   void reset_counters() override { counters_ = {}; }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("aymusic", 1, [&] {
+    ar.section("jukebox", 1, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
         ar.sync("is_lag", counters_.is_lag);
       });
-      ar.section("media", 1, [&] { files_.sync_state(ar, "aymusic/file"); });
+      ar.section("media", 1, [&] { files_.sync_state(ar, "jukebox/file"); });
       ar.section("player", 1, [&] {
         auto bus = static_cast<std::int32_t>(bus_);
         ar.sync("bus", bus);
@@ -209,6 +256,21 @@ public:
         ar.sync_array("ram", std::span(ram_));
       });
       cpu_.sync_state(ar);
+      ar.section("vgm", 1, [&] {
+        bool playing = vgm_player_ != nullptr;
+        ar.sync("playing", playing);
+        if (ar.is_reading()) {
+          vgm_player_.reset();
+          if (playing && files_.current()) {
+            vgm_player_ = std::make_unique<vgm::Player>(files_.entries()[*files_.current()].value.vgm);
+            configure_vgm(*vgm_file());
+          }
+        }
+        if (vgm_player_ != nullptr) {
+          vgm_player_->sync_state(ar);
+          saa_.sync_state(ar);
+        }
+      });
       ar.section("module", 2, [&] {
         bool playing = player_ != nullptr;
         ar.sync("playing", playing);
@@ -233,6 +295,18 @@ public:
       const bool mute = settings.get_bool(std::string("mute_") + c);
       ay_.set_channel_gain(ch++, mute ? 0 : static_cast<int>(settings.get_int(std::string("gain_") + c)));
     }
+    saa_.set_volume(static_cast<int>(settings.get_int("saa_volume")));
+    for (int k = 1; k <= 6; ++k) {
+      const auto n = std::to_string(k);
+      saa_.set_channel_gain(k - 1, settings.get_bool("saa_mute_" + n) ? 0 : static_cast<int>(settings.get_int("saa_gain_" + n)));
+    }
+    const bool reverb = settings.get_bool("reverb");
+    if (reverb && !reverb_on_) {
+      reverb_.clear();  // a fresh room, not the last song's tail
+    }
+    reverb_on_ = reverb;
+    reverb_.set(static_cast<int>(settings.get_int("reverb_room")), static_cast<int>(settings.get_int("reverb_damping")),
+                static_cast<int>(settings.get_int("reverb_wet")), static_cast<int>(settings.get_int("reverb_width")));
     const auto& stereo = settings.get_string("stereo");
     ay_.set_pan(stereo == "Mono" ? devices::Ay3891x::Pan::Mono
                 : stereo == "ACB" ? devices::Ay3891x::Pan::ACB
@@ -302,6 +376,7 @@ private:
   struct Music {
     ay::File info;
     std::shared_ptr<const ay::TrackerModule> module;
+    std::shared_ptr<const vgm::File> vgm;  // a VGM register log (the AY, the SAA 1099)
   };
   [[nodiscard]] const ay::File* file() const {
     const auto c = files_.current();
@@ -311,12 +386,35 @@ private:
     const auto c = files_.current();
     return c ? files_.entries()[*c].value.module.get() : nullptr;
   }
+  [[nodiscard]] const vgm::File* vgm_file() const {
+    const auto c = files_.current();
+    return c ? files_.entries()[*c].value.vgm.get() : nullptr;
+  }
   [[nodiscard]] int song_count() const { return file() != nullptr ? static_cast<int>(file()->songs.size()) : 0; }
 
   void configure(const Timing& t) {
     timing_ = t;
     synth_.set_rates(t.cpu_hz, kAudioSampleRate);
     ay_.init(t.ay_hz, t.cpu_hz, t.frame_length);
+  }
+
+  // A VGM log's chips, on its own clock.
+  void configure_vgm(const vgm::File& f) {
+    timing_ = kVgm;
+    timing_.ay_hz = f.ay_clock != 0 ? static_cast<int>(f.ay_clock) : kVgm.ay_hz;
+    synth_.set_rates(kVgm.cpu_hz, kAudioSampleRate);
+    ay_.init_variable(timing_.ay_hz, kVgm.cpu_hz);
+    ay_.set_variant(f.ay_type == 0x10 || f.ay_type == 0x11 ? devices::Ay3891x::Variant::YM2149
+                                                           : devices::Ay3891x::Variant::AY_3_8912);
+    saa_.init(f.saa_clock != 0 ? static_cast<int>(f.saa_clock) : 8'000'000, kVgm.cpu_hz, kVgm.frame_length);
+  }
+  [[nodiscard]] bool uses_ay() const {
+    const auto* v = vgm_file();
+    return file() != nullptr && (v == nullptr || v->ay_clock != 0);
+  }
+  [[nodiscard]] bool uses_saa() const {
+    const auto* v = vgm_file();
+    return v != nullptr && v->saa_clock != 0;
   }
 
   // The ZXAYEMUL start: memory as the format prepares it, every register pair from the song's
@@ -329,6 +427,19 @@ private:
     song_ = std::clamp(index, 0, song_count() - 1);
     song_frames_ = 0;
     player_.reset();
+    vgm_player_.reset();
+    if (const auto* v = vgm_file()) {
+      configure_vgm(*v);
+      ay_.reset();
+      saa_.reset();
+      vgm_player_ = std::make_unique<vgm::Player>(files_.entries()[*files_.current()].value.vgm);
+      bus_ = Bus::Unknown;
+      return;
+    }
+    if (timing_.cpu_hz == kVgm.cpu_hz) {
+      configure(forced_ == Bus::Cpc ? kCpc : kSpectrum);  // back from a VGM log
+      ay_.set_variant(devices::Ay3891x::Variant::AY_3_8912);
+    }
     if (const auto* module = tracker()) {
       player_ = module->player();
       ay_.reset();
@@ -398,6 +509,54 @@ private:
     if (bus_ == Bus::Cpc) {
       text(150, 8, "CPC", dim);
     }
+    static constexpr std::array<const char*, 12> kNoteNames = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+    const auto note_of = [&](double hz) -> std::string {
+      const int midi = static_cast<int>(std::lround(69 + 12 * std::log2(hz / 440.0)));
+      return midi >= 0 && midi < 128 ? std::string(kNoteNames[static_cast<std::size_t>(midi % 12)]) + std::to_string(midi / 12 - 1)
+                                     : std::string();
+    };
+    if (uses_saa() && !uses_ay()) {
+      // the SAA 1099: six channels, each a left and a right level (an envelope drives 2 and 5 when on), its
+      // note from octave and offset, and whether its tone and noise are on
+      const auto& q = saa_.registers();
+      const bool sound_on = (q[0x1C] & 1) != 0;
+      text(150, 8, "SAA 1099", dim);
+      const std::array<std::uint32_t, 6> colours = {rgb(90, 160, 255), rgb(120, 220, 140), rgb(255, 150, 90),
+                                                    rgb(90, 200, 230), rgb(200, 220, 110), rgb(255, 120, 160)};
+      for (int ch = 0; ch < 6; ++ch) {
+        const int x = 12 + ch * 50;
+        const int left = q[static_cast<std::size_t>(ch)] & 0x0F, right = q[static_cast<std::size_t>(ch)] >> 4;
+        const bool tone = sound_on && (q[0x14] & (1 << ch)) != 0;
+        const bool noise = sound_on && (q[0x15] & (1 << ch)) != 0;
+        const bool envelope = (ch == 2 || ch == 5) && (q[ch == 2 ? 0x18 : 0x19] & 0x80) != 0;
+        const bool sounding = (left > 0 || right > 0) && (tone || noise);
+        const auto c = colours[static_cast<std::size_t>(ch)];
+        text(x, 24, std::to_string(ch + 1), sounding ? c : dim, 2);
+        const int octave = (q[static_cast<std::size_t>(0x10 + ch / 2)] >> ((ch & 1) * 4)) & 0x07;
+        const int offset = q[static_cast<std::size_t>(0x08 + ch)];
+        if (tone && (left > 0 || right > 0)) {
+          const auto name = note_of(15625.0 * (1 << octave) / (511 - offset));
+          text(x + 14, 28, name, bright);  // beside its own number, clear of the next channel's
+        }
+        box(x, 54, 46, 94, rgb(28, 33, 44));
+        const int hl = left * 94 / 15, hr = right * 94 / 15;
+        box(x + 2, 148 - hl, 20, hl, envelope ? rgb(220, 120, 255) : c);
+        box(x + 24, 148 - hr, 20, hr, envelope ? rgb(220, 120, 255) : c);
+        text(x + 2, 44, "L", label);
+        text(x + 24, 44, "R", label);
+        text(x, 154, "TONE", tone ? bright : dim);
+        text(x, 164, "NOISE", noise ? rgb(230, 230, 120) : dim);
+        if (envelope) {
+          text(x, 174, "ENV", rgb(220, 120, 255));
+        }
+      }
+      if (song.length_frames > 0) {
+        const auto w = static_cast<int>(std::min<std::uint64_t>(song_frames_, song.length_frames) * 296 / song.length_frames);
+        box(12, 186, 296, 4, rgb(40, 44, 56));
+        box(12, 186, w, 4, rgb(90, 160, 255));
+      }
+      return;
+    }
 
     const std::array<std::uint32_t, 3> colour = {rgb(90, 160, 255), rgb(120, 220, 140), rgb(255, 150, 90)};
     static constexpr std::array<const char*, 12> kNotes = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
@@ -450,7 +609,9 @@ private:
       bus_domain_.rebind(ram_);
       ay_domain_.rebind(ay_registers_);
       beeper_domain_.rebind(beeper_view_);
-      domain_ptrs_ = {&ram_domain_, &bus_domain_, &ay_domain_, &beeper_domain_};
+      saa_domain_.rebind(saa_registers_);
+      chips_domain_.rebind(chips_);
+      domain_ptrs_ = {&ram_domain_, &bus_domain_, &ay_domain_, &beeper_domain_, &saa_domain_, &chips_domain_};
     }
     return domain_ptrs_;
   }
@@ -461,11 +622,27 @@ private:
   [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
     if (slot != 0) {
-      throw std::out_of_range("AY music has one media slot");
+      throw std::out_of_range("the jukebox has one media slot");
     }
     std::string error;
     Music music;
-    if (auto parsed = ay::parse(image, &error)) {
+    std::string vgm_error;
+    if (const auto ext = extension_of(name); (ext == ".vgm" || ext == ".vgz") && vgm::looks_like_vgm(image)) {
+      auto log = vgm::parse(image, &vgm_error);
+      if (!log) {
+        throw std::runtime_error(name + ": " + vgm_error);
+      }
+      // one song, as long as its log (a log with a loop plays its first pass, then fades into the loop)
+      music.info.author = log->author;
+      music.info.misc = log->game + (log->system.empty() ? "" : " (" + log->system + ")");
+      ay::Song song;
+      song.name = log->title.empty() ? log->game : log->title;
+      song.length_frames = static_cast<std::uint16_t>(
+          std::min<std::uint32_t>((log->total_samples + kVgmFrameSamples - 1) / kVgmFrameSamples, 0xFFFF));
+      song.fade_frames = log->loop_at != 0 && song.length_frames != 0 ? 50 * 5 : 0;
+      music.info.songs.push_back(std::move(song));
+      music.vgm = std::make_shared<const vgm::File>(std::move(*log));
+    } else if (auto parsed = ay::parse(image, &error)) {
       music.info = std::move(*parsed);
     } else if (auto module = ay::parse_tracker_module(image, extension_of(name))) {
       // a tracker module: one song, as long as it plays before it loops, with a fade into the loop
@@ -478,7 +655,7 @@ private:
       music.info.songs.push_back(std::move(song));
       music.module = std::move(module);
     } else {
-      throw std::runtime_error(name + ": not an .ay file or a tracker module (.pt3, .pt2, .stc)");
+      throw std::runtime_error(name + ": not an .ay file, a tracker module (.pt3, .pt2, .stc) or a VGM log (.vgm, .vgz)");
     }
     const auto hash = fnv1a64(std::as_bytes(std::span(image)));
     const auto index = files_.add(std::move(name), hash, std::move(music));
@@ -496,6 +673,7 @@ private:
       start_song(f->first_song < f->songs.size() ? f->first_song : 0);
     } else {
       ay_.reset();
+      vgm_player_.reset();
     }
   }
   void remove(std::size_t slot, std::size_t index) override {
@@ -546,6 +724,20 @@ private:
   std::size_t btn_next_ = 0, btn_previous_ = 0;
   MediaQueue<Music> files_;
   std::unique_ptr<ay::TrackerPlayer> player_;  // the module's replay, while a module is in
+  devices::Saa1099 saa_;
+  std::unique_ptr<vgm::Player> vgm_player_;    // the log's replay, while a VGM log is in
+  std::vector<vgm::Write> writes_ = [] {
+    std::vector<vgm::Write> w;
+    w.reserve(4096);
+    return w;
+  }();
+  devices::Freeverb reverb_{static_cast<int>(kAudioSampleRate)};
+  bool reverb_on_ = false;
+  std::vector<std::int16_t> reverbed_ = [] {  // a frame's audio, reverberated (sized ahead: run_frame doesn't allocate)
+    std::vector<std::int16_t> v;
+    v.reserve(8192);
+    return v;
+  }();
 
   std::vector<std::uint32_t> framebuffer_;
   std::span<const std::int16_t> audio_;
@@ -558,8 +750,13 @@ private:
   std::uint32_t beeper_toggles_ = 0;
   std::array<std::uint8_t, 2> beeper_view_{};
   ByteSpanDomain beeper_domain_{"Beeper toggles", {}, false};
+  // the SAA's registers as the frame ended, and which chips the music plays (bit 0 the AY, 1 the SAA)
+  std::array<std::uint8_t, 32> saa_registers_{};
+  ByteSpanDomain saa_domain_{"SAA registers", {}, false};
+  std::array<std::uint8_t, 1> chips_{};
+  ByteSpanDomain chips_domain_{"Chips", {}, false};
   std::vector<MemoryDomain*> domain_ptrs_;
-  std::vector<MediaSlot> media_slots_{{"ay", "Music", {"ay", "pt3", "pt2", "stc"}}};
+  std::vector<MediaSlot> media_slots_{{"ay", "Music", {"ay", "pt3", "pt2", "stc", "vgm", "vgz"}}};
 };
 
 std::uint8_t Link::FetchMemory(std::uint16_t a) { return m->read(a); }
@@ -567,19 +764,19 @@ std::uint8_t Link::ReadMemory(std::uint16_t a) { return m->read(a); }
 void Link::WriteMemory(std::uint16_t a, std::uint8_t v) { m->write(a, v); }
 void Link::WriteHardware(std::uint16_t port, std::uint8_t v) { m->out(port, v); }
 
-class AyMusicFactory final : public CoreFactory {
+class JukeboxFactory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"aymusic", "", "AY music", "AY music", "Vitrine contributors",
-                                "Plays .ay files: Spectrum and Amstrad CPC music, from Project AY and from Vitrine's "
-                                "own rips.",
-                                "Jukebox"};
+    static const CoreInfo kInfo{"jukebox", "", "Jukebox", "Jukebox", "Vitrine contributors",
+                                "Plays the music of every sound chip Vitrine has: .ay files and tracker modules for "
+                                "the AY, VGM logs for the AY and the SAM's SAA 1099, and Vitrine's own rips.",
+                                "Vitrine"};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
-    return std::make_unique<AyMusic>(params);
+    return std::make_unique<Jukebox>(params);
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     return {{"Next Track", "Right, Pad1 Right"}, {"Previous Track", "Left, Pad1 Left"}};
@@ -588,8 +785,8 @@ public:
 
 } // namespace
 
-const emu::CoreFactory& aymusic_factory() {
-  static const AyMusicFactory factory;
+const emu::CoreFactory& jukebox_factory() {
+  static const JukeboxFactory factory;
   return factory;
 }
 

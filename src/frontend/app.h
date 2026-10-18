@@ -203,8 +203,17 @@ private:
   void export_audio(const std::string& name, std::vector<std::uint8_t> file, std::vector<int> songs,
                     const std::string& source_name = {});
   std::vector<jukebox::PlaylistEntry> playlist_;
-  // A channel's mute or level in the AY player (0-2: A-C, 3: the beeper): a cosmetic setting, kept.
+  // A row of the jukebox's mix: a channel's mute or level (0-2: the AY's A-C, 3: the beeper, 11-16: the
+  // SAA's 1-6) or a reverb setting (20-23; kReverbToggle turns it on or off). Cosmetic settings, kept.
+  static constexpr int kReverbToggle = 99;
   void change_channel(int channel, int step, bool toggle_mute, bool reset);
+  struct JukeboxRow {
+    int id;
+    std::string name, level_key, mute_key;  // no mute key: a level only
+    bool reverb;
+  };
+  // the rows for the chips the music in the jukebox uses, then the reverb's
+  [[nodiscard]] std::vector<JukeboxRow> jukebox_rows() const;
   void show_music_browser();
   void stop_music_scan(bool wait);
   void play_found_tune(int index);

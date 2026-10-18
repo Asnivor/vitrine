@@ -31,11 +31,26 @@
       <div class="np-section">Channels</div>
       <div class="np-channel" data-for="c : channels" data-class-muted="c.muted">
         <span class="np-ch-name">{{ c.name }}</span>
-        <div class="button small secondary np-mute" data-class-open="c.muted" data-event-click="toggle_mute(c.index)">{{ c.muted ? 'Muted' : 'Mute' }}</div>
+        <div class="button small secondary np-mute" data-if="c.can_mute" data-class-open="c.muted" data-event-click="toggle_mute(c.index)">{{ c.muted ? 'Muted' : 'Mute' }}</div>
         <div class="button small secondary" data-event-click="change_level(c.index, -10)">−</div>
         <span class="np-ch-level">{{ c.level }}</span>
         <div class="button small secondary" data-event-click="change_level(c.index, 10)">+</div>
         <div class="button small secondary" data-if="c.changed" data-event-click="reset_level(c.index)">Reset</div>
+      </div>
+
+      <div class="np-section">Reverb</div>
+      <div class="np-channel">
+        <span class="np-ch-name">Reverb</span>
+        <div class="button small secondary np-mute" data-class-open="reverb_on" data-event-click="toggle_mute(99)">{{ reverb_on ? 'On' : 'Off' }}</div>
+      </div>
+      <div data-if="reverb_on">
+      <div class="np-channel" data-for="c : reverb">
+        <span class="np-ch-name">{{ c.name }}</span>
+        <div class="button small secondary" data-event-click="change_level(c.index, -10)">−</div>
+        <span class="np-ch-level">{{ c.level }}</span>
+        <div class="button small secondary" data-event-click="change_level(c.index, 10)">+</div>
+        <div class="button small secondary" data-if="c.changed" data-event-click="reset_level(c.index)">Reset</div>
+      </div>
       </div>
 
       <div class="np-section">Songs</div>

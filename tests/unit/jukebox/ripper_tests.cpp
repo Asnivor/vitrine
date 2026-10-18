@@ -6,7 +6,7 @@
 // mixer and volume set. The ripper must find &A000 as the player, take the memory as the tune began,
 // and the .ay it makes must reproduce the game's registers frame for frame.
 
-#include "cores/aymusic/ay_file.h"
+#include "cores/jukebox/ay_file.h"
 #include "cores/registry.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"

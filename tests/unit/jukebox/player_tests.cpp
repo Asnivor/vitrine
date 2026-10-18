@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/aymusic/ay_file.h"
+#include "cores/jukebox/ay_file.h"
 #include "jukebox/player.h"
 #include "jukebox/playlist.h"
 #include "jukebox/track.h"
@@ -61,7 +61,7 @@ TEST_CASE("Jukebox: a music file's tracks", "[jukebox]") {
   CHECK((*tracks)[0].title == "Tone");
   CHECK((*tracks)[1].title == "test 2");  // unnamed: the file's name and number
   CHECK((*tracks)[0].author == "Vitrine");
-  CHECK((*tracks)[0].core == "aymusic");
+  CHECK((*tracks)[0].core == "jukebox");
   CHECK((*tracks)[0].length_frames == 100);
   CHECK(jukebox::is_music_file("x/Y.AY"));
   CHECK_FALSE(jukebox::is_music_file("x/y.tap"));

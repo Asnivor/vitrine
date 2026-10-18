@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/aymusic/ay_file.h"
+#include "cores/jukebox/ay_file.h"
 
 #include <algorithm>
 #include <cstring>

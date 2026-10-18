@@ -4,9 +4,9 @@
 // The .ay reader and writer, the player's memory, and the AY music core on small songs assembled
 // here: one that counts its interrupts into memory and plays a tone, a second song, and a CPC one.
 
-#include "cores/aymusic/ay_file.h"
-#include "cores/aymusic/aymusic.h"
-#include "cores/aymusic/tracker.h"
+#include "cores/jukebox/ay_file.h"
+#include "cores/jukebox/jukebox.h"
+#include "cores/jukebox/tracker.h"
 #include "common/hash.h"
 #include "emu/services.h"
 #include "emu/state_archive.h"
@@ -71,7 +71,7 @@ std::vector<std::uint8_t> bytes_of(const ay::File& f) {
 }
 
 std::unique_ptr<host::Session> player(const std::string& system = "Auto") {
-  const auto& f = cores::aymusic_factory();
+  const auto& f = cores::jukebox_factory();
   emu::SettingsValues sync(f.sync_schema());
   sync.set("system", system);
   return std::make_unique<host::Session>(f, sync, emu::SettingsValues(f.settings_schema()));
@@ -90,7 +90,7 @@ std::uint8_t peek(host::Session& s, std::uint16_t a) {
 
 } // namespace
 
-TEST_CASE("AY files: what is written reads back the same", "[aymusic][ayfile]") {
+TEST_CASE("AY files: what is written reads back the same", "[jukebox][ayfile]") {
   const auto f = two_songs();
   const auto bytes = bytes_of(f);
   CHECK(std::string(bytes.begin(), bytes.begin() + 8) == "ZXAYEMUL");
@@ -114,7 +114,7 @@ TEST_CASE("AY files: what is written reads back the same", "[aymusic][ayfile]") 
   CHECK(bytes.size() < 0x300 + 200);
 }
 
-TEST_CASE("AY files: damaged files are refused or trimmed, as aylet does", "[aymusic][ayfile]") {
+TEST_CASE("AY files: damaged files are refused or trimmed, as aylet does", "[jukebox][ayfile]") {
   std::string error;
   CHECK_FALSE(ay::parse(std::vector<std::uint8_t>(40, 0), &error).has_value());
   CHECK(error.find("ZXAYEMUL") != std::string::npos);
@@ -132,7 +132,7 @@ TEST_CASE("AY files: damaged files are refused or trimmed, as aylet does", "[aym
   CHECK(g->songs[0].blocks[0].data.size() > 32000);
 }
 
-TEST_CASE("AY files: 48K of blocks lays out, and too much is refused", "[aymusic][ayfile]") {
+TEST_CASE("AY files: 48K of blocks lays out, and too much is refused", "[jukebox][ayfile]") {
   // a ripped 48K: memory in blocks on both sides of the tables
   ay::File f = two_songs();
   f.songs[0].blocks = {{0x0100, std::vector<std::uint8_t>(200, 3)},
@@ -163,7 +163,7 @@ TEST_CASE("AY files: 48K of blocks lays out, and too much is refused", "[aymusic
   CHECK(error.find("32K") != std::string::npos);
 }
 
-TEST_CASE("AY files: the player's memory and start-up stub", "[aymusic][ayfile]") {
+TEST_CASE("AY files: the player's memory and start-up stub", "[jukebox][ayfile]") {
   std::vector<std::uint8_t> mem(0x10000, 0xAA);
   const auto f = two_songs();
   ay::prepare_memory(f.songs[0], mem);
@@ -184,7 +184,7 @@ TEST_CASE("AY files: the player's memory and start-up stub", "[aymusic][ayfile]"
   CHECK(std::vector<std::uint8_t>(mem.begin(), mem.begin() + 10) == stub2);
 }
 
-TEST_CASE("AY music: a song runs INIT once and INTERRUPT every frame, and sounds", "[aymusic]") {
+TEST_CASE("AY music: a song runs INIT once and INTERRUPT every frame, and sounds", "[jukebox]") {
   auto s = player();
   s->insert_media(0, bytes_of(two_songs()), "test.ay");
   run(*s, 50);
@@ -199,7 +199,7 @@ TEST_CASE("AY music: a song runs INIT once and INTERRUPT every frame, and sounds
   CHECK(*hi - *lo > 1000);
 }
 
-TEST_CASE("AY music: songs are the slot's positions, and Next Track moves on", "[aymusic]") {
+TEST_CASE("AY music: songs are the slot's positions, and Next Track moves on", "[jukebox]") {
   auto s = player();
   s->insert_media(0, bytes_of(two_songs()), "test.ay");
   run(*s, 5);
@@ -223,7 +223,7 @@ TEST_CASE("AY music: songs are the slot's positions, and Next Track moves on", "
   CHECK(peek(*t, 0x9001) == 0x55);
 }
 
-TEST_CASE("AY music: a CPC song is found by its ports and runs on the CPC's clock", "[aymusic]") {
+TEST_CASE("AY music: a CPC song is found by its ports and runs on the CPC's clock", "[jukebox]") {
   ay::File f = two_songs();
   // INIT: LD BC,&F407 : OUT (C),C (data 7 on port A) : LD BC,&F6C0 : OUT (C),C (select) : RET
   std::vector<std::uint8_t> cpc(0x300, 0);
@@ -244,7 +244,7 @@ TEST_CASE("AY music: a CPC song is found by its ports and runs on the CPC's cloc
   CHECK(spectrum->run_frame(idle).cycles == 69'888);
 }
 
-TEST_CASE("AY music: a state reloaded plays on the same", "[aymusic][determinism]") {
+TEST_CASE("AY music: a state reloaded plays on the same", "[jukebox][determinism]") {
   auto s = player();
   const auto bytes = bytes_of(two_songs());
   s->insert_media(0, bytes, "test.ay");
@@ -266,10 +266,10 @@ TEST_CASE("AY music: a state reloaded plays on the same", "[aymusic][determinism
 }
 
 // Project AY's archive (about 1,200 files), kept local in tests/data/local/ay; hidden, as it takes
-// minutes (vitrine_tests "[.aymusic-archive]"). Every file parses, its
+// minutes (vitrine_tests "[.jukebox-archive]"). Every file parses, its
 // first song plays 5 seconds without trouble, and nearly all make a sound by then. A file that
 // doesn't is listed; a few are known to start with silence or need the full archive's companions.
-TEST_CASE("AY music: Project AY's files parse and play", "[.aymusic-archive][local]") {
+TEST_CASE("AY music: Project AY's files parse and play", "[.jukebox-archive][local]") {
   const auto root = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/ay";
   if (!std::filesystem::exists(root)) {
     SKIP("Project AY's files are not in tests/data/local/ay");
@@ -315,9 +315,9 @@ TEST_CASE("AY music: Project AY's files parse and play", "[.aymusic-archive][loc
   WARN(files << " files, " << spectrum << " Spectrum, " << cpc << " CPC, " << silent << " silent after 5 s");
 }
 
-TEST_CASE("AY music: a channel's level and mute change what is heard, not the chip", "[aymusic]") {
+TEST_CASE("AY music: a channel's level and mute change what is heard, not the chip", "[jukebox]") {
   auto loudness = [](int gain_a, bool mute_a) {
-    const auto& f = cores::aymusic_factory();
+    const auto& f = cores::jukebox_factory();
     emu::SettingsValues settings(f.settings_schema());
     settings.set("gain_a", static_cast<std::int64_t>(gain_a));
     settings.set("mute_a", mute_a);
@@ -345,7 +345,7 @@ TEST_CASE("AY music: a channel's level and mute change what is heard, not the ch
 // kept local in tests/data/local/pt3: <module>.pt3 and <module>.pt3.debugay). A dump line is a frame:
 // each register's new value as two hex digits, or spaces if unchanged; "=" when none changed. R13 is
 // listed only when written (which restarts the envelope).
-TEST_CASE("AY music: the tracker players play as ZXTune does", "[aymusic][pt3][local]") {
+TEST_CASE("AY music: the tracker players play as ZXTune does", "[jukebox][pt3][local]") {
   const auto dir = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/pt3";
   int files = 0;
   for (const char* name : {"hypergy.pt3", ";-).pt3", "13.pt2", "Agent-X_-_Film_Music_002.stc"}) {

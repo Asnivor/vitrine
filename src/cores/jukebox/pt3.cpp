@@ -9,7 +9,7 @@
 // decoded as the module plays, a channel at a time, as the original Z80 replay routine does, with
 // ZXTune's per-channel logic (vortex.cpp) for what each line does.
 
-#include "cores/aymusic/pt3.h"
+#include "cores/jukebox/pt3.h"
 
 #include <algorithm>
 #include <cctype>

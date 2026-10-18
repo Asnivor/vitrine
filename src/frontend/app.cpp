@@ -1862,7 +1862,7 @@ void App::update_core_menu() {
     }
     // the jukebox's music finder: in the AY player, from any tape or disk; in a Spectrum, from its own
     const auto& id = session_->factory().info().id;
-    if (id == "aymusic" || id == "zxspectrum") {
+    if (id == "jukebox" || id == "zxspectrum") {
       if (!items.empty() && id == "zxspectrum") {
         items.push_back({"", ""});
       }
@@ -2905,7 +2905,7 @@ void App::choose_media_file(int slot, bool add_only) {
     pattern += (pattern.empty() ? "" : ";") + ext;
   }
   pattern += ";zip";
-  const bool jukebox = session_->factory().info().id == "aymusic";
+  const bool jukebox = session_->factory().info().id == "jukebox";
   const auto key = core_path(session_->factory().info().id, "last_media_dir");
   // A slot with a queue takes several at once: a game's tapes or disks (host::load_media_set).
   auto chosen = [this, slot, key, add_only](std::vector<std::filesystem::path> paths) {
@@ -2938,7 +2938,7 @@ void App::insert_media_files(std::size_t slot, std::vector<std::filesystem::path
   if (!session_ || paths.empty()) {
     return;
   }
-  if (session_->factory().info().id == "aymusic") {
+  if (session_->factory().info().id == "jukebox") {
     // a game's tape, disk or snapshot in the jukebox: its music is found and shown, not inserted
     std::vector<std::filesystem::path> music, game;
     auto* bay = session_->core().service<emu::MediaBay>();
@@ -2999,7 +2999,7 @@ void App::handle_dropped_files(const std::vector<std::filesystem::path>& paths) 
       notify("Start a machine first, then drop media onto it");
       continue;
     }
-    if (session_->factory().info().id == "aymusic" && !jukebox::is_music_file(path) &&
+    if (session_->factory().info().id == "jukebox" && !jukebox::is_music_file(path) &&
         !(host::is_archive(path) && session_->core().service<emu::MediaBay>() != nullptr &&
           host::media_slot_for(path, *session_->core().service<emu::MediaBay>()))) {
       dropped_games.push_back(path);  // a game dropped on the jukebox: its media are scanned together

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "cores/aymusic/ay_file.h"
+#include "cores/jukebox/ay_file.h"
 #include "host/session.h"
 
 #include <array>

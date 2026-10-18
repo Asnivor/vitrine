@@ -7,18 +7,20 @@ add_library(vitrine_testcore STATIC
 target_link_libraries(vitrine_testcore PUBLIC vitrine::emu)
 vitrine_target_defaults(vitrine_testcore)
 
-add_library(vitrine_aymusic STATIC
-  aymusic/ay_file.cpp
-  aymusic/ay_file.h
-  aymusic/aymusic.cpp
-  aymusic/aymusic.h
-  aymusic/pixel_font.h
-  aymusic/pt3.cpp
-  aymusic/pt3.h
-  aymusic/tracker.cpp
-  aymusic/tracker.h)
-target_link_libraries(vitrine_aymusic PUBLIC vitrine::emu PRIVATE vitrine::devices)
-vitrine_target_defaults(vitrine_aymusic)
+add_library(vitrine_jukebox_core STATIC
+  jukebox/ay_file.cpp
+  jukebox/ay_file.h
+  jukebox/jukebox.cpp
+  jukebox/jukebox.h
+  jukebox/pixel_font.h
+  jukebox/pt3.cpp
+  jukebox/pt3.h
+  jukebox/tracker.cpp
+  jukebox/tracker.h
+  jukebox/vgm.cpp
+  jukebox/vgm.h)
+target_link_libraries(vitrine_jukebox_core PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_jukebox_core)
 
 add_library(vitrine_zxspectrum STATIC
   zxspectrum/hardware/datacorder.cpp
@@ -84,5 +86,5 @@ add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_aymusic vitrine_samcoupe vitrine_amstradcpc)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc)
 vitrine_target_defaults(vitrine_cores)

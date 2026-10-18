@@ -38,7 +38,7 @@ register-select write and gates RMR2. Loading a state taken on an unlocked Plus 
 before the load, so RMR2 writes are ignored (or taken) wrongly until the next &BCxx write. Vitrine
 saves it with the Gate Array.
 
-**Vitrine commit:** (to fill in).
+**Vitrine commit:** `a7a86c1`. Amended 2026-10-18 00:05 +0100: commit filled in.
 
 ## 2026-10-17 21:50 +0100: AY-3-891x: the noise channel never sounds
 

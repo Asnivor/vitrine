@@ -4,7 +4,7 @@
 #include "cores/registry.h"
 
 #include "cores/amstradcpc/amstrad_cpc.h"
-#include "cores/aymusic/aymusic.h"
+#include "cores/jukebox/jukebox.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/testcore/testcore.h"
 #include "cores/zxspectrum/zx_spectrum.h"
@@ -20,13 +20,16 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &zxspectrum_factory(),
       &samcoupe_factory(),
       &amstradcpc_factory(),
-      &aymusic_factory(),
+      &jukebox_factory(),
       &testcore_factory(),
   };
   return kCores;
 }
 
 const emu::CoreFactory* find_core(std::string_view id) {
+  if (id == "aymusic") {
+    id = "jukebox";  // the jukebox's old name, in configs, recent media and movies
+  }
   for (const auto* factory : all_cores()) {
     if (factory->info().id == id) {
       return factory;

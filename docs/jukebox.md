@@ -9,14 +9,14 @@
 - and ripped music must export as `.ay` files.
 
 **Built (2026-10-17):**
-- **The `aymusic` core** (`src/cores/aymusic/`, §2-3): the `.ay` reader and writer (`ay_file.*`), and
+- **The `jukebox` core** (`src/cores/jukebox/`, §2-3; `aymusic` until 2026-10-18): the `.ay` reader and writer (`ay_file.*`), and
   the player machine.
   - It runs the Spectrum and CPC buses, found from the ports, with the beeper and a level meter for
     video.
   - Songs are the media slot's positions; the Next/Previous Track buttons move between them.
   - Its "AY registers" memory domain shows the chip's registers at each frame's end.
   - Every file in Project AY's archive (1,175 of them: 961 Spectrum, 214 CPC) parses and plays.
-    Only 3 are silent at 5 s (the hidden test `[.aymusic-archive]`, with the archive in
+    Only 3 are silent at 5 s (the hidden test `[.jukebox-archive]`, with the archive in
     `tests/data/local/ay`).
 - **The `jukebox` component** (`src/jukebox/`, §2, §4):
   - `Track` and `tracks_in` (the songs of a file);
@@ -107,7 +107,7 @@
     - The user noted that "AY player" may need a new name once other sound chips arrive.
   - **ProTracker 3 modules** (`.pt3`, from ProTracker 3.x and Vortex Tracker II; the user asked for
     loose modules):
-    - `cores/aymusic/pt3.*` is a native player: the module is read whole, and its patterns are decoded
+    - `cores/jukebox/pt3.*` is a native player: the module is read whole, and its patterns are decoded
       as it plays, a channel at a time, as the replay routine does.
     - The per-line logic, frequency tables and volume tables come from ZXTune (LGPL-3.0, credited).
     - The core feeds the player's registers to the same AY each frame (R13 only when a note sets the
@@ -120,7 +120,7 @@
       as audio.
   - **ProTracker 2 and Sound Tracker modules** (`.pt2`, compiled `.stc`; added 2026-10-17 at the
     user's request):
-    - `cores/aymusic/tracker.*` holds the common interface: a `TrackerModule` (title, author, the
+    - `cores/jukebox/tracker.*` holds the common interface: a `TrackerModule` (title, author, the
       tracker) makes a `TrackerPlayer`, which gives each frame's registers and saves its own state. PT3
       is a `TrackerModule` too, and the core and jukebox only see the interface.
     - PT3 is known by its header; PT2 and STC have none, so the extension says which format to read,
@@ -143,8 +143,23 @@
       medium in its drive's queue. Names drop "- Side A".
     - Robocop's sides showed a tape-loading fault rather than a ripping one (backlog 12).
 
-**Next (2026-10-17, the user):** one Jukebox core for every sound chip, starting with the SAM's
-SAA 1099 (§7a).
+**Done (2026-10-18): one Jukebox core for every sound chip** (§7a):
+- `aymusic` is now `jukebox` (`cores/jukebox/`). The old id still finds it (`find_core`), and a
+  config's `cores/aymusic` settings move to `cores/jukebox` on load.
+- **VGM/VGZ logs** (`cores/jukebox/vgm.*`, from the VGM 1.71 specification): the AY (&A0) and the
+  SAA 1099 (&BD) play from their writes; other chips' writes are passed over, and a log with none of
+  ours is refused. A log runs on its own clock (4,410,000 Hz: 100 per 44.1 kHz sample, so every write
+  lands on its exact sample), 88,200 a 50 Hz frame. One track per log, its length from the header,
+  with a 5 s fade if it loops. The GD3 tag gives title, game, system and author.
+- **The SAA view:** six channels, each a left and right level bar, its note, tone/noise, envelope.
+- **Per-chip mix rows** in the jukebox panel: the AY's A-C and the beeper, or the SAA's 1-6
+  (`saa_gain_n`, `saa_mute_n`), chosen from the core's "Chips" domain (bit 0 AY, bit 1 SAA).
+- **Reverb** (`devices/sound/reverb/`, after Freeverb): off by default; the panel's Reverb row turns
+  it on and shows Room, Damping, Level and Width. Applied to the core's output only, never in a state.
+- Tests: `cores/jukebox/tests/vgm_tests.cpp` (header and GD3, gzip, write timing and loops, AY and SAA
+  tones, a muted SAA channel, state reload with both chips, the reverb's tail, the old id).
+
+**Next:** E-Tracker modules, then ripping SAM games to VGM (§7a).
 
 **Not yet:**
 - gapless play and the library;
@@ -188,7 +203,7 @@ machine is exactly what an `emu::Core` already is:
 - it has deterministic state (so seeking is a savestate, and a rewind buffer comes free);
 - `host::Session` already pipes its audio to the speakers, the A/V dumper and automation.
 
-- **`src/cores/aymusic/`**, a core called "AY music" (`aymusic`). It is a tiny Z80 machine with an
+- **`src/cores/jukebox/`**, a core called "Jukebox" (`jukebox`; it was "AY music", `aymusic`). It is a tiny Z80 machine with an
   AY, a beeper and 64K of flat RAM, after the ZXAYEMUL rules (§3). Its media slot takes `.ay` files.
   Its video is the visualiser, drawn by the core into its frame, so it shows in any build, the CLI
   capture included. A sync setting picks the clock (the Spectrum's 3.5 MHz or 1.77345 MHz AY; the
@@ -436,7 +451,7 @@ A track is only offered after N seconds of continuous periodic activity.
 
 ## 7. A plan in steps
 
-1. **`aymusic` core.**
+1. **`aymusic` core** (now `jukebox`).
    - `.ay` parsing and the player procedure, the Spectrum and CPC buses, the beeper, the visualiser,
      length and fade, and silence detection.
    - Tests: parse edge cases (bad pointers, trimmed blocks), a determinism test, and golden audio
@@ -490,7 +505,7 @@ are unchanged.
 default, switched on and adjusted (room size, damping, wet/dry, width) from the jukebox panel. It is a
 cosmetic setting of the jukebox core, applied to what is heard and exported after the chips, so it
 never touches a chip, a state or a machine core's sound. A Freeverb-style algorithm (public domain),
-written in fixed point or deterministic float, so exports repeat exactly.
+written in fixed point or deterministic float, so exports repeat exactly. **Done 2026-10-18.**
 
 ## 8. Open questions for the user
 

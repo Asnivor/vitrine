@@ -10,9 +10,9 @@
 // each line does. Registers keep their last values between frames: a silent channel's tone isn't
 // written, nor the noise or envelope when nothing sets them.
 
-#include "cores/aymusic/tracker.h"
+#include "cores/jukebox/tracker.h"
 
-#include "cores/aymusic/pt3.h"
+#include "cores/jukebox/pt3.h"
 
 #include <algorithm>
 #include <map>

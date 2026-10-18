@@ -22,6 +22,7 @@ struct ChannelView {
   Rml::String name, level;
   bool muted = false;
   bool changed = false;
+  bool can_mute = true;
 };
 
 } // namespace
@@ -37,6 +38,8 @@ struct NowPlaying::Impl {
   Rml::Vector<ItemView> songs;
   Rml::Vector<ItemView> playlist;
   Rml::Vector<ChannelView> channels;
+  Rml::Vector<ChannelView> reverb;
+  bool reverb_on = false;
 };
 
 NowPlaying::NowPlaying(Rml::Context* context, const std::filesystem::path& ui_dir, Callbacks callbacks)
@@ -59,9 +62,12 @@ NowPlaying::NowPlaying(Rml::Context* context, const std::filesystem::path& ui_di
     t.RegisterMember("level", &ChannelView::level);
     t.RegisterMember("muted", &ChannelView::muted);
     t.RegisterMember("changed", &ChannelView::changed);
+    t.RegisterMember("can_mute", &ChannelView::can_mute);
   }
   ctor.RegisterArray<Rml::Vector<ChannelView>>();
   ctor.Bind("channels", &s.channels);
+  ctor.Bind("reverb", &s.reverb);
+  ctor.Bind("reverb_on", &s.reverb_on);
   ctor.Bind("title", &s.title);
   ctor.Bind("author", &s.author);
   ctor.Bind("misc", &s.misc);
@@ -141,11 +147,15 @@ void NowPlaying::show(const View& view) {
     s.playlist.push_back({static_cast<int>(i), view.playlist[i], false});
   }
   s.has_playlist = !view.playlist.empty();
-  s.channels.clear();
-  for (std::size_t i = 0; i < view.channels.size(); ++i) {
-    const auto& c = view.channels[i];
-    s.channels.push_back({static_cast<int>(i), c.name, std::to_string(c.level) + "%", c.muted, c.changed});
-  }
+  const auto rows = [](const std::vector<Channel>& from, Rml::Vector<ChannelView>& to) {
+    to.clear();
+    for (const auto& c : from) {
+      to.push_back({c.id, c.name, std::to_string(c.level) + "%", c.muted, c.changed, c.can_mute});
+    }
+  };
+  rows(view.channels, s.channels);
+  rows(view.reverb, s.reverb);
+  s.reverb_on = view.reverb_on;
   s.model.DirtyAllVariables();
   if (!s.document->IsVisible()) {
     s.document->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);

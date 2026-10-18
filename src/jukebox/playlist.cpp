@@ -3,7 +3,7 @@
 
 #include "jukebox/playlist.h"
 
-#include "cores/aymusic/ay_file.h"
+#include "cores/jukebox/ay_file.h"
 
 namespace vitrine::jukebox {
 

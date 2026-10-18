@@ -3,8 +3,9 @@
 
 #include "jukebox/track.h"
 
-#include "cores/aymusic/ay_file.h"
-#include "cores/aymusic/tracker.h"
+#include "cores/jukebox/ay_file.h"
+#include "cores/jukebox/tracker.h"
+#include "cores/jukebox/vgm.h"
 
 #include <algorithm>
 #include <cctype>
@@ -32,7 +33,7 @@ bool fail(std::string* error, std::string why) {
 
 bool is_music_file(const std::filesystem::path& file) {
   const auto e = lower_extension(file);
-  return e == ".ay" || cores::ay::is_tracker_extension(e);
+  return e == ".ay" || e == ".vgm" || e == ".vgz" || cores::ay::is_tracker_extension(e);
 }
 
 std::optional<std::vector<Track>> tracks_in(const std::filesystem::path& file, std::string* error) {
@@ -51,6 +52,24 @@ std::optional<std::vector<Track>> tracks_in(const std::filesystem::path& name, c
     fail(error, name.filename().string() + ": not a music file the jukebox plays");
     return std::nullopt;
   }
+  if (const auto e = lower_extension(name); e == ".vgm" || e == ".vgz") {
+    // a VGM register log: one track, as long as its log, with a fade into the loop if it has one
+    std::string why;
+    const auto log = cores::vgm::parse(bytes, &why);
+    if (!log) {
+      fail(error, name.filename().string() + ": " + why);
+      return std::nullopt;
+    }
+    Track t;
+    t.path = name;
+    t.core = "jukebox";
+    t.title = !log->title.empty() ? log->title : !log->game.empty() ? log->game : name.stem().string();
+    t.author = log->author;
+    t.misc = log->game + (log->system.empty() ? "" : " (" + log->system + ")");
+    t.length_frames = (log->total_samples + cores::vgm::kSampleRate / 50 - 1) / (cores::vgm::kSampleRate / 50);
+    t.fade_frames = log->loop_at != 0 && t.length_frames != 0 ? 50 * 5 : 0;
+    return std::vector<Track>{t};
+  }
   if (cores::ay::is_tracker_extension(lower_extension(name))) {
     std::string why;
     const auto m = cores::ay::parse_tracker_module(bytes, lower_extension(name), &why);
@@ -60,7 +79,7 @@ std::optional<std::vector<Track>> tracks_in(const std::filesystem::path& name, c
     }
     Track t;
     t.path = name;
-    t.core = "aymusic";
+    t.core = "jukebox";
     t.title = m->title.empty() ? name.stem().string() : m->title;
     t.author = m->author;
     t.misc = m->program;
@@ -79,7 +98,7 @@ std::optional<std::vector<Track>> tracks_in(const std::filesystem::path& name, c
     const auto& s = f->songs[i];
     Track t;
     t.path = name;
-    t.core = "aymusic";
+    t.core = "jukebox";
     t.song = static_cast<int>(i);
     t.title = s.name.empty() ? name.stem().string() + " " + std::to_string(i + 1) : s.name;
     t.author = f->author;

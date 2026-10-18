@@ -9,7 +9,7 @@
 
 #include "frontend/app.h"
 
-#include "cores/aymusic/ay_file.h"
+#include "cores/jukebox/ay_file.h"
 #include "cores/registry.h"
 #include "frontend/file_dialogs.h"
 #include "host/avdump/av_dump.h"
@@ -196,7 +196,7 @@ void App::show_music_browser() {
   const auto folder = jukebox_dir();
   const auto relative = folder.lexically_relative(config_path_.parent_path().parent_path());
   view.folder = (!relative.empty() && !relative.string().starts_with("..") ? relative : folder).generic_string();
-  view.can_play = session_ && session_->factory().info().id == "aymusic";
+  view.can_play = session_ && session_->factory().info().id == "jukebox";
   if (!done) {
     const auto n = s->media_count.load();
     view.status = (n > 1 ? "Medium " + std::to_string(s->medium.load() + 1) + " of " + std::to_string(n) + ": p" : "P") +
@@ -287,10 +287,10 @@ void App::open_found_tunes() {
   if (!path) {
     return;
   }
-  if (!session_ || session_->factory().info().id != "aymusic") {
-    start_core("aymusic");  // from a running game: the jukebox takes over
+  if (!session_ || session_->factory().info().id != "jukebox") {
+    start_core("jukebox");  // from a running game: the jukebox takes over
   }
-  if (session_ && session_->factory().info().id == "aymusic") {
+  if (session_ && session_->factory().info().id == "jukebox") {
     insert_media_files(0, {*path});
     ui_->music_browser().close();
     set_state(State::Running);
@@ -325,7 +325,7 @@ void App::render_found_tunes(const std::string& /*format*/) {
 namespace vitrine::frontend {
 
 std::optional<std::pair<std::string, std::vector<std::uint8_t>>> App::current_music_file() const {
-  if (!session_ || session_->factory().info().id != "aymusic") {
+  if (!session_ || session_->factory().info().id != "jukebox") {
     return std::nullopt;
   }
   auto* bay = session_->core().service<emu::MediaBay>();
@@ -343,7 +343,7 @@ std::optional<std::pair<std::string, std::vector<std::uint8_t>>> App::current_mu
 
 void App::update_now_playing() {
   auto& panel = ui_->now_playing();
-  if (!session_ || session_->factory().info().id != "aymusic") {
+  if (!session_ || session_->factory().info().id != "jukebox") {
     panel.hide();
     now_playing_shown_.clear();
     return;
@@ -367,16 +367,15 @@ void App::update_now_playing() {
   }
   {
     const auto& settings = session_->settings();
-    const char* names[] = {"A", "B", "C"};
-    for (int ch = 0; ch < 3; ++ch) {
-      const std::string c(1, static_cast<char>('a' + ch));
-      const auto level = static_cast<int>(settings.get_int("gain_" + c));
-      const bool muted = settings.get_bool("mute_" + c);
-      view.channels.push_back({names[ch], level, muted, muted || level != 100});
+    for (const auto& row : jukebox_rows()) {
+      const auto* field = settings.schema().find(row.level_key);
+      const auto level = static_cast<int>(settings.get_int(row.level_key));
+      const bool muted = !row.mute_key.empty() && settings.get_bool(row.mute_key);
+      auto& list = row.reverb ? view.reverb : view.channels;
+      list.push_back({row.id, row.name, level, muted, muted || (field != nullptr && level != std::get<std::int64_t>(field->default_value)),
+                      !row.mute_key.empty()});
     }
-    const auto beeper = static_cast<int>(settings.get_int("beeper_volume"));
-    const bool beeper_muted = settings.get_bool("mute_beeper");
-    view.channels.push_back({"Beeper", beeper, beeper_muted, beeper_muted || beeper != 50});
+    view.reverb_on = settings.get_bool("reverb");
   }
   if (current) {
     if (const auto tracks = jukebox::tracks_in(path_from_utf8(current->first.c_str()), current->second); tracks && !tracks->empty()) {
@@ -400,29 +399,70 @@ void App::update_now_playing() {
   panel.show(view);
 }
 
+std::vector<App::JukeboxRow> App::jukebox_rows() const {
+  // which chips the music uses: the jukebox's "Chips" domain (bit 0 the AY, bit 1 the SAA 1099)
+  int chips = 1;
+  if (auto* domains = session_ ? session_->core().service<emu::MemoryDomains>() : nullptr) {
+    for (const auto* d : domains->domains()) {
+      if (d->name() == "Chips") {
+        chips = d->peek(0) != 0 ? d->peek(0) : 1;
+      }
+    }
+  }
+  std::vector<JukeboxRow> rows;
+  if ((chips & 1) != 0) {
+    for (int ch = 0; ch < 3; ++ch) {
+      const std::string c(1, static_cast<char>('a' + ch));
+      rows.push_back({ch, std::string(1, static_cast<char>('A' + ch)), "gain_" + c, "mute_" + c, false});
+    }
+    rows.push_back({3, "Beeper", "beeper_volume", "mute_beeper", false});
+  }
+  if ((chips & 2) != 0) {
+    for (int ch = 1; ch <= 6; ++ch) {
+      const auto n = std::to_string(ch);
+      rows.push_back({10 + ch, "SAA " + n, "saa_gain_" + n, "saa_mute_" + n, false});
+    }
+  }
+  rows.push_back({20, "Room", "reverb_room", "", true});
+  rows.push_back({21, "Damp", "reverb_damping", "", true});
+  rows.push_back({22, "Level", "reverb_wet", "", true});
+  rows.push_back({23, "Width", "reverb_width", "", true});
+  return rows;
+}
+
 void App::change_channel(int channel, int step, bool toggle_mute, bool reset) {
-  if (!session_ || session_->factory().info().id != "aymusic" || channel < 0 || channel > 3) {
+  if (!session_ || session_->factory().info().id != "jukebox") {
     return;
   }
   auto values = session_->settings();
-  const std::string c = channel == 3 ? std::string("beeper") : std::string(1, static_cast<char>('a' + channel));
-  const auto level_key = channel == 3 ? std::string("beeper_volume") : "gain_" + c;
-  const auto mute_key = "mute_" + c;
-  const auto* field = values.schema().find(level_key);
-  if (field == nullptr) {
-    return;
-  }
-  if (reset) {
-    values.set(level_key, field->default_value);
-    values.set(mute_key, false);
-  } else if (toggle_mute) {
-    values.set(mute_key, !values.get_bool(mute_key));
+  if (channel == kReverbToggle) {
+    values.set("reverb", !values.get_bool("reverb"));
   } else {
-    const auto level = std::clamp<std::int64_t>(values.get_int(level_key) + step, field->min, field->max);
-    values.set(level_key, level);
+    const auto rows = jukebox_rows();
+    const auto row = std::find_if(rows.begin(), rows.end(), [&](const JukeboxRow& r) { return r.id == channel; });
+    if (row == rows.end()) {
+      return;
+    }
+    const auto* field = values.schema().find(row->level_key);
+    if (field == nullptr) {
+      return;
+    }
+    if (reset) {
+      values.set(row->level_key, field->default_value);
+      if (!row->mute_key.empty()) {
+        values.set(row->mute_key, false);
+      }
+    } else if (toggle_mute) {
+      if (!row->mute_key.empty()) {
+        values.set(row->mute_key, !values.get_bool(row->mute_key));
+      }
+    } else {
+      const auto level = std::clamp<std::int64_t>(values.get_int(row->level_key) + step, field->min, field->max);
+      values.set(row->level_key, level);
+    }
   }
   session_->put_settings(values);
-  config_.set_settings("cores/aymusic/settings", values);
+  config_.set_settings("cores/jukebox/settings", values);
   save_config();
   now_playing_shown_.clear();
 }

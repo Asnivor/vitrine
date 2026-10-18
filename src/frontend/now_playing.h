@@ -15,7 +15,7 @@ class Context;
 
 namespace vitrine::frontend {
 
-// The jukebox window beside the AY player's screen: what is playing and the transport (previous,
+// The jukebox window beside the jukebox's screen: what is playing and the transport (previous,
 // restart, play/pause, next, the song's time); the file's songs; saving the file and exporting a song
 // to audio; and a playlist built from any files' songs, played, saved as one .ay, or exported.
 // The work is the App's and the jukebox's; this only shows it.
@@ -37,16 +37,19 @@ public:
     std::function<void()> playlist_export;  // as one recording
     std::function<void()> playlist_clear;
     std::function<void()> find_music;    // find the music in a game's tape or disk
-    // the channels in the mix (0-2: the AY's A-C, 3: the beeper)
+    // the rows of the mix, by their id: the channels, the reverb's settings, and the reverb's switch
+    // (App::kReverbToggle, through toggle_mute)
     std::function<void(int channel)> toggle_mute;
     std::function<void(int channel, int step)> change_level;  // step in percent, + or -
     std::function<void(int channel)> reset_level;
   };
   struct Channel {
-    std::string name;   // "A", "Beeper"
+    int id = 0;         // what the callbacks are given
+    std::string name;   // "A", "Beeper", "SAA 3", "Room"
     int level = 100;    // percent
     bool muted = false;
     bool changed = false;  // not at its default: Reset shows
+    bool can_mute = true;
   };
   struct View {
     std::string title;    // the song's name
@@ -62,6 +65,8 @@ public:
     bool empty = true;    // nothing in yet
     std::vector<std::string> playlist;  // "Title · from File.ay"
     std::vector<Channel> channels;
+    std::vector<Channel> reverb;  // its settings
+    bool reverb_on = false;
   };
 
   NowPlaying(Rml::Context* context, const std::filesystem::path& ui_dir, Callbacks callbacks);

@@ -3,7 +3,7 @@
 
 #include "jukebox/rip/ay_ripper.h"
 
-#include "cores/aymusic/aymusic.h"
+#include "cores/jukebox/jukebox.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -602,7 +602,7 @@ std::uint32_t measure_length(const RippedTune& tune);
 namespace {
 
 double verify_beeper(const RippedTune& tune) {
-  const auto& factory = cores::aymusic_factory();
+  const auto& factory = cores::jukebox_factory();
   emu::SettingsValues sync(factory.sync_schema());
   sync.set("system", std::string("Spectrum"));
   cores::ay::File f;
@@ -718,7 +718,7 @@ std::uint32_t measure_length(const RippedTune& tune) {
   if (!bytes) {
     return 0;
   }
-  const auto& factory = cores::aymusic_factory();
+  const auto& factory = cores::jukebox_factory();
   emu::SettingsValues sync(factory.sync_schema());
   sync.set("system", std::string("Spectrum"));
   host::Session s(factory, sync, emu::SettingsValues(factory.settings_schema()));
@@ -746,7 +746,7 @@ std::uint32_t measure_length(const RippedTune& tune) {
 }
 
 std::pair<double, std::uint16_t> best_play(const RippedTune& tune) {
-  const auto& factory = cores::aymusic_factory();
+  const auto& factory = cores::jukebox_factory();
   emu::SettingsValues sync(factory.sync_schema());
   sync.set("system", std::string("Spectrum"));
   double best = -1;

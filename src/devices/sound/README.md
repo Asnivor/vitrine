@@ -14,6 +14,9 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `synth/` | `BandLimitedSynth` (48-tap windowed-sinc band-limited steps), `StereoSynth` (two of them plus the output DC blocker) | BizHawk `Sound/BandLimitedSynth.cs`; the DC blocker from `Sound/AY391x.cs` (MIT) |
 | `beeper/` | `OneBitBeeper`: a one-bit speaker line (the Spectrum beeper, the tape's EAR signal) | BizHawk `Sound/OneBitBeeper.cs` (MIT) |
 | `ay3891x/` | `Ay3891x`: AY-3-8910/8912/8913 and YM2149 | BizHawk `Sound/AY391x.cs` (MIT), itself based on Unreal Speccy's sndchip (SMT, public domain) |
+| `saa1099/` | `Saa1099`: the Philips SAA 1099 (the SAM Coupé) | see its README |
+| `sp0256/` | `Sp0256`: the SP0256-AL2 speech chip | see its README |
+| `reverb/` | `Freeverb`: a listening reverb for the jukebox, never in a state | Freeverb by Jezar (public domain), rewritten |
 
 The synth's kernel is a precomputed table (`synth/band_limited_synth_kernel.inc`, from
 `tools/generators/synth_kernel.py`), so the output is bit-identical on every platform, and all the

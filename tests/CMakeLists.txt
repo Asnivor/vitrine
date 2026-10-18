@@ -41,7 +41,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/multiload_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/rzx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/scorpion_tests.cpp
-  ${PROJECT_SOURCE_DIR}/src/cores/aymusic/tests/aymusic_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/jukebox/tests/jukebox_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/jukebox/tests/vgm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/samcoupe/tests/samcoupe_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_asic_tests.cpp

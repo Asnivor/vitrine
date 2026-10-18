@@ -53,6 +53,12 @@ std::string Config::load(const std::filesystem::path& path) {
       throw std::runtime_error("not a JSON object");
     }
     impl_->root = std::move(parsed);
+    // the jukebox core was "aymusic" before it took every sound chip: its settings move across
+    if (auto cores = impl_->root.find("cores"); cores != impl_->root.end() && cores->is_object() &&
+                                                cores->contains("aymusic") && !cores->contains("jukebox")) {
+      (*cores)["jukebox"] = std::move((*cores)["aymusic"]);
+      cores->erase("aymusic");
+    }
     return {};
   } catch (const std::exception& e) {
     auto backup = path;

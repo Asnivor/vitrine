@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include "cores/aymusic/tracker.h"
+#include "cores/jukebox/tracker.h"
 #include "emu/state_archive.h"
 
 #include <array>

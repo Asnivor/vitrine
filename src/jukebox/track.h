@@ -15,7 +15,7 @@ namespace vitrine::jukebox {
 // that format (docs/jukebox.md §2).
 struct Track {
   std::filesystem::path path;  // the file it comes from
-  std::string core;            // the core that plays it ("aymusic")
+  std::string core;            // the core that plays it ("jukebox")
   int song = 0;                // its song within the file: the core's media position
   std::string title;
   std::string author;

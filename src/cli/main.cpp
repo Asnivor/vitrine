@@ -21,7 +21,7 @@
 #include "host/avdump/av_dump.h"
 #include "host/artwork/artwork_service.h"
 #include "host/core_settings.h"
-#include "cores/aymusic/ay_file.h"
+#include "cores/jukebox/ay_file.h"
 #include "jukebox/player.h"
 #include "jukebox/rip/rip.h"
 #include "jukebox/track.h"
