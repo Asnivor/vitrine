@@ -12,6 +12,8 @@ add_library(vitrine_jukebox STATIC
   rip/ay_ripper.h
   rip/rip.cpp
   rip/rip.h
+  rip/vgm_recorder.cpp
+  rip/vgm_recorder.h
   track.cpp
   track.h)
 add_library(vitrine::jukebox ALIAS vitrine_jukebox)

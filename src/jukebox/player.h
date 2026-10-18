@@ -9,6 +9,8 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
+#include <string>
 #include <vector>
 
 namespace vitrine::jukebox {
@@ -67,6 +69,12 @@ private:
 // Plays a track to its end into a writer (WAV, or FLAC through ffmpeg). Returns the frames written.
 std::uint64_t render(const Track& track, std::vector<std::uint8_t> file, std::unique_ptr<host::AvWriter> writer,
                      const PlayerOptions& options = {});
+// A track as a VGM log (docs/jukebox.md §7a): played and recorded through the core's SoundChipLog, then
+// ripped as a machine's music is - from its first sound, once round its loop with the loop point set.
+// nullopt with `error` if it can't be (a beeper tune: no chip to log) or nothing sounded.
+[[nodiscard]] std::optional<std::vector<std::uint8_t>> export_vgm(const Track& track, std::vector<std::uint8_t> file,
+                                                                  std::string* error = nullptr);
+
 // Several tracks of one file, one after another, into one writer (a playlist as one recording).
 std::uint64_t render(const std::vector<Track>& tracks, const std::vector<std::uint8_t>& file,
                      std::unique_ptr<host::AvWriter> writer, const PlayerOptions& options = {});

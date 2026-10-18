@@ -4,6 +4,7 @@
 #include "jukebox/player.h"
 
 #include "cores/registry.h"
+#include "jukebox/rip/vgm_recorder.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -92,6 +93,39 @@ std::uint64_t render(const std::vector<Track>& tracks, const std::vector<std::ui
   }
   dumper.finish();
   return frames;
+}
+
+std::optional<std::vector<std::uint8_t>> export_vgm(const Track& track, std::vector<std::uint8_t> file,
+                                                    std::string* error) {
+  try {
+    PlayerOptions o;
+    o.stop_at_length = false;  // past its length: the loop must play twice to be found
+    Player player(track, std::move(file), o);
+    VgmRecorder recorder(player.session());
+    const std::uint32_t limit =
+        track.length_frames != 0 ? std::min<std::uint32_t>(2 * track.length_frames + 300, 50 * 60 * 15) : 50 * 60 * 6;
+    while (player.frame() < limit && player.step()) {
+      recorder.frame_done();
+    }
+    cores::vgm::Tag tag;
+    tag.title = track.title;
+    tag.author = track.author;
+    tag.game = track.misc;
+    tag.notes = "Saved by Vitrine's jukebox";
+    auto rip = recorder.rip(tag);
+    if (!rip) {
+      if (error != nullptr) {
+        *error = "nothing sounded on its chips";
+      }
+      return std::nullopt;
+    }
+    return std::move(rip->file);
+  } catch (const std::exception& e) {
+    if (error != nullptr) {
+      *error = e.what();
+    }
+    return std::nullopt;
+  }
 }
 
 } // namespace vitrine::jukebox

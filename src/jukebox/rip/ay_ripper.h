@@ -69,7 +69,9 @@ struct RippedTune {
 // loop: the shortest period p (at least `min_period`) with which the whole of the log's end repeats,
 // one full period seen twice; the length is where that repetition begins. A log that ends in a
 // steady state (silence) ends where it begins. 0 if neither.
-[[nodiscard]] std::uint32_t loop_length(const std::vector<std::uint64_t>& frames, std::size_t min_period = 250);
+// `period`, if given, is set to the loop's length (0 for a steady end, or none).
+[[nodiscard]] std::uint32_t loop_length(const std::vector<std::uint64_t>& frames, std::size_t min_period = 250,
+                                        std::size_t* period = nullptr);
 
 // Watches a Session running a ZX Spectrum and collects the tunes its interrupt plays on the AY.
 // Construct it once the machine is made; call frame_done() after each frame. The hooks come off when

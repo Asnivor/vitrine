@@ -18,6 +18,7 @@
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "emu/core.h"
+#include "emu/services.h"
 #include "emu/state_archive.h"
 
 #include <array>
@@ -98,6 +99,13 @@ public:
   // The interface's snapshot button: the Z80's NMI (held while pressed).
   void set_snapshot_button(bool pressed) { cpu_.SetNonMaskableInterrupt(pressed); }
   [[nodiscard]] devices::Ay3891x* ay() { return ay_ ? &*ay_ : nullptr; }
+  [[nodiscard]] const devices::Ay3891x* ay() const { return ay_ ? &*ay_ : nullptr; }
+
+  // A VGM log (emu::SoundChipLog): while on, the frame's AY writes at their T-states, and the frame's
+  // length. Room for them is set aside by the core when logging starts. Not state.
+  bool chip_logging = false;
+  std::vector<emu::SoundChipLog::Write> chip_log;
+  std::uint32_t chip_log_frame_cycles = 0;
   [[nodiscard]] std::span<const Joystick> joysticks() const { return joysticks_; }
 
   // The firmware: one image holding the model's ROMs back to back.

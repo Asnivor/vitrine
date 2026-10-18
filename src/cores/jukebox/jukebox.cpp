@@ -122,7 +122,7 @@ struct Link {
 };
 using Cpu = devices::Z80<Link>;
 
-class Jukebox final : public Core, private MemoryDomains, private MediaBay {
+class Jukebox final : public Core, private MemoryDomains, private MediaBay, private SoundChipLog {
 public:
   explicit Jukebox(const CoreCreateParams& params) : cpu_(Link{this}), controller_def_("Jukebox Controller") {
     const auto& system = params.sync_settings.get_string("system");
@@ -151,6 +151,7 @@ public:
     }
     next_held_ = next;
     previous_held_ = previous;
+    chip_log_.clear();
 
     if (vgm_player_ != nullptr) {
       // a VGM log: its writes, each at its moment in the frame
@@ -160,11 +161,20 @@ public:
         if (w.chip == vgm::Chip::Ay) {
           ay_.update(synth_, t);
           ay_.select_register(w.reg);
-          ay_.write(w.value);
+          ay_write(t, w.value);
         } else {
           saa_.update(synth_, t);
           saa_.write_address(w.reg);
-          saa_.write_data(w.value);
+          saa_write(t, w.value);
+        }
+      }
+    } else if (player_ != nullptr && uses_saa()) {
+      // an SAA module: the registers its player set this frame, written as the frame starts
+      const auto f = player_->next_frame();
+      for (int r = 0; r < 32; ++r) {
+        if ((f.saa_written >> r & 1) != 0) {
+          saa_.write_address(r);
+          saa_write(0, f.saa_registers[static_cast<std::size_t>(r)]);
         }
       }
     } else if (player_ != nullptr) {
@@ -172,11 +182,11 @@ public:
       const auto f = player_->next_frame();
       for (int r = 0; r < 13; ++r) {
         ay_.select_register(r);
-        ay_.write(f.registers[static_cast<std::size_t>(r)]);
+        ay_write(0, f.registers[static_cast<std::size_t>(r)]);
       }
       if (f.write_envelope_shape) {
         ay_.select_register(13);
-        ay_.write(f.registers[13]);
+        ay_write(0, f.registers[13]);
       }
     } else if (file() != nullptr) {
       while (cpu_.TotalExecutedCycles < timing_.frame_length) {
@@ -186,7 +196,7 @@ public:
       cpu_.FlagI = false;
       cpu_.TotalExecutedCycles -= timing_.frame_length;  // the next frame starts at 0
     }
-    if (vgm_player_ != nullptr) {
+    if (timing_.cpu_hz == kVgm.cpu_hz) {  // a VGM log or an SAA module: the chips on the log's clock
       ay_.end_frame(synth_, timing_.frame_length);
       saa_.end_frame(synth_);
     } else {
@@ -276,9 +286,17 @@ public:
         ar.sync("playing", playing);
         if (ar.is_reading()) {
           player_ = playing && tracker() != nullptr ? tracker()->player() : nullptr;
+          if (player_ != nullptr && saa_module()) {
+            vgm::File clocks;
+            clocks.saa_clock = 8'000'000;
+            configure_vgm(clocks);
+          }
         }
         if (player_ != nullptr) {
           player_->sync_state(ar);
+          if (saa_module()) {
+            saa_.sync_state(ar);
+          }
         }
       });
       ay_.sync_state(ar);
@@ -332,7 +350,7 @@ public:
       if (lo == 0xFD && (hi == 0xBF || (hi & 0xC0) == 0x80)) {
         bus_ = Bus::Spectrum;
         ay_.update(synth_, t);
-        ay_.write(v);
+        ay_write(t, v);
         return;
       }
       if (lo == 0xFE) {
@@ -354,7 +372,7 @@ public:
           ay_.select_register(cpc_f4_ & 0x0F);
         } else if ((v & 0xC0) == 0x80) {
           ay_.update(synth_, t);
-          ay_.write(cpc_f4_);
+          ay_write(t, cpc_f4_);
         }
       }
     }
@@ -365,8 +383,65 @@ protected:
     switch (id) {
     case ServiceId::MemoryDomains: return static_cast<MemoryDomains*>(this);
     case ServiceId::MediaBay: return static_cast<MediaBay*>(this);
+    case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
     default: return nullptr;
     }
+  }
+
+  // ---- SoundChipLog: the chips the music in the slot uses (a tune saved as a VGM log) ----
+  [[nodiscard]] std::vector<SoundChipLog::Chip> sound_chips() const override {
+    std::vector<SoundChipLog::Chip> chips;
+    if (uses_ay()) {
+      const auto* v = vgm_file();
+      chips.push_back({SoundChipLog::Kind::Ay, static_cast<std::uint32_t>(timing_.ay_hz), v != nullptr ? v->ay_type : std::uint8_t{1}});
+    }
+    if (uses_saa()) {
+      const auto* v = vgm_file();
+      chips.push_back({SoundChipLog::Kind::Saa, v != nullptr && v->saa_clock != 0 ? v->saa_clock : 8'000'000u, 0});
+    }
+    return chips;
+  }
+  [[nodiscard]] std::uint32_t log_hz() const override { return static_cast<std::uint32_t>(timing_.cpu_hz); }
+  void set_chip_logging(bool on) override {
+    chip_logging_ = on;
+    chip_log_.clear();
+    if (on) {
+      chip_log_.reserve(1 << 16);
+    }
+  }
+  [[nodiscard]] std::span<const SoundChipLog::Write> chip_writes() const override { return chip_log_; }
+  [[nodiscard]] std::uint32_t logged_frame_cycles() const override { return static_cast<std::uint32_t>(timing_.frame_length); }
+  [[nodiscard]] std::vector<std::uint8_t> chip_registers(SoundChipLog::Kind chip) const override {
+    std::vector<std::uint8_t> r;
+    if (chip == SoundChipLog::Kind::Ay) {
+      for (const int v : ay_.registers()) {
+        r.push_back(static_cast<std::uint8_t>(v));
+      }
+    } else {
+      r.assign(saa_.registers().begin(), saa_.registers().end());
+    }
+    return r;
+  }
+  // A chip write, logged while a VGM log is made: a value a register already holds is left out (the
+  // players write every register every frame), except where writing does something itself (the AY's
+  // envelope shape; the SAA's envelopes and its control).
+  void ay_write(int t, int v) {
+    const int r = ay_.selected_register();
+    const bool same = r < 13 && ay_.registers()[static_cast<std::size_t>(r & 15)] == v;
+    if (chip_logging_ && !same && chip_log_.size() < chip_log_.capacity()) {
+      chip_log_.push_back({static_cast<std::uint32_t>(std::max(t, 0)), SoundChipLog::Kind::Ay,
+                           static_cast<std::uint8_t>(ay_.selected_register()), static_cast<std::uint8_t>(v)});
+    }
+    ay_.write(v);
+  }
+  void saa_write(int t, int v) {
+    const int r = saa_.selected_register();
+    const bool same = r < 0x18 && saa_.registers()[static_cast<std::size_t>(r & 31)] == v;
+    if (chip_logging_ && !same && chip_log_.size() < chip_log_.capacity()) {
+      chip_log_.push_back({static_cast<std::uint32_t>(std::max(t, 0)), SoundChipLog::Kind::Saa,
+                           static_cast<std::uint8_t>(saa_.selected_register()), static_cast<std::uint8_t>(v)});
+    }
+    saa_.write_data(v);
   }
 
 private:
@@ -398,7 +473,7 @@ private:
     ay_.init(t.ay_hz, t.cpu_hz, t.frame_length);
   }
 
-  // A VGM log's chips, on its own clock.
+  // A VGM log's chips (or an SAA module's: the SAM's 8 MHz SAA), on the log's clock.
   void configure_vgm(const vgm::File& f) {
     timing_ = kVgm;
     timing_.ay_hz = f.ay_clock != 0 ? static_cast<int>(f.ay_clock) : kVgm.ay_hz;
@@ -408,13 +483,17 @@ private:
                                                            : devices::Ay3891x::Variant::AY_3_8912);
     saa_.init(f.saa_clock != 0 ? static_cast<int>(f.saa_clock) : 8'000'000, kVgm.cpu_hz, kVgm.frame_length);
   }
+  [[nodiscard]] bool saa_module() const {
+    const auto* t = tracker();
+    return t != nullptr && t->saa;
+  }
   [[nodiscard]] bool uses_ay() const {
     const auto* v = vgm_file();
-    return file() != nullptr && (v == nullptr || v->ay_clock != 0);
+    return file() != nullptr && !saa_module() && (v == nullptr || v->ay_clock != 0);
   }
   [[nodiscard]] bool uses_saa() const {
     const auto* v = vgm_file();
-    return v != nullptr && v->saa_clock != 0;
+    return (v != nullptr && v->saa_clock != 0) || saa_module();
   }
 
   // The ZXAYEMUL start: memory as the format prepares it, every register pair from the song's
@@ -439,6 +518,19 @@ private:
     if (timing_.cpu_hz == kVgm.cpu_hz) {
       configure(forced_ == Bus::Cpc ? kCpc : kSpectrum);  // back from a VGM log
       ay_.set_variant(devices::Ay3891x::Variant::AY_3_8912);
+    }
+    if (saa_module()) {
+      vgm::File clocks;
+      clocks.saa_clock = 8'000'000;
+      configure_vgm(clocks);
+      ay_.reset();
+      saa_.reset();
+      saa_.write_address(0x1C);  // the generators reset, then sound on, as a player starts
+      saa_.write_data(0x02);
+      saa_.write_data(0x01);
+      player_ = tracker()->player();
+      bus_ = Bus::Unknown;
+      return;
     }
     if (const auto* module = tracker()) {
       player_ = module->player();
@@ -655,7 +747,7 @@ private:
       music.info.songs.push_back(std::move(song));
       music.module = std::move(module);
     } else {
-      throw std::runtime_error(name + ": not an .ay file, a tracker module (.pt3, .pt2, .stc) or a VGM log (.vgm, .vgz)");
+      throw std::runtime_error(name + ": not an .ay file, a tracker module (.pt3, .pt2, .stc, E-Tracker) or a VGM log (.vgm, .vgz)");
     }
     const auto hash = fnv1a64(std::as_bytes(std::span(image)));
     const auto index = files_.add(std::move(name), hash, std::move(music));
@@ -733,6 +825,8 @@ private:
   }();
   devices::Freeverb reverb_{static_cast<int>(kAudioSampleRate)};
   bool reverb_on_ = false;
+  bool chip_logging_ = false;  // SoundChipLog (not state)
+  std::vector<SoundChipLog::Write> chip_log_;
   std::vector<std::int16_t> reverbed_ = [] {  // a frame's audio, reverberated (sized ahead: run_frame doesn't allocate)
     std::vector<std::int16_t> v;
     v.reserve(8192);
@@ -756,7 +850,7 @@ private:
   std::array<std::uint8_t, 1> chips_{};
   ByteSpanDomain chips_domain_{"Chips", {}, false};
   std::vector<MemoryDomain*> domain_ptrs_;
-  std::vector<MediaSlot> media_slots_{{"ay", "Music", {"ay", "pt3", "pt2", "stc", "vgm", "vgz"}}};
+  std::vector<MediaSlot> media_slots_{{"ay", "Music", {"ay", "pt3", "pt2", "stc", "etc", "m", "sng", "cop", "vgm", "vgz"}}};
 };
 
 std::uint8_t Link::FetchMemory(std::uint16_t a) { return m->read(a); }

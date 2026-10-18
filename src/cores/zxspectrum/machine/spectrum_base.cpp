@@ -65,6 +65,8 @@ void SpectrumBase::set_ay_pan(devices::Ay3891x::Pan pan) {
 // ---- the frame ----
 
 void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& controls) {
+  chip_log.clear();
+  const auto frame_start = last_frame_start_cpu_tick_;
   ula_->frame_end = false;
   ula_->ula_cycle_counter = current_frame_cycle();
   input_read_ = false;
@@ -93,6 +95,7 @@ void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& c
   }
   overflow_ = static_cast<int>(current_frame_cycle()) - ula_->frame_length();
   last_frame_start_cpu_tick_ = cpu_.TotalExecutedCycles - overflow_;
+  chip_log_frame_cycles = static_cast<std::uint32_t>(last_frame_start_cpu_tick_ - frame_start);
   ula_->last_tstate = 0;
   if (ay_) {
     ay_->end_frame(synth_);
@@ -453,6 +456,10 @@ bool SpectrumBase::ay_write_port(std::uint16_t port, std::uint8_t value) {
   }
   if ((port >> 14) == 2) {  // |10-- ---- ---- --0-| write (output up to now with the old value first)
     ay_->update(synth_, static_cast<int>(current_frame_cycle()));
+    if (chip_logging && chip_log.size() < chip_log.capacity()) {
+      chip_log.push_back({static_cast<std::uint32_t>(std::max<std::int64_t>(current_frame_cycle(), 0)),
+                          emu::SoundChipLog::Kind::Ay, static_cast<std::uint8_t>(ay_->selected_register()), value});
+    }
     ay_->write(value);
     return true;
   }

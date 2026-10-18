@@ -261,7 +261,8 @@ class ZxSpectrum final : public Core,
                          private DriveActivity,
                          private DiskInfo,
                          private SnapshotExport,
-                         private InputRecording {
+                         private InputRecording,
+                         private SoundChipLog {
 public:
   explicit ZxSpectrum(const CoreCreateParams& params) : controller_def_(make_controller(params.sync_settings)) {
     const auto& sync = params.sync_settings;
@@ -450,8 +451,38 @@ protected:
     case ServiceId::DiskInfo: return has_disk_ ? static_cast<DiskInfo*>(this) : nullptr;
     case ServiceId::SnapshotExport: return static_cast<SnapshotExport*>(this);
     case ServiceId::InputRecording: return static_cast<InputRecording*>(this);
+    case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
     }
     return nullptr;
+  }
+
+  // ---- SoundChipLog: the AY (128K models and the AY interface) ----
+  [[nodiscard]] std::vector<SoundChipLog::Chip> sound_chips() const override {
+    if (machine_->ay() == nullptr) {
+      return {};
+    }
+    return {{SoundChipLog::Kind::Ay, static_cast<std::uint32_t>(clock_ / 2), 1}};
+  }
+  [[nodiscard]] std::uint32_t log_hz() const override { return static_cast<std::uint32_t>(clock_); }
+  void set_chip_logging(bool on) override {
+    machine_->chip_logging = on;
+    machine_->chip_log.clear();
+    if (on) {
+      machine_->chip_log.reserve(1 << 16);
+    }
+  }
+  [[nodiscard]] std::span<const SoundChipLog::Write> chip_writes() const override { return machine_->chip_log; }
+  [[nodiscard]] std::uint32_t logged_frame_cycles() const override { return machine_->chip_log_frame_cycles; }
+  [[nodiscard]] std::vector<std::uint8_t> chip_registers(SoundChipLog::Kind chip) const override {
+    const auto* ay = static_cast<const zx::SpectrumBase&>(*machine_).ay();
+    if (chip != SoundChipLog::Kind::Ay || ay == nullptr) {
+      return {};
+    }
+    std::vector<std::uint8_t> r;
+    for (const int v : ay->registers()) {
+      r.push_back(static_cast<std::uint8_t>(v));
+    }
+    return r;
   }
 
 private:

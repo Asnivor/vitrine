@@ -26,5 +26,7 @@ namespace vitrine {
 [[nodiscard]] std::optional<std::size_t> zlib_inflate_into(std::span<const std::uint8_t> d, std::span<std::uint8_t> out);
 // A zlib stream of `d`, at the best compression; nullopt only if compressing fails.
 [[nodiscard]] std::optional<std::vector<std::uint8_t>> zlib_deflate(std::span<const std::uint8_t> d);
+// A gzip file of `d` (one member, best compression): a .vgz; nullopt only if compressing fails.
+[[nodiscard]] std::optional<std::vector<std::uint8_t>> gzip(std::span<const std::uint8_t> d);
 
 } // namespace vitrine

@@ -510,6 +510,7 @@ void Machine::psg_port_write(int value) {
     break;
   case 2:
     ay.update(synth, frame_cycle());
+    log_psg(ay.selected_register(), value);
     ay.write(value);
     break;
   default: break;  // inactive, or read
@@ -522,8 +523,16 @@ void Machine::dma_write(int reg, int value) {
   const int selected = ay.selected_register();
   ay.select_register(reg & 0x0F);
   ay.update(synth, frame_cycle());
+  log_psg(reg & 0x0F, value);
   ay.write(value);
   ay.select_register(selected);
+}
+
+void Machine::log_psg(int reg, int value) {
+  if (chip_logging && reg < 16 && chip_log.size() < chip_log.capacity()) {
+    chip_log.push_back({static_cast<std::uint32_t>(std::max(frame_cycle(), 0)), emu::SoundChipLog::Kind::Ay,
+                        static_cast<std::uint8_t>(reg), static_cast<std::uint8_t>(value)});
+  }
 }
 
 // PPI port B: VSYNC, the distributor ID (7, Amstrad), 50 Hz, /EXP, the printer's BUSY and the cassette.
@@ -728,6 +737,7 @@ void Machine::execute_frame(bool r) {
   ga.frame_end = false;
   monitor.rolled = false;
   frame_start_ = cpu.TotalExecutedCycles;
+  chip_log.clear();
   std::int64_t last_cpu_cycle = -1;
   for (;;) {
     ga.clock();

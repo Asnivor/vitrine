@@ -5,6 +5,7 @@
 
 #include "host/session.h"
 #include "jukebox/rip/ay_ripper.h"
+#include "jukebox/rip/vgm_recorder.h"
 
 #include <atomic>
 #include <cstdint>
@@ -28,13 +29,24 @@ struct RipOptions {
   // Every half second of the machine's time: frames run and tunes found so far.
   std::function<void(std::uint64_t frames, std::size_t tunes)> on_frames;
   const std::atomic<bool>* cancel = nullptr;  // set to stop early (with what was found so far)
+  // Also record the sound chips as a VGM log and rip the music from it (VgmRecorder::rip): it then
+  // runs to max_frames, for the loop to show. `vgm_tag` goes in the log.
+  bool vgm = false;
+  cores::vgm::Tag vgm_tag;
 };
 
 struct RipResult {
   std::string machine;
   std::vector<RippedTune> tunes;  // verified: the best PLAY on each tune's path, and how well it matches
   std::uint64_t frames = 0;
+  std::optional<VgmRecorder::Rip> vgm;  // with RipOptions::vgm, if music was heard
 };
+
+// A VGM rip on any machine whose core logs its sound chips (the SAM Coupé, the CPC, the Spectrum):
+// the medium inserted, the machine left to start it (a SAM boots its disk by itself), keys tried in
+// turn while nothing sounds, the chips recorded to max_frames. `options.session` must be for that
+// core. For the Spectrum, rip_media with `vgm` set loads it as the .ay ripper does.
+[[nodiscard]] RipResult rip_vgm(const std::string& core_id, const std::filesystem::path& file, const RipOptions& options);
 
 // Loads a tape, disk or snapshot into a ZX Spectrum, starts it (the 128's or +3's menu, LOAD "",
 // TR-DOS's RUN), runs it unthrottled while an AyRipper watches, and checks each tune it finds by

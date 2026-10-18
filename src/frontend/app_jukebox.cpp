@@ -9,6 +9,7 @@
 
 #include "frontend/app.h"
 
+#include "common/compress.h"
 #include "cores/jukebox/ay_file.h"
 #include "cores/registry.h"
 #include "frontend/file_dialogs.h"
@@ -501,7 +502,8 @@ void App::export_audio(const std::string& name, std::vector<std::uint8_t> file, 
                        const std::string& source_name) {
   const auto start = jukebox_dir() / path_from_utf8((name + ".wav").c_str());
   dialogs_->save({{"WAV audio", "wav"}, {"FLAC audio (ffmpeg)", "flac"}, {"MP3 audio (ffmpeg)", "mp3"},
-                  {"Ogg Vorbis audio (ffmpeg)", "ogg"}},
+                  {"Ogg Vorbis audio (ffmpeg)", "ogg"}, {"VGM log (the chips' writes; one song)", "vgm"},
+                  {"VGM log, gzipped", "vgz"}},
                  start, [this, name, file = std::move(file), songs = std::move(songs),
                          source = source_name.empty() ? name + ".ay" : source_name](const std::filesystem::path& chosen) {
                    auto path = chosen;
@@ -518,6 +520,25 @@ void App::export_audio(const std::string& name, std::vector<std::uint8_t> file, 
                      if (s >= 0 && static_cast<std::size_t>(s) < tracks->size()) {
                        chosen_tracks.push_back((*tracks)[static_cast<std::size_t>(s)]);
                      }
+                   }
+                   auto ext = path.extension().string();
+                   std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                   if ((ext == ".vgm" || ext == ".vgz") && !chosen_tracks.empty()) {
+                     // a VGM log of the (first) song: from its first sound, once round its loop
+                     std::string why;
+                     auto log = jukebox::export_vgm(chosen_tracks.front(), file, &why);
+                     if (log && ext == ".vgz") {
+                       log = gzip(*log);
+                     }
+                     if (!log) {
+                       notify("Could not export as VGM: " + (why.empty() ? std::string("could not compress it") : why));
+                       return;
+                     }
+                     std::filesystem::create_directories(path.parent_path());
+                     std::ofstream out(path, std::ios::binary);
+                     out.write(reinterpret_cast<const char*>(log->data()), static_cast<std::streamsize>(log->size()));
+                     notify(out ? "Exported " + path.filename().string() : "Could not write " + path.string());
+                     return;
                    }
                    try {
                      std::filesystem::create_directories(path.parent_path());

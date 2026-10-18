@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// VGM logs recorded from a running machine: a SAM Coupé booting a little program that turns the SAA's
+// channel 1 on and steps its tone a frame at a time (a 256-frame loop). The whole log, the rip (from
+// the first sound, once round the loop, the loop point set), and the jukebox playing the rip.
+
+#include "cores/jukebox/jukebox.h"
+#include "cores/jukebox/vgm.h"
+#include "cores/registry.h"
+#include "emu/services.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/session.h"
+#include "jukebox/rip/vgm_recorder.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <filesystem>
+#include <vector>
+
+using namespace vitrine;
+
+namespace {
+
+std::unique_ptr<host::Session> sam() {
+  const auto* f = cores::find_core("samcoupe");
+  REQUIRE(f != nullptr);
+  static host::FirmwareManager fw({}, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  return std::make_unique<host::Session>(*f, emu::SettingsValues(f->sync_schema()),
+                                         emu::SettingsValues(f->settings_schema()), o);
+}
+
+// An SBT boot file: sound on, channel 1 at full level in octave 4 with its tone on, then each frame
+// (HALT) the next tone offset.
+std::vector<std::uint8_t> stepping_tone() {
+  std::vector<std::uint8_t> code = {0xF3};  // DI
+  const auto saa = [&](std::uint8_t reg, std::uint8_t value) {
+    code.insert(code.end(), {0x01, 0xFF, 0x01, 0x3E, reg, 0xED, 0x79,      // LD BC,&1FF : LD A,reg : OUT (C),A
+                             0x01, 0xFF, 0x00, 0x3E, value, 0xED, 0x79});  // LD BC,&FF : LD A,value : OUT (C),A
+  };
+  saa(0x1C, 0x01);
+  saa(0x00, 0xFF);
+  saa(0x10, 0x04);
+  saa(0x14, 0x01);
+  code.insert(code.end(), {0x01, 0xFF, 0x01, 0x3E, 0x08, 0xED, 0x79, 0x01, 0xFF, 0x00});  // select the offset
+  code.insert(code.end(), {0x1E, 0x00, 0xFB,                         // LD E,0 : EI
+                           0x76, 0x1C, 0x7B, 0xED, 0x79, 0x18, 0xF9});  // HALT : INC E : LD A,E : OUT (C),A : JR
+  std::vector<std::uint8_t> sbt(0x100, 0);
+  std::copy(code.begin(), code.end(), sbt.begin());
+  const char sig[] = "BOOT";
+  std::copy(sig, sig + 4, sbt.begin() + 0xF7);
+  return sbt;
+}
+
+void run(host::Session& s, int frames, jukebox::VgmRecorder* rec = nullptr) {
+  const auto idle = s.make_input();
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(idle);
+    if (rec != nullptr) {
+      rec->frame_done();
+    }
+  }
+}
+
+} // namespace
+
+TEST_CASE("VGM recorder: a SAM's SAA music, whole and ripped with its loop", "[jukebox][vgm][samcoupe]") {
+  auto s = sam();
+  run(*s, 300);
+  jukebox::VgmRecorder rec(*s);
+  s->insert_media(0, stepping_tone(), "tone.sbt");
+  run(*s, 1200, &rec);
+  REQUIRE(rec.frames() == 1200);
+
+  cores::vgm::Tag tag;
+  tag.title = "Stepping Tone";
+  tag.system = "SAM Coupé";
+  const auto whole = cores::vgm::parse(rec.whole(tag));
+  REQUIRE(whole.has_value());
+  CHECK(whole->saa_clock == 8'000'000);
+  CHECK(whole->ay_clock == 0);
+  CHECK(whole->title == "Stepping Tone");
+  CHECK(whole->system == "SAM Coupé");
+  // 1200 frames of 119,808 T-states at 6 MHz, at 44.1 kHz
+  const auto expected = static_cast<std::uint32_t>(1200ull * 119'808 * 44'100 / 6'000'000);
+  CHECK(whole->total_samples + 1 >= expected);
+  CHECK(whole->total_samples <= expected + 1);
+  CHECK(whole->loop_at == 0);
+
+  const auto rip = rec.rip(tag);
+  REQUIRE(rip.has_value());
+  CHECK(rip->start_frame > 0);  // the boot's silence is cut
+  CHECK(rip->looped);
+  CHECK(rip->length_frames - rip->loop_frame == 256);
+  const auto log = cores::vgm::parse(rip->file);
+  REQUIRE(log.has_value());
+  CHECK(log->loop_at != 0);
+  CHECK(log->loop_samples > 256 * 880);
+  CHECK(log->loop_samples < 256 * 884);
+
+  // the jukebox plays it: channel 1 on, at full level
+  const auto& jf = cores::jukebox_factory();
+  host::Session j(jf, emu::SettingsValues(jf.sync_schema()), emu::SettingsValues(jf.settings_schema()));
+  j.insert_media(0, rip->file, "tone.vgm");
+  run(j, 20);
+  auto* domains = j.core().service<emu::MemoryDomains>();
+  CHECK(domains->find("SAA registers")->peek(0x00) == 0xFF);
+  CHECK(domains->find("SAA registers")->peek(0x14) == 0x01);
+  CHECK(domains->find("SAA registers")->peek(0x1C) == 0x01);
+  int peak = 0;
+  for (const auto v : j.core().audio().samples) {
+    peak = std::max(peak, static_cast<int>(v < 0 ? -v : v));
+  }
+  CHECK(peak > 500);
+}
+
+TEST_CASE("VGM recorder: a machine with no sound chip to log is refused", "[jukebox][vgm]") {
+  const auto& f = cores::jukebox_factory();
+  host::Session j(f, emu::SettingsValues(f.sync_schema()), emu::SettingsValues(f.settings_schema()));
+  CHECK_THROWS(jukebox::VgmRecorder(j));
+}

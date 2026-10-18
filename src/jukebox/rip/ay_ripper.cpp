@@ -673,7 +673,10 @@ void verify(RippedTune& tune) {
   tune.length_frames = measure_length(tune);
 }
 
-std::uint32_t loop_length(const std::vector<std::uint64_t>& h, std::size_t min_period) {
+std::uint32_t loop_length(const std::vector<std::uint64_t>& h, std::size_t min_period, std::size_t* period) {
+  if (period != nullptr) {
+    *period = 0;
+  }
   const std::size_t n = h.size();
   if (n < 2 * min_period) {
     return 0;
@@ -698,6 +701,9 @@ std::uint32_t loop_length(const std::vector<std::uint64_t>& h, std::size_t min_p
     std::size_t k = n - p;
     while (k > p && h[k - 1] == h[k - 1 - p]) {
       --k;
+    }
+    if (period != nullptr) {
+      *period = p;
     }
     return static_cast<std::uint32_t>(k);
   }

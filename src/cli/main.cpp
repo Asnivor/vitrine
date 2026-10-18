@@ -24,6 +24,9 @@
 #include "cores/jukebox/ay_file.h"
 #include "jukebox/player.h"
 #include "jukebox/rip/rip.h"
+#include "jukebox/rip/vgm_recorder.h"
+#include "cores/jukebox/vgm.h"
+#include "common/compress.h"
 #include "jukebox/track.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input_generator.h"
@@ -112,6 +115,9 @@ options:
   --record PATH           run: write a JSON run record
   --state-text PATH       run: write the final state as text
   --save-state PATH       run: write the final state as a savestate file
+  --vgm PATH              run: record the sound chips as a VGM log (.vgz: gzipped); the SAM's SAA
+  --vgm-mode whole|rip    whole: everything run (default); rip: from the first sound, one time
+                          round the music's loop, with the loop point set
   --save-snapshot PATH    run: then one more frame, and the machine as the system's snapshot file
                           (a ZX Spectrum's .z80), as at the start of that frame's first instruction
   --trace PATH            run/play: write a CPU trace (BizHawk's format; large: keep runs short)
@@ -150,6 +156,8 @@ struct Args {
   std::string state_text_path;
   std::string save_state_path;
   std::string save_snapshot_path;
+  std::string vgm_path;
+  std::string vgm_mode = "whole";
   std::string trace_path;
   std::string script;
   std::vector<std::string> userdata;
@@ -231,6 +239,13 @@ Args parse_args(int argc, char** argv) {
       args.state_text_path = value();
     } else if (opt == "--save-state") {
       args.save_state_path = value();
+    } else if (opt == "--vgm") {
+      args.vgm_path = value();
+    } else if (opt == "--vgm-mode") {
+      args.vgm_mode = value();
+      if (args.vgm_mode != "whole" && args.vgm_mode != "rip") {
+        throw UsageError{"--vgm-mode expects whole or rip"};
+      }
     } else if (opt == "--tape") {
       args.ml_tapes.emplace_back(value());
     } else if (opt == "--screen") {
@@ -865,6 +880,52 @@ void save_snapshot(host::Session& session, const std::string& path) {
   write_file(path, std::string(bytes->begin(), bytes->end()));
 }
 
+// A VGM log written to `path`, gzipped for a .vgz.
+void save_vgm(const std::filesystem::path& path, std::vector<std::uint8_t> bytes) {
+  auto ext = path.extension().string();
+  std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  if (ext == ".vgz") {
+    auto z = gzip(bytes);
+    if (!z) {
+      throw std::runtime_error("could not compress the VGM log");
+    }
+    bytes = std::move(*z);
+  }
+  std::ofstream out(path, std::ios::binary);
+  out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+  if (!out) {
+    throw std::runtime_error("could not write " + path.string());
+  }
+}
+
+[[nodiscard]] bool is_vgm_path(const std::filesystem::path& path) {
+  auto ext = path.extension().string();
+  std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  return ext == ".vgm" || ext == ".vgz";
+}
+
+// The VGM log of a run: the whole of it, or the music ripped from it (from its first sound, once
+// round its loop); gzipped for a .vgz.
+void write_vgm(const jukebox::VgmRecorder& vgm, const emu::CoreFactory& factory, const Args& args) {
+  cores::vgm::Tag tag;
+  tag.system = factory.info().name;
+  tag.notes = "Recorded by Vitrine";
+  std::vector<std::uint8_t> file;
+  if (args.vgm_mode == "rip") {
+    const auto rip = vgm.rip(tag);
+    if (!rip) {
+      throw std::runtime_error("no music was played: nothing to rip");
+    }
+    const auto loop = rip->looped ? ", loops at " + std::to_string(rip->loop_frame) : std::string(", no loop found");
+    std::printf("vgm rip     from frame %zu, %zu frames%s\n", rip->start_frame, rip->length_frames, loop.c_str());
+    file = rip->file;
+  } else {
+    file = vgm.whole(tag);
+  }
+  save_vgm(std::filesystem::path(std::u8string(args.vgm_path.begin(), args.vgm_path.end())), std::move(file));
+  std::printf("vgm         %s (%zu frames recorded)\n", args.vgm_path.c_str(), vgm.frames());
+}
+
 int cmd_run(const Args& args) {
   const auto& factory = require_core(args);
   auto fw = make_firmware(args);
@@ -883,8 +944,12 @@ int cmd_run(const Args& args) {
     save_snapshot(session, args.save_snapshot_path);
     return code;
   }
-  if (dumper) {
-    // Dumping runs frame by frame here rather than through host::run.
+  if (dumper || !args.vgm_path.empty()) {
+    // Dumping and VGM logs run frame by frame here rather than through host::run.
+    std::unique_ptr<jukebox::VgmRecorder> vgm;
+    if (!args.vgm_path.empty()) {
+      vgm = std::make_unique<jukebox::VgmRecorder>(session);
+    }
     std::optional<host::RandomInput> random;
     if (args.input_seed) {
       random.emplace(session.controller(), *args.input_seed);
@@ -895,10 +960,20 @@ int cmd_run(const Args& args) {
         random->fill(input, session.core().counters().frame);
       }
       session.run_frame(input);
-      dump_frame(dumper.get(), session);
+      if (dumper) {
+        dump_frame(dumper.get(), session);
+      }
+      if (vgm) {
+        vgm->frame_done();
+      }
       watchdog.tick();
     }
-    finish_dump(dumper.get(), args);
+    if (dumper) {
+      finish_dump(dumper.get(), args);
+    }
+    if (vgm) {
+      write_vgm(*vgm, factory, args);
+    }
     if (!args.save_state_path.empty()) {
       host::save_state_file(session, args.save_state_path);
     }
@@ -983,7 +1058,7 @@ int cmd_jukebox(const Args& args) {
   if (args.positional.size() < 2 ||
       (args.positional[0] != "list" && args.positional[0] != "render" && args.positional[0] != "rip")) {
     throw UsageError{"jukebox list <file|folder>..., jukebox render <file> [--track N] [--seconds S] --dump out.wav, "
-                     "or jukebox rip <tape|disk|snapshot>... [out.ay] [--sync machine=M] [--frames N] [--tunes N]"};
+                     "or jukebox rip <tape|disk|snapshot>... [out.ay | out.vgm | out.vgz] [--core C] [--sync machine=M] [--frames N] [--tunes N]"};
   }
   const auto& action = args.positional[0];
   auto path_of = [](const std::string& s) { return std::filesystem::path(std::u8string(s.begin(), s.end())); };
@@ -1016,6 +1091,39 @@ int cmd_jukebox(const Args& args) {
       throw UsageError{"jukebox rip needs a tape, disk or snapshot"};
     }
     const auto media = files.front();
+    // a .vgm or .vgz to write: the sound chips recorded and the music ripped from the log, on any
+    // machine that logs its chips (--core: zxspectrum by default; samcoupe, amstradcpc)
+    if (out_ay) {
+      auto ext = out_ay->extension().string();
+      std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+      if (ext == ".vgm" || ext == ".vgz") {
+        const std::string core = args.core.empty() ? "zxspectrum" : args.core;
+        const auto* factory = cores::find_core(core);
+        if (factory == nullptr) {
+          throw UsageError{"unknown core '" + core + "'"};
+        }
+        options.session = session_options(*factory, fw);
+        if (!args.frames_given) {
+          options.max_frames = 50 * 60 * 4;  // four minutes: long enough for most loops to show twice
+        }
+        options.vgm_tag.game = media.stem().string();
+        options.vgm_tag.system = factory->info().name;
+        options.vgm_tag.notes = "Ripped by Vitrine";
+        const auto result = jukebox::rip_vgm(core, media, options);
+        if (!result.vgm) {
+          std::printf("%s on the %s: %llu frames, no music heard\n", media.filename().string().c_str(),
+                      result.machine.c_str(), static_cast<unsigned long long>(result.frames));
+          return kExitCheckFailed;
+        }
+        const auto& r = *result.vgm;
+        const auto loop = r.looped ? ", loops after " + std::to_string(r.loop_frame) + " frames" : std::string(", no loop found");
+        std::printf("%s on the %s: music from frame %zu, %zu frames%s\n", media.filename().string().c_str(),
+                    result.machine.c_str(), r.start_frame, r.length_frames, loop.c_str());
+        save_vgm(*out_ay, r.file);
+        std::printf("wrote %s\n", out_ay->string().c_str());
+        return kExitOk;
+      }
+    }
     const auto result = jukebox::rip_media_set(files, options, [](std::size_t i, std::size_t n, const std::string& name) {
       if (n > 1) {
         std::fprintf(stderr, "medium %zu of %zu: %s\n", i + 1, n, name.c_str());
@@ -1111,6 +1219,20 @@ int cmd_jukebox(const Args& args) {
   }
   if (args.track < 0 || args.track > static_cast<int>(tracks->size())) {
     throw UsageError{"--track: " + file.filename().string() + " has " + std::to_string(tracks->size()) + " tracks"};
+  }
+  if (is_vgm_path(path_of(args.dump))) {
+    // a track as a VGM log: from its first sound, once round its loop
+    const auto& t = (*tracks)[static_cast<std::size_t>(std::max(args.track, 1) - 1)];
+    std::string why;
+    auto log = jukebox::export_vgm(t, data, &why);
+    if (!log) {
+      throw std::runtime_error(t.title + ": " + why);
+    }
+    const auto parsed = cores::vgm::parse(*log);
+    save_vgm(path_of(args.dump), *log);
+    std::printf("%2d. %-40s %s, %u samples%s\n", t.song + 1, t.title.c_str(), args.dump.c_str(),
+                parsed ? parsed->total_samples : 0, parsed && parsed->loop_at != 0 ? ", looped" : "");
+    return kExitOk;
   }
   auto dumper = make_dumper(args);
   jukebox::PlayerOptions options;

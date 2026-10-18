@@ -83,4 +83,22 @@ std::optional<std::vector<std::uint8_t>> zlib_deflate(std::span<const std::uint8
   return out;
 }
 
+std::optional<std::vector<std::uint8_t>> gzip(std::span<const std::uint8_t> d) {
+  // a zlib stream's raw deflate, between gzip's header and its trailer (CRC-32, size)
+  const auto z = zlib_deflate(d);
+  if (!z || z->size() < 6) {
+    return std::nullopt;
+  }
+  std::vector<std::uint8_t> out = {0x1F, 0x8B, 8, 0, 0, 0, 0, 0, 2, 0xFF};
+  out.insert(out.end(), z->begin() + 2, z->end() - 4);
+  const auto crc = static_cast<std::uint32_t>(mz_crc32(MZ_CRC32_INIT, d.data(), d.size()));
+  const auto n = static_cast<std::uint32_t>(d.size());
+  for (const auto v : {crc, n}) {
+    for (int i = 0; i < 4; ++i) {
+      out.push_back(static_cast<std::uint8_t>(v >> (8 * i)));
+    }
+  }
+  return out;
+}
+
 } // namespace vitrine

@@ -10,6 +10,8 @@ vitrine_target_defaults(vitrine_testcore)
 add_library(vitrine_jukebox_core STATIC
   jukebox/ay_file.cpp
   jukebox/ay_file.h
+  jukebox/etracker.cpp
+  jukebox/etracker.h
   jukebox/jukebox.cpp
   jukebox/jukebox.h
   jukebox/pixel_font.h

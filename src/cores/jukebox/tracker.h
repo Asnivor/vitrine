@@ -14,10 +14,12 @@
 
 namespace vitrine::cores::ay {
 
-// One frame (50 Hz) of a tracker module: the AY's registers.
+// One frame (50 Hz) of a tracker module: the AY's registers, or the SAA 1099's for an SAA module.
 struct TrackerFrame {
   std::array<std::uint8_t, 14> registers{};  // R0-R13
   bool write_envelope_shape = false;          // R13 is written (which restarts the envelope)
+  std::array<std::uint8_t, 32> saa_registers{};
+  std::uint32_t saa_written = 0;  // bit n: SAA register n is written this frame
 };
 
 // A module's replay: a frame at a time. Its state is its own, saved with sync_state for the machine's
@@ -39,12 +41,15 @@ public:
 
   std::string title, author;
   std::string program;  // the tracker: "ProTracker 3.5", "Sound Tracker"...
+  bool saa = false;     // it plays the SAA 1099 (E-Tracker), not the AY
 };
 
 // The tracker module formats played: ProTracker 3 (.pt3, and Vortex Tracker II), ProTracker 2
-// (.pt2) and compiled Sound Tracker (.stc). PT3 is known by its header; PT2 and STC have none, so the
-// extension says which, and the module must then read consistently.
-[[nodiscard]] bool is_tracker_extension(std::string_view lower_extension);  // ".pt3", ".pt2", ".stc"
+// (.pt2) and compiled Sound Tracker (.stc) for the AY; E-Tracker for the SAA 1099. PT3 and E-Tracker
+// are known by their headers; PT2 and STC have none, so the extension says which, and the module must
+// then read consistently. E-Tracker modules go by several names (.etc, .m, .sng, .cop): any of them
+// is read by its signature.
+[[nodiscard]] bool is_tracker_extension(std::string_view lower_extension);
 // nullopt-like nullptr with `error` if the bytes aren't a module of that kind.
 [[nodiscard]] std::shared_ptr<const TrackerModule> parse_tracker_module(std::span<const std::uint8_t> bytes,
                                                                         std::string_view lower_extension,

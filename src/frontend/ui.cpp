@@ -397,6 +397,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     });
     bind("record_video", nullptr, [&s] { s.callbacks.record_video(); });
     bind("stop_video", nullptr, [&s] { s.callbacks.stop_video(); });
+    bind("record_vgm", nullptr, [&s] { s.callbacks.record_vgm(); });
     bind("media", "media", [&s] { s.callbacks.open_media(); });
     bind("record_power_on", nullptr, [&s] { s.callbacks.record_movie(true); });
     bind("record_here", nullptr, [&s] { s.callbacks.record_movie(false); });

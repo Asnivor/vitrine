@@ -186,7 +186,8 @@ class SamCoupe final : public Core,
                        private DriveActivity,
                        private DriveLight,
                        private DiskInfo,
-                       private TapeDeckStatus {
+                       private TapeDeckStatus,
+                       private SoundChipLog {
   friend struct Link;  // (the fetch hook)
 
 public:
@@ -318,6 +319,7 @@ public:
       }
     }
     polled_ = false;
+    chip_log_.clear();
 
     while (cpu_.TotalExecutedCycles < kFrameCycles) {
       const auto t = static_cast<int>(cpu_.TotalExecutedCycles);
@@ -562,6 +564,10 @@ public:
       if ((port & 0x100) != 0) {
         saa_.write_address(v);
       } else {
+        if (chip_logging_ && chip_log_.size() < chip_log_.capacity()) {
+          chip_log_.push_back({static_cast<std::uint32_t>(std::max(t, 0)), SoundChipLog::Kind::Saa,
+                               static_cast<std::uint8_t>(saa_.selected_register()), v});
+        }
         saa_.write_data(v);
       }
       return;
@@ -570,6 +576,27 @@ public:
   }
 
 protected:
+  // ---- SoundChipLog ----
+  [[nodiscard]] std::vector<SoundChipLog::Chip> sound_chips() const override {
+    return {{SoundChipLog::Kind::Saa, static_cast<std::uint32_t>(kSaaHz), 0}};
+  }
+  [[nodiscard]] std::uint32_t log_hz() const override { return kCpuHz; }
+  void set_chip_logging(bool on) override {
+    chip_logging_ = on;
+    chip_log_.clear();
+    if (on) {
+      chip_log_.reserve(1 << 16);  // far beyond any frame's writes
+    }
+  }
+  [[nodiscard]] std::span<const SoundChipLog::Write> chip_writes() const override { return chip_log_; }
+  [[nodiscard]] std::uint32_t logged_frame_cycles() const override { return kFrameCycles; }
+  [[nodiscard]] std::vector<std::uint8_t> chip_registers(SoundChipLog::Kind chip) const override {
+    if (chip != SoundChipLog::Kind::Saa) {
+      return {};
+    }
+    return {saa_.registers().begin(), saa_.registers().end()};
+  }
+
   [[nodiscard]] void* query_service(ServiceId id) override {
     switch (id) {
     case ServiceId::MemoryDomains: return static_cast<MemoryDomains*>(this);
@@ -579,6 +606,7 @@ protected:
     case ServiceId::DriveLight: return static_cast<DriveLight*>(this);
     case ServiceId::DiskInfo: return static_cast<DiskInfo*>(this);
     case ServiceId::TapeDeck: return static_cast<TapeDeckStatus*>(this);
+    case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
     default: return nullptr;
     }
   }
@@ -1420,6 +1448,9 @@ private:
   // the machine
   Cpu cpu_;
   devices::Saa1099 saa_;
+  // SoundChipLog: the frame's SAA writes, while a VGM log is being made (not state)
+  bool chip_logging_ = false;
+  std::vector<SoundChipLog::Write> chip_log_;
   devices::OneBitBeeper beeper_{"beeper"};
   devices::StereoSynth synth_;
   std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35),

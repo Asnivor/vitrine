@@ -339,6 +339,10 @@ RipResult run_rip(host::Session& session, std::size_t slot, const std::string& m
   std::uint32_t tape_ended = 0;
 
   AyRipper ripper(session);
+  std::unique_ptr<VgmRecorder> vgm;
+  if (options.vgm) {
+    vgm = std::make_unique<VgmRecorder>(session);
+  }
   const auto& buttons = session.controller().buttons();
   auto input_for = [&](const std::vector<std::string>& keys) {
     auto in = session.make_input();
@@ -355,6 +359,9 @@ RipResult run_rip(host::Session& session, std::size_t slot, const std::string& m
   auto run = [&](const emu::InputFrame& in) {
     session.run_frame(in, {false, false});
     ripper.frame_done();
+    if (vgm) {
+      vgm->frame_done();
+    }
     ++result.frames;
   };
   if (!snapshot) {
@@ -403,7 +410,7 @@ RipResult run_rip(host::Session& session, std::size_t slot, const std::string& m
       quiet_since = result.frames;
     }
     const auto& tunes = ripper.tunes();
-    if (options.stop_after != 0 && tunes.size() >= options.stop_after &&
+    if (!vgm && options.stop_after != 0 && tunes.size() >= options.stop_after &&
         (tunes.back().beeper || tunes.back().registers.size() >= ripper.log_frames)) {
       break;
     }
@@ -418,9 +425,82 @@ RipResult run_rip(host::Session& session, std::size_t slot, const std::string& m
   for (auto& t : result.tunes) {
     verify(t);
   }
+  if (vgm) {
+    result.vgm = vgm->rip(options.vgm_tag);
+  }
   return result;
 }
 
 } // namespace
+
+RipResult rip_vgm(const std::string& core_id, const std::filesystem::path& file, const RipOptions& options) {
+  if (core_id == "zxspectrum") {
+    auto o = options;
+    o.vgm = true;
+    return rip_media(file, o);
+  }
+  const auto* factory = cores::find_core(core_id);
+  if (factory == nullptr) {
+    throw std::runtime_error("unknown core '" + core_id + "'");
+  }
+  host::Session session(*factory, emu::SettingsValues(factory->sync_schema()),
+                        emu::SettingsValues(factory->settings_schema()), options.session);
+  auto* bay = session.core().service<emu::MediaBay>();
+  const auto slot = bay != nullptr ? host::media_slot_for(file, *bay) : std::nullopt;
+  if (!slot) {
+    throw std::runtime_error(file.filename().string() + ": not a medium the " + factory->info().name + " takes");
+  }
+  bool first = true;
+  for (auto& f : host::read_media_files(file, *bay, *slot)) {
+    if (first) {
+      session.insert_media(*slot, std::move(f.data), std::move(f.name), std::move(f.path));
+      first = false;
+    } else {
+      session.add_media(*slot, std::move(f.data), std::move(f.name), std::move(f.path));
+    }
+  }
+  RipResult result;
+  result.machine = factory->info().name;
+  VgmRecorder vgm(session);
+  const auto& buttons = session.controller().buttons();
+  const auto idle = session.make_input();
+  auto run = [&](const emu::InputFrame& in) {
+    session.run_frame(in, {false, false});
+    vgm.frame_done();
+    ++result.frames;
+  };
+  // nothing sounding for six seconds: a key in turn (a title waiting for one)
+  const std::vector<std::string> nudges = {"Key Space", "Key Return", "Key 1", "Key 0", "Key SPACE", "Key RETURN"};
+  std::size_t nudge = 0;
+  std::uint64_t quiet_since = 0;
+  while (result.frames < options.max_frames) {
+    if (options.cancel != nullptr && options.cancel->load()) {
+      break;
+    }
+    run(idle);
+    if (vgm.audible()) {
+      quiet_since = result.frames;
+    } else if (result.frames - quiet_since >= 300) {
+      auto in = session.make_input();
+      for (std::size_t tries = 0; tries < nudges.size(); ++tries) {
+        const auto& name = nudges[nudge++ % nudges.size()];
+        const auto b = std::find_if(buttons.begin(), buttons.end(), [&](const auto& x) { return x.name == name; });
+        if (b != buttons.end()) {
+          in.set_pressed(static_cast<std::size_t>(b - buttons.begin()), true);
+          break;
+        }
+      }
+      for (int i = 0; i < 4; ++i) {
+        run(in);
+      }
+      quiet_since = result.frames;
+    }
+    if (options.on_frames && result.frames % 25 == 0) {
+      options.on_frames(result.frames, 0);
+    }
+  }
+  result.vgm = vgm.rip(options.vgm_tag);
+  return result;
+}
 
 } // namespace vitrine::jukebox

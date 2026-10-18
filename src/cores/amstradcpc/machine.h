@@ -18,6 +18,7 @@
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/video/crt_monitor/crt_monitor.h"
 #include "devices/video/crtc6845/crtc6845.h"
+#include "emu/services.h"
 #include "emu/state_archive.h"
 
 #include <array>
@@ -291,6 +292,10 @@ public:
   void execute_frame(bool render);
   // CPU T-states the frame just run took, and its audio.
   [[nodiscard]] int last_frame_cycles() const { return last_frame_cycles_; }
+  // A VGM log (emu::SoundChipLog): while on, the frame's PSG writes at their T-states (the CPU's and
+  // the Plus ASIC's DMA). Room for them is set aside by the core when logging starts. Not state.
+  bool chip_logging = false;
+  std::vector<emu::SoundChipLog::Write> chip_log;
   std::span<const std::int16_t> end_audio_frame();
 
   void hard_reset();
@@ -394,6 +399,7 @@ private:
   void psg_set_function(int value) { psg_function_ = (value & 0xC0) >> 6; }
   int psg_port_read() { return psg_function_ == 1 && ay.selected_register() < 16 ? ay.read() : 0xFF; }
   void psg_port_write(int value);
+  void log_psg(int reg, int value);  // a PSG write, for a VGM log
   std::uint8_t read_keyboard_line();
   void write_crtc_port(std::uint16_t port, std::uint8_t value);
   bool defer_crtc_write(std::uint16_t port, std::uint8_t value);

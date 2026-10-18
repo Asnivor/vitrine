@@ -159,7 +159,55 @@
 - Tests: `cores/jukebox/tests/vgm_tests.cpp` (header and GD3, gzip, write timing and loops, AY and SAA
   tones, a muted SAA channel, state reload with both chips, the reverb's tail, the old id).
 
-**Next:** E-Tracker modules, then ripping SAM games to VGM (§7a).
+**E-Tracker modules (2026-10-18)** (`cores/jukebox/etracker.*`, ported from ZXTune, LGPL-3.0):
+- Known by "ETracker (C) BY ESI." at offset 10, whatever the file is called; the open dialog offers
+  `.etc`, `.m`, `.sng` and `.cop` (no one extension is standard).
+- As ZXTune does, the patterns are read into lines when the module opens; each frame builds the SAA's
+  registers afresh (levels, tones, octaves, mixers, noise clocks) and writes those it set, plus an
+  envelope when a line asks. A module plays on the SAM's 8 MHz SAA, on the VGM clock.
+- Tests (`tests/etracker_tests.cpp`): a module assembled byte by byte (note and sample, rest,
+  transposition, envelope, noise, loop, length), the core with a state reload, and a real module
+  from the Poker 18 disk (TOSEC, local: `tests/data/local/samcoupe/etracker/`).
+- Not checked against ZXTune's own output: there are no register dumps of an E-Tracker module to
+  compare with, as there were for PT3.
+
+**VGM logs from a running machine (2026-10-18):**
+- A new core service, `emu::SoundChipLog`: while on, the core keeps the frame's chip register writes,
+  each at its T-state (room set aside when logging starts, so `run_frame` allocates nothing), and
+  reports its chips and clocks. The SAM Coupé (the SAA 1099), the Spectrum (the AY, on the 128K
+  models and the AY interface) and the CPC (the PSG, including the Plus ASIC's DMA writes) have it.
+- `jukebox::VgmRecorder` (`src/jukebox/rip/vgm_recorder.*`) turns them into a VGM: every write at
+  its exact 44.1 kHz sample. `whole()` is everything recorded; `rip()` starts at the first audible
+  frame, finds the loop where the chips' registers repeat (`loop_length`, as the .ay ripper does),
+  and ends one time round it with the loop point set.
+- CLI:
+  - `vitrine-cli jukebox rip game.dsk out.vgz --core samcoupe` boots the medium, presses a key in turn
+    while nothing sounds, records four minutes (`--frames`) and writes the rip. For the Spectrum
+    (`--core` left out) it loads the game as the `.ay` ripper does (the 128's menu, LOAD "", TR-DOS).
+  - `vitrine-cli run --core samcoupe --media 0=game.dsk --frames 12000 --vgm out.vgz --vgm-mode rip`
+    records a run as it goes (`--vgm-mode whole` keeps everything).
+  - `.vgz` gzips the log (`common::gzip`).
+- Checked on Manic Miner (SAM, TOSEC): the music starts at frame 687 and loops after a 19 s intro
+  every 68 s. Played back in the jukebox, its loudness every tenth of a second matches the SAM's own
+  sound (correlation 0.995 over 20 s).
+- Final Fight (Spectrum 128, tape): music from frame 8,771, a 32 s intro then a 33 s loop.
+- Tests: `tests/unit/jukebox/vgm_recorder_tests.cpp` (a SAM booting a program that steps a tone each
+  frame: the whole log's length, the rip's start and 256-frame loop, the jukebox playing it back);
+  `cores/amstradcpc/tests/cpc_vgm_tests.cpp` (BASIC's SOUND: its period, volume and end logged).
+- Seen while testing: Smash TV and Midnight Resistance (local tapes) never reach their music in the
+  ripper's 128K run, with or without the VGM log (they stay loading); not looked into yet.
+
+**Any jukebox tune as a VGM (2026-10-18):** the jukebox core logs its own chips too, so
+`jukebox::export_vgm()` plays a track (an `.ay` song, a PT3/PT2/STC or E-Tracker module), records it
+and rips it as above. The jukebox panel's *Export song…* offers "VGM log" and "VGM log, gzipped"; the
+CLI takes `vitrine-cli jukebox render tune.pt3 --dump tune.vgz`. A value a register already holds is
+left out of the log (the players write every register every frame), except where the write itself
+does something (the AY's envelope shape, the SAA's envelopes and control). Test: an E-Tracker module
+saved as VGM and played back gives the module's SAA registers frame for frame.
+
+**In the GUI:** *Video → Record sound chips (VGM)…* records a running machine's chips from then until
+*Stop recording* (or the machine is closed), the whole log as played, to `.vgz` or `.vgm` in the
+videos folder. It goes frame by frame with the A/V dump, so rewound frames are recorded as played.
 
 **Not yet:**
 - gapless play and the library;

@@ -30,6 +30,7 @@ enum class ServiceId : std::uint32_t {
   DiskInfo = 11,
   SnapshotExport = 12,
   InputRecording = 13,
+  SoundChipLog = 14,
 };
 
 // ---- Memory domains ---------------------------------------------------------------------------
@@ -488,6 +489,39 @@ public:
     bool screen = false;  // a 6912-byte block loaded at 16384: a loading screen
   };
   [[nodiscard]] virtual std::vector<Block> block_details() const { return {}; }
+};
+
+// ---- Sound chip writes (VGM logs) -------------------------------------------------------------
+
+// The writes to a machine's sound chips, each at its moment in the frame, for recording a VGM log of
+// what it plays (the jukebox's rips). While logging is on, the core keeps the last frame's writes
+// (room for them is set aside when logging starts, so run_frame allocates nothing). Logging is not
+// part of the state and changes nothing in the machine.
+class SoundChipLog {
+public:
+  static constexpr ServiceId kId = ServiceId::SoundChipLog;
+  virtual ~SoundChipLog() = default;
+
+  enum class Kind : std::uint8_t { Ay, Saa };
+  struct Chip {
+    Kind kind = Kind::Ay;
+    std::uint32_t clock = 0;  // Hz
+    std::uint8_t ay_type = 0;  // VGM's AY type: 0 AY-3-8910, 1 AY-3-8912, &10 YM2149
+  };
+  struct Write {
+    std::uint32_t cycle = 0;  // from the frame's start, in log_hz() cycles
+    Kind chip = Kind::Ay;
+    std::uint8_t reg = 0, value = 0;
+  };
+
+  [[nodiscard]] virtual std::vector<Chip> sound_chips() const = 0;
+  [[nodiscard]] virtual std::uint32_t log_hz() const = 0;  // the clock `cycle` and frame lengths count
+  virtual void set_chip_logging(bool on) = 0;
+  // the last frame's writes, and its length in log_hz() cycles
+  [[nodiscard]] virtual std::span<const Write> chip_writes() const = 0;
+  [[nodiscard]] virtual std::uint32_t logged_frame_cycles() const = 0;
+  // A chip's registers now (the AY's 16, the SAA's 32), to begin a log mid-tune.
+  [[nodiscard]] virtual std::vector<std::uint8_t> chip_registers(Kind chip) const = 0;
 };
 
 } // namespace vitrine::emu

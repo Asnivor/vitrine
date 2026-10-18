@@ -2,6 +2,9 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "frontend/app.h"
+#include "cores/jukebox/vgm.h"
+#include "common/compress.h"
+#include "jukebox/rip/vgm_recorder.h"
 
 #include "common/md5.h"
 #include "common/version.h"
@@ -470,6 +473,7 @@ App::App(Options options)
                                  [this] { stop_movie(); },
                                  [this] { record_video(); },
                                  [this] { stop_video(); },
+                                 [this] { record_vgm(); },
                                  [this] { debug_->set_visible(!debug_->visible()); },
                                  [this] { open_box_art(); },
                                  [this] {
@@ -729,6 +733,7 @@ App::~App() {
       SDL_Log("Vitrine: %s", e.what());
     }
   }
+  finish_vgm();
   save_config();
   debug_->attach(nullptr);  // before the machine it may be tracing goes
   session_.reset();
@@ -1345,6 +1350,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   session_options.firmware = firmware_->provider(factory->firmware());
   session_options.message = [this](std::string_view m) { notify(std::string(m)); };
   debug_->attach(nullptr);  // before the machine it may be tracing goes
+  finish_vgm();  // (it reads the old machine)
   try {
     session_ = std::make_unique<host::Session>(*factory, sync, settings, std::move(session_options));
     drive_sounds_->reset();
@@ -3091,6 +3097,9 @@ emu::RunFlags App::frame_flags(bool render, bool audio) const {
 }
 
 void App::dump_frame() {
+  if (vgm_) {
+    vgm_->frame_done();
+  }
   if (!dumper_) {
     return;
   }
@@ -3106,7 +3115,7 @@ void App::dump_frame() {
 
 // BizHawk's "Record AVI/WAV": the extension picks the writer (ffmpeg for video containers).
 void App::record_video() {
-  if (!session_ || dumper_) {
+  if (!session_ || dumper_ || vgm_) {
     return;
   }
   const auto stamp = std::format("{:%Y%m%d-%H%M}", std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
@@ -3149,7 +3158,72 @@ void App::record_video() {
                  });
 }
 
+void App::record_vgm() {
+  if (!session_ || dumper_ || vgm_) {
+    return;
+  }
+  if (session_->core().service<emu::SoundChipLog>() == nullptr) {
+    notify(session_->factory().info().name + " can't record its sound chips");
+    return;
+  }
+  const auto stamp = std::format("{:%Y%m%d-%H%M}", std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
+  const auto start = data_dir("paths/videos", "videos") / (session_->factory().info().id + "-" + stamp + ".vgz");
+  dialogs_->save({{"VGM log, gzipped", "vgz"}, {"VGM log", "vgm"}}, start, [this](std::filesystem::path path) {
+    if (!session_ || dumper_ || vgm_) {
+      return;
+    }
+    if (path.extension().empty()) {
+      path += ".vgz";
+    }
+    try {
+      vgm_ = std::make_unique<jukebox::VgmRecorder>(*session_);
+    } catch (const std::exception& e) {
+      notify(std::string("Could not record the sound chips: ") + e.what());
+      return;
+    }
+    vgm_path_ = path;
+    ui_->set_video_active(true);
+    notify("Recording the sound chips to " + path.filename().string());
+    set_state(State::Running);
+    update_status();
+  });
+}
+
+void App::finish_vgm() {
+  if (!vgm_) {
+    return;
+  }
+  auto rec = std::move(vgm_);
+  if (ui_) {
+    ui_->set_video_active(false);
+    update_status();
+  }
+  cores::vgm::Tag tag;
+  tag.system = session_ ? session_->factory().info().name : std::string();
+  tag.notes = "Recorded by Vitrine";
+  auto bytes = rec->whole(tag);
+  const auto frames = rec->frames();
+  rec.reset();  // logging off, while the machine is still there
+  auto ext = vgm_path_.extension().string();
+  std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  if (ext == ".vgz") {
+    if (auto z = gzip(bytes)) {
+      bytes = std::move(*z);
+    }
+  }
+  std::error_code ec;
+  std::filesystem::create_directories(vgm_path_.parent_path(), ec);
+  std::ofstream out(vgm_path_, std::ios::binary);
+  out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+  if (out) {
+    notify(std::format("VGM saved: {} ({} frames)", vgm_path_.filename().string(), frames));
+  } else {
+    notify("Could not write " + vgm_path_.string());
+  }
+}
+
 void App::stop_video() {
+  finish_vgm();
   if (!dumper_) {
     return;
   }
@@ -3376,6 +3450,8 @@ void App::update_status() {
     ui_->set_status("Fast forward  ·  " + speed_settings_.get_string("fast_forward_speed") + "%");
   } else if (speed_settings_.get_bool("unthrottled")) {
     ui_->set_status("Unthrottled");
+  } else if (vgm_) {
+    ui_->set_status("Recording the sound chips");
   } else if (dumper_) {
     ui_->set_status("Recording video");
   } else {

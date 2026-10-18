@@ -218,4 +218,96 @@ void Player::sync_state(emu::StateArchive& ar) {
   }
 }
 
+namespace {
+
+void put32(std::vector<std::uint8_t>& d, std::size_t at, std::uint32_t v) {
+  for (std::size_t i = 0; i < 4; ++i) {
+    d[at + i] = static_cast<std::uint8_t>(v >> (8 * i));
+  }
+}
+
+// UTF-8 to a GD3 string: UTF-16LE and its terminating 0 (characters past the BMP become '?').
+void put_gd3_string(std::vector<std::uint8_t>& out, const std::string& s) {
+  for (std::size_t i = 0; i < s.size();) {
+    const auto c = static_cast<unsigned char>(s[i]);
+    unsigned u = '?';
+    std::size_t n = 1;
+    if (c < 0x80) {
+      u = c;
+    } else if ((c & 0xE0) == 0xC0 && i + 1 < s.size()) {
+      u = ((c & 0x1Fu) << 6) | (static_cast<unsigned char>(s[i + 1]) & 0x3Fu);
+      n = 2;
+    } else if ((c & 0xF0) == 0xE0 && i + 2 < s.size()) {
+      u = ((c & 0x0Fu) << 12) | ((static_cast<unsigned char>(s[i + 1]) & 0x3Fu) << 6) |
+          (static_cast<unsigned char>(s[i + 2]) & 0x3Fu);
+      n = 3;
+    } else if ((c & 0xF8) == 0xF0) {
+      n = 4;
+    }
+    out.push_back(static_cast<std::uint8_t>(u));
+    out.push_back(static_cast<std::uint8_t>(u >> 8));
+    i += n;
+  }
+  out.push_back(0);
+  out.push_back(0);
+}
+
+} // namespace
+
+void put_wait(std::vector<std::uint8_t>& out, std::uint64_t samples) {
+  while (samples > 0) {
+    if (samples <= 16) {
+      out.push_back(static_cast<std::uint8_t>(0x70 + samples - 1));
+      return;
+    }
+    if (samples == 882) {
+      out.push_back(0x63);
+      return;
+    }
+    const auto n = static_cast<std::uint32_t>(std::min<std::uint64_t>(samples, 0xFFFF));
+    out.insert(out.end(), {0x61, static_cast<std::uint8_t>(n), static_cast<std::uint8_t>(n >> 8)});
+    samples -= n;
+  }
+}
+
+void put_write(std::vector<std::uint8_t>& out, Chip chip, std::uint8_t reg, std::uint8_t value) {
+  out.insert(out.end(), {static_cast<std::uint8_t>(chip == Chip::Ay ? 0xA0 : 0xBD), reg, value});
+}
+
+std::vector<std::uint8_t> build(const Build& b) {
+  std::vector<std::uint8_t> d(0x100, 0);
+  std::memcpy(d.data(), "Vgm ", 4);
+  put32(d, 0x08, 0x171);
+  put32(d, 0x18, b.total_samples);
+  put32(d, 0x24, 50);  // the rate: a 50 Hz machine
+  put32(d, 0x34, 0x100 - 0x34);
+  put32(d, 0x74, b.ay_clock);
+  d[0x78] = b.ay_type;
+  put32(d, 0xC8, b.saa_clock);
+  d.insert(d.end(), b.commands.begin(), b.commands.end());
+  d.push_back(0x66);
+  if (b.loop_command && *b.loop_command < b.commands.size()) {
+    put32(d, 0x1C, static_cast<std::uint32_t>(0x100 + *b.loop_command - 0x1C));
+    put32(d, 0x20, b.loop_samples);
+  }
+  // the GD3 tag: each field in English, then (empty) Japanese, for title, game, system and author
+  std::vector<std::uint8_t> strings;
+  for (const auto* f : {&b.tag.title, &b.tag.game, &b.tag.system, &b.tag.author}) {
+    put_gd3_string(strings, *f);
+    put_gd3_string(strings, {});
+  }
+  for (const auto* f : {&b.tag.date, &b.tag.ripper, &b.tag.notes}) {
+    put_gd3_string(strings, *f);
+  }
+  const auto gd3 = d.size();
+  put32(d, 0x14, static_cast<std::uint32_t>(gd3 - 0x14));
+  d.resize(gd3 + 12);
+  std::memcpy(d.data() + gd3, "Gd3 ", 4);
+  put32(d, gd3 + 4, 0x100);
+  put32(d, gd3 + 8, static_cast<std::uint32_t>(strings.size()));
+  d.insert(d.end(), strings.begin(), strings.end());
+  put32(d, 0x04, static_cast<std::uint32_t>(d.size() - 4));
+  return d;
+}
+
 } // namespace vitrine::cores::vgm

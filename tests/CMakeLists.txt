@@ -29,6 +29,7 @@ add_executable(vitrine_tests
   unit/host/core_settings_tests.cpp
   unit/jukebox/player_tests.cpp
   unit/jukebox/ripper_tests.cpp
+  unit/jukebox/vgm_recorder_tests.cpp
   unit/host/firmware_tests.cpp
   unit/host/input_tests.cpp
   unit/host/media_files_tests.cpp
@@ -43,11 +44,13 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/scorpion_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jukebox/tests/jukebox_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jukebox/tests/vgm_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/jukebox/tests/etracker_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/samcoupe/tests/samcoupe_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_asic_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_ppi_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_psg_reset_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_vgm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_cartridge_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_media_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_disc_tests.cpp

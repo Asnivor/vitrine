@@ -68,4 +68,31 @@ private:
   bool ended_ = false;
 };
 
+// ---- writing ----
+
+// The GD3 tag's English fields.
+struct Tag {
+  std::string title, game, system, author, date, ripper, notes;
+};
+
+// A log to write: the chips' clocks, the commands (writes and waits, without the end), the samples
+// they last, and where the loop starts (an offset into `commands`), if it loops.
+struct Build {
+  std::uint32_t ay_clock = 0;
+  std::uint8_t ay_type = 0;
+  std::uint32_t saa_clock = 0;
+  std::vector<std::uint8_t> commands;
+  std::uint32_t total_samples = 0;
+  std::optional<std::size_t> loop_command;
+  std::uint32_t loop_samples = 0;
+  Tag tag;
+};
+
+// A VGM 1.71 file: a &100-byte header, the data ending &66, and the GD3 tag.
+[[nodiscard]] std::vector<std::uint8_t> build(const Build& b);
+// Commands: a wait of any length (as &61 waits of up to 65,535 samples, and the short forms), and a
+// chip's register write.
+void put_wait(std::vector<std::uint8_t>& out, std::uint64_t samples);
+void put_write(std::vector<std::uint8_t>& out, Chip chip, std::uint8_t reg, std::uint8_t value);
+
 } // namespace vitrine::cores::vgm

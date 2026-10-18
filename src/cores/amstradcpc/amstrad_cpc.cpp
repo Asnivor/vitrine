@@ -200,7 +200,8 @@ class AmstradCpc final : public Core,
                          private Debuggable,
                          private Disassembler,
                          private Tracer,
-                         private ExecHooks {
+                         private ExecHooks,
+                         private SoundChipLog {
 public:
   explicit AmstradCpc(const CoreCreateParams& params) : controller_def_("AmstradCPC Controller") {
     const auto& sync = params.sync_settings;
@@ -421,8 +422,36 @@ protected:
     case ServiceId::Disassembler: return static_cast<Disassembler*>(this);
     case ServiceId::Tracer: return static_cast<Tracer*>(this);
     case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
+    case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
     default: return nullptr;
     }
+  }
+
+  // ---- SoundChipLog: the PSG, an AY-3-8912 at 1 MHz ----
+  [[nodiscard]] std::vector<SoundChipLog::Chip> sound_chips() const override {
+    return {{SoundChipLog::Kind::Ay, 1'000'000, 1}};
+  }
+  [[nodiscard]] std::uint32_t log_hz() const override { return kCpuHz; }
+  void set_chip_logging(bool on) override {
+    machine_->chip_logging = on;
+    machine_->chip_log.clear();
+    if (on) {
+      machine_->chip_log.reserve(1 << 16);
+    }
+  }
+  [[nodiscard]] std::span<const SoundChipLog::Write> chip_writes() const override { return machine_->chip_log; }
+  [[nodiscard]] std::uint32_t logged_frame_cycles() const override {
+    return static_cast<std::uint32_t>(machine_->last_frame_cycles());
+  }
+  [[nodiscard]] std::vector<std::uint8_t> chip_registers(SoundChipLog::Kind chip) const override {
+    if (chip != SoundChipLog::Kind::Ay) {
+      return {};
+    }
+    std::vector<std::uint8_t> r;
+    for (const int v : machine_->ay.registers()) {
+      r.push_back(static_cast<std::uint8_t>(v));
+    }
+    return r;
   }
 
 private:

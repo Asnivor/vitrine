@@ -12,6 +12,7 @@
 
 #include "cores/jukebox/tracker.h"
 
+#include "cores/jukebox/etracker.h"
 #include "cores/jukebox/pt3.h"
 
 #include <algorithm>
@@ -762,10 +763,15 @@ std::shared_ptr<const TrackerModule> parse_stc(std::span<const std::uint8_t> d, 
 
 } // namespace
 
-bool is_tracker_extension(std::string_view e) { return e == ".pt3" || e == ".pt2" || e == ".stc"; }
+bool is_tracker_extension(std::string_view e) {
+  return e == ".pt3" || e == ".pt2" || e == ".stc" || e == ".etc" || e == ".m" || e == ".sng" || e == ".cop";
+}
 
 std::shared_ptr<const TrackerModule> parse_tracker_module(std::span<const std::uint8_t> bytes, std::string_view e,
                                                           std::string* error) {
+  if (looks_like_etracker(bytes) || e == ".etc" || e == ".m" || e == ".sng" || e == ".cop") {
+    return parse_etracker(bytes, error);
+  }
   if (e == ".pt2") {
     return parse_pt2(bytes, error);
   }

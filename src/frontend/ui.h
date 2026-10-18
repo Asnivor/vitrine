@@ -51,7 +51,8 @@ public:
     std::function<void()> play_movie;
     std::function<void()> stop_movie;
     std::function<void()> record_video;
-    std::function<void()> stop_video;
+    std::function<void()> stop_video;  // (a VGM recording too)
+    std::function<void()> record_vgm;
     std::function<void()> toggle_debug;
     std::function<void()> open_box_art;   // the box art was clicked: show it big
     std::function<void()> viewer_closed;  // the picture viewer closed

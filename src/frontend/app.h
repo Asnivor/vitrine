@@ -16,6 +16,7 @@
 #include "frontend/ui.h"
 #include "host/artwork/artwork_service.h"
 #include "host/avdump/av_dump.h"
+#include "jukebox/rip/vgm_recorder.h"
 #include "cores/zxspectrum/tools/multiload.h"
 #include "cores/zxspectrum/tools/snapshot_to_disk.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
@@ -254,6 +255,9 @@ private:
   // A dropped file that is a known ROM is installed; returns true if it was one.
   bool install_firmware(const std::filesystem::path& path);
   void stop_video();
+  // The sound chips' writes as a VGM log (docs/jukebox.md §7a), from now until stopped.
+  void record_vgm();
+  void finish_vgm();
   // While recording video every frame is rendered with sound and handed to the dumper.
   [[nodiscard]] emu::RunFlags frame_flags(bool render, bool audio) const;
   void dump_frame();
@@ -347,6 +351,8 @@ private:
   int current_slot_ = 1;
   std::filesystem::path movie_path_;
   std::unique_ptr<host::AvDumper> dumper_;
+  std::unique_ptr<jukebox::VgmRecorder> vgm_;  // recording the sound chips (needs session_: stopped first)
+  std::filesystem::path vgm_path_;
   std::unique_ptr<host::FirmwareManager> firmware_;
   std::filesystem::path dump_path_;
   Uint64 movie_saved_at_ = 0;
