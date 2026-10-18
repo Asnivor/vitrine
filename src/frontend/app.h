@@ -267,6 +267,10 @@ private:
   bool captured_ = false;
   bool show_firmware_at_start_ = false;
   [[nodiscard]] std::filesystem::path data_dir(std::string_view key, std::string_view fallback) const;
+  // The machine's battery-backed memory (emu::SaveRam), kept in userdata/saveram between sessions.
+  [[nodiscard]] std::filesystem::path save_ram_path() const;
+  void restore_save_ram();
+  void keep_save_ram();
   void open_settings();
   // The machine's own settings (its core menu): Machine, Picture & sound, Devices, Controls.
   void open_core_settings(const std::string& tab = {});

@@ -89,6 +89,8 @@ add_library(vitrine_bbcmicro STATIC
   bbcmicro/keyboard.cpp
   bbcmicro/keyboard.h
   bbcmicro/machine.cpp
+  bbcmicro/second_processor.cpp
+  bbcmicro/second_processor.h
   bbcmicro/machine.h
   bbcmicro/video_ula.cpp
   bbcmicro/video_ula.h)

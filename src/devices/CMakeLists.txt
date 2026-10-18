@@ -21,6 +21,10 @@ add_library(vitrine_devices STATIC
   io/via6522/via6522.cpp
   io/via6522/via6522.h
   logic/pal16l8/pal16l8.h
+  io/tube/tube_ula.cpp
+  io/tube/tube_ula.h
+  nvram/pcd8572/pcd8572.cpp
+  nvram/pcd8572/pcd8572.h
   rtc/mc146818/mc146818.cpp
   rtc/mc146818/mc146818.h
   sound/ay3891x/ay3891x.cpp
@@ -116,6 +120,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/floppy_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/sam_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/acorn_format_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/nvram/pcd8572/tests/pcd8572_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/tube/tests/tube_ula_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/flux_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/wd1793_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/wd1772_tests.cpp

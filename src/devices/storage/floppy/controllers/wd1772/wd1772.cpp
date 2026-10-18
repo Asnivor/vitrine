@@ -71,6 +71,7 @@ void Wd1772::reset() {
   type1_ = true;
   int_on_index_ = false;
   int_sticky_ = false;
+  intrq_delay_ = 0;
   set_drq(false);
   set_intrq(false);
   set_motor(false);
@@ -244,6 +245,10 @@ void Wd1772::set_drq(bool on) {
 // ---- the clock ----
 
 void Wd1772::clock(int cpu_cycles) {
+  if (intrq_delay_ > 0 && (intrq_delay_ -= cpu_cycles) <= 0) {
+    intrq_delay_ = 0;
+    set_intrq(true);  // the immediate Force Interrupt's, once the chip has acted on it
+  }
   std::int64_t left = cpu_cycles;
   int guard = 0;
   while (left > 0) {
@@ -594,10 +599,16 @@ void Wd1772::force_interrupt(std::uint8_t cmd) {
   }
   int_on_index_ = (cmd & 0x04) != 0;
   if ((cmd & 0x08) != 0) {
-    int_sticky_ = true;
-    set_intrq(true);  // at once, and kept until a D0
+    // raised 32 us on, as the chip's microcode takes the command (b2's figure: on a real Master an NMI
+    // from a D8 lands well after the instruction that wrote it, b2's NOP1 test). Then cleared as any
+    // INTRQ is, by a status read or a command: the datasheet says only a D0 clears it, but a real
+    // Master's DFS runs on after a D8 (NOP1 again), which it couldn't if the NMI line stayed high; b2
+    // clears it so too.
+    int_sticky_ = false;
+    intrq_delay_ = std::max<std::int64_t>(1, cpu_hz_ * 32 / 1'000'000);
   } else {
     int_sticky_ = false;
+    intrq_delay_ = 0;
     set_intrq(false);
   }
 }
@@ -1040,7 +1051,7 @@ std::uint16_t Wd1772::field_crc(std::uint8_t mark, const std::uint8_t* bytes, st
 // ---- state ----
 
 void Wd1772::sync_state(emu::StateArchive& ar) {
-  ar.section("Wd1772", 1, [&] {
+  ar.section("Wd1772", 2, [&] {
     ar.sync("status", status_);
     ar.sync("command", command_);
     ar.sync("track", track_);
@@ -1056,6 +1067,7 @@ void Wd1772::sync_state(emu::StateArchive& ar) {
     ar.sync("step_in", step_in_);
     ar.sync("int_on_index", int_on_index_);
     ar.sync("int_sticky", int_sticky_);
+    ar.sync("intrq_delay", intrq_delay_);
     ar.sync("drive", drive_);
     ar.sync("side", side_);
     ar.sync("dden", dden_);

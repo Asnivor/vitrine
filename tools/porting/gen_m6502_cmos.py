@@ -247,7 +247,9 @@ define(0x80, "BRA #", ["M6502_SA(PC++);",
 
 # the opcodes the 65C12 leaves undefined: no-operations. Columns 3, 7, B and F are one byte, one cycle
 # (as Dormann's 65C02 test checks, built as b2 builds it for the Master's 65C12; Harte's Synertek set
-# makes x7 and xF longer, and CB and DB other things); the rest take their column's bus activity.
+# makes x7 and xF longer, and CB and DB other things); the rest take their column's bus activity. A
+# one-cycle NOP runs into the next instruction with no interrupt poll between them: an IRQ or NMI waits
+# until after that instruction (b2's NOP1 test, on a real Master: every one of them "delayed").
 for op in range(256):
     lo, hi = op & 0x0F, op >> 4
     if op in ops:
@@ -255,7 +257,7 @@ for op in range(256):
     if lo == 0x2 and op not in (0xA2, 0x12, 0x32, 0x52, 0x72, 0x92, 0xB2, 0xD2, 0xF2):
         define(op, "NOP # (undefined)", ["M6502_SA(PC++);", "M6502_FETCH();"])
     elif lo in (0x3, 0x7, 0xB, 0xF):
-        define(op, "NOP (undefined, one cycle)", ["M6502_FETCH();"])
+        define(op, "NOP (undefined, one cycle)", ["no_poll_=true;M6502_FETCH();"])
     elif op == 0x44:
         define(op, "NOP zp (undefined)", zp("M6502_FETCH();"))
     elif op in (0x54, 0xD4, 0xF4):

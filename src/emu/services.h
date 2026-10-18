@@ -31,6 +31,7 @@ enum class ServiceId : std::uint32_t {
   SnapshotExport = 12,
   InputRecording = 13,
   SoundChipLog = 14,
+  SaveRam = 15,
 };
 
 // ---- Memory domains ---------------------------------------------------------------------------
@@ -529,6 +530,23 @@ public:
   // A chip's registers now (the AY's 16, the SAA's 32; the SN76489's 8 latches as the bytes that set
   // them), to begin a log mid-tune. An SN76489 write is the byte on its bus (`value`; `reg` unused).
   [[nodiscard]] virtual std::vector<std::uint8_t> chip_registers(Kind chip) const = 0;
+};
+
+// ---- Battery-backed memory (BizHawk's ISaveRam) ---------------------------------------------------
+
+// Memory a machine keeps with its power off: the BBC Master's CMOS (its *CONFIGURE settings), a
+// cartridge's battery RAM. The host keeps it between sessions (the GUI in userdata/saveram); a movie
+// from power-on starts from the machine's defaults, so it plays the same anywhere. It is machine state
+// too (savestates hold it); this is only its life between sessions.
+class SaveRam {
+public:
+  static constexpr ServiceId kId = ServiceId::SaveRam;
+  virtual ~SaveRam() = default;
+  // A name for the file it is kept in, unique to the machine (e.g. "Master128-cmos").
+  [[nodiscard]] virtual std::string save_ram_name() const = 0;
+  [[nodiscard]] virtual std::vector<std::uint8_t> save_ram() const = 0;
+  // Puts it back; empty, or the wrong size, is the machine's defaults (a fresh battery).
+  virtual void load_save_ram(std::span<const std::uint8_t> data) = 0;
 };
 
 } // namespace vitrine::emu

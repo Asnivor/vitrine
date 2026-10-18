@@ -448,7 +448,36 @@ Procedural, in `shaders/bezel.frag.hlsl` like the others.
 - **5.25" drive sounds** (`sounds/5.25inch`), synthesised and matched to measurements of a TEAC
   FD-55GFR (sounds/README.md); the Compact keeps the 3.5" set.
 
+### 2026-10-18: the Masters' settings kept
+
+- The Master's CMOS is kept between sessions (decision 18): `*CONFIGURE` settings survive quitting,
+  in `userdata/saveram/bbcmicro-Master128-cmos.sav`, and a power cycle keeps them as the battery does.
+  A movie from power-on starts from the defaults. `vitrine-cli run --save-ram FILE` for headless runs.
+- **The Master Compact's PCD8572 EEPROM** (`devices/nvram/pcd8572`, b2's model with two fixes: the line
+  let go after an acknowledge, and sequential reads no longer a bit late) on port B's PB4/PB5. MOS 5.10
+  reads its settings over the bus (a test boots it in the mode its EEPROM says), and they are kept as
+  `bbcmicro-MasterCompact-cmos.sav`. b2's defaults, with &B0 at 127.
+
+### 2026-10-18: b2's tests, the CPU's interrupts, the Tube
+
+- **b2's test programs** (`src/cores/bbcmicro/tests/bbc_b2_tests.cpp`; the programs local in
+  `tests/data/local/bbc/b2_tests`): each runs as b2 runs it (loaded at &1900, PAGE=&1900, OLD, RUN),
+  and what it spools is compared with the file the same program spooled on a real Model B or Master.
+  Every VIA test, the timings and the Master's VIA, 65C12 and NOP tests.
+- **What they found:**
+  - the 6502 lost an NMI edge seen just before a 7-cycle instruction (the DFS then hung: Paperboy
+    stopped loading);
+  - the 65C12's one-cycle NOPs don't poll interrupts;
+  - the 1770's &D8 interrupt comes 32 µs on, and clears as any other.
+  The CPU's and the 1770's READMEs have the detail.
+- **The System Bus memory domain** (the 6502's view, read without side effects).
+- **The 6502 Second Processor** (`second_processor`): the Tube ULA (`devices/io/tube`, b2's model)
+  and a 65C02 at 3 MHz with 64K and its client ROM (Tube 1.10, `bbc.tube110`), on the Model B and
+  the Masters (whose CMOS then says TUBE). The co-processor Elites (SNG45, Elitecopro) run.
+- **Elite-A (2803) on the Master:** it hangs before the game. Its loader overwrites the Master DFS's
+  workspace at &0D7A before the next *LOAD, which then reports "Not found"; bbcmicro.co.uk lists it as
+  Model B only (Master "untested"). The Master version of Elite runs.
+
 ### Still to do
 
-- The Compact's PCD8572 EEPROM; keeping the Master's CMOS between sessions.
-- b2's VIA and timing test discs; Kevin Edwards' protection tests.
+- Kevin Edwards' protection tests (b2's drive 2).

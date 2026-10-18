@@ -54,6 +54,11 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("master_mos", "Master MOS",
                "The Master 128's operating system: MOS 3.20, as it shipped, or the later 3.50.", "MOS320",
                {{"MOS320", "MOS 3.20"}, {"MOS350", "MOS 3.50"}});
+    s.add_enum("second_processor", "Second processor",
+               "A second processor on the Tube: Acorn's 6502 Second Processor (a 65C02 at 3 MHz with 64K of its "
+               "own), which the co-processor versions of Elite and other games need. Its client ROM, Tube 1.10, "
+               "is needed then.",
+               "None", {{"None", "None"}, {"6502", "6502 Second Processor"}});
     s.add_enum("disc_interface", "Disc interface",
                "The disc interface fitted to a Model A or B, with its filing system ROM: Acorn's 1770 board (DFS "
                "2.26), the original Intel 8271 (DFS 0.90: for discs whose protection needs the 8271), Opus's "
@@ -127,7 +132,8 @@ class BbcMicro final : public Core,
                        private Disassembler,
                        private Tracer,
                        private ExecHooks,
-                       private SoundChipLog {
+                       private SoundChipLog,
+                       private SaveRam {
 public:
   explicit BbcMicro(const CoreCreateParams& params) : controller_def_("BBC Micro Controller") {
     const auto& sync = params.sync_settings;
@@ -193,6 +199,18 @@ public:
       for (int b = 4; b <= 7; ++b) {
         config.sideways_ram[static_cast<std::size_t>(b)] = true;
       }
+      // the EEPROM as b2 configures a Compact: BASIC, ADFS, MODE 7, &B0 at 127 marking it valid
+      config.cmos.assign(128, 0);
+      config.cmos[5] = 0xED;    // LANG 14 (BASIC IV), FS 13 (ADFS)
+      config.cmos[6] = 0xFF;    // INSERT 0-7
+      config.cmos[7] = 0xFF;    // INSERT 8-15
+      config.cmos[10] = 0x17;   // MODE 7, SHADOW 0, TV 0,1
+      config.cmos[11] = 0xC0;   // FLOPPY, NODIR
+      config.cmos[12] = 55;     // DELAY 55
+      config.cmos[13] = 0x03;   // REPEAT 3
+      config.cmos[15] = 0x01;   // TUBE
+      config.cmos[16] = 0x02;   // LOUD
+      config.cmos[127] = 0xB0;  // valid, for MOS 5.10
       break;
     }
     // the disc interface and its filing system, in socket 14
@@ -232,6 +250,12 @@ public:
       config.cmos[16] |= 0x10;  // *CONFIGURE BOOT
     }
     config.auto_tape = sync.get_bool("auto_tape");
+    if (sync.get_string("second_processor") == "6502") {
+      config.tube_rom = firmware("bbc.tube110", "6502 Second Processor client ROM (Tube 1.10)");
+      if (config.cmos.size() > 15) {
+        config.cmos[15] |= 0x01;  // *CONFIGURE TUBE (the Masters' default is NOTUBE)
+      }
+    }
     machine_ = std::make_unique<bbc::Machine>(std::move(config));
     build_controller();
     if (machine_->has_disc()) {
@@ -329,9 +353,17 @@ protected:
     case ServiceId::Tracer: return static_cast<Tracer*>(this);
     case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
     case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
+    case ServiceId::SaveRam: return machine_->cmos().empty() ? nullptr : static_cast<SaveRam*>(this);
     default: return nullptr;
     }
   }
+
+  // ---- SaveRam: the Master's CMOS, its *CONFIGURE settings ----
+  [[nodiscard]] std::string save_ram_name() const override {
+    return std::string(machine_->model() == bbc::Model::MasterCompact ? "MasterCompact" : "Master128") + "-cmos";
+  }
+  [[nodiscard]] std::vector<std::uint8_t> save_ram() const override { return machine_->cmos(); }
+  void load_save_ram(std::span<const std::uint8_t> data) override { machine_->set_cmos(data); }
 
   // ---- SoundChipLog: the SN76489 at 4 MHz ----
   [[nodiscard]] std::vector<SoundChipLog::Chip> sound_chips() const override {
@@ -769,7 +801,7 @@ private:
   [[nodiscard]] std::span<MemoryDomain* const> domains() override {
     if (domain_ptrs_.empty()) {
       ram_domain_.rebind(std::span(machine_->ram).first(model_ == Model::A ? 0x4000 : 0x8000));
-      domain_ptrs_ = {&ram_domain_};
+      domain_ptrs_ = {&ram_domain_, &bus_domain_};
     }
     return domain_ptrs_;
   }
@@ -804,6 +836,26 @@ private:
   std::function<void(const Step&)> step_hook_;
 
   ByteSpanDomain ram_domain_{"RAM", {}};
+  // The 6502's view: RAM (shadow as the running code sees it), the paged ROM, the MOS and the I/O
+  // registers, read without side effects; writes go to RAM only.
+  class BusDomain final : public MemoryDomain {
+  public:
+    explicit BusDomain(const std::unique_ptr<bbc::Machine>& m) : m_(m) {}
+    [[nodiscard]] std::string_view name() const override { return "System Bus"; }
+    [[nodiscard]] std::uint64_t size() const override { return 0x10000; }
+    [[nodiscard]] std::uint8_t peek(std::uint64_t address) const override {
+      return m_->peek(static_cast<std::uint16_t>(address));
+    }
+    void poke(std::uint64_t address, std::uint8_t value) override {
+      if ((address & 0xFFFF) < 0x8000) {
+        m_->ram[address & 0x7FFF] = value;
+      }
+    }
+
+  private:
+    const std::unique_ptr<bbc::Machine>& m_;
+  };
+  BusDomain bus_domain_{machine_};
   std::vector<MemoryDomain*> domain_ptrs_;
 };
 
@@ -824,6 +876,7 @@ public:
         {"bbc.basic2", "BASIC II", true, {{"4a7393f3a45ea309f744441c16723e2ef447a281", 16384, "BASIC II", S::Ideal}}},
         {"bbc.bplusmos", "B+ MOS", false, {{"1a663b9d1022aeea65f07d3d1d6e0a4ad81c0330", 16384, "B+ MOS 2.00", S::Ideal}}},
         {"bbc.dfs090", "Acorn DFS 0.90 (the 8271)", false, {{"5cc0f14b8f46855c70eaa653cca4ad079b458732", 8192, "DFS 0.90", S::Ideal}}},
+        {"bbc.tube110", "6502 Second Processor client ROM (Tube 1.10)", false, {{"5f461811edd22c08d5fb0e13a7bae99ee571c9f6", 2048, "Tube 1.10", S::Ideal}}},
         {"bbc.dfs226", "Acorn 1770 DFS 2.26", true, {{"cf2ebc422a8d24ec6f1a0320520c38a0e704109a", 16384, "DFS 2.26", S::Ideal}}},
         {"bbc.opus_ddos345", "Opus DDOS 3.45", false, {{"1c5a68e08abbb7ffe663151c59088f750d2287a9", 16384, "DDOS 3.45", S::Ideal}}},
         {"bbc.watford_ddfs153", "Watford DDFS 1.53", false, {{"6719dc958f2631e6dc8f045429797b289bfe649a", 16384, "DDFS 1.53", S::Ideal}}},

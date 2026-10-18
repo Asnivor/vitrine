@@ -442,7 +442,7 @@ TEST_CASE("WD1772 write track formats a track (F5 syncs, F7 CRCs) that reads bac
   CHECK((rig.fdc.read(0) & kLost) == kLost);
 }
 
-TEST_CASE("WD1772 force interrupt: D0 stops without INTRQ, D8 at once and held, D4 at each index pulse",
+TEST_CASE("WD1772 force interrupt: D0 stops without INTRQ, D8 32 us on, D4 at each index pulse",
           "[floppy][wd1772]") {
   Rig rig;
   rig.ready_at(0);
@@ -455,9 +455,13 @@ TEST_CASE("WD1772 force interrupt: D0 stops without INTRQ, D8 at once and held, 
   CHECK_FALSE(rig.fdc.intrq());
   CHECK((rig.fdc.read(0) & kRnf) == 0);  // the status bits stay as they were
   rig.fdc.write(0, 0xD8);
+  CHECK_FALSE(rig.fdc.intrq());  // not yet: the chip takes 32 us to act on it
+  rig.run(ms(0.025));
+  CHECK_FALSE(rig.fdc.intrq());
+  rig.run(ms(0.010));  // 35 us in all
   CHECK(rig.fdc.intrq());
   (void)rig.fdc.read(0);
-  CHECK(rig.fdc.intrq());  // held: reading the status doesn't clear it
+  CHECK_FALSE(rig.fdc.intrq());  // a status read clears it (as b2 has it; a real Master's DFS needs it)
   rig.fdc.write(0, 0xD0);
   (void)rig.fdc.read(0);
   CHECK_FALSE(rig.fdc.intrq());

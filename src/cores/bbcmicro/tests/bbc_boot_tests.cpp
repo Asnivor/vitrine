@@ -7,6 +7,7 @@
 #include "cores/registry.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/runner.h"
+#include "emu/services.h"
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -123,10 +124,96 @@ TEST_CASE("BBC Micro: replays deterministically from a savestate", "[bbcmicro]")
     SKIP("The Acorn ROMs are not in tests/data/local/firmware/bbc");
   }
   const auto* f = cores::find_core("bbcmicro");
-  for (const char* machine : {"B", "Master128"}) {
+  for (const char* machine : {"B", "Master128", "MasterCompact"}) {
     INFO(machine);
     const auto report = host::verify_determinism(*f, sync_for(machine), 200, 1, options());
     INFO(report.check << " at frame " << report.frame << ": " << report.detail);
     CHECK(report.passed);
   }
+}
+
+TEST_CASE("BBC Micro: the Master's CMOS is kept: it boots as it says, survives Power, and movies use the defaults",
+          "[bbcmicro]") {
+  if (!have_roms()) {
+    SKIP("The Acorn ROMs are not in tests/data/local/firmware/bbc");
+  }
+  auto s = boot("Master128");
+  const auto defaults = s->save_ram();
+  REQUIRE(defaults.has_value());
+  REQUIRE(defaults->size() == 50);
+  CHECK(s->save_ram_name() == "Master128-cmos");
+  CHECK((*defaults)[10] == 0x17);  // MODE 7
+
+  // *CONFIGURE MODE 3, as a saved battery would bring it: the Master starts in mode 3 (&355, the mode)
+  auto saved = *defaults;
+  saved[10] = 0x13;
+  s->load_save_ram(saved);
+  run(*s, 150);
+  auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
+  CHECK(ram->peek(0x355) == 3);
+
+  // switched off and on: the battery keeps it
+  const auto power = s->controller().find_button("Power");
+  REQUIRE(power.has_value());
+  auto in = s->make_input();
+  in.set_pressed(*power, true);
+  run(*s, 2, &in);
+  run(*s, 150);
+  CHECK(s->save_ram() == saved);
+  CHECK(ram->peek(0x355) == 3);
+
+  // a movie from power-on starts from the defaults, and the user's settings are not to be kept over
+  auto fresh = boot("Master128");
+  fresh->load_save_ram(saved);
+  CHECK(fresh->save_ram_is_users());
+  fresh->start_recording("test");
+  CHECK(fresh->save_ram() == defaults);
+  CHECK_FALSE(fresh->save_ram_is_users());
+
+  // the Model B has no CMOS
+  CHECK_FALSE(boot("B")->save_ram().has_value());
+}
+
+TEST_CASE("BBC Micro: the Master Compact reads its settings from its EEPROM, over I2C", "[bbcmicro]") {
+  if (!have_roms()) {
+    SKIP("The Acorn ROMs are not in tests/data/local/firmware/bbc");
+  }
+  auto s = boot("MasterCompact");
+  const auto defaults = s->save_ram();
+  REQUIRE(defaults.has_value());
+  REQUIRE(defaults->size() == 128);
+  CHECK(s->save_ram_name() == "MasterCompact-cmos");
+  CHECK((*defaults)[127] == 0xB0);
+
+  // MODE 3 in the EEPROM: MOS 5.10 reads it over the bus (its own defaults would be MODE 7)
+  auto saved = *defaults;
+  saved[10] = 0x13;
+  s->load_save_ram(saved);
+  run(*s, 200);
+  auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
+  CHECK(ram->peek(0x355) == 3);
+  CHECK(s->save_ram() == saved);  // reading changed nothing
+}
+
+TEST_CASE("BBC Micro: the 6502 Second Processor on the Tube boots, and replays deterministically", "[bbcmicro][tube]") {
+  if (!have_roms() || !std::filesystem::exists(firmware_dir() / "TUBE110.rom")) {
+    SKIP("The Acorn ROMs (with TUBE110.rom) are not in tests/data/local/firmware/bbc");
+  }
+  const auto* f = cores::find_core("bbcmicro");
+  for (const char* machine : {"B", "Master128"}) {
+    INFO(machine);
+    auto sync = sync_for(machine);
+    sync.set("second_processor", std::string("6502"));
+    host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+    run(s, 200);
+    const auto text = screen(s);
+    INFO(text);
+    CHECK(text.find("TUBE 6502 64K") != std::string::npos);
+    CHECK(text.find('>') != std::string::npos);
+  }
+  auto sync = sync_for("B");
+  sync.set("second_processor", std::string("6502"));
+  const auto report = host::verify_determinism(*f, sync, 200, 1, options());
+  INFO(report.check << " at frame " << report.frame << ": " << report.detail);
+  CHECK(report.passed);
 }

@@ -746,6 +746,7 @@ App::~App() {
   }
   finish_vgm();
   save_config();
+  keep_save_ram();
   debug_->attach(nullptr);  // before the machine it may be tracing goes
   session_.reset();
   host_input_.reset();
@@ -1362,9 +1363,11 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   session_options.message = [this](std::string_view m) { notify(std::string(m)); };
   debug_->attach(nullptr);  // before the machine it may be tracing goes
   finish_vgm();  // (it reads the old machine)
+  keep_save_ram();
   try {
     session_ = std::make_unique<host::Session>(*factory, sync, settings, std::move(session_options));
     drive_sounds_->reset();
+    restore_save_ram();
   } catch (const std::exception& e) {
     // Most likely missing firmware: say exactly what, and stay where we are.
     std::string message = factory->info().system + " could not start: " + e.what();
@@ -3450,6 +3453,7 @@ void App::stop_core() {
   }
   stop_video();
   save_config();
+  keep_save_ram();
   lua_.reset();
   api_.reset();
   input_chain_ = {};
@@ -3860,6 +3864,48 @@ void App::capture_window(SDL_GPUTexture*, Uint32 w, Uint32 h) {
   std::ofstream out(options_.capture, std::ios::binary);
   out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
   SDL_Log("Vitrine: captured %s", options_.capture.string().c_str());
+}
+
+// ---- battery-backed memory ----
+
+std::filesystem::path App::save_ram_path() const {
+  if (!session_ || session_->save_ram_name().empty()) {
+    return {};
+  }
+  return data_dir("paths/saveram", "saveram") / (session_->factory().info().id + "-" + session_->save_ram_name() + ".sav");
+}
+
+// As the machine starts: what it held when it was last switched off, if anything.
+void App::restore_save_ram() {
+  const auto path = save_ram_path();
+  if (path.empty() || !std::filesystem::exists(path)) {
+    return;
+  }
+  try {
+    const auto bytes = host::read_file(path);
+    session_->load_save_ram(std::span(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size()));
+  } catch (const std::exception& e) {
+    SDL_Log("Vitrine: %s: %s", path.string().c_str(), e.what());
+  }
+}
+
+// As the machine goes: kept, unless a movie put the defaults in (the user's settings stay as they were).
+void App::keep_save_ram() {
+  if (!session_ || !session_->save_ram_is_users()) {
+    return;
+  }
+  const auto ram = session_->save_ram();
+  const auto path = save_ram_path();
+  if (!ram || path.empty()) {
+    return;
+  }
+  try {
+    std::filesystem::create_directories(path.parent_path());
+    std::ofstream out(path, std::ios::binary);
+    out.write(reinterpret_cast<const char*>(ram->data()), static_cast<std::streamsize>(ram->size()));
+  } catch (const std::exception& e) {
+    SDL_Log("Vitrine: %s: %s", path.string().c_str(), e.what());
+  }
 }
 
 } // namespace vitrine::frontend

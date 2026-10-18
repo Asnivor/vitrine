@@ -24,7 +24,7 @@
         case (0x02<<3)|0: M6502_SA(PC++);break;
         case (0x02<<3)|1: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x03<<3)|0: M6502_FETCH();break;
+        case (0x03<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* TSB zp */
         case (0x04<<3)|0: M6502_SA(PC++);break;
         case (0x04<<3)|1: M6502_SA(M6502_GD());break;
@@ -42,7 +42,7 @@
         case (0x06<<3)|3: AD=asl(AD);M6502_SD(AD);M6502_WR();break;
         case (0x06<<3)|4: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x07<<3)|0: M6502_FETCH();break;
+        case (0x07<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* PHP */
         case (0x08<<3)|0: M6502_SA(PC);break;
         case (0x08<<3)|1: M6502_SAD(0x0100|S--,P|M6502_XF);M6502_WR();break;
@@ -54,7 +54,7 @@
         case (0x0A<<3)|0: M6502_SA(PC);break;
         case (0x0A<<3)|1: A=asl(A);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x0B<<3)|0: M6502_FETCH();break;
+        case (0x0B<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* TSB abs */
         case (0x0C<<3)|0: M6502_SA(PC++);break;
         case (0x0C<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
@@ -75,7 +75,7 @@
         case (0x0E<<3)|4: AD=asl(AD);M6502_SD(AD);M6502_WR();break;
         case (0x0E<<3)|5: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x0F<<3)|0: M6502_FETCH();break;
+        case (0x0F<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* BPL # */
         case (0x10<<3)|0: M6502_SA(PC++);break;
         case (0x10<<3)|1: M6502_SA(PC);AD=PC+static_cast<std::int8_t>(M6502_GD());if((P&0x80)!=0x0){M6502_FETCH();};break;
@@ -95,7 +95,7 @@
         case (0x12<<3)|3: M6502_SA((M6502_GD()<<8)|AD);break;
         case (0x12<<3)|4: A|=M6502_GD();M6502_NZ(A);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x13<<3)|0: M6502_FETCH();break;
+        case (0x13<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* TRB zp */
         case (0x14<<3)|0: M6502_SA(PC++);break;
         case (0x14<<3)|1: M6502_SA(M6502_GD());break;
@@ -115,7 +115,7 @@
         case (0x16<<3)|4: AD=asl(AD);M6502_SD(AD);M6502_WR();break;
         case (0x16<<3)|5: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x17<<3)|0: M6502_FETCH();break;
+        case (0x17<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* CLC */
         case (0x18<<3)|0: M6502_SA(PC);break;
         case (0x18<<3)|1: P&=~0x1;M6502_FETCH();break;
@@ -129,7 +129,7 @@
         case (0x1A<<3)|0: M6502_SA(PC);break;
         case (0x1A<<3)|1: A++;M6502_NZ(A);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x1B<<3)|0: M6502_FETCH();break;
+        case (0x1B<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* TRB abs */
         case (0x1C<<3)|0: M6502_SA(PC++);break;
         case (0x1C<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
@@ -152,7 +152,7 @@
         case (0x1E<<3)|5: AD=asl(AD);M6502_SD(AD);M6502_WR();break;
         case (0x1E<<3)|6: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x1F<<3)|0: M6502_FETCH();break;
+        case (0x1F<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* JSR */
         case (0x20<<3)|0: M6502_SA(PC++);break;
         case (0x20<<3)|1: M6502_SA(0x0100|S);AD=M6502_GD();break;
@@ -171,7 +171,7 @@
         case (0x22<<3)|0: M6502_SA(PC++);break;
         case (0x22<<3)|1: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x23<<3)|0: M6502_FETCH();break;
+        case (0x23<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* BIT zp */
         case (0x24<<3)|0: M6502_SA(PC++);break;
         case (0x24<<3)|1: M6502_SA(M6502_GD());break;
@@ -187,7 +187,7 @@
         case (0x26<<3)|3: AD=rol(AD);M6502_SD(AD);M6502_WR();break;
         case (0x26<<3)|4: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x27<<3)|0: M6502_FETCH();break;
+        case (0x27<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* PLP */
         case (0x28<<3)|0: M6502_SA(PC);break;
         case (0x28<<3)|1: M6502_SA(0x0100|S++);break;
@@ -200,7 +200,7 @@
         case (0x2A<<3)|0: M6502_SA(PC);break;
         case (0x2A<<3)|1: A=rol(A);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x2B<<3)|0: M6502_FETCH();break;
+        case (0x2B<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* BIT abs */
         case (0x2C<<3)|0: M6502_SA(PC++);break;
         case (0x2C<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
@@ -219,7 +219,7 @@
         case (0x2E<<3)|4: AD=rol(AD);M6502_SD(AD);M6502_WR();break;
         case (0x2E<<3)|5: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x2F<<3)|0: M6502_FETCH();break;
+        case (0x2F<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* BMI # */
         case (0x30<<3)|0: M6502_SA(PC++);break;
         case (0x30<<3)|1: M6502_SA(PC);AD=PC+static_cast<std::int8_t>(M6502_GD());if((P&0x80)!=0x80){M6502_FETCH();};break;
@@ -239,7 +239,7 @@
         case (0x32<<3)|3: M6502_SA((M6502_GD()<<8)|AD);break;
         case (0x32<<3)|4: A&=M6502_GD();M6502_NZ(A);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x33<<3)|0: M6502_FETCH();break;
+        case (0x33<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* BIT zp,X */
         case (0x34<<3)|0: M6502_SA(PC++);break;
         case (0x34<<3)|1: AD=M6502_GD();M6502_SA(AD);break;
@@ -258,7 +258,7 @@
         case (0x36<<3)|4: AD=rol(AD);M6502_SD(AD);M6502_WR();break;
         case (0x36<<3)|5: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x37<<3)|0: M6502_FETCH();break;
+        case (0x37<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* SEC */
         case (0x38<<3)|0: M6502_SA(PC);break;
         case (0x38<<3)|1: P|=0x1;M6502_FETCH();break;
@@ -272,7 +272,7 @@
         case (0x3A<<3)|0: M6502_SA(PC);break;
         case (0x3A<<3)|1: A--;M6502_NZ(A);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x3B<<3)|0: M6502_FETCH();break;
+        case (0x3B<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* BIT abs,X */
         case (0x3C<<3)|0: M6502_SA(PC++);break;
         case (0x3C<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
@@ -294,7 +294,7 @@
         case (0x3E<<3)|5: AD=rol(AD);M6502_SD(AD);M6502_WR();break;
         case (0x3E<<3)|6: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x3F<<3)|0: M6502_FETCH();break;
+        case (0x3F<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* RTI */
         case (0x40<<3)|0: M6502_SA(PC);break;
         case (0x40<<3)|1: M6502_SA(0x0100|S++);break;
@@ -313,7 +313,7 @@
         case (0x42<<3)|0: M6502_SA(PC++);break;
         case (0x42<<3)|1: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x43<<3)|0: M6502_FETCH();break;
+        case (0x43<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* NOP zp (undefined) */
         case (0x44<<3)|0: M6502_SA(PC++);break;
         case (0x44<<3)|1: M6502_SA(M6502_GD());break;
@@ -329,7 +329,7 @@
         case (0x46<<3)|3: AD=lsr(AD);M6502_SD(AD);M6502_WR();break;
         case (0x46<<3)|4: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x47<<3)|0: M6502_FETCH();break;
+        case (0x47<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* PHA */
         case (0x48<<3)|0: M6502_SA(PC);break;
         case (0x48<<3)|1: M6502_SAD(0x0100|S--,A);M6502_WR();break;
@@ -341,7 +341,7 @@
         case (0x4A<<3)|0: M6502_SA(PC);break;
         case (0x4A<<3)|1: A=lsr(A);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x4B<<3)|0: M6502_FETCH();break;
+        case (0x4B<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* JMP */
         case (0x4C<<3)|0: M6502_SA(PC++);break;
         case (0x4C<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
@@ -359,7 +359,7 @@
         case (0x4E<<3)|4: AD=lsr(AD);M6502_SD(AD);M6502_WR();break;
         case (0x4E<<3)|5: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x4F<<3)|0: M6502_FETCH();break;
+        case (0x4F<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* BVC # */
         case (0x50<<3)|0: M6502_SA(PC++);break;
         case (0x50<<3)|1: M6502_SA(PC);AD=PC+static_cast<std::int8_t>(M6502_GD());if((P&0x40)!=0x0){M6502_FETCH();};break;
@@ -379,7 +379,7 @@
         case (0x52<<3)|3: M6502_SA((M6502_GD()<<8)|AD);break;
         case (0x52<<3)|4: A^=M6502_GD();M6502_NZ(A);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x53<<3)|0: M6502_FETCH();break;
+        case (0x53<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* NOP zp,X (undefined) */
         case (0x54<<3)|0: M6502_SA(PC++);break;
         case (0x54<<3)|1: AD=M6502_GD();M6502_SA(AD);break;
@@ -398,7 +398,7 @@
         case (0x56<<3)|4: AD=lsr(AD);M6502_SD(AD);M6502_WR();break;
         case (0x56<<3)|5: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x57<<3)|0: M6502_FETCH();break;
+        case (0x57<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* CLI */
         case (0x58<<3)|0: M6502_SA(PC);break;
         case (0x58<<3)|1: P&=~0x4;M6502_FETCH();break;
@@ -413,7 +413,7 @@
         case (0x5A<<3)|1: M6502_SAD(0x0100|S--,Y);M6502_WR();break;
         case (0x5A<<3)|2: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x5B<<3)|0: M6502_FETCH();break;
+        case (0x5B<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* NOP abs (undefined) */
         case (0x5C<<3)|0: M6502_SA(PC++);break;
         case (0x5C<<3)|1: M6502_SA(PC++);break;
@@ -434,7 +434,7 @@
         case (0x5E<<3)|5: AD=lsr(AD);M6502_SD(AD);M6502_WR();break;
         case (0x5E<<3)|6: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x5F<<3)|0: M6502_FETCH();break;
+        case (0x5F<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* RTS */
         case (0x60<<3)|0: M6502_SA(PC);break;
         case (0x60<<3)|1: M6502_SA(0x0100|S++);break;
@@ -454,7 +454,7 @@
         case (0x62<<3)|0: M6502_SA(PC++);break;
         case (0x62<<3)|1: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x63<<3)|0: M6502_FETCH();break;
+        case (0x63<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* STZ zp */
         case (0x64<<3)|0: M6502_SA(PC++);break;
         case (0x64<<3)|1: M6502_SA(M6502_GD());M6502_SD(0);M6502_WR();break;
@@ -471,7 +471,7 @@
         case (0x66<<3)|3: AD=ror(AD);M6502_SD(AD);M6502_WR();break;
         case (0x66<<3)|4: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x67<<3)|0: M6502_FETCH();break;
+        case (0x67<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* PLA */
         case (0x68<<3)|0: M6502_SA(PC);break;
         case (0x68<<3)|1: M6502_SA(0x0100|S++);break;
@@ -485,7 +485,7 @@
         case (0x6A<<3)|0: M6502_SA(PC);break;
         case (0x6A<<3)|1: A=ror(A);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x6B<<3)|0: M6502_FETCH();break;
+        case (0x6B<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* JMP (abs) */
         case (0x6C<<3)|0: M6502_SA(PC++);break;
         case (0x6C<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
@@ -507,7 +507,7 @@
         case (0x6E<<3)|4: AD=ror(AD);M6502_SD(AD);M6502_WR();break;
         case (0x6E<<3)|5: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x6F<<3)|0: M6502_FETCH();break;
+        case (0x6F<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* BVS # */
         case (0x70<<3)|0: M6502_SA(PC++);break;
         case (0x70<<3)|1: M6502_SA(PC);AD=PC+static_cast<std::int8_t>(M6502_GD());if((P&0x40)!=0x40){M6502_FETCH();};break;
@@ -529,7 +529,7 @@
         case (0x72<<3)|4: adc_cmos(M6502_GD());if(P&M6502_DF){}else{M6502_FETCH();}break;
         case (0x72<<3)|5: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x73<<3)|0: M6502_FETCH();break;
+        case (0x73<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* STZ zp,X */
         case (0x74<<3)|0: M6502_SA(PC++);break;
         case (0x74<<3)|1: AD=M6502_GD();M6502_SA(AD);break;
@@ -549,7 +549,7 @@
         case (0x76<<3)|4: AD=ror(AD);M6502_SD(AD);M6502_WR();break;
         case (0x76<<3)|5: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x77<<3)|0: M6502_FETCH();break;
+        case (0x77<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* SEI */
         case (0x78<<3)|0: M6502_SA(PC);break;
         case (0x78<<3)|1: P|=0x4;M6502_FETCH();break;
@@ -566,7 +566,7 @@
         case (0x7A<<3)|2: M6502_SA(0x0100|S);break;
         case (0x7A<<3)|3: Y=M6502_GD();M6502_NZ(Y);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x7B<<3)|0: M6502_FETCH();break;
+        case (0x7B<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* JMP (abs,X) */
         case (0x7C<<3)|0: M6502_SA(PC++);break;
         case (0x7C<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
@@ -590,7 +590,7 @@
         case (0x7E<<3)|5: AD=ror(AD);M6502_SD(AD);M6502_WR();break;
         case (0x7E<<3)|6: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x7F<<3)|0: M6502_FETCH();break;
+        case (0x7F<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* BRA # */
         case (0x80<<3)|0: M6502_SA(PC++);break;
         case (0x80<<3)|1: M6502_SA(PC);AD=PC+static_cast<std::int8_t>(M6502_GD());break;
@@ -607,7 +607,7 @@
         case (0x82<<3)|0: M6502_SA(PC++);break;
         case (0x82<<3)|1: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x83<<3)|0: M6502_FETCH();break;
+        case (0x83<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* STY zp */
         case (0x84<<3)|0: M6502_SA(PC++);break;
         case (0x84<<3)|1: M6502_SA(M6502_GD());M6502_SD(Y);M6502_WR();break;
@@ -621,7 +621,7 @@
         case (0x86<<3)|1: M6502_SA(M6502_GD());M6502_SD(X);M6502_WR();break;
         case (0x86<<3)|2: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x87<<3)|0: M6502_FETCH();break;
+        case (0x87<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* DEY */
         case (0x88<<3)|0: M6502_SA(PC);break;
         case (0x88<<3)|1: Y--;M6502_NZ(Y);M6502_FETCH();break;
@@ -632,7 +632,7 @@
         case (0x8A<<3)|0: M6502_SA(PC);break;
         case (0x8A<<3)|1: A=X;M6502_NZ(A);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x8B<<3)|0: M6502_FETCH();break;
+        case (0x8B<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* STY abs */
         case (0x8C<<3)|0: M6502_SA(PC++);break;
         case (0x8C<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
@@ -649,7 +649,7 @@
         case (0x8E<<3)|2: M6502_SA((M6502_GD()<<8)|AD);M6502_SD(X);M6502_WR();break;
         case (0x8E<<3)|3: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x8F<<3)|0: M6502_FETCH();break;
+        case (0x8F<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* BCC # */
         case (0x90<<3)|0: M6502_SA(PC++);break;
         case (0x90<<3)|1: M6502_SA(PC);AD=PC+static_cast<std::int8_t>(M6502_GD());if((P&0x1)!=0x0){M6502_FETCH();};break;
@@ -669,7 +669,7 @@
         case (0x92<<3)|3: M6502_SA((M6502_GD()<<8)|AD);M6502_SD(A);M6502_WR();break;
         case (0x92<<3)|4: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x93<<3)|0: M6502_FETCH();break;
+        case (0x93<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* STY zp,X */
         case (0x94<<3)|0: M6502_SA(PC++);break;
         case (0x94<<3)|1: AD=M6502_GD();M6502_SA(AD);break;
@@ -686,7 +686,7 @@
         case (0x96<<3)|2: M6502_SA((AD+Y)&0x00FF);M6502_SD(X);M6502_WR();break;
         case (0x96<<3)|3: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x97<<3)|0: M6502_FETCH();break;
+        case (0x97<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* TYA */
         case (0x98<<3)|0: M6502_SA(PC);break;
         case (0x98<<3)|1: A=Y;M6502_NZ(A);M6502_FETCH();break;
@@ -700,7 +700,7 @@
         case (0x9A<<3)|0: M6502_SA(PC);break;
         case (0x9A<<3)|1: S=X;M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x9B<<3)|0: M6502_FETCH();break;
+        case (0x9B<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* STZ abs */
         case (0x9C<<3)|0: M6502_SA(PC++);break;
         case (0x9C<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
@@ -719,7 +719,7 @@
         case (0x9E<<3)|3: M6502_SA(AD+X);M6502_SD(0);M6502_WR();break;
         case (0x9E<<3)|4: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0x9F<<3)|0: M6502_FETCH();break;
+        case (0x9F<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* LDY # */
         case (0xA0<<3)|0: M6502_SA(PC++);break;
         case (0xA0<<3)|1: Y=M6502_GD();M6502_NZ(Y);M6502_FETCH();break;
@@ -734,7 +734,7 @@
         case (0xA2<<3)|0: M6502_SA(PC++);break;
         case (0xA2<<3)|1: X=M6502_GD();M6502_NZ(X);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xA3<<3)|0: M6502_FETCH();break;
+        case (0xA3<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* LDY zp */
         case (0xA4<<3)|0: M6502_SA(PC++);break;
         case (0xA4<<3)|1: M6502_SA(M6502_GD());break;
@@ -748,7 +748,7 @@
         case (0xA6<<3)|1: M6502_SA(M6502_GD());break;
         case (0xA6<<3)|2: X=M6502_GD();M6502_NZ(X);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xA7<<3)|0: M6502_FETCH();break;
+        case (0xA7<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* TAY */
         case (0xA8<<3)|0: M6502_SA(PC);break;
         case (0xA8<<3)|1: Y=A;M6502_NZ(Y);M6502_FETCH();break;
@@ -759,7 +759,7 @@
         case (0xAA<<3)|0: M6502_SA(PC);break;
         case (0xAA<<3)|1: X=A;M6502_NZ(X);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xAB<<3)|0: M6502_FETCH();break;
+        case (0xAB<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* LDY abs */
         case (0xAC<<3)|0: M6502_SA(PC++);break;
         case (0xAC<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
@@ -776,7 +776,7 @@
         case (0xAE<<3)|2: M6502_SA((M6502_GD()<<8)|AD);break;
         case (0xAE<<3)|3: X=M6502_GD();M6502_NZ(X);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xAF<<3)|0: M6502_FETCH();break;
+        case (0xAF<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* BCS # */
         case (0xB0<<3)|0: M6502_SA(PC++);break;
         case (0xB0<<3)|1: M6502_SA(PC);AD=PC+static_cast<std::int8_t>(M6502_GD());if((P&0x1)!=0x1){M6502_FETCH();};break;
@@ -796,7 +796,7 @@
         case (0xB2<<3)|3: M6502_SA((M6502_GD()<<8)|AD);break;
         case (0xB2<<3)|4: A=M6502_GD();M6502_NZ(A);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xB3<<3)|0: M6502_FETCH();break;
+        case (0xB3<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* LDY zp,X */
         case (0xB4<<3)|0: M6502_SA(PC++);break;
         case (0xB4<<3)|1: AD=M6502_GD();M6502_SA(AD);break;
@@ -813,7 +813,7 @@
         case (0xB6<<3)|2: M6502_SA((AD+Y)&0x00FF);break;
         case (0xB6<<3)|3: X=M6502_GD();M6502_NZ(X);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xB7<<3)|0: M6502_FETCH();break;
+        case (0xB7<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* CLV */
         case (0xB8<<3)|0: M6502_SA(PC);break;
         case (0xB8<<3)|1: P&=~0x40;M6502_FETCH();break;
@@ -827,7 +827,7 @@
         case (0xBA<<3)|0: M6502_SA(PC);break;
         case (0xBA<<3)|1: X=S;M6502_NZ(X);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xBB<<3)|0: M6502_FETCH();break;
+        case (0xBB<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* LDY abs,X */
         case (0xBC<<3)|0: M6502_SA(PC++);break;
         case (0xBC<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
@@ -847,7 +847,7 @@
         case (0xBE<<3)|3: M6502_SA(AD+Y);break;
         case (0xBE<<3)|4: X=M6502_GD();M6502_NZ(X);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xBF<<3)|0: M6502_FETCH();break;
+        case (0xBF<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* CPY # */
         case (0xC0<<3)|0: M6502_SA(PC++);break;
         case (0xC0<<3)|1: cmp(Y, M6502_GD());M6502_FETCH();break;
@@ -862,7 +862,7 @@
         case (0xC2<<3)|0: M6502_SA(PC++);break;
         case (0xC2<<3)|1: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xC3<<3)|0: M6502_FETCH();break;
+        case (0xC3<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* CPY zp */
         case (0xC4<<3)|0: M6502_SA(PC++);break;
         case (0xC4<<3)|1: M6502_SA(M6502_GD());break;
@@ -878,7 +878,7 @@
         case (0xC6<<3)|3: AD--;M6502_NZ(AD);M6502_SD(AD);M6502_WR();break;
         case (0xC6<<3)|4: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xC7<<3)|0: M6502_FETCH();break;
+        case (0xC7<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* INY */
         case (0xC8<<3)|0: M6502_SA(PC);break;
         case (0xC8<<3)|1: Y++;M6502_NZ(Y);M6502_FETCH();break;
@@ -889,7 +889,7 @@
         case (0xCA<<3)|0: M6502_SA(PC);break;
         case (0xCA<<3)|1: X--;M6502_NZ(X);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xCB<<3)|0: M6502_FETCH();break;
+        case (0xCB<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* CPY abs */
         case (0xCC<<3)|0: M6502_SA(PC++);break;
         case (0xCC<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
@@ -908,7 +908,7 @@
         case (0xCE<<3)|4: AD--;M6502_NZ(AD);M6502_SD(AD);M6502_WR();break;
         case (0xCE<<3)|5: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xCF<<3)|0: M6502_FETCH();break;
+        case (0xCF<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* BNE # */
         case (0xD0<<3)|0: M6502_SA(PC++);break;
         case (0xD0<<3)|1: M6502_SA(PC);AD=PC+static_cast<std::int8_t>(M6502_GD());if((P&0x2)!=0x0){M6502_FETCH();};break;
@@ -928,7 +928,7 @@
         case (0xD2<<3)|3: M6502_SA((M6502_GD()<<8)|AD);break;
         case (0xD2<<3)|4: cmp(A, M6502_GD());M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xD3<<3)|0: M6502_FETCH();break;
+        case (0xD3<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* NOP zp,X (undefined) */
         case (0xD4<<3)|0: M6502_SA(PC++);break;
         case (0xD4<<3)|1: AD=M6502_GD();M6502_SA(AD);break;
@@ -947,7 +947,7 @@
         case (0xD6<<3)|4: AD--;M6502_NZ(AD);M6502_SD(AD);M6502_WR();break;
         case (0xD6<<3)|5: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xD7<<3)|0: M6502_FETCH();break;
+        case (0xD7<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* CLD */
         case (0xD8<<3)|0: M6502_SA(PC);break;
         case (0xD8<<3)|1: P&=~0x8;M6502_FETCH();break;
@@ -962,7 +962,7 @@
         case (0xDA<<3)|1: M6502_SAD(0x0100|S--,X);M6502_WR();break;
         case (0xDA<<3)|2: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xDB<<3)|0: M6502_FETCH();break;
+        case (0xDB<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* NOP abs (undefined) */
         case (0xDC<<3)|0: M6502_SA(PC++);break;
         case (0xDC<<3)|1: M6502_SA(PC++);break;
@@ -983,7 +983,7 @@
         case (0xDE<<3)|5: AD--;M6502_NZ(AD);M6502_SD(AD);M6502_WR();break;
         case (0xDE<<3)|6: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xDF<<3)|0: M6502_FETCH();break;
+        case (0xDF<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* CPX # */
         case (0xE0<<3)|0: M6502_SA(PC++);break;
         case (0xE0<<3)|1: cmp(X, M6502_GD());M6502_FETCH();break;
@@ -999,7 +999,7 @@
         case (0xE2<<3)|0: M6502_SA(PC++);break;
         case (0xE2<<3)|1: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xE3<<3)|0: M6502_FETCH();break;
+        case (0xE3<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* CPX zp */
         case (0xE4<<3)|0: M6502_SA(PC++);break;
         case (0xE4<<3)|1: M6502_SA(M6502_GD());break;
@@ -1016,7 +1016,7 @@
         case (0xE6<<3)|3: AD++;M6502_NZ(AD);M6502_SD(AD);M6502_WR();break;
         case (0xE6<<3)|4: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xE7<<3)|0: M6502_FETCH();break;
+        case (0xE7<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* INX */
         case (0xE8<<3)|0: M6502_SA(PC);break;
         case (0xE8<<3)|1: X++;M6502_NZ(X);M6502_FETCH();break;
@@ -1028,7 +1028,7 @@
         case (0xEA<<3)|0: M6502_SA(PC);break;
         case (0xEA<<3)|1: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xEB<<3)|0: M6502_FETCH();break;
+        case (0xEB<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* CPX abs */
         case (0xEC<<3)|0: M6502_SA(PC++);break;
         case (0xEC<<3)|1: M6502_SA(PC++);AD=M6502_GD();break;
@@ -1048,7 +1048,7 @@
         case (0xEE<<3)|4: AD++;M6502_NZ(AD);M6502_SD(AD);M6502_WR();break;
         case (0xEE<<3)|5: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xEF<<3)|0: M6502_FETCH();break;
+        case (0xEF<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* BEQ # */
         case (0xF0<<3)|0: M6502_SA(PC++);break;
         case (0xF0<<3)|1: M6502_SA(PC);AD=PC+static_cast<std::int8_t>(M6502_GD());if((P&0x2)!=0x2){M6502_FETCH();};break;
@@ -1070,7 +1070,7 @@
         case (0xF2<<3)|4: sbc_cmos(M6502_GD());if(P&M6502_DF){}else{M6502_FETCH();}break;
         case (0xF2<<3)|5: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xF3<<3)|0: M6502_FETCH();break;
+        case (0xF3<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* NOP zp,X (undefined) */
         case (0xF4<<3)|0: M6502_SA(PC++);break;
         case (0xF4<<3)|1: AD=M6502_GD();M6502_SA(AD);break;
@@ -1090,7 +1090,7 @@
         case (0xF6<<3)|4: AD++;M6502_NZ(AD);M6502_SD(AD);M6502_WR();break;
         case (0xF6<<3)|5: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xF7<<3)|0: M6502_FETCH();break;
+        case (0xF7<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* SED */
         case (0xF8<<3)|0: M6502_SA(PC);break;
         case (0xF8<<3)|1: P|=0x8;M6502_FETCH();break;
@@ -1107,7 +1107,7 @@
         case (0xFA<<3)|2: M6502_SA(0x0100|S);break;
         case (0xFA<<3)|3: X=M6502_GD();M6502_NZ(X);M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xFB<<3)|0: M6502_FETCH();break;
+        case (0xFB<<3)|0: no_poll_=true;M6502_FETCH();break;
     /* NOP abs (undefined) */
         case (0xFC<<3)|0: M6502_SA(PC++);break;
         case (0xFC<<3)|1: M6502_SA(PC++);break;
@@ -1129,4 +1129,4 @@
         case (0xFE<<3)|5: AD++;M6502_NZ(AD);M6502_SD(AD);M6502_WR();break;
         case (0xFE<<3)|6: M6502_FETCH();break;
     /* NOP (undefined, one cycle) */
-        case (0xFF<<3)|0: M6502_FETCH();break;
+        case (0xFF<<3)|0: no_poll_=true;M6502_FETCH();break;

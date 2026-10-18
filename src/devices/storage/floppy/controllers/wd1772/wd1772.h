@@ -69,6 +69,15 @@ public:
   // A0/A1: 0 status/command, 1 track, 2 sector, 3 data.
   std::uint8_t read(int reg);
   void write(int reg, std::uint8_t value);
+  // A register as a read would give it, without a read's side effects (INTRQ and DRQ left be): tools.
+  [[nodiscard]] std::uint8_t peek(int reg) const {
+    switch (reg & 3) {
+    case 0: return status();
+    case 1: return track_;
+    case 2: return sector_;
+    default: return data_;
+    }
+  }
 
   [[nodiscard]] bool intrq() const { return intrq_; }
   [[nodiscard]] bool drq() const { return drq_; }
@@ -177,6 +186,7 @@ private:
   bool step_in_ = true;       // the direction of the last step
   bool int_on_index_ = false; // Force Interrupt i2
   bool int_sticky_ = false;   // Force Interrupt i3 (D8): status reads and commands keep INTRQ
+  std::int64_t intrq_delay_ = 0;  // D8's INTRQ to come, in CPU cycles (the command takes 32 us to act)
 
   // the drive and side the interface selects
   int drive_ = 0;

@@ -321,6 +321,30 @@ void Session::apply_media_event(const MediaEvent& event) {
   do_media(event, std::move(image));
 }
 
+std::optional<std::vector<std::uint8_t>> Session::save_ram() const {
+  const auto* s = core_->service<emu::SaveRam>();
+  return s != nullptr ? std::optional(s->save_ram()) : std::nullopt;
+}
+
+std::string Session::save_ram_name() const {
+  const auto* s = core_->service<emu::SaveRam>();
+  return s != nullptr ? s->save_ram_name() : std::string();
+}
+
+void Session::load_save_ram(std::span<const std::uint8_t> data) {
+  if (auto* s = core_->service<emu::SaveRam>()) {
+    s->load_save_ram(data);
+  }
+}
+
+// A movie from power-on: the machine's own defaults, not this user's settings.
+void Session::save_ram_to_defaults() {
+  if (auto* s = core_->service<emu::SaveRam>()) {
+    s->load_save_ram({});
+    save_ram_is_users_ = false;
+  }
+}
+
 void Session::start_recording(std::string author) {
   Movie movie;
   movie.set_header("MovieVersion", std::string(Movie::kMovieVersion));
@@ -340,6 +364,8 @@ void Session::start_recording(std::string author) {
     core_->reset_counters();
     movie.set_header("StartsFromSavestate", "True");
     movie.anchor_state = save_state();
+  } else {
+    save_ram_to_defaults();
   }
   if (rewinder_) {
     rewinder_->clear();
@@ -385,6 +411,8 @@ void Session::start_playback(Movie movie, const MediaResolver& resolver) {
     load_state_keep_rewind(*movie_->movie().anchor_state);
     // The anchor already has them in, at their recorded positions: don't insert them again.
     skip_media_at_frame0_ = true;
+  } else {
+    save_ram_to_defaults();
   }
   if (rewinder_) {
     rewinder_->clear();

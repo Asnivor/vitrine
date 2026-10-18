@@ -8,7 +8,9 @@
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/io/mc6850/mc6850.h"
 #include "devices/io/upd7002/upd7002.h"
+#include "devices/io/tube/tube_ula.h"
 #include "devices/io/via6522/via6522.h"
+#include "devices/nvram/pcd8572/pcd8572.h"
 #include "devices/rtc/mc146818/mc146818.h"
 #include "devices/sound/sn76489/sn76489.h"
 #include "devices/sound/synth/band_limited_synth.h"
@@ -19,6 +21,7 @@
 #include "devices/video/crt_monitor/crt_monitor.h"
 #include "devices/video/crtc6845/crtc6845.h"
 #include "devices/video/saa5050/saa5050.h"
+#include "cores/bbcmicro/second_processor.h"
 #include "cores/bbcmicro/video_ula.h"
 #include "emu/services.h"
 #include "emu/state_archive.h"
@@ -51,6 +54,8 @@ struct Config {
   std::vector<std::uint8_t> cmos;                    // the Master's CMOS RAM at power-on (its defaults)
   bool auto_tape = true;                             // the deck follows the cassette motor relay
   DiscInterface disc = DiscInterface::None;
+  // a 6502 Second Processor on the Tube, with its client ROM (2K); empty: none
+  std::vector<std::uint8_t> tube_rom;
 };
 
 class Machine;
@@ -94,6 +99,12 @@ public:
 
   // Power off and on: RAM to its power-on pattern, every chip reset (the MOS sees a power-on).
   void power_on();
+
+  // The battery's memory: the Master 128's CMOS RAM (50 bytes) or the Compact's EEPROM (128), or empty on
+  // a machine without either.
+  [[nodiscard]] std::vector<std::uint8_t> cmos() const;
+  // Puts it back; empty or the wrong size is the defaults the machine was made with.
+  void set_cmos(std::span<const std::uint8_t> data);
   // BREAK: the 6502 held in reset while the key is down (the MOS sees a soft reset).
   void set_break(bool down);
 
@@ -149,6 +160,11 @@ public:
   devices::Sn76489 sn;
   devices::Upd7002 adc;
   devices::Mc146818 rtc;  // the Master 128's CMOS clock
+  devices::Pcd8572 eeprom;  // the Master Compact's settings
+  devices::TubeUla tube;    // the Tube (with a second processor)
+  std::unique_ptr<SecondProcessor> parasite;
+  [[nodiscard]] bool has_tube() const { return parasite != nullptr; }
+  [[nodiscard]] bool tube_accessible() const;
   devices::Mc6850 acia;   // the cassette and RS423 port
   devices::CrtMonitor monitor;
   devices::StereoSynth synth;
@@ -238,6 +254,7 @@ private:
 
   // sound
   std::uint32_t frame_cycle_ = 0;
+  int parasite_phase_ = 0;  // the second processor's 3 MHz against the host's 2
   std::uint8_t last_sn_write_ = 0;
   bool last_sn_enabled_ = false;
 

@@ -117,6 +117,8 @@ options:
   --record PATH           run: write a JSON run record
   --state-text PATH       run: write the final state as text
   --save-state PATH       run: write the final state as a savestate file
+  --save-ram PATH         run: the machine's battery-backed memory (the Master's CMOS): read from PATH
+                          if it exists, written back to it at the end
   --vgm PATH              run: record the sound chips as a VGM log (.vgz: gzipped); the SAM's SAA
   --vgm-mode whole|rip    whole: everything run (default); rip: from the first sound, one time
                           round the music's loop, with the loop point set
@@ -157,6 +159,7 @@ struct Args {
   std::string record_path;
   std::string state_text_path;
   std::string save_state_path;
+  std::string save_ram_path;
   std::string save_snapshot_path;
   std::string vgm_path;
   std::string vgm_mode = "whole";
@@ -241,6 +244,8 @@ Args parse_args(int argc, char** argv) {
       args.state_text_path = value();
     } else if (opt == "--save-state") {
       args.save_state_path = value();
+    } else if (opt == "--save-ram") {
+      args.save_ram_path = value();
     } else if (opt == "--vgm") {
       args.vgm_path = value();
     } else if (opt == "--vgm-mode") {
@@ -940,11 +945,44 @@ void write_vgm(const jukebox::VgmRecorder& vgm, const emu::CoreFactory& factory,
   std::printf("vgm         %s (%zu frames recorded)\n", args.vgm_path.c_str(), vgm.frames());
 }
 
+// --save-ram: the battery's memory read in as the run starts and written back as it ends (whichever way).
+class SaveRamFile {
+public:
+  SaveRamFile(host::Session& session, std::string path) : session_(session), path_(std::move(path)) {
+    if (path_.empty()) {
+      return;
+    }
+    if (!session_.save_ram()) {
+      throw std::runtime_error(session_.factory().info().name + " has no battery-backed memory to keep");
+    }
+    if (std::filesystem::exists(path_)) {
+      const auto bytes = host::read_file(path_);
+      session_.load_save_ram(std::span(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size()));
+    }
+  }
+  ~SaveRamFile() {
+    if (path_.empty() || !session_.save_ram_is_users()) {
+      return;
+    }
+    if (const auto ram = session_.save_ram()) {
+      std::ofstream out(path_, std::ios::binary);
+      out.write(reinterpret_cast<const char*>(ram->data()), static_cast<std::streamsize>(ram->size()));
+    }
+  }
+  SaveRamFile(const SaveRamFile&) = delete;
+  SaveRamFile& operator=(const SaveRamFile&) = delete;
+
+private:
+  host::Session& session_;
+  std::string path_;
+};
+
 int cmd_run(const Args& args) {
   const auto& factory = require_core(args);
   auto fw = make_firmware(args);
   host::Session session(factory, make_sync(factory, args.sync),
                         make_values(factory.settings_schema(), args.settings), session_options(factory, fw));
+  const SaveRamFile save_ram(session, args.save_ram_path);
   insert_media(session, args.media);
   const auto trace = make_trace(args, session);
   Watchdog watchdog(args.watchdog_seconds);

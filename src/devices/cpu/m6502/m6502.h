@@ -63,6 +63,7 @@ public:
     irq_pip = 0;
     nmi_pip = 0;
     brk_flags = 0;
+    no_poll_ = false;
     pins_ = last_pins_ = M6502_RW | M6502_SYNC | M6502_RES;
   }
 
@@ -116,7 +117,7 @@ public:
   [[nodiscard]] std::uint16_t instruction_pc() const { return instruction_pc_; }
 
   void sync_state(emu::StateArchive& ar) {
-    ar.section("M6502", 1, [&] {
+    ar.section("M6502", 2, [&] {
       ar.sync("IR", IR);
       ar.sync("PC", PC);
       ar.sync("AD", AD);
@@ -130,6 +131,7 @@ public:
       ar.sync("IrqPip", irq_pip);
       ar.sync("NmiPip", nmi_pip);
       ar.sync("BrkFlags", brk_flags);
+      ar.sync("NoPoll", no_poll_);
       ar.sync("InstructionPC", instruction_pc_);
       ar.sync("Cycles", cycles);
     });
@@ -395,18 +397,27 @@ private:
         instruction_pc_ = PC;
         pins &= ~M6502_SYNC;
         // IRQ must be active through the whole cycle before SYNC; NMI's edge may come in any cycle
-        // before it; RES takes effect as soon as it is seen
-        if ((irq_pip & 0x400) != 0) {
+        // before it; RES takes effect as soon as it is seen. After a one-cycle NOP (the 65C12's undefined
+        // ones) there is no poll: what is pending waits a further instruction, the NMI's edge kept.
+        const bool poll = !no_poll_;
+        no_poll_ = false;
+        if (poll && (irq_pip & 0x400) != 0) {
           brk_flags |= M6502_BRK_IRQ;
         }
-        if ((nmi_pip & 0xFC00) != 0) {
+        // (any edge old enough, however long ago: a latched edge stays pending until it is taken. floooh
+        // looks only 2-7 cycles back, so an edge seen in the fetch cycle before a 7-cycle instruction
+        // has shifted past by the next fetch and is lost: the BBC's DFS hung when a disc byte's NMI came
+        // just before an INC abs,X in the MOS's interrupt handler)
+        if (poll && (nmi_pip & ~0x3FFu) != 0) {
           brk_flags |= M6502_BRK_NMI;
         }
         if ((pins & M6502_RES) != 0) {
           brk_flags |= M6502_BRK_RESET;
         }
         irq_pip &= 0x3FF;
-        nmi_pip &= 0x3FF;
+        if (poll) {
+          nmi_pip &= 0x3FF;
+        }
         // an interrupt or reset forces a BRK
         if (brk_flags != 0) {
           IR = 0;
@@ -424,6 +435,11 @@ private:
     last_pins_ = pins;
     irq_pip <<= 1;
     nmi_pip <<= 1;
+    // an edge old enough to be taken stays so, however long it waits (through a run of the 65C12's
+    // one-cycle NOPs, which don't poll): held at the window's top rather than shifted out
+    if ((nmi_pip & ~0x3FFu) != 0) {
+      nmi_pip = (nmi_pip & 0x3FFu) | 0x8000u;
+    }
   }
 
 // the decoder's macros (floooh's, renamed)
@@ -499,8 +515,9 @@ private:
   bool cmos_;
   std::uint64_t pins_ = 0, last_pins_ = 0;
   std::uint16_t irq_pip = 0;
-  std::uint32_t nmi_pip = 0;  // wider, so an NMI isn't shifted out during a long instruction
+  std::uint32_t nmi_pip = 0;  // wider than floooh's: a latched edge is kept until it is taken
   std::uint8_t brk_flags = 0;
+  bool no_poll_ = false;  // a one-cycle NOP just ran: no interrupt poll at the next instruction
   std::uint16_t instruction_pc_ = 0;
 };
 

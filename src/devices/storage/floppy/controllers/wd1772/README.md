@@ -17,6 +17,14 @@ The SAM Coupé has one per drive. The controller is in `wd1772.{h,cpp}`; its tes
 on (the datasheet is silent). The +D's ROM depends on it: RUN sends &D0 and then waits for index
 pulses.
 
+**Force Interrupt with immediate interrupt (&D8), as a real BBC Master shows it** (b2's NOP1 test,
+whose results were recorded on one):
+- INTRQ rises 32 µs after the command is written (b2's figure: the chip's microcode takes the
+  command), not at once;
+- it then clears as any INTRQ does, on a status read or a command. The datasheet says only a &D0
+  clears it, but a Master's DFS runs on after a &D8, which it couldn't if the NMI line stayed high.
+The +D's tests are unchanged by both.
+
 ## Not modelled
 
 - FM (single density): no marks are found, so commands end in Record Not Found.

@@ -78,6 +78,16 @@ Machine::Machine(Config config)
   fdc.configure_timing(2'000'000);
   i8271.drives = {&drives_[0], &drives_[1]};
   i8271.configure_timing(2'000'000);
+  if (!config_.tube_rom.empty()) {
+    parasite = std::make_unique<SecondProcessor>(config_.tube_rom, tube);
+  }
+  // the battery's RAM (the Compact's EEPROM), from the defaults the first time only: a power cycle keeps
+  // it (and the clock)
+  if (config_.model == Model::MasterCompact) {
+    eeprom.set_contents(config_.cmos);
+  } else if (!config_.cmos.empty()) {
+    rtc.set_ram(config_.cmos);
+  }
   power_on();
 }
 
@@ -98,6 +108,10 @@ void Machine::fill_power_on_ram() {
 void Machine::power_on() {
   fill_power_on_ram();
   cpu.power_on();
+  if (parasite) {
+    tube.reset();
+    parasite->power_on();
+  }
   system_via.reset();
   user_via.reset();
   adc.reset();
@@ -114,10 +128,6 @@ void Machine::power_on() {
   fdc.reset();
   i8271.power_on();
   disc_control_write(0);
-  if (!config_.cmos.empty()) {
-    rtc = devices::Mc146818();
-    rtc.set_ram(config_.cmos);
-  }
   crtc.hard_reset();
   ula.reset();
   saa = devices::Saa5050();
@@ -140,6 +150,11 @@ void Machine::set_break(bool down) {
     return;
   }
   cpu_held_ = down;
+  if (!down && parasite) {
+    // BREAK resets the Tube too, and the second processor with it: back to its boot ROM
+    tube.reset();
+    parasite->hold_reset();
+  }
   if (!down) {
     cpu.reset_now();  // BREAK resets the 6502 alone: the VIAs keep their state, which is how the MOS tells
   }
@@ -160,6 +175,31 @@ void Machine::set_key(int code, bool down) {
 void Machine::apply_links() {
   for (int i = 0; i < 8; ++i) {
     set_key(2 + i, (config_.startup_links & (1 << (7 - i))) != 0);
+  }
+}
+
+std::vector<std::uint8_t> Machine::cmos() const {
+  if (config_.cmos.empty()) {
+    return {};
+  }
+  if (config_.model == Model::MasterCompact) {
+    const auto& e = eeprom.contents();
+    return {e.begin(), e.end()};
+  }
+  const auto r = rtc.ram();
+  return {r.begin(), r.end()};
+}
+
+void Machine::set_cmos(std::span<const std::uint8_t> data) {
+  if (config_.cmos.empty()) {
+    return;
+  }
+  const bool fits = data.size() == config_.cmos.size();
+  const std::span<const std::uint8_t> use = fits ? data : std::span<const std::uint8_t>(config_.cmos);
+  if (config_.model == Model::MasterCompact) {
+    eeprom.set_contents(use);
+  } else {
+    rtc.set_ram(use);
   }
 }
 
@@ -278,6 +318,15 @@ std::uint8_t Machine::peek(std::uint16_t a) const {
     if (r >= 0x60 && r < 0x80) {
       return user_via.peek(r);
     }
+    if (r >= 0x80 && r < 0xA0 && is_8271()) {
+      return i8271.peek(a & 7);
+    }
+    if (const int f = fdc_address(); f >= 0 && a >= f && a < f + 4) {
+      return fdc.peek(a - f);
+    }
+    if (const int c = control_address(); c >= 0 && a == c) {
+      return disc_control_read();
+    }
     return 0xFF;
   }
   const auto* page = read_page_[a >> 12];
@@ -343,6 +392,9 @@ std::uint8_t Machine::read_io(std::uint16_t a) {
   if (has_adc() && ((is_master(config_.model) && r >= 0x18 && r < 0x20) || (!is_master(config_.model) && r >= 0xC0 && r < 0xE0))) {
     input_read = true;
     return adc.read(r & 3);
+  }
+  if (r >= 0xE0 && tube_accessible()) {
+    return tube.host_read(r & 7);
   }
   return 0;  // nothing answers (the ACIA and Serial ULA come with the tape)
 }
@@ -416,6 +468,10 @@ void Machine::write_io(std::uint16_t a, std::uint8_t v) {
     adc.write(r & 3, v);
     return;
   }
+  if (r >= 0xE0 && tube_accessible()) {
+    tube.host_write(r & 7, v);
+    return;
+  }
 }
 
 // ---- the cycle ----
@@ -471,6 +527,21 @@ void Machine::cycle(bool render) {
     }
   }
 
+  // the second processor at 3 MHz: three of its cycles to two of the host's
+  if (parasite) {
+    parasite_phase_ += 3;
+    while (parasite_phase_ >= 2) {
+      parasite_phase_ -= 2;
+      if (tube.clearing()) {
+        tube.reset();  // the control register's T: the ULA's registers cleared while it is set
+      }
+      if (tube.parasite_reset()) {
+        parasite->hold_reset();  // P: the second processor held in reset
+      }
+      parasite->tick();
+    }
+  }
+
   video_cycle(odd, render);
 
   if (odd) {
@@ -492,7 +563,7 @@ void Machine::cycle(bool render) {
         cpu.set_nmi(fdc.intrq() || fdc.drq());
       }
     }
-    cpu.set_irq(system_irq_ || user_irq_ || acia.irq());
+    cpu.set_irq(system_irq_ || user_irq_ || acia.irq() || (tube_accessible() && tube.host_irq()));
   } else {
     system_irq_ = system_via.phi2_leading();
     user_irq_ = user_via.phi2_leading();
@@ -532,9 +603,16 @@ void Machine::after_via_trailing() {
       system_via.a.p &= 0x7F;
     }
   }
-  // the joystick fire buttons on PB4 and PB5 (active low)
-  system_via.b.p = static_cast<std::uint8_t>((system_via.b.p & ~0x30) | (~(joystick_fire << 4) & 0x30));
+  // the joystick fire buttons on PB4 and PB5 (active low); on the Compact those are the EEPROM's lines
+  const bool compact = config_.model == Model::MasterCompact;
+  if (!compact) {
+    system_via.b.p = static_cast<std::uint8_t>((system_via.b.p & ~0x30) | (~(joystick_fire << 4) & 0x30));
+  }
   update_latch();
+  if (compact) {
+    // the EEPROM's data line as the VIA reads it
+    system_via.b.p = static_cast<std::uint8_t>((system_via.b.p & ~0x10) | (eeprom.data_output() ? 0x10 : 0));
+  }
   // the Compact's joystick on the user VIA's PB0-PB4 (active low: fire, left, down, up, right)
   if (config_.model == Model::MasterCompact) {
     const int j = compact_joystick;
@@ -557,6 +635,10 @@ void Machine::update_latch() {
     // the strobe's falling edge)
     if (master && (pb & 0x40) != 0 && (old_pb_ & 0x80) != 0 && (pb & 0x80) == 0) {
       rtc.set_address(system_via.a.p);
+    }
+    // the Compact's EEPROM: PB5 its I2C clock, PB4 its data
+    if (config_.model == Model::MasterCompact) {
+      eeprom.update((pb & 0x20) != 0, (pb & 0x10) != 0);
     }
     old_pb_ = pb;
   }
@@ -842,6 +924,11 @@ void Machine::sync_state(emu::StateArchive& ar) {
       drives_[1].sync_state(ar);
       ar.sync("disc_control", disc_control_);
     }
+    if (parasite) {
+      tube.sync_state(ar);
+      parasite->sync_state(ar);
+      ar.sync("parasite_phase", parasite_phase_);
+    }
     deck.sync_state(ar);
     ar.sync("serial_control", serial_control_);
     ar.sync("motor", motor_);
@@ -855,6 +942,8 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("long_halves", long_halves_);
     if (config_.model == Model::Master128) {
       rtc.sync_state(ar);
+    } else if (config_.model == Model::MasterCompact) {
+      eeprom.sync_state(ar);
     }
     monitor.sync_state(ar);
     synth.sync_state(ar);
@@ -892,6 +981,11 @@ void Machine::sync_state(emu::StateArchive& ar) {
       update_paging();
     }
   });
+}
+
+// The Tube on the host's bus: on the Master only while ACCCON's ITU bit picks the external one (clear)
+bool Machine::tube_accessible() const {
+  return parasite != nullptr && !(is_master(config_.model) && (acccon_ & 0x10) != 0);
 }
 
 } // namespace vitrine::cores::bbc

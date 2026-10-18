@@ -50,6 +50,20 @@ devices before it returns.
 - **Klaus Dormann's** functional test, 65C02 extended-opcode test and decimal tests (Bruce Clark's),
   as b2 builds them, kept local in `tests/data/local/cpu6502/dormann`.
 - **Interrupt tests:** reset, IRQ level, NMI edge, and D cleared on the CMOS part.
+- **b2's test programs on the BBC core**, against a real Model B's and Master's results: the VIA
+  timers and interrupts, the instruction timings, and NOP1 (below).
+
+## Interrupts: two changes to floooh's
+
+- **A latched NMI edge stays pending until it is taken.** floooh's 16-bit pipeline looks only 2-7
+  cycles back at each instruction fetch, so an edge seen in the fetch cycle just before a 7-cycle
+  instruction had shifted past by the next fetch and was lost. On the BBC the disc's NMIs vanished
+  that way (an INC abs,X in the MOS's IRQ handler) and the DFS waited forever. An edge old enough is
+  now held at the window's top until the NMI is taken.
+- **The 65C12's one-cycle NOPs don't poll interrupts.** After one, an IRQ or NMI waits until after the
+  next instruction, as b2's NOP1 test measured on a real Master (every x3, x7, xB and xF "delayed";
+  the longer undefined NOPs not). The generated decoder sets `no_poll_`, and the next fetch skips the
+  poll, keeping the NMI's edge.
 
 ## The 65C12's undefined opcodes: one choice, documented
 
@@ -67,7 +81,8 @@ The CMOS 6502s differ in what their undefined opcodes do, and our two references
 
 - **This follows Dormann's 65C02 test**, assembled without the Rockwell and WDC options (as b2 builds
   it to test its Master emulation). The test checks that x7, xF, CB and DB are one-byte NOPs. The
-  cycle counts follow the x3/xB NOPs.
+  cycle counts follow the x3/xB NOPs. b2's NOP1, run on a real Master, confirms it: all of them are
+  one-cycle, one-byte NOPs there.
 - The Harte CMOS run skips those opcodes.
 
 **A future core that needs the other behaviour** (a Synertek SY65C02 or another 65SC02-family part

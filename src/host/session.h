@@ -118,6 +118,14 @@ public:
   // resolved and verified first. Throws with a user-facing message.
   void start_playback(Movie movie, const MediaResolver& resolver);
   void stop_movie() { movie_.reset(); }
+
+  // ---- battery-backed memory (emu::SaveRam): nullopt from a core without any ----
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> save_ram() const;
+  [[nodiscard]] std::string save_ram_name() const;
+  void load_save_ram(std::span<const std::uint8_t> data);
+  // False once a movie has put the defaults in: what the machine holds is no longer the user's, so it
+  // must not be kept over theirs.
+  [[nodiscard]] bool save_ram_is_users() const { return save_ram_is_users_; }
   [[nodiscard]] MovieSession* movie() { return movie_ ? &*movie_ : nullptr; }
   [[nodiscard]] const MovieSession* movie() const { return movie_ ? &*movie_ : nullptr; }
   // True once, after the frame in which playback reached the end of the movie.
@@ -170,6 +178,8 @@ private:
   std::vector<std::pair<std::string, std::vector<std::uint8_t>>> movie_media_;  // sha1 -> image (playback)
   bool movie_ended_ = false;
   bool skip_media_at_frame0_ = false;
+  bool save_ram_is_users_ = true;
+  void save_ram_to_defaults();
 };
 
 } // namespace vitrine::host
