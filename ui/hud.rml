@@ -47,7 +47,7 @@
     <div class="disk-led"/>
   </div>
   <div id="osk-window" class="osk" data-if="osk_visible" data-attr-class="'osk ' + osk_side + ' ' + osk_shape" data-style-transform="osk_transform" data-style-width="osk_width"
-       data-style-margin-left="osk_side == 'left' ? osk_margin : '0px'" data-style-margin-right="osk_side == 'right' ? osk_margin : '0px'">
+       data-style-margin-left="osk_side == 'left' ? osk_margin : (osk_side == 'bottom' ? 'auto' : '0px')" data-style-margin-right="osk_side == 'right' ? osk_margin : (osk_side == 'bottom' ? 'auto' : '0px')">
     <!-- floating: a bar to drag it by, put it back in the automatic stack, or close it -->
     <div class="win-bar" data-if="osk_side == 'floating'">
       <!-- edge_margin none: RmlUi would keep the keyboard's unscaled box on screen, short of the edges;
@@ -69,7 +69,7 @@
          data-event-click="open_box_art()"/>
     <div class="osk-row" data-for="row : osk_rows" data-style-padding-left="row.indent">
       <div class="osk-key" data-for="k : row.keys" data-style-width="k.width" data-class-down="k.down"
-           data-class-modifier="k.modifier" data-class-spacer="k.spacer"
+           data-class-modifier="k.modifier" data-class-accent="k.accent" data-class-spacer="k.spacer"
            data-event-mousedown="osk_press(k.control)">
         <div class="osk-alt" data-if="k.plain">{{ k.alt }}</div>
         <div class="osk-label" data-if="k.plain">{{ k.label }}</div>

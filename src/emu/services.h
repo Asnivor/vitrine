@@ -346,10 +346,11 @@ struct KeyCap {
   // The legends as printed; when present they are drawn instead of label and alt.
   std::vector<KeyLegend> legends;
   bool modifier = false;  // drawn in the keyboard's second colour (the SAM's grey keys)
+  bool accent = false;    // drawn in its third colour (the CPC 464's blue keypad)
 };
 
 // How the keyboard looks: the frontend has a look for each shape it knows ("zx-48k", "zx-plus",
-// "zx-plus2", "zx-plus3") and draws any other as plain keys.
+// "zx-plus2", "zx-plus3", "sam", "cpc", "cpc464", "cpc664") and draws any other as plain keys.
 struct KeyboardStyle {
   std::string shape;
 };

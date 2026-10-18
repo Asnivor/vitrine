@@ -174,4 +174,7 @@ Done:
 Open:
 - **Speed.** Release runs about 2.5 times real time (127 fps). The per-pixel monitor and the 16 MHz
   loop are the places to look.
-- The CPC keyboard look for the on-screen keyboard (shape `cpc` draws as plain keys).
+- ~~The CPC keyboard look~~ (2026-10-18): checked by eye. The 6128 and the Plus range draw grey keys
+  with darker word keys; the 464 charcoal keys with green word keys and a blue keypad, ENTER and
+  RETURN; the 664 light keys with pale blue word keys and blue cursor keys (shapes `cpc`, `cpc464`,
+  `cpc664`; a key's third colour is `KeyCap::accent`). The 464 and 664 use the 6128's layout.

@@ -7,6 +7,7 @@
 #include "cores/amstradcpc/keyboard.h"
 
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace vitrine::cores::cpc {
@@ -49,9 +50,9 @@ KeyboardRow row(std::initializer_list<KeyCap> keys) { return {std::vector<KeyCap
 
 } // namespace
 
-std::vector<KeyboardRow> keyboard_rows() {
+std::vector<KeyboardRow> keyboard_rows(const std::string& shape) {
   // \xC2\xA3 pound; arrows as on the keys
-  return {
+  std::vector<KeyboardRow> rows = {
       row({word("ESC", "ESC", 1.0f), key("1", "1", "!"), key("2", "2", "\""), key("3", "3", "#"), key("4", "4", "$"),
            key("5", "5", "%"), key("6", "6", "&"), key("7", "7", "'"), key("8", "8", "("), key("9", "9", ")"),
            key("0", "0", "_"), key("Dash", "-", "="), key("Hat", "^", "\xC2\xA3"), word("CLR", "CLR", 1.0f),
@@ -72,6 +73,21 @@ std::vector<KeyboardRow> keyboard_rows() {
            word("ENTER", "ENTER", 3.5f), gap(), key("CURLEFT", "\xE2\x86\x90"), key("CURDOWN", "\xE2\x86\x93"),
            key("CURRIGHT", "\xE2\x86\x92")}),
   };
+  // the third colour: the 464's keypad, ENTER and RETURN; the 664's cursor keys
+  for (auto& row : rows) {
+    for (auto& k : row.keys) {
+      const std::string_view c = k.control;
+      const bool keypad = c.size() == 6 && c.starts_with("Key F") && c[5] >= '0' && c[5] <= '9';
+      const bool cursor = c.starts_with("Key CUR");
+      if (shape == "cpc464") {
+        k.accent = keypad || c == "Key FDOT" || c == "Key ENTER" || c == "Key RETURN";
+        k.modifier = k.modifier && !k.accent;
+      } else if (shape == "cpc664") {
+        k.accent = cursor;
+      }
+    }
+  }
+  return rows;
 }
 
 } // namespace vitrine::cores::cpc

@@ -939,8 +939,12 @@ private:
 
   // ---- OnScreenKeyboard ----
 
-  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return cpc::keyboard_rows(); }
-  [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"cpc"}; }
+  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
+    return cpc::keyboard_rows(keyboard_style().shape);
+  }
+  [[nodiscard]] KeyboardStyle keyboard_style() const override {
+    return {model_ == Model::Cpc464 ? "cpc464" : model_ == Model::Cpc664 ? "cpc664" : "cpc"};
+  }
 
   // ---- Debuggable, Disassembler, Tracer and ExecHooks ----
 

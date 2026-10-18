@@ -5,12 +5,18 @@
 
 #include "emu/services.h"
 
+#include <string>
 #include <vector>
 
 namespace vitrine::cores::cpc {
 
 // The CPC's keyboard as printed, for the on-screen keyboard: the main block, a gap, and the function
-// keypad and cursor keys at the right. Shape "cpc".
-[[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows();
+// keypad and cursor keys at the right. Its colours by model (the shape, for theme.rcss):
+//   "cpc464": charcoal keys, the word keys green, the keypad, ENTER and RETURN blue;
+//   "cpc664": light grey keys, the word keys pale blue, the cursor keys blue;
+//   "cpc": the 6128's and the Plus range's grey keys, darker grey word keys.
+// The 464 and 664 draw the 6128's layout in their colours (their keypads are laid out a little
+// differently: the 664's cursor keys sit in a diamond above it).
+[[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(const std::string& shape = "cpc");
 
 } // namespace vitrine::cores::cpc
