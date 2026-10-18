@@ -48,7 +48,7 @@ input; 3,000 frames of Shaker 27 (CRTC sync tricks) with seeded input; 3,000 fra
 disc; the GT65 green screen; and a Plus cartridge (Barbarian II). Vitrine's monitor and CRTC suites and
 the CPC tests pass unchanged.
 
-Vitrine commit: (to be filled in)
+Vitrine commit: fdcd920
 
 ---
 
