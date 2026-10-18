@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "frontend/app.h"
+#include "frontend/window_chrome.h"
 #include "cores/jukebox/vgm.h"
 #include "common/compress.h"
 #include "jukebox/rip/vgm_recorder.h"
@@ -390,6 +391,7 @@ App::App(Options options)
     throw std::runtime_error(std::string("could not create the window: ") + SDL_GetError());
   }
   SDL_SetWindowMinimumSize(window_, 640, 400);
+  style_window_chrome(window_);
   if (SDL_Surface* icon = IMG_Load((find_ui_dir() / "vitrine-icon.png").string().c_str())) {
     SDL_SetWindowIcon(window_, icon);  // the title bar, the taskbar and Alt+Tab
     SDL_DestroySurface(icon);

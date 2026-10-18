@@ -44,6 +44,8 @@ add_executable(vitrine
   picture_viewer.h
   viewer_frame.cpp
   viewer_frame.h
+  window_chrome.cpp
+  window_chrome.h
   window_layout.cpp
   window_layout.h
   media_screen.h
@@ -64,6 +66,9 @@ target_link_libraries(vitrine PRIVATE
   SDL3::SDL3
   SDL3_image::SDL3_image
   imgui::imgui)
+if(WIN32)
+  target_link_libraries(vitrine PRIVATE dwmapi)  # the title bar's colours (window_chrome.cpp)
+endif()
 
 vitrine_add_shaders(vitrine
   shaders/quad.vert.hlsl
