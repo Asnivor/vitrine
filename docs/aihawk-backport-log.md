@@ -51,7 +51,7 @@ Vitrine: `src/devices/storage/floppy/formats/ct_raw/ct_raw_format.cpp`, `infer_w
 **Evidence:** with both, Chase HQ loads to its attract mode ("ESC TO REDEFINE KEYS", "C 1989 OCEAN
 SOFTWARE"). Vitrine's floppy, uPD765, disc and CPC suites pass (201 cases).
 
-Vitrine commit: (to be filled in)
+Vitrine commit: 607c895
 
 ---
 
