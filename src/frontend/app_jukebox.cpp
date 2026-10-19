@@ -177,7 +177,7 @@ void App::update_music_scan() {
     s->worker.join();
     s->selected.assign(s->result.tunes.size(), false);
     for (std::size_t i = 0; i < s->result.tunes.size(); ++i) {
-      s->selected[i] = exportable(s->result.tunes[i]);
+      s->selected[i] = exportable(s->result.tunes[i]) && s->result.tunes[i].part_of < 0;  // (a part: unticked)
     }
     if (s->result.vgm) {
       s->selected.assign(1, true);  // the CPC's music: one VGM log
@@ -245,6 +245,9 @@ void App::show_music_browser() {
       row.detail = where;
       if (t.bank >= 0) {
         row.detail += ", bank " + std::to_string(t.bank);
+      }
+      if (t.part_of >= 0) {
+        row.detail += " · part of tune " + std::to_string(t.part_of + 1) + "'s music";
       }
       if (t.pages_memory) {
         row.detail += " · its music is in several 128K banks: it can't be an .ay yet";
@@ -395,13 +398,66 @@ std::optional<std::pair<std::string, std::vector<std::uint8_t>>> App::current_mu
   return std::make_pair(*name, it->image);
 }
 
+// The jukebox's songs play on until told otherwise (the core plays its exact output, never a fade): here, a
+// song with a length fades out over its fade time once it gets there, and the next song begins; the last one
+// stops, back at the first.
+void App::advance_song() {
+  const auto volume = static_cast<float>(host_settings_.get_int("volume")) / 100.0f;
+  const auto unfade = [&] {
+    if (jukebox_fading_) {
+      jukebox_fading_ = false;
+      audio_->set_volume(volume);
+    }
+  };
+  auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+  const auto current = current_music_file();
+  if (bay == nullptr || !current || state_ != State::Running) {
+    unfade();
+    return;
+  }
+  const auto key = current->first + "#" + std::to_string(current->second.size());
+  if (key != jukebox_tracks_key_) {
+    jukebox_tracks_key_ = key;
+    jukebox_tracks_ = jukebox::tracks_in(path_from_utf8(current->first.c_str()), current->second).value_or(std::vector<jukebox::Track>{});
+  }
+  const auto song = bay->position(0);
+  if (!song || *song >= jukebox_tracks_.size()) {
+    unfade();
+    return;
+  }
+  const auto& track = jukebox_tracks_[*song];
+  const std::uint64_t frames = bay->position_frames(0).value_or(0);
+  if (track.length_frames == 0 || frames < track.length_frames) {
+    unfade();
+    return;
+  }
+  const std::uint64_t into = frames - track.length_frames;
+  if (into < track.fade_frames) {
+    jukebox_fading_ = true;
+    audio_->set_volume(volume * (1.0f - static_cast<float>(into) / static_cast<float>(track.fade_frames)));
+    return;
+  }
+  unfade();
+  if (*song + 1 < jukebox_tracks_.size()) {
+    session_->seek_media(0, *song + 1);
+  } else {
+    session_->seek_media(0, 0);
+    set_state(State::Halted);
+  }
+}
+
 void App::update_now_playing() {
   auto& panel = ui_->now_playing();
   if (!session_ || session_->factory().info().id != "jukebox") {
     panel.hide();
     now_playing_shown_.clear();
+    if (jukebox_fading_) {
+      jukebox_fading_ = false;
+      audio_->set_volume(static_cast<float>(host_settings_.get_int("volume")) / 100.0f);
+    }
     return;
   }
+  advance_song();
   auto* bay = session_->core().service<emu::MediaBay>();
   const auto song = bay != nullptr ? bay->position(0) : std::nullopt;
   const auto frames = bay != nullptr ? bay->position_frames(0).value_or(0) : 0;

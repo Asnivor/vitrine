@@ -578,6 +578,31 @@ bool same_music(const RippedTune& a, const RippedTune& b) {
   return false;
 }
 
+namespace {
+
+std::uint64_t register_hash(const std::array<std::uint8_t, 14>& r) {
+  std::uint64_t hash = 14695981039346656037ull;
+  for (std::size_t i = 0; i < 14; ++i) {
+    hash = (hash ^ (r[i] & kRegisterMask[i])) * 1099511628211ull;
+  }
+  return hash;
+}
+
+// Whether `part`'s registers, as the game played it (at least 8 seconds of them), are a stretch of `whole`'s
+// .ay as it plays.
+bool is_part_of(const RippedTune& part, const RippedTune& whole) {
+  if (part.beeper || whole.beeper || whole.played.empty() || part.registers.size() < 400) {
+    return false;
+  }
+  std::vector<std::uint64_t> want;
+  for (std::size_t i = 0; i < std::min<std::size_t>(part.registers.size(), 500); ++i) {
+    want.push_back(register_hash(part.registers[i]));
+  }
+  return std::search(whole.played.begin(), whole.played.end(), want.begin(), want.end()) != whole.played.end();
+}
+
+} // namespace
+
 void remove_duplicates(std::vector<RippedTune>& tunes) {
   std::vector<RippedTune> kept;
   for (auto& t : tunes) {
@@ -587,6 +612,14 @@ void remove_duplicates(std::vector<RippedTune>& tunes) {
     }
   }
   tunes = std::move(kept);
+  for (std::size_t j = 1; j < tunes.size(); ++j) {
+    for (std::size_t k = 0; k < j; ++k) {
+      if (tunes[k].part_of < 0 && is_part_of(tunes[j], tunes[k])) {
+        tunes[j].part_of = static_cast<int>(k);
+        break;
+      }
+    }
+  }
 }
 
 cores::ay::File to_file(const std::vector<RippedTune>& tunes, const std::string& game, const std::string& author) {
@@ -767,11 +800,13 @@ std::uint32_t measure_length(RippedTune& tune) {
     if (frames.size() % kStep == 0) {
       if (const auto length = loop_length(frames); length != 0) {
         note_pages();
+        tune.played = frames;
         return std::min<std::uint32_t>(length, 0xFFFF);  // (an .ay song's length is 16 bits)
       }
     }
   }
   note_pages();
+  tune.played = std::move(frames);
   return 0;
 }
 

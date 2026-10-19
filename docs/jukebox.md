@@ -522,6 +522,16 @@ saved. Two things now make them fit:
 
 The Deep's four tunes now save as one 30K `.ay`.
 
+**Parts of one song** (the user: a demo crew may start its player part-way through a song, so each part of the
+demo loops its own section). A ripped tune whose first 8-10 seconds of AY registers, as the game played them,
+come in an earlier tune's `.ay` as it plays is marked as part of that tune (`RippedTune::part_of`, in
+`remove_duplicates`). The results list shows it ("part of tune 1's music") and leaves it unticked; the CLI leaves
+it out. The Deep: 4 tunes, of which 2 and 4 are parts of tune 1; it saves as 2 tracks, 28K.
+
+**Songs play on into the next** (§4.1, built 2026-10-19): the frontend fades a song with a length out over its fade
+time, then starts the next song of the file. After the last song it stops at the first. The core's output is
+never faded.
+
 ## 6. Licensing
 
 - **aylet** (GPL-2.0-or-later): the `.ay` loading rules and stub. Re-implemented after reading. If any

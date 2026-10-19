@@ -1278,6 +1278,10 @@ int cmd_jukebox(const Args& args) {
       std::printf(", stack &%04X, %.0f%% of %zu frames reproduced%s%s\n", t.stack, t.match * 100, t.beeper ? t.beeps.size() : t.registers.size(),
                   t.pages_memory ? ", its music is in more than one 128K bank (not an .ay)" : "",
                   t.calls_rom && t.match < 0.9 ? ", calls the ROM" : t.all_ram ? ", plays with the +3's all-RAM paging" : "");
+      if (t.part_of >= 0) {
+        std::printf("     part of tune %d's music: left out\n", t.part_of + 1);
+        continue;
+      }
       if (jukebox::can_export(t)) {
         exportable.push_back(t);
       }

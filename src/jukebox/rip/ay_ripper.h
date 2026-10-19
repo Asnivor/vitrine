@@ -66,6 +66,12 @@ struct RippedTune {
   // after verify(): the 256-byte pages of &4000-&FFFF its .ay version read while it played that long (a whole
   // time round, or 12 minutes): only those go into the .ay, so a game's tunes fit one file. Empty: all of them.
   std::vector<bool> pages_read;
+  // after verify(): its .ay's AY registers a frame (a hash of each), as far as it was played to find its length
+  std::vector<std::uint64_t> played;
+  // A stretch of an earlier tune's music (that tune's index), not a tune of its own: a demo or game that starts
+  // its player part-way through one song (each part of a demo looping its own section) is caught again at each
+  // start. Set by remove_duplicates(); -1 if it is a tune of its own.
+  int part_of = -1;
 };
 
 // The frame at which a register log (a hash a frame) has played its intro and one time round its

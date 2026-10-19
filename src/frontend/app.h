@@ -26,6 +26,7 @@
 #include "host/input/input_chain.h"
 #include "host/session.h"
 #include "jukebox/playlist.h"
+#include "jukebox/track.h"
 #include "jukebox/rip/rip.h"
 
 #include <SDL3/SDL.h>
@@ -195,8 +196,13 @@ private:
   void update_music_scan();
   // The jukebox player's Now playing panel, while the AY music core runs.
   void update_now_playing();
+  void advance_song();  // at a song's end: fade it out, then the next song (the last stops at the first)
   void step_song(int step);
   std::string now_playing_shown_;
+  // the playing file's songs (for their lengths), and whether the output is turned down for a fade
+  std::string jukebox_tracks_key_;
+  std::vector<jukebox::Track> jukebox_tracks_;
+  bool jukebox_fading_ = false;
   // The music file in the player: its name and bytes, as they went in; and the song playing.
   [[nodiscard]] std::optional<std::pair<std::string, std::vector<std::uint8_t>>> current_music_file() const;
   void save_music_file_as();
