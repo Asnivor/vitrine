@@ -82,7 +82,7 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
 
 | Tests | Count | Notes |
 |---|---|---|
-| interrupts/irqdma | 9 | Tests 6 and 7 (SEI, CLI and PLP sequences around DMA) and the NMI tests: the same comparison with x64sc |
+| interrupts/irqdma | 9 | Tests 6 and 7 (SEI, CLI and PLP sequences around DMA) and the NMI tests. Test 6 differs on 19 of 700 IRQs. In hit 148 (sprite 0 only, starting its DMA that line) both take the IRQ after the same SEI and run the same 7-cycle sequence, but x64sc's handler fetch in cycle 55 (1-based) goes through while ours is held by sprite 0's BA, which falls in that cycle. Making a sprite whose DMA starts in cycle 55 lower BA a cycle later broke irqdma 1-5 and the sprite steal tests, so that isn't the rule. x64sc's CLI/SEI special cases around steals (`maincpu_steal_cycles` in `mainc64cpu.c`) are the next thing to compare |
 | VICII/vsp-tester (PAL, NTSC) | 2 | The idle byte read in a DMA delay's trigger cycle comes from $38FF (656x) or $3807 (856x), not $3FFF. Fetching from there in the cycle of the $D011 write isn't enough: the tester still finds $3FFF |
 | VICII/spritevssprite | 1 | Two identical sprites at the same place: the collision register's second read per line |
 | general (fuxxor tests) | 2 | |
