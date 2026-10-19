@@ -414,6 +414,13 @@ private:
     X = static_cast<std::uint8_t>(t);
   }
 
+  // Whether the read now waiting is a taken branch's third cycle (its dummy read) with the target in the same page:
+  // a conditional branch (or the 65C12's BRA) between its operand and its last step.
+  [[nodiscard]] bool taken_branch_dummy_read() const {
+    const auto op = static_cast<std::uint8_t>(IR >> 3);
+    return (IR & 7) == 2 && ((op & 0x1F) == 0x10 || op == 0x80) && (AD & 0xFF00) == (PC & 0xFF00);
+  }
+
   // The interrupt and instruction-start logic that runs before each cycle's decode (floooh's).
   bool begin_cycle(std::uint64_t& pins) {
     if ((pins & (M6502_SYNC | M6502_IRQ | M6502_NMI | M6502_RDY | M6502_RES)) != 0) {
@@ -430,8 +437,10 @@ private:
         last_pins_ = pins;
         if (!stall_credit_) {
           irq_pip <<= 1;
-        } else if ((pins & M6502_SYNC) != 0) {
-          // an opcode fetch held: the interrupt is decided as at its first attempt (the pipeline stands still)
+        } else if ((pins & M6502_SYNC) != 0 || taken_branch_dummy_read()) {
+          // an opcode fetch held: the interrupt is decided as at its first attempt (the pipeline stands still).
+          // So is a taken branch's dummy read within its page: the branch doesn't poll at its end, so an IRQ that
+          // comes during the hold waits out the next instruction too (x64sc on VICE's irqdma test 5)
           stalled_ = true;
         } else {
           // another read held: time passes for the interrupt

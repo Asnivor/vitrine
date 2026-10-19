@@ -28,13 +28,25 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
 | Folder | First run (2026-10-18) | Now (2026-10-19) |
 |---|---|---|
 | general | 312 of 324 | 322 |
-| CIA | 107 of 188 | 187 |
+| CIA | 107 of 188 | 188 |
 | CPU | 83 of 114 | 114 |
-| VICII | 21 of 37 | 28 |
-| interrupts | 4 of 39 | 28 |
-| **All** | **527 of 702** | **679** |
+| VICII | 21 of 37 | 34 |
+| interrupts | 4 of 39 | 30 |
+| **All** | **527 of 702** | **688** |
 
 **What raised it:**
+- **2026-10-19 night (679 -> 688):**
+  - **The light pen** (+3): CIA1's PB4 line (a key, joystick 1's fire, or the CIA driving it low) now reaches the
+    VIC-II's LP pin, which was never driven: `lplatency`, `lp-trigger/test2`, `split-tests/lightpen`.
+  - **The harness's models** (+3): VICE's `vicii-new` (the 8565) and `vicii-ntscold` (the 6567R56A) options were
+    ignored, running those tests on the wrong VIC-II: `lp-trigger/test2new`, `phi1timing_ntscold`,
+    `spritesteal_ntscold`.
+  - **The TOD divider** (+1, `hzsync6`): a ring counter compared for equality as the line ticks (VICE's model), not a
+    count against 5 or 6, so a switch to 50 Hz with the count at 5 waits for it to wrap.
+  - **A taken branch held by RDY** (+2, irqdma tests 5 and 5b): a taken branch within its page doesn't poll for
+    interrupts at its end, so an IRQ that comes while its dummy read is held by a badline waits out the next
+    instruction. The hold's pipeline kept counting, as for other held reads; it now stands still, as for a held
+    opcode fetch. Found by comparing the IRQ handler's start with x64sc's, hit by hit.
 0. **CIA serial shift register with timer A at 0 or 1** (2026-10-19, 153 -> 187: all the `cia-sdr-icr` tests VICE
    passes): an underflow in the cycle after another can't toggle CNT (VICE's NOGGLE). Our port puts the CNT
    toggle a stage earlier in the pipeline than VICE does, but still checked VICE's stage for the earlier one, so
@@ -66,15 +78,14 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
 7. **The interrupt lines reach the CPU a cycle late.** The VIC-II's and CIAs' timings (VirtualC64's) are
    for a CPU that polls the lines as they stood the cycle before; this 6502 polls them as they stand.
 
-## Still failing (57)
+## Still failing (14)
 
 | Tests | Count | Notes |
 |---|---|---|
-| CIA/shiftregister/cia-sdr-icr | 32 | The per-cycle ICR dumps around a byte's end; their reference data separates "4485" CIAs from the rest |
-| interrupts/irqdma | 11 | Tests 5-7 and the NMI tests: the same comparison with x64sc will find them |
-| VICII (light pen, VSP, phi1 timing on the old NTSC, sprite vs sprite) | 9 | Light pen latency and triggers, the VSP crash, `spritevssprite` |
-| CIA/shiftregister (cia-sdr-delay, init) | 2 | The SDR load delay |
-| general, CIA/tod, irqnoack, Acid800 | 6 | |
+| interrupts/irqdma | 9 | Tests 6 and 7 (SEI, CLI and PLP sequences around DMA) and the NMI tests: the same comparison with x64sc |
+| VICII/vsp-tester (PAL, NTSC) | 2 | The idle byte read in a DMA delay's trigger cycle comes from $38FF (656x) or $3807 (856x), not $3FFF. Fetching from there in the cycle of the $D011 write isn't enough: the tester still finds $3FFF |
+| VICII/spritevssprite | 1 | Two identical sprites at the same place: the collision register's second read per line |
+| general (fuxxor tests) | 2 | |
 
 The way on is to compare cycle-by-cycle dumps against the references. `[.c64-record]` runs one of VICE's
 "record" programs and saves `$2000`-`$9FFF` like the real C64's dumps (`VITRINE_RECORD_PRG`,
