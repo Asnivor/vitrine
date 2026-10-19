@@ -579,6 +579,34 @@ cosmetic setting of the jukebox core, applied to what is heard and exported afte
 never touches a chip, a state or a machine core's sound. A Freeverb-style algorithm (public domain),
 written in fixed point or deterministic float, so exports repeat exactly. **Done 2026-10-18.**
 
+### 7b. SID tunes (C64; built 2026-10-19)
+
+`.sid` files (PSID and RSID, versions 1-4, as HVSC's `SID_file_format.txt` documents them;
+`cores/jukebox/sid_file.*`) play in the jukebox on **a C64 of its own**: the C64 core's `Machine`, so
+the SID is exactly the machine's (libresidfp, the 6581 or the 8580 as the file says, PAL or NTSC).
+- **ROMs:** Commodore's KERNAL, BASIC and character ROM when the firmware manager finds them, else the
+  shipped Open ROMs. The jukebox core declares them as optional firmware.
+- **How a song starts** (as sidplay's and VICE's vsid's drivers do): the C64 boots to READY. once a file
+  (a state kept for each song after), the tune goes to its load address, and a driver goes in the
+  cassette buffer or a page the tune leaves free. The KERNAL's next interrupt enters the driver. It
+  stops the interrupts, sets CIA 1's timer A (the screen's rate for a VBI song, the KERNAL's 60 Hz for
+  a CIA song), banks for INIT (`$01` from the address: `$35` under `$E000`, `$36` under `$A000`), and
+  calls INIT with the song in A. PLAY is then called from the timer's interrupt. A tune without PLAY,
+  and every RSID, keeps its own interrupt.
+- **Timing:** the C64 runs whole frames against the jukebox's 50ths of a second; the SID's samples go on
+  both channels.
+- **Screen:** the three voices (note, waveform, gate, ADSR, pulse width, sync and ring, the frequency as
+  a bar), the filter and the volume. Domains: "SID registers" and "C64 RAM".
+- **Tests:** `src/cores/jukebox/tests/sid_tests.cpp` (a PSID built there: INIT's song, VBI and CIA
+  rates, the songs, a state). Played by hand: Commando, Monty on the Run, Delta (Hubbard), Wizball
+  (Galway, CIA-timed), Cybernoid II (Tel), R-Type (Hülsbeck), The Last Ninja (Daglish), fetched from
+  HVSC into `tests/data/local/sid` (never committed).
+- **Song lengths:** HVSC's `DOCUMENTS/Songlengths.md5` (`jukebox/song_lengths.*`), found in the tune's
+  folder or an ancestor's (or its `DOCUMENTS`), as HVSC lays itself out; each song then ends at its
+  length with a 3 s fade. A tune it doesn't list plays the default 3 minutes.
+- **Not yet:** Compute!'s Sidplayer (MUS) files, the second and third SIDs of 2SID/3SID tunes, ripping SID music from C64
+  games.
+
 ## 8. Open questions for the user
 
 - **Where Jukebox lives in the UI:** a launcher card (as written) or a top-level menu item in a

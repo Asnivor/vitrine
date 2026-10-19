@@ -30,6 +30,7 @@ add_executable(vitrine_tests
   unit/host/core_settings_tests.cpp
   unit/jukebox/player_tests.cpp
   unit/jukebox/ripper_tests.cpp
+  unit/jukebox/song_lengths_tests.cpp
   unit/jukebox/vgm_recorder_tests.cpp
   unit/host/firmware_tests.cpp
   unit/host/input_tests.cpp
@@ -46,6 +47,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/jukebox/tests/jukebox_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jukebox/tests/vgm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jukebox/tests/etracker_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/jukebox/tests/sid_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/samcoupe/tests/samcoupe_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/bbc_boot_tests.cpp

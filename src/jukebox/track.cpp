@@ -4,8 +4,10 @@
 #include "jukebox/track.h"
 
 #include "cores/jukebox/ay_file.h"
+#include "cores/jukebox/sid_file.h"
 #include "cores/jukebox/tracker.h"
 #include "cores/jukebox/vgm.h"
+#include "jukebox/song_lengths.h"
 
 #include <algorithm>
 #include <cctype>
@@ -33,7 +35,7 @@ bool fail(std::string* error, std::string why) {
 
 bool is_music_file(const std::filesystem::path& file) {
   const auto e = lower_extension(file);
-  return e == ".ay" || e == ".vgm" || e == ".vgz" || cores::ay::is_tracker_extension(e);
+  return e == ".ay" || e == ".sid" || e == ".vgm" || e == ".vgz" || cores::ay::is_tracker_extension(e);
 }
 
 std::optional<std::vector<Track>> tracks_in(const std::filesystem::path& file, std::string* error) {
@@ -51,6 +53,37 @@ std::optional<std::vector<Track>> tracks_in(const std::filesystem::path& name, c
   if (!is_music_file(name)) {
     fail(error, name.filename().string() + ": not a music file the jukebox plays");
     return std::nullopt;
+  }
+  if (cores::sid::looks_like_sid(bytes)) {
+    // a SID tune: a track a song, each as long as HVSC's song lengths say (the file has none), with a short fade
+    // for the songs that loop
+    std::string why;
+    const auto tune = cores::sid::parse_sid(bytes, &why);
+    if (!tune) {
+      fail(error, name.filename().string() + ": " + why);
+      return std::nullopt;
+    }
+    std::optional<std::vector<std::uint32_t>> lengths;
+    if (const auto* db = song_lengths_for(name)) {
+      lengths = db->find(bytes);
+    }
+    std::vector<Track> tracks;
+    for (int i = 0; i < tune->songs; ++i) {
+      Track t;
+      t.path = name;
+      t.core = "jukebox";
+      t.song = i;
+      t.title = (tune->name.empty() ? name.stem().string() : tune->name) +
+                (tune->songs > 1 ? " (" + std::to_string(i + 1) + ")" : std::string());
+      t.author = tune->author;
+      t.misc = tune->released;
+      if (lengths && static_cast<std::size_t>(i) < lengths->size() && (*lengths)[static_cast<std::size_t>(i)] != 0) {
+        t.length_frames = ((*lengths)[static_cast<std::size_t>(i)] * 50 + 500) / 1000;
+        t.fade_frames = 50 * 3;
+      }
+      tracks.push_back(std::move(t));
+    }
+    return tracks;
   }
   if (const auto e = lower_extension(name); e == ".vgm" || e == ".vgz") {
     // a VGM register log: one track, as long as its log, with a fade into the loop if it has one

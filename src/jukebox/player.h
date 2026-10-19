@@ -26,6 +26,8 @@ struct PlayerOptions {
   int silence_level = 64;
   // Play to the end of the file's length and fade (false: run until stopped, as a loop).
   bool stop_at_length = true;
+  // The core's firmware (the C64's ROMs, for SID tunes); empty: none.
+  emu::FirmwareProvider firmware;
 };
 
 // Plays one track: a Session on the track's core with the track's file in, at its song, and the

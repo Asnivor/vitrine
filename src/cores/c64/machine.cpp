@@ -320,6 +320,7 @@ void Machine::io_write(std::uint16_t a, std::uint8_t v) {
       }
       clock_sid(cycles_ - 1);
       sid_->write(a & 0x1F, v);
+      sid_regs_[a & 0x1F] = v;
       return;
     case 0xE:
     case 0xF:
@@ -553,6 +554,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     deck.sync_state(ar);
     ar.sync("drive_acc", drive_acc_);
     ar.sync_array("debug", std::span(debug_));
+    ar.sync_array("sid_regs", std::span(sid_regs_));
     // the cartridge's registers (the cartridge itself is media)
     bool has_cart = cart_.has_value();
     ar.sync("has_cart", has_cart);

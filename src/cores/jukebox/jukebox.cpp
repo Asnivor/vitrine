@@ -8,6 +8,8 @@
 #include "cores/jukebox/pixel_font.h"
 #include "cores/jukebox/tracker.h"
 #include "cores/jukebox/vgm.h"
+#include "cores/jukebox/sid_file.h"
+#include "cores/c64/machine.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
@@ -140,6 +142,21 @@ public:
     btn_previous_ = controller_def_.add_button("Previous Track", "Player");
     ram_.assign(0x10000, 0);
     framebuffer_.assign(static_cast<std::size_t>(kWidth) * kHeight, 0);
+    // a C64 for SID tunes: Commodore's ROMs when they are found, else the MEGA65 Open ROMs (shipped)
+    if (params.firmware) {
+      const auto get = [&](std::string_view id) { return params.firmware(id); };
+      auto kernal = get("c64.kernal");
+      auto basic = get("c64.basic");
+      if (!kernal || !basic) {
+        kernal = get("c64.openroms_kernal");
+        basic = get("c64.openroms_basic");
+      }
+      auto chargen = get("c64.chargen");
+      if (kernal && basic && chargen) {
+        c64_roms_ = {std::move(*kernal), std::move(*basic), std::move(*chargen)};
+      }
+    }
+    sid_audio_.reserve(16384);
     put_settings(params.settings);
     configure(forced_ == Bus::Cpc ? kCpc : kSpectrum);
     bus_ = forced_;
@@ -161,6 +178,42 @@ public:
     next_held_ = next;
     previous_held_ = previous;
     chip_log_.clear();
+
+    if (c64_ != nullptr) {
+      // a SID tune: the C64 runs whole frames against the 50th of a second (an NTSC tune's 60 Hz frames as
+      // they come), its SID's samples on both channels
+      const auto hz = static_cast<std::int64_t>(c64_->cpu_hz());
+      sid_budget_ += hz;
+      sid_audio_.clear();
+      while (sid_budget_ > 0) {
+        c64_->execute_frame();
+        sid_budget_ -= static_cast<std::int64_t>(c64_->last_frame_cycles()) * 50;
+        for (const auto v : c64_->frame_audio()) {
+          if (sid_audio_.size() + 2 <= sid_audio_.capacity()) {
+            sid_audio_.push_back(v);
+            sid_audio_.push_back(v);
+          }
+        }
+      }
+      audio_ = sid_audio_;
+      if (reverb_on_ && !audio_.empty()) {
+        reverbed_.assign(audio_.begin(), audio_.end());
+        reverb_.process(reverbed_);
+        audio_ = reverbed_;
+      }
+      if (!flags.render_audio) {
+        audio_ = {};
+      }
+      ++counters_.frame;
+      ++song_frames_;
+      chips_[0] = 8;  // the SID
+      sid_registers_ = c64_->sid_registers();
+      if (flags.render_video) {
+        render();
+      }
+      counters_.is_lag = false;
+      return {false, static_cast<std::uint64_t>(timing_.frame_length)};
+    }
 
     if (vgm_player_ != nullptr) {
       // a VGM log: its writes, each at its moment in the frame
@@ -322,6 +375,22 @@ public:
       ay_.sync_state(ar);
       beeper_.sync_state(ar);
       synth_.sync_state(ar);
+      ar.section("sid", 1, [&] {
+        bool playing = c64_ != nullptr;
+        ar.sync("playing", playing);
+        if (ar.is_reading()) {
+          if (playing && sid_file() != nullptr) {
+            make_c64(*sid_file());
+          } else {
+            c64_.reset();
+            bind_c64_ram();
+          }
+        }
+        ar.sync("budget", sid_budget_);
+        if (c64_ != nullptr) {
+          c64_->sync_state(ar);
+        }
+      });
     });
   }
 
@@ -501,6 +570,7 @@ private:
     ay::File info;
     std::shared_ptr<const ay::TrackerModule> module;
     std::shared_ptr<const vgm::File> vgm;  // a VGM register log (the AY, the SAA 1099)
+    std::shared_ptr<const sid::SidFile> sid;    // a SID tune (played on a C64)
   };
   [[nodiscard]] const ay::File* file() const {
     const auto c = files_.current();
@@ -513,6 +583,10 @@ private:
   [[nodiscard]] const vgm::File* vgm_file() const {
     const auto c = files_.current();
     return c ? files_.entries()[*c].value.vgm.get() : nullptr;
+  }
+  [[nodiscard]] const sid::SidFile* sid_file() const {
+    const auto c = files_.current();
+    return c ? files_.entries()[*c].value.sid.get() : nullptr;
   }
   [[nodiscard]] int song_count() const { return file() != nullptr ? static_cast<int>(file()->songs.size()) : 0; }
 
@@ -565,6 +639,12 @@ private:
     song_frames_ = 0;
     player_.reset();
     vgm_player_.reset();
+    c64_.reset();
+    bind_c64_ram();
+    if (const auto* t = sid_file()) {
+      start_sid(*t);
+      return;
+    }
     if (const auto* v = vgm_file()) {
       configure_vgm(*v);
       ay_.reset();
@@ -621,10 +701,210 @@ private:
     }
   }
 
+  // ---- SID tunes: played on a C64 (the jukebox's own Machine), as sidplay and VICE's vsid do ----
+
+  // The C64 for the tune: its clock (PAL unless the tune is NTSC's) and its SID (the 8580 if the tune says so).
+  void make_c64(const sid::SidFile& t) {
+    if (!c64_roms_) {
+      throw std::runtime_error("SID tunes need the C64's ROMs (the shipped Open ROMs, or Commodore's)");
+    }
+    c64::Config config;
+    config.model = t.ntsc() ? c64::Model::C64Ntsc : c64::Model::C64Pal;
+    config.kernal = c64_roms_->kernal;
+    config.basic = c64_roms_->basic;
+    config.chargen = c64_roms_->chargen;
+    config.sid.chip = t.mos8580() ? devices::Sid::Chip::Csg8580 : devices::Sid::Chip::Mos6581;
+    config.sid.sample_rate = static_cast<int>(kAudioSampleRate);
+    c64_ = std::make_unique<c64::Machine>(std::move(config));
+    bind_c64_ram();
+  }
+
+  void bind_c64_ram() {
+    c64_ram_domain_.rebind(c64_ != nullptr ? std::span<std::uint8_t>(c64_->ram()) : std::span<std::uint8_t>());
+  }
+
+  // The memory configuration ($01) to call a routine at `a` with: the KERNAL out under $E000, BASIC under $A000.
+  static std::uint8_t bank_for(std::uint16_t a) { return a >= 0xE000 ? 0x35 : a >= 0xA000 ? 0x36 : 0x37; }
+
+  // A song: the C64 booted to READY. (once a tune, then from that state), the tune put at its load address, and a
+  // driver of its own that the KERNAL's next interrupt enters (its IRQ vector at $0314). The driver quietens the
+  // interrupts, sets CIA1's timer A (the screen's rate for a VBI song; the KERNAL's 60 Hz value for a CIA song,
+  // which INIT may change), calls INIT with the song in A, then loops, PLAY called from the timer's interrupt. A
+  // tune with no PLAY (and every RSID) installs its own.
+  void start_sid(const sid::SidFile& t) {
+    make_c64(t);
+    if (sid_booted_.empty() || sid_booted_for_ != files_.current()) {
+      for (int i = 0; i < 160; ++i) {
+        c64_->execute_frame();
+      }
+      sid_booted_.clear();
+      auto w = StateArchive::writer(sid_booted_);
+      c64_->sync_state(w);
+      sid_booted_for_ = files_.current();
+    } else {
+      auto r = StateArchive::reader(sid_booted_);
+      c64_->sync_state(r);
+    }
+    auto& ram = c64_->ram();
+    std::copy(t.data.begin(), t.data.end(), ram.begin() + t.load);
+    // where the driver goes: the cassette buffer, or a page the tune leaves free
+    const auto end = static_cast<int>(t.load + t.data.size());
+    const auto clear = [&](int at) { return at + 0x60 <= t.load || at >= end; };
+    int at = 0x033C;
+    for (const int candidate : {0x033C, t.free_page != 0 ? t.free_page << 8 : 0x033C, 0xCF00, 0x7F00, 0x0200}) {
+      if (clear(candidate)) {
+        at = candidate;
+        break;
+      }
+    }
+    const int song = song_ + 1;
+    const bool cia = t.cia_speed(song);
+    const auto frame = static_cast<int>(c64_->vic().cycles_per_line() * c64_->vic().lines_per_frame());
+    const int timer = cia ? (t.ntsc() ? 0x4295 : 0x4025) : frame - 1;
+    const bool play = t.play != 0 && !t.rsid;
+    std::vector<std::uint8_t> d;
+    const auto lda = [&](int v) { d.insert(d.end(), {0xA9, static_cast<std::uint8_t>(v)}); };
+    const auto sta = [&](int a) { d.insert(d.end(), {0x8D, static_cast<std::uint8_t>(a), static_cast<std::uint8_t>(a >> 8)}); };
+    d.insert(d.end(), {0x78, 0xA2, 0xFF, 0x9A, 0xD8});  // SEI : LDX #$FF : TXS : CLD
+    lda(0x7F);
+    sta(0xDC0D);
+    sta(0xDD0D);
+    d.insert(d.end(), {0xAD, 0x0D, 0xDC, 0xAD, 0x0D, 0xDD});  // the CIAs' flags read away
+    lda(0x00);
+    sta(0xD01A);
+    lda(timer & 0xFF);
+    sta(0xDC04);
+    lda(timer >> 8);
+    sta(0xDC05);
+    const int irq = at + 0x50;  // the driver's interrupt handler, below
+    if (play) {
+      lda(0x81);
+      sta(0xDC0D);
+      lda(irq & 0xFF);
+      sta(0x0314);
+      lda(irq >> 8);
+      sta(0x0315);
+    } else {
+      lda(0x31);  // the KERNAL's own handler back: the tune installs its interrupt
+      sta(0x0314);
+      lda(0xEA);
+      sta(0x0315);
+      lda(0x81);
+      sta(0xDC0D);
+    }
+    lda(0x11);
+    sta(0xDC0E);
+    lda(bank_for(t.init));
+    sta(0x0001);
+    lda(song - 1);
+    d.insert(d.end(), {0x20, static_cast<std::uint8_t>(t.init), static_cast<std::uint8_t>(t.init >> 8)});  // JSR INIT
+    if (!t.rsid) {
+      lda(0x37);
+      sta(0x0001);
+    }
+    d.push_back(0x58);  // CLI
+    const int loop = at + static_cast<int>(d.size());
+    d.insert(d.end(), {0x4C, static_cast<std::uint8_t>(loop), static_cast<std::uint8_t>(loop >> 8)});
+    d.resize(0x50, 0xEA);
+    // the handler, entered through the KERNAL (A, X and Y pushed)
+    lda(bank_for(t.play));
+    sta(0x0001);
+    d.insert(d.end(), {0x20, static_cast<std::uint8_t>(t.play), static_cast<std::uint8_t>(t.play >> 8)});  // JSR PLAY
+    lda(0x37);
+    sta(0x0001);
+    d.insert(d.end(), {0xAD, 0x0D, 0xDC, 0x68, 0xA8, 0x68, 0xAA, 0x68, 0x40});  // LDA $DC0D : PLA TAY PLA TAX PLA : RTI
+    std::copy(d.begin(), d.end(), ram.begin() + at);
+    // the KERNAL's next interrupt enters the driver
+    ram[0x0314] = static_cast<std::uint8_t>(at);
+    ram[0x0315] = static_cast<std::uint8_t>(at >> 8);
+    sid_budget_ = 0;
+  }
+
+  // The SID's three voices: each one's note, waveform, gate and ADSR, its pulse width, and the filter and volume.
+  void render_sid() {
+    using ay::PixelFont;
+    std::fill(framebuffer_.begin(), framebuffer_.end(), rgb(14, 17, 24));
+    auto box = [&](int x0, int y0, int w, int h, std::uint32_t c) {
+      for (int y = std::max(0, y0); y < std::min(kHeight, y0 + h); ++y) {
+        for (int x = std::max(0, x0); x < std::min(kWidth, x0 + w); ++x) {
+          framebuffer_[static_cast<std::size_t>(y) * kWidth + x] = c;
+        }
+      }
+    };
+    auto text = [&](int x, int y, std::string_view str, std::uint32_t c, int scale = 1) {
+      PixelFont::draw(framebuffer_, kWidth, kHeight, x, y, str, c, scale);
+    };
+    const auto dim = rgb(70, 78, 96), label = rgb(140, 150, 170), bright = rgb(235, 240, 250);
+    const auto* t = sid_file();
+    const auto& r = c64_->sid_registers();
+    const auto time = [&](std::uint64_t frames) {
+      char b[32];
+      std::snprintf(b, sizeof b, "%llu:%02llu", static_cast<unsigned long long>(frames / 50 / 60),
+                    static_cast<unsigned long long>(frames / 50 % 60));
+      return std::string(b);
+    };
+    text(12, 8, "TRACK " + std::to_string(song_ + 1) + " OF " + std::to_string(song_count()), bright);
+    text(150, 8, std::string(t->mos8580() ? "8580" : "6581") + (t->ntsc() ? " NTSC" : " PAL") + (t->rsid ? " RSID" : ""), dim);
+    const auto clock_text = time(song_frames_);
+    text(kWidth - 12 - PixelFont::text_width(clock_text), 8, clock_text, bright);
+    static constexpr std::array<const char*, 12> kNotes = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+    const std::array<std::uint32_t, 3> colours = {rgb(90, 160, 255), rgb(120, 220, 140), rgb(255, 150, 90)};
+    const double hz = static_cast<double>(c64_->cpu_hz());
+    for (int v = 0; v < 3; ++v) {
+      const auto* g = r.data() + v * 7;
+      const int x = 12 + v * 100;
+      const int freq = g[0] | g[1] << 8;
+      const bool gate = (g[4] & 1) != 0;
+      const auto c = colours[static_cast<std::size_t>(v)];
+      text(x, 24, std::to_string(v + 1), gate ? c : dim, 2);
+      if (freq != 0 && (g[4] & 0xF0) != 0) {
+        const double f = freq * hz / 16777216.0;
+        const int midi = static_cast<int>(std::lround(69 + 12 * std::log2(f / 440.0)));
+        if (midi >= 0 && midi < 128) {
+          const std::string n = std::string(kNotes[static_cast<std::size_t>(midi % 12)]) + std::to_string(midi / 12 - 1);
+          text(x + 88 - PixelFont::text_width(n, 2), 24, n, bright, 2);
+        }
+      }
+      std::string wave;
+      if ((g[4] & 0x10) != 0) wave += "TRI ";
+      if ((g[4] & 0x20) != 0) wave += "SAW ";
+      if ((g[4] & 0x40) != 0) wave += "PUL ";
+      if ((g[4] & 0x80) != 0) wave += "NOI ";
+      text(x, 46, wave.empty() ? std::string("-") : wave, gate ? bright : label);
+      char b[48];
+      std::snprintf(b, sizeof b, "ADSR %X%X%X%X", g[5] >> 4, g[5] & 15, g[6] >> 4, g[6] & 15);
+      text(x, 58, b, label);
+      std::snprintf(b, sizeof b, "PW %03X%s%s", (g[2] | g[3] << 8) & 0xFFF, (g[4] & 2) != 0 ? " SYNC" : "", (g[4] & 4) != 0 ? " RING" : "");
+      text(x, 70, b, label);
+      // the frequency as a bar (log scale, from about 15 Hz to 4 kHz: the register's top eight octaves)
+      box(x, 84, 88, 60, rgb(28, 33, 44));
+      if (freq != 0) {
+        const int h = std::clamp(static_cast<int>((std::log2(static_cast<double>(freq)) - 8.0) * 60.0 / 8.0), 1, 60);
+        box(x, 144 - h, 88, h, gate ? c : dim);
+      }
+      const bool filtered = (r[0x17] >> v & 1) != 0;
+      text(x, 150, filtered ? "FILTER" : "", label);
+    }
+    const int cutoff = (r[0x15] & 7) | r[0x16] << 3;
+    std::string mode;
+    if ((r[0x18] & 0x10) != 0) mode += "LP ";
+    if ((r[0x18] & 0x20) != 0) mode += "BP ";
+    if ((r[0x18] & 0x40) != 0) mode += "HP ";
+    char b[64];
+    std::snprintf(b, sizeof b, "FILTER %s CUTOFF %d RES %d   VOLUME %d", mode.empty() ? "OFF" : mode.c_str(), cutoff, r[0x17] >> 4,
+                  r[0x18] & 15);
+    text(12, 166, b, label);
+    text(12, 180, t->name + "  " + t->author, dim);
+  }
+
   // The player's screen, labelled: which track and how far in; per AY channel its volume (or the
   // envelope's, in its own colour), the note it plays and whether tone, noise and the envelope are
   // on; the beeper; and the song's progress when the file gives its length.
   void render() {
+    if (c64_ != nullptr) {
+      render_sid();
+      return;
+    }
     using ay::PixelFont;
     std::fill(framebuffer_.begin(), framebuffer_.end(), rgb(14, 17, 24));
     const auto& r = ay_.registers();
@@ -795,7 +1075,10 @@ private:
       beeper_domain_.rebind(beeper_view_);
       saa_domain_.rebind(saa_registers_);
       chips_domain_.rebind(chips_);
-      domain_ptrs_ = {&ram_domain_, &bus_domain_, &ay_domain_, &beeper_domain_, &saa_domain_, &chips_domain_};
+      sid_domain_.rebind(sid_registers_);
+      bind_c64_ram();
+      domain_ptrs_ = {&ram_domain_, &bus_domain_, &ay_domain_, &beeper_domain_, &saa_domain_, &chips_domain_, &sid_domain_,
+                      &c64_ram_domain_};
     }
     return domain_ptrs_;
   }
@@ -811,7 +1094,25 @@ private:
     std::string error;
     Music music;
     std::string vgm_error;
-    if (const auto ext = extension_of(name); (ext == ".vgm" || ext == ".vgz") && vgm::looks_like_vgm(image)) {
+    if (sid::looks_like_sid(image)) {
+      std::string sid_error;
+      auto tune = sid::parse_sid(image, &sid_error);
+      if (!tune) {
+        throw std::runtime_error(name + ": " + sid_error);
+      }
+      if (!c64_roms_) {
+        throw std::runtime_error(name + ": SID tunes need the C64's ROMs (the Open ROMs ship with Vitrine)");
+      }
+      music.info.author = tune->author;
+      music.info.misc = tune->released;
+      for (int k = 1; k <= tune->songs; ++k) {
+        ay::Song song;
+        song.name = tune->songs > 1 ? tune->name + " (" + std::to_string(k) + ")" : tune->name;
+        music.info.songs.push_back(std::move(song));
+      }
+      music.info.first_song = static_cast<std::uint8_t>(std::min(tune->start_song - 1, 255));
+      music.sid = std::make_shared<const sid::SidFile>(std::move(*tune));
+    } else if (const auto ext = extension_of(name); (ext == ".vgm" || ext == ".vgz") && vgm::looks_like_vgm(image)) {
       auto log = vgm::parse(image, &vgm_error);
       if (!log) {
         throw std::runtime_error(name + ": " + vgm_error);
@@ -839,7 +1140,7 @@ private:
       music.info.songs.push_back(std::move(song));
       music.module = std::move(module);
     } else {
-      throw std::runtime_error(name + ": not an .ay file, a tracker module (.pt3, .pt2, .stc, E-Tracker) or a VGM log (.vgm, .vgz)");
+      throw std::runtime_error(name + ": not an .ay file, a SID tune, a tracker module (.pt3, .pt2, .stc, E-Tracker) or a VGM log (.vgm, .vgz)");
     }
     const auto hash = fnv1a64(std::as_bytes(std::span(image)));
     const auto index = files_.add(std::move(name), hash, std::move(music));
@@ -858,6 +1159,8 @@ private:
     } else {
       ay_.reset();
       vgm_player_.reset();
+      c64_.reset();
+      bind_c64_ram();
     }
   }
   void remove(std::size_t slot, std::size_t index) override {
@@ -913,6 +1216,17 @@ private:
   std::uint32_t sn_clock_ = 4'000'000;
   std::int64_t sn_next_ = 0;  // the next tick: log cycles x sn_clock_
   std::unique_ptr<vgm::Player> vgm_player_;    // the log's replay, while a VGM log is in
+  // a SID tune's C64 (while a tune is in), its ROMs, its state at READY. (to start each song from), and how far it
+  // is ahead of the jukebox's 50ths of a second (in cycles x 50)
+  struct C64Roms {
+    std::vector<std::uint8_t> kernal, basic, chargen;
+  };
+  std::optional<C64Roms> c64_roms_;
+  std::unique_ptr<c64::Machine> c64_;
+  std::vector<std::byte> sid_booted_;
+  std::optional<std::size_t> sid_booted_for_;
+  std::int64_t sid_budget_ = 0;
+  std::vector<std::int16_t> sid_audio_;
   std::vector<vgm::Write> writes_ = [] {
     std::vector<vgm::Write> w;
     w.reserve(4096);
@@ -944,8 +1258,11 @@ private:
   ByteSpanDomain saa_domain_{"SAA registers", {}, false};
   std::array<std::uint8_t, 1> chips_{};
   ByteSpanDomain chips_domain_{"Chips", {}, false};
+  std::array<std::uint8_t, 32> sid_registers_{};  // the SID's registers as last written, while a SID tune plays
+  ByteSpanDomain sid_domain_{"SID registers", {}, false};
+  ByteSpanDomain c64_ram_domain_{"C64 RAM", {}};  // a SID tune's C64 (empty without one)
   std::vector<MemoryDomain*> domain_ptrs_;
-  std::vector<MediaSlot> media_slots_{{"ay", "Music", {"ay", "pt3", "pt2", "stc", "etc", "m", "sng", "cop", "vgm", "vgz"}}};
+  std::vector<MediaSlot> media_slots_{{"ay", "Music", {"ay", "sid", "pt3", "pt2", "stc", "etc", "m", "sng", "cop", "vgm", "vgz"}}};
 };
 
 std::uint8_t Link::FetchMemory(std::uint16_t a) { return m->read(a); }
@@ -966,6 +1283,22 @@ public:
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
     return std::make_unique<Jukebox>(params);
+  }
+  // The C64's ROMs, for SID tunes (all optional: the Open ROMs ship with Vitrine)
+  [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {
+    using S = KnownDump::Status;
+    static const std::vector<FirmwareRequirement> kFirmware = {
+        {"c64.kernal", "C64 KERNAL", false, {{"1d503e56df85a62fee696e7618dc5b4e781df1bb", 8192, "KERNAL 901227-03", S::Ideal}}},
+        {"c64.basic", "C64 BASIC V2", false, {{"79015323128650c742a3694c9429aa91f355905e", 8192, "BASIC 901226-01", S::Ideal}}},
+        {"c64.chargen", "C64 character ROM", false,
+         {{"adc7c31e18c7c7413d54802ef2f4193da14711aa", 4096, "Character ROM 901225-01", S::Ideal},
+          {"466e399a5e994b52f6cef6019b32b9f6b504cd14", 4096, "MEGA65 Open ROMs character set", S::Acceptable}}},
+        {"c64.openroms_kernal", "MEGA65 Open ROMs KERNAL", false,
+         {{"2ecf1bf1553bf77ba8a007a18a1a7c291d215b33", 8192, "Open ROMs KERNAL (generic)", S::Acceptable}}},
+        {"c64.openroms_basic", "MEGA65 Open ROMs BASIC", false,
+         {{"4468852d4fde3394ca750f45d1c83914e218dac5", 8192, "Open ROMs BASIC (generic)", S::Acceptable}}},
+    };
+    return kFirmware;
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     return {{"Next Track", "Right, Pad1 Right"}, {"Previous Track", "Left, Pad1 Left"}};

@@ -123,6 +123,8 @@ public:
   [[nodiscard]] std::span<std::uint8_t> debug_register() { return debug_; }
 
   // ---- sound ----
+  // The SID's registers as last written ($D400-$D41C; the chip's are write-only), for a player's display.
+  [[nodiscard]] const std::array<std::uint8_t, 32>& sid_registers() const { return sid_regs_; }
   // The SID's samples made in the last frame (mono, at the SID's sample rate).
   [[nodiscard]] std::span<const std::int16_t> frame_audio() const {
     return {sid_audio_.data(), static_cast<std::size_t>(sid_samples_)};
@@ -159,6 +161,7 @@ private:
   std::unique_ptr<devices::Cbm1541> drive_;
   std::uint64_t drive_acc_ = 0;  // 1 MHz against the machine's clock
   std::array<std::uint8_t, 2> debug_{};
+  std::array<std::uint8_t, 32> sid_regs_{};
   std::optional<Cartridge> cart_;
   bool irq_line_ = false, nmi_line_ = false;  // the interrupt lines as they stood a cycle ago
   void serial_bus();

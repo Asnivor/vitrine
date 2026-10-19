@@ -18,12 +18,13 @@ Player::Player(const Track& track, std::vector<std::uint8_t> file, PlayerOptions
   if (factory == nullptr) {
     throw std::runtime_error("no core plays " + track.path.filename().string());
   }
+  host::SessionOptions session_options;
+  session_options.firmware = options_.firmware;
   session_ = std::make_unique<host::Session>(*factory, emu::SettingsValues(factory->sync_schema()),
-                                             emu::SettingsValues(factory->settings_schema()));
+                                             emu::SettingsValues(factory->settings_schema()), session_options);
   session_->insert_media(0, std::move(file), track.path.filename().string(), track.path.string());
-  if (track.song != 0) {
-    session_->seek_media(0, static_cast<std::size_t>(track.song));
-  }
+  // always: a file's first track needn't be the song it starts on (an .ay's first song, a SID tune's start song)
+  session_->seek_media(0, static_cast<std::size_t>(track.song));
   idle_ = session_->make_input();
   length_ = track.length_frames != 0 ? track.length_frames : options.default_length_frames;
   fade_ = track.length_frames != 0 ? track.fade_frames : options.default_fade_frames;

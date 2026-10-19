@@ -20,8 +20,11 @@ add_library(vitrine_jukebox_core STATIC
   jukebox/tracker.cpp
   jukebox/tracker.h
   jukebox/vgm.cpp
-  jukebox/vgm.h)
-target_link_libraries(vitrine_jukebox_core PUBLIC vitrine::emu PRIVATE vitrine::devices)
+  jukebox/vgm.h
+  jukebox/sid_file.cpp
+  jukebox/sid_file.h
+)
+target_link_libraries(vitrine_jukebox_core PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_c64)
 vitrine_target_defaults(vitrine_jukebox_core)
 
 add_library(vitrine_zxspectrum STATIC

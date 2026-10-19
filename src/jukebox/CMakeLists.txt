@@ -14,6 +14,8 @@ add_library(vitrine_jukebox STATIC
   rip/rip.h
   rip/vgm_recorder.cpp
   rip/vgm_recorder.h
+  song_lengths.cpp
+  song_lengths.h
   track.cpp
   track.h)
 add_library(vitrine::jukebox ALIAS vitrine_jukebox)

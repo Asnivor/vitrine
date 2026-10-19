@@ -1318,6 +1318,10 @@ int cmd_jukebox(const Args& args) {
   }
   auto dumper = make_dumper(args);
   jukebox::PlayerOptions options;
+  auto fw = make_firmware(args);
+  if (const auto* jukebox_core = cores::find_core("jukebox")) {
+    options.firmware = fw.provider(jukebox_core->firmware());
+  }
   std::uint64_t total = 0;
   for (const auto& t : *tracks) {
     if (args.track != 0 && t.song + 1 != args.track) {
