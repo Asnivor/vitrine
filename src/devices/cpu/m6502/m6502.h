@@ -134,7 +134,7 @@ public:
   [[nodiscard]] std::uint16_t instruction_pc() const { return instruction_pc_; }
 
   void sync_state(emu::StateArchive& ar) {
-    ar.section("M6502", 4, [&] {
+    ar.section("M6502", 5, [&] {
       ar.sync("IR", IR);
       ar.sync("PC", PC);
       ar.sync("AD", AD);
@@ -155,6 +155,10 @@ public:
       if (ar.section_version() >= 4) {
         ar.sync("StallStep", stall_step_);
         ar.sync("Stalled", stalled_);
+      }
+      if (ar.section_version() >= 5) {
+        ar.sync("HeldRead", held_read_);
+        ar.sync("IrqCredited", irq_credited_);
       }
     });
   }
@@ -424,24 +428,37 @@ private:
       // RDY is only checked on read cycles
       if ((pins & (M6502_RW | M6502_RDY)) == (M6502_RW | M6502_RDY)) {
         last_pins_ = pins;
-        if (stall_credit_) {
-          stalled_ = true;  // (the pipeline stands still while the CPU is held)
-        } else {
+        if (!stall_credit_) {
           irq_pip <<= 1;
+        } else if ((pins & M6502_SYNC) != 0) {
+          // an opcode fetch held: the interrupt is decided as at its first attempt (the pipeline stands still)
+          stalled_ = true;
+        } else {
+          // another read held: time passes for the interrupt
+          irq_pip <<= 1;
+          stalled_ = true;
+          held_read_ = true;
         }
         stall_step_ = static_cast<std::uint8_t>(IR & 7);  // the step waiting on this read
         return false;
       }
       if (stalled_) {
-        // released: an interrupt seen while held has waited one cycle, however long the hold (VICE's rule:
-        // stolen cycles add at most one to an interrupt's delay)
+        // Released (VICE's rule, maincpu_steal_cycles: stolen cycles add at most one to an interrupt's delay). After
+        // a held read other than an opcode fetch, an IRQ that came in the hold's last cycle waits one cycle more,
+        // once for each time its line goes active (matching x64sc on every IRQ of VICE's irqdma test 1). An NMI seen
+        // while held has waited one cycle.
         stalled_ = false;
-        if ((irq_pip & 0x100) != 0 && (irq_pip & 0x600) == 0) {
-          irq_pip |= 0x200;
+        if (held_read_ && (irq_pip & 0x100) != 0 && (irq_pip & 0x200) == 0 && !irq_credited_) {
+          irq_pip = static_cast<std::uint16_t>((irq_pip >> 1) | 0x100);
+          irq_credited_ = true;
         }
+        held_read_ = false;
         if ((nmi_pip & 0x100) != 0 && (nmi_pip & ~0x1FFu) == 0) {
           nmi_pip |= 0x200;
         }
+      }
+      if ((pins & M6502_IRQ) == 0) {
+        irq_credited_ = false;
       }
       if ((pins & M6502_SYNC) != 0) {
         IR = static_cast<std::uint16_t>(static_cast<std::uint8_t>(pins >> 16) << 3);
@@ -574,6 +591,8 @@ private:
   std::uint8_t stall_step_ = 0xFF;
   std::uint8_t ane_magic_ = 0xEE;
   bool stall_credit_ = false, stalled_ = false;
+  bool held_read_ = false;      // the hold is on a read other than an opcode fetch
+  bool irq_credited_ = false;   // VICE's extra cycle given to this IRQ assertion
   bool so_ = true;        // the SO pin's level (high: inactive)
   std::uint16_t instruction_pc_ = 0;
 };

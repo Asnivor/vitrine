@@ -31,8 +31,8 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
 | CIA | 107 of 188 | 153 |
 | CPU | 83 of 114 | 114 |
 | VICII | 21 of 37 | 28 |
-| interrupts | 4 of 39 | 20 |
-| **All** | **527 of 702** | **637** |
+| interrupts | 4 of 39 | 28 |
+| **All** | **527 of 702** | **645** |
 
 **What raised it:**
 1. **The SH* stores** (SHA, SHX, SHY, SHS: `devices/cpu/m6502`):
@@ -51,15 +51,22 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
    start of the next cycle, so RDY must carry the BA of the cycle the read was in. It carried the BA of the cycle
    after, which held the read just before BA fell and let the read in BA's last low cycle through. Found by
    tracing `spritesteal` cycle by cycle: the read in cycle 54 was being repeated through sprite 0's steal.
-6. **The interrupt lines reach the CPU a cycle late.** The VIC-II's and CIAs' timings (VirtualC64's) are
+6. **Interrupts around a RDY hold, as x64sc times them** (+8: irqdma tests 1-4 and their "b" variants). Found by
+   running VICE 3.10's x64sc beside Vitrine on irqdma's test 1 and comparing the IRQ handler's start, raster line
+   and cycle, for all 700 measurements (VICE's remote monitor; `[.c64-record]` was not needed):
+   - an **opcode fetch** held by RDY decides its interrupt as at its first attempt: the IRQ pipeline stands still;
+   - after any **other read** held, the pipeline has kept counting, and an IRQ that came in the hold's last cycle
+     waits one cycle more (VICE's `maincpu_steal_cycles`: stolen cycles add at most one to an interrupt's delay).
+   Vitrine now starts the handler in the same cycle as x64sc on every one of the 700.
+7. **The interrupt lines reach the CPU a cycle late.** The VIC-II's and CIAs' timings (VirtualC64's) are
    for a CPU that polls the lines as they stood the cycle before; this 6502 polls them as they stand.
 
-## Still failing (65)
+## Still failing (57)
 
 | Tests | Count | Notes |
 |---|---|---|
 | CIA/shiftregister/cia-sdr-icr | 32 | The per-cycle ICR dumps around a byte's end; their reference data separates "4485" CIAs from the rest |
-| interrupts/irqdma | 19 | IRQ and NMI timing while the VIC-II holds the bus |
+| interrupts/irqdma | 11 | Tests 5-7 and the NMI tests: the same comparison with x64sc will find them |
 | VICII (light pen, VSP, phi1 timing on the old NTSC, sprite vs sprite) | 9 | Light pen latency and triggers, the VSP crash, `spritevssprite` |
 | CIA/shiftregister (cia-sdr-delay, init) | 2 | The SDR load delay |
 | general, CIA/tod, irqnoack, Acid800 | 6 | |
