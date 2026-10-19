@@ -159,3 +159,17 @@ TEST_CASE("C64: the 6510's trace, registers and exec hook", "[c64]") {
   run(*b, 20);
   CHECK(a->save_state() == b->save_state());
 }
+
+TEST_CASE("C64GS: its own KERNAL (local only)", "[c64][local]") {
+  if (!std::filesystem::exists(local_firmware() / "kernal-390852-01.bin")) {
+    SKIP("the C64GS KERNAL (390852-01) is not in tests/data/local/firmware/c64");
+  }
+  auto s = boot("C64Gs", "Commodore");
+  run(*s, 10);
+  // the byte cartridges look for ($38: SEC), where the C64's KERNAL has another
+  const auto* dis = s->core().service<emu::Disassembler>();
+  REQUIRE(dis != nullptr);
+  CHECK(dis->disassemble(0xF72C).text.rfind("SEC", 0) == 0);
+  auto c = boot("C64Pal", "Commodore");
+  CHECK(c->core().service<emu::Disassembler>()->disassemble(0xF72C).text.rfind("SEC", 0) != 0);
+}

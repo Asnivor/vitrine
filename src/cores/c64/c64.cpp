@@ -59,7 +59,8 @@ const SettingsSchema& sync_schema_instance() {
                 {"C64NtscEarly", "C64 (NTSC, early: 6567R56A)"},
                 {"C64PalEarly", "C64 (PAL, early: 6569R1)"},
                 {"C64cNtsc", "C64C (NTSC)"},
-                {"C64cPal", "C64C (PAL)"}});
+                {"C64cPal", "C64C (PAL)"},
+                {"C64Gs", "C64GS (PAL console)"}});
     s.add_enum("rom_set", "ROMs",
                "Commodore's own KERNAL and BASIC, or MEGA65's Open ROMs, a free replacement (shipped with "
                "Vitrine). Automatic uses Commodore's when they are found.",
@@ -143,7 +144,7 @@ const SettingsSchema& settings_schema_instance() {
 devices::Sid::Config sid_config(const SettingsValues& s, Model model) {
   devices::Sid::Config c;
   const auto& chip = s.get_string("sid_chip");
-  const bool c64c = model == Model::C64cPal || model == Model::C64cNtsc;
+  const bool c64c = is_c64c(model);
   c.chip = chip == "8580R5" || (chip == "Auto" && c64c) ? devices::Sid::Chip::Csg8580 : devices::Sid::Chip::Mos6581;
   c.sample_rate = static_cast<int>(kAudioSampleRate);
   c.filter_6581_curve = static_cast<double>(s.get_int("sid_6581_curve")) / 100.0;
@@ -166,6 +167,7 @@ Model model_of(const std::string& v) {
   if (v == "C64PalEarly") return Model::C64PalEarly;
   if (v == "C64cNtsc") return Model::C64cNtsc;
   if (v == "C64cPal") return Model::C64cPal;
+  if (v == "C64Gs") return Model::C64Gs;
   return Model::C64Ntsc;
 }
 
@@ -230,13 +232,17 @@ public:
       return params.firmware ? params.firmware(id) : std::nullopt;
     };
     const auto& set = sync.get_string("rom_set");
-    auto kernal = get("c64.kernal");
+    // the C64GS has a KERNAL of its own (cartridge games check it: Myth reads $F72C); BASIC is the C64's
+    auto kernal = config.model == Model::C64Gs ? get("c64.kernal.gs") : get("c64.kernal");
     auto basic = get("c64.basic");
     const bool originals = kernal && basic && sha1_of(*kernal) != kOpenKernal && sha1_of(*basic) != kOpenBasic;
     if (set == "Commodore" || (set == "Auto" && originals)) {
       if (!originals) {
-        throw std::runtime_error("Commodore's KERNAL and BASIC ROMs are missing (c64.kernal, c64.basic): see the "
-                                 "firmware manager, or choose the Open ROMs.");
+        throw std::runtime_error(config.model == Model::C64Gs
+                                     ? "The C64GS's KERNAL (c64.kernal.gs) or Commodore's BASIC (c64.basic) is missing: see "
+                                       "the firmware manager, or choose the Open ROMs."
+                                     : "Commodore's KERNAL and BASIC ROMs are missing (c64.kernal, c64.basic): see the "
+                                       "firmware manager, or choose the Open ROMs.");
       }
     } else {
       // the Open ROMs' KERNAL and BASIC go together
@@ -1059,6 +1065,8 @@ public:
          {{"1d503e56df85a62fee696e7618dc5b4e781df1bb", 8192, "KERNAL 901227-03", S::Ideal},
           {"0e2e4ee3f2d41f00bed72f9ab588b83e306fdb13", 8192, "KERNAL 901227-02", S::Acceptable},
           {"87cc04d61fc748b82df09856847bb5c2754a2033", 8192, "KERNAL 901227-01", S::Acceptable}}},
+        {"c64.kernal.gs", "C64GS KERNAL", false,
+         {{"3ad6cc1837c679a11f551ad1cf1a32dd84ace719", 8192, "KERNAL 390852-01 (C64GS)", S::Ideal}}},
         {"c64.basic", "BASIC V2", false,
          {{"79015323128650c742a3694c9429aa91f355905e", 8192, "BASIC 901226-01", S::Ideal}}},
         {"c64.chargen", "Character ROM", true,

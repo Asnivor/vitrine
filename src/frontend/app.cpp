@@ -1561,7 +1561,7 @@ const BezelModel* App::machine_monitor() const {
     const auto& display = session_->settings().get_string("display");
     if (display == "Auto") {
       const auto& model = session_->sync_settings().get_string("model");
-      return find_bezel(model == "C64cNtsc" || model == "C64cPal" ? "c1084s" : "c1702");
+      return find_bezel(model == "C64cNtsc" || model == "C64cPal" || model == "C64Gs" ? "c1084s" : "c1702");
     }
     return find_bezel(display == "1701" ? "c1701" : display == "1084S" ? "c1084s" : display == "TV" ? "tv" : "c1702");
   }
