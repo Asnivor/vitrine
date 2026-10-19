@@ -114,3 +114,48 @@ TEST_CASE("C64: replays deterministically from a savestate", "[c64]") {
     CHECK(report.passed);
   }
 }
+
+TEST_CASE("C64: the 6510's trace, registers and exec hook", "[c64]") {
+  auto s = boot("C64Pal", "OpenRoms");
+  auto* tracer = s->core().service<emu::Tracer>();
+  auto* hooks = s->core().service<emu::ExecHooks>();
+  auto* debug = s->core().service<emu::Debuggable>();
+  auto* dis = s->core().service<emu::Disassembler>();
+  REQUIRE(tracer != nullptr);
+  REQUIRE(hooks != nullptr);
+  REQUIRE(debug != nullptr);
+  REQUIRE(dis != nullptr);
+  int lines = 0, executed = 0, interrupts = 0;
+  std::string first;
+  tracer->set_trace_sink([&](const emu::TraceLine& l) {
+    if (l.registers.empty()) {
+      ++interrupts;
+      return;
+    }
+    if (first.empty()) {
+      first = l.disassembly;
+    }
+    ++lines;
+  });
+  hooks->set_exec_hook([&](std::uint64_t) { ++executed; });
+  run(*s, 3);
+  tracer->set_trace_sink({});
+  hooks->set_exec_hook({});
+  CHECK(lines > 10'000);       // three frames of instructions
+  CHECK(executed == lines);
+  CHECK(interrupts >= 2);      // the KERNAL's 60 Hz timer
+  CHECK(first.rfind("$", 0) == 0);
+  bool has_pc = false;
+  for (const auto& r : debug->registers()) {
+    has_pc = has_pc || r.name == "PC";
+  }
+  CHECK(has_pc);
+  CHECK(dis->cpu_name() == "6510");
+  // the trace changes nothing: a run with it and one without end the same
+  auto a = boot("C64Pal", "OpenRoms");
+  auto b = boot("C64Pal", "OpenRoms");
+  a->core().service<emu::Tracer>()->set_trace_sink([](const emu::TraceLine&) {});
+  run(*a, 20);
+  run(*b, 20);
+  CHECK(a->save_state() == b->save_state());
+}

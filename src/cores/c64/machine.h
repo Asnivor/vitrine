@@ -15,6 +15,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
@@ -74,6 +75,7 @@ public:
   // Runs to the end of the VIC's frame (its start of vertical blanking).
   void execute_frame();
   [[nodiscard]] std::int64_t last_frame_cycles() const { return last_frame_cycles_; }
+  [[nodiscard]] std::uint64_t cycles() const { return cycles_; }
 
   // ---- input ----
   void clear_keys() { matrix_.fill(0); }
@@ -94,6 +96,11 @@ public:
   [[nodiscard]] const Config& config() const { return config_; }
   [[nodiscard]] const devices::Vic2& vic() const { return vic_; }
   [[nodiscard]] Cpu& cpu() { return cpu_; }
+  [[nodiscard]] const Cpu& cpu() const { return cpu_; }
+  // While set, called before each instruction with its address, and whether an interrupt was just taken (this
+  // is its handler's first instruction): for traces and breakpoints. Not part of the state; it must not change
+  // the machine.
+  std::function<void(std::uint16_t, bool)> step_hook;
   [[nodiscard]] std::uint32_t cpu_hz() const;
   [[nodiscard]] int mains_hz() const { return is_pal(config_.model) ? 50 : 60; }
 
@@ -154,6 +161,7 @@ private:
   Config config_;
   Link link_{this};
   Cpu cpu_;
+  bool hook_starting_ = false, hook_interrupt_ = false;  // for step_hook (not state)
   devices::M6510Port port_;
   devices::Vic2 vic_;
   devices::Cia6526 cia1_, cia2_;

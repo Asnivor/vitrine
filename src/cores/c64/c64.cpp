@@ -13,6 +13,7 @@
 #include "cores/c64/machine.h"
 #include "cores/c64/osk.h"
 #include "cores/c64/tape_media.h"
+#include "devices/cpu/m6502/m6502_disassembler.h"
 #include "devices/video/crt_monitor/crt_monitor.h"
 #include "devices/video/tv_decoder/tv_decoder.h"
 #include "devices/video/vic2/vic2_palette.h"
@@ -26,6 +27,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <map>
 #include <memory>
 #include <stdexcept>
@@ -212,7 +214,11 @@ class C64Core final : public Core,
                       private MediaBay,
                       private TapeDeckStatus,
                       private DriveLight,
-                      private DriveActivity {
+                      private DriveActivity,
+                      private Debuggable,
+                      private Disassembler,
+                      private Tracer,
+                      private ExecHooks {
 public:
   explicit C64Core(const CoreCreateParams& params) : controller_def_("Commodore 64 Controller") {
     const auto& sync = params.sync_settings;
@@ -433,11 +439,94 @@ protected:
       case ServiceId::MediaBay: return static_cast<MediaBay*>(this);
       case ServiceId::TapeDeck: return static_cast<TapeDeckStatus*>(this);
       case ServiceId::DriveLight: return static_cast<DriveLight*>(this);
+      case ServiceId::Debuggable: return static_cast<Debuggable*>(this);
+      case ServiceId::Disassembler: return static_cast<Disassembler*>(this);
+      case ServiceId::Tracer: return static_cast<Tracer*>(this);
+      case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
       case ServiceId::DriveActivity: return machine_->drive() != nullptr ? static_cast<DriveActivity*>(this) : nullptr;
       default: return nullptr;
     }
   }
   [[nodiscard]] std::span<MemoryDomain* const> domains() override { return domains_; }
+
+  // ---- Debuggable, Disassembler, Tracer and ExecHooks (the 6510) ----
+
+  [[nodiscard]] std::vector<RegisterValue> registers() const override {
+    const auto& c = machine_->cpu();
+    return {{"A", c.A, 8}, {"X", c.X, 8}, {"Y", c.Y, 8}, {"S", c.S, 8}, {"P", c.P, 8}, {"PC", c.PC, 16}};
+  }
+  bool set_register(std::string_view name, std::uint64_t value) override {
+    auto& c = machine_->cpu();
+    const auto v8 = static_cast<std::uint8_t>(value);
+    if (name == "A") { c.A = v8; return true; }
+    if (name == "X") { c.X = v8; return true; }
+    if (name == "Y") { c.Y = v8; return true; }
+    if (name == "S") { c.S = v8; return true; }
+    if (name == "P") { c.P = v8; return true; }
+    if (name == "PC") { c.PC = static_cast<std::uint16_t>(value); return true; }
+    return false;
+  }
+  [[nodiscard]] std::uint64_t total_cycles() const override { return machine_->cycles(); }
+  [[nodiscard]] std::string cpu_name() const override { return "6510"; }
+  [[nodiscard]] std::string pc_register() const override { return "PC"; }
+  [[nodiscard]] Disassembly disassemble(std::uint64_t address) const override {
+    auto d = devices::disassemble_m6502(static_cast<std::uint16_t>(address), peek_fn(), devices::M6502Variant::Nmos6502);
+    return {std::move(d.text), d.length};
+  }
+  [[nodiscard]] std::string trace_header() const override { return "6510: PC, opcode, registers (A, X, Y, S, P), cycles"; }
+  void set_trace_sink(std::function<void(const TraceLine&)> sink) override {
+    trace_sink_ = std::move(sink);
+    hook_cpu();
+  }
+  void set_exec_hook(std::function<void(std::uint64_t)> hook) override {
+    exec_hook_ = std::move(hook);
+    hook_cpu();
+  }
+  bool set_step_hook(std::function<void(const Step&)> hook) override {
+    step_hook_ = std::move(hook);
+    hook_cpu();
+    return true;
+  }
+  void hook_cpu() {
+    auto& m = *machine_;
+    if (!trace_sink_ && !exec_hook_ && !step_hook_) {
+      m.step_hook = nullptr;
+      return;
+    }
+    m.step_hook = [this](std::uint16_t pc, bool interrupt) {
+      if (trace_sink_) {
+        if (interrupt) {
+          trace_sink_({"====IRQ====", {}});
+        }
+        const auto& c = machine_->cpu();
+        const auto d = devices::disassemble_m6502(pc, peek_fn(), devices::M6502Variant::Nmos6502);
+        std::string flags = "nv-bdizc";
+        for (int i = 0; i < 8; ++i) {
+          if ((c.P & (0x80 >> i)) != 0) {
+            flags[static_cast<std::size_t>(i)] = static_cast<char>(flags[static_cast<std::size_t>(i)] - 32);
+          }
+        }
+        char regs[96];
+        std::snprintf(regs, sizeof regs, "A:%02X X:%02X Y:%02X S:%02X P:%s Cy:%llu", c.A, c.X, c.Y, c.S, flags.c_str(),
+                      static_cast<unsigned long long>(machine_->cycles()));
+        char at[8];
+        std::snprintf(at, sizeof at, "$%04X", pc);
+        trace_sink_({std::string(at) + "  " + d.text, regs});
+      }
+      if (exec_hook_) {
+        exec_hook_(pc);
+      }
+      if (step_hook_) {
+        step_hook_({pc, 0x100u + machine_->cpu().S, interrupt});
+      }
+    };
+  }
+  [[nodiscard]] std::function<std::uint8_t(std::uint16_t)> peek_fn() const {
+    return [m = machine_.get()](std::uint16_t a) { return m->peek(a); };
+  }
+  std::function<void(const TraceLine&)> trace_sink_;
+  std::function<void(std::uint64_t)> exec_hook_;
+  std::function<void(const Step&)> step_hook_;
   [[nodiscard]] MemoryDomain* main_memory() override { return ram_domain_.get(); }
 
   // ---- OnScreenKeyboard: the breadbin's brown keys, or the C64C's light ones ----

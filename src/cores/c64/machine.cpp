@@ -520,7 +520,23 @@ void Machine::execute_frame() {
     cpu_.set_nmi(nmi_line_);
     irq_line_ = irq;
     nmi_line_ = nmi;
-    cpu_.tick();
+    if (step_hook) {
+      // an opcode fetch is a cycle with SYNC (a RDY stall repeats it: the hook sees it once)
+      const bool starting = cpu_.sync();
+      cpu_.decode();
+      if (starting && !hook_starting_) {
+        if (cpu_.interrupting()) {
+          hook_interrupt_ = true;
+        } else {
+          step_hook(cpu_.instruction_pc(), hook_interrupt_);
+          hook_interrupt_ = false;
+        }
+      }
+      hook_starting_ = starting;
+      cpu_.access();
+    } else {
+      cpu_.tick();
+    }
     if (vic_.take_frame_done()) {
       break;
     }
