@@ -7,6 +7,7 @@
 
 #include "cores/registry.h"
 #include "devices/storage/floppy/analysis/gcr_disk_info.h"
+#include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
@@ -230,4 +231,111 @@ TEST_CASE("1541: the disk panel reads a GCR disk's sectors, BAM and directory", 
   r = devices::gcr_disk_report(disk, "test.d64");
   CHECK(r.tracks[16].unusual);
   CHECK(r.protection == "1 bad checksum");
+}
+
+namespace {
+
+// An 800K D81 as the 1581's DOS formats it: the header at 40/0 ("VITRINE81", ID "VT", DOS "3D"), the BAM at 40/1 and
+// 40/2, the directory at 40/3, and HELLO (the program) at 39/0.
+std::vector<std::uint8_t> make_d81() {
+  std::vector<std::uint8_t> d(80 * 40 * 256, 0);
+  const auto at = [&](int track, int sector) { return d.data() + (static_cast<std::size_t>(track - 1) * 40 + sector) * 256; };
+  auto* h = at(40, 0);
+  h[0] = 40;
+  h[1] = 3;
+  h[2] = 'D';
+  std::memset(h + 4, 0xA0, 0x19);
+  std::memcpy(h + 4, "VITRINE81", 9);
+  h[0x16] = 'V';
+  h[0x17] = 'T';
+  h[0x19] = '3';
+  h[0x1A] = 'D';
+  for (int side = 0; side < 2; ++side) {
+    auto* b = at(40, 1 + side);
+    b[0] = side == 0 ? 40 : 0;
+    b[1] = side == 0 ? 2 : 0xFF;
+    b[2] = 'D';
+    b[3] = 0xBB;
+    b[4] = 'V';
+    b[5] = 'T';
+    b[6] = 0xC0;
+    for (int t = 0; t < 40; ++t) {
+      const int track = side * 40 + t + 1;
+      auto* e = b + 0x10 + t * 6;
+      std::memset(e + 1, 0xFF, 5);
+      e[0] = 40;
+      if (track == 40) {
+        e[0] = 36;
+        e[1] = 0xF0;  // the header, the BAM and the directory
+      } else if (track == 39) {
+        e[0] = 39;
+        e[1] = 0xFE;  // HELLO
+      }
+    }
+  }
+  auto* dir = at(40, 3);
+  dir[0] = 0;
+  dir[1] = 0xFF;
+  dir[2] = 0x82;  // PRG, closed
+  dir[3] = 39;
+  dir[4] = 0;
+  std::memset(dir + 5, 0xA0, 16);
+  std::memcpy(dir + 5, "HELLO", 5);
+  dir[30] = 1;
+  const auto prg = program();
+  auto* file = at(39, 0);
+  file[0] = 0;
+  file[1] = static_cast<std::uint8_t>(1 + prg.size());
+  std::memcpy(file + 2, prg.data(), prg.size());
+  return d;
+}
+
+std::unique_ptr<host::Session> boot1581(const std::string& model) {
+  const auto* f = cores::find_core("c64");
+  REQUIRE(f != nullptr);
+  static host::FirmwareManager fw(local_firmware(), std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("model", model);
+  sync.set("rom_set", std::string("Commodore"));
+  sync.set("drive", std::string("1581"));
+  emu::SettingsValues settings(f->settings_schema());
+  settings.set("signal", std::string("Clean"));
+  return std::make_unique<host::Session>(*f, sync, settings, o);
+}
+
+} // namespace
+
+TEST_CASE("1581: a D81's sectors read back as written", "[c64][disk]") {
+  const auto d81 = make_d81();
+  CHECK(devices::is_d81(d81));
+  const auto disk = devices::load_d81(d81);
+  CHECK(disk.cylinders() == 80);
+  CHECK(disk.sides() == 2);
+  CHECK(devices::to_d81(disk) == d81);
+}
+
+TEST_CASE("1581: a program LOADs from a D81 and the directory lists (local ROMs)", "[c64][disk]") {
+  if (!std::filesystem::exists(local_firmware() / "dos1581-318045-02.bin")) {
+    SKIP("the 1581's and the C64's ROMs are local only");
+  }
+  auto s = boot1581("C64Pal");
+  run(*s, 200);
+  s->insert_media(1, make_d81(), "test.d81");
+  type(*s, "LOAD\"$\",8");
+  const bool listed = until_ready(*s, "LOADING", 3000);
+  INFO(screen(*s));
+  REQUIRE(listed);
+  type(*s, "LIST");
+  run(*s, 30);
+  INFO(screen(*s));
+  CHECK(screen(*s).find("VITRINE81") != std::string::npos);
+  CHECK(screen(*s).find("\"HELLO\"") != std::string::npos);
+  type(*s, "LOAD\"HELLO\",8");
+  REQUIRE(until_ready(*s, "LOADING", 3000));
+  type(*s, "RUN");
+  run(*s, 20);
+  INFO(screen(*s));
+  CHECK(screen(*s).find("DISK OK") != std::string::npos);
 }

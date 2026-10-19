@@ -53,7 +53,9 @@ Machine::Machine(Config config)
   cpu_.set_stall_credit(true);  // VICE's: a DMA steal adds at most a cycle to an interrupt's delay
   config_.sid.clock_hz = cpu_hz();
   sid_ = std::make_unique<devices::Sid>(config_.sid);
-  if (!config_.drive_rom.empty()) {
+  if (!config_.drive1581_rom.empty()) {
+    drive1581_ = std::make_unique<devices::Cbm1581>(devices::Cbm1581::Config{config_.drive1581_rom, 8});
+  } else if (!config_.drive_rom.empty()) {
     drive_ = std::make_unique<devices::Cbm1541>(devices::Cbm1541::Config{config_.drive_rom, 8});
   }
   // room for the longest frame's samples (a frame that rolls on: two of them), and some
@@ -84,6 +86,9 @@ void Machine::power_on() {
   cia2_.reset();
   cpu_.power_on();
   sid_->reset();
+  if (drive1581_) {
+    drive1581_->power_on();
+  }
   if (drive_) {
     drive_->power_on();
   }
@@ -102,6 +107,9 @@ void Machine::reset() {
     cartridge_changed();
   }
   sid_->reset();  // the RESET line reaches the SID's RES pin
+  if (drive1581_) {
+    drive1581_->reset();
+  }
   if (drive_) {
     drive_->reset();  // and the serial bus's RESET, the drive's
   }
@@ -450,6 +458,16 @@ void Machine::serial_bus() {
     }
     clk_line = clk || drive_->pulls_clk();
     data_line = data || drive_->pulls_data();
+  } else if (drive1581_) {
+    drive1581_->set_bus({atn, clk, data});
+    drive_acc_ += devices::Cbm1581::kClockHz;
+    const std::uint32_t hz = cpu_hz();
+    while (drive_acc_ >= hz) {
+      drive_acc_ -= hz;
+      drive1581_->tick();
+    }
+    clk_line = clk || drive1581_->pulls_clk();
+    data_line = data || drive1581_->pulls_data();
   }
   std::uint8_t in = 0xFF;
   if (clk_line) {
@@ -597,6 +615,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
     }
     ar.sync("irq_line", irq_line_);
     ar.sync("nmi_line", nmi_line_);
+    if (drive1581_) {
+      drive1581_->sync_state(ar);
+    }
     if (drive_) {
       drive_->sync_state(ar);
     }

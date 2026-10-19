@@ -32,3 +32,5 @@ The +D's tests are unchanged by both.
 - The delay of 16-32 µs before a register written can be read back.
 
 The interface around the chip chooses the drive and side.
+
+**Read Address's end (2026-10-19):** BUSY stays set for a byte's time after the sixth byte reaches the data register (the CRC is checked then), as Read Data's does. The 1581's DOS reads an ID with a loop that leaves as soon as BUSY drops; ending the command with the last DRQ lost the sixth byte.

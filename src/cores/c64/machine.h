@@ -9,6 +9,7 @@
 #include "devices/io/cia6526/cia6526.h"
 #include "devices/sound/sid/sid.h"
 #include "devices/storage/drives/cbm1541/cbm1541.h"
+#include "devices/storage/drives/cbm1581/cbm1581.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/video/vic2/vic2.h"
 #include "emu/state_archive.h"
@@ -47,6 +48,8 @@ struct Config {
   devices::Sid::Config sid;
   // a 1541 on the serial bus as device 8: its DOS ROM (16K), or none for no drive
   std::vector<std::uint8_t> drive_rom;
+  // or a 1581 there: its DOS ROM (32K)
+  std::vector<std::uint8_t> drive1581_rom;
   // VICE's test bench register: a write to $D7FF is a test's result (0 passed, $FF failed) and goes no further
   bool debug_register = false;
 };
@@ -120,6 +123,8 @@ public:
   // PA3-5 (ATN, CLK, DATA out, through inverters: a 1 pulls the line low) and PA6-7 (CLK, DATA in: the line).
   [[nodiscard]] devices::Cbm1541* drive() { return drive_.get(); }
   [[nodiscard]] const devices::Cbm1541* drive() const { return drive_.get(); }
+  [[nodiscard]] devices::Cbm1581* drive1581() { return drive1581_.get(); }
+  [[nodiscard]] const devices::Cbm1581* drive1581() const { return drive1581_.get(); }
 
   // ---- the expansion port ----
   // A cartridge goes in (or out) with the power off: the machine powers on with it.
@@ -169,6 +174,7 @@ private:
   std::unique_ptr<devices::Sid> sid_;
   std::unique_ptr<devices::Cbm1541> drive_;
   std::uint64_t drive_acc_ = 0;  // 1 MHz against the machine's clock
+  std::unique_ptr<devices::Cbm1581> drive1581_;  // (the 1581, at 2 MHz on the same accumulator's terms)
   std::array<std::uint8_t, 2> debug_{};
   std::array<std::uint8_t, 32> sid_regs_{};
   std::optional<Cartridge> cart_;

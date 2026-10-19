@@ -384,19 +384,22 @@ void Wd1772::event() {
       buffer_pos_ = 0;
       crc_ = field_crc(m.mark, buffer_.data(), 4);
     }
+    if (buffer_pos_ >= 6) {
+      // a byte's time after the last one: the CRC checked, the command ends. BUSY stays set while the last byte
+      // waits in the data register, as the chip's does: the 1581's DOS reads an ID with a loop that leaves as soon
+      // as BUSY drops, so it would lose the sixth byte.
+      sector_ = buffer_[0];  // the ID's track, for the program to compare
+      const auto read_crc = static_cast<std::uint16_t>((buffer_[4] << 8) | buffer_[5]);
+      buffer_.clear();
+      finish(read_crc != crc_ ? S_CRC : 0);
+      break;
+    }
     if (drq_) {
       status_ |= S_LOST_T0;
     }
     data_ = buffer_[static_cast<std::size_t>(buffer_pos_++)];
     set_drq(true);
-    if (buffer_pos_ < 6) {
-      wait_ = cycles_to_cell(field_cell_ + (buffer_pos_ + 1) * cpb());
-    } else {
-      sector_ = buffer_[0];  // the ID's track, for the program to compare
-      const auto read_crc = static_cast<std::uint16_t>((buffer_[4] << 8) | buffer_[5]);
-      buffer_.clear();
-      finish(read_crc != crc_ ? S_CRC : 0);
-    }
+    wait_ = cycles_to_cell(field_cell_ + (buffer_pos_ + 1) * cpb());
     break;
   }
   case Phase::ReadData: {

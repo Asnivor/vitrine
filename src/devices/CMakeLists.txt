@@ -79,6 +79,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/sector_formats.cpp
   storage/floppy/formats/sam/sam_formats.cpp
   storage/floppy/formats/sam/sam_formats.h
+  storage/floppy/formats/d81/d81.cpp
+  storage/floppy/formats/d81/d81.h
   storage/floppy/formats/td0/td0_format.cpp
   storage/floppy/media/flux_disk.cpp
   storage/floppy/media/flux_disk.h
@@ -100,6 +102,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/media/gcr_disk.h
   storage/drives/cbm1541/cbm1541.cpp
   storage/drives/cbm1541/cbm1541.h
+  storage/drives/cbm1581/cbm1581.cpp
+  storage/drives/cbm1581/cbm1581.h
   storage/tape/formats/c64tap/cbm_tape.cpp
   storage/tape/formats/c64tap/cbm_tape.h
   storage/tape/formats/wav/wav_format.cpp
