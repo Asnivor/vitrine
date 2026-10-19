@@ -575,15 +575,20 @@ void Cia6526::write(int reg, std::uint8_t value) {
 }
 
 void Cia6526::tod_pulse() {
-  // CRA bit 7 picks the divider: 5 for 50 Hz, 6 for 60 Hz. A mismatch runs the clock fast or slow, as
-  // on the chip.
-  const std::uint8_t divide = (cra_ & 0x80) != 0 ? 5 : 6;
-  if (++tod_divider_ < divide) {
+  // The divider to 10 Hz is a ring counter of six states (VICE's model of it, from hzsync6), compared only as the
+  // line ticks: equal to 4 (50 Hz, CRA bit 7) or 5 (60 Hz), the tenths count on and it starts again; else it steps,
+  // wrapping after 5. So 5 or 6 ticks a tenth, and a switch to 50 Hz with the counter already at 5 waits for it to
+  // wrap round. A mismatched setting runs the clock fast or slow, as on the chip. It stands still while the clock
+  // is stopped (restarting clears it).
+  if (tod_stopped_) {
     return;
   }
-  tod_divider_ = 0;
-  if (!tod_stopped_) {
+  const std::uint8_t match = (cra_ & 0x80) != 0 ? 4 : 5;
+  if (tod_divider_ == match) {
+    tod_divider_ = 0;
     tod_increment();
+  } else if (++tod_divider_ > 5) {
+    tod_divider_ = 0;
   }
 }
 
