@@ -10,6 +10,13 @@ VIC-II's bank, the user port), and the 1571's and the Amiga's later.
 or MPL-2.0; Vitrine takes them under the GPL. VirtualC64's timer and interrupt model follows Wolfgang
 Lorenz's "A Software Model of the CIA6526", with Hoxs64's and VICE's findings.
 
+**The serial shift register is VICE's** (github.com/VICE-Team/svn-mirror, `vice/src/core/ciacore.c`,
+GPL-2.0-or-later): its "sdr_delay" line, the shifter's load and toggles, the flag two cycles after the last bit,
+and the extra flags from VICE bug 1219's measurements when the direction changes. It replaced VirtualC64's,
+which failed every one of VICE's `cia-sdr` tests. Its timer A hook sits a cycle later than VICE's, since this
+timer A's underflow is seen a cycle sooner: that alignment was found by searching against the tests
+(docs/c64-testprogs.md).
+
 ## The model
 
 - **The delay pipeline.** Writes and underflows set bits in a 64-bit word that shifts one stage a

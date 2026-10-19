@@ -1,12 +1,15 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-or-later AND GPL-2.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 // Derived from: VirtualC64 by Dirk W. Hoffmann (github.com/dirkwhoffmann/virtualc64),
 //   VCCore/Components/CIA/CIA.cpp, CIARegs.cpp, TOD.cpp, GPL-3.0-or-later (dual-licensed with MPL-2.0;
 //   taken under the GPL)
+// Derived from: VICE (github.com/VICE-Team/svn-mirror), vice/src/core/ciacore.c (the serial shift register:
+//   ciacore_intsdr, strange_extra_sdr_flags, the SDR store), GPL-2.0-or-later, Copyright (C) the VICE team
 
 #include "devices/io/cia6526/cia6526.h"
 
 namespace vitrine::devices {
+
 
 void Cia6526::reset() {
   counter_a_ = counter_b_ = 0xFFFF;
@@ -17,7 +20,11 @@ void Cia6526::reset() {
   pb67_timer_mode_ = pb67_timer_out_ = pb67_toggle_ = 0;
   pra_ = prb_ = ddra_ = ddrb_ = 0;
   sdr_ = 0;
-  ser_counter_ = 0;
+  sdr_delay_ = SdrAllCnt;
+  shifter_ = 0;
+  sr_bits_ = 0;
+  sdr_valid_ = sdr_force_finish_ = false;
+  cnt_out_ = true;
   int_ = true;
   pc_pulse_ = false;
   tod_ = Tod{};
@@ -37,6 +44,92 @@ void Cia6526::trigger_timer_irq(std::uint64_t& delay) const {
     // the 8521: an underflow in the cycle of an ICR read raises INT a cycle later
     delay |= (delay & ReadIcr0) != 0 ? SetInt0 : SetInt1;
     delay |= (delay & ReadIcr0) != 0 ? SetIcr0 : SetIcr1;
+  }
+}
+
+// ---- the serial shift register (VICE's ciacore_intsdr) ----
+
+bool Cia6526::sdr_cycle() {
+  std::uint32_t feed = 0;
+  if ((sdr_delay_ & SdrSet0) != 0) {
+    if (sr_bits_ == 0) {
+      sr_bits_ = 16;
+      shifter_ = static_cast<std::uint16_t>(sdr_ << 1);
+    } else if (sr_bits_ == 1) {
+      shifter_ = static_cast<std::uint16_t>(shifter_ | sdr_);
+      sr_bits_ = 17;
+    } else {
+      sdr_valid_ = true;
+    }
+  }
+  if ((sdr_delay_ & SdrToggleCnt0) != 0) {
+    if (sr_bits_ != 0 && ((--sr_bits_) & 1) != 0) {
+      cnt_out_ = false;
+      if (sr_bits_ == 1) {
+        feed |= SdrIrq2;  // the flag two cycles after the last bit
+        if (sdr_valid_) {
+          shifter_ = static_cast<std::uint16_t>(shifter_ | sdr_);
+          sdr_valid_ = false;
+          sr_bits_ = 17;
+        }
+      }
+    } else {
+      shifter_ = static_cast<std::uint16_t>(shifter_ << 1);
+      cnt_out_ = true;
+    }
+  }
+  const bool flag = (sdr_delay_ & SdrIrq0) != 0;
+  sdr_delay_ |= feed;
+  sdr_delay_ <<= 1;
+  sdr_delay_ &= ~SdrClear;
+  if (cnt_out_) {
+    sdr_delay_ |= SdrCnt0;
+  }
+  return flag;
+}
+
+void Cia6526::sdr_irq(std::uint64_t& delay) {
+  icr_ |= 0x08;
+  if ((imr_ & 0x08) != 0) {
+    trigger_timer_irq(delay);
+  }
+}
+
+// CRA's serial direction changing (VICE's strange_extra_sdr_flags, from bug 1219's measurements): a byte part
+// shifted can still raise the flag, and an output that ends mid-bit finishes it when the direction comes back.
+void Cia6526::sdr_direction_change(std::uint8_t cra) {
+  bool scheduled = false;
+  if ((sr_bits_ > 1 && sr_bits_ < 15) || (sr_bits_ == 15 && (sdr_delay_ & SdrCnt2) == 0)) {
+    sdr_delay_ |= SdrIrq2;
+    scheduled = true;
+  }
+  if ((cra & 0x40) == 0) {
+    // output to input
+    const std::uint32_t wanted = SdrCnt1 | SdrCnt2;
+    bool force = (sdr_delay_ & wanted) != wanted;
+    if (!force && sr_bits_ != 2 && (sdr_delay_ & SdrToggleCnt2) == 0 && (sdr_delay_ & SdrToggleCnt1) == 0 &&
+        (sdr_delay_ & SdrToggleCnt0) != 0) {
+      force = true;
+    }
+    sdr_force_finish_ = force;
+  } else {
+    // input to output
+    if (!cnt_out_ && sr_bits_ != 0) {
+      shifter_ = static_cast<std::uint16_t>(shifter_ << 1);
+    }
+    if (sdr_force_finish_) {
+      sdr_delay_ |= SdrIrq2;
+      scheduled = true;
+      sdr_force_finish_ = false;
+    }
+  }
+  sr_bits_ = 0;
+  sdr_valid_ = false;
+  sdr_delay_ &= ~(SdrToggleCnt2 | SdrToggleCnt1 | SdrToggleCnt0 | SdrToggleCntM1 | SdrNoggleCnt2 | SdrNoggleCnt1 |
+                  SdrNoggleCnt0 | SdrNoggleCntM1);
+  cnt_out_ = true;
+  if (scheduled && sdr_cycle()) {
+    sdr_irq(delay_);
   }
 }
 
@@ -85,26 +178,14 @@ void Cia6526::tick() {
     delay &= ~CountB2;
   }
 
-  // ---- the serial register: output mode clocks from timer A's underflows ----
-  if (timer_a_out && (cra_ & 0x40) != 0) {
-    if (ser_counter_ != 0) {
-      feed_ ^= SerClk0;
-    } else if ((delay & SerLoad1) != 0) {
-      delay &= ~(SerLoad1 | SerLoad0);
-      feed_ &= ~SerLoad0;
-      ser_counter_ = 8;
-      feed_ ^= SerClk0;
-    }
+  // ---- the serial register (output mode): timer A's underflow toggles CNT about 1.5 cycles on ----
+  if (timer_a_out && (cra_ & 0x40) != 0 && (sr_bits_ != 0 || sdr_valid_)) {
+    // (pulses too close together: the underflow can't be seen as a transition)
+    // (VICE's TOGGLE_CNT1 at its underflow clock: a cycle later here, where timer A's underflow is seen a cycle
+    // sooner than VICE's; found against VICE's cia-sdr tests)
+    sdr_delay_ |= (sdr_delay_ & (SdrToggleCnt0 | SdrNoggleCnt0)) != 0 ? SdrNoggleCnt2 : SdrToggleCnt2;
   }
-  if (ser_counter_ != 0) {
-    if ((delay & (SerClk2 | SerClk1)) == SerClk1) {
-      if (ser_counter_ == 1) {
-        delay |= SerInt0;
-      }
-    } else if ((delay & (SerClk2 | SerClk1)) == SerClk2) {
-      --ser_counter_;
-    }
-  }
+  const bool sdr_flag = sdr_active() && sdr_cycle();
 
   // ---- underflows on PB6 and PB7: a one-cycle pulse, or a toggle ----
   if (timer_a_out) {
@@ -157,11 +238,8 @@ void Cia6526::tick() {
       delay |= SetInt0 | SetIcr0;
     }
   }
-  if ((delay & SerInt2) != 0) {
-    icr_ |= 0x08;
-    if ((imr_ & 0x08) != 0) {
-      delay |= SetInt0 | SetIcr0;
-    }
+  if (sdr_flag) {
+    sdr_irq(delay);
   }
   if ((delay & FlagInt0) != 0) {
     icr_ |= 0x10;
@@ -376,8 +454,13 @@ void Cia6526::write(int reg, std::uint8_t value) {
       return;
     case 0x0C:
       sdr_ = value;
-      delay_ |= SerLoad0;
-      feed_ |= SerLoad0;
+      if ((cra_ & 0x40) != 0) {
+        // taken into the shifter two cycles on (the line runs for this cycle too, as VICE's alarm does)
+        sdr_delay_ |= SdrSet1;
+        if (sdr_cycle()) {
+          sdr_irq(delay_);
+        }
+      }
       return;
     case 0x0D:
       if ((value & 0x80) != 0) {
@@ -442,12 +525,8 @@ void Cia6526::write(int reg, std::uint8_t value) {
         feed_ &= ~CountA0;
       }
       if (((value ^ cra_) & 0x40) != 0) {
-        // the serial direction changes: the shift register stops
-        delay_ &= ~(SerLoad0 | SerLoad1);
-        feed_ &= ~SerLoad0;
-        ser_counter_ = 0;
-        delay_ &= ~(SerClk0 | SerClk1 | SerClk2);
-        feed_ &= ~SerClk0;
+        // the serial direction changes: the shift register stops (with VICE's extra flags)
+        sdr_direction_change(value);
       }
       cra_ = value;
       return;
@@ -552,7 +631,7 @@ void Cia6526::tod_check_alarm() {
 }
 
 void Cia6526::sync_state(emu::StateArchive& ar) {
-  ar.section("Cia6526", 1, [&] {
+  ar.section("Cia6526", 2, [&] {
     ar.sync("CounterA", counter_a_);
     ar.sync("CounterB", counter_b_);
     ar.sync("LatchA", latch_a_);
@@ -574,7 +653,12 @@ void Cia6526::sync_state(emu::StateArchive& ar) {
     ar.sync("ExtA", ext_a_);
     ar.sync("ExtB", ext_b_);
     ar.sync("SDR", sdr_);
-    ar.sync("SerCounter", ser_counter_);
+    ar.sync("SdrDelay", sdr_delay_);
+    ar.sync("Shifter", shifter_);
+    ar.sync("SrBits", sr_bits_);
+    ar.sync("SdrValid", sdr_valid_);
+    ar.sync("SdrForceFinish", sdr_force_finish_);
+    ar.sync("CntOut", cnt_out_);
     ar.sync("INT", int_);
     ar.sync("PC", pc_pulse_);
     ar.sync("TodTenth", tod_.tenth);

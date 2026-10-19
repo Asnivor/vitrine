@@ -150,6 +150,7 @@ private:
   std::unique_ptr<devices::Cbm1541> drive_;
   std::uint64_t drive_acc_ = 0;  // 1 MHz against the machine's clock
   std::array<std::uint8_t, 2> debug_{};
+  bool irq_line_ = false, nmi_line_ = false;  // the interrupt lines as they stood a cycle ago
   void serial_bus();
   std::uint64_t sid_cycles_ = 0;        // the cycles the SID has run
   std::vector<std::int16_t> sid_audio_;  // the frame's samples (sized once: no allocation in a frame)

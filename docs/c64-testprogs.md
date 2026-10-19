@@ -1,0 +1,61 @@
+# The C64 against VICE's test programs
+
+VICE's `testprogs` are the community's measure of C64 accuracy: Andreas Boose's VIC-II and CIA tests,
+Wolfgang Lorenz's CPU suite, and many more. Each program's result can be read by its test bench, and
+Vitrine runs them as VICE's own bench does.
+
+## The harness
+
+`C64: VICE's test programs, by folder` (`[.testprogs]`, `src/cores/c64/tests/c64_testprogs_tests.cpp`)
+reads VICE's `testbench/c64-testlist.in` and takes each **"exitcode"** test in the chosen folders (default
+CIA, CPU, interrupts, VICII and general; `VITRINE_TESTPROGS=CIA,VICII` for others):
+- **The model:** each runs on the model its options name: PAL or NTSC, the old or new CIA (a C64 or a C64C).
+  Tests needing a cartridge, a disk or a particular SID are left out.
+- **Commodore's ROMs, no drive.** The harness puts the program in memory, sets BASIC's pointers and types
+  RUN. That is the harness's shortcut, never the core's (decision 4).
+- **The result:** the program writes it to `$D7FF` (0 passed, `$FF` failed). The C64's sync setting "Test
+  bench register" (off by default) catches that write instead of the SID; the harness reads it from the Debug
+  memory domain.
+- **Timing:** each test runs until its result comes, or for the cycles VICE's list gives it.
+- **Speed:** tests run in parallel, one session each, about 10 minutes for the 702 in release.
+- **Output:** the results go to `build/c64-testprogs.txt`, with a pass count per folder.
+
+The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testprogs`). They are kept locally in
+`tests/data/local/c64/ref/vice-testprogs`, since their licences vary and they are never committed.
+
+## Results
+
+| Folder | First run (2026-10-18) | Now (2026-10-19) |
+|---|---|---|
+| general | 312 of 324 | 322 |
+| CIA | 107 of 188 | 153 |
+| CPU | 83 of 114 | 100 |
+| VICII | 21 of 37 | 23 |
+| interrupts | 4 of 39 | 19 |
+| **All** | **527 of 702** | **617** |
+
+**What raised it:**
+1. **The SH* stores** (SHA, SHX, SHY, SHS: `devices/cpu/m6502`):
+   - the base address's high byte plus one;
+   - on a page cross, the address's high byte becomes the ANDed value;
+   - the AND drops when a RDY stall held the dummy read before the write (VICE x64sc's rule).
+2. **ANE's magic constant** per CPU: the 6510's `$EF` (`$EE` when a stall held the immediate's fetch).
+3. **The CIA's serial shift register:** VICE's model (`ciacore.c`'s delay line, with the extra flags from
+   VICE bug 1219) in place of VirtualC64's.
+   - Its timer A hook sits a cycle later than VICE's, where our timer A's underflow is seen. That was found
+     by searching the alignment against the `cia-sdr` tests.
+4. **The interrupt lines reach the CPU a cycle late.** The VIC-II's and CIAs' timings (VirtualC64's) are
+   for a CPU that polls the lines as they stood the cycle before; this 6502 polls them as they stand.
+
+## Still failing (85)
+
+| Tests | Count | Notes |
+|---|---|---|
+| CIA/shiftregister/cia-sdr-icr | 32 | The per-cycle ICR dumps around a byte's end; their reference data separates "4485" CIAs from the rest |
+| interrupts/irqdma | 19 | IRQ and NMI timing while the VIC-II holds the bus |
+| CPU/shxy, sha, shs | 13 | The SH* stores' timing against sprite and character DMA. The "2" variants passed before the IRQ-line delay; another one-cycle offset to find |
+| VICII (sprite steal, collisions, light pen, VSP, BA) | 13 | Sprite DMA, collisions, light pen latency |
+| CIA/shiftregister (cia-sdr-delay, init) | 2 | The SDR load delay |
+| general, CIA/tod, irqnoack, Acid800 | 6 | |
+
+The way on is to compare cycle-by-cycle dumps against the references.

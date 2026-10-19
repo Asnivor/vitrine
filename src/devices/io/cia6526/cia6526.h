@@ -94,19 +94,38 @@ private:
   static constexpr std::uint64_t AckIcr0 = 1ULL << 28, AckIcr1 = 1ULL << 29;
   static constexpr std::uint64_t SetIcr0 = 1ULL << 30, SetIcr1 = 1ULL << 31;
   static constexpr std::uint64_t TodInt0 = 1ULL << 32;
-  static constexpr std::uint64_t SerInt0 = 1ULL << 33, SerInt1 = 1ULL << 34, SerInt2 = 1ULL << 35;
-  static constexpr std::uint64_t SerLoad0 = 1ULL << 36, SerLoad1 = 1ULL << 37;
-  static constexpr std::uint64_t SerClk0 = 1ULL << 38, SerClk1 = 1ULL << 39, SerClk2 = 1ULL << 40,
-                                 SerClk3 = 1ULL << 41;
   static constexpr std::uint64_t FlagInt0 = 1ULL << 42;
   static constexpr std::uint64_t Last = 1ULL << 43;
   // The bits that are fed in afresh each cycle (from `feed_`) rather than shifted on.
   static constexpr std::uint64_t DelayMask = ~Last & ~CountA0 & ~CountB0 & ~LoadA0 & ~LoadB0 & ~PB6Low0 & ~PB7Low0 &
                                              ~SetInt0 & ~ClearInt0 & ~OneShotA0 & ~OneShotB0 & ~ReadIcr0 &
-                                             ~ClearIcr0 & ~AckIcr0 & ~SetIcr0 & ~TodInt0 & ~SerInt0 & ~SerLoad0 &
-                                             ~SerClk0 & ~FlagInt0;
+                                             ~ClearIcr0 & ~AckIcr0 & ~SetIcr0 & ~TodInt0 & ~FlagInt0;
 
   void trigger_timer_irq(std::uint64_t& delay) const;
+
+  // ---- the serial shift register: VICE's model (ciacore.c, its "sdr_delay" line; VICE bug 1219) ----
+  // Events a few cycles ahead (...0 is now) and the CNT output's recent history, shifted on each cycle while
+  // anything is pending. Timer A's underflows in output mode toggle CNT; every other toggle shifts a bit out;
+  // the eighth sets the SDR interrupt two cycles later. A byte written to SDR is taken two cycles on.
+  static constexpr std::uint32_t SdrToggleCnt2 = 0x0001, SdrToggleCnt1 = 0x0002, SdrToggleCnt0 = 0x0004,
+                                 SdrToggleCntM1 = 0x0008;
+  static constexpr std::uint32_t SdrNoggleCnt2 = 0x0010, SdrNoggleCnt1 = 0x0020, SdrNoggleCnt0 = 0x0040,
+                                 SdrNoggleCntM1 = 0x0080;
+  static constexpr std::uint32_t SdrIrq3 = 0x0100, SdrIrq2 = 0x0200, SdrIrq1 = 0x0400, SdrIrq0 = 0x0800;
+  static constexpr std::uint32_t SdrCnt0 = 0x1000, SdrCnt1 = 0x2000, SdrCnt2 = 0x4000, SdrCnt3 = 0x8000;
+  static constexpr std::uint32_t SdrSet3 = 0x10000, SdrSet2 = 0x20000, SdrSet1 = 0x40000, SdrSet0 = 0x80000;
+  static constexpr std::uint32_t SdrLeftmost = 0x100000;
+  static constexpr std::uint32_t SdrClear = SdrNoggleCnt2 | SdrIrq3 | SdrCnt0 | SdrSet3 | SdrLeftmost;
+  static constexpr std::uint32_t SdrActive = 0x0FFF | SdrSet3 | SdrSet2 | SdrSet1 | SdrSet0;
+  static constexpr std::uint32_t SdrAllCnt = SdrCnt0 | SdrCnt1 | SdrCnt2 | SdrCnt3;
+  // One cycle of the line; true if the SDR interrupt flag is set now.
+  bool sdr_cycle();
+  [[nodiscard]] bool sdr_active() const {
+    const auto cnt = sdr_delay_ & SdrAllCnt;
+    return (sdr_delay_ & SdrActive) != 0 || (cnt != 0 && cnt != SdrAllCnt);
+  }
+  void sdr_irq(std::uint64_t& delay);
+  void sdr_direction_change(std::uint8_t cra);
   void tod_increment();
   void tod_check_alarm();
 
@@ -119,7 +138,11 @@ private:
   std::uint8_t pb67_timer_mode_ = 0, pb67_timer_out_ = 0, pb67_toggle_ = 0;
   std::uint8_t pra_ = 0, prb_ = 0, ddra_ = 0, ddrb_ = 0;
   std::uint8_t ext_a_ = 0xFF, ext_b_ = 0xFF;
-  std::uint8_t sdr_ = 0, ser_counter_ = 0;
+  std::uint8_t sdr_ = 0;
+  std::uint32_t sdr_delay_ = SdrAllCnt;
+  std::uint16_t shifter_ = 0;
+  std::uint8_t sr_bits_ = 0;
+  bool sdr_valid_ = false, sdr_force_finish_ = false, cnt_out_ = true;
   bool int_ = true;  // the INT pin's level: low (false) requests an interrupt
   bool pc_pulse_ = false;
 

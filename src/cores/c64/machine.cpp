@@ -413,8 +413,14 @@ void Machine::execute_frame() {
     }
     vic_.tick();
     cpu_.set_rdy(vic_.ba_low());
-    cpu_.set_irq(vic_.irq() || cia1_.irq());
-    cpu_.set_nmi(cia2_.irq() || restore_);
+    // The interrupt lines reach the CPU a cycle late: the VIC-II's and the CIAs' timings (VirtualC64's) are for a
+    // CPU that polls the lines as they stood the cycle before (its level and edge detectors), and this 6502
+    // polls them as they stand (VICE's interrupt tests: 4 -> 19 of 39, its CIA tests 119 -> 153 of 188).
+    const bool irq = vic_.irq() || cia1_.irq(), nmi = cia2_.irq() || restore_;
+    cpu_.set_irq(irq_line_);
+    cpu_.set_nmi(nmi_line_);
+    irq_line_ = irq;
+    nmi_line_ = nmi;
     cpu_.tick();
     if (vic_.take_frame_done()) {
       break;
@@ -449,6 +455,8 @@ void Machine::sync_state(emu::StateArchive& ar) {
     deck.sync_state(ar);
     ar.sync("drive_acc", drive_acc_);
     ar.sync_array("debug", std::span(debug_));
+    ar.sync("irq_line", irq_line_);
+    ar.sync("nmi_line", nmi_line_);
     if (drive_) {
       drive_->sync_state(ar);
     }
