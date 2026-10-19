@@ -98,6 +98,7 @@ void Machine::power_on() {
     drive_->power_on();
   }
   drive_acc_ = 0;
+  iec_port_ = 0x3F;
   cpu_data_ = 0;
   update_banking();
   update_vic_bank(false);
@@ -452,8 +453,13 @@ void Machine::tape_edge() {
 // ---- the serial bus ----
 
 // The machine's pulls on the bus to the drive, the drive's cycles due, then the lines back into CIA2.
+//
+// The drive sees CIA2's port as it stood the cycle before: a write reaches the bus a cycle late. Fast loaders that
+// time their reads from a handshake depend on it: without it, Where in the USA is Carmen Sandiego's 2-bit loader
+// took the drive's second bit pair for its first (VICE loads it, and so does this).
 void Machine::serial_bus() {
-  const std::uint8_t pa = cia2_.port_a_driven();
+  const std::uint8_t pa = iec_port_;
+  iec_port_ = cia2_.port_a_driven();
   const bool atn = (pa & 0x08) != 0, clk = (pa & 0x10) != 0, data = (pa & 0x20) != 0;
   bool clk_line = clk, data_line = data;
   if (drive_) {
@@ -593,7 +599,7 @@ void Machine::execute_frame() {
 }
 
 void Machine::sync_state(emu::StateArchive& ar) {
-  ar.section("C64Machine", 2, [&] {
+  ar.section("C64Machine", 3, [&] {
     ar.sync_vector("ram", ram_);
     ar.sync_array("color_ram", std::span(color_ram_));
     ar.sync("cpu_data", cpu_data_);
@@ -633,6 +639,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     }
     ar.sync("irq_line", irq_line_);
     ar.sync("nmi_line", nmi_line_);
+    ar.sync("iec_port", iec_port_);
     if (drive1581_) {
       drive1581_->sync_state(ar);
     }

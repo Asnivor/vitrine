@@ -179,6 +179,8 @@ private:
   std::unique_ptr<devices::Sid> sid_;
   std::unique_ptr<devices::Cbm1541> drive_;
   std::uint64_t drive_acc_ = 0;  // 1 MHz against the machine's clock
+  // CIA2's port A as the serial bus sees it: a write reaches the pins (and the drive) a cycle after it
+  std::uint8_t iec_port_ = 0x3F;
   std::unique_ptr<devices::Cbm1571> drive1571_;  // (the 1571, clocked at 2 MHz the same way)
   std::unique_ptr<devices::Cbm1581> drive1581_;  // (the 1581, at 2 MHz on the same accumulator's terms)
   std::array<std::uint8_t, 2> debug_{};
