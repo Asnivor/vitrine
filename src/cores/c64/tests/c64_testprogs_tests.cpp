@@ -73,11 +73,14 @@ std::vector<Test> read_list(const std::filesystem::path& file, const std::vector
     t.dir = f[0].substr(3);
     t.prg = f[1];
     t.cycles = std::stoull(f[3]);
-    bool ntsc = false, cia_new = false, skip = false;
+    bool ntsc = false, ntsc_old = false, vic_new = false, cia_new = false, skip = false;
     for (std::size_t i = 4; i < f.size(); ++i) {
       const auto& o = f[i];
       if (o == "vicii-ntsc" || o == "vicii-ntscold") {
         ntsc = true;
+        ntsc_old = o == "vicii-ntscold";
+      } else if (o == "vicii-new") {
+        vic_new = true;
       } else if (o == "cia-new") {
         cia_new = true;
       } else if (o == "expect:error") {
@@ -92,7 +95,11 @@ std::vector<Test> read_list(const std::filesystem::path& file, const std::vector
     if (skip) {
       continue;
     }
-    t.model = ntsc ? (cia_new ? "C64cNtsc" : "C64Ntsc") : (cia_new ? "C64cPal" : "C64Pal");
+    // the VIC-II asked for: the early NTSC chip (6567R56A), a new one (the C64C's 8562/8565), else the
+    // breadbin's; a new CIA with it, or alone, makes it a C64C
+    t.model = ntsc_old ? "C64NtscEarly"
+              : ntsc   ? (cia_new || vic_new ? "C64cNtsc" : "C64Ntsc")
+                       : (cia_new || vic_new ? "C64cPal" : "C64Pal");
     out.push_back(t);
   }
   return out;

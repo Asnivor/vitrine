@@ -328,6 +328,9 @@ void Machine::io_write(std::uint16_t a, std::uint8_t v) {
       return;
     case 0xC:
       cia1_.write(a & 0x0F, v);
+      if ((a & 0x0F) <= 3) {
+        update_cia1_inputs();  // (the ports' lines, and with them the light pen's)
+      }
       return;
     case 0xD: {
       const int reg = a & 0x0F;
@@ -399,6 +402,8 @@ void Machine::update_cia1_inputs() {
   pb_in &= static_cast<std::uint8_t>(~(joystick_[0] & 0x1F));
   cia1_.set_port_a_input(pa_in);
   cia1_.set_port_b_input(pb_in);
+  // the VIC-II's LP pin is PB4's line: low while the CIA drives it low, or a key or joystick 1's fire pulls it
+  vic_.set_lp((pb_driven & pb_in & 0x10) != 0);
 }
 
 // ---- the datasette ----
@@ -535,6 +540,7 @@ void Machine::clock_sid(std::uint64_t to) {
 void Machine::execute_frame() {
   input_read = false;
   sid_samples_ = 0;
+  update_cia1_inputs();  // the frame's joysticks and keys on the lines (the light pen's too)
   const std::uint64_t start = cycles_;
   const std::uint32_t hz = cpu_hz();
   const auto mains = static_cast<std::uint32_t>(mains_hz());
