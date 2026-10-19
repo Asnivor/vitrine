@@ -501,8 +501,16 @@ cores::ay::Song to_song(const RippedTune& tune, std::string name) {
   }
   init.push_back(0xC9);
   s.blocks.push_back({kInitAddress, std::move(init)});
-  // The memory as blocks, leaving out long runs of zeros (the player's memory starts zeroed).
-  const auto& m = tune.memory;
+  // The memory as blocks, leaving out long runs of zeros (the player's memory starts zeroed) and the pages the
+  // tune never read in its .ay (once that's known).
+  auto m = tune.memory;
+  if (tune.pages_read.size() == 256) {
+    for (std::size_t i = 0; i < m.size(); ++i) {
+      if (!tune.pages_read[(0x4000 + i) >> 8]) {
+        m[i] = 0;
+      }
+    }
+  }
   std::size_t i = 0;
   while (i < m.size()) {
     while (i < m.size() && m[i] == 0) {
@@ -595,7 +603,7 @@ namespace {
 
 // How well each routine on the path plays the tune back from its memory and registers: the best.
 std::pair<double, std::uint16_t> best_play(const RippedTune& tune);
-std::uint32_t measure_length(const RippedTune& tune);
+std::uint32_t measure_length(RippedTune& tune);
 
 } // namespace
 
@@ -671,6 +679,10 @@ void verify(RippedTune& tune) {
   tune.match = std::max(match, 0.0);
   tune.verified = true;
   tune.length_frames = measure_length(tune);
+  // the memory trimmed to the pages it read must play back as well, or it keeps all of it
+  if (!tune.pages_read.empty() && best_play(tune).first < tune.match) {
+    tune.pages_read.clear();
+  }
 }
 
 std::uint32_t loop_length(const std::vector<std::uint64_t>& h, std::size_t min_period, std::size_t* period) {
@@ -714,7 +726,7 @@ namespace {
 
 // Plays the tune's .ay for up to 12 minutes, a hash of its AY registers a frame, and looks for its
 // loop every 30 s of music (so a short tune stops early).
-std::uint32_t measure_length(const RippedTune& tune) {
+std::uint32_t measure_length(RippedTune& tune) {
   if (tune.beeper || tune.pages_memory) {
     return 0;
   }
@@ -730,6 +742,16 @@ std::uint32_t measure_length(const RippedTune& tune) {
   host::Session s(factory, sync, emu::SettingsValues(factory.settings_schema()));
   s.insert_media(0, *bytes, "length.ay");
   auto* ay = s.core().service<emu::MemoryDomains>()->find("AY registers");
+  auto* pages = s.core().service<emu::MemoryDomains>()->find("Pages read");
+  // the pages the tune has read, kept as the length is found (whatever ends the search)
+  const auto note_pages = [&] {
+    if (pages != nullptr) {
+      tune.pages_read.assign(256, false);
+      for (std::size_t p = 0; p < 256; ++p) {
+        tune.pages_read[p] = pages->peek(p) != 0;
+      }
+    }
+  };
   const auto idle = s.make_input();
   s.run_frame(idle);  // the stub's frame
   std::vector<std::uint64_t> frames;
@@ -744,10 +766,12 @@ std::uint32_t measure_length(const RippedTune& tune) {
     frames.push_back(hash);
     if (frames.size() % kStep == 0) {
       if (const auto length = loop_length(frames); length != 0) {
+        note_pages();
         return std::min<std::uint32_t>(length, 0xFFFF);  // (an .ay song's length is 16 bits)
       }
     }
   }
+  note_pages();
   return 0;
 }
 

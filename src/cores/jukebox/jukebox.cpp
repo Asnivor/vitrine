@@ -427,7 +427,10 @@ public:
 
   // ---- the bus ----
 
-  std::uint8_t read(std::uint16_t a) const { return ram_[a]; }
+  std::uint8_t read(std::uint16_t a) const {
+    pages_read_[a >> 8] = 1;
+    return ram_[a];
+  }
   void write(std::uint16_t a, std::uint8_t v) { ram_[a] = v; }
 
   void out(std::uint16_t port, std::uint8_t v) {
@@ -680,6 +683,7 @@ private:
     }
     const auto& s = f->songs[static_cast<std::size_t>(song_)];
     ay::prepare_memory(s, ram_);
+    pages_read_.fill(0);
     cpu_.ResetLine();  // out of the last song's HALT, its instruction abandoned
     for (const auto r : {Cpu::A, Cpu::B, Cpu::D, Cpu::H, Cpu::A_s, Cpu::B_s, Cpu::D_s, Cpu::H_s}) {
       cpu_.Regs[r] = s.hi_reg;
@@ -928,9 +932,10 @@ private:
 
     const auto* f = file();
     if (f == nullptr) {
-      text(20, 90, "NO MUSIC IN", label, 2);
-      text(20, 110, "OPEN AN .AY FILE, OR A GAME", dim);
+      text(20, 90, "NO MUSIC LOADED", label, 2);
+      text(20, 110, "OPEN A MUSIC FILE, OR A GAME", dim);
       text(20, 120, "TAPE OR DISK TO FIND ITS MUSIC", dim);
+      text(20, 140, "AY  SID  VGM  TRACKER MODULES", dim);
       return;
     }
     const auto& song = f->songs[static_cast<std::size_t>(song_)];
@@ -1076,9 +1081,10 @@ private:
       saa_domain_.rebind(saa_registers_);
       chips_domain_.rebind(chips_);
       sid_domain_.rebind(sid_registers_);
+      pages_read_domain_.rebind(pages_read_);
       bind_c64_ram();
       domain_ptrs_ = {&ram_domain_, &bus_domain_, &ay_domain_, &beeper_domain_, &saa_domain_, &chips_domain_, &sid_domain_,
-                      &c64_ram_domain_};
+                      &c64_ram_domain_, &pages_read_domain_};
     }
     return domain_ptrs_;
   }
@@ -1261,6 +1267,10 @@ private:
   std::array<std::uint8_t, 32> sid_registers_{};  // the SID's registers as last written, while a SID tune plays
   ByteSpanDomain sid_domain_{"SID registers", {}, false};
   ByteSpanDomain c64_ram_domain_{"C64 RAM", {}};  // a SID tune's C64 (empty without one)
+  // which 256-byte pages of the Z80's memory the song has read since it began (1: read), for the ripper's
+  // trimming of what a ripped tune keeps
+  mutable std::array<std::uint8_t, 256> pages_read_{};
+  ByteSpanDomain pages_read_domain_{"Pages read", {}, false};
   std::vector<MemoryDomain*> domain_ptrs_;
   std::vector<MediaSlot> media_slots_{{"ay", "Music", {"ay", "sid", "pt3", "pt2", "stc", "etc", "m", "sng", "cop", "vgm", "vgz"}}};
 };

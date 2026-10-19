@@ -99,6 +99,67 @@ public:
   std::vector<std::uint8_t> out;
 };
 
+// Songs that share most of their memory (a game's tunes, each ripped with the memory as it stood) share it in the
+// file: every block is cut at 256-byte pages, and each run of pages that the same songs hold alike becomes a block
+// of its own, placed once. Blocks keep their order (a later block overwrites an earlier one), and a song that
+// started at its first block's address still does.
+File share_pages(const File& in) {
+  if (in.songs.size() < 2) {
+    return in;
+  }
+  using Key = std::pair<std::uint16_t, std::vector<std::uint8_t>>;
+  struct Piece {
+    std::uint16_t address;
+    std::vector<std::uint8_t> data;
+    std::size_t block;  // the block it was cut from
+  };
+  const std::size_t songs = in.songs.size();
+  std::vector<std::vector<Piece>> pieces(songs);
+  std::map<Key, std::vector<bool>> owners;
+  for (std::size_t si = 0; si < songs; ++si) {
+    const auto& blocks = in.songs[si].blocks;
+    for (std::size_t bi = 0; bi < blocks.size(); ++bi) {
+      const auto& b = blocks[bi];
+      for (std::size_t at = 0; at < b.data.size() && b.address + at <= 0xFFFF;) {
+        const std::size_t address = b.address + at;
+        const std::size_t length = std::min(b.data.size() - at, 0x100 - (address & 0xFF));
+        Piece p{static_cast<std::uint16_t>(address),
+                {b.data.begin() + static_cast<std::ptrdiff_t>(at),
+                 b.data.begin() + static_cast<std::ptrdiff_t>(at + length)},
+                bi};
+        auto& o = owners[Key{p.address, p.data}];
+        o.resize(songs);
+        o[si] = true;
+        pieces[si].push_back(std::move(p));
+        at += length;
+      }
+    }
+  }
+  File out = in;
+  for (std::size_t si = 0; si < songs; ++si) {
+    auto& song = out.songs[si];
+    if (song.init == 0 && !song.blocks.empty()) {
+      song.init = song.blocks.front().address;
+    }
+    song.blocks.clear();
+    const std::vector<bool>* last_owners = nullptr;
+    std::size_t last_block = 0;
+    for (auto& p : pieces[si]) {
+      const auto* o = &owners.at(Key{p.address, p.data});
+      auto* last = song.blocks.empty() ? nullptr : &song.blocks.back();
+      if (last != nullptr && last_block == p.block && *last_owners == *o &&
+          last->address + last->data.size() == p.address) {
+        last->data.insert(last->data.end(), p.data.begin(), p.data.end());
+      } else {
+        song.blocks.push_back({p.address, std::move(p.data)});
+      }
+      last_owners = o;
+      last_block = p.block;
+    }
+  }
+  return out;
+}
+
 } // namespace
 
 std::optional<File> parse(std::span<const std::uint8_t> bytes, std::string* error) {
@@ -177,11 +238,12 @@ std::optional<File> parse(std::span<const std::uint8_t> bytes, std::string* erro
   return f;
 }
 
-std::optional<std::vector<std::uint8_t>> write(const File& file, std::string* error) {
-  if (file.songs.empty() || file.songs.size() > 256) {
+std::optional<std::vector<std::uint8_t>> write(const File& in, std::string* error) {
+  if (in.songs.empty() || in.songs.size() > 256) {
     fail(error, "an .ay file holds 1 to 256 songs");
     return std::nullopt;
   }
+  const File file = share_pages(in);
   Writer w;
   for (const char c : std::string_view("ZXAYEMUL")) {
     w.byte(static_cast<std::uint8_t>(c));

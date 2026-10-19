@@ -163,6 +163,35 @@ TEST_CASE("AY files: 48K of blocks lays out, and too much is refused", "[jukebox
   CHECK(error.find("32K") != std::string::npos);
 }
 
+TEST_CASE("AY files: songs that differ in a few places share the rest of their memory", "[jukebox][ayfile]") {
+  // four tunes of one game, each 40K of memory taken at another moment: alike but for a few bytes each, 160K
+  // in all, which only fits when the pages they hold alike are written once
+  ay::File f = two_songs();
+  f.songs.resize(4, f.songs[0]);
+  std::vector<std::uint8_t> base(40000);
+  for (std::size_t i = 0; i < base.size(); ++i) {
+    base[i] = static_cast<std::uint8_t>(i * 7 + (i >> 8));
+  }
+  for (std::size_t s = 0; s < 4; ++s) {
+    auto mem = base;
+    mem[100 + s * 9000] ^= 0xFF;   // a variable or two set differently
+    mem[39000 - s * 50] ^= 0x55;
+    f.songs[s].init = 0;          // (each still starts at its first block)
+    f.songs[s].blocks = {{0x4000, mem}};
+  }
+  const auto bytes = bytes_of(f);
+  const auto g = ay::parse(bytes);
+  REQUIRE(g.has_value());
+  CHECK(bytes.size() < 48000);
+  for (std::size_t s = 0; s < 4; ++s) {
+    INFO(s);
+    std::vector<std::uint8_t> want(0x10000), got(0x10000);
+    ay::prepare_memory(f.songs[s], want);
+    ay::prepare_memory(g->songs[s], got);
+    CHECK(want == got);
+  }
+}
+
 TEST_CASE("AY files: the player's memory and start-up stub", "[jukebox][ayfile]") {
   std::vector<std::uint8_t> mem(0x10000, 0xAA);
   const auto f = two_songs();

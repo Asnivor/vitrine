@@ -63,6 +63,9 @@ struct RippedTune {
   // found by playing it until its AY registers repeat; 0 if it didn't within the time tried (and for
   // beeper tunes). A tune that falls silent ends there.
   std::uint32_t length_frames = 0;
+  // after verify(): the 256-byte pages of &4000-&FFFF its .ay version read while it played that long (a whole
+  // time round, or 12 minutes): only those go into the .ay, so a game's tunes fit one file. Empty: all of them.
+  std::vector<bool> pages_read;
 };
 
 // The frame at which a register log (a hash a frame) has played its intro and one time round its

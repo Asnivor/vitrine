@@ -506,6 +506,22 @@ Sound effects also write the AY from the interrupt. Three things separate them f
 
 A track is only offered after N seconds of continuous periodic activity.
 
+### 5.6 Fitting a game's tunes in one `.ay` (2026-10-19)
+
+An `.ay` file's pointers are signed 16-bit offsets, so its blocks must lie within about 32K either side of the
+tables that point at them: roughly 64K in all. Each ripped tune is its machine's memory as it played, about 36K
+of it once runs of zeros are dropped. A game's or demo's tunes, caught at different moments, can need more than
+64K between them: the user's rip of The Deep (a demo) found four tunes, 80K of distinct memory, and couldn't be
+saved. Two things now make them fit:
+- **Shared pages** (`cores/jukebox/ay_file.cpp`, `share_pages`): when the file is written, every block is cut at
+  256-byte pages. Each run of pages that the same songs hold alike becomes one block, written once.
+- **Only the pages a tune reads** (`jukebox/rip/ay_ripper.cpp`): the jukebox notes which 256-byte pages its Z80
+  reads (the "Pages read" memory domain). `measure_length` plays the ripped tune through a whole loop, or for
+  12 minutes, so the tune's `.ay` keeps only those pages. The trimmed tune is checked against the game's
+  register log again, and it keeps all of its memory if it plays back any worse.
+
+The Deep's four tunes now save as one 30K `.ay`.
+
 ## 6. Licensing
 
 - **aylet** (GPL-2.0-or-later): the `.ay` loading rules and stub. Re-implemented after reading. If any

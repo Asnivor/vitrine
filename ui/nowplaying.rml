@@ -5,13 +5,13 @@
   <title>Jukebox</title>
   <link type="text/rcss" href="theme.rcss"/>
 </head>
-<!-- The jukebox window (frontend/now_playing), beside the AY player's own screen. -->
+<!-- The jukebox window (frontend/now_playing), beside the player's own screen. -->
 <body id="nowplaying" data-model="nowplaying">
   <div class="np-panel">
     <div class="tape-kicker">Jukebox</div>
     <div data-if="empty">
       <div class="np-title">Nothing playing</div>
-      <div class="np-line">Open an .ay file from Media, or find the music in a game's tape or disk.</div>
+      <div class="np-line">Open a music file from Media (AY, SID, VGM or a tracker module), or find the music in a game's tape or disk.</div>
     </div>
     <div data-if="!empty">
       <div class="np-title">{{ title }}</div>
