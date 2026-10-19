@@ -79,6 +79,11 @@ const SettingsSchema& sync_schema_instance() {
                "LOAD\"*\",8,1 and RUN. From the tape: the KERNAL loads it from tape at the tape's speed. Tapes (TAP) "
                "and disks always load as the machine loads them.",
                "Inject", {{"Inject", "Put in memory"}, {"Disk", "From a disk"}, {"Tape", "From the tape"}});
+    s.add_bool("autostart", "Start media when inserted",
+               "A disk or tape put in while BASIC waits at READY. starts itself: LOAD\"*\",8,1 for a disk, LOAD with PLAY "
+               "pressed for a tape, then RUN once it has loaded. The machine still loads it (every loader and copy "
+               "protection works); only the typing is done for you.",
+               true);
     s.add_bool("debug_register", "Test bench register",
                "VICE's test bench register: a program's write to $D7FF is its result (shown in the Debug memory "
                "domain) instead of reaching the SID. For running test programs; off on a real C64.",
@@ -290,6 +295,7 @@ public:
       }
     }
     program_load_ = sync.get_string("program_load");
+    autostart_ = sync.get_bool("autostart");
     machine_ = std::make_unique<c64::Machine>(std::move(config));
     palette_ = devices::vic2_rgb_palette(c64::vic_revision(machine_->config().model));
     window_ = visible_window(c64::vic_revision(machine_->config().model));
@@ -321,7 +327,7 @@ public:
     poll_input(input);
     auto& m = *machine_;
     m.execute_frame();
-    if (autoload_.phase != 0) {
+    if (autoload_.phase != 0 || !autoload_.keys.empty()) {
       service_autoload();
     }
     if (auto* d = m.drive()) {
@@ -457,6 +463,7 @@ public:
             ar.sync_vector("data", f.data);
           }
           ar.sync_vector("disk", autoload_.disk);
+          ar.sync_vector("keys", autoload_.keys);
         });
       }
       // the media are not in the state; which were queued and which was in is
@@ -731,6 +738,10 @@ private:
       const auto index = disks_.add(std::move(name), fnv1a64(std::as_bytes(std::span(image))), std::move(disk));
       if (!disks_.current()) {
         select(slot, index);
+        if (autostart_ && autoload_.phase == 0) {
+          autoload_ = {};
+          autoload_.phase = kAutoTypeLoad;
+        }
       }
       return index;
     }
@@ -752,9 +763,14 @@ private:
         autoload_.phase = kAutoInject;
       }
     }
+    const bool started = autoload_.phase != 0;
     const auto index = tapes_.add(std::move(name), hash, std::move(blocks));
     if (!tapes_.current()) {
       select(slot, index);
+      if (autostart_ && !started) {
+        autoload_ = {};
+        autoload_.phase = kAutoTypeTapeLoad;
+      }
     }
     return index;
   }
@@ -967,11 +983,13 @@ private:
   static constexpr int kAutoInject = 1;    // put the first file in memory once BASIC is ready
   static constexpr int kAutoTypeLoad = 2;  // type LOAD"*",8,1 once BASIC is ready (the program's disk is in drive 8)
   static constexpr int kAutoTypeRun = 3;   // type RUN once the LOAD has finished
+  static constexpr int kAutoTypeTapeLoad = 4;  // type LOAD"",1 and press PLAY once BASIC is ready
   struct AutoLoad {
     int phase = 0;
     int row = 0;  // the screen row the LOAD was typed on
     std::vector<c64::ProgramFile> files;
     std::vector<std::uint8_t> disk;  // the D64 made for them (the "From a disk" setting)
+    std::vector<std::uint8_t> keys;  // typed keys still to go into the keyboard buffer
   };
 
   // The program files' disk, in drive 8 (it isn't in the slot's queue: the core made it).
@@ -993,21 +1011,29 @@ private:
     return std::equal(std::begin(kReady), std::end(kReady), ram.begin() + static_cast<std::ptrdiff_t>(at));
   }
 
-  // Keys into the KERNAL's keyboard buffer (ten at most), as if typed.
-  void type_keys(std::initializer_list<std::uint8_t> keys) {
+  // Keys to type, as if typed: they go into the KERNAL's keyboard buffer ten at a time, as the editor empties it
+  // (both ROM sets' BASIC take the commands in full; the Open ROMs' don't take keyword abbreviations).
+  void type_keys(std::string_view keys) {
+    autoload_.keys.insert(autoload_.keys.end(), keys.begin(), keys.end());
+    feed_keys();
+  }
+  void feed_keys() {
     auto& ram = machine_->ram();
-    std::size_t n = 0;
-    for (const auto k : keys) {
-      if (n == 10) {
-        break;
-      }
-      ram[0x0277 + n++] = k;
+    if (autoload_.keys.empty() || ram[0xC6] != 0) {
+      return;
     }
+    const std::size_t n = std::min<std::size_t>(10, autoload_.keys.size());
+    std::copy_n(autoload_.keys.begin(), n, ram.begin() + 0x0277);
     ram[0xC6] = static_cast<std::uint8_t>(n);
+    autoload_.keys.erase(autoload_.keys.begin(), autoload_.keys.begin() + static_cast<std::ptrdiff_t>(n));
   }
 
   void service_autoload() {
-    if (!basic_ready() || autoload_.files.empty()) {
+    if (!autoload_.keys.empty()) {
+      feed_keys();
+      return;
+    }
+    if (!basic_ready() || (autoload_.phase == kAutoInject && autoload_.files.empty())) {
       return;
     }
     auto& ram = machine_->ram();
@@ -1024,15 +1050,22 @@ private:
           ram[static_cast<std::size_t>(ptr)] = static_cast<std::uint8_t>(end);
           ram[static_cast<std::size_t>(ptr + 1)] = static_cast<std::uint8_t>(end >> 8);
         }
-        type_keys({'R', 'U', 'N', 13});
+        type_keys("RUN\r");
       }
-      autoload_ = {};
+      autoload_.phase = 0;
+      autoload_.files.clear();
+    } else if (autoload_.phase == kAutoTypeTapeLoad) {
+      // LOAD"",1: the tape by number (a bare LOAD is the Open ROMs' disk)
+      autoload_.row = ram[0xD6];
+      type_keys("LOAD\"\",1\r");
+      machine_->tape_press_play();
+      autoload_.phase = kAutoTypeRun;
     } else if (autoload_.phase == kAutoTypeLoad) {
       autoload_.row = ram[0xD6];
-      type_keys({'L', 0xCF, '"', '*', '"', ',', '8', ',', '1', 13});  // LOAD"*",8,1, abbreviated (L, shifted O)
+      type_keys("LOAD\"*\",8,1\r");
       autoload_.phase = kAutoTypeRun;
     } else if (autoload_.phase == kAutoTypeRun && ram[0xD6] > autoload_.row + 1) {
-      type_keys({'R', 'U', 'N', 13});
+      type_keys("RUN\r");
       autoload_.phase = 0;
       autoload_.files.clear();  // (the disk stays in the drive, and in the state)
     }
@@ -1232,6 +1265,7 @@ private:
   };
   emu::MediaQueue<DiskImage> disks_;
   std::string program_load_ = "Inject";
+  bool autostart_ = true;
   AutoLoad autoload_;
   std::optional<std::size_t> in_drive_;
   std::uint64_t steps_total_ = 0, bumps_total_ = 0;

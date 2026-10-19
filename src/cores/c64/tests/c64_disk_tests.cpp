@@ -40,6 +40,7 @@ std::unique_ptr<host::Session> boot(const std::string& model, const std::string&
   sync.set("model", model);
   sync.set("rom_set", roms);
   sync.set("drive", "1541");
+  sync.set("autostart", false);  // (the tests type their own LOADs)
   emu::SettingsValues settings(f->settings_schema());
   settings.set("signal", "Clean");
   return std::make_unique<host::Session>(*f, sync, settings, o);
@@ -300,6 +301,7 @@ std::unique_ptr<host::Session> boot1581(const std::string& model) {
   sync.set("model", model);
   sync.set("rom_set", std::string("Commodore"));
   sync.set("drive", std::string("1581"));
+  sync.set("autostart", false);  // (the tests type their own LOADs)
   emu::SettingsValues settings(f->settings_schema());
   settings.set("signal", std::string("Clean"));
   return std::make_unique<host::Session>(*f, sync, settings, o);
@@ -338,4 +340,29 @@ TEST_CASE("1581: a program LOADs from a D81 and the directory lists (local ROMs)
   run(*s, 20);
   INFO(screen(*s));
   CHECK(screen(*s).find("DISK OK") != std::string::npos);
+}
+
+TEST_CASE("1541: a disk put in at READY. starts itself (Start media when inserted)", "[c64][disk]") {
+  if (!have_drive_rom()) {
+    SKIP("the 1541's and the C64's ROMs are local only");
+  }
+  const auto* f = cores::find_core("c64");
+  static host::FirmwareManager fw(local_firmware(), std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("model", std::string("C64Pal"));
+  sync.set("rom_set", std::string("Commodore"));
+  sync.set("drive", std::string("1541"));
+  emu::SettingsValues settings(f->settings_schema());
+  settings.set("signal", std::string("Clean"));
+  host::Session s(*f, sync, settings, o);
+  run(s, 200);
+  s.insert_media(1, make_d64(), "test.d64");
+  for (int frames = 0; frames < 4000 && screen(s).find("DISK OK") == std::string::npos; frames += 25) {
+    run(s, 25);
+  }
+  INFO(screen(s));
+  CHECK(screen(s).find("SEARCHING FOR *") != std::string::npos);
+  CHECK(screen(s).find("DISK OK") != std::string::npos);
 }

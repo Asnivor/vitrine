@@ -27,7 +27,8 @@ std::filesystem::path local_firmware() {
 }
 
 std::unique_ptr<host::Session> boot(const std::string& model, const std::string& roms,
-                                    const std::string& program_load = "Tape", const std::string& drive = "Auto") {
+                                    const std::string& program_load = "Tape", const std::string& drive = "Auto",
+                                    bool autostart = false) {
   const auto* f = cores::find_core("c64");
   REQUIRE(f != nullptr);
   static host::FirmwareManager fw(local_firmware(), std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
@@ -38,6 +39,7 @@ std::unique_ptr<host::Session> boot(const std::string& model, const std::string&
   sync.set("rom_set", roms);
   sync.set("program_load", program_load);
   sync.set("drive", drive);
+  sync.set("autostart", autostart);  // (off: most tests type their own LOADs)
   emu::SettingsValues settings(f->settings_schema());
   settings.set("signal", "Clean");  // (no monitor to draw: quicker)
   return std::make_unique<host::Session>(*f, sync, settings, o);
@@ -155,6 +157,51 @@ TEST_CASE("C64 tape: a PRG LOADs through Commodore's KERNAL", "[c64][tape]") {
     INFO(model);
     auto s = boot(model, "Commodore");
     load_and_run(*s, program(), "test.prg");
+  }
+}
+
+namespace {
+
+// The program's tape as a TAP (version 1), as the KERNAL saves it.
+std::vector<std::uint8_t> program_tap() {
+  const auto prg = program();
+  const auto pulses = devices::cbm_tape::encode_file("TEST", devices::cbm_tape::FileType::Relocatable, 0x0801,
+                                                     std::span(prg).subspan(2), 985'248 / 2);
+  std::vector<std::uint8_t> body;
+  for (const auto c : pulses) {
+    if (c / 8 >= 1 && c / 8 <= 255 && c % 8 == 0) {
+      body.push_back(static_cast<std::uint8_t>(c / 8));
+    } else {
+      body.insert(body.end(), {0, static_cast<std::uint8_t>(c), static_cast<std::uint8_t>(c >> 8), static_cast<std::uint8_t>(c >> 16)});
+    }
+  }
+  std::vector<std::uint8_t> tap(20, 0);
+  std::memcpy(tap.data(), "C64-TAPE-RAW", 12);
+  tap[12] = 1;
+  const auto n = static_cast<std::uint32_t>(body.size());
+  for (int i = 0; i < 4; ++i) {
+    tap[static_cast<std::size_t>(16 + i)] = static_cast<std::uint8_t>(n >> (8 * i));
+  }
+  tap.insert(tap.end(), body.begin(), body.end());
+  return tap;
+}
+
+} // namespace
+
+TEST_CASE("C64 tape: a tape put in at READY. starts itself (Start media when inserted)", "[c64][tape]") {
+  for (const char* roms : {"OpenRoms", "Commodore"}) {
+    if (std::string(roms) == "Commodore" && !std::filesystem::exists(local_firmware())) {
+      continue;
+    }
+    INFO(roms);
+    auto s = boot("C64Pal", roms, "Tape", "None", true);
+    run(*s, 150);
+    s->insert_media(0, program_tap(), "test.tap");
+    for (int frames = 0; frames < 5000 && screen(*s).find("TAPE OK") == std::string::npos; frames += 25) {
+      run(*s, 25);
+    }
+    INFO(screen(*s));
+    CHECK(screen(*s).find("TAPE OK") != std::string::npos);
   }
 }
 
