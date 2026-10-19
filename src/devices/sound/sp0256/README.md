@@ -7,7 +7,7 @@ Microchip's and is not shipped.
 
 ## Where it comes from
 
-- **Ported from CPCHawk's `Sp0256.cs`**, the user's own work in AIHawk, written from the SP0256
+- **Ported from CPCHawk's `Sp0256.cs`**, the author's own work, written from the SP0256
   application manual and MAME's `sp0256.cpp`.
 - **The microsequencer's data-format tables** (`kDataFormat`, `kDataFormatIndex`) are MAME's, as they
   stand: `src/devices/sound/sp0256.cpp`, BSD-3-Clause, copyright-holders Joseph Zbiciak and Tim Lindner

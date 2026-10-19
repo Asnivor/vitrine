@@ -8,7 +8,7 @@ phase-locked loop, its triggered vertical oscillator, a light gun's sensor, and 
 
 ## Where it comes from
 
-- **Ported from CPCHawk's `Screen.cs` (CRTScreen)**, the user's own work in AIHawk, so it carries
+- **Ported from CPCHawk's `Screen.cs` (CRTScreen)**, the author's own work, so it carries
   Vitrine's plain GPL header. The CTM644's constants come from its service manual (the LA7800 sync IC)
   and were fitted to Shaker's photographs of real hardware.
 - **Facts from** "The Amstrad CPC CRTC Compendium" v1.11 (ACCC n.n; no text reproduced).

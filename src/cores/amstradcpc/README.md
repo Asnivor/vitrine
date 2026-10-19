@@ -5,7 +5,7 @@ models, settings, media, firmware, tests and open items.
 
 ## Where it comes from
 
-Ported from CPCHawk (AIHawk's `src/BizHawk.Emulation.Cores/Computers/AmstradCPC`), which is all the
+Ported from CPCHawk (BizHawk's `src/BizHawk.Emulation.Cores/Computers/AmstradCPC`), which is all the
 user's own work: every file here carries Vitrine's plain GPL header, with no BizHawk notice. The shared
 chips it uses went into `src/devices/` (the 6845, the CRT monitor, the 8255, the PAL16L8, the SP0256 and
 the CP/M volume); what is the CPC's own is here:
