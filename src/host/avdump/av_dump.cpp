@@ -159,13 +159,15 @@ public:
     audio_tmp_ = path_;
     audio_tmp_ += ".audio.wav";
     wav_.open(audio_tmp_, format.sample_rate);
+    // An odd width or height (the C64's 385 x 541) gets a black column or row: 4:2:0 encoders need even sizes,
+    // and padding keeps every pixel as it was (no scaling).
     // Non-square pixels: tell the encoder the display aspect via the sample aspect ratio.
     const auto sar_num = static_cast<long long>(format.virtual_width) * format.height;
     const auto sar_den = static_cast<long long>(format.virtual_height) * format.width;
     const std::string command =
         quote(ffmpeg_) + " -hide_banner -loglevel error -y -f rawvideo -pix_fmt bgra -s " +
         std::to_string(format.width) + "x" + std::to_string(format.height) + " -framerate " +
-        std::to_string(format.fps.num) + "/" + std::to_string(format.fps.den) + " -i - -vf setsar=" +
+        std::to_string(format.fps.num) + "/" + std::to_string(format.fps.den) + " -i - -vf pad=ceil(iw/2)*2:ceil(ih/2)*2,setsar=" +
         std::to_string(sar_num) + "/" + std::to_string(sar_den) + " " + video_args_ + " " + quote(video_tmp_.string());
 #ifdef _WIN32
     pipe_ = VITRINE_POPEN(("\"" + command + "\"").c_str(), "wb");

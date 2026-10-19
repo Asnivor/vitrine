@@ -88,3 +88,24 @@ TEST_CASE("WAV writer produces a valid header", "[avdump]") {
   CHECK(u32(24) == 48000);
   CHECK(u32(40) == 10 * 960 * 4);
 }
+
+TEST_CASE("ffmpeg writer encodes an odd-sized frame (the C64's 385 x 541) with x264", "[avdump]") {
+  const auto ffmpeg = host::find_ffmpeg();
+  if (ffmpeg.empty()) {
+    SKIP("ffmpeg not found");
+  }
+  const auto path = std::filesystem::temp_directory_path() / "vitrine_av_dump_odd.mkv";
+  std::filesystem::remove(path);
+  {
+    host::AvDumper dumper(host::make_ffmpeg_writer(path, ffmpeg));
+    std::vector<std::uint32_t> pixels(5 * 3, 0xFF336699u);
+    std::vector<std::int16_t> audio(960 * 2, 0);
+    for (int i = 0; i < 10; ++i) {
+      dumper.add({pixels.data(), 5, 3, 5, 5, 3}, emu::AudioView{audio}, Rational{50, 1});
+    }
+    dumper.finish();
+  }
+  CHECK(std::filesystem::exists(path));
+  CHECK(std::filesystem::file_size(path) > 0);
+  std::filesystem::remove(path);
+}
