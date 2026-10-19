@@ -196,6 +196,12 @@ std::uint8_t Machine::read(std::uint16_t a) {
   if (vic_.owns_phi2()) {
     return cpu_data_;
   }
+  // A read in a cycle where BA is low is held: the CPU repeats it until BA is high, and only that last read counts.
+  // The ones before it read without effect, or a held LDA $DC0D clears the CIA's interrupt flags before the read that
+  // counts (Bubble Bobble's loader lost tape edges in a badline that way).
+  if (vic_.ba_low()) {
+    return peek(a);
+  }
   std::uint8_t v = 0;
   if (a < 2) {
     v = port_.read(a, cycles_);
