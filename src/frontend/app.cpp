@@ -205,6 +205,12 @@ const emu::SettingsSchema& devices_schema() {
                "runs as fast as this computer can take it, then back to normal speed. Every loader works (the "
                "machine still reads each pulse), and movies and recordings are the same either way.",
                "fast", {{"normal", "Normal speed"}, {"fast", "Fast"}});
+    s.add_enum("disk_speed", "Disk loading",
+               "Normal: the disk loads in real time, as on the machine. Fast: while a drive's motor turns, the "
+               "machine runs as fast as this computer can take it, then back to normal speed. Every loader works (the "
+               "drive is still emulated in full), and movies and recordings are the same either way. Some games keep "
+               "the motor running while they play, and race with it.",
+               "normal", {{"normal", "Normal speed"}, {"fast", "Fast"}});
     s.add_enum("datacorder", "Show datacorder",
                "A cassette in the corner whose reels turn as the tape plays, with the deck's counter.", "playing",
                {{"playing", "While the tape plays"}, {"loaded", "While a tape is in"}, {"off", "Off"}});
@@ -1701,7 +1707,7 @@ void App::open_core_settings(const std::string& tab) {
     }
   };
   add(tape, {"tape_speed", "datacorder", "tape_panel"});
-  add(disk, {"disk_art", "disk_panel"});
+  add(disk, {"disk_speed", "disk_art", "disk_panel"});
   add(core.service<emu::DriveLight>() != nullptr, {"drive_light"});
   add(keyboard, {"keyboard", "keyboard_position", "keyboard_zoom"});
   add(bay, {"box_art", "artwork"});
@@ -3712,7 +3718,17 @@ bool App::tape_racing() const {
     return true;
   }
   const auto* deck = session_->core().service<emu::TapeDeckStatus>();
-  return deck != nullptr && deck->playing() && devices_settings_.get_string("tape_speed") == "fast";
+  if (deck != nullptr && deck->playing() && devices_settings_.get_string("tape_speed") == "fast") {
+    return true;
+  }
+  // a disk loading: any drive's motor turning (Devices > Disk loading)
+  if (devices_settings_.get_string("disk_speed") == "fast") {
+    if (const auto* activity = session_->core().service<emu::DriveActivity>()) {
+      const auto drives = activity->drives();
+      return std::any_of(drives.begin(), drives.end(), [](const emu::DriveActivity::Drive& d) { return d.motor && d.disk; });
+    }
+  }
+  return false;
 }
 
 // Once a loop: into or out of fast tape loading (the display stops waiting for vsync meanwhile).
