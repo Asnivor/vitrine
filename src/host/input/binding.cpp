@@ -19,35 +19,48 @@ std::string_view trim(std::string_view s) {
   return s;
 }
 
-std::vector<std::string_view> split(std::string_view s, char sep) {
-  std::vector<std::string_view> parts;
-  std::size_t start = 0;
-  while (start <= s.size()) {
-    const auto at = s.find(sep, start);
-    const auto end = at == std::string_view::npos ? s.size() : at;
-    parts.push_back(s.substr(start, end - start));
-    start = end + 1;
-  }
-  return parts;
-}
-
 } // namespace
 
+// Alternatives are separated by ',' and a chord's keys by '+'. A ',' standing alone where a key's name is expected
+// (at the start, or after ',', '+' or a space, and followed by the end, a space, ',' or '+') is the comma key itself,
+// as SDL names it: "," and "Left Shift+," and "A, ," all parse, and "A,,B" is still A or B. (A literal "+" key would
+// be ambiguous; SDL names it "=" / "Keypad +", so it never arises.)
 Binding Binding::parse(std::string_view text) {
   Binding b;
-  for (const auto alternative : split(text, ',')) {
-    std::vector<std::string> chord;
-    // A literal "+" key would be ambiguous; SDL names it "=" / "Keypad +", so this never arises.
-    for (const auto part : split(alternative, '+')) {
-      const auto name = trim(part);
-      if (!name.empty()) {
-        chord.emplace_back(name);
-      }
+  std::vector<std::string> chord;
+  std::string name;
+  const auto end_name = [&] {
+    const auto t = trim(name);
+    if (!t.empty()) {
+      chord.emplace_back(t);
     }
+    name.clear();
+  };
+  const auto end_chord = [&] {
+    end_name();
     if (!chord.empty()) {
       b.alternatives_.push_back(std::move(chord));
     }
+    chord.clear();
+  };
+  for (std::size_t i = 0; i < text.size(); ++i) {
+    const char c = text[i];
+    const bool expecting_name = trim(name).empty();
+    const char next = i + 1 < text.size() ? text[i + 1] : '\0';
+    const bool alone = next == '\0' || next == ' ' || next == ',' || next == '+';
+    if (c == ',' && expecting_name && alone) {
+      name += c;  // the comma key
+    } else if (c == ',') {
+      end_chord();
+    } else if (c == '+') {
+      if (!expecting_name) {
+        end_name();
+      }
+    } else {
+      name += c;
+    }
   }
+  end_chord();
   return b;
 }
 

@@ -36,11 +36,23 @@ TEST_CASE("Binding parses alternatives and chords", "[host][input]") {
 
 TEST_CASE("Binding tolerates empty parts and round-trips", "[host][input]") {
   CHECK(Binding::parse("").empty());
-  CHECK(Binding::parse(" , ,+").empty());
+  CHECK(Binding::parse(" +").empty());
   const auto b = Binding::parse("A,,B");
   CHECK(b.to_string() == "A, B");
   CHECK(Binding::parse(b.to_string()) == b);
   CHECK(Binding::parse("Ctrl+Backspace").names() == std::vector<std::string>{"Ctrl", "Backspace"});
+}
+
+TEST_CASE("Binding to the comma key (SDL names it \",\")", "[host][input]") {
+  const auto comma = Binding::parse(",");
+  CHECK(comma.names() == std::vector<std::string>{","});
+  CHECK(comma.active(held({","})));
+  CHECK(Binding::parse(comma.to_string()) == comma);
+  const auto alt = Binding::parse("Pad1 A, ,");
+  CHECK(alt.names() == std::vector<std::string>{"Pad1 A", ","});
+  CHECK(Binding::parse(alt.to_string()) == alt);
+  CHECK(Binding::parse("Left Shift+,").names() == std::vector<std::string>{"Left Shift", ","});
+  CHECK(Binding::parse(",, .").names() == std::vector<std::string>{",", "."});
 }
 
 TEST_CASE("InputChain maps host input onto the core's controls", "[host][input]") {
