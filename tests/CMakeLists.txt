@@ -53,6 +53,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_tape_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_cart_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_testprogs_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_asic_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_ppi_tests.cpp

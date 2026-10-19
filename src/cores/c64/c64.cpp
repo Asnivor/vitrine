@@ -276,6 +276,8 @@ public:
       drive_slot_ = media_slots_.size();
       media_slots_.push_back({"drive8", "Drive 8", {"d64", "g64"}});
     }
+    cart_slot_ = media_slots_.size();
+    media_slots_.push_back({"cartridge", "Cartridge", {"crt", "bin", "rom"}});
     put_settings(params.settings);
   }
 
@@ -405,6 +407,10 @@ public:
         tapes_.sync_state(ar, "c64/tape");
         if (ar.is_reading() && tapes_.current() != in_deck_) {
           load_tape();
+        }
+        carts_.sync_state(ar, "c64/cartridge");
+        if (ar.is_reading() && carts_.current() != in_port_) {
+          load_cartridge();
         }
         disks_.sync_state(ar, "c64/drive8");
         if (ar.is_reading() && disks_.current() != in_drive_) {
@@ -546,6 +552,15 @@ private:
   [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
 
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
+    if (slot == cart_slot_) {
+      (void)c64::Cartridge::from_image(image);  // (throws for an image that isn't one)
+      const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+      const auto index = carts_.add(std::move(name), hash, std::make_shared<std::vector<std::uint8_t>>(std::move(image)));
+      if (!carts_.current()) {
+        select(slot, index);
+      }
+      return index;
+    }
     if (slot == drive_slot_) {
       std::shared_ptr<devices::GcrDisk> disk;
       try {
@@ -575,6 +590,11 @@ private:
     return index;
   }
   void select(std::size_t slot, std::optional<std::size_t> index) override {
+    if (slot == cart_slot_) {
+      carts_.set_current(index);
+      load_cartridge();
+      return;
+    }
     if (slot == drive_slot_) {
       disks_.set_current(index);
       load_drive();
@@ -586,6 +606,14 @@ private:
     }
   }
   void remove(std::size_t slot, std::size_t index) override {
+    if (slot == cart_slot_) {
+      if (carts_.current() == index) {
+        select(slot, std::nullopt);
+      }
+      carts_.remove(index);
+      in_port_ = carts_.current();
+      return;
+    }
     if (slot == drive_slot_) {
       if (disks_.current() == index) {
         select(slot, std::nullopt);
@@ -604,10 +632,16 @@ private:
     in_deck_ = tapes_.current();
   }
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
-    return slot == tape_slot_ ? tapes_.names() : slot == drive_slot_ ? disks_.names() : std::vector<std::string>{};
+    return slot == tape_slot_    ? tapes_.names()
+           : slot == drive_slot_ ? disks_.names()
+           : slot == cart_slot_  ? carts_.names()
+                                 : std::vector<std::string>{};
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
-    return slot == tape_slot_ ? tapes_.current() : slot == drive_slot_ ? disks_.current() : std::nullopt;
+    return slot == tape_slot_    ? tapes_.current()
+           : slot == drive_slot_ ? disks_.current()
+           : slot == cart_slot_  ? carts_.current()
+                                 : std::nullopt;
   }
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
     const auto* e = slot == drive_slot_ ? disks_.current_entry() : nullptr;
@@ -620,6 +654,15 @@ private:
     }
     e->value->write_protected = on;
     return true;
+  }
+  // A cartridge goes in or out with the power off: the machine powers on.
+  void load_cartridge() {
+    in_port_ = carts_.current();
+    if (const auto* e = carts_.current_entry()) {
+      machine_->insert_cartridge(c64::Cartridge::from_image(*e->value));
+    } else if (machine_->cartridge()) {
+      machine_->eject_cartridge();
+    }
   }
   void load_drive() {
     in_drive_ = disks_.current();
@@ -876,7 +919,11 @@ private:
   std::size_t drive_slot_ = ~std::size_t{0};
   emu::MediaQueue<std::shared_ptr<devices::GcrDisk>> disks_;
   std::optional<std::size_t> in_drive_;
-  std::uint64_t steps_total_ = 0, bumps_total_ = 0;  // the drive's head moves, for its sounds
+  std::uint64_t steps_total_ = 0, bumps_total_ = 0;
+  // the expansion port's slot
+  std::size_t cart_slot_ = ~std::size_t{0};
+  emu::MediaQueue<std::shared_ptr<std::vector<std::uint8_t>>> carts_;
+  std::optional<std::size_t> in_port_;  // the drive's head moves, for its sounds
   std::unique_ptr<ByteSpanDomain> ram_domain_, debug_domain_;
   std::vector<MemoryDomain*> domains_;
 };

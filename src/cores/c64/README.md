@@ -17,6 +17,8 @@ The C64 and C64C, NTSC and PAL. The design, decisions and status are in [docs/c6
   CPU access while the VIC has the bus.
 - `keyboard.h`: the keys, with BizHawk's C64Hawk control names (verbatim, in its order) and their matrix
   positions.
+- `cartridge.*`: the expansion port's cartridge: CRT files, the types' banking at I/O 1 and 2, the EXROM and GAME
+  lines for the PLA (from VICE's CRT documentation and the cartridges' own; Vitrine's own code).
 - `tape_media.*`: what the tape slot plays: a TAP's pulses, or a PRG, P00 or T64 saved as the KERNAL saves it.
 - `c64.*`: the core.
   - Sync settings: the model, the ROM set (Commodore's, or MEGA65's Open ROMs, which ship in
@@ -24,6 +26,8 @@ The C64 and C64C, NTSC and PAL. The design, decisions and status are in [docs/c6
   - Settings: the monitor or TV, the signal, the green screen, the 1702's hold controls.
   - The controller (with the datasette's keys); the picture through the monitor's decoder and timebases; the
     SID's sound; the tape slot and the tape panel.
+- `tests/c64_cart_tests.cpp`: built cartridges: autostart, Ocean banking, Ultimax, a state.
+- `tests/c64_testprogs_tests.cpp`: VICE's test programs (hidden: `[.testprogs]`, `[.c64-record]`).
 - `tests/c64_tape_tests.cpp`: a PRG and a TAP LOAD through the KERNAL (the Open ROMs' and Commodore's) and RUN.
 - `tests/c64_boot_tests.cpp`:
   - every model boots to READY. on the Open ROMs;

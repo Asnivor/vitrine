@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "cores/c64/cartridge.h"
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/cpu/m6502/m6510_port.h"
 #include "devices/io/cia6526/cia6526.h"
@@ -15,6 +16,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -111,6 +113,12 @@ public:
   [[nodiscard]] devices::Cbm1541* drive() { return drive_.get(); }
   [[nodiscard]] const devices::Cbm1541* drive() const { return drive_.get(); }
 
+  // ---- the expansion port ----
+  // A cartridge goes in (or out) with the power off: the machine powers on with it.
+  void insert_cartridge(Cartridge cart);
+  void eject_cartridge();
+  [[nodiscard]] const std::optional<Cartridge>& cartridge() const { return cart_; }
+
   // ---- the test bench register ($D7FF, when configured): [0] 1 once written, [1] the value ----
   [[nodiscard]] std::span<std::uint8_t> debug_register() { return debug_; }
 
@@ -124,8 +132,9 @@ public:
 
 private:
   // What the CPU sees in each 4K page.
-  enum class Source : std::uint8_t { Ram, Basic, Kernal, CharRom, Io };
+  enum class Source : std::uint8_t { Ram, Basic, Kernal, CharRom, Io, RomL, RomH, Open };
   void update_banking();
+  void cartridge_changed();
   void update_cia1_inputs();
   void update_vic_bank(bool ddr);
   [[nodiscard]] std::uint8_t io_read(std::uint16_t address);
@@ -150,6 +159,7 @@ private:
   std::unique_ptr<devices::Cbm1541> drive_;
   std::uint64_t drive_acc_ = 0;  // 1 MHz against the machine's clock
   std::array<std::uint8_t, 2> debug_{};
+  std::optional<Cartridge> cart_;
   bool irq_line_ = false, nmi_line_ = false;  // the interrupt lines as they stood a cycle ago
   void serial_bus();
   std::uint64_t sid_cycles_ = 0;        // the cycles the SID has run

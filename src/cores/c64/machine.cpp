@@ -73,6 +73,12 @@ void Machine::power_on() {
   }
   port_.power_on();
   vic_.power_on();
+  if (cart_) {
+    cart_->reset();
+    cartridge_changed();
+  } else {
+    vic_.set_ultimax(false);
+  }
   cia1_.reset();
   cia2_.reset();
   cpu_.power_on();
@@ -90,6 +96,10 @@ void Machine::power_on() {
 
 void Machine::reset() {
   clock_sid(cycles_);
+  if (cart_) {
+    cart_->reset();  // the cartridge sees the RESET line too
+    cartridge_changed();
+  }
   sid_->reset();  // the RESET line reaches the SID's RES pin
   if (drive_) {
     drive_->reset();  // and the serial bus's RESET, the drive's
@@ -109,10 +119,21 @@ void Machine::reset() {
 //   $D000-$DFFF  I/O when CHAREN and (LORAM or HIRAM); the character ROM when not CHAREN and (LORAM or
 //                HIRAM); RAM otherwise
 //   $E000-$FFFF  the KERNAL when HIRAM
+// A cartridge's EXROM (8K) puts ROML at $8000 when LORAM and HIRAM; with GAME too (16K), ROMH replaces BASIC at
+// $A000 whenever HIRAM. GAME alone is Ultimax: RAM only at $0000-$0FFF, ROML at $8000, I/O at $D000, ROMH at $E000
+// and nothing else (the PLA's table, the C64's 32 memory configurations).
 void Machine::update_banking() {
   const std::uint8_t pins = port_.outputs();
   const bool loram = (pins & 1) != 0, hiram = (pins & 2) != 0, charen = (pins & 4) != 0;
+  const bool exrom = cart_ && cart_->exrom(), game = cart_ && cart_->game();
   map_.fill(Source::Ram);
+  if (game && !exrom) {
+    std::fill(map_.begin() + 1, map_.end(), Source::Open);
+    map_[0x8] = map_[0x9] = Source::RomL;
+    map_[0xD] = Source::Io;
+    map_[0xE] = map_[0xF] = Source::RomH;
+    return;
+  }
   if (loram && hiram) {
     map_[0xA] = map_[0xB] = Source::Basic;
   }
@@ -122,6 +143,35 @@ void Machine::update_banking() {
   if (hiram) {
     map_[0xE] = map_[0xF] = Source::Kernal;
   }
+  if (exrom) {
+    if (loram && hiram) {
+      map_[0x8] = map_[0x9] = Source::RomL;
+    }
+    if (game && hiram) {
+      map_[0xA] = map_[0xB] = Source::RomH;
+    }
+  }
+}
+
+// ---- the expansion port ----
+
+void Machine::insert_cartridge(Cartridge cart) {
+  cart_ = std::move(cart);
+  power_on();
+}
+
+void Machine::eject_cartridge() {
+  cart_.reset();
+  power_on();
+}
+
+// The cartridge's lines or banks moved: the map, and what the VIC-II sees (Ultimax: ROMH in its $3000s).
+void Machine::cartridge_changed() {
+  cart_->changed = false;
+  update_banking();
+  const bool ultimax = cart_->game() && !cart_->exrom();
+  vic_.set_ultimax(ultimax);
+  vic_.set_bus({ram_.data(), config_.chargen.data(), color_ram_.data(), cart_->romh(), &cpu_data_});
 }
 
 std::uint8_t Machine::peek(std::uint16_t a) const {
@@ -133,6 +183,9 @@ std::uint8_t Machine::peek(std::uint16_t a) const {
     case Source::Kernal: return config_.kernal[a & 0x1FFF];
     case Source::CharRom: return config_.chargen[a & 0x0FFF];
     case Source::Io: return io_peek(a);
+    case Source::RomL: return cart_->roml() != nullptr ? cart_->roml()[a & 0x1FFF] : vic_.phi1_data();
+    case Source::RomH: return cart_->romh() != nullptr ? cart_->romh()[a & 0x1FFF] : vic_.phi1_data();
+    case Source::Open: return vic_.phi1_data();
     default: return ram_[a];
   }
 }
@@ -151,6 +204,12 @@ std::uint8_t Machine::read(std::uint16_t a) {
       case Source::Kernal: v = config_.kernal[a & 0x1FFF]; break;
       case Source::CharRom: v = config_.chargen[a & 0x0FFF]; break;
       case Source::Io: v = io_read(a); break;
+      case Source::RomL:
+        cart_->roml_read();
+        v = cart_->roml() != nullptr ? cart_->roml()[a & 0x1FFF] : vic_.phi1_data();
+        break;
+      case Source::RomH: v = cart_->romh() != nullptr ? cart_->romh()[a & 0x1FFF] : vic_.phi1_data(); break;
+      case Source::Open: v = vic_.phi1_data(); break;
       default: v = ram_[a]; break;
     }
   }
@@ -168,9 +227,14 @@ void Machine::write(std::uint16_t a, std::uint8_t v) {
     ram_[a] = vic_.phi1_data();
     return;
   }
-  if (map_[a >> 12] == Source::Io) {
+  const auto source = map_[a >> 12];
+  if (source == Source::Io) {
     io_write(a, v);
     return;
+  }
+  if (source == Source::Open || (source == Source::RomH && cart_ && cart_->game() && !cart_->exrom()) ||
+      (source == Source::RomL && cart_ && cart_->game() && !cart_->exrom())) {
+    return;  // Ultimax: no RAM there to write
   }
   ram_[a] = v;  // ROMs are written through to the RAM beneath
 }
@@ -189,8 +253,12 @@ std::uint8_t Machine::io_peek(std::uint16_t a) const {
       return cia1_.peek(a & 0x0F);
     case 0xD:
       return cia2_.peek(a & 0x0F);
+    case 0xE:
+      return cart_ ? cart_->peek_io1(a, vic_.phi1_data()) : vic_.phi1_data();
+    case 0xF:
+      return cart_ ? cart_->peek_io2(a, vic_.phi1_data()) : vic_.phi1_data();
     default:
-      return vic_.phi1_data();  // I/O 1 and 2: nothing there without a cartridge
+      return vic_.phi1_data();
   }
 }
 
@@ -211,6 +279,16 @@ std::uint8_t Machine::io_read(std::uint16_t a) {
     case 0x4: case 0x5: case 0x6: case 0x7:
       clock_sid(cycles_ - 1);
       return sid_->read(a & 0x1F);
+    case 0xE:
+    case 0xF:
+      if (cart_) {
+        const auto v = (a & 0x0100) != 0 ? cart_->read_io2(a, vic_.phi1_data()) : cart_->read_io1(a, vic_.phi1_data());
+        if (cart_->changed) {
+          cartridge_changed();
+        }
+        return v;
+      }
+      return io_peek(a);
     default:
       return io_peek(a);
   }
@@ -243,8 +321,21 @@ void Machine::io_write(std::uint16_t a, std::uint8_t v) {
       clock_sid(cycles_ - 1);
       sid_->write(a & 0x1F, v);
       return;
+    case 0xE:
+    case 0xF:
+      if (cart_) {
+        if ((a & 0x0100) != 0) {
+          cart_->write_io2(a, v);
+        } else {
+          cart_->write_io1(a, v);
+        }
+        if (cart_->changed) {
+          cartridge_changed();
+        }
+      }
+      return;
     default:
-      return;  // I/O 1 and 2
+      return;
   }
 }
 
@@ -403,6 +494,12 @@ void Machine::execute_frame() {
       tape_edge();
     }
     serial_bus();
+    if (cart_) {
+      cart_->tick();
+      if (cart_->changed) {
+        cartridge_changed();
+      }
+    }
     cia1_.tick();
     cia2_.tick();
     // the TOD pins: the power line's frequency
@@ -456,6 +553,19 @@ void Machine::sync_state(emu::StateArchive& ar) {
     deck.sync_state(ar);
     ar.sync("drive_acc", drive_acc_);
     ar.sync_array("debug", std::span(debug_));
+    // the cartridge's registers (the cartridge itself is media)
+    bool has_cart = cart_.has_value();
+    ar.sync("has_cart", has_cart);
+    if (ar.is_reading() && has_cart != cart_.has_value()) {
+      throw emu::StateError(has_cart ? "state: it was saved with a cartridge in, and none is in now"
+                                     : "state: it was saved with no cartridge, and one is in now");
+    }
+    if (has_cart && cart_) {
+      cart_->sync_state(ar);
+      if (ar.is_reading()) {
+        cartridge_changed();
+      }
+    }
     ar.sync("irq_line", irq_line_);
     ar.sync("nmi_line", nmi_line_);
     if (drive_) {
