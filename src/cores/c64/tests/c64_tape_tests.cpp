@@ -26,7 +26,8 @@ std::filesystem::path local_firmware() {
   return std::filesystem::path(VITRINE_SOURCE_DIR) / "tests" / "data" / "local" / "firmware" / "c64";
 }
 
-std::unique_ptr<host::Session> boot(const std::string& model, const std::string& roms) {
+std::unique_ptr<host::Session> boot(const std::string& model, const std::string& roms,
+                                    const std::string& program_load = "Tape", const std::string& drive = "Auto") {
   const auto* f = cores::find_core("c64");
   REQUIRE(f != nullptr);
   static host::FirmwareManager fw(local_firmware(), std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
@@ -35,6 +36,8 @@ std::unique_ptr<host::Session> boot(const std::string& model, const std::string&
   emu::SettingsValues sync(f->sync_schema());
   sync.set("model", model);
   sync.set("rom_set", roms);
+  sync.set("program_load", program_load);
+  sync.set("drive", drive);
   emu::SettingsValues settings(f->settings_schema());
   settings.set("signal", "Clean");  // (no monitor to draw: quicker)
   return std::make_unique<host::Session>(*f, sync, settings, o);
@@ -177,4 +180,50 @@ TEST_CASE("C64 tape: a TAP image of the tape loads the same", "[c64][tape]") {
   tap.insert(tap.end(), body.begin(), body.end());
   auto s = boot("C64Pal", "OpenRoms");
   load_and_run(*s, tap, "test.tap");
+}
+
+TEST_CASE("C64 program files: put in memory, a BASIC program RUNs at once", "[c64][tape]") {
+  for (const char* roms : {"OpenRoms", "Commodore"}) {
+    if (std::string(roms) == "Commodore" && !std::filesystem::exists(local_firmware())) {
+      continue;
+    }
+    INFO(roms);
+    auto s = boot("C64Pal", roms, "Inject", "None");
+    run(*s, 30);
+    s->insert_media(0, program(), "test.prg");  // in before BASIC is ready: it waits for READY.
+    run(*s, 250);
+    INFO(screen(*s));
+    CHECK(screen(*s).find("TAPE OK") != std::string::npos);
+    auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
+    const auto end = 0x0801 + program().size() - 2;
+    CHECK((ram->peek(0x2D) | ram->peek(0x2E) << 8) == end);  // BASIC's pointers as LOAD leaves them
+  }
+}
+
+TEST_CASE("C64 program files: put in memory, a state taken while waiting finishes the same", "[c64][tape][determinism]") {
+  auto s = boot("C64Pal", "OpenRoms", "Inject", "None");
+  run(*s, 30);
+  s->insert_media(0, program(), "test.prg");
+  const auto state = s->save_state();
+  run(*s, 250);
+  const auto after = screen(*s);
+  s->load_state(state);
+  run(*s, 250);
+  CHECK(screen(*s) == after);
+  CHECK(after.find("TAPE OK") != std::string::npos);
+}
+
+TEST_CASE("C64 program files: from a disk made for them, the 1541 loads and RUNs (local ROMs)", "[c64][tape][disk]") {
+  if (!std::filesystem::exists(local_firmware() / "1541-II.251968-03.bin")) {
+    SKIP("the 1541's and the C64's ROMs are local only");
+  }
+  auto s = boot("C64Pal", "Commodore", "Disk", "1541");
+  run(*s, 200);
+  s->insert_media(0, program(), "test.prg");
+  for (int f = 0; f < 3000 && screen(*s).find("TAPE OK") == std::string::npos; f += 25) {
+    run(*s, 25);
+  }
+  INFO(screen(*s));
+  CHECK(screen(*s).find("LOADING") != std::string::npos);
+  CHECK(screen(*s).find("TAPE OK") != std::string::npos);
 }

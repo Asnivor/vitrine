@@ -12,6 +12,7 @@
 #include "cores/c64/keyboard.h"
 #include "cores/c64/machine.h"
 #include "cores/c64/osk.h"
+#include "cores/c64/program_disk.h"
 #include "cores/c64/tape_media.h"
 #include "devices/cpu/m6502/m6502_disassembler.h"
 #include "devices/video/crt_monitor/crt_monitor.h"
@@ -68,10 +69,16 @@ const SettingsSchema& sync_schema_instance() {
                "Vitrine). Automatic uses Commodore's when they are found.",
                "Auto", {{"Auto", "Automatic"}, {"Commodore", "Commodore"}, {"OpenRoms", "MEGA65 Open ROMs"}});
     s.add_enum("drive", "Disk drive",
-               "A Commodore 1541 on the serial bus as device 8, emulated in full (its own 6502 and DOS ROM, its "
-               "VIAs and mechanism), or none. Automatic: a 1541 when its ROM is found (it is Commodore's: see the "
-               "firmware manager).",
+               "A disk drive on the serial bus as device 8, emulated in full (its own 6502 and DOS ROM and its "
+               "mechanism): the 1541 (5.25\", D64 and G64) or the 1581 (3.5\", D81), or none. Automatic: a 1541 "
+               "when its ROM is found (the drives' ROMs are Commodore's: see the firmware manager).",
                "Auto", {{"Auto", "Automatic"}, {"1541", "Commodore 1541"}, {"1581", "Commodore 1581 (3.5\")"}, {"None", "None"}});
+    s.add_enum("program_load", "Program files",
+               "How a program file (PRG, P00, T64) in the tape slot loads. Put in memory: at once, as LOAD would leave it, "
+               "then RUN for a BASIC program. From a disk: on a disk made for it in drive 8 (a 1541), loaded with "
+               "LOAD\"*\",8,1 and RUN. From the tape: the KERNAL loads it from tape at the tape's speed. Tapes (TAP) "
+               "and disks always load as the machine loads them.",
+               "Inject", {{"Inject", "Put in memory"}, {"Disk", "From a disk"}, {"Tape", "From the tape"}});
     s.add_bool("debug_register", "Test bench register",
                "VICE's test bench register: a program's write to $D7FF is its result (shown in the Debug memory "
                "domain) instead of reaching the SID. For running test programs; off on a real C64.",
@@ -282,6 +289,7 @@ public:
                                  "see the firmware manager, or choose no disk drive.");
       }
     }
+    program_load_ = sync.get_string("program_load");
     machine_ = std::make_unique<c64::Machine>(std::move(config));
     palette_ = devices::vic2_rgb_palette(c64::vic_revision(machine_->config().model));
     window_ = visible_window(c64::vic_revision(machine_->config().model));
@@ -313,6 +321,9 @@ public:
     poll_input(input);
     auto& m = *machine_;
     m.execute_frame();
+    if (autoload_.phase != 0) {
+      service_autoload();
+    }
     if (auto* d = m.drive()) {
       // the head's moves, for the drive's sounds (not the machine's state)
       steps_total_ += static_cast<std::uint64_t>(std::abs(d->take_steps()));
@@ -423,13 +434,31 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("c64", 2, [&] {
+    ar.section("c64", 3, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
         ar.sync("is_lag", counters_.is_lag);
       });
       ar.sync_array("held", std::span(held_));
+      // a program file's quick load, under way
+      if (ar.section_version() >= 3) {
+        ar.section("autoload", 1, [&] {
+          ar.sync("phase", autoload_.phase);
+          ar.sync("row", autoload_.row);
+          auto count = static_cast<std::uint32_t>(autoload_.files.size());
+          ar.sync("files", count);
+          if (ar.is_reading()) {
+            autoload_.files.resize(count);
+          }
+          for (auto& f : autoload_.files) {
+            ar.sync("name", f.name);
+            ar.sync("load", f.load);
+            ar.sync_vector("data", f.data);
+          }
+          ar.sync_vector("disk", autoload_.disk);
+        });
+      }
       // the media are not in the state; which were queued and which was in is
       ar.section("media", 1, [&] {
         tapes_.sync_state(ar, "c64/tape");
@@ -443,6 +472,9 @@ public:
         disks_.sync_state(ar, "c64/drive8");
         if (ar.is_reading() && disks_.current() != in_drive_) {
           load_drive();
+        }
+        if (ar.is_reading() && !autoload_.disk.empty() && !disks_.current()) {
+          insert_virtual_disk();  // the program files' disk, made by the core
         }
         // what the machine wrote to every disk in the queue
         for (auto& e : disks_.entries()) {
@@ -708,6 +740,18 @@ private:
     const auto hash = fnv1a64(std::as_bytes(std::span(image)));
     const auto hz = machine_->cpu_hz();
     auto blocks = devices::c64_tape_blocks(c64::tape_pulses(image, name, hz), hz);
+    // a program file loads as the "Program files" setting says (decision 21); on the tape it stays either way
+    if (c64::is_program_file(image, name) && program_load_ != "Tape") {
+      autoload_ = {};
+      autoload_.files = c64::program_files(image, name);
+      if (program_load_ == "Disk" && machine_->drive() != nullptr) {
+        autoload_.disk = c64::program_disk(autoload_.files);
+        insert_virtual_disk();
+        autoload_.phase = kAutoTypeLoad;
+      } else {
+        autoload_.phase = kAutoInject;
+      }
+    }
     const auto index = tapes_.add(std::move(name), hash, std::move(blocks));
     if (!tapes_.current()) {
       select(slot, index);
@@ -918,6 +962,82 @@ private:
     return out;
   }
 
+  // ---- program files' quick loading (decision 21) ----
+
+  static constexpr int kAutoInject = 1;    // put the first file in memory once BASIC is ready
+  static constexpr int kAutoTypeLoad = 2;  // type LOAD"*",8,1 once BASIC is ready (the program's disk is in drive 8)
+  static constexpr int kAutoTypeRun = 3;   // type RUN once the LOAD has finished
+  struct AutoLoad {
+    int phase = 0;
+    int row = 0;  // the screen row the LOAD was typed on
+    std::vector<c64::ProgramFile> files;
+    std::vector<std::uint8_t> disk;  // the D64 made for them (the "From a disk" setting)
+  };
+
+  // The program files' disk, in drive 8 (it isn't in the slot's queue: the core made it).
+  void insert_virtual_disk() {
+    if (auto* d = machine_->drive()) {
+      d->insert(std::make_shared<devices::GcrDisk>(devices::load_gcr_disk(autoload_.disk)));
+    }
+  }
+
+  // BASIC waiting for a line: "READY." on the row above the cursor, and nothing typed waiting.
+  [[nodiscard]] bool basic_ready() const {
+    const auto& ram = machine_->ram();
+    const int row = ram[0xD6];
+    if (ram[0xC6] != 0 || row < 1 || row > 24) {
+      return false;
+    }
+    static constexpr std::uint8_t kReady[] = {18, 5, 1, 4, 25, 46};  // "READY." in screen codes
+    const std::size_t at = 0x0400 + static_cast<std::size_t>(row - 1) * 40;
+    return std::equal(std::begin(kReady), std::end(kReady), ram.begin() + static_cast<std::ptrdiff_t>(at));
+  }
+
+  // Keys into the KERNAL's keyboard buffer (ten at most), as if typed.
+  void type_keys(std::initializer_list<std::uint8_t> keys) {
+    auto& ram = machine_->ram();
+    std::size_t n = 0;
+    for (const auto k : keys) {
+      if (n == 10) {
+        break;
+      }
+      ram[0x0277 + n++] = k;
+    }
+    ram[0xC6] = static_cast<std::uint8_t>(n);
+  }
+
+  void service_autoload() {
+    if (!basic_ready() || autoload_.files.empty()) {
+      return;
+    }
+    auto& ram = machine_->ram();
+    if (autoload_.phase == kAutoInject) {
+      // the first file at its address; the end where LOAD leaves it ($AE), and BASIC's pointers past a BASIC program
+      const auto& f = autoload_.files.front();
+      const std::size_t n = std::min<std::size_t>(f.data.size(), 0x10000 - static_cast<std::size_t>(f.load));
+      std::copy_n(f.data.begin(), n, ram.begin() + f.load);
+      const auto end = static_cast<std::uint16_t>(f.load + n);
+      ram[0xAE] = static_cast<std::uint8_t>(end);
+      ram[0xAF] = static_cast<std::uint8_t>(end >> 8);
+      if (f.load == 0x0801) {
+        for (const int ptr : {0x2D, 0x2F, 0x31}) {
+          ram[static_cast<std::size_t>(ptr)] = static_cast<std::uint8_t>(end);
+          ram[static_cast<std::size_t>(ptr + 1)] = static_cast<std::uint8_t>(end >> 8);
+        }
+        type_keys({'R', 'U', 'N', 13});
+      }
+      autoload_ = {};
+    } else if (autoload_.phase == kAutoTypeLoad) {
+      autoload_.row = ram[0xD6];
+      type_keys({'L', 0xCF, '"', '*', '"', ',', '8', ',', '1', 13});  // LOAD"*",8,1, abbreviated (L, shifted O)
+      autoload_.phase = kAutoTypeRun;
+    } else if (autoload_.phase == kAutoTypeRun && ram[0xD6] > autoload_.row + 1) {
+      type_keys({'R', 'U', 'N', 13});
+      autoload_.phase = 0;
+      autoload_.files.clear();  // (the disk stays in the drive, and in the state)
+    }
+  }
+
   // ---- DriveLight: the 1541's LED, else the datasette's motor ----
 
   [[nodiscard]] bool disk_led() const {
@@ -1111,6 +1231,8 @@ private:
     std::shared_ptr<devices::FluxDisk> mfm;
   };
   emu::MediaQueue<DiskImage> disks_;
+  std::string program_load_ = "Inject";
+  AutoLoad autoload_;
   std::optional<std::size_t> in_drive_;
   std::uint64_t steps_total_ = 0, bumps_total_ = 0;
   // the expansion port's slot

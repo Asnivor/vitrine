@@ -112,6 +112,8 @@ add_library(vitrine_c64 STATIC
   c64/machine.h
   c64/osk.cpp
   c64/osk.h
+  c64/program_disk.cpp
+  c64/program_disk.h
   c64/tape_media.cpp
   c64/tape_media.h
 )

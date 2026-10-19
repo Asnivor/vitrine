@@ -65,15 +65,17 @@ std::uint32_t le32(std::span<const std::uint8_t> d, std::size_t at) {
 
 } // namespace
 
-std::vector<std::uint32_t> tape_pulses(std::span<const std::uint8_t> image, std::string_view name, std::uint32_t cpu_hz) {
-  if (devices::is_c64_tap(image)) {
-    try {
-      return devices::read_c64_tap_pulses(image, cpu_hz);
-    } catch (const devices::TapeFormatError& e) {
-      throw std::runtime_error(e.what());
-    }
+bool is_program_file(std::span<const std::uint8_t> image, std::string_view name) {
+  if (is_t64(image)) {
+    return true;
   }
-  std::vector<std::uint32_t> out;
+  std::string lower(name);
+  std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  return image.size() >= 3 && (lower.ends_with(".prg") || lower.ends_with(".p00"));
+}
+
+std::vector<ProgramFile> program_files(std::span<const std::uint8_t> image, std::string_view name) {
+  std::vector<ProgramFile> files;
   if (is_t64(image)) {
     const int entries = image[34] | image[35] << 8;
     for (int i = 0; i < entries; ++i) {
@@ -94,19 +96,20 @@ std::vector<std::uint32_t> tape_pulses(std::span<const std::uint8_t> image, std:
       while (!file.empty() && (file.back() == ' ' || file.back() == '\0' || file.back() == '\xA0')) {
         file.pop_back();
       }
-      append_file(out, file, start, image.subspan(offset, length), cpu_hz);
+      const auto body = image.subspan(offset, length);
+      files.push_back({file, start, {body.begin(), body.end()}});
     }
-    if (out.empty()) {
+    if (files.empty()) {
       throw std::runtime_error(std::string(name) + ": the T64 holds no files");
     }
-    return out;
+    return files;
   }
   // a PRG: anything else with a load address and at least a byte (by the name's extension)
+  if (!is_program_file(image, name)) {
+    throw std::runtime_error(std::string(name) + " is not a program file (PRG, P00 or T64)");
+  }
   std::string lower(name);
   std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-  if (image.size() < 3 || !(lower.ends_with(".prg") || lower.ends_with(".p00"))) {
-    throw std::runtime_error(std::string(name) + " is not a tape the C64 reads (TAP, or a PRG or T64 file)");
-  }
   auto body = image;
   std::string file = petscii_name(name);
   if (lower.ends_with(".p00")) {
@@ -119,7 +122,26 @@ std::vector<std::uint32_t> tape_pulses(std::span<const std::uint8_t> image, std:
     body = image.subspan(26);
   }
   const auto start = static_cast<std::uint16_t>(body[0] | body[1] << 8);
-  append_file(out, file, start, body.subspan(2), cpu_hz);
+  const auto data = body.subspan(2);
+  files.push_back({file, start, {data.begin(), data.end()}});
+  return files;
+}
+
+std::vector<std::uint32_t> tape_pulses(std::span<const std::uint8_t> image, std::string_view name, std::uint32_t cpu_hz) {
+  if (devices::is_c64_tap(image)) {
+    try {
+      return devices::read_c64_tap_pulses(image, cpu_hz);
+    } catch (const devices::TapeFormatError& e) {
+      throw std::runtime_error(e.what());
+    }
+  }
+  if (!is_program_file(image, name)) {
+    throw std::runtime_error(std::string(name) + " is not a tape the C64 reads (TAP, or a PRG or T64 file)");
+  }
+  std::vector<std::uint32_t> out;
+  for (const auto& f : program_files(image, name)) {
+    append_file(out, f.name, f.load, f.data, cpu_hz);
+  }
   return out;
 }
 
