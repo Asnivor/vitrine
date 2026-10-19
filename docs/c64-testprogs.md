@@ -31,8 +31,8 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
 | CIA | 107 of 188 | 153 |
 | CPU | 83 of 114 | 100 |
 | VICII | 21 of 37 | 23 |
-| interrupts | 4 of 39 | 19 |
-| **All** | **527 of 702** | **617** |
+| interrupts | 4 of 39 | 20 |
+| **All** | **527 of 702** | **618** |
 
 **What raised it:**
 1. **The SH* stores** (SHA, SHX, SHY, SHS: `devices/cpu/m6502`):
@@ -44,7 +44,9 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
    VICE bug 1219) in place of VirtualC64's.
    - Its timer A hook sits a cycle later than VICE's, where our timer A's underflow is seen. That was found
      by searching the alignment against the `cia-sdr` tests.
-4. **The interrupt lines reach the CPU a cycle late.** The VIC-II's and CIAs' timings (VirtualC64's) are
+4. **A RDY stall adds at most one cycle to an interrupt's delay** (VICE's rule), rather than the 6502 core
+   counting every held cycle: +1 (`irqnoack/ackcia3`).
+5. **The interrupt lines reach the CPU a cycle late.** The VIC-II's and CIAs' timings (VirtualC64's) are
    for a CPU that polls the lines as they stood the cycle before; this 6502 polls them as they stand.
 
 ## Still failing (85)
@@ -58,4 +60,10 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
 | CIA/shiftregister (cia-sdr-delay, init) | 2 | The SDR load delay |
 | general, CIA/tod, irqnoack, Acid800 | 6 | |
 
-The way on is to compare cycle-by-cycle dumps against the references.
+The way on is to compare cycle-by-cycle dumps against the references. `[.c64-record]` runs one of VICE's
+"record" programs and saves `$2000`-`$9FFF` like the real C64's dumps (`VITRINE_RECORD_PRG`,
+`VITRINE_RECORD_OUT`, `VITRINE_RECORD_CYCLES`, `VITRINE_RECORD_MODEL`).
+- **irqdma test 1, 2026-10-19:** 21,884 of 32,768 bytes match the real C64's dump.
+  - Most differences are 1-2 cycles in the timer readings.
+  - They show already with no sprites (d015 = 0), in the badline window.
+  - The next step is to work out exactly what its IRQ handler measures.

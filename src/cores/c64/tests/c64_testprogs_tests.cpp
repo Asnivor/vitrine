@@ -233,3 +233,61 @@ TEST_CASE("C64: VICE's test programs, by folder", "[.testprogs]") {
   }
   WARN("all: " << pass << " of " << total);
 }
+
+// A test program run for a while, then RAM from $2000 to $9FFF saved as a dump, as VICE's "record" programs leave
+// it (irqdma's): VITRINE_RECORD_PRG (a path), VITRINE_RECORD_CYCLES, VITRINE_RECORD_OUT, VITRINE_RECORD_MODEL.
+// For comparing with the references measured on a real C64.
+TEST_CASE("C64: record a test program's data", "[.c64-record]") {
+  const char* prg_env = std::getenv("VITRINE_RECORD_PRG");
+  const char* out_env = std::getenv("VITRINE_RECORD_OUT");
+  if (prg_env == nullptr || out_env == nullptr) {
+    SKIP("VITRINE_RECORD_PRG and VITRINE_RECORD_OUT not set");
+  }
+  const char* cycles_env = std::getenv("VITRINE_RECORD_CYCLES");
+  const char* model_env = std::getenv("VITRINE_RECORD_MODEL");
+  const auto* f = cores::find_core("c64");
+  host::FirmwareManager fw(local() / "firmware" / "c64", std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("model", std::string(model_env != nullptr ? model_env : "C64Pal"));
+  sync.set("rom_set", std::string("Commodore"));
+  sync.set("drive", std::string("None"));
+  emu::SettingsValues settings(f->settings_schema());
+  settings.set("signal", std::string("Clean"));
+  host::Session s(*f, sync, settings, o);
+  std::ifstream in(prg_env, std::ios::binary);
+  const std::vector<std::uint8_t> prg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  REQUIRE(prg.size() > 2);
+  const auto idle = s.make_input();
+  for (int i = 0; i < 150; ++i) {
+    s.run_frame(idle);
+  }
+  auto* ram = s.core().service<emu::MemoryDomains>()->main_memory();
+  const int start = prg[0] | prg[1] << 8;
+  const int end = start + static_cast<int>(prg.size()) - 2;
+  for (std::size_t i = 2; i < prg.size(); ++i) {
+    ram->poke(static_cast<std::uint64_t>(start) + i - 2, prg[i]);
+  }
+  for (int p : {0x2D, 0x2F, 0x31}) {
+    ram->poke(static_cast<std::uint64_t>(p), static_cast<std::uint8_t>(end & 0xFF));
+    ram->poke(static_cast<std::uint64_t>(p + 1), static_cast<std::uint8_t>(end >> 8));
+  }
+  press(s, {"Key R"});
+  press(s, {"Key U"});
+  press(s, {"Key N"});
+  press(s, {"Key Return"});
+  emu::RunFlags quiet;
+  quiet.render_video = false;
+  quiet.render_audio = false;
+  const std::uint64_t limit = cycles_env != nullptr ? std::stoull(cycles_env) : 300'000'000ULL;
+  for (std::uint64_t c = 0; c < limit;) {
+    c += s.run_frame(idle, quiet).cycles;
+  }
+  std::ofstream out(out_env, std::ios::binary);
+  out.put(0x00);
+  out.put(0x20);
+  for (std::uint64_t a = 0x2000; a < 0xA000; ++a) {
+    out.put(static_cast<char>(ram->peek(a)));
+  }
+}

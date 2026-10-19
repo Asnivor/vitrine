@@ -104,6 +104,9 @@ public:
   // ANE's "magic" constant, which differs between chips (A = (A | magic) & X & imm): $EE as Harte's tests and the
   // BBC have it; the C64's 6510 is $EF (VICE x64sc), $EE when a RDY stall held the immediate's fetch.
   void set_ane_magic(std::uint8_t magic) { ane_magic_ = magic; }
+  // A RDY stall holds the interrupt pipeline still, an interrupt seen during it counting one cycle when the CPU
+  // goes on (VICE's model of the 6510 under the VIC-II's DMA), rather than every held cycle (floooh's).
+  void set_stall_credit(bool on) { stall_credit_ = on; }
   // The RES line: the reset sequence starts at the next instruction (the registers keep their values,
   // as on the chip; S drops by three).
   void reset() { pins_ |= M6502_RES; }
@@ -150,6 +153,7 @@ public:
       ar.sync("Cycles", cycles);
       if (ar.section_version() >= 4) {
         ar.sync("StallStep", stall_step_);
+        ar.sync("Stalled", stalled_);
       }
     });
   }
@@ -419,9 +423,24 @@ private:
       // RDY is only checked on read cycles
       if ((pins & (M6502_RW | M6502_RDY)) == (M6502_RW | M6502_RDY)) {
         last_pins_ = pins;
-        irq_pip <<= 1;
+        if (stall_credit_) {
+          stalled_ = true;  // (the pipeline stands still while the CPU is held)
+        } else {
+          irq_pip <<= 1;
+        }
         stall_step_ = static_cast<std::uint8_t>(IR & 7);  // the step waiting on this read
         return false;
+      }
+      if (stalled_) {
+        // released: an interrupt seen while held has waited one cycle, however long the hold (VICE's rule:
+        // stolen cycles add at most one to an interrupt's delay)
+        stalled_ = false;
+        if ((irq_pip & 0x100) != 0 && (irq_pip & 0x600) == 0) {
+          irq_pip |= 0x200;
+        }
+        if ((nmi_pip & 0x100) != 0 && (nmi_pip & ~0x1FFu) == 0) {
+          nmi_pip |= 0x200;
+        }
       }
       if ((pins & M6502_SYNC) != 0) {
         IR = static_cast<std::uint16_t>(static_cast<std::uint8_t>(pins >> 16) << 3);
@@ -553,6 +572,7 @@ private:
   // the step of this instruction a RDY stall last held (0xFF: none), for the SH* stores
   std::uint8_t stall_step_ = 0xFF;
   std::uint8_t ane_magic_ = 0xEE;
+  bool stall_credit_ = false, stalled_ = false;
   bool so_ = true;        // the SO pin's level (high: inactive)
   std::uint16_t instruction_pc_ = 0;
 };

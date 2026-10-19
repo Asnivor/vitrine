@@ -49,6 +49,7 @@ Machine::Machine(Config config)
   cia2_.set_model(cia_model);
   vic_.set_bus({ram_.data(), config_.chargen.data(), color_ram_.data(), nullptr, &cpu_data_});
   cpu_.set_ane_magic(0xEF);  // the 6510's (VICE x64sc; its CPU/ane tests)
+  cpu_.set_stall_credit(true);  // VICE's: a DMA steal adds at most a cycle to an interrupt's delay
   config_.sid.clock_hz = cpu_hz();
   sid_ = std::make_unique<devices::Sid>(config_.sid);
   if (!config_.drive_rom.empty()) {
