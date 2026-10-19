@@ -5,6 +5,7 @@
 
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/io/via6522/via6522.h"
+#include "devices/storage/drives/cbm1541/gcr_head.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "emu/state_archive.h"
 
@@ -70,23 +71,15 @@ public:
   // ---- the disk ----
   void insert(std::shared_ptr<GcrDisk> disk);
   void eject();
-  [[nodiscard]] const std::shared_ptr<GcrDisk>& disk() const { return disk_; }
+  [[nodiscard]] const std::shared_ptr<GcrDisk>& disk() const { return head_.disk(); }
   [[nodiscard]] bool led() const { return (via2_.b.or_ & via2_.b.ddr & 0x08) != 0; }
   [[nodiscard]] bool motor() const { return (via2_.b.or_ & via2_.b.ddr & 0x04) != 0; }
-  [[nodiscard]] int half_track() const { return half_track_; }  // 0 is track 1
-  [[nodiscard]] bool writing() const { return writing_; }
+  [[nodiscard]] int half_track() const { return head_.half_track(); }  // 0 is track 1
+  [[nodiscard]] bool writing() const { return head_.writing(); }
   // the head moved this many half-tracks since the last call (for the drive's sounds), signed
-  [[nodiscard]] int take_steps() {
-    const int s = steps_;
-    steps_ = 0;
-    return s;
-  }
+  [[nodiscard]] int take_steps() { return head_.take_steps(); }
   // the head hit the stop at track 1 (the bump of a DOS's head knock) since the last call
-  [[nodiscard]] bool take_bump() {
-    const bool b = bumped_;
-    bumped_ = false;
-    return b;
-  }
+  [[nodiscard]] bool take_bump() { return head_.take_bump(); }
 
   // ---- tools ----
   [[nodiscard]] std::uint8_t peek(std::uint16_t address) const;
@@ -99,35 +92,18 @@ private:
   [[nodiscard]] std::uint8_t read(std::uint16_t a);
   void write(std::uint16_t a, std::uint8_t v);
   void drive_pins();
-  void step_head();
-  void rotate();
-  [[nodiscard]] GcrDisk::Track* track();
 
   Config config_;
   cbm1541_detail::Link link_{this};
   M6502<cbm1541_detail::Link> cpu_;
   Via6522 via1_, via2_;
   std::array<std::uint8_t, 0x800> ram_{};
-  std::shared_ptr<GcrDisk> disk_;
+  CbmGcrHead head_;
 
   IecLines others_;
   bool clk_out_ = false, data_out_ = false, atna_ = false;
   bool irq1_ = false, irq2_ = false;
 
-  // the mechanism
-  int half_track_ = 34;  // track 18
-  int last_phase_ = 0;
-  int steps_ = 0;
-  bool bumped_ = false;
-  std::uint32_t bit_pos_ = 0;   // the head's place on the track
-  int clock_ = 0;               // 16 MHz ticks toward the next bit cell
-  std::uint16_t shift_ = 0;     // the read shift register (10 bits)
-  int bit_count_ = 0;           // bits since the last byte (or sync)
-  std::uint8_t write_shift_ = 0;
-  bool sync_ = false;
-  int byte_ready_ = 0;          // cycles BYTE READY stays low
-  bool writing_ = false;
-  std::uint8_t read_byte_ = 0xFF;
 };
 
 } // namespace vitrine::devices

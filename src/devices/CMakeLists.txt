@@ -81,6 +81,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/sam/sam_formats.h
   storage/floppy/formats/d81/d81.cpp
   storage/floppy/formats/d81/d81.h
+  storage/floppy/formats/nib/nib.cpp
+  storage/floppy/formats/nib/nib.h
   storage/floppy/formats/td0/td0_format.cpp
   storage/floppy/media/flux_disk.cpp
   storage/floppy/media/flux_disk.h
@@ -102,6 +104,10 @@ add_library(vitrine_devices STATIC
   storage/floppy/media/gcr_disk.h
   storage/drives/cbm1541/cbm1541.cpp
   storage/drives/cbm1541/cbm1541.h
+  storage/drives/cbm1541/gcr_head.cpp
+  storage/drives/cbm1541/gcr_head.h
+  storage/drives/cbm1571/cbm1571.cpp
+  storage/drives/cbm1571/cbm1571.h
   storage/drives/cbm1581/cbm1581.cpp
   storage/drives/cbm1581/cbm1581.h
   storage/tape/formats/c64tap/cbm_tape.cpp
@@ -205,6 +211,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sid/tests/sid_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/disk_protection_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/floppy_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/nib_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/sam_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/acorn_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/pcd8572/tests/pcd8572_tests.cpp

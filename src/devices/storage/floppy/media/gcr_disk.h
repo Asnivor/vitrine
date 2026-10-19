@@ -17,7 +17,8 @@ namespace vitrine::devices {
 
 // A Commodore GCR disk as the 1541's head sees it: 84 half-tracks (tracks 1-42 and the halves between), each a
 // ring of bits as recorded, with the speed zone it was written at (0-3: 250 to 307.7 kbit/s). An empty
-// half-track has no bits (the head reads noise there: no sync, no bytes).
+// half-track has no bits (the head reads noise there: no sync, no bytes). A double-sided disk (a 1571's) has as
+// many again on its second side, which a 1571's second head reads.
 //
 // The machine's writes change the bits; `dirty` marks a disk written since it was inserted.
 class GcrDisk {
@@ -36,11 +37,13 @@ public:
     }
   };
 
-  std::array<Track, kHalfTracks> tracks;  // [0] is track 1, [1] track 1.5, ...
+  std::array<Track, kHalfTracks> tracks;       // [0] is track 1, [1] track 1.5, ...
+  std::array<Track, kHalfTracks> second_side;  // the same, under the second head (a double-sided disk)
+  bool double_sided = false;
   bool write_protected = false;
   bool dirty = false;
   // the tracks as the image had them, for a state saved before any writes
-  std::shared_ptr<const std::array<Track, kHalfTracks>> pristine;
+  std::shared_ptr<const std::array<Track, kHalfTracks>> pristine, pristine_second_side;
 
   // The machine's writes, for savestates: a written disk's tracks in full, or nothing while it is as it came
   // (a state from before the writes brings back the image's tracks).
@@ -63,6 +66,10 @@ public:
 void gcr_encode4(const std::uint8_t in[4], std::uint8_t out[5]);
 // Five GCR bytes back to four; false if any group is not a GCR code.
 bool gcr_decode5(const std::uint8_t in[5], std::uint8_t out[4]);
+// A data block's 325 GCR bytes back to its 260 ($07, 256 bytes, the checksum, two off bytes); false if any byte
+// up to the checksum is not GCR. The off bytes are not checked: the 1541's DOS ignores them, and many disks
+// (mastered or nibbled) have anything there.
+bool gcr_decode_block(const std::uint8_t in[325], std::uint8_t out[260]);
 
 // D64: 256-byte sectors, track by track (35 or 40 tracks, 683 or 768 sectors), optionally followed by a
 // byte of error code per sector. Laid out as the 1541's FORMAT writes it: each sector a sync, its header
@@ -73,7 +80,13 @@ bool gcr_decode5(const std::uint8_t in[5], std::uint8_t out[4]);
 // G64: the GCR tracks themselves ("GCR-1541", the half-tracks' bytes and speed zones).
 [[nodiscard]] bool is_g64(std::span<const std::uint8_t> data);
 [[nodiscard]] GcrDisk load_g64(std::span<const std::uint8_t> data);
-[[nodiscard]] GcrDisk load_gcr_disk(std::span<const std::uint8_t> data);  // either, by content and size
+// D71: a 1571's double-sided disk, 1366 sectors (optionally with their error bytes): the first side's 35 tracks
+// as a D64's, then the second side's as tracks 36-70 (their headers say so; the speed zones as tracks 1-35).
+// load_d64 reads it.
+[[nodiscard]] bool is_d71(std::span<const std::uint8_t> data);
+// G71: a G64 of both sides ("GCR-1571"): the first side's 84 half-tracks, then the second side's. load_g64 reads it.
+[[nodiscard]] bool is_g71(std::span<const std::uint8_t> data);
+[[nodiscard]] GcrDisk load_gcr_disk(std::span<const std::uint8_t> data);  // any of them, by content and size
 
 // The disk's sectors read back as a D64 (35 tracks, or 40 when any sector beyond 35 can be read; sectors that
 // cannot be read are left zero).

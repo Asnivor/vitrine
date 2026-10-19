@@ -3,6 +3,7 @@
 The C64's disk drive, emulated as the computer it is: a 6502 at 1 MHz (`devices/cpu/m6502`) with 2K of RAM
 and its 16K DOS ROM, two 6522 VIAs (`devices/io/via6522`), and the mechanism. It runs a cycle at a time in
 lockstep with the machine it is plugged into (`cbm1541.{h,cpp}`).
+The 1541-II is the same device with its own ROM (the C64's "Disk drive" setting offers both).
 
 - **The serial (IEC) bus:** VIA1 port B, through the bus's inverters (open collector). The hardware's own
   answer to ATN (DATA pulled while ATN and the acknowledge differ) is a gate, as on the board. The device
@@ -18,6 +19,9 @@ lockstep with the machine it is plugged into (`cbm1541.{h,cpp}`).
   - after a sync, every eighth bit completes a byte for port A, with BYTE READY.
 
   Writing, port A's byte goes out a bit at a time and the disk is marked written.
+
+The mechanism and the read/write electronics are `gcr_head.*` (`CbmGcrHead`), which the 1571
+(`../cbm1571`) shares, with its second head.
 
 The disk is `floppy/media/gcr_disk.*`: 84 half-tracks of GCR bits.
 - **D64:** laid out as the 1541's FORMAT writes it (syncs, headers with the BAM's disk ID, gaps, data blocks),

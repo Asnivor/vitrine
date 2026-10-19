@@ -5,7 +5,8 @@
 // "Inside Commodore DOS"): each nybble as five bits; a sector a sync (40 one bits), a header ($08, checksum,
 // sector, track, ID, $0F $0F), a gap of $55, a sync, a data block ($07, 256 bytes, checksum, $00 $00), a gap. The
 // D64 error codes as the format's description gives them (VICE's d64 documentation). G64 as its specification
-// ("GCR-1541", by the CCS64 and VICE authors).
+// ("GCR-1541", by the CCS64 and VICE authors), and its double-sided G71 and the D71 as VICE's documentation gives
+// them.
 
 #include "devices/storage/floppy/media/gcr_disk.h"
 
@@ -60,7 +61,7 @@ private:
   GcrDisk::Track& t_;
 };
 
-constexpr std::size_t kD64Sizes35 = 683, kD64Sizes40 = 768;
+constexpr std::size_t kD64Sizes35 = 683, kD64Sizes40 = 768, kD71Sectors = 1366;
 
 int sector_offset(int track) {
   int n = 0;
@@ -110,18 +111,87 @@ bool gcr_decode5(const std::uint8_t in[5], std::uint8_t out[4]) {
   return ok;
 }
 
+bool gcr_decode_block(const std::uint8_t in[325], std::uint8_t out[260]) {
+  bool ok = true;
+  for (int k = 0; k < 64; ++k) {
+    ok = gcr_decode5(in + k * 5, out + k * 4) && ok;
+  }
+  gcr_decode5(in + 320, out + 256);
+  // the last group's first four codes (the last data byte and the checksum)
+  std::uint64_t bits = 0;
+  for (int i = 0; i < 5; ++i) {
+    bits = bits << 8 | in[320 + i];
+  }
+  for (int i = 0; i < 4; ++i) {
+    ok = ok && gcr_value(static_cast<int>((bits >> (35 - 5 * i)) & 0x1F)) >= 0;
+  }
+  return ok;
+}
+
 bool is_d64(std::span<const std::uint8_t> data) {
   const auto n = data.size();
   return n == kD64Sizes35 * 256 || n == kD64Sizes35 * 257 || n == kD64Sizes40 * 256 || n == kD64Sizes40 * 257 ||
-         n == 714 * 256 || n == 714 * 257;  // (and 42 tracks: 802 sectors)
+         n == 714 * 256 || n == 714 * 257 || is_d71(data);  // (and 42 tracks: 802 sectors)
 }
+
+namespace {
+
+// One track as the 1541's (or 1571's) FORMAT writes it: `sectors` the image's bytes from the track's first sector
+// on, `errors` its error bytes (or null), `t` the track number its headers carry, `zone_track` the physical track
+// (1-42: its speed zone and sector count).
+void write_track(GcrDisk::Track& track, const std::uint8_t* sectors, const std::uint8_t* errors, int t,
+                 int zone_track, std::uint8_t id1, std::uint8_t id2) {
+  track.zone = static_cast<std::uint8_t>(gcr_zone(zone_track));
+  track.bit_count = 0;
+  BitWriter w(track);
+  const int count = gcr_sectors(zone_track);
+  const int total = gcr_track_bytes(zone_track);
+  const int gap = (total - count * 354) / count;  // between sectors
+  for (int s = 0; s < count; ++s) {
+    const std::uint8_t error = errors != nullptr ? errors[s] : 1;
+    const std::uint8_t* sector = sectors + static_cast<std::size_t>(s) * 256;
+    // the header: $08, checksum, sector, track, ID2, ID1, $0F, $0F
+    std::uint8_t hdr[8] = {0x08, 0, static_cast<std::uint8_t>(s), static_cast<std::uint8_t>(t), id2, id1, 0x0F, 0x0F};
+    if (error == 0x0B) {
+      hdr[4] ^= 0xFF;  // 29: the ID doesn't match
+    }
+    hdr[1] = static_cast<std::uint8_t>(hdr[2] ^ hdr[3] ^ hdr[4] ^ hdr[5]);
+    if (error == 0x09) {
+      hdr[1] ^= 0xFF;  // 27: the header's checksum is wrong
+    }
+    if (error == 0x02) {
+      hdr[0] = 0x00;  // 20: no header found
+    }
+    // the data block: $07, 256 bytes, checksum, $00, $00
+    std::uint8_t block[260];
+    block[0] = error == 0x04 ? 0x00 : 0x07;  // 22: no data block
+    std::memcpy(block + 1, sector, 256);
+    std::uint8_t sum = 0;
+    for (int i = 0; i < 256; ++i) {
+      sum ^= sector[i];
+    }
+    block[257] = error == 0x05 ? static_cast<std::uint8_t>(sum ^ 0xFF) : sum;  // 23: the checksum is wrong
+    block[258] = block[259] = 0x00;
+    const std::uint8_t sync = error == 0x03 ? 0x55 : 0xFF;  // 21: no sync
+    w.fill(sync, 5);
+    w.gcr(std::span(hdr, 8));
+    w.fill(0x55, 9);
+    w.fill(sync, 5);
+    w.gcr(std::span(block, 260));
+    w.fill(0x55, gap);
+  }
+  w.fill(0x55, total - static_cast<int>(w.size()));
+}
+
+} // namespace
 
 GcrDisk load_d64(std::span<const std::uint8_t> data) {
   const auto n = data.size();
   int tracks = 0;
   std::size_t sectors = 0;
   bool errors = false;
-  for (const auto [t, s] : {std::pair{35, kD64Sizes35}, std::pair{40, kD64Sizes40}, std::pair{42, std::size_t{802}}}) {
+  for (const auto [t, s] : {std::pair{35, kD64Sizes35}, std::pair{40, kD64Sizes40}, std::pair{42, std::size_t{802}},
+                            std::pair{70, kD71Sectors}}) {
     if (n == s * 256 || n == s * 257) {
       tracks = t;
       sectors = s;
@@ -132,63 +202,37 @@ GcrDisk load_d64(std::span<const std::uint8_t> data) {
     throw GcrFormatError("Not a D64 image: " + std::to_string(n) + " bytes is no D64's size.");
   }
   GcrDisk disk;
+  disk.double_sided = tracks == 70;
   // the disk ID, from the BAM (track 18 sector 0, bytes $A2 and $A3)
   const std::size_t bam = static_cast<std::size_t>(sector_offset(18)) * 256;
   const std::uint8_t id1 = data[bam + 0xA2], id2 = data[bam + 0xA3];
   for (int t = 1; t <= tracks; ++t) {
-    auto& track = disk.tracks[static_cast<std::size_t>((t - 1) * 2)];
-    track.zone = static_cast<std::uint8_t>(gcr_zone(t));
-    track.bit_count = 0;
-    BitWriter w(track);
-    const int count = gcr_sectors(t);
-    const int total = gcr_track_bytes(t);
-    const int gap = (total - count * 354) / count;  // between sectors
-    for (int s = 0; s < count; ++s) {
-      const std::size_t index = static_cast<std::size_t>(sector_offset(t) + s);
-      const std::uint8_t error = errors ? data[sectors * 256 + index] : 1;
-      const std::uint8_t* sector = data.data() + index * 256;
-      // the header: $08, checksum, sector, track, ID2, ID1, $0F, $0F
-      std::uint8_t hdr[8] = {0x08, 0, static_cast<std::uint8_t>(s), static_cast<std::uint8_t>(t), id2, id1, 0x0F, 0x0F};
-      if (error == 0x0B) {
-        hdr[4] ^= 0xFF;  // 29: the ID doesn't match
-      }
-      hdr[1] = static_cast<std::uint8_t>(hdr[2] ^ hdr[3] ^ hdr[4] ^ hdr[5]);
-      if (error == 0x09) {
-        hdr[1] ^= 0xFF;  // 27: the header's checksum is wrong
-      }
-      if (error == 0x02) {
-        hdr[0] = 0x00;  // 20: no header found
-      }
-      // the data block: $07, 256 bytes, checksum, $00, $00
-      std::uint8_t block[260];
-      block[0] = error == 0x04 ? 0x00 : 0x07;  // 22: no data block
-      std::memcpy(block + 1, sector, 256);
-      std::uint8_t sum = 0;
-      for (int i = 0; i < 256; ++i) {
-        sum ^= sector[i];
-      }
-      block[257] = error == 0x05 ? static_cast<std::uint8_t>(sum ^ 0xFF) : sum;  // 23: the checksum is wrong
-      block[258] = block[259] = 0x00;
-      const std::uint8_t sync = error == 0x03 ? 0x55 : 0xFF;  // 21: no sync
-      w.fill(sync, 5);
-      w.gcr(std::span(hdr, 8));
-      w.fill(0x55, 9);
-      w.fill(sync, 5);
-      w.gcr(std::span(block, 260));
-      w.fill(0x55, gap);
-    }
-    w.fill(0x55, total - static_cast<int>(w.size()));
+    const bool back = disk.double_sided && t > 35;
+    const int physical = back ? t - 35 : t;
+    const auto first =
+        static_cast<std::size_t>((back ? static_cast<int>(kD64Sizes35) : 0) + sector_offset(physical));
+    auto& track = (back ? disk.second_side : disk.tracks)[static_cast<std::size_t>((physical - 1) * 2)];
+    write_track(track, data.data() + first * 256, errors ? data.data() + sectors * 256 + first : nullptr, t,
+                physical, id1, id2);
   }
   return disk;
 }
 
+bool is_d71(std::span<const std::uint8_t> data) {
+  return data.size() == kD71Sectors * 256 || data.size() == kD71Sectors * 257;
+}
+
 bool is_g64(std::span<const std::uint8_t> data) {
-  return data.size() >= 12 && std::memcmp(data.data(), "GCR-1541", 8) == 0;
+  return data.size() >= 12 && (std::memcmp(data.data(), "GCR-1541", 8) == 0 || is_g71(data));
+}
+
+bool is_g71(std::span<const std::uint8_t> data) {
+  return data.size() >= 12 && std::memcmp(data.data(), "GCR-1571", 8) == 0;
 }
 
 GcrDisk load_g64(std::span<const std::uint8_t> data) {
   if (!is_g64(data)) {
-    throw GcrFormatError("Not a G64 image (no GCR-1541 signature).");
+    throw GcrFormatError("Not a G64 image (no GCR-1541 or GCR-1571 signature).");
   }
   const int count = data[9];
   const std::size_t tables = 12;
@@ -200,11 +244,13 @@ GcrDisk load_g64(std::span<const std::uint8_t> data) {
            static_cast<std::uint32_t>(data[at + 3]) << 24;
   };
   GcrDisk disk;
-  for (int h = 0; h < count && h < GcrDisk::kHalfTracks; ++h) {
+  disk.double_sided = is_g71(data);
+  for (int h = 0; h < count && h < GcrDisk::kHalfTracks * (disk.double_sided ? 2 : 1); ++h) {
     const std::uint32_t offset = le32(tables + static_cast<std::size_t>(h) * 4);
     const std::uint32_t speed = le32(tables + static_cast<std::size_t>(count) * 4 + static_cast<std::size_t>(h) * 4);
-    auto& track = disk.tracks[static_cast<std::size_t>(h)];
-    track.zone = static_cast<std::uint8_t>(speed <= 3 ? speed : gcr_zone(h / 2 + 1));
+    const int half = h % GcrDisk::kHalfTracks;
+    auto& track = (h < GcrDisk::kHalfTracks ? disk.tracks : disk.second_side)[static_cast<std::size_t>(half)];
+    track.zone = static_cast<std::uint8_t>(speed <= 3 ? speed : gcr_zone(half / 2 + 1));
     if (offset == 0) {
       continue;
     }
@@ -224,6 +270,10 @@ GcrDisk load_g64(std::span<const std::uint8_t> data) {
 GcrDisk load_gcr_disk(std::span<const std::uint8_t> data) {
   auto disk = is_g64(data) ? load_g64(data) : load_d64(data);
   disk.pristine = std::make_shared<const std::array<GcrDisk::Track, GcrDisk::kHalfTracks>>(disk.tracks);
+  if (disk.double_sided) {
+    disk.pristine_second_side =
+        std::make_shared<const std::array<GcrDisk::Track, GcrDisk::kHalfTracks>>(disk.second_side);
+  }
   return disk;
 }
 
@@ -273,11 +323,7 @@ std::vector<std::uint8_t> to_d64(const GcrDisk& disk) {
       } else if (raw[0] == 0x07 && pending_sector >= 0) {
         std::uint8_t gb[325], data[260];
         read(i, gb, 325);
-        bool ok = true;
-        for (int k = 0; k < 65; ++k) {
-          ok = gcr_decode5(gb + k * 5, data + k * 4) && ok;
-        }
-        if (ok) {
+        if (gcr_decode_block(gb, data)) {
           std::memcpy(sectors_of[static_cast<std::size_t>(t)].data() + static_cast<std::size_t>(pending_sector) * 256,
                       data + 1, 256);
           found[static_cast<std::size_t>(t)][static_cast<std::size_t>(pending_sector)] = true;
@@ -304,17 +350,26 @@ void GcrDisk::sync_writes(emu::StateArchive& ar) {
       if (ar.is_reading() && pristine) {
         tracks = *pristine;
       }
+      if (ar.is_reading() && pristine_second_side) {
+        second_side = *pristine_second_side;
+      }
       return;
     }
-    for (auto& t : tracks) {
-      ar.sync("bit_count", t.bit_count);
-      ar.sync("zone", t.zone);
-      if (ar.is_reading()) {
-        ar.sync_vector("bits", t.bits);
-      } else {
-        auto bits = t.bits;
-        ar.sync_vector("bits", bits);
+    const auto side = [&](std::array<Track, kHalfTracks>& side_tracks) {
+      for (auto& t : side_tracks) {
+        ar.sync("bit_count", t.bit_count);
+        ar.sync("zone", t.zone);
+        if (ar.is_reading()) {
+          ar.sync_vector("bits", t.bits);
+        } else {
+          auto bits = t.bits;
+          ar.sync_vector("bits", bits);
+        }
       }
+    };
+    side(tracks);
+    if (double_sided) {
+      side(second_side);
     }
   });
 }

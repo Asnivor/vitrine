@@ -25,6 +25,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/analysis/gcr_disk_info.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
+#include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "common/hash.h"
 
@@ -34,6 +35,7 @@
 #include <cstdio>
 #include <map>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -70,9 +72,17 @@ const SettingsSchema& sync_schema_instance() {
                "Auto", {{"Auto", "Automatic"}, {"Commodore", "Commodore"}, {"OpenRoms", "MEGA65 Open ROMs"}});
     s.add_enum("drive", "Disk drive",
                "A disk drive on the serial bus as device 8, emulated in full (its own 6502 and DOS ROM and its "
-               "mechanism): the 1541 (5.25\", D64 and G64) or the 1581 (3.5\", D81), or none. Automatic: a 1541 "
-               "when its ROM is found (the drives' ROMs are Commodore's: see the firmware manager).",
-               "Auto", {{"Auto", "Automatic"}, {"1541", "Commodore 1541"}, {"1581", "Commodore 1581 (3.5\")"}, {"None", "None"}});
+               "mechanism): the 1541 or 1541-II (5.25\", D64 and G64), the 1571 (5.25\" double-sided, D71 and G71 "
+               "as well), the 1581 (3.5\", D81), or none. The 1541 uses the 1541-II's ROM when the first one's "
+               "isn't found. Automatic: a 1541-II, else a 1541, when its ROM is found (the drives' ROMs are "
+               "Commodore's: see the firmware manager).",
+               "Auto",
+               {{"Auto", "Automatic"},
+                {"1541", "Commodore 1541"},
+                {"1541II", "Commodore 1541-II"},
+                {"1571", "Commodore 1571"},
+                {"1581", "Commodore 1581 (3.5\")"},
+                {"None", "None"}});
     s.add_enum("program_load", "Program files",
                "How a program file (PRG, P00, T64) in the tape slot loads. Put in memory: at once, as LOAD would leave it, "
                "then RUN for a BASIC program. From a disk: on a disk made for it in drive 8 (a 1541), loaded with "
@@ -275,23 +285,51 @@ public:
     config.chargen = std::move(*chargen);
     config.sid = sid_config(sync, config.model);
     config.debug_register = sync.get_bool("debug_register");
-    // the 1581's DOS (its 32K); else the 1541's: the 1541-II's 16K ROM, or the first 1541's two halves
-    if (sync.get_string("drive") == "1581") {
+    // the 1581's or 1571's DOS (32K); else the 1541's: the first 1541's two halves or the 1541-II's 16K ROM
+    const auto drive = sync.get_string("drive");
+    const auto first_1541 = [&]() -> std::optional<std::vector<std::uint8_t>> {
+      auto lo = get("c64.1541.c000"), hi = get("c64.1541.e000");
+      if (!lo || !hi) {
+        return std::nullopt;
+      }
+      lo->insert(lo->end(), hi->begin(), hi->end());
+      return lo;
+    };
+    if (drive == "1571") {
+      auto rom = get("c64.1571");
+      if (!rom) {
+        throw std::runtime_error("The 1571's DOS ROM is missing (c64.1571): see the firmware manager, or choose "
+                                 "another disk drive.");
+      }
+      config.drive1571_rom = std::move(*rom);
+    } else if (drive == "1581") {
       auto rom = get("c64.1581");
       if (!rom) {
         throw std::runtime_error("The 1581's DOS ROM is missing (c64.1581): see the firmware manager, or choose "
                                  "another disk drive.");
       }
       config.drive1581_rom = std::move(*rom);
-    } else if (sync.get_string("drive") != "None") {
-      if (auto rom = get("c64.1541ii")) {
+    } else if (drive == "1541") {
+      if (auto rom = first_1541()) {
         config.drive_rom = std::move(*rom);
-      } else if (auto lo = get("c64.1541.c000"), hi = get("c64.1541.e000"); lo && hi) {
-        config.drive_rom = std::move(*lo);
-        config.drive_rom.insert(config.drive_rom.end(), hi->begin(), hi->end());
-      } else if (sync.get_string("drive") == "1541") {
-        throw std::runtime_error("The 1541's DOS ROM is missing (c64.1541ii, or c64.1541.c000 and c64.1541.e000): "
+      } else if (auto ii = get("c64.1541ii")) {
+        config.drive_rom = std::move(*ii);
+      } else {
+        throw std::runtime_error("The 1541's DOS ROM is missing (c64.1541.c000 and c64.1541.e000, or c64.1541ii): "
                                  "see the firmware manager, or choose no disk drive.");
+      }
+    } else if (drive == "1541II") {
+      auto rom = get("c64.1541ii");
+      if (!rom) {
+        throw std::runtime_error("The 1541-II's DOS ROM is missing (c64.1541ii): see the firmware manager, or "
+                                 "choose another disk drive.");
+      }
+      config.drive_rom = std::move(*rom);
+    } else if (drive == "Auto") {
+      if (auto ii = get("c64.1541ii")) {
+        config.drive_rom = std::move(*ii);
+      } else if (auto rom = first_1541()) {
+        config.drive_rom = std::move(*rom);
       }
     }
     program_load_ = sync.get_string("program_load");
@@ -311,7 +349,10 @@ public:
     audio_.reserve(machine_->frame_audio().size() + 8192);  // (a frame never allocates)
     if (machine_->drive() != nullptr) {
       drive_slot_ = media_slots_.size();
-      media_slots_.push_back({"drive8", "Drive 8", {"d64", "g64"}});
+      media_slots_.push_back({"drive8", "Drive 8", {"d64", "g64", "nib", "nbz"}});
+    } else if (machine_->drive1571() != nullptr) {
+      drive_slot_ = media_slots_.size();
+      media_slots_.push_back({"drive8", "Drive 8", {"d64", "g64", "d71", "g71", "nib", "nbz"}});
     } else if (machine_->drive1581() != nullptr) {
       drive_slot_ = media_slots_.size();
       media_slots_.push_back({"drive8", "Drive 8", {"d81"}});
@@ -330,10 +371,10 @@ public:
     if (autoload_.phase != 0 || !autoload_.keys.empty()) {
       service_autoload();
     }
-    if (auto* d = m.drive()) {
+    if (const auto d = gcr_drive()) {
       // the head's moves, for the drive's sounds (not the machine's state)
-      steps_total_ += static_cast<std::uint64_t>(std::abs(d->take_steps()));
-      if (d->take_bump()) {
+      steps_total_ += static_cast<std::uint64_t>(std::abs(d.take_steps()));
+      if (d.take_bump()) {
         ++bumps_total_;
         ++steps_total_;
       }
@@ -727,10 +768,16 @@ private:
         disk.mfm = std::make_shared<devices::FluxDisk>(devices::load_d81(image));
       } else {
         try {
-          if (!devices::is_g64(image) && !devices::is_d64(image)) {
-            throw std::runtime_error(name + " is not a disk image the 1541 reads (D64, G64)");
+          const bool gcr = devices::is_g64(image) || devices::is_d64(image);
+          if (!gcr && (devices::is_nib(image) || devices::is_nbz(image))) {
+            disk.gcr = std::make_shared<devices::GcrDisk>(devices::load_nib(image));
+          } else if (gcr) {
+            disk.gcr = std::make_shared<devices::GcrDisk>(devices::load_gcr_disk(image));
+          } else {
+            throw std::runtime_error(name + (machine_->drive1571() != nullptr
+                                                 ? " is not a disk image the 1571 reads (D64, G64, D71, G71, NIB, NBZ)"
+                                                 : " is not a disk image the 1541 reads (D64, G64, NIB, NBZ)"));
           }
-          disk.gcr = std::make_shared<devices::GcrDisk>(devices::load_gcr_disk(image));
         } catch (const devices::GcrFormatError& e) {
           throw std::runtime_error(e.what());
         }
@@ -755,7 +802,7 @@ private:
     if (c64::is_program_file(image, name) && program_load_ != "Tape") {
       autoload_ = {};
       autoload_.files = c64::program_files(image, name);
-      if (program_load_ == "Disk" && machine_->drive() != nullptr) {
+      if (program_load_ == "Disk" && gcr_drive()) {
         autoload_.disk = c64::program_disk(autoload_.files);
         insert_virtual_disk();
         autoload_.phase = kAutoTypeLoad;
@@ -859,11 +906,11 @@ private:
   void load_drive() {
     in_drive_ = disks_.current();
     const auto* e = disks_.current_entry();
-    if (auto* d = machine_->drive()) {
+    if (const auto d = gcr_drive()) {
       if (e != nullptr && e->value.gcr) {
-        d->insert(e->value.gcr);
+        d.insert(e->value.gcr);
       } else {
-        d->eject();
+        d.eject();
       }
     } else if (auto* d81 = machine_->drive1581()) {
       if (e != nullptr && e->value.mfm) {
@@ -873,7 +920,27 @@ private:
       }
     }
   }
-  [[nodiscard]] bool has_drive() const { return machine_->drive() != nullptr || machine_->drive1581() != nullptr; }
+  [[nodiscard]] bool has_drive() const { return gcr_drive() || machine_->drive1581() != nullptr; }
+
+  // The GCR drive in place (a 1541 or a 1571), as the core asks either.
+  struct GcrDrive {
+    devices::Cbm1541* d1541 = nullptr;
+    devices::Cbm1571* d1571 = nullptr;
+    explicit operator bool() const { return d1541 != nullptr || d1571 != nullptr; }
+    void insert(std::shared_ptr<devices::GcrDisk> disk) const {
+      d1541 != nullptr ? d1541->insert(std::move(disk)) : d1571->insert(std::move(disk));
+    }
+    void eject() const { d1541 != nullptr ? d1541->eject() : d1571->eject(); }
+    [[nodiscard]] const std::shared_ptr<devices::GcrDisk>& disk() const {
+      return d1541 != nullptr ? d1541->disk() : d1571->disk();
+    }
+    [[nodiscard]] bool led() const { return d1541 != nullptr ? d1541->led() : d1571->led(); }
+    [[nodiscard]] bool motor() const { return d1541 != nullptr ? d1541->motor() : d1571->motor(); }
+    [[nodiscard]] int half_track() const { return d1541 != nullptr ? d1541->half_track() : d1571->half_track(); }
+    [[nodiscard]] int take_steps() const { return d1541 != nullptr ? d1541->take_steps() : d1571->take_steps(); }
+    [[nodiscard]] bool take_bump() const { return d1541 != nullptr ? d1541->take_bump() : d1571->take_bump(); }
+  };
+  [[nodiscard]] GcrDrive gcr_drive() const { return {machine_->drive(), machine_->drive1571()}; }
   bool seek(std::size_t slot, std::size_t position) override {
     if (slot != tape_slot_ || position >= machine_->deck.blocks().size()) {
       return false;
@@ -994,8 +1061,8 @@ private:
 
   // The program files' disk, in drive 8 (it isn't in the slot's queue: the core made it).
   void insert_virtual_disk() {
-    if (auto* d = machine_->drive()) {
-      d->insert(std::make_shared<devices::GcrDisk>(devices::load_gcr_disk(autoload_.disk)));
+    if (const auto d = gcr_drive()) {
+      d.insert(std::make_shared<devices::GcrDisk>(devices::load_gcr_disk(autoload_.disk)));
     }
   }
 
@@ -1074,9 +1141,9 @@ private:
   // ---- DriveLight: the 1541's LED, else the datasette's motor ----
 
   [[nodiscard]] bool disk_led() const {
-    const auto* d = machine_->drive();
+    const auto d = gcr_drive();
     const auto* d81 = machine_->drive1581();
-    return (d != nullptr && d->led()) || (d81 != nullptr && d81->led());
+    return (d && d.led()) || (d81 != nullptr && d81->led());
   }
   [[nodiscard]] bool light_on() const override {
     return disk_led() || (machine_->tape_motor() && machine_->deck.playing());
@@ -1090,8 +1157,8 @@ private:
     if (const auto* d81 = machine_->drive1581()) {
       return DiskInfo::Live{d81->cylinder(), d81->motor()};
     }
-    const auto* d = machine_->drive();
-    return d != nullptr ? DiskInfo::Live{d->half_track() / 2, d->motor()} : DiskInfo::Live{};
+    const auto d = gcr_drive();
+    return d ? DiskInfo::Live{d.half_track() / 2, d.motor()} : DiskInfo::Live{};
   }
   [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int /*drive*/) const override {
     if (const auto* d81 = machine_->drive1581()) {
@@ -1106,8 +1173,8 @@ private:
       }
       return report_;
     }
-    const auto* d = machine_->drive();
-    const devices::GcrDisk* disk = d != nullptr ? d->disk().get() : nullptr;
+    const auto d = gcr_drive();
+    const devices::GcrDisk* disk = d ? d.disk().get() : nullptr;
     if (disk == nullptr) {
       return std::nullopt;
     }
@@ -1126,11 +1193,11 @@ private:
 
   [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
     std::vector<DriveActivity::Drive> out;
-    if (const auto* d = machine_->drive()) {
+    if (const auto d = gcr_drive()) {
       DriveActivity::Drive a;
       a.kind = "1541";
-      a.motor = d->motor();
-      a.disk = d->disk() != nullptr;
+      a.motor = d.motor();
+      a.disk = d.disk() != nullptr;
       a.steps = steps_total_;
       a.bumps = bumps_total_;
       a.step_ms = 12;
@@ -1304,6 +1371,8 @@ public:
          {{kOpenKernal, 8192, "Open ROMs KERNAL (generic)", S::Acceptable}}},
         {"c64.openroms_basic", "MEGA65 Open ROMs BASIC", true,
          {{kOpenBasic, 8192, "Open ROMs BASIC (generic)", S::Acceptable}}},
+        {"c64.1571", "1571 DOS ROM", false,
+         {{"f1be619c106641a685f6609e4d43d6fc9eac1e70", 32768, "1571 DOS 310654-05", S::Ideal}}},
         {"c64.1581", "1581 DOS ROM", false,
          {{"01228eae6f066bd9b7b2b6a7fa3f667e41dad393", 32768, "1581 DOS 318045-02", S::Ideal}}},
         {"c64.1541ii", "1541-II DOS ROM", false,

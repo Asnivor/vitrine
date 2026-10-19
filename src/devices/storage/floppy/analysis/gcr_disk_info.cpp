@@ -102,10 +102,7 @@ std::vector<Block> read_blocks(const GcrDisk::Track& track) {
     } else if (raw[0] == 0x07 && awaiting_data) {
       std::uint8_t gb[325], data[260];
       read(i, gb, 325);
-      bool ok = true;
-      for (int q = 0; q < 65; ++q) {
-        ok = gcr_decode5(gb + q * 5, data + q * 4) && ok;
-      }
+      const bool ok = gcr_decode_block(gb, data);
       std::uint8_t sum = 0;
       for (int q = 1; q <= 256; ++q) {
         sum ^= data[q];

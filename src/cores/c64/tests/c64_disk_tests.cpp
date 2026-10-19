@@ -76,6 +76,10 @@ void type(host::Session& s, const std::string& text) {
       press(s, {"Key Comma"});
     } else if (c == '$') {
       press(s, {"Key Left Shift", "Key 4"});
+    } else if (c == '>') {
+      press(s, {"Key Left Shift", "Key Period"});
+    } else if (c == ':') {
+      press(s, {"Key Colon"});
     } else {
       press(s, {std::string("Key ") + c});
     }
@@ -365,4 +369,96 @@ TEST_CASE("1541: a disk put in at READY. starts itself (Start media when inserte
   INFO(screen(s));
   CHECK(screen(s).find("SEARCHING FOR *") != std::string::npos);
   CHECK(screen(s).find("DISK OK") != std::string::npos);
+}
+
+namespace {
+
+// A D71 (both sides): the D64's first side, its BAM marked double-sided, and HELLO moved to track 36 (the second
+// side's first track), where only a 1571 in its own mode reaches it.
+std::vector<std::uint8_t> make_d71() {
+  auto d = make_d64();
+  d.resize(1366 * 256, 0);
+  auto* bam = d.data() + sector_index(18, 0);
+  bam[3] = 0x80;  // double-sided
+  for (int t = 36; t <= 70; ++t) {
+    bam[0xDD + t - 36] = static_cast<std::uint8_t>(devices::gcr_sectors(t - 35) - (t == 36 || t == 53 ? 1 : 0));
+  }
+  auto* dir = d.data() + sector_index(18, 1);
+  dir[3] = 36;
+  const auto side2 = static_cast<std::size_t>(683 * 256);
+  std::memcpy(d.data() + side2, d.data() + sector_index(17, 0), 256);  // track 36 sector 0
+  std::memset(d.data() + sector_index(17, 0), 0, 256);
+  return d;
+}
+
+std::unique_ptr<host::Session> boot1571() {
+  const auto* f = cores::find_core("c64");
+  REQUIRE(f != nullptr);
+  static host::FirmwareManager fw(local_firmware(), std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("model", std::string("C64Pal"));
+  sync.set("rom_set", std::string("Commodore"));
+  sync.set("drive", std::string("1571"));
+  sync.set("autostart", false);  // (the tests type their own LOADs)
+  emu::SettingsValues settings(f->settings_schema());
+  settings.set("signal", std::string("Clean"));
+  return std::make_unique<host::Session>(*f, sync, settings, o);
+}
+
+bool have_1571_rom() { return std::filesystem::exists(local_firmware() / "dos1571-310654-05.bin"); }
+
+} // namespace
+
+TEST_CASE("1571: a D71's two sides lay out as the 1571 formats them", "[c64][disk]") {
+  const auto d71 = make_d71();
+  CHECK(devices::is_d71(d71));
+  const auto disk = devices::load_gcr_disk(d71);
+  CHECK(disk.double_sided);
+  CHECK(disk.tracks[0].bit_count == 7692 * 8);
+  CHECK(disk.second_side[0].bit_count == 7692 * 8);  // track 36: track 1's zone
+  CHECK(disk.second_side[68].bit_count == 6250 * 8);  // track 70
+  CHECK(disk.second_side[1].bit_count == 0);
+  // a single-sided image has nothing on the second side
+  CHECK_FALSE(devices::load_gcr_disk(make_d64()).double_sided);
+}
+
+TEST_CASE("1571: a D64 loads as on a 1541; U0>M1 reaches a D71's second side (local ROMs)", "[c64][disk]") {
+  if (!have_1571_rom()) {
+    SKIP("the 1571's and the C64's ROMs are local only");
+  }
+  auto s = boot1571();
+  run(*s, 200);
+  s->insert_media(1, make_d64(), "test.d64");
+  type(*s, "LOAD\"$\",8");
+  const bool listed = until_ready(*s, "LOADING", 3000);
+  INFO(screen(*s));
+  REQUIRE(listed);
+  type(*s, "LIST");
+  run(*s, 30);
+  INFO(screen(*s));
+  CHECK(screen(*s).find("VITRINE") != std::string::npos);
+  type(*s, "LOAD\"HELLO\",8");
+  REQUIRE(until_ready(*s, "LOADING", 3000));
+  type(*s, "RUN");
+  run(*s, 20);
+  INFO(screen(*s));
+  CHECK(screen(*s).find("DISK OK") != std::string::npos);
+
+  // the double-sided disk, in the 1571's own mode
+  s->eject_media(1);
+  s->insert_media(1, make_d71(), "test.d71");
+  type(*s, "OPEN1,8,15,\"U0>M1\":CLOSE1");
+  run(*s, 100);
+  type(*s, "LOAD\"HELLO\",8");
+  const bool loaded = until_ready(*s, "LOADING", 3000);
+  INFO(screen(*s));
+  REQUIRE(loaded);
+  run(*s, 30);
+  type(*s, "RUN");
+  run(*s, 20);
+  INFO(screen(*s));
+  const auto t = screen(*s);
+  CHECK(t.find("DISK OK", t.find("U0>M1")) != std::string::npos);
 }

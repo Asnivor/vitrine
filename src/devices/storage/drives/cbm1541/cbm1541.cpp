@@ -27,12 +27,7 @@ void Cbm1541::power_on() {
   cpu_.power_on();
   clk_out_ = data_out_ = atna_ = false;
   irq1_ = irq2_ = false;
-  shift_ = 0;
-  bit_count_ = 0;
-  byte_ready_ = 0;
-  sync_ = writing_ = false;
-  clock_ = 0;
-  last_phase_ = half_track_ & 3;
+  head_.power_on();
 }
 
 void Cbm1541::reset() {
@@ -41,23 +36,12 @@ void Cbm1541::reset() {
   cpu_.reset_now();
 }
 
-void Cbm1541::insert(std::shared_ptr<GcrDisk> disk) {
-  disk_ = std::move(disk);
-  bit_pos_ = 0;
-}
+void Cbm1541::insert(std::shared_ptr<GcrDisk> disk) { head_.insert(std::move(disk)); }
 
-void Cbm1541::eject() { disk_.reset(); }
+void Cbm1541::eject() { head_.eject(); }
 
 // DATA: the drive's own output, or the hardware's answer to ATN (the acknowledge differing from ATN in).
 bool Cbm1541::pulls_data() const { return data_out_ || (atna_ != others_.atn); }
-
-GcrDisk::Track* Cbm1541::track() {
-  if (!disk_) {
-    return nullptr;
-  }
-  auto& t = disk_->tracks[static_cast<std::size_t>(half_track_)];
-  return t.bit_count > 0 ? &t : nullptr;
-}
 
 // ---- the bus ----
 
@@ -133,100 +117,19 @@ void Cbm1541::drive_pins() {
 
   // VIA2 port B: write protect (the tab covers the sensor: 0) and SYNC (0 while it lasts)
   std::uint8_t in2 = 0xFF;
-  if (disk_ && disk_->write_protected) {
+  if (head_.disk() && head_.disk()->write_protected) {
     in2 &= static_cast<std::uint8_t>(~0x10);
   }
-  if (sync_) {
+  if (head_.sync()) {
     in2 &= static_cast<std::uint8_t>(~0x80);
   }
   via2_.b.p = static_cast<std::uint8_t>((via2_.b.or_ | ~via2_.b.ddr) & (in2 | via2_.b.ddr));
   // port A: the byte the head read; CA1: BYTE READY (low while it lasts)
-  via2_.a.p = static_cast<std::uint8_t>((via2_.a.or_ & via2_.a.ddr) | (read_byte_ & ~via2_.a.ddr));
-  via2_.a.c1 = byte_ready_ > 0 ? 0 : 1;
+  via2_.a.p = static_cast<std::uint8_t>((via2_.a.or_ & via2_.a.ddr) | (head_.read_byte() & ~via2_.a.ddr));
+  via2_.a.c1 = head_.byte_ready() ? 0 : 1;
   // SO: BYTE READY, where CA2 (high) lets it through
   const bool soe = (via2_.pcr() & 0x0E) == 0x0E;
-  cpu_.set_so(!(byte_ready_ > 0 && soe));
-}
-
-// The stepper: its two phases (VIA2 PB0-1) one on from where they were moves the head in half a track, one
-// back moves it out; out past track 1 it knocks against the stop.
-void Cbm1541::step_head() {
-  const int phase = (via2_.b.or_ | ~via2_.b.ddr) & 3;
-  const int diff = (phase - last_phase_) & 3;
-  last_phase_ = phase;
-  int next = half_track_;
-  if (diff == 1) {
-    ++next;
-  } else if (diff == 3) {
-    --next;
-  } else {
-    return;
-  }
-  if (next < 0) {
-    bumped_ = true;
-    return;
-  }
-  next = std::min(next, GcrDisk::kHalfTracks - 1);
-  if (next == half_track_) {
-    return;
-  }
-  // the head keeps its place in the rotation on the new track
-  if (disk_) {
-    const auto old_len = disk_->tracks[static_cast<std::size_t>(half_track_)].bit_count;
-    const auto new_len = disk_->tracks[static_cast<std::size_t>(next)].bit_count;
-    if (old_len > 0 && new_len > 0) {
-      bit_pos_ = static_cast<std::uint32_t>(static_cast<std::uint64_t>(bit_pos_) * new_len / old_len);
-    }
-  }
-  steps_ += next - half_track_;
-  half_track_ = next;
-}
-
-// The disk turning under the head for one 1 MHz cycle: bit cells at the rate VIA2 selects.
-void Cbm1541::rotate() {
-  if (byte_ready_ > 0) {
-    --byte_ready_;
-  }
-  if (!motor() || !disk_) {
-    sync_ = false;
-    return;
-  }
-  const auto pb2 = static_cast<std::uint8_t>(via2_.b.or_ | ~via2_.b.ddr);
-  const int cell = 4 * (16 - ((pb2 >> 5) & 3));
-  clock_ += 16;
-  while (clock_ >= cell) {
-    clock_ -= cell;
-    auto* t = track();
-    if (t != nullptr) {
-      bit_pos_ = (bit_pos_ + 1) % t->bit_count;
-    }
-    writing_ = (via2_.pcr() & 0xE0) == 0xC0;  // CB2 held low: write
-    if (writing_) {
-      const bool bit = (write_shift_ & 0x80) != 0;
-      write_shift_ = static_cast<std::uint8_t>(write_shift_ << 1);
-      if (t != nullptr && !disk_->write_protected) {
-        t->set_bit(bit_pos_, bit);
-        disk_->dirty = true;
-      }
-      sync_ = false;
-      if (++bit_count_ >= 8) {
-        bit_count_ = 0;
-        write_shift_ = static_cast<std::uint8_t>(via2_.a.or_ | ~via2_.a.ddr);
-        byte_ready_ = 2;
-      }
-      continue;
-    }
-    const bool bit = t != nullptr && t->bit(bit_pos_);
-    shift_ = static_cast<std::uint16_t>(((shift_ << 1) | (bit ? 1 : 0)) & 0x3FF);
-    sync_ = shift_ == 0x3FF;
-    if (sync_) {
-      bit_count_ = 0;
-    } else if (++bit_count_ >= 8) {
-      bit_count_ = 0;
-      read_byte_ = static_cast<std::uint8_t>(shift_ & 0xFF);
-      byte_ready_ = 2;
-    }
-  }
+  cpu_.set_so(!(head_.byte_ready() && soe));
 }
 
 void Cbm1541::tick() {
@@ -234,17 +137,19 @@ void Cbm1541::tick() {
   irq1_ = via1_.phi2_leading();
   irq2_ = via2_.phi2_leading();
   cpu_.set_irq(irq1_ || irq2_);
-  rotate();
+  const auto pb2 = static_cast<std::uint8_t>(via2_.b.or_ | ~via2_.b.ddr);
+  head_.rotate(16, motor(), (pb2 >> 5) & 3, (via2_.pcr() & 0xE0) == 0xC0,
+               static_cast<std::uint8_t>(via2_.a.or_ | ~via2_.a.ddr));
   drive_pins();
   cpu_.tick();
   drive_pins();
   irq1_ = via1_.phi2_trailing() || irq1_;
   irq2_ = via2_.phi2_trailing() || irq2_;
-  step_head();
+  head_.step((via2_.b.or_ | ~via2_.b.ddr) & 3);
 }
 
 void Cbm1541::sync_state(emu::StateArchive& ar) {
-  ar.section("Cbm1541", 1, [&] {
+  ar.section("Cbm1541", 2, [&] {
     cpu_.sync_state(ar);
     ar.section("via1", 1, [&] { via1_.sync_state(ar); });
     ar.section("via2", 1, [&] { via2_.sync_state(ar); });
@@ -254,17 +159,7 @@ void Cbm1541::sync_state(emu::StateArchive& ar) {
     ar.sync("atna", atna_);
     ar.sync("irq1", irq1_);
     ar.sync("irq2", irq2_);
-    ar.sync("half_track", half_track_);
-    ar.sync("last_phase", last_phase_);
-    ar.sync("bit_pos", bit_pos_);
-    ar.sync("clock", clock_);
-    ar.sync("shift", shift_);
-    ar.sync("bit_count", bit_count_);
-    ar.sync("write_shift", write_shift_);
-    ar.sync("sync", sync_);
-    ar.sync("byte_ready", byte_ready_);
-    ar.sync("writing", writing_);
-    ar.sync("read_byte", read_byte_);
+    head_.sync_state(ar);
   });
 }
 
