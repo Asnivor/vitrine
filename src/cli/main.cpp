@@ -15,6 +15,7 @@
 #include "cores/zxspectrum/tools/snapshot_to_disk.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/analysis/gcr_disk_info.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
@@ -38,7 +39,9 @@
 #include "host/state/savestate_file.h"
 #include "host/trace/trace_logger.h"
 
+#include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <charconv>
 #include <chrono>
 #include <cstdlib>
@@ -389,6 +392,48 @@ int cmd_disk_info(const Args& args) {
     bytes = std::move(zip.read(name).value());
   }
   const std::span<const std::uint8_t> data(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
+  const auto lower_name = [&] {
+    std::string n = name;
+    std::transform(n.begin(), n.end(), n.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return n;
+  }();
+  const bool d64_name = lower_name.size() > 4 && lower_name.compare(lower_name.size() - 4, 4, ".d64") == 0;
+  if (devices::is_g64(data) || (d64_name && devices::is_d64(data))) {
+    // a Commodore GCR disk (the 1541's D64 or G64)
+    const auto r = devices::gcr_disk_report(devices::load_gcr_disk(data), name);
+    std::printf("geometry    %d tracks, 1 side\n", r.cylinders);
+    std::printf("protection  %s\n", r.protection.empty() ? "none recognised" : r.protection.c_str());
+    std::printf("filesystem  %s\n", r.filesystem.empty() ? "(not recognised)" : r.filesystem.c_str());
+    std::printf("layout      %s\n", r.layout.c_str());
+    if (!r.label.empty()) {
+      std::printf("label       %s\n", r.label.c_str());
+    }
+    if (r.free_bytes >= 0) {
+      std::printf("free        %d blocks\n", r.free_bytes / 254);
+    }
+    if (!r.files.empty()) {
+      std::printf("\nfiles\n");
+      for (const auto& f : r.files) {
+        std::printf("  %-16s %6d  %s\n", f.name.c_str(), f.size, f.detail.c_str());
+      }
+    }
+    std::printf("\ntracks with something unusual (I header checksum, C data checksum, N no data)\n");
+    for (const auto& t : r.tracks) {
+      if (!t.unusual) {
+        continue;
+      }
+      std::printf("  %2d  %zu sectors:", t.cylinder + 1, t.sectors.size());
+      for (const auto& sec : t.sectors) {
+        std::string flags;
+        if (sec.id_crc_error) flags += "I";
+        if (sec.data_crc_error) flags += "C";
+        if (sec.no_data) flags += "N";
+        std::printf(" %d/%d%s%s", sec.c, sec.r, flags.empty() ? "" : ":", flags.c_str());
+      }
+      std::printf("\n");
+    }
+    return kExitOk;
+  }
   // (by name: the SAM's .sbt, and the BBC's headerless .ssd/.dsd/.adf)
   const auto report = devices::analyse_disk(devices::is_sam_disk(data, name)         ? devices::load_sam_disk(data, name)
                                             : devices::is_acorn_disc_name(name)     ? devices::load_acorn_disc(name, data)

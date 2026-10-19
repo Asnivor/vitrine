@@ -599,7 +599,7 @@ the SID is exactly the machine's (libresidfp, the 6581 or the 8580 as the file s
   a bar), the filter and the volume. Domains: "SID registers" and "C64 RAM".
 - **Tests:** `src/cores/jukebox/tests/sid_tests.cpp` (a PSID built there: INIT's song, VBI and CIA
   rates, the songs, a state). Played by hand: Commando, Monty on the Run, Delta (Hubbard), Wizball
-  (Galway, CIA-timed), Cybernoid II (Tel), R-Type (Hülsbeck), The Last Ninja (Daglish), fetched from
+  (Galway, CIA-timed), Cybernoid II (Tel), R-Type (HÃ¼lsbeck), The Last Ninja (Daglish), fetched from
   HVSC into `tests/data/local/sid` (never committed).
 - **Song lengths:** HVSC's `DOCUMENTS/Songlengths.md5` (`jukebox/song_lengths.*`), found in the tune's
   folder or an ancestor's (or its `DOCUMENTS`), as HVSC lays itself out; each song then ends at its

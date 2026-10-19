@@ -6,6 +6,7 @@
 // disk's GCR round-trips back to the same sectors.
 
 #include "cores/registry.h"
+#include "devices/storage/floppy/analysis/gcr_disk_info.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
@@ -203,4 +204,30 @@ TEST_CASE("1541: a program LOADs from disk and the directory lists (Commodore's 
     INFO(screen(*s));
     CHECK(screen(*s).find("DISK OK") != std::string::npos);
   }
+}
+
+TEST_CASE("1541: the disk panel reads a GCR disk's sectors, BAM and directory", "[c64][disk]") {
+  auto disk = devices::load_gcr_disk(make_d64());
+  auto r = devices::gcr_disk_report(disk, "test.d64");
+  CHECK(r.filesystem == "CBM DOS 2.6");
+  CHECK(r.label == "VITRINE, VT");
+  CHECK(r.free_bytes == 663 * 254);
+  CHECK(r.protection.empty());
+  CHECK(r.cylinders == 35);
+  REQUIRE(r.tracks.size() == 35);
+  for (const auto& t : r.tracks) {
+    CHECK_FALSE(t.unusual);
+    CHECK(static_cast<int>(t.sectors.size()) == devices::gcr_sectors(t.cylinder + 1));
+  }
+  REQUIRE(r.files.size() == 1);
+  CHECK(r.files[0].name == "HELLO");
+  CHECK(r.files[0].size == 254);
+  CHECK(r.files[0].detail == "PRG, 1 block");
+  // a bit flipped in track 17's first data block: that sector's checksum fails, and the track is unusual
+  auto& t17 = disk.tracks[32];
+  const std::uint32_t at = 1200;  // inside sector 0's data (its header and gap come first)
+  t17.set_bit(at, !t17.bit(at));
+  r = devices::gcr_disk_report(disk, "test.d64");
+  CHECK(r.tracks[16].unusual);
+  CHECK(r.protection == "1 bad checksum");
 }

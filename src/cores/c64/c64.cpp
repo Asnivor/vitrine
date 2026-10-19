@@ -21,6 +21,7 @@
 #include "emu/services.h"
 #include "devices/storage/tape/formats/c64tap/cbm_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
+#include "devices/storage/floppy/analysis/gcr_disk_info.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "common/hash.h"
 
@@ -215,6 +216,7 @@ class C64Core final : public Core,
                       private TapeDeckStatus,
                       private DriveLight,
                       private DriveActivity,
+                      private DiskInfo,
                       private Debuggable,
                       private Disassembler,
                       private Tracer,
@@ -444,6 +446,7 @@ protected:
       case ServiceId::Tracer: return static_cast<Tracer*>(this);
       case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
       case ServiceId::DriveActivity: return machine_->drive() != nullptr ? static_cast<DriveActivity*>(this) : nullptr;
+      case ServiceId::DiskInfo: return machine_->drive() != nullptr ? static_cast<DiskInfo*>(this) : nullptr;
       default: return nullptr;
     }
   }
@@ -877,6 +880,29 @@ private:
     const auto* d = machine_->drive();
     return d != nullptr && d->led() ? "Disk" : "Tape";
   }
+
+  // ---- DiskInfo: the 1541's disk, for the disk panel ----
+
+  [[nodiscard]] int disk_drives() const override { return machine_->drive() != nullptr ? 1 : 0; }
+  [[nodiscard]] DiskInfo::Live disk_live(int /*drive*/) const override {
+    const auto* d = machine_->drive();
+    return d != nullptr ? DiskInfo::Live{d->half_track() / 2, d->motor()} : DiskInfo::Live{};
+  }
+  [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int /*drive*/) const override {
+    const auto* d = machine_->drive();
+    const devices::GcrDisk* disk = d != nullptr ? d->disk().get() : nullptr;
+    if (disk == nullptr) {
+      return std::nullopt;
+    }
+    if (disk != report_disk_) {
+      report_disk_ = disk;
+      const auto* e = disks_.current_entry();
+      report_ = devices::gcr_disk_report(*disk, e != nullptr ? e->name : std::string());
+    }
+    return report_;
+  }
+  mutable const devices::GcrDisk* report_disk_ = nullptr;
+  mutable std::optional<DiskInfo::Report> report_;
 
   // ---- DriveActivity: the 1541's mechanism, for its sounds ----
 

@@ -47,6 +47,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/analysis/disk_info.h
   storage/floppy/analysis/disk_protection.cpp
   storage/floppy/analysis/disk_protection.h
+  storage/floppy/analysis/gcr_disk_info.cpp
+  storage/floppy/analysis/gcr_disk_info.h
   storage/floppy/filesystems/cpm/cpm_volume.cpp
   storage/floppy/filesystems/cpm/cpm_volume.h
   storage/floppy/filesystems/plus3dos/plus3dos.cpp

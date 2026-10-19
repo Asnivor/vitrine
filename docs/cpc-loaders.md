@@ -65,3 +65,11 @@ After the fixes, the re-survey of those tapes is recorded below.
   the same, so they run at full length.
 - **Flash loading** (the tape's bytes put straight into memory) is a separate setting and is off by
   default.
+
+## The folder check on Artura and Street Fighter (2026-10-19)
+
+The accelerated and real-time loads differ by 2,097 bytes (Artura) and 297 (Street Fighter), over the check's 64. The ranges show loader state, not game data:
+- **Artura:** `&24`-`&31` (the loader's variables), `&7B57`-`&7B6C` (its stack), and one band of screen rows (`&C340`-`&C43F`, then every `&800`): the counter the loader draws as it loads.
+- **Street Fighter:** `&B187` and `&B192`, the stack at `&BFC2`-`&BFEF`, and screen memory at `&F052` onwards.
+
+The game's code and data are the same, so both are accepted. The check's threshold doesn't allow for loaders that draw while loading.

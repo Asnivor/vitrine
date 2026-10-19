@@ -2501,9 +2501,9 @@ std::vector<std::string> disk_labels(const std::vector<std::string>& names) {
 }
 
 // The media slot of the drive the disk panel shows (its first): the Spectrum's "disk", the SAM's
-// "disk1", the CPC's "drive_a".
+// "disk1", the CPC's "drive_a", the BBC's "drive_0", the C64's "drive8".
 std::optional<std::size_t> first_disk_slot(const emu::MediaBay& bay) {
-  for (const char* id : {"disk", "disk1", "drive_a"}) {
+  for (const char* id : {"disk", "disk1", "drive_a", "drive_0", "drive8"}) {
     for (std::size_t slot = 0; slot < bay.slots().size(); ++slot) {
       if (bay.slots()[slot].id == id) {
         return slot;
