@@ -29,10 +29,10 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
 |---|---|---|
 | general | 312 of 324 | 322 |
 | CIA | 107 of 188 | 153 |
-| CPU | 83 of 114 | 100 |
-| VICII | 21 of 37 | 23 |
+| CPU | 83 of 114 | 114 |
+| VICII | 21 of 37 | 28 |
 | interrupts | 4 of 39 | 20 |
-| **All** | **527 of 702** | **618** |
+| **All** | **527 of 702** | **637** |
 
 **What raised it:**
 1. **The SH* stores** (SHA, SHX, SHY, SHS: `devices/cpu/m6502`):
@@ -46,17 +46,21 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
      by searching the alignment against the `cia-sdr` tests.
 4. **A RDY stall adds at most one cycle to an interrupt's delay** (VICE's rule), rather than the 6502 core
    counting every held cycle: +1 (`irqnoack/ackcia3`).
-5. **The interrupt lines reach the CPU a cycle late.** The VIC-II's and CIAs' timings (VirtualC64's) are
+5. **RDY from the cycle before** (+19: every SH* variant, Acid800's `cpu_timing`, `spritesteal` PAL and NTSC,
+   `bascan`, both sprite collision cycle tests). The 6502 holds a read by repeating it when RDY is seen at the
+   start of the next cycle, so RDY must carry the BA of the cycle the read was in. It carried the BA of the cycle
+   after, which held the read just before BA fell and let the read in BA's last low cycle through. Found by
+   tracing `spritesteal` cycle by cycle: the read in cycle 54 was being repeated through sprite 0's steal.
+6. **The interrupt lines reach the CPU a cycle late.** The VIC-II's and CIAs' timings (VirtualC64's) are
    for a CPU that polls the lines as they stood the cycle before; this 6502 polls them as they stand.
 
-## Still failing (85)
+## Still failing (65)
 
 | Tests | Count | Notes |
 |---|---|---|
 | CIA/shiftregister/cia-sdr-icr | 32 | The per-cycle ICR dumps around a byte's end; their reference data separates "4485" CIAs from the rest |
 | interrupts/irqdma | 19 | IRQ and NMI timing while the VIC-II holds the bus |
-| CPU/shxy, sha, shs | 13 | The SH* stores' timing against sprite and character DMA. The "2" variants passed before the IRQ-line delay; another one-cycle offset to find |
-| VICII (sprite steal, collisions, light pen, VSP, BA) | 13 | Sprite DMA, collisions, light pen latency |
+| VICII (light pen, VSP, phi1 timing on the old NTSC, sprite vs sprite) | 9 | Light pen latency and triggers, the VSP crash, `spritevssprite` |
 | CIA/shiftregister (cia-sdr-delay, init) | 2 | The SDR load delay |
 | general, CIA/tod, irqnoack, Acid800 | 6 | |
 

@@ -482,7 +482,7 @@ protected:
     auto d = devices::disassemble_m6502(static_cast<std::uint16_t>(address), peek_fn(), devices::M6502Variant::Nmos6502);
     return {std::move(d.text), d.length};
   }
-  [[nodiscard]] std::string trace_header() const override { return "6510: PC, opcode, registers (A, X, Y, S, P), cycles"; }
+  [[nodiscard]] std::string trace_header() const override { return "6510: PC, opcode, registers (A, X, Y, S, P), cycles, the VIC-II's line.cycle"; }
   void set_trace_sink(std::function<void(const TraceLine&)> sink) override {
     trace_sink_ = std::move(sink);
     hook_cpu();
@@ -515,9 +515,11 @@ protected:
             flags[static_cast<std::size_t>(i)] = static_cast<char>(flags[static_cast<std::size_t>(i)] - 32);
           }
         }
-        char regs[96];
-        std::snprintf(regs, sizeof regs, "A:%02X X:%02X Y:%02X S:%02X P:%s Cy:%llu", c.A, c.X, c.Y, c.S, flags.c_str(),
-                      static_cast<unsigned long long>(machine_->cycles()));
+        // and where the VIC-II is: the raster line and the cycle (1-based) of this opcode fetch
+        char regs[112];
+        std::snprintf(regs, sizeof regs, "A:%02X X:%02X Y:%02X S:%02X P:%s Cy:%llu Ln:%03d.%02d", c.A, c.X, c.Y, c.S,
+                      flags.c_str(), static_cast<unsigned long long>(machine_->cycles()), machine_->vic().line(),
+                      machine_->vic().cycle());
         char at[8];
         std::snprintf(at, sizeof at, "$%04X", pc);
         trace_sink_({std::string(at) + "  " + d.text, regs});

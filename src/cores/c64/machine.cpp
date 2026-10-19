@@ -512,7 +512,6 @@ void Machine::execute_frame() {
       cia2_.tod_pulse();
     }
     vic_.tick();
-    cpu_.set_rdy(vic_.ba_low());
     // The interrupt lines reach the CPU a cycle late: the VIC-II's and the CIAs' timings (VirtualC64's) are for a
     // CPU that polls the lines as they stood the cycle before (its level and edge detectors), and this 6502
     // polls them as they stand (VICE's interrupt tests: 4 -> 19 of 39, its CIA tests 119 -> 153 of 188).
@@ -538,6 +537,10 @@ void Machine::execute_frame() {
     } else {
       cpu_.tick();
     }
+    // RDY for the CPU's next cycle: this cycle's BA. The 6502 holds a read when RDY is seen at the start of the
+    // cycle after it (it repeats that read), so a read in the cycle BA falls goes through and the next one waits
+    // (VICE's spritesteal: the read in cycle 54 (1-based) is not stolen by sprite 0's BA from 55).
+    cpu_.set_rdy(vic_.ba_low());
     if (vic_.take_frame_done()) {
       break;
     }
