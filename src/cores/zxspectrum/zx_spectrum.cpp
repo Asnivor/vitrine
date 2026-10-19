@@ -1816,6 +1816,7 @@ public:
         {"Key Right Cursor", "Right"},
         {"Key Up Cursor", "Up"},
         {"Key Down Cursor", "Down"},
+        {"Key Comma", ","},
         {"Key Period", "."},
         {"Key Semi-Colon", ";"},
         {"Key Quote", "'"},
