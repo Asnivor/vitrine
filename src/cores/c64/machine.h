@@ -162,7 +162,7 @@ private:
   Config config_;
   Link link_{this};
   Cpu cpu_;
-  bool hook_starting_ = false, hook_interrupt_ = false;  // for step_hook (not state)
+  bool hook_interrupt_ = false;  // for step_hook (not state)
   devices::M6510Port port_;
   devices::Vic2 vic_;
   devices::Cia6526 cia1_, cia2_;

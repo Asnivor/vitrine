@@ -521,18 +521,19 @@ void Machine::execute_frame() {
     irq_line_ = irq;
     nmi_line_ = nmi;
     if (step_hook) {
-      // an opcode fetch is a cycle with SYNC (a RDY stall repeats it: the hook sees it once)
-      const bool starting = cpu_.sync();
+      // an opcode fetch is a cycle with SYNC; a RDY stall repeats it, so the hook sees the instruction when the fetch
+      // goes through (the CPU's instruction address isn't updated while the fetch is held)
+      const bool starting = cpu_.sync() && !cpu_.rdy_pin();
+      const std::uint16_t fetched = cpu_.address();
       cpu_.decode();
-      if (starting && !hook_starting_) {
+      if (starting) {
         if (cpu_.interrupting()) {
           hook_interrupt_ = true;
         } else {
-          step_hook(cpu_.instruction_pc(), hook_interrupt_);
+          step_hook(fetched, hook_interrupt_);
           hook_interrupt_ = false;
         }
       }
-      hook_starting_ = starting;
       cpu_.access();
     } else {
       cpu_.tick();

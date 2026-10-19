@@ -116,6 +116,7 @@ public:
 
   // ---- the bus as it stands (after tick: this cycle's access) ----
   [[nodiscard]] bool sync() const { return (pins_ & M6502_SYNC) != 0; }
+  [[nodiscard]] bool rdy_pin() const { return (pins_ & M6502_RDY) != 0; }
   [[nodiscard]] bool writing() const { return (pins_ & M6502_RW) == 0; }
   [[nodiscard]] std::uint16_t address() const { return static_cast<std::uint16_t>(pins_ & 0xFFFF); }
   [[nodiscard]] std::uint8_t data() const { return static_cast<std::uint8_t>(pins_ >> 16); }

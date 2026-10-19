@@ -67,7 +67,15 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
 The way on is to compare cycle-by-cycle dumps against the references. `[.c64-record]` runs one of VICE's
 "record" programs and saves `$2000`-`$9FFF` like the real C64's dumps (`VITRINE_RECORD_PRG`,
 `VITRINE_RECORD_OUT`, `VITRINE_RECORD_CYCLES`, `VITRINE_RECORD_MODEL`).
-- **irqdma test 1, 2026-10-19:** 21,884 of 32,768 bytes match the real C64's dump.
-  - Most differences are 1-2 cycles in the timer readings.
-  - They show already with no sprites (d015 = 0), in the badline window.
-  - The next step is to work out exactly what its IRQ handler measures.
+- **irqdma test 1, 2026-10-19:** 21,884 of 32,768 bytes matched the real C64's dump at first. After the RDY
+  fix, 16,162 of its 16,384 measurements match (record for 600M cycles: 300M stops short of the last sprite masks).
+  - Each measurement is a pair: A, CIA2's timer A read by the timer IRQ's handler (the interrupt's latency), and
+    B, CIA2's timer B from the handler's restart to the main code's read.
+  - The 222 that differ are almost all A -2 / B +2: our IRQ is taken two cycles early, at one or two timer
+    values per sprite mask (timer indices 94 and 99-111 mostly).
+  - In the case `test1.prg` stops at, the CIA's IRQ reaches the CPU at line 76 cycle 25 and is taken after the
+    NOP fetched at cycle 26. Before it in that frame: sprite DMA at 74.55-75.09 and the badline at 75.12-76.09.
+    The real C64 takes it one NOP later. Not yet explained.
+- **Tools:** `vitrine-cli run --trace` now gives each instruction's VIC-II line and cycle (`Ln:076.25`). A
+  Lua script can put a test in, run it until the bench register has a result, and keep a state from a few frames
+  before.
