@@ -28,13 +28,18 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
 | Folder | First run (2026-10-18) | Now (2026-10-19) |
 |---|---|---|
 | general | 312 of 324 | 322 |
-| CIA | 107 of 188 | 153 |
+| CIA | 107 of 188 | 187 |
 | CPU | 83 of 114 | 114 |
 | VICII | 21 of 37 | 28 |
 | interrupts | 4 of 39 | 28 |
-| **All** | **527 of 702** | **645** |
+| **All** | **527 of 702** | **679** |
 
 **What raised it:**
+0. **CIA serial shift register with timer A at 0 or 1** (2026-10-19, 153 -> 187: all the `cia-sdr-icr` tests VICE
+   passes): an underflow in the cycle after another can't toggle CNT (VICE's NOGGLE). Our port puts the CNT
+   toggle a stage earlier in the pipeline than VICE does, but still checked VICE's stage for the earlier one, so
+   underflows two cycles apart were dropped and those one cycle apart weren't: at timer A 0 the register never
+   shifted out. Found by dumping the test's own result and reference tables.
 1. **The SH* stores** (SHA, SHX, SHY, SHS: `devices/cpu/m6502`):
    - the base address's high byte plus one;
    - on a page cross, the address's high byte becomes the ANDed value;

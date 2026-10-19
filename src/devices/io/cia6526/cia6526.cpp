@@ -180,10 +180,11 @@ void Cia6526::tick() {
 
   // ---- the serial register (output mode): timer A's underflow toggles CNT about 1.5 cycles on ----
   if (timer_a_out && (cra_ & 0x40) != 0 && (sr_bits_ != 0 || sdr_valid_)) {
-    // (pulses too close together: the underflow can't be seen as a transition)
-    // (VICE's TOGGLE_CNT1 at its underflow clock: a cycle later here, where timer A's underflow is seen a cycle
-    // sooner than VICE's; found against VICE's cia-sdr tests)
-    sdr_delay_ |= (sdr_delay_ & (SdrToggleCnt0 | SdrNoggleCnt0)) != 0 ? SdrNoggleCnt2 : SdrToggleCnt2;
+    // (pulses too close together, an underflow in the cycle before: it can't be seen as a transition)
+    // (VICE's TOGGLE_CNT1 at its underflow clock, checking TOGGLE_CNT0: a stage earlier here, where timer A's
+    // underflow is seen a cycle sooner than VICE's, so the cycle before's event is at stage 1; found against
+    // VICE's cia-sdr tests, and its cia-sdr-icr tests at timer A 0 and 1)
+    sdr_delay_ |= (sdr_delay_ & (SdrToggleCnt1 | SdrNoggleCnt1)) != 0 ? SdrNoggleCnt2 : SdrToggleCnt2;
   }
   const bool sdr_flag = sdr_active() && sdr_cycle();
 
