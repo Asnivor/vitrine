@@ -282,6 +282,11 @@ private:
   [[nodiscard]] std::filesystem::path save_ram_path() const;
   void restore_save_ram();
   void keep_save_ram();
+  // Decision 20: media the machine has written, saved to their files when the "write_back" option is on.
+  void update_written_media();
+  void keep_written_media();
+  Uint64 written_media_checked_ns_ = 0;
+  std::map<std::string, std::uint64_t> written_media_saved_;  // the file, and the hash of what was last saved there
   void open_settings();
   // The machine's own settings (its core menu): Machine, Picture & sound, Devices, Controls.
   void open_core_settings(const std::string& tab = {});

@@ -423,6 +423,17 @@ public:
   virtual bool set_write_protected(std::size_t /*slot*/, bool /*on*/) { return false; }
   [[nodiscard]] virtual std::vector<std::string> queue(std::size_t slot) const = 0;
   [[nodiscard]] virtual std::optional<std::size_t> current(std::size_t slot) const = 0;
+  // A medium the machine has written to since it went in (a disk saved to, a tape recorded on), as a file
+  // the host can keep: its image in a format the core writes, and that format's extension (lower case, no
+  // dot). nullopt if the entry is unchanged, or the core can't write it out. The host may save it over the
+  // file it came from (decision 20: an option, off by default).
+  struct Written {
+    std::vector<std::uint8_t> image;
+    std::string extension;
+  };
+  [[nodiscard]] virtual std::optional<Written> written(std::size_t /*slot*/, std::size_t /*index*/) const {
+    return std::nullopt;
+  }
   // Files from one archive that make a single medium only together (a flux dump's per-track
   // files): the medium's image, or nullopt to take the files one by one.
   [[nodiscard]] virtual std::optional<std::vector<std::uint8_t>> merge_files(std::size_t /*slot*/,

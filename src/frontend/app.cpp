@@ -5,6 +5,7 @@
 #include "frontend/window_chrome.h"
 #include "cores/jukebox/vgm.h"
 #include "common/compress.h"
+#include "common/hash.h"
 #include "jukebox/rip/vgm_recorder.h"
 
 #include "common/md5.h"
@@ -154,6 +155,13 @@ const emu::SettingsSchema& host_schema() {
                "scale", {{"scale", "Scale with speed"}, {"every", "Every frame"}, {"pause", "Pause"}});
     s.add_int("rewind_buffer_mb", "Rewind memory (MB)",
               "Memory set aside for rewind. Takes effect when the machine next starts.", 256, 16, 4096);
+    s.add_bool("write_back", "Write changed disks back to their files",
+               "When the machine writes to a disk (a game saving, a disk formatted), save the change to the disk's "
+               "own file: over it when it can be written in the same format (the original kept once as a .bak "
+               "beside it), or as a new file beside it (\"name (written).g64\") when not, or when it came from an "
+               "archive. Saved a few seconds after a change and as the machine stops. Never while a movie records "
+               "or plays. Off: changes stay in the machine and its savestates only (BizHawk's way).",
+               false);
     return s;
   }();
   return schema;
@@ -758,6 +766,7 @@ App::~App() {
   finish_vgm();
   save_config();
   keep_save_ram();
+  keep_written_media();
   debug_->attach(nullptr);  // before the machine it may be tracing goes
   session_.reset();
   host_input_.reset();
@@ -866,6 +875,7 @@ int App::run() {
     update_music_scan();
     update_now_playing();
     update_tape_racing();
+    update_written_media();
     update_core_menu();
     update_keyboard();
     update_info();
@@ -1375,6 +1385,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   debug_->attach(nullptr);  // before the machine it may be tracing goes
   finish_vgm();  // (it reads the old machine)
   keep_save_ram();
+  keep_written_media();
   try {
     session_ = std::make_unique<host::Session>(*factory, sync, settings, std::move(session_options));
     drive_sounds_->reset();
@@ -3491,6 +3502,7 @@ void App::stop_core() {
   stop_video();
   save_config();
   keep_save_ram();
+  keep_written_media();
   lua_.reset();
   api_.reset();
   input_chain_ = {};
@@ -3942,6 +3954,73 @@ std::filesystem::path App::save_ram_path() const {
     return {};
   }
   return data_dir("paths/saveram", "saveram") / (session_->factory().info().id + "-" + session_->save_ram_name() + ".sav");
+}
+
+// ---- writing changed media back (decision 20) ----
+
+// Every couple of seconds while the option is on: what the machine has written, saved.
+void App::update_written_media() {
+  const Uint64 now = SDL_GetTicksNS();
+  if (now - written_media_checked_ns_ < 2'000'000'000ull) {
+    return;
+  }
+  written_media_checked_ns_ = now;
+  keep_written_media();
+}
+
+// The media the machine has written to, saved to their files (or beside them): see the "write_back" option.
+void App::keep_written_media() {
+  if (!session_ || !host_settings_.get_bool("write_back") || session_->movie() != nullptr) {
+    return;
+  }
+  const auto to_utf8 = [](const std::filesystem::path& p) {
+    const auto u = p.u8string();
+    return std::string(u.begin(), u.end());
+  };
+  for (auto& w : session_->written_media()) {
+    if (w.path.empty()) {
+      continue;  // (made by the machine itself, or from memory: no file to keep it with)
+    }
+    const auto hash = fnv1a64(std::as_bytes(std::span(w.image)));
+    const auto bar = w.path.find('|');
+    const std::filesystem::path source = path_from_utf8(w.path.substr(0, bar).c_str());
+    std::string from_ext = source.extension().string();
+    std::transform(from_ext.begin(), from_ext.end(), from_ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    std::filesystem::path target;
+    if (bar == std::string::npos && from_ext == "." + w.extension) {
+      target = source;  // over the file it came from
+    } else {
+      // beside it: an archive's entry, or another format (a NIB's tracks as a G64)
+      const std::filesystem::path entry = path_from_utf8((bar == std::string::npos ? source.filename().string()
+                                                                                   : w.path.substr(bar + 1)).c_str());
+      target = source.parent_path() / path_from_utf8((entry.stem().string() + " (written)." + w.extension).c_str());
+    }
+    const auto key = to_utf8(target);
+    if (const auto it = written_media_saved_.find(key); it != written_media_saved_.end() && it->second == hash) {
+      continue;  // as saved last time
+    }
+    try {
+      if (target == source) {
+        auto backup = source;
+        backup += ".bak";
+        if (!std::filesystem::exists(backup)) {
+          std::filesystem::copy_file(source, backup);  // the original, once
+        }
+      }
+      std::ofstream out(target, std::ios::binary | std::ios::trunc);
+      out.write(reinterpret_cast<const char*>(w.image.data()), static_cast<std::streamsize>(w.image.size()));
+      if (!out) {
+        throw std::runtime_error("can't write it");
+      }
+      if (!written_media_saved_.contains(key)) {
+        notify("Saved the disk's changes to " + to_utf8(target.filename()));
+      }
+      written_media_saved_[key] = hash;
+    } catch (const std::exception& e) {
+      SDL_Log("Vitrine: writing %s back: %s", key.c_str(), e.what());
+      written_media_saved_[key] = hash;  // (not tried again until it changes)
+    }
+  }
 }
 
 // As the machine starts: what it held when it was last switched off, if anything.

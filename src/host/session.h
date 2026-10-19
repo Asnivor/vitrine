@@ -102,6 +102,18 @@ public:
   [[nodiscard]] std::vector<std::size_t> queue_sources(std::size_t slot) const {
     return slot < queue_sources_.size() ? queue_sources_[slot] : std::vector<std::size_t>{};
   }
+  // A medium the machine has written to (a disk saved to), with the file it came from: what the host saves
+  // when media are written back (decision 20). Only entries that are their file's only entry (a file split
+  // into a disk's sides can't be written back as one).
+  struct WrittenMedium {
+    std::size_t slot = 0;
+    std::size_t index = 0;   // in the slot's queue
+    std::string name;        // the file's name, as inserted
+    std::string path;        // where it came from (may be "archive.zip|entry", or empty)
+    std::string extension;   // the format it is written in, without the dot
+    std::vector<std::uint8_t> image;
+  };
+  [[nodiscard]] std::vector<WrittenMedium> written_media() const;
   // The file the slot's inserted medium came from (one file may be several entries: a disk's sides).
   [[nodiscard]] const InsertedMedia* current_media(std::size_t slot) const;
   // Every media change this session (frames not set), which rebuilds the queues exactly when

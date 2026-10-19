@@ -91,3 +91,27 @@ how many files ("10 Computer Hits 5  ·  8 files"). The media
 sheet's **Recent** button opens a slot's list (it is open by default while the slot is empty); a
 click inserts the file as Insert… would, × forgets it. Files that can't be found are left out of
 the list shown but kept, for a drive that is unplugged for now.
+
+## Writing media back (decision 20, 2026-10-19)
+
+A disk the machine writes to (a game saving, a disk formatted) can be saved to its own file. The option is
+**Write changed disks back to their files** (Settings › Vitrine, `host.write_back`) and is **off by default**:
+AIHawk never wrote media back, and changes otherwise stay in the machine and its savestates.
+
+- **The core** says what changed: `emu::MediaBay::written(slot, index)` gives a queue entry the machine has written
+  to, as a file in a format the core can write (bytes and extension), or nothing.
+- **The Session** pairs it with the file it came from: `Session::written_media()` gives each written entry with its
+  name and path. An entry that shares its file with others (a file split into a disk's sides) is left out, as it
+  can't be written back as one.
+- **The frontend** (`App::keep_written_media`) saves it:
+  - every two seconds while the machine runs;
+  - when the machine stops or another starts;
+  - never while a movie records or plays (the disk would no longer be the one the movie names).
+
+  The save goes over the source file when the format is the same, after a one-time copy of the original as
+  `<file>.bak`. Otherwise it goes beside the source as `<name> (written).<ext>`: an archive's entry, or a NIB whose
+  tracks are written as a G64. Only a change is written; the first save says so in a notice.
+- **Cores so far:** the C64. D64 and D71 are written as their sectors (`to_d64`, `to_d71`), G64, G71, NIB and NBZ
+  as the tracks themselves (`to_g64`), and D81 as its sectors (`to_d81`). The other cores' disk writers (EDSK,
+  SSD/DSD, MGT, TRD) and **tape recording** for every core are still to come.
+

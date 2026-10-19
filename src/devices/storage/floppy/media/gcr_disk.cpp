@@ -277,67 +277,131 @@ GcrDisk load_gcr_disk(std::span<const std::uint8_t> data) {
   return disk;
 }
 
+namespace {
+
+// A track's sectors as the DOS would read them: each header's sector (its track number `t`), then the data block
+// after it. `count` sectors of 256 bytes; those that can't be read are left zero (found false).
+void read_track_sectors(const GcrDisk::Track& track, int t, int count, std::uint8_t* sectors, std::vector<bool>& found) {
+  found.assign(static_cast<std::size_t>(count), false);
+  if (track.bit_count < 1000) {
+    return;
+  }
+  const std::uint32_t n = track.bit_count;
+  // `count` bytes starting at bit `at`
+  const auto read = [&](std::uint32_t at, std::uint8_t* out, int bytes) {
+    for (int i = 0; i < bytes; ++i) {
+      std::uint8_t b = 0;
+      for (int k = 0; k < 8; ++k) {
+        b = static_cast<std::uint8_t>(b << 1 | (track.bit((at + static_cast<std::uint32_t>(i * 8 + k)) % n) ? 1 : 0));
+      }
+      out[i] = b;
+    }
+  };
+  int ones = 0;
+  int pending_sector = -1;
+  for (std::uint32_t i = 0; i < n + 400; ++i) {
+    if (track.bit(i % n)) {
+      ++ones;
+      continue;
+    }
+    const bool after_sync = ones >= 10;
+    ones = 0;
+    if (!after_sync) {
+      continue;
+    }
+    // a sync ended: the block begins at this bit
+    std::uint8_t g[10], raw[8];
+    read(i, g, 10);
+    if (!gcr_decode5(g, raw) || !gcr_decode5(g + 5, raw + 4)) {
+      continue;
+    }
+    if (raw[0] == 0x08) {
+      pending_sector = raw[2] < count && raw[3] == t ? raw[2] : -1;
+    } else if (raw[0] == 0x07 && pending_sector >= 0) {
+      std::uint8_t gb[325], data[260];
+      read(i, gb, 325);
+      if (gcr_decode_block(gb, data)) {
+        std::memcpy(sectors + static_cast<std::size_t>(pending_sector) * 256, data + 1, 256);
+        found[static_cast<std::size_t>(pending_sector)] = true;
+      }
+      pending_sector = -1;
+    }
+  }
+}
+
+} // namespace
+
 std::vector<std::uint8_t> to_d64(const GcrDisk& disk) {
   // each track's sectors, found by their headers
   std::vector<std::vector<std::uint8_t>> sectors_of(43);
-  std::vector<std::vector<bool>> found(43);
   int last = 35;
   for (int t = 1; t <= 42; ++t) {
-    const auto& track = disk.tracks[static_cast<std::size_t>((t - 1) * 2)];
-    sectors_of[static_cast<std::size_t>(t)].assign(static_cast<std::size_t>(gcr_sectors(t)) * 256, 0);
-    found[static_cast<std::size_t>(t)].assign(static_cast<std::size_t>(gcr_sectors(t)), false);
-    if (track.bit_count < 1000) {
-      continue;
-    }
-    const std::uint32_t n = track.bit_count;
-    // read `count` bytes starting at bit `at`
-    const auto read = [&](std::uint32_t at, std::uint8_t* out, int count) {
-      for (int i = 0; i < count; ++i) {
-        std::uint8_t b = 0;
-        for (int k = 0; k < 8; ++k) {
-          b = static_cast<std::uint8_t>(b << 1 | (track.bit((at + static_cast<std::uint32_t>(i * 8 + k)) % n) ? 1 : 0));
-        }
-        out[i] = b;
-      }
-    };
-    int ones = 0;
-    int pending_sector = -1;
-    for (std::uint32_t i = 0; i < n + 400; ++i) {
-      if (track.bit(i % n)) {
-        ++ones;
-        continue;
-      }
-      const bool after_sync = ones >= 10;
-      ones = 0;
-      if (!after_sync) {
-        continue;
-      }
-      // a sync ended: the block begins at this bit
-      std::uint8_t g[10], raw[8];
-      read(i, g, 10);
-      if (!gcr_decode5(g, raw) || !gcr_decode5(g + 5, raw + 4)) {
-        continue;
-      }
-      if (raw[0] == 0x08) {
-        pending_sector = raw[2] < gcr_sectors(t) && raw[3] == t ? raw[2] : -1;
-      } else if (raw[0] == 0x07 && pending_sector >= 0) {
-        std::uint8_t gb[325], data[260];
-        read(i, gb, 325);
-        if (gcr_decode_block(gb, data)) {
-          std::memcpy(sectors_of[static_cast<std::size_t>(t)].data() + static_cast<std::size_t>(pending_sector) * 256,
-                      data + 1, 256);
-          found[static_cast<std::size_t>(t)][static_cast<std::size_t>(pending_sector)] = true;
-          if (t > 35) {
-            last = std::max(last, 40);
-          }
-        }
-        pending_sector = -1;
-      }
+    auto& sectors = sectors_of[static_cast<std::size_t>(t)];
+    sectors.assign(static_cast<std::size_t>(gcr_sectors(t)) * 256, 0);
+    std::vector<bool> found;
+    read_track_sectors(disk.tracks[static_cast<std::size_t>((t - 1) * 2)], t, gcr_sectors(t), sectors.data(), found);
+    if (t > 35 && std::ranges::any_of(found, [](bool f) { return f; })) {
+      last = std::max(last, 40);
     }
   }
   std::vector<std::uint8_t> out;
   for (int t = 1; t <= last; ++t) {
     out.insert(out.end(), sectors_of[static_cast<std::size_t>(t)].begin(), sectors_of[static_cast<std::size_t>(t)].end());
+  }
+  return out;
+}
+
+std::vector<std::uint8_t> to_d71(const GcrDisk& disk) {
+  std::vector<std::uint8_t> out;
+  for (int side = 0; side < 2; ++side) {
+    const auto& tracks = side == 0 ? disk.tracks : disk.second_side;
+    for (int physical = 1; physical <= 35; ++physical) {
+      std::vector<std::uint8_t> sectors(static_cast<std::size_t>(gcr_sectors(physical)) * 256, 0);
+      std::vector<bool> found;
+      if (side == 0 || disk.double_sided) {
+        read_track_sectors(tracks[static_cast<std::size_t>((physical - 1) * 2)], physical + 35 * side,
+                           gcr_sectors(physical), sectors.data(), found);
+      }
+      out.insert(out.end(), sectors.begin(), sectors.end());
+    }
+  }
+  return out;
+}
+
+std::vector<std::uint8_t> to_g64(const GcrDisk& disk) {
+  const bool both = disk.double_sided;
+  const int count = GcrDisk::kHalfTracks * (both ? 2 : 1);
+  const auto track_of = [&](int h) -> const GcrDisk::Track& {
+    return h < GcrDisk::kHalfTracks ? disk.tracks[static_cast<std::size_t>(h)]
+                                    : disk.second_side[static_cast<std::size_t>(h - GcrDisk::kHalfTracks)];
+  };
+  std::size_t max_size = 7928;  // the usual, for a 1541's longest track and some slack
+  for (int h = 0; h < count; ++h) {
+    max_size = std::max<std::size_t>(max_size, (track_of(h).bit_count + 7) / 8);
+  }
+  std::vector<std::uint8_t> out(12 + static_cast<std::size_t>(count) * 8, 0);
+  std::memcpy(out.data(), both ? "GCR-1571" : "GCR-1541", 8);
+  out[8] = 0;  // version
+  out[9] = static_cast<std::uint8_t>(count);
+  out[10] = static_cast<std::uint8_t>(max_size & 0xFF);
+  out[11] = static_cast<std::uint8_t>(max_size >> 8);
+  const auto le32 = [&](std::size_t at, std::uint32_t v) {
+    for (int k = 0; k < 4; ++k) {
+      out[at + static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(v >> (8 * k));
+    }
+  };
+  for (int h = 0; h < count; ++h) {
+    const auto& t = track_of(h);
+    le32(12 + static_cast<std::size_t>(count + h) * 4, t.zone);  // the speed zone, whether or not there's a track
+    if (t.bit_count == 0) {
+      continue;
+    }
+    le32(12 + static_cast<std::size_t>(h) * 4, static_cast<std::uint32_t>(out.size()));
+    const std::size_t length = (t.bit_count + 7) / 8;
+    out.push_back(static_cast<std::uint8_t>(length & 0xFF));
+    out.push_back(static_cast<std::uint8_t>(length >> 8));
+    out.insert(out.end(), t.bits.begin(), t.bits.begin() + static_cast<std::ptrdiff_t>(length));
+    out.resize(out.size() + (max_size - length), 0);
   }
   return out;
 }

@@ -8,6 +8,7 @@
 #include "host/media/media_files.h"
 #include "host/state/savestate_file.h"
 
+#include <algorithm>
 #include <cstring>
 #include <format>
 #include <stdexcept>
@@ -137,6 +138,27 @@ void Session::load_state(std::span<const std::byte> state) {
 }
 
 void Session::enable_rewind(const RewindConfig& config) { rewinder_.emplace(config); }
+
+std::vector<Session::WrittenMedium> Session::written_media() const {
+  std::vector<WrittenMedium> out;
+  const auto* bay = core_->service<emu::MediaBay>();
+  if (bay == nullptr) {
+    return out;
+  }
+  for (std::size_t slot = 0; slot < queue_sources_.size(); ++slot) {
+    const auto& sources = queue_sources_[slot];
+    for (std::size_t i = 0; i < sources.size(); ++i) {
+      if (std::ranges::count(sources, sources[i]) != 1 || sources[i] >= media_.size()) {
+        continue;
+      }
+      if (auto w = bay->written(slot, i)) {
+        const auto& m = media_[sources[i]];
+        out.push_back({slot, i, m.name, m.path, std::move(w->extension), std::move(w->image)});
+      }
+    }
+  }
+  return out;
+}
 
 emu::MediaBay& Session::media_bay() {
   auto* bay = core_->service<emu::MediaBay>();

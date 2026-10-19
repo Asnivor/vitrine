@@ -80,6 +80,8 @@ void type(host::Session& s, const std::string& text) {
       press(s, {"Key Left Shift", "Key Period"});
     } else if (c == ':') {
       press(s, {"Key Colon"});
+    } else if (c == '#') {
+      press(s, {"Key Left Shift", "Key 3"});
     } else {
       press(s, {std::string("Key ") + c});
     }
@@ -147,8 +149,11 @@ std::vector<std::uint8_t> make_d64() {
   for (int t = 1; t <= 35; ++t) {
     auto* e = bam + 4 * t;
     const int n = devices::gcr_sectors(t);
-    e[0] = static_cast<std::uint8_t>(t == 18 || t == 17 ? n - 1 : n);
-    const std::uint32_t mask = (1u << n) - 1;
+    // in use: the BAM and the directory (18/0 and 18/1), HELLO (17/0); the counts match the bitmaps, as the DOS
+    // checks before it allocates (DIR ERROR otherwise)
+    const std::uint32_t used = t == 18 ? 0x3u : t == 17 ? 0x1u : 0u;
+    e[0] = static_cast<std::uint8_t>(n - (t == 18 ? 2 : t == 17 ? 1 : 0));
+    const std::uint32_t mask = ((1u << n) - 1) & ~used;
     e[1] = static_cast<std::uint8_t>(mask);
     e[2] = static_cast<std::uint8_t>(mask >> 8);
     e[3] = static_cast<std::uint8_t>(mask >> 16);
@@ -461,4 +466,29 @@ TEST_CASE("1571: a D64 loads as on a 1541; U0>M1 reaches a D71's second side (lo
   INFO(screen(*s));
   const auto t = screen(*s);
   CHECK(t.find("DISK OK", t.find("U0>M1")) != std::string::npos);
+}
+
+TEST_CASE("1541: a disk SAVEd to comes back as a written D64 (decision 20)", "[c64][disk]") {
+  if (!have_drive_rom()) {
+    SKIP("the 1541's and the C64's ROMs are local only");
+  }
+  auto s = boot("C64Pal", "Commodore");
+  run(*s, 200);
+  s->insert_media(1, make_d64(), "test.d64", "C:/somewhere/test.d64");
+  CHECK(s->written_media().empty());  // nothing written yet
+  type(*s, "SAVE\"NEW\",8");
+  REQUIRE(until_ready(*s, "SAVING", 4000));
+  INFO(screen(*s));
+  const auto written = s->written_media();
+  REQUIRE(written.size() == 1);
+  CHECK(written[0].extension == "d64");
+  CHECK(written[0].path == "C:/somewhere/test.d64");
+  CHECK(written[0].image.size() == 683 * 256);
+  // the directory (track 18 sector 1) now has NEW beside HELLO
+  const auto* dir = written[0].image.data() + sector_index(18, 1);
+  bool found = false;
+  for (int e = 0; e < 8; ++e) {
+    found = found || std::memcmp(dir + e * 32 + 5, "NEW", 3) == 0;
+  }
+  CHECK(found);
 }

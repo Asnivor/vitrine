@@ -766,13 +766,18 @@ private:
           throw std::runtime_error(name + " is not a disk image the 1581 reads (D81)");
         }
         disk.mfm = std::make_shared<devices::FluxDisk>(devices::load_d81(image));
+        disk.format = "d81";
       } else {
         try {
           const bool gcr = devices::is_g64(image) || devices::is_d64(image);
           if (!gcr && (devices::is_nib(image) || devices::is_nbz(image))) {
             disk.gcr = std::make_shared<devices::GcrDisk>(devices::load_nib(image));
+            disk.format = "g64";  // (a NIB's raw reads go back as the tracks they made)
           } else if (gcr) {
             disk.gcr = std::make_shared<devices::GcrDisk>(devices::load_gcr_disk(image));
+            disk.format = devices::is_g64(image) ? (devices::is_g71(image) ? "g71" : "g64")
+                          : devices::is_d71(image) ? "d71"
+                                                   : "d64";
           } else {
             throw std::runtime_error(name + (machine_->drive1571() != nullptr
                                                  ? " is not a disk image the 1571 reads (D64, G64, D71, G71, NIB, NBZ)"
@@ -875,6 +880,27 @@ private:
            : slot == cart_slot_  ? carts_.current()
                                  : std::nullopt;
   }
+  // ---- a written disk, back as a file (decision 20) ----
+  [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (slot != drive_slot_ || index >= disks_.entries().size()) {
+      return std::nullopt;
+    }
+    const auto& d = disks_.entries()[index].value;
+    if (d.gcr && d.gcr->dirty) {
+      if (d.format == "d64") {
+        return Written{devices::to_d64(*d.gcr), "d64"};
+      }
+      if (d.format == "d71") {
+        return Written{devices::to_d71(*d.gcr), "d71"};
+      }
+      return Written{devices::to_g64(*d.gcr), d.gcr->double_sided ? "g71" : "g64"};
+    }
+    if (d.mfm && d.mfm->has_writes()) {
+      return Written{devices::to_d81(*d.mfm), "d81"};
+    }
+    return std::nullopt;
+  }
+
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
     const auto* e = slot == drive_slot_ ? disks_.current_entry() : nullptr;
     if (e == nullptr) {
@@ -1329,6 +1355,7 @@ private:
   struct DiskImage {
     std::shared_ptr<devices::GcrDisk> gcr;
     std::shared_ptr<devices::FluxDisk> mfm;
+    std::string format;  // what it is written back as (decision 20): "d64", "d71", "g64", "g71" or "d81"
   };
   emu::MediaQueue<DiskImage> disks_;
   std::string program_load_ = "Inject";
