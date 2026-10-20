@@ -87,6 +87,9 @@ public:
   // ---- the pins ----
   // BA low: the CPU must stop at its next read (RDY).
   [[nodiscard]] bool ba_low() const { return ba_.current() != 0; }
+  // BA fell in this cycle's second half, for a sprite whose DMA the Y compare turned on in it (cycles 55/56): a
+  // device that samples BA as the cycle starts (the REU's 8726) still sees it high.
+  [[nodiscard]] bool ba_fell_late() const { return ba_late_; }
   // AEC: BA has been low for 3 cycles, so the VIC has the bus in Phi2 too. The CPU does no access.
   [[nodiscard]] bool owns_phi2() const { return ba_.delayed(clock_) != 0; }
   // The IRQ output (active: true).
@@ -345,6 +348,7 @@ private:
   std::uint16_t bank_addr_ = 0;
   int bank_target_ = 0;  // where an IC glue logic switch ends, a cycle on
   Delayed<std::uint16_t, 3> ba_;
+  bool ba_late_ = false;
   Delayed<std::uint32_t, 2> g_access_result_;
   std::uint16_t delay_ = 0;
   bool frame_done_ = false;

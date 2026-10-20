@@ -60,6 +60,9 @@ Machine::Machine(Config config)
   } else if (!config_.drive_rom.empty()) {
     drive_ = std::make_unique<devices::Cbm1541>(devices::Cbm1541::Config{config_.drive_rom, 8});
   }
+  if (config_.reu_kb > 0) {
+    reu_ = std::make_unique<Reu>(config_.reu_kb);
+  }
   // room for the longest frame's samples (a frame that rolls on: two of them), and some
   sid_audio_.assign(static_cast<std::size_t>(sid_->max_samples(2 * 65 * 312)) + 64, 0);
   power_on();
@@ -94,6 +97,9 @@ void Machine::power_on() {
   if (drive1571_) {
     drive1571_->power_on();
   }
+  if (reu_) {
+    reu_->power_on();
+  }
   if (drive_) {
     drive_->power_on();
   }
@@ -118,6 +124,9 @@ void Machine::reset() {
   }
   if (drive1571_) {
     drive1571_->reset();
+  }
+  if (reu_) {
+    reu_->reset();  // the RESET line reaches the REC
   }
   if (drive_) {
     drive_->reset();  // and the serial bus's RESET, the drive's
@@ -216,9 +225,28 @@ std::uint8_t Machine::read(std::uint16_t a) {
   // A read in a cycle where BA is low is held: the CPU repeats it until BA is high, and only that last read counts.
   // The ones before it read without effect, or a held LDA $DC0D clears the CIA's interrupt flags before the read that
   // counts (Bubble Bobble's loader lost tape edges in a badline that way).
-  if (vic_.ba_low()) {
-    return peek(a);
+  if (vic_.ba_low() || dma_cycle_) {
+    return peek(a);  // (a read held by RDY is made again; one the REU took the bus from is not made at all)
   }
+  return bus_read(a);
+}
+
+std::uint8_t Machine::dma_read(std::uint16_t a, bool ba_low) {
+  if (a < 2 || (ba_low && map_[a >> 12] == Source::Io)) {
+    return ram_[a];  // (the 6510's port is inside the CPU: DMA reaches the RAM beneath)
+  }
+  return bus_read(a);
+}
+
+void Machine::dma_write(std::uint16_t a, std::uint8_t v) {
+  if (a < 2) {
+    ram_[a] = v;
+    return;
+  }
+  write(a, v);
+}
+
+std::uint8_t Machine::bus_read(std::uint16_t a) {
   std::uint8_t v = 0;
   if (a < 2) {
     v = port_.read(a, cycles_);
@@ -251,6 +279,9 @@ void Machine::write(std::uint16_t a, std::uint8_t v) {
     ram_[a] = vic_.phi1_data();
     return;
   }
+  if (a == 0xFF00 && reu_) {
+    reu_->ff00_written();  // the REU's armed transfer starts (the write itself goes on to the memory)
+  }
   const auto source = map_[a >> 12];
   if (source == Source::Io) {
     io_write(a, v);
@@ -280,6 +311,9 @@ std::uint8_t Machine::io_peek(std::uint16_t a) const {
     case 0xE:
       return cart_ ? cart_->peek_io1(a, vic_.phi1_data()) : vic_.phi1_data();
     case 0xF:
+      if (reu_) {
+        return reu_->peek(a & 0x1F);
+      }
       return cart_ ? cart_->peek_io2(a, vic_.phi1_data()) : vic_.phi1_data();
     default:
       return vic_.phi1_data();
@@ -305,6 +339,9 @@ std::uint8_t Machine::io_read(std::uint16_t a) {
       return sid_->read(a & 0x1F);
     case 0xE:
     case 0xF:
+      if (reu_ && (a & 0x0100) != 0) {
+        return reu_->read(a & 0x1F);  // the REC at $DF00, repeated every 32 bytes
+      }
       if (cart_) {
         const auto v = (a & 0x0100) != 0 ? cart_->read_io2(a, vic_.phi1_data()) : cart_->read_io1(a, vic_.phi1_data());
         if (cart_->changed) {
@@ -351,6 +388,10 @@ void Machine::io_write(std::uint16_t a, std::uint8_t v) {
       return;
     case 0xE:
     case 0xF:
+      if (reu_ && (a & 0x0100) != 0) {
+        reu_->write(a & 0x1F, v);
+        return;
+      }
       if (cart_) {
         if ((a & 0x0100) != 0) {
           cart_->write_io2(a, v);
@@ -581,7 +622,7 @@ void Machine::execute_frame() {
     // The interrupt lines reach the CPU a cycle late: the VIC-II's and the CIAs' timings (VirtualC64's) are for a
     // CPU that polls the lines as they stood the cycle before (its level and edge detectors), and this 6502
     // polls them as they stand (VICE's interrupt tests: 4 -> 19 of 39, its CIA tests 119 -> 153 of 188).
-    const bool irq = vic_.irq() || cia1_.irq(), nmi = cia2_.irq() || restore_;
+    const bool irq = vic_.irq() || cia1_.irq() || (reu_ && reu_->irq()), nmi = cia2_.irq() || restore_;
     cpu_.set_irq(irq_line_);
     cpu_.set_nmi(nmi_line_);
     irq_line_ = irq;
@@ -600,14 +641,19 @@ void Machine::execute_frame() {
           hook_interrupt_ = false;
         }
       }
-      cpu_.access();
     } else {
-      cpu_.tick();
+      cpu_.decode();
+    }
+    // the REU's DMA, between the CPU's decode and its access: while it has the bus the CPU's access is not made (a
+    // read is held by RDY and made again; a write, which RDY can't hold, is lost)
+    dma_cycle_ = reu_ && reu_->cycle(*this, vic_.ba_low() && !vic_.ba_fell_late(), vic_.ba_low());
+    if (!dma_cycle_ || !cpu_.writing()) {
+      cpu_.access();
     }
     // RDY for the CPU's next cycle: this cycle's BA. The 6502 holds a read when RDY is seen at the start of the
     // cycle after it (it repeats that read), so a read in the cycle BA falls goes through and the next one waits
     // (VICE's spritesteal: the read in cycle 54 (1-based) is not stolen by sprite 0's BA from 55).
-    cpu_.set_rdy(vic_.ba_low());
+    cpu_.set_rdy(vic_.ba_low() || (reu_ && reu_->holding()));  // (the REU's DMA holds the CPU too)
     if (vic_.take_frame_done()) {
       break;
     }
@@ -663,6 +709,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
     }
     if (drive1571_) {
       drive1571_->sync_state(ar);
+    }
+    if (reu_) {
+      reu_->sync_state(ar);
     }
     if (drive_) {
       drive_->sync_state(ar);

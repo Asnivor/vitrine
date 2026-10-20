@@ -151,6 +151,8 @@ void Vic2::tick() {
   }
   const int c = cycle_;
   const CycleInfo& info = cycle_info_[static_cast<std::size_t>(c)];
+  const auto sprite_dma_before = sprite_dma_on_off_;
+  const bool ba_before = ba_.current() != 0;
 
   if (c == 1) {
     begin_line();
@@ -283,6 +285,7 @@ void Vic2::tick() {
   } else {
     update_ba(static_cast<std::uint8_t>(sprite_dma_on_off_ & info.ba_sprites));
   }
+  ba_late_ = !ba_before && ba_.current() != 0 && (c < 12 || c > 54) && (sprite_dma_before & info.ba_sprites) == 0;
 
   // ---- Phi2: the c-access ----
   if (c >= 15 && c <= 54 && bad_line_) {

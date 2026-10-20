@@ -9,6 +9,7 @@
 #include "devices/io/cia6526/cia6526.h"
 #include "devices/sound/sid/sid.h"
 #include "devices/storage/drives/cbm1541/cbm1541.h"
+#include "cores/c64/reu.h"
 #include "devices/storage/drives/cbm1571/cbm1571.h"
 #include "devices/storage/drives/cbm1581/cbm1581.h"
 #include "devices/storage/tape/deck/tape_deck.h"
@@ -55,6 +56,9 @@ struct Config {
   std::vector<std::uint8_t> drive1581_rom;
   // VICE's test bench register: a write to $D7FF is a test's result (0 passed, $FF failed) and goes no further
   bool debug_register = false;
+  // a RAM Expansion Unit on the expansion port, its size in K (128: a 1700, 256: a 1764, 512: a 1750, and up to
+  // 16384), or 0 for none
+  int reu_kb = 0;
 };
 
 class Machine;
@@ -96,6 +100,7 @@ public:
   // ---- the bus as tools see it ----
   [[nodiscard]] std::uint8_t peek(std::uint16_t address) const;
   [[nodiscard]] std::uint8_t read(std::uint16_t address);
+  [[nodiscard]] std::uint8_t bus_read(std::uint16_t address);  // the access itself (a CPU's, or DMA's)
   void write(std::uint16_t address, std::uint8_t value);
   [[nodiscard]] std::vector<std::uint8_t>& ram() { return ram_; }
 
@@ -129,6 +134,14 @@ public:
   // PA3-5 (ATN, CLK, DATA out, through inverters: a 1 pulls the line low) and PA6-7 (CLK, DATA in: the line).
   [[nodiscard]] devices::Cbm1541* drive() { return drive_.get(); }
   [[nodiscard]] const devices::Cbm1541* drive() const { return drive_.get(); }
+  // ---- the expansion port's DMA (the REU): the bus as the CPU sees it, without the CPU's own port at $00/$01 ----
+  // `ba_low`: the VIC-II has BA low, when the PLA's I/O read term (which includes BA) is off and $D000-$DFFF reads
+  // the RAM beneath (an REU read in BA's first cycle: VICE's reutiming2 references, from a real C64)
+  [[nodiscard]] std::uint8_t dma_read(std::uint16_t a, bool ba_low = false);
+  [[nodiscard]] std::uint8_t dma_peek(std::uint16_t a) const { return a < 2 ? ram_[a] : peek(a); }
+  void dma_write(std::uint16_t a, std::uint8_t v);
+  [[nodiscard]] Reu* reu() { return reu_.get(); }
+
   [[nodiscard]] devices::Cbm1571* drive1571() { return drive1571_.get(); }
   [[nodiscard]] const devices::Cbm1571* drive1571() const { return drive1571_.get(); }
   [[nodiscard]] devices::Cbm1581* drive1581() { return drive1581_.get(); }
@@ -184,7 +197,9 @@ private:
   std::uint64_t drive_acc_ = 0;  // 1 MHz against the machine's clock
   // CIA2's port A as the serial bus sees it: a write reaches the pins (and the drive) a cycle after it
   std::uint8_t iec_port_ = 0x3F;
-  std::unique_ptr<devices::Cbm1571> drive1571_;  // (the 1571, clocked at 2 MHz the same way)
+  std::unique_ptr<devices::Cbm1571> drive1571_;
+  std::unique_ptr<Reu> reu_;
+  bool dma_cycle_ = false;  // the REU has the bus this cycle  // (the 1571, clocked at 2 MHz the same way)
   std::unique_ptr<devices::Cbm1581> drive1581_;  // (the 1581, at 2 MHz on the same accumulator's terms)
   std::array<std::uint8_t, 2> debug_{};
   std::array<std::uint8_t, 32> sid_regs_{};

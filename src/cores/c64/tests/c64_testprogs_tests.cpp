@@ -37,6 +37,7 @@ std::filesystem::path local() { return std::filesystem::path(VITRINE_SOURCE_DIR)
 
 struct Test {
   std::string dir, prg, model;
+  std::string reu = "None";  // the REU's size in K ("reu512k")
   std::uint64_t cycles = 0;
   bool expect_error = false, expect_timeout = false;
 };
@@ -81,6 +82,10 @@ std::vector<Test> read_list(const std::filesystem::path& file, const std::vector
         ntsc_old = o == "vicii-ntscold";
       } else if (o == "vicii-new") {
         vic_new = true;
+      } else if (o.rfind("reu", 0) == 0 && o.size() > 4 && (o.back() == 'k' || o.back() == 'm')) {
+        // "reu512k": a 512K REU; "reu2m": 2 MB
+        const int n = std::stoi(o.substr(3, o.size() - 4));
+        t.reu = std::to_string(o.back() == 'm' ? n * 1024 : n);
       } else if (o == "cia-new") {
         cia_new = true;
       } else if (o == "expect:error") {
@@ -129,6 +134,7 @@ Result run_one(const Test& t) {
   o.firmware = fw.provider(f->firmware());
   emu::SettingsValues sync(f->sync_schema());
   sync.set("model", t.model);
+  sync.set("reu", t.reu);
   sync.set("rom_set", "Commodore");
   sync.set("drive", "None");
   sync.set("debug_register", true);
@@ -159,8 +165,9 @@ Result run_one(const Test& t) {
       ram->poke(static_cast<std::uint64_t>(p), static_cast<std::uint8_t>(end & 0xFF));
       ram->poke(static_cast<std::uint64_t>(p + 1), static_cast<std::uint8_t>(end >> 8));
     }
-    if (start != 0x0801) {
-      r.outcome = "error: loads at $" + std::to_string(start) + " (no BASIC start)";
+    // (a few are saved from $0800, BASIC's leading zero byte included)
+    if (start != 0x0801 && !(start == 0x0800 && prg.size() > 3 && prg[2] == 0)) {
+      r.outcome = "error: loads at " + std::to_string(start) + " (no BASIC start)";
       return r;
     }
     press(s, {"Key R"});
@@ -199,7 +206,7 @@ TEST_CASE("C64: VICE's test programs, by folder", "[.testprogs]") {
   if (!std::filesystem::exists(list)) {
     SKIP("VICE's testprogs are local only");
   }
-  std::vector<std::string> folders = {"CIA", "CPU", "interrupts", "VICII", "general"};
+  std::vector<std::string> folders = {"CIA", "CPU", "interrupts", "VICII", "general", "REU"};
   if (const char* env = std::getenv("VITRINE_TESTPROGS")) {
     folders.clear();
     std::stringstream ss(env);
@@ -243,6 +250,7 @@ TEST_CASE("C64: VICE's test programs, by folder", "[.testprogs]") {
 
 // A test program run for a while, then RAM from $2000 to $9FFF saved as a dump, as VICE's "record" programs leave
 // it (irqdma's): VITRINE_RECORD_PRG (a path), VITRINE_RECORD_CYCLES, VITRINE_RECORD_OUT, VITRINE_RECORD_MODEL.
+// VITRINE_RECORD_REU (a size in K) fits an REU, and its first 64K is saved too, to VITRINE_RECORD_OUT.reu.
 // For comparing with the references measured on a real C64.
 TEST_CASE("C64: record a test program's data", "[.c64-record]") {
   const char* prg_env = std::getenv("VITRINE_RECORD_PRG");
@@ -260,6 +268,10 @@ TEST_CASE("C64: record a test program's data", "[.c64-record]") {
   sync.set("model", std::string(model_env != nullptr ? model_env : "C64Pal"));
   sync.set("rom_set", std::string("Commodore"));
   sync.set("drive", std::string("None"));
+  const char* reu_env = std::getenv("VITRINE_RECORD_REU");
+  if (reu_env != nullptr) {
+    sync.set("reu", std::string(reu_env));
+  }
   emu::SettingsValues settings(f->settings_schema());
   settings.set("signal", std::string("Clean"));
   host::Session s(*f, sync, settings, o);
@@ -296,5 +308,15 @@ TEST_CASE("C64: record a test program's data", "[.c64-record]") {
   out.put(0x20);
   for (std::uint64_t a = 0x2000; a < 0xA000; ++a) {
     out.put(static_cast<char>(ram->peek(a)));
+  }
+  if (reu_env != nullptr) {
+    for (auto* d : s.core().service<emu::MemoryDomains>()->domains()) {
+      if (d->name() == "REU") {
+        std::ofstream reu_out(std::string(out_env) + ".reu", std::ios::binary);
+        for (std::uint64_t a = 0; a < 0x10000; ++a) {
+          reu_out.put(static_cast<char>(d->peek(a)));
+        }
+      }
+    }
   }
 }

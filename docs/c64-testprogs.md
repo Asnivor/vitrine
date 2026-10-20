@@ -8,9 +8,10 @@ Vitrine runs them as VICE's own bench does.
 
 `C64: VICE's test programs, by folder` (`[.testprogs]`, `src/cores/c64/tests/c64_testprogs_tests.cpp`)
 reads VICE's `testbench/c64-testlist.in` and takes each **"exitcode"** test in the chosen folders (default
-CIA, CPU, interrupts, VICII and general; `VITRINE_TESTPROGS=CIA,VICII` for others):
-- **The model:** each runs on the model its options name: PAL or NTSC, the old or new CIA (a C64 or a C64C).
-  Tests needing a cartridge, a disk or a particular SID are left out.
+CIA, CPU, interrupts, VICII, general and REU; `VITRINE_TESTPROGS=CIA,VICII` for others):
+- **The model:** each runs on the model its options name: PAL or NTSC, the old or new CIA (a C64 or a C64C),
+  and the REU size (`reu512k`, `reu2m`). Tests needing a cartridge, a disk or a particular SID are left out.
+  Programs saved from `$0800` (BASIC's leading zero byte with them) run like those from `$0801`.
 - **Commodore's ROMs, no drive.** The harness puts the program in memory, sets BASIC's pointers and types
   RUN. That is the harness's shortcut, never the core's (decision 4).
 - **The result:** the program writes it to `$D7FF` (0 passed, `$FF` failed). The C64's sync setting "Test
@@ -25,16 +26,35 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
 
 ## Results
 
-| Folder | First run (2026-10-18) | Now (2026-10-19) |
+| Folder | First run (2026-10-18) | Now (2026-10-20) |
 |---|---|---|
 | general | 312 of 324 | 322 |
 | CIA | 107 of 188 | 188 |
 | CPU | 83 of 114 | 114 |
 | VICII | 21 of 37 | 34 |
 | interrupts | 4 of 39 | 30 |
-| **All** | **527 of 702** | **688** |
+| **All but REU** | **527 of 702** | **688** |
+| REU (from 2026-10-20) | 33 of 87 | 71 |
+| **All** | | **759 of 789** |
 
 **What raised it:**
+- **The REU (2026-10-20, 33 -> 71 of 87).** Its timing was found by recording `reutiming2`'s transfers
+  (`VITRINE_RECORD_REU`, the REU's first 64K saved beside the dump) and comparing them byte by byte with the
+  references measured on a real C64 (`ref/*-ref.bin`). The C64-to-REU tests (e, e2, e3, f, f2, g, g2) now match
+  exactly:
+  - **The REU watches BA itself**, the VIC-II's BA of the cycle, not the CPU's RDY (a cycle behind it): it stops
+    in the cycle BA falls and goes on in the cycle it rises.
+  - **A DMA read while BA is low gets the RAM beneath `$D000`-`$DFFF`**: the PLA's I/O read term includes BA. The
+    tests put a marker (`$42`) there, and it shows where the REU read in BA's first cycle.
+  - **It reads in BA's first cycle straight after one of its writes** (a swap's read), as x64sc has it.
+  - **On a sprite's first line BA falls late in cycle 55** (the Y compare turns the DMA on in that cycle): the REU
+    still makes its access, and gets the RAM. The VIC-II reports it (`ba_fell_late()`).
+  - **/DMA is held a cycle after each transfer** before the CPU runs: the f and g tests' loops take 504 cycles,
+    not 503.
+  - **The transfer starts in the cycle after its trigger**, and a CPU write meanwhile is lost (/DMA takes AEC
+    too): `inc $ff00` triggers on its dummy write and its second write never reaches the RAM (`rmw-trigger`).
+  - **The $FF00 trigger fires from the command register as it stands**: writing a command without execute
+    disarms it.
 - **2026-10-19 night (679 -> 688):**
   - **The light pen** (+3): CIA1's PB4 line (a key, joystick 1's fire, or the CIA driving it low) now reaches the
     VIC-II's LP pin, which was never driven: `lplatency`, `lp-trigger/test2`, `split-tests/lightpen`.
@@ -78,10 +98,13 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
 7. **The interrupt lines reach the CPU a cycle late.** The VIC-II's and CIAs' timings (VirtualC64's) are
    for a CPU that polls the lines as they stood the cycle before; this 6502 polls them as they stand.
 
-## Still failing (14)
+## Still failing (14, and 16 REU)
 
 | Tests | Count | Notes |
 |---|---|---|
+| REU/reutiming2 swaps (e4, e6, f3, f4, g3, g4) | 6 | A swap around sprite DMA: on a sprite's later lines (its DMA already on) the real C64 makes no access in cycle 54, between the swap's write in 53 and BA falling in 55, where ours reads. Badlines and a sprite's first line match |
+| REU/reutiming2 "-m2" (e, e3, e4, e5, e6, f3, f4, g3, g4) | 9 | References from a second real C64, a breadbin whose DMA reads in BA's first cycle return the I/O register, not the RAM beneath (another PLA). VICE runs them on the same model as the others, so both sets can't pass; those with no such read pass |
+| REU/floatingbus/floating3b | 1 | Times out |
 | interrupts/irqdma | 9 | Tests 6 and 7 (SEI, CLI and PLP sequences around DMA) and the NMI tests. Test 6 differs on 19 of 700 IRQs. In hit 148 (sprite 0 only, starting its DMA that line) both take the IRQ after the same SEI and run the same 7-cycle sequence, but x64sc's handler fetch in cycle 55 (1-based) goes through while ours is held by sprite 0's BA, which falls in that cycle. Making a sprite whose DMA starts in cycle 55 lower BA a cycle later broke irqdma 1-5 and the sprite steal tests, so that isn't the rule. x64sc's CLI/SEI special cases around steals (`maincpu_steal_cycles` in `mainc64cpu.c`) are the next thing to compare |
 | VICII/vsp-tester (PAL, NTSC) | 2 | The idle byte read in a DMA delay's trigger cycle comes from $38FF (656x) or $3807 (856x), not $3FFF. Fetching from there in the cycle of the $D011 write isn't enough: the tester still finds $3FFF |
 | VICII/spritevssprite | 1 | Two identical sprites at the same place: the collision register's second read per line |
