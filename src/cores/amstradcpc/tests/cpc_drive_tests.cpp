@@ -191,3 +191,22 @@ TEST_CASE("CPC drives: a double-sided disc is two discs for a 3\" drive, one for
   CHECK(queued("Drive3Inch") == 2);   // side A and side B
   CHECK(queued("Drive35Inch") == 1);  // the whole disc
 }
+
+TEST_CASE("CPC: a disc SAVEd to comes back as a written Extended DSK that catalogues the file (decision 20)",
+          "[amstradcpc][drives]") {
+  auto s = boot("CPC6128", {});
+  s->insert_media(*slot_of(*s, "drive_a"), disc_with("DRIVEA  BIN"), "discA.dsk", "C:/somewhere/discA.dsk");
+  run(*s, 250);
+  CHECK(s->written_media().empty());
+  type(*s, "save\"hiscore\"");
+  run(*s, 300);
+  const auto written = s->written_media();
+  REQUIRE(written.size() == 1);
+  CHECK(written[0].extension == "dsk");
+  CHECK(written[0].path == "C:/somewhere/discA.dsk");
+  // the written disc, in a machine of its own, has the file
+  auto t = boot("CPC6128", {});
+  t->insert_media(*slot_of(*t, "drive_a"), written[0].image, "discA.dsk");
+  run(*t, 250);
+  CHECK(listed(*t, "", "HISCORE"));
+}

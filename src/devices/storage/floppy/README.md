@@ -11,12 +11,12 @@ Floppy disks as the drive head sees them, the drives, and the controllers of the
 | `controllers/upd765/` | the uPD765A | ported from the author's C# |
 | `controllers/wd1793/` | the WD1793 | ported from the author's C# |
 | `controllers/i8271/` | the Intel 8271 (the BBC Model B's), from its decapped microcode | beebjit (Chris Evans), GPL-3.0: its README |
-| `formats/dsk/` | `.dsk` and extended `.dsk`, with Speedlock's weak sector recreated from a plain dump | ported from the author's C# |
-| `formats/sector_formats.cpp` | raw sector images, TR-DOS `.trd` and `.scl`, `.udi`, `.fdi`, and `load_disk_image` (identifies every format below by content) | ported from the author's C# |
+| `formats/dsk/` | `.dsk` and extended `.dsk`, with Speedlock's weak sector recreated from a plain dump; `edsk_from_flux` writes a disk back as an extended `.dsk` (IDs, data, weak copies, FDC status bytes) | ported from the author's C# |
+| `formats/sector_formats.cpp` | raw sector images, TR-DOS `.trd` and `.scl`, `.udi`, `.fdi`, and `load_disk_image` (identifies every format below by content); the writers `trd_from_flux`, `mgt_from_flux` and `write_disk_image`, which picks a written disk's format from its name, or the machine's (decision 20) | ported from the author's C# |
 | `formats/td0/` | Teledisk `.td0`, plain or with its "advanced" LZHUF compression (MFM tracks; FM is refused) | new: the layout from Dunfield's notes as SAMdisk reads it (MIT), LZHUF from Okumura and Yoshizaki's algorithm |
 | `formats/d81/` | The Commodore 1581's D81: 80 tracks of forty 256-byte sectors, as MFM (two sides of ten 512-byte sectors a cylinder) | new: the layout as VICE builds it |
 | `formats/sam/` | SAM Coupé images: SAD, SDF and SBT (a bootable file on an MGT disk) | new: the layouts as SimCoupe and SAMdisk read them |
-| `formats/acorn/` | the BBC Micro's headerless images, known by name: DFS `.ssd`/`.dsd` (FM, 10 x 256) and ADFS `.adf`/`.adl`/`.ads`/`.adm` (MFM, 16 x 256); FSD sector dumps of protected discs (`.fsd`) | new; FSD from beebjit's `disc_fsd.c` (GPL-3.0) |
+| `formats/acorn/` | the BBC Micro's headerless images, known by name: DFS `.ssd`/`.dsd` (FM, 10 x 256) and ADFS `.adf`/`.adl`/`.ads`/`.adm` (MFM, 16 x 256); FSD sector dumps of protected discs (`.fsd`); `acorn_disc_from_flux` writes a disc back in the same layouts | new; FSD from beebjit's `disc_fsd.c` (GPL-3.0) |
 | `formats/ipf/` | SPS IPF: the CAPS records rolled into MFM cells, Fuzzy elements as weak cells | ported from the author's C# |
 | `formats/ct_raw/` | SPS CT Raw: revolution 0 as the track, weak cells inferred where the other revolutions disagree (compared between sync marks) | ported from the author's C# |
 | `formats/hfe/` | HxC HFE v1/v2 (v3 is refused with a message) | ported from the author's C# |

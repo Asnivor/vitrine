@@ -754,6 +754,24 @@ private:
     const auto* e = disks_.current_entry();
     return e != nullptr ? std::optional<bool>(e->value->write_protected) : std::nullopt;
   }
+  // A disk the machine wrote to, back as a file (decision 20): its own format, or the drive's (+3 DSK, TR-DOS TRD,
+  // the +D's MGT).
+  [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (slot != 1 || !has_disk_ || index >= disks_.entries().size()) {
+      return std::nullopt;
+    }
+    const auto& e = disks_.entries()[index];
+    if (!e.value || !e.value->has_writes()) {
+      return std::nullopt;
+    }
+    const char* native = mgt_ != nullptr ? "mgt" : is_beta(machine_->type()) ? "trd" : "dsk";
+    auto w = devices::write_disk_image(*e.value, e.name, native);
+    if (!w) {
+      return std::nullopt;
+    }
+    return Written{std::move(w->image), std::move(w->extension)};
+  }
+
   bool set_write_protected(std::size_t slot, bool on) override {
     if (slot != 1 || !has_disk_) {
       return false;

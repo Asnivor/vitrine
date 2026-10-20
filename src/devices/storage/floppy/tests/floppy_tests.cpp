@@ -387,3 +387,44 @@ TEST_CASE("Real disk images in tests/data/local parse", "[floppy][local]") {
   INFO(n << " disks");
   CHECK(n >= 0);
 }
+
+TEST_CASE("Disk writers: a DSK and a TRD come back from their flux as written (decision 20)", "[floppy]") {
+  // the DSK's tracks, through flux and back to an EDSK, then flux again: the same sectors
+  const auto disk = flux_from_cpc_dsk(make_dsk(4));
+  const auto edsk = edsk_from_flux(disk);
+  REQUIRE(is_cpc_dsk(edsk));
+  const auto parsed = parse_cpc_dsk(edsk);
+  CHECK(parsed.extended);
+  CHECK(parsed.track_count == 4);
+  REQUIRE(parsed.tracks.size() == 4);
+  for (int t = 0; t < 4; ++t) {
+    INFO(t);
+    const auto& tr = parsed.tracks[static_cast<std::size_t>(t)];
+    REQUIRE(tr.sectors.size() == 9);
+    for (int s = 0; s < 9; ++s) {
+      CHECK(tr.sectors[static_cast<std::size_t>(s)].r == 1 + s);
+      CHECK(tr.sectors[static_cast<std::size_t>(s)].data == pattern(512, t * 16 + s));
+    }
+  }
+  // a TRD: 80 cylinders, two sides, 16 x 256
+  std::vector<std::uint8_t> trd(80 * 2 * 16 * 256);
+  for (std::size_t i = 0; i < trd.size(); ++i) {
+    trd[i] = static_cast<std::uint8_t>(i * 13 + (i >> 8));
+  }
+  trd[8 * 256 + 0xE3] = 0x16;  // the disk type: 80 tracks, double-sided
+  CHECK(trd_from_flux(flux_from_trd(trd)) == trd);
+}
+
+TEST_CASE("Disk writers: a written disk goes back in its own format, else the machine's", "[floppy]") {
+  std::vector<std::uint8_t> trd(80 * 2 * 16 * 256, 0x11);
+  trd[8 * 256 + 0xE3] = 0x16;
+  const auto disk = flux_from_trd(trd);
+  CHECK(write_disk_image(disk, "game.trd", "dsk")->extension == "trd");
+  CHECK(write_disk_image(disk, "game.TRD", "dsk")->extension == "trd");
+  CHECK(write_disk_image(disk, "game.scl", "trd")->extension == "trd");  // (an SCL is written as the TRD it is)
+  CHECK(write_disk_image(disk, "game.ipf", "dsk")->extension == "dsk");  // not writable in kind: the machine's
+  CHECK(write_disk_image(disk, "game.dsk", "trd")->extension == "dsk");
+  CHECK(write_disk_image(disk, "game.ssd", "ssd")->extension == "ssd");
+  CHECK(write_disk_image(disk, "game.fsd", "ssd")->extension == "dsd");  // two sides: a DSD
+  CHECK_FALSE(write_disk_image(disk, "game.ipf", "").has_value());
+}

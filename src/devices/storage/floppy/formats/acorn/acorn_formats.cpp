@@ -295,6 +295,42 @@ bool is_acorn_disc_name(const std::string& name) {
          ext == ".bbc" || ext == ".fsd";
 }
 
+std::vector<std::uint8_t> acorn_disc_from_flux(const FluxDisk& disk, const std::string& name) {
+  const auto ext = lower_extension(name);
+  const bool two = disk.sides() > 1;
+  Layout l{10, false, two, 80};
+  if (ext == ".ssd" || ext == ".bbc") {
+    l.double_sided = false;
+  } else if (ext == ".dsd") {
+    l.double_sided = true;
+  } else if (ext == ".adl" || ext == ".ads" || ext == ".adm" || ext == ".adf") {
+    l = {16, true, ext == ".adl" || (ext == ".adf" && two), 80};
+  }
+  const int sides = l.double_sided ? 2 : 1;
+  const int tracks = std::min(l.max_tracks, disk.cylinders());
+  constexpr std::size_t kSectorSize = 256;
+  std::vector<std::uint8_t> out(static_cast<std::size_t>(tracks * sides * l.sectors) * kSectorSize, 0);
+  WeakBitRng rng;
+  for (int t = 0; t < tracks; ++t) {
+    for (int s = 0; s < sides; ++s) {
+      const auto track = disk.track(t, s);
+      if (!track) {
+        continue;
+      }
+      const auto sectors = l.mfm ? mfm_format::decode_sectors(*track, rng) : fm_format::decode_sectors(*track, rng);
+      for (const auto& sec : sectors) {
+        if (!sec.has_data || sec.r >= l.sectors) {
+          continue;
+        }
+        const std::size_t at =
+            (static_cast<std::size_t>(t * sides + s) * static_cast<std::size_t>(l.sectors) + sec.r) * kSectorSize;
+        std::copy_n(sec.data.begin(), std::min(kSectorSize, sec.data.size()), out.begin() + static_cast<std::ptrdiff_t>(at));
+      }
+    }
+  }
+  return out;
+}
+
 FluxDisk load_acorn_disc(const std::string& name, std::span<const std::uint8_t> d) {
   const auto ext = lower_extension(name);
   if (ext == ".fsd") {

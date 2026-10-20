@@ -8,6 +8,9 @@
 
 #include <cstdint>
 #include <span>
+#include <string_view>
+#include <string>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -55,6 +58,11 @@ struct ParsedDsk {
 // A plain DSK cannot hold Speedlock's weak sector; this recreates it from the dump's tell-tales.
 void apply_speedlock_weak_synthesis(ParsedDsk& disk);
 [[nodiscard]] FluxDisk flux_from_cpc_dsk(std::span<const std::uint8_t> d);
+// A disk as an Extended DSK, as the machine left it: each track's sectors in the order they pass the head, with
+// their IDs, their data (weak sectors as several copies) and their FDC status bytes (CRC errors, deleted data,
+// missing data fields), so a copy protection's tracks keep what an EDSK can say. What the image's own writers
+// leave out (the gaps, an unformatted track's noise) is lost, as it is in any EDSK.
+[[nodiscard]] std::vector<std::uint8_t> edsk_from_flux(const FluxDisk& disk);
 
 [[nodiscard]] FluxDisk flux_from_raw_sectors(std::span<const std::uint8_t> d, const DiskGeometry& g);
 
@@ -71,6 +79,18 @@ void apply_speedlock_weak_synthesis(ParsedDsk& disk);
 
 [[nodiscard]] bool is_trd(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_trd(std::span<const std::uint8_t> d);
+// A disk the machine wrote to, back as a file (decision 20): in the format `name`'s extension says when Vitrine
+// writes it (DSK as an Extended DSK, TRD, SCL as a TRD, MGT, IMG, D81, SSD, DSD, ADFS images), else in `fallback`
+// (the machine's own: "dsk", "trd", "mgt", "ssd"...). nullopt if neither can be written.
+struct WrittenDisk {
+  std::vector<std::uint8_t> image;
+  std::string extension;  // lower case, no dot
+};
+[[nodiscard]] std::optional<WrittenDisk> write_disk_image(const FluxDisk& disk, std::string_view name,
+                                                          std::string_view fallback);
+// A TR-DOS disk's sectors back as a TRD: 16 sectors of 256 bytes a track, the sides of each cylinder in turn
+// (sectors that can't be read are zero).
+[[nodiscard]] std::vector<std::uint8_t> trd_from_flux(const FluxDisk& disk);
 [[nodiscard]] bool is_scl(std::span<const std::uint8_t> d);
 [[nodiscard]] std::vector<std::uint8_t> scl_to_trd(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_scl(std::span<const std::uint8_t> d);

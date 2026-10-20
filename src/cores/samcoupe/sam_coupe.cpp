@@ -1419,6 +1419,23 @@ private:
     const auto* e = slot <= 1 ? disks_[slot].current_entry() : nullptr;
     return e != nullptr ? std::optional<bool>(e->value->write_protected) : std::nullopt;
   }
+  // A disk the machine wrote to, back as a file (decision 20): its own format, or an MGT.
+  [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    const auto* q = slot <= 1 ? &disks_[slot] : nullptr;
+    if (q == nullptr || index >= q->entries().size()) {
+      return std::nullopt;
+    }
+    const auto& e = q->entries()[index];
+    if (!e.value || !e.value->has_writes()) {
+      return std::nullopt;
+    }
+    auto w = devices::write_disk_image(*e.value, e.name, "mgt");
+    if (!w) {
+      return std::nullopt;
+    }
+    return Written{std::move(w->image), std::move(w->extension)};
+  }
+
   bool set_write_protected(std::size_t slot, bool on) override {
     const auto* e = slot <= 1 ? disks_[slot].current_entry() : nullptr;
     if (e == nullptr) {

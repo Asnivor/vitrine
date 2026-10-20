@@ -22,5 +22,8 @@ namespace vitrine::devices {
 [[nodiscard]] bool is_acorn_disc_name(const std::string& name);
 // Throws DiskFormatError.
 [[nodiscard]] FluxDisk load_acorn_disc(const std::string& name, std::span<const std::uint8_t> data);
+// A disc's sectors back in the layout `name`'s extension gives (an SSD or DSD's 10 x 256 in FM, an ADFS image's
+// 16 x 256 in MFM; an FSD as an SSD, or a DSD when it has two sides): sectors that can't be read are zero.
+[[nodiscard]] std::vector<std::uint8_t> acorn_disc_from_flux(const FluxDisk& disk, const std::string& name);
 
 } // namespace vitrine::devices

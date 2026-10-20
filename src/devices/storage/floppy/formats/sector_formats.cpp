@@ -5,9 +5,12 @@
 
 #include "devices/storage/floppy/formats/disk_formats.h"
 
+#include "devices/storage/floppy/formats/acorn/acorn_formats.h"
+#include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
 
 #include <algorithm>
+#include <cctype>
 
 namespace vitrine::devices {
 
@@ -108,6 +111,67 @@ std::vector<std::uint8_t> mgt_from_flux(const FluxDisk& disk, bool side_by_side_
         if (s.r >= 1 && s.r <= 10 && s.has_data) {
           const auto at = base + static_cast<std::size_t>(s.r - 1) * 512;
           std::copy_n(s.data.begin(), std::min<std::size_t>(512, s.data.size()), out.begin() + static_cast<std::ptrdiff_t>(at));
+        }
+      }
+    }
+  }
+  return out;
+}
+
+std::optional<WrittenDisk> write_disk_image(const FluxDisk& disk, std::string_view name, std::string_view fallback) {
+  std::string ext;
+  if (const auto dot = name.find_last_of('.'); dot != std::string_view::npos) {
+    for (const char c : name.substr(dot + 1)) {
+      ext += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+  }
+  const auto as = [&](const std::string& e) -> std::optional<WrittenDisk> {
+    if (e == "dsk") {
+      return WrittenDisk{edsk_from_flux(disk), "dsk"};
+    }
+    if (e == "trd" || e == "scl") {
+      return WrittenDisk{trd_from_flux(disk), "trd"};
+    }
+    if (e == "mgt") {
+      return WrittenDisk{mgt_from_flux(disk, false), "mgt"};
+    }
+    if (e == "img") {
+      return WrittenDisk{mgt_from_flux(disk, true), "img"};
+    }
+    if (e == "d81") {
+      return WrittenDisk{to_d81(disk), "d81"};
+    }
+    if (e == "ssd" || e == "dsd" || e == "adf" || e == "ads" || e == "adm" || e == "adl") {
+      return WrittenDisk{acorn_disc_from_flux(disk, "x." + e), e};
+    }
+    return std::nullopt;
+  };
+  if (auto w = as(ext)) {
+    return w;
+  }
+  std::string f(fallback);
+  if (f == "ssd" && disk.sides() > 1) {
+    f = "dsd";
+  }
+  return as(f);
+}
+
+std::vector<std::uint8_t> trd_from_flux(const FluxDisk& disk) {
+  constexpr std::size_t kTrack = 16 * 256;
+  const int sides = std::max(1, std::min(2, disk.sides()));
+  std::vector<std::uint8_t> out(static_cast<std::size_t>(disk.cylinders() * sides) * kTrack, 0);
+  WeakBitRng rng;
+  for (int c = 0; c < disk.cylinders(); ++c) {
+    for (int h = 0; h < sides; ++h) {
+      const auto track = disk.track(c, h);
+      if (!track) {
+        continue;
+      }
+      const auto base = static_cast<std::size_t>(c * sides + h) * kTrack;
+      for (const auto& s : mfm_format::decode_sectors(*track, rng)) {
+        if (s.r >= 1 && s.r <= 16 && s.has_data) {
+          const auto at = base + static_cast<std::size_t>(s.r - 1) * 256;
+          std::copy_n(s.data.begin(), std::min<std::size_t>(256, s.data.size()), out.begin() + static_cast<std::ptrdiff_t>(at));
         }
       }
     }

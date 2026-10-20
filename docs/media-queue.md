@@ -111,7 +111,39 @@ AIHawk never wrote media back, and changes otherwise stay in the machine and its
   The save goes over the source file when the format is the same, after a one-time copy of the original as
   `<file>.bak`. Otherwise it goes beside the source as `<name> (written).<ext>`: an archive's entry, or a NIB whose
   tracks are written as a G64. Only a change is written; the first save says so in a notice.
-- **Cores so far:** the C64. D64 and D71 are written as their sectors (`to_d64`, `to_d71`), G64, G71, NIB and NBZ
-  as the tracks themselves (`to_g64`), and D81 as its sectors (`to_d81`). The other cores' disk writers (EDSK,
-  SSD/DSD, MGT, TRD) and **tape recording** for every core are still to come.
+- **Every core with a disk drive:**
+  - **The C64:** D64 and D71 are written as their sectors (`to_d64`, `to_d71`), G64, G71, NIB and NBZ as the
+    tracks themselves (`to_g64`), and D81 as its sectors.
+  - **The others** go through `devices::write_disk_image`, which writes a disk in its own format where Vitrine can
+    (DSK as an Extended DSK, TRD, SCL as a TRD, MGT, IMG, D81, SSD, DSD, ADFS), else in the machine's own:
+    - the +3 and the CPC: an Extended DSK;
+    - TR-DOS: a TRD;
+    - the +D and the SAM: an MGT;
+    - the BBC: an SSD, or a DSD for two sides.
+
+    So an IPF, UDI, HFE, SCP or other flux image comes back as the machine's own format, beside the original.
+- **Still to come:** **tape recording** for every core with a deck (the design below).
+
+### Recording tapes (decision 20: the design)
+
+Every core's datasette has a **Record Tape** control (BizHawk's names); none acts on it yet.
+
+- **The deck** (`devices/storage/tape/deck`) gets RECORD: with PLAY, it stops playing and takes the machine's tape
+  output (the Spectrum's MIC, the CPC's cassette write bit, the C64's 6510 port bit 3, the BBC's ULA) as level
+  changes timed by the CPU's cycles, in tape T-states, as any block's periods are. STOP ends the recording.
+- **What is recorded** becomes a block of its own (pulses, marked as recorded), put in at the head's place: before
+  the current block if the head is at its start, else after it. The rest of the tape stays (a recording made on
+  the blank stretch after a program, not over it).
+- **Savestates hold the recordings.** A tape is media: its blocks aren't in a state, only the deck's place. So
+  each tape entry keeps its image's blocks as loaded (`pristine`) and its recorded blocks with their places, as
+  `GcrDisk` and `FluxDisk` keep their written tracks. A state saves the recorded blocks and, on loading, puts them
+  back into the pristine list. A state from before a recording brings back the tape without it.
+- **Written back** (`written()`), a recorded tape is a file beside the original:
+  - the C64's as a TAP of the whole tape (its pulses);
+  - the others' as a CSW v2 (Z-RLE) of the whole tape's pulses, which the Spectrum, CPC, SAM and BBC emulators
+    read.
+
+  The original's structure (TZX blocks, UEF chunks) isn't kept in it: the pulses are what was recorded.
+- **A blank tape:** Record with no tape in puts in a new, empty tape ("Blank tape") to record on.
+
 

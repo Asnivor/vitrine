@@ -6,6 +6,7 @@
 // give each sector's stored size, so several stored copies of a sector mean a weak sector.
 
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
 #include <cstring>
@@ -168,6 +169,81 @@ FluxDisk flux_from_cpc_dsk(std::span<const std::uint8_t> d) {
     disk.set_track(t.cylinder, t.side, mfm_format::build_standard_track(t.sectors, t.gap3 == 0 ? 78 : t.gap3));
   }
   return disk;
+}
+
+std::vector<std::uint8_t> edsk_from_flux(const FluxDisk& disk) {
+  const int cylinders = disk.cylinders(), sides = std::max(1, disk.sides());
+  std::vector<std::uint8_t> out(256, 0);
+  const std::string_view signature = "EXTENDED CPC DSK File\r\nDisk-Info\r\n";
+  std::memcpy(out.data(), signature.data(), signature.size());
+  std::memcpy(out.data() + 0x22, "Vitrine       ", 14);
+  out[0x30] = static_cast<std::uint8_t>(cylinders);
+  out[0x31] = static_cast<std::uint8_t>(sides);
+  WeakBitRng rng;
+  for (int c = 0; c < cylinders; ++c) {
+    for (int h = 0; h < sides; ++h) {
+      const auto track = disk.track(c, h);
+      if (!track) {
+        continue;  // unformatted: a size of 0 in the table
+      }
+      auto sectors = mfm_format::to_track_sectors(*track, rng);
+      if (sectors.size() > 29) {
+        sectors.resize(29);  // (all a track information block has room for)
+      }
+      std::vector<std::uint8_t> block(256, 0);
+      std::memcpy(block.data(), "Track-Info\r\n", 12);
+      block[0x10] = static_cast<std::uint8_t>(c);
+      block[0x11] = static_cast<std::uint8_t>(h);
+      block[0x14] = sectors.empty() ? 2 : sectors.front().n;
+      block[0x15] = static_cast<std::uint8_t>(sectors.size());
+      block[0x16] = 0x4E;  // gap 3
+      block[0x17] = 0xE5;  // filler
+      std::vector<std::uint8_t> data;
+      for (std::size_t i = 0; i < sectors.size(); ++i) {
+        const auto& s = sectors[i];
+        std::uint8_t st1 = 0, st2 = 0;
+        if (s.no_data) {
+          st1 |= 0x01;  // MA: no data address mark
+          st2 |= 0x01;  // MD
+        }
+        if (s.id_crc_error) {
+          st1 |= 0x20;  // DE (in the ID)
+        }
+        if (s.data_crc_error) {
+          st1 |= 0x20;  // DE
+          st2 |= 0x20;  // DD (in the data)
+        }
+        if (s.deleted) {
+          st2 |= 0x40;  // CM: deleted data
+        }
+        std::vector<std::uint8_t> stored;
+        if (!s.no_data) {
+          if (s.weak_copies.size() > 1) {
+            for (const auto& copy : s.weak_copies) {
+              stored.insert(stored.end(), copy.begin(), copy.end());
+            }
+          } else {
+            stored = s.data;
+          }
+        }
+        auto* e = block.data() + 0x18 + i * 8;
+        e[0] = s.c;
+        e[1] = s.h;
+        e[2] = s.r;
+        e[3] = s.n;
+        e[4] = st1;
+        e[5] = st2;
+        e[6] = static_cast<std::uint8_t>(stored.size() & 0xFF);
+        e[7] = static_cast<std::uint8_t>(stored.size() >> 8);
+        data.insert(data.end(), stored.begin(), stored.end());
+      }
+      block.insert(block.end(), data.begin(), data.end());
+      block.resize((block.size() + 255) / 256 * 256, 0);
+      out[0x34 + static_cast<std::size_t>(c * sides + h)] = static_cast<std::uint8_t>(block.size() / 256);
+      out.insert(out.end(), block.begin(), block.end());
+    }
+  }
+  return out;
 }
 
 } // namespace vitrine::devices
