@@ -16,6 +16,11 @@ A cassette deck and the tape image formats, shared by the Spectrum, the CPC, the
 
 All MIT (BizHawk team) except UEF and C64 TAP; changes GPL-3.0-or-later.
 
+**Recording (decision 20):** `TapeDeck::record()` takes the machine's tape output (`record_level`) as a block of
+pulses, marked `recorded`, put in at the head when it stops. Recorded blocks are kept in the deck's state with their
+places. `tape_signal` flattens a tape to its runs of level, and `write_csw` and `write_c64_tap` write a whole tape
+out as a CSW (v1, RLE, 44.1 kHz) or a C64 TAP (v1): Vitrine's own code.
+
 The deck resumes where its motor stopped rather than rewinding (the CPC firmware drops the motor
 between records), and a `stop(false)` lets the gap between records survive a motor stop. Its state
 (position, timing, level) is saved; the tape itself is media and is not.

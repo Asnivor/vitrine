@@ -80,6 +80,18 @@ public:
   void stop(bool advance_at_block_end);
   // Rewinds to the start.
   void rewind();
+
+  // ---- recording (decision 20) ----
+  // RECORD with PLAY: the deck stops playing and takes what the machine writes, `record_level` at each change of
+  // its tape output, until stop(). What was recorded becomes a block (marked `recorded`) put in at the head's
+  // place: before the current block when the head is at its start, else after it; the rest of the tape stays.
+  // On an empty deck it is the tape's only block.
+  void record();
+  [[nodiscard]] bool recording() const { return recording_; }
+  // The machine's tape output at `cpu_cycle` (a change, or not: unchanged levels are ignored).
+  void record_level(bool level, std::int64_t cpu_cycle);
+  // Whether any block is a recording (the tape has been recorded on).
+  [[nodiscard]] bool has_recordings() const;
   void skip_block(bool forward);
   void reset() { rewind(); }
 
@@ -102,7 +114,8 @@ public:
   // Restarts the activity timestamp (for a host that auto-stops after a quiet period).
   void reset_last_cycle_to_now() { last_cycle_ = host_.total_cycles(); }
 
-  // The transport and signal state. The tape itself is media and is not saved here.
+  // The transport and signal state, and the blocks recorded on the tape (with their places: a state from before
+  // a recording brings the tape back without it). The rest of the tape is media and is not saved here.
   void sync_state(emu::StateArchive& ar);
 
   // "(n of m) : description - key: value", as the notifications use.
@@ -128,6 +141,15 @@ private:
   std::int64_t last_cycle_ = 0;
   int wait_edge_ = 0;
   bool level_ = false;
+
+  void finish_recording();
+  void rebuild_starts();
+  bool recording_ = false;
+  bool rec_level_ = false;           // the level being recorded
+  std::int64_t rec_start_cycle_ = 0;  // where the recording began (CPU cycles)
+  std::int64_t rec_emitted_ = 0;      // tape T-states recorded so far (periods are taken from the start, no drift)
+  std::int64_t rec_last_cycle_ = 0;  // the last change
+  TapeBlock rec_block_;
 };
 
 } // namespace vitrine::devices

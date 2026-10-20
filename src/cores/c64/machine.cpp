@@ -416,14 +416,26 @@ void Machine::tape_press_play() {
   update_tape();
 }
 
+void Machine::tape_press_record() {
+  play_down_ = true;
+  deck.record();
+  update_tape();
+}
+
 void Machine::tape_press_stop() {
   play_down_ = false;
+  deck.stop();  // (a recording ends here)
   update_tape();
 }
 
 void Machine::update_tape() {
   port_.set_input_low(0x10, play_down_);
   motor_on_ = (port_.outputs() & 0x20) == 0;
+  // the write line (port bit 3), while recording
+  deck.record_level((port_.outputs() & 0x08) != 0, static_cast<std::int64_t>(cycles_));
+  if (deck.recording()) {
+    return;  // (recording, the deck doesn't play)
+  }
   const bool moving = play_down_ && motor_on_;
   if (moving && !deck.playing()) {
     deck.play();
@@ -432,7 +444,7 @@ void Machine::update_tape() {
     (void)deck.ear_bit(static_cast<std::int64_t>(cycles_));
     deck.stop(false);  // the motor stops the tape where it is
   }
-  if (!deck.playing() && play_down_ && !deck.loaded()) {
+  if (!deck.playing() && play_down_ && !deck.loaded() && !deck.recording()) {
     play_down_ = false;
   }
 }

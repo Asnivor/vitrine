@@ -527,6 +527,7 @@ private:
     controls_.play = index("Play Tape");
     controls_.stop = index("Stop Tape");
     controls_.rtz = index("RTZ Tape");
+    controls_.record = index("Record Tape");
     controls_.next_block = index("Next Tape Block");
     controls_.prev_block = index("Prev Tape Block");
     controls_.tape_status = index("Get Tape Status");
@@ -757,6 +758,14 @@ private:
   // A disk the machine wrote to, back as a file (decision 20): its own format, or the drive's (+3 DSK, TR-DOS TRD,
   // the +D's MGT).
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (slot == 0) {
+      // the tape in the deck, recorded on: its whole signal as a CSW
+      const auto& deck = machine_->tape().deck();
+      if (tapes_.current() != index || !deck.has_recordings()) {
+        return std::nullopt;
+      }
+      return Written{devices::write_csw(deck.blocks()), "csw"};
+    }
     if (slot != 1 || !has_disk_ || index >= disks_.entries().size()) {
       return std::nullopt;
     }
@@ -1327,8 +1336,9 @@ private:
   }
 
   [[nodiscard]] Controls controls() const override {
-    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block"};
+    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
   }
+  [[nodiscard]] bool tape_recording() const override { return machine_->tape().deck().recording(); }
 
   // The tape as programs and blocks, for the tape panel.
   [[nodiscard]] std::vector<TapeDeckStatus::Block> block_details() const override {

@@ -50,7 +50,8 @@ public:
   // The tape (its name and blocks; an empty list: no tape). Rebuilds the list only when it changed.
   void set_tape(const std::string& name, const std::vector<emu::TapeDeckStatus::Block>& blocks);
   // Where the head is: once a frame is plenty.
-  void set_position(int block, bool playing, double seconds, double length_seconds);
+  void set_position(int block, bool playing, double seconds, double length_seconds, bool recording = false,
+                    bool can_record = false);
   void set_queue(const std::vector<QueueEntry>& queue);
   // The tape-to-+3-disk tool's button: only where there is one (the Spectrum).
   void set_can_make_disk(bool can);

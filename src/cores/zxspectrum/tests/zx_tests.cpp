@@ -949,3 +949,80 @@ TEST_CASE("The disk panel's report for Batman: The Movie (local)", "[zx][disk][d
   CHECK(report->boot_sector);
   CHECK(std::ranges::count_if(report->tracks, [](const emu::DiskInfo::Track& t) { return t.unusual; }) > 5);
 }
+
+namespace {
+
+// Presses a control for a few frames.
+void press_control(host::Session& s, const char* name, int frames = 3) {
+  auto in = s.make_input();
+  const auto b = s.controller().find_button(name);
+  REQUIRE(b.has_value());
+  in.set_pressed(*b, true);
+  run(s, frames, &in);
+  run(s, 2);
+}
+
+// Runs a ROM routine with these registers: it returns to &8100, where JR $ waits.
+void call_rom(host::Session& s, std::uint16_t routine, std::uint16_t ix, std::uint16_t de, std::uint16_t af) {
+  auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
+  bus->poke(0x8100, 0x18);  // JR $
+  bus->poke(0x8101, 0xFE);
+  bus->poke(0x7F00, 0x00);  // the return address on the stack
+  bus->poke(0x7F01, 0x81);
+  auto* hooks = s.core().service<emu::ExecHooks>();
+  auto* debug = s.core().service<emu::Debuggable>();
+  bool sent = false;
+  hooks->set_exec_hook([&](std::uint64_t pc) {
+    if (!sent && (pc < 0x38 || pc > 0x52)) {
+      debug->set_register("SP", 0x7F00);
+      debug->set_register("IX", ix);
+      debug->set_register("DE", de);
+      debug->set_register("AF", af);
+      debug->set_register("PC", routine);
+      sent = true;
+    }
+  });
+  run(s, 2);
+  hooks->set_exec_hook({});
+  REQUIRE(sent);
+}
+
+} // namespace
+
+TEST_CASE("Tape recording: what the ROM SAVEs is recorded, and LOADs back from the written CSW (decision 20)",
+          "[zx][tape]") {
+  std::vector<std::uint8_t> data(100);
+  for (std::size_t i = 0; i < data.size(); ++i) {
+    data[i] = static_cast<std::uint8_t>(i * 7 + 3);
+  }
+  // a tape to record onto: one small block, so the tape has a file
+  const std::vector<std::uint8_t> tap = {3, 0, 0xFF, 0x55, 0xAA};
+  auto s = boot("ZXSpectrum48");
+  run(*s, 150);
+  s->insert_media(0, tap, "blank.tap", "C:/somewhere/blank.tap");
+  press_control(*s, "Record Tape");
+  auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
+  for (std::size_t i = 0; i < data.size(); ++i) {
+    bus->poke(0x8000 + i, data[i]);
+  }
+  call_rom(*s, 0x04C2, 0x8000, static_cast<std::uint16_t>(data.size()), 0xFF00);  // SA-BYTES: A = &FF (data)
+  run(*s, 250);
+  press_control(*s, "Stop Tape");
+  const auto written = s->written_media();
+  REQUIRE(written.size() == 1);
+  CHECK(written[0].extension == "csw");
+
+  // a fresh machine LOADs it with the ROM's LD-BYTES
+  auto t = boot("ZXSpectrum48");
+  run(*t, 150);
+  t->insert_media(0, written[0].image, "blank.csw");
+  press_control(*t, "Play Tape");
+  call_rom(*t, 0x0556, 0x9000, static_cast<std::uint16_t>(data.size()), 0xFF01);  // LD-BYTES: carry set, load
+  run(*t, 400);
+  auto* bus2 = t->core().service<emu::MemoryDomains>()->find("System Bus");
+  std::vector<std::uint8_t> loaded(data.size());
+  for (std::size_t i = 0; i < data.size(); ++i) {
+    loaded[i] = bus2->peek(0x9000 + i);
+  }
+  CHECK(loaded == data);
+}

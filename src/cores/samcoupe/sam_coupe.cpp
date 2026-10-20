@@ -229,7 +229,7 @@ public:
         mouse_button_index_[b] = controller_def_.add_button("Mouse Button " + std::to_string(b + 1), "Mouse");
       }
     }
-    for (const char* t : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block"}) {
+    for (const char* t : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"}) {
       tape_buttons_.push_back(controller_def_.add_button(t, "Tape"));
     }
     auto_tape_ = params.sync_settings.get_bool("auto_tape");
@@ -556,6 +556,7 @@ public:
       return;
     case 0xFE:
       render_to(t);
+      deck_.record_level((v & 0x08) != 0, now());  // MIC, while recording
       border_ = v;
       beeper_.set_level(synth_, static_cast<std::uint32_t>(std::min(t, kFrameCycles)), (v & kBorderBeep) != 0);
       return;
@@ -1263,6 +1264,7 @@ private:
     case 2: deck_.rewind(); break;
     case 3: deck_.skip_block(true); break;
     case 4: deck_.skip_block(false); break;
+    case 5: deck_.record(); break;  // RECORD with PLAY: MIC (port &FE bit 3) goes onto the tape (decision 20)
     default: break;
     }
   }
@@ -1292,8 +1294,9 @@ private:
   [[nodiscard]] double position_seconds() const override { return static_cast<double>(deck_.elapsed_tstates()) / 3'500'000.0; }
   [[nodiscard]] double length_seconds() const override { return static_cast<double>(deck_.length_tstates()) / 3'500'000.0; }
   [[nodiscard]] Controls controls() const override {
-    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block"};
+    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
   }
+  [[nodiscard]] bool tape_recording() const override { return deck_.recording(); }
 
   // ---- DriveActivity and DriveLight: the two 3.5" drives ----
 
@@ -1421,6 +1424,13 @@ private:
   }
   // A disk the machine wrote to, back as a file (decision 20): its own format, or an MGT.
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (slot == kTapeSlot) {
+      // the tape in the deck, recorded on: its whole signal as a CSW
+      if (tapes_.current() != index || !deck_.has_recordings()) {
+        return std::nullopt;
+      }
+      return Written{devices::write_csw(deck_.blocks()), "csw"};
+    }
     const auto* q = slot <= 1 ? &disks_[slot] : nullptr;
     if (q == nullptr || index >= q->entries().size()) {
       return std::nullopt;
@@ -1494,7 +1504,7 @@ private:
   int auto_boot_step_ = -1;  // the frame of the F9 presses (-1: none)
   std::uint64_t flash_loads_ = 0;  // blocks flash-loaded (not state: for tests and hosts)
   std::vector<std::size_t> tape_buttons_;
-  std::array<bool, 5> tape_held_{};
+  std::array<bool, 6> tape_held_{};
   int tape_idle_frames_ = 0;
   int monitor_count_ = 0;
   std::uint16_t monitor_pc_ = 0;

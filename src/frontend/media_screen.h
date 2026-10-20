@@ -39,12 +39,14 @@ public:
   struct Tape {
     bool present = false;
     bool playing = false;
+    bool recording = false;
+    bool can_record = false;  // the deck has RECORD (decision 20)
     std::string status;
     std::vector<std::string> blocks;
     int current = -1;
   };
   struct Callbacks {
-    std::function<void(const std::string& action)> tape;  // play, stop, rewind, next, prev
+    std::function<void(const std::string& action)> tape;  // play, stop, rewind, record, next, prev
     std::function<void(int slot)> insert;  // choose a file: it goes in (a zip's others queue)
     std::function<void(int slot)> add;     // choose a file: it queues
     std::function<void(int slot)> eject;

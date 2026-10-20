@@ -10,7 +10,9 @@
 
 
 #include <algorithm>
+#include <cmath>
 #include <format>
+#include <string_view>
 
 namespace vitrine::devices {
 
@@ -104,6 +106,98 @@ std::vector<TapeBlock> read_tape(std::span<const std::uint8_t> data) {
     return read_uef(data);
   }
   return read_tap(data);
+}
+
+std::vector<SignalRun> tape_signal(const std::vector<TapeBlock>& blocks) {
+  std::vector<SignalRun> runs;
+  bool level = false;
+  bool first = true;
+  for (const auto& block : blocks) {
+    for (std::size_t p = 0; p < block.periods.size(); ++p) {
+      // the edge into each period (a block's first too) gives it its level, or toggles; the tape's first
+      // period has its block's own
+      if (first) {
+        level = p < block.levels.size() ? block.levels[p] != 0 : block.initial_level;
+        first = false;
+      } else {
+        level = p < block.levels.size() ? block.levels[p] != 0 : !level;
+      }
+      const std::int64_t t = block.periods[p];
+      if (t <= 0) {
+        continue;
+      }
+      if (!runs.empty() && runs.back().level == level) {
+        runs.back().tstates += t;
+      } else {
+        runs.push_back({t, level});
+      }
+    }
+  }
+  return runs;
+}
+
+std::vector<std::uint8_t> write_csw(const std::vector<TapeBlock>& blocks) {
+  constexpr int kRate = 44100;
+  constexpr double kTstatesPerSecond = 69888.0 * 50;  // (read_csw's reference)
+  const auto runs = tape_signal(blocks);
+  std::vector<std::uint8_t> out(0x20, 0);
+  const std::string_view sig = "Compressed Square Wave";
+  std::copy(sig.begin(), sig.end(), out.begin());
+  out[0x16] = 0x1A;
+  out[0x17] = 1;  // version 1.01
+  out[0x18] = 1;
+  out[0x19] = static_cast<std::uint8_t>(kRate & 0xFF);
+  out[0x1A] = static_cast<std::uint8_t>(kRate >> 8);
+  out[0x1B] = 1;  // RLE
+  out[0x1C] = !runs.empty() && runs.front().level ? 1 : 0;  // the first pulse's polarity
+  double carry = 0;
+  for (const auto& r : runs) {
+    const double exact = static_cast<double>(r.tstates) * kRate / kTstatesPerSecond + carry;
+    auto samples = static_cast<std::uint32_t>(std::max(1.0, std::floor(exact + 0.5)));
+    carry = exact - samples;
+    if (samples <= 255) {
+      out.push_back(static_cast<std::uint8_t>(samples));
+    } else {
+      out.push_back(0);
+      for (int k = 0; k < 4; ++k) {
+        out.push_back(static_cast<std::uint8_t>(samples >> (8 * k)));
+      }
+    }
+  }
+  return out;
+}
+
+std::vector<std::uint8_t> write_c64_tap(const std::vector<TapeBlock>& blocks, std::uint32_t cpu_hz) {
+  const auto runs = tape_signal(blocks);
+  std::vector<std::uint8_t> out(20, 0);
+  const std::string_view sig = "C64-TAPE-RAW";
+  std::copy(sig.begin(), sig.end(), out.begin());
+  out[12] = 1;  // version 1
+  out[13] = 0;  // C64
+  out[14] = cpu_hz < 1'000'000 ? 0 : 1;  // PAL or NTSC
+  const double factor = static_cast<double>(cpu_hz) / 3'500'000.0;
+  // pulses from falling edge to falling edge: a low run and the high run after it
+  std::size_t i = 0;
+  while (i < runs.size() && runs[i].level) {
+    ++i;  // (to the first low)
+  }
+  for (; i < runs.size(); i += 2) {
+    std::int64_t t = runs[i].tstates + (i + 1 < runs.size() ? runs[i + 1].tstates : 0);
+    const auto cycles = static_cast<std::uint32_t>(std::llround(static_cast<double>(t) * factor));
+    if (cycles / 8 >= 1 && cycles / 8 <= 255) {
+      out.push_back(static_cast<std::uint8_t>(cycles / 8));
+    } else {
+      out.push_back(0);
+      out.push_back(static_cast<std::uint8_t>(cycles & 0xFF));
+      out.push_back(static_cast<std::uint8_t>(cycles >> 8));
+      out.push_back(static_cast<std::uint8_t>(cycles >> 16));
+    }
+  }
+  const auto length = static_cast<std::uint32_t>(out.size() - 20);
+  for (int k = 0; k < 4; ++k) {
+    out[16 + static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(length >> (8 * k));
+  }
+  return out;
 }
 
 } // namespace vitrine::devices

@@ -882,6 +882,13 @@ private:
   }
   // ---- a written disk, back as a file (decision 20) ----
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (slot == tape_slot_) {
+      // the tape in the datasette, recorded on: a TAP of its whole signal
+      if (tapes_.current() != index || !machine_->deck.has_recordings()) {
+        return std::nullopt;
+      }
+      return Written{devices::write_c64_tap(machine_->deck.blocks(), machine_->cpu_hz()), "tap"};
+    }
     if (slot != drive_slot_ || index >= disks_.entries().size()) {
       return std::nullopt;
     }
@@ -1005,8 +1012,9 @@ private:
   [[nodiscard]] double position_seconds() const override { return static_cast<double>(machine_->deck.elapsed_tstates()) / 3'500'000.0; }
   [[nodiscard]] double length_seconds() const override { return static_cast<double>(machine_->deck.length_tstates()) / 3'500'000.0; }
   [[nodiscard]] Controls controls() const override {
-    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block"};
+    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
   }
+  [[nodiscard]] bool tape_recording() const override { return machine_->deck.recording(); }
 
   // The tape as the KERNAL's files: a header names a program, and the program's data follows it; anything
   // else is turbo data (a fast loader's own format) or a pause.
@@ -1292,9 +1300,10 @@ private:
             select(tape_slot_, *n);
           }
           break;
+        case 3: m.tape_press_record(); break;  // RECORD with PLAY (decision 20)
         case 6: m.deck.skip_block(true); break;
         case 7: m.deck.skip_block(false); break;
-        default: break;  // Record Tape and Get Tape Status: nothing to do
+        default: break;  // Get Tape Status: nothing to do
       }
     }
     m.clear_keys();

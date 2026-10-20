@@ -54,8 +54,9 @@
         <div class="row-desc">{{ tape_status }}</div>
       </div>
       <div class="tape-buttons">
-        <div class="button" data-if="!tape_playing" data-event-click="tape('play')">▶  Play</div>
-        <div class="button" data-if="tape_playing" data-event-click="tape('stop')">■  Stop</div>
+        <div class="button" data-if="!tape_playing && !tape_recording" data-event-click="tape('play')">▶  Play</div>
+        <div class="button" data-if="tape_playing || tape_recording" data-event-click="tape('stop')">■  Stop</div>
+        <div class="button secondary" data-if="tape_can_record && !tape_playing && !tape_recording" title="Record what the machine saves onto the tape, from here" data-event-click="tape('record')">●  Record</div>
         <div class="button secondary" data-event-click="tape('rewind')">«  Rewind</div>
         <div class="button secondary" data-event-click="tape('prev')">‹  Block</div>
         <div class="button secondary" data-event-click="tape('next')">Block  ›</div>

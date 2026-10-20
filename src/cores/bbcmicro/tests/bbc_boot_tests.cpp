@@ -5,6 +5,7 @@
 // Acorn ROMs are local only (tests/data/local/firmware/bbc); without them these skip.
 
 #include "cores/registry.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/runner.h"
 #include "emu/services.h"
@@ -216,4 +217,94 @@ TEST_CASE("BBC Micro: the 6502 Second Processor on the Tube boots, and replays d
   const auto report = host::verify_determinism(*f, sync, 200, 1, options());
   INFO(report.check << " at frame " << report.frame << ": " << report.detail);
   CHECK(report.passed);
+}
+
+namespace {
+
+// Types text a key at a time (letters, digits, space, '*' and '.'), then RETURN.
+void type_text(host::Session& s, const std::string& text) {
+  for (const char c : text) {
+    if (c == ' ') {
+      type(s, {{"Key SPACE"}});
+    } else if (c == '*') {
+      type(s, {{"Key SHIFT", "Key Colon"}});
+    } else if (c == '.') {
+      type(s, {{"Key Period"}});
+    } else {
+      const std::string key = std::string("Key ") + c;
+      type(s, {{key.c_str()}});
+    }
+  }
+  type(s, {{"Key RETURN"}});
+}
+
+void press_control(host::Session& s, const char* name) {
+  auto in = s.make_input();
+  const auto b = s.controller().find_button(name);
+  REQUIRE(b.has_value());
+  in.set_pressed(*b, true);
+  run(s, 3, &in);
+  run(s, 2);
+}
+
+std::size_t tape_slot(host::Session& s) {
+  const auto slots = s.core().service<emu::MediaBay>()->slots();
+  for (std::size_t i = 0; i < slots.size(); ++i) {
+    if (slots[i].id == "tape") {
+      return i;
+    }
+  }
+  FAIL("no tape slot");
+  return 0;
+}
+
+} // namespace
+
+TEST_CASE("BBC Micro: what *SAVE sends is recorded, and *LOADs back from the written CSW (decision 20)",
+          "[bbcmicro][tape]") {
+  if (!have_roms()) {
+    SKIP("The Acorn ROMs are not in tests/data/local/firmware/bbc");
+  }
+  auto s = boot("B");
+  run(*s, 150);
+  // a tape to record onto (a moment of carrier), with a file
+  devices::TapeBlock carrier;
+  for (int i = 0; i < 100; ++i) {
+    carrier.add_period(729, (i & 1) != 0);
+  }
+  s->insert_media(tape_slot(*s), devices::write_csw({carrier}), "blank.csw", "C:/somewhere/blank.csw");
+  auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
+  for (int i = 0; i < 256; ++i) {
+    ram->poke(0x1900 + static_cast<std::uint64_t>(i), static_cast<std::uint8_t>(i * 5 + 1));
+  }
+  type_text(*s, "*TAPE");
+  run(*s, 20);
+  type_text(*s, "*SAVE X 1900 1A00");
+  run(*s, 30);
+  INFO(screen(*s));
+  REQUIRE(screen(*s).find("RECORD then RETURN") != std::string::npos);
+  press_control(*s, "Record Tape");
+  type(*s, {{"Key RETURN"}});
+  run(*s, 900);
+  press_control(*s, "Stop Tape");
+  const auto written = s->written_media();
+  REQUIRE(written.size() == 1);
+  CHECK(written[0].extension == "csw");
+
+  auto t = boot("B");
+  run(*t, 150);
+  t->insert_media(tape_slot(*t), written[0].image, "x.csw");
+  type_text(*t, "*TAPE");
+  run(*t, 20);
+  type_text(*t, "*LOAD X 2000");
+  run(*t, 30);
+  press_control(*t, "Play Tape");
+  run(*t, 1500);
+  INFO(screen(*t));
+  auto* ram2 = t->core().service<emu::MemoryDomains>()->main_memory();
+  int same = 0;
+  for (int i = 0; i < 256; ++i) {
+    same += ram2->peek(0x2000 + static_cast<std::uint64_t>(i)) == static_cast<std::uint8_t>(i * 5 + 1) ? 1 : 0;
+  }
+  CHECK(same == 256);
 }

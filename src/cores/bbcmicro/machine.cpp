@@ -8,6 +8,7 @@
 #include "cores/bbcmicro/machine.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace vitrine::cores::bbc {
 
@@ -410,8 +411,8 @@ void Machine::write_io(std::uint16_t a, std::uint8_t v) {
   }
   if (r >= 0x08 && r < 0x10) {
     acia.write(r & 1, v);
-    if (!rs423_ && acia.transmit_ready()) {
-      acia.transmit();  // the tape takes it: nothing records
+    if (!rs423_ && acia.transmit_ready() && !deck.recording()) {
+      acia.transmit();  // the tape takes it at once: nothing records (recording, the bit clock takes it)
     }
     return;
   }
@@ -742,6 +743,11 @@ void Machine::serial_ula_write(std::uint8_t value) {
   rs423_ = (value & 0x40) != 0;
   if (motor != motor_) {
     motor_ = motor;
+    if (motor && deck.recording()) {
+      rec_origin_ = cycles_;  // the tape moves again: the bit clock starts afresh
+      rec_cell_ = 0;
+      rec_half_ = 0;
+    }
     // the relay: the deck follows it
     if (config_.auto_tape) {
       if (motor) {
@@ -766,6 +772,11 @@ void Machine::serial_ula_lines() {
 // 208 us, of 1200 Hz 417: four short halves make a 1, two long ones a 0 (a 300 baud bit is four cells,
 // of which the ACIA's /64 divider takes one). No edge for 1.25 ms is silence.
 void Machine::serial_ula_tick() {
+  if (deck.recording()) {
+    serial_ula_record();
+    return;
+  }
+  rec_active_ = false;
   if (!motor_ || !deck.playing()) {
     return;
   }
@@ -794,6 +805,76 @@ void Machine::serial_ula_tick() {
     tape_silent_ = true;
     short_halves_ = long_halves_ = 0;
     tape_bit(-1);
+  }
+}
+
+// ---- recording ----
+
+void Machine::record_next_bit() {
+  if (rec_frame_bits_ == 0 && !rs423_ && acia.transmit_ready()) {
+    // a byte, framed as the ACIA's word select says: a start bit, 7 or 8 data bits (low first), a parity
+    // bit, 1 or 2 stop bits
+    const std::uint8_t byte = acia.transmit();
+    const int word = (acia.control() >> 2) & 7;
+    static constexpr int kData[8] = {7, 7, 7, 7, 8, 8, 8, 8};
+    static constexpr int kParity[8] = {2, 1, 2, 1, 0, 0, 2, 1};  // 0 none, 1 odd, 2 even
+    static constexpr int kStop[8] = {2, 2, 1, 1, 2, 1, 1, 1};
+    const int data = kData[word];
+    std::uint32_t frame = 0;  // the start bit, 0
+    int n = 1;
+    int ones = 0;
+    for (int i = 0; i < data; ++i, ++n) {
+      const int b = (byte >> i) & 1;
+      ones += b;
+      frame |= static_cast<std::uint32_t>(b) << n;
+    }
+    if (kParity[word] != 0) {
+      const int p = kParity[word] == 2 ? (ones & 1) : ((ones & 1) ^ 1);
+      frame |= static_cast<std::uint32_t>(p) << n++;
+    }
+    for (int i = 0; i < kStop[word]; ++i, ++n) {
+      frame |= 1u << n;
+    }
+    rec_frame_ = frame;
+    rec_frame_bits_ = n;
+  }
+  if (rec_frame_bits_ > 0) {
+    rec_bit_ = static_cast<int>(rec_frame_ & 1);
+    rec_frame_ >>= 1;
+    --rec_frame_bits_;
+  } else {
+    rec_bit_ = 1;  // idle: the carrier
+  }
+}
+
+void Machine::serial_ula_record() {
+  if (!rec_active_) {
+    rec_active_ = true;
+    rec_origin_ = cycles_;
+    rec_cell_ = 0;
+    rec_half_ = 0;
+    rec_frame_bits_ = 0;
+    rec_out_ = false;
+    record_next_bit();
+  }
+  if (!motor_) {
+    return;  // the relay is open: the tape doesn't move
+  }
+  // 1200 baud with the ACIA dividing by 16, 300 with 64: a bit cell of 2 MHz / baud cycles
+  const bool slow = (acia.control() & 3) == 2;
+  const double cell = 2'000'000.0 / (slow ? 300.0 : 1200.0);
+  const int halves = (rec_bit_ != 0 ? 4 : 2) * (slow ? 4 : 1);
+  const auto edge = rec_origin_ + static_cast<std::uint64_t>(std::llround(
+                                      (static_cast<double>(rec_cell_) + static_cast<double>(rec_half_ + 1) / halves) * cell));
+  if (cycles_ < edge) {
+    return;
+  }
+  rec_out_ = !rec_out_;
+  deck.record_level(rec_out_, static_cast<std::int64_t>(edge));
+  if (++rec_half_ == halves) {
+    rec_half_ = 0;
+    ++rec_cell_;
+    record_next_bit();
   }
 }
 
@@ -940,6 +1021,16 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("last_edge", last_edge_);
     ar.sync("short_halves", short_halves_);
     ar.sync("long_halves", long_halves_);
+    ar.section("recording", 1, [&] {
+      ar.sync("origin", rec_origin_);
+      ar.sync("cell", rec_cell_);
+      ar.sync("frame", rec_frame_);
+      ar.sync("frame_bits", rec_frame_bits_);
+      ar.sync("bit", rec_bit_);
+      ar.sync("half", rec_half_);
+      ar.sync("out", rec_out_);
+      ar.sync("active", rec_active_);
+    });
     if (config_.model == Model::Master128) {
       rtc.sync_state(ar);
     } else if (config_.model == Model::MasterCompact) {

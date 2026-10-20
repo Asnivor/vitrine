@@ -122,11 +122,16 @@ AIHawk never wrote media back, and changes otherwise stay in the machine and its
     - the BBC: an SSD, or a DSD for two sides.
 
     So an IPF, UDI, HFE, SCP or other flux image comes back as the machine's own format, beside the original.
-- **Still to come:** **tape recording** for every core with a deck (the design below).
+- **Tapes** recorded on are written back too (below).
 
-### Recording tapes (decision 20: the design)
+### Recording tapes (decision 20, built 2026-10-20)
 
-Every core's datasette has a **Record Tape** control (BizHawk's names); none acts on it yet.
+**Record Tape** (BizHawk's name; also a ● Record button on the tape panel and in Media) records on every core with
+a deck: the Spectrum and the SAM (MIC, port &FE bit 3), the CPC (the PPI's cassette write bit), the C64 (the 6510
+port's bit 3, with the datasette's PLAY sense held down) and the BBC. The BBC writes through its 6850 ACIA: while
+recording, the Serial ULA's bit clock takes each byte from the ACIA at 1200 or 300 baud (as its divider says), frames
+it as its word select says, and sends each bit as its tones (a 1 two cycles of 2400 Hz, a 0 one of 1200 Hz, the
+carrier while idle), which pace the OS as the real ACIA does.
 
 - **The deck** (`devices/storage/tape/deck`) gets RECORD: with PLAY, it stops playing and takes the machine's tape
   output (the Spectrum's MIC, the CPC's cassette write bit, the C64's 6510 port bit 3, the BBC's ULA) as level
@@ -144,6 +149,10 @@ Every core's datasette has a **Record Tape** control (BizHawk's names); none act
     read.
 
   The original's structure (TZX blocks, UEF chunks) isn't kept in it: the pulses are what was recorded.
-- **A blank tape:** Record with no tape in puts in a new, empty tape ("Blank tape") to record on.
+- **A blank tape** (not yet): Record with no tape in should put in a new, empty tape to record on. For now a tape
+  must be in, and the recording goes in at its head.
+- **Tests:** the deck's recording, places and states, and a CSW round trip (`devices/storage/tape/tests`); the
+  Spectrum ROM's SA-BYTES recorded, written as a CSW and loaded back with LD-BYTES on a fresh machine (`zx_tests`).
+  The BBC's `*SAVE` recorded and `*LOAD`ed back from the written CSW (`bbc_boot_tests`).
 
 

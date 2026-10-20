@@ -476,11 +476,13 @@ public:
 
   struct Controls {
     std::string play, stop, rewind, next_block, prev_block;
+    std::string record;  // RECORD with PLAY (decision 20); empty if the deck can't record
   };
 
   [[nodiscard]] virtual std::size_t media_slot() const = 0;  // the MediaBay slot it plays
   [[nodiscard]] virtual bool loaded() const = 0;
   [[nodiscard]] virtual bool playing() const = 0;
+  [[nodiscard]] virtual bool tape_recording() const { return false; }  // RECORD is down
   [[nodiscard]] virtual int current_block() const = 0;       // -1 with no tape
   [[nodiscard]] virtual std::vector<std::string> blocks() const = 0;  // a description per block
   // How far the tape has played and how long it is, in seconds at normal speed (0 with no tape).

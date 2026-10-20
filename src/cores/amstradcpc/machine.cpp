@@ -570,6 +570,7 @@ void Machine::ppi_port_c_output(int latch, bool lower_out, bool upper_out) {
     psg_set_function(latch);
     psg_port_write(ppi.port_a_bus());
     set_tape_motor((latch & 0x10) != 0);
+    deck.record_level((latch & 0x20) != 0, cpu.TotalExecutedCycles);  // the cassette write line, while recording
   }
 }
 

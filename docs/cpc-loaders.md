@@ -73,3 +73,11 @@ The accelerated and real-time loads differ by 2,097 bytes (Artura) and 297 (Stre
 - **Street Fighter:** `&B187` and `&B192`, the stack at `&BFC2`-`&BFEF`, and screen memory at `&F052` onwards.
 
 The game's code and data are the same, so both are accepted. The check's threshold doesn't allow for loaders that draw while loading.
+
+## Known failure (found 2026-10-20)
+
+The hidden `[.slow]` test "CPC tape: loader acceleration loads the same, sooner" fails: with acceleration on,
+Stardust (`tests/data/local/amstradcpc/tape/Stardust__RERELEASE_KIXX.cdt`) doesn't reach its last block
+within 60,000 frames (the deck never stops there). It fails the same way at `5f2ba3a` (checked in a separate
+worktree), so it predates the 2026-10-19/20 changes; ctest doesn't run `[.slow]` tests, so it went unseen. To
+look into: where the accelerated load stops, against the real-time one.

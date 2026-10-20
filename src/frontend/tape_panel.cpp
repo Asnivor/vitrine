@@ -66,6 +66,8 @@ struct TapePanel::Impl {
   Rml::String time;
   Rml::String placement = "right";
   bool playing = false;
+  bool recording = false;
+  bool can_record = false;
   bool has_tape = false;
   float progress = 0;  // 0..1
   Rml::String progress_width;
@@ -124,6 +126,8 @@ TapePanel::TapePanel(Rml::Context* context, const std::filesystem::path& ui_dir,
   ctor.Bind("time", &s.time);
   ctor.Bind("placement", &s.placement);
   ctor.Bind("playing", &s.playing);
+  ctor.Bind("recording", &s.recording);
+  ctor.Bind("can_record", &s.can_record);
   ctor.Bind("has_tape", &s.has_tape);
   ctor.Bind("progress_width", &s.progress_width);
   using Args = const Rml::VariantList&;
@@ -209,9 +213,19 @@ void TapePanel::set_tape(const std::string& name, const std::vector<emu::TapeDec
   s.model.DirtyAllVariables();
 }
 
-void TapePanel::set_position(int block, bool playing, double seconds, double length_seconds) {
+void TapePanel::set_position(int block, bool playing, double seconds, double length_seconds, bool recording,
+                             bool can_record) {
   auto& s = *impl_;
-  const auto status = !s.has_tape ? Rml::String("No tape in") : playing ? Rml::String("Playing") : Rml::String("Stopped");
+  const auto status = !s.has_tape ? Rml::String("No tape in")
+                      : recording ? Rml::String("Recording")
+                      : playing   ? Rml::String("Playing")
+                                  : Rml::String("Stopped");
+  if (recording != s.recording || can_record != s.can_record) {
+    s.recording = recording;
+    s.can_record = can_record;
+    s.model.DirtyVariable("recording");
+    s.model.DirtyVariable("can_record");
+  }
   const auto time = clock(seconds) + " / " + clock(length_seconds);
   const auto width = Rml::CreateString("%.1f%%", length_seconds > 0 ? 100.0 * seconds / length_seconds : 0.0);
   if (status != s.status || time != s.time || playing != s.playing || width != s.progress_width) {

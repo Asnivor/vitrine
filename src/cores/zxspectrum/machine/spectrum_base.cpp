@@ -305,6 +305,10 @@ void SpectrumBase::poll_input(const emu::InputFrame& in, const Controls& c) {
   if (edge(c.rtz, 2)) {
     tape_->rewind();
   }
+  if (edge(c.record, 15)) {
+    tape_->record();  // RECORD with PLAY: what the machine SAVEs goes onto the tape (decision 20)
+    message("Tape: recording");
+  }
   if (edge(c.next_block, 3)) {
     tape_->skip_block(true);
   }

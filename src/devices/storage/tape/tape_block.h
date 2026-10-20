@@ -125,6 +125,7 @@ struct TapeBlock {
   std::vector<int> periods;
   std::vector<std::uint8_t> levels;  // 0/1, one per period (or fewer: missing levels toggle)
   bool initial_level = false;
+  bool recorded = false;  // recorded by the machine (TapeDeck::record), not from the image
   TapeCommand command = TapeCommand::None;
   int pause_ms = 0;
   int pause_tstates = 0;

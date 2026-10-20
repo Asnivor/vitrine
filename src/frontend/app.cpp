@@ -1868,10 +1868,12 @@ void App::open_media() {
   if (const auto* deck = session_->core().service<emu::TapeDeckStatus>(); deck != nullptr && deck->loaded()) {
     tape.present = true;
     tape.playing = deck->playing();
+    tape.recording = deck->tape_recording();
+    tape.can_record = !deck->controls().record.empty();
     tape.blocks = deck->blocks();
     tape.current = deck->current_block();
-    tape.status = std::string(tape.playing ? "Playing" : "Stopped") + "  ·  block " + std::to_string(tape.current + 1) +
-                  " of " + std::to_string(tape.blocks.size());
+    tape.status = std::string(tape.recording ? "Recording" : tape.playing ? "Playing" : "Stopped") + "  ·  block " +
+                  std::to_string(tape.current + 1) + " of " + std::to_string(tape.blocks.size());
   }
   ui_->media().open(std::move(slots), std::move(tape));
 }
@@ -1907,7 +1909,8 @@ void App::update_tape_panel() {
     tape_panel_blocks_ = deck->blocks().size();
     panel.set_tape(name, deck->loaded() ? deck->block_details() : std::vector<emu::TapeDeckStatus::Block>{});
   }
-  panel.set_position(deck->current_block(), deck->playing(), deck->position_seconds(), deck->length_seconds());
+  panel.set_position(deck->current_block(), deck->playing(), deck->position_seconds(), deck->length_seconds(),
+                     deck->tape_recording(), !deck->controls().record.empty());
   // the deck's tapes, to switch between (a game's sides), as the disk panel lists its disks
   std::vector<TapePanel::QueueEntry> queue;
   if (const auto* bay = session_->core().service<emu::MediaBay>()) {
@@ -2925,8 +2928,12 @@ void App::tape_action(const std::string& action, bool reopen_media) {
   const std::string& name = action == "play"     ? c.play
                             : action == "stop"   ? c.stop
                             : action == "rewind" ? c.rewind
+                            : action == "record" ? c.record
                             : action == "next"   ? c.next_block
                                                  : c.prev_block;
+  if (name.empty()) {
+    return;
+  }
   press_control(name);
   if (reopen_media) {
     open_media();

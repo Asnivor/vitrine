@@ -376,3 +376,60 @@ TEST_CASE("The tape position moves through a long pause while the motor runs", "
   host.cycles += 500'000;
   CHECK(deck.elapsed_tstates() == stopped);
 }
+
+TEST_CASE("Tape recording: what the machine writes becomes a block at the head, kept in states (decision 20)",
+          "[tape]") {
+  FakeHost host;
+  TapeDeck deck(host, 1.0);
+  deck.load(read_tape(make_tap({rom_block(0x00, std::vector<std::uint8_t>(17, 1))})));
+  REQUIRE(deck.blocks().size() == 1);
+  deck.set_current_block(0);
+  // record at the start of the tape: the recording goes in before the program
+  deck.record();
+  REQUIRE(deck.recording());
+  bool level = false;
+  for (int i = 0; i < 100; ++i) {
+    host.cycles += 855 + (i % 3) * 100;
+    level = !level;
+    deck.record_level(level, host.cycles);
+  }
+  host.cycles += 2000;
+  deck.stop();
+  CHECK_FALSE(deck.recording());
+  REQUIRE(deck.blocks().size() == 2);
+  CHECK(deck.blocks()[0].recorded);
+  CHECK(deck.has_recordings());
+  CHECK(deck.blocks()[0].periods.size() == 101);  // 100 changes and the last run, to the stop
+  CHECK(deck.blocks()[0].periods[1] == 955);
+  CHECK(deck.current_block() == 1);  // the head after the recording
+
+  // a state keeps it; loading the state over the tape without it puts it back
+  std::vector<std::byte> state;
+  {
+    auto w = vitrine::emu::StateArchive::writer(state);
+    deck.sync_state(w);
+  }
+  const auto recorded = deck.blocks()[0].periods;
+  deck.load(read_tape(make_tap({rom_block(0x00, std::vector<std::uint8_t>(17, 1))})));
+  CHECK_FALSE(deck.has_recordings());
+  {
+    auto r = vitrine::emu::StateArchive::reader(state);
+    deck.sync_state(r);
+  }
+  REQUIRE(deck.blocks().size() == 2);
+  CHECK(deck.blocks()[0].recorded);
+  CHECK(deck.blocks()[0].periods == recorded);
+
+  // written out as a CSW, the signal reads back the same (to a sample at 44.1 kHz)
+  const auto csw = write_csw(deck.blocks());
+  REQUIRE(is_csw(csw));
+  const auto back = tape_signal(read_csw(csw));
+  const auto want = tape_signal(deck.blocks());
+  REQUIRE(back.size() == want.size() + 1);  // (read_csw adds a closing tenth of a second)
+  for (std::size_t i = 0; i < want.size(); ++i) {
+    INFO(i);
+    CHECK(back[i].level == want[i].level);
+    // (a sample, and read_csw's whole 79 T-states a sample: 0.3% short on a long pause)
+    CHECK(std::abs(back[i].tstates - want[i].tstates) <= 3494400 / 44100 + 1 + want[i].tstates / 250);
+  }
+}

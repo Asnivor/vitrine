@@ -166,6 +166,7 @@ bool Datacorder::read_port(std::uint16_t, int& result) {
 }
 
 bool Datacorder::write_port(std::uint16_t, std::uint8_t value) {
+  deck_.record_level((value & 0x08) != 0, total_cycles());  // MIC, while recording
   if (!playing()) {
     // With no tape signal, the EAR input reads the ULA's own output: MIC, speaker and EAR share one
     // pin. Speaker on (bit 4) is ~3.6 V, well above the EAR threshold; MIC alone (bit 3) is ~0.7 V,

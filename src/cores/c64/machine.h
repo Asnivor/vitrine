@@ -117,6 +117,9 @@ public:
   // tape moves while PLAY is down and the motor runs. The tape itself is media (not in the state).
   devices::TapeDeck deck;
   void tape_press_play();
+  // RECORD (with PLAY, as the datasette's keys go down together): the KERNAL's SAVE sees the sense line, and
+  // what the 6510's port bit 3 writes goes onto the tape (decision 20) until STOP.
+  void tape_press_record();
   void tape_press_stop();
   [[nodiscard]] bool tape_play_down() const { return play_down_; }
   [[nodiscard]] bool tape_motor() const { return motor_on_; }

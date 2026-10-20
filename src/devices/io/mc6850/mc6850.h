@@ -34,6 +34,9 @@ public:
   [[nodiscard]] bool rts() const;
   // The byte written to the transmitter, taken (TDRE set again); the BBC's tape has nothing to record it.
   [[nodiscard]] bool transmit_ready() const { return (status_ & kTdre) == 0; }
+  // The control register: the counter divide (bits 0-1: /1, /16, /64) and the word (bits 2-4: data bits,
+  // parity and stop bits), for whoever shifts the transmitter's bits out (the BBC's tape recording).
+  [[nodiscard]] std::uint8_t control() const { return control_; }
   std::uint8_t transmit();
 
   void sync_state(emu::StateArchive& ar);

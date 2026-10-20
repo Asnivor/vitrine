@@ -32,6 +32,7 @@ public:
   [[nodiscard]] bool playing() const { return deck_.playing(); }
 
   void play() { deck_.play(); }
+  void record() { deck_.record(); }  // RECORD with PLAY: MIC (port &FE bit 3) goes onto the tape
   void stop() { deck_.stop(); }
   void rewind() { deck_.rewind(); }
   void skip_block(bool forward) { deck_.skip_block(forward); }

@@ -48,6 +48,23 @@ public:
 [[nodiscard]] std::vector<TapeBlock> c64_tape_blocks(std::span<const std::uint32_t> pulses, std::uint32_t cpu_hz);
 [[nodiscard]] std::vector<TapeBlock> read_c64_tap(std::span<const std::uint8_t> data, std::uint32_t cpu_hz);
 
+// ---- writing a tape out (decision 20: a tape recorded on, kept as a file) ----
+
+// The whole tape as the deck plays it: each run of one level and how long it lasts (3.5 MHz T-states), runs of
+// the same level joined. A period takes the level its block gives it at the edge that starts it, or toggles
+// (as TapeDeck::ear_bit), a block's first period too.
+struct SignalRun {
+  std::int64_t tstates = 0;
+  bool level = false;
+};
+[[nodiscard]] std::vector<SignalRun> tape_signal(const std::vector<TapeBlock>& blocks);
+// The tape as a CSW (version 1, RLE, 44.1 kHz): its pulses only (what any block's structure was is not kept),
+// which the Spectrum, CPC, SAM and BBC emulators read.
+[[nodiscard]] std::vector<std::uint8_t> write_csw(const std::vector<TapeBlock>& blocks);
+// The tape as a C64 TAP (version 1, PAL): each pulse, a low half and a high half, in units of 8 cycles at
+// `cpu_hz` (long ones as cycles after a 0); the inverse of read_c64_tap.
+[[nodiscard]] std::vector<std::uint8_t> write_c64_tap(const std::vector<TapeBlock>& blocks, std::uint32_t cpu_hz);
+
 // Identifies the format by content (TZX/CDT, PZX, CSW, WAV, UEF signatures), falling back to .tap,
 // which has none.
 [[nodiscard]] std::vector<TapeBlock> read_tape(std::span<const std::uint8_t> data);

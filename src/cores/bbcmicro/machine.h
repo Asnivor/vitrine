@@ -198,6 +198,18 @@ private:
   void serial_ula_write(std::uint8_t value);
   void serial_ula_lines();
   void serial_ula_tick();
+  // Recording (decision 20): the ACIA's transmitter shifted out at its baud rate, each bit as the Serial ULA's
+  // tones (a 1 two cycles of 2400 Hz, a 0 one of 1200 Hz; four times as many at 300 baud), onto the deck.
+  void serial_ula_record();
+  void record_next_bit();
+  std::uint64_t rec_origin_ = 0;  // the cell clock's start (2 MHz cycles)
+  std::uint64_t rec_cell_ = 0;    // bit cells since then
+  std::uint32_t rec_frame_ = 0;   // the bits of the byte being sent, next in bit 0
+  int rec_frame_bits_ = 0;
+  int rec_bit_ = 1;               // the bit in this cell (idle: 1, the carrier)
+  int rec_half_ = 0;              // half-cycles of tone done in this cell
+  bool rec_out_ = false;          // the line's level
+  bool rec_active_ = false;
   void tape_bit(int bit);  // 0, 1, or -1: silence
   // ---- the disc interface ----
   [[nodiscard]] int fdc_address() const;      // its first register (-1: none)

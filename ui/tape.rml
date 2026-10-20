@@ -31,8 +31,9 @@
     <div class="tape-progress" data-if="has_tape"><div class="tape-progress-fill" data-style-width="progress_width"/></div>
     <div class="tape-transport" data-if="has_tape">
       <div class="button secondary small" data-event-click="transport('rewind')">«  Rewind</div>
-      <div class="button small" data-if="!playing" data-event-click="transport('play')">▶  Play</div>
-      <div class="button small" data-if="playing" data-event-click="transport('stop')">■  Stop</div>
+      <div class="button small" data-if="!playing && !recording" data-event-click="transport('play')">▶  Play</div>
+      <div class="button small" data-if="playing || recording" data-event-click="transport('stop')">■  Stop</div>
+      <div class="button secondary small" data-if="can_record && !playing && !recording" title="Record what the machine saves onto the tape, from here" data-event-click="transport('record')">●  Record</div>
       <div class="button secondary small" data-if="can_make_disk" data-event-click="make_disk()">Make +3 disk…</div>
     </div>
     <div class="tape-empty" data-if="!has_tape">Insert a tape from Media to see its programs and blocks here.</div>

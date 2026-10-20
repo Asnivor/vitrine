@@ -373,7 +373,7 @@ struct SpectrumBase::Controls {
   std::array<int, 40> matrix{};                 // per Keyboard::kMatrix entry
   std::vector<std::pair<int, std::string>> extended;  // "Key Delete" etc.
   std::array<std::array<int, 5>, 3> joystick{};  // per joystick, in its button order
-  int play = -1, stop = -1, rtz = -1, next_block = -1, prev_block = -1, tape_status = -1;
+  int play = -1, stop = -1, rtz = -1, next_block = -1, prev_block = -1, tape_status = -1, record = -1;
   int power = -1, reset = -1, disk_status = -1;
 };
 

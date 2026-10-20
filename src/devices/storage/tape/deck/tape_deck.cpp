@@ -6,12 +6,12 @@
 #include "devices/storage/tape/deck/tape_deck.h"
 
 #include <algorithm>
+#include <span>
+#include <string>
 
 namespace vitrine::devices {
 
-void TapeDeck::load(std::vector<TapeBlock> blocks) {
-  stop(false);
-  blocks_ = std::move(blocks);
+void TapeDeck::rebuild_starts() {
   played_block_ = -1;
   block_starts_.assign(1, 0);
   for (const auto& block : blocks_) {
@@ -21,6 +21,13 @@ void TapeDeck::load(std::vector<TapeBlock> blocks) {
     }
     block_starts_.push_back(block_starts_.back() + length);
   }
+}
+
+void TapeDeck::load(std::vector<TapeBlock> blocks) {
+  stop(false);
+  recording_ = false;
+  blocks_ = std::move(blocks);
+  rebuild_starts();
   current_ = 0;
   position_ = 0;
   wait_edge_ = 0;
@@ -117,6 +124,10 @@ void TapeDeck::play() {
 }
 
 void TapeDeck::stop(bool advance_at_block_end) {
+  if (recording_) {
+    finish_recording();
+    return;
+  }
   if (!playing_) {
     return;
   }
@@ -136,6 +147,62 @@ void TapeDeck::stop(bool advance_at_block_end) {
     }
   }
   last_cycle_ = host_.total_cycles();
+}
+
+// ---- recording ----
+
+void TapeDeck::record() {
+  if (recording_) {
+    return;
+  }
+  stop(false);
+  recording_ = true;
+  rec_start_cycle_ = rec_last_cycle_ = host_.total_cycles();
+  rec_emitted_ = 0;
+  rec_block_ = {};
+  rec_block_.type = TapeBlockType::DirectRecording;
+  rec_block_.recorded = true;
+  rec_block_.add_info(TapeInfo::TextDescription, "Recorded");
+  rec_block_.initial_level = rec_level_;
+}
+
+void TapeDeck::record_level(bool level, std::int64_t cpu_cycle) {
+  if (!recording_ || level == rec_level_) {
+    rec_level_ = level;
+    return;
+  }
+  // the period at the old level, up to this change, in tape T-states (from the recording's start: no drift)
+  const auto total = static_cast<std::int64_t>(static_cast<double>(cpu_cycle - rec_start_cycle_) / cycles_per_tape_tstate_);
+  const auto period = total - rec_emitted_;
+  if (period > 0) {
+    rec_block_.add_period(static_cast<int>(std::min<std::int64_t>(period, 0x7FFFFFFF)), rec_level_);
+    rec_emitted_ = total;
+  }
+  rec_level_ = level;
+  rec_last_cycle_ = cpu_cycle;
+}
+
+void TapeDeck::finish_recording() {
+  record_level(!rec_level_, host_.total_cycles());  // the last period, to now
+  rec_level_ = !rec_level_;  // (the line didn't change: that was only to close the period)
+  recording_ = false;
+  last_cycle_ = host_.total_cycles();
+  if (rec_block_.periods.empty()) {
+    return;
+  }
+  // put in at the head: before the current block at its start, else after it
+  int at = blocks_.empty() ? 0 : (position_ == 0 ? current_ : current_ + 1);
+  at = std::clamp(at, 0, static_cast<int>(blocks_.size()));
+  blocks_.insert(blocks_.begin() + at, std::move(rec_block_));
+  rec_block_ = {};
+  rebuild_starts();
+  current_ = std::min(at + 1, static_cast<int>(blocks_.size()) - 1);
+  position_ = at + 1 < static_cast<int>(blocks_.size()) ? 0 : static_cast<int>(blocks_[static_cast<std::size_t>(current_)].periods.size());
+  wait_edge_ = 0;
+}
+
+bool TapeDeck::has_recordings() const {
+  return std::ranges::any_of(blocks_, [](const TapeBlock& b) { return b.recorded; });
 }
 
 void TapeDeck::rewind() {
@@ -270,6 +337,66 @@ void TapeDeck::sync_state(emu::StateArchive& ar) {
     ar.sync("last_cycle", last_cycle_);
     ar.sync("wait_edge", wait_edge_);
     ar.sync("level", level_);
+    ar.section("recording", 1, [&] {
+      // (ints as a count and the values)
+      const auto sync_ints = [&](const std::string& name, std::vector<std::int32_t>& v) {
+        auto n = static_cast<std::uint32_t>(v.size());
+        ar.sync(name + "_count", n);
+        if (ar.is_reading()) {
+          v.resize(n);
+        }
+        ar.sync_array(name, std::span(v));
+      };
+      ar.sync("recording", recording_);
+      ar.sync("level", rec_level_);
+      ar.sync("start_cycle", rec_start_cycle_);
+      ar.sync("emitted", rec_emitted_);
+      ar.sync("last_cycle", rec_last_cycle_);
+      sync_ints("periods", rec_block_.periods);
+      ar.sync_vector("levels", rec_block_.levels);
+      // the recorded blocks on the tape, with their places; loading takes the tape back to its own blocks first
+      std::vector<std::int32_t> places;
+      std::vector<std::int32_t> lengths;
+      std::vector<std::int32_t> periods;
+      std::vector<std::uint8_t> levels;
+      std::vector<std::uint8_t> initial;
+      if (!ar.is_reading()) {
+        for (std::size_t i = 0; i < blocks_.size(); ++i) {
+          const auto& b = blocks_[i];
+          if (!b.recorded) {
+            continue;
+          }
+          places.push_back(static_cast<std::int32_t>(i));
+          lengths.push_back(static_cast<std::int32_t>(b.periods.size()));
+          periods.insert(periods.end(), b.periods.begin(), b.periods.end());
+          levels.insert(levels.end(), b.levels.begin(), b.levels.end());
+          initial.push_back(b.initial_level ? 1 : 0);
+        }
+      }
+      sync_ints("places", places);
+      sync_ints("lengths", lengths);
+      sync_ints("block_periods", periods);
+      ar.sync_vector("block_levels", levels);
+      ar.sync_vector("block_initial", initial);
+      if (ar.is_reading()) {
+        std::erase_if(blocks_, [](const TapeBlock& b) { return b.recorded; });
+        std::size_t p = 0;
+        for (std::size_t k = 0; k < places.size(); ++k) {
+          TapeBlock b;
+          b.type = TapeBlockType::DirectRecording;
+          b.recorded = true;
+          b.add_info(TapeInfo::TextDescription, "Recorded");
+          b.initial_level = k < initial.size() && initial[k] != 0;
+          const auto n = static_cast<std::size_t>(std::max(0, lengths[k]));
+          for (std::size_t j = 0; j < n && p < periods.size(); ++j, ++p) {
+            b.add_period(periods[p], p < levels.size() && levels[p] != 0);
+          }
+          const auto at = std::clamp<std::size_t>(static_cast<std::size_t>(std::max(0, places[k])), 0, blocks_.size());
+          blocks_.insert(blocks_.begin() + static_cast<std::ptrdiff_t>(at), std::move(b));
+        }
+        rebuild_starts();
+      }
+    });
   });
 }
 
