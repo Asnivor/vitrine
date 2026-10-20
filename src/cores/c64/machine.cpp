@@ -85,7 +85,7 @@ void Machine::power_on() {
   port_.power_on();
   vic_.power_on();
   if (cart_) {
-    cart_->reset();
+    cart_->power_on();
     cartridge_changed();
   } else {
     vic_.set_ultimax(false);
@@ -205,8 +205,7 @@ void Machine::eject_cartridge() {
 void Machine::cartridge_changed() {
   cart_->changed = false;
   update_banking();
-  const bool ultimax = cart_->game() && !cart_->exrom();
-  vic_.set_ultimax(ultimax);
+  vic_.set_ultimax(cart_->vic_ultimax());
   vic_.set_bus({ram_.data(), config_.chargen.data(), color_ram_.data(), cart_->romh(), &cpu_data_});
 }
 
@@ -295,6 +294,9 @@ void Machine::write(std::uint16_t a, std::uint8_t v) {
   if (source == Source::Io) {
     io_write(a, v);
     return;
+  }
+  if (source == Source::RomL) {
+    cart_->roml_write(a, v);  // (a cartridge's RAM at ROML, as the Action Replay's)
   }
   if (source == Source::Open || (source == Source::RomH && cart_ && cart_->game() && !cart_->exrom()) ||
       (source == Source::RomL && cart_ && cart_->game() && !cart_->exrom())) {
@@ -646,7 +648,8 @@ void Machine::execute_frame() {
     // The interrupt lines reach the CPU a cycle late: the VIC-II's and the CIAs' timings (VirtualC64's) are for a
     // CPU that polls the lines as they stood the cycle before (its level and edge detectors), and this 6502
     // polls them as they stand (VICE's interrupt tests: 4 -> 19 of 39, its CIA tests 119 -> 153 of 188).
-    const bool irq = vic_.irq() || cia1_.irq() || (reu_ && reu_->irq()), nmi = cia2_.irq() || restore_;
+    const bool irq = vic_.irq() || cia1_.irq() || (reu_ && reu_->irq());
+    const bool nmi = cia2_.irq() || restore_ || (cart_ && cart_->nmi());
     cpu_.set_irq(irq_line_);
     cpu_.set_nmi(nmi_line_);
     irq_line_ = irq;

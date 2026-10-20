@@ -114,6 +114,7 @@ add_library(vitrine_c64 STATIC
   c64/osk.h
   c64/program_disk.cpp
   c64/program_disk.h
+  c64/freezer.cpp
   c64/georam.cpp
   c64/georam.h
   c64/reu.cpp

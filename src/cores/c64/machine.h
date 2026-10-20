@@ -96,6 +96,12 @@ public:
   void set_key(int column, int row, bool down);
   void set_shift_lock(bool on) { shift_lock_ = on; }
   void set_restore(bool down) { restore_ = down; }
+  // A freezer cartridge's Freeze button (nothing without one).
+  void press_freeze() {
+    if (cart_) {
+      cart_->press_freeze();
+    }
+  }
   // joysticks: bits 0-4 up, down, left, right, fire (1 = pressed); port 1 on CIA1's port B, port 2 on A
   void set_joystick(int port, std::uint8_t bits) { joystick_[static_cast<std::size_t>(port & 1)] = bits; }
   bool input_read = false;  // the keyboard or joysticks were read this frame

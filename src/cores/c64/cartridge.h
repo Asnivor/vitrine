@@ -18,11 +18,16 @@ namespace vitrine::cores::c64 {
 //
 // One class for every kind, switching on the hardware type (no virtual calls: ROM reads happen on most
 // cycles). A bank switch moves the ROML and ROMH pointers, so a read is a pointer and an index.
+//
+// The freezers (the Action Replay, the Final Cartridge III) are in freezer.cpp: a Freeze button that pulls NMI and
+// switches the cartridge to Ultimax, the Action Replay's 8K of RAM, and their registers.
 class Cartridge {
 public:
   // The hardware types, as CRT files number them (VICE's list).
   enum class Type : std::uint16_t {
     Normal = 0,
+    ActionReplay = 1,  // 4.2 to 6 (and the Power Cartridge-alike "AR5"): 32K of ROM, 8K of RAM
+    FinalCartridge3 = 3,
     SimonsBasic = 4,
     Ocean = 5,
     FunPlay = 7,
@@ -54,11 +59,22 @@ public:
   [[nodiscard]] bool game() const { return game_; }
   [[nodiscard]] const std::uint8_t* roml() const { return roml_; }
   [[nodiscard]] const std::uint8_t* romh() const { return romh_; }
+  // The VIC-II's view: Ultimax, but for a Final Cartridge III frozen and not yet set up (the CPU's view alone).
+  [[nodiscard]] bool vic_ultimax() const { return game_ && !exrom_ && !vic_off_; }
+  // The NMI line it pulls (a freezer's).
+  [[nodiscard]] bool nmi() const { return nmi_; }
+  // A cartridge with a Freeze button.
+  [[nodiscard]] bool freezer() const { return type_ == Type::ActionReplay || type_ == Type::FinalCartridge3; }
   // Something changed the lines or the banks (the machine reworks its map and the VIC's view); it clears it.
   bool changed = false;
 
-  // Power on and RESET: the hardware's registers to their start.
+  // Power on: its RAM's start (then a reset). RESET: the hardware's registers to their start.
+  void power_on();
   void reset();
+  // The Freeze button: NMI, and three cycles on the cartridge takes over (Ultimax).
+  void press_freeze();
+  // A CPU write in ROML's range: a cartridge with its RAM there takes it (the C64's RAM too, unless Ultimax).
+  void roml_write(std::uint16_t address, std::uint8_t value);
   // I/O 1 and 2; `bus` is what the data bus holds otherwise (the VIC's last fetch).
   [[nodiscard]] std::uint8_t read_io1(std::uint16_t address, std::uint8_t bus);
   [[nodiscard]] std::uint8_t read_io2(std::uint16_t address, std::uint8_t bus);
@@ -68,11 +84,14 @@ public:
   [[nodiscard]] std::uint8_t peek_io2(std::uint16_t address, std::uint8_t bus) const;
   // A read of ROML (the Epyx FastLoad's capacitor charges on it).
   void roml_read();
-  // One cycle: only the Epyx FastLoad does anything (its capacitor discharging).
+  // One cycle: the Epyx FastLoad's capacitor discharging, a freeze coming in.
   void tick() {
     if (fastload_cycles_ > 0 && --fastload_cycles_ == 0) {
       exrom_ = false;
       changed = true;
+    }
+    if (freeze_cycles_ > 0 && --freeze_cycles_ == 0) {
+      freeze();
     }
   }
 
@@ -81,6 +100,18 @@ public:
 private:
   void select(int bank);
   void set_lines(bool exrom, bool game);
+
+  // ---- the freezers (freezer.cpp) ----
+  // VICE's modes: 0 8K, 1 16K, 2 off, 3 Ultimax
+  void set_mode(int mode, int bank, bool export_ram);
+  void freeze();
+  void freezer_reset();
+  [[nodiscard]] std::uint8_t freezer_peek_io1(std::uint16_t address, std::uint8_t bus) const;
+  [[nodiscard]] std::uint8_t freezer_peek_io2(std::uint16_t address, std::uint8_t bus) const;
+  [[nodiscard]] std::uint8_t freezer_read_io1(std::uint16_t address, std::uint8_t bus);
+  void freezer_write_io1(std::uint16_t address, std::uint8_t value);
+  void freezer_write_io2(std::uint16_t address, std::uint8_t value);
+  [[nodiscard]] const std::uint8_t* bank_rom() const;  // the selected bank's first 8K
 
   std::string name_;
   Type type_ = Type::Normal;
@@ -93,6 +124,14 @@ private:
   std::uint8_t control_ = 0;             // EasyFlash's $DE02
   std::array<std::uint8_t, 256> ram_{};  // EasyFlash's RAM at $DF00
   int fastload_cycles_ = 0;              // the Epyx FastLoad's capacitor
+  std::vector<std::uint8_t> cart_ram_;   // the Action Replay's 8K
+  bool export_ram_ = false;              // ... seen at ROML (and at $DF00)
+  bool active_ = true;                   // the Action Replay's register still listening (until bit 2)
+  bool register_visible_ = true;         // the Final Cartridge III's $DFFF (until bit 7)
+  std::uint8_t register_ = 0;
+  bool nmi_ = false;
+  bool vic_off_ = false;                 // frozen: the VIC-II doesn't see the Ultimax map
+  int freeze_cycles_ = 0;                // the Freeze button pressed: cycles until the cartridge takes over
 };
 
 } // namespace vitrine::cores::c64

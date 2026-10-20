@@ -1969,6 +1969,13 @@ void App::update_core_menu() {
         items.push_back({"show_music", "Show the music found"});
       }
     }
+    // a C64 freezer cartridge's button (the Action Replay's, the Final Cartridge III's)
+    if (id == "c64") {
+      if (!items.empty()) {
+        items.push_back({"", ""});
+      }
+      items.push_back({"freeze", "Press the cartridge's Freeze button"});
+    }
     // the machine's panels, shown or hidden
     const auto* disk_info = core.service<emu::DiskInfo>();
     std::vector<Ui::CoreMenuItem> panels;
@@ -2011,6 +2018,10 @@ void App::core_menu(const std::string& id) {
   auto* rec = session_->core().service<emu::InputRecording>();
   if (id.starts_with("settings:")) {
     open_core_settings(id.substr(9));
+  } else if (id == "freeze") {
+    if (press_control("Freeze")) {
+      notify("Freeze");
+    }
   } else if (id == "toggle_keyboard") {
     devices_settings_.set("keyboard", !devices_settings_.get_bool("keyboard"));
     save_config();

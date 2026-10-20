@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 
 // The CRT format and the cartridge types' banking as VICE's documentation describes them (vice/doc's "CRT" and
-// cartridge notes) and the cartridges' own documentation (EasyFlash's programmer's guide). Vitrine's own code.
+// cartridge notes) and the cartridges' own documentation (EasyFlash's programmer's guide). Vitrine's own code; the
+// freezers' parts, derived from VICE, are in freezer.cpp.
 
 #include "cores/c64/cartridge.h"
 
@@ -68,6 +69,8 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image) {
     }
     switch (c.type_) {
       case Type::Normal:
+      case Type::ActionReplay:
+      case Type::FinalCartridge3:
       case Type::SimonsBasic:
       case Type::Ocean:
       case Type::FunPlay:
@@ -85,13 +88,15 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image) {
   if (c.chips_.empty()) {
     throw std::runtime_error("The cartridge has no ROM in it");
   }
-  c.reset();
+  c.power_on();
   return c;
 }
 
 std::string Cartridge::type_name() const {
   switch (type_) {
     case Type::Normal: return "Normal";
+    case Type::ActionReplay: return "Action Replay";
+    case Type::FinalCartridge3: return "Final Cartridge III";
     case Type::SimonsBasic: return "Simons' BASIC";
     case Type::Ocean: return "Ocean";
     case Type::FunPlay: return "Fun Play / Power Play";
@@ -162,6 +167,10 @@ void Cartridge::reset() {
     case Type::SimonsBasic:
       set_lines(true, true);  // 16K
       break;
+    case Type::ActionReplay:
+    case Type::FinalCartridge3:
+      freezer_reset();
+      break;
     default:
       set_lines(header_exrom_, header_game_);
       break;
@@ -169,10 +178,14 @@ void Cartridge::reset() {
   changed = true;
 }
 
-std::uint8_t Cartridge::peek_io1(std::uint16_t, std::uint8_t bus) const { return bus; }
+std::uint8_t Cartridge::peek_io1(std::uint16_t address, std::uint8_t bus) const {
+  return freezer() ? freezer_peek_io1(address, bus) : bus;
+}
 
 std::uint8_t Cartridge::peek_io2(std::uint16_t address, std::uint8_t bus) const {
   switch (type_) {
+    case Type::ActionReplay:
+    case Type::FinalCartridge3: return freezer_peek_io2(address, bus);
     case Type::EasyFlash: return ram_[address & 0xFF];
     case Type::EpyxFastload: return roml_ != nullptr ? roml_[0x1F00 | (address & 0xFF)] : bus;
     default: return bus;
@@ -188,6 +201,8 @@ std::uint8_t Cartridge::read_io1(std::uint16_t address, std::uint8_t bus) {
       fastload_cycles_ = kFastloadCycles;
       set_lines(true, false);
       break;
+    case Type::ActionReplay:
+    case Type::FinalCartridge3: return freezer_read_io1(address, bus);
     default: break;
   }
   return peek_io1(address, bus);
@@ -197,6 +212,7 @@ std::uint8_t Cartridge::read_io2(std::uint16_t address, std::uint8_t bus) { retu
 
 void Cartridge::write_io1(std::uint16_t address, std::uint8_t value) {
   switch (type_) {
+    case Type::ActionReplay: freezer_write_io1(address, value); break;
     case Type::Ocean: select(value & 0x3F); break;
     case Type::MagicDesk:
       select(value & 0x7F);
@@ -228,6 +244,8 @@ void Cartridge::write_io1(std::uint16_t address, std::uint8_t value) {
 
 void Cartridge::write_io2(std::uint16_t address, std::uint8_t value) {
   switch (type_) {
+    case Type::ActionReplay:
+    case Type::FinalCartridge3: freezer_write_io2(address, value); break;
     case Type::EasyFlash: ram_[address & 0xFF] = value; break;
     case Type::SuperGames:
       if ((control_ & 0x08) == 0) {  // (bit 3 locks the register until a reset)
@@ -251,7 +269,7 @@ void Cartridge::roml_read() {
 }
 
 void Cartridge::sync_state(emu::StateArchive& ar) {
-  ar.section("Cartridge", 1, [&] {
+  ar.section("Cartridge", 2, [&] {
     int bank = bank_;
     ar.sync("bank", bank);
     ar.sync("exrom", exrom_);
@@ -259,8 +277,25 @@ void Cartridge::sync_state(emu::StateArchive& ar) {
     ar.sync("control", control_);
     ar.sync_array("ram", std::span(ram_));
     ar.sync("fastload", fastload_cycles_);
+    if (ar.section_version() >= 2) {
+      // the freezers'
+      ar.sync_vector("cart_ram", cart_ram_);
+      ar.sync("export_ram", export_ram_);
+      ar.sync("active", active_);
+      ar.sync("register_visible", register_visible_);
+      ar.sync("register", register_);
+      ar.sync("nmi", nmi_);
+      ar.sync("vic_off", vic_off_);
+      ar.sync("freeze_cycles", freeze_cycles_);
+    }
     if (ar.is_reading()) {
-      select(bank);
+      if (freezer()) {
+        const bool vic_off = vic_off_;
+        set_mode(exrom_ ? (game_ ? 1 : 0) : (game_ ? 3 : 2), bank, export_ram_);
+        vic_off_ = vic_off;
+      } else {
+        select(bank);
+      }
     }
   });
 }

@@ -14,6 +14,8 @@
 
 #include <cstring>
 #include <filesystem>
+#include <iterator>
+#include <fstream>
 #include <memory>
 #include <string>
 
@@ -50,13 +52,12 @@ std::uint8_t peek(host::Session& s, std::uint16_t a) {
 
 std::size_t cart_slot(host::Session& s) {
   const auto slots = s.core().service<emu::MediaBay>()->slots();
-  for (std::size_t i = 0; i < slots.size(); ++i) {
-    if (slots[i].id == "cartridge") {
-      return i;
-    }
+  std::size_t i = 0;
+  while (i < slots.size() && slots[i].id != "cartridge") {
+    ++i;
   }
-  FAIL("no cartridge slot");
-  return 0;
+  REQUIRE(i < slots.size());
+  return i;
 }
 
 // A CRT file: its header (type, EXROM and GAME levels) and 8K CHIP packets.
@@ -159,4 +160,94 @@ TEST_CASE("C64 cartridge: an Ultimax cartridge runs from its own reset vector", 
   run(*s, 5);
   CHECK(peek(*s, 0x0800) == 0x5A);
   CHECK(peek(*s, 0x0801) == 0xA9);  // the cartridge at $E000, not the KERNAL
+}
+
+namespace {
+
+// The local freezer images (TOSEC; never committed), or empty.
+std::vector<std::uint8_t> local_cart(const char* name) {
+  const auto path = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests" / "data" / "local" / "c64" / "carts" / "freezers" / name;
+  std::ifstream in(path, std::ios::binary);
+  return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+std::unique_ptr<host::Session> boot_commodore() {
+  const auto* f = cores::find_core("c64");
+  static host::FirmwareManager fw(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests" / "data" / "local" / "firmware" / "c64",
+                                  std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("model", std::string("C64Pal"));
+  sync.set("rom_set", std::string("Commodore"));
+  sync.set("drive", std::string("None"));
+  emu::SettingsValues settings(f->settings_schema());
+  settings.set("signal", std::string("Clean"));
+  return std::make_unique<host::Session>(*f, sync, settings, o);
+}
+
+// The text screen at $0400 as ASCII (screen codes: letters 1-26, digits and punctuation as is).
+std::string screen_text(host::Session& s) {
+  std::string t;
+  for (int row = 0; row < 25; ++row) {
+    for (int col = 0; col < 40; ++col) {
+      const auto c = static_cast<std::uint8_t>(peek(s, static_cast<std::uint16_t>(0x0400 + row * 40 + col)) & 0x7F);
+      t += c == 0 ? '@' : c < 27 ? static_cast<char>('A' + c - 1) : c >= 32 && c < 64 ? static_cast<char>(c) : '.';
+    }
+    t += '\n';
+  }
+  return t;
+}
+
+void press_freeze(host::Session& s) {
+  auto in = s.make_input();
+  const auto b = s.controller().find_button("Freeze");
+  REQUIRE(b.has_value());
+  in.set_pressed(*b, true);
+  for (int i = 0; i < 3; ++i) {
+    s.run_frame(in);
+  }
+}
+
+} // namespace
+
+TEST_CASE("C64 cartridge: the Action Replay starts, and its Freeze button brings up its menu (local image)",
+          "[c64][cart][freezer]") {
+  const char* name = "Action Replay v6.0 Professional (1989)(Datel Electronics).crt";
+  const auto image = local_cart(name);
+  if (image.empty()) {
+    SKIP("not here: tests/data/local/c64/carts/freezers/" << name);
+  }
+  auto s = boot_commodore();
+  s->insert_media(cart_slot(*s), image, name);
+  run(*s, 200);
+  const auto started = screen_text(*s);
+  CHECK(started.find("ACTION REPLAY PROFESSIONAL") != std::string::npos);
+  CHECK(started.find("F1 - CONFIGURE MEMORY") != std::string::npos);
+  press_freeze(*s);
+  run(*s, 100);
+  const auto frozen = screen_text(*s);
+  CHECK(frozen.find("F1 - BACKUP") != std::string::npos);
+  CHECK(frozen.find("M - MONITOR") != std::string::npos);
+  // and a state taken frozen comes back frozen (the cartridge's RAM and lines)
+  const auto state = s->save_state();
+  s->load_state(state);
+  run(*s, 10);
+  CHECK(screen_text(*s) == frozen);
+}
+
+TEST_CASE("C64 cartridge: the Final Cartridge III starts its desktop (local image)", "[c64][cart][freezer]") {
+  const char* name = "Final Cartridge III (1988-12)(Riska H&P).crt";
+  const auto image = local_cart(name);
+  if (image.empty()) {
+    SKIP("not here: tests/data/local/c64/carts/freezers/" << name);
+  }
+  auto s = boot_commodore();
+  s->insert_media(cart_slot(*s), image, name);
+  run(*s, 250);
+  // the desktop is a bitmap over a screen filled with its colours, not BASIC's READY. (VICE's x64sc, frozen there,
+  // takes bank 1's NMI vector and jams at $8E00 as Vitrine does: its freezer is in banks 0 and 3)
+  const auto text = screen_text(*s);
+  CHECK(text.find("READY.") == std::string::npos);
+  CHECK(peek(*s, 0x0400) == 0x16);
 }

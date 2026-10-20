@@ -522,13 +522,16 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("c64", 3, [&] {
+    ar.section("c64", 4, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
         ar.sync("is_lag", counters_.is_lag);
       });
       ar.sync_array("held", std::span(held_));
+      if (ar.section_version() >= 4) {
+        ar.sync("freeze_held", freeze_held_);
+      }
       // a program file's quick load, under way
       if (ar.section_version() >= 3) {
         ar.section("autoload", 1, [&] {
@@ -1306,6 +1309,7 @@ private:
     for (const char* t : kTapeControls) {
       tape_buttons_.push_back(controller_def_.add_button(t, "Cassette"));
     }
+    btn_freeze_ = controller_def_.add_button("Freeze", "Cartridge");
   }
 
   void poll_input(const InputFrame& input) {
@@ -1320,6 +1324,12 @@ private:
       m.reset();
     }
     held_[1] = reset;
+    // a freezer cartridge's button
+    const bool freeze = input.pressed(btn_freeze_);
+    if (freeze && !freeze_held_) {
+      m.press_freeze();
+    }
+    freeze_held_ = freeze;
     // the datasette's keys
     for (std::size_t t = 0; t < tape_buttons_.size(); ++t) {
       const bool down = input.pressed(tape_buttons_[t]);
@@ -1393,6 +1403,8 @@ private:
   std::vector<std::size_t> key_buttons_;
   std::size_t btn_prev_disk_ = 0, btn_next_disk_ = 0, btn_power_ = 0, btn_reset_ = 0;
   std::array<bool, 2 + kTapeControls.size()> held_{};
+  std::size_t btn_freeze_ = 0;
+  bool freeze_held_ = false;
   std::vector<std::size_t> tape_buttons_;
   // the tape slot
   static constexpr std::size_t tape_slot_ = 0;
@@ -1473,6 +1485,7 @@ public:
         {"Key Pound", "\\"},          {"Key Clear/Home", "Home"},    {"Key Insert/Delete", "Backspace"},
         {"Key Control", "Tab"},         {"Key At", "["},               {"Key Asterisk", "]"},
         {"Key Up Arrow", "Delete"},     {"Key Restore", "Page Up"},    {"Key Run/Stop", "Escape"},
+        {"Freeze", "Page Down"},  // (a freezer cartridge's button, beside RESTORE)
         {"Key Lck", "CapsLock"},        {"Key Colon", ";"},            {"Key Semicolon", "'"},
         {"Key Equal", "#"},             {"Key Return", "Return"},      {"Key Commodore", "Left Ctrl"},
         {"Key Left Shift", "Left Shift"}, {"Key Right Shift", "Right Shift"},
