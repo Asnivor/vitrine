@@ -103,6 +103,19 @@ const SettingsSchema& sync_schema_instance() {
                 {"4096", "4 MB"},
                 {"8192", "8 MB"},
                 {"16384", "16 MB"}});
+    s.add_enum("georam", "GeoRAM",
+               "A GeoRAM (Berkeley Softworks', or a clone such as the NeoRAM) on the expansion port: memory seen through "
+               "a 256-byte window at $DE00, the page chosen at $DFFE/$DFFF. GEOS and some demos and utilities use it. "
+               "It shares $DE00-$DFFF with cartridges and with an REU.",
+               "None",
+               {{"None", "None"},
+                {"64", "64K"},
+                {"128", "128K"},
+                {"256", "256K"},
+                {"512", "512K (GeoRAM)"},
+                {"1024", "1 MB"},
+                {"2048", "2 MB"},
+                {"4096", "4 MB"}});
     s.add_bool("autostart", "Start media when inserted",
                "A disk or tape put in while BASIC waits at READY. starts itself: LOAD\"*\",8,1 for a disk, LOAD with PLAY "
                "pressed for a tape, then RUN once it has loaded. The machine still loads it (every loader and copy "
@@ -302,6 +315,9 @@ public:
     if (const auto& reu = sync.get_string("reu"); reu != "None") {
       config.reu_kb = std::stoi(reu);
     }
+    if (const auto& georam = sync.get_string("georam"); georam != "None") {
+      config.georam_kb = std::stoi(georam);
+    }
     // the 1581's or 1571's DOS (32K); else the 1541's: the first 1541's two halves or the 1541-II's 16K ROM
     const auto drive = sync.get_string("drive");
     const auto first_1541 = [&]() -> std::optional<std::vector<std::uint8_t>> {
@@ -364,6 +380,10 @@ public:
     if (auto* reu = machine_->reu()) {
       reu_domain_ = std::make_unique<ByteSpanDomain>("REU", std::span(reu->ram()));
       domains_.push_back(reu_domain_.get());
+    }
+    if (auto* georam = machine_->georam()) {
+      georam_domain_ = std::make_unique<ByteSpanDomain>("GeoRAM", std::span(georam->ram()));
+      domains_.push_back(georam_domain_.get());
     }
     const auto& vic = machine_->vic();
     picture_.assign(static_cast<std::size_t>(window_.width * (vic.lines_per_frame() - blank_lines())), 0xFF000000u);
@@ -1397,7 +1417,7 @@ private:
   std::size_t cart_slot_ = ~std::size_t{0};
   emu::MediaQueue<std::shared_ptr<std::vector<std::uint8_t>>> carts_;
   std::optional<std::size_t> in_port_;  // the drive's head moves, for its sounds
-  std::unique_ptr<ByteSpanDomain> ram_domain_, debug_domain_, reu_domain_;
+  std::unique_ptr<ByteSpanDomain> ram_domain_, debug_domain_, reu_domain_, georam_domain_;
   std::vector<MemoryDomain*> domains_;
 };
 

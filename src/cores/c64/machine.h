@@ -9,6 +9,7 @@
 #include "devices/io/cia6526/cia6526.h"
 #include "devices/sound/sid/sid.h"
 #include "devices/storage/drives/cbm1541/cbm1541.h"
+#include "cores/c64/georam.h"
 #include "cores/c64/reu.h"
 #include "devices/storage/drives/cbm1571/cbm1571.h"
 #include "devices/storage/drives/cbm1581/cbm1581.h"
@@ -59,6 +60,8 @@ struct Config {
   // a RAM Expansion Unit on the expansion port, its size in K (128: a 1700, 256: a 1764, 512: a 1750, and up to
   // 16384), or 0 for none
   int reu_kb = 0;
+  // a GeoRAM (or a clone), its size in K (64 to 4096), or 0 for none
+  int georam_kb = 0;
 };
 
 class Machine;
@@ -141,6 +144,7 @@ public:
   [[nodiscard]] std::uint8_t dma_peek(std::uint16_t a) const { return a < 2 ? ram_[a] : peek(a); }
   void dma_write(std::uint16_t a, std::uint8_t v);
   [[nodiscard]] Reu* reu() { return reu_.get(); }
+  [[nodiscard]] GeoRam* georam() { return georam_.get(); }
 
   [[nodiscard]] devices::Cbm1571* drive1571() { return drive1571_.get(); }
   [[nodiscard]] const devices::Cbm1571* drive1571() const { return drive1571_.get(); }
@@ -199,6 +203,7 @@ private:
   std::uint8_t iec_port_ = 0x3F;
   std::unique_ptr<devices::Cbm1571> drive1571_;
   std::unique_ptr<Reu> reu_;
+  std::unique_ptr<GeoRam> georam_;
   bool dma_cycle_ = false;  // the REU has the bus this cycle  // (the 1571, clocked at 2 MHz the same way)
   std::unique_ptr<devices::Cbm1581> drive1581_;  // (the 1581, at 2 MHz on the same accumulator's terms)
   std::array<std::uint8_t, 2> debug_{};

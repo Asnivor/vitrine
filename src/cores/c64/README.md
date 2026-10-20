@@ -19,6 +19,10 @@ The C64 and C64C, NTSC and PAL. The design, decisions and status are in [docs/c6
   positions.
 - `cartridge.*`: the expansion port's cartridge: CRT files, the types' banking at I/O 1 and 2, the EXROM and GAME
   lines for the PLA (from VICE's CRT documentation and the cartridges' own; Vitrine's own code).
+- `reu.*`: a RAM Expansion Unit (1700, 1764, 1750 and larger): the 8726 REC's registers at `$DF00` and its DMA, a
+  byte a cycle, timed against a real C64's measurements. Derived from VICE's `src/c64/cart/reu.c`.
+- `georam.*`: a GeoRAM: a 256-byte window at `$DE00` paged by `$DFFE`/`$DFFF`. Derived from VICE's
+  `src/c64/cart/georam.c`.
 - `tape_media.*`: what the tape slot plays: a TAP's pulses, or a PRG, P00 or T64 saved as the KERNAL saves it.
 - `c64.*`: the core.
   - Sync settings: the model, the ROM set (Commodore's, or MEGA65's Open ROMs, which ship in
@@ -27,6 +31,7 @@ The C64 and C64C, NTSC and PAL. The design, decisions and status are in [docs/c6
   - The controller (with the datasette's keys); the picture through the monitor's decoder and timebases; the
     SID's sound; the tape slot and the tape panel.
 - `tests/c64_cart_tests.cpp`: built cartridges: autostart, Ocean banking, Ultimax, a state.
+- `tests/c64_expansion_tests.cpp`: the GeoRAM's window and the REU's transfers on a bus of their own.
 - `tests/c64_testprogs_tests.cpp`: VICE's test programs (hidden: `[.testprogs]`, `[.c64-record]`).
 - `tests/c64_tape_tests.cpp`: a PRG and a TAP LOAD through the KERNAL (the Open ROMs' and Commodore's) and RUN.
 - `tests/c64_boot_tests.cpp`:
@@ -35,4 +40,5 @@ The C64 and C64C, NTSC and PAL. The design, decisions and status are in [docs/c6
   - the frame rate;
   - savestate determinism.
 
-Written for Vitrine; the devices it uses name their sources (VirtualC64, VICE) in their own READMEs.
+Written for Vitrine, but for the REU and GeoRAM (above); the devices it uses name their sources (VirtualC64,
+VICE) in their own READMEs.

@@ -37,7 +37,8 @@ std::filesystem::path local() { return std::filesystem::path(VITRINE_SOURCE_DIR)
 
 struct Test {
   std::string dir, prg, model;
-  std::string reu = "None";  // the REU's size in K ("reu512k")
+  std::string reu = "None";     // the REU's size in K ("reu512k")
+  std::string georam = "None";  // the GeoRAM's ("geo512k")
   std::uint64_t cycles = 0;
   bool expect_error = false, expect_timeout = false;
 };
@@ -86,6 +87,8 @@ std::vector<Test> read_list(const std::filesystem::path& file, const std::vector
         // "reu512k": a 512K REU; "reu2m": 2 MB
         const int n = std::stoi(o.substr(3, o.size() - 4));
         t.reu = std::to_string(o.back() == 'm' ? n * 1024 : n);
+      } else if (o.rfind("geo", 0) == 0 && o.size() > 4 && o.back() == 'k') {
+        t.georam = o.substr(3, o.size() - 4);
       } else if (o == "cia-new") {
         cia_new = true;
       } else if (o == "expect:error") {
@@ -135,6 +138,7 @@ Result run_one(const Test& t) {
   emu::SettingsValues sync(f->sync_schema());
   sync.set("model", t.model);
   sync.set("reu", t.reu);
+  sync.set("georam", t.georam);
   sync.set("rom_set", "Commodore");
   sync.set("drive", "None");
   sync.set("debug_register", true);
@@ -206,7 +210,7 @@ TEST_CASE("C64: VICE's test programs, by folder", "[.testprogs]") {
   if (!std::filesystem::exists(list)) {
     SKIP("VICE's testprogs are local only");
   }
-  std::vector<std::string> folders = {"CIA", "CPU", "interrupts", "VICII", "general", "REU"};
+  std::vector<std::string> folders = {"CIA", "CPU", "interrupts", "VICII", "general", "REU", "GEO-RAM"};
   if (const char* env = std::getenv("VITRINE_TESTPROGS")) {
     folders.clear();
     std::stringstream ss(env);

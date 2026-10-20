@@ -8,9 +8,9 @@ Vitrine runs them as VICE's own bench does.
 
 `C64: VICE's test programs, by folder` (`[.testprogs]`, `src/cores/c64/tests/c64_testprogs_tests.cpp`)
 reads VICE's `testbench/c64-testlist.in` and takes each **"exitcode"** test in the chosen folders (default
-CIA, CPU, interrupts, VICII, general and REU; `VITRINE_TESTPROGS=CIA,VICII` for others):
+CIA, CPU, interrupts, VICII, general, REU and GEO-RAM; `VITRINE_TESTPROGS=CIA,VICII` for others):
 - **The model:** each runs on the model its options name: PAL or NTSC, the old or new CIA (a C64 or a C64C),
-  and the REU size (`reu512k`, `reu2m`). Tests needing a cartridge, a disk or a particular SID are left out.
+  and the REU's or GeoRAM's size (`reu512k`, `reu2m`, `geo512k`). Tests needing a cartridge, a disk or a particular SID are left out.
   Programs saved from `$0800` (BASIC's leading zero byte with them) run like those from `$0801`.
 - **Commodore's ROMs, no drive.** The harness puts the program in memory, sets BASIC's pointers and types
   RUN. That is the harness's shortcut, never the core's (decision 4).
@@ -35,7 +35,8 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
 | interrupts | 4 of 39 | 30 |
 | **All but REU** | **527 of 702** | **688** |
 | REU (from 2026-10-20) | 33 of 87 | 71 |
-| **All** | | **759 of 789** |
+| GEO-RAM (from 2026-10-20) | 3 of 3 | 3 |
+| **All** | | **762 of 792** |
 
 **What raised it:**
 - **The REU (2026-10-20, 33 -> 71 of 87).** Its timing was found by recording `reutiming2`'s transfers

@@ -63,6 +63,9 @@ Machine::Machine(Config config)
   if (config_.reu_kb > 0) {
     reu_ = std::make_unique<Reu>(config_.reu_kb);
   }
+  if (config_.georam_kb > 0) {
+    georam_ = std::make_unique<GeoRam>(config_.georam_kb);
+  }
   // room for the longest frame's samples (a frame that rolls on: two of them), and some
   sid_audio_.assign(static_cast<std::size_t>(sid_->max_samples(2 * 65 * 312)) + 64, 0);
   power_on();
@@ -100,6 +103,9 @@ void Machine::power_on() {
   if (reu_) {
     reu_->power_on();
   }
+  if (georam_) {
+    georam_->power_on();
+  }
   if (drive_) {
     drive_->power_on();
   }
@@ -127,6 +133,9 @@ void Machine::reset() {
   }
   if (reu_) {
     reu_->reset();  // the RESET line reaches the REC
+  }
+  if (georam_) {
+    georam_->reset();
   }
   if (drive_) {
     drive_->reset();  // and the serial bus's RESET, the drive's
@@ -309,6 +318,9 @@ std::uint8_t Machine::io_peek(std::uint16_t a) const {
     case 0xD:
       return cia2_.peek(a & 0x0F);
     case 0xE:
+      if (georam_) {
+        return georam_->read(a & 0xFF);
+      }
       return cart_ ? cart_->peek_io1(a, vic_.phi1_data()) : vic_.phi1_data();
     case 0xF:
       if (reu_) {
@@ -341,6 +353,9 @@ std::uint8_t Machine::io_read(std::uint16_t a) {
     case 0xF:
       if (reu_ && (a & 0x0100) != 0) {
         return reu_->read(a & 0x1F);  // the REC at $DF00, repeated every 32 bytes
+      }
+      if (georam_ && (a & 0x0100) == 0) {
+        return georam_->read(a & 0xFF);  // the GeoRAM's window
       }
       if (cart_) {
         const auto v = (a & 0x0100) != 0 ? cart_->read_io2(a, vic_.phi1_data()) : cart_->read_io1(a, vic_.phi1_data());
@@ -388,6 +403,15 @@ void Machine::io_write(std::uint16_t a, std::uint8_t v) {
       return;
     case 0xE:
     case 0xF:
+      if (georam_) {
+        if ((a & 0x0100) == 0) {
+          georam_->write(a & 0xFF, v);
+          return;
+        }
+        if ((a & 0x0080) != 0) {
+          georam_->write_register(a, v);  // $DFFE/$DFFF, repeated from $DF80 (an REU there sees the write too)
+        }
+      }
       if (reu_ && (a & 0x0100) != 0) {
         reu_->write(a & 0x1F, v);
         return;
@@ -712,6 +736,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
     }
     if (reu_) {
       reu_->sync_state(ar);
+    }
+    if (georam_) {
+      georam_->sync_state(ar);
     }
     if (drive_) {
       drive_->sync_state(ar);
