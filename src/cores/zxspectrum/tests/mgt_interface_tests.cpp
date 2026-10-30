@@ -404,3 +404,86 @@ TEST_CASE("DISCiPLE: a system disk made from the system tape boots with RUN, the
   REQUIRE(peek(*s, 0x5C3A) == 0x14);  // "O.K. GDOS": booted from the new system disk (a blank one gives &07)
   save_load_and_snapshot(*s, false);
 }
+
+// The +D's 128K snapshot (docs/plusd.md, plan item 5) on a 128: the system tape from the 128's Tape Loader, the
+// system disk made as the DISCiPLE's is (its questions answered as they come), then 128 BASIC (whose editor takes
+// words letter by letter): run, border 2, the snapshot button and 5 (128K; it asks whether the screen changed: n);
+// after a reset, run again and load p<n> bring the machine back, its border with it.
+TEST_CASE("Plus D: a 128K snapshot from the snapshot button, loaded back on a 128", "[zx][mgt][plusd][local][.slow]") {
+  const auto tape = kLocal / "mgt/plusd_system_tape_v2a.tzx";
+  if (!have("zx.plusd") || !std::filesystem::exists(tape)) {
+    SKIP("the +D ROM or the v2a system tape is not in tests/data/local");
+  }
+  emu::SettingsValues sync(zx().sync_schema());
+  sync.set("machine", std::string("ZXSpectrum128"));
+  sync.set("disk_interface", std::string("PlusD"));
+  host::SessionOptions o;
+  o.firmware = firmware().provider(zx().firmware());
+  auto session = std::make_unique<host::Session>(zx(), sync, emu::SettingsValues(zx().settings_schema()), o);
+  auto* s = session.get();
+  run(*s, 200);
+  s->insert_media(0, file(tape), "plusd_system_tape_v2a.tzx");
+  s->insert_media(1, std::vector<std::uint8_t>(819200, 0), "blank.mgt");
+  hold(*s, {"Key Return"}, 8);  // the menu's Tape Loader
+  run(*s, 16500);
+  REQUIRE(make_system_disk(*s));
+
+  // a word typed in 128 BASIC, letter by letter (a space as SPACE), then ENTER; first an ENTER on the empty line, as
+  // the editor takes the first keys after a report to clear it ("border 2" became "rder 2")
+  const auto line = [&](const std::string& text) {
+    hold(*s, {"Key Return"}, 8);
+    run(*s, 50);
+    for (const char c : text) {
+      if (c == ' ') {
+        hold(*s, {"Key Space"}, 8);
+      } else {
+        const std::string key = std::string("Key ") + static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+        hold(*s, {key.c_str()}, 8);
+      }
+      run(*s, 2);
+    }
+    hold(*s, {"Key Return"}, 8);
+  };
+  const auto into_128_basic = [&] {
+    hold(*s, {"Reset"}, 5);
+    run(*s, 300);
+    hold(*s, {"Key Caps Shift", "Key 6"}, 8);  // down: 128 BASIC
+    hold(*s, {"Key Return"}, 8);
+    run(*s, 100);
+    line("run");
+    run(*s, 1500);
+  };
+  into_128_basic();
+  REQUIRE(peek(*s, 0x5C3A) == 0x14);  // "O.K. G+DOS"
+  line("border 2");
+  run(*s, 50);
+  const auto bordcr = peek(*s, 0x5C48);
+  hold(*s, {"Snapshot Button"}, 4);
+  run(*s, 50);
+  hold(*s, {"Key 5"});
+  run(*s, 200);
+  hold(*s, {"Key N"});  // the screen didn't change
+  run(*s, 5000);        // (128K to write)
+  hold(*s, {"Key Return"});
+  run(*s, 200);
+  into_128_basic();
+  REQUIRE(peek(*s, 0x5C3A) == 0x14);
+  REQUIRE(peek(*s, 0x5C48) != bordcr);
+  const auto report = s->core().service<emu::DiskInfo>()->disk_report(0);
+  REQUIRE(report.has_value());
+  int number = 0;
+  std::string names;
+  for (std::size_t i = 0; i < report->files.size(); ++i) {
+    names += std::to_string(i + 1) + " " + report->files[i].name + " (" + report->files[i].detail + "); ";
+    if (report->files[i].name.starts_with("Snap")) {
+      number = static_cast<int>(i) + 1;
+      CHECK(report->files[i].detail == "128K snapshot");
+    }
+  }
+  INFO("the disk: " << names);
+  REQUIRE(number >= 1);
+  REQUIRE(number <= 9);
+  line("load p" + std::to_string(number));
+  run(*s, 2500);
+  CHECK(peek(*s, 0x5C48) == bordcr);
+}
