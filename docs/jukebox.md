@@ -595,13 +595,21 @@ The user asked for the jukebox to find the SID music in C64 games, as it finds A
 
   Super Cycle's and Bruce Lee's players stall after their first notes, in either form. Not the main program's doing
   (checked 2026-10-30 with the RAM-access hook): while their tunes play, neither main program writes the SID, nor
-  any byte the interrupt's code reads (Bruce Lee's 128 main-program SID writes all come before its tune). So the
-  players must depend on something a PSID doesn't carry: most likely I/O they read (voice 3's oscillator or
-  envelope at `$D41B`/`$D41C`, whose internal state INIT can't set; the raster; a CIA timer). Finding out needs an
-  I/O-read hook beside the write hook. Wizball's and Uridium's cracked disks stop at their crackers' intros, which
-  the keys tried don't get past; Cauldron, Impossible Mission and Elite made no music in the time.
-- **Not yet:** music played from the main program or an NMI; players that read I/O state a PSID can't restore;
-  several tunes from one game (each player's start is taken once).
+  any byte the interrupt's code reads (Bruce Lee's 128 main-program SID writes all come before its tune). A
+  temporary I/O-read hook then showed what they do read:
+  - **Bruce Lee's player reads the SID's write-only registers** (`$D400-$D414`, read-modify-write). A SID gives
+    back the last value on its data bus, fading; in the game that is the player's own last write, after a PSID's
+    INIT whatever INIT wrote last, so the player's sums go another way. A PSID would need INIT to leave the bus as
+    the game had it, or the reads replaced.
+  - **Super Cycle's player polls the raster** (`$D012`, `$D019`, three times a frame): called from the jukebox's CIA
+    timer rather than its own raster interrupt, its waits fall elsewhere. It would need an RSID that keeps the
+    game's raster interrupt.
+  - Commando's player, which rips exactly, reads only the VIC-II's sprite registers.
+  Wizball's and Uridium's cracked disks stop at their crackers' intros, which the keys tried don't get past;
+  Cauldron, Impossible Mission and Elite made no music in the time.
+- **Not yet:** music played from the main program or an NMI; players that read the SID's write-only registers or
+  wait on the raster (an RSID keeping the game's raster interrupt would take those); several tunes from one game
+  (each player's start is taken once).
 
 ## 6. Licensing
 
