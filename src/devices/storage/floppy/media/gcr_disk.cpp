@@ -190,7 +190,7 @@ GcrDisk load_d64(std::span<const std::uint8_t> data) {
   int tracks = 0;
   std::size_t sectors = 0;
   bool errors = false;
-  for (const auto [t, s] : {std::pair{35, kD64Sizes35}, std::pair{40, kD64Sizes40}, std::pair{42, std::size_t{802}},
+  for (const auto& [t, s] : {std::pair{35, kD64Sizes35}, std::pair{40, kD64Sizes40}, std::pair{42, std::size_t{802}},
                             std::pair{70, kD71Sectors}}) {
     if (n == s * 256 || n == s * 257) {
       tracks = t;

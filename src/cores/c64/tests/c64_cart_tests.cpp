@@ -301,3 +301,47 @@ TEST_CASE("C64 paddles: the SID reads the knobs of the port CIA1 selects", "[c64
   CHECK(peek(*s, 0x0402) == 0xFF);        // port 2: nothing plugged in
   CHECK((peek(*s, 0x0403) & 0x04) == 0);  // paddle X's fire: port 1's left line, low
 }
+
+// A 1351 mouse on port 1: POTX and POTY give its position counters modulo 64 in bits 1-6 (Y counting up the screen),
+// moved by the controller's relative axes each frame; its left button is the fire line. The counters are in the
+// savestate.
+TEST_CASE("C64 1351 mouse: the POT lines carry its position", "[c64][paddles]") {
+  auto s = boot("Mouse");
+  const auto& c = s->controller();
+  const auto x = c.find_axis("P1 Mouse X"), y = c.find_axis("P1 Mouse Y");
+  const auto left = c.find_button("P1 Mouse Left");
+  REQUIRE(x.has_value());
+  REQUIRE(y.has_value());
+  REQUIRE(left.has_value());
+  // as the paddle test's program: POTX to $0400, POTY to $0401, port B to $0403
+  const auto rom = autostart({0x78, 0xA9, 0xC0, 0x8D, 0x02, 0xDC,
+                              0xA9, 0x40, 0x8D, 0x00, 0xDC, 0xAD, 0x19, 0xD4, 0x8D, 0x00, 0x04,
+                              0xAD, 0x1A, 0xD4, 0x8D, 0x01, 0x04, 0xAD, 0x01, 0xDC, 0x8D, 0x03, 0x04,
+                              0x4C, 0x0F, 0x80});
+  s->insert_media(cart_slot(*s), crt(0, true, false, {{0, 0x8000, rom}}), "mouse.crt");
+  run(*s, 20);
+  auto in = s->make_input();
+  in.set_axis(*x, 5);
+  in.set_axis(*y, 3);  // down the screen: its Y counts down
+  in.set_pressed(*left, true);
+  s->run_frame(in);
+  run(*s, 2);
+  CHECK(peek(*s, 0x0400) == 10);
+  CHECK(peek(*s, 0x0401) == ((0x100 - 3) & 0x3F) << 1);
+  CHECK((peek(*s, 0x0403) & 0x10) != 0);  // released again
+  in.set_pressed(*left, false);
+  in.set_axis(*x, 60);  // 65: wraps to 1
+  in.set_axis(*y, 0);
+  s->run_frame(in);
+  run(*s, 2);
+  CHECK(peek(*s, 0x0400) == 2);
+  // the position survives a savestate
+  const auto state = s->save_state();
+  in.set_axis(*x, 10);
+  s->run_frame(in);
+  run(*s, 2);
+  CHECK(peek(*s, 0x0400) == 22);
+  s->load_state(state);
+  run(*s, 2);
+  CHECK(peek(*s, 0x0400) == 2);
+}

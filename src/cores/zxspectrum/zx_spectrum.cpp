@@ -459,6 +459,7 @@ protected:
     case ServiceId::SnapshotExport: return static_cast<SnapshotExport*>(this);
     case ServiceId::InputRecording: return static_cast<InputRecording*>(this);
     case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
+    default: break;
     }
     return nullptr;
   }

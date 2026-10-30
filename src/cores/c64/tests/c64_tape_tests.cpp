@@ -243,7 +243,7 @@ TEST_CASE("C64 program files: put in memory, a BASIC program RUNs at once", "[c6
     CHECK(screen(*s).find("TAPE OK") != std::string::npos);
     auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
     const auto end = 0x0801 + program().size() - 2;
-    CHECK((ram->peek(0x2D) | ram->peek(0x2E) << 8) == end);  // BASIC's pointers as LOAD leaves them
+    CHECK((ram->peek(0x2D) | ram->peek(0x2E) << 8) == static_cast<int>(end));  // BASIC's pointers as LOAD leaves them
   }
 }
 

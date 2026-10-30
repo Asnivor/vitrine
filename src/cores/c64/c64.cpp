@@ -119,10 +119,11 @@ const SettingsSchema& sync_schema_instance() {
     for (const char* port : {"1", "2"}) {
       s.add_enum(std::string("port") + port, std::string("Control port ") + port,
                  std::string("What is plugged into control port ") + port +
-                     ": a joystick, or a pair of paddles (each a knob and a fire button; moving the pointer across the "
-                     "picture turns paddle X, up and down paddle Y, and its buttons fire them). Most paddle games "
-                     "read port 1's.",
-                 "Joystick", {{"Joystick", "Joystick"}, {"Paddles", "Paddles"}});
+                     ": a joystick, a pair of paddles (each a knob and a fire button; moving the pointer across the "
+                     "picture turns paddle X, up and down paddle Y, and its buttons fire them; most paddle games "
+                     "read port 1's), or Commodore's 1351 mouse in its proportional mode (GEOS, art programs: the "
+                     "host's mouse moves it; most read it on port 1).",
+                 "Joystick", {{"Joystick", "Joystick"}, {"Paddles", "Paddles"}, {"Mouse", "1351 mouse"}});
     }
     s.add_bool("autostart", "Start media when inserted",
                "A disk or tape put in while BASIC waits at READY. starts itself: LOAD\"*\",8,1 for a disk, LOAD with PLAY "
@@ -377,6 +378,7 @@ public:
     program_load_ = sync.get_string("program_load");
     autostart_ = sync.get_bool("autostart");
     paddles_on_ = {sync.get_string("port1") == "Paddles", sync.get_string("port2") == "Paddles"};
+    mouse_on_ = {sync.get_string("port1") == "Mouse", sync.get_string("port2") == "Mouse"};
     machine_ = std::make_unique<c64::Machine>(std::move(config));
     palette_ = devices::vic2_rgb_palette(c64::vic_revision(machine_->config().model));
     window_ = visible_window(c64::vic_revision(machine_->config().model));
@@ -532,7 +534,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("c64", 4, [&] {
+    ar.section("c64", 5, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
@@ -541,6 +543,10 @@ public:
       ar.sync_array("held", std::span(held_));
       if (ar.section_version() >= 4) {
         ar.sync("freeze_held", freeze_held_);
+      }
+      if (ar.section_version() >= 5) {
+        ar.sync_array("mouse_port1", std::span(mouse_at_[0]));
+        ar.sync_array("mouse_port2", std::span(mouse_at_[1]));
       }
       // a program file's quick load, under way
       if (ar.section_version() >= 3) {
@@ -1396,6 +1402,16 @@ private:
         pad.fire_x = controller_def_.add_button(n + "X Fire", category);
         pad.fire_y = controller_def_.add_button(n + "Y Fire", category);
       }
+      // a 1351 mouse: its movement since the last frame (relative axes, as the SAM's), its left button on the fire
+      // line and its right on the up line
+      if (mouse_on_[static_cast<std::size_t>(p)]) {
+        const auto n = "P" + std::to_string(p + 1) + " Mouse ";
+        auto& mouse = mouse_[static_cast<std::size_t>(p)];
+        mouse.x = controller_def_.add_axis(n + "X", {-127, 127, 0}, "Mouse");
+        mouse.y = controller_def_.add_axis(n + "Y", {-127, 127, 0}, "Mouse");
+        mouse.left = controller_def_.add_button(n + "Left", "Mouse");
+        mouse.right = controller_def_.add_button(n + "Right", "Mouse");
+      }
     }
   }
 
@@ -1476,6 +1492,16 @@ private:
         m.set_paddles(p, pot(pad.x), pot(pad.y));
         bits = static_cast<std::uint8_t>((input.pressed(pad.fire_x) ? 0x04 : 0) | (input.pressed(pad.fire_y) ? 0x08 : 0));
       }
+      if (mouse_on_[static_cast<std::size_t>(p)]) {
+        // the 1351 counts its position (Y up the screen) and gives it, modulo 64, in POT bits 1-6; a driver takes
+        // the difference from its last read
+        const auto& mouse = mouse_[static_cast<std::size_t>(p)];
+        auto& at = mouse_at_[static_cast<std::size_t>(p)];
+        at[0] = static_cast<std::uint8_t>(at[0] + input.axis(mouse.x));
+        at[1] = static_cast<std::uint8_t>(at[1] - input.axis(mouse.y));
+        m.set_paddles(p, static_cast<std::uint8_t>((at[0] & 0x3F) << 1), static_cast<std::uint8_t>((at[1] & 0x3F) << 1));
+        bits = static_cast<std::uint8_t>((input.pressed(mouse.left) ? 0x10 : 0) | (input.pressed(mouse.right) ? 0x01 : 0));
+      }
       m.set_joystick(p, bits);
     }
   }
@@ -1499,6 +1525,12 @@ private:
     std::size_t x = 0, y = 0, fire_x = 0, fire_y = 0;
   };
   std::array<PaddleControls, 2> paddle_{};
+  std::array<bool, 2> mouse_on_{};
+  struct MouseControls {
+    std::size_t x = 0, y = 0, left = 0, right = 0;
+  };
+  std::array<MouseControls, 2> mouse_{};
+  std::array<std::array<std::uint8_t, 2>, 2> mouse_at_{};  // each port's 1351's position counters (in the state)
   std::vector<std::size_t> key_buttons_;
   std::size_t btn_prev_disk_ = 0, btn_next_disk_ = 0, btn_power_ = 0, btn_reset_ = 0;
   std::array<bool, 2 + kTapeControls.size()> held_{};
@@ -1595,6 +1627,8 @@ public:
         {"P2 Button", "Pad1 A"},        {"P1 Button", "Pad2 A"},
         {"P1 Paddle X Fire", "Mouse Left"}, {"P2 Paddle X Fire", "Mouse Left"},
         {"P1 Paddle Y Fire", "Mouse Right"}, {"P2 Paddle Y Fire", "Mouse Right"},
+        {"P1 Mouse Left", "Mouse Left"},     {"P2 Mouse Left", "Mouse Left"},
+        {"P1 Mouse Right", "Mouse Right"},   {"P2 Mouse Right", "Mouse Right"},
     };
     for (const auto& [p, pad] : {std::pair{"P2 ", "Pad1 "}, std::pair{"P1 ", "Pad2 "}}) {
       const std::string n = p, d = pad;
