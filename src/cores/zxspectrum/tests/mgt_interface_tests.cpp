@@ -380,8 +380,8 @@ bool make_system_disk(host::Session& s, int questions = 150) {
 
 // The DISCiPLE's tests (docs/disciple.md): a system disk made with GDOS 3d's system tape, its questions answered as
 // they come (the utility draws slowly, so a fixed count of Returns doesn't work); a reset and RUN boot the system
-// from it; then SAVE and LOAD, as on the +D.
-TEST_CASE("DISCiPLE: a system disk made from the system tape boots with RUN, then SAVE and LOAD", "[zx][mgt][disciple][local][.slow]") {
+// from it; then SAVE and LOAD, as on the +D; then a snapshot, onto drive 2 (GDOS's choice), loaded back.
+TEST_CASE("DISCiPLE: a system disk made from the system tape boots with RUN, then SAVE, LOAD and a snapshot", "[zx][mgt][disciple][local][.slow]") {
   const auto tape = kLocal / "mgt/disciple_system_tape_v3d.tzx";
   if (!have("zx.disciple") || !std::filesystem::exists(tape)) {
     SKIP("the DISCiPLE ROM or its system tape is not in tests/data/local");
@@ -403,6 +403,77 @@ TEST_CASE("DISCiPLE: a system disk made from the system tape boots with RUN, the
   run(*s, 1500);
   REQUIRE(peek(*s, 0x5C3A) == 0x14);  // "O.K. GDOS": booted from the new system disk (a blank one gives &07)
   save_load_and_snapshot(*s, false);
+
+  // the snapshot button: GDOS sends a snapshot to the drive other than the last one used (CAPS SHIFT, which it needs
+  // down as the NMI comes, is still down when it reads it again, and flips its drive flag), so a copy of the system
+  // disk goes in drive 2 first. BORDER 2 marks the machine; CAPS SHIFT and 4 are held through the button's press.
+  const auto slot_of = [&](const char* id) {
+    const auto slots = s->core().service<emu::MediaBay>()->slots();
+    for (std::size_t i = 0; i < slots.size(); ++i) {
+      if (slots[i].id == id) {
+        return i;
+      }
+    }
+    FAIL("no media slot " << id);
+    return std::size_t{0};
+  };
+  const auto written = [&](std::size_t slot) {
+    for (auto& w : s->written_media()) {
+      if (w.slot == slot) {
+        return w.image;
+      }
+    }
+    FAIL("nothing written in slot " << slot);
+    return std::vector<std::uint8_t>{};
+  };
+  const auto d1 = slot_of("disk"), d2 = slot_of("disk2");
+  s->insert_media(d2, written(d1), "copy.mgt");
+  hold(*s, {"Key B"}, 8);
+  hold(*s, {"Key 2"}, 8);
+  hold(*s, {"Key Return"}, 8);
+  run(*s, 50);
+  const auto bordcr = peek(*s, 0x5C48);
+  {
+    auto in = s->make_input();
+    in.set_pressed(*s->controller().find_button("Key Caps Shift"), true);
+    in.set_pressed(*s->controller().find_button("Key 4"), true);
+    auto with_button = in;
+    with_button.set_pressed(*s->controller().find_button("Snapshot Button"), true);
+    for (int i = 0; i < 30; ++i) {
+      s->run_frame(i >= 2 && i < 6 ? with_button : in);
+    }
+  }
+  run(*s, 3000);  // (48K to write)
+  // drive 2's disk, with the snapshot, in drive 1: reset, RUN, and the snapshot loaded by its number
+  s->insert_media(d1, written(d2), "copy.mgt");
+  hold(*s, {"Reset"}, 5);
+  run(*s, 300);
+  hold(*s, {"Key R"});
+  hold(*s, {"Key Return"});
+  run(*s, 1500);
+  REQUIRE(peek(*s, 0x5C3A) == 0x14);
+  REQUIRE(peek(*s, 0x5C48) != bordcr);
+  const auto report = s->core().service<emu::DiskInfo>()->disk_report(0);
+  REQUIRE(report.has_value());
+  int number = 0;
+  std::string names;
+  for (std::size_t i = 0; i < report->files.size(); ++i) {
+    names += std::to_string(i + 1) + " " + report->files[i].name + " (" + report->files[i].detail + "); ";
+    if (report->files[i].name.starts_with("Snap")) {
+      number = static_cast<int>(i) + 1;
+      CHECK(report->files[i].detail == "48K snapshot");
+    }
+  }
+  INFO("the disk: " << names);
+  REQUIRE(number >= 1);
+  REQUIRE(number <= 9);
+  const std::string digit = "Key " + std::to_string(number);
+  hold(*s, {"Key J"}, 8);
+  hold(*s, {"Key P"}, 8);
+  hold(*s, {digit.c_str()}, 8);
+  hold(*s, {"Key Return"}, 8);
+  run(*s, 1500);
+  CHECK(peek(*s, 0x5C48) == bordcr);
 }
 
 // The +D's 128K snapshot (docs/plusd.md, plan item 5) on a 128: the system tape from the 128's Tape Loader, the

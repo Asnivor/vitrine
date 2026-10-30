@@ -178,9 +178,13 @@ M1 condition and inhibit.
     So a 48K snapshot (CAPS SHIFT and 4 held through the press) goes to the drive other than the last one used:
     here drive 2, empty in the test, where after a Force Interrupt GDOS waits for an index pulse for ever (the
     latch: bit 0 = 0, drive 2, where formatting drive 1 wrote 1). A real DISCiPLE with drive 2 empty would wait the
-    same: GDOS behaving as written, not a fault here. Testing it wants a formatted disk in drive 2 (and the disk
-    report reads only drive 1). Found on the way: the Spectrum's disassembler (and so the trace) read the
-    Spectrum's ROM under a paged-in +D or DISCiPLE; it now reads what the CPU does.
+    same: GDOS behaving as written, not a fault here. Found on the way: the Spectrum's disassembler (and so the
+    trace) read the Spectrum's ROM under a paged-in +D or DISCiPLE; it now reads what the CPU does.
+  - **Drive 2 (2026-10-30):** the +D and the DISCiPLE now have a "Disk (D2)" media slot, after the other slots
+    (their numbers unchanged), its queue in the state (section `media` version 3). The test goes on: a copy of the
+    new system disk in drive 2, BORDER 2, CAPS SHIFT and 4 held through the button: the snapshot lands on drive 2;
+    that disk in drive 1, reset, RUN and `LOAD p<n>` bring the machine back, its border with it. The disk panel and
+    the disk report still show drive 1 only.
 
 ## Sources
 

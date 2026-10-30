@@ -136,7 +136,7 @@ V2.2, 2024), Ramsoft's DISCiPLE/+D Technical Guide, the MGT manual, Fuse's `plus
    &0008/&003A/&0066, ports &E6/&E7), the ROM and RAM overlay, the control latch (cleared on reset,
    the paging not), the ports, a printer that is never busy.
 4. **The core:** a sync setting "Disk interface: None / +D" on the 48K, 128K and +2 (then +2A/+3);
-   two drives (D1, D2, 3.5" by default, the 3.5" drive sounds); a "Snapshot button" control (NMI);
+   two drives (D1, D2, 3.5" by default, the 3.5" drive sounds; D2's media slot since 2026-10-30, after the others); a "Snapshot button" control (NMI);
    the firmware declared; the state (RAM, paging, latch, FDC); the Spectaculator RZX rule.
 5. **Tests:** boot the system tape, make a system disk, RUN it, SAVE and LOAD, the snapshot button
    (save a 48K and a 128K snapshot and load them back); a Zenobi adventure from disk.

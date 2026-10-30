@@ -338,6 +338,11 @@ public:
     snapshot_slot_ = media_slots_.size() - 1;
     media_slots_.push_back({"rzx", "RZX recording", {"rzx"}, false});
     rzx_slot_ = media_slots_.size() - 1;
+    if (mgt_ != nullptr) {
+      // the +D's and the DISCiPLE's second drive (after the other slots, so their numbers stay as they were)
+      media_slots_.push_back({"disk2", "Disk (D2)", {"mgt", "img", "dsk", "hfe", "scp", "ipf", "udi", "fdi"}});
+      d2_slot_ = media_slots_.size() - 1;
+    }
     clock_ = machine_->ula().clock_speed;
     frame_length_ = machine_->ula().frame_length();
   }
@@ -399,9 +404,12 @@ public:
       }
       // The media are not in the state; which media were queued and which was in is. The drives
       // are loaded with the state's choice before the machine's own state is read over them.
-      ar.section("media", 2, [&] {
+      ar.section("media", 3, [&] {
         ar.section("tapes", 1, [&] { tapes_.sync_state(ar, "zxspectrum/tape"); });
         ar.section("disks", 1, [&] { disks_.sync_state(ar, "zxspectrum/disk"); });
+        if (ar.section_version() >= 3) {
+          ar.section("disks2", 1, [&] { disks2_.sync_state(ar, "zxspectrum/disk2"); });
+        }
         ar.sync_array("media_buttons", std::span(media_buttons_));
         if (ar.is_reading()) {
           if (tapes_.current() != tape_in_drive_) {
@@ -409,6 +417,9 @@ public:
           }
           if (disks_.current() != disk_in_drive_) {
             load_disk_drive();
+          }
+          if (disks2_.current() != disk2_in_drive_) {
+            load_disk2_drive();
           }
         }
       });
@@ -419,6 +430,9 @@ public:
       machine_->sync_state(ar);
       // what the machine wrote to every disk in the queue, not only the one in the drive
       for (auto& e : disks_.entries()) {
+        e.value->sync_writes(ar);
+      }
+      for (auto& e : disks2_.entries()) {
         e.value->sync_writes(ar);
       }
     });
@@ -703,8 +717,9 @@ private:
       } catch (const devices::DiskFormatError& e) {
         throw std::runtime_error(e.what());
       }
-      first = disks_.add(std::move(name), hash, std::make_shared<devices::FluxDisk>(std::move(flux)));
-      if (!disks_.current()) {
+      auto& queue = slot == d2_slot_ ? disks2_ : disks_;
+      first = queue.add(std::move(name), hash, std::make_shared<devices::FluxDisk>(std::move(flux)));
+      if (!queue.current()) {
         select(slot, first);
       }
       return first;
@@ -751,6 +766,12 @@ private:
       if (const auto* e = disks_.current_entry()) {
         machine_->message("Disk inserted: " + e->name);
       }
+    } else if (slot == d2_slot_) {
+      disks2_.set_current(index);
+      load_disk2_drive();
+      if (const auto* e = disks2_.current_entry()) {
+        machine_->message("Disk inserted in drive 2: " + e->name);
+      }
     } else if (slot == snapshot_slot_ && !index) {
       snapshot_name_.reset();
     } else if (slot == rzx_slot_ && !index) {
@@ -760,10 +781,11 @@ private:
 
   // The disk's write-protect tab: on the medium in the drive (each side of a split image has its own).
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
-    if (slot != 1 || !has_disk_) {
+    const auto* queue = disk_queue(slot);
+    if (queue == nullptr) {
       return std::nullopt;
     }
-    const auto* e = disks_.current_entry();
+    const auto* e = queue->current_entry();
     return e != nullptr ? std::optional<bool>(e->value->write_protected) : std::nullopt;
   }
   // A disk the machine wrote to, back as a file (decision 20): its own format, or the drive's (+3 DSK, TR-DOS TRD,
@@ -777,10 +799,11 @@ private:
       }
       return Written{devices::write_csw(deck.blocks()), "csw"};
     }
-    if (slot != 1 || !has_disk_ || index >= disks_.entries().size()) {
+    const auto* queue = disk_queue(slot);
+    if (queue == nullptr || index >= queue->entries().size()) {
       return std::nullopt;
     }
-    const auto& e = disks_.entries()[index];
+    const auto& e = queue->entries()[index];
     if (!e.value || !e.value->has_writes()) {
       return std::nullopt;
     }
@@ -793,10 +816,11 @@ private:
   }
 
   bool set_write_protected(std::size_t slot, bool on) override {
-    if (slot != 1 || !has_disk_) {
+    const auto* queue = disk_queue(slot);
+    if (queue == nullptr) {
       return false;
     }
-    const auto* e = disks_.current_entry();
+    const auto* e = queue->current_entry();
     if (e == nullptr) {
       return false;
     }
@@ -830,6 +854,12 @@ private:
       }
       disks_.remove(index);
       disk_in_drive_ = disks_.current();
+    } else if (slot == d2_slot_) {
+      if (disks2_.current() == index) {
+        select(slot, std::nullopt);
+      }
+      disks2_.remove(index);
+      disk2_in_drive_ = disks2_.current();
     } else if (slot == snapshot_slot_) {
       snapshot_name_.reset();
     } else if (slot == rzx_slot_) {
@@ -844,7 +874,10 @@ private:
     if (slot == rzx_slot_) {
       return rzx_ ? std::vector<std::string>{rzx_->name} : std::vector<std::string>{};
     }
-    return slot == 0 ? tapes_.names() : slot == 1 && has_disk_ ? disks_.names() : std::vector<std::string>{};
+    if (const auto* q = disk_queue(slot)) {
+      return q->names();
+    }
+    return slot == 0 ? tapes_.names() : std::vector<std::string>{};
   }
 
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
@@ -854,13 +887,16 @@ private:
     if (slot == rzx_slot_) {
       return rzx_ ? std::optional<std::size_t>(0) : std::nullopt;
     }
-    return slot == 0 ? tapes_.current() : slot == 1 && has_disk_ ? disks_.current() : std::nullopt;
+    if (const auto* q = disk_queue(slot)) {
+      return q->current();
+    }
+    return slot == 0 ? tapes_.current() : std::nullopt;
   }
 
   // A KryoFlux or HxC dump's per-track files make one disk.
   [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
                                                                      std::span<const NamedFile> files) const override {
-    if (slot != 1 || !has_disk_) {
+    if (disk_queue(slot) == nullptr) {
       return std::nullopt;
     }
     std::vector<devices::FluxStreamTrack> tracks;
@@ -890,6 +926,27 @@ private:
   // +3's drive A becomes a 3.5" drive while it is in, and the setting's drive comes back with the next
   // disk. Told from the image, so a movie replays it the same way.
   static bool needs_three_and_a_half(const devices::FluxDisk& disk) { return disk.cylinders() > 50; }
+
+  // The +D's and DISCiPLE's second drive.
+  void load_disk2_drive() {
+    disk2_in_drive_ = disks2_.current();
+    if (mgt_ == nullptr) {
+      return;
+    }
+    if (const auto* e = disks2_.current_entry()) {
+      mgt_->insert(1, e->value);
+    } else {
+      mgt_->eject(1);
+    }
+  }
+
+  // The queue a disk slot holds: drive 1's (slot 1), or the second drive's.
+  [[nodiscard]] const emu::MediaQueue<std::shared_ptr<devices::FluxDisk>>* disk_queue(std::size_t slot) const {
+    if (slot == 1 && has_disk_) {
+      return &disks_;
+    }
+    return slot == d2_slot_ ? &disks2_ : nullptr;
+  }
 
   void load_disk_drive() {
     if (!has_disk_) {
@@ -1545,6 +1602,9 @@ private:
   emu::MediaQueue<std::shared_ptr<devices::FluxDisk>> disks_;
   std::optional<std::string> snapshot_name_;
   std::optional<std::size_t> tape_in_drive_, disk_in_drive_;  // which entries the drives were loaded with
+  emu::MediaQueue<std::shared_ptr<devices::FluxDisk>> disks2_;  // the +D's and DISCiPLE's second drive
+  std::optional<std::size_t> disk2_in_drive_;
+  std::size_t d2_slot_ = static_cast<std::size_t>(-1);
   // Insert Next Tape, Insert Previous Tape, Insert Next Disk, Insert Previous Disk: control index,
   // and whether each was down last frame (in the state, so a held button acts once)
   std::array<int, 4> media_controls_{-1, -1, -1, -1};
