@@ -240,7 +240,14 @@ private:
   std::array<std::array<std::uint8_t, 2>, 2> paddles_{{{0xFF, 0xFF}, {0xFF, 0xFF}}};
 
   bool play_down_ = false;
-  bool motor_on_ = false;
+  bool motor_on_ = false;     // the motor running (the tape moves while PLAY is down)
+  bool motor_line_ = false;   // the port's motor line (bit 5 low): the motor follows it kMotorDelay cycles on
+  std::uint64_t motor_due_ = ~0ULL;  // when it does (~0: no change pending)
+  // The datasette's motor runs up and down: the tape starts moving, or stops, this many cycles after the port's
+  // line says so (VICE's MOTOR_DELAY, about 32 ms). A loader that stops the motor between blocks sees the tape run
+  // on a little.
+  static constexpr std::uint64_t kMotorDelay = 32000;
+  void move_tape();  // start or stop the tape as PLAY and the motor say
   bool tape_level_ = true;
   std::uint64_t next_tape_edge_ = 0;  // when the read line next changes (while the tape moves)
 

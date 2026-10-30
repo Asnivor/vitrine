@@ -525,9 +525,18 @@ void Machine::tape_press_stop() {
 
 void Machine::update_tape() {
   port_.set_input_low(0x10, play_down_);
-  motor_on_ = (port_.outputs() & 0x20) == 0;
+  // the motor line: the motor follows it after its run-up or run-down; turned back before then, it never changed
+  const bool line = (port_.outputs() & 0x20) == 0;
+  if (line != motor_line_) {
+    motor_line_ = line;
+    motor_due_ = line == motor_on_ ? ~0ULL : cycles_ + kMotorDelay;
+  }
   // the write line (port bit 3), while recording
   deck.record_level((port_.outputs() & 0x08) != 0, static_cast<std::int64_t>(cycles_));
+  move_tape();
+}
+
+void Machine::move_tape() {
   if (deck.recording()) {
     return;  // (recording, the deck doesn't play)
   }
@@ -653,6 +662,11 @@ void Machine::execute_frame() {
   const auto mains = static_cast<std::uint32_t>(mains_hz());
   for (;;) {
     ++cycles_;
+    if (cycles_ >= motor_due_) {
+      motor_due_ = ~0ULL;
+      motor_on_ = motor_line_;
+      move_tape();
+    }
     if (cycles_ >= next_tape_edge_ && deck.playing()) {
       tape_edge();
     }
@@ -718,7 +732,7 @@ void Machine::execute_frame() {
 }
 
 void Machine::sync_state(emu::StateArchive& ar) {
-  ar.section("C64Machine", 3, [&] {
+  ar.section("C64Machine", 4, [&] {
     ar.sync_vector("ram", ram_);
     ar.sync_array("color_ram", std::span(color_ram_));
     ar.sync("cpu_data", cpu_data_);
@@ -737,6 +751,13 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("sid_cycles", sid_cycles_);
     ar.sync("play_down", play_down_);
     ar.sync("motor_on", motor_on_);
+    if (ar.section_version() >= 4) {
+      ar.sync("motor_line", motor_line_);
+      ar.sync("motor_due", motor_due_);
+    } else if (ar.is_reading()) {
+      motor_line_ = motor_on_;  // (saved before the motor ran up and down)
+      motor_due_ = ~0ULL;
+    }
     ar.sync("tape_level", tape_level_);
     ar.sync("next_tape_edge", next_tape_edge_);
     deck.sync_state(ar);

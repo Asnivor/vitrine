@@ -13,6 +13,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <iterator>
@@ -447,4 +448,57 @@ TEST_CASE("C64 cartridge: the Super Snapshot 5 starts in Ultimax, banks and free
   press_freeze(*s);
   run(*s, 5);
   CHECK(peek(*s, 0x0404) == 0xEE);
+}
+
+// The datasette's motor runs up: the tape starts moving about 32,000 cycles (VICE's delay) after the port's motor
+// line goes on, not at once; and runs down: it keeps moving as long after the line goes off.
+TEST_CASE("C64 datasette: the motor runs up and down", "[c64][tape]") {
+  auto s = boot();
+  // a C64 TAP of 4000 medium pulses
+  std::vector<std::uint8_t> tap = {'C', '6', '4', '-', 'T', 'A', 'P', 'E', '-', 'R', 'A', 'W', 1, 0, 0, 0};
+  const std::uint32_t n = 4000;
+  for (int i = 0; i < 4; ++i) {
+    tap.push_back(static_cast<std::uint8_t>(n >> (8 * i)));
+  }
+  tap.insert(tap.end(), n, 0x40);
+  const auto slots = s->core().service<emu::MediaBay>()->slots();
+  std::size_t tape = 0;
+  while (tape < slots.size() && slots[tape].id != "tape") {
+    ++tape;
+  }
+  REQUIRE(tape < slots.size());
+  s->insert_media(tape, tap, "pulses.tap");
+  // a cartridge whose code sets the port (its cold start comes before the KERNAL's IOINIT: the port's pins are all
+  // inputs, the motor's line on), waits for $02 to change, then turns the motor on ($01 bit 5 low) or off
+  // SEI : LDA #$37 : STA $01 : LDA #$2F : STA $00 (the data first: with $00 first, $01's 0 banks the cartridge out)
+  // : LDA #0 : STA $02
+  // loop: LDA $02 : BEQ loop : CMP #1 : BNE off : LDA #$17 : STA $01 : LDA #0 : STA $02 : JMP loop
+  // off: LDA #$37 : STA $01 : LDA #0 : STA $02 : JMP loop
+  const auto rom = autostart({0x78, 0xA9, 0x37, 0x85, 0x01, 0xA9, 0x2F, 0x85, 0x00, 0xA9, 0x00, 0x85, 0x02,  // $8009
+                              0xA5, 0x02, 0xF0, 0xFC,                          // $8016: LDA $02 : BEQ $8016
+                              0xC9, 0x01, 0xD0, 0x0B,                          // $801A: CMP #1 : BNE $8029
+                              0xA9, 0x17, 0x85, 0x01, 0xA9, 0x00, 0x85, 0x02,  // $801E
+                              0x4C, 0x16, 0x80,                                // $8026: JMP $8016
+                              0xA9, 0x37, 0x85, 0x01, 0xA9, 0x00, 0x85, 0x02,  // $8029
+                              0x4C, 0x16, 0x80});
+  s->insert_media(cart_slot(*s), crt(0, true, false, {{0, 0x8000, rom}}), "motor.crt");
+  run(*s, 10);
+  const auto* deck = s->core().service<emu::TapeDeckStatus>();
+  REQUIRE(deck != nullptr);
+  auto in = s->make_input();
+  in.set_pressed(*s->controller().find_button("Play Tape"), true);
+  s->run_frame(in);
+  run(*s, 1);
+  CHECK_FALSE(deck->playing());  // PLAY down, the motor off
+  auto* bus = s->core().service<emu::MemoryDomains>()->main_memory();
+  bus->poke(0x02, 1);  // the motor on
+  run(*s, 1);          // (a PAL frame: 19,656 cycles)
+  CHECK_FALSE(deck->playing());
+  run(*s, 2);
+  CHECK(deck->playing());
+  bus->poke(0x02, 2);  // the motor off: the tape runs on
+  run(*s, 1);
+  CHECK(deck->playing());
+  run(*s, 2);
+  CHECK_FALSE(deck->playing());
 }
