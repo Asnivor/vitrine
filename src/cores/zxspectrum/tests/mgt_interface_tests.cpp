@@ -168,7 +168,7 @@ void hold(host::Session& s, std::initializer_list<const char*> names, int frames
 // The +D's plan item 5: a system disk made with the system tape (v2a), then booted. The utility's questions all take
 // their defaults (Return), it formats the blank disk in drive 1 and saves SYSTEM and itself; after a reset, RUN boots
 // G+DOS from that disk ("O.K. G+DOS": ERR_NR &14), where a blank disk gives &07.
-TEST_CASE("Plus D: a system disk made from the system tape boots with RUN, then SAVE and LOAD", "[zx][mgt][plusd][local][.slow]") {
+TEST_CASE("Plus D: a system disk made from the system tape boots with RUN, then SAVE, LOAD and a snapshot", "[zx][mgt][plusd][local][.slow]") {
   const auto tape = kLocal / "mgt/plusd_system_tape_v2a.tzx";
   if (!have("zx.plusd") || !std::filesystem::exists(tape)) {
     SKIP("the +D ROM or the v2a system tape is not in tests/data/local");
@@ -228,4 +228,43 @@ TEST_CASE("Plus D: a system disk made from the system tape boots with RUN, then 
   }
   CHECK(lit > 50);  // (the banner: something to compare)
   CHECK(same == 4096);
+
+  // plan item 5's snapshot button: BORDER 2 first (BORDCR, &5C48, a mark the reset undoes), then NMI and 4 save a
+  // 48K snapshot ("Snap" and a letter). After a reset and RUN the border is the default again; LOAD p<n>, its number in
+  // the catalogue (by name, "Snap C" is an invalid file name), brings the snapshot's machine back, its border with it
+  type({{"Key B"}, {"Key 2"}, {"Key Return"}});
+  run(*s, 50);
+  const auto bordcr = peek(*s, 0x5C48);
+  hold(*s, {"Snapshot Button"}, 4);
+  run(*s, 50);
+  press(*s, {"Key 4"});
+  run(*s, 3000);  // (48K to write: 97 sectors)
+  press(*s, {"Key Return"});
+  run(*s, 200);
+  hold(*s, {"Reset"}, 5);
+  run(*s, 300);
+  hold(*s, {"Key R"});
+  hold(*s, {"Key Return"});
+  run(*s, 1500);
+  REQUIRE(peek(*s, 0x5C3A) == 0x14);  // G+DOS again
+  REQUIRE(peek(*s, 0x5C48) != bordcr);  // the reset's border
+  // the snapshot's place in the catalogue (the utility's own files are on the disk or not, as its last question went)
+  const auto* info = s->core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  const auto report = info->disk_report(0);
+  REQUIRE(report.has_value());
+  int number = 0;
+  for (std::size_t i = 0; i < report->files.size(); ++i) {
+    if (report->files[i].name.starts_with("Snap")) {
+      number = static_cast<int>(i) + 1;
+      CHECK(report->files[i].detail == "48K snapshot");
+    }
+  }
+  REQUIRE(number >= 1);
+  REQUIRE(number <= 9);
+  const std::string digit = "Key " + std::to_string(number);
+  type({{"Key J"}, {"Key P"}, {digit.c_str()}, {"Key Return"}});
+  run(*s, 1500);
+  CHECK(peek(*s, 0x5C48) == bordcr);
+  CHECK(peek(*s, 0x5C3A) == 0xFF);
 }
