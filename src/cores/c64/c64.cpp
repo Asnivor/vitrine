@@ -667,6 +667,11 @@ protected:
     if (cart->ram_bytes() > 0) {
       l.lines.push_back({"RAM", "Its RAM mapped in", cart->ram_in()});
     }
+    if (cart->type() == c64::Cartridge::Type::EasyFlash) {
+      // its flash: saved to since it went in (offered back as a CRT), and busy programming or erasing
+      l.values.push_back({"Flash", cart->flash_written() ? "Saved to" : "As loaded"});
+      l.lines.push_back({"FLASH", "The flash busy (programming or erasing) or giving its IDs", cart->flash_status_reads()});
+    }
     return l;
   }
 

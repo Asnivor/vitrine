@@ -608,6 +608,11 @@ TEST_CASE("C64 cartridge: an EasyFlash programs its flash, and the written cartr
   REQUIRE(high != nullptr);
   CHECK(std::equal(romh.begin(), romh.end(), high));
   CHECK(std::equal(image.begin(), image.begin() + 0x40, written->image.begin()));  // the header as it was
+  // the cartridge panel says so
+  const auto live = s->core().service<emu::CartridgeInfo>()->cartridge_live();
+  const auto flash = std::find_if(live.values.begin(), live.values.end(), [](const auto& v) { return v.label == "Flash"; });
+  REQUIRE(flash != live.values.end());
+  CHECK(flash->value == "Saved to");
 
   // a savestate keeps what was written: in another machine with the cartridge as it came, the state brings it back
   const auto state = s->save_state();
