@@ -1498,7 +1498,7 @@ body .dropdown-sheet {
 .cart-pin.on { color: #0e1118; background-color: #5fdf7f; border-color: #5fdf7f; }
 .cart-freeze { color: #ffffff; background-color: #7a2a3a; border-color: #ff5b7a; }
 .cart-freeze:hover { background-color: #96354a; color: #ffffff; }
-.disk-row { display: block; height: 16dp; }
+.disk-row { display: block; line-height: 16dp; margin-bottom: 4dp; }  /* an 80-track side wraps onto a second line */
 .disk-cell {
   display: inline-block; width: 6dp; height: 14dp; margin-right: 1dp;
   border-radius: 1dp; cursor: pointer; background-color: #3a4256;

@@ -104,6 +104,36 @@ TEST_CASE("+D: G+DOS boots from disk and runs the Disc Manager", "[zx][mgt][plus
   CHECK(!s->core().counters().is_lag);  // the Disc Manager's menu is reading the keyboard
 }
 
+// The disk panel sees both drives: each its own report, by the disk in that drive.
+TEST_CASE("+D: the disk panel's report for each drive", "[zx][mgt][plusd][diskinfo][local]") {
+  if (!have("zx.plusd")) {
+    SKIP("the +D ROM is not in tests/data/local");
+  }
+  auto s = boot("PlusD");
+  const auto* info = s->core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  CHECK(info->disk_drives() == 2);
+  const auto slots = s->core().service<emu::MediaBay>()->slots();
+  std::size_t d2 = 0;
+  while (d2 < slots.size() && slots[d2].id != "disk2") {
+    ++d2;
+  }
+  REQUIRE(d2 < slots.size());
+  std::vector<std::uint8_t> blank(80 * 2 * 10 * 512, 0);  // an MGT image: 80 cylinders, 2 sides, 10 x 512
+  s->insert_media(d2, blank, "second.mgt");
+  run(*s, 2);
+  CHECK_FALSE(info->disk_report(0).has_value());
+  const auto report = info->disk_report(1);
+  REQUIRE(report.has_value());
+  CHECK(report->name == "second.mgt");
+  CHECK(report->cylinders == 80);
+  s->insert_media(1, blank, "first.mgt");
+  run(*s, 2);
+  REQUIRE(info->disk_report(0).has_value());
+  CHECK(info->disk_report(0)->name == "first.mgt");
+  CHECK(info->disk_report(1)->name == "second.mgt");
+}
+
 // LOAD "" on a DISCiPLE with GDOS 3d's system tape: the BASIC and its code load (CONFIG1_C at 40300).
 TEST_CASE("DISCiPLE: GDOS 3d loads from its system tape", "[zx][mgt][disciple][local]") {
   const auto tape = kLocal / "mgt/disciple_system_tape_v3d.tzx";

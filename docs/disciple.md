@@ -183,8 +183,8 @@ M1 condition and inhibit.
   - **Drive 2 (2026-10-30):** the +D and the DISCiPLE now have a "Disk (D2)" media slot, after the other slots
     (their numbers unchanged), its queue in the state (section `media` version 3). The test goes on: a copy of the
     new system disk in drive 2, BORDER 2, CAPS SHIFT and 4 held through the button: the snapshot lands on drive 2;
-    that disk in drive 1, reset, RUN and `LOAD p<n>` bring the machine back, its border with it. The disk panel and
-    the disk report still show drive 1 only.
+    that disk in drive 1, reset, RUN and `LOAD p<n>` bring the machine back, its border with it. The disk panel shows
+    either drive (a button each).
 
 ## Sources
 

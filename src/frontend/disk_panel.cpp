@@ -80,6 +80,9 @@ struct DiskPanel::Impl {
   bool boot = false;
   Rml::Vector<QueueView> queue;
   std::vector<DiskPanel::QueueEntry> queue_source;
+  Rml::Vector<QueueView> drives;  // (QueueView's fields fit: index, label, title, in = shown)
+  std::vector<std::string> drive_names;
+  int drive_shown = -1;
   Rml::Vector<FileView> files;
   Rml::Vector<RowView> rows;
   Rml::String track_title;
@@ -178,6 +181,7 @@ DiskPanel::DiskPanel(Rml::Context* context, const std::filesystem::path& ui_dir,
   ctor.Bind("boot", &s.boot);
   ctor.Bind("files", &s.files);
   ctor.Bind("queue", &s.queue);
+  ctor.Bind("drives", &s.drives);
   ctor.Bind("rows", &s.rows);
   ctor.Bind("track_title", &s.track_title);
   ctor.Bind("sectors", &s.sectors);
@@ -192,6 +196,11 @@ DiskPanel::DiskPanel(Rml::Context* context, const std::filesystem::path& ui_dir,
   ctor.BindEventCallback("insert", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
     if (!args.empty() && s.callbacks.insert) {
       s.callbacks.insert(args[0].Get<int>());
+    }
+  });
+  ctor.BindEventCallback("drive", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (!args.empty() && s.callbacks.show_drive) {
+      s.callbacks.show_drive(args[0].Get<int>());
     }
   });
   ctor.BindEventCallback("reset", [&s](Rml::DataModelHandle, Rml::Event&, Args) {
@@ -293,6 +302,20 @@ void DiskPanel::set_queue(const std::vector<QueueEntry>& queue) {
     s.queue.push_back({static_cast<int>(i), queue[i].label, queue[i].title, queue[i].in});
   }
   s.model.DirtyVariable("queue");
+}
+
+void DiskPanel::set_drives(const std::vector<std::string>& names, int shown) {
+  auto& s = *impl_;
+  if (names == s.drive_names && shown == s.drive_shown) {
+    return;
+  }
+  s.drive_names = names;
+  s.drive_shown = shown;
+  s.drives.clear();
+  for (std::size_t i = 0; i < names.size(); ++i) {
+    s.drives.push_back({static_cast<int>(i), names[i], names[i], static_cast<int>(i) == shown});
+  }
+  s.model.DirtyVariable("drives");
 }
 
 void DiskPanel::show(Placement placement, float offset_px) {

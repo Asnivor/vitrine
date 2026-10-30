@@ -172,6 +172,10 @@ the loader again) and says which option it can offer.
    protection, boot sector, catalogue, a grid of tracks coloured by state with the head marked, a
    track's sectors on a click. Devices > Disk panel (docked beside the tape panel or
    floating), Shift+F5.
+   - **Both drives, 2026-10-30:** a machine with two drives (the SAM, the BBC, the CPC with drive B,
+     the Spectrum's +D and DISCiPLE) gets a button per drive at the panel's top, named as its media
+     slot ("Drive 1", "Drive B", "Disk (D2)"); the panel then shows that drive's disk, head and queue.
+     An 80-track side's grid wraps onto a second line rather than over the key.
    - **The cartridge panel (backlog 15), 2026-10-20:** the same way, for a core with a cartridge port:
      `emu::CartridgeInfo` (the cartridge's name, type, ROM and RAM; how it is set now as labelled values
      and lit lines) and `frontend/cartridge_panel`, `ui/cartridge.rml`. The C64 shows its bank, map

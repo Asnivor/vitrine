@@ -27,6 +27,7 @@ public:
     std::function<void()> close;
     std::function<void()> reset;  // floating: back to the automatic place
     std::function<void(int index)> insert;  // one of the drive's disks clicked: put it in
+    std::function<void(int drive)> show_drive;  // a drive's button clicked: show that drive
   };
   // The disks the drive holds (its queue), when there's more than one: the two sides of a disk, a
   // game's several disks. The panel shows them as buttons, the one in the drive marked.
@@ -46,6 +47,9 @@ public:
   void set_disk(const std::optional<emu::DiskInfo::Report>& report);
   void set_live(const emu::DiskInfo::Live& live);
   void set_queue(const std::vector<QueueEntry>& queue);
+  // The machine's drives, by name ("Drive 1", "Drive B"), and the one shown: a button each when there
+  // is more than one.
+  void set_drives(const std::vector<std::string>& names, int shown);
   // `offset_px`: in from its edge, beside the tape panel docked on the same side.
   void show(Placement placement, float offset_px = 0);
   void hide();

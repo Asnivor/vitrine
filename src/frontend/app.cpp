@@ -641,6 +641,7 @@ App::App(Options options)
                                      [this] { close_window("disk"); },
                                      [this] { set_window_place("disk", std::nullopt); },
                                      [this](int index) { insert_queued_disk(index); },
+                                     [this](int drive) { disk_panel_drive_ = drive; },
                                  },
                                  CartridgePanel::Callbacks{
                                      [this] { close_window("cartridge"); },
@@ -2601,10 +2602,16 @@ std::vector<std::string> disk_labels(const std::vector<std::string>& names) {
   return out;
 }
 
-// The media slot of the drive the disk panel shows (its first): the Spectrum's "disk", the SAM's
-// "disk1", the CPC's "drive_a", the BBC's "drive_0", the C64's "drive8".
-std::optional<std::size_t> first_disk_slot(const emu::MediaBay& bay) {
-  for (const char* id : {"disk", "disk1", "drive_a", "drive_0", "drive8"}) {
+// The media slot of a drive the disk panel shows: the first is the Spectrum's "disk", the SAM's
+// "disk1", the CPC's "drive_a", the BBC's "drive_0", the C64's "drive8"; the second the +D's and
+// DISCiPLE's or the SAM's "disk2", the CPC's "drive_b", the BBC's "drive_1".
+std::optional<std::size_t> disk_slot(const emu::MediaBay& bay, int drive) {
+  static const std::vector<const char*> kIds[] = {{"disk", "disk1", "drive_a", "drive_0", "drive8"},
+                                                  {"disk2", "drive_b", "drive_1"}};
+  if (drive < 0 || drive > 1) {
+    return std::nullopt;
+  }
+  for (const char* id : kIds[drive]) {
     for (std::size_t slot = 0; slot < bay.slots().size(); ++slot) {
       if (bay.slots()[slot].id == id) {
         return slot;
@@ -2623,7 +2630,7 @@ void App::insert_queued_disk(int index) {
   if (bay == nullptr || index < 0) {
     return;
   }
-  if (const auto slot = first_disk_slot(*bay); slot && static_cast<std::size_t>(index) < bay->queue(*slot).size()) {
+  if (const auto slot = disk_slot(*bay, disk_panel_drive_); slot && static_cast<std::size_t>(index) < bay->queue(*slot).size()) {
     session_->select_media(*slot, static_cast<std::size_t>(index));
   }
 }
@@ -2640,12 +2647,21 @@ void App::update_disk_panel() {
     }
     return;
   }
-  panel.set_disk(info->disk_report(0));
-  panel.set_live(info->disk_live(0));
-  // the drive's disks, to switch between (a disk's two sides)
+  // the drive shown (a button each when there are two), its disk, and its disks to switch between (a disk's two sides)
+  const int drives = info->disk_drives();
+  disk_panel_drive_ = std::clamp(disk_panel_drive_, 0, drives - 1);
+  const auto* bay = session_->core().service<emu::MediaBay>();
+  std::vector<std::string> drive_names;
+  for (int d = 0; d < drives; ++d) {
+    const auto slot = bay != nullptr ? disk_slot(*bay, d) : std::nullopt;
+    drive_names.push_back(slot ? bay->slots()[*slot].label : "Drive " + std::to_string(d + 1));
+  }
+  panel.set_drives(drive_names, disk_panel_drive_);
+  panel.set_disk(info->disk_report(disk_panel_drive_));
+  panel.set_live(info->disk_live(disk_panel_drive_));
   std::vector<DiskPanel::QueueEntry> queue;
-  if (const auto* bay = session_->core().service<emu::MediaBay>()) {
-    if (const auto slot = first_disk_slot(*bay)) {
+  if (bay != nullptr) {
+    if (const auto slot = disk_slot(*bay, disk_panel_drive_)) {
       const auto names = bay->queue(*slot);
       const auto labels = disk_labels(names);
       const auto in = bay->current(*slot);

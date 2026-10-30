@@ -323,6 +323,7 @@ private:
   std::string tape_panel_name_;          // the tape it last listed
   std::size_t tape_panel_blocks_ = 0;
   int disk_panel_docked_ = 0;
+  int disk_panel_drive_ = 0;  // the drive the disk panel shows
   int cart_panel_docked_ = 0;
   std::optional<cores::zx::TapeToDiskPlan> tape_disk_plan_;  // the tool's, while it is open
   std::optional<cores::zx::Snapshot> tape_disk_snapshot_;     // the snapshot route's capture

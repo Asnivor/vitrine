@@ -1319,31 +1319,33 @@ private:
 
   // ---- DiskInfo ----
 
-  [[nodiscard]] int disk_drives() const override { return has_disk_ ? 1 : 0; }
-  [[nodiscard]] DiskInfo::Live disk_live(int) const override {
+  // (the +D and the DISCiPLE have two drives)
+  [[nodiscard]] int disk_drives() const override { return !has_disk_ ? 0 : mgt_ != nullptr ? 2 : 1; }
+  [[nodiscard]] DiskInfo::Live disk_live(int drive) const override {
     if (!has_disk_) {
       return {};
     }
-    const auto& d = mgt_ != nullptr ? mgt_->drive(0) : machine_->disk()->drive();
+    const auto& d = mgt_ != nullptr ? mgt_->drive(drive & 1) : machine_->disk()->drive();
     return {d.current_cylinder(), d.motor_on};
   }
   // Analysed once per disk (it reads every track twice); a disk the machine writes to keeps its first
   // report until it goes back in.
-  [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int) const override {
-    const devices::FluxDisk* disk = !has_disk_ ? nullptr : mgt_ != nullptr ? mgt_->drive(0).disk.get() : machine_->disk()->disk();
+  [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int drive) const override {
+    const auto d = static_cast<std::size_t>(mgt_ != nullptr ? drive & 1 : 0);
+    const devices::FluxDisk* disk = !has_disk_ ? nullptr : mgt_ != nullptr ? mgt_->drive(static_cast<int>(d)).disk.get() : machine_->disk()->disk();
     if (disk == nullptr) {
       return std::nullopt;
     }
-    if (disk != report_disk_) {
-      report_disk_ = disk;
+    if (disk != report_disk_[d]) {
+      report_disk_[d] = disk;
       std::string name;
-      const auto& entries = disks_.entries();
-      if (disks_.current() && *disks_.current() < entries.size()) {
-        name = entries[*disks_.current()].name;
+      const auto& queue = d == 0 ? disks_ : disks2_;
+      if (queue.current() && *queue.current() < queue.entries().size()) {
+        name = queue.entries()[*queue.current()].name;
       }
-      report_ = devices::disk_info_report(devices::analyse_disk(*disk), std::move(name));
+      report_[d] = devices::disk_info_report(devices::analyse_disk(*disk), std::move(name));
     }
-    return report_;
+    return report_[d];
   }
 
   // ---- DriveLight ----
@@ -1499,8 +1501,8 @@ private:
   bool has_disk_ = false;
   zx::MgtInterface* mgt_ = nullptr;  // the +D or DISCiPLE, when fitted (the machine owns it)
   int snapshot_button_ = -1;         // its control
-  mutable const devices::FluxDisk* report_disk_ = nullptr;  // the disk report_ describes
-  mutable std::optional<DiskInfo::Report> report_;
+  mutable std::array<const devices::FluxDisk*, 2> report_disk_{};  // the disk each report_ describes (per drive)
+  mutable std::array<std::optional<DiskInfo::Report>, 2> report_;
 
   std::vector<MediaSlot> media_slots_;
 
