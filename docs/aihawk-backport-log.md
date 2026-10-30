@@ -37,7 +37,7 @@ identical output.
 For AIHawk: `_dividerN = Math.Max(val, 1) * 2;`. Movies whose music uses noise period 0 will sound
 different (half the noise rate), and their input sync is unaffected.
 
-Vitrine commit: to be filled in.
+Vitrine commit: 50ee5b9.
 
 ## 2026-10-18 09:57 +0100: CPCHawk: the monitor's frame blend isn't in the savestate
 
