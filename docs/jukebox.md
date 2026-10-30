@@ -704,8 +704,8 @@ the SID is exactly the machine's (libresidfp, the 6581 or the 8580 as the file s
 - **2SID and 3SID tunes (2026-10-30):** a PSID or RSID of version 3 names a second SID's address (byte `$7A`: `$Dxx0`
   from xx, even, in `$42-$7F` or `$E0-$FE`), version 4 a third's (`$7B`), with their chips in the flags (bits 6-7
   and 8-9; 0 the first's). The jukebox's C64 gets a SID at each (`c64::Config::extra_sid_base`), and the mix is in
-  stereo as sidplayfp's: the first SID left, the second right, a third in the middle. The voice view shows the
-  first SID's.
+  stereo as sidplayfp's: the first SID left, the second right, a third in the middle. The voice view shows each SID
+  as a block of its three voices (the note, the waveform, the frequency as a bar), its address, volume and filter.
 - **Ripping SID music from C64 games:** §5.7.
 - **Not yet:** Compute!'s Sidplayer (MUS) files.
 

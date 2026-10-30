@@ -880,12 +880,69 @@ private:
       return std::string(b);
     };
     text(12, 8, "TRACK " + std::to_string(song_ + 1) + " OF " + std::to_string(song_count()), bright);
-    text(150, 8, std::string(t->mos8580() ? "8580" : "6581") + (t->ntsc() ? " NTSC" : " PAL") + (t->rsid ? " RSID" : ""), dim);
+    text(150, 8, std::string(t->mos8580() ? "8580" : "6581") + (t->ntsc() ? " NTSC" : " PAL") + (t->rsid ? " RSID" : "") +
+                     (t->sids() > 1 ? " " + std::to_string(t->sids()) + "SID" : std::string()),
+         dim);
     const auto clock_text = time(song_frames_);
     text(kWidth - 12 - PixelFont::text_width(clock_text), 8, clock_text, bright);
     static constexpr std::array<const char*, 12> kNotes = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
     const std::array<std::uint32_t, 3> colours = {rgb(90, 160, 255), rgb(120, 220, 140), rgb(255, 150, 90)};
     const double hz = static_cast<double>(c64_->cpu_hz());
+    const auto note_of = [&](int freq) -> std::string {
+      const double f = freq * hz / 16777216.0;
+      const int midi = static_cast<int>(std::lround(69 + 12 * std::log2(f / 440.0)));
+      return midi >= 0 && midi < 128 ? std::string(kNotes[static_cast<std::size_t>(midi % 12)]) + std::to_string(midi / 12 - 1)
+                                     : std::string();
+    };
+    if (t->sids() > 1) {
+      // a 2SID or 3SID tune: each SID a block of its three voices (the note, the waveform, the frequency as a bar),
+      // its address, volume and filter in its label
+      const int n = t->sids();
+      const int block = n == 2 ? 74 : 50;
+      for (int k = 0; k < n; ++k) {
+        const auto& sr = k == 0 ? r : c64_->extra_sid_registers(k - 1);
+        const int y = 22 + k * block;
+        std::string mode;
+        if ((sr[0x18] & 0x10) != 0) mode += " LP";
+        if ((sr[0x18] & 0x20) != 0) mode += " BP";
+        if ((sr[0x18] & 0x40) != 0) mode += " HP";
+        char head[64];
+        std::snprintf(head, sizeof head, "SID %d  %04X  VOLUME %d  FILTER%s", k + 1,  // (the pixel font has no $)
+                      k == 0 ? 0xD400u : static_cast<unsigned>(t->extra_sid[static_cast<std::size_t>(k - 1)]), sr[0x18] & 15,
+                      mode.empty() ? " OFF" : mode.c_str());
+        text(12, y, head, dim);
+        for (int v = 0; v < 3; ++v) {
+          const auto* g = sr.data() + v * 7;
+          const int x = 12 + v * 100;
+          const int freq = g[0] | g[1] << 8;
+          const bool gate = (g[4] & 1) != 0;
+          const auto c = colours[static_cast<std::size_t>(v)];
+          text(x, y + 11, std::to_string(v + 1), gate ? c : dim);
+          if (freq != 0 && (g[4] & 0xF0) != 0) {
+            const auto nm = note_of(freq);
+            text(x + 88 - PixelFont::text_width(nm), y + 11, nm, bright);
+          }
+          std::string wave;
+          if ((g[4] & 0x10) != 0) wave += "TRI ";
+          if ((g[4] & 0x20) != 0) wave += "SAW ";
+          if ((g[4] & 0x40) != 0) wave += "PUL ";
+          if ((g[4] & 0x80) != 0) wave += "NOI ";
+          text(x, y + 21, wave.empty() ? std::string("-") : wave, gate ? bright : label);
+          box(x, y + 31, 88, 6, rgb(28, 33, 44));
+          if (freq != 0) {
+            const int w = std::clamp(static_cast<int>((std::log2(static_cast<double>(freq)) - 8.0) * 88.0 / 8.0), 1, 88);
+            box(x, y + 31, w, 6, gate ? c : dim);
+          }
+          if (n == 2) {
+            char b[32];
+            std::snprintf(b, sizeof b, "ADSR %X%X%X%X", g[5] >> 4, g[5] & 15, g[6] >> 4, g[6] & 15);
+            text(x, y + 42, b, label);
+          }
+        }
+      }
+      text(12, 180, t->name + "  " + t->author, dim);
+      return;
+    }
     for (int v = 0; v < 3; ++v) {
       const auto* g = r.data() + v * 7;
       const int x = 12 + v * 100;
@@ -894,10 +951,7 @@ private:
       const auto c = colours[static_cast<std::size_t>(v)];
       text(x, 24, std::to_string(v + 1), gate ? c : dim, 2);
       if (freq != 0 && (g[4] & 0xF0) != 0) {
-        const double f = freq * hz / 16777216.0;
-        const int midi = static_cast<int>(std::lround(69 + 12 * std::log2(f / 440.0)));
-        if (midi >= 0 && midi < 128) {
-          const std::string n = std::string(kNotes[static_cast<std::size_t>(midi % 12)]) + std::to_string(midi / 12 - 1);
+        if (const auto n = note_of(freq); !n.empty()) {
           text(x + 88 - PixelFont::text_width(n, 2), 24, n, bright, 2);
         }
       }
