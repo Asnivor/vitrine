@@ -5,9 +5,11 @@
 
 #include "cores/jukebox/sid_file.h"
 #include "cores/registry.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 #include "host/media/media_files.h"
 
 #include <algorithm>
+#include <cctype>
 #include <stdexcept>
 
 namespace vitrine::jukebox {
@@ -517,7 +519,85 @@ void verify(RippedSid& tune, const std::string& name, const host::SessionOptions
   }
 }
 
+namespace {
+
+std::string lower_ext(const std::string& name) {
+  auto ext = std::filesystem::path(name).extension().string();
+  std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  return ext;
+}
+
+// The C64's media kinds, for reading a zip's entries the C64 would take (is_c64_path).
+class C64Extensions final : public emu::MediaBay {
+public:
+  [[nodiscard]] std::span<const emu::MediaSlot> slots() const override { return slots_; }
+  std::size_t add(std::size_t, std::vector<std::uint8_t>, std::string) override { return 0; }
+  void select(std::size_t, std::optional<std::size_t>) override {}
+  void remove(std::size_t, std::size_t) override {}
+  [[nodiscard]] std::vector<std::string> queue(std::size_t) const override { return {}; }
+  [[nodiscard]] std::optional<std::size_t> current(std::size_t) const override { return std::nullopt; }
+
+private:
+  std::vector<emu::MediaSlot> slots_{{"tape", "Tape", {"tap", "prg", "t64", "p00"}},
+                                     {"drive8", "Drive 8", {"d64", "g64", "d71", "g71", "d81", "nib", "nbz"}},
+                                     {"cartridge", "Cartridge", {"crt"}}};
+};
+
+} // namespace
+
+bool is_c64_medium(const std::string& name, std::span<const std::uint8_t> data) {
+  const auto ext = lower_ext(name);
+  for (const char* e : {".d64", ".g64", ".d71", ".g71", ".d81", ".nib", ".nbz", ".prg", ".p00", ".t64", ".crt"}) {
+    if (ext == e) {
+      return true;
+    }
+  }
+  return ext == ".tap" && devices::is_c64_tap(data);
+}
+
+bool is_c64_path(const std::filesystem::path& file) {
+  if (!host::is_archive(file)) {
+    const auto ext = lower_ext(file.filename().string());
+    if (ext != ".tap") {
+      return is_c64_medium(file.filename().string(), {});
+    }
+    const auto bytes = host::read_media_path(file.string());
+    return bytes && devices::is_c64_tap(*bytes);
+  }
+  const C64Extensions bay;
+  for (std::size_t slot = 0; slot < bay.slots().size(); ++slot) {
+    try {
+      for (const auto& f : host::read_media_files(file, bay, slot)) {
+        if (is_c64_medium(f.name, f.data)) {
+          return true;
+        }
+      }
+    } catch (const std::exception&) {
+      // none of this kind in it
+    }
+  }
+  return false;
+}
+
 std::vector<RippedSid> rip_c64_media(const std::filesystem::path& file, const SidRipOptions& options) {
+  const C64Extensions kinds;
+  const auto slot = host::media_slot_for(file, kinds);
+  if (!slot) {
+    throw std::runtime_error(file.filename().string() + ": not a medium the C64 takes");
+  }
+  std::vector<NamedMedium> media;
+  for (auto& f : host::read_media_files(file, kinds, *slot)) {
+    media.push_back({std::move(f.name), std::move(f.data)});
+  }
+  const auto stem = file.stem().u8string();
+  return rip_c64_images(std::move(media), options, std::string(stem.begin(), stem.end()));
+}
+
+std::vector<RippedSid> rip_c64_images(std::vector<NamedMedium> media, const SidRipOptions& options,
+                                      const std::string& game_name) {
+  if (media.empty()) {
+    throw std::runtime_error("nothing to play");
+  }
   const auto* factory = cores::find_core("c64");
   if (factory == nullptr) {
     throw std::runtime_error("no C64 core");
@@ -527,17 +607,23 @@ std::vector<RippedSid> rip_c64_media(const std::filesystem::path& file, const Si
   sync.set("rom_set", std::string("Commodore"));
   host::Session session(*factory, sync, emu::SettingsValues(factory->settings_schema()), options.session);
   auto* bay = session.core().service<emu::MediaBay>();
-  const auto slot = bay != nullptr ? host::media_slot_for(file, *bay) : std::nullopt;
-  if (!slot) {
-    throw std::runtime_error(file.filename().string() + ": not a medium the C64 takes");
+  if (bay == nullptr) {
+    throw std::runtime_error("the C64 has no media slots");
   }
-  bool first = true;
-  for (auto& f : host::read_media_files(file, *bay, *slot)) {
-    if (first) {
-      session.insert_media(*slot, std::move(f.data), std::move(f.name), std::move(f.path));
-      first = false;
+  // each in the slot that takes it: the first there inserted, the rest queued behind it
+  std::vector<bool> filled(bay->slots().size(), false);
+  const auto stem = std::filesystem::path(media.front().name).stem().u8string();
+  const std::string game = !game_name.empty() ? game_name : std::string(stem.begin(), stem.end());
+  for (auto& m : media) {
+    const auto slot = host::media_slot_for(m.name, *bay);
+    if (!slot) {
+      throw std::runtime_error(m.name + ": not a medium the C64 takes");
+    }
+    if (!filled[*slot]) {
+      session.insert_media(*slot, std::move(m.data), m.name);
+      filled[*slot] = true;
     } else {
-      session.add_media(*slot, std::move(f.data), std::move(f.name), std::move(f.path));
+      session.add_media(*slot, std::move(m.data), m.name);
     }
   }
   SidRipper ripper(session);
@@ -546,7 +632,9 @@ std::vector<RippedSid> rip_c64_media(const std::filesystem::path& file, const Si
   quiet.render_audio = false;
   const auto idle = session.make_input();
   // while nothing sounds, keys tried in turn (a crack's intro, a title waiting for fire): one every 10 seconds of
-  // quiet after the first minute, held for a few frames
+  // quiet after the first minute, held for a few frames; never while it loads (the drive's light or the datasette's
+  // motor on), which a key can upset (Commando's disk stops loading)
+  const auto* light = session.core().service<emu::DriveLight>();
   static constexpr std::array<const char*, 5> kKeys = {"Key Space", "P2 Button", "Key Return", "Key F1", "Key 1"};
   std::size_t next_key = 0;
   std::uint64_t quiet_since = 0, last_writes = 0;
@@ -555,7 +643,7 @@ std::vector<RippedSid> rip_c64_media(const std::filesystem::path& file, const Si
       break;
     }
     const auto writes = ripper.counts().interrupt_writes + ripper.counts().other_writes;
-    if (writes != last_writes) {
+    if (writes != last_writes || (light != nullptr && light->light_on())) {
       quiet_since = frame;
       last_writes = writes;
     }
@@ -578,6 +666,9 @@ std::vector<RippedSid> rip_c64_media(const std::filesystem::path& file, const Si
     if (options.stop_after != 0 && found.size() >= options.stop_after && found.back().registers.size() >= ripper.log_frames) {
       break;
     }
+    if (options.on_frames && frame % 25 == 24) {
+      options.on_frames(frame + 1, found.size());
+    }
     if (options.progress && frame % 500 == 499) {
       options.progress(std::to_string(frame + 1) + " frames, " + std::to_string(found.size()) + " tunes");
     }
@@ -587,8 +678,6 @@ std::vector<RippedSid> rip_c64_media(const std::filesystem::path& file, const Si
     options.counts(c.interrupt_writes, c.other_writes, c.interrupts);
   }
   auto tunes = ripper.tunes();
-  const auto stem = file.stem().u8string();
-  const std::string game(stem.begin(), stem.end());
   const bool ntsc = options.model.find("Ntsc") != std::string::npos;
   for (std::size_t i = 0; i < tunes.size(); ++i) {
     tunes[i].ntsc = ntsc;

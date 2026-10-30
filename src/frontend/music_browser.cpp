@@ -24,7 +24,7 @@ struct MusicBrowser::Impl {
   Rml::ElementDocument* document = nullptr;
   Rml::DataModelHandle model;
   Callbacks callbacks;
-  Rml::String media, status, folder;
+  Rml::String media, status, folder, save_as;
   bool scanning = false;
   bool can_play = false;
   bool any_selected = false;
@@ -50,6 +50,7 @@ MusicBrowser::MusicBrowser(Rml::Context* context, const std::filesystem::path& u
   ctor.Bind("media", &s.media);
   ctor.Bind("status", &s.status);
   ctor.Bind("folder", &s.folder);
+  ctor.Bind("save_as", &s.save_as);
   ctor.Bind("scanning", &s.scanning);
   ctor.Bind("can_play", &s.can_play);
   ctor.Bind("any_selected", &s.any_selected);
@@ -107,6 +108,7 @@ void MusicBrowser::show(const View& view) {
   s.media = view.media;
   s.status = view.status;
   s.folder = view.folder;
+  s.save_as = view.save_as;
   s.scanning = view.scanning;
   s.can_play = view.can_play;
   s.tunes.clear();

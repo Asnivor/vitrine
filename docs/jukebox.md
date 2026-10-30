@@ -549,7 +549,8 @@ The user asked for the jukebox to find the SID music in C64 games, as it finds A
 --core c64` runs it (a C64 medium's extension picks it without `--core`).
 - **Loading:** the medium goes into a C64 with Commodore's ROMs, started as the core starts it (autostart). While
   nothing sounds, after the first minute, a key is pressed every 10 seconds (Space, fire on port 2, Return, F1, 1),
-  for a crack's intro or a title waiting for fire.
+  for a crack's intro or a title waiting for fire; never while it loads (the 1541's light or the datasette's motor
+  on), since a key then can stop the loading (Commando's disk, which takes nearly two minutes).
 - **Watching:** the C64 core's hooks give each instruction (with S, and whether an interrupt was just taken), each
   write to the I/O area, and each access that reaches RAM (`ExecHooks::set_ram_access_hook`, new). A shadow stack
   follows the interrupt's handler into its JSRs (the only instruction that lowers S by exactly two). The SID writes
@@ -573,7 +574,13 @@ The user asked for the jukebox to find the SID music in C64 games, as it finds A
 - **Where INIT and PLAY go:** any page the player didn't use that is RAM both as the jukebox banks for it and once
   PLAY has set the game's $01: $0800-$9FFF and $C000-$CFFF always, under BASIC or the KERNAL if the game had them
   out; never the I/O area. The PSID's range grows to take it in.
-- **Saved** (the CLI) only if its PSID reproduces at least 90% of the game's frames.
+- **Saved** only if its PSID reproduces at least 90% of the game's frames (`jukebox::can_export`).
+- **Where:** `vitrine-cli jukebox rip <medium> out.sid` (any C64 disk, tape, program or cartridge, or a zip of
+  them: `jukebox::is_c64_path`; a .tap only if it is a C64 TAP); in the GUI, the C64's core menu has "Find the
+  music in this game…" (its own media, on its own model), and the jukebox's "Find music in a tape, disk or
+  snapshot…" takes C64 media too. The music browser lists each tune with its player and how well it plays back;
+  Save writes each ticked tune as its own .sid (each has its own memory, so one PSID can't hold two), Play plays
+  one in the jukebox, and Export renders the first ticked.
 - **Results on the local TOSEC disks (2026-10-29):**
 
   | Game | Player | Reproduced | PSID |

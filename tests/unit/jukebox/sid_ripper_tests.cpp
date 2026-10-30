@@ -95,3 +95,20 @@ TEST_CASE("SID ripper: finds an interrupt-driven player and rips it as a PSID th
   CHECK(psid->load >= 0x07E8);
   CHECK((psid->speed & 1) == 0);  // the screen's rate
 }
+
+// Which media the music finder plays on a C64: its disks, programs and cartridges by extension, a tape by its
+// header (a Spectrum's .tap goes to the Spectrum).
+TEST_CASE("SID ripper: the C64's media are told from the Spectrum's", "[jukebox][rip][c64]") {
+  using vitrine::jukebox::is_c64_medium;
+  const std::vector<std::uint8_t> none;
+  CHECK(is_c64_medium("Game.D64", none));
+  CHECK(is_c64_medium("game.prg", none));
+  CHECK(is_c64_medium("game.crt", none));
+  CHECK_FALSE(is_c64_medium("game.tzx", none));
+  CHECK_FALSE(is_c64_medium("game.dsk", none));
+  std::vector<std::uint8_t> c64_tap = {'C', '6', '4', '-', 'T', 'A', 'P', 'E', '-', 'R', 'A', 'W', 1, 0, 0, 0, 4, 0, 0, 0,
+                                       0x30, 0x30, 0x30, 0x30};
+  CHECK(is_c64_medium("game.tap", c64_tap));
+  const std::vector<std::uint8_t> zx_tap = {0x13, 0x00, 0x00, 0x00, 'G', 'a', 'm', 'e'};
+  CHECK_FALSE(is_c64_medium("game.tap", zx_tap));
+}

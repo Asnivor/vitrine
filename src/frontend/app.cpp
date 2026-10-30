@@ -1981,13 +1981,13 @@ void App::update_core_menu() {
       }
       items.push_back({"tape_disk", "Tape to +3 disk…"});
     }
-    // the jukebox's music finder: in the AY player, from any tape or disk; in a Spectrum, from its own
+    // the jukebox's music finder: in the player, from any tape or disk; in a Spectrum or a C64, from its own
     const auto& id = session_->factory().info().id;
-    if (id == "jukebox" || id == "zxspectrum") {
-      if (!items.empty() && id == "zxspectrum") {
+    if (id == "jukebox" || id == "zxspectrum" || id == "c64") {
+      if (!items.empty() && id != "jukebox") {
         items.push_back({"", ""});
       }
-      if (id == "zxspectrum") {
+      if (id != "jukebox") {
         items.push_back({"find_music", "Find the music in this game…"});
       } else {
         items.push_back({"find_music_file", "Find music in a tape, disk or snapshot…"});
@@ -2086,7 +2086,9 @@ void App::core_menu(const std::string& id) {
           set.push_back({m.name, m.image});
         }
       }
-      start_music_scan(std::move(set), session_->sync_settings().get_string("machine"));
+      // on this model (a C64's names its own: "C64Pal")
+      const bool c64 = session_->factory().info().id == "c64";
+      start_music_scan(std::move(set), session_->sync_settings().get_string(c64 ? "model" : "machine"));
     }
   } else if (rec == nullptr) {
     return;

@@ -4,6 +4,7 @@
 #pragma once
 
 #include "host/session.h"
+#include "jukebox/rip/rip.h"
 
 #include <array>
 #include <atomic>
@@ -12,6 +13,7 @@
 #include <filesystem>
 #include <functional>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -145,10 +147,25 @@ struct SidRipOptions {
   std::string model = "C64Pal";
   // at the end of the run: what was seen (SID writes from interrupts and the main program, interrupts taken)
   std::function<void(std::uint64_t, std::uint64_t, std::uint64_t)> counts;
+  // every half second of the machine's time: frames run and tunes found so far
+  std::function<void(std::uint64_t frames, std::size_t tunes)> on_frames;
 };
+
+// Whether a medium is the C64's: a disk (D64, G64, D71, G71, D81, NIB, NBZ), a program (PRG, P00, T64), a cartridge
+// (CRT), or a tape whose header says it is a C64 TAP (a Spectrum's .tap is not).
+[[nodiscard]] bool is_c64_medium(const std::string& name, std::span<const std::uint8_t> data);
+// The same for a file: a zip by its entries. False if it can't be read.
+[[nodiscard]] bool is_c64_path(const std::filesystem::path& file);
+
+// Whether a rip is worth keeping: its PSID reproduces at least 90% of the game's frames.
+[[nodiscard]] inline bool can_export(const RippedSid& tune) { return !tune.psid.empty() && tune.match >= 0.9; }
 
 // Loads a disk, tape, program or cartridge into a C64 (Commodore's ROMs, started as it would be), runs it unthrottled
 // while a SidRipper watches, and verifies each tune it finds by playing its PSID. Throws if it can't be loaded.
 [[nodiscard]] std::vector<RippedSid> rip_c64_media(const std::filesystem::path& file, const SidRipOptions& options);
+// The same for media already read (a running machine's: each `name` gives its kind by extension), each put in the
+// slot that takes it, the first there inserted and the rest queued. `game` names the PSIDs (else the first's name).
+[[nodiscard]] std::vector<RippedSid> rip_c64_images(std::vector<NamedMedium> media, const SidRipOptions& options,
+                                                    const std::string& game = {});
 
 } // namespace vitrine::jukebox

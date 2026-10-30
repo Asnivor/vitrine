@@ -28,6 +28,7 @@
 #include "jukebox/playlist.h"
 #include "jukebox/track.h"
 #include "jukebox/rip/rip.h"
+#include "jukebox/rip/sid_ripper.h"
 
 #include <SDL3/SDL.h>
 
@@ -185,6 +186,9 @@ private:
     std::atomic<std::size_t> found{0};
     std::atomic<std::size_t> medium{0}, media_count{1};  // which of the set is being scanned
     jukebox::RipResult result;  // when done
+    // a C64's media: its SID music, as PSIDs (`result` then has only the machine and frames)
+    std::atomic<bool> sid{false};
+    std::vector<jukebox::RippedSid> sids;
     std::string error;          // when done, if it failed
     std::vector<bool> selected;
     bool shown_done = false;

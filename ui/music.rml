@@ -33,7 +33,7 @@
     <div class="td-actions">
       <div class="button secondary" data-if="scanning" data-event-click="stop()">Stop scanning</div>
       <div class="button" data-if="any_selected" data-event-click="open_in_player()">Open in the player</div>
-      <div class="button secondary" data-if="any_selected" data-event-click="save_ay()">Save as .ay</div>
+      <div class="button secondary" data-if="any_selected" data-event-click="save_ay()">Save as {{save_as}}</div>
       <div class="button secondary" data-if="any_selected" data-event-click="render('wav')">Export audio…</div>
       <div class="button secondary" data-event-click="close()">Close</div>
     </div>

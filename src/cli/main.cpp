@@ -1193,13 +1193,9 @@ int cmd_jukebox(const Args& args) {
       throw UsageError{"jukebox rip needs a tape, disk or snapshot"};
     }
     const auto media = files.front();
-    // a C64's disk, tape, program or cartridge: its SID music ripped as PSIDs
+    // a C64's disk, tape, program or cartridge (a zip of them): its SID music ripped as PSIDs
     {
-      auto ext = media.extension().string();
-      std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-      static const std::vector<std::string> kC64 = {".d64", ".g64", ".d71", ".g71", ".d81", ".nib", ".nbz",
-                                                    ".t64", ".prg", ".p00", ".crt"};
-      if (args.core == "c64" || std::find(kC64.begin(), kC64.end(), ext) != kC64.end()) {
+      if (args.core == "c64" || jukebox::is_c64_path(media)) {
         jukebox::SidRipOptions so;
         so.session = session_options(*cores::find_core("c64"), fw);
         so.jukebox_session = session_options(*cores::find_core("jukebox"), fw);
@@ -1226,7 +1222,7 @@ int cmd_jukebox(const Args& args) {
           }
           std::printf("), %s, $01=$%02X, %.0f%% of %zu frames reproduced\n", t.raster ? "raster interrupt" : "CIA timer",
                       t.port, t.match * 100, t.registers.size());
-          if (out_ay && !t.psid.empty() && t.match < 0.9) {
+          if (out_ay && !t.psid.empty() && !jukebox::can_export(t)) {
             std::printf("     not saved: its PSID doesn't play it back\n");
           } else if (out_ay && !t.psid.empty()) {
             auto out = *out_ay;

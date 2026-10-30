@@ -44,6 +44,7 @@ public:
     std::vector<Tune> tunes;
     bool can_play = false;  // the jukebox is open to play them in
     std::string folder;     // where saving goes
+    std::string save_as = ".ay";  // what Save writes: ".ay", ".vgz" (a VGM log), ".sid"
   };
 
   MusicBrowser(Rml::Context* context, const std::filesystem::path& ui_dir, Callbacks callbacks);

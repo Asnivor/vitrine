@@ -116,7 +116,7 @@ void App::launch_music_scan(std::vector<std::filesystem::path> files, std::vecto
   // The Spectrum's, the CPC's and the BBC's firmware, read here: the worker's machine takes it from this
   // copy (a CPC's or a BBC's disc or tape is played on its own machine).
   auto roms = std::make_shared<std::map<std::string, std::vector<std::uint8_t>>>();
-  for (const char* id : {"zxspectrum", "amstradcpc", "bbcmicro"}) {
+  for (const char* id : {"zxspectrum", "amstradcpc", "bbcmicro", "c64", "jukebox"}) {
     if (const auto* core = cores::find_core(id)) {
       for (const auto& req : core->firmware()) {
         if (auto bytes = firmware().load(req)) {
@@ -141,14 +141,37 @@ void App::launch_music_scan(std::vector<std::filesystem::path> files, std::vecto
     s->frames = frames;
     s->found = tunes;
   };
-  s->worker = std::thread([s, files = std::move(files), media = std::move(media), options]() mutable {
+  // a C64's: its SID music, found the same way and ripped as PSIDs
+  jukebox::SidRipOptions sid_options;
+  sid_options.max_frames = 50 * 180;  // (a C64's disk can take two minutes to load: Commando's)
+  sid_options.stop_after = 0;
+  if (machine.starts_with("C64")) {
+    sid_options.model = machine;
+  }
+  sid_options.session.firmware = options.session.firmware;
+  sid_options.jukebox_session.firmware = options.session.firmware;
+  sid_options.cancel = &s->cancel;
+  sid_options.on_frames = options.on_frames;
+  s->worker = std::thread([s, files = std::move(files), media = std::move(media), options, sid_options,
+                           c64_machine = machine.starts_with("C64")]() mutable {
     try {
       const auto on_medium = [s](std::size_t i, std::size_t n, const std::string&) {
         s->medium = i;
         s->media_count = n;
       };
-      s->result = media.empty() ? jukebox::rip_media_set(files, options, on_medium)
-                                : jukebox::rip_images(std::move(media), options, on_medium);
+      const bool c64 = c64_machine || (options.machine.empty() &&
+                                       (!media.empty() ? jukebox::is_c64_medium(media.front().name, media.front().data)
+                                                       : !files.empty() && jukebox::is_c64_path(files.front())));
+      if (c64) {
+        s->sid = true;
+        s->result.machine = "C64";
+        s->sids = media.empty() ? jukebox::rip_c64_media(files.front(), sid_options)
+                                : jukebox::rip_c64_images(std::move(media), sid_options, s->game);
+        s->result.frames = s->frames;
+      } else {
+        s->result = media.empty() ? jukebox::rip_media_set(files, options, on_medium)
+                                  : jukebox::rip_images(std::move(media), options, on_medium);
+      }
     } catch (const std::exception& e) {
       s->error = e.what();
     }
@@ -182,6 +205,12 @@ void App::update_music_scan() {
     if (s->result.vgm) {
       s->selected.assign(1, true);  // the CPC's music: one VGM log
     }
+    if (s->sid) {
+      s->selected.assign(s->sids.size(), false);
+      for (std::size_t i = 0; i < s->sids.size(); ++i) {
+        s->selected[i] = jukebox::can_export(s->sids[i]);
+      }
+    }
   }
   if (!ui_->music_browser().is_open()) {
     return;
@@ -206,6 +235,7 @@ void App::show_music_browser() {
   const auto relative = folder.lexically_relative(config_path_.parent_path().parent_path());
   view.folder = (!relative.empty() && !relative.string().starts_with("..") ? relative : folder).generic_string();
   view.can_play = session_ && session_->factory().info().id == "jukebox";
+  view.save_as = s->sid ? ".sid" : s->result.vgm ? ".vgz" : ".ay";
   if (!done) {
     const auto n = s->media_count.load();
     view.status = (n > 1 ? "Medium " + std::to_string(s->medium.load() + 1) + " of " + std::to_string(n) + ": p" : "P") +
@@ -214,6 +244,12 @@ void App::show_music_browser() {
                   std::to_string(s->found.load()) + (s->found == 1 ? " tune" : " tunes") + " so far";
   } else if (!s->error.empty()) {
     view.status = "Couldn't scan it: " + s->error;
+  } else if (s->sid && s->sids.empty()) {
+    view.status = "No SID music heard in " + clock(s->result.frames) + " of the game (on the C64)";
+  } else if (s->sid) {
+    const auto n = s->sids.size();
+    view.status = "Found " + std::to_string(n) + (n == 1 ? " tune" : " tunes") + " in " + clock(s->result.frames) +
+                  " of the game, " + (n == 1 ? "as" : "each") + " a PSID (.sid). Tick the ones to keep.";
   } else if (s->result.vgm) {
     view.status = "Found its music in " + clock(s->result.frames) + " of the game (on the " + s->result.machine +
                   "), as a VGM log of its sound chip.";
@@ -224,7 +260,29 @@ void App::show_music_browser() {
     view.status = "Found " + std::to_string(n) + (n == 1 ? " tune" : " tunes") + " in " + clock(s->result.frames) +
                   " of the game. Tick the ones to keep.";
   }
-  if (done && s->result.vgm) {
+  if (done && s->sid) {
+    for (std::size_t i = 0; i < s->sids.size(); ++i) {
+      const auto& t = s->sids[i];
+      MusicBrowser::Tune row;
+      row.title = "Tune " + std::to_string(i + 1) + ", " + clock(t.first_frame) + " into the game";
+      char where[64];
+      std::snprintf(where, sizeof where, "player $%04X, %s", t.play,
+                    t.raster ? "on the raster interrupt" : "on a CIA timer");
+      row.detail = where;
+      if (t.psid.empty()) {
+        row.detail += " · it can't be a PSID (no room for its INIT and PLAY)";
+      } else if (t.match >= 0.999) {
+        row.detail += " · plays back exactly as in the game";
+      } else {
+        row.detail += " · plays back " + std::to_string(static_cast<int>(t.match * 100)) + "% as in the game" +
+                      (!jukebox::can_export(t) ? ": not good enough to keep" : "");
+      }
+      row.exportable = jukebox::can_export(t);
+      row.selected = i < s->selected.size() && s->selected[i];
+      view.tunes.push_back(std::move(row));
+    }
+    s->shown_done = true;
+  } else if (done && s->result.vgm) {
     const auto& r = *s->result.vgm;
     MusicBrowser::Tune row;
     row.title = "The music, " + clock(r.start_frame) + " into the game";
@@ -279,6 +337,21 @@ void App::play_found_tune(int index) {
     }
     return;
   }
+  if (s != nullptr && s->sid) {
+    if (index < 0 || static_cast<std::size_t>(index) >= s->sids.size() || !session_ ||
+        s->sids[static_cast<std::size_t>(index)].psid.empty()) {
+      return;
+    }
+    try {
+      session_->insert_media(0, s->sids[static_cast<std::size_t>(index)].psid,
+                             s->game + " - tune " + std::to_string(index + 1) + ".sid");
+      set_state(State::Running);
+      notify("Playing " + s->game + ", tune " + std::to_string(index + 1));
+    } catch (const std::exception& e) {
+      notify(std::string("Could not play it: ") + e.what());
+    }
+    return;
+  }
   if (s == nullptr || index < 0 || static_cast<std::size_t>(index) >= s->result.tunes.size() || !session_) {
     return;
   }
@@ -300,6 +373,37 @@ std::optional<std::filesystem::path> App::save_found_tunes_ay() {
   auto* s = music_scan_.get();
   if (s == nullptr) {
     return std::nullopt;
+  }
+  if (s->sid) {
+    // a C64's: each tune ticked as its own PSID (each has its own memory), in the jukebox folder
+    std::optional<std::filesystem::path> first;
+    std::size_t saved = 0;
+    std::error_code ec;
+    std::filesystem::create_directories(jukebox_dir(), ec);
+    const auto chosen = static_cast<std::size_t>(std::count(s->selected.begin(), s->selected.end(), true));
+    for (std::size_t i = 0; i < s->sids.size(); ++i) {
+      if (i >= s->selected.size() || !s->selected[i] || s->sids[i].psid.empty()) {
+        continue;
+      }
+      const auto name = s->game + (chosen > 1 ? " - tune " + std::to_string(i + 1) : std::string()) + ".sid";
+      const auto path = jukebox_dir() / path_from_utf8(name.c_str());
+      std::ofstream out(path, std::ios::binary);
+      out.write(reinterpret_cast<const char*>(s->sids[i].psid.data()), static_cast<std::streamsize>(s->sids[i].psid.size()));
+      if (!out) {
+        notify("Not saved: could not write " + path.string());
+        return std::nullopt;
+      }
+      if (!first) {
+        first = path;
+      }
+      ++saved;
+    }
+    if (!first) {
+      notify("Nothing ticked to save");
+      return std::nullopt;
+    }
+    notify("Saved " + std::to_string(saved) + (saved == 1 ? " tune as " + first->filename().string() : " tunes as .sid files"));
+    return first;
   }
   if (s->result.vgm) {
     // the CPC's music: its VGM log, gzipped, in the jukebox folder
@@ -357,6 +461,17 @@ void App::render_found_tunes(const std::string& /*format*/) {
   }
   if (s->result.vgm) {
     export_audio(s->game, s->result.vgm->file, {0}, s->game + ".vgm");
+    return;
+  }
+  if (s->sid) {
+    // a PSID holds one tune: the first ticked
+    for (std::size_t i = 0; i < s->sids.size(); ++i) {
+      if (i < s->selected.size() && s->selected[i] && !s->sids[i].psid.empty()) {
+        export_audio(s->game, s->sids[i].psid, {0}, s->game + ".sid");
+        return;
+      }
+    }
+    notify("Nothing to export");
     return;
   }
   std::vector<jukebox::RippedTune> chosen;
