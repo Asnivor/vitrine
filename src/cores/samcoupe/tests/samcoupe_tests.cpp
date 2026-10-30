@@ -15,6 +15,7 @@
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
+#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -274,4 +275,40 @@ TEST_CASE("SAM Coupe: the disk panel lists a drive's files", "[samcoupe]") {
   CHECK(report->files[0].name == "autoExec");
   CHECK(report->files[0].detail == "CODE 32768,3000");
   CHECK_FALSE(info->disk_report(0));
+}
+
+// The plan's exit tests (docs/samcoupe.md): Batz'n'Ball (a SAD image) and the full Prince of Persia boot by
+// themselves from drive 1 and reach their title screens, which light most of the screen (the start-up screen and
+// BASIC's light a few hundred pixels).
+TEST_CASE("SAM Coupe: Batz'n'Ball and Prince of Persia reach their title screens (local)", "[samcoupe][local]") {
+  for (const char* name : {"Batz'n'Ball (1992)(Revelation).sad", "Prince of Persia (19xx)(Revelation).dsk"}) {
+    const auto disk = kTosec / name;
+    if (!std::filesystem::exists(disk)) {
+      SKIP(std::string(name) + " is not in tests/data/local/samcoupe/tosec/x");
+    }
+    INFO(name);
+    auto s = boot();
+    run(*s, 300);
+    s->insert_media(0, read_file(disk), name);
+    run(*s, 3000);
+    const int lit = lit_pixels(*s);
+    INFO("lit " << lit);
+    CHECK(lit > 15'000);  // (Batz'n'Ball's black title lights about 24,000, Prince of Persia's 79,000)
+  }
+}
+
+// The start-up screen's golden digest (the plan's exit test): the SAM ROM's (3.1, bundled) screen 300 frames after power-on, video only.
+// The SAM's picture is integer rendering, so it must be the same on MSVC, GCC and Clang; a change on one platform
+// alone means something platform-dependent has reached the machine.
+TEST_CASE("SAM Coupe: the start-up screen matches its golden", "[samcoupe][golden]") {
+  auto s = boot();
+  run(*s, 300);
+  const auto d = s->digest();
+  const auto hex = [](std::uint64_t v) {
+    char b[17];
+    std::snprintf(b, sizeof b, "%016llx", static_cast<unsigned long long>(v));
+    return std::string(b);
+  };
+  INFO("video " << hex(d.video));
+  CHECK(hex(d.video) == "1717a6eae2a06669");
 }

@@ -62,8 +62,13 @@ is committed.
     the border's SOFF (SimCoupe), and HPEN steps at the start of the right border with the ASIC's
     line counter, not 64 T later with the raster (SimCoupe, MiSTer).
 - **Open items (2026-10-17, paused for the CPC port):**
-  - **Plan exit tests not yet done:** Batz'n'Ball and the full Prince of Persia to their title
-    screens; Lemmings from its custom format; a pinned start-up screen digest.
+  - **Plan exit tests (2026-10-30):** Batz'n'Ball (SAD) and the full Prince of Persia (DSK) boot by themselves and
+    reach their title screens (`[samcoupe][local]`); the start-up screen's video digest is pinned
+    (`[samcoupe][golden]`, `1717a6eae2a06669` after 300 frames on the bundled ROM 3.1, the same on MSVC and GCC).
+    **Lemmings** (TOSEC's SDF, fetched 2026-10-30, local) stops at "19 Loading error": its layout reads correctly
+    (track 0 side 0 two 512-byte sectors, every other track a 512-byte sector 1 and five 1K ones, interleaved), but
+    by the SAM community's account that SDF, one of the only two ever released, lacks a track, and the game was
+    later re-dumped as EDSK (not in the 2012 TOSEC set). Wanted: the EDSK.
   - **Mouse capture in the GUI (2026-10-30):** a click on the running picture gives the MGT mouse the host's
     (SDL's relative mode: hidden, held in the window); the menu, or anything that stops the machine, gives it
     back. For every machine with a relative mouse (the C64's 1351 too). Not yet tried by hand: clicks can't be
@@ -232,7 +237,7 @@ These rules are what fidelity depends on.
 - **Taken so far** (`tests/data/local/samcoupe/tosec/`): Manic Miner, Prince of Persia, Batz'n'Ball,
   MasterDOS 2.1, E-Tracker, and a Prince of Persia demo tape.
 - **Still wanted:**
-  - Lemmings (custom format);
+  - Lemmings's EDSK re-dump (TOSEC's SDF lacks a track);
   - demos (they exercise mid-line palette and SAA tricks);
   - the SAA test cases SAASound ships (`tests/SimCoupe dsk/testcases.dsk.gz`);
   - timing tests.
