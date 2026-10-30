@@ -70,6 +70,7 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image) {
     switch (c.type_) {
       case Type::Normal:
       case Type::ActionReplay:
+      case Type::AtomicPower:
       case Type::FinalCartridge3:
       case Type::SimonsBasic:
       case Type::Ocean:
@@ -97,6 +98,7 @@ std::string Cartridge::type_name() const {
   switch (type_) {
     case Type::Normal: return "Normal";
     case Type::ActionReplay: return "Action Replay";
+    case Type::AtomicPower: return "Atomic Power";
     case Type::RetroReplay: return "Retro Replay";
     case Type::FinalCartridge3: return "Final Cartridge III";
     case Type::SimonsBasic: return "Simons' BASIC";
@@ -186,6 +188,7 @@ void Cartridge::reset() {
       set_lines(true, true);  // 16K
       break;
     case Type::ActionReplay:
+    case Type::AtomicPower:
     case Type::FinalCartridge3:
     case Type::RetroReplay:
       freezer_reset();
@@ -208,6 +211,7 @@ std::uint8_t Cartridge::peek_io2(std::uint16_t address, std::uint8_t bus) const 
   address |= 0x0100;  // ($DF00 whatever the caller passed)
   switch (type_) {
     case Type::ActionReplay:
+    case Type::AtomicPower:
     case Type::FinalCartridge3: return freezer_peek_io2(address, bus);
     case Type::RetroReplay: return rr_peek_io(address, bus);
     case Type::EasyFlash: return ram_[address & 0xFF];
@@ -226,6 +230,7 @@ std::uint8_t Cartridge::read_io1(std::uint16_t address, std::uint8_t bus) {
       set_lines(true, false);
       break;
     case Type::ActionReplay:
+    case Type::AtomicPower:
     case Type::FinalCartridge3: return freezer_read_io1(address, bus);
     default: break;
   }
@@ -236,7 +241,8 @@ std::uint8_t Cartridge::read_io2(std::uint16_t address, std::uint8_t bus) { retu
 
 void Cartridge::write_io1(std::uint16_t address, std::uint8_t value) {
   switch (type_) {
-    case Type::ActionReplay: freezer_write_io1(address, value); break;
+    case Type::ActionReplay:
+    case Type::AtomicPower: freezer_write_io1(address, value); break;
     case Type::RetroReplay: rr_write_io(address, value); break;
     case Type::Ocean: select(value & 0x3F); break;
     case Type::MagicDesk:
@@ -270,6 +276,7 @@ void Cartridge::write_io1(std::uint16_t address, std::uint8_t value) {
 void Cartridge::write_io2(std::uint16_t address, std::uint8_t value) {
   switch (type_) {
     case Type::ActionReplay:
+    case Type::AtomicPower:
     case Type::FinalCartridge3: freezer_write_io2(address, value); break;
     case Type::RetroReplay: rr_write_io(address, value); break;
     case Type::EasyFlash: ram_[address & 0xFF] = value; break;
@@ -295,7 +302,7 @@ void Cartridge::roml_read() {
 }
 
 void Cartridge::sync_state(emu::StateArchive& ar) {
-  ar.section("Cartridge", 3, [&] {
+  ar.section("Cartridge", 4, [&] {
     int bank = bank_;
     ar.sync("bank", bank);
     ar.sync("exrom", exrom_);
@@ -321,6 +328,9 @@ void Cartridge::sync_state(emu::StateArchive& ar) {
       ar.sync("no_freeze", no_freeze_);
       ar.sync("reu_mapping", reu_mapping_);
       ar.sync("write_once", write_once_);
+    }
+    if (ar.section_version() >= 4) {
+      ar.sync("ram_at_a000", ram_at_a000_);  // the Atomic Power's
     }
     if (ar.is_reading()) {
       if (freezer()) {

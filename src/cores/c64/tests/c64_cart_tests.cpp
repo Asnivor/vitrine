@@ -388,3 +388,28 @@ TEST_CASE("C64 cartridge: the Retro Replay's banks, RAM, $DE01 and freeze", "[c6
   run(*s, 5);
   CHECK(peek(*s, 0x0404) == 0xEE);
 }
+
+// An Atomic Power (CRT type 9) built here: the Action Replay but for its extra mode ($DE00 = $22): 16K, the ROM at
+// ROML, its RAM at $A000 (written there) and the same RAM's last page in I/O 2.
+TEST_CASE("C64 cartridge: the Atomic Power's RAM at $A000", "[c64][cart]") {
+  auto s = boot();
+  std::vector<ChipSpec> chips;
+  for (std::uint16_t b = 0; b < 4; ++b) {
+    std::vector<std::uint8_t> rom(0x2000, static_cast<std::uint8_t>(b * 0x11));
+    if (b == 0) {
+      rom = autostart({0x78, 0xA2, 0x00, 0xBD, 0x00, 0x81, 0x9D, 0x00, 0xC0, 0xE8, 0xD0, 0xF7, 0x4C, 0x00, 0xC0});
+      const std::vector<std::uint8_t> routine = {0xA9, 0x22, 0x8D, 0x00, 0xDE, 0xA9, 0x5A, 0x8D, 0x00, 0xA0, 0xAD, 0x00, 0xA0, 0x8D, 0x00, 0x04, 0xA9, 0x33, 0x8D, 0x00, 0xBF, 0xAD, 0x00, 0xDF, 0x8D, 0x01, 0x04, 0xAD, 0x04, 0x80, 0x8D, 0x02, 0x04, 0x4C, 0x21, 0xC0};
+      std::copy(routine.begin(), routine.end(), rom.begin() + 0x100);
+    }
+    chips.push_back({b, 0x8000, rom});
+  }
+  s->insert_media(cart_slot(*s), crt(9, true, false, chips), "ap.crt");
+  run(*s, 30);
+  CHECK(peek(*s, 0x0400) == 0x5A);
+  CHECK(peek(*s, 0x0401) == 0x33);
+  CHECK(peek(*s, 0x0402) == 0xC3);
+  const auto report = s->core().service<emu::CartridgeInfo>()->cartridge_report();
+  REQUIRE(report.has_value());
+  CHECK(report->type == "Atomic Power");
+  CHECK(report->freezer);
+}

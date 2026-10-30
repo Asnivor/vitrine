@@ -303,6 +303,9 @@ void Machine::write(std::uint16_t a, std::uint8_t v) {
   if (source == Source::RomL) {
     cart_->roml_write(a, v);  // (a cartridge's RAM at ROML, as the Action Replay's)
   }
+  if (source == Source::RomH && cart_ && cart_->romh_write(a, v)) {
+    return;  // its RAM there instead of the C64's (the Atomic Power's)
+  }
   if (source == Source::Open || (source == Source::RomH && cart_ && cart_->game() && !cart_->exrom()) ||
       (source == Source::RomL && cart_ && cart_->game() && !cart_->exrom())) {
     return;  // Ultimax: no RAM there to write

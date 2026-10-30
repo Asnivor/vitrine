@@ -27,6 +27,7 @@ public:
   enum class Type : std::uint16_t {
     Normal = 0,
     ActionReplay = 1,  // 4.2 to 6 (and the Power Cartridge-alike "AR5"): 32K of ROM, 8K of RAM
+    AtomicPower = 9,   // (the Nordic Power): an Action Replay 5 with one more mode, its RAM at $A000
     FinalCartridge3 = 3,
     SimonsBasic = 4,
     Ocean = 5,
@@ -73,8 +74,9 @@ public:
   [[nodiscard]] bool ram_in() const { return export_ram_ || type_ == Type::EasyFlash; }
   // A cartridge with a Freeze button.
   [[nodiscard]] bool freezer() const {
-    return type_ == Type::ActionReplay || type_ == Type::FinalCartridge3 || type_ == Type::RetroReplay;
+    return action_replay_like() || type_ == Type::FinalCartridge3 || type_ == Type::RetroReplay;
   }
+  [[nodiscard]] bool action_replay_like() const { return type_ == Type::ActionReplay || type_ == Type::AtomicPower; }
   // Something changed the lines or the banks (the machine reworks its map and the VIC's view); it clears it.
   bool changed = false;
 
@@ -85,6 +87,8 @@ public:
   void press_freeze();
   // A CPU write in ROML's range: a cartridge with its RAM there takes it (the C64's RAM too, unless Ultimax).
   void roml_write(std::uint16_t address, std::uint8_t value);
+  // ... and in ROMH's: true if the cartridge took it instead of the C64's RAM (the Atomic Power's RAM at $A000)
+  bool romh_write(std::uint16_t address, std::uint8_t value);
   // I/O 1 and 2; `bus` is what the data bus holds otherwise (the VIC's last fetch).
   [[nodiscard]] std::uint8_t read_io1(std::uint16_t address, std::uint8_t bus);
   [[nodiscard]] std::uint8_t read_io2(std::uint16_t address, std::uint8_t bus);
@@ -153,6 +157,7 @@ private:
   // the Retro Replay's: frozen (until bit 6 of $DE00), and $DE01's bits, written once after power on
   bool frozen_ = false;
   bool allow_bank_ = false, no_freeze_ = false, reu_mapping_ = false, write_once_ = false;
+  bool ram_at_a000_ = false;  // the Atomic Power's extra mode: 16K, its RAM at ROMH and in I/O 2
 };
 
 } // namespace vitrine::cores::c64
