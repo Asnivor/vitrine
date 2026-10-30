@@ -236,9 +236,11 @@ videos folder. It goes frame by frame with the A/V dump, so rewound frames are r
 **Not yet:**
 - gapless play and the library;
 - Method A (player signatures) and Method C (savestate tracks for beeper and multi-bank music);
-- loop detection;
-- several tunes per game (the ripper finds them, but the CLI stops at `--tunes`, default 1);
 - rip while playing.
+
+(Done since: loop detection, in the VGM rips above (`VgmRecorder::rip`: where the chips' registers repeat); several
+tunes per game in the GUI's music finder, which takes every tune it hears in the time, while the CLI still stops
+at `--tunes`, default 1.)
 
 ## 1. What the user gets
 
