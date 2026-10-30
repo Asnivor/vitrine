@@ -93,6 +93,7 @@ void Vic2::power_on() {
   sprite_sr_.fill(SpriteShifter{});
   sprite_sr_active_ = 0;
   sprite_sprite_collision_ = sprite_background_collision_ = 0;
+  ss_clear_ = 0;
   ff_current_ = ff_delayed_ = FrameFlipflops{};
   vertical_ff_set_cond_ = false;
   left_cmp_ = left_comparison();
@@ -142,6 +143,9 @@ void Vic2::power_on() {
 //   Phi2: the raster interrupt, the sprite logic, VC/RC, BA, the c-access
 void Vic2::tick() {
   ++clock_;
+  if (ss_clear_ > 0) {
+    --ss_clear_;
+  }
   // on to the next cycle (the current one stays current through the CPU's half, as the registers'
   // timing needs)
   if (cycle_ >= cycles_) {
@@ -301,6 +305,10 @@ void Vic2::tick() {
   buffer_offset_ += 8;
   if (delay_ != 0) {
     process_delayed();
+  }
+  if (ss_clear_ == 1) {
+    sprite_sprite_collision_ = 0;  // (no pixels drawn this cycle)
+    ss_clear_ = 0;
   }
   if (c == 14) {
     x_counter_ = 0;
@@ -652,7 +660,7 @@ std::uint8_t Vic2::read(int reg) {
   reg &= 0x3F;
   const std::uint8_t result = peek(reg);
   if (reg == 0x1E) {
-    delay_ |= kClrSprSprColl;
+    ss_clear_ = 3;
   } else if (reg == 0x1F) {
     delay_ |= kClrSprBgColl;
   }
@@ -1151,6 +1159,10 @@ void Vic2::draw_sprite_pixel(int pixel, std::uint8_t enable_bits, std::uint8_t f
 
 void Vic2::check_collisions() {
   for (int i = 0; i < 8; ++i) {
+    if (i == 4 && ss_clear_ == 1) {
+      sprite_sprite_collision_ = 0;  // a read's clear, half-way through the cycle after next
+      ss_clear_ = 0;
+    }
     const std::uint8_t c = collision_[static_cast<std::size_t>(i)];
     if (c == 0) {
       continue;
@@ -1193,7 +1205,7 @@ void Vic2::Registers::sync(emu::StateArchive& ar, const char* name) {
 }
 
 void Vic2::sync_state(emu::StateArchive& ar) {
-  ar.section("Vic2", 1, [&] {
+  ar.section("Vic2", 2, [&] {
     ar.sync("Clock", clock_);
     ar.sync("Line", line_);
     ar.sync("Cycle", cycle_);
@@ -1274,6 +1286,11 @@ void Vic2::sync_state(emu::StateArchive& ar) {
     ar.sync("BufferOffset", buffer_offset_);
     ar.sync("Row", row_);
     ar.sync("Drawing", drawing_);
+    if (ar.section_version() >= 2) {
+      ar.sync("SSClear", ss_clear_);
+    } else if (ar.is_reading()) {
+      ss_clear_ = (delay_ & kClrSprSprColl) != 0 ? 2 : 0;  // (a clear pending from the old timing)
+    }
   });
 }
 

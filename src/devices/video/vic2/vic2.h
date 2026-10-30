@@ -317,6 +317,9 @@ private:
   std::array<SpriteShifter, 8> sprite_sr_{};
   std::uint8_t sprite_sr_active_ = 0;
   std::uint8_t sprite_sprite_collision_ = 0;
+  // A read of $D01E clears it half-way through the cycle after next: counts 3 from the read, down at each cycle's
+  // start; at 1 the collisions of that cycle's first four pixels go with it (VICE's spritevssprite).
+  int ss_clear_ = 0;
   std::uint8_t sprite_background_collision_ = 0;
   struct FrameFlipflops {
     bool vertical = false;
