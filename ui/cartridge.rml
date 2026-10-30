@@ -1,0 +1,48 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>Cartridge</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<!-- The cartridge panel (frontend/cartridge_panel): what the port holds, its banks and lines now, and a freezer's
+     button. Shares the tape and disk panels' look. -->
+<body id="cart-panel" data-model="cart">
+  <div id="cart-window" data-attr-class="'tape-dock cart-dock ' + placement" data-style-margin-left="placement == 'left' ? offset : '0px'"
+       data-style-margin-right="placement == 'right' ? offset : '0px'">
+    <handle class="win-grip-over" data-if="placement == 'floating'" move_target="cart-window"/>
+    <div class="tape-top">
+      <div class="tape-head">
+        <div class="tape-kicker">Cartridge</div>
+        <div class="tape-name">{{ has_cart ? name : 'No cartridge in' }}</div>
+      </div>
+      <div class="tape-close" data-if="placement == 'floating'" title="Back to the automatic place"
+           data-event-click="reset()">↺</div>
+      <div class="tape-close" data-event-click="close()">×</div>
+    </div>
+    <div class="tape-empty" data-if="!has_cart">Insert a cartridge from Media to see its banks and lines here.</div>
+    <div data-if="has_cart">
+      <div class="disk-line">{{ type }}</div>
+      <div class="disk-line">ROM {{ rom }}<span class="disk-free" data-if="ram != ''">RAM {{ ram }}</span></div>
+
+      <div class="disk-section">Now</div>
+      <div class="cart-now">
+        <div class="cart-now-item" data-for="v : values">
+          <div class="cart-now-label">{{ v.label }}</div><div class="cart-now-value">{{ v.value }}</div>
+        </div>
+      </div>
+      <div class="cart-lines" data-if="lines.size > 0">
+        <div class="cart-pin" data-for="l : lines" data-class-on="l.on" data-attr-title="l.title">{{ l.name }}</div>
+      </div>
+
+      <div data-if="freezer">
+        <div class="disk-section">Freezer</div>
+        <div class="disk-queue">
+          <div class="disk-queue-item cart-freeze" data-event-click="freeze()"
+               title="The cartridge's button: it stops the program and opens its menu">Freeze</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</rml>

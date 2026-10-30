@@ -87,6 +87,7 @@ struct MediaScreen::Impl {
   bool tape_playing = false;
   bool tape_recording = false;
   bool tape_can_record = false;
+  bool tape_loaded = false;
   Rml::String tape_status;
   Rml::Vector<BlockView> blocks;
   int recent_open = -1;  // the slot whose Recent dropdown is open, if any
@@ -141,6 +142,7 @@ MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_
   ctor.Bind("tape_playing", &s.tape_playing);
   ctor.Bind("tape_recording", &s.tape_recording);
   ctor.Bind("tape_can_record", &s.tape_can_record);
+  ctor.Bind("tape_loaded", &s.tape_loaded);
   ctor.Bind("tape_status", &s.tape_status);
   using Args = const Rml::VariantList&;
   ctor.BindEventCallback("insert", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
@@ -222,6 +224,7 @@ void MediaScreen::open(std::vector<Slot> slots, Tape tape) {
   s.tape_playing = tape.playing;
   s.tape_recording = tape.recording;
   s.tape_can_record = tape.can_record;
+  s.tape_loaded = tape.loaded;
   s.tape_status = tape.status;
   s.blocks.clear();
   for (std::size_t i = 0; i < tape.blocks.size(); ++i) {

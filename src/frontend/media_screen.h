@@ -41,6 +41,7 @@ public:
     bool playing = false;
     bool recording = false;
     bool can_record = false;  // the deck has RECORD (decision 20)
+    bool loaded = false;      // a tape with something on it (else only Record shows: it puts in a blank tape)
     std::string status;
     std::vector<std::string> blocks;
     int current = -1;

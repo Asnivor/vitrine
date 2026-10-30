@@ -1484,6 +1484,20 @@ body .dropdown-sheet {
 .disk-protection { color: #ffc56b; font-weight: 600; }
 .disk-free { margin-left: 10dp; color: #6f7a90; }
 .disk-section { margin: 14dp 0 6dp 0; font-size: 11dp; font-weight: 600; color: #5b8cff; }
+/* the cartridge panel (cartridge.rml): its bank and map now, and the port's lines as pins, lit when pulled low */
+.cart-dock.floating { top: 120dp; }
+.cart-now { display: flex; }
+.cart-now-item { margin-right: 24dp; }
+.cart-now-label { font-size: 11dp; color: #6f7a90; }
+.cart-now-value { font-size: 18dp; font-weight: 600; color: #e8ecf3; }
+.cart-lines { display: flex; flex-wrap: wrap; margin-top: 10dp; }
+.cart-pin {
+  margin: 0 6dp 4dp 0; padding: 3dp 8dp; border-radius: 4dp; font-size: 11dp; font-weight: 600;
+  color: #6f7a90; background-color: #151a26; border: 1dp #232a3a;
+}
+.cart-pin.on { color: #0e1118; background-color: #5fdf7f; border-color: #5fdf7f; }
+.cart-freeze { color: #ffffff; background-color: #7a2a3a; border-color: #ff5b7a; }
+.cart-freeze:hover { background-color: #96354a; color: #ffffff; }
 .disk-row { display: block; height: 16dp; }
 .disk-cell {
   display: inline-block; width: 6dp; height: 14dp; margin-right: 1dp;

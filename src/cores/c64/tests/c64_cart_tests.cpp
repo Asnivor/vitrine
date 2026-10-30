@@ -137,6 +137,22 @@ TEST_CASE("C64 cartridge: an Ocean cartridge switches its banks at $DE00", "[c64
   run(*s, 30);
   CHECK(peek(*s, 0x0401) == 0x22);
   CHECK(peek(*s, 0x0402) == 0x11);
+  // the cartridge panel's view of it
+  const auto* info = s->core().service<emu::CartridgeInfo>();
+  REQUIRE(info != nullptr);
+  const auto report = info->cartridge_report();
+  REQUIRE(report.has_value());
+  CHECK(report->type == "Ocean");
+  CHECK(report->rom == "16K: 2 banks of 8K");
+  CHECK(report->ram.empty());
+  CHECK_FALSE(report->freezer);
+  const auto live = info->cartridge_live();
+  REQUIRE(live.values.size() == 2);
+  CHECK(live.values[0].value == "0");
+  CHECK(live.values[1].value == "8K");
+  REQUIRE(live.lines.size() == 2);
+  CHECK(live.lines[0].on);  // EXROM
+  CHECK_FALSE(live.lines[1].on);  // GAME
   // a state round-trips with the cartridge in
   const auto state = s->save_state();
   s->load_state(state);

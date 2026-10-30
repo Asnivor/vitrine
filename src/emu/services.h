@@ -32,6 +32,7 @@ enum class ServiceId : std::uint32_t {
   InputRecording = 13,
   SoundChipLog = 14,
   SaveRam = 15,
+  CartridgeInfo = 16,
 };
 
 // ---- Memory domains ---------------------------------------------------------------------------
@@ -483,6 +484,13 @@ public:
   [[nodiscard]] virtual bool loaded() const = 0;
   [[nodiscard]] virtual bool playing() const = 0;
   [[nodiscard]] virtual bool tape_recording() const { return false; }  // RECORD is down
+  // A blank tape to record on, in the format a recording is written back as (its image and extension), for a
+  // deck that can record: Record with no tape in puts one in first. Empty: the deck can't record.
+  struct BlankTape {
+    std::vector<std::uint8_t> image;
+    std::string extension;
+  };
+  [[nodiscard]] virtual std::optional<BlankTape> blank_tape() const { return std::nullopt; }
   [[nodiscard]] virtual int current_block() const = 0;       // -1 with no tape
   [[nodiscard]] virtual std::vector<std::string> blocks() const = 0;  // a description per block
   // How far the tape has played and how long it is, in seconds at normal speed (0 with no tape).
@@ -562,6 +570,42 @@ public:
   [[nodiscard]] virtual std::vector<std::uint8_t> save_ram() const = 0;
   // Puts it back; empty, or the wrong size, is the machine's defaults (a fresh battery).
   virtual void load_save_ram(std::span<const std::uint8_t> data) = 0;
+};
+
+// ---- The cartridge in a cartridge port (the cartridge panel) ----
+
+// What a cartridge port holds and how it is set now: read-only, for the cartridge panel. A freezer's button is
+// one of the controller's (a movie records it), not part of this service.
+class CartridgeInfo {
+public:
+  static constexpr ServiceId kId = ServiceId::CartridgeInfo;
+  virtual ~CartridgeInfo() = default;
+
+  struct Report {
+    std::string name;  // the cartridge's own (a CRT header's), else the file's
+    std::string type;  // "Ocean", "Action Replay"
+    std::string rom;   // "32K: 4 banks of 8K"
+    std::string ram;   // "8K", or empty
+    bool freezer = false;  // has a Freeze button (the controller's "Freeze")
+  };
+  // How it is set now, as the machine has it: values ("Bank" 3, "Map" "Ultimax") and lines lit while active (the
+  // C64's EXROM and GAME pulled low, a freezer's NMI, its RAM mapped in).
+  struct Value {
+    std::string label, value;
+    bool operator==(const Value&) const = default;
+  };
+  struct Line {
+    std::string name, title;
+    bool on = false;
+    bool operator==(const Line&) const = default;
+  };
+  struct Live {
+    std::vector<Value> values;
+    std::vector<Line> lines;
+  };
+  // The cartridge in (nullopt: the port is empty).
+  [[nodiscard]] virtual std::optional<Report> cartridge_report() const = 0;
+  [[nodiscard]] virtual Live cartridge_live() const = 0;
 };
 
 } // namespace vitrine::emu

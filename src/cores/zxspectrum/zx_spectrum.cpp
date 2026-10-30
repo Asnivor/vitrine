@@ -1349,6 +1349,9 @@ private:
     return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
   }
   [[nodiscard]] bool tape_recording() const override { return machine_->tape().deck().recording(); }
+  [[nodiscard]] std::optional<BlankTape> blank_tape() const override {
+    return BlankTape{devices::write_csw({}), "csw"};  // (as a recording is written back)
+  }
 
   // The tape as programs and blocks, for the tape panel.
   [[nodiscard]] std::vector<TapeDeckStatus::Block> block_details() const override {

@@ -63,6 +63,13 @@ public:
   [[nodiscard]] bool vic_ultimax() const { return game_ && !exrom_ && !vic_off_; }
   // The NMI line it pulls (a freezer's).
   [[nodiscard]] bool nmi() const { return nmi_; }
+  // For the cartridge panel: the selected bank, how many there are, the ROM's size, its RAM's (0: none), and
+  // whether that RAM is mapped in now.
+  [[nodiscard]] int bank() const { return bank_; }
+  [[nodiscard]] int banks() const;
+  [[nodiscard]] std::size_t rom_bytes() const;
+  [[nodiscard]] std::size_t ram_bytes() const { return type_ == Type::EasyFlash ? ram_.size() : cart_ram_.size(); }
+  [[nodiscard]] bool ram_in() const { return export_ram_ || type_ == Type::EasyFlash; }
   // A cartridge with a Freeze button.
   [[nodiscard]] bool freezer() const { return type_ == Type::ActionReplay || type_ == Type::FinalCartridge3; }
   // Something changed the lines or the banks (the machine reworks its map and the VIC's view); it clears it.

@@ -316,6 +316,29 @@ public:
   void insert_cartridge(std::array<std::vector<std::uint8_t>, 32> banks);  // all empty: an empty port
   void remove_cartridge();  // the classic models' own ROMs again
   [[nodiscard]] bool cartridge_inserted() const { return cartridge_inserted_; }
+  // The cartridge's paging, for the cartridge panel: its banks (16K each) and bytes, the lower ROM's bank and the
+  // 16K page it sits in (RMR2), the upper ROM's position (128-159: banks 0-31), and whether each is paged in.
+  struct CartridgeView {
+    int banks = 0;
+    std::size_t bytes = 0;
+    int lower_bank = 0, lower_slot = 0, upper_position = 0;
+    bool lower_paged = false, upper_paged = false;
+  };
+  [[nodiscard]] CartridgeView cartridge_view() const {
+    CartridgeView v;
+    for (const auto& b : cartridge_) {
+      if (!b.empty()) {
+        ++v.banks;
+        v.bytes += b.size();
+      }
+    }
+    v.lower_bank = asic_ ? asic_->lower_rom_bank : 0;
+    v.lower_slot = asic_ ? asic_->lower_rom_slot : 0;
+    v.upper_position = upper_rom_position_;
+    v.lower_paged = lower_rom_paged_;
+    v.upper_paged = upper_rom_paged_;
+    return v;
+  }
   bool fit_expansion_rom(std::vector<std::uint8_t> bank, int& slot);  // a free upper ROM slot, 6 down to 1
   void attach_m4(std::function<std::vector<std::string>()> names,
                  std::function<std::shared_ptr<devices::FluxDisk>(int)> disk,

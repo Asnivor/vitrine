@@ -146,6 +146,10 @@ private:
   void update_disk_panel();
   void toggle_tape_panel();
   void toggle_disk_panel();
+  // The cartridge panel (backlog 15), for a core with a cartridge port.
+  void update_cart_panel();
+  void toggle_cart_panel();
+  void insert_blank_tape_if_empty();
   void close_window(const std::string& id);
   void set_window_place(const std::string& id, std::optional<std::pair<float, float>> place);
   [[nodiscard]] std::optional<std::pair<float, float>> window_place(const std::string& id);
@@ -309,6 +313,7 @@ private:
   std::string tape_panel_name_;          // the tape it last listed
   std::size_t tape_panel_blocks_ = 0;
   int disk_panel_docked_ = 0;
+  int cart_panel_docked_ = 0;
   std::optional<cores::zx::TapeToDiskPlan> tape_disk_plan_;  // the tool's, while it is open
   std::optional<cores::zx::Snapshot> tape_disk_snapshot_;     // the snapshot route's capture
   // a multi-load game's set: its tape (as captured: the image and where it was) and the drive
@@ -322,6 +327,7 @@ private:
   std::string tape_disk_source_;  // where the tape came from (the disk is saved beside it)
   int tape_disk_screens_ = 0;
   std::string disk_panel_last_ = "floating";
+  std::string cart_panel_last_ = "floating";
   std::vector<std::filesystem::path> pending_drops_;  // files of a drop still arriving (SDL_EVENT_DROP_*)
   std::vector<std::int16_t> mixed_audio_;  // a frame's audio with the drive sounds added
   // Box art and media scans (Vitrine > "Box art and media scans"): created when first needed.

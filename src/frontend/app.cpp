@@ -237,6 +237,10 @@ const emu::SettingsSchema& devices_schema() {
                "What the disk in the drive holds: its tracks (click one for its sectors), catalogue and copy "
                "protection, with the head's track marked. Read-only. Shift+F5 shows or hides it.",
                "off", {{"off", "Off"}, {"right", "Docked right"}, {"left", "Docked left"}, {"floating", "Floating"}});
+    s.add_enum("cart_panel", "Cartridge panel",
+               "The cartridge in the port: its type, ROM and RAM, the bank and memory map it has now and the port's "
+               "lines, and a freezer's Freeze button. Read-only but for that button.",
+               "off", {{"off", "Off"}, {"right", "Docked right"}, {"left", "Docked left"}, {"floating", "Floating"}});
     s.add_bool("keyboard", "On-screen keyboard",
                "The machine's keyboard over the picture: click keys to press them (shifts stay down for the next "
                "key). Shift+F10 shows or hides it.",
@@ -638,6 +642,15 @@ App::App(Options options)
                                      [this] { set_window_place("disk", std::nullopt); },
                                      [this](int index) { insert_queued_disk(index); },
                                  },
+                                 CartridgePanel::Callbacks{
+                                     [this] { close_window("cartridge"); },
+                                     [this] { set_window_place("cartridge", std::nullopt); },
+                                     [this] {
+                                       if (session_ && press_control("Freeze")) {
+                                         notify("Freeze");
+                                       }
+                                     },
+                                 },
                                  TapeDiskTool::Callbacks{
                                      [this](bool insert) { save_tape_disk(insert); },
                                      [this] {
@@ -871,6 +884,7 @@ int App::run() {
     update_drive_status();
     update_tape_panel();
     update_disk_panel();
+    update_cart_panel();
     update_tape_disk_capture();
     update_music_scan();
     update_now_playing();
@@ -990,6 +1004,11 @@ void App::close_window(const std::string& id) {
       (id == "tape" ? tape_panel_last_ : disk_panel_last_) = now;
     }
     devices_settings_.set(key, std::string("off"));
+  } else if (id == "cartridge") {
+    if (const auto& now = devices_settings_.get_string("cart_panel"); now != "off") {
+      cart_panel_last_ = now;
+    }
+    devices_settings_.set("cart_panel", std::string("off"));
   } else if (id == "keyboard") {
     devices_settings_.set("keyboard", false);
   } else if (id == "art") {
@@ -1013,7 +1032,7 @@ void App::set_window_place(const std::string& id, std::optional<std::pair<float,
 std::optional<std::pair<float, float>> App::window_place(const std::string& id) {
   if (!window_places_loaded_) {
     window_places_loaded_ = true;
-    for (const auto* w : {"tape", "disk", "keyboard", "art"}) {
+    for (const auto* w : {"tape", "disk", "cartridge", "keyboard", "art"}) {
       const auto text = config_.get_string(std::string("windows/") + w, "");
       float x = 0;
       float y = 0;
@@ -1719,14 +1738,15 @@ void App::open_core_settings(const std::string& tab) {
   };
   add(tape, {"tape_speed", "datacorder", "tape_panel"});
   add(disk, {"disk_speed", "disk_art", "disk_panel"});
+  add(core.service<emu::CartridgeInfo>() != nullptr, {"cart_panel"});
   add(core.service<emu::DriveLight>() != nullptr, {"drive_light"});
   add(keyboard, {"keyboard", "keyboard_position", "keyboard_zoom"});
   add(bay, {"box_art", "artwork"});
   add(core.service<emu::DriveActivity>() != nullptr, {"drive_sounds", "drive_sounds_volume", "drive_motor_sound"});
   if (!fields.empty()) {
     pages.push_back({"devices", "Devices",
-                     "The " + system + "'s tape, disks, keyboard and artwork, as Vitrine shows them. Shared by "
-                     "every machine that has them; they apply immediately.",
+                     "The " + system + "'s tape, disks, cartridge, keyboard and artwork, as Vitrine shows them. "
+                     "Shared by every machine that has them; they apply immediately.",
                      devices_settings_, false, false, std::move(fields)});
   }
 
@@ -1867,6 +1887,7 @@ void App::open_media() {
   MediaScreen::Tape tape;
   if (const auto* deck = session_->core().service<emu::TapeDeckStatus>(); deck != nullptr && deck->loaded()) {
     tape.present = true;
+    tape.loaded = true;
     tape.playing = deck->playing();
     tape.recording = deck->tape_recording();
     tape.can_record = !deck->controls().record.empty();
@@ -1874,6 +1895,12 @@ void App::open_media() {
     tape.current = deck->current_block();
     tape.status = std::string(tape.recording ? "Recording" : tape.playing ? "Playing" : "Stopped") + "  ·  block " +
                   std::to_string(tape.current + 1) + " of " + std::to_string(tape.blocks.size());
+  } else if (deck != nullptr && !deck->controls().record.empty() && deck->blank_tape()) {
+    // an empty deck: Record puts in a blank tape to record on
+    tape.present = true;
+    tape.recording = deck->tape_recording();
+    tape.can_record = true;
+    tape.status = tape.recording ? "Recording onto a blank tape" : "No tape on it: Record puts in a blank tape";
   }
   ui_->media().open(std::move(slots), std::move(tape));
 }
@@ -1987,6 +2014,11 @@ void App::update_core_menu() {
       panels.push_back({"toggle_tape_panel", devices_settings_.get_string("tape_panel") != "off" ? "Hide the tape panel"
                                                                                                 : "Show the tape panel"});
     }
+    if (core.service<emu::CartridgeInfo>() != nullptr) {
+      panels.push_back({"toggle_cart_panel", devices_settings_.get_string("cart_panel") != "off"
+                                                 ? "Hide the cartridge panel"
+                                                 : "Show the cartridge panel"});
+    }
     if (disk_info != nullptr && disk_info->disk_drives() > 0) {
       panels.push_back({"toggle_disk_panel", devices_settings_.get_string("disk_panel") != "off" ? "Hide the disk panel"
                                                                                                 : "Show the disk panel"});
@@ -2027,6 +2059,9 @@ void App::core_menu(const std::string& id) {
     save_config();
   } else if (id == "toggle_tape_panel") {
     toggle_tape_panel();
+    save_config();
+  } else if (id == "toggle_cart_panel") {
+    toggle_cart_panel();
     save_config();
   } else if (id == "toggle_disk_panel") {
     toggle_disk_panel();
@@ -2594,6 +2629,44 @@ void App::update_disk_panel() {
              offset);
 }
 
+void App::toggle_cart_panel() {
+  const auto& now = devices_settings_.get_string("cart_panel");
+  if (now != "off") {
+    cart_panel_last_ = now;
+  }
+  devices_settings_.set("cart_panel", now == "off" ? cart_panel_last_ : std::string("off"));
+}
+
+void App::update_cart_panel() {
+  const auto& where = devices_settings_.get_string("cart_panel");
+  const auto* info = session_ ? session_->core().service<emu::CartridgeInfo>() : nullptr;
+  const bool show = info != nullptr && where != "off" && state_ != State::Launcher;
+  cart_panel_docked_ = show && where == "left" ? -1 : show && where == "right" ? 1 : 0;
+  auto& panel = ui_->cartridge_panel();
+  if (!show) {
+    if (panel.visible()) {
+      panel.hide();
+    }
+    return;
+  }
+  panel.set_cartridge(info->cartridge_report());
+  panel.set_live(info->cartridge_live());
+  ui_->set_floating("cartridge", where == "floating", window_place("cartridge"));
+  // beside the tape and disk panels docked on the same side
+  const float dp = std::max(SDL_GetWindowDisplayScale(window_), 0.5f);
+  float offset = 0.0f;
+  if (tape_panel_docked_ != 0 && tape_panel_docked_ == cart_panel_docked_) {
+    offset += TapePanel::kWidthDp * dp;
+  }
+  if (disk_panel_docked_ != 0 && disk_panel_docked_ == cart_panel_docked_) {
+    offset += DiskPanel::kWidthDp * dp;
+  }
+  panel.show(where == "left"    ? CartridgePanel::Placement::Left
+             : where == "right" ? CartridgePanel::Placement::Right
+                                : CartridgePanel::Placement::Floating,
+             offset);
+}
+
 void App::update_keyboard() {
   const auto* osk = session_ ? session_->core().service<emu::OnScreenKeyboard>() : nullptr;
   const bool show = osk != nullptr && devices_settings_.get_bool("keyboard") &&
@@ -2608,6 +2681,9 @@ void App::update_keyboard() {
     }
     if (disk_panel_docked_ != 0) {
       (disk_panel_docked_ < 0 ? panel_left : panel_right) += static_cast<int>(DiskPanel::kWidthDp * dp);
+    }
+    if (cart_panel_docked_ != 0) {
+      (cart_panel_docked_ < 0 ? panel_left : panel_right) += static_cast<int>(CartridgePanel::kWidthDp * dp);
     }
   }
   ui_->set_dock_strips(static_cast<float>(panel_left), static_cast<float>(panel_right));
@@ -2945,10 +3021,44 @@ void App::tape_action(const std::string& action, bool reopen_media) {
   if (name.empty()) {
     return;
   }
+  if (action == "record") {
+    insert_blank_tape_if_empty();
+  }
   press_control(name);
   if (reopen_media) {
     open_media();
   }
+}
+
+// Record with no tape in: a new blank tape first (decision 20), a file in userdata's tapes folder in the format a
+// recording is written back as, put in as any file is, so the recording is kept in it.
+void App::insert_blank_tape_if_empty() {
+  const auto* deck = session_->core().service<emu::TapeDeckStatus>();
+  const auto* bay = session_->core().service<emu::MediaBay>();
+  if (deck == nullptr || bay == nullptr || bay->current(deck->media_slot()).has_value()) {
+    return;
+  }
+  const auto blank = deck->blank_tape();
+  if (!blank) {
+    return;
+  }
+  const auto stamp = std::format("{:%Y-%m-%d %H.%M.%S}", std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
+  const auto dir = data_dir("paths/tapes", "tapes");
+  const auto path = dir / path_from_utf8(("Blank tape " + stamp + "." + blank->extension).c_str());
+  try {
+    std::filesystem::create_directories(dir);
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    out.write(reinterpret_cast<const char*>(blank->image.data()), static_cast<std::streamsize>(blank->image.size()));
+    if (!out) {
+      throw std::runtime_error("can't write it");
+    }
+  } catch (const std::exception& e) {
+    notify(std::string("Couldn't make a blank tape: ") + e.what());
+    return;
+  }
+  insert_media_files(deck->media_slot(), {path}, false);
+  notify("A blank tape is in: " + path.filename().string() +
+         (host_settings_.get_bool("write_back") ? "" : " (turn on writing back to keep what is recorded)"));
 }
 
 // Presses one of the machine's own buttons for a frame and runs that frame, through the input chain

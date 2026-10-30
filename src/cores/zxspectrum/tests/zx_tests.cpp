@@ -989,6 +989,48 @@ void call_rom(host::Session& s, std::uint16_t routine, std::uint16_t ix, std::ui
 
 } // namespace
 
+TEST_CASE("Tape recording onto a blank tape: the deck's blank CSW goes in, and what the ROM SAVEs is written",
+          "[zx][tape]") {
+  std::vector<std::uint8_t> data(64);
+  for (std::size_t i = 0; i < data.size(); ++i) {
+    data[i] = static_cast<std::uint8_t>(i * 5 + 1);
+  }
+  auto s = boot("ZXSpectrum48");
+  run(*s, 150);
+  const auto* deck = s->core().service<emu::TapeDeckStatus>();
+  REQUIRE(deck != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  CHECK(blank->extension == "csw");
+  s->insert_media(deck->media_slot(), blank->image, "Blank tape.csw", "C:/somewhere/Blank tape.csw");
+  CHECK(deck->loaded());  // a tape is in, with nothing on it yet
+  press_control(*s, "Record Tape");
+  auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
+  for (std::size_t i = 0; i < data.size(); ++i) {
+    bus->poke(0x8000 + i, data[i]);
+  }
+  call_rom(*s, 0x04C2, 0x8000, static_cast<std::uint16_t>(data.size()), 0xFF00);  // SA-BYTES
+  run(*s, 200);
+  press_control(*s, "Stop Tape");
+  CHECK(deck->loaded());
+  const auto written = s->written_media();
+  REQUIRE(written.size() == 1);
+
+  // a fresh machine LOADs it back
+  auto t = boot("ZXSpectrum48");
+  run(*t, 150);
+  t->insert_media(0, written[0].image, "recorded.csw");
+  press_control(*t, "Play Tape");
+  call_rom(*t, 0x0556, 0x9000, static_cast<std::uint16_t>(data.size()), 0xFF01);  // LD-BYTES
+  run(*t, 400);
+  auto* bus2 = t->core().service<emu::MemoryDomains>()->find("System Bus");
+  std::vector<std::uint8_t> loaded(data.size());
+  for (std::size_t i = 0; i < data.size(); ++i) {
+    loaded[i] = bus2->peek(0x9000 + i);
+  }
+  CHECK(loaded == data);
+}
+
 TEST_CASE("Tape recording: what the ROM SAVEs is recorded, and LOADs back from the written CSW (decision 20)",
           "[zx][tape]") {
   std::vector<std::uint8_t> data(100);

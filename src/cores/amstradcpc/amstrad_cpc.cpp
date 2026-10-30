@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <filesystem>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -216,6 +217,7 @@ class AmstradCpc final : public Core,
                          private DriveActivity,
                          private DriveLight,
                          private DiskInfo,
+                         private CartridgeInfo,
                          private TapeDeckStatus,
                          private Debuggable,
                          private Disassembler,
@@ -440,6 +442,7 @@ protected:
     case ServiceId::DriveActivity: return has_disk_ ? static_cast<DriveActivity*>(this) : nullptr;
     case ServiceId::DriveLight: return static_cast<DriveLight*>(this);
     case ServiceId::DiskInfo: return has_disk_ ? static_cast<DiskInfo*>(this) : nullptr;
+    case ServiceId::CartridgeInfo: return cpc::is_plus(model_) ? static_cast<CartridgeInfo*>(this) : nullptr;
     case ServiceId::TapeDeck: return tape_slot_ ? static_cast<TapeDeckStatus*>(this) : nullptr;
     case ServiceId::Debuggable: return static_cast<Debuggable*>(this);
     case ServiceId::Disassembler: return static_cast<Disassembler*>(this);
@@ -666,6 +669,36 @@ private:
           (wide ? ": an 80-track disc: the drive works as a 3.5\" drive while it is in" : " is the 3\" drive again"));
     }
     drive_wide_[d] = wide;
+  }
+
+  // ---- CartridgeInfo (the cartridge panel; the Plus and GX4000's port) ----
+
+  [[nodiscard]] std::optional<CartridgeInfo::Report> cartridge_report() const override {
+    const auto v = machine_->cartridge_view();
+    if (v.banks == 0) {
+      return std::nullopt;  // the GX4000's empty port
+    }
+    CartridgeInfo::Report r;
+    const auto* e = carts_.current_entry();
+    r.name = e != nullptr ? std::filesystem::path(e->name).stem().string() : std::string("System cartridge");
+    r.type = e != nullptr ? "Plus cartridge (CPR)" : "The firmware, as Amstrad's own cartridge has it";
+    const auto kb = v.bytes / 1024;
+    r.rom = std::to_string(kb) + "K" + (v.banks > 1 ? ": " + std::to_string(v.banks) + " banks of 16K" : std::string());
+    return r;
+  }
+  [[nodiscard]] CartridgeInfo::Live cartridge_live() const override {
+    const auto v = machine_->cartridge_view();
+    CartridgeInfo::Live l;
+    static constexpr const char* kPage[] = {"&0000", "&4000", "&8000", "&C000"};
+    l.values.push_back({"Lower ROM", "Bank " + std::to_string(v.lower_bank)});
+    l.values.push_back({"At", kPage[v.lower_slot & 3]});
+    const int p = v.upper_position;
+    l.values.push_back({"Upper ROM", p >= 128 && p < 160 ? "Bank " + std::to_string(p - 128)
+                                     : p == 7          ? std::string("Bank 3 (7)")
+                                                       : "Bank 1 (" + std::to_string(p) + ")"});
+    l.lines.push_back({"Lower in", "The lower ROM is paged in", v.lower_paged});
+    l.lines.push_back({"Upper in", "The upper ROM is paged in at &C000", v.upper_paged});
+    return l;
   }
 
   // The cartridge port's medium. A new cartridge means a power cycle (it is the ROM); a state's
@@ -1083,6 +1116,9 @@ private:
     return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
   }
   [[nodiscard]] bool tape_recording() const override { return machine_->deck.recording(); }
+  [[nodiscard]] std::optional<BlankTape> blank_tape() const override {
+    return BlankTape{devices::write_csw({}), "csw"};  // (as a recording is written back)
+  }
 
   // ---- DriveActivity, DriveLight and DiskInfo: the 3" drives (3.5" for a wide disc) ----
 

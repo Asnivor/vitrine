@@ -220,6 +220,7 @@ struct Ui::Impl {
   std::unique_ptr<PictureViewer> viewer;
   std::unique_ptr<TapePanel> tape;
   std::unique_ptr<DiskPanel> disk;
+  std::unique_ptr<CartridgePanel> cartridge;
   std::unique_ptr<TapeDiskTool> tape_disk;
   std::unique_ptr<MusicBrowser> music;
   std::unique_ptr<NowPlaying> now_playing;
@@ -566,6 +567,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.media = std::make_unique<MediaScreen>(s.context, ui_dir, s.callbacks.media);
   s.tape = std::make_unique<TapePanel>(s.context, ui_dir, s.callbacks.tape);
   s.disk = std::make_unique<DiskPanel>(s.context, ui_dir, s.callbacks.disk);
+  s.cartridge = std::make_unique<CartridgePanel>(s.context, ui_dir, s.callbacks.cartridge);
   s.tape_disk = std::make_unique<TapeDiskTool>(s.context, ui_dir, s.callbacks.tape_disk);
   s.music = std::make_unique<MusicBrowser>(s.context, ui_dir, s.callbacks.music);
   s.now_playing = std::make_unique<NowPlaying>(s.context, ui_dir, s.callbacks.now_playing);
@@ -585,7 +587,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       auto* handle = event.GetTargetElement();
       const auto target = handle != nullptr ? handle->GetAttribute<Rml::String>("move_target", "") : Rml::String();
       static const std::map<Rml::String, std::string> kIds{
-          {"tape-window", "tape"}, {"disk-window", "disk"}, {"osk-window", "keyboard"}, {"art-window", "art"}};
+          {"tape-window", "tape"}, {"disk-window", "disk"}, {"cart-window", "cartridge"},
+          {"osk-window", "keyboard"}, {"art-window", "art"}};
       const auto id = kIds.find(target);
       if (id == kIds.end()) {
         return;
@@ -651,6 +654,9 @@ void Ui::update() {
   }
   if (s.disk->visible()) {
     s.disk->raise();
+  }
+  if (s.cartridge->visible()) {
+    s.cartridge->raise();
   }
   place_windows();
   // the paused screens (the menus' dropdowns and what they open) in front of the panels
@@ -723,6 +729,8 @@ TapePanel& Ui::tape_panel() { return *impl_->tape; }
 
 DiskPanel& Ui::disk_panel() { return *impl_->disk; }
 
+CartridgePanel& Ui::cartridge_panel() { return *impl_->cartridge; }
+
 TapeDiskTool& Ui::tape_disk_tool() { return *impl_->tape_disk; }
 
 MusicBrowser& Ui::music_browser() { return *impl_->music; }
@@ -758,6 +766,7 @@ bool Ui::simulate_drag(const std::string& id, float dx, float dy) {
   auto& s = *impl_;
   Rml::Element* window = id == "tape" ? s.tape->window()
                          : id == "disk" ? s.disk->window()
+                         : id == "cartridge" ? s.cartridge->window()
                          : id == "keyboard" ? s.hud->GetElementById("osk-window")
                                             : s.hud->GetElementById("art-window");
   if (window == nullptr) {
@@ -882,6 +891,7 @@ void Ui::place_windows() {
       continue;
     }
     Rml::Element* e = id == "tape" ? s.tape->window() : id == "disk" ? s.disk->window()
+                    : id == "cartridge" ? s.cartridge->window()
                     : id == "keyboard" ? s.hud->GetElementById("osk-window") : s.hud->GetElementById("art-window");
     if (e != nullptr) {
       for (const auto* side : {"left", "top", "right", "bottom"}) {
@@ -896,6 +906,9 @@ void Ui::place_windows() {
   }
   if (floating("disk") && s.disk->visible()) {
     items.push_back({"disk", s.disk->window(), 1.0f});
+  }
+  if (floating("cartridge") && s.cartridge->visible()) {
+    items.push_back({"cartridge", s.cartridge->window(), 1.0f});
   }
   auto* osk = s.hud->GetElementById("osk-window");
   if (floating("keyboard") && osk != nullptr) {

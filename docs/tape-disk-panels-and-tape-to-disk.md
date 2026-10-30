@@ -172,6 +172,13 @@ the loader again) and says which option it can offer.
    protection, boot sector, catalogue, a grid of tracks coloured by state with the head marked, a
    track's sectors on a click. Devices > Disk panel (docked beside the tape panel or
    floating), Shift+F5.
+   - **The cartridge panel (backlog 15), 2026-10-20:** the same way, for a core with a cartridge port:
+     `emu::CartridgeInfo` (the cartridge's name, type, ROM and RAM; how it is set now as labelled values
+     and lit lines) and `frontend/cartridge_panel`, `ui/cartridge.rml`. The C64 shows its bank, map
+     (8K, 16K, Ultimax, off) and EXROM and GAME, with a freezer's NMI, RAM and Freeze button (the
+     controller's "Freeze", so a movie records it); the CPC Plus and GX4000 their lower ROM's bank and
+     page and the upper ROM. Devices > Cartridge panel (docked beside the tape and disk panels, or
+     floating); "Show the cartridge panel" in the core menu.
 4. Tape to disk: the +3DOS writer and the file-copy route (with the boot test), then the snapshot
    route, then multi-load.
    - **4a done 2026-10-13:** `devices/storage/floppy/filesystems/plus3dos` (a standard +3 disk with

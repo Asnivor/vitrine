@@ -249,13 +249,12 @@ void press_control(host::Session& s, const char* name) {
 
 std::size_t tape_slot(host::Session& s) {
   const auto slots = s.core().service<emu::MediaBay>()->slots();
-  for (std::size_t i = 0; i < slots.size(); ++i) {
-    if (slots[i].id == "tape") {
-      return i;
-    }
+  std::size_t i = 0;
+  while (i < slots.size() && slots[i].id != "tape") {
+    ++i;
   }
-  FAIL("no tape slot");
-  return 0;
+  REQUIRE(i < slots.size());
+  return i;
 }
 
 } // namespace

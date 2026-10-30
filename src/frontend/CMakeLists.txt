@@ -30,6 +30,8 @@ add_executable(vitrine
   main.cpp
   media_screen.cpp
   picture_viewer.cpp
+  cartridge_panel.cpp
+  cartridge_panel.h
   disk_panel.cpp
   disk_panel.h
   app_jukebox.cpp

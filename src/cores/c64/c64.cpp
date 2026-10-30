@@ -270,6 +270,7 @@ class C64Core final : public Core,
                       private DriveLight,
                       private DriveActivity,
                       private DiskInfo,
+                      private CartridgeInfo,
                       private Debuggable,
                       private Disassembler,
                       private Tracer,
@@ -595,10 +596,52 @@ protected:
       case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
       case ServiceId::DriveActivity: return has_drive() ? static_cast<DriveActivity*>(this) : nullptr;
       case ServiceId::DiskInfo: return has_drive() ? static_cast<DiskInfo*>(this) : nullptr;
+      case ServiceId::CartridgeInfo: return static_cast<CartridgeInfo*>(this);
       default: return nullptr;
     }
   }
   [[nodiscard]] std::span<MemoryDomain* const> domains() override { return domains_; }
+
+  // ---- CartridgeInfo (the cartridge panel) ----
+
+  [[nodiscard]] std::optional<CartridgeInfo::Report> cartridge_report() const override {
+    const auto& cart = machine_->cartridge();
+    if (!cart) {
+      return std::nullopt;
+    }
+    CartridgeInfo::Report r;
+    r.name = cart->name().empty() ? std::string("Cartridge") : cart->name();
+    r.type = cart->type_name();
+    const auto kb = cart->rom_bytes() / 1024;
+    const int banks = cart->banks();
+    r.rom = std::to_string(kb) + "K" +
+            (banks > 1 ? ": " + std::to_string(banks) + " banks of " + std::to_string(kb / static_cast<std::size_t>(banks)) + "K"
+                       : std::string());
+    if (const auto ram = cart->ram_bytes(); ram > 0) {
+      r.ram = ram >= 1024 ? std::to_string(ram / 1024) + "K" : std::to_string(ram) + " bytes";
+    }
+    r.freezer = cart->freezer();
+    return r;
+  }
+  [[nodiscard]] CartridgeInfo::Live cartridge_live() const override {
+    CartridgeInfo::Live l;
+    const auto& cart = machine_->cartridge();
+    if (!cart) {
+      return l;
+    }
+    const bool exrom = cart->exrom(), game = cart->game();
+    l.values.push_back({"Bank", std::to_string(cart->bank())});
+    l.values.push_back({"Map", exrom ? (game ? "16K" : "8K") : (game ? "Ultimax" : "Off")});
+    l.lines.push_back({"EXROM", "EXROM pulled low", exrom});
+    l.lines.push_back({"GAME", "GAME pulled low", game});
+    if (cart->freezer()) {
+      l.lines.push_back({"NMI", "NMI pulled low (frozen)", cart->nmi()});
+    }
+    if (cart->ram_bytes() > 0) {
+      l.lines.push_back({"RAM", "Its RAM mapped in", cart->ram_in()});
+    }
+    return l;
+  }
 
   // ---- Debuggable, Disassembler, Tracer and ExecHooks (the 6510) ----
 
@@ -1059,6 +1102,9 @@ private:
     return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
   }
   [[nodiscard]] bool tape_recording() const override { return machine_->deck.recording(); }
+  [[nodiscard]] std::optional<BlankTape> blank_tape() const override {
+    return BlankTape{devices::write_c64_tap({}, machine_->cpu_hz()), "tap"};  // (as a recording is written back)
+  }
 
   // The tape as the KERNAL's files: a header names a program, and the program's data follows it; anything
   // else is turbo data (a fast loader's own format) or a pause.

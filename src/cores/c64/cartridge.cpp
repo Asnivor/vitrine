@@ -110,6 +110,22 @@ std::string Cartridge::type_name() const {
   return "?";
 }
 
+int Cartridge::banks() const {
+  int n = 0;
+  for (const auto& c : chips_) {
+    n = std::max(n, c.bank + 1);
+  }
+  return n;
+}
+
+std::size_t Cartridge::rom_bytes() const {
+  std::size_t n = 0;
+  for (const auto& c : chips_) {
+    n += c.data.size();
+  }
+  return n;
+}
+
 void Cartridge::select(int bank) {
   bank_ = bank;
   roml_ = nullptr;

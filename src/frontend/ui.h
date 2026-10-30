@@ -7,6 +7,7 @@
 #include "frontend/cassette.h"
 #include "frontend/media_screen.h"
 #include "frontend/picture_viewer.h"
+#include "frontend/cartridge_panel.h"
 #include "frontend/disk_panel.h"
 #include "frontend/music_browser.h"
 #include "frontend/now_playing.h"
@@ -67,6 +68,7 @@ public:
     MediaScreen::Callbacks media;
     TapePanel::Callbacks tape;
     DiskPanel::Callbacks disk;
+    CartridgePanel::Callbacks cartridge;
     TapeDiskTool::Callbacks tape_disk;
     MusicBrowser::Callbacks music;
     NowPlaying::Callbacks now_playing;
@@ -118,6 +120,7 @@ public:
   [[nodiscard]] PictureViewer& viewer();
   [[nodiscard]] TapePanel& tape_panel();
   [[nodiscard]] DiskPanel& disk_panel();
+  [[nodiscard]] CartridgePanel& cartridge_panel();
   [[nodiscard]] TapeDiskTool& tape_disk_tool();
   [[nodiscard]] MusicBrowser& music_browser();
   [[nodiscard]] NowPlaying& now_playing();
