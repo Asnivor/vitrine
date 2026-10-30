@@ -122,3 +122,46 @@ TEST_CASE("Binding reports the most specific chord that matched", "[host][input]
   CHECK(b.matched(held({"F6"}))->size() == 1);
   CHECK(b.matched(held({"Shift", "F6"}))->size() == 2);
 }
+
+// The joystick ports swapped: what the bindings give port 1 goes to port 2 and back; a script's override still names
+// the port the machine sees; with no "P1"/"P2" pairs there is nothing to swap.
+TEST_CASE("InputChain swaps the joystick ports", "[host][input]") {
+  emu::ControllerDefinition def("test");
+  const auto p1_up = def.add_button("P1 Up");
+  const auto p1_fire = def.add_button("P1 Button");
+  const auto p2_up = def.add_button("P2 Up");
+  const auto p2_fire = def.add_button("P2 Button");
+  const auto key = def.add_button("Key A");
+  host::InputChain chain(def);
+  chain.set_bindings({{"P2 Up", "Up"}, {"P2 Button", "Space"}, {"P1 Up", "W"}, {"Key A", "A"}});
+  REQUIRE(chain.can_swap_ports());
+
+  auto f = chain.latch(held({"Up", "Space", "A"}));
+  CHECK(f.pressed(p2_up));
+  CHECK(f.pressed(p2_fire));
+  CHECK_FALSE(f.pressed(p1_up));
+
+  chain.set_ports_swapped(true);
+  CHECK(chain.ports_swapped());
+  f = chain.latch(held({"Up", "Space", "A"}));
+  CHECK(f.pressed(p1_up));
+  CHECK(f.pressed(p1_fire));
+  CHECK_FALSE(f.pressed(p2_up));
+  CHECK_FALSE(f.pressed(p2_fire));
+  CHECK(f.pressed(key));  // not a port's
+  f = chain.latch(held({"W"}));
+  CHECK(f.pressed(p2_up));  // and back
+  CHECK_FALSE(f.pressed(p1_up));
+
+  chain.override_button(p2_fire, true);  // a script names the port as the machine sees it
+  f = chain.latch(held({}));
+  CHECK(f.pressed(p2_fire));
+  CHECK_FALSE(f.pressed(p1_fire));
+
+  emu::ControllerDefinition single("one");
+  single.add_button("P1 Up");
+  host::InputChain one(single);
+  CHECK_FALSE(one.can_swap_ports());
+  one.set_ports_swapped(true);
+  CHECK_FALSE(one.ports_swapped());
+}

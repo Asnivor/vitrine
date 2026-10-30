@@ -149,6 +149,12 @@ private:
   void toggle_disk_panel();
   // The cartridge panel (backlog 15), for a core with a cartridge port.
   void update_cart_panel();
+  // The joystick ports swapped (InputChain::set_ports_swapped), remembered per game: by the SHA-1s of the media in,
+  // under the core's "port_swap" in the config. Applied when the media change (or the session starts).
+  void update_port_swap();
+  void toggle_port_swap();
+  [[nodiscard]] std::vector<std::string> media_sha1s() const;
+  std::string port_swap_media_key_;
   void toggle_cart_panel();
   void insert_blank_tape_if_empty();
   void close_window(const std::string& id);

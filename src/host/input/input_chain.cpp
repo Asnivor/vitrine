@@ -10,7 +10,18 @@ InputChain::InputChain(const emu::ControllerDefinition& def)
       button_bindings_(def.buttons().size()),
       button_overrides_(def.buttons().size()),
       axis_overrides_(def.axes().size()),
-      frame_(def) {}
+      frame_(def) {
+  // the ports' matching controls: "P1 Up" with "P2 Up", and so on
+  const auto buttons = def.buttons();
+  for (std::size_t i = 0; i < buttons.size(); ++i) {
+    const auto& n = buttons[i].name;
+    if (n.starts_with("P1 ")) {
+      if (const auto other = def.find_button("P2 " + n.substr(3))) {
+        port_pairs_.emplace_back(i, *other);
+      }
+    }
+  }
+}
 
 void InputChain::set_bindings(const std::map<std::string, std::string>& bindings) {
   for (auto& b : button_bindings_) {
@@ -75,6 +86,13 @@ const emu::InputFrame& InputChain::latch(const HostInput& host) {
   for (std::size_t i = 0; i < button_bindings_.size(); ++i) {
     if (button_bindings_[i].active(host)) {
       frame_.set_pressed(i, true);
+    }
+  }
+  if (ports_swapped_) {
+    for (const auto& [one, two] : port_pairs_) {
+      const bool a = frame_.pressed(one), b = frame_.pressed(two);
+      frame_.set_pressed(one, b);
+      frame_.set_pressed(two, a);
     }
   }
   apply_overrides();

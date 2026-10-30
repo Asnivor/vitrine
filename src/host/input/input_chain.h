@@ -45,6 +45,13 @@ public:
 
   [[nodiscard]] const emu::InputFrame& current() const { return frame_; }
 
+  // The joystick ports swapped (as moving the plug): each "P1 ..." control the physical input drives becomes the
+  // matching "P2 ..." one and back, for a machine whose games disagree on the port they read (the C64's). Only the
+  // bindings stage: a script's or the remote's overrides, and a movie, name the ports as the machine sees them.
+  [[nodiscard]] bool can_swap_ports() const { return !port_pairs_.empty(); }
+  void set_ports_swapped(bool on) { ports_swapped_ = on && can_swap_ports(); }
+  [[nodiscard]] bool ports_swapped() const { return ports_swapped_; }
+
 private:
   void apply_overrides();
 
@@ -53,6 +60,8 @@ private:
   std::vector<std::optional<bool>> button_overrides_;
   std::vector<std::optional<std::int32_t>> axis_overrides_;
   emu::InputFrame frame_;
+  std::vector<std::pair<std::size_t, std::size_t>> port_pairs_;  // ("P1 x", "P2 x") buttons
+  bool ports_swapped_ = false;
 };
 
 } // namespace vitrine::host

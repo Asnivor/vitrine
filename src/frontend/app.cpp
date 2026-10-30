@@ -885,6 +885,7 @@ int App::run() {
     update_tape_panel();
     update_disk_panel();
     update_cart_panel();
+    update_port_swap();
     update_tape_disk_capture();
     update_music_scan();
     update_now_playing();
@@ -1054,6 +1055,9 @@ void App::handle_hotkeys() {
   }
   if (hotkeys_.pressed(Hotkey::ToggleTapePanel)) {
     toggle_tape_panel();
+  }
+  if (hotkeys_.pressed(Hotkey::SwapPorts)) {
+    toggle_port_swap();
   }
   if (hotkeys_.pressed(Hotkey::DebugTools)) {
     debug_->set_visible(!debug_->visible());
@@ -1433,6 +1437,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
     session_->enable_rewind(rewind);
   }
   input_chain_ = host::InputChain(session_->controller());
+  port_swap_media_key_ = "-";  // (the swap looked up again for this session's media)
   auto bindings = factory->default_bindings();
   for (auto& [control, binding] : config_.get_string_map(core_path(core_id, "bindings"))) {
     bindings[control] = binding;
@@ -2003,6 +2008,13 @@ void App::update_core_menu() {
       }
       items.push_back({"freeze", "Press the cartridge's Freeze button"});
     }
+    // the joystick ports swapped, for a machine whose games disagree on the port (the C64's)
+    if (input_chain_.can_swap_ports() && id == "c64") {
+      if (!items.empty()) {
+        items.push_back({"", ""});
+      }
+      items.push_back({"swap_ports", input_chain_.ports_swapped() ? "Joystick ports: swapped" : "Swap the joystick ports"});
+    }
     // the machine's panels, shown or hidden
     const auto* disk_info = core.service<emu::DiskInfo>();
     std::vector<Ui::CoreMenuItem> panels;
@@ -2068,6 +2080,8 @@ void App::core_menu(const std::string& id) {
     save_config();
   } else if (id == "tape_disk") {
     open_tape_disk_tool();
+  } else if (id == "swap_ports") {
+    toggle_port_swap();
   } else if (id == "find_music_file") {
     choose_music_scan_file();
   } else if (id == "show_music") {
@@ -4184,6 +4198,70 @@ void App::keep_save_ram() {
   } catch (const std::exception& e) {
     SDL_Log("Vitrine: %s: %s", path.string().c_str(), e.what());
   }
+}
+
+// ---- the joystick ports swapped, per game ----
+
+std::vector<std::string> App::media_sha1s() const {
+  std::vector<std::string> out;
+  if (session_) {
+    for (const auto& m : session_->media()) {
+      if (!m.sha1.empty() && std::find(out.begin(), out.end(), m.sha1) == out.end()) {
+        out.push_back(m.sha1);
+      }
+    }
+  }
+  std::sort(out.begin(), out.end());
+  return out;
+}
+
+void App::update_port_swap() {
+  if (!session_ || !input_chain_.can_swap_ports()) {
+    return;
+  }
+  const auto sha1s = media_sha1s();
+  std::string key;
+  for (const auto& h : sha1s) {
+    key += h;
+  }
+  if (key == port_swap_media_key_) {
+    return;
+  }
+  port_swap_media_key_ = key;
+  // swapped if any medium in was played swapped
+  const auto saved = config_.get_string_map(core_path(session_->factory().info().id, "port_swap"));
+  const bool swapped = std::any_of(sha1s.begin(), sha1s.end(), [&](const std::string& h) { return saved.contains(h); });
+  if (swapped != input_chain_.ports_swapped()) {
+    input_chain_.set_ports_swapped(swapped);
+    if (swapped) {
+      notify("Joystick ports swapped for this game");
+    }
+    update_core_menu();
+  }
+}
+
+void App::toggle_port_swap() {
+  if (!session_ || !input_chain_.can_swap_ports()) {
+    return;
+  }
+  const bool on = !input_chain_.ports_swapped();
+  input_chain_.set_ports_swapped(on);
+  // remembered for every medium in (a game's other disks or tape sides with it)
+  const auto path = core_path(session_->factory().info().id, "port_swap");
+  auto saved = config_.get_string_map(path);
+  const auto sha1s = media_sha1s();
+  for (const auto& h : sha1s) {
+    if (on) {
+      saved[h] = "1";
+    } else {
+      saved.erase(h);
+    }
+  }
+  config_.set_string_map(path, saved);
+  save_config();
+  notify(std::string(on ? "Joystick ports swapped" : "Joystick ports as wired") +
+         (sha1s.empty() ? "" : " (remembered for this game)"));
+  update_core_menu();
 }
 
 } // namespace vitrine::frontend
