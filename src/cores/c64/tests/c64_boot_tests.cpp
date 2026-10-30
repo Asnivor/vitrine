@@ -172,4 +172,10 @@ TEST_CASE("C64GS: its own KERNAL (local only)", "[c64][local]") {
   CHECK(dis->disassemble(0xF72C).text.rfind("SEC", 0) == 0);
   auto c = boot("C64Pal", "Commodore");
   CHECK(c->core().service<emu::Disassembler>()->disassemble(0xF72C).text.rfind("SEC", 0) != 0);
+  // the console had no keyboard: its controls are the joysticks (and no on-screen keyboard), the C64's keep theirs
+  CHECK_FALSE(s->controller().find_button("Key Space").has_value());
+  CHECK(s->controller().find_button("P2 Button").has_value());
+  CHECK(s->core().service<emu::OnScreenKeyboard>() == nullptr);
+  CHECK(c->controller().find_button("Key Space").has_value());
+  CHECK(c->core().service<emu::OnScreenKeyboard>() != nullptr);
 }

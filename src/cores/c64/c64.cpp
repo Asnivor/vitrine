@@ -612,7 +612,8 @@ protected:
   [[nodiscard]] void* query_service(ServiceId id) override {
     switch (id) {
       case ServiceId::MemoryDomains: return static_cast<MemoryDomains*>(this);
-      case ServiceId::OnScreenKeyboard: return static_cast<OnScreenKeyboard*>(this);
+      case ServiceId::OnScreenKeyboard:  // (none on the keyboardless C64GS)
+        return key_buttons_.empty() ? nullptr : static_cast<OnScreenKeyboard*>(this);
       case ServiceId::MediaBay: return static_cast<MediaBay*>(this);
       case ServiceId::TapeDeck: return static_cast<TapeDeckStatus*>(this);
       case ServiceId::DriveLight: return static_cast<DriveLight*>(this);
@@ -1390,8 +1391,11 @@ private:
             controller_def_.add_button("P" + std::to_string(p) + " " + d, "Joystick " + std::to_string(p)));
       }
     }
-    for (const auto& k : c64::kKeys) {
-      key_buttons_.push_back(controller_def_.add_button(k.control, "Keyboard"));
+    // the keyboard (the C64GS console had none: its controls are the joysticks, and what it has of the rest)
+    if (machine_->config().model != c64::Model::C64Gs) {
+      for (const auto& k : c64::kKeys) {
+        key_buttons_.push_back(controller_def_.add_button(k.control, "Keyboard"));
+      }
     }
     btn_prev_disk_ = controller_def_.add_button("Previous Disk", "Disk");
     btn_next_disk_ = controller_def_.add_button("Next Disk", "Disk");
@@ -1474,7 +1478,7 @@ private:
     m.clear_keys();
     m.set_shift_lock(false);
     m.set_restore(false);
-    for (std::size_t i = 0; i < c64::kKeys.size(); ++i) {
+    for (std::size_t i = 0; i < key_buttons_.size(); ++i) {
       if (!input.pressed(key_buttons_[i])) {
         continue;
       }
