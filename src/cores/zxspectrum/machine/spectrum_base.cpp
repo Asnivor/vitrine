@@ -239,15 +239,17 @@ bool SpectrumBase::check_io(std::uint16_t busrq) {
   return true;
 }
 
+bool SpectrumBase::io_cycle_contended(int t) const { return ((io_contention_mask(last_port_addr) >> t) & 1) != 0; }
+
 // The I/O contention patterns: high byte &40-&7F (or a contended bank at &C000 on the 128) and
 // the low bit decide which T-states of the access are contended.
-bool SpectrumBase::io_cycle_contended(int t) const {
-  bool low_bit_set = (last_port_addr & 0x0001) != 0;
+int SpectrumBase::io_contention_mask(std::uint16_t port) const {
+  bool low_bit_set = (port & 0x0001) != 0;
   bool high_407f = false;
   switch (config_.type) {
   case MachineType::ZX16:
   case MachineType::ZX48:
-    high_407f = (last_port_addr & 0xC000) == 0x4000;
+    high_407f = (port & 0xC000) == 0x4000;
     // The ULA's clock-stopping gate has no A0 term (the 6C001 drawing); on Issue 3 and later boards
     // TR6 holds the ULA's /IORQ high when A0 is high. Without it, an odd port stalls as an even one.
     if (config_.no_spider_mod) {
@@ -256,17 +258,17 @@ bool SpectrumBase::io_cycle_contended(int t) const {
     break;
   case MachineType::ZX128:
   case MachineType::ZX128Plus2:
-    high_407f = (last_port_addr & 0xC000) == 0x4000 || ((last_port_addr & 0xC000) == 0xC000 && contended_bank_paged());
+    high_407f = (port & 0xC000) == 0x4000 || ((port & 0xC000) == 0xC000 && contended_bank_paged());
     break;
   default:
     // +2A/+3: the ULA contends only while MREQ is active, which it isn't during I/O. Pentagon, Scorpion: none.
-    return false;
+    return 0;
   }
   if (high_407f) {
-    return low_bit_set ? (t >= 1 && t <= 4)  // C:1, C:1, C:1, C:1
-                       : (t == 1 || t == 2); // C:1, C:3
+    return low_bit_set ? 0b11110  // C:1, C:1, C:1, C:1
+                       : 0b00110; // C:1, C:3
   }
-  return !low_bit_set && t == 2;  // N:1, C:3 (low bit set: N:4)
+  return low_bit_set ? 0 : 0b00100;  // N:1, C:3 (low bit set: N:4)
 }
 
 void SpectrumBase::poll_input(const emu::InputFrame& in, const Controls& c) {

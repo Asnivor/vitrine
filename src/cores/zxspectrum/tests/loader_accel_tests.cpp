@@ -163,9 +163,9 @@ TEST_CASE("Loader acceleration: a savestate in the middle of the load carries on
 
 // Ballbreaker II's own loader (loaded by its first blocks) tests the EAR bit with OR A : AND &40,
 // a shape none of Fuse's patterns has: accelerated all the same, it gets through its two big blocks
-// in fewer frames. (Only passes in uncontended time are skipped, so B's count is exact: on the 48K
-// every IN from &FE is contended in screen time, where the loop runs itself. That keeps it to about
-// 1.5 times as fast; skipping through contention made it 2.2 times, and Robocop's count wrong.)
+// in fewer frames. (On the 48K every IN from &FE is contended while the screen is drawn: with the
+// loop's code in uncontended memory only the IN's I/O cycle is held, by a known pattern, so the
+// passes are counted exactly there too, and it loads over twice as fast.)
 TEST_CASE("Loader acceleration: a loader Fuse doesn't list (Ballbreaker II, local)", "[zx][tape][accel][local]") {
   const auto path = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/tapes/ballbreaker2/Ballbreaker II.tzx";
   if (!std::filesystem::exists(path)) {

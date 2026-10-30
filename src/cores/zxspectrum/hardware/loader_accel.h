@@ -28,6 +28,9 @@ class SpectrumBase;
 // timings and raw-pulse blocks are all accelerated. A pass's length is measured from two INs in a
 // row, never across a loop's end: from an IN that saw an edge, the loader's way back into the loop
 // (Robocop's takes about 150 cycles, against a 59-cycle pass) is not a pass. A count that would run out before the edge (the loader timing out) is left to happen in time.
+// In screen time the ULA holds the CPU: with the loop's code in uncontended memory only the IN's
+// I/O cycle is held, by the port's pattern, so each pass's length is worked out and the passes are
+// stepped one by one; with the code in contended memory only uncontended stretches are skipped.
 class LoaderAccel {
 public:
   // On each read of the EAR port while the tape plays. `pc` is the CPU's PC as the IN reads (just
@@ -47,6 +50,7 @@ private:
   std::uint16_t pc_ = 0;           // the IN being accelerated (just past it)
   std::int64_t last_in_ = 0;       // the cycle of the last IN there
   int pass_ = 0;                   // cycles a pass takes (0: not measured yet)
+  int seen_ = 0;                   // the last uncontended span between two INs here (pass_ once two agree)
   bool last_level_ = false;        // the level the last IN there read
   bool after_exit_ = false;        // that IN saw an edge (so the loop ended there)
   int last_block_ = -1;            // where the tape was at the last IN there: an edge since, not

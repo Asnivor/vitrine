@@ -120,6 +120,8 @@ public:
   int frame_count = 0;
 
   [[nodiscard]] std::int64_t current_frame_cycle() const { return cpu_.TotalExecutedCycles - last_frame_start_cpu_tick_; }
+  // Which T-states of an I/O access to `port` the ULA contends: bit t for T-state t (1-4).
+  [[nodiscard]] int io_contention_mask(std::uint16_t port) const;
 
   virtual void hard_reset();
   virtual void soft_reset();

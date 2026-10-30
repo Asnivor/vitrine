@@ -161,11 +161,30 @@ std::int64_t first_contended(SpectrumBase& m, std::int64_t now, std::int64_t fro
   return INT64_MAX;
 }
 
+// The cycles from one IN's read to the next's, for a loop whose code is in uncontended memory: the
+// loop's own length, plus the ULA's delays on the next IN's I/O cycle (the T-states in `mask`, from
+// SpectrumBase::io_contention_mask). Its first T-state starts 3 cycles before the read would come,
+// uncontended. (Checked against the loops themselves, run in screen time: the ROM's, Ballbreaker
+// II's and Robocop's, every pass the same length.)
+int pass_length(SpectrumBase& m, std::int64_t read_frame_cycle, int pass, int mask) {
+  auto t = read_frame_cycle + pass - 3;
+  int delay = 0;
+  for (int s = 1; s <= 4; ++s) {
+    if (((mask >> s) & 1) != 0) {
+      const int d = m.ula().contention_value(static_cast<int>(t));
+      delay += d;
+      t += d;
+    }
+    ++t;
+  }
+  return pass + delay;
+}
+
 } // namespace
 
 void LoaderAccel::reset() {
   mode_ = kNone;
-  pass_ = 0;
+  pass_ = seen_ = 0;
   last_block_ = last_position_ = -1;
   pending_ = false;
   after_exit_ = false;
@@ -185,7 +204,7 @@ void LoaderAccel::on_ear_read(SpectrumBase& m, devices::TapeDeck& deck, std::int
       mode_ = detect_shape(m, pc);
     }
     pc_ = pc;
-    pass_ = 0;
+    pass_ = seen_ = 0;
     last_in_ = cycle;
     last_level_ = deck.ear_level();
     after_exit_ = false;
@@ -198,8 +217,14 @@ void LoaderAccel::on_ear_read(SpectrumBase& m, devices::TapeDeck& deck, std::int
   // Not from an IN that saw an edge: the loop ended there, and the time back to it is the loader's.
   const auto since = cycle - last_in_;
   last_in_ = cycle;
+  // Taken only when two in a row agree: a loader that leaves its loop without an edge (Robocop's, on a
+  // pulse too long) comes back 149 cycles later, which once taken as its 59-cycle pass gave a count
+  // far too small.
   if (!after_exit_ && since > 0 && since < 256 && first_contended(m, cycle, cycle - since, cycle) == INT64_MAX) {
-    pass_ = static_cast<int>(since);
+    if (since == seen_) {
+      pass_ = static_cast<int>(since);
+    }
+    seen_ = static_cast<int>(since);
   }
   after_exit_ = deck.ear_level() != last_level_;
   last_level_ = deck.ear_level();
@@ -216,29 +241,55 @@ void LoaderAccel::on_ear_read(SpectrumBase& m, devices::TapeDeck& deck, std::int
     return;
   }
   // the passes the loop would make before an IN saw the edge, and B after them
-  const auto passes = (remaining + pass_ - 1) / pass_;
   const int b = m.cpu().Regs[Cpu::B];
-  if (mode_ == kIncreasing ? b + passes > 255 : passes >= b) {
-    return;  // the count runs out first: the loader times out, in its own time
-  }
-  // Only passes in uncontended time are skipped: each then takes exactly pass_, so B and the edge
-  // come out as on the machine. Where the span meets contention (the screen's lines, for a ULA port
-  // or a loop in contended memory) the loop runs itself, and is looked at again at its next IN.
-  // (Without this, Plus D's System Tape failed with a +D fitted: its interrupt hook moved the loader
-  // into screen time, and a skipped count one pass out tipped a bit of its last, non-standard block.)
-  const auto span_end = cycle + passes * pass_ + 8;
-  if (scanned_from_ < 0 || cycle < scanned_from_ || cycle > first_contended_) {
-    scanned_from_ = cycle;
-    first_contended_ = first_contended(m, cycle, cycle, span_end);
-  } else if (first_contended_ == INT64_MAX && span_end > scanned_from_) {
-    first_contended_ = first_contended(m, cycle, cycle, span_end);  // (the clean stretch, extended)
-    scanned_from_ = cycle;
-  }
-  if (first_contended_ <= span_end) {
+  const int most = mode_ == kIncreasing ? 255 - b : b - 1;  // more, and the count runs out first
+  if (most <= 0) {
     return;
   }
+  std::int64_t passes = 0;
+  std::int64_t past = 0;  // how far past the edge the IN that sees it reads
+  // The loop's code in uncontended memory: only its IN's I/O cycle can be contended, by a known
+  // pattern, so each pass's length is known, in screen time too, and the passes are stepped one by
+  // one. The next IN's port: A as the loop's LD A,n sets it, or 0 as the loop's AND left it.
+  const bool code_uncontended = !m.page_contended[static_cast<std::uint16_t>(pc - 8) >> 14] &&
+                                !m.page_contended[static_cast<std::uint16_t>(pc + 12) >> 14];
+  if (code_uncontended) {
+    const int high = m.peek_memory(static_cast<std::uint16_t>(pc - 4)) == 0x3E ? m.peek_memory(static_cast<std::uint16_t>(pc - 3)) : 0;
+    const int mask = m.io_contention_mask(static_cast<std::uint16_t>(high << 8 | m.peek_memory(static_cast<std::uint16_t>(pc - 1))));
+    const auto frame_now = m.current_frame_cycle();
+    std::int64_t t = 0;
+    while (t < remaining) {
+      if (passes == most) {
+        return;  // the count runs out first: the loader times out, in its own time
+      }
+      t += mask == 0 ? pass_ : pass_length(m, frame_now + t, pass_, mask);
+      ++passes;
+    }
+    past = t - remaining;
+  } else {
+    // In contended memory every fetch can be held: only passes in uncontended time are skipped, each
+    // then exactly pass_; where the span meets contention the loop runs itself, and is looked at again
+    // at its next IN. (Plus D's System Tape, its loader moved into screen time by the +D's interrupt
+    // hook, failed with a count one pass out.)
+    passes = (remaining + pass_ - 1) / pass_;
+    if (passes > most) {
+      return;
+    }
+    const auto span_end = cycle + passes * pass_ + 8;
+    if (scanned_from_ < 0 || cycle < scanned_from_ || cycle > first_contended_) {
+      scanned_from_ = cycle;
+      first_contended_ = first_contended(m, cycle, cycle, span_end);
+    } else if (first_contended_ == INT64_MAX && span_end > scanned_from_) {
+      first_contended_ = first_contended(m, cycle, cycle, span_end);  // (the clean stretch, extended)
+      scanned_from_ = cycle;
+    }
+    if (first_contended_ <= span_end) {
+      return;
+    }
+    past = passes * pass_ - remaining;
+  }
   b_ = static_cast<std::uint8_t>(mode_ == kIncreasing ? b + passes : b - passes);
-  deck.skip_edge(cycle, passes * pass_ - remaining);
+  deck.skip_edge(cycle, past);
   last_block_ = deck.current_block();
   last_position_ = deck.position();
   last_level_ = deck.ear_level();
@@ -267,6 +318,11 @@ void LoaderAccel::sync_state(emu::StateArchive& ar) {
     ar.sync("accel_after_exit", after_exit_);
   } else if (ar.is_reading()) {
     last_level_ = after_exit_ = false;
+  }
+  if (ar.section_version() >= 5) {
+    ar.sync("accel_seen", seen_);
+  } else if (ar.is_reading()) {
+    seen_ = pass_;
   }
   if (ar.is_reading()) {
     scanned_from_ = -1;  // (derived: found again)
