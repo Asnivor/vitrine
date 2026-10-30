@@ -34,5 +34,7 @@ struct SidFile {
 [[nodiscard]] bool looks_like_sid(std::span<const std::uint8_t> image);
 // The tune; nullopt (with a reason in `error`) if it isn't a SID file it can play.
 [[nodiscard]] std::optional<SidFile> parse_sid(std::span<const std::uint8_t> image, std::string* error = nullptr);
+// A PSID version 2 file of the tune (the load address in the header; texts cut to 31 characters).
+[[nodiscard]] std::vector<std::uint8_t> write_psid(const SidFile& tune);
 
 } // namespace vitrine::cores::sid

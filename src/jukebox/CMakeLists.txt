@@ -12,6 +12,8 @@ add_library(vitrine_jukebox STATIC
   rip/ay_ripper.h
   rip/rip.cpp
   rip/rip.h
+  rip/sid_ripper.cpp
+  rip/sid_ripper.h
   rip/vgm_recorder.cpp
   rip/vgm_recorder.h
   song_lengths.cpp

@@ -542,6 +542,56 @@ it out. The Deep: 4 tunes, of which 2 and 4 are parts of tune 1; it saves as 2 t
 time, then starts the next song of the file. After the last song it stops at the first. The core's output is
 never faded.
 
+### 5.7 Ripping SID music from C64 media (2026-10-29)
+
+The user asked for the jukebox to find the SID music in C64 games, as it finds AY music in Spectrum ones.
+`jukebox/rip/sid_ripper.*` is Method B (§5.2) for the C64, and `vitrine-cli jukebox rip <disk|tape|prg|crt> out.sid
+--core c64` runs it (a C64 medium's extension picks it without `--core`).
+- **Loading:** the medium goes into a C64 with Commodore's ROMs, started as the core starts it (autostart). While
+  nothing sounds, after the first minute, a key is pressed every 10 seconds (Space, fire on port 2, Return, F1, 1),
+  for a crack's intro or a title waiting for fire.
+- **Watching:** the C64 core's hooks give each instruction (with S, and whether an interrupt was just taken), each
+  write to the I/O area, and each access that reaches RAM (`ExecHooks::set_ram_access_hook`, new). A shadow stack
+  follows the interrupt's handler into its JSRs (the only instruction that lowers S by exactly two). The SID writes
+  in an interrupt give the path; PLAY is the routine the handler calls on the way to them.
+- **Taking a tune:** after 3 seconds of the same player. The machine's 64K of RAM as that frame began, the SID's
+  registers as written, CIA1's timer A latch and the VIC-II's interrupt enable (a CIA tune or a raster one), the
+  6510's $01, and the SID's registers each frame for 10 seconds, to check against. A second start three frames in is
+  kept too: a game may call its music's INIT in the first frame, after the frame began, so the first start's player
+  has no song yet (Commando).
+- **The PSID:** its memory from the lowest page to the highest that the player used (with its calls; the RAM-access
+  hook says which), an INIT and a PLAY in a page it didn't use below $A000:
+  - INIT puts back the zero page and OS-area bytes the player used (not the stack, the interrupt vectors at
+    $0314-$0319 or the cassette buffer, where a player's driver lives), the SID's registers, and a CIA tune's timer;
+  - PLAY sets $01 as the game had it around the player (so tunes under the KERNAL or BASIC play), or, for the
+    handler itself as PLAY, pushes a return and the flags so its RTI comes back.
+- **Checked:** each candidate (the routines on the path, outermost first, then the game's own handler) is played in
+  the jukebox and its SID registers compared frame by frame with the game's. The playback may start a few frames
+  early or late and drift a frame (the jukebox's PLAY timer runs a cycle short of a frame); the best is kept.
+- **Several interrupts a frame:** a game may run more than one raster interrupt a frame, each with its own handler;
+  the SID writes are grouped by handler, and the one being followed (or that wrote most) is taken.
+- **Where INIT and PLAY go:** any page the player didn't use that is RAM both as the jukebox banks for it and once
+  PLAY has set the game's $01: $0800-$9FFF and $C000-$CFFF always, under BASIC or the KERNAL if the game had them
+  out; never the I/O area. The PSID's range grows to take it in.
+- **Saved** (the CLI) only if its PSID reproduces at least 90% of the game's frames.
+- **Results on the local TOSEC disks (2026-10-29):**
+
+  | Game | Player | Reproduced | PSID |
+  |---|---|---|---|
+  | Commando (Rob Hubbard; HVSC's PLAY is $5012 too) | $5012 | 100% | 7.8K |
+  | Winter Games (the main tune) | $B056 | 100% | 2.9K |
+  | Pitstop | $A2F2 | 100% | |
+  | Mercenary (two stretches of one tune) | $8DC3, and the handler $BA1E | 91-93% | |
+  | Winter Games (a short jingle first) | $A925 | 4% | not saved |
+  | Super Cycle | $868F, $85EE | 1% | not saved |
+  | Bruce Lee | $E006, $1103 | 3% | not saved |
+
+  Super Cycle's and Bruce Lee's players stall after their first notes, in either form: their tempo seems to come from
+  the main program, which this method can't take. Wizball's and Uridium's cracked disks stop at their crackers'
+  intros, which the keys tried don't get past; Cauldron, Impossible Mission and Elite made no music in the time.
+- **Not yet:** music played from the main program or an NMI; the GUI's "Find the music in this game" for the C64
+  (the CLI only); several tunes from one game (each player's start is taken once).
+
 ## 6. Licensing
 
 - **aylet** (GPL-2.0-or-later): the `.ay` loading rules and stub. Re-implemented after reading. If any

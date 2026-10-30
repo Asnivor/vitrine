@@ -90,4 +90,33 @@ std::optional<SidFile> parse_sid(std::span<const std::uint8_t> image, std::strin
   return f;
 }
 
+std::vector<std::uint8_t> write_psid(const SidFile& tune) {
+  std::vector<std::uint8_t> d(0x7C, 0);
+  const auto put16 = [&](std::size_t at, unsigned v) {
+    d[at] = static_cast<std::uint8_t>(v >> 8);
+    d[at + 1] = static_cast<std::uint8_t>(v);
+  };
+  const auto put_text = [&](std::size_t at, const std::string& s) {
+    std::copy_n(s.begin(), std::min<std::size_t>(s.size(), 31), d.begin() + static_cast<std::ptrdiff_t>(at));
+  };
+  std::memcpy(d.data(), "PSID", 4);
+  put16(4, 2);
+  put16(6, 0x7C);
+  put16(8, tune.load);
+  put16(0x0A, tune.init);
+  put16(0x0C, tune.play);
+  put16(0x0E, static_cast<unsigned>(tune.songs));
+  put16(0x10, static_cast<unsigned>(tune.start_song));
+  put16(0x12, tune.speed >> 16);
+  put16(0x14, tune.speed & 0xFFFF);
+  put_text(0x16, tune.name);
+  put_text(0x36, tune.author);
+  put_text(0x56, tune.released);
+  put16(0x76, static_cast<unsigned>((tune.clock & 3) << 2 | (tune.model & 3) << 4));
+  d[0x78] = tune.free_page;
+  d[0x79] = tune.free_pages;
+  d.insert(d.end(), tune.data.begin(), tune.data.end());
+  return d;
+}
+
 } // namespace vitrine::cores::sid

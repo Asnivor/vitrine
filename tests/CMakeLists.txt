@@ -30,6 +30,7 @@ add_executable(vitrine_tests
   unit/host/core_settings_tests.cpp
   unit/jukebox/player_tests.cpp
   unit/jukebox/ripper_tests.cpp
+  unit/jukebox/sid_ripper_tests.cpp
   unit/jukebox/song_lengths_tests.cpp
   unit/jukebox/vgm_recorder_tests.cpp
   unit/host/firmware_tests.cpp

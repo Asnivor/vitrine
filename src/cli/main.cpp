@@ -27,6 +27,7 @@
 #include "cores/jukebox/ay_file.h"
 #include "jukebox/player.h"
 #include "jukebox/rip/rip.h"
+#include "jukebox/rip/sid_ripper.h"
 #include "jukebox/rip/vgm_recorder.h"
 #include "cores/jukebox/vgm.h"
 #include "common/compress.h"
@@ -1192,6 +1193,58 @@ int cmd_jukebox(const Args& args) {
       throw UsageError{"jukebox rip needs a tape, disk or snapshot"};
     }
     const auto media = files.front();
+    // a C64's disk, tape, program or cartridge: its SID music ripped as PSIDs
+    {
+      auto ext = media.extension().string();
+      std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+      static const std::vector<std::string> kC64 = {".d64", ".g64", ".d71", ".g71", ".d81", ".nib", ".nbz",
+                                                    ".t64", ".prg", ".p00", ".crt"};
+      if (args.core == "c64" || std::find(kC64.begin(), kC64.end(), ext) != kC64.end()) {
+        jukebox::SidRipOptions so;
+        so.session = session_options(*cores::find_core("c64"), fw);
+        so.jukebox_session = session_options(*cores::find_core("jukebox"), fw);
+        so.max_frames = args.frames_given ? static_cast<std::uint32_t>(args.frames) : 50 * 60 * 3;
+        so.stop_after = static_cast<std::size_t>(args.tunes);
+        so.progress = options.progress;
+        for (const auto& a : args.sync) {
+          if (a.starts_with("model=")) {
+            so.model = a.substr(6);
+          }
+        }
+        so.counts = [](std::uint64_t irq, std::uint64_t other, std::uint64_t interrupts) {
+          std::fprintf(stderr, "SID writes: %llu from interrupts, %llu from the main program; %llu interrupts\n",
+                       static_cast<unsigned long long>(irq), static_cast<unsigned long long>(other),
+                       static_cast<unsigned long long>(interrupts));
+        };
+        const auto tunes = jukebox::rip_c64_media(media, so);
+        std::printf("%s on the C64: %zu tune(s)\n", media.filename().string().c_str(), tunes.size());
+        for (std::size_t i = 0; i < tunes.size(); ++i) {
+          const auto& t = tunes[i];
+          std::printf("  %zu. from frame %llu: PLAY $%04X (path", i + 1, static_cast<unsigned long long>(t.first_frame), t.play);
+          for (const auto p : t.path) {
+            std::printf(" $%04X", p);
+          }
+          std::printf("), %s, $01=$%02X, %.0f%% of %zu frames reproduced\n", t.raster ? "raster interrupt" : "CIA timer",
+                      t.port, t.match * 100, t.registers.size());
+          if (out_ay && !t.psid.empty() && t.match < 0.9) {
+            std::printf("     not saved: its PSID doesn't play it back\n");
+          } else if (out_ay && !t.psid.empty()) {
+            auto out = *out_ay;
+            out.replace_extension(".sid");
+            if (tunes.size() > 1) {
+              out.replace_filename(out.stem().string() + " " + std::to_string(i + 1) + ".sid");
+            }
+            std::ofstream o(out, std::ios::binary);
+            o.write(reinterpret_cast<const char*>(t.psid.data()), static_cast<std::streamsize>(t.psid.size()));
+            if (!o) {
+              throw std::runtime_error("could not write " + out.string());
+            }
+            std::printf("     wrote %s\n", out.string().c_str());
+          }
+        }
+        return tunes.empty() ? kExitCheckFailed : kExitOk;
+      }
+    }
     const bool bbc = jukebox::is_bbc_path(media);
     if ((bbc || jukebox::is_cpc_path(media)) && (!out_ay || !is_vgm_path(*out_ay))) {
       // a CPC's or a BBC's disc or tape: ripped on its own machine as a VGM log (an .ay holds Spectrum music)

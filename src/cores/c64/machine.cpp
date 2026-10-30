@@ -270,7 +270,12 @@ std::uint8_t Machine::bus_read(std::uint16_t a) {
         break;
       case Source::RomH: v = cart_->romh() != nullptr ? cart_->romh()[a & 0x1FFF] : vic_.phi1_data(); break;
       case Source::Open: v = vic_.phi1_data(); break;
-      default: v = ram_[a]; break;
+      default:
+        v = ram_[a];
+        if (ram_access_hook) {
+          ram_access_hook(a, false);
+        }
+        break;
     }
   }
   cpu_data_ = v;
@@ -303,6 +308,9 @@ void Machine::write(std::uint16_t a, std::uint8_t v) {
     return;  // Ultimax: no RAM there to write
   }
   ram_[a] = v;  // ROMs are written through to the RAM beneath
+  if (ram_access_hook) {
+    ram_access_hook(a, true);
+  }
 }
 
 // ---- I/O ----
@@ -373,6 +381,9 @@ std::uint8_t Machine::io_read(std::uint16_t a) {
 }
 
 void Machine::io_write(std::uint16_t a, std::uint8_t v) {
+  if (io_write_hook) {
+    io_write_hook(a, v);
+  }
   switch ((a >> 8) & 0x0F) {
     case 0x0: case 0x1: case 0x2: case 0x3:
       vic_.write(a & 0x3F, v);

@@ -647,7 +647,9 @@ protected:
 
   [[nodiscard]] std::vector<RegisterValue> registers() const override {
     const auto& c = machine_->cpu();
-    return {{"A", c.A, 8}, {"X", c.X, 8}, {"Y", c.Y, 8}, {"S", c.S, 8}, {"P", c.P, 8}, {"PC", c.PC, 16}};
+    // and the 6510's port as the CPU reads it ($00 its direction, $01 the memory configuration): read-only
+    return {{"A", c.A, 8},  {"X", c.X, 8},   {"Y", c.Y, 8}, {"S", c.S, 8}, {"P", c.P, 8}, {"PC", c.PC, 16},
+            {"$00", machine_->peek(0), 8}, {"$01", machine_->peek(1), 8}};
   }
   bool set_register(std::string_view name, std::uint64_t value) override {
     auto& c = machine_->cpu();
@@ -679,6 +681,23 @@ protected:
   bool set_step_hook(std::function<void(const Step&)> hook) override {
     step_hook_ = std::move(hook);
     hook_cpu();
+    return true;
+  }
+  bool set_ram_access_hook(std::function<void(std::uint64_t address, bool write)> hook) override {
+    if (hook) {
+      machine_->ram_access_hook = [h = std::move(hook)](std::uint16_t a, bool w) { h(a, w); };
+    } else {
+      machine_->ram_access_hook = nullptr;
+    }
+    return true;
+  }
+  // The C64's I/O is memory-mapped: a "port" write is a write to $D000-$DFFF (the SID's at $D400).
+  bool set_port_write_hook(std::function<void(std::uint64_t port, std::uint8_t value)> hook) override {
+    if (hook) {
+      machine_->io_write_hook = [h = std::move(hook)](std::uint16_t a, std::uint8_t v) { h(a, v); };
+    } else {
+      machine_->io_write_hook = nullptr;
+    }
     return true;
   }
   void hook_cpu() {

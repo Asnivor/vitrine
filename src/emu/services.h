@@ -170,6 +170,8 @@ public:
   virtual bool set_port_write_hook(std::function<void(std::uint64_t port, std::uint8_t value)> /*hook*/) {
     return false;
   }
+  // Each read or write of the CPU's RAM (not ROM or I/O), its address, as it happens: which memory a routine uses.
+  virtual bool set_ram_access_hook(std::function<void(std::uint64_t address, bool write)> /*hook*/) { return false; }
 };
 
 // ---- Drive activity (drive sounds) ------------------------------------------------------------

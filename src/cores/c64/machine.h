@@ -122,6 +122,11 @@ public:
   // is its handler's first instruction): for traces and breakpoints. Not part of the state; it must not change
   // the machine.
   std::function<void(std::uint16_t, bool)> step_hook;
+  // For tools (the jukebox's SID ripper): each write to the I/O area ($D000-$DFFF), its address and value, before it
+  // takes effect. Not state; it must not change the machine.
+  std::function<void(std::uint16_t, std::uint8_t)> io_write_hook;
+  // ... and each CPU or DMA read or write that reaches RAM (not ROM or I/O), its address and whether it wrote.
+  std::function<void(std::uint16_t, bool)> ram_access_hook;
   [[nodiscard]] std::uint32_t cpu_hz() const;
   [[nodiscard]] int mains_hz() const { return is_pal(config_.model) ? 50 : 60; }
 
