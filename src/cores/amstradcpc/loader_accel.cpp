@@ -205,6 +205,15 @@ void LoaderAccel::reset() {
   observed_ = 0;
   have_delta_ = false;
   pass_ = 0;
+  trusted_ = false;
+}
+
+std::array<std::uint8_t, 48> LoaderAccel::code_around(const Machine& m, std::uint16_t pc) const {
+  std::array<std::uint8_t, 48> code{};
+  for (int k = 0; k < 48; ++k) {
+    code[static_cast<std::size_t>(k)] = m.peek(static_cast<std::uint16_t>(pc - 32 + k));
+  }
+  return code;
 }
 
 void LoaderAccel::on_port_read(std::uint16_t pc, std::int64_t cycle, bool level) {
@@ -400,6 +409,18 @@ void LoaderAccel::at_fetch(Machine& m) {
   for (int i = 0; i < kTracked; ++i) {
     now[static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(cpu.Regs[kRegs[static_cast<std::size_t>(i)]]);
   }
+  // back in a trusted loop: skip from this first pass, by what was measured before
+  if (trusted_ && read_pc_ == trusted_pc_ && fetch_pc == trusted_fetch_pc_ && !cpu.IFF1() &&
+      code_around(m, trusted_pc_) == trusted_code_) {
+    pc_ = read_pc_;
+    fetch_pc_ = fetch_pc;
+    if (skip_to_edge(m, now, trusted_pass_, trusted_delta_, trusted_wz_step_)) {
+      last_read_cycle_ = read_cycle_;
+      last_level_ = read_level_;
+      last_writes_ = m.bus_writes;
+      return;
+    }
+  }
   const bool same_loop = observed_ > 0 && read_pc_ == pc_ && fetch_pc == fetch_pc_;
   if (!same_loop) {
     observed_ = 1;
@@ -463,14 +484,29 @@ void LoaderAccel::at_fetch(Machine& m) {
   if (!analysis_.empty()) {
     return;
   }
+  const auto wz_step = static_cast<std::uint16_t>((now[kW] << 8 | now[kZ]) - (prev[kW] << 8 | prev[kZ]));
+  if (!trusted_ || trusted_pc_ != pc_ || trusted_fetch_pc_ != fetch_pc) {
+    trusted_ = true;
+    trusted_pc_ = pc_;
+    trusted_fetch_pc_ = fetch_pc;
+    trusted_pass_ = pass_;
+    trusted_delta_ = delta;
+    trusted_wz_step_ = wz_step;
+    trusted_code_ = code_around(m, pc_);
+  }
+  skip_to_edge(m, now, pass, delta, wz_step);
+}
 
+bool LoaderAccel::skip_to_edge(Machine& m, const Snapshot& now, std::int64_t pass,
+                               const std::array<std::int16_t, kTracked>& delta, std::uint16_t wz_step) {
+  auto& cpu = m.cpu;
   // Where the edge is: the IN that sees it is the P-th from this one; the next is made that one by
   // skipping P - 1 passes of tape and registers.
   auto& deck = m.deck;
   const auto cycle = cpu.TotalExecutedCycles;
   const auto to_edge = deck.cycles_to_next_edge(cycle);
   if (to_edge <= 0 || deck.ear_level() != read_level_) {
-    return;  // no tape, or an edge has come since the IN: the loop sees it by itself
+    return false;  // no tape, or an edge has come since the IN: the loop sees it by itself
   }
   const auto from_read = (cycle - read_cycle_) + to_edge;
   const auto passes = (from_read + pass - 1) / pass;
@@ -486,7 +522,7 @@ void LoaderAccel::at_fetch(Machine& m) {
     }
   }
   if (skip <= 0) {
-    return;
+    return false;
   }
   for (int i = 0; i < kCounters; ++i) {
     const auto s = static_cast<std::size_t>(i);
@@ -494,7 +530,6 @@ void LoaderAccel::at_fetch(Machine& m) {
   }
   // MEMPTR (an IN's port + 1) steps as a 16-bit pair
   const auto wz_now = static_cast<std::uint16_t>(now[kW] << 8 | now[kZ]);
-  const auto wz_step = static_cast<std::uint16_t>(wz_now - (prev[kW] << 8 | prev[kZ]));
   const auto wz = static_cast<std::uint16_t>(wz_now + skip * wz_step);
   cpu.Regs[Cpu::W] = static_cast<std::uint8_t>(wz >> 8);
   cpu.Regs[Cpu::Z] = static_cast<std::uint8_t>(wz);
@@ -511,10 +546,11 @@ void LoaderAccel::at_fetch(Machine& m) {
   for (int i = 0; i < kTracked; ++i) {
     last_[static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(cpu.Regs[kRegs[static_cast<std::size_t>(i)]]);
   }
+  return true;
 }
 
 void LoaderAccel::sync_state(emu::StateArchive& ar) {
-  ar.section("CpcLoaderAccel", 1, [&] {
+  ar.section("CpcLoaderAccel", 2, [&] {
     ar.sync("SeenRead", seen_read_);
     ar.sync("ReadPC", read_pc_);
     ar.sync("ReadCycle", read_cycle_);
@@ -529,6 +565,17 @@ void LoaderAccel::sync_state(emu::StateArchive& ar) {
     ar.sync("Pass", pass_);
     ar.sync_array("Delta", std::span(delta_));
     ar.sync("HaveDelta", have_delta_);
+    if (ar.section_version() >= 2) {
+      ar.sync("Trusted", trusted_);
+      ar.sync("TrustedPC", trusted_pc_);
+      ar.sync("TrustedFetchPC", trusted_fetch_pc_);
+      ar.sync("TrustedWZStep", trusted_wz_step_);
+      ar.sync("TrustedPass", trusted_pass_);
+      ar.sync_array("TrustedDelta", std::span(trusted_delta_));
+      ar.sync_array("TrustedCode", std::span(trusted_code_));
+    } else if (ar.is_reading()) {
+      trusted_ = false;
+    }
   });
   if (ar.is_reading()) {
     analysis_valid_ = false;  // (derived: worked out again)

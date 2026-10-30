@@ -74,10 +74,20 @@ The accelerated and real-time loads differ by 2,097 bytes (Artura) and 297 (Stre
 
 The game's code and data are the same, so both are accepted. The check's threshold doesn't allow for loaders that draw while loading.
 
-## Known failure (found 2026-10-20)
+## Stardust: the test's target, and trusted loops (2026-10-30)
 
-The hidden `[.slow]` test "CPC tape: loader acceleration loads the same, sooner" fails: with acceleration on,
-Stardust (`tests/data/local/amstradcpc/tape/Stardust__RERELEASE_KIXX.cdt`) doesn't reach its last block
-within 60,000 frames (the deck never stops there). It fails the same way at `5f2ba3a` (checked in a separate
-worktree), so it predates the 2026-10-19/20 changes; ctest doesn't run `[.slow]` tests, so it went unseen. To
-look into: where the accelerated load stops, against the real-time one.
+The hidden `[.slow]` test "CPC tape: loader acceleration loads the same, sooner" failed from 2026-10-20: with
+acceleration on, Stardust (`tests/data/local/amstradcpc/tape/Stardust__RERELEASE_KIXX.cdt`) never reached its last
+block. Neither does a real-time load: the loader stops the tape in its 48K turbo block (block 6, at 413.9 s of
+tape, the same place either way) and leaves blocks 7 and 8 for later. The test now loads to there.
+
+The turbo loop (`&BD77`: INC B : RET Z, a test of another port, IN from port B, XOR C : AND &80 : JR Z; 100 cycles a pass)
+was accelerated, but only about 6 passes in each edge's wait were skipped: back in the loop after each edge, two
+steady passes were needed again (and the pass that spanned the way back was taken as the loop's length). A loop
+once accelerated is now trusted: back in it with its code unchanged (the 48 bytes round its IN) and interrupts
+still disabled, its passes are skipped from the first IN by the pass and register steps measured before
+(state section `CpcLoaderAccel` version 2). Stardust reaches the stop in 8,460 frames (12,514 before; 20,785 in
+real time); the rest is the loader's own work between edges. Memory below the loader's stack (&BFC0) is
+identical to the real-time load's; the stack and the screen differ, as the loader animates the loading screen
+as it goes (the same with the old accelerator).
+

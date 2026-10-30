@@ -35,6 +35,8 @@ class Machine;
 //   nothing compares a counter against a threshold (no CP, SUB, ADD of another amount);
 // - no skipped pass would end the loop by a counter's carry or zero (a loader that times out does so
 //   in its own time).
+// A loop once found so is trusted: back in it after an edge (its code unchanged, interrupts still
+// disabled), its passes are skipped from the first IN, by the pass and steps already measured.
 class LoaderAccel {
 public:
   // A read of PPI port B while the tape plays: `pc` just past the IN, `cycle` the read's.
@@ -64,6 +66,11 @@ private:
   using Snapshot = std::array<std::uint8_t, kTracked>;
 
   [[nodiscard]] std::string analyse_loop(const Machine& m, const std::array<std::int16_t, kTracked>& delta) const;
+  // Skips the passes before the edge, from the registers `now` by `delta` a pass (and MEMPTR by `wz_step`).
+  // False when none can be.
+  bool skip_to_edge(Machine& m, const Snapshot& now, std::int64_t pass, const std::array<std::int16_t, kTracked>& delta,
+                    std::uint16_t wz_step);
+  [[nodiscard]] std::array<std::uint8_t, 48> code_around(const Machine& m, std::uint16_t pc) const;
 
   bool seen_read_ = false;
   std::uint16_t read_pc_ = 0;
@@ -81,6 +88,13 @@ private:
   int pass_ = 0;
   std::array<std::int16_t, kTracked> delta_{};
   bool have_delta_ = false;
+
+  // the loop trusted (accelerated before): where, its pass, steps and code
+  bool trusted_ = false;
+  std::uint16_t trusted_pc_ = 0, trusted_fetch_pc_ = 0, trusted_wz_step_ = 0;
+  int trusted_pass_ = 0;
+  std::array<std::int16_t, kTracked> trusted_delta_{};
+  std::array<std::uint8_t, 48> trusted_code_{};
 
   // the analysis of the loop at analysed_pc_ (empty: accelerated; else why not)
   std::uint16_t analysed_pc_ = 0;

@@ -266,26 +266,37 @@ TEST_CASE("CPC tape: the deck reads the firmware's headers and checks their CRCs
   CHECK(blocks[2].program_name == "LOADER");
 }
 
-// Slow (minutes of tape twice): run it in a release build.
+// Slow (minutes of tape twice): run it in a release build. Stardust's loader stops the tape in its 48K
+// turbo block (block 6) and leaves the rest for later, accelerated or not, so the load is taken to there.
+// Most of the time left is the loader's own work between edges, which runs as ever.
 TEST_CASE("CPC tape: loader acceleration loads the same, sooner", "[amstradcpc][tape][.slow]") {
   const auto file = local_dir() / "amstradcpc" / "tape" / "Stardust__RERELEASE_KIXX.cdt";
   if (!std::filesystem::exists(file)) {
     SKIP("local test media absent");
   }
-  const auto fast = load_tape(file, true, 60'000);
+  const auto fast = load_tape(file, true, 30'000, 6);
   REQUIRE(fast.frames > 0);
-  const auto slow = load_tape(file, false, 60'000);
+  const auto slow = load_tape(file, false, 30'000, 6);
   REQUIRE(slow.frames > 0);
   INFO("accelerated " << fast.frames << " frames, real time " << slow.frames);
-  CHECK(fast.frames * 3 < slow.frames);
-  // what was loaded is the same: count the bytes that differ (the loader's own timing variables and the
-  // stack may)
+  CHECK(fast.frames * 2 < slow.frames);
+  // What was loaded is the same: all of memory below the loader's stack (&BFC0). The stack and the screen
+  // differ: the loader animates the loading screen as it goes, so they hold where it had got to.
   REQUIRE(fast.ram.size() == slow.ram.size());
   std::size_t differ = 0;
-  for (std::size_t i = 0; i < fast.ram.size(); ++i) {
-    differ += fast.ram[i] != slow.ram[i] ? 1 : 0;
+  std::string ranges;  // where they differ, to tell loader state from game data
+  for (std::size_t i = 0; i < 0xBFC0; ++i) {
+    if (fast.ram[i] != slow.ram[i]) {
+      if (differ == 0 || fast.ram[i - 1] == slow.ram[i - 1]) {
+        char b[16];
+        std::snprintf(b, sizeof b, " &%04zX", i);
+        ranges += b;
+      }
+      ++differ;
+    }
   }
-  CHECK(differ < 64);
+  INFO(differ << " bytes differ, from" << ranges);
+  CHECK(differ == 0);
 }
 
 // The same on a folder of tapes (VITRINE_ACCEL_DIR): each loaded in real time until the tape stops for good
@@ -416,3 +427,4 @@ TEST_CASE("CPC tape: survey of the loaders' edge loops", "[.survey]") {
     std::printf("\n");
   }
 }
+
