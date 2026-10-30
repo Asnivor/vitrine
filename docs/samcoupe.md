@@ -78,9 +78,13 @@ is committed.
     one).
   - **A light pen or gun (SPEN):** when one is added, the ROM's raster sync is skipped, as on the real
     machine.
-  - **Peripherals (S7):** clocks (SAMBUS, Dallas; fixed start time as a sync setting), the printer to a
-    file, the DACs (Blue Alpha, SAMVox, Paula), the Quazar SID, Atom/Atom Lite IDE (HDF), the VoiceBox, MIDI
-    out.
+  - **Peripherals (S7):** the Dallas clock, the printer to a file, the DACs (Blue Alpha, SAMVox, Paula), the
+    Quazar SID, Atom/Atom Lite IDE (HDF), the VoiceBox, MIDI out.
+  - **The SAMBUS clock (2026-10-30):** the sync setting "SAMBUS clock" (off by default): an MSM6242
+    (`devices/rtc/msm6242`, from Oki's datasheet) at port &EF, the register in the port's top four bits, as MasterDOS
+    reads it (the top bits of the byte read 0, as SimCoupe gives them). It starts at power on from 1990-01-01
+    00:00:00, a Monday, and runs on the machine's time, so a recording reads the same clock on every run. Tested with
+    a booted program showing the seconds' tens as the border's colour.
   - **The printer ports' DACs (2026-10-30):** the settings "Printer port 1" and "Printer port 2" (None, a mono
     DAC, or a stereo EDdac/SAMdac) and "DAC volume" (`devices/sound/dac`). SimCoupe's protocol: a mono DAC takes
     each byte written to the data port (&E8, &EA); a stereo one holds it, and sends it left when the control

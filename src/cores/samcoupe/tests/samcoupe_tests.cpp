@@ -17,6 +17,7 @@
 #include <iterator>
 #include <cstdio>
 #include <string>
+#include <array>
 #include <vector>
 
 using namespace vitrine;
@@ -312,6 +313,42 @@ TEST_CASE("SAM Coupe: a DAC on the printer port plays samples", "[samcoupe]") {
   INFO("mono: " << ml << ", " << mr);
   CHECK(ml > 1'000'000);  // (every byte: the right's &80s halve it, both sides alike)
   CHECK(mr == ml);
+}
+
+// The SAMBUS clock, read as MasterDOS reads it: IN from &EF with the register in the port's top four bits. It
+// starts at power on from 1990-01-01 00:00:00 and runs on the machine's time; a booted program shows the seconds'
+// tens digit as the border's colour: 1 (blue) at 18 seconds, 2 (red) after 20. Without the clock the port reads &FF.
+TEST_CASE("SAM Coupe: the SAMBUS clock counts the machine's seconds", "[samcoupe]") {
+  std::vector<std::uint8_t> sbt(0x100, 0);
+  const std::uint8_t code[] = {
+      0xF3,              // DI
+      0x01, 0xEF, 0x10,  // loop: LD BC,&10EF (register 1, the seconds' tens)
+      0xED, 0x78,        // IN A,(C)
+      0xE6, 0x07,        // AND 7
+      0xD3, 0xFE,        // OUT (&FE),A: the border
+      0x18, 0xF5,        // JR loop
+  };
+  std::copy(std::begin(code), std::end(code), sbt.begin());
+  const char sig[] = "BOOT";
+  std::copy(sig, sig + 4, sbt.begin() + 0xF7);
+  const auto border = [](host::Session& s) {
+    const auto corner = s.core().video().row(0)[0];
+    return std::array<int, 3>{static_cast<int>((corner >> 16) & 0xFF), static_cast<int>((corner >> 8) & 0xFF),
+                              static_cast<int>(corner & 0xFF)};
+  };
+  auto s = boot("Coupe512", {{"sambus_clock", "true"}});
+  run(*s, 300);
+  s->insert_media(0, sbt, "clock.sbt");
+  run(*s, 600);  // 18 s from power on
+  const auto blue = border(*s);
+  INFO("at 18 s: " << blue[0] << "," << blue[1] << "," << blue[2]);
+  CHECK(blue[2] > 100);
+  CHECK(blue[0] < 60);
+  run(*s, 200);  // 22 s
+  const auto red = border(*s);
+  INFO("at 22 s: " << red[0] << "," << red[1] << "," << red[2]);
+  CHECK(red[0] > 100);
+  CHECK(red[2] < 60);
 }
 
 // The disk panel: each drive's disk and its SAMDOS catalogue.

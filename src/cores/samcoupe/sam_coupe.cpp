@@ -11,6 +11,7 @@
 #include "cores/samcoupe/keyboard.h"
 #include "common/hash.h"
 #include "devices/cpu/z80/z80.h"
+#include "devices/rtc/msm6242/msm6242.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/dac/dac8.h"
 #include "devices/sound/saa1099/saa1099.h"
@@ -115,6 +116,10 @@ const SettingsSchema& sync_schema_instance() {
                "A disk in drive 1 at the start-up screen (put in then, or there at power-on or reset) boots by "
                "itself: the machine is given F9 twice, as you would press it.",
                true);
+    s.add_bool("sambus_clock", "SAMBUS clock",
+               "The SAMBUS expansion's clock (an MSM6242 at port &EF), which MasterDOS dates its files by. It "
+               "starts at 1990-01-01 00:00:00 and runs on the machine's time, the same on every run.",
+               false);
     s.add_bool("mouse", "MGT mouse",
                "The MGT mouse in its port: read through the keyboard's ninth row at &FFFE, as SAM's own pointer "
                "(the ROM's) and programs such as Flash! and the MasterDOS file manager use it.",
@@ -230,6 +235,8 @@ public:
       }
     }
     mouse_fitted_ = params.sync_settings.get_bool("mouse");
+    sambus_clock_ = params.sync_settings.get_bool("sambus_clock");
+    clock_.set_time(90, 1, 1, 0, 0, 0, 1);  // a Monday
     if (mouse_fitted_) {
       // movement since the last frame, in the mouse's own counts
       axis_mouse_x_ = controller_def_.add_axis("Mouse X", {-127, 127, 0}, "Mouse");
@@ -360,6 +367,9 @@ public:
       flash_ = !flash_;
     }
     saa_.end_frame(synth_);
+    if (sambus_clock_) {
+      clock_.advance(kFrameCycles);
+    }
     audio_ = synth_.end_frame(static_cast<std::uint32_t>(kFrameCycles));
     if (!flags.render_audio) {
       audio_ = {};
@@ -396,7 +406,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("samcoupe", 2, [&] {
+    ar.section("samcoupe", 3, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
@@ -475,6 +485,9 @@ public:
           dac_[1].sync_state(ar);
         });
       }
+      if (ar.section_version() >= 3) {
+        clock_.sync_state(ar, "sambus_clock");
+      }
       // what the machine wrote to every disk in the queues, not only the ones in the drives
       for (auto& q : disks_) {
         for (auto& e : q.entries()) {
@@ -541,6 +554,9 @@ public:
       return static_cast<std::uint8_t>((border_ & kBorderSoff) | (ear(t) ? 0x40 : 0) | keys);
     }
     case 0xFF: return attribute(t);
+    case 0xEF:
+      // the SAMBUS clock: the register in the port's top four bits
+      return sambus_clock_ ? clock_.read(port >> 12) : 0xFF;  // (the top bits read 0, as in SimCoupe)
     case 0x1F:
       if (joystick_[0] == Joystick::Kempston || joystick_[1] == Joystick::Kempston) {
         polled_ = true;
@@ -561,6 +577,11 @@ public:
     switch (lo) {
     case 0x80: lepr_ = v; page(); return;
     case 0x81: hepr_ = v; page(); return;
+    case 0xEF:
+      if (sambus_clock_) {
+        clock_.write(port >> 12, v);
+      }
+      return;
     case 0xE8:
     case 0xE9:
     case 0xEA:
@@ -1529,6 +1550,8 @@ private:
   bool chip_logging_ = false;
   std::vector<SoundChipLog::Write> chip_log_;
   devices::OneBitBeeper beeper_{"beeper"};
+  bool sambus_clock_ = false;
+  devices::Msm6242 clock_{kCpuHz};
   // the printer ports, and a DAC in either (a cosmetic setting: sound only)
   enum class Parallel { None, MonoDac, StereoDac };
   std::array<Parallel, 2> parallel_{Parallel::None, Parallel::None};

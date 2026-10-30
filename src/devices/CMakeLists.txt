@@ -31,6 +31,8 @@ add_library(vitrine_devices STATIC
   nvram/am29f040/am29f040.h
   nvram/pcd8572/pcd8572.cpp
   nvram/pcd8572/pcd8572.h
+  rtc/msm6242/msm6242.cpp
+  rtc/msm6242/msm6242.h
   rtc/mc146818/mc146818.cpp
   rtc/mc146818/mc146818.h
   sound/ay3891x/ay3891x.cpp
@@ -219,6 +221,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/acorn_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/am29f040/tests/am29f040_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dac/tests/dac8_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/rtc/msm6242/tests/msm6242_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/pcd8572/tests/pcd8572_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/tube/tests/tube_ula_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cia6526/tests/cia6526_tests.cpp
