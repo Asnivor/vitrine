@@ -149,8 +149,10 @@ carrier while idle), which pace the OS as the real ACIA does.
     read.
 
   The original's structure (TZX blocks, UEF chunks) isn't kept in it: the pulses are what was recorded.
-- **A blank tape** (not yet): Record with no tape in should put in a new, empty tape to record on. For now a tape
-  must be in, and the recording goes in at its head.
+- **A blank tape** (2026-10-29): Record with no tape in puts in a new, empty one first: the deck's
+  `TapeDeckStatus::blank_tape()` (an empty CSW on the Spectrum, CPC, SAM and BBC; an empty TAP on the C64), saved as
+  `userdata/tapes/Blank tape <date and time>.<ext>` and inserted (`App::insert_blank_tape_if_empty`). The Media
+  screen shows the deck while it is empty, with Record alone.
 - **Tests:** the deck's recording, places and states, and a CSW round trip (`devices/storage/tape/tests`); the
   Spectrum ROM's SA-BYTES recorded, written as a CSW and loaded back with LD-BYTES on a fresh machine (`zx_tests`).
   The BBC's `*SAVE` recorded and `*LOAD`ed back from the written CSW (`bbc_boot_tests`).
