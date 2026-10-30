@@ -409,22 +409,22 @@ TEST_CASE("DISCiPLE: a system disk made from the system tape boots with RUN, the
   // disk goes in drive 2 first. BORDER 2 marks the machine; CAPS SHIFT and 4 are held through the button's press.
   const auto slot_of = [&](const char* id) {
     const auto slots = s->core().service<emu::MediaBay>()->slots();
-    for (std::size_t i = 0; i < slots.size(); ++i) {
-      if (slots[i].id == id) {
-        return i;
-      }
+    std::size_t i = 0;
+    while (i < slots.size() && slots[i].id != id) {
+      ++i;
     }
-    FAIL("no media slot " << id);
-    return std::size_t{0};
+    REQUIRE(i < slots.size());
+    return i;
   };
   const auto written = [&](std::size_t slot) {
+    std::vector<std::uint8_t> image;
     for (auto& w : s->written_media()) {
       if (w.slot == slot) {
-        return w.image;
+        image = std::move(w.image);
       }
     }
-    FAIL("nothing written in slot " << slot);
-    return std::vector<std::uint8_t>{};
+    REQUIRE(!image.empty());
+    return image;
   };
   const auto d1 = slot_of("disk"), d2 = slot_of("disk2");
   s->insert_media(d2, written(d1), "copy.mgt");
