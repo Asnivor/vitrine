@@ -62,6 +62,10 @@ struct Config {
   int reu_kb = 0;
   // a GeoRAM (or a clone), its size in K (64 to 4096), or 0 for none
   int georam_kb = 0;
+  // more SIDs (a stereo SID cartridge or board; 2SID and 3SID tunes): each one's base address, on a 32-byte boundary
+  // in $D420-$D7E0 or $DE00-$DFE0 (0: none), and its chip; the first SID answers wherever none of them does
+  std::array<std::uint16_t, 2> extra_sid_base{};
+  std::array<devices::Sid::Chip, 2> extra_sid_chip{devices::Sid::Chip::Mos6581, devices::Sid::Chip::Mos6581};
 };
 
 class Machine;
@@ -178,6 +182,16 @@ public:
   // The SID's registers as last written ($D400-$D41C; the chip's are write-only), for a player's display.
   [[nodiscard]] const std::array<std::uint8_t, 32>& sid_registers() const { return sid_regs_; }
   // The SID's samples made in the last frame (mono, at the SID's sample rate).
+  // ... and an extra SID's (0 or 1, as Config's), the same number of samples; empty if it has none
+  [[nodiscard]] std::span<const std::int16_t> frame_audio_extra(int i) const {
+    if (!extra_sids_[static_cast<std::size_t>(i) & 1]) {
+      return {};
+    }
+    return {extra_audio_[static_cast<std::size_t>(i) & 1].data(), static_cast<std::size_t>(sid_samples_)};
+  }
+  [[nodiscard]] const std::array<std::uint8_t, 32>& extra_sid_registers(int i) const {
+    return extra_regs_[static_cast<std::size_t>(i) & 1];
+  }
   [[nodiscard]] std::span<const std::int16_t> frame_audio() const {
     return {sid_audio_.data(), static_cast<std::size_t>(sid_samples_)};
   }
@@ -211,6 +225,19 @@ private:
   devices::Vic2 vic_;
   devices::Cia6526 cia1_, cia2_;
   std::unique_ptr<devices::Sid> sid_;
+  std::array<std::unique_ptr<devices::Sid>, 2> extra_sids_;
+  std::array<std::vector<std::int16_t>, 2> extra_audio_;
+  std::array<std::array<std::uint8_t, 32>, 2> extra_regs_{};
+  // the extra SID whose 32 bytes `a` is in, or -1
+  [[nodiscard]] int extra_sid_at(std::uint16_t a) const {
+    for (int i = 0; i < 2; ++i) {
+      if (extra_sids_[static_cast<std::size_t>(i)] &&
+          (a & 0xFFE0) == config_.extra_sid_base[static_cast<std::size_t>(i)]) {
+        return i;
+      }
+    }
+    return -1;
+  }
   std::unique_ptr<devices::Cbm1541> drive_;
   std::uint64_t drive_acc_ = 0;  // 1 MHz against the machine's clock
   // CIA2's port A as the serial bus sees it: a write reaches the pins (and the drive) a cycle after it

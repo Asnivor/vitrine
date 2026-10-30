@@ -139,3 +139,52 @@ TEST_CASE("SID music: a state reloaded plays on the same", "[jukebox][sid][deter
   const std::vector<std::int16_t> again(s->core().audio().samples.begin(), s->core().audio().samples.end());
   CHECK(heard == again);
 }
+
+// A 2SID tune (PSID v3, its second SID at $D420): the header gives the address, and the jukebox's C64 has a SID
+// there, heard on the right while the first (silent here) is on the left. A v4 header's third SID is read too.
+TEST_CASE("SID music: a 2SID tune's second SID, heard on the right", "[jukebox][sid]") {
+  auto f = tune();
+  f[5] = 3;        // version 3
+  f[0x7A] = 0x42;  // the second SID at $D420
+  // INIT's tone on the second SID: $D4xx becomes $D4xx + $20
+  for (std::size_t i = 0x7C; i + 2 < f.size(); ++i) {
+    if (f[i] == 0x8D && f[i + 2] == 0xD4) {
+      f[i + 1] = static_cast<std::uint8_t>(f[i + 1] + 0x20);
+    }
+  }
+  const auto parsed = cores::sid::parse_sid(f);
+  REQUIRE(parsed.has_value());
+  CHECK(parsed->extra_sid[0] == 0xD420);
+  CHECK(parsed->extra_sid[1] == 0);
+  CHECK(parsed->sids() == 2);
+
+  auto s = player();
+  s->insert_media(0, f, "two.sid");
+  run(*s, 50);
+  int left = 0, right = 0;
+  int lmin = 0, lmax = 0, rmin = 0, rmax = 0;
+  for (int frame = 0; frame < 10; ++frame) {
+    run(*s, 1);
+    const auto a = s->core().audio().samples;
+    for (std::size_t i = 0; i + 1 < a.size(); i += 2) {
+      lmin = std::min<int>(lmin, a[i]);
+      lmax = std::max<int>(lmax, a[i]);
+      rmin = std::min<int>(rmin, a[i + 1]);
+      rmax = std::max<int>(rmax, a[i + 1]);
+    }
+  }
+  left = lmax - lmin;
+  right = rmax - rmin;
+  CHECK(right > 2000);         // the sawtooth, on the second SID
+  CHECK(left < right / 20);    // the first SID: silent
+
+  // v4: a third SID's address; one equal to the second's, or odd, or out of range, means none
+  f[5] = 4;
+  f[0x7B] = 0xE0;  // $DE00
+  const auto three = cores::sid::parse_sid(f);
+  REQUIRE(three.has_value());
+  CHECK(three->extra_sid[1] == 0xDE00);
+  CHECK(three->sids() == 3);
+  f[0x7B] = 0x43;
+  CHECK(cores::sid::parse_sid(f)->extra_sid[1] == 0);
+}

@@ -53,6 +53,13 @@ Machine::Machine(Config config)
   cpu_.set_stall_credit(true);  // VICE's: a DMA steal adds at most a cycle to an interrupt's delay
   config_.sid.clock_hz = cpu_hz();
   sid_ = std::make_unique<devices::Sid>(config_.sid);
+  for (std::size_t i = 0; i < 2; ++i) {
+    if (config_.extra_sid_base[i] != 0) {
+      auto c = config_.sid;
+      c.chip = config_.extra_sid_chip[i];
+      extra_sids_[i] = std::make_unique<devices::Sid>(c);
+    }
+  }
   if (!config_.drive1581_rom.empty()) {
     drive1581_ = std::make_unique<devices::Cbm1581>(devices::Cbm1581::Config{config_.drive1581_rom, 8});
   } else if (!config_.drive1571_rom.empty()) {
@@ -68,6 +75,11 @@ Machine::Machine(Config config)
   }
   // room for the longest frame's samples (a frame that rolls on: two of them), and some
   sid_audio_.assign(static_cast<std::size_t>(sid_->max_samples(2 * 65 * 312)) + 64, 0);
+  for (std::size_t i = 0; i < 2; ++i) {
+    if (extra_sids_[i]) {
+      extra_audio_[i].assign(sid_audio_.size(), 0);
+    }
+  }
   power_on();
 }
 
@@ -94,6 +106,12 @@ void Machine::power_on() {
   cia2_.reset();
   cpu_.power_on();
   sid_->reset();
+  for (auto& s : extra_sids_) {
+    if (s) {
+      s->reset();
+    }
+  }
+  extra_regs_ = {};
   if (drive1581_) {
     drive1581_->power_on();
   }
@@ -125,6 +143,11 @@ void Machine::reset() {
     cartridge_changed();
   }
   sid_->reset();  // the RESET line reaches the SID's RES pin
+  for (auto& s : extra_sids_) {
+    if (s) {
+      s->reset();
+    }
+  }
   if (drive1581_) {
     drive1581_->reset();
   }
@@ -323,6 +346,9 @@ std::uint8_t Machine::io_peek(std::uint16_t a) const {
     case 0x0: case 0x1: case 0x2: case 0x3:
       return vic_.peek(a & 0x3F);
     case 0x4: case 0x5: case 0x6: case 0x7:
+      if (const int x = extra_sid_at(a); x >= 0) {
+        return extra_sids_[static_cast<std::size_t>(x)]->peek(a & 0x1F);
+      }
       return sid_->peek(a & 0x1F);
     case 0x8: case 0x9: case 0xA: case 0xB:
       return static_cast<std::uint8_t>((color_ram_[a & 0x3FF] & 0x0F) | (vic_.phi1_data() & 0xF0));
@@ -331,11 +357,17 @@ std::uint8_t Machine::io_peek(std::uint16_t a) const {
     case 0xD:
       return cia2_.peek(a & 0x0F);
     case 0xE:
+      if (const int x = extra_sid_at(a); x >= 0) {
+        return extra_sids_[static_cast<std::size_t>(x)]->peek(a & 0x1F);
+      }
       if (georam_) {
         return georam_->read(a & 0xFF);
       }
       return cart_ ? cart_->peek_io1(a, vic_.phi1_data()) : vic_.phi1_data();
     case 0xF:
+      if (const int x = extra_sid_at(a); x >= 0) {
+        return extra_sids_[static_cast<std::size_t>(x)]->peek(a & 0x1F);
+      }
       if (reu_) {
         return reu_->peek(a & 0x1F);
       }
@@ -375,9 +407,16 @@ std::uint8_t Machine::io_read(std::uint16_t a) {
         sid_->set_paddles(x, y);
         input_read = true;
       }
+      if (const int x = extra_sid_at(a); x >= 0) {
+        return extra_sids_[static_cast<std::size_t>(x)]->read(a & 0x1F);
+      }
       return sid_->read(a & 0x1F);
     case 0xE:
     case 0xF:
+      if (const int x = extra_sid_at(a); x >= 0) {
+        clock_sid(cycles_ - 1);
+        return extra_sids_[static_cast<std::size_t>(x)]->read(a & 0x1F);
+      }
       if (reu_ && (a & 0x0100) != 0) {
         return reu_->read(a & 0x1F);  // the REC at $DF00, repeated every 32 bytes
       }
@@ -428,11 +467,22 @@ void Machine::io_write(std::uint16_t a, std::uint8_t v) {
         return;
       }
       clock_sid(cycles_ - 1);
+      if (const int x = extra_sid_at(a); x >= 0) {
+        extra_sids_[static_cast<std::size_t>(x)]->write(a & 0x1F, v);
+        extra_regs_[static_cast<std::size_t>(x)][a & 0x1F] = v;
+        return;
+      }
       sid_->write(a & 0x1F, v);
       sid_regs_[a & 0x1F] = v;
       return;
     case 0xE:
     case 0xF:
+      if (const int x = extra_sid_at(a); x >= 0) {
+        clock_sid(cycles_ - 1);
+        extra_sids_[static_cast<std::size_t>(x)]->write(a & 0x1F, v);
+        extra_regs_[static_cast<std::size_t>(x)][a & 0x1F] = v;
+        return;
+      }
       if (georam_) {
         if ((a & 0x0100) == 0) {
           georam_->write(a & 0xFF, v);
@@ -636,8 +686,24 @@ void Machine::clock_sid(std::uint64_t to) {
   sid_cycles_ = to;
   const int room = static_cast<int>(sid_audio_.size()) - sid_samples_;
   if (sid_->max_samples(n) <= room) {
+    // the extra SIDs, clocked alike, make as many samples
+    for (std::size_t i = 0; i < 2; ++i) {
+      if (extra_sids_[i]) {
+        (void)extra_sids_[i]->clock(n, extra_audio_[i].data() + sid_samples_);
+      }
+    }
     sid_samples_ += sid_->clock(n, sid_audio_.data() + sid_samples_);
   } else {
+    for (std::size_t i = 0; i < 2; ++i) {
+      if (extra_sids_[i]) {
+        std::array<std::int16_t, 64> drop{};
+        for (unsigned left = n; left > 0;) {
+          const unsigned step = std::min(left, 1000u);
+          (void)extra_sids_[i]->clock(step, drop.data());
+          left -= step;
+        }
+      }
+    }
     // (a frame longer than any the VIC makes: keep the SID in step, drop what doesn't fit)
     std::array<std::int16_t, 64> spill{};
     for (unsigned left = n; left > 0;) {
@@ -796,6 +862,14 @@ void Machine::sync_state(emu::StateArchive& ar) {
       drive_->sync_state(ar);
     }
     sid_->sync_state(ar);
+    for (std::size_t i = 0; i < 2; ++i) {
+      if (extra_sids_[i]) {
+        ar.section(i == 0 ? "sid2" : "sid3", 1, [&] {
+          extra_sids_[i]->sync_state(ar);
+          ar.sync_array("regs", std::span(extra_regs_[i]));
+        });
+      }
+    }
     if (ar.is_reading()) {
       update_banking();
     }

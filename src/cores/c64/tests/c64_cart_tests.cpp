@@ -26,7 +26,7 @@ namespace {
 
 using namespace vitrine;
 
-std::unique_ptr<host::Session> boot(const std::string& port1 = "Joystick") {
+std::unique_ptr<host::Session> boot(const std::string& port1 = "Joystick", const std::string& sid2 = "None") {
   const auto* f = cores::find_core("c64");
   REQUIRE(f != nullptr);
   static host::FirmwareManager fw(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests" / "data" / "local" / "firmware" / "c64",
@@ -38,6 +38,7 @@ std::unique_ptr<host::Session> boot(const std::string& port1 = "Joystick") {
   sync.set("rom_set", std::string("OpenRoms"));
   sync.set("drive", std::string("None"));
   sync.set("port1", port1);
+  sync.set("sid2", sid2);
   emu::SettingsValues settings(f->settings_schema());
   settings.set("signal", std::string("Clean"));
   return std::make_unique<host::Session>(*f, sync, settings, o);
@@ -501,4 +502,37 @@ TEST_CASE("C64 datasette: the motor runs up and down", "[c64][tape]") {
   CHECK(deck->playing());
   run(*s, 2);
   CHECK_FALSE(deck->playing());
+}
+
+// A second SID at $D420 (the sync setting "Second SID"): a tone written there is heard on the right; the first SID,
+// left alone, is silent on the left.
+TEST_CASE("C64 second SID: at $D420, heard on the right", "[c64][sid]") {
+  auto s = boot("Joystick", "D420");
+  // SEI : the tone on the SID at $D420 (frequency, volume, sustain, sawtooth with the gate) : JMP *
+  const auto rom = autostart({0x78, 0xA9, 0x20, 0x8D, 0x21, 0xD4, 0xA9, 0x0F, 0x8D, 0x38, 0xD4, 0xA9, 0xF0, 0x8D, 0x26,
+                              0xD4, 0xA9, 0x21, 0x8D, 0x24, 0xD4, 0x4C, 0x1E, 0x80});
+  s->insert_media(cart_slot(*s), crt(0, true, false, {{0, 0x8000, rom}}), "sid2.crt");
+  run(*s, 20);
+  int lmin = 0, lmax = 0, rmin = 0, rmax = 0;
+  for (int f = 0; f < 10; ++f) {
+    run(*s, 1);
+    const auto a = s->core().audio().samples;
+    for (std::size_t i = 0; i + 1 < a.size(); i += 2) {
+      lmin = std::min<int>(lmin, a[i]);
+      lmax = std::max<int>(lmax, a[i]);
+      rmin = std::min<int>(rmin, a[i + 1]);
+      rmax = std::max<int>(rmax, a[i + 1]);
+    }
+  }
+  CHECK(rmax - rmin > 2000);
+  CHECK(lmax - lmin < (rmax - rmin) / 8);  // (the first SID's output still settling after the power-on)
+  // the state keeps it
+  const auto state = s->save_state();
+  run(*s, 1);
+  const auto before = s->core().audio().samples;
+  const std::vector<std::int16_t> want(before.begin(), before.end());
+  s->load_state(state);
+  run(*s, 1);
+  const auto after = s->core().audio().samples;
+  CHECK(std::vector<std::int16_t>(after.begin(), after.end()) == want);
 }

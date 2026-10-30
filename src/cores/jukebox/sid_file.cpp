@@ -67,6 +67,23 @@ std::optional<SidFile> parse_sid(std::span<const std::uint8_t> image, std::strin
     f.model = (flags >> 4) & 3;
     f.free_page = image[0x78];
     f.free_pages = image[0x79];
+    // the second and third SIDs' addresses: $Dxx0 from the byte xx, which must be even and in $42-$7F or $E0-$FE
+    // ($D420-$D7E0, $DE00-$DFE0); anything else means none
+    const auto sid_at = [](std::uint8_t b) -> std::uint16_t {
+      const bool ok = (b & 1) == 0 && ((b >= 0x42 && b <= 0x7F) || (b >= 0xE0 && b <= 0xFE));
+      return ok ? static_cast<std::uint16_t>(0xD000 | (b << 4)) : std::uint16_t{0};
+    };
+    if (f.version >= 3) {
+      f.extra_sid[0] = sid_at(image[0x7A]);
+      f.extra_model[0] = (flags >> 6) & 3;
+    }
+    if (f.version >= 4 && f.extra_sid[0] != 0) {
+      f.extra_sid[1] = sid_at(image[0x7B]);
+      f.extra_model[1] = (flags >> 8) & 3;
+      if (f.extra_sid[1] == f.extra_sid[0]) {
+        f.extra_sid[1] = 0;
+      }
+    }
   }
   if (offset >= image.size()) {
     return fail("the SID file's data lies past its end");

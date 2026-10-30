@@ -141,6 +141,11 @@ const SettingsSchema& sync_schema_instance() {
                "silent). Automatic: the model's own. The 6581 is libresidfp's measured chip (a 6581R4AR 0687 14), "
                "the 8580 a CSG 8580R5.",
                "Auto", {{"Auto", "Automatic"}, {"6581R4AR", "MOS 6581R4AR"}, {"8580R5", "CSG 8580R5"}});
+    s.add_enum("sid2", "Second SID",
+               "A second SID (a stereo SID board or cartridge) at this address, heard on the right while the first "
+               "is on the left; stereo SID music and demos say where they want it. The same chip as the first. "
+               "$DE00 and $DF00 are the expansion port's I/O areas: there it hides 32 bytes of a cartridge's own.",
+               "None", {{"None", "None"}, {"D420", "$D420"}, {"D500", "$D500"}, {"DE00", "$DE00"}, {"DF00", "$DF00"}});
     s.add_int("sid_6581_curve", "6581 filter curve",
               "The 6581's filter cutoff curve, dark (0) to bright (100); every 6581 differed. 50: the measured chip's.",
               50, 0, 100);
@@ -321,6 +326,10 @@ public:
     config.basic = std::move(*basic);
     config.chargen = std::move(*chargen);
     config.sid = sid_config(sync, config.model);
+    if (const auto& sid2 = sync.get_string("sid2"); sid2 != "None") {
+      config.extra_sid_base[0] = static_cast<std::uint16_t>(std::stoi(sid2, nullptr, 16));
+      config.extra_sid_chip[0] = config.sid.chip;
+    }
     config.debug_register = sync.get_bool("debug_register");
     if (const auto& reu = sync.get_string("reu"); reu != "None") {
       config.reu_kb = std::stoi(reu);
@@ -437,12 +446,14 @@ public:
     if (flags.render_video) {
       render();
     }
-    // the SID's samples, the same on both channels
+    // the SID's samples, the same on both channels; with a second SID, the first left and the second right
     const auto sid = m.frame_audio();
+    const auto sid2 = m.frame_audio_extra(0);
     audio_.resize(flags.render_audio ? sid.size() * kAudioChannels : 0);
     if (flags.render_audio) {
       for (std::size_t i = 0; i < sid.size(); ++i) {
-        audio_[2 * i] = audio_[2 * i + 1] = sid[i];
+        audio_[2 * i] = sid[i];
+        audio_[2 * i + 1] = sid2.empty() ? sid[i] : sid2[i];
       }
     }
     ++counters_.frame;

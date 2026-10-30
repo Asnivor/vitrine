@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -24,11 +25,16 @@ struct SidFile {
   // version 2+: the clock (0 unknown, 1 PAL, 2 NTSC, 3 either) and the SID (0 unknown, 1 6581, 2 8580, 3 either)
   int clock = 0, model = 0;
   std::uint8_t free_page = 0, free_pages = 0;  // a page range the tune leaves free for a driver (0: unknown)
+  // version 3+: a second SID's address (2SID), version 4: a third's (3SID); 0: none. Their chips as `model` gives it
+  // (0: the same as the first's)
+  std::array<std::uint16_t, 2> extra_sid{};
+  std::array<int, 2> extra_model{};
   std::vector<std::uint8_t> data;              // the code and data, to put at `load`
 
   [[nodiscard]] bool cia_speed(int song) const { return song <= 32 ? ((speed >> (song - 1)) & 1) != 0 : (speed & 0x80000000u) != 0; }
   [[nodiscard]] bool ntsc() const { return clock == 2; }
   [[nodiscard]] bool mos8580() const { return model == 2; }
+  [[nodiscard]] int sids() const { return 1 + (extra_sid[0] != 0 ? 1 : 0) + (extra_sid[1] != 0 ? 1 : 0); }
 };
 
 [[nodiscard]] bool looks_like_sid(std::span<const std::uint8_t> image);

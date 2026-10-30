@@ -193,11 +193,24 @@ public:
       while (sid_budget_ > 0) {
         c64_->execute_frame();
         sid_budget_ -= static_cast<std::int64_t>(c64_->last_frame_cycles()) * 50;
-        for (const auto v : c64_->frame_audio()) {
-          if (sid_audio_.size() + 2 <= sid_audio_.capacity()) {
-            sid_audio_.push_back(v);
-            sid_audio_.push_back(v);
+        // one SID on both channels; two in stereo (the first left, the second right, as sidplayfp); a third in the
+        // middle
+        const auto first = c64_->frame_audio();
+        const auto second = c64_->frame_audio_extra(0), third = c64_->frame_audio_extra(1);
+        for (std::size_t i = 0; i < first.size(); ++i) {
+          if (sid_audio_.size() + 2 > sid_audio_.capacity()) {
+            break;
           }
+          int l = first[i], r = first[i];
+          if (!second.empty()) {
+            r = second[i];
+          }
+          if (!third.empty()) {
+            l = (l + third[i]) / 2 + (l + third[i]) / 4;
+            r = (r + third[i]) / 2 + (r + third[i]) / 4;
+          }
+          sid_audio_.push_back(static_cast<std::int16_t>(std::clamp(l, -32768, 32767)));
+          sid_audio_.push_back(static_cast<std::int16_t>(std::clamp(r, -32768, 32767)));
         }
       }
       audio_ = sid_audio_;
@@ -732,6 +745,12 @@ private:
     config.chargen = c64_roms_->chargen;
     config.sid.chip = t.mos8580() ? devices::Sid::Chip::Csg8580 : devices::Sid::Chip::Mos6581;
     config.sid.sample_rate = static_cast<int>(kAudioSampleRate);
+    // a 2SID or 3SID tune's other SIDs, at the addresses it names (their chip the first's unless it says)
+    for (std::size_t i = 0; i < 2; ++i) {
+      config.extra_sid_base[i] = t.extra_sid[i];
+      const int m = t.extra_model[i] == 1 || t.extra_model[i] == 2 ? t.extra_model[i] : t.model;
+      config.extra_sid_chip[i] = m == 2 ? devices::Sid::Chip::Csg8580 : devices::Sid::Chip::Mos6581;
+    }
     c64_ = std::make_unique<c64::Machine>(std::move(config));
     bind_c64_ram();
   }
