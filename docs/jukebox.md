@@ -593,11 +593,15 @@ The user asked for the jukebox to find the SID music in C64 games, as it finds A
   | Super Cycle | $868F, $85EE | 1% | not saved |
   | Bruce Lee | $E006, $1103 | 3% | not saved |
 
-  Super Cycle's and Bruce Lee's players stall after their first notes, in either form: their tempo seems to come from
-  the main program, which this method can't take. Wizball's and Uridium's cracked disks stop at their crackers'
-  intros, which the keys tried don't get past; Cauldron, Impossible Mission and Elite made no music in the time.
-- **Not yet:** music played from the main program or an NMI; the GUI's "Find the music in this game" for the C64
-  (the CLI only); several tunes from one game (each player's start is taken once).
+  Super Cycle's and Bruce Lee's players stall after their first notes, in either form. Not the main program's doing
+  (checked 2026-10-30 with the RAM-access hook): while their tunes play, neither main program writes the SID, nor
+  any byte the interrupt's code reads (Bruce Lee's 128 main-program SID writes all come before its tune). So the
+  players must depend on something a PSID doesn't carry: most likely I/O they read (voice 3's oscillator or
+  envelope at `$D41B`/`$D41C`, whose internal state INIT can't set; the raster; a CIA timer). Finding out needs an
+  I/O-read hook beside the write hook. Wizball's and Uridium's cracked disks stop at their crackers' intros, which
+  the keys tried don't get past; Cauldron, Impossible Mission and Elite made no music in the time.
+- **Not yet:** music played from the main program or an NMI; players that read I/O state a PSID can't restore;
+  several tunes from one game (each player's start is taken once).
 
 ## 6. Licensing
 
