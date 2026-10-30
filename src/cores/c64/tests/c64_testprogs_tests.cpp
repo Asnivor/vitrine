@@ -82,6 +82,11 @@ std::vector<Test> read_list(const std::filesystem::path& file, const std::vector
     }
     t.prg = f[1];
     t.cycles = std::stoull(f[3]);
+    // floating3b reads only 0s, as the real REU does, so its binary search runs the whole way: 1.73G cycles, past
+    // the list's 1.5G
+    if (t.dir == "REU/floatingbus/" && t.prg == "floating3b.prg") {
+      t.cycles = 2'000'000'000;
+    }
     bool ntsc = false, ntsc_old = false, vic_new = false, cia_new = false, skip = false;
     for (std::size_t i = 4; i < f.size(); ++i) {
       const auto& o = f[i];
