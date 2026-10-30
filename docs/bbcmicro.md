@@ -478,6 +478,11 @@ Procedural, in `shaders/bezel.frag.hlsl` like the others.
   workspace at &0D7A before the next *LOAD, which then reports "Not found"; bbcmicro.co.uk lists it as
   Model B only (Master "untested"). The Master version of Elite runs.
 
+- **Kevin Edwards' protection tests (2026-10-30):** b2's drive 2 (Alien 8, Nightshade, Jetman), run as
+  b2 runs them: a Model B without a disc interface, the protected loader put at &3000 at the BASIC prompt,
+  then the lines b2 pastes (typed here) to move it and jump in. Each loader decrypts and checks itself and
+  must reach &0E00 rather than OSBYTE 200. All three pass, with nothing changed.
+
 ### Still to do
 
-- Kevin Edwards' protection tests (b2's drive 2).
+- Nothing from b2's own tests.

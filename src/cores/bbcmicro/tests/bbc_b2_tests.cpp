@@ -191,6 +191,80 @@ std::string run_test(const std::string& machine, const std::string& drive, const
   return spooled;
 }
 
+// One of Kevin Edwards's protection loaders (b2's "kevin_edwards" tests, drive 2), as b2 runs it: a Model B with
+// no disc interface, the game's protected loader put at &3000 once BASIC is up, then a few lines typed that move it
+// where it runs and jump in. The loader decrypts and checks itself; it passes if it gets to &0E00, and a check it
+// fails ends in OSBYTE 200 (A=200, X=3).
+bool kevin_edwards(const std::string& name, const std::string& text) {
+  const auto* f = cores::find_core("bbcmicro");
+  REQUIRE(f != nullptr);
+  static host::FirmwareManager fw(kRoot.parent_path() / "firmware" / "bbc", std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("machine", std::string("B"));
+  sync.set("disc_interface", std::string("None"));
+  host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+  const auto idle = s.make_input();
+  for (int i = 0; i < 150; ++i) {
+    s.run_frame(idle);  // to BASIC
+  }
+  auto* mem = s.core().service<emu::MemoryDomains>()->main_memory();
+  const auto program = read(volume_file("2", "$." + name));
+  REQUIRE(!program.empty());
+  for (std::size_t i = 0; i < program.size(); ++i) {
+    mem->poke(0x3000 + i, program[i]);
+  }
+
+  // the text, typed (CAPS LOCK is on, so labels come out in capitals: the same to the assembler)
+  static const std::map<char, std::vector<const char*>> keys = {
+      {' ', {"Key SPACE"}},          {'\r', {"Key RETURN"}},       {':', {"Key Colon"}},
+      {'.', {"Key Period"}}, {',', {"Key Comma"}},       {'[', {"Key LeftBracket"}},   {']', {"Key RightBracket"}},
+      {'=', {"Key SHIFT", "Key Minus"}}, {'%', {"Key SHIFT", "Key 5"}}, {'&', {"Key SHIFT", "Key 6"}},
+      {'#', {"Key SHIFT", "Key 3"}}, {'+', {"Key SHIFT", "Key SemiColon"}}};
+  for (const char c : text) {
+    auto in = s.make_input();
+    if (const auto k = keys.find(c); k != keys.end()) {
+      for (const char* b : k->second) {
+        in.set_pressed(*s.controller().find_button(b), true);
+      }
+    } else {
+      const std::string key = std::string("Key ") + static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+      const auto b = s.controller().find_button(key);
+      REQUIRE(b.has_value());
+      in.set_pressed(*b, true);
+    }
+    for (int i = 0; i < 6; ++i) {
+      s.run_frame(i < 3 ? in : idle);
+    }
+  }
+
+  // up to 100M cycles (b2's limit; 50 seconds), until &0E00 or OSBYTE 200
+  auto* regs = s.core().service<emu::Debuggable>();
+  const auto reg = [&](const char* r) {
+    for (const auto& v : regs->registers()) {
+      if (v.name == r) {
+        return static_cast<int>(v.value);
+      }
+    }
+    return 0;
+  };
+  int result = 0;  // 1 passed, -1 failed
+  s.core().service<emu::ExecHooks>()->set_exec_hook([&](std::uint64_t pc) {
+    if (result == 0 && pc == 0x0E00) {
+      result = 1;
+    } else if (result == 0 && pc == 0xFFF4 && reg("A") == 200 && reg("X") == 3) {
+      result = -1;
+    }
+  });
+  for (int i = 0; i < 50 * 50 && result == 0; ++i) {
+    s.run_frame(idle);
+  }
+  s.core().service<emu::ExecHooks>()->set_exec_hook({});
+  UNSCOPED_INFO(name << ": " << (result == 1 ? "reached &0E00" : result < 0 ? "failed its check (OSBYTE 200)" : "neither, in 50 seconds"));
+  return result == 1;
+}
+
 bool have_files() {
   return std::filesystem::exists(kRoot.parent_path() / "firmware" / "bbc" / "OS12.ROM") && std::filesystem::exists(kRoot / "b2_tests" / "0");
 }
@@ -237,4 +311,24 @@ TEST_CASE("b2 tests: the Master's VIA and its CMOS 6502", "[bbcmicro][b2tests]")
     DYNAMIC_SECTION(t) { check("Master128", "0", t); }
   }
   DYNAMIC_SECTION("NOP1") { check("Master128", "1", "NOP1"); }
+}
+
+TEST_CASE("b2 tests: Kevin Edwards's protection loaders (Alien 8, Nightshade, Jetman)", "[bbcmicro][b2tests]") {
+  if (!have_files() || !std::filesystem::exists(kRoot / "b2_tests" / "2")) {
+    SKIP("b2's tests or the Acorn ROMs are not in tests/data/local/bbc");
+  }
+  DYNAMIC_SECTION("Alien8") {
+    CHECK(kevin_edwards("Alien8", "P%=&900:[OPT 2:LDX #4:LDY #0:.loop LDA &3000,Y:STA &C00,Y:INY:BNE loop:INC loop+2:"
+                                  "INC loop+5:DEX:BNE loop:LDA #1:STA &FC10:JMP &CEA:]\rCALL &900\r"));
+  }
+  DYNAMIC_SECTION("Nightsh") {
+    CHECK(kevin_edwards("Nightsh", "P%=&3900:[OPT3:LDX #9:LDY #0:.loop LDA &3000,Y:STA &700,Y:INY:BNE loop:INC loop+2:"
+                                   "INC loop+5:DEX:BNE loop:LDA #&40:STA0:LDA #&F:STA 1:LDA #1:STA &FC10:JMP &F01:]\r"
+                                   "CALL &3900\r"));
+  }
+  DYNAMIC_SECTION("Jetman") {
+    CHECK(kevin_edwards("Jetman", "P%=&380:[OPT 3:LDX #10:LDY #0:.loop LDA &3000,Y:STA &600,Y:INY:BNE loop:INC loop+2:"
+                                  "INC loop+5:DEX:BNE loop:LDA #&1F:STA 0:LDA #&F:STA 1:LDA #1:STA &FC10:JMP &F01:]\r"
+                                  "CALL &380\r"));
+  }
 }
