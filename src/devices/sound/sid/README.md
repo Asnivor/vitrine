@@ -38,8 +38,8 @@ behind a pImpl, so no Vitrine translation unit compiles libresidfp's inline head
 - **Construction:** the tables (op-amp, DACs, resampler FIR) are computed in `double` from `exp`, `log`
   and the like, once per settings.
 - **Across compilers:** a C library's last bit could differ, which would change the sound, never what the
-  CPU reads: OSC3, ENV3 and the paddles are integer. Checking the samples across MSVC, GCC and Clang is a
-  task in `docs/c64.md` §9a.
+  CPU reads: OSC3, ENV3 and the paddles are integer. Checked 2026-10-30: the `[.sid-digest]` test's samples
+  are the same on MSVC (release and debug), GCC 13 and Clang 18.
 
 ## Presets
 
