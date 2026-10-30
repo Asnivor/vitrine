@@ -42,16 +42,19 @@ public:
 
   // ---- memory: the CPU's reads and writes go here while the interface is fitted ----
   // A read the +D's PAL watches for (&0008, &003A, &0066); true if it paged the interface in.
-  bool on_read(std::uint16_t addr) {
-    if (kind_ == Kind::PlusD && !paged_ && (addr == 0x0008 || addr == 0x003A || addr == 0x0066)) {
-      paged_ = true;
-      return true;
-    }
-    return false;
-  }
-  // An opcode fetch the DISCiPLE's PAL watches for (&0001, &0008, &0066, &028E); true if it paged in.
+  // An opcode fetch the PALs watch for; true if it paged in. The +D: &0008 (RST 8), &003A (two instructions into the
+  // maskable interrupt), &0066 (NMI). Only an opcode fetch: the 128's own reset code reads &0008 as data (the JR at
+  // &0007's operand, some 27,000 times in its delay loop), and MGT listed the 128 as working with the +D, so a data
+  // read there can't page it in (Fuse pages on opcode fetches too). The DISCiPLE: &0001, &0008, &0066, &028E.
   bool on_fetch(std::uint16_t addr) {
-    if (kind_ != Kind::Disciple || paged_ || inhibited()) {
+    if (kind_ == Kind::PlusD) {
+      if (!paged_ && (addr == 0x0008 || addr == 0x003A || addr == 0x0066)) {
+        paged_ = true;
+        return true;
+      }
+      return false;
+    }
+    if (paged_ || inhibited()) {
       return false;
     }
     if (addr == 0x0001 && after_reset_) {

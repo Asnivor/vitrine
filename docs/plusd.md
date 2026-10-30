@@ -51,10 +51,14 @@ V2.2, 2024), Ramsoft's DISCiPLE/+D Technical Guide, the MGT manual, Fuse's `plus
   latch, a printer latch.
 - **Memory, when paged in:** &0000-&1FFF the ROM, &2000-&3FFF the RAM (no swapping, unlike the
   DISCiPLE).
-- **Paging in:** any **memory read** at **&0008** (RST 8: errors and hook codes), **&003A** (two
+- **Paging in:** an **opcode fetch** at **&0008** (RST 8: errors and hook codes), **&003A** (two
   instructions into the Spectrum's maskable interrupt) or **&0066** (NMI: the snapshot button); or
   an **IN from &E7** (or &E6). **Not at &0000** (the PAL document: the Ramsoft guide is wrong
-  there). Fuse pages on opcode fetches only; the PAL pages on any read.
+  there). The PAL document reads as any memory read there, but that can't be the hardware: the 128's
+  own reset code reads &0008 as data (the operand of the JR at &0007, some 27,000 times in its delay
+  loop), so a +D paged on any read takes the 128 over at power-on, and MGT listed the 128 as working
+  with the +D. Vitrine paged on any read until 2026-10-30, and the 128 with a +D crashed at once; it
+  now pages on opcode fetches, as Fuse does (test "Plus D: the 128 boots to its menu with a +D").
 - **Paging out:** an **OUT to &E7** (or &E6).
 - **Reset:** the paging flip-flop is not reset (no RESET logic), the control latch is (its /CLEAR
   is on /RESET). The ROM's code at &0001 is a reset path that is never normally reached.

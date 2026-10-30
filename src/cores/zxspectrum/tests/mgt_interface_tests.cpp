@@ -268,3 +268,22 @@ TEST_CASE("Plus D: a system disk made from the system tape boots with RUN, then 
   CHECK(peek(*s, 0x5C48) == bordcr);
   CHECK(peek(*s, 0x5C3A) == 0xFF);
 }
+
+// The 128 with a +D boots to its menu as one without: the +D pages in on opcode fetches only. (Paged on any read, the
+// 128's reset code, which reads &0008 as the operand of its delay loop's JR, gave the +D the machine at once.)
+TEST_CASE("Plus D: the 128 boots to its menu with a +D", "[zx][mgt][plusd][local]") {
+  if (!have("zx.plusd")) {
+    SKIP("the +D ROM is not in tests/data/local");
+  }
+  const auto digest_after = [](const char* interface) {
+    emu::SettingsValues sync(zx().sync_schema());
+    sync.set("machine", std::string("ZXSpectrum128"));
+    sync.set("disk_interface", std::string(interface));
+    host::SessionOptions o;
+    o.firmware = firmware().provider(zx().firmware());
+    host::Session s(zx(), sync, emu::SettingsValues(zx().settings_schema()), o);
+    run(s, 200);
+    return s.digest().video;
+  };
+  CHECK(digest_after("PlusD") == digest_after("None"));
+}

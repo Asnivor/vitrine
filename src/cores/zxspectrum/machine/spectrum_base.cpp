@@ -44,7 +44,7 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
 }
 
 std::uint8_t SpectrumBase::read_with_interface(std::uint16_t addr) {
-  (void)mgt_->on_read(addr);  // the +D pages in on reads of &0008, &003A, &0066
+  // (the interfaces page in on opcode fetches: OnExecFetch, before the fetch's read)
   if (addr < 0x4000 && mgt_->paged()) {
     return mgt_->read(addr);
   }
