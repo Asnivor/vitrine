@@ -316,6 +316,47 @@ TEST_CASE("SAM Coupe: a DAC on the printer port plays samples", "[samcoupe]") {
   CHECK(mr == ml);
 }
 
+// SAMVox at &7C-&7F: a square wave written to &7D (its first left channel) sounds on the left alone.
+TEST_CASE("SAM Coupe: SAMVox plays on its channel's side", "[samcoupe]") {
+  std::vector<std::uint8_t> sbt(0x100, 0);
+  const std::uint8_t code[] = {
+      0xF3,                                    // DI
+      0x3E, 0xFF, 0xD3, 0x7D,                  // loop: LD A,&FF : OUT (&7D),A
+      0x06, 0x00, 0x10, 0xFE,                  // a wait
+      0x3E, 0x00, 0xD3, 0x7D,                  // LD A,0 : OUT (&7D),A
+      0x06, 0x00, 0x10, 0xFE,                  // a wait
+      0x18, 0xEE,                              // JR loop
+  };
+  std::copy(std::begin(code), std::end(code), sbt.begin());
+  const char sig[] = "BOOT";
+  std::copy(sig, sig + 4, sbt.begin() + 0xF7);
+  const auto* f = cores::find_core("samcoupe");
+  static host::FirmwareManager fw({}, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues settings(f->settings_schema());
+  settings.set("dac7c", std::string("SAMVox"));
+  settings.set("saa_volume", std::int64_t{0});
+  settings.set("beeper_volume", std::int64_t{0});
+  host::Session s(*f, emu::SettingsValues(f->sync_schema()), settings, o);
+  run(s, 300);
+  s.insert_media(0, sbt, "vox.sbt");
+  run(s, 400);
+  long l = 0, r = 0;
+  const auto idle = s.make_input();
+  for (int i = 0; i < 25; ++i) {
+    s.run_frame(idle);
+    const auto a = s.core().audio().samples;
+    for (std::size_t k = 0; k + 1 < a.size(); k += 2) {
+      l += std::abs(a[k]);
+      r += std::abs(a[k + 1]);
+    }
+  }
+  INFO("left " << l << ", right " << r);
+  CHECK(l > 10'000'000);
+  CHECK(r * 100 < l);
+}
+
 // The SAMBUS clock, read as MasterDOS reads it: IN from &EF with the register in the port's top four bits. It
 // starts at power on from 1990-01-01 00:00:00 and runs on the machine's time; a booted program shows the seconds'
 // tens digit as the border's colour: 1 (blue) at 18 seconds, 2 (red) after 20. Without the clock the port reads &FF.

@@ -78,8 +78,12 @@ is committed.
     one).
   - **A light pen or gun (SPEN):** when one is added, the ROM's raster sync is skipped, as on the real
     machine.
-  - **Peripherals (S7):** the Dallas clock, the printer to a file, the DACs (Blue Alpha, SAMVox, Paula),
+  - **Peripherals (S7):** the Dallas clock, the printer to a file, the Blue Alpha sampler (an input),
     Atom/Atom Lite IDE (HDF), the VoiceBox, MIDI out.
+  - **SAMVox and Paula (2026-10-30):** the setting "DAC at &7C" (None, SAMVox, Paula), as SimCoupe wires them:
+    SAMVox's four 8-bit channels at &7C-&7F (&7C and &7E right, &7D and &7F left); Paula's two DACs at &7C and &7D,
+    a byte's low nibble to the left and its high to the right. Two stereo DACs (`devices/sound/dac`), mixed, at
+    "DAC volume". Tested with a square wave on SAMVox's &7D sounding on the left alone.
   - **The Quazar SID (2026-10-30):** the sync setting "Quazar SID" (None, MOS 6581, CSG 8580) fits the C64's sound
     chip (`devices/sound/sid`, libresidfp) at port &D4, the register in the port's high byte, clocked as a PAL C64's
     (985,248 Hz, as SimCoupe has it) and caught up to each write's cycle; "SID volume" sets its level in the mix,

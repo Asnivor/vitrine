@@ -145,7 +145,11 @@ const SettingsSchema& settings_schema_instance() {
                "A DAC on printer port 1 (&E8): a mono DAC, or a stereo EDdac or SAMdac, for sample players.", "None",
                parallel);
     s.add_enum("parallel2", "Printer port 2", "A DAC on printer port 2 (&EA), as on port 1.", "None", parallel);
-    s.add_int("dac_volume", "DAC volume", "The printer ports' DACs' volume.", 75, 0, 100);
+    s.add_enum("dac7c", "DAC at &7C",
+               "A DAC on ports &7C-&7F: SAMVox (four 8-bit channels, two each side) or Paula (two 4-bit channels each "
+               "side), for MOD players.",
+               "None", {{"None", "None"}, {"SAMVox", "SAMVox (4 channels, 8-bit)"}, {"Paula", "Paula (4 channels, 4-bit)"}});
+    s.add_int("dac_volume", "DAC volume", "The DACs' volume (the printer ports' and the one at &7C).", 75, 0, 100);
     s.add_int("sid_volume", "SID volume", "The Quazar SID's volume, when one is fitted.", 75, 0, 100);
     for (int ch = 0; ch < 6; ++ch) {
       const auto n = std::to_string(ch);
@@ -434,6 +438,11 @@ public:
       parallel_[p] = kind == "MonoDAC" ? Parallel::MonoDac : kind == "StereoDAC" ? Parallel::StereoDac : Parallel::None;
       dac_[p].set_volume(static_cast<int>(s.get_int("dac_volume")));
     }
+    const auto& dac7c = s.get_string("dac7c");
+    dac7c_kind_ = dac7c == "SAMVox" ? Dac7c::SamVox : dac7c == "Paula" ? Dac7c::Paula : Dac7c::None;
+    for (auto& d : dac7c_) {
+      d.set_volume(static_cast<int>(s.get_int("dac_volume")));
+    }
     for (int ch = 0; ch < 6; ++ch) {
       const auto n = std::to_string(ch);
       saa_.set_channel_gain(ch, s.get_bool("mute_" + n) ? 0 : static_cast<int>(s.get_int("gain_" + n)));
@@ -441,7 +450,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("samcoupe", 4, [&] {
+    ar.section("samcoupe", 5, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
@@ -522,6 +531,10 @@ public:
       }
       if (ar.section_version() >= 3) {
         clock_.sync_state(ar, "sambus_clock");
+      }
+      if (ar.section_version() >= 5) {
+        dac7c_[0].sync_state(ar);
+        dac7c_[1].sync_state(ar);
       }
       if (ar.section_version() >= 4 && sid_) {
         ar.section("quazar_sid", 1, [&] {
@@ -629,6 +642,27 @@ public:
         clock_.write(port >> 12, v);
       }
       return;
+    case 0x7C:
+    case 0x7D:
+    case 0x7E:
+    case 0x7F: {
+      // SAMVox: four 8-bit channels, &7C and &7E right, &7D and &7F left; Paula: a byte's nibbles to the left and
+      // right of its first DAC (&7C) or second (&7D). As SimCoupe has them (two DACs a side, mixed).
+      const auto time = static_cast<std::uint32_t>(std::clamp(t, 0, kFrameCycles));
+      if (dac7c_kind_ == Dac7c::SamVox) {
+        auto& d = dac7c_[static_cast<std::size_t>((lo >> 1) & 1)];
+        if ((lo & 1) != 0) {
+          d.set_left(synth_, time, v);
+        } else {
+          d.set_right(synth_, time, v);
+        }
+      } else if (dac7c_kind_ == Dac7c::Paula && lo <= 0x7D) {
+        auto& d = dac7c_[static_cast<std::size_t>(lo & 1)];
+        d.set_left(synth_, time, static_cast<std::uint8_t>(v << 4));
+        d.set_right(synth_, time, static_cast<std::uint8_t>(v & 0xF0));
+      }
+      return;
+    }
     case 0xD4:
       // the Quazar SID: the register in the port's high byte
       if (sid_) {
@@ -1633,6 +1667,10 @@ private:
   std::array<Parallel, 2> parallel_{Parallel::None, Parallel::None};
   std::array<std::uint8_t, 2> printer_data_{}, printer_control_{};
   std::array<devices::Dac8, 2> dac_{devices::Dac8("parallel1"), devices::Dac8("parallel2")};
+  // the DAC at &7C (SAMVox or Paula): two stereo pairs, mixed
+  enum class Dac7c { None, SamVox, Paula };
+  Dac7c dac7c_kind_ = Dac7c::None;
+  std::array<devices::Dac8, 2> dac7c_{devices::Dac8("dac7c_a"), devices::Dac8("dac7c_b")};
   devices::StereoSynth synth_;
   std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35),
                                               devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35)};
