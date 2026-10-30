@@ -605,6 +605,12 @@ The user asked for the jukebox to find the SID music in C64 games, as it finds A
     timer rather than its own raster interrupt, its waits fall elsewhere. It would need an RSID that keeps the
     game's raster interrupt.
   - Commando's player, which rips exactly, reads only the VIC-II's sprite registers.
+  - **Tried (2026-10-30), not kept: an RSID keeping the game's interrupts.** All the RAM as the tune began (or three
+    frames on), and an INIT that put back the low memory, the VIC-II's registers as the game left them that frame
+    (its raster interrupt), CIA1's mask and timer, the SID's registers and `$01`, then idled. Super Cycle's
+    interrupts then ran and its notes came, but about ten times too slowly (1% of frames matched); Bruce Lee's no
+    better. Something else drives their tempo: CIA2 (its NMI timer, which that INIT switched off) is the next
+    suspect, then the main program's timing of the raster interrupts' lines.
   Wizball's and Uridium's cracked disks stop at their crackers' intros, which the keys tried don't get past;
   Cauldron, Impossible Mission and Elite made no music in the time.
 - **Not yet:** music played from the main program or an NMI; players that read the SID's write-only registers or
