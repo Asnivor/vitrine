@@ -160,6 +160,11 @@ M1 condition and inhibit.
 - **Tests,** as for the +D: boot the system tape, make a system disk, RUN, SAVE, LOAD and the snapshot
   button. Then reset twice and check the system reloads (the flip-flop), and check the inhibit
   button and the joysticks.
+  - **2026-10-30:** the +D's are done (its slow test: system disk, RUN, SAVE, LOAD, a 48K snapshot). GDOS 3d's
+    utility (`disciple_system_tape_v3d.tzx`) asks more: several introduction pages, the drives, the printer port and
+    some fifteen printer questions, each screen drawn slowly enough that a Return can land mid-redraw; 45 Returns
+    reach only its third printer question. A test for it wants to wait for each question (the screen, or the
+    keyboard poll) rather than count Returns.
 
 ## Sources
 
