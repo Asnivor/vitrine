@@ -259,6 +259,61 @@ TEST_CASE("SAM Coupe: an SBT file boots and runs its code", "[samcoupe]") {
   CHECK(b < 60);
 }
 
+// A stereo DAC (EDdac, SAMdac) on printer port 1: a sample player alternates the left and right bytes, the strobe
+// choosing the channel. Here the left plays a square wave and the right holds the middle: the sound is in the left
+// alone. With no DAC set the same program is silent; a mono DAC on the port sounds in both.
+TEST_CASE("SAM Coupe: a DAC on the printer port plays samples", "[samcoupe]") {
+  std::vector<std::uint8_t> sbt(0x100, 0);
+  const std::uint8_t code[] = {
+      0xF3,                                                        // DI
+      0x3E, 0xFF, 0xD3, 0xE8, 0x3E, 0x01, 0xD3, 0xE9,              // loop: left &FF (strobe set)
+      0x3E, 0x80, 0xD3, 0xE8, 0xAF, 0xD3, 0xE9, 0x06, 0x00, 0x10, 0xFE,  // right &80 (strobe clear); a wait
+      0x3E, 0x00, 0xD3, 0xE8, 0x3E, 0x01, 0xD3, 0xE9,              // left &00
+      0x3E, 0x80, 0xD3, 0xE8, 0xAF, 0xD3, 0xE9, 0x06, 0x00, 0x10, 0xFE,  // right &80; a wait
+      0x18, 0xD8,                                                  // JR loop
+  };
+  static_assert(sizeof code == 41);
+  std::copy(std::begin(code), std::end(code), sbt.begin());
+  const char sig[] = "BOOT";
+  std::copy(sig, sig + 4, sbt.begin() + 0xF7);
+  const auto energy = [&](const char* port1) {
+    const auto* f = cores::find_core("samcoupe");
+    static host::FirmwareManager fw({}, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+    host::SessionOptions o;
+    o.firmware = fw.provider(f->firmware());
+    emu::SettingsValues settings(f->settings_schema());
+    settings.set("parallel1", std::string(port1));
+    settings.set("saa_volume", std::int64_t{0});
+    settings.set("beeper_volume", std::int64_t{0});
+    host::Session s(*f, emu::SettingsValues(f->sync_schema()), settings, o);
+    run(s, 300);
+    s.insert_media(0, sbt, "dac.sbt");
+    run(s, 400);  // (booted and playing)
+    long l = 0, r = 0;
+    const auto idle = s.make_input();
+    for (int i = 0; i < 25; ++i) {
+      s.run_frame(idle);
+      const auto a = s.core().audio().samples;
+      for (std::size_t k = 0; k + 1 < a.size(); k += 2) {
+        l += std::abs(a[k]);
+        r += std::abs(a[k + 1]);
+      }
+    }
+    return std::pair{l, r};
+  };
+  const auto [sl, sr] = energy("StereoDAC");
+  INFO("stereo: left " << sl << ", right " << sr);
+  CHECK(sl > 10'000'000);
+  CHECK(sr * 100 < sl);
+  const auto [nl, nr] = energy("None");
+  INFO("none: " << nl << ", " << nr);
+  CHECK(nl * 100 < sl);
+  const auto [ml, mr] = energy("MonoDAC");
+  INFO("mono: " << ml << ", " << mr);
+  CHECK(ml > 1'000'000);  // (every byte: the right's &80s halve it, both sides alike)
+  CHECK(mr == ml);
+}
+
 // The disk panel: each drive's disk and its SAMDOS catalogue.
 TEST_CASE("SAM Coupe: the disk panel lists a drive's files", "[samcoupe]") {
   auto s = boot();

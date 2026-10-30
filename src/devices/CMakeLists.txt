@@ -26,6 +26,7 @@ add_library(vitrine_devices STATIC
   logic/pal16l8/pal16l8.h
   io/tube/tube_ula.cpp
   io/tube/tube_ula.h
+  sound/dac/dac8.h
   nvram/am29f040/am29f040.cpp
   nvram/am29f040/am29f040.h
   nvram/pcd8572/pcd8572.cpp
@@ -217,6 +218,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/sam_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/acorn_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/am29f040/tests/am29f040_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/dac/tests/dac8_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/pcd8572/tests/pcd8572_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/tube/tests/tube_ula_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cia6526/tests/cia6526_tests.cpp

@@ -79,8 +79,13 @@ is committed.
   - **A light pen or gun (SPEN):** when one is added, the ROM's raster sync is skipped, as on the real
     machine.
   - **Peripherals (S7):** clocks (SAMBUS, Dallas; fixed start time as a sync setting), the printer to a
-    file, the DACs (EDdac/SAMdac, Blue Alpha, SAMVox, Paula), the Quazar SID, Atom/Atom Lite IDE (HDF),
-    the VoiceBox, MIDI out.
+    file, the DACs (Blue Alpha, SAMVox, Paula), the Quazar SID, Atom/Atom Lite IDE (HDF), the VoiceBox, MIDI
+    out.
+  - **The printer ports' DACs (2026-10-30):** the settings "Printer port 1" and "Printer port 2" (None, a mono
+    DAC, or a stereo EDdac/SAMdac) and "DAC volume" (`devices/sound/dac`). SimCoupe's protocol: a mono DAC takes
+    each byte written to the data port (&E8, &EA); a stereo one holds it, and sends it left when the control
+    port's strobe (bit 0, &E9, &EB) is set and right when it is cleared. Cosmetic settings, as a DAC only makes
+    sound; its levels are in the state. Tested with a booted program playing a square wave on the left.
   - **Jukebox (S8):** SAM music in the single Jukebox core: VGM/VGZ with the SAA 1099 (reader written,
     not yet wired in), E-Tracker modules (ZXTune port), ripping SAM games to VGM. See
     `docs/jukebox.md` §7a.
@@ -460,8 +465,8 @@ movies and states, and defaults to a fixed date, like every RNG.
 - two new general features of the on-screen keyboard came with it: a gap between keys (a KeyCap
   with no control) and a key in the keyboard's second colour (`KeyCap::modifier`).
 
-**Still to do:** the MGT mouse (&FFFE with A8–A15 high, a nibble protocol after its interrupt), in
-S5.
+**Done since:** the MGT mouse (&FFFE with A8–A15 high, a nibble protocol after its interrupt), the sync
+setting "MGT mouse", with the host's mouse captured in the GUI (above).
 
 ### From the Wikipedia article (the user, 2026-10-17)
 

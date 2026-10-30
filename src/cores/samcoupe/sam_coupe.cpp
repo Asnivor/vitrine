@@ -12,6 +12,7 @@
 #include "common/hash.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/sound/dac/dac8.h"
 #include "devices/sound/saa1099/saa1099.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
@@ -128,6 +129,14 @@ const SettingsSchema& settings_schema_instance() {
     SettingsSchema s;
     s.add_int("saa_volume", "SAA volume", "The SAA 1099's volume.", 75, 0, 100);
     s.add_int("beeper_volume", "Beeper volume", "The beeper's volume.", 50, 0, 100);
+    // what is plugged into the printer ports (sound only, so not a sync setting)
+    const std::vector<SettingOption> parallel = {
+        {"None", "None"}, {"MonoDAC", "Mono DAC"}, {"StereoDAC", "Stereo DAC (EDdac, SAMdac)"}};
+    s.add_enum("parallel1", "Printer port 1",
+               "A DAC on printer port 1 (&E8): a mono DAC, or a stereo EDdac or SAMdac, for sample players.", "None",
+               parallel);
+    s.add_enum("parallel2", "Printer port 2", "A DAC on printer port 2 (&EA), as on port 1.", "None", parallel);
+    s.add_int("dac_volume", "DAC volume", "The printer ports' DACs' volume.", 75, 0, 100);
     for (int ch = 0; ch < 6; ++ch) {
       const auto n = std::to_string(ch);
       s.add_int("gain_" + n, "Channel " + n + " level", "SAA channel " + n + "'s level in the mix, in percent.", 100, 0, 200);
@@ -375,6 +384,11 @@ public:
   void put_settings(const SettingsValues& s) override {
     saa_.set_volume(static_cast<int>(s.get_int("saa_volume")));
     beeper_.set_volume(static_cast<int>(s.get_int("beeper_volume")));
+    for (std::size_t p = 0; p < 2; ++p) {
+      const auto& kind = s.get_string(p == 0 ? "parallel1" : "parallel2");
+      parallel_[p] = kind == "MonoDAC" ? Parallel::MonoDac : kind == "StereoDAC" ? Parallel::StereoDac : Parallel::None;
+      dac_[p].set_volume(static_cast<int>(s.get_int("dac_volume")));
+    }
     for (int ch = 0; ch < 6; ++ch) {
       const auto n = std::to_string(ch);
       saa_.set_channel_gain(ch, s.get_bool("mute_" + n) ? 0 : static_cast<int>(s.get_int("gain_" + n)));
@@ -382,7 +396,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("samcoupe", 1, [&] {
+    ar.section("samcoupe", 2, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
@@ -453,6 +467,14 @@ public:
       saa_.sync_state(ar);
       beeper_.sync_state(ar);
       synth_.sync_state(ar);
+      if (ar.section_version() >= 2) {
+        ar.section("printer_ports", 1, [&] {
+          ar.sync_array("data", std::span(printer_data_));
+          ar.sync_array("control", std::span(printer_control_));
+          dac_[0].sync_state(ar);
+          dac_[1].sync_state(ar);
+        });
+      }
       // what the machine wrote to every disk in the queues, not only the ones in the drives
       for (auto& q : disks_) {
         for (auto& e : q.entries()) {
@@ -539,6 +561,31 @@ public:
     switch (lo) {
     case 0x80: lepr_ = v; page(); return;
     case 0x81: hepr_ = v; page(); return;
+    case 0xE8:
+    case 0xE9:
+    case 0xEA:
+    case 0xEB: {
+      // the printer ports: their data and control (the strobe, bit 0), and a DAC if one is plugged in (SimCoupe's
+      // protocol: a mono DAC takes each byte; a stereo one the byte held, on the strobe's change, left when set)
+      const auto p = static_cast<std::size_t>((lo >> 1) & 1);
+      const auto time = static_cast<std::uint32_t>(std::clamp(t, 0, kFrameCycles));
+      if ((lo & 1) == 0) {
+        printer_data_[p] = v;
+        if (parallel_[p] == Parallel::MonoDac) {
+          dac_[p].set_both(synth_, time, v);
+        }
+      } else {
+        if (parallel_[p] == Parallel::StereoDac && ((printer_control_[p] ^ v) & 1) != 0) {
+          if ((v & 1) != 0) {
+            dac_[p].set_left(synth_, time, printer_data_[p]);
+          } else {
+            dac_[p].set_right(synth_, time, printer_data_[p]);
+          }
+        }
+        printer_control_[p] = v;
+      }
+      return;
+    }
     case 0xF8:
       render_to(t);
       clut_[static_cast<std::size_t>((port >> 8) & 0x0F)] = static_cast<std::uint8_t>(v & 0x7F);
@@ -1482,6 +1529,11 @@ private:
   bool chip_logging_ = false;
   std::vector<SoundChipLog::Write> chip_log_;
   devices::OneBitBeeper beeper_{"beeper"};
+  // the printer ports, and a DAC in either (a cosmetic setting: sound only)
+  enum class Parallel { None, MonoDac, StereoDac };
+  std::array<Parallel, 2> parallel_{Parallel::None, Parallel::None};
+  std::array<std::uint8_t, 2> printer_data_{}, printer_control_{};
+  std::array<devices::Dac8, 2> dac_{devices::Dac8("parallel1"), devices::Dac8("parallel2")};
   devices::StereoSynth synth_;
   std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35),
                                               devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35)};
