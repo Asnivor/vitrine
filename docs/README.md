@@ -9,6 +9,7 @@ All working documents for the project live here. **When you add a document, add 
 | [ui-spike.md](ui-spike.md) | Phase 2 spike: RmlUi on SDL_GPU, findings and recommendation |
 | [media-queue.md](media-queue.md) | Media queues per slot (multi-tape and multi-disk games), and media inside zip archives |
 | [backlog.md](backlog.md) | Requested features not yet scheduled (model images, monitor overlays, on-screen keyboard, animated datacorder...) |
+| [open-questions.md](open-questions.md) | Questions waiting for the user's decision, each with what was done meanwhile |
 
 ## Research (AIHawk survey, 2026-10-12)
 
