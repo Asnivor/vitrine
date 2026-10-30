@@ -97,7 +97,8 @@ circuit). Inhibited, the interface neither pages nor answers its ports.
 second source), the same chip as the +D's. Fuse models it as a WD1770, whose step rates (6, 12, 20,
 30 ms) differ from the 1772's (6, 12, 2, 3 ms), so Fuse's step timing is not the hardware's.
 
-**The snapshot button:** an NMI, paging in at &0066. With CAPS SHIFT held:
+**The snapshot button:** an NMI, paging in at &0066. With CAPS SHIFT held (as the NMI comes: the routine reads the
+keys at once and leaves if CAPS SHIFT isn't down):
 - 1 and 2 dump the screen to the printer (normal and large);
 - 3 saves the screen;
 - 4 saves a 48K snapshot ("Snap A"...);
@@ -171,9 +172,15 @@ M1 condition and inhibit.
     (answered Y), and the head moving across the disk as the format. RUN then boots it ("O.K. GDOS", ERR_NR &14),
     and SAVE and LOAD give the bytes back. GDOS misses keys held for less than about 8 frames ("4096" typed
     quickly became "496").
-  - **Open: the snapshot button saved nothing** on the booted system: neither CAPS SHIFT and 4 after the button's
-    NMI, nor held through it. The NMI reaches the CPU (the control is wired as the +D's, whose snapshot works);
-    whether the DISCiPLE pages in at &0066 there, and what GDOS 3d's routine waits for, want a trace.
+  - **The snapshot button, traced (2026-10-30):** GDOS 3d's routine (in its ROM, paged in at &0066) reads the keys
+    as the NMI comes: without CAPS SHIFT it restores the registers and leaves; with it, it reads 1-5, and a few
+    microseconds later reads CAPS SHIFT again and, still down, flips its drive flag (&1ACE, the channel's IX+&0B).
+    So a 48K snapshot (CAPS SHIFT and 4 held through the press) goes to the drive other than the last one used:
+    here drive 2, empty in the test, where after a Force Interrupt GDOS waits for an index pulse for ever (the
+    latch: bit 0 = 0, drive 2, where formatting drive 1 wrote 1). A real DISCiPLE with drive 2 empty would wait the
+    same: GDOS behaving as written, not a fault here. Testing it wants a formatted disk in drive 2 (and the disk
+    report reads only drive 1). Found on the way: the Spectrum's disassembler (and so the trace) read the
+    Spectrum's ROM under a paged-in +D or DISCiPLE; it now reads what the CPU does.
 
 ## Sources
 

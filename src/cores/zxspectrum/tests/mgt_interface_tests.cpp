@@ -164,7 +164,8 @@ void hold(host::Session& s, std::initializer_list<const char*> names, int frames
 }
 
 // Plan item 5's SAVE, LOAD and (the +D's: 4 in its menu) snapshot button, on a machine that has just booted its new
-// system disk (G+DOS or GDOS, whose commands are the same).
+// system disk (G+DOS or GDOS, whose commands are the same). The DISCiPLE's snapshot goes to the other drive (see
+// docs/disciple.md), so it isn't tried there.
 void save_load_and_snapshot(host::Session& machine, bool snapshot = true) {
   auto* s = &machine;
   // SAVE and LOAD: SAVE d1"scr" CODE 16384,4096 (the screen's top two thirds, which hold the DOS's
@@ -401,5 +402,5 @@ TEST_CASE("DISCiPLE: a system disk made from the system tape boots with RUN, the
   hold(*s, {"Key Return"});
   run(*s, 1500);
   REQUIRE(peek(*s, 0x5C3A) == 0x14);  // "O.K. GDOS": booted from the new system disk (a blank one gives &07)
-  save_load_and_snapshot(*s, false);  // (its snapshot button: not yet, see docs/disciple.md)
+  save_load_and_snapshot(*s, false);
 }

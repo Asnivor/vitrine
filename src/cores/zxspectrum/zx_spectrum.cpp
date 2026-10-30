@@ -1001,8 +1001,10 @@ private:
     };
   }
   // The CPU's view of memory, without side effects (contention, floating bus).
+  // What the CPU would read (a paged-in +D or DISCiPLE included: the code the trace shows is the code that runs),
+  // without being a read
   [[nodiscard]] std::function<std::uint8_t(std::uint16_t)> peek() const {
-    return [m = machine_.get()](std::uint16_t a) { return m->read_bus(a); };
+    return [m = machine_.get()](std::uint16_t a) { return m->peek_memory(a); };
   }
 
   // ---- OnScreenKeyboard ----
