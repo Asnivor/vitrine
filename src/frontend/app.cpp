@@ -860,6 +860,10 @@ int App::run() {
     if (state_ == State::Running && SDL_GetTicksNS() - last_mouse_move_ns_ > 2'500'000'000) {
       SDL_HideCursor();
     }
+    // a captured mouse comes back once the machine stops (the menu, a pause) or no longer has a mouse
+    if (mouse_captured_ && (state_ != State::Running || !machine_has_mouse())) {
+      set_mouse_captured(false);
+    }
     dialogs_->pump();
     if (lua_) {
       lua_->tick();
@@ -919,10 +923,25 @@ void App::handle_event(SDL_Event& event) {
   if (event.type == SDL_EVENT_MOUSE_MOTION) {
     mouse_rel_x_ += event.motion.xrel;
     mouse_rel_y_ += event.motion.yrel;
-    last_mouse_move_ns_ = SDL_GetTicksNS();
-    SDL_ShowCursor();
-    if (state_ == State::Running || state_ == State::Halted) {
-      ui_->reveal_menu_button();
+    if (!mouse_captured_) {
+      last_mouse_move_ns_ = SDL_GetTicksNS();
+      SDL_ShowCursor();
+      if (state_ == State::Running || state_ == State::Halted) {
+        ui_->reveal_menu_button();
+      }
+    }
+  }
+  // a click on the running picture gives a machine with a mouse the host's
+  if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !mouse_captured_ && state_ == State::Running && machine_has_mouse()) {
+    int w = 0, h = 0;
+    SDL_GetWindowSizeInPixels(window_, &w, &h);
+    const auto& layout = presenter_->bezel_layout();
+    const Rect pic = layout ? layout->screen : presenter_->content_rect(w, h);
+    const float density = SDL_GetWindowPixelDensity(window_);
+    const float x = event.button.x * density, y = event.button.y * density;
+    if (x >= static_cast<float>(pic.x) && x < static_cast<float>(pic.x + pic.w) && y >= static_cast<float>(pic.y) &&
+        y < static_cast<float>(pic.y + pic.h)) {
+      set_mouse_captured(true);
     }
   }
   // Escape is the machine's while it runs (CPC ESC, Spectrum BREAK mappings). In menus it backs out.
@@ -4262,6 +4281,31 @@ void App::toggle_port_swap() {
   notify(std::string(on ? "Joystick ports swapped" : "Joystick ports as wired") +
          (sha1s.empty() ? "" : " (remembered for this game)"));
   update_core_menu();
+}
+
+// ---- a machine's mouse: the host's captured ----
+
+bool App::machine_has_mouse() const {
+  if (!session_) {
+    return false;
+  }
+  const auto axes = session_->controller().axes();
+  return std::any_of(axes.begin(), axes.end(), [](const auto& a) { return a.category == "Mouse"; });
+}
+
+void App::set_mouse_captured(bool on) {
+  if (on == mouse_captured_) {
+    return;
+  }
+  mouse_captured_ = on;
+  SDL_SetWindowRelativeMouseMode(window_, on);
+  mouse_rel_x_ = mouse_rel_y_ = 0.0f;
+  if (on) {
+    notify("The mouse is the machine's: the menu (" + hotkeys_.primary(Hotkey::Menu) + ") gives it back");
+  } else {
+    SDL_ShowCursor();
+    last_mouse_move_ns_ = SDL_GetTicksNS();
+  }
 }
 
 } // namespace vitrine::frontend

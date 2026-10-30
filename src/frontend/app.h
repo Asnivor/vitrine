@@ -397,6 +397,11 @@ private:
   Uint64 last_ticks_ns_ = 0;
   Uint64 last_mouse_move_ns_ = 0;
   float mouse_rel_x_ = 0.0f, mouse_rel_y_ = 0.0f;  // movement since the last frame, for a mouse's axes
+  // A machine's mouse (the SAM's, the C64's 1351: relative axes) takes the host's once the picture is clicked: hidden
+  // and held in the window, every movement its own. The menu (or anything that stops the machine) gives it back.
+  bool mouse_captured_ = false;
+  [[nodiscard]] bool machine_has_mouse() const;
+  void set_mouse_captured(bool on);
   Uint64 fps_window_start_ = 0;
   std::uint64_t fps_window_frame_ = 0;
   double fps_ = 0;

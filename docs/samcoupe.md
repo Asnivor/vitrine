@@ -64,8 +64,10 @@ is committed.
 - **Open items (2026-10-17, paused for the CPC port):**
   - **Plan exit tests not yet done:** Batz'n'Ball and the full Prince of Persia to their title
     screens; Lemmings from its custom format; a pinned start-up screen digest.
-  - **Mouse capture in the GUI:** the MGT mouse is emulated (sync setting), but the frontend doesn't
-    capture the host mouse for it yet.
+  - **Mouse capture in the GUI (2026-10-30):** a click on the running picture gives the MGT mouse the host's
+    (SDL's relative mode: hidden, held in the window); the menu, or anything that stops the machine, gives it
+    back. For every machine with a relative mouse (the C64's 1351 too). Not yet tried by hand: clicks can't be
+    driven in the automated runs.
   - **The accuracy pass (S6):** demos with mid-line effects, timing tests, comparison with SimCoupe's
     screen and register traces on the same input. Re-check the MAME-derived defaults (the SPEN bit was
     one).
