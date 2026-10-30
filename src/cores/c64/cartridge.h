@@ -19,8 +19,8 @@ namespace vitrine::cores::c64 {
 // One class for every kind, switching on the hardware type (no virtual calls: ROM reads happen on most
 // cycles). A bank switch moves the ROML and ROMH pointers, so a read is a pointer and an index.
 //
-// The freezers (the Action Replay, the Final Cartridge III) are in freezer.cpp: a Freeze button that pulls NMI and
-// switches the cartridge to Ultimax, the Action Replay's 8K of RAM, and their registers.
+// The freezers (the Action Replay, the Final Cartridge III, the Retro Replay) are in freezer.cpp: a Freeze button
+// that pulls NMI and switches the cartridge to Ultimax, their RAM, and their registers.
 class Cartridge {
 public:
   // The hardware types, as CRT files number them (VICE's list).
@@ -37,6 +37,7 @@ public:
     Dinamic = 17,
     MagicDesk = 19,
     EasyFlash = 32,
+    RetroReplay = 36,  // (and the Nordic Replay): 64K of ROM, 32K of RAM; its flash mode not emulated
   };
 
   struct Chip {
@@ -71,7 +72,9 @@ public:
   [[nodiscard]] std::size_t ram_bytes() const { return type_ == Type::EasyFlash ? ram_.size() : cart_ram_.size(); }
   [[nodiscard]] bool ram_in() const { return export_ram_ || type_ == Type::EasyFlash; }
   // A cartridge with a Freeze button.
-  [[nodiscard]] bool freezer() const { return type_ == Type::ActionReplay || type_ == Type::FinalCartridge3; }
+  [[nodiscard]] bool freezer() const {
+    return type_ == Type::ActionReplay || type_ == Type::FinalCartridge3 || type_ == Type::RetroReplay;
+  }
   // Something changed the lines or the banks (the machine reworks its map and the VIC's view); it clears it.
   bool changed = false;
 
@@ -118,7 +121,15 @@ private:
   [[nodiscard]] std::uint8_t freezer_read_io1(std::uint16_t address, std::uint8_t bus);
   void freezer_write_io1(std::uint16_t address, std::uint8_t value);
   void freezer_write_io2(std::uint16_t address, std::uint8_t value);
-  [[nodiscard]] const std::uint8_t* bank_rom() const;  // the selected bank's first 8K
+  [[nodiscard]] const std::uint8_t* bank_rom() const { return chip_rom(bank_); }  // the selected bank's first 8K
+  [[nodiscard]] const std::uint8_t* chip_rom(int bank) const;                      // a bank's first 8K
+  [[nodiscard]] int current_mode() const { return exrom_ ? (game_ ? 1 : 0) : (game_ ? 3 : 2); }  // VICE's, from the lines
+  // the Retro Replay's
+  [[nodiscard]] std::uint8_t rr_peek_io(std::uint16_t address, std::uint8_t bus) const;
+  void rr_write_io(std::uint16_t address, std::uint8_t value);
+  [[nodiscard]] std::size_t rr_ram_offset(bool banked) const {
+    return banked ? static_cast<std::size_t>(bank_ & 3) << 13 : 0;
+  }
 
   std::string name_;
   Type type_ = Type::Normal;
@@ -139,6 +150,9 @@ private:
   bool nmi_ = false;
   bool vic_off_ = false;                 // frozen: the VIC-II doesn't see the Ultimax map
   int freeze_cycles_ = 0;                // the Freeze button pressed: cycles until the cartridge takes over
+  // the Retro Replay's: frozen (until bit 6 of $DE00), and $DE01's bits, written once after power on
+  bool frozen_ = false;
+  bool allow_bank_ = false, no_freeze_ = false, reu_mapping_ = false, write_once_ = false;
 };
 
 } // namespace vitrine::cores::c64

@@ -79,7 +79,8 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image) {
       case Type::C64GameSystem:
       case Type::Dinamic:
       case Type::MagicDesk:
-      case Type::EasyFlash: break;
+      case Type::EasyFlash:
+      case Type::RetroReplay: break;
       default:
         throw std::runtime_error("This CRT's cartridge type (" + std::to_string(static_cast<int>(c.type_)) +
                                  ") is not emulated yet");
@@ -96,6 +97,7 @@ std::string Cartridge::type_name() const {
   switch (type_) {
     case Type::Normal: return "Normal";
     case Type::ActionReplay: return "Action Replay";
+    case Type::RetroReplay: return "Retro Replay";
     case Type::FinalCartridge3: return "Final Cartridge III";
     case Type::SimonsBasic: return "Simons' BASIC";
     case Type::Ocean: return "Ocean";
@@ -185,6 +187,7 @@ void Cartridge::reset() {
       break;
     case Type::ActionReplay:
     case Type::FinalCartridge3:
+    case Type::RetroReplay:
       freezer_reset();
       break;
     default:
@@ -195,13 +198,18 @@ void Cartridge::reset() {
 }
 
 std::uint8_t Cartridge::peek_io1(std::uint16_t address, std::uint8_t bus) const {
+  if (type_ == Type::RetroReplay) {
+    return rr_peek_io(address & 0xFEFF, bus);  // ($DE00)
+  }
   return freezer() ? freezer_peek_io1(address, bus) : bus;
 }
 
 std::uint8_t Cartridge::peek_io2(std::uint16_t address, std::uint8_t bus) const {
+  address |= 0x0100;  // ($DF00 whatever the caller passed)
   switch (type_) {
     case Type::ActionReplay:
     case Type::FinalCartridge3: return freezer_peek_io2(address, bus);
+    case Type::RetroReplay: return rr_peek_io(address, bus);
     case Type::EasyFlash: return ram_[address & 0xFF];
     case Type::EpyxFastload: return roml_ != nullptr ? roml_[0x1F00 | (address & 0xFF)] : bus;
     default: return bus;
@@ -229,6 +237,7 @@ std::uint8_t Cartridge::read_io2(std::uint16_t address, std::uint8_t bus) { retu
 void Cartridge::write_io1(std::uint16_t address, std::uint8_t value) {
   switch (type_) {
     case Type::ActionReplay: freezer_write_io1(address, value); break;
+    case Type::RetroReplay: rr_write_io(address, value); break;
     case Type::Ocean: select(value & 0x3F); break;
     case Type::MagicDesk:
       select(value & 0x7F);
@@ -262,6 +271,7 @@ void Cartridge::write_io2(std::uint16_t address, std::uint8_t value) {
   switch (type_) {
     case Type::ActionReplay:
     case Type::FinalCartridge3: freezer_write_io2(address, value); break;
+    case Type::RetroReplay: rr_write_io(address, value); break;
     case Type::EasyFlash: ram_[address & 0xFF] = value; break;
     case Type::SuperGames:
       if ((control_ & 0x08) == 0) {  // (bit 3 locks the register until a reset)
@@ -285,7 +295,7 @@ void Cartridge::roml_read() {
 }
 
 void Cartridge::sync_state(emu::StateArchive& ar) {
-  ar.section("Cartridge", 2, [&] {
+  ar.section("Cartridge", 3, [&] {
     int bank = bank_;
     ar.sync("bank", bank);
     ar.sync("exrom", exrom_);
@@ -304,10 +314,18 @@ void Cartridge::sync_state(emu::StateArchive& ar) {
       ar.sync("vic_off", vic_off_);
       ar.sync("freeze_cycles", freeze_cycles_);
     }
+    if (ar.section_version() >= 3) {
+      // the Retro Replay's
+      ar.sync("frozen", frozen_);
+      ar.sync("allow_bank", allow_bank_);
+      ar.sync("no_freeze", no_freeze_);
+      ar.sync("reu_mapping", reu_mapping_);
+      ar.sync("write_once", write_once_);
+    }
     if (ar.is_reading()) {
       if (freezer()) {
         const bool vic_off = vic_off_;
-        set_mode(exrom_ ? (game_ ? 1 : 0) : (game_ ? 3 : 2), bank, export_ram_);
+        set_mode(current_mode(), bank, export_ram_);
         vic_off_ = vic_off;
       } else {
         select(bank);

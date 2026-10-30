@@ -12,12 +12,14 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstring>
 #include <filesystem>
 #include <iterator>
 #include <fstream>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -344,4 +346,45 @@ TEST_CASE("C64 1351 mouse: the POT lines carry its position", "[c64][paddles]") 
   s->load_state(state);
   run(*s, 2);
   CHECK(peek(*s, 0x0400) == 2);
+}
+
+// A Retro Replay (CRT type 36) built here: 64K in eight banks, bank n's first byte n * $11. It starts in 8K mode with
+// bank 0 (its CBM80 code copies a routine to $C000), switches banks and its RAM in through $DE00, keeps its RAM's
+// last page in I/O 2, takes $DE01's AllowBank only once, and on the Freeze button runs bank 0's NMI vector from $E000
+// in Ultimax.
+TEST_CASE("C64 cartridge: the Retro Replay's banks, RAM, $DE01 and freeze", "[c64][cart]") {
+  auto s = boot();
+  std::vector<ChipSpec> chips;
+  for (std::uint16_t b = 0; b < 8; ++b) {
+    std::vector<std::uint8_t> rom(0x2000, static_cast<std::uint8_t>(b * 0x11));
+    if (b == 0) {
+      // SEI : LDX #0 : copy: LDA $8100,X : STA $C000,X : INX : BNE copy : JMP $C000
+      rom = autostart({0x78, 0xA2, 0x00, 0xBD, 0x00, 0x81, 0x9D, 0x00, 0xC0, 0xE8, 0xD0, 0xF7, 0x4C, 0x00, 0xC0});
+      const std::vector<std::uint8_t> routine = {0xA9, 0x08, 0x8D, 0x00, 0xDE, 0xAD, 0x00, 0x80, 0x8D, 0x00, 0x04, 0xA9, 0x20, 0x8D, 0x00, 0xDE, 0xA9, 0x77, 0x8D, 0x00, 0xDF, 0xAD, 0x00, 0xDF, 0x8D, 0x01, 0x04, 0xA9, 0x02, 0x8D, 0x01, 0xDE, 0xAD, 0x00, 0xDE, 0x8D, 0x02, 0x04, 0xA9, 0x00, 0x8D, 0x01, 0xDE, 0xAD, 0x00, 0xDE, 0x8D, 0x03, 0x04, 0x4C, 0x31, 0xC0};
+      std::copy(routine.begin(), routine.end(), rom.begin() + 0x100);
+      // frozen: the NMI vector at $FFFA (bank 0's last bytes, at $E000 in Ultimax) to $F000: LDA #$EE : STA $0404
+      // : JMP *
+      const std::vector<std::uint8_t> nmi = {0xA9, 0xEE, 0x8D, 0x04, 0x04, 0x4C, 0x05, 0xF0};
+      std::copy(nmi.begin(), nmi.end(), rom.begin() + 0x1000);
+      rom[0x1FFA] = 0x00;
+      rom[0x1FFB] = 0xF0;
+    }
+    chips.push_back({b, 0x8000, rom});
+  }
+  s->insert_media(cart_slot(*s), crt(36, true, false, chips), "rr.crt");
+  run(*s, 30);
+  CHECK(peek(*s, 0x0400) == 0x11);  // bank 1
+  CHECK(peek(*s, 0x0401) == 0x77);  // its RAM in I/O 2
+  CHECK(peek(*s, 0x0402) == 0x02);  // AllowBank
+  CHECK(peek(*s, 0x0403) == 0x02);  // ... kept: $DE01's bits are written once
+  const auto* info = s->core().service<emu::CartridgeInfo>();
+  REQUIRE(info != nullptr);
+  const auto report = info->cartridge_report();
+  REQUIRE(report.has_value());
+  CHECK(report->type == "Retro Replay");
+  CHECK(report->freezer);
+  CHECK(report->ram == "32K");
+  press_freeze(*s);
+  run(*s, 5);
+  CHECK(peek(*s, 0x0404) == 0xEE);
 }

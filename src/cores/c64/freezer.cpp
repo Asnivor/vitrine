@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (C) Andreas Boose, groepaz and the VICE team
-// Derived from: VICE src/c64/cart/actionreplay.c and final3.c (GPL-2.0-or-later), with c64cart.c's freeze sequence
+// Derived from: VICE src/c64/cart/actionreplay.c, final3.c and retroreplay.c (GPL-2.0-or-later), with c64cart.c's freeze sequence
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // The freezers' parts of Cartridge (cartridge.h):
@@ -13,6 +13,14 @@
 //   $1F00 pages; its register at $DFFF: bits 0-1 the bank, bit 4 EXROM (1 high), bit 5 GAME (1 high), bit 6 NMI
 //   (0 pulls it), bit 7 hides the register until a freeze or reset. Frozen: Ultimax for the CPU alone (the VIC-II
 //   still sees the C64's own map), the bank kept.
+// - **The Retro Replay** (CRT type 36; VICE's retroreplay.c, without the flash jumper, as a Retro Replay rather than
+//   a Nordic Replay): 64K of ROM in eight 8K banks (ROMH shows the same bank as ROML) and 32K of RAM in four. $DE00
+//   as the Action Replay 5's (write-only: bits 0-1 the mode, bits 3, 4 and 7 the bank, bit 5 the RAM at ROML and in
+//   I/O 2, bit 6 ends a freeze and releases NMI, bit 2 switches the cartridge off until a reset); $DE01 the extended
+//   register (bit 1 AllowBank: I/O 2's RAM follows the bank; bit 2 NoFreeze; bit 6 the REU-compatible map, its I/O
+//   in $DE02-$DEFF and none in I/O 2: those three written once after power on; bits 3, 4 and 7 the bank). Both read
+//   back the bank, AllowBank and the REU map. Frozen: Ultimax, bank 0's ROM at $E000, nothing at ROML until bit 6;
+//   its RAM is written at ROML only in Ultimax.
 // - **The Freeze button** pulls NMI at once; three cycles later the cartridge takes over (VICE's timing). NMI stays
 //   low until the cartridge's register lets it go.
 
@@ -23,9 +31,10 @@
 namespace vitrine::cores::c64 {
 
 void Cartridge::power_on() {
-  if (type_ == Type::ActionReplay) {
+  if (type_ == Type::ActionReplay || type_ == Type::RetroReplay) {
     // VICE's pattern for the Action Replay's RAM (its note: still to be matched to the hardware)
-    cart_ram_.resize(0x2000);
+    cart_ram_.resize(type_ == Type::RetroReplay ? 0x8000 : 0x2000);
+    allow_bank_ = no_freeze_ = reu_mapping_ = write_once_ = false;
     for (unsigned i = 0; i < cart_ram_.size(); ++i) {
       const std::uint8_t j = (((i + 1) / 2) & 1) != 0 ? 0xFF : 0x00;
       const std::uint8_t k = ((i / 0x100) & 1) != 0 ? 0xFF : 0x00;
@@ -35,9 +44,9 @@ void Cartridge::power_on() {
   reset();
 }
 
-const std::uint8_t* Cartridge::bank_rom() const {
+const std::uint8_t* Cartridge::chip_rom(int bank) const {
   for (const auto& c : chips_) {
-    if (c.bank == bank_ && c.address == 0x8000) {
+    if (c.bank == bank && c.address == 0x8000) {
       return c.data.data();
     }
   }
@@ -51,6 +60,14 @@ void Cartridge::set_mode(int mode, int bank, bool export_ram) {
     romh_ = roml_;  // the same 8K at $A000 or $E000
     if (export_ram_ && !cart_ram_.empty()) {
       roml_ = cart_ram_.data();
+    }
+  } else if (type_ == Type::RetroReplay) {
+    // ROMH: the bank's ROM; with the RAM in and AllowBank off, the bank's two low bits don't count
+    romh_ = allow_bank_ || !export_ram_ ? chip_rom(bank_) : chip_rom(bank_ & ~3);
+    if (frozen_ || (!export_ram_ && (mode & 3) == 1)) {
+      roml_ = nullptr;  // frozen, or 16K with the ROM in: nothing at ROML (VICE's open bus)
+    } else if (export_ram_) {
+      roml_ = cart_ram_.data() + rr_ram_offset(true);
     }
   }
   switch (mode & 3) {
@@ -69,7 +86,8 @@ void Cartridge::freezer_reset() {
   register_ = 0;
   active_ = true;
   register_visible_ = true;
-  if (type_ == Type::ActionReplay) {
+  if (type_ == Type::ActionReplay || type_ == Type::RetroReplay) {
+    frozen_ = false;
     set_mode(0, 0, false);
   } else {
     set_mode(1, 0, false);
@@ -77,7 +95,7 @@ void Cartridge::freezer_reset() {
 }
 
 void Cartridge::press_freeze() {
-  if (!freezer() || freeze_cycles_ > 0) {
+  if (!freezer() || freeze_cycles_ > 0 || (type_ == Type::RetroReplay && no_freeze_)) {
     return;
   }
   nmi_ = true;
@@ -88,6 +106,10 @@ void Cartridge::freeze() {
   if (type_ == Type::ActionReplay) {
     active_ = true;
     set_mode(3, 0, true);
+  } else if (type_ == Type::RetroReplay) {
+    active_ = true;
+    frozen_ = true;
+    set_mode(3, 0, false);
   } else if (type_ == Type::FinalCartridge3) {
     register_visible_ = true;
     set_mode(3, bank_, false);
@@ -168,6 +190,65 @@ void Cartridge::freezer_write_io2(std::uint16_t address, std::uint8_t value) {
 void Cartridge::roml_write(std::uint16_t address, std::uint8_t value) {
   if (export_ram_ && type_ == Type::ActionReplay && !cart_ram_.empty()) {
     cart_ram_[address & 0x1FFF] = value;
+  } else if (export_ram_ && type_ == Type::RetroReplay && current_mode() == 3) {
+    cart_ram_[(address & 0x1FFF) + rr_ram_offset(true)] = value;
+  }
+}
+
+std::uint8_t Cartridge::rr_peek_io(std::uint16_t address, std::uint8_t bus) const {
+  if (!active_) {
+    return bus;
+  }
+  const bool io1 = (address & 0x0100) == 0;
+  const unsigned reg = address & 0xFF;
+  if (io1 && reg <= 1) {
+    // the bank (bits 3, 4, 7), AllowBank, the REU map; no flash jumper, the Freeze button not reported
+    return static_cast<std::uint8_t>(((bank_ & 3) << 3) | ((bank_ & 4) << 5) | (allow_bank_ ? 0x02 : 0) |
+                                     (reu_mapping_ ? 0x40 : 0));
+  }
+  // the RAM's or the ROM's last pages: in I/O 2 normally, in I/O 1 with the REU-compatible map
+  if (io1 != reu_mapping_ || frozen_) {
+    return bus;
+  }
+  const std::size_t page = io1 ? 0x1E00 : 0x1F00;
+  if (export_ram_) {
+    return cart_ram_[page + reg + rr_ram_offset(allow_bank_)];
+  }
+  if (current_mode() == 3 || current_mode() == 1) {
+    return bus;  // Ultimax or 16K with the ROM in: nothing there
+  }
+  const auto* rom = bank_rom();
+  return rom != nullptr ? rom[page + reg] : bus;
+}
+
+void Cartridge::rr_write_io(std::uint16_t address, std::uint8_t value) {
+  if (!active_) {
+    return;
+  }
+  const bool io1 = (address & 0x0100) == 0;
+  const unsigned reg = address & 0xFF;
+  const int bank = ((value >> 3) & 3) | ((value >> 5) & 4);
+  if (io1 && reg == 0) {
+    register_ = value;
+    if ((value & 0x40) != 0) {
+      frozen_ = false;
+      nmi_ = false;
+    }
+    // frozen, the mode bits wait for bit 6
+    set_mode(frozen_ ? 3 : value & 3, bank, (value & 0x20) != 0);
+    if ((value & 0x04) != 0) {
+      active_ = false;
+    }
+  } else if (io1 && reg == 1) {
+    if (!write_once_) {
+      allow_bank_ = (value & 0x02) != 0;
+      no_freeze_ = (value & 0x04) != 0;
+      reu_mapping_ = (value & 0x40) != 0;
+      write_once_ = true;
+    }
+    set_mode(current_mode(), bank, export_ram_);
+  } else if (io1 == reu_mapping_ && !frozen_ && export_ram_) {
+    cart_ram_[(io1 ? 0x1E00 : 0x1F00) + reg + rr_ram_offset(allow_bank_)] = value;
   }
 }
 
