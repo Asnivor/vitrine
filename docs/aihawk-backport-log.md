@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-10-18 09:57 +0100**
+**Last updated: 2026-10-29 22:18 +0000**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -16,6 +16,28 @@ also look for amendments newer than your mark.
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
 
 ---
+
+## 2026-10-29 22:18 +0000: AY-3-891x: a noise period of 0 runs twice as fast as 1
+
+**Where:** `src/BizHawk.Emulation.Cores/Sound/AY391x.cs`, `WriteRegister`, register 6:
+`_dividerN = val * 2;`.
+
+**The fault:** the noise counter fires when `++_countN >= _dividerN`, so a period of 0 steps the noise LFSR
+on every base tick: twice the rate of period 1. On the chip a noise period of 0 runs as 1. ayumi (Peter
+Sovietov's model of the AY and YM from recordings, github.com/true-grue/ayumi) sets
+`noise_period = (period == 0) | period`, as it does for the tone and envelope periods. (A tone or
+envelope period of 0 already runs as 1 in BizHawk's counters, since `>= 0` and `>= 1` fire alike.)
+
+**What Vitrine did** (`src/devices/sound/ay3891x/ay3891x.cpp`): `divider_n_ = std::max(val, 1) * 2;`, and
+`divider_n_ = 2` at reset (register 6 starts at 0, and a write of an unchanged value is skipped, so only reset can
+set it); a state with a divider of 0 loads as 2.
+Test: "AY noise period 0 runs as period 1" (`src/devices/sound/tests/sound_tests.cpp`) checks the two give
+identical output.
+
+For AIHawk: `_dividerN = Math.Max(val, 1) * 2;`. Movies whose music uses noise period 0 will sound
+different (half the noise rate), and their input sync is unaffected.
+
+Vitrine commit: to be filled in.
 
 ## 2026-10-18 09:57 +0100: CPCHawk: the monitor's frame blend isn't in the savestate
 

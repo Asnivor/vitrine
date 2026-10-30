@@ -67,6 +67,7 @@ struct MachineConfig {
   bool flash_load = false;      // standard ROM blocks load at once (hardware/flash_load.h)
   bool accelerate_loaders = false;  // loaders' edge waits cut short (hardware/loader_accel.h)
   bool cmos = false;            // a CMOS Z80 (OUT (C),0 sends &FF; SCF/CCF; no LD A,I/R parity quirk)
+  bool ym = false;              // a YM2149F for the AY (as many Pentagons and clones had)
   bool issue2 = false;          // a 16K/48K Issue 2 board: MIC alone (bit 3) also reads back on EAR
   bool no_spider_mod = false;   // ...without the spider mod (TR6): the ULA sees /IORQ for odd ports too
   DiskInterface disk_interface = DiskInterface::None;

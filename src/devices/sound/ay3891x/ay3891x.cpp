@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
+// Copyright (c) Peter Sovietov (the YM2149's measured DAC levels)
 // Derived from: BizHawk src/BizHawk.Emulation.Cores/Sound/AY391x.cs
-//               (itself based on Unreal Speccy's sndchip by SMT, public domain)
+//               (itself based on Unreal Speccy's sndchip by SMT, public domain);
+//               the YM2149's DAC table from ayumi (github.com/true-grue/ayumi, ayumi.c, MIT)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/sound/ay3891x/ay3891x.h"
@@ -35,21 +37,21 @@ constexpr std::array<std::array<std::uint32_t, 6>, 7> kPanTabs{{
     {10, 100, 66, 66, 100, 10},   // CBA
 }};
 
-// The AY's 16-level DAC (each level doubled to index the envelope's 32 steps).
+// The AY's 16-level DAC (each level doubled to index the envelope's 32 steps): Lion17's measurement, as Unreal
+// Speccy and ZXTune have it.
 constexpr std::array<std::uint32_t, 32> kAyVolumes{
     0x0000, 0x0000, 0x0340, 0x0340, 0x04C0, 0x04C0, 0x06F2, 0x06F2, 0x0A44, 0x0A44, 0x0F13,
     0x0F13, 0x1510, 0x1510, 0x227E, 0x227E, 0x289F, 0x289F, 0x414E, 0x414E, 0x5B21, 0x5B21,
     0x7258, 0x7258, 0x905E, 0x905E, 0xB550, 0xB550, 0xD7A0, 0xD7A0, 0xFFFF, 0xFFFF,
 };
 
-// The YM2149's 32-level envelope DAC, about 1.5 dB a step.
-std::array<std::uint32_t, 32> ym_volumes() {
-  std::array<std::uint32_t, 32> t{};
-  for (int n = 1; n < 32; ++n) {
-    t[static_cast<std::size_t>(n)] = static_cast<std::uint32_t>(std::nearbyint(65535.0 * std::pow(10.0, -1.5 * (31 - n) / 20.0)));
-  }
-  return t;
-}
+// The YM2149's 32-level DAC, as measured (ayumi's table, scaled to 16 bits; ZXTune's agrees within 3% above the
+// quietest levels). Its two lowest steps are silent and the quiet ones near it, unlike an even 1.5 dB a step.
+constexpr std::array<std::uint32_t, 32> kYmVolumes{
+    0x0000, 0x0000, 0x0131, 0x01FA, 0x02CE, 0x0393, 0x045A, 0x0520, 0x063D, 0x079A, 0x08FA,
+    0x0A57, 0x0C6D, 0x0EEF, 0x116C, 0x13E9, 0x17AF, 0x1C70, 0x2137, 0x2603, 0x2D3A, 0x3628,
+    0x3F13, 0x47F6, 0x556F, 0x6682, 0x77A6, 0x88D0, 0xA29A, 0xC20C, 0xE142, 0xFFFF,
+};
 
 } // namespace
 
@@ -85,6 +87,11 @@ void Ay3891x::set_variant(Variant v) {
   rebuild_volume_tables();
 }
 
+void Ay3891x::set_dac(Dac dac) {
+  dac_ = dac;
+  rebuild_volume_tables();
+}
+
 void Ay3891x::set_pan(Pan pan) {
   pan_ = pan;
   rebuild_volume_tables();
@@ -104,8 +111,7 @@ void Ay3891x::rebuild_volume_tables() {
   constexpr int upper_floor = 40000;
   constexpr int inc = (0xFFFF - upper_floor) / 100;
   const std::uint64_t vol = static_cast<std::uint64_t>(inc) * static_cast<std::uint64_t>(volume_);
-  static const auto ym = ym_volumes();
-  const auto& amps = variant_ == Variant::YM2149 ? ym : kAyVolumes;
+  const auto& amps = ym_dac() ? kYmVolumes : kAyVolumes;
   const auto& pan = kPanTabs[static_cast<std::size_t>(pan_)];
   for (std::size_t j = 0; j < 6; ++j) {
     for (std::size_t i = 0; i < 32; ++i) {
@@ -127,7 +133,8 @@ void Ay3891x::reset() {
   e_state_ = 0;
   e_direction_ = 0;
   count_a_ = count_b_ = count_c_ = count_e_ = count_n_ = 0;
-  divider_a_ = divider_b_ = divider_c_ = divider_e_ = divider_n_ = 0;
+  divider_a_ = divider_b_ = divider_c_ = divider_e_ = 0;
+  divider_n_ = 2;  // register 6 = 0, which runs as 1 (a write of 0 to it now changes nothing, so it can't set this)
   bit0_ = bit1_ = bit2_ = bit3_ = bit4_ = bit5_ = 0;  // reg 7 = 0: every channel enabled (active low)
   e_mask_a_ = e_mask_b_ = e_mask_c_ = 0;
   v_a_ = v_b_ = v_c_ = 1;  // volume 0 -> amplitude index 1 -> silent
@@ -175,7 +182,7 @@ void Ay3891x::write(int value) {
   case 3: divider_b_ = registers_[AY_B_FINE] | (registers_[AY_B_COARSE] << 8); break;
   case 4:
   case 5: divider_c_ = registers_[AY_C_FINE] | (registers_[AY_C_COARSE] << 8); break;
-  case 6: divider_n_ = val * 2; break;
+  case 6: divider_n_ = std::max(val, 1) * 2; break;  // (a period of 0 runs as 1, as on the chip: ayumi's)
   case 7:
     bit0_ = 0 - ((val >> 0) & 1);
     bit1_ = 0 - ((val >> 1) & 1);
@@ -314,6 +321,9 @@ void Ay3891x::sync_state(emu::StateArchive& ar) {
     ar.sync("divider_c", divider_c_);
     ar.sync("divider_e", divider_e_);
     ar.sync("divider_n", divider_n_);
+    if (ar.is_reading() && divider_n_ == 0) {
+      divider_n_ = 2;  // a state saved before period 0 ran as 1
+    }
     ar.sync("port_a_is_input", port_a_is_input_);
     ar.sync("port_b_is_input", port_b_is_input_);
     ar.sync("last_l", last_l_);

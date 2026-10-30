@@ -23,6 +23,9 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   if (config.type != MachineType::ZX16 && config.type != MachineType::ZX48) {
     // The AY runs at half the CPU clock (1.7734 MHz on the 128s, 1.792 MHz on the Pentagon).
     ay_.emplace();
+    if (config.ym) {
+      ay_->set_variant(devices::Ay3891x::Variant::YM2149);  // (its DAC, and registers read back as written)
+    }
     ay_->init(ula_->clock_speed / 2, ula_->clock_speed, ula_->frame_length());
   }
   tape_ = std::make_unique<Datacorder>(*this, config.auto_load_tape);

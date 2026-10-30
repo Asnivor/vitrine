@@ -406,6 +406,16 @@ The core draws it into its own frame, so it is in captures and video dumps:
 A scope view per channel needs the chip's per-channel output. That is a small addition to
 `Ay3891x`: a tap, debug only, that never changes the mix.
 
+### 4.5 The AY or the YM (2026-10-29, backlog 16)
+
+Much Spectrum scene music (Vortex Tracker II's PT3 modules, zxart.ee's) was written for the YM2149F, the Yamaha
+version of the AY that many Pentagons and clones had. Its volume steps differ: its quiet ones are quieter, and its
+two lowest are silent. The jukebox's setting "AY chip's sound" picks whose steps the music is heard through:
+Automatic (the YM where the file says so, a VGM's header; else the AY), the AY-3-8912, or the YM2149F. It changes
+only what is heard, so it can be switched while a tune plays; a tune saved as VGM records the chip heard. The
+levels are measured ones: Lion17's for the AY (as ZXTune has them) and ayumi's for the YM (ZXTune's agree within
+3%); see `devices/sound/ay3891x/README.md`.
+
 ## 5. Ripping music from tapes and disks
 
 **The aim:** given a game's tape, disk or snapshot, produce its tunes as jukebox tracks, and as

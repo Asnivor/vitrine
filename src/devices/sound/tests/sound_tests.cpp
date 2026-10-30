@@ -7,6 +7,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <vector>
@@ -181,4 +182,60 @@ TEST_CASE("AY noise channel makes noise", "[sound]") {
     INFO("frame " << f);
     CHECK(changes > 200);  // ~960 samples a frame, white noise at ~22 kHz steps
   }
+}
+
+namespace {
+
+// A frame of one AY's output with these registers set, its left channel's peak-to-peak swing over frames 5-9.
+struct AyRun {
+  std::vector<std::int16_t> out;
+  int swing = 0;
+};
+AyRun run_ay(Ay3891x::Variant variant, std::initializer_list<std::pair<int, int>> regs) {
+  StereoSynth synth;
+  synth.set_rates(kClock, 48000);
+  Ay3891x ay;
+  ay.set_variant(variant);
+  ay.init(1'773'400, 3'500'000, kFrame);
+  for (const auto& [reg, val] : regs) {
+    ay.select_register(reg);
+    ay.write(val);
+  }
+  AyRun r;
+  int lo = 0, hi = 0;
+  for (int f = 0; f < 10; ++f) {
+    ay.end_frame(synth);
+    const auto out = synth.end_frame(kFrame);
+    if (f >= 5) {
+      for (std::size_t i = 0; i < out.size(); i += 2) {
+        lo = std::min<int>(lo, out[i]);
+        hi = std::max<int>(hi, out[i]);
+      }
+      r.out.insert(r.out.end(), out.begin(), out.end());
+    }
+  }
+  r.swing = hi - lo;
+  return r;
+}
+
+} // namespace
+
+// A noise period of 0 runs as 1 (ayumi's model of the chip), not twice as fast.
+TEST_CASE("AY noise period 0 runs as period 1", "[sound]") {
+  const auto zero = run_ay(Ay3891x::Variant::AY_3_8912, {{6, 0}, {7, 0x37}, {8, 0x0F}});
+  const auto one = run_ay(Ay3891x::Variant::AY_3_8912, {{6, 1}, {7, 0x37}, {8, 0x0F}});
+  CHECK(zero.out == one.out);
+}
+
+// The YM2149's measured DAC (ayumi's): its quiet levels are quieter than the AY's, its loudest the same.
+TEST_CASE("YM2149 levels: measured, quieter than the AY's at the bottom", "[sound]") {
+  // a 1 kHz-ish tone on A alone, at fixed volume v
+  const auto tone = [](Ay3891x::Variant v, int volume) {
+    return run_ay(v, {{0, 0x6F}, {1, 0}, {7, 0x3E}, {8, volume}}).swing;
+  };
+  const int ay1 = tone(Ay3891x::Variant::AY_3_8912, 1), ym1 = tone(Ay3891x::Variant::YM2149, 1);
+  const int ay15 = tone(Ay3891x::Variant::AY_3_8912, 15), ym15 = tone(Ay3891x::Variant::YM2149, 15);
+  CHECK(ym1 > 0);
+  CHECK(ym1 < ay1);  // 0x01FA against the AY's 0x0340
+  CHECK(std::abs(ym15 - ay15) <= ay15 / 50);
 }

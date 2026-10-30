@@ -71,6 +71,11 @@ const SettingsSchema& settings_schema_instance() {
     SettingsSchema s;
     s.add_int("ay_volume", "AY volume", "The sound chip's volume.", 75, 0, 100);
     s.add_int("beeper_volume", "Beeper volume", "The Spectrum beeper's volume, for songs that use it.", 50, 0, 100);
+    s.add_enum("ay_chip", "AY chip's sound",
+               "Whose volume steps the AY music is heard through: the AY-3-8912's, or the YM2149F's (its quiet "
+               "steps quieter), which much scene music (Vortex Tracker II, zxart.ee's) was written for. "
+               "Automatic: the YM where the file says so (a VGM's header), else the AY.",
+               "Automatic", {{"Automatic", "Automatic"}, {"AY", "AY-3-8912"}, {"YM", "YM2149F"}});
     s.add_enum("stereo", "Stereo", "Where the AY's three channels sit.", "ABC",
                {{"Mono", "Mono"}, {"ABC", "ABC (A left, B centre, C right)"}, {"ACB", "ACB (A left, C centre, B right)"}});
     // each channel's level in what is heard (and exported), and a mute: the chip's music is unchanged
@@ -419,6 +424,10 @@ public:
     reverb_on_ = reverb;
     reverb_.set(static_cast<int>(settings.get_int("reverb_room")), static_cast<int>(settings.get_int("reverb_damping")),
                 static_cast<int>(settings.get_int("reverb_wet")), static_cast<int>(settings.get_int("reverb_width")));
+    const auto& chip = settings.get_string("ay_chip");
+    ay_.set_dac(chip == "AY"   ? devices::Ay3891x::Dac::Ay
+                : chip == "YM" ? devices::Ay3891x::Dac::Ym
+                               : devices::Ay3891x::Dac::Automatic);
     const auto& stereo = settings.get_string("stereo");
     ay_.set_pan(stereo == "Mono" ? devices::Ay3891x::Pan::Mono
                 : stereo == "ACB" ? devices::Ay3891x::Pan::ACB
@@ -490,7 +499,11 @@ protected:
     std::vector<SoundChipLog::Chip> chips;
     if (uses_ay()) {
       const auto* v = vgm_file();
-      chips.push_back({SoundChipLog::Kind::Ay, static_cast<std::uint32_t>(timing_.ay_hz), v != nullptr ? v->ay_type : std::uint8_t{1}});
+      // the type as heard: the file's, unless the listener picked the other chip's levels
+      const std::uint8_t file_type = v != nullptr ? v->ay_type : std::uint8_t{1};
+      const bool file_ym = file_type == 0x10 || file_type == 0x11;
+      const std::uint8_t type = ay_.ym_dac() == file_ym ? file_type : ay_.ym_dac() ? std::uint8_t{0x10} : std::uint8_t{1};
+      chips.push_back({SoundChipLog::Kind::Ay, static_cast<std::uint32_t>(timing_.ay_hz), type});
     }
     if (uses_saa()) {
       const auto* v = vgm_file();

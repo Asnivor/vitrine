@@ -121,6 +121,12 @@ const SettingsSchema& sync_schema_instance() {
                "(GDOS), with two 3.5\" drives, a printer port and a snapshot button. Each needs its ROM "
                "(Firmware). Boot the interface's system tape or disk to load its DOS.",
                "None", {{"None", "None"}, {"PlusD", "MGT +D"}, {"Disciple", "MGT DISCiPLE"}});
+    s.add_enum("sound_chip", "Sound chip",
+               "The 128 models', +2's, +3's, Pentagon's and Scorpion's sound chip: General Instrument's AY-3-8912, "
+               "or Yamaha's YM2149F, which many Pentagons and clones had and much scene music (Vortex Tracker II, "
+               "zxart.ee's) was written for. The YM's volume steps differ (its quiet ones quieter), and its "
+               "registers read back all the bits written. The 16K and 48K have no sound chip.",
+               "AY", {{"AY", "AY-3-8912"}, {"YM", "YM2149F"}});
     s.add_enum("cpu", "Z80",
                "The Spectrum's CPU. Nearly every Spectrum has an NMOS Z80. A CMOS one (in some later and "
                "replacement boards) differs in a few details: OUT (C),0 sends &FF, SCF and CCF set bits 3 and 5 "
@@ -285,6 +291,7 @@ public:
     config.flash_load = sync.get_bool("flash_load");
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.cmos = sync.get_string("cpu") == "CMOS";
+    config.ym = sync.get_string("sound_chip") == "YM";
     const auto& issue = sync.get_string("board_issue");
     config.issue2 = issue == "Issue2" || issue == "Issue2NoMod";
     config.no_spider_mod = issue == "Issue2NoMod";
@@ -461,7 +468,10 @@ protected:
     if (machine_->ay() == nullptr) {
       return {};
     }
-    return {{SoundChipLog::Kind::Ay, static_cast<std::uint32_t>(clock_ / 2), 1}};
+    // VGM's AY type: 1 the AY-3-8912, &10 the YM2149
+    const auto* ay = machine_->ay();
+    const bool ym = ay != nullptr && ay->variant() == devices::Ay3891x::Variant::YM2149;
+    return {{SoundChipLog::Kind::Ay, static_cast<std::uint32_t>(clock_ / 2), static_cast<std::uint8_t>(ym ? 0x10 : 1)}};
   }
   [[nodiscard]] std::uint32_t log_hz() const override { return static_cast<std::uint32_t>(clock_); }
   void set_chip_logging(bool on) override {

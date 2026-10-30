@@ -36,6 +36,13 @@ public:
   void init_variable(int chip_clock_hz, int host_clock_hz);
 
   void set_variant(Variant v);
+  // The DAC heard, apart from the variant (whose register reads a program can see): the jukebox lets a listener
+  // pick the AY's or the YM's levels for a file that doesn't say. Automatic: the variant's.
+  enum class Dac { Automatic, Ay, Ym };
+  void set_dac(Dac dac);
+  [[nodiscard]] Variant variant() const { return variant_; }
+  // The DAC heard: the YM's (the variant's, or the override's).
+  [[nodiscard]] bool ym_dac() const { return dac_ == Dac::Automatic ? variant_ == Variant::YM2149 : dac_ == Dac::Ym; }
   // YM2149 with /SEL low: the input clock is halved. Set before init().
   void set_half_clock(bool half) { half_clock_ = half; }
   void set_pan(Pan pan);
@@ -74,6 +81,7 @@ private:
 
   // configuration (not saved: set by the machine)
   Variant variant_ = Variant::AY_3_8912;
+  Dac dac_ = Dac::Automatic;
   bool half_clock_ = false;
   Pan pan_ = Pan::ABC;
   int volume_ = 75;
