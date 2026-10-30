@@ -23,7 +23,7 @@ namespace {
 
 using namespace vitrine;
 
-std::unique_ptr<host::Session> boot() {
+std::unique_ptr<host::Session> boot(const std::string& port1 = "Joystick") {
   const auto* f = cores::find_core("c64");
   REQUIRE(f != nullptr);
   static host::FirmwareManager fw(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests" / "data" / "local" / "firmware" / "c64",
@@ -34,6 +34,7 @@ std::unique_ptr<host::Session> boot() {
   sync.set("model", std::string("C64Pal"));
   sync.set("rom_set", std::string("OpenRoms"));
   sync.set("drive", std::string("None"));
+  sync.set("port1", port1);
   emu::SettingsValues settings(f->settings_schema());
   settings.set("signal", std::string("Clean"));
   return std::make_unique<host::Session>(*f, sync, settings, o);
@@ -266,4 +267,37 @@ TEST_CASE("C64 cartridge: the Final Cartridge III starts its desktop (local imag
   const auto text = screen_text(*s);
   CHECK(text.find("READY.") == std::string::npos);
   CHECK(peek(*s, 0x0400) == 0x16);
+}
+
+// Paddles on port 1: the SID's POTX and POTY read the knobs of the port CIA1's PA6 and PA7 select (here port 1, then
+// port 2, which has none: $FF), turned by the controller's axes (a knob turned right counts lower), and their fire
+// buttons pull the joystick's left and right lines.
+TEST_CASE("C64 paddles: the SID reads the knobs of the port CIA1 selects", "[c64][paddles]") {
+  auto s = boot("Paddles");
+  const auto& c = s->controller();
+  const auto x = c.find_axis("P1 Paddle X"), y = c.find_axis("P1 Paddle Y");
+  const auto fire = c.find_button("P1 Paddle X Fire");
+  REQUIRE(x.has_value());
+  REQUIRE(y.has_value());
+  REQUIRE(fire.has_value());
+  // SEI : LDA #$C0 : STA $DC02 (PA6, PA7 out)
+  // loop: LDA #$40 : STA $DC00 : LDA $D419 : STA $0400 : LDA $D41A : STA $0401 : LDA $DC01 : STA $0403
+  //       LDA #$80 : STA $DC00 : LDA $D419 : STA $0402 : JMP loop
+  const auto rom = autostart({0x78, 0xA9, 0xC0, 0x8D, 0x02, 0xDC,                                   // $8009
+                              0xA9, 0x40, 0x8D, 0x00, 0xDC, 0xAD, 0x19, 0xD4, 0x8D, 0x00, 0x04,  // $800F
+                              0xAD, 0x1A, 0xD4, 0x8D, 0x01, 0x04, 0xAD, 0x01, 0xDC, 0x8D, 0x03, 0x04,
+                              0xA9, 0x80, 0x8D, 0x00, 0xDC, 0xAD, 0x19, 0xD4, 0x8D, 0x02, 0x04,
+                              0x4C, 0x0F, 0x80});
+  s->insert_media(cart_slot(*s), crt(0, true, false, {{0, 0x8000, rom}}), "paddles.crt");
+  auto in = s->make_input();
+  in.set_axis(*x, 55);   // POTX 200
+  in.set_axis(*y, 245);  // POTY 10
+  in.set_pressed(*fire, true);
+  for (int i = 0; i < 30; ++i) {
+    s->run_frame(in);
+  }
+  CHECK(peek(*s, 0x0400) == 200);
+  CHECK(peek(*s, 0x0401) == 10);
+  CHECK(peek(*s, 0x0402) == 0xFF);        // port 2: nothing plugged in
+  CHECK((peek(*s, 0x0403) & 0x04) == 0);  // paddle X's fire: port 1's left line, low
 }

@@ -358,6 +358,20 @@ std::uint8_t Machine::io_read(std::uint16_t a) {
       return cia2_.read(a & 0x0F);
     case 0x4: case 0x5: case 0x6: case 0x7:
       clock_sid(cycles_ - 1);
+      if ((a & 0x1F) == 0x19 || (a & 0x1F) == 0x1A) {
+        // POTX and POTY: the port the 4066 switch connects (CIA1's PA6 port 1, PA7 port 2; both: the two pots in
+        // parallel, the lower count; neither: nothing, $FF)
+        const int select = cia1_.port_a() >> 6;
+        std::uint8_t x = 0xFF, y = 0xFF;
+        for (int p = 0; p < 2; ++p) {
+          if ((select & (1 << p)) != 0) {
+            x = std::min(x, paddles_[static_cast<std::size_t>(p)][0]);
+            y = std::min(y, paddles_[static_cast<std::size_t>(p)][1]);
+          }
+        }
+        sid_->set_paddles(x, y);
+        input_read = true;
+      }
       return sid_->read(a & 0x1F);
     case 0xE:
     case 0xF:

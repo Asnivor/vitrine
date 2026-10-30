@@ -116,6 +116,14 @@ const SettingsSchema& sync_schema_instance() {
                 {"1024", "1 MB"},
                 {"2048", "2 MB"},
                 {"4096", "4 MB"}});
+    for (const char* port : {"1", "2"}) {
+      s.add_enum(std::string("port") + port, std::string("Control port ") + port,
+                 std::string("What is plugged into control port ") + port +
+                     ": a joystick, or a pair of paddles (each a knob and a fire button; moving the pointer across the "
+                     "picture turns paddle X, up and down paddle Y, and its buttons fire them). Most paddle games "
+                     "read port 1's.",
+                 "Joystick", {{"Joystick", "Joystick"}, {"Paddles", "Paddles"}});
+    }
     s.add_bool("autostart", "Start media when inserted",
                "A disk or tape put in while BASIC waits at READY. starts itself: LOAD\"*\",8,1 for a disk, LOAD with PLAY "
                "pressed for a tape, then RUN once it has loaded. The machine still loads it (every loader and copy "
@@ -368,6 +376,7 @@ public:
     }
     program_load_ = sync.get_string("program_load");
     autostart_ = sync.get_bool("autostart");
+    paddles_on_ = {sync.get_string("port1") == "Paddles", sync.get_string("port2") == "Paddles"};
     machine_ = std::make_unique<c64::Machine>(std::move(config));
     palette_ = devices::vic2_rgb_palette(c64::vic_revision(machine_->config().model));
     window_ = visible_window(c64::vic_revision(machine_->config().model));
@@ -1375,6 +1384,19 @@ private:
       tape_buttons_.push_back(controller_def_.add_button(t, "Cassette"));
     }
     btn_freeze_ = controller_def_.add_button("Freeze", "Cartridge");
+    // paddles, where a port has them: X and Y the two knobs (the pointer turns X), each with its fire button (the
+    // joystick's left and right lines)
+    for (int p = 0; p < 2; ++p) {
+      if (paddles_on_[static_cast<std::size_t>(p)]) {
+        const auto n = "P" + std::to_string(p + 1) + " Paddle ";
+        const auto category = "Paddles " + std::to_string(p + 1);
+        auto& pad = paddle_[static_cast<std::size_t>(p)];
+        pad.x = controller_def_.add_axis(n + "X", {0, 255, 128}, category);
+        pad.y = controller_def_.add_axis(n + "Y", {0, 255, 128}, category);
+        pad.fire_x = controller_def_.add_button(n + "X Fire", category);
+        pad.fire_y = controller_def_.add_button(n + "Y Fire", category);
+      }
+    }
   }
 
   void poll_input(const InputFrame& input) {
@@ -1447,6 +1469,13 @@ private:
           bits = static_cast<std::uint8_t>(bits | (1 << i));
         }
       }
+      if (paddles_on_[static_cast<std::size_t>(p)]) {
+        // a knob turned right counts lower (as VICE's paddles): the pointer's right edge is 0
+        const auto& pad = paddle_[static_cast<std::size_t>(p)];
+        const auto pot = [&](std::size_t axis) { return static_cast<std::uint8_t>(255 - std::clamp(input.axis(axis), 0, 255)); };
+        m.set_paddles(p, pot(pad.x), pot(pad.y));
+        bits = static_cast<std::uint8_t>((input.pressed(pad.fire_x) ? 0x04 : 0) | (input.pressed(pad.fire_y) ? 0x08 : 0));
+      }
       m.set_joystick(p, bits);
     }
   }
@@ -1465,6 +1494,11 @@ private:
   std::vector<std::int16_t> audio_;
   FrameCounters counters_;
   std::array<std::vector<std::size_t>, 2> joy_;
+  std::array<bool, 2> paddles_on_{};
+  struct PaddleControls {
+    std::size_t x = 0, y = 0, fire_x = 0, fire_y = 0;
+  };
+  std::array<PaddleControls, 2> paddle_{};
   std::vector<std::size_t> key_buttons_;
   std::size_t btn_prev_disk_ = 0, btn_next_disk_ = 0, btn_power_ = 0, btn_reset_ = 0;
   std::array<bool, 2 + kTapeControls.size()> held_{};
@@ -1559,6 +1593,8 @@ public:
         {"Key Space", "Space"},
         // the first pad on port 2 (where most games read the joystick), the second on port 1
         {"P2 Button", "Pad1 A"},        {"P1 Button", "Pad2 A"},
+        {"P1 Paddle X Fire", "Mouse Left"}, {"P2 Paddle X Fire", "Mouse Left"},
+        {"P1 Paddle Y Fire", "Mouse Right"}, {"P2 Paddle Y Fire", "Mouse Right"},
     };
     for (const auto& [p, pad] : {std::pair{"P2 ", "Pad1 "}, std::pair{"P1 ", "Pad2 "}}) {
       const std::string n = p, d = pad;

@@ -104,6 +104,9 @@ public:
   }
   // joysticks: bits 0-4 up, down, left, right, fire (1 = pressed); port 1 on CIA1's port B, port 2 on A
   void set_joystick(int port, std::uint8_t bits) { joystick_[static_cast<std::size_t>(port & 1)] = bits; }
+  // paddles: a port's two pots (POTX, POTY) as the SID counts them, 0-255; $FF with none plugged in. The SID reads
+  // the port CIA1's PA6 (port 1) or PA7 (port 2) selects, through the 4066 switch.
+  void set_paddles(int port, std::uint8_t x, std::uint8_t y) { paddles_[static_cast<std::size_t>(port & 1)] = {x, y}; }
   bool input_read = false;  // the keyboard or joysticks were read this frame
 
   // ---- the bus as tools see it ----
@@ -234,6 +237,7 @@ private:
   bool shift_lock_ = false;
   bool restore_ = false;
   std::array<std::uint8_t, 2> joystick_{};
+  std::array<std::array<std::uint8_t, 2>, 2> paddles_{{{0xFF, 0xFF}, {0xFF, 0xFF}}};
 
   bool play_down_ = false;
   bool motor_on_ = false;
