@@ -3,10 +3,12 @@
 
 #pragma once
 
+#include "devices/nvram/am29f040/am29f040.h"
 #include "emu/state_archive.h"
 
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <string>
 #include <vector>
@@ -100,6 +102,13 @@ public:
   [[nodiscard]] std::uint8_t peek_io2(std::uint16_t address, std::uint8_t bus) const;
   // A read of ROML (the Epyx FastLoad's capacitor charges on it).
   void roml_read();
+  // The EasyFlash's two flash chips (ROML's and ROMH's, devices/nvram/am29f040): while one is busy or gives its IDs,
+  // a read of it goes through flash_read() (the machine checks flash_status_reads(), rarely true). Its games save
+  // to them; flash_written() says the cartridge has been written to, and to_crt() gives it as a CRT file.
+  [[nodiscard]] bool flash_status_reads() const { return flash_status_; }
+  [[nodiscard]] std::uint8_t flash_read(bool romh, std::uint16_t address);
+  [[nodiscard]] bool flash_written() const;
+  [[nodiscard]] std::vector<std::uint8_t> to_crt() const;
   // One cycle: the Epyx FastLoad's capacitor discharging, a freeze coming in.
   void tick() {
     if (fastload_cycles_ > 0 && --fastload_cycles_ == 0) {
@@ -109,12 +118,20 @@ public:
     if (freeze_cycles_ > 0 && --freeze_cycles_ == 0) {
       freeze();
     }
+    if (flash_busy_) {
+      flash_tick();
+    }
   }
 
   void sync_state(emu::StateArchive& ar);
 
 private:
   void select(int bank);
+  void flash_tick();
+  void flash_update();  // flash_busy_ and flash_status_ from the chips
+  [[nodiscard]] std::uint32_t flash_address(std::uint16_t address) const {
+    return static_cast<std::uint32_t>(bank_ & 0x3F) << 13 | (address & 0x1FFFu);
+  }
   void set_lines(bool exrom, bool game);
 
   // ---- the freezers (freezer.cpp) ----
@@ -147,6 +164,9 @@ private:
   int bank_ = 0;
   std::uint8_t control_ = 0;             // EasyFlash's $DE02
   std::array<std::uint8_t, 256> ram_{};  // EasyFlash's RAM at $DF00
+  std::unique_ptr<devices::Am29f040> flash_lo_, flash_hi_;  // ... and its flash, ROML's and ROMH's
+  bool flash_busy_ = false, flash_status_ = false;
+  std::vector<std::uint8_t> crt_header_;  // the CRT's header, for writing it back
   int fastload_cycles_ = 0;              // the Epyx FastLoad's capacitor
   std::vector<std::uint8_t> cart_ram_;   // the Action Replay's 8K
   bool export_ram_ = false;              // ... seen at ROML (and at $DF00)

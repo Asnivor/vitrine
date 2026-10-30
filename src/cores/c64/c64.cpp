@@ -1013,7 +1013,7 @@ private:
            : slot == cart_slot_  ? carts_.current()
                                  : std::nullopt;
   }
-  // ---- a written disk, back as a file (decision 20) ----
+  // ---- a written disk, tape or cartridge, back as a file (decision 20) ----
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (slot == tape_slot_) {
       // the tape in the datasette, recorded on: a TAP of its whole signal
@@ -1021,6 +1021,14 @@ private:
         return std::nullopt;
       }
       return Written{devices::write_c64_tap(machine_->deck.blocks(), machine_->cpu_hz()), "tap"};
+    }
+    if (slot == cart_slot_) {
+      // an EasyFlash its game has saved to: a CRT of its flash as it now stands
+      const auto& cart = machine_->cartridge();
+      if (carts_.current() != index || !cart || !cart->flash_written()) {
+        return std::nullopt;
+      }
+      return Written{cart->to_crt(), "crt"};
     }
     if (slot != drive_slot_ || index >= disks_.entries().size()) {
       return std::nullopt;

@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "emu/state_archive.h"
+
+#include <array>
+#include <cstdint>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace vitrine::devices {
+
+// The AMD Am29F040B: 512K of flash in eight 64K sectors, as the EasyFlash carries two of (README.md). Reads give the
+// array, or while the chip is busy or in autoselect its status or IDs; writes are commands, each after the unlock
+// cycles (AA to 555, 55 to 2AA; only A0-A10 decoded): program a byte (A0), read the IDs (90), erase sectors or the
+// whole chip (80, then AA 55 and 30 at each sector or 10 at 555), back to reading (F0). Programming only clears bits.
+// Busy times are the datasheet's typical ones, in the host's cycles; nothing is instant, as software polls for the end.
+class Am29f040 {
+public:
+  static constexpr std::uint32_t kSize = 512 * 1024;
+  static constexpr std::uint32_t kSectorSize = 64 * 1024;
+
+  // `cycles_per_second`: the clock tick() is called at (busy times are counted in it).
+  explicit Am29f040(std::uint32_t cycles_per_second);
+
+  // The array, erased ($FF). load() fills it from an image (shorter: the rest stays erased) and makes that the
+  // content a state is measured against.
+  void load(std::span<const std::uint8_t> image, std::uint32_t at = 0);
+  [[nodiscard]] const std::uint8_t* data() const { return array_.data(); }
+
+  // Reading the array as it is: true unless busy or in autoselect, when read() must be used.
+  [[nodiscard]] bool reads_array() const {
+    return mode_ != Mode::Busy && mode_ != Mode::Autoselect && mode_ != Mode::Failed && mode_ != Mode::SectorWindow;
+  }
+  [[nodiscard]] std::uint8_t read(std::uint32_t address);  // (DQ6 toggles on a status read)
+  [[nodiscard]] std::uint8_t peek(std::uint32_t address) const;
+  void write(std::uint32_t address, std::uint8_t value);
+  // One cycle: a program or erase going on.
+  void tick() {
+    if (countdown_ > 0 && --countdown_ == 0) {
+      finish();
+    }
+  }
+  [[nodiscard]] bool busy() const { return countdown_ > 0; }
+  // Back to reading the array, as at power on (the contents stay).
+  void power_on();
+
+  // Written since load(): the 8K pages changed (64 of them).
+  [[nodiscard]] bool written() const;
+  [[nodiscard]] bool page_written(int page) const { return written_[static_cast<std::size_t>(page)]; }
+
+  // The command state, and the written pages' contents (the rest is the loaded image).
+  void sync_state(emu::StateArchive& ar, const std::string& name);
+
+  static constexpr std::uint8_t kManufacturer = 0x01;  // AMD
+  static constexpr std::uint8_t kDevice = 0xA4;        // Am29F040B
+
+private:
+  enum class Mode : std::uint8_t {
+    Read,
+    Unlock1,      // AA written to 555
+    Unlock2,      // ... and 55 to 2AA
+    Program,      // A0: the next write programs
+    EraseSetup,   // 80
+    EraseUnlock1,
+    EraseUnlock2,
+    SectorWindow,  // 30 written: more sectors may follow, for 50 microseconds
+    Busy,          // programming or erasing
+    Autoselect,    // 90: the IDs
+    Failed,        // a program that tried to set a bit: DQ5 until reset (F0)
+  };
+  void finish();
+  void set_page_written(std::uint32_t address) { written_[(address & (kSize - 1)) >> 13] = true; }
+
+  std::vector<std::uint8_t> array_, loaded_;
+  std::uint32_t hz_;
+  Mode mode_ = Mode::Read;
+  Mode after_unlock_ = Mode::Read;  // where an unlock started (reading, or autoselect)
+  std::uint32_t countdown_ = 0;
+  bool erasing_ = false;            // busy with an erase (else a program)
+  std::uint8_t program_value_ = 0;  // DQ7 while programming is its complement
+  std::uint32_t program_address_ = 0;
+  bool failed_ = false;  // the program asked for a 1 where a 0 was
+  std::uint8_t sectors_ = 0;  // the sectors an erase takes, a bit each
+  bool toggle_ = false;       // DQ6 (and DQ2 in an erasing sector)
+  std::array<bool, 64> written_{};
+};
+
+} // namespace vitrine::devices

@@ -24,6 +24,17 @@ std::uint16_t be16(std::span<const std::uint8_t> d, std::size_t at) {
 }
 
 constexpr int kFastloadCycles = 512;  // the Epyx FastLoad's capacitor, in cycles (about half a millisecond)
+// the flash's busy times are counted in the C64's cycles, taken as 1 MHz (the datasheet's are typical anyway)
+constexpr std::uint32_t kFlashHz = 1'000'000;
+
+void put_be16(std::vector<std::uint8_t>& out, std::size_t at, unsigned v) {
+  out[at] = static_cast<std::uint8_t>(v >> 8);
+  out[at + 1] = static_cast<std::uint8_t>(v);
+}
+void put_be32(std::vector<std::uint8_t>& out, std::size_t at, std::uint32_t v) {
+  put_be16(out, at, v >> 16);
+  put_be16(out, at + 2, v & 0xFFFF);
+}
 
 } // namespace
 
@@ -45,6 +56,7 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image) {
     c.chips_.push_back({0, 0x8000, std::vector<std::uint8_t>(image.begin() + static_cast<std::ptrdiff_t>(skip), image.end())});
   } else {
     const std::size_t header = be32(image, 0x10);
+    c.crt_header_.assign(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(std::min(image.size(), std::max<std::size_t>(header, 0x40))));
     c.type_ = static_cast<Type>(be16(image, 0x16));
     c.header_exrom_ = image[0x18] == 0;  // the lines' levels: 0 pulls low
     c.header_game_ = image[0x19] == 0;
@@ -91,6 +103,23 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image) {
   if (c.chips_.empty()) {
     throw std::runtime_error("The cartridge has no ROM in it");
   }
+  if (c.type_ == Type::EasyFlash) {
+    // its two 512K flash chips, the CRT's banks in them (the rest erased)
+    c.flash_lo_ = std::make_unique<devices::Am29f040>(kFlashHz);
+    c.flash_hi_ = std::make_unique<devices::Am29f040>(kFlashHz);
+    for (const auto& chip : c.chips_) {
+      const auto at = static_cast<std::uint32_t>(chip.bank & 0x3F) << 13;
+      const std::span<const std::uint8_t> data(chip.data);
+      if (chip.address == 0x8000) {
+        c.flash_lo_->load(data.first(std::min<std::size_t>(data.size(), 0x2000)), at);
+        if (data.size() > 0x2000) {
+          c.flash_hi_->load(data.subspan(0x2000, std::min<std::size_t>(data.size() - 0x2000, 0x2000)), at);
+        }
+      } else if (chip.address == 0xA000 || chip.address == 0xE000) {
+        c.flash_hi_->load(data.first(std::min<std::size_t>(data.size(), 0x2000)), at);
+      }
+    }
+  }
   c.power_on();
   return c;
 }
@@ -136,6 +165,13 @@ void Cartridge::select(int bank) {
   bank_ = bank;
   roml_ = nullptr;
   romh_ = nullptr;
+  if (flash_lo_) {
+    // the EasyFlash: every bank is there in the flash (erased ones read $FF)
+    roml_ = flash_lo_->data() + flash_address(0);
+    romh_ = flash_hi_->data() + flash_address(0);
+    changed = true;
+    return;
+  }
   for (const auto& c : chips_) {
     if (c.bank != bank) {
       continue;
@@ -306,8 +342,55 @@ void Cartridge::roml_read() {
   }
 }
 
+std::uint8_t Cartridge::flash_read(bool romh, std::uint16_t address) {
+  auto& chip = romh ? *flash_hi_ : *flash_lo_;
+  const auto v = chip.read(flash_address(address));
+  flash_update();
+  return v;
+}
+
+void Cartridge::flash_tick() {
+  flash_lo_->tick();
+  flash_hi_->tick();
+  flash_update();
+}
+
+void Cartridge::flash_update() {
+  flash_busy_ = flash_lo_->busy() || flash_hi_->busy();
+  flash_status_ = !flash_lo_->reads_array() || !flash_hi_->reads_array();
+}
+
+bool Cartridge::flash_written() const { return flash_lo_ && (flash_lo_->written() || flash_hi_->written()); }
+
+// The CRT as it came in, its CHIP packets made again from the flash: every bank either chip holds anything in (an
+// erased bank left out, as EasyFlash CRTs do), ROML's at $8000 and ROMH's at $A000.
+std::vector<std::uint8_t> Cartridge::to_crt() const {
+  std::vector<std::uint8_t> out = crt_header_;
+  if (!flash_lo_) {
+    return out;
+  }
+  for (int bank = 0; bank < 64; ++bank) {
+    for (const auto* chip : {flash_lo_.get(), flash_hi_.get()}) {
+      const std::uint8_t* d = chip->data() + (static_cast<std::size_t>(bank) << 13);
+      if (std::all_of(d, d + 0x2000, [](std::uint8_t b) { return b == 0xFF; })) {
+        continue;
+      }
+      const std::size_t at = out.size();
+      out.resize(at + 0x10);
+      std::memcpy(out.data() + at, "CHIP", 4);
+      put_be32(out, at + 4, 0x2010);
+      put_be16(out, at + 8, 2);  // flash
+      put_be16(out, at + 10, static_cast<unsigned>(bank));
+      put_be16(out, at + 12, chip == flash_lo_.get() ? 0x8000 : 0xA000);
+      put_be16(out, at + 14, 0x2000);
+      out.insert(out.end(), d, d + 0x2000);
+    }
+  }
+  return out;
+}
+
 void Cartridge::sync_state(emu::StateArchive& ar) {
-  ar.section("Cartridge", 4, [&] {
+  ar.section("Cartridge", 5, [&] {
     int bank = bank_;
     ar.sync("bank", bank);
     ar.sync("exrom", exrom_);
@@ -336,6 +419,14 @@ void Cartridge::sync_state(emu::StateArchive& ar) {
     }
     if (ar.section_version() >= 4) {
       ar.sync("ram_at_a000", ram_at_a000_);  // the Atomic Power's
+    }
+    if (ar.section_version() >= 5 && flash_lo_) {
+      // the EasyFlash's flash: what was written to it, and a command under way
+      flash_lo_->sync_state(ar, "flash_roml");
+      flash_hi_->sync_state(ar, "flash_romh");
+      if (ar.is_reading()) {
+        flash_update();
+      }
     }
     if (ar.is_reading()) {
       if (freezer()) {

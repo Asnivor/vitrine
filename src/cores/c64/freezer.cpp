@@ -39,6 +39,11 @@
 namespace vitrine::cores::c64 {
 
 void Cartridge::power_on() {
+  if (flash_lo_) {
+    flash_lo_->power_on();
+    flash_hi_->power_on();
+    flash_update();
+  }
   if (action_replay_like() || type_ == Type::RetroReplay || type_ == Type::SuperSnapshot5) {
     // VICE's pattern for the Action Replay's RAM (its note: still to be matched to the hardware)
     cart_ram_.resize(type_ == Type::RetroReplay ? 0x8000 : 0x2000);
@@ -232,6 +237,11 @@ void Cartridge::freezer_write_io2(std::uint16_t address, std::uint8_t value) {
 }
 
 void Cartridge::roml_write(std::uint16_t address, std::uint8_t value) {
+  if (flash_lo_) {
+    flash_lo_->write(flash_address(address), value);  // (the EasyFlash's flash takes it as a command)
+    flash_update();
+    return;
+  }
   if (export_ram_ && (action_replay_like() || type_ == Type::SuperSnapshot5) && !cart_ram_.empty()) {
     cart_ram_[address & 0x1FFF] = value;
   } else if (export_ram_ && type_ == Type::RetroReplay && current_mode() == 3) {
@@ -240,6 +250,11 @@ void Cartridge::roml_write(std::uint16_t address, std::uint8_t value) {
 }
 
 bool Cartridge::romh_write(std::uint16_t address, std::uint8_t value) {
+  if (flash_hi_) {
+    flash_hi_->write(flash_address(address), value);
+    flash_update();
+    return false;  // (the C64's RAM beneath takes it too, but in Ultimax)
+  }
   if (ram_at_a000_ && !cart_ram_.empty()) {
     cart_ram_[address & 0x1FFF] = value;
     return true;

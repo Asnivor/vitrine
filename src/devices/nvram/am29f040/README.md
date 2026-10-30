@@ -1,0 +1,34 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Am29F040
+
+AMD's Am29F040B: 512K of flash memory in eight 64K sectors. The EasyFlash cartridge carries two, one at ROML and
+one at ROMH, and its games save to them (high scores, progress) through EasyAPI.
+
+**Written from:** AMD's Am29F040B datasheet (publication 21445). Vitrine's own code; nothing ported.
+
+## The model
+
+- **Reading** gives the array, except while the chip is busy (a program or an erase), in autoselect, or after a
+  failed program: then `read()` gives the status, and `reads_array()` says so, so a host can read the array
+  straight while it may.
+- **Commands** each follow the unlock cycles, AA to 555 and 55 to 2AA (only A0-A10 decoded):
+  - A0: the next write programs that byte. Programming only clears bits; asking for a 1 where a 0 is fails.
+  - 90: autoselect. Address 0 gives the manufacturer (01, AMD), 1 the device (A4), 2 a sector's protection (00).
+  - 80, then the unlock again and 30 at a sector: erase it. More 30s may follow within 50 µs, each restarting
+    that window; any other command drops the erase. 10 at 555 instead erases the whole chip.
+  - F0, at any time but while busy: back to reading the array.
+- **Status:** DQ7 is the complement of the byte being programmed (0 while erasing); DQ6 toggles on each read;
+  DQ5 is set by a failed program; DQ3 is 0 in the sector window and 1 once the erase starts; DQ2 toggles too when
+  the address read is in a sector being erased.
+- **Times**, the datasheet's typical ones in the host's cycles: 7 µs a byte, a second a sector, 8 s the chip.
+  Nothing is instant, since software polls for the end.
+- **State:** the command under way and the 8K pages written since the image went in; the rest is the image.
+
+Not emulated: erase suspend and resume (B0, 30), sector protection, and the hardware RESET (the 32-pin chip
+has none).
+
+## Tests
+
+`tests/am29f040_tests.cpp`: a byte programmed and polled, a failed program and its reset, autoselect, a
+two-sector erase and its timing, a wrong unlock and a dropped erase, and a state saved mid-program.

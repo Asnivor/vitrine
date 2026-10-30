@@ -536,3 +536,86 @@ TEST_CASE("C64 second SID: at $D420, heard on the right", "[c64][sid]") {
   const auto after = s->core().audio().samples;
   CHECK(std::vector<std::int16_t>(after.begin(), after.end()) == want);
 }
+
+namespace {
+
+// A CRT's CHIP packet for a bank and address, or nullptr.
+const std::uint8_t* crt_chip(const std::vector<std::uint8_t>& f, int bank, int address) {
+  for (std::size_t at = 0x40; at + 16 <= f.size();) {
+    const std::size_t len = static_cast<std::size_t>(f[at + 4]) << 24 | static_cast<std::size_t>(f[at + 5]) << 16 |
+                            static_cast<std::size_t>(f[at + 6]) << 8 | f[at + 7];
+    if ((f[at + 10] << 8 | f[at + 11]) == bank && (f[at + 12] << 8 | f[at + 13]) == address) {
+      return f.data() + at + 16;
+    }
+    at += len;
+  }
+  return nullptr;
+}
+
+} // namespace
+
+// An EasyFlash game saving to its flash, as EasyAPI does: the unlock cycles and the program command to ROML's chip,
+// polling DQ7 until the byte is in; then the chip's IDs (autoselect). The cartridge is then written: it comes back
+// as a CRT with the byte in, and a savestate keeps it (decision 20).
+TEST_CASE("C64 cartridge: an EasyFlash programs its flash, and the written cartridge comes back as a CRT",
+          "[c64][cart][easyflash]") {
+  auto s = boot();
+  std::vector<std::uint8_t> romh(0x2000, 0xEA);
+  const std::uint8_t code[] = {
+      0x78,                    // E000 SEI
+      0xA9, 0xAA, 0x8D, 0x55, 0x85,  // LDA #$AA : STA $8555
+      0xA9, 0x55, 0x8D, 0xAA, 0x82,  // LDA #$55 : STA $82AA
+      0xA9, 0xA0, 0x8D, 0x55, 0x85,  // LDA #$A0 : STA $8555
+      0xA9, 0x5A, 0x8D, 0x00, 0x81,  // LDA #$5A : STA $8100 (programs it)
+      0xAD, 0x00, 0x81,        // E015 wait: LDA $8100
+      0xC9, 0x5A,              // CMP #$5A (DQ7 is bit 7's complement until done)
+      0xD0, 0xF9,              // BNE wait
+      0xA9, 0xAA, 0x8D, 0x55, 0x85,  // the IDs: unlock, 90
+      0xA9, 0x55, 0x8D, 0xAA, 0x82,
+      0xA9, 0x90, 0x8D, 0x55, 0x85,
+      0xAD, 0x00, 0x80, 0x8D, 0x00, 0x08,  // LDA $8000 : STA $0800 (the maker)
+      0xAD, 0x01, 0x80, 0x8D, 0x01, 0x08,  // LDA $8001 : STA $0801 (the device)
+      0xA9, 0xF0, 0x8D, 0x00, 0x80,  // LDA #$F0 : STA $8000 (back to reading)
+      0xAD, 0x00, 0x81, 0x8D, 0x02, 0x08,  // LDA $8100 : STA $0802
+      0x4C, 0x42, 0xE0,        // E042 JMP *
+  };
+  std::memcpy(romh.data(), code, sizeof code);
+  REQUIRE(romh[0x42] == 0x4C);
+  romh[0x1FFC] = 0x00;
+  romh[0x1FFD] = 0xE0;  // reset: $E000
+  for (const int v : {0x1FFA, 0x1FFE}) {
+    romh[static_cast<std::size_t>(v)] = 0x42;
+    romh[static_cast<std::size_t>(v + 1)] = 0xE0;
+  }
+  std::vector<std::uint8_t> roml(0x2000, 0xFF);
+  roml[0x100] = 0xFF;
+  const auto image = crt(32, true, false, {{0, 0x8000, roml}, {0, 0xA000, romh}});
+  const auto slot = cart_slot(*s);
+  s->insert_media(slot, image, "ef.crt");
+  CHECK_FALSE(s->core().service<emu::MediaBay>()->written(slot, 0).has_value());
+  run(*s, 5);
+  CHECK(peek(*s, 0x0800) == 0x01);  // AMD
+  CHECK(peek(*s, 0x0801) == 0xA4);  // the Am29F040B
+  CHECK(peek(*s, 0x0802) == 0x5A);
+  const auto written = s->core().service<emu::MediaBay>()->written(slot, 0);
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "crt");
+  const auto* chip = crt_chip(written->image, 0, 0x8000);
+  REQUIRE(chip != nullptr);
+  CHECK(chip[0x100] == 0x5A);
+  CHECK(chip[0x101] == 0xFF);
+  const auto* high = crt_chip(written->image, 0, 0xA000);
+  REQUIRE(high != nullptr);
+  CHECK(std::equal(romh.begin(), romh.end(), high));
+  CHECK(std::equal(image.begin(), image.begin() + 0x40, written->image.begin()));  // the header as it was
+
+  // a savestate keeps what was written: in another machine with the cartridge as it came, the state brings it back
+  const auto state = s->save_state();
+  auto t = boot();
+  t->insert_media(cart_slot(*t), image, "ef.crt");
+  run(*t, 1);
+  t->load_state(state);
+  const auto again = t->core().service<emu::MediaBay>()->written(cart_slot(*t), 0);
+  REQUIRE(again.has_value());
+  CHECK(again->image == written->image);
+}

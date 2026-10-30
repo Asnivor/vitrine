@@ -289,9 +289,19 @@ std::uint8_t Machine::bus_read(std::uint16_t a) {
       case Source::Io: v = io_read(a); break;
       case Source::RomL:
         cart_->roml_read();
+        if (cart_->flash_status_reads()) [[unlikely]] {
+          v = cart_->flash_read(false, a);  // (the EasyFlash's flash busy, or giving its IDs)
+          break;
+        }
         v = cart_->roml() != nullptr ? cart_->roml()[a & 0x1FFF] : vic_.phi1_data();
         break;
-      case Source::RomH: v = cart_->romh() != nullptr ? cart_->romh()[a & 0x1FFF] : vic_.phi1_data(); break;
+      case Source::RomH:
+        if (cart_->flash_status_reads()) [[unlikely]] {
+          v = cart_->flash_read(true, a);
+          break;
+        }
+        v = cart_->romh() != nullptr ? cart_->romh()[a & 0x1FFF] : vic_.phi1_data();
+        break;
       case Source::Open: v = vic_.phi1_data(); break;
       default:
         v = ram_[a];
