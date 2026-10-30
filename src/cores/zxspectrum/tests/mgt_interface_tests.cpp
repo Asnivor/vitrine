@@ -124,3 +124,25 @@ TEST_CASE("DISCiPLE: GDOS 3d loads from its system tape", "[zx][mgt][disciple][l
     CHECK(peek(*s, static_cast<std::uint16_t>(40300 + i)) == expected[i]);
   }
 }
+
+// LOAD "" on a +D with its system tape (TOSEC's v2a, MGT's own; the older local dump has CONFIG3_C as &FF only,
+// backlog 14): the BASIC and its code load, CONFIG3_C's 60 bytes at 49000 among them.
+TEST_CASE("Plus D: the system tape's code loads (v2a)", "[zx][mgt][plusd][local]") {
+  const auto tape = kLocal / "mgt/plusd_system_tape_v2a.tzx";
+  if (!have("zx.plusd") || !std::filesystem::exists(tape)) {
+    SKIP("the +D ROM or the v2a system tape is not in tests/data/local");
+  }
+  auto s = boot("PlusD");
+  run(*s, 150);
+  s->insert_media(0, file(tape), "plusd_system_tape_v2a.tzx");
+  press(*s, {"Key J"});
+  press(*s, {"Key Symbol Shift", "Key P"});
+  press(*s, {"Key Symbol Shift", "Key P"});
+  press(*s, {"Key Return"});
+  run(*s, 16000);
+  const std::uint8_t expected[] = {0xCF, 0x47, 0x21, 0x00, 0xA5, 0x11, 0x00, 0x20};
+  for (std::size_t i = 0; i < sizeof expected; ++i) {
+    INFO("byte " << i);
+    CHECK(peek(*s, static_cast<std::uint16_t>(49000 + i)) == expected[i]);
+  }
+}

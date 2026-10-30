@@ -165,7 +165,10 @@ V2.2, 2024), Ramsoft's DISCiPLE/+D Technical Guide, the MGT manual, Fuse's `plus
   - Its block 9 is also marginal: the edge after block 8's 1 ms pause reaches the ROM loader two
     passes before it times out. So it loads, or not, depending on where in the frame that falls;
     loader acceleration moves it.
-  - Backlog 14: find a good dump, and check the TZX pause semantics against Fuse.
+  - Backlog 14, **done 2026-10-30:** TOSEC's September 2023 set has good dumps ("Plus D System Tape v2a", MGT's
+    and Datel's): CONFIG3_C intact, and the utility starts ("G+DOS Version 2a Loaded"). The old local file is
+    that set's "MGT Plus D - System Tape (1988)", the same bad dump. The TZX pause question (block 9's
+    marginal timing) doesn't arise with v2a.
   - The Disc Manager disk has the same utility intact.
 
 **Still to do (plan items 5 and 7):**
