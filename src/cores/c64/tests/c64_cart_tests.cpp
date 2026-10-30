@@ -413,3 +413,38 @@ TEST_CASE("C64 cartridge: the Atomic Power's RAM at $A000", "[c64][cart]") {
   CHECK(report->type == "Atomic Power");
   CHECK(report->freezer);
 }
+
+// A Super Snapshot 5 (CRT type 20) built here: four 16K banks. It starts in Ultimax from its own reset vector (bank 0's
+// ROMH at $E000) with its RAM at ROML; I/O 1 reads the bank's $9E00 page; a write to $DE00 switches the bank (the
+// same code in banks 0 and 1); the Freeze button runs bank 0's NMI vector.
+TEST_CASE("C64 cartridge: the Super Snapshot 5 starts in Ultimax, banks and freezes", "[c64][cart]") {
+  auto s = boot();
+  std::vector<ChipSpec> chips;
+  const std::vector<std::uint8_t> code = {0xA9, 0x5A, 0x8D, 0x00, 0x80, 0xAD, 0x00, 0x80, 0x8D, 0x00, 0x04, 0xAD, 0x05, 0xDE, 0x8D, 0x01, 0x04, 0xA9, 0x04, 0x8D, 0x00, 0xDE, 0xAD, 0x05, 0xDE, 0x8D, 0x02, 0x04, 0xAD, 0x00, 0x80, 0x8D, 0x03, 0x04, 0x4C, 0x22, 0xE0};
+  // the NMI: LDA #$EE : STA $0404 : JMP *
+  const std::vector<std::uint8_t> nmi = {0xA9, 0xEE, 0x8D, 0x04, 0x04, 0x4C, 0x05, 0xE1};
+  for (std::uint16_t b = 0; b < 4; ++b) {
+    std::vector<std::uint8_t> rom(0x4000, 0xEA);
+    rom[0x1E05] = static_cast<std::uint8_t>(0x9E + b);
+    std::copy(code.begin(), code.end(), rom.begin() + 0x2000);
+    std::copy(nmi.begin(), nmi.end(), rom.begin() + 0x2100);
+    rom[0x3FFA] = 0x00;
+    rom[0x3FFB] = 0xE1;
+    rom[0x3FFC] = 0x00;
+    rom[0x3FFD] = 0xE0;
+    chips.push_back({b, 0x8000, rom});
+  }
+  s->insert_media(cart_slot(*s), crt(20, false, true, chips), "ss5.crt");
+  run(*s, 10);
+  CHECK(peek(*s, 0x0400) == 0x5A);
+  CHECK(peek(*s, 0x0401) == 0x9E);
+  CHECK(peek(*s, 0x0402) == 0x9F);
+  CHECK(peek(*s, 0x0403) == 0x5A);
+  const auto report = s->core().service<emu::CartridgeInfo>()->cartridge_report();
+  REQUIRE(report.has_value());
+  CHECK(report->type == "Super Snapshot 5");
+  CHECK(report->freezer);
+  press_freeze(*s);
+  run(*s, 5);
+  CHECK(peek(*s, 0x0404) == 0xEE);
+}

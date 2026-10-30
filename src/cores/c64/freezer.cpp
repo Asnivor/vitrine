@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (C) Andreas Boose, groepaz and the VICE team
-// Derived from: VICE src/c64/cart/actionreplay.c, atomicpower.c, final3.c and retroreplay.c (GPL-2.0-or-later),
-// with c64cart.c's freeze sequence
+// Derived from: VICE src/c64/cart/actionreplay.c, atomicpower.c, final3.c, retroreplay.c and
+// supersnapshot.c (GPL-2.0-or-later), with c64cart.c's freeze sequence
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // The freezers' parts of Cartridge (cartridge.h):
@@ -17,6 +17,10 @@
 // - **The Atomic Power** (CRT type 9, the Nordic Power; VICE's atomicpower.c): the Action Replay, but for one more
 //   mode: $DE00 written with the RAM bit, "off", and bits 2, 6 and 7 clear ((value & $E7) = $22) gives 16K, the
 //   bank's ROM at ROML and the RAM's bank 0 at ROMH ($A000, written there too) and in I/O 2.
+// - **The Super Snapshot 5** (CRT type 20; VICE's supersnapshot.c): 64K of ROM in four 16K banks and 8K of RAM. One
+//   write-only register through $DE00-$DEFF: bit 0 GAME (0 low; 1 also releases NMI), bit 1 EXROM low with the RAM
+//   out (0: EXROM high, the RAM at ROML), bits 2 and 4 the bank, bit 3 switches the ROM and the register off. I/O 1
+//   reads the bank's $9E00 page. It starts and freezes as a write of 0: Ultimax, bank 0, the RAM at ROML.
 // - **The Retro Replay** (CRT type 36; VICE's retroreplay.c, without the flash jumper, as a Retro Replay rather than
 //   a Nordic Replay): 64K of ROM in eight 8K banks (ROMH shows the same bank as ROML) and 32K of RAM in four. $DE00
 //   as the Action Replay 5's (write-only: bits 0-1 the mode, bits 3, 4 and 7 the bank, bit 5 the RAM at ROML and in
@@ -35,7 +39,7 @@
 namespace vitrine::cores::c64 {
 
 void Cartridge::power_on() {
-  if (action_replay_like() || type_ == Type::RetroReplay) {
+  if (action_replay_like() || type_ == Type::RetroReplay || type_ == Type::SuperSnapshot5) {
     // VICE's pattern for the Action Replay's RAM (its note: still to be matched to the hardware)
     cart_ram_.resize(type_ == Type::RetroReplay ? 0x8000 : 0x2000);
     allow_bank_ = no_freeze_ = reu_mapping_ = write_once_ = false;
@@ -68,6 +72,12 @@ void Cartridge::set_mode(int mode, int bank, bool export_ram) {
     if (ram_at_a000_ && !cart_ram_.empty()) {
       romh_ = cart_ram_.data();  // the Atomic Power's extra mode
     }
+  } else if (type_ == Type::SuperSnapshot5) {
+    if (export_ram_ && !cart_ram_.empty()) {
+      roml_ = cart_ram_.data();
+    } else if (!active_) {
+      roml_ = nullptr;  // the ROM off
+    }
   } else if (type_ == Type::RetroReplay) {
     // ROMH: the bank's ROM; with the RAM in and AllowBank off, the bank's two low bits don't count
     romh_ = allow_bank_ || !export_ram_ ? chip_rom(bank_) : chip_rom(bank_ & ~3);
@@ -97,6 +107,8 @@ void Cartridge::freezer_reset() {
   if (action_replay_like() || type_ == Type::RetroReplay) {
     frozen_ = false;
     set_mode(0, 0, false);
+  } else if (type_ == Type::SuperSnapshot5) {
+    freezer_write_io1(0xDE00, 0);  // Ultimax: its own reset vector
   } else {
     set_mode(1, 0, false);
   }
@@ -119,6 +131,9 @@ void Cartridge::freeze() {
     active_ = true;
     frozen_ = true;
     set_mode(3, 0, false);
+  } else if (type_ == Type::SuperSnapshot5) {
+    active_ = true;
+    set_mode(3, 0, true);
   } else if (type_ == Type::FinalCartridge3) {
     register_visible_ = true;
     set_mode(3, bank_, false);
@@ -129,6 +144,9 @@ void Cartridge::freeze() {
 std::uint8_t Cartridge::freezer_peek_io1(std::uint16_t address, std::uint8_t bus) const {
   if (action_replay_like()) {
     return active_ ? register_ : bus;
+  }
+  if (type_ == Type::SuperSnapshot5 && !active_) {
+    return bus;  // the ROM off
   }
   const auto* rom = bank_rom();
   return rom != nullptr ? rom[0x1E00 | (address & 0xFF)] : bus;
@@ -159,6 +177,16 @@ std::uint8_t Cartridge::freezer_read_io1(std::uint16_t address, std::uint8_t bus
 }
 
 void Cartridge::freezer_write_io1(std::uint16_t, std::uint8_t value) {
+  if (type_ == Type::SuperSnapshot5 && active_) {
+    register_ = static_cast<std::uint8_t>(value & 0x3F);
+    if ((value & 0x01) != 0) {
+      nmi_ = false;
+    }
+    active_ = (value & 0x08) == 0;
+    const int mode = ((value & 1) ^ 1) | ((value & 2) ^ 2);
+    set_mode(mode, ((value >> 2) & 1) | ((value >> 3) & 2), (value & 0x02) == 0);
+    return;
+  }
   if (!action_replay_like() || !active_) {
     return;
   }
@@ -204,7 +232,7 @@ void Cartridge::freezer_write_io2(std::uint16_t address, std::uint8_t value) {
 }
 
 void Cartridge::roml_write(std::uint16_t address, std::uint8_t value) {
-  if (export_ram_ && action_replay_like() && !cart_ram_.empty()) {
+  if (export_ram_ && (action_replay_like() || type_ == Type::SuperSnapshot5) && !cart_ram_.empty()) {
     cart_ram_[address & 0x1FFF] = value;
   } else if (export_ram_ && type_ == Type::RetroReplay && current_mode() == 3) {
     cart_ram_[(address & 0x1FFF) + rr_ram_offset(true)] = value;

@@ -72,6 +72,7 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image) {
       case Type::ActionReplay:
       case Type::AtomicPower:
       case Type::FinalCartridge3:
+      case Type::SuperSnapshot5:
       case Type::SimonsBasic:
       case Type::Ocean:
       case Type::FunPlay:
@@ -101,6 +102,7 @@ std::string Cartridge::type_name() const {
     case Type::AtomicPower: return "Atomic Power";
     case Type::RetroReplay: return "Retro Replay";
     case Type::FinalCartridge3: return "Final Cartridge III";
+    case Type::SuperSnapshot5: return "Super Snapshot 5";
     case Type::SimonsBasic: return "Simons' BASIC";
     case Type::Ocean: return "Ocean";
     case Type::FunPlay: return "Fun Play / Power Play";
@@ -191,6 +193,7 @@ void Cartridge::reset() {
     case Type::AtomicPower:
     case Type::FinalCartridge3:
     case Type::RetroReplay:
+    case Type::SuperSnapshot5:
       freezer_reset();
       break;
     default:
@@ -231,7 +234,8 @@ std::uint8_t Cartridge::read_io1(std::uint16_t address, std::uint8_t bus) {
       break;
     case Type::ActionReplay:
     case Type::AtomicPower:
-    case Type::FinalCartridge3: return freezer_read_io1(address, bus);
+    case Type::FinalCartridge3:
+    case Type::SuperSnapshot5: return freezer_read_io1(address, bus);
     default: break;
   }
   return peek_io1(address, bus);
@@ -242,7 +246,8 @@ std::uint8_t Cartridge::read_io2(std::uint16_t address, std::uint8_t bus) { retu
 void Cartridge::write_io1(std::uint16_t address, std::uint8_t value) {
   switch (type_) {
     case Type::ActionReplay:
-    case Type::AtomicPower: freezer_write_io1(address, value); break;
+    case Type::AtomicPower:
+    case Type::SuperSnapshot5: freezer_write_io1(address, value); break;
     case Type::RetroReplay: rr_write_io(address, value); break;
     case Type::Ocean: select(value & 0x3F); break;
     case Type::MagicDesk:

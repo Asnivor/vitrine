@@ -34,6 +34,7 @@ public:
     FunPlay = 7,
     SuperGames = 8,
     EpyxFastload = 10,
+    SuperSnapshot5 = 20,  // 64K of ROM in four 16K banks, 8K of RAM (VICE's stock; 32K was an option)
     C64GameSystem = 15,
     Dinamic = 17,
     MagicDesk = 19,
@@ -74,7 +75,8 @@ public:
   [[nodiscard]] bool ram_in() const { return export_ram_ || type_ == Type::EasyFlash; }
   // A cartridge with a Freeze button.
   [[nodiscard]] bool freezer() const {
-    return action_replay_like() || type_ == Type::FinalCartridge3 || type_ == Type::RetroReplay;
+    return action_replay_like() || type_ == Type::FinalCartridge3 || type_ == Type::RetroReplay ||
+           type_ == Type::SuperSnapshot5;
   }
   [[nodiscard]] bool action_replay_like() const { return type_ == Type::ActionReplay || type_ == Type::AtomicPower; }
   // Something changed the lines or the banks (the machine reworks its map and the VIC's view); it clears it.
