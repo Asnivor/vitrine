@@ -99,7 +99,7 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
 7. **The interrupt lines reach the CPU a cycle late.** The VIC-II's and CIAs' timings (VirtualC64's) are
    for a CPU that polls the lines as they stood the cycle before; this 6502 polls them as they stand.
 
-## Still failing (13, and 16 REU)
+## Still failing (11, and 16 REU)
 
 | Tests | Count | Notes |
 |---|---|---|
@@ -109,7 +109,7 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
 | interrupts/irqdma | 9 | Tests 6 and 7 (SEI, CLI and PLP sequences around DMA) and the NMI tests. Test 6 differs on 19 of 700 IRQs. In hit 148 (sprite 0 only, starting its DMA that line) both take the IRQ after the same SEI and run the same 7-cycle sequence, but x64sc's handler fetch in cycle 55 (1-based) goes through while ours is held by sprite 0's BA, which falls in that cycle. Making a sprite whose DMA starts in cycle 55 lower BA a cycle later broke irqdma 1-5 and the sprite steal tests, so that isn't the rule. x64sc's CLI/SEI special cases around steals (`maincpu_steal_cycles` in `mainc64cpu_core.c`) are the next thing to compare. **2026-10-30:** those special cases are a CLI hit by a steal (it doesn't delay the IRQ), an SEI (no delay credit) and the SH*/ANE/LXA flags; none is the handler-fetch case. x64sc's interrupt sequence (`DO_INTERRUPT` in `6510dtvcore.c`, which x64sc builds) is plain: every cycle `CLK_INC` (the VIC-II stepped, BA's flag for the next cycle), every read BA-checked, as ours. So the difference lies in how its VIC-II runs while the CPU is held (`vicii_steal_cycles`, `viciisc/vicii-cycle.c`): compare that next. **2026-10-30, later:** read through, it doesn't explain it either. `vicii_cycle()` (called after each CPU access) runs the cycle's Phi2, moves to the next cycle, does its sprite DMA check (cycles 55 and 56) and only then works out BA, so sprite 0 turned on in cycle 55 has BA low in 55 and an x64sc read there is held, as ours. A steal (`vicii_steal_cycles`) steps only the VIC-II: no alarms (CIA timers) are dispatched cycle by cycle and the IRQ gets at most one delay credit afterwards (none after SEI), which our RDY model already follows (item 6 above). Left open: the next step is an instrumented x64sc beside ours on hit 148, logging BA and `sprite_dma` per cycle |
 | VICII/vsp-tester (PAL, NTSC) | 2 | The idle byte read in a DMA delay's trigger cycle comes from $38FF (656x) or $3807 (856x), not $3FFF. Fetching from there in the cycle of the $D011 write isn't enough: the tester still finds $3FFF |
 | ~~VICII/spritevssprite~~ | 1 | **Passes, 2026-10-30** (below) |
-| general (fuxxor tests) | 2 | |
+| ~~general (fuxxor tests)~~ | 2 | **Pass, 2026-10-30:** the harness's doing (below) |
 
 **spritevssprite, 2026-10-30.** Two identical sprites (a diagonal line) at the same place, moved a pixel a
 frame; on each of 20 lines `$D01E` is read twice, four cycles apart, and the second read stored. The program
@@ -121,6 +121,14 @@ version 2): collisions from that cycle's first four pixels go with it, and all 2
 `$D01F` keeps the old timing (no test here measures it). The C64 and VIC-II unit tests pass; the full
 `[.testprogs]` rerun was stopped by Claude Code when the machine ran low on memory (another program's build),
 and is still to do.
+
+**emu-fuxxor, 2026-10-30.** Both failures were the harness's. `ef2-inst1` talks to the drive ("fails without
+true drive emulation"), and the harness fitted none: VICE's testbench runs x64sc with its defaults, a true 1541
+on drive 8 among them, so the `general/fuxxortest` programs now get a 1541. `test-fuxxored.prg` (the combined
+test, a BASIC program encoded by emu-fuxxor v2) folds each check's result into the key that decodes the next
+stage; its drive check sends to the device in `$BA` (FA, the last one used), which a program poked into memory
+leaves at 0, so LISTEN found no device and the key came out wrong ("C64 PRIDE! DUDE, USE THE REAL THING.").
+The harness now sets `$BA` to 8, as a LOAD from drive 8 (VICE's autostart) leaves it. All 8 pass.
 
 The way on is to compare cycle-by-cycle dumps against the references. `[.c64-record]` runs one of VICE's
 "record" programs and saves `$2000`-`$9FFF` like the real C64's dumps (`VITRINE_RECORD_PRG`,

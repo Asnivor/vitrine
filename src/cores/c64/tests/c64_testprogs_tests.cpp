@@ -39,6 +39,7 @@ struct Test {
   std::string dir, prg, model;
   std::string reu = "None";     // the REU's size in K ("reu512k")
   std::string georam = "None";  // the GeoRAM's ("geo512k")
+  std::string drive = "None";   // the disk drive on 8
   std::uint64_t cycles = 0;
   bool expect_error = false, expect_timeout = false;
 };
@@ -65,14 +66,20 @@ std::vector<Test> read_list(const std::filesystem::path& file, const std::vector
     if (f.size() < 4 || f[2] != "exitcode" || f[1].empty()) {
       continue;
     }
+    const auto dir = f[0].back() == '/' ? f[0] : f[0] + "/";  // (a few lines leave its slash off)
     const bool wanted = std::any_of(folders.begin(), folders.end(), [&](const std::string& d) {
-      return f[0].rfind("../" + d + "/", 0) == 0;
+      return dir.rfind("../" + d + "/", 0) == 0;
     });
     if (!wanted) {
       continue;
     }
     Test t;
-    t.dir = f[0].substr(3);
+    t.dir = dir.substr(3);
+    // emu-fuxxor's tests talk to the disk drive: VICE's testbench runs x64sc with its defaults, a true 1541 on
+    // drive 8 among them ("fails without true drive emulation")
+    if (t.dir.rfind("general/fuxxortest/", 0) == 0) {
+      t.drive = "1541";
+    }
     t.prg = f[1];
     t.cycles = std::stoull(f[3]);
     bool ntsc = false, ntsc_old = false, vic_new = false, cia_new = false, skip = false;
@@ -140,7 +147,7 @@ Result run_one(const Test& t) {
   sync.set("reu", t.reu);
   sync.set("georam", t.georam);
   sync.set("rom_set", "Commodore");
-  sync.set("drive", "None");
+  sync.set("drive", t.drive);
   sync.set("debug_register", true);
   emu::SettingsValues settings(f->settings_schema());
   settings.set("signal", "Clean");
@@ -169,6 +176,9 @@ Result run_one(const Test& t) {
       ram->poke(static_cast<std::uint64_t>(p), static_cast<std::uint8_t>(end & 0xFF));
       ram->poke(static_cast<std::uint64_t>(p + 1), static_cast<std::uint8_t>(end >> 8));
     }
+    // and the device it came from (FA, $BA), as VICE's testbench autostarts it from drive 8: emu-fuxxor's
+    // combined test talks to the drive by it
+    ram->poke(0xBA, 8);
     // (a few are saved from $0800, BASIC's leading zero byte included)
     if (start != 0x0801 && !(start == 0x0800 && prg.size() > 3 && prg[2] == 0)) {
       r.outcome = "error: loads at " + std::to_string(start) + " (no BASIC start)";
