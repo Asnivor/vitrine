@@ -172,8 +172,8 @@ V2.2, 2024), Ramsoft's DISCiPLE/+D Technical Guide, the MGT manual, Fuse's `plus
   - The Disc Manager disk has the same utility intact.
 
 **Still to do (plan items 5 and 7):**
-- ~~make a system disk and RUN it~~ **done 2026-10-30:** the v2a system tape's utility, every question at its default, formats a blank disk and saves SYSTEM and itself; after a reset, RUN boots "©Miles Gordon Technology G+DOS2a" from it ("O.K. G+DOS", ERR_NR &14; a blank disk gives &07). Test "Plus D: a system disk made from the system tape boots with RUN" (`[.slow]`: 8 minutes in debug, the tape at its own speed);
-- SAVE and LOAD;
+- ~~make a system disk and RUN it~~ **done 2026-10-30:** the v2a system tape's utility, every question at its default, formats a blank disk and saves SYSTEM and itself; after a reset, RUN boots "©Miles Gordon Technology G+DOS2a" from it ("O.K. G+DOS", ERR_NR &14; a blank disk gives &07). Test "Plus D: a system disk made from the system tape boots with RUN, then SAVE and LOAD" (`[.slow]`: 8 minutes in debug, 90 s in release, the tape at its own speed);
+- ~~SAVE and LOAD~~ **done 2026-10-30** (the same test): `SAVE d1"scr" CODE 16384,4096` then `LOAD d1"scr" CODE 32768` gives the bytes back, both "0 OK". A SAVE from `$0000-$1FFF` saves the +D's own ROM and RAM, paged in while G+DOS runs, as on the hardware;
 - the Snapshot button (48K and 128K snapshots, loaded back);
 - a Zenobi adventure;
 - the disk panel's MGT catalogue;

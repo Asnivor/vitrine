@@ -168,7 +168,7 @@ void hold(host::Session& s, std::initializer_list<const char*> names, int frames
 // The +D's plan item 5: a system disk made with the system tape (v2a), then booted. The utility's questions all take
 // their defaults (Return), it formats the blank disk in drive 1 and saves SYSTEM and itself; after a reset, RUN boots
 // G+DOS from that disk ("O.K. G+DOS": ERR_NR &14), where a blank disk gives &07.
-TEST_CASE("Plus D: a system disk made from the system tape boots with RUN", "[zx][mgt][plusd][local][.slow]") {
+TEST_CASE("Plus D: a system disk made from the system tape boots with RUN, then SAVE and LOAD", "[zx][mgt][plusd][local][.slow]") {
   const auto tape = kLocal / "mgt/plusd_system_tape_v2a.tzx";
   if (!have("zx.plusd") || !std::filesystem::exists(tape)) {
     SKIP("the +D ROM or the v2a system tape is not in tests/data/local");
@@ -198,4 +198,34 @@ TEST_CASE("Plus D: a system disk made from the system tape boots with RUN", "[zx
   hold(*s, {"Key Return"});
   run(*s, 1500);
   CHECK(peek(*s, 0x5C3A) == 0x14);  // "O.K. G+DOS": booted from the new system disk
+
+  // plan item 5's SAVE and LOAD: SAVE d1"scr" CODE 16384,4096 (the screen's top two thirds, which hold G+DOS's
+  // banner and don't change while typing), then LOAD d1"scr" CODE 32768: the same bytes back. (Not the ROM: G+DOS
+  // runs with the +D's own ROM and RAM paged in at $0000-$1FFF, so a SAVE from there saves those, as on the
+  // hardware.)
+  const auto type = [&](std::initializer_list<std::initializer_list<const char*>> keys) {
+    for (const auto& k : keys) {
+      press(*s, k);
+    }
+  };
+  const std::initializer_list<const char*> quote = {"Key Symbol Shift", "Key P"};
+  const std::initializer_list<const char*> code = {"Key Caps Shift", "Key Symbol Shift"};  // E mode, then I: CODE
+  type({{"Key S"}, {"Key D"}, {"Key 1"}, quote, {"Key S"}, {"Key C"}, {"Key R"}, quote, code, {"Key I"}, {"Key 1"},
+        {"Key 6"}, {"Key 3"}, {"Key 8"}, {"Key 4"}, {"Key Symbol Shift", "Key N"}, {"Key 4"}, {"Key 0"}, {"Key 9"},
+        {"Key 6"}, {"Key Return"}});
+  run(*s, 1500);
+  CHECK(peek(*s, 0x5C3A) == 0xFF);  // 0 OK
+  type({{"Key J"}, {"Key D"}, {"Key 1"}, quote, {"Key S"}, {"Key C"}, {"Key R"}, quote, code, {"Key I"}, {"Key 3"},
+        {"Key 2"}, {"Key 7"}, {"Key 6"}, {"Key 8"}, {"Key Return"}});
+  run(*s, 1500);
+  CHECK(peek(*s, 0x5C3A) == 0xFF);
+  int same = 0;
+  int lit = 0;
+  for (std::uint16_t i = 0; i < 4096; ++i) {
+    const auto shown = peek(*s, static_cast<std::uint16_t>(16384 + i));
+    same += peek(*s, static_cast<std::uint16_t>(32768 + i)) == shown ? 1 : 0;
+    lit += shown != 0 ? 1 : 0;
+  }
+  CHECK(lit > 50);  // (the banner: something to compare)
+  CHECK(same == 4096);
 }
