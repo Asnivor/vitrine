@@ -127,7 +127,9 @@ which could otherwise have been taken once more by the machine playing on.
   are snapshots to return to while recording, the frames after them dropped. In Vitrine any
   savestate load while recording, rewind included, winds the recording back to that frame
   (`rzx_rewind_recording`), so the finished file is the play that was kept.
-- Spectaculator's +D compatibility fix: Vitrine has no +D yet.
+- Spectaculator's +D compatibility fix: Vitrine has a +D now (2026-10-16), but what the fix was isn't found (searched
+  2026-10-30: libspectrum's documentation only says it reads +D snapshots, read-only). Wanted: an RZX of a +D
+  session, or Spectaculator's notes.
 - ~~A user setting for a CMOS Z80, as Fuse has.~~ Done 2026-10-15: the machine settings' "Z80"
   (NMOS or CMOS). A recording plays on the CPU it was made on and the machine goes back to the
   setting's afterwards.
