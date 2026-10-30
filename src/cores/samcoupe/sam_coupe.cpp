@@ -15,6 +15,7 @@
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/dac/dac8.h"
 #include "devices/sound/saa1099/saa1099.h"
+#include "devices/sound/sid/sid.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
@@ -116,6 +117,9 @@ const SettingsSchema& sync_schema_instance() {
                "A disk in drive 1 at the start-up screen (put in then, or there at power-on or reset) boots by "
                "itself: the machine is given F9 twice, as you would press it.",
                true);
+    s.add_enum("quazar_sid", "Quazar SID",
+               "The Quazar SID interface (port &D4): a C64's sound chip, which some SAM music and demos play.",
+               "None", {{"None", "None"}, {"Mos6581", "MOS 6581"}, {"Csg8580", "CSG 8580"}});
     s.add_bool("sambus_clock", "SAMBUS clock",
                "The SAMBUS expansion's clock (an MSM6242 at port &EF), which MasterDOS dates its files by. It "
                "starts at 1990-01-01 00:00:00 and runs on the machine's time, the same on every run.",
@@ -142,6 +146,7 @@ const SettingsSchema& settings_schema_instance() {
                parallel);
     s.add_enum("parallel2", "Printer port 2", "A DAC on printer port 2 (&EA), as on port 1.", "None", parallel);
     s.add_int("dac_volume", "DAC volume", "The printer ports' DACs' volume.", 75, 0, 100);
+    s.add_int("sid_volume", "SID volume", "The Quazar SID's volume, when one is fitted.", 75, 0, 100);
     for (int ch = 0; ch < 6; ++ch) {
       const auto n = std::to_string(ch);
       s.add_int("gain_" + n, "Channel " + n + " level", "SAA channel " + n + "'s level in the mix, in percent.", 100, 0, 200);
@@ -236,6 +241,15 @@ public:
     }
     mouse_fitted_ = params.sync_settings.get_bool("mouse");
     sambus_clock_ = params.sync_settings.get_bool("sambus_clock");
+    if (const auto& chip = params.sync_settings.get_string("quazar_sid"); chip != "None") {
+      // the Quazar SID: clocked as a PAL C64's (SimCoupe's), its samples at the machine's rate
+      devices::Sid::Config c;
+      c.chip = chip == "Csg8580" ? devices::Sid::Chip::Csg8580 : devices::Sid::Chip::Mos6581;
+      c.clock_hz = kSidHz;
+      c.sample_rate = kAudioSampleRate;
+      sid_ = std::make_unique<devices::Sid>(c);
+      sid_buf_.assign(static_cast<std::size_t>(sid_->max_samples(kSidChunk)) + 16, 0);
+    }
     clock_.set_time(90, 1, 1, 0, 0, 0, 1);  // a Monday
     if (mouse_fitted_) {
       // movement since the last frame, in the mouse's own counts
@@ -358,6 +372,7 @@ public:
       cpu_.ExecuteOne();
     }
     render_to(kFrameCycles);
+    sid_catch_up(kFrameCycles);
     catch_up_drives();
     cpu_.TotalExecutedCycles -= kFrameCycles;
     frame_base_ += kFrameCycles;
@@ -371,6 +386,25 @@ public:
       clock_.advance(kFrameCycles);
     }
     audio_ = synth_.end_frame(static_cast<std::uint32_t>(kFrameCycles));
+    if (sid_) {
+      // the SID's samples into the frame's (its count and the synth's can differ by one: the queue takes it up)
+      mixed_.assign(audio_.begin(), audio_.end());
+      for (std::size_t i = 0; i + 1 < mixed_.size(); i += 2) {
+        if (sid_read_ < sid_fifo_.size()) {
+          sid_last_ = sid_fifo_[sid_read_++];
+        }
+        const int v = sid_last_ * sid_volume_ / 100;
+        for (std::size_t c = 0; c < 2; ++c) {
+          mixed_[i + c] = static_cast<std::int16_t>(std::clamp(mixed_[i + c] + v, -32768, 32767));
+        }
+      }
+      sid_fifo_.erase(sid_fifo_.begin(), sid_fifo_.begin() + static_cast<std::ptrdiff_t>(sid_read_));
+      sid_read_ = 0;
+      if (sid_fifo_.size() > 64) {
+        sid_fifo_.erase(sid_fifo_.begin(), sid_fifo_.end() - 64);  // (never more than a few behind)
+      }
+      audio_ = mixed_;
+    }
     if (!flags.render_audio) {
       audio_ = {};
     }
@@ -394,6 +428,7 @@ public:
   void put_settings(const SettingsValues& s) override {
     saa_.set_volume(static_cast<int>(s.get_int("saa_volume")));
     beeper_.set_volume(static_cast<int>(s.get_int("beeper_volume")));
+    sid_volume_ = static_cast<int>(s.get_int("sid_volume"));
     for (std::size_t p = 0; p < 2; ++p) {
       const auto& kind = s.get_string(p == 0 ? "parallel1" : "parallel2");
       parallel_[p] = kind == "MonoDAC" ? Parallel::MonoDac : kind == "StereoDAC" ? Parallel::StereoDac : Parallel::None;
@@ -406,7 +441,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("samcoupe", 3, [&] {
+    ar.section("samcoupe", 4, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
@@ -487,6 +522,18 @@ public:
       }
       if (ar.section_version() >= 3) {
         clock_.sync_state(ar, "sambus_clock");
+      }
+      if (ar.section_version() >= 4 && sid_) {
+        ar.section("quazar_sid", 1, [&] {
+          sid_->sync_state(ar);
+          ar.sync("done", sid_done_);
+          ar.sync("last", sid_last_);
+          auto queued = static_cast<std::uint32_t>(sid_fifo_.size());
+          ar.sync("queued", queued);
+          sid_fifo_.resize(queued);
+          ar.sync_array("queue", std::span(sid_fifo_));
+          sid_read_ = 0;
+        });
       }
       // what the machine wrote to every disk in the queues, not only the ones in the drives
       for (auto& q : disks_) {
@@ -580,6 +627,13 @@ public:
     case 0xEF:
       if (sambus_clock_) {
         clock_.write(port >> 12, v);
+      }
+      return;
+    case 0xD4:
+      // the Quazar SID: the register in the port's high byte
+      if (sid_) {
+        sid_catch_up(t);
+        sid_->write((port >> 8) & 0x1F, v);
       }
       return;
     case 0xE8:
@@ -684,6 +738,19 @@ private:
   // ---- the drives: a VL1772 (a WD1772) each, at &E0 and &F0; A0-A1 the register, A2 the side ----
 
   [[nodiscard]] std::int64_t now() const { return frame_base_ + cpu_.TotalExecutedCycles; }
+  // The Quazar SID clocked up to `t` cycles into the frame: its own cycles are the machine's scaled to its clock.
+  void sid_catch_up(int t) {
+    if (!sid_) {
+      return;
+    }
+    const auto target = static_cast<std::uint64_t>(frame_base_ + std::max(t, 0)) * kSidHz / kCpuHz;
+    while (sid_done_ < target) {
+      const auto n = static_cast<unsigned>(std::min<std::uint64_t>(target - sid_done_, kSidChunk));
+      const int made = sid_->clock(n, sid_buf_.data());
+      sid_fifo_.insert(sid_fifo_.end(), sid_buf_.begin(), sid_buf_.begin() + made);
+      sid_done_ += n;
+    }
+  }
 
   void catch_up_drives() {
     std::int64_t delta = now() - fdc_cycle_;
@@ -1551,6 +1618,15 @@ private:
   std::vector<SoundChipLog::Write> chip_log_;
   devices::OneBitBeeper beeper_{"beeper"};
   bool sambus_clock_ = false;
+  // the Quazar SID, when fitted: its samples queue until the frame's audio takes them
+  static constexpr std::uint64_t kSidHz = 985'248;
+  static constexpr unsigned kSidChunk = 20'000;
+  std::unique_ptr<devices::Sid> sid_;
+  std::vector<std::int16_t> sid_buf_, sid_fifo_, mixed_;
+  std::size_t sid_read_ = 0;
+  std::uint64_t sid_done_ = 0;
+  std::int16_t sid_last_ = 0;
+  int sid_volume_ = 75;
   devices::Msm6242 clock_{kCpuHz};
   // the printer ports, and a DAC in either (a cosmetic setting: sound only)
   enum class Parallel { None, MonoDac, StereoDac };

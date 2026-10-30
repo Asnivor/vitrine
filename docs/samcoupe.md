@@ -78,8 +78,14 @@ is committed.
     one).
   - **A light pen or gun (SPEN):** when one is added, the ROM's raster sync is skipped, as on the real
     machine.
-  - **Peripherals (S7):** the Dallas clock, the printer to a file, the DACs (Blue Alpha, SAMVox, Paula), the
-    Quazar SID, Atom/Atom Lite IDE (HDF), the VoiceBox, MIDI out.
+  - **Peripherals (S7):** the Dallas clock, the printer to a file, the DACs (Blue Alpha, SAMVox, Paula),
+    Atom/Atom Lite IDE (HDF), the VoiceBox, MIDI out.
+  - **The Quazar SID (2026-10-30):** the sync setting "Quazar SID" (None, MOS 6581, CSG 8580) fits the C64's sound
+    chip (`devices/sound/sid`, libresidfp) at port &D4, the register in the port's high byte, clocked as a PAL C64's
+    (985,248 Hz, as SimCoupe has it) and caught up to each write's cycle; "SID volume" sets its level in the mix,
+    the same in both channels. Its samples queue for the frame's audio (the two counts can differ by one), and the
+    chip, its clock and the queue are in the state. Tested with a booted program holding a note, and by the
+    determinism check with it and the clock fitted.
   - **The SAMBUS clock (2026-10-30):** the sync setting "SAMBUS clock" (off by default): an MSM6242
     (`devices/rtc/msm6242`, from Oki's datasheet) at port &EF, the register in the port's top four bits, as MasterDOS
     reads it (the top bits of the byte read 0, as SimCoupe gives them). It starts at power on from 1990-01-01

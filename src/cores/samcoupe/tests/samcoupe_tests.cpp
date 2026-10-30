@@ -7,6 +7,7 @@
 #include "cores/registry.h"
 #include "host/firmware/firmware_manager.h"
 #include "emu/services.h"
+#include "host/runner.h"
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -349,6 +350,64 @@ TEST_CASE("SAM Coupe: the SAMBUS clock counts the machine's seconds", "[samcoupe
   INFO("at 22 s: " << red[0] << "," << red[1] << "," << red[2]);
   CHECK(red[0] > 100);
   CHECK(red[2] < 60);
+}
+
+// The Quazar SID: a booted program writes the SID's registers through port &D4 (the register in the port's high
+// byte) and holds a sawtooth note on voice 1. With the SID fitted it sounds; without it the port is nothing.
+TEST_CASE("SAM Coupe: the Quazar SID plays a note", "[samcoupe]") {
+  std::vector<std::uint8_t> sbt(0x100, 0);
+  std::vector<std::uint8_t> code = {0xF3};  // DI
+  // OUT (C),A with B the register and C &D4, for each register write
+  const auto put = [&](int reg, int value) {
+    for (const int b : {0x06, reg, 0x0E, 0xD4, 0x3E, value, 0xED, 0x79}) {  // LD B,r : LD C,&D4 : LD A,v : OUT (C),A
+      code.push_back(static_cast<std::uint8_t>(b));
+    }
+  };
+  put(0x18, 0x0F);  // full volume
+  put(0x00, 0x00);
+  put(0x01, 0x10);  // voice 1: about 250 Hz
+  put(0x05, 0x00);  // attack 0, decay 0
+  put(0x06, 0xF0);  // sustain 15
+  put(0x04, 0x21);  // sawtooth, gate
+  code.insert(code.end(), {0x18, 0xFE});  // JR $
+  std::copy(code.begin(), code.end(), sbt.begin());
+  const char sig[] = "BOOT";
+  std::copy(sig, sig + 4, sbt.begin() + 0xF7);
+  const auto energy = [&](const char* chip) {
+    auto s = boot("Coupe512", {{"quazar_sid", chip}});
+    run(*s, 300);
+    s->insert_media(0, sbt, "sid.sbt");
+    run(*s, 400);
+    long total = 0;
+    const auto idle = s->make_input();
+    for (int i = 0; i < 25; ++i) {
+      s->run_frame(idle);
+      for (const auto v : s->core().audio().samples) {
+        total += std::abs(v);
+      }
+    }
+    return total;
+  };
+  const auto with = energy("Mos6581");
+  const auto without = energy("None");
+  INFO("SID: " << with << ", none: " << without);
+  CHECK(with > 10'000'000);
+  CHECK(without * 10 < with);
+}
+
+// The SAM with its add-ons fitted (the Quazar SID, the SAMBUS clock) saved at N/2 and reloaded runs the same.
+TEST_CASE("SAM Coupe: determinism with the Quazar SID and the SAMBUS clock", "[samcoupe]") {
+  const auto* f = cores::find_core("samcoupe");
+  REQUIRE(f != nullptr);
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("quazar_sid", std::string("Csg8580"));
+  sync.set("sambus_clock", true);
+  static host::FirmwareManager fw({}, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  const auto report = host::verify_determinism(*f, sync, 200, 1, o);
+  INFO(report.check << " at frame " << report.frame << ": " << report.detail);
+  CHECK(report.passed);
 }
 
 // The disk panel: each drive's disk and its SAMDOS catalogue.
