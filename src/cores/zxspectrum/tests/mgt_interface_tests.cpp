@@ -146,3 +146,56 @@ TEST_CASE("Plus D: the system tape's code loads (v2a)", "[zx][mgt][plusd][local]
     CHECK(peek(*s, static_cast<std::uint16_t>(49000 + i)) == expected[i]);
   }
 }
+
+namespace {
+
+// A key held long enough for the system utility's keyboard reads (it scans now and then, not every frame).
+void hold(host::Session& s, std::initializer_list<const char*> names, int frames = 25) {
+  auto in = s.make_input();
+  for (const auto* n : names) {
+    if (const auto b = s.controller().find_button(n)) {
+      in.set_pressed(*b, true);
+    }
+  }
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(in);
+  }
+  run(s, 10);
+}
+
+} // namespace
+
+// The +D's plan item 5: a system disk made with the system tape (v2a), then booted. The utility's questions all take
+// their defaults (Return), it formats the blank disk in drive 1 and saves SYSTEM and itself; after a reset, RUN boots
+// G+DOS from that disk ("O.K. G+DOS": ERR_NR &14), where a blank disk gives &07.
+TEST_CASE("Plus D: a system disk made from the system tape boots with RUN", "[zx][mgt][plusd][local][.slow]") {
+  const auto tape = kLocal / "mgt/plusd_system_tape_v2a.tzx";
+  if (!have("zx.plusd") || !std::filesystem::exists(tape)) {
+    SKIP("the +D ROM or the v2a system tape is not in tests/data/local");
+  }
+  auto s = boot("PlusD");
+  run(*s, 150);
+  s->insert_media(0, file(tape), "plusd_system_tape_v2a.tzx");
+  s->insert_media(1, std::vector<std::uint8_t>(819200, 0), "blank.mgt");
+  press(*s, {"Key J"});
+  press(*s, {"Key Symbol Shift", "Key P"});
+  press(*s, {"Key Symbol Shift", "Key P"});
+  press(*s, {"Key Return"});
+  run(*s, 16000);
+  hold(*s, {"Key Space"});  // past the title
+  run(*s, 120);
+  for (int i = 0; i < 30; ++i) {  // every question's default, then "format a disc?" yes, "insert it"
+    hold(*s, {"Key Return"});
+    run(*s, 120);
+  }
+  hold(*s, {"Key Y"});  // "are you sure?"
+  run(*s, 4000);        // formatting
+  hold(*s, {"Key Return"});  // save the utility to the disk too: yes
+  run(*s, 3000);
+  hold(*s, {"Reset"}, 5);
+  run(*s, 300);
+  hold(*s, {"Key R"});
+  hold(*s, {"Key Return"});
+  run(*s, 1500);
+  CHECK(peek(*s, 0x5C3A) == 0x14);  // "O.K. G+DOS": booted from the new system disk
+}
