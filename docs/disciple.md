@@ -165,6 +165,15 @@ M1 condition and inhibit.
     some fifteen printer questions, each screen drawn slowly enough that a Return can land mid-redraw; 45 Returns
     reach only its third printer question. A test for it wants to wait for each question (the screen, or the
     keyboard poll) rather than count Returns.
+  - **2026-10-30, done that way:** "DISCiPLE: a system disk made from the system tape boots with RUN, then SAVE and
+    LOAD" (`[.slow]`, 90 s in release) waits for the screen's memory to stand still before each answer (the
+    options flash, but that is an attribute bit), takes a Return that changes nothing as the y/n "are you sure?"
+    (answered Y), and the head moving across the disk as the format. RUN then boots it ("O.K. GDOS", ERR_NR &14),
+    and SAVE and LOAD give the bytes back. GDOS misses keys held for less than about 8 frames ("4096" typed
+    quickly became "496").
+  - **Open: the snapshot button saved nothing** on the booted system: neither CAPS SHIFT and 4 after the button's
+    NMI, nor held through it. The NMI reaches the CPU (the control is wired as the +D's, whose snapshot works);
+    whether the DISCiPLE pages in at &0066 there, and what GDOS 3d's routine waits for, want a trace.
 
 ## Sources
 

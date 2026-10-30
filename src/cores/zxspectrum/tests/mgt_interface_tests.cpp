@@ -163,6 +163,94 @@ void hold(host::Session& s, std::initializer_list<const char*> names, int frames
   run(s, 10);
 }
 
+// Plan item 5's SAVE, LOAD and (the +D's: 4 in its menu) snapshot button, on a machine that has just booted its new
+// system disk (G+DOS or GDOS, whose commands are the same).
+void save_load_and_snapshot(host::Session& machine, bool snapshot = true) {
+  auto* s = &machine;
+  // SAVE and LOAD: SAVE d1"scr" CODE 16384,4096 (the screen's top two thirds, which hold the DOS's
+  // banner and don't change while typing), then LOAD d1"scr" CODE 32768: the same bytes back. (Not the ROM: the DOS
+  // runs with the interface's own ROM and RAM paged in at $0000-$1FFF, so a SAVE from there saves those, as on
+  // the hardware.)
+  // each key held 8 frames and let go for 12 (GDOS misses quicker ones: "4096" became "496")
+  const auto type = [&](std::initializer_list<std::initializer_list<const char*>> keys) {
+    for (const auto& k : keys) {
+      hold(*s, k, 8);
+      run(*s, 2);
+    }
+  };
+  const std::initializer_list<const char*> quote = {"Key Symbol Shift", "Key P"};
+  const std::initializer_list<const char*> code = {"Key Caps Shift", "Key Symbol Shift"};  // E mode, then I: CODE
+  type({{"Key P"}, quote, {"Key V"}, {"Key I"}, {"Key T"}, {"Key R"}, {"Key I"}, {"Key N"}, {"Key E"}, quote,
+        {"Key Return"}});  // PRINT "vitrine" at the top (GDOS, unlike G+DOS, leaves the screen blank)
+  run(*s, 50);
+  std::vector<std::uint8_t> saved(4096);
+  for (std::uint16_t i = 0; i < 4096; ++i) {
+    saved[i] = peek(*s, static_cast<std::uint16_t>(16384 + i));
+  }
+  type({{"Key S"}, {"Key D"}, {"Key 1"}, quote, {"Key S"}, {"Key C"}, {"Key R"}, quote, code, {"Key I"}, {"Key 1"},
+        {"Key 6"}, {"Key 3"}, {"Key 8"}, {"Key 4"}, {"Key Symbol Shift", "Key N"}, {"Key 4"}, {"Key 0"}, {"Key 9"},
+        {"Key 6"}, {"Key Return"}});
+  run(*s, 1500);
+  CHECK(peek(*s, 0x5C3A) == 0xFF);  // 0 OK
+  type({{"Key J"}, {"Key D"}, {"Key 1"}, quote, {"Key S"}, {"Key C"}, {"Key R"}, quote, code, {"Key I"}, {"Key 3"},
+        {"Key 2"}, {"Key 7"}, {"Key 6"}, {"Key 8"}, {"Key Return"}});
+  run(*s, 1500);
+  CHECK(peek(*s, 0x5C3A) == 0xFF);
+  int same = 0;
+  int lit = 0;
+  for (std::uint16_t i = 0; i < 4096; ++i) {
+    same += peek(*s, static_cast<std::uint16_t>(32768 + i)) == saved[i] ? 1 : 0;
+    lit += saved[i] != 0 ? 1 : 0;
+  }
+  CHECK(lit > 20);  // (the text: something to compare)
+  CHECK(same == 4096);
+
+  if (!snapshot) {
+    return;
+  }
+  // the snapshot button: BORDER 2 first (BORDCR, &5C48, a mark the reset undoes), then NMI and 4 save a
+  // 48K snapshot ("Snap" and a letter). After a reset and RUN the border is the default again; LOAD p<n>, its number in
+  // the catalogue (by name, "Snap C" is an invalid file name), brings the snapshot's machine back, its border with it
+  type({{"Key B"}, {"Key 2"}, {"Key Return"}});
+  run(*s, 50);
+  const auto bordcr = peek(*s, 0x5C48);
+  hold(*s, {"Snapshot Button"}, 4);
+  run(*s, 50);
+  hold(*s, {"Key 4"});
+  run(*s, 3000);  // (48K to write: 97 sectors)
+  hold(*s, {"Key Return"});
+  run(*s, 200);
+  hold(*s, {"Reset"}, 5);
+  run(*s, 300);
+  hold(*s, {"Key R"});
+  hold(*s, {"Key Return"});
+  run(*s, 1500);
+  REQUIRE(peek(*s, 0x5C3A) == 0x14);  // the DOS again
+  REQUIRE(peek(*s, 0x5C48) != bordcr);  // the reset's border
+  // the snapshot's place in the catalogue (the utility's own files are on the disk or not, as its last question went)
+  const auto* info = s->core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  const auto report = info->disk_report(0);
+  REQUIRE(report.has_value());
+  int number = 0;
+  std::string names;
+  for (std::size_t i = 0; i < report->files.size(); ++i) {
+    names += std::to_string(i + 1) + " " + report->files[i].name + " (" + report->files[i].detail + "); ";
+    if (report->files[i].name.starts_with("Snap")) {
+      number = static_cast<int>(i) + 1;
+      CHECK(report->files[i].detail == "48K snapshot");
+    }
+  }
+  INFO("the disk: " << names);
+  REQUIRE(number >= 1);
+  REQUIRE(number <= 9);
+  const std::string digit = "Key " + std::to_string(number);
+  type({{"Key J"}, {"Key P"}, {digit.c_str()}, {"Key Return"}});
+  run(*s, 1500);
+  CHECK(peek(*s, 0x5C48) == bordcr);
+  CHECK(peek(*s, 0x5C3A) == 0xFF);
+}
+
 } // namespace
 
 // The +D's plan item 5: a system disk made with the system tape (v2a), then booted. The utility's questions all take
@@ -198,75 +286,7 @@ TEST_CASE("Plus D: a system disk made from the system tape boots with RUN, then 
   hold(*s, {"Key Return"});
   run(*s, 1500);
   CHECK(peek(*s, 0x5C3A) == 0x14);  // "O.K. G+DOS": booted from the new system disk
-
-  // plan item 5's SAVE and LOAD: SAVE d1"scr" CODE 16384,4096 (the screen's top two thirds, which hold G+DOS's
-  // banner and don't change while typing), then LOAD d1"scr" CODE 32768: the same bytes back. (Not the ROM: G+DOS
-  // runs with the +D's own ROM and RAM paged in at $0000-$1FFF, so a SAVE from there saves those, as on the
-  // hardware.)
-  const auto type = [&](std::initializer_list<std::initializer_list<const char*>> keys) {
-    for (const auto& k : keys) {
-      press(*s, k);
-    }
-  };
-  const std::initializer_list<const char*> quote = {"Key Symbol Shift", "Key P"};
-  const std::initializer_list<const char*> code = {"Key Caps Shift", "Key Symbol Shift"};  // E mode, then I: CODE
-  type({{"Key S"}, {"Key D"}, {"Key 1"}, quote, {"Key S"}, {"Key C"}, {"Key R"}, quote, code, {"Key I"}, {"Key 1"},
-        {"Key 6"}, {"Key 3"}, {"Key 8"}, {"Key 4"}, {"Key Symbol Shift", "Key N"}, {"Key 4"}, {"Key 0"}, {"Key 9"},
-        {"Key 6"}, {"Key Return"}});
-  run(*s, 1500);
-  CHECK(peek(*s, 0x5C3A) == 0xFF);  // 0 OK
-  type({{"Key J"}, {"Key D"}, {"Key 1"}, quote, {"Key S"}, {"Key C"}, {"Key R"}, quote, code, {"Key I"}, {"Key 3"},
-        {"Key 2"}, {"Key 7"}, {"Key 6"}, {"Key 8"}, {"Key Return"}});
-  run(*s, 1500);
-  CHECK(peek(*s, 0x5C3A) == 0xFF);
-  int same = 0;
-  int lit = 0;
-  for (std::uint16_t i = 0; i < 4096; ++i) {
-    const auto shown = peek(*s, static_cast<std::uint16_t>(16384 + i));
-    same += peek(*s, static_cast<std::uint16_t>(32768 + i)) == shown ? 1 : 0;
-    lit += shown != 0 ? 1 : 0;
-  }
-  CHECK(lit > 50);  // (the banner: something to compare)
-  CHECK(same == 4096);
-
-  // plan item 5's snapshot button: BORDER 2 first (BORDCR, &5C48, a mark the reset undoes), then NMI and 4 save a
-  // 48K snapshot ("Snap" and a letter). After a reset and RUN the border is the default again; LOAD p<n>, its number in
-  // the catalogue (by name, "Snap C" is an invalid file name), brings the snapshot's machine back, its border with it
-  type({{"Key B"}, {"Key 2"}, {"Key Return"}});
-  run(*s, 50);
-  const auto bordcr = peek(*s, 0x5C48);
-  hold(*s, {"Snapshot Button"}, 4);
-  run(*s, 50);
-  press(*s, {"Key 4"});
-  run(*s, 3000);  // (48K to write: 97 sectors)
-  press(*s, {"Key Return"});
-  run(*s, 200);
-  hold(*s, {"Reset"}, 5);
-  run(*s, 300);
-  hold(*s, {"Key R"});
-  hold(*s, {"Key Return"});
-  run(*s, 1500);
-  REQUIRE(peek(*s, 0x5C3A) == 0x14);  // G+DOS again
-  REQUIRE(peek(*s, 0x5C48) != bordcr);  // the reset's border
-  // the snapshot's place in the catalogue (the utility's own files are on the disk or not, as its last question went)
-  const auto* info = s->core().service<emu::DiskInfo>();
-  REQUIRE(info != nullptr);
-  const auto report = info->disk_report(0);
-  REQUIRE(report.has_value());
-  int number = 0;
-  for (std::size_t i = 0; i < report->files.size(); ++i) {
-    if (report->files[i].name.starts_with("Snap")) {
-      number = static_cast<int>(i) + 1;
-      CHECK(report->files[i].detail == "48K snapshot");
-    }
-  }
-  REQUIRE(number >= 1);
-  REQUIRE(number <= 9);
-  const std::string digit = "Key " + std::to_string(number);
-  type({{"Key J"}, {"Key P"}, {digit.c_str()}, {"Key Return"}});
-  run(*s, 1500);
-  CHECK(peek(*s, 0x5C48) == bordcr);
-  CHECK(peek(*s, 0x5C3A) == 0xFF);
+  save_load_and_snapshot(*s);
 }
 
 // The 128 with a +D boots to its menu as one without: the +D pages in on opcode fetches only. (Paged on any read, the
@@ -286,4 +306,100 @@ TEST_CASE("Plus D: the 128 boots to its menu with a +D", "[zx][mgt][plusd][local
     return s.digest().video;
   };
   CHECK(digest_after("PlusD") == digest_after("None"));
+}
+
+namespace {
+
+// The screen's memory (pixels and attributes): still once a screen is drawn, though its options flash (FLASH is an
+// attribute bit, the picture changes but not the memory).
+std::uint64_t screen_hash(host::Session& s) {
+  std::uint64_t h = 1469598103934665603ull;
+  for (std::uint16_t a = 0x4000; a < 0x5B00; ++a) {
+    h = (h ^ peek(s, a)) * 1099511628211ull;
+  }
+  return h;
+}
+
+// Runs until the screen's memory has stood still for `still` frames (or `limit` frames pass).
+void settle(host::Session& s, int still = 40, int limit = 6000) {
+  auto last = screen_hash(s);
+  int same = 0;
+  for (int i = 0; i < limit && same < still; ++i) {
+    run(s, 1);
+    const auto h = screen_hash(s);
+    same = h == last ? same + 1 : 0;
+    last = h;
+  }
+}
+
+// A system utility's questions, each answered with its default (Return), until it formats the disk in drive 1: a
+// question that ignores Return (the screen unchanged) is a y/n one, the last ("are you sure?"), answered Y; the
+// drive's head moving across the disk says the format has begun. Then the utility's offer to save itself, taken
+// (Return). False if no format began within `questions` answers.
+bool make_system_disk(host::Session& s, int questions = 150) {
+  const auto* info = s.core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  const auto formatting = [&] {
+    for (int i = 0; i < 400; ++i) {
+      run(s, 1);
+      if (info->disk_live(0).cylinder > 2) {
+        return true;
+      }
+    }
+    return false;
+  };
+  settle(s);
+  hold(s, {"Key Space"});  // past the title
+  for (int q = 0; q < questions; ++q) {
+    settle(s);
+    const auto before = screen_hash(s);
+    hold(s, {"Key Return"});
+    settle(s);
+    if (screen_hash(s) == before) {
+      hold(s, {"Key Y"});
+      if (formatting()) {
+        while (info->disk_live(0).motor) {
+          run(s, 50);
+        }
+        settle(s, 100);
+        hold(s, {"Key Return"});  // save the utility to the disk too: yes
+        run(s, 300);
+        while (info->disk_live(0).motor) {
+          run(s, 50);
+        }
+        settle(s, 100);
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+} // namespace
+
+// The DISCiPLE's tests (docs/disciple.md): a system disk made with GDOS 3d's system tape, its questions answered as
+// they come (the utility draws slowly, so a fixed count of Returns doesn't work); a reset and RUN boot the system
+// from it; then SAVE and LOAD, as on the +D.
+TEST_CASE("DISCiPLE: a system disk made from the system tape boots with RUN, then SAVE and LOAD", "[zx][mgt][disciple][local][.slow]") {
+  const auto tape = kLocal / "mgt/disciple_system_tape_v3d.tzx";
+  if (!have("zx.disciple") || !std::filesystem::exists(tape)) {
+    SKIP("the DISCiPLE ROM or its system tape is not in tests/data/local");
+  }
+  auto s = boot("Disciple");
+  run(*s, 150);
+  s->insert_media(0, file(tape), "disciple_system_tape_v3d.tzx");
+  s->insert_media(1, std::vector<std::uint8_t>(819200, 0), "blank.mgt");
+  press(*s, {"Key J"});
+  press(*s, {"Key Symbol Shift", "Key P"});
+  press(*s, {"Key Symbol Shift", "Key P"});
+  press(*s, {"Key Return"});
+  run(*s, 16000);
+  REQUIRE(make_system_disk(*s));
+  hold(*s, {"Reset"}, 5);
+  run(*s, 300);
+  hold(*s, {"Key R"});
+  hold(*s, {"Key Return"});
+  run(*s, 1500);
+  REQUIRE(peek(*s, 0x5C3A) == 0x14);  // "O.K. GDOS": booted from the new system disk (a blank one gives &07)
+  save_load_and_snapshot(*s, false);  // (its snapshot button: not yet, see docs/disciple.md)
 }
