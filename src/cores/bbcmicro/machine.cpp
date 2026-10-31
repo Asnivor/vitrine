@@ -624,6 +624,33 @@ void Machine::after_via_trailing() {
   if (config_.model != Model::MasterCompact) {
     system_via.b.c1 = adc.tick() ? 1 : 0;
   }
+  if (config_.amx_mouse) {
+    amx_mouse_tick();
+  }
+}
+
+// The AMX mouse on the user port, as b2 has it: each step of movement toggles CB1 (X) or CB2 (Y), the VIA's
+// interrupt for it, with the direction on PB0 (X) and PB2 (Y); the buttons on PB5-PB7, low while pressed. A step
+// every 2,048 2 MHz cycles at most (about 976 a second: b2's, from a real Quest mouse's fastest).
+void Machine::amx_mouse_tick() {
+  if (((cycles_ >> 1) & 1023) == 0) {
+    if (mouse_dx_ != 0) {
+      mouse_signal_x_ ^= 1;
+      const bool right = mouse_dx_ > 0;
+      mouse_bits_ = static_cast<std::uint8_t>((mouse_bits_ & ~0x01) | ((right ? !mouse_signal_x_ : mouse_signal_x_) ? 0x01 : 0));
+      mouse_dx_ += right ? -1 : 1;
+    }
+    if (mouse_dy_ != 0) {
+      mouse_signal_y_ ^= 1;
+      const bool down = mouse_dy_ > 0;
+      mouse_bits_ = static_cast<std::uint8_t>((mouse_bits_ & ~0x04) | ((down ? mouse_signal_y_ : !mouse_signal_y_) ? 0x04 : 0));
+      mouse_dy_ += down ? -1 : 1;
+    }
+  }
+  mouse_bits_ = static_cast<std::uint8_t>((mouse_bits_ & 0x1F) | (~(mouse_buttons_ << 5) & 0xE0));
+  user_via.b.p = mouse_bits_;
+  user_via.b.c1 = mouse_signal_x_;
+  user_via.b.c2 = mouse_signal_y_;
 }
 
 void Machine::update_latch() {
@@ -1031,6 +1058,16 @@ void Machine::sync_state(emu::StateArchive& ar) {
       ar.sync("out", rec_out_);
       ar.sync("active", rec_active_);
     });
+    if (config_.amx_mouse) {
+      ar.section("amx_mouse", 1, [&] {
+        ar.sync("dx", mouse_dx_);
+        ar.sync("dy", mouse_dy_);
+        ar.sync("buttons", mouse_buttons_);
+        ar.sync("bits", mouse_bits_);
+        ar.sync("signal_x", mouse_signal_x_);
+        ar.sync("signal_y", mouse_signal_y_);
+      });
+    }
     if (config_.model == Model::Master128) {
       rtc.sync_state(ar);
     } else if (config_.model == Model::MasterCompact) {

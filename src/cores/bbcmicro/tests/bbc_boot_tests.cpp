@@ -307,3 +307,31 @@ TEST_CASE("BBC Micro: what *SAVE sends is recorded, and *LOADs back from the wri
   }
   CHECK(same == 256);
 }
+
+// The AMX mouse on the user port: moving it toggles CB1 (the user VIA's flag, bit 4 of &FE6D, set on its falling
+// edges) with the direction on PB0, and its left button reads low on PB5. A savestate and the determinism check
+// carry it.
+TEST_CASE("BBC Micro: the AMX mouse on the user port", "[bbcmicro]") {
+  if (!have_roms()) {
+    SKIP("The Acorn ROMs are not in tests/data/local/firmware/bbc");
+  }
+  const auto* f = cores::find_core("bbcmicro");
+  auto sync = sync_for("B");
+  sync.set("amx_mouse", true);
+  host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+  run(s, 100);
+  auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
+  REQUIRE(bus != nullptr);
+  CHECK((bus->peek(0xFE6D) & 0x10) == 0);  // still: no CB1 edge
+  CHECK((bus->peek(0xFE60) & 0xE0) == 0xE0);  // no button
+  auto in = s.make_input();
+  in.set_axis(*s.controller().find_axis("Mouse X"), 8);
+  in.set_pressed(*s.controller().find_button("Mouse Left"), true);
+  run(s, 2, &in);
+  CHECK((bus->peek(0xFE6D) & 0x10) != 0);  // CB1 has fallen
+  CHECK((bus->peek(0xFE60) & 0x20) == 0);  // the left button
+  CHECK((bus->peek(0xFE60) & 0xC0) == 0xC0);
+  const auto report = host::verify_determinism(*f, sync, 150, 1, options());
+  INFO(report.check << " at frame " << report.frame << ": " << report.detail);
+  CHECK(report.passed);
+}

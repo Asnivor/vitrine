@@ -53,6 +53,7 @@ struct Config {
   std::uint8_t startup_links = 0;                    // the keyboard links (the B's DIP switches): 0 = mode 7
   std::vector<std::uint8_t> cmos;                    // the Master's CMOS RAM at power-on (its defaults)
   bool auto_tape = true;                             // the deck follows the cassette motor relay
+  bool amx_mouse = false;                            // an AMX mouse on the user port (not the Compact's)
   DiscInterface disc = DiscInterface::None;
   // a 6502 Second Processor on the Tube, with its client ROM (2K); empty: none
   std::vector<std::uint8_t> tube_rom;
@@ -117,6 +118,13 @@ public:
   std::uint8_t joystick_fire = 0;
   // the Master Compact's digital joystick (bits: up, down, left, right, fire), on the user VIA's port B
   std::uint8_t compact_joystick = 0;
+  // The AMX mouse's movement this frame (screen counts: X right, Y down) and buttons (bit 0 left, 1 middle,
+  // 2 right), when one is fitted.
+  void move_mouse(int dx, int dy, std::uint8_t buttons) {
+    mouse_dx_ += dx;
+    mouse_dy_ += dy;
+    mouse_buttons_ = buttons;
+  }
 
   // ---- the tape: the deck behind the Serial ULA and the ACIA ----
   devices::TapeDeck deck{*this, 2.0 / 3.5};  // tape timings are 3.5 MHz T-states; the machine counts 2 MHz cycles
@@ -181,6 +189,7 @@ private:
   void cycle(bool render);
   void video_cycle(bool odd, bool render);
   void after_via_trailing();
+  void amx_mouse_tick();
   void update_latch();
   void update_paging();
   void apply_links();
@@ -241,6 +250,9 @@ private:
   std::array<std::uint8_t, 16> key_columns_{};
   std::uint8_t scan_column_ = 0;
   bool system_irq_ = false, user_irq_ = false;
+  // the AMX mouse (b2's model): movement still to send, a step at a time, and the CB1/CB2 lines it toggles
+  int mouse_dx_ = 0, mouse_dy_ = 0;
+  std::uint8_t mouse_buttons_ = 0, mouse_bits_ = 0xFF, mouse_signal_x_ = 0, mouse_signal_y_ = 0;
 
   // video
   struct CrtcOut {

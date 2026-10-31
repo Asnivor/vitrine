@@ -71,6 +71,10 @@ const SettingsSchema& sync_schema_instance() {
                "Start the tape when the machine closes the cassette motor relay, and stop it when it opens it, as "
                "a recorder plugged into the motor socket does.",
                true);
+    s.add_bool("amx_mouse", "AMX mouse",
+               "An AMX mouse on the user port, for AMX Art, Stop Press and the like (not on the Master Compact). A "
+               "click on the running picture gives it the host's mouse.",
+               false);
     s.add_bool("boot_on_break", "Boot on BREAK",
                "Boot the disc in drive 0 on BREAK and at power-on, without holding SHIFT (SHIFT+BREAK then "
                "doesn't). On the Model A, B and B+ this is the keyboard link that reverses SHIFT+BREAK; on the "
@@ -250,6 +254,7 @@ public:
       config.cmos[16] |= 0x10;  // *CONFIGURE BOOT
     }
     config.auto_tape = sync.get_bool("auto_tape");
+    config.amx_mouse = sync.get_bool("amx_mouse") && config.model != Model::MasterCompact;
     if (sync.get_string("second_processor") == "6502") {
       config.tube_rom = firmware("bbc.tube110", "6502 Second Processor client ROM (Tube 1.10)");
       if (config.cmos.size() > 15) {
@@ -426,6 +431,14 @@ private:
         }
       }
     }
+    if (machine_->config().amx_mouse) {
+      // relative: the movement a frame, in the mouse's counts
+      mouse_x_ = static_cast<int>(controller_def_.add_axis("Mouse X", {-127, 127, 0}, "Mouse"));
+      mouse_y_ = static_cast<int>(controller_def_.add_axis("Mouse Y", {-127, 127, 0}, "Mouse"));
+      for (const char* b : {"Mouse Left", "Mouse Middle", "Mouse Right"}) {
+        mouse_buttons_.push_back(controller_def_.add_button(b, "Mouse"));
+      }
+    }
     btn_power_ = controller_def_.add_button("Power", "Power");
     for (const char* t : kTapeControls) {
       tape_buttons_.push_back(controller_def_.add_button(t, "Cassette"));
@@ -463,6 +476,15 @@ private:
       case 3: m.deck.record(); break;  // RECORD with PLAY: what the ACIA sends goes onto the tape (decision 20)
       default: break;  // Get Tape Status: nothing to do
       }
+    }
+    if (mouse_x_ >= 0) {
+      std::uint8_t buttons = 0;
+      for (std::size_t b = 0; b < mouse_buttons_.size(); ++b) {
+        if (input.pressed(mouse_buttons_[b])) {
+          buttons = static_cast<std::uint8_t>(buttons | (1 << b));
+        }
+      }
+      m.move_mouse(input.axis(static_cast<std::size_t>(mouse_x_)), input.axis(static_cast<std::size_t>(mouse_y_)), buttons);
     }
     m.clear_keys();
     for (const auto& [index, code] : key_buttons_) {
@@ -847,6 +869,8 @@ private:
   std::span<const std::int16_t> audio_;
 
   ControllerDefinition controller_def_;
+  int mouse_x_ = -1, mouse_y_ = -1;         // the AMX mouse's axes, when fitted
+  std::vector<std::size_t> mouse_buttons_;  // left, middle, right
   std::vector<std::pair<std::size_t, int>> key_buttons_;
   std::size_t btn_break_ = 0, btn_power_ = 0;
   std::array<std::vector<std::size_t>, 2> analogue_;
@@ -942,6 +966,7 @@ public:
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     // where the BBC's keys sit, on a UK PC keyboard
     std::map<std::string, std::string> b{
+        {"Mouse Left", "Mouse Left"},   {"Mouse Middle", "Mouse Middle"}, {"Mouse Right", "Mouse Right"},
         {"Key ESCAPE", "Escape"},       {"Key Minus", "-"},          {"Key Caret", "="},
         {"Key Backslash", "\\"},        {"Key Left", "Left"},        {"Key Right", "Right"},
         {"Key TAB", "Tab"},             {"Key At", "["},             {"Key LeftBracket", "]"},

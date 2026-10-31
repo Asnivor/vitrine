@@ -483,6 +483,13 @@ Procedural, in `shaders/bezel.frag.hlsl` like the others.
   then the lines b2 pastes (typed here) to move it and jump in. Each loader decrypts and checks itself and
   must reach &0E00 rather than OSBYTE 200. All three pass, with nothing changed.
 
+- **The AMX mouse (2026-10-31):** the sync setting "AMX mouse" (not on the Master Compact) puts one on the user
+  port, as b2 has it: each step toggles CB1 (X) or CB2 (Y), the user VIA's interrupt, with the direction on PB0 and
+  PB2 and the buttons low on PB5-PB7; a step every 2,048 2 MHz cycles at most (b2's 976 a second, from a real Quest
+  mouse). The controls "Mouse X"/"Mouse Y" (relative) and "Mouse Left/Middle/Right", bound to the host's; the GUI
+  captures the host's mouse on a click. Its state is in savestates. Tested on the VIA's lines and by the
+  determinism check.
+
 ### Still to do
 
 - Nothing from b2's own tests.
