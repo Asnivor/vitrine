@@ -727,10 +727,10 @@ the SID is exactly the machine's (libresidfp, the 6581 or the 8580 as the file s
 
 ## 8. Open questions for the user
 
-- **Where Jukebox lives in the UI:** a launcher card (as written) or a top-level menu item in a
-  running machine as well.
-- **Where exported `.ay` files go by default:** beside the game, or in a jukebox folder under
-  `userdata/` (exporting itself is settled: ripped tracks export as `.ay`).
+- ~~**Where Jukebox lives in the UI:** a launcher card (as written) or a top-level menu item in a
+  running machine as well.~~ Both (the user, 2026-10-17; see "The GUI" above).
+- ~~**Where exported `.ay` files go by default:** beside the game, or in a jukebox folder under
+  `userdata/`.~~ `userdata/jukebox/` (the user, 2026-10-17).
 - ~~**Whether a native PT3/STC player** (playing loose modules, not just game rips) is wanted soon.~~
   Yes: PT3, PT2 and STC play natively.
 
