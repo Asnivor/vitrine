@@ -1,5 +1,9 @@
 # Vitrine: implementation plan
 
+**Status (2026-10-31):** the cores are the ZX Spectrum, the SAM Coupé, the Amstrad CPC, the BBC Micro, the
+Commodore 64 and the Jukebox, each with its own design document (docs/README.md); open questions for the user are
+in [open-questions.md](open-questions.md). The plan's own status as it stood on 2026-10-14 follows.
+
 **Status:** v1.3 (2026-10-14). **Phases 0-7 are complete** on Windows and Linux, and the **ZX Spectrum core** is ported (16K, 48K, 128K, +2, +2A, +3, Pentagon 128, and the Scorpion ZS-256, which BizHawk lacks; `src/cores/zxspectrum/`). Phase 7 means: the Z80 passes FUSE and Patrik Rak's z80test suite, plus sound, tape and floppy (`src/devices/`). The firmware manager is in, with its launcher page and CLI. Phases 8 (debug tools) and 9 (packaging and CI) are in progress. What the Spectrum has beyond the port is listed under "Progress" in section 16. Next: the queued items in section 16; later, the CPC, when CPCHawk settles.
 **Scope:** The base application, plus everything a ported core needs. The ZX Spectrum and Amstrad CPC
 cores are *not* ported in this plan. They are still being brought to readiness in AIHawk. This plan
