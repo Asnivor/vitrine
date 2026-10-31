@@ -11,7 +11,7 @@
 #include "devices/logic/pal16l8/pal16l8.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
-#include "devices/sound/sp0256/sp0256.h"
+#include "devices/sound/sp0256/sp0256_clocked.h"
 #include "devices/sound/dac/dac8.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
@@ -268,14 +268,8 @@ public:
   void sync_state(emu::StateArchive& ar);
 
 private:
-  void run_to(int cycle, devices::StereoSynth& out);
   Speech type_;
-  devices::Sp0256 chip_;
-  std::int64_t chip_hz_;
-  int cycle_ = 0;
-  std::int64_t phase_ = 0;
-  int level_ = 0;
-  int latch_delay_ = -1;
+  devices::Sp0256Clocked chip_;
 };
 
 // ---- the M4 Board ----

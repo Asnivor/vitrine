@@ -47,6 +47,7 @@ add_library(vitrine_devices STATIC
   sound/sn76489/sn76489.h
   sound/sp0256/sp0256.cpp
   sound/sp0256/sp0256.h
+  sound/sp0256/sp0256_clocked.h
   sound/beeper/one_bit_beeper.h
   sound/synth/band_limited_synth.cpp
   sound/synth/band_limited_synth.h

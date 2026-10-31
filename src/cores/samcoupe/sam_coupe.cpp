@@ -12,6 +12,7 @@
 #include "common/hash.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/rtc/ds17887/ds17887.h"
+#include "devices/sound/sp0256/sp0256_clocked.h"
 #include "devices/rtc/msm6242/msm6242.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/dac/dac8.h"
@@ -124,6 +125,10 @@ const SettingsSchema& sync_schema_instance() {
     s.add_bool("sambus_clock", "SAMBUS clock",
                "The SAMBUS expansion's clock (an MSM6242 at port &EF), which MasterDOS dates its files by. It "
                "starts at 1990-01-01 00:00:00 and runs on the machine's time, the same on every run.",
+               false);
+    s.add_bool("voicebox", "VoiceBox",
+               "Blue Alpha's VoiceBox speech synthesiser at port &FF7F: an SP0256-AL2 speaking the allophones "
+               "written to it (as SimCoupe wires it). Needs the SP0256-AL2 ROM (sam.sp0256al2).",
                false);
     s.add_bool("dallas_clock", "Dallas clock",
                "A Dallas DS17887 clock at port &EF with &FE or &FF in the port's high byte (as SimCoupe wires it): "
@@ -252,6 +257,13 @@ public:
     mouse_fitted_ = params.sync_settings.get_bool("mouse");
     sambus_clock_ = params.sync_settings.get_bool("sambus_clock");
     dallas_clock_ = params.sync_settings.get_bool("dallas_clock");
+    if (params.sync_settings.get_bool("voicebox")) {
+      auto al2 = params.firmware ? params.firmware("sam.sp0256al2") : std::nullopt;
+      if (!al2 || al2->size() != 2048) {
+        throw std::runtime_error("The VoiceBox needs the SP0256-AL2 ROM (sam.sp0256al2): see the firmware manager.");
+      }
+      voicebox_ = std::make_unique<devices::Sp0256Clocked>(std::move(*al2), kVoiceBoxHz, kCpuHz);
+    }
     if (const auto& chip = params.sync_settings.get_string("quazar_sid"); chip != "None") {
       // the Quazar SID: clocked as a PAL C64's (SimCoupe's), its samples at the machine's rate
       devices::Sid::Config c;
@@ -393,6 +405,9 @@ public:
       flash_ = !flash_;
     }
     saa_.end_frame(synth_);
+    if (voicebox_) {
+      voicebox_->end_frame(kFrameCycles, synth_);
+    }
     if (sambus_clock_) {
       clock_.advance(kFrameCycles);
     }
@@ -463,7 +478,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("samcoupe", 6, [&] {
+    ar.section("samcoupe", 7, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
@@ -548,6 +563,9 @@ public:
       if (ar.section_version() >= 6 && dallas_clock_) {
         dallas_.sync_state(ar);
       }
+      if (ar.section_version() >= 7 && voicebox_) {
+        ar.section("voicebox", 1, [&] { voicebox_->sync_fields(ar); });
+      }
       if (ar.section_version() >= 5) {
         dac7c_[0].sync_state(ar);
         dac7c_[1].sync_state(ar);
@@ -591,6 +609,11 @@ public:
   std::uint8_t in(std::uint16_t port) {
     const int lo = port & 0xFF, hi = port >> 8;
     const int t = static_cast<int>(cpu_.TotalExecutedCycles);
+    if (voicebox_ && port == kVoiceBoxPort) {
+      // Blue Alpha's signature (&18), bit 0 set while the chip can't take another allophone
+      const auto& chip = voicebox_->at(std::clamp(t, 0, kFrameCycles), synth_);
+      return static_cast<std::uint8_t>(0x18 | (chip.load_request() ? 0 : 1));
+    }
     if ((lo & 0xE8) == 0xE0) {  // &E0-&E7 drive 1, &F0-&F7 drive 2
       return fdc_access(port).read(lo & 3);
     }
@@ -649,6 +672,10 @@ public:
   void out(std::uint16_t port, std::uint8_t v) {
     const int lo = port & 0xFF;
     const int t = static_cast<int>(cpu_.TotalExecutedCycles);
+    if (voicebox_ && port == kVoiceBoxPort) {
+      voicebox_->write(v, std::clamp(t, 0, kFrameCycles), synth_);  // (ahead of SAMVox's and Paula's &7F)
+      return;
+    }
     if ((lo & 0xE8) == 0xE0) {
       fdc_access(port).write(lo & 3, v);
       return;
@@ -869,6 +896,9 @@ private:
     line_int_ = 0xFF;
     page();
     saa_.reset();
+    if (voicebox_) {
+      voicebox_->reset();
+    }
     catch_up_drives();
     fdc_[0].reset();
     fdc_[1].reset();
@@ -1690,6 +1720,10 @@ private:
   std::int16_t sid_last_ = 0;
   int sid_volume_ = 75;
   devices::Msm6242 clock_{kCpuHz};
+  // Blue Alpha's VoiceBox, when fitted (an SP0256-AL2 on its usual 3.12 MHz)
+  static constexpr std::uint16_t kVoiceBoxPort = 0xFF7F;
+  static constexpr std::int64_t kVoiceBoxHz = 3'120'000;
+  std::unique_ptr<devices::Sp0256Clocked> voicebox_;
   bool dallas_clock_ = false;
   devices::Ds17887 dallas_;
   // the printer ports, and a DAC in either (a cosmetic setting: sound only)
@@ -1811,6 +1845,8 @@ public:
         {"sam.rom", "SAM Coupé ROM (32K)", true,
          {{"c86601633fb61a8c517f7657aad9af4e6870f2ee", 32768, "ROM v3.1", KnownDump::Status::Ideal},
           {"d390f0be420dfb12b1e54a4f528b5055d7d97e2a", 32768, "ROM v3.0", KnownDump::Status::Ideal}}},
+        {"sam.sp0256al2", "SP0256-AL2 speech ROM (for the VoiceBox)", false,
+         {{"e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc", 2048, "SP0256-AL2", KnownDump::Status::Ideal}}},
     };
     return kFirmware;
   }

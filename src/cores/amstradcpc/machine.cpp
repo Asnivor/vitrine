@@ -73,49 +73,14 @@ void Link::IRQACKCallback() { m->ga.iorqa(); }
 
 // ---- the speech synthesiser ----
 
-namespace {
-// Chip clocks from an idle chip's write to its taking the allophone. The SSA-1 detection in Roland in
-// Space and World Pool reads LRQ busy one instruction after the write and ready some 30 us later.
-constexpr int kLatchClocks = 32;
-} // namespace
-
 SpeechUnit::SpeechUnit(Speech type, std::vector<std::uint8_t> rom)
-    : type_(type), chip_(std::move(rom)), chip_hz_(type == Speech::Dktronics ? 4'000'000 : 3'120'000) {}
-
-void SpeechUnit::run_to(int cycle, devices::StereoSynth& out) {
-  if (cycle <= cycle_) {
-    return;
-  }
-  // one sample every kClockDivider chip clocks
-  const std::int64_t per_sample = static_cast<std::int64_t>(devices::Sp0256::kClockDivider) * kCpuHz;
-  for (int c = cycle_; c < cycle; ++c) {
-    if (latch_delay_ >= 0 && latch_delay_-- == 0) {
-      chip_.take_allophone();
-    }
-    phase_ += chip_hz_;
-    if (phase_ < per_sample) {
-      continue;
-    }
-    phase_ -= per_sample;
-    const int level = chip_.sample() / 3;
-    if (level != level_) {
-      out.add_delta(static_cast<std::uint32_t>(c), level - level_, level - level_);
-      level_ = level;
-    }
-  }
-  cycle_ = cycle;
-}
+    : type_(type), chip_(std::move(rom), type == Speech::Dktronics ? 4'000'000 : 3'120'000, kCpuHz) {}
 
 bool SpeechUnit::write_port(std::uint16_t port, std::uint8_t value, int cycle, devices::StereoSynth& out) {
   if (!decodes(port)) {
     return false;
   }
-  run_to(cycle, out);
-  const bool idle = chip_.idle() && chip_.load_request();
-  chip_.write(value);
-  if (idle) {
-    latch_delay_ = static_cast<int>(kLatchClocks * kCpuHz / chip_hz_);
-  }
+  chip_.write(value, cycle, out);
   return true;
 }
 
@@ -124,30 +89,17 @@ int SpeechUnit::read_port(std::uint16_t port, int cycle, devices::StereoSynth& o
   if (!decodes(port)) {
     return -1;
   }
-  run_to(cycle, out);
-  const bool busy = !chip_.load_request();
-  return type_ == Speech::Ssa1 ? 0x3F | (chip_.standby() ? 0x80 : 0) | (busy ? 0x40 : 0) : 0x7F | (busy ? 0x80 : 0);
+  const auto& chip = chip_.at(cycle, out);
+  const bool busy = !chip.load_request();
+  return type_ == Speech::Ssa1 ? 0x3F | (chip.standby() ? 0x80 : 0) | (busy ? 0x40 : 0) : 0x7F | (busy ? 0x80 : 0);
 }
 
-void SpeechUnit::end_frame(int frame_cycles, devices::StereoSynth& out) {
-  run_to(frame_cycles, out);
-  cycle_ = 0;
-}
+void SpeechUnit::end_frame(int frame_cycles, devices::StereoSynth& out) { chip_.end_frame(frame_cycles, out); }
 
-void SpeechUnit::reset() {
-  chip_.reset();
-  phase_ = 0;
-  latch_delay_ = -1;
-}
+void SpeechUnit::reset() { chip_.reset(); }
 
 void SpeechUnit::sync_state(emu::StateArchive& ar) {
-  ar.section("SpeechSynthesiser", 1, [&] {
-    ar.sync("cycle", cycle_);
-    ar.sync("phase", phase_);
-    ar.sync("level", level_);
-    ar.sync("latch_delay", latch_delay_);
-    chip_.sync_state(ar);
-  });
+  ar.section("SpeechSynthesiser", 1, [&] { chip_.sync_fields(ar); });
 }
 
 // ---- the machine ----

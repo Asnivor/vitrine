@@ -81,7 +81,13 @@ is committed.
   - **A light pen or gun (SPEN):** when one is added, the ROM's raster sync is skipped, as on the real
     machine.
   - **Peripherals (S7):** ~~the Dallas clock~~, the printer to a file, the Blue Alpha sampler (an input),
-    Atom/Atom Lite IDE (HDF), the VoiceBox, MIDI out.
+    Atom/Atom Lite IDE (HDF), ~~the VoiceBox~~, MIDI out. The Atom Lite waits for an HDF to test with (none in
+    TOSEC) and for the byte-order question SimCoupe raises (it refuses byte-swapped B-DOS images).
+  - **The VoiceBox (2026-10-31):** the sync setting "VoiceBox" fits Blue Alpha's speech synthesiser at port &FF7F,
+    as SimCoupe wires it (ahead of SAMVox's and Paula's &7F): an SP0256-AL2 on 3.12 MHz
+    (`devices/sound/sp0256`, the CPC's chip and clocking), allophones written there, and a read giving Blue Alpha's
+    signature &18 with bit 0 set while the chip can't take another. Needs the AL2 ROM (`sam.sp0256al2`, the CPC's
+    file). Tested (local): a booted program saying "hello", and determinism.
   - **The Dallas clock (2026-10-31):** the sync setting "Dallas clock" (off by default) fits a DS17887
     (`devices/rtc/ds17887`, on the MC146818) at port &EF with &FE or &FF in the high byte, as SimCoupe wires it:
     &FEEF selects a register, &FFEF writes it, and a read gives the register selected. The SAMBUS clock keeps the

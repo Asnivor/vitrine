@@ -475,6 +475,59 @@ TEST_CASE("SAM Coupe: the Quazar SID plays a note", "[samcoupe]") {
   CHECK(without * 10 < with);
 }
 
+// Blue Alpha's VoiceBox (with the SP0256-AL2 ROM, local only): a booted program says "hello" over and over through
+// &FF7F, waiting on the status's busy bit (bit 0) before each allophone, as SimCoupe's demo does. It speaks; the
+// status reads the Blue Alpha signature; and a state saved at N/2 replays the same.
+TEST_CASE("SAM Coupe: the VoiceBox speaks (local)", "[samcoupe][local]") {
+  const auto local = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/firmware";
+  if (!std::filesystem::exists(local / "amstradcpc" / "sp0256-al2.bin")) {
+    SKIP("the SP0256-AL2 ROM is local only");
+  }
+  const auto* f = cores::find_core("samcoupe");
+  REQUIRE(f != nullptr);
+  static host::FirmwareManager fw(local, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  std::vector<std::uint8_t> sbt(0x100, 0);
+  std::vector<std::uint8_t> code = {0xF3, 0x01, 0x7F, 0xFF};  // DI : LD BC,&FF7F
+  for (const int allophone : {0x1B, 0x07, 0x2D, 0x0F, 0x35, 0x04}) {  // HH1 EH LL AX OW, a pause
+    // wait: IN A,(C) : RRA : JR C,wait, then LD A,n : OUT (C),A
+    code.insert(code.end(), {0xED, 0x78, 0x1F, 0x38, 0xFB, 0x3E, static_cast<std::uint8_t>(allophone), 0xED, 0x79});
+  }
+  code.push_back(0x18);  // JR to the first wait
+  code.push_back(static_cast<std::uint8_t>(4 - static_cast<int>(code.size() + 1)));
+  std::copy(code.begin(), code.end(), sbt.begin());
+  const char sig[] = "BOOT";
+  std::copy(sig, sig + 4, sbt.begin() + 0xF7);
+  const auto energy = [&](bool fitted) {
+    emu::SettingsValues sync(f->sync_schema());
+    sync.set("voicebox", fitted);
+    host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+    run(s, 300);
+    s.insert_media(0, sbt, "voice.sbt");
+    run(s, 400);
+    long total = 0;
+    const auto idle = s.make_input();
+    for (int i = 0; i < 50; ++i) {
+      s.run_frame(idle);
+      for (const auto v : s.core().audio().samples) {
+        total += std::abs(v);
+      }
+    }
+    return total;
+  };
+  const auto with = energy(true);
+  const auto without = energy(false);
+  INFO("VoiceBox: " << with << ", none: " << without);
+  CHECK(with > 1'000'000);
+  CHECK(without * 10 < with);
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("voicebox", true);
+  const auto report = host::verify_determinism(*f, sync, 200, 1, o);
+  INFO(report.check << " at frame " << report.frame << ": " << report.detail);
+  CHECK(report.passed);
+}
+
 // The SAM with its add-ons fitted (the Quazar SID, the SAMBUS and Dallas clocks) saved at N/2 and reloaded runs the same.
 TEST_CASE("SAM Coupe: determinism with the Quazar SID and the SAMBUS and Dallas clocks", "[samcoupe]") {
   const auto* f = cores::find_core("samcoupe");
