@@ -257,6 +257,31 @@ TEST_CASE("C64 cartridge: the Action Replay starts, and its Freeze button brings
   CHECK(screen_text(*s) == frozen);
 }
 
+// TOSEC's other Action Replays (4.2, 5.0 and 7.5 Professional), each dumped as CRT type 1 (the hardware from the
+// Action Replay 5 on): each starts at its menu, and Freeze brings up the freezer's.
+TEST_CASE("C64 cartridge: the Action Replay 4.2, 5.0 and 7.5 start and freeze (local images)", "[c64][cart][freezer]") {
+  for (const char* name : {"more/Action Replay v4.2 Professional (1988)(Datel Electronics).crt",
+                           "more/Action Replay v5.0 Professional (1988)(Datel Electronics).crt",
+                           "more/Action Replay v7.5 Professional (1989)(Datel).crt"}) {
+    const auto image = local_cart(name);
+    if (image.empty()) {
+      SKIP("not here: tests/data/local/c64/carts/freezers/" << name);
+    }
+    INFO(name);
+    auto s = boot_commodore();
+    s->insert_media(cart_slot(*s), image, name);
+    run(*s, 200);
+    const auto started = screen_text(*s);
+    CHECK(started.find("ACTION REPLAY") != std::string::npos);
+    CHECK(started.find("F1 - CONFIGURE MEMORY") != std::string::npos);
+    press_freeze(*s);
+    run(*s, 100);
+    const auto frozen = screen_text(*s);
+    INFO(frozen);
+    CHECK(frozen.find("BACKUP") != std::string::npos);
+  }
+}
+
 TEST_CASE("C64 cartridge: the Final Cartridge III starts its desktop (local image)", "[c64][cart][freezer]") {
   const char* name = "Final Cartridge III (1988-12)(Riska H&P).crt";
   const auto image = local_cart(name);
