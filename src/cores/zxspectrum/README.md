@@ -49,7 +49,13 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   ROMs (Clock, Death Star, Globe, Microman, Snakes, Wall) and 81 game conversions; every one starts and draws its own
   screen (`[zx][local]`). As on the real thing, the ROM Tester can only read the cartridge itself (a plain Interface 2
   hides both ROMs; it needs Paul Farrow's ZXC boards, which page the cartridge out, not emulated), and the RAM Tester
-  pages the 128's banks only on a 128 or +2. The ZXC1-4 banked cartridges are not emulated.
+  pages the 128's banks only on a 128 or +2. The ZXC1-4 banked cartridges are not emulated (their paging is
+  documented on fruitcake.plus.com: the top 64 bytes of the ROM area, refresh cycles included). His ZX80, ZX81 and
+  TS1500 emulators for the Spectrum 128 (plain 16K ROMs, `zxc/S128_*`) reach their menus and run the machine (the
+  ZX81's K cursor checked by hand), tested on a 128 (`[zx][local]`).
+- **Locking 7FFD keeps the shadow screen** (2026-10-31): bit 5 only locks the latch, so a write selecting the shadow
+  screen and locking in one go (&2F, as the ZX81 cartridge does) leaves bank 7 showing, as in Fuse. ZXHawk dropped
+  to bank 5 (logged in the backport log).
 - **Cheetah's SpecDrum** (2026-10-31; the setting "SpecDrum", with its volume): an 8-bit DAC written at port &DF,
   the byte a level with &80 the middle (Fuse's), through `devices/sound/dac` into the machine's synth at the cycle it
   is written. A cosmetic setting, as it only makes sound; its level is in the state. Not in ZXHawk.

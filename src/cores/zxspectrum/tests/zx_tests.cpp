@@ -1436,6 +1436,9 @@ TEST_CASE("ZX Spectrum: Interface 2 cartridges start (local)", "[zx][local]") {
   std::vector<std::filesystem::path> roms;
   for (const auto& e : std::filesystem::recursive_directory_iterator(dir)) {
     const auto ext = e.path().extension();
+    if (e.path().parent_path().filename() == "zxc") {
+      continue;  // (Paul Farrow's ZXC images: their own test, on a 128)
+    }
     if (e.is_regular_file() && (ext == ".bin" || ext == ".rom") &&
         (e.file_size() == 8192 || e.file_size() == 16384)) {
       roms.push_back(e.path());
@@ -1466,4 +1469,85 @@ TEST_CASE("ZX Spectrum: Interface 2 cartridges start (local)", "[zx][local]") {
     CHECK(colours >= 2);
   }
   CHECK(official == 10);
+}
+
+// A write to 7FFD that selects the shadow screen and locks the paging in one go (&2F) leaves the shadow screen
+// showing: the lock only stops later writes. A program fills bank 7's attributes with red paper, then writes &2F.
+TEST_CASE("ZX Spectrum: locking 7FFD keeps the shadow screen it selects", "[zx]") {
+  auto s = boot("ZXSpectrum128");
+  run(*s, 150);
+  auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
+  const std::uint8_t code[] = {
+      0xF3,                    // DI
+      0x01, 0xFD, 0x7F,        // LD BC,&7FFD
+      0x3E, 0x07, 0xED, 0x79,  // LD A,7 : OUT (C),A (bank 7 at &C000, the normal screen)
+      0x21, 0x00, 0xD8,        // LD HL,&D800 (bank 7's screen's attributes)
+      0x11, 0x01, 0xD8,        // LD DE,&D801
+      0x36, 0x10,              // LD (HL),&10 (red paper)
+      0x01, 0xFF, 0x02,        // LD BC,&02FF
+      0xED, 0xB0,              // LDIR
+      0x01, 0xFD, 0x7F,        // LD BC,&7FFD
+      0x3E, 0x2F, 0xED, 0x79,  // LD A,&2F : OUT (C),A (bank 7, the shadow screen, locked)
+      0x18, 0xFE,              // JR $
+  };
+  for (std::size_t i = 0; i < sizeof code; ++i) {
+    bus->poke(0x8000 + i, code[i]);
+  }
+  auto* hooks = s->core().service<emu::ExecHooks>();
+  auto* debug = s->core().service<emu::Debuggable>();
+  bool sent = false;
+  hooks->set_exec_hook([&](std::uint64_t pc) {
+    if (!sent && (pc < 0x38 || pc > 0x52)) {
+      debug->set_register("PC", 0x8000);
+      sent = true;
+    }
+  });
+  run(*s, 5);
+  hooks->set_exec_hook({});
+  const auto v = s->core().video();
+  const auto middle = v.row(v.height / 2)[v.width / 2];
+  INFO(std::hex << middle);
+  CHECK(((middle >> 16) & 0xFF) > 0xA0);  // red
+  CHECK(((middle >> 8) & 0xFF) < 0x40);
+  CHECK((middle & 0xFF) < 0x40);
+}
+
+// Paul Farrow's ZX80, ZX81 and TS1500 emulator cartridges (fruitcake.plus.com, local only): 16K ROMs for a
+// Spectrum 128's Interface 2 that run the machine's own ROM on the 128, drawing through the shadow screen (selected
+// and locked in one write). Each reaches its menu: the cyan bar, white, black and the 128's stripes.
+TEST_CASE("ZX Spectrum: the ZX80 and ZX81 emulator cartridges reach their menus on a 128 (local)", "[zx][local]") {
+  const auto dir = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/zx/if2/zxc";
+  if (!std::filesystem::exists(dir)) {
+    SKIP("the cartridges are local only (tests/data/local/zx/if2/zxc)");
+  }
+  int n = 0;
+  for (const auto& e : std::filesystem::directory_iterator(dir)) {
+    const auto name = e.path().filename().string();
+    if (!name.starts_with("S128_") || e.file_size() != 16384) {
+      continue;
+    }
+    ++n;
+    std::ifstream in(e.path(), std::ios::binary);
+    const std::vector<std::uint8_t> rom((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    auto s = boot("ZXSpectrum128");
+    run(*s, 10);
+    const auto slots = s->core().service<emu::MediaBay>()->slots();
+    std::size_t cart = 0;
+    while (cart < slots.size() && slots[cart].id != "cartridge") {
+      ++cart;
+    }
+    REQUIRE(cart < slots.size());
+    s->insert_media(cart, rom, name);
+    run(*s, 300);
+    const auto v = s->core().video();
+    std::set<std::uint32_t> colours;
+    for (int y = 0; y < v.height; ++y) {
+      for (int x = 0; x < v.width; ++x) {
+        colours.insert(v.row(y)[x]);
+      }
+    }
+    INFO(name);
+    CHECK(colours.size() >= 5);  // (a blank screen of the normal bank shows two)
+  }
+  CHECK(n == 7);
 }

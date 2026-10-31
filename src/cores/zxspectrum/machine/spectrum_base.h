@@ -321,7 +321,7 @@ public:
   [[nodiscard]] std::array<std::uint8_t, 0x4000>& ram_page(int n) {
     return n < 8 ? ram[static_cast<std::size_t>(n)] : ram_high[static_cast<std::size_t>(n - 8)];
   }
-  bool shadow_paged = false;    // SHADOWPaged: the screen comes from bank 7
+  bool shadow_paged = false;    // SHADOWPaged: the screen comes from bank 7 (locking 7FFD keeps it, as Fuse does)
   bool trdos_paged = false;     // TRDOSPaged (Pentagon)
   int ram_paged = 0;            // RAMPaged: the bank at &C000
   bool paging_disabled = false; // PagingDisabled

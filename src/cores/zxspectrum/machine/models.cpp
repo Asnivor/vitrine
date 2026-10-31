@@ -150,10 +150,10 @@ public:
   }
   bool contended_bank_paged() const override { return (ram_paged & 1) != 0; }  // banks 1, 3, 5, 7
   std::uint8_t fetch_screen_memory(std::uint16_t addr) override {
-    return ram[shadow_paged && !paging_disabled ? 7 : 5][addr & 0x3FFF];
+    return ram[shadow_paged ? 7 : 5][addr & 0x3FFF];
   }
   std::size_t snow_bank_for_c000() const override {
-    const bool shadow = shadow_paged && !paging_disabled;
+    const bool shadow = shadow_paged;
     return ram_paged == 1 || ram_paged == 3 ? (shadow ? 3 : 1) : (shadow ? 7 : 5);
   }
   void rebuild_memory_map() override {
@@ -283,7 +283,7 @@ public:
   }
   bool contended_bank_paged() const override { return ram_paged >= 4; }  // banks 4-7
   std::uint8_t fetch_screen_memory(std::uint16_t addr) override {
-    return ram[shadow_paged && !paging_disabled ? 7 : 5][addr & 0x3FFF];
+    return ram[shadow_paged ? 7 : 5][addr & 0x3FFF];
   }
   // No fast map: reads go through read_memory for the contended-byte latch (as ZXHawk).
 
@@ -411,7 +411,7 @@ public:
   bool is_contended(std::uint16_t) const override { return false; }
   bool contended_bank_paged() const override { return false; }
   std::uint8_t fetch_screen_memory(std::uint16_t addr) override {
-    return ram[shadow_paged && !paging_disabled ? 7 : 5][addr & 0x3FFF];
+    return ram[shadow_paged ? 7 : 5][addr & 0x3FFF];
   }
   void trap_trdos(std::uint16_t addr) override {
     if (!trdos_paged) {
@@ -536,7 +536,7 @@ public:
   bool is_contended(std::uint16_t) const override { return false; }
   bool contended_bank_paged() const override { return false; }
   std::uint8_t fetch_screen_memory(std::uint16_t addr) override {
-    return ram[shadow_paged && !paging_disabled ? 7 : 5][addr & 0x3FFF];
+    return ram[shadow_paged ? 7 : 5][addr & 0x3FFF];
   }
   // TR-DOS pages in at &3D00-&3DFF from the 48 BASIC ROM (as Fuse: any ROM but the 128 editor) and
   // out again once the CPU runs from RAM.

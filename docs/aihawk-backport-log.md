@@ -17,6 +17,24 @@ AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its re
 
 ---
 
+## 2026-10-31 14:20 +0000: ZXHawk: locking 7FFD drops the shadow screen
+
+**Where:** `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/ZXSpectrum128K/ZX128.Memory.cs` (the
+screen fetch: `if (SHADOWPaged && !PagingDisabled)`), and the same test in the +2A/+3's and the Pentagon's memory.
+
+**The fault:** bit 5 of 7FFD only locks the latch against later writes; the ULA goes on taking the screen from the
+latched bit 3. With `&& !PagingDisabled`, a write that selects the shadow screen and locks the paging in one go
+(&2F) shows bank 5 instead of bank 7. Fuse keeps the shadow screen. Found with Paul Farrow's ZX81 emulator cartridge
+for the Spectrum 128 (fruitcake.plus.com), which does exactly that and drew a blank screen.
+
+**What Vitrine did** (`src/cores/zxspectrum/machine/models.cpp`): the screen fetch and the snow bank use
+`shadow_paged` alone, on every model. Test: "ZX Spectrum: locking 7FFD keeps the shadow screen it selects".
+
+For AIHawk: drop `&& !PagingDisabled` from the screen fetch on each model. Software that never locks with bit 3 set
+(nearly all) is unaffected.
+
+Vitrine commit: (this change).
+
 ## 2026-10-31 10:40 +0000: ZXHawk: the Pentagon starts in TR-DOS
 
 **Where:** `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/Pentagon128K/`, the reset paths
