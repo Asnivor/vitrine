@@ -1596,7 +1596,7 @@ class C64Factory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"c64", "C64", "Commodore 64", "Commodore 64", "Vitrine contributors",
-                                "The C64 and C64C, NTSC and PAL.", "Commodore"};
+                                "The C64 and C64C, NTSC and PAL, and the C64GS console.", "Commodore"};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
