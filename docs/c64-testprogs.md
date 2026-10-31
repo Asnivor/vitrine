@@ -32,16 +32,35 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
 | CIA | 107 of 188 | 188 | 188 |
 | CPU | 83 of 114 | 114 | 114 |
 | VICII | 21 of 37 | 34 | 37 |
-| interrupts | 4 of 39 | 30 | 30 |
-| **All but REU** | **527 of 702** | **688** | **693** |
+| interrupts | 4 of 39 | 30 | 39 |
+| **All but REU** | **527 of 702** | **688** | **702** |
 | REU (from 2026-10-20) | 33 of 87 | 71 | 78 |
 | GEO-RAM (from 2026-10-20) | 3 of 3 | 3 | 3 |
-| **All** | | **762 of 792** | **774 of 792** |
+| **All** | | **762 of 792** | **783 of 792** |
 
-The 18 left: `irqdma` test6/test6b/test7/test7b and nmitest6/nmitest6b (9 runs) and `reutiming2`'s nine "-m2"
-tests (references from a second C64 with another PLA, so they can't pass on the model the others pass on).
+The 9 left are `reutiming2`'s "-m2" tests (references from a second C64 with another PLA, so they can't pass on the
+model the others pass on). Everything else passes.
 
 **What raised it:**
+- **2026-10-31, irqdma tests 6 and 7 and the NMI test (774 -> 783: all 39 interrupt tests).** Found with VICE 3.10's
+  x64sc built from source in WSL (`~/vice-build`, reference only, never vendored) and instrumented: a per-cycle log
+  (raster line and cycle, BA, sprite DMA, the IRQ's and NMI's clocks, each opcode fetch with A, X and Y, each steal),
+  started when irqdma's own counters (`$F8` the sprite mask, `$F9` the timer) reach a given measurement, and a RAM
+  dump at `-limitcycles`. Its record6 dump equals the real C64's byte for byte, so it stood in for the hardware; ours
+  was set beside it measurement by measurement (record6: 104 sprite masks differing, then 82, 75, 36, 0). Five rules
+  in the 6502's RDY model (`devices/cpu/m6502`), all for interrupts around a hold:
+  - **A hold ends in the cycle RDY goes high**, whatever the other pins. The interrupt logic ran only in cycles with
+    SYNC, IRQ, NMI, RDY or RES active, so the release waited for the next such cycle, which could be the IRQ's
+    first, and the IRQ was then given the hold's extra cycle.
+  - **The extra cycle an IRQ gets after a hold respects the I flag in that cycle**: a PLP whose pull ends the hold
+    has set I by then, so the IRQ waits out the CLI after it and the next instruction.
+  - **A CLI whose second cycle is held has cleared I for the hold**: an IRQ seen then is taken straight after the CLI
+    (x64sc's steal rule for CLI).
+  - **An SEI whose second cycle is held has set I for the hold**, and the pipeline stands still (as for a held opcode
+    fetch): an IRQ seen before the hold is still taken after the SEI, one seen during it is not.
+  - **An NMI whose edge comes in the cycle the hold ends gets no extra cycle**; one seen during the hold does.
+  The earlier note on hit 148 was a misreading: x64sc's monitor stops before a lazily taken steal, so its line and
+  cycle there weren't the fetch's. The values read matched all along.
 - **2026-10-31 (762 -> 766):** the whole set rerun after f331e92. `spritevssprite` passes (the `$D01E` clear,
   half-way through the cycle after next); `REU/floatingbus/floating3b` passes; and `general/fuxxortest` (now
   its own folder, eight programs) passes in full. Then `vsp-tester` (PAL and NTSC, 766 -> 768): the idle fetch in
@@ -118,14 +137,14 @@ tests (references from a second C64 with another PLA, so they can't pass on the 
 7. **The interrupt lines reach the CPU a cycle late.** The VIC-II's and CIAs' timings (VirtualC64's) are
    for a CPU that polls the lines as they stood the cycle before; this 6502 polls them as they stand.
 
-## Still failing (11, and 15 REU)
+## Still failing (the nine REU "-m2" tests)
 
 | Tests | Count | Notes |
 |---|---|---|
 | ~~REU/reutiming2 swaps (e4, e6, f3, f4, g3, g4)~~ | 6 | **Pass, 2026-10-31** (above) |
 | REU/reutiming2 "-m2" (e, e3, e4, e5, e6, f3, f4, g3, g4) | 9 | References from a second real C64, a breadbin whose DMA reads in BA's first cycle return the I/O register, not the RAM beneath (another PLA). VICE runs them on the same model as the others, so both sets can't pass; those with no such read pass |
 | ~~REU/floatingbus/floating3b~~ | 1 | **Passes, 2026-10-30:** it reads only 0s, as the real REU does, so its binary search runs the whole way, 1.73G cycles against the list's 1.5G; the harness gives it 2G |
-| interrupts/irqdma | 9 | Tests 6 and 7 (SEI, CLI and PLP sequences around DMA) and the NMI tests. Test 6 differs on 19 of 700 IRQs. In hit 148 (sprite 0 only, starting its DMA that line) both take the IRQ after the same SEI and run the same 7-cycle sequence, but x64sc's handler fetch in cycle 55 (1-based) goes through while ours is held by sprite 0's BA, which falls in that cycle. Making a sprite whose DMA starts in cycle 55 lower BA a cycle later broke irqdma 1-5 and the sprite steal tests, so that isn't the rule. x64sc's CLI/SEI special cases around steals (`maincpu_steal_cycles` in `mainc64cpu_core.c`) are the next thing to compare. **2026-10-30:** those special cases are a CLI hit by a steal (it doesn't delay the IRQ), an SEI (no delay credit) and the SH*/ANE/LXA flags; none is the handler-fetch case. x64sc's interrupt sequence (`DO_INTERRUPT` in `6510dtvcore.c`, which x64sc builds) is plain: every cycle `CLK_INC` (the VIC-II stepped, BA's flag for the next cycle), every read BA-checked, as ours. So the difference lies in how its VIC-II runs while the CPU is held (`vicii_steal_cycles`, `viciisc/vicii-cycle.c`): compare that next. **2026-10-30, later:** read through, it doesn't explain it either. `vicii_cycle()` (called after each CPU access) runs the cycle's Phi2, moves to the next cycle, does its sprite DMA check (cycles 55 and 56) and only then works out BA, so sprite 0 turned on in cycle 55 has BA low in 55 and an x64sc read there is held, as ours. A steal (`vicii_steal_cycles`) steps only the VIC-II: no alarms (CIA timers) are dispatched cycle by cycle and the IRQ gets at most one delay credit afterwards (none after SEI), which our RDY model already follows (item 6 above). Left open: the next step is an instrumented x64sc beside ours on hit 148, logging BA and `sprite_dma` per cycle |
+| ~~interrupts/irqdma~~ | 9 | **Pass, 2026-10-31** (above): x64sc built and instrumented, five RDY-hold interrupt rules |
 | ~~VICII/vsp-tester (PAL, NTSC)~~ | 2 | **Pass, 2026-10-31:** the special fetch belongs in the cycle after the write (the earlier try used the write's own cycle) |
 | ~~VICII/spritevssprite~~ | 1 | **Passes, 2026-10-30** (below) |
 | ~~general (fuxxor tests)~~ | 2 | **Pass, 2026-10-30:** the harness's doing (below) |

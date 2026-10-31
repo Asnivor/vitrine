@@ -134,7 +134,7 @@ public:
   [[nodiscard]] std::uint16_t instruction_pc() const { return instruction_pc_; }
 
   void sync_state(emu::StateArchive& ar) {
-    ar.section("M6502", 5, [&] {
+    ar.section("M6502", 6, [&] {
       ar.sync("IR", IR);
       ar.sync("PC", PC);
       ar.sync("AD", AD);
@@ -159,6 +159,9 @@ public:
       if (ar.section_version() >= 5) {
         ar.sync("HeldRead", held_read_);
         ar.sync("IrqCredited", irq_credited_);
+      }
+      if (ar.section_version() >= 6) {
+        ar.sync("CreditCheck", credit_check_);
       }
     });
   }
@@ -423,13 +426,35 @@ private:
 
   // The interrupt and instruction-start logic that runs before each cycle's decode (floooh's).
   bool begin_cycle(std::uint64_t& pins) {
-    if ((pins & (M6502_SYNC | M6502_IRQ | M6502_NMI | M6502_RDY | M6502_RES)) != 0) {
+    // (and in the cycle a RDY hold ends, whatever the pins: the release is that cycle's, not that of the next cycle
+    // with one of these pins active, which may be an IRQ's first)
+    if (stalled_ || credit_check_ || (pins & (M6502_SYNC | M6502_IRQ | M6502_NMI | M6502_RDY | M6502_RES)) != 0) {
+      // The credit below stands for the IRQ being seen a cycle later, so it holds only if the I flag still lets it
+      // through in that cycle: a PLP or SEI whose last cycle ends the hold has set I by then (x64sc on irqdma test 6:
+      // a PLP held by sprite DMA, the IRQ arriving as it ends, waits out the CLI after it and the next instruction)
+      if (credit_check_) {
+        credit_check_ = false;
+        if ((P & M6502_IF) != 0) {
+          irq_pip &= static_cast<std::uint16_t>(~0x100u);
+        }
+      }
       // NMI is edge-triggered
-      if (((pins & (pins ^ last_pins_)) & M6502_NMI) != 0) {
+      const bool nmi_edge = ((pins & (pins ^ last_pins_)) & M6502_NMI) != 0;
+      if (nmi_edge) {
         nmi_pip |= 0x100;
       }
-      // IRQ is level-triggered
-      if ((pins & M6502_IRQ) != 0 && (P & M6502_IF) == 0) {
+      // IRQ is level-triggered. A CLI or SEI whose second cycle RDY holds has changed I for the hold: an IRQ seen
+      // during a held CLI is taken straight after it, and one seen during a held SEI is not (VICE x64sc's steal
+      // rules for CLI and SEI; irqdma test 6 on the real C64)
+      bool i_flag = (P & M6502_IF) != 0;
+      if (stall_credit_ && (pins & (M6502_RW | M6502_RDY)) == (M6502_RW | M6502_RDY)) {
+        if (IR == ((0x58 << 3) | 1)) {
+          i_flag = false;
+        } else if (IR == ((0x78 << 3) | 1)) {
+          i_flag = true;
+        }
+      }
+      if ((pins & M6502_IRQ) != 0 && !i_flag) {
         irq_pip |= 0x100;
       }
       // RDY is only checked on read cycles
@@ -437,10 +462,12 @@ private:
         last_pins_ = pins;
         if (!stall_credit_) {
           irq_pip <<= 1;
-        } else if ((pins & M6502_SYNC) != 0 || taken_branch_dummy_read()) {
+        } else if ((pins & M6502_SYNC) != 0 || taken_branch_dummy_read() || IR == ((0x78 << 3) | 1)) {
           // an opcode fetch held: the interrupt is decided as at its first attempt (the pipeline stands still).
           // So is a taken branch's dummy read within its page: the branch doesn't poll at its end, so an IRQ that
-          // comes during the hold waits out the next instruction too (x64sc on VICE's irqdma test 5)
+          // comes during the hold waits out the next instruction too (x64sc on VICE's irqdma test 5). And so is an
+          // SEI's second cycle: an IRQ seen before the hold is still taken after the SEI, one seen during it not
+          // (irqdma test 6)
           stalled_ = true;
         } else {
           // another read held: time passes for the interrupt
@@ -455,14 +482,15 @@ private:
         // Released (VICE's rule, maincpu_steal_cycles: stolen cycles add at most one to an interrupt's delay). After
         // a held read other than an opcode fetch, an IRQ that came in the hold's last cycle waits one cycle more,
         // once for each time its line goes active (matching x64sc on every IRQ of VICE's irqdma test 1). An NMI seen
-        // while held has waited one cycle.
+        // while held has waited one cycle; one whose edge comes as the hold ends has not (x64sc on irqdma's NMI test).
         stalled_ = false;
         if (held_read_ && (irq_pip & 0x100) != 0 && (irq_pip & 0x200) == 0 && !irq_credited_) {
           irq_pip = static_cast<std::uint16_t>((irq_pip >> 1) | 0x100);
           irq_credited_ = true;
+          credit_check_ = true;
         }
         held_read_ = false;
-        if ((nmi_pip & 0x100) != 0 && (nmi_pip & ~0x1FFu) == 0) {
+        if (!nmi_edge && (nmi_pip & 0x100) != 0 && (nmi_pip & ~0x1FFu) == 0) {
           nmi_pip |= 0x200;
         }
       }
@@ -602,6 +630,7 @@ private:
   bool stall_credit_ = false, stalled_ = false;
   bool held_read_ = false;      // the hold is on a read other than an opcode fetch
   bool irq_credited_ = false;   // VICE's extra cycle given to this IRQ assertion
+  bool credit_check_ = false;   // that credit was given last cycle: drop it if I is now set
   bool so_ = true;        // the SO pin's level (high: inactive)
   std::uint16_t instruction_pc_ = 0;
 };
