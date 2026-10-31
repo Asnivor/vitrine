@@ -47,6 +47,11 @@ Pentagon and TR-DOS ROMs are supplied by the user.
 - **Cheetah's SpecDrum** (2026-10-31; the setting "SpecDrum", with its volume): an 8-bit DAC written at port &DF,
   the byte a level with &80 the middle (Fuse's), through `devices/sound/dac` into the machine's synth at the cycle it
   is written. A cosmetic setting, as it only makes sound; its level is in the state. Not in ZXHawk.
+- **TurboSound** (2026-10-31; the sync setting "TurboSound", on the models with their own AY): NedoPC's second AY
+  (or YM, as the "Sound chip" setting says). Writing &FF to &FFFD chooses the first chip and &FE the second; the
+  ports' other writes and reads reach the chosen one. Both play, panned alike, into the synth; both are in the state
+  (`ZXMachine` version 5). Snapshots and the VGM log keep to the first chip. Not yet: the jukebox's PT3 player for
+  TurboSound modules (two modules in one file).
 - **An AY on the 16K and 48K** (2026-10-31; the sync setting "AY interface"): the Melodik (and the other
   128-compatible add-ons) at the 128's ports &FFFD and &BFFD, at half the CPU clock; or the Fuller Box, its register
   selected and read at &3F and written at &5F, at 1.6375 MHz (Fuse's). The "Sound chip" setting's YM2149F applies to

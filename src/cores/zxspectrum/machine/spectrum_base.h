@@ -74,6 +74,7 @@ struct MachineConfig {
   bool cmos = false;            // a CMOS Z80 (OUT (C),0 sends &FF; SCF/CCF; no LD A,I/R parity quirk)
   bool ym = false;              // a YM2149F for the AY (as many Pentagons and clones had)
   AyInterface ay_interface = AyInterface::None;  // the 16K's and 48K's add-on AY
+  bool turbosound = false;      // NedoPC's TurboSound: a second AY, chosen by &FE/&FF at the select port
   bool issue2 = false;          // a 16K/48K Issue 2 board: MIC alone (bit 3) also reads back on EAR
   bool no_spider_mod = false;   // ...without the spider mod (TR6): the ULA sees /IORQ for odd ports too
   DiskInterface disk_interface = DiskInterface::None;
@@ -366,6 +367,9 @@ protected:
   devices::OneBitBeeper beeper_{"SystemBuzzer"};
   devices::OneBitBeeper tape_beeper_{"TapeBuzzer"};
   std::optional<devices::Ay3891x> ay_;
+  std::optional<devices::Ay3891x> ay2_;  // TurboSound's second chip
+  int ay_active_ = 0;                    // ... and which the ports reach
+  [[nodiscard]] devices::Ay3891x& active_ay() { return ay_active_ != 0 && ay2_ ? *ay2_ : *ay_; }
   devices::Dac8 specdrum_dac_{"specdrum"};
   int ay_clock_hz_ = 0;
   std::unique_ptr<Datacorder> tape_;

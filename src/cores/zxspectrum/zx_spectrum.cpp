@@ -127,6 +127,11 @@ const SettingsSchema& sync_schema_instance() {
                "zxart.ee's) was written for. The YM's volume steps differ (its quiet ones quieter), and its "
                "registers read back all the bits written. The 16K and 48K have none, unless an AY interface is fitted.",
                "AY", {{"AY", "AY-3-8912"}, {"YM", "YM2149F"}});
+    s.add_bool("turbosound", "TurboSound",
+               "NedoPC's TurboSound on the 128 models, the Pentagon and the Scorpion: a second AY (or YM), the one the "
+               "ports reach chosen by writing &FF (the first) or &FE (the second) to &FFFD, for the scene music "
+               "written for two chips (TurboSound PT3 modules).",
+               false);
     s.add_enum("ay_interface", "AY interface",
                "An AY sound chip on the 16K's or 48K's expansion port, for the 48K games with AY music: the Melodik "
                "(and the other 128-compatible ones, at the 128's ports &FFFD and &BFFD) or the Fuller Box (ports &3F "
@@ -314,6 +319,7 @@ public:
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.cmos = sync.get_string("cpu") == "CMOS";
     config.ym = sync.get_string("sound_chip") == "YM";
+    config.turbosound = sync.get_bool("turbosound");
     if (const auto& iface = sync.get_string("ay_interface"); iface == "Melodik") {
       config.ay_interface = zx::AyInterface::Melodik;
     } else if (iface == "Fuller") {

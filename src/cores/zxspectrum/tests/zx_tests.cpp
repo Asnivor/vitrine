@@ -1274,3 +1274,72 @@ TEST_CASE("ZX Spectrum: the SpecDrum plays samples", "[zx]") {
   CHECK(with > 1'000'000);
   CHECK(without * 20 < with);
 }
+
+// TurboSound: a program chooses the second chip (&FE to &FFFD), sets a tone on its channel A, chooses the first (&FF)
+// and silences that chip's channel A. With TurboSound the second chip plays on; with one AY every write reached it, the
+// last one silencing it. A savestate and the determinism check carry both chips.
+TEST_CASE("ZX Spectrum: TurboSound's second AY", "[zx]") {
+  const auto energy = [](bool turbosound) {
+    const auto& f = zx();
+    emu::SettingsValues sync(f.sync_schema());
+    sync.set("machine", std::string("ZXSpectrum128"));
+    sync.set("turbosound", turbosound);
+    host::Session s(f, sync, emu::SettingsValues(f.settings_schema()), options());
+    run(s, 150);
+    auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
+    std::vector<std::uint8_t> code = {0xF3};  // DI
+    const auto select = [&](int value) {     // LD BC,&FFFD : LD A,value : OUT (C),A
+      for (const int b : {0x01, 0xFD, 0xFF, 0x3E, value, 0xED, 0x79}) {
+        code.push_back(static_cast<std::uint8_t>(b));
+      }
+    };
+    const auto put = [&](int reg, int value) {  // select the register, then LD B,&BF : LD A,value : OUT (C),A
+      select(reg);
+      for (const int b : {0x06, 0xBF, 0x3E, value, 0xED, 0x79}) {
+        code.push_back(static_cast<std::uint8_t>(b));
+      }
+    };
+    select(0xFE);  // the second chip
+    put(0, 0x00);
+    put(1, 0x01);
+    put(7, 0x3E);
+    put(8, 0x0F);
+    select(0xFF);  // the first
+    put(8, 0x00);
+    code.insert(code.end(), {0x18, 0xFE});  // JR $
+    for (std::size_t i = 0; i < code.size(); ++i) {
+      bus->poke(0x8000 + i, code[i]);
+    }
+    auto* hooks = s.core().service<emu::ExecHooks>();
+    auto* debug = s.core().service<emu::Debuggable>();
+    bool sent = false;
+    hooks->set_exec_hook([&](std::uint64_t pc) {
+      if (!sent && (pc < 0x38 || pc > 0x52)) {
+        debug->set_register("SP", 0x7F00);
+        debug->set_register("PC", 0x8000);
+        sent = true;
+      }
+    });
+    run(s, 5);
+    hooks->set_exec_hook({});
+    long total = 0;
+    const auto idle = s.make_input();
+    for (int i = 0; i < 25; ++i) {
+      s.run_frame(idle);
+      for (const auto v : s.core().audio().samples) {
+        total += std::abs(v);
+      }
+    }
+    return total;
+  };
+  const auto two = energy(true), one = energy(false);
+  INFO("TurboSound " << two << ", one AY " << one);
+  CHECK(two > 1'000'000);
+  CHECK(one * 20 < two);
+  emu::SettingsValues sync(zx().sync_schema());
+  sync.set("machine", std::string("ZXSpectrum128"));
+  sync.set("turbosound", true);
+  const auto report = host::verify_determinism(zx(), sync, 200, 1, options());
+  INFO(report.check << " at frame " << report.frame << ": " << report.detail);
+  CHECK(report.passed);
+}

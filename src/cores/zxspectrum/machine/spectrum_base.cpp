@@ -30,6 +30,13 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     }
     ay_clock_hz_ = !own_ay && config.ay_interface == AyInterface::Fuller ? 1'637'500 : ula_->clock_speed / 2;
     ay_->init(ay_clock_hz_, ula_->clock_speed, ula_->frame_length());
+    if (config.turbosound && own_ay) {
+      ay2_.emplace();
+      if (config.ym) {
+        ay2_->set_variant(devices::Ay3891x::Variant::YM2149);
+      }
+      ay2_->init(ay_clock_hz_, ula_->clock_speed, ula_->frame_length());
+    }
   }
   tape_ = std::make_unique<Datacorder>(*this, config.auto_load_tape);
   tape_->set_accelerate(config.accelerate_loaders);
@@ -60,11 +67,17 @@ void SpectrumBase::set_volumes(int ear, int tape, int ay) {
   if (ay_) {
     ay_->set_volume(ay);
   }
+  if (ay2_) {
+    ay2_->set_volume(ay);
+  }
 }
 
 void SpectrumBase::set_ay_pan(devices::Ay3891x::Pan pan) {
   if (ay_) {
     ay_->set_pan(pan);
+  }
+  if (ay2_) {
+    ay2_->set_pan(pan);
   }
 }
 
@@ -103,6 +116,9 @@ void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& c
   last_frame_start_cpu_tick_ = cpu_.TotalExecutedCycles - overflow_;
   chip_log_frame_cycles = static_cast<std::uint32_t>(last_frame_start_cpu_tick_ - frame_start);
   ula_->start_frame();
+  if (ay2_) {
+    ay2_->end_frame(synth_);
+  }
   if (ay_) {
     ay_->end_frame(synth_);
   }
@@ -417,6 +433,10 @@ void SpectrumBase::hard_reset() {
   if (ay_) {
     ay_->reset();
   }
+  if (ay2_) {
+    ay2_->reset();
+  }
+  ay_active_ = 0;
   zero_ram();
   rebuild_memory_map();
 }
@@ -431,6 +451,10 @@ void SpectrumBase::soft_reset() {
   if (ay_) {
     ay_->reset();
   }
+  if (ay2_) {
+    ay2_->reset();
+  }
+  ay_active_ = 0;
   zero_ram();
   rebuild_memory_map();
 }
@@ -465,7 +489,7 @@ void SpectrumBase::ula_out(std::uint16_t port, std::uint8_t value) {
 bool SpectrumBase::ay_read_port(std::uint16_t port, int& value) {
   // |11-- ---- ---- --0-| IN: the selected register
   if ((port & 0x0002) == 0 && (port >> 14) == 3) {
-    value = ay_->read();
+    value = active_ay().read();
     return true;
   }
   return false;
@@ -476,7 +500,11 @@ bool SpectrumBase::ay_write_port(std::uint16_t port, std::uint8_t value) {
     return false;
   }
   if ((port >> 14) == 3) {  // |11-- ---- ---- --0-| register select
-    ay_->select_register(value & 0x0F);
+    if (ay2_ && value >= 0xFE) {
+      ay_active_ = value == 0xFF ? 0 : 1;  // TurboSound: &FF the first chip, &FE the second
+      return true;
+    }
+    active_ay().select_register(value & 0x0F);
     return true;
   }
   if ((port >> 14) == 2) {  // |10-- ---- ---- --0-| write
@@ -487,6 +515,11 @@ bool SpectrumBase::ay_write_port(std::uint16_t port, std::uint8_t value) {
 }
 
 void SpectrumBase::ay_data_write(std::uint8_t value) {
+  if (ay_active_ != 0 && ay2_) {
+    ay2_->update(synth_, static_cast<int>(current_frame_cycle()));
+    ay2_->write(value);  // (the second chip: not in the VGM log, which has the first)
+    return;
+  }
   ay_->update(synth_, static_cast<int>(current_frame_cycle()));  // (output up to now with the old value first)
   if (chip_logging && chip_log.size() < chip_log.capacity()) {
     chip_log.push_back({static_cast<std::uint32_t>(std::max<std::int64_t>(current_frame_cycle(), 0)),
@@ -887,7 +920,7 @@ void SpectrumBase::capture_now(std::uint16_t pc) {
 // ---- state ----
 
 void SpectrumBase::sync_state(emu::StateArchive& ar) {
-  ar.section("ZXMachine", 4, [&] {
+  ar.section("ZXMachine", 5, [&] {
     ar.sync("overflow", overflow_);
     ar.sync("frame_count", frame_count);
     ar.sync("input_read", input_read_);
@@ -952,6 +985,12 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
     ar.sync("next_mem_read_contended", next_mem_read_contended);
     if (ay_) {
       ay_->sync_state(ar);
+    }
+    if (ar.section_version() >= 5 && ay2_) {
+      ar.section("turbosound", 1, [&] {
+        ay2_->sync_state(ar);
+        ar.sync("active", ay_active_);
+      });
     }
     synth_.sync_state(ar);
     tape_->sync_state(ar);
