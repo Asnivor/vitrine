@@ -1125,3 +1125,66 @@ TEST_CASE("ZX Spectrum: the Kempston mouse's ports", "[zx]") {
   run(s, 1);
   CHECK(static_cast<std::uint8_t>(bus->peek(0x9000) - x0) == 50);
 }
+
+// An AY on a 48K: a program sets channel A to a tone at full volume through the interface's ports (the Melodik's
+// &FFFD/&BFFD, the Fuller Box's &3F/&5F) and waits. With the interface it sounds; without one the ports are nothing.
+TEST_CASE("ZX Spectrum: the 48K's AY interfaces play a tone", "[zx]") {
+  const auto energy = [](const char* iface) {
+    const auto& f = zx();
+    emu::SettingsValues sync(f.sync_schema());
+    sync.set("machine", std::string("ZXSpectrum48"));
+    sync.set("ay_interface", std::string(iface));
+    host::Session s(f, sync, emu::SettingsValues(f.settings_schema()), options());
+    run(s, 150);
+    auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
+    const bool fuller = std::string(iface) == "Fuller";
+    std::vector<std::uint8_t> code = {0xF3};  // DI
+    const auto put = [&](int reg, int value) {
+      if (fuller) {
+        // LD A,reg : OUT (&3F),A : LD A,value : OUT (&5F),A
+        for (const int b : {0x3E, reg, 0xD3, 0x3F, 0x3E, value, 0xD3, 0x5F}) {
+          code.push_back(static_cast<std::uint8_t>(b));
+        }
+      } else {
+        // LD BC,&FFFD : LD A,reg : OUT (C),A : LD B,&BF : LD A,value : OUT (C),A
+        for (const int b : {0x01, 0xFD, 0xFF, 0x3E, reg, 0xED, 0x79, 0x06, 0xBF, 0x3E, value, 0xED, 0x79}) {
+          code.push_back(static_cast<std::uint8_t>(b));
+        }
+      }
+    };
+    put(0, 0x00);
+    put(1, 0x01);  // channel A's period: 256 (about 430 Hz)
+    put(7, 0x3E);  // the mixer: tone A only
+    put(8, 0x0F);  // channel A at full volume
+    code.insert(code.end(), {0x18, 0xFE});  // JR $
+    for (std::size_t i = 0; i < code.size(); ++i) {
+      bus->poke(0x8000 + i, code[i]);
+    }
+    auto* hooks = s.core().service<emu::ExecHooks>();
+    auto* debug = s.core().service<emu::Debuggable>();
+    bool sent = false;
+    hooks->set_exec_hook([&](std::uint64_t pc) {
+      if (!sent && (pc < 0x38 || pc > 0x52)) {
+        debug->set_register("SP", 0x7F00);
+        debug->set_register("PC", 0x8000);
+        sent = true;
+      }
+    });
+    run(s, 5);
+    hooks->set_exec_hook({});
+    long total = 0;
+    const auto idle = s.make_input();
+    for (int i = 0; i < 25; ++i) {
+      s.run_frame(idle);
+      for (const auto v : s.core().audio().samples) {
+        total += std::abs(v);
+      }
+    }
+    return total;
+  };
+  const auto melodik = energy("Melodik"), fuller = energy("Fuller"), none = energy("None");
+  INFO("Melodik " << melodik << ", Fuller " << fuller << ", none " << none);
+  CHECK(melodik > 1'000'000);
+  CHECK(fuller > 1'000'000);
+  CHECK(none * 20 < melodik);
+}

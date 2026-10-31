@@ -80,6 +80,9 @@ public:
     if (std::uint8_t m = 0; kempston_mouse_read(port, m)) [[unlikely]] {
       return m;
     }
+    if (std::uint8_t v = 0; ay_interface_read(port, v)) [[unlikely]] {
+      return v;
+    }
     int result = 0xFF;
     if ((port & 0xFF) == 0x1F) {
       input_read_ = true;
@@ -97,6 +100,7 @@ public:
   }
 
   void write_port(std::uint16_t port, std::uint8_t value) override {
+    (void)ay_interface_write(port, value);  // (its ports are odd: the ULA doesn't see them)
     if ((port & 0x0001) != 0) {
       return;
     }

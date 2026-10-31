@@ -125,8 +125,13 @@ const SettingsSchema& sync_schema_instance() {
                "The 128 models', +2's, +3's, Pentagon's and Scorpion's sound chip: General Instrument's AY-3-8912, "
                "or Yamaha's YM2149F, which many Pentagons and clones had and much scene music (Vortex Tracker II, "
                "zxart.ee's) was written for. The YM's volume steps differ (its quiet ones quieter), and its "
-               "registers read back all the bits written. The 16K and 48K have no sound chip.",
+               "registers read back all the bits written. The 16K and 48K have none, unless an AY interface is fitted.",
                "AY", {{"AY", "AY-3-8912"}, {"YM", "YM2149F"}});
+    s.add_enum("ay_interface", "AY interface",
+               "An AY sound chip on the 16K's or 48K's expansion port, for the 48K games with AY music: the Melodik "
+               "(and the other 128-compatible ones, at the 128's ports &FFFD and &BFFD) or the Fuller Box (ports &3F "
+               "and &5F). The 128 models have their own.",
+               "None", {{"None", "None"}, {"Melodik", "Melodik (128 ports)"}, {"Fuller", "Fuller Box"}});
     s.add_enum("cpu", "Z80",
                "The Spectrum's CPU. Nearly every Spectrum has an NMOS Z80. A CMOS one (in some later and "
                "replacement boards) differs in a few details: OUT (C),0 sends &FF, SCF and CCF set bits 3 and 5 "
@@ -304,6 +309,11 @@ public:
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.cmos = sync.get_string("cpu") == "CMOS";
     config.ym = sync.get_string("sound_chip") == "YM";
+    if (const auto& iface = sync.get_string("ay_interface"); iface == "Melodik") {
+      config.ay_interface = zx::AyInterface::Melodik;
+    } else if (iface == "Fuller") {
+      config.ay_interface = zx::AyInterface::Fuller;
+    }
     const auto& issue = sync.get_string("board_issue");
     config.issue2 = issue == "Issue2" || issue == "Issue2NoMod";
     config.no_spider_mod = issue == "Issue2NoMod";
@@ -499,7 +509,7 @@ protected:
     // VGM's AY type: 1 the AY-3-8912, &10 the YM2149
     const auto* ay = machine_->ay();
     const bool ym = ay != nullptr && ay->variant() == devices::Ay3891x::Variant::YM2149;
-    return {{SoundChipLog::Kind::Ay, static_cast<std::uint32_t>(clock_ / 2), static_cast<std::uint8_t>(ym ? 0x10 : 1)}};
+    return {{SoundChipLog::Kind::Ay, static_cast<std::uint32_t>(machine_->ay_clock_hz()), static_cast<std::uint8_t>(ym ? 0x10 : 1)}};
   }
   [[nodiscard]] std::uint32_t log_hz() const override { return static_cast<std::uint32_t>(clock_); }
   void set_chip_logging(bool on) override {

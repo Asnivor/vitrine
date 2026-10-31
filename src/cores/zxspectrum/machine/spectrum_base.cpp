@@ -20,13 +20,16 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   for (int i = 0; i < 3; ++i) {
     joysticks_.emplace_back(config.joysticks[static_cast<std::size_t>(i)], i + 1);
   }
-  if (config.type != MachineType::ZX16 && config.type != MachineType::ZX48) {
-    // The AY runs at half the CPU clock (1.7734 MHz on the 128s, 1.792 MHz on the Pentagon).
+  const bool own_ay = config.type != MachineType::ZX16 && config.type != MachineType::ZX48;
+  if (own_ay || config.ay_interface != AyInterface::None) {
+    // The AY runs at half the CPU clock (1.7734 MHz on the 128s, 1.792 MHz on the Pentagon, the Melodik's on a 48K
+    // 1.75 MHz); the Fuller Box's at 1.6375 MHz (Fuse's).
     ay_.emplace();
     if (config.ym) {
       ay_->set_variant(devices::Ay3891x::Variant::YM2149);  // (its DAC, and registers read back as written)
     }
-    ay_->init(ula_->clock_speed / 2, ula_->clock_speed, ula_->frame_length());
+    ay_clock_hz_ = !own_ay && config.ay_interface == AyInterface::Fuller ? 1'637'500 : ula_->clock_speed / 2;
+    ay_->init(ay_clock_hz_, ula_->clock_speed, ula_->frame_length());
   }
   tape_ = std::make_unique<Datacorder>(*this, config.auto_load_tape);
   tape_->set_accelerate(config.accelerate_loaders);
@@ -476,16 +479,57 @@ bool SpectrumBase::ay_write_port(std::uint16_t port, std::uint8_t value) {
     ay_->select_register(value & 0x0F);
     return true;
   }
-  if ((port >> 14) == 2) {  // |10-- ---- ---- --0-| write (output up to now with the old value first)
-    ay_->update(synth_, static_cast<int>(current_frame_cycle()));
-    if (chip_logging && chip_log.size() < chip_log.capacity()) {
-      chip_log.push_back({static_cast<std::uint32_t>(std::max<std::int64_t>(current_frame_cycle(), 0)),
-                          emu::SoundChipLog::Kind::Ay, static_cast<std::uint8_t>(ay_->selected_register()), value});
-    }
-    ay_->write(value);
+  if ((port >> 14) == 2) {  // |10-- ---- ---- --0-| write
+    ay_data_write(value);
     return true;
   }
   return false;
+}
+
+void SpectrumBase::ay_data_write(std::uint8_t value) {
+  ay_->update(synth_, static_cast<int>(current_frame_cycle()));  // (output up to now with the old value first)
+  if (chip_logging && chip_log.size() < chip_log.capacity()) {
+    chip_log.push_back({static_cast<std::uint32_t>(std::max<std::int64_t>(current_frame_cycle(), 0)),
+                        emu::SoundChipLog::Kind::Ay, static_cast<std::uint8_t>(ay_->selected_register()), value});
+  }
+  ay_->write(value);
+}
+
+bool SpectrumBase::ay_interface_read(std::uint16_t port, std::uint8_t& value) {
+  if (!ay_) {
+    return false;
+  }
+  if (config_.ay_interface == AyInterface::Fuller) {
+    if ((port & 0xFF) != 0x3F) {
+      return false;
+    }
+    value = static_cast<std::uint8_t>(ay_->read());  // (&3F: the selected register)
+    return true;
+  }
+  int v = 0xFF;
+  if (!ay_read_port(port, v)) {
+    return false;
+  }
+  value = static_cast<std::uint8_t>(v);
+  return true;
+}
+
+bool SpectrumBase::ay_interface_write(std::uint16_t port, std::uint8_t value) {
+  if (!ay_) {
+    return false;
+  }
+  if (config_.ay_interface == AyInterface::Fuller) {
+    if ((port & 0xFF) == 0x3F) {
+      ay_->select_register(value & 0x0F);
+      return true;
+    }
+    if ((port & 0xFF) == 0x5F) {
+      ay_data_write(value);
+      return true;
+    }
+    return false;
+  }
+  return ay_write_port(port, value);
 }
 
 const Joystick* SpectrumBase::kempston() const {

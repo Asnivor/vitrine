@@ -56,6 +56,9 @@ using Cpu = devices::Z80<CpuLink>;
 enum class DiskInterface { None, PlusD, Disciple };
 
 // What the machine needs from the core around it.
+// An AY on a 16K or 48K's expansion port: the Melodik's (the 128's ports) or the Fuller Box's (&3F and &5F).
+enum class AyInterface { None, Melodik, Fuller };
+
 struct MachineConfig {
   MachineType type = MachineType::ZX48;
   BorderType border = BorderType::Full;
@@ -68,6 +71,7 @@ struct MachineConfig {
   bool accelerate_loaders = false;  // loaders' edge waits cut short (hardware/loader_accel.h)
   bool cmos = false;            // a CMOS Z80 (OUT (C),0 sends &FF; SCF/CCF; no LD A,I/R parity quirk)
   bool ym = false;              // a YM2149F for the AY (as many Pentagons and clones had)
+  AyInterface ay_interface = AyInterface::None;  // the 16K's and 48K's add-on AY
   bool issue2 = false;          // a 16K/48K Issue 2 board: MIC alone (bit 3) also reads back on EAR
   bool no_spider_mod = false;   // ...without the spider mod (TR6): the ULA sees /IORQ for odd ports too
   DiskInterface disk_interface = DiskInterface::None;
@@ -101,6 +105,7 @@ public:
   void set_snapshot_button(bool pressed) { cpu_.SetNonMaskableInterrupt(pressed); }
   [[nodiscard]] devices::Ay3891x* ay() { return ay_ ? &*ay_ : nullptr; }
   [[nodiscard]] const devices::Ay3891x* ay() const { return ay_ ? &*ay_ : nullptr; }
+  [[nodiscard]] int ay_clock_hz() const { return ay_clock_hz_; }
 
   // A VGM log (emu::SoundChipLog): while on, the frame's AY writes at their T-states, and the frame's
   // length. Room for them is set aside by the core when logging starts. Not state.
@@ -318,6 +323,10 @@ protected:
   // The AY on 128K-era machines: &FFFD selects (and reads), &BFFD writes.
   bool ay_read_port(std::uint16_t port, int& value);
   bool ay_write_port(std::uint16_t port, std::uint8_t value);
+  void ay_data_write(std::uint8_t value);  // a write to the selected register, logged
+  // The 16K's and 48K's add-on AY, if one is fitted: true if the port is its.
+  bool ay_interface_read(std::uint16_t port, std::uint8_t& value);
+  bool ay_interface_write(std::uint16_t port, std::uint8_t value);
   [[nodiscard]] const Joystick* kempston() const;
   // The Kempston mouse (when fitted): its ports, &FADF the buttons (0 pressed: bit 0 right, 1 left, 2 middle),
   // &FBDF X (counting up to the right), &FFDF Y (up as the mouse moves up), decoded by the low byte &DF and A8/A10
@@ -347,6 +356,7 @@ protected:
   devices::OneBitBeeper beeper_{"SystemBuzzer"};
   devices::OneBitBeeper tape_beeper_{"TapeBuzzer"};
   std::optional<devices::Ay3891x> ay_;
+  int ay_clock_hz_ = 0;
   std::unique_ptr<Datacorder> tape_;
   std::unique_ptr<FloppyController> disk_;
   std::unique_ptr<MgtInterface> mgt_;

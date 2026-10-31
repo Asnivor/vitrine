@@ -38,6 +38,10 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   - the ULA's FLASH counter (ZXHawk lost the flash phase on a load);
   - the Kempston line;
   - edge detection for the tape and power buttons.
+- **An AY on the 16K and 48K** (2026-10-31; the sync setting "AY interface"): the Melodik (and the other
+  128-compatible add-ons) at the 128's ports &FFFD and &BFFD, at half the CPU clock; or the Fuller Box, its register
+  selected and read at &3F and written at &5F, at 1.6375 MHz (Fuse's). The "Sound chip" setting's YM2149F applies to
+  it too. Not in ZXHawk.
 - **A Kempston mouse** (2026-10-31; the sync setting "Kempston mouse", off by default): its counters at &FBDF
   (X, up to the right) and &FFDF (Y, up as the mouse moves up) and its buttons at &FADF (0 pressed: bit 1 left,
   bit 0 right, bit 2 middle), decoded by the low byte &DF and A8/A10 (Fuse's decode within that byte, kept off the
