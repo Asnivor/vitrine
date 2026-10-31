@@ -208,6 +208,9 @@ Open:
   frame's escape or free-run, and the next scanline). About 205 fps headless against 130, with every
   digest bit-identical (BASIC, Shaker 27, a commercial disc, the GT65, a Plus cartridge). Logged for
   AIHawk in the backport log.
+  **Checked 2026-10-31** (Linux GCC release, 1,500 frames, three runs back to back, the machine otherwise busy):
+  the build of 2026-10-18 (9d25bee) runs at 142-159 fps, today's at 136-151, about 5% slower, with the same
+  video and audio digests. Small enough to leave for now; MSVC's release build runs at about 100-130.
 - ~~The CPC keyboard look~~ (2026-10-18): checked by eye. The 6128 and the Plus range draw grey keys
   with darker word keys; the 464 charcoal keys with green word keys and a blue keypad, ENTER and
   RETURN; the 664 light keys with pale blue word keys and blue cursor keys (shapes `cpc`, `cpc464`,
