@@ -17,6 +17,7 @@
 #include <initializer_list>
 #include <iterator>
 #include <cstdio>
+#include <set>
 #include <string>
 #include <array>
 #include <vector>
@@ -449,6 +450,28 @@ TEST_CASE("SAM Coupe: determinism with the Quazar SID and the SAMBUS clock", "[s
   const auto report = host::verify_determinism(*f, sync, 200, 1, o);
   INFO(report.check << " at frame " << report.frame << ": " << report.detail);
   CHECK(report.passed);
+}
+
+// Lemmings from World of SAM's EDSK (local only): the disk TOSEC's SDF lacks a track of boots past the Psygnosis
+// logo to the game's menu, a full-colour picture (where the SDF stops at "19 Loading error").
+TEST_CASE("SAM Coupe: Lemmings boots to its menu from the EDSK (local)", "[samcoupe][local]") {
+  const auto path = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/samcoupe/worldofsam/Lemmings.dsk";
+  if (!std::filesystem::exists(path)) {
+    SKIP("Lemmings.dsk is local only (tests/data/local/samcoupe/worldofsam)");
+  }
+  std::ifstream in(path, std::ios::binary);
+  const std::vector<std::uint8_t> disk((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  auto s = boot();
+  s->insert_media(0, disk, "Lemmings.dsk");
+  run(*s, 2000);
+  const auto v = s->core().video();
+  std::set<std::uint32_t> colours;
+  for (int y = 0; y < v.height; ++y) {
+    for (int x = 0; x < v.width; ++x) {
+      colours.insert(v.row(y)[x]);
+    }
+  }
+  CHECK(colours.size() >= 12);  // the menu's picture (a text error screen has two or three)
 }
 
 // The disk panel: each drive's disk and its SAMDOS catalogue.
