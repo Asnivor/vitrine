@@ -556,9 +556,15 @@ void Vic2::g_access() {
     vc_ = static_cast<std::uint16_t>((vc_ + 1) & 0x3FF);
     vmli_ = static_cast<std::uint8_t>((vmli_ + 1) & 0x3F);
   } else {
-    // idle state: $3FFF, or $39FF with ECM
+    // idle state: $3FFF, or $39FF with ECM. In the cycle a DMA delay is triggered (a $D011 write making a badline
+    // in idle state, the display state taken at this cycle's end) the real VIC-II fetches from $38FF (the 656x) or
+    // $3807 (the 856x) instead (VICE's testprog VICII/vsp-tester, measured on several machines)
     const std::uint8_t ctrl1 = is856x_ ? delayed_.ctrl1 : reg_.ctrl1;
-    data_bus_phi1_ = mem_access(bit(ctrl1, 6) ? 0x39FF : 0x3FFF);
+    std::uint16_t addr = bit(ctrl1, 6) ? 0x39FF : 0x3FFF;
+    if ((delay_ & kSetDisplayState) != 0 && bad_line_) {
+      addr = is856x_ ? 0x3807 : 0x38FF;
+    }
+    data_bus_phi1_ = mem_access(addr);
     g_access_result_.write(data_bus_phi1_, clock_);
   }
 }

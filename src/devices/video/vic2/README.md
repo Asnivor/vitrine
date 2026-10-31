@@ -19,7 +19,8 @@ GPL-2.0-or-later).
   it decides BA and makes the badline c-accesses. The machine runs it before the CPU each cycle.
 - **The fetches:** refresh (cycles 11-15), the g-accesses (16-55), the c-accesses on a badline
   (15-54, with $FF and the CPU's data bus for the 3 cycles before AEC is the VIC's), idle reads ($3FFF,
-  $39FF with ECM), and each sprite's pointer and 3 data bytes.
+  $39FF with ECM; in the cycle a DMA delay is triggered, $38FF on the 656x and $3807 on the 856x, as
+  measured for VICE's `vsp-tester`), and each sprite's pointer and 3 data bytes.
   - **Sprite fetch timing:** built per revision from where sprite 0's pointer is fetched (cycle 58 PAL,
     59 NTSC) rather than written out per cycle. The 6567R56A's 64-cycle line comes out of the same rule.
 - **BA and AEC:** BA goes low 3 cycles before the VIC takes Phi2 (`ba_low()` to the CPU's RDY;
