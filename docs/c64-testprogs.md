@@ -34,12 +34,12 @@ The test programs come from VICE's SVN (`svn.code.sf.net/p/vice-emu/code/testpro
 | VICII | 21 of 37 | 34 | 37 |
 | interrupts | 4 of 39 | 30 | 30 |
 | **All but REU** | **527 of 702** | **688** | **693** |
-| REU (from 2026-10-20) | 33 of 87 | 71 | 72 |
+| REU (from 2026-10-20) | 33 of 87 | 71 | 78 |
 | GEO-RAM (from 2026-10-20) | 3 of 3 | 3 | 3 |
-| **All** | | **762 of 792** | **768 of 792** |
+| **All** | | **762 of 792** | **774 of 792** |
 
-The 24 left: `irqdma` test6/test6b/test7/test7b and nmitest6/nmitest6b (9 runs) and 15 of `reutiming2`'s
-REU-to-C64 and m2 tests.
+The 18 left: `irqdma` test6/test6b/test7/test7b and nmitest6/nmitest6b (9 runs) and `reutiming2`'s nine "-m2"
+tests (references from a second C64 with another PLA, so they can't pass on the model the others pass on).
 
 **What raised it:**
 - **2026-10-31 (762 -> 766):** the whole set rerun after f331e92. `spritevssprite` passes (the `$D01E` clear,
@@ -48,6 +48,15 @@ REU-to-C64 and m2 tests.
   the cycle after the `$D011` write that triggers a DMA delay (the CPU's write lands in Phi2, so that cycle's
   g-access is the last in idle state, the display state taken at its end) comes from `$38FF` on the 656x, `$3807`
   on the 856x.
+- **2026-10-31, the REU's swaps (768 -> 774: reutiming2 e4, e5, e6, f3, f4, g3, g4 all match the real C64's
+  recordings byte for byte).** Found by logging each swap read's raster line, cycle and BA beside the reference:
+  - **A swap's last write follows its read in BA's first cycle at once** (the bus is still the CPU side's), rather
+    than waiting for BA: the transfer, and so the CPU's loop, ended a cycle late (f3, f4).
+  - **No swap read in the cycle before BA falls**, for a sprite whose DMA is already on (as tried before) and for a
+    badline (cycle 11): g3's sprite 7 lines.
+  - **A read made in BA's first cycle is made again if its write then waits long**: a real C64 keeps it through a
+    badline's 43 cycles but reads again when the badline runs into sprite DMA (48 cycles or more; e4, e6). The
+    threshold, 45, is fitted between the two.
 - **The REU (2026-10-20, 33 -> 71 of 87).** Its timing was found by recording `reutiming2`'s transfers
   (`VITRINE_RECORD_REU`, the REU's first 64K saved beside the dump) and comparing them byte by byte with the
   references measured on a real C64 (`ref/*-ref.bin`). The C64-to-REU tests (e, e2, e3, f, f2, g, g2) now match
@@ -56,7 +65,8 @@ REU-to-C64 and m2 tests.
     in the cycle BA falls and goes on in the cycle it rises.
   - **A DMA read while BA is low gets the RAM beneath `$D000`-`$DFFF`**: the PLA's I/O read term includes BA. The
     tests put a marker (`$42`) there, and it shows where the REU read in BA's first cycle.
-  - **It reads in BA's first cycle straight after one of its writes** (a swap's read), as x64sc has it.
+  - **It reads in BA's first cycle straight after one of its writes** (a swap's read), as x64sc has it; for
+    swaps, see 2026-10-31 below.
   - **On a sprite's first line BA falls late in cycle 55** (the Y compare turns the DMA on in that cycle): the REU
     still makes its access, and gets the RAM. The VIC-II reports it (`ba_fell_late()`).
   - **/DMA is held a cycle after each transfer** before the CPU runs: the f and g tests' loops take 504 cycles,
@@ -112,7 +122,7 @@ REU-to-C64 and m2 tests.
 
 | Tests | Count | Notes |
 |---|---|---|
-| REU/reutiming2 swaps (e4, e6, f3, f4, g3, g4) | 6 | A swap around sprite DMA: on a sprite's later lines (its DMA already on) the real C64 makes no access in cycle 54, between the swap's write in 53 and BA falling in 55, where ours reads. Badlines and a sprite's first line match. Tried 2026-10-31: holding a swap's read in the cycle before a sprite's BA falls (its DMA already on) fixes none of the six, so the access pattern after cycle 54 differs too |
+| ~~REU/reutiming2 swaps (e4, e6, f3, f4, g3, g4)~~ | 6 | **Pass, 2026-10-31** (above) |
 | REU/reutiming2 "-m2" (e, e3, e4, e5, e6, f3, f4, g3, g4) | 9 | References from a second real C64, a breadbin whose DMA reads in BA's first cycle return the I/O register, not the RAM beneath (another PLA). VICE runs them on the same model as the others, so both sets can't pass; those with no such read pass |
 | ~~REU/floatingbus/floating3b~~ | 1 | **Passes, 2026-10-30:** it reads only 0s, as the real REU does, so its binary search runs the whole way, 1.73G cycles against the list's 1.5G; the harness gives it 2G |
 | interrupts/irqdma | 9 | Tests 6 and 7 (SEI, CLI and PLP sequences around DMA) and the NMI tests. Test 6 differs on 19 of 700 IRQs. In hit 148 (sprite 0 only, starting its DMA that line) both take the IRQ after the same SEI and run the same 7-cycle sequence, but x64sc's handler fetch in cycle 55 (1-based) goes through while ours is held by sprite 0's BA, which falls in that cycle. Making a sprite whose DMA starts in cycle 55 lower BA a cycle later broke irqdma 1-5 and the sprite steal tests, so that isn't the rule. x64sc's CLI/SEI special cases around steals (`maincpu_steal_cycles` in `mainc64cpu_core.c`) are the next thing to compare. **2026-10-30:** those special cases are a CLI hit by a steal (it doesn't delay the IRQ), an SEI (no delay credit) and the SH*/ANE/LXA flags; none is the handler-fetch case. x64sc's interrupt sequence (`DO_INTERRUPT` in `6510dtvcore.c`, which x64sc builds) is plain: every cycle `CLK_INC` (the VIC-II stepped, BA's flag for the next cycle), every read BA-checked, as ours. So the difference lies in how its VIC-II runs while the CPU is held (`vicii_steal_cycles`, `viciisc/vicii-cycle.c`): compare that next. **2026-10-30, later:** read through, it doesn't explain it either. `vicii_cycle()` (called after each CPU access) runs the cycle's Phi2, moves to the next cycle, does its sprite DMA check (cycles 55 and 56) and only then works out BA, so sprite 0 turned on in cycle 55 has BA low in 55 and an x64sc read there is held, as ours. A steal (`vicii_steal_cycles`) steps only the VIC-II: no alarms (CIA timers) are dispatched cycle by cycle and the IRQ gets at most one delay credit afterwards (none after SEI), which our RDY model already follows (item 6 above). Left open: the next step is an instrumented x64sc beside ours on hit 148, logging BA and `sprite_dma` per cycle |

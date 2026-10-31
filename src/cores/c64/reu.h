@@ -53,7 +53,8 @@ public:
   // (the REU watches BA itself, a cycle before the CPU's RDY follows it); `ba_now`: it is low now, for the PLA,
   // whose I/O read term includes it. True if the REU has the bus this cycle (the CPU's access is not made).
   template <class Bus>
-  bool cycle(Bus& bus, bool ba, bool ba_now);
+  // `sprite_ba_next`: a sprite's BA falls in the next cycle (its DMA already on).
+  bool cycle(Bus& bus, bool ba, bool ba_now, bool sprite_ba_next = false);
 
   void sync_state(emu::StateArchive& ar);
 
@@ -86,6 +87,10 @@ private:
   int phase_ = 0;              // a swap's second cycle (1), or a verify's extra one (2)
   std::uint8_t swap_c64_ = 0;  // what a swap read from the C64
   bool ba_before_ = false;     // BA was low in the cycle before
+  bool read_in_ba_ = false;    // a swap's last read was made in BA's first cycle (its write follows at once)
+  bool swap_read_in_ba_ = false;  // a swap's read was made in BA's first cycle
+  int swap_held_ = 0;             // the cycles its write has waited for BA
+  static constexpr int kSwapHoldReread = 45;
   bool wrote_ = false;         // the REU wrote to the C64 in the cycle before
   bool ending_ = false;        // the cycle after the transfer, when /DMA is still held
   bool tail_ = false;          // ... after a last write in BA's first cycle, held until BA rises first
@@ -94,11 +99,13 @@ private:
 };
 
 template <class Bus>
-bool Reu::cycle(Bus& bus, bool ba, bool ba_now) {
+bool Reu::cycle(Bus& bus, bool ba, bool ba_now, bool sprite_ba_next) {
   // an access may be made with BA high, or in BA's first cycle straight after a write
-  const bool may = !ba || (wrote_ && !ba_before_);
+  // (and a swap's last write straight after its read in BA's first cycle: the bus is still the CPU side's)
+  const bool may = !ba || (wrote_ && !ba_before_) || read_in_ba_;
   ba_before_ = ba;
   wrote_ = false;
+  read_in_ba_ = false;
   if (ending_) {
     // the transfer's end: /DMA is held a cycle more (a real C64's loop times, VICE's reutiming2 f and g), after a
     // last write made in BA's first cycle not until BA rises (x64sc's)
@@ -115,6 +122,9 @@ bool Reu::cycle(Bus& bus, bool ba, bool ba_now) {
     return false;
   }
   if (!may) {
+    if (phase_ == 1) {
+      ++swap_held_;
+    }
     return true;
   }
   const int type = command_ & 3;
@@ -160,9 +170,20 @@ bool Reu::cycle(Bus& bus, bool ba, bool ba_now) {
     }
     return true;
   case 2:  // swap: a read cycle, then a write cycle
-    if (phase_ == 0) {
+    if (phase_ == 0 && sprite_ba_next) {
+      // no read in the cycle before BA falls for a sprite on its later lines or for a badline: the write it would
+      // pair with can't follow (a real C64's reutiming2 swaps)
+      return true;
+    }
+    // A read made in BA's first cycle is made again if its write then waits for BA a long time: a real C64 keeps
+    // it through a badline's 43 cycles but reads again after 48 or more (a badline running into sprite DMA), in
+    // VICE's reutiming2 e4 and e6. The threshold is fitted between those.
+    if (phase_ == 0 || (swap_read_in_ba_ && swap_held_ > kSwapHoldReread)) {
       swap_c64_ = bus.dma_read(host_, ba_now);
       phase_ = 1;
+      read_in_ba_ = ba && length_left_ == 1;
+      swap_read_in_ba_ = ba;
+      swap_held_ = 0;
       return true;
     }
     {

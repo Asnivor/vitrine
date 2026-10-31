@@ -202,7 +202,7 @@ void Reu::finish(std::uint8_t status_bits) {
 }
 
 void Reu::sync_state(emu::StateArchive& ar) {
-  ar.section("Reu", 1, [&] {
+  ar.section("Reu", 2, [&] {
     ar.sync_vector("ram", ram_);
     ar.sync("status", status_);
     ar.sync("command", command_);
@@ -229,6 +229,11 @@ void Reu::sync_state(emu::StateArchive& ar) {
     ar.sync("ending", ending_);
     ar.sync("verify_eob", verify_eob_);
     ar.sync("floating", floating_);
+    if (ar.section_version() >= 2) {
+      ar.sync("read_in_ba", read_in_ba_);
+      ar.sync("swap_read_in_ba", swap_read_in_ba_);
+      ar.sync("swap_held", swap_held_);
+    }
   });
 }
 

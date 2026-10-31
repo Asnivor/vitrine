@@ -799,7 +799,8 @@ void Machine::execute_frame() {
     }
     // the REU's DMA, between the CPU's decode and its access: while it has the bus the CPU's access is not made (a
     // read is held by RDY and made again; a write, which RDY can't hold, is lost)
-    dma_cycle_ = reu_ && reu_->cycle(*this, vic_.ba_low() && !vic_.ba_fell_late(), vic_.ba_low());
+    dma_cycle_ =
+        reu_ && reu_->cycle(*this, vic_.ba_low() && !vic_.ba_fell_late(), vic_.ba_low(), vic_.sprite_ba_next());
     if (!dma_cycle_ || !cpu_.writing()) {
       cpu_.access();
     }

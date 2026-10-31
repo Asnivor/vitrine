@@ -91,6 +91,13 @@ public:
   // BA fell in this cycle's second half, for a sprite whose DMA the Y compare turned on in it (cycles 55/56): a
   // device that samples BA as the cycle starts (the REU's 8726) still sees it high.
   [[nodiscard]] bool ba_fell_late() const { return ba_late_; }
+  // BA falls in the next cycle: for a sprite whose DMA is already on (not on its first line, where the Y compare
+  // turns the DMA on in that cycle itself), or for a badline (in cycle 12).
+  [[nodiscard]] bool sprite_ba_next() const {
+    const int next = cycle_ >= cycles_ ? 1 : cycle_ + 1;
+    return !ba_low() && ((sprite_dma_on_off_ & cycle_info_[static_cast<std::size_t>(next)].ba_sprites) != 0 ||
+                         (bad_line_ && next == 12));
+  }
   // AEC: BA has been low for 3 cycles, so the VIC has the bus in Phi2 too. The CPU does no access.
   [[nodiscard]] bool owns_phi2() const { return ba_.delayed(clock_) != 0; }
   // The IRQ output (active: true).
