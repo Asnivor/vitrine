@@ -4192,7 +4192,7 @@ void App::keep_written_media() {
         throw std::runtime_error("can't write it");
       }
       if (!written_media_saved_.contains(key)) {
-        notify("Saved the disk's changes to " + to_utf8(target.filename()));
+        notify("Saved the changes to " + to_utf8(target.filename()));
       }
       written_media_saved_[key] = hash;
     } catch (const std::exception& e) {
