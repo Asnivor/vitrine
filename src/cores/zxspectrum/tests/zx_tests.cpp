@@ -1222,3 +1222,55 @@ TEST_CASE("ZX Spectrum: an Interface 2 cartridge starts the machine", "[zx]") {
     CHECK(pixel(*s, 2, 2) == red);
   }
 }
+
+// The SpecDrum: a program writes a square wave of samples to port &DF. With it fitted (a cosmetic setting) it sounds;
+// without, the port is nothing.
+TEST_CASE("ZX Spectrum: the SpecDrum plays samples", "[zx]") {
+  const auto energy = [](bool fitted) {
+    const auto& f = zx();
+    emu::SettingsValues sync(f.sync_schema());
+    sync.set("machine", std::string("ZXSpectrum48"));
+    emu::SettingsValues settings(f.settings_schema());
+    settings.set("specdrum", fitted);
+    settings.set("ear_volume", std::int64_t{0});
+    host::Session s(f, sync, settings, options());
+    run(s, 150);
+    auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
+    const std::uint8_t code[] = {
+        0xF3,                          // DI
+        0x3E, 0xFF, 0xD3, 0xDF,        // loop: LD A,&FF : OUT (&DF),A
+        0x06, 0x00, 0x10, 0xFE,        // a wait
+        0x3E, 0x00, 0xD3, 0xDF,        // LD A,0 : OUT (&DF),A
+        0x06, 0x00, 0x10, 0xFE,        // a wait
+        0x18, 0xEE,                    // JR loop
+    };
+    for (std::size_t i = 0; i < sizeof code; ++i) {
+      bus->poke(0x8000 + i, code[i]);
+    }
+    auto* hooks = s.core().service<emu::ExecHooks>();
+    auto* debug = s.core().service<emu::Debuggable>();
+    bool sent = false;
+    hooks->set_exec_hook([&](std::uint64_t pc) {
+      if (!sent && (pc < 0x38 || pc > 0x52)) {
+        debug->set_register("SP", 0x7F00);
+        debug->set_register("PC", 0x8000);
+        sent = true;
+      }
+    });
+    run(s, 5);
+    hooks->set_exec_hook({});
+    long total = 0;
+    const auto idle = s.make_input();
+    for (int i = 0; i < 25; ++i) {
+      s.run_frame(idle);
+      for (const auto v : s.core().audio().samples) {
+        total += std::abs(v);
+      }
+    }
+    return total;
+  };
+  const auto with = energy(true), without = energy(false);
+  INFO("SpecDrum " << with << ", none " << without);
+  CHECK(with > 1'000'000);
+  CHECK(without * 20 < with);
+}

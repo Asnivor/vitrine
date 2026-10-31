@@ -179,6 +179,11 @@ const SettingsSchema& settings_schema_instance() {
     s.add_int("tape_volume", "Tape volume", "The tape's sound while loading.", 50, 0, 100);
     s.add_int("ear_volume", "Beeper volume", "The Spectrum's own beeper.", 90, 0, 100);
     s.add_int("ay_volume", "AY volume", "The AY-3-8912 sound chip.", 75, 0, 100);
+    s.add_bool("specdrum", "SpecDrum",
+               "Cheetah's SpecDrum, an 8-bit sample player on the expansion port (port &DF), for its drum machine "
+               "software and the games that play samples through it.",
+               false);
+    s.add_int("specdrum_volume", "SpecDrum volume", "The SpecDrum's volume, when one is fitted.", 75, 0, 100);
     s.add_bool("gigascreen_blend", "Gigascreen frame blending",
                "Average each frame with the one before, as a TV's persistence does. Programs that alternate two "
                "pictures every frame for extra colours (gigascreen) then look as intended. Display only.",
@@ -476,6 +481,8 @@ public:
   }
 
   void put_settings(const SettingsValues& s) override {
+    machine_->specdrum = s.get_bool("specdrum");
+    machine_->set_specdrum_volume(static_cast<int>(s.get_int("specdrum_volume")));
     machine_->set_volumes(static_cast<int>(s.get_int("ear_volume")), static_cast<int>(s.get_int("tape_volume")),
                           static_cast<int>(s.get_int("ay_volume")));
     const auto& pan = s.get_string("ay_pan");

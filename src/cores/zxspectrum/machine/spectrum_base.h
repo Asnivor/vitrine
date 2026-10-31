@@ -16,11 +16,13 @@
 #include "devices/cpu/z80/z80.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/sound/dac/dac8.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "emu/core.h"
 #include "emu/services.h"
 #include "emu/state_archive.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -124,6 +126,14 @@ public:
   [[nodiscard]] bool input_read() const { return input_read_; }
   int frame_count = 0;
   bool kempston_mouse = false;  // a Kempston mouse fitted (the sync setting)
+  // Cheetah's SpecDrum: an 8-bit DAC written at port &DF (sound only: a cosmetic setting), and its volume
+  bool specdrum = false;
+  void set_specdrum_volume(int volume) { specdrum_dac_.set_volume(volume); }
+  void specdrum_write(std::uint16_t port, std::uint8_t value) {
+    if (specdrum && (port & 0xFF) == 0xDF) {
+      specdrum_dac_.set_both(synth_, static_cast<std::uint32_t>(std::max<std::int64_t>(current_frame_cycle(), 0)), value);
+    }
+  }
 
   [[nodiscard]] std::int64_t current_frame_cycle() const { return cpu_.TotalExecutedCycles - last_frame_start_cpu_tick_; }
   // Which T-states of an I/O access to `port` the ULA contends: bit t for T-state t (1-4).
@@ -356,6 +366,7 @@ protected:
   devices::OneBitBeeper beeper_{"SystemBuzzer"};
   devices::OneBitBeeper tape_beeper_{"TapeBuzzer"};
   std::optional<devices::Ay3891x> ay_;
+  devices::Dac8 specdrum_dac_{"specdrum"};
   int ay_clock_hz_ = 0;
   std::unique_ptr<Datacorder> tape_;
   std::unique_ptr<FloppyController> disk_;
@@ -433,6 +444,9 @@ inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) {
   m->ula().catch_up();  // the picture so far, before the border, the paging or ULA+ change
   if (m->port_write_hook) [[unlikely]] {
     m->port_write_hook(a, v);
+  }
+  if (m->specdrum) [[unlikely]] {
+    m->specdrum_write(a, v);
   }
   if (m->mgt_ != nullptr) [[unlikely]] {
     bool paging = false;

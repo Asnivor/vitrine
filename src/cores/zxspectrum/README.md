@@ -44,6 +44,9 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   machine is switched off and on, as putting one in did; taking it out brings the machine's own ROM back the same
   way. Which cartridge is in is in the state (section `media` version 4). The Interface 2's joysticks are Sinclair 1
   and 2, which the joystick settings have already. Not in ZXHawk.
+- **Cheetah's SpecDrum** (2026-10-31; the setting "SpecDrum", with its volume): an 8-bit DAC written at port &DF,
+  the byte a level with &80 the middle (Fuse's), through `devices/sound/dac` into the machine's synth at the cycle it
+  is written. A cosmetic setting, as it only makes sound; its level is in the state. Not in ZXHawk.
 - **An AY on the 16K and 48K** (2026-10-31; the sync setting "AY interface"): the Melodik (and the other
   128-compatible add-ons) at the 128's ports &FFFD and &BFFD, at half the CPU clock; or the Fuller Box, its register
   selected and read at &3F and written at &5F, at 1.6375 MHz (Fuse's). The "Sound chip" setting's YM2149F applies to
