@@ -34,7 +34,7 @@ all reach the 128 menu, about 20 frames later than before.
 For AIHawk: set `TRDOSPaged = true` in the Pentagon's resets. Pentagon movies will desync (their start is about 20
 frames longer).
 
-Vitrine commit: (this change).
+Vitrine commit: cc183d8.
 
 ## 2026-10-29 22:18 +0000: AY-3-891x: a noise period of 0 runs twice as fast as 1
 
