@@ -66,7 +66,7 @@ private:
   void start();
   void finish(std::uint8_t status_bits);
 
-  int size_kb_;
+  [[maybe_unused]] int size_kb_;  // (as fitted; the RAM may be less: a 256K REU's half-empty sockets)
   std::vector<std::uint8_t> ram_;
   unsigned wrap_ = 0x80000, dram_wrap_ = 0x80000, store_mask_ = 0x7FFFF, backed_ = 0;
   std::uint8_t bank_unused_ = 0xF8, status_preset_ = 0x10;

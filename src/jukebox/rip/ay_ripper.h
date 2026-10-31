@@ -122,7 +122,6 @@ private:
 
   host::Session& session_;
   emu::MemoryDomain* bus_ = nullptr;
-  emu::MemoryDomain* ay_view_ = nullptr;
   std::vector<Frame> stack_;
   std::uint16_t prev_pc_ = 0, prev_sp_ = 0;
   bool prev_was_call_ = false;

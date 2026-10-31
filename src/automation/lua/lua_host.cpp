@@ -143,7 +143,7 @@ void LuaHost::Impl::bind() {
   };
 
   auto memory = lua.create_named_table("memory");
-  memory["getmemorydomainlist"] = [&a, this] { return sol::as_table(a.memory_domains()); };
+  memory["getmemorydomainlist"] = [&a] { return sol::as_table(a.memory_domains()); };
   memory["getmemorydomainsize"] = [&a](sol::optional<std::string> d) { return a.domain_size(d.value_or("")); };
   memory["read_u8"] = [&a](std::uint64_t addr, sol::optional<std::string> d) { return read_int(a, d.value_or(""), addr, 1, false); };
   memory["read_u16_le"] = [&a](std::uint64_t addr, sol::optional<std::string> d) { return read_int(a, d.value_or(""), addr, 2, false); };
@@ -191,12 +191,12 @@ void LuaHost::Impl::bind() {
     }
     return t;
   };
-  joypad["getbuttons"] = [&a, this] { return sol::as_table(a.button_names()); };
+  joypad["getbuttons"] = [&a] { return sol::as_table(a.button_names()); };
 
   auto savestate = lua.create_named_table("savestate");
   savestate["save"] = [&a](const std::string& path) { a.save_state_file(path); };
   savestate["load"] = [&a](const std::string& path) { a.load_state_file(path); };
-  savestate["memorysave"] = [&a, this] {
+  savestate["memorysave"] = [&a] {
     const auto s = a.save_state();
     return std::string(reinterpret_cast<const char*>(s.data()), s.size());
   };
@@ -224,7 +224,7 @@ void LuaHost::Impl::bind() {
     const auto on = a.media_protected(slot);
     return on ? sol::optional<bool>(*on) : sol::nullopt;
   };
-  media["queue"] = [&a, this](std::size_t slot) { return sol::as_table(a.media_queue(slot)); };
+  media["queue"] = [&a](std::size_t slot) { return sol::as_table(a.media_queue(slot)); };
   media["current"] = [&a](std::size_t slot) -> sol::optional<std::size_t> {
     const auto c = a.media_current(slot);
     return c ? sol::optional<std::size_t>(*c) : sol::nullopt;

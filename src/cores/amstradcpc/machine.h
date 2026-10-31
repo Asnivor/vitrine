@@ -148,7 +148,7 @@ private:
   void refresh_pen_argb();
 
   Machine& m_;
-  GateArrayType type_;
+  [[maybe_unused]] GateArrayType type_;  // (the chip: the CPC's, the Plus's ASIC)
 
   std::array<int, 17> colour_registers_{};
   std::array<std::uint32_t, 17> pen_argb_{};
