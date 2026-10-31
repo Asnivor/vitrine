@@ -436,3 +436,57 @@ TEST_CASE("AY music: the tracker players play as ZXTune does", "[jukebox][pt3][l
     SKIP("ZXTune's PT3 regression files are not in tests/data/local/pt3");
   }
 }
+
+// A TurboSound module: two PT3 modules (local ones), then the 16-byte footer. It reads as one module whose player
+// gives both AYs' registers each frame, the first module's on the first chip, the second's on the second: each the
+// same as that module played alone. In the jukebox both chips sound, so the file is louder than its first module.
+TEST_CASE("AY music: a TurboSound module plays on two AYs", "[jukebox][pt3][local]") {
+  const auto dir = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/pt3";
+  const auto read = [](const std::filesystem::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    return std::vector<std::uint8_t>((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  };
+  const auto a = read(dir / "hypergy.pt3"), b = read(dir / ";-).pt3");
+  if (a.empty() || b.empty()) {
+    SKIP("the PT3 modules are local only");
+  }
+  std::vector<std::uint8_t> ts = a;
+  ts.insert(ts.end(), b.begin(), b.end());
+  const auto put = [&](const char* id, std::size_t size) {
+    ts.insert(ts.end(), id, id + 4);
+    ts.push_back(static_cast<std::uint8_t>(size & 0xFF));
+    ts.push_back(static_cast<std::uint8_t>(size >> 8));
+  };
+  put("PT3!", a.size());
+  put("PT3!", b.size());
+  ts.insert(ts.end(), {'0', '2', 'T', 'S'});
+  const auto module = ay::parse_tracker_module(ts, ".pt3");
+  REQUIRE(module != nullptr);
+  CHECK(module->turbosound);
+  const auto alone_a = ay::parse_tracker_module(a, ".pt3"), alone_b = ay::parse_tracker_module(b, ".pt3");
+  auto both = module->player();
+  auto pa = alone_a->player(), pb = alone_b->player();
+  bool same = true;
+  for (int i = 0; i < 500 && same; ++i) {
+    const auto f = both->next_frame(), fa = pa->next_frame(), fb = pb->next_frame();
+    same = f.second && f.registers == fa.registers && f.registers2 == fb.registers;
+  }
+  CHECK(same);
+  // in the jukebox: louder with the second chip
+  const auto energy = [](const std::vector<std::uint8_t>& file) {
+    auto s = player();
+    s->insert_media(0, file, "module.pt3");
+    long total = 0;
+    const auto idle = s->make_input();
+    for (int i = 0; i < 200; ++i) {
+      s->run_frame(idle);
+      for (const auto v : s->core().audio().samples) {
+        total += std::abs(v);
+      }
+    }
+    return total;
+  };
+  const auto one = energy(a), two = energy(ts);
+  INFO("one module " << one << ", TurboSound " << two);
+  CHECK(two > one * 11 / 10);
+}

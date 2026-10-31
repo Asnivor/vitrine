@@ -271,6 +271,18 @@ public:
         ay_.select_register(13);
         ay_write(0, f.registers[13]);
       }
+      if (f.second && ts_) {
+        // TurboSound's second AY (not shown, nor in the VGM log, which has the first)
+        ay2_.update(synth_, 0);
+        for (int r = 0; r < 13; ++r) {
+          ay2_.select_register(r);
+          ay2_.write(f.registers2[static_cast<std::size_t>(r)]);
+        }
+        if (f.write_envelope_shape2) {
+          ay2_.select_register(13);
+          ay2_.write(f.registers2[13]);
+        }
+      }
     } else if (file() != nullptr) {
       while (cpu_.TotalExecutedCycles < timing_.frame_length) {
         cpu_.FlagI = cpu_.TotalExecutedCycles < kInterruptLength;
@@ -287,6 +299,9 @@ public:
         sn_next_ -= static_cast<std::int64_t>(timing_.frame_length) * sn_clock_;
       }
     } else {
+      if (ts_) {
+        ay2_.end_frame(synth_);
+      }
       ay_.end_frame(synth_);
     }
     audio_ = synth_.end_frame(static_cast<std::uint32_t>(timing_.frame_length));
@@ -329,7 +344,7 @@ public:
   void reset_counters() override { counters_ = {}; }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("jukebox", 1, [&] {
+    ar.section("jukebox", 2, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
@@ -391,6 +406,14 @@ public:
         }
       });
       ay_.sync_state(ar);
+      if (ar.section_version() >= 2) {
+        ar.section("turbosound", 1, [&] {
+          ar.sync("on", ts_);
+          if (ts_) {
+            ay2_.sync_state(ar);
+          }
+        });
+      }
       beeper_.sync_state(ar);
       synth_.sync_state(ar);
       ar.section("sid", 1, [&] {
@@ -414,6 +437,7 @@ public:
 
   void put_settings(const SettingsValues& settings) override {
     ay_.set_volume(static_cast<int>(settings.get_int("ay_volume")));
+    ay2_.set_volume(static_cast<int>(settings.get_int("ay_volume")));
     beeper_.set_volume(settings.get_bool("mute_beeper") ? 0 : static_cast<int>(settings.get_int("beeper_volume")));
     int ch = 0;
     for (const char* c : {"a", "b", "c"}) {
@@ -445,6 +469,17 @@ public:
     ay_.set_pan(stereo == "Mono" ? devices::Ay3891x::Pan::Mono
                 : stereo == "ACB" ? devices::Ay3891x::Pan::ACB
                                   : devices::Ay3891x::Pan::ABC);
+    // the second AY (TurboSound) as the first
+    for (int c = 0; c < 3; ++c) {
+      const char* n[] = {"a", "b", "c"};
+      ay2_.set_channel_gain(c, settings.get_bool(std::string("mute_") + n[c]) ? 0 : static_cast<int>(settings.get_int(std::string("gain_") + n[c])));
+    }
+    ay2_.set_dac(chip == "AY"   ? devices::Ay3891x::Dac::Ay
+                 : chip == "YM" ? devices::Ay3891x::Dac::Ym
+                                : devices::Ay3891x::Dac::Automatic);
+    ay2_.set_pan(stereo == "Mono" ? devices::Ay3891x::Pan::Mono
+                 : stereo == "ACB" ? devices::Ay3891x::Pan::ACB
+                                   : devices::Ay3891x::Pan::ABC);
   }
 
   // ---- the bus ----
@@ -668,6 +703,7 @@ private:
     song_frames_ = 0;
     player_.reset();
     vgm_player_.reset();
+    ts_ = false;  // (a TurboSound module sets it again)
     c64_.reset();
     bind_c64_ram();
     if (const auto* t = sid_file()) {
@@ -703,6 +739,10 @@ private:
     if (const auto* module = tracker()) {
       player_ = module->player();
       ay_.reset();
+      ts_ = module->turbosound;
+      if (ts_) {
+        ay2_ = ay_;  // (the second AY set up as the first)
+      }
       beeper_.set_level(synth_, 0, false);
       bus_ = Bus::Spectrum;
       return;
@@ -1287,6 +1327,8 @@ private:
   // the machine
   Cpu cpu_;
   devices::Ay3891x ay_;
+  devices::Ay3891x ay2_;  // a TurboSound module's second AY
+  bool ts_ = false;
   devices::OneBitBeeper beeper_{"beeper"};
   devices::StereoSynth synth_;
   std::vector<std::uint8_t> ram_;

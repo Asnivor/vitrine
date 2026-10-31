@@ -767,8 +767,68 @@ bool is_tracker_extension(std::string_view e) {
   return e == ".pt3" || e == ".pt2" || e == ".stc" || e == ".etc" || e == ".m" || e == ".sng" || e == ".cop";
 }
 
+namespace {
+
+// TurboSound: two modules played together, one to each AY.
+class TurboSoundPlayer final : public TrackerPlayer {
+public:
+  TurboSoundPlayer(std::unique_ptr<TrackerPlayer> a, std::unique_ptr<TrackerPlayer> b) : a_(std::move(a)), b_(std::move(b)) {}
+  TrackerFrame next_frame() override {
+    auto f = a_->next_frame();
+    const auto g = b_->next_frame();
+    f.second = true;
+    f.registers2 = g.registers;
+    f.write_envelope_shape2 = g.write_envelope_shape;
+    return f;
+  }
+  [[nodiscard]] int loops() const override { return a_->loops(); }  // (the first module's loop leads)
+  void sync_state(emu::StateArchive& ar) override {
+    ar.section("ts_first", 1, [&] { a_->sync_state(ar); });
+    ar.section("ts_second", 1, [&] { b_->sync_state(ar); });
+  }
+
+private:
+  std::unique_ptr<TrackerPlayer> a_, b_;
+};
+
+class TurboSoundModule final : public TrackerModule {
+public:
+  TurboSoundModule(std::shared_ptr<const TrackerModule> a, std::shared_ptr<const TrackerModule> b)
+      : a_(std::move(a)), b_(std::move(b)) {
+    title = a_->title;
+    author = a_->author;
+    program = a_->program + " (TurboSound)";
+    turbosound = true;
+  }
+  [[nodiscard]] std::unique_ptr<TrackerPlayer> player() const override {
+    return std::make_unique<TurboSoundPlayer>(a_->player(), b_->player());
+  }
+
+private:
+  std::shared_ptr<const TrackerModule> a_, b_;
+};
+
+} // namespace
+
 std::shared_ptr<const TrackerModule> parse_tracker_module(std::span<const std::uint8_t> bytes, std::string_view e,
                                                           std::string* error) {
+  // TurboSound: two modules, then their footer
+  if (bytes.size() > 16 && std::string_view(reinterpret_cast<const char*>(bytes.data() + bytes.size() - 4), 4) == "02TS") {
+    const auto foot = bytes.subspan(bytes.size() - 16);
+    const std::size_t first = le16(foot, 4), second = le16(foot, 10);
+    if (first + second != bytes.size() - 16 || first == 0 || second == 0) {
+      if (error != nullptr) {
+        *error = "a TurboSound footer whose sizes don't add up";
+      }
+      return nullptr;
+    }
+    auto a = parse_tracker_module(bytes.first(first), e, error);
+    auto b = parse_tracker_module(bytes.subspan(first, second), e, error);
+    if (!a || !b || a->saa || b->saa) {
+      return nullptr;
+    }
+    return std::make_shared<TurboSoundModule>(std::move(a), std::move(b));
+  }
   if (looks_like_etracker(bytes) || e == ".etc" || e == ".m" || e == ".sng" || e == ".cop") {
     return parse_etracker(bytes, error);
   }

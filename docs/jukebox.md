@@ -233,6 +233,11 @@ Daylights (CPC, TOSEC): music from frame 1,181, a 12.8 s loop.
 *Stop recording* (or the machine is closed), the whole log as played, to `.vgz` or `.vgm` in the
 videos folder. It goes frame by frame with the A/V dump, so rewound frames are recorded as played.
 
+**TurboSound modules (2026-10-31):** a file of two modules for two AYs, then a 16-byte footer (the first's type and
+size, the second's, "02TS"; ZXTune's `turbosound.cpp` read for the layout), reads as one module: its player gives
+both chips' registers each frame, and the jukebox plays the second module on a second AY set up as the first (its
+volume, gains, DAC and stereo). The display and the VGM log show the first chip. Tested with two local PT3s joined.
+
 **Not yet:**
 - gapless play and the library;
 - Method A (player signatures) and Method C (savestate tracks for beeper and multi-bank music);
