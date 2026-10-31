@@ -1188,3 +1188,37 @@ TEST_CASE("ZX Spectrum: the 48K's AY interfaces play a tone", "[zx]") {
   CHECK(fuller > 1'000'000);
   CHECK(none * 20 < melodik);
 }
+
+// An Interface 2 cartridge: its ROM takes the place of the Spectrum's (on the 128 of both its ROMs) and the machine
+// starts from it. A cartridge built here sets the border red; out again, the machine starts from its own ROM (the
+// border white); a savestate keeps which is in.
+TEST_CASE("ZX Spectrum: an Interface 2 cartridge starts the machine", "[zx]") {
+  for (const char* model : {"ZXSpectrum48", "ZXSpectrum128"}) {
+    auto s = boot(model);
+    run(*s, 150);
+    const auto white = pixel(*s, 2, 2);
+    const auto slots = s->core().service<emu::MediaBay>()->slots();
+    std::size_t cart = 0;
+    while (cart < slots.size() && slots[cart].id != "cartridge") {
+      ++cart;
+    }
+    REQUIRE(cart < slots.size());
+    std::vector<std::uint8_t> rom(0x4000, 0xFF);
+    const std::uint8_t code[] = {0xF3, 0x3E, 0x02, 0xD3, 0xFE, 0x18, 0xFE};  // DI : LD A,2 : OUT (&FE),A : JR $
+    std::copy(std::begin(code), std::end(code), rom.begin());
+    s->insert_media(cart, rom, "red.rom");
+    run(*s, 5);
+    const auto red = pixel(*s, 2, 2);
+    INFO(model);
+    CHECK(red != white);
+    CHECK(((red >> 16) & 0xFF) > 100);
+    CHECK((red & 0xFF) < 60);
+    const auto state = s->save_state();
+    s->select_media(cart, std::nullopt);  // out: the machine's own ROM again
+    run(*s, 150);
+    CHECK(pixel(*s, 2, 2) == white);
+    s->load_state(state);  // the cartridge back in, as it was
+    run(*s, 2);
+    CHECK(pixel(*s, 2, 2) == red);
+  }
+}

@@ -344,6 +344,7 @@ public:
     machine_ = zx::make_machine(config);
     machine_->kempston_mouse = sync.get_bool("kempston_mouse");
     machine_->init_rom(rom);
+    rom_ = rom;  // (kept for when an Interface 2 cartridge comes out)
     resolve_controls();
     put_settings(params.settings);
     machine_->hard_reset();
@@ -365,6 +366,13 @@ public:
       // the +D's and the DISCiPLE's second drive (after the other slots, so their numbers stay as they were)
       media_slots_.push_back({"disk2", "Disk (D2)", {"mgt", "img", "dsk", "hfe", "scp", "ipf", "udi", "fdi"}});
       d2_slot_ = media_slots_.size() - 1;
+    }
+    if (model.type == MachineType::ZX16 || model.type == MachineType::ZX48 || model.type == MachineType::ZX128 ||
+        model.type == MachineType::ZX128Plus2) {
+      // Sinclair's ZX Interface 2: a ROM cartridge (its ROMCS holds the machine's ROMs off; the +2A's and +3's port
+      // doesn't let it), after the other slots so their numbers stay as they were
+      media_slots_.push_back({"cartridge", "Interface 2 cartridge", {"rom"}});
+      cart_slot_ = media_slots_.size() - 1;
     }
     clock_ = machine_->ula().clock_speed;
     frame_length_ = machine_->ula().frame_length();
@@ -427,11 +435,14 @@ public:
       }
       // The media are not in the state; which media were queued and which was in is. The drives
       // are loaded with the state's choice before the machine's own state is read over them.
-      ar.section("media", 3, [&] {
+      ar.section("media", 4, [&] {
         ar.section("tapes", 1, [&] { tapes_.sync_state(ar, "zxspectrum/tape"); });
         ar.section("disks", 1, [&] { disks_.sync_state(ar, "zxspectrum/disk"); });
         if (ar.section_version() >= 3) {
           ar.section("disks2", 1, [&] { disks2_.sync_state(ar, "zxspectrum/disk2"); });
+        }
+        if (ar.section_version() >= 4) {
+          ar.section("carts", 1, [&] { carts_.sync_state(ar, "zxspectrum/cartridge"); });
         }
         ar.sync_array("media_buttons", std::span(media_buttons_));
         if (ar.is_reading()) {
@@ -443,6 +454,9 @@ public:
           }
           if (disks2_.current() != disk2_in_drive_) {
             load_disk2_drive();
+          }
+          if (carts_.current() != cart_in_port_) {
+            load_cartridge(false);  // (the ROM only: the machine's state follows)
           }
         }
       });
@@ -703,6 +717,14 @@ private:
       load_rzx(image, std::move(name), hash);
       return 0;
     }
+    if (slot == cart_slot_) {
+      if (image.size() != 0x4000 && image.size() != 0x2000) {
+        throw std::runtime_error("An Interface 2 cartridge is an 8K or 16K ROM image");
+      }
+      const auto index = carts_.add(std::move(name), hash, std::move(image));
+      select(slot, index);  // (in at once, with the power off and on)
+      return index;
+    }
     if (slot == snapshot_slot_) {
       // Applied at once: the machine's state is the snapshot's from here on, so (unlike a tape)
       // nothing of it needs checking in later savestates.
@@ -802,6 +824,12 @@ private:
       if (const auto* e = disks2_.current_entry()) {
         machine_->message("Disk inserted in drive 2: " + e->name);
       }
+    } else if (slot == cart_slot_) {
+      carts_.set_current(index);
+      load_cartridge(true);
+      if (const auto* e = carts_.current_entry()) {
+        machine_->message("Cartridge inserted: " + e->name);
+      }
     } else if (slot == snapshot_slot_ && !index) {
       snapshot_name_.reset();
     } else if (slot == rzx_slot_ && !index) {
@@ -890,6 +918,12 @@ private:
       }
       disks2_.remove(index);
       disk2_in_drive_ = disks2_.current();
+    } else if (slot == cart_slot_) {
+      if (carts_.current() == index) {
+        select(slot, std::nullopt);
+      }
+      carts_.remove(index);
+      cart_in_port_ = carts_.current();
     } else if (slot == snapshot_slot_) {
       snapshot_name_.reset();
     } else if (slot == rzx_slot_) {
@@ -898,6 +932,9 @@ private:
   }
 
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    if (slot == cart_slot_) {
+      return carts_.names();
+    }
     if (slot == snapshot_slot_) {
       return snapshot_name_ ? std::vector<std::string>{*snapshot_name_} : std::vector<std::string>{};
     }
@@ -911,6 +948,9 @@ private:
   }
 
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    if (slot == cart_slot_) {
+      return carts_.current();
+    }
     if (slot == snapshot_slot_) {
       return snapshot_name_ ? std::optional<std::size_t>(0) : std::nullopt;
     }
@@ -967,6 +1007,28 @@ private:
       mgt_->insert(1, e->value);
     } else {
       mgt_->eject(1);
+    }
+  }
+
+  // The Interface 2 cartridge in the port, or none: its ROM in place of the machine's (in each ROM bank: its ROMCS
+  // holds them all off; an 8K one shows twice), and with `power` the machine switched off and on.
+  void load_cartridge(bool power) {
+    cart_in_port_ = carts_.current();
+    std::vector<std::uint8_t> image = rom_;
+    if (const auto* e = carts_.current_entry()) {
+      std::vector<std::uint8_t> bank(0x4000);
+      for (std::size_t i = 0; i < bank.size(); ++i) {
+        bank[i] = e->value[i % e->value.size()];
+      }
+      image.clear();
+      for (std::size_t b = 0; b < std::max<std::size_t>(1, rom_.size() / 0x4000); ++b) {
+        image.insert(image.end(), bank.begin(), bank.end());
+      }
+    }
+    machine_->init_rom(image);
+    if (power) {
+      machine_->reset_line();  // (as the Power button: the Z80 itself, then the machine)
+      machine_->hard_reset();
     }
   }
 
@@ -1636,6 +1698,10 @@ private:
   std::optional<std::size_t> tape_in_drive_, disk_in_drive_;  // which entries the drives were loaded with
   emu::MediaQueue<std::shared_ptr<devices::FluxDisk>> disks2_;  // the +D's and DISCiPLE's second drive
   std::optional<std::size_t> disk2_in_drive_;
+  emu::MediaQueue<std::vector<std::uint8_t>> carts_;  // Interface 2 cartridges
+  std::optional<std::size_t> cart_in_port_;
+  std::size_t cart_slot_ = static_cast<std::size_t>(-1);
+  std::vector<std::uint8_t> rom_;  // the machine's own ROM (its firmware), for when the cartridge comes out
   std::size_t d2_slot_ = static_cast<std::size_t>(-1);
   // Insert Next Tape, Insert Previous Tape, Insert Next Disk, Insert Previous Disk: control index,
   // and whether each was down last frame (in the state, so a held button acts once)

@@ -38,6 +38,12 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   - the ULA's FLASH counter (ZXHawk lost the flash phase on a load);
   - the Kempston line;
   - edge detection for the tape and power buttons.
+- **ZX Interface 2 cartridges** (2026-10-31): an "Interface 2 cartridge" slot (`.rom`, 8K or 16K) on the 16K,
+  48K, 128 and +2 (the +2A's and +3's port doesn't let one hold its ROMs off). Its ROM takes the place of the
+  machine's (on the 128 of both its ROMs, as the cartridge's ROMCS holds them off; an 8K ROM shows twice), and the
+  machine is switched off and on, as putting one in did; taking it out brings the machine's own ROM back the same
+  way. Which cartridge is in is in the state (section `media` version 4). The Interface 2's joysticks are Sinclair 1
+  and 2, which the joystick settings have already. Not in ZXHawk.
 - **An AY on the 16K and 48K** (2026-10-31; the sync setting "AY interface"): the Melodik (and the other
   128-compatible add-ons) at the 128's ports &FFFD and &BFFD, at half the CPU clock; or the Fuller Box, its register
   selected and read at &3F and written at &5F, at 1.6375 MHz (Fuse's). The "Sound chip" setting's YM2149F applies to
