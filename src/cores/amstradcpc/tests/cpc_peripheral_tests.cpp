@@ -132,6 +132,29 @@ TEST_CASE("CPC printer DAC: silent until connected, then it plays what is writte
   CHECK(energy(80) > 0);
 }
 
+// Cheetah's Amdrum: a square wave written to &FF80 sounds once it is fitted (any &FFxx: its software leaves the PPI's
+// port C in the low byte); the printer port's DAC stays silent.
+TEST_CASE("CPC Amdrum: silent until fitted, then it plays what is written at &FFxx", "[amstradcpc][amdrum]") {
+  const std::vector<std::uint8_t> c = {0xF3, 0x01, 0x80, 0xFF, 0x3E, 0x00, 0xED, 0x79, 0x16, 0x40, 0x15, 0x20,
+                                       0xFD, 0x3E, 0xFF, 0xED, 0x79, 0x16, 0x40, 0x15, 0x20, 0xFD, 0x18, 0xE8};
+  const auto energy = [&](int volume) {
+    auto m = boot_cart(c);
+    m->set_ay_volume(0);
+    m->set_tape_volume(0);
+    m->set_amdrum_volume(volume);
+    std::int64_t e = 0;
+    for (int f = 0; f < 4; ++f) {
+      m->execute_frame(true);
+      for (const auto v : m->end_audio_frame()) {
+        e += std::abs(static_cast<int>(v));
+      }
+    }
+    return e;
+  };
+  CHECK(energy(0) == 0);
+  CHECK(energy(80) > 0);
+}
+
 namespace {
 
 struct M4Store {

@@ -21,6 +21,9 @@ The SAM core decodes its two printer ports (`cores/samcoupe`): the data port's w
 DAC, a change of the control port's strobe (bit 0) sends the byte to the left channel (strobe set) or the right
 (strobe clear).
 
+Also used for the ZX Spectrum's SpecDrum (port &DF), Covox and Soundrive (`cores/zxspectrum`), and the CPC's
+Amdrum (any port &FFxx, `cores/amstradcpc`).
+
 ## Tests
 
 `tests/dac8_tests.cpp`: a square wave on the left channel leaves the right silent; a mono DAC moves both.

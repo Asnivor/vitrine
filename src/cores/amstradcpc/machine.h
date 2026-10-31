@@ -12,6 +12,7 @@
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/sp0256/sp0256.h"
+#include "devices/sound/dac/dac8.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
@@ -366,6 +367,11 @@ public:
   void set_ay_pan(devices::Ay3891x::Pan p) { ay.set_pan(p); }
   void set_tape_volume(int v) { tape_beeper_.set_volume(v); }
   void set_printer_dac_volume(int v) { printer_dac_volume_ = v; }
+  // Cheetah's Amdrum (0: not fitted)
+  void set_amdrum_volume(int v) {
+    amdrum_.set_volume(v);
+    amdrum_fitted_ = v > 0;
+  }
 
   void sync_state(emu::StateArchive& ar);
 
@@ -466,6 +472,8 @@ private:
   devices::OneBitBeeper tape_beeper_{"tape"};
   int printer_dac_volume_ = 0;
   int printer_level_ = 0;
+  devices::Dac8 amdrum_{"amdrum"};
+  bool amdrum_fitted_ = false;
   std::unique_ptr<SpeechUnit> speech_;
   int psg_function_ = 0;
 

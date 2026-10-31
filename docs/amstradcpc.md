@@ -77,7 +77,10 @@ The CPU is the shared Z80, with `IoOnThirdMicrosecond` on (ACCC 4.4.3).
 - brightness, contrast and V-Hold;
 - blending frames;
 - tape volume;
-- the printer port DAC.
+- the printer port DAC;
+- Cheetah's Amdrum (2026-10-31): a ZN428 8-bit DAC, unsigned, written at any `&FFxx` (MAME's decoding: the
+  Amdrum software leaves the PPI's port C in the low byte), through `devices/sound/dac`. Its volume; 0 leaves it
+  unconnected. It is a setting, as the printer DAC is: output only, so it never changes the emulation.
 
 **Media slots:**
 - **Drive A**, and **Drive B** with the FD-1: discs in any format the floppy subsystem reads. AMSDOS
@@ -139,7 +142,7 @@ These are deliberate. Hardware behaviour wins over sync with AIHawk movies.
 6. **Media after boot.** Cartridges, snapshots and ROMs go in at run time. A cartridge or ROM
    power-cycles the machine, as fitting one with the power on would not be done. The M4's SD card is
    drive A's queue as it stands.
-7. **Sound** goes through Vitrine's one band-limited synth: AY, tape, printer DAC and speech, timed
+7. **Sound** goes through Vitrine's one band-limited synth: AY, tape, printer DAC, Amdrum and speech, timed
    in CPU cycles into the frame. The speech level is a third of full scale, as the beeper's.
 
 ## 6. Tests

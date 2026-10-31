@@ -162,6 +162,10 @@ const SettingsSchema& settings_schema_instance() {
               "A Digiblaster-style 8-bit DAC on the printer port, as some demos use for samples. 0 leaves the port "
               "unconnected.",
               0, 0, 100);
+    s.add_int("amdrum_volume", "Amdrum",
+              "Cheetah's Amdrum drum machine: an 8-bit DAC written at port &FFxx, for its own software and the demos "
+              "that use it. 0 leaves it unconnected.",
+              0, 0, 100);
     return s;
   }();
   return schema;
@@ -396,6 +400,7 @@ public:
     m.monitor.set_blend_frames(s.get_bool("blend_frames"));
     m.set_tape_volume(static_cast<int>(s.get_int("tape_volume")));
     m.set_printer_dac_volume(static_cast<int>(s.get_int("printer_dac_volume")));
+    m.set_amdrum_volume(static_cast<int>(s.get_int("amdrum_volume")));
   }
 
   void sync_state(StateArchive& ar) override {

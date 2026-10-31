@@ -379,6 +379,11 @@ void Machine::write_port(std::uint16_t port, std::uint8_t value) {
   if (speech_) {
     speech_->write_port(port, value, frame_cycle(), synth);
   }
+  if (amdrum_fitted_ && (port & 0xFF00) == 0xFF00) {
+    // Cheetah's Amdrum: a ZN428 8-bit DAC, unsigned with &80 the middle, written at any &FFxx (its software leaves
+    // the PPI's port C in the low byte)
+    amdrum_.set_both(synth, static_cast<std::uint32_t>(std::max(frame_cycle(), 0)), value);
+  }
   if (m4_ && m4_->write_port(port, value, frame_count)) {
     return;  // &FExx and &FCxx decode nothing else on the machine
   }
@@ -1025,7 +1030,7 @@ void Machine::apply_snapshot(const Snapshot& s) {
 // ---- state ----
 
 void Machine::sync_state(emu::StateArchive& ar) {
-  ar.section("CPCMachine", 2, [&] {
+  ar.section("CPCMachine", 3, [&] {
     ar.sync("last_bus_read", last_bus_read);
     ar.sync("crtc_write_pending", crtc_write_pending_);
     ar.sync("crtc_write_port", crtc_write_port_);
@@ -1044,6 +1049,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("keyboard_line", keyboard_line_);
     ar.sync_array("key_status", std::span(key_status));
     ar.sync("printer_level", printer_level_);
+    if (ar.section_version() >= 3) {
+      amdrum_.sync_state(ar);
+    }
     ar.sync("tape_motor", tape_motor_);
     ar.sync("coast_until", coast_until_);
     ar.sync("fdc_motor", fdc_motor_);
