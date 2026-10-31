@@ -1551,3 +1551,54 @@ TEST_CASE("ZX Spectrum: the ZX80 and ZX81 emulator cartridges reach their menus 
   }
   CHECK(n == 7);
 }
+
+// The Pentagon starts in TR-DOS (its /RESET sets the DOS flip-flop), goes on to the 128 menu, and its TR-DOS item
+// still works (local: the Pentagon's ROMs and a TRD): RUN at TR-DOS's prompt runs Babylon 5's boot file and the game
+// draws its screen.
+TEST_CASE("ZX Spectrum: the Pentagon boots a TR-DOS disk from its menu (local)", "[zx][local]") {
+  const auto local = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
+  const auto disk_path = local / "disks" / "Babylon 5 (1999)(Trolls)(128K)(RU).trd";
+  if (!std::filesystem::exists(local / "firmware" / "zxspectrum" / "ZX_pentagon.rom") ||
+      !std::filesystem::exists(disk_path)) {
+    SKIP("the Pentagon's ROMs and the disk are local only");
+  }
+  static host::FirmwareManager fw(local / "firmware", std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(zx().firmware());
+  emu::SettingsValues sync(zx().sync_schema());
+  sync.set("machine", std::string("Pentagon128"));
+  host::Session s(zx(), sync, emu::SettingsValues(zx().settings_schema()), o);
+  std::ifstream in(disk_path, std::ios::binary);
+  const std::vector<std::uint8_t> disk((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  s.insert_media(1, disk, disk_path.filename().string());
+  const auto& def = s.controller();
+  const auto press = [&](std::initializer_list<const char*> names) {
+    auto input = s.make_input();
+    for (const auto* n : names) {
+      for (std::size_t i = 0; i < def.buttons().size(); ++i) {
+        if (def.buttons()[i].name == n) {
+          input.set_pressed(i, true);
+        }
+      }
+    }
+    run(s, 5, &input);
+    run(s, 8);
+  };
+  run(s, 350);  // the menu (TR-DOS's start first)
+  for (int i = 0; i < 4; ++i) {
+    press({"Key Caps Shift", "Key 6"});  // down to TR-DOS
+  }
+  press({"Key Return"});
+  run(s, 100);
+  press({"Key R"});  // RUN: TR-DOS runs the disk's boot file
+  press({"Key Return"});
+  run(s, 1200);
+  const auto v = s.core().video();
+  std::set<std::uint32_t> colours;
+  for (int y = 0; y < v.height; ++y) {
+    for (int x = 0; x < v.width; ++x) {
+      colours.insert(v.row(y)[x]);
+    }
+  }
+  CHECK(colours.size() >= 8);  // the game's screen (TR-DOS's prompt has a handful)
+}
