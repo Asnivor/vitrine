@@ -33,7 +33,7 @@ for the Spectrum 128 (fruitcake.plus.com), which does exactly that and drew a bl
 For AIHawk: drop `&& !PagingDisabled` from the screen fetch on each model. Software that never locks with bit 3 set
 (nearly all) is unaffected.
 
-Vitrine commit: (this change).
+Vitrine commit: 80702a2.
 
 ## 2026-10-31 10:40 +0000: ZXHawk: the Pentagon starts in TR-DOS
 
