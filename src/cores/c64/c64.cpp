@@ -65,7 +65,8 @@ const SettingsSchema& sync_schema_instance() {
                 {"C64PalEarly", "C64 (PAL, early: 6569R1)"},
                 {"C64cNtsc", "C64C (NTSC)"},
                 {"C64cPal", "C64C (PAL)"},
-                {"C64Gs", "C64GS (PAL console)"}});
+                {"C64Gs", "C64GS (PAL console)"},
+                {"C64PalN", "C64 Drean (PAL-N, Argentina)"}});
     s.add_enum("rom_set", "ROMs",
                "Commodore's own KERNAL and BASIC, or MEGA65's Open ROMs, a free replacement (shipped with "
                "Vitrine). Automatic uses Commodore's when they are found.",
@@ -233,6 +234,7 @@ Model model_of(const std::string& v) {
   if (v == "C64cNtsc") return Model::C64cNtsc;
   if (v == "C64cPal") return Model::C64cPal;
   if (v == "C64Gs") return Model::C64Gs;
+  if (v == "C64PalN") return Model::C64PalN;
   return Model::C64Ntsc;
 }
 
@@ -247,7 +249,8 @@ Window visible_window(devices::Vic2Revision rev) {
   switch (rev) {
     case devices::Vic2Revision::Ntsc6567R56A: return {88, 412};
     case devices::Vic2Revision::Ntsc6567R8:
-    case devices::Vic2Revision::Ntsc8562: return {80, 420};
+    case devices::Vic2Revision::Ntsc8562:
+    case devices::Vic2Revision::PalN6572: return {80, 420};  // (the 65-cycle line's)
     default: return {88, 404};
   }
 }
@@ -266,6 +269,7 @@ VicSync vic_sync(devices::Vic2Revision rev) {
     case devices::Vic2Revision::Ntsc6567R56A: return {48, 502, 266, 286, 230, 486, 14};
     case devices::Vic2Revision::Ntsc6567R8:
     case devices::Vic2Revision::Ntsc8562: return {49, 510, 270, 291, 234, 494, 14};
+    case devices::Vic2Revision::PalN6572: return {49, 510, 270, 291, 234, 494, 301};  // (the 65-cycle line; PAL's field)
     default: return {48, 494, 262, 282, 227, 479, 301};
   }
 }
@@ -470,9 +474,11 @@ public:
       return {mon.picture().data(), mon.width(), mon.height(), mon.width(), mon.width(), mon.virtual_height(), 2};
     }
     const int h = machine_->vic().lines_per_frame() - blank_lines();
-    // pixel aspect: the VIC's dot clock against square pixels (PAL 0.936, NTSC 0.75)
+    // pixel aspect: the VIC's dot clock against square pixels (PAL 0.936, NTSC 0.75; the Drean's PAL-N 0.90, its
+    // 8.19 MHz dot clock on PAL's lines)
     const bool pal = machine_->vic().pal();
-    const int vw = pal ? window_.width * 15 / 16 : window_.width * 3 / 4;
+    const bool paln = machine_->vic().revision() == devices::Vic2Revision::PalN6572;
+    const int vw = paln ? window_.width * 9 / 10 : pal ? window_.width * 15 / 16 : window_.width * 3 / 4;
     return {picture_.data(), window_.width, h, window_.width, vw, h, 1};
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
@@ -494,7 +500,8 @@ public:
     clean_ = signal == "Clean";
     devices::TvDecoder::Params p;
     p.standard = pal ? devices::TvDecoder::Standard::Pal : devices::TvDecoder::Standard::Ntsc;
-    p.subcarrier_num = pal ? 9 : 7;  // the subcarrier against the VIC's dot clock: 9/16 PAL, 7/16 NTSC
+    // the subcarrier against the VIC's dot clock: 9/16 PAL, 7/16 NTSC, and 7/16 the Drean's PAL-N (3.58 MHz)
+    p.subcarrier_num = pal && machine_->vic().revision() != devices::Vic2Revision::PalN6572 ? 9 : 7;
     p.subcarrier_den = 16;
     p.pixel_hz = 8.0 * machine_->cpu_hz();
     const bool tv = display == "TV";

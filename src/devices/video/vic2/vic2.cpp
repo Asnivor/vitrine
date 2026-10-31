@@ -26,8 +26,9 @@ Vic2::Vic2(Vic2Revision revision) : revision_(revision) {
 
 void Vic2::set_revision(Vic2Revision revision) {
   revision_ = revision;
+  // (PAL video: 312 lines; the 6572's line is the NTSC chips' 65 cycles)
   pal_ = revision == Vic2Revision::Pal6569R1 || revision == Vic2Revision::Pal6569R3 ||
-         revision == Vic2Revision::Pal8565;
+         revision == Vic2Revision::Pal8565 || revision == Vic2Revision::PalN6572;
   is856x_ = revision == Vic2Revision::Pal8565 || revision == Vic2Revision::Ntsc8562;
   gray_dot_bug_ = is856x_;
   ic_glue_ = is856x_;
@@ -42,6 +43,10 @@ void Vic2::set_revision(Vic2Revision revision) {
       cycles_ = 65;
       lines_ = 263;
       break;
+    case Vic2Revision::PalN6572:
+      cycles_ = 65;  // VICE's chip model: the 6567R8's cycle table, 312 lines
+      lines_ = 312;
+      break;
     default:
       cycles_ = 63;
       lines_ = 312;
@@ -53,7 +58,7 @@ void Vic2::set_revision(Vic2Revision revision) {
   // the start of the next cycle (before that cycle's drawing). BA is low from P(s)-3 to P(s)+1, so
   // that AEC is the VIC's by the first data byte.
   cycle_info_.fill(CycleInfo{});
-  const int p0 = pal_ ? 58 : 59;
+  const int p0 = cycles_ == 63 ? 58 : 59;  // (the 63-cycle PAL line's sprites a cycle earlier)
   const auto wrap = [&](int c) { return ((c - 1) % cycles_ + cycles_) % cycles_ + 1; };
   for (int s = 0; s < 8; ++s) {
     const int p = wrap(p0 + 2 * s);
@@ -882,7 +887,7 @@ void Vic2::check_lightpen_irq() {
 
 void Vic2::check_lightpen_irq_at_frame_start() {
   // the coordinates VICE latches
-  latched_lpx_ = pal_ ? 209 : 213;
+  latched_lpx_ = cycles_ == 63 ? 209 : 213;
   latched_lpy_ = 0;
   trigger_irq(8);
   lp_irq_has_occurred_ = true;

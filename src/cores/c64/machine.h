@@ -36,6 +36,7 @@ enum class Model : std::uint8_t {
   C64cPal,       // the C64C: 8565, 8521
   C64cNtsc,      // 8562, 8521
   C64Gs,         // the C64GS console (PAL, 1990): a C64C's board with its own KERNAL and no keyboard
+  C64PalN,       // the Drean (Argentina, PAL-N): a breadbin with the 6572, its own crystal
 };
 
 [[nodiscard]] devices::Vic2Revision vic_revision(Model model);

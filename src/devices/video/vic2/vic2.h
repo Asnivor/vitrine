@@ -24,6 +24,7 @@ enum class Vic2Revision : std::uint8_t {
   Ntsc6567R56A,  // the first NTSC C64s: 64 cycles a line, 262 lines
   Ntsc6567R8,    // the NTSC breadbins from 1984: 65 cycles, 263 lines
   Ntsc8562,      // the NTSC C64C: grey dots
+  PalN6572,      // the Drean's (Argentina, PAL-N): the 6567R8's 65-cycle line, 312 lines of PAL video
 };
 
 // What the VIC-II reads: the 64K RAM, the character ROM (seen at $1000 and $9000 of banks 0 and 2),

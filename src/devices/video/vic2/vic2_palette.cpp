@@ -118,6 +118,7 @@ const Vic2Signals& vic2_signals(Vic2Revision revision) {
     case Vic2Revision::Pal6569R1:
       return r1;
     case Vic2Revision::Pal6569R3:
+    case Vic2Revision::PalN6572:  // (unmeasured: VICE, with Tobias's colours, gives it the 6569's)
       return r3;
     default:
       return c8565;
@@ -127,7 +128,7 @@ const Vic2Signals& vic2_signals(Vic2Revision revision) {
 std::array<std::uint32_t, 16> vic2_rgb_palette(Vic2Revision revision, const Vic2DecodeControls& controls) {
   constexpr double kPi = 3.14159265358979323846;
   const bool pal = revision == Vic2Revision::Pal6569R1 || revision == Vic2Revision::Pal6569R3 ||
-                   revision == Vic2Revision::Pal8565;
+                   revision == Vic2Revision::Pal8565 || revision == Vic2Revision::PalN6572;
   const auto& signals = vic2_signals(revision).mean;
   const double source_gamma = pal ? 2.8 : 2.2;
   constexpr double kTargetGamma = 2.2;

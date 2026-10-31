@@ -13,6 +13,11 @@ namespace {
 // The clocks: PAL 17.734475 MHz / 18, NTSC 14.31818 MHz / 14.
 constexpr std::uint32_t kPalHz = 985'248;
 constexpr std::uint32_t kNtscHz = 1'022'727;
+constexpr std::uint32_t kPalNHz = 1'023'440;  // the Drean's (VICE's)
+
+std::uint32_t clock_of(Model model) {
+  return model == Model::C64PalN ? kPalNHz : is_pal(model) ? kPalHz : kNtscHz;
+}
 
 } // namespace
 
@@ -25,12 +30,14 @@ devices::Vic2Revision vic_revision(Model model) {
     case Model::C64cPal:
     case Model::C64Gs: return R::Pal8565;
     case Model::C64cNtsc: return R::Ntsc8562;
+    case Model::C64PalN: return R::PalN6572;
     default: return R::Ntsc6567R8;
   }
 }
 
 bool is_pal(Model model) {
-  return model == Model::C64Pal || model == Model::C64PalEarly || model == Model::C64cPal || model == Model::C64Gs;
+  return model == Model::C64Pal || model == Model::C64PalEarly || model == Model::C64cPal || model == Model::C64Gs ||
+         model == Model::C64PalN;
 }
 
 bool is_c64c(Model model) { return model == Model::C64cPal || model == Model::C64cNtsc || model == Model::C64Gs; }
@@ -39,7 +46,7 @@ std::uint8_t Link::read(std::uint16_t address) { return m->read(address); }
 void Link::write(std::uint16_t address, std::uint8_t value) { m->write(address, value); }
 
 Machine::Machine(Config config)
-    : deck(*this, static_cast<double>(is_pal(config.model) ? kPalHz : kNtscHz) / 3'500'000.0),
+    : deck(*this, static_cast<double>(clock_of(config.model)) / 3'500'000.0),
       config_(std::move(config)), cpu_(link_, devices::M6502Variant::Nmos6502), vic_(vic_revision(config_.model)),
       ram_(0x10000, 0) {
   config_.kernal.resize(0x2000, 0xFF);
@@ -83,7 +90,7 @@ Machine::Machine(Config config)
   power_on();
 }
 
-std::uint32_t Machine::cpu_hz() const { return is_pal(config_.model) ? kPalHz : kNtscHz; }
+std::uint32_t Machine::cpu_hz() const { return clock_of(config_.model); }
 
 void Machine::power_on() {
   // DRAM comes up in runs of $00 and $FF (VICE's default pattern: 64 bytes each way)

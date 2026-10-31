@@ -72,7 +72,7 @@ std::string screen(host::Session& s) {
 } // namespace
 
 TEST_CASE("C64: every model boots to READY. with the Open ROMs", "[c64]") {
-  for (const char* model : {"C64Ntsc", "C64Pal", "C64NtscEarly", "C64PalEarly", "C64cNtsc", "C64cPal"}) {
+  for (const char* model : {"C64Ntsc", "C64Pal", "C64NtscEarly", "C64PalEarly", "C64cNtsc", "C64cPal", "C64PalN"}) {
     auto s = boot(model, "OpenRoms");
     run(*s, 200);
     const auto text = screen(*s);
@@ -104,11 +104,15 @@ TEST_CASE("C64: a frame is the VIC's frame, at its clock", "[c64]") {
   // the picture: through the monitor (the 1702's), two rows a line of the 288 active less 6% overscan
   const auto v = pal->core().video();
   CHECK(v.height == 541);
+  // the Drean (PAL-N): the 6567R8's 65-cycle line, PAL's 312 lines, its own crystal (about 50.46 Hz)
+  auto drean = boot("C64PalN", "OpenRoms");
+  const auto dr = drean->core().refresh_rate();
+  CHECK(dr.num * 312 * 65 == 1'023'440 * dr.den);
 }
 
 TEST_CASE("C64: replays deterministically from a savestate", "[c64]") {
   const auto* f = cores::find_core("c64");
-  for (const char* model : {"C64Ntsc", "C64Pal"}) {
+  for (const char* model : {"C64Ntsc", "C64Pal", "C64PalN"}) {
     const auto report = host::verify_determinism(*f, sync_for(model, "OpenRoms"), 200, 1, options());
     INFO(model << ": " << report.check << " at frame " << report.frame << ": " << report.detail);
     CHECK(report.passed);
