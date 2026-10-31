@@ -1343,3 +1343,64 @@ TEST_CASE("ZX Spectrum: TurboSound's second AY", "[zx]") {
   INFO(report.check << " at frame " << report.frame << ": " << report.detail);
   CHECK(report.passed);
 }
+
+// The Covox and the Soundrive (the Pentagon's, on any model): a square wave written to #FB with the Covox sounds on both sides; to
+// #0F with the Soundrive, on the left alone.
+TEST_CASE("ZX Spectrum: the Covox and the Soundrive", "[zx]") {
+  const auto energy = [](const char* covox, int port) {
+    const auto& f = zx();
+    emu::SettingsValues sync(f.sync_schema());
+    sync.set("machine", std::string("ZXSpectrum128"));  // (the Pentagon's ROM is local only; the DACs are any model's)
+    emu::SettingsValues settings(f.settings_schema());
+    settings.set("covox", std::string(covox));
+    settings.set("ear_volume", std::int64_t{0});
+    host::Session s(f, sync, settings, options());
+    run(s, 150);
+    auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
+    const auto p = static_cast<std::uint8_t>(port);
+    const std::uint8_t code[] = {
+        0xF3,                       // DI
+        0x3E, 0xFF, 0xD3, p,        // loop: LD A,&FF : OUT (port),A
+        0x06, 0x00, 0x10, 0xFE,     // a wait
+        0x3E, 0x00, 0xD3, p,        // LD A,0 : OUT (port),A
+        0x06, 0x00, 0x10, 0xFE,     // a wait
+        0x18, 0xEE,                 // JR loop
+    };
+    for (std::size_t i = 0; i < sizeof code; ++i) {
+      bus->poke(0x8000 + i, code[i]);
+    }
+    auto* hooks = s.core().service<emu::ExecHooks>();
+    auto* debug = s.core().service<emu::Debuggable>();
+    bool sent = false;
+    hooks->set_exec_hook([&](std::uint64_t pc) {
+      if (!sent && (pc < 0x38 || pc > 0x52)) {
+        debug->set_register("SP", 0x7F00);
+        debug->set_register("PC", 0x8000);
+        sent = true;
+      }
+    });
+    run(s, 5);
+    hooks->set_exec_hook({});
+    long l = 0, r = 0;
+    const auto idle = s.make_input();
+    for (int i = 0; i < 25; ++i) {
+      s.run_frame(idle);
+      const auto a = s.core().audio().samples;
+      for (std::size_t k = 0; k + 1 < a.size(); k += 2) {
+        l += std::abs(a[k]);
+        r += std::abs(a[k + 1]);
+      }
+    }
+    return std::pair{l, r};
+  };
+  const auto [cl, cr] = energy("Covox", 0xFB);
+  INFO("Covox " << cl << "/" << cr);
+  CHECK(cl > 1'000'000);
+  CHECK(cl == cr);
+  const auto [sl, sr] = energy("Soundrive", 0x0F);
+  INFO("Soundrive " << sl << "/" << sr);
+  CHECK(sl > 1'000'000);
+  CHECK(sr * 20 < sl);
+  const auto [nl, nr] = energy("None", 0xFB);
+  CHECK(nl * 20 < cl);
+}

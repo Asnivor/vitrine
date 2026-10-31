@@ -920,7 +920,7 @@ void SpectrumBase::capture_now(std::uint16_t pc) {
 // ---- state ----
 
 void SpectrumBase::sync_state(emu::StateArchive& ar) {
-  ar.section("ZXMachine", 5, [&] {
+  ar.section("ZXMachine", 6, [&] {
     ar.sync("overflow", overflow_);
     ar.sync("frame_count", frame_count);
     ar.sync("input_read", input_read_);
@@ -940,6 +940,10 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
     }
     if (ar.section_version() >= 4) {
       specdrum_dac_.sync_state(ar);
+    }
+    if (ar.section_version() >= 6) {
+      covox_dac_[0].sync_state(ar);
+      covox_dac_[1].sync_state(ar);
     }
     if (ar.section_version() >= 3) {
       ar.sync("mouse_x", mouse_x_);

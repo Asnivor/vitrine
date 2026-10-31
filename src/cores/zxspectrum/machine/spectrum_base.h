@@ -131,8 +131,28 @@ public:
   bool specdrum = false;
   void set_specdrum_volume(int volume) { specdrum_dac_.set_volume(volume); }
   void specdrum_write(std::uint16_t port, std::uint8_t value) {
+    const auto time = static_cast<std::uint32_t>(std::max<std::int64_t>(current_frame_cycle(), 0));
     if (specdrum && (port & 0xFF) == 0xDF) {
-      specdrum_dac_.set_both(synth_, static_cast<std::uint32_t>(std::max<std::int64_t>(current_frame_cycle(), 0)), value);
+      specdrum_dac_.set_both(synth_, time, value);
+    }
+    // the Russian clones' DACs: the Covox, mono at #FB; the Soundrive, #0F and #1F left, #4F and #5F right
+    if (covox == Covox::Mono && (port & 0xFF) == 0xFB) {
+      covox_dac_[0].set_both(synth_, time, value);
+    } else if (covox == Covox::Soundrive) {
+      switch (port & 0xFF) {
+        case 0x0F: covox_dac_[0].set_left(synth_, time, value); break;
+        case 0x1F: covox_dac_[1].set_left(synth_, time, value); break;
+        case 0x4F: covox_dac_[0].set_right(synth_, time, value); break;
+        case 0x5F: covox_dac_[1].set_right(synth_, time, value); break;
+        default: break;
+      }
+    }
+  }
+  enum class Covox { None, Mono, Soundrive };
+  Covox covox = Covox::None;
+  void set_covox_volume(int volume) {
+    for (auto& d : covox_dac_) {
+      d.set_volume(volume);
     }
   }
 
@@ -371,6 +391,7 @@ protected:
   int ay_active_ = 0;                    // ... and which the ports reach
   [[nodiscard]] devices::Ay3891x& active_ay() { return ay_active_ != 0 && ay2_ ? *ay2_ : *ay_; }
   devices::Dac8 specdrum_dac_{"specdrum"};
+  std::array<devices::Dac8, 2> covox_dac_{devices::Dac8("covox_a"), devices::Dac8("covox_b")};
   int ay_clock_hz_ = 0;
   std::unique_ptr<Datacorder> tape_;
   std::unique_ptr<FloppyController> disk_;
@@ -449,7 +470,7 @@ inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) {
   if (m->port_write_hook) [[unlikely]] {
     m->port_write_hook(a, v);
   }
-  if (m->specdrum) [[unlikely]] {
+  if (m->specdrum || m->covox != SpectrumBase::Covox::None) [[unlikely]] {
     m->specdrum_write(a, v);
   }
   if (m->mgt_ != nullptr) [[unlikely]] {

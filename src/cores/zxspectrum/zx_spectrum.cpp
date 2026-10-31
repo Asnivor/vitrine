@@ -189,6 +189,11 @@ const SettingsSchema& settings_schema_instance() {
                "software and the games that play samples through it.",
                false);
     s.add_int("specdrum_volume", "SpecDrum volume", "The SpecDrum's volume, when one is fitted.", 75, 0, 100);
+    s.add_enum("covox", "Covox",
+               "A Russian clone's sample DAC, for the Pentagon's MOD players and demos: the Covox (mono, port #FB) or "
+               "the Soundrive (four channels: #0F and #1F left, #4F and #5F right).",
+               "None", {{"None", "None"}, {"Covox", "Covox (#FB)"}, {"Soundrive", "Soundrive (4 channels)"}});
+    s.add_int("covox_volume", "Covox volume", "The Covox's or Soundrive's volume, when one is fitted.", 75, 0, 100);
     s.add_bool("gigascreen_blend", "Gigascreen frame blending",
                "Average each frame with the one before, as a TV's persistence does. Programs that alternate two "
                "pictures every frame for extra colours (gigascreen) then look as intended. Display only.",
@@ -488,6 +493,11 @@ public:
 
   void put_settings(const SettingsValues& s) override {
     machine_->specdrum = s.get_bool("specdrum");
+    const auto& covox = s.get_string("covox");
+    machine_->covox = covox == "Covox"       ? zx::SpectrumBase::Covox::Mono
+                      : covox == "Soundrive" ? zx::SpectrumBase::Covox::Soundrive
+                                             : zx::SpectrumBase::Covox::None;
+    machine_->set_covox_volume(static_cast<int>(s.get_int("covox_volume")));
     machine_->set_specdrum_volume(static_cast<int>(s.get_int("specdrum_volume")));
     machine_->set_volumes(static_cast<int>(s.get_int("ear_volume")), static_cast<int>(s.get_int("tape_volume")),
                           static_cast<int>(s.get_int("ay_volume")));

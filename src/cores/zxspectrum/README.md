@@ -47,6 +47,10 @@ Pentagon and TR-DOS ROMs are supplied by the user.
 - **Cheetah's SpecDrum** (2026-10-31; the setting "SpecDrum", with its volume): an 8-bit DAC written at port &DF,
   the byte a level with &80 the middle (Fuse's), through `devices/sound/dac` into the machine's synth at the cycle it
   is written. A cosmetic setting, as it only makes sound; its level is in the state. Not in ZXHawk.
+- **The Covox and the Soundrive** (2026-10-31; the setting "Covox", with its volume): the Russian clones' sample
+  DACs, for the Pentagon's MOD players and demos. The Covox is mono at port #FB; the Soundrive is four channels, #0F
+  and #1F on the left, #4F and #5F on the right (two stereo DACs, mixed). Cosmetic, as they only make sound; their
+  levels are in the state (`ZXMachine` version 6). Any model may have one.
 - **TurboSound** (2026-10-31; the sync setting "TurboSound", on the models with their own AY): NedoPC's second AY
   (or YM, as the "Sound chip" setting says). Writing &FF to &FFFD chooses the first chip and &FE the second; the
   ports' other writes and reads reach the chosen one. Both play, panned alike, into the synth; both are in the state
