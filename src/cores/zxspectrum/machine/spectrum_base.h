@@ -118,6 +118,7 @@ public:
   [[nodiscard]] std::span<const std::int16_t> audio() const { return audio_; }
   [[nodiscard]] bool input_read() const { return input_read_; }
   int frame_count = 0;
+  bool kempston_mouse = false;  // a Kempston mouse fitted (the sync setting)
 
   [[nodiscard]] std::int64_t current_frame_cycle() const { return cpu_.TotalExecutedCycles - last_frame_start_cpu_tick_; }
   // Which T-states of an I/O access to `port` the ULA contends: bit t for T-state t (1-4).
@@ -318,6 +319,17 @@ protected:
   bool ay_read_port(std::uint16_t port, int& value);
   bool ay_write_port(std::uint16_t port, std::uint8_t value);
   [[nodiscard]] const Joystick* kempston() const;
+  // The Kempston mouse (when fitted): its ports, &FADF the buttons (0 pressed: bit 0 right, 1 left, 2 middle),
+  // &FBDF X (counting up to the right), &FFDF Y (up as the mouse moves up), decoded by the low byte &DF and A8/A10
+  // (Fuse's decode within it, the low byte kept from the Kempston joystick's &1F). True if `port` is one.
+  bool kempston_mouse_read(std::uint16_t port, std::uint8_t& value) {
+    if (!kempston_mouse || (port & 0xFF) != 0xDF) {
+      return false;
+    }
+    input_read_ = true;
+    value = (port & 0x0100) == 0 ? mouse_buttons_ : (port & 0x0400) == 0 ? mouse_x_ : mouse_y_;
+    return true;
+  }
   void zero_ram();
   void reset_cpu(bool full);
 
@@ -365,6 +377,7 @@ private:
   void poll_input(const emu::InputFrame& input, const Controls& controls);
 
   int overflow_ = 0;
+  std::uint8_t mouse_x_ = 0, mouse_y_ = 0, mouse_buttons_ = 0xFF;  // the Kempston mouse
   std::int64_t last_frame_start_cpu_tick_ = 0;
   std::span<const std::int16_t> audio_;
   // edge detection for the one-shot controls
@@ -378,6 +391,8 @@ struct SpectrumBase::Controls {
   std::array<std::array<int, 5>, 3> joystick{};  // per joystick, in its button order
   int play = -1, stop = -1, rtz = -1, next_block = -1, prev_block = -1, tape_status = -1, record = -1;
   int power = -1, reset = -1, disk_status = -1;
+  int mouse_x = -1, mouse_y = -1;           // the Kempston mouse's axes (movement a frame), when fitted
+  std::array<int, 3> mouse_buttons{-1, -1, -1};  // left, right, middle
 };
 
 // ---- the CPU link ----

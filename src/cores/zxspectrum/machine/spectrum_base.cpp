@@ -294,6 +294,19 @@ void SpectrumBase::poll_input(const emu::InputFrame& in, const Controls& c) {
     }
   }
 
+  if (kempston_mouse && c.mouse_x >= 0) {
+    // the Kempston mouse's counters move by the frame's movement (the axis's Y counts down the screen, the
+    // mouse's up), and its buttons read 0 while pressed
+    mouse_x_ = static_cast<std::uint8_t>(mouse_x_ + in.axis(static_cast<std::size_t>(c.mouse_x)));
+    mouse_y_ = static_cast<std::uint8_t>(mouse_y_ - in.axis(static_cast<std::size_t>(c.mouse_y)));
+    mouse_buttons_ = 0xFF;
+    for (std::size_t b = 0; b < 3; ++b) {
+      if (c.mouse_buttons[b] >= 0 && in.pressed(static_cast<std::size_t>(c.mouse_buttons[b]))) {
+        mouse_buttons_ &= static_cast<std::uint8_t>(~(b == 0 ? 0x02 : b == 1 ? 0x01 : 0x04));  // left, right, middle
+      }
+    }
+  }
+
   // One-shot controls act on the press.
   auto edge = [&](int index, std::size_t slot) {
     const bool now = index >= 0 && in.pressed(static_cast<std::size_t>(index));
@@ -830,7 +843,7 @@ void SpectrumBase::capture_now(std::uint16_t pc) {
 // ---- state ----
 
 void SpectrumBase::sync_state(emu::StateArchive& ar) {
-  ar.section("ZXMachine", 2, [&] {
+  ar.section("ZXMachine", 3, [&] {
     ar.sync("overflow", overflow_);
     ar.sync("frame_count", frame_count);
     ar.sync("input_read", input_read_);
@@ -847,6 +860,11 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
       ar.sync("rzx_carry", rzx_carry);
       ar.sync("rzx_carry_value", rzx_carry_value);
       ar.sync("cmos", cpu_.Cmos);
+    }
+    if (ar.section_version() >= 3) {
+      ar.sync("mouse_x", mouse_x_);
+      ar.sync("mouse_y", mouse_y_);
+      ar.sync("mouse_buttons", mouse_buttons_);
     }
     if (ar.is_reading() && (rzx_playing || rzx_mode == RzxMode::Playing)) {
       rzx_mode = rzx_playing ? RzxMode::Playing : RzxMode::Off;

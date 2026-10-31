@@ -132,6 +132,10 @@ const SettingsSchema& sync_schema_instance() {
                "replacement boards) differs in a few details: OUT (C),0 sends &FF, SCF and CCF set bits 3 and 5 "
                "from A alone, and LD A,I and LD A,R have no interrupt quirk. A few programs tell them apart.",
                "NMOS", {{"NMOS", "NMOS (as nearly every Spectrum)"}, {"CMOS", "CMOS"}});
+    s.add_bool("kempston_mouse", "Kempston mouse",
+               "A Kempston mouse interface (ports &FADF, &FBDF, &FFDF), for the art and music programs that use it. A "
+               "click on the running picture gives it the host's mouse.",
+               false);
     s.add_bool("accelerate_loaders", "Accelerate loaders",
                "While a tape loads, the loader's wait for each edge of the signal is cut short, as Fuse does: "
                "the ROM's loader and the protected ones (Speedlock, Alkatraz...) still read every bit, much "
@@ -224,6 +228,14 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
   }
   if (sync.get_string("disk_interface") != "None" && takes_mgt_interface(model_info(sync.get_string("machine")).type)) {
     def.add_button("Snapshot Button", "Disk Interface");
+  }
+  if (sync.get_bool("kempston_mouse")) {
+    // relative: the movement a frame, in the mouse's counts
+    def.add_axis("Mouse X", {-127, 127, 0}, "Mouse");
+    def.add_axis("Mouse Y", {-127, 127, 0}, "Mouse");
+    for (const char* b : {"Mouse Left", "Mouse Right", "Mouse Middle"}) {
+      def.add_button(b, "Mouse");
+    }
   }
   return def;
 }
@@ -320,6 +332,7 @@ public:
     }
 
     machine_ = zx::make_machine(config);
+    machine_->kempston_mouse = sync.get_bool("kempston_mouse");
     machine_->init_rom(rom);
     resolve_controls();
     put_settings(params.settings);
@@ -560,6 +573,13 @@ private:
     controls_.reset = index("Reset");
     controls_.disk_status = index("Get Disk Status");
     snapshot_button_ = index("Snapshot Button");
+    const auto axis = [&](std::string_view name) {
+      const auto a = controller_def_.find_axis(name);
+      return a ? static_cast<int>(*a) : -1;
+    };
+    controls_.mouse_x = axis("Mouse X");
+    controls_.mouse_y = axis("Mouse Y");
+    controls_.mouse_buttons = {index("Mouse Left"), index("Mouse Right"), index("Mouse Middle")};
   }
 
   // ---- MemoryDomains ----
@@ -1914,6 +1934,9 @@ public:
         {"P1 Button", "Pad1 A"},
         {"Key Return", "Return"},
         {"Key Space", "Space"},
+        {"Mouse Left", "Mouse Left"},
+        {"Mouse Right", "Mouse Right"},
+        {"Mouse Middle", "Mouse Middle"},
         {"Key Caps Shift", "Left Shift"},
         {"Key Symbol Shift", "Right Shift, Left Ctrl"},
         {"Key Delete", "Backspace"},

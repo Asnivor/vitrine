@@ -38,6 +38,12 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   - the ULA's FLASH counter (ZXHawk lost the flash phase on a load);
   - the Kempston line;
   - edge detection for the tape and power buttons.
+- **A Kempston mouse** (2026-10-31; the sync setting "Kempston mouse", off by default): its counters at &FBDF
+  (X, up to the right) and &FFDF (Y, up as the mouse moves up) and its buttons at &FADF (0 pressed: bit 1 left,
+  bit 0 right, bit 2 middle), decoded by the low byte &DF and A8/A10 (Fuse's decode within that byte, kept off the
+  Kempston joystick's &1F). The controls "Mouse X"/"Mouse Y" (relative) and "Mouse Left/Right/Middle", bound to the
+  host's; a click on the running picture captures the host's mouse for it. The counters are in the state. Not in
+  ZXHawk.
 - **The 128's extra keys work.** BREAK, EDIT, GRAPH, EXTEND, TRUE/INV VIDEO, CAPS LOCK and the
   punctuation keys are wired as the 128/+2 keyboards wire them. ZXHawk declared these controls but
   only handled DELETE and the cursors.

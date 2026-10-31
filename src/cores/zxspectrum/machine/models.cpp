@@ -77,6 +77,9 @@ public:
   }
 
   std::uint8_t read_port(std::uint16_t port) override {
+    if (std::uint8_t m = 0; kempston_mouse_read(port, m)) [[unlikely]] {
+      return m;
+    }
     int result = 0xFF;
     if ((port & 0xFF) == 0x1F) {
       input_read_ = true;
@@ -157,6 +160,9 @@ public:
   }
 
   std::uint8_t read_port(std::uint16_t port) override {
+    if (std::uint8_t m = 0; kempston_mouse_read(port, m)) [[unlikely]] {
+      return m;
+    }
     int result = 0xFF;
     // Reading &7FFD (or &3FFD) is a write of the floating bus to it.
     if (port == 0x3FFD || port == 0x7FFD) {
@@ -278,6 +284,9 @@ public:
   // No fast map: reads go through read_memory for the contended-byte latch (as ZXHawk).
 
   std::uint8_t read_port(std::uint16_t port) override {
+    if (std::uint8_t m = 0; kempston_mouse_read(port, m)) [[unlikely]] {
+      return m;
+    }
     int result = 0xFF;
     if (ay_read_port(port, result)) {
       return static_cast<std::uint8_t>(result);
@@ -407,6 +416,9 @@ public:
   }
 
   std::uint8_t read_port(std::uint16_t port) override {
+    if (std::uint8_t m = 0; kempston_mouse_read(port, m)) [[unlikely]] {
+      return m;
+    }
     int result = 0xFF;
     if (trdos_paged && disk_->read_port(port, result)) {
       return static_cast<std::uint8_t>(result);
@@ -531,6 +543,9 @@ public:
   }
 
   std::uint8_t read_port(std::uint16_t port) override {
+    if (std::uint8_t m = 0; kempston_mouse_read(port, m)) [[unlikely]] {
+      return m;
+    }
     int result = 0xFF;
     if (beta_ports() && disk_->read_port(port, result)) {
       return static_cast<std::uint8_t>(result);

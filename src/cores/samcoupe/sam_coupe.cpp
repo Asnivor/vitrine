@@ -1792,6 +1792,9 @@ public:
         // where the SAM's keys sit: SYMBOL at the corners (Ctrl), CNTRL beside it (Left Alt), EDIT right
         // of the space bar (AltGr)
         {"Key Shift", "Left Shift, Right Shift"},
+        {"Mouse Button 1", "Mouse Left"},
+        {"Mouse Button 2", "Mouse Right"},
+        {"Mouse Button 3", "Mouse Middle"},
         {"Key Symbol", "Left Ctrl, Right Ctrl"},
         {"Key Cntrl", "Left Alt"},
         {"Key Edit", "Right Alt"},

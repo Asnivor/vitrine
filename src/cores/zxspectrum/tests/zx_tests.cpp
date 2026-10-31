@@ -1068,3 +1068,60 @@ TEST_CASE("Tape recording: what the ROM SAVEs is recorded, and LOADs back from t
   }
   CHECK(loaded == data);
 }
+
+// The Kempston mouse: a program reads its three ports (&FBDF X, &FFDF Y, &FADF the buttons) into memory over and
+// over. The mouse moved 10 right and 4 down a frame for 5 frames with the left button held: X counts up 50, Y down
+// 20 (it counts up as the mouse moves up), and the buttons read with bit 1 clear. Without the setting the ports are
+// the floating bus, not the mouse.
+TEST_CASE("ZX Spectrum: the Kempston mouse's ports", "[zx]") {
+  const auto& f = zx();
+  emu::SettingsValues sync(f.sync_schema());
+  sync.set("machine", std::string("ZXSpectrum48"));
+  sync.set("kempston_mouse", true);
+  host::Session s(f, sync, emu::SettingsValues(f.settings_schema()), options());
+  run(s, 150);
+  auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
+  const std::uint8_t code[] = {
+      0xF3,                    // DI
+      0x01, 0xDF, 0xFB,        // loop: LD BC,&FBDF
+      0xED, 0x78,              // IN A,(C)
+      0x32, 0x00, 0x90,        // LD (&9000),A
+      0x06, 0xFF, 0xED, 0x78,  // LD B,&FF : IN A,(C)
+      0x32, 0x01, 0x90,        // LD (&9001),A
+      0x06, 0xFA, 0xED, 0x78,  // LD B,&FA : IN A,(C)
+      0x32, 0x02, 0x90,        // LD (&9002),A
+      0x18, 0xE8,              // JR loop
+  };
+  for (std::size_t i = 0; i < sizeof code; ++i) {
+    bus->poke(0x8000 + i, code[i]);
+  }
+  auto* hooks = s.core().service<emu::ExecHooks>();
+  auto* debug = s.core().service<emu::Debuggable>();
+  bool sent = false;
+  hooks->set_exec_hook([&](std::uint64_t pc) {
+    if (!sent && (pc < 0x38 || pc > 0x52)) {
+      debug->set_register("SP", 0x7F00);
+      debug->set_register("PC", 0x8000);
+      sent = true;
+    }
+  });
+  run(s, 2);
+  hooks->set_exec_hook({});
+  REQUIRE(sent);
+  const auto x0 = bus->peek(0x9000), y0 = bus->peek(0x9001);
+  CHECK(bus->peek(0x9002) == 0xFF);  // no button
+  auto in = s.make_input();
+  in.set_axis(*s.controller().find_axis("Mouse X"), 10);
+  in.set_axis(*s.controller().find_axis("Mouse Y"), 4);
+  in.set_pressed(*s.controller().find_button("Mouse Left"), true);
+  run(s, 5, &in);
+  CHECK(static_cast<std::uint8_t>(bus->peek(0x9000) - x0) == 50);
+  CHECK(static_cast<std::uint8_t>(y0 - bus->peek(0x9001)) == 20);
+  CHECK(bus->peek(0x9002) == 0xFD);  // the left button: bit 1
+  // and a state keeps them
+  const auto state = s.save_state();
+  run(s, 3, &in);
+  s.load_state(state);
+  run(s, 1);
+  CHECK(static_cast<std::uint8_t>(bus->peek(0x9000) - x0) == 50);
+}
