@@ -94,6 +94,19 @@ TEST_CASE("C64: boots to Commodore's banner with the original ROMs", "[c64]") {
   CHECK(text.find("READY.") != std::string::npos);
 }
 
+// The SX-64, with its own KERNAL (251104-04, local only): its banner, in its own colours.
+TEST_CASE("C64: the SX-64 boots to its banner", "[c64]") {
+  if (!std::filesystem::exists(local_firmware())) {
+    SKIP("Commodore's ROMs are local only");
+  }
+  auto s = boot("C64Sx", "Commodore");
+  run(*s, 200);
+  const auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("SX-64 BASIC V2.0") != std::string::npos);
+  CHECK(text.find("READY.") != std::string::npos);
+}
+
 TEST_CASE("C64: a frame is the VIC's frame, at its clock", "[c64]") {
   auto s = boot("C64Ntsc", "OpenRoms");
   const auto rate = s->core().refresh_rate();

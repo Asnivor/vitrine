@@ -25,7 +25,8 @@ devices::Vic2Revision vic_revision(Model model) {
   using R = devices::Vic2Revision;
   switch (model) {
     case Model::C64NtscEarly: return R::Ntsc6567R56A;
-    case Model::C64Pal: return R::Pal6569R3;
+    case Model::C64Pal:
+    case Model::C64Sx: return R::Pal6569R3;
     case Model::C64PalEarly: return R::Pal6569R1;
     case Model::C64cPal:
     case Model::C64Gs: return R::Pal8565;
@@ -37,7 +38,7 @@ devices::Vic2Revision vic_revision(Model model) {
 
 bool is_pal(Model model) {
   return model == Model::C64Pal || model == Model::C64PalEarly || model == Model::C64cPal || model == Model::C64Gs ||
-         model == Model::C64PalN;
+         model == Model::C64PalN || model == Model::C64Sx;
 }
 
 bool is_c64c(Model model) { return model == Model::C64cPal || model == Model::C64cNtsc || model == Model::C64Gs; }

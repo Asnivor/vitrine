@@ -37,6 +37,7 @@ enum class Model : std::uint8_t {
   C64cNtsc,      // 8562, 8521
   C64Gs,         // the C64GS console (PAL, 1990): a C64C's board with its own KERNAL and no keyboard
   C64PalN,       // the Drean (Argentina, PAL-N): a breadbin with the 6572, its own crystal
+  C64Sx,         // the SX-64 (PAL portable, 1984): a breadbin's chips, a 1541 built in, its own KERNAL
 };
 
 [[nodiscard]] devices::Vic2Revision vic_revision(Model model);
