@@ -384,7 +384,7 @@ void SpectrumBase::reset_line() {
   rom_low = false;
   rom_high = false;
   paging_configuration = 0;
-  trdos_paged = false;
+  trdos_paged = dos_at_reset();
   last_7ffd = 0;
   last_1ffd = 0;
   printer_port_strobe = false;
@@ -437,6 +437,7 @@ void SpectrumBase::hard_reset() {
     ay2_->reset();
   }
   ay_active_ = 0;
+  trdos_paged = dos_at_reset();
   zero_ram();
   rebuild_memory_map();
 }
@@ -455,6 +456,7 @@ void SpectrumBase::soft_reset() {
     ay2_->reset();
   }
   ay_active_ = 0;
+  trdos_paged = dos_at_reset();
   zero_ram();
   rebuild_memory_map();
 }

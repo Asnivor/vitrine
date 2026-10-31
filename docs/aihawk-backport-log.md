@@ -17,6 +17,25 @@ AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its re
 
 ---
 
+## 2026-10-31 10:40 +0000: ZXHawk: the Pentagon starts in TR-DOS
+
+**Where:** `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/Pentagon128K/`, the reset paths
+(`HardReset`, `SoftReset`), where `TRDOSPaged` is left false.
+
+**The fault:** on the Pentagon, /RESET sets the Beta interface's DOS flip-flop, so the machine starts with TR-DOS
+paged in; TR-DOS sets itself up and goes on to the 128 ROM. Fuse starts its Pentagon this way ("bootstrap into the
+TR-DOS ROM"). ZXHawk starts in the 128 ROM directly.
+
+**What Vitrine did** (`src/cores/zxspectrum/machine/`): a model hook `dos_at_reset()` (true for the Pentagon) sets
+`trdos_paged` at power-on, the Reset button and the reset line. The paging rule is unchanged (in at &3Dxx while the
+48 BASIC ROM is selected, out on running above &3FFF). TR-DOS 6.04, 5.03 (two variants) and MiSTer's 5.04T build
+all reach the 128 menu, about 20 frames later than before.
+
+For AIHawk: set `TRDOSPaged = true` in the Pentagon's resets. Pentagon movies will desync (their start is about 20
+frames longer).
+
+Vitrine commit: (this change).
+
 ## 2026-10-29 22:18 +0000: AY-3-891x: a noise period of 0 runs twice as fast as 1
 
 **Where:** `src/BizHawk.Emulation.Cores/Sound/AY391x.cs`, `WriteRegister`, register 6:

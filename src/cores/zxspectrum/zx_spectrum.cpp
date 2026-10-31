@@ -387,7 +387,7 @@ public:
         model.type == MachineType::ZX128Plus2) {
       // Sinclair's ZX Interface 2: a ROM cartridge (its ROMCS holds the machine's ROMs off; the +2A's and +3's port
       // doesn't let it), after the other slots so their numbers stay as they were
-      media_slots_.push_back({"cartridge", "Interface 2 cartridge", {"rom"}});
+      media_slots_.push_back({"cartridge", "Interface 2 cartridge", {"rom", "bin"}});
       cart_slot_ = media_slots_.size() - 1;
     }
     clock_ = machine_->ula().clock_speed;

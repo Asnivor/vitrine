@@ -161,6 +161,9 @@ public:
   [[nodiscard]] int io_contention_mask(std::uint16_t port) const;
 
   virtual void hard_reset();
+  // whether a reset (and power-on) leaves the Beta interface's TR-DOS ROM paged in (the Pentagon's /RESET sets
+  // its DOS flip-flop)
+  [[nodiscard]] virtual bool dos_at_reset() const { return false; }
   virtual void soft_reset();
   // What the Reset and Power buttons do before ZXHawk's resets: the Z80's /RESET, and the latches
   // and the disk controller wired to the same line. Power-on (construction) does not need it.

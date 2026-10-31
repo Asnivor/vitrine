@@ -17,6 +17,9 @@
 #include <algorithm>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -1403,4 +1406,64 @@ TEST_CASE("ZX Spectrum: the Covox and the Soundrive", "[zx]") {
   CHECK(sr * 20 < sl);
   const auto [nl, nr] = energy("None", 0xFB);
   CHECK(nl * 20 < cl);
+}
+
+// Interface 2 cartridges (ROM dumps from fruitcake.plus.com, local only): Sinclair's ten, the unreleased prototypes,
+// the test cartridges, the third-party ROMs and the game conversions, every 8K or 16K .bin or .rom under the folder.
+// Each starts the machine and draws its own screen (none is the ROM's start-up screen, nor a blank one), the 8K ones
+// mirrored to 16K. The RS232 ROM is a patched Spectrum ROM, so its screen is the ROM's own.
+TEST_CASE("ZX Spectrum: Interface 2 cartridges start (local)", "[zx][local]") {
+  const auto dir = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/zx/if2";
+  if (!std::filesystem::exists(dir)) {
+    SKIP("the cartridges are local only (tests/data/local/zx/if2)");
+  }
+  const auto frame_hash = [](host::Session& s) {
+    const auto v = s.core().video();
+    std::uint64_t h = 1469598103934665603ULL;
+    std::set<std::uint32_t> colours;
+    for (int y = 0; y < v.height; ++y) {
+      for (int x = 0; x < v.width; ++x) {
+        const auto c = v.row(y)[x];
+        colours.insert(c);
+        h = (h ^ c) * 1099511628211ULL;
+      }
+    }
+    return std::pair{h, colours.size()};
+  };
+  auto plain = boot("ZXSpectrum48");
+  run(*plain, 300);
+  const auto rom_screen = frame_hash(*plain).first;
+  std::vector<std::filesystem::path> roms;
+  for (const auto& e : std::filesystem::recursive_directory_iterator(dir)) {
+    const auto ext = e.path().extension();
+    if (e.is_regular_file() && (ext == ".bin" || ext == ".rom") &&
+        (e.file_size() == 8192 || e.file_size() == 16384)) {
+      roms.push_back(e.path());
+    }
+  }
+  std::sort(roms.begin(), roms.end());
+  int official = 0;
+  for (const auto& path : roms) {
+    std::ifstream in(path, std::ios::binary);
+    const std::vector<std::uint8_t> rom((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const auto name = path.filename().string();
+    official += name.starts_with('G') && name.ends_with("R_ROM.bin");
+    auto s = boot("ZXSpectrum48");
+    run(*s, 10);
+    const auto slots = s->core().service<emu::MediaBay>()->slots();
+    std::size_t cart = 0;
+    while (cart < slots.size() && slots[cart].id != "cartridge") {
+      ++cart;
+    }
+    REQUIRE(cart < slots.size());
+    s->insert_media(cart, rom, name);
+    run(*s, 300);
+    const auto [hash, colours] = frame_hash(*s);
+    INFO(name);
+    if (!name.starts_with("RS232")) {
+      CHECK(hash != rom_screen);
+    }
+    CHECK(colours >= 2);
+  }
+  CHECK(official == 10);
 }

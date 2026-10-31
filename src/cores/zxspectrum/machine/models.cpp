@@ -383,8 +383,12 @@ public:
     copy_rom(r, 0, rom[0]);
     copy_rom(r, 1, rom[1]);
     copy_rom(r, 2, rom[2]);
+    trdos_paged = dos_at_reset();
     rebuild_memory_map();
   }
+  // /RESET sets the Beta interface's DOS flip-flop: the Pentagon starts in TR-DOS, which sets itself up and goes on
+  // to the 128 ROM (as Fuse's Pentagon does; TR-DOS 5.0x and 6.04 alike reach the 128 menu)
+  [[nodiscard]] bool dos_at_reset() const override { return true; }
 
   std::uint8_t read_bus(std::uint16_t addr) override {
     const auto index = static_cast<std::size_t>(addr & 0x3FFF);

@@ -38,12 +38,18 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   - the ULA's FLASH counter (ZXHawk lost the flash phase on a load);
   - the Kempston line;
   - edge detection for the tape and power buttons.
-- **ZX Interface 2 cartridges** (2026-10-31): an "Interface 2 cartridge" slot (`.rom`, 8K or 16K) on the 16K,
+- **ZX Interface 2 cartridges** (2026-10-31): an "Interface 2 cartridge" slot (`.rom` or `.bin`, 8K or 16K) on the 16K,
   48K, 128 and +2 (the +2A's and +3's port doesn't let one hold its ROMs off). Its ROM takes the place of the
   machine's (on the 128 of both its ROMs, as the cartridge's ROMCS holds them off; an 8K ROM shows twice), and the
   machine is switched off and on, as putting one in did; taking it out brings the machine's own ROM back the same
   way. Which cartridge is in is in the state (section `media` version 4). The Interface 2's joysticks are Sinclair 1
-  and 2, which the joystick settings have already. Not in ZXHawk.
+  and 2, which the joystick settings have already. Not in ZXHawk. **Tested with 110 real ROMs** (the dumps on
+  fruitcake.plus.com, local only in `tests/data/local/zx/if2`): Sinclair's ten (G9R-G30R), the eight unreleased
+  prototypes, the System Test and +2 Test cartridges, Paul Farrow's RAM and ROM testers and RS232 ROM, the third-party
+  ROMs (Clock, Death Star, Globe, Microman, Snakes, Wall) and 81 game conversions; every one starts and draws its own
+  screen (`[zx][local]`). As on the real thing, the ROM Tester can only read the cartridge itself (a plain Interface 2
+  hides both ROMs; it needs Paul Farrow's ZXC boards, which page the cartridge out, not emulated), and the RAM Tester
+  pages the 128's banks only on a 128 or +2. The ZXC1-4 banked cartridges are not emulated.
 - **Cheetah's SpecDrum** (2026-10-31; the setting "SpecDrum", with its volume): an 8-bit DAC written at port &DF,
   the byte a level with &80 the middle (Fuse's), through `devices/sound/dac` into the machine's synth at the cycle it
   is written. A cosmetic setting, as it only makes sound; its level is in the state. Not in ZXHawk.
@@ -103,6 +109,12 @@ Pentagon and TR-DOS ROMs are supplied by the user.
 
 - **Pentagon 128** (2026-10-13, with the user's ROMs): boots to its menu, TR-DOS 6.04 lists an
   `.scl` disk and `RUN "F.D.M."` loads 1st Division Manager; `verify-determinism` passes.
+- **The Pentagon starts in TR-DOS** (2026-10-31, backlog 11): /RESET sets the Beta interface's DOS flip-flop, so
+  power-on and both resets leave TR-DOS paged in (`dos_at_reset()`), as Fuse's Pentagon does; TR-DOS sets itself up
+  and goes on to the 128 ROM, reaching the same menu about 20 frames later. Paging stays Fuse's rule (in at &3Dxx
+  with the 48 BASIC ROM selected, out on running above &3FFF). Tried with TR-DOS 6.04 (the declared dump, MAME's
+  `trd604`), ZEsarUX's 5.03 (`trd503,a`), the Scorpion's 5.03 and MiSTer's 5.04T build: each reaches the menu.
+  A clean 5.04T (MAME's `trd504t`, SHA-1 745e9caf...) was not found to download.
 
 ## Tests (`tests/zx_tests.cpp`)
 
