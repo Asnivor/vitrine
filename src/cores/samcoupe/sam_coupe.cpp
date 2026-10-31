@@ -11,6 +11,7 @@
 #include "cores/samcoupe/keyboard.h"
 #include "common/hash.h"
 #include "devices/cpu/z80/z80.h"
+#include "devices/rtc/ds17887/ds17887.h"
 #include "devices/rtc/msm6242/msm6242.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/dac/dac8.h"
@@ -123,6 +124,11 @@ const SettingsSchema& sync_schema_instance() {
     s.add_bool("sambus_clock", "SAMBUS clock",
                "The SAMBUS expansion's clock (an MSM6242 at port &EF), which MasterDOS dates its files by. It "
                "starts at 1990-01-01 00:00:00 and runs on the machine's time, the same on every run.",
+               false);
+    s.add_bool("dallas_clock", "Dallas clock",
+               "A Dallas DS17887 clock at port &EF with &FE or &FF in the port's high byte (as SimCoupe wires it): "
+               "the time, 114 bytes of RAM and 8K more. It starts at 1990-01-01 00:00:00 and runs on the "
+               "machine's time, the same on every run.",
                false);
     s.add_bool("mouse", "MGT mouse",
                "The MGT mouse in its port: read through the keyboard's ninth row at &FFFE, as SAM's own pointer "
@@ -245,6 +251,7 @@ public:
     }
     mouse_fitted_ = params.sync_settings.get_bool("mouse");
     sambus_clock_ = params.sync_settings.get_bool("sambus_clock");
+    dallas_clock_ = params.sync_settings.get_bool("dallas_clock");
     if (const auto& chip = params.sync_settings.get_string("quazar_sid"); chip != "None") {
       // the Quazar SID: clocked as a PAL C64's (SimCoupe's), its samples at the machine's rate
       devices::Sid::Config c;
@@ -389,6 +396,12 @@ public:
     if (sambus_clock_) {
       clock_.advance(kFrameCycles);
     }
+    if (dallas_clock_) {
+      static_assert(kFrameCycles % (kCpuHz / 1'000'000) == 0);
+      for (int us = 0; us < kFrameCycles / (kCpuHz / 1'000'000); ++us) {
+        dallas_.tick();
+      }
+    }
     audio_ = synth_.end_frame(static_cast<std::uint32_t>(kFrameCycles));
     if (sid_) {
       // the SID's samples into the frame's (its count and the synth's can differ by one: the queue takes it up)
@@ -450,7 +463,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("samcoupe", 5, [&] {
+    ar.section("samcoupe", 6, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
@@ -531,6 +544,9 @@ public:
       }
       if (ar.section_version() >= 3) {
         clock_.sync_state(ar, "sambus_clock");
+      }
+      if (ar.section_version() >= 6 && dallas_clock_) {
+        dallas_.sync_state(ar);
       }
       if (ar.section_version() >= 5) {
         dac7c_[0].sync_state(ar);
@@ -615,6 +631,9 @@ public:
     }
     case 0xFF: return attribute(t);
     case 0xEF:
+      if (dallas_clock_ && port >= 0xFE00) {
+        return dallas_.read();  // the Dallas clock: the register last selected
+      }
       // the SAMBUS clock: the register in the port's top four bits
       return sambus_clock_ ? clock_.read(port >> 12) : 0xFF;  // (the top bits read 0, as in SimCoupe)
     case 0x1F:
@@ -638,6 +657,15 @@ public:
     case 0x80: lepr_ = v; page(); return;
     case 0x81: hepr_ = v; page(); return;
     case 0xEF:
+      if (dallas_clock_ && port >= 0xFE00) {
+        // the Dallas clock: &FEEF selects a register, &FFEF writes it
+        if ((port & 0x100) == 0) {
+          dallas_.set_address(v);
+        } else {
+          dallas_.write(v);
+        }
+        return;
+      }
       if (sambus_clock_) {
         clock_.write(port >> 12, v);
       }
@@ -1662,6 +1690,8 @@ private:
   std::int16_t sid_last_ = 0;
   int sid_volume_ = 75;
   devices::Msm6242 clock_{kCpuHz};
+  bool dallas_clock_ = false;
+  devices::Ds17887 dallas_;
   // the printer ports, and a DAC in either (a cosmetic setting: sound only)
   enum class Parallel { None, MonoDac, StereoDac };
   std::array<Parallel, 2> parallel_{Parallel::None, Parallel::None};

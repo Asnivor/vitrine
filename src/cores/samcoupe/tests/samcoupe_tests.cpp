@@ -394,6 +394,44 @@ TEST_CASE("SAM Coupe: the SAMBUS clock counts the machine's seconds", "[samcoupe
   CHECK(red[2] < 60);
 }
 
+// The Dallas clock: a booted program selects register 0 (the seconds, BCD) at &FEEF, reads it back and shows the
+// tens digit as the border's colour: 1 (blue) at 18 seconds from power on, 2 (red) after 20.
+TEST_CASE("SAM Coupe: the Dallas clock counts the machine's seconds", "[samcoupe]") {
+  std::vector<std::uint8_t> sbt(0x100, 0);
+  const std::uint8_t code[] = {
+      0xF3,                    // DI
+      0x01, 0xEF, 0xFE,        // loop: LD BC,&FEEF
+      0xAF,                    // XOR A
+      0xED, 0x79,              // OUT (C),A: register 0
+      0xED, 0x78,              // IN A,(C)
+      0x0F, 0x0F, 0x0F, 0x0F,  // RRCA x4: the tens
+      0xE6, 0x07,              // AND 7
+      0xD3, 0xFE,              // OUT (&FE),A: the border
+      0x18, 0xEE,              // JR loop
+  };
+  std::copy(std::begin(code), std::end(code), sbt.begin());
+  const char sig[] = "BOOT";
+  std::copy(sig, sig + 4, sbt.begin() + 0xF7);
+  const auto border = [](host::Session& s) {
+    const auto corner = s.core().video().row(0)[0];
+    return std::array<int, 3>{static_cast<int>((corner >> 16) & 0xFF), static_cast<int>((corner >> 8) & 0xFF),
+                              static_cast<int>(corner & 0xFF)};
+  };
+  auto s = boot("Coupe512", {{"dallas_clock", "true"}});
+  run(*s, 300);
+  s->insert_media(0, sbt, "dallas.sbt");
+  run(*s, 600);  // 18 s from power on
+  const auto blue = border(*s);
+  INFO("at 18 s: " << blue[0] << "," << blue[1] << "," << blue[2]);
+  CHECK(blue[2] > 100);
+  CHECK(blue[0] < 60);
+  run(*s, 200);  // 22 s
+  const auto red = border(*s);
+  INFO("at 22 s: " << red[0] << "," << red[1] << "," << red[2]);
+  CHECK(red[0] > 100);
+  CHECK(red[2] < 60);
+}
+
 // The Quazar SID: a booted program writes the SID's registers through port &D4 (the register in the port's high
 // byte) and holds a sawtooth note on voice 1. With the SID fitted it sounds; without it the port is nothing.
 TEST_CASE("SAM Coupe: the Quazar SID plays a note", "[samcoupe]") {
@@ -437,13 +475,14 @@ TEST_CASE("SAM Coupe: the Quazar SID plays a note", "[samcoupe]") {
   CHECK(without * 10 < with);
 }
 
-// The SAM with its add-ons fitted (the Quazar SID, the SAMBUS clock) saved at N/2 and reloaded runs the same.
-TEST_CASE("SAM Coupe: determinism with the Quazar SID and the SAMBUS clock", "[samcoupe]") {
+// The SAM with its add-ons fitted (the Quazar SID, the SAMBUS and Dallas clocks) saved at N/2 and reloaded runs the same.
+TEST_CASE("SAM Coupe: determinism with the Quazar SID and the SAMBUS and Dallas clocks", "[samcoupe]") {
   const auto* f = cores::find_core("samcoupe");
   REQUIRE(f != nullptr);
   emu::SettingsValues sync(f->sync_schema());
   sync.set("quazar_sid", std::string("Csg8580"));
   sync.set("sambus_clock", true);
+  sync.set("dallas_clock", true);
   static host::FirmwareManager fw({}, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
   host::SessionOptions o;
   o.firmware = fw.provider(f->firmware());

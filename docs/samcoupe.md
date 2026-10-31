@@ -80,8 +80,13 @@ is committed.
     one).
   - **A light pen or gun (SPEN):** when one is added, the ROM's raster sync is skipped, as on the real
     machine.
-  - **Peripherals (S7):** the Dallas clock, the printer to a file, the Blue Alpha sampler (an input),
+  - **Peripherals (S7):** ~~the Dallas clock~~, the printer to a file, the Blue Alpha sampler (an input),
     Atom/Atom Lite IDE (HDF), the VoiceBox, MIDI out.
+  - **The Dallas clock (2026-10-31):** the sync setting "Dallas clock" (off by default) fits a DS17887
+    (`devices/rtc/ds17887`, on the MC146818) at port &EF with &FE or &FF in the high byte, as SimCoupe wires it:
+    &FEEF selects a register, &FFEF writes it, and a read gives the register selected. The SAMBUS clock keeps the
+    other high bytes. It starts at 1990-01-01 00:00:00 and counts the machine's microseconds. Tested with a booted
+    program showing the seconds' tens digit, and in the add-ons' determinism test.
   - **SAMVox and Paula (2026-10-30):** the setting "DAC at &7C" (None, SAMVox, Paula), as SimCoupe wires them:
     SAMVox's four 8-bit channels at &7C-&7F (&7C and &7E right, &7D and &7F left); Paula's two DACs at &7C and &7D,
     a byte's low nibble to the left and its high to the right. Two stereo DACs (`devices/sound/dac`), mixed, at
