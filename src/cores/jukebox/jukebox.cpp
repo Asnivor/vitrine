@@ -1370,8 +1370,8 @@ class JukeboxFactory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"jukebox", "", "Jukebox", "Jukebox", "Vitrine contributors",
-                                "Music for every chip Vitrine has: .ay files, tracker modules and VGM logs, for the AY "
-                                "and the SAM's SAA 1099.",
+                                "Music for every chip Vitrine has: .ay and .sid files, tracker modules and VGM logs "
+                                "(AY, SAA 1099, SN76489, SID).",
                                 "Vitrine"};
     return kInfo;
   }
