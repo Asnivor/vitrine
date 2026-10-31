@@ -619,3 +619,68 @@ TEST_CASE("SAM Coupe: the start-up screen matches its golden", "[samcoupe][golde
   INFO("video " << hex(d.video));
   CHECK(hex(d.video) == "1717a6eae2a06669");
 }
+
+// The Atom Lite (local: its boot ROM, and sam.speccy.cz's AL+ demo collection, an HDF): the SAM boots from the card
+// through the boot ROM to the collection's menu, and "A" loads Slow Motion from it, a full-colour picture.
+TEST_CASE("SAM Coupe: the Atom Lite boots its card and loads a demo from it (local)", "[samcoupe][local]") {
+  const auto local = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
+  const auto hdf = local / "samcoupe/hdd/x/sc-demos_collection_2014-11_atomlite/sc-demos_collection_2014-11_atomlite.hdf";
+  if (!std::filesystem::exists(local / "firmware/samcoupe/atomlite.rom") || !std::filesystem::exists(hdf)) {
+    SKIP("the Atom Lite boot ROM and the demo collection are local only (tests/data/local/samcoupe/hdd)");
+  }
+  const auto* f = cores::find_core("samcoupe");
+  REQUIRE(f != nullptr);
+  static host::FirmwareManager fw(local / "firmware", std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("drive2", std::string("AtomLite"));
+  host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+  std::ifstream in(hdf, std::ios::binary);
+  const std::vector<std::uint8_t> card((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const auto slots = s.core().service<emu::MediaBay>()->slots();
+  REQUIRE(slots.size() == 4);
+  CHECK(slots[3].id == "hdd");
+  s.insert_media(3, card, "demos.hdf");
+  const auto colours = [&] {
+    const auto v = s.core().video();
+    std::set<std::uint32_t> c;
+    for (int y = 0; y < v.height; ++y) {
+      for (int x = 0; x < v.width; ++x) {
+        c.insert(v.row(y)[x]);
+      }
+    }
+    return c.size();
+  };
+  run(s, 900);
+  const auto menu = colours();
+  CHECK(menu >= 3);  // the menu: blue, orange and white
+  CHECK(menu <= 6);
+  const auto& def = s.controller();
+  auto input = s.make_input();
+  for (std::size_t i = 0; i < def.buttons().size(); ++i) {
+    if (def.buttons()[i].name == "Key A") {
+      input.set_pressed(i, true);
+    }
+  }
+  for (int i = 0; i < 4; ++i) {
+    s.run_frame(input);
+  }
+  run(s, 450);
+  CHECK(colours() >= 10);  // Slow Motion's picture
+}
+
+// With the Atom Lite fitted (no card, no boot ROM), a state saved at N/2 and reloaded runs the same.
+TEST_CASE("SAM Coupe: determinism with the Atom Lite", "[samcoupe]") {
+  const auto* f = cores::find_core("samcoupe");
+  REQUIRE(f != nullptr);
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("drive2", std::string("AtomLite"));
+  sync.set("atom_boot_rom", false);
+  static host::FirmwareManager fw({}, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  const auto report = host::verify_determinism(*f, sync, 200, 1, o);
+  INFO(report.check << " at frame " << report.frame << ": " << report.detail);
+  CHECK(report.passed);
+}

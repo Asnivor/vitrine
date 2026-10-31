@@ -19,6 +19,7 @@
 #include "devices/sound/saa1099/saa1099.h"
 #include "devices/sound/sid/sid.h"
 #include "devices/sound/synth/band_limited_synth.h"
+#include "devices/storage/ata/ata_device.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
@@ -135,6 +136,15 @@ const SettingsSchema& sync_schema_instance() {
                "the time, 114 bytes of RAM and 8K more. It starts at 1990-01-01 00:00:00 and runs on the "
                "machine's time, the same on every run.",
                false);
+    s.add_enum("drive2", "Drive 2",
+               "What is in the second drive bay: a floppy drive, or the Atom Lite hard disk interface (Edwin "
+               "Blink's, at &F0-&F7 as SimCoupe wires it) with a CompactFlash card from an HDF image, which B-DOS "
+               "uses. The Atom Lite has its own Dallas clock.",
+               "Floppy", {{"Floppy", "Floppy drive"}, {"AtomLite", "Atom Lite hard disk interface"}});
+    s.add_bool("atom_boot_rom", "Atom Lite boot ROM",
+               "With the Atom Lite: the SAM boots from its card, through the Atom Lite's own ROM in place of the "
+               "SAM's (sam.atomlite, a patched ROM 3.0). Off, B-DOS boots from a floppy in drive 1.",
+               true);
     s.add_bool("mouse", "MGT mouse",
                "The MGT mouse in its port: read through the keyboard's ninth row at &FFFE, as SAM's own pointer "
                "(the ROM's) and programs such as Flash! and the MasterDOS file manager use it.",
@@ -257,6 +267,18 @@ public:
     mouse_fitted_ = params.sync_settings.get_bool("mouse");
     sambus_clock_ = params.sync_settings.get_bool("sambus_clock");
     dallas_clock_ = params.sync_settings.get_bool("dallas_clock");
+    if (params.sync_settings.get_string("drive2") == "AtomLite") {
+      atom_lite_ = true;
+      media_slots_.push_back({"hdd", "Hard disk", {"hdf"}, false});  // (raw images too, put in by hand: .img is a floppy's)
+      if (params.sync_settings.get_bool("atom_boot_rom")) {
+        auto al = params.firmware ? params.firmware("sam.atomlite") : std::nullopt;
+        if (!al || al->size() != 2 * kPage) {
+          throw std::runtime_error(
+              "The Atom Lite boot ROM (sam.atomlite) is missing: see the firmware manager, or turn the boot ROM off.");
+        }
+        rom_ = std::move(*al);
+      }
+    }
     if (params.sync_settings.get_bool("voicebox")) {
       auto al2 = params.firmware ? params.firmware("sam.sp0256al2") : std::nullopt;
       if (!al2 || al2->size() != 2048) {
@@ -417,6 +439,11 @@ public:
         dallas_.tick();
       }
     }
+    if (atom_lite_) {
+      for (int us = 0; us < kFrameCycles / (kCpuHz / 1'000'000); ++us) {
+        atom_dallas_.tick();
+      }
+    }
     audio_ = synth_.end_frame(static_cast<std::uint32_t>(kFrameCycles));
     if (sid_) {
       // the SID's samples into the frame's (its count and the synth's can differ by one: the queue takes it up)
@@ -478,7 +505,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("samcoupe", 7, [&] {
+    ar.section("samcoupe", 8, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
@@ -563,6 +590,22 @@ public:
       if (ar.section_version() >= 6 && dallas_clock_) {
         dallas_.sync_state(ar);
       }
+      if (ar.section_version() >= 8 && atom_lite_) {
+        ar.section("atom_lite", 1, [&] {
+          ar.sync("latch", atom_latch_);
+          // the card in it: which image (a state can't be loaded over another), and what the machine wrote
+          std::uint64_t hash = hdd_ ? hdd_hash_ : 0;
+          ar.sync("image", hash);
+          if (ar.is_reading() && hash != (hdd_ ? hdd_hash_ : 0)) {
+            throw emu::StateError("this state has a different hard disk in the Atom Lite");
+          }
+          if (hdd_) {
+            hdd_->sync_state(ar);
+          }
+          ata_.sync_state(ar);
+          atom_dallas_.sync_state(ar);
+        });
+      }
       if (ar.section_version() >= 7 && voicebox_) {
         ar.section("voicebox", 1, [&] { voicebox_->sync_fields(ar); });
       }
@@ -613,6 +656,9 @@ public:
       // Blue Alpha's signature (&18), bit 0 set while the chip can't take another allophone
       const auto& chip = voicebox_->at(std::clamp(t, 0, kFrameCycles), synth_);
       return static_cast<std::uint8_t>(0x18 | (chip.load_request() ? 0 : 1));
+    }
+    if (atom_lite_ && (lo & 0xF8) == 0xF0) {
+      return atom_lite_read(lo & 7);
     }
     if ((lo & 0xE8) == 0xE0) {  // &E0-&E7 drive 1, &F0-&F7 drive 2
       return fdc_access(port).read(lo & 3);
@@ -674,6 +720,10 @@ public:
     const int t = static_cast<int>(cpu_.TotalExecutedCycles);
     if (voicebox_ && port == kVoiceBoxPort) {
       voicebox_->write(v, std::clamp(t, 0, kFrameCycles), synth_);  // (ahead of SAMVox's and Paula's &7F)
+      return;
+    }
+    if (atom_lite_ && (lo & 0xF8) == 0xF0) {
+      atom_lite_write(lo & 7, v);
       return;
     }
     if ((lo & 0xE8) == 0xE0) {
@@ -902,6 +952,47 @@ private:
     catch_up_drives();
     fdc_[0].reset();
     fdc_[1].reset();
+    ata_.reset();
+    atom_latch_ = 0;
+  }
+
+  // ---- the Atom Lite (drive 2's bay; SimCoupe's AtomLite.cpp read for the wiring) ----
+  // &F5 latches an address: bits 0-2 the ATA register, bit 3 CS0 and bit 4 CS1 (active low); &1D, neither, is its
+  // Dallas clock. &F6 and &F7 then read and write it (the clock: &F6 selects its register, &F7 the data).
+  std::uint8_t atom_lite_read(int reg) {
+    if (reg != 6 && reg != 7) {
+      return 0xFF;
+    }
+    if (atom_latch_ == 0x1D) {
+      return atom_dallas_.read();
+    }
+    switch (~atom_latch_ & 0x18) {
+    case 0x08: return static_cast<std::uint8_t>(ata_.read(devices::AtaDevice::Block::Command, atom_latch_ & 7));
+    case 0x10: return static_cast<std::uint8_t>(ata_.read(devices::AtaDevice::Block::Control, atom_latch_ & 7));
+    default: return 0;  // (no chip selected: the empty bus, as SimCoupe reads it)
+    }
+  }
+  void atom_lite_write(int reg, std::uint8_t v) {
+    if (reg == 5) {
+      atom_latch_ = static_cast<std::uint8_t>(v & 0x1F);
+      return;
+    }
+    if (reg != 6 && reg != 7) {
+      return;
+    }
+    if (atom_latch_ == 0x1D) {
+      if (reg == 6) {
+        atom_dallas_.set_address(v);
+      } else {
+        atom_dallas_.write(v);
+      }
+      return;
+    }
+    switch (~atom_latch_ & 0x18) {
+    case 0x08: ata_.write(devices::AtaDevice::Block::Command, atom_latch_ & 7, v); break;
+    case 0x10: ata_.write(devices::AtaDevice::Block::Control, atom_latch_ & 7, v); break;
+    default: break;
+    }
   }
 
   // ---- paging ----
@@ -1596,6 +1687,19 @@ private:
       }
       return index;
     }
+    if (slot == kHddSlot && atom_lite_) {
+      std::string error;
+      const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+      auto img = devices::AtaImage::open(std::move(image), &error);
+      if (!img) {
+        throw std::runtime_error("Not a hard disk image: " + error);
+      }
+      hdd_hash_ = hash;
+      hdd_ = std::make_unique<devices::AtaImage>(std::move(*img));
+      hdd_name_ = std::move(name);
+      ata_.attach(hdd_.get());
+      return 0;
+    }
     if (slot > 1) {
       throw std::out_of_range("the SAM Coupé has two drives and a tape");
     }
@@ -1630,6 +1734,15 @@ private:
   }
 
   void remove(std::size_t slot, std::size_t index) override {
+    if (slot == kHddSlot) {
+      if (index == 0 && hdd_) {
+        ata_.attach(nullptr);
+        hdd_.reset();
+        hdd_hash_ = 0;
+        hdd_name_.clear();
+      }
+      return;
+    }
     if (slot == kTapeSlot) {
       if (tapes_.current() == index) {
         select(slot, std::nullopt);
@@ -1661,6 +1774,13 @@ private:
       }
       return Written{devices::write_csw(deck_.blocks()), "csw"};
     }
+    if (slot == kHddSlot) {
+      if (!hdd_ || index != 0 || hdd_->written_sectors() == 0) {
+        return std::nullopt;
+      }
+      const auto dot = hdd_name_.rfind('.');
+      return Written{hdd_->contents(), dot == std::string::npos ? std::string("hdf") : hdd_name_.substr(dot + 1)};
+    }
     const auto* q = slot <= 1 ? &disks_[slot] : nullptr;
     if (q == nullptr || index >= q->entries().size()) {
       return std::nullopt;
@@ -1685,9 +1805,15 @@ private:
     return true;
   }
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    if (slot == kHddSlot) {
+      return hdd_ ? std::vector<std::string>{hdd_name_} : std::vector<std::string>{};
+    }
     return slot <= 1 ? disks_[slot].names() : slot == kTapeSlot ? tapes_.names() : std::vector<std::string>{};
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    if (slot == kHddSlot) {
+      return hdd_ ? std::optional<std::size_t>(0) : std::nullopt;
+    }
     return slot <= 1 ? disks_[slot].current() : slot == kTapeSlot ? tapes_.current() : std::nullopt;
   }
   bool seek(std::size_t slot, std::size_t position) override {
@@ -1726,6 +1852,15 @@ private:
   std::unique_ptr<devices::Sp0256Clocked> voicebox_;
   bool dallas_clock_ = false;
   devices::Ds17887 dallas_;
+  // the Atom Lite in drive 2's bay: its latch, its ATA device (one card), and its own Dallas clock
+  bool atom_lite_ = false;
+  std::uint8_t atom_latch_ = 0;
+  devices::AtaDevice ata_;
+  std::unique_ptr<devices::AtaImage> hdd_;
+  std::uint64_t hdd_hash_ = 0;
+  std::string hdd_name_;
+  devices::Ds17887 atom_dallas_;
+  static constexpr std::size_t kHddSlot = 3;
   // the printer ports, and a DAC in either (a cosmetic setting: sound only)
   enum class Parallel { None, MonoDac, StereoDac };
   std::array<Parallel, 2> parallel_{Parallel::None, Parallel::None};
@@ -1847,6 +1982,8 @@ public:
           {"d390f0be420dfb12b1e54a4f528b5055d7d97e2a", 32768, "ROM v3.0", KnownDump::Status::Ideal}}},
         {"sam.sp0256al2", "SP0256-AL2 speech ROM (for the VoiceBox)", false,
          {{"e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc", 2048, "SP0256-AL2", KnownDump::Status::Ideal}}},
+        {"sam.atomlite", "Atom Lite boot ROM (32K, for the Atom Lite hard disk)", false,
+         {{"b2303b7200f5a17b54b841af9f0604db7bbdd1ab", 32768, "Atom Lite boot ROM v2.2", KnownDump::Status::Ideal}}},
     };
     return kFirmware;
   }

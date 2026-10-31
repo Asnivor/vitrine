@@ -81,8 +81,17 @@ is committed.
   - **A light pen or gun (SPEN):** when one is added, the ROM's raster sync is skipped, as on the real
     machine.
   - **Peripherals (S7):** ~~the Dallas clock~~, the printer to a file, the Blue Alpha sampler (an input),
-    Atom/Atom Lite IDE (HDF), ~~the VoiceBox~~, MIDI out. The Atom Lite waits for an HDF to test with (none in
-    TOSEC) and for the byte-order question SimCoupe raises (it refuses byte-swapped B-DOS images).
+    the Atom IDE (HDF), ~~the Atom Lite~~, ~~the VoiceBox~~, MIDI out.
+  - **The Atom Lite (2026-10-31):** the sync setting "Drive 2" puts Edwin Blink's Atom Lite in the second bay in
+    place of the floppy drive, at &F0-&F7 as SimCoupe wires it: &F5 latches an address (bits 0-2 the ATA register,
+    bit 3 CS0 and bit 4 CS1, active low; &1D its own Dallas clock, a second DS17887), and &F6/&F7 read and write it.
+    The card is an `devices/storage/ata` device (8-bit transfers, LBA and CHS) on an HDF or raw image in the new
+    "Hard disk" slot; the machine's writes go to an overlay that states carry, and the card with them can be saved
+    back. "Atom Lite boot ROM" (on by default) boots from the card through the Atom Lite's ROM (sam.atomlite, v2.2:
+    sam.speccy.cz's file is SimCoupe's atomlite.rom); off, B-DOS boots from a floppy. Byte-swapped images for the
+    original Atom are not detected (the Atom itself is not built). Tested (local): the AL+ demo collection boots to
+    its menu and loads Slow Motion from the card; the Atom Lite utility disk's diagnostic tool reads the card's
+    registers. The floppy "Drive 2" slot is still listed with the Atom Lite fitted, but nothing reads it.
   - **The VoiceBox (2026-10-31):** the sync setting "VoiceBox" fits Blue Alpha's speech synthesiser at port &FF7F,
     as SimCoupe wires it (ahead of SAMVox's and Paula's &7F): an SP0256-AL2 on 3.12 MHz
     (`devices/sound/sp0256`, the CPC's chip and clocking), allophones written there, and a read giving Blue Alpha's
@@ -593,7 +602,7 @@ ports". It gives no ports or registers. For S7:
 
 | Hardware | What it is | Status here |
 |---|---|---|
-| Atom Lite+ (CF), and the diskless SAM with four CF slots | IDE/CF storage in the drive bays; a SAMDOS-compatible DOS (sam.speccy.cz/atomlite.html) | Planned (SimCoupe has the Atom and Atom Lite) |
+| Atom Lite+ (CF), and the diskless SAM with four CF slots | IDE/CF storage in the drive bays; a SAMDOS-compatible DOS (sam.speccy.cz/atomlite.html) | Atom Lite built (2026-10-31, one card, in drive 2's bay); the four-slot board and the Atom not yet |
 | Trinity (Quazar) | External SD storage and Ethernet (samcoupe.com/hardtrin.htm) | Candidate; needs its documentation |
 | DivSD | Listed without detail | Find out what it is |
 | DACs | EDdac/SAMdac on the printer port, Blue Alpha, SAMVox, Paula | Planned |
