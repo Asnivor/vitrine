@@ -115,6 +115,7 @@ void Machine::power_on() {
   }
   system_via.reset();
   user_via.reset();
+  printer_busy_ = config_.printer ? 2 : 0;  // a first ACK, so the MOS sees a printer there (b2)
   adc.reset();
   acia.power_on();
   serial_control_ = 0;
@@ -480,6 +481,7 @@ void Machine::write_io(std::uint16_t a, std::uint8_t v) {
 void Machine::execute_frame(bool render) {
   frame_cycle_ = 0;
   chip_log.clear();  // this frame's writes only (the log's capacity is kept: no allocation while it fits)
+  printed.clear();
   // a field: to the 6845's next VSYNC, once enough of the field has run that it isn't this one's
   for (;;) {
     const bool vsync_before = last_out_.vsync;
@@ -626,6 +628,25 @@ void Machine::after_via_trailing() {
   }
   if (config_.amx_mouse) {
     amx_mouse_tick();
+  }
+  if (config_.printer) {
+    printer_tick();
+  }
+}
+
+// A parallel printer on the printer port, as b2 has it: CA2 (the VIA's strobe, pulse output) low takes the byte on
+// port A; ten microseconds later the printer's ACK pulls CA1 low for one, which interrupts the MOS for the next.
+void Machine::printer_tick() {
+  if (printer_busy_ == 1) {
+    user_via.a.c1 = 0;
+  }
+  if (printer_busy_ > 0) {
+    --printer_busy_;
+  } else if (user_via.a.c2 == 0) {
+    if (printed.size() < kPrintedRoom) {
+      printed.push_back(user_via.a.p);
+    }
+    printer_busy_ = 10;
   }
 }
 
@@ -1058,6 +1079,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
       ar.sync("out", rec_out_);
       ar.sync("active", rec_active_);
     });
+    if (config_.printer) {
+      ar.section("printer", 1, [&] { ar.sync("busy", printer_busy_); });
+    }
     if (config_.amx_mouse) {
       ar.section("amx_mouse", 1, [&] {
         ar.sync("dx", mouse_dx_);

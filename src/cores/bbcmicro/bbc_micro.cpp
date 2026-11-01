@@ -75,6 +75,11 @@ const SettingsSchema& sync_schema_instance() {
                "An AMX mouse on the user port, for AMX Art, Stop Press and the like (not on the Master Compact). A "
                "click on the running picture gives it the host's mouse.",
                false);
+    s.add_bool("printer", "Printer",
+               "A parallel printer on the printer port, printing to a file: the MOS prints to it (VDU 2, *FX5,1, its "
+               "default) as it acknowledges each byte (the GUI keeps each print job in userdata/printer; the CLI's "
+               "--printer names the file). Without it the MOS waits for a printer that never answers.",
+               false);
     s.add_bool("boot_on_break", "Boot on BREAK",
                "Boot the disc in drive 0 on BREAK and at power-on, without holding SHIFT (SHIFT+BREAK then "
                "doesn't). On the Model A, B and B+ this is the keyboard link that reverses SHIFT+BREAK; on the "
@@ -137,7 +142,8 @@ class BbcMicro final : public Core,
                        private Tracer,
                        private ExecHooks,
                        private SoundChipLog,
-                       private SaveRam {
+                       private SaveRam,
+                       private emu::Printer {
 public:
   explicit BbcMicro(const CoreCreateParams& params) : controller_def_("BBC Micro Controller") {
     const auto& sync = params.sync_settings;
@@ -255,6 +261,7 @@ public:
     }
     config.auto_tape = sync.get_bool("auto_tape");
     config.amx_mouse = sync.get_bool("amx_mouse") && config.model != Model::MasterCompact;
+    config.printer = sync.get_bool("printer");
     if (sync.get_string("second_processor") == "6502") {
       config.tube_rom = firmware("bbc.tube110", "6502 Second Processor client ROM (Tube 1.10)");
       if (config.cmos.size() > 15) {
@@ -262,6 +269,7 @@ public:
       }
     }
     machine_ = std::make_unique<bbc::Machine>(std::move(config));
+    machine_->printed.reserve(bbc::Machine::kPrintedRoom);
     build_controller();
     if (machine_->has_disc()) {
       for (int d = 0; d < 2; ++d) {
@@ -358,6 +366,7 @@ protected:
     case ServiceId::Tracer: return static_cast<Tracer*>(this);
     case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
     case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
+    case ServiceId::Printer: return machine_->config().printer ? static_cast<emu::Printer*>(this) : nullptr;
     case ServiceId::SaveRam: return machine_->cmos().empty() ? nullptr : static_cast<SaveRam*>(this);
     default: return nullptr;
     }
@@ -383,6 +392,7 @@ protected:
     }
   }
   [[nodiscard]] std::span<const SoundChipLog::Write> chip_writes() const override { return machine_->chip_log; }
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return machine_->printed; }
   [[nodiscard]] std::uint32_t logged_frame_cycles() const override {
     return static_cast<std::uint32_t>(machine_->last_frame_cycles());
   }

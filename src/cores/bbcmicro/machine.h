@@ -54,6 +54,7 @@ struct Config {
   std::vector<std::uint8_t> cmos;                    // the Master's CMOS RAM at power-on (its defaults)
   bool auto_tape = true;                             // the deck follows the cassette motor relay
   bool amx_mouse = false;                            // an AMX mouse on the user port (not the Compact's)
+  bool printer = false;                              // a parallel printer on the printer port (the user VIA's port A)
   DiscInterface disc = DiscInterface::None;
   // a 6502 Second Processor on the Tube, with its client ROM (2K); empty: none
   std::vector<std::uint8_t> tube_rom;
@@ -149,6 +150,9 @@ public:
   // VGM log: while on, the frame's writes to the SN76489 at their 2 MHz cycles. Not state.
   bool chip_logging = false;
   std::vector<emu::SoundChipLog::Write> chip_log;
+  // the printer: the frame's printed bytes (emu::Printer; room reserved, output only, not state)
+  std::vector<std::uint8_t> printed;
+  static constexpr std::size_t kPrintedRoom = 32768;
 
   void sync_state(emu::StateArchive& ar);
 
@@ -190,6 +194,7 @@ private:
   void video_cycle(bool odd, bool render);
   void after_via_trailing();
   void amx_mouse_tick();
+  void printer_tick();
   void update_latch();
   void update_paging();
   void apply_links();
@@ -253,6 +258,7 @@ private:
   // the AMX mouse (b2's model): movement still to send, a step at a time, and the CB1/CB2 lines it toggles
   int mouse_dx_ = 0, mouse_dy_ = 0;
   std::uint8_t mouse_buttons_ = 0, mouse_bits_ = 0xFF, mouse_signal_x_ = 0, mouse_signal_y_ = 0;
+  std::uint16_t printer_busy_ = 0;  // the printer's microseconds to its ACK (b2's busy counter)
 
   // video
   struct CrtcOut {

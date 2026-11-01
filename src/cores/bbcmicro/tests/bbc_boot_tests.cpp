@@ -259,6 +259,33 @@ std::size_t tape_slot(host::Session& s) {
 
 } // namespace
 
+// A parallel printer (the sync setting): CTRL+B (VDU 2) turns the MOS's printer on, and what is typed then reaches
+// the session's printer sink through the user VIA's handshake (CA2's strobe, the printer's ACK on CA1). Without one
+// nothing is printed.
+TEST_CASE("BBC Micro: the printer prints what VDU 2 sends", "[bbcmicro]") {
+  if (!have_roms()) {
+    SKIP("The Acorn ROMs are not in tests/data/local/firmware/bbc");
+  }
+  const auto printed = [](bool fitted) {
+    const auto* f = cores::find_core("bbcmicro");
+    auto sync = sync_for("B");
+    sync.set("printer", fitted);
+    host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+    CHECK(s.has_printer() == fitted);
+    std::string out;
+    s.set_printer_sink([&](std::span<const std::uint8_t> bytes) { out.append(bytes.begin(), bytes.end()); });
+    run(s, 150);
+    type(s, {{"Key CTRL", "Key B"}});
+    type_text(s, "HELLO");
+    run(s, 50);
+    return out;
+  };
+  const auto with = printed(true);
+  INFO(with);
+  CHECK(with.find("HELLO") != std::string::npos);
+  CHECK(printed(false).empty());
+}
+
 TEST_CASE("BBC Micro: what *SAVE sends is recorded, and *LOADs back from the written CSW (decision 20)",
           "[bbcmicro][tape]") {
   if (!have_roms()) {

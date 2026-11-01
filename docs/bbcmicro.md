@@ -275,7 +275,7 @@ confirm with the user and their reference photos.
 - The core menu: the startup links and the ROM slots.
 
 ### B5. Peripherals
-- uPD7002 joysticks, the printer to a file, speech (TMS5220).
+- uPD7002 joysticks, ~~the printer to a file~~, speech (TMS5220).
 - Music 500/5000 and the 6502 second processor.
 
 ### B6. Jukebox
@@ -489,6 +489,12 @@ Procedural, in `shaders/bezel.frag.hlsl` like the others.
   mouse). The controls "Mouse X"/"Mouse Y" (relative) and "Mouse Left/Middle/Right", bound to the host's; the GUI
   captures the host's mouse on a click. Its state is in savestates. Tested on the VIA's lines and by the
   determinism check.
+- **The printer (2026-10-31):** the sync setting "Printer" puts a parallel printer on the printer port, as b2 has
+  it: while the user VIA's CA2 (the MOS's strobe, in pulse mode) is low, the printer takes port A's byte, and ten
+  microseconds later its ACK pulls CA1 low for one, which interrupts the MOS for the next byte (a first ACK at
+  power-on tells the MOS one is there). What it prints goes out through the shared `emu::Printer` service: the
+  GUI writes each session's print job to `userdata/printer/bbcmicro-<date>-<time>.prn`, and
+  `vitrine-cli run --printer FILE` writes it headlessly. Tested: VDU 2 and typed text reach the printer.
 
 ### Still to do
 
