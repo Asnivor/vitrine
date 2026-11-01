@@ -528,6 +528,46 @@ TEST_CASE("SAM Coupe: the VoiceBox speaks (local)", "[samcoupe][local]") {
   CHECK(report.passed);
 }
 
+// A printer on port 1: a booted program prints "HI" and a return, waiting on BUSY (&E9 bit 0) before each byte and
+// strobing it with bit 0 of &E9. The bytes reach the session's printer sink; without the printer the port reads as
+// nothing plugged in (BUSY), so nothing is printed.
+TEST_CASE("SAM Coupe: the printer prints to the session's sink", "[samcoupe]") {
+  const auto* f = cores::find_core("samcoupe");
+  REQUIRE(f != nullptr);
+  static host::FirmwareManager fw({}, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  std::vector<std::uint8_t> sbt(0x100, 0);
+  std::vector<std::uint8_t> code = {0xF3};  // DI
+  for (const std::uint8_t c : {'H', 'I', ''}) {
+    // wait: IN A,(&E9) : RRA : JR C,wait; then the byte to &E8, and the strobe up and down
+    code.insert(code.end(), {0xDB, 0xE9, 0x1F, 0x38, 0xFB, 0x3E, c, 0xD3, 0xE8, 0x3E, 0x01, 0xD3, 0xE9, 0xAF, 0xD3, 0xE9});
+  }
+  code.insert(code.end(), {0x18, 0xFE});  // JR $
+  std::copy(code.begin(), code.end(), sbt.begin());
+  const char sig[] = "BOOT";
+  std::copy(sig, sig + 4, sbt.begin() + 0xF7);
+  const auto printed = [&](bool fitted) {
+    emu::SettingsValues sync(f->sync_schema());
+    sync.set("printer", fitted);
+    host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+    CHECK(s.has_printer() == fitted);
+    std::string out;
+    s.set_printer_sink([&](std::span<const std::uint8_t> bytes) { out.append(bytes.begin(), bytes.end()); });
+    run(s, 300);
+    s.insert_media(0, sbt, "print.sbt");
+    run(s, 400);
+    return out;
+  };
+  CHECK(printed(true) == "HI");
+  CHECK(printed(false).empty());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("printer", true);
+  const auto report = host::verify_determinism(*f, sync, 200, 1, o);
+  INFO(report.check << " at frame " << report.frame << ": " << report.detail);
+  CHECK(report.passed);
+}
+
 // The SAM with its add-ons fitted (the Quazar SID, the SAMBUS and Dallas clocks) saved at N/2 and reloaded runs the same.
 TEST_CASE("SAM Coupe: determinism with the Quazar SID and the SAMBUS and Dallas clocks", "[samcoupe]") {
   const auto* f = cores::find_core("samcoupe");
@@ -639,9 +679,9 @@ TEST_CASE("SAM Coupe: the Atom Lite boots its card and loads a demo from it (loc
   std::ifstream in(hdf, std::ios::binary);
   const std::vector<std::uint8_t> card((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
   const auto slots = s.core().service<emu::MediaBay>()->slots();
-  REQUIRE(slots.size() == 4);
-  CHECK(slots[3].id == "hdd");
-  s.insert_media(3, card, "demos.hdf");
+  REQUIRE(slots.size() == 3);
+  CHECK(slots[1].id == "hdd");  // in drive 2's place
+  s.insert_media(1, card, "demos.hdf");  // (drive 2's slot)
   const auto colours = [&] {
     const auto v = s.core().video();
     std::set<std::uint32_t> c;

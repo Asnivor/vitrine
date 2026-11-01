@@ -33,6 +33,7 @@ enum class ServiceId : std::uint32_t {
   SoundChipLog = 14,
   SaveRam = 15,
   CartridgeInfo = 16,
+  Printer = 17,
 };
 
 // ---- Memory domains ---------------------------------------------------------------------------
@@ -555,6 +556,20 @@ public:
   // A chip's registers now (the AY's 16, the SAA's 32; the SN76489's 8 latches as the bytes that set
   // them), to begin a log mid-tune. An SN76489 write is the byte on its bus (`value`; `reg` unused).
   [[nodiscard]] virtual std::vector<std::uint8_t> chip_registers(Kind chip) const = 0;
+};
+
+// ---- A printer (its output to a file) --------------------------------------------------------------
+
+// The bytes a machine sent to a printer plugged into it, for the host to keep (a file of the print job). Fitting
+// the printer is the core's sync setting, since programs read its status; what it prints is output only, like the
+// sound, and not part of the state. The core keeps the last frame's bytes (room set aside, so run_frame allocates
+// nothing).
+class Printer {
+public:
+  static constexpr ServiceId kId = ServiceId::Printer;
+  virtual ~Printer() = default;
+  // the bytes printed in the last frame, in order
+  [[nodiscard]] virtual std::span<const std::uint8_t> printed() const = 0;
 };
 
 // ---- Battery-backed memory (BizHawk's ISaveRam) ---------------------------------------------------

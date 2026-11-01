@@ -295,6 +295,7 @@ private:
   // The machine's battery-backed memory (emu::SaveRam), kept in userdata/saveram between sessions.
   [[nodiscard]] std::filesystem::path save_ram_path() const;
   void restore_save_ram();
+  void attach_printer();
   void keep_save_ram();
   // Decision 20: media the machine has written, saved to their files when the "write_back" option is on.
   void update_written_media();

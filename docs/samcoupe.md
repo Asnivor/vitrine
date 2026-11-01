@@ -80,8 +80,15 @@ is committed.
     one).
   - **A light pen or gun (SPEN):** when one is added, the ROM's raster sync is skipped, as on the real
     machine.
-  - **Peripherals (S7):** ~~the Dallas clock~~, the printer to a file, the Blue Alpha sampler (an input),
+  - **Peripherals (S7):** ~~the Dallas clock~~, ~~the printer to a file~~, the Blue Alpha sampler (an input),
     the Atom IDE (HDF), ~~the Atom Lite~~, ~~the VoiceBox~~, MIDI out.
+  - **The printer (2026-10-31):** the sync setting "Printer" plugs one into printer port 1 (&E8), as SimCoupe's
+    print buffer does: online and never busy (&E9 reads 0), taking the byte latched at &E8 as the strobe (bit 0 of
+    &E9) rises. It is a sync setting because programs read its status; without it the port reads &FF (BUSY), as
+    with nothing plugged in. What it prints goes out through the shared `emu::Printer` service: the GUI writes
+    each session's print job to `userdata/printer/samcoupe-<date>-<time>.prn` as the machine first prints, and
+    `vitrine-cli run --printer FILE` writes it headlessly. The frame redrawn after a rewind step doesn't print
+    twice. Tested: a booted program printing "HI" and a return, waiting on BUSY.
   - **The Atom Lite (2026-10-31):** the sync setting "Drive 2" puts Edwin Blink's Atom Lite in the second bay in
     place of the floppy drive, at &F0-&F7 as SimCoupe wires it: &F5 latches an address (bits 0-2 the ATA register,
     bit 3 CS0 and bit 4 CS1, active low; &1D its own Dallas clock, a second DS17887), and &F6/&F7 read and write it.
@@ -91,7 +98,7 @@ is committed.
     sam.speccy.cz's file is SimCoupe's atomlite.rom); off, B-DOS boots from a floppy. Byte-swapped images for the
     original Atom are not detected (the Atom itself is not built). Tested (local): the AL+ demo collection boots to
     its menu and loads Slow Motion from the card; the Atom Lite utility disk's diagnostic tool reads the card's
-    registers. The floppy "Drive 2" slot is still listed with the Atom Lite fitted, but nothing reads it.
+    registers. With it fitted, its "Hard disk" slot takes the place of the floppy "Drive 2" slot.
   - **The VoiceBox (2026-10-31):** the sync setting "VoiceBox" fits Blue Alpha's speech synthesiser at port &FF7F,
     as SimCoupe wires it (ahead of SAMVox's and Paula's &7F): an SP0256-AL2 on 3.12 MHz
     (`devices/sound/sp0256`, the CPC's chip and clocking), allophones written there, and a read giving Blue Alpha's

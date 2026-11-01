@@ -124,6 +124,7 @@ options:
   --save-state PATH       run: write the final state as a savestate file
   --save-ram PATH         run: the machine's battery-backed memory (the Master's CMOS): read from PATH
                           if it exists, written back to it at the end
+  --printer PATH          run: what the machine prints (a printer fitted by a sync setting), written to PATH
   --vgm PATH              run: record the sound chips as a VGM log (.vgz: gzipped); the SAM's SAA
   --vgm-mode whole|rip    whole: everything run (default); rip: from the first sound, one time
                           round the music's loop, with the loop point set
@@ -165,6 +166,7 @@ struct Args {
   std::string state_text_path;
   std::string save_state_path;
   std::string save_ram_path;
+  std::string printer_path;
   std::string save_snapshot_path;
   std::string vgm_path;
   std::string vgm_mode = "whole";
@@ -251,6 +253,8 @@ Args parse_args(int argc, char** argv) {
       args.save_state_path = value();
     } else if (opt == "--save-ram") {
       args.save_ram_path = value();
+    } else if (opt == "--printer") {
+      args.printer_path = value();
     } else if (opt == "--vgm") {
       args.vgm_path = value();
     } else if (opt == "--vgm-mode") {
@@ -1033,6 +1037,21 @@ int cmd_run(const Args& args) {
   host::Session session(factory, make_sync(factory, args.sync),
                         make_values(factory.settings_schema(), args.settings), session_options(factory, fw));
   const SaveRamFile save_ram(session, args.save_ram_path);
+  // --printer: what the machine prints, appended to the file as it goes
+  std::shared_ptr<std::ofstream> printer;
+  if (!args.printer_path.empty()) {
+    if (!session.has_printer()) {
+      throw std::runtime_error(session.factory().info().name + " has no printer fitted (see its sync settings)");
+    }
+    printer = std::make_shared<std::ofstream>(args.printer_path, std::ios::binary);
+    if (!*printer) {
+      throw std::runtime_error("can't write " + args.printer_path);
+    }
+    session.set_printer_sink([printer](std::span<const std::uint8_t> bytes) {
+      printer->write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+      printer->flush();
+    });
+  }
   insert_media(session, args.media);
   const auto trace = make_trace(args, session);
   Watchdog watchdog(args.watchdog_seconds);

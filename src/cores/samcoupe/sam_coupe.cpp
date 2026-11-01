@@ -145,6 +145,11 @@ const SettingsSchema& sync_schema_instance() {
                "With the Atom Lite: the SAM boots from its card, through the Atom Lite's own ROM in place of the "
                "SAM's (sam.atomlite, a patched ROM 3.0). Off, B-DOS boots from a floppy in drive 1.",
                true);
+    s.add_bool("printer", "Printer",
+               "A printer on printer port 1 (&E8), printing to a file: online and never busy, so LPRINT and LLIST "
+               "reach it (the GUI keeps each print job in userdata/printer; the CLI's --printer names the file). "
+               "Without it the port reads as nothing plugged in, as on a SAM with no printer.",
+               false);
     s.add_bool("mouse", "MGT mouse",
                "The MGT mouse in its port: read through the keyboard's ninth row at &FFFE, as SAM's own pointer "
                "(the ROM's) and programs such as Flash! and the MasterDOS file manager use it.",
@@ -231,7 +236,8 @@ class SamCoupe final : public Core,
                        private DriveLight,
                        private DiskInfo,
                        private TapeDeckStatus,
-                       private SoundChipLog {
+                       private SoundChipLog,
+                       private emu::Printer {
   friend struct Link;  // (the fetch hook)
 
 public:
@@ -265,11 +271,15 @@ public:
       }
     }
     mouse_fitted_ = params.sync_settings.get_bool("mouse");
+    printer_fitted_ = params.sync_settings.get_bool("printer");
+    printed_.reserve(kPrintedRoom);
     sambus_clock_ = params.sync_settings.get_bool("sambus_clock");
     dallas_clock_ = params.sync_settings.get_bool("dallas_clock");
     if (params.sync_settings.get_string("drive2") == "AtomLite") {
       atom_lite_ = true;
-      media_slots_.push_back({"hdd", "Hard disk", {"hdf"}, false});  // (raw images too, put in by hand: .img is a floppy's)
+      // the card takes drive 2's place: its slot replaces the floppy's (raw images too, put in by hand: .img is a
+      // floppy's)
+      media_slots_[1] = {"hdd", "Hard disk", {"hdf"}, false};
       if (params.sync_settings.get_bool("atom_boot_rom")) {
         auto al = params.firmware ? params.firmware("sam.atomlite") : std::nullopt;
         if (!al || al->size() != 2 * kPage) {
@@ -334,6 +344,7 @@ public:
   [[nodiscard]] const ControllerDefinition& controller() const override { return controller_def_; }
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
+    printed_.clear();
     const bool power = input.pressed(btn_power_), reset = input.pressed(btn_reset_);
     if (power && !power_held_) {
       power_on();
@@ -699,6 +710,12 @@ public:
       return static_cast<std::uint8_t>((border_ & kBorderSoff) | (ear(t) ? 0x40 : 0) | keys);
     }
     case 0xFF: return attribute(t);
+    case 0xE8:  // printer port 1: the byte latched, and the status (bit 0 BUSY), when a printer is plugged in
+    case 0xE9:
+      if (printer_fitted_) {
+        return (lo & 1) == 0 ? printer_data_[0] : 0x00;
+      }
+      return 0xFF;
     case 0xEF:
       if (dallas_clock_ && port >= 0xFE00) {
         return dallas_.read();  // the Dallas clock: the register last selected
@@ -796,6 +813,10 @@ public:
             dac_[p].set_right(synth_, time, printer_data_[p]);
           }
         }
+        // a printer takes the byte as the strobe (bit 0) rises (SimCoupe's PrintBuffer)
+        if (p == 0 && printer_fitted_ && ((printer_control_[0] ^ v) & v & 1) != 0 && printed_.size() < kPrintedRoom) {
+          printed_.push_back(printer_data_[0]);
+        }
         printer_control_[p] = v;
       }
       return;
@@ -869,6 +890,7 @@ protected:
     case ServiceId::DiskInfo: return static_cast<DiskInfo*>(this);
     case ServiceId::TapeDeck: return static_cast<TapeDeckStatus*>(this);
     case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
+    case ServiceId::Printer: return printer_fitted_ ? static_cast<emu::Printer*>(this) : nullptr;
     default: return nullptr;
     }
   }
@@ -1687,7 +1709,7 @@ private:
       }
       return index;
     }
-    if (slot == kHddSlot && atom_lite_) {
+    if (hdd_slot(slot)) {
       std::string error;
       const auto hash = fnv1a64(std::as_bytes(std::span(image)));
       auto img = devices::AtaImage::open(std::move(image), &error);
@@ -1700,7 +1722,7 @@ private:
       ata_.attach(hdd_.get());
       return 0;
     }
-    if (slot > 1) {
+    if (!floppy_slot(slot)) {
       throw std::out_of_range("the SAM Coupé has two drives and a tape");
     }
     devices::FluxDisk flux;
@@ -1723,7 +1745,7 @@ private:
       load_tape();
       return;
     }
-    if (slot > 1) {
+    if (!floppy_slot(slot)) {
       return;
     }
     disks_[slot].set_current(index);
@@ -1734,7 +1756,7 @@ private:
   }
 
   void remove(std::size_t slot, std::size_t index) override {
-    if (slot == kHddSlot) {
+    if (hdd_slot(slot)) {
       if (index == 0 && hdd_) {
         ata_.attach(nullptr);
         hdd_.reset();
@@ -1751,7 +1773,7 @@ private:
       in_deck_ = tapes_.current();
       return;
     }
-    if (slot > 1) {
+    if (!floppy_slot(slot)) {
       return;
     }
     if (disks_[slot].current() == index) {
@@ -1762,7 +1784,7 @@ private:
   }
 
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
-    const auto* e = slot <= 1 ? disks_[slot].current_entry() : nullptr;
+    const auto* e = floppy_slot(slot) ? disks_[slot].current_entry() : nullptr;
     return e != nullptr ? std::optional<bool>(e->value->write_protected) : std::nullopt;
   }
   // A disk the machine wrote to, back as a file (decision 20): its own format, or an MGT.
@@ -1774,14 +1796,14 @@ private:
       }
       return Written{devices::write_csw(deck_.blocks()), "csw"};
     }
-    if (slot == kHddSlot) {
+    if (hdd_slot(slot)) {
       if (!hdd_ || index != 0 || hdd_->written_sectors() == 0) {
         return std::nullopt;
       }
       const auto dot = hdd_name_.rfind('.');
       return Written{hdd_->contents(), dot == std::string::npos ? std::string("hdf") : hdd_name_.substr(dot + 1)};
     }
-    const auto* q = slot <= 1 ? &disks_[slot] : nullptr;
+    const auto* q = floppy_slot(slot) ? &disks_[slot] : nullptr;
     if (q == nullptr || index >= q->entries().size()) {
       return std::nullopt;
     }
@@ -1797,7 +1819,7 @@ private:
   }
 
   bool set_write_protected(std::size_t slot, bool on) override {
-    const auto* e = slot <= 1 ? disks_[slot].current_entry() : nullptr;
+    const auto* e = floppy_slot(slot) ? disks_[slot].current_entry() : nullptr;
     if (e == nullptr) {
       return false;
     }
@@ -1805,16 +1827,16 @@ private:
     return true;
   }
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
-    if (slot == kHddSlot) {
+    if (hdd_slot(slot)) {
       return hdd_ ? std::vector<std::string>{hdd_name_} : std::vector<std::string>{};
     }
-    return slot <= 1 ? disks_[slot].names() : slot == kTapeSlot ? tapes_.names() : std::vector<std::string>{};
+    return floppy_slot(slot) ? disks_[slot].names() : slot == kTapeSlot ? tapes_.names() : std::vector<std::string>{};
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
-    if (slot == kHddSlot) {
+    if (hdd_slot(slot)) {
       return hdd_ ? std::optional<std::size_t>(0) : std::nullopt;
     }
-    return slot <= 1 ? disks_[slot].current() : slot == kTapeSlot ? tapes_.current() : std::nullopt;
+    return floppy_slot(slot) ? disks_[slot].current() : slot == kTapeSlot ? tapes_.current() : std::nullopt;
   }
   bool seek(std::size_t slot, std::size_t position) override {
     if (slot != kTapeSlot || position >= deck_.blocks().size()) {
@@ -1860,7 +1882,9 @@ private:
   std::uint64_t hdd_hash_ = 0;
   std::string hdd_name_;
   devices::Ds17887 atom_dallas_;
-  static constexpr std::size_t kHddSlot = 3;
+  // Drive 2's slot holds the Atom Lite's card when it is fitted
+  [[nodiscard]] bool hdd_slot(std::size_t slot) const { return atom_lite_ && slot == 1; }
+  [[nodiscard]] bool floppy_slot(std::size_t slot) const { return slot == 0 || (slot == 1 && !atom_lite_); }
   // the printer ports, and a DAC in either (a cosmetic setting: sound only)
   enum class Parallel { None, MonoDac, StereoDac };
   std::array<Parallel, 2> parallel_{Parallel::None, Parallel::None};
@@ -1933,6 +1957,11 @@ private:
   std::array<std::array<std::size_t, 5>, 2> stick_index_{};
   std::uint8_t kempston_ = 0;
   bool mouse_fitted_ = false;
+  // a printer on port 1: what it printed this frame (emu::Printer; output only, not in the state)
+  bool printer_fitted_ = false;
+  std::vector<std::uint8_t> printed_;
+  static constexpr std::size_t kPrintedRoom = 32768;  // (a strobe takes two OUTs: far more than a frame can send)
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return printed_; }
   std::size_t axis_mouse_x_ = 0, axis_mouse_y_ = 0;
   std::array<std::size_t, 3> mouse_button_index_{};
   int mouse_dx_ = 0, mouse_dy_ = 0, mouse_read_x_ = 0, mouse_read_y_ = 0;

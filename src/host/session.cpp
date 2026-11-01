@@ -91,6 +91,11 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
   if (movie_ && movie_->after_frame(core_->counters().frame)) {
     movie_ended_ = true;
   }
+  if (printer_sink_ && !std::exchange(rewound_, false)) {
+    if (const auto* p = core_->service<emu::Printer>(); p != nullptr && !p->printed().empty()) {
+      printer_sink_(p->printed());
+    }
+  }
   return result;
 }
 
@@ -455,8 +460,11 @@ bool Session::rewind_step() {
     return false;
   }
   load_state_keep_rewind(state);
+  rewound_ = true;
   return true;
 }
+
+bool Session::has_printer() const { return core_->service<emu::Printer>() != nullptr; }
 
 void Session::load_state_keep_rewind(std::span<const std::byte> state) {
   // A failed load can leave a core half-written (and the header check runs after last_lagged_ is

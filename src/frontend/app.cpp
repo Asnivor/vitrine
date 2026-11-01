@@ -1433,6 +1433,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
     session_ = std::make_unique<host::Session>(*factory, sync, settings, std::move(session_options));
     drive_sounds_->reset();
     restore_save_ram();
+    attach_printer();
   } catch (const std::exception& e) {
     // Most likely missing firmware: say exactly what, and stay where we are.
     std::string message = factory->info().system + " could not start: " + e.what();
@@ -4200,6 +4201,40 @@ void App::keep_written_media() {
       written_media_saved_[key] = hash;  // (not tried again until it changes)
     }
   }
+}
+
+// A printer fitted (a sync setting): each session's print job goes to its own file in userdata/printer, opened as
+// the machine first prints.
+void App::attach_printer() {
+  if (!session_->has_printer()) {
+    return;
+  }
+  session_->set_printer_sink([this, job = std::shared_ptr<std::ofstream>()](std::span<const std::uint8_t> bytes) mutable {
+    if (!job) {
+      const std::time_t t = std::time(nullptr);
+      std::tm local{};
+#ifdef _WIN32
+      localtime_s(&local, &t);
+#else
+      localtime_r(&t, &local);
+#endif
+      char stamp[32];
+      std::strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", &local);
+      const auto dir = data_dir("paths/printer", "printer");
+      std::error_code ec;
+      std::filesystem::create_directories(dir, ec);
+      const auto path = dir / (session_->factory().info().id + "-" + stamp + ".prn");
+      job = std::make_shared<std::ofstream>(path, std::ios::binary);
+      if (!*job) {
+        SDL_Log("Vitrine: can't write %s", path.string().c_str());
+        job.reset();  // (tried again at the next print)
+        return;
+      }
+      notify("Printing to " + path.filename().string());
+    }
+    job->write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    job->flush();
+  });
 }
 
 // As the machine starts: what it held when it was last switched off, if anything.
