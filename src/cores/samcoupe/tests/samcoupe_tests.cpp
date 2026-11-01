@@ -539,7 +539,7 @@ TEST_CASE("SAM Coupe: the printer prints to the session's sink", "[samcoupe]") {
   o.firmware = fw.provider(f->firmware());
   std::vector<std::uint8_t> sbt(0x100, 0);
   std::vector<std::uint8_t> code = {0xF3};  // DI
-  for (const std::uint8_t c : {'H', 'I', ''}) {
+  for (const std::uint8_t c : {'H', 'I', '\r'}) {
     // wait: IN A,(&E9) : RRA : JR C,wait; then the byte to &E8, and the strobe up and down
     code.insert(code.end(), {0xDB, 0xE9, 0x1F, 0x38, 0xFB, 0x3E, c, 0xD3, 0xE8, 0x3E, 0x01, 0xD3, 0xE9, 0xAF, 0xD3, 0xE9});
   }
@@ -559,7 +559,7 @@ TEST_CASE("SAM Coupe: the printer prints to the session's sink", "[samcoupe]") {
     run(s, 400);
     return out;
   };
-  CHECK(printed(true) == "HI");
+  CHECK(printed(true) == "HI\r");
   CHECK(printed(false).empty());
   emu::SettingsValues sync(f->sync_schema());
   sync.set("printer", true);
