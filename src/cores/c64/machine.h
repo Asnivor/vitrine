@@ -7,6 +7,7 @@
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/cpu/m6502/m6510_port.h"
 #include "devices/io/cia6526/cia6526.h"
+#include "devices/printer/cbm_serial_printer/cbm_serial_printer.h"
 #include "devices/sound/sid/sid.h"
 #include "devices/storage/drives/cbm1541/cbm1541.h"
 #include "cores/c64/georam.h"
@@ -59,6 +60,8 @@ struct Config {
   std::vector<std::uint8_t> drive1581_rom;
   // VICE's test bench register: a write to $D7FF is a test's result (0 passed, $FF failed) and goes no further
   bool debug_register = false;
+  // a printer on the serial bus as device 4 (an MPS-801 or 1525): what is sent to it goes to printed()
+  bool printer = false;
   // a RAM Expansion Unit on the expansion port, its size in K (128: a 1700, 256: a 1764, 512: a 1750, and up to
   // 16384), or 0 for none
   int reu_kb = 0;
@@ -157,6 +160,11 @@ public:
   // PA3-5 (ATN, CLK, DATA out, through inverters: a 1 pulls the line low) and PA6-7 (CLK, DATA in: the line).
   [[nodiscard]] devices::Cbm1541* drive() { return drive_.get(); }
   [[nodiscard]] const devices::Cbm1541* drive() const { return drive_.get(); }
+  // The printer (device 4), if fitted: the bytes it took this frame (output only, cleared as a frame starts).
+  [[nodiscard]] bool has_printer() const { return printer_ != nullptr; }
+  [[nodiscard]] std::span<const std::uint8_t> printed() const {
+    return printer_ ? std::span<const std::uint8_t>(printer_->printed()) : std::span<const std::uint8_t>();
+  }
   // ---- the expansion port's DMA (the REU): the bus as the CPU sees it, without the CPU's own port at $00/$01 ----
   // `ba_low`: the VIC-II has BA low, when the PLA's I/O read term (which includes BA) is off and $D000-$DFFF reads
   // the RAM beneath (an REU read in BA's first cycle: VICE's reutiming2 references, from a real C64)
@@ -241,6 +249,7 @@ private:
     return -1;
   }
   std::unique_ptr<devices::Cbm1541> drive_;
+  std::unique_ptr<devices::CbmSerialPrinter> printer_;
   std::uint64_t drive_acc_ = 0;  // 1 MHz against the machine's clock
   // CIA2's port A as the serial bus sees it: a write reaches the pins (and the drive) a cycle after it
   std::uint8_t iec_port_ = 0x3F;

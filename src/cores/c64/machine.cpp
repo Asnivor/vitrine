@@ -75,6 +75,9 @@ Machine::Machine(Config config)
   } else if (!config_.drive_rom.empty()) {
     drive_ = std::make_unique<devices::Cbm1541>(devices::Cbm1541::Config{config_.drive_rom, 8});
   }
+  if (config_.printer) {
+    printer_ = std::make_unique<devices::CbmSerialPrinter>(4);
+  }
   if (config_.reu_kb > 0) {
     reu_ = std::make_unique<Reu>(config_.reu_kb);
   }
@@ -134,6 +137,9 @@ void Machine::power_on() {
   }
   if (drive_) {
     drive_->power_on();
+  }
+  if (printer_) {
+    printer_->power_on();
   }
   drive_acc_ = 0;
   iec_port_ = 0x3F;
@@ -649,8 +655,10 @@ void Machine::tape_edge() {
 void Machine::serial_bus() {
   const std::uint8_t pa = iec_port_;
   iec_port_ = cia2_.port_a_driven();
-  const bool atn = (pa & 0x08) != 0, clk = (pa & 0x10) != 0, data = (pa & 0x20) != 0;
-  bool clk_line = clk, data_line = data;
+  const bool atn = (pa & 0x08) != 0, clk = (pa & 0x10) != 0, c64_data = (pa & 0x20) != 0;
+  // the printer's pull as it stood (it answers the drive's lines after the drive has run)
+  const bool data = c64_data || (printer_ && printer_->pulls_data());
+  bool drive_clk = false, drive_data = false;
   if (drive_) {
     drive_->set_bus({atn, clk, data});
     drive_acc_ += 1'000'000;
@@ -659,8 +667,8 @@ void Machine::serial_bus() {
       drive_acc_ -= hz;
       drive_->tick();
     }
-    clk_line = clk || drive_->pulls_clk();
-    data_line = data || drive_->pulls_data();
+    drive_clk = drive_->pulls_clk();
+    drive_data = drive_->pulls_data();
   } else if (drive1571_) {
     drive1571_->set_bus({atn, clk, data});
     drive_acc_ += devices::Cbm1571::kClockHz;
@@ -669,8 +677,8 @@ void Machine::serial_bus() {
       drive_acc_ -= hz;
       drive1571_->tick();
     }
-    clk_line = clk || drive1571_->pulls_clk();
-    data_line = data || drive1571_->pulls_data();
+    drive_clk = drive1571_->pulls_clk();
+    drive_data = drive1571_->pulls_data();
   } else if (drive1581_) {
     drive1581_->set_bus({atn, clk, data});
     drive_acc_ += devices::Cbm1581::kClockHz;
@@ -679,8 +687,15 @@ void Machine::serial_bus() {
       drive_acc_ -= hz;
       drive1581_->tick();
     }
-    clk_line = clk || drive1581_->pulls_clk();
-    data_line = data || drive1581_->pulls_data();
+    drive_clk = drive1581_->pulls_clk();
+    drive_data = drive1581_->pulls_data();
+  }
+  const bool clk_line = clk || drive_clk;
+  bool data_line = data || drive_data;
+  if (printer_) {
+    // the printer (device 4) sees the others' pulls, then adds its own
+    printer_->tick(atn, clk_line, c64_data || drive_data);
+    data_line = c64_data || drive_data || printer_->pulls_data();
   }
   std::uint8_t in = 0xFF;
   if (clk_line) {
@@ -740,6 +755,9 @@ void Machine::clock_sid(std::uint64_t to) {
 void Machine::execute_frame() {
   input_read = false;
   sid_samples_ = 0;
+  if (printer_) {
+    printer_->clear_printed();
+  }
   update_cia1_inputs();  // the frame's joysticks and keys on the lines (the light pen's too)
   const std::uint64_t start = cycles_;
   const std::uint32_t hz = cpu_hz();
@@ -879,6 +897,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
     }
     if (drive_) {
       drive_->sync_state(ar);
+    }
+    if (printer_) {
+      printer_->sync_state(ar);
     }
     sid_->sync_state(ar);
     for (std::size_t i = 0; i < 2; ++i) {

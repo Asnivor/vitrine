@@ -18,7 +18,9 @@
 #include <cstring>
 #include <filesystem>
 #include <memory>
+#include <span>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -30,7 +32,8 @@ std::filesystem::path local_firmware() {
 
 bool have_drive_rom() { return std::filesystem::exists(local_firmware() / "1541-II.251968-03.bin"); }
 
-std::unique_ptr<host::Session> boot(const std::string& model, const std::string& roms) {
+std::unique_ptr<host::Session> boot(const std::string& model, const std::string& roms, const char* drive = "1541",
+                                   bool printer = false) {
   const auto* f = cores::find_core("c64");
   REQUIRE(f != nullptr);
   static host::FirmwareManager fw(local_firmware(), std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
@@ -39,7 +42,8 @@ std::unique_ptr<host::Session> boot(const std::string& model, const std::string&
   emu::SettingsValues sync(f->sync_schema());
   sync.set("model", model);
   sync.set("rom_set", roms);
-  sync.set("drive", "1541");
+  sync.set("drive", drive);
+  sync.set("printer", printer);
   sync.set("autostart", false);  // (the tests type their own LOADs)
   emu::SettingsValues settings(f->settings_schema());
   settings.set("signal", "Clean");
@@ -214,6 +218,40 @@ TEST_CASE("1541: a program LOADs from disk and the directory lists (Commodore's 
     run(*s, 20);
     INFO(screen(*s));
     CHECK(screen(*s).find("DISK OK") != std::string::npos);
+  }
+}
+
+// A printer as device 4 on the serial bus (the sync setting): PRINT#4 reaches the session's printer sink through the
+// KERNAL's serial routines, with a 1541 on the bus as well and without one; without a printer, OPEN 4,4 then
+// PRINT#4 prints nothing. Commodore's KERNAL only (local): the Open ROMs' OPEN gives NOT IMPLEMENTED.
+TEST_CASE("C64: a printer on the serial bus prints PRINT#4", "[c64][disk][printer]") {
+  struct Case {
+    const char* roms;
+    const char* drive;
+  };
+  if (!have_drive_rom()) {
+    SKIP("the 1541's and the C64's ROMs are local only");
+  }
+  const std::vector<Case> cases = {{"Commodore", "None"}, {"Commodore", "1541"}};
+  for (const auto& c : cases) {
+    INFO(c.roms << " " << c.drive);
+    for (const bool fitted : {true, false}) {
+      INFO("printer " << fitted);
+      auto s = boot("C64Pal", c.roms, c.drive, fitted);
+      CHECK(s->has_printer() == fitted);
+      std::string out;
+      s->set_printer_sink([&](std::span<const std::uint8_t> bytes) { out.append(bytes.begin(), bytes.end()); });
+      run(*s, 200);
+      type(*s, "OPEN4,4:PRINT#4,\"HI\":CLOSE4");
+      run(*s, 60);
+      INFO(screen(*s));
+      if (fitted) {
+        CHECK(out == "HI\r");
+        CHECK(screen(*s).find("NOT PRESENT") == std::string::npos);
+      } else {
+        CHECK(out.empty());
+      }
+    }
   }
 }
 

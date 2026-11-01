@@ -132,6 +132,10 @@ const SettingsSchema& sync_schema_instance() {
                "pressed for a tape, then RUN once it has loaded. The machine still loads it (every loader and copy "
                "protection works); only the typing is done for you.",
                true);
+    s.add_bool("printer", "Printer",
+               "A printer on the serial bus as device 4 (an MPS-801 or 1525): what is sent to it (OPEN 4,4: "
+               "PRINT#4) is written to a file, as the bytes sent. A sync setting: the printer answers on the bus.",
+               false);
     s.add_bool("debug_register", "Test bench register",
                "VICE's test bench register: a program's write to $D7FF is its result (shown in the Debug memory "
                "domain) instead of reaching the SID. For running test programs; off on a real C64.",
@@ -294,7 +298,8 @@ class C64Core final : public Core,
                       private Debuggable,
                       private Disassembler,
                       private Tracer,
-                      private ExecHooks {
+                      private ExecHooks,
+                      private Printer {
 public:
   explicit C64Core(const CoreCreateParams& params) : controller_def_("Commodore 64 Controller") {
     const auto& sync = params.sync_settings;
@@ -343,6 +348,7 @@ public:
       config.extra_sid_chip[0] = config.sid.chip;
     }
     config.debug_register = sync.get_bool("debug_register");
+    config.printer = sync.get_bool("printer");
     if (const auto& reu = sync.get_string("reu"); reu != "None") {
       config.reu_kb = std::stoi(reu);
     }
@@ -639,10 +645,14 @@ protected:
       case ServiceId::DriveActivity: return has_drive() ? static_cast<DriveActivity*>(this) : nullptr;
       case ServiceId::DiskInfo: return has_drive() ? static_cast<DiskInfo*>(this) : nullptr;
       case ServiceId::CartridgeInfo: return static_cast<CartridgeInfo*>(this);
+      case ServiceId::Printer: return machine_->has_printer() ? static_cast<Printer*>(this) : nullptr;
       default: return nullptr;
     }
   }
   [[nodiscard]] std::span<MemoryDomain* const> domains() override { return domains_; }
+
+  // ---- Printer: what the printer on the serial bus took this frame (output only, not in the state) ----
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return machine_->printed(); }
 
   // ---- CartridgeInfo (the cartridge panel) ----
 
