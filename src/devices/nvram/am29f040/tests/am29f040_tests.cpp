@@ -167,3 +167,77 @@ TEST_CASE("Am29F040: a state keeps the written pages and the command under way",
   CHECK(g.read(0x4001) == 0x77);
   CHECK(g.page_written(2));
 }
+
+// Erase suspend: B0 stops a sector erase within 20 us, after which the other sectors read and program as ever and the
+// suspended one gives status (DQ7 1, DQ6 still, DQ2 toggling); 30 resumes the erase where it stopped. B0 in the 50 us
+// window suspends at once; a chip erase can't be suspended.
+TEST_CASE("Am29F040: a sector erase suspended, another sector programmed, then resumed", "[am29f040]") {
+  Am29f040 f(kHz);
+  std::vector<std::uint8_t> image(Am29f040::kSize, 0x77);
+  f.load(image);
+  const auto erase = [&](std::uint32_t sector) {
+    unlock(f);
+    f.write(0x555, 0x80);
+    unlock(f);
+    f.write(sector, 0x30);
+  };
+  erase(0x10000);
+  for (int i = 0; i < 1000; ++i) {  // a millisecond into the erase
+    f.tick();
+  }
+  f.write(0x12345, 0xB0);
+  const auto stopped = wait(f, 0x10000);
+  CHECK(stopped <= 21);
+  REQUIRE(f.erase_suspended());
+  CHECK_FALSE(f.busy());
+  // the suspended sector: DQ7 1, DQ6 still, DQ2 toggling
+  const auto a = f.read(0x10000);
+  const auto b = f.read(0x10000);
+  CHECK((a & 0x80) == 0x80);
+  CHECK(((a ^ b) & 0x40) == 0);
+  CHECK(((a ^ b) & 0x04) == 0x04);
+  CHECK(f.read(0x20000) == 0x77);  // the others read as ever
+  // an erase can't start while one is suspended; a program can, outside the suspended sector
+  unlock(f);
+  f.write(0x555, 0x80);
+  unlock(f);
+  f.write(0x30000, 0x30);
+  CHECK(f.read(0x30000) == 0x77);
+  unlock(f);
+  f.write(0x555, 0xA0);
+  f.write(0x20000, 0x12);
+  wait(f, 0x20000);
+  CHECK(f.read(0x20000) == 0x12);
+  CHECK(f.erase_suspended());
+  // a reset leaves it suspended; 30 resumes, and the erase runs its remaining time
+  f.write(0x0000, 0xF0);
+  CHECK(f.erase_suspended());
+  f.write(0x0000, 0x30);
+  CHECK_FALSE(f.erase_suspended());
+  const auto rest = wait(f, 0x10000);
+  CHECK(rest >= 1'000'000 - 950 - 21);  // (a millisecond in, less the 50 us window, and the 20 us of stopping)
+  CHECK(rest <= 1'000'000 - 950);
+  CHECK(f.read(0x10000) == 0xFF);
+  CHECK(f.read(0x1FFFF) == 0xFF);
+  CHECK(f.read(0x20000) == 0x12);
+  CHECK(f.read(0x30000) == 0x77);
+
+  // B0 in the window suspends at once, the whole erase still to do
+  erase(0x40000);
+  f.write(0x0000, 0xB0);
+  CHECK(f.erase_suspended());
+  CHECK(f.read(0x50000) == 0x77);
+  f.write(0x0000, 0x30);
+  CHECK(wait(f, 0x40000) >= 1'000'000);
+  CHECK(f.read(0x40000) == 0xFF);
+
+  // a chip erase ignores B0
+  unlock(f);
+  f.write(0x555, 0x80);
+  unlock(f);
+  f.write(0x555, 0x10);
+  f.tick();
+  f.write(0x0000, 0xB0);
+  CHECK_FALSE(f.erase_suspended());
+  CHECK(f.busy());
+}

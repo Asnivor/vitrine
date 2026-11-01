@@ -17,6 +17,7 @@ namespace vitrine::devices {
 // array, or while the chip is busy or in autoselect its status or IDs; writes are commands, each after the unlock
 // cycles (AA to 555, 55 to 2AA; only A0-A10 decoded): program a byte (A0), read the IDs (90), erase sectors or the
 // whole chip (80, then AA 55 and 30 at each sector or 10 at 555), back to reading (F0). Programming only clears bits.
+// A sector erase can be suspended (B0) to read or program the other sectors, and resumed (30).
 // Busy times are the datasheet's typical ones, in the host's cycles; nothing is instant, as software polls for the end.
 class Am29f040 {
 public:
@@ -33,7 +34,8 @@ public:
 
   // Reading the array as it is: true unless busy or in autoselect, when read() must be used.
   [[nodiscard]] bool reads_array() const {
-    return mode_ != Mode::Busy && mode_ != Mode::Autoselect && mode_ != Mode::Failed && mode_ != Mode::SectorWindow;
+    return mode_ != Mode::Busy && mode_ != Mode::Autoselect && mode_ != Mode::Failed && mode_ != Mode::SectorWindow &&
+           !suspended_;
   }
   [[nodiscard]] std::uint8_t read(std::uint32_t address);  // (DQ6 toggles on a status read)
   [[nodiscard]] std::uint8_t peek(std::uint32_t address) const;
@@ -45,6 +47,8 @@ public:
     }
   }
   [[nodiscard]] bool busy() const { return countdown_ > 0; }
+  // A sector erase suspended (B0): the other sectors read and program; 30 resumes it.
+  [[nodiscard]] bool erase_suspended() const { return suspended_; }
   // Back to reading the array, as at power on (the contents stay).
   void power_on();
 
@@ -86,6 +90,10 @@ private:
   bool failed_ = false;  // the program asked for a 1 where a 0 was
   std::uint8_t sectors_ = 0;  // the sectors an erase takes, a bit each
   bool toggle_ = false;       // DQ6 (and DQ2 in an erasing sector)
+  bool suspending_ = false;   // B0 written during a sector erase: the erase stops when countdown_ runs out
+  bool suspended_ = false;    // the erase of sectors_ is suspended, erase_left_ cycles of it to go
+  std::uint32_t erase_left_ = 0;
+  bool dq2_ = false;          // DQ2, toggling on reads of a suspended sector (DQ6 holds still)
   std::array<bool, 64> written_{};
 };
 
