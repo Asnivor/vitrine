@@ -300,7 +300,8 @@ TEST_CASE("C64 cartridge: the Final Cartridge III starts its desktop (local imag
 
 // Paddles on port 1: the SID's POTX and POTY read the knobs of the port CIA1's PA6 and PA7 select (here port 1, then
 // port 2, which has none: $FF), turned by the controller's axes (a knob turned right counts lower), and their fire
-// buttons pull the joystick's left and right lines.
+// buttons pull the joystick's left and right lines. The SID counts once every 512 cycles, so a read just after
+// the select changes still gives the other port's count; the program waits 1280 cycles before reading.
 TEST_CASE("C64 paddles: the SID reads the knobs of the port CIA1 selects", "[c64][paddles]") {
   auto s = boot("Paddles");
   const auto& c = s->controller();
@@ -310,12 +311,18 @@ TEST_CASE("C64 paddles: the SID reads the knobs of the port CIA1 selects", "[c64
   REQUIRE(y.has_value());
   REQUIRE(fire.has_value());
   // SEI : LDA #$C0 : STA $DC02 (PA6, PA7 out)
-  // loop: LDA #$40 : STA $DC00 : LDA $D419 : STA $0400 : LDA $D41A : STA $0401 : LDA $DC01 : STA $0403
-  //       LDA #$80 : STA $DC00 : LDA $D419 : STA $0402 : JMP loop
+  // loop: LDA #$40 : STA $DC00 : LDA $D419 : STA $0404 (at once) : LDX #0 : DEX : BNE *-1 (1280 cycles)
+  //       LDA $D419 : STA $0400 : LDA $D41A : STA $0401 : LDA $DC01 : STA $0403
+  //       LDA #$80 : STA $DC00 : LDA $D419 : STA $0405 (at once) : LDX #0 : DEX : BNE *-1
+  //       LDA $D419 : STA $0402 : JMP loop
   const auto rom = autostart({0x78, 0xA9, 0xC0, 0x8D, 0x02, 0xDC,                                   // $8009
-                              0xA9, 0x40, 0x8D, 0x00, 0xDC, 0xAD, 0x19, 0xD4, 0x8D, 0x00, 0x04,  // $800F
-                              0xAD, 0x1A, 0xD4, 0x8D, 0x01, 0x04, 0xAD, 0x01, 0xDC, 0x8D, 0x03, 0x04,
-                              0xA9, 0x80, 0x8D, 0x00, 0xDC, 0xAD, 0x19, 0xD4, 0x8D, 0x02, 0x04,
+                              0xA9, 0x40, 0x8D, 0x00, 0xDC, 0xAD, 0x19, 0xD4, 0x8D, 0x04, 0x04,  // $800F
+                              0xA2, 0x00, 0xCA, 0xD0, 0xFD,
+                              0xAD, 0x19, 0xD4, 0x8D, 0x00, 0x04, 0xAD, 0x1A, 0xD4, 0x8D, 0x01, 0x04,
+                              0xAD, 0x01, 0xDC, 0x8D, 0x03, 0x04,
+                              0xA9, 0x80, 0x8D, 0x00, 0xDC, 0xAD, 0x19, 0xD4, 0x8D, 0x05, 0x04,
+                              0xA2, 0x00, 0xCA, 0xD0, 0xFD,
+                              0xAD, 0x19, 0xD4, 0x8D, 0x02, 0x04,
                               0x4C, 0x0F, 0x80});
   s->insert_media(cart_slot(*s), crt(0, true, false, {{0, 0x8000, rom}}), "paddles.crt");
   auto in = s->make_input();
@@ -328,6 +335,8 @@ TEST_CASE("C64 paddles: the SID reads the knobs of the port CIA1 selects", "[c64
   CHECK(peek(*s, 0x0400) == 200);
   CHECK(peek(*s, 0x0401) == 10);
   CHECK(peek(*s, 0x0402) == 0xFF);        // port 2: nothing plugged in
+  CHECK(peek(*s, 0x0404) == 0xFF);        // just after selecting port 1: still port 2's count
+  CHECK(peek(*s, 0x0405) == 200);         // just after selecting port 2: still port 1's
   CHECK((peek(*s, 0x0403) & 0x04) == 0);  // paddle X's fire: port 1's left line, low
 }
 

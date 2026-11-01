@@ -114,8 +114,8 @@ public:
   // joysticks: bits 0-4 up, down, left, right, fire (1 = pressed); port 1 on CIA1's port B, port 2 on A
   void set_joystick(int port, std::uint8_t bits) { joystick_[static_cast<std::size_t>(port & 1)] = bits; }
   // paddles: a port's two pots (POTX, POTY) as the SID counts them, 0-255; $FF with none plugged in. The SID reads
-  // the port CIA1's PA6 (port 1) or PA7 (port 2) selects, through the 4066 switch.
-  void set_paddles(int port, std::uint8_t x, std::uint8_t y) { paddles_[static_cast<std::size_t>(port & 1)] = {x, y}; }
+  // the port CIA1's PA6 (port 1) or PA7 (port 2) selects, through the 4066 switch, once every 512 cycles.
+  void set_paddles(int port, std::uint8_t x, std::uint8_t y);
   bool input_read = false;  // the keyboard or joysticks were read this frame
 
   // ---- the bus as tools see it ----
@@ -276,6 +276,13 @@ private:
   bool restore_ = false;
   std::array<std::uint8_t, 2> joystick_{};
   std::array<std::array<std::uint8_t, 2>, 2> paddles_{{{0xFF, 0xFF}, {0xFF, 0xFF}}};
+  // the SID's POT measurement: 512-cycle rounds from cycle 0, 256 cycles discharging and 256 counting; the count
+  // (what the selected pots give as counting starts) is latched into POTX/POTY as the round ends
+  void pot_advance(std::uint64_t now);
+  [[nodiscard]] std::array<std::uint8_t, 2> pot_selected() const;
+  std::array<std::uint8_t, 2> pot_latch_{0xFF, 0xFF};    // POTX, POTY as read
+  std::array<std::uint8_t, 2> pot_pending_{0xFF, 0xFF};  // the count under way
+  std::uint64_t pot_time_ = 0;                           // the cycle the measurement has run to
 
   bool play_down_ = false;
   bool motor_on_ = false;     // the motor running (the tape moves while PLAY is down)
