@@ -711,3 +711,45 @@ TEST_CASE("Plus D: a Zenobi adventure loads from its disk", "[zx][mgt][plusd][lo
   INFO(same << " of 40960 bytes from $6000 as the snapshot holds them");
   CHECK(same > 40960 * 9 / 10);  // (the game's variables and stack have moved on since)
 }
+
+// UNI-DOS (S.D. Software, 1990; TOSEC's ROMs and disk, local in tests/data/local), a DOS with subdirectories for the
+// +D and DISCiPLE, came as a replacement ROM and a disk. RUN loads its system file (CODE 8192,6654) into the
+// interface's RAM, and it says "O.K. Uni-DOS". Its ROM sends a Read Address straight after the Force Interrupt that
+// starts the motor, before the drive is up to speed, and gives up if no ID has come in about 1.2 seconds.
+TEST_CASE("Plus D and DISCiPLE: UNI-DOS boots from its disk", "[zx][mgt][plusd][disciple][local]") {
+  const auto disk = kLocal / "mgt/tosec2023/apps/Uni-Dos (1991)(S.D.).img";
+  if (!have("zx.plusd.unidos") || !have("zx.disciple.unidos") || !std::filesystem::exists(disk)) {
+    SKIP("the UNI-DOS ROMs or the UNI-DOS disk are not in tests/data/local");
+  }
+  const auto image = file(disk);
+  // the system file, from its sectors (.img order: side 0's 80 tracks, then side 1's): its 9-byte header, then the code
+  const auto at = [](int track, int number) {
+    return static_cast<std::size_t>(((track & 0x7F) * 10 + (track >> 7) * 800 + number - 1) * 512);
+  };
+  std::vector<std::uint8_t> code;
+  for (int t = image[13], n = image[14]; t != 0 && code.size() < 0x4000;) {
+    const auto b = std::span(image).subspan(at(t, n), 512);
+    code.insert(code.end(), b.begin(), b.begin() + 510);
+    t = b[510];
+    n = b[511];
+  }
+  REQUIRE(code.size() >= 9 + 6654);
+  for (const auto& [interface, domain] : {std::pair{"PlusDUniDos", "+D RAM"}, {"DiscipleUniDos", "DISCiPLE RAM"}}) {
+    INFO(interface);
+    auto s = boot(interface);
+    run(*s, 150);
+    s->insert_media(1, image, "Uni-Dos (1991)(S.D.).img");
+    press(*s, {"Key R"});  // RUN
+    press(*s, {"Key Return"});
+    run(*s, 1200);
+    auto* ram = s->core().service<emu::MemoryDomains>()->find(domain);
+    REQUIRE(ram != nullptr);
+    int same = 0;
+    for (std::uint64_t a = 0; a < 6654; ++a) {
+      same += ram->peek(a) == code[9 + a] ? 1 : 0;
+    }
+    INFO(same << " of 6654 bytes of UNI-DOS in the interface's RAM; ERR_NR " << int(peek(*s, 0x5C3A)));
+    CHECK(same > 6000);  // (its variables have moved on since it started)
+    CHECK(!s->core().counters().is_lag);  // BASIC is reading the keyboard
+  }
+}

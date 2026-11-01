@@ -396,6 +396,8 @@ bool read_trdos(const FluxDisk& disk, DiskReport& out) {
 // sectors used (big-endian), the first track (bit 7 the side) and sector, the sector map; G+DOS keeps a
 // Spectrum tape header at 211-219, SAMDOS the file's page, offset, length (236-241) and its start
 // line or execution address (242-244). See the SAM Coupé Technical Manual, "SAMDOS directory".
+// UNI-DOS (S.D. Software's DOS for the +D and DISCiPLE, 1990) keeps G+DOS's entries, with bit 7 hidden and bit 6
+// protected, as the SAM's, and type 12 a subdirectory (its disk's "CONVERSION/" paths).
 constexpr int kMgtDataSectors = (80 * 2 - 4) * 10;
 
 bool mgt_layout(const FluxDisk& disk) {
@@ -414,8 +416,8 @@ bool mgt_layout(const FluxDisk& disk) {
   return true;
 }
 
-// A type the format knows: G+DOS's Spectrum files 1-11, the SAM's 16-23.
-bool mgt_type(int t) { return (t >= 1 && t <= 11) || (t >= 16 && t <= 23); }
+// A type the format knows: G+DOS's Spectrum files 1-11, UNI-DOS's subdirectory 12, the SAM's 16-23.
+bool mgt_type(int t) { return (t >= 1 && t <= 12) || (t >= 16 && t <= 23); }
 
 const char* mgt_kind(int t) {
   switch (t) {
@@ -430,6 +432,7 @@ const char* mgt_kind(int t) {
   case 9: return "128K snapshot";
   case 10: return "Opentype";
   case 11: return "Execute";
+  case 12: return "Directory";
   case 16: return "BASIC";
   case 17: return "Number array";
   case 18: return "Character array";
@@ -448,7 +451,7 @@ bool read_mgt(const FluxDisk& disk, DiskReport& out) {
   }
   std::vector<CatalogueEntry> files;
   int valid = 0, invalid = 0, used = 0;
-  bool sam = false;
+  bool sam = false, unidos = false;
   for (int track = 0; track < 4; ++track) {
     const auto t = disk.track(track, 0);
     if (!t) {
@@ -479,12 +482,13 @@ bool read_mgt(const FluxDisk& disk, DiskReport& out) {
         ++valid;
         used += count;
         sam = sam || type >= 16;
+        unidos = unidos || type == 12 || (type < 16 && (e[0] & 0xC0) != 0);
         CatalogueEntry f;
         f.name = printable(e.subspan(1, 10));
         f.size = count * 512;
         f.kind = mgt_kind(type);
-        f.system = (e[0] & 0x80) != 0 && type >= 16;
-        f.read_only = (e[0] & 0x40) != 0 && type >= 16;
+        f.system = (e[0] & 0x80) != 0;  // (SAMDOS's and UNI-DOS's hidden bit; G+DOS leaves it 0)
+        f.read_only = (e[0] & 0x40) != 0;
         if (type >= 16) {
           // SAMDOS: the length in pages and the rest; CODE's address from its page (one past ROM 0's
           // section) and offset; BASIC's start line, if it starts itself
@@ -516,7 +520,7 @@ bool read_mgt(const FluxDisk& disk, DiskReport& out) {
   if (valid == 0 || invalid * 4 > valid) {
     return false;
   }
-  out.filesystem = sam ? "SAMDOS" : "G+DOS";
+  out.filesystem = sam ? "SAMDOS" : unidos ? "UNI-DOS" : "G+DOS";
   out.files = std::move(files);
   out.free_bytes = std::max(kMgtDataSectors - used, 0) * 510;  // 510 bytes of each sector hold the file
   return true;

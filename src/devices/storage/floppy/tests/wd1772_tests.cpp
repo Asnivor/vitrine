@@ -139,6 +139,24 @@ TEST_CASE("WD1772 a command with h = 0 turns the motor on and waits six index pu
   CHECK(rig.fdc.intrq() == false);  // the status read cleared it
 }
 
+// The motor already on (a Force Interrupt turns it on), a Read Address with h = 1 skips the spin-up, and its search
+// starts while the drive is still coming up to speed: the IDs are read as soon as they come past the head. (UNI-DOS's
+// boot: &D0, then &C4 straight away, and a Force Interrupt if no ID has come within about 1.2 seconds.)
+TEST_CASE("WD1772 a search begun as the drive comes up to speed finds the IDs once it's there", "[floppy][wd1772]") {
+  Rig rig;
+  rig.command(0xD0);  // force interrupt: the motor on
+  rig.run(ms(1));
+  REQUIRE((rig.fdc.read(0) & kMotor) == kMotor);
+  rig.command(0xCC);  // read address, h = 1, e: 15 ms to settle
+  const auto bytes = rig.read_bytes();
+  // the drive's 400 ms to speed, then the next ID: within a revolution of it
+  CHECK(rig.now < ms(400) + kRevolution + ms(20));
+  REQUIRE(bytes.size() == 6);
+  CHECK(bytes[0] == 0);  // track 0
+  CHECK(bytes[3] == 2);  // 512 bytes
+  CHECK((rig.fdc.read(0) & (kRnf | kCrc)) == 0);
+}
+
 TEST_CASE("WD1772 steps at 6, 12, 2 and 3 ms", "[floppy][wd1772]") {
   for (const auto& [rate, step_ms] : {std::pair{0, 6}, {1, 12}, {2, 2}, {3, 3}}) {
     INFO("rate " << rate);

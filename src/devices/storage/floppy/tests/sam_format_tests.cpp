@@ -379,6 +379,23 @@ TEST_CASE("Disk analysis: TOSEC's SAM disks and a +D disk list their files (loca
     CHECK(report.files[1].kind == "BASIC");
     CHECK(report.files[1].autostart == 9100);
   }
+  // UNI-DOS (TOSEC's, an .img: side 0's tracks, then side 1's): G+DOS's entries with hidden and protected bits, and
+  // subdirectories
+  const auto unidos = local / "mgt/tosec2023/apps/Uni-Dos (1991)(S.D.).img";
+  if (std::filesystem::exists(unidos)) {
+    const auto report = analyse_disk(flux_from_mgt(read_local(unidos), true));
+    CHECK(report.filesystem == "UNI-DOS");
+    REQUIRE(report.files.size() >= 10);
+    CHECK(report.files[0].name == "Uni-Dos");
+    CHECK(report.files[0].kind == "CODE");
+    CHECK(report.files[0].address == 8192);
+    CHECK(report.files[1].name == "readme");
+    CHECK(report.files[1].read_only);
+    CHECK_FALSE(report.files[1].system);
+    CHECK(report.files[2].system);  // "readme  _t", hidden
+    CHECK(report.files[6].name == "UTILITIES");
+    CHECK(report.files[6].kind == "Directory");
+  }
   if (!std::filesystem::exists(manic) && !std::filesystem::exists(plusd)) {
     SKIP("no local SAM or +D disks");
   }

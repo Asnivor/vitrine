@@ -25,6 +25,12 @@ whose results were recorded on one):
   clears it, but a Master's DFS runs on after a &D8, which it couldn't if the NMI line stayed high.
 The +D's tests are unchanged by both.
 
+**A search begun before the drive is up to speed (2026-11-01):** with the motor already on, a Type II or III
+command with h = 1 skips the six-revolution spin-up and starts its search at once, though the drive may still be
+coming up to speed. Its IDs are then read as soon as the disk is there. UNI-DOS's ROM sends a Read Address
+straight after the Force Interrupt that starts the motor and gives up after about 1.2 seconds; the search had
+waited for ever.
+
 ## Not modelled
 
 - FM (single density): no marks are found, so commands end in Record Not Found.

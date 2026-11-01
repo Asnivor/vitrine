@@ -280,6 +280,11 @@ void Wd1772::clock(int cpu_cycles) {
     left -= step;
     if (was_spinning && drive() != nullptr && drive()->rotation_cycles() < before) {
       on_index();
+    } else if (!was_spinning && spinning() && busy_ && wait_ == kNever &&
+               (phase_ == Phase::Verify || phase_ == Phase::Search || phase_ == Phase::ReadAddress)) {
+      // the disk has come up to speed during a search begun while it was still slow (the motor already on, so no
+      // spin-up, but the drive not yet there): the IDs come past the head from now (UNI-DOS's Read Address)
+      wait_for_next_id();
     }
   }
 }

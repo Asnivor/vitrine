@@ -59,7 +59,7 @@ struct DiskReport {
   // The +3 boots a disk whose first sector is a boot sector (its bytes add up to 3, modulo 256): the
   // Loader runs it instead of looking for a DISK program. Protected games mostly boot this way.
   bool boot_sector = false;
-  std::string filesystem;           // "+3DOS", "+3DOS (CPC data format)", "TR-DOS", "SAMDOS", "G+DOS", or empty
+  std::string filesystem;           // "+3DOS", "+3DOS (CPC data format)", "TR-DOS", "SAMDOS", "G+DOS", "UNI-DOS", or empty
   std::string label;                // TR-DOS's disk label
   std::vector<CatalogueEntry> files;
   int free_bytes = -1;              // -1 if unknown

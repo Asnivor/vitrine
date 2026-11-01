@@ -119,8 +119,14 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("disk_interface", "Disk interface",
                "A disk interface on the expansion port, on the 48K, 128 and +2: MGT's +D (G+DOS) or DISCiPLE "
                "(GDOS), with two 3.5\" drives, a printer port and a snapshot button. Each needs its ROM "
-               "(Firmware). Boot the interface's system tape or disk to load its DOS.",
-               "None", {{"None", "None"}, {"PlusD", "MGT +D"}, {"Disciple", "MGT DISCiPLE"}});
+               "(Firmware). Boot the interface's system tape or disk to load its DOS. With UNI-DOS: S.D. "
+               "Software's replacement ROM (1990), which boots UNI-DOS, a DOS with subdirectories, from its disk.",
+               "None",
+               {{"None", "None"},
+                {"PlusD", "MGT +D"},
+                {"Disciple", "MGT DISCiPLE"},
+                {"PlusDUniDos", "MGT +D with UNI-DOS"},
+                {"DiscipleUniDos", "MGT DISCiPLE with UNI-DOS"}});
     s.add_enum("sound_chip", "Sound chip",
                "The 128 models', +2's, +3's, Pentagon's and Scorpion's sound chip: General Instrument's AY-3-8912, "
                "or Yamaha's YM2149F, which many Pentagons and clones had and much scene music (Vortex Tracker II, "
@@ -345,12 +351,13 @@ public:
     config.no_spider_mod = issue == "Issue2NoMod";
     if (takes_mgt_interface(model.type)) {
       const auto& iface = sync.get_string("disk_interface");
-      if (iface == "PlusD") {
+      // (UNI-DOS replaces the interface's ROM; the hardware is the same)
+      if (iface == "PlusD" || iface == "PlusDUniDos") {
         config.disk_interface = zx::DiskInterface::PlusD;
-        config.disk_interface_rom = need(params, "zx.plusd");
-      } else if (iface == "Disciple") {
+        config.disk_interface_rom = need(params, iface == "PlusD" ? "zx.plusd" : "zx.plusd.unidos");
+      } else if (iface == "Disciple" || iface == "DiscipleUniDos") {
         config.disk_interface = zx::DiskInterface::Disciple;
-        config.disk_interface_rom = need(params, "zx.disciple");
+        config.disk_interface_rom = need(params, iface == "Disciple" ? "zx.disciple" : "zx.disciple.unidos");
       }
     }
     config.message = [this](std::string_view m) {
@@ -2030,6 +2037,11 @@ public:
          {{"6b841dc5797ef7eb219ad455cd1e434ca3b9d30d", 8192, "+D ROM 1.A", KnownDump::Status::Ideal}}},
         {"zx.disciple", "MGT DISCiPLE ROM (for the DISCiPLE disk interface)", false,
          {{"9a75ed4b293f968985be4c9aa893cd88276d1ced", 8192, "DISCiPLE ROM (GDOS)", KnownDump::Status::Ideal}}},
+        // S.D. Software's UNI-DOS ROMs (Stephen Warr, 1990), as TOSEC has them
+        {"zx.plusd.unidos", "UNI-DOS ROM for the +D (for the +D with UNI-DOS)", false,
+         {{"399c8c7c8335bc59849a2182c32347603fd0288a", 8192, "+D UNI-DOS ROM", KnownDump::Status::Ideal}}},
+        {"zx.disciple.unidos", "UNI-DOS ROM for the DISCiPLE (for the DISCiPLE with UNI-DOS)", false,
+         {{"6277abe6358c99ab894795536a1eb9393f25b9b1", 8192, "DISCiPLE UNI-DOS ROM", KnownDump::Status::Ideal}}},
     };
     return kFirmware;
   }

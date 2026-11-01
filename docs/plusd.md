@@ -142,7 +142,7 @@ V2.2, 2024), Ramsoft's DISCiPLE/+D Technical Guide, the MGT manual, Fuse's `plus
    (save a 48K and a 128K snapshot and load them back); a Zenobi adventure from disk.
 6. **The DISCiPLE** on the same parts ([disciple.md](disciple.md)): its own paging, ports and boot
    flip-flop over the shared WD1772, images and overlay; "Disk interface: None / +D / DISCiPLE".
-7. **Later:** the disk panel's report for the MGT filesystem; UNI-DOS.
+7. **Later:** the disk panel's report for the MGT filesystem; UNI-DOS (both done, see Status).
 
 ## Status (2026-10-17)
 
@@ -188,7 +188,16 @@ V2.2, 2024), Ramsoft's DISCiPLE/+D Technical Guide, the MGT manual, Fuse's `plus
 - ~~the disk panel's MGT catalogue~~ **done** (5326cdd, 2026-10-17, checked 2026-11-01): the disk panel and
   `vitrine-cli disk-info` list a G+DOS disk's files, with each one's type, length and start (the Disc Manager disk:
   "+SYS 2a", CODE 8192,6656, and seventeen more), and its free space, for both of the +D's or DISCiPLE's drives;
-- UNI-DOS.
+- ~~UNI-DOS~~ **done 2026-11-01:** S.D. Software's UNI-DOS (Stephen Warr, 1990), a DOS with subdirectories,
+  came as a replacement ROM and a disk. The Disk interface setting's "MGT +D with UNI-DOS" and "MGT DISCiPLE with
+  UNI-DOS" fit its ROMs (firmware `zx.plusd.unidos` and `zx.disciple.unidos`, TOSEC's dumps, local only); the
+  hardware is the same. RUN boots UNI-DOS from TOSEC's disk (an .img) on both: "MGT Plus D / Uni-DOS, version 1",
+  then "O.K. Uni-DOS, 0:1" (test "Plus D and DISCiPLE: UNI-DOS boots from its disk"). Its ROM sends a Read
+  Address straight after the Force Interrupt that starts the motor, while the drive is still coming up to speed;
+  the WD1772 left such a search waiting for ever, so it gave "Check disc in drive". It now reads the IDs once the
+  disk is up to speed. The disk panel and `disk-info` read UNI-DOS's directory: G+DOS's entries with bit 7 hidden
+  and bit 6 protected, and type 12 a subdirectory (filesystem "UNI-DOS"). G+DOS's and GDOS's ROMs won't boot
+  the disk: they look for their own system files.
 
 **Memory domains (2026-11-01):** the interface's own ROM and RAM are the domains "+D ROM" and "+D RAM" (or
 "DISCiPLE ROM" and "DISCiPLE RAM"), 8K each, for the hex editor, Lua and the remote API: G+DOS and GDOS run from
