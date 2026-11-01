@@ -3,7 +3,7 @@
 # ATA
 
 An ATA (IDE) hard disk or CompactFlash card on an 8-bit host interface, and its image. The SAM Coupé's Atom Lite
-interface uses it.
+interface uses it (8-bit transfers), and its original Atom (16-bit, the host's two latches splitting each word).
 
 **Written from:** the ATA/ATAPI-4 and CompactFlash specifications (the registers, the commands, the IDENTIFY DEVICE
 words, CFA's 8-bit transfer feature) and the RS-IDE HDF format's description (the header: signature, version, flags,

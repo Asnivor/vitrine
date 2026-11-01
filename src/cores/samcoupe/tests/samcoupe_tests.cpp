@@ -710,6 +710,85 @@ TEST_CASE("SAM Coupe: the Atom Lite boots its card and loads a demo from it (loc
   CHECK(colours() >= 10);  // Slow Motion's picture
 }
 
+// The original Atom: a booted program resets the drive, reads LBA 0 (READ SECTORS) through the latches, &F6 then &F7
+// for each word, and checks every byte against the disk (raw sectors, each byte its offset's low byte): the high byte
+// (the odd offset) must come first. Green border if all 512 match, red at the first that doesn't.
+TEST_CASE("SAM Coupe: the Atom reads a sector, each word's high byte first", "[samcoupe]") {
+  std::vector<std::uint8_t> code = {0xF3, 0x3E, 0x10, 0xD3, 0xF5};  // DI : the latch with /RESET low: reset
+  const auto reg = [&](std::uint8_t r, std::uint8_t v) {
+    // the latch (/RESET high, CS0), then the high byte to &F6 and the low to &F7
+    for (const std::uint8_t b : {std::uint8_t{0x3E}, static_cast<std::uint8_t>(0x30 | r), std::uint8_t{0xD3},
+                                 std::uint8_t{0xF5}, std::uint8_t{0x3E}, std::uint8_t{0x00}, std::uint8_t{0xD3},
+                                 std::uint8_t{0xF6}, std::uint8_t{0x3E}, v, std::uint8_t{0xD3}, std::uint8_t{0xF7}}) {
+      code.push_back(b);
+    }
+  };
+  reg(2, 1);     // one sector
+  reg(3, 0);     // LBA 0
+  reg(4, 0);
+  reg(5, 0);
+  reg(6, 0xE0);  // LBA, device 0
+  reg(7, 0x20);  // READ SECTORS
+  for (const std::uint8_t b : std::initializer_list<std::uint8_t>{
+           0x3E, 0x30, 0xD3, 0xF5,  // the data register
+           0x1E, 0x00,              // LD E,0: the word's low byte's offset
+           0x06, 0x00,              // LD B,0: 256 words
+           // loop:
+           0xDB, 0xF6,              // IN A,(&F6): the high byte
+           0x53, 0x14, 0xBA,        // LD D,E : INC D : CP D
+           0x20, 0x0F,              // JR NZ,fail
+           0xDB, 0xF7,              // IN A,(&F7): the low byte
+           0xBB,                    // CP E
+           0x20, 0x0A,              // JR NZ,fail
+           0x1C, 0x1C,              // INC E : INC E
+           0x10, 0xF0,              // DJNZ loop
+           0x3E, 0x04, 0xD3, 0xFE,  // green
+           0x18, 0xFE,              // JR $
+           // fail:
+           0x3E, 0x02, 0xD3, 0xFE,  // red
+           0x18, 0xFE,              // JR $
+       }) {
+    code.push_back(b);
+  }
+  std::vector<std::uint8_t> sbt(0x100, 0);
+  REQUIRE(code.size() < 0xF7);
+  std::copy(code.begin(), code.end(), sbt.begin());
+  const char sig[] = "BOOT";
+  std::copy(sig, sig + 4, sbt.begin() + 0xF7);
+  std::vector<std::uint8_t> disk(512 * 2048);  // 1 MB of raw sectors
+  for (std::size_t i = 0; i < disk.size(); ++i) {
+    disk[i] = static_cast<std::uint8_t>(i);
+  }
+  auto s = boot("Coupe512", {{"drive2", "Atom"}});
+  const auto slots = s->core().service<emu::MediaBay>()->slots();
+  REQUIRE(slots.size() == 3);
+  CHECK(slots[1].id == "hdd");
+  s->insert_media(1, disk, "raw.hdf");
+  run(*s, 300);
+  s->insert_media(0, sbt, "atom.sbt");
+  run(*s, 600);
+  const auto corner = s->core().video().row(0)[0];
+  const int r = (corner >> 16) & 0xFF, g = (corner >> 8) & 0xFF, b = corner & 0xFF;
+  INFO("border " << r << "," << g << "," << b);
+  CHECK(g > 100);
+  CHECK(r < 60);
+  CHECK(b < 60);
+}
+
+// With the Atom fitted (no disk), a state saved at N/2 and reloaded runs the same.
+TEST_CASE("SAM Coupe: determinism with the Atom", "[samcoupe]") {
+  const auto* f = cores::find_core("samcoupe");
+  REQUIRE(f != nullptr);
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("drive2", std::string("Atom"));
+  static host::FirmwareManager fw({}, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  const auto report = host::verify_determinism(*f, sync, 200, 1, o);
+  INFO(report.check << " at frame " << report.frame << ": " << report.detail);
+  CHECK(report.passed);
+}
+
 // With the Atom Lite fitted (no card, no boot ROM), a state saved at N/2 and reloaded runs the same.
 TEST_CASE("SAM Coupe: determinism with the Atom Lite", "[samcoupe]") {
   const auto* f = cores::find_core("samcoupe");

@@ -81,7 +81,7 @@ is committed.
   - **A light pen or gun (SPEN):** when one is added, the ROM's raster sync is skipped, as on the real
     machine.
   - **Peripherals (S7):** ~~the Dallas clock~~, ~~the printer to a file~~, the Blue Alpha sampler (an input),
-    the Atom IDE (HDF), ~~the Atom Lite~~, ~~the VoiceBox~~, MIDI out.
+    ~~the Atom IDE (HDF)~~, ~~the Atom Lite~~, ~~the VoiceBox~~, MIDI out.
   - **The printer (2026-10-31):** the sync setting "Printer" plugs one into printer port 1 (&E8), as SimCoupe's
     print buffer does: online and never busy (&E9 reads 0), taking the byte latched at &E8 as the strobe (bit 0 of
     &E9) rises. It is a sync setting because programs read its status; without it the port reads &FF (BUSY), as
@@ -95,10 +95,19 @@ is committed.
     The card is an `devices/storage/ata` device (8-bit transfers, LBA and CHS) on an HDF or raw image in the new
     "Hard disk" slot; the machine's writes go to an overlay that states carry, and the card with them can be saved
     back. "Atom Lite boot ROM" (on by default) boots from the card through the Atom Lite's ROM (sam.atomlite, v2.2:
-    sam.speccy.cz's file is SimCoupe's atomlite.rom); off, B-DOS boots from a floppy. Byte-swapped images for the
-    original Atom are not detected (the Atom itself is not built). Tested (local): the AL+ demo collection boots to
+    sam.speccy.cz's file is SimCoupe's atomlite.rom); off, B-DOS boots from a floppy. Tested (local): the AL+ demo collection boots to
     its menu and loads Slow Motion from the card; the Atom Lite utility disk's diagnostic tool reads the card's
     registers. With it fitted, its "Hard disk" slot takes the place of the floppy "Drive 2" slot.
+  - **The original Atom (2026-11-01):** "Drive 2"'s third choice, Edwin Blink's first interface, for an IDE hard
+    disk, wired as SimCoupe's `Atom.cpp` has it. The same &F5 latch (bits 0-2 the register, bits 3 and 4 the chip
+    selects, active low) with bit 5 the drive's /RESET: written low it resets the drive, and data writes are ignored
+    until it is high again. The drive's 16 bits pass through two latches: reading &F6 reads the register, gives the
+    high byte and keeps the low for &F7; writing &F6 keeps the high byte, and writing &F7 sends the word. So an Atom
+    disk holds each pair of bytes the other way round from an Atom Lite's (SimCoupe's "byte-swapped" disks), and
+    the drive stays in 16-bit transfers. No clock and no boot ROM: B-DOS (up to 1.5a, 1998, the Atom's) boots from
+    a floppy. The same "Hard disk" slot. Tested: a booted program resets the drive, reads a sector through the
+    latches and checks each word comes high byte first; determinism with it fitted. Not tried with B-DOS itself:
+    the B-DOS disk here is the Atom Lite's build.
   - **The VoiceBox (2026-10-31):** the sync setting "VoiceBox" fits Blue Alpha's speech synthesiser at port &FF7F,
     as SimCoupe wires it (ahead of SAMVox's and Paula's &7F): an SP0256-AL2 on 3.12 MHz
     (`devices/sound/sp0256`, the CPC's chip and clocking), allophones written there, and a read giving Blue Alpha's
@@ -609,11 +618,11 @@ ports". It gives no ports or registers. For S7:
 
 | Hardware | What it is | Status here |
 |---|---|---|
-| Atom Lite+ (CF), and the diskless SAM with four CF slots | IDE/CF storage in the drive bays; a SAMDOS-compatible DOS (sam.speccy.cz/atomlite.html) | Atom Lite built (2026-10-31, one card, in drive 2's bay); the four-slot board and the Atom not yet |
+| Atom Lite+ (CF), and the diskless SAM with four CF slots | IDE/CF storage in the drive bays; a SAMDOS-compatible DOS (sam.speccy.cz/atomlite.html) | Atom Lite built (2026-10-31, one card, in drive 2's bay), the original Atom too (2026-11-01); the four-slot board not yet |
 | Trinity (Quazar) | External SD storage and Ethernet (samcoupe.com/hardtrin.htm) | Candidate; needs its documentation |
 | DivSD | Listed without detail | Find out what it is |
-| DACs | EDdac/SAMdac on the printer port, Blue Alpha, SAMVox, Paula | Planned |
-| SID | Quazar's SID interface | Planned |
+| DACs | EDdac/SAMdac on the printer port, Blue Alpha, SAMVox, Paula | Built: the printer-port DACs, SAMVox and Paula (the sync settings "Printer port 1", "Printer port 2" and "DAC at &7C"); Blue Alpha's sampler not yet |
+| SID | Quazar's SID interface | Built (the sync setting "Quazar SID") |
 | ROM and SRAM expansions | Replacement ROMs; external RAM | External RAM (0-4 MB) is in; a ROM is a firmware choice |
 | "ZX Spectrum 128K hardware ports" | A request to FPGA authors (an AY at &FFFD/&BFFD, &7FFD paging), not period hardware | Only if real software needs it |
 | HDMI interface | Video out | Nothing to emulate |

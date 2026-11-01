@@ -137,10 +137,13 @@ const SettingsSchema& sync_schema_instance() {
                "machine's time, the same on every run.",
                false);
     s.add_enum("drive2", "Drive 2",
-               "What is in the second drive bay: a floppy drive, or the Atom Lite hard disk interface (Edwin "
-               "Blink's, at &F0-&F7 as SimCoupe wires it) with a CompactFlash card from an HDF image, which B-DOS "
-               "uses. The Atom Lite has its own Dallas clock.",
-               "Floppy", {{"Floppy", "Floppy drive"}, {"AtomLite", "Atom Lite hard disk interface"}});
+               "What is in the second drive bay: a floppy drive, or one of Edwin Blink's hard disk interfaces, at "
+               "&F5-&F7 as SimCoupe wires them, with a disk from an HDF image, which B-DOS uses: the Atom Lite (a "
+               "CompactFlash card, 8-bit, with its own Dallas clock) or the original Atom (an IDE hard disk, 16-bit "
+               "through two latches, so its disks hold each word's bytes the other way round).",
+               "Floppy",
+               {{"Floppy", "Floppy drive"}, {"AtomLite", "Atom Lite hard disk interface"},
+                {"Atom", "Atom hard disk interface"}});
     s.add_bool("atom_boot_rom", "Atom Lite boot ROM",
                "With the Atom Lite: the SAM boots from its card, through the Atom Lite's own ROM in place of the "
                "SAM's (sam.atomlite, a patched ROM 3.0). Off, B-DOS boots from a floppy in drive 1.",
@@ -275,6 +278,11 @@ public:
     printed_.reserve(kPrintedRoom);
     sambus_clock_ = params.sync_settings.get_bool("sambus_clock");
     dallas_clock_ = params.sync_settings.get_bool("dallas_clock");
+    if (params.sync_settings.get_string("drive2") == "Atom") {
+      // the original Atom: no boot ROM and no clock; B-DOS boots from a floppy in drive 1
+      atom_ = true;
+      media_slots_[1] = {"hdd", "Hard disk", {"hdf"}, false};
+    }
     if (params.sync_settings.get_string("drive2") == "AtomLite") {
       atom_lite_ = true;
       // the card takes drive 2's place: its slot replaces the floppy's (raw images too, put in by hand: .img is a
@@ -617,6 +625,22 @@ public:
           atom_dallas_.sync_state(ar);
         });
       }
+      if (ar.section_version() >= 8 && atom_) {
+        ar.section("atom", 1, [&] {
+          ar.sync("latch", atom_latch_);
+          ar.sync("read_latch", atom_read_latch_);
+          ar.sync("write_latch", atom_write_latch_);
+          std::uint64_t hash = hdd_ ? hdd_hash_ : 0;
+          ar.sync("image", hash);
+          if (ar.is_reading() && hash != (hdd_ ? hdd_hash_ : 0)) {
+            throw emu::StateError("this state has a different hard disk in the Atom");
+          }
+          if (hdd_) {
+            hdd_->sync_state(ar);
+          }
+          ata_.sync_state(ar);
+        });
+      }
       if (ar.section_version() >= 7 && voicebox_) {
         ar.section("voicebox", 1, [&] { voicebox_->sync_fields(ar); });
       }
@@ -670,6 +694,9 @@ public:
     }
     if (atom_lite_ && (lo & 0xF8) == 0xF0) {
       return atom_lite_read(lo & 7);
+    }
+    if (atom_ && (lo & 0xF8) == 0xF0) {
+      return atom_read(lo & 7);
     }
     if ((lo & 0xE8) == 0xE0) {  // &E0-&E7 drive 1, &F0-&F7 drive 2
       return fdc_access(port).read(lo & 3);
@@ -741,6 +768,10 @@ public:
     }
     if (atom_lite_ && (lo & 0xF8) == 0xF0) {
       atom_lite_write(lo & 7, v);
+      return;
+    }
+    if (atom_ && (lo & 0xF8) == 0xF0) {
+      atom_write(lo & 7, v);
       return;
     }
     if ((lo & 0xE8) == 0xE0) {
@@ -976,6 +1007,7 @@ private:
     fdc_[1].reset();
     ata_.reset();
     atom_latch_ = 0;
+    atom_read_latch_ = atom_write_latch_ = 0;
   }
 
   // ---- the Atom Lite (drive 2's bay; SimCoupe's AtomLite.cpp read for the wiring) ----
@@ -1014,6 +1046,44 @@ private:
     case 0x08: ata_.write(devices::AtaDevice::Block::Command, atom_latch_ & 7, v); break;
     case 0x10: ata_.write(devices::AtaDevice::Block::Control, atom_latch_ & 7, v); break;
     default: break;
+    }
+  }
+
+  // ---- the original Atom (drive 2's bay; SimCoupe's Atom.cpp read for the wiring) ----
+  // &F5 latches an address: bits 0-2 the ATA register, bit 3 CS0 and bit 4 CS1 (active low), bit 5 the drive's
+  // /RESET (low resets it, and data writes are ignored while it is). The drive's 16 bits go through two latches: a
+  // read of &F6 reads the register, gives its high byte and keeps the low for &F7; a write of &F6 keeps the high byte,
+  // and &F7's write sends both. So a sector's bytes come to the SAM each pair swapped against an Atom Lite's.
+  std::uint16_t atom_register_read() {
+    switch (~atom_latch_ & 0x18) {
+    case 0x08: return ata_.read(devices::AtaDevice::Block::Command, atom_latch_ & 7);
+    case 0x10: return ata_.read(devices::AtaDevice::Block::Control, atom_latch_ & 7);
+    default: return 0;  // (no chip selected: the empty bus, as SimCoupe reads it)
+    }
+  }
+  std::uint8_t atom_read(int reg) {
+    if (reg == 6) {
+      const auto word = atom_register_read();
+      atom_read_latch_ = static_cast<std::uint8_t>(word);
+      return static_cast<std::uint8_t>(word >> 8);
+    }
+    return reg == 7 ? atom_read_latch_ : 0xFF;
+  }
+  void atom_write(int reg, std::uint8_t v) {
+    if (reg == 5) {
+      atom_latch_ = v;
+      if ((v & 0x20) == 0) {
+        ata_.reset();
+      }
+    } else if (reg == 6) {
+      atom_write_latch_ = v;
+    } else if (reg == 7 && (atom_latch_ & 0x20) != 0) {
+      const auto word = static_cast<std::uint16_t>((atom_write_latch_ << 8) | v);
+      switch (~atom_latch_ & 0x18) {
+      case 0x08: ata_.write(devices::AtaDevice::Block::Command, atom_latch_ & 7, word); break;
+      case 0x10: ata_.write(devices::AtaDevice::Block::Control, atom_latch_ & 7, word); break;
+      default: break;
+      }
     }
   }
 
@@ -1876,15 +1946,19 @@ private:
   devices::Ds17887 dallas_;
   // the Atom Lite in drive 2's bay: its latch, its ATA device (one card), and its own Dallas clock
   bool atom_lite_ = false;
-  std::uint8_t atom_latch_ = 0;
+  // or the original Atom: the same latch, and its two data latches (no clock)
+  bool atom_ = false;
+  std::uint8_t atom_latch_ = 0, atom_read_latch_ = 0, atom_write_latch_ = 0;
   devices::AtaDevice ata_;
   std::unique_ptr<devices::AtaImage> hdd_;
   std::uint64_t hdd_hash_ = 0;
   std::string hdd_name_;
   devices::Ds17887 atom_dallas_;
   // Drive 2's slot holds the Atom Lite's card when it is fitted
-  [[nodiscard]] bool hdd_slot(std::size_t slot) const { return atom_lite_ && slot == 1; }
-  [[nodiscard]] bool floppy_slot(std::size_t slot) const { return slot == 0 || (slot == 1 && !atom_lite_); }
+  [[nodiscard]] bool hdd_slot(std::size_t slot) const { return (atom_lite_ || atom_) && slot == 1; }
+  [[nodiscard]] bool floppy_slot(std::size_t slot) const {
+    return slot == 0 || (slot == 1 && !atom_lite_ && !atom_);
+  }
   // the printer ports, and a DAC in either (a cosmetic setting: sound only)
   enum class Parallel { None, MonoDac, StereoDac };
   std::array<Parallel, 2> parallel_{Parallel::None, Parallel::None};
