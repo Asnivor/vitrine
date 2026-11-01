@@ -179,19 +179,32 @@ V2.2, 2024), Ramsoft's DISCiPLE/+D Technical Guide, the MGT manual, Fuse's `plus
 - ~~make a system disk and RUN it~~ **done 2026-10-30:** the v2a system tape's utility, every question at its default, formats a blank disk and saves SYSTEM and itself; after a reset, RUN boots "©Miles Gordon Technology G+DOS2a" from it ("O.K. G+DOS", ERR_NR &14; a blank disk gives &07). Test "Plus D: a system disk made from the system tape boots with RUN, then SAVE, LOAD and a snapshot" (`[.slow]`: 8 minutes in debug, 90 s in release, the tape at its own speed);
 - ~~SAVE and LOAD~~ **done 2026-10-30** (the same test): `SAVE d1"scr" CODE 16384,4096` then `LOAD d1"scr" CODE 32768` gives the bytes back, both "0 OK". A SAVE from `$0000-$1FFF` saves the +D's own ROM and RAM, paged in while G+DOS runs, as on the hardware;
 - the Snapshot button: **48K done 2026-10-30** (the same slow test, now "... then SAVE, LOAD and a snapshot"): BORDER 2, the button, 4; the disk gains "Snap" and a letter ("48K snapshot"); after a reset and RUN, `LOAD p<n>` (its number in the catalogue: by name, "Snap C" is an invalid file name) brings the machine back, BORDCR with it. **128K done 2026-10-30:** "Plus D: a 128K snapshot from the snapshot button, loaded back on a 128" (`[.slow]`, 70 s in release): the system tape from the 128's Tape Loader, the system disk made with its questions answered as they come, then in 128 BASIC (words typed letter by letter, an ENTER first to clear the last report) `run`, `border 2`, the button, 5 and N (the screen unchanged); after a reset, `run` and `load p<n>` bring it back ("128K snapshot" in the catalogue);
-- a Zenobi adventure;
+- ~~a Zenobi adventure~~ **done 2026-11-01:** "Plus D: a Zenobi adventure loads from its disk" (TOSEC's Agatha's Folly,
+  1989, local in `tests/data/local/mgt/tosec2023/games`). Its disk holds a BASIC loader and two 48K snapshots, no
+  G+DOS: G+DOS boots from the Disc Manager disk (a copy with its AUTO files renamed, as G+DOS runs the first file
+  whose name starts "auto", AUTOLOADER as readily as AUTOMANAGE; with none it stops at "O.K. G+DOS", ERR_NR &14),
+  the game's disk goes in, `LOAD p1` runs the loader, 1 picks part one, and the title screen and Folly1 load: the
+  game waits at its prompt with 40,951 of the 40,960 bytes from `$6000` as the snapshot holds them;
 - ~~the disk panel's MGT catalogue~~ **done** (5326cdd, 2026-10-17, checked 2026-11-01): the disk panel and
   `vitrine-cli disk-info` list a G+DOS disk's files, with each one's type, length and start (the Disc Manager disk:
   "+SYS 2a", CODE 8192,6656, and seventeen more), and its free space, for both of the +D's or DISCiPLE's drives;
 - UNI-DOS.
+
+**Memory domains (2026-11-01):** the interface's own ROM and RAM are the domains "+D ROM" and "+D RAM" (or
+"DISCiPLE ROM" and "DISCiPLE RAM"), 8K each, for the hex editor, Lua and the remote API: G+DOS and GDOS run from
+the RAM once loaded, where the system bus shows them only while the interface is paged in.
 
 **The printer port (2026-11-01):** what the +D or DISCiPLE prints goes to a file, through the shared
 `emu::Printer` service (the GUI's `userdata/printer/zxspectrum-<date>-<time>.prn`, `vitrine-cli run --printer FILE`).
 The port reads never busy, as before, so a printer is always there: no setting. G+DOS 2a's print routine (ROM &15E4)
 waits for BUSY to clear, puts the byte on &F7 and pulses STROBE (bit 6 of &EF) high then low, so the byte is taken as
 STROBE rises; the boot's write of 0 to &EF strobes nothing. The DISCiPLE (&FB, bit 6 of &1F) follows the same
-rule, unchecked: its print routine is in GDOS, loaded from tape, not in its ROM. Tested: that
-sequence, run from BASIC, prints "HI".
+rule. Its print routine is in GDOS 3d (loaded from tape), and it waits on BUSY in bit 6 of an &1F read, high when
+ready (`IN A,(&1F) : BIT 6,A : JR Z`, as Fuse reads it): &1F, shared with the DISCiPLE's Kempston joystick port,
+had read the machine's Kempston lines with bit 6 low, so GDOS waited for ever on LPRINT. With a DISCiPLE fitted
+(and not inhibited) &1F now reads the joystick with bit 6 set. Tested: that sequence, run from BASIC, prints "HI"
+on the +D; and the slow system-disk tests type `LPRINT "hi"` once G+DOS or GDOS has booted, and "hi" is printed
+on both (2026-11-01).
 
 ## Sources
 

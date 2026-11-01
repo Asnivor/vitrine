@@ -96,7 +96,7 @@ bool MgtInterface::read_port(std::uint16_t port, std::uint8_t& value, bool& pagi
     paged_ = true;
     value = 0xFF;
     return true;
-  default: return false;  // &1F's joystick and printer bits are the machine's Kempston port
+  default: return false;  // &1F: the machine's Kempston reading, with the printer's bit (joystick_port)
   }
 }
 

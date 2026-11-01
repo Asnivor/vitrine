@@ -697,6 +697,12 @@ private:
         break;
       }
       }
+      if (auto* mgt = m.mgt()) {
+        // the interface's own ROM and RAM (G+DOS or GDOS runs from the RAM, loaded from disk or tape)
+        const std::string name = mgt->kind() == zx::MgtInterface::Kind::PlusD ? "+D" : "DISCiPLE";
+        add(name + " ROM", mgt->rom(), false);
+        add(name + " RAM", mgt->ram());
+      }
       owned_.push_back(std::make_unique<BusDomain>(m));
       for (auto& d : owned_) {
         domain_ptrs_.push_back(d.get());

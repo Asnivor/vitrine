@@ -16,6 +16,7 @@
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -102,6 +103,19 @@ TEST_CASE("+D: G+DOS boots from disk and runs the Disc Manager", "[zx][mgt][plus
   run(*s, 1200);
   CHECK(peek(*s, 0x5C3A) == 0xFF);  // ERR_NR: no report (a failed boot says CHECK DISC)
   CHECK(!s->core().counters().is_lag);  // the Disc Manager's menu is reading the keyboard
+  // the interface's own memory as domains: its 8K ROM, and its 8K RAM, which now holds G+DOS from the disk
+  auto* domains = s->core().service<emu::MemoryDomains>();
+  auto* rom = domains->find("+D ROM");
+  auto* ram = domains->find("+D RAM");
+  REQUIRE(rom != nullptr);
+  REQUIRE(ram != nullptr);
+  CHECK(rom->size() == 0x2000);
+  CHECK(ram->size() == 0x2000);
+  int used = 0;
+  for (std::uint64_t a = 0; a < ram->size(); ++a) {
+    used += ram->peek(a) != 0 ? 1 : 0;
+  }
+  CHECK(used > 4096);
 }
 
 // The disk panel sees both drives: each its own report, by the disk in that drive.
@@ -269,6 +283,16 @@ void save_load_and_snapshot(host::Session& machine, bool snapshot = true) {
   }
   CHECK(lit > 20);  // (the text: something to compare)
   CHECK(same == 4096);
+
+  // LPRINT "hi" (E mode, then C): the DOS's own print routine (G+DOS's in its ROM, GDOS's loaded with it) sends it
+  // through the interface's printer port to the session's sink
+  std::string printed;
+  s->set_printer_sink([&](std::span<const std::uint8_t> bytes) { printed.append(bytes.begin(), bytes.end()); });
+  type({code, {"Key C"}, quote, {"Key H"}, {"Key I"}, quote, {"Key Return"}});
+  run(*s, 100);
+  INFO("printed: " << printed);
+  CHECK(printed.starts_with("hi"));
+  s->set_printer_sink(nullptr);
 
   if (!snapshot) {
     return;
@@ -621,4 +645,69 @@ TEST_CASE("Plus D: a 128K snapshot from the snapshot button, loaded back on a 12
   line("load p" + std::to_string(number));
   run(*s, 2500);
   CHECK(peek(*s, 0x5C48) == bordcr);
+}
+
+// A Zenobi adventure (TOSEC's Agatha's Folly, 1989; local in tests/data/local/mgt/tosec2023/games): its disk holds a
+// BASIC loader and two 48K snapshots but no G+DOS, as Zenobi sold them to +D owners. G+DOS boots from the Disc Manager
+// disk (RUN; the copy here has its AUTOMANAGE, AUTOLOADER and AUTOCODE renamed, so that G+DOS, finding no "auto"
+// file, stops at BASIC instead of running one), the game's disk goes in, and LOAD p1 runs the loader; 1 picks part one, which loads the title
+// screen and the first snapshot: the game starts and waits at its prompt, its code in memory as the snapshot holds it.
+TEST_CASE("Plus D: a Zenobi adventure loads from its disk", "[zx][mgt][plusd][local]") {
+  const auto system_disk = kLocal / "mgt/plusd_disc_manager.mgt";
+  const auto game = kLocal / "mgt/tosec2023/games/Agatha's Folly (1989)(Zenobi).mgt";
+  if (!have("zx.plusd") || !std::filesystem::exists(system_disk) || !std::filesystem::exists(game)) {
+    SKIP("the +D ROM, the Disc Manager disk or Agatha's Folly is not in tests/data/local");
+  }
+  // an MGT image's sector: its tracks go side 0 then side 1 of each cylinder; track 128+ is side 1
+  const auto at = [](int track, int number) {
+    return static_cast<std::size_t>((((track & 0x7F) * 2 + (track >> 7)) * 10 + number - 1) * 512);
+  };
+  auto system = file(system_disk);
+  bool renamed = false;
+  for (int e = 0; e < 80; ++e) {  // the directory: tracks 0-3, two 256-byte entries a sector
+    const auto entry = at(e / 20, e % 20 / 2 + 1) + static_cast<std::size_t>(e % 2) * 256;
+    if (std::string(system.begin() + static_cast<std::ptrdiff_t>(entry) + 1,
+                    system.begin() + static_cast<std::ptrdiff_t>(entry) + 5) == "AUTO") {
+      system[entry + 1] = 'X';
+      renamed = true;
+    }
+  }
+  REQUIRE(renamed);
+  auto s = boot("PlusD");
+  run(*s, 150);
+  s->insert_media(1, system, "plusd_disc_manager.mgt");
+  press(*s, {"Key R"});  // RUN: G+DOS from the disk
+  press(*s, {"Key Return"});
+  run(*s, 1200);
+  REQUIRE(peek(*s, 0x5C3A) == 0x14);  // ERR_NR: "O.K. G+DOS", booted with no program to run (CHECK DISC: &07)
+  const auto image = file(game);
+  s->insert_media(1, image, "Agatha's Folly (1989)(Zenobi).mgt");
+  // each key held 8 frames, as G+DOS needs (see save_load_and_snapshot); an ENTER first clears the report
+  for (const char* key : {"Key Return", "Key J", "Key P", "Key 1", "Key Return"}) {  // LOAD p1
+    hold(*s, {key}, 8);
+  }
+  settle(*s, 100, 4000);
+  hold(*s, {"Key 1"}, 8);  // the loader's menu: part one (LOAD p4, the title screen, then LOAD p2, Folly1)
+  run(*s, 1500);            // (the title stands still while the snapshot loads)
+  settle(*s, 100, 6000);
+  CHECK(peek(*s, 0x5C3A) == 0xFF);
+  CHECK(!s->core().counters().is_lag);  // the game's prompt is reading the keyboard
+  // Folly1, the directory's second entry, a 48K snapshot, sector by sector: each holds 510 bytes and the next
+  // sector's track and number. Its bytes are the RAM from $4000, so the game's code and data are where it put them.
+  const auto entry = std::span(image).subspan(at(0, 1) + 256, 256);
+  REQUIRE(entry[0] == 5);  // a 48K snapshot
+  std::vector<std::uint8_t> snapshot;
+  for (int t = entry[13], n = entry[14]; t != 0 && snapshot.size() < 0x10000;) {
+    const auto b = std::span(image).subspan(at(t, n), 512);
+    snapshot.insert(snapshot.end(), b.begin(), b.begin() + 510);
+    t = b[510];
+    n = b[511];
+  }
+  REQUIRE(snapshot.size() >= 0xC000);
+  int same = 0;
+  for (std::uint32_t a = 0x6000; a < 0x10000; ++a) {
+    same += peek(*s, static_cast<std::uint16_t>(a)) == snapshot[a - 0x4000] ? 1 : 0;
+  }
+  INFO(same << " of 40960 bytes from $6000 as the snapshot holds them");
+  CHECK(same > 40960 * 9 / 10);  // (the game's variables and stack have moved on since)
 }

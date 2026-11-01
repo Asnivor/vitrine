@@ -40,6 +40,13 @@ public:
 
   [[nodiscard]] Kind kind() const { return kind_; }
   [[nodiscard]] bool paged() const { return paged_; }
+  // The DISCiPLE's &1F as read: its joystick port's lines (the machine's Kempston reading, `joystick`) with bit 6 the
+  // printer's BUSY, high while the printer is ready (GDOS 3d waits while it is low: IN A,(&1F) : BIT 6,A : JR Z;
+  // Fuse reads it high too). A printer is always there, as the +D's &F7 is never busy. The +D, or an inhibited
+  // DISCiPLE, leaves the port as it was.
+  [[nodiscard]] std::uint8_t joystick_port(std::uint8_t joystick) const {
+    return kind_ == Kind::Disciple && !inhibited() ? static_cast<std::uint8_t>(joystick | 0x40) : joystick;
+  }
 
   // ---- memory: the CPU's reads and writes go here while the interface is fitted ----
   // A read the +D's PAL watches for (&0008, &003A, &0066); true if it paged the interface in.
@@ -96,6 +103,9 @@ public:
   // The printer port: the bytes strobed out this frame (the machine's emu::Printer; output only). The port reads
   // never busy, as if a printer is always there.
   [[nodiscard]] std::span<const std::uint8_t> printed() const { return printed_; }
+  // the interface's own memory, for the core's memory domains (the DOS runs from the RAM)
+  [[nodiscard]] std::span<std::uint8_t> ram() { return ram_; }
+  [[nodiscard]] std::span<std::uint8_t> rom() { return rom_; }
   void clear_printed() { printed_.clear(); }
 
   void sync_state(emu::StateArchive& ar);

@@ -476,6 +476,9 @@ inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) {
     if (m->mgt_->read_port(a, value, paging)) {
       return value;
     }
+    if ((a & 0xFF) == 0x1F) {
+      return m->mgt_->joystick_port(m->read_port(a));
+    }
   }
   return m->read_port(a);
 }
