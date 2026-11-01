@@ -129,9 +129,9 @@ is committed.
     each byte written to the data port (&E8, &EA); a stereo one holds it, and sends it left when the control
     port's strobe (bit 0, &E9, &EB) is set and right when it is cleared. Cosmetic settings, as a DAC only makes
     sound; its levels are in the state. Tested with a booted program playing a square wave on the left.
-  - **Jukebox (S8):** SAM music in the single Jukebox core: VGM/VGZ with the SAA 1099 (reader written,
-    not yet wired in), E-Tracker modules (ZXTune port), ripping SAM games to VGM. See
-    `docs/jukebox.md` §7a.
+  - **Jukebox (S8), done 2026-10-18:** SAM music in the single Jukebox core: VGM/VGZ with the SAA 1099 (played
+    from its writes, with the SAA view and mix rows), E-Tracker modules (ZXTune port), ripping SAM games to VGM
+    (`vitrine-cli jukebox rip game.dsk out.vgz --core samcoupe`). See `docs/jukebox.md` §7a.
   - **Known bad dump:** TOSEC's "Poker 18" (and the user's SAD of it): FILE2's sector chain stops at
     205 of 274 sectors, so FILE7's `LOAD "FILE2" CODE` gives "End of file" as on the machine.
     `LOAD "FILE6"` takes the intact FILE1 route instead.

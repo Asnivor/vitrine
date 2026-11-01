@@ -172,9 +172,10 @@ const SettingsSchema& sync_schema_instance() {
                "usual (it is off until software turns it on).",
                true);
     s.add_bool("printer", "Printer",
-               "A printer on the +2A's and +3's Centronics port (LPRINT, LLIST, COPY): what is sent to it is "
-               "written to a file, as the bytes sent. A sync setting: the ROM reads the printer's BUSY line. The "
-               "other models have no such port (the +D's and DISCiPLE's printer ports always print).",
+               "A printer on the 128's and +2's RS232 port (9600 baud, as the ROM starts), or the +2A's and +3's "
+               "Centronics port (and RS232): what LPRINT, LLIST or COPY sends to it is written to a file, as the "
+               "bytes sent. A sync setting: the ROM waits on the printer's BUSY or DTR line. The 16K and 48K have "
+               "no such port (the +D's and DISCiPLE's printer ports always print).",
                false);
     return s;
   }();
@@ -326,8 +327,9 @@ public:
     config.pentagon_525_drive = sync.get_string("pentagon_drive") == "Drive525Inch";
     config.plus3_35_drive = sync.get_string("plus3_drive") == "Drive35Inch";
     config.ulaplus = sync.get_bool("ulaplus");
-    config.printer = sync.get_bool("printer") && (config.type == MachineType::ZX128Plus2a ||
-                                                  config.type == MachineType::ZX128Plus3);
+    config.printer = sync.get_bool("printer") &&
+                     (config.type == MachineType::ZX128 || config.type == MachineType::ZX128Plus2 ||
+                      config.type == MachineType::ZX128Plus2a || config.type == MachineType::ZX128Plus3);
     config.flash_load = sync.get_bool("flash_load");
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.cmos = sync.get_string("cpu") == "CMOS";

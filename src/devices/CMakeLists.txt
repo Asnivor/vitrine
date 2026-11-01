@@ -33,6 +33,8 @@ add_library(vitrine_devices STATIC
   nvram/pcd8572/pcd8572.h
   printer/cbm_serial_printer/cbm_serial_printer.cpp
   printer/cbm_serial_printer/cbm_serial_printer.h
+  printer/serial_printer/serial_printer.cpp
+  printer/serial_printer/serial_printer.h
   rtc/msm6242/msm6242.cpp
   rtc/msm6242/msm6242.h
   rtc/mc146818/mc146818.cpp
@@ -232,6 +234,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/ds17887/tests/ds17887_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ata/tests/ata_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/printer/cbm_serial_printer/tests/cbm_serial_printer_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/printer/serial_printer/tests/serial_printer_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/pcd8572/tests/pcd8572_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/tube/tests/tube_ula_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cia6526/tests/cia6526_tests.cpp

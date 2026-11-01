@@ -31,6 +31,11 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     }
     ay_clock_hz_ = !own_ay && config.ay_interface == AyInterface::Fuller ? 1'637'500 : ula_->clock_speed / 2;
     ay_->init(ay_clock_hz_, ula_->clock_speed, ula_->frame_length());
+    if (config.printer && own_ay) {
+      // a serial printer on the RS232 port at the ROM's default rate: its DTR (port A bit 6, in) low, ready
+      serial_printer_ = std::make_unique<devices::SerialPrinter>(ula_->clock_speed, 9600);
+      ay_->port_a_input = [] { return std::uint8_t{0xBF}; };
+    }
     if (config.turbosound && own_ay) {
       ay2_.emplace();
       if (config.ym) {
@@ -87,6 +92,9 @@ void SpectrumBase::set_ay_pan(devices::Ay3891x::Pan pan) {
 void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& controls) {
   chip_log.clear();
   printed_.clear();
+  if (serial_printer_) {
+    serial_printer_->clear_printed();
+  }
   if (mgt_ != nullptr) {
     mgt_->clear_printed();
   }
@@ -128,6 +136,12 @@ void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& c
     ay_->end_frame(synth_);
   }
   audio_ = synth_.end_frame(static_cast<std::uint32_t>(ula_->frame_length()));
+  if (serial_printer_) {
+    serial_printer_->advance(cpu_.TotalExecutedCycles);
+    const auto& p = serial_printer_->printed();
+    const auto n = std::min(p.size(), kPrintedRoom - printed_.size());
+    printed_.insert(printed_.end(), p.begin(), p.begin() + static_cast<std::ptrdiff_t>(n));
+  }
   if (mgt_ != nullptr) {
     const auto p = mgt_->printed();
     const auto n = std::min(p.size(), kPrintedRoom - printed_.size());
@@ -533,6 +547,9 @@ void SpectrumBase::ay_data_write(std::uint8_t value) {
     return;
   }
   ay_->update(synth_, static_cast<int>(current_frame_cycle()));  // (output up to now with the old value first)
+  if (serial_printer_ && ay_->selected_register() == 14) {
+    serial_printer_->line(cpu_.TotalExecutedCycles, (value & 0x08) != 0);  // TXD
+  }
   if (chip_logging && chip_log.size() < chip_log.capacity()) {
     chip_log.push_back({static_cast<std::uint32_t>(std::max<std::int64_t>(current_frame_cycle(), 0)),
                         emu::SoundChipLog::Kind::Ay, static_cast<std::uint8_t>(ay_->selected_register()), value});
@@ -1018,6 +1035,9 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
     }
     if (mgt_) {
       mgt_->sync_state(ar);
+    }
+    if (serial_printer_) {
+      serial_printer_->sync_state(ar);
     }
   });
   if (ar.is_reading()) {

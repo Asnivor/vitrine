@@ -86,6 +86,11 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   clears it: the printer takes the latch as it rises (on a fall, CR was lost to the LF written after it). Without
   a printer the port is unchanged (the floating bus). `tests/centronics_tests.cpp`: `LPRINT "hi"` in +3 BASIC
   prints "hi", CR, LF.
+- **The 128's and +2's RS232 printer** (2026-11-01; the same setting): a serial printer
+  (`devices/printer/serial_printer`) on the AY's port A. Its DTR reads ready (bit 6 low) and ROM 0 &08AB
+  bit-bangs TXD on bit 3, eight data bits and two stop bits at 9600 baud (BAUD's default); the receiver samples
+  each bit in its middle from the writes' T-states. The +2A and +3 have it too. The same test prints `LPRINT "hi"`
+  from 128 BASIC on the 128 and +2.
 - **The 128's extra keys work.** BREAK, EDIT, GRAPH, EXTEND, TRUE/INV VIDEO, CAPS LOCK and the
   punctuation keys are wired as the 128/+2 keyboards wire them. ZXHawk declared these controls but
   only handled DELETE and the cursors.

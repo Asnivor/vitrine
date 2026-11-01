@@ -14,6 +14,7 @@
 #include "cores/zxspectrum/machine/ula.h"
 #include "cores/zxspectrum/media/snapshot.h"
 #include "devices/cpu/z80/z80.h"
+#include "devices/printer/serial_printer/serial_printer.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/dac/dac8.h"
@@ -69,7 +70,9 @@ struct MachineConfig {
   bool pentagon_525_drive = false;
   bool plus3_35_drive = false;  // the +3's drive A is a 3.5" 80-track double-sided drive
   bool ulaplus = false;         // a ULAplus: the 64-colour palette (Ula::ulaplus_*)
-  bool printer = false;         // a printer on the +2A/+3's Centronics port (&0FFD, strobe &1FFD bit 4)
+  // a printer: on the 128's and +2's RS232 port (TXD on the AY's port A bit 3, 9600 baud), and on the +2A/+3's
+  // Centronics port (&0FFD, strobe &1FFD bit 4) and RS232
+  bool printer = false;
   bool flash_load = false;      // standard ROM blocks load at once (hardware/flash_load.h)
   bool accelerate_loaders = false;  // loaders' edge waits cut short (hardware/loader_accel.h)
   bool cmos = false;            // a CMOS Z80 (OUT (C),0 sends &FF; SCF/CCF; no LD A,I/R parity quirk)
@@ -406,6 +409,7 @@ protected:
   std::unique_ptr<Datacorder> tape_;
   std::unique_ptr<FloppyController> disk_;
   std::unique_ptr<MgtInterface> mgt_;
+  std::unique_ptr<devices::SerialPrinter> serial_printer_;  // the printer on the RS232 port
 
   // ULA snow (Ula::refresh_cycle): the Z80 calls FetchMemory at T3 of every M1, first ones after
   // OnExecFetch, before R steps; a prefixed opcode's second M1 after R has stepped (FetchCount with

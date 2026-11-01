@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The +2A's and +3's Centronics port (the sync setting "printer"): LPRINT in +3 BASIC reaches the session's printer
-// sink through the ROM's own routine (BUSY on &0FFD bit 0, the data to &0FFD, the strobe on &1FFD bit 4). Amstrad's
-// +2A/+3 ROMs ship in firmware/.
+// The printer ports (the sync setting "printer"): LPRINT in 128 or +3 BASIC reaches the session's printer sink
+// through the ROM's own routine: on the +2A and +3 the Centronics port (BUSY on &0FFD bit 0, the data to &0FFD,
+// the strobe on &1FFD bit 4), on the 128 and +2 the RS232 port (DTR on the AY's port A bit 6, TXD on bit 3, at
+// 9600 baud). Amstrad's ROMs ship in firmware/.
 
 #include "cores/registry.h"
 #include "emu/services.h"
@@ -75,8 +76,8 @@ void type(host::Session& s, const std::string& text) {
 
 } // namespace
 
-TEST_CASE("+2A/+3: LPRINT prints through the Centronics port", "[zx][printer]") {
-  for (const char* model : {"ZXSpectrum128Plus3", "ZXSpectrum128Plus2a"}) {
+TEST_CASE("128 to +3: LPRINT prints through the RS232 or Centronics port", "[zx][printer]") {
+  for (const char* model : {"ZXSpectrum128Plus3", "ZXSpectrum128Plus2a", "ZXSpectrum128", "ZXSpectrum128Plus2"}) {
     INFO(model);
     for (const bool fitted : {true, false}) {
       INFO("printer " << fitted);
@@ -94,7 +95,7 @@ TEST_CASE("+2A/+3: LPRINT prints through the Centronics port", "[zx][printer]") 
         CHECK(out == "hi\r\n");  // the ROM ends a line with CR LF
       } else {
         CHECK(out.empty());
-        press(*s, {"Key Caps Shift", "Key Space"});  // BREAK: without a printer the ROM waits on BUSY
+        press(*s, {"Key Caps Shift", "Key Space"});  // BREAK: without a printer the ROM waits on BUSY or DTR
       }
     }
   }
