@@ -180,7 +180,9 @@ V2.2, 2024), Ramsoft's DISCiPLE/+D Technical Guide, the MGT manual, Fuse's `plus
 - ~~SAVE and LOAD~~ **done 2026-10-30** (the same test): `SAVE d1"scr" CODE 16384,4096` then `LOAD d1"scr" CODE 32768` gives the bytes back, both "0 OK". A SAVE from `$0000-$1FFF` saves the +D's own ROM and RAM, paged in while G+DOS runs, as on the hardware;
 - the Snapshot button: **48K done 2026-10-30** (the same slow test, now "... then SAVE, LOAD and a snapshot"): BORDER 2, the button, 4; the disk gains "Snap" and a letter ("48K snapshot"); after a reset and RUN, `LOAD p<n>` (its number in the catalogue: by name, "Snap C" is an invalid file name) brings the machine back, BORDCR with it. **128K done 2026-10-30:** "Plus D: a 128K snapshot from the snapshot button, loaded back on a 128" (`[.slow]`, 70 s in release): the system tape from the 128's Tape Loader, the system disk made with its questions answered as they come, then in 128 BASIC (words typed letter by letter, an ENTER first to clear the last report) `run`, `border 2`, the button, 5 and N (the screen unchanged); after a reset, `run` and `load p<n>` bring it back ("128K snapshot" in the catalogue);
 - a Zenobi adventure;
-- the disk panel's MGT catalogue;
+- ~~the disk panel's MGT catalogue~~ **done** (5326cdd, 2026-10-17, checked 2026-11-01): the disk panel and
+  `vitrine-cli disk-info` list a G+DOS disk's files, with each one's type, length and start (the Disc Manager disk:
+  "+SYS 2a", CODE 8192,6656, and seventeen more), and its free space, for both of the +D's or DISCiPLE's drives;
 - UNI-DOS.
 
 **The printer port (2026-11-01):** what the +D or DISCiPLE prints goes to a file, through the shared
