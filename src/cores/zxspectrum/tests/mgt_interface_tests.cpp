@@ -134,6 +134,40 @@ TEST_CASE("+D: the disk panel's report for each drive", "[zx][mgt][plusd][diskin
   CHECK(info->disk_report(1)->name == "second.mgt");
 }
 
+// The +D's printer port: G+DOS's print routine (ROM &15E4) waits for BUSY (&F7 bit 7) to clear, puts the byte out
+// on &F7 and pulses STROBE (bit 6 of &EF) high and low. The same, called with RANDOMIZE USR 32768, prints "HI" to
+// the session's printer sink, and nothing more (the boot's write of 0 to &EF strobes nothing).
+TEST_CASE("Plus D: the printer port prints to the session's sink", "[zx][mgt][plusd][local]") {
+  if (!have("zx.plusd")) {
+    SKIP("the +D ROM is not in tests/data/local");
+  }
+  auto s = boot("PlusD");
+  REQUIRE(s->has_printer());
+  std::string out;
+  s->set_printer_sink([&](std::span<const std::uint8_t> bytes) { out.append(bytes.begin(), bytes.end()); });
+  run(*s, 150);
+  std::vector<std::uint8_t> code;
+  for (const std::uint8_t c : {'H', 'I'}) {
+    // wait: IN A,(&F7) : BIT 7,A : JR NZ,wait; OUT (&F7),c; then STROBE up and down
+    code.insert(code.end(), {0xDB, 0xF7, 0xCB, 0x7F, 0x20, 0xFA, 0x3E, c, 0xD3, 0xF7, 0x3E, 0x40, 0xD3, 0xEF, 0xAF,
+                             0xD3, 0xEF});
+  }
+  code.push_back(0xC9);  // RET
+  auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
+  for (std::size_t i = 0; i < code.size(); ++i) {
+    bus->poke(32768 + i, code[i]);
+  }
+  press(*s, {"Key T"});  // RANDOMIZE
+  press(*s, {"Key Caps Shift", "Key Symbol Shift"});
+  press(*s, {"Key L"});  // USR
+  for (const char* k : {"Key 3", "Key 2", "Key 7", "Key 6", "Key 8"}) {
+    press(*s, {k});
+  }
+  press(*s, {"Key Return"});
+  run(*s, 20);
+  CHECK(out == "HI");
+}
+
 // LOAD "" on a DISCiPLE with GDOS 3d's system tape: the BASIC and its code load (CONFIG1_C at 40300).
 TEST_CASE("DISCiPLE: GDOS 3d loads from its system tape", "[zx][mgt][disciple][local]") {
   const auto tape = kLocal / "mgt/disciple_system_tape_v3d.tzx";

@@ -85,6 +85,9 @@ void SpectrumBase::set_ay_pan(devices::Ay3891x::Pan pan) {
 
 void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& controls) {
   chip_log.clear();
+  if (mgt_ != nullptr) {
+    mgt_->clear_printed();
+  }
   const auto frame_start = last_frame_start_cpu_tick_;
   ula_->frame_end = false;
   ula_->ula_cycle_counter = current_frame_cycle();

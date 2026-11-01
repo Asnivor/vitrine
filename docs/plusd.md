@@ -183,6 +183,14 @@ V2.2, 2024), Ramsoft's DISCiPLE/+D Technical Guide, the MGT manual, Fuse's `plus
 - the disk panel's MGT catalogue;
 - UNI-DOS.
 
+**The printer port (2026-11-01):** what the +D or DISCiPLE prints goes to a file, through the shared
+`emu::Printer` service (the GUI's `userdata/printer/zxspectrum-<date>-<time>.prn`, `vitrine-cli run --printer FILE`).
+The port reads never busy, as before, so a printer is always there: no setting. G+DOS 2a's print routine (ROM &15E4)
+waits for BUSY to clear, puts the byte on &F7 and pulses STROBE (bit 6 of &EF) high then low, so the byte is taken as
+STROBE rises; the boot's write of 0 to &EF strobes nothing. The DISCiPLE (&FB, bit 6 of &1F) follows the same
+rule, unchecked: its print routine is in GDOS, loaded from tape, not in its ROM. Tested: that
+sequence, run from BASIC, prints "HI".
+
 ## Sources
 
 - Ramsoft, "DISCiPLE / +D Technical Guide" (k1.spdns.de, DiSCiPLE & Plus D folder)

@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <span>
 #include <vector>
 
 namespace vitrine::cores::zx {
@@ -92,6 +93,11 @@ public:
   // Brings the controller and drives up to the CPU's time (also at the end of each frame).
   void catch_up();
 
+  // The printer port: the bytes strobed out this frame (the machine's emu::Printer; output only). The port reads
+  // never busy, as if a printer is always there.
+  [[nodiscard]] std::span<const std::uint8_t> printed() const { return printed_; }
+  void clear_printed() { printed_.clear(); }
+
   void sync_state(emu::StateArchive& ar);
 
 private:
@@ -111,6 +117,11 @@ private:
   bool boot_ = false;              // DISCiPLE: RAM at &0000, ROM at &2000
   bool inhibit_button_ = false;
   bool after_reset_ = true;        // DISCiPLE: the fetch from &0001 that follows a reset
+  // the printer port: its data latch, and what was strobed out this frame (room reserved; output only)
+  std::uint8_t printer_data_ = 0;
+  std::vector<std::uint8_t> printed_;
+  static constexpr std::size_t kPrintedRoom = 32768;
+  void strobe(std::uint8_t old_control);
 };
 
 } // namespace vitrine::cores::zx

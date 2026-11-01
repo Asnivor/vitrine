@@ -300,7 +300,8 @@ class ZxSpectrum final : public Core,
                          private DiskInfo,
                          private SnapshotExport,
                          private InputRecording,
-                         private SoundChipLog {
+                         private SoundChipLog,
+                         private emu::Printer {
 public:
   explicit ZxSpectrum(const CoreCreateParams& params) : controller_def_(make_controller(params.sync_settings)) {
     const auto& sync = params.sync_settings;
@@ -533,9 +534,15 @@ protected:
     case ServiceId::SnapshotExport: return static_cast<SnapshotExport*>(this);
     case ServiceId::InputRecording: return static_cast<InputRecording*>(this);
     case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
+    case ServiceId::Printer: return machine_->mgt() != nullptr ? static_cast<emu::Printer*>(this) : nullptr;
     default: break;
     }
     return nullptr;
+  }
+
+  // ---- Printer: the +D's or DISCiPLE's printer port ----
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override {
+    return machine_->mgt() != nullptr ? machine_->mgt()->printed() : std::span<const std::uint8_t>{};
   }
 
   // ---- SoundChipLog: the AY (128K models and the AY interface) ----

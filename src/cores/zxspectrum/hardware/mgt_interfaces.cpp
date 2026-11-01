@@ -17,6 +17,7 @@ MgtInterface::MgtInterface(Kind kind, std::function<std::int64_t()> cycles, std:
   fdc_.reset();
   apply_control();
   last_cycle_ = cycles_();
+  printed_.reserve(kPrintedRoom);
 }
 
 std::uint8_t MgtInterface::read(std::uint16_t addr) const {
@@ -108,16 +109,19 @@ bool MgtInterface::write_port(std::uint16_t port, std::uint8_t value, bool& pagi
     case 0xEB & 0x7F: catch_up(); fdc_.write(1, value); return true;
     case 0xF3 & 0x7F: catch_up(); fdc_.write(2, value); return true;
     case 0xFB & 0x7F: catch_up(); fdc_.write(3, value); return true;
-    case 0xEF & 0x7F:
+    case 0xEF & 0x7F: {
       catch_up();
+      const auto old = control_;
       control_ = value;
       apply_control();
+      strobe(old);
       return true;
+    }
     case 0xE7 & 0x7F:
       paging_changed = paged_;
       paged_ = false;
       return true;
-    case 0xF7 & 0x7F: return true;  // printer data
+    case 0xF7 & 0x7F: printer_data_ = value; return true;  // printer data
     default: return false;
     }
   }
@@ -129,12 +133,15 @@ bool MgtInterface::write_port(std::uint16_t port, std::uint8_t value, bool& pagi
   case 0x5B: catch_up(); fdc_.write(1, value); return true;
   case 0x9B: catch_up(); fdc_.write(2, value); return true;
   case 0xDB: catch_up(); fdc_.write(3, value); return true;
-  case 0x1F:
+  case 0x1F: {
     catch_up();
+    const auto old = control_;
     control_ = value;
     apply_control();
+    strobe(old);
     paging_changed = true;  // b3 (the ROM bank) and b4 (inhibit) can change what is seen
     return true;
+  }
   case 0x7B:
     boot_ = true;  // RAM to &0000
     paging_changed = true;
@@ -144,8 +151,16 @@ bool MgtInterface::write_port(std::uint16_t port, std::uint8_t value, bool& pagi
     paged_ = false;
     return true;
   case 0x3B: return true;  // the network's wait: no network, no wait
-  case 0xFB: return true;  // printer data
+  case 0xFB: printer_data_ = value; return true;  // printer data
   default: return false;
+  }
+}
+
+// The printer takes the byte latched as the control latch's STROBE (bit 6) rises: G+DOS and GDOS pulse it high
+// round each byte, and the reset's cleared latch leaves it low.
+void MgtInterface::strobe(std::uint8_t old_control) {
+  if ((~old_control & control_ & 0x40) != 0 && printed_.size() < kPrintedRoom) {
+    printed_.push_back(printer_data_);
   }
 }
 
