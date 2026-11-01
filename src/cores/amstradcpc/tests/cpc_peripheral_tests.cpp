@@ -132,6 +132,28 @@ TEST_CASE("CPC printer DAC: silent until connected, then it plays what is writte
   CHECK(energy(80) > 0);
 }
 
+// A printer on the Centronics port (the sync setting): PRINT #8 reaches the session's printer sink through the
+// firmware's MC PRINT CHAR (the byte with bit 7, the strobe, pulsed high). Without one BUSY stays high and the
+// firmware never sends (ESC gives up waiting).
+TEST_CASE("CPC printer: PRINT #8 prints to the session's sink", "[amstradcpc][printer]") {
+  const auto printed = [](bool fitted) {
+    auto s = boot("CPC6128", {{"printer", fitted ? "true" : "false"}});
+    CHECK(s->has_printer() == fitted);
+    std::string out;
+    s->set_printer_sink([&](std::span<const std::uint8_t> bytes) { out.append(bytes.begin(), bytes.end()); });
+    run(*s, 150);
+    type(*s, "PRINT #8,\"hi\"");
+    run(*s, 20);
+    if (!fitted) {
+      press(*s, {"Key ESC"});
+      press(*s, {"Key ESC"});
+    }
+    return out;
+  };
+  CHECK(printed(true) == "hi\r\n"); // the typing helper sends lower case; BASIC ends the line with CR LF
+  CHECK(printed(false).empty());
+}
+
 // Cheetah's Amdrum: a square wave written to &FF80 sounds once it is fitted (any &FFxx: its software leaves the PPI's
 // port C in the low byte); the printer port's DAC stays silent.
 TEST_CASE("CPC Amdrum: silent until fitted, then it plays what is written at &FFxx", "[amstradcpc][amdrum]") {

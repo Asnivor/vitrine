@@ -81,6 +81,12 @@ The CPU is the shared Z80, with `IoOnThirdMicrosecond` on (ACCC 4.4.3).
 - Cheetah's Amdrum (2026-10-31): a ZN428 8-bit DAC, unsigned, written at any `&FFxx` (MAME's decoding: the
   Amdrum software leaves the PPI's port C in the low byte), through `devices/sound/dac`. Its volume; 0 leaves it
   unconnected. It is a setting, as the printer DAC is: output only, so it never changes the emulation.
+- **A printer (2026-11-01):** the sync setting "Printer" plugs one into the Centronics port, printing to a file
+  through the shared `emu::Printer` service (the GUI's `userdata/printer/amstradcpc-<date>-<time>.prn`,
+  `vitrine-cli run --printer FILE`). It is a sync setting because the firmware reads its BUSY (PPI port B bit 6,
+  low with it fitted, high without). The firmware's MC PRINT CHAR (6128 OS &0845) writes the byte with bit 7 clear,
+  then set, then clear: the printer takes bits 0-6 as bit 7 rises. The reset's &7F strobes nothing. Tested:
+  `PRINT #8,"hi"` gives "hi" then CR LF.
 
 **Media slots:**
 - **Drive A**, and **Drive B** with the FD-1: discs in any format the floppy subsystem reads. AMSDOS

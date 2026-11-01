@@ -453,6 +453,12 @@ void Machine::light_sensed() {
 
 // A Digiblaster-style 8-bit DAC on the printer port (silent unless its volume is above 0).
 void Machine::printer_write(std::uint8_t value) {
+  // a printer takes bits 0-6 as bit 7 (the strobe, inverted to the port's /STROBE) rises: the firmware's MC PRINT
+  // CHAR (6128 OS &0845) writes the byte with bit 7 clear, then set, then clear
+  if (config_.printer && (~printer_port_ & value & 0x80) != 0 && printed.size() < kPrintedRoom) {
+    printed.push_back(static_cast<std::uint8_t>(value & 0x7F));
+  }
+  printer_port_ = value;
   const int level = printer_dac_volume_ == 0
                         ? 0
                         : (((value ^ 0x80) - 0x80) * printer_dac_volume_ * (32767 / 3)) / (128 * 100);
@@ -500,7 +506,7 @@ void Machine::log_psg(int reg, int value) {
 
 // PPI port B: VSYNC, the distributor ID (7, Amstrad), 50 Hz, /EXP, the printer's BUSY and the cassette.
 int Machine::ppi_port_b_input() {
-  int v = 0x0E | 0x10 | 0x40;
+  int v = 0x0E | 0x10 | (config_.printer ? 0 : 0x40);  // (BUSY: high with no printer plugged in)
   if (crtc.vsync()) {
     v |= 0x01;
   }
@@ -707,6 +713,7 @@ void Machine::execute_frame(bool r) {
   monitor.rolled = false;
   frame_start_ = cpu.TotalExecutedCycles;
   chip_log.clear();
+  printed.clear();
   std::int64_t last_cpu_cycle = -1;
   for (;;) {
     ga.clock();
@@ -982,7 +989,7 @@ void Machine::apply_snapshot(const Snapshot& s) {
 // ---- state ----
 
 void Machine::sync_state(emu::StateArchive& ar) {
-  ar.section("CPCMachine", 3, [&] {
+  ar.section("CPCMachine", 4, [&] {
     ar.sync("last_bus_read", last_bus_read);
     ar.sync("crtc_write_pending", crtc_write_pending_);
     ar.sync("crtc_write_port", crtc_write_port_);
@@ -1003,6 +1010,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("printer_level", printer_level_);
     if (ar.section_version() >= 3) {
       amdrum_.sync_state(ar);
+    }
+    if (ar.section_version() >= 4) {
+      ar.sync("printer_port", printer_port_);
     }
     ar.sync("tape_motor", tape_motor_);
     ar.sync("coast_until", coast_until_);

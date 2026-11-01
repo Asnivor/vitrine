@@ -59,6 +59,7 @@ struct Config {
   LightGun light_gun = LightGun::None;
   bool auto_tape = true;
   bool accelerate_loaders = true;  // loaders' edge waits cut short (loader_accel.h)
+  bool printer = false;             // a printer on the Centronics port (never busy; its bytes to emu::Printer)
   bool turbo_tape = false;      // CPCHawk's Turbo tape load speed: several machine frames a frame while a tape plays
   int turbo_multiplier = 20;
   // firmware (16K each; empty where the model has none)
@@ -296,6 +297,9 @@ public:
   // the Plus ASIC's DMA). Room for them is set aside by the core when logging starts. Not state.
   bool chip_logging = false;
   std::vector<emu::SoundChipLog::Write> chip_log;
+  // the printer: the frame's printed bytes (room reserved; output only, not state)
+  std::vector<std::uint8_t> printed;
+  static constexpr std::size_t kPrintedRoom = 32768;
   std::span<const std::int16_t> end_audio_frame();
 
   void hard_reset();
@@ -465,6 +469,7 @@ private:
   // the sound sources besides the AY
   devices::OneBitBeeper tape_beeper_{"tape"};
   int printer_dac_volume_ = 0;
+  std::uint8_t printer_port_ = 0x7F;  // the port's last byte (bit 7 the strobe)
   int printer_level_ = 0;
   devices::Dac8 amdrum_{"amdrum"};
   bool amdrum_fitted_ = false;

@@ -82,6 +82,12 @@ const SettingsSchema& sync_schema_instance() {
                "Start the tape when the machine turns the cassette motor on, and stop it (after the transport runs "
                "down) when it turns it off.",
                true);
+    s.add_bool("printer", "Printer",
+               "A printer on the Centronics port, printing to a file: never busy, so the firmware's printer stream "
+               "(PRINT #8, LIST #8) reaches it, 7 bits a character as the port has (the GUI keeps each print job in "
+               "userdata/printer; the CLI's --printer names the file). Without it BUSY reads high, as with nothing "
+               "plugged in.",
+               false);
     s.add_bool("accelerate_loaders", "Accelerate loaders",
                "Cut short the loader's wait for each edge on the tape: the loop that watches the tape is recognised, "
                "and the tape moves on to the next edge at once, the loop's counters stepped as if it had waited. "
@@ -227,7 +233,8 @@ class AmstradCpc final : public Core,
                          private Disassembler,
                          private Tracer,
                          private ExecHooks,
-                         private SoundChipLog {
+                         private SoundChipLog,
+                         private emu::Printer {
 public:
   explicit AmstradCpc(const CoreCreateParams& params) : controller_def_("AmstradCPC Controller") {
     const auto& sync = params.sync_settings;
@@ -255,6 +262,7 @@ public:
     config.auto_tape = sync.get_bool("auto_tape");
     config.turbo_tape = sync.get_string("tape_load_speed") == "Turbo";
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
+    config.printer = sync.get_bool("printer");
     config.turbo_multiplier = static_cast<int>(sync.get_int("turbo_multiplier"));
     config.second_drive = sync.get_bool("second_drive") && cpc::has_disk(config.model);
     config.drive_a_35 = sync.get_string("drive_a") == "Drive35Inch";
@@ -322,6 +330,7 @@ public:
     model_ = config.model;
     has_disk_ = cpc::has_disk(config.model);
     machine_ = std::make_unique<cpc::Machine>(std::move(config));
+    machine_->printed.reserve(cpc::Machine::kPrintedRoom);
     if (plus) {
       // A Plus with no cartridge has a system cartridge of the firmware (Amstrad's own bundled one, less
       // the game); a GX4000's port is simply empty, and it fetches &FF (RST &38) from reset on.
@@ -454,6 +463,7 @@ protected:
     case ServiceId::Tracer: return static_cast<Tracer*>(this);
     case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
     case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
+    case ServiceId::Printer: return machine_->config().printer ? static_cast<emu::Printer*>(this) : nullptr;
     default: return nullptr;
     }
   }
@@ -471,6 +481,7 @@ protected:
     }
   }
   [[nodiscard]] std::span<const SoundChipLog::Write> chip_writes() const override { return machine_->chip_log; }
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return machine_->printed; }
   [[nodiscard]] std::uint32_t logged_frame_cycles() const override {
     return static_cast<std::uint32_t>(machine_->last_frame_cycles());
   }
