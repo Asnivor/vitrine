@@ -14,6 +14,7 @@ namespace vitrine::cores::zx {
 SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(CpuLink{this}) {
   ula_ = std::make_unique<Ula>(*this, config.type, config.border);
   ula_->ulaplus = config.ulaplus;
+  printed_.reserve(kPrintedRoom);
   flash_load_ = config.flash_load;
   cpu_.Cmos = config.cmos;
   synth_.set_rates(ula_->clock_speed, emu::kAudioSampleRate);
@@ -85,6 +86,7 @@ void SpectrumBase::set_ay_pan(devices::Ay3891x::Pan pan) {
 
 void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& controls) {
   chip_log.clear();
+  printed_.clear();
   if (mgt_ != nullptr) {
     mgt_->clear_printed();
   }
@@ -126,6 +128,11 @@ void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& c
     ay_->end_frame(synth_);
   }
   audio_ = synth_.end_frame(static_cast<std::uint32_t>(ula_->frame_length()));
+  if (mgt_ != nullptr) {
+    const auto p = mgt_->printed();
+    const auto n = std::min(p.size(), kPrintedRoom - printed_.size());
+    printed_.insert(printed_.end(), p.begin(), p.begin() + static_cast<std::ptrdiff_t>(n));
+  }
   ++frame_count;
   if (tape_allowed) {
     tape_->end_frame();
@@ -982,6 +989,9 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
     ar.sync("last_fe", last_fe);
     ar.sync("last_1ffd", last_1ffd);
     ar.sync("printer_port_strobe", printer_port_strobe);
+    if (config_.printer) {
+      ar.sync("printer_data", printer_data);
+    }
     ar.sync_array("pressed", std::span(pressed_));
     keyboard_.sync_state(ar);
     for (std::size_t j = 0; j < joysticks_.size(); ++j) {

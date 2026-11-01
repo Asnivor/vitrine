@@ -291,6 +291,9 @@ public:
     if (std::uint8_t m = 0; kempston_mouse_read(port, m)) [[unlikely]] {
       return m;
     }
+    if (config_.printer && (port & 0xF002) == 0) {
+      return 0x00;  // the Centronics port: BUSY (bit 0) low, never busy (as Fuse)
+    }
     int result = 0xFF;
     if (ay_read_port(port, result)) {
       return static_cast<std::uint8_t>(result);
@@ -355,7 +358,16 @@ public:
         }
         rebuild_memory_map();
       }
-      printer_port_strobe = (value & 0x10) != 0;
+      // the Centronics strobe (inverted onto /STROBE): ROM 1 &20AC toggles bit 4 until it is set, so each byte
+      // ends with it rising, and the next paging write clears it; the printer takes the data latch as it rises
+      const bool strobe = (value & 0x10) != 0;
+      if (config_.printer && !printer_port_strobe && strobe && printed_.size() < kPrintedRoom) {
+        printed_.push_back(printer_data);
+      }
+      printer_port_strobe = strobe;
+    }
+    if ((port & 0xF002) == 0) {
+      printer_data = value;  // &0FFD: the Centronics data
     }
     if ((port & 0x0001) == 0) {
       if (!plus3_) {

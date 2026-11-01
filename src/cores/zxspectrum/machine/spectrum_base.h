@@ -69,6 +69,7 @@ struct MachineConfig {
   bool pentagon_525_drive = false;
   bool plus3_35_drive = false;  // the +3's drive A is a 3.5" 80-track double-sided drive
   bool ulaplus = false;         // a ULAplus: the 64-colour palette (Ula::ulaplus_*)
+  bool printer = false;         // a printer on the +2A/+3's Centronics port (&0FFD, strobe &1FFD bit 4)
   bool flash_load = false;      // standard ROM blocks load at once (hardware/flash_load.h)
   bool accelerate_loaders = false;  // loaders' edge waits cut short (hardware/loader_accel.h)
   bool cmos = false;            // a CMOS Z80 (OUT (C),0 sends &FF; SCF/CCF; no LD A,I/R parity quirk)
@@ -95,6 +96,10 @@ public:
 
   [[nodiscard]] MachineType type() const { return config_.type; }
   [[nodiscard]] const MachineConfig& config() const { return config_; }
+  // What the machine printed this frame: the +2A/+3's Centronics port, then the +D's or DISCiPLE's (output only,
+  // cleared as a frame starts; never part of the state).
+  [[nodiscard]] std::span<const std::uint8_t> printed() const { return printed_; }
+  static constexpr std::size_t kPrintedRoom = 32768;
   [[nodiscard]] Cpu& cpu() { return cpu_; }
   [[nodiscard]] const Cpu& cpu() const { return cpu_; }
   [[nodiscard]] Ula& ula() { return *ula_; }
@@ -334,6 +339,8 @@ public:
   std::uint8_t last_7ffd = 0, last_fe = 0, last_1ffd = 0;
   std::uint8_t last_ula_out_byte = 0;
   bool printer_port_strobe = false;
+  std::uint8_t printer_data = 0;  // the +2A/+3's Centronics data latch (&0FFD)
+  std::vector<std::uint8_t> printed_;
   std::array<bool, 4> page_contended{};
   bool input_read_ = false;  // InputRead: the frame read the keyboard or joystick
 

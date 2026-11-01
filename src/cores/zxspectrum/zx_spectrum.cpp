@@ -171,6 +171,11 @@ const SettingsSchema& sync_schema_instance() {
                "through ports &BF3B and &FF3B. Games and demos written for it use it; others look and behave as "
                "usual (it is off until software turns it on).",
                true);
+    s.add_bool("printer", "Printer",
+               "A printer on the +2A's and +3's Centronics port (LPRINT, LLIST, COPY): what is sent to it is "
+               "written to a file, as the bytes sent. A sync setting: the ROM reads the printer's BUSY line. The "
+               "other models have no such port (the +D's and DISCiPLE's printer ports always print).",
+               false);
     return s;
   }();
   return schema;
@@ -321,6 +326,8 @@ public:
     config.pentagon_525_drive = sync.get_string("pentagon_drive") == "Drive525Inch";
     config.plus3_35_drive = sync.get_string("plus3_drive") == "Drive35Inch";
     config.ulaplus = sync.get_bool("ulaplus");
+    config.printer = sync.get_bool("printer") && (config.type == MachineType::ZX128Plus2a ||
+                                                  config.type == MachineType::ZX128Plus3);
     config.flash_load = sync.get_bool("flash_load");
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.cmos = sync.get_string("cpu") == "CMOS";
@@ -534,15 +541,16 @@ protected:
     case ServiceId::SnapshotExport: return static_cast<SnapshotExport*>(this);
     case ServiceId::InputRecording: return static_cast<InputRecording*>(this);
     case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
-    case ServiceId::Printer: return machine_->mgt() != nullptr ? static_cast<emu::Printer*>(this) : nullptr;
+    case ServiceId::Printer:
+      return machine_->mgt() != nullptr || machine_->config().printer ? static_cast<emu::Printer*>(this) : nullptr;
     default: break;
     }
     return nullptr;
   }
 
-  // ---- Printer: the +D's or DISCiPLE's printer port ----
+  // ---- Printer: the +2A/+3's Centronics port, the +D's or DISCiPLE's printer port ----
   [[nodiscard]] std::span<const std::uint8_t> printed() const override {
-    return machine_->mgt() != nullptr ? machine_->mgt()->printed() : std::span<const std::uint8_t>{};
+    return machine_->printed();
   }
 
   // ---- SoundChipLog: the AY (128K models and the AY interface) ----

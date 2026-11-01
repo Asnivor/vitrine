@@ -78,6 +78,14 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   Kempston joystick's &1F). The controls "Mouse X"/"Mouse Y" (relative) and "Mouse Left/Right/Middle", bound to the
   host's; a click on the running picture captures the host's mouse for it. The counters are in the state. Not in
   ZXHawk.
+- **The +2A's and +3's printer port** (2026-11-01; the sync setting "Printer", off by default): a printer on the
+  Centronics port prints to a file through the shared `emu::Printer` service (the GUI's
+  `userdata/printer/zxspectrum-<date>-<time>.prn`, `vitrine-cli run --printer FILE`), with the +D's and DISCiPLE's
+  printer ports. BUSY reads low at &0FFD (A1, A12-A15 low; Fuse's 0) and the data is written there; ROM 1 &20AC
+  toggles &1FFD bit 4 (BANK678) until it is set, so every byte ends with the bit rising, and the next paging write
+  clears it: the printer takes the latch as it rises (on a fall, CR was lost to the LF written after it). Without
+  a printer the port is unchanged (the floating bus). `tests/centronics_tests.cpp`: `LPRINT "hi"` in +3 BASIC
+  prints "hi", CR, LF.
 - **The 128's extra keys work.** BREAK, EDIT, GRAPH, EXTEND, TRUE/INV VIDEO, CAPS LOCK and the
   punctuation keys are wired as the 128/+2 keyboards wire them. ZXHawk declared these controls but
   only handled DELETE and the cursors.
