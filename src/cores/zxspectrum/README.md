@@ -136,6 +136,9 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   with the 48 BASIC ROM selected, out on running above &3FFF). Tried with TR-DOS 6.04 (the declared dump, MAME's
   `trd604`), ZEsarUX's 5.03 (`trd503,a`), the Scorpion's 5.03 and MiSTer's 5.04T build: each reaches the menu.
   A clean 5.04T (MAME's `trd504t`, SHA-1 745e9caf...) was not found to download.
+- **The magic button** (2026-11-02): "Snapshot Button" on the Pentagon, the Scorpion and a Beta 128. The NMI pages
+  TR-DOS in as the CPU takes it (`SpectrumBase::on_nmi`, Fuse's `z80_nmi`); the Scorpion pages in ROM 2, its service
+  monitor. See [docs/beta128.md](../../../docs/beta128.md).
 
 ## Tests (`tests/zx_tests.cpp`)
 

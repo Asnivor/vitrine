@@ -425,6 +425,7 @@ public:
   std::uint8_t fetch_screen_memory(std::uint16_t addr) override {
     return ram[shadow_paged ? 7 : 5][addr & 0x3FFF];
   }
+  void on_nmi() override { trdos_paged = true; }  // the magic button: TR-DOS's &0066
   void trap_trdos(std::uint16_t addr) override {
     if (!trdos_paged) {
       if (rom_paged == 1 && addr >= 0x3D00 && addr <= 0x3DFF) {
@@ -550,6 +551,8 @@ public:
   std::uint8_t fetch_screen_memory(std::uint16_t addr) override {
     return ram[shadow_paged ? 7 : 5][addr & 0x3FFF];
   }
+  // The magic button: ROM 2 (the service monitor) paged in through &1FFD, as Fuse's z80_nmi does.
+  void on_nmi() override { write_port(0x1FFD, static_cast<std::uint8_t>(last_1ffd | 0x02)); }
   // TR-DOS pages in at &3D00-&3DFF from the 48 BASIC ROM (as Fuse: any ROM but the 128 editor) and
   // out again once the CPU runs from RAM.
   void trap_trdos(std::uint16_t addr) override {

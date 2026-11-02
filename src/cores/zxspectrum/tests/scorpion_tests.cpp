@@ -169,6 +169,34 @@ TEST_CASE("Scorpion ZS-256: 48 TR-DOS starts TR-DOS and reports no disk", "[zx][
   CHECK(trdos < menu / 2);
 }
 
+// The magic button: the NMI pages in ROM 2 through &1FFD (as Fuse's z80_nmi), whose &0066 is the Shadow service
+// monitor: its main menu on a cyan screen. Its "0. Continue program" puts the 128 menu back as it was.
+TEST_CASE("Scorpion ZS-256: the magic button opens the service monitor", "[zx][scorpion][local]") {
+  if (!have_rom()) {
+    SKIP("the Scorpion ROM is not in tests/data/local/firmware/zxspectrum");
+  }
+  auto s = boot();
+  run(*s, 300);
+  const auto frame = [&] {
+    const auto v = s->core().video();
+    std::vector<std::uint32_t> px;
+    for (int y = 0; y < v.height; ++y) {
+      const auto row = v.row(y);
+      px.insert(px.end(), row.begin(), row.end());
+    }
+    return px;
+  };
+  const auto menu = frame();
+  press(*s, "Snapshot Button");
+  run(*s, 100);
+  const auto monitor = frame();
+  CHECK(monitor != menu);
+  CHECK(ink_in(*s, 60, 80) > 200);  // (its menu's lines, on the cyan paper)
+  press(*s, "Key 0");
+  run(*s, 100);
+  CHECK(frame() == menu);
+}
+
 TEST_CASE("Scorpion ZS-256 is deterministic across savestates", "[zx][scorpion][determinism][local]") {
   if (!have_rom()) {
     SKIP("the Scorpion ROM is not in tests/data/local/firmware/zxspectrum");

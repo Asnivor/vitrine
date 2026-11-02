@@ -50,7 +50,7 @@ struct CpuLink {
   void OnExecFetch(std::uint16_t address);
   void OnInstructionEnd();
   void IRQCallback() {}
-  void NMICallback() {}
+  void NMICallback();
   void IRQACKCallback() {}
 };
 
@@ -243,6 +243,13 @@ public:
   [[nodiscard]] virtual bool is_in_48k_mode() const { return paging_disabled; }
   virtual void rebuild_memory_map();
   virtual void trap_trdos(std::uint16_t) {}
+  // As the CPU takes an NMI (Fuse's z80_nmi): a Beta interface pages TR-DOS in, so the NMI runs TR-DOS's &0066 (the
+  // Beta 128's "magic" button); the Scorpion pages in ROM 2, its service monitor.
+  virtual void on_nmi() {
+    if (beta128_) {
+      trdos_paged = true;
+    }
+  }
   [[nodiscard]] virtual std::uint8_t push_bus() { return 0xFF; }
 
   // ---- ports ----
@@ -563,6 +570,8 @@ inline void CpuLink::OnInstructionEnd() {
     m->cpu_.SetNonMaskableInterrupt(m->mgt_->nmi_now());
   }
 }
+inline void CpuLink::NMICallback() { m->on_nmi(); }
+
 inline void CpuLink::OnExecFetch(std::uint16_t a) {
   m->exec_fetch_ = true;  // (the fetch that follows is an instruction's first M1; see on_opcode_fetch)
   // The Scorpion's M1 cycles start on even T-states (Fuse's EVEN_M1): one that would start on an odd one

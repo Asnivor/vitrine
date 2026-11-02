@@ -124,6 +124,17 @@ std::size_t colours(host::Session& s) {
   return c.size();
 }
 
+// Drive A's TR-DOS catalogue, as the disk panel has it: "TR-DOS: name<t>(detail,size) ...".
+std::string catalogue(host::Session& s) {
+  const auto r = s.core().service<emu::DiskInfo>()->disk_report(0);
+  REQUIRE(r.has_value());
+  std::string names = r->filesystem + ":";
+  for (const auto& f : r->files) {
+    names += " " + f.name + "(" + f.detail + "," + std::to_string(f.size) + ")";
+  }
+  return names;
+}
+
 } // namespace
 
 TEST_CASE("Beta 128: TR-DOS starts on a 48K and boots a disk (local)", "[zx][beta128][local]") {
@@ -199,6 +210,77 @@ TEST_CASE("Beta 128: TR-DOS starts from 128 BASIC (local)", "[zx][beta128][local
   const auto text = screen_text(s, "ROM - 48K BASIC");
   INFO(text);
   CHECK(text.find("TR-DOS") != std::string::npos);
+}
+
+// The magic button: its NMI pages TR-DOS in (Fuse's z80_nmi), and TR-DOS 6.04's &0066 saves the registers and
+// works the drive. TR-DOS must have started first: its routine calls the 48K ROM through &5CC2, a RET TR-DOS puts
+// in its system variables (before that, BASIC's memory). It saves the 48K from &4000 to the disk as "@" (CODE, at
+// &FF10 as its header has it) and comes back to the TR-DOS prompt. The disk panel's catalogue shows the new file.
+TEST_CASE("Beta 128: the magic button (local)", "[zx][beta128][local]") {
+  const auto disk = kLocal / "disks" /
+                    "1st Division Manager (1991)(Code Masters)(48K-128K)[h Green Slimers '94][aka First Division Manager].scl";
+  if (!have("zx.romtrdos") || !std::filesystem::exists(disk)) {
+    SKIP("the TR-DOS ROM and the disk are local only");
+  }
+  host::SessionOptions o;
+  o.firmware = firmware().provider(zx().firmware());
+  host::Session s(zx(), beta_sync(), emu::SettingsValues(zx().settings_schema()), o);
+  std::ifstream in(disk, std::ios::binary);
+  s.insert_media(1, {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()}, disk.filename().string());
+  run(s, 150);
+  press(s, {"Key T"});
+  press(s, {"Key Caps Shift", "Key Symbol Shift"});
+  press(s, {"Key L"});
+  for (const char* k : {"Key 1", "Key 5", "Key 6", "Key 1", "Key 6"}) {
+    press(s, {k});
+  }
+  press(s, {"Key Return"});
+  run(s, 100);
+  const auto before = catalogue(s);
+  press(s, {"Snapshot Button"});
+  run(s, 600);
+  const auto after = catalogue(s);
+  const auto text = screen_text(s);
+  INFO("before: " << before << "\nafter: " << after << "\n" << text);
+  CHECK(before.find(" @<C>") == std::string::npos);
+  CHECK(after.find(" @<C>(CODE 65296,0,49152)") != std::string::npos);
+  CHECK(text.find("TR-DOS") != std::string::npos);
+  CHECK(text.find("A>") != std::string::npos);
+}
+
+// The Pentagon's own magic button: TR-DOS from its 128 menu (the fifth item), then the button, as on the Beta 128.
+TEST_CASE("Pentagon: the magic button (local)", "[zx][beta128][local]") {
+  const auto disk = kLocal / "disks" /
+                    "1st Division Manager (1991)(Code Masters)(48K-128K)[h Green Slimers '94][aka First Division Manager].scl";
+  if (!have("zx.romtrdos") || !have("zx.rompentagon") || !std::filesystem::exists(disk)) {
+    SKIP("the Pentagon's and TR-DOS's ROMs and the disk are local only");
+  }
+  host::SessionOptions o;
+  o.firmware = firmware().provider(zx().firmware());
+  emu::SettingsValues sync(zx().sync_schema());
+  sync.set("machine", std::string("Pentagon128"));
+  host::Session s(zx(), sync, emu::SettingsValues(zx().settings_schema()), o);
+  std::ifstream in(disk, std::ios::binary);
+  s.insert_media(1, {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()}, disk.filename().string());
+  run(s, 800);  // the 128 menu
+  for (int i = 0; i < 4; ++i) {
+    press(s, {"Key Caps Shift", "Key 6"});
+  }
+  press(s, {"Key Return"});
+  run(s, 150);
+  const auto before = catalogue(s);
+  press(s, {"Snapshot Button"});
+  run(s, 600);
+  const auto after = catalogue(s);
+  const auto text = screen_text(s);
+  INFO("before: " << before << "\nafter: " << after << "\n" << text);
+  CHECK(before.find(" @<C>") == std::string::npos);
+  // on a 128K machine it saves the 48K as "@" (its header's address 2 less: the stack differs), then bank 7 as "@7"
+  // and 256 bytes as "@8"
+  CHECK(after.find(" @<C>(CODE 65294,0,49152)") != std::string::npos);
+  CHECK(after.find(" @7<C>(CODE 49152,16384,16384)") != std::string::npos);
+  CHECK(after.find(" @8<C>(CODE 16640,256,256)") != std::string::npos);
+  CHECK(text.find("A>") != std::string::npos);
 }
 
 // With the Beta 128 fitted (no disk), a state saved at N/2 and reloaded runs the same.

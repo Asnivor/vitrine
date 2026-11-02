@@ -281,8 +281,11 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
   for (const char* d : {"Insert Next Disk", "Insert Previous Disk", "Get Disk Status"}) {
     def.add_button(d, "+3 Disk Drive");
   }
+  // the disk interface's snapshot button (the Beta 128's "magic" button; the Pentagon's and the Scorpion's own)
   if (const auto& d = sync.get_string("disk_interface");
-      d != "None" && d != "Beta128" && d != "Opus" && takes_mgt_interface(model_info(sync.get_string("machine")).type)) {
+      (d != "None" && d != "Opus" && takes_mgt_interface(model_info(sync.get_string("machine")).type)) ||
+      model_info(sync.get_string("machine")).type == MachineType::Pentagon128 ||
+      model_info(sync.get_string("machine")).type == MachineType::Scorpion256) {
     def.add_button("Snapshot Button", "Disk Interface");
   }
   if (sync.get_bool("kempston_mouse")) {
