@@ -14,7 +14,7 @@ changes.
 | `hardware/input.h` | keyboard matrix, Kempston, Sinclair and Cursor joysticks | `Hardware/Input/` |
 | `hardware/datacorder.*` | the tape connection: EAR/MIC, tape noise, auto play/stop | `Hardware/Datacorder/DatacorderDevice.cs` |
 | `hardware/disk_controllers.*` | the +3's uPD765 and the Pentagon's Beta 128 | `Hardware/Disk/` |
-| `hardware/mgt_interfaces.*` | MGT's +D and DISCiPLE | new |
+| `hardware/mgt_interfaces.*` | MGT's +D and DISCiPLE, and the Opus Discovery | new |
 | `hardware/interface1.*` | Sinclair's Interface 1 and its Microdrives (MDR cartridges) | new; ported from Fuse's `peripherals/if1.c` (GPL-2.0-or-later) |
 | `media/snapshot.*` | `.sna` (48K and 128K), `.z80` (v1, v2, v3; compressed) and `.szx` (zx-state, as Fuse writes it) snapshots | new (ZXHawk loads none) |
 

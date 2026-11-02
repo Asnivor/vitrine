@@ -38,6 +38,8 @@ Scorpion and most Russian clones. The Pentagon and Scorpion models have it built
 - **On a 48K:** `RANDOMIZE USR 15616` starts TR-DOS 6.04 ("* TR-DOS Ver 6.04 *", the `A>` prompt).
   `RUN "F.D.M."` then runs TOSEC's 1st Division Manager (Code Masters, an SCL) to its loading
   screen.
+- **On a 128:** from 128 BASIC, `randomize usr 15616` starts TR-DOS. 128 BASIC runs USR through the
+  48 BASIC ROM, so the fetch at &3D00 pages TR-DOS in.
 - **Determinism** with the interface fitted.
 
 The ROM and disk are local, in `tests/data/local`.

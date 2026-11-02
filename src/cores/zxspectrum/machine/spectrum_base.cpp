@@ -59,9 +59,11 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     beta128_rom_.resize(0x4000, 0xFF);
   }
   if (config.disk_interface != DiskInterface::None) {
-    mgt_ = std::make_unique<MgtInterface>(
-        config.disk_interface == DiskInterface::PlusD ? MgtInterface::Kind::PlusD : MgtInterface::Kind::Disciple, cycles,
-        ula_->clock_speed, config.disk_interface_rom);
+    const auto kind = config.disk_interface == DiskInterface::PlusD    ? MgtInterface::Kind::PlusD
+                      : config.disk_interface == DiskInterface::Disciple ? MgtInterface::Kind::Disciple
+                                                                         : MgtInterface::Kind::Opus;
+    mgt_ = std::make_unique<MgtInterface>(kind, cycles, ula_->clock_speed, config.disk_interface_rom);
+    opus_ = kind == MgtInterface::Kind::Opus;
   }
   if (!config.interface1_rom.empty()) {
     // (with the Interface 1 the printer hangs off its RS232 port)
@@ -84,7 +86,14 @@ void SpectrumBase::beta128_fetch(std::uint16_t addr) {
 }
 
 std::uint8_t SpectrumBase::read_with_interface(std::uint16_t addr) {
-  // (the interfaces page in on opcode fetches: OnExecFetch, before the fetch's read)
+  // (the interfaces page in on opcode fetches: OnExecFetch, before the fetch's read; the Opus after it)
+  if (opus_ && mgt_->fetch_pending()) [[unlikely]] {
+    const auto v = addr < 0x4000 && mgt_->paged() ? mgt_->read(addr)
+                   : read_map_[0] == nullptr     ? read_memory(addr)
+                                                 : read_map_[addr >> 14][addr & 0x3FFF];
+    mgt_->after_fetch();
+    return v;
+  }
   if (addr < 0x4000 && mgt_ != nullptr && mgt_->paged()) {
     return mgt_->read(addr);
   }

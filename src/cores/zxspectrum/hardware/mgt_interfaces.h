@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "devices/io/mc6821/mc6821.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "emu/state_archive.h"
@@ -32,9 +33,17 @@ namespace vitrine::cores::zx {
 // b3 ROM bank, b4 inhibit, b6 printer strobe, b7 network) and, in, joystick 1 (Kempston) with b6
 // printer busy, &FB the printer data, &3B the network (not modelled: a lone Spectrum is never kept
 // waiting). Joystick 2 (Sinclair, port &FE) is the machine's own joystick setting.
+//
+// Opus Discovery (not MGT's, but the same shape: ROM, RAM and a WD177x paged over the Spectrum's ROM; MAME's
+// bus/spectrum/opus.cpp read for the wiring): pages in after an opcode fetch from &0008, &0048 or &1708 (the fetch
+// itself reads the Spectrum's ROM), out after one from &1748. Paged in, &0000-&1FFF its 8K ROM, &2000-&27FF its 2K
+// RAM, &2800-&2FFF the WD1770's registers, &3000-&37FF a 6821 PIA (port A: b0 drive 2 and b1 drive 1, low to select,
+// b4 side, b5 single density, b6 the printer's BUSY in, b7 the joystick off; port B the printer's data, CB2 its
+// strobe), &3800-&3FFF 2K more RAM. Nothing on I/O ports. The WD1770's DRQ is the Z80's NMI: the ROM moves each
+// byte in its NMI handler.
 class MgtInterface {
 public:
-  enum class Kind { PlusD, Disciple };
+  enum class Kind { PlusD, Disciple, Opus };
 
   MgtInterface(Kind kind, std::function<std::int64_t()> cycles, std::int64_t clock_hz, std::vector<std::uint8_t> rom);
 
@@ -55,6 +64,15 @@ public:
   // &0007's operand, some 27,000 times in its delay loop), and MGT listed the 128 as working with the +D, so a data
   // read there can't page it in (Fuse pages on opcode fetches too). The DISCiPLE: &0001, &0008, &0066, &028E.
   bool on_fetch(std::uint16_t addr) {
+    if (kind_ == Kind::Opus) {
+      // (after the fetch: after_fetch)
+      if (addr == 0x0008 || addr == 0x0048 || addr == 0x1708) {
+        pending_ = 1;
+      } else if (addr == 0x1748) {
+        pending_ = 2;
+      }
+      return false;
+    }
     if (kind_ == Kind::PlusD) {
       if (!paged_ && (addr == 0x0008 || addr == 0x003A || addr == 0x0066)) {
         paged_ = true;
@@ -75,8 +93,21 @@ public:
     }
     return false;
   }
-  // &0000-&3FFF while paged in.
-  [[nodiscard]] std::uint8_t read(std::uint16_t addr) const;
+  // The Opus: the paging an opcode fetch from one of its addresses asked for, done once the fetch has read.
+  [[nodiscard]] bool fetch_pending() const { return pending_ != 0; }
+  void after_fetch() {
+    paged_ = pending_ == 1;
+    pending_ = 0;
+  }
+  // The Opus's NMI: the WD1770's DRQ, brought up to the CPU's time (asked after each instruction).
+  [[nodiscard]] bool drq_now() {
+    catch_up();
+    return fdc_.drq();
+  }
+
+  // &0000-&3FFF while paged in (the Opus's controller and PIA there too).
+  [[nodiscard]] std::uint8_t read(std::uint16_t addr);
+  [[nodiscard]] std::uint8_t peek(std::uint16_t addr) const;  // the same, without a read's side effects
   void write(std::uint16_t addr, std::uint8_t value);
 
   // ---- ports: true if the interface answered (`paging_changed` set when it paged in or out) ----
@@ -127,6 +158,8 @@ private:
   bool boot_ = false;              // DISCiPLE: RAM at &0000, ROM at &2000
   bool inhibit_button_ = false;
   bool after_reset_ = true;        // DISCiPLE: the fetch from &0001 that follows a reset
+  std::uint8_t pending_ = 0;       // Opus: 1 page in, 2 page out, once the fetch under way has read
+  devices::Mc6821 pia_;            // Opus: drives, side, density, printer
   // the printer port: its data latch, and what was strobed out this frame (room reserved; output only)
   std::uint8_t printer_data_ = 0;
   std::vector<std::uint8_t> printed_;

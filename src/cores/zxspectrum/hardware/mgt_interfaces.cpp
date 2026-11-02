@@ -13,20 +13,59 @@ MgtInterface::MgtInterface(Kind kind, std::function<std::int64_t()> cycles, std:
     : kind_(kind), cycles_(std::move(cycles)), rom_(std::move(rom)) {
   rom_.resize(0x2000, 0xFF);
   fdc_.drives = {&drives_[0], &drives_[1]};
+  fdc_.set_1770(kind_ == Kind::Opus);  // (the Opus's WD1770 steps at 6, 12, 20 or 30 ms)
   fdc_.configure_timing(clock_hz);
+  pia_.reset();
+  pia_.input_a = 0xBF;  // the printer's BUSY low: ready
   fdc_.reset();
   apply_control();
   last_cycle_ = cycles_();
   printed_.reserve(kPrintedRoom);
 }
 
-std::uint8_t MgtInterface::read(std::uint16_t addr) const {
+std::uint8_t MgtInterface::read(std::uint16_t addr) {
+  if (kind_ == Kind::Opus && (addr & 0x3800) == 0x2800) {
+    catch_up();
+    return fdc_.read(addr & 3);
+  }
+  return peek(addr);
+}
+
+std::uint8_t MgtInterface::peek(std::uint16_t addr) const {
+  if (kind_ == Kind::Opus) {
+    switch (addr & 0x3800) {
+    case 0x2000: return ram_[addr & 0x07FF];
+    case 0x2800: return fdc_.peek(addr & 3);
+    case 0x3000: return pia_.read(addr & 3);
+    case 0x3800: return ram_[addr & 0x0FFF];
+    default: return rom_[addr & 0x1FFF];
+    }
+  }
   const bool upper = addr >= 0x2000;
   const bool rom_here = kind_ == Kind::Disciple && boot_ ? upper : !upper;
   return rom_here ? rom_[addr & 0x1FFF] : ram_[addr & 0x1FFF];
 }
 
 void MgtInterface::write(std::uint16_t addr, std::uint8_t value) {
+  if (kind_ == Kind::Opus) {
+    switch (addr & 0x3800) {
+    case 0x2000: ram_[addr & 0x07FF] = value; break;
+    case 0x2800:
+      catch_up();
+      fdc_.write(addr & 3, value);
+      break;
+    case 0x3000:
+      pia_.write(addr & 3, value);
+      apply_control();
+      if (pia_.cb2_fell() && printed_.size() < kPrintedRoom) {
+        printed_.push_back(pia_.b_output());  // the printer's strobe: port B's byte
+      }
+      break;
+    case 0x3800: ram_[addr & 0x0FFF] = value; break;
+    default: break;  // (its ROM)
+    }
+    return;
+  }
   const bool upper = addr >= 0x2000;
   const bool ram_here = kind_ == Kind::Disciple && boot_ ? !upper : upper;
   if (ram_here) {
@@ -49,7 +88,13 @@ void MgtInterface::apply_control() {
   int drive = -1;
   int side = 0;
   bool dden = true;
-  if (kind_ == Kind::PlusD) {
+  if (kind_ == Kind::Opus) {
+    // the PIA's port A, as driven (an input pin pulled high: nothing selected after a reset)
+    const auto a = pia_.a_output();
+    drive = (a & 0x02) == 0 ? 0 : (a & 0x01) == 0 ? 1 : -1;
+    side = (a & 0x10) != 0 ? 1 : 0;
+    dden = (a & 0x20) == 0;
+  } else if (kind_ == Kind::PlusD) {
     drive = (control_ & 0x01) != 0 ? 0 : (control_ & 0x02) != 0 ? 1 : -1;
     side = (control_ & 0x80) != 0 ? 1 : 0;
   } else {
@@ -62,6 +107,9 @@ void MgtInterface::apply_control() {
 
 bool MgtInterface::read_port(std::uint16_t port, std::uint8_t& value, bool& paging_changed) {
   paging_changed = false;
+  if (kind_ == Kind::Opus) {
+    return false;  // (all in memory)
+  }
   const auto low = static_cast<std::uint8_t>(port & 0xFF);
   if (kind_ == Kind::PlusD) {
     switch (low & 0x7F) {  // A7 isn't decoded
@@ -102,6 +150,9 @@ bool MgtInterface::read_port(std::uint16_t port, std::uint8_t& value, bool& pagi
 
 bool MgtInterface::write_port(std::uint16_t port, std::uint8_t value, bool& paging_changed) {
   paging_changed = false;
+  if (kind_ == Kind::Opus) {
+    return false;
+  }
   const auto low = static_cast<std::uint8_t>(port & 0xFF);
   if (kind_ == Kind::PlusD) {
     switch (low & 0x7F) {
@@ -168,6 +219,12 @@ void MgtInterface::reset() {
   catch_up();
   fdc_.reset();
   control_ = 0;
+  if (kind_ == Kind::Opus) {
+    paged_ = false;
+    pending_ = 0;
+    pia_.reset();
+    pia_.input_a = 0xBF;
+  }
   apply_control();
   if (kind_ == Kind::Disciple) {
     paged_ = false;
@@ -198,6 +255,10 @@ void MgtInterface::sync_state(emu::StateArchive& ar) {
     fdc_.sync_state(ar);
     drives_[0].sync_state(ar);
     drives_[1].sync_state(ar);
+    if (kind_ == Kind::Opus) {
+      ar.sync("pending", pending_);
+      pia_.sync_state(ar);
+    }
   });
   if (ar.is_reading()) {
     apply_control();

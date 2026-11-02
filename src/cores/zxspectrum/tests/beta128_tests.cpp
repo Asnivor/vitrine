@@ -81,8 +81,8 @@ std::uint8_t peek(host::Session& s, std::uint16_t addr) {
 }
 
 // The screen as 24 lines of 32 characters, read with the 48K ROM's font (its &3D00, from the ROM's own domain).
-std::string screen_text(host::Session& s) {
-  auto* rom = s.core().service<emu::MemoryDomains>()->find("ROM - 48K BASIC");
+std::string screen_text(host::Session& s, const char* rom_domain = "ROM - 48K BASIC") {
+  auto* rom = s.core().service<emu::MemoryDomains>()->find(rom_domain);
   std::string out;
   for (int row = 0; row < 24; ++row) {
     std::string line;
@@ -169,6 +169,36 @@ TEST_CASE("Beta 128: TR-DOS starts on a 48K and boots a disk (local)", "[zx][bet
   CHECK(game.find("No disk") == std::string::npos);
   CHECK(game.find("TR-DOS") == std::string::npos);  // (the game's loading screen over it)
   CHECK(colours(s) >= 3);
+}
+
+// On a 128: 128 BASIC (the menu's second item) runs RANDOMIZE USR 15616 through the 48 BASIC ROM, so the fetch at
+// &3D00 is from it and TR-DOS pages in (with the 128's editor ROM in, &3D00 would not page it).
+TEST_CASE("Beta 128: TR-DOS starts from 128 BASIC (local)", "[zx][beta128][local]") {
+  if (!have("zx.romtrdos")) {
+    SKIP("the TR-DOS ROM is local only");
+  }
+  host::SessionOptions o;
+  o.firmware = firmware().provider(zx().firmware());
+  auto sync = beta_sync();
+  sync.set("machine", std::string("ZXSpectrum128"));
+  host::Session s(zx(), sync, emu::SettingsValues(zx().settings_schema()), o);
+  run(s, 200);                   // the 128's menu
+  press(s, {"Key Caps Shift", "Key 6"});  // down from Tape Loader...
+  press(s, {"Key Return"});                 // ...to 128 BASIC
+  run(s, 50);
+  for (const char c : std::string("randomize usr 15616")) {
+    if (c == ' ') {
+      press(s, {"Key Space"});
+    } else {
+      const std::string key = std::string("Key ") + static_cast<char>(c >= 'a' ? c - 'a' + 'A' : c);
+      press(s, {key.c_str()});
+    }
+  }
+  press(s, {"Key Return"});
+  run(s, 100);
+  const auto text = screen_text(s, "ROM - 48K BASIC");
+  INFO(text);
+  CHECK(text.find("TR-DOS") != std::string::npos);
 }
 
 // With the Beta 128 fitted (no disk), a state saved at N/2 and reloaded runs the same.

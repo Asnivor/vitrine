@@ -8,6 +8,7 @@
 #include "cores/registry.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
+#include "host/runner.h"
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -84,6 +85,39 @@ void press(host::Session& s, std::initializer_list<const char*> names) {
 
 std::uint8_t peek(host::Session& s, std::uint16_t addr) {
   return s.core().service<emu::MemoryDomains>()->find("System Bus")->peek(addr);
+}
+
+// The screen as 24 lines of 32 characters, read with the 48K ROM's font (&3D00 of its own domain).
+std::string screen_text(host::Session& s) {
+  auto* rom = s.core().service<emu::MemoryDomains>()->find("ROM - 48K BASIC");
+  std::string out;
+  for (int row = 0; row < 24; ++row) {
+    std::string line;
+    for (int col = 0; col < 32; ++col) {
+      std::uint8_t cell[8];
+      for (int py = 0; py < 8; ++py) {
+        const int y = row * 8 + py;
+        cell[py] = peek(s, static_cast<std::uint16_t>(0x4000 | ((y & 0xC0) << 5) | ((y & 0x07) << 8) | ((y & 0x38) << 2) | col));
+      }
+      char c = '?';
+      for (int g = 0; g < 96 && rom != nullptr; ++g) {
+        bool same = true;
+        for (int py = 0; py < 8 && same; ++py) {
+          same = rom->peek(static_cast<std::uint64_t>(0x3D00 + g * 8 + py)) == cell[py];
+        }
+        if (same) {
+          c = static_cast<char>(' ' + g);
+          break;
+        }
+      }
+      line += c;
+    }
+    while (!line.empty() && line.back() == ' ') {
+      line.pop_back();
+    }
+    out += line + "\n";
+  }
+  return out;
 }
 
 } // namespace
@@ -752,4 +786,46 @@ TEST_CASE("Plus D and DISCiPLE: UNI-DOS boots from its disk", "[zx][mgt][plusd][
     CHECK(same > 6000);  // (its variables have moved on since it started)
     CHECK(!s->core().counters().is_lag);  // BASIC is reading the keyboard
   }
+}
+
+// The Opus Discovery (Opus Supplies, 1985) on a 48K: RUN with no program loads "run" from drive 1 (its Interface 1
+// commands), its WD1770 moving each byte through the NMI. TOSEC's Opus disk of Bradway's Disc Manager starts: the
+// "OPUS MANAGER" menu.
+TEST_CASE("Opus Discovery: RUN boots a disk (TOSEC, local)", "[zx][mgt][opus][local]") {
+  const auto disk = kLocal / "zx/opus/Disc Manager (1987)(Bradway).opd";
+  if (!have("zx.opus") || !std::filesystem::exists(disk)) {
+    SKIP("the Opus ROM or the Opus disk is not in tests/data/local");
+  }
+  auto s = boot("Opus");
+  const auto slots = s->core().service<emu::MediaBay>()->slots();
+  REQUIRE(slots.size() > 1);
+  CHECK(slots[1].extensions.front() == "opd");
+  run(*s, 150);
+  s->insert_media(1, file(disk), disk.filename().string());
+  const auto basic = screen_text(*s);
+  press(*s, {"Key R"});  // RUN
+  press(*s, {"Key Return"});
+  run(*s, 1500);
+  const auto text = screen_text(*s);
+  INFO(text);
+  INFO("ERR_NR " << int(peek(*s, 0x5C3A)));
+  CHECK(text != basic);
+  CHECK(text.find("OPUS MANAGER") != std::string::npos);  // its menu: Disc Doctor, File Transfer...
+  CHECK(text.find("not found") == std::string::npos);
+  CHECK(text.find("Nonsense") == std::string::npos);
+}
+
+// With the Opus fitted (no disk), a state saved at N/2 and reloaded runs the same (its PIA and paging in the state).
+TEST_CASE("Opus Discovery: determinism", "[zx][mgt][opus][local]") {
+  if (!have("zx.opus")) {
+    SKIP("the Opus ROM is not in tests/data/local");
+  }
+  emu::SettingsValues sync(zx().sync_schema());
+  sync.set("machine", std::string("ZXSpectrum48"));
+  sync.set("disk_interface", std::string("Opus"));
+  host::SessionOptions o;
+  o.firmware = firmware().provider(zx().firmware());
+  const auto report = host::verify_determinism(zx(), sync, 200, 1, o);
+  INFO(report.check << " at frame " << report.frame << ": " << report.detail);
+  CHECK(report.passed);
 }

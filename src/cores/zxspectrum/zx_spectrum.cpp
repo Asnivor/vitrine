@@ -60,6 +60,25 @@ bool takes_mgt_interface(MachineType t) {
   return t == MachineType::ZX48 || t == MachineType::ZX128 || t == MachineType::ZX128Plus2;
 }
 
+// An Opus Discovery disk image (.opd, .opu): its sectors raw, 18 of 256 bytes a track numbered from 0, 40 tracks,
+// the first side's then the second's (MAME's opd_dsk.cpp).
+bool is_opd_size(std::span<const std::uint8_t> d) { return d.size() == 40 * 18 * 256 || d.size() == 2 * 40 * 18 * 256; }
+
+devices::FluxDisk flux_from_opd(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kTrack = 18 * 256;
+  const int heads = d.size() == 2 * 40 * kTrack ? 2 : 1;
+  // the layer's raw order is cylinder by cylinder, its sides together
+  std::vector<std::uint8_t> raw;
+  raw.reserve(d.size());
+  for (std::size_t c = 0; c < 40; ++c) {
+    for (std::size_t h = 0; h < static_cast<std::size_t>(heads); ++h) {
+      const auto at = (h * 40 + c) * kTrack;
+      raw.insert(raw.end(), d.begin() + static_cast<std::ptrdiff_t>(at), d.begin() + static_cast<std::ptrdiff_t>(at + kTrack));
+    }
+  }
+  return devices::flux_from_raw_sectors(raw, devices::DiskGeometry{40, heads, 18, 256, 0, 22});
+}
+
 // The Interface 1 fits the machines with the original expansion port and ROM (not the +2A's and +3's).
 bool takes_interface1(MachineType t) { return t == MachineType::ZX16 || takes_mgt_interface(t); }
 
@@ -113,8 +132,8 @@ const SettingsSchema& sync_schema_instance() {
     s.add_bool("auto_load_tape", "Auto-load/stop tape",
                "Start the tape when the machine is seen loading, and stop it when it stops.", true);
     s.add_enum("pentagon_drive", "Beta 128 disk drive",
-               "The Beta 128 drive on the Pentagon and the Scorpion. Both spin at 300 rpm; this changes spin-up and "
-               "stepping.",
+               "The Beta 128 drive on the Pentagon and the Scorpion, and on the Beta 128 interface (Disk interface). "
+               "Both spin at 300 rpm; this changes spin-up and stepping.",
                "Drive35Inch",
                {{"Drive35Inch", "3.5\""}, {"Drive525Inch", "5.25\""}});
     s.add_enum("plus3_drive", "+3 disk drive",
@@ -127,14 +146,16 @@ const SettingsSchema& sync_schema_instance() {
                "(Firmware). Boot the interface's system tape or disk to load its DOS. With UNI-DOS: S.D. "
                "Software's replacement ROM (1990), which boots UNI-DOS, a DOS with subdirectories, from its disk. "
                "Or Technology Research's Beta 128 with TR-DOS (its ROM is the Pentagon's TR-DOS): RANDOMIZE USR "
-               "15616 starts TR-DOS, for TRD and SCL disks.",
+               "15616 starts TR-DOS, for TRD and SCL disks. Or Opus Supplies' Opus Discovery (1985): two 3.5\" drives "
+               "with the Interface 1's commands (LOAD *\"m\";1;\"name\", CAT 1), for OPD disks.",
                "None",
                {{"None", "None"},
                 {"PlusD", "MGT +D"},
                 {"Disciple", "MGT DISCiPLE"},
                 {"PlusDUniDos", "MGT +D with UNI-DOS"},
                 {"DiscipleUniDos", "MGT DISCiPLE with UNI-DOS"},
-                {"Beta128", "Beta 128 (TR-DOS)"}});
+                {"Beta128", "Beta 128 (TR-DOS)"},
+                {"Opus", "Opus Discovery"}});
     s.add_enum("interface1", "Interface 1",
                "Sinclair's ZX Interface 1, on the 16K, 48K, 128 and +2: Microdrives (two here, MDR cartridges) and "
                "its extended BASIC (CAT 1, LOAD *\"m\";1;\"name\", FORMAT...). It needs its ROM (Firmware): the "
@@ -275,7 +296,7 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
     def.add_button(d, "+3 Disk Drive");
   }
   if (const auto& d = sync.get_string("disk_interface");
-      d != "None" && d != "Beta128" && takes_mgt_interface(model_info(sync.get_string("machine")).type)) {
+      d != "None" && d != "Beta128" && d != "Opus" && takes_mgt_interface(model_info(sync.get_string("machine")).type)) {
     def.add_button("Snapshot Button", "Disk Interface");
   }
   if (sync.get_bool("kempston_mouse")) {
@@ -298,7 +319,7 @@ public:
   [[nodiscard]] std::uint8_t peek(std::uint64_t a) const override {
     const auto addr = static_cast<std::uint16_t>(a);
     if (const auto* mgt = m_.mgt(); mgt != nullptr && mgt->paged() && addr < 0x4000) {
-      return mgt->read(addr);
+      return mgt->peek(addr);
     }
     return m_.read_bus(addr);
   }
@@ -378,6 +399,9 @@ public:
         config.disk_interface_rom = need(params, iface == "Disciple" ? "zx.disciple" : "zx.disciple.unidos");
       } else if (iface == "Beta128") {
         config.beta128_rom = need(params, "zx.romtrdos");
+      } else if (iface == "Opus") {
+        config.disk_interface = zx::DiskInterface::Opus;
+        config.disk_interface_rom = need(params, "zx.opus");
       }
     }
     if (const auto& if1 = sync.get_string("interface1"); if1 != "None" && takes_interface1(model.type)) {
@@ -413,7 +437,7 @@ public:
     has_disk_ = model.type == MachineType::ZX128Plus3 || beta_ || mgt_ != nullptr;
     media_slots_.push_back({"tape", "Tape", {"tzx", "tap", "pzx", "csw", "wav", "cdt"}});
     if (mgt_ != nullptr) {
-      media_slots_.push_back({"disk", "Disk (D1)", {"mgt", "img", "dsk", "hfe", "scp", "ipf", "udi", "fdi"}});
+      media_slots_.push_back({"disk", "Disk (D1)", interface_disk_extensions()});
     } else if (model.type == MachineType::ZX128Plus3) {
       media_slots_.push_back({"disk", "Disk", {"dsk", "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr"}});
     } else if (beta_) {
@@ -425,7 +449,7 @@ public:
     rzx_slot_ = media_slots_.size() - 1;
     if (mgt_ != nullptr) {
       // the +D's and the DISCiPLE's second drive (after the other slots, so their numbers stay as they were)
-      media_slots_.push_back({"disk2", "Disk (D2)", {"mgt", "img", "dsk", "hfe", "scp", "ipf", "udi", "fdi"}});
+      media_slots_.push_back({"disk2", "Disk (D2)", interface_disk_extensions()});
       d2_slot_ = media_slots_.size() - 1;
     }
     if (model.type == MachineType::ZX16 || model.type == MachineType::ZX48 || model.type == MachineType::ZX128 ||
@@ -760,7 +784,9 @@ private:
       }
       if (auto* mgt = m.mgt()) {
         // the interface's own ROM and RAM (G+DOS or GDOS runs from the RAM, loaded from disk or tape)
-        const std::string name = mgt->kind() == zx::MgtInterface::Kind::PlusD ? "+D" : "DISCiPLE";
+        const std::string name = mgt->kind() == zx::MgtInterface::Kind::PlusD      ? "+D"
+                                 : mgt->kind() == zx::MgtInterface::Kind::Disciple ? "DISCiPLE"
+                                                                                   : "Opus";
         add(name + " ROM", mgt->rom(), false);
         add(name + " RAM", mgt->ram());
       }
@@ -877,7 +903,9 @@ private:
       std::string lower = name;
       std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
       try {
-        if (devices::is_mgt_size(image) && !devices::is_known_disk_image(image)) {
+        if (mgt_->kind() == zx::MgtInterface::Kind::Opus && is_opd_size(image) && !devices::is_known_disk_image(image)) {
+          flux = flux_from_opd(image);
+        } else if (devices::is_mgt_size(image) && !devices::is_known_disk_image(image)) {
           flux = devices::flux_from_mgt(image, lower.ends_with(".img"));  // .mgt, or .img's side-by-side order
         } else {
           const auto geometry = devices::DiskGeometry::mgt();
@@ -997,7 +1025,10 @@ private:
     if (!e.value || !e.value->has_writes()) {
       return std::nullopt;
     }
-    const char* native = mgt_ != nullptr ? "mgt" : beta_ ? "trd" : "dsk";
+    // (an Opus disk goes back as an extended DSK: no OPD writer yet)
+    const char* native = mgt_ != nullptr ? (mgt_->kind() == zx::MgtInterface::Kind::Opus ? "dsk" : "mgt")
+                         : beta_         ? "trd"
+                                         : "dsk";
     auto w = devices::write_disk_image(*e.value, e.name, native);
     if (!w) {
       return std::nullopt;
@@ -1140,6 +1171,14 @@ private:
   // +3's drive A becomes a 3.5" drive while it is in, and the setting's drive comes back with the next
   // disk. Told from the image, so a movie replays it the same way.
   static bool needs_three_and_a_half(const devices::FluxDisk& disk) { return disk.cylinders() > 50; }
+
+  // The +D's and DISCiPLE's disks (MGT, IMG), or the Opus's (OPD), and the formats every drive takes.
+  [[nodiscard]] std::vector<std::string> interface_disk_extensions() const {
+    if (mgt_ != nullptr && mgt_->kind() == zx::MgtInterface::Kind::Opus) {
+      return {"opd", "opu", "dsk", "hfe", "scp", "ipf", "udi", "fdi"};
+    }
+    return {"mgt", "img", "dsk", "hfe", "scp", "ipf", "udi", "fdi"};
+  }
 
   // The Microdrive slot's drive (0 or 1), if `slot` is one.
   [[nodiscard]] std::optional<std::size_t> mdr_index(std::size_t slot) const {
@@ -2183,6 +2222,13 @@ public:
         // S.D. Software's UNI-DOS ROMs (Stephen Warr, 1990), as TOSEC has them
         {"zx.plusd.unidos", "UNI-DOS ROM for the +D (for the +D with UNI-DOS)", false,
          {{"399c8c7c8335bc59849a2182c32347603fd0288a", 8192, "+D UNI-DOS ROM", KnownDump::Status::Ideal}}},
+        // the Opus Discovery's ROMs (MAME's list; TOSEC's "v1.2" is MAME's 2.1)
+        {"zx.opus", "Opus Discovery ROM (for the Opus Discovery disk interface)", false,
+         {{"0eee1c503f71709fce8b7560dadc2d07d15edb80", 8192, "Opus Discovery ROM v2.2", KnownDump::Status::Ideal},
+          {"71f1c8a8b923f7751d1ff48d30b8e18a15b92591", 8192, "Opus Discovery ROM v2.22", KnownDump::Status::Acceptable},
+          {"31999a68901392bba907cf5a15e264b6759f1a29", 8192, "Opus Discovery ROM v2.1", KnownDump::Status::Acceptable},
+          {"2975f7eb61d44e898cdd6e3196893e95637f17ff", 8192, "QuickDOS v2.31 (MegaSoft)", KnownDump::Status::Acceptable},
+          {"098a812c4707251f647553a2abc1436afa38f43c", 8192, "EXCOM v2.28 (Paul Cheffings)", KnownDump::Status::Acceptable}}},
         {"zx.disciple.unidos", "UNI-DOS ROM for the DISCiPLE (for the DISCiPLE with UNI-DOS)", false,
          {{"6277abe6358c99ab894795536a1eb9393f25b9b1", 8192, "DISCiPLE UNI-DOS ROM", KnownDump::Status::Ideal}}},
         // Sinclair's Interface 1 ROMs, as TOSEC has them
