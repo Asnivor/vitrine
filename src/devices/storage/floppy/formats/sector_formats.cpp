@@ -118,6 +118,51 @@ std::vector<std::uint8_t> mgt_from_flux(const FluxDisk& disk, bool side_by_side_
   return out;
 }
 
+bool is_opd_size(std::span<const std::uint8_t> d) {
+  return d.size() == 40 * 18 * 256 || d.size() == 2 * 40 * 18 * 256;
+}
+
+FluxDisk flux_from_opd(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kTrack = 18 * 256;
+  if (!is_opd_size(d)) {
+    throw DiskFormatError("an Opus disk image is 180K or 360K");
+  }
+  const int heads = d.size() == 2 * 40 * kTrack ? 2 : 1;
+  // the raw order here is cylinder by cylinder, its sides together
+  std::vector<std::uint8_t> raw;
+  raw.reserve(d.size());
+  for (std::size_t c = 0; c < 40; ++c) {
+    for (std::size_t h = 0; h < static_cast<std::size_t>(heads); ++h) {
+      const auto at = (h * 40 + c) * kTrack;
+      raw.insert(raw.end(), d.begin() + static_cast<std::ptrdiff_t>(at), d.begin() + static_cast<std::ptrdiff_t>(at + kTrack));
+    }
+  }
+  return flux_from_raw_sectors(raw, DiskGeometry{40, heads, 18, 256, 0, 22});
+}
+
+std::vector<std::uint8_t> opd_from_flux(const FluxDisk& disk) {
+  constexpr std::size_t kTrack = 18 * 256;
+  const int heads = disk.sides() > 1 ? 2 : 1;
+  std::vector<std::uint8_t> out(static_cast<std::size_t>(heads) * 40 * kTrack, 0);
+  WeakBitRng rng;
+  for (int h = 0; h < heads; ++h) {
+    for (int c = 0; c < 40; ++c) {
+      const auto track = disk.track(c, h);
+      if (!track) {
+        continue;
+      }
+      const auto base = (static_cast<std::size_t>(h) * 40 + static_cast<std::size_t>(c)) * kTrack;
+      for (const auto& s : mfm_format::decode_sectors(*track, rng)) {
+        if (s.r <= 17 && s.has_data) {
+          std::copy_n(s.data.begin(), std::min<std::size_t>(256, s.data.size()),
+                      out.begin() + static_cast<std::ptrdiff_t>(base + static_cast<std::size_t>(s.r) * 256));
+        }
+      }
+    }
+  }
+  return out;
+}
+
 std::optional<WrittenDisk> write_disk_image(const FluxDisk& disk, std::string_view name, std::string_view fallback) {
   std::string ext;
   if (const auto dot = name.find_last_of('.'); dot != std::string_view::npos) {
@@ -137,6 +182,9 @@ std::optional<WrittenDisk> write_disk_image(const FluxDisk& disk, std::string_vi
     }
     if (e == "img") {
       return WrittenDisk{mgt_from_flux(disk, true), "img"};
+    }
+    if (e == "opd" || e == "opu") {
+      return WrittenDisk{opd_from_flux(disk), e};
     }
     if (e == "d81") {
       return WrittenDisk{to_d81(disk), "d81"};

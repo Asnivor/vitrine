@@ -428,3 +428,23 @@ TEST_CASE("Disk writers: a written disk goes back in its own format, else the ma
   CHECK(write_disk_image(disk, "game.fsd", "ssd")->extension == "dsd");  // two sides: a DSD
   CHECK_FALSE(write_disk_image(disk, "game.ipf", "").has_value());
 }
+
+// The Opus Discovery's OPD: one side (180K) or two (360K), the first side's tracks then the second's, 18 sectors of
+// 256 bytes numbered from 0; read into flux and written back, every byte the same; a write-back named .opd is one.
+TEST_CASE("OPD images read and write back", "[floppy][opd]") {
+  for (const int sides : {1, 2}) {
+    std::vector<std::uint8_t> image(static_cast<std::size_t>(sides) * 40 * 18 * 256);
+    for (std::size_t i = 0; i < image.size(); ++i) {
+      image[i] = static_cast<std::uint8_t>(i * 7 + i / 256);
+    }
+    REQUIRE(vitrine::devices::is_opd_size(image));
+    const auto disk = vitrine::devices::flux_from_opd(image);
+    CHECK(disk.sides() == sides);
+    CHECK(vitrine::devices::opd_from_flux(disk) == image);
+    const auto written = vitrine::devices::write_disk_image(disk, "x.opd", "dsk");
+    REQUIRE(written.has_value());
+    CHECK(written->extension == "opd");
+    CHECK(written->image == image);
+  }
+  CHECK(!vitrine::devices::is_opd_size(std::vector<std::uint8_t>(1000)));
+}

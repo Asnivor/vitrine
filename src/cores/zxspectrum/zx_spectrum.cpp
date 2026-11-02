@@ -60,25 +60,6 @@ bool takes_mgt_interface(MachineType t) {
   return t == MachineType::ZX48 || t == MachineType::ZX128 || t == MachineType::ZX128Plus2;
 }
 
-// An Opus Discovery disk image (.opd, .opu): its sectors raw, 18 of 256 bytes a track numbered from 0, 40 tracks,
-// the first side's then the second's (MAME's opd_dsk.cpp).
-bool is_opd_size(std::span<const std::uint8_t> d) { return d.size() == 40 * 18 * 256 || d.size() == 2 * 40 * 18 * 256; }
-
-devices::FluxDisk flux_from_opd(std::span<const std::uint8_t> d) {
-  constexpr std::size_t kTrack = 18 * 256;
-  const int heads = d.size() == 2 * 40 * kTrack ? 2 : 1;
-  // the layer's raw order is cylinder by cylinder, its sides together
-  std::vector<std::uint8_t> raw;
-  raw.reserve(d.size());
-  for (std::size_t c = 0; c < 40; ++c) {
-    for (std::size_t h = 0; h < static_cast<std::size_t>(heads); ++h) {
-      const auto at = (h * 40 + c) * kTrack;
-      raw.insert(raw.end(), d.begin() + static_cast<std::ptrdiff_t>(at), d.begin() + static_cast<std::ptrdiff_t>(at + kTrack));
-    }
-  }
-  return devices::flux_from_raw_sectors(raw, devices::DiskGeometry{40, heads, 18, 256, 0, 22});
-}
-
 // The Interface 1 fits the machines with the original expansion port and ROM (not the +2A's and +3's).
 bool takes_interface1(MachineType t) { return t == MachineType::ZX16 || takes_mgt_interface(t); }
 
@@ -903,8 +884,9 @@ private:
       std::string lower = name;
       std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
       try {
-        if (mgt_->kind() == zx::MgtInterface::Kind::Opus && is_opd_size(image) && !devices::is_known_disk_image(image)) {
-          flux = flux_from_opd(image);
+        if (mgt_->kind() == zx::MgtInterface::Kind::Opus && devices::is_opd_size(image) &&
+            !devices::is_known_disk_image(image)) {
+          flux = devices::flux_from_opd(image);
         } else if (devices::is_mgt_size(image) && !devices::is_known_disk_image(image)) {
           flux = devices::flux_from_mgt(image, lower.ends_with(".img"));  // .mgt, or .img's side-by-side order
         } else {
@@ -1025,8 +1007,7 @@ private:
     if (!e.value || !e.value->has_writes()) {
       return std::nullopt;
     }
-    // (an Opus disk goes back as an extended DSK: no OPD writer yet)
-    const char* native = mgt_ != nullptr ? (mgt_->kind() == zx::MgtInterface::Kind::Opus ? "dsk" : "mgt")
+    const char* native = mgt_ != nullptr ? (mgt_->kind() == zx::MgtInterface::Kind::Opus ? "opd" : "mgt")
                          : beta_         ? "trd"
                                          : "dsk";
     auto w = devices::write_disk_image(*e.value, e.name, native);

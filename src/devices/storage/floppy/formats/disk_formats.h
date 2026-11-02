@@ -73,6 +73,13 @@ void apply_speedlock_weak_synthesis(ParsedDsk& disk);
 // The disk as an .mgt image again (sectors 1-10 of each track; one not found reads as zeros).
 [[nodiscard]] std::vector<std::uint8_t> mgt_from_flux(const FluxDisk& disk, bool side_by_side_order = false);
 
+// The Opus Discovery's OPD/OPU: its sectors raw, 18 of 256 bytes a track numbered from 0, 40 tracks, the first
+// side's then the second's (180K or 360K; MAME's opd_dsk layout).
+[[nodiscard]] bool is_opd_size(std::span<const std::uint8_t> d);
+[[nodiscard]] FluxDisk flux_from_opd(std::span<const std::uint8_t> d);
+// Back as an OPD: one side or two as the disk has them (sectors that can't be read are zero).
+[[nodiscard]] std::vector<std::uint8_t> opd_from_flux(const FluxDisk& disk);
+
 // Teledisk (.td0): plain ("TD") or with its "advanced" LZHUF compression ("td"); MFM tracks only.
 [[nodiscard]] bool is_td0(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_td0(std::span<const std::uint8_t> d);
@@ -80,7 +87,7 @@ void apply_speedlock_weak_synthesis(ParsedDsk& disk);
 [[nodiscard]] bool is_trd(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_trd(std::span<const std::uint8_t> d);
 // A disk the machine wrote to, back as a file (decision 20): in the format `name`'s extension says when Vitrine
-// writes it (DSK as an Extended DSK, TRD, SCL as a TRD, MGT, IMG, D81, SSD, DSD, ADFS images), else in `fallback`
+// writes it (DSK as an Extended DSK, TRD, SCL as a TRD, MGT, IMG, OPD, D81, SSD, DSD, ADFS images), else in `fallback`
 // (the machine's own: "dsk", "trd", "mgt", "ssd"...). nullopt if neither can be written.
 struct WrittenDisk {
   std::vector<std::uint8_t> image;

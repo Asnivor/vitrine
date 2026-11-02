@@ -18,9 +18,10 @@ Built 2026-11-02.
   - TOSEC has v1.2, v2.2 and v2.22. TOSEC's "v1.2" is MAME's 2.1, the same SHA-1.
 - **Disks:** the "Disk (D1)" and "Disk (D2)" slots take OPD/OPU images.
   - An OPD holds 40 tracks of 18 256-byte sectors numbered from 0, the first side's tracks then the
-    second's: 180K or 360K. This is MAME's `opd_dsk` layout.
+    second's: 180K or 360K. This is MAME's `opd_dsk` layout (`devices/storage/floppy/formats`:
+    `flux_from_opd`, `opd_from_flux`).
   - The flux and sector formats every drive takes (DSK, HFE, SCP, IPF, UDI, FDI) work too.
-- **Write-back:** a written disk goes back as an extended DSK, since there's no OPD writer yet.
+- **Write-back:** a written disk goes back as an OPD (`devices::opd_from_flux`).
 - **Printer:** its port goes to the session's printer sink, as the +D's does: a byte for each
   strobe. This hasn't been tried with the ROM's own printing yet.
 
