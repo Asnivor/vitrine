@@ -515,9 +515,22 @@ TEST_CASE("1541: a disk SAVEd to comes back as a written D64 (decision 20)", "[c
   run(*s, 200);
   s->insert_media(1, make_d64(), "test.d64", "C:/somewhere/test.d64");
   CHECK(s->written_media().empty());  // nothing written yet
+  // the disk panel's catalogue, read (and cached) before the SAVE, and again after: the write ending re-reads it
+  const auto lists = [&](const std::string& name) {
+    const auto r = s->core().service<emu::DiskInfo>()->disk_report(0);
+    REQUIRE(r.has_value());
+    bool found = false;
+    for (const auto& f : r->files) {
+      found = found || f.name == name;
+    }
+    return found;
+  };
+  CHECK(lists("HELLO"));
+  CHECK(!lists("NEW"));
   type(*s, "SAVE\"NEW\",8");
   REQUIRE(until_ready(*s, "SAVING", 4000));
   INFO(screen(*s));
+  CHECK(lists("NEW"));
   const auto written = s->written_media();
   REQUIRE(written.size() == 1);
   CHECK(written[0].extension == "d64");

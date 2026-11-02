@@ -42,6 +42,9 @@ public:
   bool double_sided = false;
   bool write_protected = false;
   bool dirty = false;
+  // Counts the machine's writes as each one ends (the head's write gate closing) and a state's tracks loaded: what
+  // a disk panel's cached report checks. Not state.
+  std::uint64_t changes = 0;
   // the tracks as the image had them, for a state saved before any writes
   std::shared_ptr<const std::array<Track, kHalfTracks>> pristine, pristine_second_side;
 

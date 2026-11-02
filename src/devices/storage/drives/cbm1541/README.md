@@ -23,7 +23,8 @@ The 1541-II is the same device with its own ROM (the C64's "Disk drive" setting 
 The mechanism and the read/write electronics are `gcr_head.*` (`CbmGcrHead`), which the 1571
 (`../cbm1571`) shares, with its second head.
 
-The disk is `floppy/media/gcr_disk.*`: 84 half-tracks of GCR bits.
+The disk is `floppy/media/gcr_disk.*`: 84 half-tracks of GCR bits. Its `changes` count goes up as each write
+ends (the write gate closing), so the disk panel re-reads a disk the machine has written to.
 - **D64:** laid out as the 1541's FORMAT writes it (syncs, headers with the BAM's disk ID, gaps, data blocks),
   with its error codes reproduced.
 - **G64:** the tracks themselves.

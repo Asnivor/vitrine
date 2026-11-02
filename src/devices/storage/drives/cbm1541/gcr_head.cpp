@@ -82,6 +82,9 @@ void CbmGcrHead::rotate(int clocks, bool motor, int zone, bool write, std::uint8
     if (t != nullptr) {
       bit_pos_ = (bit_pos_ + 1) % t->bit_count;
     }
+    if (writing_ && !write) {
+      ++disk_->changes;  // a write has ended: the disk panel re-reads the disk
+    }
     writing_ = write;
     if (writing_) {
       const bool bit = (write_shift_ & 0x80) != 0;

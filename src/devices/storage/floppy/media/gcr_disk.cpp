@@ -407,6 +407,9 @@ std::vector<std::uint8_t> to_g64(const GcrDisk& disk) {
 }
 
 void GcrDisk::sync_writes(emu::StateArchive& ar) {
+  if (ar.is_reading()) {
+    ++changes;
+  }
   ar.section("GcrDisk", 1, [&] {
     ar.sync("write_protected", write_protected);
     ar.sync("dirty", dirty);

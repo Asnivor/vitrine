@@ -1382,8 +1382,9 @@ private:
       if (disk == nullptr) {
         return std::nullopt;
       }
-      if (disk != report_mfm_) {
+      if (disk != report_mfm_ || disk->changes() != report_changes_) {
         report_mfm_ = disk;
+        report_changes_ = disk->changes();  // (re-read once the machine has written to it)
         const auto* e = disks_.current_entry();
         report_ = devices::disk_info_report(devices::analyse_disk(*disk), e != nullptr ? e->name : std::string());
       }
@@ -1394,8 +1395,9 @@ private:
     if (disk == nullptr) {
       return std::nullopt;
     }
-    if (disk != report_disk_) {
+    if (disk != report_disk_ || disk->changes != report_changes_) {
       report_disk_ = disk;
+      report_changes_ = disk->changes;
       const auto* e = disks_.current_entry();
       report_ = devices::gcr_disk_report(*disk, e != nullptr ? e->name : std::string());
     }
@@ -1403,6 +1405,7 @@ private:
   }
   mutable const devices::GcrDisk* report_disk_ = nullptr;
   mutable const devices::FluxDisk* report_mfm_ = nullptr;
+  mutable std::uint64_t report_changes_ = 0;
   mutable std::optional<DiskInfo::Report> report_;
 
   // ---- DriveActivity: the 1541's mechanism, for its sounds ----
