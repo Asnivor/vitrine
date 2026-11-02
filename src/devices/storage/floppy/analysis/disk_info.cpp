@@ -526,6 +526,87 @@ bool read_mgt(const FluxDisk& disk, DiskReport& out) {
   return true;
 }
 
+// ---- MDOS (the Didaktik 40/80) ----
+
+// 512-byte sectors numbered from 1, the boot sector first. Its &B1 bit 4 says two sides, &B2 the cylinders and &B3
+// the sectors a track (as Fuse's disk.c reads them). The directory is the disk's logical sectors 6-13 (counted
+// cylinder by cylinder, the sides together): 128 entries of 32 bytes, &E5 free. An entry is a Spectrum tape
+// header (the type letter, P a program, B bytes, N and C arrays, S a snapshot the interface's button saved; the name,
+// 10; the length; two parameters, the bytes' address first) and its first logical sector at 17-18. A length 0 entry is a label: Ultrasoft's disks
+// show "Zadaj RUN!" in their catalogues that way. Read from the TOSEC disks' own directories.
+bool read_mdos(const FluxDisk& disk, DiskReport& out) {
+  const auto t0 = disk.track(0, 0);
+  if (!t0) {
+    return false;
+  }
+  WeakBitRng rng(0);
+  const auto first = mfm_format::decode_sectors(*t0, rng);
+  const auto* boot = find(first, 1);
+  if (boot == nullptr || boot->data.size() != 512) {
+    return false;
+  }
+  const int sides = (boot->data[0xB1] & 0x10) != 0 ? 2 : 1;
+  const int cylinders = boot->data[0xB2];
+  const int per_track = boot->data[0xB3];
+  if (cylinders < 1 || cylinders > 86 || per_track < 8 || per_track > 18 || sides > std::max(disk.sides(), 1)) {
+    return false;
+  }
+  std::vector<CatalogueEntry> files;
+  int valid = 0, invalid = 0;
+  for (int logical = 6; logical < 14; ++logical) {
+    const int cylinder = logical / (per_track * sides);
+    const int side = (logical / per_track) % sides;
+    const auto t = disk.track(cylinder, side);
+    if (!t) {
+      return false;
+    }
+    WeakBitRng r(0);
+    const auto sectors = mfm_format::decode_sectors(*t, r);
+    const auto* sec = find(sectors, logical % per_track + 1);
+    if (sec == nullptr || sec->data.size() != 512) {
+      return false;
+    }
+    for (std::size_t at = 0; at < 512; at += 32) {
+      const auto e = std::span<const std::uint8_t>(sec->data).subspan(at, 32);
+      if (e[0] == 0xE5 || e[0] == 0) {
+        continue;
+      }
+      const char type = static_cast<char>(e[0]);
+      if ((type != 'P' && type != 'B' && type != 'N' && type != 'C' && type != 'S') || e[1] < 0x20 || e[1] >= 0x7F) {
+        ++invalid;
+        continue;
+      }
+      ++valid;
+      CatalogueEntry f;
+      std::string name;
+      for (int i = 1; i <= 10 && e[i] != 0; ++i) {
+        name.push_back(e[i] >= 0x20 && e[i] < 0x7F ? static_cast<char>(e[i]) : '?');
+      }
+      f.name = name;
+      f.length = le16(e, 11);
+      f.size = (f.length + 511) / 512 * 512;
+      f.kind = type == 'P'   ? "BASIC"
+               : type == 'B' ? "CODE"
+               : type == 'N' ? "Number array"
+               : type == 'C' ? "Character array"
+                             : "Snapshot";
+      if (type == 'B' && f.length > 0) {
+        f.address = le16(e, 13);
+      }
+      if (f.length == 0) {
+        f.kind.clear();  // a label
+      }
+      files.push_back(std::move(f));
+    }
+  }
+  if (valid == 0 || invalid * 4 > valid) {
+    return false;
+  }
+  out.filesystem = "MDOS";
+  out.files = std::move(files);
+  return true;
+}
+
 } // namespace
 
 bool unusual(const DiskReport& report, const TrackReport& t) {
@@ -592,7 +673,8 @@ DiskReport analyse_disk(const FluxDisk& disk) {
     }
   }
   out.protection = detect_disk_protection(disk);
-  if (!read_trdos(disk, out) && !read_mgt(disk, out) && !read_dfs(disk, out) && !read_adfs(disk, out)) {
+  if (!read_trdos(disk, out) && !read_mgt(disk, out) && !read_dfs(disk, out) && !read_adfs(disk, out) &&
+      !read_mdos(disk, out)) {
     for (const auto* f : {&kPlus3, &kCpcData, &kCpcSystem}) {
       DiskReport attempt;
       if (read_cpm(disk, *f, attempt)) {

@@ -29,6 +29,11 @@ a snapshot button. Built 2026-11-02.
   - The code is `devices/storage/floppy/formats` (`is_d80_image`, `flux_from_d80`,
     `d80_from_flux`).
   - The flux and sector formats every drive takes (DSK, HFE, SCP, IPF, UDI, FDI) work too.
+- **Catalogue:** `vitrine-cli disk-info` and the disk panel read MDOS's directory
+  (`devices/storage/floppy/analysis/disk_info.cpp`, `read_mdos`). It is the disk's logical sectors
+  6-13: 128 entries of 32 bytes, each a Spectrum tape header (type letter P, B, N or C, or S for a
+  snapshot; name; length; two parameters) and the file's first logical sector. A zero-length entry is a label, like
+  Ultrasoft's "Zadaj RUN!".
 - **Write-back:** a written disk goes back as a D80, or a D40 for a `.d40` file.
 
 ## The hardware, as built
@@ -62,16 +67,29 @@ code is Vitrine's own.
   - It picks the side from a Type II or III command's U bit (its SSO output), and a Type II compares
     the ID's side with it.
   - Type II's L bit chooses the sector length codes: 0 gives 256, 512, 1024, 128; 1 the IBM order.
-- **Not modelled:**
-  - the 8255 (its joystick and printer ports): reads there float to &FF, as in Fuse;
-  - the snapshot button.
+- **The snapshot button** (the "Snapshot Button" control, under "Disk Interface"): it holds the NMI.
+  - With MDOS paged out, the Spectrum ROM's NMI fetch at &0066 then reads `RST 0`, as Fuse does it.
+  - The jump to &0000 pages MDOS in. MDOS's entry there is a trap: it looks up the address on the
+    stack (&0067) in its table at &019A, whose entry is the snapshot handler at &02E7.
+  - That handler saves the registers and the 48K (from &3F80, &C080 bytes) to drive 1 as
+    `SNAPSHOT00`, type S (the number counts up), then returns to the program. There is no menu.
+  - On a full disk it gives up without a word. Ultrasoft's disks are mastered full: their FATs
+    mark every cluster past the files used.
+  - MDOS's own &0066 is `JP (IX)`, its disk byte mover, so the button does nothing special while
+    MDOS is working.
+- **Not modelled:** the 8255 (its joystick and printer ports). Reads there float to &FF, as in
+  Fuse.
 
 ## Tests
 
 - **Didaktik 80** (`src/cores/zxspectrum/tests/mgt_interface_tests.cpp`, local): on a 48K, MDOS boots
   to BASIC, and `RUN` loads TOSEC's D80 of Ultrasoft's Jet-Story to the game's menu. MDOS takes
   about 160 frames to hand over to BASIC, and the game some 1100 to load and unpack.
-- **D80 images:** TOSEC's Tetris 2 is read and written back byte for byte.
+- **D80 images:** TOSEC's Tetris 2 is read and written back byte for byte, and its MDOS catalogue
+  read.
+- **The snapshot button:** on Tetris 2 with its FAT's spare clusters freed, MDOS saves
+  `SNAPSHOT00` (type S) and BASIC carries on. The disk panel's catalogue is re-read after the
+  machine writes (`FluxDisk::changes`).
 
 The ROMs and disks are local, in `tests/data/local/firmware/zxspectrum` and
 `tests/data/local/zx/d80`.

@@ -1743,8 +1743,9 @@ private:
     if (disk == nullptr) {
       return std::nullopt;
     }
-    if (disk != report_disk_[d]) {
+    if (disk != report_disk_[d] || disk->changes() != report_changes_[d]) {
       report_disk_[d] = disk;
+      report_changes_[d] = disk->changes();  // (re-read once the machine has written to it)
       std::string name;
       if (const auto current = disks_[d].current(); current && *current < disks_[d].entries().size()) {
         name = disks_[d].entries()[*current].name;
@@ -1985,6 +1986,7 @@ private:
   std::optional<std::size_t> in_deck_;
   bool auto_tape_ = true;
   mutable std::array<const devices::FluxDisk*, 2> report_disk_{};  // (the disk panel's reports, cached)
+  mutable std::array<std::uint64_t, 2> report_changes_{};
   mutable std::array<std::optional<DiskInfo::Report>, 2> report_{};
   bool accelerate_ = true;
   bool flash_load_ = false;

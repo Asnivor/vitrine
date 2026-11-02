@@ -47,7 +47,9 @@ namespace vitrine::cores::zx {
 // its 14K ROM and &3800-&3FFF its 2K RAM. A WD2797 at ports &81, &83, &85 and &87 (status/command, track, sector,
 // data; A0-A7 decoded); a latch at &89 (A1 and A2 not decoded): b0 selects drive 1, b1 drive 2, b2 and b3 their
 // motors, b6 lets DRQ and b7 INTRQ through to the Z80's NMI. The 2797 picks the side itself (its SSO). Its 8255
-// (joystick and printer) is not modelled. Answers on its ports whether paged or not.
+// (joystick and printer) is not modelled. Answers on its ports whether paged or not. Its snapshot button is the NMI
+// too: pressed while MDOS is paged out, the Spectrum ROM's NMI fetch at &0066 reads RST 0 (as Fuse does it), which
+// pages MDOS in at &0000 and so into its snapshot menu (MDOS's own &0066 is the disk's byte mover, JP (IX)).
 
 class MgtInterface {
 public:
@@ -73,6 +75,11 @@ public:
   // read there can't page it in (Fuse pages on opcode fetches too). The DISCiPLE: &0001, &0008, &0066, &028E.
   bool on_fetch(std::uint16_t addr) {
     if (kind_ == Kind::Didaktik) {
+      if (addr == 0x0066 && snap_ && !paged_) {
+        snap_ = false;
+        rst0_ = true;  // (the fetch under way reads RST 0: rst0_now)
+        return false;
+      }
       if (addr == 0x0000 || addr == 0x0008) {
         const bool changed = !paged_;
         paged_ = true;
@@ -119,12 +126,27 @@ public:
     paged_ = pending_ == 1;
     pending_ = 0;
   }
+  // The Didaktik: the opcode fetch under way, from &0066 after its snapshot button, reads RST 0 (asked once).
+  [[nodiscard]] bool rst0_now() {
+    const bool r = rst0_;
+    rst0_ = false;
+    return r;
+  }
+  // The Didaktik's snapshot button, held or not: the NMI while held, and the next NMI fetch from the Spectrum's ROM
+  // is turned into RST 0.
+  void set_button(bool pressed) {
+    if (pressed && !button_) {
+      snap_ = true;
+    }
+    button_ = pressed;
+  }
+
   // The NMI line, brought up to the CPU's time (asked after each instruction): the Opus's WD1770 DRQ, or the
   // Didaktik's DRQ and INTRQ as its latch lets them through.
   [[nodiscard]] bool nmi_now() {
     catch_up();
     if (kind_ == Kind::Didaktik) {
-      return (fdc_.drq() && (control_ & 0x40) != 0) || (fdc_.intrq() && (control_ & 0x80) != 0);
+      return button_ || (fdc_.drq() && (control_ & 0x40) != 0) || (fdc_.intrq() && (control_ & 0x80) != 0);
     }
     return fdc_.drq();
   }
@@ -184,6 +206,9 @@ private:
   bool after_reset_ = true;        // DISCiPLE: the fetch from &0001 that follows a reset
   std::uint8_t pending_ = 0;       // Opus: 1 page in, 2 page out, once the fetch under way has read
   devices::Mc6821 pia_;            // Opus: drives, side, density, printer
+  bool button_ = false;            // Didaktik: the snapshot button held
+  bool snap_ = false;              // Didaktik: pressed, the NMI fetch from &0066 not yet made
+  bool rst0_ = false;              // Didaktik: the fetch under way reads RST 0
   // the printer port: its data latch, and what was strobed out this frame (room reserved; output only)
   std::uint8_t printer_data_ = 0;
   std::vector<std::uint8_t> printed_;

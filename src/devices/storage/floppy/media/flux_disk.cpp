@@ -166,6 +166,7 @@ std::uint8_t MfmTrackReader::read_byte(int& pos) {
 // ---- disk ----
 
 void FluxDisk::set_track(int cylinder, int side, Track track) {
+  ++changes_;
   tracks_[key(cylinder, side)] = std::move(track);
   cylinders_ = std::max(cylinders_, cylinder + 1);
   sides_ = std::max(sides_, side + 1);
@@ -196,6 +197,7 @@ FluxDisk FluxDisk::extract_side(int side) const {
 }
 
 void FluxDisk::revert_writes() {
+  ++changes_;
   for (const auto& [k, original] : originals_) {
     if (original) {
       tracks_[k] = original;

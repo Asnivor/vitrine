@@ -96,6 +96,9 @@ std::uint8_t SpectrumBase::read_with_interface(std::uint16_t addr) {
     mgt_->after_fetch();
     return v;
   }
+  if (fdc_nmi_ && !opus_ && mgt_->rst0_now()) [[unlikely]] {
+    return 0xC7;  // the Didaktik's snapshot button: the NMI's fetch from &0066 reads RST 0
+  }
   if (addr < 0x4000 && mgt_ != nullptr && mgt_->paged()) {
     return mgt_->read(addr);
   }

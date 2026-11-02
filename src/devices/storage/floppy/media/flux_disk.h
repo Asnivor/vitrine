@@ -135,6 +135,9 @@ public:
   // A write by the machine (kept apart from the image so it can be saved and reverted).
   void write_track(int cylinder, int side, Track track);
   [[nodiscard]] bool has_writes() const { return !originals_.empty(); }
+  // Counts every change to the tracks (a write, a state's writes loaded): what a disk panel's cached report checks.
+  // Not state.
+  [[nodiscard]] std::uint64_t changes() const { return changes_; }
   // One side as a single-sided disk.
   [[nodiscard]] FluxDisk extract_side(int side) const;
 
@@ -149,6 +152,7 @@ private:
   std::map<int, Track> originals_;  // the image's track for each written key (null = there was none)
   int cylinders_ = 0;
   int sides_ = 0;
+  std::uint64_t changes_ = 0;
 };
 
 } // namespace vitrine::devices

@@ -289,7 +289,7 @@ void MgtInterface::eject(int drive) {
 }
 
 void MgtInterface::sync_state(emu::StateArchive& ar) {
-  ar.section("MgtInterface", 1, [&] {
+  ar.section("MgtInterface", 2, [&] {
     ar.sync("last_cycle", last_cycle_);
     ar.sync_array("ram", std::span(ram_));
     ar.sync("paged", paged_);
@@ -303,6 +303,11 @@ void MgtInterface::sync_state(emu::StateArchive& ar) {
     if (kind_ == Kind::Opus) {
       ar.sync("pending", pending_);
       pia_.sync_state(ar);
+    }
+    if (kind_ == Kind::Didaktik && (!ar.is_reading() || ar.section_version() >= 2)) {
+      ar.sync("button", button_);
+      ar.sync("snap", snap_);
+      ar.sync("rst0", rst0_);
     }
   });
   if (ar.is_reading()) {

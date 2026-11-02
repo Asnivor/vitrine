@@ -754,8 +754,9 @@ private:
     if (disk == nullptr) {
       return std::nullopt;
     }
-    if (disk != report_disk_[d]) {
+    if (disk != report_disk_[d] || disk->changes() != report_changes_[d]) {
       report_disk_[d] = disk;
+      report_changes_[d] = disk->changes();  // (re-read once the machine has written to it)
       std::string name;
       if (const auto c = disks_[d].current(); c && *c < disks_[d].entries().size()) {
         name = disks_[d].entries()[*c].name;
@@ -896,6 +897,7 @@ private:
   std::array<MediaQueue<std::shared_ptr<devices::FluxDisk>>, 2> disks_;
   std::array<std::optional<std::size_t>, 2> in_drive_;
   mutable std::array<const devices::FluxDisk*, 2> report_disk_{};
+  mutable std::array<std::uint64_t, 2> report_changes_{};
   mutable std::array<std::optional<DiskInfo::Report>, 2> report_{};
 
   std::function<void(const TraceLine&)> trace_sink_;

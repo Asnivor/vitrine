@@ -282,7 +282,7 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
     def.add_button(d, "+3 Disk Drive");
   }
   if (const auto& d = sync.get_string("disk_interface");
-      d != "None" && d != "Beta128" && d != "Opus" && d != "Didaktik80" && takes_mgt_interface(model_info(sync.get_string("machine")).type)) {
+      d != "None" && d != "Beta128" && d != "Opus" && takes_mgt_interface(model_info(sync.get_string("machine")).type)) {
     def.add_button("Snapshot Button", "Disk Interface");
   }
   if (sync.get_bool("kempston_mouse")) {
@@ -1654,8 +1654,9 @@ private:
     if (disk == nullptr) {
       return std::nullopt;
     }
-    if (disk != report_disk_[d]) {
+    if (disk != report_disk_[d] || disk->changes() != report_changes_[d]) {
       report_disk_[d] = disk;
+      report_changes_[d] = disk->changes();  // (re-read once the machine has written to it)
       std::string name;
       const auto& queue = d == 0 ? disks_ : disks2_;
       if (queue.current() && *queue.current() < queue.entries().size()) {
@@ -1825,6 +1826,7 @@ private:
   zx::MgtInterface* mgt_ = nullptr;  // the +D or DISCiPLE, when fitted (the machine owns it)
   int snapshot_button_ = -1;         // its control
   mutable std::array<const devices::FluxDisk*, 2> report_disk_{};  // the disk each report_ describes (per drive)
+  mutable std::array<std::uint64_t, 2> report_changes_{};
   mutable std::array<std::optional<DiskInfo::Report>, 2> report_;
 
   std::vector<MediaSlot> media_slots_;

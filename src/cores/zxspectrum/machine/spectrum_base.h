@@ -119,7 +119,14 @@ public:
   [[nodiscard]] const MgtInterface* mgt() const { return mgt_.get(); }
   [[nodiscard]] Interface1* interface1() { return if1_.get(); }
   // The interface's snapshot button: the Z80's NMI (held while pressed).
-  void set_snapshot_button(bool pressed) { cpu_.SetNonMaskableInterrupt(pressed); }
+  // The disk interface's snapshot button: the NMI (the Didaktik's shares its NMI with its controller: OnInstructionEnd)
+  void set_snapshot_button(bool pressed) {
+    if (fdc_nmi_) {
+      mgt_->set_button(pressed);
+    } else {
+      cpu_.SetNonMaskableInterrupt(pressed);
+    }
+  }
   [[nodiscard]] devices::Ay3891x* ay() { return ay_ ? &*ay_ : nullptr; }
   [[nodiscard]] const devices::Ay3891x* ay() const { return ay_ ? &*ay_ : nullptr; }
   [[nodiscard]] int ay_clock_hz() const { return ay_clock_hz_; }

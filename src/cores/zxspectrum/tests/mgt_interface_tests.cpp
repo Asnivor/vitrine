@@ -6,6 +6,7 @@
 // tests/data/local/firmware/zxspectrum, the media in tests/data/local/mgt; otherwise they skip.
 
 #include "cores/registry.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
@@ -14,6 +15,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
@@ -877,6 +879,39 @@ TEST_CASE("Didaktik 80: RUN boots a disk (TOSEC, local)", "[zx][mgt][d80][local]
   CHECK(magenta);
 }
 
+// The Didaktik's snapshot button: its NMI, met by the Spectrum ROM's &0066 fetch read as RST 0, traps into MDOS
+// (&0000, with &0067 on the stack: its trap table's snapshot entry), which saves the 48K to drive 1 as SNAPSHOT00
+// (type S) and carries on. The file appears in the disk's MDOS catalogue, and BASIC is still there. Ultrasoft's
+// disks are mastered full (their FATs mark every cluster past the files used, &FFF or &DDD), where MDOS gives up
+// quietly, so the test frees the FAT's clusters up to the disk's 1600 first: 12-bit entries, three bytes a pair.
+TEST_CASE("Didaktik 80: the snapshot button saves the machine to disk (TOSEC, local)", "[zx][mgt][d80][local]") {
+  const auto disk = kLocal / "zx/d80/Tetris 2 (1991)(Ultrasoft).d80";
+  if (!have("zx.d80") || !std::filesystem::exists(disk)) {
+    SKIP("the Didaktik 80 ROM or the D80 disk is not in tests/data/local");
+  }
+  auto s = boot("Didaktik80");
+  run(*s, 250);
+  REQUIRE(screen_text(*s).find("1982") != std::string::npos);
+  auto image = file(disk);
+  REQUIRE(image.size() == 819200);
+  std::fill(image.begin() + 0x200 + 0x3C / 2 * 3, image.begin() + 0x200 + 1600 / 2 * 3, std::uint8_t{0});
+  s->insert_media(1, std::move(image), disk.filename().string());
+  press(*s, {"Snapshot Button"});
+  run(*s, 1500);
+  const auto report = s->core().service<emu::DiskInfo>()->disk_report(0);
+  REQUIRE(report.has_value());
+  CHECK(report->filesystem == "MDOS");
+  bool saved = false;
+  std::string names;
+  for (const auto& f : report->files) {
+    names += f.name + " " + std::to_string(f.size) + " " + f.detail + "\n";
+    saved = saved || (f.name == "SNAPSHOT00" && f.detail.rfind("Snapshot", 0) == 0 && f.size >= 49152);
+  }
+  INFO(names);
+  CHECK(saved);
+  CHECK(screen_text(*s).find("1982") != std::string::npos);
+}
+
 // A D80 image read and written back is the same image (devices::flux_from_d80, d80_from_flux).
 TEST_CASE("Didaktik 80: D80 images read and write back (TOSEC, local)", "[zx][d80][local]") {
   const auto disk = kLocal / "zx/d80/Tetris 2 (1991)(Ultrasoft).d80";
@@ -889,4 +924,16 @@ TEST_CASE("Didaktik 80: D80 images read and write back (TOSEC, local)", "[zx][d8
   CHECK(flux.cylinders() == 80);
   CHECK(flux.sides() == 2);
   CHECK(devices::d80_from_flux(flux) == image);
+  // its MDOS catalogue (disk-info and the disk panel)
+  const auto report = devices::analyse_disk(flux);
+  CHECK(report.filesystem == "MDOS");
+  REQUIRE(report.files.size() == 6);
+  CHECK(report.files[0].name == "tetris");
+  CHECK(report.files[0].kind == "BASIC");
+  CHECK(report.files[3].name == "tet_code");
+  CHECK(report.files[3].kind == "CODE");
+  CHECK(report.files[3].address == 0x6B00);
+  CHECK(report.files[3].length == 14983);
+  CHECK(report.files[5].name == "Zadaj RUN!");
+  CHECK(report.files[5].kind.empty());
 }
