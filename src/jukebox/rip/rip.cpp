@@ -326,7 +326,7 @@ const std::vector<std::string>& scannable_extensions() {
   static const std::vector<std::string> kExtensions = {"tzx", "tap", "pzx", "csw", "wav", "cdt", "dsk", "trd", "scl",
                                                        "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr", "sna", "z80",
                                                        "szx", "zip", "cpr", "ssd", "dsd", "uef", "d64", "g64", "d71", "g71",
-                                                       "d81", "nib", "nbz", "prg", "p00", "t64", "crt"};
+                                                       "d81", "nib", "nbz", "p64", "prg", "p00", "t64", "crt"};
   return kExtensions;
 }
 

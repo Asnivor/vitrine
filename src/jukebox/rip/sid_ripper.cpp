@@ -539,7 +539,7 @@ public:
 
 private:
   std::vector<emu::MediaSlot> slots_{{"tape", "Tape", {"tap", "prg", "t64", "p00"}},
-                                     {"drive8", "Drive 8", {"d64", "g64", "d71", "g71", "d81", "nib", "nbz"}},
+                                     {"drive8", "Drive 8", {"d64", "g64", "d71", "g71", "d81", "nib", "nbz", "p64"}},
                                      {"cartridge", "Cartridge", {"crt"}}};
 };
 
@@ -547,7 +547,7 @@ private:
 
 bool is_c64_medium(const std::string& name, std::span<const std::uint8_t> data) {
   const auto ext = lower_ext(name);
-  for (const char* e : {".d64", ".g64", ".d71", ".g71", ".d81", ".nib", ".nbz", ".prg", ".p00", ".t64", ".crt"}) {
+  for (const char* e : {".d64", ".g64", ".d71", ".g71", ".d81", ".nib", ".nbz", ".p64", ".prg", ".p00", ".t64", ".crt"}) {
     if (ext == e) {
       return true;
     }

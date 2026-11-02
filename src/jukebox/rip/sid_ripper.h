@@ -151,7 +151,7 @@ struct SidRipOptions {
   std::function<void(std::uint64_t frames, std::size_t tunes)> on_frames;
 };
 
-// Whether a medium is the C64's: a disk (D64, G64, D71, G71, D81, NIB, NBZ), a program (PRG, P00, T64), a cartridge
+// Whether a medium is the C64's: a disk (D64, G64, D71, G71, D81, NIB, NBZ, P64), a program (PRG, P00, T64), a cartridge
 // (CRT), or a tape whose header says it is a C64 TAP (a Spectrum's .tap is not).
 [[nodiscard]] bool is_c64_medium(const std::string& name, std::span<const std::uint8_t> data);
 // The same for a file: a zip by its entries. False if it can't be read.

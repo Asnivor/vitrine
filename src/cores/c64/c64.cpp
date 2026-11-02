@@ -26,6 +26,7 @@
 #include "devices/storage/floppy/analysis/gcr_disk_info.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/nib/nib.h"
+#include "devices/storage/floppy/formats/p64/p64.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "common/hash.h"
 
@@ -429,10 +430,10 @@ public:
     audio_.reserve(machine_->frame_audio().size() + 8192);  // (a frame never allocates)
     if (machine_->drive() != nullptr) {
       drive_slot_ = media_slots_.size();
-      media_slots_.push_back({"drive8", "Drive 8", {"d64", "g64", "nib", "nbz"}});
+      media_slots_.push_back({"drive8", "Drive 8", {"d64", "g64", "nib", "nbz", "p64"}});
     } else if (machine_->drive1571() != nullptr) {
       drive_slot_ = media_slots_.size();
-      media_slots_.push_back({"drive8", "Drive 8", {"d64", "g64", "d71", "g71", "nib", "nbz"}});
+      media_slots_.push_back({"drive8", "Drive 8", {"d64", "g64", "d71", "g71", "nib", "nbz", "p64"}});
     } else if (machine_->drive1581() != nullptr) {
       drive_slot_ = media_slots_.size();
       media_slots_.push_back({"drive8", "Drive 8", {"d81"}});
@@ -933,7 +934,11 @@ private:
       } else {
         try {
           const bool gcr = devices::is_g64(image) || devices::is_d64(image);
-          if (!gcr && (devices::is_nib(image) || devices::is_nbz(image))) {
+          if (!gcr && devices::is_p64(image)) {
+            // flux: its pulses through the 1541's read logic, and written back as pulses again
+            disk.gcr = std::make_shared<devices::GcrDisk>(devices::load_p64(image));
+            disk.format = "p64";
+          } else if (!gcr && (devices::is_nib(image) || devices::is_nbz(image))) {
             disk.gcr = std::make_shared<devices::GcrDisk>(devices::load_nib(image));
             disk.format = "g64";  // (a NIB's raw reads go back as the tracks they made)
           } else if (gcr) {
@@ -943,8 +948,8 @@ private:
                                                    : "d64";
           } else {
             throw std::runtime_error(name + (machine_->drive1571() != nullptr
-                                                 ? " is not a disk image the 1571 reads (D64, G64, D71, G71, NIB, NBZ)"
-                                                 : " is not a disk image the 1541 reads (D64, G64, NIB, NBZ)"));
+                                                 ? " is not a disk image the 1571 reads (D64, G64, D71, G71, NIB, NBZ, P64)"
+                                                 : " is not a disk image the 1541 reads (D64, G64, NIB, NBZ, P64)"));
           }
         } catch (const devices::GcrFormatError& e) {
           throw std::runtime_error(e.what());
@@ -1070,6 +1075,9 @@ private:
       }
       if (d.format == "d71") {
         return Written{devices::to_d71(*d.gcr), "d71"};
+      }
+      if (d.format == "p64") {
+        return Written{devices::to_p64(*d.gcr), "p64"};
       }
       return Written{devices::to_g64(*d.gcr), d.gcr->double_sided ? "g71" : "g64"};
     }

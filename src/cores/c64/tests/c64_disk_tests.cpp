@@ -8,6 +8,7 @@
 #include "cores/registry.h"
 #include "devices/storage/floppy/analysis/gcr_disk_info.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
+#include "devices/storage/floppy/formats/p64/p64.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
@@ -524,6 +525,44 @@ TEST_CASE("1541: a disk SAVEd to comes back as a written D64 (decision 20)", "[c
   CHECK(written[0].image.size() == 683 * 256);
   // the directory (track 18 sector 1) now has NEW beside HELLO
   const auto* dir = written[0].image.data() + sector_index(18, 1);
+  bool found = false;
+  for (int e = 0; e < 8; ++e) {
+    found = found || std::memcmp(dir + e * 32 + 5, "NEW", 3) == 0;
+  }
+  CHECK(found);
+}
+
+// P64 (flux): the test disk as pulses goes in drive 8; the directory lists, the program LOADs and RUNs, and a SAVE
+// comes back as a P64 whose sectors hold the new file.
+TEST_CASE("1541: a P64 LOADs and RUNs, and a disk SAVEd to comes back as a P64", "[c64][disk][p64]") {
+  if (!have_drive_rom()) {
+    SKIP("the 1541's and the C64's ROMs are local only");
+  }
+  auto s = boot("C64Pal", "Commodore");
+  run(*s, 200);
+  const auto p64 = devices::to_p64(devices::load_d64(make_d64()));
+  s->insert_media(1, p64, "test.p64", "C:/somewhere/test.p64");
+  type(*s, "LOAD\"$\",8");
+  REQUIRE(until_ready(*s, "LOADING", 3000));
+  type(*s, "LIST");
+  run(*s, 30);
+  INFO(screen(*s));
+  CHECK(screen(*s).find("\"HELLO\"") != std::string::npos);
+  type(*s, "LOAD\"HELLO\",8");
+  REQUIRE(until_ready(*s, "LOADING", 3000));
+  type(*s, "RUN");
+  run(*s, 20);
+  INFO(screen(*s));
+  CHECK(screen(*s).find("DISK OK") != std::string::npos);
+  type(*s, "SAVE\"NEW\",8");
+  REQUIRE(until_ready(*s, "SAVING", 4000));
+  INFO(screen(*s));
+  const auto written = s->written_media();
+  REQUIRE(written.size() == 1);
+  CHECK(written[0].extension == "p64");
+  REQUIRE(devices::is_p64(written[0].image));
+  const auto d64 = devices::to_d64(devices::load_p64(written[0].image));
+  const auto* dir = d64.data() + sector_index(18, 1);
   bool found = false;
   for (int e = 0; e < 8; ++e) {
     found = found || std::memcmp(dir + e * 32 + 5, "NEW", 3) == 0;

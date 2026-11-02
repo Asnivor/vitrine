@@ -19,6 +19,7 @@
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/nib/nib.h"
+#include "devices/storage/floppy/formats/p64/p64.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 #include "host/media/media_files.h"
 #include "host/avdump/av_dump.h"
@@ -405,9 +406,10 @@ int cmd_disk_info(const Args& args) {
   }();
   const bool d64_name = lower_name.size() > 4 && lower_name.compare(lower_name.size() - 4, 4, ".d64") == 0;
   const bool nib = devices::is_nib(data) || (lower_name.ends_with(".nbz") && devices::is_nbz(data));
-  if (nib || devices::is_g64(data) || (d64_name && devices::is_d64(data)) || devices::is_d71(data)) {
-    // a Commodore GCR disk (the 1541's D64, G64 or NIB; the 1571's D71 or G71: its first side)
-    const auto disk = nib ? devices::load_nib(data) : devices::load_gcr_disk(data);
+  const bool p64 = devices::is_p64(data);
+  if (nib || p64 || devices::is_g64(data) || (d64_name && devices::is_d64(data)) || devices::is_d71(data)) {
+    // a Commodore GCR disk (the 1541's D64, G64, NIB or P64; the 1571's D71 or G71: its first side)
+    const auto disk = nib ? devices::load_nib(data) : p64 ? devices::load_p64(data) : devices::load_gcr_disk(data);
     const auto r = devices::gcr_disk_report(disk, name);
     std::printf("geometry    %d tracks, %d side%s\n", r.cylinders, disk.double_sided ? 2 : 1,
                 disk.double_sided ? "s (the first shown)" : "");
