@@ -8,6 +8,8 @@
 
 #include "cores/registry.h"
 #include "cores/zxspectrum/hardware/interface1.h"
+#include "cores/zxspectrum/media/mdr_catalogue.h"
+#include "cores/zxspectrum/media/snapshot.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/runner.h"
@@ -257,6 +259,22 @@ TEST_CASE("Interface 1: FORMAT, SAVE, LOAD and CAT on a Microdrive cartridge", "
     found = found || std::memcmp(written[0].image.data() + blk * 543 + 19, "pic", 3) == 0;
   }
   CHECK(found);
+  // the catalogue the disk panel and disk-info show: the cartridge's name, the file with its header
+  const auto report = cores::zx::mdr_report(cores::zx::MicrodriveCartridge::from_mdr(written[0].image), "blank.mdr");
+  CHECK(report.label == "TEST");
+  REQUIRE(report.files.size() == 1);
+  CHECK(report.files[0].name == "pic");
+  CHECK(report.files[0].detail == "CODE 16384,6912");
+  CHECK(report.files[0].size == 6912 + 9);  // (the header in the first record)
+  CHECK(report.free_bytes > 100'000);
+  // and the disk panel's drive for Microdrive 1, the cartridge in it
+  const auto* info = s->core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  REQUIRE(info->disk_drives() == 2);
+  CHECK(info->drive_slot_id(0) == "mdr1");
+  const auto live = info->disk_report(0);
+  REQUIRE(live.has_value());
+  CHECK(live->filesystem == "Microdrive");
 }
 
 // RUN with no program in memory loads "run" from Microdrive 1 (the Interface 1's own shortcut): TOSEC's Microdrive
@@ -336,6 +354,26 @@ TEST_CASE("Interface 1: determinism", "[zx][if1][local]") {
   const auto report = host::verify_determinism(zx(), sync_with_if1(), 200, 1, o);
   INFO(report.check << " at frame " << report.frame << ": " << report.detail);
   CHECK(report.passed);
+}
+
+// Snapshots: a 48K's with the Interface 1 paged in says so in a .z80 (hardware "48K + If.1", byte 36 &FF) and an
+// SZX (its IF1 block), and reads back the same; one without it says nothing.
+TEST_CASE("Interface 1: snapshots carry its paging", "[zx][if1]") {
+  namespace zx = cores::zx;
+  zx::Snapshot snap;
+  snap.banks[5] = std::vector<std::uint8_t>(0x4000, 0);
+  snap.banks[2] = std::vector<std::uint8_t>(0x4000, 0);
+  snap.banks[0] = std::vector<std::uint8_t>(0x4000, 0);
+  for (const bool paged : {true, false}) {
+    snap.if1_paged = paged;
+    const auto z80 = zx::write_z80(snap);
+    CHECK(z80[34] == 1);
+    CHECK(zx::read_z80(z80).if1_paged == paged);
+    CHECK(zx::read_szx(zx::write_szx(snap)).if1_paged == paged);
+  }
+  snap.if1_paged.reset();
+  CHECK(!zx::read_z80(zx::write_z80(snap)).if1_paged.has_value());
+  CHECK(!zx::read_szx(zx::write_szx(snap)).if1_paged.has_value());
 }
 
 // The cartridge image: a short one is refused, the write-protect byte read, and the bytes come back as written.

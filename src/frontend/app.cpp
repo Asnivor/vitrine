@@ -2606,9 +2606,20 @@ std::vector<std::string> disk_labels(const std::vector<std::string>& names) {
 // The media slot of a drive the disk panel shows: the first is the Spectrum's "disk", the SAM's
 // "disk1", the CPC's "drive_a", the BBC's "drive_0", the C64's "drive8"; the second the +D's and
 // DISCiPLE's or the SAM's "disk2", the CPC's "drive_b", the BBC's "drive_1".
-std::optional<std::size_t> disk_slot(const emu::MediaBay& bay, int drive) {
+std::optional<std::size_t> disk_slot(const emu::MediaBay& bay, int drive, const emu::DiskInfo* info = nullptr) {
   static const std::vector<const char*> kIds[] = {{"disk", "disk1", "drive_a", "drive_0", "drive8"},
                                                   {"disk2", "drive_b", "drive_1"}};
+  if (info != nullptr) {
+    // a drive the core names its slot for (a Microdrive)
+    if (const auto id = info->drive_slot_id(drive); !id.empty()) {
+      for (std::size_t slot = 0; slot < bay.slots().size(); ++slot) {
+        if (bay.slots()[slot].id == id) {
+          return slot;
+        }
+      }
+      return std::nullopt;
+    }
+  }
   if (drive < 0 || drive > 1) {
     return std::nullopt;
   }
@@ -2631,7 +2642,9 @@ void App::insert_queued_disk(int index) {
   if (bay == nullptr || index < 0) {
     return;
   }
-  if (const auto slot = disk_slot(*bay, disk_panel_drive_); slot && static_cast<std::size_t>(index) < bay->queue(*slot).size()) {
+  const auto* info = session_->core().service<emu::DiskInfo>();
+  if (const auto slot = disk_slot(*bay, disk_panel_drive_, info);
+      slot && static_cast<std::size_t>(index) < bay->queue(*slot).size()) {
     session_->select_media(*slot, static_cast<std::size_t>(index));
   }
 }
@@ -2654,7 +2667,7 @@ void App::update_disk_panel() {
   const auto* bay = session_->core().service<emu::MediaBay>();
   std::vector<std::string> drive_names;
   for (int d = 0; d < drives; ++d) {
-    const auto slot = bay != nullptr ? disk_slot(*bay, d) : std::nullopt;
+    const auto slot = bay != nullptr ? disk_slot(*bay, d, info) : std::nullopt;
     drive_names.push_back(slot ? bay->slots()[*slot].label : "Drive " + std::to_string(d + 1));
   }
   panel.set_drives(drive_names, disk_panel_drive_);
@@ -2662,7 +2675,7 @@ void App::update_disk_panel() {
   panel.set_live(info->disk_live(disk_panel_drive_));
   std::vector<DiskPanel::QueueEntry> queue;
   if (bay != nullptr) {
-    if (const auto slot = disk_slot(*bay, disk_panel_drive_)) {
+    if (const auto slot = disk_slot(*bay, disk_panel_drive_, info)) {
       const auto names = bay->queue(*slot);
       const auto labels = disk_labels(names);
       const auto in = bay->current(*slot);

@@ -51,6 +51,12 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     disk_ = std::make_unique<Plus3Disk>(cycles, ula_->clock_speed, config.plus3_35_drive);
   } else if (config.type == MachineType::Pentagon128 || config.type == MachineType::Scorpion256) {
     disk_ = std::make_unique<BetaDisk>(cycles, ula_->clock_speed, config.pentagon_525_drive);
+  } else if (!config.beta128_rom.empty()) {
+    // the Beta 128 interface: the Pentagon's controller, its ROM paged by the interface's own logic
+    disk_ = std::make_unique<BetaDisk>(cycles, ula_->clock_speed, config.pentagon_525_drive);
+    beta128_ = true;
+    beta128_rom_ = config.beta128_rom;
+    beta128_rom_.resize(0x4000, 0xFF);
   }
   if (config.disk_interface != DiskInterface::None) {
     mgt_ = std::make_unique<MgtInterface>(
@@ -61,6 +67,20 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     // (with the Interface 1 the printer hangs off its RS232 port)
     if1_ = std::make_unique<Interface1>(config.interface1_rom, config.printer);
   }
+  interfaces_ = mgt_ != nullptr || if1_ != nullptr || beta128_;
+}
+
+// The Beta 128's paging (as the Pentagon's): an opcode fetch from &3D00-&3DFF pages TR-DOS in, on a 128 or +2 only
+// while the 48 BASIC ROM is selected; one from RAM pages it out.
+void SpectrumBase::beta128_fetch(std::uint16_t addr) {
+  if (!trdos_paged) {
+    const bool basic48 = config_.type == MachineType::ZX16 || config_.type == MachineType::ZX48 || rom_paged == 1;
+    if (basic48 && addr >= 0x3D00 && addr <= 0x3DFF) {
+      trdos_paged = true;
+    }
+  } else if (addr >= 0x4000) {
+    trdos_paged = false;
+  }
 }
 
 std::uint8_t SpectrumBase::read_with_interface(std::uint16_t addr) {
@@ -70,6 +90,9 @@ std::uint8_t SpectrumBase::read_with_interface(std::uint16_t addr) {
   }
   if (addr < 0x4000 && if1_ != nullptr && if1_->paged()) {
     return if1_->read(addr);
+  }
+  if (addr < 0x4000 && beta128_ && trdos_paged) {
+    return beta128_rom_[addr];
   }
   return read_map_[0] == nullptr ? read_memory(addr) : read_map_[addr >> 14][addr & 0x3FFF];
 }
@@ -681,6 +704,9 @@ void SpectrumBase::apply_snapshot(const Snapshot& s) {
   if (ula_->ulaplus && s.ulaplus) {
     ula_->ulaplus_restore(s.ulaplus->palette, s.ulaplus->reg, s.ulaplus->on ? 1 : 0);
   }
+  if (if1_ != nullptr) {
+    if1_->set_paged(s.if1_paged.value_or(false));
+  }
   // the CPU: a clean fetch at the snapshot's PC. The cycle count runs on: the frame's timing is
   // measured in it (a snapshot applied mid-session, or an RZX file's next segment).
   const auto cycles = cpu_.TotalExecutedCycles;
@@ -938,6 +964,9 @@ void SpectrumBase::capture_now(std::uint16_t pc) {
     s.ay_selected = static_cast<std::uint8_t>(ay_->selected_register());
   }
   s.border = static_cast<std::uint8_t>(ula_->border_color & 0x07);
+  if (if1_ != nullptr) {
+    s.if1_paged = if1_->paged();
+  }
   if (ula_->ulaplus && s.ulaplus) {
     s.ulaplus->palette = ula_->ulaplus_palette();
     s.ulaplus->reg = ula_->ulaplus_register();

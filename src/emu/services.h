@@ -242,6 +242,12 @@ public:
   [[nodiscard]] virtual std::optional<Report> disk_report(int drive) const = 0;
   [[nodiscard]] virtual Live disk_live(int drive) const = 0;
   [[nodiscard]] virtual int disk_drives() const = 0;
+  // The media slot (its id) that holds the drive's medium, when the drive isn't one of the usual disk slots
+  // ("disk"/"disk2" and the like): e.g. a Microdrive's "mdr1". Empty: the frontend finds it by the usual ids.
+  [[nodiscard]] virtual std::string drive_slot_id(int drive) const {
+    (void)drive;
+    return {};
+  }
 };
 
 // ---- Snapshot export ------------------------------------------------------------------------

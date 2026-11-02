@@ -81,6 +81,10 @@ public:
   Interface1(std::vector<std::uint8_t> rom, bool printer);
 
   [[nodiscard]] bool paged() const { return paged_; }
+  void set_paged(bool paged) {  // (a snapshot's)
+    paged_ = paged;
+    unpage_after_fetch_ = false;
+  }
   // An opcode fetch from `addr`, before its read.
   void on_fetch(std::uint16_t addr) {
     if (addr == 0x0008 || addr == 0x1708) {

@@ -182,6 +182,9 @@ Snapshot read_z80(std::span<const std::uint8_t> d) {
     default: throw SnapshotError("unsupported hardware in the .z80 snapshot");
     }
   }
+  if (v2 ? hw == 1 || hw == 4 : hw == 1 || hw == 5) {
+    s.if1_paged = d[36] == 0xFF;  // an Interface 1: &FF if its ROM was paged in
+  }
   if (s.is_128()) {
     s.port_7ffd = d[35];
     s.ay_selected = d[38];
@@ -232,6 +235,8 @@ Snapshot read_z80(std::span<const std::uint8_t> d) {
 //   SPCR:   border, port &7FFD, port &1FFD (or &EFF7), port &FE, 4 reserved
 //   RAMP:   flags (16-bit; bit 0: zlib-compressed), page number, the page
 //   AY:     flags, the selected register, the 16 registers
+//   IF1:    flags (bit 0 the Interface 1 fitted, bit 2 its ROM paged in), the Microdrives' count, reserved, a
+//           custom ROM's size and bytes (none here)
 //   PLTT:   ULAplus: flags (1: the 64-colour palette on), the selected register, the 64 entries
 //           (then, from zx-state 1.5, Timex port &FF, not used)
 // Other blocks (keyboard, joysticks, tape, disk, peripherals) are not needed to resume the machine.
@@ -314,6 +319,10 @@ Snapshot read_szx(std::span<const std::uint8_t> d) {
       if (page >= 0 && page < 8) {
         s.banks[static_cast<std::size_t>(page)] = std::move(data);
       }
+    } else if (id == std::string("IF1\0", 4) && size >= 2) {
+      if ((le16(b, 0) & 0x01) != 0) {
+        s.if1_paged = (le16(b, 0) & 0x04) != 0;  // enabled; paged
+      }
     } else if (id == "PLTT" && size >= 66) {
       Snapshot::Ulaplus u;
       u.on = (b[0] & 0x01) != 0;
@@ -371,6 +380,13 @@ std::vector<std::uint8_t> write_szx(const Snapshot& s) {
   z80r.insert(z80r.end(), {0, 0, 0, 0, 0, 0, 0, 0});  // cycles, hold-int cycles, flags, MEMPTR
   block("Z80R", z80r);
   block("SPCR", {s.border, s.port_7ffd, s.port_1ffd.value_or(0), s.border, 0, 0, 0, 0});
+  if (s.if1_paged) {
+    // the Interface 1: enabled (bit 0), paged (bit 2), eight Microdrives, its ROM not included
+    std::vector<std::uint8_t> if1(2 + 1 + 3 + 32 + 2, 0);
+    if1[0] = static_cast<std::uint8_t>(0x01 | (*s.if1_paged ? 0x04 : 0x00));
+    if1[2] = 8;
+    block("IF1\0", if1);
+  }
   for (std::size_t b = 0; b < 8; ++b) {
     if (!s.banks[b]) {
       continue;
@@ -422,11 +438,14 @@ std::vector<std::uint8_t> write_z80(const Snapshot& s) {
   put16(30, 55);  // version 3, with &1FFD
   put16(32, s.pc);
   switch (s.machine) {
-  case Snapshot::Machine::K48: d[34] = 0; break;
-  case Snapshot::Machine::K128: d[34] = 4; break;
+  case Snapshot::Machine::K48: d[34] = s.if1_paged ? 1 : 0; break;     // (1: with an Interface 1)
+  case Snapshot::Machine::K128: d[34] = s.if1_paged ? 5 : 4; break;
   case Snapshot::Machine::Plus2: d[34] = 12; break;
   case Snapshot::Machine::Plus2a: d[34] = 13; break;
   case Snapshot::Machine::Plus3: d[34] = 7; break;
+  }
+  if (s.if1_paged && *s.if1_paged) {
+    d[36] = 0xFF;  // its ROM paged in
   }
   if (s.is_128()) {
     d[35] = s.port_7ffd;

@@ -22,6 +22,23 @@ Built 2026-11-02 (`src/cores/zxspectrum/hardware/interface1.*`), ported from Fus
   like a disk drive's. The device has all eight drives, but only the first two have slots.
 - **Write-back** (decision 20): a cartridge written to comes back as an MDR. Savestates carry a
   written cartridge's bytes.
+- **The disk panel and `vitrine-cli disk-info`** read a cartridge's catalogue
+  (`media/mdr_catalogue.*`) as CAT 1 lists it: the cartridge's name, each file with its header
+  (BASIC and its line, CODE with its address and length, the arrays, PRINT files), and the free
+  space.
+  - A record whose descriptor or data checksum is wrong is passed over, as CAT passes over it.
+  - So is a block FORMAT marked bad.
+  - The two Microdrives come after the disk drives in the panel. The DiskInfo service's
+    `drive_slot_id` tells the GUI which slot each one is. The drive light says "Microdrive" while a
+    motor runs.
+  - Checked on TOSEC's cartridges: Booty lists `run`, `-Z80onMDR-`, `0` and `M`; Daley Thompson's
+    Decathlon lists its two days' loaders and data.
+
+- **Snapshots:** a .z80 or SZX from a machine with the Interface 1 says whether its ROM was paged in,
+  and loading one brings that back.
+  - A .z80 uses hardware "48K + If.1" or "128K + If.1", with byte 36 &FF when paged.
+  - SZX uses its IF1 block: bit 0 means fitted, bit 2 means paged.
+  - The Microdrives' contents aren't in snapshots, as in other emulators.
 
 ## The hardware, as built
 
@@ -64,12 +81,16 @@ Built 2026-11-02 (`src/cores/zxspectrum/hardware/interface1.*`), ported from Fus
   `LOAD *"m";1;"pic" CODE`, `CAT 1`.
   - The screen lists "TEST", "pic" and the free space (119), then "0 OK, 50:1".
   - The cartridge comes back as a written MDR with a record named "pic".
+  - Its catalogue reads "TEST", with "pic" as CODE 16384,6912, and the disk panel's drive for
+    Microdrive 1 shows it.
 - **RUN loads a Microdrive game:** TOSEC's Booty (Firebird) and Exolon (Hewson) MDRs start from
   `RUN`. The cartridges are local, in `tests/data/local/zx/mdr`.
 - **RS232 printing:** `OPEN #4;"t": PRINT #4;"HI"` prints "HI" and a line end to the session's
   printer sink.
 - **Determinism** with the interface fitted.
 - **MDR images:** the length rules, the write-protect byte, and writes coming back.
+- **Snapshots:** the paging round-trips through .z80 and SZX; a snapshot without the interface says
+  nothing.
 
 ## Later
 

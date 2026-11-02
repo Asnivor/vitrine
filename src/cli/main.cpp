@@ -20,6 +20,7 @@
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
+#include "cores/zxspectrum/media/mdr_catalogue.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 #include "host/media/media_files.h"
 #include "host/avdump/av_dump.h"
@@ -404,6 +405,21 @@ int cmd_disk_info(const Args& args) {
     std::transform(n.begin(), n.end(), n.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return n;
   }();
+  if (lower_name.ends_with(".mdr")) {
+    // a Microdrive cartridge: its catalogue, as CAT 1 lists it
+    const auto cartridge = cores::zx::MicrodriveCartridge::from_mdr(data);
+    const auto r = cores::zx::mdr_report(cartridge, name);
+    std::printf("cartridge   %s\n", r.label.empty() ? "(unformatted)" : r.label.c_str());
+    std::printf("layout      %s%s\n", r.layout.c_str(), cartridge.write_protected() ? ", write protected" : "");
+    std::printf("free        %d bytes\n", r.free_bytes);
+    if (!r.files.empty()) {
+      std::printf("\nfiles\n");
+      for (const auto& f : r.files) {
+        std::printf("  %-16s %6d  %s\n", f.name.c_str(), f.size, f.detail.c_str());
+      }
+    }
+    return kExitOk;
+  }
   const bool d64_name = lower_name.size() > 4 && lower_name.compare(lower_name.size() - 4, 4, ".d64") == 0;
   const bool nib = devices::is_nib(data) || (lower_name.ends_with(".nbz") && devices::is_nbz(data));
   const bool p64 = devices::is_p64(data);

@@ -39,6 +39,9 @@ struct Snapshot {
     bool on = false;
   };
   std::optional<Ulaplus> ulaplus;
+  // The Interface 1: whether its ROM was paged in, when the snapshot's machine had one (a .z80's "48K + If.1" or
+  // "128K + If.1" hardware, byte 36; SZX's IF1 block). Nothing when it had none.
+  std::optional<bool> if1_paged;
 
   [[nodiscard]] bool is_128() const { return machine != Machine::K48; }
 };

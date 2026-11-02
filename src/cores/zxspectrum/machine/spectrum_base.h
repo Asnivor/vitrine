@@ -85,6 +85,9 @@ struct MachineConfig {
   DiskInterface disk_interface = DiskInterface::None;
   std::vector<std::uint8_t> disk_interface_rom;  // its 8K ROM
   std::vector<std::uint8_t> interface1_rom;      // Sinclair's Interface 1, fitted when its ROM is given
+  // Technology Research's Beta 128 disk interface on a 48K, 128 or +2 (the Pentagon and Scorpion have their own): its
+  // 16K TR-DOS ROM, fitted when given
+  std::vector<std::uint8_t> beta128_rom;
   emu::MessageSink message;  // on-screen notices; may be empty
 };
 
@@ -182,7 +185,7 @@ public:
 
   // ---- memory (ZXHawk's names in comments) ----
   [[nodiscard]] std::uint8_t read_memory_mapped(std::uint16_t addr) {  // ReadMemoryMapped
-    if (mgt_ != nullptr || if1_ != nullptr) [[unlikely]] {
+    if (interfaces_) [[unlikely]] {
       return read_with_interface(addr);
     }
     return read_map_[0] == nullptr ? read_memory(addr) : read_map_[addr >> 14][addr & 0x3FFF];
@@ -195,6 +198,9 @@ public:
     }
     if (if1_ != nullptr && addr < 0x4000 && if1_->paged()) [[unlikely]] {
       return if1_->peek(addr);
+    }
+    if (beta128_ && addr < 0x4000 && trdos_paged) [[unlikely]] {
+      return beta128_rom_[addr];
     }
     return read_map_[0] == nullptr ? read_memory(addr) : read_map_[addr >> 14][addr & 0x3FFF];
   }
@@ -419,6 +425,13 @@ protected:
   std::unique_ptr<FloppyController> disk_;
   std::unique_ptr<MgtInterface> mgt_;
   std::unique_ptr<Interface1> if1_;
+  // the Beta 128 interface on a 48K, 128 or +2: TR-DOS paged in (trdos_paged) by an opcode fetch from &3D00-&3DFF
+  // while the 48 BASIC ROM is in, out by one from RAM (&4000 up); its WD1793 is disk_, answering only while paged
+  bool beta128_ = false;
+  std::vector<std::uint8_t> beta128_rom_;
+  void beta128_fetch(std::uint16_t addr);
+  // any interface that pages its ROM over the Spectrum's (the slow path for reads)
+  bool interfaces_ = false;
   std::unique_ptr<devices::SerialPrinter> serial_printer_;  // the printer on the RS232 port
 
   // ULA snow (Ula::refresh_cycle): the Z80 calls FetchMemory at T3 of every M1, first ones after
@@ -480,6 +493,11 @@ inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) {
   if (m->ula().ulaplus && (a == Ula::kUlaplusRegister || a == Ula::kUlaplusData)) [[unlikely]] {
     return m->ula().ulaplus_read(a);
   }
+  if (m->beta128_ && m->trdos_paged) [[unlikely]] {
+    if (int result = 0xFF; m->disk_->read_port(a, result)) {
+      return static_cast<std::uint8_t>(result);
+    }
+  }
   if (m->if1_ != nullptr && Interface1::decodes(a)) [[unlikely]] {
     // its ULA's ports (with A0 low the Spectrum's ULA answers too: both drive the bus)
     const auto value = m->if1_->read_port(a);
@@ -510,6 +528,9 @@ inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) {
     if (m->mgt_->write_port(a, v, paging)) {
       return;
     }
+  }
+  if (m->beta128_ && m->trdos_paged && m->disk_->write_port(a, v)) [[unlikely]] {
+    return;
   }
   if (m->if1_ != nullptr && Interface1::decodes(a)) [[unlikely]] {
     m->if1_->write_port(a, v);
@@ -560,6 +581,9 @@ inline void CpuLink::OnExecFetch(std::uint16_t a) {
   }
   if (m->if1_ != nullptr) [[unlikely]] {
     m->if1_->on_fetch(a);  // the Interface 1 pages in on M1 at &0008 and &1708, out after &0700
+  }
+  if (m->beta128_) [[unlikely]] {
+    m->beta128_fetch(a);
   }
 }
 

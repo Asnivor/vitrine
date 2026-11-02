@@ -11,6 +11,7 @@
 #include "cores/zxspectrum/hardware/keyboards.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
+#include "cores/zxspectrum/media/mdr_catalogue.h"
 #include "cores/zxspectrum/media/rzx.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
@@ -52,6 +53,7 @@ constexpr std::array<ModelInfo, 8> kModels{{
 
 // The models with a Beta 128 disk interface and TR-DOS.
 constexpr bool is_beta(MachineType t) { return t == MachineType::Pentagon128 || t == MachineType::Scorpion256; }
+// (or a Beta 128 interface fitted to a 48K, 128 or +2)
 // The MGT interfaces fit the 48K, 128 and grey +2 (docs/plusd.md, docs/disciple.md); the +2A/+3's
 // changed expansion port needs Datel's Fixer board, which isn't modelled.
 bool takes_mgt_interface(MachineType t) {
@@ -123,13 +125,16 @@ const SettingsSchema& sync_schema_instance() {
                "A disk interface on the expansion port, on the 48K, 128 and +2: MGT's +D (G+DOS) or DISCiPLE "
                "(GDOS), with two 3.5\" drives, a printer port and a snapshot button. Each needs its ROM "
                "(Firmware). Boot the interface's system tape or disk to load its DOS. With UNI-DOS: S.D. "
-               "Software's replacement ROM (1990), which boots UNI-DOS, a DOS with subdirectories, from its disk.",
+               "Software's replacement ROM (1990), which boots UNI-DOS, a DOS with subdirectories, from its disk. "
+               "Or Technology Research's Beta 128 with TR-DOS (its ROM is the Pentagon's TR-DOS): RANDOMIZE USR "
+               "15616 starts TR-DOS, for TRD and SCL disks.",
                "None",
                {{"None", "None"},
                 {"PlusD", "MGT +D"},
                 {"Disciple", "MGT DISCiPLE"},
                 {"PlusDUniDos", "MGT +D with UNI-DOS"},
-                {"DiscipleUniDos", "MGT DISCiPLE with UNI-DOS"}});
+                {"DiscipleUniDos", "MGT DISCiPLE with UNI-DOS"},
+                {"Beta128", "Beta 128 (TR-DOS)"}});
     s.add_enum("interface1", "Interface 1",
                "Sinclair's ZX Interface 1, on the 16K, 48K, 128 and +2: Microdrives (two here, MDR cartridges) and "
                "its extended BASIC (CAT 1, LOAD *\"m\";1;\"name\", FORMAT...). It needs its ROM (Firmware): the "
@@ -269,7 +274,8 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
   for (const char* d : {"Insert Next Disk", "Insert Previous Disk", "Get Disk Status"}) {
     def.add_button(d, "+3 Disk Drive");
   }
-  if (sync.get_string("disk_interface") != "None" && takes_mgt_interface(model_info(sync.get_string("machine")).type)) {
+  if (const auto& d = sync.get_string("disk_interface");
+      d != "None" && d != "Beta128" && takes_mgt_interface(model_info(sync.get_string("machine")).type)) {
     def.add_button("Snapshot Button", "Disk Interface");
   }
   if (sync.get_bool("kempston_mouse")) {
@@ -370,6 +376,8 @@ public:
       } else if (iface == "Disciple" || iface == "DiscipleUniDos") {
         config.disk_interface = zx::DiskInterface::Disciple;
         config.disk_interface_rom = need(params, iface == "Disciple" ? "zx.disciple" : "zx.disciple.unidos");
+      } else if (iface == "Beta128") {
+        config.beta128_rom = need(params, "zx.romtrdos");
       }
     }
     if (const auto& if1 = sync.get_string("interface1"); if1 != "None" && takes_interface1(model.type)) {
@@ -401,13 +409,14 @@ public:
     put_settings(params.settings);
     machine_->hard_reset();
     mgt_ = machine_->mgt();
-    has_disk_ = model.type == MachineType::ZX128Plus3 || is_beta(model.type) || mgt_ != nullptr;
+    beta_ = is_beta(model.type) || !machine_->config().beta128_rom.empty();
+    has_disk_ = model.type == MachineType::ZX128Plus3 || beta_ || mgt_ != nullptr;
     media_slots_.push_back({"tape", "Tape", {"tzx", "tap", "pzx", "csw", "wav", "cdt"}});
     if (mgt_ != nullptr) {
       media_slots_.push_back({"disk", "Disk (D1)", {"mgt", "img", "dsk", "hfe", "scp", "ipf", "udi", "fdi"}});
     } else if (model.type == MachineType::ZX128Plus3) {
       media_slots_.push_back({"disk", "Disk", {"dsk", "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr"}});
-    } else if (is_beta(model.type)) {
+    } else if (beta_) {
       media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr"}});
     }
     media_slots_.push_back({"snapshot", "Snapshot", {"sna", "z80", "szx"}, false});
@@ -591,7 +600,7 @@ protected:
     case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
     case ServiceId::OnScreenKeyboard: return static_cast<OnScreenKeyboard*>(this);
     case ServiceId::DriveActivity: return static_cast<DriveActivity*>(this);
-    case ServiceId::DiskInfo: return has_disk_ ? static_cast<DiskInfo*>(this) : nullptr;
+    case ServiceId::DiskInfo: return has_disk_ || if1_ != nullptr ? static_cast<DiskInfo*>(this) : nullptr;
     case ServiceId::SnapshotExport: return static_cast<SnapshotExport*>(this);
     case ServiceId::InputRecording: return static_cast<InputRecording*>(this);
     case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
@@ -885,15 +894,16 @@ private:
       return first;
     }
     const bool trdos = devices::is_trd(image) || devices::is_scl(image);
-    if (trdos && !is_beta(machine_->type())) {
-      throw std::runtime_error("this is a TR-DOS disk: choose the Pentagon 128 or Scorpion ZS-256 model");
+    if (trdos && !beta_) {
+      throw std::runtime_error("this is a TR-DOS disk: choose the Pentagon 128 or Scorpion ZS-256 model, or fit the "
+                               "Beta 128 disk interface");
     }
-    if (!trdos && is_beta(machine_->type()) && devices::is_cpc_dsk(image)) {
+    if (!trdos && beta_ && devices::is_cpc_dsk(image)) {
       throw std::runtime_error("this is a +3 disk: choose the ZX Spectrum +3 model");
     }
     devices::FluxDisk flux;
     try {
-      const auto geometry = is_beta(machine_->type()) ? devices::DiskGeometry::trdos() : devices::DiskGeometry::plus3();
+      const auto geometry = beta_ ? devices::DiskGeometry::trdos() : devices::DiskGeometry::plus3();
       flux = devices::load_disk_image(image, &geometry);
     } catch (const devices::DiskFormatError& e) {
       throw std::runtime_error(e.what());
@@ -987,7 +997,7 @@ private:
     if (!e.value || !e.value->has_writes()) {
       return std::nullopt;
     }
-    const char* native = mgt_ != nullptr ? "mgt" : is_beta(machine_->type()) ? "trd" : "dsk";
+    const char* native = mgt_ != nullptr ? "mgt" : beta_ ? "trd" : "dsk";
     auto w = devices::write_disk_image(*e.value, e.name, native);
     if (!w) {
       return std::nullopt;
@@ -1563,9 +1573,20 @@ private:
 
   // ---- DiskInfo ----
 
-  // (the +D and the DISCiPLE have two drives)
-  [[nodiscard]] int disk_drives() const override { return !has_disk_ ? 0 : mgt_ != nullptr ? 2 : 1; }
+  // (the +D and the DISCiPLE have two drives; the Interface 1's two Microdrives with slots follow the disk drives)
+  [[nodiscard]] int floppy_drives() const { return !has_disk_ ? 0 : mgt_ != nullptr ? 2 : 1; }
+  [[nodiscard]] int disk_drives() const override {
+    return floppy_drives() + (if1_ != nullptr ? static_cast<int>(mdrs_.size()) : 0);
+  }
+  [[nodiscard]] std::string drive_slot_id(int drive) const override {
+    const int m = drive - floppy_drives();
+    return if1_ != nullptr && m >= 0 && m < static_cast<int>(mdrs_.size()) ? "mdr" + std::to_string(m + 1)
+                                                                          : std::string();
+  }
   [[nodiscard]] DiskInfo::Live disk_live(int drive) const override {
+    if (const int m = drive - floppy_drives(); if1_ != nullptr && m >= 0) {
+      return {0, if1_->motor(m)};
+    }
     if (!has_disk_) {
       return {};
     }
@@ -1575,6 +1596,18 @@ private:
   // Analysed once per disk (it reads every track twice); a disk the machine writes to keeps its first
   // report until it goes back in.
   [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int drive) const override {
+    if (const int m = drive - floppy_drives(); if1_ != nullptr && m >= 0 && m < static_cast<int>(mdrs_.size())) {
+      // a Microdrive's cartridge: its catalogue, read once while it stays in
+      const auto* e = mdrs_[static_cast<std::size_t>(m)].current_entry();
+      if (e == nullptr) {
+        return std::nullopt;
+      }
+      auto& cached = mdr_report_[static_cast<std::size_t>(m)];
+      if (cached.first != e->value.get()) {
+        cached = {e->value.get(), zx::mdr_report(*e->value, e->name)};
+      }
+      return cached.second;
+    }
     const auto d = static_cast<std::size_t>(mgt_ != nullptr ? drive & 1 : 0);
     const devices::FluxDisk* disk = !has_disk_ ? nullptr : mgt_ != nullptr ? mgt_->drive(static_cast<int>(d)).disk.get() : machine_->disk()->disk();
     if (disk == nullptr) {
@@ -1596,10 +1629,14 @@ private:
 
   [[nodiscard]] bool light_on() const override {
     auto* disk = machine_->disk();
-    return machine_->tape().playing() || (disk != nullptr && disk->drive_light()) || (mgt_ != nullptr && mgt_->motor());
+    return machine_->tape().playing() || (disk != nullptr && disk->drive_light()) || (mgt_ != nullptr && mgt_->motor()) ||
+           (if1_ != nullptr && if1_->any_motor());
   }
   [[nodiscard]] std::string light_label() const override {
     auto* disk = machine_->disk();
+    if (if1_ != nullptr && if1_->any_motor()) {
+      return "Microdrive";
+    }
     return (disk != nullptr && disk->drive_light()) || (mgt_ != nullptr && mgt_->motor()) ? "Disk" : "Tape";
   }
 
@@ -1743,6 +1780,7 @@ private:
   std::string keyboard_ = "auto";  // Settings: which keyboard the on-screen keyboard shows
   MessageSink message_;
   bool has_disk_ = false;
+  bool beta_ = false;  // a Beta 128 (the Pentagon's, the Scorpion's, or the interface): TR-DOS disks
   zx::MgtInterface* mgt_ = nullptr;  // the +D or DISCiPLE, when fitted (the machine owns it)
   int snapshot_button_ = -1;         // its control
   mutable std::array<const devices::FluxDisk*, 2> report_disk_{};  // the disk each report_ describes (per drive)
@@ -1860,6 +1898,7 @@ private:
   std::array<emu::MediaQueue<std::shared_ptr<zx::MicrodriveCartridge>>, 2> mdrs_;
   std::array<std::size_t, 2> mdr_slot_{static_cast<std::size_t>(-1), static_cast<std::size_t>(-1)};
   std::array<std::optional<std::size_t>, 2> mdr_in_drive_;
+  mutable std::array<std::pair<const zx::MicrodriveCartridge*, DiskInfo::Report>, 2> mdr_report_{};
   // Insert Next Tape, Insert Previous Tape, Insert Next Disk, Insert Previous Disk: control index,
   // and whether each was down last frame (in the state, so a held button acts once)
   std::array<int, 4> media_controls_{-1, -1, -1, -1};
@@ -2132,7 +2171,7 @@ public:
         {"zx.romplus2a", "ZX Spectrum +2A/+3 ROM", true, {{"929bf1a5e5687ebd8d7245f9b513a596c0ec21a4", 65536, "+2A/+3 ROM v4.1", KnownDump::Status::Ideal}}},
         {"zx.rompentagon", "Pentagon 128 ROM (for the Pentagon model)", false,
          {{"a584272f21dc82c14b7d4f1ed440e23a976e71f0", 32768, "Pentagon 128 ROM", KnownDump::Status::Ideal}}},
-        {"zx.romtrdos", "TR-DOS ROM (for the Pentagon model)", false,
+        {"zx.romtrdos", "TR-DOS ROM (for the Pentagon model and the Beta 128 interface)", false,
          {{"282eb7bc819aad2a12fd954e76f7838a4e1a7929", 16384, "TR-DOS ROM", KnownDump::Status::Ideal}}},
         // four 16K banks: 128 editor and menu, 48 BASIC, service monitor, TR-DOS 5.03 (CRC32 99F57CE1)
         {"zx.romscorpion", "Scorpion ZS-256 ROM v2.94 (for the Scorpion model)", false,
