@@ -62,7 +62,14 @@ constexpr int kWidth = kViewCells * 16;  // 640: a mode 3 pixel each
 constexpr int kHeight = kViewLines;      // 288
 
 // ---- ports ----
-constexpr std::uint8_t kStatusLine = 0x01, kStatusFrame = 0x08, kStatusMask = 0x1F;
+constexpr std::uint8_t kStatusLine = 0x01, kStatusFrame = 0x08, kStatusMidiOut = 0x10, kStatusMask = 0x1F;
+// MIDI out (&FD), 31.25 kbaud: a byte (start, 8 bits, stop) takes 320 us. The ASIC holds TXFMST (LPEN bit 1) from the
+// write until 32 us after its MIDI-out interrupt, whose 16 us start on the 32-cycle grid near the byte's end
+// (SimCoupe's timings, Dave Laundon's measurements); a write while TXFMST is set is lost.
+constexpr int kMidiByteCycles = 320 * kCpuHz / 1'000'000;
+constexpr int kMidiIntActive = 16 * kCpuHz / 1'000'000;
+constexpr int kMidiTxfmst = 32 * kCpuHz / 1'000'000;
+constexpr std::uint8_t kLpenTxfmst = 0x02;
 constexpr std::uint8_t kLmprPage = 0x1F, kLmprRam0 = 0x20, kLmprRom1 = 0x40, kLmprWprot = 0x80;
 constexpr std::uint8_t kHmprPage = 0x1F, kHmprMd3 = 0x60, kHmprExternal = 0x80;
 constexpr std::uint8_t kVmprPage = 0x1F, kVmprMode = 0x60;
@@ -180,6 +187,10 @@ const SettingsSchema& settings_schema_instance() {
                "None", {{"None", "None"}, {"SAMVox", "SAMVox (4 channels, 8-bit)"}, {"Paula", "Paula (4 channels, 4-bit)"}});
     s.add_int("dac_volume", "DAC volume", "The DACs' volume (the printer ports' and the one at &7C).", 75, 0, 100);
     s.add_int("sid_volume", "SID volume", "The Quazar SID's volume, when one is fitted.", 75, 0, 100);
+    s.add_bool("record_midi", "Record MIDI out",
+               "Keep what the SAM sends out of its MIDI port as a MIDI file (in userdata/midi), for music programs "
+               "that play a synthesiser.",
+               false);
     for (int ch = 0; ch < 6; ++ch) {
       const auto n = std::to_string(ch);
       s.add_int("gain_" + n, "Channel " + n + " level", "SAA channel " + n + "'s level in the mix, in percent.", 100, 0, 200);
@@ -240,7 +251,8 @@ class SamCoupe final : public Core,
                        private DiskInfo,
                        private TapeDeckStatus,
                        private SoundChipLog,
-                       private emu::Printer {
+                       private emu::Printer,
+                       private emu::MidiOut {
   friend struct Link;  // (the fetch hook)
 
 public:
@@ -276,6 +288,7 @@ public:
     mouse_fitted_ = params.sync_settings.get_bool("mouse");
     printer_fitted_ = params.sync_settings.get_bool("printer");
     printed_.reserve(kPrintedRoom);
+    midi_sent_.reserve(kMidiRoom);
     sambus_clock_ = params.sync_settings.get_bool("sambus_clock");
     dallas_clock_ = params.sync_settings.get_bool("dallas_clock");
     if (params.sync_settings.get_string("drive2") == "Atom") {
@@ -353,6 +366,7 @@ public:
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     printed_.clear();
+    midi_sent_.clear();
     const bool power = input.pressed(btn_power_), reset = input.pressed(btn_reset_);
     if (power && !power_held_) {
       power_on();
@@ -507,6 +521,7 @@ public:
     saa_.set_volume(static_cast<int>(s.get_int("saa_volume")));
     beeper_.set_volume(static_cast<int>(s.get_int("beeper_volume")));
     sid_volume_ = static_cast<int>(s.get_int("sid_volume"));
+    record_midi_ = s.get_bool("record_midi");
     for (std::size_t p = 0; p < 2; ++p) {
       const auto& kind = s.get_string(p == 0 ? "parallel1" : "parallel2");
       parallel_[p] = kind == "MonoDAC" ? Parallel::MonoDac : kind == "StereoDAC" ? Parallel::StereoDac : Parallel::None;
@@ -530,7 +545,7 @@ public:
         ar.sync("lag_count", counters_.lag_count);
         ar.sync("is_lag", counters_.is_lag);
       });
-      ar.section("asic", 1, [&] {
+      ar.section("asic", 2, [&] {
         ar.sync("lmpr", lmpr_);
         ar.sync("hmpr", hmpr_);
         ar.sync("vmpr", vmpr_);
@@ -538,6 +553,9 @@ public:
         ar.sync("hepr", hepr_);
         ar.sync("border", border_);
         ar.sync("line_int", line_int_);
+        if (!ar.is_reading() || ar.section_version() >= 2) {
+          ar.sync("midi_int_at", midi_int_at_);
+        }
         ar.sync_array("clut", std::span(clut_));
         ar.sync("asic_hold", asic_hold_);
         ar.sync("flash", flash_);
@@ -857,6 +875,15 @@ public:
       clut_[static_cast<std::size_t>((port >> 8) & 0x0F)] = static_cast<std::uint8_t>(v & 0x7F);
       return;
     case 0xF9: line_int_ = v; return;
+    case 0xFD:  // MIDI out
+      if (const auto at = now(); !txfmst(at)) {
+        static_assert(kFrameCycles % 32 == 0);  // (the grid runs on from frame to frame)
+        midi_int_at_ = ((at + kMidiByteCycles + 16) | 31) - 16 - 32 - kMidiIntActive + 1;
+        if (midi_sent_.size() < kMidiRoom) {
+          midi_sent_.push_back({static_cast<std::uint64_t>(at) * 1'000'000 / kCpuHz, v});
+        }
+      }
+      return;
     case 0xFA: lmpr_ = v; page(); return;
     case 0xFB:
       render_to(t);  // (mode 3's colour bits)
@@ -922,6 +949,7 @@ protected:
     case ServiceId::TapeDeck: return static_cast<TapeDeckStatus*>(this);
     case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
     case ServiceId::Printer: return printer_fitted_ ? static_cast<emu::Printer*>(this) : nullptr;
+    case ServiceId::MidiOut: return static_cast<emu::MidiOut*>(this);
     default: return nullptr;
     }
   }
@@ -1165,6 +1193,9 @@ private:
         s &= static_cast<std::uint8_t>(~kStatusLine);
       }
     }
+    if (const auto a = frame_base_ + t; a >= midi_int_at_ && a < midi_int_at_ + kMidiIntActive) [[unlikely]] {
+      s &= static_cast<std::uint8_t>(~kStatusMidiOut);
+    }
     return s;
   }
   [[nodiscard]] bool interrupt_active(int t) const { return status(t) != kStatusMask; }
@@ -1363,8 +1394,10 @@ private:
   [[nodiscard]] std::uint8_t lpen(int t) const {
     const int r = std::max(0, t - kRasterOffset) % kLineCycles;
     const int x = std::clamp((r - kSideCells * 8) * 2, 0, 255);
-    return static_cast<std::uint8_t>((x & 0xFC) | (border_ & 1));
+    return static_cast<std::uint8_t>((x & 0xFC) | (txfmst(frame_base_ + t) ? kLpenTxfmst : 0) | (border_ & 1));
   }
+  // MIDI out's TXFMST: a byte is going out (set from the write until 32 us after its interrupt)
+  [[nodiscard]] bool txfmst(std::int64_t at) const { return at < midi_int_at_ + kMidiTxfmst; }
 
   // ---- MemoryDomains ----
 
@@ -2038,6 +2071,13 @@ private:
   std::vector<std::uint8_t> printed_;
   static constexpr std::size_t kPrintedRoom = 32768;  // (a strobe takes two OUTs: far more than a frame can send)
   [[nodiscard]] std::span<const std::uint8_t> printed() const override { return printed_; }
+  // MIDI out: the bytes sent this frame (emu::MidiOut; output only), and when its interrupt starts (state)
+  std::vector<emu::MidiOut::Byte> midi_sent_;
+  static constexpr std::size_t kMidiRoom = 1024;  // (320 us a byte: 63 a frame at most)
+  std::int64_t midi_int_at_ = -(std::int64_t{1} << 40);
+  [[nodiscard]] std::span<const emu::MidiOut::Byte> midi_sent() const override { return midi_sent_; }
+  bool record_midi_ = false;  // (a setting)
+  [[nodiscard]] bool record_midi() const override { return record_midi_; }
   std::size_t axis_mouse_x_ = 0, axis_mouse_y_ = 0;
   std::array<std::size_t, 3> mouse_button_index_{};
   int mouse_dx_ = 0, mouse_dy_ = 0, mouse_read_x_ = 0, mouse_read_y_ = 0;

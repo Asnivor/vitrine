@@ -22,6 +22,7 @@
 #include "cores/zxspectrum/tools/tape_to_disk.h"
 #include "host/config.h"
 #include "host/media/recent_media.h"
+#include "host/midi/midi_file.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input/input_chain.h"
 #include "host/session.h"
@@ -296,6 +297,8 @@ private:
   [[nodiscard]] std::filesystem::path save_ram_path() const;
   void restore_save_ram();
   void attach_printer();
+  void attach_midi();
+  void finish_midi();
   void keep_save_ram();
   // Decision 20: media the machine has written, saved to their files when the "write_back" option is on.
   void update_written_media();
@@ -391,6 +394,10 @@ private:
   std::unique_ptr<host::AvDumper> dumper_;
   std::unique_ptr<jukebox::VgmRecorder> vgm_;  // recording the sound chips (needs session_: stopped first)
   std::filesystem::path vgm_path_;
+  // MIDI out kept in a file (the machine's "Record MIDI out"): written as the session ends, and every few seconds
+  std::unique_ptr<host::MidiFileWriter> midi_;
+  std::filesystem::path midi_path_;
+  std::uint64_t midi_saved_frame_ = 0;
   std::unique_ptr<host::FirmwareManager> firmware_;
   std::filesystem::path dump_path_;
   Uint64 movie_saved_at_ = 0;

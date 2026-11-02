@@ -19,6 +19,9 @@ The SAA 1099 is a shared device, `devices/sound/saa1099`.
 - **The ASIC:**
   - LMPR, HMPR and VMPR paging, LEPR/HEPR for external memory, ROM0/ROM1 and write protection;
   - the frame and line interrupts (STATUS);
+  - MIDI out (&FD, 2026-11-02): TXFMST (LPEN bit 1) and the MIDI-out interrupt (STATUS bit 4), on SimCoupe's
+    timings; the bytes go out through `emu::MidiOut` to a Standard MIDI File (`vitrine-cli run --midi`, or the
+    setting "Record MIDI out" in the GUI);
   - contention: memory slots 1 in 8 or 1 in 4 by mode and raster, and I/O to &F8–&FF 1 in 8;
   - the power-on delay.
 - **Video:**
@@ -35,7 +38,7 @@ The SAA 1099 is a shared device, `devices/sound/saa1099`.
 These follow in the plan's phases:
 - the floppy drives (S3);
 - tape (S4);
-- joysticks, the mouse and MIDI (S5);
+- joysticks, the mouse and MIDI in (S5);
 - the expansion peripherals (S7);
 - the launcher card, model images and the white TV bezel (S5).
 

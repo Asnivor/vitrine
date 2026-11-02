@@ -568,6 +568,52 @@ TEST_CASE("SAM Coupe: the printer prints to the session's sink", "[samcoupe]") {
   CHECK(report.passed);
 }
 
+// MIDI out (&FD): a byte goes out, and the ASIC holds TXFMST (LPEN bit 1) until 32 us after the MIDI-out interrupt
+// (STATUS bit 4, low for 16 us near the byte's end); a byte written meanwhile is lost. The program sends &90, reads
+// TXFMST, sends &11 (lost), waits for the interrupt to come and go, sends &22 (lost: TXFMST has 16 us to run), waits
+// 416 T, and sends &3C plus the TXFMST bit it read (&3E). The session's sink gets &90 and &3E 417 us apart: the
+// interrupt about 300 us after the first, its 16 us, then the loops (with the screen's contention).
+TEST_CASE("SAM Coupe: MIDI out sends to the session's sink, timed by its interrupt", "[samcoupe][midi]") {
+  const auto* f = cores::find_core("samcoupe");
+  REQUIRE(f != nullptr);
+  static host::FirmwareManager fw({}, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  std::vector<std::uint8_t> sbt(0x100, 0);
+  const std::vector<std::uint8_t> code = {
+      0xF3,                                // DI
+      0x3E, 0x90, 0xD3, 0xFD,              // OUT (&FD),&90
+      0xDB, 0xF8, 0xE6, 0x02, 0x57,        // IN A,(&F8) : AND 2 : LD D,A
+      0x3E, 0x11, 0xD3, 0xFD,              // OUT (&FD),&11 (lost)
+      0xDB, 0xF9, 0xE6, 0x10, 0x20, 0xFA,  // wait for STATUS bit 4 low...
+      0xDB, 0xF9, 0xE6, 0x10, 0x28, 0xFA,  // ...and high again
+      0x3E, 0x22, 0xD3, 0xFD,              // OUT (&FD),&22 (lost)
+      0x06, 0x20, 0x10, 0xFE,              // LD B,32 : DJNZ $
+      0x7A, 0xC6, 0x3C, 0xD3, 0xFD,        // LD A,D : ADD A,&3C : OUT (&FD),A
+      0x18, 0xFE,                          // JR $
+  };
+  std::copy(code.begin(), code.end(), sbt.begin());
+  const char sig[] = "BOOT";
+  std::copy(sig, sig + 4, sbt.begin() + 0xF7);
+  host::Session s(*f, emu::SettingsValues(f->sync_schema()), emu::SettingsValues(f->settings_schema()), o);
+  REQUIRE(s.has_midi_out());
+  CHECK(!s.core().service<emu::MidiOut>()->record_midi());  // (the GUI's file: off unless asked for)
+  std::vector<emu::MidiOut::Byte> sent;
+  s.set_midi_sink([&](std::span<const emu::MidiOut::Byte> bytes) { sent.insert(sent.end(), bytes.begin(), bytes.end()); });
+  run(s, 300);
+  s.insert_media(0, sbt, "midi.sbt");
+  run(s, 400);
+  REQUIRE(sent.size() == 2);
+  CHECK(sent[0].value == 0x90);
+  CHECK(sent[1].value == 0x3E);
+  const auto gap = sent[1].time_us - sent[0].time_us;
+  INFO("gap " << gap << " us");
+  CHECK(gap >= 400);
+  CHECK(gap <= 440);
+  const auto report = host::verify_determinism(*f, emu::SettingsValues(f->sync_schema()), 200, 1, o);
+  CHECK(report.passed);
+}
+
 // The SAM with its add-ons fitted (the Quazar SID, the SAMBUS and Dallas clocks) saved at N/2 and reloaded runs the same.
 TEST_CASE("SAM Coupe: determinism with the Quazar SID and the SAMBUS and Dallas clocks", "[samcoupe]") {
   const auto* f = cores::find_core("samcoupe");

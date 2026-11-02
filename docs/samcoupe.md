@@ -81,7 +81,15 @@ is committed.
   - **A light pen or gun (SPEN):** when one is added, the ROM's raster sync is skipped, as on the real
     machine.
   - **Peripherals (S7):** ~~the Dallas clock~~, ~~the printer to a file~~, the Blue Alpha sampler (an input),
-    ~~the Atom IDE (HDF)~~, ~~the Atom Lite~~, ~~the VoiceBox~~, MIDI out.
+    ~~the Atom IDE (HDF)~~, ~~the Atom Lite~~, ~~the VoiceBox~~, ~~MIDI out~~.
+  - **MIDI out (2026-11-02):** a write to &FD sends a byte (320 us at 31.25 kbaud). The ASIC holds TXFMST
+    (LPEN bit 1) from the write until 32 us after the MIDI-out interrupt, which is low in STATUS bit 4 for 16 us
+    near the byte's end, on a 32-cycle grid (SimCoupe's timings, from Dave Laundon's measurements; read, not
+    ported); a write while TXFMST is set is lost. The bytes, with their times, go out through `emu::MidiOut`:
+    `vitrine-cli run --midi FILE` writes them as a Standard MIDI File (format 0, quarter-millisecond ticks), and
+    in the GUI the setting "Record MIDI out" keeps each session's in `userdata/midi` (off by default: programs
+    use the port's interrupt as a timer too). Real-time bytes are dropped. Test "SAM Coupe: MIDI out sends to the
+    session's sink, timed by its interrupt". MIDI in (the network) is not modelled; VMPR bit 7 reads it idle.
   - **The printer (2026-10-31):** the sync setting "Printer" plugs one into printer port 1 (&E8), as SimCoupe's
     print buffer does: online and never busy (&E9 reads 0), taking the byte latched at &E8 as the strobe (bit 0 of
     &E9) rises. It is a sync setting because programs read its status; without it the port reads &FF (BUSY), as

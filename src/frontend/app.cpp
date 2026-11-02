@@ -778,6 +778,7 @@ App::~App() {
     }
   }
   finish_vgm();
+  finish_midi();
   save_config();
   keep_save_ram();
   keep_written_media();
@@ -1427,6 +1428,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   session_options.message = [this](std::string_view m) { notify(std::string(m)); };
   debug_->attach(nullptr);  // before the machine it may be tracing goes
   finish_vgm();  // (it reads the old machine)
+  finish_midi();
   keep_save_ram();
   keep_written_media();
   try {
@@ -1434,6 +1436,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
     drive_sounds_->reset();
     restore_save_ram();
     attach_printer();
+    attach_midi();
   } catch (const std::exception& e) {
     // Most likely missing firmware: say exactly what, and stay where we are.
     std::string message = factory->info().system + " could not start: " + e.what();
@@ -3693,6 +3696,7 @@ void App::stop_core() {
     stop_movie();
   }
   stop_video();
+  finish_midi();
   save_config();
   keep_save_ram();
   keep_written_media();
@@ -4248,6 +4252,62 @@ void App::attach_printer() {
     job->write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     job->flush();
   });
+}
+
+// MIDI out, when the machine's "Record MIDI out" is on: each session's to its own file in userdata/midi, begun as
+// the machine first sends, and saved every 10 seconds of play and as the session ends.
+void App::attach_midi() {
+  if (!session_->has_midi_out()) {
+    return;
+  }
+  session_->set_midi_sink([this](std::span<const emu::MidiOut::Byte> bytes) {
+    const auto* m = session_->core().service<emu::MidiOut>();
+    if (m == nullptr || !m->record_midi()) {
+      return;
+    }
+    const auto frame = session_->core().counters().frame;
+    if (!midi_) {
+      const std::time_t t = std::time(nullptr);
+      std::tm local{};
+#ifdef _WIN32
+      localtime_s(&local, &t);
+#else
+      localtime_r(&t, &local);
+#endif
+      char stamp[32];
+      std::strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", &local);
+      midi_path_ = data_dir("paths/midi", "midi") / (session_->factory().info().id + "-" + stamp + ".mid");
+      midi_ = std::make_unique<host::MidiFileWriter>();
+      midi_saved_frame_ = frame;
+      notify("Recording MIDI to " + midi_path_.filename().string());
+    }
+    midi_->add(bytes);
+    if (frame - midi_saved_frame_ >= 500) {
+      midi_saved_frame_ = frame;
+      const auto smf = midi_->smf();
+      std::error_code ec;
+      std::filesystem::create_directories(midi_path_.parent_path(), ec);
+      std::ofstream out(midi_path_, std::ios::binary);
+      out.write(reinterpret_cast<const char*>(smf.data()), static_cast<std::streamsize>(smf.size()));
+    }
+  });
+}
+
+void App::finish_midi() {
+  if (!midi_) {
+    return;
+  }
+  const auto rec = std::move(midi_);
+  const auto smf = rec->smf();
+  std::error_code ec;
+  std::filesystem::create_directories(midi_path_.parent_path(), ec);
+  std::ofstream out(midi_path_, std::ios::binary);
+  out.write(reinterpret_cast<const char*>(smf.data()), static_cast<std::streamsize>(smf.size()));
+  if (out) {
+    notify(std::format("MIDI saved: {} ({} messages)", midi_path_.filename().string(), rec->messages()));
+  } else {
+    notify("Could not write " + midi_path_.string());
+  }
 }
 
 // As the machine starts: what it held when it was last switched off, if anything.

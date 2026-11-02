@@ -37,6 +37,7 @@ add_executable(vitrine_tests
   unit/host/input_tests.cpp
   unit/host/media_files_tests.cpp
   unit/host/media_set_tests.cpp
+  unit/host/midi_file_tests.cpp
   unit/host/recent_media_tests.cpp
   unit/host/movie_tests.cpp
   unit/host/savestate_tests.cpp

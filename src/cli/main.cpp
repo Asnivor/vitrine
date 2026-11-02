@@ -23,6 +23,7 @@
 #include "cores/zxspectrum/media/mdr_catalogue.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 #include "host/media/media_files.h"
+#include "host/midi/midi_file.h"
 #include "host/avdump/av_dump.h"
 #include "host/artwork/artwork_service.h"
 #include "host/core_settings.h"
@@ -127,6 +128,8 @@ options:
   --save-ram PATH         run: the machine's battery-backed memory (the Master's CMOS): read from PATH
                           if it exists, written back to it at the end
   --printer PATH          run: what the machine prints (a printer fitted by a sync setting), written to PATH
+  --midi PATH             run: what the machine sends out of its MIDI port (the SAM's), as a Standard MIDI
+                          File written to PATH at the end
   --vgm PATH              run: record the sound chips as a VGM log (.vgz: gzipped); the SAM's SAA
   --vgm-mode whole|rip    whole: everything run (default); rip: from the first sound, one time
                           round the music's loop, with the loop point set
@@ -169,6 +172,7 @@ struct Args {
   std::string save_state_path;
   std::string save_ram_path;
   std::string printer_path;
+  std::string midi_path;
   std::string save_snapshot_path;
   std::string vgm_path;
   std::string vgm_mode = "whole";
@@ -257,6 +261,8 @@ Args parse_args(int argc, char** argv) {
       args.save_ram_path = value();
     } else if (opt == "--printer") {
       args.printer_path = value();
+    } else if (opt == "--midi") {
+      args.midi_path = value();
     } else if (opt == "--vgm") {
       args.vgm_path = value();
     } else if (opt == "--vgm-mode") {
@@ -1049,12 +1055,43 @@ private:
   std::string path_;
 };
 
+// --midi: what the machine sends out of its MIDI port, collected as it goes and written as a MIDI file as the run
+// ends (whichever way).
+class MidiFileOut {
+public:
+  MidiFileOut(host::Session& session, std::string path) : path_(std::move(path)) {
+    if (path_.empty()) {
+      return;
+    }
+    if (!session.has_midi_out()) {
+      throw std::runtime_error(session.factory().info().name + " has no MIDI port");
+    }
+    session.set_midi_sink([this](std::span<const emu::MidiOut::Byte> bytes) { writer_.add(bytes); });
+  }
+  ~MidiFileOut() {
+    if (path_.empty()) {
+      return;
+    }
+    const auto smf = writer_.smf();
+    std::ofstream out(std::filesystem::path(std::u8string(path_.begin(), path_.end())), std::ios::binary);
+    out.write(reinterpret_cast<const char*>(smf.data()), static_cast<std::streamsize>(smf.size()));
+    std::printf("midi        %s (%zu messages)\n", path_.c_str(), writer_.messages());
+  }
+  MidiFileOut(const MidiFileOut&) = delete;
+  MidiFileOut& operator=(const MidiFileOut&) = delete;
+
+private:
+  std::string path_;
+  host::MidiFileWriter writer_;
+};
+
 int cmd_run(const Args& args) {
   const auto& factory = require_core(args);
   auto fw = make_firmware(args);
   host::Session session(factory, make_sync(factory, args.sync),
                         make_values(factory.settings_schema(), args.settings), session_options(factory, fw));
   const SaveRamFile save_ram(session, args.save_ram_path);
+  MidiFileOut midi(session, args.midi_path);  // (not const: its sink adds to it)
   // --printer: what the machine prints, appended to the file as it goes
   std::shared_ptr<std::ofstream> printer;
   if (!args.printer_path.empty()) {

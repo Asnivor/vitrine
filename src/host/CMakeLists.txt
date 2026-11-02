@@ -37,6 +37,8 @@ add_library(vitrine_host STATIC
   media/media_set.h
   media/recent_media.cpp
   media/recent_media.h
+  midi/midi_file.cpp
+  midi/midi_file.h
   input_generator.cpp
   input_generator.h
   runner.cpp

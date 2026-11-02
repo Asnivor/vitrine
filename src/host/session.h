@@ -137,6 +137,12 @@ public:
   void set_printer_sink(std::function<void(std::span<const std::uint8_t>)> sink) { printer_sink_ = std::move(sink); }
   [[nodiscard]] bool has_printer() const;
 
+  // ---- MIDI out (emu::MidiOut) ----
+  // Called after each frame in which the machine sent MIDI, with the bytes and their times (the CLI's --midi, the
+  // GUI's MIDI file). Not for the frame re-run after a rewind step, as for the printer.
+  void set_midi_sink(std::function<void(std::span<const emu::MidiOut::Byte>)> sink) { midi_sink_ = std::move(sink); }
+  [[nodiscard]] bool has_midi_out() const;
+
   // ---- battery-backed memory (emu::SaveRam): nullopt from a core without any ----
   [[nodiscard]] std::optional<std::vector<std::uint8_t>> save_ram() const;
   [[nodiscard]] std::string save_ram_name() const;
@@ -198,6 +204,7 @@ private:
   bool skip_media_at_frame0_ = false;
   bool save_ram_is_users_ = true;
   std::function<void(std::span<const std::uint8_t>)> printer_sink_;
+  std::function<void(std::span<const emu::MidiOut::Byte>)> midi_sink_;
   bool rewound_ = false;  // the next frame redraws a rewind step: its printing is not passed on
   void save_ram_to_defaults();
 };

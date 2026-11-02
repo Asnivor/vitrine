@@ -34,6 +34,7 @@ enum class ServiceId : std::uint32_t {
   SaveRam = 15,
   CartridgeInfo = 16,
   Printer = 17,
+  MidiOut = 18,
 };
 
 // ---- Memory domains ---------------------------------------------------------------------------
@@ -576,6 +577,25 @@ public:
   virtual ~Printer() = default;
   // the bytes printed in the last frame, in order
   [[nodiscard]] virtual std::span<const std::uint8_t> printed() const = 0;
+};
+
+// ---- MIDI out ----------------------------------------------------------------------------------
+
+// A machine's MIDI OUT socket: the bytes it sent in the last frame, each with the time it went (microseconds of
+// emulated time since the machine was made, so a frame's bytes keep their spacing). The host records them as a
+// Standard MIDI File (the CLI's --midi, the GUI's userdata/midi). Output only: not state.
+class MidiOut {
+public:
+  static constexpr ServiceId kId = ServiceId::MidiOut;
+  struct Byte {
+    std::uint64_t time_us = 0;
+    std::uint8_t value = 0;
+  };
+  virtual ~MidiOut() = default;
+  [[nodiscard]] virtual std::span<const Byte> midi_sent() const = 0;
+  // Whether the user wants the GUI to keep it in a file (a cosmetic setting: many programs use the port only for its
+  // interrupt). The CLI's --midi records regardless.
+  [[nodiscard]] virtual bool record_midi() const = 0;
 };
 
 // ---- Battery-backed memory (BizHawk's ISaveRam) ---------------------------------------------------
