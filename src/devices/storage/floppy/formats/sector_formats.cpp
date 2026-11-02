@@ -163,6 +163,75 @@ std::vector<std::uint8_t> opd_from_flux(const FluxDisk& disk) {
   return out;
 }
 
+namespace {
+
+// A D40/D80 boot sector's geometry: sides, cylinders, sectors a track (0 sides if it makes no sense).
+struct D80Geometry {
+  int sides = 0;
+  int cylinders = 0;
+  int sectors = 0;
+};
+
+D80Geometry d80_geometry(const std::uint8_t* boot) {
+  D80Geometry g{(boot[0xB1] & 0x10) != 0 ? 2 : 1, boot[0xB2], boot[0xB3]};
+  if (g.cylinders < 1 || g.cylinders > 83 || g.sectors < 1 || g.sectors > 127) {
+    return {};
+  }
+  return g;
+}
+
+} // namespace
+
+bool is_d80_image(std::span<const std::uint8_t> d) {
+  if (d.size() < 0xB4) {
+    return false;
+  }
+  const auto g = d80_geometry(d.data());
+  return g.sides != 0 && d.size() == static_cast<std::size_t>(g.sides * g.cylinders * g.sectors) * 512;
+}
+
+FluxDisk flux_from_d80(std::span<const std::uint8_t> d) {
+  if (!is_d80_image(d)) {
+    throw DiskFormatError("a D40/D80 disk image's size is the geometry its boot sector gives");
+  }
+  const auto g = d80_geometry(d.data());
+  // MGT's gap 3 for ten sectors (Fuse's GAP_MGT_PLUSD); fewer sectors leave more room
+  return flux_from_raw_sectors(d, DiskGeometry{g.cylinders, g.sides, g.sectors, 512, 1, g.sectors > 10 ? 10 : 24});
+}
+
+std::vector<std::uint8_t> d80_from_flux(const FluxDisk& disk) {
+  WeakBitRng rng;
+  // the geometry from the boot sector (track 0, side 0, sector 1), else an 80-track two-sided disk's
+  D80Geometry g{2, 80, 10};
+  if (const auto t0 = disk.track(0, 0)) {
+    for (const auto& s : mfm_format::decode_sectors(*t0, rng)) {
+      if (s.r == 1 && s.has_data && s.data.size() >= 0xB4) {
+        if (const auto b = d80_geometry(s.data.data()); b.sides != 0) {
+          g = b;
+        }
+      }
+    }
+  }
+  const std::size_t track_bytes = static_cast<std::size_t>(g.sectors) * 512;
+  std::vector<std::uint8_t> out(static_cast<std::size_t>(g.cylinders * g.sides) * track_bytes, 0);
+  for (int c = 0; c < g.cylinders; ++c) {
+    for (int h = 0; h < g.sides; ++h) {
+      const auto track = disk.track(c, h);
+      if (!track) {
+        continue;
+      }
+      const auto base = static_cast<std::size_t>(c * g.sides + h) * track_bytes;
+      for (const auto& s : mfm_format::decode_sectors(*track, rng)) {
+        if (s.r >= 1 && s.r <= g.sectors && s.has_data) {
+          std::copy_n(s.data.begin(), std::min<std::size_t>(512, s.data.size()),
+                      out.begin() + static_cast<std::ptrdiff_t>(base + static_cast<std::size_t>(s.r - 1) * 512));
+        }
+      }
+    }
+  }
+  return out;
+}
+
 std::optional<WrittenDisk> write_disk_image(const FluxDisk& disk, std::string_view name, std::string_view fallback) {
   std::string ext;
   if (const auto dot = name.find_last_of('.'); dot != std::string_view::npos) {
@@ -185,6 +254,9 @@ std::optional<WrittenDisk> write_disk_image(const FluxDisk& disk, std::string_vi
     }
     if (e == "opd" || e == "opu") {
       return WrittenDisk{opd_from_flux(disk), e};
+    }
+    if (e == "d80" || e == "d40") {
+      return WrittenDisk{d80_from_flux(disk), e};
     }
     if (e == "d81") {
       return WrittenDisk{to_d81(disk), "d81"};

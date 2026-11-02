@@ -128,7 +128,8 @@ const SettingsSchema& sync_schema_instance() {
                "Software's replacement ROM (1990), which boots UNI-DOS, a DOS with subdirectories, from its disk. "
                "Or Technology Research's Beta 128 with TR-DOS (its ROM is the Pentagon's TR-DOS): RANDOMIZE USR "
                "15616 starts TR-DOS, for TRD and SCL disks. Or Opus Supplies' Opus Discovery (1985): two 3.5\" drives "
-               "with the Interface 1's commands (LOAD *\"m\";1;\"name\", CAT 1), for OPD disks.",
+               "with the Interface 1's commands (LOAD *\"m\";1;\"name\", CAT 1), for OPD disks. Or Didaktik "
+               "Skalica's Didaktik 80 (1991) with MDOS, two 3.5\" drives, for D80 and D40 disks.",
                "None",
                {{"None", "None"},
                 {"PlusD", "MGT +D"},
@@ -136,14 +137,18 @@ const SettingsSchema& sync_schema_instance() {
                 {"PlusDUniDos", "MGT +D with UNI-DOS"},
                 {"DiscipleUniDos", "MGT DISCiPLE with UNI-DOS"},
                 {"Beta128", "Beta 128 (TR-DOS)"},
-                {"Opus", "Opus Discovery"}});
+                {"Opus", "Opus Discovery"},
+                {"Didaktik80", "Didaktik 80 (MDOS)"}});
     s.add_enum("interface1", "Interface 1",
-               "Sinclair's ZX Interface 1, on the 16K, 48K, 128 and +2: Microdrives (two here, MDR cartridges) and "
+               "Sinclair's ZX Interface 1, on the 16K, 48K, 128 and +2: Microdrives (MDR cartridges) and "
                "its extended BASIC (CAT 1, LOAD *\"m\";1;\"name\", FORMAT...). It needs its ROM (Firmware): the "
                "second edition (1983, the common one) or the first. Not with a disk interface: both page in at "
                "the same place. The Printer setting puts a printer on its RS232 port; its network is not connected.",
                "None",
                {{"None", "None"}, {"Edition2", "Interface 1 (ROM edition 2)"}, {"Edition1", "Interface 1 (ROM edition 1)"}});
+    s.add_int("microdrives", "Microdrives",
+              "How many Microdrives are chained to the Interface 1: up to eight, each with its own cartridge slot.",
+              2, 1, 8);
     s.add_enum("sound_chip", "Sound chip",
                "The 128 models', +2's, +3's, Pentagon's and Scorpion's sound chip: General Instrument's AY-3-8912, "
                "or Yamaha's YM2149F, which many Pentagons and clones had and much scene music (Vortex Tracker II, "
@@ -277,7 +282,7 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
     def.add_button(d, "+3 Disk Drive");
   }
   if (const auto& d = sync.get_string("disk_interface");
-      d != "None" && d != "Beta128" && d != "Opus" && takes_mgt_interface(model_info(sync.get_string("machine")).type)) {
+      d != "None" && d != "Beta128" && d != "Opus" && d != "Didaktik80" && takes_mgt_interface(model_info(sync.get_string("machine")).type)) {
     def.add_button("Snapshot Button", "Disk Interface");
   }
   if (sync.get_bool("kempston_mouse")) {
@@ -383,6 +388,9 @@ public:
       } else if (iface == "Opus") {
         config.disk_interface = zx::DiskInterface::Opus;
         config.disk_interface_rom = need(params, "zx.opus");
+      } else if (iface == "Didaktik80") {
+        config.disk_interface = zx::DiskInterface::Didaktik80;
+        config.disk_interface_rom = need(params, "zx.d80");
       }
     }
     if (const auto& if1 = sync.get_string("interface1"); if1 != "None" && takes_interface1(model.type)) {
@@ -442,8 +450,9 @@ public:
     }
     if1_ = machine_->interface1();
     if (if1_ != nullptr) {
-      // the Interface 1's Microdrives 1 and 2 (after the other slots, so their numbers stay as they were)
-      for (std::size_t i = 0; i < mdr_slot_.size(); ++i) {
+      // the Interface 1's Microdrives (after the other slots, so their numbers stay as they were)
+      mdr_count_ = static_cast<std::size_t>(sync.get_int("microdrives"));
+      for (std::size_t i = 0; i < mdr_count_; ++i) {
         media_slots_.push_back({"mdr" + std::to_string(i + 1), "Microdrive " + std::to_string(i + 1), {"mdr"}});
         mdr_slot_[i] = media_slots_.size() - 1;
       }
@@ -520,8 +529,10 @@ public:
         }
         if (ar.section_version() >= 5) {
           ar.section("microdrives", 1, [&] {
-            mdrs_[0].sync_state(ar, "zxspectrum/mdr1");
-            mdrs_[1].sync_state(ar, "zxspectrum/mdr2");
+            // (as many as the sync setting chains: two before it existed)
+            for (std::size_t m = 0; m < (if1_ != nullptr ? mdr_count_ : 2); ++m) {
+              mdrs_[m].sync_state(ar, "zxspectrum/mdr" + std::to_string(m + 1));
+            }
           });
         }
         ar.sync_array("media_buttons", std::span(media_buttons_));
@@ -538,7 +549,7 @@ public:
           if (carts_.current() != cart_in_port_) {
             load_cartridge(false);  // (the ROM only: the machine's state follows)
           }
-          for (std::size_t m = 0; m < mdrs_.size(); ++m) {
+          for (std::size_t m = 0; m < mdr_count_; ++m) {
             if (mdrs_[m].current() != mdr_in_drive_[m]) {
               load_microdrive(m);
             }
@@ -767,6 +778,7 @@ private:
         // the interface's own ROM and RAM (G+DOS or GDOS runs from the RAM, loaded from disk or tape)
         const std::string name = mgt->kind() == zx::MgtInterface::Kind::PlusD      ? "+D"
                                  : mgt->kind() == zx::MgtInterface::Kind::Disciple ? "DISCiPLE"
+                                 : mgt->kind() == zx::MgtInterface::Kind::Didaktik ? "Didaktik"
                                                                                    : "Opus";
         add(name + " ROM", mgt->rom(), false);
         add(name + " RAM", mgt->ram());
@@ -887,6 +899,9 @@ private:
         if (mgt_->kind() == zx::MgtInterface::Kind::Opus && devices::is_opd_size(image) &&
             !devices::is_known_disk_image(image)) {
           flux = devices::flux_from_opd(image);
+        } else if (mgt_->kind() == zx::MgtInterface::Kind::Didaktik && devices::is_d80_image(image) &&
+                   !devices::is_known_disk_image(image)) {
+          flux = devices::flux_from_d80(image);
         } else if (devices::is_mgt_size(image) && !devices::is_known_disk_image(image)) {
           flux = devices::flux_from_mgt(image, lower.ends_with(".img"));  // .mgt, or .img's side-by-side order
         } else {
@@ -1007,7 +1022,9 @@ private:
     if (!e.value || !e.value->has_writes()) {
       return std::nullopt;
     }
-    const char* native = mgt_ != nullptr ? (mgt_->kind() == zx::MgtInterface::Kind::Opus ? "opd" : "mgt")
+    const char* native = mgt_ != nullptr ? (mgt_->kind() == zx::MgtInterface::Kind::Opus       ? "opd"
+                                            : mgt_->kind() == zx::MgtInterface::Kind::Didaktik ? "d80"
+                                                                                               : "mgt")
                          : beta_         ? "trd"
                                          : "dsk";
     auto w = devices::write_disk_image(*e.value, e.name, native);
@@ -1153,17 +1170,21 @@ private:
   // disk. Told from the image, so a movie replays it the same way.
   static bool needs_three_and_a_half(const devices::FluxDisk& disk) { return disk.cylinders() > 50; }
 
-  // The +D's and DISCiPLE's disks (MGT, IMG), or the Opus's (OPD), and the formats every drive takes.
+  // The +D's and DISCiPLE's disks (MGT, IMG), the Opus's (OPD) or the Didaktik's (D80, D40), and the formats every
+  // drive takes.
   [[nodiscard]] std::vector<std::string> interface_disk_extensions() const {
     if (mgt_ != nullptr && mgt_->kind() == zx::MgtInterface::Kind::Opus) {
       return {"opd", "opu", "dsk", "hfe", "scp", "ipf", "udi", "fdi"};
+    }
+    if (mgt_ != nullptr && mgt_->kind() == zx::MgtInterface::Kind::Didaktik) {
+      return {"d80", "d40", "dsk", "hfe", "scp", "ipf", "udi", "fdi"};
     }
     return {"mgt", "img", "dsk", "hfe", "scp", "ipf", "udi", "fdi"};
   }
 
   // The Microdrive slot's drive (0 or 1), if `slot` is one.
   [[nodiscard]] std::optional<std::size_t> mdr_index(std::size_t slot) const {
-    for (std::size_t i = 0; i < mdr_slot_.size(); ++i) {
+    for (std::size_t i = 0; i < mdr_count_; ++i) {
       if (slot == mdr_slot_[i]) {
         return i;
       }
@@ -1596,11 +1617,11 @@ private:
   // (the +D and the DISCiPLE have two drives; the Interface 1's two Microdrives with slots follow the disk drives)
   [[nodiscard]] int floppy_drives() const { return !has_disk_ ? 0 : mgt_ != nullptr ? 2 : 1; }
   [[nodiscard]] int disk_drives() const override {
-    return floppy_drives() + (if1_ != nullptr ? static_cast<int>(mdrs_.size()) : 0);
+    return floppy_drives() + (if1_ != nullptr ? static_cast<int>(mdr_count_) : 0);
   }
   [[nodiscard]] std::string drive_slot_id(int drive) const override {
     const int m = drive - floppy_drives();
-    return if1_ != nullptr && m >= 0 && m < static_cast<int>(mdrs_.size()) ? "mdr" + std::to_string(m + 1)
+    return if1_ != nullptr && m >= 0 && m < static_cast<int>(mdr_count_) ? "mdr" + std::to_string(m + 1)
                                                                           : std::string();
   }
   [[nodiscard]] DiskInfo::Live disk_live(int drive) const override {
@@ -1616,7 +1637,7 @@ private:
   // Analysed once per disk (it reads every track twice); a disk the machine writes to keeps its first
   // report until it goes back in.
   [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int drive) const override {
-    if (const int m = drive - floppy_drives(); if1_ != nullptr && m >= 0 && m < static_cast<int>(mdrs_.size())) {
+    if (const int m = drive - floppy_drives(); if1_ != nullptr && m >= 0 && m < static_cast<int>(mdr_count_)) {
       // a Microdrive's cartridge: its catalogue, read once while it stays in
       const auto* e = mdrs_[static_cast<std::size_t>(m)].current_entry();
       if (e == nullptr) {
@@ -1913,12 +1934,18 @@ private:
   std::size_t cart_slot_ = static_cast<std::size_t>(-1);
   std::vector<std::uint8_t> rom_;  // the machine's own ROM (its firmware), for when the cartridge comes out
   std::size_t d2_slot_ = static_cast<std::size_t>(-1);
-  // the Interface 1's Microdrives 1 and 2: their queues, slots, and which entries the drives hold
+  // the Interface 1's Microdrives (up to eight, mdr_count_ of them chained): their queues, slots, and which entries
+  // the drives hold
+  std::size_t mdr_count_ = 0;
   zx::Interface1* if1_ = nullptr;
-  std::array<emu::MediaQueue<std::shared_ptr<zx::MicrodriveCartridge>>, 2> mdrs_;
-  std::array<std::size_t, 2> mdr_slot_{static_cast<std::size_t>(-1), static_cast<std::size_t>(-1)};
-  std::array<std::optional<std::size_t>, 2> mdr_in_drive_;
-  mutable std::array<std::pair<const zx::MicrodriveCartridge*, DiskInfo::Report>, 2> mdr_report_{};
+  std::array<emu::MediaQueue<std::shared_ptr<zx::MicrodriveCartridge>>, 8> mdrs_;
+  std::array<std::size_t, 8> mdr_slot_ = [] {
+    std::array<std::size_t, 8> a{};
+    a.fill(static_cast<std::size_t>(-1));
+    return a;
+  }();
+  std::array<std::optional<std::size_t>, 8> mdr_in_drive_;
+  mutable std::array<std::pair<const zx::MicrodriveCartridge*, DiskInfo::Report>, 8> mdr_report_{};
   // Insert Next Tape, Insert Previous Tape, Insert Next Disk, Insert Previous Disk: control index,
   // and whether each was down last frame (in the state, so a held button acts once)
   std::array<int, 4> media_controls_{-1, -1, -1, -1};
@@ -2210,6 +2237,12 @@ public:
           {"31999a68901392bba907cf5a15e264b6759f1a29", 8192, "Opus Discovery ROM v2.1", KnownDump::Status::Acceptable},
           {"2975f7eb61d44e898cdd6e3196893e95637f17ff", 8192, "QuickDOS v2.31 (MegaSoft)", KnownDump::Status::Acceptable},
           {"098a812c4707251f647553a2abc1436afa38f43c", 8192, "EXCOM v2.28 (Paul Cheffings)", KnownDump::Status::Acceptable}}},
+        // the Didaktik 40/80's MDOS 1 ROMs, as TOSEC has them (the 1991 one dumped with its 2K RAM after the 14K ROM).
+        // TOSEC's "MDOS v2.0 (1993)" (82670fda...) is not one: it drives an 8272-style controller (a main status register
+        // at &83, data at &87, a latch at &8F), a later board this interface doesn't model.
+        {"zx.d80", "Didaktik 80 ROM (MDOS 1; for the Didaktik 80 disk interface)", false,
+         {{"b2f780f8097743a5b418a531a4d2622406b03a5e", 14336, "Didaktik 80 MDOS v1.0 (1992)", KnownDump::Status::Ideal},
+          {"408db451040646b4f1db5108b47099a725b3d987", 16384, "Didaktik 80 MDOS v1.0 (1991)", KnownDump::Status::Acceptable}}},
         {"zx.disciple.unidos", "UNI-DOS ROM for the DISCiPLE (for the DISCiPLE with UNI-DOS)", false,
          {{"6277abe6358c99ab894795536a1eb9393f25b9b1", 8192, "DISCiPLE UNI-DOS ROM", KnownDump::Status::Ideal}}},
         // Sinclair's Interface 1 ROMs, as TOSEC has them

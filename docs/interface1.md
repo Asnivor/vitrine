@@ -18,8 +18,9 @@ Built 2026-11-02 (`src/cores/zxspectrum/hardware/interface1.*`), ported from Fus
   the other interface ROMs.
 - **Not with a disk interface.** The +D and DISCiPLE also page in at RST 8, so the core refuses the
   pair.
-- **Media:** two slots, "Microdrive 1" and "Microdrive 2", each taking MDR cartridges with a queue
-  like a disk drive's. The device has all eight drives, but only the first two have slots.
+- **Media:** a slot for each Microdrive, "Microdrive 1" onwards, each taking MDR cartridges with a
+  queue like a disk drive's. The sync setting "Microdrives" chains one to eight of them (two by
+  default, as most owners had); `CAT 8`, `LOAD *"m";8;...` reach the eighth.
 - **Write-back** (decision 20): a cartridge written to comes back as an MDR. Savestates carry a
   written cartridge's bytes.
 - **The disk panel and `vitrine-cli disk-info`** read a cartridge's catalogue
@@ -28,7 +29,7 @@ Built 2026-11-02 (`src/cores/zxspectrum/hardware/interface1.*`), ported from Fus
   space.
   - A record whose descriptor or data checksum is wrong is passed over, as CAT passes over it.
   - So is a block FORMAT marked bad.
-  - The two Microdrives come after the disk drives in the panel. The DiskInfo service's
+  - The Microdrives come after the disk drives in the panel. The DiskInfo service's
     `drive_slot_id` tells the GUI which slot each one is. The drive light says "Microdrive" while a
     motor runs.
   - Checked on TOSEC's cartridges: Booty lists `run`, `-Z80onMDR-`, `0` and `M`; Daley Thompson's

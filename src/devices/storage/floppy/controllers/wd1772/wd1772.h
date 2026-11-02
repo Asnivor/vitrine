@@ -47,6 +47,13 @@ namespace vitrine::devices {
 // Not modelled: write precompensation (it changes nothing a program can see), and the 16-32 us before
 // a register written can be read back. The drive is chosen, and its side, by the interface around the
 // chip.
+//
+// set_2797: the WD2797 of the Didaktik 40/80 instead, at 1 MHz (the 1770's step rates, 30 ms for e). It has
+// no motor line: the interface runs the drives' motors, and READY is tied high (status bit 7 reads 0). The h
+// bit loads the head (Type I's status bit 5; a Type I with neither h nor v unloads it, as do 15 idle
+// revolutions), Type II and III load it. Its SSO output picks the side from a Type II or III command's bit 1
+// (U), and a Type II compares the ID's side with it (as Fuse's wd_fdc). Type II's bit 3 is L: 0 reads the
+// ID's length code as 256, 512, 1024, 128, 1 as the IBM 128-1024.
 class Wd1772 {
 public:
   Wd1772() = default;
@@ -59,6 +66,8 @@ public:
   void configure_timing(std::int64_t cpu_clock_hz);
   // The WD1770's step rates (6, 12, 20, 30 ms) rather than the 1772's (6, 12, 2, 3).
   void set_1770(bool on) { is_1770_ = on; }
+  // The WD2797 (see above).
+  void set_2797(bool on) { is_2797_ = on; }
   void select(int drive, int side, bool double_density = true);
   [[nodiscard]] int selected_drive() const { return drive_; }
   [[nodiscard]] int selected_side() const { return side_; }
@@ -167,8 +176,14 @@ private:
   void write_track_byte();
   void end_write_track();
 
+  // A sector's length from its ID's code: the IBM 128 << n, or the 2797's other order with L = 0.
+  [[nodiscard]] int sector_size(std::uint8_t n) const {
+    return is_2797_ && (command_ & 0x08) == 0 ? 128 << ((n + 1) & 3) : 128 << (n & 3);
+  }
+
   std::int64_t cpu_hz_ = 3'546'900;
   bool is_1770_ = false;
+  bool is_2797_ = false;
 
   // registers
   std::uint8_t status_ = 0;   // the error/flag bits of the last command (S1-S6 as the command left them)

@@ -41,9 +41,17 @@ namespace vitrine::cores::zx {
 // b4 side, b5 single density, b6 the printer's BUSY in, b7 the joystick off; port B the printer's data, CB2 its
 // strobe), &3800-&3FFF 2K more RAM. Nothing on I/O ports. The WD1770's DRQ is the Z80's NMI: the ROM moves each
 // byte in its NMI handler.
+//
+// Didaktik 40/80 (Didaktik Skalica, 1991; MDOS; Fuse's didaktik.c read for the wiring): pages in on an opcode fetch
+// from &0000 or &0008, out on one from &1700 (before the fetch reads, as the Interface 1 does). Paged in, &0000-&37FF
+// its 14K ROM and &3800-&3FFF its 2K RAM. A WD2797 at ports &81, &83, &85 and &87 (status/command, track, sector,
+// data; A0-A7 decoded); a latch at &89 (A1 and A2 not decoded): b0 selects drive 1, b1 drive 2, b2 and b3 their
+// motors, b6 lets DRQ and b7 INTRQ through to the Z80's NMI. The 2797 picks the side itself (its SSO). Its 8255
+// (joystick and printer) is not modelled. Answers on its ports whether paged or not.
+
 class MgtInterface {
 public:
-  enum class Kind { PlusD, Disciple, Opus };
+  enum class Kind { PlusD, Disciple, Opus, Didaktik };
 
   MgtInterface(Kind kind, std::function<std::int64_t()> cycles, std::int64_t clock_hz, std::vector<std::uint8_t> rom);
 
@@ -64,6 +72,18 @@ public:
   // &0007's operand, some 27,000 times in its delay loop), and MGT listed the 128 as working with the +D, so a data
   // read there can't page it in (Fuse pages on opcode fetches too). The DISCiPLE: &0001, &0008, &0066, &028E.
   bool on_fetch(std::uint16_t addr) {
+    if (kind_ == Kind::Didaktik) {
+      if (addr == 0x0000 || addr == 0x0008) {
+        const bool changed = !paged_;
+        paged_ = true;
+        return changed;
+      }
+      if (addr == 0x1700 && paged_) {
+        paged_ = false;
+        return true;
+      }
+      return false;
+    }
     if (kind_ == Kind::Opus) {
       // (after the fetch: after_fetch)
       if (addr == 0x0008 || addr == 0x0048 || addr == 0x1708) {
@@ -99,9 +119,13 @@ public:
     paged_ = pending_ == 1;
     pending_ = 0;
   }
-  // The Opus's NMI: the WD1770's DRQ, brought up to the CPU's time (asked after each instruction).
-  [[nodiscard]] bool drq_now() {
+  // The NMI line, brought up to the CPU's time (asked after each instruction): the Opus's WD1770 DRQ, or the
+  // Didaktik's DRQ and INTRQ as its latch lets them through.
+  [[nodiscard]] bool nmi_now() {
     catch_up();
+    if (kind_ == Kind::Didaktik) {
+      return (fdc_.drq() && (control_ & 0x40) != 0) || (fdc_.intrq() && (control_ & 0x80) != 0);
+    }
     return fdc_.drq();
   }
 
@@ -151,7 +175,7 @@ private:
   std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35),
                                               devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35)};
   devices::Wd1772 fdc_;
-  std::vector<std::uint8_t> rom_;  // 8K
+  std::vector<std::uint8_t> rom_;  // 8K (the Didaktik's 14K)
   std::array<std::uint8_t, 0x2000> ram_{};
   bool paged_ = false;
   std::uint8_t control_ = 0;

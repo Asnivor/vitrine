@@ -217,6 +217,9 @@ void Wd1772::set_motor(bool on) {
   if (!on) {
     spun_up_ = false;
   }
+  if (is_2797_) {
+    return;  // (the 2797's head load: the interface runs the motors)
+  }
   for (auto* d : drives) {
     if (d != nullptr) {
       d->motor_on = on;
@@ -294,8 +297,8 @@ void Wd1772::on_index() {
   if (int_on_index_) {
     set_intrq(true);
   }
-  if (!busy_ && motor_ && ++idle_index_ >= 9) {
-    set_motor(false);  // nine revolutions with nothing to do
+  if (!busy_ && motor_ && ++idle_index_ >= (is_2797_ ? 15 : 9)) {
+    set_motor(false);  // nine revolutions with nothing to do (the 2797 unloads its head after 15)
   }
   const int since = index_count_ - phase_index_;
   switch (phase_) {
@@ -476,8 +479,8 @@ void Wd1772::finish(std::uint8_t error_bits) {
 
 std::uint8_t Wd1772::status() const {
   std::uint8_t s = busy_ ? S_BUSY : 0;
-  if (motor_) {
-    s |= S_MO;
+  if (motor_ && !is_2797_) {
+    s |= S_MO;  // (the 2797's bit 7 is NOT READY: its READY is tied high)
   }
   auto* d = drive();
   if (type1_) {
@@ -485,8 +488,8 @@ std::uint8_t Wd1772::status() const {
     if (d != nullptr && d->write_protected()) {
       s |= S_WP;
     }
-    if (spun_up_) {
-      s |= S_RT_SU;
+    if (is_2797_ ? motor_ : spun_up_) {
+      s |= S_RT_SU;  // (the 2797's head loaded)
     }
     s |= status_ & (S_RNF_SE | S_CRC);
     if (d != nullptr && d->track0()) {
@@ -564,6 +567,22 @@ void Wd1772::command(std::uint8_t cmd) {
   set_drq(false);
   idle_index_ = 0;
   buffer_.clear();
+  if (is_2797_) {
+    if (type1_) {
+      if ((cmd & 0x08) != 0) {
+        set_motor(true);  // h: the head loads
+      } else if ((cmd & 0x04) == 0) {
+        set_motor(false);  // neither h nor v: it unloads
+      }
+    } else {
+      set_motor(true);
+      if ((cmd & 0xF0) != 0xD0) {
+        select(drive_, (cmd >> 1) & 1, dden_);  // SSO from U
+      }
+    }
+    begin_after_spin_up();
+    return;
+  }
   if ((cmd & 0x08) == 0 && !motor_) {
     // h = 0 with the motor off: MO on, then six index pulses for the spindle to come up to speed
     set_motor(true);
@@ -583,7 +602,8 @@ void Wd1772::begin_after_spin_up() {
   }
   after_settle_ = (command_ & 0x40) == 0 ? 1 : 2;  // Type II or III
   phase_ = Phase::Settle;
-  wait_ = (command_ & 0x04) != 0 ? ms(15) : 0;  // e: 15 ms for the head to settle, else at once
+  wait_ = (command_ & 0x04) != 0 ? ms(is_2797_ ? 30 : 15) : 0;  // e: 15 ms for the head to settle (the 2797 at
+                                                                  // 1 MHz: 30), else at once
 }
 
 void Wd1772::force_interrupt(std::uint8_t cmd) {
@@ -654,7 +674,7 @@ void Wd1772::begin_type1() {
     d->step(step_in_);
   }
   phase_ = Phase::Step;
-  wait_ = ms((is_1770_ ? kStepMs1770 : kStepMs)[command_ & 3]);
+  wait_ = ms((is_1770_ || is_2797_ ? kStepMs1770 : kStepMs)[command_ & 3]);
 }
 
 // Restore and seek: one step toward the target, or the end.
@@ -683,7 +703,7 @@ void Wd1772::step_once() {
   }
   ++steps_;
   phase_ = Phase::Step;
-  wait_ = ms((is_1770_ ? kStepMs1770 : kStepMs)[command_ & 3]);
+  wait_ = ms((is_1770_ || is_2797_ ? kStepMs1770 : kStepMs)[command_ & 3]);
 }
 
 void Wd1772::begin_verify() {
@@ -715,7 +735,7 @@ void Wd1772::id_passed() {
     return;
   }
   // Search: the track and sector registers against the ID (the 1772 compares no side)
-  if (id[0] != track_ || id[2] != sector_) {
+  if (id[0] != track_ || id[2] != sector_ || (is_2797_ && id[1] != side_)) {
     wait_for_next_id();
     return;
   }
@@ -731,7 +751,7 @@ void Wd1772::id_passed() {
     set_drq(true);
     phase_ = Phase::WriteGap;
     field_cell_ = id_end + (dden_ ? 22 : 11) * cpb();
-    buffer_.assign(static_cast<std::size_t>(128 << (id[3] & 3)), 0);
+    buffer_.assign(static_cast<std::size_t>(sector_size(id[3])), 0);
     wait_ = cycles_to_cell(field_cell_);
     return;
   }
@@ -757,7 +777,7 @@ void Wd1772::id_passed() {
     wait_for_next_id();  // no data field in time: the ID is searched for again
     return;
   }
-  const auto size = 128 << (id[3] & 3);
+  const auto size = sector_size(id[3]);
   const auto& dm = marks_[static_cast<std::size_t>(found)];
   buffer_ = read_field(dm.body_cell, size + 2);
   deleted_ = dm.mark <= 0xF9;

@@ -31,6 +31,16 @@ coming up to speed. Its IDs are then read as soon as the disk is there. UNI-DOS'
 straight after the Force Interrupt that starts the motor and gives up after about 1.2 seconds; the search had
 waited for ever.
 
+**The WD2797 (2026-11-02):** `set_2797` makes it the Didaktik 40/80's WD2797, at 1 MHz. The
+differences are from the WD279X datasheet, and Fuse's `wd_fdc.c` was read for how the Didaktik wires
+it:
+- the 1770's step rates, and 30 ms for e;
+- no motor line: the interface runs the motors, and READY is tied high (status bit 7 reads 0);
+- h loads the head (Type I's bit 5). A Type I with neither h nor v unloads it, as do 15 idle
+  revolutions;
+- the side comes from a Type II or III command's U bit (SSO), and a Type II compares the ID's side;
+- Type II's L bit: 0 reads the length code as 256, 512, 1024, 128.
+
 ## Not modelled
 
 - FM (single density): no marks are found, so commands end in Record Not Found.

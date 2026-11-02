@@ -11,9 +11,10 @@ namespace vitrine::cores::zx {
 MgtInterface::MgtInterface(Kind kind, std::function<std::int64_t()> cycles, std::int64_t clock_hz,
                            std::vector<std::uint8_t> rom)
     : kind_(kind), cycles_(std::move(cycles)), rom_(std::move(rom)) {
-  rom_.resize(0x2000, 0xFF);
+  rom_.resize(kind_ == Kind::Didaktik ? 0x3800 : 0x2000, 0xFF);  // (a 16K Didaktik dump has its RAM after)
   fdc_.drives = {&drives_[0], &drives_[1]};
   fdc_.set_1770(kind_ == Kind::Opus);  // (the Opus's WD1770 steps at 6, 12, 20 or 30 ms)
+  fdc_.set_2797(kind_ == Kind::Didaktik);
   fdc_.configure_timing(clock_hz);
   pia_.reset();
   pia_.input_a = 0xBF;  // the printer's BUSY low: ready
@@ -32,6 +33,9 @@ std::uint8_t MgtInterface::read(std::uint16_t addr) {
 }
 
 std::uint8_t MgtInterface::peek(std::uint16_t addr) const {
+  if (kind_ == Kind::Didaktik) {
+    return addr >= 0x3800 ? ram_[addr & 0x07FF] : rom_[addr];
+  }
   if (kind_ == Kind::Opus) {
     switch (addr & 0x3800) {
     case 0x2000: return ram_[addr & 0x07FF];
@@ -47,6 +51,12 @@ std::uint8_t MgtInterface::peek(std::uint16_t addr) const {
 }
 
 void MgtInterface::write(std::uint16_t addr, std::uint8_t value) {
+  if (kind_ == Kind::Didaktik) {
+    if (addr >= 0x3800) {
+      ram_[addr & 0x07FF] = value;
+    }
+    return;
+  }
   if (kind_ == Kind::Opus) {
     switch (addr & 0x3800) {
     case 0x2000: ram_[addr & 0x07FF] = value; break;
@@ -88,7 +98,14 @@ void MgtInterface::apply_control() {
   int drive = -1;
   int side = 0;
   bool dden = true;
-  if (kind_ == Kind::Opus) {
+  if (kind_ == Kind::Didaktik) {
+    // the latch: drive 2 if its select is set, else drive 1 if its is; the side is the 2797's own (SSO); each
+    // drive's motor its own bit
+    drive = (control_ & 0x02) != 0 ? 1 : (control_ & 0x01) != 0 ? 0 : -1;
+    side = fdc_.selected_side();
+    drives_[0].motor_on = (control_ & 0x04) != 0;
+    drives_[1].motor_on = (control_ & 0x08) != 0;
+  } else if (kind_ == Kind::Opus) {
     // the PIA's port A, as driven (an input pin pulled high: nothing selected after a reset)
     const auto a = pia_.a_output();
     drive = (a & 0x02) == 0 ? 0 : (a & 0x01) == 0 ? 1 : -1;
@@ -111,6 +128,14 @@ bool MgtInterface::read_port(std::uint16_t port, std::uint8_t& value, bool& pagi
     return false;  // (all in memory)
   }
   const auto low = static_cast<std::uint8_t>(port & 0xFF);
+  if (kind_ == Kind::Didaktik) {
+    if ((low & 0xF9) == 0x81) {
+      catch_up();
+      value = fdc_.read((low >> 1) & 3);  // &81, &83, &85, &87
+      return true;
+    }
+    return false;
+  }
   if (kind_ == Kind::PlusD) {
     switch (low & 0x7F) {  // A7 isn't decoded
     case 0xE3 & 0x7F: catch_up(); value = fdc_.read(0); return true;
@@ -154,6 +179,23 @@ bool MgtInterface::write_port(std::uint16_t port, std::uint8_t value, bool& pagi
     return false;
   }
   const auto low = static_cast<std::uint8_t>(port & 0xFF);
+  if (kind_ == Kind::Didaktik) {
+    if ((low & 0xF9) == 0x81) {
+      catch_up();
+      fdc_.write((low >> 1) & 3, value);
+      if ((low & 0x06) == 0 && (value & 0xF0) != 0xD0) {
+        apply_control();  // (a Type II or III command may have moved the 2797's SSO)
+      }
+      return true;
+    }
+    if ((low & 0xF9) == 0x89) {
+      catch_up();
+      control_ = value;
+      apply_control();
+      return true;
+    }
+    return false;
+  }
   if (kind_ == Kind::PlusD) {
     switch (low & 0x7F) {
     case 0xE3 & 0x7F: catch_up(); fdc_.write(0, value); return true;
@@ -224,6 +266,9 @@ void MgtInterface::reset() {
     pending_ = 0;
     pia_.reset();
     pia_.input_a = 0xBF;
+  }
+  if (kind_ == Kind::Didaktik) {
+    paged_ = false;  // (the reset's fetch from &0000 pages it straight back in)
   }
   apply_control();
   if (kind_ == Kind::Disciple) {

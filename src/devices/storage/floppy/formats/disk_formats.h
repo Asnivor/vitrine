@@ -80,6 +80,14 @@ void apply_speedlock_weak_synthesis(ParsedDsk& disk);
 // Back as an OPD: one side or two as the disk has them (sectors that can't be read are zero).
 [[nodiscard]] std::vector<std::uint8_t> opd_from_flux(const FluxDisk& disk);
 
+// The Didaktik 40/80's D40/D80 (MDOS): its sectors raw, 512 bytes, numbered from 1, cylinder by cylinder with the
+// sides together; the geometry is the boot sector's (&B1 bit 4 two sides, &B2 the cylinders, &B3 the sectors a
+// track), as Fuse's disk.c reads it. An 80-track two-sided D80 is laid out as an MGT image.
+[[nodiscard]] bool is_d80_image(std::span<const std::uint8_t> d);
+[[nodiscard]] FluxDisk flux_from_d80(std::span<const std::uint8_t> d);
+// Back as a D40/D80, with the geometry its boot sector gives (sectors that can't be read are zero).
+[[nodiscard]] std::vector<std::uint8_t> d80_from_flux(const FluxDisk& disk);
+
 // Teledisk (.td0): plain ("TD") or with its "advanced" LZHUF compression ("td"); MFM tracks only.
 [[nodiscard]] bool is_td0(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_td0(std::span<const std::uint8_t> d);
@@ -87,7 +95,7 @@ void apply_speedlock_weak_synthesis(ParsedDsk& disk);
 [[nodiscard]] bool is_trd(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_trd(std::span<const std::uint8_t> d);
 // A disk the machine wrote to, back as a file (decision 20): in the format `name`'s extension says when Vitrine
-// writes it (DSK as an Extended DSK, TRD, SCL as a TRD, MGT, IMG, OPD, D81, SSD, DSD, ADFS images), else in `fallback`
+// writes it (DSK as an Extended DSK, TRD, SCL as a TRD, MGT, IMG, OPD, D40/D80, D81, SSD, DSD, ADFS images), else in `fallback`
 // (the machine's own: "dsk", "trd", "mgt", "ssd"...). nullopt if neither can be written.
 struct WrittenDisk {
   std::vector<std::uint8_t> image;

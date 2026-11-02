@@ -277,6 +277,46 @@ TEST_CASE("Interface 1: FORMAT, SAVE, LOAD and CAT on a Microdrive cartridge", "
   CHECK(live->filesystem == "Microdrive");
 }
 
+// Eight Microdrives chained (the "microdrives" sync setting): eight slots, and CAT 8 reads the cartridge in the last.
+TEST_CASE("Interface 1: CAT 8 with eight Microdrives chained (TOSEC, local)", "[zx][if1][local]") {
+  const auto booty = kLocal / "zx/mdr/Booty (1984)(Firebird).mdr";
+  if (!have("zx.if1") || !std::filesystem::exists(booty)) {
+    SKIP("the Interface 1 ROM or the Booty cartridge is not in tests/data/local");
+  }
+  Basic b;
+  b.line(10, {{0xCF}, Basic::num(8)});  // CAT 8
+  auto sync = sync_with_if1();
+  sync.set("microdrives", std::int64_t{8});
+  host::SessionOptions o;
+  o.firmware = firmware().provider(zx().firmware());
+  auto s = std::make_unique<host::Session>(zx(), sync, emu::SettingsValues(zx().settings_schema()), o);
+  const auto slots = s->core().service<emu::MediaBay>()->slots();
+  std::size_t mdr8 = slots.size();
+  int microdrives = 0;
+  for (std::size_t i = 0; i < slots.size(); ++i) {
+    if (slots[i].id.starts_with("mdr")) {
+      ++microdrives;
+    }
+    if (slots[i].id == "mdr8") {
+      mdr8 = i;
+    }
+  }
+  CHECK(microdrives == 8);
+  REQUIRE(mdr8 < slots.size());
+  run(*s, 150);
+  s->insert_media(mdr8, file(booty), booty.filename().string());
+  s->insert_media(0, program_tape(b), "cat8.tap");
+  type_load(*s);
+  const auto text = until_report(*s, 6000);
+  INFO(text);
+  CHECK(text.find("run") != std::string::npos);  // Booty's files
+  CHECK(text.find("0 OK") != std::string::npos);
+  const auto* info = s->core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  CHECK(info->disk_drives() == 8);
+  CHECK(info->drive_slot_id(7) == "mdr8");
+}
+
 // RUN with no program in memory loads "run" from Microdrive 1 (the Interface 1's own shortcut): TOSEC's Microdrive
 // copies of Booty (Firebird) and Exolon (Hewson) start.
 TEST_CASE("Interface 1: RUN loads a Microdrive game (TOSEC, local)", "[zx][if1][local]") {

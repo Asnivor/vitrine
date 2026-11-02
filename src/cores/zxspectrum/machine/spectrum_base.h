@@ -57,7 +57,7 @@ struct CpuLink {
 using Cpu = devices::Z80<CpuLink>;
 
 // A disk interface on the expansion port (docs/plusd.md, docs/disciple.md).
-enum class DiskInterface { None, PlusD, Disciple, Opus };
+enum class DiskInterface { None, PlusD, Disciple, Opus, Didaktik80 };
 
 // What the machine needs from the core around it.
 // An AY on a 16K or 48K's expansion port: the Melodik's (the 128's ports) or the Fuller Box's (&3F and &5F).
@@ -428,7 +428,8 @@ protected:
   // the Beta 128 interface on a 48K, 128 or +2: TR-DOS paged in (trdos_paged) by an opcode fetch from &3D00-&3DFF
   // while the 48 BASIC ROM is in, out by one from RAM (&4000 up); its WD1793 is disk_, answering only while paged
   bool beta128_ = false;
-  bool opus_ = false;  // the Opus Discovery (mgt_): its WD1770's DRQ drives the NMI
+  bool opus_ = false;     // the Opus Discovery (mgt_): pages after the fetch
+  bool fdc_nmi_ = false;  // the Opus or the Didaktik 80 (mgt_): its controller drives the NMI
   std::vector<std::uint8_t> beta128_rom_;
   void beta128_fetch(std::uint16_t addr);
   // any interface that pages its ROM over the Spectrum's (the slow path for reads)
@@ -550,9 +551,9 @@ inline void CpuLink::OnInstructionEnd() {
   if (m->rzx_mode != SpectrumBase::RzxMode::Off) [[unlikely]] {
     m->rzx_boundary();
   }
-  if (m->opus_) [[unlikely]] {
-    // the Opus's WD1770 DRQ on the NMI line, as it stands at this boundary (a rising edge is taken here)
-    m->cpu_.SetNonMaskableInterrupt(m->mgt_->drq_now());
+  if (m->fdc_nmi_) [[unlikely]] {
+    // the Opus's or Didaktik's controller on the NMI line, as it stands at this boundary (a rising edge is taken here)
+    m->cpu_.SetNonMaskableInterrupt(m->mgt_->nmi_now());
   }
 }
 inline void CpuLink::OnExecFetch(std::uint16_t a) {

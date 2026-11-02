@@ -6,6 +6,7 @@
 // tests/data/local/firmware/zxspectrum, the media in tests/data/local/mgt; otherwise they skip.
 
 #include "cores/registry.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/runner.h"
@@ -828,4 +829,64 @@ TEST_CASE("Opus Discovery: determinism", "[zx][mgt][opus][local]") {
   const auto report = host::verify_determinism(zx(), sync, 200, 1, o);
   INFO(report.check << " at frame " << report.frame << ": " << report.detail);
   CHECK(report.passed);
+}
+
+// The Didaktik 80 (Didaktik Skalica, 1991) on a 48K: MDOS boots from its ROM at reset (paged in by the fetch from
+// &0000), and RUN loads the disk's program, its WD2797's bytes moved through the NMI. TOSEC's D80 of Ultrasoft's
+// Jet-Story ("Zadaj RUN!") starts: the game's own screen, no report.
+TEST_CASE("Didaktik 80: RUN boots a disk (TOSEC, local)", "[zx][mgt][d80][local]") {
+  const auto disk = kLocal / "zx/d80/Jet-Story (1992)(Ultrasoft).d80";
+  if (!have("zx.d80") || !std::filesystem::exists(disk)) {
+    SKIP("the Didaktik 80 ROM or the D80 disk is not in tests/data/local");
+  }
+  auto s = boot("Didaktik80");
+  const auto slots = s->core().service<emu::MediaBay>()->slots();
+  REQUIRE(slots.size() > 1);
+  CHECK(slots[1].extensions.front() == "d80");
+  // MDOS hands over to BASIC's copyright line once it has looked at its drives
+  int frames = 0;
+  while (frames < 1000 && screen_text(*s).find("1982") == std::string::npos) {
+    run(*s, 10);
+    frames += 10;
+  }
+  const auto basic = screen_text(*s);
+  INFO(basic);
+  INFO("frames to BASIC " << frames);
+  REQUIRE(basic.find("1982") != std::string::npos);
+  run(*s, 30);  // (the copyright line is up before BASIC is reading the keyboard)
+  s->insert_media(1, file(disk), disk.filename().string());
+  press(*s, {"Key R"});  // RUN
+  press(*s, {"Key Return"});
+  run(*s, 2000);
+  const auto text = screen_text(*s);
+  INFO(text);
+  INFO("ERR_NR " << int(peek(*s, 0x5C3A)));
+  CHECK(text != basic);
+  CHECK(text.find("OK,") == std::string::npos);
+  CHECK(text.find("Nonsense") == std::string::npos);
+  // the game's menu (its own font): white text with its options' ON/OFF in magenta
+  int inked = 0;
+  for (std::uint16_t a = 0x4000; a < 0x5800; ++a) {
+    inked += peek(*s, a) != 0 ? 1 : 0;
+  }
+  bool magenta = false;
+  for (std::uint16_t a = 0x5800; a < 0x5B00; ++a) {
+    magenta = magenta || (peek(*s, a) & 0x07) == 3;
+  }
+  CHECK(inked > 300);
+  CHECK(magenta);
+}
+
+// A D80 image read and written back is the same image (devices::flux_from_d80, d80_from_flux).
+TEST_CASE("Didaktik 80: D80 images read and write back (TOSEC, local)", "[zx][d80][local]") {
+  const auto disk = kLocal / "zx/d80/Tetris 2 (1991)(Ultrasoft).d80";
+  if (!std::filesystem::exists(disk)) {
+    SKIP("the D80 disk is not in tests/data/local");
+  }
+  const auto image = file(disk);
+  REQUIRE(devices::is_d80_image(image));
+  const auto flux = devices::flux_from_d80(image);
+  CHECK(flux.cylinders() == 80);
+  CHECK(flux.sides() == 2);
+  CHECK(devices::d80_from_flux(flux) == image);
 }
