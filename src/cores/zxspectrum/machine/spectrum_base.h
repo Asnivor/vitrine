@@ -10,6 +10,7 @@
 #include "cores/zxspectrum/hardware/datacorder.h"
 #include "cores/zxspectrum/hardware/disk_controllers.h"
 #include "cores/zxspectrum/hardware/input.h"
+#include "cores/zxspectrum/hardware/interface1.h"
 #include "cores/zxspectrum/hardware/mgt_interfaces.h"
 #include "cores/zxspectrum/machine/ula.h"
 #include "cores/zxspectrum/media/snapshot.h"
@@ -83,6 +84,7 @@ struct MachineConfig {
   bool no_spider_mod = false;   // ...without the spider mod (TR6): the ULA sees /IORQ for odd ports too
   DiskInterface disk_interface = DiskInterface::None;
   std::vector<std::uint8_t> disk_interface_rom;  // its 8K ROM
+  std::vector<std::uint8_t> interface1_rom;      // Sinclair's Interface 1, fitted when its ROM is given
   emu::MessageSink message;  // on-screen notices; may be empty
 };
 
@@ -112,6 +114,7 @@ public:
   [[nodiscard]] FloppyController* disk() { return disk_.get(); }
   [[nodiscard]] MgtInterface* mgt() { return mgt_.get(); }
   [[nodiscard]] const MgtInterface* mgt() const { return mgt_.get(); }
+  [[nodiscard]] Interface1* interface1() { return if1_.get(); }
   // The interface's snapshot button: the Z80's NMI (held while pressed).
   void set_snapshot_button(bool pressed) { cpu_.SetNonMaskableInterrupt(pressed); }
   [[nodiscard]] devices::Ay3891x* ay() { return ay_ ? &*ay_ : nullptr; }
@@ -179,7 +182,7 @@ public:
 
   // ---- memory (ZXHawk's names in comments) ----
   [[nodiscard]] std::uint8_t read_memory_mapped(std::uint16_t addr) {  // ReadMemoryMapped
-    if (mgt_ != nullptr) [[unlikely]] {
+    if (mgt_ != nullptr || if1_ != nullptr) [[unlikely]] {
       return read_with_interface(addr);
     }
     return read_map_[0] == nullptr ? read_memory(addr) : read_map_[addr >> 14][addr & 0x3FFF];
@@ -190,9 +193,15 @@ public:
     if (mgt_ != nullptr && addr < 0x4000 && mgt_->paged()) [[unlikely]] {
       return mgt_->read(addr);
     }
+    if (if1_ != nullptr && addr < 0x4000 && if1_->paged()) [[unlikely]] {
+      return if1_->peek(addr);
+    }
     return read_map_[0] == nullptr ? read_memory(addr) : read_map_[addr >> 14][addr & 0x3FFF];
   }
   void write_memory_mapped(std::uint16_t addr, std::uint8_t value) {  // WriteMemoryMapped
+    if (if1_ != nullptr && addr < 0x4000 && if1_->paged()) [[unlikely]] {
+      return;  // (its ROM)
+    }
     if (mgt_ != nullptr && addr < 0x4000 && mgt_->paged()) [[unlikely]] {
       mgt_->write(addr, value);
       return;
@@ -409,6 +418,7 @@ protected:
   std::unique_ptr<Datacorder> tape_;
   std::unique_ptr<FloppyController> disk_;
   std::unique_ptr<MgtInterface> mgt_;
+  std::unique_ptr<Interface1> if1_;
   std::unique_ptr<devices::SerialPrinter> serial_printer_;  // the printer on the RS232 port
 
   // ULA snow (Ula::refresh_cycle): the Z80 calls FetchMemory at T3 of every M1, first ones after
@@ -470,6 +480,11 @@ inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) {
   if (m->ula().ulaplus && (a == Ula::kUlaplusRegister || a == Ula::kUlaplusData)) [[unlikely]] {
     return m->ula().ulaplus_read(a);
   }
+  if (m->if1_ != nullptr && Interface1::decodes(a)) [[unlikely]] {
+    // its ULA's ports (with A0 low the Spectrum's ULA answers too: both drive the bus)
+    const auto value = m->if1_->read_port(a);
+    return (a & 1) == 0 ? static_cast<std::uint8_t>(value & m->read_port(a)) : value;
+  }
   if (m->mgt_ != nullptr) [[unlikely]] {
     std::uint8_t value = 0xFF;
     bool paging = false;
@@ -494,6 +509,12 @@ inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) {
     bool paging = false;
     if (m->mgt_->write_port(a, v, paging)) {
       return;
+    }
+  }
+  if (m->if1_ != nullptr && Interface1::decodes(a)) [[unlikely]] {
+    m->if1_->write_port(a, v);
+    if ((a & 1) != 0) {
+      return;  // (A0 low: the Spectrum's ULA takes it as well)
     }
   }
   if (m->ula().ulaplus && (a == Ula::kUlaplusRegister || a == Ula::kUlaplusData)) [[unlikely]] {
@@ -536,6 +557,9 @@ inline void CpuLink::OnExecFetch(std::uint16_t a) {
   }
   if (m->mgt_ != nullptr) [[unlikely]] {
     m->mgt_->on_fetch(a);  // the DISCiPLE pages in on M1 at its addresses
+  }
+  if (m->if1_ != nullptr) [[unlikely]] {
+    m->if1_->on_fetch(a);  // the Interface 1 pages in on M1 at &0008 and &1708, out after &0700
   }
 }
 

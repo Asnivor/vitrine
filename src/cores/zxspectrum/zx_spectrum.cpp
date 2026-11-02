@@ -58,6 +58,9 @@ bool takes_mgt_interface(MachineType t) {
   return t == MachineType::ZX48 || t == MachineType::ZX128 || t == MachineType::ZX128Plus2;
 }
 
+// The Interface 1 fits the machines with the original expansion port and ROM (not the +2A's and +3's).
+bool takes_interface1(MachineType t) { return t == MachineType::ZX16 || takes_mgt_interface(t); }
+
 const ModelInfo& model_info(const std::string& value) {
   for (const auto& m : kModels) {
     if (value == m.value) {
@@ -127,6 +130,13 @@ const SettingsSchema& sync_schema_instance() {
                 {"Disciple", "MGT DISCiPLE"},
                 {"PlusDUniDos", "MGT +D with UNI-DOS"},
                 {"DiscipleUniDos", "MGT DISCiPLE with UNI-DOS"}});
+    s.add_enum("interface1", "Interface 1",
+               "Sinclair's ZX Interface 1, on the 16K, 48K, 128 and +2: Microdrives (two here, MDR cartridges) and "
+               "its extended BASIC (CAT 1, LOAD *\"m\";1;\"name\", FORMAT...). It needs its ROM (Firmware): the "
+               "second edition (1983, the common one) or the first. Not with a disk interface: both page in at "
+               "the same place. The Printer setting puts a printer on its RS232 port; its network is not connected.",
+               "None",
+               {{"None", "None"}, {"Edition2", "Interface 1 (ROM edition 2)"}, {"Edition1", "Interface 1 (ROM edition 1)"}});
     s.add_enum("sound_chip", "Sound chip",
                "The 128 models', +2's, +3's, Pentagon's and Scorpion's sound chip: General Instrument's AY-3-8912, "
                "or Yamaha's YM2149F, which many Pentagons and clones had and much scene music (Vortex Tracker II, "
@@ -181,7 +191,8 @@ const SettingsSchema& sync_schema_instance() {
                "A printer on the 128's and +2's RS232 port (9600 baud, as the ROM starts), or the +2A's and +3's "
                "Centronics port (and RS232): what LPRINT, LLIST or COPY sends to it is written to a file, as the "
                "bytes sent. A sync setting: the ROM waits on the printer's BUSY or DTR line. The 16K and 48K have "
-               "no such port (the +D's and DISCiPLE's printer ports always print).",
+               "no such port, but with the Interface 1 the printer is on its RS232 port, on every model that takes "
+               "it (the +D's and DISCiPLE's printer ports always print).",
                false);
     return s;
   }();
@@ -335,7 +346,8 @@ public:
     config.ulaplus = sync.get_bool("ulaplus");
     config.printer = sync.get_bool("printer") &&
                      (config.type == MachineType::ZX128 || config.type == MachineType::ZX128Plus2 ||
-                      config.type == MachineType::ZX128Plus2a || config.type == MachineType::ZX128Plus3);
+                      config.type == MachineType::ZX128Plus2a || config.type == MachineType::ZX128Plus3 ||
+                      (sync.get_string("interface1") != "None" && takes_interface1(config.type)));
     config.flash_load = sync.get_bool("flash_load");
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.cmos = sync.get_string("cpu") == "CMOS";
@@ -359,6 +371,13 @@ public:
         config.disk_interface = zx::DiskInterface::Disciple;
         config.disk_interface_rom = need(params, iface == "Disciple" ? "zx.disciple" : "zx.disciple.unidos");
       }
+    }
+    if (const auto& if1 = sync.get_string("interface1"); if1 != "None" && takes_interface1(model.type)) {
+      if (config.disk_interface != zx::DiskInterface::None) {
+        throw std::runtime_error("the Interface 1 and a disk interface can't both be fitted: both page their ROMs in "
+                                 "at RST 8");
+      }
+      config.interface1_rom = need(params, if1 == "Edition1" ? "zx.if1.ed1" : "zx.if1");
     }
     config.message = [this](std::string_view m) {
       if (osd_ != "None" && message_) {
@@ -406,6 +425,14 @@ public:
       // doesn't let it), after the other slots so their numbers stay as they were
       media_slots_.push_back({"cartridge", "Interface 2 cartridge", {"rom", "bin"}});
       cart_slot_ = media_slots_.size() - 1;
+    }
+    if1_ = machine_->interface1();
+    if (if1_ != nullptr) {
+      // the Interface 1's Microdrives 1 and 2 (after the other slots, so their numbers stay as they were)
+      for (std::size_t i = 0; i < mdr_slot_.size(); ++i) {
+        media_slots_.push_back({"mdr" + std::to_string(i + 1), "Microdrive " + std::to_string(i + 1), {"mdr"}});
+        mdr_slot_[i] = media_slots_.size() - 1;
+      }
     }
     clock_ = machine_->ula().clock_speed;
     frame_length_ = machine_->ula().frame_length();
@@ -457,7 +484,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("ZXSpectrum", 2, [&] {
+    ar.section("ZXSpectrum", 3, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
@@ -468,7 +495,7 @@ public:
       }
       // The media are not in the state; which media were queued and which was in is. The drives
       // are loaded with the state's choice before the machine's own state is read over them.
-      ar.section("media", 4, [&] {
+      ar.section("media", 5, [&] {
         ar.section("tapes", 1, [&] { tapes_.sync_state(ar, "zxspectrum/tape"); });
         ar.section("disks", 1, [&] { disks_.sync_state(ar, "zxspectrum/disk"); });
         if (ar.section_version() >= 3) {
@@ -476,6 +503,12 @@ public:
         }
         if (ar.section_version() >= 4) {
           ar.section("carts", 1, [&] { carts_.sync_state(ar, "zxspectrum/cartridge"); });
+        }
+        if (ar.section_version() >= 5) {
+          ar.section("microdrives", 1, [&] {
+            mdrs_[0].sync_state(ar, "zxspectrum/mdr1");
+            mdrs_[1].sync_state(ar, "zxspectrum/mdr2");
+          });
         }
         ar.sync_array("media_buttons", std::span(media_buttons_));
         if (ar.is_reading()) {
@@ -491,6 +524,11 @@ public:
           if (carts_.current() != cart_in_port_) {
             load_cartridge(false);  // (the ROM only: the machine's state follows)
           }
+          for (std::size_t m = 0; m < mdrs_.size(); ++m) {
+            if (mdrs_[m].current() != mdr_in_drive_[m]) {
+              load_microdrive(m);
+            }
+          }
         }
       });
       if (ar.section_version() >= 2) {
@@ -504,6 +542,13 @@ public:
       }
       for (auto& e : disks2_.entries()) {
         e.value->sync_writes(ar);
+      }
+      if (ar.section_version() >= 3) {
+        for (auto& q : mdrs_) {
+          for (auto& e : q.entries()) {
+            e.value->sync_writes(ar);
+          }
+        }
       }
     });
   }
@@ -770,6 +815,16 @@ private:
       load_rzx(image, std::move(name), hash);
       return 0;
     }
+    if (const auto m = mdr_index(slot)) {
+      std::shared_ptr<zx::MicrodriveCartridge> cartridge;
+      cartridge = std::make_shared<zx::MicrodriveCartridge>(zx::MicrodriveCartridge::from_mdr(image));
+      auto& queue = mdrs_[*m];
+      const auto index = queue.add(std::move(name), hash, std::move(cartridge));
+      if (!queue.current()) {
+        select(slot, index);
+      }
+      return index;
+    }
     if (slot == cart_slot_) {
       if (image.size() != 0x4000 && image.size() != 0x2000) {
         throw std::runtime_error("An Interface 2 cartridge is an 8K or 16K ROM image");
@@ -877,6 +932,12 @@ private:
       if (const auto* e = disks2_.current_entry()) {
         machine_->message("Disk inserted in drive 2: " + e->name);
       }
+    } else if (const auto m = mdr_index(slot)) {
+      mdrs_[*m].set_current(index);
+      load_microdrive(*m);
+      if (const auto* e = mdrs_[*m].current_entry()) {
+        machine_->message("Cartridge in Microdrive " + std::to_string(*m + 1) + ": " + e->name);
+      }
     } else if (slot == cart_slot_) {
       carts_.set_current(index);
       load_cartridge(true);
@@ -902,6 +963,14 @@ private:
   // A disk the machine wrote to, back as a file (decision 20): its own format, or the drive's (+3 DSK, TR-DOS TRD,
   // the +D's MGT).
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (const auto m = mdr_index(slot)) {
+      // a Microdrive cartridge written to: an MDR again
+      const auto& entries = mdrs_[*m].entries();
+      if (index >= entries.size() || !entries[index].value->dirty()) {
+        return std::nullopt;
+      }
+      return Written{entries[index].value->to_mdr(), "mdr"};
+    }
     if (slot == 0) {
       // the tape in the deck, recorded on: its whole signal as a CSW
       const auto& deck = machine_->tape().deck();
@@ -971,6 +1040,12 @@ private:
       }
       disks2_.remove(index);
       disk2_in_drive_ = disks2_.current();
+    } else if (const auto m = mdr_index(slot)) {
+      if (mdrs_[*m].current() == index) {
+        select(slot, std::nullopt);
+      }
+      mdrs_[*m].remove(index);
+      mdr_in_drive_[*m] = mdrs_[*m].current();
     } else if (slot == cart_slot_) {
       if (carts_.current() == index) {
         select(slot, std::nullopt);
@@ -985,6 +1060,9 @@ private:
   }
 
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    if (const auto m = mdr_index(slot)) {
+      return mdrs_[*m].names();
+    }
     if (slot == cart_slot_) {
       return carts_.names();
     }
@@ -1001,6 +1079,9 @@ private:
   }
 
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    if (const auto m = mdr_index(slot)) {
+      return mdrs_[*m].current();
+    }
     if (slot == cart_slot_) {
       return carts_.current();
     }
@@ -1049,6 +1130,24 @@ private:
   // +3's drive A becomes a 3.5" drive while it is in, and the setting's drive comes back with the next
   // disk. Told from the image, so a movie replays it the same way.
   static bool needs_three_and_a_half(const devices::FluxDisk& disk) { return disk.cylinders() > 50; }
+
+  // The Microdrive slot's drive (0 or 1), if `slot` is one.
+  [[nodiscard]] std::optional<std::size_t> mdr_index(std::size_t slot) const {
+    for (std::size_t i = 0; i < mdr_slot_.size(); ++i) {
+      if (slot == mdr_slot_[i]) {
+        return i;
+      }
+    }
+    return std::nullopt;
+  }
+  void load_microdrive(std::size_t m) {
+    mdr_in_drive_[m] = mdrs_[m].current();
+    if (if1_ == nullptr) {
+      return;
+    }
+    const auto* e = mdrs_[m].current_entry();
+    if1_->insert(static_cast<int>(m), e != nullptr ? e->value : nullptr);
+  }
 
   // The +D's and DISCiPLE's second drive.
   void load_disk2_drive() {
@@ -1756,6 +1855,11 @@ private:
   std::size_t cart_slot_ = static_cast<std::size_t>(-1);
   std::vector<std::uint8_t> rom_;  // the machine's own ROM (its firmware), for when the cartridge comes out
   std::size_t d2_slot_ = static_cast<std::size_t>(-1);
+  // the Interface 1's Microdrives 1 and 2: their queues, slots, and which entries the drives hold
+  zx::Interface1* if1_ = nullptr;
+  std::array<emu::MediaQueue<std::shared_ptr<zx::MicrodriveCartridge>>, 2> mdrs_;
+  std::array<std::size_t, 2> mdr_slot_{static_cast<std::size_t>(-1), static_cast<std::size_t>(-1)};
+  std::array<std::optional<std::size_t>, 2> mdr_in_drive_;
   // Insert Next Tape, Insert Previous Tape, Insert Next Disk, Insert Previous Disk: control index,
   // and whether each was down last frame (in the state, so a held button acts once)
   std::array<int, 4> media_controls_{-1, -1, -1, -1};
@@ -2042,6 +2146,11 @@ public:
          {{"399c8c7c8335bc59849a2182c32347603fd0288a", 8192, "+D UNI-DOS ROM", KnownDump::Status::Ideal}}},
         {"zx.disciple.unidos", "UNI-DOS ROM for the DISCiPLE (for the DISCiPLE with UNI-DOS)", false,
          {{"6277abe6358c99ab894795536a1eb9393f25b9b1", 8192, "DISCiPLE UNI-DOS ROM", KnownDump::Status::Ideal}}},
+        // Sinclair's Interface 1 ROMs, as TOSEC has them
+        {"zx.if1", "ZX Interface 1 ROM, edition 2 (for the Interface 1)", false,
+         {{"5cfb6bca4177c45fefd571734576b55e3a127c08", 8192, "Interface 1 ROM edition 2", KnownDump::Status::Ideal}}},
+        {"zx.if1.ed1", "ZX Interface 1 ROM, edition 1 (for the Interface 1 with its first ROM)", false,
+         {{"4ffd9ed9c00cdc6f92ce69fdd8b618ef1203f48e", 8192, "Interface 1 ROM edition 1", KnownDump::Status::Ideal}}},
     };
     return kFirmware;
   }

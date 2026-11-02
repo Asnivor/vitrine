@@ -31,7 +31,7 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     }
     ay_clock_hz_ = !own_ay && config.ay_interface == AyInterface::Fuller ? 1'637'500 : ula_->clock_speed / 2;
     ay_->init(ay_clock_hz_, ula_->clock_speed, ula_->frame_length());
-    if (config.printer && own_ay) {
+    if (config.printer && own_ay && config.interface1_rom.empty()) {
       // a serial printer on the RS232 port at the ROM's default rate: its DTR (port A bit 6, in) low, ready
       serial_printer_ = std::make_unique<devices::SerialPrinter>(ula_->clock_speed, 9600);
       ay_->port_a_input = [] { return std::uint8_t{0xBF}; };
@@ -57,12 +57,19 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
         config.disk_interface == DiskInterface::PlusD ? MgtInterface::Kind::PlusD : MgtInterface::Kind::Disciple, cycles,
         ula_->clock_speed, config.disk_interface_rom);
   }
+  if (!config.interface1_rom.empty()) {
+    // (with the Interface 1 the printer hangs off its RS232 port)
+    if1_ = std::make_unique<Interface1>(config.interface1_rom, config.printer);
+  }
 }
 
 std::uint8_t SpectrumBase::read_with_interface(std::uint16_t addr) {
   // (the interfaces page in on opcode fetches: OnExecFetch, before the fetch's read)
-  if (addr < 0x4000 && mgt_->paged()) {
+  if (addr < 0x4000 && mgt_ != nullptr && mgt_->paged()) {
     return mgt_->read(addr);
+  }
+  if (addr < 0x4000 && if1_ != nullptr && if1_->paged()) {
+    return if1_->read(addr);
   }
   return read_map_[0] == nullptr ? read_memory(addr) : read_map_[addr >> 14][addr & 0x3FFF];
 }
@@ -92,6 +99,9 @@ void SpectrumBase::set_ay_pan(devices::Ay3891x::Pan pan) {
 void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& controls) {
   chip_log.clear();
   printed_.clear();
+  if (if1_ != nullptr) {
+    if1_->clear_printed();
+  }
   if (serial_printer_) {
     serial_printer_->clear_printed();
   }
@@ -144,6 +154,11 @@ void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& c
   }
   if (mgt_ != nullptr) {
     const auto p = mgt_->printed();
+    const auto n = std::min(p.size(), kPrintedRoom - printed_.size());
+    printed_.insert(printed_.end(), p.begin(), p.begin() + static_cast<std::ptrdiff_t>(n));
+  }
+  if (if1_ != nullptr) {
+    const auto p = if1_->printed();
     const auto n = std::min(p.size(), kPrintedRoom - printed_.size());
     printed_.insert(printed_.end(), p.begin(), p.begin() + static_cast<std::ptrdiff_t>(n));
   }
@@ -417,6 +432,9 @@ void SpectrumBase::reset_line() {
   }
   if (mgt_ != nullptr) {
     mgt_->reset();
+  }
+  if (if1_ != nullptr) {
+    if1_->reset();
   }
 }
 
@@ -1035,6 +1053,9 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
     }
     if (mgt_) {
       mgt_->sync_state(ar);
+    }
+    if (if1_) {
+      if1_->sync_state(ar);
     }
     if (serial_printer_) {
       serial_printer_->sync_state(ar);
