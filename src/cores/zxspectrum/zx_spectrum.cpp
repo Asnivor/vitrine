@@ -175,6 +175,13 @@ const SettingsSchema& sync_schema_instance() {
                "(and programs that drive it themselves). What it prints is kept as a picture. Fits the 16K, 48K, "
                "128 and +2, but not with the +D, DISCiPLE or Didaktik 80, whose ports it would answer too.",
                false);
+    s.add_enum("if2_cartridge", "Interface 2 cartridge board",
+               "What an Interface 2 cartridge is built on: Sinclair's own (an 8K or 16K ROM), or one of Paul Farrow's "
+               "banked boards, which page 16K banks of a larger ROM in and out through their control area: the ZXC2 "
+               "(an EPROM of up to 256K), the ZXC3 (128K of flash, which a program on it can rewrite) or the ZXC4 "
+               "(4M of flash, with Interface 1 and cassette traps for shadow ROMs). Fits the 16K, 48K, 128 and +2.",
+               "Sinclair",
+               {{"Sinclair", "Sinclair (8K or 16K ROM)"}, {"ZXC2", "ZXC2"}, {"ZXC3", "ZXC3"}, {"ZXC4", "ZXC4"}});
     s.add_int("microdrives", "Microdrives",
               "How many Microdrives are chained to the Interface 1: up to eight, each with its own cartridge slot.",
               2, 1, 8);
@@ -471,6 +478,7 @@ public:
     machine_->kempston_mouse = sync.get_bool("kempston_mouse");
     machine_->init_rom(rom);
     rom_ = rom;  // (kept for when an Interface 2 cartridge comes out)
+    if2_board_ = sync.get_string("if2_cartridge");
     resolve_controls();
     put_settings(params.settings);
     machine_->hard_reset();
@@ -918,8 +926,14 @@ private:
       return index;
     }
     if (slot == cart_slot_) {
-      if (image.size() != 0x4000 && image.size() != 0x2000) {
-        throw std::runtime_error("An Interface 2 cartridge is an 8K or 16K ROM image");
+      if (const auto board = zxc_board()) {
+        if (image.empty() || image.size() > zx::ZxcCartridge::capacity(*board)) {
+          throw std::runtime_error("A " + if2_board_ + " cartridge's image is at most " +
+                                   std::to_string(zx::ZxcCartridge::capacity(*board) / 1024) + "K");
+        }
+      } else if (image.size() != 0x4000 && image.size() != 0x2000) {
+        throw std::runtime_error("An Interface 2 cartridge is an 8K or 16K ROM image (a larger one may be for one of "
+                                 "Paul Farrow's ZXC boards: the \"Interface 2 cartridge board\" setting)");
       }
       const auto index = carts_.add(std::move(name), hash, std::move(image));
       select(slot, index);  // (in at once, with the power off and on)
@@ -1278,21 +1292,29 @@ private:
   }
 
   // The Interface 2 cartridge in the port, or none: its ROM in place of the machine's (in each ROM bank: its ROMCS
-  // holds them all off; an 8K one shows twice), and with `power` the machine switched off and on.
+  // holds them all off; an 8K one shows twice), and with `power` the machine switched off and on. On a ZXC board the
+  // machine keeps its ROM, and the cartridge pages its banks over it.
   void load_cartridge(bool power) {
     cart_in_port_ = carts_.current();
     std::vector<std::uint8_t> image = rom_;
+    std::unique_ptr<zx::ZxcCartridge> zxc;
     if (const auto* e = carts_.current_entry()) {
-      std::vector<std::uint8_t> bank(0x4000);
-      for (std::size_t i = 0; i < bank.size(); ++i) {
-        bank[i] = e->value[i % e->value.size()];
-      }
-      image.clear();
-      for (std::size_t b = 0; b < std::max<std::size_t>(1, rom_.size() / 0x4000); ++b) {
-        image.insert(image.end(), bank.begin(), bank.end());
+      if (const auto board = zxc_board()) {
+        zxc = std::make_unique<zx::ZxcCartridge>(*board, e->value,
+                                                 static_cast<std::uint32_t>(machine_->ula().clock_speed));
+      } else {
+        std::vector<std::uint8_t> bank(0x4000);
+        for (std::size_t i = 0; i < bank.size(); ++i) {
+          bank[i] = e->value[i % e->value.size()];
+        }
+        image.clear();
+        for (std::size_t b = 0; b < std::max<std::size_t>(1, rom_.size() / 0x4000); ++b) {
+          image.insert(image.end(), bank.begin(), bank.end());
+        }
       }
     }
     machine_->init_rom(image);
+    machine_->set_zxc(std::move(zxc));
     if (power) {
       machine_->reset_line();  // (as the Power button: the Z80 itself, then the machine)
       machine_->hard_reset();
@@ -2000,6 +2022,19 @@ private:
   emu::MediaQueue<std::shared_ptr<devices::FluxDisk>> disks2_;  // the +D's and DISCiPLE's second drive
   std::optional<std::size_t> disk2_in_drive_;
   emu::MediaQueue<std::vector<std::uint8_t>> carts_;  // Interface 2 cartridges
+  std::string if2_board_ = "Sinclair";              // what they're built on (the sync setting)
+  [[nodiscard]] std::optional<zx::ZxcCartridge::Board> zxc_board() const {
+    if (if2_board_ == "ZXC2") {
+      return zx::ZxcCartridge::Board::Zxc2;
+    }
+    if (if2_board_ == "ZXC3") {
+      return zx::ZxcCartridge::Board::Zxc3;
+    }
+    if (if2_board_ == "ZXC4") {
+      return zx::ZxcCartridge::Board::Zxc4;
+    }
+    return std::nullopt;
+  }
   std::optional<std::size_t> cart_in_port_;
   std::size_t cart_slot_ = static_cast<std::size_t>(-1);
   std::vector<std::uint8_t> rom_;  // the machine's own ROM (its firmware), for when the cartridge comes out

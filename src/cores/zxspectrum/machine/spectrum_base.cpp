@@ -84,6 +84,7 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     zxp_ = std::make_unique<ZxPrinter>(ula_->frame_length());
   }
   interfaces_ = mgt_ != nullptr || if1_ != nullptr || beta128_ || mf_ != nullptr || speech_ != nullptr;
+  fitted_interfaces_ = interfaces_;
 }
 
 // The Beta 128's paging (as the Pentagon's): an opcode fetch from &3D00-&3DFF pages TR-DOS in, on a 128 or +2 only
@@ -100,6 +101,16 @@ void SpectrumBase::beta128_fetch(std::uint16_t addr) {
 }
 
 std::uint8_t SpectrumBase::read_with_interface(std::uint16_t addr) {
+  if (zxc_ != nullptr && addr < 0x4000) [[unlikely]] {
+    // a ZXC cartridge decodes every access to the ROM area, whoever answers it (its latch changes after the access)
+    const auto v = read_interfaces(addr);
+    zxc_->access(addr, cpu_.TotalExecutedCycles);
+    return v;
+  }
+  return read_interfaces(addr);
+}
+
+std::uint8_t SpectrumBase::read_interfaces(std::uint16_t addr) {
   // (the interfaces page in on opcode fetches: OnExecFetch, before the fetch's read; the Opus after it)
   if (opus_ && mgt_->fetch_pending()) [[unlikely]] {
     const auto v = addr < 0x4000 && mgt_->paged() ? mgt_->read(addr)
@@ -125,6 +136,9 @@ std::uint8_t SpectrumBase::read_with_interface(std::uint16_t addr) {
   }
   if (addr < 0x4000 && beta128_ && trdos_paged) {
     return beta128_rom_[addr];
+  }
+  if (addr < 0x4000 && zxc_ != nullptr && zxc_->paged()) {
+    return zxc_->read(addr, cpu_.TotalExecutedCycles);  // (in the machine's ROM's place)
   }
   return read_map_[0] == nullptr ? read_memory(addr) : read_map_[addr >> 14][addr & 0x3FFF];
 }
@@ -505,6 +519,9 @@ void SpectrumBase::reset_line() {
   }
   if (zxp_ != nullptr) {
     zxp_->reset(cpu_.TotalExecutedCycles);
+  }
+  if (zxc_ != nullptr) {
+    zxc_->reset();
   }
 }
 
@@ -1163,6 +1180,9 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
     }
     if (zxp_) {
       zxp_->sync_state(ar);
+    }
+    if (zxc_) {
+      zxc_->sync_state(ar);  // (the cartridge in the port is the media's, loaded before this)
     }
     if (serial_printer_) {
       serial_printer_->sync_state(ar);

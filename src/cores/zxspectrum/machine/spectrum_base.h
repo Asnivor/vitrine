@@ -13,6 +13,7 @@
 #include "cores/zxspectrum/hardware/interface1.h"
 #include "cores/zxspectrum/hardware/currah.h"
 #include "cores/zxspectrum/hardware/zx_printer.h"
+#include "cores/zxspectrum/hardware/zxc_cartridge.h"
 #include "cores/zxspectrum/hardware/multiface.h"
 #include "cores/zxspectrum/hardware/mgt_interfaces.h"
 #include "cores/zxspectrum/machine/ula.h"
@@ -120,6 +121,13 @@ public:
   static constexpr std::size_t kPrintedRoom = 32768;
   // the ZX Printer, when fitted: the rows of dots it finished this frame (ZxPrinter::kRowBytes each)
   [[nodiscard]] const ZxPrinter* zx_printer() const { return zxp_.get(); }
+  // Paul Farrow's banked Interface 2 cartridge in the port (or none): over the machine's ROM while paged in (the
+  // machine's ROM stays the machine's own; the interfaces that page over a ROM page over it too)
+  void set_zxc(std::unique_ptr<ZxcCartridge> cartridge) {
+    zxc_ = std::move(cartridge);
+    interfaces_ = fitted_interfaces_ || zxc_ != nullptr;
+  }
+  [[nodiscard]] const ZxcCartridge* zxc() const { return zxc_.get(); }
   [[nodiscard]] Cpu& cpu() { return cpu_; }
   [[nodiscard]] const Cpu& cpu() const { return cpu_; }
   [[nodiscard]] Ula& ula() { return *ula_; }
@@ -237,9 +245,15 @@ public:
     if (beta128_ && addr < 0x4000 && trdos_paged) [[unlikely]] {
       return beta128_rom_[addr];
     }
+    if (zxc_ != nullptr && addr < 0x4000 && zxc_->paged()) [[unlikely]] {
+      return zxc_->peek(addr);
+    }
     return read_map_[0] == nullptr ? read_memory(addr) : read_map_[addr >> 14][addr & 0x3FFF];
   }
   void write_memory_mapped(std::uint16_t addr, std::uint8_t value) {  // WriteMemoryMapped
+    if (zxc_ != nullptr && addr < 0x4000) [[unlikely]] {
+      zxc_->write(addr, value, cpu_.TotalExecutedCycles);  // (its flash, and its latch: it sees every access)
+    }
     if (mf_ != nullptr && addr < 0x4000 && mf_->paged()) [[unlikely]] {
       mf_->write(addr, value);  // (its RAM; its ROM ignores it)
       return;
@@ -492,6 +506,7 @@ protected:
   std::unique_ptr<Multiface> mf_;  // over every other interface while paged
   std::unique_ptr<CurrahSpeech> speech_;  // Currah's MicroSpeech
   std::unique_ptr<ZxPrinter> zxp_;        // the ZX Printer
+  std::unique_ptr<ZxcCartridge> zxc_;     // a ZXC2/3/4 Interface 2 cartridge
   // the cycle into the frame for the speech chip (whose output is timed in the frame, as the DACs' are)
   [[nodiscard]] int speech_cycle() const {
     return static_cast<int>(std::clamp<std::int64_t>(current_frame_cycle(), 0, ula_->frame_length()));
@@ -506,6 +521,7 @@ protected:
   void beta128_fetch(std::uint16_t addr);
   // any interface that pages its ROM over the Spectrum's (the slow path for reads)
   bool interfaces_ = false;
+  bool fitted_interfaces_ = false;  // (interfaces_ but for a ZXC cartridge, which comes and goes)
   std::unique_ptr<devices::SerialPrinter> serial_printer_;  // the printer on the RS232 port
 
   // ULA snow (Ula::refresh_cycle): the Z80 calls FetchMemory at T3 of every M1, first ones after
@@ -521,6 +537,7 @@ private:
   friend struct CpuLink;
   // A read with a disk interface fitted: the +D's paging reads, then its memory over the ROM.
   std::uint8_t read_with_interface(std::uint16_t addr);
+  std::uint8_t read_interfaces(std::uint16_t addr);
   std::uint8_t read_hardware(std::uint16_t a);  // IN, after the Multiface
   std::optional<Snapshot> capture_;
   bool capture_ready_ = false;

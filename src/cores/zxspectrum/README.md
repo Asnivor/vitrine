@@ -14,6 +14,7 @@ changes.
 | `hardware/input.h` | keyboard matrix, Kempston, Sinclair and Cursor joysticks; the Fuller Box's joystick (port &7F, active low, bits as Fuse's `joystick.c`) | `Hardware/Input/` (Fuller: new) |
 | `hardware/datacorder.*` | the tape connection: EAR/MIC, tape noise, auto play/stop | `Hardware/Datacorder/DatacorderDevice.cs` |
 | `hardware/disk_controllers.*` | the +3's uPD765 and the Pentagon's Beta 128 | `Hardware/Disk/` |
+| `hardware/zxc_cartridge.*` | Paul Farrow's ZXC2, ZXC3 and ZXC4 banked Interface 2 cartridges (docs/zxc-cartridges.md) | new |
 | `hardware/mgt_interfaces.*` | MGT's +D and DISCiPLE, the Opus Discovery, and the Didaktik 80 (MDOS, and MDOS 2's board with its WD37C65B) | new |
 | `hardware/interface1.*` | Sinclair's Interface 1 and its Microdrives (MDR cartridges) | new; ported from Fuse's `peripherals/if1.c` (GPL-2.0-or-later) |
 | `hardware/multiface.*` | Romantic Robot's Multiface One, 128 and 3 (docs/multiface.md) | new; ported from Fuse's `peripherals/multiface.c` (GPL-2.0-or-later) |
@@ -54,8 +55,8 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   ROMs (Clock, Death Star, Globe, Microman, Snakes, Wall) and 81 game conversions; every one starts and draws its own
   screen (`[zx][local]`). As on the real thing, the ROM Tester can only read the cartridge itself (a plain Interface 2
   hides both ROMs; it needs Paul Farrow's ZXC boards, which page the cartridge out, not emulated), and the RAM Tester
-  pages the 128's banks only on a 128 or +2. The ZXC1-4 banked cartridges are not emulated (their paging is
-  documented on fruitcake.plus.com: the top 64 bytes of the ROM area, refresh cycles included). His ZX80, ZX81 and
+  pages the 128's banks only on a 128 or +2. Paul Farrow's ZXC2, ZXC3 and ZXC4 banked cartridges are emulated
+  (2026-11-03): the sync setting "Interface 2 cartridge board" chooses the board (docs/zxc-cartridges.md). His ZX80, ZX81 and
   TS1500 emulators for the Spectrum 128 (plain 16K ROMs, `zxc/S128_*`) reach their menus and run the machine (the
   ZX81's K cursor checked by hand), tested on a 128 (`[zx][local]`).
 - **Locking 7FFD keeps the shadow screen** (2026-10-31): bit 5 only locks the latch, so a write selecting the shadow

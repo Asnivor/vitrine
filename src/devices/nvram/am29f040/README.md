@@ -5,6 +5,13 @@
 AMD's Am29F040B: 512K of flash memory in eight 64K sectors. The EasyFlash cartridge carries two, one at ROML and
 one at ROMH, and its games save to them (high scores, progress) through EasyAPI.
 
+The family's other sizes (`Am29f040::Chip`, 2026-11-03) share the commands and the model:
+- the **Am29F010B**, 128K in eight 16K sectors, device ID 20: Paul Farrow's ZXC3 Interface 2 cartridge;
+- the **Am29F032B**, 4M in sixty-four 64K sectors, device ID 41: his ZXC4.
+
+A whole-chip erase takes a second a sector (8 s on the 040 and the 010, 64 s on the 032). `advance()` runs the chip
+on by many cycles at once, for a host that catches it up when it's accessed rather than ticking it.
+
 **Written from:** AMD's Am29F040B datasheet (publication 21445). Vitrine's own code; nothing ported.
 
 ## The model

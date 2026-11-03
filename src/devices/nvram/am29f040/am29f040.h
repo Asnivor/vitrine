@@ -5,8 +5,8 @@
 
 #include "emu/state_archive.h"
 
-#include <array>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <string>
 #include <vector>
@@ -19,13 +19,19 @@ namespace vitrine::devices {
 // whole chip (80, then AA 55 and 30 at each sector or 10 at 555), back to reading (F0). Programming only clears bits.
 // A sector erase can be suspended (B0) to read or program the other sectors, and resumed (30).
 // Busy times are the datasheet's typical ones, in the host's cycles; nothing is instant, as software polls for the end.
+//
+// The same family's other sizes share the command set (Chip): the Am29F010B, 128K in eight 16K sectors (the ZXC3
+// Interface 2 cartridge's), and the Am29F032B, 4M in sixty-four 64K sectors (the ZXC4's). A whole-chip erase takes a
+// second a sector, as the 040's eight.
 class Am29f040 {
 public:
-  static constexpr std::uint32_t kSize = 512 * 1024;
+  enum class Chip : std::uint8_t { Am29F040B, Am29F010B, Am29F032B };
+
+  static constexpr std::uint32_t kSize = 512 * 1024;  // (the Am29F040B's)
   static constexpr std::uint32_t kSectorSize = 64 * 1024;
 
   // `cycles_per_second`: the clock tick() is called at (busy times are counted in it).
-  explicit Am29f040(std::uint32_t cycles_per_second);
+  explicit Am29f040(std::uint32_t cycles_per_second, Chip chip = Chip::Am29F040B);
 
   // The array, erased ($FF). load() fills it from an image (shorter: the rest stays erased) and makes that the
   // content a state is measured against.
@@ -46,13 +52,17 @@ public:
       finish();
     }
   }
+  // `cycles` at once (as many ticks)
+  void advance(std::uint64_t cycles);
+  [[nodiscard]] std::uint32_t size() const { return size_; }
+  [[nodiscard]] Chip chip() const { return chip_; }
   [[nodiscard]] bool busy() const { return countdown_ > 0; }
   // A sector erase suspended (B0): the other sectors read and program; 30 resumes it.
   [[nodiscard]] bool erase_suspended() const { return suspended_; }
   // Back to reading the array, as at power on (the contents stay).
   void power_on();
 
-  // Written since load(): the 8K pages changed (64 of them).
+  // Written since load(): the 8K pages changed.
   [[nodiscard]] bool written() const;
   [[nodiscard]] bool page_written(int page) const { return written_[static_cast<std::size_t>(page)]; }
 
@@ -61,6 +71,8 @@ public:
 
   static constexpr std::uint8_t kManufacturer = 0x01;  // AMD
   static constexpr std::uint8_t kDevice = 0xA4;        // Am29F040B
+  static constexpr std::uint8_t kDevice010 = 0x20;     // Am29F010B
+  static constexpr std::uint8_t kDevice032 = 0x41;     // Am29F032B
 
 private:
   enum class Mode : std::uint8_t {
@@ -77,8 +89,18 @@ private:
     Failed,        // a program that tried to set a bit: DQ5 until reset (F0)
   };
   void finish();
-  void set_page_written(std::uint32_t address) { written_[(address & (kSize - 1)) >> 13] = true; }
+  void set_page_written(std::uint32_t address) { written_[(address & (size_ - 1)) >> 13] = true; }
+  [[nodiscard]] std::uint64_t sector_bit(std::uint32_t address) const {
+    return std::uint64_t{1} << ((address & (size_ - 1)) / sector_size_);
+  }
+  [[nodiscard]] std::uint64_t all_sectors() const {
+    return sector_count_ >= 64 ? ~std::uint64_t{0} : (std::uint64_t{1} << sector_count_) - 1;
+  }
+  [[nodiscard]] int sectors_marked() const;
 
+  Chip chip_;
+  std::uint32_t size_, sector_size_, sector_count_;
+  std::uint8_t device_;
   std::vector<std::uint8_t> array_, loaded_;
   std::uint32_t hz_;
   Mode mode_ = Mode::Read;
@@ -88,13 +110,14 @@ private:
   std::uint8_t program_value_ = 0;  // DQ7 while programming is its complement
   std::uint32_t program_address_ = 0;
   bool failed_ = false;  // the program asked for a 1 where a 0 was
-  std::uint8_t sectors_ = 0;  // the sectors an erase takes, a bit each
+  std::uint64_t sectors_ = 0;  // the sectors an erase takes, a bit each
   bool toggle_ = false;       // DQ6 (and DQ2 in an erasing sector)
   bool suspending_ = false;   // B0 written during a sector erase: the erase stops when countdown_ runs out
   bool suspended_ = false;    // the erase of sectors_ is suspended, erase_left_ cycles of it to go
   std::uint32_t erase_left_ = 0;
   bool dq2_ = false;          // DQ2, toggling on reads of a suspended sector (DQ6 holds still)
-  std::array<bool, 64> written_{};
+  std::size_t pages_;
+  std::unique_ptr<bool[]> written_;  // per 8K page
 };
 
 } // namespace vitrine::devices

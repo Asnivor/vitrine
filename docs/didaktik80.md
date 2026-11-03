@@ -78,6 +78,8 @@ code is Vitrine's own.
     MDOS is working.
 - **Not modelled:** the 8255 (its joystick and printer ports). Reads there float to &FF, as in
   Fuse.
+  - Its joystick port is port A at &1F, laid out as the Kempston's, so a game reads it the same
+    way. For a joystick, use the core's Kempston setting.
 
 ## MDOS 2's board
 

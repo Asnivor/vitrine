@@ -23,12 +23,42 @@ constexpr std::uint8_t kDq7 = 0x80, kDq6 = 0x40, kDq5 = 0x20, kDq3 = 0x08, kDq2 
 
 } // namespace
 
-Am29f040::Am29f040(std::uint32_t cycles_per_second) : array_(kSize, 0xFF), loaded_(kSize, 0xFF), hz_(cycles_per_second) {}
+Am29f040::Am29f040(std::uint32_t cycles_per_second, Chip chip)
+    : chip_(chip),
+      size_(chip == Chip::Am29F010B ? 128 * 1024 : chip == Chip::Am29F032B ? 4096 * 1024 : kSize),
+      sector_size_(chip == Chip::Am29F010B ? 16 * 1024 : 64 * 1024),
+      sector_count_(size_ / sector_size_),
+      device_(chip == Chip::Am29F010B ? kDevice010 : chip == Chip::Am29F032B ? kDevice032 : kDevice),
+      array_(size_, 0xFF),
+      loaded_(size_, 0xFF),
+      hz_(cycles_per_second),
+      pages_(size_ / 0x2000),
+      written_(std::make_unique<bool[]>(size_ / 0x2000)) {}
 
 void Am29f040::load(std::span<const std::uint8_t> image, std::uint32_t at) {
-  for (std::size_t i = 0; i < image.size() && at + i < kSize; ++i) {
+  for (std::size_t i = 0; i < image.size() && at + i < size_; ++i) {
     array_[at + i] = loaded_[at + i] = image[i];
   }
+}
+
+void Am29f040::advance(std::uint64_t cycles) {
+  while (cycles > 0 && countdown_ > 0) {
+    if (cycles < countdown_) {
+      countdown_ -= static_cast<std::uint32_t>(cycles);
+      return;
+    }
+    cycles -= countdown_;
+    countdown_ = 0;
+    finish();  // (which may start another wait: an erase after its window)
+  }
+}
+
+int Am29f040::sectors_marked() const {
+  int n = 0;
+  for (std::uint32_t s = 0; s < sector_count_; ++s) {
+    n += static_cast<int>((sectors_ >> s) & 1);
+  }
+  return n;
 }
 
 void Am29f040::power_on() {
@@ -42,16 +72,16 @@ void Am29f040::power_on() {
 }
 
 bool Am29f040::written() const {
-  return std::any_of(written_.begin(), written_.end(), [](bool w) { return w; });
+  return std::any_of(written_.get(), written_.get() + pages_, [](bool w) { return w; });
 }
 
 std::uint8_t Am29f040::peek(std::uint32_t address) const {
-  address &= kSize - 1;
+  address &= size_ - 1;
   switch (mode_) {
     case Mode::Autoselect:
       switch (address & 3) {
         case 0: return kManufacturer;
-        case 1: return kDevice;
+        case 1: return device_;
         default: return 0x00;  // (2: the sector isn't protected)
       }
     case Mode::SectorWindow:
@@ -59,14 +89,14 @@ std::uint8_t Am29f040::peek(std::uint32_t address) const {
       return static_cast<std::uint8_t>(toggle_ ? kDq6 : 0);
     case Mode::Busy:
       if (erasing_) {
-        const bool here = ((sectors_ >> (address / kSectorSize)) & 1) != 0;
+        const bool here = (sectors_ & sector_bit(address)) != 0;
         return static_cast<std::uint8_t>(kDq3 | (toggle_ ? kDq6 : 0) | (toggle_ && here ? kDq2 : 0));
       }
       return static_cast<std::uint8_t>((~program_value_ & kDq7) | (toggle_ ? kDq6 : 0));
     case Mode::Failed:
       return static_cast<std::uint8_t>((~program_value_ & kDq7) | (toggle_ ? kDq6 : 0) | kDq5);
     default:
-      if (suspended_ && ((sectors_ >> (address / kSectorSize)) & 1) != 0) {
+      if (suspended_ && (sectors_ & sector_bit(address)) != 0) {
         // a sector whose erase is suspended: DQ7 1, DQ6 still, DQ2 toggling
         return static_cast<std::uint8_t>(kDq7 | (toggle_ ? kDq6 : 0) | (dq2_ ? kDq2 : 0));
       }
@@ -79,18 +109,18 @@ std::uint8_t Am29f040::read(std::uint32_t address) {
   if (mode_ == Mode::Busy || mode_ == Mode::SectorWindow || mode_ == Mode::Failed) {
     toggle_ = !toggle_;  // DQ6 toggles on each status read
   } else if (suspended_ && (mode_ == Mode::Read || mode_ == Mode::Unlock1 || mode_ == Mode::Unlock2) &&
-             ((sectors_ >> ((address & (kSize - 1)) / kSectorSize)) & 1) != 0) {
+             (sectors_ & sector_bit(address)) != 0) {
     dq2_ = !dq2_;
   }
   return v;
 }
 
 void Am29f040::write(std::uint32_t address, std::uint8_t value) {
-  address &= kSize - 1;
+  address &= size_ - 1;
   const std::uint32_t command = address & 0x7FF;  // (A0-A10 decoded in the unlock cycles)
   if (mode_ == Mode::Busy) {
     // erase suspend (any address): a sector erase only, not the whole chip's, and not a program
-    if (value == 0xB0 && erasing_ && sectors_ != 0xFF && !suspending_) {
+    if (value == 0xB0 && erasing_ && sectors_ != all_sectors() && !suspending_) {
       suspending_ = true;
       erase_left_ = countdown_ > micro(hz_, 20) ? countdown_ - micro(hz_, 20) : 1;
       countdown_ = std::min(countdown_, micro(hz_, 20));
@@ -137,7 +167,7 @@ void Am29f040::write(std::uint32_t address, std::uint8_t value) {
       }
       break;
     case Mode::Program: {
-      if (suspended_ && ((sectors_ >> (address / kSectorSize)) & 1) != 0) {
+      if (suspended_ && (sectors_ & sector_bit(address)) != 0) {
         mode_ = Mode::Read;  // (a suspended sector can't be programmed)
         break;
       }
@@ -160,12 +190,12 @@ void Am29f040::write(std::uint32_t address, std::uint8_t value) {
     case Mode::EraseUnlock1: mode_ = command == 0x2AA && value == 0x55 ? Mode::EraseUnlock2 : Mode::Read; break;
     case Mode::EraseUnlock2:
       if (value == 0x10 && command == 0x555) {
-        sectors_ = 0xFF;
+        sectors_ = all_sectors();
         erasing_ = true;
         mode_ = Mode::Busy;
-        countdown_ = 8 * hz_;
+        countdown_ = sector_count_ * hz_;
       } else if (value == 0x30) {
-        sectors_ = static_cast<std::uint8_t>(1 << (address / kSectorSize));
+        sectors_ = sector_bit(address);
         mode_ = Mode::SectorWindow;
         countdown_ = micro(hz_, 50);
       } else {
@@ -174,15 +204,11 @@ void Am29f040::write(std::uint32_t address, std::uint8_t value) {
       break;
     case Mode::SectorWindow:
       if (value == 0x30) {
-        sectors_ |= static_cast<std::uint8_t>(1 << (address / kSectorSize));
+        sectors_ |= sector_bit(address);
         countdown_ = micro(hz_, 50);  // (the window starts again)
       } else if (value == 0xB0) {
         // suspended at once: the window ends and the erase waits, all of it still to do
-        int n = 0;
-        for (int s = 0; s < 8; ++s) {
-          n += (sectors_ >> s) & 1;
-        }
-        erase_left_ = static_cast<std::uint32_t>(n) * hz_;
+        erase_left_ = static_cast<std::uint32_t>(sectors_marked()) * hz_;
         countdown_ = 0;
         suspended_ = true;
         erasing_ = false;
@@ -211,23 +237,19 @@ void Am29f040::finish() {
     // the window closed: the sectors are erased, a second each
     erasing_ = true;
     mode_ = Mode::Busy;
-    int n = 0;
-    for (int s = 0; s < 8; ++s) {
-      n += (sectors_ >> s) & 1;
-    }
-    countdown_ = static_cast<std::uint32_t>(n) * hz_;
+    countdown_ = static_cast<std::uint32_t>(sectors_marked()) * hz_;
     return;
   }
   if (erasing_) {
-    for (std::uint32_t s = 0; s < 8; ++s) {
+    for (std::uint32_t s = 0; s < sector_count_; ++s) {
       if (((sectors_ >> s) & 1) == 0) {
         continue;
       }
-      const auto from = array_.begin() + static_cast<std::ptrdiff_t>(s * kSectorSize);
-      if (std::any_of(from, from + kSectorSize, [](std::uint8_t b) { return b != 0xFF; })) {
-        std::fill(from, from + kSectorSize, std::uint8_t{0xFF});
-        for (std::uint32_t p = 0; p < kSectorSize; p += 0x2000) {
-          set_page_written(s * kSectorSize + p);
+      const auto from = array_.begin() + static_cast<std::ptrdiff_t>(s * sector_size_);
+      if (std::any_of(from, from + sector_size_, [](std::uint8_t b) { return b != 0xFF; })) {
+        std::fill(from, from + sector_size_, std::uint8_t{0xFF});
+        for (std::uint32_t p = 0; p < sector_size_; p += 0x2000) {
+          set_page_written(s * sector_size_ + p);
         }
       }
     }
@@ -240,7 +262,7 @@ void Am29f040::finish() {
 }
 
 void Am29f040::sync_state(emu::StateArchive& ar, const std::string& name) {
-  ar.section(name, 2, [&] {
+  ar.section(name, 3, [&] {
     ar.sync("mode", mode_);
     ar.sync("after_unlock", after_unlock_);
     ar.sync("countdown", countdown_);
@@ -248,9 +270,15 @@ void Am29f040::sync_state(emu::StateArchive& ar, const std::string& name) {
     ar.sync("program_value", program_value_);
     ar.sync("program_address", program_address_);
     ar.sync("failed", failed_);
-    ar.sync("sectors", sectors_);
+    if (!ar.is_reading() || ar.section_version() >= 3) {
+      ar.sync("sectors", sectors_);
+    } else {
+      auto eight = static_cast<std::uint8_t>(sectors_);  // (versions 1 and 2: the 040's eight sectors)
+      ar.sync("sectors", eight);
+      sectors_ = eight;
+    }
     ar.sync("toggle", toggle_);
-    ar.sync_array("written", std::span(written_));
+    ar.sync_array("written", std::span(written_.get(), pages_));
     if (!ar.is_reading() || ar.section_version() >= 2) {
       ar.sync("suspending", suspending_);
       ar.sync("suspended", suspended_);
@@ -261,7 +289,7 @@ void Am29f040::sync_state(emu::StateArchive& ar, const std::string& name) {
       erase_left_ = 0;
     }
     // the pages written since the image went in; the rest are the image's
-    for (std::size_t page = 0; page < written_.size(); ++page) {
+    for (std::size_t page = 0; page < pages_; ++page) {
       const auto at = static_cast<std::ptrdiff_t>(page * 0x2000);
       if (written_[page]) {
         ar.sync_array("page", std::span(array_.data() + at, 0x2000));
