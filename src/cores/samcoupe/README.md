@@ -35,12 +35,12 @@ The SAA 1099 is a shared device, `devices/sound/saa1099`.
 
 ## Not yet
 
-These follow in the plan's phases:
-- the floppy drives (S3);
-- tape (S4);
-- joysticks, the mouse and MIDI in (S5);
-- the expansion peripherals (S7);
-- the launcher card, model images and the white TV bezel (S5).
+The plan's phases S0-S5, S7 and S8 are built (docs/samcoupe.md has the status). Still open:
+- MIDI in (the network): VMPR bit 7 reads it idle;
+- Blue Alpha's sampler (an input);
+- a light pen or gun;
+- the accuracy pass (S6): mid-line demos and timing tests, compared with SimCoupe's traces;
+- the debug services (`Disassembler`, `Tracer`, `ExecHooks`), which the other cores have.
 
 ## Control names
 

@@ -508,7 +508,7 @@ Rerecord counting stays as header metadata only.
 | Frame path | Core `VideoView` → upload into a streaming texture (only when `render_video` was set) → **filter chain** → swapchain. |
 | Filter chain | Same order as BizHawk: source → padding/crop → **Lua "emu" overlay** (native res) → prescale → user shader preset → final presentation (scale, letterbox, filter) → **Lua "client" overlay** (window res) → OSD → ImGui UI. **The compiled chain is cached and rebuilt only when inputs change.** BizHawk rebuilds it every frame. |
 | Scaling | Aspect modes: buffer / system (the core's virtual size) / custom size / custom ratio. **Integer scaling** uses BizHawk's per-axis search (`LetterboxingLogic`). Window "Nx" zoom. Fullscreen. Mouse coordinates are un-transformed back into core space (light guns, CPC Phazer). |
-| Shaders | Built-ins: nearest, bilinear, sharp-bilinear, scanlines, and a CRT shader later. A preset format of multi-pass with per-pass scale and filter, modelled on `.cgp`/`.slangp`. RetroArch *slang* preset import is a stretch goal. Cg is not supported. |
+| Shaders | Built-ins: nearest, bilinear, sharp-bilinear, scanlines, and a CRT shader later. **Built (2026-10-13 on):** View > Picture style gives Sharp, Rounded corners and CRT (`shaders/crt.frag.hlsl`: curvature, scanlines, vignette, the phosphor mask), plus sharp-bilinear and the bezels; the preset format below is not built. A preset format of multi-pass with per-pass scale and filter, modelled on `.cgp`/`.slangp`. RetroArch *slang* preset import is a stretch goal. Cg is not supported. |
 | Overlays | Lua `gui.*` draws into retained `ImDrawList`-based surfaces, which is exactly BizHawk's design. The OSD shows timed messages, frame/lag/rerecord counters, input display, FPS and drive lights. |
 | Capture | Screenshot as the raw core buffer (default), or the full chain with or without OSD. |
 | VSync | On by default, and forced off during fast-forward or turbo. The clock still drives the throttle (§10). |
@@ -862,7 +862,7 @@ come after, once AIHawk's ZX and CPC are ready.
   (2026-10-13). The lockstep differential against the fork's managed Z80 is not done.
 - **Phase 8 (debug tools), in progress:**
   - Core services: `Disassembler`, `Tracer` and `ExecHooks` (BizHawk's IDisassemblable, ITraceable
-    and execute callbacks); the ZX core has all three. The Z80 disassembler and trace lines keep
+    and execute callbacks); the ZX, CPC, C64 and BBC cores have all three (the SAM none yet). The Z80 disassembler and trace lines keep
     BizHawk's format, so traces can be diffed against BizHawk's.
   - `vitrine-cli run/play --trace PATH`; Lua `emu.disassemble`.
   - GUI (Dear ImGui, Shift+F12 or `--panel debug`): CPU (registers, editable while paused;

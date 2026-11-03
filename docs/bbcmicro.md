@@ -1,6 +1,7 @@
 # The BBC Micro: research and implementation plan
 
-Status: **being built, 2026-10-18** (§11 tracks what is done). Planned 2026-10-17. The user plans a BBC Micro core covering
+Status: **built, 2026-10-18 on** (§11 tracks what is done and what is still open; §1-§8 are the plan as written
+before the build, so their "In Vitrine" column is that day's). Planned 2026-10-17. The user plans a BBC Micro core covering
 the **Model A, Model B and the Master**, done "the same as the SAM": our own core, other emulators as
 references, accuracy first.
 
@@ -293,7 +294,7 @@ confirm with the user and their reference photos.
    - **port the CPC core before work on the BBC begins**;
    - the 6845 comes from AIHawk's CPC CRTC (§10).
 
-## 10. The CRTC and the Cub's screen (from AIHawk, when ready)
+## 10. The CRTC and the Cub's screen (from AIHawk; a snapshot of 2026-10-17)
 
 **The user is still finishing AIHawk's CPC CRTC and its screen/monitor model** (read 2026-10-17,
 read-only; the newest commits are CRTC 2 and the monitor's sync handling):
@@ -499,3 +500,5 @@ Procedural, in `shaders/bezel.frag.hlsl` like the others.
 ### Still to do
 
 - Nothing from b2's own tests.
+- **From the plan's B5, not built:** speech (the TMS5220 and its PHROM) and the Music 500/5000.
+- **FSD:** the loader is built, but no FSD file has been tried.

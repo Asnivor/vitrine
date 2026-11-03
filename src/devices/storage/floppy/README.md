@@ -55,8 +55,8 @@ reports it as `&C0`/`&C8 | unit` with the PCN, after any seek end that is waitin
 `fdc_gen` "motor on (wait), sense int, motor off (wait), sense int"). READ DATA with N = 0 transfers DTL
 bytes of each sector, as the datasheet says.
 
-Not yet ported: the copy-protection detector (`DiskProtection.cs`), apart from Speedlock, which the
-DSK reader needs. Not read: IPF's record and data CRCs, which only flag a damaged file.
+The copy-protection detector (`DiskProtection.cs`) is ported in `analysis/disk_protection.*` (39141d8,
+2026-10-13: Speedlock, Alkatraz, Hexagon, Paul Owens and the rest), for `disk-info` and the disk panel. Not read: IPF's record and data CRCs, which only flag a damaged file.
 
 ## Tests (`tests/`)
 

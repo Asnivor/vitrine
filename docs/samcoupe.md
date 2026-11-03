@@ -8,7 +8,7 @@ Everything downloaded for this (references, firmware, software, photographs) is 
 `tests/data/local/samcoupe/` and `tests/data/local/firmware/samcoupe/`, both gitignored. Nothing there
 is committed.
 
-## Status (2026-10-17)
+## Status (started 2026-10-17, updated to 2026-11-02)
 
 - **S0 (WD1772 and MGT images) done:** committed with the +D and DISCiPLE (24d5282, 298208e).
 - **S1, the SAA 1099** (`devices/sound/saa1099`):
@@ -61,7 +61,9 @@ is committed.
   - fixes: SPEN reads 0 with no pen (the manual says "normally low", and SimCoupe agrees), bit 7 is
     the border's SOFF (SimCoupe), and HPEN steps at the start of the right border with the ASIC's
     line counter, not 64 T later with the raster (SimCoupe, MiSTer).
-- **Open items (2026-10-17, paused for the CPC port):**
+- **Open items:**
+  - **Debug services:** the SAM core has no `Disassembler`, `Tracer` or `ExecHooks` yet (the ZX, CPC, C64 and BBC
+    cores have all three), so the GUI's CPU and trace windows and `--trace` don't work on it.
   - **Plan exit tests (2026-10-30):** Batz'n'Ball (SAD) and the full Prince of Persia (DSK) boot by themselves and
     reach their title screens (`[samcoupe][local]`); the start-up screen's video digest is pinned
     (`[samcoupe][golden]`, `1717a6eae2a06669` after 300 frames on the bundled ROM 3.1, the same on MSVC and GCC).

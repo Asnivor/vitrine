@@ -1,7 +1,7 @@
 # UI spike: RmlUi on SDL_GPU
 
 **Date:** 2026-10-12 · **Plan reference:** §9.1, phase 2 · **Status:** spike done; RmlUi
-recommended. Awaiting the user's look-and-feel verdict.
+recommended. **Adopted** (decision 4: RmlUi shell plus ImGui tools).
 
 ## Question
 
@@ -64,7 +64,8 @@ The rest of phase 2 was built on this foundation:
 
 **Still open:**
 - ~~Linux GUI build~~: done 2026-10-12 (SDL dev packages in WSL; D-Bus without systemd in vcpkg.json).
-- **Firmware manager UI.** No core needs firmware yet. Build it with the first core that does.
+- ~~**Firmware manager UI.**~~ Built: the launcher's Firmware panel lists each core's firmware and opens the
+  firmware folder (`ui/launcher.rml`).
 
 ## Recommendation
 

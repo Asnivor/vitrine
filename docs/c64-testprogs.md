@@ -158,7 +158,7 @@ now clears the register half-way through the cycle after next (`Vic2::ss_clear_`
 version 2): collisions from that cycle's first four pixels go with it, and all 20 lines match the table.
 `$D01F` keeps the old timing (no test here measures it). The C64 and VIC-II unit tests pass; the full
 `[.testprogs]` rerun was stopped by Claude Code when the machine ran low on memory (another program's build),
-and is still to do.
+and is still to do. **Done 2026-10-31** (open question 4): 766 of 792, no regressions.
 
 **emu-fuxxor, 2026-10-30.** Both failures were the harness's. `ef2-inst1` talks to the drive ("fails without
 true drive emulation"), and the harness fitted none: VICE's testbench runs x64sc with its defaults, a true 1541
@@ -179,7 +179,8 @@ The way on is to compare cycle-by-cycle dumps against the references. `[.c64-rec
     values per sprite mask (timer indices 94 and 99-111 mostly).
   - In the case `test1.prg` stops at, the CIA's IRQ reaches the CPU at line 76 cycle 25 and is taken after the
     NOP fetched at cycle 26. Before it in that frame: sprite DMA at 74.55-75.09 and the badline at 75.12-76.09.
-    The real C64 takes it one NOP later. Not yet explained.
+    The real C64 takes it one NOP later. **Explained 2026-10-31** (c4951ac): the RDY-hold interrupt rules found
+    against an instrumented x64sc; irqdma passes (item 6 above).
 - **Tools:** `vitrine-cli run --trace` now gives each instruction's VIC-II line and cycle (`Ln:076.25`). A
   Lua script can put a test in, run it until the bench register has a result, and keep a state from a few frames
   before.

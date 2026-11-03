@@ -110,7 +110,7 @@ Movies depend on this.
 - **Never** put every component of a type in one flat folder, MAME-style.
 - Each component folder holds its sources, tests and a README recording where it was ported from.
 
-**Movies** use a Vitrine-specific extension, never `.bk2` (`.vtm` is proposed; confirm at phase 4).
+**Movies** use a Vitrine-specific extension, `.vtm`, never `.bk2`.
 
 **Firmware**
 - Cores *declare* their firmware (id, known SHA-1s, status) and the host's firmware manager resolves

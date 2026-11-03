@@ -103,7 +103,9 @@ this counts `simple_results` calls.
 
 ## The failures, by kind
 
-Open: none of these has been worked through yet.
+Open: none of these has been worked through yet. The suites haven't been rerun since 2026-10-15, though the
+controller has changed: ee70cf2 (2026-10-17: FORMAT and WRITE DATA ask for their first byte when the disc gets
+there) and b482d58 (2026-11-03: READY tied high, off by default). Rerun them before working through these.
 - **READ ID with the drive not ready** (`fdc_gen`'s one failure). Hardware reports MA with drifting
   CHRN (`&40`, `&01`), not NR (`&48`). This is AIHawk's open item too. The READ ID and READ DATA
   tests on FM and unformatted tracks, which failed before, are among the retired tests.

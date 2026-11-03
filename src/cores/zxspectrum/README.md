@@ -53,8 +53,9 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   fruitcake.plus.com, local only in `tests/data/local/zx/if2`): Sinclair's ten (G9R-G30R), the eight unreleased
   prototypes, the System Test and +2 Test cartridges, Paul Farrow's RAM and ROM testers and RS232 ROM, the third-party
   ROMs (Clock, Death Star, Globe, Microman, Snakes, Wall) and 81 game conversions; every one starts and draws its own
-  screen (`[zx][local]`). As on the real thing, the ROM Tester can only read the cartridge itself (a plain Interface 2
-  hides both ROMs; it needs Paul Farrow's ZXC boards, which page the cartridge out, not emulated), and the RAM Tester
+  screen (`[zx][local]`). As on the real thing, the ROM Tester can only read the cartridge itself on a plain Interface 2
+  (which hides both ROMs: "Unknown/Corrupt ROM"). On a ZXC2 board (the setting below), which pages the cartridge out,
+  it reads and names the machine's ROM ("UK Spectrum 16K/48K/+ ROM" on a 48K; checked 2026-11-03). The RAM Tester
   pages the 128's banks only on a 128 or +2. Paul Farrow's ZXC2, ZXC3 and ZXC4 banked cartridges are emulated
   (2026-11-03): the sync setting "Interface 2 cartridge board" chooses the board (docs/zxc-cartridges.md). His ZX80, ZX81 and
   TS1500 emulators for the Spectrum 128 (plain 16K ROMs, `zxc/S128_*`) reach their menus and run the machine (the
