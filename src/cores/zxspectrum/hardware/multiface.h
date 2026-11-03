@@ -11,6 +11,7 @@
 
 #include <array>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 namespace vitrine::cores::zx {
@@ -56,6 +57,14 @@ public:
   // The red button, as it stands this frame; nmi() is the line it pulls (held while the press that took is held).
   void set_button(bool pressed);
   [[nodiscard]] bool nmi() const { return nmi_; }
+
+  // A snapshot's view (SZX's MFCE block): the RAM and the flip-flops software can see.
+  [[nodiscard]] std::span<const std::uint8_t> ram() const { return ram_; }
+  [[nodiscard]] bool hidden() const { return !visible_; }
+  [[nodiscard]] bool armed() const { return armed_; }
+  // From a snapshot: its RAM and flip-flops; the 3's copy of the paging ports from the snapshot's &7FFD and &1FFD.
+  void restore(std::span<const std::uint8_t> ram, bool paged, bool hidden, bool armed, std::uint8_t port_7ffd,
+               std::uint8_t port_1ffd);
 
   void reset();             // the reset line (the button armed, paged out, hidden on the 128 and 3)
   void clear_ram() { ram_.fill(0); }  // power-on

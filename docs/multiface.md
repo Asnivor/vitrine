@@ -44,10 +44,20 @@ Built 2026-11-02 (`src/cores/zxspectrum/hardware/multiface.*`), ported from Fuse
   - Its reads are ANDed with the rest of the bus.
 - **State:** its RAM, its paging and the button's flip-flops.
 
+## Snapshots
+
+- **SZX** carries the Multiface in its `MFCE` block, as Fuse writes it: the model (the One, or the 128, which on a +2A
+  or +3 is the 3), paged in or not, hidden from software (lockout), the button spent, and its 8K of RAM (a 16K one's
+  first 8K is read). A compressed block is read too; one marked switched off is taken as no Multiface.
+- **Exported snapshots** (Save Snapshot, `--save-snapshot`, an RZX recording's segments) are SZX rather than .z80 when a
+  Multiface is fitted, so the menu can be left with R after loading one.
+- Loading a snapshot without an `MFCE` block resets the Multiface (paged out, the button armed). The 3's copy of the
+  paging ports is taken from the snapshot's &7FFD and &1FFD.
+- A .z80 can't hold it.
+
 ## Not modelled
 
 - The Multiface One's joystick port (Fuse has none either) and its on/off switch (always on).
-- Snapshots (.z80, SZX) don't carry the Multiface.
 
 ## Tests (`src/cores/zxspectrum/tests/multiface_tests.cpp`)
 
@@ -55,6 +65,8 @@ Built 2026-11-02 (`src/cores/zxspectrum/hardware/multiface.*`), ported from Fuse
   its menu (the One's "exit return save tool copy jump", "MULTIFACE 128 Version 87.2", "MULTIFACE 3 V3.C"). R returns
   the screen exactly as it was, and the button works a second time.
 - **Determinism** with the Multiface One on a 48K.
+- **Snapshots:** the menu opened on the One (48K) and the 3 (+3), exported as SZX, loaded into a fresh machine: R
+  returns the program's screen. The `MFCE` block reads back as written.
 - **The ports:** paging in and out, the RAM and ROM halves, hiding, and the button spent until an OUT.
 
 The ROMs are local, in `tests/data/local/firmware/zxspectrum/multiface`.

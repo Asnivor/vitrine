@@ -42,6 +42,16 @@ struct Snapshot {
   // The Interface 1: whether its ROM was paged in, when the snapshot's machine had one (a .z80's "48K + If.1" or
   // "128K + If.1" hardware, byte 36; SZX's IF1 block). Nothing when it had none.
   std::optional<bool> if1_paged;
+  // Romantic Robot's Multiface (SZX's MFCE block, as Fuse writes it): its 8K of RAM and its flip-flops. SZX names
+  // only the One and the 128; a 128 on a +2A or +3 is the Multiface 3.
+  struct Multiface {
+    bool one = true;           // the Multiface One (else the 128 or 3)
+    bool paged = false;        // its ROM and RAM paged in
+    bool lockout = false;      // hidden from software (the 128's and 3's J2)
+    bool red_disabled = false; // the button spent until an OUT arms it
+    std::array<std::uint8_t, 0x2000> ram{};
+  };
+  std::optional<Multiface> multiface;
 
   [[nodiscard]] bool is_128() const { return machine != Machine::K48; }
 };

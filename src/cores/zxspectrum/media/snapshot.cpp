@@ -237,6 +237,8 @@ Snapshot read_z80(std::span<const std::uint8_t> d) {
 //   AY:     flags, the selected register, the 16 registers
 //   IF1:    flags (bit 0 the Interface 1 fitted, bit 2 its ROM paged in), the Microdrives' count, reserved, a
 //           custom ROM's size and bytes (none here)
+//   MFCE:   the Multiface: model (0 the One, 1 the 128), flags (1 paged, 2 the RAM zlib-compressed, 4 software
+//           lockout, 8 the red button disabled, 16 switched off, 32 16K of RAM), its RAM (8K, or 16K)
 //   PLTT:   ULAplus: flags (1: the 64-colour palette on), the selected register, the 64 entries
 //           (then, from zx-state 1.5, Timex port &FF, not used)
 // Other blocks (keyboard, joysticks, tape, disk, peripherals) are not needed to resume the machine.
@@ -323,6 +325,29 @@ Snapshot read_szx(std::span<const std::uint8_t> d) {
       if ((le16(b, 0) & 0x01) != 0) {
         s.if1_paged = (le16(b, 0) & 0x04) != 0;  // enabled; paged
       }
+    } else if (id == "MFCE" && size >= 2) {
+      Snapshot::Multiface m;
+      m.one = b[0] == 0;
+      const auto flags = b[1];
+      m.paged = (flags & 0x01) != 0;
+      m.lockout = (flags & 0x04) != 0;
+      m.red_disabled = (flags & 0x08) != 0;
+      std::vector<std::uint8_t> ram((flags & 0x20) != 0 ? 0x4000 : 0x2000);
+      if ((flags & 0x02) != 0) {
+        const auto out = zlib_inflate_into(b.subspan(2), ram);
+        if (!out || *out != ram.size()) {
+          throw SnapshotError("the Multiface's RAM in the snapshot will not decompress");
+        }
+      } else {
+        if (size - 2 < ram.size()) {
+          throw SnapshotError("the snapshot is truncated");
+        }
+        std::copy_n(b.begin() + 2, ram.size(), ram.begin());
+      }
+      std::copy_n(ram.begin(), m.ram.size(), m.ram.begin());  // (a 16K RAM's first 8K: what the Multiface maps)
+      if ((flags & 0x10) == 0) {
+        s.multiface = m;  // (switched off: as if not fitted)
+      }
     } else if (id == "PLTT" && size >= 66) {
       Snapshot::Ulaplus u;
       u.on = (b[0] & 0x01) != 0;
@@ -400,6 +425,14 @@ std::vector<std::uint8_t> write_szx(const Snapshot& s) {
     std::vector<std::uint8_t> ay{0, s.ay_selected};
     ay.insert(ay.end(), s.ay_registers->begin(), s.ay_registers->end());
     block("AY\0\0", ay);
+  }
+  if (s.multiface) {
+    const auto& m = *s.multiface;
+    std::vector<std::uint8_t> mfce{static_cast<std::uint8_t>(m.one ? 0 : 1),
+                                   static_cast<std::uint8_t>((m.paged ? 0x01 : 0) | (m.lockout ? 0x04 : 0) |
+                                                             (m.red_disabled ? 0x08 : 0))};
+    mfce.insert(mfce.end(), m.ram.begin(), m.ram.end());  // (uncompressed)
+    block("MFCE", mfce);
   }
   if (s.ulaplus) {
     std::vector<std::uint8_t> pltt{static_cast<std::uint8_t>(s.ulaplus->on ? 1 : 0), s.ulaplus->reg};

@@ -96,6 +96,19 @@ void Multiface::set_button(bool pressed) {
   button_ = pressed;
 }
 
+void Multiface::restore(std::span<const std::uint8_t> ram, bool paged, bool hidden, bool armed,
+                        std::uint8_t port_7ffd, std::uint8_t port_1ffd) {
+  std::copy_n(ram.begin(), std::min(ram.size(), kSize), ram_.begin());
+  paged_ = paged;
+  visible_ = kind_ == Kind::One || !hidden;  // (the One's switch is always on)
+  armed_ = armed;
+  activated_ = false;
+  nmi_ = false;
+  xffd_.fill(0);
+  xffd_[0] = static_cast<std::uint8_t>(port_1ffd & 0x0F);
+  xffd_[3] = static_cast<std::uint8_t>(port_7ffd & 0x0F);
+}
+
 void Multiface::sync_state(emu::StateArchive& ar) {
   ar.section("Multiface", 1, [&] {
     ar.sync_array("ram", std::span(ram_));

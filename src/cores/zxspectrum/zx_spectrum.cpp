@@ -1473,14 +1473,17 @@ private:
     return out;
   }
 
-  [[nodiscard]] std::string snapshot_extension() const override { return "z80"; }
+  // A .z80, which every emulator reads; SZX with a Multiface fitted, as a .z80 can't hold its RAM and paging.
+  [[nodiscard]] std::string snapshot_extension() const override {
+    return machine_->multiface() != nullptr ? "szx" : "z80";
+  }
   void request_snapshot() override { machine_->request_capture(); }
   [[nodiscard]] std::optional<std::vector<std::uint8_t>> take_snapshot() override {
     auto s = machine_->take_capture();
     if (!s) {
       return std::nullopt;
     }
-    return zx::write_z80(*s);
+    return snapshot_extension() == "szx" ? zx::write_szx(*s) : zx::write_z80(*s);
   }
 
   // ---- InputRecording (RZX) ----
@@ -1572,8 +1575,8 @@ private:
       zx::Snapshot snap;
       m.copy_capture(snap);
       zx::RzxSegment segment;
-      if (snap.ulaplus) {
-        // a .z80 can't hold the ULAplus palette; SZX (with its PLTT block) can, and RZX players read it
+      if (snap.ulaplus || snap.multiface) {
+        // a .z80 can't hold the ULAplus palette or the Multiface; SZX (PLTT, MFCE) can, and RZX players read it
         segment.snapshot_ext = "szx";
         segment.snapshot = zx::write_szx(snap);
       } else {

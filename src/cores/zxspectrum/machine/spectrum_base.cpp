@@ -733,6 +733,15 @@ void SpectrumBase::apply_snapshot(const Snapshot& s) {
   if (if1_ != nullptr) {
     if1_->set_paged(s.if1_paged.value_or(false));
   }
+  if (mf_ != nullptr) {
+    // a snapshot without one leaves the Multiface as at a reset, its RAM as it was
+    if (s.multiface) {
+      mf_->restore(s.multiface->ram, s.multiface->paged, s.multiface->lockout, !s.multiface->red_disabled,
+                   s.port_7ffd, s.port_1ffd.value_or(0));
+    } else {
+      mf_->reset();
+    }
+  }
   // the CPU: a clean fetch at the snapshot's PC. The cycle count runs on: the frame's timing is
   // measured in it (a snapshot applied mid-session, or an RZX file's next segment).
   const auto cycles = cpu_.TotalExecutedCycles;
@@ -786,6 +795,10 @@ void SpectrumBase::request_capture() {
   }
   if (ula_->ulaplus) {
     s.ulaplus = Snapshot::Ulaplus{};
+  }
+  if (mf_ != nullptr) {
+    s.multiface = Snapshot::Multiface{};
+    s.multiface->one = mf_->kind() == Multiface::Kind::One;
   }
   capture_ = std::move(s);
   capture_ready_ = false;
@@ -992,6 +1005,12 @@ void SpectrumBase::capture_now(std::uint16_t pc) {
   s.border = static_cast<std::uint8_t>(ula_->border_color & 0x07);
   if (if1_ != nullptr) {
     s.if1_paged = if1_->paged();
+  }
+  if (mf_ != nullptr && s.multiface) {
+    s.multiface->paged = mf_->paged();
+    s.multiface->lockout = mf_->hidden();
+    s.multiface->red_disabled = !mf_->armed();
+    std::ranges::copy(mf_->ram(), s.multiface->ram.begin());
   }
   if (ula_->ulaplus && s.ulaplus) {
     s.ulaplus->palette = ula_->ulaplus_palette();

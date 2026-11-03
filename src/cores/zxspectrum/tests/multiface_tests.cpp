@@ -7,6 +7,7 @@
 
 #include "cores/registry.h"
 #include "cores/zxspectrum/hardware/multiface.h"
+#include "cores/zxspectrum/media/snapshot.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/runner.h"
@@ -115,6 +116,81 @@ TEST_CASE("Multiface: the red button opens its menu, and return puts the program
       CHECK(frame(s) == before);
     }
   }
+}
+
+// A snapshot taken with the Multiface's menu open (SZX: its MFCE block) and loaded into a fresh machine with the same
+// Multiface: R returns to the program, as the Multiface's RAM and paging came with it.
+TEST_CASE("Multiface: an SZX snapshot carries it, menu open (local)", "[zx][multiface][snapshot][local]") {
+  for (const auto& c : {Case{"ZXSpectrum48", "One", "zx.mf1", 200}, Case{"ZXSpectrum128Plus3", "M3", "zx.mf3", 250}}) {
+    INFO(c.multiface);
+    if (!have(c.rom)) {
+      WARN(std::string("skipped: ") + c.rom + " is local only");
+      continue;
+    }
+    host::SessionOptions o;
+    o.firmware = firmware().provider(zx().firmware());
+    emu::SettingsValues sync(zx().sync_schema());
+    sync.set("machine", std::string(c.machine));
+    sync.set("multiface", std::string(c.multiface));
+    host::Session s(zx(), sync, emu::SettingsValues(zx().settings_schema()), o);
+    run(s, c.boot_frames);
+    const auto before = frame(s);
+    press(s, {"Red Button"});
+    run(s, 50);
+    auto* exporter = s.core().service<emu::SnapshotExport>();
+    REQUIRE(exporter != nullptr);
+    CHECK(exporter->snapshot_extension() == "szx");
+    exporter->request_snapshot();
+    run(s, 1);
+    const auto snap = exporter->take_snapshot();
+    REQUIRE(snap);
+    const auto read = cores::zx::read_szx(*snap);
+    REQUIRE(read.multiface);
+    CHECK(read.multiface->one == (std::string(c.multiface) == "One"));
+
+    host::Session t(zx(), sync, emu::SettingsValues(zx().settings_schema()), o);
+    run(t, 20);
+    auto* bay = t.core().service<emu::MediaBay>();
+    REQUIRE(bay != nullptr);
+    std::size_t slot = 0;
+    for (std::size_t i = 0; i < bay->slots().size(); ++i) {
+      if (bay->slots()[i].id == "snapshot") {
+        slot = i;
+      }
+    }
+    t.insert_media(slot, *snap, "menu.szx");
+    run(t, 50);
+    CHECK(frame(t) != before);  // the menu, still
+    press(t, {"Key R"});
+    run(t, 50);
+    CHECK(frame(t) == before);
+  }
+}
+
+// The MFCE block reads back as written, and a snapshot without a Multiface has none.
+TEST_CASE("Multiface: the SZX MFCE block", "[zx][multiface][snapshot]") {
+  namespace zx = cores::zx;
+  zx::Snapshot snap;
+  snap.banks[5] = std::vector<std::uint8_t>(0x4000, 0);
+  snap.banks[2] = std::vector<std::uint8_t>(0x4000, 0);
+  snap.banks[0] = std::vector<std::uint8_t>(0x4000, 0);
+  CHECK(!zx::read_szx(zx::write_szx(snap)).multiface);
+  zx::Snapshot::Multiface m;
+  m.one = false;
+  m.paged = true;
+  m.lockout = true;
+  m.red_disabled = true;
+  for (std::size_t i = 0; i < m.ram.size(); ++i) {
+    m.ram[i] = static_cast<std::uint8_t>(i * 7);
+  }
+  snap.multiface = m;
+  const auto back = zx::read_szx(zx::write_szx(snap)).multiface;
+  REQUIRE(back);
+  CHECK(!back->one);
+  CHECK(back->paged);
+  CHECK(back->lockout);
+  CHECK(back->red_disabled);
+  CHECK(back->ram == m.ram);
 }
 
 // With the Multiface One fitted, a state saved at N/2 and reloaded runs the same.
