@@ -577,6 +577,10 @@ public:
   virtual ~Printer() = default;
   // the bytes printed in the last frame, in order
   [[nodiscard]] virtual std::span<const std::uint8_t> printed() const = 0;
+  // A printer of dots rather than characters as well (the ZX Printer): its width in dots (a multiple of 8), 0 for none.
+  [[nodiscard]] virtual int dot_width() const { return 0; }
+  // the rows of dots it finished in the last frame, dot_width() / 8 bytes each, the high bit leftmost, 1 a dot
+  [[nodiscard]] virtual std::span<const std::uint8_t> printed_dots() const { return {}; }
 };
 
 // ---- MIDI out ----------------------------------------------------------------------------------

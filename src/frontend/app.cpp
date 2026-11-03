@@ -779,6 +779,7 @@ App::~App() {
   }
   finish_vgm();
   finish_midi();
+  save_printout(true);
   save_config();
   keep_save_ram();
   keep_written_media();
@@ -1429,6 +1430,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   debug_->attach(nullptr);  // before the machine it may be tracing goes
   finish_vgm();  // (it reads the old machine)
   finish_midi();
+  save_printout(true);
   keep_save_ram();
   keep_written_media();
   try {
@@ -3697,6 +3699,7 @@ void App::stop_core() {
   }
   stop_video();
   finish_midi();
+  save_printout(true);
   save_config();
   keep_save_ram();
   keep_written_media();
@@ -4252,6 +4255,52 @@ void App::attach_printer() {
     job->write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     job->flush();
   });
+  if (session_->printer_dot_width() != 0) {
+    session_->set_printer_dots_sink([this](int width, std::span<const std::uint8_t> rows) {
+      const auto frame = session_->core().counters().frame;
+      if (!printout_) {
+        const std::time_t t = std::time(nullptr);
+        std::tm local{};
+#ifdef _WIN32
+        localtime_s(&local, &t);
+#else
+        localtime_r(&t, &local);
+#endif
+        char stamp[32];
+        std::strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", &local);
+        printout_path_ = data_dir("paths/printer", "printer") / (session_->factory().info().id + "-" + stamp + ".png");
+        printout_ = std::make_unique<host::DotPrintout>();
+        printout_saved_frame_ = frame;
+        notify("Printing to " + printout_path_.filename().string());
+      }
+      printout_->add(width, rows);
+      if (frame - printout_saved_frame_ >= 250) {
+        printout_saved_frame_ = frame;
+        save_printout(false);
+      }
+    });
+  }
+}
+
+// The printout so far as a PNG (the whole of it each time: a few hundred rows of 256 dots); `finished` as the
+// session ends, which lets it go.
+void App::save_printout(bool finished) {
+  if (!printout_) {
+    return;
+  }
+  const auto png = printout_->png();
+  std::error_code ec;
+  std::filesystem::create_directories(printout_path_.parent_path(), ec);
+  std::ofstream out(printout_path_, std::ios::binary);
+  out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+  if (!out) {
+    notify("Could not write " + printout_path_.string());
+  } else if (finished) {
+    notify(std::format("Printout saved: {} ({} rows)", printout_path_.filename().string(), printout_->rows()));
+  }
+  if (finished) {
+    printout_.reset();
+  }
 }
 
 // MIDI out, when the machine's "Record MIDI out" is on: each session's to its own file in userdata/midi, begun as

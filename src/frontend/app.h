@@ -23,6 +23,7 @@
 #include "host/config.h"
 #include "host/media/recent_media.h"
 #include "host/midi/midi_file.h"
+#include "host/printer/dot_printout.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input/input_chain.h"
 #include "host/session.h"
@@ -299,6 +300,7 @@ private:
   void attach_printer();
   void attach_midi();
   void finish_midi();
+  void save_printout(bool finished);
   void keep_save_ram();
   // Decision 20: media the machine has written, saved to their files when the "write_back" option is on.
   void update_written_media();
@@ -398,6 +400,10 @@ private:
   std::unique_ptr<host::MidiFileWriter> midi_;
   std::filesystem::path midi_path_;
   std::uint64_t midi_saved_frame_ = 0;
+  // a printer of dots' printout (the ZX Printer), as a picture: written as the session ends, and every few seconds
+  std::unique_ptr<host::DotPrintout> printout_;
+  std::filesystem::path printout_path_;
+  std::uint64_t printout_saved_frame_ = 0;
   std::unique_ptr<host::FirmwareManager> firmware_;
   std::filesystem::path dump_path_;
   Uint64 movie_saved_at_ = 0;

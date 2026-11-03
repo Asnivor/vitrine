@@ -135,7 +135,13 @@ public:
   // Called after each frame in which the machine printed, with the bytes (the CLI's --printer, the GUI's print
   // file). Not for the frame re-run after a rewind step, which would print its bytes twice.
   void set_printer_sink(std::function<void(std::span<const std::uint8_t>)> sink) { printer_sink_ = std::move(sink); }
+  // Likewise for a printer of dots (the ZX Printer): its width in dots and the rows it finished.
+  void set_printer_dots_sink(std::function<void(int, std::span<const std::uint8_t>)> sink) {
+    printer_dots_sink_ = std::move(sink);
+  }
   [[nodiscard]] bool has_printer() const;
+  // the width in dots of the machine's printer of dots (0: none)
+  [[nodiscard]] int printer_dot_width() const;
 
   // ---- MIDI out (emu::MidiOut) ----
   // Called after each frame in which the machine sent MIDI, with the bytes and their times (the CLI's --midi, the
@@ -204,6 +210,7 @@ private:
   bool skip_media_at_frame0_ = false;
   bool save_ram_is_users_ = true;
   std::function<void(std::span<const std::uint8_t>)> printer_sink_;
+  std::function<void(int, std::span<const std::uint8_t>)> printer_dots_sink_;
   std::function<void(std::span<const emu::MidiOut::Byte>)> midi_sink_;
   bool rewound_ = false;  // the next frame redraws a rewind step: its printing is not passed on
   void save_ram_to_defaults();

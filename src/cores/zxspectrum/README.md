@@ -18,6 +18,7 @@ changes.
 | `hardware/interface1.*` | Sinclair's Interface 1 and its Microdrives (MDR cartridges) | new; ported from Fuse's `peripherals/if1.c` (GPL-2.0-or-later) |
 | `hardware/multiface.*` | Romantic Robot's Multiface One, 128 and 3 (docs/multiface.md) | new; ported from Fuse's `peripherals/multiface.c` (GPL-2.0-or-later) |
 | `hardware/currah.*` | Currah's MicroSpeech: its ROM paged at the interrupt, the SP0256-AL2 (docs/currah-microspeech.md) | new; ported from MAME's `bus/spectrum/uspeech.cpp` (BSD-3-Clause) |
+| `hardware/zx_printer.*` | Sinclair's ZX Printer: port &FB (A2 low), Fuse's timing, rows of dots (docs/zx-printer.md) | new; ported from Fuse's `printer.c` (GPL-2.0-or-later) |
 | `media/snapshot.*` | `.sna` (48K and 128K), `.z80` (v1, v2, v3; compressed) and `.szx` (zx-state, as Fuse writes it) snapshots | new (ZXHawk loads none) |
 
 **Kept from ZXHawk:**
@@ -80,6 +81,8 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   settings. Port &7F (the low byte) reads up, down, left, right and fire on bits 0, 1, 2, 3 and 7, active low, the
   rest high (Fuse's `joystick.c` and `fuller.c`). It answers whether or not the Fuller Box's AY is chosen as the "AY
   interface". Not in ZXHawk.
+- **The ZX Printer** (2026-11-03; the sync setting "ZX Printer"): on the 16K, 48K, 128 and +2, not with the +D,
+  DISCiPLE or Didaktik 80. The printout is a PNG (emu::Printer's rows of dots). See docs/zx-printer.md. Not in ZXHawk.
 - **A Kempston mouse** (2026-10-31; the sync setting "Kempston mouse", off by default): its counters at &FBDF
   (X, up to the right) and &FFDF (Y, up as the mouse moves up) and its buttons at &FADF (0 pressed: bit 1 left,
   bit 0 right, bit 2 middle), decoded by the low byte &DF and A8/A10 (Fuse's decode within that byte, kept off the

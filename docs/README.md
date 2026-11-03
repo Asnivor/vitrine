@@ -33,6 +33,7 @@ into that repo and will drift.
 | [beta128.md](beta128.md) | The Beta 128 disk interface (TR-DOS) on the 48K, 128 and +2: the setting, the paging at &3D00 as the Pentagon's, the controller, tests |
 | [interface1.md](interface1.md) | Sinclair's ZX Interface 1 and its Microdrives: the setting, firmware and MDR slots, the hardware as built (paging at &0008/&1708/&0700, the ULA's ports, Fuse's tape model), tests and what is left (RS232, the network) |
 | [multiface.md](multiface.md) | Romantic Robot's Multiface One, 128 and 3: the setting, firmware, the red button and Fuse's paging and ports, tests |
+| [zx-printer.md](zx-printer.md) | Sinclair's ZX Printer on the Spectrum: the setting, its port and Fuse's timing, the printout as a PNG, a line's last dot (beyond Fuse), tests |
 | [currah-microspeech.md](currah-microspeech.md) | Currah's MicroSpeech on the Spectrum: the setting, firmware, its ROM's paging at the interrupt, the SP0256-AL2's addresses and intonation, tests |
 | [ulaplus.md](ulaplus.md) | ULAplus on the ZX Spectrum: the 64-colour palette, its ports, drawing, snapshots (SZX PLTT) and RZX, the sources, and the test software |
 | [rzx.md](rzx.md) | RZX input recordings on the ZX Spectrum: the format, how playback and recording follow Fuse's interrupt rules, the core menu, test files and results |

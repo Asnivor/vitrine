@@ -97,6 +97,11 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
         printer_sink_(p->printed());
       }
     }
+    if (printer_dots_sink_) {
+      if (const auto* p = core_->service<emu::Printer>(); p != nullptr && !p->printed_dots().empty()) {
+        printer_dots_sink_(p->dot_width(), p->printed_dots());
+      }
+    }
     if (midi_sink_) {
       if (const auto* m = core_->service<emu::MidiOut>(); m != nullptr && !m->midi_sent().empty()) {
         midi_sink_(m->midi_sent());
@@ -472,6 +477,11 @@ bool Session::rewind_step() {
 }
 
 bool Session::has_printer() const { return core_->service<emu::Printer>() != nullptr; }
+
+int Session::printer_dot_width() const {
+  const auto* p = core_->service<emu::Printer>();
+  return p != nullptr ? p->dot_width() : 0;
+}
 bool Session::has_midi_out() const { return core_->service<emu::MidiOut>() != nullptr; }
 
 void Session::load_state_keep_rewind(std::span<const std::byte> state) {

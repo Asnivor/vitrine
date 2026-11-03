@@ -12,6 +12,7 @@
 #include "cores/zxspectrum/hardware/input.h"
 #include "cores/zxspectrum/hardware/interface1.h"
 #include "cores/zxspectrum/hardware/currah.h"
+#include "cores/zxspectrum/hardware/zx_printer.h"
 #include "cores/zxspectrum/hardware/multiface.h"
 #include "cores/zxspectrum/hardware/mgt_interfaces.h"
 #include "cores/zxspectrum/machine/ula.h"
@@ -96,6 +97,7 @@ struct MachineConfig {
   // Currah's MicroSpeech, fitted when both ROMs are given: its own 2K and the SP0256-AL2's
   std::vector<std::uint8_t> currah_rom;
   std::vector<std::uint8_t> sp0256_rom;
+  bool zx_printer = false;  // Sinclair's ZX Printer
   emu::MessageSink message;  // on-screen notices; may be empty
 };
 
@@ -116,6 +118,8 @@ public:
   // cleared as a frame starts; never part of the state).
   [[nodiscard]] std::span<const std::uint8_t> printed() const { return printed_; }
   static constexpr std::size_t kPrintedRoom = 32768;
+  // the ZX Printer, when fitted: the rows of dots it finished this frame (ZxPrinter::kRowBytes each)
+  [[nodiscard]] const ZxPrinter* zx_printer() const { return zxp_.get(); }
   [[nodiscard]] Cpu& cpu() { return cpu_; }
   [[nodiscard]] const Cpu& cpu() const { return cpu_; }
   [[nodiscard]] Ula& ula() { return *ula_; }
@@ -487,6 +491,7 @@ protected:
   std::unique_ptr<Interface1> if1_;
   std::unique_ptr<Multiface> mf_;  // over every other interface while paged
   std::unique_ptr<CurrahSpeech> speech_;  // Currah's MicroSpeech
+  std::unique_ptr<ZxPrinter> zxp_;        // the ZX Printer
   // the cycle into the frame for the speech chip (whose output is timed in the frame, as the DACs' are)
   [[nodiscard]] int speech_cycle() const {
     return static_cast<int>(std::clamp<std::int64_t>(current_frame_cycle(), 0, ula_->frame_length()));
@@ -560,6 +565,10 @@ inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) {
   if (m->speech_ != nullptr) [[unlikely]] {
     m->speech_->on_in(a);  // the MicroSpeech's ROM toggles on IN from &0038 (the ULA answers it)
   }
+  if (m->zxp_ != nullptr && ZxPrinter::decodes(a) && m->rzx_mode != SpectrumBase::RzxMode::Playing) [[unlikely]] {
+    // (it drives bits 0, 6 and 7; ANDed with whatever else answers, as Fuse does)
+    return static_cast<std::uint8_t>(m->zxp_->read(m->cpu_.TotalExecutedCycles) & m->read_hardware(a));
+  }
   if (m->mf_ != nullptr) [[unlikely]] {
     // the Multiface pages on the read and drives the bus with the rest (Fuse ANDs the attached devices' values)
     if (std::uint8_t value = 0xFF; m->mf_->read_port(a, m->last_7ffd, value)) {
@@ -608,6 +617,9 @@ inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) {
   }
   if (m->mf_ != nullptr) [[unlikely]] {
     m->mf_->write_port(a, v);  // (it only listens: the write goes on to the rest)
+  }
+  if (m->zxp_ != nullptr && ZxPrinter::decodes(a)) [[unlikely]] {
+    m->zxp_->write(v, m->cpu_.TotalExecutedCycles);  // (likewise)
   }
   if (m->mgt_ != nullptr) [[unlikely]] {
     bool paging = false;

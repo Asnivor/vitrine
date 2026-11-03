@@ -168,6 +168,11 @@ const SettingsSchema& sync_schema_instance() {
                "Currah's speech unit (SP0256-AL2), for games written to talk through it, and BASIC's "
                "LET s$=\"...\". Fits the 16K, 48K, 128 and +2. Needs its ROM and the SP0256-AL2's (Firmware).",
                false);
+    s.add_bool("zx_printer", "ZX Printer",
+               "Sinclair's ZX Printer: 32 columns burnt onto silver paper, for LPRINT, LLIST and COPY in 48K BASIC "
+               "(and programs that drive it themselves). What it prints is kept as a picture. Fits the 16K, 48K, "
+               "128 and +2, but not with the +D, DISCiPLE or Didaktik 80, whose ports it would answer too.",
+               false);
     s.add_int("microdrives", "Microdrives",
               "How many Microdrives are chained to the Interface 1: up to eight, each with its own cartridge slot.",
               2, 1, 8);
@@ -436,6 +441,13 @@ public:
       config.currah_rom = need(params, "zx.currah");
       config.sp0256_rom = need(params, "zx.sp0256al2");
     }
+    if (sync.get_bool("zx_printer") && takes_interface1(model.type)) {
+      if (config.disk_interface != zx::DiskInterface::None && config.disk_interface != zx::DiskInterface::Opus) {
+        throw std::runtime_error("the ZX Printer can't be fitted with the +D, DISCiPLE or Didaktik 80: it answers "
+                                 "every port with A2 low, as their disk controllers' ports are");
+      }
+      config.zx_printer = true;
+    }
     config.message = [this](std::string_view m) {
       if (osd_ != "None" && message_) {
         message_(m);
@@ -660,7 +672,9 @@ protected:
     case ServiceId::InputRecording: return static_cast<InputRecording*>(this);
     case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
     case ServiceId::Printer:
-      return machine_->mgt() != nullptr || machine_->config().printer ? static_cast<emu::Printer*>(this) : nullptr;
+      return machine_->mgt() != nullptr || machine_->config().printer || machine_->zx_printer() != nullptr
+                 ? static_cast<emu::Printer*>(this)
+                 : nullptr;
     default: break;
     }
     return nullptr;
@@ -669,6 +683,11 @@ protected:
   // ---- Printer: the +2A/+3's Centronics port, the +D's or DISCiPLE's printer port ----
   [[nodiscard]] std::span<const std::uint8_t> printed() const override {
     return machine_->printed();
+  }
+  // the ZX Printer's rows of dots
+  [[nodiscard]] int dot_width() const override { return machine_->zx_printer() != nullptr ? zx::ZxPrinter::kWidth : 0; }
+  [[nodiscard]] std::span<const std::uint8_t> printed_dots() const override {
+    return machine_->zx_printer() != nullptr ? machine_->zx_printer()->printed() : std::span<const std::uint8_t>{};
   }
 
   // ---- SoundChipLog: the AY (128K models and the AY interface) ----

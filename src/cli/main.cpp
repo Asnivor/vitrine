@@ -24,6 +24,7 @@
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 #include "host/media/media_files.h"
 #include "host/midi/midi_file.h"
+#include "host/printer/dot_printout.h"
 #include "host/avdump/av_dump.h"
 #include "host/artwork/artwork_service.h"
 #include "host/core_settings.h"
@@ -127,7 +128,8 @@ options:
   --save-state PATH       run: write the final state as a savestate file
   --save-ram PATH         run: the machine's battery-backed memory (the Master's CMOS): read from PATH
                           if it exists, written back to it at the end
-  --printer PATH          run: what the machine prints (a printer fitted by a sync setting), written to PATH
+  --printer PATH          run: what the machine prints (a printer fitted by a sync setting), written to PATH;
+                          the ZX Printer's dots as a PNG picture, to PATH with .png for its extension
   --midi PATH             run: what the machine sends out of its MIDI port (the SAM's), as a Standard MIDI
                           File written to PATH at the end
   --vgm PATH              run: record the sound chips as a VGM log (.vgz: gzipped); the SAM's SAA
@@ -1055,6 +1057,34 @@ private:
   std::string path_;
 };
 
+// --printer: a printer of dots' rows (the ZX Printer), collected as they come and written as a PNG as the run ends
+// (whichever way).
+class DotPrintoutOut {
+public:
+  DotPrintoutOut(host::Session& session, const std::string& printer_path) {
+    if (printer_path.empty() || session.printer_dot_width() == 0) {
+      return;
+    }
+    path_ = std::filesystem::path(std::u8string(printer_path.begin(), printer_path.end())).replace_extension(".png");
+    session.set_printer_dots_sink([this](int width, std::span<const std::uint8_t> rows) { out_.add(width, rows); });
+  }
+  ~DotPrintoutOut() {
+    if (path_.empty() || out_.empty()) {
+      return;
+    }
+    const auto png = out_.png();
+    std::ofstream out(path_, std::ios::binary);
+    out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+    std::printf("printout    %s (%zu rows)\n", reinterpret_cast<const char*>(path_.u8string().c_str()), out_.rows());
+  }
+  DotPrintoutOut(const DotPrintoutOut&) = delete;
+  DotPrintoutOut& operator=(const DotPrintoutOut&) = delete;
+
+private:
+  std::filesystem::path path_;
+  host::DotPrintout out_;
+};
+
 // --midi: what the machine sends out of its MIDI port, collected as it goes and written as a MIDI file as the run
 // ends (whichever way).
 class MidiFileOut {
@@ -1092,21 +1122,33 @@ int cmd_run(const Args& args) {
                         make_values(factory.settings_schema(), args.settings), session_options(factory, fw));
   const SaveRamFile save_ram(session, args.save_ram_path);
   MidiFileOut midi(session, args.midi_path);  // (not const: its sink adds to it)
-  // --printer: what the machine prints, appended to the file as it goes
+  // --printer: what the machine prints, appended to the file as it goes (with a printer of dots, the file is only
+  // made if something else prints too: the dots go to a PNG)
   std::shared_ptr<std::ofstream> printer;
   if (!args.printer_path.empty()) {
     if (!session.has_printer()) {
       throw std::runtime_error(session.factory().info().name + " has no printer fitted (see its sync settings)");
     }
-    printer = std::make_shared<std::ofstream>(args.printer_path, std::ios::binary);
-    if (!*printer) {
-      throw std::runtime_error("can't write " + args.printer_path);
+    const bool dots = session.printer_dot_width() != 0;
+    auto open = [path = args.printer_path] {
+      auto f = std::make_shared<std::ofstream>(path, std::ios::binary);
+      if (!*f) {
+        throw std::runtime_error("can't write " + path);
+      }
+      return f;
+    };
+    if (!dots) {
+      printer = open();
     }
-    session.set_printer_sink([printer](std::span<const std::uint8_t> bytes) {
+    session.set_printer_sink([printer, open](std::span<const std::uint8_t> bytes) mutable {
+      if (!printer) {
+        printer = open();
+      }
       printer->write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
       printer->flush();
     });
   }
+  DotPrintoutOut printout(session, args.printer_path);  // (not const: its sink adds to it)
   insert_media(session, args.media);
   const auto trace = make_trace(args, session);
   Watchdog watchdog(args.watchdog_seconds);

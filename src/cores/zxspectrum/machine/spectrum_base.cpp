@@ -77,6 +77,9 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   if (!config.currah_rom.empty() && !config.sp0256_rom.empty()) {
     speech_ = std::make_unique<CurrahSpeech>(config.currah_rom, config.sp0256_rom, ula_->clock_speed);
   }
+  if (config.zx_printer) {
+    zxp_ = std::make_unique<ZxPrinter>(ula_->frame_length());
+  }
   interfaces_ = mgt_ != nullptr || if1_ != nullptr || beta128_ || mf_ != nullptr || speech_ != nullptr;
 }
 
@@ -156,6 +159,9 @@ void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& c
   }
   if (mgt_ != nullptr) {
     mgt_->clear_printed();
+  }
+  if (zxp_ != nullptr) {
+    zxp_->clear_printed();
   }
   const auto frame_start = last_frame_start_cpu_tick_;
   ula_->frame_end = false;
@@ -493,6 +499,9 @@ void SpectrumBase::reset_line() {
   }
   if (speech_ != nullptr) {
     speech_->reset();
+  }
+  if (zxp_ != nullptr) {
+    zxp_->reset(cpu_.TotalExecutedCycles);
   }
 }
 
@@ -1148,6 +1157,9 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
     }
     if (speech_) {
       speech_->sync_state(ar);
+    }
+    if (zxp_) {
+      zxp_->sync_state(ar);
     }
     if (serial_printer_) {
       serial_printer_->sync_state(ar);

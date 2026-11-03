@@ -39,6 +39,8 @@ add_library(vitrine_host STATIC
   media/recent_media.h
   midi/midi_file.cpp
   midi/midi_file.h
+  printer/dot_printout.cpp
+  printer/dot_printout.h
   input_generator.cpp
   input_generator.h
   runner.cpp

@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2001-2016 Ian Collier, Russell Marks, Philip Kendall
+// Copyright (C) 2026 Vitrine contributors
+// Derived from: Fuse printer.c (the ZX Printer: printer_zxp_read and printer_zxp_write, after Ian Collier's xz80),
+// GPL-2.0-or-later
+
+#include "cores/zxspectrum/hardware/zx_printer.h"
+
+#include <algorithm>
+
+namespace vitrine::cores::zx {
+
+namespace {
+constexpr int kDotTimes = 384;     // a line's dot times, stylus to stylus
+constexpr int kLeadIn = 64;        // before the paper
+constexpr int kBlankFrames = 400;  // Fuse's limit on the paper run out at one write
+} // namespace
+
+ZxPrinter::ZxPrinter(std::int64_t frame_length) : frame_length_(frame_length) {
+  printed_.reserve(kRowsRoom * kRowBytes);
+}
+
+// The dot time reached (-64 at the start of the line), with the time since it began limited as Fuse limits it.
+int ZxPrinter::dot_reached(std::int64_t now, int cycles_per_dot) const {
+  const std::int64_t cycles = std::clamp<std::int64_t>(now - start_, 0, kBlankFrames * frame_length_);
+  return static_cast<int>(cycles / cycles_per_dot) - kLeadIn;
+}
+
+std::uint8_t ZxPrinter::read(std::int64_t now) const {
+  if (speed_ == 0) {
+    return 0x3E;
+  }
+  int cpp = 440 / speed_;
+  int x = dot_reached(now, cpp);
+  int pix = pixel_;
+  int sp = new_speed_;
+  while (x > kWidth + kLeadIn) {  // on a later line: where on it
+    pix = -1;
+    x -= kDotTimes;
+    if (sp != 0) {
+      x = (x + kLeadIn) * cpp;
+      cpp = 440 / sp;
+      x = x / cpp - kLeadIn;
+      sp = 0;
+    }
+  }
+  std::uint8_t ans = (x > -10 && x < 0) || stylus_ ? 0xBE : 0x3E;
+  if (x > pix) {
+    ans |= 0x01;
+  }
+  return ans;
+}
+
+void ZxPrinter::write(std::uint8_t b, std::int64_t now) {
+  if (speed_ == 0) {
+    if ((b & 0x04) == 0) {
+      speed_ = (b & 0x02) != 0 ? 1 : 2;
+      start_ = now;
+      stylus_ = (b & 0x80) != 0;
+      on_since_ = now;
+      pixel_ = -1;
+      burnt_ = -1;
+    }
+    return;
+  }
+  int cpp = 440 / speed_;
+  int x = dot_reached(now, cpp);
+  fill(pixel_, x);
+  if (x >= kWidth && pixel_ < kWidth) {
+    output_line();
+  }
+  while (x >= kWidth + kLeadIn) {  // on to the next line
+    start_ += static_cast<std::int64_t>(cpp) * kDotTimes;
+    x -= kDotTimes;
+    if (new_speed_ != 0) {
+      speed_ = new_speed_;
+      new_speed_ = 0;
+      x = (x + kLeadIn) * cpp;
+      cpp = 440 / speed_;
+      x = x / cpp - kLeadIn;
+    }
+    burnt_ = -1;
+    fill(0, x);
+    if (x >= kWidth) {
+      output_line();
+    }
+  }
+  if (x < 0) {
+    x = -1;
+  }
+  // the dot the stylus is over now: burnt if it has been on long enough in it
+  if (x >= 0 && x < kWidth && stylus_ &&
+      now - std::max(on_since_, start_ + static_cast<std::int64_t>(x + kLeadIn) * cpp) >= kBurnCycles) {
+    burnt_ = x;
+  }
+  if ((b & 0x04) != 0) {  // stopped: the rest of the line as the stylus left it
+    if (x >= 0 && x < kWidth) {
+      fill(x, kWidth);
+      output_line();
+    }
+    speed_ = 0;
+    stylus_ = false;
+    burnt_ = -1;
+    return;
+  }
+  pixel_ = x;
+  if ((b & 0x80) != 0 && !stylus_) {
+    on_since_ = now;
+  }
+  stylus_ = (b & 0x80) != 0;
+  if (x < 0) {
+    speed_ = (b & 0x02) != 0 ? 1 : 2;
+  } else {
+    new_speed_ = (b & 0x02) != 0 ? 1 : 2;
+    if (new_speed_ == speed_) {
+      new_speed_ = 0;
+    }
+  }
+}
+
+void ZxPrinter::fill(int from, int to) {
+  for (int i = std::max(from, 0); i < to && i < kWidth; ++i) {
+    line_[static_cast<std::size_t>(i)] = stylus_ || i == burnt_ ? 1 : 0;
+  }
+}
+
+void ZxPrinter::output_line() {
+  if (printed_.size() + kRowBytes > kRowsRoom * kRowBytes) {
+    return;
+  }
+  for (std::size_t i = 0; i < kRowBytes; ++i) {
+    std::uint8_t d = 0;
+    for (std::size_t j = 0; j < 8; ++j) {
+      d = static_cast<std::uint8_t>((d << 1) | (line_[i * 8 + j] != 0 ? 1 : 0));
+    }
+    printed_.push_back(d);
+  }
+}
+
+void ZxPrinter::sync_state(emu::StateArchive& ar) {
+  ar.section("ZxPrinter", 1, [&] {
+    ar.sync("speed", speed_);
+    ar.sync("new_speed", new_speed_);
+    ar.sync("start", start_);
+    ar.sync("stylus", stylus_);
+    ar.sync("pixel", pixel_);
+    ar.sync("burnt", burnt_);
+    ar.sync("on_since", on_since_);
+    ar.sync_array("line", std::span(line_));
+  });
+}
+
+} // namespace vitrine::cores::zx
