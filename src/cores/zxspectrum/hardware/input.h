@@ -16,7 +16,7 @@
 
 namespace vitrine::cores::zx {
 
-enum class JoystickType { Null, Kempston, SinclairLeft, SinclairRight, Cursor };
+enum class JoystickType { Null, Kempston, SinclairLeft, SinclairRight, Cursor, Fuller };
 
 // The 40-key matrix in its eight half-rows. Key names are ZXHawk's control names.
 class Keyboard {
@@ -118,9 +118,13 @@ private:
   std::array<int, 8> key_line_{255, 255, 255, 255, 255, 255, 255, 255};
 };
 
-// A joystick: Kempston has its own port; Sinclair and Cursor joysticks press keyboard keys.
+// A joystick: Kempston and Fuller have their own ports; Sinclair and Cursor joysticks press keyboard keys.
 class Joystick {
 public:
+  // The Fuller Box's port &7F, as Fuse has it: up, down, left, right, fire on bits 0, 1, 2, 3, 7, active low (in the
+  // keyboard joysticks' button order: left, right, down, up, fire).
+  static constexpr std::array<int, 5> kFullerMask{0x04, 0x08, 0x02, 0x01, 0x80};
+
   Joystick(JoystickType type, int player) : type_(type) {
     if (type == JoystickType::Null) {
       return;
@@ -148,11 +152,18 @@ public:
     if (type_ == JoystickType::Kempston) {
       return (line_ & (1 << button)) != 0;
     }
+    if (type_ == JoystickType::Fuller) {
+      return (line_ & kFullerMask[button]) != 0;
+    }
     return kb.key(Keyboard::matrix_index(keys_[button]));
   }
   void set(std::size_t button, bool pressed, Keyboard& kb) {
     if (type_ == JoystickType::Kempston) {
       line_ = pressed ? (line_ | (1 << button)) : (line_ & ~(1 << button));
+      return;
+    }
+    if (type_ == JoystickType::Fuller) {
+      line_ = pressed ? (line_ | kFullerMask[button]) : (line_ & ~kFullerMask[button]);
       return;
     }
     // Keyboard joysticks press their key; a release only lets go of a key the keyboard isn't
@@ -174,7 +185,7 @@ private:
   JoystickType type_;
   std::vector<std::string> buttons_;
   std::vector<std::string> keys_;
-  int line_ = 0;  // Kempston: bits 0-4
+  int line_ = 0;  // Kempston: bits 0-4; Fuller: its bits, set while pressed (the port reads them inverted)
 };
 
 } // namespace vitrine::cores::zx

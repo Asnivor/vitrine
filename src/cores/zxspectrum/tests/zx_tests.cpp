@@ -1129,6 +1129,55 @@ TEST_CASE("ZX Spectrum: the Kempston mouse's ports", "[zx]") {
   CHECK(static_cast<std::uint8_t>(bus->peek(0x9000) - x0) == 50);
 }
 
+// The Fuller Box's joystick (Joystick 1 set to Fuller): a program reads port &7F into memory over and over. Nothing
+// held reads &FF; P1 Up and the button clear bits 0 and 7. With the Kempston on P1 instead, &7F is not a joystick.
+TEST_CASE("ZX Spectrum: the Fuller joystick's port", "[zx]") {
+  const auto read_7f = [](const char* type, std::initializer_list<const char*> held) {
+    const auto& f = zx();
+    emu::SettingsValues sync(f.sync_schema());
+    sync.set("machine", std::string("ZXSpectrum48"));
+    sync.set("joystick1", std::string(type));
+    host::Session s(f, sync, emu::SettingsValues(f.settings_schema()), options());
+    run(s, 150);
+    auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
+    const std::uint8_t code[] = {
+        0xF3,              // DI
+        0xDB, 0x7F,        // loop: IN A,(&7F)  (A, zeroed below, is the port's high byte)
+        0x32, 0x00, 0x90,  // LD (&9000),A
+        0xAF,              // XOR A
+        0x18, 0xF8,        // JR loop
+    };
+    for (std::size_t i = 0; i < sizeof code; ++i) {
+      bus->poke(0x8000 + i, code[i]);
+    }
+    auto* hooks = s.core().service<emu::ExecHooks>();
+    auto* debug = s.core().service<emu::Debuggable>();
+    bool sent = false;
+    hooks->set_exec_hook([&](std::uint64_t pc) {
+      if (!sent && (pc < 0x38 || pc > 0x52)) {
+        debug->set_register("SP", 0x7F00);
+        debug->set_register("PC", 0x8000);
+        sent = true;
+      }
+    });
+    run(s, 2);
+    hooks->set_exec_hook({});
+    REQUIRE(sent);
+    auto in = s.make_input();
+    for (const auto* b : held) {
+      in.set_pressed(*s.controller().find_button(b), true);
+    }
+    run(s, 2, &in);
+    return bus->peek(0x9000);
+  };
+  CHECK(read_7f("Fuller", {}) == 0xFF);
+  CHECK(read_7f("Fuller", {"P1 Up", "P1 Button"}) == 0x7E);
+  CHECK(read_7f("Fuller", {"P1 Left"}) == 0xFB);
+  CHECK(read_7f("Fuller", {"P1 Right", "P1 Down"}) == 0xF5);
+  // the Kempston on P1: &7F is the floating bus, the same whatever is held
+  CHECK(read_7f("Kempston", {"P1 Up", "P1 Button"}) == read_7f("Kempston", {}));
+}
+
 // An AY on a 48K: a program sets channel A to a tone at full volume through the interface's ports (the Melodik's
 // &FFFD/&BFFD, the Fuller Box's &3F/&5F) and waits. With the interface it sounds; without one the ports are nothing.
 TEST_CASE("ZX Spectrum: the 48K's AY interfaces play a tone", "[zx]") {

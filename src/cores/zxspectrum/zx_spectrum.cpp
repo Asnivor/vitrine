@@ -85,7 +85,8 @@ std::vector<SettingOption> joystick_options() {
           {"Kempston", "Kempston"},
           {"SinclairLEFT", "Sinclair 1 (keys 1-5)"},
           {"SinclairRIGHT", "Sinclair 2 (keys 6-0)"},
-          {"Cursor", "Cursor (keys 5-8, 0)"}};
+          {"Cursor", "Cursor (keys 5-8, 0)"},
+          {"Fuller", "Fuller (port &7F)"}};
 }
 
 zx::JoystickType joystick_type(const std::string& v) {
@@ -100,6 +101,9 @@ zx::JoystickType joystick_type(const std::string& v) {
   }
   if (v == "Cursor") {
     return zx::JoystickType::Cursor;
+  }
+  if (v == "Fuller") {
+    return zx::JoystickType::Fuller;
   }
   return zx::JoystickType::Null;
 }

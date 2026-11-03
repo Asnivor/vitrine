@@ -80,6 +80,9 @@ public:
     if (std::uint8_t m = 0; kempston_mouse_read(port, m)) [[unlikely]] {
       return m;
     }
+    if (std::uint8_t f = 0; fuller_read(port, f)) [[unlikely]] {
+      return f;
+    }
     if (std::uint8_t v = 0; ay_interface_read(port, v)) [[unlikely]] {
       return v;
     }
@@ -166,6 +169,9 @@ public:
   std::uint8_t read_port(std::uint16_t port) override {
     if (std::uint8_t m = 0; kempston_mouse_read(port, m)) [[unlikely]] {
       return m;
+    }
+    if (std::uint8_t f = 0; fuller_read(port, f)) [[unlikely]] {
+      return f;
     }
     int result = 0xFF;
     // Reading &7FFD (or &3FFD) is a write of the floating bus to it.
@@ -290,6 +296,9 @@ public:
   std::uint8_t read_port(std::uint16_t port) override {
     if (std::uint8_t m = 0; kempston_mouse_read(port, m)) [[unlikely]] {
       return m;
+    }
+    if (std::uint8_t f = 0; fuller_read(port, f)) [[unlikely]] {
+      return f;
     }
     if (config_.printer && (port & 0xF002) == 0) {
       return 0x00;  // the Centronics port: BUSY (bit 0) low, never busy (as Fuse)
@@ -440,6 +449,9 @@ public:
     if (std::uint8_t m = 0; kempston_mouse_read(port, m)) [[unlikely]] {
       return m;
     }
+    if (std::uint8_t f = 0; fuller_read(port, f)) [[unlikely]] {
+      return f;
+    }
     int result = 0xFF;
     if (trdos_paged && disk_->read_port(port, result)) {
       return static_cast<std::uint8_t>(result);
@@ -568,6 +580,9 @@ public:
   std::uint8_t read_port(std::uint16_t port) override {
     if (std::uint8_t m = 0; kempston_mouse_read(port, m)) [[unlikely]] {
       return m;
+    }
+    if (std::uint8_t f = 0; fuller_read(port, f)) [[unlikely]] {
+      return f;
     }
     int result = 0xFF;
     if (beta_ports() && disk_->read_port(port, result)) {

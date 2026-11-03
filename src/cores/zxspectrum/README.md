@@ -11,7 +11,7 @@ changes.
 | `machine/spectrum_base.*` | the machine: CPU and contention (CPUMonitor), frame loop, input poll, resets, ports shared by all models, state | `Machine/SpectrumBase*.cs`, `Machine/CPUMonitor.cs` |
 | `machine/models.cpp` | the models' memory maps and port decoding | `Machine/ZXSpectrum16K`, `48K`, `128K`, `128KPlus2`, `128KPlus2a`, `128KPlus3`, `Pentagon128K` |
 | `machine/ula.*` | the ULA: render table, contention table, interrupt, floating bus, border cropping, gigascreen blend | `Machine/ULA.cs`, the models' `*.Screen.cs` |
-| `hardware/input.h` | keyboard matrix, Kempston, Sinclair and Cursor joysticks | `Hardware/Input/` |
+| `hardware/input.h` | keyboard matrix, Kempston, Sinclair and Cursor joysticks; the Fuller Box's joystick (port &7F, active low, bits as Fuse's `joystick.c`) | `Hardware/Input/` (Fuller: new) |
 | `hardware/datacorder.*` | the tape connection: EAR/MIC, tape noise, auto play/stop | `Hardware/Datacorder/DatacorderDevice.cs` |
 | `hardware/disk_controllers.*` | the +3's uPD765 and the Pentagon's Beta 128 | `Hardware/Disk/` |
 | `hardware/mgt_interfaces.*` | MGT's +D and DISCiPLE, and the Opus Discovery | new |
@@ -76,6 +76,10 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   128-compatible add-ons) at the 128's ports &FFFD and &BFFD, at half the CPU clock; or the Fuller Box, its register
   selected and read at &3F and written at &5F, at 1.6375 MHz (Fuse's). The "Sound chip" setting's YM2149F applies to
   it too. Not in ZXHawk.
+- **The Fuller Box's joystick** (2026-11-03): the joystick type "Fuller (port &7F)" for any of the three joystick
+  settings. Port &7F (the low byte) reads up, down, left, right and fire on bits 0, 1, 2, 3 and 7, active low, the
+  rest high (Fuse's `joystick.c` and `fuller.c`). It answers whether or not the Fuller Box's AY is chosen as the "AY
+  interface". Not in ZXHawk.
 - **A Kempston mouse** (2026-10-31; the sync setting "Kempston mouse", off by default): its counters at &FBDF
   (X, up to the right) and &FFDF (Y, up as the mouse moves up) and its buttons at &FADF (0 pressed: bit 1 left,
   bit 0 right, bit 2 middle), decoded by the low byte &DF and A8/A10 (Fuse's decode within that byte, kept off the

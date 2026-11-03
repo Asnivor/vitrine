@@ -433,6 +433,20 @@ protected:
   bool ay_interface_read(std::uint16_t port, std::uint8_t& value);
   bool ay_interface_write(std::uint16_t port, std::uint8_t value);
   [[nodiscard]] const Joystick* kempston() const;
+  // The Fuller Box's joystick at port &7F (a joystick set to Fuller): true if `port` is its.
+  bool fuller_read(std::uint16_t port, std::uint8_t& value) {
+    if ((port & 0xFF) != 0x7F) {
+      return false;
+    }
+    for (const auto& j : joysticks_) {
+      if (j.type() == JoystickType::Fuller) {
+        input_read_ = true;
+        value = static_cast<std::uint8_t>(~j.line());
+        return true;
+      }
+    }
+    return false;
+  }
   // The Kempston mouse (when fitted): its ports, &FADF the buttons (0 pressed: bit 0 right, 1 left, 2 middle),
   // &FBDF X (counting up to the right), &FFDF Y (up as the mouse moves up), decoded by the low byte &DF and A8/A10
   // (Fuse's decode within it, the low byte kept from the Kempston joystick's &1F). True if `port` is one.
