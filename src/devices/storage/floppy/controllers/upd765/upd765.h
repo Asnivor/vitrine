@@ -31,6 +31,11 @@ public:
 
   std::array<FloppyDrive*, 4> drives{};
   FdcHost* host = nullptr;
+  // Wiring: the READY input tied high (a WD37C65 board that doesn't connect it, as the Didaktik 80's MDOS 2 board):
+  // every fitted drive is ready to seek and to Sense Drive Status, with or without a disk or its motor (a drive's
+  // track 0 sensor works regardless), and no ready change ever interrupts. A read or write still needs the disk
+  // turning (without one there would be no index pulses: here, NR).
+  bool ready_tied = false;
   WeakBitRng weak_rng{0};
 
   void configure_timing(std::int64_t cpu_clock_hz);
@@ -52,6 +57,8 @@ private:
   enum class ScanCondition { None, Equal, LowOrEqual, HighOrEqual };
 
   FloppyDrive* active_drive() const { return drives[static_cast<std::size_t>(unit_ & 3)]; }
+  // the READY line as this unit's drive gives it (see ready_tied)
+  [[nodiscard]] bool line_ready(const FloppyDrive* d) const { return d != nullptr && (ready_tied || d->ready()); }
   std::vector<TrackSector>* write_list();
 
   void recompute_timing();

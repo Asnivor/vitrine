@@ -9,8 +9,15 @@
 namespace vitrine::cores::zx {
 
 MgtInterface::MgtInterface(Kind kind, std::function<std::int64_t()> cycles, std::int64_t clock_hz,
-                           std::vector<std::uint8_t> rom)
+                           std::vector<std::uint8_t> rom, bool mdos2)
     : kind_(kind), cycles_(std::move(cycles)), rom_(std::move(rom)) {
+  if (kind_ == Kind::Didaktik && mdos2) {
+    upd_ = std::make_unique<devices::Upd765>();
+    upd_->drives = {&drives_[0], &drives_[1], nullptr, nullptr};
+    upd_->ready_tied = true;  // (MAME's set_ready_line_connected(false))
+    upd_->configure_timing(clock_hz);
+    upd_->reset();
+  }
   rom_.resize(kind_ == Kind::Didaktik ? 0x3800 : 0x2000, 0xFF);  // (a 16K Didaktik dump has its RAM after)
   fdc_.drives = {&drives_[0], &drives_[1]};
   fdc_.set_1770(kind_ == Kind::Opus);  // (the Opus's WD1770 steps at 6, 12, 20 or 30 ms)
@@ -88,13 +95,20 @@ void MgtInterface::catch_up() {
   last_cycle_ = cycles_();
   while (delta > 0) {
     const int step = static_cast<int>(std::min<std::int64_t>(delta, 100'000));
-    fdc_.clock(step);
+    if (upd_ != nullptr) {
+      upd_->clock(step);
+    } else {
+      fdc_.clock(step);
+    }
     delta -= step;
   }
 }
 
 // The control latch: which drive (and so which head and side the FDC sees).
 void MgtInterface::apply_control() {
+  if (upd_ != nullptr) {
+    return;  // (the MDOS 2 board has no such latch: its DOR has the motors, the commands the drive)
+  }
   int drive = -1;
   int side = 0;
   bool dden = true;
@@ -129,6 +143,18 @@ bool MgtInterface::read_port(std::uint16_t port, std::uint8_t& value, bool& pagi
   }
   const auto low = static_cast<std::uint8_t>(port & 0xFF);
   if (kind_ == Kind::Didaktik) {
+    if (upd_ != nullptr) {
+      if ((low & 0xF9) == 0x81) {
+        catch_up();
+        value = (low & 0x04) != 0 ? upd_->read_data() : upd_->read_status();  // &85/&87 data, &81/&83 status
+        return true;
+      }
+      if ((low & 0xF9) == 0x89) {
+        value = dor_;
+        return true;
+      }
+      return false;
+    }
     if ((low & 0xF9) == 0x81) {
       catch_up();
       value = fdc_.read((low >> 1) & 3);  // &81, &83, &85, &87
@@ -179,6 +205,21 @@ bool MgtInterface::write_port(std::uint16_t port, std::uint8_t value, bool& pagi
     return false;
   }
   const auto low = static_cast<std::uint8_t>(port & 0xFF);
+  if (kind_ == Kind::Didaktik && upd_ != nullptr) {
+    if ((low & 0xF9) == 0x81) {
+      catch_up();
+      if ((low & 0x04) != 0) {
+        upd_->write_data(value);
+      }
+      return true;
+    }
+    if ((low & 0xF9) == 0x89) {
+      catch_up();
+      write_dor(value);
+      return true;
+    }
+    return false;
+  }
   if (kind_ == Kind::Didaktik) {
     if ((low & 0xF9) == 0x81) {
       catch_up();
@@ -249,6 +290,18 @@ bool MgtInterface::write_port(std::uint16_t port, std::uint8_t value, bool& pagi
   }
 }
 
+// The MDOS 2 board's DOR (MAME's upd765_family_device::dor_w): b2 falling resets the controller (held there until it
+// rises, which only ends it); b4 and b5 the drives' motors.
+void MgtInterface::write_dor(std::uint8_t value) {
+  const auto diff = static_cast<std::uint8_t>(dor_ ^ value);
+  dor_ = value;
+  if ((diff & 0x04) != 0 && (value & 0x04) == 0) {
+    upd_->reset();
+  }
+  drives_[0].motor_on = (dor_ & 0x10) != 0;
+  drives_[1].motor_on = (dor_ & 0x20) != 0;
+}
+
 // The printer takes the byte latched as the control latch's STROBE (bit 6) rises: G+DOS and GDOS pulse it high
 // round each byte, and the reset's cleared latch leaves it low.
 void MgtInterface::strobe(std::uint8_t old_control) {
@@ -261,6 +314,10 @@ void MgtInterface::reset() {
   catch_up();
   fdc_.reset();
   control_ = 0;
+  if (upd_ != nullptr) {
+    upd_->reset();
+    write_dor(0x00);  // (MAME's: the controller held in reset, the motors off)
+  }
   if (kind_ == Kind::Opus) {
     paged_ = false;
     pending_ = 0;
@@ -270,7 +327,9 @@ void MgtInterface::reset() {
   if (kind_ == Kind::Didaktik) {
     paged_ = false;  // (the reset's fetch from &0000 pages it straight back in)
   }
-  apply_control();
+  if (upd_ == nullptr) {
+    apply_control();
+  }
   if (kind_ == Kind::Disciple) {
     paged_ = false;
     boot_ = false;
@@ -309,8 +368,12 @@ void MgtInterface::sync_state(emu::StateArchive& ar) {
       ar.sync("snap", snap_);
       ar.sync("rst0", rst0_);
     }
+    if (upd_ != nullptr) {
+      ar.sync("dor", dor_);
+      upd_->sync_state(ar);
+    }
   });
-  if (ar.is_reading()) {
+  if (ar.is_reading() && upd_ == nullptr) {
     apply_control();
   }
 }

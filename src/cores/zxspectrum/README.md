@@ -14,7 +14,7 @@ changes.
 | `hardware/input.h` | keyboard matrix, Kempston, Sinclair and Cursor joysticks; the Fuller Box's joystick (port &7F, active low, bits as Fuse's `joystick.c`) | `Hardware/Input/` (Fuller: new) |
 | `hardware/datacorder.*` | the tape connection: EAR/MIC, tape noise, auto play/stop | `Hardware/Datacorder/DatacorderDevice.cs` |
 | `hardware/disk_controllers.*` | the +3's uPD765 and the Pentagon's Beta 128 | `Hardware/Disk/` |
-| `hardware/mgt_interfaces.*` | MGT's +D and DISCiPLE, and the Opus Discovery | new |
+| `hardware/mgt_interfaces.*` | MGT's +D and DISCiPLE, the Opus Discovery, and the Didaktik 80 (MDOS, and MDOS 2's board with its WD37C65B) | new |
 | `hardware/interface1.*` | Sinclair's Interface 1 and its Microdrives (MDR cartridges) | new; ported from Fuse's `peripherals/if1.c` (GPL-2.0-or-later) |
 | `hardware/multiface.*` | Romantic Robot's Multiface One, 128 and 3 (docs/multiface.md) | new; ported from Fuse's `peripherals/multiface.c` (GPL-2.0-or-later) |
 | `hardware/currah.*` | Currah's MicroSpeech: its ROM paged at the interrupt, the SP0256-AL2 (docs/currah-microspeech.md) | new; ported from MAME's `bus/spectrum/uspeech.cpp` (BSD-3-Clause) |

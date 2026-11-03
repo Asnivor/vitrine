@@ -879,6 +879,60 @@ TEST_CASE("Didaktik 80: RUN boots a disk (TOSEC, local)", "[zx][mgt][d80][local]
   CHECK(magenta);
 }
 
+// The Didaktik 80's later board with MDOS 2 (its WD37C65B, polled): MDOS 2 boots to BASIC and RUN loads the same
+// TOSEC D80 of Jet-Story to the game's menu.
+TEST_CASE("Didaktik 80 (MDOS 2): RUN boots a disk (TOSEC, local)", "[zx][mgt][d80][local]") {
+  const auto disk = kLocal / "zx/d80/Jet-Story (1992)(Ultrasoft).d80";
+  if (!have("zx.d80mdos2") || !std::filesystem::exists(disk)) {
+    SKIP("the MDOS 2 ROM or the D80 disk is not in tests/data/local");
+  }
+  auto s = boot("Didaktik80Mdos2");
+  int frames = 0;
+  while (frames < 1000 && screen_text(*s).find("1982") == std::string::npos) {
+    run(*s, 10);
+    frames += 10;
+  }
+  const auto basic = screen_text(*s);
+  INFO(basic);
+  INFO("frames to BASIC " << frames);
+  REQUIRE(basic.find("1982") != std::string::npos);
+  run(*s, 30);
+  s->insert_media(1, file(disk), disk.filename().string());
+  press(*s, {"Key R"});  // RUN
+  press(*s, {"Key Return"});
+  run(*s, 2000);
+  const auto text = screen_text(*s);
+  INFO(text);
+  INFO("ERR_NR " << int(peek(*s, 0x5C3A)));
+  CHECK(text != basic);
+  CHECK(text.find("OK,") == std::string::npos);
+  int inked = 0;
+  for (std::uint16_t a = 0x4000; a < 0x5800; ++a) {
+    inked += peek(*s, a) != 0 ? 1 : 0;
+  }
+  bool magenta = false;
+  for (std::uint16_t a = 0x5800; a < 0x5B00; ++a) {
+    magenta = magenta || (peek(*s, a) & 0x07) == 3;
+  }
+  CHECK(inked > 300);
+  CHECK(magenta);
+}
+
+// MDOS 2's board: a state saved at N/2 and reloaded runs the same.
+TEST_CASE("Didaktik 80 (MDOS 2): determinism (local)", "[zx][mgt][d80][local]") {
+  if (!have("zx.d80mdos2")) {
+    SKIP("the MDOS 2 ROM is local only");
+  }
+  emu::SettingsValues sync(zx().sync_schema());
+  sync.set("machine", std::string("ZXSpectrum48"));
+  sync.set("disk_interface", std::string("Didaktik80Mdos2"));
+  host::SessionOptions o;
+  o.firmware = firmware().provider(zx().firmware());
+  const auto report = host::verify_determinism(zx(), sync, 200, 1, o);
+  INFO(report.check << " at frame " << report.frame << ": " << report.detail);
+  CHECK(report.passed);
+}
+
 // The Didaktik's snapshot button: its NMI, met by the Spectrum ROM's &0066 fetch read as RST 0, traps into MDOS
 // (&0000, with &0067 on the stack: its trap table's snapshot entry), which saves the 48K to drive 1 as SNAPSHOT00
 // (type S) and carries on. The file appears in the disk's MDOS catalogue, and BASIC is still there. Ultrasoft's

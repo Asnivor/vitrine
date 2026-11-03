@@ -5,20 +5,19 @@
 Didaktik Skalica's Didaktik 40 and 80 (1991) were disk interfaces for the Spectrum and its
 Czechoslovak clones (the Didaktik Gama and M): a WD2797, two drives (5.25" 40-track on the D40,
 3.5" 80-track on the D80), a 14K ROM with MDOS, 2K RAM, an 8255 for a joystick and a printer, and
-a snapshot button. Built 2026-11-02.
+a snapshot button. Built 2026-11-02. Its later board, with MDOS 2 and a WD37C65B in the 2797's place,
+was added on 2026-11-03 (see [MDOS 2's board](#mdos-2s-board)).
 
 ## Using it
 
-- **Setting:** the sync setting "Disk interface", choice "Didaktik 80 (MDOS)". It fits the 48K, 128
-  and +2, like the +D.
+- **Setting:** the sync setting "Disk interface", choice "Didaktik 80 (MDOS)", or "Didaktik 80 (MDOS 2)"
+  for the later board. It fits the 48K, 128 and +2, like the +D.
 - **Firmware:** `zx.d80`, either of TOSEC's MDOS 1 dumps:
   - MDOS v1.0 (1992), 14K, the preferred one;
   - MDOS v1.0 (1991), 16K: the ROM's 14K with its 2K of RAM dumped after it. The core uses the first
     14K.
-  - TOSEC's "MDOS v2.0 (1993)" is not taken. It is MDOS 2, written for a later board with an
-    8272-style controller (it polls a main status register at &83, moves data at &87 and writes a
-    latch at &8F), which Fuse doesn't model either. Booted on this WD2797 wiring it waits on the
-    wrong status bits and runs away.
+  - TOSEC's "MDOS v2.0 (1993)" is not one: it is MDOS 2, for the later board. That is `zx.d80mdos2`,
+    TOSEC's 16K dump (82670fda…, the ROM with its RAM after it) or MAME's `mdos20.bin` (e8d33550…).
 - **Booting:** MDOS starts at reset, then hands over to BASIC. `RUN` with no program loads the
   disk's program (Ultrasoft's disks say "Zadaj RUN!").
 - **Disks:** the "Disk (D1)" and "Disk (D2)" slots take D80 and D40 images.
@@ -80,11 +79,41 @@ code is Vitrine's own.
 - **Not modelled:** the 8255 (its joystick and printer ports). Reads there float to &FF, as in
   Fuse.
 
+## MDOS 2's board
+
+The Didaktik 80 with MDOS 2 (1993) is a later board, which Fuse doesn't model. MAME's
+`bus/spectrum/d40.cpp` (BSD-3-Clause, MetalliC) was read for its wiring; the code is Vitrine's own.
+- **The same:** the paging (fetches from &0000 and &0008 page in, from &1700 out), the 14K ROM and 2K
+  RAM, and the snapshot button.
+- **The controller:** a WD37C65B, a uPD765 with a PC-style digital output register (DOR), modelled
+  by the +3's and CPC's `Upd765`. MDOS 2 polls it; there's no NMI from it.
+
+  | Port | What |
+  |---|---|
+  | &81, &83 (A1 not decoded) | The 765's main status register |
+  | &85, &87 | Its data register (written; reads give the result and data bytes) |
+  | &89-&8F (A1, A2 not decoded) | The DOR: b2 low holds the controller in reset, b4 and b5 run the motors |
+
+  The drive is the one each command names. The DOR reads back as written.
+- **READY isn't connected** (MAME's `set_ready_line_connected(false)`): the 765 sees every drive
+  ready. This matters at boot. MDOS 2 finds out what each drive is by recalibrating it and seeking
+  to 46, 7 and 6 with no disk in, and if the drives answer Not Ready it later stops with
+  "Bad device type". `Upd765::ready_tied` models it: seeks and Sense Drive Status see the drive
+  ready with or without a disk or its motor, and no ready change interrupts. A read or write with
+  no disk turning still ends in Not Ready (a real one would wait for index pulses that never come).
+- **The snapshot button:** a fetch from &0066 pages MDOS 2 in, since it has its own NMI handler
+  there (no `RST 0`). The NMI is the button's alone, and only while MDOS 2 is paged out. This
+  follows MAME and hasn't been tried against a disk.
+
 ## Tests
 
 - **Didaktik 80** (`src/cores/zxspectrum/tests/mgt_interface_tests.cpp`, local): on a 48K, MDOS boots
   to BASIC, and `RUN` loads TOSEC's D80 of Ultrasoft's Jet-Story to the game's menu. MDOS takes
   about 160 frames to hand over to BASIC, and the game some 1100 to load and unpack.
+- **Didaktik 80 with MDOS 2** (local): MDOS 2 boots to BASIC in about 90 frames, and `RUN` loads the
+  same Jet-Story to its menu. A state saved at half way and reloaded runs the same.
+- **`Upd765::ready_tied`** (`src/devices/storage/floppy/tests/upd765_fdc_tests.cpp`): an empty drive
+  with its motor off seeks to 46 and back, reports ready and track 0, and a Read ID reports Not Ready.
 - **D80 images:** TOSEC's Tetris 2 is read and written back byte for byte, and its MDOS catalogue
   read.
 - **The snapshot button:** on Tetris 2 with its FAT's spare clusters freed, MDOS saves

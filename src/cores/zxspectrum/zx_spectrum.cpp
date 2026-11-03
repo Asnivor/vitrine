@@ -141,7 +141,8 @@ const SettingsSchema& sync_schema_instance() {
                "Or Technology Research's Beta 128 with TR-DOS (its ROM is the Pentagon's TR-DOS): RANDOMIZE USR "
                "15616 starts TR-DOS, for TRD and SCL disks. Or Opus Supplies' Opus Discovery (1985): two 3.5\" drives "
                "with the Interface 1's commands (LOAD *\"m\";1;\"name\", CAT 1), for OPD disks. Or Didaktik "
-               "Skalica's Didaktik 80 (1991) with MDOS, two 3.5\" drives, for D80 and D40 disks.",
+               "Skalica's Didaktik 80 (1991) with MDOS, two 3.5\" drives, for D80 and D40 disks, or its later board with "
+               "MDOS 2 (1993).",
                "None",
                {{"None", "None"},
                 {"PlusD", "MGT +D"},
@@ -150,7 +151,8 @@ const SettingsSchema& sync_schema_instance() {
                 {"DiscipleUniDos", "MGT DISCiPLE with UNI-DOS"},
                 {"Beta128", "Beta 128 (TR-DOS)"},
                 {"Opus", "Opus Discovery"},
-                {"Didaktik80", "Didaktik 80 (MDOS)"}});
+                {"Didaktik80", "Didaktik 80 (MDOS)"},
+                {"Didaktik80Mdos2", "Didaktik 80 (MDOS 2)"}});
     s.add_enum("interface1", "Interface 1",
                "Sinclair's ZX Interface 1, on the 16K, 48K, 128 and +2: Microdrives (MDR cartridges) and "
                "its extended BASIC (CAT 1, LOAD *\"m\";1;\"name\", FORMAT...). It needs its ROM (Firmware): the "
@@ -424,6 +426,9 @@ public:
       } else if (iface == "Didaktik80") {
         config.disk_interface = zx::DiskInterface::Didaktik80;
         config.disk_interface_rom = need(params, "zx.d80");
+      } else if (iface == "Didaktik80Mdos2") {
+        config.disk_interface = zx::DiskInterface::Didaktik80Mdos2;
+        config.disk_interface_rom = need(params, "zx.d80mdos2");
       }
     }
     if (const auto& if1 = sync.get_string("interface1"); if1 != "None" && takes_interface1(model.type)) {
@@ -2303,11 +2308,15 @@ public:
           {"2975f7eb61d44e898cdd6e3196893e95637f17ff", 8192, "QuickDOS v2.31 (MegaSoft)", KnownDump::Status::Acceptable},
           {"098a812c4707251f647553a2abc1436afa38f43c", 8192, "EXCOM v2.28 (Paul Cheffings)", KnownDump::Status::Acceptable}}},
         // the Didaktik 40/80's MDOS 1 ROMs, as TOSEC has them (the 1991 one dumped with its 2K RAM after the 14K ROM).
-        // TOSEC's "MDOS v2.0 (1993)" (82670fda...) is not one: it drives an 8272-style controller (a main status register
-        // at &83, data at &87, a latch at &8F), a later board this interface doesn't model.
+        // (TOSEC's "MDOS v2.0 (1993)" is MDOS 2, for the later board: zx.d80mdos2)
         {"zx.d80", "Didaktik 80 ROM (MDOS 1; for the Didaktik 80 disk interface)", false,
          {{"b2f780f8097743a5b418a531a4d2622406b03a5e", 14336, "Didaktik 80 MDOS v1.0 (1992)", KnownDump::Status::Ideal},
           {"408db451040646b4f1db5108b47099a725b3d987", 16384, "Didaktik 80 MDOS v1.0 (1991)", KnownDump::Status::Acceptable}}},
+        // MDOS 2 for the Didaktik 80's later board (its WD37C65B): TOSEC's, dumped with the 2K RAM after the 14K ROM,
+        // and MAME's mdos20.bin
+        {"zx.d80mdos2", "Didaktik 80 ROM (MDOS 2; for the Didaktik 80 with MDOS 2)", false,
+         {{"82670fda56708185cfa6c40ca44bbcf9f8e254a0", 16384, "Didaktik 80 MDOS v2.0 (1993)", KnownDump::Status::Ideal},
+          {"e8d3355051fb287dd0dda34ba8824442130c8254", 16384, "Didaktik 80 MDOS 2.0 (MAME)", KnownDump::Status::Acceptable}}},
         {"zx.disciple.unidos", "UNI-DOS ROM for the DISCiPLE (for the DISCiPLE with UNI-DOS)", false,
          {{"6277abe6358c99ab894795536a1eb9393f25b9b1", 8192, "DISCiPLE UNI-DOS ROM", KnownDump::Status::Ideal}}},
         // Sinclair's Interface 1 ROMs, as TOSEC has them

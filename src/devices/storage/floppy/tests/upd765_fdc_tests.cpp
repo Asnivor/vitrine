@@ -241,6 +241,54 @@ TEST_CASE("uPD765 polls the drives: a ready change raises an interrupt that Sens
   CHECK(rig.fdc.read_data() == 0xC8);
 }
 
+// Vitrine: READY tied high (the Didaktik 80's MDOS 2 board, whose WD37C65B doesn't connect it): an empty drive
+// with its motor off still seeks and reports ready and track 0, its ready never changes, and a read reports NR.
+TEST_CASE("uPD765 with READY tied high seeks an empty drive", "[floppy][upd765]") {
+  FloppyDrive drive(FloppyDriveProfile::kFloppy35);
+  Upd765 fdc;
+  fdc.ready_tied = true;
+  fdc.drives[0] = &drive;
+  fdc.configure_timing(kHz);
+  fdc.reset();
+  fdc.clock(64);
+  fdc.write_data(0x08);  // the reset's ready change for unit 0 (the line is up from the start)
+  CHECK(fdc.read_data() == 0xC0);
+  (void)fdc.read_data();
+  fdc.clock(64);
+  CHECK_FALSE(fdc.int_pending());
+  for (const std::uint8_t b : {0x0F, 0x00, 0x2E}) {  // Seek to 46
+    fdc.write_data(b);
+  }
+  fdc.clock(kHz);
+  fdc.write_data(0x08);
+  const auto st0 = fdc.read_data();
+  CHECK(st0 == kSt0Se);  // normal termination: no NR
+  CHECK(fdc.read_data() == 46);
+  CHECK(drive.current_cylinder() == 46);
+  for (const std::uint8_t b : {0x07, 0x00}) {  // Recalibrate
+    fdc.write_data(b);
+  }
+  fdc.clock(kHz);
+  fdc.write_data(0x08);
+  CHECK(fdc.read_data() == kSt0Se);
+  CHECK(fdc.read_data() == 0);
+  CHECK(drive.track0());
+  fdc.write_data(0x04);
+  fdc.write_data(0x00);
+  const auto st3 = fdc.read_data();
+  CHECK((st3 & (kSt3Ry | kSt3T0)) == (kSt3Ry | kSt3T0));
+  // no disk to read: NR
+  for (const std::uint8_t b : {0x4A, 0x00}) {
+    fdc.write_data(b);
+  }
+  int guard = 0;
+  while ((fdc.read_status() & (kRqm | kDio)) != (kRqm | kDio)) {
+    fdc.clock(64);
+    REQUIRE(++guard < 1'000'000);
+  }
+  CHECK((fdc.read_data() & kSt0Nr) == kSt0Nr);
+}
+
 // Vitrine: with N = 0 the data length is DTL (Kevin Thacker's fdctest3, "read data (all dtl)")
 TEST_CASE("uPD765 Read Data with N = 0 transfers DTL bytes of the sector", "[floppy][upd765]") {
   TrackSector small;

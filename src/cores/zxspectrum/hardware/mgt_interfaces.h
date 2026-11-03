@@ -4,6 +4,7 @@
 #pragma once
 
 #include "devices/io/mc6821/mc6821.h"
+#include "devices/storage/floppy/controllers/upd765/upd765.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "emu/state_archive.h"
@@ -50,14 +51,24 @@ namespace vitrine::cores::zx {
 // (joystick and printer) is not modelled. Answers on its ports whether paged or not. Its snapshot button is the NMI
 // too: pressed while MDOS is paged out, the Spectrum ROM's NMI fetch at &0066 reads RST 0 (as Fuse does it), which
 // pages MDOS in at &0000 and so into its snapshot menu (MDOS's own &0066 is the disk's byte mover, JP (IX)).
+//
+// The Didaktik 80 with MDOS 2 (1993; MAME's bus/spectrum/d40.cpp, BSD-3-Clause, read for the wiring): a later board,
+// the same paging and memory, but a WD37C65B (an 8272/765 with a PC-style digital output register) in place of the
+// 2797, polled rather than on the NMI. &81/&83 its main status register, &85/&87 its data; &89-&8F (A1, A2 not decoded)
+// its DOR: b2 low holds the controller in reset, b4 and b5 the drives' motors. The drive is the command's own unit.
+// Its fetch from &0066 pages MDOS 2 in too (no RST 0: MDOS 2 has its own NMI handler there), so the snapshot button's
+// NMI goes straight to it.
 
 class MgtInterface {
 public:
   enum class Kind { PlusD, Disciple, Opus, Didaktik };
 
-  MgtInterface(Kind kind, std::function<std::int64_t()> cycles, std::int64_t clock_hz, std::vector<std::uint8_t> rom);
+  // `mdos2`: the Didaktik's later board (its WD37C65B)
+  MgtInterface(Kind kind, std::function<std::int64_t()> cycles, std::int64_t clock_hz, std::vector<std::uint8_t> rom,
+               bool mdos2 = false);
 
   [[nodiscard]] Kind kind() const { return kind_; }
+  [[nodiscard]] bool mdos2() const { return upd_ != nullptr; }
   [[nodiscard]] bool paged() const { return paged_; }
   // The DISCiPLE's &1F as read: its joystick port's lines (the machine's Kempston reading, `joystick`) with bit 6 the
   // printer's BUSY, high while the printer is ready (GDOS 3d waits while it is low: IN A,(&1F) : BIT 6,A : JR Z;
@@ -75,6 +86,11 @@ public:
   // read there can't page it in (Fuse pages on opcode fetches too). The DISCiPLE: &0001, &0008, &0066, &028E.
   bool on_fetch(std::uint16_t addr) {
     if (kind_ == Kind::Didaktik) {
+      if (upd_ != nullptr && addr == 0x0066) {
+        const bool changed = !paged_;
+        paged_ = true;
+        return changed;
+      }
       if (addr == 0x0066 && snap_ && !paged_) {
         snap_ = false;
         rst0_ = true;  // (the fetch under way reads RST 0: rst0_now)
@@ -145,6 +161,9 @@ public:
   // Didaktik's DRQ and INTRQ as its latch lets them through.
   [[nodiscard]] bool nmi_now() {
     catch_up();
+    if (upd_ != nullptr) {
+      return button_ && !paged_;  // (only the button: the WD37C65B is polled)
+    }
     if (kind_ == Kind::Didaktik) {
       return button_ || (fdc_.drq() && (control_ & 0x40) != 0) || (fdc_.intrq() && (control_ & 0x80) != 0);
     }
@@ -171,8 +190,10 @@ public:
   void eject(int drive);
   [[nodiscard]] const devices::FloppyDrive& drive(int index) const { return drives_[static_cast<std::size_t>(index & 1)]; }
   [[nodiscard]] devices::FluxDisk* disk(int index) { return drives_[static_cast<std::size_t>(index & 1)].disk.get(); }
-  [[nodiscard]] bool busy() const { return fdc_.busy(); }
-  [[nodiscard]] bool motor() const { return fdc_.motor_on(); }
+  [[nodiscard]] bool busy() const { return upd_ != nullptr ? upd_->active() : fdc_.busy(); }
+  [[nodiscard]] bool motor() const {
+    return upd_ != nullptr ? drives_[0].motor_on || drives_[1].motor_on : fdc_.motor_on();
+  }
 
   // Brings the controller and drives up to the CPU's time (also at the end of each frame).
   void catch_up();
@@ -197,6 +218,9 @@ private:
   std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35),
                                               devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35)};
   devices::Wd1772 fdc_;
+  std::unique_ptr<devices::Upd765> upd_;  // the Didaktik's MDOS 2 board: its WD37C65B (the 2797's place)
+  std::uint8_t dor_ = 0;                  // and its digital output register
+  void write_dor(std::uint8_t value);
   std::vector<std::uint8_t> rom_;  // 8K (the Didaktik's 14K)
   std::array<std::uint8_t, 0x2000> ram_{};
   bool paged_ = false;

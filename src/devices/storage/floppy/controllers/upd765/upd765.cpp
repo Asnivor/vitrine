@@ -365,7 +365,7 @@ void Upd765::clock_seeks(int cpu_cycles) {
       seek_step_timer_[u] -= step_cycles;
       auto* drive = drives[static_cast<std::size_t>(u)];
       bool done = false;
-      if (drive == nullptr || !drive->ready()) {
+      if (!line_ready(drive)) {
         // The drive dropped ready while stepping: the command ends where the head is (and an
         // unfinished recalibrate reports EC too).
         seek_nr_[u] = true;
@@ -435,7 +435,7 @@ void Upd765::step_drive(int u, FloppyDrive& drive, bool outward) {
 // motor started, Sense Interrupt gives &C0 (and the PCN); stopped, &C8.
 void Upd765::poll_ready() {
   for (std::size_t u = 0; u < 4; ++u) {
-    const bool ready = drives[u] != nullptr && drives[u]->ready();
+    const bool ready = line_ready(drives[u]);
     if (ready != polled_ready_[u]) {
       polled_ready_[u] = ready;
       ready_int_pending_[u] = true;
@@ -688,7 +688,7 @@ void Upd765::do_seek(bool recalibrate) {
   cmd_busy_cycles_ = cpu_hz_ * 16 / 1'000'000;
   // A drive that is not ready takes no step: the command ends at once with NR.
   auto* d = drives[static_cast<std::size_t>(unit_)];
-  if (d == nullptr || !d->ready()) {
+  if (!line_ready(d)) {
     seek_nr_[unit_] = true;
     complete_seek(unit_);
   }
@@ -752,7 +752,7 @@ void Upd765::do_sense_drive() {
     if (d->track0()) {
       st3 |= ST3_T0;
     }
-    if (d->ready()) {
+    if (line_ready(d)) {
       st3 |= ST3_RY;
     }
   }
@@ -1473,7 +1473,7 @@ void Upd765::sync_state(emu::StateArchive& ar) {
     } else {
       // a state from before polling: the lines as they stand, nothing pending
       for (std::size_t u = 0; u < 4; ++u) {
-        polled_ready_[u] = drives[u] != nullptr && drives[u]->ready();
+        polled_ready_[u] = line_ready(drives[u]);
         ready_int_pending_[u] = false;
       }
     }

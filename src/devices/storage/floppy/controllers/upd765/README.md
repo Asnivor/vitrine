@@ -1,0 +1,28 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# uPD765 (and the 8272, WD37C65)
+
+NEC's floppy controller, as the Amstrad CPC and the Spectrum +3 have it
+(`cores/amstradcpc/machine.h`, `cores/zxspectrum/hardware/disk_controllers.h`), and the Didaktik 80's
+MDOS 2 board as its WD37C65B (`cores/zxspectrum/hardware/mgt_interfaces.*`). The controller is in
+`upd765.{h,cpp}`; its tests are `../../tests/upd765_fdc_tests.cpp` and
+`../../tests/upd765_command_set_tests.cpp`.
+
+## Where it comes from
+
+A C++ rewrite of CPCHawk's uPD765 (the user's own code). Its behaviour is checked against Kevin
+Thacker's FDC test suites, as run on a real 6128, and against Arnold; the notes are carried into the
+comments. The tests in `upd765_fdc_tests.cpp` derive from BizHawk's `Upd765FdcTests.cs` (MIT).
+- The host maps ports to `read_status()` (the MSR), `read_data()` and `write_data()`, and calls
+  `clock()` as the CPU runs.
+- Drives are attached by pointer. Two unit numbers may name one drive (the CPC wires a single select
+  line).
+- The disk turns under the head: sectors are found in the track's cells, bytes are paced, and a byte
+  not taken in time is Overrun.
+
+## Wiring options
+
+- **`ready_tied` (2026-11-03):** the READY input tied high, as on the Didaktik 80's MDOS 2 board
+  (MAME's `set_ready_line_connected(false)`). Seeks and Sense Drive Status see every fitted drive
+  ready, with or without a disk or its motor, and no ready change interrupts. A read or write still
+  needs the disk turning; without one it ends in Not Ready.

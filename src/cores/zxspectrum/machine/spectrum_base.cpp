@@ -61,9 +61,12 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   if (config.disk_interface != DiskInterface::None) {
     const auto kind = config.disk_interface == DiskInterface::PlusD      ? MgtInterface::Kind::PlusD
                       : config.disk_interface == DiskInterface::Disciple   ? MgtInterface::Kind::Disciple
-                      : config.disk_interface == DiskInterface::Didaktik80 ? MgtInterface::Kind::Didaktik
-                                                                           : MgtInterface::Kind::Opus;
-    mgt_ = std::make_unique<MgtInterface>(kind, cycles, ula_->clock_speed, config.disk_interface_rom);
+                      : config.disk_interface == DiskInterface::Didaktik80 ||
+                              config.disk_interface == DiskInterface::Didaktik80Mdos2
+                          ? MgtInterface::Kind::Didaktik
+                          : MgtInterface::Kind::Opus;
+    mgt_ = std::make_unique<MgtInterface>(kind, cycles, ula_->clock_speed, config.disk_interface_rom,
+                                          config.disk_interface == DiskInterface::Didaktik80Mdos2);
     opus_ = kind == MgtInterface::Kind::Opus;
     fdc_nmi_ = opus_ || kind == MgtInterface::Kind::Didaktik;
   }

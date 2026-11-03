@@ -60,7 +60,7 @@ struct CpuLink {
 using Cpu = devices::Z80<CpuLink>;
 
 // A disk interface on the expansion port (docs/plusd.md, docs/disciple.md).
-enum class DiskInterface { None, PlusD, Disciple, Opus, Didaktik80 };
+enum class DiskInterface { None, PlusD, Disciple, Opus, Didaktik80, Didaktik80Mdos2 };
 
 // What the machine needs from the core around it.
 // An AY on a 16K or 48K's expansion port: the Melodik's (the 128's ports) or the Fuller Box's (&3F and &5F).
