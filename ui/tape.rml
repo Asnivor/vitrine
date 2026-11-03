@@ -15,6 +15,8 @@
       <div class="tape-head">
         <div class="tape-kicker">Tape</div>
         <div class="tape-name">{{ has_tape ? name : 'No tape in' }}</div>
+        <!-- the loading scheme recognised from the blocks (not shown when none is) -->
+        <div class="tape-loader" data-if="has_tape && loader != ''">Loader: {{ loader }}</div>
       </div>
       <div class="tape-close" data-if="placement == 'floating'" title="Back to the automatic place"
            data-event-click="reset()">↺</div>

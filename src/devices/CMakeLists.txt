@@ -128,6 +128,8 @@ add_library(vitrine_devices STATIC
   storage/drives/cbm1571/cbm1571.h
   storage/drives/cbm1581/cbm1581.cpp
   storage/drives/cbm1581/cbm1581.h
+  storage/tape/analysis/tape_protection.cpp
+  storage/tape/analysis/tape_protection.h
   storage/tape/formats/c64tap/cbm_tape.cpp
   storage/tape/formats/c64tap/cbm_tape.h
   storage/tape/formats/wav/wav_format.cpp
@@ -251,6 +253,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/upd765_fdc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/c64tap_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_protection_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_counting_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crt_monitor/tests/crt_monitor_tests.cpp

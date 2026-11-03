@@ -231,6 +231,11 @@ bool Api::tape_playing() const {
   return deck != nullptr && deck->playing();
 }
 
+std::string Api::tape_loader() const {
+  const auto* deck = deck_of(*session_);
+  return deck != nullptr && deck->loaded() ? deck->loader() : std::string();
+}
+
 void Api::arm_load_capture() {
   auto* exporter = session_->core().service<emu::SnapshotExport>();
   if (exporter == nullptr) {

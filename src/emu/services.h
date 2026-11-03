@@ -524,6 +524,9 @@ public:
     bool screen = false;  // a 6912-byte block loaded at 16384: a loading screen
   };
   [[nodiscard]] virtual std::vector<Block> block_details() const { return {}; }
+  // The tape's loading scheme or protection, recognised from its blocks for display ("Speedlock",
+  // "Standard ROM loader", "None (or unknown)"); empty where the core doesn't look.
+  [[nodiscard]] virtual std::string loader() const { return {}; }
 };
 
 // ---- Sound chip writes (VGM logs) -------------------------------------------------------------

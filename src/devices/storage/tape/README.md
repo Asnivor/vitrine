@@ -12,9 +12,10 @@ A cassette deck and the tape image formats, shared by the Spectrum, the CPC, the
 | `formats/csw/` | `.csw` v1 and v2 (RLE, Z-RLE via miniz) | BizHawk `.../Tape/CSW/CswConverter.cs` |
 | `formats/wav/` | `.wav` recordings, sliced with adaptive thresholds | BizHawk `Tapes/WavTapeDecoder.cs` (the shared decoder, which the CPC uses; the Spectrum's older WAV converter is not ported) |
 | `formats/uef/` | `.uef` (gzipped or not), the Acorn machines' tapes, as the FSK signal they carry: a 1 is two cycles of 2400 Hz and a 0 one of 1200 Hz at 1200 baud (four times as many at 300), with carrier tones, gaps, security cycles and the base frequency. Each data chunk is a block named by its BBC file and block number | Vitrine's own; which chunks matter and MakeUEF's parity mix-up (before V2.4) from beebjit's `tape_uef.c` (GPL-3.0) |
+| `analysis/` | `detect_tape_protection`: a Spectrum or CPC tape's loading scheme (Speedlock, Alkatraz, Paul Owens, Cassys, Opera Soft and some 30 more, or the ROM loader) from plaintext code in its blocks, their flag bytes and bit widths, and the pilot's width and length. For display only: the tape panel, `tape.loader()` and the remote `tape.blocks` | ported from the author's C# (`Tapes/TapeProtection.cs`) |
 | `formats/c64tap/` | The C64's `.tap` (versions 0-2) as a datasette's pulses: each half of a pulse back to the exact cycle at either clock. Also the Commodore KERNAL's tape format (`cbm_tape`): encoding a file as SAVE does (PRG and T64 files load through the KERNAL from it), and decoding records to name the blocks. Its own README | Vitrine's own |
 
-All MIT (BizHawk team) except UEF and C64 TAP; changes GPL-3.0-or-later.
+All MIT (BizHawk team) except UEF, C64 TAP and the detector; changes GPL-3.0-or-later.
 
 **Recording (decision 20):** `TapeDeck::record()` takes the machine's tape output (`record_level`) as a block of
 pulses, marked `recorded`, put in at the head when it stops. Recorded blocks are kept in the deck's state with their
@@ -25,11 +26,9 @@ The deck resumes where its motor stopped rather than rewinding (the CPC firmware
 between records), and a `stop(false)` lets the gap between records survive a motor stop. Its state
 (position, timing, level) is saved; the tape itself is media and is not.
 
-Not yet ported: tape protection-scheme detection (`Tapes/TapeProtection.cs`), which only labels a
-tape for display.
-
 ## Tests (`tests/`)
 
 Synthetic images for each format, a deck that plays a tape back to its bytes through a ROM-style
-edge decoder, motor resume, and savestates. `[local]` also parses every tape in
+edge decoder, motor resume, and savestates. The detector's rules each on a synthetic block carrying
+its signature (`tape_protection_tests.cpp`). `[local]` also parses every tape in
 `tests/data/local/tapes/` (not committed).

@@ -162,7 +162,10 @@ RemoteMessage dispatch(const RemoteMessage& request, Api& api, const RemoteHost&
                           {"screen", b.screen},
                           {"fields", fields}});
       }
-      result = {{"blocks", blocks}, {"position", api.tape_position()}, {"playing", api.tape_playing()}};
+      result = {{"blocks", blocks},
+                {"position", api.tape_position()},
+                {"playing", api.tape_playing()},
+                {"loader", api.tape_loader()}};
     } else if (method == "tape.seek") {
       api.tape_seek(params.at("block").get<std::size_t>());
     } else if (method == "client.exit") {

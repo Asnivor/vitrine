@@ -17,6 +17,7 @@
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "emu/media_queue.h"
+#include "devices/storage/tape/analysis/tape_protection.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 
 #include <algorithm>
@@ -1825,6 +1826,10 @@ private:
   [[nodiscard]] bool tape_recording() const override { return machine_->tape().deck().recording(); }
   [[nodiscard]] std::optional<BlankTape> blank_tape() const override {
     return BlankTape{devices::write_csw({}), "csw"};  // (as a recording is written back)
+  }
+
+  [[nodiscard]] std::string loader() const override {
+    return devices::tape_protection_name(devices::detect_tape_protection(machine_->tape().deck().blocks()));
   }
 
   // The tape as programs and blocks, for the tape panel.

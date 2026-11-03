@@ -47,8 +47,10 @@ public:
   TapePanel(const TapePanel&) = delete;
   TapePanel& operator=(const TapePanel&) = delete;
 
-  // The tape (its name and blocks; an empty list: no tape). Rebuilds the list only when it changed.
-  void set_tape(const std::string& name, const std::vector<emu::TapeDeckStatus::Block>& blocks);
+  // The tape (its name and blocks; an empty list: no tape) and its loading scheme (TapeDeckStatus::loader).
+  // Rebuilds the list only when it changed.
+  void set_tape(const std::string& name, const std::vector<emu::TapeDeckStatus::Block>& blocks,
+                const std::string& loader = {});
   // Where the head is: once a frame is plenty.
   void set_position(int block, bool playing, double seconds, double length_seconds, bool recording = false,
                     bool can_record = false);

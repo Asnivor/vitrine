@@ -11,6 +11,7 @@
 #include "cores/samcoupe/keyboard.h"
 #include "common/hash.h"
 #include "devices/cpu/z80/z80.h"
+#include "devices/cpu/z80/z80_trace.h"
 #include "devices/rtc/ds17887/ds17887.h"
 #include "devices/sound/sp0256/sp0256_clocked.h"
 #include "devices/rtc/msm6242/msm6242.h"
@@ -251,6 +252,10 @@ class SamCoupe final : public Core,
                        private DiskInfo,
                        private TapeDeckStatus,
                        private SoundChipLog,
+                       private Debuggable,
+                       private Disassembler,
+                       private Tracer,
+                       private ExecHooks,
                        private emu::Printer,
                        private emu::MidiOut {
   friend struct Link;  // (the fetch hook)
@@ -778,6 +783,9 @@ public:
   }
 
   void out(std::uint16_t port, std::uint8_t v) {
+    if (port_write_hook_) [[unlikely]] {
+      port_write_hook_(port, v);
+    }
     const int lo = port & 0xFF;
     const int t = static_cast<int>(cpu_.TotalExecutedCycles);
     if (voicebox_ && port == kVoiceBoxPort) {
@@ -948,6 +956,10 @@ protected:
     case ServiceId::DiskInfo: return static_cast<DiskInfo*>(this);
     case ServiceId::TapeDeck: return static_cast<TapeDeckStatus*>(this);
     case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
+    case ServiceId::Debuggable: return static_cast<Debuggable*>(this);
+    case ServiceId::Disassembler: return static_cast<Disassembler*>(this);
+    case ServiceId::Tracer: return static_cast<Tracer*>(this);
+    case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
     case ServiceId::Printer: return printer_fitted_ ? static_cast<emu::Printer*>(this) : nullptr;
     case ServiceId::MidiOut: return static_cast<emu::MidiOut*>(this);
     default: return nullptr;
@@ -1398,6 +1410,98 @@ private:
   }
   // MIDI out's TXFMST: a byte is going out (set from the write until 32 us after its interrupt)
   [[nodiscard]] bool txfmst(std::int64_t at) const { return at < midi_int_at_ + kMidiTxfmst; }
+
+  // ---- Debuggable, Disassembler, Tracer and ExecHooks ----
+
+  [[nodiscard]] std::vector<RegisterValue> registers() const override {
+    const auto& c = cpu_;
+    using C = Cpu;
+    auto r16 = [&](std::uint16_t lo, std::uint16_t hi) -> std::uint64_t { return c.reg16(lo, hi); };
+    return {{"A", c.Regs[C::A], 8},           {"F", c.Regs[C::F], 8},           {"AF", r16(C::F, C::A), 16},
+            {"BC", r16(C::C, C::B), 16},      {"DE", r16(C::E, C::D), 16},      {"HL", r16(C::L, C::H), 16},
+            {"IX", r16(C::Ixl, C::Ixh), 16},  {"IY", r16(C::Iyl, C::Iyh), 16},  {"SP", r16(C::SPl, C::SPh), 16},
+            {"PC", r16(C::PCl, C::PCh), 16},  {"I", c.Regs[C::I], 8},           {"R", c.Regs[C::R], 8},
+            {"Shadow AF", r16(C::F_s, C::A_s), 16}, {"Shadow BC", r16(C::C_s, C::B_s), 16},
+            {"Shadow DE", r16(C::E_s, C::D_s), 16}, {"Shadow HL", r16(C::L_s, C::H_s), 16},
+            {"IM", static_cast<std::uint64_t>(c.InterruptMode()), 8}, {"IFF1", c.IFF1() ? 1u : 0u, 1},
+            {"IFF2", c.IFF2() ? 1u : 0u, 1}};
+  }
+  bool set_register(std::string_view name, std::uint64_t value) override {
+    auto& c = cpu_;
+    using C = Cpu;
+    const auto v16 = static_cast<std::uint16_t>(value);
+    const auto v8 = static_cast<std::uint16_t>(value & 0xFF);
+    if (name == "A") { c.Regs[C::A] = v8; return true; }
+    if (name == "F") { c.Regs[C::F] = v8; return true; }
+    if (name == "AF") { c.set_reg16(C::F, C::A, v16); return true; }
+    if (name == "BC") { c.set_reg16(C::C, C::B, v16); return true; }
+    if (name == "DE") { c.set_reg16(C::E, C::D, v16); return true; }
+    if (name == "HL") { c.set_reg16(C::L, C::H, v16); return true; }
+    if (name == "IX") { c.set_reg16(C::Ixl, C::Ixh, v16); return true; }
+    if (name == "IY") { c.set_reg16(C::Iyl, C::Iyh, v16); return true; }
+    if (name == "SP") { c.set_reg16(C::SPl, C::SPh, v16); return true; }
+    if (name == "PC") { c.set_reg16(C::PCl, C::PCh, v16); return true; }
+    if (name == "I") { c.Regs[C::I] = v8; return true; }
+    if (name == "R") { c.Regs[C::R] = v8; return true; }
+    return false;
+  }
+  [[nodiscard]] std::uint64_t total_cycles() const override { return static_cast<std::uint64_t>(now()); }
+
+  [[nodiscard]] std::string cpu_name() const override { return "Z80"; }
+  [[nodiscard]] std::string pc_register() const override { return "PC"; }
+  [[nodiscard]] Disassembly disassemble(std::uint64_t address) const override {
+    auto d = devices::disassemble_z80(static_cast<std::uint16_t>(address), peek());
+    return {std::move(d.text), d.length};
+  }
+  [[nodiscard]] std::string trace_header() const override { return devices::kZ80TraceHeader; }
+  void set_trace_sink(std::function<void(const TraceLine&)> sink) override {
+    trace_sink_ = std::move(sink);
+    hook_cpu();
+  }
+  void set_exec_hook(std::function<void(std::uint64_t)> hook) override {
+    exec_hook_ = std::move(hook);
+    hook_cpu();
+  }
+  bool set_step_hook(std::function<void(const Step&)> hook) override {
+    step_hook_ = std::move(hook);
+    hook_cpu();
+    return true;
+  }
+  bool set_port_write_hook(std::function<void(std::uint64_t, std::uint8_t)> hook) override {
+    port_write_hook_ = std::move(hook);
+    return true;
+  }
+  // The CPU has one callback before each instruction; the trace and the hooks share it.
+  void hook_cpu() {
+    if (!trace_sink_ && !exec_hook_ && !step_hook_) {
+      cpu_.TraceCallback = nullptr;
+      return;
+    }
+    cpu_.TraceCallback = [this](const char* event) {
+      if (event != nullptr) {
+        if (trace_sink_) {
+          trace_sink_({event, {}});
+        }
+        interrupt_taken_ = true;
+        return;
+      }
+      const auto pc = cpu_.reg16(Cpu::PCl, Cpu::PCh);
+      if (trace_sink_) {
+        trace_sink_({devices::z80_trace_disassembly(pc, peek()), devices::z80_trace_registers(cpu_)});
+      }
+      if (exec_hook_) {
+        exec_hook_(pc);
+      }
+      if (step_hook_) {
+        step_hook_({pc, cpu_.reg16(Cpu::SPl, Cpu::SPh), interrupt_taken_});
+      }
+      interrupt_taken_ = false;
+    };
+  }
+  // The CPU's view of memory, as paged now, without side effects.
+  [[nodiscard]] std::function<std::uint8_t(std::uint16_t)> peek() const {
+    return [this](std::uint16_t a) { return read(a); };
+  }
 
   // ---- MemoryDomains ----
 
@@ -2090,6 +2194,13 @@ private:
   std::vector<std::uint32_t> framebuffer_;
   int frame_line_ = 0, frame_cell_ = 0;  // how far this frame has been drawn
   std::span<const std::int16_t> audio_;
+
+  // the debug hooks (not part of the state)
+  std::function<void(const TraceLine&)> trace_sink_;
+  std::function<void(std::uint64_t)> exec_hook_;
+  std::function<void(const Step&)> step_hook_;
+  std::function<void(std::uint64_t, std::uint8_t)> port_write_hook_;
+  bool interrupt_taken_ = false;
 
   ByteSpanDomain ram_domain_{"RAM", {}};
   ByteSpanDomain rom_domain_{"ROM", {}, false};

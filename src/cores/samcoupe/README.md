@@ -39,8 +39,9 @@ The plan's phases S0-S5, S7 and S8 are built (docs/samcoupe.md has the status). 
 - MIDI in (the network): VMPR bit 7 reads it idle;
 - Blue Alpha's sampler (an input);
 - a light pen or gun;
-- the accuracy pass (S6): mid-line demos and timing tests, compared with SimCoupe's traces;
-- the debug services (`Disassembler`, `Tracer`, `ExecHooks`), which the other cores have.
+- the accuracy pass (S6): mid-line demos and timing tests, compared with SimCoupe's traces.
+
+The debug services (`Debuggable`, `Disassembler`, `Tracer`, `ExecHooks`) are there, as on the other cores.
 
 ## Control names
 

@@ -270,7 +270,7 @@ const emu::SettingsSchema& devices_schema() {
     s.add_bool("artwork", "Box art and media scans",
                "Look each tape and disk up and show its box art over the on-screen keyboard and its cassette on the "
                "datacorder. The Spectrum's at Spectrum Computing (ZXDB, through ZXInfo): only the file's MD5 is sent. "
-               "The CPC's in libretro's thumbnails: the game's name is sent. What comes back is kept in the artwork "
+               "The CPC's and the C64's in libretro's thumbnails: the game's name is sent. What comes back is kept in the artwork "
                "folder.",
                true);
     return s;
@@ -1965,7 +1965,8 @@ void App::update_tape_panel() {
   if (name != tape_panel_name_ || deck->blocks().size() != tape_panel_blocks_) {
     tape_panel_name_ = name;
     tape_panel_blocks_ = deck->blocks().size();
-    panel.set_tape(name, deck->loaded() ? deck->block_details() : std::vector<emu::TapeDeckStatus::Block>{});
+    panel.set_tape(name, deck->loaded() ? deck->block_details() : std::vector<emu::TapeDeckStatus::Block>{},
+                   deck->loaded() ? deck->loader() : std::string());
   }
   panel.set_position(deck->current_block(), deck->playing(), deck->position_seconds(), deck->length_seconds(),
                      deck->tape_recording(), !deck->controls().record.empty());
@@ -2990,14 +2991,16 @@ void App::update_artwork() {
       continue;
     }
     const auto& md5 = media_md5(*media);
-    // the Spectrum's from ZXInfo by the file's MD5; the CPC's (and the GX4000's cartridges) from
-    // libretro's thumbnails by the game's name; no source for the others yet
+    // the Spectrum's from ZXInfo by the file's MD5; the CPC's (and the GX4000's cartridges) and the C64's
+    // from libretro's thumbnails by the game's name; no source for the SAM Coupé or the BBC Micro yet
     const auto& core = session_->factory().info().id;
     if (core == "zxspectrum") {
       artwork_->request(md5);
-    } else if (core == "amstradcpc") {
-      host::ArtworkQuery query{md5, host::ArtworkQuery::Source::Libretro,
-                               bay->slots()[slot].id == "cartridge" ? "Amstrad - GX4000" : "Amstrad - CPC",
+    } else if (core == "amstradcpc" || core == "c64") {
+      const char* set = core == "c64"                              ? "Commodore - 64"
+                        : bay->slots()[slot].id == "cartridge" ? "Amstrad - GX4000"
+                                                                 : "Amstrad - CPC";
+      host::ArtworkQuery query{md5, host::ArtworkQuery::Source::Libretro, set,
                                bay->inserted(slot).value_or(media->name)};
       artwork_->request(query);
     } else {

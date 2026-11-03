@@ -870,6 +870,7 @@ TEST_CASE("The tape reads as programs and blocks, with its loading screen", "[zx
   const auto* deck = s->core().service<emu::TapeDeckStatus>();
   REQUIRE(deck != nullptr);
   const auto blocks = deck->block_details();
+  CHECK(deck->loader() == "Standard ROM loader");  // (a tape of ROM blocks alone)
   REQUIRE(blocks.size() >= 6u);
   // ONE's header, its data, the screen's header and the screen; then TWO's header and data
   CHECK(blocks[0].starts_program);

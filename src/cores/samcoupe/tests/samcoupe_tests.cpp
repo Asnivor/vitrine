@@ -849,3 +849,70 @@ TEST_CASE("SAM Coupe: determinism with the Atom Lite", "[samcoupe]") {
   INFO(report.check << " at frame " << report.frame << ": " << report.detail);
   CHECK(report.passed);
 }
+
+TEST_CASE("SAM Coupe: the Z80's trace, registers, disassembly and hooks", "[samcoupe]") {
+  auto s = boot();
+  auto* tracer = s->core().service<emu::Tracer>();
+  auto* hooks = s->core().service<emu::ExecHooks>();
+  auto* debug = s->core().service<emu::Debuggable>();
+  auto* dis = s->core().service<emu::Disassembler>();
+  REQUIRE(tracer != nullptr);
+  REQUIRE(hooks != nullptr);
+  REQUIRE(debug != nullptr);
+  REQUIRE(dis != nullptr);
+  CHECK(dis->cpu_name() == "Z80");
+  CHECK(dis->pc_register() == "PC");
+  REQUIRE(frames_to_basic(*s, 1500) > 0);  // (SAM BASIC, with its frame interrupt)
+  int lines = 0, executed = 0, steps = 0, interrupts = 0, outs = 0;
+  std::string first;
+  tracer->set_trace_sink([&](const emu::TraceLine& l) {
+    if (l.registers.empty()) {
+      ++interrupts;
+      return;
+    }
+    if (first.empty()) {
+      first = l.disassembly;
+    }
+    ++lines;
+  });
+  hooks->set_exec_hook([&](std::uint64_t) { ++executed; });
+  CHECK(hooks->set_step_hook([&](const emu::ExecHooks::Step&) { ++steps; }));
+  CHECK(hooks->set_port_write_hook([&](std::uint64_t, std::uint8_t) { ++outs; }));
+  const auto before = debug->total_cycles();
+  run(*s, 3);
+  tracer->set_trace_sink({});
+  hooks->set_exec_hook({});
+  hooks->set_step_hook({});
+  hooks->set_port_write_hook({});
+  const auto cycles = debug->total_cycles() - before;  // three frames of 119,808 T-states (give or take the last instruction)
+  CHECK(cycles + 32 > 3u * 119'808);
+  CHECK(cycles < 3u * 119'808 + 32);
+  CHECK(lines > 5'000);
+  CHECK(executed == lines);
+  CHECK(steps == lines);
+  CHECK(interrupts >= 3);  // the frame interrupt
+  CHECK(!first.empty());
+  std::uint64_t pc = 0;
+  bool has_pc = false;
+  for (const auto& r : debug->registers()) {
+    if (r.name == "PC") {
+      has_pc = true;
+      pc = r.value;
+    }
+  }
+  CHECK(has_pc);
+  CHECK(dis->disassemble(pc).length > 0);
+  CHECK(debug->set_register("BC", 0x1234));
+  bool bc = false;
+  for (const auto& r : debug->registers()) {
+    bc = bc || (r.name == "BC" && r.value == 0x1234);
+  }
+  CHECK(bc);
+  // the trace changes nothing: a run with it and one without end the same
+  auto a = boot();
+  auto b = boot();
+  a->core().service<emu::Tracer>()->set_trace_sink([](const emu::TraceLine&) {});
+  run(*a, 20);
+  run(*b, 20);
+  CHECK(a->save_state() == b->save_state());
+}

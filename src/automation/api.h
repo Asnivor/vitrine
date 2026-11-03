@@ -100,6 +100,9 @@ public:
   // The block under the head (-1 with no tape) and whether it is playing.
   [[nodiscard]] int tape_position() const;
   [[nodiscard]] bool tape_playing() const;
+  // The tape's loading scheme as the tape panel names it ("Speedlock", "Standard ROM loader"); empty with no
+  // tape, or where the core doesn't look.
+  [[nodiscard]] std::string tape_loader() const;
   // Winds the tape to a block (logged by a recording movie). Throws if there is no tape or no such block.
   void tape_seek(std::size_t block);
   // The capture as a tape loads (emu::SnapshotExport::arm_load_capture): arm it, then, once loading

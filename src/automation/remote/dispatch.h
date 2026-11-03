@@ -32,7 +32,7 @@ struct RemoteHost {
 //   media.insert [slot, path] · media.eject [slot] · media.add [slot, path] · media.protect [slot, on]
 //   media.select [slot, index|null] · media.remove [slot, index] · media.queue [slot] -> {queue, current}
 //   tape.blocks -> {blocks[{title, type, program, program_name, starts_program, start_seconds,
-//   length_seconds, checksum_ok, screen, fields}], position, playing} · tape.seek [block]
+//   length_seconds, checksum_ok, screen, fields}], position, playing, loader} · tape.seek [block]
 //   client.exit [code=0]
 [[nodiscard]] RemoteMessage dispatch(const RemoteMessage& request, Api& api, const RemoteHost& host);
 

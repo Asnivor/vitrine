@@ -15,6 +15,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
+#include "devices/storage/tape/analysis/tape_protection.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/media_queue.h"
 
@@ -987,6 +988,10 @@ private:
       out.push_back(d.title);
     }
     return out;
+  }
+
+  [[nodiscard]] std::string loader() const override {
+    return devices::tape_protection_name(devices::detect_tape_protection(machine_->deck.blocks()));
   }
 
   // The tape as programs and blocks, for the tape panel. Blocks in the firmware's format are read as it

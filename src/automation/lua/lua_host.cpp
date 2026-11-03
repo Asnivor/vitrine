@@ -231,7 +231,7 @@ void LuaHost::Impl::bind() {
   };
 
   // The tape as the tape panel sees it (0-based blocks): tape.blocks(), tape.position(),
-  // tape.playing(), tape.seek(n).
+  // tape.playing(), tape.loader(), tape.seek(n).
   auto tape = lua.create_named_table("tape");
   tape["blocks"] = [&a, this]() {
     auto list = lua.create_table();
@@ -255,6 +255,7 @@ void LuaHost::Impl::bind() {
   };
   tape["position"] = [&a]() { return a.tape_position(); };
   tape["playing"] = [&a]() { return a.tape_playing(); };
+  tape["loader"] = [&a]() { return a.tape_loader(); };
   tape["seek"] = [&a](std::size_t block) { a.tape_seek(block); };
   tape["armcapture"] = [&a] { a.arm_load_capture(); };
 

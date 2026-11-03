@@ -62,8 +62,8 @@ is committed.
     the border's SOFF (SimCoupe), and HPEN steps at the start of the right border with the ASIC's
     line counter, not 64 T later with the raster (SimCoupe, MiSTer).
 - **Open items:**
-  - **Debug services:** the SAM core has no `Disassembler`, `Tracer` or `ExecHooks` yet (the ZX, CPC, C64 and BBC
-    cores have all three), so the GUI's CPU and trace windows and `--trace` don't work on it.
+  - ~~**Debug services**~~ **done 2026-11-03:** `Debuggable`, `Disassembler`, `Tracer` and `ExecHooks` (exec, step
+    and port-write hooks), as the CPC has them, so the GUI's CPU and trace windows and `--trace` work on the SAM.
   - **Plan exit tests (2026-10-30):** Batz'n'Ball (SAD) and the full Prince of Persia (DSK) boot by themselves and
     reach their title screens (`[samcoupe][local]`); the start-up screen's video digest is pinned
     (`[samcoupe][golden]`, `1717a6eae2a06669` after 300 frames on the bundled ROM 3.1, the same on MSVC and GCC).

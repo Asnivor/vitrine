@@ -1439,6 +1439,7 @@ body .dropdown-sheet {
 .tape-head { flex: 1; }
 .tape-kicker { font-size: 11dp; font-weight: 600; color: #5b8cff; }
 .tape-name { font-size: 15dp; font-weight: 600; color: #e8ecf3; }
+.tape-loader { margin-top: 2dp; font-size: 11dp; color: #9aa3b5; }
 .tape-close { width: 26dp; text-align: center; font-size: 18dp; color: #6f7a90; cursor: pointer; border-radius: 4dp; }
 .tape-close:hover { color: #e8ecf3; background-color: #1d2333; }
 .tape-state { margin-top: 6dp; font-size: 12dp; color: #9aa3b5; }

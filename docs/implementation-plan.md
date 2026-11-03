@@ -862,7 +862,7 @@ come after, once AIHawk's ZX and CPC are ready.
   (2026-10-13). The lockstep differential against the fork's managed Z80 is not done.
 - **Phase 8 (debug tools), in progress:**
   - Core services: `Disassembler`, `Tracer` and `ExecHooks` (BizHawk's IDisassemblable, ITraceable
-    and execute callbacks); the ZX, CPC, C64 and BBC cores have all three (the SAM none yet). The Z80 disassembler and trace lines keep
+    and execute callbacks); the ZX, CPC, C64, BBC and SAM cores have all three (the SAM since 2026-11-03). The Z80 disassembler and trace lines keep
     BizHawk's format, so traces can be diffed against BizHawk's.
   - `vitrine-cli run/play --trace PATH`; Lua `emu.disassemble`.
   - GUI (Dear ImGui, Shift+F12 or `--panel debug`): CPU (registers, editable while paused;

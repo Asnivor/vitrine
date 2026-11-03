@@ -62,6 +62,7 @@ struct TapePanel::Impl {
   Callbacks callbacks;
 
   Rml::String name;
+  Rml::String loader;  // empty: none recognised
   Rml::String status;
   Rml::String time;
   Rml::String placement = "right";
@@ -122,6 +123,7 @@ TapePanel::TapePanel(Rml::Context* context, const std::filesystem::path& ui_dir,
   ctor.Bind("queue", &s.queue);
   ctor.Bind("can_make_disk", &s.can_make_disk);
   ctor.Bind("name", &s.name);
+  ctor.Bind("loader", &s.loader);
   ctor.Bind("status", &s.status);
   ctor.Bind("time", &s.time);
   ctor.Bind("placement", &s.placement);
@@ -171,15 +173,18 @@ TapePanel::TapePanel(Rml::Context* context, const std::filesystem::path& ui_dir,
 
 TapePanel::~TapePanel() = default;
 
-void TapePanel::set_tape(const std::string& name, const std::vector<emu::TapeDeckStatus::Block>& blocks) {
+void TapePanel::set_tape(const std::string& name, const std::vector<emu::TapeDeckStatus::Block>& blocks,
+                         const std::string& loader) {
   auto& s = *impl_;
-  const bool same = name == s.name && blocks.size() == s.blocks.size() &&
+  const Rml::String shown = loader.rfind("None", 0) == 0 ? Rml::String() : Rml::String(loader);
+  const bool same = name == s.name && shown == s.loader && blocks.size() == s.blocks.size() &&
                     std::equal(blocks.begin(), blocks.end(), s.blocks.begin(),
                                [](const auto& a, const auto& b) { return a.title == b.title && a.type == b.type; });
   if (same) {
     return;
   }
   s.name = name;
+  s.loader = shown;
   s.blocks = blocks;
   s.has_tape = !blocks.empty();
   s.programs.clear();
