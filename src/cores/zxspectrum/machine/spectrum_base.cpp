@@ -71,7 +71,10 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     // (with the Interface 1 the printer hangs off its RS232 port)
     if1_ = std::make_unique<Interface1>(config.interface1_rom, config.printer);
   }
-  interfaces_ = mgt_ != nullptr || if1_ != nullptr || beta128_;
+  if (!config.multiface_rom.empty()) {
+    mf_ = std::make_unique<Multiface>(config.multiface, config.multiface_rom);
+  }
+  interfaces_ = mgt_ != nullptr || if1_ != nullptr || beta128_ || mf_ != nullptr;
 }
 
 // The Beta 128's paging (as the Pentagon's): an opcode fetch from &3D00-&3DFF pages TR-DOS in, on a 128 or +2 only
@@ -95,6 +98,9 @@ std::uint8_t SpectrumBase::read_with_interface(std::uint16_t addr) {
                                                  : read_map_[addr >> 14][addr & 0x3FFF];
     mgt_->after_fetch();
     return v;
+  }
+  if (addr < 0x4000 && mf_ != nullptr && mf_->paged()) [[unlikely]] {
+    return mf_->read(addr);  // (over the others: its ROM pages in at their &0066 too)
   }
   if (fdc_nmi_ && !opus_ && mgt_->rst0_now()) [[unlikely]] {
     return 0xC7;  // the Didaktik's snapshot button: the NMI's fetch from &0066 reads RST 0
@@ -473,6 +479,9 @@ void SpectrumBase::reset_line() {
   if (if1_ != nullptr) {
     if1_->reset();
   }
+  if (mf_ != nullptr) {
+    mf_->reset();
+  }
 }
 
 void SpectrumBase::zero_ram() {
@@ -518,6 +527,9 @@ void SpectrumBase::hard_reset() {
   ay_active_ = 0;
   trdos_paged = dos_at_reset();
   zero_ram();
+  if (mf_ != nullptr) {
+    mf_->clear_ram();
+  }
   rebuild_memory_map();
 }
 
@@ -1099,6 +1111,9 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
     }
     if (if1_) {
       if1_->sync_state(ar);
+    }
+    if (mf_) {
+      mf_->sync_state(ar);
     }
     if (serial_printer_) {
       serial_printer_->sync_state(ar);

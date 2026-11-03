@@ -11,6 +11,7 @@
 #include "cores/zxspectrum/hardware/disk_controllers.h"
 #include "cores/zxspectrum/hardware/input.h"
 #include "cores/zxspectrum/hardware/interface1.h"
+#include "cores/zxspectrum/hardware/multiface.h"
 #include "cores/zxspectrum/hardware/mgt_interfaces.h"
 #include "cores/zxspectrum/machine/ula.h"
 #include "cores/zxspectrum/media/snapshot.h"
@@ -88,6 +89,9 @@ struct MachineConfig {
   // Technology Research's Beta 128 disk interface on a 48K, 128 or +2 (the Pentagon and Scorpion have their own): its
   // 16K TR-DOS ROM, fitted when given
   std::vector<std::uint8_t> beta128_rom;
+  // Romantic Robot's Multiface (One, 128 or 3), fitted when its ROM is given
+  Multiface::Kind multiface = Multiface::Kind::One;
+  std::vector<std::uint8_t> multiface_rom;
   emu::MessageSink message;  // on-screen notices; may be empty
 };
 
@@ -124,9 +128,18 @@ public:
     if (fdc_nmi_) {
       mgt_->set_button(pressed);
     } else {
-      cpu_.SetNonMaskableInterrupt(pressed);
+      snapshot_nmi_ = pressed;
+      cpu_.SetNonMaskableInterrupt(snapshot_nmi_ || (mf_ != nullptr && mf_->nmi()));
     }
   }
+  // The Multiface's red button (its NMI shares the line with a disk interface's snapshot button and controller).
+  void set_multiface_button(bool pressed) {
+    mf_->set_button(pressed);
+    if (!fdc_nmi_) {
+      cpu_.SetNonMaskableInterrupt(snapshot_nmi_ || mf_->nmi());
+    }
+  }
+  [[nodiscard]] const Multiface* multiface() const { return mf_.get(); }
   [[nodiscard]] devices::Ay3891x* ay() { return ay_ ? &*ay_ : nullptr; }
   [[nodiscard]] const devices::Ay3891x* ay() const { return ay_ ? &*ay_ : nullptr; }
   [[nodiscard]] int ay_clock_hz() const { return ay_clock_hz_; }
@@ -200,6 +213,9 @@ public:
   // What the CPU would read, without being a read: no disk interface pages in or out (for the code
   // that looks at the machine's memory - loader acceleration, flash loading, traps).
   [[nodiscard]] std::uint8_t peek_memory(std::uint16_t addr) {
+    if (mf_ != nullptr && addr < 0x4000 && mf_->paged()) [[unlikely]] {
+      return mf_->read(addr);
+    }
     if (mgt_ != nullptr && addr < 0x4000 && mgt_->paged()) [[unlikely]] {
       return mgt_->peek(addr);
     }
@@ -212,6 +228,10 @@ public:
     return read_map_[0] == nullptr ? read_memory(addr) : read_map_[addr >> 14][addr & 0x3FFF];
   }
   void write_memory_mapped(std::uint16_t addr, std::uint8_t value) {  // WriteMemoryMapped
+    if (mf_ != nullptr && addr < 0x4000 && mf_->paged()) [[unlikely]] {
+      mf_->write(addr, value);  // (its RAM; its ROM ignores it)
+      return;
+    }
     if (if1_ != nullptr && addr < 0x4000 && if1_->paged()) [[unlikely]] {
       return;  // (its ROM)
     }
@@ -439,6 +459,8 @@ protected:
   std::unique_ptr<FloppyController> disk_;
   std::unique_ptr<MgtInterface> mgt_;
   std::unique_ptr<Interface1> if1_;
+  std::unique_ptr<Multiface> mf_;  // over every other interface while paged
+  bool snapshot_nmi_ = false;      // the snapshot button's hold on the NMI (without a controller on it)
   // the Beta 128 interface on a 48K, 128 or +2: TR-DOS paged in (trdos_paged) by an opcode fetch from &3D00-&3DFF
   // while the 48 BASIC ROM is in, out by one from RAM (&4000 up); its WD1793 is disk_, answering only while paged
   bool beta128_ = false;
@@ -463,6 +485,7 @@ private:
   friend struct CpuLink;
   // A read with a disk interface fitted: the +D's paging reads, then its memory over the ROM.
   std::uint8_t read_with_interface(std::uint16_t addr);
+  std::uint8_t read_hardware(std::uint16_t a);  // IN, after the Multiface
   std::optional<Snapshot> capture_;
   bool capture_ready_ = false;
   friend class Datacorder;
@@ -503,6 +526,16 @@ inline std::uint8_t CpuLink::FetchMemory(std::uint16_t a) {
 inline std::uint8_t CpuLink::ReadMemory(std::uint16_t a) { return m->read_memory_mapped(a); }
 inline void CpuLink::WriteMemory(std::uint16_t a, std::uint8_t v) { m->write_memory_mapped(a, v); }
 inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) {
+  if (m->mf_ != nullptr) [[unlikely]] {
+    // the Multiface pages on the read and drives the bus with the rest (Fuse ANDs the attached devices' values)
+    if (std::uint8_t value = 0xFF; m->mf_->read_port(a, m->last_7ffd, value)) {
+      return static_cast<std::uint8_t>(value & m->read_hardware(a));
+    }
+  }
+  return m->read_hardware(a);
+}
+inline std::uint8_t SpectrumBase::read_hardware(std::uint16_t a) {
+  auto* m = this;
   if (m->rzx_mode != SpectrumBase::RzxMode::Off) [[unlikely]] {
     return m->rzx_read_port(a);
   }
@@ -539,6 +572,9 @@ inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) {
   if (m->specdrum || m->covox != SpectrumBase::Covox::None) [[unlikely]] {
     m->specdrum_write(a, v);
   }
+  if (m->mf_ != nullptr) [[unlikely]] {
+    m->mf_->write_port(a, v);  // (it only listens: the write goes on to the rest)
+  }
   if (m->mgt_ != nullptr) [[unlikely]] {
     bool paging = false;
     if (m->mgt_->write_port(a, v, paging)) {
@@ -566,8 +602,9 @@ inline void CpuLink::OnInstructionEnd() {
     m->rzx_boundary();
   }
   if (m->fdc_nmi_) [[unlikely]] {
-    // the Opus's or Didaktik's controller on the NMI line, as it stands at this boundary (a rising edge is taken here)
-    m->cpu_.SetNonMaskableInterrupt(m->mgt_->nmi_now());
+    // the Opus's or Didaktik's controller on the NMI line, as it stands at this boundary (a rising edge is taken
+    // here), with the Multiface's button
+    m->cpu_.SetNonMaskableInterrupt(m->mgt_->nmi_now() || (m->mf_ != nullptr && m->mf_->nmi()));
   }
 }
 inline void CpuLink::NMICallback() { m->on_nmi(); }
@@ -603,6 +640,9 @@ inline void CpuLink::OnExecFetch(std::uint16_t a) {
   }
   if (m->if1_ != nullptr) [[unlikely]] {
     m->if1_->on_fetch(a);  // the Interface 1 pages in on M1 at &0008 and &1708, out after &0700
+  }
+  if (m->mf_ != nullptr) [[unlikely]] {
+    m->mf_->on_fetch(a);  // the Multiface pages in at the red button's NMI (&0066)
   }
   if (m->beta128_) [[unlikely]] {
     m->beta128_fetch(a);

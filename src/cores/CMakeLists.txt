@@ -37,6 +37,8 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/hardware/mgt_interfaces.h
   zxspectrum/hardware/interface1.cpp
   zxspectrum/hardware/interface1.h
+  zxspectrum/hardware/multiface.cpp
+  zxspectrum/hardware/multiface.h
   zxspectrum/media/mdr_catalogue.cpp
   zxspectrum/media/mdr_catalogue.h
   zxspectrum/hardware/disk_controllers.h

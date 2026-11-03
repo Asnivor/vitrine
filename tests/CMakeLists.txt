@@ -45,6 +45,7 @@ add_executable(vitrine_tests
   ${VITRINE_DEVICE_TESTS}
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/beta128_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/interface1_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/multiface_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/multiload_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/rzx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/scorpion_tests.cpp

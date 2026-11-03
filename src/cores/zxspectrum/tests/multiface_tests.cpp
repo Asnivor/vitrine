@@ -1,0 +1,170 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// Romantic Robot's Multiface (the "Multiface" setting): the red button opens its menu over the running program, and
+// "return" puts the program back as it was; the button works again after. The One on a 48K, the 128 on a 128, the 3
+// on a +3. Local: the ROMs (TOSEC's) in tests/data/local/firmware/zxspectrum/multiface; otherwise each skips.
+
+#include "cores/registry.h"
+#include "cores/zxspectrum/hardware/multiface.h"
+#include "emu/services.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/runner.h"
+#include "host/session.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cstdint>
+#include <filesystem>
+#include <initializer_list>
+#include <string>
+#include <vector>
+
+using namespace vitrine;
+
+namespace {
+
+const emu::CoreFactory& zx() {
+  const auto* f = cores::find_core("zxspectrum");
+  REQUIRE(f != nullptr);
+  return *f;
+}
+
+host::FirmwareManager& firmware() {
+  static host::FirmwareManager fw(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/firmware/zxspectrum",
+                                  std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  return fw;
+}
+
+bool have(const char* id) {
+  for (const auto& r : zx().firmware()) {
+    if (r.id == id) {
+      return firmware().resolve(r).found();
+    }
+  }
+  return false;
+}
+
+void run(host::Session& s, int frames) {
+  const auto idle = s.make_input();
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(idle);
+  }
+}
+
+void press(host::Session& s, std::initializer_list<const char*> names) {
+  auto in = s.make_input();
+  for (const auto* n : names) {
+    bool found = false;
+    for (std::size_t i = 0; i < s.controller().buttons().size(); ++i) {
+      if (s.controller().buttons()[i].name == n) {
+        in.set_pressed(i, true);
+        found = true;
+      }
+    }
+    REQUIRE(found);
+  }
+  for (int i = 0; i < 4; ++i) {
+    s.run_frame(in);
+  }
+  run(s, 6);
+}
+
+std::vector<std::uint32_t> frame(host::Session& s) {
+  const auto v = s.core().video();
+  std::vector<std::uint32_t> px;
+  for (int y = 0; y < v.height; ++y) {
+    const auto row = v.row(y);
+    px.insert(px.end(), row.begin(), row.end());
+  }
+  return px;
+}
+
+struct Case {
+  const char* machine;
+  const char* multiface;
+  const char* rom;
+  int boot_frames;
+};
+
+} // namespace
+
+TEST_CASE("Multiface: the red button opens its menu, and return puts the program back (local)", "[zx][multiface][local]") {
+  for (const auto& c : {Case{"ZXSpectrum48", "One", "zx.mf1", 200}, Case{"ZXSpectrum128", "M128", "zx.mf128", 250},
+                        Case{"ZXSpectrum128Plus3", "M3", "zx.mf3", 250}}) {
+    INFO(c.multiface);
+    if (!have(c.rom)) {
+      WARN(std::string("skipped: ") + c.rom + " is local only");
+      continue;
+    }
+    host::SessionOptions o;
+    o.firmware = firmware().provider(zx().firmware());
+    emu::SettingsValues sync(zx().sync_schema());
+    sync.set("machine", std::string(c.machine));
+    sync.set("multiface", std::string(c.multiface));
+    host::Session s(zx(), sync, emu::SettingsValues(zx().settings_schema()), o);
+    run(s, c.boot_frames);
+    const auto before = frame(s);
+    for (int time = 0; time < 2; ++time) {
+      INFO("press " << time + 1);
+      press(s, {"Red Button"});
+      run(s, 50);
+      CHECK(frame(s) != before);  // its menu, on the bottom lines
+      press(s, {"Key R"});        // return
+      run(s, 50);
+      CHECK(frame(s) == before);
+    }
+  }
+}
+
+// With the Multiface One fitted, a state saved at N/2 and reloaded runs the same.
+TEST_CASE("Multiface: determinism on a 48K (local)", "[zx][multiface][local]") {
+  if (!have("zx.mf1")) {
+    SKIP("the Multiface One's ROM is local only");
+  }
+  host::SessionOptions o;
+  o.firmware = firmware().provider(zx().firmware());
+  emu::SettingsValues sync(zx().sync_schema());
+  sync.set("machine", std::string("ZXSpectrum48"));
+  sync.set("multiface", std::string("One"));
+  const auto report = host::verify_determinism(zx(), sync, 200, 1, o);
+  INFO(report.check << " at frame " << report.frame << ": " << report.detail);
+  CHECK(report.passed);
+}
+
+// Paging by its ports, as Fuse decodes them: the One pages in at IN &9F and out at IN &1F; the 128 and 3 hide until
+// their button has been used.
+TEST_CASE("Multiface: its ports page it in and out", "[zx][multiface]") {
+  std::vector<std::uint8_t> rom(cores::zx::Multiface::kSize, 0xAA);
+  cores::zx::Multiface one(cores::zx::Multiface::Kind::One, rom);
+  std::uint8_t v = 0;
+  CHECK(!one.read_port(0xFE, 0, v));  // the ULA's port is not its
+  CHECK(one.read_port(0x9F, 0, v));
+  CHECK(one.paged());
+  CHECK(one.read(0x0000) == 0xAA);
+  one.write(0x2000, 0x55);
+  one.write(0x0000, 0x00);  // (ROM)
+  CHECK(one.read(0x2000) == 0x55);
+  CHECK(one.read(0x0000) == 0xAA);
+  CHECK(one.read_port(0x1F, 0, v));
+  CHECK(!one.paged());
+
+  cores::zx::Multiface m128(cores::zx::Multiface::Kind::M128, rom);
+  CHECK(m128.read_port(0xBF, 0, v));
+  CHECK(!m128.paged());  // hidden until used
+  m128.set_button(true);
+  CHECK(m128.nmi());
+  m128.on_fetch(0x0066);
+  CHECK(m128.paged());
+  m128.set_button(false);
+  m128.set_button(true);
+  CHECK(!m128.nmi());  // spent until an OUT arms it
+  m128.set_button(false);
+  m128.write_port(0x3F, 0);  // A7 low while paged: hidden again
+  CHECK(m128.read_port(0x3F, 0, v));
+  CHECK(!m128.paged());
+  CHECK(m128.read_port(0xBF, 0x08, v));
+  CHECK(!m128.paged());
+  m128.set_button(true);
+  CHECK(m128.nmi());  // armed again by the OUT
+}
