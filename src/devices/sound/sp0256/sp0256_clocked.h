@@ -38,6 +38,14 @@ public:
     run_to(cycle, out);
     return chip_;
   }
+  // A new chip clock from `cycle` on (the Currah MicroSpeech's intonation); set_clock_now from a state's load.
+  void set_clock(std::int64_t chip_hz, int cycle, StereoSynth& out) {
+    run_to(cycle, out);
+    chip_hz_ = chip_hz;
+  }
+  void set_clock_now(std::int64_t chip_hz) { chip_hz_ = chip_hz; }
+  // The chip as it was last run (no running: for a peek).
+  [[nodiscard]] const Sp0256& chip() const { return chip_; }
   void end_frame(int frame_cycles, StereoSynth& out) {
     run_to(frame_cycles, out);
     cycle_ = 0;

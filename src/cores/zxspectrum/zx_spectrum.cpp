@@ -160,6 +160,10 @@ const SettingsSchema& sync_schema_instance() {
                "the 16K, 48K, 128 and +2; the Multiface 3 the +2A and +3. Each needs its ROM (Firmware).",
                "None",
                {{"None", "None"}, {"One", "Multiface One"}, {"M128", "Multiface 128"}, {"M3", "Multiface 3"}});
+    s.add_bool("currah_speech", "Currah MicroSpeech",
+               "Currah's speech unit (SP0256-AL2), for games written to talk through it, and BASIC's "
+               "LET s$=\"...\". Fits the 16K, 48K, 128 and +2. Needs its ROM and the SP0256-AL2's (Firmware).",
+               false);
     s.add_int("microdrives", "Microdrives",
               "How many Microdrives are chained to the Interface 1: up to eight, each with its own cartridge slot.",
               2, 1, 8);
@@ -423,6 +427,10 @@ public:
     if (const auto& mf = sync.get_string("multiface"); takes_multiface(mf, model.type)) {
       config.multiface = mf == "One" ? zx::Multiface::Kind::One : mf == "M128" ? zx::Multiface::Kind::M128 : zx::Multiface::Kind::M3;
       config.multiface_rom = need(params, mf == "One" ? "zx.mf1" : mf == "M128" ? "zx.mf128" : "zx.mf3");
+    }
+    if (sync.get_bool("currah_speech") && takes_interface1(model.type)) {
+      config.currah_rom = need(params, "zx.currah");
+      config.sp0256_rom = need(params, "zx.sp0256al2");
     }
     config.message = [this](std::string_view m) {
       if (osd_ != "None" && message_) {
@@ -2298,6 +2306,11 @@ public:
           {"f03f4ecbcf4a654f4775d16bda0d4cc47f884379", 8192, "Multiface 128 87.2 (ScNu 1D)", KnownDump::Status::Acceptable}}},
         {"zx.mf3", "Multiface 3 ROM (for the Multiface 3)", false,
          {{"5d74d2e2e5a537639da92ff120f8a6d86f474495", 8192, "Multiface 3 3C v50", KnownDump::Status::Ideal}}},
+        // Currah's MicroSpeech: its own ROM (TOSEC's "MicroSpeech (19xx)(Currah)") and the speech chip's
+        {"zx.currah", "Currah MicroSpeech ROM (for the Currah MicroSpeech)", false,
+         {{"90dbba5afbf07949df9cbdcb0a8ec0b106340422", 2048, "MicroSpeech (Currah)", KnownDump::Status::Ideal}}},
+        {"zx.sp0256al2", "SP0256-AL2 speech ROM (for the Currah MicroSpeech)", false,
+         {{"e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc", 2048, "SP0256-AL2", KnownDump::Status::Ideal}}},
     };
     return kFirmware;
   }

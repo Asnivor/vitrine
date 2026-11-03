@@ -11,6 +11,7 @@
 #include "cores/zxspectrum/hardware/disk_controllers.h"
 #include "cores/zxspectrum/hardware/input.h"
 #include "cores/zxspectrum/hardware/interface1.h"
+#include "cores/zxspectrum/hardware/currah.h"
 #include "cores/zxspectrum/hardware/multiface.h"
 #include "cores/zxspectrum/hardware/mgt_interfaces.h"
 #include "cores/zxspectrum/machine/ula.h"
@@ -92,6 +93,9 @@ struct MachineConfig {
   // Romantic Robot's Multiface (One, 128 or 3), fitted when its ROM is given
   Multiface::Kind multiface = Multiface::Kind::One;
   std::vector<std::uint8_t> multiface_rom;
+  // Currah's MicroSpeech, fitted when both ROMs are given: its own 2K and the SP0256-AL2's
+  std::vector<std::uint8_t> currah_rom;
+  std::vector<std::uint8_t> sp0256_rom;
   emu::MessageSink message;  // on-screen notices; may be empty
 };
 
@@ -140,6 +144,7 @@ public:
     }
   }
   [[nodiscard]] const Multiface* multiface() const { return mf_.get(); }
+  [[nodiscard]] const CurrahSpeech* currah() const { return speech_.get(); }
   [[nodiscard]] devices::Ay3891x* ay() { return ay_ ? &*ay_ : nullptr; }
   [[nodiscard]] const devices::Ay3891x* ay() const { return ay_ ? &*ay_ : nullptr; }
   [[nodiscard]] int ay_clock_hz() const { return ay_clock_hz_; }
@@ -216,6 +221,9 @@ public:
     if (mf_ != nullptr && addr < 0x4000 && mf_->paged()) [[unlikely]] {
       return mf_->read(addr);
     }
+    if (speech_ != nullptr && addr < 0x4000 && speech_->paged()) [[unlikely]] {
+      return speech_->peek(addr);
+    }
     if (mgt_ != nullptr && addr < 0x4000 && mgt_->paged()) [[unlikely]] {
       return mgt_->peek(addr);
     }
@@ -230,6 +238,10 @@ public:
   void write_memory_mapped(std::uint16_t addr, std::uint8_t value) {  // WriteMemoryMapped
     if (mf_ != nullptr && addr < 0x4000 && mf_->paged()) [[unlikely]] {
       mf_->write(addr, value);  // (its RAM; its ROM ignores it)
+      return;
+    }
+    if (speech_ != nullptr && addr < 0x4000 && speech_->paged()) [[unlikely]] {
+      speech_->write(addr, value, speech_cycle(), synth_);  // (the chip's addresses; its ROM ignores the rest)
       return;
     }
     if (if1_ != nullptr && addr < 0x4000 && if1_->paged()) [[unlikely]] {
@@ -460,6 +472,11 @@ protected:
   std::unique_ptr<MgtInterface> mgt_;
   std::unique_ptr<Interface1> if1_;
   std::unique_ptr<Multiface> mf_;  // over every other interface while paged
+  std::unique_ptr<CurrahSpeech> speech_;  // Currah's MicroSpeech
+  // the cycle into the frame for the speech chip (whose output is timed in the frame, as the DACs' are)
+  [[nodiscard]] int speech_cycle() const {
+    return static_cast<int>(std::clamp<std::int64_t>(current_frame_cycle(), 0, ula_->frame_length()));
+  }
   bool snapshot_nmi_ = false;      // the snapshot button's hold on the NMI (without a controller on it)
   // the Beta 128 interface on a 48K, 128 or +2: TR-DOS paged in (trdos_paged) by an opcode fetch from &3D00-&3DFF
   // while the 48 BASIC ROM is in, out by one from RAM (&4000 up); its WD1793 is disk_, answering only while paged
@@ -526,6 +543,9 @@ inline std::uint8_t CpuLink::FetchMemory(std::uint16_t a) {
 inline std::uint8_t CpuLink::ReadMemory(std::uint16_t a) { return m->read_memory_mapped(a); }
 inline void CpuLink::WriteMemory(std::uint16_t a, std::uint8_t v) { m->write_memory_mapped(a, v); }
 inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) {
+  if (m->speech_ != nullptr) [[unlikely]] {
+    m->speech_->on_in(a);  // the MicroSpeech's ROM toggles on IN from &0038 (the ULA answers it)
+  }
   if (m->mf_ != nullptr) [[unlikely]] {
     // the Multiface pages on the read and drives the bus with the rest (Fuse ANDs the attached devices' values)
     if (std::uint8_t value = 0xFF; m->mf_->read_port(a, m->last_7ffd, value)) {
@@ -643,6 +663,9 @@ inline void CpuLink::OnExecFetch(std::uint16_t a) {
   }
   if (m->mf_ != nullptr) [[unlikely]] {
     m->mf_->on_fetch(a);  // the Multiface pages in at the red button's NMI (&0066)
+  }
+  if (m->speech_ != nullptr) [[unlikely]] {
+    m->speech_->on_fetch(a);  // the MicroSpeech's ROM toggles at each fetch from &0038 (the interrupt's)
   }
   if (m->beta128_) [[unlikely]] {
     m->beta128_fetch(a);

@@ -74,7 +74,10 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   if (!config.multiface_rom.empty()) {
     mf_ = std::make_unique<Multiface>(config.multiface, config.multiface_rom);
   }
-  interfaces_ = mgt_ != nullptr || if1_ != nullptr || beta128_ || mf_ != nullptr;
+  if (!config.currah_rom.empty() && !config.sp0256_rom.empty()) {
+    speech_ = std::make_unique<CurrahSpeech>(config.currah_rom, config.sp0256_rom, ula_->clock_speed);
+  }
+  interfaces_ = mgt_ != nullptr || if1_ != nullptr || beta128_ || mf_ != nullptr || speech_ != nullptr;
 }
 
 // The Beta 128's paging (as the Pentagon's): an opcode fetch from &3D00-&3DFF pages TR-DOS in, on a 128 or +2 only
@@ -101,6 +104,9 @@ std::uint8_t SpectrumBase::read_with_interface(std::uint16_t addr) {
   }
   if (addr < 0x4000 && mf_ != nullptr && mf_->paged()) [[unlikely]] {
     return mf_->read(addr);  // (over the others: its ROM pages in at their &0066 too)
+  }
+  if (addr < 0x4000 && speech_ != nullptr && speech_->paged()) [[unlikely]] {
+    return speech_->read(addr, speech_cycle(), synth_);
   }
   if (fdc_nmi_ && !opus_ && mgt_->rst0_now()) [[unlikely]] {
     return 0xC7;  // the Didaktik's snapshot button: the NMI's fetch from &0066 reads RST 0
@@ -187,6 +193,9 @@ void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& c
   }
   if (ay_) {
     ay_->end_frame(synth_);
+  }
+  if (speech_) {
+    speech_->end_frame(ula_->frame_length(), synth_);
   }
   audio_ = synth_.end_frame(static_cast<std::uint32_t>(ula_->frame_length()));
   if (serial_printer_) {
@@ -481,6 +490,9 @@ void SpectrumBase::reset_line() {
   }
   if (mf_ != nullptr) {
     mf_->reset();
+  }
+  if (speech_ != nullptr) {
+    speech_->reset();
   }
 }
 
@@ -1133,6 +1145,9 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
     }
     if (mf_) {
       mf_->sync_state(ar);
+    }
+    if (speech_) {
+      speech_->sync_state(ar);
     }
     if (serial_printer_) {
       serial_printer_->sync_state(ar);
