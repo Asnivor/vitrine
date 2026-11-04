@@ -44,7 +44,7 @@ match the status bytes but still fail on the CHRN.
 **Watch for:** nothing on the ROMs, which issue MFM commands only. A protection that reads FM sectors
 on a CPC or +3 can't have worked on hardware, so none should rely on it.
 
-**Vitrine commit:** pending.
+**Vitrine commit:** `4ad82d8`. Amended 2026-11-04 11:05 +0000: commit filled in.
 
 ---
 
