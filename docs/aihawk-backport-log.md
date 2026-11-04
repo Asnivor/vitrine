@@ -38,7 +38,7 @@ can't pass on a +3 (its table counts the CPC's 300 Hz interrupts), but its 50 Hz
 **Watch for:** seeks and head loads now take twice as long, so disk loads take a little longer; that
 is the real machine's timing.
 
-**Vitrine commit:** to be filled in.
+**Vitrine commit:** `ff7fdb9`. Amended 2026-11-04 05:50 +0000: commit filled in.
 
 ---
 
