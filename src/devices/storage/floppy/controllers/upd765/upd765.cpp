@@ -693,9 +693,13 @@ void Upd765::execute() {
 }
 
 void Upd765::do_specify() {
-  srt_ms_ = 16 - (params_[0] >> 4);
-  hlt_ms_ = params_[1] & 0xFE;
-  hut_ms_ = ((params_[0] & 0x0F) == 0 ? 16 : (params_[0] & 0x0F)) * 16;
+  // The datasheet's units are for an 8 MHz clock (500 kbit/s). The CPC and the +3 clock the chip at 4 MHz
+  // (16 MHz / 4, as MAME has both) for 250 kbit/s, and the MDOS 2 board's WD37C65B runs at 250 kbit/s too,
+  // which doubles them: SRT 2-32 ms, HUT 32-512 ms, HLT 4-508 ms. Kevin Thacker's fdc_seek "specify (step
+  // rate time)" on a 6128 confirms it: 20 steps at SRT 0 take 655 ms (32 ms each, 15 ms settle).
+  srt_ms_ = (16 - (params_[0] >> 4)) * 2;
+  hlt_ms_ = (params_[1] & 0xFE) * 2;
+  hut_ms_ = ((params_[0] & 0x0F) == 0 ? 16 : (params_[0] & 0x0F)) * 32;
   non_dma_ = (params_[1] & 0x01) != 0;
   srt_ms_ = std::max(srt_ms_, 1);
   recompute_timing();

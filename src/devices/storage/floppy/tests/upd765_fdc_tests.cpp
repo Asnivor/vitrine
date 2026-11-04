@@ -431,6 +431,19 @@ TEST_CASE("The EME-150's seek keeps to its step floor and settle (fdc_seek, 6128
   CHECK(rig.drive.current_cylinder() == 41);
 }
 
+TEST_CASE("uPD765 SPECIFY's step rate is in 2 ms units, as the 4 MHz chip on a 6128 or +3 (fdc_seek)",
+          "[floppy][upd765]") {
+  Rig rig({sector(1, 1)}, false, false, FloppyDriveProfile::kEme150);
+  rig.send({0x03, 0x0F, 0x03});  // SRT 0: 32 ms a step (16 ms at the datasheet's 8 MHz)
+  // 0 to 5: the first step at once, four more 32 ms apart, 15 ms settle = 143 ms
+  rig.send({0x0F, 0x00, 0x05});
+  const int per_ms = kHz / 1000;
+  rig.fdc.clock(140 * per_ms);
+  CHECK_FALSE(rig.fdc.int_pending());
+  rig.fdc.clock(6 * per_ms);
+  CHECK(rig.fdc.int_pending());
+}
+
 TEST_CASE("uPD765 FM: the MF bit picks the density; marks of the other aren't seen", "[floppy][upd765]") {
   Rig rig;  // an MFM track
   // FORMAT in FM (MF clear): two 256-byte sectors of &A5

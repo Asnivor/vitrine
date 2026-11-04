@@ -103,7 +103,7 @@ this counts `simple_results` calls.
 
 ## The failures, by kind
 
-Open: none of these has been worked through yet.
+Open: the groups listed after the notes below. Three tests were fixed on 2026-11-04 (below).
 
 **Rerun 2026-11-04** (release, e62b774), after ee70cf2 (FORMAT and WRITE DATA ask for their first byte when the
 disc gets there), b482d58 (READY tied high, off by default) and d5999fd (the MF bit picks MFM or FM): the same
@@ -117,6 +117,12 @@ registers last held (&10 &1D &02 &05...), the same drifting CHRN as READ ID with
 fail). READ DATA meeting a deleted sector reads it and ends; when that sector is EOT the chip reports End of
 Cylinder as usual (ST0 &40, ST1 &80, ST2 &40 CM), where Vitrine had stopped before its EOT check (ST0 and ST1
 0). The other suites' verdicts are unchanged.
+
+**Fixed 2026-11-04:** SPECIFY's step rate, head load and unload times are in the 4 MHz chip's units
+(2 ms a step unit, twice the datasheet's 8 MHz figures): the CPC and the +3 clock it at 4 MHz. `fdc_seek`
+"specify during seek" now passes (36 pass, 4 fail). "Specify (step rate time)" can't pass on a +3, as its
+table counts the CPC's 300 Hz interrupts, but its counts now match the table scaled to 50 Hz within one
+or two (31, 29, 27, 25 against 32.8, 30.7, 28.7, 26.7), where before they were half that.
 - **READ ID with the drive not ready** (`fdc_gen`'s one failure). Hardware reports MA with drifting
   CHRN (`&40`, `&01`), not NR (`&48`). This is AIHawk's open item too. The READ ID and READ DATA
   tests on FM and unformatted tracks, which failed before, are among the retired tests.
@@ -127,8 +133,7 @@ Cylinder as usual (ST0 &40, ST1 &80, ST2 &40 CM), where Vitrine had stopped befo
   motor stop. It needs a trace.
 - **`fdc_read` EOT, skip and R = EOT = &FF groups.** AIHawk found these compare against the previous
   test's table (`cm_eot` overwrites HL before `LD (results),HL`): the suite's fault.
-- **`fdc_seek` step rate and "specify during seek"** (both flagged "may FAIL" by the author), and the
-  two "seek drive n and drive n+2" tests. On the +3 only US0 selects, so units 0 and 2 are one drive,
+- **`fdc_seek`'s two "seek drive n and drive n+2" tests** (its step-rate tests are covered above). On the +3 only US0 selects, so units 0 and 2 are one drive,
   unlike the CPC tables.
 - **`fdc_write` "wrong cylinder", "not ready".** The wrong-cylinder table is known stale (AIHawk).
   "Not ready" expects the 512 bytes to be taken (the count's high byte 2) with ST0 &48: the chip

@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-11-04 01:40 +0000**
+**Last updated: 2026-11-04 04:30 +0000**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -14,6 +14,31 @@ hash filled in, a correction) keeps its own timestamp and gets an "Amended <time
 also look for amendments newer than your mark.
 
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
+
+---
+
+## 2026-11-04 04:30 +0000: uPD765: SPECIFY's times are in the 8 MHz units, but the CPC and +3 clock it at 4 MHz
+
+**AIHawk:** `src/BizHawk.Emulation.Cores/Floppy/Controllers/Upd765Fdc.cs`, `DoSpecify`: `_srtMs = 16 -
+(SRT)`, `_hltMs = HLT * 2`, `_hutMs = HUT * 16`. Those are the datasheet's figures for an 8 MHz clock.
+
+**Hardware:** the CPC and the +3 clock the uPD765A at 4 MHz (16 MHz / 4; MAME's `amstrad.cpp` and
+`specpls3.cpp` both), for 250 kbit/s MFM, which doubles every time: SRT 2-32 ms, HLT 4-508 ms, HUT
+32-512 ms. Kevin Thacker's `fdc_seek` "specify (step rate time)" on a 6128 counts 300 Hz interrupts
+during a 20-step seek for each SRT: &C5 at SRT 0 is 657 ms, which is 20 steps of 32 ms plus the EME-150's
+15 ms settle, and the count falls about 12.5 (41.7 ms, 2 ms a step) per SRT unit until the drive's 12 ms
+floor takes over. With 8 MHz units the steps were half as long.
+
+**Vitrine's change** (`src/devices/storage/floppy/controllers/upd765/upd765.cpp`, `do_specify`): the
+three times are doubled. `fdc_seek` "specify during seek" now passes too; "specify (step rate time)"
+can't pass on a +3 (its table counts the CPC's 300 Hz interrupts), but its 50 Hz counts are now 31, 29,
+27, 25... against the table's 32.8, 30.7, 28.7, 26.7 scaled to 50 Hz (16, 15, 14... before). Unit test:
+"uPD765 SPECIFY's step rate is in 2 ms units, as the 4 MHz chip on a 6128 or +3 (fdc_seek)".
+
+**Watch for:** seeks and head loads now take twice as long, so disk loads take a little longer; that
+is the real machine's timing.
+
+**Vitrine commit:** to be filled in.
 
 ---
 

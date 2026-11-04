@@ -26,6 +26,12 @@ The command's MF bit picks MFM or FM (2026-11-03): the track is decoded, written
 `mfm_format` or `fm_format`, and its bytes paced at 16 or 32 cells. Marks of the other density
 aren't seen, so an FM command on an MFM track ends Missing Address Mark, as on the chip.
 
+## SPECIFY's times
+
+In the 4 MHz chip's units (2026-11-04): SRT 2-32 ms, HLT 4-508 ms, HUT 32-512 ms, twice the datasheet's
+8 MHz figures. The CPC and the +3 clock the chip at 4 MHz, and the WD37C65B board runs at the same
+250 kbit/s. A 6128's `fdc_seek` results confirm it (docs/fdc-suites.md).
+
 ## Wiring options
 
 - **`ready_tied` (2026-11-03):** the READY input tied high, as on the Didaktik 80's MDOS 2 board
