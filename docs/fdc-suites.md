@@ -243,8 +243,13 @@ above) gives 8, 4 and does not finish.
   - The N = 0 expected table is built wrongly by the suite: its loop steps IX by 128, or by the
     DTL, instead of 4.
   - The N = 1 and N = 2 tables expect 256 and 512 bytes from a sector formatted with a 512-byte data
-    field and an ID of that N. Vitrine transfers 128. This is open. Start with how many bytes the
-    test's counting loop takes before the overrun ends the command.
+    field and an ID of that N. A suite fault (2026-11-04, from a log of the bytes the +3 binary sends
+    the FDC): `read_data_mfm_n_dtl` calls `set_mfm` before `read_data_n_dtl` pushes A as N, and
+    `set_mfm` leaves the command's MFM bits (&40) in A. So every MFM "all dtl" test, N = 0, 1 and 2
+    alike, formats an ID with N = &40 and reads with N = &40. The current `fdctest.asm` has the same
+    order. The FM ones go through `set_fm` and send N = 0. The tables can't be hardware results of this
+    code: one N for all three tests would give one count, not 256 and 512. Vitrine transfers 128
+    bytes for N = &40. The "all gpl" tests, which keep their N, pass for N = 1 and 2 (256 and 512).
 - **`fdctest3` SCAN "sector not found"** (equal, low or equal, high or equal): the +3 disk's stale
   tables (2026-11-04). Its table is `07 00 fe01 00 08 00 00 41 02` with BC = 8 (a scan hit on R &41),
   and leaves out the two-byte count its own code stores first, so every byte compares one pair out.
