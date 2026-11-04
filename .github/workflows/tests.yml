@@ -85,6 +85,7 @@ jobs:
           }
           $l = "tests\data\local"
           if (Test-Path $l) { throw "$l exists in the checkout and isn't a link" }
+          New-Item -ItemType Directory -Force tests\data | Out-Null  # nothing in it is tracked
           cmd /c mklink /J "$l" "$env:VITRINE_TEST_DATA"
           if ($LASTEXITCODE -ne 0) { throw "mklink failed" }
 
@@ -154,7 +155,8 @@ jobs:
         if: ${{ env.WANTED == 'true' }}
         run: |
           [ -n "$VITRINE_TEST_DATA" ] && [ -d "$VITRINE_TEST_DATA" ] || { echo "VITRINE_TEST_DATA isn't set (the runner's .env)"; exit 1; }
-          [ -e tests/data/local ] && { echo "tests/data/local exists in the checkout and isn't a link"; exit 1; }
+          if [ -e tests/data/local ]; then echo "tests/data/local exists in the checkout and isn't a link"; exit 1; fi
+          mkdir -p tests/data  # nothing in it is tracked
           ln -s "$VITRINE_TEST_DATA" tests/data/local
 
       - name: vcpkg
