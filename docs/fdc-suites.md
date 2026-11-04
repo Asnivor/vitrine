@@ -123,6 +123,11 @@ Cylinder as usual (ST0 &40, ST1 &80, ST2 &40 CM), where Vitrine had stopped befo
 "specify during seek" now passes (36 pass, 4 fail). "Specify (step rate time)" can't pass on a +3, as its
 table counts the CPC's 300 Hz interrupts, but its counts now match the table scaled to 50 Hz within one
 or two (31, 29, 27, 25 against 32.8, 30.7, 28.7, 26.7), where before they were half that.
+**Fixed 2026-11-04 (status bytes):** the CPC's and the +3's data separators recover MFM only, so an FM
+command finds no address mark even on an FM-formatted track (the chip's `fm_reads` wiring option, off on
+both). `fdc_read`'s "read id fm on fm" (and "(2)") now gives the chip's ST0 &40, ST1 &01 too, as "mfm on fm"
+and "fm on mfm" already did. All four still fail on the drifting CHRN, so the counts are unchanged
+(fdc_read 29 pass, 27 fail).
 - **READ ID with the drive not ready** (`fdc_gen`'s one failure). Hardware reports MA with drifting
   CHRN (`&40`, `&01`), not NR (`&48`). This is AIHawk's open item too. The READ ID and READ DATA
   tests on FM and unformatted tracks, which failed before, are among the retired tests.

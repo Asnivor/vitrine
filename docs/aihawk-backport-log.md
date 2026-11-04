@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-11-04 04:30 +0000**
+**Last updated: 2026-11-04 09:30 +0000**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -14,6 +14,37 @@ hash filled in, a correction) keeps its own timestamp and gets an "Amended <time
 also look for amendments newer than your mark.
 
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
+
+---
+
+## 2026-11-04 09:30 +0000: uPD765: the CPC's and +3's data separators read MFM only, so FM commands find nothing
+
+**AIHawk:** `src/BizHawk.Emulation.Cores/Floppy/Controllers/Upd765Fdc.cs`. Every command reads MFM
+whatever its MF bit (the entry of 2026-11-03 22:25 below), so an FM READ ID or READ DATA on a CPC or +3
+finds sectors.
+
+**Hardware:** the uPD765A can read either density, but the bits reach it through the board's data
+separator, and the CPC's and the +3's recover MFM only. On a 6128, Kevin Thacker's `fdc_read` "read id
+fm on fm" (an FM FORMAT, then an FM READ ID) ends ST0 &40, ST1 &01 (Missing Address Mark), as do "mfm on
+fm" and "fm on mfm": an FM command sees no address mark on any track, FM-formatted or not. The FM FORMAT
+itself completes normally (the write path doesn't go through the separator).
+
+**Vitrine's change** (`src/devices/storage/floppy/controllers/upd765/upd765.{h,cpp}`): a wiring option,
+`fm_reads` (true by default), which the CPC (`src/cores/amstradcpc/machine.cpp`) and the +3
+(`src/cores/zxspectrum/hardware/disk_controllers.cpp`) set to false. With it off, the track decoders
+return nothing for an FM command, so READ ID, READ DATA, SCAN and READ TRACK end MA; FORMAT still
+writes FM. No state change (it's wiring, set at construction). Unit test: "uPD765 on an MFM-only data
+separator finds nothing in FM" in `src/devices/storage/floppy/tests/upd765_fdc_tests.cpp`.
+
+**For AIHawk:** the simplest fix is the same rule: on the CPC and +3, a read command with MF clear ends
+MA without looking at the track. The result's CHRN on hardware is whatever the chip's registers last
+held (the open "drifting CHRN" item); Vitrine gives zeros, so `fdc_read`'s four FM READ ID tests now
+match the status bytes but still fail on the CHRN.
+
+**Watch for:** nothing on the ROMs, which issue MFM commands only. A protection that reads FM sectors
+on a CPC or +3 can't have worked on hardware, so none should rely on it.
+
+**Vitrine commit:** pending.
 
 ---
 
@@ -85,9 +116,11 @@ the other aren't seen" in `src/devices/storage/floppy/tests/upd765_fdc_tests.cpp
 
 **Watch for:** nothing on the +3 or CPC ROMs, which only issue MFM commands (&46, &45, &4A, &4D...).
 A protection that reads FM sectors now works; one that relied on an FM READ ID failing on an MFM
-track behaves as on hardware.
+track behaves as on hardware. (But on the CPC and +3 no FM read finds anything: see the entry of
+2026-11-04 09:30.)
 
-**Vitrine commit:** `d5999fd`. Amended 2026-11-04 00:45 +0000: commit filled in.
+**Vitrine commit:** `d5999fd`. Amended 2026-11-04 00:45 +0000: commit filled in. Amended 2026-11-04
+09:30 +0000: the CPC and +3 read no FM at all (the newer entry).
 
 ---
 

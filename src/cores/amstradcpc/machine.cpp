@@ -137,6 +137,7 @@ Machine::Machine(Config config)
       fdc_.drives[3] = drive_b_.get();
     }
     fdc_.configure_timing(kCpuHz);
+    fdc_.fm_reads = false;  // the data separator is MFM only (fdc_gen on a 6128: FM reads find nothing)
     drive_a_.configure_timing(kCpuHz);
     if (drive_b_) {
       drive_b_->configure_timing(kCpuHz);

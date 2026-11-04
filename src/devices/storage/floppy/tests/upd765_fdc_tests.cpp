@@ -478,3 +478,19 @@ TEST_CASE("uPD765 FM: the MF bit picks the density; marks of the other aren't se
   r = rig.result();
   CHECK((r[0] & 0xC0) == kSt0Abnormal);
 }
+
+TEST_CASE("uPD765 on an MFM-only data separator finds nothing in FM (a 6128, fdc_gen \"read id fm on fm\")",
+          "[floppy][upd765]") {
+  Rig rig;
+  rig.fdc.fm_reads = false;
+  rig.send({0x0D, 0x00, 1, 2, 0x1B, 0xA5});  // an FM FORMAT still writes its track
+  rig.write_exec({0, 0, 1, 1, 0, 0, 2, 1});
+  rig.result();
+  rig.send({0x0A, 0x00});  // but an FM READ ID can't read it back
+  auto r = rig.result();
+  CHECK((r[0] & 0xC0) == kSt0Abnormal);
+  CHECK((r[1] & kSt1Ma) == kSt1Ma);
+  rig.send({0x4A, 0x00});  // nor can MFM
+  r = rig.result();
+  CHECK((r[1] & kSt1Ma) == kSt1Ma);
+}

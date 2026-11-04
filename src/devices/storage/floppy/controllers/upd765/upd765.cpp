@@ -90,17 +90,27 @@ int locate_sector_index(const std::vector<TrackSector>& sectors, std::uint8_t c,
 
 // The command's MF bit picks the density: MFM (the +3's and the CPC's discs) or FM. The other density's
 // marks aren't seen, so an FM command on an MFM track finds no address mark, as on the chip.
-std::vector<SectorLocation> decode_locations(bool mfm, const MfmTrack& track, WeakBitRng& rng) {
+// `fm_reads` false (an MFM-only data separator): nothing is read in FM.
+std::vector<SectorLocation> decode_locations(bool mfm, const MfmTrack& track, WeakBitRng& rng, bool fm_reads = true) {
+  if (!mfm && !fm_reads) {
+    return {};
+  }
   return mfm ? mfm_format::decode_sector_locations(track, rng) : fm_format::decode_sector_locations(track, rng);
 }
 
-std::vector<DecodedSector> decode_all(bool mfm, const MfmTrack& track, WeakBitRng& rng) {
+std::vector<DecodedSector> decode_all(bool mfm, const MfmTrack& track, WeakBitRng& rng, bool fm_reads = true) {
+  if (!mfm && !fm_reads) {
+    return {};
+  }
   return mfm ? mfm_format::decode_sectors(track, rng) : fm_format::decode_sectors(track, rng);
 }
 
-std::vector<TrackSector> track_sectors(bool mfm, const MfmTrack& track, WeakBitRng& rng) {
+std::vector<TrackSector> track_sectors(bool mfm, const MfmTrack& track, WeakBitRng& rng, bool fm_reads = true) {
   if (mfm) {
     return mfm_format::to_track_sectors(track, rng);
+  }
+  if (!fm_reads) {
+    return {};
   }
   std::vector<TrackSector> out;
   for (auto& d : fm_format::decode_sectors(track, rng)) {
@@ -143,7 +153,7 @@ std::vector<TrackSector>* Upd765::write_list() {
   if (!write_list_ && !write_targets_.empty()) {
     if (auto* d = active_drive()) {
       if (auto t = d->current_track(side_)) {
-        write_list_ = track_sectors(mf_, *t, weak_rng);
+        write_list_ = track_sectors(mf_, *t, weak_rng, fm_reads);
       }
     }
   }
@@ -817,7 +827,7 @@ void Upd765::do_read_id() {
   const auto track = d->current_track(side_);
   std::vector<SectorLocation> locations;
   if (track) {
-    locations = decode_locations(mf_, *track, weak_rng);
+    locations = decode_locations(mf_, *track, weak_rng, fm_reads);
   }
   if (locations.empty()) {
     // Ready but no readable address mark: MA, not NR.
@@ -827,7 +837,7 @@ void Upd765::do_read_id() {
   }
   // The C# original decodes the track twice here (sectors, then locations); each decode draws from the
   // weak-bit RNG, so the second is what it reports and both draws are kept for identical replay.
-  const auto again = decode_locations(mf_, *track, weak_rng);
+  const auto again = decode_locations(mf_, *track, weak_rng, fm_reads);
   // The next ID to pass under the head, after the wait for it (MSR &10 until then).
   const std::int64_t id_hlt = head_load_cycles();
   std::int64_t best = INT64_MAX;
@@ -867,7 +877,7 @@ void Upd765::do_read_data(bool read_deleted) {
     enter_result_prepared();
     return;
   }
-  const auto locations = decode_locations(mf_, *track, weak_rng);
+  const auto locations = decode_locations(mf_, *track, weak_rng, fm_reads);
   std::vector<DecodedSector> sectors;
   sectors.reserve(locations.size());
   for (const auto& loc : locations) {
@@ -993,7 +1003,7 @@ void Upd765::do_write_data(bool deleted) {
   }
   // Find each target sector's ID as a read would: those before a missing one are still written,
   // and the command ends ND at the missing one (WC/BC when its R matches with another C).
-  write_list_ = track_sectors(mf_, *track, weak_rng);
+  write_list_ = track_sectors(mf_, *track, weak_rng, fm_reads);
   write_targets_.clear();
   int expected = 0;
   std::uint8_t cur_r = sector;
@@ -1036,7 +1046,7 @@ void Upd765::do_write_data(bool deleted) {
   // time. The locations are decoded with a copy of the weak-bit generator, so weak sectors read later
   // are not disturbed.
   WeakBitRng scratch = weak_rng;
-  const auto locations = decode_locations(mf_, *track, scratch);
+  const auto locations = decode_locations(mf_, *track, scratch, fm_reads);
   if (static_cast<std::size_t>(write_targets_.front()) < locations.size()) {
     const auto hlt = head_load_cycles();
     begin_search(cycles_until_cell(track.get(), locations[static_cast<std::size_t>(write_targets_.front())].data_start_cell, hlt),
@@ -1195,7 +1205,7 @@ void Upd765::do_read_track() {
   const auto track = d->current_track(side_);
   std::vector<SectorLocation> locations;
   if (track) {
-    locations = decode_locations(mf_, *track, weak_rng);
+    locations = decode_locations(mf_, *track, weak_rng, fm_reads);
   }
   if (locations.empty()) {
     // No ID mark by the second index hole: MA.
@@ -1273,7 +1283,7 @@ void Upd765::do_scan(ScanCondition condition) {
     enter_result_prepared();
     return;
   }
-  const auto sectors = decode_all(mf_, *track, weak_rng);
+  const auto sectors = decode_all(mf_, *track, weak_rng, fm_reads);
   scan_sectors_.clear();
   scan_index_ = 0;
   scan_st0_ = st0;

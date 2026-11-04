@@ -26,6 +26,11 @@ The command's MF bit picks MFM or FM (2026-11-03): the track is decoded, written
 `mfm_format` or `fm_format`, and its bytes paced at 16 or 32 cells. Marks of the other density
 aren't seen, so an FM command on an MFM track ends Missing Address Mark, as on the chip.
 
+The data separator is the board's, not the chip's. `fm_reads = false` (2026-11-04) models one that
+recovers MFM only, as on the CPC and the +3: an FM command then finds no address mark on any track,
+FM-formatted or not, though an FM FORMAT still writes its track (Kevin Thacker's `fdc_gen` and
+`fdc_read` on a 6128: "read id fm on fm" ends MA). Both machines set it; it defaults to true.
+
 ## SPECIFY's times
 
 In the 4 MHz chip's units (2026-11-04): SRT 2-32 ms, HLT 4-508 ms, HUT 32-512 ms, twice the datasheet's

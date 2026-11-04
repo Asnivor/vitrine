@@ -20,6 +20,7 @@ Plus3Disk::Plus3Disk(std::function<std::int64_t()> cycles, std::int64_t clock_hz
   fdc_.drives[0] = drive_.get();
   fdc_.drives[2] = drive_.get();
   fdc_.configure_timing(clock_hz);
+  fdc_.fm_reads = false;  // an MFM-only data separator, as the 6128's (Kevin Thacker's suites)
   fdc_.reset();
   last_cycle_ = cycles_();
 }

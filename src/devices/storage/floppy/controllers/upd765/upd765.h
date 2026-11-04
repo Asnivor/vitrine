@@ -36,6 +36,11 @@ public:
   // track 0 sensor works regardless), and no ready change ever interrupts. A read or write still needs the disk
   // turning (without one there would be no index pulses: here, NR).
   bool ready_tied = false;
+  // Wiring: whether the board's data separator recovers FM. The chip reads and writes either density (the
+  // command's MF bit), but the CPC's and the +3's separators are MFM only: an FM command finds no address
+  // mark on any track, FM-formatted or not (Kevin Thacker's fdc_gen and fdc_read on a 6128: "read id fm on
+  // fm" ends MA). An FM FORMAT still writes its track. A WD37C65's own separator does both.
+  bool fm_reads = true;
   WeakBitRng weak_rng{0};
 
   void configure_timing(std::int64_t cpu_clock_hz);
