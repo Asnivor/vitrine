@@ -14,6 +14,8 @@
 #include "jukebox/rip/ay_ripper.h"
 #include "jukebox/rip/rip.h"
 
+#include "support/temp_path.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <filesystem>
@@ -105,7 +107,7 @@ TEST_CASE("AY ripper: finds an interrupt-driven player and rips it as an .ay tha
   auto paged = tune;
   paged.pages_memory = true;
   result.tunes.push_back(paged);
-  const auto dir = std::filesystem::temp_directory_path() / "vitrine-ripper-test";
+  const auto dir = vitrine::test::temp_path("vitrine-ripper-test");
   std::filesystem::remove_all(dir);
   std::string why;
   const auto path = jukebox::export_tunes(result, "Game: Part 1", dir, &why);

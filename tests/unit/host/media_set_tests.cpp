@@ -5,6 +5,8 @@
 #include "host/media/media_set.h"
 #include "host/session.h"
 
+#include "support/temp_path.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <filesystem>
@@ -22,7 +24,7 @@ host::Session make_session() {
 
 // Three "disks" of a game, as files with distinct contents.
 std::vector<std::filesystem::path> make_set() {
-  const auto dir = std::filesystem::temp_directory_path() / "vitrine_media_set_tests";
+  const auto dir = vitrine::test::temp_path("vitrine_media_set_tests");
   std::filesystem::create_directories(dir);
   std::vector<std::filesystem::path> out;
   int n = 0;

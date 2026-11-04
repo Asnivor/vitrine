@@ -3,6 +3,8 @@
 
 #include "frontend/drive_sounds.h"
 
+#include "support/temp_path.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
@@ -50,7 +52,7 @@ std::vector<std::int16_t> tone(std::size_t n, std::int16_t level) {
 // sounds/3inch with recognisable levels: start 1000, loop 500, stop 2000 (the motor plays them at
 // 0.4: 400, 200, 800), step 5000 (10 samples)
 std::filesystem::path make_sounds(const std::string& name = "vitrine_drive_sounds_tests") {
-  const auto dir = std::filesystem::temp_directory_path() / name;
+  const auto dir = vitrine::test::temp_path(name);
   std::filesystem::create_directories(dir / "3inch");
   write_wav(dir / "3inch/motor_start.wav", tone(400, 1000));
   write_wav(dir / "3inch/motor_loop.wav", tone(300, 500));

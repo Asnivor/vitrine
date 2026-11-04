@@ -1,0 +1,183 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Vitrine contributors
+
+name: Tests
+
+# Builds and runs the test suite on the self-hosted VMs: Windows (MSVC) and Linux (GCC and Clang).
+# Manual only (the user, 2026-11-04): nothing runs on push or pull request while the repository is
+# private. See docs/ci.md, "The VMs".
+#
+# The runners are the user's VMs, each with a copy of tests/data/local (the local-only firmware, disks,
+# tapes and suites, never committed) outside the checkout, read-only to the runner's account. A job
+# links it in as tests/data/local, so the local tests run instead of skipping. The checkout is never
+# cleaned with the link in place (`clean: false`, then a git clean that excludes it): a clean that
+# followed the link would reach the data.
+#
+# Builds are incremental: build/ survives between runs, and vcpkg's packages come from the VM's binary
+# cache. The VMs are shared with another project's runners, so builds and tests are held to 4 jobs.
+#
+# LTO is off here (the release presets turn it on): it makes every link of the test program slow and
+# changes nothing the tests check. The dev build (dev-build.yml) and local release builds keep it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      config:
+        description: "Build type"
+        type: choice
+        options: [release, debug]
+        default: release
+      windows:
+        description: "Windows (MSVC)"
+        type: boolean
+        default: true
+      linux_gcc:
+        description: "Linux (GCC)"
+        type: boolean
+        default: true
+      linux_clang:
+        description: "Linux (Clang)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: tests
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  VCPKG_DISABLE_METRICS: 1
+  CMAKE_BUILD_PARALLEL_LEVEL: 4
+  CTEST_PARALLEL_LEVEL: 4
+
+jobs:
+  windows:
+    name: Windows MSVC (${{ inputs.config }})
+    if: ${{ inputs.windows }}
+    runs-on: [self-hosted, X64, vm]
+    timeout-minutes: 300
+    env:
+      PRESET: win-msvc-${{ inputs.config }}
+    steps:
+      # A junction left by a cancelled run goes first: rmdir removes the link, never its target.
+      - name: Unlink test data
+        shell: pwsh
+        run: |
+          $l = Join-Path $env:GITHUB_WORKSPACE "tests\data\local"
+          if ((Test-Path $l) -and (Get-Item $l -Force).LinkType) { cmd /c rmdir "$l" }
+
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          clean: false
+
+      - name: Clean (keeping build/)
+        shell: pwsh
+        run: git clean -ffdx -e /build/ -e /tests/data/local
+
+      - name: Link test data
+        shell: pwsh
+        run: |
+          if (-not $env:VITRINE_TEST_DATA -or -not (Test-Path $env:VITRINE_TEST_DATA)) {
+            throw "VITRINE_TEST_DATA isn't set to the test data on this runner (its .env)"
+          }
+          $l = "tests\data\local"
+          if (Test-Path $l) { throw "$l exists in the checkout and isn't a link" }
+          cmd /c mklink /J "$l" "$env:VITRINE_TEST_DATA"
+          if ($LASTEXITCODE -ne 0) { throw "mklink failed" }
+
+      - name: vcpkg
+        shell: pwsh
+        run: |
+          if (-not $env:VCPKG_ROOT -or -not (Test-Path "$env:VCPKG_ROOT/vcpkg.exe")) { throw "VCPKG_ROOT isn't a vcpkg" }
+          $b = python -c "import json;print(json.load(open('vcpkg.json'))['builtin-baseline'])"
+          git -C "$env:VCPKG_ROOT" cat-file -e "$b^{commit}"
+          if ($LASTEXITCODE -ne 0) { throw "this vcpkg doesn't have the manifest's baseline: git pull it" }
+
+      # Also puts the Build Tools' own Ninja on the PATH.
+      - name: MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure
+        shell: pwsh
+        run: cmake --preset $env:PRESET -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build --preset $env:PRESET
+
+      - name: Test
+        shell: pwsh
+        run: ctest --preset $env:PRESET --output-on-failure
+
+      - name: Unlink test data
+        if: ${{ always() }}
+        shell: pwsh
+        run: |
+          $l = Join-Path $env:GITHUB_WORKSPACE "tests\data\local"
+          if ((Test-Path $l) -and (Get-Item $l -Force).LinkType) { cmd /c rmdir "$l" }
+
+  linux:
+    name: Linux ${{ matrix.compiler }} (${{ inputs.config }})
+    if: ${{ inputs.linux_gcc || inputs.linux_clang }}
+    runs-on: [self-hosted, Linux, X64, vm-linux]
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 1  # one runner; one heavy job at a time
+      matrix:
+        compiler: [gcc, clang]
+    env:
+      PRESET: linux-${{ matrix.compiler }}-${{ inputs.config }}
+      WANTED: ${{ (matrix.compiler == 'gcc' && inputs.linux_gcc) || (matrix.compiler == 'clang' && inputs.linux_clang) }}
+    steps:
+      - name: Unlink test data
+        run: |
+          l="$GITHUB_WORKSPACE/tests/data/local"
+          if [ -L "$l" ]; then rm "$l"; fi
+
+      - name: Checkout
+        if: ${{ env.WANTED == 'true' }}
+        uses: actions/checkout@v6
+        with:
+          clean: false
+
+      - name: Clean (keeping build/)
+        if: ${{ env.WANTED == 'true' }}
+        run: git clean -ffdx -e /build/ -e /tests/data/local
+
+      - name: Link test data
+        if: ${{ env.WANTED == 'true' }}
+        run: |
+          [ -n "$VITRINE_TEST_DATA" ] && [ -d "$VITRINE_TEST_DATA" ] || { echo "VITRINE_TEST_DATA isn't set (the runner's .env)"; exit 1; }
+          [ -e tests/data/local ] && { echo "tests/data/local exists in the checkout and isn't a link"; exit 1; }
+          ln -s "$VITRINE_TEST_DATA" tests/data/local
+
+      - name: vcpkg
+        if: ${{ env.WANTED == 'true' }}
+        run: |
+          [ -x "$VCPKG_ROOT/vcpkg" ] || { echo "VCPKG_ROOT isn't a vcpkg"; exit 1; }
+          b=$(python3 -c "import json;print(json.load(open('vcpkg.json'))['builtin-baseline'])")
+          git -C "$VCPKG_ROOT" cat-file -e "$b^{commit}" || { echo "this vcpkg doesn't have the manifest's baseline: git pull it"; exit 1; }
+
+      - name: Configure
+        if: ${{ env.WANTED == 'true' }}
+        run: cmake --preset "$PRESET" -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF
+
+      - name: Build
+        if: ${{ env.WANTED == 'true' }}
+        run: cmake --build --preset "$PRESET"
+
+      - name: Test
+        if: ${{ env.WANTED == 'true' }}
+        run: ctest --preset "$PRESET" --output-on-failure
+
+      - name: Unlink test data
+        if: ${{ always() }}
+        run: |
+          l="$GITHUB_WORKSPACE/tests/data/local"
+          if [ -L "$l" ]; then rm "$l"; fi

@@ -8,6 +8,8 @@
 #include "jukebox/song_lengths.h"
 #include "jukebox/track.h"
 
+#include "support/temp_path.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstring>
@@ -52,7 +54,7 @@ TEST_CASE("Song lengths: HVSC's database lines", "[jukebox][songlengths]") {
 }
 
 TEST_CASE("Song lengths: the track list finds HVSC's DOCUMENTS folder", "[jukebox][songlengths]") {
-  const auto root = std::filesystem::temp_directory_path() / "vitrine_song_lengths_test";
+  const auto root = vitrine::test::temp_path("vitrine_song_lengths_test");
   std::filesystem::remove_all(root);
   std::filesystem::create_directories(root / "DOCUMENTS");
   std::filesystem::create_directories(root / "MUSICIANS" / "X");

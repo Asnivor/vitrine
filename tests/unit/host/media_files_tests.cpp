@@ -7,6 +7,8 @@
 #include "host/session.h"
 #include "host/state/codec.h"
 
+#include "support/temp_path.h"
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -25,7 +27,7 @@ host::Session make_session() {
 }
 
 std::filesystem::path temp_dir() {
-  auto dir = std::filesystem::temp_directory_path() / "vitrine_media_files_tests";
+  auto dir = vitrine::test::temp_path("vitrine_media_files_tests");
   std::filesystem::create_directories(dir);
   return dir;
 }

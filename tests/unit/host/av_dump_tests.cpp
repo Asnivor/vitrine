@@ -3,6 +3,8 @@
 
 #include "host/avdump/av_dump.h"
 
+#include "support/temp_path.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <filesystem>
@@ -65,7 +67,7 @@ TEST_CASE("AvDumper duplicates and drops video to follow the audio", "[avdump]")
 }
 
 TEST_CASE("WAV writer produces a valid header", "[avdump]") {
-  const auto path = std::filesystem::temp_directory_path() / "vitrine_av_dump_test.wav";
+  const auto path = vitrine::test::temp_path("vitrine_av_dump_test.wav");
   {
     host::AvDumper dumper(host::make_wav_writer(path));
     std::vector<std::uint32_t> pixels(4, 0xFF000000u);
@@ -94,7 +96,7 @@ TEST_CASE("ffmpeg writer encodes an odd-sized frame (the C64's 385 x 541) with x
   if (ffmpeg.empty()) {
     SKIP("ffmpeg not found");
   }
-  const auto path = std::filesystem::temp_directory_path() / "vitrine_av_dump_odd.mkv";
+  const auto path = vitrine::test::temp_path("vitrine_av_dump_odd.mkv");
   std::filesystem::remove(path);
   {
     host::AvDumper dumper(host::make_ffmpeg_writer(path, ffmpeg));

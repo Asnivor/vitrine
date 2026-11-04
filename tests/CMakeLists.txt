@@ -95,6 +95,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/zx_tests.cpp)
 find_package(nlohmann_json CONFIG REQUIRED)
 target_compile_definitions(vitrine_tests PRIVATE VITRINE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+# tests/support: helpers shared by the tests (#include "support/...")
+target_include_directories(vitrine_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 find_package(miniz CONFIG REQUIRED)
 target_link_libraries(vitrine_tests PRIVATE miniz::miniz vitrine::devices vitrine::automation vitrine::cores vitrine::jukebox nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
 vitrine_target_defaults(vitrine_tests)

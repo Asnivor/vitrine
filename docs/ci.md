@@ -26,6 +26,58 @@ On the laptop the workflow skips the vcpkg clone and the GitHub cache steps. It 
 whatever a workflow says, and on a public repository a pull request from a fork must never reach
 it. Once public, GitHub's own runners are free anyway.
 
+## The VMs: the manual test workflow (2026-11-04)
+
+The user's two build VMs (on ESXi, shared with another project's runners) each carry a runner for
+vitrine, and **`.github/workflows/tests.yml` ("Tests")** builds and runs the suite on them. It is
+**manual only** (the user, 2026-11-04): run it from the Actions tab, choosing the build type
+(release by default) and which of Windows MSVC, Linux GCC and Linux Clang to run. Self-hosted runners
+cost no Actions minutes; manual-only keeps the shared VMs free for the other project.
+
+This takes the heavy verification off the laptop, where WSL builds and full suites were repeatedly
+stopped for low memory. The user still tests from the laptop's own `build/win-msvc-release`, so that
+build stays local; run the debug suite locally before committing as before, and use the workflow for
+the Linux builds and a second Windows run.
+
+| | Windows VM | Linux VM |
+|---|---|---|
+| Host | `githubrunner` (10.0.20.135, user `admin`) | `githublinuxrunner` (10.0.20.137, user `administrator`, password-less sudo) |
+| Machine | 8 vCPU, 16 GB; VS Build Tools 2026 (with its Ninja), CMake 4.4, Git, Python 3.12 | Ubuntu 24.04, 8 vCPU, 16 GB; GCC 13, Clang 18, CMake 3.28, Ninja, SDL's X11/Wayland/audio dev packages |
+| Runner | `vm-vitrine`, labels `self-hosted, X64, vm`; `C:\runners\vitrine`; service `actions.runner.Asnivor-vitrine.vm-vitrine` as `.\ghrunner` | `vm-vitrine-linux`, labels `self-hosted, Linux, X64, vm-linux`; `/opt/actions-runner-vitrine`; service `actions.runner.Asnivor-vitrine.vm-vitrine-linux` as `ghrunner` |
+| vcpkg | `C:\vcpkg`, binary cache `C:\vcpkg-cache` | `/opt/vitrine/vcpkg`, binary cache `/opt/vitrine/vcpkg-cache` (owned by `ghrunner`) |
+| Test data | `C:\vitrine-testdata\local` | `/opt/vitrine-testdata/local` (owned by `administrator`) |
+
+Each runner's `.env` sets `VCPKG_ROOT`, `VCPKG_DEFAULT_BINARY_CACHE` and `VITRINE_TEST_DATA`.
+
+**Test data.** The VMs hold a copy of `tests/data/local` (the local-only firmware, disks, tapes and
+suites; never committed), so the local tests run there instead of skipping. Each job links it in as
+`tests/data/local` (a symlink; on Windows a junction), and unlinks it at the end, even after a
+failure. The copy is read-only to the runner's account, and the checkout is never cleaned with the
+link in place (`clean: false`, then a `git clean -ffdx` that excludes it), so a clean can't follow it
+into the data. To refresh it after adding local data, from the laptop's Git Bash:
+
+```bash
+cd tests/data/local
+tar cf - . | ssh githublinuxrunner 'tar xf - -C /opt/vitrine-testdata/local && chmod -R a+rX,go-w /opt/vitrine-testdata/local'
+tar cf - . | ssh githubrunner 'tar -xf - -C C:/vitrine-testdata/local'
+```
+
+(this adds and updates files; delete removed ones by hand).
+
+**Builds are incremental:** `build/` survives between runs, and vcpkg's packages come from the VM's
+binary cache, so only the first run (or one after `vcpkg.json` changes) builds them. LTO is off in this
+workflow (`-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF`): the release presets turn it on, and it makes
+every link slow for no difference the tests can see. The dev build keeps it. Builds and tests
+run 4 jobs at a time (`CMAKE_BUILD_PARALLEL_LEVEL`, `CTEST_PARALLEL_LEVEL`), leaving room for the other
+project. The two Linux jobs share one runner and run one after the other. Tests that write temporary
+files name them per process (`tests/support/temp_path.h`), as CTest runs several test processes at once.
+
+**Don't touch the other project's setup** on the VMs: its runners, `C:\runners\hexbleep`,
+`/opt/actions-runner` and their services. Coordinate changes there through the owner.
+
+**Before the repository goes public**, remove these runners or restrict them, as for the laptop runner
+above.
+
 ## While private: one manual workflow
 
 GitHub Actions minutes on a private repository come out of a monthly allowance, and Windows

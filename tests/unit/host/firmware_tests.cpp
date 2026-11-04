@@ -4,6 +4,8 @@
 #include "common/sha1.h"
 #include "host/firmware/firmware_manager.h"
 
+#include "support/temp_path.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <filesystem>
@@ -16,7 +18,7 @@ namespace {
 
 struct TempDir {
   std::filesystem::path path;
-  explicit TempDir(const char* name) : path(std::filesystem::temp_directory_path() / name) {
+  explicit TempDir(const char* name) : path(vitrine::test::temp_path(name)) {
     std::filesystem::remove_all(path);
     std::filesystem::create_directories(path);
   }
