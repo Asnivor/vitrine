@@ -37,7 +37,7 @@ test disc, as they expect.
 **Watch for:** an image whose trailing tracks are unformatted now has its declared cylinder count, so seeks
 there find unformatted tracks (MA) rather than no disc; written back, those tracks stay size 0.
 
-**Vitrine commit:** pending.
+**Vitrine commit:** af279e6.
 
 ---
 
@@ -67,7 +67,7 @@ bytes and ends Data Error" in `src/devices/storage/floppy/tests/upd765_fdc_tests
 without changing the default would break any state that never saw a SPECIFY. Nothing on the ROMs uses
 DMA mode, and on hardware a loader that did would fail the same way.
 
-**Vitrine commit:** pending.
+**Vitrine commit:** af279e6.
 
 ---
 
@@ -88,7 +88,7 @@ in `src/devices/storage/floppy/tests/upd765_fdc_tests.cpp`.
 **Watch for:** nothing on the ROMs, which never format with SC 0. A protection that formats with SC 0
 now takes its 1,024 bytes and writes the track as the chip does.
 
-**Vitrine commit:** pending.
+**Vitrine commit:** af279e6.
 
 ---
 
