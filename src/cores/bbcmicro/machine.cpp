@@ -69,6 +69,13 @@ Machine::Machine(Config config)
     hazel_.assign(0x2000, 0);
   }
   synth.set_rates(2'000'000.0, 48'000.0);
+  if (!config_.phrom.empty()) {
+    // the PHROM is chip select 15 of the TMS6100's address space (MAME's "vsm" region, &3C000)
+    std::vector<std::uint8_t> vsm(0x40000, 0);
+    std::copy(config_.phrom.begin(), config_.phrom.begin() + std::min<std::size_t>(config_.phrom.size(), 0x4000),
+              vsm.begin() + 0x3C000);
+    speech.emplace(std::move(vsm), 640'000, 2'000'000);
+  }
   if (config_.model == Model::MasterCompact) {
     for (auto& d : drives_) {
       d.set_profile(devices::FloppyDriveProfile::kFloppy35);  // the Compact's 3.5" drive
@@ -134,6 +141,11 @@ void Machine::power_on() {
   ula.reset();
   saa = devices::Saa5050();
   sn.reset(true);  // the power-on beep, until the MOS silences it
+  if (speech) {
+    speech->reset();
+    speech_data_ = 0;
+    speech_ws_ = false;
+  }
   romsel_ = acccon_ = 0;
   latch_ = old_latch_ = 0;
   old_pb_ = 0xFF;
@@ -495,6 +507,9 @@ void Machine::execute_frame(bool render) {
     }
   }
   last_frame_cycles_ = static_cast<int>(frame_cycle_);
+  if (speech) {
+    speech->end_frame(static_cast<int>(frame_cycle_), synth);
+  }
   monitor.end_frame();
   ++frame_count;
 }
@@ -612,6 +627,9 @@ void Machine::after_via_trailing() {
     system_via.b.p = static_cast<std::uint8_t>((system_via.b.p & ~0x30) | (~(joystick_fire << 4) & 0x30));
   }
   update_latch();
+  if (speech) {
+    speech_lines();
+  }
   if (compact) {
     // the EEPROM's data line as the VIA reads it
     system_via.b.p = static_cast<std::uint8_t>((system_via.b.p & ~0x10) | (eeprom.data_output() ? 0x10 : 0));
@@ -672,6 +690,28 @@ void Machine::amx_mouse_tick() {
   user_via.b.p = mouse_bits_;
   user_via.b.c1 = mouse_signal_x_;
   user_via.b.c2 = mouse_signal_y_;
+}
+
+// Acorn's speech system on the slow data bus, as MAME's bbcb.cpp wires it: the addressable latch's bit 1 is the
+// TMS5220's /RS and bit 2 its /WS; while /RS is low the chip drives port A with its status, and while /WS is low it
+// is given port A; PB6 reads /INT and PB7 /READY.
+void Machine::speech_lines() {
+  auto& chip = speech->at(static_cast<int>(frame_cycle_), synth);
+  const bool rs = (latch_ & 0x02) == 0;
+  const bool ws = (latch_ & 0x04) == 0;
+  chip.set_lines(static_cast<std::uint8_t>(((latch_ >> 1) & 1) << 1 | ((latch_ >> 2) & 1)));
+  if (ws && !rs) {
+    const std::uint8_t data = system_via.a.p;
+    if (!speech_ws_ || data != speech_data_) {
+      chip.data_w(data);
+      speech_data_ = data;
+    }
+  } else if (rs && !ws) {
+    system_via.a.p &= chip.status_r();
+  }
+  speech_ws_ = ws && !rs;
+  system_via.b.p = static_cast<std::uint8_t>((system_via.b.p & 0x3F) | (chip.int_low() ? 0 : 0x40) |
+                                              (chip.ready_low() ? 0x80 : 0));
 }
 
 void Machine::update_latch() {
@@ -1081,6 +1121,13 @@ void Machine::sync_state(emu::StateArchive& ar) {
     });
     if (config_.printer) {
       ar.section("printer", 1, [&] { ar.sync("busy", printer_busy_); });
+    }
+    if (speech) {
+      ar.section("speech", 1, [&] {
+        ar.sync("data", speech_data_);
+        ar.sync("ws", speech_ws_);
+        speech->sync_fields(ar);
+      });
     }
     if (config_.amx_mouse) {
       ar.section("amx_mouse", 1, [&] {

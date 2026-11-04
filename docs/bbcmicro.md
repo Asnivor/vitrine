@@ -497,8 +497,22 @@ Procedural, in `shaders/bezel.frag.hlsl` like the others.
   GUI writes each session's print job to `userdata/printer/bbcmicro-<date>-<time>.prn`, and
   `vitrine-cli run --printer FILE` writes it headlessly. Tested: VDU 2 and typed text reach the printer.
 
+- **Speech (2026-11-04):** the sync setting "Speech" (Model B and B+) fits Acorn's speech system: a TMS5220 at
+  640 kHz (`devices/sound/tms5220`, ported from MAME's `tms5220.cpp`, BSD-3) reading PHROM A through a TMS6100
+  (`devices/sound/tms6100`). The firmware is `bbc.phrom_a`, the CM62024 (MAME's SHA-1), local only. The wiring is
+  MAME's `bbcb.cpp`:
+  - the addressable latch's bit 1 is /RS and bit 2 /WS;
+  - port A is the data, with the chip driving it with its status while /RS is low;
+  - PB6 reads /INT and PB7 /READY;
+  - the PHROM is chip select 15 of the TMS6100's space (&3C000).
+
+  The 8 kHz output goes into the machine's synth at 7/16 of the chip's range (MAME mixes it at half beside the
+  SN76489). Tested through the MOS's own OSBYTEs 159 and 158: a byte read back from PHROM A, and a word spoken
+  through the PHROM's index (Read and Branch, Speak), with talk status falling after it. The chip has its own
+  tests with no ROM.
+
 ### Still to do
 
 - Nothing from b2's own tests.
-- **From the plan's B5, not built:** speech (the TMS5220 and its PHROM) and the Music 500/5000.
+- **From the plan's B5, not built:** the Music 500/5000. (Speech is built: above.)
 - **FSD:** the loader is built, but no FSD file has been tried.

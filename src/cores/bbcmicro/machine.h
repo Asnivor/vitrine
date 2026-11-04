@@ -14,6 +14,7 @@
 #include "devices/rtc/mc146818/mc146818.h"
 #include "devices/sound/sn76489/sn76489.h"
 #include "devices/sound/synth/band_limited_synth.h"
+#include "devices/sound/tms5220/tms5220_clocked.h"
 #include "devices/storage/floppy/controllers/i8271/i8271.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
@@ -30,6 +31,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -58,6 +60,8 @@ struct Config {
   DiscInterface disc = DiscInterface::None;
   // a 6502 Second Processor on the Tube, with its client ROM (2K); empty: none
   std::vector<std::uint8_t> tube_rom;
+  // Acorn's speech system (the Model B and B+): its PHROM, the TMS6100 speech ROM (16K); empty: none
+  std::vector<std::uint8_t> phrom;
 };
 
 class Machine;
@@ -171,6 +175,8 @@ public:
   devices::Saa5050 saa;
   devices::Sn76489 sn;
   devices::Upd7002 adc;
+  // Acorn's speech system: a TMS5220 at 640 kHz with its PHROM, on the slow data bus (none when not fitted)
+  std::optional<devices::Tms5220Clocked> speech;
   devices::Mc146818 rtc;  // the Master 128's CMOS clock
   devices::Pcd8572 eeprom;  // the Master Compact's settings
   devices::TubeUla tube;    // the Tube (with a second processor)
@@ -194,6 +200,7 @@ private:
   void video_cycle(bool odd, bool render);
   void after_via_trailing();
   void amx_mouse_tick();
+  void speech_lines();
   void printer_tick();
   void update_latch();
   void update_paging();
@@ -251,6 +258,9 @@ private:
 
   // the system VIA's port B, the addressable latch (IC32)
   std::uint8_t latch_ = 0, old_pb_ = 0xFF, old_latch_ = 0;
+  // the speech chip's view of the slow data bus: the byte last driven to it while /WS was low
+  std::uint8_t speech_data_ = 0;
+  bool speech_ws_ = false;
   // the keyboard: each column's pressed rows (b2's key_columns), and the auto-scan's column
   std::array<std::uint8_t, 16> key_columns_{};
   std::uint8_t scan_column_ = 0;

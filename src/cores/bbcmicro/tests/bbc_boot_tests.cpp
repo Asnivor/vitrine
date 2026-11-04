@@ -13,9 +13,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -361,4 +364,85 @@ TEST_CASE("BBC Micro: the AMX mouse on the user port", "[bbcmicro]") {
   const auto report = host::verify_determinism(*f, sync, 150, 1, options());
   INFO(report.check << " at frame " << report.frame << ": " << report.detail);
   CHECK(report.passed);
+}
+
+// Acorn's speech system (the sync setting): the TMS5220 on the slow data bus, driven through the MOS's own
+// OSBYTEs 159 (write) and 158 (read). A routine poked into RAM and CALLed loads an address in PHROM A a nibble at a
+// time, then either reads a byte back (Read Byte: the chip takes the ROM's bits least significant first, so the
+// byte comes back reversed) or speaks a word through the index at the PHROM's start (Read and Branch, Speak).
+TEST_CASE("BBC Micro: the speech system reads PHROM A and speaks a word", "[bbcmicro][speech]") {
+  if (!have_roms() || !std::filesystem::exists(firmware_dir() / "speech" / "PHROMA")) {
+    SKIP("The Acorn ROMs and PHROM A are not in tests/data/local/firmware/bbc");
+  }
+  const auto* f = cores::find_core("bbcmicro");
+  auto sync = sync_for("B");
+  sync.set("speech", true);
+  host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+  run(s, 150);
+  auto* ram = s.core().service<emu::MemoryDomains>()->main_memory();
+  // OSBYTE 159 with each byte of `bytes`, then (if `read`) OSBYTE 158 into &70; at &3000 (CALL 12288)
+  const auto poke_routine = [&](const std::vector<std::uint8_t>& bytes, bool read) {
+    std::uint64_t a = 0x3000;
+    const auto put = [&](std::initializer_list<std::uint8_t> code) {
+      for (const auto b : code) {
+        ram->poke(a++, b);
+      }
+    };
+    for (const auto b : bytes) {
+      put({0xA9, 0x9F, 0xA2, 0x00, 0xA0, b, 0x20, 0xF4, 0xFF});  // LDA #159: LDX #0: LDY #b: JSR OSBYTE
+    }
+    if (read) {
+      put({0xA9, 0x9E, 0x20, 0xF4, 0xFF, 0x84, 0x70});  // LDA #158: JSR OSBYTE: STY &70
+    }
+    put({0x60});  // RTS
+  };
+  // Load Address &3C002: nibbles 2, 0, 0, C, 3; &3C000 (word 0's index entry, 0.7 s of speech)
+  const std::vector<std::uint8_t> load = {0x42, 0x40, 0x40, 0x4C, 0x43};
+  const std::vector<std::uint8_t> load_word0 = {0x40, 0x40, 0x40, 0x4C, 0x43};
+
+  SECTION("Read Byte: PHROM A's &14 at &3C002 reads back as &28") {
+    auto bytes = load;
+    bytes.push_back(0x10);
+    poke_routine(bytes, true);
+    ram->poke(0x70, 0xEE);
+    type_text(s, "CALL 12288");
+    run(s, 20);
+    CHECK(ram->peek(0x70) == 0x28);
+  }
+  SECTION("Speak: word 0 (Read and Branch through its index entry) sounds, and talk status falls after it") {
+    auto bytes = load_word0;
+    bytes.push_back(0x30);
+    bytes.push_back(0x50);
+    poke_routine(bytes, false);
+    int quiet = 0;
+    for (int i = 0; i < 10; ++i) {
+      s.run_frame(s.make_input());
+      for (const auto v : s.core().audio().samples) {
+        quiet = std::max(quiet, std::abs(static_cast<int>(v)));
+      }
+    }
+    for (const char* k : {"Key C", "Key A", "Key L", "Key L", "Key SPACE", "Key 1", "Key 2", "Key 2", "Key 8", "Key 8"}) {
+      type(s, {{k}});
+    }
+    // RETURN, the audio taken from its press on
+    const auto ret = s.controller().find_button("Key RETURN");
+    REQUIRE(ret.has_value());
+    auto enter = s.make_input();
+    enter.set_pressed(*ret, true);
+    int peak = 0;
+    for (int i = 0; i < 100; ++i) {
+      s.run_frame(i < 4 ? enter : s.make_input());
+      for (const auto v : s.core().audio().samples) {
+        peak = std::max(peak, std::abs(static_cast<int>(v)));
+      }
+    }
+    INFO("quiet " << quiet << ", speaking " << peak);
+    CHECK(peak > quiet + 1000);
+    // then a status read (OSBYTE 158): talk status (bit 7) clear again
+    poke_routine({}, true);
+    run(s, 100);
+    type_text(s, "CALL 12288");
+    run(s, 20);
+    CHECK((ram->peek(0x70) & 0x80) == 0);
+  }
 }

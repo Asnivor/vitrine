@@ -17,6 +17,8 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `saa1099/` | `Saa1099`: the Philips SAA 1099 (the SAM Coupé) | see its README |
 | `sn76489/` | `Sn76489`: the TI SN76489AN (the BBC Micro) | see its README |
 | `sp0256/` | `Sp0256`: the SP0256-AL2 speech chip | see its README |
+| `tms5220/` | `Tms5220`: the TI TMS5220 speech processor (the BBC Micro's speech system) | MAME `tms5220.cpp` (BSD-3); see its README |
+| `tms6100/` | `Tms6100`: the TI TMS6100 speech ROM's serial interface (the BBC's PHROM) | MAME `tms6100.cpp` (BSD-3); see its README |
 | `reverb/` | `Freeverb`: a listening reverb for the jukebox, never in a state | Freeverb by Jezar (public domain), rewritten |
 
 The synth's kernel is a precomputed table (`synth/band_limited_synth_kernel.inc`, from

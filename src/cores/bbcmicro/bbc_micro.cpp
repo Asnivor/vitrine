@@ -80,6 +80,11 @@ const SettingsSchema& sync_schema_instance() {
                "default) as it acknowledges each byte (the GUI keeps each print job in userdata/printer; the CLI's "
                "--printer names the file). Without it the MOS waits for a printer that never answers.",
                false);
+    s.add_bool("speech", "Speech",
+               "Acorn's speech system on a Model B or B+: the TMS5220 speech processor in its sockets, with PHROM "
+               "A, the word ROM recorded by the newsreader Kenneth Kendall. The MOS finds it at start-up and drives "
+               "it through OSBYTEs 158 and 159. PHROM A is needed then.",
+               false);
     s.add_bool("boot_on_break", "Boot on BREAK",
                "Boot the disc in drive 0 on BREAK and at power-on, without holding SHIFT (SHIFT+BREAK then "
                "doesn't). On the Model A, B and B+ this is the keyboard link that reverses SHIFT+BREAK; on the "
@@ -262,6 +267,9 @@ public:
     config.auto_tape = sync.get_bool("auto_tape");
     config.amx_mouse = sync.get_bool("amx_mouse") && config.model != Model::MasterCompact;
     config.printer = sync.get_bool("printer");
+    if (sync.get_bool("speech") && (config.model == Model::B || config.model == Model::BPlus)) {
+      config.phrom = firmware("bbc.phrom_a", "Acorn speech system PHROM A");
+    }
     if (sync.get_string("second_processor") == "6502") {
       config.tube_rom = firmware("bbc.tube110", "6502 Second Processor client ROM (Tube 1.10)");
       if (config.cmos.size() > 15) {
@@ -945,6 +953,7 @@ public:
         {"bbc.basic2", "BASIC II", true, {{"4a7393f3a45ea309f744441c16723e2ef447a281", 16384, "BASIC II", S::Ideal}}},
         {"bbc.bplusmos", "B+ MOS", false, {{"1a663b9d1022aeea65f07d3d1d6e0a4ad81c0330", 16384, "B+ MOS 2.00", S::Ideal}}},
         {"bbc.dfs090", "Acorn DFS 0.90 (the 8271)", false, {{"5cc0f14b8f46855c70eaa653cca4ad079b458732", 8192, "DFS 0.90", S::Ideal}}},
+        {"bbc.phrom_a", "Acorn speech system PHROM A (TMS6100, CM62024)", false, {{"b369809275cb67dfd8a749265e91adb2d2558ae6", 16384, "PHROM A", S::Ideal}}},
         {"bbc.tube110", "6502 Second Processor client ROM (Tube 1.10)", false, {{"5f461811edd22c08d5fb0e13a7bae99ee571c9f6", 2048, "Tube 1.10", S::Ideal}}},
         {"bbc.dfs226", "Acorn 1770 DFS 2.26", true, {{"cf2ebc422a8d24ec6f1a0320520c38a0e704109a", 16384, "DFS 2.26", S::Ideal}}},
         {"bbc.opus_ddos345", "Opus DDOS 3.45", false, {{"1c5a68e08abbb7ffe663151c59088f750d2287a9", 16384, "DDOS 3.45", S::Ideal}}},

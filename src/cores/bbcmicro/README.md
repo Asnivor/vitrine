@@ -17,6 +17,8 @@ Each file names what it took. The shared chips are in `src/devices/`:
 - the 6845, type 0 (`video/crtc6845`);
 - the SAA5050 (`video/saa5050`);
 - the SN76489 (`sound/sn76489`);
+- the TMS5220 and TMS6100 of Acorn's speech system (`sound/tms5220`, `sound/tms6100`), wired as MAME's `bbcb.cpp` has
+  it (BSD-3);
 - the uPD7002 (`io/upd7002`);
 - the CRT monitor with the Microvitec Cub's profile (`video/crt_monitor`).
 
