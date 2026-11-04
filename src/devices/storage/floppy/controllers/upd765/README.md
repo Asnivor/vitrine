@@ -46,6 +46,16 @@ SC 0 formats 256 sectors (2026-11-04): the count wraps, and the chip asks for 1,
 Thacker's `fdctest3`, "format (all SC)", tested by the author on a 6128). As for any SC, every ID is
 asked for even when the track can't hold them. Vitrine had ended the command at once.
 
+## A FORMAT longer than the track
+
+A FORMAT that doesn't fit one revolution wraps (2026-11-04). The chip doesn't look at the index hole while
+it writes a data field, so the write runs on round the track over its own start; after the last sector's
+gap it writes gap bytes up to the next index. The track left is the last revolution written (100,000
+cells at 300 rpm), so the first IDs are overwritten. Kevin Thacker's suites make their unreadable
+"formatted unformatted" track this way, one N = 7 (16K) sector, and READ ID on it ends Missing Address
+Mark; Vitrine had kept the ID readable on a longer-than-real track. Disc images keep their own track
+lengths; only FORMAT wraps.
+
 ## SPECIFY's times
 
 In the 4 MHz chip's units (2026-11-04): SRT 2-32 ms, HLT 4-508 ms, HUT 32-512 ms, twice the datasheet's

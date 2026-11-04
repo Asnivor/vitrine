@@ -132,6 +132,46 @@ std::shared_ptr<const MfmTrack> build_track(bool mfm, const std::vector<TrackSec
   return mfm ? mfm_format::build_standard_track(sectors) : fm_format::build_standard_track(sectors);
 }
 
+// One revolution of a 300 rpm drive in 2 us cells (6,250 MFM bytes, 3,125 FM).
+constexpr int kRevolutionCells = 100'000;
+
+// A FORMAT that doesn't fit one revolution. The chip doesn't look at the index hole while it writes a
+// data field, so the write runs on round the track over its own start, and after the last sector's gap
+// it writes gap bytes until the next index. What is left is the last revolution written: an ID at the
+// start is overwritten. Kevin Thacker's suites make their unreadable "formatted unformatted" track this
+// way, one N = 7 sector (16K) per track, and on a 6128 READ ID then finds no ID (fdc_read "read id
+// (formatted unformatted)").
+std::shared_ptr<const MfmTrack> wrap_format(bool mfm, std::shared_ptr<const MfmTrack> track) {
+  const int n = track->cell_count();
+  if (n <= kRevolutionCells) {
+    return track;
+  }
+  const int total = (n + kRevolutionCells - 1) / kRevolutionCells * kRevolutionCells;
+  std::shared_ptr<const MfmTrack> gap;
+  if (mfm) {
+    MfmTrackWriter g;
+    g.write_bytes(0x4E, (total - n) / 16 + 1);
+    gap = g.build();
+  } else {
+    FmTrackWriter g;
+    g.write_bytes(0xFF, (total - n) / FmTrackWriter::kCellsPerByte + 1);
+    gap = g.build();
+  }
+  std::vector<std::uint8_t> cells(kRevolutionCells / 8 + 1, 0), weak(kRevolutionCells / 8 + 1, 0);
+  bool any_weak = false;
+  for (int i = 0; i < kRevolutionCells; ++i) {
+    const int from = total - kRevolutionCells + i;
+    const bool bit = from < n ? track->cell(from) : gap->cell(from - n);
+    const bool w = from < n && track->weak(from);
+    const auto at = static_cast<std::size_t>(i >> 3);
+    cells[at] = static_cast<std::uint8_t>(cells[at] | (bit ? 1 << (i & 7) : 0));
+    weak[at] = static_cast<std::uint8_t>(weak[at] | (w ? 1 << (i & 7) : 0));
+    any_weak = any_weak || w;
+  }
+  return std::make_shared<const MfmTrack>(std::move(cells), kRevolutionCells,
+                                          any_weak ? std::move(weak) : std::vector<std::uint8_t>{});
+}
+
 // The cells a byte takes: 16 in MFM, 32 in FM (half the data rate on the same cells).
 constexpr long long cells_per_byte(bool mfm) { return mfm ? 16 : 32; }
 
@@ -1199,7 +1239,7 @@ void Upd765::finalize_format() {
     list.push_back(std::move(s));
   }
   if (auto* d = active_drive()) {
-    d->write_track(side_, build_track(mf_, list));
+    d->write_track(side_, wrap_format(mf_, build_track(mf_, list)));
   }
   result_[3] = last_c;
   result_[4] = last_h;

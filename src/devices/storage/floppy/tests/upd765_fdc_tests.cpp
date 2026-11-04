@@ -15,6 +15,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -453,6 +454,58 @@ TEST_CASE("uPD765 Format with SC = 0 formats 256 sectors (fdctest3 \"format (all
   }
   CHECK(taken == 1024);
   CHECK((rig.result()[0] & 0xC0) == 0);
+}
+
+namespace {
+// FORMAT with the given N and IDs, the host giving each ID byte when asked; returns the result.
+std::vector<std::uint8_t> format_track(Rig& rig, std::uint8_t n, const std::vector<std::array<std::uint8_t, 4>>& ids) {
+  rig.send({0x4D, 0x00, n, static_cast<std::uint8_t>(ids.size()), 0x2A, 0xE5});
+  std::size_t given = 0;
+  for (int guard = 0; guard < 50'000'000; guard += 64) {
+    const auto st = rig.fdc.read_status();
+    if ((st & (kRqm | kDio | kExm)) == (kRqm | kDio)) {
+      break;
+    }
+    if ((st & (kRqm | kDio | kExm)) == (kRqm | kExm) && given < ids.size() * 4) {
+      rig.fdc.write_data(ids[given / 4][given % 4]);
+      ++given;
+    } else {
+      rig.fdc.clock(64);
+    }
+  }
+  return rig.result();
+}
+} // namespace
+
+TEST_CASE("uPD765 Format longer than a revolution wraps over its own start (fdc_read \"read id (formatted "
+          "unformatted)\", a 6128)",
+          "[floppy][upd765]") {
+  SECTION("one 16K sector: the data field runs over the ID, and READ ID finds none") {
+    Rig rig;
+    const auto f = format_track(rig, 7, {{8, 0, 1, 7}});
+    CHECK((f[0] & 0xC0) == 0);
+    const auto track = rig.drive.current_track(0);
+    REQUIRE(track);
+    CHECK(track->cell_count() == 100'000);
+    rig.send({0x4A, 0x00});
+    const auto r = rig.result();
+    CHECK((r[0] & 0xC0) == kSt0Abnormal);
+    CHECK((r[1] & kSt1Ma) == kSt1Ma);
+  }
+  SECTION("nine 512-byte sectors fit, and all nine read back") {
+    Rig rig;
+    std::vector<std::array<std::uint8_t, 4>> ids;
+    for (std::uint8_t r = 1; r <= 9; ++r) {
+      ids.push_back({0, 0, r, 2});
+    }
+    const auto f = format_track(rig, 2, ids);
+    CHECK((f[0] & 0xC0) == 0);
+    rig.send({0x46, 0x00, 0, 0, 1, 2, 9, 0x2A, 0xFF});
+    (void)rig.read_exec(9 * 512);
+    const auto r = rig.result();
+    CHECK((r[1] & ~kSt1En) == 0);
+    CHECK(r[5] == 9);
+  }
 }
 
 TEST_CASE("The EME-150's seek keeps to its step floor and settle (fdc_seek, 6128)", "[floppy][upd765]") {

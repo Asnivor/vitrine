@@ -147,11 +147,25 @@ above) gives 8, 4 and does not finish.
   ready problem (it may ignore READY for READ ID, or the disc is still turning just after the motor
   stops while nothing is read; the two differ for an empty drive, which Vitrine's tests pin as NR), and
   the constant H and R, are both unknown, and the test would still fail on the CHRN.
+- **`fdc_read` "read id (formatted unformatted)" and "(2)"** (2026-11-04). `format_test_disk` makes
+  track 8 unreadable by formatting one N = 7 (16K) sector, which on a drive wraps round over its own ID.
+  Vitrine kept the ID readable (READ ID gave ST0 0, CHRN `08 00 00 00`); it now wraps a FORMAT longer than
+  a revolution, and READ ID there ends ST0 &40, ST1 &01 (MA), as the table has. Both still fail, and
+  can't pass on this disk: for the D765A both tests run the "(2)" routine (&9CC9), whose third round
+  seeks to &11, reads C &12 and stores nothing, while the table has three rounds. Rounds 1 and 2 also
+  differ on the CHRN after the failed READ ID. The author's note in the current `fdc_gen` source gives the
+  D765A's as "C = previous C, H = track, R = 2, N = previous read N" (`10 08 02 05`, `11 08 02 04`), and
+  the other chips' tables as C = track, H and N from the last command, R = 1. Not modelled: the same
+  D765A table is used for "read id not ready", which seeks to &1C, so "H = track" isn't settled.
 - **Ready-change reads and writes** (`fdc_read` "ready change between/during sectors", `fdc_write`
   "ready change between/during sector"). The got data is `1, &80` pairs where 7-byte results are
-  expected, so the commands are being refused or are answered by a Sense Interrupt. This is the +3's
-  motor and ready wiring (port `&1FFD` bit 3) against the CPC's, and the test's own timing of the
-  motor stop. It needs a trace.
+  expected. A suite fault (2026-11-04, from the +3 binaries): each round sends the command, takes 512
+  (or &1F0 + n) bytes, then turns the motor off, waits about a second and sends SENSE INTERRUPT until
+  the first result byte is &80 (`fdc_read` &B36B and &BD56, `fdc_write` &A20B and &ABF6), and stores
+  only that last result. The send routine skips its byte while the chip is offering results, so the
+  read's or write's own 7 bytes are swallowed by the loop on any chip, and every round records `1, &80`.
+  The tables (7 bytes a round, `res_d_rc` and the like) are for the current `fdctest.asm`, which reads
+  the result phase itself (`fdc_result_phase`, `get_results`). Not evidence of a fault.
 - **`fdc_read` EOT, skip and R = EOT = &FF groups.** AIHawk found these compare against the previous
   test's table (`cm_eot` overwrites HL before `LD (results),HL`): the suite's fault. "Read data (R=EOT=ff)"
   is also a stale table (2026-11-04): the +3 disk expects ST1 &10 (Overrun), the current `fdctest.asm`'s
@@ -163,15 +177,23 @@ above) gives 8, 4 and does not finish.
   &15, R 2 (Vitrine: 512 bytes, End of Cylinder, C &15, R 2), but passes `copy_results` the table at
   &8E74, which belongs to another test (C 0, R &41, and a leading MSR byte this routine never records);
   its own table, just after the routine at &91C4, is unused. The current `fdctest.asm`'s version is a
-  different test again (track 1, R &41). Not evidence of a fault. Its skip/no-skip variants are still to
-  check the same way.
+  different test again (track 1, R &41). Not evidence of a fault.
+- **`fdc_read`'s eight skip/no-skip deleted-data variants** ("read data" and "read deleted data", (skip) and
+  (no skip), odd sectors and group of sectors): no expected values in the +3 disk (2026-11-04). Each
+  routine (&955D-&964C) reads 45 sectors of track &14 or &15 and jumps to `do_results` without calling
+  `copy_results`, so they compare against whatever the test before left in the buffer. Not evidence of a
+  fault.
 - **`fdc_read` "read id"** (2026-11-04): its table has the MSR straight after READ ID as &30 (busy,
   execution); Vitrine gives &10 (busy while the head loads). But `fdc_gen`'s "read id" and `fdc_seek`'s
   "seek (try read id during seek)" and "seek (wait for end without sense int), then read id" expect &10
   (&11 with the seeking drive's bit) at the same point. Making READ ID show &30 at once (tried) fixed this
   one and broke those three, so it isn't the command: most likely the head was still loaded from the
-  test before on the author's machine (head unload time), which is Vitrine's model. Left open; it needs
-  the head-unload timing compared, test by test.
+  test before on the author's machine (head unload time), which is Vitrine's model. Settled 2026-11-04:
+  the +3 builds of `fdc_read` and `fdc_gen` run the same code for "read id" (seek to &1C, READ ID, read
+  the MSR at once; `fdc_read` &9ECD, `fdc_gen` &8F48, the same send routine) straight after the same
+  test ("motor on (wait), sense int, motor off (wait), sense int"), and their tables differ only in that
+  byte, &30 against &10. So it varied between the author's runs, not with the command. Vitrine keeps
+  &10, which `fdc_gen` and both `fdc_seek` tests have. The current sources record no MSR in this test.
 - **`fdc_read` "read data then sense int" and "read data (side 1) (ss)"**: no expected values in the +3
   disk's routines (no `copy_results`, nothing filled in), so they compare against the previous test's
   bytes. Not evidence of a fault.
@@ -193,6 +215,12 @@ above) gives 8, 4 and does not finish.
   (`d765a_res_seek2_two_drives`); "(wait all seeks)" PCNs &18 and &0F, READ ID C = &13
   (`d765a_res_seek3_two_drives`, "25+5"). The +3 disk compares with the default tables (PCNs 10 and 10;
   &27 and 0), from before the per-chip ones. Not a fault.
+- **`fdc_seek` "seek (seek then ready change after)"**: the +3 disk's stale table (2026-11-04). It seeks
+  to track 3, stops the motor, takes the ready change, turns the motor on (waiting about 1.3 s and
+  clearing the interrupts) and does a READ ID. The +3 disk expects MA (ST0 &40, ST1 &01) with CHRN
+  `03 00 01 02`; the current `fdctest.asm`'s `res_seek_rc_after` has a normal READ ID, ST0 &00 and
+  CHRN `03 00 41 02`, which is what Vitrine gives. The Sense Interrupt before it (&20, track 3)
+  already passes. Not a fault.
 - **`fdc_write` "wrong cylinder", "not ready".** The wrong-cylinder table is known stale (AIHawk).
   "Not ready" is the +3 disk's stale table (2026-11-04): its expected count is &0200 (512 bytes taken,
   then ST0 &48), but the current `fdctest.asm` has `res_d_nr: defw &0`, the rest byte for byte the same,

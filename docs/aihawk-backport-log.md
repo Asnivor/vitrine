@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-11-04 16:10 +0000**
+**Last updated: 2026-11-04 19:33 +0000**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -14,6 +14,32 @@ hash filled in, a correction) keeps its own timestamp and gets an "Amended <time
 also look for amendments newer than your mark.
 
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
+
+---
+
+## 2026-11-04 19:33 +0000: uPD765: a FORMAT longer than the track keeps its first ID readable
+
+**AIHawk:** `src/BizHawk.Emulation.Cores/Floppy/Controllers/Upd765Fdc.cs`, `FinalizeFormat` writes
+`StandardMfmFormat.BuildStandardTrack(list)`, a track as long as its contents. One N = 7 sector (16K of
+data) makes a track of about 2.6 revolutions with its ID intact, so READ ID reads it.
+
+**Hardware:** the chip doesn't stop at the index hole during a data field: the write runs on round the
+track over its own start, then gap bytes up to the next index. What is left is the last revolution
+written, the ID overwritten. Kevin Thacker's suites rely on it for their "formatted unformatted" track
+(`format_test_disk` formats track 8 with N 7, SC 1); on a 6128 READ ID there ends ST0 &40, ST1 &01 (MA).
+
+**Vitrine's change** (`src/devices/storage/floppy/controllers/upd765/upd765.cpp`, `wrap_format`): a
+formatted track longer than 100,000 cells is extended with gap bytes to a whole number of revolutions and
+the last revolution kept. Unit test: "uPD765 Format longer than a revolution wraps over its own start" in
+`src/devices/storage/floppy/tests/upd765_fdc_tests.cpp` (one 16K sector: READ ID MA; nine 512-byte
+sectors: all read back). fdc_read's two "read id (formatted unformatted)" tests now get the MA status
+bytes; they still fail on the D765A's CHRN and a third round the +3 build never records
+(`docs/fdc-suites.md`).
+
+**Watch for:** formats that only just overflow (ten or eleven 512-byte sectors) now lose their first
+sectors, as on a drive.
+
+**Vitrine commit:** pending.
 
 ---
 
