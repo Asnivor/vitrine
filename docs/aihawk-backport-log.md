@@ -39,7 +39,7 @@ bytes; they still fail on the D765A's CHRN and a third round the +3 build never 
 **Watch for:** formats that only just overflow (ten or eleven 512-byte sectors) now lose their first
 sectors, as on a drive.
 
-**Vitrine commit:** pending.
+**Vitrine commit:** 56a0d6b.
 
 ---
 
