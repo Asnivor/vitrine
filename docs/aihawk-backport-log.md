@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-11-03 22:25 +0000**
+**Last updated: 2026-11-04 01:40 +0000**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -14,6 +14,26 @@ hash filled in, a correction) keeps its own timestamp and gets an "Amended <time
 also look for amendments newer than your mark.
 
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
+
+---
+
+## 2026-11-04 01:40 +0000: uPD765: READ DATA ending on a deleted sector at EOT gives no End of Cylinder
+
+**AIHawk:** `src/BizHawk.Emulation.Cores/Floppy/Controllers/Upd765Fdc.cs`, `DoReadData`:
+`if (crcError || (markMismatch && !readDeleted)) break;` comes before the EOT check, so a READ DATA whose
+last sector (R = EOT) is deleted ends with ST0 &00, ST1 &00, ST2 &40.
+
+**Hardware:** Kevin Thacker's `fdc_write` "write data & write deleted data (change data mark)", whose
+expected table was taken on a 6128: after WRITE DELETED DATA to R = EOT = &41, READ DATA of it gives
+ST0 &40, ST1 &80 (EN), ST2 &40 (CM). The sector is read, and the command ends as it would at EOT.
+
+**Vitrine's change** (`src/devices/storage/floppy/controllers/upd765/upd765.cpp`, `do_read_data`): the
+control-mark stop sets EN when the sector is EOT (the abnormal-end code follows from EN). Mid-run (R
+below EOT) it still stops without EN, as before; no hardware result says otherwise. Unit test: "uPD765
+Read Deleted Data reads a deleted sector; Read Data flags its Control Mark" now checks ST1 &80 and ST0
+&40. The `fdc_write` test passes; no other suite verdict changed.
+
+**Vitrine commit:** to be filled in.
 
 ---
 

@@ -920,7 +920,15 @@ void Upd765::do_read_data(bool read_deleted) {
     // sector). READ DELETED DATA reading a normal sector sets CM but carries on to EOT: Speedlock's 1989
     // disc protection reads its next stage as one READ DELETED DATA over sectors of both kinds (Chase
     // HQ's track 0: C2-C4 normal, C5-C7 deleted, read C2 to C7) and decrypts all of it. Only EOT gives EN.
-    if ((st1 & ST1_DE) != 0 || (mark_mismatch && !read_deleted)) {
+    if ((st1 & ST1_DE) != 0) {
+      break;
+    }
+    if (mark_mismatch && !read_deleted) {
+      // The deleted sector is read, then the command ends: at EOT that is End of Cylinder as usual (Kevin
+      // Thacker's fdc_write, "change data mark", on a 6128: ST0 &40, ST1 &80, ST2 &40).
+      if (cur_r == eot) {
+        st1 |= ST1_EN;
+      }
       break;
     }
     if (cur_r == eot) {

@@ -108,10 +108,15 @@ Open: none of these has been worked through yet.
 **Rerun 2026-11-04** (release, e62b774), after ee70cf2 (FORMAT and WRITE DATA ask for their first byte when the
 disc gets there), b482d58 (READY tied high, off by default) and d5999fd (the MF bit picks MFM or FM): the same
 counts in every suite, and no test changed verdict. The earlier results are kept beside the new ones
-(`results-2026-10-15/`). One group moved closer: `fdctest3`'s "read id mfm on fm" and "read id fm on mfm"
+(`results-2026-10-15/`). One group moved closer: `fdc_read`'s "read id mfm on fm" and "read id fm on mfm"
 (and their "(2)" runs) now give the chip's ST0 and ST1 (abnormal end, Missing Address Mark), where before
 the wrong density was read as if it matched. They still fail on the CHRN, which on the chip is whatever its
 registers last held (&10 &1D &02 &05...), the same drifting CHRN as READ ID with the drive not ready below.
+
+**Fixed 2026-11-04:** `fdc_write` "write data & write deleted data (change data mark)" now passes (8 pass, 4
+fail). READ DATA meeting a deleted sector reads it and ends; when that sector is EOT the chip reports End of
+Cylinder as usual (ST0 &40, ST1 &80, ST2 &40 CM), where Vitrine had stopped before its EOT check (ST0 and ST1
+0). The other suites' verdicts are unchanged.
 - **READ ID with the drive not ready** (`fdc_gen`'s one failure). Hardware reports MA with drifting
   CHRN (`&40`, `&01`), not NR (`&48`). This is AIHawk's open item too. The READ ID and READ DATA
   tests on FM and unformatted tracks, which failed before, are among the retired tests.
@@ -125,8 +130,9 @@ registers last held (&10 &1D &02 &05...), the same drifting CHRN as READ ID with
 - **`fdc_seek` step rate and "specify during seek"** (both flagged "may FAIL" by the author), and the
   two "seek drive n and drive n+2" tests. On the +3 only US0 selects, so units 0 and 2 are one drive,
   unlike the CPC tables.
-- **`fdc_write` "wrong cylinder", "not ready", "change data mark".** The wrong-cylinder table is
-  known stale (AIHawk). The other two are to look at.
+- **`fdc_write` "wrong cylinder", "not ready".** The wrong-cylinder table is known stale (AIHawk).
+  "Not ready" expects the 512 bytes to be taken (the count's high byte 2) with ST0 &48: the chip
+  asks for the data though the drive isn't ready. To look at. ("Change data mark" is fixed above.)
 - **`fdctest3` FORMAT results.** Most of its format failures expect the result CHRN `14 04 01 02`
   where Vitrine gives zeros. AIHawk's open item: on hardware a FORMAT returns the same CHRN each time,
   and where it comes from isn't understood well enough to model.

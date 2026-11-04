@@ -347,7 +347,11 @@ TEST_CASE("uPD765 Read Deleted Data reads a deleted sector; Read Data flags its 
   CHECK((rig.result()[2] & 0x40) == 0);
   rig.send({0x46, 0x00, 0, 0, 2, 2, 2, 0x2A, 0xFF});
   CHECK(rig.read_exec(512)[0] == 0x22);
-  CHECK((rig.result()[2] & 0x40) == 0x40);
+  const auto r = rig.result();
+  CHECK((r[2] & 0x40) == 0x40);
+  // the deleted sector was EOT: End of Cylinder, so an abnormal end (fdc_write "change data mark", a 6128)
+  CHECK(r[1] == kSt1En);
+  CHECK((r[0] & 0xC0) == kSt0Abnormal);
 }
 
 TEST_CASE("uPD765 Read Deleted Data reads on through normal sectors to EOT; Read Data stops at a deleted one",
