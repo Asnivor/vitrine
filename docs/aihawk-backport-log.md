@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-11-04 09:30 +0000**
+**Last updated: 2026-11-04 16:10 +0000**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -14,6 +14,81 @@ hash filled in, a correction) keeps its own timestamp and gets an "Amended <time
 also look for amendments newer than your mark.
 
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
+
+---
+
+## 2026-11-04 16:10 +0000: Floppy: a blank (all-unformatted) EDSK reads as no disc
+
+**AIHawk:** `src/BizHawk.Emulation.Cores/Floppy/Converters/CpcDskConverter.cs` skips an Extended DSK's
+unformatted tracks (a size of 0 in the table), so the flux disk's cylinder count comes only from formatted
+ones; `src/BizHawk.Emulation.Cores/Floppy/FloppyDrive.cs:120`, `Ready => Disk != null && MotorOn &&
+Disk.Cylinders > 0`. A blank image has no cylinders, so the drive is never ready and the disc can't be
+formatted on the machine.
+
+**Hardware:** a blank disc in a turning drive is ready; READ ID on it ends Missing Address Mark.
+
+**Vitrine's change** (`src/devices/storage/floppy/media/flux_disk.{h,cpp}`, `formats/dsk/dsk_format.cpp`):
+`FluxDisk::declare_geometry` records the image's declared tracks and sides without adding tracks, and the
+DSK loader calls it, so a blank 40-track EDSK is a 40-cylinder disc with no tracks. Unit test: "A blank
+EDSK (every track unformatted) is a 40-track disc, and a drive holding it is ready" in
+`src/devices/storage/floppy/tests/floppy_tests.cpp`. Found running Kevin Thacker's FDC suites on a blank
+test disc, as they expect.
+
+**Watch for:** an image whose trailing tracks are unformatted now has its declared cylinder count, so seeks
+there find unformatted tracks (MA) rather than no disc; written back, those tracks stay size 0.
+
+**Vitrine commit:** pending.
+
+---
+
+## 2026-11-04 14:30 +0000: uPD765: SPECIFY's ND bit (DMA mode) is ignored
+
+**AIHawk:** `src/BizHawk.Emulation.Cores/Floppy/Controllers/Upd765Fdc.cs`, `DoSpecify` decodes ND
+(`_nonDma`) and saves it, but nothing reads it: a READ DATA in DMA mode transfers through the data
+register as in non-DMA mode, with MSR bit 5 set.
+
+**Hardware:** in DMA mode the uPD765A hands bytes over by DRQ/DACK, so the MSR never shows bit 5 (NDM,
+"non-DMA mode execution") or RQM for a data byte. The CPC and the +3 have no DMA controller. Kevin
+Thacker's `fdc_read` "read data (msr bit 5) (dma)" on a 6128 (/DACK through a resistor) reads the MSR as
+&10 (busy only), moves no bytes, and ends ST0 &40, ST1 &20, ST2 &20 (Data Error in the data field), C H R
+N unchanged. The suite's other table, for /DACK tied to +5 V, ends ST1 &10 (Overrun). The suites' readme
+agrees (a CPC gives a read error in DMA mode, a CPC+ an overrun) and adds that on a CPC every read after
+DMA mode has been on errors, even once it is off again, cause unknown; Vitrine doesn't model that.
+
+**Vitrine's change** (`src/devices/storage/floppy/controllers/upd765/upd765.{h,cpp}`): `read_status` clears
+EXM, RQM and DIO during execution in DMA mode, so nothing reaches the CPU and the command ends through the
+usual byte-not-taken path; `overrun()` ends a read in DMA mode Data Error / Data Error in Data Field
+instead of Overrun. Writes in DMA mode keep Overrun (nothing tests them). `non_dma_` now starts true: the
+chip's power-on state isn't documented, both ROMs SPECIFY ND = 1, and a machine restored without the
+ROM's SPECIFY would otherwise stop reading. Unit test: "uPD765 in DMA mode with /DACK held off moves no
+bytes and ends Data Error" in `src/devices/storage/floppy/tests/upd765_fdc_tests.cpp`.
+
+**Watch for:** the power-on default. If AIHawk's `_nonDma` starts false, as Vitrine's did, honouring ND
+without changing the default would break any state that never saw a SPECIFY. Nothing on the ROMs uses
+DMA mode, and on hardware a loader that did would fail the same way.
+
+**Vitrine commit:** pending.
+
+---
+
+## 2026-11-04 13:35 +0000: uPD765: FORMAT with SC = 0 formats nothing, but the chip formats 256 sectors
+
+**AIHawk:** `src/BizHawk.Emulation.Cores/Floppy/Controllers/Upd765Fdc.cs`, `DoFormat`: `if (sc == 0)` ends
+the command at once with a normal result, asking for no ID bytes.
+
+**Hardware:** SC is an 8-bit count that wraps, so 0 is 256 sectors: the chip asks for 1,024 ID bytes.
+Kevin Thacker's `fdctest3` "format (all SC)" and "format (FM) (all SC)" count the bytes the FORMAT takes
+for every SC, and the author's note on them, after running them on a 6128, is "TESTED (SC=0 -> 256, all
+others SC -> SC)". As for any SC, every ID is asked for even when the track can't hold that many sectors.
+
+**Vitrine's change** (`src/devices/storage/floppy/controllers/upd765/upd765.cpp`, `do_format`): SC 0 is
+taken as 256, and the early return is gone. Unit test: "uPD765 Format with SC = 0 formats 256 sectors"
+in `src/devices/storage/floppy/tests/upd765_fdc_tests.cpp`.
+
+**Watch for:** nothing on the ROMs, which never format with SC 0. A protection that formats with SC 0
+now takes its 1,024 bytes and writes the track as the chip does.
+
+**Vitrine commit:** pending.
 
 ---
 

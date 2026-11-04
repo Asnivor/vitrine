@@ -20,7 +20,8 @@
 // suite's spec_fdctest.dsk and fdctest.asm, with the suite's font.bin beside them), and a suite takes
 // minutes. Run with: vitrine_tests "[fdcsuite]" (VITRINE_FDC_SUITE picks one, VITRINE_FDC_FRAMES the
 // budget, VITRINE_FDC_TRACE=1 logs jumps out of the program and the loop it stalls in; results are
-// written to tests/data/local/fdc_suites/results/).
+// written to tests/data/local/fdc_suites/results/; VITRINE_FDC_DUMP=<file> saves the Z80's 64K at the first
+// results).
 
 #include "cores/registry.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
@@ -45,6 +46,18 @@
 using namespace vitrine;
 
 namespace {
+
+// A blank 40-track single-sided EDSK: every track unformatted (a track size of 0).
+std::vector<std::uint8_t> blank_edsk(int tracks) {
+  std::vector<std::uint8_t> d(256, 0);
+  const std::string magic = "EXTENDED CPC DSK File\r\nDisk-Info\r\n";
+  std::copy(magic.begin(), magic.end(), d.begin());
+  const std::string creator = "Vitrine";
+  std::copy(creator.begin(), creator.end(), d.begin() + 0x22);
+  d[0x30] = static_cast<std::uint8_t>(tracks);
+  d[0x31] = 1;
+  return d;
+}
 
 const std::filesystem::path kRoot = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/fdc_suites";
 
@@ -216,7 +229,10 @@ SuiteResult run_suite(const std::string& suite, int max_frames) {
   emu::SettingsValues sync(f->sync_schema());
   sync.set("machine", std::string("ZXSpectrum128Plus3"));
   host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), o);
-  s.insert_media(1, read_file(dir / "spec_fdctest.dsk"), "spec_fdctest.dsk");
+  // The test disc is a blank one, as the suites expect: they format the tracks they use (format_test_disk)
+  // and read the others as unformatted ("read id (formatted unformatted)"). The program is read off its own
+  // disk image below, so that disc never needs to be in the drive.
+  s.insert_media(1, blank_edsk(40), "blank.dsk");
   const Font font(read_file(kRoot / "font.bin"));
   auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
   auto* debug = s.core().service<emu::Debuggable>();
@@ -438,6 +454,10 @@ SuiteResult run_suite(const std::string& suite, int max_frames) {
   int watch_logs = 0;
   std::size_t ring_at = 0;
   const bool trace = std::getenv("VITRINE_FDC_TRACE") != nullptr;
+  // VITRINE_FDC_DUMP=<file>: the 64K the Z80 sees, at the first results, to read the suite's library code
+  // (its source isn't in the distribution)
+  const char* dump_to = std::getenv("VITRINE_FDC_DUMP");
+  bool dumped = false;
   std::vector<int> ring(trace ? 6000000 : 1);
   int dump_next = 0;
   hooks->set_exec_hook([&](std::uint64_t pc) {
@@ -561,6 +581,13 @@ SuiteResult run_suite(const std::string& suite, int max_frames) {
       debug->set_register("SP", static_cast<std::uint64_t>((sp + 2) & 0xFFFF));
       debug->set_register("PC", static_cast<std::uint64_t>(ret));
     } else if (static_cast<int>(pc) == simple_results) {
+      if (dump_to != nullptr && !dumped) {
+        dumped = true;
+        std::ofstream out(dump_to, std::ios::binary);
+        for (int a = 0; a < 0x10000; ++a) {
+          out.put(static_cast<char>(bus->peek(static_cast<std::uint64_t>(a))));
+        }
+      }
       const int ix = reg("IX");
       const int bc = reg("BC");
       int bad = 0;
@@ -647,9 +674,13 @@ TEST_CASE("Kevin Thacker's FDC suites on the +3 (local)", "[.fdcsuite][local]") 
       }
     }
   }
-  const int frames = std::getenv("VITRINE_FDC_FRAMES") ? std::atoi(std::getenv("VITRINE_FDC_FRAMES")) : 60000;
+  const char* frames_env = std::getenv("VITRINE_FDC_FRAMES");
   std::filesystem::create_directories(kRoot / "results");
   for (const auto& suite : suites) {
+    // fdctest3 pages through long failure listings (512 entries a "read data (all dtl)" test) one screen at
+    // a time, and needs more than 60,000 frames on the blank disc (it finishes inside 250,000); the others finish inside
+    // 60,000
+    const int frames = frames_env != nullptr ? std::atoi(frames_env) : suite == "fdctest3" ? 250000 : 60000;
     const auto r = run_suite(suite, frames);
     std::ofstream out(kRoot / "results" / (suite + ".txt"));
     for (const auto& l : r.log) {

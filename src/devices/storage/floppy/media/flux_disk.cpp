@@ -172,6 +172,11 @@ void FluxDisk::set_track(int cylinder, int side, Track track) {
   sides_ = std::max(sides_, side + 1);
 }
 
+void FluxDisk::declare_geometry(int cylinders, int sides) {
+  cylinders_ = std::max(cylinders_, cylinders);
+  sides_ = std::max(sides_, sides);
+}
+
 FluxDisk::Track FluxDisk::track(int cylinder, int side) const {
   const auto it = tracks_.find(key(cylinder, side));
   return it == tracks_.end() ? nullptr : it->second;

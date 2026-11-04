@@ -378,6 +378,17 @@ void Upd765::write_overrun() {
 void Upd765::overrun() {
   auto st1 = u8((result_[1] & ~(ST1_EN | ST1_DE)) | ST1_OR);
   auto st2 = u8(result_[2] & ~ST2_DD);
+  if (!non_dma_) {
+    // A read in DMA mode with the board's /DACK held through a resistor, as on the 6128, ends Data Error
+    // in the data field, not Overrun, with no byte moved (Kevin Thacker's fdc_read "read data (msr bit 5)
+    // (dma)": ST0 &40, ST1 &20, ST2 &20, R unchanged). With /DACK tied to +5 V it would be Overrun (the
+    // suite's other table; the suites' readme: the CPC+ gives Overrun). The +3 is taken to be wired as the
+    // 6128 (not checked against its schematic). Writes in DMA mode keep Overrun: untested. Not modelled:
+    // on a CPC every read after DMA mode has been on errors, even once it is off again (the readme; cause
+    // unknown).
+    st1 = u8((st1 & ~ST1_OR) | ST1_DE);
+    st2 = u8(st2 | ST2_DD);
+  }
   for (std::size_t i = 0; i < seg_end_.size(); ++i) {
     if (exec_ptr_ >= seg_end_[i]) {
       continue;
@@ -546,6 +557,13 @@ std::uint8_t Upd765::read_status() {
     }
     break;
   case Phase::Result: s = MSR_RQM | MSR_CB | MSR_DIO; break;
+  }
+  // In DMA mode (SPECIFY with ND = 0) the bytes go by DRQ and DACK, so the MSR never shows the execution
+  // phase (bit 5 is NDM, "non-DMA mode execution") or a byte for the CPU. The CPC and the +3 have no DMA
+  // controller, so nothing reaches the CPU and the command ends as a byte not taken in time does (see
+  // overrun() for how a read ends).
+  if (!non_dma_ && phase_ == Phase::Execution) {
+    s = u8(s & ~(MSR_EXM | MSR_RQM | MSR_DIO));
   }
   // A drive's busy bit stays set from its seek until Sense Interrupt reports it.
   for (int i = 0; i < 4; ++i) {
@@ -1057,7 +1075,11 @@ void Upd765::do_write_data(bool deleted) {
 void Upd765::do_format() {
   unit_ = params_[0] & 3;
   side_ = (params_[0] >> 2) & 1;
-  const std::uint8_t n = params_[1], sc = params_[2];
+  const std::uint8_t n = params_[1];
+  // SC 0 is 256 sectors: the count wraps (Kevin Thacker's fdctest3, "format (all SC)", tested on a 6128:
+  // SC 0 takes 1,024 ID bytes). As for any SC, the chip asks for every ID even when the track can't hold
+  // them all.
+  const int sc = params_[2] == 0 ? 256 : params_[2];
   format_filler_ = params_[4];
   format_n_ = n;
   auto* d = active_drive();
@@ -1069,11 +1091,6 @@ void Upd765::do_format() {
   }
   if (d->write_protected()) {
     prepare_result_chrn(u8(st0 | ST0_IC_ABTERM), ST1_NW, 0, 0, 0, 0, n);
-    enter_result_prepared();
-    return;
-  }
-  if (sc == 0) {
-    prepare_result_chrn(st0, 0, 0, 0, 0, 0, n);
     enter_result_prepared();
     return;
   }

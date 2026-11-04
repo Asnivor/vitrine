@@ -167,7 +167,9 @@ private:
   std::uint8_t format_n_ = 0;
 
   int srt_ms_ = 6, hlt_ms_ = 2;
-  bool non_dma_ = false;
+  // SPECIFY's ND bit. Non-DMA until a SPECIFY asks for DMA: neither the CPC nor the +3 has a DMA controller,
+  // and both ROMs specify ND = 1 (the chip's power-on state isn't documented).
+  bool non_dma_ = true;
   int cycles_per_step_ = 1;
 
   std::array<bool, 4> seek_active_{};

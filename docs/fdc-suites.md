@@ -128,32 +128,138 @@ command finds no address mark even on an FM-formatted track (the chip's `fm_read
 both). `fdc_read`'s "read id fm on fm" (and "(2)") now gives the chip's ST0 &40, ST1 &01 too, as "mfm on fm"
 and "fm on mfm" already did. All four still fail on the drifting CHRN, so the counts are unchanged
 (fdc_read 29 pass, 27 fail).
+**Rerun 2026-11-04 on a blank disc** (release), after the SC 0, DMA mode and blank-disc fixes: the harness now
+inserts a blank 40-track disc, as the suites expect, instead of the program's own disc. `fdc_gen` 24 pass, 1
+fail; `fdc_read` 30, 26 (the DMA test now passes); `fdc_seek` 36, 4; `fdc_write` 8, 4; `fdc_wp` 10, 0;
+`fdctest3` 21, 37, 4 skipped. `fdctest3` takes more frames on the blank disc, as its long failure listings
+page one screen at a time, so the harness gives it 250,000 frames. `fdc_time` (a copy of `fdc_write`'s disk,
+above) gives 8, 4 and does not finish.
 - **READ ID with the drive not ready** (`fdc_gen`'s one failure). Hardware reports MA with drifting
   CHRN (`&40`, `&01`), not NR (`&48`). This is AIHawk's open item too. The READ ID and READ DATA
   tests on FM and unformatted tracks, which failed before, are among the retired tests.
+  Looked at again 2026-11-04: the test picks its table by chip, and the +3 disk uses the D765A's. Each
+  of its three rounds turns the motor on, seeks to track 16, 17 or 18 and does a READ ID (the test
+  disc's IDs there are 16,0,1,5; 17,1,2,4; 18,2,3,3), seeks to 28, turns the motor off and does the
+  READ ID that is checked. The D765A (`d765a_res_read_id_nr`) ends ST0 &40, ST1 &01 (MA), CHRN
+  `10 08 02 05`, `11 08 02 04`, `12 08 02 03`: C and N from the last ID read, H = 8 and R = 2 from
+  nowhere the test sends. The 8272 and Z0765A (`u8272_res_read_id_nr`) end NR (ST0 &48) with C = 28
+  (the track seeked to), H and N from the last ID and R = 1. Not modelled yet: why the D765A sees no
+  ready problem (it may ignore READY for READ ID, or the disc is still turning just after the motor
+  stops while nothing is read; the two differ for an empty drive, which Vitrine's tests pin as NR), and
+  the constant H and R, are both unknown, and the test would still fail on the CHRN.
 - **Ready-change reads and writes** (`fdc_read` "ready change between/during sectors", `fdc_write`
   "ready change between/during sector"). The got data is `1, &80` pairs where 7-byte results are
   expected, so the commands are being refused or are answered by a Sense Interrupt. This is the +3's
   motor and ready wiring (port `&1FFD` bit 3) against the CPC's, and the test's own timing of the
   motor stop. It needs a trace.
 - **`fdc_read` EOT, skip and R = EOT = &FF groups.** AIHawk found these compare against the previous
-  test's table (`cm_eot` overwrites HL before `LD (results),HL`): the suite's fault.
-- **`fdc_seek`'s two "seek drive n and drive n+2" tests** (its step-rate tests are covered above). On the +3 only US0 selects, so units 0 and 2 are one drive,
-  unlike the CPC tables.
+  test's table (`cm_eot` overwrites HL before `LD (results),HL`): the suite's fault. "Read data (R=EOT=ff)"
+  is also a stale table (2026-11-04): the +3 disk expects ST1 &10 (Overrun), the current `fdctest.asm`'s
+  `res_d_ff` has ST1 &80 (End of Cylinder), and Vitrine gives &80.
+- **`fdc_read` "read data (sector not found)"**: the +3 disk's stale table (2026-11-04). It expects R &41,
+  though the command asks for R &40 (No Data reports the command's R); the current `fdctest.asm` has
+  moved the test to track 3 and expects R &40, as Vitrine gives on the +3 disk's track.
+- **`fdc_read` "read deleted data"**: a suite fault in the +3 disk (2026-11-04). Its routine reads track
+  &15, R 2 (Vitrine: 512 bytes, End of Cylinder, C &15, R 2), but passes `copy_results` the table at
+  &8E74, which belongs to another test (C 0, R &41, and a leading MSR byte this routine never records);
+  its own table, just after the routine at &91C4, is unused. The current `fdctest.asm`'s version is a
+  different test again (track 1, R &41). Not evidence of a fault. Its skip/no-skip variants are still to
+  check the same way.
+- **`fdc_read` "read id"** (2026-11-04): its table has the MSR straight after READ ID as &30 (busy,
+  execution); Vitrine gives &10 (busy while the head loads). But `fdc_gen`'s "read id" and `fdc_seek`'s
+  "seek (try read id during seek)" and "seek (wait for end without sense int), then read id" expect &10
+  (&11 with the seeking drive's bit) at the same point. Making READ ID show &30 at once (tried) fixed this
+  one and broke those three, so it isn't the command: most likely the head was still loaded from the
+  test before on the author's machine (head unload time), which is Vitrine's model. Left open; it needs
+  the head-unload timing compared, test by test.
+- **`fdc_read` "read data then sense int" and "read data (side 1) (ss)"**: no expected values in the +3
+  disk's routines (no `copy_results`, nothing filled in), so they compare against the previous test's
+  bytes. Not evidence of a fault.
+- **`fdc_read` "read data (msr bit 5) (dma)": fixed 2026-11-04 (passes in the suite rerun
+  above).** SPECIFY's ND bit was saved but did nothing. In DMA mode the MSR never shows bit 5 (NDM) or a
+  byte for the CPU during execution, and on the CPC and the +3, which have no DMA controller, a read moves
+  no bytes and ends ST0 &40, ST1 &20, ST2 &20 (Data Error in the data field), R unchanged: the suite's
+  table for /DACK through a resistor, as on the 6128 (`res_d_dma`; with /DACK tied to +5 V it would be
+  Overrun, `dack5v_res_d_dma`). The test's table on the +3 disk has a measured MSR byte (&10, busy only)
+  first. Writes in DMA mode keep the Overrun ending (no test covers them). The chip now starts in non-DMA
+  mode, as both ROMs set it, so a machine that never sent SPECIFY still reads. The suites' readme agrees
+  (on a CPC a read in DMA mode is a read error, on a CPC+ an overrun) and adds that on a CPC every read
+  after DMA mode has been on errors, even once it is off again, cause unknown, which is why the DMA tests
+  come last. That lingering error isn't modelled.
+- **`fdc_seek`'s two "seek drive n and drive n+2" tests**: the +3 disk's stale tables (2026-11-04; its
+  step-rate tests are covered above). Units 0 and 2 are one drive on the CPC as on the +3 (only US0 is
+  wired), so the CPC's results apply. The current `fdctest.asm` picks the table by chip, and its NEC
+  D765A tables are exactly what Vitrine gives: "(n->10, n+2 -> 10)" PCNs 5 and 5, READ ID C = 5
+  (`d765a_res_seek2_two_drives`); "(wait all seeks)" PCNs &18 and &0F, READ ID C = &13
+  (`d765a_res_seek3_two_drives`, "25+5"). The +3 disk compares with the default tables (PCNs 10 and 10;
+  &27 and 0), from before the per-chip ones. Not a fault.
 - **`fdc_write` "wrong cylinder", "not ready".** The wrong-cylinder table is known stale (AIHawk).
-  "Not ready" expects the 512 bytes to be taken (the count's high byte 2) with ST0 &48: the chip
-  asks for the data though the drive isn't ready. To look at. ("Change data mark" is fixed above.)
+  "Not ready" is the +3 disk's stale table (2026-11-04): its expected count is &0200 (512 bytes taken,
+  then ST0 &48), but the current `fdctest.asm` has `res_d_nr: defw &0`, the rest byte for byte the same,
+  so the author corrected it to no bytes taken after the +3 builds were made. Vitrine takes none, as
+  the corrected table says. Not a fault. ("Change data mark" is fixed above.)
 - **`fdctest3` FORMAT results.** Most of its format failures expect the result CHRN `14 04 01 02`
   where Vitrine gives zeros. AIHawk's open item: on hardware a FORMAT returns the same CHRN each time,
-  and where it comes from isn't understood well enough to model.
+  and where it comes from isn't understood well enough to model. Looked at again 2026-11-04, with the
+  tables decoded (below). Only two tests carry real tables for it: "format (ss)" (two FORMATs, SC 1,
+  N 2 then 3, IDs 20,0,&41,2 then 21,1,&42,3 on heads 0 and 1: both `14 04 01 02`, with a READ ID
+  between them reporting the sector it found, 20,0,&41,2) and "format (not ready)" (ST0 &48, `14 04
+  01 02`). So it isn't the last ID written. The author's comments in `fdctest.asm` add a hardware
+  reading: above "format (512K * 11)", `07,48,00,00,14,04,0b,02,00`, a not-ready READ ID after
+  formatting 11 sectors of N 2 at track 20, so R = &0B there. With "format (not ready)" (SC 1, nothing
+  formatted, R = 1), that suggests R is loaded from SC and N from N when the command is given, and C is
+  the track (20); H = 4 isn't a head any test sends, and is unexplained. But "format (ss)"'s second
+  FORMAT (N 3) is tabled with N = 2, against it. Left open: two readings and a conflicting table aren't
+  enough to model it. (The other tests expecting `14 04 01 02` have no table of their own: below.)
+- **`fdctest3` "scan high or equal (cpu=pattern, sector=ff)"**: the +3 disk's stale table (2026-11-04).
+  It expects ST2 &04 (Scan Not Satisfied); the current `fdctest.asm`'s `res_scan_hequal_fdd_ff` has ST2
+  0 (a sector of &FF is high or equal to any pattern), and Vitrine gives 0. Not a fault. (The equal and
+  low-or-equal versions keep ST2 &04 in both, and pass.)
+- **`fdctest3` "scan equal (all STP)"**: a placeholder table (2026-11-04). The +3 binary writes a sector
+  of &FF at R &41, then scans it with EOT &FF for every STP, the host sending zeros (the counting loop
+  sends &00). Its table is one constant row, 513 bytes and Scan Hit, the same as the .asm's untested
+  `res_scan_hequal_stp`. The suite's own passing "scan equal (cpu=pattern, sector=ff)" shows that a disk
+  &FF doesn't match a host byte that isn't &FF, so zeros against &FF are Not Satisfied, as Vitrine
+  reports. The current `fdctest.asm` has rewritten the test (track 19, a measured table), so it can't be
+  compared either. Not evidence of a fault.
+- **`fdctest3` tests with no expected values** (found 2026-11-04, in the +3 binary and the .asm alike):
+  "write sector (using read data_register)", "read sector (using write data register)", "format
+  512K*9 then 8KB", "format (512K * 11)" and "format (force data error)" never call `copy_results` or
+  fill in the expected bytes, so they compare against whatever the previous test left in the buffer
+  (here "format (not ready)"'s `07 48 00 00 14 04 01 02`). They can only pass by coincidence; their
+  failures say nothing about Vitrine. "format id/read track (all N)" is the same (no expected values), though the author's
+  comment over it records the hardware finding: every N can be used, the size capped at 32768 bytes
+  for N >= 7.
+- **The suite's expected tables (decoded 2026-11-04).** `copy_results`, in the suites' library (not in
+  the distribution), was disassembled from memory (`VITRINE_FDC_DUMP=<file>` in the harness saves the
+  Z80's 64K at the first results; it is at &BCB6 in `fdctest3`). It copies the table at HL into the
+  expected half of the got/expected pairs at IX, one byte each, except after an `&fe`: `&fe,&00` ends
+  the table; `&fe,&fe` and `&fe,&ff` are those bytes; `&fe,&01` ORs the drive (US1-0) into the byte
+  before (ST0's unit bits), `&fe,&02` the drive and head bits (2-0); any other `&fe,n` ORs in the
+  drive's bit (1, 2, 4, 8: ST3-style). So `7,&48,&fe,&01,0,0,&14,4,1,2` is seven result bytes: ST0
+  &48 (with the unit), ST1 0, ST2 0, C &14, H 4, R 1, N 2. The `defw &0` some tables start with is
+  two expected bytes (a transfer count of zero), not a header.
 - **`fdctest3` "read data (all dtl)" / "(all gpl)".** These count the bytes a READ DATA transfers.
   - The N = 0 expected table is built wrongly by the suite: its loop steps IX by 128, or by the
     DTL, instead of 4.
   - The N = 1 and N = 2 tables expect 256 and 512 bytes from a sector formatted with a 512-byte data
     field and an ID of that N. Vitrine transfers 128. This is open. Start with how many bytes the
     test's counting loop takes before the overrun ends the command.
-- **`fdctest3` SCAN "sector not found", FM reads, READ TRACK and the overrun counts.** To look at,
-  group by group.
+- **`fdctest3` SCAN "sector not found"** (equal, low or equal, high or equal): the +3 disk's stale
+  tables (2026-11-04). Its table is `07 00 fe01 00 08 00 00 41 02` with BC = 8 (a scan hit on R &41),
+  and leaves out the two-byte count its own code stores first, so every byte compares one pair out.
+  The current `fdctest.asm` has `res_scan_eq_nf: defw &0` then `7,0,fe01,4,0,0,0,&42,2` with BC = 10
+  (No Data on R &42), and Vitrine's eight compared bytes are that table's first eight exactly. Not a
+  fault.
+- **`fdctest3` "format (FM) (all SC)": SC 0 fixed 2026-11-04.** The author's note on the test reads
+  "TESTED (SC=0 -> 256, all others SC -> SC)": SC 0 formats 256 sectors, taking 1,024 ID bytes, where
+  Vitrine ended the command at once and took none. Its result CHRN is the open register question above,
+  so the test still fails on those bytes. The FM *read* tests beside it are marked by the author
+  "maybe fm can't be formatted and read by cpc?": untested guesses, which the MFM-only separator
+  (above) answers.
+- **`fdctest3` FM reads, READ TRACK and the overrun counts.** To look at, group by group. Compare each
+  failing table with the current `fdctest.asm` first: the +3 builds are older, and three of their
+  tables have now been found stale (above).
 
 ## Next
 

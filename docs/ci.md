@@ -62,7 +62,10 @@ tar cf - . | ssh githublinuxrunner 'tar xf - -C /opt/vitrine-testdata/local && c
 tar cf - . | ssh githubrunner 'tar -xf - -C C:/vitrine-testdata/local'
 ```
 
-(this adds and updates files; delete removed ones by hand).
+(this adds and updates files; delete removed ones by hand). On Windows, new files take their access
+from `C:\vitrine-testdata`, which alone carries the grants (Administrators and SYSTEM full, Users read):
+don't run `icacls /inheritance:r` with `/T` over the files, which leaves each with no access at all
+(2026-11-04: the first Windows run's local tests all failed so). To repair: `icacls C:\vitrine-testdata\* /reset /T`.
 
 **Builds are incremental:** `build/` survives between runs, and vcpkg's packages come from the VM's
 binary cache, so only the first run (or one after `vcpkg.json` changes) builds them. LTO is off in this
@@ -75,8 +78,19 @@ files name them per process (`tests/support/temp_path.h`), as CTest runs several
 **Don't touch the other project's setup** on the VMs: its runners, `C:\runners\hexbleep`,
 `/opt/actions-runner` and their services. Coordinate changes there through the owner.
 
-**Before the repository goes public**, remove these runners or restrict them, as for the laptop runner
-above.
+**When the repository goes public** (the owner's plan: move to GitHub's runners), in the same change:
+- switch `tests.yml`'s `runs-on` to `windows-latest` and `ubuntu-latest` (and give it the vcpkg clone and
+  cache steps `dev-build.yml` has for GitHub's runners; the local test data won't be there, so those tests
+  skip);
+- remove `vm-vitrine` and `vm-vitrine-linux` from the repository's runner settings (and the laptop runner).
+
+On a public repository a pull request from a fork could otherwise run its code on a self-hosted runner
+inside the owner's network.
+
+**Shared with HexBleep:** both VMs sit on one 8-core host (2x E5-2609, no hyper-threading, 64 GB), so a
+vitrine run alongside a HexBleep one slows both; dispatch when HexBleep has nothing in progress unless
+it's urgent. The Windows VM's Defender excludes `C:\runners`, `C:\vcpkg`, `C:\vcpkg-cache`, the build tools
+and `C:\vitrine-testdata` (added 2026-11-04).
 
 ## While private: one manual workflow
 

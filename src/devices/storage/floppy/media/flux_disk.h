@@ -131,6 +131,9 @@ public:
   bool write_protected = false;
 
   void set_track(int cylinder, int side, Track track);
+  // The size the image declares, unformatted tracks included: a disk whose tracks are all unformatted (a blank
+  // disc) still has its cylinders, and a drive holding it is ready.
+  void declare_geometry(int cylinders, int sides);
   [[nodiscard]] Track track(int cylinder, int side) const;
   // A write by the machine (kept apart from the image so it can be saved and reverted).
   void write_track(int cylinder, int side, Track track);

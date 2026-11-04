@@ -189,6 +189,27 @@ TEST_CASE("A DSK image becomes a readable flux disk", "[floppy]") {
   CHECK(t2[4].data == pattern(512, 2 * 16 + 4));
 }
 
+TEST_CASE("A blank EDSK (every track unformatted) is a 40-track disc, and a drive holding it is ready", "[floppy]") {
+  std::vector<std::uint8_t> d(256, 0);
+  const std::string magic = "EXTENDED CPC DSK File\r\nDisk-Info\r\n";
+  std::copy(magic.begin(), magic.end(), d.begin());
+  d[0x30] = 40;
+  d[0x31] = 1;
+  const auto disk = flux_from_cpc_dsk(d);
+  CHECK(disk.cylinders() == 40);
+  CHECK(disk.track(0, 0) == nullptr);
+  Upd765Rig rig(disk);
+  rig.command({0x04, 0x00});  // SENSE DRIVE STATUS
+  const auto st3 = rig.result();
+  REQUIRE(st3.size() == 1);
+  CHECK((st3[0] & 0x20) == 0x20);  // ready
+  rig.command({0x4A, 0x00});       // READ ID: no marks
+  const auto id = rig.result();
+  REQUIRE(id.size() == 7);
+  CHECK((id[0] & 0xC8) == 0x40);   // abnormal, not Not Ready
+  CHECK((id[1] & 0x01) == 0x01);   // Missing Address Mark
+}
+
 TEST_CASE("uPD765 seeks, reads IDs and reads sectors", "[floppy][upd765]") {
   Upd765Rig rig(flux_from_cpc_dsk(make_dsk(5)));
   rig.command({0x03, 0xAF, 0x03});  // SPECIFY

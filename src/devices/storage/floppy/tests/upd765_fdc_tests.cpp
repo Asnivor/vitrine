@@ -142,6 +142,29 @@ TEST_CASE("uPD765 Read Data: busy while searching, the bytes on demand, then the
   CHECK((rig.fdc.read_status() & kCb) == 0);
 }
 
+TEST_CASE("uPD765 in DMA mode with /DACK held off moves no bytes and ends Data Error (fdc_read \"msr bit 5\", a 6128)",
+          "[floppy][upd765]") {
+  Rig rig;
+  rig.send({0x03, 0xAF, 0x02});  // SPECIFY, ND = 0: DMA
+  rig.send({0x46, 0x00, 0, 0, 1, 2, 1, 0x2A, 0xFF});
+  int guard = 0;
+  while ((rig.fdc.read_status() & (kRqm | kDio | kExm)) != (kRqm | kDio)) {
+    CHECK((rig.fdc.read_status() & (kExm | kRqm)) == 0);  // never a byte for the CPU, nor NDM
+    rig.fdc.clock(64);
+    REQUIRE(++guard < 1'000'000);
+  }
+  std::vector<std::uint8_t> r;
+  for (int i = 0; i < 7; ++i) {
+    r.push_back(rig.fdc.read_data());
+  }
+  CHECK((r[0] & 0xC0) == kSt0Abnormal);
+  CHECK(r[1] == 0x20);  // Data Error
+  CHECK(r[2] == 0x20);  // in the data field
+  CHECK(r[5] == 1);     // the sector wasn't read through
+  // (On a CPC every read after DMA mode has been on errors, even once it is off again, the suites' readme
+  // says, cause unknown: not modelled.)
+}
+
 TEST_CASE("uPD765 Read Data of a missing sector reports No Data", "[floppy][upd765]") {
   Rig rig;
   rig.send({0x46, 0x00, 0, 0, 9, 2, 9, 0x2A, 0xFF});
@@ -409,6 +432,27 @@ TEST_CASE("uPD765 Format lays down sectors of the filler byte", "[floppy][upd765
     REQUIRE(b == 0xE5);
   }
   rig.result();
+}
+
+TEST_CASE("uPD765 Format with SC = 0 formats 256 sectors (fdctest3 \"format (all SC)\", a 6128)",
+          "[floppy][upd765]") {
+  Rig rig;
+  rig.send({0x4D, 0x00, 0, 0, 0x2A, 0xE5});  // N 0, SC 0
+  int taken = 0;
+  for (int guard = 0; guard < 50'000'000; guard += 64) {
+    const auto st = rig.fdc.read_status();
+    if ((st & (kRqm | kDio | kExm)) == (kRqm | kDio)) {
+      break;  // the result phase
+    }
+    if ((st & (kRqm | kDio | kExm)) == (kRqm | kExm)) {
+      rig.fdc.write_data(static_cast<std::uint8_t>(taken / 4 + 1));
+      ++taken;
+    } else {
+      rig.fdc.clock(64);
+    }
+  }
+  CHECK(taken == 1024);
+  CHECK((rig.result()[0] & 0xC0) == 0);
 }
 
 TEST_CASE("The EME-150's seek keeps to its step floor and settle (fdc_seek, 6128)", "[floppy][upd765]") {

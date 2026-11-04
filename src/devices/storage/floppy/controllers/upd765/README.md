@@ -31,6 +31,21 @@ recovers MFM only, as on the CPC and the +3: an FM command then finds no address
 FM-formatted or not, though an FM FORMAT still writes its track (Kevin Thacker's `fdc_gen` and
 `fdc_read` on a 6128: "read id fm on fm" ends MA). Both machines set it; it defaults to true.
 
+## DMA mode
+
+SPECIFY's ND bit is honoured (2026-11-04). In DMA mode the MSR never shows bit 5 (NDM) or a byte for
+the CPU during execution. The CPC and the +3 have no DMA controller, so a read in DMA mode moves no bytes
+and ends ST0 &40, ST1 &20, ST2 &20 (Kevin Thacker's `fdc_read` on a 6128, /DACK through a resistor); a
+write ends Overrun (untested). The chip starts in non-DMA mode, as both ROMs set it. Not modelled: the
+suites' readme says that on a CPC every read after DMA mode has been on errors, even once it is off
+again (the CPC+ overruns instead), cause unknown.
+
+## FORMAT's sector count
+
+SC 0 formats 256 sectors (2026-11-04): the count wraps, and the chip asks for 1,024 ID bytes (Kevin
+Thacker's `fdctest3`, "format (all SC)", tested by the author on a 6128). As for any SC, every ID is
+asked for even when the track can't hold them. Vitrine had ended the command at once.
+
 ## SPECIFY's times
 
 In the 4 MHz chip's units (2026-11-04): SRT 2-32 ms, HLT 4-508 ms, HUT 32-512 ms, twice the datasheet's

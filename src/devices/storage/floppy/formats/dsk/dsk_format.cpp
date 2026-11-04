@@ -168,6 +168,8 @@ FluxDisk flux_from_cpc_dsk(std::span<const std::uint8_t> d) {
   for (const auto& t : parsed.tracks) {
     disk.set_track(t.cylinder, t.side, mfm_format::build_standard_track(t.sectors, t.gap3 == 0 ? 78 : t.gap3));
   }
+  // Unformatted tracks (size 0 in an EDSK's table) still count: a blank disc is a disc.
+  disk.declare_geometry(parsed.track_count, parsed.side_count);
   return disk;
 }
 
