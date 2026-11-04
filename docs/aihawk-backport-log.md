@@ -42,7 +42,7 @@ the other aren't seen" in `src/devices/storage/floppy/tests/upd765_fdc_tests.cpp
 A protection that reads FM sectors now works; one that relied on an FM READ ID failing on an MFM
 track behaves as on hardware.
 
-**Vitrine commit:** to be filled in.
+**Vitrine commit:** `d5999fd`. Amended 2026-11-04 00:45 +0000: commit filled in.
 
 ---
 
