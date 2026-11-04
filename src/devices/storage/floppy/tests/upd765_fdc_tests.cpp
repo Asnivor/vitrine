@@ -426,3 +426,38 @@ TEST_CASE("The EME-150's seek keeps to its step floor and settle (fdc_seek, 6128
   rig.drive.seek_to(41);
   CHECK(rig.drive.current_cylinder() == 41);
 }
+
+TEST_CASE("uPD765 FM: the MF bit picks the density; marks of the other aren't seen", "[floppy][upd765]") {
+  Rig rig;  // an MFM track
+  // FORMAT in FM (MF clear): two 256-byte sectors of &A5
+  rig.send({0x0D, 0x00, 1, 2, 0x1B, 0xA5});
+  rig.write_exec({0, 0, 1, 1, 0, 0, 2, 1});
+  rig.result();
+  // READ ID in FM finds them; in MFM it finds no address mark
+  rig.send({0x0A, 0x00});
+  auto r = rig.result();
+  CHECK((r[0] & 0xC0) == 0);
+  CHECK(r[6] == 1);
+  rig.send({0x4A, 0x00});
+  r = rig.result();
+  CHECK((r[0] & 0xC0) == kSt0Abnormal);
+  CHECK((r[1] & kSt1Ma) == kSt1Ma);
+  // READ DATA in FM reads the filler; WRITE DATA in FM writes it back as FM
+  rig.send({0x06, 0x00, 0, 0, 2, 1, 2, 0x0E, 0xFF});
+  for (const auto b : rig.read_exec(256)) {
+    REQUIRE(b == 0xA5);
+  }
+  rig.result();
+  rig.send({0x05, 0x00, 0, 0, 1, 1, 1, 0x0E, 0xFF});
+  rig.write_exec(fill(256, 0x3C));
+  rig.result();
+  rig.send({0x06, 0x00, 0, 0, 1, 1, 1, 0x0E, 0xFF});
+  for (const auto b : rig.read_exec(256)) {
+    REQUIRE(b == 0x3C);
+  }
+  rig.result();
+  // and READ DATA in MFM finds nothing there
+  rig.send({0x46, 0x00, 0, 0, 1, 1, 1, 0x2A, 0xFF});
+  r = rig.result();
+  CHECK((r[0] & 0xC0) == kSt0Abnormal);
+}

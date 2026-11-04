@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-10-29 22:18 +0000**
+**Last updated: 2026-11-03 22:25 +0000**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -14,6 +14,35 @@ hash filled in, a correction) keeps its own timestamp and gets an "Amended <time
 also look for amendments newer than your mark.
 
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
+
+---
+
+## 2026-11-03 22:25 +0000: uPD765: the MF bit is ignored, so FM commands read and write MFM
+
+**AIHawk:** `src/BizHawk.Emulation.Cores/Floppy/Controllers/Upd765Fdc.cs`. `_mf` is decoded from the
+command byte and saved, but never used: every command decodes and builds tracks with
+`StandardMfmFormat`. An FM FORMAT lays down MFM, an FM READ finds MFM sectors, and an MFM command
+reads an FM track as if it were MFM-blank.
+
+**Hardware (NEC datasheet):** MF selects the recording mode. In FM the chip looks for FM address marks
+(clock &C7) at half the data rate, and doesn't see MFM's A1-sync marks; in MFM the reverse. A
+command of the wrong density for the track finds no address mark (MA, or ND by the second index).
+Kevin Thacker's `fdctest3` has FM groups ("read data (all dtl) (FM)", FM READ ID, FM FORMAT) that
+expect this.
+
+**Vitrine's change** (`src/devices/storage/floppy/controllers/upd765/upd765.cpp`): every place that
+decoded or built a track now goes through `decode_locations`, `decode_all`, `track_sectors` and
+`build_track`, which take `mf_` and use `mfm_format` or `fm_format` (the FM layer the BBC's
+controllers already use: 32 cells a byte on the same tracks). READ TRACK reads with an
+`FmTrackReader` in FM. The byte pacing (`byte_cycles_`) uses 32 cells a byte in FM, 16 in MFM. No
+state change: `mf` was already saved. Unit test: "uPD765 FM: the MF bit picks the density; marks of
+the other aren't seen" in `src/devices/storage/floppy/tests/upd765_fdc_tests.cpp`.
+
+**Watch for:** nothing on the +3 or CPC ROMs, which only issue MFM commands (&46, &45, &4A, &4D...).
+A protection that reads FM sectors now works; one that relied on an FM READ ID failing on an MFM
+track behaves as on hardware.
+
+**Vitrine commit:** to be filled in.
 
 ---
 

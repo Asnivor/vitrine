@@ -20,6 +20,12 @@ comments. The tests in `upd765_fdc_tests.cpp` derive from BizHawk's `Upd765FdcTe
 - The disk turns under the head: sectors are found in the track's cells, bytes are paced, and a byte
   not taken in time is Overrun.
 
+## Density
+
+The command's MF bit picks MFM or FM (2026-11-03): the track is decoded, written and formatted with
+`mfm_format` or `fm_format`, and its bytes paced at 16 or 32 cells. Marks of the other density
+aren't seen, so an FM command on an MFM track ends Missing Address Mark, as on the chip.
+
 ## Wiring options
 
 - **`ready_tied` (2026-11-03):** the READY input tied high, as on the Didaktik 80's MDOS 2 board

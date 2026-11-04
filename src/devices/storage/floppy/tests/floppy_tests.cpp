@@ -197,7 +197,7 @@ TEST_CASE("uPD765 seeks, reads IDs and reads sectors", "[floppy][upd765]") {
   rig.seek(3);
   CHECK(rig.drive.current_cylinder() == 3);
 
-  rig.command({0x0A, 0x00});  // READ ID
+  rig.command({0x4A, 0x00});  // READ ID (MFM)
   const auto id = rig.result();
   REQUIRE(id.size() == 7);
   CHECK((id[0] & 0xC0) == 0);
