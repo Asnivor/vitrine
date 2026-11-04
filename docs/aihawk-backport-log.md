@@ -33,7 +33,7 @@ below EOT) it still stops without EN, as before; no hardware result says otherwi
 Read Deleted Data reads a deleted sector; Read Data flags its Control Mark" now checks ST1 &80 and ST0
 &40. The `fdc_write` test passes; no other suite verdict changed.
 
-**Vitrine commit:** to be filled in.
+**Vitrine commit:** `38b68c8`. Amended 2026-11-04 03:45 +0000: commit filled in.
 
 ---
 
