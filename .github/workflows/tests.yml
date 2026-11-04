@@ -40,9 +40,8 @@ on:
         type: boolean
         default: true
 
-concurrency:
-  group: tests
-  cancel-in-progress: false
+# No concurrency group: each VM's runner takes one job at a time anyway, and a group would hold a
+# Windows run behind a Linux one on the other machine.
 
 permissions:
   contents: read
@@ -89,10 +88,16 @@ jobs:
           cmd /c mklink /J "$l" "$env:VITRINE_TEST_DATA"
           if ($LASTEXITCODE -ne 0) { throw "mklink failed" }
 
+      # The VM's vcpkg belongs to its administrator, not the runner's account, so git (this check and
+      # vcpkg's own) refuses it as "dubious ownership": it is marked safe for this job's git processes
+      # only, through the environment, leaving the VM's git config alone.
       - name: vcpkg
         shell: pwsh
         run: |
           if (-not $env:VCPKG_ROOT -or -not (Test-Path "$env:VCPKG_ROOT/vcpkg.exe")) { throw "VCPKG_ROOT isn't a vcpkg" }
+          $safe = $env:VCPKG_ROOT.Replace('\', '/')
+          $env:GIT_CONFIG_COUNT = "1"; $env:GIT_CONFIG_KEY_0 = "safe.directory"; $env:GIT_CONFIG_VALUE_0 = $safe
+          "GIT_CONFIG_COUNT=1`nGIT_CONFIG_KEY_0=safe.directory`nGIT_CONFIG_VALUE_0=$safe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           $b = python -c "import json;print(json.load(open('vcpkg.json'))['builtin-baseline'])"
           git -C "$env:VCPKG_ROOT" cat-file -e "$b^{commit}"
           if ($LASTEXITCODE -ne 0) { throw "this vcpkg doesn't have the manifest's baseline: git pull it" }
