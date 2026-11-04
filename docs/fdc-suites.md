@@ -103,9 +103,15 @@ this counts `simple_results` calls.
 
 ## The failures, by kind
 
-Open: none of these has been worked through yet. The suites haven't been rerun since 2026-10-15, though the
-controller has changed: ee70cf2 (2026-10-17: FORMAT and WRITE DATA ask for their first byte when the disc gets
-there) and b482d58 (2026-11-03: READY tied high, off by default). Rerun them before working through these.
+Open: none of these has been worked through yet.
+
+**Rerun 2026-11-04** (release, e62b774), after ee70cf2 (FORMAT and WRITE DATA ask for their first byte when the
+disc gets there), b482d58 (READY tied high, off by default) and d5999fd (the MF bit picks MFM or FM): the same
+counts in every suite, and no test changed verdict. The earlier results are kept beside the new ones
+(`results-2026-10-15/`). One group moved closer: `fdctest3`'s "read id mfm on fm" and "read id fm on mfm"
+(and their "(2)" runs) now give the chip's ST0 and ST1 (abnormal end, Missing Address Mark), where before
+the wrong density was read as if it matched. They still fail on the CHRN, which on the chip is whatever its
+registers last held (&10 &1D &02 &05...), the same drifting CHRN as READ ID with the drive not ready below.
 - **READ ID with the drive not ready** (`fdc_gen`'s one failure). Hardware reports MA with drifting
   CHRN (`&40`, `&01`), not NR (`&48`). This is AIHawk's open item too. The READ ID and READ DATA
   tests on FM and unformatted tracks, which failed before, are among the retired tests.
