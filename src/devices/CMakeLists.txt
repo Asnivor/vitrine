@@ -56,6 +56,8 @@ add_library(vitrine_devices STATIC
   sound/sp0256/sp0256.cpp
   sound/sp0256/sp0256.h
   sound/sp0256/sp0256_clocked.h
+  sound/htmusic/htmusic.cpp
+  sound/htmusic/htmusic.h
   sound/tms5220/tms5220.cpp
   sound/tms5220/tms5220.h
   sound/tms5220/tms5220_clocked.h
@@ -233,6 +235,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tests/sound_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/saa1099/tests/saa1099_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sn76489/tests/sn76489_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/htmusic/tests/htmusic_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tms5220/tests/tms5220_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sid/tests/sid_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/disk_protection_tests.cpp

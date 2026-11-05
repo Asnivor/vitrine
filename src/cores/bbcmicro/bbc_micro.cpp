@@ -80,6 +80,11 @@ const SettingsSchema& sync_schema_instance() {
                "default) as it acknowledges each byte (the GUI keeps each print job in userdata/printer; the CLI's "
                "--printer names the file). Without it the MOS waits for a printer that never answers.",
                false);
+    s.add_bool("music5000", "Music 5000",
+               "A Hybrid Music 5000 synthesiser (or Acorn's Music 500, the same hardware) on the 1 MHz bus: sixteen "
+               "channels of wavetable synthesis in stereo, played by Hybrid's Ample. Its software (the Ample ROM or "
+               "the Music System disc) isn't included.",
+               false);
     s.add_bool("speech", "Speech",
                "Acorn's speech system on a Model B or B+: the TMS5220 speech processor in its sockets, with PHROM "
                "A, the word ROM recorded by the newsreader Kenneth Kendall. The MOS finds it at start-up and drives "
@@ -267,6 +272,7 @@ public:
     config.auto_tape = sync.get_bool("auto_tape");
     config.amx_mouse = sync.get_bool("amx_mouse") && config.model != Model::MasterCompact;
     config.printer = sync.get_bool("printer");
+    config.music5000 = sync.get_bool("music5000");
     if (sync.get_bool("speech") && (config.model == Model::B || config.model == Model::BPlus)) {
       config.phrom = firmware("bbc.phrom_a", "Acorn speech system PHROM A");
     }

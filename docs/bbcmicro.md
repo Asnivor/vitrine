@@ -511,8 +511,20 @@ Procedural, in `shaders/bezel.frag.hlsl` like the others.
   through the PHROM's index (Read and Branch, Speak), with talk status falling after it. The chip has its own
   tests with no ROM.
 
+- **The Music 5000 (2026-11-04):** the sync setting "Music 5000" puts Hybrid's synthesiser on the 1 MHz bus.
+  Acorn's Music 500 is the same hardware. The DSP is `devices/sound/htmusic`, ported from MAME's `m5000.cpp`
+  (BSD-3), and the bus decoding is as MAME has it:
+  - FRED's &FCFF is the page register;
+  - JIM writes the 2K wave RAM's page `(page >> 1) & 7` when the page's top nibble is 3.
+
+  The DSP runs at 6 MHz against the 2 MHz CPU, a channel every eight clocks, and its 46,875 Hz stereo sample goes
+  into the machine's synth at a quarter of its range. Ample, Hybrid's software (a ROM or the Music System disc),
+  isn't included, and nothing has yet been played with it. Tested on the DSP (levels, pan, disable, underflow,
+  state) and on a Model B: a square wave and a channel written over the bus sound on the left and not on the
+  right.
+
 ### Still to do
 
 - Nothing from b2's own tests.
-- **From the plan's B5, not built:** the Music 500/5000. (Speech is built: above.)
+- **The Music 5000 with Ample:** the hardware is built (above), but no Ample software has been run on it.
 - **FSD:** the loader is built, but no FSD file has been tried.

@@ -446,3 +446,50 @@ TEST_CASE("BBC Micro: the speech system reads PHROM A and speaks a word", "[bbcm
     CHECK((ram->peek(0x70) & 0x80) == 0);
   }
 }
+
+// The Music 5000 (the sync setting) on the 1 MHz bus: a routine writes waveform 0 (a square wave) through JIM with
+// FRED's page register at &30, then channel 0's registers (page &3E: the wave RAM's top page) for about 440 Hz at
+// full amplitude, panned left. The synth's left channel then sounds and its right stays silent.
+TEST_CASE("BBC Micro: the Music 5000 plays a channel written over the 1 MHz bus", "[bbcmicro][music5000]") {
+  if (!have_roms()) {
+    SKIP("The Acorn ROMs are not in tests/data/local/firmware/bbc");
+  }
+  const auto* f = cores::find_core("bbcmicro");
+  auto sync = sync_for("B");
+  sync.set("music5000", true);
+  host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+  run(s, 150);
+  auto* ram = s.core().service<emu::MemoryDomains>()->main_memory();
+  const std::vector<std::uint8_t> code = {
+      0xA9, 0x30, 0x8D, 0xFF, 0xFC,  // LDA #&30: STA &FCFF (wave RAM page 0)
+      0xA2, 0x00,                    // LDX #0
+      0x8A, 0xC9, 0x40,              // .loop TXA: CMP #64
+      0xA9, 0xFF, 0x90, 0x02,        // LDA #&FF: BCC store
+      0xA9, 0x7F,                    // LDA #&7F
+      0x9D, 0x00, 0xFD,              // .store STA &FD00,X
+      0xE8, 0xE0, 0x80, 0xD0, 0xEF,  // INX: CPX #128: BNE loop
+      0xA9, 0x3E, 0x8D, 0xFF, 0xFC,  // LDA #&3E: STA &FCFF (page 7: the registers)
+      0xA9, 0x40, 0x8D, 0x00, 0xFD,  // frequency &026540: about 440 Hz at 46,875 samples a second
+      0xA9, 0x65, 0x8D, 0x10, 0xFD,  //
+      0xA9, 0x02, 0x8D, 0x20, 0xFD,  //
+      0xA9, 0x00, 0x8D, 0x50, 0xFD,  // waveform 0
+      0xA9, 0x7F, 0x8D, 0x60, 0xFD,  // amplitude &7F
+      0xA9, 0x08, 0x8D, 0x70, 0xFD,  // pan 8: left
+      0x60};
+  for (std::size_t i = 0; i < code.size(); ++i) {
+    ram->poke(0x3000 + i, code[i]);
+  }
+  type_text(s, "CALL 12288");
+  int left = 0, right = 0;
+  for (int i = 0; i < 20; ++i) {
+    s.run_frame(s.make_input());
+    const auto samples = s.core().audio().samples;
+    for (std::size_t j = 0; j + 1 < samples.size(); j += 2) {
+      left = std::max(left, std::abs(static_cast<int>(samples[j])));
+      right = std::max(right, std::abs(static_cast<int>(samples[j + 1])));
+    }
+  }
+  INFO("left " << left << ", right " << right);
+  CHECK(left > 1000);
+  CHECK(right < 100);
+}

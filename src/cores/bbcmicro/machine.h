@@ -12,6 +12,7 @@
 #include "devices/io/via6522/via6522.h"
 #include "devices/nvram/pcd8572/pcd8572.h"
 #include "devices/rtc/mc146818/mc146818.h"
+#include "devices/sound/htmusic/htmusic.h"
 #include "devices/sound/sn76489/sn76489.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/sound/tms5220/tms5220_clocked.h"
@@ -62,6 +63,8 @@ struct Config {
   std::vector<std::uint8_t> tube_rom;
   // Acorn's speech system (the Model B and B+): its PHROM, the TMS6100 speech ROM (16K); empty: none
   std::vector<std::uint8_t> phrom;
+  // a Music 500 or 5000 synthesiser on the 1 MHz bus
+  bool music5000 = false;
 };
 
 class Machine;
@@ -177,6 +180,8 @@ public:
   devices::Upd7002 adc;
   // Acorn's speech system: a TMS5220 at 640 kHz with its PHROM, on the slow data bus (none when not fitted)
   std::optional<devices::Tms5220Clocked> speech;
+  // the Music 500/5000's synthesiser (none when not fitted)
+  std::optional<devices::HtMusic> music;
   devices::Mc146818 rtc;  // the Master 128's CMOS clock
   devices::Pcd8572 eeprom;  // the Master Compact's settings
   devices::TubeUla tube;    // the Tube (with a second processor)
@@ -201,6 +206,7 @@ private:
   void after_via_trailing();
   void amx_mouse_tick();
   void speech_lines();
+  void run_music_to(int cycle);
   void printer_tick();
   void update_latch();
   void update_paging();
@@ -258,6 +264,10 @@ private:
 
   // the system VIA's port B, the addressable latch (IC32)
   std::uint8_t latch_ = 0, old_pb_ = 0xFF, old_latch_ = 0;
+  // the Music 5000: its page register (FRED &FCFF), and the DSP run to music_cycle_ of the frame (music_phase_
+  // in thirds of a CPU cycle: three 6 MHz DSP clocks a 2 MHz cycle, eight a channel)
+  std::uint8_t music_page_ = 0;
+  int music_cycle_ = 0, music_phase_ = 0, music_left_ = 0, music_right_ = 0;
   // the speech chip's view of the slow data bus: the byte last driven to it while /WS was low
   std::uint8_t speech_data_ = 0;
   bool speech_ws_ = false;

@@ -69,6 +69,9 @@ Machine::Machine(Config config)
     hazel_.assign(0x2000, 0);
   }
   synth.set_rates(2'000'000.0, 48'000.0);
+  if (config_.music5000) {
+    music.emplace();
+  }
   if (!config_.phrom.empty()) {
     // the PHROM is chip select 15 of the TMS6100's address space (MAME's "vsm" region, &3C000)
     std::vector<std::uint8_t> vsm(0x40000, 0);
@@ -141,6 +144,10 @@ void Machine::power_on() {
   ula.reset();
   saa = devices::Saa5050();
   sn.reset(true);  // the power-on beep, until the MOS silences it
+  if (music) {
+    music->reset();
+    music_page_ = 0;
+  }
   if (speech) {
     speech->reset();
     speech_data_ = 0;
@@ -415,6 +422,16 @@ std::uint8_t Machine::read_io(std::uint16_t a) {
 
 void Machine::write_io(std::uint16_t a, std::uint8_t v) {
   if (a < 0xFE00) {
+    if (music) {
+      // the Music 500/5000 (MAME's m5000.cpp): FRED's &FCFF is the page; JIM writes the wave RAM's page
+      // (page >> 1) & 7 when the page's top nibble is 3
+      run_music_to(static_cast<int>(frame_cycle_));
+      if (a == 0xFCFF) {
+        music_page_ = v;
+      } else if (a >= 0xFD00 && (music_page_ & 0xF0) == 0x30) {
+        music->ram_write(((music_page_ >> 1) & 7) << 8 | (a & 0xFF), v);
+      }
+    }
     return;
   }
   const int r = a & 0xFF;
@@ -509,6 +526,10 @@ void Machine::execute_frame(bool render) {
   last_frame_cycles_ = static_cast<int>(frame_cycle_);
   if (speech) {
     speech->end_frame(static_cast<int>(frame_cycle_), synth);
+  }
+  if (music) {
+    run_music_to(static_cast<int>(frame_cycle_));
+    music_cycle_ = 0;
   }
   monitor.end_frame();
   ++frame_count;
@@ -712,6 +733,28 @@ void Machine::speech_lines() {
   speech_ws_ = ws && !rs;
   system_via.b.p = static_cast<std::uint8_t>((system_via.b.p & 0x3F) | (chip.int_low() ? 0 : 0x40) |
                                               (chip.ready_low() ? 0x80 : 0));
+}
+
+// The Music 5000's DSP against the CPU: 6 MHz, three clocks a 2 MHz cycle, a channel every eight; a sample (all
+// sixteen channels) every 128 clocks, stepped into the synth at the cycle it ends. A quarter of the DSP's range:
+// all sixteen channels at full scale come to about the synth's own full scale.
+void Machine::run_music_to(int cycle) {
+  for (int c = music_cycle_; c < cycle; ++c) {
+    music_phase_ += 3;
+    while (music_phase_ >= devices::HtMusic::kClocksPerChannel) {
+      music_phase_ -= devices::HtMusic::kClocksPerChannel;
+      if (music->step_channel()) {
+        const int l = music->left() / 4;
+        const int r = music->right() / 4;
+        if (l != music_left_ || r != music_right_) {
+          synth.add_delta(static_cast<std::uint32_t>(c), l - music_left_, r - music_right_);
+          music_left_ = l;
+          music_right_ = r;
+        }
+      }
+    }
+  }
+  music_cycle_ = std::max(music_cycle_, cycle);
 }
 
 void Machine::update_latch() {
@@ -1121,6 +1164,16 @@ void Machine::sync_state(emu::StateArchive& ar) {
     });
     if (config_.printer) {
       ar.section("printer", 1, [&] { ar.sync("busy", printer_busy_); });
+    }
+    if (music) {
+      ar.section("music5000", 1, [&] {
+        ar.sync("page", music_page_);
+        ar.sync("cycle", music_cycle_);
+        ar.sync("phase", music_phase_);
+        ar.sync("left", music_left_);
+        ar.sync("right", music_right_);
+        music->sync_state(ar);
+      });
     }
     if (speech) {
       ar.section("speech", 1, [&] {
