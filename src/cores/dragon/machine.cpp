@@ -127,6 +127,7 @@ Machine::Machine(Config config) : config_(std::move(config)), cpu(cpu_link), vdg
   }
 
   synth.set_rates(static_cast<double>(kTickHz), 48000.0);
+  printed.reserve(kPrintedRoom);
   picture_.assign(static_cast<std::size_t>(kPictureWidth) * kPictureHeight, 0xFF000000u);
   set_palette(0);
   power_on();
@@ -164,7 +165,13 @@ void Machine::reset_chips() {
   pia0.b.in_source = pia1.b.in_source = 0;
   pia0.a.in_sink = pia0.b.in_sink = 0xFF;
   pia1.a.in_sink = pia1.b.in_sink = 0xFF;
-  pia1.b.in_source |= 0x01;  // a pull-up on the printer's BUSY (PB0)
+  // the printer's BUSY (PB0): pulled up, so busy with no printer; a printer that is ready holds it low
+  pia1.b.in_source |= 0x01;
+  if (config_.printer) {
+    pia1.b.in_sink = static_cast<std::uint8_t>(pia1.b.in_sink & ~0x01);
+  }
+  pia1.set_cx1(pia1.a, true, now_);  // ACK idle (high)
+  ack_clear_at_ = Pia6821::kNever;
   if (dragon64()) {
     pia1.b.in_source |= 0x04;  // PB2 pulled up: ROMSEL (32K BASIC until the program drives it low)
   } else {
@@ -204,7 +211,8 @@ void Machine::reset_button() { reset_chips(); }
 // ---- time ----
 
 void Machine::reschedule() {
-  next_event_ = std::min({vdg.next_event(), pal_rise_at_, pal_fall_at_, pia0.next_event(), pia1.next_event()});
+  next_event_ =
+      std::min({vdg.next_event(), pal_rise_at_, pal_fall_at_, ack_clear_at_, pia0.next_event(), pia1.next_event()});
 }
 
 void Machine::run_events_at(std::int64_t t) {
@@ -217,6 +225,9 @@ void Machine::run_events_at(std::int64_t t) {
   } else if (pal_fall_at_ == t) {
     pal_fall_at_ = Pia6821::kNever;
     pal_hs_fall(t);
+  } else if (ack_clear_at_ == t) {
+    ack_clear_at_ = Pia6821::kNever;
+    pia1.set_cx1(pia1.a, true, t);  // ACK (active low on CA1) over
   } else {
     if (pia0.next_event() == t) {
       pia0.run_events(t);
@@ -244,6 +255,7 @@ void Machine::advance(int ticks) {
 
 void Machine::execute_frame(bool render) {
   render_ = render;
+  printed.clear();
   field_done_ = false;
   frame_start_ = now_;
   // a frame ends at the field sync; a machine whose VDG never syncs (it can't) is cut at two frames' time
@@ -526,8 +538,17 @@ void Machine::set_motor(bool on) {
 }
 
 void Machine::printer_strobe(bool level) {
-  // (no printer modelled yet: the strobe is tracked for when one is)
+  // A Centronics printer takes the byte on PIA0's port B (the keyboard's columns) as the strobe (PIA1 PA1) rises,
+  // and acknowledges it with a 7 us pulse on ACK (PIA1 CA1), as XRoar's printer does.
+  if (level == printer_strobe_) return;
   printer_strobe_ = level;
+  if (!level || !config_.printer) return;
+  if (printed.size() < kPrintedRoom) {
+    printed.push_back(pia0.value_b());
+  }
+  pia1.set_cx1(pia1.a, false, now_);
+  ack_clear_at_ = now_ + 100;  // 7 us
+  reschedule();
 }
 
 // ---- the VDG and the PAL circuit ----
@@ -697,6 +718,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("pal_count", pal_count_);
     ar.sync("pal_rise_at", pal_rise_at_);
     ar.sync("pal_fall_at", pal_fall_at_);
+    ar.sync("ack_clear_at", ack_clear_at_);
     ar.sync("bus", bus_);
     ar.sync("rom1", rom1_selected_);
     ar.sync("vdg_mode", vdg_mode_);

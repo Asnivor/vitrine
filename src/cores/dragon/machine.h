@@ -45,6 +45,7 @@ struct Config {
   bool cart_autorun = false;           // CART tied to Q (a ROM cartridge that starts itself)
   bool auto_tape = true;               // the deck follows the cassette motor relay
   int drives = 2;                      // on a DOS cartridge
+  bool printer = false;                // a Centronics printer on the printer port
 };
 
 class Machine;
@@ -121,6 +122,10 @@ public:
   [[nodiscard]] const devices::FloppyDrive& drive(int d) const { return drives_[static_cast<std::size_t>(d & 3)]; }
   [[nodiscard]] bool has_dos() const { return config_.cart == CartKind::DragonDos; }
   [[nodiscard]] bool fdc_active() const { return has_dos() && (fdc.busy() || dos_motor_); }
+
+  // the printer: the frame's printed bytes (emu::Printer; room reserved, output only, not state)
+  std::vector<std::uint8_t> printed;
+  static constexpr std::size_t kPrintedRoom = 32768;
 
   // ---- settings (cosmetic) ----
   void set_volume(int v) { volume_ = v; }
@@ -205,6 +210,7 @@ private:
   // the PAL circuit: lines counted from FS, the VDG stopped at two points to insert 25 lines each
   int pal_scanline_ = 0, pal_count_ = 0;
   std::int64_t pal_rise_at_ = devices::Pia6821::kNever, pal_fall_at_ = devices::Pia6821::kNever;
+  std::int64_t ack_clear_at_ = devices::Pia6821::kNever;  // the printer's ACK pulse ends
   void pal_hs_fall(std::int64_t at);
 
   // the bus

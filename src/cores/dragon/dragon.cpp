@@ -55,6 +55,11 @@ const SettingsSchema& sync_schema_instance() {
                "Start the tape when the machine closes the cassette motor relay, and stop it when it opens it, as a "
                "recorder plugged into the motor socket does.",
                true);
+    s.add_bool("printer", "Printer",
+               "A Centronics printer on the printer port, printing to a file (the GUI keeps each print job in "
+               "userdata/printer; the CLI's --printer names the file): LLIST and PRINT #-2 go to it. Without it, "
+               "BUSY reads high and BASIC waits for a printer that never answers.",
+               false);
     return s;
   }();
   return schema;
@@ -104,7 +109,8 @@ class Dragon final : public Core,
                      private Disassembler,
                      private Tracer,
                      private ExecHooks,
-                     private CartridgeInfo {
+                     private CartridgeInfo,
+                     private emu::Printer {
 public:
   explicit Dragon(const CoreCreateParams& params) : controller_def_("Dragon Controller") {
     const auto& sync = params.sync_settings;
@@ -137,6 +143,7 @@ public:
       base_.cart_rom = dos_rom_;
     }
     base_.auto_tape = sync.get_bool("auto_tape");
+    base_.printer = sync.get_bool("printer");
     machine_ = std::make_unique<dragon::Machine>(base_);
     build_controller();
     tape_slot_ = media_slots_.size();
@@ -242,6 +249,7 @@ protected:
     case ServiceId::Tracer: return static_cast<Tracer*>(this);
     case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
     case ServiceId::CartridgeInfo: return static_cast<CartridgeInfo*>(this);
+    case ServiceId::Printer: return machine_->config().printer ? static_cast<emu::Printer*>(this) : nullptr;
     default: return nullptr;
     }
   }
@@ -260,6 +268,9 @@ private:
       for (const char* d : {"Up", "Down", "Left", "Right", "Fire"}) {
         joy_buttons_[static_cast<std::size_t>(p)].push_back(controller_def_.add_button(n + d, cat));
       }
+      // the pots themselves, for an analogue stick or a mouse: -127 to 127 (0 centred); a direction button wins
+      joy_axes_[static_cast<std::size_t>(p)][0] = controller_def_.add_axis(n + "X", {-127, 127, 0}, cat);
+      joy_axes_[static_cast<std::size_t>(p)][1] = controller_def_.add_axis(n + "Y", {-127, 127, 0}, cat);
     }
     btn_reset_ = controller_def_.add_button("Reset", "Power");
     btn_power_ = controller_def_.add_button("Power", "Power");
@@ -310,8 +321,10 @@ private:
       const auto& b = joy_buttons_[p];
       const bool up = input.pressed(b[0]), down = input.pressed(b[1]), left = input.pressed(b[2]),
                  right = input.pressed(b[3]);
-      m.joystick[p][0] = static_cast<std::uint8_t>(left ? 0 : right ? 255 : 128);
-      m.joystick[p][1] = static_cast<std::uint8_t>(up ? 0 : down ? 255 : 128);
+      const int ax = std::clamp(input.axis(joy_axes_[p][0]), -127, 127);
+      const int ay = std::clamp(input.axis(joy_axes_[p][1]), -127, 127);
+      m.joystick[p][0] = static_cast<std::uint8_t>(left ? 0 : right ? 255 : 128 + ax);
+      m.joystick[p][1] = static_cast<std::uint8_t>(up ? 0 : down ? 255 : 128 + ay);
       m.fire[p] = input.pressed(b[4]);
     }
   }
@@ -590,6 +603,10 @@ private:
   }
   [[nodiscard]] CartridgeInfo::Live cartridge_live() const override { return {}; }
 
+  // ---- Printer ----
+
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return machine_->printed; }
+
   // ---- OnScreenKeyboard ----
 
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return dragon::keyboard_rows(); }
@@ -712,6 +729,7 @@ private:
   };
   std::vector<KeyButton> key_buttons_;
   std::array<std::vector<std::size_t>, 2> joy_buttons_;
+  std::array<std::array<std::size_t, 2>, 2> joy_axes_{};
   std::size_t btn_reset_ = 0, btn_power_ = 0;
   std::array<bool, 11> held_{};  // power, reset, 9 tape
 

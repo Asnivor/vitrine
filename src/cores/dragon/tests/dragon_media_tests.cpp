@@ -31,7 +31,7 @@ std::vector<std::uint8_t> read_file(const std::filesystem::path& p) {
   return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
-std::unique_ptr<host::Session> boot(const std::string& model, const std::string& dos) {
+std::unique_ptr<host::Session> boot(const std::string& model, const std::string& dos, bool printer = false) {
   const auto* f = cores::find_core("dragon");
   static host::FirmwareManager fw(firmware_dir(), std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
   host::SessionOptions o;
@@ -39,6 +39,7 @@ std::unique_ptr<host::Session> boot(const std::string& model, const std::string&
   emu::SettingsValues sync(f->sync_schema());
   sync.set("model", model);
   sync.set("dos", dos);
+  sync.set("printer", printer);
   return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), o);
 }
 
@@ -64,6 +65,9 @@ void type_line(host::Session& s, const std::string& text) {
     else if (c == ':') press({"Key Colon"});
     else if (c == '"') press({"Key SHIFT", "Key 2"});
     else if (c == '.') press({"Key Period"});
+    else if (c == ',') press({"Key Comma"});
+    else if (c == '-') press({"Key Minus"});
+    else if (c == '#') press({"Key SHIFT", "Key 3"});
     else press({std::string("Key ") + c});
   }
   press({"Key ENTER"});
@@ -194,4 +198,20 @@ TEST_CASE("Dragon: a cartridge goes in and starts itself (local)", "[dragon]") {
   text = screen(*s);
   INFO(text);
   CHECK(text.find("DRAGONDOS") != std::string::npos);
+}
+
+TEST_CASE("Dragon: the printer prints what PRINT #-2 sends, acknowledging each byte (local)", "[dragon]") {
+  if (!std::filesystem::exists(firmware_dir() / "d32.rom")) {
+    SKIP("The Dragon ROMs are not in tests/data/local/firmware/dragon");
+  }
+  auto s = boot("Dragon32", "None", true);
+  std::string out;
+  s->set_printer_sink([&](std::span<const std::uint8_t> bytes) { out.append(bytes.begin(), bytes.end()); });
+  run(*s, 100);
+  type_line(*s, "PRINT #-2,\"DRAGON\"");
+  run(*s, 20);
+  CHECK(out.find("DRAGON") != std::string::npos);
+  const auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("OK", text.find("PRINT")) != std::string::npos);  // BASIC carried on: the printer answered
 }
