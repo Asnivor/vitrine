@@ -75,7 +75,7 @@ private:
   bool visible_ = false;
   bool built_ = false;
   host::Session* session_ = nullptr;
-  std::unique_ptr<host::Debugger> debugger_;
+  host::Debugger* debugger_ = nullptr;  // the session's
   bool was_stopped_ = false;
 
   // Debugger

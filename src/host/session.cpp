@@ -535,6 +535,15 @@ std::string Session::dump_state_text() {
   return out;
 }
 
+Session::~Session() = default;
+
+Debugger& Session::debugger() {
+  if (debugger_ == nullptr) {
+    own_debugger_ = std::make_unique<Debugger>(*this);  // (it registers itself)
+  }
+  return *debugger_;
+}
+
 void Session::settle_debugger() {
   if (debugger_ != nullptr) {
     debugger_->settle();

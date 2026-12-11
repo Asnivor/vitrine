@@ -66,6 +66,23 @@ frame of emulation per step, which is milliseconds, and works for every core tha
 the CPU's view of memory from A to B (hex) as the debugger shows it (address, bytes, instruction), after running N
 frames, to stdout or a file: a whole ROM, or a loaded program once it is in.
 
+## Lua: BizHawk's memory callbacks
+
+`event.onmemoryexecute(fn, address [, name])`, `event.onmemoryread(fn [, address] [, name])` and
+`event.onmemorywrite(fn [, address] [, name])` call `fn(address)` from inside the frame as the machine runs (never
+on the debugger's replays), as BizHawk's do; each returns an id for `event.unregisterbyid`, and
+`event.unregisterbyname` removes them by name. They are listeners on the session's debugger, which owns the core's
+hooks (`Debugger::add_exec_listener`, `add_access_listener`), so they work beside breakpoints and the GUI's tools.
+
+## The remote protocol
+
+`debug.breakpoints`, `debug.add_breakpoint [kind, address, domain]`, `debug.remove_breakpoint [index]`,
+`debug.clear_breakpoints`, `debug.step [how=into|over|out]`, `debug.run_to [address]`, `debug.resume`,
+`debug.position` and `debug.disassemble [address, count]` (`src/automation/remote/dispatch.h`). A step or run
+that the frame held doesn't reach runs frames on the server until the debugger stops (at most `max_frames`,
+600 by default; `debug.resume` runs none unless asked), and answers where it stopped. Registers and memory are
+read with `emu.registers` and `memory.read` as usual: while stopped, they are the machine's mid-frame.
+
 ## Headless
 
 `host::Debugger` (attach it to a `Session`; it registers itself) and `host::RamWatch` hold all of it. The GUI
@@ -73,4 +90,3 @@ only draws them. `Session::set_before_frame` is where RAM Watch writes its froze
 
 ## Not done yet
 
-- Lua and remote-protocol access to the debugger (`debugger.*`): the C++ API is there.

@@ -4,6 +4,8 @@
 #include "automation/lua/lua_host.h"
 
 #include "common/hash.h"
+#include "host/debug/debugger.h"
+#include "host/session.h"
 
 #define SOL_ALL_SAFETIES_ON 1
 #include <sol/sol.hpp>
@@ -11,6 +13,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <memory>
 #include <stdexcept>
 #include <vector>
 
@@ -60,6 +63,30 @@ struct LuaHost::Impl {
   std::map<std::string, std::string> userdata;
   std::vector<std::pair<std::string, sol::protected_function>> on_frame_start;
   std::vector<std::pair<std::string, sol::protected_function>> on_frame_end;
+  // BizHawk's memory callbacks, as the session debugger's listeners
+  struct MemHook {
+    std::string id;    // what the registration returned (unregisterbyid)
+    std::string name;  // (unregisterbyname)
+    int listener = -1;
+    host::Session* session = nullptr;  // the machine it was set on (a new machine has none of them)
+  };
+  std::vector<MemHook> mem_hooks;
+  int next_mem_hook = 1;
+  // Cleared as the script's host goes: a callback left in the debugger then does nothing (the session may already
+  // be gone when the host is, so its listeners can't always be removed).
+  std::shared_ptr<bool> alive = std::make_shared<bool>(true);
+
+  void drop_mem_hook(const MemHook& h) {
+    if (h.session == &api->session()) {
+      h.session->debugger().remove_listener(h.listener);
+    }
+  }
+  void drop_mem_hooks() {
+    for (const auto& h : mem_hooks) {
+      drop_mem_hook(h);
+    }
+    mem_hooks.clear();
+  }
 
   void fail(const std::string& what) {
     log("lua error: " + what);
@@ -67,6 +94,7 @@ struct LuaHost::Impl {
     wait = Wait::Done;
     on_frame_start.clear();
     on_frame_end.clear();
+    drop_mem_hooks();
   }
 
   // Resumes the main coroutine and records what it is waiting for next.
@@ -292,10 +320,71 @@ void LuaHost::Impl::bind() {
     on_frame_end.emplace_back(name.value_or(""), std::move(fn));
   };
   event["unregisterbyname"] = [this](const std::string& name) {
-    const auto before = on_frame_start.size() + on_frame_end.size();
+    const auto before = on_frame_start.size() + on_frame_end.size() + mem_hooks.size();
     std::erase_if(on_frame_start, [&](const auto& h) { return h.first == name; });
     std::erase_if(on_frame_end, [&](const auto& h) { return h.first == name; });
-    return before != on_frame_start.size() + on_frame_end.size();
+    std::erase_if(mem_hooks, [&](const MemHook& h) {
+      if (h.name != name) {
+        return false;
+      }
+      drop_mem_hook(h);
+      return true;
+    });
+    return before != on_frame_start.size() + on_frame_end.size() + mem_hooks.size();
+  };
+  // BizHawk's memory callbacks: called from inside the frame as the machine runs (keep them quick). Each returns
+  // an id for unregisterbyid. The execute callback gets the address; read and write callbacks the address too
+  // (the value is the one the read returns or the write stores: read it with memory.read_u8 after the frame, or
+  // the domain at once for a write's old value).
+  auto add_mem_hook = [this](std::string name, const std::function<int(host::Debugger&)>& add) {
+    MemHook h;
+    h.id = "vitrine-mem-" + std::to_string(next_mem_hook++);
+    h.name = std::move(name);
+    h.session = &api->session();
+    h.listener = add(h.session->debugger());
+    mem_hooks.push_back(h);
+    return h.id;
+  };
+  event["onmemoryexecute"] = [this, add_mem_hook](sol::protected_function fn, std::uint64_t address,
+                                                 sol::optional<std::string> name, sol::optional<std::string>) {
+    return add_mem_hook(name.value_or(""), [this, fn, address](host::Debugger& d) {
+      return d.add_exec_listener([this, fn, address, alive = alive](std::uint64_t pc) {
+        if (*alive && pc == address) {
+          if (const auto r = fn(pc); !r.valid()) {
+            const sol::error err = r;
+            fail(err.what());
+          }
+        }
+      });
+    });
+  };
+  auto access = [this, add_mem_hook](bool want_write) {
+    return [this, add_mem_hook, want_write](sol::protected_function fn, sol::optional<std::uint64_t> address,
+                                            sol::optional<std::string> name, sol::optional<std::string>) {
+      return add_mem_hook(name.value_or(""), [this, fn, address, want_write](host::Debugger& d) {
+        return d.add_access_listener([this, fn, address, want_write, alive = alive](std::uint64_t a, bool write) {
+          if (*alive && write == want_write && (!address || *address == a)) {
+            if (const auto r = fn(a); !r.valid()) {
+              const sol::error err = r;
+              fail(err.what());
+            }
+          }
+        });
+      });
+    };
+  };
+  event["onmemoryread"] = access(false);
+  event["onmemorywrite"] = access(true);
+  event["unregisterbyid"] = [this](const std::string& id) {
+    const auto before = mem_hooks.size();
+    std::erase_if(mem_hooks, [&](const MemHook& h) {
+      if (h.id != id) {
+        return false;
+      }
+      drop_mem_hook(h);
+      return true;
+    });
+    return before != mem_hooks.size();
   };
 
   auto ud = lua.create_named_table("userdata");
@@ -314,7 +403,7 @@ LuaHost::LuaHost(Api& api, Log log) : impl_(std::make_unique<Impl>()) {
   impl_->bind();
 }
 
-LuaHost::~LuaHost() = default;
+LuaHost::~LuaHost() { *impl_->alive = false; }
 
 void LuaHost::set_userdata(const std::string& key, const std::string& value) { impl_->userdata[key] = value; }
 
@@ -361,7 +450,7 @@ bool LuaHost::running() const {
     return false;
   }
   return impl_->wait == Impl::Wait::Frame || impl_->wait == Impl::Wait::Tick || !impl_->on_frame_start.empty() ||
-         !impl_->on_frame_end.empty();
+         !impl_->on_frame_end.empty() || !impl_->mem_hooks.empty();
 }
 
 std::optional<int> LuaHost::exit_code() const { return impl_->exit_code; }

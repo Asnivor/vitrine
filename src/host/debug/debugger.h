@@ -7,6 +7,7 @@
 #include "emu/services.h"
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -109,6 +110,16 @@ public:
   bool poke(std::string_view domain, std::uint64_t address, std::uint8_t value);
   bool set_register(std::string_view name, std::uint64_t value);
 
+  // ---- listeners: BizHawk's memory callbacks (Lua's event.onmemoryexecute/read/write) ----
+  // Called as the frame runs (never on the debugger's replays), from inside the core: keep them quick. A listener
+  // may remove itself (or any other) from inside a call. Ids are never reused.
+  using ExecListener = std::function<void(std::uint64_t pc)>;
+  using AccessListener = std::function<void(std::uint64_t address, bool write)>;
+  int add_exec_listener(ExecListener listener);
+  int add_access_listener(AccessListener listener);
+  void remove_listener(int id);
+  [[nodiscard]] bool has_listeners() const;
+
   // ---- the session's side (called by Session; not for other callers) ----
   void settle();  // puts a core held mid-frame back to the end of its frame
   void before_frame(const emu::InputFrame& input, emu::RunFlags flags);
@@ -127,7 +138,8 @@ private:
 
   void install_hooks();
   void remove_hooks();
-  [[nodiscard]] bool armed() const;
+  [[nodiscard]] bool armed() const;    // a breakpoint or a step: frames are kept for replaying
+  [[nodiscard]] bool hooked() const;   // armed, or listeners: the core's hooks are needed
   void on_instruction(std::uint64_t pc, bool interrupt);
   [[nodiscard]] bool goal_met(std::uint64_t pc, bool interrupt, bool tracking);
   void apply_edit(const Edit& e);
@@ -148,6 +160,17 @@ private:
   bool access_hook_ = false;  // the core reports memory reads and writes
 
   std::vector<Breakpoint> breakpoints_;
+  struct ExecSlot {
+    int id = -1;
+    ExecListener f;
+  };
+  struct AccessSlot {
+    int id = -1;
+    AccessListener f;
+  };
+  std::vector<ExecSlot> exec_listeners_;  // a removed one is blanked (id -1), and dropped between frames
+  std::vector<AccessSlot> access_listeners_;
+  int next_listener_ = 1;
 
   // the frame being run or replayed
   std::vector<std::byte> start_state_;  // before the frame

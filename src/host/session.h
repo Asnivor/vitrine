@@ -53,6 +53,9 @@ public:
   // Throws on failure: invalid settings, missing firmware, core construction errors.
   Session(const emu::CoreFactory& factory, emu::SettingsValues sync_settings, emu::SettingsValues settings,
           SessionOptions options = {});
+  ~Session();
+  Session(const Session&) = delete;
+  Session& operator=(const Session&) = delete;
 
   [[nodiscard]] const emu::CoreFactory& factory() const { return *factory_; }
   // How this session was made (a second session for the same machine is made the same way).
@@ -182,9 +185,11 @@ public:
   // rewind. Returns false when there is nothing older to go back to.
   bool rewind_step();
 
-  // ---- the debugger (host/debug/debugger.h): it registers itself while it exists ----
+  // ---- the debugger (host/debug/debugger.h) ----
+  // The session's debugger, made on first use and shared by everything that wants one (the GUI's debug tools,
+  // Lua's memory callbacks). A Debugger made separately (tests) registers itself instead while it exists.
+  [[nodiscard]] Debugger& debugger();
   void set_debugger(Debugger* debugger) { debugger_ = debugger; }
-  [[nodiscard]] Debugger* debugger() { return debugger_; }
   // Called at the start of every frame, before anything else (RAM Watch's frozen values are written here).
   void set_before_frame(std::function<void()> fn) { before_frame_ = std::move(fn); }
 
@@ -224,6 +229,7 @@ private:
   std::function<void(std::span<const emu::MidiOut::Byte>)> midi_sink_;
   bool rewound_ = false;  // the next frame redraws a rewind step: its printing is not passed on
   Debugger* debugger_ = nullptr;
+  std::unique_ptr<Debugger> own_debugger_;  // (declared after core_: it goes first, while the core is there)
   std::function<void()> before_frame_;
   void save_ram_to_defaults();
 };

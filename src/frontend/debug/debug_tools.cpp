@@ -138,8 +138,8 @@ void DebugTools::attach(host::Session* session) {
   if (session_ != nullptr) {
     session_->set_before_frame({});
   }
-  // The debugger keeps its breakpoints only for the machine they were set on.
-  debugger_.reset();
+  // The session's debugger: its breakpoints belong to that machine.
+  debugger_ = nullptr;
   ram_search_.reset();
   session_ = session;
   was_stopped_ = false;
@@ -156,7 +156,7 @@ void DebugTools::attach(host::Session* session) {
     w.valid = false;
   }
   if (session_ != nullptr) {
-    debugger_ = std::make_unique<host::Debugger>(*session_);
+    debugger_ = &session_->debugger();
     session_->set_before_frame([this] { ram_watch_.apply_freezes(session_->core().service<emu::MemoryDomains>()); });
   }
 }

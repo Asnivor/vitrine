@@ -139,11 +139,46 @@ bool Debugger::armed() const {
   return goal_ != Goal::None || std::ranges::any_of(breakpoints_, [](const Breakpoint& b) { return b.enabled; });
 }
 
+bool Debugger::hooked() const { return armed() || has_listeners(); }
+
+bool Debugger::has_listeners() const {
+  return std::ranges::any_of(exec_listeners_, [](const ExecSlot& s) { return s.id >= 0; }) ||
+         std::ranges::any_of(access_listeners_, [](const AccessSlot& s) { return s.id >= 0; });
+}
+
+int Debugger::add_exec_listener(ExecListener listener) {
+  const int id = next_listener_++;
+  exec_listeners_.push_back({id, std::move(listener)});
+  install_hooks();
+  return id;
+}
+
+int Debugger::add_access_listener(AccessListener listener) {
+  const int id = next_listener_++;
+  access_listeners_.push_back({id, std::move(listener)});
+  install_hooks();
+  return id;
+}
+
+void Debugger::remove_listener(int id) {
+  // blanked, not erased: this may be called from inside a listener while the list is being walked
+  for (auto& s : exec_listeners_) {
+    if (s.id == id) {
+      s.id = -1;
+    }
+  }
+  for (auto& s : access_listeners_) {
+    if (s.id == id) {
+      s.id = -1;
+    }
+  }
+}
+
 void Debugger::install_hooks() {
   if (hooks_ == nullptr) {
     return;
   }
-  if (!armed() && !replaying_) {
+  if (!hooked() && !replaying_) {
     remove_hooks();
     return;
   }
@@ -154,6 +189,13 @@ void Debugger::install_hooks() {
   }
   if (access_hook_) {
     hooks_->set_ram_access_hook([this](std::uint64_t address, bool write) {
+      if (!replaying_) {
+        for (std::size_t i = 0; i < access_listeners_.size(); ++i) {  // (by index: a call may add one)
+          if (access_listeners_[i].id >= 0) {
+            access_listeners_[i].f(address, write);
+          }
+        }
+      }
       for (const auto& b : breakpoints_) {
         if (b.enabled && b.address == address &&
             ((write && b.kind == Breakpoint::Kind::Write) || (!write && b.kind == Breakpoint::Kind::Read))) {
@@ -226,6 +268,13 @@ std::optional<std::uint64_t> Debugger::program_counter() const {
 // Called before every instruction while armed or replaying.
 void Debugger::on_instruction(std::uint64_t pc, bool interrupt) {
   const std::uint64_t i = index_++;
+  if (!replaying_) {
+    for (std::size_t n = 0; n < exec_listeners_.size(); ++n) {  // (by index: a call may add one)
+      if (exec_listeners_[n].id >= 0) {
+        exec_listeners_[n].f(pc);
+      }
+    }
+  }
   if (replaying_) {
     for (const auto& e : journal_) {
       if (e.instruction == i) {
@@ -355,6 +404,11 @@ void Debugger::load_core(const std::vector<std::byte>& in) {
 }
 
 void Debugger::before_frame(const emu::InputFrame& input, emu::RunFlags flags) {
+  std::erase_if(exec_listeners_, [](const ExecSlot& s) { return s.id < 0; });
+  std::erase_if(access_listeners_, [](const AccessSlot& s) { return s.id < 0; });
+  if (!hooked()) {
+    remove_hooks();
+  }
   have_frame_ = false;
   if (hooks_ == nullptr || !armed()) {
     return;
