@@ -20,6 +20,8 @@
 
 namespace vitrine::host {
 
+class Debugger;
+
 struct SessionOptions {
   bool deterministic = true;
   // Resolves the core's firmware (see FirmwareManager::provider); empty = none available.
@@ -180,7 +182,15 @@ public:
   // rewind. Returns false when there is nothing older to go back to.
   bool rewind_step();
 
+  // ---- the debugger (host/debug/debugger.h): it registers itself while it exists ----
+  void set_debugger(Debugger* debugger) { debugger_ = debugger; }
+  [[nodiscard]] Debugger* debugger() { return debugger_; }
+  // Called at the start of every frame, before anything else (RAM Watch's frozen values are written here).
+  void set_before_frame(std::function<void()> fn) { before_frame_ = std::move(fn); }
+
 private:
+  // A core the debugger holds part-way through a frame is put back to the frame's end first.
+  void settle_debugger();
   void sync_with_header(emu::StateArchive& archive);
   void load_state_keep_rewind(std::span<const std::byte> state);
   void apply_media_event(const MediaEvent& event);
@@ -213,6 +223,8 @@ private:
   std::function<void(int, std::span<const std::uint8_t>)> printer_dots_sink_;
   std::function<void(std::span<const emu::MidiOut::Byte>)> midi_sink_;
   bool rewound_ = false;  // the next frame redraws a rewind step: its printing is not passed on
+  Debugger* debugger_ = nullptr;
+  std::function<void()> before_frame_;
   void save_ram_to_defaults();
 };
 

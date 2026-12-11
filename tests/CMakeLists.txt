@@ -28,6 +28,7 @@ add_executable(vitrine_tests
   unit/host/av_dump_tests.cpp
   unit/host/config_tests.cpp
   unit/host/core_settings_tests.cpp
+  unit/host/debugger_tests.cpp
   unit/jukebox/player_tests.cpp
   unit/jukebox/ripper_tests.cpp
   unit/jukebox/sid_ripper_tests.cpp

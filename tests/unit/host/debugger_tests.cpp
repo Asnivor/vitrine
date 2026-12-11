@@ -1,0 +1,347 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "cores/registry.h"
+#include "host/debug/debugger.h"
+#include "host/debug/ram_watch.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/session.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <filesystem>
+#include <memory>
+#include <optional>
+#include <vector>
+
+using namespace vitrine;
+
+namespace {
+
+std::unique_ptr<host::Session> spectrum48() {
+  static host::FirmwareManager fw({}, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  const auto* f = cores::find_core("zxspectrum");
+  REQUIRE(f != nullptr);
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("machine", std::string("ZXSpectrum48"));
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+}
+
+emu::MemoryDomain& bus(host::Session& s) {
+  auto* d = s.core().service<emu::MemoryDomains>()->find("System Bus");
+  REQUIRE(d != nullptr);
+  return *d;
+}
+
+std::uint64_t reg(host::Session& s, std::string_view name) {
+  std::optional<std::uint64_t> value;
+  for (const auto& r : s.core().service<emu::Debuggable>()->registers()) {
+    if (r.name == name) {
+      value = r.value;
+    }
+  }
+  REQUIRE(value.has_value());
+  return *value;
+}
+
+// 8000 DI; LD A,0; loop: INC A; LD (9000),A; CALL 8010; JR loop.  8010 NOP; RET
+void load_program(host::Session& s) {
+  const auto idle = s.make_input();
+  for (int i = 0; i < 60; ++i) {
+    s.run_frame(idle);  // past the ROM's start-up
+  }
+  const std::vector<std::uint8_t> code = {0xF3, 0x3E, 0x00, 0x3C, 0x32, 0x00, 0x90, 0xCD, 0x10, 0x80, 0x18, 0xF7};
+  for (std::size_t i = 0; i < code.size(); ++i) {
+    bus(s).poke(0x8000 + i, code[i]);
+  }
+  bus(s).poke(0x8010, 0x00);
+  bus(s).poke(0x8011, 0xC9);
+  auto* dbg = s.core().service<emu::Debuggable>();
+  REQUIRE(dbg->set_register("SP", 0xA000));
+  REQUIRE(dbg->set_register("PC", 0x8000));
+}
+
+// Runs frames until the debugger stops (at most `limit`).
+bool run_until_stopped(host::Session& s, host::Debugger& d, int limit = 5) {
+  const auto idle = s.make_input();
+  for (int i = 0; i < limit && !d.stopped(); ++i) {
+    s.run_frame(idle);
+  }
+  return d.stopped();
+}
+
+} // namespace
+
+TEST_CASE("Debugger: classify_flow reads calls and returns on every CPU", "[debugger]") {
+  using host::FlowKind;
+  CHECK(host::classify_flow("CALL 8010h") == FlowKind::Call);
+  CHECK(host::classify_flow("call nz,1234") == FlowKind::Call);
+  CHECK(host::classify_flow("RST 38h") == FlowKind::Call);
+  CHECK(host::classify_flow("JSR $FFEE") == FlowKind::Call);
+  CHECK(host::classify_flow("LBSR $1234") == FlowKind::Call);
+  CHECK(host::classify_flow("RET") == FlowKind::Return);
+  CHECK(host::classify_flow("RET Z") == FlowKind::Return);
+  CHECK(host::classify_flow("RETI") == FlowKind::Return);
+  CHECK(host::classify_flow("RTS") == FlowKind::Return);
+  CHECK(host::classify_flow("RTI") == FlowKind::Return);
+  CHECK(host::classify_flow("PULS A,B,PC") == FlowKind::Return);
+  CHECK(host::classify_flow("PULS A,B") == FlowKind::Other);
+  CHECK(host::classify_flow("JP 1234") == FlowKind::Other);
+  CHECK(host::classify_flow("LD A,(HL)") == FlowKind::Other);
+}
+
+TEST_CASE("Debugger: a breakpoint stops mid-frame, and stepping into, over and out works", "[debugger]") {
+  auto s = spectrum48();
+  load_program(*s);
+  host::Debugger d(*s);
+  REQUIRE(d.available());
+  d.toggle_breakpoint(0x8010);
+  REQUIRE(run_until_stopped(*s, d));
+  CHECK(d.mid_frame());
+  CHECK(reg(*s, "PC") == 0x8010);
+  CHECK(d.stop_reason() == "Breakpoint at 8010");
+  const auto first = *d.position();
+
+  // into: NOP, then RET back to the JR
+  REQUIRE(d.step_into() == host::Debugger::Next::Stopped);
+  CHECK(reg(*s, "PC") == 0x8011);
+  CHECK(d.position()->instruction == first.instruction + 1);
+  REQUIRE(d.step_into() == host::Debugger::Next::Stopped);
+  CHECK(reg(*s, "PC") == 0x800A);
+
+  // run to the CALL, then over it
+  REQUIRE(d.run_to(0x8007) == host::Debugger::Next::Stopped);
+  CHECK(reg(*s, "PC") == 0x8007);
+  d.toggle_breakpoint(0x8010);  // (cleared, or stepping over would stop inside)
+  REQUIRE(!d.has_breakpoint(0x8010));
+  REQUIRE(d.step_over() == host::Debugger::Next::Stopped);
+  CHECK(reg(*s, "PC") == 0x800A);
+
+  // into the routine, then out of it
+  REQUIRE(d.run_to(0x8010) == host::Debugger::Next::Stopped);
+  REQUIRE(d.step_out() == host::Debugger::Next::Stopped);
+  CHECK(reg(*s, "PC") == 0x800A);
+  CHECK(d.stop_reason() == "Step out");
+}
+
+TEST_CASE("Debugger: a change watchpoint stops after the instruction that wrote", "[debugger]") {
+  auto s = spectrum48();
+  load_program(*s);
+  host::Debugger d(*s);
+  d.add_breakpoint({host::Breakpoint::Kind::Change, 0x9000, "System Bus", true});
+  REQUIRE(run_until_stopped(*s, d));
+  CHECK(reg(*s, "PC") == 0x8007);  // after LD (9000),A
+  const auto a = reg(*s, "A");
+  CHECK(bus(*s).peek(0x9000) == a);
+  // and again on the next write
+  REQUIRE(d.resume() == host::Debugger::Next::Stopped);
+  CHECK(reg(*s, "PC") == 0x8007);
+  CHECK(bus(*s).peek(0x9000) == ((a + 1) & 0xFF));
+}
+
+TEST_CASE("Debugger: stopping and resuming leaves the machine exactly as an undisturbed run", "[debugger]") {
+  auto plain = spectrum48();
+  load_program(*plain);
+  auto debugged = spectrum48();
+  load_program(*debugged);
+  const auto idle = plain->make_input();
+  {
+    host::Debugger d(*debugged);
+    d.toggle_breakpoint(0x8010);
+    int stops = 0;
+    for (int frame = 0; frame < 10; ++frame) {
+      plain->run_frame(idle);
+      debugged->run_frame(idle);
+      // step about a bit at each stop, then carry on
+      while (d.stopped() && stops < 40) {
+        ++stops;
+        if (stops % 3 == 0) {
+          (void)d.step_into();
+        }
+        if (d.resume() == host::Debugger::Next::Run) {
+          break;
+        }
+      }
+    }
+    CHECK(stops >= 10);
+    d.clear_breakpoints();
+  }  // the debugger settles the core as it goes
+  CHECK(debugged->save_state() == plain->save_state());
+}
+
+TEST_CASE("Debugger: an edit while stopped mid-frame takes effect there, and in the rest of the frame", "[debugger]") {
+  auto reference = spectrum48();
+  load_program(*reference);
+  auto s = spectrum48();
+  load_program(*s);
+  host::Debugger d(*s);
+  d.toggle_breakpoint(0x8004);  // before LD (9000),A
+  REQUIRE(run_until_stopped(*s, d));
+  const auto a_before = reg(*s, "A");
+  REQUIRE(d.set_register("A", 0x77));
+  CHECK(reg(*s, "A") == 0x77);
+  REQUIRE(d.step_into() == host::Debugger::Next::Stopped);  // the replay makes the edit again at the same place
+  CHECK(bus(*s).peek(0x9000) == 0x77);
+  d.clear_breakpoints();
+  REQUIRE(d.resume() == host::Debugger::Next::Run);
+  CHECK(!d.stopped());
+  // The frame ran to its end from the edited A: the counter is the undisturbed run's, moved on by the edit.
+  const auto idle = reference->make_input();
+  while (reference->core().counters().frame < s->core().counters().frame) {
+    reference->run_frame(idle);
+  }
+  const auto expected = (bus(*reference).peek(0x9000) + 0x77 - a_before) & 0xFF;
+  CHECK(bus(*s).peek(0x9000) == expected);
+}
+
+TEST_CASE("Debugger: step into from a paused frame boundary stops in the next frame", "[debugger]") {
+  auto s = spectrum48();
+  load_program(*s);
+  host::Debugger d(*s);
+  REQUIRE(d.step_into() == host::Debugger::Next::Run);
+  REQUIRE(run_until_stopped(*s, d, 1));
+  CHECK(d.position()->instruction == 1);  // the instruction at the PC ran
+  CHECK(reg(*s, "PC") == 0x8001);
+  // a state saved while stopped is the frame's end
+  const auto state = s->save_state();
+  CHECK(!d.stopped());
+  CHECK(!d.mid_frame());
+  s->load_state(state);
+}
+
+TEST_CASE("RAM Watch: values, previous values, change counts and freezing", "[debugger][ramwatch]") {
+  auto s = spectrum48();
+  load_program(*s);
+  auto* domains = s->core().service<emu::MemoryDomains>();
+  host::RamWatch w;
+  w.add({host::Watch::Size::Byte, host::Watch::Display::Unsigned, false, "System Bus", 0x9000, "counter"});
+  w.add({host::Watch::Size::Word, host::Watch::Display::Hex, false, "System Bus", 0x8000, "code"});
+  w.update(domains);
+  CHECK(w.watches()[1].value == 0x3EF3);
+  CHECK(w.watches()[1].valid);
+  const auto idle = s->make_input();
+  s->run_frame(idle);
+  w.update(domains);
+  CHECK(w.watches()[0].changes == 1);
+  CHECK(w.watches()[0].value == bus(*s).peek(0x9000));
+  CHECK(w.watches()[1].changes == 0);
+
+  REQUIRE(w.write(domains, 1, 0x1234));
+  CHECK(bus(*s).peek(0x8000) == 0x34);
+  CHECK(bus(*s).peek(0x8001) == 0x12);
+  w.watches()[1].big_endian = true;
+  w.update(domains);
+  CHECK(w.watches()[1].value == 0x3412);
+
+  w.watches()[0].frozen = true;
+  w.watches()[0].freeze_value = 5;
+  w.apply_freezes(domains);
+  CHECK(bus(*s).peek(0x9000) == 5);
+}
+
+TEST_CASE("RAM Watch: values format and parse in every notation", "[ramwatch]") {
+  host::Watch b{host::Watch::Size::Byte, host::Watch::Display::Signed};
+  CHECK(host::format_watch_value(b, 0xFF) == "-1");
+  CHECK(host::parse_watch_value(b, "-1") == 0xFFu);
+  CHECK(!host::parse_watch_value(b, "200"));
+  b.display = host::Watch::Display::Binary;
+  CHECK(host::format_watch_value(b, 0xA5) == "1010 0101");
+  CHECK(host::parse_watch_value(b, "1010 0101") == 0xA5u);
+  host::Watch w{host::Watch::Size::Word, host::Watch::Display::Hex};
+  CHECK(host::format_watch_value(w, 0xBEEF) == "BEEF");
+  CHECK(host::parse_watch_value(w, "$beef") == 0xBEEFu);
+  w.display = host::Watch::Display::Fixed12_4;
+  CHECK(host::format_watch_value(w, 0x0018) == "1.5");
+  CHECK(host::parse_watch_value(w, "1.5") == 0x18u);
+  host::Watch f{host::Watch::Size::DWord, host::Watch::Display::Float};
+  CHECK(host::format_watch_value(f, 0x3FC00000) == "1.5");
+  CHECK(host::parse_watch_value(f, "1.5") == 0x3FC00000u);
+}
+
+TEST_CASE("RAM Watch: BizHawk's .wch files round-trip", "[ramwatch]") {
+  host::RamWatch w;
+  w.add({host::Watch::Size::Byte, host::Watch::Display::Unsigned, false, "Main RAM", 0x1A, "lives"});
+  w.add({host::Watch::Size::Separator});
+  w.add({host::Watch::Size::Word, host::Watch::Display::Hex, true, "System Bus", 0x5C78, "FRAMES"});
+  const auto text = w.to_wch("ZXSpectrum");
+  CHECK(text.starts_with("SystemID ZXSpectrum\n001A\tb\tu\t0\tMain RAM\tlives\n"));
+  host::RamWatch back;
+  REQUIRE(back.from_wch(text) == 3);
+  REQUIRE(back.watches().size() == 3);
+  CHECK(back.watches()[0].address == 0x1A);
+  CHECK(back.watches()[0].notes == "lives");
+  CHECK(back.watches()[1].is_separator());
+  CHECK(back.watches()[2].big_endian);
+  CHECK(back.watches()[2].domain == "System Bus");
+  CHECK(back.watches()[2].display == host::Watch::Display::Hex);
+  // a BizHawk file written on Windows, with CRLF and an unknown line
+  REQUIRE(back.from_wch("SystemID NES\r\n0300\tw\ts\t0\tRAM\tx speed\r\ngarbage\r\n", true) == 1);
+  CHECK(back.watches().back().size == host::Watch::Size::Word);
+  CHECK(back.watches().back().display == host::Watch::Display::Signed);
+}
+
+// Every core with a CPU: break in, step, step over and out, resume; the machine must end exactly as a run the
+// debugger never touched. (Cores whose required firmware isn't here are skipped: the local ROMs.)
+TEST_CASE("Debugger: works on every core, and leaves each exactly as an undisturbed run", "[debugger][allcores]") {
+  static host::FirmwareManager fw(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/firmware",
+                                  std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  for (const auto* f : cores::all_cores()) {
+    DYNAMIC_SECTION(f->info().id) {
+      host::SessionOptions o;
+      o.firmware = fw.provider(f->firmware());
+      auto make = [&] {
+        return std::make_unique<host::Session>(*f, emu::SettingsValues(f->sync_schema()),
+                                               emu::SettingsValues(f->settings_schema()), o);
+      };
+      std::unique_ptr<host::Session> plain;
+      try {
+        plain = make();
+      } catch (const std::exception& e) {
+        WARN(f->info().id << " skipped: " << e.what());
+        continue;
+      }
+      auto debugged = make();
+      if (debugged->core().service<emu::ExecHooks>() == nullptr) {
+        continue;  // (testcore: no CPU)
+      }
+      const auto idle = plain->make_input();
+      for (int i = 0; i < 30; ++i) {
+        plain->run_frame(idle);
+        debugged->run_frame(idle);
+      }
+      {
+        host::Debugger d(*debugged);
+        REQUIRE(d.available());
+        d.stop_at_next_instruction();
+        plain->run_frame(idle);
+        debugged->run_frame(idle);
+        REQUIRE(d.stopped());
+        CHECK(d.position()->instruction == 0);
+        for (int i = 0; i < 20; ++i) {
+          REQUIRE(d.step_into() == host::Debugger::Next::Stopped);
+          CHECK(d.position()->instruction == static_cast<std::uint64_t>(i + 1));
+        }
+        (void)d.step_over();
+        (void)d.step_over();
+        CHECK(d.stopped());
+        // out of whatever routine this is: found in this frame or a later one
+        for (int frame = 0; frame < 3 && d.step_out() == host::Debugger::Next::Run; ++frame) {
+          plain->run_frame(idle);
+          debugged->run_frame(idle);
+          if (d.stopped()) {
+            break;
+          }
+        }
+        REQUIRE(d.resume() == host::Debugger::Next::Run);  // no breakpoints: carry on
+      }
+      for (int i = 0; i < 5; ++i) {
+        plain->run_frame(idle);
+        debugged->run_frame(idle);
+      }
+      CHECK(debugged->core().counters().frame == plain->core().counters().frame);
+      CHECK(debugged->save_state() == plain->save_state());
+    }
+  }
+}
