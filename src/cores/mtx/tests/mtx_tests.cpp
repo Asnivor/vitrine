@@ -301,3 +301,111 @@ TEST_CASE("MTX: survey the games (local)", "[.mtxgames]") {
     save_ppm(*s, name.string().c_str());
   }
 }
+
+namespace {
+
+const std::filesystem::path kGames = kLocal / "mtx/memu/games.mfloppy";
+const std::filesystem::path kGameBase = kLocal / "mtx/gamebase";
+
+bool have_disk_firmware() {
+  const auto* f = cores::find_core("mtx");
+  host::FirmwareManager fw(kLocal / "firmware", {});
+  for (const auto& r : f->firmware()) {
+    if ((r.id == "mtx.sdx" || r.id == "mtx.cpm") && !fw.resolve(r).found()) {
+      return false;
+    }
+  }
+  return have_firmware();
+}
+
+} // namespace
+
+// The SDX: its ROM (in slot 5) adds the USER commands; USER DIR reads the disk's catalogue through the WD1793.
+TEST_CASE("MTX: the SDX reads a disk's catalogue (local)", "[mtx][disk][local]") {
+  if (!have_disk_firmware() || !std::filesystem::exists(kGames)) {
+    SKIP("the SDX ROM or MEMU's games.mfloppy are not in tests/data/local");
+  }
+  auto s = boot("MTX512", {{"disk_system", "SDX"}});
+  s->insert_media(1, read_file(kGames), "games.mfloppy");
+  REQUIRE(frames_to_ready(*s, 900) > 0);
+  const int before = non_backdrop(*s);
+  type(*s, "USER DIR\n");
+  run(*s, 200);
+  CHECK(non_backdrop(*s) > before + 2000);  // a screenful of names
+  const auto* drives = s->core().service<emu::DriveActivity>();
+  REQUIRE(drives != nullptr);
+  CHECK(drives->drives().size() == 2);
+}
+
+// CP/M: the boot ROM (slot 4) sets up the 80-column board's 6845 and boots CP/M from drive A; the picture is
+// the board's monitor.
+TEST_CASE("MTX: CP/M boots from the SDX onto the 80-column board (local)", "[mtx][disk][local]") {
+  if (!have_disk_firmware() || !std::filesystem::exists(kGames)) {
+    SKIP("the SDX and CP/M ROMs or MEMU's games.mfloppy are not in tests/data/local");
+  }
+  auto s = boot("MTX512", {{"disk_system", "CPM"}});
+  s->insert_media(1, read_file(kGames), "games.mfloppy");
+  run(*s, 400);
+  const auto v = s->core().video();
+  CHECK(v.width == 640);
+  int lit = 0;
+  for (int y = 0; y < v.height; ++y) {
+    for (const auto p : v.row(y)) {
+      lit += (p & 0xFFFFFF) != 0;
+    }
+  }
+  CHECK(lit > 2000);  // CP/M's sign-on and the disk's configuration report
+
+  // and a state there replays (the disk, the FDC, the board in it)
+  const auto state = s->save_state();
+  run(*s, 100);
+  const auto expected = s->digest();
+  s->load_state(state);
+  run(*s, 100);
+  CHECK(s->digest() == expected);
+}
+
+// A .RUN file goes in once BASIC has started, and runs.
+TEST_CASE("MTX: a .RUN program loads and runs (local)", "[mtx][local]") {
+  const auto file = kGameBase / "TOADO.RUN";
+  if (!have_firmware() || !std::filesystem::exists(file)) {
+    SKIP("the MTX ROMs or TOADO.RUN are not in tests/data/local");
+  }
+  auto s = boot();
+  s->insert_media(2, read_file(file), "TOADO.RUN");
+  run(*s, 400);
+  CHECK(non_backdrop(*s) > 5000);  // Toado's title
+}
+
+// SAVE onto a blank tape (the deck recording the cassette output, timed by CTC channel 1), then LOAD it back on
+// another machine: the program comes back.
+TEST_CASE("MTX: a program SAVEd to tape LOADs back (local)", "[mtx][tape][local]") {
+  if (!have_firmware()) {
+    SKIP("the MTX ROMs are not in tests/data/local/firmware");
+  }
+  auto a = boot();
+  REQUIRE(frames_to_ready(*a, 600) > 0);
+  type(*a, "10 PRINT 12345\n");
+  auto* deck = a->core().service<emu::TapeDeckStatus>();
+  REQUIRE(deck != nullptr);
+  auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  a->insert_media(0, blank->image, "blank.csw");
+  press(*a, {"Record Tape"});
+  type(*a, "SAVE \"A\"\n");
+  run(*a, 1500);
+  press(*a, {"Stop Tape"});
+  auto* bay = a->core().service<emu::MediaBay>();
+  const auto written = bay->written(0, 0);
+  REQUIRE(written.has_value());
+
+  auto b = boot();
+  REQUIRE(frames_to_ready(*b, 600) > 0);
+  b->insert_media(0, written->image, "saved.csw");
+  type(*b, "LOAD \"\"\n");
+  run(*b, 1200);
+  const int before = non_backdrop(*b);
+  type(*b, "LIST\n");
+  run(*b, 30);
+  CHECK(non_backdrop(*b) > before + 100);  // the line listed
+}
