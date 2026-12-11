@@ -35,6 +35,12 @@ public:
 [[nodiscard]] bool is_uef(std::span<const std::uint8_t> data);
 [[nodiscard]] std::vector<TapeBlock> read_uef(std::span<const std::uint8_t> data);
 
+// The Dragon's and the Tandy Color Computer's CAS: the BASIC ROM's bytes, each bit one cycle of ~1200 Hz (0) or
+// ~2400 Hz (1), as XRoar times them; one block per ROM block (named from its namefile block). CAS has no
+// signature: is_cas looks for the leader and sync byte at the start.
+[[nodiscard]] bool is_cas(std::span<const std::uint8_t> data);
+[[nodiscard]] std::vector<TapeBlock> read_cas(std::span<const std::uint8_t> data);
+
 // C64 TAP ("C64-TAPE-RAW", versions 0-2): each pulse is the time between two falling edges of the
 // datasette's read line, in units of 8 cycles of the clock it was recorded at (its header names PAL, NTSC or
 // PAL-N); version 1 gives long pulses in cycles, version 2 (the C16's) half pulses.

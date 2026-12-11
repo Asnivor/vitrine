@@ -74,6 +74,8 @@ enum class TapeBlockType {
   UefData,
   UefCarrier,
   UefGap,
+  // CAS (the Dragon and the Tandy Color Computer)
+  CasData,
 };
 
 [[nodiscard]] const char* tape_block_type_name(TapeBlockType type);

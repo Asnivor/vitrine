@@ -49,6 +49,7 @@ const char* tape_block_type_name(TapeBlockType type) {
   case TapeBlockType::UefData: return "Data";
   case TapeBlockType::UefCarrier: return "Carrier Tone";
   case TapeBlockType::UefGap: return "Gap";
+  case TapeBlockType::CasData: return "CAS data";
   }
   return "Unknown";
 }

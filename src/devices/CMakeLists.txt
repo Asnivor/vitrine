@@ -159,6 +159,22 @@ find_package(miniz CONFIG REQUIRED)
 target_link_libraries(vitrine_devices PUBLIC vitrine::emu PRIVATE miniz::miniz)
 vitrine_target_defaults(vitrine_devices)
 
+# The Dragon's and the Tandy Color Computer's chips: the 6809, the SAM, the VDG and the full 6821 PIA.
+target_sources(vitrine_devices PRIVATE
+  cpu/m6809/m6809.h
+  cpu/m6809/m6809_disassembler.cpp
+  cpu/m6809/m6809_disassembler.h
+  io/mc6821/pia6821.cpp
+  io/mc6821/pia6821.h
+  io/mos6551/mos6551.h
+  logic/mc6883/mc6883.cpp
+  logic/mc6883/mc6883.h
+  storage/floppy/formats/jvc_vdk/jvc_vdk.cpp
+  storage/floppy/formats/jvc_vdk/jvc_vdk.h
+  storage/tape/formats/cas/cas_format.cpp
+  video/mc6847/mc6847.h
+  video/mc6847/mc6847_font.inl)
+
 # The SID: libresidfp's emulation (sound/sid/residfp, ported) and Vitrine's wrapper (sound/sid/sid.*). A
 # target of its own, built at the compiler's default warning level: the ported code keeps upstream's style,
 # and vitrine_target_defaults is for Vitrine's own code. Only the wrapper's header is seen outside it.
@@ -267,4 +283,10 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crt_monitor/tests/crt_monitor_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/vic2/tests/vic2_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tv_decoder/tests/tv_decoder_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6809/tests/m6809_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6821/tests/pia6821_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/logic/mc6883/tests/mc6883_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/mc6847/tests/mc6847_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/jvc_vdk_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/cas_tests.cpp
   PARENT_SCOPE)

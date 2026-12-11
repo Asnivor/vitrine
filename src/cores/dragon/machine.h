@@ -1,0 +1,239 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2003-2026 Ciaran Anscomb
+// Derived from: XRoar src/dragon/dragon.c, dragon32.c, dragon64.c, src/vdg_pal.c, src/sound.c (the mux's
+// measured levels) and src/dragondos.c (XRoar, a Dragon/Tandy CoCo emulator, GPL-3.0-or-later)
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Vitrine's own machine around the
+// ported chips: one clock of 14.218 MHz ticks, events run as the CPU's cycles pass, no delegates.
+
+#pragma once
+
+#include "cores/dragon/keyboard.h"
+#include "devices/cpu/m6809/m6809.h"
+#include "devices/io/mc6821/pia6821.h"
+#include "devices/io/mos6551/mos6551.h"
+#include "devices/logic/mc6883/mc6883.h"
+#include "devices/sound/synth/band_limited_synth.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
+#include "devices/storage/floppy/drives/floppy_drive.h"
+#include "devices/storage/tape/deck/tape_deck.h"
+#include "devices/video/mc6847/mc6847.h"
+#include "emu/state_archive.h"
+
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <span>
+#include <vector>
+
+namespace vitrine::cores::dragon {
+
+enum class Model : int { Dragon32, Dragon64 };
+
+// The cartridge port: a DOS cartridge (its ROM and a WD2797 with up to four drives), a plain ROM cartridge, or
+// nothing.
+enum class CartKind : int { None, Rom, DragonDos };
+
+// What a machine is built with: fixed for its life (the sync settings, resolved).
+struct Config {
+  Model model = Model::Dragon32;
+  std::vector<std::uint8_t> rom0;  // 16K at &8000: BASIC (the Dragon 64's 32K-mode BASIC)
+  std::vector<std::uint8_t> rom1;  // 16K: the Dragon 64's 64K-mode BASIC (PIA1 PB2 low picks it)
+  int ram_kb = 32;                 // 32 or 64
+  CartKind cart = CartKind::None;
+  std::vector<std::uint8_t> cart_rom;  // 8K or 16K at &C000
+  bool cart_autorun = false;           // CART tied to Q (a ROM cartridge that starts itself)
+  bool auto_tape = true;               // the deck follows the cassette motor relay
+  int drives = 2;                      // on a DOS cartridge
+};
+
+class Machine;
+
+// The 6809's bus: every call one cycle, timed by the SAM.
+struct CpuLink {
+  Machine* m = nullptr;
+  std::uint8_t read(std::uint16_t a);
+  void write(std::uint16_t a, std::uint8_t v);
+  void instruction_start(std::uint16_t pc);
+  void interrupt_taken(std::uint16_t vector);
+};
+using Cpu = devices::M6809<CpuLink>;
+
+// The VDG's host: the machine.
+struct VdgLink {
+  Machine* m = nullptr;
+  void vdg_hs(bool level);
+  void vdg_fs(bool level);
+  void vdg_fetch(int nbytes, std::uint16_t* dest);
+  void vdg_render_line(unsigned burst, const std::uint8_t* colours);
+};
+using Vdg = devices::Mc6847<VdgLink>;
+
+class Machine final : devices::TapeHost, devices::FdcHost {
+public:
+  // The clock: the PAL Dragon's 14.218 MHz crystal (a CPU cycle is 16 ticks, 8 in the fast modes).
+  static constexpr std::int64_t kTickHz = 14'218'000;
+  // A frame: 262 lines of the VDG and the 50 lines the PAL circuit inserts, 912 ticks each.
+  static constexpr int kLineTicks = 912;
+  static constexpr int kFrameLines = 312;
+  static constexpr int kFrameTicks = kLineTicks * kFrameLines;  // 284544: 49.97 Hz
+  // The picture kept: the active area with its borders round it (as a PAL TV shows), in VDG half-pixels.
+  static constexpr int kPictureWidth = 720;
+  static constexpr int kPictureHeight = 288;
+  static constexpr int kPictureLeft = devices::vdg::kLeftBorderStart + 8;  // the line's first sample kept
+  static constexpr int kPictureTop = 15;  // lines from the field's start (FS rising) to the first kept
+
+  explicit Machine(Config config);
+  ~Machine() override = default;
+  Machine(const Machine&) = delete;
+  Machine& operator=(const Machine&) = delete;
+
+  [[nodiscard]] const Config& config() const { return config_; }
+  [[nodiscard]] Model model() const { return config_.model; }
+  [[nodiscard]] bool dragon64() const { return config_.model == Model::Dragon64; }
+
+  // ---- running ----
+  // One frame: to the next field sync (FS rising), at an instruction boundary.
+  void execute_frame(bool render);
+  [[nodiscard]] std::int64_t ticks() const { return now_; }
+  [[nodiscard]] int last_frame_ticks() const { return last_frame_ticks_; }
+  std::span<const std::int16_t> end_audio_frame();
+  // Power off and on: RAM to its power-on pattern, every chip reset.
+  void power_on();
+  // The reset button: the 6809, the SAM, the PIAs and the VDG reset; RAM kept (BASIC warm-starts).
+  void reset_button();
+
+  // ---- input, set before each frame ----
+  void clear_keys();
+  void set_key(int row, int column, bool down);
+  // the joysticks: 0-255 each axis (128 centred), and the fire buttons
+  std::array<std::array<std::uint8_t, 2>, 2> joystick{{{128, 128}, {128, 128}}};
+  std::array<bool, 2> fire{};
+  bool input_read = false;  // the keyboard was scanned this frame (else a lag frame)
+
+  // ---- media ----
+  devices::TapeDeck deck{*this, static_cast<double>(kTickHz) / 3'500'000.0};
+  [[nodiscard]] bool tape_motor() const { return motor_; }
+  void insert_disk(int drive, std::shared_ptr<devices::FluxDisk> disk);
+  [[nodiscard]] const devices::FloppyDrive& drive(int d) const { return drives_[static_cast<std::size_t>(d & 3)]; }
+  [[nodiscard]] bool has_dos() const { return config_.cart == CartKind::DragonDos; }
+  [[nodiscard]] bool fdc_active() const { return has_dos() && (fdc.busy() || dos_motor_); }
+
+  // ---- settings (cosmetic) ----
+  void set_volume(int v) { volume_ = v; }
+  void set_palette(int which);  // 0 the Dragon 64's measured, 1 the data sheet's
+
+  // ---- the picture ----
+  [[nodiscard]] const std::vector<std::uint32_t>& picture() const { return picture_; }
+
+  void sync_state(emu::StateArchive& ar);
+
+  // ---- the bus (public for the links and tools) ----
+  std::uint8_t cpu_cycle(bool rnw, std::uint16_t a, std::uint8_t d);
+  [[nodiscard]] std::uint8_t peek(std::uint16_t a) const;  // the CPU's view, no side effects
+  void poke_ram(std::uint16_t a, std::uint8_t v);           // into RAM where the CPU's view has RAM
+
+  // the chips
+  CpuLink cpu_link;
+  Cpu cpu;
+  devices::Mc6883 sam;
+  devices::Pia6821 pia0, pia1;
+  VdgLink vdg_link;
+  Vdg vdg;
+  devices::Mos6551 acia;  // the Dragon 64's serial port
+  devices::Wd1772 fdc;    // a DragonDOS cartridge's WD2797
+  devices::StereoSynth synth;
+  std::array<std::vector<std::uint8_t>, 2> ram;  // RAS0's bank and RAS1's (the CPU sees them through the SAM)
+  std::uint64_t frame_count = 0;
+
+  // tools (not state): each instruction's address and whether it is an interrupt handler's first
+  std::function<void(std::uint16_t, bool)> step_hook;
+  std::function<void(std::uint16_t, std::uint8_t)> io_write_hook;
+
+  // ---- the VDG's callbacks (VdgLink) and the CPU's (CpuLink) ----
+  void on_vdg_hs(bool level);
+  void on_vdg_fs(bool level);
+  void on_vdg_fetch(int nbytes, std::uint16_t* dest);
+  void on_vdg_render_line(const std::uint8_t* colours);
+  void on_instruction(std::uint16_t pc);
+  void on_interrupt() { interrupt_pending_ = true; }
+
+private:
+  // ---- time ----
+  void advance(int ticks);
+  void run_events_at(std::int64_t t);
+  void reschedule();
+  // ---- the PIAs' wiring ----
+  void keyboard_update();
+  void joystick_update();
+  void pia0_changed();
+  void pia1_changed();
+  void update_vdg_mode();
+  void update_sound();
+  void set_motor(bool on);
+  void printer_strobe(bool level);
+  // ---- the DOS cartridge ----
+  void dos_latch(std::uint8_t v);
+  void fdc_lines();
+  void on_fdc_interrupt(bool on) override;
+  void on_fdc_data_request(bool on) override;
+  void dragon_hs(bool level);
+  void line_chores();
+  // ---- RAM through the SAM ----
+  [[nodiscard]] std::uint8_t* ram_at(int bank, unsigned row, unsigned col);
+  [[nodiscard]] const std::uint8_t* ram_at(int bank, unsigned row, unsigned col) const;
+  void fill_power_on_ram();
+  void reset_chips();
+  // ---- TapeHost and FdcHost ----
+  [[nodiscard]] std::int64_t total_cycles() const override { return now_; }
+
+  Config config_;
+  // the RAM's organisation (XRoar's RAM_ORG: row bits, column mask and shift)
+  unsigned ram_row_mask_ = 0xFF, ram_col_mask_ = 0x7F, ram_col_shift_ = 8;
+
+  // time: ticks since power-on, and the next event's
+  std::int64_t now_ = 0;
+  std::int64_t next_event_ = 0;
+  std::int64_t frame_start_ = 0;
+  int last_frame_ticks_ = kFrameTicks;
+  bool field_done_ = false;
+  bool render_ = true;
+
+  // the PAL circuit: lines counted from FS, the VDG stopped at two points to insert 25 lines each
+  int pal_scanline_ = 0, pal_count_ = 0;
+  std::int64_t pal_rise_at_ = devices::Pia6821::kNever, pal_fall_at_ = devices::Pia6821::kNever;
+  void pal_hs_fall(std::int64_t at);
+
+  // the bus
+  std::uint8_t bus_ = 0xFF;  // what the data bus last carried (an unmapped read sees it)
+  bool rom1_selected_ = false;  // the Dragon 64's 64K-mode BASIC (PIA1 PB2 low)
+  // inputs
+  Matrix matrix_{};
+  // outputs derived from the PIAs (as last applied)
+  unsigned vdg_mode_ = 0;
+  bool motor_ = false;
+  bool cart_line_ = false;  // CART (PIA1 CB1): an autorun cartridge's Q, the DOS's DRQ
+  bool printer_strobe_ = true;
+
+  // sound: the multiplexer's state and the output's level (millivolts), in the synth's terms
+  int sound_level_ = 0;  // the last level given to the synth
+  int volume_ = 75;
+  int tape_audio_ = 0;   // the tape's level into the mux, 0 or 1
+
+  // the DOS cartridge
+  std::array<devices::FloppyDrive, 4> drives_{
+      devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525), devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525),
+      devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525), devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525)};
+  std::uint8_t dos_latch_ = 0;
+  bool dos_motor_ = false, dos_nmi_enable_ = false;
+  bool fdc_drq_ = false, fdc_intrq_ = false;
+
+  // the picture
+  std::vector<std::uint32_t> picture_;
+  std::array<std::uint32_t, 16> palette_{};
+  int out_line_ = 0;  // lines since FS rose
+
+  bool interrupt_pending_ = false;  // for step_hook (not state)
+};
+
+} // namespace vitrine::cores::dragon
