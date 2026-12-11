@@ -232,9 +232,20 @@ TEST_CASE("MTX: a .MTX tape loads in real time (local)", "[mtx][tape][local]") {
   if (!have_firmware() || !std::filesystem::exists(kKilopede)) {
     SKIP("the MTX ROMs or Kilopede are not in tests/data/local");
   }
-  const int frames = frames_to_load(kKilopede, {}, 2000);
+  const int frames = frames_to_load(kKilopede, {{"accelerate_loaders", "false"}}, 2000);
   INFO(frames);
   CHECK(frames > 1200);
+}
+
+// The same load with the loader accelerated: every bit still read from the signal, in a fraction of the frames.
+TEST_CASE("MTX: loader acceleration loads a .MTX tape much sooner (local)", "[mtx][tape][local]") {
+  if (!have_firmware() || !std::filesystem::exists(kKilopede)) {
+    SKIP("the MTX ROMs or Kilopede are not in tests/data/local");
+  }
+  const int frames = frames_to_load(kKilopede, {}, 2000);
+  INFO(frames);
+  CHECK(frames > 0);
+  CHECK(frames < 400);
 }
 
 TEST_CASE("MTX: flash loading takes a .MTX tape at once (local)", "[mtx][tape][local]") {
@@ -254,6 +265,10 @@ TEST_CASE("MTX: survey the games (local)", "[.mtxgames]") {
   const char* frames_env = std::getenv("VITRINE_MTX_FRAMES");
   const int frames = frames_env != nullptr ? std::atoi(frames_env) : 600;
   const auto dir = kLocal / "mtx/gamebase";
+  const char* only = std::getenv("VITRINE_MTX_ONLY");  // a part of the names to survey
+  const char* after = std::getenv("VITRINE_MTX_TYPE");  // text typed once loaded (RUN), then the frames again
+  const char* model = std::getenv("VITRINE_MTX_MODEL");
+  const char* flash = std::getenv("VITRINE_MTX_FLASH");
   if (!have_firmware() || out == nullptr || !std::filesystem::exists(dir)) {
     SKIP("needs the ROMs, tests/data/local/mtx/gamebase and VITRINE_MTX_OUT");
   }
@@ -262,14 +277,22 @@ TEST_CASE("MTX: survey the games (local)", "[.mtxgames]") {
     for (auto& c : ext) {
       c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     }
-    if (ext != ".mtx") {
+    if (ext != ".mtx" || (only != nullptr && entry.path().filename().string().find(only) == std::string::npos)) {
       continue;
     }
-    auto s = boot("MTX512", {{"flash_load", "true"}});
+    auto s = boot(model != nullptr ? model : "MTX512", {{"flash_load", flash != nullptr ? flash : "true"}});
     REQUIRE(frames_to_ready(*s, 600) > 0);
     s->insert_media(0, read_file(entry.path()), entry.path().filename().string());
     type(*s, "LOAD \"\"\n");
     run(*s, frames);
+    if (after != nullptr) {
+      std::string text = after;
+      for (auto& c : text) {
+        c = c == '/' ? '\n' : c;
+      }
+      type(*s, text);
+      run(*s, frames);
+    }
     const auto* deck = s->core().service<emu::TapeDeckStatus>();
     std::fprintf(stderr, "%-70s tape %5.1f of %5.1f s, lag %llu\n", entry.path().filename().string().c_str(),
                  deck->position_seconds(), deck->length_seconds(),

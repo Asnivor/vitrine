@@ -161,6 +161,15 @@ std::int64_t MtxTapeStream::next_edge() const {
   return len == 0 ? kNever : half_start_ + len;
 }
 
+void MtxTapeStream::advance(std::int64_t cycle, std::int64_t cycles) {
+  level(cycle);
+  const auto edge = next_edge();
+  if (!playing_ || edge == kNever || cycles <= 0) {
+    return;
+  }
+  half_start_ -= std::min(cycles, edge - cycle - 1);  // (never past the edge)
+}
+
 std::span<const std::uint8_t> MtxTapeStream::take(std::size_t count) {
   const auto n = std::min(count, data_.size() - pos_);
   const auto out = std::span<const std::uint8_t>(data_).subspan(pos_, n);

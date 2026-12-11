@@ -57,6 +57,8 @@ public:
   // The line at `cycle` (the stream brought up to it), and the cycle of its next edge (kNever: none coming).
   bool level(std::int64_t cycle);
   [[nodiscard]] std::int64_t next_edge() const;
+  // The tape moved on `cycles` at once, short of its next edge (loader acceleration).
+  void advance(std::int64_t cycle, std::int64_t cycles);
 
   // The bytes the head is on, taken at once (flash loading): up to `count` from the head, which moves past them.
   [[nodiscard]] std::span<const std::uint8_t> take(std::size_t count);

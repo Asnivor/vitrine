@@ -87,6 +87,11 @@ const SettingsSchema& sync_schema_instance() {
                "Real", {{"Real", "Real (the chip's access slots)"}, {"Ideal", "Ideal (at once)"}});
     s.add_bool("auto_tape", "Auto-load/stop tape",
                "The tape plays and stops as the ROM turns the cassette's motor on and off (port &1F).", true);
+    s.add_bool("accelerate_loaders", "Accelerate loaders",
+               "While the ROM's loader waits for the tape's next edge, the tape is moved on to just before it (the "
+               "half-cycles it doesn't time) or the passes of its timing loop are made at once (with their count): every "
+               "bit is still read from the signal, in a fraction of the time. Off, it loads in real time.",
+               true);
     s.add_bool("flash_load", "Flash loading",
                "The ROM's tape loads (LOAD) take each record straight into memory without playing it. Off, the tape "
                "plays in real time, as on the machine.",
@@ -207,6 +212,10 @@ public:
         r = high_;
       }
     }
+    rom_slot_ = media_slots_.size();
+    media_slots_.push_back({"rom", "ROM board (slot 2)", {"rom", "bin"}});
+    run_slot_ = media_slots_.size();
+    media_slots_.push_back({"run", "Program (.RUN)", {"run"}, false});
 
     const auto& c = sync.get_string("country");
     country_ = static_cast<std::uint8_t>((c == "French" ? 1 : c == "German" ? 2 : c == "Swedish" ? 3 : 0) << 2);
@@ -216,6 +225,7 @@ public:
     vdp_.set_ideal_timing(sync.get_string("vdp_timing") == "Ideal");
     auto_tape_ = sync.get_bool("auto_tape");
     flash_load_ = sync.get_bool("flash_load");
+    accelerate_ = sync.get_bool("accelerate_loaders");
     printer_fitted_ = sync.get_bool("printer");
     printed_.reserve(kPrintedRoom);
 
@@ -372,6 +382,15 @@ public:
         ar.sync("reset_held", reset_held_);
         ar.sync_array("tape_held", std::span(tape_held_));
         ar.sync_array("ram", std::span(ram_));
+        // a .RUN program still waiting for BASIC (kept whole: it is small) and which ROM board is in
+        ar.sync("run_pending", run_pending_);
+        ar.sync_vector("run_image", run_image_);
+        std::uint64_t rom_hash = rom_[2].data() == high_.data() || rom_name_.empty() ? 0 : fnv1a64(std::as_bytes(std::span(rom_[2])));
+        const auto mine = rom_hash;
+        ar.sync("rom_board", rom_hash);
+        if (ar.is_reading() && rom_hash != mine) {
+          throw emu::StateError("this state has a different ROM board in slot 2");
+        }
         if (ar.is_reading()) {
           page();
         }
@@ -821,8 +840,66 @@ private:
   // reset, the motor off). The tape ends up where playing the records would have left it.
   static constexpr std::uint16_t kRecordReader = 0x0AAE, kRecordExit = 0x0B06;
   void on_exec_fetch(std::uint16_t a) {
-    if (a == kRecordReader && (iobyte_ & 0x80) == 0 && read(kRecordReader) == 0x7A) [[unlikely]] {
+    if (run_pending_ && a == kBasicKeyboard && (iobyte_ & 0xF0) == 0) [[unlikely]] {
+      run_program();
+    }
+    if (flash_load_ && a == kRecordReader && (iobyte_ & 0x80) == 0 && read(kRecordReader) == 0x7A) [[unlikely]] {
       flash_load();
+    }
+    if (accelerate_ && (a == kEdgeWait || a == kEdgeTime) && (iobyte_ & 0x80) == 0) {
+      accelerate(a);
+    }
+  }
+
+  // Loader acceleration: the ROM's tape loader (&0A6B) waits for an edge (JR NC,$ at &0A70: the handler at &0A53
+  // flips the carry), then times the next half-cycle by counting passes of DEC A : JP C,&0A72 (14 cycles each)
+  // until the following edge. At the wait, the tape is moved on to just before its edge (the half it waits through
+  // isn't timed); at the timing loop, the passes before the edge are made at once: A and R step as they would, and
+  // the tape moves on by their time. The edge, the interrupt and the loop's last passes then happen as on the
+  // machine, so every bit is read from the signal with the count it would have had.
+  static constexpr std::uint16_t kEdgeWait = 0x0A70, kEdgeTime = 0x0A72;
+  static constexpr int kPass = 14, kMargin = 40;
+  void accelerate(std::uint16_t a) {
+    if (!tape_playing() || !cpu_.IFF1() || cpu_.FlagI) {
+      return;
+    }
+    const bool carry = (cpu_.Regs[Cpu::F] & 1) != 0;
+    if (a == kEdgeWait ? (read(a) != 0x30 || read(a + 1) != 0xFE || carry)
+                       : (read(a) != 0x3D || read(a + 1) != 0xDA || read(a + 2) != 0x72 || read(a + 3) != 0x0A || !carry)) {
+      return;
+    }
+    const auto t = now();
+    const auto edge = tape_next_edge(t);
+    if (edge == Z80Ctc::kNever || edge - t <= kMargin + kPass) {
+      return;
+    }
+    if (a == kEdgeWait) {
+      tape_advance(t, edge - t - kMargin);
+    } else {
+      const auto passes = (edge - t - kMargin) / kPass;
+      const int r = cpu_.Regs[Cpu::R];
+      cpu_.Regs[Cpu::A] = static_cast<std::uint8_t>(cpu_.Regs[Cpu::A] - passes);
+      cpu_.Regs[Cpu::R] = static_cast<std::uint8_t>((r & 0x80) | ((r + 2 * passes) & 0x7F));  // two M1s a pass
+      tape_advance(t, passes * kPass);
+    }
+    ++accelerated_;
+    next_sync_ = t;
+  }
+
+  // The tape's next edge (CPU cycles), and the tape moved on by `cycles` short of it.
+  [[nodiscard]] std::int64_t tape_next_edge(std::int64_t t) {
+    if (using_stream_) {
+      stream_.level(t);
+      return stream_.next_edge();
+    }
+    const auto to_edge = deck_.cycles_to_next_edge(t);
+    return to_edge < 0 ? Z80Ctc::kNever : t + to_edge;
+  }
+  void tape_advance(std::int64_t t, std::int64_t cycles) {
+    if (using_stream_) {
+      stream_.advance(t, cycles);
+    } else {
+      deck_.advance(t, cycles);
     }
   }
 
@@ -846,6 +923,29 @@ private:
     next_sync_ = now();
   }
 
+  // ---- a .RUN file: a program put straight into memory and run (MEMU's and MAME's quickload) ----
+  //
+  // Its four-byte header gives where it goes and its length; the rest is the code. It goes in once MTX BASIC has
+  // started (when BASIC first reads the keyboard, at &3627 in ROM 0, as MEMU waits for it), in ROM mode with page
+  // 0, and runs from its first byte with interrupts as BASIC left them (as USER RUN does on the machine).
+  static constexpr std::uint16_t kBasicKeyboard = 0x3627;
+
+  void run_program() {
+    run_pending_ = false;
+    if (run_image_.size() < 4) {
+      return;
+    }
+    const auto base = static_cast<std::uint16_t>(run_image_[0] | (run_image_[1] << 8));
+    const auto length = static_cast<std::size_t>(run_image_[2] | (run_image_[3] << 8));
+    iobyte_ = 0;
+    page();
+    for (std::size_t i = 0; i < length && 4 + i < run_image_.size(); ++i) {
+      write(static_cast<std::uint16_t>(base + i), run_image_[4 + i]);
+    }
+    cpu_.set_reg16(Cpu::PCl, Cpu::PCh, base);
+    next_sync_ = now();
+  }
+
   // ---- MediaBay: the tape ----
 
   [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
@@ -859,6 +959,30 @@ private:
   }
 
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
+    if (slot == run_slot_) {
+      if (image.size() < 4) {
+        throw std::runtime_error("Not an MTX .RUN file: shorter than its header");
+      }
+      const int base = image[0] | (image[1] << 8), length = image[2] | (image[3] << 8);
+      if (base < 0x4000 || base + length > 0x10000 || image.size() < static_cast<std::size_t>(length) + 4) {
+        throw std::runtime_error("Not an MTX .RUN file: its header gives " + std::to_string(length) + " bytes at " +
+                                 std::to_string(base));
+      }
+      run_image_ = std::move(image);
+      run_name_ = std::move(name);
+      run_pending_ = true;
+      next_sync_ = now();
+      return 0;
+    }
+    if (slot == rom_slot_) {
+      if (image.empty() || image.size() % kRomSize != 0 || image.size() > 256 * kRomSize) {
+        throw std::runtime_error("Not an MTX ROM: a ROM board's image is 8K, or a multiple of it (its subpages)");
+      }
+      rom_[2] = std::move(image);
+      rom_name_ = std::move(name);
+      page();
+      return 0;
+    }
     if (disk_slot(slot)) {
       devices::FluxDisk flux;
       try {
@@ -904,6 +1028,12 @@ private:
   }
 
   void select(std::size_t slot, std::optional<std::size_t> index) override {
+    if (slot == rom_slot_ && !index) {
+      rom_[2] = high_;
+      rom_name_.clear();
+      page();
+      return;
+    }
     if (disk_slot(slot)) {
       sdx_->catch_up(now());
       disks_[slot - 1].set_current(index);
@@ -918,6 +1048,16 @@ private:
   }
 
   void remove(std::size_t slot, std::size_t index) override {
+    if (slot == rom_slot_ || slot == run_slot_) {
+      if (slot == rom_slot_) {
+        select(slot, std::nullopt);
+      } else {
+        run_name_.clear();
+        run_image_.clear();
+        run_pending_ = false;
+      }
+      return;
+    }
     if (disk_slot(slot)) {
       auto& q = disks_[slot - 1];
       if (q.current() == index) {
@@ -937,12 +1077,24 @@ private:
     in_deck_ = tapes_.current();
   }
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    if (slot == rom_slot_) {
+      return rom_name_.empty() ? std::vector<std::string>{} : std::vector<std::string>{rom_name_};
+    }
+    if (slot == run_slot_) {
+      return run_name_.empty() ? std::vector<std::string>{} : std::vector<std::string>{run_name_};
+    }
     if (disk_slot(slot)) {
       return disks_[slot - 1].names();
     }
     return slot == kTapeSlot ? tapes_.names() : std::vector<std::string>{};
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    if (slot == rom_slot_) {
+      return rom_name_.empty() ? std::nullopt : std::optional<std::size_t>(0);
+    }
+    if (slot == run_slot_) {
+      return run_name_.empty() ? std::nullopt : std::optional<std::size_t>(0);
+    }
     if (disk_slot(slot)) {
       return disks_[slot - 1].current();
     }
@@ -1266,6 +1418,11 @@ private:
 
   // the tape
   static constexpr std::size_t kTapeSlot = 0;
+  // the ROM board in ROM slot 2 (media: its image), and a .RUN program waiting for BASIC
+  std::size_t rom_slot_ = 0, run_slot_ = 0;
+  std::string rom_name_, run_name_;
+  std::vector<std::uint8_t> run_image_;
+  bool run_pending_ = false;
   // the disk system (when fitted): the SDX, its drives' queues, and the 80-column board
   std::unique_ptr<mtx::Sdx> sdx_;
   std::unique_ptr<mtx::Crt80> crt80_;
@@ -1290,8 +1447,9 @@ private:
   std::optional<std::size_t> in_deck_;
   mtx::MtxTapeStream stream_;
   bool using_stream_ = false;  // (follows the medium in)
-  bool auto_tape_ = true, flash_load_ = false;
+  bool auto_tape_ = true, flash_load_ = false, accelerate_ = true;
   std::uint64_t flash_loads_ = 0;
+  std::uint64_t accelerated_ = 0;  // (edges the loader acceleration skipped to: not state)
   std::vector<std::size_t> tape_buttons_;
   std::array<bool, 6> tape_held_{};
 
@@ -1374,7 +1532,7 @@ void Link::WriteHardware(std::uint16_t port, std::uint8_t v) {
 std::uint8_t Link::FetchDB() { return m->ack_vector_; }
 void Link::IRQACKCallback() { m->acknowledge(); }
 void Link::OnExecFetch(std::uint16_t a) {
-  if (m->flash_load_) [[unlikely]] {
+  if (m->flash_load_ || m->run_pending_ || (m->accelerate_ && m->tape_playing())) [[unlikely]] {
     m->on_exec_fetch(a);
   }
 }
