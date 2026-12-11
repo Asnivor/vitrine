@@ -17,14 +17,23 @@
 
   Re-running keeps any userdata/ already in the dist folder.
 
+  -Output also installs the same programs into build/output/, a folder for running Vitrine on this
+  machine, with every firmware file in its userdata/firmware/: the bundled ROMs and the local-only ones
+  from tests/data/local/firmware, as scripts/pack-firmware.ps1 packs them (it is run first, so
+  dist/vitrine-firmware.zip is refreshed too). build/ is gitignored, so those ROMs are never committed.
+  Re-running keeps build/output/userdata/ (settings, states, movies) and refreshes its firmware. Keep the
+  local-only ROMs out of dist/: it is the folder to copy to other machines.
+
 .EXAMPLE
   ./scripts/package.ps1
   ./scripts/package.ps1 -NoTest
   ./scripts/package.ps1 -NoTest -NoZip
+  ./scripts/package.ps1 -NoTest -Output        # also build/output/, with every firmware file
 #>
 param(
   [switch]$NoTest,
-  [switch]$NoZip
+  [switch]$NoZip,
+  [switch]$Output
 )
 
 $ErrorActionPreference = 'Stop'
@@ -58,4 +67,29 @@ if (-not $NoZip) {
   } finally {
     Pop-Location
   }
+}
+
+if ($Output) {
+  & (Join-Path $PSScriptRoot 'pack-firmware.ps1') -Preset $preset
+  $firmwareZip = Join-Path $repo 'dist/vitrine-firmware.zip'
+
+  $out = Join-Path $repo 'build/output'
+  if (Test-Path $out) {
+    Get-ChildItem $out | Where-Object Name -ne 'userdata' | Remove-Item -Recurse -Force
+  }
+  & $cmake --install $build --prefix $out
+  if ($LASTEXITCODE) { throw "cmake --install failed ($LASTEXITCODE)" }
+
+  $outFirmware = Join-Path $out 'userdata/firmware'
+  New-Item -ItemType Directory -Force $outFirmware | Out-Null
+  Expand-Archive -LiteralPath $firmwareZip -DestinationPath $outFirmware -Force
+
+  # Every core's firmware should resolve there. The CLI has no default user firmware folder (the GUI uses
+  # userdata/firmware beside vitrine.exe), so it is named.
+  $report = & (Join-Path $out 'vitrine-cli.exe') firmware --firmware-dir $outFirmware
+  $missing = @($report | Where-Object { $_ -match ':\s+MISSING' })
+  if ($missing.Count) {
+    Write-Warning "build/output is missing required firmware:`n$($missing -join "`n")"
+  }
+  Write-Host "Run-from folder: $out (firmware: $outFirmware)"
 }

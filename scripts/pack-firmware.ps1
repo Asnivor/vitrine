@@ -17,8 +17,22 @@ $cli = Join-Path $root "build/$Preset/src/cli/vitrine-cli.exe"
 if (-not (Test-Path $cli)) {
   throw "vitrine-cli not found at ${cli}: build $Preset first (./scripts/build.ps1 -Preset $Preset -NoTest)"
 }
-$local = Join-Path $root "tests/data/local/firmware"
-$bundled = Join-Path $root "firmware"
+$local = [System.IO.Path]::GetFullPath((Join-Path $root "tests/data/local/firmware"))
+$bundled = [System.IO.Path]::GetFullPath((Join-Path $root "firmware"))
+
+# Path.GetFullPath(path, base) and Path.GetRelativePath are .NET Core only; these work in Windows PowerShell 5.1
+# too, so package.ps1 -Output can call this script.
+function Resolve-UnderRoot([string]$path) {
+  if ([System.IO.Path]::IsPathRooted($path)) { return [System.IO.Path]::GetFullPath($path) }
+  return [System.IO.Path]::GetFullPath((Join-Path $root $path))
+}
+function Get-PathBelow([string]$base, [string]$full) {
+  $prefix = $base.TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
+  if (-not $full.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+    throw "$full is not under $base"
+  }
+  return $full.Substring($prefix.Length)
+}
 
 # Each core's firmware and where it resolves: "core  id: status (user|bundled: path)"
 $lines = & $cli firmware --firmware-dir $local
@@ -29,9 +43,9 @@ $missing = @()
 foreach ($line in $lines) {
   if ($line -match '^(\S+)\s+(\S+):\s+(.*?)\((user|bundled): (.+)\)\s*$') {
     $core, $id, $kind, $path = $Matches[1], $Matches[2], $Matches[4], $Matches[5]
-    $full = [System.IO.Path]::GetFullPath($path, $root)
-    $base = if ($kind -eq "user") { [System.IO.Path]::GetFullPath($local) } else { [System.IO.Path]::GetFullPath($bundled) }
-    $rel = [System.IO.Path]::GetRelativePath($base, $full)
+    $full = Resolve-UnderRoot $path
+    $base = if ($kind -eq "user") { $local } else { $bundled }
+    $rel = Get-PathBelow $base $full
     $dest = Join-Path $stage $rel
     New-Item -ItemType Directory -Force (Split-Path -Parent $dest) | Out-Null
     Copy-Item -LiteralPath $full -Destination $dest -Force
@@ -46,7 +60,8 @@ if ($missing.Count -gt 0) {
   $manifest += "# not found on this machine:"
   $manifest += ($missing | ForEach-Object { "#   $_" })
 }
-Set-Content -LiteralPath (Join-Path $stage "MANIFEST.txt") -Value $manifest -Encoding utf8
+# UTF-8 without a BOM in both PowerShell 5.1 and 7
+[System.IO.File]::WriteAllLines((Join-Path $stage "MANIFEST.txt"), [string[]]$manifest, (New-Object System.Text.UTF8Encoding $false))
 
 $dist = Join-Path $root "dist"
 New-Item -ItemType Directory -Force $dist | Out-Null

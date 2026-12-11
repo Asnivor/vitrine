@@ -182,10 +182,17 @@ Builds go to `build/<preset>/`. Tests are Catch2 and are registered with CTest.
 `./scripts/build.ps1 -Target vitrine` builds one target (useful while a long test run holds the test
 executable open).
 
-**Keep `win-msvc-release` current.** The user tests from `build/win-msvc-release` straight away. After
-every change set, before reporting or committing, rebuild it in full
-(`./scripts/build.ps1 -Preset win-msvc-release -NoTest`), alongside the debug suite. If the user's
-`vitrine.exe` from that folder is running, the GUI can't link: say so, and don't close their window.
+**Keep `win-msvc-release`, `dist/` and `build/output/` current.** The user tests straight away, and runs
+Vitrine from `build/output/`. After every change set, before reporting or committing, run
+`./scripts/package.ps1 -NoTest -Output`, alongside the debug suite. It:
+- rebuilds `win-msvc-release` in full;
+- refreshes the portable `dist/` folder and its zip;
+- refreshes `dist/vitrine-firmware.zip`;
+- reinstalls `build/output/`, keeping its `userdata/`, with every firmware file in `userdata/firmware/`, and
+  warns if a core's required firmware doesn't resolve there.
+
+If the user's `vitrine.exe` from `build/win-msvc-release` or `build/output` is running, the build or the
+install can't replace it: say so, and don't close their window.
 
 **Packages** (phase 9). A build folder is **not portable**: it reads `ui/`, `sounds/` and
 `firmware/` from the source tree, so a copy of it fails on another machine. For a copy that runs
@@ -199,7 +206,10 @@ anywhere:
 - **Keep `dist/vitrine-firmware.zip` current** (a standing rule): `./scripts/pack-firmware.ps1` packs every
   firmware file the cores declare, as `vitrine-cli firmware` resolves them (bundled and local-only), laid
   out for `userdata/firmware`, with a `MANIFEST.txt`. Rerun it whenever a core's firmware or the local ROMs
-  change. It is for testing on other machines and is never committed.
+  change. It is for testing on other machines and is never committed. `package.ps1 -Output` runs it too.
+- **`build/output/`** is the user's own run-from folder on this machine: the same programs as `dist/`, plus
+  every firmware file (local-only ones included) in `userdata/firmware/`. `package.ps1 -Output` makes it.
+  Keep local-only ROMs out of `dist/`, which is the folder to copy to other machines.
 
 The install rules are in `cmake/VitrinePackaging.cmake`; the programs look for `ui/`, `sounds/` and
 `firmware/` beside themselves, then in `../share/vitrine`.
