@@ -14,11 +14,13 @@
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/tape/formats/tape_formats.h"
+#include "devices/video/tv_decoder/tv_decoder.h"
 #include "emu/media_queue.h"
 
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <memory>
 #include <stdexcept>
@@ -72,6 +74,11 @@ const SettingsSchema& settings_schema_instance() {
     s.add_enum("palette", "Colours",
                "The VDG's colours: as measured on a real Dragon 64 (XRoar's), or the data sheet's typical values.",
                "Dragon64", {{"Dragon64", "Measured (Dragon 64)"}, {"Ideal", "Data sheet"}});
+    s.add_enum("signal", "Picture",
+               "How the picture reaches the screen: clean (each colour as the VDG makes it, as XRoar shows a PAL "
+               "Dragon), or through the modulator to a TV, a composite PAL signal decoded as a TV decodes it (the "
+               "luma's detail bleeding into colour, the colours softened, PAL's delay line).",
+               "Clean", {{"Clean", "Clean"}, {"Composite", "TV (composite, through the modulator)"}});
     return s;
   }();
   return schema;
@@ -170,6 +177,9 @@ public:
     m.input_read = false;
     m.execute_frame(flags.render_video);
     audio_ = m.end_audio_frame();
+    if (composite_ && flags.render_video) {
+      decode_composite();
+    }
     if (!flags.render_audio) {
       audio_ = {};
     }
@@ -182,7 +192,7 @@ public:
   }
 
   [[nodiscard]] VideoView video() const override {
-    const auto& pic = machine_->picture();
+    const auto& pic = composite_ ? decoded_ : machine_->picture();
     // 720 VDG half-pixels at 14.218 MHz are 747 square ones on a PAL screen (whose square pixels come at 14.75
     // MHz); each line is two of the 576-line picture's
     return {pic.data(), dragon::Machine::kPictureWidth, dragon::Machine::kPictureHeight, dragon::Machine::kPictureWidth,
@@ -199,6 +209,42 @@ public:
     volume_ = static_cast<int>(s.get_int("volume"));
     machine_->set_volume(volume_);
     machine_->set_palette(s.get_string("palette") == "Ideal" ? 1 : 0);
+    composite_ = s.get_string("signal") == "Composite";
+    devices::TvDecoder::Params p;
+    p.standard = devices::TvDecoder::Standard::Pal;
+    p.input = devices::TvDecoder::Input::Composite;
+    // the subcarrier against the VDG's half-pixel clock: 4.43361875 MHz at 14.218 MHz, 29/93 (XRoar's ratio)
+    p.subcarrier_num = 29;
+    p.subcarrier_den = 93;
+    p.pixel_hz = static_cast<double>(dragon::Machine::kTickHz);
+    p.luma_hz = 3'000'000.0;  // through the TV's tuner
+    p.chroma_hz = 800'000.0;
+    p.chroma_scale = 1.0f;
+    decoder_.set_params(p);
+  }
+
+  // The frame's picture through the modulator and a TV's decoder.
+  void decode_composite() {
+    const auto& m = *machine_;
+    const auto& c = m.picture_colours();
+    constexpr int w = dragon::Machine::kPictureWidth, h = dragon::Machine::kPictureHeight;
+    std::array<std::array<float, 3>, 16> yuv{};
+    for (int i = 0; i < 16; ++i) {
+      const auto e = m.ybr(i);
+      // the decoder's U and V as PAL scales them (it divides by 0.493 and 0.877 and applies the JPEG matrix)
+      yuv[static_cast<std::size_t>(i)] = {e.y, 0.493111f * e.b_y / 1.772f, 0.877283f * e.r_y / 1.402f};
+    }
+    for (std::size_t i = 0; i < c.size(); ++i) {
+      const auto& v = yuv[c[i] & 15];
+      sig_y_[i] = v[0];
+      sig_u_[i] = v[1];
+      sig_v_[i] = v[2];
+    }
+    const double ratio = 29.0 / 93.0;
+    const double per_line = std::fmod(dragon::Machine::kLineTicks * ratio, 1.0);
+    const double phase0 = std::fmod(static_cast<double>(m.ticks() % 93) * ratio, 1.0);
+    decoder_.decode(sig_y_.data(), sig_u_.data(), sig_v_.data(), w, h, w, phase0, per_line,
+                    (counters_.frame & 1) != 0, decoded_.data(), w);
   }
 
   void sync_state(StateArchive& ar) override {
@@ -715,6 +761,12 @@ private:
   [[nodiscard]] MemoryDomain* main_memory() override { return domains()[0]; }
 
   std::unique_ptr<dragon::Machine> machine_;
+  // the composite picture (set aside here: run_frame allocates nothing)
+  bool composite_ = false;
+  devices::TvDecoder decoder_;
+  std::vector<float> sig_y_ = std::vector<float>(dragon::Machine::kPictureWidth * dragon::Machine::kPictureHeight),
+                     sig_u_ = sig_y_, sig_v_ = sig_y_;
+  std::vector<std::uint32_t> decoded_ = std::vector<std::uint32_t>(sig_y_.size(), 0xFF000000u);
   dragon::Config base_;
   std::vector<std::uint8_t> dos_rom_;
   Model model_ = Model::Dragon32;

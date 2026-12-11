@@ -157,3 +157,58 @@ TEST_CASE("Dragon: replays deterministically from a savestate (local)", "[dragon
     CHECK(report.passed);
   }
 }
+
+TEST_CASE("Dragon: DragonDOS turns its drive's motor off when idle (local)", "[dragon]") {
+  if (!have_roms()) {
+    SKIP("The Dragon ROMs are not in tests/data/local/firmware/dragon");
+  }
+  auto s = boot("Dragon32", "DragonDOS");
+  auto* light = s->core().service<emu::DriveLight>();
+  REQUIRE(light != nullptr);
+  run(*s, 800);
+  CHECK_FALSE(light->light_on());
+}
+
+TEST_CASE("Dragon: the debugger's services: registers, disassembly, trace, exec hooks, memory domains (local)",
+          "[dragon]") {
+  if (!have_roms()) {
+    SKIP("The Dragon ROMs are not in tests/data/local/firmware/dragon");
+  }
+  auto s = boot("Dragon32");
+  run(*s, 60);
+  auto* dbg = s->core().service<emu::Debuggable>();
+  auto* dis = s->core().service<emu::Disassembler>();
+  auto* tracer = s->core().service<emu::Tracer>();
+  auto* hooks = s->core().service<emu::ExecHooks>();
+  auto* mem = s->core().service<emu::MemoryDomains>();
+  REQUIRE((dbg && dis && tracer && hooks && mem));
+  CHECK(dis->cpu_name() == "6809");
+  std::uint64_t pc = 0;
+  for (const auto& r : dbg->registers()) {
+    if (r.name == "PC") pc = r.value;
+  }
+  CHECK(pc >= 0x8000);  // in BASIC's ROM, waiting for a key
+  const auto d = dis->disassemble(pc);
+  CHECK_FALSE(d.text.empty());
+  CHECK(d.length >= 1);
+  // the reset vector, read through the system bus
+  auto* bus = mem->find("System Bus");
+  REQUIRE(bus != nullptr);
+  CHECK(bus->endian() == emu::Endian::Big);
+  const auto reset = (bus->peek(0xFFFE) << 8) | bus->peek(0xFFFF);
+  CHECK(reset >= 0x8000);
+  int traced = 0, executed = 0;
+  tracer->set_trace_sink([&](const emu::TraceLine& l) {
+    if (!l.registers.empty()) ++traced;
+  });
+  hooks->set_exec_hook([&](std::uint64_t) { ++executed; });
+  run(*s, 1);
+  tracer->set_trace_sink({});
+  hooks->set_exec_hook({});
+  CHECK(traced > 1000);
+  CHECK(executed == traced);
+  // RAM poked through the bus shows in the RAM domain
+  bus->poke(0x3000, 0xA5);
+  CHECK(mem->main_memory()->peek(0x3000) == 0xA5);
+  CHECK(dbg->set_register("X", 0x1234));
+}

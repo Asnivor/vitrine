@@ -133,6 +133,13 @@ public:
 
   // ---- the picture ----
   [[nodiscard]] const std::vector<std::uint32_t>& picture() const { return picture_; }
+  // The same picture as the VDG's colour numbers (for a composite decode), and each colour's luma and colour
+  // difference signals (Y 0-1, B-Y and R-Y), from the palette's voltages.
+  [[nodiscard]] const std::vector<std::uint8_t>& picture_colours() const { return colours_; }
+  struct Ybr {
+    float y = 0, b_y = 0, r_y = 0;
+  };
+  [[nodiscard]] Ybr ybr(int colour) const { return ybr_[static_cast<std::size_t>(colour & 15)]; }
 
   void sync_state(emu::StateArchive& ar);
 
@@ -240,6 +247,8 @@ private:
   // the picture
   std::vector<std::uint32_t> picture_;
   std::array<std::uint32_t, 16> palette_{};
+  std::vector<std::uint8_t> colours_;
+  std::array<Ybr, 16> ybr_{};
   int out_line_ = 0;  // lines since FS rose
 
   bool interrupt_pending_ = false;  // for step_hook (not state)

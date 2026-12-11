@@ -129,6 +129,7 @@ Machine::Machine(Config config) : config_(std::move(config)), cpu(cpu_link), vdg
   synth.set_rates(static_cast<double>(kTickHz), 48000.0);
   printed.reserve(kPrintedRoom);
   picture_.assign(static_cast<std::size_t>(kPictureWidth) * kPictureHeight, 0xFF000000u);
+  colours_.assign(picture_.size(), static_cast<std::uint8_t>(devices::Vdg6847Colour::Black));
   set_palette(0);
   power_on();
 }
@@ -136,8 +137,12 @@ Machine::Machine(Config config) : config_(std::move(config)), cpu(cpu_link), vdg
 void Machine::set_palette(int which) {
   const auto& p = which == 1 ? kIdealPalette : kDragon64Palette;
   for (int i = 0; i < devices::kVdgColours; ++i) {
-    palette_[static_cast<std::size_t>(i)] = rgb_of(p, p.c[static_cast<std::size_t>(i)]);
+    const auto& v = p.c[static_cast<std::size_t>(i)];
+    palette_[static_cast<std::size_t>(i)] = rgb_of(p, v);
+    ybr_[static_cast<std::size_t>(i)] = {static_cast<float>((p.blank_y - v.y) / (p.blank_y - p.white_y)),
+                                         static_cast<float>((v.b - v.chb) * 0.6), static_cast<float>((v.a - v.chb) * 0.6)};
   }
+  ybr_[static_cast<std::size_t>(devices::kVdgColours)] = {};
   for (std::size_t i = devices::kVdgColours; i < palette_.size(); ++i) {
     palette_[i] = 0xFF000000u;
   }
@@ -649,6 +654,7 @@ void Machine::on_vdg_render_line(const std::uint8_t* colours) {
   }
   std::uint32_t* row = picture_.data() + static_cast<std::size_t>(y) * kPictureWidth;
   const std::uint8_t* src = colours + kPictureLeft;
+  std::memcpy(colours_.data() + static_cast<std::size_t>(y) * kPictureWidth, src, kPictureWidth);
   for (int x = 0; x < kPictureWidth; ++x) {
     row[x] = palette_[src[x] & 15];
   }
