@@ -29,4 +29,12 @@ and each derivative keeps the original's licence.
 | `c64/C64cNtsc.png`, `c64/C64cPal.png` | [Commodore 64C vista dall'alto.jpg](https://commons.wikimedia.org/wiki/File:Commodore_64C_vista_dall%27alto.jpg). Cut out along the case's fitted edges rather than by GrabCut (a beige case on a red cloth) | A7N8X | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
 | `c64/C64Gs.png` | [C64GS-Console-Set.jpg](https://commons.wikimedia.org/wiki/File:C64GS-Console-Set.jpg). The console with its joystick, cut out from the white background by a flood fill | Evan-Amos | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 
+| `atari800/400.png` | [Atari-400-Comp.jpg](https://commons.wikimedia.org/wiki/File:Atari-400-Comp.jpg). Cut out from the white background by a flood fill (also the 800XL's, 600XL's, 130XE's, 1200XL's and XEGS's) | Evan-Amos | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `atari800/800.png` | [Atari-800-Computer-FL.jpg](https://commons.wikimedia.org/wiki/File:Atari-800-Computer-FL.jpg) | Evan-Amos | Public domain |
+| `atari800/1200XL.png` | [Atari 1200XL.jpg](https://commons.wikimedia.org/wiki/File:Atari_1200XL.jpg) | Daniel Schwen (a crop of TCMI Atari1200XL.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `atari800/600XL.png` | [Atari-600XL-PC.jpg](https://commons.wikimedia.org/wiki/File:Atari-600XL-PC.jpg) | Evan-Amos | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `atari800/800XL.png` | [Atari-800XL.jpg](https://commons.wikimedia.org/wiki/File:Atari-800XL.jpg) | Evan-Amos | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `atari800/65XE.png`, `atari800/800XE.png` | [Atari 65XE computer at Play Expo 2013 (retouched cutout) (transparent bg).png](https://commons.wikimedia.org/wiki/File:Atari_65XE_computer_at_Play_Expo_2013_(retouched_cutout)_(transparent_bg).png), already cut out. The 800XE shares the 65XE's case; the 65XE stands in for it, as no free photograph of an 800XE was found | Rept0n1x | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `atari800/130XE.png` | [Atari-130XE.jpg](https://commons.wikimedia.org/wiki/File:Atari-130XE.jpg) | Evan-Amos | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `atari800/XEGS.png` | [Atari XEGS.jpg](https://commons.wikimedia.org/wiki/File:Atari_XEGS.jpg). The console without its keyboard | Bilby | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
 The Pentagon 128 has no picture: Commons has no freely licensed photograph of one.
