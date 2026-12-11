@@ -6,13 +6,15 @@
   <link type="text/rcss" href="theme.rcss"/>
 </head>
 <body id="launcher" data-model="launcher">
+  <!-- one column, centred while it fits; the launcher scrolls when it doesn't (a small window, many machines) -->
+  <div class="launch-column">
   <div class="brand">
     <!-- the logo (docs/branding.md): the icon and VITRINE beside it -->
     <div class="wordmark"><img class="wordmark-icon" data-attr-src="logo"/><div class="wordmark-text">VITRINE</div></div>
     <div class="tagline">Choose a machine to start</div>
   </div>
 
-  <div class="cards">
+  <div class="cards" data-class-many="many">
     <div class="card" data-for="core : cores"
          data-class-unavailable="!core.available"
          data-event-click="start(core.id)">
@@ -51,5 +53,6 @@
   </div>
 
   <div class="footer"><span class="link" data-event-click="open_firmware()">Firmware…</span>  ·  Vitrine {{ version }}  ·  GPL-3.0-or-later</div>
+  </div>
 </body>
 </rml>

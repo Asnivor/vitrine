@@ -284,6 +284,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     }
     ctor.RegisterArray<std::vector<CoreCard>>();
     ctor.Bind("cores", &s.cards);
+    ctor.BindFunc("many", [&s](Rml::Variant& v) { v = s.cards.size() > 6; });
     ctor.Bind("version", &s.version);
     ctor.Bind("logo", &s.logo);
     if (auto row = ctor.RegisterStruct<ModelRow>()) {
