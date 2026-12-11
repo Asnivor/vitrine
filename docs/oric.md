@@ -1,0 +1,201 @@
+# The Oric: the Oric-1 and the Atmos
+
+Status: **built, 2026-12-11** (overnight, on `night/oric`). The Oric-1 (48K and 16K, BASIC 1.0) and the Atmos
+(BASIC 1.1) boot to BASIC, take typing and load tapes through the ROM; the Microdisc and Jasmin disk
+interfaces are there with the Oric disk images. §9 has the test results, §10 what is left.
+
+References, firmware and media are kept local under `tests/data/local/oric/` and
+`tests/data/local/firmware/oric/` (gitignored). Nothing there is committed.
+
+## 1. Summary
+
+| Part | In Vitrine | Notes |
+|---|---|---|
+| 6502A at 1 MHz | `devices/cpu/m6502` (NMOS) | The ULA gives the CPU every other half-cycle: no contention, no stretching |
+| The ULA (HCS 10017): video and paging | `cores/oric/ula.*`, `machine.cpp` | A cycle at a time: serial attributes, HIRES, double height, blink, 50/60 Hz |
+| 6522 VIA | `devices/io/via6522` (b2's) | The keyboard rows, the AY's bus, the printer, the tape motor and in/out, T1/T2 |
+| AY-3-8912 | `devices/sound/ay3891x` | At 1 MHz, mono; its port A drives the keyboard's columns |
+| Keyboard | `cores/oric/keyboard.*` | 8 x 8 matrix: VIA PB0-PB2 the row, the AY's port A the columns, PB3 the sense |
+| Tape | `devices/storage/tape/formats/oric_tap`, the shared deck | .TAP as the ROM writes it, WAV, CSW; motor relay; loader acceleration |
+| Printer port | `machine.cpp` | Port A's data, PB4 the strobe, CA1 the ACK |
+| Joysticks | `machine.cpp` | IJK (printer port), PASE/Altai (port A) |
+| Microdisc (FD1793) | `devices/storage/floppy/controllers/wd1772` (`set_1793`) | Its EPROM at E000, the overlay RAM, the control register at &314 |
+| Jasmin (WD1770) | the same, `set_1770` | Its ROM at F800, the overlay RAM, the latch at &3F8 |
+| Disk images | `devices/storage/floppy/formats/oric` | MFM_DISK, ORICDISK, the Jasmin's raw images; written back as MFM_DISK |
+| Video out | `devices/video/crt_monitor` | A TV (RF, the default), an RGB monitor, or the clean picture |
+
+## 2. The machines
+
+| Model | Year | RAM | ROM | Notes |
+|---|---|---|---|---|
+| Oric-1 16K | 1983 | 16K (4116s: A14, A15 not decoded, so RAM repeats; the screen at &3B80) | BASIC 1.0 | |
+| Oric-1 48K | 1983 | 64K chips: 48K, and 16K of overlay RAM under the ROM (reached through the expansion port's MAP) | BASIC 1.0 | The tape routines' bugs (no parity check, the fast/slow mix) |
+| Oric Atmos | 1984 | As the 48K Oric-1 | BASIC 1.1 | A real keyboard with FUNCT; the tape bugs fixed; the same board otherwise |
+
+**Defaults:** the Atmos. Most software runs on both; a few early titles need BASIC 1.0's entry points.
+
+**Not built** (decision, 2026-12-11):
+- the **Telestrat** (1986): a different machine (a second VIA, a 6551 ACIA, the Microdisc built in, banked
+  cartridges with Telemon/Hyperbas, Stratsed) and very little software; its ROMs are local (`telmon24.rom`,
+  `hyperbas.rom`, `teleass.rom`, `telmatic.rom`) for later;
+- the **Pravetz 8D** (the Bulgarian Atmos): its ROM is local (`pravetzt.rom`) and the machine is an Atmos with
+  a Cyrillic keyboard, but its disk system is an Apple II Disk II controller (`8dos.rom`), a whole other
+  floppy model. Left for later.
+
+## 3. The hardware
+
+Sources: MAME's driver (`src/mame/tangerine/oric.cpp`, `bus/oricext/microdisc.cpp`, `jasmin.cpp`,
+`lib/formats/oric_dsk.cpp`, `oric_tap.cpp`: **BSD-3-Clause**, Olivier Galibert and Kevin Thacker, ported where
+noted); the Oric MiSTer core's ULA (`rtl/ula.vhd`, BSD-3-Clause, seilebost and d18c7db, after Mike Brown's
+unofficial ULA guide: read for the ULA's timing); **Oricutron** (`github.com/pete-gordon/oricutron`: **GPL-2.0
+only**, so read for behaviour and never copied); the ROMs themselves, disassembled.
+
+### 3.1 The memory map
+
+| Address | What |
+|---|---|
+| 0000-02FF, 0400-BFFF | RAM (16K: A0-A13, repeated) |
+| 0300-03FF | Page 3: the VIA (A0-A3, repeated every 16 bytes) unless the expansion port claims an address |
+| BB80-BFDF | The text screen (40 x 28); HIRES uses A000-BF3F with its last three text rows at BF68 |
+| B400 / B800 | The standard and alternate character sets in text mode (9800 / 9C00 in HIRES) |
+| C000-FFFF | The ROM; with ROMDIS (the expansion port) the overlay RAM, or a disk interface's EPROM over it |
+
+### 3.2 The ULA
+
+A cycle-level model (`ula.cpp`), timed as the MiSTer core's reconstruction of the ULA has it:
+- A line is 64 cycles. The horizontal counter H fetches column H (0-39) in the first two thirds of the
+  microsecond (phase 1: the character or HIRES byte; phase 2: the character's pattern), before the 6502's
+  third; the cell's six pixels go out during H + 1, so the picture is H 1-40. **A write by the CPU is seen by
+  the ULA from the next cycle.**
+- HSYNC is H 49-53; from H 49 the line's attributes return to white ink, black paper and the plain style.
+- A field is 312 lines at 50 Hz or 264 at 60 Hz (Oricutron and MAME count 264; the MiSTer core 261), chosen as
+  each line ends by the mode attribute's frequency bit. Lines 0-223 are the picture; VSYNC starts on line 258
+  (50 Hz) or 241 (60 Hz). Oricutron measured the VSYNC pulse on CB1 (with the VSync cable) at 260 us: it is
+  four lines here.
+- A byte with bits 5 and 6 clear is a serial attribute (ink, style, paper, mode by bits 3-4): it applies to its
+  own cell, which shows paper, and to the rest of the line (the mode, until changed). Attributes act only inside
+  the picture: one in a border or a blanked line changes nothing.
+- HIRES is for lines 0-199 only; lines 200-223 are always text, from BF68. The character set follows the mode
+  bit (9800 with HIRES on) even on those lines.
+- Bit 7 inverts a cell (both colours). Blinking cells show paper while bit 4 of the field counter is set (16
+  fields on, 16 off: Oricutron and the MiSTer core agree; MAME's 32 is not followed).
+- Double height takes the pattern row from (line / 2) & 7, so a double-height row's top half shows on an even
+  text row and its bottom half on the next.
+- Power-on: 50 Hz text (Oricutron's choice; the ROM sets it at once).
+
+The ULA's colours are the eight pure RGB ones. The border is always black.
+
+### 3.3 The VIA, the AY and the keyboard
+
+From MAME's driver (`via_a_w`, `via_b_w`, `update_psg`, `update_keyboard`):
+- Port A is the data bus to the AY and the printer.
+- CA2 is the AY's BC1 and CB2 its BDIR: both high latch the register address, BDIR alone writes, BC1 alone
+  reads the AY onto port A. Vitrine acts on each change of mode or data while the mode holds (so a held write
+  isn't repeated: R13 would restart the envelope).
+- PB0-PB2 select the keyboard row, the AY's port A (output) selects the columns (low), and PB3 reads high while
+  a selected key is down. PB4 is the printer's strobe, PB6 the cassette motor's relay, PB7 the tape output.
+- CB1 is the tape input (or VSYNC through the "VSync cable"), CA1 the printer's ACK.
+- The VIA is b2's half-cycle model: `phi2_leading`, the 6502's access, then `phi2_trailing`, each microsecond.
+
+### 3.4 The tape
+
+The ROM writes with T1 free-running on PB7 and reads with CB1's edge flag and T2, both disassembled from BASIC
+1.0 and 1.1 (`E5C6`/`E65E` write a byte, `E630`/`E6C9` read one, `E67D`/`E71C` wait for an edge):
+- a bit is a 210 us half-cycle and then 210 us (1) or 418 us (0); the slow mode (CSAVE ,S) sends 16 or 8
+  half-cycles;
+- a byte is a start bit, eight data bits from bit 0, an odd parity bit and three stop bits, after one more half
+  cycle;
+- the reader measures the time between active CB1 edges with T2 (a short one is a 1) and finds each byte by its
+  start bit; it works whichever way round the edges fall.
+
+The .TAP holds only the bytes; `oric_tap.cpp` rebuilds the signal exactly as the ROM writes it (§7).
+
+**Loader acceleration** (on by default, as the other cores): the ROM's edge loop (`LDA &030D : AND #&10 :
+BEQ`, nine cycles a pass, interrupts off) is recognised at its fetch. While no edge is near, its passes are
+skipped: the VIA runs through them (so T2 measures every pulse at its true length), the tape moves on, and the
+rest of the machine doesn't see the time pass. Every program that loads through the ROM's routines is
+accelerated; a custom loader is played in real time.
+
+### 3.5 The disk interfaces
+
+**Microdisc** (Oric's own, 1984; MAME's `microdisc.cpp`, Oricutron's `disk.c`):
+- an FD1793 at &310-&313 (1 MHz), its INTRQ on &314's bit 7 and DRQ on &318's (active low);
+- the control register at &314: bit 0 enables INTRQ onto IRQ, bit 1 the Oric's ROM (clear: ROMDIS, the overlay
+  RAM), bit 3 single density, bit 4 the side, bits 5-6 the drive, bit 7 clear the EPROM at E000-FFFF;
+- at reset it is 0: the EPROM is in and boots the disk (Oric DOS, Sedoric...);
+- the FD1793's head load runs the drive's motor (MAME). `Wd1772::set_1793` (the Didaktik's 2797 with the
+  1793's differences: no SSO, the side compared only with C, IBM lengths).
+
+**Jasmin** (Tangerine/Hugh Fellows' rival, 1983; MAME's `jasmin.cpp`):
+- a WD1770 at &3F4-&3F7 (DRQ wired to IRQ);
+- a 74LS259 latch at &3F8-&3FF (bit 0 of the data to the latch bit the address names): the side, the FDC's
+  reset, the overlay RAM (all of C000-FFFF), ROMDIS (its 2K ROM at F800-FFFF, RAM below it), and the four drive
+  selects;
+- its BOOT button sets ROMDIS and resets the 6502 (the controller's "Jasmin Boot").
+
+Two drives (A and B) are offered on each.
+
+## 4. Firmware (local only)
+
+| Id | File (local) | SHA-1 | Source |
+|---|---|---|---|
+| `oric.basic11` | `basic11b.rom` (16K) | `9451a1a09d8f75944dbd6f91193fc360f1de80ac` | Oricutron 1.2's Amiga release on Aminet (`misc/emu/oricutron.lha`); MAME's `orica` set has the same |
+| `oric.basic10` | `basic10.rom` (16K) | `333116e6884d85aaa4dfc7578a91cceeea66d016` | The same (MAME's `oric1`) |
+| `oric.microdisc` | `microdis.rom` (8K) | `0d2ef6e67322f48f4b7e08d8bbe68827e2074561` | The same (MAME's `microdisc`) |
+| `oric.jasmin` | `jasmin.rom` (2K) | `70e59b8abd67092f050462abc6cb5271e4c15f01` | The same (MAME's `jasmin`) |
+
+Also local, for later: `pravetzt.rom`, `8dos.rom`, `telmon24.rom`, `hyperbas.rom`, `teleass.rom`,
+`telmatic.rom` (the Pravetz 8D and Telestrat). The UK variants of BASIC 1.0 and 1.1 are declared as acceptable.
+
+## 5. Controls
+
+The keyboard as named buttons in the matrix's order (BizHawk style, the Oric's legends): `Key ESC`, `Key 1`...,
+`Key DEL`, `Key CTRL`, `Key RETURN`, `Key Left SHIFT`, `Key Right SHIFT`, `Key FUNCT` (the Atmos), the arrows,
+`Key SPACE`. `Reset Button` is the button underneath (an NMI: BASIC's warm start); `Power`; `Jasmin Boot`
+with a Jasmin. With a joystick interface, `P1`/`P2` `Up`, `Down`, `Left`, `Right`, `Fire`. The cassette's keys
+as the other cores. The on-screen keyboard draws the Oric-1's or the Atmos's layout.
+
+## 6. Settings
+
+| Setting | Kind | Values |
+|---|---|---|
+| Model | sync | Atmos (default), Oric-1 48K, Oric-1 16K |
+| Disk interface | sync | None (default), Microdisc, Jasmin |
+| Joystick interface | sync | None (default), IJK, PASE/Altai |
+| Auto start/stop tape | sync | on |
+| Accelerate loaders | sync | on |
+| Printer | sync | off |
+| VSync cable | sync | off |
+| Volume | cosmetic | 0-100 |
+| TV or monitor | cosmetic | TV (RF, default), RGB monitor, Clean |
+
+## 7. Media
+
+- **Tape** (`tap`, `wav`, `csw`): the Oric .TAP (`oric_tap`), each file a block named by its name, type and
+  addresses; WAV and CSW play as recorded. Recording (Record Tape) takes PB7 and writes a CSW.
+- **Disks** (`dsk`, and the flux formats): MFM_DISK, ORICDISK and the Jasmin's raw images (`formats/oric`);
+  HFE and the other flux formats through the shared loader. A disk the machine wrote to is written back as an
+  MFM_DISK.
+- Snapshots: Oricutron's `.sna` is its own internal dump; not supported (§10).
+
+## 8. Video and sound
+
+- The ULA's signal goes to a `CrtMonitor`: a TV through the modulator (`Profile::tv`, the default: most Orics
+  were plugged into a TV) or an RGB monitor (`Profile::c1084s`); 6 MHz pixels, 384 a line, the picture 96
+  pixels after the line sync. **Clean** gives the ULA's picture exactly: 240 x 224 with a 24 x 16 black border,
+  its pixels 59/48 as wide as tall (6 MHz pixels on PAL's 14.75 MHz square grid, each line two rows of 576).
+- The AY at 1 MHz, mono, through the band-limited synth at 48 kHz.
+
+## 9. Tests and results
+
+`src/cores/oric/tests/oric_boot_tests.cpp` (`[oric]`; local firmware and media, skipping without them):
+- every model boots to `Ready` with its banner;
+- BASIC takes typing (`PRINT 6*7`);
+- the determinism test (save at N/2, run to N, reload, replay, compare);
+- a .TAP loads through CLOAD.
+
+## 10. Open items
+
+- Pravetz 8D and Telestrat (§2).
+- Oricutron's snapshot format.
+- The slow tape encoding for a .TAP (not recorded in the format).

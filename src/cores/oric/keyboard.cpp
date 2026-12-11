@@ -61,44 +61,44 @@ KeyCap word(std::string control, std::string text, float width, bool sticky = fa
   return c;
 }
 
-KeyCap gap(float width) {
-  KeyCap c;
-  c.width = width;
-  return c;
-}
-
 } // namespace
 
 std::span<const Key> keys() { return kKeys; }
 
 std::vector<KeyboardRow> keyboard_rows(const std::string& shape) {
   const bool atmos = shape == "atmos";
-  // \xC2\xA3 pound; the arrows as printed
+  // the Atmos's red keys (ESC, CTRL, the SHIFTs, DEL, RETURN, the arrows, FUNCT) in the third colour; the
+  // Oric-1's keys are all alike
+  const auto special = [&](std::string control, std::string text, float width, bool sticky = false) {
+    auto c = word(std::move(control), std::move(text), width, sticky);
+    c.modifier = !atmos;
+    c.accent = atmos;
+    return c;
+  };
+  // \xC2\xA3 pound; the arrows as printed (from photographs of both machines)
   std::vector<KeyboardRow> rows = {
-      {{word("ESC", "ESC", 1.0f), key("1", "1", "!"), key("2", "2", "@"), key("3", "3", "#"), key("4", "4", "$"),
-        key("5", "5", "%"), key("6", "6", "^"), key("7", "7", "&"), key("8", "8", "*"), key("9", "9", "("),
-        key("0", "0", ")"), key("Minus", "-", "\xC2\xA3"), key("Equals", "=", "+"), key("Backslash", "\\", "|"),
-        word("DEL", "DEL", 1.0f)},
-       0.0f},
-      {{word("CTRL", "CTRL", 1.5f, true), key("Q", "Q"), key("W", "W"), key("E", "E"), key("R", "R"), key("T", "T"),
+      {{key("1", "1", "!"), key("2", "2", "@"), key("3", "3", "#"), key("4", "4", "$"), key("5", "5", "%"),
+        key("6", "6", "^"), key("7", "7", "&"), key("8", "8", "*"), key("9", "9", "("), key("0", "0", ")"),
+        key("Minus", "-", "\xC2\xA3"), key("Equals", "=", "+"), key("Backslash", "\\", "|")},
+       1.0f},
+      {{special("ESC", "ESC", 1.0f), key("Q", "Q"), key("W", "W"), key("E", "E"), key("R", "R"), key("T", "T"),
         key("Y", "Y"), key("U", "U"), key("I", "I"), key("O", "O"), key("P", "P"), key("LeftBracket", "[", "{"),
-        key("RightBracket", "]", "}"), word("RETURN", "RETURN", 1.5f)},
-       0.0f},
-      {{key("A", "A"), key("S", "S"), key("D", "D"), key("F", "F"), key("G", "G"), key("H", "H"), key("J", "J"),
-        key("K", "K"), key("L", "L"), key("SemiColon", ";", ":"), key("Quote", "'", "\"")},
-       1.75f},
-      {{word("Left SHIFT", "SHIFT", 2.0f, true), key("Z", "Z"), key("X", "X"), key("C", "C"), key("V", "V"),
+        key("RightBracket", "]", "}"), special("DEL", "DEL", 1.0f)},
+       0.5f},
+      {{special("CTRL", "CTRL", 1.0f, true), key("A", "A"), key("S", "S"), key("D", "D"), key("F", "F"),
+        key("G", "G"), key("H", "H"), key("J", "J"), key("K", "K"), key("L", "L"), key("SemiColon", ";", ":"),
+        key("Quote", "'", "\""), special("RETURN", "RETURN", 1.5f)},
+       0.75f},
+      {{special("Left SHIFT", "SHIFT", 1.5f, true), key("Z", "Z"), key("X", "X"), key("C", "C"), key("V", "V"),
         key("B", "B"), key("N", "N"), key("M", "M"), key("Comma", ",", "<"), key("Period", ".", ">"),
-        key("Slash", "/", "?"), word("Right SHIFT", "SHIFT", 2.0f, true)},
-       0.0f},
-      {{key("Left", "\xE2\x86\x90"), key("Down", "\xE2\x86\x93"), gap(0.5f), key("SPACE", "", {}, 8.0f), gap(0.5f),
-        key("Up", "\xE2\x86\x91"), key("Right", "\xE2\x86\x92")},
+        key("Slash", "/", "?"), special("Right SHIFT", "SHIFT", 1.5f, true)},
+       0.75f},
+      {{special("Left", "\xE2\x86\x90", 1.0f), special("Down", "\xE2\x86\x93", 1.0f), key("SPACE", "", {}, 7.0f),
+        special("Up", "\xE2\x86\x91", 1.0f), special("Right", "\xE2\x86\x92", 1.0f)},
        1.0f},
   };
   if (atmos) {
-    // the Atmos's FUNCT, at the left of the space bar's row
-    rows[4].keys.insert(rows[4].keys.begin(), word("FUNCT", "FUNCT", 1.0f, true));
-    rows[4].indent = 0.0f;
+    rows[4].keys.push_back(special("FUNCT", "FUNCT", 1.0f, true));
   }
   return rows;
 }

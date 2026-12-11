@@ -12,7 +12,11 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <vector>
 #include <memory>
 #include <string>
 
@@ -34,18 +38,23 @@ host::SessionOptions options() {
   return o;
 }
 
-emu::SettingsValues sync_for(const std::string& machine, const std::string& disk = "None") {
+emu::SettingsValues sync_for(const std::string& machine, const std::string& disk = "None",
+                             std::initializer_list<std::pair<const char*, emu::SettingValue>> more = {}) {
   const auto* f = cores::find_core("oric");
   emu::SettingsValues sync(f->sync_schema());
   sync.set("machine", machine);
   sync.set("disk_interface", disk);
+  for (const auto& [k, v] : more) {
+    sync.set(k, v);
+  }
   return sync;
 }
 
-std::unique_ptr<host::Session> boot(const std::string& machine, const std::string& disk = "None") {
+std::unique_ptr<host::Session> boot(const std::string& machine, const std::string& disk = "None",
+                                    std::initializer_list<std::pair<const char*, emu::SettingValue>> more = {}) {
   const auto* f = cores::find_core("oric");
   REQUIRE(f != nullptr);
-  return std::make_unique<host::Session>(*f, sync_for(machine, disk), emu::SettingsValues(f->settings_schema()),
+  return std::make_unique<host::Session>(*f, sync_for(machine, disk, more), emu::SettingsValues(f->settings_schema()),
                                          options());
 }
 
@@ -89,6 +98,43 @@ void type(host::Session& s, std::initializer_list<std::initializer_list<const ch
     run(s, 5, &in);
     run(s, 5);
   }
+}
+
+std::filesystem::path media_dir() {
+  return std::filesystem::path(VITRINE_SOURCE_DIR) / "tests" / "data" / "local" / "oric";
+}
+
+std::vector<std::uint8_t> read_file(const std::filesystem::path& p) {
+  std::ifstream f(p, std::ios::binary);
+  return {std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>()};
+}
+
+emu::MemoryDomain* bus_of(host::Session& s) {
+  for (auto* d : s.core().service<emu::MemoryDomains>()->domains()) {
+    if (d->name() == "System Bus") {
+      return d;
+    }
+  }
+  return nullptr;
+}
+
+std::size_t slot_of(host::Session& s, const std::string& id) {
+  const auto slots = s.core().service<emu::MediaBay>()->slots();
+  std::size_t found = slots.size();
+  for (std::size_t i = 0; i < slots.size(); ++i) {
+    if (slots[i].id == id) {
+      found = i;
+    }
+  }
+  INFO("slot " << id);
+  REQUIRE(found < slots.size());
+  return found;
+}
+
+// CLOAD"" and RETURN
+void cload(host::Session& s) {
+  type(s, {{"Key C"}, {"Key L"}, {"Key O"}, {"Key A"}, {"Key D"}, {"Key Left SHIFT", "Key Quote"},
+           {"Key Left SHIFT", "Key Quote"}, {"Key RETURN"}});
 }
 
 } // namespace
@@ -136,3 +182,49 @@ TEST_CASE("Oric: replays deterministically from a savestate", "[oric]") {
     CHECK(report.passed);
   }
 }
+
+TEST_CASE("Oric: a .TAP loads through the ROM's CLOAD (local)", "[oric]") {
+  const auto tap = media_dir() / "oricutron" / "tapes" / "Cyclotron.tap";
+  if (!have_roms() || !std::filesystem::exists(tap)) {
+    SKIP("The Oric ROMs or Cyclotron.tap are not in tests/data/local");
+  }
+  const auto image = read_file(tap);
+  for (const char* machine : {"Atmos", "Oric1"}) {
+   for (const bool accel : {true, false}) {
+    if (!accel && std::string(machine) != "Atmos") {
+      continue;  // real time once is enough
+    }
+    INFO(machine << " accelerated " << accel);
+    auto s = boot(machine, "None", {{"accelerate_loaders", emu::SettingValue{accel}}});
+    run(*s, 150);
+    s->insert_media(slot_of(*s, "tape"), image, "Cyclotron.tap");
+    cload(*s);
+    // 4,055 bytes, about half a minute at the ROM's speed: done when every byte is in, or the program starts
+    // (Cyclotron runs itself, and changes itself as it does)
+    auto* bus = bus_of(*s);
+    bool started = false;
+    s->core().service<emu::ExecHooks>()->set_exec_hook([&](std::uint64_t pc) { started = started || pc == 0x2540; });
+    int frames = 0;
+    bool loaded = false;
+    while (frames < 50 * 120 && !loaded) {
+      run(*s, 50);
+      frames += 50;
+      if (std::getenv("ORIC_TAPE_DEBUG") != nullptr) {
+        auto* deck = s->core().service<emu::TapeDeckStatus>();
+        WARN("frame " << frames << " tape " << deck->position_seconds() << " s, playing " << deck->playing() << "\n" << screen(*s).substr(0, 41));
+      }
+      loaded = started;
+      for (std::size_t i = 0; i < image.size() - 14 && !loaded; ++i) {
+        loaded = bus->peek(0x2540 + i) == image[14 + i] && i == image.size() - 15;
+        if (bus->peek(0x2540 + i) != image[14 + i]) {
+          break;
+        }
+      }
+    }
+    INFO(screen(*s));
+    CHECK(loaded);
+    WARN(machine << " accelerated " << accel << ": " << frames << " frames");
+   }
+  }
+}
+

@@ -507,10 +507,14 @@ void Machine::accelerate_tape() {
   }
   const auto skip = passes * kPass;
   const std::uint8_t level = deck.ear_bit(now) ? 1 : 0;
+  if (level != via.b.old_c1) {
+    return;  // an edge the VIA hasn't seen yet: it comes in this cycle, in its own time
+  }
+  // this cycle's leading edge has been: each cycle skipped ends with its trailing edge, then the next begins
   for (std::int64_t i = 0; i < skip; ++i) {
-    via.phi2_leading();
     via.b.c1 = level;
     via.phi2_trailing();
+    via.phi2_leading();
   }
   deck.advance(now, skip);
   accel_pc_ = pc;
