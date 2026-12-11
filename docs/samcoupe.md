@@ -644,6 +644,17 @@ Also listed: esxDOS for the SAM (esxdos.samcoupe.cz), for when an SD/CF interfac
   timing tests.
 - Compare with SimCoupe's screen and register traces on the same input.
 
+**Started 2026-12-11 (overnight).** SimCoupe 1.2.17 (Windows x64, run for comparison only; it boots a disk given
+as a bare argument, not with `-disk1`) beside Vitrine's `client.screenshot` through `vitrine-cli run --script`:
+- **The ROM's start-up screen** (its stripes are palette changes on line interrupts): the stripes and the text
+  fall on the same lines in both (first stripe at 16.9% / 16.7% of the active height, the text at 76.2% / 75.7%).
+- **Lyra 3 Megademo (1993, ESI; TOSEC)**: the intro's starfield, sprite letters and the line-interrupt band with
+  its scroller match in position and colour. The emulators can't be run to the same frame by wall clock, so this
+  is a visual check, not a frame-exact one.
+- Still to do: a frame-exact comparison needs SimCoupe's state at a known frame (its debugger, or a build that
+  dumps frames), which this pass did not have; then mid-line palette and mode changes (Surprise, ESI; Mega Demo,
+  Daton: both fetched to `tests/data/local/samcoupe/demos`).
+
 ### S7. Peripherals (§7 "Later")
 - One at a time, each in its own component folder:
   - the clocks first (MasterDOS uses them);
