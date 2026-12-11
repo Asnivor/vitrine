@@ -38,8 +38,13 @@ TEST_CASE("CAS: the ROM's blocks are found, named and checked", "[cas]") {
   rom_block(cas, 1, std::vector<std::uint8_t>(255, 0xA5));
   rom_block(cas, 0xFF, {});
   REQUIRE(is_cas(cas));
-  const auto blocks = read_cas(cas);
-  REQUIRE(blocks.size() == 4);  // three blocks and the closing gap
+  auto blocks = read_cas(cas);
+  // the motor's silence, the namefile block, silence again, the data block, the EOF block, the closing gap
+  REQUIRE(blocks.size() == 6);
+  CHECK(blocks[0].type == TapeBlockType::Pause);
+  CHECK(blocks[2].type == TapeBlockType::Pause);
+  const auto blocks0 = blocks;
+  blocks.erase(blocks.begin());
   bool named = false;
   for (const auto& [k, v] : blocks[0].info) {
     if (k == TapeInfo::Program) {

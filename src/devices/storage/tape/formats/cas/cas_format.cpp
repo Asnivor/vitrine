@@ -96,7 +96,19 @@ std::vector<TapeBlock> read_cas(std::span<const std::uint8_t> d) {
   std::vector<TapeBlock> blocks;
   double carry = 0.0;  // the fraction of a T-state carried between periods (no drift)
   std::string program;
+  int previous_type = -1;
   for (const auto& cb : find_blocks(d)) {
+    // The silence a real tape has where the ROM turned the motor on and waited before writing (CSAVE's
+    // motor-on delay): before a namefile block and before the block after it. CAS files leave it out, and with
+    // a short leader the reading ROM's own delay would pass the leader by (XRoar pads such leaders too).
+    if (cb.type == 0 || previous_type == 0) {
+      TapeBlock gap;
+      gap.type = TapeBlockType::Pause;
+      gap.add_period(3'500'000, false);  // 1 s
+      gap.add_info(TapeInfo::Comments, "Silence (the motor's start)");
+      blocks.push_back(std::move(gap));
+    }
+    previous_type = cb.type;
     TapeBlock b;
     b.type = TapeBlockType::CasData;
     b.initial_level = false;

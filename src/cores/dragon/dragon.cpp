@@ -177,9 +177,9 @@ public:
   [[nodiscard]] VideoView video() const override {
     const auto& pic = machine_->picture();
     // 720 VDG half-pixels at 14.218 MHz are 747 square ones on a PAL screen (whose square pixels come at 14.75
-    // MHz); each line is two of a 576-line picture
+    // MHz); each line is two of the 576-line picture's
     return {pic.data(), dragon::Machine::kPictureWidth, dragon::Machine::kPictureHeight, dragon::Machine::kPictureWidth,
-            747, 576, 1};
+            747, 2 * dragon::Machine::kPictureHeight, 1};
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
   [[nodiscard]] Rational refresh_rate() const override {

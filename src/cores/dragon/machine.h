@@ -79,9 +79,12 @@ public:
   static constexpr int kFrameTicks = kLineTicks * kFrameLines;  // 284544: 49.97 Hz
   // The picture kept: the active area with its borders round it (as a PAL TV shows), in VDG half-pixels.
   static constexpr int kPictureWidth = 720;
-  static constexpr int kPictureHeight = 288;
+  static constexpr int kPictureHeight = 280;
   static constexpr int kPictureLeft = devices::vdg::kLeftBorderStart + 8;  // the line's first sample kept
-  static constexpr int kPictureTop = 15;  // lines from the field's start (FS rising) to the first kept
+  // lines from the field's start (FS rising) to the first kept: the 25 the PAL circuit inserts there fall in the TV's
+  // vertical blanking; from line 25 the top border's 38 lines, the 192 of the picture, the bottom border's 24 and the
+  // 25 inserted (black) lines below it
+  static constexpr int kPictureTop = 25;
 
   explicit Machine(Config config);
   ~Machine() override = default;
