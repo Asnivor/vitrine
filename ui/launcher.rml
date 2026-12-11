@@ -44,8 +44,9 @@
     <div class="panel-kicker">Firmware</div>
     <div class="panel-title">System ROMs</div>
     <div class="fw-note">Drop ROM files onto this window to install them.</div>
-    <div class="fw-row" data-for="r : firmware">
-      <div class="fw-name">{{ r.system }}  ·  {{ r.description }}</div>
+    <div class="fw-row" data-for="r : firmware" data-class-first="r.heading">
+      <div class="fw-system" data-if="r.heading">{{ r.system }}</div>
+      <div class="fw-name">{{ r.description }}</div>
       <div class="fw-status" data-class-ok="r.state == 'ok'" data-class-missing="r.state == 'missing'">{{ r.status }}</div>
     </div>
     <div class="model" data-event-click="open_firmware_folder()">Open the firmware folder</div>

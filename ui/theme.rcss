@@ -156,6 +156,8 @@ body {
 .model:hover .hint { color: #e8ecf3; }
 .model.back { margin-top: 12dp; color: #8b95a7; }
 .models.firmware { width: 560dp; margin-left: -280dp; }
+/* every machine's ROMs are a long list (79 with six machines): the panel keeps inside the window and scrolls */
+.models.firmware { top: 5%; transform: none; max-height: 90%; overflow-y: auto; }  /* (RmlUi clips a scrolling box only untransformed) */
 
 /* the model picker: a tile per model, four to a row, with its picture (ui/models/) when there is one */
 .models.pick { width: 900dp; margin-left: -450dp; }
@@ -194,6 +196,9 @@ body {
 .fw-note { font-size: 12dp; color: #8b95a7; margin-bottom: 10dp; }
 .fw-row { display: block; padding: 7dp 4dp; border-bottom: 1dp #222a3b; }
 .fw-name { font-size: 13dp; color: #e8ecf3; }
+/* the list grouped by machine: each machine's name over its first ROM */
+.fw-system { font-size: 12dp; font-weight: 600; color: #5b8cff; margin: 10dp 0 6dp 0; }
+.fw-row.first { border-top: 1dp #2b3449; }
 .fw-status { font-size: 12dp; color: #d0a447; margin-top: 2dp; }
 .fw-status.ok { color: #5fbf7f; }
 .fw-status.missing { color: #e05a5a; }

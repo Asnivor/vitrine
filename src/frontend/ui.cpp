@@ -37,6 +37,7 @@ struct FwRow {
   Rml::String description;
   Rml::String status;
   Rml::String state;
+  bool heading = false;  // the first of its system's: the system's name above it
 };
 
 // One printed legend (emu::KeyLegend): `place` is its CSS class ("above1", "main", "top2"...), the
@@ -301,6 +302,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       row.RegisterMember("description", &FwRow::description);
       row.RegisterMember("status", &FwRow::status);
       row.RegisterMember("state", &FwRow::state);
+      row.RegisterMember("heading", &FwRow::heading);
     }
     ctor.RegisterArray<std::vector<FwRow>>();
     ctor.Bind("firmware", &s.firmware);
@@ -1222,7 +1224,8 @@ void Ui::show_firmware(const std::vector<FirmwareRow>& rows) {
   auto& s = *impl_;
   s.firmware.clear();
   for (const auto& r : rows) {
-    s.firmware.push_back({r.system, r.description, r.status, r.state});
+    const bool heading = s.firmware.empty() || s.firmware.back().system != r.system;
+    s.firmware.push_back({r.system, r.description, r.status, r.state, heading});
   }
   s.firmware_open = true;
   s.launcher_model.DirtyVariable("firmware");
