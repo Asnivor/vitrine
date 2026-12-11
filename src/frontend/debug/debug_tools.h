@@ -14,6 +14,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace vitrine::host {
 class Debugger;
@@ -93,6 +94,18 @@ private:
   char memory_goto_[16] = {};
   char poke_address_[16] = {};
   char poke_value_[8] = {};
+  std::uint64_t hex_cursor_ = 0;      // the byte selected in the hex view
+  bool hex_cursor_set_ = false;
+  int hex_nibble_ = 0;                 // 1: the high digit of a byte has been typed
+  std::uint8_t hex_high_ = 0;
+  char find_text_[64] = {};
+  std::string find_message_;
+  // the rows on show as of the last frame, and which of their bytes the frame changed (shown in colour)
+  std::vector<std::uint8_t> hex_last_;
+  std::vector<bool> hex_changed_;
+  std::uint64_t hex_last_start_ = 0;
+  std::uint64_t hex_last_frame_ = ~std::uint64_t{0};
+  int hex_last_domain_ = -1;
 
   // RAM Watch
   host::RamWatch ram_watch_;

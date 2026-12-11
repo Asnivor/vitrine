@@ -596,11 +596,119 @@ void DebugTools::memory_window(bool paused) {
   }
   ImGui::SameLine();
   if (ImGui::Button("Watch")) {
-    if (const auto a = parse_hex(poke_address_); a && *a < domain.size()) {
+    const auto typed = parse_hex(poke_address_);
+    if (const auto a = typed ? typed : hex_cursor_set_ ? std::optional(hex_cursor_) : std::nullopt; a && *a < domain.size()) {
       add_watch(*a, std::string(domain.name()));
     }
   }
-  ImGui::SetItemTooltip("Adds the address to RAM Watch");
+  ImGui::SetItemTooltip("Adds the selected byte (or the address typed) to RAM Watch");
+
+  // Find: a byte sequence, from after the selected byte, round to the start
+  ImGui::SetNextItemWidth(em * 14);
+  const bool find_entered = ImGui::InputTextWithHint("##find", "find bytes, e.g. 3E 00 D3", find_text_, sizeof find_text_,
+                                                     ImGuiInputTextFlags_EnterReturnsTrue);
+  ImGui::SameLine();
+  if (ImGui::Button("Find next") || find_entered) {
+    std::vector<std::uint8_t> pattern;
+    bool ok = true;
+    std::string digits_only;
+    for (const char c : std::string_view(find_text_)) {
+      if (c != ' ' && c != ',') {
+        digits_only.push_back(c);
+      }
+    }
+    if (digits_only.empty() || digits_only.size() % 2 != 0) {
+      ok = false;
+    }
+    for (std::size_t i = 0; ok && i + 1 < digits_only.size(); i += 2) {
+      unsigned v = 0;
+      const auto [q, ec] = std::from_chars(digits_only.data() + i, digits_only.data() + i + 2, v, 16);
+      ok = ec == std::errc{} && q == digits_only.data() + i + 2;
+      pattern.push_back(static_cast<std::uint8_t>(v));
+    }
+    if (!ok) {
+      find_message_ = "Hex bytes, please";
+    } else {
+      const auto size = domain.size();
+      const std::uint64_t from = hex_cursor_set_ ? hex_cursor_ + 1 : 0;
+      std::optional<std::uint64_t> found;
+      for (std::uint64_t n = 0; n < size && !found; ++n) {
+        const auto a = (from + n) % size;
+        if (a + pattern.size() > size) {
+          continue;
+        }
+        bool match = true;
+        for (std::size_t i = 0; i < pattern.size() && match; ++i) {
+          match = domain.peek(a + i) == pattern[i];
+        }
+        if (match) {
+          found = a;
+        }
+      }
+      if (found) {
+        hex_cursor_ = *found;
+        hex_cursor_set_ = true;
+        hex_nibble_ = 0;
+        memory_scroll_to_ = *found;
+        char m[48];
+        std::snprintf(m, sizeof m, "at %0*llX", digits, static_cast<unsigned long long>(*found));
+        find_message_ = m;
+      } else {
+        find_message_ = "Not found";
+      }
+    }
+  }
+  if (!find_message_.empty()) {
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s", find_message_.c_str());
+  }
+
+  // Editing in place, while paused: click a byte, type two hex digits; the arrows move the selection.
+  const bool can_edit = paused && domain.writable();
+  if (hex_cursor_set_ && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::GetIO().WantTextInput) {
+    auto move = [&](std::int64_t by) {
+      const auto n = static_cast<std::int64_t>(hex_cursor_) + by;
+      if (n >= 0 && static_cast<std::uint64_t>(n) < domain.size()) {
+        hex_cursor_ = static_cast<std::uint64_t>(n);
+        hex_nibble_ = 0;
+      }
+    };
+    if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) {
+      move(-1);
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_RightArrow)) {
+      move(1);
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_UpArrow)) {
+      move(-16);
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_DownArrow)) {
+      move(16);
+    }
+    if (can_edit) {
+      static constexpr ImGuiKey kDigitKeys[16] = {ImGuiKey_0, ImGuiKey_1, ImGuiKey_2, ImGuiKey_3, ImGuiKey_4, ImGuiKey_5,
+                                                  ImGuiKey_6, ImGuiKey_7, ImGuiKey_8, ImGuiKey_9, ImGuiKey_A, ImGuiKey_B,
+                                                  ImGuiKey_C, ImGuiKey_D, ImGuiKey_E, ImGuiKey_F};
+      for (int d = 0; d < 16; ++d) {
+        if (!ImGui::IsKeyPressed(kDigitKeys[d], false)) {
+          continue;
+        }
+        if (hex_nibble_ == 0) {
+          hex_high_ = static_cast<std::uint8_t>(d);
+          hex_nibble_ = 1;
+        } else {
+          const auto v = static_cast<std::uint8_t>(hex_high_ << 4 | d);
+          if (debugger_) {
+            debugger_->poke(domain.name(), hex_cursor_, v);
+          } else {
+            domain.poke(hex_cursor_, v);
+          }
+          hex_nibble_ = 0;
+          move(1);
+        }
+      }
+    }
+  }
 
   constexpr int kColumns = 16;
   const auto rows = static_cast<int>((domain.size() + kColumns - 1) / kColumns);
@@ -610,31 +718,78 @@ void DebugTools::memory_window(bool paused) {
       ImGui::SetScrollY(static_cast<float>(memory_scroll_to_ / kColumns) * line);
       memory_scroll_to_ = ~std::uint64_t{0};
     }
+    const float glyph = ImGui::CalcTextSize("0").x;
     ImGuiListClipper clipper;
     clipper.Begin(rows, line);
+    std::uint64_t shown_start = ~std::uint64_t{0};
+    std::vector<std::uint8_t> shown;
     while (clipper.Step()) {
       for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
         const std::uint64_t base = static_cast<std::uint64_t>(row) * kColumns;
-        char text[160];
-        int at = std::snprintf(text, sizeof text, "%0*llX ", digits, static_cast<unsigned long long>(base));
+        if (shown_start == ~std::uint64_t{0}) {
+          shown_start = base;
+        }
+        ImGui::Text("%0*llX ", digits, static_cast<unsigned long long>(base));
         char ascii[kColumns + 1] = {};
         for (int c = 0; c < kColumns; ++c) {
           const auto a = base + static_cast<std::uint64_t>(c);
-          if (a < domain.size()) {
-            const auto b = domain.peek(a);
-            at += std::snprintf(text + at, sizeof text - static_cast<std::size_t>(at), "%s%02X", c == 8 ? "  " : " ", b);
-            ascii[c] = b >= 32 && b < 127 ? static_cast<char>(b) : '.';
-          } else {
-            at += std::snprintf(text + at, sizeof text - static_cast<std::size_t>(at), "%s  ", c == 8 ? "   " : " ");
+          ImGui::SameLine(0.0f, c == 8 ? glyph * 2 : glyph);
+          if (a >= domain.size()) {
+            ImGui::TextUnformatted("  ");
             ascii[c] = ' ';
+            continue;
+          }
+          const auto b = domain.peek(a);
+          shown.push_back(b);
+          ascii[c] = b >= 32 && b < 127 ? static_cast<char>(b) : '.';
+          const bool selected = hex_cursor_set_ && hex_cursor_ == a;
+          // changed by the last frame (the rows shown then)
+          const auto at = a - hex_last_start_;
+          const bool changed = hex_last_domain_ == domain_ && a >= hex_last_start_ && at < hex_changed_.size() && hex_changed_[at];
+          char label[16];
+          if (selected && hex_nibble_ == 1) {
+            std::snprintf(label, sizeof label, "%X_##%llu", hex_high_, static_cast<unsigned long long>(a));
+          } else {
+            std::snprintf(label, sizeof label, "%02X##%llu", b, static_cast<unsigned long long>(a));
+          }
+          if (changed) {
+            ImGui::PushStyleColor(ImGuiCol_Text, kChangedColour);
+          }
+          if (ImGui::Selectable(label, selected, 0, {glyph * 2, 0})) {
+            hex_cursor_ = a;
+            hex_cursor_set_ = true;
+            hex_nibble_ = 0;
+            std::snprintf(poke_address_, sizeof poke_address_, "%llX", static_cast<unsigned long long>(a));
+          }
+          if (changed) {
+            ImGui::PopStyleColor();
           }
         }
-        std::snprintf(text + at, sizeof text - static_cast<std::size_t>(at), "  %s", ascii);
-        ImGui::TextUnformatted(text);
+        ImGui::SameLine(0.0f, glyph * 2);
+        ImGui::TextUnformatted(ascii);
       }
+    }
+    // what changed: the rows shown, compared with what they held at the last frame
+    const auto frame = session_->core().counters().frame;
+    if (frame != hex_last_frame_ || hex_last_domain_ != domain_ || shown_start != hex_last_start_ || shown.size() != hex_last_.size()) {
+      const bool comparable = frame != hex_last_frame_ && hex_last_domain_ == domain_ && shown_start == hex_last_start_ &&
+                              shown.size() == hex_last_.size();
+      hex_changed_.assign(shown.size(), false);
+      if (comparable) {
+        for (std::size_t i = 0; i < shown.size(); ++i) {
+          hex_changed_[i] = shown[i] != hex_last_[i];
+        }
+      }
+      hex_last_ = std::move(shown);
+      hex_last_start_ = shown_start;
+      hex_last_frame_ = frame;
+      hex_last_domain_ = domain_;
     }
   }
   ImGui::EndChild();
+  if (can_edit) {
+    ImGui::TextDisabled("Click a byte and type to change it; the arrows move. Bytes the last frame changed are in amber.");
+  }
   ImGui::End();
 }
 
@@ -877,8 +1032,10 @@ void DebugTools::search_window() {
     return;
   }
   const float em = ImGui::GetFontSize();
-  ImGui::SetNextWindowPos({em * 54, em * 6}, ImGuiCond_FirstUseEver);
-  ImGui::SetNextWindowSize({em * 32, em * 30}, ImGuiCond_FirstUseEver);
+  // out of the way until wanted: collapsed, under the trace logger
+  ImGui::SetNextWindowPos({em * 38, em * 62}, ImGuiCond_FirstUseEver);
+  ImGui::SetNextWindowSize({em * 46, em * 30}, ImGuiCond_FirstUseEver);
+  ImGui::SetNextWindowCollapsed(true, ImGuiCond_FirstUseEver);
   if (!ImGui::Begin("RAM Search")) {
     ImGui::End();
     return;
