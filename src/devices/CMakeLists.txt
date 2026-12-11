@@ -53,6 +53,12 @@ add_library(vitrine_devices STATIC
   sound/reverb/freeverb.h
   sound/sn76489/sn76489.cpp
   sound/sn76489/sn76489.h
+  sound/pokey/pokey.cpp
+  sound/pokey/pokey.h
+  video/antic/antic.cpp
+  video/antic/antic.h
+  video/gtia/gtia.cpp
+  video/gtia/gtia.h
   sound/sp0256/sp0256.cpp
   sound/sp0256/sp0256.h
   sound/sp0256/sp0256_clocked.h
