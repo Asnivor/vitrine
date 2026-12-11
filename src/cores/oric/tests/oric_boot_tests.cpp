@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The Oric's models boot to BASIC, take typing, and replay deterministically. The ROMs are local only
+// (tests/data/local/firmware/oric); without them these skip.
+
+#include "cores/registry.h"
+#include "emu/services.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/runner.h"
+#include "host/session.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <filesystem>
+#include <memory>
+#include <string>
+
+namespace {
+
+using namespace vitrine;
+
+std::filesystem::path firmware_dir() {
+  return std::filesystem::path(VITRINE_SOURCE_DIR) / "tests" / "data" / "local" / "firmware" / "oric";
+}
+
+bool have_roms() { return std::filesystem::exists(firmware_dir() / "basic11b.rom"); }
+
+host::SessionOptions options() {
+  const auto* f = cores::find_core("oric");
+  static host::FirmwareManager fw(firmware_dir(), std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  return o;
+}
+
+emu::SettingsValues sync_for(const std::string& machine, const std::string& disk = "None") {
+  const auto* f = cores::find_core("oric");
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("machine", machine);
+  sync.set("disk_interface", disk);
+  return sync;
+}
+
+std::unique_ptr<host::Session> boot(const std::string& machine, const std::string& disk = "None") {
+  const auto* f = cores::find_core("oric");
+  REQUIRE(f != nullptr);
+  return std::make_unique<host::Session>(*f, sync_for(machine, disk), emu::SettingsValues(f->settings_schema()),
+                                         options());
+}
+
+void run(host::Session& s, int frames, const emu::InputFrame* in = nullptr) {
+  const auto idle = s.make_input();
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(in != nullptr ? *in : idle);
+  }
+}
+
+// The text screen (&BB80, 40 x 28) as text, through the system bus
+std::string screen(host::Session& s) {
+  auto* mem = s.core().service<emu::MemoryDomains>();
+  REQUIRE(mem != nullptr);
+  emu::MemoryDomain* bus = nullptr;
+  for (auto* d : mem->domains()) {
+    if (d->name() == "System Bus") {
+      bus = d;
+    }
+  }
+  REQUIRE(bus != nullptr);
+  std::string out;
+  for (int r = 0; r < 28; ++r) {
+    for (int x = 0; x < 40; ++x) {
+      const int c = bus->peek(0xBB80 + static_cast<std::uint64_t>(r * 40 + x)) & 0x7F;
+      out.push_back(c >= 32 && c < 127 ? static_cast<char>(c) : ' ');
+    }
+    out.push_back('\n');
+  }
+  return out;
+}
+
+void type(host::Session& s, std::initializer_list<std::initializer_list<const char*>> keys) {
+  for (const auto& chord : keys) {
+    auto in = s.make_input();
+    for (const char* k : chord) {
+      const auto b = s.controller().find_button(k);
+      REQUIRE(b.has_value());
+      in.set_pressed(*b, true);
+    }
+    run(s, 5, &in);
+    run(s, 5);
+  }
+}
+
+} // namespace
+
+TEST_CASE("Oric: every model boots to BASIC's Ready", "[oric]") {
+  if (!have_roms()) {
+    SKIP("The Oric ROMs are not in tests/data/local/firmware/oric");
+  }
+  for (const auto& [machine, banner] : {std::pair{"Atmos", "V1.1"}, std::pair{"Oric1", "V1.0"},
+                                        std::pair{"Oric1_16K", "V1.0"}}) {
+    INFO(machine);
+    auto s = boot(machine);
+    run(*s, 150);
+    const auto text = screen(*s);
+    INFO(text);
+    CHECK(text.find(banner) != std::string::npos);
+    CHECK(text.find("Ready") != std::string::npos);
+  }
+}
+
+TEST_CASE("Oric: BASIC takes typing (PRINT 6*7)", "[oric]") {
+  if (!have_roms()) {
+    SKIP("The Oric ROMs are not in tests/data/local/firmware/oric");
+  }
+  auto s = boot("Atmos");
+  run(*s, 150);
+  type(*s, {{"Key P"}, {"Key R"}, {"Key I"}, {"Key N"}, {"Key T"}, {"Key 6"}, {"Key Left SHIFT", "Key 8"}, {"Key 7"},
+            {"Key RETURN"}});
+  run(*s, 20);
+  const auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("PRINT6*7") != std::string::npos);
+  CHECK(text.find(" 42") != std::string::npos);
+}
+
+TEST_CASE("Oric: replays deterministically from a savestate", "[oric]") {
+  if (!have_roms()) {
+    SKIP("The Oric ROMs are not in tests/data/local/firmware/oric");
+  }
+  const auto* f = cores::find_core("oric");
+  for (const char* machine : {"Atmos", "Oric1"}) {
+    INFO(machine);
+    const auto report = host::verify_determinism(*f, sync_for(machine), 200, 1, options());
+    INFO(report.check << " at frame " << report.frame << ": " << report.detail);
+    CHECK(report.passed);
+  }
+}

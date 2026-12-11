@@ -137,10 +137,22 @@ add_library(vitrine_c64 STATIC
 target_link_libraries(vitrine_c64 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_c64)
 
+add_library(vitrine_oric STATIC
+  oric/keyboard.cpp
+  oric/keyboard.h
+  oric/machine.cpp
+  oric/machine.h
+  oric/oric.cpp
+  oric/oric.h
+  oric/ula.cpp
+  oric/ula.h)
+target_link_libraries(vitrine_oric PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_oric)
+
 # All compiled-in cores, behind one registry.
 add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_oric)
 vitrine_target_defaults(vitrine_cores)

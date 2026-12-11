@@ -576,7 +576,7 @@ void Wd1772::command(std::uint8_t cmd) {
       }
     } else {
       set_motor(true);
-      if ((cmd & 0xF0) != 0xD0) {
+      if ((cmd & 0xF0) != 0xD0 && !is_1793_) {
         select(drive_, (cmd >> 1) & 1, dden_);  // SSO from U
       }
     }
@@ -735,7 +735,10 @@ void Wd1772::id_passed() {
     return;
   }
   // Search: the track and sector registers against the ID (the 1772 compares no side)
-  if (id[0] != track_ || id[2] != sector_ || (is_2797_ && id[1] != side_)) {
+  // the 2797 compares the side its SSO gives; the 1793 the S flag, when C asks (Type II only)
+  const bool side_differs = is_1793_ ? (command_ & 0xC0) == 0x80 && (command_ & 0x02) != 0 && id[1] != ((command_ >> 3) & 1)
+                                     : is_2797_ && id[1] != side_;
+  if (id[0] != track_ || id[2] != sector_ || side_differs) {
     wait_for_next_id();
     return;
   }
