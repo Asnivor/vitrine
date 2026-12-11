@@ -79,9 +79,10 @@ std::vector<std::uint8_t> bytes_from_track(const MfmTrack& track) {
   while (pos + 16 <= n && static_cast<int>(out.size()) < kTrackBytes) {
     // a sync starting within this byte's cells, off the grid: start again there
     int shift = 0;
-    for (int k = 1; k < 16 && pos + k + 16 <= n; ++k) {
+    // (a pair of them: a lone pattern can turn up across the boundary of a sync and the byte before it)
+    for (int k = 1; k < 16 && pos + k + 32 <= n; ++k) {
       const auto w = track.window16(pos + k);
-      if (w == MfmTrackWriter::kSyncA1 || w == MfmTrackWriter::kSyncC2) {
+      if ((w == MfmTrackWriter::kSyncA1 || w == MfmTrackWriter::kSyncC2) && track.window16(pos + k + 16) == w) {
         shift = k;
         break;
       }
