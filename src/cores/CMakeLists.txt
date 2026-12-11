@@ -138,6 +138,11 @@ target_link_libraries(vitrine_c64 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_c64)
 
 add_library(vitrine_mtx STATIC
+  mtx/crt80.cpp
+  mtx/crt80.h
+  mtx/crt80_font.inc
+  mtx/sdx.cpp
+  mtx/sdx.h
   mtx/keyboard.cpp
   mtx/keyboard.h
   mtx/mtx.cpp

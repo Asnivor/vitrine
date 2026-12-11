@@ -9,13 +9,17 @@
 #include "cores/mtx/mtx.h"
 
 #include "common/hash.h"
+#include "cores/mtx/crt80.h"
 #include "cores/mtx/keyboard.h"
 #include "cores/mtx/mtx_tape.h"
+#include "cores/mtx/sdx.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/io/z80ctc/z80ctc.h"
 #include "devices/sound/sn76489/sn76489.h"
 #include "devices/sound/synth/band_limited_synth.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/tms9918/tms9918.h"
@@ -87,6 +91,13 @@ const SettingsSchema& sync_schema_instance() {
                "The ROM's tape loads (LOAD) take each record straight into memory without playing it. Off, the tape "
                "plays in real time, as on the machine.",
                false);
+    s.add_enum("disk_system", "Disk system",
+               "A disk system: the SDX (a floppy controller on the expansion connector, its ROM in ROM slot 5: MTX "
+               "BASIC's USER commands load and save on disk), or the SDX with CP/M (its CP/M boot ROM in slot 4, which "
+               "boots CP/M 2.2 from drive A at power-on, and the 80-column board and its monitor).",
+               "None", {{"None", "None"}, {"SDX", "SDX (BASIC)"}, {"CPM", "SDX with CP/M and the 80-column board"}});
+    s.add_enum("disk_drives", "Disk drives", "How many drives the disk system has (its links tell the ROM).", "2",
+               {{"1", "One"}, {"2", "Two"}});
     s.add_bool("printer", "Printer",
                "A printer on the parallel port, printing to a file (the GUI keeps each print job in userdata/printer). "
                "Without it the port reads as out of paper.",
@@ -104,6 +115,10 @@ const SettingsSchema& settings_schema_instance() {
                "remembered it), or black and white (the luminance alone).",
                "Datasheet",
                {{"Datasheet", "TMS9929A data manual"}, {"Memu", "MEMU"}, {"Monochrome", "Black and white"}});
+    s.add_enum("screen", "Screen",
+               "Which picture to show when the 80-column board is fitted: its monitor once CP/M has set it up (auto), "
+               "the TV (the VDP's picture), or the monitor.",
+               "Auto", {{"Auto", "Auto"}, {"TV", "TV (VDP)"}, {"Monitor", "80-column monitor"}});
     s.add_int("sound_volume", "Sound volume", "The SN76489A's volume.", 75, 0, 100);
     for (int ch = 0; ch < 4; ++ch) {
       const auto n = std::to_string(ch);
@@ -147,7 +162,9 @@ class Mtx final : public Core,
                   private Disassembler,
                   private Tracer,
                   private ExecHooks,
-                  private emu::Printer {
+                  private emu::Printer,
+                  private DriveActivity,
+                  private DiskInfo {
   friend struct Link;
 
 public:
@@ -170,6 +187,21 @@ public:
     os_ = need("mtx.os", "OS ROM");
     rom_[0] = need("mtx.basic", "BASIC ROM");
     rom_[1] = need("mtx.assem", "assembler ROM");
+    const auto& disk = sync.get_string("disk_system");
+    if (disk != "None") {
+      sdx_ = std::make_unique<mtx::Sdx>(kCpuHz);
+      sdx_->set_drive_count(sync.get_string("disk_drives") == "1" ? 1 : 2);
+      rom_[5] = need("mtx.sdx", "SDX ROM");
+      media_slots_.push_back({"disk1", "Drive A", {"mfloppy", "mfl", "img", "dsk"}});
+      media_slots_.push_back({"disk2", "Drive B", {"mfloppy", "mfl", "img", "dsk"}});
+    }
+    if (disk == "CPM") {
+      crt80_ = std::make_unique<mtx::Crt80>();
+      rom_[4] = need("mtx.cpm", "CP/M boot ROM");
+      if (auto font = params.firmware ? params.firmware("mtx.80col") : std::nullopt; font && font->size() >= 4096) {
+        crt80_->set_font(*font);
+      }
+    }
     for (auto& r : rom_) {
       if (r.empty()) {
         r = high_;
@@ -254,6 +286,12 @@ public:
     sync();
     const auto cycles = static_cast<std::uint32_t>(frame_end);
     vdp_.run_to(vdp_frame_end_);
+    if (sdx_) {
+      sdx_->catch_up(now());
+    }
+    if (crt80_) {
+      crt80_->render(counters_.frame);
+    }
     sn_catch_up(now());
     cpu_.TotalExecutedCycles -= frame_end;
     frame_base_ += frame_end;
@@ -272,7 +310,16 @@ public:
     return {counters_.is_lag, static_cast<std::uint64_t>(cycles)};
   }
 
+  [[nodiscard]] bool show_monitor() const {
+    return crt80_ && (screen_ == Screen::Monitor || (screen_ == Screen::Auto && crt80_->programmed()));
+  }
+
   [[nodiscard]] VideoView video() const override {
+    if (show_monitor()) {
+      // the monitor: 640 dots across a 4:3 picture
+      const int h = crt80_->height();
+      return {crt80_->pixels(), mtx::Crt80::kWidth, h, mtx::Crt80::kWidth, mtx::Crt80::kWidth, mtx::Crt80::kWidth * 3 / 4};
+    }
     // a TMS9929A dot is 236/171 of a square pixel at PAL's 576 lines (7.375 MHz): 284 dots show 4:3 with 294 lines
     const int w = Tms9918::kVisibleWidth, h = vdp_.visible_lines();
     return {vdp_.pixels(), w, h, w, w * 236 * 2 / 171, h * 2};
@@ -286,6 +333,8 @@ public:
   void reset_counters() override { counters_ = {}; }
 
   void put_settings(const SettingsValues& s) override {
+    const auto& screen = s.get_string("screen");
+    screen_ = screen == "TV" ? Screen::Tv : screen == "Monitor" ? Screen::Monitor : Screen::Auto;
     const auto& p = s.get_string("palette");
     vdp_.set_palette(p == "Memu" ? Tms9918::Palette::Memu
                      : p == "Monochrome" ? Tms9918::Palette::Monochrome
@@ -327,6 +376,25 @@ public:
           page();
         }
       });
+      if (sdx_) {
+        ar.section("disks", 1, [&] {
+          sdx_->sync_state(ar);
+          for (std::size_t d = 0; d < 2; ++d) {
+            disks_[d].sync_state(ar, "mtx/disk" + std::to_string(d + 1));
+            if (ar.is_reading() && disks_[d].current() != in_drive_[d]) {
+              load_drive(d);
+            }
+          }
+          for (auto& q : disks_) {
+            for (auto& e : q.entries()) {
+              e.value->sync_writes(ar);
+            }
+          }
+        });
+      }
+      if (crt80_) {
+        crt80_->sync_state(ar);
+      }
       ar.section("tape", 1, [&] {
         tapes_.sync_state(ar, "mtx/tape");
         if (ar.is_reading() && tapes_.current() != in_deck_) {
@@ -413,7 +481,16 @@ public:
     case 0x09:
     case 0x0A:
     case 0x0B: return ctc_.read(port & 3, t);
-    default: return 0xFF;
+    default: {
+      std::uint8_t v = 0xFF;
+      if (sdx_ && sdx_->read(port & 0xFF, t, v)) {
+        return v;
+      }
+      if (crt80_ && crt80_->read(port & 0xFF, v)) {
+        return v;
+      }
+      return 0xFF;
+    }
     }
   }
 
@@ -458,7 +535,14 @@ public:
         next_sync_ = t;
       }
       return;
-    default: return;
+    default:
+      if (sdx_ && sdx_->write(port & 0xFF, v, t)) {
+        return;
+      }
+      if (crt80_) {
+        crt80_->write(port & 0xFF, v);
+      }
+      return;
     }
   }
 
@@ -476,6 +560,8 @@ protected:
     case ServiceId::Tracer: return static_cast<Tracer*>(this);
     case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
     case ServiceId::Printer: return printer_fitted_ ? static_cast<emu::Printer*>(this) : nullptr;
+    case ServiceId::DriveActivity: return sdx_ ? static_cast<DriveActivity*>(this) : nullptr;
+    case ServiceId::DiskInfo: return sdx_ ? static_cast<DiskInfo*>(this) : nullptr;
     default: return nullptr;
     }
   }
@@ -565,6 +651,12 @@ private:
   void reset_machine() {
     cpu_.ResetLine();
     ctc_.reset();
+    if (sdx_) {
+      sdx_->reset(now());
+    }
+    if (crt80_) {
+      crt80_->reset();
+    }
     iobyte_ = 0;
     page();
     next_sync_ = now();
@@ -758,9 +850,32 @@ private:
 
   [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
 
+  [[nodiscard]] bool disk_slot(std::size_t slot) const { return sdx_ && (slot == 1 || slot == 2); }
+
+  void load_drive(std::size_t d) {
+    in_drive_[d] = disks_[d].current();
+    const auto* e = disks_[d].current_entry();
+    sdx_->drive(static_cast<int>(d)).disk = e != nullptr ? e->value : nullptr;
+  }
+
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
+    if (disk_slot(slot)) {
+      devices::FluxDisk flux;
+      try {
+        flux = mtx::load_mtx_disk(image, name);
+      } catch (const devices::DiskFormatError& e) {
+        throw std::runtime_error(e.what());
+      }
+      const auto d = slot - 1;
+      const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+      const auto index = disks_[d].add(std::move(name), hash, std::make_shared<devices::FluxDisk>(std::move(flux)));
+      if (!disks_[d].current()) {
+        select(slot, index);
+      }
+      return index;
+    }
     if (slot != kTapeSlot) {
-      throw std::out_of_range("the MTX has a tape");
+      throw std::out_of_range("no such slot on this MTX");
     }
     TapeMedia media;
     const auto lower = [](std::string s) {
@@ -789,6 +904,12 @@ private:
   }
 
   void select(std::size_t slot, std::optional<std::size_t> index) override {
+    if (disk_slot(slot)) {
+      sdx_->catch_up(now());
+      disks_[slot - 1].set_current(index);
+      load_drive(slot - 1);
+      return;
+    }
     if (slot != kTapeSlot) {
       return;
     }
@@ -797,6 +918,15 @@ private:
   }
 
   void remove(std::size_t slot, std::size_t index) override {
+    if (disk_slot(slot)) {
+      auto& q = disks_[slot - 1];
+      if (q.current() == index) {
+        select(slot, std::nullopt);
+      }
+      q.remove(index);
+      in_drive_[slot - 1] = q.current();
+      return;
+    }
     if (slot != kTapeSlot) {
       return;
     }
@@ -807,10 +937,28 @@ private:
     in_deck_ = tapes_.current();
   }
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    if (disk_slot(slot)) {
+      return disks_[slot - 1].names();
+    }
     return slot == kTapeSlot ? tapes_.names() : std::vector<std::string>{};
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    if (disk_slot(slot)) {
+      return disks_[slot - 1].current();
+    }
     return slot == kTapeSlot ? tapes_.current() : std::nullopt;
+  }
+  [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
+    const auto* e = disk_slot(slot) ? disks_[slot - 1].current_entry() : nullptr;
+    return e != nullptr ? std::optional<bool>(e->value->write_protected) : std::nullopt;
+  }
+  bool set_write_protected(std::size_t slot, bool on) override {
+    const auto* e = disk_slot(slot) ? disks_[slot - 1].current_entry() : nullptr;
+    if (e == nullptr) {
+      return false;
+    }
+    e->value->write_protected = on;
+    return true;
   }
   bool seek(std::size_t slot, std::size_t position) override {
     if (slot != kTapeSlot || using_stream_ || position >= deck_.blocks().size()) {
@@ -826,6 +974,17 @@ private:
                : std::nullopt;
   }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (disk_slot(slot)) {
+      const auto& q = disks_[slot - 1];
+      if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
+        return std::nullopt;
+      }
+      const auto& disk = *q.entries()[index].value;
+      if (q.entries()[index].name.ends_with(".dsk")) {
+        return Written{devices::edsk_from_flux(disk), "dsk"};
+      }
+      return Written{mtx::mfloppy_from_flux(disk), "mfloppy"};
+    }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
     }
@@ -876,9 +1035,48 @@ private:
   [[nodiscard]] bool tape_recording() const override { return deck_.recording(); }
   [[nodiscard]] std::optional<BlankTape> blank_tape() const override { return BlankTape{devices::write_csw({}), "csw"}; }
 
+  // ---- DriveActivity and DiskInfo: the SDX's drives ----
+
+  [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
+    std::vector<DriveActivity::Drive> out;
+    for (int d = 0; d < sdx_->drive_count(); ++d) {
+      const auto& drive = sdx_->drive(d);
+      DriveActivity::Drive a;
+      a.kind = "5.25inch";
+      a.motor = drive.motor_on;
+      a.disk = drive.disk != nullptr;
+      a.steps = drive.steps_taken;
+      a.step_ms = 6;
+      out.push_back(a);
+    }
+    return out;
+  }
+  [[nodiscard]] int disk_drives() const override { return sdx_->drive_count(); }
+  [[nodiscard]] DiskInfo::Live disk_live(int drive) const override {
+    const auto& d = sdx_->drive(drive);
+    return {d.current_cylinder(), d.motor_on};
+  }
+  [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int drive) const override {
+    const auto d = static_cast<std::size_t>(drive & 1);
+    const devices::FluxDisk* disk = sdx_->drive(drive).disk.get();
+    if (disk == nullptr) {
+      return std::nullopt;
+    }
+    if (disk != report_disk_[d] || disk->changes() != report_changes_[d]) {
+      report_disk_[d] = disk;
+      report_changes_[d] = disk->changes();
+      std::string name;
+      if (const auto c = disks_[d].current(); c && *c < disks_[d].entries().size()) {
+        name = disks_[d].entries()[*c].name;
+      }
+      report_[d] = devices::disk_info_report(devices::analyse_disk(*disk), std::move(name));
+    }
+    return report_[d];
+  }
+
   // ---- DriveLight ----
-  [[nodiscard]] bool light_on() const override { return tape_playing(); }
-  [[nodiscard]] std::string light_label() const override { return "Tape"; }
+  [[nodiscard]] bool light_on() const override { return tape_playing() || (sdx_ && sdx_->busy()); }
+  [[nodiscard]] std::string light_label() const override { return sdx_ && sdx_->busy() ? "Disk" : "Tape"; }
 
   // ---- OnScreenKeyboard ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return mtx::keyboard_rows(); }
@@ -1068,6 +1266,16 @@ private:
 
   // the tape
   static constexpr std::size_t kTapeSlot = 0;
+  // the disk system (when fitted): the SDX, its drives' queues, and the 80-column board
+  std::unique_ptr<mtx::Sdx> sdx_;
+  std::unique_ptr<mtx::Crt80> crt80_;
+  std::array<MediaQueue<std::shared_ptr<devices::FluxDisk>>, 2> disks_;
+  std::array<std::optional<std::size_t>, 2> in_drive_;
+  mutable std::array<const devices::FluxDisk*, 2> report_disk_{};
+  mutable std::array<std::uint64_t, 2> report_changes_{};
+  mutable std::array<std::optional<DiskInfo::Report>, 2> report_{};
+  enum class Screen { Auto, Tv, Monitor };
+  Screen screen_ = Screen::Auto;
   TapeLink tape_link_ = [this] {
     TapeLink l;
     l.m = this;
@@ -1188,6 +1396,18 @@ public:
          {{"c49782a82a7f068c1195cd967882ba9edd546eaf", 8192, "BASIC ROM (mtx1b.8h, UK)", KnownDump::Status::Ideal}}},
         {"mtx.assem", "MTX assembler ROM (8K, ROM 1)", true,
          {{"d1882c4ea61a68b1715bd634ded5603e18a99c5f", 8192, "ASSEM ROM (mtx1c.10h)", KnownDump::Status::Ideal}}},
+        {"mtx.sdx", "SDX ROM (8K, ROM 5: the SDX's BASIC extension, for the disk systems)", false,
+         {{"96482bf5ef318d45aa7d329c6cfb27306c817f94", 8192, "SDX type 07 (MEMU's)", KnownDump::Status::Ideal},
+          {"05c89db8e39ec3165b4620432f48e1d59abe10dd", 8192, "SDX BASIC type 07 (sdxbas07, MAME's)",
+           KnownDump::Status::Acceptable},
+          {"f08e6a8cffbb3ca39633be6e9958bec85d1e5981", 8192, "SDX BASIC type 03 (sdxbas03, MAME's)",
+           KnownDump::Status::Acceptable}}},
+        {"mtx.cpm", "CP/M boot ROM (8K, ROM 4: boots CP/M from the SDX)", false,
+         {{"1f2b9aa2178c937a357fc28b31a617ad47c8fee0", 8192, "CP/M boot type 07 (MEMU's)", KnownDump::Status::Ideal},
+          {"c633ce1054b45afda53116e0c6e272a1ae6a2155", 8192, "SDX CP/M type 07 (sdxcpm07, MAME's)",
+           KnownDump::Status::Acceptable}}},
+        {"mtx.80col", "80-column board character PROM (4K; without it, MEMU's drawing of the characters)", false,
+         {{"f84883f79bed34501e5828336894fad929bddbb5", 4096, "80z_7a.bin (alpha)", KnownDump::Status::Ideal}}},
     };
     return kFirmware;
   }

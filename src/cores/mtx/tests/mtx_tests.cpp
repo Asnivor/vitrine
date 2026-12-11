@@ -12,7 +12,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cctype>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
@@ -243,4 +245,36 @@ TEST_CASE("MTX: flash loading takes a .MTX tape at once (local)", "[mtx][tape][l
   INFO(frames);
   CHECK(frames >= 0);
   CHECK(frames < 100);
+}
+
+// A survey (hidden; local): every .MTX game in tests/data/local/mtx/gamebase flash-loaded with LOAD "", its
+// picture after `VITRINE_MTX_FRAMES` frames (default 600) kept as a PPM in VITRINE_MTX_OUT, for looking at.
+TEST_CASE("MTX: survey the games (local)", "[.mtxgames]") {
+  const char* out = std::getenv("VITRINE_MTX_OUT");
+  const char* frames_env = std::getenv("VITRINE_MTX_FRAMES");
+  const int frames = frames_env != nullptr ? std::atoi(frames_env) : 600;
+  const auto dir = kLocal / "mtx/gamebase";
+  if (!have_firmware() || out == nullptr || !std::filesystem::exists(dir)) {
+    SKIP("needs the ROMs, tests/data/local/mtx/gamebase and VITRINE_MTX_OUT");
+  }
+  for (const auto& entry : std::filesystem::directory_iterator(dir)) {
+    auto ext = entry.path().extension().string();
+    for (auto& c : ext) {
+      c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    if (ext != ".mtx") {
+      continue;
+    }
+    auto s = boot("MTX512", {{"flash_load", "true"}});
+    REQUIRE(frames_to_ready(*s, 600) > 0);
+    s->insert_media(0, read_file(entry.path()), entry.path().filename().string());
+    type(*s, "LOAD \"\"\n");
+    run(*s, frames);
+    const auto* deck = s->core().service<emu::TapeDeckStatus>();
+    std::fprintf(stderr, "%-70s tape %5.1f of %5.1f s, lag %llu\n", entry.path().filename().string().c_str(),
+                 deck->position_seconds(), deck->length_seconds(),
+                 static_cast<unsigned long long>(s->core().counters().lag_count));
+    const auto name = std::filesystem::path(out) / (entry.path().stem().string() + ".ppm");
+    save_ppm(*s, name.string().c_str());
+  }
 }
