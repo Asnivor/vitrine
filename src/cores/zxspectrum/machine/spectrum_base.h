@@ -307,6 +307,8 @@ public:
   virtual void write_port(std::uint16_t port, std::uint8_t value) = 0;
   // Told of every OUT before it happens (ExecHooks::set_port_write_hook); not part of the state.
   std::function<void(std::uint64_t, std::uint8_t)> port_write_hook;
+  // Told of the CPU's data reads and writes (ExecHooks::set_ram_access_hook); not part of the state.
+  std::function<void(std::uint64_t, bool)> mem_access_hook;
 
   // ---- media ----
   void insert_tape(std::vector<devices::TapeBlock> blocks) { tape_->load(std::move(blocks)); }
@@ -586,8 +588,18 @@ inline std::uint8_t CpuLink::FetchMemory(std::uint16_t a) {
   m->on_opcode_fetch();
   return m->read_memory_mapped(a);
 }
-inline std::uint8_t CpuLink::ReadMemory(std::uint16_t a) { return m->read_memory_mapped(a); }
-inline void CpuLink::WriteMemory(std::uint16_t a, std::uint8_t v) { m->write_memory_mapped(a, v); }
+inline std::uint8_t CpuLink::ReadMemory(std::uint16_t a) {
+  if (m->mem_access_hook) [[unlikely]] {
+    m->mem_access_hook(a, false);
+  }
+  return m->read_memory_mapped(a);
+}
+inline void CpuLink::WriteMemory(std::uint16_t a, std::uint8_t v) {
+  if (m->mem_access_hook) [[unlikely]] {
+    m->mem_access_hook(a, true);
+  }
+  m->write_memory_mapped(a, v);
+}
 inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) {
   if (m->speech_ != nullptr) [[unlikely]] {
     m->speech_->on_in(a);  // the MicroSpeech's ROM toggles on IN from &0038 (the ULA answers it)

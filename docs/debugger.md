@@ -11,9 +11,10 @@ GUI's debug tools (Shift+F12, or `--panel debug`). Tests: `tests/unit/host/debug
 | Window | What |
 |---|---|
 | **Debugger** | Run / Break, Step into, Step over (a call: CALL, RST, JSR, BSR, LBSR...), Step out (to the instruction after the routine returns), Frame advance, Run to cursor. Where it stopped: the reason, the frame and the instruction within it. Registers, editable while paused. The disassembly follows the PC with a few instructions before it; click sets the cursor, double-click (or the context menu) a breakpoint. |
-| **Breakpoints** | Execute (before the instruction at an address), **Change** (after an instruction changes a byte in any memory domain: works on every core), Read and Write (after an instruction reads or writes an address: cores that report memory accesses, the C64 so far). Each can be switched off. |
+| **Breakpoints** | Execute (before the instruction at an address), **Change** (after an instruction changes a byte in any memory domain: works on every core), Read and Write (after an instruction reads or writes an address; the CPU's data accesses, not its opcode fetches: every core). Each can be switched off. |
 | **Memory** | A hex view of each memory domain (the CPU's System Bus first), go to, poke while paused, Watch (adds the address to RAM Watch). |
 | **RAM Watch** | BizHawk's RAM Watch: byte, word or double word, little- or big-endian, unsigned, signed, hex, binary, fixed point (12.4, 20.12, 16.16) or float; the previous value (last frame, last change or the original), a change count, **freeze** (the value written before every frame: a cheat), double-click to write a value, separators, reordering. Loads and saves BizHawk's `.wch` files (`userdata/watches/<core>.wch` by default). |
+| **RAM Search** | BizHawk's RAM Search: Start takes every address of a domain (bytes, words or double words, aligned or not, signed, unsigned or hex); each search keeps the candidates whose value compares (<, >, <=, >=, =, !=, differs by) with the previous value (at the last search), a number, an address, a change count or a difference; Undo steps back; Watch sends a candidate to RAM Watch. `host::RamSearch`. |
 | **Trace logger** | As before: BizHawk's trace format, per instruction, to a file. |
 
 ## How it stops mid-frame on any core
@@ -55,8 +56,15 @@ frame of emulation per step, which is milliseconds, and works for every core tha
   handler's return can end a step out early.
 - Between frames a CPU can be part-way through an instruction (the PC past a prefix); the disassembly then
   marks the instruction that contains the PC.
-- Read and Write watchpoints need the core to report memory accesses (`ExecHooks::set_ram_access_hook`); the
-  others have Change.
+- Read and Write watchpoints use the core's report of the CPU's data accesses (`ExecHooks::set_ram_access_hook`):
+  every core has it (the 6502 cores leave out opcode fetches by SYNC; a 6502's dummy reads count, as they are real
+  bus reads). A core without it would have Change alone.
+
+## Listings
+
+`vitrine-cli disassemble --core <id> --from A --to B [--frames N] [--media slot=path] [--trace out.txt]` writes
+the CPU's view of memory from A to B (hex) as the debugger shows it (address, bytes, instruction), after running N
+frames, to stdout or a file: a whole ROM, or a loaded program once it is in.
 
 ## Headless
 
@@ -66,5 +74,3 @@ only draws them. `Session::set_before_frame` is where RAM Watch writes its froze
 ## Not done yet
 
 - Lua and remote-protocol access to the debugger (`debugger.*`): the C++ API is there.
-- RAM Search (BizHawk's companion to RAM Watch).
-- Read/Write watchpoints on the Z80 and 6502 cores (needs their CPUs to report accesses).

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "host/debug/ram_search.h"
 #include "host/debug/ram_watch.h"
 
 #include <SDL3/SDL.h>
@@ -62,6 +63,7 @@ private:
   void breakpoints_window();
   void memory_window(bool paused);
   void watch_window(const std::filesystem::path& data_dir);
+  void search_window();
   void trace_window(const std::filesystem::path& trace_dir);
   void command(int which);  // 0 into, 1 over, 2 out, 3 resume, 4 run to cursor
   void add_watch(std::uint64_t address, const std::string& domain);
@@ -108,6 +110,18 @@ private:
   int previous_mode_ = 0;
   std::string watch_path_;
   std::string watch_message_;
+
+  // RAM Search
+  host::RamSearch ram_search_;
+  int search_domain_ = 0;
+  int search_size_ = 0;
+  int search_display_ = 0;
+  bool search_aligned_ = false;
+  bool search_big_endian_ = false;
+  int search_compare_ = 0;
+  int search_op_ = 5;  // Not equal: "what changed"
+  char search_operand_[24] = {};
+  std::string search_message_;
 
   // Trace
   std::unique_ptr<host::TraceLogger> trace_;

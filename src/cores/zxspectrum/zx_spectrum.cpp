@@ -1442,6 +1442,11 @@ private:
     machine_->port_write_hook = std::move(hook);
     return true;
   }
+  // The CPU's data reads and writes (not its opcode fetches): the debugger's Read and Write watchpoints.
+  bool set_ram_access_hook(std::function<void(std::uint64_t address, bool write)> hook) override {
+    machine_->mem_access_hook = std::move(hook);
+    return true;
+  }
   // The CPU has one callback before each instruction; the trace and the hooks share it.
   void hook_cpu() {
     if (!trace_sink_ && !exec_hook_ && !step_hook_) {

@@ -140,13 +140,14 @@ void DebugTools::attach(host::Session* session) {
   }
   // The debugger keeps its breakpoints only for the machine they were set on.
   debugger_.reset();
+  ram_search_.reset();
   session_ = session;
   was_stopped_ = false;
   if (session_ != nullptr) {
     const auto names = domain_names(session_->core());
     for (std::size_t i = 0; i < names.size(); ++i) {
       if (names[i] == "System Bus") {
-        domain_ = watch_domain_ = break_domain_ = static_cast<int>(i);
+        domain_ = watch_domain_ = break_domain_ = search_domain_ = static_cast<int>(i);
       }
     }
   }
@@ -192,13 +193,14 @@ bool DebugTools::process_event(const SDL_Event& event) {
 void DebugTools::build(bool paused, const std::filesystem::path& trace_dir) {
   built_ = false;
   // RAM Watch follows the machine even while hidden (change counts), once a frame or stop
-  if (session_ != nullptr && !ram_watch_.watches().empty()) {
+  if (session_ != nullptr && (!ram_watch_.watches().empty() || ram_search_.started())) {
     const auto frame = session_->core().counters().frame;
     const auto at = debugger_ && debugger_->position() ? debugger_->position()->instruction : ~std::uint64_t{0};
     if (frame != watched_frame_ || at != watched_instruction_) {
       watched_frame_ = frame;
       watched_instruction_ = at;
       ram_watch_.update(session_->core().service<emu::MemoryDomains>());
+      ram_search_.update(session_->core().service<emu::MemoryDomains>());
     }
   }
   if (!visible_) {
@@ -217,6 +219,7 @@ void DebugTools::build(bool paused, const std::filesystem::path& trace_dir) {
     breakpoints_window();
     memory_window(paused);
     watch_window(trace_dir.parent_path() / "watches");
+    search_window();
     trace_window(trace_dir);
   }
   ImGui::Render();
@@ -862,6 +865,140 @@ void DebugTools::watch_window(const std::filesystem::path& watch_dir) {
   }
   if (!watch_message_.empty()) {
     ImGui::TextDisabled("%s", watch_message_.c_str());
+  }
+  ImGui::End();
+}
+
+// ---- RAM Search ------------------------------------------------------------------------------------
+
+void DebugTools::search_window() {
+  auto* domains = session_->core().service<emu::MemoryDomains>();
+  if (domains == nullptr) {
+    return;
+  }
+  const float em = ImGui::GetFontSize();
+  ImGui::SetNextWindowPos({em * 54, em * 6}, ImGuiCond_FirstUseEver);
+  ImGui::SetNextWindowSize({em * 32, em * 30}, ImGuiCond_FirstUseEver);
+  if (!ImGui::Begin("RAM Search")) {
+    ImGui::End();
+    return;
+  }
+  const auto names = domain_names(session_->core());
+  static const std::vector<std::string> kSizes = {"Byte", "Word", "Dword"};
+  static const std::vector<std::string> kDisplays = {"Unsigned", "Signed", "Hex"};
+  ImGui::SetNextItemWidth(em * 10);
+  combo("##sdomain", search_domain_, names);
+  ImGui::SameLine();
+  ImGui::SetNextItemWidth(em * 5);
+  combo("##ssize", search_size_, kSizes);
+  ImGui::SameLine();
+  ImGui::SetNextItemWidth(em * 6);
+  combo("##sdisplay", search_display_, kDisplays);
+  ImGui::Checkbox("Aligned", &search_aligned_);
+  ImGui::SameLine();
+  ImGui::Checkbox("Big-endian", &search_big_endian_);
+  ImGui::SameLine();
+  if (ImGui::Button(ram_search_.started() ? "Restart" : "Start") && !names.empty()) {
+    const auto& name = names[static_cast<std::size_t>(std::clamp(search_domain_, 0, static_cast<int>(names.size()) - 1))];
+    ram_search_.start(domains, name, static_cast<host::Watch::Size>(search_size_ + 1),
+                      static_cast<host::Watch::Display>(search_display_), search_big_endian_, search_aligned_);
+    search_message_.clear();
+  }
+  if (!ram_search_.started()) {
+    ImGui::TextDisabled("Start takes every address of the domain; each search keeps those that compare as asked.");
+    ImGui::End();
+    return;
+  }
+  static const std::vector<std::string> kCompare = {"Previous value", "Specific value", "Specific address", "Change count", "Difference"};
+  static const std::vector<std::string> kOps = {"<", ">", "<=", ">=", "=", "!=", "differs by"};
+  ImGui::SetNextItemWidth(em * 9);
+  combo("##scompare", search_compare_, kCompare);
+  ImGui::SameLine();
+  ImGui::SetNextItemWidth(em * 6);
+  combo("##sop", search_op_, kOps);
+  const auto compare = static_cast<host::RamSearch::Compare>(search_compare_);
+  const auto op = static_cast<host::RamSearch::Op>(search_op_);
+  const bool needs_operand = compare != host::RamSearch::Compare::Previous || op == host::RamSearch::Op::DifferentBy;
+  if (needs_operand) {
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(em * 6);
+    ImGui::InputTextWithHint("##soperand", compare == host::RamSearch::Compare::Address ? "hex" : "number",
+                             search_operand_, sizeof search_operand_);
+  }
+  if (ImGui::Button("Search")) {
+    std::optional<std::int64_t> operand = 0;
+    if (needs_operand) {
+      std::string_view text(search_operand_);
+      std::int64_t v = 0;
+      const bool hex = compare == host::RamSearch::Compare::Address ||
+                       (ram_search_.display() == host::Watch::Display::Hex && compare == host::RamSearch::Compare::Value);
+      if (text.starts_with("$") || text.starts_with("&")) {
+        text.remove_prefix(1);
+      }
+      const auto [p, ec] = std::from_chars(text.data(), text.data() + text.size(), v, hex ? 16 : 10);
+      operand = (text.empty() || ec != std::errc{} || p != text.data() + text.size()) ? std::nullopt : std::optional(v);
+    }
+    if (operand) {
+      const auto left = ram_search_.search(compare, op, *operand);
+      search_message_ = std::to_string(left) + " left";
+    } else {
+      search_message_ = "Not a number";
+    }
+  }
+  ImGui::SameLine();
+  ImGui::BeginDisabled(!ram_search_.can_undo());
+  if (ImGui::Button("Undo")) {
+    ram_search_.undo();
+    search_message_ = std::to_string(ram_search_.candidates().size()) + " left";
+  }
+  ImGui::EndDisabled();
+  ImGui::SameLine();
+  if (ImGui::Button("Clear changes")) {
+    ram_search_.clear_changes();
+  }
+  ImGui::SameLine();
+  ImGui::Text("%zu candidates  %s", ram_search_.candidates().size(), search_message_.c_str());
+
+  const auto& list = ram_search_.candidates();
+  host::Watch shape = ram_search_.watch({});
+  if (ImGui::BeginTable("candidates", 5, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY)) {
+    ImGui::TableSetupScrollFreeze(0, 1);
+    ImGui::TableSetupColumn("Address");
+    ImGui::TableSetupColumn("Value");
+    ImGui::TableSetupColumn("Prev");
+    ImGui::TableSetupColumn("Chg");
+    ImGui::TableSetupColumn("");
+    ImGui::TableHeadersRow();
+    ImGuiListClipper clipper;
+    clipper.Begin(static_cast<int>(list.size()));
+    while (clipper.Step()) {
+      for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
+        const auto& c = list[static_cast<std::size_t>(i)];
+        ImGui::PushID(i);
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::Text("%04llX", static_cast<unsigned long long>(c.address));
+        ImGui::TableNextColumn();
+        if (c.value != c.previous) {
+          ImGui::PushStyleColor(ImGuiCol_Text, kChangedColour);
+        }
+        ImGui::TextUnformatted(host::format_watch_value(shape, c.value).c_str());
+        if (c.value != c.previous) {
+          ImGui::PopStyleColor();
+        }
+        ImGui::TableNextColumn();
+        ImGui::TextUnformatted(host::format_watch_value(shape, c.previous).c_str());
+        ImGui::TableNextColumn();
+        ImGui::Text("%u", c.changes);
+        ImGui::TableNextColumn();
+        if (ImGui::SmallButton("Watch")) {
+          ram_watch_.add(ram_search_.watch(c));
+          watched_frame_ = ~std::uint64_t{0};
+        }
+        ImGui::PopID();
+      }
+    }
+    ImGui::EndTable();
   }
   ImGui::End();
 }

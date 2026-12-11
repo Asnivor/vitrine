@@ -3,12 +3,14 @@
 
 #include "cores/registry.h"
 #include "host/debug/debugger.h"
+#include "host/debug/ram_search.h"
 #include "host/debug/ram_watch.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -139,6 +141,23 @@ TEST_CASE("Debugger: a change watchpoint stops after the instruction that wrote"
   REQUIRE(d.resume() == host::Debugger::Next::Stopped);
   CHECK(reg(*s, "PC") == 0x8007);
   CHECK(bus(*s).peek(0x9000) == ((a + 1) & 0xFF));
+}
+
+TEST_CASE("Debugger: Read and Write watchpoints stop after the instruction that touched the address", "[debugger]") {
+  auto s = spectrum48();
+  load_program(*s);
+  host::Debugger d(*s);
+  REQUIRE(d.supports_access_watch());
+  d.add_breakpoint({host::Breakpoint::Kind::Write, 0x9000, {}, true});
+  REQUIRE(run_until_stopped(*s, d));
+  CHECK(reg(*s, "PC") == 0x8007);  // after LD (9000),A
+  CHECK(d.stop_reason() == "Write 9000");
+  d.clear_breakpoints();
+  // the RET reads its return address from 9FFE (SP was A000; the CALL pushed it)
+  d.add_breakpoint({host::Breakpoint::Kind::Read, 0x9FFE, {}, true});
+  REQUIRE(d.resume() == host::Debugger::Next::Stopped);
+  CHECK(reg(*s, "PC") == 0x800A);  // after the RET
+  CHECK(d.stop_reason() == "Read 9FFE");
 }
 
 TEST_CASE("Debugger: stopping and resuming leaves the machine exactly as an undisturbed run", "[debugger]") {
@@ -345,3 +364,37 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
     }
   }
 }
+
+TEST_CASE("RAM Search: narrows a domain down to the address that holds a value", "[ramwatch][ramsearch]") {
+  auto s = spectrum48();
+  load_program(*s);
+  auto* domains = s->core().service<emu::MemoryDomains>();
+  host::RamSearch search;
+  REQUIRE(search.start(domains, "System Bus", host::Watch::Size::Byte, host::Watch::Display::Unsigned, false, false));
+  CHECK(search.candidates().size() == 0x10000);
+  const auto idle = s->make_input();
+  // the counter at 9000 changes every frame; most of memory doesn't
+  for (int round = 0; round < 3; ++round) {
+    s->run_frame(idle);
+    search.update(domains);
+    search.search(host::RamSearch::Compare::Previous, host::RamSearch::Op::NotEqual);
+  }
+  const auto& left = search.candidates();
+  CHECK(left.size() < 200);
+  CHECK(std::ranges::any_of(left, [](const auto& c) { return c.address == 0x9000; }));
+  // then by its value
+  const auto value = bus(*s).peek(0x9000);
+  search.search(host::RamSearch::Compare::Value, host::RamSearch::Op::Equal, value);
+  CHECK(std::ranges::any_of(search.candidates(), [](const auto& c) { return c.address == 0x9000; }));
+  const auto narrowed = search.candidates().size();
+  REQUIRE(search.undo());
+  CHECK(search.candidates().size() >= narrowed);
+  // a candidate becomes a watch
+  const auto w = search.watch(search.candidates().front());
+  CHECK(w.domain == "System Bus");
+  CHECK(w.size == host::Watch::Size::Byte);
+  // words, aligned: half as many
+  REQUIRE(search.start(domains, "System Bus", host::Watch::Size::Word, host::Watch::Display::Hex, false, true));
+  CHECK(search.candidates().size() == 0x8000);
+}
+
