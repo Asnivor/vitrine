@@ -978,7 +978,7 @@ public:
         {"bbc.m128_350_adfs", "Master 128 MOS 3.50 ADFS", false, {{"c81cf13f11d9783efbebebc63f5525f4373f7cd7", 16384, "ADFS", S::Ideal}}},
         {"bbc.m128_350_basic4", "Master 128 MOS 3.50 BASIC IV", false, {{"8e9d3eeba3797d966505a538252c73222cb5d202", 16384, "BASIC IV", S::Ideal}}},
         {"bbc.m128_350_edit", "Master 128 MOS 3.50 EDIT", false, {{"85519afe983a5a4cee33d4c061bc4a0c77eef922", 16384, "EDIT", S::Ideal}}},
-        {"bbc.m128_350_viewsheet", "Master 128 MOS 3.50 ViewSheet", false, {{"7e7cd3539ab973f898bae17714285a6e85042ea", 16384, "ViewSheet", S::Ideal}}},
+        {"bbc.m128_350_viewsheet", "Master 128 MOS 3.50 ViewSheet", false, {{"7e97cd3539ab973f898bae17714285a6e85042ea", 16384, "ViewSheet", S::Ideal}}},
         {"bbc.m128_350_dfs", "Master 128 MOS 3.50 DFS", false, {{"0a1cc8747e49390ae0d80458649ab1df0fbd8372", 16384, "DFS", S::Ideal}}},
         {"bbc.compact_mos", "Master Compact MOS 5.10", false, {{"844b056bcfb4a585fc5fd0f0bdfd8a849e686ce2", 16384, "MOS 5.10", S::Ideal}}},
         {"bbc.compact_utils", "Master Compact utilities", false, {{"8134476d88509b024fbc81cba1b4e89cb8e3d655", 16384, "Utilities", S::Ideal}}},

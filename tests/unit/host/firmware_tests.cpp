@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "common/sha1.h"
+#include "cores/registry.h"
 #include "host/firmware/firmware_manager.h"
 
 #include "support/temp_path.h"
@@ -45,6 +46,20 @@ void put(const std::filesystem::path& p, const std::vector<std::uint8_t>& data) 
 std::string sha(const std::vector<std::uint8_t>& d) { return sha1_hex(std::as_bytes(std::span(d))); }
 
 } // namespace
+
+// A mistyped SHA-1 matches no file, so the firmware is silently "missing" (the Master's MOS 3.50 ViewSheet was
+// declared one digit short).
+TEST_CASE("Every core declares its firmware SHA-1s as 40 lower-case hex digits", "[firmware]") {
+  for (const auto* factory : cores::all_cores()) {
+    for (const auto& req : factory->firmware()) {
+      for (const auto& dump : req.known_dumps) {
+        INFO(factory->info().id << " " << req.id << " " << dump.label << ": " << dump.sha1);
+        CHECK(dump.sha1.size() == 40);
+        CHECK(dump.sha1.find_first_not_of("0123456789abcdef") == std::string::npos);
+      }
+    }
+  }
+}
 
 TEST_CASE("Firmware resolves by SHA-1, best status first, user before bundled", "[firmware]") {
   TempDir user("vitrine_fw_user");
