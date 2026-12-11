@@ -1,0 +1,246 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The Memotech MTX core: each model boots its ROMs (local firmware) to MTX BASIC's "Ready"; a run is
+// deterministic; a savestate halfway carries on to the same frames; tapes load through the ROM, in real time
+// and flash-loaded.
+
+#include "cores/registry.h"
+#include "emu/services.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/session.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <initializer_list>
+#include <iterator>
+#include <string>
+#include <vector>
+
+using namespace vitrine;
+
+namespace {
+
+const std::filesystem::path kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
+
+bool have_firmware() {
+  const auto* f = cores::find_core("mtx");
+  host::FirmwareManager fw(kLocal / "firmware", {});
+  for (const auto& r : f->firmware()) {
+    if (r.required && !fw.resolve(r).found()) {
+      return false;
+    }
+  }
+  return true;
+}
+
+std::unique_ptr<host::Session> boot(const std::string& model = "MTX512",
+                                    std::initializer_list<std::pair<const char*, const char*>> settings = {}) {
+  const auto* f = cores::find_core("mtx");
+  REQUIRE(f != nullptr);
+  static host::FirmwareManager fw(kLocal / "firmware", std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("model", model);
+  for (const auto& [k, v] : f->model_sync_defaults(model)) {
+    sync.set(k, v);
+  }
+  for (const auto& [k, v] : settings) {
+    sync.set_from_string(k, v);
+  }
+  return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+}
+
+std::vector<std::uint8_t> read_file(const std::filesystem::path& p) {
+  std::ifstream in(p, std::ios::binary);
+  return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+void run(host::Session& s, int frames) {
+  const auto idle = s.make_input();
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(idle);
+  }
+}
+
+// Presses keys together for a few frames (a shift goes down a frame before the rest, as a typist's does: the
+// ROM's scan could otherwise see the key a row before the shift).
+void press(host::Session& s, std::initializer_list<std::string> names, int frames = 4) {
+  auto in = s.make_input();
+  for (const auto& n : names) {
+    const auto b = s.controller().find_button(n);
+    REQUIRE(b.has_value());
+    if (n.find("Shift") != std::string::npos) {
+      in.set_pressed(*b, true);
+    }
+  }
+  s.run_frame(in);
+  for (const auto& n : names) {
+    in.set_pressed(*s.controller().find_button(n), true);
+  }
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(in);
+  }
+  run(s, 4);
+}
+
+// Types text on the MTX keyboard (capitals, digits, space, the quote and RET as \n).
+void type(host::Session& s, const std::string& text) {
+  for (const char c : text) {
+    if (c == '\n') {
+      press(s, {"Key RET"});
+    } else if (c == ' ') {
+      press(s, {"Key Space"});
+    } else if (c == '"') {
+      press(s, {"Key Left Shift", "Key 2"});
+    } else if (c == '+') {
+      press(s, {"Key Left Shift", "Key Semicolon"});
+    } else {
+      press(s, {std::string("Key ") + c});
+    }
+  }
+}
+
+// The frame from which MTX BASIC reads its keyboard every frame (it waits at "Ready"), or -1.
+int frames_to_ready(host::Session& s, int limit) {
+  const auto idle = s.make_input();
+  int polled = 0;
+  for (int frame = 0; frame < limit; ++frame) {
+    s.run_frame(idle);
+    polled = s.core().counters().is_lag ? 0 : polled + 1;
+    if (polled >= 25) {
+      return frame - 24;
+    }
+  }
+  return -1;
+}
+
+// The colour of a pixel of the picture, and how many pixels differ from the backdrop's colour.
+std::uint32_t pixel(host::Session& s, int x, int y) { return s.core().video().row(y)[static_cast<std::size_t>(x)]; }
+int non_backdrop(host::Session& s) {
+  const auto v = s.core().video();
+  const auto backdrop = v.row(0)[0];
+  int n = 0;
+  for (int y = 0; y < v.height; ++y) {
+    for (const auto p : v.row(y)) {
+      n += p != backdrop;
+    }
+  }
+  return n;
+}
+
+// The picture as a PPM file (for looking at while debugging).
+[[maybe_unused]] void save_ppm(host::Session& s, const char* path) {
+  const auto v = s.core().video();
+  std::FILE* f = std::fopen(path, "wb");
+  if (f == nullptr) {
+    return;
+  }
+  std::fprintf(f, "P6 %d %d 255\n", v.width, v.height);
+  for (int y = 0; y < v.height; ++y) {
+    for (const auto p : v.row(y)) {
+      const unsigned char rgb[3] = {static_cast<unsigned char>(p >> 16), static_cast<unsigned char>(p >> 8),
+                                    static_cast<unsigned char>(p)};
+      std::fwrite(rgb, 1, 3, f);
+    }
+  }
+  std::fclose(f);
+}
+
+const std::filesystem::path kTapes = kLocal / "mtx/tosec/Games - [MTX]";
+
+} // namespace
+
+TEST_CASE("MTX: every model boots to MTX BASIC (local)", "[mtx][local]") {
+  if (!have_firmware()) {
+    SKIP("the MTX ROMs are not in tests/data/local/firmware");
+  }
+  for (const char* model : {"MTX500", "MTX512", "RS128"}) {
+    INFO(model);
+    auto s = boot(model);
+    const int frame = frames_to_ready(*s, 600);
+    CHECK(frame > 0);
+    CHECK(non_backdrop(*s) > 20);  // "Ready"
+  }
+}
+
+TEST_CASE("MTX: BASIC runs what is typed (local)", "[mtx][local]") {
+  if (!have_firmware()) {
+    SKIP("the MTX ROMs are not in tests/data/local/firmware");
+  }
+  auto s = boot();
+  REQUIRE(frames_to_ready(*s, 600) > 0);
+  const int before = non_backdrop(*s);
+  type(*s, "PRINT 2+3\n");
+  run(*s, 20);
+  CHECK(non_backdrop(*s) > before + 30);
+}
+
+TEST_CASE("MTX: a run is deterministic and a savestate halfway replays it (local)", "[mtx][local]") {
+  if (!have_firmware()) {
+    SKIP("the MTX ROMs are not in tests/data/local/firmware");
+  }
+  auto a = boot();
+  run(*a, 200);
+  const auto state = a->save_state();
+  run(*a, 200);
+  const auto expected = a->digest();
+
+  auto b = boot();
+  run(*b, 400);
+  CHECK(b->digest() == expected);
+
+  auto c = boot();
+  c->load_state(state);
+  run(*c, 200);
+  CHECK(c->digest() == expected);
+}
+
+namespace {
+
+// LOAD "" with a tape in: the frames until the game's picture is up (its black backdrop), or -1 within `limit`.
+int frames_to_load(const std::filesystem::path& tape, std::initializer_list<std::pair<const char*, const char*>> settings,
+                   int limit) {
+  auto s = boot("MTX512", settings);
+  REQUIRE(frames_to_ready(*s, 600) > 0);
+  s->insert_media(0, read_file(tape), tape.filename().string());
+  type(*s, "LOAD \"\"\n");
+  const auto idle = s->make_input();
+  for (int frame = 0; frame < limit; ++frame) {
+    s->run_frame(idle);
+    if ((pixel(*s, 0, 0) & 0xFFFFFF) == 0 && non_backdrop(*s) > 500) {
+      return frame;
+    }
+  }
+  return -1;
+}
+
+const std::filesystem::path kKilopede = kTapes / "Kilopede (1983)(Continental Software)[a].mtx";
+
+} // namespace
+
+// The ROM's LOAD reads a .MTX file record by record in real time (each a leader, a sync and its bytes, every
+// bit timed by CTC channel 3's interrupts), and the game runs itself: Kilopede's title (its name record, the
+// system variables, the program and its variables, about 30 seconds of tape).
+TEST_CASE("MTX: a .MTX tape loads in real time (local)", "[mtx][tape][local]") {
+  if (!have_firmware() || !std::filesystem::exists(kKilopede)) {
+    SKIP("the MTX ROMs or Kilopede are not in tests/data/local");
+  }
+  const int frames = frames_to_load(kKilopede, {}, 2000);
+  INFO(frames);
+  CHECK(frames > 1200);
+}
+
+TEST_CASE("MTX: flash loading takes a .MTX tape at once (local)", "[mtx][tape][local]") {
+  if (!have_firmware() || !std::filesystem::exists(kKilopede)) {
+    SKIP("the MTX ROMs or Kilopede are not in tests/data/local");
+  }
+  const int frames = frames_to_load(kKilopede, {{"flash_load", "true"}}, 2000);
+  INFO(frames);
+  CHECK(frames >= 0);
+  CHECK(frames < 100);
+}

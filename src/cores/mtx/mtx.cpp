@@ -1,0 +1,1271 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The Memotech MTX500, MTX512 and RS128, Vitrine's own. References (read for the behaviour): the MTX500/512
+// Service Manual and Operators Manual; MEMU by Andy Key and Bill Brendling (public domain, the Unlicense) for
+// the memory map rules, the keyboard, the tape and the ports; MAME's mtx driver (BSD-3-Clause) for the ports
+// and the keyboard matrix. The ROMs' own code was read for the tape format and the CTC's use. See docs/mtx.md.
+
+#include "cores/mtx/mtx.h"
+
+#include "common/hash.h"
+#include "cores/mtx/keyboard.h"
+#include "cores/mtx/mtx_tape.h"
+#include "devices/cpu/z80/z80.h"
+#include "devices/cpu/z80/z80_trace.h"
+#include "devices/io/z80ctc/z80ctc.h"
+#include "devices/sound/sn76489/sn76489.h"
+#include "devices/sound/synth/band_limited_synth.h"
+#include "devices/storage/tape/deck/tape_deck.h"
+#include "devices/storage/tape/formats/tape_formats.h"
+#include "devices/video/tms9918/tms9918.h"
+#include "emu/media_queue.h"
+
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace vitrine::cores {
+
+namespace {
+
+using namespace vitrine::emu;
+using devices::Tms9918;
+using devices::Z80Ctc;
+
+// ---- clocks: a 4 MHz CPU, and the TMS9929A on its own 10.6875 MHz crystal (5.34375 MHz dots) ----
+constexpr int kCpuHz = 4'000'000;
+constexpr std::int64_t kDotsPerCycleNum = 171, kDotsPerCycleDen = 128;  // 5.34375 / 4
+constexpr int kBaudDivider = 13;  // CTC channels 1 and 2 count 4 MHz / 13 (the DART's baud clock)
+
+constexpr std::int64_t dot_of(std::int64_t cycle) { return cycle * kDotsPerCycleNum / kDotsPerCycleDen; }
+constexpr std::int64_t cycle_of(std::int64_t dot) {
+  return (dot * kDotsPerCycleDen + kDotsPerCycleNum - 1) / kDotsPerCycleNum;  // the first cycle at or after
+}
+
+constexpr std::size_t kRomSize = 0x2000;
+constexpr std::size_t kBlock = 0x4000;
+
+enum class Model : int { Mtx500, Mtx512, Rs128 };
+
+const std::vector<SettingOption>& ram_options() {
+  static const std::vector<SettingOption> o = {{"32", "32K"},   {"64", "64K"},   {"128", "128K"}, {"192", "192K"},
+                                               {"256", "256K"}, {"320", "320K"}, {"384", "384K"}, {"448", "448K"},
+                                               {"512", "512K"}};
+  return o;
+}
+
+const SettingsSchema& sync_schema_instance() {
+  static const SettingsSchema schema = [] {
+    SettingsSchema s;
+    s.add_enum("model", "Model", "The MTX model.", "MTX512",
+               {{"MTX500", "MTX500 (32K)"}, {"MTX512", "MTX512 (64K)"}, {"RS128", "RS128 (128K)"}});
+    s.add_enum("ram", "Memory",
+               "The RAM fitted: the model's own (32K, 64K or 128K), or more on a memory expansion board (Memotech's "
+               "and others' went to 512K, in 16K blocks paged by port 0).",
+               "64", ram_options());
+    s.add_enum("country", "Keyboard country",
+               "The country code the keyboard's links give (port 6 bits 2-3): MTX BASIC's character set and messages "
+               "follow it.",
+               "English", {{"English", "English"}, {"French", "French"}, {"German", "German"}, {"Swedish", "Swedish"}});
+    s.add_enum("joysticks", "Joysticks",
+               "Which of the two joystick ports have a joystick in them. The right one reads as the cursor keys and "
+               "HOME (fire), the left one in the keyboard's last row.",
+               "Both", {{"None", "None"}, {"Right", "Right port"}, {"Left", "Left port"}, {"Both", "Both ports"}});
+    s.add_enum("vdp_timing", "VDP access timing",
+               "How the video chip serves the CPU's VRAM reads and writes. Real: at its own access slots, so a program "
+               "that writes faster than the chip allows (about one access every 8 us in the graphics modes) loses "
+               "bytes, as on the machine. Ideal: every access at once, as most emulators do.",
+               "Real", {{"Real", "Real (the chip's access slots)"}, {"Ideal", "Ideal (at once)"}});
+    s.add_bool("auto_tape", "Auto-load/stop tape",
+               "The tape plays and stops as the ROM turns the cassette's motor on and off (port &1F).", true);
+    s.add_bool("flash_load", "Flash loading",
+               "The ROM's tape loads (LOAD) take each record straight into memory without playing it. Off, the tape "
+               "plays in real time, as on the machine.",
+               false);
+    s.add_bool("printer", "Printer",
+               "A printer on the parallel port, printing to a file (the GUI keeps each print job in userdata/printer). "
+               "Without it the port reads as out of paper.",
+               false);
+    return s;
+  }();
+  return schema;
+}
+
+const SettingsSchema& settings_schema_instance() {
+  static const SettingsSchema schema = [] {
+    SettingsSchema s;
+    s.add_enum("palette", "Palette",
+               "The TMS9929A's colours: from the data manual's levels, MEMU's (Andy Key's, from the machine as he "
+               "remembered it), or black and white (the luminance alone).",
+               "Datasheet",
+               {{"Datasheet", "TMS9929A data manual"}, {"Memu", "MEMU"}, {"Monochrome", "Black and white"}});
+    s.add_int("sound_volume", "Sound volume", "The SN76489A's volume.", 75, 0, 100);
+    for (int ch = 0; ch < 4; ++ch) {
+      const auto n = std::to_string(ch);
+      const auto name = ch < 3 ? "Tone " + std::to_string(ch + 1) : std::string("Noise");
+      s.add_int("gain_" + n, name + " level", name + "'s level in the mix, in percent.", 100, 0, 200);
+    }
+    return s;
+  }();
+  return schema;
+}
+
+Model model_of(const std::string& v) { return v == "MTX500" ? Model::Mtx500 : v == "RS128" ? Model::Rs128 : Model::Mtx512; }
+
+class Mtx;
+
+struct Link {
+  Mtx* m;
+  std::uint8_t FetchMemory(std::uint16_t a);
+  std::uint8_t ReadMemory(std::uint16_t a);
+  void WriteMemory(std::uint16_t a, std::uint8_t v);
+  std::uint8_t ReadHardware(std::uint16_t port);
+  void WriteHardware(std::uint16_t port, std::uint8_t v);
+  std::uint8_t FetchDB();
+  void OnExecFetch(std::uint16_t a);
+  void IRQCallback() {}
+  void NMICallback() {}
+  void IRQACKCallback();
+};
+using Cpu = devices::Z80<Link>;
+
+constexpr const char* kStick[] = {"Up", "Down", "Left", "Right", "Button"};
+
+class Mtx final : public Core,
+                  private MemoryDomains,
+                  private MediaBay,
+                  private OnScreenKeyboard,
+                  private DriveLight,
+                  private TapeDeckStatus,
+                  private SoundChipLog,
+                  private Debuggable,
+                  private Disassembler,
+                  private Tracer,
+                  private ExecHooks,
+                  private emu::Printer {
+  friend struct Link;
+
+public:
+  explicit Mtx(const CoreCreateParams& params) : cpu_(Link{this}), controller_def_("MTX Controller") {
+    const auto& sync = params.sync_settings;
+    model_ = model_of(sync.get_string("model"));
+    const int ram_kb = std::stoi(sync.get_string("ram"));
+    blocks_ = std::clamp(ram_kb / 16, 2, 32);
+    ram_.assign(static_cast<std::size_t>(blocks_) * kBlock, 0);
+    vapour_.assign(kRomSize, 0);
+    high_.assign(kRomSize, 0xFF);
+
+    const auto need = [&](const char* id, const char* what) {
+      auto rom = params.firmware ? params.firmware(id) : std::nullopt;
+      if (!rom || rom->size() != kRomSize) {
+        throw std::runtime_error(std::string("The MTX needs its ") + what + " (" + id + "): see the firmware manager.");
+      }
+      return std::move(*rom);
+    };
+    os_ = need("mtx.os", "OS ROM");
+    rom_[0] = need("mtx.basic", "BASIC ROM");
+    rom_[1] = need("mtx.assem", "assembler ROM");
+    for (auto& r : rom_) {
+      if (r.empty()) {
+        r = high_;
+      }
+    }
+
+    const auto& c = sync.get_string("country");
+    country_ = static_cast<std::uint8_t>((c == "French" ? 1 : c == "German" ? 2 : c == "Swedish" ? 3 : 0) << 2);
+    const auto& j = sync.get_string("joysticks");
+    right_stick_ = j == "Right" || j == "Both";
+    left_stick_ = j == "Left" || j == "Both";
+    vdp_.set_ideal_timing(sync.get_string("vdp_timing") == "Ideal");
+    auto_tape_ = sync.get_bool("auto_tape");
+    flash_load_ = sync.get_bool("flash_load");
+    printer_fitted_ = sync.get_bool("printer");
+    printed_.reserve(kPrintedRoom);
+
+    for (std::size_t row = 0; row < mtx::kMatrix.size(); ++row) {
+      for (std::size_t col = 0; col < 10; ++col) {
+        if (mtx::kMatrix[row][col] != nullptr) {
+          key_index_[row][col] = static_cast<int>(controller_def_.add_button(mtx::kMatrix[row][col], "Keyboard"));
+        }
+      }
+    }
+    for (std::size_t p = 0; p < 2; ++p) {
+      for (std::size_t b = 0; b < 5; ++b) {
+        stick_index_[p][b] = controller_def_.add_button("P" + std::to_string(p + 1) + " " + kStick[b],
+                                                        p == 0 ? "Joystick (right port)" : "Joystick (left port)");
+      }
+    }
+    for (const char* t : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"}) {
+      tape_buttons_.push_back(controller_def_.add_button(t, "Tape"));
+    }
+    btn_reset_ = controller_def_.add_button("Reset", "Power");
+    btn_power_ = controller_def_.add_button("Power", "Power");
+
+    vdp_frame_end_ = vdp_.frame_dots();
+    ctc_.set_trigger_clock(1, kBaudDivider, 0);
+    ctc_.set_trigger_clock(2, kBaudDivider, 0);
+    synth_.set_rates(kCpuHz, kAudioSampleRate);
+    put_settings(params.settings);
+    power_on();
+  }
+
+  // ---- Core ----
+
+  [[nodiscard]] const ControllerDefinition& controller() const override { return controller_def_; }
+
+  FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
+    printed_.clear();
+    chip_log_.clear();
+    const bool power = input.pressed(btn_power_), reset = input.pressed(btn_reset_);
+    if (power && !power_held_) {
+      power_on();
+    } else if (!reset && reset_held_) {
+      reset_machine();  // the machine comes out of reset as the keys are let go
+    }
+    power_held_ = power;
+    reset_held_ = reset;
+    for (std::size_t b = 0; b < tape_buttons_.size(); ++b) {
+      const bool down = input.pressed(tape_buttons_[b]);
+      if (down && !tape_held_[b]) {
+        tape_button(static_cast<int>(b));
+      }
+      tape_held_[b] = down;
+    }
+    read_controls(input);
+    polled_ = false;
+
+    const auto frame_end = cycle_of(vdp_frame_end_) - frame_base_;
+    while (cpu_.TotalExecutedCycles < frame_end) {
+      if (now() >= next_sync_) {
+        sync();
+      }
+      if (reset_held_) {
+        // the reset keys held: the CPU waits; the rest of the machine runs on
+        cpu_.TotalExecutedCycles = std::min<std::int64_t>(frame_end, next_sync_ - frame_base_);
+        continue;
+      }
+      cpu_.ExecuteOne();
+    }
+    sync();
+    const auto cycles = static_cast<std::uint32_t>(frame_end);
+    vdp_.run_to(vdp_frame_end_);
+    sn_catch_up(now());
+    cpu_.TotalExecutedCycles -= frame_end;
+    frame_base_ += frame_end;
+    sn_cycle_ -= frame_end;
+    vdp_frame_end_ += vdp_.frame_dots();
+    audio_ = synth_.end_frame(cycles);
+    if (!flags.render_audio) {
+      audio_ = {};
+    }
+    logged_cycles_ = cycles;
+    ++counters_.frame;
+    counters_.is_lag = !polled_;
+    if (!polled_) {
+      ++counters_.lag_count;
+    }
+    return {counters_.is_lag, static_cast<std::uint64_t>(cycles)};
+  }
+
+  [[nodiscard]] VideoView video() const override {
+    // a TMS9929A dot is 236/171 of a square pixel at PAL's 576 lines (7.375 MHz): 284 dots show 4:3 with 294 lines
+    const int w = Tms9918::kVisibleWidth, h = vdp_.visible_lines();
+    return {vdp_.pixels(), w, h, w, w * 236 * 2 / 171, h * 2};
+  }
+  [[nodiscard]] AudioView audio() const override { return {audio_}; }
+  [[nodiscard]] Rational refresh_rate() const override {
+    // 5.34375 MHz / (342 x 313)
+    return Rational{static_cast<std::uint64_t>(kCpuHz * kDotsPerCycleNum), static_cast<std::uint64_t>(kDotsPerCycleDen * vdp_.frame_dots())};
+  }
+  [[nodiscard]] FrameCounters counters() const override { return counters_; }
+  void reset_counters() override { counters_ = {}; }
+
+  void put_settings(const SettingsValues& s) override {
+    const auto& p = s.get_string("palette");
+    vdp_.set_palette(p == "Memu" ? Tms9918::Palette::Memu
+                     : p == "Monochrome" ? Tms9918::Palette::Monochrome
+                                         : Tms9918::Palette::Datasheet);
+    sn_.set_volume(static_cast<int>(s.get_int("sound_volume")));
+    for (int ch = 0; ch < 4; ++ch) {
+      sn_.set_channel_gain(ch, static_cast<int>(s.get_int("gain_" + std::to_string(ch))));
+    }
+  }
+
+  void sync_state(StateArchive& ar) override {
+    ar.section("mtx", 1, [&] {
+      ar.section("counters", 1, [&] {
+        ar.sync("frame", counters_.frame);
+        ar.sync("lag_count", counters_.lag_count);
+        ar.sync("is_lag", counters_.is_lag);
+      });
+      ar.section("machine", 1, [&] {
+        ar.sync("frame_base", frame_base_);
+        ar.sync("vdp_frame_end", vdp_frame_end_);
+        ar.sync("iobyte", iobyte_);
+        ar.sync("subpage", subpage_);
+        ar.sync("drive", drive_);
+        ar.sync("sound_latch", sound_latch_);
+        ar.sync("sn_write", sn_write_);
+        ar.sync("sn_cycle", sn_cycle_);
+        ar.sync("printer_data", printer_data_);
+        ar.sync("printer_strobe", printer_strobe_);
+        ar.sync("tape_out", tape_out_);
+        ar.sync("tape_level", tape_level_);
+        ar.sync("last_bus", last_bus_);
+        ar.sync("last_fetch", last_fetch_);
+        ar.sync("ack_vector", ack_vector_);
+        ar.sync("power_held", power_held_);
+        ar.sync("reset_held", reset_held_);
+        ar.sync_array("tape_held", std::span(tape_held_));
+        ar.sync_array("ram", std::span(ram_));
+        if (ar.is_reading()) {
+          page();
+        }
+      });
+      ar.section("tape", 1, [&] {
+        tapes_.sync_state(ar, "mtx/tape");
+        if (ar.is_reading() && tapes_.current() != in_deck_) {
+          load_tape();
+        }
+        deck_.sync_state(ar);
+        stream_.sync_state(ar);
+      });
+      cpu_.sync_state(ar);
+      ctc_.sync_state(ar);
+      vdp_.sync_state(ar);
+      sn_.sync_state(ar);
+      synth_.sync_state(ar);
+    });
+    if (ar.is_reading()) {
+      next_sync_ = now();
+    }
+  }
+
+  // ---- the bus ----
+
+  [[nodiscard]] std::uint8_t read(std::uint16_t a) const { return read_[a >> 13][a & (kRomSize - 1)]; }
+
+  void write(std::uint16_t a, std::uint8_t v) {
+    const auto slot = static_cast<std::size_t>(a >> 13);
+    if (slot == 0 && (iobyte_ & 0x80) == 0) {
+      // a write to the OS ROM's 8K in ROM mode sets the ROM board's subpage
+      subpage_ = v;
+      page();
+      return;
+    }
+    if (ram_access_hook_) [[unlikely]] {
+      ram_access_hook_(a, true);
+    }
+    write_[slot][a & (kRomSize - 1)] = v;
+  }
+
+  std::uint8_t in(std::uint16_t port) {
+    const auto t = now();
+    switch (port & 0xFF) {
+    case 0x00:  // the printer's strobe (raised: MEMU's sense)
+      printer_strobe_ = true;
+      return 0xFF;
+    case 0x01: {
+      const auto v = vdp_.read_data(dot_of(t));
+      next_sync_ = t;
+      return v;
+    }
+    case 0x02: {
+      const auto v = vdp_.read_status(dot_of(t));
+      next_sync_ = t;  // (the interrupt line may have dropped)
+      return v;
+    }
+    case 0x03:
+      // the sound chip's strobe: the byte latched at port 6 goes into the SN76489A. Nothing drives the bus: the
+      // CPU reads what was last on it (IN A,(3) reads 3, as Pothole Pete relies on, MEMU found)
+      sn_catch_up(t);
+      sn_write_ = true;
+      return last_bus_;
+    case 0x04: {
+      // the printer's status (BUSY, /ERROR, PE, SLCT); the strobe falls, and a byte strobed goes out
+      if (printer_strobe_ && printer_fitted_ && printed_.size() < kPrintedRoom) {
+        printed_.push_back(printer_data_);
+      }
+      printer_strobe_ = false;
+      return printer_fitted_ ? 0x0A : 0x04;
+    }
+    case 0x05:
+    case 0x06: {
+      polled_ = true;
+      std::uint16_t sense = 0x3FF;
+      for (std::size_t row = 0; row < 8; ++row) {
+        if ((drive_ & (1u << row)) == 0) {
+          sense &= matrix_[row];
+        }
+      }
+      if ((port & 0xFF) == 0x05) {
+        return static_cast<std::uint8_t>(sense);
+      }
+      // columns 8 and 9, the country code; bits 4-7 read 0 (MEMU, after Claus Baekkel)
+      return static_cast<std::uint8_t>(((sense >> 8) & 0x03) | country_);
+    }
+    case 0x08:
+    case 0x09:
+    case 0x0A:
+    case 0x0B: return ctc_.read(port & 3, t);
+    default: return 0xFF;
+    }
+  }
+
+  void out(std::uint16_t port, std::uint8_t v) {
+    if (port_write_hook_) [[unlikely]] {
+      port_write_hook_(port, v);
+    }
+    const auto t = now();
+    switch (port & 0xFF) {
+    case 0x00:
+      iobyte_ = v;
+      page();
+      return;
+    case 0x01: vdp_.write_data(v, dot_of(t)); next_sync_ = t; return;
+    case 0x02: vdp_.write_control(v, dot_of(t)); next_sync_ = t; return;
+    case 0x03: {  // the cassette output (bit 0)
+      const bool level = (v & 1) != 0;
+      if (level != tape_out_) {
+        tape_out_ = level;
+        deck_.record_level(level, t);
+      }
+      return;
+    }
+    case 0x04: printer_data_ = v; return;
+    case 0x05: drive_ = v; return;
+    case 0x06: sound_latch_ = v; return;
+    case 0x08:
+    case 0x09:
+    case 0x0A:
+    case 0x0B:
+      ctc_.write(port & 3, v, t);
+      next_sync_ = t;
+      return;
+    case 0x1F:
+      // the cassette's remote motor: &AA on, &55 off (MTX BASIC's LOAD and SAVE switch it round each record)
+      if (auto_tape_ && tape_loaded()) {
+        if (v == 0xAA && !tape_playing() && !deck_.recording()) {
+          tape_play();
+        } else if (v == 0x55 && tape_playing()) {
+          tape_stop();
+        }
+        next_sync_ = t;
+      }
+      return;
+    default: return;
+    }
+  }
+
+protected:
+  [[nodiscard]] void* query_service(ServiceId id) override {
+    switch (id) {
+    case ServiceId::MemoryDomains: return static_cast<MemoryDomains*>(this);
+    case ServiceId::MediaBay: return static_cast<MediaBay*>(this);
+    case ServiceId::OnScreenKeyboard: return static_cast<OnScreenKeyboard*>(this);
+    case ServiceId::DriveLight: return static_cast<DriveLight*>(this);
+    case ServiceId::TapeDeck: return static_cast<TapeDeckStatus*>(this);
+    case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
+    case ServiceId::Debuggable: return static_cast<Debuggable*>(this);
+    case ServiceId::Disassembler: return static_cast<Disassembler*>(this);
+    case ServiceId::Tracer: return static_cast<Tracer*>(this);
+    case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
+    case ServiceId::Printer: return printer_fitted_ ? static_cast<emu::Printer*>(this) : nullptr;
+    default: return nullptr;
+    }
+  }
+
+private:
+  [[nodiscard]] std::int64_t now() const { return frame_base_ + cpu_.TotalExecutedCycles; }
+
+  // ---- the devices' clocks, brought up to the CPU ----
+
+  // Everything that runs beside the CPU, up to now: the CTC's timers, the video chip (its interrupt is CTC
+  // channel 0's trigger), the tape (each edge a pulse on channel 3's), and the interrupt line.
+  void sync() {
+    const auto t = now();
+    ctc_.run_to(t);
+    vdp_.run_to(dot_of(t));
+    ctc_.set_trigger(0, !vdp_.interrupt(), t);  // (the /INT pin: low while the chip interrupts)
+    std::int64_t tape_next = Z80Ctc::kNever;
+    if (using_stream_) {
+      if (stream_.playing()) {
+        const bool level = stream_.level(t);
+        if (level != tape_level_) {
+          tape_level_ = level;
+          ctc_.pulse_trigger(3, t);
+        }
+        tape_next = std::max(stream_.next_edge(), t + 1);
+      }
+    } else if (deck_.playing()) {
+      const bool level = deck_.ear_bit(t);
+      if (level != tape_level_) {
+        tape_level_ = level;
+        ctc_.pulse_trigger(3, t);
+      }
+      const auto to_edge = deck_.cycles_to_next_edge(t);
+      if (to_edge >= 0) {
+        tape_next = t + std::max<std::int64_t>(to_edge, 1);
+      }
+    }
+    cpu_.FlagI = ctc_.interrupt_request();
+    next_sync_ = std::min({ctc_.next_event(), cycle_of(vdp_.next_event()), tape_next});
+    next_sync_ = std::max(next_sync_, t + 1);
+  }
+
+  // The SN76489A runs on the 4 MHz clock divided by 16: it takes the latched byte on the tick after the strobe.
+  void sn_catch_up(std::int64_t t) {
+    while (frame_base_ + sn_cycle_ + 16 <= t) {
+      sn_cycle_ += 16;
+      const auto at = static_cast<std::uint32_t>(std::max<std::int64_t>(sn_cycle_, 0));
+      if (sn_write_ && chip_logging_ && chip_log_.size() < chip_log_.capacity()) {
+        chip_log_.push_back({at, SoundChipLog::Kind::Sn76489, 0, sound_latch_});
+      }
+      sn_.tick(sn_write_, sound_latch_, synth_, at);
+      sn_write_ = false;
+    }
+  }
+
+  // ---- the interrupt daisy chain: the CTC alone (the RS128's DART comes after it) ----
+
+  void acknowledge() {
+    ctc_.run_to(now());
+    ack_vector_ = ctc_.interrupt_request() ? ctc_.acknowledge() : 0xFF;
+    cpu_.FlagI = ctc_.interrupt_request();
+    next_sync_ = now();
+  }
+  void reti() {
+    ctc_.reti();
+    next_sync_ = now();
+  }
+
+  // ---- power and reset ----
+
+  void power_on() {
+    // RAM at power-on: a fixed pattern (&00 and &FF in alternate 256-byte runs), so runs repeat
+    for (std::size_t i = 0; i < ram_.size(); ++i) {
+      ram_[i] = (i & 0x100) == 0 ? 0x00 : 0xFF;
+    }
+    const auto cycles = cpu_.TotalExecutedCycles;
+    cpu_.Reset();
+    cpu_.TotalExecutedCycles = cycles;
+    vdp_.power_on();
+    sn_.reset(false);
+    ctc_.reset();
+    subpage_ = 0;
+    reset_machine();
+  }
+
+  // The reset keys: the CPU and the CTC are reset and the memory map goes back to ROM mode, page 0 (MAME's).
+  void reset_machine() {
+    cpu_.ResetLine();
+    ctc_.reset();
+    iobyte_ = 0;
+    page();
+    next_sync_ = now();
+  }
+
+  // ---- the memory map (port 0, the IOBYTE; the Operators Manual's rules, as MEMU implements them) ----
+  //
+  // ROM mode (bit 7 clear): &0000-&1FFF the OS ROM, &2000-&3FFF ROM R (bits 4-6), &4000-&BFFF RAM page P
+  // (bits 0-3) as 16K blocks 2P+2 (&4000) and 2P+1 (&8000). CP/M mode (bit 7 set): &0000-&BFFF all RAM, blocks
+  // 3, 2 and 1 for page 0, else 3P+1, 3P+2 and 3P+3. &C000-&FFFF is block 0 always. A block not fitted reads &FF.
+  void map_block(std::size_t section, int block) {
+    for (std::size_t half = 0; half < 2; ++half) {
+      const auto s = section * 2 + half;
+      if (block < blocks_) {
+        auto* p = ram_.data() + static_cast<std::size_t>(block) * kBlock + half * kRomSize;
+        read_[s] = p;
+        write_[s] = p;
+      } else {
+        read_[s] = high_.data();
+        write_[s] = vapour_.data();
+      }
+    }
+  }
+
+  void page() {
+    const int p = iobyte_ & 0x0F;
+    map_block(3, 0);
+    if ((iobyte_ & 0x80) != 0) {
+      if (p == 0) {
+        map_block(0, 3);
+        map_block(1, 2);
+        map_block(2, 1);
+      } else {
+        map_block(0, 3 * p + 1);
+        map_block(1, 3 * p + 2);
+        map_block(2, 3 * p + 3);
+      }
+      return;
+    }
+    read_[0] = os_.data();
+    write_[0] = vapour_.data();
+    read_[1] = rom_page((iobyte_ >> 4) & 7);
+    write_[1] = vapour_.data();
+    map_block(1, 2 * p + 2);
+    map_block(2, 2 * p + 1);
+  }
+
+  [[nodiscard]] const std::uint8_t* rom_page(int r) const {
+    const auto& rom = rom_[static_cast<std::size_t>(r)];
+    if (rom.size() <= kRomSize) {
+      return rom.data();
+    }
+    // a ROM board with subpages (ROM 2): 8K each, chosen by the last write to the OS ROM's space
+    const auto pages = rom.size() / kRomSize;
+    return rom.data() + (subpage_ % pages) * kRomSize;
+  }
+
+  // ---- input ----
+
+  void read_controls(const InputFrame& input) {
+    for (std::size_t row = 0; row < 8; ++row) {
+      std::uint16_t bits = 0x3FF;
+      for (std::size_t col = 0; col < 10; ++col) {
+        const int i = key_index_[row][col];
+        if (i >= 0 && input.pressed(static_cast<std::size_t>(i))) {
+          bits = static_cast<std::uint16_t>(bits & ~(1u << col));
+        }
+      }
+      matrix_[row] = bits;
+    }
+    const auto held = [&](std::size_t p, std::size_t b) { return input.pressed(stick_index_[p][b]); };
+    if (right_stick_) {
+      // the right port: the cursor keys and HOME, column 7 of rows 2 (up), 3 (left), 4 (right), 5 (fire), 6 (down)
+      const std::array<std::pair<std::size_t, std::size_t>, 5> map = {{{2, 0}, {6, 1}, {3, 2}, {4, 3}, {5, 4}}};
+      for (const auto& [row, b] : map) {
+        if (held(0, b)) {
+          matrix_[row] = static_cast<std::uint16_t>(matrix_[row] & ~0x80u);
+        }
+      }
+    }
+    if (left_stick_) {
+      // the left port: row 7, left 0, right 1, up 2, down 3, fire 8
+      const std::array<std::pair<unsigned, std::size_t>, 5> map = {{{2, 0}, {3, 1}, {0, 2}, {1, 3}, {8, 4}}};
+      for (const auto& [bit, b] : map) {
+        if (held(1, b)) {
+          matrix_[7] = static_cast<std::uint16_t>(matrix_[7] & ~(1u << bit));
+        }
+      }
+    }
+  }
+
+  // ---- the tape ----
+
+  struct TapeLink final : devices::TapeHost {
+    Mtx* m = nullptr;
+    [[nodiscard]] std::int64_t total_cycles() const override { return m->now(); }
+  };
+
+  // The tape is a deck of records (WAV, CSW, TZX), or a .MTX file played as a stream (mtx_tape.h).
+  [[nodiscard]] bool tape_loaded() const { return using_stream_ ? stream_.loaded() : deck_.loaded(); }
+  [[nodiscard]] bool tape_playing() const { return using_stream_ ? stream_.playing() : deck_.playing(); }
+  void tape_play() {
+    if (using_stream_) {
+      stream_.play(now());
+    } else {
+      deck_.play();
+    }
+    next_sync_ = now();
+  }
+  void tape_stop() {
+    if (using_stream_) {
+      stream_.stop(now());
+    } else {
+      deck_.stop(false);  // (a transport running down: the gap after a record is still there)
+    }
+    next_sync_ = now();
+  }
+
+  void tape_button(int b) {
+    if (using_stream_) {
+      switch (b) {
+      case 0: stream_.play(now()); break;
+      case 1: stream_.stop(now()); break;
+      case 2:
+      case 4: stream_.rewind(); break;
+      default: break;
+      }
+      next_sync_ = now();
+      return;
+    }
+    switch (b) {
+    case 0: deck_.play(); break;
+    case 1: deck_.stop(); break;
+    case 2: deck_.rewind(); break;
+    case 3: deck_.skip_block(true); break;
+    case 4: deck_.skip_block(false); break;
+    case 5: deck_.record(); break;
+    default: break;
+    }
+    next_sync_ = now();
+  }
+
+  void load_tape() {
+    in_deck_ = tapes_.current();
+    const auto* e = tapes_.current_entry();
+    using_stream_ = e != nullptr && !e->value.mtx.empty();
+    stream_.eject();
+    deck_.eject();
+    if (e != nullptr) {
+      if (using_stream_) {
+        stream_.load(e->value.mtx);
+      } else {
+        deck_.load(e->value.blocks);
+      }
+    }
+    next_sync_ = now();
+  }
+
+  // Flash loading: at the ROM's record reader (&0AAE: LD A,D : OR E : RET Z; HL the destination, DE the
+  // length) during a LOAD (&FD68 set, &FD67 clear: not a VERIFY, not a SAVE), with a .MTX file in, the bytes
+  // come straight from the file where the head is, and the reader leaves through its own exit (&0B06: the CTC
+  // reset, the motor off). The tape ends up where playing the records would have left it.
+  static constexpr std::uint16_t kRecordReader = 0x0AAE, kRecordExit = 0x0B06;
+  void on_exec_fetch(std::uint16_t a) {
+    if (a == kRecordReader && (iobyte_ & 0x80) == 0 && read(kRecordReader) == 0x7A) [[unlikely]] {
+      flash_load();
+    }
+  }
+
+  void flash_load() {
+    if (!using_stream_ || !stream_.loaded() || stream_.playing() || read(0xFD68) == 0 || read(0xFD67) != 0) {
+      return;
+    }
+    const auto length = static_cast<std::size_t>(cpu_.reg16(Cpu::E, Cpu::D));
+    if (length == 0 || stream_.position() + length > stream_.data().size()) {
+      return;  // (past the end: left to the ROM, which waits for a record that never comes, as on the machine)
+    }
+    auto dest = cpu_.reg16(Cpu::L, Cpu::H);
+    for (const auto byte : stream_.take(length)) {
+      write(dest, byte);
+      dest = static_cast<std::uint16_t>(dest + 1);
+    }
+    cpu_.set_reg16(Cpu::L, Cpu::H, dest);
+    cpu_.set_reg16(Cpu::E, Cpu::D, 0);
+    cpu_.set_reg16(Cpu::PCl, Cpu::PCh, kRecordExit);
+    ++flash_loads_;
+    next_sync_ = now();
+  }
+
+  // ---- MediaBay: the tape ----
+
+  [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
+
+  std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
+    if (slot != kTapeSlot) {
+      throw std::out_of_range("the MTX has a tape");
+    }
+    TapeMedia media;
+    const auto lower = [](std::string s) {
+      std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+      return s;
+    };
+    const auto ext = lower(name.substr(name.rfind('.') == std::string::npos ? name.size() : name.rfind('.') + 1));
+    try {
+      if (ext == "mtx") {
+        if (image.size() < 18) {
+          throw std::runtime_error("Not an MTX tape: shorter than its name record");
+        }
+        media.mtx = image;
+      } else {
+        media.blocks = devices::read_tape(image);
+      }
+    } catch (const devices::TapeFormatError& e) {
+      throw std::runtime_error(e.what());
+    }
+    const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+    const auto index = tapes_.add(std::move(name), hash, std::move(media));
+    if (!tapes_.current()) {
+      select(slot, index);
+    }
+    return index;
+  }
+
+  void select(std::size_t slot, std::optional<std::size_t> index) override {
+    if (slot != kTapeSlot) {
+      return;
+    }
+    tapes_.set_current(index);
+    load_tape();
+  }
+
+  void remove(std::size_t slot, std::size_t index) override {
+    if (slot != kTapeSlot) {
+      return;
+    }
+    if (tapes_.current() == index) {
+      select(slot, std::nullopt);
+    }
+    tapes_.remove(index);
+    in_deck_ = tapes_.current();
+  }
+  [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    return slot == kTapeSlot ? tapes_.names() : std::vector<std::string>{};
+  }
+  [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    return slot == kTapeSlot ? tapes_.current() : std::nullopt;
+  }
+  bool seek(std::size_t slot, std::size_t position) override {
+    if (slot != kTapeSlot || using_stream_ || position >= deck_.blocks().size()) {
+      return false;
+    }
+    deck_.set_current_block(static_cast<int>(position));
+    next_sync_ = now();
+    return true;
+  }
+  [[nodiscard]] std::optional<std::size_t> position(std::size_t slot) const override {
+    return slot == kTapeSlot && deck_.loaded() && !using_stream_
+               ? std::optional<std::size_t>(static_cast<std::size_t>(deck_.current_block()))
+               : std::nullopt;
+  }
+  [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
+      return std::nullopt;
+    }
+    return Written{devices::write_csw(deck_.blocks()), "csw"};
+  }
+
+  // ---- TapeDeckStatus ----
+
+  [[nodiscard]] std::size_t media_slot() const override { return kTapeSlot; }
+  [[nodiscard]] bool loaded() const override { return tape_loaded(); }
+  [[nodiscard]] bool playing() const override { return tape_playing(); }
+  [[nodiscard]] int current_block() const override { return using_stream_ ? 0 : deck_.current_block(); }
+  [[nodiscard]] std::vector<std::string> blocks() const override {
+    if (using_stream_) {
+      const auto name = mtx::mtx_tape_name(stream_.data());
+      return {(name.empty() ? std::string("MTX file") : "MTX file: " + name) + ", " +
+              std::to_string(stream_.data().size()) + " bytes"};
+    }
+    std::vector<std::string> out;
+    for (const auto& b : deck_.blocks()) {
+      std::string title;
+      for (const auto& [k, v] : b.info) {
+        if (k == devices::TapeInfo::Title) {
+          title = v;
+        }
+      }
+      out.push_back(title.empty() ? devices::tape_block_type_name(b.type) : title);
+    }
+    return out;
+  }
+  // (a .MTX file: its bytes at about 3 periods a bit, its records' leaders aside)
+  [[nodiscard]] double position_seconds() const override {
+    if (using_stream_) {
+      return static_cast<double>(stream_.position()) * 24.0 * kPeriodSeconds;
+    }
+    return static_cast<double>(deck_.elapsed_tstates()) / 3'500'000.0;
+  }
+  [[nodiscard]] double length_seconds() const override {
+    if (using_stream_) {
+      return static_cast<double>(stream_.data().size()) * 24.0 * kPeriodSeconds;
+    }
+    return static_cast<double>(deck_.length_tstates()) / 3'500'000.0;
+  }
+  static constexpr double kPeriodSeconds = static_cast<double>(mtx::kPeriodCycles) / kCpuHz;
+  [[nodiscard]] Controls controls() const override {
+    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
+  }
+  [[nodiscard]] bool tape_recording() const override { return deck_.recording(); }
+  [[nodiscard]] std::optional<BlankTape> blank_tape() const override { return BlankTape{devices::write_csw({}), "csw"}; }
+
+  // ---- DriveLight ----
+  [[nodiscard]] bool light_on() const override { return tape_playing(); }
+  [[nodiscard]] std::string light_label() const override { return "Tape"; }
+
+  // ---- OnScreenKeyboard ----
+  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return mtx::keyboard_rows(); }
+  [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"mtx"}; }
+
+  // ---- SoundChipLog ----
+  [[nodiscard]] std::vector<SoundChipLog::Chip> sound_chips() const override {
+    SoundChipLog::Chip c;
+    c.kind = SoundChipLog::Kind::Sn76489;
+    c.clock = kCpuHz;
+    c.sn_feedback = 0x0003;  // (the SN76489A: the AN's taps, its output two stages later: the same sequence)
+    c.sn_width = 15;
+    c.sn_flags = 1;
+    return {c};
+  }
+  [[nodiscard]] std::uint32_t log_hz() const override { return kCpuHz; }
+  void set_chip_logging(bool on) override {
+    chip_logging_ = on;
+    chip_log_.clear();
+    if (on) {
+      chip_log_.reserve(1 << 16);
+    }
+  }
+  [[nodiscard]] std::span<const SoundChipLog::Write> chip_writes() const override { return chip_log_; }
+  [[nodiscard]] std::uint32_t logged_frame_cycles() const override { return logged_cycles_; }
+  [[nodiscard]] std::vector<std::uint8_t> chip_registers(SoundChipLog::Kind chip) const override {
+    if (chip != SoundChipLog::Kind::Sn76489) {
+      return {};
+    }
+    const auto b = sn_.restore_bytes();
+    return {b.begin(), b.end()};
+  }
+
+  // ---- Debuggable, Disassembler, Tracer and ExecHooks ----
+
+  [[nodiscard]] std::vector<RegisterValue> registers() const override {
+    const auto& c = cpu_;
+    using C = Cpu;
+    auto r16 = [&](std::uint16_t lo, std::uint16_t hi) -> std::uint64_t { return c.reg16(lo, hi); };
+    return {{"A", c.Regs[C::A], 8},           {"F", c.Regs[C::F], 8},           {"AF", r16(C::F, C::A), 16},
+            {"BC", r16(C::C, C::B), 16},      {"DE", r16(C::E, C::D), 16},      {"HL", r16(C::L, C::H), 16},
+            {"IX", r16(C::Ixl, C::Ixh), 16},  {"IY", r16(C::Iyl, C::Iyh), 16},  {"SP", r16(C::SPl, C::SPh), 16},
+            {"PC", r16(C::PCl, C::PCh), 16},  {"I", c.Regs[C::I], 8},           {"R", c.Regs[C::R], 8},
+            {"Shadow AF", r16(C::F_s, C::A_s), 16}, {"Shadow BC", r16(C::C_s, C::B_s), 16},
+            {"Shadow DE", r16(C::E_s, C::D_s), 16}, {"Shadow HL", r16(C::L_s, C::H_s), 16},
+            {"IM", static_cast<std::uint64_t>(c.InterruptMode()), 8}, {"IFF1", c.IFF1() ? 1u : 0u, 1},
+            {"IFF2", c.IFF2() ? 1u : 0u, 1}, {"IOBYTE", iobyte_, 8}};
+  }
+  bool set_register(std::string_view name, std::uint64_t value) override {
+    auto& c = cpu_;
+    using C = Cpu;
+    const auto v16 = static_cast<std::uint16_t>(value);
+    const auto v8 = static_cast<std::uint16_t>(value & 0xFF);
+    if (name == "A") { c.Regs[C::A] = v8; return true; }
+    if (name == "F") { c.Regs[C::F] = v8; return true; }
+    if (name == "AF") { c.set_reg16(C::F, C::A, v16); return true; }
+    if (name == "BC") { c.set_reg16(C::C, C::B, v16); return true; }
+    if (name == "DE") { c.set_reg16(C::E, C::D, v16); return true; }
+    if (name == "HL") { c.set_reg16(C::L, C::H, v16); return true; }
+    if (name == "IX") { c.set_reg16(C::Ixl, C::Ixh, v16); return true; }
+    if (name == "IY") { c.set_reg16(C::Iyl, C::Iyh, v16); return true; }
+    if (name == "SP") { c.set_reg16(C::SPl, C::SPh, v16); return true; }
+    if (name == "PC") { c.set_reg16(C::PCl, C::PCh, v16); return true; }
+    if (name == "I") { c.Regs[C::I] = v8; return true; }
+    if (name == "R") { c.Regs[C::R] = v8; return true; }
+    if (name == "IOBYTE") { iobyte_ = static_cast<std::uint8_t>(v8); page(); return true; }
+    return false;
+  }
+  [[nodiscard]] std::uint64_t total_cycles() const override { return static_cast<std::uint64_t>(now()); }
+
+  [[nodiscard]] std::string cpu_name() const override { return "Z80"; }
+  [[nodiscard]] std::string pc_register() const override { return "PC"; }
+  [[nodiscard]] Disassembly disassemble(std::uint64_t address) const override {
+    auto d = devices::disassemble_z80(static_cast<std::uint16_t>(address), peek());
+    return {std::move(d.text), d.length};
+  }
+  [[nodiscard]] std::string trace_header() const override { return devices::kZ80TraceHeader; }
+  void set_trace_sink(std::function<void(const TraceLine&)> sink) override {
+    trace_sink_ = std::move(sink);
+    hook_cpu();
+  }
+  void set_exec_hook(std::function<void(std::uint64_t)> hook) override {
+    exec_hook_ = std::move(hook);
+    hook_cpu();
+  }
+  bool set_step_hook(std::function<void(const Step&)> hook) override {
+    step_hook_ = std::move(hook);
+    hook_cpu();
+    return true;
+  }
+  bool set_port_write_hook(std::function<void(std::uint64_t, std::uint8_t)> hook) override {
+    port_write_hook_ = std::move(hook);
+    return true;
+  }
+  bool set_ram_access_hook(std::function<void(std::uint64_t, bool)> hook) override {
+    ram_access_hook_ = std::move(hook);
+    return true;
+  }
+  void hook_cpu() {
+    if (!trace_sink_ && !exec_hook_ && !step_hook_) {
+      cpu_.TraceCallback = nullptr;
+      return;
+    }
+    cpu_.TraceCallback = [this](const char* event) {
+      if (event != nullptr) {
+        if (trace_sink_) {
+          trace_sink_({event, {}});
+        }
+        interrupt_taken_ = true;
+        return;
+      }
+      const auto pc = cpu_.reg16(Cpu::PCl, Cpu::PCh);
+      if (trace_sink_) {
+        trace_sink_({devices::z80_trace_disassembly(pc, peek()), devices::z80_trace_registers(cpu_)});
+      }
+      if (exec_hook_) {
+        exec_hook_(pc);
+      }
+      if (step_hook_) {
+        step_hook_({pc, cpu_.reg16(Cpu::SPl, Cpu::SPh), interrupt_taken_});
+      }
+      interrupt_taken_ = false;
+    };
+  }
+  [[nodiscard]] std::function<std::uint8_t(std::uint16_t)> peek() const {
+    return [this](std::uint16_t a) { return read(a); };
+  }
+
+  // ---- MemoryDomains: RAM, the ROMs, the CPU's view, the video RAM ----
+
+  struct SystemBusDomain final : MemoryDomain {
+    Mtx* m = nullptr;
+    [[nodiscard]] std::string_view name() const override { return "System Bus"; }
+    [[nodiscard]] std::uint64_t size() const override { return 0x10000; }
+    [[nodiscard]] std::uint8_t peek(std::uint64_t a) const override { return m->read(static_cast<std::uint16_t>(a)); }
+    void poke(std::uint64_t a, std::uint8_t v) override {
+      const auto s = static_cast<std::size_t>((a & 0xFFFF) >> 13);
+      if (m->write_[s] != m->vapour_.data()) {
+        m->write_[s][a & (kRomSize - 1)] = v;
+      }
+    }
+  };
+
+  [[nodiscard]] std::span<MemoryDomain* const> domains() override {
+    if (domain_ptrs_.empty()) {
+      ram_domain_.rebind(ram_);
+      os_domain_.rebind(os_);
+      basic_domain_.rebind(rom_[0]);
+      assem_domain_.rebind(rom_[1]);
+      vram_domain_.rebind(vdp_.vram());
+      bus_domain_.m = this;
+      domain_ptrs_ = {&ram_domain_, &bus_domain_, &vram_domain_, &os_domain_, &basic_domain_, &assem_domain_};
+    }
+    return domain_ptrs_;
+  }
+  [[nodiscard]] MemoryDomain* main_memory() override { return domains()[0]; }
+
+  // ---- the machine ----
+  Cpu cpu_;
+  Z80Ctc ctc_;
+  Tms9918 vdp_{Tms9918::Model::Tms9929A, 16384};
+  devices::Sn76489 sn_;
+  devices::StereoSynth synth_;
+  Model model_ = Model::Mtx512;
+  int blocks_ = 4;
+  std::vector<std::uint8_t> ram_, os_, vapour_, high_;
+  std::array<std::vector<std::uint8_t>, 8> rom_;
+  std::array<const std::uint8_t*, 8> read_{};
+  std::array<std::uint8_t*, 8> write_{};
+  std::uint8_t iobyte_ = 0, subpage_ = 0;
+  std::uint8_t drive_ = 0xFF, country_ = 0;
+  std::array<std::uint16_t, 8> matrix_{0x3FF, 0x3FF, 0x3FF, 0x3FF, 0x3FF, 0x3FF, 0x3FF, 0x3FF};
+  bool right_stick_ = true, left_stick_ = true;
+  std::uint8_t sound_latch_ = 0;
+  bool sn_write_ = false;
+  std::int64_t sn_cycle_ = 0;  // the SN76489A has ticked up to here (in this frame's cycles)
+  std::uint8_t printer_data_ = 0;
+  bool printer_strobe_ = false;
+  bool tape_out_ = false, tape_level_ = false;
+  std::uint8_t last_bus_ = 0xFF, last_fetch_ = 0, ack_vector_ = 0xFF;
+  std::int64_t frame_base_ = 0;      // the cycles of the frames before this one
+  std::int64_t vdp_frame_end_ = 0;   // the dot at which this frame ends
+  std::int64_t next_sync_ = 0;
+  bool polled_ = false;
+  bool power_held_ = false, reset_held_ = false;
+  FrameCounters counters_;
+
+  // the tape
+  static constexpr std::size_t kTapeSlot = 0;
+  TapeLink tape_link_ = [this] {
+    TapeLink l;
+    l.m = this;
+    return l;
+  }();
+  devices::TapeDeck deck_{tape_link_, 4'000'000.0 / 3'500'000.0};  // tape timings are 3.5 MHz T-states
+  struct TapeMedia {
+    std::vector<std::uint8_t> mtx;            // a .MTX file (played as a stream)
+    std::vector<devices::TapeBlock> blocks;   // or a deck's records
+  };
+  MediaQueue<TapeMedia> tapes_;
+  std::optional<std::size_t> in_deck_;
+  mtx::MtxTapeStream stream_;
+  bool using_stream_ = false;  // (follows the medium in)
+  bool auto_tape_ = true, flash_load_ = false;
+  std::uint64_t flash_loads_ = 0;
+  std::vector<std::size_t> tape_buttons_;
+  std::array<bool, 6> tape_held_{};
+
+  // the controls
+  ControllerDefinition controller_def_;
+  std::array<std::array<int, 10>, 8> key_index_ = [] {
+    std::array<std::array<int, 10>, 8> a{};
+    for (auto& row : a) {
+      row.fill(-1);
+    }
+    return a;
+  }();
+  std::array<std::array<std::size_t, 5>, 2> stick_index_{};
+  std::size_t btn_reset_ = 0, btn_power_ = 0;
+
+  // the printer: what it printed this frame (emu::Printer; output only)
+  bool printer_fitted_ = false;
+  std::vector<std::uint8_t> printed_;
+  static constexpr std::size_t kPrintedRoom = 32768;
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return printed_; }
+
+  // sound chip logging (not state)
+  bool chip_logging_ = false;
+  std::vector<SoundChipLog::Write> chip_log_;
+  std::uint32_t logged_cycles_ = 0;
+  std::span<const std::int16_t> audio_;
+
+  // the debug hooks (not state)
+  std::function<void(const TraceLine&)> trace_sink_;
+  std::function<void(std::uint64_t)> exec_hook_;
+  std::function<void(const Step&)> step_hook_;
+  std::function<void(std::uint64_t, std::uint8_t)> port_write_hook_;
+  std::function<void(std::uint64_t, bool)> ram_access_hook_;
+  bool interrupt_taken_ = false;
+
+  ByteSpanDomain ram_domain_{"RAM", {}};
+  ByteSpanDomain vram_domain_{"VRAM", {}};
+  ByteSpanDomain os_domain_{"OS ROM", {}, false};
+  ByteSpanDomain basic_domain_{"BASIC ROM", {}, false};
+  ByteSpanDomain assem_domain_{"Assembler ROM", {}, false};
+  SystemBusDomain bus_domain_;
+  std::vector<MemoryDomain*> domain_ptrs_;
+  std::vector<MediaSlot> media_slots_{{"tape", "Tape", {"mtx", "wav", "csw", "tzx"}}};
+};
+
+std::uint8_t Link::FetchMemory(std::uint16_t a) {
+  const auto v = m->read(a);
+  if (m->ram_access_hook_ && a >= 0x4000) [[unlikely]] {
+    m->ram_access_hook_(a, false);
+  }
+  // RETI (ED 4D), seen on the bus by the daisy chain as the CPU fetches it
+  if (v == 0x4D && m->last_fetch_ == 0xED) {
+    m->reti();
+  }
+  m->last_fetch_ = v;
+  m->last_bus_ = v;
+  return v;
+}
+std::uint8_t Link::ReadMemory(std::uint16_t a) {
+  const auto v = m->read(a);
+  if (m->ram_access_hook_ && a >= 0x4000) [[unlikely]] {
+    m->ram_access_hook_(a, false);
+  }
+  m->last_bus_ = v;
+  return v;
+}
+void Link::WriteMemory(std::uint16_t a, std::uint8_t v) {
+  m->last_bus_ = v;
+  m->write(a, v);
+}
+std::uint8_t Link::ReadHardware(std::uint16_t port) {
+  const auto v = m->in(port);
+  m->last_bus_ = v;
+  return v;
+}
+void Link::WriteHardware(std::uint16_t port, std::uint8_t v) {
+  m->last_bus_ = v;
+  m->out(port, v);
+}
+std::uint8_t Link::FetchDB() { return m->ack_vector_; }
+void Link::IRQACKCallback() { m->acknowledge(); }
+void Link::OnExecFetch(std::uint16_t a) {
+  if (m->flash_load_) [[unlikely]] {
+    m->on_exec_fetch(a);
+  }
+}
+
+class MtxFactory final : public CoreFactory {
+public:
+  [[nodiscard]] const CoreInfo& info() const override {
+    static const CoreInfo kInfo{"mtx", "", "Memotech MTX", "Memotech MTX", "Vitrine contributors",
+                                "The Memotech MTX500, MTX512 and RS128.", "Memotech"};
+    return kInfo;
+  }
+  [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
+  [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
+  [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {
+    static const std::vector<FirmwareRequirement> kFirmware = {
+        {"mtx.os", "MTX OS ROM (8K)", true,
+         {{"3804503a58f0bcdea96bb6488833782ebd03976d", 8192, "OS ROM (mtx1a.9h, UK)", KnownDump::Status::Ideal}}},
+        {"mtx.basic", "MTX BASIC ROM (8K, ROM 0)", true,
+         {{"c49782a82a7f068c1195cd967882ba9edd546eaf", 8192, "BASIC ROM (mtx1b.8h, UK)", KnownDump::Status::Ideal}}},
+        {"mtx.assem", "MTX assembler ROM (8K, ROM 1)", true,
+         {{"d1882c4ea61a68b1715bd634ded5603e18a99c5f", 8192, "ASSEM ROM (mtx1c.10h)", KnownDump::Status::Ideal}}},
+    };
+    return kFirmware;
+  }
+  [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
+    return std::make_unique<Mtx>(params);
+  }
+  [[nodiscard]] std::vector<std::string> per_model_sync_keys() const override { return {"ram"}; }
+  [[nodiscard]] std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
+    if (model == "MTX500") {
+      return {{"ram", std::string("32")}};
+    }
+    if (model == "RS128") {
+      return {{"ram", std::string("128")}};
+    }
+    return {{"ram", std::string("64")}};
+  }
+  [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
+    std::map<std::string, std::string> b{
+        {"Key ESC", "Escape"},
+        {"Key BS", "Backspace"},
+        {"Key CTRL", "Left Ctrl, Right Ctrl"},
+        {"Key Alpha Lock", "CapsLock"},
+        {"Key Left Shift", "Left Shift"},
+        {"Key Right Shift", "Right Shift"},
+        {"Key RET", "Return"},
+        {"Key Space", "Space"},
+        {"Key Line Feed", "Right Alt"},
+        {"Key Minus", "-"},
+        {"Key Caret", "="},
+        {"Key Backslash", "\\"},
+        {"Key At", "["},
+        {"Key Left Bracket", "]"},
+        {"Key Semicolon", ";"},
+        {"Key Colon", "'"},
+        {"Key Right Bracket", "#"},
+        {"Key Comma", ","},
+        {"Key Period", "."},
+        {"Key Slash", "/"},
+        {"Key Underscore", "`"},
+        // the editing pad: the PC's keypad, its arrows and its editing keys
+        {"Key Page", "Keypad 7, PageUp"},
+        {"Key EOL", "Keypad 8, End"},
+        {"Key BRK", "Keypad 9"},
+        {"Key TAB", "Keypad 4, Tab"},
+        {"Key Up", "Keypad 5, Up"},
+        {"Key DEL", "Keypad 6, Delete"},
+        {"Key Left", "Keypad 1, Left"},
+        {"Key Home", "Keypad 2, Home"},
+        {"Key Right", "Keypad 3, Right"},
+        {"Key INS", "Keypad 0, Insert"},
+        {"Key Down", "Keypad ., Down"},
+        {"Key CLS", "Keypad Enter"},
+        // (F1-F8: the host's hotkeys are on the PC's F-keys; left for the on-screen keyboard and remapping)
+    };
+    for (char c = '0'; c <= '9'; ++c) {
+      b[std::string("Key ") + c] = std::string(1, c);
+    }
+    for (char c = 'A'; c <= 'Z'; ++c) {
+      b[std::string("Key ") + c] = std::string(1, c);
+    }
+    for (int p = 1; p <= 2; ++p) {
+      const auto pad = "Pad" + std::to_string(p) + " ";
+      const auto n = "P" + std::to_string(p) + " ";
+      b[n + "Up"] = pad + "Up, " + pad + "LStickUp";
+      b[n + "Down"] = pad + "Down, " + pad + "LStickDown";
+      b[n + "Left"] = pad + "Left, " + pad + "LStickLeft";
+      b[n + "Right"] = pad + "Right, " + pad + "LStickRight";
+      b[n + "Button"] = pad + "A";
+    }
+    return b;
+  }
+};
+
+} // namespace
+
+const emu::CoreFactory& mtx_factory() {
+  static const MtxFactory factory;
+  return factory;
+}
+
+} // namespace vitrine::cores

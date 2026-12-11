@@ -57,6 +57,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/jukebox/tests/etracker_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jukebox/tests/sid_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/samcoupe/tests/samcoupe_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/mtx/tests/mtx_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/z80ctc/tests/z80ctc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/video/tms9918/tests/tms9918_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/bbc_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/bbc_b2_tests.cpp
