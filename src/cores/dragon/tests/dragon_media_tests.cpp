@@ -63,6 +63,7 @@ void type_line(host::Session& s, const std::string& text) {
     if (c == ' ') press({"Key SPACE"});
     else if (c == ':') press({"Key Colon"});
     else if (c == '"') press({"Key SHIFT", "Key 2"});
+    else if (c == '.') press({"Key Period"});
     else press({std::string("Key ") + c});
   }
   press({"Key ENTER"});
@@ -77,6 +78,20 @@ std::size_t slot_of(host::Session& s, const std::string& id) {
   }
   FAIL("no slot " << id);
   return 0;
+}
+
+// The text screen (32 x 16 at &0400) as ASCII (the VDG's &00-&3F inverse, &40-&7F normal).
+std::string screen(host::Session& s) {
+  auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
+  std::string out;
+  for (int r = 0; r < 16; ++r) {
+    for (int x = 0; x < 32; ++x) {
+      int c = bus->peek(0x0400 + static_cast<std::uint64_t>(r * 32 + x)) & 0x3F;
+      out.push_back(static_cast<char>(c < 0x20 ? c + 0x40 : c));
+    }
+    out.push_back('\n');
+  }
+  return out;
 }
 
 // The VDG's mode as PIA1 port B drives it: bit 7 A/G (1: graphics), 4-6 GM, 3 CSS.
@@ -129,4 +144,54 @@ TEST_CASE("Dragon: a state saved while a tape loads replays the load exactly (lo
     REQUIRE((s->digest().video ^ (s->digest().audio * 31)) == first[static_cast<std::size_t>(i)]);
   }
   CHECK(s->save_state() == end_state);  // the machine, the tape's place and all
+}
+
+TEST_CASE("Dragon: DragonDOS lists a VDK disk and runs a game from it (local)", "[dragon]") {
+  const auto disk = local() / "dragon" / "disks" / "Dungeon Raid (1984)(Microdeal).vdk";
+  if (!std::filesystem::exists(firmware_dir() / "ddos10.rom") || !std::filesystem::exists(disk)) {
+    SKIP("The Dragon ROMs or Dungeon Raid are not in tests/data/local");
+  }
+  auto s = boot("Dragon32", "DragonDOS");
+  run(*s, 250);
+  s->insert_media(slot_of(*s, "drive_1"), read_file(disk), disk.filename().string());
+  type_line(*s, "DIR");
+  run(*s, 200);
+  auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("DUNGEON .BIN") != std::string::npos);
+  CHECK(text.find("FREE BYTES") != std::string::npos);
+  type_line(*s, "RUN\"DUNGEON.BIN\"");
+  run(*s, 600);
+  text = screen(*s);
+  INFO(text);
+  CHECK(text.find("MICRODEAL CORNWALL") != std::string::npos);
+  // the drive light and the disk panel follow the drive
+  auto* info = s->core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  const auto report = info->disk_report(0);
+  REQUIRE(report.has_value());
+  CHECK(report->cylinders == 40);
+}
+
+TEST_CASE("Dragon: a cartridge goes in and starts itself (local)", "[dragon]") {
+  const auto cart = local() / "dragon" / "disks" / "6809 Editor Assembler (1983)(Kerry, M.J.).dgn";
+  if (!std::filesystem::exists(firmware_dir() / "d32.rom") || !std::filesystem::exists(cart)) {
+    SKIP("The Dragon ROMs or the 6809 Editor Assembler cartridge are not in tests/data/local");
+  }
+  auto s = boot("Dragon32", "DragonDOS");
+  run(*s, 10);
+  s->insert_media(slot_of(*s, "cartridge"), read_file(cart), cart.filename().string());
+  run(*s, 200);
+  auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("6809 EDITOR - ASSEMBLER") != std::string::npos);
+  auto* ci = s->core().service<emu::CartridgeInfo>();
+  REQUIRE(ci != nullptr);
+  REQUIRE(ci->cartridge_report().has_value());
+  // out again: the disk cartridge is back
+  s->eject_media(slot_of(*s, "cartridge"));
+  run(*s, 250);
+  text = screen(*s);
+  INFO(text);
+  CHECK(text.find("DRAGONDOS") != std::string::npos);
 }
