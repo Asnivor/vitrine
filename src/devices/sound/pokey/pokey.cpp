@@ -345,7 +345,9 @@ void Pokey::update_output(StereoSynth& out, std::uint32_t time) {
 }
 
 void Pokey::tick(StereoSynth& out, std::uint32_t time) {
-  if (!init_mode()) {
+  if (poly_hold_) {
+    poly_hold_ = false;  // (the counters start a cycle after the write that ends initialization mode)
+  } else if (!init_mode()) {
     if (++p4_ == 15) {
       p4_ = 0;
     }
@@ -358,6 +360,8 @@ void Pokey::tick(StereoSynth& out, std::uint32_t time) {
     if (++p17_ == 131071) {
       p17_ = 0;
     }
+  }
+  if (!init_mode()) {
     pulse15_ = --t15_ == 0;
     if (pulse15_) {
       t15_ = 114;
@@ -570,6 +574,7 @@ void Pokey::write(int reg, std::uint8_t value, StereoSynth& out, std::uint32_t t
         // the clocks start partway through their cycles (their polynomial counters' reset states)
         t15_ = 78;
         t64_ = 19;
+        poly_hold_ = true;
       }
       if ((value & 0x70) == 0) {
         out_clock_ = false;
@@ -636,7 +641,7 @@ void Pokey::sync_state(emu::StateArchive& ar) {
     ar.sync("allpot", allpot_);
     ar.sync("pot_count", pot_count_);
     ar.sync("pot_scanning", pot_scanning_);
-    ar.sync("nonlinear", nonlinear_);
+    ar.sync("poly_hold", poly_hold_);
   });
 }
 

@@ -28,6 +28,27 @@ TEST_CASE("MC6821: DDR and data registers, and what the ports read", "[mc6821]")
   CHECK(pia.b_output() == 0x42);
 }
 
+TEST_CASE("MC6821: CA1 and CB1 interrupts, cleared by reading the port; CA2 manual output", "[mc6821]") {
+  Mc6821 pia;
+  pia.reset();
+  pia.write(1, 0x05);  // CRA: data, IRQA1 on a falling edge
+  CHECK(!pia.irq_a());
+  pia.set_ca1(false);
+  CHECK(pia.irq_a());
+  CHECK((pia.read(1) & 0x80) != 0);
+  (void)pia.read_access(0);  // the port read clears it
+  CHECK(!pia.irq_a());
+  pia.write(3, 0x07);  // CRB: IRQB1 on a rising edge
+  pia.set_cb1(false);
+  CHECK(!pia.irq_b());
+  pia.set_cb1(true);
+  CHECK(pia.irq_b());
+  pia.write(1, 0x34);  // CA2 manual, low (the Atari's cassette motor on)
+  CHECK(!pia.ca2());
+  pia.write(1, 0x3C);
+  CHECK(pia.ca2());
+}
+
 TEST_CASE("MC6821: CB2 manual output and the write strobe", "[mc6821]") {
   Mc6821 pia;
   pia.reset();

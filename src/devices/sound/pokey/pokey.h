@@ -162,6 +162,7 @@ private:
   std::uint8_t allpot_ = 0;
   std::uint8_t pot_count_ = 0;
   bool pot_scanning_ = false;
+  bool poly_hold_ = false;
 };
 
 }  // namespace vitrine::devices

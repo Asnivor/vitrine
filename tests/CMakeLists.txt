@@ -60,6 +60,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/bbc_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/bbc_b2_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atari800/tests/atari800_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_tape_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_disk_tests.cpp
