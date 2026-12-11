@@ -6,6 +6,7 @@
 // tests/data/local/firmware/zxspectrum, the media in tests/data/local/mgt; otherwise they skip.
 
 #include "cores/registry.h"
+#include "cores/zxspectrum/hardware/mgt_interfaces.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "emu/services.h"
@@ -990,4 +991,46 @@ TEST_CASE("Didaktik 80: D80 images read and write back (TOSEC, local)", "[zx][d8
   CHECK(report.files[3].length == 14983);
   CHECK(report.files[5].name == "Zadaj RUN!");
   CHECK(report.files[5].kind.empty());
+}
+
+TEST_CASE("DISCiPLE: the inhibit button keeps the interface out only while control bit 4 is set", "[zxspectrum][disciple]") {
+  cores::zx::MgtInterface d(cores::zx::MgtInterface::Kind::Disciple, [] { return std::int64_t{0}; }, 3'500'000,
+                     std::vector<std::uint8_t>(0x4000, 0xFF));
+  bool changed = false;
+  // after a reset the first &0001 doesn't page; &0008 does
+  CHECK(!d.on_fetch(0x0001));
+  // held, but bit 4 clear: no effect (the PAL equations; MAME's "Inhibit Button")
+  d.set_inhibit_button(true);
+  CHECK(d.joystick_port(0x00) == 0x40);
+  d.write_port(0x1F, 0x10, changed);  // control latch: b4 set
+  CHECK(d.joystick_port(0x00) == 0x00);  // inhibited: the port is left alone
+  CHECK(!d.on_fetch(0x0008));
+  CHECK(!d.paged());
+  d.set_inhibit_button(false);
+  CHECK(d.on_fetch(0x0008));
+  CHECK(d.paged());
+}
+
+TEST_CASE("DISCiPLE: the inhibit button is a control only when a DISCiPLE is fitted (local)", "[zxspectrum][disciple]") {
+  static host::FirmwareManager fw(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/firmware",
+                                  std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  const auto* f = cores::find_core("zxspectrum");
+  REQUIRE(f != nullptr);
+  auto has_inhibit = [&](const std::string& iface) {
+    emu::SettingsValues sync(f->sync_schema());
+    sync.set("machine", std::string("ZXSpectrum48"));
+    sync.set("disk_interface", iface);
+    host::SessionOptions o;
+    o.firmware = fw.provider(f->firmware());
+    host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+    const auto buttons = s.controller().buttons();
+    return std::ranges::any_of(buttons, [](const auto& b) { return b.name == "Inhibit Button"; });
+  };
+  CHECK(!has_inhibit("None"));
+  try {
+    CHECK(has_inhibit("Disciple"));
+    CHECK(!has_inhibit("PlusD"));
+  } catch (const std::exception& e) {
+    SKIP("the DISCiPLE and +D ROMs are local: " << e.what());
+  }
 }

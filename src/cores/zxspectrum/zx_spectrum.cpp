@@ -325,6 +325,11 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
       model_info(sync.get_string("machine")).type == MachineType::Scorpion256) {
     def.add_button("Snapshot Button", "Disk Interface");
   }
+  // The DISCiPLE's inhibit button (open question 6, MAME's way): held, the interface stays out while control bit 4 is set
+  if (const auto& d = sync.get_string("disk_interface");
+      d.starts_with("Disciple") && takes_mgt_interface(model_info(sync.get_string("machine")).type)) {
+    def.add_button("Inhibit Button", "Disk Interface");
+  }
   if (takes_multiface(sync.get_string("multiface"), model_info(sync.get_string("machine")).type)) {
     def.add_button("Red Button", "Multiface");
   }
@@ -494,7 +499,7 @@ public:
     } else if (beta_) {
       media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr"}});
     }
-    media_slots_.push_back({"snapshot", "Snapshot", {"sna", "z80", "szx"}, false});
+    media_slots_.push_back({"snapshot", "Snapshot", {"sna", "z80", "szx", "scr"}, false});
     snapshot_slot_ = media_slots_.size() - 1;
     media_slots_.push_back({"rzx", "RZX recording", {"rzx"}, false});
     rzx_slot_ = media_slots_.size() - 1;
@@ -539,6 +544,9 @@ public:
       }
       if (red_button_ >= 0) {
         machine_->set_multiface_button(input.pressed(static_cast<std::size_t>(red_button_)));
+      }
+      if (inhibit_button_ >= 0 && machine_->mgt() != nullptr) {
+        machine_->mgt()->set_inhibit_button(input.pressed(static_cast<std::size_t>(inhibit_button_)));
       }
     }
     machine_->execute_frame(input, controls_);
@@ -787,6 +795,7 @@ private:
     controls_.disk_status = index("Get Disk Status");
     snapshot_button_ = index("Snapshot Button");
     red_button_ = index("Red Button");
+    inhibit_button_ = index("Inhibit Button");
     const auto axis = [&](std::string_view name) {
       const auto a = controller_def_.find_axis(name);
       return a ? static_cast<int>(*a) : -1;
@@ -945,6 +954,28 @@ private:
       // nothing of it needs checking in later savestates.
       std::string ext = name.size() >= 4 ? name.substr(name.size() - 4) : "";
       std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+      if (ext == ".scr") {
+        // A screen (6912 bytes), or a screen and its ULAplus palette (6976), into the screen shown, as Fuse opens one
+        constexpr std::size_t kScreenBytes = 6912;
+        if (image.size() != kScreenBytes && image.size() != kScreenBytes + 64) {
+          throw std::runtime_error("A .scr file is a 6912-byte screen, or 6976 bytes with a ULAplus palette");
+        }
+        const bool palette = image.size() == kScreenBytes + 64;
+        machine_->load_screen(std::span(image).first(kScreenBytes));
+        std::string note;
+        if (palette && machine_->ula().ulaplus) {
+          std::array<std::uint8_t, 64> entries{};
+          std::copy_n(image.begin() + kScreenBytes, 64, entries.begin());
+          machine_->ula().ulaplus_restore(entries, machine_->ula().ulaplus_register(),
+                                          static_cast<std::uint8_t>(machine_->ula().ulaplus_mode() | 1));
+          note = " (with its ULAplus palette)";
+        } else if (palette) {
+          note = " (its ULAplus palette is ignored: ULAplus is off in the machine's settings)";
+        }
+        snapshot_name_ = std::move(name);
+        machine_->message("Screen loaded: " + *snapshot_name_ + note);
+        return 0;
+      }
       try {
         machine_->apply_snapshot(zx::is_szx(image) ? zx::read_szx(image)
                                  : ext == ".sna"     ? zx::read_sna(image)
@@ -1919,6 +1950,7 @@ private:
   bool beta_ = false;  // a Beta 128 (the Pentagon's, the Scorpion's, or the interface): TR-DOS disks
   zx::MgtInterface* mgt_ = nullptr;  // the +D or DISCiPLE, when fitted (the machine owns it)
   int red_button_ = -1;  // the Multiface's
+  int inhibit_button_ = -1;  // the DISCiPLE's
   int snapshot_button_ = -1;         // its control
   mutable std::array<const devices::FluxDisk*, 2> report_disk_{};  // the disk each report_ describes (per drive)
   mutable std::array<std::uint64_t, 2> report_changes_{};

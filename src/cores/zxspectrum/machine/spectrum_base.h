@@ -409,6 +409,16 @@ public:
     return n < 8 ? ram[static_cast<std::size_t>(n)] : ram_high[static_cast<std::size_t>(n - 8)];
   }
   bool shadow_paged = false;    // SHADOWPaged: the screen comes from bank 7 (locking 7FFD keeps it, as Fuse does)
+  // A .scr's 6912 bytes into the screen being shown (bank 7 while the 128's shadow screen is, else &4000 as the CPU sees it)
+  void load_screen(std::span<const std::uint8_t> screen) {
+    for (std::size_t i = 0; i < screen.size() && i < 0x4000; ++i) {
+      if (shadow_paged) {
+        ram[7][i] = screen[i];
+      } else {
+        write_bus(static_cast<std::uint16_t>(0x4000 + i), screen[i]);
+      }
+    }
+  }
   bool trdos_paged = false;     // TRDOSPaged (Pentagon)
   int ram_paged = 0;            // RAMPaged: the bank at &C000
   bool paging_disabled = false; // PagingDisabled

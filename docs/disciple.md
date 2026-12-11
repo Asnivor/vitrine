@@ -195,3 +195,7 @@ M1 condition and inhibit.
 - Spectrum Computing entry 1000117 (DISCiPLE Interface); Wikipedia, "DISCiPLE"
 - archive.org, "MGTDISCiPLE"
 - Fuse: `peripherals/disk/disciple.c`, `z80_ops.c` (paging), `wd_fdc.c`
+
+## The inhibit button (2026-12-11)
+
+The control **Inhibit Button** (Disk Interface group) appears on a machine with a DISCiPLE fitted. Held, the interface neither pages in nor answers its ports while control-latch bit 4 is set, as the PAL equations have it and MAME models it (Fuse latches bit 4 but never acts on it). It is an ordinary control, so movies and states record it (open question 6). Tests: "DISCiPLE: the inhibit button..." in `src/cores/zxspectrum/tests/mgt_interface_tests.cpp`.
