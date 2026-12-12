@@ -1,0 +1,266 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+// Derived from: ElectronFpga by David Banks (github.com/hoglet67/ElectronFpga), src/common/ElectronULA.vhd (the
+//               ULA's video timing, its clock stretching, its cassette and sound logic), GPL-3.0
+// Derived from: Clock Signal by Thomas Harte (github.com/TomHarte/CLK), Machines/Acorn/Electron (the palette's
+//               wiring, the tape loader's acceleration), MIT
+// Derived from: MAME src/mame/acorn/electron.cpp, src/devices/bus/electron/plus1.cpp and plus3.cpp by Wilbert Pol
+//               and Nigel Barnes (the expansions' memory maps), BSD-3-Clause
+
+#pragma once
+
+#include "devices/cpu/m6502/m6502.h"
+#include "devices/io/adc0844/adc0844.h"
+#include "devices/sound/synth/band_limited_synth.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
+#include "devices/storage/floppy/drives/floppy_drive.h"
+#include "devices/storage/tape/deck/tape_deck.h"
+#include "devices/video/crt_monitor/crt_monitor.h"
+#include "emu/state_archive.h"
+
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <span>
+#include <vector>
+
+namespace vitrine::cores::electron {
+
+// The Plus 3's filing systems: Acorn's ADFS alone (as it shipped), or ADFS with a 1770 DFS (ACP's) for the DFS
+// discs most Electron disc software came on.
+enum class Plus3 : int { None, Adfs, AdfsDfs };
+
+// A cartridge in one of the Plus 1's sockets: its two ROMs (the lower is paged as the socket's even number, the
+// upper as the odd), 16K each, &FF where there is none.
+struct Cartridge {
+  std::vector<std::uint8_t> rom;  // 32K: lower then upper
+  [[nodiscard]] bool empty() const { return rom.empty(); }
+};
+
+// What a machine is built with: fixed for its life (the sync settings, resolved).
+struct Config {
+  std::vector<std::uint8_t> os;     // 16K, at &C000
+  std::vector<std::uint8_t> basic;  // 16K, paged as ROM 10 and 11
+  // the Plus 1: its ROM (4K, paged as ROM 12, mirrored), its two cartridge sockets, its printer port and ADC
+  bool plus1 = false;
+  std::vector<std::uint8_t> plus1_rom;
+  std::array<Cartridge, 2> carts;  // SK1 (the front: ROMs 2 and 3), SK2 (the rear: ROMs 0 and 1)
+  // the Plus 3: the WD1770 and its 3.5" drive (a second on the cable), ADFS in ROM 4, a DFS in ROM 7
+  Plus3 plus3 = Plus3::None;
+  std::vector<std::uint8_t> adfs_rom, dfs_rom;
+  bool auto_tape = true;            // the deck follows the cassette motor relay
+  bool accelerate_loaders = true;   // the OS's tape filing system takes its bytes from the tape at once
+  bool printer = false;             // a printer on the Plus 1's parallel port
+};
+
+class Machine;
+
+// The 6502's bus: the machine, called directly.
+struct Link {
+  Machine* m = nullptr;
+  std::uint8_t read(std::uint16_t a);
+  void write(std::uint16_t a, std::uint8_t v);
+};
+using Cpu = devices::M6502<Link>;
+
+class Machine final : devices::TapeHost {
+public:
+  // The ULA's clock: 16 MHz pixels, the machine counted in 2 MHz ticks (eight pixels each).
+  static constexpr int kTickHz = 2'000'000;
+  static constexpr int kLineTicks = 128;  // 64 us
+  // A field: 312 lines, then 313 (the ULA's interlace): 312.5 on average, 50 Hz exactly.
+  static constexpr int kNominalFrameTicks = 40'000;
+
+  explicit Machine(Config config);
+  ~Machine() override = default;
+  Machine(const Machine&) = delete;
+  Machine& operator=(const Machine&) = delete;
+
+  [[nodiscard]] const Config& config() const { return config_; }
+  [[nodiscard]] std::uint64_t cycles() const { return cycles_; }
+
+  // ---- running ----
+  // One field: to the next VSYNC.
+  void execute_frame(bool render);
+  [[nodiscard]] int last_frame_cycles() const { return last_frame_cycles_; }
+  std::span<const std::int16_t> end_audio_frame();
+
+  // Power off and on: RAM to its power-on pattern, the ULA and every chip reset (the OS sees a power-on).
+  void power_on();
+  // BREAK: the 6502 and the ULA held in reset while the key is down (the power-on flag kept: a warm start).
+  void set_break(bool down);
+
+  // ---- input, set before each frame ----
+  void set_key(int column, int row, bool down);
+  void clear_keys() { key_columns_.fill(0); }
+  bool input_read = false;  // the keyboard or the joysticks were read this frame (a lag frame otherwise)
+  // the Plus 1's joysticks: the ADC's four channels (0-255, 128 centred: joystick 1 X, Y, joystick 2 X, Y) and the
+  // fire buttons (bit 0: joystick 1, bit 1: joystick 2)
+  std::array<std::uint8_t, 4> analogue{128, 128, 128, 128};
+  std::uint8_t joystick_fire = 0;
+
+  // ---- the tape: the deck behind the ULA's cassette interface ----
+  devices::TapeDeck deck{*this, 2.0 / 3.5};  // tape timings are 3.5 MHz T-states; the machine counts 2 MHz ticks
+  [[nodiscard]] bool tape_motor() const { return motor_; }
+
+  // ---- the discs: the Plus 3's drives ----
+  void insert_disk(int drive, std::shared_ptr<devices::FluxDisk> disk);
+  [[nodiscard]] const devices::FloppyDrive& drive(int d) const { return drives_[static_cast<std::size_t>(d & 1)]; }
+  [[nodiscard]] bool has_plus3() const { return config_.plus3 != Plus3::None; }
+  [[nodiscard]] bool fdc_active() const { return has_plus3() && (fdc.busy() || fdc.motor_on()); }
+  devices::Wd1772 fdc;
+
+  // ---- settings (sound and display only) ----
+  void set_volume(int v) { volume_ = v; }
+
+  // the printer: the frame's printed bytes (emu::Printer; room reserved, output only, not state)
+  std::vector<std::uint8_t> printed;
+  static constexpr std::size_t kPrintedRoom = 32768;
+
+  void sync_state(emu::StateArchive& ar);
+
+  // ---- the bus ----
+  std::uint8_t read(std::uint16_t a);
+  void write(std::uint16_t a, std::uint8_t v);
+  [[nodiscard]] std::uint8_t peek(std::uint16_t a) const;  // without side effects (tools)
+
+  // the ULA's registers as tools see them
+  struct UlaView {
+    std::uint8_t isr = 0, ier = 0, page = 0, counter = 0, control = 0;
+    std::uint16_t screen_base = 0;
+    int mode = 0, comms = 0;
+  };
+  [[nodiscard]] UlaView ula() const;
+  [[nodiscard]] int scanline() const { return v_; }
+  [[nodiscard]] int line_tick() const { return h_; }
+
+  // the chips (public: tests and tools reach them)
+  Link link;
+  Cpu cpu;
+  devices::Adc0844 adc;
+  devices::CrtMonitor monitor;
+  devices::StereoSynth synth;
+  std::vector<std::uint8_t> ram;  // 32K
+  std::uint64_t frame_count = 0;
+
+  // tools (not state): each instruction's address as it begins, and whether it is an interrupt handler's first;
+  // each write to the I/O pages
+  std::function<void(std::uint16_t, bool)> step_hook;
+  std::function<void(std::uint16_t, std::uint8_t)> io_write_hook;
+  // Told of the CPU's data reads and writes (not opcode fetches; ExecHooks::set_ram_access_hook); not state.
+  std::function<void(std::uint64_t, bool)> mem_access_hook;
+
+private:
+  // one 2 MHz tick
+  void tick(bool render);
+  void video_tick(bool render);
+  void cpu_tick();
+  void ula_tick();
+  [[nodiscard]] bool contended() const;
+  // where the CPU's access goes: the ROMs at 2 MHz, RAM and I/O on the 1 MHz edge (RAM not while the ULA fetches)
+  enum class Slot : std::uint8_t { Rom, Io, Ram };
+  [[nodiscard]] Slot slot_of(std::uint16_t a) const;
+  // ---- the ULA ----
+  void ula_reset();
+  void ula_write(int reg, std::uint8_t v);
+  void set_mode(std::uint8_t control);
+  void update_irq();
+  void update_palette();
+  void set_motor(bool on);
+  // the cassette: the tape's edges into the receiver (the high half-cycle just ended, in 16 MHz clocks)
+  void tape_edge(bool level, std::int64_t length16);
+  void tape_receive_pulse(std::int64_t length16);
+  void transmit_bit_clock();
+  [[nodiscard]] std::uint8_t keyboard(std::uint16_t a) const;
+  // ---- the expansions ----
+  [[nodiscard]] bool external_rom_present() const;
+  [[nodiscard]] std::uint8_t read_external_rom(std::uint16_t a) const;
+  void write_external_rom(std::uint16_t a, std::uint8_t v);
+  [[nodiscard]] std::uint8_t read_fred(std::uint16_t a);
+  void write_fred(std::uint16_t a, std::uint8_t v);
+  void disc_control_write(std::uint8_t value);
+  void printer_tick();
+  // ---- loader acceleration (after Clock Signal's fast tape) ----
+  [[nodiscard]] bool accelerating() const { return config_.accelerate_loaders && deck.loaded(); }
+  std::uint8_t accelerated_fetch(std::uint16_t a, std::uint8_t opcode);
+  bool fast_in_data_ = false;
+  // ---- TapeHost ----
+  [[nodiscard]] std::int64_t total_cycles() const override { return static_cast<std::int64_t>(cycles_); }
+
+  void fill_power_on_ram();
+
+  Config config_;
+  std::vector<std::uint8_t> os_, basic_, plus1_rom_, adfs_, dfs_;
+
+  // ---- the ULA's registers ----
+  std::uint8_t isr_ = 0;          // bits 2-6: display end, RTC, receive full, transmit empty, high tone
+  std::uint8_t ier_ = 0;
+  bool power_on_reset_ = true;    // bit 1: cleared by the first read of the status register
+  bool clear_por_ = false;
+  std::uint16_t screen_base_ = 0; // bits 6-14
+  std::uint8_t page_ = 0;         // bit 3: enable, bits 0-2: the ROM (8-11 are the ULA's own)
+  std::uint8_t counter_ = 0;      // the sound divider (&FE06)
+  std::uint8_t control_ = 0;      // &FE07 as last written
+  std::uint8_t comms_ = 1;        // &FE07 bits 1-2: 0 cassette in, 1 sound, 2 cassette out
+  std::array<std::uint8_t, 8> palette_regs_{};  // &FE08-&FE0F, inverted (1: the colour on)
+  std::array<std::uint32_t, 16> palette_{};     // the 16 logical colours as ARGB
+  // the display mode (&FE07 bits 3-5)
+  int mode_ = 0;
+  std::uint16_t mode_base_ = 0x3000;
+  int bpp_ = 1;
+  bool mode40_ = false, text_ = false;
+  bool motor_ = false, caps_ = false;
+  // the expansion bus's own ROM latch (the Plus 1 and Plus 3 take a write to &FE05 with bits 4-7 clear)
+  std::uint8_t ext_rom_ = 0;
+
+  // ---- video ----
+  int h_ = 0;         // the tick in the line, 0-127 (16 MHz pixel h_ * 8)
+  int v_ = 0;         // the line in the field
+  int field_ = 0;     // 0: 312 lines, VSYNC at a line's start; 1: 313, VSYNC half a line in
+  int char_row_ = 0;  // 0-7 (graphics) or 0-9 (text)
+  std::uint16_t row_addr_ = 0;   // bits 6-14
+  std::uint16_t byte_addr_ = 0;  // bits 3-14
+  bool hsync_ = false, vsync_ = false;
+  bool display_end_line_ = false;
+  std::array<std::uint32_t, 8> pixels_{};
+
+  // ---- the CPU's clock ----
+  bool cpu_held_ = false;      // BREAK held
+  bool cpu_waiting_ = false;   // an access decoded, waiting for its slot
+  Slot wait_slot_ = Slot::Rom;
+  std::uint64_t wait_from_ = 0;  // the tick the access began on
+
+  // ---- the keyboard: each column's pressed rows ----
+  std::array<std::uint8_t, 14> key_columns_{};
+
+  // ---- the cassette ----
+  std::uint64_t last_edge_ = 0;  // the tick of the tape's last edge
+  bool tape_level_ = false;
+  bool cin_data_ = false, cin_tone_ = false, ignore_next_ = false;
+  int cin_bits_ = 0;
+  std::uint8_t data_shift_ = 0;  // &FE04: the byte received, or the byte being sent
+  // the transmitter: a bit every 832 us (1,664 ticks); 9 bits a byte, TDEmpty after the last
+  int tx_count_ = 0, tx_bits_ = 0;
+  int tx_half_ = 0;     // half-cycles of tone done in this bit
+  bool tx_level_ = false;
+  // ---- sound ----
+  int sound_count_ = 0;
+  bool sound_bit_ = false;
+  int sound_level_ = 0;  // as last given to the synth
+  int volume_ = 75;
+
+  // ---- the expansions ----
+  std::uint8_t disc_control_ = 0;
+  std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35),
+                                              devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35)};
+  std::uint8_t printer_data_ = 0;
+  std::uint16_t printer_busy_ = 0;
+
+  std::uint32_t frame_cycle_ = 0;
+  std::uint64_t cycles_ = 0;  // 2 MHz ticks since power-on
+  bool interrupt_pending_ = false;  // for step_hook (not state)
+  int last_frame_cycles_ = kNominalFrameTicks;
+};
+
+} // namespace vitrine::cores::electron
