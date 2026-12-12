@@ -13,6 +13,7 @@
 #include "cores/oric/oric.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/testcore/testcore.h"
+#include "cores/vic20/vic20.h"
 #include "cores/zxspectrum/zx_spectrum.h"
 
 #include <array>
@@ -33,6 +34,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &mtx_factory(),
       &oric_factory(),
       &dragon_factory(),
+      &vic20_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });

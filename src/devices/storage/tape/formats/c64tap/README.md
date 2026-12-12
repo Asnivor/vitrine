@@ -7,7 +7,9 @@
   - A 0 is an overflow. In version 0 that means 2048 cycles; in version 1 the next three bytes give the
     cycles.
   - Version 2 (the C16's) gives half pulses, which are paired.
-  - Pulses are scaled by time when the image was recorded at another machine's clock.
+  - Pulses are scaled by time when the image was recorded at another machine's clock: the header's video
+    standard gives the C64's clock, and its platform byte 1 (the VIC-20's) the VIC-20's (1108405 Hz PAL,
+    1022727 Hz NTSC).
   - As a deck's blocks, each pulse is its falling edge, then the line low for half the pulse and high for
     the rest. The T-states are chosen so that the deck's scaling (cpu_hz / 3.5 MHz) gives each half back to
     the cycle.
