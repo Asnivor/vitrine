@@ -52,6 +52,12 @@ add_library(vitrine_devices STATIC
   sound/reverb/freeverb.cpp
   sound/reverb/freeverb.h
   sound/sn76489/sn76489.cpp
+  io/z80ctc/z80ctc.cpp
+  io/z80ctc/z80ctc.h
+  io/z80dart/z80dart.cpp
+  io/z80dart/z80dart.h
+  video/tms9918/tms9918.cpp
+  video/tms9918/tms9918.h
   sound/sn76489/sn76489.h
   sound/sp0256/sp0256.cpp
   sound/sp0256/sp0256.h

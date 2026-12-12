@@ -28,5 +28,7 @@ and each derivative keeps the original's licence.
 | `c64/C64Ntsc.png`, `c64/C64Pal.png`, `c64/C64NtscEarly.png`, `c64/C64PalEarly.png` | [Commodore-64-Computer-FL.png](https://commons.wikimedia.org/wiki/File:Commodore-64-Computer-FL.png). The breadbin: NTSC and PAL, early and late, share its case | Evan-Amos | Public domain |
 | `c64/C64cNtsc.png`, `c64/C64cPal.png` | [Commodore 64C vista dall'alto.jpg](https://commons.wikimedia.org/wiki/File:Commodore_64C_vista_dall%27alto.jpg). Cut out along the case's fitted edges rather than by GrabCut (a beige case on a red cloth) | A7N8X | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
 | `c64/C64Gs.png` | [C64GS-Console-Set.jpg](https://commons.wikimedia.org/wiki/File:C64GS-Console-Set.jpg). The console with its joystick, cut out from the white background by a flood fill | Evan-Amos | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `mtx/MTX500.png` | [Memotech MTX500.jpg](https://commons.wikimedia.org/wiki/File:Memotech_MTX500.jpg). Cut out from its white background by a flood fill | Bilby | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| `mtx/MTX512.png`, `mtx/RS128.png` | [Memotech MTX512 (Thomas Conté).jpg](https://commons.wikimedia.org/wiki/File:Memotech_MTX512_(Thomas_Cont%C3%A9).jpg). The RS128 has the MTX512's case; the MTX512 stands in for it, as no free photograph of an RS128 was found | Thomas Conté | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
 
 The Pentagon 128 has no picture: Commons has no freely licensed photograph of one.

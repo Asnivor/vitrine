@@ -1,0 +1,33 @@
+# Z80 DART
+
+The Zilog Z80 DART (Z8470): two asynchronous serial channels with the Z80 SIO's asynchronous registers and
+interrupt structure, for a Z80 daisy chain. First used by the Memotech RS128 (`src/cores/mtx`), whose RS232
+board has one at &0C-&0F, after the CTC on the daisy chain, its channels clocked by the CTC's channels 1 and 2.
+
+## Where it comes from
+
+Vitrine's own, written from Zilog's *Z80 DART Product Specification* and the *Z80 SIO/DART User Manual*
+(UM0081). No code was taken from other emulators.
+
+## The model
+
+- **Registers:** WR0 (the pointer and the commands: reset external/status interrupts, channel reset, enable the
+  interrupt on the next character, reset the transmit interrupt, error reset, return from interrupt), WR1
+  (interrupt enables, the receive interrupt mode, status affects vector), WR2 (channel B: the vector), WR3
+  (receive enable), WR4 (clock mode, stop bits, parity), WR5 (transmit enable, bits per character). RR0 (receive
+  character available, interrupt pending on channel A, transmit buffer empty, DCD, RI, CTS: latched while an
+  external/status interrupt is pending), RR1 (all sent, overrun), RR2 (channel B: the vector, modified when the
+  status affects it).
+- **Timing:** the machine calls `clock(channel)` for each pulse of the channel's clock; a character goes out after
+  (start + data + parity + stop bits) x the clock mode's divisor pulses, to a listener. The transmit buffer and the
+  shift register are separate: a second character waits in the buffer.
+- **Receiving:** `receive()` puts a character in (an overrun if one is waiting).
+- **Interrupts:** priority A receive, A transmit, A status, then B's; with status affects vector, V3-V1 code the
+  source (B transmit 0, status 1, receive 2, special 3; A's 4-7). One source in service at a time, until RETI.
+- Not modelled: the receiver's own bit timing (a received character arrives whole), parity and framing errors,
+  break, the wait/ready lines, the synchronous modes (the DART has none).
+
+## Tests (`tests/`)
+
+`z80dart_tests.cpp`: a character's time on the line and the buffer behind it, receiving with an interrupt and
+the vector as the status affects it, the transmit interrupt and its reset, and a state round-trip.
