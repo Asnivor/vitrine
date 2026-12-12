@@ -260,6 +260,14 @@ private:
   std::uint8_t dos_latch_ = 0;
   bool dos_motor_ = false, dos_nmi_enable_ = false;
   bool fdc_drq_ = false, fdc_intrq_ = false;
+  int fdc_pending_ = 0;  // ticks not yet given to an idle FDC (it is clocked in batches while it waits)
+  void fdc_catch_up() {
+    if (fdc_pending_ > 0) {
+      const int t = fdc_pending_;
+      fdc_pending_ = 0;
+      fdc.clock(t);
+    }
+  }
   bool rs_halt_enable_ = false, rs_density_ = false;  // RS-DOS's latch: HALT on DRQ, single density
   void rs_latch(std::uint8_t v);
   void rs_halt();

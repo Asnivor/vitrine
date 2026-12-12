@@ -281,7 +281,12 @@ void Machine::advance(int ticks) {
   }
   now_ = target;
   if (has_dos()) {
-    fdc.clock(ticks);
+    // while a command runs (or a line is raised) it is clocked every cycle, its DRQs and INTRQ on time; idle, in
+    // batches (only its index pulses and motor time-out go on), which saves a sixth of the machine's time
+    fdc_pending_ += ticks;
+    if (fdc.busy() || fdc.drq() || fdc.intrq() || fdc_pending_ >= 4096) {
+      fdc_catch_up();
+    }
   }
 }
 
@@ -391,9 +396,11 @@ std::uint8_t Machine::cpu_cycle(bool rnw, std::uint16_t a, std::uint8_t d) {
     case 6:
       if (rsdos()) {
         if ((a & 0x08) != 0) {
+          fdc_catch_up();
           bus_ = fdc.read(a & 3);
         }
       } else if (has_dos() && (a & 0x0C) == 0) {
+        fdc_catch_up();
         bus_ = fdc.read(a & 3);
         fdc_lines();
       }
@@ -421,11 +428,14 @@ std::uint8_t Machine::cpu_cycle(bool rnw, std::uint16_t a, std::uint8_t d) {
     case 6:
       if (rsdos()) {
         if ((a & 0x08) != 0) {
+          fdc_catch_up();
           fdc.write(a & 3, d);
         } else {
+          fdc_catch_up();
           rs_latch(d);
         }
       } else if (has_dos()) {
+        fdc_catch_up();
         if ((a & 0x0C) == 0) {
           fdc.write(a & 3, d);
           fdc_lines();
@@ -856,6 +866,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
       ar.sync("fdc_intrq", fdc_intrq_);
       ar.sync("rs_halt", rs_halt_enable_);
       ar.sync("rs_density", rs_density_);
+      ar.sync("fdc_pending", fdc_pending_);
     }
     synth.sync_state(ar);
     if (ar.is_reading()) {
