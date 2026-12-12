@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -55,7 +56,10 @@ public:
   // Copies a file into the user directory (keeping its name) and returns where it went.
   std::filesystem::path import(const std::filesystem::path& file);
   // Forgets cached hashes (after files change outside Vitrine).
-  void rescan() { cache_.clear(); }
+  void rescan() {
+    const std::lock_guard lock(cache_mutex_);
+    cache_.clear();
+  }
 
   [[nodiscard]] const std::filesystem::path& user_dir() const { return user_dir_; }
   [[nodiscard]] const std::filesystem::path& bundled_dir() const { return bundled_dir_; }
@@ -72,6 +76,7 @@ private:
   std::filesystem::path bundled_dir_;
   std::map<std::string, std::filesystem::path> overrides_;
   std::map<std::filesystem::path, CachedHash> cache_;
+  std::mutex cache_mutex_;  // (sessions on several threads share a manager: the tests' surveys)
 };
 
 // The bundled firmware directory: `firmware/` beside the executable (Windows, portable) or in

@@ -57,11 +57,15 @@ std::string FirmwareManager::hash_of(const std::filesystem::path& path) {
   if (ec) {
     return {};
   }
-  if (const auto it = cache_.find(path); it != cache_.end() && it->second.size == size && it->second.time == time) {
-    return it->second.sha1;
+  {
+    const std::lock_guard lock(cache_mutex_);
+    if (const auto it = cache_.find(path); it != cache_.end() && it->second.size == size && it->second.time == time) {
+      return it->second.sha1;
+    }
   }
   const auto bytes = read_all(path);
   auto sha = sha1_hex(std::as_bytes(std::span(bytes)));
+  const std::lock_guard lock(cache_mutex_);
   cache_[path] = {size, time, sha};
   return sha;
 }

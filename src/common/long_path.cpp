@@ -10,10 +10,13 @@ namespace vitrine {
 std::filesystem::path long_path(const std::filesystem::path& path) {
 #ifdef _WIN32
   constexpr std::size_t kLimit = 240; // (MAX_PATH less room for a name the caller adds)
-  if (!path.is_absolute()) {
+  std::error_code ec;
+  // (a relative path counts at its full length once Windows resolves it)
+  const auto full = path.is_absolute() ? path : std::filesystem::absolute(path, ec);
+  if (ec || !full.is_absolute()) {
     return path;
   }
-  std::wstring p = path.lexically_normal().native();
+  std::wstring p = full.lexically_normal().native();
   if (p.size() < kLimit || p.starts_with(L"\\\\?\\")) {
     return path;
   }
