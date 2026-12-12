@@ -159,13 +159,13 @@ TEST_CASE("Oric disks: an MFM_DISK round-trips, and the ORICDISK and Jasmin imag
 
 namespace {
 
-std::unique_ptr<host::Session> boot_microdisc() {
+std::unique_ptr<host::Session> boot_with(const std::string& iface) {
   const auto* f = cores::find_core("oric");
   static host::FirmwareManager fw(local_dir() / "firmware" / "oric", std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
   host::SessionOptions o;
   o.firmware = fw.provider(f->firmware());
   emu::SettingsValues sync(f->sync_schema());
-  sync.set("disk_interface", std::string("Microdisc"));
+  sync.set("disk_interface", iface);
   return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), o);
 }
 
@@ -199,7 +199,7 @@ TEST_CASE("Oric: Sedoric disks boot through the Microdisc (local)", "[oric]") {
   }
   for (const auto& [disk, expect] : {std::pair{sedoric, "WELCOME TO SEDORIC DOS V3.0"}, std::pair{pinforic, "sectors free"}}) {
     INFO(disk.filename().string());
-    auto s = boot_microdisc();
+    auto s = boot_with("Microdisc");
     s->insert_media(0, read_file(disk), disk.filename().string());
     const auto idle = s->make_input();
     for (int i = 0; i < 1200; ++i) {
@@ -210,4 +210,32 @@ TEST_CASE("Oric: Sedoric disks boot through the Microdisc (local)", "[oric]") {
     
     CHECK(text.find(expect) != std::string::npos);
   }
+}
+
+TEST_CASE("Oric: FT-DOS boots through the Jasmin with its BOOT button (local)", "[oric]") {
+  const auto ftdos = local_dir() / "oric" / "dsk" / "ZZZ-UNK-FTDOS.dsk";
+  if (!std::filesystem::exists(local_dir() / "firmware" / "oric" / "jasmin.rom") || !std::filesystem::exists(ftdos)) {
+    SKIP("The Jasmin ROM or the FT-DOS disk is not in tests/data/local");
+  }
+  auto s = boot_with("Jasmin");
+  s->insert_media(0, read_file(ftdos), "FTDOS.dsk");
+  const auto idle = s->make_input();
+  // BASIC first (it sets the character set up), then BOOT
+  for (int i = 0; i < 150; ++i) {
+    s->run_frame(idle);
+  }
+  CHECK(screen_text(*s).find("V1.1") != std::string::npos);
+  auto boot = s->make_input();
+  boot.set_pressed(*s->controller().find_button("Jasmin Boot"), true);
+  for (int i = 0; i < 3; ++i) {
+    s->run_frame(boot);
+  }
+  for (int i = 0; i < 1500; ++i) {
+    s->run_frame(idle);
+  }
+  // FT-DOS has loaded, cleared the screen and given BASIC's prompt (as in MAME)
+  const auto text = screen_text(*s);
+  INFO(text);
+  CHECK(text.find("V1.1") == std::string::npos);
+  CHECK(text.substr(2 * 41, 40).find("Ready") != std::string::npos);  // (row 0 is the status line)
 }
