@@ -304,3 +304,35 @@ TEST_CASE("VIC-20: a program file loaded from a disk made for it (local)", "[vic
   INFO(text);
   CHECK(text.find("BLITZ") != std::string::npos);  // loaded by LOAD"*",8 from the made disk, and RUN
 }
+
+TEST_CASE("VIC-20: the paddles turn the VIC's pot registers; their buttons are the joystick's left and right (local)",
+          "[vic20]") {
+  if (!have_roms()) {
+    SKIP("The VIC-20 ROMs are not in tests/data/local/firmware/vic20");
+  }
+  const auto* f = cores::find_core("vic20");
+  static host::FirmwareManager fw(local() / "firmware", std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("port", std::string("Paddles"));
+  sync.set("drive", std::string("None"));
+  emu::SettingsValues settings(f->settings_schema());
+  settings.set("signal", std::string("Clean"));
+  host::Session s(*f, sync, settings, o);
+  auto in = s.make_input();
+  const auto x = s.controller().find_axis("P1 Paddle X"), y = s.controller().find_axis("P1 Paddle Y");
+  const auto fire = s.controller().find_button("P1 Paddle X Fire");
+  REQUIRE((x && y && fire));
+  in.set_axis(*x, 55);
+  in.set_axis(*y, 200);
+  in.set_pressed(*fire, true);
+  for (int i = 0; i < 3; ++i) {
+    s.run_frame(in);
+  }
+  auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
+  CHECK(bus->peek(0x9008) == 255 - 55);  // (a knob turned right counts lower)
+  CHECK(bus->peek(0x9009) == 255 - 200);
+  // the X paddle's button is joystick left: VIA1 PA4, low
+  CHECK((bus->peek(0x9111) & 0x10) == 0);
+}
