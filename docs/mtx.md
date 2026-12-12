@@ -153,7 +153,7 @@ the CTC and the memory map. The right joystick port reads as the cursor keys and
 | `mtx.fdx` | FDX boot PROM, FDX01-V03 6/4/84 (checksum C91E); FDX02-V03 (E435) also known | 0e83561dec5cdd6ca51d6b0854e29b4adeb545d8 | primrosebank.net's MTX ROMs page (`mtx512roms.htm`: `FDX_CPM_C91E.zip`, `FDX_CPM_E435.zip`) |
 | `mtx.fdxbas` | The single-drive FDX's BASIC ROM, checksum 7E63 (16K: two 8K builds three bytes apart; the first goes in slot 5) | e631ae09828ee61a46698548dee109bf8be06029 | primrosebank's ROMs page (`FDXsingle.zip`) |
 | `mtx.cfx` | CFX ROM (MEMU's) | 704c67929ba44e878662db51cd34d49dd5c1d3be | MEMU's `CFX.rom` |
-| `mtx.80col` | 80-column character PROM (optional) | f84883f79bed34501e5828336894fad929bddbb5 | not found; MEMU's drawing (public domain) is built in |
+| `mtx.80col` | 80-column board's character PROMs (optional): primrosebank's 8K dump of both, the graphics PROM then the alpha (checksum 0743); MAME's 4K alpha (80z_7a) also known | ff94cd006de82ec501647eb0bcc2fe36ec1b03bb | primrosebank's ROMs page (`80char_0743.zip`, Intel HEX: converted to an 8K binary); without it MEMU's drawing (public domain) |
 
 MAME's dumps of the SDX and CP/M ROMs (sdxbas07, sdxbas03, sdxcpm07) and of the CFX (several builds) are
 declared too. So are primrosebank's (`mtx512roms.htm`):
@@ -208,8 +208,14 @@ The devices' own: `[z80ctc]` (10 cases), `[tms9918]` (11 cases), `[z80dart]` (3 
   - **Booting a type 07 disk.** The FDX01-V03 PROM boots type 03 (40-track) disks ("Boot B03"). A type 07 disk
     stops after the BIOS's sign-on, as it would on the machine, unless ZMON's `B<d>07` is typed. Two ways on:
     the monitor reached from the GUI, or a type 07 PROM if one turns up.
-  - **The 80-column character PROM.** primrosebank's `80char_0743.hex` (8K, in Intel HEX) matches neither half
-    of MAME's alpha dump, and its layout isn't worked out yet. The graphics PROM, which MAME lacks, may be in it.
+  - **The 80-column character PROMs: done.** primrosebank's `80char_0743.hex` holds both of the board's PROMs.
+    - Its first 4K is the graphics PROM (MAME: NO_DUMP). It matches the 2 x 4 blocks worked out from the code,
+      to the bit, in every glyph's ten rows.
+    - Its second 4K is the alpha PROM: 32 symbols, ASCII, line drawing, and an alternate set with £, ½, ¼ and
+      arrows.
+    - It differs from MEMU's drawing (made from a printed scan) in 26 glyphs, and from MAME's 80z_7a by its
+      hash, which can't be compared without that file.
+    - `Crt80::set_font` takes either the 8K dump or a 4K alpha-only dump.
   - **Writing by DMA** has only run under the PROM's own boot. Formatting and CP/M saves on the FDX are untried.
   - **8" drives** (configs 10-13) aren't emulated: the 8" chain's READY stays low.
 - The RS128's serial ports go nowhere yet: the DART sends into the void and nothing arrives (a host serial

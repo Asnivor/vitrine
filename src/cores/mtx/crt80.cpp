@@ -32,12 +32,22 @@ void Crt80::reset() {
 }
 
 void Crt80::set_font(std::span<const std::uint8_t> prom) {
-  if (prom.size() < 256 * 16) {
+  constexpr std::size_t kProm = 256 * 16;
+  if (prom.size() < kProm) {
     return;
   }
+  const auto alpha = prom.size() >= 2 * kProm ? prom.subspan(kProm, kProm) : prom.first(kProm);
   for (std::size_t c = 0; c < 256; ++c) {
     for (std::size_t r = 0; r < 10; ++r) {
-      font_[c * 10 + r] = prom[c * 16 + r];
+      font_[c * 10 + r] = alpha[c * 16 + r];
+    }
+  }
+  graphics_prom_ = prom.size() >= 2 * kProm;
+  if (graphics_prom_) {
+    for (std::size_t c = 0; c < 256; ++c) {
+      for (std::size_t r = 0; r < 10; ++r) {
+        graphics_[c * 10 + r] = prom[c * 16 + r];
+      }
     }
   }
 }
@@ -45,15 +55,24 @@ void Crt80::set_font(std::span<const std::uint8_t> prom) {
 bool Crt80::read(int port, std::uint8_t& value) {
   const auto at = static_cast<std::size_t>(((addr_hi_ & 0x07) << 8) | addr_lo_);
   switch (port) {
-  case 0x30: value = 0xFF; return true;  // (the bell)
-  case 0x32: value = (addr_hi_ & 0x80) == 0 ? chars_[at] : 0xFF; return true;
-  case 0x33: value = (addr_hi_ & 0x80) == 0 ? attrs_[at] : 0xFF; return true;
-  case 0x38: value = crtc_addr_; return true;
+  case 0x30:
+    value = 0xFF;
+    return true; // (the bell)
+  case 0x32:
+    value = (addr_hi_ & 0x80) == 0 ? chars_[at] : 0xFF;
+    return true;
+  case 0x33:
+    value = (addr_hi_ & 0x80) == 0 ? attrs_[at] : 0xFF;
+    return true;
+  case 0x38:
+    value = crtc_addr_;
+    return true;
   case 0x39:
     // (every register reads back, as MEMU lets it: the drivers read the cursor's address)
     value = crtc_addr_ < regs_.size() ? regs_[crtc_addr_] : 0;
     return true;
-  default: return false;
+  default:
+    return false;
   }
 }
 
@@ -72,16 +91,25 @@ bool Crt80::write(int port, std::uint8_t value) {
     }
     return true;
   }
-  case 0x31: addr_hi_ = value; return true;
-  case 0x32: char_latch_ = value; return true;
-  case 0x33: attr_latch_ = value; return true;
-  case 0x38: crtc_addr_ = static_cast<std::uint8_t>(value & 0x1F); return true;
+  case 0x31:
+    addr_hi_ = value;
+    return true;
+  case 0x32:
+    char_latch_ = value;
+    return true;
+  case 0x33:
+    attr_latch_ = value;
+    return true;
+  case 0x38:
+    crtc_addr_ = static_cast<std::uint8_t>(value & 0x1F);
+    return true;
   case 0x39:
     if (crtc_addr_ < regs_.size()) {
       regs_[crtc_addr_] = value;
     }
     return true;
-  default: return false;
+  default:
+    return false;
   }
 }
 
@@ -100,10 +128,17 @@ void Crt80::render(std::uint64_t frame) {
   const int cursor_from = regs_[10] & 0x1F, cursor_to = regs_[11] & 0x1F;
   bool cursor_shown = true;
   switch ((regs_[10] >> 5) & 3) {
-  case 1: cursor_shown = false; break;
-  case 2: cursor_shown = (frame / 8) % 2 == 0; break;   // 1/16 of the field rate
-  case 3: cursor_shown = (frame / 16) % 2 == 0; break;  // 1/32
-  default: break;
+  case 1:
+    cursor_shown = false;
+    break;
+  case 2:
+    cursor_shown = (frame / 8) % 2 == 0;
+    break; // 1/16 of the field rate
+  case 3:
+    cursor_shown = (frame / 16) % 2 == 0;
+    break; // 1/32
+  default:
+    break;
   }
   const bool blink_off = (frame / 16) % 2 != 0;
   std::fill(frame_.begin(), frame_.end(), 0xFF000000u);
@@ -115,10 +150,13 @@ void Crt80::render(std::uint64_t frame) {
       const int code = chars_[static_cast<std::size_t>(at)];
       const int attr = attrs_[static_cast<std::size_t>(at)];
       std::uint8_t bits = 0;
-      if ((attr & 0x80) != 0) {
+      if ((attr & 0x80) != 0 && graphics_prom_) {
+        bits = line < 10 ? graphics_[static_cast<std::size_t>(code) * 10 + static_cast<std::size_t>(line)] : 0;
+      } else if ((attr & 0x80) != 0) {
         // the graphics set: the code's bits as 2 x 4 blocks (bits 0-1 the top pair ... 6-7 the bottom)
         const int pair = line < 3 ? 0 : line < 5 ? 1 : line < 7 ? 2 : 3;
-        bits = static_cast<std::uint8_t>(((code >> (pair * 2)) & 1 ? 0xF0 : 0) | ((code >> (pair * 2 + 1)) & 1 ? 0x0F : 0));
+        bits = static_cast<std::uint8_t>(((code >> (pair * 2)) & 1 ? 0xF0 : 0) |
+                                         ((code >> (pair * 2 + 1)) & 1 ? 0x0F : 0));
         if (line >= 10) {
           bits = 0;
         }

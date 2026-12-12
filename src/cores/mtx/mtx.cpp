@@ -2008,9 +2008,13 @@ public:
           {"3e8dcc3d88158e0dc30d7d9ecec7e427883f7171", 16384, "CFX Duo 12 build 103 (MAME's)",
            KnownDump::Status::Acceptable}}},
         {"mtx.80col",
-         "80-column board character PROM (4K; without it, MEMU's drawing of the characters)",
+         "80-column board character PROMs (8K, graphics then alpha; or the 4K alpha alone; without them, MEMU's "
+         "drawing of the characters)",
          false,
-         {{"f84883f79bed34501e5828336894fad929bddbb5", 4096, "80z_7a.bin (alpha)", KnownDump::Status::Ideal}}},
+         {{"ff94cd006de82ec501647eb0bcc2fe36ec1b03bb", 8192,
+           "the graphics and alpha PROMs together (80char_0743, checksum 0743, primrosebank)",
+           KnownDump::Status::Ideal},
+          {"f84883f79bed34501e5828336894fad929bddbb5", 4096, "80z_7a.bin (alpha, MAME's)", KnownDump::Status::Ideal}}},
     };
     return kFirmware;
   }

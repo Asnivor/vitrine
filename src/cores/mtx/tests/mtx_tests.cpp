@@ -5,6 +5,7 @@
 // deterministic; a savestate halfway carries on to the same frames; tapes load through the ROM, in real time
 // and flash-loaded.
 
+#include "cores/mtx/crt80.h"
 #include "cores/mtx/mtx_tape.h"
 #include "cores/registry.h"
 #include "emu/services.h"
@@ -437,6 +438,43 @@ TEST_CASE("MTX: the FDX's BASIC ROM reads a disk's catalogue through the FDCX1 (
   type(*s, "USER DIR\n");
   run(*s, 300);
   CHECK(non_backdrop(*s) > before + 2000); // a screenful of names
+}
+
+// The 80-column board's PROMs: an 8K dump is the graphics PROM then the alpha; a 4K one the alpha alone, the
+// graphics set then worked out from the code.
+TEST_CASE("MTX: the 80-column board takes its graphics and alpha PROMs from an 8K dump", "[mtx]") {
+  const auto shown_row0 = [](cores::mtx::Crt80& b, std::uint8_t code, std::uint8_t attr) {
+    b.write(0x38, 1); // 80 columns, 1 row of 10 lines
+    b.write(0x39, 80);
+    b.write(0x38, 6);
+    b.write(0x39, 1);
+    b.write(0x38, 9);
+    b.write(0x39, 9);
+    b.write(0x38, 10);
+    b.write(0x39, 0x20); // no cursor
+    b.write(0x32, code);
+    b.write(0x33, attr);
+    b.write(0x31, 0xE0); // write both latches, address 0
+    b.write(0x30, 0);
+    b.render(0);
+    std::uint8_t bits = 0;
+    for (int x = 0; x < 8; ++x) {
+      bits = static_cast<std::uint8_t>((bits << 1) | ((b.pixels()[x] & 0xFFFFFF) == 0xFFFFFF ? 1 : 0));
+    }
+    return bits;
+  };
+  std::vector<std::uint8_t> prom(8192, 0);
+  prom[0x41 * 16] = 0xA5;        // graphics PROM, code &41, row 0
+  prom[4096 + 0x41 * 16] = 0x3C; // alpha PROM, 'A', row 0
+  cores::mtx::Crt80 both;
+  both.set_font(prom);
+  CHECK(shown_row0(both, 'A', 0x07) == 0x3C); // white on black
+  CHECK(shown_row0(both, 'A', 0x87) == 0xA5); // the graphics set
+
+  cores::mtx::Crt80 alpha;
+  alpha.set_font(std::span(prom).subspan(4096));
+  CHECK(shown_row0(alpha, 'A', 0x07) == 0x3C);
+  CHECK(shown_row0(alpha, 'A', 0x87) == 0xF0); // (worked out: &41's bit 0, the top left block)
 }
 
 // A .RUN file goes in once BASIC has started, and runs.
