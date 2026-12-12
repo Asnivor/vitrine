@@ -48,6 +48,8 @@ struct Config {
   // a 1541 on the serial bus as device 8: its DOS ROM (16K), or empty for none
   std::vector<std::uint8_t> drive_rom;
   bool accelerate_loaders = true;  // the KERNAL's tape loading sped up (docs/vic20.md §6.1)
+  // VICE's test bench register: a program's write to $910F is its result (0 passed, $FF failed); VIA1 sees it too
+  bool debug_register = false;
 };
 
 class Machine;
@@ -121,6 +123,9 @@ public:
   // ... each CPU data read or write that reaches RAM (not opcode fetches)
   std::function<void(std::uint16_t, bool)> ram_access_hook;
 
+  // ---- the test bench register ($910F, when configured): [0] 1 once written, [1] the value ----
+  [[nodiscard]] std::span<std::uint8_t> debug_register() { return debug_; }
+
   // ---- sound: the VIC's voices, band-limited ----
   [[nodiscard]] std::span<const std::int16_t> frame_audio() const { return audio_; }
 
@@ -133,6 +138,8 @@ public:
   void tape_press_stop();
   [[nodiscard]] bool tape_play_down() const { return play_down_; }
   [[nodiscard]] bool tape_motor() const { return motor_on_; }
+  // the cycles of the KERNAL's waiting for the tape that acceleration has cut, since the machine was made
+  [[nodiscard]] std::uint64_t accelerated_cycles() const { return accel_skipped_; }
 
   // ---- the serial bus: a 1541 as device 8 ----
   [[nodiscard]] devices::Cbm1541* drive() { return drive_.get(); }
@@ -155,6 +162,8 @@ private:
   void io0_write(std::uint16_t a, std::uint8_t v);
   // the VIAs' pins from the keyboard, joystick, tape and serial bus
   void via_pins();
+  // ... on these two (the real ones, or copies looked ahead with), the tape's read line at `tape_level`
+  void via_pins(devices::Via6522& via1, devices::Via6522& via2, bool tape_level) const;
   void serial_bus();
   // ---- TapeHost ----
   [[nodiscard]] std::int64_t total_cycles() const override { return static_cast<std::int64_t>(cycles_); }
@@ -163,6 +172,10 @@ private:
   void tape_edge();
   // ---- loader acceleration (docs/vic20.md §6.1) ----
   void accelerate_tape(std::uint16_t pc);
+  std::uint16_t loop_pc_ = 0;        // the KERNAL's tape wait loop, found by its bytes (0: none)
+  std::uint64_t accel_last_ = 0;     // the cycle the loop last began
+  int accel_period_ = 0;             // its last turn's length
+  std::uint64_t accel_skipped_ = 0;  // cycles of waiting skipped (for tests; not state)
 
   Config config_;
   Link link_{this};
@@ -180,6 +193,7 @@ private:
   std::array<std::uint8_t, 0x400> colour_ram_{};
   std::array<Source, 64> map_{};
   std::uint8_t cpu_data_ = 0;  // what the CPU's bus last carried (open reads off the V-bus)
+  std::array<std::uint8_t, 2> debug_{};
   bool hook_interrupt_ = false;
   bool irq_ = false, nmi_ = false;
 

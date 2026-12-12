@@ -94,6 +94,10 @@ const SettingsSchema& sync_schema_instance() {
                "it at once. The machine reads every pulse as it would (the same bytes, the same checksums); only the "
                "waiting is cut. Fast loaders of a game's own aren't affected.",
                true);
+    s.add_bool("debug_register", "Test bench register",
+               "VICE's test bench register: a program's write to $910F is its result (shown in the Debug memory "
+               "domain), as well as reaching VIA1. For running test programs; off on a real VIC-20.",
+               false);
     return s;
   }();
   return schema;
@@ -246,6 +250,7 @@ public:
       }
     }
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
+    config.debug_register = sync.get_bool("debug_register");
     program_load_ = sync.get_string("program_load");
     autostart_ = sync.get_bool("autostart");
     port_ = sync.get_string("port");
@@ -259,6 +264,10 @@ public:
     bus_domain_ = std::make_unique<BusDomain>(machine_);
     vic_domain_ = std::make_unique<VicDomain>(machine_);
     domains_ = {ram_domain_.get(), bus_domain_.get(), colour_domain_.get(), vic_domain_.get()};
+    if (machine_->config().debug_register) {
+      debug_domain_ = std::make_unique<ByteSpanDomain>("Debug", machine_->debug_register());
+      domains_.push_back(debug_domain_.get());
+    }
     picture_.assign(static_cast<std::size_t>(window_.width * window_.height), 0xFF000000u);
     audio_.reserve(8192);
     if (machine_->drive() != nullptr) {
@@ -1325,7 +1334,7 @@ private:
   std::size_t cart_slot_ = ~std::size_t{0};
   emu::MediaQueue<std::shared_ptr<std::vector<std::uint8_t>>> carts_;
   std::optional<std::size_t> in_port_;
-  std::unique_ptr<ByteSpanDomain> ram_domain_, colour_domain_;
+  std::unique_ptr<ByteSpanDomain> ram_domain_, colour_domain_, debug_domain_;
   std::unique_ptr<MemoryDomain> bus_domain_, vic_domain_;
   std::vector<MemoryDomain*> domains_;
   std::function<void(const TraceLine&)> trace_sink_;
@@ -1360,7 +1369,8 @@ public:
         {"vic20.chargen.vic1001", "VIC-1001 character ROM", false,
          {{"dae61ac03065aa2904af5c123ce821855898c555", 4096, "Character ROM 901460-02 (VIC-1001)", S::Ideal},
           {"f403f0b0ce5922bd61bbd768bdd6f0b38e648c9f", 4096, "Character ROM NEC P22101-207 (VIC-1001)", S::Acceptable}}},
-        {"vic20.superexpander", "Super Expander ROM", false, {}},
+        {"vic20.superexpander", "Super Expander ROM", false,
+         {{"aa92ac00a945d8496d7f2bf1c869736ee840d7c5", 4096, "Super Expander VIC-1211A (4K at $A000)", S::Ideal}}},
         {"vic20.1541ii", "1541-II DOS ROM", false,
          {{"d3b78c3dbac55f5199f33f3fe0036439811f7fb3", 16384, "1541-II DOS 251968-03", S::Ideal}}},
         {"vic20.1541.c000", "1541 DOS ROM ($C000)", false,

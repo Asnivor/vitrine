@@ -1342,6 +1342,24 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   left: 0; right: 0; top: 0; bottom: 0; padding-top: 12dp; font-size: 8dp; white-space: normal; text-align: center; line-height: 10dp;
 }
 .osk.c64 .lg-topright1, .osk.c64c .lg-topright1 { right: 3dp; top: 5dp; font-size: 6.5dp; }
+/* the VIC-20: its cream case, the chocolate-brown keys with white legends, the function keys tan */
+.osk.vic20 { background-color: #ddd5c3f2; border-color: #bfb6a2; }
+.osk.vic20 .osk-row { height: 48dp; }
+.osk.vic20 .osk-key {
+  height: 44dp; border-radius: 3dp;
+  color: #f7f2e6; background-color: #45362b; border: 1dp #5e4b3d; border-bottom-color: #241b15; border-right-color: #30251d;
+}
+.osk.vic20 .osk-key:hover { background-color: #544336; }
+.osk.vic20 .osk-key.modifier { background-color: #3a2d23; }
+.osk.vic20 .osk-key.accent { color: #2a211a; background-color: #cdb990; border-color: #e0d1ad; border-bottom-color: #97855f; border-right-color: #ae9c76; }
+.osk.vic20 .osk-key.accent:hover { background-color: #d9c7a0; }
+.osk.vic20 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.vic20 .lg-top1 { left: 6dp; top: 4dp; font-size: 9dp; }
+.osk.vic20 .lg-main1 { left: 6dp; bottom: 5dp; font-size: 15dp; }
+.osk.vic20 .lg-main1.word {
+  left: 0; right: 0; top: 0; bottom: 0; padding-top: 12dp; font-size: 8dp; white-space: normal; text-align: center; line-height: 10dp;
+}
+.osk.vic20 .lg-topright1 { right: 3dp; top: 5dp; font-size: 6.5dp; }
 
 /* ---- drive light (HUD) ----------------------------------------------------------------------- */
 

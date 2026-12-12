@@ -67,6 +67,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/dragon/tests/dragon_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dragon/tests/dragon_media_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vic20/tests/vic20_boot_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/vic20/tests/vic20_testprogs_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/vic20/tests/vic20_media_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/bbc_b2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atari800/tests/atari800_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_boot_tests.cpp

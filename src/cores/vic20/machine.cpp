@@ -50,6 +50,12 @@ Machine::Machine(Config config)
   if (!config_.drive_rom.empty()) {
     drive_ = std::make_unique<devices::Cbm1541>(devices::Cbm1541::Config{config_.drive_rom, 8});
   }
+  // the KERNAL's tape wait loop: LDA $02A0 : CMP $0315 : CLC : BEQ (at $F92F in every KERNAL known)
+  static constexpr std::array<std::uint8_t, 8> kWaitLoop = {0xAD, 0xA0, 0x02, 0xCD, 0x15, 0x03, 0x18, 0xF0};
+  const auto at = std::search(config_.kernal.begin(), config_.kernal.end(), kWaitLoop.begin(), kWaitLoop.end());
+  if (at != config_.kernal.end()) {
+    loop_pc_ = static_cast<std::uint16_t>(0xE000 + (at - config_.kernal.begin()));
+  }
   synth_.set_rates(static_cast<double>(cpu_hz()), static_cast<double>(emu::kAudioSampleRate));
   vic_.set_synth(&synth_);
   bus_map();
@@ -289,6 +295,9 @@ void Machine::io0_write(std::uint16_t a, std::uint8_t v) {
     vic_.write(a & 0x0F, v);
   }
   if ((a & 0x10) != 0) {
+    if (config_.debug_register && a == 0x910F) {
+      debug_ = {1, v};
+    }
     via1_.write(a & 0x0F, v);
   }
   if ((a & 0x20) != 0) {
@@ -321,7 +330,9 @@ void Machine::set_key(int column, int row, bool down) {
 }
 
 // The VIAs' pins: each as its output drives it (an input pulled high), less what the outside pulls low.
-void Machine::via_pins() {
+void Machine::via_pins() { via_pins(via1_, via2_, tape_level_); }
+
+void Machine::via_pins(devices::Via6522& v1, devices::Via6522& v2, bool tape_level) const {
   // VIA2: the keyboard between its ports (a key joins its column, port B, and its row, port A: a line driven low
   // either side pulls the other), joystick right on PB7; the tape's read line on CA1; SRQ on CB1 (no device
   // pulls it)
@@ -329,8 +340,8 @@ void Machine::via_pins() {
   if (shift_lock_) {
     m[3] |= 0x02;  // SHIFT LOCK holds the left SHIFT (PB3, PA1) down
   }
-  const auto pa_out = static_cast<std::uint8_t>(via2_.a.or_ | ~via2_.a.ddr);
-  auto pb_out = static_cast<std::uint8_t>(via2_.b.or_ | ~via2_.b.ddr);
+  const auto pa_out = static_cast<std::uint8_t>(v2.a.or_ | ~v2.a.ddr);
+  auto pb_out = static_cast<std::uint8_t>(v2.b.or_ | ~v2.b.ddr);
   if ((joystick_ & 0x08) != 0) {
     pb_out &= 0x7F;
   }
@@ -344,9 +355,9 @@ void Machine::via_pins() {
       pb_in &= static_cast<std::uint8_t>(~(1 << col));
     }
   }
-  via2_.a.p = static_cast<std::uint8_t>(pa_out & pa_in);
-  via2_.b.p = static_cast<std::uint8_t>(pb_out & pb_in);
-  via2_.a.c1 = tape_level_ ? 1 : 0;
+  v2.a.p = static_cast<std::uint8_t>(pa_out & pa_in);
+  v2.b.p = static_cast<std::uint8_t>(pb_out & pb_in);
+  v2.a.c1 = tape_level ? 1 : 0;
 
   // VIA1: the serial bus's CLK and DATA in (the lines' levels), the joystick, the tape's sense; RESTORE on CA1
   std::uint8_t in = 0xFF;
@@ -356,9 +367,9 @@ void Machine::via_pins() {
   if ((joystick_ & 0x10) != 0) in &= static_cast<std::uint8_t>(~0x20);
   if (play_down_) in &= static_cast<std::uint8_t>(~0x40);
   in &= static_cast<std::uint8_t>(0xFC | (iec_in_ & 3));
-  via1_.a.p = static_cast<std::uint8_t>((via1_.a.or_ | ~via1_.a.ddr) & in);
-  via1_.b.p = static_cast<std::uint8_t>(via1_.b.or_ | ~via1_.b.ddr);
-  via1_.a.c1 = restore_ ? 0 : 1;
+  v1.a.p = static_cast<std::uint8_t>((v1.a.or_ | ~v1.a.ddr) & in);
+  v1.b.p = static_cast<std::uint8_t>(v1.b.or_ | ~v1.b.ddr);
+  v1.a.c1 = restore_ ? 0 : 1;
 }
 
 // ---- the serial bus ----
@@ -509,7 +520,64 @@ void Machine::execute_frame() {
 
 // ---- loader acceleration ----
 
-void Machine::accelerate_tape(std::uint16_t /*pc*/) {}
+// While the KERNAL waits for the tape (its loop at $F92F: the saved IRQ vector compared, STOP scanned, VIA2's T1
+// flag polled for the clock; every bit comes from its CA1 interrupt), the wait is cut short: whole turns of the loop
+// are skipped while nothing happens but time passing. The VIAs are clocked through them (their timers count, the
+// tape's read line on CA1 as the tape will be), and the tape is wound on as far; a turn in which a VIA would raise
+// a flag (a timer running out) is not skipped, nor one that reaches the tape's next falling edge. So the machine
+// sees every pulse at the same point of its timers as it would have, its IRQ handler times it the same and reads the
+// same bit: only the waiting goes. The VIC isn't clocked through the skipped turns (the screen is still while the
+// KERNAL loads, and it blanks it). The loop's period is measured, not assumed: two turns of the same length first.
+void Machine::accelerate_tape(std::uint16_t pc) {
+  if (pc != loop_pc_ || loop_pc_ == 0) {
+    return;
+  }
+  const std::uint64_t now = cycles_;
+  const int period = accel_last_ != 0 && now - accel_last_ < 256 ? static_cast<int>(now - accel_last_) : 0;
+  const bool steady = period > 0 && period == accel_period_;
+  accel_period_ = period;
+  accel_last_ = now;
+  if (!steady || (via2_.pcr() & 0x01) != 0) {
+    return;  // (CA1 set for rising edges: not the KERNAL's)
+  }
+  const auto inow = static_cast<std::int64_t>(now);
+  std::int64_t skipped = 0;
+  for (int turn = 0; turn < 8192; ++turn) {
+    const std::int64_t edge = deck.cycles_to_next_edge(inow);
+    if (edge < 0 || !deck.playing()) {
+      break;
+    }
+    const bool level = deck.ear_bit(inow);
+    if (level && edge <= period + 1) {
+      break;  // the falling edge (CA1's) comes within the turn
+    }
+    // a turn on copies of the VIAs: the read line rises where the tape's next edge is, if it is low
+    devices::Via6522 v1 = via1_, v2 = via2_;
+    const std::uint8_t ifr1 = v1.ifr, ifr2 = v2.ifr;
+    for (int k = 0; k < period; ++k) {
+      const bool line = level || k >= edge;
+      via_pins(v1, v2, line);
+      (void)v1.phi2_leading();
+      (void)v2.phi2_leading();
+      via_pins(v1, v2, line);
+      (void)v1.phi2_trailing();
+      (void)v2.phi2_trailing();
+    }
+    if ((v1.ifr & ~ifr1) != 0 || (v2.ifr & ~ifr2) != 0 || v1.irq() || v2.irq()) {
+      break;  // something happens in it: the machine runs it
+    }
+    via1_ = v1;
+    via2_ = v2;
+    deck.advance(inow, period);
+    skipped += period;
+  }
+  if (skipped > 0) {
+    tape_level_ = deck.ear_bit(inow);
+    const auto wait = deck.cycles_to_next_edge(inow);
+    next_tape_edge_ = wait < 0 ? ~0ULL : cycles_ + static_cast<std::uint64_t>(std::max<std::int64_t>(wait, 1));
+    accel_skipped_ += static_cast<std::uint64_t>(skipped);
+  }
+}
 
 void Machine::sync_state(emu::StateArchive& ar) {
   ar.section("Vic20Machine", 1, [&] {
@@ -522,6 +590,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("joystick", joystick_);
     ar.sync("cycles", cycles_);
     ar.sync("last_frame_cycles", last_frame_cycles_);
+    ar.sync_array("debug", std::span(debug_));
     ar.sync("irq", irq_);
     ar.sync("nmi", nmi_);
     cpu_.sync_state(ar);
@@ -540,6 +609,8 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("motor_due", motor_due_);
     ar.sync("tape_level", tape_level_);
     ar.sync("next_tape_edge", next_tape_edge_);
+    ar.sync("accel_last", accel_last_);
+    ar.sync("accel_period", accel_period_);
     deck.sync_state(ar);
     bool has_cart = cart_.has_value();
     ar.sync("has_cart", has_cart);
