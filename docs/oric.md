@@ -199,6 +199,14 @@ as the other cores. The on-screen keyboard draws the Oric-1's or the Atmos's lay
   its pixels 59/48 as wide as tall (6 MHz pixels on PAL's 14.75 MHz square grid, each line two rows of 576).
 - The AY at 1 MHz, mono, through the band-limited synth at 48 kHz.
 
+## 8a. Debug services
+
+`MemoryDomains` (RAM: 48K or 16K; the overlay RAM; the ROM; the System Bus, as the 6502 sees it, page 3 and the
+paging included, read without side effects), `Debuggable` (A, X, Y, S, P, PC), `Disassembler` (NMOS 6502),
+`Tracer`, `ExecHooks` (the exec and step hooks, page 3's writes, and the RAM access hook: the CPU's data reads
+and writes, not its opcode fetches, for the debugger's watchpoints), `SoundChipLog` (the AY at 1 MHz, for VGM),
+`Printer`, `TapeDeck`, `DriveLight`, `DriveActivity` and `DiskInfo` with a disk interface, `OnScreenKeyboard`.
+
 ## 9. Tests and results
 
 `src/cores/oric/tests/oric_boot_tests.cpp` and `oric_media_tests.cpp` (`[oric]`; local firmware and media, each
@@ -222,7 +230,8 @@ acceleration) and loads here in 160 s; Sedoric disks whose DOS is a different bu
 Defense Force, Mr. Wimpy) stop there in MAME as here; `The_Entertainer.tap` (TOSEC, unnamed) fails its second
 file in both.
 
-**Tapes** (TOSEC, Atmos, the batch script `tools/oric/scripts/tapebatch.sh`: CLOAD, screenshots at 50 and 100 s),
+**Tapes** (TOSEC, Atmos, a local batch script (outside the repository) driving `vitrine-cli run --script`: CLOAD,
+screenshots at 50 and 100 s),
 25 of 25 load and run: Centipede, Defense Force (by 160 s), Doggy (its second stage still loading at 100 s),
 Frelon, Galaxians, Ghost Gobbler, Harrier Attack, The Hobbit, Hopper, Hunchback, Jogger, The Kilburn Encounter,
 Krillys, Light Cycle, Loki, Lone Raider, Manic Miner, Mushroom Mania, Pengoric, Rat Splat, Scuba Dive, Super
