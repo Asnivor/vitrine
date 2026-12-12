@@ -29,7 +29,8 @@ VIC chip in `src/devices/video/vic6560/`.
 - The launcher (maker Commodore, the model pictures), libretro's "Commodore - VIC-20" box art, the on-screen
   keyboard in the VIC-20's colours, a TV bezel by default.
 
-**Results** (§8): see the tests and VICE's test programs below.
+**Results** (§8): all 66 of VICE's VIC-20 test programs pass; tlr's split tests (the raster timing, the light pen on
+PAL and NTSC) match real machines' dumps byte for byte; TOSEC samples load and run.
 
 **Open:** §10.
 
@@ -155,22 +156,16 @@ are zips of parts: the core merges them (`merge_files`) into one VIC20 CRT.
 
 ### 8.1 VICE's test programs
 
-**46 of 66** (2026-12-12), on a PAL VIC-20 with the memory each asks for:
+**66 of 66** (2026-12-12), on a PAL VIC-20 with the memory each asks for: `VIC20/via_mapping` 2, `via_t1crash` 2,
+`via_t1irqack` 4, `via_wrap` 4, `viavarious` 15, `via_sr` 32, `via_pb7` 2, `interrupts/irqnmi` 4,
+`memory-expansions` 1.
 
-| Folder | Passed | What fails |
-|---|---|---|
-| `VIC20/via_mapping` | 2 of 2 | |
-| `VIC20/via_t1crash` | 2 of 2 | |
-| `VIC20/via_t1irqack` | 4 of 4 | |
-| `interrupts/irqnmi` | 4 of 4 | (with the interrupt lines a cycle late: 0 of 4 before) |
-| `VIC20/via_wrap` | 3 of 4 | `via_T2wrap2a` |
-| `VIC20/viavarious` | 9 of 15 | `via10`-`via13` (T1's output on PB7 read back: VICE fails them too, its readme says), `via20`, `via21` |
-| `VIC20/via_sr` | 22 of 32 | the shift register's shifting modes (04, 08, 10, 14, 18): b2's 6522 doesn't shift |
-| `VIC20/via_pb7` | 0 of 2 | PB7 as T1 drives it, through ACR changes |
-| `memory-expansions` | 0 of 1 | its program isn't in the local copy |
-
-The failures are all the shared 6522's (`devices/io/via6522`, b2's model, which the BBC Micro, the 1541 and the Oric
-use too): its shift register and its PB7 output. Left for now, as changing it touches those cores (§10).
+What it took:
+- the interrupt lines a cycle late (`irqnmi`: 0 of 4 before);
+- the 6522's shift register, after VICE's `viacore.c`, and T2's 8-bit mode with it (`via_sr`, `via_wrap`,
+  `viavarious` 20-21), and T1's PB7 set high as ACR bit 7 is set (`via_pb7`, `viavarious` 10-13, which VICE's own
+  readme lists as failing on VICE). Both are opt-in in the shared `devices/io/via6522` (the BBC Micro, the 1541 and
+  the Oric keep b2's model), turned on for the VIC-20's two VIAs.
 
 ### 8.2 tlr's split tests (the VIC against real machines)
 
@@ -209,10 +204,8 @@ Test media (local only, `tests/data/local/vic20/`): TOSEC's VIC-20 set (2012-04-
 
 ## 10. Open items
 
-- The VIA's shift register isn't modelled (b2's 6522 keeps what is written), nor T1's PB7 output through ACR changes:
-  VICE's `via_sr`, `via_pb7`, `viavarious` 10-13, 20, 21 and `via_T2wrap2a` fail (20 of the 66). They are the shared
-  6522's (BBC Micro, 1541, Oric): a port of VICE's `viacore.c` shift register, enabled for the VIC-20 alone, is the way
-  in. VIC-20 software that uses the shift register is rare.
+- The shift register under an external CB1 clock (modes 3 and 7: nothing on the VIC-20 drives one) and CB1 as its
+  clock output aren't modelled.
 - Tokra's $9000 test at value 36 (§8.2): the video matrix counter's jump differs from the real chip's.
 - A disk put in at power-on: the core's autostart waits three seconds for the 1541's own start; LOAD typed sooner by
   hand hangs at SEARCHING (whether a real pair does needs checking).

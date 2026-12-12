@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 // Derived from: b2 by Tom Seddon (github.com/tom-seddon/b2), src/beeb/src/6522.cpp and
 //               src/beeb/include/beeb/6522.h, GPL-3.0
+//               and, for the shift register's shifting (opt-in): VICE (github.com/VICE-Team/svn-mirror),
+//               vice/src/core/viacore.c, GPL-2.0-or-later
 
 #pragma once
 
@@ -26,7 +28,8 @@ namespace vitrine::devices {
 // (reset high after each trailing edge, for the machine to pull low). Both edge functions return
 // whether IRQ is asserted.
 //
-// The shift register keeps its value but doesn't shift (b2's model; nothing on the BBC uses it).
+// The shift register keeps its value but doesn't shift (b2's model; nothing on the BBC uses it), unless the machine
+// turns its shifting on (set_shift_register): then VICE's model of it (viacore.c), as the VIC-20 has it.
 class Via6522 {
 public:
   struct Port {
@@ -44,7 +47,19 @@ public:
   Port a, b;
   std::uint8_t ifr = 0, ier = 0;
 
-  void reset() { *this = Via6522(); }
+  void reset() {
+    const bool sr = shift_register_, pb7 = pb7_on_acr_;
+    *this = Via6522();
+    shift_register_ = sr;
+    pb7_on_acr_ = pb7;
+  }
+  // The shift register's shifting (off: b2's model, the register holds what is written). On, after VICE's viacore.c:
+  // its eight modes (ACR bits 2-4), T2's low byte an 8-bit counter in the T2 modes, the bits on CB2, the SR flag
+  // after eight; CB1 as its clock is not driven out. Stays set through reset().
+  void set_shift_register(bool on) { shift_register_ = on; }
+  // T1's PB7 output set high as ACR bit 7 is set (VICE's via_pb7 tests, measured on a VIC-20); off: b2's model, where
+  // only starting T1 (low) and its time-outs (a toggle) move it. Stays set through reset().
+  void set_pb7_high_on_acr(bool on) { pb7_on_acr_ = on; }
 
   // A register access (the low four address bits). Reads have side effects (flags cleared, handshakes).
   std::uint8_t read(int reg);
@@ -81,6 +96,18 @@ private:
   bool t2_reload_ = false, t2_pending_ = false, t2_timeout_ = false, t2_count_ = true;
   std::uint8_t t1_pb7_ = 0;  // T1's output on PB7
   std::uint8_t old_pb_ = 0;  // for counting PB6 pulses
+
+  // ---- the shift register's shifting (when on) ----
+  void setup_shifting();
+  void shift();
+  [[nodiscard]] bool t2_eight_bit() const { return (acr_ & 0x0C) == 0x04 || (acr_ & 0x1C) == 0x10; }
+  bool shift_register_ = false;
+  bool pb7_on_acr_ = false;
+  std::uint8_t sr_state_ = 16;   // 0-15 the half-bits done, 16 finished
+  std::uint8_t sr_phi2_delay_ = 0;  // the phi2 modes: the first shift a cycle after the access
+  bool t2_reload_low_ = false;   // T2's low byte ran out: reloaded from the latch next, then a shift
+  bool sr_t2_shift_ = false;     // a shift due (a cycle after the reload)
+  std::uint8_t sr_cb2_ = 1;      // what the shift register drives on CB2
 };
 
 } // namespace vitrine::devices

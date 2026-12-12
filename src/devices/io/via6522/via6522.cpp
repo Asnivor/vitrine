@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 // Derived from: b2 by Tom Seddon (github.com/tom-seddon/b2), src/beeb/src/6522.cpp, GPL-3.0
+//               and, for the shift register's shifting (opt-in): VICE (github.com/VICE-Team/svn-mirror),
+//               vice/src/core/viacore.c, GPL-2.0-or-later
 
 #include "devices/io/via6522/via6522.h"
 
@@ -58,7 +60,12 @@ std::uint8_t Via6522::read(int reg) {
     }
     return static_cast<std::uint8_t>(t2_);
   case 9: return static_cast<std::uint8_t>(t2_ >> 8);
-  case 10: return sr_;
+  case 10:
+    if (shift_register_) {
+      ifr &= static_cast<std::uint8_t>(~kSr);
+      setup_shifting();
+    }
+    return sr_;
   case 11: return acr_;
   case 12: return pcr_;
   case 13: return peek(13);
@@ -148,8 +155,17 @@ void Via6522::write(int reg, std::uint8_t value) {
     t2_pending_ = true;
     t2_reload_ = true;
     break;
-  case 10: sr_ = value; break;
+  case 10:
+    sr_ = value;
+    if (shift_register_) {
+      ifr &= static_cast<std::uint8_t>(~kSr);
+      setup_shifting();
+    }
+    break;
   case 11:
+    if (pb7_on_acr_ && (value & 0x80) != 0 && (acr_ & 0x80) == 0) {
+      t1_pb7_ = 0x80;  // T1's output comes onto PB7 high
+    }
     acr_ = value;
     if (t1_timeout_ && (acr_ & 0x40) == 0) {
       t1_pending_ = false;
@@ -191,6 +207,25 @@ bool Via6522::phi2_leading() {
 bool Via6522::phi2_trailing() {
   tick_control(a, (acr_ & 0x01) != 0, pcr_, kCa2);
   tick_control(b, (acr_ & 0x02) != 0, pcr_ >> 4, kCb2);
+  if (shift_register_) {
+    // the shift a cycle after T2's low byte reloaded (the T2 modes)
+    if (sr_t2_shift_) {
+      sr_t2_shift_ = false;
+      shift();
+    }
+    // the phi2 modes: a half-bit every cycle
+    const int mode = (acr_ >> 2) & 7;
+    if (mode == 2 || mode == 6) {
+      if (sr_phi2_delay_ > 0) {
+        --sr_phi2_delay_;
+      } else {
+        shift();
+      }
+    }
+    if ((acr_ & 0x10) != 0 && (acr_ & 0x1C) != 0x1C) {
+      b.c2 = sr_cb2_;  // shifting out: CB2 is the register's
+    }
+  }
 
   t1_timeout_ = false;
   if (t1_reload_) {
@@ -206,11 +241,71 @@ bool Via6522::phi2_trailing() {
   if (t2_reload_) {
     t2_ = static_cast<std::uint16_t>(t2ll_ | (t2lh_ << 8));
     t2_reload_ = false;
+  } else if (shift_register_ && t2_reload_low_) {
+    // the T2 shift modes: the low byte reloads from the latch a cycle after it ran out (a period of the latch + 2),
+    // and the shift register shifts the cycle after that
+    t2_reload_low_ = false;
+    t2_ = static_cast<std::uint16_t>((t2_ & 0xFF00) | t2ll_);
+    const int mode = (acr_ >> 2) & 7;
+    sr_t2_shift_ = mode == 1 || mode == 4 || mode == 5;
   } else if (t2_count_) {
+    if (shift_register_ && t2_eight_bit() && (t2_ & 0xFF) == 0 && (acr_ & 0x20) == 0) {
+      t2_reload_low_ = true;
+    }
     --t2_;
-    t2_timeout_ = t2_pending_ && t2_ == 0xFFFF;
+    // (in the shift register's T2 modes the high byte counts the low byte's runs, and the interrupt comes as the
+    // counter reaches 0000, a cycle before it would show FFFF: VICE's viavarious via20 and via21)
+    t2_timeout_ = t2_pending_ && t2_ == (shift_register_ && t2_eight_bit() ? 0x0000 : 0xFFFF);
   }
   return irq();
+}
+
+// After VICE's viacore.c (setup_shifting): a read or write of SR starts a byte (the free-running mode carries on).
+void Via6522::setup_shifting() {
+  switch ((acr_ >> 2) & 7) {
+    case 1: case 3: case 5: case 7:
+      if (sr_state_ == 16) {
+        sr_state_ = 0;
+      }
+      break;
+    case 2: case 6:
+      if (sr_state_ == 16) {
+        sr_state_ = 0;
+        sr_phi2_delay_ = 1;
+      }
+      break;
+    case 4:
+      sr_state_ &= 0x0F;
+      break;
+    default:
+      break;
+  }
+}
+
+// A shift clock's half (VICE's do_shiftregister): on an even half CB1 falls and, shifting out, the top bit goes out
+// on CB2 and round to the bottom; on an odd half CB1 rises and, shifting in, CB2 comes in at the bottom. After 16
+// halves the SR flag is set (the free-running mode starts again instead).
+void Via6522::shift() {
+  if (sr_state_ >= 16) {
+    return;
+  }
+  const bool out = (acr_ & 0x10) != 0;
+  if ((sr_state_ & 1) == 0) {
+    if (out) {
+      const auto bit = static_cast<std::uint8_t>(sr_ >> 7);
+      sr_ = static_cast<std::uint8_t>((sr_ << 1) | bit);
+      sr_cb2_ = bit;
+    }
+  } else if (!out) {
+    sr_ = static_cast<std::uint8_t>((sr_ << 1) | (b.c2 != 0 ? 1 : 0));
+  }
+  if (++sr_state_ == 16) {
+    if ((acr_ & 0x1C) == 0x10) {
+      sr_state_ = 0;
+    } else {
+      ifr |= kSr;
+    }
+  }
 }
 
 void Via6522::tick_control(Port& port, bool latching, int pcr_bits, std::uint8_t cx2_mask) {
@@ -269,7 +364,7 @@ void Via6522::tick_control(Port& port, bool latching, int pcr_bits, std::uint8_t
 }
 
 void Via6522::sync_state(emu::StateArchive& ar) {
-  ar.section("Via6522", 1, [&] {
+  ar.section("Via6522", 2, [&] {
     for (Port* port : {&a, &b}) {
       ar.sync("or", port->or_);
       ar.sync("ddr", port->ddr);
@@ -301,6 +396,13 @@ void Via6522::sync_state(emu::StateArchive& ar) {
     ar.sync("t2_count", t2_count_);
     ar.sync("t1_pb7", t1_pb7_);
     ar.sync("old_pb", old_pb_);
+    if (ar.section_version() >= 2) {
+      ar.sync("sr_state", sr_state_);
+      ar.sync("sr_phi2_delay", sr_phi2_delay_);
+      ar.sync("t2_reload_low", t2_reload_low_);
+      ar.sync("sr_t2_shift", sr_t2_shift_);
+      ar.sync("sr_cb2", sr_cb2_);
+    }
   });
 }
 

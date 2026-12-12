@@ -16,8 +16,17 @@ this condition the other way round.
 **`pb7()` (2026-12-11, the Oric):** PB7's level as driven, T1's output when ACR bit 7 gives it the pin. The
 Oric's ROM writes its tape signal with T1 on PB7.
 
+**The shift register and PB7 (2026-12-12, the VIC-20), opt-in:** `set_shift_register(true)` turns on the shift
+register's shifting after VICE's `src/core/viacore.c` (GPL-2.0-or-later): its eight modes, T2's low byte an 8-bit
+counter in the T2 modes (reloading from the latch a cycle after it runs out, the shift a cycle after that, T2's
+interrupt as the counter reaches 0000), the phi2 modes a half-bit a cycle from the cycle after the access, the bits
+out on CB2, the SR flag after eight (not in the free-running mode); a read or write of SR starts a byte.
+`set_pb7_high_on_acr(true)` sets T1's PB7 output high as ACR bit 7 is set. Both are off by default, so the BBC
+Micro, the 1541 and the Oric keep b2's model exactly; the VIC-20 turns both on, and with them passes all of VICE's
+VIC-20 VIA tests (`via_sr` 32, `via_pb7` 2, `viavarious` 15, `via_wrap` 4 and the rest: docs/vic20.md §8.1).
+
 ## Not modelled
 
-- The shift register's shifting: it holds what is written, as b2's does. beebjit's `via.c` has an
-  implementation to port if a program needs it.
+- With the shift register off (b2's model), it holds what is written and doesn't shift.
+- CB1 as the shift register's clock output, and shifting under an external CB1 clock (nothing drives one).
 - The PB6 pulse counting is there (T2 in pulse mode).

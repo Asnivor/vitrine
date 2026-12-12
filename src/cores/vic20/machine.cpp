@@ -47,6 +47,11 @@ Machine::Machine(Config config)
     }
     config_.expansion_rom = std::move(rom);
   }
+  // the VIC-20's VIAs shift, and set PB7 high as T1 takes it (VICE's via_sr and via_pb7 tests, measured on one)
+  via1_.set_shift_register(true);
+  via2_.set_shift_register(true);
+  via1_.set_pb7_high_on_acr(true);
+  via2_.set_pb7_high_on_acr(true);
   if (!config_.drive_rom.empty()) {
     drive_ = std::make_unique<devices::Cbm1541>(devices::Cbm1541::Config{config_.drive_rom, 8});
   }
