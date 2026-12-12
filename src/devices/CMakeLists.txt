@@ -155,6 +155,8 @@ add_library(vitrine_devices STATIC
   storage/tape/formats/c64tap/cbm_tape.cpp
   storage/tape/formats/c64tap/cbm_tape.h
   storage/tape/formats/wav/wav_format.cpp
+  storage/tape/formats/wavpack/wavpack_format.cpp
+  storage/tape/formats/wavpack/wavpack_format.h
   storage/tape/tape_block.cpp
   storage/tape/tape_block.h
   video/crt_monitor/crt_monitor.cpp
@@ -173,6 +175,8 @@ add_library(vitrine_devices STATIC
 add_library(vitrine::devices ALIAS vitrine_devices)
 find_package(miniz CONFIG REQUIRED)
 target_link_libraries(vitrine_devices PUBLIC vitrine::emu PRIVATE miniz::miniz)
+find_package(WavPack CONFIG REQUIRED)
+target_link_libraries(vitrine_devices PRIVATE WavPack::WavPack)
 vitrine_target_defaults(vitrine_devices)
 
 # The Dragon's and the Tandy Color Computer's chips: the 6809, the SAM, the VDG and the full 6821 PIA.
@@ -308,4 +312,5 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/mc6847/tests/mc6847_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/jvc_vdk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/cas_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/wavpack_tests.cpp
   PARENT_SCOPE)

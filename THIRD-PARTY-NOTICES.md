@@ -91,6 +91,7 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 | OpenSSL | Apache-2.0 | TLS for libcurl on Linux (Windows uses its own Schannel) |
 | libjpeg-turbo | IJG, BSD-3-Clause, zlib | JPEG decoding, via SDL3_image (GUI): box art and media scans |
 | miniz | MIT | zip files: savestates, movies, media archives |
+| WavPack (libwavpack) | BSD-3-Clause | WavPack (`.wv`) tape recordings |
 | Lua | MIT | the Lua 5.4 scripting engine |
 | sol2 | MIT | Lua bindings |
 | Asio (standalone) | BSL-1.0 | the remote-control TCP server |
