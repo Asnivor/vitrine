@@ -21,7 +21,7 @@ Core id `electron`. Built overnight 2026-12-12 (branch `night2/electron`).
   default): Chuckie Egg (20 blocks) loads in about a fifth of its real time, the bytes the same.
 - **The Plus 1:** two cartridge sockets (16K and 32K cartridges; TOSEC's `[lorom]`/`[uprom]` pairs put together),
   the analogue port's two joysticks (an ADC0844, a new shared device) and fire buttons, and the parallel printer.
-  Acornsoft's Hopper, Snapper and Starship Command start from their sockets.
+  Acornsoft's Hopper and Starship Command start from their sockets.
 - **First Byte's joystick interface** (a sync setting): an Atari-style joystick read at &FCC0, which many games
   offer (some, like Kissin' Kousins and Stix, only it).
 - **The Plus 3:** the WD1770 (polled; it has no interrupt wiring) with its 3.5" drives, ADFS 1.00 (ADF/ADM/ADS/
