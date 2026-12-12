@@ -146,6 +146,8 @@ add_library(vitrine_devices STATIC
   storage/drives/cbm1541/cbm1541.h
   storage/drives/cbm1541/gcr_head.cpp
   storage/drives/cbm1541/gcr_head.h
+  storage/drives/cbm1551/cbm1551.cpp
+  storage/drives/cbm1551/cbm1551.h
   storage/drives/cbm1571/cbm1571.cpp
   storage/drives/cbm1571/cbm1571.h
   storage/drives/cbm1581/cbm1581.cpp

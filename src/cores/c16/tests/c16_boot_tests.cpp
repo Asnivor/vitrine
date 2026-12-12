@@ -178,3 +178,19 @@ TEST_CASE("C16: every model types from the host's default key bindings (local)",
     CHECK(text.find(" 42") != std::string::npos);
   }
 }
+TEST_CASE("C16: the Plus/4's F1 starts its 3-plus-1 software (local)", "[c16]") {
+  if (!have_roms() || !std::filesystem::exists(firmware_dir() / "3plus1-317053-01.bin")) {
+    SKIP("The Plus/4's ROMs (and its 3-plus-1) are not in tests/data/local/firmware/c16");
+  }
+  auto s = boot("Plus4");
+  run(*s, 150);
+  type(*s, {{"Key F1"}});
+  run(*s, 20);
+  if (screen(*s).find("SYS1525") != std::string::npos && screen(*s).find("3-PLUS-1", 200) != std::string::npos) {
+    type(*s, {{"Key Return"}});
+  }
+  run(*s, 200);
+  const auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("COMMODORE BASIC V3.5") == std::string::npos);  // the word processor's screen instead
+}

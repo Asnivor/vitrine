@@ -19,8 +19,9 @@ struct TedSignal {
 };
 [[nodiscard]] TedSignal ted_signal(std::uint8_t colour, bool ntsc);
 
-// The 128 colours (121 distinct: hue 0 is black at all eight luminances) as ARGB, decoded as a PAL or NTSC monitor
-// shows them.
-[[nodiscard]] std::array<std::uint32_t, 128> ted_rgb_palette(bool ntsc);
+// The 128 colours (121 distinct: hue 0 is black at all eight luminances) as ARGB: plus4emu's (the chip's measured
+// signal, decoded as a PAL or NTSC monitor shows it), Colodore's (PAL measurements, from VICE) or YAPE's (from VICE).
+enum class TedPalette { Plus4emu, Colodore, Yape };
+[[nodiscard]] std::array<std::uint32_t, 128> ted_rgb_palette(bool ntsc, TedPalette palette = TedPalette::Plus4emu);
 
 } // namespace vitrine::devices

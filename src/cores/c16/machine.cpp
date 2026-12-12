@@ -71,8 +71,13 @@ Machine::Machine(Config config)
   roms_[1] = {rom(config_.function_lo), rom(config_.function_hi)};
   roms_[2] = {rom(config_.cart_lo), rom(config_.cart_hi)};
   roms_[3] = {rom(config_.cart2_lo), rom(config_.cart2_hi)};
-  if (!config_.drive_rom.empty()) {
+  if (!config_.drive1551_rom.empty()) {
+    drive1551_ = std::make_unique<devices::Cbm1551>(devices::Cbm1551::Config{config_.drive1551_rom, 8});
+  } else if (!config_.drive_rom.empty()) {
     drive_ = std::make_unique<devices::Cbm1541>(devices::Cbm1541::Config{config_.drive_rom, 8});
+  }
+  if (config_.printer) {
+    printer_ = std::make_unique<devices::CbmSerialPrinter>(4);
   }
   power_on();
 }
@@ -103,6 +108,12 @@ void Machine::power_on() {
   if (drive_) {
     drive_->power_on();
   }
+  if (drive1551_) {
+    drive1551_->power_on();
+  }
+  if (printer_) {
+    printer_->power_on();
+  }
   drive_acc_ = 0;
   synth_.set_rates(double_clock_hz(), static_cast<double>(emu::kAudioSampleRate));
   synth_clock_ = double_clock_hz();
@@ -121,6 +132,9 @@ void Machine::reset() {
   cpu_.reset_now();
   if (drive_) {
     drive_->reset();
+  }
+  if (drive1551_) {
+    drive1551_->reset();
   }
 }
 
@@ -159,7 +173,7 @@ void Machine::port_changed() {
   data_out_ = (out & 0x01) != 0;
   clk_out_ = (out & 0x02) != 0;
   atn_out_ = (out & 0x04) != 0;
-  if (!drive_) {
+  if (!drive_ && !printer_) {
     clk_line_ = !clk_out_;
     data_line_ = !data_out_;
   }
@@ -247,6 +261,12 @@ void Machine::write(std::uint16_t a, std::uint8_t v) {
 // ---- I/O ($FD00-$FEFF) ----
 
 std::uint8_t Machine::io_peek(std::uint16_t a) const {
+  if (a >= 0xFEC0 && drive1551_) {
+    std::uint8_t v = 0;
+    if (drive1551_->host_read(a, v)) {
+      return v;  // the 1551's cable (TCBM): device 8 at $FEF0
+    }
+  }
   if (a < 0xFD10) {
     return is_plus4(config_.model) ? acia_.peek(a & 3) : ted_.data_bus;
   }
@@ -268,6 +288,9 @@ std::uint8_t Machine::io_read(std::uint16_t a) {
 }
 
 void Machine::io_write(std::uint16_t a, std::uint8_t v) {
+  if (a >= 0xFEC0 && drive1551_ && drive1551_->host_write(a, v)) {
+    return;
+  }
   if (a < 0xFD10 && is_plus4(config_.model)) {
     acia_.write(a & 3, v);
     acia_.sent.clear();
@@ -373,21 +396,33 @@ void Machine::set_joystick(int port, std::uint8_t bits) { joystick_[static_cast<
 // ---- the serial bus ----
 
 void Machine::serial_bus() {
-  if (!drive_) {
+  if (!drive1551_ && !drive_ && !printer_) {
     return;
   }
-  drive_->set_bus({atn_out_, clk_out_, data_out_});
-  // the drive's 1 MHz against the crystal (a half-cycle is half a single clock's crystal cycles)
+  // the devices' microseconds against the crystal (a half-cycle is half a single clock's crystal cycles)
   drive_acc_ += 1'000'000ULL * static_cast<std::uint64_t>(ted_.single_clock_length() / 2);
   const std::uint32_t crystal = crystal_hz();
   while (drive_acc_ >= crystal) {
     drive_acc_ -= crystal;
-    drive_->tick();
+    if (drive1551_) {
+      drive1551_->tick();
+    }
+    const bool printer_data = printer_ && printer_->pulls_data();
+    bool drive_clk = false, drive_data = false;
+    if (drive_) {
+      drive_->set_bus({atn_out_, clk_out_, data_out_ || printer_data});
+      drive_->tick();
+      drive_clk = drive_->pulls_clk();
+      drive_data = drive_->pulls_data();
+    }
+    if (printer_) {
+      // the printer (device 4) sees the others' pulls, then adds its own
+      printer_->tick(atn_out_, clk_out_ || drive_clk, data_out_ || drive_data);
+    }
+    clk_line_ = !(clk_out_ || drive_clk);
+    data_line_ = !(data_out_ || drive_data || (printer_ && printer_->pulls_data()));
   }
-  clk_line_ = !(clk_out_ || drive_->pulls_clk());
-  data_line_ = !(data_out_ || drive_->pulls_data());
 }
-
 // ---- the datasette ----
 
 void Machine::tape_press_play() {
@@ -465,6 +500,16 @@ bool Machine::accelerate() {
   }
   for (std::size_t i = 0; i < sizeof kEntry; ++i) {
     if (peek(static_cast<std::uint16_t>(pc + i)) != kEntry[i]) {
+      return false;
+    }
+  }
+  // only when the KERNAL's own tape code called it: a game's loader that borrows the routine may time the waves
+  // around it with the TED's timers, which an accelerated call doesn't move
+  {
+    const auto lo = peek(static_cast<std::uint16_t>(0x0100 | static_cast<std::uint8_t>(cpu_.S + 1)));
+    const auto hi = peek(static_cast<std::uint16_t>(0x0100 | static_cast<std::uint8_t>(cpu_.S + 2)));
+    const auto caller = static_cast<std::uint16_t>(lo | hi << 8);
+    if (caller < 0xE000 || caller >= 0xF000) {
       return false;
     }
   }
@@ -640,6 +685,9 @@ bool Machine::accelerate() {
 
 void Machine::execute_frame() {
   input_read = false;
+  if (printer_) {
+    printer_->clear_printed();
+  }
   // the keys and joysticks onto the matrix the TED's latch reads (0: pressed); joystick 1 is row 10 (selected by
   // $FF08 bit 2, fire on bit 6), joystick 2 row 9 (bit 1, fire on bit 7)
   for (std::size_t r = 0; r < 8; ++r) {
@@ -707,6 +755,12 @@ void Machine::sync_state(emu::StateArchive& ar) {
     deck.sync_state(ar);
     if (drive_) {
       drive_->sync_state(ar);
+    }
+    if (drive1551_) {
+      drive1551_->sync_state(ar);
+    }
+    if (printer_) {
+      printer_->sync_state(ar);
     }
     if (ar.is_reading()) {
       port_changed();

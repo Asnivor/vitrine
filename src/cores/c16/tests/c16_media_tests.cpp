@@ -15,6 +15,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -272,4 +273,140 @@ TEST_CASE("C16: a cartridge in the C1 sockets is found by the KERNAL at power-on
   auto* info = s->core().service<emu::CartridgeInfo>();
   REQUIRE(info != nullptr);
   CHECK(info->cartridge_report().has_value());
+}
+TEST_CASE("C16: a disk loads through a 1551 on the parallel cable (local)", "[c16]") {
+  const auto disk = media_dir() / "tosec" / "D64" / "Atomino (1993)(Little Big Man)(HU)(en)(FW).zip";
+  if (!have_roms() || !fs::exists(disk) || !fs::exists(firmware_dir() / "dos1551-318008-01.bin")) {
+    SKIP("The ROMs or the disk (TOSEC's Atomino) are not in tests/data/local");
+  }
+  auto s = boot("Plus4", "1551");
+  insert(*s, 1, disk);
+  std::string text;
+  int frames = 0;
+  for (; frames < 4000 && text.find("FASTLOAD") == std::string::npos; frames += 25) {
+    run(*s, 25);
+    text = screen(*s);
+  }
+  INFO(text);
+  WARN("the 1551 loaded Atomino's first program in " << frames << " frames");
+  CHECK(text.find("DO YOU WANT FASTLOAD?") != std::string::npos);
+}
+// A survey of TOSEC's tapes: each loaded on a Plus/4 (accelerated, autostarted) for a while; what the screen shows.
+TEST_CASE("C16: the TOSEC tape survey (local, dev)", "[.c16survey]") {
+  const auto dir = media_dir() / "tosec" / "TAP";
+  if (!have_roms() || !fs::exists(dir)) {
+    SKIP("no ROMs or tapes");
+  }
+  const int frames = std::getenv("C16N") ? std::atoi(std::getenv("C16N")) : 3000;
+  const int first = std::getenv("C16FIRST") ? std::atoi(std::getenv("C16FIRST")) : 0;
+  const int count = std::getenv("C16COUNT") ? std::atoi(std::getenv("C16COUNT")) : 40;
+  std::vector<fs::path> tapes;
+  for (const auto& e : fs::directory_iterator(dir)) {
+    tapes.push_back(e.path());
+  }
+  std::sort(tapes.begin(), tapes.end());
+  for (int i = first; i < first + count && i < static_cast<int>(tapes.size()); ++i) {
+    const auto& tap = tapes[static_cast<std::size_t>(i)];
+    auto s = boot(std::getenv("C16MODEL") ? std::getenv("C16MODEL") : "Plus4", "None", std::getenv("C16SLOW") == nullptr);
+    std::string found;
+    try {
+      insert(*s, 0, tap);
+    } catch (const std::exception& e) {
+      std::printf("SURVEY %d | %s | error: %s\n", i, tap.filename().string().c_str(), e.what());
+      continue;
+    }
+    for (int f = 0; f < frames; f += 50) {
+      run(*s, 50);
+      const auto text = screen(*s);
+      if (const auto at = text.find("FOUND "); at != std::string::npos && found.empty()) {
+        found = text.substr(at + 6, 16);
+      }
+    }
+    const auto text = screen(*s);
+    std::string first_line;
+    for (std::size_t r = 25; r-- > 0 && first_line.empty();) {
+      auto line = text.substr(r * 41, 40);
+      if (line.find_first_not_of(' ') != std::string::npos) first_line = line;  // (the last line written)
+    }
+    auto* deck = s->core().service<emu::TapeDeckStatus>();
+    std::printf("SURVEY %d | %s | found [%s] | tape %.0f/%.0f s | screen [%s]\n", i, tap.filename().string().c_str(),
+                found.c_str(), deck->position_seconds(), deck->length_seconds(), first_line.c_str());
+    std::fflush(stdout);
+  }
+}
+TEST_CASE("C16: BASIC's SOUND and VOL are heard (local)", "[c16]") {
+  if (!have_roms()) {
+    SKIP("The C16/Plus/4 ROMs are not in tests/data/local/firmware/c16");
+  }
+  auto s = boot("Plus4", "None");
+  run(*s, 120);
+  type_line(*s, "VOL8:SOUND1,600,90\r");
+  std::int64_t energy = 0;
+  int changes = 0;
+  std::int16_t last = 0;
+  for (int f = 0; f < 60; ++f) {
+    run(*s, 1);
+    for (const auto v : s->core().audio().samples) {
+      energy += v < 0 ? -v : v;
+      if (v != last) {
+        ++changes;
+        last = v;
+      }
+    }
+  }
+  CHECK(energy > 1'000'000);
+  CHECK(changes > 1000);
+}
+TEST_CASE("C16: BASIC prints to a printer on the serial bus (local)", "[c16]") {
+  if (!have_roms()) {
+    SKIP("The C16/Plus/4 ROMs are not in tests/data/local/firmware/c16");
+  }
+  const auto* f = cores::find_core("c16");
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("model", std::string("Plus4"));
+  sync.set("drive", std::string("1541II"));
+  sync.set("printer", true);
+  emu::SettingsValues settings(f->settings_schema());
+  host::Session s(*f, sync, settings, options());
+  run(s, 200);
+  type_line(s, "OPEN4,4\r");
+  run(s, 30);
+  type_line(s, "PRINT#4,\"HELLO\"\r");
+  std::string printed;
+  auto* printer = s.core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  for (int i = 0; i < 120; ++i) {
+    run(s, 1);
+    for (const auto b : printer->printed()) printed.push_back(static_cast<char>(b));
+  }
+  INFO(printed);
+  CHECK(printed.find("HELLO") != std::string::npos);
+}
+// Where a program goes before the machine resets: the last instructions' addresses (dev).
+TEST_CASE("C16: what runs before a reset (local, dev)", "[.c16dev3]") {
+  const auto media = fs::path(std::getenv("C16MEDIA") ? std::getenv("C16MEDIA") : "");
+  if (!have_roms() || !fs::exists(media)) {
+    SKIP("no ROMs or medium");
+  }
+  auto s = boot("Plus4", "None", std::getenv("C16SLOW") == nullptr);
+  insert(*s, 0, media);
+  std::vector<std::uint16_t> ring(256);
+  std::size_t at = 0;
+  bool stop = false;
+  int frame = 0;
+  s->core().service<emu::ExecHooks>()->set_step_hook([&](const emu::ExecHooks::Step& st) {
+    if (stop) return;
+    ring[at++ % ring.size()] = static_cast<std::uint16_t>(st.pc);
+    if (st.pc == 0xFFF6 && frame > 200) stop = true;
+  });
+  bool gone = false;
+  for (frame = 0; frame < 4000 && !stop; ++frame) {
+    run(*s, 1);
+    const bool banner = screen(*s).find("BASIC V3.5") != std::string::npos;
+    if (frame > 200 && !banner) gone = true;
+    if (gone && banner) stop = true;
+  }
+  std::printf("stopped %d at frame %d\n", stop ? 1 : 0, frame);
+  for (std::size_t i = 0; i < ring.size(); ++i) std::printf("%04X ", ring[(at + i) % ring.size()]);
+  std::printf("\n");
 }

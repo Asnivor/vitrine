@@ -25,6 +25,7 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -62,9 +63,11 @@ const SettingsSchema& sync_schema_instance() {
                 {"C232", "C232 (NTSC prototype)"}});
     s.add_enum("drive", "Disk drive",
                "A disk drive on the serial bus as device 8, emulated in full (its own 6502, its DOS ROM and its "
-               "mechanism): the 1541 or 1541-II (D64 and G64 disks), or none. Automatic: a 1541-II, else a 1541, "
+               "mechanism): the 1541 or 1541-II on the serial bus, or the 1551 on its parallel cable (the Plus/4's own "
+               "drive, much faster), each with D64 and G64 disks; or none. Automatic: a 1541-II, else a 1541, "
                "when its ROM is found (Commodore's: see the firmware manager).",
-               "Auto", {{"Auto", "Automatic"}, {"1541", "Commodore 1541"}, {"1541II", "Commodore 1541-II"}, {"None", "None"}});
+               "Auto", {{"Auto", "Automatic"}, {"1541", "Commodore 1541"}, {"1541II", "Commodore 1541-II"},
+                {"1551", "Commodore 1551 (parallel)"}, {"None", "None"}});
     s.add_enum("program_load", "Program files",
                "How a program file (PRG or P00) in the tape slot loads: put in memory at once, as LOAD would leave it, "
                "then RUN; or from a disk made for it in drive 8, loaded with LOAD\"*\",8,1 and RUN. Tapes (TAP) and "
@@ -80,6 +83,10 @@ const SettingsSchema& sync_schema_instance() {
                "have taken: LOAD from tape in a fraction of the time, the bytes the same. A game's own loader runs as "
                "ever. It changes emulation, so movies and states record it.",
                true);
+    s.add_bool("printer", "Printer",
+               "A printer on the serial bus as device 4 (an MPS-801 or 803): what is sent to it (OPEN 4,4: PRINT#4) is "
+               "written to a file, as the bytes sent. A sync setting: the printer answers on the bus.",
+               false);
     s.add_bool("debug_register", "Test bench register",
                "VICE's test bench register: a program's write to $FDCF is its result (shown in the Debug memory domain). For "
                "running test programs; nothing is there on a real machine.",
@@ -99,6 +106,10 @@ const SettingsSchema& settings_schema_instance() {
                "as measured, no monitor).",
                "TV", {{"TV", "TV through the modulator"}, {"1702", "Commodore 1702"}, {"1084S", "Commodore 1084S"},
                       {"Clean", "Clean (no monitor)"}});
+    s.add_enum("palette", "Colours (clean)",
+               "The colours of the clean picture: the TED's signal as measured (plus4emu's), Colodore's measured PAL "
+               "colours, or YAPE's (both as VICE has them). A monitor or TV decodes the signal itself.",
+               "Measured", {{"Measured", "Measured (plus4emu)"}, {"Colodore", "Colodore"}, {"Yape", "YAPE"}});
     return s;
   }();
   return schema;
@@ -139,7 +150,8 @@ class C16Core final : public Core,
                       private Debuggable,
                       private Disassembler,
                       private Tracer,
-                      private ExecHooks {
+                      private ExecHooks,
+                      private emu::Printer {
 public:
   explicit C16Core(const CoreCreateParams& params) : controller_def_("Commodore 16 Controller") {
     const auto& sync = params.sync_settings;
@@ -174,6 +186,8 @@ public:
         throw std::runtime_error("The 1541's DOS ROM is missing (c16.1541 or c16.1541ii): see the firmware manager, or "
                                  "choose no disk drive.");
       }
+    } else if (drive == "1551") {
+      base_.drive1551_rom = need("c16.1551", "1551 DOS ROM");
     } else if (drive == "1541II") {
       base_.drive_rom = need("c16.1541ii", "1541-II DOS ROM");
     } else if (drive == "Auto") {
@@ -185,12 +199,13 @@ public:
     }
     base_.accelerate_loaders = sync.get_bool("accelerate_loaders");
     base_.debug_register = sync.get_bool("debug_register");
+    base_.printer = sync.get_bool("printer");
     program_load_ = sync.get_string("program_load");
     autostart_ = sync.get_bool("autostart");
     machine_ = std::make_unique<c16::Machine>(base_);
     build_controller();
     media_slots_.push_back({"tape", "Tape", {"tap", "prg", "p00"}});
-    if (machine_->drive() != nullptr) {
+    if (static_cast<bool>(gcr_drive())) {
       drive_slot_ = media_slots_.size();
       media_slots_.push_back({"drive8", "Drive 8", {"d64", "g64"}});
     }
@@ -213,7 +228,7 @@ public:
     if (autoload_.phase != 0 || !autoload_.keys.empty()) {
       service_autoload();
     }
-    if (auto* d = m.drive()) {
+    if (auto d = gcr_drive()) {
       steps_total_ += static_cast<std::uint64_t>(std::abs(d->take_steps()));
       if (d->take_bump()) {
         ++bumps_total_;
@@ -256,7 +271,10 @@ public:
     volume_ = static_cast<int>(s.get_int("volume"));
     machine_->set_volume(volume_);
     const auto& display = s.get_string("display");
-    palette_ = devices::ted_rgb_palette(ntsc());
+    const auto& colours = s.get_string("palette");
+    palette_ = devices::ted_rgb_palette(ntsc(), colours == "Colodore" ? devices::TedPalette::Colodore
+                                                : colours == "Yape"   ? devices::TedPalette::Yape
+                                                                       : devices::TedPalette::Plus4emu);
     if (display == "Clean") {
       monitor_.reset();
       monitor_kind_.clear();
@@ -361,20 +379,42 @@ protected:
       case ServiceId::MediaBay: return static_cast<MediaBay*>(this);
       case ServiceId::TapeDeck: return static_cast<TapeDeckStatus*>(this);
       case ServiceId::DriveLight: return static_cast<DriveLight*>(this);
-      case ServiceId::DriveActivity: return machine_->drive() ? static_cast<DriveActivity*>(this) : nullptr;
-      case ServiceId::DiskInfo: return machine_->drive() ? static_cast<DiskInfo*>(this) : nullptr;
+      case ServiceId::DriveActivity: return gcr_drive() ? static_cast<DriveActivity*>(this) : nullptr;
+      case ServiceId::DiskInfo: return gcr_drive() ? static_cast<DiskInfo*>(this) : nullptr;
       case ServiceId::CartridgeInfo: return static_cast<CartridgeInfo*>(this);
       case ServiceId::Debuggable: return static_cast<Debuggable*>(this);
       case ServiceId::Disassembler: return static_cast<Disassembler*>(this);
       case ServiceId::Tracer: return static_cast<Tracer*>(this);
       case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
+      case ServiceId::Printer: return machine_->has_printer() ? static_cast<emu::Printer*>(this) : nullptr;
       default: return nullptr;
     }
   }
 
 private:
+  // The drive on device 8: a 1541 on the serial bus or a 1551 on its parallel cable, as the core asks either.
+  struct GcrDrive {
+    devices::Cbm1541* d1541 = nullptr;
+    devices::Cbm1551* d1551 = nullptr;
+    explicit operator bool() const { return d1541 != nullptr || d1551 != nullptr; }
+    const GcrDrive* operator->() const { return this; }
+    void insert(std::shared_ptr<devices::GcrDisk> disk) const {
+      d1541 != nullptr ? d1541->insert(std::move(disk)) : d1551->insert(std::move(disk));
+    }
+    void eject() const { d1541 != nullptr ? d1541->eject() : d1551->eject(); }
+    [[nodiscard]] const std::shared_ptr<devices::GcrDisk>& disk() const {
+      return d1541 != nullptr ? d1541->disk() : d1551->disk();
+    }
+    [[nodiscard]] bool led() const { return d1541 != nullptr ? d1541->led() : d1551->led(); }
+    [[nodiscard]] bool motor() const { return d1541 != nullptr ? d1541->motor() : d1551->motor(); }
+    [[nodiscard]] int half_track() const { return d1541 != nullptr ? d1541->half_track() : d1551->half_track(); }
+    [[nodiscard]] int take_steps() const { return d1541 != nullptr ? d1541->take_steps() : d1551->take_steps(); }
+    [[nodiscard]] bool take_bump() const { return d1541 != nullptr ? d1541->take_bump() : d1551->take_bump(); }
+  };
+  [[nodiscard]] GcrDrive gcr_drive() const { return {machine_->drive(), machine_->drive1551()}; }
   [[nodiscard]] bool ntsc() const { return c16::is_ntsc(model_); }
-  [[nodiscard]] int visible_rows() const { return (ntsc() ? 262 : 312) - 18; }
+  // (the vertical blanking's 18 lines, and the line it starts in, black from its first pixel)
+  [[nodiscard]] int visible_rows() const { return (ntsc() ? 262 : 312) - 19; }
 
   // ---- the picture ----
 
@@ -591,7 +631,7 @@ private:
     } else if (c64::is_program_file(image, name)) {
       autoload_ = {};
       autoload_.files = c64::program_files(image, name);
-      if (program_load_ == "Disk" && machine_->drive() != nullptr) {
+      if (program_load_ == "Disk" && static_cast<bool>(gcr_drive())) {
         autoload_.disk = c64::program_disk(autoload_.files);
         insert_virtual_disk();
         autoload_.phase = kAutoTypeLoad;
@@ -601,6 +641,14 @@ private:
     } else {
       try {
         blocks = devices::read_tape(image);  // (WAV, CSW)
+        {
+          // the datasette's read line is the signal inverted: a recording's positive half is the TED's low one
+          // (TOSEC's WAVs load only this way round)
+          for (auto& b : blocks) {
+            b.initial_level = !b.initial_level;
+            for (auto& l : b.levels) l = l != 0 ? 0 : 1;
+          }
+        }
       } catch (const devices::TapeFormatError& e) {
         throw std::runtime_error(e.what());
       }
@@ -710,8 +758,8 @@ private:
   }
   void load_drive() {
     in_drive_ = disks_.current();
-    auto* d = machine_->drive();
-    if (d == nullptr) {
+    auto d = gcr_drive();
+    if (!d) {
       return;
     }
     if (const auto* e = disks_.current_entry()) {
@@ -721,7 +769,7 @@ private:
     }
   }
   void insert_virtual_disk() {
-    if (auto* d = machine_->drive()) {
+    if (auto d = gcr_drive()) {
       d->insert(std::make_shared<devices::GcrDisk>(devices::load_gcr_disk(autoload_.disk)));
     }
   }
@@ -936,14 +984,14 @@ private:
 
   // ---- DriveLight, DriveActivity, DiskInfo ----
 
-  [[nodiscard]] bool disk_led() const { return machine_->drive() != nullptr && machine_->drive()->led(); }
+  [[nodiscard]] bool disk_led() const { return gcr_drive() && gcr_drive().led(); }
   [[nodiscard]] bool light_on() const override {
     return disk_led() || (machine_->tape_motor() && machine_->deck.playing());
   }
   [[nodiscard]] std::string light_label() const override { return disk_led() ? "Disk" : "Tape"; }
   [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
     std::vector<DriveActivity::Drive> out;
-    if (const auto* d = machine_->drive()) {
+    if (const auto d = gcr_drive()) {
       DriveActivity::Drive a;
       a.kind = "1541";
       a.motor = d->motor();
@@ -955,14 +1003,14 @@ private:
     }
     return out;
   }
-  [[nodiscard]] int disk_drives() const override { return machine_->drive() != nullptr ? 1 : 0; }
+  [[nodiscard]] int disk_drives() const override { return static_cast<bool>(gcr_drive()) ? 1 : 0; }
   [[nodiscard]] DiskInfo::Live disk_live(int /*drive*/) const override {
-    const auto* d = machine_->drive();
-    return d != nullptr ? DiskInfo::Live{d->half_track() / 2, d->motor()} : DiskInfo::Live{};
+    const auto d = gcr_drive();
+    return d ? DiskInfo::Live{d->half_track() / 2, d->motor()} : DiskInfo::Live{};
   }
   [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int /*drive*/) const override {
-    const auto* d = machine_->drive();
-    const devices::GcrDisk* disk = d != nullptr ? d->disk().get() : nullptr;
+    const auto d = gcr_drive();
+    const devices::GcrDisk* disk = d ? d->disk().get() : nullptr;
     if (disk == nullptr) {
       return std::nullopt;
     }
@@ -974,6 +1022,10 @@ private:
     }
     return report_;
   }
+
+  // ---- Printer: what the printer on the serial bus took this frame (output only) ----
+
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return machine_->printed(); }
 
   // ---- OnScreenKeyboard ----
 
@@ -1219,6 +1271,8 @@ public:
          {{"0ad7ac2db7da692d972e586ca0dfd747d82c7693", 16384, "3-plus-1 317054-01", S::Ideal}}},
         {"c16.1541ii", "1541-II DOS ROM", false,
          {{"d3b78c3dbac55f5199f33f3fe0036439811f7fb3", 16384, "1541-II DOS 251968-03", S::Ideal}}},
+        {"c16.1551", "1551 DOS ROM", false,
+         {{"fae3c788ad9a6cc2dbdfbcf6c0264b2ca921d55e", 16384, "1551 DOS 318008-01", S::Ideal}}},
         {"c16.1541", "1541 DOS ROM", false,
          {{"ab16f56989b27d89babe5f89c5a8cb3da71a82f0", 16384, "1541 DOS 325302-01 + 901229-05", S::Ideal}}},
     };

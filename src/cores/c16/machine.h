@@ -5,8 +5,10 @@
 
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/io/mos6551/mos6551.h"
+#include "devices/printer/cbm_serial_printer/cbm_serial_printer.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/drives/cbm1541/cbm1541.h"
+#include "devices/storage/drives/cbm1551/cbm1551.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/video/ted7360/ted7360.h"
 #include "emu/state_archive.h"
@@ -44,9 +46,12 @@ struct Config {
   std::vector<std::uint8_t> cart_lo, cart_hi;          // a cartridge's C1 ROMs (bank 2), or empty
   std::vector<std::uint8_t> cart2_lo, cart2_hi;        // the C2 sockets (bank 3), or empty
   std::vector<std::uint8_t> drive_rom;  // a 1541's DOS (16K) for device 8 on the serial bus, or empty
+  std::vector<std::uint8_t> drive1551_rom;  // or a 1551's (16K) for device 8 on the parallel cable (TCBM)
   bool accelerate_loaders = true;
   // VICE's test bench register: a write to $FDCF is a test's result (0 passed, $FF failed)
   bool debug_register = false;
+  // a printer on the serial bus as device 4 (an MPS-801 or 803): what is sent to it goes to printed()
+  bool printer = false;
 };
 
 class Machine;
@@ -135,6 +140,12 @@ public:
   // ---- the serial bus: a 1541 as device 8 ----
   [[nodiscard]] devices::Cbm1541* drive() { return drive_.get(); }
   [[nodiscard]] const devices::Cbm1541* drive() const { return drive_.get(); }
+  [[nodiscard]] devices::Cbm1551* drive1551() { return drive1551_.get(); }
+  [[nodiscard]] const devices::Cbm1551* drive1551() const { return drive1551_.get(); }
+  [[nodiscard]] bool has_printer() const { return printer_ != nullptr; }
+  [[nodiscard]] std::span<const std::uint8_t> printed() const {
+    return printer_ ? std::span<const std::uint8_t>(printer_->printed()) : std::span<const std::uint8_t>();
+  }
 
   // ---- sound ----
   void set_volume(int percent) { volume_ = percent; }
@@ -203,6 +214,8 @@ private:
   bool shift_lock_ = false;
 
   std::unique_ptr<devices::Cbm1541> drive_;
+  std::unique_ptr<devices::Cbm1551> drive1551_;
+  std::unique_ptr<devices::CbmSerialPrinter> printer_;
   std::uint64_t drive_acc_ = 0;
 
   bool play_down_ = false;
