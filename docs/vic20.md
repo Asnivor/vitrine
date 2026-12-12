@@ -38,7 +38,7 @@ PAL and NTSC) match real machines' dumps byte for byte; TOSEC samples load and r
 
 | Model | Video | Clock | Frame | ROMs |
 |---|---|---|---|---|
-| VIC-20 (NTSC, 1981) | 6560 | 14.31818 MHz / 14 = 1.022727 MHz | 65 cycles x 261 lines (59.83 Hz); interlaced 525 lines over two fields | BASIC 901486-01, KERNAL 901486-06, characters 901460-03 |
+| VIC-20 (NTSC, 1981) | 6560 | 14.31818 MHz / 14 = 1.022727 MHz | 65 cycles x 261 lines (60.28 Hz); interlaced 525 lines over two fields | BASIC 901486-01, KERNAL 901486-06, characters 901460-03 |
 | VIC-20 (PAL; the VC-20) | 6561 | 4.433619 MHz / 4 = 1.108405 MHz | 71 cycles x 312 lines (50.04 Hz) | BASIC 901486-01, KERNAL 901486-07, characters 901460-03 |
 | VIC-1001 (Japan, 1980) | 6560 | as NTSC | as NTSC | BASIC 901486-01, KERNAL 901486-02, characters 901460-02 (katakana) |
 
