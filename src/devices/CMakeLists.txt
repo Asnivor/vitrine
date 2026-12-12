@@ -60,6 +60,9 @@ add_library(vitrine_devices STATIC
   video/tms9918/tms9918.cpp
   video/tms9918/tms9918.h
   sound/sn76489/sn76489.h
+  sound/scc/scc.cpp
+  sound/scc/scc.h
+  storage/tape/formats/msx_cas/msx_cas_format.cpp
   sound/pokey/pokey.cpp
   sound/pokey/pokey.h
   video/antic/antic.cpp
@@ -285,6 +288,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tests/sound_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/saa1099/tests/saa1099_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sn76489/tests/sn76489_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/scc/tests/scc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/pokey/tests/pokey_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/antic/tests/antic_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/gtia/tests/gtia_tests.cpp
