@@ -67,6 +67,10 @@ const SettingsSchema& sync_schema_instance() {
                "A joystick interface: the IJK (on the printer port: most games that take a joystick read it) or "
                "the PASE (on port A), each with two sticks; or none.",
                "None", {{"None", "None"}, {"Ijk", "IJK"}, {"Pase", "PASE / Altai"}});
+    s.add_bool("autostart", "Start tapes when inserted",
+               "A tape put in while BASIC waits for a command loads itself: CLOAD\"\" is typed, and the program runs "
+               "as it loads (most do). The machine still loads it; only the typing is done for you.",
+               true);
     s.add_bool("auto_tape", "Auto start/stop tape",
                "Start the tape when the machine closes the cassette motor relay, and stop it when it opens it, as "
                "a recorder plugged into the motor socket does.",
@@ -172,6 +176,7 @@ public:
     const auto& joy = sync.get_string("joystick");
     config.joystick = joy == "Ijk" ? oric::Joystick::Ijk : joy == "Pase" ? oric::Joystick::Pase : oric::Joystick::None;
     config.auto_tape = sync.get_bool("auto_tape");
+    autostart_ = sync.get_bool("autostart");
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.printer = sync.get_bool("printer");
     config.vsync_cable = sync.get_bool("vsync_cable");
@@ -198,8 +203,16 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     poll_input(input);
     auto& m = *machine_;
+    type_next();
     m.input_read = false;
+    m.basic_waiting = false;
     m.execute_frame(flags.render_video);
+    if (typing_.phase == kAwaitBasic && m.basic_waiting) {
+      typing_.text = "CLOAD\"\"\r";
+      typing_.pos = 0;
+      typing_.tick = 0;
+      typing_.phase = kTyping;
+    }
     if (flags.render_video && clean_mode_) {
       render_clean();
     }
@@ -250,6 +263,12 @@ public:
         ar.sync("is_lag", counters_.is_lag);
       });
       ar.sync_array("held", std::span(held_));
+      ar.section("typing", 1, [&] {
+        ar.sync("phase", typing_.phase);
+        ar.sync("text", typing_.text);
+        ar.sync("pos", typing_.pos);
+        ar.sync("tick", typing_.tick);
+      });
       // the media are not in the state; which were queued and which were in is
       ar.section("media", 1, [&] {
         tapes_.sync_state(ar, "oric/tape");
@@ -429,6 +448,51 @@ private:
     }
   }
 
+  // ---- typing a command in (autostart): each key held three frames and let go for three, on the matrix ----
+
+  static constexpr int kIdle = 0, kAwaitBasic = 1, kTyping = 2;
+  struct Typing {
+    int phase = kIdle;
+    std::string text;
+    std::uint32_t pos = 0, tick = 0;
+  } typing_;
+
+  static int key_code(std::string_view control) {
+    for (const auto& k : oric::keys()) {
+      if (control == k.control) {
+        return k.code;
+      }
+    }
+    return -1;
+  }
+  void type_next() {
+    if (typing_.phase != kTyping) {
+      return;
+    }
+    if (typing_.pos >= typing_.text.size()) {
+      typing_ = {};
+      return;
+    }
+    if (typing_.tick < 3) {
+      const char c = typing_.text[typing_.pos];
+      auto& m = *machine_;
+      if (c == '\r') {
+        m.set_key(key_code("Key RETURN"), true);
+      } else if (c == '"') {
+        m.set_key(key_code("Key Left SHIFT"), true);
+        m.set_key(key_code("Key Quote"), true);
+      } else if (c == ' ') {
+        m.set_key(key_code("Key SPACE"), true);
+      } else {
+        m.set_key(key_code(std::string("Key ") + c), true);
+      }
+    }
+    if (++typing_.tick == 6) {
+      typing_.tick = 0;
+      ++typing_.pos;
+    }
+  }
+
   // ---- MediaBay ----
 
   void load_tape() {
@@ -500,6 +564,9 @@ private:
     const auto index = tapes_.add(std::move(name), hash, std::move(blocks));
     if (!tapes_.current()) {
       select(slot, index);
+      if (autostart_ && typing_.phase == kIdle) {
+        typing_.phase = kAwaitBasic;  // CLOAD"" once BASIC waits for a command
+      }
     }
     return index;
   }
@@ -788,6 +855,7 @@ private:
   FrameCounters counters_;
   std::span<const std::int16_t> audio_;
   bool clean_mode_ = false;
+  bool autostart_ = true;
   std::string monitor_kind_;
   std::vector<std::uint32_t> clean_;
 

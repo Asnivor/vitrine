@@ -36,6 +36,7 @@ Machine::Machine(Config config)
     : link{this}, cpu(link, devices::M6502Variant::Nmos6502), config_(std::move(config)) {
   ram.assign(0x10000, 0);
   ram_mask_ = config_.model == Model::Oric1_16K ? 0x3FFF : 0xFFFF;
+  read_key_pc_ = config_.model == Model::Atmos ? 0xC5E8 : 0xC5F8;
   config_.rom.resize(0x4000, 0xFF);
   raw_picture.assign(static_cast<std::size_t>(Ula::kLinePixels) * Ula::kBufferLines, 8);
   ay.set_variant(devices::Ay3891x::Variant::AY_3_8912);
@@ -328,8 +329,13 @@ void Machine::cycle(bool /*render*/) {
   via_irq_ = via.phi2_leading();
   // the 6502's half of the cycle (the ULA had the first two thirds)
   const bool starting = cpu.sync();
-  if (starting && config_.accelerate_loaders && motor_ && deck.playing()) {
-    accelerate_tape();
+  if (starting) {
+    if (config_.accelerate_loaders && motor_ && deck.playing()) {
+      accelerate_tape();
+    }
+    if (cpu.address() == read_key_pc_ && !romdis_) {
+      basic_waiting = true;
+    }
   }
   cpu.set_nmi(nmi_button_);
   cpu.decode();

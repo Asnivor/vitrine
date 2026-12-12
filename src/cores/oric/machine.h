@@ -88,6 +88,8 @@ public:
   void set_key(int code, bool down);
   void clear_keys() { key_rows_.fill(0); }
   bool input_read = false;  // the keyboard (port B) or a joystick (port A) was read this frame
+  // BASIC waited for a key this frame: its ReadKey ran from the ROM (for typing a command in; not state)
+  bool basic_waiting = false;
   // the joysticks: bits 0 up, 1 down, 2 left, 3 right, 4 fire
   std::array<std::uint8_t, 2> joystick{};
 
@@ -197,6 +199,8 @@ private:
   int last_frame_cycles_ = Ula::kCyclesPerLine * Ula::kLines50;
   // loader acceleration: the edge loop's pass found at this address (not state: found again as it runs)
   std::uint16_t accel_pc_ = 0;
+  // BASIC's ReadKey (1.1's at C5E8, 1.0's at C5F8)
+  std::uint16_t read_key_pc_ = 0xC5E8;
 };
 
 } // namespace vitrine::cores::oric

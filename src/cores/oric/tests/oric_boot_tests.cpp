@@ -195,7 +195,8 @@ TEST_CASE("Oric: a .TAP loads through the ROM's CLOAD (local)", "[oric]") {
       continue;  // real time once is enough
     }
     INFO(machine << " accelerated " << accel);
-    auto s = boot(machine, "None", {{"accelerate_loaders", emu::SettingValue{accel}}});
+    // (typed here: the autostart is tested on its own)
+    auto s = boot(machine, "None", {{"accelerate_loaders", emu::SettingValue{accel}}, {"autostart", emu::SettingValue{false}}});
     run(*s, 150);
     s->insert_media(slot_of(*s, "tape"), image, "Cyclotron.tap");
     cload(*s);
@@ -228,3 +229,21 @@ TEST_CASE("Oric: a .TAP loads through the ROM's CLOAD (local)", "[oric]") {
   }
 }
 
+
+TEST_CASE("Oric: a tape put in at BASIC's prompt loads by itself (local)", "[oric]") {
+  const auto tap = media_dir() / "oricutron" / "tapes" / "Cyclotron.tap";
+  if (!have_roms() || !std::filesystem::exists(tap)) {
+    SKIP("The Oric ROMs or Cyclotron.tap are not in tests/data/local");
+  }
+  // in at power-on: CLOAD"" is typed once BASIC is up
+  auto s = boot("Atmos");
+  s->insert_media(slot_of(*s, "tape"), read_file(tap), "Cyclotron.tap");
+  bool started = false;
+  s->core().service<emu::ExecHooks>()->set_exec_hook([&](std::uint64_t pc) { started = started || pc == 0x2540; });
+  for (int f = 0; f < 50 * 30 && !started; f += 10) {
+    run(*s, 10);
+  }
+  INFO(screen(*s));
+  CHECK(started);
+  CHECK(screen(*s).find("CLOAD\"\"") != std::string::npos);  // typed on the matrix, as a user would
+}
