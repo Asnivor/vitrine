@@ -241,3 +241,39 @@ TEST_CASE("VIC-20: a disk loads through a 1541 (local)", "[vic20]") {
   CHECK(text.find("?FILE NOT FOUND") == std::string::npos);
   CHECK(text.find("?DEVICE NOT PRESENT") == std::string::npos);
 }
+
+TEST_CASE("VIC-20: the light pen held to the picture latches where it points (local)", "[vic20]") {
+  if (!have_roms()) {
+    SKIP("The VIC-20 ROMs are not in tests/data/local/firmware/vic20");
+  }
+  const auto* f = cores::find_core("vic20");
+  static host::FirmwareManager fw(local() / "firmware", std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("model", std::string("VicPal"));
+  sync.set("port", std::string("LightPen"));
+  sync.set("drive", std::string("None"));
+  emu::SettingsValues settings(f->settings_schema());
+  settings.set("signal", std::string("Clean"));
+  host::Session s(*f, sync, settings, o);
+  auto in = s.make_input();
+  const auto x = s.controller().find_axis("Pen X"), y = s.controller().find_axis("Pen Y");
+  const auto on = s.controller().find_button("Pen On Screen");
+  REQUIRE((x && y && on));
+  // the middle of the picture: frame pixel 16 + 120 (cycle 41), line 28 + 142
+  in.set_axis(*x, 512);
+  in.set_axis(*y, 512);
+  in.set_pressed(*on, true);
+  for (int i = 0; i < 10; ++i) {
+    s.run_frame(in);
+  }
+  auto* vic = s.core().service<emu::MemoryDomains>()->find("VIC");
+  REQUIRE(vic != nullptr);
+  const int lp_x = vic->peek(6), lp_y = vic->peek(7);
+  INFO("LPX " << lp_x << " LPY " << lp_y);
+  CHECK(lp_y >= 84);
+  CHECK(lp_y <= 86);
+  CHECK(lp_x >= 82);
+  CHECK(lp_x <= 88);
+}
