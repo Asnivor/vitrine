@@ -7,6 +7,7 @@
 #include "cores/registry.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
+#include "host/input/binding.h"
 #include "host/runner.h"
 #include "host/session.h"
 
@@ -143,5 +144,37 @@ TEST_CASE("C16: save at N/2, run to N, reload and replay: the same frames (local
     const auto report = host::verify_determinism(*f, sync, 200, 1, options());
     INFO(report.check << " at frame " << report.frame << ": " << report.detail);
     CHECK(report.passed);
+  }
+}
+TEST_CASE("C16: every model types from the host's default key bindings (local)", "[c16]") {
+  if (!have_roms()) {
+    SKIP("The C16/Plus/4 ROMs are not in tests/data/local/firmware/c16");
+  }
+  const auto* f = cores::find_core("c16");
+  const auto bindings = f->default_bindings();
+  for (const char* model : {"C16", "C116", "C16Ntsc", "C16_64K", "Plus4", "Plus4Ntsc", "C232"}) {
+    INFO(model);
+    auto s = boot(model);
+    run(*s, 150);
+    // the host's keys for PRINT 6*7 and RETURN, through the bindings as the GUI applies them
+    for (const char* host_key : {"P", "R", "I", "N", "T", "6", "]", "7", "Return"}) {
+      host::HostInput hi;
+      hi.pressed.insert(host_key);
+      auto in = s->make_input();
+      for (const auto& [control, text] : bindings) {
+        if (host::Binding::parse(text).active(hi)) {
+          if (const auto b = s->controller().find_button(control)) {
+            in.set_pressed(*b, true);
+          }
+        }
+      }
+      run(*s, 3, &in);
+      run(*s, 3);
+    }
+    run(*s, 10);
+    const auto text = screen(*s);
+    INFO(text);
+    CHECK(text.find("PRINT6*7") != std::string::npos);
+    CHECK(text.find(" 42") != std::string::npos);
   }
 }

@@ -80,6 +80,10 @@ const SettingsSchema& sync_schema_instance() {
                "have taken: LOAD from tape in a fraction of the time, the bytes the same. A game's own loader runs as "
                "ever. It changes emulation, so movies and states record it.",
                true);
+    s.add_bool("debug_register", "Test bench register",
+               "VICE's test bench register: a program's write to $FDCF is its result (shown in the Debug memory domain). For "
+               "running test programs; nothing is there on a real machine.",
+               false);
     return s;
   }();
   return schema;
@@ -180,6 +184,7 @@ public:
       }
     }
     base_.accelerate_loaders = sync.get_bool("accelerate_loaders");
+    base_.debug_register = sync.get_bool("debug_register");
     program_load_ = sync.get_string("program_load");
     autostart_ = sync.get_bool("autostart");
     machine_ = std::make_unique<c16::Machine>(base_);
@@ -204,6 +209,7 @@ public:
     poll_input(input);
     auto& m = *machine_;
     m.execute_frame();
+    ++uptime_;
     if (autoload_.phase != 0 || !autoload_.keys.empty()) {
       service_autoload();
     }
@@ -306,6 +312,7 @@ public:
         ar.sync("is_lag", counters_.is_lag);
       });
       ar.sync_array("held", std::span(held_));
+      ar.sync("uptime", uptime_);
       ar.section("autoload", 1, [&] {
         ar.sync("phase", autoload_.phase);
         ar.sync("row", autoload_.row);
@@ -467,6 +474,7 @@ private:
     const bool power = input.pressed(btn_power_);
     if (power && !held_[0]) {
       m.power_on();
+      uptime_ = 0;
     }
     held_[0] = power;
     const bool reset = input.pressed(btn_reset_);
@@ -807,6 +815,7 @@ private:
   static constexpr int kAutoTypeLoad = 2;
   static constexpr int kAutoTypeRun = 3;
   static constexpr int kAutoTypeTapeLoad = 4;
+  static constexpr std::uint64_t kDriveReadyFrames = 150;  // the 1541's start (its RAM test and reset), about 3 s
   struct AutoLoad {
     int phase = 0;
     int row = 0;
@@ -854,7 +863,10 @@ private:
       feed_keys();
       return;
     }
-    if (!basic_ready() || (autoload_.phase == kAutoInject && autoload_.files.empty())) {
+    // (a disk's LOAD waits for the 1541 to finish its own start, as a person typing would: a LOAD sent before its DOS
+    // answers the bus finds no drive)
+    if (!basic_ready() || (autoload_.phase == kAutoInject && autoload_.files.empty()) ||
+        (autoload_.phase == kAutoTypeLoad && uptime_ < kDriveReadyFrames)) {
       return;
     }
     auto& m = *machine_;
@@ -1086,6 +1098,10 @@ private:
       kernal_domain_ = std::make_unique<ByteSpanDomain>(
           "KERNAL ROM", std::span(const_cast<std::vector<std::uint8_t>&>(machine_->config().kernal)), false);
       domain_ptrs_ = {ram_domain_.get(), &bus_domain_, &ted_domain_, basic_domain_.get(), kernal_domain_.get()};
+      if (machine_->config().debug_register) {
+        debug_domain_ = std::make_unique<ByteSpanDomain>("Debug", machine_->debug_register());
+        domain_ptrs_.push_back(debug_domain_.get());
+      }
     }
     return domain_ptrs_;
   }
@@ -1164,6 +1180,7 @@ private:
   std::string program_load_ = "Inject";
   bool autostart_ = true;
   AutoLoad autoload_;
+  std::uint64_t uptime_ = 0;  // frames since the power came on (in the state)
 
   std::function<void(const TraceLine&)> trace_sink_;
   std::function<void(std::uint64_t)> exec_hook_;
@@ -1171,7 +1188,7 @@ private:
   std::function<void(std::uint64_t, bool)> mem_hook_;
   std::function<void(std::uint64_t, std::uint8_t)> port_hook_;
 
-  std::unique_ptr<ByteSpanDomain> ram_domain_, basic_domain_, kernal_domain_;
+  std::unique_ptr<ByteSpanDomain> ram_domain_, basic_domain_, kernal_domain_, debug_domain_;
   BusDomain bus_domain_{machine_};
   TedDomain ted_domain_{machine_};
   std::vector<MemoryDomain*> domain_ptrs_;

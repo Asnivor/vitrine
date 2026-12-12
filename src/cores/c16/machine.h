@@ -45,6 +45,8 @@ struct Config {
   std::vector<std::uint8_t> cart2_lo, cart2_hi;        // the C2 sockets (bank 3), or empty
   std::vector<std::uint8_t> drive_rom;  // a 1541's DOS (16K) for device 8 on the serial bus, or empty
   bool accelerate_loaders = true;
+  // VICE's test bench register: a write to $FDCF is a test's result (0 passed, $FF failed)
+  bool debug_register = false;
 };
 
 class Machine;
@@ -139,7 +141,10 @@ public:
   [[nodiscard]] std::span<const std::int16_t> frame_audio() const { return audio_; }
 
   // ---- loader acceleration (the KERNAL's tape routines) ----
-  [[nodiscard]] std::uint64_t accelerated_bytes() const { return accelerated_bytes_; }
+  [[nodiscard]] std::uint64_t accelerated_waves() const { return accelerated_waves_; }
+
+  // ---- the test bench register ($FDCF, when configured): [0] 1 once written, [1] the value ----
+  [[nodiscard]] std::span<std::uint8_t> debug_register() { return debug_; }
 
   void sync_state(emu::StateArchive& ar);
 
@@ -185,7 +190,8 @@ private:
   bool atn_out_ = false, clk_out_ = false, data_out_ = false;  // the serial lines the port pulls
   bool clk_line_ = true, data_line_ = true;                     // the lines (true: high)
   std::uint8_t user_port_ = 0xFF;
-  devices::Mos6551 acia_;  // the Plus/4's (nothing on its port)
+  devices::Mos6551 acia_;
+  std::array<std::uint8_t, 2> debug_{};  // the Plus/4's (nothing on its port)
 
   bool held_ = false;      // this CPU cycle repeats a read RDY holds: no side effects
   bool rdy_next_ = false;  // RDY for the CPU's next cycle
@@ -203,7 +209,7 @@ private:
   bool motor_on_ = false;
   bool tape_level_ = true;
   std::uint64_t next_tape_edge_ = ~0ULL;
-  std::uint64_t accelerated_bytes_ = 0;
+  std::uint64_t accelerated_waves_ = 0;
 
   devices::StereoSynth synth_;
   std::span<const std::int16_t> audio_;

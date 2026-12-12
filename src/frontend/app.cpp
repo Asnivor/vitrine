@@ -1636,6 +1636,10 @@ const BezelModel* App::machine_monitor() const {
     return find_bezel(display == "TV" ? "tv" : "cub");
   }
   // (the Atari 8-bit computers: a TV through the RF modulator, as most were)
+  if (core == "c16") {
+    // the C16/Plus/4 on a TV through its modulator; a monitor or clean, no case drawn
+    return find_bezel(session_->settings().get_string("display") == "TV" ? "tv" : "off");
+  }
   if (core == "oric") {
     // the Oric through its modulator, a TV; on its RGB socket or clean, no case drawn
     return find_bezel(session_->settings().get_string("display") == "TV" ? "tv" : "off");
@@ -2999,8 +3003,9 @@ void App::update_artwork() {
     const auto& core = session_->factory().info().id;
     if (core == "zxspectrum") {
       artwork_->request(md5);
-    } else if (core == "amstradcpc" || core == "c64" || core == "atari800") {
+    } else if (core == "amstradcpc" || core == "c64" || core == "atari800" || core == "c16") {
       const char* set = core == "c64"                              ? "Commodore - 64"
+                        : core == "c16"                            ? "Commodore - Plus-4"
                         : core == "atari800"                       ? "Atari - 8-bit Family"
                         : bay->slots()[slot].id == "cartridge" ? "Amstrad - GX4000"
                                                                  : "Amstrad - CPC";

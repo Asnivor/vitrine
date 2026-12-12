@@ -157,8 +157,8 @@ std::vector<KeyboardRow> c116_rows() {
   append(rows[4].keys, zxcv());
   append(rows[4].keys, {word("Right Shift", "SHIFT", 1.5f, true), key("Cursor Left", "\xE2\x86\x90"),
                         key("Cursor Right", "\xE2\x86\x92")});
-  rows[5].keys = {word("Shift Lock", "SHIFT LOCK", 1.5f), gap(1.5f), key("Space", "", {}, {}, 8.0f), gap(3.5f),
-                  key("Cursor Down", "\xE2\x86\x93")};
+  // (the C116 has no SHIFT LOCK: its place is the pound key's)
+  rows[5].keys = {gap(3.0f), key("Space", "", {}, {}, 10.0f), gap(3.5f), key("Cursor Down", "\xE2\x86\x93")};
   return rows;
 }
 

@@ -10,6 +10,8 @@
 #include "emu/types.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <utility>
 
 namespace vitrine::cores::c16 {
@@ -273,6 +275,8 @@ void Machine::io_write(std::uint16_t a, std::uint8_t v) {
     user_port_ = v;
   } else if (a >= 0xFD30 && a < 0xFD40) {
     ted_.keyboard_select = v | 0xFF00;
+  } else if (a == 0xFDCF && config_.debug_register) {
+    debug_ = {1, v};
   } else if (a >= 0xFDD0 && a < 0xFDE0) {
     // the ROM banks: A0-A1 the one at $8000, A2-A3 the one at $C000
     rom_lo_ = a & 0x03;
@@ -319,8 +323,8 @@ void Machine::cpu_cycle(bool rdy_low) {
   held_ = rdy_next_ && !cpu_.writing();
   rdy_next_ = rdy_low;
   const bool starting = cpu_.sync() && !cpu_.rdy_pin();
-  if (starting && config_.accelerate_loaders && accelerate()) {
-    // (a KERNAL tape routine ran at once; the CPU goes on from its RTS)
+  if (starting && config_.accelerate_loaders) {
+    (void)accelerate();  // (a KERNAL tape routine run at once: the CPU goes on from its RTS)
   }
   if (step_hook) {
     const std::uint16_t fetched = cpu_.address();
@@ -441,7 +445,196 @@ void Machine::tape_edge() {
   }
 }
 
-bool Machine::accelerate() { return false; }
+// ---- loader acceleration (docs/c16.md) ----
+//
+// The KERNAL reads tape a wave at a time in one routine ($E5FD in every KERNAL revision: 318004 and 318005): it
+// waits for the line to go high and then low, starts TED timers 2 and 3 on the thresholds the leader calibrated
+// ($07B8-$07BD: T, 2T, and 2T again for the last stretch), and classifies the wave by how long its low half lasts:
+// short (it ends before T: V set), medium (before 2T: N and V clear), long (before 2T, then the line high when a
+// further 2T has run: N set), or an error (C set: still low). On entry the routine is run outside the CPU, the same
+// comparisons made against the tape's next edges, the registers and flags left as its RTS leaves them, and the tape
+// moved on by the time the routine would have taken; the machine's own clock doesn't move. Only where the bytes are
+// the routine's, with the KERNAL mapped in, the tape moving, and RUN/STOP not held (the routine checks it); and not
+// across a pause (a wait of more than a frame), which the routine and its watchdog take in real time.
+bool Machine::accelerate() {
+  static constexpr std::uint8_t kEntry[] = {0xAE, 0xB8, 0x07, 0xAC, 0xB9, 0x07, 0xAD, 0xBB, 0x07, 0x48};
+  const std::uint16_t pc = cpu_.address();
+  if (pc != 0xE5FD || !ted_.rom_selected() || rom_hi_ != 0 || !deck.playing() || deck.recording() || !motor_on_ ||
+      (matrix_[7] & 0x80) != 0) {
+    return false;
+  }
+  for (std::size_t i = 0; i < sizeof kEntry; ++i) {
+    if (peek(static_cast<std::uint16_t>(pc + i)) != kEntry[i]) {
+      return false;
+    }
+  }
+  // the tape's next half waves from now: the rest of the current one, then those after it
+  const auto now = static_cast<std::int64_t>(half_cycles_);
+  std::array<std::int64_t, 8> halves{};
+  std::array<bool, 8> levels{};
+  {
+    const auto first = deck.cycles_to_next_edge(now);
+    if (first < 0) {
+      return false;
+    }
+    halves[0] = first;
+    levels[0] = deck.ear_bit(now);
+    const auto& blocks = deck.blocks();
+    int b = deck.current_block();
+    int p = deck.position();
+    const double f = double_clock_hz() / 3'500'000.0;
+    bool level = levels[0];
+    for (std::size_t i = 1; i < halves.size(); ++i) {
+      ++p;
+      while (b >= 0 && b < static_cast<int>(blocks.size()) && p >= static_cast<int>(blocks[static_cast<std::size_t>(b)].periods.size())) {
+        ++b;
+        p = 0;
+      }
+      if (b < 0 || b >= static_cast<int>(blocks.size())) {
+        return false;  // (the end of the tape: in real time)
+      }
+      const auto& blk = blocks[static_cast<std::size_t>(b)];
+      halves[i] = static_cast<std::int64_t>(blk.periods[static_cast<std::size_t>(p)] * f);
+      level = static_cast<std::size_t>(p) < blk.levels.size() ? blk.levels[static_cast<std::size_t>(p)] != 0 : !level;
+      levels[i] = level;
+    }
+  }
+  constexpr std::int64_t kFrameWait = 40'000;  // longer than this between edges: a pause, taken in real time
+  const auto t2 = 2 * static_cast<std::int64_t>(peek(0x07B8) | peek(0x07B9) << 8);
+  const auto t3 = 2 * static_cast<std::int64_t>(peek(0x07BA) | peek(0x07BB) << 8);
+  const auto t2b = 2 * static_cast<std::int64_t>(peek(0x07BC) | peek(0x07BD) << 8);
+  // the time each step takes, in double-clock cycles (the CPU in double clock: the screen is off while it loads)
+  constexpr std::int64_t kEntryCycles = 24;    // LDX, LDY, LDA, PHA, LDA, PHA, LDA #
+  constexpr std::int64_t kTimers = 12;         // STX $FF02, STY $FF03: timer 2 starts
+  constexpr std::int64_t kTimer3 = 12;         // PLA, STA $FF04, PLA, STA $FF05: timer 3 starts
+  constexpr std::int64_t kCheckGlitch = 20;    // STA $FF09, LDA $01, CMP $01, BNE, AND, BNE
+  constexpr std::int64_t kStopCheck = 121;     // JSR $E3CE (the RUN/STOP key)
+  constexpr std::int64_t kReload = 24;         // the line checked, timer 2 reloaded for the last stretch
+  constexpr std::int64_t kReturn = 20;         // the result's BIT, CLC (or SEC), RTS
+  std::int64_t t = kEntryCycles;
+  std::size_t i = 0;
+  std::int64_t into = 0;  // how far into halves[i] time t is
+  const auto advance_to_edge = [&]() -> bool {
+    // on to the start of the next half wave
+    const std::int64_t left = halves[i] - into;
+    if (left > kFrameWait || i + 1 >= halves.size()) {
+      return false;
+    }
+    t += left;
+    ++i;
+    into = 0;
+    return true;
+  };
+  const auto pass = [&](std::int64_t cycles) -> bool {
+    // time passes within the waves
+    into += cycles;
+    t += cycles;
+    while (into >= halves[i]) {
+      into -= halves[i];
+      if (++i >= halves.size()) {
+        return false;
+      }
+    }
+    return true;
+  };
+  bool c = false, n = false, v = false;
+  std::uint8_t a = 0x10;
+  for (int attempt = 0;; ++attempt) {
+    if (attempt > 2) {
+      return false;
+    }
+    // wait for the line high, then for it to fall
+    if (!levels[i] && !advance_to_edge()) {
+      return false;
+    }
+    if (!advance_to_edge()) {
+      return false;
+    }
+    if (levels[i]) {
+      return false;  // (two highs in a row: not a tape this routine reads)
+    }
+    const std::int64_t fall = t;
+    if (!pass(kTimers)) {
+      return false;
+    }
+    const std::int64_t timer2_start = t;
+    if (!pass(kTimer3)) {
+      return false;
+    }
+    const std::int64_t timer3_start = t;
+    if (!pass(kCheckGlitch)) {
+      return false;
+    }
+    if (levels[i]) {
+      continue;  // the low half already over: a glitch, the routine starts again
+    }
+    const std::int64_t low = halves[i];  // the low half's length (its start is `fall`)
+    const std::int64_t rise = fall + low;
+    if (!pass(kStopCheck)) {
+      return false;
+    }
+    const std::int64_t check = std::max(t, std::min(rise, timer2_start + t2));
+    if (rise <= timer2_start + t2) {
+      // short: the line high before timer 2 ran out
+      t = std::max(t, rise);
+      n = false;
+      v = true;
+    } else if (rise <= timer3_start + t3) {
+      // medium: high when timer 3 runs out
+      t = timer3_start + t3;
+      n = false;
+      v = false;
+    } else {
+      const std::int64_t last = timer3_start + t3 + kReload + t2b;
+      // long if the line is high then (in this wave's high half), else an error: still low
+      const std::int64_t high_end = rise + (i + 1 < halves.size() ? halves[i + 1] : 0);
+      t = last;
+      if (last >= rise && last < high_end && i + 1 < halves.size() && levels[i + 1]) {
+        n = true;
+        v = false;
+      } else {
+        c = true;
+        a = 0x00;
+        v = true;
+      }
+    }
+    (void)check;
+    break;
+  }
+  t += kReturn;
+  // the tape moved on by that time (from now: `t` counts from the routine's entry)
+  std::int64_t ticks = t;
+  while (ticks > 0) {
+    const auto to_edge = deck.cycles_to_next_edge(now);
+    if (to_edge < 0 || !deck.playing()) {
+      break;
+    }
+    if (ticks < to_edge) {
+      deck.advance(now, ticks);
+      break;
+    }
+    deck.skip_edge(now, 0);
+    ticks -= to_edge;
+  }
+  tape_level_ = deck.ear_bit(now);
+  const auto wait = deck.cycles_to_next_edge(now);
+  next_tape_edge_ = wait < 0 ? ~0ULL : half_cycles_ + static_cast<std::uint64_t>(std::max<std::int64_t>(wait, 1));
+  // the registers and flags as the routine's RTS leaves them (its two pushes pulled again)
+  cpu_.A = a;
+  cpu_.X = peek(0x07B8);
+  cpu_.Y = peek(0x07B9);
+  auto p = static_cast<std::uint8_t>(cpu_.P & ~(Cpu::M6502_NF | Cpu::M6502_VF | Cpu::M6502_ZF | Cpu::M6502_CF));
+  p = static_cast<std::uint8_t>(p | Cpu::M6502_ZF | (n ? Cpu::M6502_NF : 0) | (v ? Cpu::M6502_VF : 0) |
+                                (c ? Cpu::M6502_CF : 0));
+  cpu_.P = p;
+  const auto lo = peek(static_cast<std::uint16_t>(0x0100 | static_cast<std::uint8_t>(cpu_.S + 1)));
+  const auto hi = peek(static_cast<std::uint16_t>(0x0100 | static_cast<std::uint8_t>(cpu_.S + 2)));
+  cpu_.S = static_cast<std::uint8_t>(cpu_.S + 2);
+  const auto ret = static_cast<std::uint16_t>((lo | hi << 8) + 1);
+  cpu_.jump(ret, peek(ret));
+  ++accelerated_waves_;
+  return true;
+}
 
 // ---- the frame ----
 
@@ -501,7 +694,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("motor_on", motor_on_);
     ar.sync("tape_level", tape_level_);
     ar.sync("next_tape_edge", next_tape_edge_);
-    ar.sync("accelerated", accelerated_bytes_);
+    ar.sync("accelerated", accelerated_waves_);
     ar.sync("sound_level", sound_level_);
     ar.sync("half_cycles", half_cycles_);
     ar.sync("frame_start", frame_start_);
@@ -509,6 +702,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     cpu_.sync_state(ar);
     ted_.sync_state(ar);
     acia_.sync_state(ar);
+    ar.sync_array("debug", std::span(debug_));
     synth_.sync_state(ar);
     deck.sync_state(ar);
     if (drive_) {

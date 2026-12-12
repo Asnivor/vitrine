@@ -87,7 +87,9 @@ std::vector<devices::TapeBlock> c16_tape_blocks(std::span<const std::uint32_t> h
   std::vector<devices::TapeBlock> blocks;
   devices::TapeBlock current;
   current.type = devices::TapeBlockType::C64TurboData;
-  bool level = true;
+  // The KERNAL measures each wave's low half, from its falling edge, and takes the high half after it to be the
+  // same length: a wave starts low. An image's first half wave (its leading pause included) is a low one.
+  bool level = false;
   std::size_t pulses = 0;
   const auto finish = [&] {
     if (!current.periods.empty()) {
