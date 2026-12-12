@@ -23,6 +23,9 @@ Built (2026-12-11, overnight):
   .mfloppy (type 07 and 03) and extended DSK images, written disks kept as .mfloppy; MTX BASIC's USER commands
   (its ROM in slot 5). CP/M: the CP/M boot ROM in slot 4 boots CP/M 2.2 from drive A onto the 80-column board
   (2K + 2K of RAM, its 6845, MEMU's drawing of the character PROM or a dump), shown on its own monitor.
+- The CFX (Martin Allcorn's CompactFlash interface: an 82C55 at &6C-&6F onto the shared ATA device, its ROM in
+  slots 4 and 5): `disk_system=CFX` with a card image (raw or HDF) in the CompactFlash slot; its USER commands
+  list and load the card's files. The Silicon Disc (&50-&53, 512K or 8M, empty at power-on).
 - The printer port (status and strobe) to a file.
 - The RS128's RS232 board: a Z80 DART (new shared device `src/devices/io/z80dart`) at &0C-&0F, after the CTC on
   the daisy chain, its channels clocked by CTC channels 1 and 2.
@@ -145,8 +148,15 @@ the CTC and the memory map. The right joystick port reads as the cursor keys and
 | `mtx.basic` | BASIC ROM, ROM 0 (mtx1b.8h) | c49782a82a7f068c1195cd967882ba9edd546eaf | the same |
 | `mtx.assem` | ASSEM ROM, ROM 1 (mtx1c.10h) | d1882c4ea61a68b1715bd634ded5603e18a99c5f | the same |
 
-MEMU's `run_time/roms` (the SDX and FDX boot ROMs, the CFX ROMs, Pascal) are copied there too for the disk
-systems.
+| `mtx.sdx` | SDX ROM, type 07 (MEMU's) | 96482bf5ef318d45aa7d329c6cfb27306c817f94 | MEMU's `run_time/roms/sdx-type07.rom` |
+| `mtx.cpm` | CP/M boot ROM, type 07 (MEMU's) | 1f2b9aa2178c937a357fc28b31a617ad47c8fee0 | MEMU's `boot-type07.rom` |
+| `mtx.cfx` | CFX ROM (MEMU's) | 704c67929ba44e878662db51cd34d49dd5c1d3be | MEMU's `CFX.rom` |
+| `mtx.80col` | 80-column character PROM (optional) | f84883f79bed34501e5828336894fad929bddbb5 | not found; MEMU's drawing (public domain) is built in |
+
+MAME's dumps of the SDX and CP/M ROMs (sdxbas07, sdxbas03, sdxcpm07) and of the CFX (several builds) are
+declared too. Media: TOSEC's "Memotech MTX" pack and GameBase MTX 2013 (archive.org), MEMU's sample tapes and
+disks, the BAS games disk (archive.org `bas-games-disk-sdx-fdx-type-07`) and the CFX sample card
+(`instructions_202403`), all in `tests/data/local/mtx`.
 
 ## 6. Controls
 
@@ -158,7 +168,8 @@ keypad and its editing keys and arrows; F1-F8 unbound (the host's hotkeys).
 ## 7. Settings
 
 Sync: `model` (MTX500, MTX512, RS128), `ram` (32K-512K, per model), `country`, `joysticks`, `vdp_timing`
-(Real, Ideal), `disk_system` (None, SDX, SDX with CP/M and the 80-column board), `disk_drives` (1, 2),
+(Real, Ideal), `disk_system` (None, SDX, SDX with CP/M and the 80-column board, CFX), `disk_drives` (1, 2),
+`silicon_disc` (None, 512K, 8M),
 `auto_tape`, `accelerate_loaders`, `flash_load`, `printer`. Cosmetic: `screen` (Auto, TV, the 80-column
 monitor), `palette` (the data manual's, MEMU's, black and white), the sound's volume and each channel's level.
 
@@ -170,6 +181,7 @@ monitor), `palette` (the data manual's, MEMU's, black and white), the sound's vo
 | Drive A, Drive B (with a disk system) | `.mfloppy`, `.mfl`, `.img` (the same raw layout), `.dsk` (extended DSK) |
 | ROM board (slot 2) | `.rom`, `.bin` (8K, or a multiple of 8K: subpages chosen by writes to &0000-&1FFF) |
 | Program | `.run` (a 4-byte header, the address and the length, then the code) |
+| CompactFlash (with the CFX) | `.img`, `.bin`, `.cf` (raw), `.hdf` |
 
 ## 9. Tests
 
@@ -187,9 +199,9 @@ The devices' own: `[z80ctc]` (10 cases), `[tms9918]` (11 cases), `[z80dart]` (3 
   ports and DMA was found. CP/M runs on the SDX's hardware instead (decision in §11).
 - The RS128's serial ports go nowhere yet: the DART sends into the void and nothing arrives (a host serial
   link or a file could be wired to it).
-- The Silicon Disc (ports &50-&5F, up to four 8M RAM discs CP/M uses as F:-I:): CP/M's CONFIG reports one, the
-  hardware isn't there.
-- The CFX (CompactFlash) and the MFX/HRX boards.
+- The Silicon Disc's other three drives (&54-&5F): one is fitted.
+- The CFX-II and the MFX/HRX boards; the CFX's CP/M (its ROM's own start is reached; CP/M from the card not
+  yet tried).
 - Writing a recorded tape back as a .MTX (it is kept as a CSW, which every MTX emulator reads as audio).
 - The TMS9918's 4K/16K address remapping (register 1 bit 7) and external video.
 - VDP test programs written for the MTX (none found; the device's tests stand in).

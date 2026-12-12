@@ -9,6 +9,7 @@
 #include "cores/mtx/mtx.h"
 
 #include "common/hash.h"
+#include "cores/mtx/cfx.h"
 #include "cores/mtx/crt80.h"
 #include "cores/mtx/keyboard.h"
 #include "cores/mtx/mtx_tape.h"
@@ -100,8 +101,10 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("disk_system", "Disk system",
                "A disk system: the SDX (a floppy controller on the expansion connector, its ROM in ROM slot 5: MTX "
                "BASIC's USER commands load and save on disk), or the SDX with CP/M (its CP/M boot ROM in slot 4, which "
-               "boots CP/M 2.2 from drive A at power-on, and the 80-column board and its monitor).",
-               "None", {{"None", "None"}, {"SDX", "SDX (BASIC)"}, {"CPM", "SDX with CP/M and the 80-column board"}});
+               "boots CP/M 2.2 from drive A at power-on, and the 80-column board and its monitor), or the CFX (a "
+               "CompactFlash card on an 82C55 at &6C-&6F, its ROM in slots 4 and 5, with the 80-column board).",
+               "None", {{"None", "None"}, {"SDX", "SDX (BASIC)"}, {"CPM", "SDX with CP/M and the 80-column board"},
+                {"CFX", "CFX (CompactFlash, CP/M) and the 80-column board"}});
     s.add_enum("disk_drives", "Disk drives", "How many drives the disk system has (its links tell the ROM).", "2",
                {{"1", "One"}, {"2", "Two"}});
     s.add_enum("silicon_disc", "Silicon Disc",
@@ -198,16 +201,32 @@ public:
     rom_[0] = need("mtx.basic", "BASIC ROM");
     rom_[1] = need("mtx.assem", "assembler ROM");
     const auto& disk = sync.get_string("disk_system");
-    if (disk != "None") {
+    if (disk == "CFX") {
+      cfx_ = std::make_unique<mtx::Cfx>();
+      auto rom = params.firmware ? params.firmware("mtx.cfx") : std::nullopt;
+      if (!rom || rom->empty() || rom->size() > 2 * kRomSize) {
+        throw std::runtime_error("The CFX needs its ROM (mtx.cfx): see the firmware manager.");
+      }
+      rom->resize(2 * kRomSize, 0xFF);
+      rom_[4].assign(rom->begin(), rom->begin() + kRomSize);
+      rom_[5].assign(rom->begin() + kRomSize, rom->end());
+      cfx_slot_ = media_slots_.size();
+      media_slots_.push_back({"cf", "CompactFlash", {"img", "bin", "hdf", "cf"}, false});
+    }
+    if (disk == "SDX" || disk == "CPM") {
       sdx_ = std::make_unique<mtx::Sdx>(kCpuHz);
       sdx_->set_drive_count(sync.get_string("disk_drives") == "1" ? 1 : 2);
       rom_[5] = need("mtx.sdx", "SDX ROM");
       media_slots_.push_back({"disk1", "Drive A", {"mfloppy", "mfl", "img", "dsk"}});
       media_slots_.push_back({"disk2", "Drive B", {"mfloppy", "mfl", "img", "dsk"}});
     }
-    if (disk == "CPM") {
+    if (disk == "CPM" || disk == "CFX") {
       crt80_ = std::make_unique<mtx::Crt80>();
+    }
+    if (disk == "CPM") {
       rom_[4] = need("mtx.cpm", "CP/M boot ROM");
+    }
+    if (crt80_) {
       if (auto font = params.firmware ? params.firmware("mtx.80col") : std::nullopt; font && font->size() >= 4096) {
         crt80_->set_font(*font);
       }
@@ -446,6 +465,9 @@ public:
       if (crt80_) {
         crt80_->sync_state(ar);
       }
+      if (cfx_) {
+        cfx_->sync_state(ar);
+      }
       if (!sidisc_.empty()) {
         ar.section("silicon_disc", 1, [&] {
           ar.sync("ptr", sidisc_ptr_);
@@ -573,6 +595,9 @@ public:
       return 0xFF;
     default: {
       std::uint8_t v = 0xFF;
+      if (cfx_ && cfx_->read(port & 0xFF, v)) {
+        return v;
+      }
       if (sdx_ && sdx_->read(port & 0xFF, t, v)) {
         return v;
       }
@@ -656,6 +681,9 @@ public:
       }
       return;
     default:
+      if (cfx_ && cfx_->write(port & 0xFF, v)) {
+        return;
+      }
       if (sdx_ && sdx_->write(port & 0xFF, v, t)) {
         return;
       }
@@ -788,6 +816,9 @@ private:
     ctc_.reset();
     if (dart_) {
       dart_->reset();
+    }
+    if (cfx_) {
+      cfx_->reset();
     }
     if (sdx_) {
       sdx_->reset(now());
@@ -1078,6 +1109,11 @@ private:
   }
 
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
+    if (cfx_ && slot == cfx_slot_) {
+      const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+      cfx_->insert(std::move(image), std::move(name), hash);
+      return 0;
+    }
     if (slot == run_slot_) {
       if (image.size() < 4) {
         throw std::runtime_error("Not an MTX .RUN file: shorter than its header");
@@ -1167,6 +1203,10 @@ private:
   }
 
   void remove(std::size_t slot, std::size_t index) override {
+    if (cfx_ && slot == cfx_slot_) {
+      cfx_->eject();
+      return;
+    }
     if (slot == rom_slot_ || slot == run_slot_) {
       if (slot == rom_slot_) {
         select(slot, std::nullopt);
@@ -1196,6 +1236,9 @@ private:
     in_deck_ = tapes_.current();
   }
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    if (cfx_ && slot == cfx_slot_) {
+      return cfx_->loaded() ? std::vector<std::string>{cfx_->name()} : std::vector<std::string>{};
+    }
     if (slot == rom_slot_) {
       return rom_name_.empty() ? std::vector<std::string>{} : std::vector<std::string>{rom_name_};
     }
@@ -1208,6 +1251,9 @@ private:
     return slot == kTapeSlot ? tapes_.names() : std::vector<std::string>{};
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    if (cfx_ && slot == cfx_slot_) {
+      return cfx_->loaded() ? std::optional<std::size_t>(0) : std::nullopt;
+    }
     if (slot == rom_slot_) {
       return rom_name_.empty() ? std::nullopt : std::optional<std::size_t>(0);
     }
@@ -1245,6 +1291,14 @@ private:
                : std::nullopt;
   }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (cfx_ && slot == cfx_slot_) {
+      const auto* img = cfx_->image();
+      if (img == nullptr || index != 0 || img->written_sectors() == 0) {
+        return std::nullopt;
+      }
+      const auto dot = cfx_->name().rfind('.');
+      return Written{img->contents(), dot == std::string::npos ? std::string("img") : cfx_->name().substr(dot + 1)};
+    }
     if (disk_slot(slot)) {
       const auto& q = disks_[slot - 1];
       if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
@@ -1550,6 +1604,8 @@ private:
   // the disk system (when fitted): the SDX, its drives' queues, and the 80-column board
   std::unique_ptr<mtx::Sdx> sdx_;
   std::unique_ptr<mtx::Crt80> crt80_;
+  std::unique_ptr<mtx::Cfx> cfx_;
+  std::size_t cfx_slot_ = 1000;
   std::array<MediaQueue<std::shared_ptr<devices::FluxDisk>>, 2> disks_;
   std::array<std::optional<std::size_t>, 2> in_drive_;
   mutable std::array<const devices::FluxDisk*, 2> report_disk_{};
@@ -1688,6 +1744,11 @@ public:
          {{"1f2b9aa2178c937a357fc28b31a617ad47c8fee0", 8192, "CP/M boot type 07 (MEMU's)", KnownDump::Status::Ideal},
           {"c633ce1054b45afda53116e0c6e272a1ae6a2155", 8192, "SDX CP/M type 07 (sdxcpm07, MAME's)",
            KnownDump::Status::Acceptable}}},
+        {"mtx.cfx", "CFX ROM (up to 16K, ROM slots 4 and 5: for the CFX)", false,
+         {{"704c67929ba44e878662db51cd34d49dd5c1d3be", 15381, "CFX (MEMU's)", KnownDump::Status::Ideal},
+          {"3973016bbbd36ac958915e187f26816ec431ef87", 15100, "CFX Duo 15 build 153 (MAME's)", KnownDump::Status::Ideal},
+          {"33a7f503a84602aaf93ba61f55a3e4d5dbb223ce", 15100, "CFX Duo 15 build 151 (MAME's)", KnownDump::Status::Acceptable},
+          {"3e8dcc3d88158e0dc30d7d9ecec7e427883f7171", 16384, "CFX Duo 12 build 103 (MAME's)", KnownDump::Status::Acceptable}}},
         {"mtx.80col", "80-column board character PROM (4K; without it, MEMU's drawing of the characters)", false,
          {{"f84883f79bed34501e5828336894fad929bddbb5", 4096, "80z_7a.bin (alpha)", KnownDump::Status::Ideal}}},
     };

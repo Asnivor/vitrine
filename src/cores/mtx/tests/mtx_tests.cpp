@@ -409,3 +409,27 @@ TEST_CASE("MTX: a program SAVEd to tape LOADs back (local)", "[mtx][tape][local]
   run(*b, 30);
   CHECK(non_backdrop(*b) > before + 100);  // the line listed
 }
+
+// The CFX: its ROM (slots 4 and 5) adds the USER commands for a CompactFlash card on its 82C55; USER DIR lists
+// the card's files through the ATA registers.
+TEST_CASE("MTX: the CFX reads a CompactFlash card's catalogue (local)", "[mtx][disk][local]") {
+  const auto card = kLocal / "mtx/cfx/CFX-sample-img (GOOD)-type18-SDdisc.bin";
+  const auto* f = cores::find_core("mtx");
+  host::FirmwareManager fw(kLocal / "firmware", {});
+  bool rom = false;
+  for (const auto& r : f->firmware()) {
+    rom = rom || (r.id == "mtx.cfx" && fw.resolve(r).found());
+  }
+  if (!have_firmware() || !rom || !std::filesystem::exists(card)) {
+    SKIP("the CFX ROM or the CFX sample card are not in tests/data/local");
+  }
+  auto s = boot("MTX512", {{"disk_system", "CFX"}});
+  s->insert_media(1, read_file(card), "card.bin");
+  run(*s, 500);
+  type(*s, "\n");
+  run(*s, 100);
+  const int before = non_backdrop(*s);
+  type(*s, "USER DIR\n");
+  run(*s, 200);
+  CHECK(non_backdrop(*s) > before + 2000);
+}
