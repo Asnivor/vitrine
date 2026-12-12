@@ -136,11 +136,12 @@ TEST_CASE("C16: save at N/2, run to N, reload and replay: the same frames (local
     SKIP("The C16/Plus/4 ROMs are not in tests/data/local/firmware/c16");
   }
   const auto* f = cores::find_core("c16");
-  for (const char* model : {"C16", "Plus4", "Plus4Ntsc"}) {
-    INFO(model);
+  for (const auto& [model, drive] : {std::pair{"C16", "None"}, std::pair{"Plus4", "None"}, std::pair{"Plus4Ntsc", "None"},
+                                     std::pair{"C16", "1541II"}, std::pair{"Plus4", "1551"}}) {
+    INFO(model << " " << drive);
     emu::SettingsValues sync(f->sync_schema());
     sync.set("model", std::string(model));
-    sync.set("drive", std::string("None"));
+    sync.set("drive", std::string(drive));
     const auto report = host::verify_determinism(*f, sync, 200, 1, options());
     INFO(report.check << " at frame " << report.frame << ": " << report.detail);
     CHECK(report.passed);
