@@ -74,6 +74,8 @@ enum class TapeBlockType {
   UefData,
   UefCarrier,
   UefGap,
+  // the Oric (formats/oric_tap)
+  OricData,
 };
 
 [[nodiscard]] const char* tape_block_type_name(TapeBlockType type);

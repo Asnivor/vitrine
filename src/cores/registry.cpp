@@ -8,6 +8,7 @@
 #include "cores/c64/c64.h"
 #include "cores/jukebox/jukebox.h"
 #include "cores/mtx/mtx.h"
+#include "cores/oric/oric.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/testcore/testcore.h"
 #include "cores/zxspectrum/zx_spectrum.h"
@@ -27,6 +28,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &bbcmicro_factory(),
       &c64_factory(),
       &mtx_factory(),
+      &oric_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });

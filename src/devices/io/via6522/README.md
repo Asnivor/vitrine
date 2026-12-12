@@ -13,6 +13,9 @@ showing T1's PB7.
 as the datasheet says, as b2 does for port B and as beebjit (`via.c`) does. b2's port-A code tests
 this condition the other way round.
 
+**`pb7()` (2026-12-11, the Oric):** PB7's level as driven, T1's output when ACR bit 7 gives it the pin. The
+Oric's ROM writes its tape signal with T1 on PB7.
+
 ## Not modelled
 
 - The shift register's shifting: it holds what is written, as b2's does. beebjit's `via.c` has an

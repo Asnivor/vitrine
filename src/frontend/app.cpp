@@ -1635,6 +1635,10 @@ const BezelModel* App::machine_monitor() const {
     const auto& display = session_->settings().get_string("display");
     return find_bezel(display == "TV" ? "tv" : "cub");
   }
+  if (core == "oric") {
+    // the Oric through its modulator, a TV; on its RGB socket or clean, no case drawn
+    return find_bezel(session_->settings().get_string("display") == "TV" ? "tv" : "off");
+  }
   return find_bezel(core == "zxspectrum" || core == "mtx" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
 }
 

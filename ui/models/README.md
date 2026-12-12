@@ -31,4 +31,9 @@ and each derivative keeps the original's licence.
 | `mtx/MTX500.png` | [Memotech MTX500.jpg](https://commons.wikimedia.org/wiki/File:Memotech_MTX500.jpg). Cut out from its white background by a flood fill | Bilby | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
 | `mtx/MTX512.png`, `mtx/RS128.png` | [Memotech MTX512 (Thomas Conté).jpg](https://commons.wikimedia.org/wiki/File:Memotech_MTX512_(Thomas_Cont%C3%A9).jpg). The RS128 has the MTX512's case; the MTX512 stands in for it, as no free photograph of an RS128 was found | Thomas Conté | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
 
+| `oric/Atmos.png` | [Oric Atmos-CnAM 43734-IMG 5382-white.jpg](https://commons.wikimedia.org/wiki/File:Oric_Atmos-CnAM_43734-IMG_5382-white.jpg). The Atmos 48K of the Musée des Arts et Métiers, cut out from its white background by a flood fill | Rama | [CC BY-SA 3.0 fr](https://creativecommons.org/licenses/by-sa/3.0/fr/deed.en) |
+| `oric/Oric1.png`, `oric/Oric1_16K.png` | [Oric I-CnAM PR001-IMG 5376-white.jpg](https://commons.wikimedia.org/wiki/File:Oric_I-CnAM_PR001-IMG_5376-white.jpg). The 16K and 48K share the case; cut out the same way | Rama | [CC BY-SA 3.0 fr](https://creativecommons.org/licenses/by-sa/3.0/fr/deed.en) |
+
+| `oric/Pravetz8D.png` | [Pravetz 8d with manual.png](https://commons.wikimedia.org/wiki/File:Pravetz_8d_with_manual.png). The machine alone, cropped from beside its manual and cut out from the wooden table by a flood fill, the cable above it masked off | DefenceForce | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
+
 The Pentagon 128 has no picture: Commons has no freely licensed photograph of one.

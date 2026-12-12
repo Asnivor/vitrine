@@ -66,6 +66,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/bbc_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/bbc_b2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_boot_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/oric/tests/oric_boot_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/oric/tests/oric_media_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/oric/tests/oric_machine_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_tape_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_cart_tests.cpp

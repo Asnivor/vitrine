@@ -106,6 +106,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/scp/scp_format.cpp
   storage/floppy/formats/sector_formats.cpp
   storage/floppy/formats/sam/sam_formats.cpp
+  storage/floppy/formats/oric/oric_formats.cpp
+  storage/floppy/formats/oric/oric_formats.h
   storage/floppy/formats/sam/sam_formats.h
   storage/floppy/formats/d81/d81.cpp
   storage/floppy/formats/d81/d81.h
@@ -129,6 +131,8 @@ add_library(vitrine_devices STATIC
   storage/tape/formats/tape_formats.h
   storage/tape/formats/tzx/tzx_format.cpp
   storage/tape/formats/uef/uef_format.cpp
+  storage/tape/formats/oric_tap/oric_tap.cpp
+  storage/tape/formats/oric_tap/oric_tap.h
   storage/tape/formats/c64tap/c64tap_format.cpp
   storage/floppy/media/gcr_disk.cpp
   storage/floppy/media/gcr_disk.h
