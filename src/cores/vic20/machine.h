@@ -48,7 +48,7 @@ struct Config {
   // a 1541 on the serial bus as device 8: its DOS ROM (16K), or empty for none
   std::vector<std::uint8_t> drive_rom;
   bool accelerate_loaders = true;  // the KERNAL's tape loading sped up (docs/vic20.md §6.1)
-  // VICE's test bench register: a program's write to $910F is its result (0 passed, $FF failed); VIA1 sees it too
+  // VICE's test bench register: a program's write to $910F is its result (0 passed, $FF failed)
   bool debug_register = false;
 };
 

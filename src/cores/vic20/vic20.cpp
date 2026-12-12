@@ -96,7 +96,7 @@ const SettingsSchema& sync_schema_instance() {
                true);
     s.add_bool("debug_register", "Test bench register",
                "VICE's test bench register: a program's write to $910F is its result (shown in the Debug memory "
-               "domain), as well as reaching VIA1. For running test programs; off on a real VIC-20.",
+               "domain). For running test programs; off on a real VIC-20.",
                false);
     return s;
   }();

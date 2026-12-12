@@ -294,10 +294,10 @@ void Machine::io0_write(std::uint16_t a, std::uint8_t v) {
   if ((a & 0x0300) == 0) {
     vic_.write(a & 0x0F, v);
   }
+  if (config_.debug_register && a == 0x910F) {
+    debug_ = {1, v};  // (nothing else answers there)
+  }
   if ((a & 0x10) != 0) {
-    if (config_.debug_register && a == 0x910F) {
-      debug_ = {1, v};
-    }
     via1_.write(a & 0x0F, v);
   }
   if ((a & 0x20) != 0) {
