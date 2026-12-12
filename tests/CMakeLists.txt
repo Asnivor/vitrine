@@ -63,6 +63,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/samcoupe/tests/samcoupe_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mtx/tests/mtx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/msx/tests/msx_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/zx80/tests/zx80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80ctc/tests/z80ctc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80dart/tests/z80dart_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/tms9918/tests/tms9918_tests.cpp

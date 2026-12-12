@@ -17,6 +17,7 @@
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/testcore/testcore.h"
 #include "cores/vic20/vic20.h"
+#include "cores/zx80/zx80.h"
 #include "cores/zxspectrum/zx_spectrum.h"
 
 #include <array>
@@ -41,6 +42,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vic20_factory(),
       &electron_factory(),
       &msx_factory(),
+      &zx80_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });
