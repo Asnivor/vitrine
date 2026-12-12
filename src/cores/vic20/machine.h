@@ -81,6 +81,8 @@ public:
   void execute_frame();
   [[nodiscard]] std::int64_t last_frame_cycles() const { return last_frame_cycles_; }
   [[nodiscard]] std::uint64_t cycles() const { return cycles_; }
+  // the cycles since the power came on (or the RESET line was let go)
+  [[nodiscard]] std::uint64_t cycles_since_reset() const { return cycles_ - reset_cycle_; }
   [[nodiscard]] std::uint32_t cpu_hz() const;
 
   // ---- input ----
@@ -208,7 +210,7 @@ private:
   bool tape_level_ = true;
   std::uint64_t next_tape_edge_ = 0;
 
-  std::uint64_t cycles_ = 0;
+  std::uint64_t cycles_ = 0, reset_cycle_ = 0;
   std::int64_t last_frame_cycles_ = 0;
 };
 

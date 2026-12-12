@@ -84,6 +84,7 @@ void Machine::power_on() {
   drive_acc_ = 0;
   cpu_data_ = 0;
   irq_ = nmi_ = false;
+  reset_cycle_ = cycles_;
   update_tape();
 }
 
@@ -94,6 +95,7 @@ void Machine::reset() {
     drive_->reset();
   }
   cpu_.reset_now();
+  reset_cycle_ = cycles_;
 }
 
 // ---- the address decoding ----
@@ -596,6 +598,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("restore", restore_);
     ar.sync("joystick", joystick_);
     ar.sync("cycles", cycles_);
+    ar.sync("reset_cycle", reset_cycle_);
     ar.sync("last_frame_cycles", last_frame_cycles_);
     ar.sync_array("debug", std::span(debug_));
     ar.sync("irq", irq_);

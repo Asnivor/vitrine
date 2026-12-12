@@ -1116,6 +1116,11 @@ private:
       machine_->tape_press_play();
       autoload_.phase = kAutoTypeRun;
     } else if (autoload_.phase == kAutoTypeLoad) {
+      // (the VIC-20 is at READY. before the 1541 has finished its own start: its DOS tests its RAM and ROM for
+      // about two and a half seconds, and a LOAD sent before then hangs at SEARCHING)
+      if (machine_->cycles_since_reset() < 3ULL * machine_->cpu_hz()) {
+        return;
+      }
       autoload_.row = ram[0xD6];
       type_keys(autoload_.machine_code ? "LOAD\"*\",8,1\r" : "LOAD\"*\",8\r");
       autoload_.phase = kAutoTypeRun;

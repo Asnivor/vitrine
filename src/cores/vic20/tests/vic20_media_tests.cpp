@@ -277,3 +277,30 @@ TEST_CASE("VIC-20: the light pen held to the picture latches where it points (lo
   CHECK(lp_x >= 82);
   CHECK(lp_x <= 88);
 }
+
+TEST_CASE("VIC-20: a program file loaded from a disk made for it (local)", "[vic20]") {
+  const auto file = local() / "vic20" / "media" / "blitz.prg";
+  const auto c64 = local() / "firmware" / "c64";
+  if (!have_roms() || !std::filesystem::exists(file) || !std::filesystem::exists(c64 / "1541-II.251968-03.bin")) {
+    SKIP("The VIC-20 ROMs, a 1541 ROM or the test program are not in tests/data/local");
+  }
+  const auto* f = cores::find_core("vic20");
+  static host::FirmwareManager fw(local() / "firmware", std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("model", std::string("VicPal"));
+  sync.set("drive", std::string("1541II"));
+  sync.set("program_load", std::string("Disk"));
+  emu::SettingsValues settings(f->settings_schema());
+  settings.set("signal", std::string("Clean"));
+  host::Session s(*f, sync, settings, o);
+  s.core().service<emu::MediaBay>()->insert(slot(s, "tape"), read(file), "blitz.prg");
+  std::string text;
+  for (int i = 0; i < 40 && text.find("BLITZ") == std::string::npos; ++i) {
+    run(s, 50);
+    text = screen(s);
+  }
+  INFO(text);
+  CHECK(text.find("BLITZ") != std::string::npos);  // loaded by LOAD"*",8 from the made disk, and RUN
+}
