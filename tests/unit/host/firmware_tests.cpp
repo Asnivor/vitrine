@@ -51,6 +51,7 @@ std::string sha(const std::vector<std::uint8_t>& d) { return sha1_hex(std::as_by
 // declared one digit short).
 TEST_CASE("Every core declares its firmware SHA-1s as 40 lower-case hex digits", "[firmware]") {
   for (const auto* factory : cores::all_cores()) {
+    REQUIRE(factory != nullptr);  // (the registry's list once ended in a null after a merge)
     for (const auto& req : factory->firmware()) {
       for (const auto& dump : req.known_dumps) {
         INFO(factory->info().id << " " << req.id << " " << dump.label << ": " << dump.sha1);
