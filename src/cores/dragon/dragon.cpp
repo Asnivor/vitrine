@@ -45,14 +45,18 @@ const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
     s.add_enum("model", "Model",
-               "The Dragon to emulate. The Dragon 32 (1982) has 32K; the Dragon 64 (1983) has 64K, a second BASIC "
-               "for its all-RAM mode (BOOT from the first) and a serial port.",
-               "Dragon32", {{"Dragon32", "Dragon 32"}, {"Dragon64", "Dragon 64"}});
+               "The machine to emulate. The Dragon 32 (1982) has 32K; the Dragon 64 (1983) has 64K, a second BASIC "
+               "for its all-RAM mode (EXEC from the first) and a serial port. The Tandy Color Computer 2 is the "
+               "American machine the Dragon was built from: NTSC (60 Hz, its artefact colours), 64K, Color and "
+               "Extended BASIC, its own keyboard wiring.",
+               "Dragon32", {{"Dragon32", "Dragon 32"}, {"Dragon64", "Dragon 64"}, {"CoCo", "Tandy Color Computer 2"}});
     s.add_enum("dos", "Disk system",
                "The disk cartridge in the cartridge port, with its two drives: Dragon Data's DragonDOS (1.0), "
-               "SuperDOS (E6, a corrected DragonDOS that most later software prefers), or none (tape only, and "
-               "BASIC's whole memory free). A ROM cartridge put in takes the DOS cartridge's place.",
-               "DragonDOS", {{"DragonDOS", "DragonDOS 1.0"}, {"SuperDOS", "SuperDOS E6"}, {"None", "None"}});
+               "SuperDOS (E6, a corrected DragonDOS that most later software prefers), Tandy's Disk BASIC (RS-DOS "
+               "1.1, the CoCo's), or none (tape only, and BASIC's whole memory free). A Dragon takes DragonDOS or "
+               "SuperDOS, a CoCo RS-DOS. A ROM cartridge put in takes the DOS cartridge's place.",
+               "DragonDOS", {{"DragonDOS", "DragonDOS 1.0"}, {"SuperDOS", "SuperDOS E6"}, {"RSDOS", "RS-DOS 1.1"},
+                             {"None", "None"}});
     s.add_bool("auto_tape", "Auto start/stop tape",
                "Start the tape when the machine closes the cassette motor relay, and stop it when it opens it, as a "
                "recorder plugged into the motor socket does.",
@@ -78,13 +82,21 @@ const SettingsSchema& settings_schema_instance() {
                "How the picture reaches the screen: clean (each colour as the VDG makes it, as XRoar shows a PAL "
                "Dragon), or through the modulator to a TV, a composite PAL signal decoded as a TV decodes it (the "
                "luma's detail bleeding into colour, the colours softened, PAL's delay line).",
-               "Clean", {{"Clean", "Clean"}, {"Composite", "TV (composite, through the modulator)"}});
+               "Auto", {{"Auto", "Auto (a Dragon clean, a CoCo composite)"}, {"Clean", "Clean"},
+                        {"Composite", "TV (composite, through the modulator)"}});
+    s.add_enum("artefact", "Artefact colours (CoCo)",
+               "On an NTSC CoCo the high-resolution graphics' patterns show as colours on a TV: pixel pairs 00, 01, 10, "
+               "11 as black, blue, red, white, or (the machine having powered up in the other phase, as a real one "
+               "does at random) black, red, blue, white. Most games expect the first (XRoar's default).",
+               "KBRW", {{"KBRW", "Black, blue, red, white"}, {"KRBW", "Black, red, blue, white"}});
     return s;
   }();
   return schema;
 }
 
-Model model_of(const std::string& v) { return v == "Dragon64" ? Model::Dragon64 : Model::Dragon32; }
+Model model_of(const std::string& v) {
+  return v == "Dragon64" ? Model::Dragon64 : v == "CoCo" ? Model::CoCo : Model::Dragon32;
+}
 
 std::string hex(std::uint64_t v, int digits) {
   char buf[24];
@@ -135,18 +147,31 @@ public:
       base_.rom0 = firmware("dragon.d64_1", "Dragon 64 BASIC (32K mode) ROM");
       base_.rom1 = firmware("dragon.d64_2", "Dragon 64 BASIC (64K mode) ROM");
       base_.ram_kb = 64;
+    } else if (model_ == Model::CoCo) {
+      // Extended Color BASIC at &8000, Color BASIC at &A000
+      base_.rom0 = firmware("coco.extbas11", "Extended Color BASIC 1.1 ROM");
+      base_.rom0.resize(0x2000, 0xFF);
+      auto bas = firmware("coco.bas12", "Color BASIC 1.2 ROM");
+      bas.resize(0x2000, 0xFF);
+      base_.rom0.insert(base_.rom0.end(), bas.begin(), bas.end());
+      base_.ram_kb = 64;
     } else {
       base_.rom0 = firmware("dragon.d32", "Dragon 32 BASIC ROM");
       base_.ram_kb = 32;
     }
-    const auto& dos = sync.get_string("dos");
+    // a Dragon takes DragonDOS or SuperDOS, a CoCo RS-DOS (the other machine's choice is taken as its own)
+    auto dos = sync.get_string("dos");
+    if (model_ == Model::CoCo && (dos == "DragonDOS" || dos == "SuperDOS")) dos = "RSDOS";
+    if (model_ != Model::CoCo && dos == "RSDOS") dos = "DragonDOS";
     if (dos == "DragonDOS") {
       dos_rom_ = firmware("dragon.dragondos", "DragonDOS 1.0 ROM");
     } else if (dos == "SuperDOS") {
       dos_rom_ = firmware("dragon.superdos", "SuperDOS E6 ROM");
+    } else if (dos == "RSDOS") {
+      dos_rom_ = firmware("coco.disk11", "Disk BASIC 1.1 (RS-DOS) ROM");
     }
     if (!dos_rom_.empty()) {
-      base_.cart = dragon::CartKind::DragonDos;
+      base_.cart = dos == "RSDOS" ? dragon::CartKind::RsDos : dragon::CartKind::DragonDos;
       base_.cart_rom = dos_rom_;
     }
     base_.auto_tape = sync.get_bool("auto_tape");
@@ -195,12 +220,16 @@ public:
     const auto& pic = composite_ ? decoded_ : machine_->picture();
     // 720 VDG half-pixels at 14.218 MHz are 747 square ones on a PAL screen (whose square pixels come at 14.75
     // MHz); each line is two of the 576-line picture's
-    return {pic.data(), dragon::Machine::kPictureWidth, dragon::Machine::kPictureHeight, dragon::Machine::kPictureWidth,
-            747, 2 * dragon::Machine::kPictureHeight, 1};
+    // (a CoCo's NTSC half-pixels at 14.32 MHz against NTSC's square pixels at 12.27 MHz: 617 wide)
+    const int h = machine_->picture_height();
+    return {pic.data(), dragon::Machine::kPictureWidth, h, dragon::Machine::kPictureWidth,
+            model_ == Model::CoCo ? 617 : 747, 2 * h, 1};
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
   [[nodiscard]] Rational refresh_rate() const override {
-    return Rational{dragon::Machine::kTickHz, dragon::Machine::kFrameTicks};
+    return Rational{static_cast<std::uint64_t>(dragon::Machine::tick_hz_of(model_)),
+                    static_cast<std::uint64_t>(model_ == Model::CoCo ? dragon::Machine::kNtscFrameTicks
+                                                                     : dragon::Machine::kFrameTicks)};
   }
   [[nodiscard]] FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }
@@ -209,14 +238,19 @@ public:
     volume_ = static_cast<int>(s.get_int("volume"));
     machine_->set_volume(volume_);
     machine_->set_palette(s.get_string("palette") == "Ideal" ? 1 : 0);
-    composite_ = s.get_string("signal") == "Composite";
+    const auto& signal = s.get_string("signal");
+    const bool ntsc = model_ == Model::CoCo;
+    composite_ = signal == "Composite" || (signal == "Auto" && ntsc);
+    artefact_red_blue_ = s.get_string("artefact") == "KRBW";
     devices::TvDecoder::Params p;
-    p.standard = devices::TvDecoder::Standard::Pal;
+    p.standard = ntsc ? devices::TvDecoder::Standard::Ntsc : devices::TvDecoder::Standard::Pal;
     p.input = devices::TvDecoder::Input::Composite;
-    // the subcarrier against the VDG's half-pixel clock: 4.43361875 MHz at 14.218 MHz, 29/93 (XRoar's ratio)
-    p.subcarrier_num = 29;
-    p.subcarrier_den = 93;
-    p.pixel_hz = static_cast<double>(dragon::Machine::kTickHz);
+    // the subcarrier against the VDG's half-pixel clock: PAL 4.43361875 MHz at 14.218 MHz, 29/93 (XRoar's ratio);
+    // NTSC 3.579545 MHz at 14.31818 MHz, exactly a quarter (which makes the artefact colours)
+    p.subcarrier_num = ntsc ? 1 : 29;
+    p.subcarrier_den = ntsc ? 4 : 93;
+    p.delay_line = !ntsc;
+    p.pixel_hz = static_cast<double>(dragon::Machine::tick_hz_of(model_));
     p.luma_hz = 3'000'000.0;  // through the TV's tuner
     p.chroma_hz = 800'000.0;
     p.chroma_scale = 1.0f;
@@ -227,22 +261,32 @@ public:
   void decode_composite() {
     const auto& m = *machine_;
     const auto& c = m.picture_colours();
-    constexpr int w = dragon::Machine::kPictureWidth, h = dragon::Machine::kPictureHeight;
+    constexpr int w = dragon::Machine::kPictureWidth;
+    const int h = m.picture_height();
     std::array<std::array<float, 3>, 16> yuv{};
     for (int i = 0; i < 16; ++i) {
       const auto e = m.ybr(i);
       // the decoder's U and V as PAL scales them (it divides by 0.493 and 0.877 and applies the JPEG matrix)
-      yuv[static_cast<std::size_t>(i)] = {e.y, 0.493111f * e.b_y / 1.772f, 0.877283f * e.r_y / 1.402f};
+      // (NTSC: U and V as usual, scaled to the SONY matrix's I and Q, whose 1.630 is 1.705 times YIQ's 0.956, and
+      // by the 2.08 the decoder's chroma loses with the subcarrier at a quarter of the sample rate: measured on a flat
+      // field against the clean palette)
+      yuv[static_cast<std::size_t>(i)] = model_ == Model::CoCo
+                                             ? std::array<float, 3>{e.y, 0.492f * e.b_y * 1.22f, 0.877f * e.r_y * 1.22f}
+                                             : std::array<float, 3>{e.y, 0.493111f * e.b_y / 1.772f, 0.877283f * e.r_y / 1.402f};
     }
-    for (std::size_t i = 0; i < c.size(); ++i) {
+    const auto n = static_cast<std::size_t>(w) * static_cast<std::size_t>(h);
+    for (std::size_t i = 0; i < n; ++i) {
       const auto& v = yuv[c[i] & 15];
       sig_y_[i] = v[0];
       sig_u_[i] = v[1];
       sig_v_[i] = v[2];
     }
-    const double ratio = 29.0 / 93.0;
+    const auto& p = decoder_.params();
+    const double ratio = static_cast<double>(p.subcarrier_num) / p.subcarrier_den;
     const double per_line = std::fmod(dragon::Machine::kLineTicks * ratio, 1.0);
-    const double phase0 = std::fmod(static_cast<double>(m.ticks() % 93) * ratio, 1.0);
+    // NTSC: the line and the frame are whole cycles of the subcarrier, so the phase is the power-up's (the setting)
+    const double phase0 = model_ == Model::CoCo ? (artefact_red_blue_ ? 0.25 : 0.75)
+                                                 : std::fmod(static_cast<double>(m.ticks() % 93) * ratio, 1.0);
     decoder_.decode(sig_y_.data(), sig_u_.data(), sig_v_.data(), w, h, w, phase0, per_line,
                     (counters_.frame & 1) != 0, decoded_.data(), w);
   }
@@ -305,7 +349,8 @@ private:
 
   void build_controller() {
     for (const auto& k : dragon::keys()) {
-      key_buttons_.push_back({controller_def_.add_button(k.control, "Keyboard"), k.row, k.column});
+      const int row = model_ == Model::CoCo ? dragon::coco_row(k.row) : k.row;
+      key_buttons_.push_back({controller_def_.add_button(k.control, "Keyboard"), row, k.column});
     }
     // the two joysticks (each pot driven to its end by a direction), their fire buttons
     for (int p = 0; p < 2; ++p) {
@@ -643,7 +688,8 @@ private:
                                    false};
     }
     if (machine_->has_dos()) {
-      return CartridgeInfo::Report{"Disk cartridge", "DragonDOS (WD2797)", "8K", "", false};
+      return CartridgeInfo::Report{"Disk cartridge", machine_->rsdos() ? "RS-DOS (WD1793)" : "DragonDOS (WD2797)", "8K", "",
+                                   false};
     }
     return std::nullopt;
   }
@@ -763,6 +809,7 @@ private:
   std::unique_ptr<dragon::Machine> machine_;
   // the composite picture (set aside here: run_frame allocates nothing)
   bool composite_ = false;
+  bool artefact_red_blue_ = false;
   devices::TvDecoder decoder_;
   std::vector<float> sig_y_ = std::vector<float>(dragon::Machine::kPictureWidth * dragon::Machine::kPictureHeight),
                      sig_u_ = sig_y_, sig_v_ = sig_y_;
@@ -847,6 +894,12 @@ public:
          {{"e3c8986bb1d44269c4587b04f1ca27a70b0aaa2e", 16384, "d64_2.rom", S::Ideal}}},
         {"dragon.dragondos", "DragonDOS 1.0", true, {{"a8918c71d319237c1e3155bb38620acb114a80bc", 8192, "ddos10.rom", S::Ideal}}},
         {"dragon.superdos", "SuperDOS E6", false, {{"ef157016386ed463374de6bac84d1f8ce654ed80", 8192, "sdose6.rom", S::Ideal}}},
+        {"coco.bas12", "Color BASIC 1.2 (Tandy Color Computer)", false,
+         {{"0f14dc46c647510eb0b7bd3f53e33da07907d04f", 8192, "bas12.rom", S::Ideal}}},
+        {"coco.extbas11", "Extended Color BASIC 1.1 (Tandy Color Computer)", false,
+         {{"ad927fb4f30746d820cb8b860ebb585e7f095dea", 8192, "extbas11.rom", S::Ideal}}},
+        {"coco.disk11", "Disk BASIC 1.1 (RS-DOS, Tandy Color Computer)", false,
+         {{"10bdc5aa2d7d7f205f67b47b19003a4bd89defd1", 8192, "disk11.rom", S::Ideal}}},
     };
     return kFirmware;
   }
@@ -854,6 +907,10 @@ public:
     return std::make_unique<Dragon>(params);
   }
   [[nodiscard]] std::vector<std::string> per_model_sync_keys() const override { return {"dos"}; }
+  [[nodiscard]] std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
+    if (model == "CoCo") return {{"dos", SettingValue{std::string("RSDOS")}}};
+    return {};
+  }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     // where the Dragon's keys sit on a UK PC keyboard
     std::map<std::string, std::string> b{

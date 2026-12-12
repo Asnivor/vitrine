@@ -28,16 +28,18 @@
 
 namespace vitrine::cores::dragon {
 
-enum class Model : int { Dragon32, Dragon64 };
+// The Dragons (PAL), and the Tandy Color Computer 2 (NTSC) they were built from.
+enum class Model : int { Dragon32, Dragon64, CoCo };
 
-// The cartridge port: a DOS cartridge (its ROM and a WD2797 with up to four drives), a plain ROM cartridge, or
-// nothing.
-enum class CartKind : int { None, Rom, DragonDos };
+// The cartridge port: a DOS cartridge (its ROM and a WD2797 or WD1793 with its drives), a plain ROM cartridge, or
+// nothing. DragonDOS (and SuperDOS) has the FDC at &FF40 and its latch at &FF48; RS-DOS (Tandy's Disk BASIC) its
+// latch at &FF40 and the FDC at &FF48, DRQ halting the CPU.
+enum class CartKind : int { None, Rom, DragonDos, RsDos };
 
 // What a machine is built with: fixed for its life (the sync settings, resolved).
 struct Config {
   Model model = Model::Dragon32;
-  std::vector<std::uint8_t> rom0;  // 16K at &8000: BASIC (the Dragon 64's 32K-mode BASIC)
+  std::vector<std::uint8_t> rom0;  // 16K at &8000: BASIC (the Dragon 64's 32K-mode BASIC; the CoCo's Extended and Color BASIC)
   std::vector<std::uint8_t> rom1;  // 16K: the Dragon 64's 64K-mode BASIC (PIA1 PB2 low picks it)
   int ram_kb = 32;                 // 32 or 64
   CartKind cart = CartKind::None;
@@ -72,12 +74,18 @@ using Vdg = devices::Mc6847<VdgLink>;
 
 class Machine final : devices::TapeHost, devices::FdcHost {
 public:
-  // The clock: the PAL Dragon's 14.218 MHz crystal (a CPU cycle is 16 ticks, 8 in the fast modes).
+  // The clock: the PAL Dragon's 14.218 MHz crystal, the NTSC CoCo's 14.31818 MHz (a CPU cycle is 16 ticks, 8 in
+  // the fast modes).
   static constexpr std::int64_t kTickHz = 14'218'000;
-  // A frame: 262 lines of the VDG and the 50 lines the PAL circuit inserts, 912 ticks each.
+  static constexpr std::int64_t kNtscTickHz = 14'318'180;
+  // A frame: the VDG's 262 lines (the CoCo's), and on a Dragon the 50 lines the PAL circuit inserts, 912 ticks each.
   static constexpr int kLineTicks = 912;
   static constexpr int kFrameLines = 312;
   static constexpr int kFrameTicks = kLineTicks * kFrameLines;  // 284544: 49.97 Hz
+  static constexpr int kNtscFrameTicks = kLineTicks * 262;      // 238944: 59.92 Hz
+  [[nodiscard]] static std::int64_t tick_hz_of(Model m) { return m == Model::CoCo ? kNtscTickHz : kTickHz; }
+  [[nodiscard]] std::int64_t tick_hz() const { return tick_hz_of(config_.model); }
+  [[nodiscard]] int frame_ticks() const { return coco() ? kNtscFrameTicks : kFrameTicks; }
   // The picture kept: the active area with its borders round it (as a PAL TV shows), in VDG half-pixels.
   static constexpr int kPictureWidth = 720;
   static constexpr int kPictureHeight = 280;
@@ -86,6 +94,10 @@ public:
   // vertical blanking; from line 25 the top border's 38 lines, the 192 of the picture, the bottom border's 24 and the
   // 25 inserted (black) lines below it
   static constexpr int kPictureTop = 25;
+  // the CoCo: 240 lines, the picture's 192 with 24 lines of border above and below
+  static constexpr int kNtscPictureTop = 14;
+  static constexpr int kNtscPictureHeight = 240;
+  [[nodiscard]] int picture_height() const { return coco() ? kNtscPictureHeight : kPictureHeight; }
 
   explicit Machine(Config config);
   ~Machine() override = default;
@@ -95,6 +107,7 @@ public:
   [[nodiscard]] const Config& config() const { return config_; }
   [[nodiscard]] Model model() const { return config_.model; }
   [[nodiscard]] bool dragon64() const { return config_.model == Model::Dragon64; }
+  [[nodiscard]] bool coco() const { return config_.model == Model::CoCo; }
 
   // ---- running ----
   // One frame: to the next field sync (FS rising), at an instruction boundary.
@@ -116,11 +129,12 @@ public:
   bool input_read = false;  // the keyboard was scanned this frame (else a lag frame)
 
   // ---- media ----
-  devices::TapeDeck deck{*this, static_cast<double>(kTickHz) / 3'500'000.0};
+  devices::TapeDeck deck;
   [[nodiscard]] bool tape_motor() const { return motor_; }
   void insert_disk(int drive, std::shared_ptr<devices::FluxDisk> disk);
   [[nodiscard]] const devices::FloppyDrive& drive(int d) const { return drives_[static_cast<std::size_t>(d & 3)]; }
-  [[nodiscard]] bool has_dos() const { return config_.cart == CartKind::DragonDos; }
+  [[nodiscard]] bool has_dos() const { return config_.cart == CartKind::DragonDos || config_.cart == CartKind::RsDos; }
+  [[nodiscard]] bool rsdos() const { return config_.cart == CartKind::RsDos; }
   [[nodiscard]] bool fdc_active() const { return has_dos() && (fdc.busy() || dos_motor_); }
 
   // the printer: the frame's printed bytes (emu::Printer; room reserved, output only, not state)
@@ -243,6 +257,9 @@ private:
   std::uint8_t dos_latch_ = 0;
   bool dos_motor_ = false, dos_nmi_enable_ = false;
   bool fdc_drq_ = false, fdc_intrq_ = false;
+  bool rs_halt_enable_ = false, rs_density_ = false;  // RS-DOS's latch: HALT on DRQ, single density
+  void rs_latch(std::uint8_t v);
+  void rs_halt();
 
   // the picture
   std::vector<std::uint32_t> picture_;

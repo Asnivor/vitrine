@@ -30,5 +30,6 @@ and each derivative keeps the original's licence.
 | `c64/C64Gs.png` | [C64GS-Console-Set.jpg](https://commons.wikimedia.org/wiki/File:C64GS-Console-Set.jpg). The console with its joystick, cut out from the white background by a flood fill | Evan-Amos | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `dragon/Dragon32.png` | [Dragon 32.jpg](https://commons.wikimedia.org/wiki/File:Dragon_32.jpg) | Liftarn; edited by Bill Bertram (Pixel8) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
 | `dragon/Dragon64.png` | [Dragon 64.jpg](https://commons.wikimedia.org/wiki/File:Dragon_64.jpg) | Beatrice Rescazzi | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
+| `dragon/CoCo.png` | [TRS-80 Color Computer 2-64K.jpg](https://commons.wikimedia.org/wiki/File:TRS-80_Color_Computer_2-64K.jpg) | Lamune | Copyrighted free use (any purpose, attribution not required) |
 
 The Pentagon 128 has no picture: Commons has no freely licensed photograph of one.

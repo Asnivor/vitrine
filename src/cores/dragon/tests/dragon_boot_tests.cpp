@@ -150,7 +150,9 @@ TEST_CASE("Dragon: replays deterministically from a savestate (local)", "[dragon
     SKIP("The Dragon ROMs are not in tests/data/local/firmware/dragon");
   }
   const auto* f = cores::find_core("dragon");
-  for (const auto& [model, dos] : {std::pair{"Dragon32", "None"}, std::pair{"Dragon64", "DragonDOS"}}) {
+  for (const auto& [model, dos] :
+       {std::pair{"Dragon32", "None"}, std::pair{"Dragon64", "DragonDOS"}, std::pair{"CoCo", "RSDOS"}}) {
+    if (std::string(model) == "CoCo" && !std::filesystem::exists(firmware_dir() / "disk11.rom")) continue;
     INFO(model << " " << dos);
     const auto report = host::verify_determinism(*f, sync_for(model, dos), 200, 1, options());
     INFO(report.check << " at frame " << report.frame << ": " << report.detail);

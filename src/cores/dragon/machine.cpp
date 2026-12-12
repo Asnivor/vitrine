@@ -94,7 +94,11 @@ constexpr int kSingleBitOffset[3] = {0, 0, 3900};
 
 } // namespace
 
-Machine::Machine(Config config) : config_(std::move(config)), cpu(cpu_link), vdg(vdg_link) {
+Machine::Machine(Config config)
+    : deck(*this, static_cast<double>(tick_hz_of(config.model)) / 3'500'000.0),
+      cpu(cpu_link),
+      vdg(vdg_link),
+      config_(std::move(config)) {
   cpu_link.m = this;
   vdg_link.m = this;
   config_.rom0.resize(0x4000, 0xFF);
@@ -102,12 +106,14 @@ Machine::Machine(Config config) : config_(std::move(config)), cpu(cpu_link), vdg
     config_.rom1.resize(0x4000, 0xFF);
   }
   if (!config_.cart_rom.empty()) {
-    // an 8K cartridge appears twice in its 16K window
-    const auto size = config_.cart_rom.size() <= 0x2000 ? 0x2000u : 0x4000u;
+    // a cartridge smaller than its 16K window appears again through the rest (a 4K or 8K ROM sees only the low
+    // address lines); one between sizes is padded to the next power of two first
+    std::size_t size = 0x1000;
+    while (size < config_.cart_rom.size() && size < 0x4000) size <<= 1;
     config_.cart_rom.resize(size, 0xFF);
-    if (size == 0x2000) {
-      const std::vector<std::uint8_t> half = config_.cart_rom;
-      config_.cart_rom.insert(config_.cart_rom.end(), half.begin(), half.end());
+    while (config_.cart_rom.size() < 0x4000) {
+      const std::vector<std::uint8_t> copy = config_.cart_rom;
+      config_.cart_rom.insert(config_.cart_rom.end(), copy.begin(), copy.end());
     }
   }
   // the RAM's organisation: the Dragon 32's 32K (4532s: 15 address bits, 8 row bits), the Dragon 64's 64K (4164s)
@@ -119,14 +125,18 @@ Machine::Machine(Config config) : config_(std::move(config)), cpu(cpu_link), vdg
   ram[0].assign(static_cast<std::size_t>(1) << addr_bits, 0);
 
   fdc.drives = {&drives_[0], &drives_[1]};
-  fdc.set_2797(true);
+  if (config_.cart == CartKind::RsDos) {
+    fdc.set_1793(true);
+  } else {
+    fdc.set_2797(true);
+  }
   fdc.host = this;
-  fdc.configure_timing(kTickHz);
+  fdc.configure_timing(tick_hz());
   for (auto& d : drives_) {
-    d.configure_timing(kTickHz);
+    d.configure_timing(tick_hz());
   }
 
-  synth.set_rates(static_cast<double>(kTickHz), 48000.0);
+  synth.set_rates(static_cast<double>(tick_hz()), 48000.0);
   printed.reserve(kPrintedRoom);
   picture_.assign(static_cast<std::size_t>(kPictureWidth) * kPictureHeight, 0xFF000000u);
   colours_.assign(picture_.size(), static_cast<std::uint8_t>(devices::Vdg6847Colour::Black));
@@ -172,13 +182,15 @@ void Machine::reset_chips() {
   pia1.a.in_sink = pia1.b.in_sink = 0xFF;
   // the printer's BUSY (PB0): pulled up, so busy with no printer; a printer that is ready holds it low
   pia1.b.in_source |= 0x01;
-  if (config_.printer) {
+  if (config_.printer && !coco()) {
     pia1.b.in_sink = static_cast<std::uint8_t>(pia1.b.in_sink & ~0x01);
   }
   pia1.set_cx1(pia1.a, true, now_);  // ACK idle (high)
   ack_clear_at_ = Pia6821::kNever;
   if (dragon64()) {
     pia1.b.in_source |= 0x04;  // PB2 pulled up: ROMSEL (32K BASIC until the program drives it low)
+  } else if (coco()) {
+    // a 64K CoCo links PIA0 PB6 to PIA1 PB2 (keyboard_update and PIA1's reads follow it); no Centronics port
   } else {
     pia1.b.in_sink = static_cast<std::uint8_t>(pia1.b.in_sink & ~0x04);  // PB2 low: 64K-type RAM fitted
   }
@@ -188,7 +200,11 @@ void Machine::reset_chips() {
   pia1.update_b();
   if (has_dos()) {
     fdc.reset();
-    dos_latch(0);
+    if (rsdos()) {
+      rs_latch(0);
+    } else {
+      dos_latch(0);
+    }
   }
   sam.reset();
   cpu.reset();
@@ -264,7 +280,7 @@ void Machine::execute_frame(bool render) {
   field_done_ = false;
   frame_start_ = now_;
   // a frame ends at the field sync; a machine whose VDG never syncs (it can't) is cut at two frames' time
-  while (!field_done_ && now_ - frame_start_ < 2 * kFrameTicks) {
+  while (!field_done_ && now_ - frame_start_ < 2 * frame_ticks()) {
     cpu.step();
   }
   last_frame_ticks_ = static_cast<int>(now_ - frame_start_);
@@ -316,7 +332,7 @@ std::uint8_t Machine::cpu_cycle(bool rnw, std::uint16_t a, std::uint8_t d) {
     bus_ = d;
   }
   // the Dragon 32's PIAs answer anywhere in their 32 bytes; the Dragon 64 decodes A2 (its ACIA sits there)
-  const bool relaxed = !dragon64();
+  const bool relaxed = !dragon64();  // (the Dragon 32 and the CoCo)
   if (rnw) {
     switch (sam.S) {
     case 0: bus_ = dread; break;
@@ -351,12 +367,22 @@ std::uint8_t Machine::cpu_cycle(bool rnw, std::uint16_t a, std::uint8_t d) {
           const bool level = deck.playing() && motor_ ? deck.ear_bit(now_) : false;
           pia1.a.in_sink = static_cast<std::uint8_t>(level ? (pia1.a.in_sink & ~0x01) : (pia1.a.in_sink | 0x01));
         }
+        if (reg == 2 && coco() && (pia1.b.control & 0x04) != 0) {
+          // PIA1 PB2 follows PIA0 PB6 (the 64K CoCo's link)
+          const bool high = (pia0.b.out_source & pia0.b.out_sink & 0x40) != 0;
+          pia1.b.in_source = static_cast<std::uint8_t>(high ? (pia1.b.in_source | 0x04) : (pia1.b.in_source & ~0x04));
+          pia1.b.in_sink = static_cast<std::uint8_t>(high ? (pia1.b.in_sink | 0x04) : (pia1.b.in_sink & ~0x04));
+        }
         bus_ = pia1.read(reg, now_);
         pia1_changed();
       }
       break;
     case 6:
-      if (has_dos() && (a & 0x0C) == 0) {
+      if (rsdos()) {
+        if ((a & 0x08) != 0) {
+          bus_ = fdc.read(a & 3);
+        }
+      } else if (has_dos() && (a & 0x0C) == 0) {
         bus_ = fdc.read(a & 3);
         fdc_lines();
       }
@@ -382,7 +408,13 @@ std::uint8_t Machine::cpu_cycle(bool rnw, std::uint16_t a, std::uint8_t d) {
       if (io_write_hook) io_write_hook(a, d);
       break;
     case 6:
-      if (has_dos()) {
+      if (rsdos()) {
+        if ((a & 0x08) != 0) {
+          fdc.write(a & 3, d);
+        } else {
+          rs_latch(d);
+        }
+      } else if (has_dos()) {
         if ((a & 0x0C) == 0) {
           fdc.write(a & 3, d);
           fdc_lines();
@@ -461,6 +493,12 @@ void Machine::keyboard_update() {
   pia0.a.in_sink = static_cast<std::uint8_t>((pia0.a.in_sink & 0x80) | (s.row_sink & 0x7F));
   pia0.b.in_source = s.col_source;
   pia0.b.in_sink = s.col_sink;
+  if (coco()) {
+    // PIA0 PB6 follows PIA1 PB2 (the 64K CoCo's link)
+    const bool high = (pia1.b.out_source & pia1.b.out_sink & 0x04) != 0;
+    pia0.b.in_source = static_cast<std::uint8_t>(high ? (pia0.b.in_source | 0x40) : (pia0.b.in_source & ~0x40));
+    pia0.b.in_sink = static_cast<std::uint8_t>(high ? (pia0.b.in_sink | 0x40) : (pia0.b.in_sink & ~0x40));
+  }
 }
 
 void Machine::joystick_update() {
@@ -480,8 +518,11 @@ void Machine::joystick_update() {
 void Machine::pia0_changed() { update_sound(); }
 
 void Machine::pia1_changed() {
-  // PA2-7 the DAC (sound, the joystick comparator, the cassette output), PA1 the printer's strobe
-  printer_strobe((pia1.value_a() & 0x02) != 0);
+  // PA2-7 the DAC (sound, the joystick comparator, the cassette output), PA1 the printer's strobe (the CoCo's
+  // RS-232 output: not modelled)
+  if (!coco()) {
+    printer_strobe((pia1.value_a() & 0x02) != 0);
+  }
   if (config_.auto_tape) {
     set_motor(pia1.ca2());
   } else {
@@ -582,7 +623,11 @@ void Machine::on_vdg_hs(bool level) {
   dragon_hs(level);
   if (!level) {
     line_chores();
-    // the PAL circuit counts lines from FS and stops the VDG twice a frame for 25 lines
+    // the PAL circuit counts lines from FS and stops the VDG twice a frame for 25 lines (the Dragons')
+    if (coco()) {
+      reschedule();
+      return;
+    }
     ++pal_scanline_;
     if (pal_scanline_ == 262 || pal_scanline_ == 254) {
       pal_count_ = 25;
@@ -647,9 +692,9 @@ void Machine::on_vdg_fetch(int nbytes, std::uint16_t* dest) {
 }
 
 void Machine::on_vdg_render_line(const std::uint8_t* colours) {
-  const int y = out_line_ - kPictureTop;
+  const int y = out_line_ - (coco() ? kNtscPictureTop : kPictureTop);
   ++out_line_;
-  if (!render_ || y < 0 || y >= kPictureHeight) {
+  if (!render_ || y < 0 || y >= picture_height()) {
     return;
   }
   std::uint32_t* row = picture_.data() + static_cast<std::size_t>(y) * kPictureWidth;
@@ -686,6 +731,18 @@ void Machine::fdc_lines() {}
 
 // INTRQ is the NMI when the latch enables it (and its fall releases it); DRQ is CART (PIA1 CB1: FIRQ)
 void Machine::on_fdc_interrupt(bool on) {
+  if (rsdos()) {
+    // INTRQ ends the HALT and is the NMI in double density
+    fdc_intrq_ = on;
+    if (on) {
+      rs_halt_enable_ = false;
+      if (!rs_density_) cpu.nmi = true;
+    } else {
+      cpu.nmi = false;
+    }
+    rs_halt();
+    return;
+  }
   if (on && dos_nmi_enable_) {
     cpu.nmi = true;
   } else if (!on) {
@@ -696,9 +753,35 @@ void Machine::on_fdc_interrupt(bool on) {
 
 void Machine::on_fdc_data_request(bool on) {
   fdc_drq_ = on;
+  if (rsdos()) {
+    rs_halt();
+    return;
+  }
   pia1.set_cx1(pia1.b, on, now_);
   reschedule();
 }
+
+// RS-DOS's latch (XRoar's rsdos.c): bits 0-2 and 6 the drive (1, 2, 3; bit 6 also drive 4), 3 the motor, 5
+// double density (inverted here: set is double), 6 the side, 7 HALT enable (DRQ low halts the CPU, so each byte's
+// LDA waits for it).
+void Machine::rs_latch(std::uint8_t v) {
+  dos_latch_ = v;
+  v = static_cast<std::uint8_t>(v ^ 0x20);
+  int drive = 0;
+  if (v & 0x01) drive = 0;
+  else if (v & 0x02) drive = 1;
+  else if (v & 0x04) drive = 2;
+  else if (v & 0x40) drive = 3;
+  dos_motor_ = (v & 0x08) != 0;
+  for (auto& d : drives_) d.motor_on = dos_motor_;
+  rs_density_ = (v & 0x20) != 0;
+  fdc.select(drive < 2 ? drive : -1, (v & 0x40) != 0 && drive != 3 ? 1 : 0, !rs_density_);
+  if (!rs_density_ && fdc_intrq_) cpu.nmi = true;
+  rs_halt_enable_ = (v & 0x80) != 0 && !fdc_intrq_;
+  rs_halt();
+}
+
+void Machine::rs_halt() { cpu.halt = rs_halt_enable_ && !fdc_drq_; }
 
 void Machine::insert_disk(int d, std::shared_ptr<devices::FluxDisk> disk) {
   drives_[static_cast<std::size_t>(d & 3)].disk = std::move(disk);
@@ -752,6 +835,8 @@ void Machine::sync_state(emu::StateArchive& ar) {
       ar.sync("dos_nmi", dos_nmi_enable_);
       ar.sync("fdc_drq", fdc_drq_);
       ar.sync("fdc_intrq", fdc_intrq_);
+      ar.sync("rs_halt", rs_halt_enable_);
+      ar.sync("rs_density", rs_density_);
     }
     synth.sync_state(ar);
     if (ar.is_reading()) {

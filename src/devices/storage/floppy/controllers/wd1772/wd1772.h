@@ -68,6 +68,13 @@ public:
   void set_1770(bool on) { is_1770_ = on; }
   // The WD2797 (see above).
   void set_2797(bool on) { is_2797_ = on; }
+  // The WD1793 of Tandy's Disk BASIC cartridge (RS-DOS): as the 2797 (no motor line, h loads the head, the 1770's
+  // step rates) but with no SSO (the interface picks the side), the side compared only when C (bit 1) asks, with S
+  // (bit 3), and the IBM sector lengths always.
+  void set_1793(bool on) {
+    is_2797_ = on;
+    is_1793_ = on;
+  }
   void select(int drive, int side, bool double_density = true);
   [[nodiscard]] int selected_drive() const { return drive_; }
   [[nodiscard]] int selected_side() const { return side_; }
@@ -178,12 +185,13 @@ private:
 
   // A sector's length from its ID's code: the IBM 128 << n, or the 2797's other order with L = 0.
   [[nodiscard]] int sector_size(std::uint8_t n) const {
-    return is_2797_ && (command_ & 0x08) == 0 ? 128 << ((n + 1) & 3) : 128 << (n & 3);
+    return is_2797_ && !is_1793_ && (command_ & 0x08) == 0 ? 128 << ((n + 1) & 3) : 128 << (n & 3);
   }
 
   std::int64_t cpu_hz_ = 3'546'900;
   bool is_1770_ = false;
   bool is_2797_ = false;
+  bool is_1793_ = false;
 
   // registers
   std::uint8_t status_ = 0;   // the error/flag bits of the last command (S1-S6 as the command left them)

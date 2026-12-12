@@ -41,6 +41,11 @@ it:
 - the side comes from a Type II or III command's U bit (SSO), and a Type II compares the ID's side;
 - Type II's L bit: 0 reads the length code as 256, 512, 1024, 128.
 
+**The WD1793 (2026-12-11):** `set_1793` makes it the WD1793 of Tandy's Disk BASIC cartridge (RS-DOS, the
+Dragon core's Color Computer): the 2797's behaviour as above, except that it has no SSO (the interface's latch picks
+the side), it compares the ID's side only when a Type II command's C bit (1) asks, against its S bit (3), and it
+always reads the length code as IBM's 128-1024. The Didaktik's and DragonDOS's 2797 are unchanged.
+
 ## Not modelled
 
 - FM (single density): no marks are found, so commands end in Record Not Found.

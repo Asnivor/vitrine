@@ -40,7 +40,9 @@ std::unique_ptr<host::Session> boot(const std::string& model, const std::string&
   sync.set("model", model);
   sync.set("dos", dos);
   sync.set("printer", printer);
-  return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+  emu::SettingsValues settings(f->settings_schema());
+  settings.set("signal", "Clean");  // (the CoCo's composite decode is slow in a debug build; not what these test)
+  return std::make_unique<host::Session>(*f, sync, settings, o);
 }
 
 void run(host::Session& s, int frames) {
@@ -214,4 +216,38 @@ TEST_CASE("Dragon: the printer prints what PRINT #-2 sends, acknowledging each b
   const auto text = screen(*s);
   INFO(text);
   CHECK(text.find("OK", text.find("PRINT")) != std::string::npos);  // BASIC carried on: the printer answered
+}
+
+TEST_CASE("Dragon: the Tandy Color Computer 2 boots Disk Extended Color BASIC and RS-DOS reads a disk (local)",
+          "[dragon]") {
+  const auto disk = local() / "coco" / "dsk" / "Canyon Climber (1982)(Tandy)[26-3089].dsk";
+  if (!std::filesystem::exists(firmware_dir() / "bas12.rom") || !std::filesystem::exists(firmware_dir() / "disk11.rom") ||
+      !std::filesystem::exists(disk)) {
+    SKIP("The CoCo ROMs or Canyon Climber are not in tests/data/local");
+  }
+  auto s = boot("CoCo", "RSDOS");
+  run(*s, 150);
+  auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("DISK EXTENDED COLOR BASIC 1.1") != std::string::npos);
+  s->insert_media(slot_of(*s, "drive_1"), read_file(disk), disk.filename().string());
+  type_line(*s, "DIR");  // (the CoCo's keyboard rows: its own wiring)
+  run(*s, 200);
+  text = screen(*s);
+  INFO(text);
+  CHECK(text.find("CANYON") != std::string::npos);
+}
+
+TEST_CASE("Dragon: a CoCo ROM pack starts itself (Downland) (local)", "[dragon]") {
+  const auto cart = local() / "coco" / "rom" / "Downland v1.1 (1984)(Tandy)[26-3046].rom";
+  if (!std::filesystem::exists(firmware_dir() / "bas12.rom") || !std::filesystem::exists(cart)) {
+    SKIP("The CoCo ROMs or Downland are not in tests/data/local");
+  }
+  auto s = boot("CoCo", "None");
+  run(*s, 5);
+  s->insert_media(slot_of(*s, "cartridge"), read_file(cart), cart.filename().string());
+  run(*s, 200);
+  CHECK((vdg_mode(*s) & 0xF0) == 0xF0);  // PMODE 4: the artefact colours' mode
+  // the NTSC timing
+  CHECK(s->core().refresh_rate() == Rational{14'318'180, 238'944});
 }
