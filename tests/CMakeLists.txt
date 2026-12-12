@@ -6,6 +6,7 @@ include(Catch)
 
 add_executable(vitrine_tests
   integration/osk_tests.cpp
+  support/crt_reports.cpp
   integration/testcore_tests.cpp
   unit/automation/automation_tests.cpp
   unit/common/hash_tests.cpp
@@ -61,6 +62,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/jukebox/tests/sid_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/samcoupe/tests/samcoupe_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mtx/tests/mtx_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/msx/tests/msx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80ctc/tests/z80ctc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80dart/tests/z80dart_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/tms9918/tests/tms9918_tests.cpp
