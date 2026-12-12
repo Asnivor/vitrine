@@ -5,7 +5,8 @@
 // Derived from: Clock Signal by Thomas Harte (github.com/TomHarte/CLK), Machines/Acorn/Electron (the palette's
 //               wiring), MIT
 // Derived from: MAME src/mame/acorn/electron.cpp, src/devices/bus/electron/plus1.cpp and plus3.cpp by Wilbert Pol
-//               and Nigel Barnes (the expansions' memory maps), BSD-3-Clause
+//               and Nigel Barnes (the expansions' memory maps), and src/devices/bus/electron/cart (peg400, ap34,
+//               sndexp, sndexp3, abr, aqr: the expansion cartridges), BSD-3-Clause
 
 #include "cores/electron/machine.h"
 
@@ -99,7 +100,23 @@ Machine::Machine(Config config)
       }
     }
   }
-  if (has_plus3()) {
+  if (!config_.rear_rom_lo.empty()) {
+    config_.rear_rom_lo = rom16(config_.rear_rom_lo);
+  }
+  if (!config_.rear_rom_hi.empty()) {
+    config_.rear_rom_hi = rom16(config_.rear_rom_hi);
+  }
+  switch (config_.rear) {
+    case Socket::Pegasus400: rear_ram_.assign(0x800, 0); break;
+    case Socket::Ap4:
+    case Socket::Ap34: rear_ram_.assign(0x1000, 0); break;
+    case Socket::SoundExpansion:
+    case Socket::SoundExpansion3: rear_ram_.assign(0x2000, 0); break;
+    case Socket::Abr: rear_ram_.assign(0x8000, 0xFF); break;
+    case Socket::Aqr: rear_ram_.assign(0x40000, 0); break;
+    default: break;
+  }
+  if (has_plus3_roms()) {
     adfs_ = rom16(config_.adfs_rom);
     if (config_.plus3 == Plus3::AdfsDfs) {
       dfs_ = rom16(config_.dfs_rom);
@@ -143,6 +160,15 @@ void Machine::power_on() {
   adc.reset();
   fdc.reset();
   disc_control_write(0);
+  if (config_.rear != Socket::Abr) {
+    std::fill(rear_ram_.begin(), rear_ram_.end(), std::uint8_t{0});
+  }
+  abr_locked_ = {};
+  aqr_page_ = 0;
+  sn_.reset(false);
+  sn_latch_ = 0;
+  sn_enable_ = false;
+  sn_count_ = 0;
   printer_busy_ = 0;
   tx_count_ = tx_bits_ = tx_half_ = 0;
   tx_level_ = false;
@@ -341,16 +367,85 @@ bool Machine::external_rom_present() const {
   if (config_.plus1 && (r <= 3 || r == 12)) {
     return true;
   }
-  if (has_plus3() && (r == 4 || (r == 7 && !dfs_.empty()))) {
+  if (has_plus3_roms() && (r == 4 || (r == 7 && !dfs_.empty()))) {
     return true;
   }
-  return false;
+  return r == 13 && sound_expansion();
+}
+
+// The rear socket's device on ROMs 0 and 1 (`romqa`, the latch's low bit), or ROM 13 (-1: the Plus 1's OE2): MAME's
+// read() for each, with OE and OE2 as the Plus 1 drives them.
+std::uint8_t Machine::rear_read(int romqa, std::size_t off) const {
+  const auto rom = [&](const std::vector<std::uint8_t>& r) { return r.empty() ? std::uint8_t{0xFF} : r[off & 0x3FFF]; };
+  switch (config_.rear) {
+    case Socket::Pegasus400:
+      if (romqa == 0) {
+        return off < 0x3800 ? rom(config_.rear_rom_lo) : rear_ram_[off & 0x07FF];
+      }
+      return romqa == 1 ? rom(config_.rear_rom_hi) : std::uint8_t{0xFF};
+    case Socket::Ap3:
+    case Socket::Ap4:
+    case Socket::Ap34:
+      if (romqa == 0 && !rear_ram_.empty() && off >= 0x3000) {
+        return rear_ram_[off & 0x0FFF];
+      }
+      return romqa == 0 ? rom(config_.rear_rom_lo) : romqa == 1 ? rom(config_.rear_rom_hi) : std::uint8_t{0xFF};
+    case Socket::Abr: return romqa >= 0 ? rear_ram_[(off & 0x3FFF) | (static_cast<std::size_t>(romqa) << 14)] : 0xFF;
+    case Socket::Aqr: return romqa >= 0 ? rear_ram_[(off & 0x3FFF) | (static_cast<std::size_t>(aqr_page_ & 0x0F) << 14)] : 0xFF;
+    case Socket::SoundExpansion:
+    case Socket::SoundExpansion3:
+      if (romqa >= 0) {
+        return 0xFF;  // (only OE2: ROM 13)
+      }
+      return off < 0x2000 ? (config_.rear_rom_lo.empty() ? 0xFF : config_.rear_rom_lo[off & 0x1FFF])
+                          : rear_ram_[off & 0x1FFF];
+    default: return 0xFF;
+  }
+}
+
+void Machine::rear_write(int romqa, std::size_t off, std::uint8_t v) {
+  switch (config_.rear) {
+    case Socket::Pegasus400:
+      if (romqa == 0 && off >= 0x3800) {
+        rear_ram_[off & 0x07FF] = v;
+      }
+      break;
+    case Socket::Ap4:
+    case Socket::Ap34:
+      if (romqa == 0 && off >= 0x3000) {
+        rear_ram_[off & 0x0FFF] = v;
+      }
+      break;
+    case Socket::Abr:
+      if (romqa >= 0 && !abr_locked_[static_cast<std::size_t>(romqa)]) {
+        rear_ram_[(off & 0x3FFF) | (static_cast<std::size_t>(romqa) << 14)] = v;
+      }
+      break;
+    case Socket::Aqr:
+      if (romqa >= 0) {
+        rear_ram_[(off & 0x3FFF) | (static_cast<std::size_t>(aqr_page_ & 0x0F) << 14)] = v;
+      }
+      break;
+    case Socket::SoundExpansion:
+    case Socket::SoundExpansion3:
+      if (romqa < 0 && off >= 0x2000) {
+        rear_ram_[off & 0x1FFF] = v;
+      }
+      break;
+    default: break;
+  }
 }
 
 std::uint8_t Machine::read_external_rom(std::uint16_t a) const {
   const int r = ext_rom_ & 0x0F;
   const std::size_t off = a & 0x3FFF;
   if (config_.plus1) {
+    if (r <= 1 && config_.rear != Socket::Cartridge) {
+      return rear_read(r & 1, off);
+    }
+    if (r == 13 && sound_expansion()) {
+      return rear_read(-1, off);
+    }
     if (r <= 3) {
       // SK2 (the rear socket) is ROMs 0 and 1, SK1 (the front) 2 and 3: the even one a cartridge's lower ROM
       const auto& cart = config_.carts[r <= 1 ? 1 : 0];
@@ -360,7 +455,7 @@ std::uint8_t Machine::read_external_rom(std::uint16_t a) const {
       return plus1_rom_[off];
     }
   }
-  if (has_plus3()) {
+  if (has_plus3_roms()) {
     if (r == 4) {
       return adfs_[off];
     }
@@ -373,8 +468,16 @@ std::uint8_t Machine::read_external_rom(std::uint16_t a) const {
 
 void Machine::write_external_rom(std::uint16_t a, std::uint8_t v) {
   // ACP's 1770 DFS keeps its workspace in its own bank (&B700 up): it runs from sideways RAM, the image loaded there
-  if (has_plus3() && (ext_rom_ & 0x0F) == 7 && !dfs_.empty()) {
+  if (has_plus3_roms() && (ext_rom_ & 0x0F) == 7 && !dfs_.empty()) {
     dfs_[a & 0x3FFF] = v;
+  }
+  if (config_.plus1) {
+    const int r = ext_rom_ & 0x0F;
+    if (r <= 1 && config_.rear != Socket::Cartridge) {
+      rear_write(r & 1, a & 0x3FFF, v);
+    } else if (r == 13 && sound_expansion()) {
+      rear_write(-1, a & 0x3FFF, v);
+    }
   }
 }
 
@@ -416,6 +519,32 @@ void Machine::write_fred(std::uint16_t a, std::uint8_t v) {
     mrb_mapped_ = (v & 0x80) == 0;  // the Master RAM Board's switch, as the OS 3.00 sets it
   }
   if (config_.plus1) {
+    switch (config_.rear) {
+      case Socket::Abr:
+        if (a >= 0xFCDC && a <= 0xFCDF) {
+          abr_locked_[(a >> 1) & 1] = (a & 1) != 0;  // &FCDC/&FCDD bank 0, &FCDE/&FCDF bank 1: off, on
+        }
+        break;
+      case Socket::Aqr:
+        if (a == 0xFCFC) {
+          aqr_page_ = v;
+        }
+        break;
+      case Socket::SoundExpansion:
+      case Socket::SoundExpansion3: {
+        const std::uint16_t base = config_.rear == Socket::SoundExpansion ? 0xFC84 : 0xFC98;
+        if (a == base) {
+          sn_latch_ = v;
+        } else if (a == base + 1) {
+          if ((v & 1) != 0 && !sn_enable_) {
+            sn_.write_byte(sn_latch_);
+          }
+          sn_enable_ = (v & 1) != 0;
+        }
+        break;
+      }
+      default: break;
+    }
     if (a == 0xFC70) {
       adc.write(v);
     } else if (a == 0xFC71) {
@@ -695,6 +824,13 @@ void Machine::tick(bool render) {
     adc.tick();
     if (has_plus3()) {
       fdc.clock(2);  // (INTRQ and DRQ go nowhere: the Plus 3's filing systems poll the status register)
+      if (config_.rear == Socket::Pegasus400) {
+        cpu.set_nmi(fdc_nmi_ && fdc.drq());  // (the Pegasus 400's DRQ, when its latch sends it)
+      }
+    }
+    if (sound_expansion() && ++sn_count_ == 4) {
+      sn_count_ = 0;
+      sn_.tick(false, 0, synth, frame_cycle_);  // (16 MHz / 4 into the chip: 250 kHz)
     }
     if (printer_busy_ > 0) {
       --printer_busy_;
@@ -903,7 +1039,9 @@ void Machine::disc_control_write(std::uint8_t value) {
     return;
   }
   const int drive = (value & 1) != 0 ? 0 : (value & 2) != 0 ? 1 : -1;
-  if ((value & 0x20) == 0) {
+  if (config_.rear == Socket::Pegasus400) {
+    fdc_nmi_ = (value & 0x10) != 0;  // (its bit 5 is head load, not the chip's reset)
+  } else if ((value & 0x20) == 0) {
     fdc.reset();
   }
   fdc.select(drive, (value >> 2) & 1, (value & 0x08) == 0);
@@ -977,6 +1115,20 @@ void Machine::sync_state(emu::StateArchive& ar) {
       ar.section("plus1", 1, [&] {
         ar.sync("printer_data", printer_data_);
         ar.sync("printer_busy", printer_busy_);
+      });
+    }
+    if (config_.rear != Socket::Cartridge) {
+      ar.section("rear_socket", 1, [&] {
+        ar.sync_vector("ram", rear_ram_);
+        ar.sync_array("abr_locked", std::span(abr_locked_));
+        ar.sync("aqr_page", aqr_page_);
+        ar.sync("fdc_nmi", fdc_nmi_);
+        ar.sync("sn_latch", sn_latch_);
+        ar.sync("sn_enable", sn_enable_);
+        ar.sync("sn_count", sn_count_);
+        if (sound_expansion()) {
+          sn_.sync_state(ar);
+        }
       });
     }
     monitor.sync_state(ar);

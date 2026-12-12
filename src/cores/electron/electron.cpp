@@ -61,6 +61,23 @@ const SettingsSchema& sync_schema_instance() {
                "With a 1770 DFS too (ACP's), it reads the DFS discs much Electron disc software came on (the DFS "
                "then the filing system it starts in; *ADFS for the other). Their ROMs are needed then.",
                "None", {{"None", "None"}, {"ADFS", "ADFS"}, {"ADFSDFS", "ADFS and DFS"}});
+    s.add_enum("rear_socket", "Plus 1 rear socket",
+               "What the Plus 1's rear socket holds: a cartridge from Media, or one of the expansion cartridges: a disc "
+               "interface (Slogger's Pegasus 400 with its DFS; P.R.E.S.'s Advanced Plus 3 with ADFS 1.15, ACP's "
+               "Advanced Plus 4 with its 1770 DFS, or both: the Plus 3's controller in a cartridge, with the drives "
+               "in Media), a Sound Expansion (an SN76489 for three-voice music, v1 or v3), or a RAM cartridge (ABR's "
+               "32K of sideways RAM, or AQR's 256K). Each needs its ROM, and the Plus 1; a disc interface replaces "
+               "the Plus 3.",
+               "Cartridge",
+               {{"Cartridge", "Cartridge"},
+                {"Pegasus400", "Pegasus 400 (DFS)"},
+                {"AP3", "Advanced Plus 3 (ADFS)"},
+                {"AP4", "Advanced Plus 4 (DFS)"},
+                {"AP34", "Advanced Plus 3 and 4"},
+                {"SoundExpansion", "Sound Expansion v1"},
+                {"SoundExpansion3", "Sound Expansion v3"},
+                {"ABR", "ABR (32K RAM)"},
+                {"AQR", "AQR (256K RAM)"}});
     s.add_bool("first_byte", "First Byte joystick interface",
                "First Byte's joystick interface: an Atari-style (digital) joystick on the expansion bus, read at &FCC0, "
                "which many games offer beside the keys (some only it). It takes joystick 1.",
@@ -168,6 +185,35 @@ public:
         base_.dfs_rom = firmware("electron.dfs", "ACP 1770 DFS ROM");
       }
     }
+    if (const auto& rs = sync.get_string("rear_socket"); rs != "Cartridge" && base_.plus1) {
+      using electron::Socket;
+      base_.rear = rs == "Pegasus400"        ? Socket::Pegasus400
+                   : rs == "AP3"             ? Socket::Ap3
+                   : rs == "AP4"             ? Socket::Ap4
+                   : rs == "AP34"            ? Socket::Ap34
+                   : rs == "SoundExpansion"  ? Socket::SoundExpansion
+                   : rs == "SoundExpansion3" ? Socket::SoundExpansion3
+                   : rs == "ABR"             ? Socket::Abr
+                                             : Socket::Aqr;
+      const bool disc = base_.rear == Socket::Pegasus400 || base_.rear == Socket::Ap3 || base_.rear == Socket::Ap4 ||
+                        base_.rear == Socket::Ap34;
+      if (disc && base_.plus3 != Plus3::None) {
+        throw std::runtime_error("A disc interface cartridge and the Plus 3 can't both be fitted (the same addresses): "
+                                 "choose one");
+      }
+      switch (base_.rear) {
+        case Socket::Pegasus400: base_.rear_rom_lo = firmware("electron.pegasus400", "Pegasus 400 DFS ROM"); break;
+        case Socket::Ap3: base_.rear_rom_hi = firmware("electron.ap_adfs", "Advanced Plus 3 ADFS 1.15 ROM"); break;
+        case Socket::Ap4: base_.rear_rom_lo = firmware("electron.ap_dfs", "Advanced Plus 4 DFS ROM"); break;
+        case Socket::Ap34:
+          base_.rear_rom_lo = firmware("electron.ap_dfs", "Advanced Plus 4 DFS ROM");
+          base_.rear_rom_hi = firmware("electron.ap_adfs", "Advanced Plus 3 ADFS 1.15 ROM");
+          break;
+        case Socket::SoundExpansion: base_.rear_rom_lo = firmware("electron.sndexp", "Sound Expansion v1 ROM"); break;
+        case Socket::SoundExpansion3: base_.rear_rom_lo = firmware("electron.sndexp3", "Sound Expansion v3 ROM"); break;
+        default: break;
+      }
+    }
     base_.auto_tape = sync.get_bool("auto_tape");
     base_.accelerate_loaders = sync.get_bool("accelerate_loaders");
     base_.printer = sync.get_bool("printer") && base_.plus1;
@@ -177,7 +223,7 @@ public:
     tape_slot_ = media_slots_.size();
     media_slots_.push_back({"tape", "Tape", {"uef", "csw", "wav"}});
     if (base_.plus1) {
-      for (int c = 0; c < 2; ++c) {
+      for (int c = 0; c < (base_.rear == electron::Socket::Cartridge ? 2 : 1); ++c) {
         cart_slot_[static_cast<std::size_t>(c)] = media_slots_.size();
         media_slots_.push_back({c == 0 ? "cartridge" : "cartridge_2", c == 0 ? "Cartridge (front)" : "Cartridge (rear)",
                                 {"rom", "bin"}});
@@ -916,6 +962,19 @@ public:
         {"electron.adfs", "Plus 3 ADFS 1.00", false, {{"e7c7a1094d50a3579751df2007269067c8ff6812", 16384, "ADFS 1.00", S::Ideal}}},
         {"electron.dfs", "ACP 1770 DFS (for the Plus 3)", false,
          {{"eaf340b64a0a747ec479e575cc7b07cf928fd845", 16384, "ACP DFS 2.20", S::Ideal}}},
+        // the Plus 1's rear socket's expansion cartridges (MAME's electron_cart list; TOSEC's Expansion Carts)
+        {"electron.pegasus400", "Slogger Pegasus 400 DFS", false,
+         {{"fb6c3adc719b1a2034ec15fc41ecc10345885449", 16384, "Pegasus 400 DFS 1.02", S::Ideal}}},
+        {"electron.ap_adfs", "P.R.E.S. ADFS 1.15 (the Advanced Plus 3's)", false,
+         {{"32007425058a7b0f8bd5c17b3c22552aa3a03eca", 16384, "ADFS 1.15", S::Ideal}}},
+        {"electron.ap_dfs", "ACP 1770 DFS (the Advanced Plus 4's)", false,
+         {{"666f5dc77724ae5c625d2134b34dcee78073f0e3", 16384, "ACP 1770 DFS 2.20 (MAME's)", S::Ideal},
+          {"99449db032a16795efa28c211d8a257ec36c1eae", 16384, "Advanced Plus 4 (TOSEC's)", S::Acceptable},
+          {"eaf340b64a0a747ec479e575cc7b07cf928fd845", 16384, "ACP DFS 2.20", S::Acceptable}}},
+        {"electron.sndexp", "Sound Expansion v1.00 ROM", false,
+         {{"9f570abbff97e6615a29c9d2de5ec9f37d22c564", 8192, "Sound Expansion 1.00", S::Ideal}}},
+        {"electron.sndexp3", "Sound Expansion v3.0 ROM", false,
+         {{"2e409b92c97cda34ff25c2951e5f799125fe7e32", 16384, "Sound Expansion 3.0", S::Ideal}}},
     };
     return kFirmware;
   }

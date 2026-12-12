@@ -76,6 +76,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/vic20/tests/vic20_cart_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/electron/tests/electron_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/electron/tests/electron_media_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/electron/tests/electron_socket_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/bbc_b2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atari800/tests/atari800_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_boot_tests.cpp

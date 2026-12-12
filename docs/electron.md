@@ -89,12 +89,17 @@ In `tests/data/local/firmware/electron/` (and copied into each build's `userdata
 | `electron.adfs` | ADFS 1.00 | `e7c7a109…` | Elkulator 1.0 (MAME's `adfs.rom`) |
 | `electron.dfs` | ACP 1770 DFS 2.20 | `eaf340b6…` | Elkulator 1.0 |
 | `electron.os300` | Slogger OS 3.00 (the Master RAM Board's) | `e759e77e…` (MAME's `165e42ff…` also accepted) | Elkulator 1.0 |
+| `electron.pegasus400` | Slogger Pegasus 400 DFS 1.02 | `fb6c3adc…` | TOSEC's Acorn Electron Expansion Carts (= MAME's `peg400`) |
+| `electron.ap_adfs` | P.R.E.S. ADFS 1.15 (Advanced Plus 3) | `32007425…` | TOSEC (= MAME's `ap3`) |
+| `electron.ap_dfs` | ACP 1770 DFS (Advanced Plus 4) | MAME's `666f5dc7…`; TOSEC's `99449db0…` and Elkulator's `eaf340b6…` accepted | TOSEC, Elkulator 1.0 |
+| `electron.sndexp` | Sound Expansion 1.00 (8K) | `9f570abb…` | TOSEC (= MAME's `sndexp`) |
+| `electron.sndexp3` | Sound Expansion 3.0 | `2e409b92…` | TOSEC (= MAME's `sndexp3`) |
 
 Every dump of the OS found differs from the others only at &3C00-&3EFF, the credits text, which sits under the I/O
 pages (&FC00-&FEFF) and which no CPU can read: dumps made through a machine have it garbled or zeroed. All three
 are accepted as Ideal (open question 19). MAME's chip dump (the OS and BASIC as one 32K ROM) is not among them.
 
-Also local, not used yet: Complex Software Systems' Sound Expansion 3.00 ROM.
+Also local, not used yet: Cumana's DFS 1.00 (`cumana100.rom`, the Cumana Floppy Disc System's: a 1793 and an RTC).
 
 ## 5. Design
 
@@ -184,6 +189,22 @@ interrupt, and the ROM filing system path rejects the files ("Data?", "Bad ROM")
   DFS is ROM 7, in sideways RAM: it keeps its workspace at &B700 up in its own bank (Elkulator loads it into RAM
   for that reason). Being the higher ROM, the DFS is the filing system the machine starts in; `*ADFS` selects ADFS.
 
+- **The Plus 1's rear socket** (sync setting `rear_socket`, 2026-12-12, after MAME's `bus/electron/cart`): a
+  cartridge from Media, or one of the expansion cartridges, which then has the socket (ROMs 0 and 1; ROM 13 is the
+  Plus 1's OE2, both sockets at once):
+  - **Pegasus 400** (Slogger): the Plus 3's 1770 interface (the same latch at &FCC0, the chip at &FCC4) in a
+    cartridge, its DFS in ROM 0 with 2K of RAM at &B800; its latch's bit 4 sends DRQ to the NMI, bit 5 is head load
+    (not the chip's reset).
+  - **Advanced Plus 3, 4, or 3 and 4** (P.R.E.S., ACP): the same interface, ADFS 1.15 in ROM 1, ACP's 1770 DFS in
+    ROM 0 with 4K of RAM at &B000, or both (ADFS is then the filing system it starts in; `*DISC` for the DFS).
+  - **Sound Expansion v1 / v3**: an SN76489 (the shared device, at 16 MHz / 4: a tick every 4 us), its byte at
+    &FC84 (&FC98) written as bit 0 of &FC85 (&FC99) rises; 8K of ROM and 8K of RAM as ROM 13. The chip starts silent.
+  - **ABR**: 32K of RAM as ROMs 0 and 1, each write-protected by &FCDD/&FCDF and freed by &FCDC/&FCDE. It keeps its
+    contents through the machine's power-ons (a battery), not yet between sessions.
+  - **AQR**: 256K of RAM in 16K pages (&FCFC) as ROMs 0 and 1.
+  A disc interface and the Plus 3 can't both be fitted (the same addresses); the drives are the Plus 3's two (as
+  3.5" drives: the images read the same).
+
 ### 5.6 Determinism and states
 
 The power-on RAM is zero. The machine's state (its section `electron_machine`) has the CPU, the ULA's registers
@@ -256,8 +277,11 @@ booted with SHIFT+BREAK to its title).
 
 - **More expansions:** Slogger's Turbo Driver; sideways ROM/RAM boards (the Plus 1's socket 13, Rombox Plus, Pres's AP2/AP3/AP4/AP6); the First Byte and
   other joystick interfaces (Slogger's, the Plus 1 compatible digital ones); the Plus 2; the Mode 7 display unit; the Electron's RS423 cartridge.
-- **Cartridge types:** only plain ROM cartridges; MAME knows a dozen banked ones (the Mega Games Cartridge, ABR,
-  AP4/AP5, Click, Cumana, Peg 400, ROM+144, Sound Expansion).
+- **Cartridge types:** the rear socket's devices (§5.5) are the six in TOSEC's Expansion Carts (Pegasus 400, the
+  Advanced Plus 3 and 4, the Sound Expansions) and the two RAM ones. Still to do from MAME's list: the Cumana Floppy
+  Disc System (a 1793 at &FC90 and an MC146818; its ROM is local), the Mega Games Cartridge (4M of flash), Click
+  (an RTC and paged RAM), Stop Press 64, ROM+144, the Advanced Plus 5 (Tube, VIA, 1 MHz bus), the RS423 cartridge,
+  the Tube cartridge and ElkSD. ABR's RAM between sessions (SaveRam).
 - **Loader acceleration:** the headers and the gaps between blocks still play in real time.
 - **The ULA's fine timing:** the interrupts' exact pixel within their line, the CPU's IRQ sampling against the
   stopped clock, and the RTC's position against VSYNC need checking against the `timings/` captures. ULA "snow"

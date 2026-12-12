@@ -11,6 +11,7 @@
 
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/io/adc0844/adc0844.h"
+#include "devices/sound/sn76489/sn76489.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
@@ -44,6 +45,19 @@ struct Cartridge {
   [[nodiscard]] bool empty() const { return rom.empty(); }
 };
 
+// What the Plus 1's rear socket (SK2: ROMs 0 and 1) holds when it isn't a cartridge from Media: one of the
+// expansion cartridges MAME knows (src/devices/bus/electron/cart), each with its own ROM and hardware.
+// - Pegasus 400 (Slogger): a WD1770 disc interface (latch &FCC0, the chip at &FCC4) and its DFS in ROM 0, 2K of RAM at
+//   &B800; its latch's bit 4 sends DRQ to the NMI.
+// - Advanced Plus 3 / 4 / 3 and 4 (P.R.E.S., ACP): the Plus 3's WD1770 interface in a cartridge: ADFS 1.15 in ROM 1
+//   (AP3), ACP's 1770 DFS in ROM 0 with 4K of RAM at &B000 (AP4), or both.
+// - Sound Expansion v1 (Project Expansions) and v3 (Complex Software Systems): an SN76489 (its byte at &FC84 or &FC98,
+//   written by bit 0 of &FC85 or &FC99 rising), and ROM and RAM paged as ROM 13 (the Plus 1's OE2).
+// - ABR (Advanced Battery-backed RAM): 32K of RAM as ROMs 0 and 1, each write-protected by &FCDD/&FCDF (&FCDC/&FCDE
+//   lift it).
+// - AQR (Advanced Quarter-meg RAM): 256K of RAM paged as ROMs 0 and 1 in 16K pages by &FCFC.
+enum class Socket : int { Cartridge, Pegasus400, Ap3, Ap4, Ap34, SoundExpansion, SoundExpansion3, Abr, Aqr };
+
 // What a machine is built with: fixed for its life (the sync settings, resolved).
 struct Config {
   std::vector<std::uint8_t> os;     // 16K, at &C000
@@ -60,6 +74,8 @@ struct Config {
   bool printer = false;             // a printer on the Plus 1's parallel port
   Mrb mrb = Mrb::None;
   bool first_byte = false;          // First Byte's joystick interface (a digital joystick at &FCC0)
+  Socket rear = Socket::Cartridge;  // the Plus 1's rear socket's device (then no cartridge there)
+  std::vector<std::uint8_t> rear_rom_lo, rear_rom_hi;  // its ROMs: 0 (or 13's) and 1, empty where there is none
 };
 
 class Machine;
@@ -119,7 +135,12 @@ public:
   // ---- the discs: the Plus 3's drives ----
   void insert_disk(int drive, std::shared_ptr<devices::FluxDisk> disk);
   [[nodiscard]] const devices::FloppyDrive& drive(int d) const { return drives_[static_cast<std::size_t>(d & 1)]; }
-  [[nodiscard]] bool has_plus3() const { return config_.plus3 != Plus3::None; }
+  // the Plus 3's WD1770, or a cartridge's (Pegasus 400, Advanced Plus 3/4): the same chip at the same addresses
+  [[nodiscard]] bool has_plus3() const {
+    return config_.plus3 != Plus3::None || config_.rear == Socket::Pegasus400 || config_.rear == Socket::Ap3 ||
+           config_.rear == Socket::Ap4 || config_.rear == Socket::Ap34;
+  }
+  [[nodiscard]] bool has_plus3_roms() const { return config_.plus3 != Plus3::None; }
   [[nodiscard]] bool fdc_active() const { return has_plus3() && (fdc.busy() || fdc.motor_on()); }
   devices::Wd1772 fdc;
 
@@ -289,6 +310,20 @@ private:
                                               devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35)};
   std::uint8_t printer_data_ = 0;
   std::uint16_t printer_busy_ = 0;
+  // the rear socket's device (Socket)
+  [[nodiscard]] std::uint8_t rear_read(int romqa, std::size_t off) const;
+  void rear_write(int romqa, std::size_t off, std::uint8_t v);
+  [[nodiscard]] bool sound_expansion() const {
+    return config_.rear == Socket::SoundExpansion || config_.rear == Socket::SoundExpansion3;
+  }
+  std::vector<std::uint8_t> rear_ram_;
+  std::array<bool, 2> abr_locked_{};
+  std::uint8_t aqr_page_ = 0;
+  bool fdc_nmi_ = false;  // the Pegasus 400's latch bit 4: DRQ to the NMI
+  devices::Sn76489 sn_;
+  std::uint8_t sn_latch_ = 0;
+  bool sn_enable_ = false;
+  int sn_count_ = 0;
 
   std::uint32_t frame_cycle_ = 0;
   std::uint64_t cycles_ = 0;  // 2 MHz ticks since power-on

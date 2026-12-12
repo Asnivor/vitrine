@@ -1,4 +1,4 @@
-MAME src/mame/acorn/electron.cpp, electron_ula.cpp, src/devices/bus/electron/plus1.cpp, plus3.cpp
+MAME src/mame/acorn/electron.cpp, electron_ula.cpp, src/devices/bus/electron/plus1.cpp, plus3.cpp, cart/peg400.cpp, cart/ap34.cpp, cart/sndexp.cpp, cart/sndexp3.cpp, cart/abr.cpp, cart/aqr.cpp
 license:BSD-3-Clause
 copyright-holders:Wilbert Pol, Nigel Barnes
 
