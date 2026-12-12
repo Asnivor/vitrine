@@ -47,6 +47,7 @@ constexpr std::uint8_t kHalt = 0x76;    // the display file's newline: a HALT, a
 constexpr std::uint16_t kLoadLeader = 0x0207;  // the ZX80's LOAD: wait for the leader
 constexpr std::uint16_t kLoadStore = 0x021D;   // the ZX80's LOAD: LD HL,&4000 (the first byte's address)
 constexpr std::uint16_t kLoadDone = 0x0283;    // the ZX80's LOAD end: start BASIC on what was loaded
+constexpr std::uint16_t kLoad8k = 0x0340;      // the 8K (ZX81) ROM's LOAD
 
 enum class Model : int { Zx80, Zx80_8k };
 
@@ -61,6 +62,10 @@ const SettingsSchema& sync_schema_instance() {
                "1", {{"1", "1K"}, {"2", "2K"}, {"16", "16K"}});
     s.add_enum("hz", "Frame rate", "The television standard: 50 Hz (UK, 312 lines) or 60 Hz (US, 262 lines).", "50",
                {{"50", "50 Hz (PAL)"}, {"60", "60 Hz (NTSC)"}});
+    s.add_bool("auto_tape", "Auto-play tape",
+               "The tape starts as the ROM's LOAD begins (the ZX80 has no motor control: on the real machine you press "
+               "PLAY after typing LOAD).",
+               true);
     s.add_bool("flash_load", "Flash loading",
                "The ROM's tape load (LOAD) takes the whole file at once when it starts, without playing it. Off, "
                "the tape plays in real time, as on the machine.",
@@ -123,6 +128,7 @@ public:
     ram_.assign(ram_size_, 0x00);
     lines_ = sync.get_string("hz") == "60" ? kLinesNtsc : kLinesPal;
     flash_load_ = sync.get_bool("flash_load");
+    auto_tape_ = sync.get_bool("auto_tape");
 
     const auto need = [&](const char* id, std::size_t size, const char* what) {
       auto rom = params.firmware ? params.firmware(id) : std::nullopt;
@@ -319,9 +325,11 @@ public:
       tape_level_ = deck_.ear_bit(now());
       v = static_cast<std::uint8_t>((v & 0x7Fu) | (tape_level_ ? 0x80u : 0x00u));
     }
-    // The keyboard scan's first half-row read (A8 low) is also the frame's sync: the ULA's vertical
-    // counter restarts there, as the ZX80's does.
-    if ((port & 0x0100u) == 0 && line_ > 32) {
+    // The keyboard scan's first half-row read (A8 low) is also the frame's sync: the vertical counter restarts
+    // there, as the ZX80's does. A TV ignores a sync long before its next field is due (its vertical timebase
+    // freewheels), so one counts only after three quarters of a field: LOAD's loop reads the port with any value
+    // in A, and the picture just rolls, as on the machine.
+    if ((port & 0x0100u) == 0 && sync_due()) {
       frame_done_ = true;
     }
     return v;
@@ -338,7 +346,7 @@ public:
         tape_out_ = level;
         deck_.record_level(level, now());
       }
-    } else if ((port & 0xFF) == 0xFE && line_ > 32) {
+    } else if ((port & 0xFF) == 0xFE && sync_due()) {
       // the 8K ROM's vertical sync (OUT to the ULA's sync latch) ends/restarts the frame
       frame_done_ = true;
     }
@@ -376,6 +384,7 @@ private:
   static constexpr std::uint32_t kBlack = 0xFF000000u;
 
   [[nodiscard]] std::int64_t now() const { return frame_base_ + cpu_.TotalExecutedCycles; }
+  [[nodiscard]] bool sync_due() const { return line_ >= lines_ * 3 / 4; }
 
   // ---- the ULA: the line's dots, the character row counter, and the interrupt ----
 
@@ -506,6 +515,16 @@ private:
       deck_.load(e->value);
     }
     next_sync_ = now();
+  }
+
+  // The ZX80 has no motor control: the user starts the tape after typing LOAD. With "Auto-play tape" on, the deck
+  // starts as the ROM's LOAD begins (the 4K ROM's &0207, the 8K ROM's &0340), unless flash loading will take it.
+  void auto_play(std::uint16_t a) {
+    const bool rom_load = model_ == Model::Zx80_8k ? a == kLoad8k : a == kLoadLeader;
+    if (rom_load && tape_loaded() && !tape_playing() && !flash_load_ && !deck_.recording()) {
+      deck_.play();
+      next_sync_ = now();
+    }
   }
 
   // The flash load: the ROM's LOAD is about to store the first byte from the tape; the whole file goes in at
@@ -831,6 +850,7 @@ private:
   bool polled_ = false;
   bool power_held_ = false, reset_held_ = false;
   bool flash_load_ = false;
+  bool auto_tape_ = true;
   FrameCounters counters_;
 
   std::array<std::uint8_t, 8> matrix_{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
@@ -889,6 +909,9 @@ std::uint8_t Link::FetchDB() { return 0xFF; }
 void Link::IRQCallback() { m->int_ticks_ = 0; }
 void Link::OnInstructionEnd() { m->cpu_.FlagI = (m->cpu_.Regs[Cpu::R] & 0x40) == 0; }
 void Link::OnExecFetch(std::uint16_t a) {
+  if ((a == kLoadLeader || a == kLoad8k) && m->auto_tape_) [[unlikely]] {
+    m->auto_play(a);
+  }
   if (m->flash_load_) [[unlikely]] {
     m->on_exec_fetch(a);
   }

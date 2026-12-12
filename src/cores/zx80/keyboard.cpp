@@ -47,50 +47,54 @@ KeyCap key(const char* main, const char* keyword, const char* shifted, float wid
 // The ZX80's keyboard, key for key with the legends printed on its case (the keyword a letter key enters in K
 // mode above it, and the shifted symbol beside it).
 std::vector<KeyboardRow> keyboard_rows() {
+  // The legends are the 4K ROM's own (its key table at &006C, the shifted codes after it, and the keyword table:
+  // a letter key's keyword in K mode is the keyword table's entry for that letter, A LIST to Y REM). The ZX81's
+  // differ: PRINT is on O here, not P. The shifted graphics on Q-T and A-G are left unprinted.
   KeyboardRow digits;
-  static const char* const kShifted[10] = {"!", "@", "#", "$", "%", "&", "'", "(", ")", "_"};
+  static const char* const kShifted[10] = {"NOT", "AND",           "THEN",          "TO",
+                                           "\xE2\x86\x90", "\xE2\x86\x93", "\xE2\x86\x91", "\xE2\x86\x92",
+                                           "HOME", "RUBOUT"};
   for (int i = 0; i < 10; ++i) {
-    const std::string d = std::string(1, static_cast<char>('1' + i));
+    const std::string d = std::string(1, static_cast<char>(i == 9 ? '0' : '1' + i));
     std::vector<KeyLegend> l = {text(Place::Main, d), text(Place::TopRight, kShifted[i], kRed)};
     digits.keys.push_back(key(d, std::move(l)));
   }
 
   KeyboardRow q;
-  q.keys.push_back(key("Q", "PLOT", "<="));
-  q.keys.push_back(key("W", "DRAW", "<>"));
-  q.keys.push_back(key("E", "REM", ">="));
-  q.keys.push_back(key("R", "RUN", "<"));
-  q.keys.push_back(key("T", "RAND", ">"));
-  q.keys.push_back(key("Y", "RETURN", "AND"));
-  q.keys.push_back(key("U", "IF", "OR"));
-  q.keys.push_back(key("I", "INPUT", "AT"));
-  q.keys.push_back(key("O", "POKE", ";"));
-  q.keys.push_back(key("P", "PRINT", "\""));
+  q.keys.push_back(key("Q", "NEW", nullptr));
+  q.keys.push_back(key("W", "LOAD", nullptr));
+  q.keys.push_back(key("E", "SAVE", nullptr));
+  q.keys.push_back(key("R", "RUN", nullptr));
+  q.keys.push_back(key("T", "CONTINUE", nullptr));
+  q.keys.push_back(key("Y", "REM", "\""));
+  q.keys.push_back(key("U", "IF", "$"));
+  q.keys.push_back(key("I", "INPUT", "("));
+  q.keys.push_back(key("O", "PRINT", ")"));
+  q.keys.push_back(key("P", nullptr, "*"));
 
   KeyboardRow a{{}, 0.5f};
-  a.keys.push_back(key("A", "NEW", "STOP"));
-  a.keys.push_back(key("S", "SAVE", "NOT"));
-  a.keys.push_back(key("D", "DIM", "STEP"));
-  a.keys.push_back(key("F", "FOR", "TO"));
-  a.keys.push_back(key("G", "GOTO", "THEN"));
-  a.keys.push_back(key("H", "GOSUB", "UP"));
-  a.keys.push_back(key("J", "LOAD", "-"));
-  a.keys.push_back(key("K", "LIST", "+"));
-  a.keys.push_back(key("L", "LET", "="));
-  a.keys.push_back(key("NewLine", {text(Place::Main, "NEWLINE")}, 1.3f));
+  a.keys.push_back(key("A", "LIST", nullptr));
+  a.keys.push_back(key("S", "STOP", nullptr));
+  a.keys.push_back(key("D", "DIM", nullptr));
+  a.keys.push_back(key("F", "FOR", nullptr));
+  a.keys.push_back(key("G", "GO TO", nullptr));
+  a.keys.push_back(key("H", "POKE", "**"));
+  a.keys.push_back(key("J", "RANDOMISE", "-"));
+  a.keys.push_back(key("K", "LET", "+"));
+  a.keys.push_back(key("L", nullptr, "="));
+  a.keys.push_back(key("NewLine", {text(Place::Main, "NEWLINE"), text(Place::TopRight, "EDIT", kRed)}, 1.3f));
 
   KeyboardRow z;
   z.keys.push_back(key("Shift", {text(Place::Main, "SHIFT")}, 1.3f, true));
-  z.keys.push_back(key("Z", "COPY", ":"));
-  z.keys.push_back(key("X", "CLEAR", "\xC2\xA3"));
-  z.keys.push_back(key("C", "CONT", "?"));
-  z.keys.push_back(key("V", "CLS", "/"));
-  z.keys.push_back(key("B", "BORDER", "*"));
-  z.keys.push_back(key("N", "NEXT", ","));
-  z.keys.push_back(key("M", "PAUSE", "."));
-  z.keys.push_back(key("Period", {text(Place::Main, ".")}, 1.0f));
-  z.keys.push_back(key("Space", {text(Place::Top, "BREAK"), text(Place::Main, "SPACE")}, 2.0f));
+  z.keys.push_back(key("Z", nullptr, ":"));
+  z.keys.push_back(key("X", "CLEAR", ";"));
+  z.keys.push_back(key("C", "CLS", "?"));
+  z.keys.push_back(key("V", "GO SUB", "/"));
+  z.keys.push_back(key("B", "RETURN", "OR"));
+  z.keys.push_back(key("N", "NEXT", "<"));
+  z.keys.push_back(key("M", nullptr, ">"));
+  z.keys.push_back(key("Period", {text(Place::Main, "."), text(Place::TopRight, ",", kRed)}, 1.0f));
+  z.keys.push_back(key("Space", {text(Place::Main, "SPACE"), text(Place::TopRight, "\xC2\xA3", kRed)}, 2.0f));
   return {digits, q, a, z};
 }
-
 } // namespace vitrine::cores::zx80

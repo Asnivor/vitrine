@@ -198,22 +198,59 @@ TEST_CASE("ZX80: typed keys reach the display file (local)", "[zx80][local]") {
   CHECK(paper_pixels(*s) > 256 * 190);
 }
 
-// NEWLINE runs the typed command: the line leaves the editor and its answer stays on the screen. Hidden (and
-// failing) until the open item in docs/zx80.md is fixed: the ROM doesn't run the entered line yet.
-TEST_CASE("ZX80: BASIC runs a typed command (local)", "[.zx80wip][local]") {
+// NEWLINE runs the typed command: PRINT is one key on the ZX80 (O, in K mode: its keywords aren't the ZX81's), so
+// "O7" is PRINT 7. It runs, its answer is the screen's first line, and the editor is empty again.
+TEST_CASE("ZX80: BASIC runs a typed command (local)", "[zx80][local]") {
   if (!have_firmware()) {
     SKIP("the ZX80 ROM is not in tests/data/local/firmware");
   }
   auto s = boot();
   run(*s, 300);
-  type(*s, "PRINT 7\n");
+  type(*s, "O7");
+  run(*s, 20);
+  CHECK(display_text(*s).find("PRINT 7") != std::string::npos);
+  type(*s, "\n");
   run(*s, 100);
   const auto text = display_text(*s);
   INFO(text);
-  // the editor's line is the last one: once the command has run it is empty again
-  const auto last = text.substr(text.rfind('|', text.size() - 2) + 1);
-  CHECK(last.find("INT") == std::string::npos);
-  CHECK(text.find("7") != std::string::npos);
+  CHECK(text.rfind("7|", 0) == 0);  // (the answer, on the first line)
+  CHECK(text.find("PRINT") == std::string::npos);
+}
+
+// LOAD (W, in K mode) reads a .O from the tape through the 4K ROM, in real time and flash-loaded: memory from
+// &4028 (past the system variables the load itself changes) is the file's.
+TEST_CASE("ZX80: LOAD reads a .O game through the ROM (local)", "[zx80][tape][local]") {
+  if (!have_firmware() || !std::filesystem::exists(kGames)) {
+    SKIP("needs the ZX80 ROM and tests/data/local/zx80/games");
+  }
+  std::filesystem::path game;
+  for (const auto& e : std::filesystem::directory_iterator(kGames)) {
+    if (game.empty() || e.file_size() < std::filesystem::file_size(game)) {
+      game = e.path();  // (the smallest: the quickest real-time load)
+    }
+  }
+  const auto image = read_file(game);
+  for (const char* flash : {"false", "true"}) {
+    INFO(game.filename().string() << ", flash " << flash);
+    auto s = boot("ZX80", {{"ram", "16"}, {"flash_load", flash}});
+    run(*s, 300);
+    s->insert_media(0, image, game.filename().string());
+    type(*s, "W\n");
+    const auto* deck = s->core().service<emu::TapeDeckStatus>();
+    for (int f = 0; f < 12000 && (f < 50 || deck->playing()); f += 50) {
+      run(*s, 50);  // (until the tape stops: about 150 s of tape at the ROM's speed)
+    }
+    run(*s, 50);
+    auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
+    int same = 0, total = 0;
+    for (std::size_t i = 0x28; i < image.size(); ++i, ++total) {
+      same += bus->peek(0x4000 + i) == image[i];
+    }
+    INFO("tape at " << deck->position_seconds() << " of " << deck->length_seconds() << " s, playing "
+                    << deck->playing() << ", frames " << s->core().counters().frame);
+    CHECK(total > 0);
+    CHECK(same == total);
+  }
 }
 
 TEST_CASE("ZX80: the 8K model boots (local)", "[zx80][local]") {
@@ -339,4 +376,35 @@ TEST_CASE("ZX80: a .P file on the 8K model (local)", "[zx80][tape][local]") {
   REQUIRE(deck != nullptr);
   CHECK(deck->loaded());
   CHECK(deck->blocks().size() == 1);
+}
+
+// A tool (hidden): types PRINT 7 and shows the editor's state (E_LINE's bytes, ERR_NR, FLAGS, X_PTR) before and
+// after NEWLINE.
+TEST_CASE("ZX80: editor state around NEWLINE (tool)", "[.zx80dbg]") {
+  auto s = boot(std::getenv("ZX80_MODEL") != nullptr ? std::getenv("ZX80_MODEL") : "ZX80",
+                {{"ram", std::getenv("ZX80_RAM") != nullptr ? std::getenv("ZX80_RAM") : "1"}});
+  run(*s, 300);
+  auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
+  const auto word = [&](std::uint16_t a) { return static_cast<int>(bus->peek(a) | (bus->peek(a + 1) << 8)); };
+  const auto dump = [&](const char* when) {
+    const int e_line = word(0x400A), d_file = word(0x400C);
+    std::printf("%s: ERR_NR %02X FLAGS %02X X_PTR %04X E_LINE %04X D_FILE %04X  E_LINE:", when, bus->peek(0x4000),
+                bus->peek(0x4001), word(0x4015), e_line, d_file);
+    for (int a = e_line; a < e_line + 16 && a < d_file; ++a) {
+      std::printf(" %02X", bus->peek(static_cast<std::uint64_t>(a)));
+    }
+    std::printf("\n  screen: %s\n  D_FILE tail:", display_text(*s).c_str());
+    const int df_end = word(0x4010);
+    for (int a = std::max(d_file, df_end - 12); a < df_end; ++a) {
+      std::printf(" %02X", bus->peek(static_cast<std::uint64_t>(a)));
+    }
+    std::printf("\n");
+  };
+  dump("start");
+  type(*s, std::getenv("ZX80_KEYS") != nullptr ? std::getenv("ZX80_KEYS") : "P7");
+  run(*s, 50);
+  dump("typed");
+  type(*s, "\n");
+  run(*s, 100);
+  dump("after NEWLINE");
 }

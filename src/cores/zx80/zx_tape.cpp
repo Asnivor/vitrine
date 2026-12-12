@@ -16,13 +16,12 @@ namespace {
 using devices::TapeBlock;
 using devices::TapeBlockType;
 
-// Many of the ROM's own tape routines are read with a loop that counts in ~43-51 T-state steps, so the
-// periods below are chosen on that scale: the loader takes a high pulse shorter than about 24 counts as a 0
-// and a longer one as a 1, and needs the gap between bits to last at least 26 counts.
-constexpr int kQuiet = 2'000'000;  // the lead-in before the data: about half a second, in 3.5 MHz T-states
-constexpr int kZeroHigh = 855;     // a 0's high pulse
-constexpr int kOneHigh = 1'710;    // a 1's high pulse
-constexpr int kGap = 2'000;        // the low gap after each bit
+// Sinclair's tape code, the same on the ZX80 and the ZX81: each bit is a burst of pulses (about 150 us high and
+// 150 us low each), 4 for a 0 and 9 for a 1, then a quiet gap of about 1300 us; bytes most significant bit first.
+// Periods in 3.5 MHz T-states.
+constexpr int kQuiet = 3'500'000;  // the silence before and after the data: a second
+constexpr int kPulse = 525;        // 150 us, a pulse's high and its low half each
+constexpr int kGap = 4'550;        // 1300 us after each bit's burst
 
 } // namespace
 
@@ -42,19 +41,24 @@ std::vector<TapeBlock> rom_tape(std::span<const std::uint8_t> data, bool zx81, c
   block.data.assign(data.begin(), data.end());
   block.add_info(devices::TapeInfo::Title, title);
   block.add_info(devices::TapeInfo::DataBytes, std::to_string(data.size()));
-  // the lead-in: low, with no edge for the loader's quiet-period count
+  // the 8K ROM (a .P) reads a name first: one character with bit 7 set ends it, and LOAD "" takes any name. The
+  // 4K ROM's .O has none: its bytes go from &4000 up.
+  std::vector<std::uint8_t> bytes;
+  if (zx81) {
+    bytes.push_back(0xB5);  // "P", the last of the name
+  }
+  bytes.insert(bytes.end(), data.begin(), data.end());
   block.add_period(kQuiet, false);
-  for (const auto byte : data) {
+  for (const auto byte : bytes) {
     for (int bit = 7; bit >= 0; --bit) {
-      const bool one = ((byte >> bit) & 1) != 0;
-      block.add_period(one ? kOneHigh : kZeroHigh, true);
-      block.add_period(kGap, false);
+      const int pulses = ((byte >> bit) & 1) != 0 ? 9 : 4;
+      for (int p = 0; p < pulses; ++p) {
+        block.add_period(kPulse, true);
+        block.add_period(p + 1 == pulses ? kGap : kPulse, false);
+      }
     }
   }
-  // (the ROM's loader stops by the loaded display-file cursor, so no trailer is needed; a last quiet period
-  // keeps the deck sounding finished)
   block.add_period(kQuiet, false);
-  (void)zx81;
   return {block};
 }
 
