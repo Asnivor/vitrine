@@ -102,6 +102,11 @@ std::string hex(std::uint64_t v, int digits) {
   return buf;
 }
 
+std::string lowered(std::string s) {
+  for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  return s;
+}
+
 std::string lower_ext(const std::string& name) {
   const auto dot = name.find_last_of('.');
   std::string e = dot == std::string::npos ? std::string() : name.substr(dot + 1);
@@ -440,10 +445,33 @@ private:
         throw std::runtime_error(name + " is not a cartridge ROM (8K, 16K or 32K)");
       }
       if (image.size() == 0x2000) {
-        image.insert(image.end(), image.begin(), image.end());
+        image.resize(0x4000);
+        std::copy(image.begin(), image.begin() + 0x2000, image.begin() + 0x2000);  // an 8K ROM appears twice
+      }
+      auto& queue = carts_[static_cast<std::size_t>(c)];
+      // TOSEC's two-ROM cartridges come as two files, "[lorom]" and "[uprom]": the upper put in after the lower
+      // makes one cartridge of the two
+      if (const auto tag = lowered(name).find("[uprom]"); tag != std::string::npos && image.size() <= 0x4000) {
+        std::vector<std::uint8_t> rom(0x8000, 0xFF);
+        std::copy(image.begin(), image.end(), rom.begin() + 0x4000);
+        std::string joined = name;
+        joined.erase(tag, 7);
+        std::uint64_t joined_hash = hash;
+        if (const auto* cur = queue.current_entry()) {
+          auto partner = lowered(cur->name);
+          if (const auto lo = partner.find("[lorom]"); lo != std::string::npos) {
+            partner.replace(lo, 7, "[uprom]");
+            if (partner == lowered(name)) {
+              std::copy(cur->value.rom.begin(), cur->value.rom.begin() + 0x4000, rom.begin());
+              joined_hash = cur->hash * 0x100000001B3ull ^ hash;
+            }
+          }
+        }
+        const auto index = queue.add(std::move(joined), joined_hash, electron::Cartridge{std::move(rom)});
+        select(slot, index);
+        return index;
       }
       image.resize(0x8000, 0xFF);
-      auto& queue = carts_[static_cast<std::size_t>(c)];
       const auto index = queue.add(std::move(name), hash, electron::Cartridge{std::move(image)});
       if (!queue.current()) select(slot, index);
       return index;
@@ -537,6 +565,23 @@ private:
     auto w = devices::write_disk_image(*e.value, e.name, "adf");
     if (!w) return std::nullopt;
     return Written{std::move(w->image), std::move(w->extension)};
+  }
+  // A zip of a two-ROM cartridge's ROMs ("[lorom]" and "[uprom]"): the cartridge.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    if (socket_of(slot) < 0 || files.size() != 2) return std::nullopt;
+    const NamedFile* lo = nullptr;
+    const NamedFile* up = nullptr;
+    for (const auto& f : files) {
+      const auto n = lowered(f.name);
+      if (n.find("[lorom]") != std::string::npos) lo = &f;
+      if (n.find("[uprom]") != std::string::npos) up = &f;
+    }
+    if (lo == nullptr || up == nullptr || lo->data.size() > 0x4000 || up->data.size() > 0x4000) return std::nullopt;
+    std::vector<std::uint8_t> rom(0x8000, 0xFF);
+    std::copy(lo->data.begin(), lo->data.end(), rom.begin());
+    std::copy(up->data.begin(), up->data.end(), rom.begin() + 0x4000);
+    return rom;
   }
   bool seek(std::size_t slot, std::size_t position) override {
     if (slot != tape_slot_ || position >= machine_->deck.blocks().size()) return false;

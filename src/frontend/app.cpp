@@ -1630,8 +1630,8 @@ const BezelModel* App::machine_monitor() const {
     }
     return find_bezel(display == "1701" ? "c1701" : display == "1084S" ? "c1084s" : display == "TV" ? "tv" : "c1702");
   }
-  if (core == "bbcmicro") {
-    // the Microvitec Cub, the school BBC's; through the modulator, a TV
+  if (core == "bbcmicro" || core == "electron") {
+    // the Microvitec Cub, the school BBC's; through the modulator, a TV (the Electron's on Auto: most were on one)
     const auto& display = session_->settings().get_string("display");
     return find_bezel(display == "TV" ? "tv" : "cub");
   }

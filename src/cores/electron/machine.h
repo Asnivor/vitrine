@@ -190,6 +190,7 @@ private:
   static constexpr std::uint16_t kCfsRead = 0xF4FF;  // the OS 1.00's tape interrupt handler: LDY &FE04
   bool os_has_cfs_ = false;
   bool fast_forward_pending_ = false;
+  std::uint8_t fast_forward_stack_ = 0;  // S as the handler read the byte
   // ---- TapeHost ----
   [[nodiscard]] std::int64_t total_cycles() const override { return static_cast<std::int64_t>(cycles_); }
 

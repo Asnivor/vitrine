@@ -232,6 +232,11 @@ void Machine::set_motor(bool on) {
     return;
   }
   motor_ = on;
+  if (!on) {
+    // the receiver runs only with the motor on: its state goes with it
+    cin_data_ = cin_tone_ = ignore_next_ = false;
+    cin_bits_ = 0;
+  }
   if (config_.auto_tape) {
     if (on) {
       deck.play();
@@ -449,6 +454,7 @@ std::uint8_t Machine::read(std::uint16_t a) {
       update_irq();
       if (accelerating() && os_has_cfs_ && cpu.instruction_pc() == kCfsRead) [[unlikely]] {
         fast_forward_pending_ = true;  // the OS's handler took the byte: its next event once the handler is done
+        fast_forward_stack_ = cpu.S;
       }
       return v;
     }
@@ -527,6 +533,11 @@ bool Machine::cfs_wants_more() const {
 void Machine::fast_forward_tape() {
   if (comms_ != 0 || !motor_ || !deck.playing() || deck.recording()) {
     return;
+  }
+  // first the tape up to now, as the tick would have taken it (an edge at this very tick included)
+  if (const bool level = deck.ear_bit(static_cast<std::int64_t>(cycles_)); level != tape_level_) {
+    tape_edge(level, static_cast<std::int64_t>(cycles_ - last_edge_) * 8);
+    last_edge_ = cycles_;
   }
   auto elapsed = static_cast<std::int64_t>(cycles_ - last_edge_);
   bool moved = false;
@@ -768,9 +779,12 @@ void Machine::cpu_tick() {
   }
   if (!cpu_waiting_) {
     const bool starting = cpu.sync();
-    // loader acceleration: the handler that took a byte has returned (interrupts enabled again: the handler has
-    // acknowledged High Tone, so a new one is seen)
-    if (fast_forward_pending_ && starting && (cpu.P & 0x04) == 0) [[unlikely]] {
+    // loader acceleration: the interrupt whose handler took a byte has returned (the stack above the handler's frame,
+    // interrupts enabled again: the handler has acknowledged High Tone, so a new one is seen, and the next byte's
+    // interrupt can't nest inside it)
+    if (fast_forward_pending_ && starting && (cpu.P & 0x04) == 0 &&
+        static_cast<std::uint8_t>(cpu.S - fast_forward_stack_) >= 5 &&
+        static_cast<std::uint8_t>(cpu.S - fast_forward_stack_) < 0x80) [[unlikely]] {
       fast_forward_pending_ = false;
       if (cfs_wants_more()) {
         fast_forward_tape();
@@ -913,6 +927,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
       ar.sync("cin_bits", cin_bits_);
       ar.sync("data_shift", data_shift_);
       ar.sync("fast_forward_pending", fast_forward_pending_);
+      ar.sync("fast_forward_stack", fast_forward_stack_);
       ar.sync("tx_count", tx_count_);
       ar.sync("tx_bits", tx_bits_);
       ar.sync("tx_half", tx_half_);

@@ -34,7 +34,7 @@ using emu::KeyLegend;
 using emu::KeyboardRow;
 using Place = KeyLegend::Place;
 
-// A key: its main legend, the shifted one above it, and the FUNC keyword printed on its front (below).
+// A key: its main legend, the shifted one above it, and the FUNC keyword printed small at its foot.
 KeyCap key(std::string control, std::string main, std::string above = {}, std::string func = {},
            float width = 1.0f) {
   KeyCap k;
@@ -46,7 +46,7 @@ KeyCap key(std::string control, std::string main, std::string above = {}, std::s
   }
   k.legends.push_back({Place::Main, std::move(main)});
   if (!func.empty()) {
-    k.legends.push_back({Place::Below, std::move(func)});
+    k.legends.push_back({Place::BottomRight, std::move(func)});
   }
   return k;
 }
@@ -65,7 +65,7 @@ std::span<const Key> keys() { return kKeys; }
 
 std::vector<KeyboardRow> keyboard_rows() {
   // The Electron's keys, as the UK machine has them: each with its shifted symbol above and the BASIC keyword its
-  // FUNC combination types on the front (the OS's table), and the function key each digit is with FUNC. Arrows and the pound
+  // FUNC combination types at its foot (the OS's table), and the function key each digit is with FUNC. Arrows and the pound
   // sign are UTF-8.
   const auto digit = [](const char* d, const char* sym, const char* fn) {
     auto k = key(d, d, sym, fn);
