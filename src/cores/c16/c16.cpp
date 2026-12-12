@@ -204,7 +204,7 @@ public:
     autostart_ = sync.get_bool("autostart");
     machine_ = std::make_unique<c16::Machine>(base_);
     build_controller();
-    media_slots_.push_back({"tape", "Tape", {"tap", "prg", "p00"}});
+    media_slots_.push_back({"tape", "Tape", {"tap", "wav", "csw", "wv", "prg", "p00"}});
     if (static_cast<bool>(gcr_drive())) {
       drive_slot_ = media_slots_.size();
       media_slots_.push_back({"drive8", "Drive 8", {"d64", "g64"}});
