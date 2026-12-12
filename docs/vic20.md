@@ -204,7 +204,9 @@ the VIC's LP pin together), and the line is latched a cycle after the CPU's writ
 Tokra's `vic_9000test` (a mid-screen write of the X origin, the video matrix counter's odd carries) compared by eye
 with his photographs of a real PAL VIC-20 at values 25, 28, 36 and 68: the split and the rows after it agree at 25,
 28 and 68 (where VICE goes wrong at 68, as its readme says); at 36, where the real chip jumps about 140 characters
-forward, ours jumps elsewhere. An open item (§10).
+forward, ours jumps there too but draws a whole character row before it where the photograph shows a line or two.
+An open item (§10). (2026-12-12: a LOAD typed by hand as soon as BASIC is ready, with a 1541 powered on with the
+machine, loads; the hang once noted here no longer happens.)
 
 ### 8.3 TOSEC samples
 
@@ -225,9 +227,9 @@ Test media (local only, `tests/data/local/vic20/`): TOSEC's VIC-20 set (2012-04-
 
 - The shift register under an external CB1 clock (modes 3 and 7: nothing on the VIC-20 drives one) and CB1 as its
   clock output aren't modelled.
-- Tokra's $9000 test at value 36 (§8.2): the video matrix counter's jump differs from the real chip's.
-- A disk put in at power-on: the core's autostart waits three seconds for the 1541's own start; LOAD typed sooner by
-  hand hangs at SEARCHING (whether a real pair does needs checking).
+- Tokra's $9000 test at value 36 (§8.2): rechecked 2026-12-12. The jump forward to the "HIJK..." row matches the
+  photograph, and 52 matches throughout; but where the photograph shows a line or two of the row before it, the
+  core draws a whole character row of it. Not changed: what the chip does there isn't known beyond the picture.
 - The banked cartridges' own menus are untried (no images; §6.2); the UltiMem's 16M board; Minimon (a switchable
   monitor in I/O 2/3, VICE's `minimon.c`); the IEEE-488 and other I/O cartridges.
 - The user port's devices, RS-232.
