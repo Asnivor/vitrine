@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2003-2026 Ciaran Anscomb
-// Derived from: XRoar src/dragon/dragon.c, dragon32.c, dragon64.c, src/vdg_pal.c, src/sound.c, src/dragondos.c,
+// Derived from: XRoar src/dragon/dragon.c, dragon32.c, dragon64.c, coco.c, src/vdg_pal.c, src/sound.c, src/dragondos.c,
+// src/rsdos.c,
 // src/ram.c (the power-on pattern) and src/vdg_palette.c (the Dragon 64's measured palette) (XRoar, a Dragon/Tandy
 // CoCo emulator, GPL-3.0-or-later)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later.

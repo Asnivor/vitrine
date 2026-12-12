@@ -214,3 +214,28 @@ TEST_CASE("Dragon: the debugger's services: registers, disassembly, trace, exec 
   CHECK(mem->main_memory()->peek(0x3000) == 0xA5);
   CHECK(dbg->set_register("X", 0x1234));
 }
+
+TEST_CASE("Dragon: POKE 65495,0 speeds the CPU up (the SAM's address-dependent rate) (local)", "[dragon]") {
+  if (!have_roms()) {
+    SKIP("The Dragon ROMs are not in tests/data/local/firmware/dragon");
+  }
+  auto s = boot("Dragon32");
+  run(*s, 100);
+  auto* hooks = s->core().service<emu::ExecHooks>();
+  int count = 0;
+  hooks->set_exec_hook([&](std::uint64_t) { ++count; });
+  run(*s, 10);
+  const int slow = count;
+  hooks->set_exec_hook({});
+  // POKE 65495,0
+  type(*s, {{"Key P"}, {"Key O"}, {"Key K"}, {"Key E"}, {"Key SPACE"}, {"Key 6"}, {"Key 5"}, {"Key 4"}, {"Key 9"},
+            {"Key 5"}, {"Key Comma"}, {"Key 0"}, {"Key ENTER"}});
+  run(*s, 10);
+  count = 0;
+  hooks->set_exec_hook([&](std::uint64_t) { ++count; });
+  run(*s, 10);
+  hooks->set_exec_hook({});
+  INFO("instructions in 10 frames: " << slow << " slow, " << count << " fast");
+  // BASIC's keyboard loop runs in ROM: almost all of it at double speed
+  CHECK(count > slow * 3 / 2);
+}
