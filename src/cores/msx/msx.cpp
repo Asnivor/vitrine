@@ -1,0 +1,1943 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The MSX1, Vitrine's own. Written from the standard's documentation: the MSX Technical Data Book (ASCII, 1984), the
+// MSX Red Book, and the MSX community's references (the MSX Assembly Page, the MSX Resource Center's wiki) for the
+// slots, the PPI, the PSG's ports, the cassette interface and the cartridges. The BIOS's own code was read for its
+// tape routines. See docs/msx.md.
+//
+// The machine: a Z80A at 3.58 MHz (the 21.477 MHz master clock / 6) with one wait state on every M1 cycle; a
+// TMS9918A (60 Hz) or TMS9929A (50 Hz) on the master clock / 4, with 16K of VRAM, its interrupt on the Z80's
+// /INT; an AY-3-8910 (the PSG) on the CPU clock / 2, its port A reading the joysticks and the cassette, its port
+// B driving the joysticks' pins; an 8255 PPI: port A the primary slot register, port B the keyboard's columns,
+// port C the keyboard's row, the cassette motor and output, the CAPS light and the key click. Four primary slots:
+// 0 the BIOS and BASIC (32K at &0000), 1 and 2 the cartridge slots, 3 the RAM (at the top of the 64K).
+
+#include "cores/msx/msx.h"
+
+#include "common/hash.h"
+#include "cores/msx/cartridge.h"
+#include "cores/msx/disk.h"
+#include "cores/msx/keyboard.h"
+#include "devices/cpu/z80/z80.h"
+#include "devices/cpu/z80/z80_trace.h"
+#include "devices/io/ppi8255/ppi8255.h"
+#include "devices/sound/ay3891x/ay3891x.h"
+#include "devices/sound/synth/band_limited_synth.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/tape/deck/tape_deck.h"
+#include "devices/storage/tape/formats/tape_formats.h"
+#include "devices/video/tms9918/tms9918.h"
+#include "devices/video/tv_decoder/tv_decoder.h"
+#include "emu/media_queue.h"
+
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <cmath>
+#include <map>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace vitrine::cores {
+
+namespace {
+
+using namespace vitrine::emu;
+using devices::Tms9918;
+using msx::Cartridge;
+using msx::Mapper;
+
+// ---- clocks: the 21.477272 MHz master (6 x the NTSC colour subcarrier) / 6 for the CPU, / 4 for the VDP's dots ----
+constexpr std::uint64_t kMasterNum = 236'250'000, kMasterDen = 11; // 21.4772727... MHz
+constexpr double kCpuHzExact = 236'250'000.0 / 11.0 / 6.0;         // 3.579545 MHz
+constexpr int kCpuHz = 3'579'545;
+constexpr std::int64_t dot_of(std::int64_t cycle) { return cycle * 3 / 2; }
+constexpr std::int64_t cycle_of(std::int64_t dot) { return (dot * 2 + 2) / 3; } // the first cycle at or after
+
+constexpr std::size_t kPage = 0x2000; // the memory map's granule: 8K
+
+enum class Region { Europe, Usa, Japan };
+
+// What sits in a slot's page.
+enum class Dev : std::uint8_t { Empty, Bios, Logo, Ram, Cart0, Cart1, DiskRom };
+
+const SettingsSchema& sync_schema_instance() {
+  static const SettingsSchema schema = [] {
+    SettingsSchema s;
+    s.add_enum("model", "Model",
+               "The MSX1 of a region: Europe (50 Hz, the international or a European keyboard; Sony's HB-75P BIOS by "
+               "default, or Philips's VG-8020 and the like), USA (60 Hz; Yamaha's CX5MU) or Japan (60 Hz, the JIS "
+               "keyboard with kana; National's CF-2700 and its siblings).",
+               "Europe", {{"Europe", "MSX1 (Europe)"}, {"USA", "MSX1 (USA)"}, {"Japan", "MSX1 (Japan)"}});
+    s.add_enum("bios", "BIOS",
+               "The machine's own BIOS and MSX BASIC (the model's, from the firmware manager), or C-BIOS, a free BIOS "
+               "shipped with Vitrine that starts cartridges but has no BASIC, so it can't load tapes. Automatic: the "
+               "model's, else C-BIOS.",
+               "Automatic", {{"Automatic", "Automatic"}, {"Original", "The model's own"}, {"CBIOS", "C-BIOS"}});
+    s.add_enum("ram", "Memory", "The RAM fitted (slot 3, at the top of the address space).", "64",
+               {{"16", "16K"}, {"32", "32K"}, {"64", "64K"}});
+    s.add_enum("video", "Video standard",
+               "The video chip: the TMS9929A (PAL, 50 Hz) or the TMS9918A (NTSC, 60 Hz). Automatic: as the BIOS "
+               "says (its byte at &002B, which each maker set for the country).",
+               "Automatic",
+               {{"Automatic", "Automatic (the BIOS's)"}, {"PAL", "PAL (TMS9929A)"}, {"NTSC", "NTSC (TMS9918A)"}});
+    s.add_enum("psg", "Sound chip",
+               "The PSG: General Instrument's AY-3-8910, or Yamaha's YM2149, which many later machines have (its "
+               "volume steps are finer).",
+               "AY-3-8910", {{"AY-3-8910", "AY-3-8910"}, {"YM2149", "YM2149"}});
+    const std::vector<SettingOption> mappers = {
+        {"Automatic", "Automatic (guessed from the ROM)"},
+        {"Plain", "Plain ROM (up to 64K)"},
+        {"Konami", "Konami (no SCC)"},
+        {"KonamiSCC", "Konami with SCC"},
+        {"ASCII8", "ASCII 8K"},
+        {"ASCII16", "ASCII 16K"},
+        {"ASCII8SRAM", "ASCII 8K with SRAM"},
+        {"ASCII16SRAM", "ASCII 16K with SRAM"},
+        {"RType", "R-Type"},
+        {"CrossBlaim", "Cross Blaim"},
+        {"HarryFox", "Harry Fox"},
+    };
+    s.add_enum("cart1_mapper", "Cartridge slot 1 mapper",
+               "How the cartridge in slot 1 switches its banks. Automatic guesses from the ROM (its writes to the "
+               "mappers' registers), which is right for most; pick one for a cartridge it gets wrong.",
+               "Automatic", mappers);
+    s.add_enum("cart2_mapper", "Cartridge slot 2 mapper", "The same for the cartridge in slot 2.", "Automatic",
+               mappers);
+    s.add_enum("vdp_timing", "VDP access timing",
+               "How the video chip serves the CPU's VRAM reads and writes. Real: at its own access slots, so a program "
+               "that writes faster than the chip allows loses bytes, as on the machine. Ideal: every access at once.",
+               "Real", {{"Real", "Real (the chip's access slots)"}, {"Ideal", "Ideal (at once)"}});
+    s.add_bool("auto_tape", "Auto-load/stop tape",
+               "The tape plays and stops as the BIOS turns the cassette's motor on and off (the PPI's port C).", true);
+    s.add_bool("accelerate_loaders", "Accelerate loaders",
+               "While the BIOS's tape routines wait for the signal's next edge, the tape is moved on to just before "
+               "it: every bit is still read from the signal, in a fraction of the time. Off, it loads in real time.",
+               true);
+    s.add_bool("flash_load", "Flash loading",
+               "The BIOS's tape routines (TAPION and TAPIN) take each block's bytes straight from a CAS or TSX file "
+               "without playing it. Off, the tape plays as on the machine.",
+               false);
+    s.add_enum(
+        "disk_drives", "Disk drives",
+        "A disk drive interface (Sony's and Philips's: a WD2793, its disk ROM in slot 3-3 with the RAM in 3-2) "
+        "and its 3.5\" drives, which MSX-DOS and Disk BASIC boot from. It needs the disk ROM (msx.disk); without "
+        "it the machine has no drives, and says so. None: a machine without (all its memory free for tapes).",
+        "1", {{"None", "None"}, {"1", "One"}, {"2", "Two"}});
+    s.add_bool("printer", "Printer",
+               "A printer on the printer port, printing to a file (the GUI keeps each print job in "
+               "userdata/printer). Without it the port reads as busy.",
+               false);
+    return s;
+  }();
+  return schema;
+}
+
+const SettingsSchema& settings_schema_instance() {
+  static const SettingsSchema schema = [] {
+    SettingsSchema s;
+    s.add_enum("palette", "Palette",
+               "The VDP's colours: from TI's data manual's levels, MEMU's, or black and white (the luminance).",
+               "Datasheet",
+               {{"Datasheet", "TMS9918A data manual"}, {"Memu", "MEMU"}, {"Monochrome", "Black and white"}});
+    s.add_enum("signal", "Signal",
+               "The picture as the VDP's colours (clean), or as a TV shows the composite signal (its luminance and "
+               "colour on the subcarrier, decoded through the TV's filters: colour smears a little and fine detail "
+               "fringes).",
+               "Clean", {{"Clean", "Clean"}, {"Composite", "Composite (a TV)"}});
+    s.add_int("psg_volume", "PSG volume", "The PSG's volume.", 75, 0, 100);
+    s.add_int("scc_volume", "SCC volume", "The volume of a Konami cartridge's SCC.", 75, 0, 100);
+    s.add_int("click_volume", "Key click volume", "The keyboard's click (the PPI's port C bit 7).", 50, 0, 100);
+    return s;
+  }();
+  return schema;
+}
+
+Region region_of(const std::string& v) {
+  return v == "USA" ? Region::Usa : v == "Japan" ? Region::Japan : Region::Europe;
+}
+
+// The firmware each region's BIOS comes from.
+const char* bios_id(Region r) {
+  switch (r) {
+  case Region::Usa:
+    return "msx.bios_us";
+  case Region::Japan:
+    return "msx.bios_jp";
+  default:
+    return "msx.bios_eu";
+  }
+}
+
+// The BIOS and how the machine is set up, worked out before the chips are made (the VDP's model depends on it).
+struct Setup {
+  Region region = Region::Europe;
+  std::vector<std::uint8_t> bios; // 32K: the BIOS and MSX BASIC
+  std::vector<std::uint8_t> logo; // C-BIOS's logo ROM (16K at &8000), else empty
+  bool cbios = false;
+  bool pal = true;
+  msx::Layout layout = msx::Layout::International;
+};
+
+Setup make_setup(const CoreCreateParams& params) {
+  const auto& sync = params.sync_settings;
+  Setup s;
+  s.region = region_of(sync.get_string("model"));
+  const auto get = [&](const char* id) { return params.firmware ? params.firmware(id) : std::nullopt; };
+  const auto& choice = sync.get_string("bios");
+  if (choice != "CBIOS") {
+    if (auto rom = get(bios_id(s.region)); rom && rom->size() == 0x8000) {
+      s.bios = std::move(*rom);
+    } else if (choice == "Original") {
+      throw std::runtime_error(std::string("The MSX needs its BIOS and BASIC ROM (") + bios_id(s.region) +
+                               "): see the firmware manager, or choose C-BIOS.");
+    } else if (params.message) {
+      params.message("The MSX's own BIOS isn't there: C-BIOS instead (no BASIC: cartridges only)");
+    }
+  }
+  if (s.bios.empty()) {
+    const char* main = s.region == Region::Japan ? "msx.cbios_main_jp"
+                       : s.region == Region::Usa ? "msx.cbios_main"
+                                                 : "msx.cbios_main_eu";
+    auto rom = get(main);
+    auto logo = get("msx.cbios_logo");
+    if (!rom || rom->size() != 0x8000) {
+      throw std::runtime_error(std::string("C-BIOS (") + main +
+                               ") is missing: see the firmware manager (firmware/msx).");
+    }
+    s.bios = std::move(*rom);
+    if (logo && logo->size() == 0x4000) {
+      s.logo = std::move(*logo);
+    }
+    s.cbios = true;
+  }
+  // the BIOS's own idea of the machine: &002B bit 7 the interrupt rate (1: 50 Hz), &002C bits 0-3 the keyboard
+  const auto& video = sync.get_string("video");
+  s.pal = video == "PAL" ? true : video == "NTSC" ? false : (s.bios[0x2B] & 0x80) != 0;
+  s.layout = (s.bios[0x2C] & 0x0F) == 0 ? msx::Layout::Japanese : msx::Layout::International;
+  return s;
+}
+
+class Msx;
+
+struct Link {
+  Msx* m;
+  std::uint8_t FetchMemory(std::uint16_t a);
+  std::uint8_t ReadMemory(std::uint16_t a);
+  void WriteMemory(std::uint16_t a, std::uint8_t v);
+  std::uint8_t ReadHardware(std::uint16_t port);
+  void WriteHardware(std::uint16_t port, std::uint8_t v);
+  std::uint8_t FetchDB() { return 0xFF; } // (nothing drives the bus: IM 1, or &FF in IM 2)
+  void OnExecFetch(std::uint16_t a);
+  void IRQCallback() {}
+  void NMICallback() {}
+  void IRQACKCallback();
+};
+using Cpu = devices::Z80<Link>;
+
+constexpr const char* kStick[] = {"Up", "Down", "Left", "Right", "B1", "B2"};
+
+class Msx final : public Core,
+                  private MemoryDomains,
+                  private MediaBay,
+                  private OnScreenKeyboard,
+                  private DriveLight,
+                  private TapeDeckStatus,
+                  private SoundChipLog,
+                  private Debuggable,
+                  private Disassembler,
+                  private Tracer,
+                  private ExecHooks,
+                  private emu::Printer,
+                  private SaveRam,
+                  private CartridgeInfo,
+                  private DriveActivity,
+                  private DiskInfo {
+  friend struct Link;
+  friend class devices::Ppi8255<Msx>;
+
+public:
+  explicit Msx(const CoreCreateParams& params)
+      : setup_(make_setup(params)), cpu_(Link{this}), ppi_(*this),
+        vdp_(setup_.pal ? Tms9918::Model::Tms9929A : Tms9918::Model::Tms9918A, 16384),
+        controller_def_("MSX Controller") {
+    const auto& sync = params.sync_settings;
+    const int ram_kb = std::stoi(sync.get_string("ram"));
+    ram_.assign(static_cast<std::size_t>(ram_kb) * 1024, 0);
+    empty_.assign(kPage, 0xFF);
+    for (std::size_t c = 0; c < 2; ++c) {
+      const auto& m = sync.get_string(c == 0 ? "cart1_mapper" : "cart2_mapper");
+      cart_auto_[c] = !mapper_from_key(m, cart_mapper_[c]);
+    }
+    vdp_.set_ideal_timing(sync.get_string("vdp_timing") == "Ideal");
+    auto_tape_ = sync.get_bool("auto_tape");
+    flash_load_ = sync.get_bool("flash_load");
+    accelerate_ = sync.get_bool("accelerate_loaders");
+    printer_fitted_ = sync.get_bool("printer");
+    printed_.reserve(kPrintedRoom);
+
+    // the disk drives: the interface's ROM in slot 3-3 (slot 3 expanded, the RAM in 3-2)
+    if (const auto& drives = sync.get_string("disk_drives"); drives != "None") {
+      auto rom = params.firmware ? params.firmware("msx.disk") : std::nullopt;
+      if (rom && rom->size() == 0x4000) {
+        disk_rom_ = std::move(*rom);
+        disk_ = std::make_unique<msx::DiskInterface>(kCpuHz);
+        disk_->set_drive_count(drives == "2" ? 2 : 1);
+        media_slots_.push_back({"disk1", "Drive A", {"dsk"}});
+        if (drives == "2") {
+          media_slots_.push_back({"disk2", "Drive B", {"dsk"}});
+        }
+      } else if (params.message) {
+        params.message("The MSX's disk ROM (msx.disk) is missing: no disk drives. See the firmware manager.");
+      }
+    }
+
+    // the slots: 0 the BIOS (and C-BIOS's logo), 1 and 2 the cartridges, 3 the RAM at the top. With the disk drive,
+    // slot 3 is expanded as Philips's machines have it (the NMS 8245/8250, whose disk ROM this is): the RAM in 3-2,
+    // the disk ROM in 3-3. Loaders written for them select the RAM with POKE -1,&HAA (every page on 3-2).
+    const std::size_t ram_sub = disk_ ? 2 : 0;
+    for (std::size_t p = 0; p < 8; ++p) {
+      layout_[0][0][p] = p < 4 ? Dev::Bios : (p < 6 && !setup_.logo.empty() ? Dev::Logo : Dev::Empty);
+      layout_[1][0][p] = Dev::Cart0;
+      layout_[2][0][p] = Dev::Cart1;
+      layout_[3][ram_sub][p] = p * kPage >= 0x10000 - ram_.size() ? Dev::Ram : Dev::Empty;
+      if (disk_) {
+        layout_[3][3][p] = p == 2 || p == 3 ? Dev::DiskRom : Dev::Empty;
+      }
+    }
+    expanded_[3] = disk_ != nullptr;
+
+    for (std::size_t row = 0; row < msx::kMatrix.size(); ++row) {
+      for (std::size_t bit = 0; bit < 8; ++bit) {
+        key_index_[row][bit] = static_cast<int>(controller_def_.add_button(msx::kMatrix[row][bit], "Keyboard"));
+      }
+    }
+    for (std::size_t p = 0; p < 2; ++p) {
+      for (std::size_t b = 0; b < 6; ++b) {
+        stick_index_[p][b] = controller_def_.add_button("P" + std::to_string(p + 1) + " " + kStick[b],
+                                                        "Joystick (port " + std::to_string(p + 1) + ")");
+      }
+    }
+    for (const char* t : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"}) {
+      tape_buttons_.push_back(controller_def_.add_button(t, "Tape"));
+    }
+    btn_reset_ = controller_def_.add_button("Reset", "Power");
+    btn_power_ = controller_def_.add_button("Power", "Power");
+
+    psg_.set_variant(sync.get_string("psg") == "YM2149" ? devices::Ay3891x::Variant::YM2149
+                                                        : devices::Ay3891x::Variant::AY_3_8910);
+    psg_.init_variable(kPsgHz, kPsgHz * 2);
+    psg_.set_pan(devices::Ay3891x::Pan::Mono);
+    psg_.port_a_input = [this] { return psg_port_a(); };
+    synth_.set_rates(kCpuHzExact, kAudioSampleRate);
+    vdp_frame_end_ = vdp_.frame_dots();
+    find_tape_loops();
+    put_settings(params.settings);
+    power_on();
+  }
+
+  // ---- Core ----
+
+  [[nodiscard]] const ControllerDefinition& controller() const override { return controller_def_; }
+
+  FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
+    printed_.clear();
+    chip_log_.clear();
+    const bool power = input.pressed(btn_power_), reset = input.pressed(btn_reset_);
+    if (power && !power_held_) {
+      power_on();
+    } else if (!reset && reset_held_) {
+      reset_machine(); // the machine comes out of reset as the button is let go
+    }
+    power_held_ = power;
+    reset_held_ = reset;
+    for (std::size_t b = 0; b < tape_buttons_.size(); ++b) {
+      const bool down = input.pressed(tape_buttons_[b]);
+      if (down && !tape_held_[b]) {
+        tape_button(static_cast<int>(b));
+      }
+      tape_held_[b] = down;
+    }
+    read_controls(input);
+    polled_ = false;
+
+    const auto frame_end = cycle_of(vdp_frame_end_) - frame_base_;
+    while (cpu_.TotalExecutedCycles < frame_end) {
+      if (now() >= next_sync_) {
+        sync();
+      }
+      if (reset_held_) {
+        // the reset button held: the CPU waits; the rest of the machine runs on
+        cpu_.TotalExecutedCycles = std::min<std::int64_t>(frame_end, next_sync_ - frame_base_);
+        continue;
+      }
+      cpu_.ExecuteOne();
+    }
+    sync();
+    const auto cycles = static_cast<std::uint32_t>(frame_end);
+    vdp_.run_to(vdp_frame_end_);
+    if (disk_) {
+      disk_->catch_up(now());
+    }
+    if (composite_ && flags.render_video) {
+      decode_tv();
+    }
+    psg_.end_frame(synth_, static_cast<int>(cycles));
+    for (auto& c : cart_) {
+      if (c.has_scc()) {
+        c.scc().end_frame(synth_, cycles);
+      }
+    }
+    cpu_.TotalExecutedCycles -= frame_end;
+    frame_base_ += frame_end;
+    vdp_frame_end_ += vdp_.frame_dots();
+    audio_ = synth_.end_frame(cycles);
+    if (!flags.render_audio) {
+      audio_ = {};
+    }
+    logged_cycles_ = cycles;
+    ++counters_.frame;
+    counters_.is_lag = !polled_;
+    if (!polled_) {
+      ++counters_.lag_count;
+    }
+    return {counters_.is_lag, static_cast<std::uint64_t>(cycles)};
+  }
+
+  [[nodiscard]] VideoView video() const override {
+    const int w = Tms9918::kVisibleWidth, h = vdp_.visible_lines();
+    const auto* pixels = composite_ && !decoded_.empty() ? decoded_.data() : vdp_.pixels();
+    // a dot is 5.369 MHz: square pixels are 12.27 MHz at 480 lines (NTSC), 14.75 MHz at 576 (PAL)
+    return {pixels, w, h, w, setup_.pal ? w * 206 / 75 : w * 16 / 7, h * 2};
+  }
+  [[nodiscard]] AudioView audio() const override { return {audio_}; }
+  [[nodiscard]] Rational refresh_rate() const override {
+    // dots: the master clock / 4
+    return Rational{kMasterNum, kMasterDen * 4 * static_cast<std::uint64_t>(vdp_.frame_dots())};
+  }
+  [[nodiscard]] FrameCounters counters() const override { return counters_; }
+  void reset_counters() override { counters_ = {}; }
+
+  void put_settings(const SettingsValues& s) override {
+    composite_ = s.get_string("signal") == "Composite";
+    if (composite_) {
+      devices::TvDecoder::Params p;
+      p.standard = setup_.pal ? devices::TvDecoder::Standard::Pal : devices::TvDecoder::Standard::Ntsc;
+      // the subcarrier against the 5.369 MHz dots: NTSC's is exactly 2/3 of it; PAL's 4.4336 MHz about 33/40
+      p.subcarrier_num = setup_.pal ? 33 : 2;
+      p.subcarrier_den = setup_.pal ? 40 : 3;
+      p.pixel_hz = kCpuHzExact * 1.5;
+      p.luma_hz = setup_.pal ? 3'000'000.0 : 2'800'000.0;
+      p.chroma_hz = 800'000.0;
+      p.delay_line = setup_.pal;
+      p.chroma_scale = 1.0f;
+      decoder_.set_params(p);
+      const auto size =
+          static_cast<std::size_t>(Tms9918::kVisibleWidth) * static_cast<std::size_t>(vdp_.visible_lines());
+      sig_y_.resize(size); // (room made here: run_frame allocates nothing)
+      sig_u_.resize(size);
+      sig_v_.resize(size);
+      decoded_.resize(size);
+    }
+    const auto& p = s.get_string("palette");
+    vdp_.set_palette(p == "Memu"         ? Tms9918::Palette::Memu
+                     : p == "Monochrome" ? Tms9918::Palette::Monochrome
+                                         : Tms9918::Palette::Datasheet);
+    psg_.set_volume(static_cast<int>(s.get_int("psg_volume")));
+    for (auto& c : cart_) {
+      c.scc().set_volume(static_cast<int>(s.get_int("scc_volume")));
+    }
+    scc_volume_ = static_cast<int>(s.get_int("scc_volume"));
+    click_amp_ = static_cast<int>(s.get_int("click_volume")) * 60;
+  }
+
+  void sync_state(StateArchive& ar) override {
+    ar.section("msx", 1, [&] {
+      ar.section("counters", 1, [&] {
+        ar.sync("frame", counters_.frame);
+        ar.sync("lag_count", counters_.lag_count);
+        ar.sync("is_lag", counters_.is_lag);
+      });
+      ar.section("machine", 1, [&] {
+        ar.sync("frame_base", frame_base_);
+        ar.sync("vdp_frame_end", vdp_frame_end_);
+        ar.sync_array("sub", std::span(sub_));
+        ar.sync("click", click_);
+        ar.sync("click_level", click_level_);
+        ar.sync("tape_out", tape_out_);
+        ar.sync("motor", motor_);
+        ar.sync("printer_data", printer_data_);
+        ar.sync("printer_strobe", printer_strobe_);
+        ar.sync("power_held", power_held_);
+        ar.sync("reset_held", reset_held_);
+        ar.sync_array("tape_held", std::span(tape_held_));
+        ar.sync_array("ram", std::span(ram_));
+        ar.sync("flash_block", flash_block_);
+        ar.sync("flash_pos", flash_pos_);
+      });
+      ppi_.sync_state(ar);
+      for (std::size_t c = 0; c < 2; ++c) {
+        ar.section(c == 0 ? "cart1" : "cart2", 1, [&] { cart_[c].sync_state(ar); });
+      }
+      if (disk_) {
+        ar.section("disks", 1, [&] {
+          disk_->sync_state(ar);
+          for (std::size_t d = 0; d < 2; ++d) {
+            disks_[d].sync_state(ar, "msx/disk" + std::to_string(d + 1));
+            if (ar.is_reading() && disks_[d].current() != in_drive_[d]) {
+              load_drive(d);
+            }
+          }
+          for (auto& q : disks_) {
+            for (auto& e : q.entries()) {
+              e.value->sync_writes(ar);
+            }
+          }
+        });
+      }
+      ar.section("tape", 1, [&] {
+        tapes_.sync_state(ar, "msx/tape");
+        if (ar.is_reading() && tapes_.current() != in_deck_) {
+          load_tape();
+        }
+        deck_.sync_state(ar);
+      });
+      cpu_.sync_state(ar);
+      vdp_.sync_state(ar);
+      psg_.sync_state(ar);
+      synth_.sync_state(ar);
+      if (ar.is_reading()) {
+        page();
+      }
+    });
+    if (ar.is_reading()) {
+      next_sync_ = now();
+    }
+  }
+
+  // ---- the bus ----
+
+  [[nodiscard]] std::uint8_t read(std::uint16_t a) const {
+    if (a == 0xFFFF && expanded_[slot_of(3)]) [[unlikely]] {
+      return static_cast<std::uint8_t>(~sub_[slot_of(3)]);
+    }
+    const auto p = static_cast<std::size_t>(a >> 13);
+    if (const auto* r = read_[p]) {
+      return r[a & (kPage - 1)];
+    }
+    if (cart_of_[p] < 2) {
+      return cart_[cart_of_[p]].read(a);
+    }
+    return disk_read(a);
+  }
+
+  // The disk ROM's slot: its ROM, its registers at &7FF8-&7FFF.
+  [[nodiscard]] std::uint8_t disk_read(std::uint16_t a) const {
+    std::uint8_t v = 0xFF;
+    if (disk_->read(a, now(), v)) {
+      return v;
+    }
+    return disk_rom_[static_cast<std::size_t>(a - 0x4000) & 0x3FFF];
+  }
+  // The same without disturbing the FDC (the debugger's view).
+  [[nodiscard]] std::uint8_t peek_bus(std::uint16_t a) const {
+    const auto p = static_cast<std::size_t>(a >> 13);
+    if (read_[p] == nullptr && cart_of_[p] == kDiskPage && (a & 0x3FF8) == 0x3FF8) {
+      return disk_->peek(a);
+    }
+    return read(a);
+  }
+
+  void write(std::uint16_t a, std::uint8_t v) {
+    if (ram_access_hook_) [[unlikely]] {
+      ram_access_hook_(a, true); // (the debugger's Write watchpoints)
+    }
+    if (a == 0xFFFF && expanded_[slot_of(3)]) [[unlikely]] {
+      sub_[slot_of(3)] = v;
+      page();
+      return;
+    }
+    const auto p = static_cast<std::size_t>(a >> 13);
+    if (auto* w = write_[p]) {
+      w[a & (kPage - 1)] = v;
+    } else if (cart_of_[p] == kDiskPage) {
+      disk_->write(a, v, now());
+    } else if (cart_of_[p] < 2) {
+      cart_[cart_of_[p]].write(a, v, synth_,
+                               static_cast<std::uint32_t>(std::max<std::int64_t>(cpu_.TotalExecutedCycles, 0)));
+    }
+  }
+
+  std::uint8_t in(std::uint16_t port) {
+    const auto t = now();
+    switch (port & 0xFF) {
+    case 0x90: // the printer's status: bit 1 BUSY
+      return printer_fitted_ ? 0xFD : 0xFF;
+    case 0x98: {
+      const auto v = vdp_.read_data(dot_of(t));
+      next_sync_ = t;
+      return v;
+    }
+    case 0x99: {
+      const auto v = vdp_.read_status(dot_of(t));
+      next_sync_ = t; // (the interrupt line drops)
+      return v;
+    }
+    case 0xA2: {
+      psg_time_ = t;
+      if (psg_.selected_register() == 14) {
+        polled_ = true;
+      }
+      return static_cast<std::uint8_t>(psg_.read());
+    }
+    case 0xA8:
+    case 0xA9:
+    case 0xAA:
+    case 0xAB:
+      return static_cast<std::uint8_t>(ppi_.read(port & 3));
+    default:
+      return 0xFF;
+    }
+  }
+
+  void out(std::uint16_t port, std::uint8_t v) {
+    if (port_write_hook_) [[unlikely]] {
+      port_write_hook_(port, v);
+    }
+    const auto t = now();
+    switch (port & 0xFF) {
+    case 0x90: { // the printer's strobe (bit 0, low to strobe)
+      const bool strobe = (v & 1) == 0;
+      if (strobe && !printer_strobe_ && printer_fitted_ && printed_.size() < kPrintedRoom) {
+        printed_.push_back(printer_data_);
+      }
+      printer_strobe_ = strobe;
+      return;
+    }
+    case 0x91:
+      printer_data_ = v;
+      return;
+    case 0x98:
+      vdp_.write_data(v, dot_of(t));
+      next_sync_ = t;
+      return;
+    case 0x99:
+      vdp_.write_control(v, dot_of(t));
+      next_sync_ = t;
+      return;
+    case 0xA0:
+      psg_.select_register(v & 0x0F);
+      return;
+    case 0xA1: {
+      psg_.update(synth_, static_cast<int>(std::max<std::int64_t>(cpu_.TotalExecutedCycles, 0)));
+      const int reg = psg_.selected_register();
+      if (chip_logging_ && chip_log_.size() < chip_log_.capacity()) {
+        chip_log_.push_back({static_cast<std::uint32_t>(std::max<std::int64_t>(cpu_.TotalExecutedCycles, 0)),
+                             SoundChipLog::Kind::Ay, static_cast<std::uint8_t>(reg), v});
+      }
+      psg_.write(v);
+      return;
+    }
+    case 0xA8:
+    case 0xA9:
+    case 0xAA:
+    case 0xAB:
+      ppi_.write(port & 3, v);
+      page(); // (port A is the slot register; a mode word clears it)
+      return;
+    default:
+      return;
+    }
+  }
+
+  // ---- the PPI's ports (Ppi8255's listener) ----
+
+  void ppi_port_a_output(int) {}
+  int ppi_port_a_input() { return 0xFF; }
+  int ppi_port_b_input() {
+    polled_ = true;
+    const int row = ppi_.port_c_latch() & 0x0F;
+    return row < static_cast<int>(matrix_.size()) ? matrix_[static_cast<std::size_t>(row)] : 0xFF;
+  }
+  void ppi_port_c_output(int latch, bool, bool upper_out) {
+    if (!upper_out) {
+      return;
+    }
+    const auto t = now();
+    const bool motor = (latch & 0x10) == 0; // bit 4 low: the motor runs
+    if (motor != motor_) {
+      motor_ = motor;
+      if (auto_tape_ && deck_.loaded()) {
+        if (motor && !deck_.playing() && !deck_.recording()) {
+          deck_.play();
+        } else if (!motor && deck_.playing()) {
+          deck_.stop(false);
+        }
+      }
+      next_sync_ = t;
+    }
+    const bool out = (latch & 0x20) != 0;
+    if (out != tape_out_) {
+      tape_out_ = out;
+      deck_.record_level(out, t);
+    }
+    const bool click = (latch & 0x80) != 0;
+    if (click != click_) {
+      click_ = click;
+      const int level = click ? click_amp_ : 0;
+      synth_.add_delta(static_cast<std::uint32_t>(std::max<std::int64_t>(cpu_.TotalExecutedCycles, 0)),
+                       level - click_level_, level - click_level_);
+      click_level_ = level;
+    }
+  }
+  int ppi_port_c_pins() { return 0xFF; }
+
+protected:
+  [[nodiscard]] void* query_service(ServiceId id) override {
+    switch (id) {
+    case ServiceId::MemoryDomains:
+      return static_cast<MemoryDomains*>(this);
+    case ServiceId::MediaBay:
+      return static_cast<MediaBay*>(this);
+    case ServiceId::OnScreenKeyboard:
+      return static_cast<OnScreenKeyboard*>(this);
+    case ServiceId::DriveLight:
+      return static_cast<DriveLight*>(this);
+    case ServiceId::TapeDeck:
+      return static_cast<TapeDeckStatus*>(this);
+    case ServiceId::SoundChipLog:
+      return static_cast<SoundChipLog*>(this);
+    case ServiceId::Debuggable:
+      return static_cast<Debuggable*>(this);
+    case ServiceId::Disassembler:
+      return static_cast<Disassembler*>(this);
+    case ServiceId::Tracer:
+      return static_cast<Tracer*>(this);
+    case ServiceId::ExecHooks:
+      return static_cast<ExecHooks*>(this);
+    case ServiceId::Printer:
+      return printer_fitted_ ? static_cast<emu::Printer*>(this) : nullptr;
+    case ServiceId::SaveRam:
+      return static_cast<SaveRam*>(this);
+    case ServiceId::CartridgeInfo:
+      return static_cast<CartridgeInfo*>(this);
+    case ServiceId::DriveActivity:
+      return disk_ ? static_cast<DriveActivity*>(this) : nullptr;
+    case ServiceId::DiskInfo:
+      return disk_ ? static_cast<DiskInfo*>(this) : nullptr;
+    default:
+      return nullptr;
+    }
+  }
+
+private:
+  [[nodiscard]] std::int64_t now() const { return frame_base_ + cpu_.TotalExecutedCycles; }
+
+  // ---- the TV: the VDP's Y, R-Y and B-Y levels (TI's data manual's, in hundredths of the luminance's swing) on
+  // the colour subcarrier, and a TV's decoding ----
+  void decode_tv() {
+    static constexpr std::array<std::array<int, 3>, 16> kLevels = {{{0, 47, 47},
+                                                                    {0, 47, 47},
+                                                                    {53, 7, 20},
+                                                                    {67, 17, 27},
+                                                                    {40, 40, 100},
+                                                                    {53, 43, 93},
+                                                                    {47, 83, 30},
+                                                                    {73, 0, 70},
+                                                                    {53, 93, 27},
+                                                                    {67, 93, 27},
+                                                                    {73, 57, 7},
+                                                                    {80, 57, 17},
+                                                                    {47, 13, 23},
+                                                                    {53, 73, 67},
+                                                                    {80, 47, 47},
+                                                                    {100, 47, 47}}};
+    const int w = Tms9918::kVisibleWidth, h = vdp_.visible_lines();
+    const auto size = static_cast<std::size_t>(w) * static_cast<std::size_t>(h);
+    const auto* idx = vdp_.colour_indices();
+    for (std::size_t i = 0; i < size; ++i) {
+      const auto& l = kLevels[idx[i] & 15];
+      sig_y_[i] = static_cast<float>(l[0]) / 100.0f;
+      sig_u_[i] = static_cast<float>(l[2] - 47) / 100.0f * (0.493111f / 1.772f);
+      sig_v_[i] = static_cast<float>(l[1] - 47) / 100.0f * (0.877283f / 1.402f);
+    }
+    const double ratio = setup_.pal ? 33.0 / 40.0 : 2.0 / 3.0;
+    const double per_line = std::fmod(Tms9918::kLineDots * ratio, 1.0);
+    const double per_frame = std::fmod(per_line * vdp_.lines(), 1.0);
+    const double phase0 = std::fmod(per_frame * static_cast<double>(counters_.frame % 1024), 1.0);
+    decoder_.decode(sig_y_.data(), sig_u_.data(), sig_v_.data(), w, h, w, phase0, per_line, (counters_.frame & 1) != 0,
+                    decoded_.data(), w);
+  }
+
+  // ---- the devices' clocks, brought up to the CPU ----
+
+  void sync() {
+    const auto t = now();
+    vdp_.run_to(dot_of(t));
+    cpu_.FlagI = vdp_.interrupt();
+    next_sync_ = std::max(cycle_of(vdp_.next_event()), t + 1);
+  }
+
+  // The PSG's port A: the joystick port register 15 bit 6 picks (bits 0-5: up, down, left, right, trigger A, trigger
+  // B; low when pressed; a trigger reads low too while its pin's output in register 15 is low), bit 6 the keyboard
+  // layout (1: JIS, on the Japanese machines), bit 7 the cassette's input.
+  std::uint8_t psg_port_a() {
+    polled_ = true;
+    const int r15 = psg_.registers()[15];
+    const std::size_t port = (r15 & 0x40) != 0 ? 1 : 0;
+    std::uint8_t v = stick_[port];
+    const int pins = port == 0 ? r15 & 0x03 : (r15 >> 2) & 0x03;
+    v = static_cast<std::uint8_t>(v & (0xCF | (pins << 4)));
+    v = static_cast<std::uint8_t>((v & 0x3F) | (setup_.layout == msx::Layout::Japanese ? 0x40 : 0x00));
+    if (tape_level(psg_time_)) {
+      v |= 0x80;
+    }
+    return v;
+  }
+
+  [[nodiscard]] bool tape_level(std::int64_t t) { return deck_.playing() && deck_.ear_bit(t); }
+
+  // ---- loader acceleration: the BIOS's two loops that time the tape's signal ----
+  //
+  // TAPION and TAPIN measure the signal with two loops (the BIOS's code at &1B25 and &1B09 on Microsoft's MSX1
+  // BIOS; found by their bytes, so another BIOS's copy is found where it is):
+  //   - the edge timer: INC C : JR Z,out : IN A,(&A2) : XOR E : JP P,loop: counts passes (41 cycles each, with the
+  //     M1 waits) until the input changes from E's bit 7;
+  //   - the window: IN A,(&A2) : XOR E : JP P,quiet ... DJNZ: B passes of 62 cycles, counting the edges in them.
+  // Where the next edge is further off than a few passes, the passes before it are made at once: C (or B) and R step
+  // as they would, and the tape moves on by their time. The loop then meets the edge itself, so every bit is read
+  // from the signal with the count it would have had, in a fraction of the time.
+  static constexpr int kTimerPass = 41, kWindowPass = 62, kMarginPasses = 3;
+
+  void find_tape_loops() {
+    const auto& b = setup_.bios;
+    for (std::size_t i = 0; i + 12 < 0x4000; ++i) {
+      if (b[i] == 0x0C && b[i + 1] == 0x28 && b[i + 3] == 0xDB && b[i + 4] == 0xA2 && b[i + 5] == 0xAB &&
+          b[i + 6] == 0xF2 && (b[i + 7] | (b[i + 8] << 8)) == static_cast<int>(i)) {
+        timer_loop_ = static_cast<int>(i);
+      }
+      if (b[i] == 0xDB && b[i + 1] == 0xA2 && b[i + 2] == 0xAB && b[i + 3] == 0xF2 && b[i + 6] == 0x7B &&
+          b[i + 7] == 0x2F && b[i + 8] == 0x5F && b[i + 9] == 0x0C && b[i + 10] == 0x10) {
+        window_loop_ = static_cast<int>(i);
+      }
+    }
+  }
+
+  void step_r(int m1s) {
+    auto& r = cpu_.Regs[Cpu::R];
+    r = static_cast<std::uint16_t>((r & 0x80) | ((r + m1s) & 0x7F));
+  }
+
+  void accelerate(std::uint16_t a) {
+    if (read_[0] != setup_.bios.data() || cpu_.IFF1()) {
+      return; // (the BIOS's own loops, with interrupts off as TAPION leaves them)
+    }
+    const auto t = now();
+    // (both loops wait while the input matches E's bit 7: if it already differs, the first pass sees it)
+    if (deck_.ear_bit(t) != ((cpu_.Regs[Cpu::E] & 0x80) != 0)) {
+      return;
+    }
+    const auto to_edge = deck_.cycles_to_next_edge(t);
+    if (to_edge < 0) {
+      return;
+    }
+    if (a == timer_loop_) {
+      const int c = cpu_.Regs[Cpu::C];
+      auto passes = to_edge / kTimerPass - kMarginPasses;
+      passes = std::min<std::int64_t>(passes, 254 - c); // (C mustn't reach the loop's overflow exit early)
+      if (passes <= 0) {
+        return;
+      }
+      cpu_.Regs[Cpu::C] = static_cast<std::uint16_t>(c + passes);
+      step_r(static_cast<int>(passes) * 5);
+      deck_.advance(t, passes * kTimerPass);
+    } else {
+      const int b = cpu_.Regs[Cpu::B] == 0 ? 256 : cpu_.Regs[Cpu::B];
+      auto passes = std::min<std::int64_t>(to_edge / kWindowPass - kMarginPasses, b - 1);
+      if (passes <= 0) {
+        return;
+      }
+      cpu_.Regs[Cpu::B] = static_cast<std::uint16_t>((b - passes) & 0xFF);
+      step_r(static_cast<int>(passes) * 8);
+      deck_.advance(t, passes * kWindowPass);
+    }
+    ++accelerated_;
+  }
+
+  // ---- the joysticks and keyboard ----
+
+  void read_controls(const InputFrame& input) {
+    for (std::size_t row = 0; row < msx::kMatrix.size(); ++row) {
+      std::uint8_t bits = 0xFF;
+      for (std::size_t bit = 0; bit < 8; ++bit) {
+        if (input.pressed(static_cast<std::size_t>(key_index_[row][bit]))) {
+          bits = static_cast<std::uint8_t>(bits & ~(1u << bit));
+        }
+      }
+      matrix_[row] = bits;
+    }
+    for (std::size_t p = 0; p < 2; ++p) {
+      std::uint8_t v = 0xFF;
+      for (std::size_t b = 0; b < 6; ++b) {
+        if (input.pressed(stick_index_[p][b])) {
+          v = static_cast<std::uint8_t>(v & ~(1u << b));
+        }
+      }
+      stick_[p] = v;
+    }
+  }
+
+  // ---- power and reset ----
+
+  void power_on() {
+    // RAM at power-on: a fixed pattern (&00 and &FF in alternate 128-byte runs), so runs repeat
+    for (std::size_t i = 0; i < ram_.size(); ++i) {
+      ram_[i] = (i & 0x80) == 0 ? 0x00 : 0xFF;
+    }
+    const auto cycles = cpu_.TotalExecutedCycles;
+    cpu_.Reset();
+    cpu_.TotalExecutedCycles = cycles;
+    vdp_.power_on();
+    psg_.reset();
+    reset_machine();
+  }
+
+  // The reset button: the CPU, the VDP, the PSG and the PPI reset (all slots back to 0), the cartridges' mappers too.
+  void reset_machine() {
+    cpu_.ResetLine();
+    vdp_.reset();
+    psg_.update(synth_, static_cast<int>(std::max<std::int64_t>(cpu_.TotalExecutedCycles, 0)));
+    psg_.reset();
+    ppi_.reset();
+    sub_.fill(0);
+    for (auto& c : cart_) {
+      if (c.loaded()) {
+        c.reset();
+      }
+    }
+    motor_ = false;
+    flash_block_ = -1;
+    if (disk_) {
+      disk_->reset(now());
+    }
+    page();
+    next_sync_ = now();
+  }
+
+  // ---- the memory map: the primary slot register (the PPI's port A, 2 bits per 16K page) and, for an expanded
+  // slot, its secondary register at &FFFF ----
+
+  [[nodiscard]] std::size_t slot_of(std::size_t page16) const {
+    const int a8 = ppi_.dir_a_input() ? 0 : ppi_.port_a_bus();
+    return static_cast<std::size_t>((a8 >> (page16 * 2)) & 3);
+  }
+
+  void page() {
+    for (std::size_t p = 0; p < 8; ++p) {
+      const auto ps = slot_of(p / 2);
+      const auto ss = expanded_[ps] ? static_cast<std::size_t>((sub_[ps] >> ((p / 2) * 2)) & 3) : 0;
+      const auto dev = layout_[ps][ss][p];
+      read_[p] = nullptr;
+      write_[p] = nullptr;
+      cart_of_[p] = 2;
+      switch (dev) {
+      case Dev::Bios:
+        read_[p] = setup_.bios.data() + p * kPage;
+        break;
+      case Dev::Logo:
+        read_[p] = setup_.logo.data() + (p - 4) * kPage;
+        break;
+      case Dev::Ram: {
+        auto* r = ram_.data() + (p * kPage - (0x10000 - ram_.size()));
+        read_[p] = r;
+        write_[p] = r;
+        break;
+      }
+      case Dev::Cart0:
+      case Dev::Cart1: {
+        const std::size_t c = dev == Dev::Cart0 ? 0 : 1;
+        if (cart_[c].loaded()) {
+          cart_of_[p] = c;
+        } else {
+          read_[p] = empty_.data();
+        }
+        break;
+      }
+      case Dev::DiskRom:
+        if (p == 2) {
+          read_[p] = disk_rom_.data(); // (&4000-&5FFF: the ROM alone)
+        } else {
+          cart_of_[p] = kDiskPage; // (&6000-&7FFF: the registers at its top)
+        }
+        break;
+      default:
+        read_[p] = empty_.data();
+        break;
+      }
+    }
+  }
+
+  // ---- the tape ----
+
+  struct TapeLink final : devices::TapeHost {
+    Msx* m = nullptr;
+    [[nodiscard]] std::int64_t total_cycles() const override { return m->now(); }
+  };
+
+  void tape_button(int b) {
+    switch (b) {
+    case 0:
+      deck_.play();
+      break;
+    case 1:
+      deck_.stop();
+      break;
+    case 2:
+      deck_.rewind();
+      break;
+    case 3:
+      deck_.skip_block(true);
+      break;
+    case 4:
+      deck_.skip_block(false);
+      break;
+    case 5:
+      deck_.record();
+      break;
+    default:
+      break;
+    }
+    next_sync_ = now();
+  }
+
+  void load_tape() {
+    in_deck_ = tapes_.current();
+    const auto* e = tapes_.current_entry();
+    deck_.eject();
+    flash_block_ = -1;
+    if (e != nullptr) {
+      deck_.load(e->value);
+    }
+    next_sync_ = now();
+  }
+
+  // ---- flash loading: the BIOS's TAPION (&00E1: find a block's header) and TAPIN (&00E4: read a byte) answered
+  // from the tape's blocks (a CAS file's or a TSX's data) without playing it ----
+  static constexpr std::uint16_t kTapion = 0x00E1, kTapin = 0x00E4;
+
+  void on_exec_fetch(std::uint16_t a) {
+    if (accelerate_ && deck_.playing() && (a == timer_loop_ || a == window_loop_)) {
+      accelerate(a);
+      return;
+    }
+    if (!flash_load_ || read_[0] != setup_.bios.data()) {
+      return; // (the BIOS isn't in at &0000)
+    }
+    if (a == kTapion) {
+      flash_tapion();
+    } else if (a == kTapin) {
+      flash_tapin();
+    }
+  }
+
+  // The block with data the head is at (the next one if it has started on it), or -1.
+  [[nodiscard]] int next_data_block() const {
+    const auto& blocks = deck_.blocks();
+    int b = deck_.current_block();
+    if (b < 0) {
+      return -1;
+    }
+    if (deck_.position() > 0) {
+      ++b;
+    }
+    while (b < static_cast<int>(blocks.size()) && blocks[static_cast<std::size_t>(b)].data.empty()) {
+      ++b;
+    }
+    return b < static_cast<int>(blocks.size()) ? b : -1;
+  }
+
+  void bios_return(bool carry) {
+    auto& c = cpu_;
+    auto sp = c.reg16(Cpu::SPl, Cpu::SPh);
+    const auto pc = static_cast<std::uint16_t>(read(sp) | (read(static_cast<std::uint16_t>(sp + 1)) << 8));
+    c.set_reg16(Cpu::SPl, Cpu::SPh, static_cast<std::uint16_t>(sp + 2));
+    c.set_reg16(Cpu::PCl, Cpu::PCh, pc);
+    c.Regs[Cpu::F] = static_cast<std::uint16_t>(carry ? (c.Regs[Cpu::F] | 1) : (c.Regs[Cpu::F] & ~1));
+  }
+
+  void flash_tapion() {
+    if (!deck_.loaded() || deck_.playing()) {
+      return; // (a tape playing: the BIOS reads the signal)
+    }
+    const int b = next_data_block();
+    if (b < 0) {
+      return; // (nothing left with bytes: the BIOS waits for a header, as on the machine)
+    }
+    flash_block_ = b;
+    flash_pos_ = 0;
+    deck_.set_current_block(b);
+    cpu_.SetIFF1(false); // (TAPION leaves interrupts off for TAPIN)
+    cpu_.SetIFF2(false);
+    bios_return(false);
+    ++flash_loads_;
+    next_sync_ = now();
+  }
+
+  void flash_tapin() {
+    if (flash_block_ < 0 || deck_.playing() || flash_block_ >= static_cast<int>(deck_.blocks().size())) {
+      return;
+    }
+    const auto& data = deck_.blocks()[static_cast<std::size_t>(flash_block_)].data;
+    if (static_cast<std::size_t>(flash_pos_) >= data.size()) {
+      bios_return(true); // (past the block's end: a read error, as the following silence would give)
+      return;
+    }
+    cpu_.Regs[Cpu::A] = data[static_cast<std::size_t>(flash_pos_++)];
+    if (static_cast<std::size_t>(flash_pos_) >= data.size()) {
+      // the block read: the head moves on to the next
+      deck_.set_current_block(std::min(flash_block_ + 1, static_cast<int>(deck_.blocks().size()) - 1));
+    }
+    bios_return(false);
+    next_sync_ = now();
+  }
+
+  // ---- MediaBay: the cartridges and the tape ----
+
+  static constexpr std::size_t kCart0Slot = 0, kCart1Slot = 1, kTapeSlot = 2, kDiskSlot = 3;
+
+  [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
+
+  [[nodiscard]] bool disk_slot(std::size_t slot) const {
+    return disk_ && slot >= kDiskSlot && slot < media_slots_.size();
+  }
+
+  void load_drive(std::size_t d) {
+    in_drive_[d] = disks_[d].current();
+    const auto* e = disks_[d].current_entry();
+    disk_->drive(static_cast<int>(d)).disk = e != nullptr ? e->value : nullptr;
+  }
+
+  std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
+    if (disk_slot(slot)) {
+      devices::FluxDisk flux;
+      try {
+        flux = msx::load_msx_disk(image);
+      } catch (const devices::DiskFormatError& e) {
+        throw std::runtime_error(e.what());
+      }
+      const auto d = slot - kDiskSlot;
+      const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+      const auto index = disks_[d].add(std::move(name), hash, std::make_shared<devices::FluxDisk>(std::move(flux)));
+      if (!disks_[d].current()) {
+        select(slot, index);
+      }
+      return index;
+    }
+    if (slot == kCart0Slot || slot == kCart1Slot) {
+      auto& c = cart_[slot];
+      keep_sram(c);
+      const Mapper m = cart_auto_[slot] ? msx::guess_mapper(image) : cart_mapper_[slot];
+      c.load(std::move(image), m, std::move(name));
+      c.scc().set_volume(scc_volume_);
+      restore_sram(c);
+      power_on(); // (a cartridge changed with the power on would crash the machine: it starts again)
+      return 0;
+    }
+    if (slot != kTapeSlot) {
+      throw std::out_of_range("no such slot on this MSX");
+    }
+    std::vector<devices::TapeBlock> blocks;
+    try {
+      blocks = devices::is_msx_cas(image) ? devices::read_msx_cas(image) : devices::read_tape(image);
+    } catch (const devices::TapeFormatError& e) {
+      throw std::runtime_error(e.what());
+    }
+    const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+    const auto index = tapes_.add(std::move(name), hash, std::move(blocks));
+    if (!tapes_.current()) {
+      select(slot, index);
+    }
+    return index;
+  }
+
+  void select(std::size_t slot, std::optional<std::size_t> index) override {
+    if (disk_slot(slot)) {
+      disk_->catch_up(now());
+      disks_[slot - kDiskSlot].set_current(index);
+      load_drive(slot - kDiskSlot);
+      return;
+    }
+    if (slot == kCart0Slot || slot == kCart1Slot) {
+      if (!index && cart_[slot].loaded()) {
+        keep_sram(cart_[slot]);
+        cart_[slot].eject();
+        power_on();
+      }
+      return;
+    }
+    if (slot != kTapeSlot) {
+      return;
+    }
+    tapes_.set_current(index);
+    load_tape();
+  }
+
+  void remove(std::size_t slot, std::size_t index) override {
+    if (disk_slot(slot)) {
+      auto& q = disks_[slot - kDiskSlot];
+      if (q.current() == index) {
+        select(slot, std::nullopt);
+      }
+      q.remove(index);
+      in_drive_[slot - kDiskSlot] = q.current();
+      return;
+    }
+    if (slot == kCart0Slot || slot == kCart1Slot) {
+      select(slot, std::nullopt);
+      return;
+    }
+    if (slot != kTapeSlot) {
+      return;
+    }
+    if (tapes_.current() == index) {
+      select(slot, std::nullopt);
+    }
+    tapes_.remove(index);
+    in_deck_ = tapes_.current();
+  }
+  [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    if (disk_slot(slot)) {
+      return disks_[slot - kDiskSlot].names();
+    }
+    if (slot == kCart0Slot || slot == kCart1Slot) {
+      return cart_[slot].loaded() ? std::vector<std::string>{cart_[slot].name()} : std::vector<std::string>{};
+    }
+    return slot == kTapeSlot ? tapes_.names() : std::vector<std::string>{};
+  }
+  [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    if (disk_slot(slot)) {
+      return disks_[slot - kDiskSlot].current();
+    }
+    if (slot == kCart0Slot || slot == kCart1Slot) {
+      return cart_[slot].loaded() ? std::optional<std::size_t>(0) : std::nullopt;
+    }
+    return slot == kTapeSlot ? tapes_.current() : std::nullopt;
+  }
+  bool seek(std::size_t slot, std::size_t position) override {
+    if (slot != kTapeSlot || position >= deck_.blocks().size()) {
+      return false;
+    }
+    deck_.set_current_block(static_cast<int>(position));
+    flash_block_ = -1;
+    next_sync_ = now();
+    return true;
+  }
+  [[nodiscard]] std::optional<std::size_t> position(std::size_t slot) const override {
+    return slot == kTapeSlot && deck_.loaded()
+               ? std::optional<std::size_t>(static_cast<std::size_t>(deck_.current_block()))
+               : std::nullopt;
+  }
+  [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
+    const auto* e = disk_slot(slot) ? disks_[slot - kDiskSlot].current_entry() : nullptr;
+    return e != nullptr ? std::optional<bool>(e->value->write_protected) : std::nullopt;
+  }
+  bool set_write_protected(std::size_t slot, bool on) override {
+    const auto* e = disk_slot(slot) ? disks_[slot - kDiskSlot].current_entry() : nullptr;
+    if (e == nullptr) {
+      return false;
+    }
+    e->value->write_protected = on;
+    return true;
+  }
+  [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (disk_slot(slot)) {
+      const auto& q = disks_[slot - kDiskSlot];
+      if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
+        return std::nullopt;
+      }
+      return Written{msx::dsk_from_flux(*q.entries()[index].value), "dsk"};
+    }
+    if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
+      return std::nullopt;
+    }
+    return Written{devices::write_csw(deck_.blocks()), "csw"};
+  }
+
+  // ---- SaveRam: the cartridges' battery-backed RAM, every game's kept in one file by its ROM's hash ----
+  //
+  // The file: for each game, its ROM's hash (8 bytes), its RAM's size (4) and the RAM. A cartridge put in gets its
+  // RAM back from it; the file is written with every game's.
+
+  void keep_sram(const Cartridge& c) {
+    if (c.loaded() && c.has_sram()) {
+      sram_library_[c.hash()] = c.sram();
+    }
+  }
+  void restore_sram(Cartridge& c) {
+    if (!c.has_sram()) {
+      return;
+    }
+    if (const auto it = sram_library_.find(c.hash()); it != sram_library_.end()) {
+      c.load_sram(it->second);
+    }
+  }
+  [[nodiscard]] std::string save_ram_name() const override { return "MSX-cartridge-sram"; }
+  [[nodiscard]] std::vector<std::uint8_t> save_ram() const override {
+    auto library = sram_library_;
+    for (const auto& c : cart_) {
+      if (c.loaded() && c.has_sram()) {
+        library[c.hash()] = c.sram();
+      }
+    }
+    std::vector<std::uint8_t> out;
+    for (const auto& [hash, ram] : library) {
+      for (int i = 0; i < 8; ++i) {
+        out.push_back(static_cast<std::uint8_t>(hash >> (8 * i)));
+      }
+      const auto size = static_cast<std::uint32_t>(ram.size());
+      for (int i = 0; i < 4; ++i) {
+        out.push_back(static_cast<std::uint8_t>(size >> (8 * i)));
+      }
+      out.insert(out.end(), ram.begin(), ram.end());
+    }
+    return out;
+  }
+  void load_save_ram(std::span<const std::uint8_t> data) override {
+    sram_library_.clear();
+    std::size_t i = 0;
+    while (i + 12 <= data.size()) {
+      std::uint64_t hash = 0;
+      for (int k = 0; k < 8; ++k) {
+        hash |= static_cast<std::uint64_t>(data[i + static_cast<std::size_t>(k)]) << (8 * k);
+      }
+      std::uint32_t size = 0;
+      for (int k = 0; k < 4; ++k) {
+        size |= static_cast<std::uint32_t>(data[i + 8 + static_cast<std::size_t>(k)]) << (8 * k);
+      }
+      i += 12;
+      if (size > data.size() - i) {
+        break;
+      }
+      sram_library_[hash].assign(data.begin() + static_cast<std::ptrdiff_t>(i),
+                                 data.begin() + static_cast<std::ptrdiff_t>(i + size));
+      i += size;
+    }
+    for (auto& c : cart_) {
+      restore_sram(c);
+    }
+  }
+
+  // ---- CartridgeInfo ----
+
+  [[nodiscard]] std::optional<CartridgeInfo::Report> cartridge_report() const override {
+    for (const auto& c : cart_) {
+      if (c.loaded()) {
+        CartridgeInfo::Report r;
+        r.name = c.name();
+        r.type = msx::mapper_name(c.mapper());
+        r.rom = c.describe_rom();
+        r.ram = c.has_sram() ? std::to_string(c.sram_size() / 1024) + "K" : std::string();
+        return r;
+      }
+    }
+    return std::nullopt;
+  }
+  [[nodiscard]] CartridgeInfo::Live cartridge_live() const override {
+    CartridgeInfo::Live live;
+    for (std::size_t s = 0; s < 2; ++s) {
+      const auto& c = cart_[s];
+      if (!c.loaded() || c.mapper() == Mapper::Plain) {
+        continue;
+      }
+      const auto b = c.banks();
+      std::string banks;
+      const auto k = c.mapper();
+      const int windows = k == Mapper::Ascii16 || k == Mapper::Ascii16Sram || k == Mapper::RType ||
+                                  k == Mapper::CrossBlaim || k == Mapper::HarryFox
+                              ? 2
+                              : 4;
+      for (int i = 0; i < windows; ++i) {
+        banks += (i ? " " : "") + std::to_string(b[static_cast<std::size_t>(i)]);
+      }
+      live.values.push_back({"Slot " + std::to_string(s + 1) + " banks", banks});
+      if (c.has_scc()) {
+        live.lines.push_back({"SCC", "The SCC is mapped in at &9800", c.scc_enabled()});
+      }
+    }
+    return live;
+  }
+
+  // ---- TapeDeckStatus ----
+
+  [[nodiscard]] std::size_t media_slot() const override { return kTapeSlot; }
+  [[nodiscard]] bool loaded() const override { return deck_.loaded(); }
+  [[nodiscard]] bool playing() const override { return deck_.playing(); }
+  [[nodiscard]] int current_block() const override { return deck_.current_block(); }
+  [[nodiscard]] std::vector<std::string> blocks() const override {
+    std::vector<std::string> out;
+    for (const auto& b : deck_.blocks()) {
+      std::string title;
+      for (const auto& [k, v] : b.info) {
+        if (k == devices::TapeInfo::Title) {
+          title = v;
+        }
+      }
+      out.push_back(title.empty() ? devices::tape_block_type_name(b.type) : title);
+    }
+    return out;
+  }
+  [[nodiscard]] double position_seconds() const override {
+    return static_cast<double>(deck_.elapsed_tstates()) / 3'500'000.0;
+  }
+  [[nodiscard]] double length_seconds() const override {
+    return static_cast<double>(deck_.length_tstates()) / 3'500'000.0;
+  }
+  [[nodiscard]] Controls controls() const override {
+    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
+  }
+  [[nodiscard]] bool tape_recording() const override { return deck_.recording(); }
+  [[nodiscard]] std::optional<BlankTape> blank_tape() const override {
+    return BlankTape{devices::write_csw({}), "csw"};
+  }
+
+  // ---- DriveLight ----
+  [[nodiscard]] bool light_on() const override { return deck_.playing() || (disk_ && disk_->busy()); }
+  [[nodiscard]] std::string light_label() const override { return disk_ && disk_->busy() ? "Disk" : "Tape"; }
+
+  // ---- DriveActivity and DiskInfo: the disk drives ----
+
+  [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
+    std::vector<DriveActivity::Drive> out;
+    for (int d = 0; d < disk_->drive_count(); ++d) {
+      const auto& drive = disk_->drive(d);
+      DriveActivity::Drive a;
+      a.kind = "3.5inch";
+      a.motor = drive.motor_on;
+      a.disk = drive.disk != nullptr;
+      a.steps = drive.steps_taken;
+      a.step_ms = 3;
+      out.push_back(a);
+    }
+    return out;
+  }
+  [[nodiscard]] int disk_drives() const override { return disk_->drive_count(); }
+  [[nodiscard]] DiskInfo::Live disk_live(int drive) const override {
+    const auto& d = disk_->drive(drive);
+    return {d.current_cylinder(), d.motor_on};
+  }
+  [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int drive) const override {
+    const auto d = static_cast<std::size_t>(drive & 1);
+    const devices::FluxDisk* disk = disk_->drive(drive).disk.get();
+    if (disk == nullptr) {
+      return std::nullopt;
+    }
+    if (disk != report_disk_[d] || disk->changes() != report_changes_[d]) {
+      report_disk_[d] = disk;
+      report_changes_[d] = disk->changes();
+      std::string name;
+      if (const auto c = disks_[d].current(); c && *c < disks_[d].entries().size()) {
+        name = disks_[d].entries()[*c].name;
+      }
+      report_[d] = devices::disk_info_report(devices::analyse_disk(*disk), std::move(name));
+    }
+    return report_[d];
+  }
+
+  // ---- OnScreenKeyboard ----
+  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return msx::keyboard_rows(setup_.layout); }
+  [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"msx"}; }
+
+  // ---- SoundChipLog ----
+  [[nodiscard]] std::vector<SoundChipLog::Chip> sound_chips() const override {
+    SoundChipLog::Chip c;
+    c.kind = SoundChipLog::Kind::Ay;
+    c.clock = kPsgHz;
+    c.ay_type = psg_.variant() == devices::Ay3891x::Variant::YM2149 ? 0x10 : 0x00;
+    return {c};
+  }
+  [[nodiscard]] std::uint32_t log_hz() const override { return kCpuHz; }
+  void set_chip_logging(bool on) override {
+    chip_logging_ = on;
+    chip_log_.clear();
+    if (on) {
+      chip_log_.reserve(1 << 16);
+    }
+  }
+  [[nodiscard]] std::span<const SoundChipLog::Write> chip_writes() const override { return chip_log_; }
+  [[nodiscard]] std::uint32_t logged_frame_cycles() const override { return logged_cycles_; }
+  [[nodiscard]] std::vector<std::uint8_t> chip_registers(SoundChipLog::Kind chip) const override {
+    if (chip != SoundChipLog::Kind::Ay) {
+      return {};
+    }
+    std::vector<std::uint8_t> out;
+    for (const int r : psg_.registers()) {
+      out.push_back(static_cast<std::uint8_t>(r));
+    }
+    return out;
+  }
+
+  // ---- Debuggable, Disassembler, Tracer and ExecHooks ----
+
+  [[nodiscard]] std::vector<RegisterValue> registers() const override {
+    const auto& c = cpu_;
+    using C = Cpu;
+    auto r16 = [&](std::uint16_t lo, std::uint16_t hi) -> std::uint64_t { return c.reg16(lo, hi); };
+    return {{"A", c.Regs[C::A], 8},
+            {"F", c.Regs[C::F], 8},
+            {"AF", r16(C::F, C::A), 16},
+            {"BC", r16(C::C, C::B), 16},
+            {"DE", r16(C::E, C::D), 16},
+            {"HL", r16(C::L, C::H), 16},
+            {"IX", r16(C::Ixl, C::Ixh), 16},
+            {"IY", r16(C::Iyl, C::Iyh), 16},
+            {"SP", r16(C::SPl, C::SPh), 16},
+            {"PC", r16(C::PCl, C::PCh), 16},
+            {"I", c.Regs[C::I], 8},
+            {"R", c.Regs[C::R], 8},
+            {"Shadow AF", r16(C::F_s, C::A_s), 16},
+            {"Shadow BC", r16(C::C_s, C::B_s), 16},
+            {"Shadow DE", r16(C::E_s, C::D_s), 16},
+            {"Shadow HL", r16(C::L_s, C::H_s), 16},
+            {"IM", static_cast<std::uint64_t>(c.InterruptMode()), 8},
+            {"IFF1", c.IFF1() ? 1u : 0u, 1},
+            {"IFF2", c.IFF2() ? 1u : 0u, 1},
+            {"Slots", static_cast<std::uint64_t>(ppi_.dir_a_input() ? 0 : ppi_.port_a_bus()), 8}};
+  }
+  bool set_register(std::string_view name, std::uint64_t value) override {
+    auto& c = cpu_;
+    using C = Cpu;
+    const auto v16 = static_cast<std::uint16_t>(value);
+    const auto v8 = static_cast<std::uint16_t>(value & 0xFF);
+    struct Pair {
+      std::string_view name;
+      std::uint16_t lo, hi;
+    };
+    static constexpr Pair kPairs[] = {{"AF", C::F, C::A},     {"BC", C::C, C::B},     {"DE", C::E, C::D},
+                                      {"HL", C::L, C::H},     {"IX", C::Ixl, C::Ixh}, {"IY", C::Iyl, C::Iyh},
+                                      {"SP", C::SPl, C::SPh}, {"PC", C::PCl, C::PCh}};
+    for (const auto& p : kPairs) {
+      if (name == p.name) {
+        c.set_reg16(p.lo, p.hi, v16);
+        return true;
+      }
+    }
+    struct Single {
+      std::string_view name;
+      std::uint16_t r;
+    };
+    static constexpr Single kSingles[] = {{"A", C::A}, {"F", C::F}, {"I", C::I}, {"R", C::R}};
+    for (const auto& s : kSingles) {
+      if (name == s.name) {
+        c.Regs[s.r] = v8;
+        return true;
+      }
+    }
+    if (name == "Slots") {
+      ppi_.write(0, static_cast<int>(v8));
+      return true;
+    }
+    return false;
+  }
+  [[nodiscard]] std::uint64_t total_cycles() const override { return static_cast<std::uint64_t>(now()); }
+
+  [[nodiscard]] std::string cpu_name() const override { return "Z80"; }
+  [[nodiscard]] std::string pc_register() const override { return "PC"; }
+  [[nodiscard]] Disassembly disassemble(std::uint64_t address) const override {
+    auto d = devices::disassemble_z80(static_cast<std::uint16_t>(address), peek());
+    return {std::move(d.text), d.length};
+  }
+  [[nodiscard]] std::string trace_header() const override { return devices::kZ80TraceHeader; }
+  void set_trace_sink(std::function<void(const TraceLine&)> sink) override {
+    trace_sink_ = std::move(sink);
+    hook_cpu();
+  }
+  void set_exec_hook(std::function<void(std::uint64_t)> hook) override {
+    exec_hook_ = std::move(hook);
+    hook_cpu();
+  }
+  bool set_step_hook(std::function<void(const Step&)> hook) override {
+    step_hook_ = std::move(hook);
+    hook_cpu();
+    return true;
+  }
+  bool set_port_write_hook(std::function<void(std::uint64_t, std::uint8_t)> hook) override {
+    port_write_hook_ = std::move(hook);
+    return true;
+  }
+  bool set_ram_access_hook(std::function<void(std::uint64_t, bool)> hook) override {
+    ram_access_hook_ = std::move(hook);
+    return true;
+  }
+  void hook_cpu() {
+    if (!trace_sink_ && !exec_hook_ && !step_hook_) {
+      cpu_.TraceCallback = nullptr;
+      return;
+    }
+    cpu_.TraceCallback = [this](const char* event) {
+      if (event != nullptr) {
+        if (trace_sink_) {
+          trace_sink_({event, {}});
+        }
+        interrupt_taken_ = true;
+        return;
+      }
+      const auto pc = cpu_.reg16(Cpu::PCl, Cpu::PCh);
+      if (trace_sink_) {
+        trace_sink_({devices::z80_trace_disassembly(pc, peek()), devices::z80_trace_registers(cpu_)});
+      }
+      if (exec_hook_) {
+        exec_hook_(pc);
+      }
+      if (step_hook_) {
+        step_hook_({pc, cpu_.reg16(Cpu::SPl, Cpu::SPh), interrupt_taken_});
+      }
+      interrupt_taken_ = false;
+    };
+  }
+  [[nodiscard]] std::function<std::uint8_t(std::uint16_t)> peek() const {
+    return [this](std::uint16_t a) { return peek_bus(a); };
+  }
+
+  // ---- MemoryDomains: RAM, the CPU's view, the video RAM, the BIOS, the cartridges ----
+
+  struct SystemBusDomain final : MemoryDomain {
+    Msx* m = nullptr;
+    [[nodiscard]] std::string_view name() const override { return "System Bus"; }
+    [[nodiscard]] std::uint64_t size() const override { return 0x10000; }
+    [[nodiscard]] std::uint8_t peek(std::uint64_t a) const override {
+      return m->peek_bus(static_cast<std::uint16_t>(a));
+    }
+    void poke(std::uint64_t a, std::uint8_t v) override {
+      const auto p = static_cast<std::size_t>((a & 0xFFFF) >> 13);
+      if (m->write_[p] != nullptr) {
+        m->write_[p][a & (kPage - 1)] = v;
+      }
+    }
+  };
+  struct VdpRegsDomain final : MemoryDomain {
+    const Msx* m = nullptr;
+    [[nodiscard]] std::string_view name() const override { return "VDP Registers"; }
+    [[nodiscard]] std::uint64_t size() const override { return 9; } // (R0-R7, then the status)
+    [[nodiscard]] bool writable() const override { return false; }
+    [[nodiscard]] std::uint8_t peek(std::uint64_t a) const override {
+      return a < 8 ? m->vdp_.reg(static_cast<int>(a)) : m->vdp_.status();
+    }
+    void poke(std::uint64_t, std::uint8_t) override {}
+  };
+  struct CartDomain final : MemoryDomain {
+    const Msx* m = nullptr;
+    std::size_t slot = 0;
+    std::string label;
+    [[nodiscard]] std::string_view name() const override { return label; }
+    [[nodiscard]] std::uint64_t size() const override {
+      return std::max<std::uint64_t>(1, m->cart_[slot].rom().size());
+    }
+    [[nodiscard]] bool writable() const override { return false; }
+    [[nodiscard]] std::uint8_t peek(std::uint64_t a) const override {
+      const auto rom = m->cart_[slot].rom();
+      return a < rom.size() ? rom[static_cast<std::size_t>(a)] : 0xFF;
+    }
+    void poke(std::uint64_t, std::uint8_t) override {}
+  };
+
+  [[nodiscard]] std::span<MemoryDomain* const> domains() override {
+    if (domain_ptrs_.empty()) {
+      ram_domain_.rebind(ram_);
+      bios_domain_.rebind(setup_.bios);
+      vram_domain_.rebind(vdp_.vram());
+      bus_domain_.m = this;
+      for (std::size_t c = 0; c < 2; ++c) {
+        cart_domain_[c].m = this;
+        cart_domain_[c].slot = c;
+        cart_domain_[c].label = "Cartridge " + std::to_string(c + 1) + " ROM";
+      }
+      vdp_regs_domain_.m = this;
+      domain_ptrs_ = {&ram_domain_,     &bus_domain_,     &vram_domain_,    &bios_domain_,
+                      &cart_domain_[0], &cart_domain_[1], &vdp_regs_domain_};
+    }
+    return domain_ptrs_;
+  }
+  [[nodiscard]] MemoryDomain* main_memory() override { return domains()[0]; }
+
+  // ---- the machine ----
+  Setup setup_;
+  Cpu cpu_;
+  devices::Ppi8255<Msx> ppi_;
+  Tms9918 vdp_;
+  devices::Ay3891x psg_;
+  static constexpr int kPsgHz = 1'789'773; // (the CPU's clock / 2; the PSG is run at exactly half the CPU's)
+  devices::StereoSynth synth_;
+  std::array<Cartridge, 2> cart_;
+  std::array<Mapper, 2> cart_mapper_{Mapper::Plain, Mapper::Plain};
+  std::array<bool, 2> cart_auto_{true, true};
+  int scc_volume_ = 75;
+  std::map<std::uint64_t, std::vector<std::uint8_t>> sram_library_; // the games' battery RAM, by ROM hash
+  std::vector<std::uint8_t> ram_, empty_;
+  // the disk interface (when fitted) and its ROM; its drives' queues
+  std::unique_ptr<msx::DiskInterface> disk_;
+  std::vector<std::uint8_t> disk_rom_;
+  std::array<MediaQueue<std::shared_ptr<devices::FluxDisk>>, 2> disks_;
+  std::array<std::optional<std::size_t>, 2> in_drive_;
+  mutable std::array<const devices::FluxDisk*, 2> report_disk_{};
+  mutable std::array<std::uint64_t, 2> report_changes_{};
+  mutable std::array<std::optional<DiskInfo::Report>, 2> report_{};
+  static constexpr std::size_t kDiskPage = 3; // cart_of_: the disk ROM's register page
+  // the slots: what each primary slot (and its secondary slots, when expanded) holds in each 8K page
+  std::array<std::array<std::array<Dev, 8>, 4>, 4> layout_{};
+  std::array<bool, 4> expanded_{};
+  std::array<std::uint8_t, 4> sub_{};
+  std::array<const std::uint8_t*, 8> read_{};
+  std::array<std::uint8_t*, 8> write_{};
+  std::array<std::size_t, 8> cart_of_{}; // a page's cartridge (0, 1), or 2
+  // the keyboard and joysticks (active low)
+  std::array<std::uint8_t, 11> matrix_{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+  std::array<std::uint8_t, 2> stick_{0xFF, 0xFF};
+  bool click_ = false, tape_out_ = false, motor_ = false;
+  int click_level_ = 0, click_amp_ = 3000;
+  std::uint8_t printer_data_ = 0;
+  bool printer_strobe_ = false;
+  std::int64_t frame_base_ = 0;    // the cycles of the frames before this one
+  std::int64_t vdp_frame_end_ = 0; // the dot at which this frame ends
+  std::int64_t next_sync_ = 0;
+  std::int64_t psg_time_ = 0; // when the PSG's port is being read (for the tape)
+  bool polled_ = false;
+  bool power_held_ = false, reset_held_ = false;
+  FrameCounters counters_;
+
+  // the tape
+  TapeLink tape_link_ = [this] {
+    TapeLink l;
+    l.m = this;
+    return l;
+  }();
+  devices::TapeDeck deck_{tape_link_, kCpuHzExact / 3'500'000.0}; // tape timings are 3.5 MHz T-states
+  MediaQueue<std::vector<devices::TapeBlock>> tapes_;
+  std::optional<std::size_t> in_deck_;
+  bool auto_tape_ = true, flash_load_ = false, accelerate_ = true;
+  int flash_block_ = -1, flash_pos_ = 0;   // the block TAPION found, and TAPIN's place in it
+  std::uint64_t flash_loads_ = 0;          // (not state: for tests)
+  std::uint64_t accelerated_ = 0;          // (loop runs skipped: not state)
+  int timer_loop_ = -1, window_loop_ = -1; // the BIOS's tape loops (found in it), or -1
+  std::vector<std::size_t> tape_buttons_;
+  std::array<bool, 6> tape_held_{};
+
+  // the TV's decoder (cosmetic: not state)
+  bool composite_ = false;
+  devices::TvDecoder decoder_;
+  std::vector<float> sig_y_, sig_u_, sig_v_;
+  std::vector<std::uint32_t> decoded_;
+
+  // the controls
+  ControllerDefinition controller_def_;
+  std::array<std::array<int, 8>, 11> key_index_{};
+  std::array<std::array<std::size_t, 6>, 2> stick_index_{};
+  std::size_t btn_reset_ = 0, btn_power_ = 0;
+
+  // the printer: what it printed this frame (emu::Printer; output only)
+  bool printer_fitted_ = false;
+  std::vector<std::uint8_t> printed_;
+  static constexpr std::size_t kPrintedRoom = 32768;
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return printed_; }
+
+  // sound chip logging (not state)
+  bool chip_logging_ = false;
+  std::vector<SoundChipLog::Write> chip_log_;
+  std::uint32_t logged_cycles_ = 0;
+  std::span<const std::int16_t> audio_;
+
+  // the debug hooks (not state)
+  std::function<void(const TraceLine&)> trace_sink_;
+  std::function<void(std::uint64_t)> exec_hook_;
+  std::function<void(const Step&)> step_hook_;
+  std::function<void(std::uint64_t, std::uint8_t)> port_write_hook_;
+  std::function<void(std::uint64_t, bool)> ram_access_hook_;
+  bool interrupt_taken_ = false;
+
+  ByteSpanDomain ram_domain_{"RAM", {}};
+  ByteSpanDomain vram_domain_{"VRAM", {}};
+  ByteSpanDomain bios_domain_{"BIOS ROM", {}, false};
+  std::array<CartDomain, 2> cart_domain_;
+  VdpRegsDomain vdp_regs_domain_;
+  SystemBusDomain bus_domain_;
+  std::vector<MemoryDomain*> domain_ptrs_;
+  std::vector<MediaSlot> media_slots_{{"cart1", "Cartridge slot 1", {"rom", "mx1", "mx2", "bin"}, false},
+                                      {"cart2", "Cartridge slot 2", {"rom", "mx1", "mx2", "bin"}, false},
+                                      {"tape", "Tape", {"cas", "tsx", "tzx", "wav", "csw"}}};
+};
+
+// Every M1 cycle (an opcode or prefix fetch, an interrupt acknowledge) has one wait state: the MSX engine pulls
+// /WAIT for a cycle on each.
+std::uint8_t Link::FetchMemory(std::uint16_t a) {
+  ++m->cpu_.TotalExecutedCycles;
+  return m->read(a);
+}
+std::uint8_t Link::ReadMemory(std::uint16_t a) {
+  // the CPU's data reads (not its opcode fetches): the debugger's Read watchpoints
+  if (m->ram_access_hook_) [[unlikely]] {
+    m->ram_access_hook_(a, false);
+  }
+  return m->read(a);
+}
+void Link::WriteMemory(std::uint16_t a, std::uint8_t v) { m->write(a, v); }
+std::uint8_t Link::ReadHardware(std::uint16_t port) { return m->in(port); }
+void Link::WriteHardware(std::uint16_t port, std::uint8_t v) { m->out(port, v); }
+void Link::IRQACKCallback() { ++m->cpu_.TotalExecutedCycles; }
+void Link::OnExecFetch(std::uint16_t a) {
+  if ((m->flash_load_ && (a == Msx::kTapion || a == Msx::kTapin)) ||
+      (m->accelerate_ && (a == m->timer_loop_ || a == m->window_loop_))) [[unlikely]] {
+    m->on_exec_fetch(a);
+  }
+}
+
+class MsxFactory final : public CoreFactory {
+public:
+  [[nodiscard]] const CoreInfo& info() const override {
+    static const CoreInfo kInfo{"msx",
+                                "MSX",
+                                "MSX",
+                                "MSX",
+                                "Vitrine contributors",
+                                "The MSX1 standard's home computers: Europe's, America's and Japan's, or C-BIOS.",
+                                "ASCII / Microsoft"};
+    return kInfo;
+  }
+  [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
+  [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
+  [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {
+    using S = KnownDump::Status;
+    static const std::vector<FirmwareRequirement> kFirmware = {
+        {"msx.bios_eu",
+         "MSX1 BIOS and BASIC, European (32K)",
+         false,
+         {{"8963fc041975f31dc2ab1019cfdd4967999de53e", 32768,
+           "Sony HB-75P (UK; also the CX5M, HB-55P, MPC-100, HC-7GB, ML-F80, V-20)", S::Ideal},
+          {"829c00c3114f25b3dae5157c0a238b52a3ac37db", 32768,
+           "Philips VG-8020 (international; also the HX-51I, FC-200)", S::Acceptable},
+          {"42252cf87deeb58181a7bfec7c874190a1351779", 32768, "Philips VG-8000 / VG-8010", S::Acceptable},
+          {"5e7c8eab238712d1e18b0219c0f4d4dae180420d", 32768, "Sony HB-10P / HB-101P / HB-201P / HB-501P",
+           S::Acceptable},
+          {"4dad9de7c28b452351cc12910849b51bd9a37ab3", 32768, "Toshiba HX-10", S::Acceptable},
+          {"e998f0c441f4f1800ef44e42cd1659150206cf79", 32768, "Philips VG-8020/20", S::Acceptable},
+          {"c53b3f2c00f31683914f7452f3f4d94ae2929c0d", 32768, "Spectravideo SVI-738", S::Acceptable},
+          {"38a645febd0e0fe86d594f27c2d14be995acc730", 32768, "Sony HB-75D (German keyboard)", S::Acceptable},
+          {"7a4ecfad3edf3acdb21cd4365870f1917c00bb19", 32768, "Sony HB-75F (French keyboard)", S::Acceptable},
+          {"ae4a6632d4456ef44603e72f5acd5bbcd6c0d124", 32768, "Philips VG-8020F (French keyboard)", S::Acceptable}}},
+        {"msx.bios_us",
+         "MSX1 BIOS and BASIC, American (32K)",
+         false,
+         {{"706dd67036baeec7127e4ccd8c8db8f6ce7d0e4c", 32768, "Yamaha CX5MU", S::Ideal},
+          {"ea6a82cf8c6e65eb30b98755c8577cde8d9186c0", 32768, "Spectravideo SVI-728", S::Acceptable}}},
+        {"msx.bios_jp",
+         "MSX1 BIOS and BASIC, Japanese (32K)",
+         false,
+         {{"c7a2c5baee6a9f0e1c6ee7d76944c0ab1886796c", 32768,
+           "National CF-2700 (also the CF-1200, CF-3000, CF-3300, FS-1300)", S::Ideal},
+          {"302afb5d8be26c758309ca3df611ae69cced2821", 32768, "Sony HB-10 / HB-701, National CF-2000, Pioneer PX-V60",
+           S::Acceptable}}},
+        {"msx.disk",
+         "MSX disk ROM (16K: Disk BASIC and the MSX-DOS kernel, for the WD2793 at &7FF8, Sony's and Philips's)",
+         false,
+         {{"c3f3ca454d66a0bc791f1d4b60e6857b44eb8755", 16384, "Philips NMS 8245 (double-sided drives)", S::Ideal},
+          {"c3efedda7ab947a06d9345f7b8261076fa7ceeef", 16384, "Philips NMS 8250 (double-sided drives)", S::Acceptable},
+          {"1566532146fcfc28c707753777c66585dc12418a", 16384, "Sony HB-F500P (double-sided drives)", S::Acceptable},
+          {"be86a0c2004142f2e8b7d65bf03733cc3d041ec1", 16384,
+           "Sony HB-701FD (its drive single-sided: 720K disks don't read)", S::Acceptable},
+          {"8954e59aa79310c7b719ecf0cde1e82fb731dcd1", 16384,
+           "Philips VG-8235 (its drive single-sided: 720K disks don't read)", S::Acceptable}}},
+        {"msx.cbios_main_eu",
+         "C-BIOS 0.29a, MSX1 European (free; shipped in firmware/msx)",
+         false,
+         {{"baf2e9c69252fd9b350b488d89c71887b9d05eec", 32768, "cbios_main_msx1_eu.rom", S::Ideal}}},
+        {"msx.cbios_main",
+         "C-BIOS 0.29a, MSX1 international, 60 Hz (free; shipped in firmware/msx)",
+         false,
+         {{"2f997e8a57528518c82ab3693fdae243dbbcc508", 32768, "cbios_main_msx1.rom", S::Ideal}}},
+        {"msx.cbios_main_jp",
+         "C-BIOS 0.29a, MSX1 Japanese (free; shipped in firmware/msx)",
+         false,
+         {{"933719a975a62395068b0a251dd4395b67217630", 32768, "cbios_main_msx1_jp.rom", S::Ideal}}},
+        {"msx.cbios_logo",
+         "C-BIOS 0.29a's logo ROM, MSX1 (free; shipped in firmware/msx)",
+         false,
+         {{"9fbbe400dbaf186aeba42e170d9424b032412c42", 16384, "cbios_logo_msx1.rom", S::Ideal}}},
+    };
+    return kFirmware;
+  }
+  [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
+    return std::make_unique<Msx>(params);
+  }
+  [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
+    std::map<std::string, std::string> b{
+        {"Key Esc", "Escape"},
+        {"Key BS", "Backspace"},
+        {"Key Tab", "Tab"},
+        {"Key Ctrl", "Left Ctrl, Right Ctrl"},
+        {"Key Caps", "CapsLock"},
+        {"Key Shift", "Left Shift, Right Shift"},
+        {"Key Graph", "Left Alt"},
+        {"Key Code", "Right Alt"},
+        {"Key Return", "Return"},
+        {"Key Space", "Space"},
+        {"Key Minus", "-"},
+        {"Key Equals", "="},
+        {"Key Backslash", "\\"},
+        {"Key Left Bracket", "["},
+        {"Key Right Bracket", "]"},
+        {"Key Semicolon", ";"},
+        {"Key Quote", "'"},
+        {"Key Backquote", "`"},
+        {"Key Comma", ","},
+        {"Key Period", "."},
+        {"Key Slash", "/"},
+        {"Key Dead", "#"},
+        {"Key Home", "Home"},
+        {"Key Ins", "Insert"},
+        {"Key Del", "Delete"},
+        {"Key Select", "End"},
+        {"Key Stop", "Page Down"},
+        {"Key Left", "Left"},
+        {"Key Right", "Right"},
+        {"Key Up", "Up"},
+        {"Key Down", "Down"},
+        {"Key Pad *", "Keypad *"},
+        {"Key Pad +", "Keypad +"},
+        {"Key Pad /", "Keypad /"},
+        {"Key Pad -", "Keypad -"},
+        {"Key Pad .", "Keypad ."},
+        {"Key Pad ,", "Keypad Enter"},
+        // (F1-F5: the host's hotkeys are on the PC's F-keys; left for the on-screen keyboard and remapping)
+    };
+    for (char c = '0'; c <= '9'; ++c) {
+      b[std::string("Key ") + c] = std::string(1, c);
+      b[std::string("Key Pad ") + c] = std::string("Keypad ") + c;
+    }
+    for (char c = 'A'; c <= 'Z'; ++c) {
+      b[std::string("Key ") + c] = std::string(1, c);
+    }
+    for (int p = 1; p <= 2; ++p) {
+      const auto pad = "Pad" + std::to_string(p) + " ";
+      const auto n = "P" + std::to_string(p) + " ";
+      b[n + "Up"] = pad + "Up, " + pad + "LStickUp";
+      b[n + "Down"] = pad + "Down, " + pad + "LStickDown";
+      b[n + "Left"] = pad + "Left, " + pad + "LStickLeft";
+      b[n + "Right"] = pad + "Right, " + pad + "LStickRight";
+      b[n + "B1"] = pad + "A";
+      b[n + "B2"] = pad + "B";
+    }
+    return b;
+  }
+};
+
+} // namespace
+
+const emu::CoreFactory& msx_factory() {
+  static const MsxFactory factory;
+  return factory;
+}
+
+} // namespace vitrine::cores

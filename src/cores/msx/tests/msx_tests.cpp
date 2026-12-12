@@ -1,0 +1,620 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The MSX core: C-BIOS (shipped) starts; each model's own BIOS (local firmware) boots to MSX BASIC's "Ok" and BASIC
+// runs what is typed through the keys the host binds; a run is deterministic and a savestate halfway carries on to
+// the same frames; cartridges' mappers are guessed and run; tapes load through the BIOS, in real time, accelerated
+// and flash-loaded, to the same memory.
+
+#include "cores/msx/cartridge.h"
+#include "cores/registry.h"
+#include "devices/cpu/z80/z80_disassembler.h"
+#include "emu/services.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/session.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <initializer_list>
+#include <iterator>
+#include <string>
+#include <vector>
+
+using namespace vitrine;
+
+namespace {
+
+const std::filesystem::path kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
+const std::filesystem::path kShipped = std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware";
+
+bool have_bios(const char* id) {
+  const auto* f = cores::find_core("msx");
+  host::FirmwareManager fw(kLocal / "firmware", {});
+  for (const auto& r : f->firmware()) {
+    if (r.id == id) {
+      return fw.resolve(r).found();
+    }
+  }
+  return false;
+}
+
+std::unique_ptr<host::Session> boot(const std::string& model = "Europe",
+                                    std::initializer_list<std::pair<const char*, const char*>> settings = {}) {
+  const auto* f = cores::find_core("msx");
+  REQUIRE(f != nullptr);
+  static host::FirmwareManager fw(kLocal / "firmware", kShipped);
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("model", model);
+  for (const auto& [k, v] : settings) {
+    sync.set_from_string(k, v);
+  }
+  return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+}
+
+std::vector<std::uint8_t> read_file(const std::filesystem::path& p) {
+  std::ifstream in(p, std::ios::binary);
+  return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+void run(host::Session& s, int frames) {
+  const auto idle = s.make_input();
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(idle);
+  }
+}
+
+emu::MemoryDomain* domain(host::Session& s, std::string_view name) {
+  for (auto* d : s.core().service<emu::MemoryDomains>()->domains()) {
+    if (d->name() == name) {
+      return d;
+    }
+  }
+  return nullptr;
+}
+
+// The screen's text as the VDP shows it: its name table (register 2) as characters, 24 rows of 40 in the text mode or
+// of 32 in the others (Japanese machines start BASIC in SCREEN 1), each row padded to 40.
+std::string screen_text(host::Session& s) {
+  auto* vram = domain(s, "VRAM");
+  auto* regs = domain(s, "VDP Registers");
+  REQUIRE(vram != nullptr);
+  REQUIRE(regs != nullptr);
+  const bool text_mode = (regs->peek(1) & 0x10) != 0;
+  const std::uint64_t base = static_cast<std::uint64_t>(regs->peek(2) & 0x0F) << 10;
+  const std::uint64_t width = text_mode ? 40 : 32;
+  std::string out;
+  for (std::uint64_t row = 0; row < 24; ++row) {
+    for (std::uint64_t col = 0; col < 40; ++col) {
+      const auto c = col < width ? vram->peek((base + row * width + col) & 0x3FFF) : ' ';
+      out += c >= 0x20 && c < 0x7F ? static_cast<char>(c) : '.';
+    }
+  }
+  return out;
+}
+
+// Presses keys together for a few frames (a shift goes down a frame before the rest, as a typist's does).
+void press(host::Session& s, std::initializer_list<std::string> names, int frames = 3) {
+  auto in = s.make_input();
+  for (const auto& n : names) {
+    const auto b = s.controller().find_button(n);
+    REQUIRE(b.has_value());
+    if (n == "Key Shift") {
+      in.set_pressed(*b, true);
+    }
+  }
+  s.run_frame(in);
+  for (const auto& n : names) {
+    in.set_pressed(*s.controller().find_button(n), true);
+  }
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(in);
+  }
+  run(s, 3);
+}
+
+// Types text on the international keyboard (capitals, digits, space and a few symbols; \n is RETURN).
+void type(host::Session& s, const std::string& text) {
+  for (const char c : text) {
+    switch (c) {
+    case '\n':
+      press(s, {"Key Return"});
+      break;
+    case ' ':
+      press(s, {"Key Space"});
+      break;
+    case '"':
+      press(s, {"Key Shift", "Key Quote"});
+      break;
+    case '*':
+      press(s, {"Key Shift", "Key 8"});
+      break;
+    case ':':
+      press(s, {"Key Shift", "Key Semicolon"});
+      break;
+    case ',':
+      press(s, {"Key Comma"});
+      break;
+    default:
+      press(s, {std::string("Key ") + c});
+      break;
+    }
+  }
+}
+
+// The frame from which BASIC waits for keys (it reads the keyboard every frame), or -1. With the disk drive fitted
+// the disk ROM asks for the date first (no clock chip on an MSX1): RETURN takes the one it suggests.
+int frames_to_ready(host::Session& s, int limit) {
+  const auto idle = s.make_input();
+  bool dated = false;
+  for (int frame = 0; frame < limit; ++frame) {
+    s.run_frame(idle);
+    const auto text = screen_text(s);
+    if (!dated && text.find("Enter date") != std::string::npos) {
+      dated = true;
+      press(s, {"Key Return"}, 3);
+    }
+    if (text.find("Ok") != std::string::npos) {
+      return frame;
+    }
+  }
+  return -1;
+}
+
+int non_backdrop(host::Session& s) {
+  const auto v = s.core().video();
+  const auto backdrop = v.row(0)[0];
+  int n = 0;
+  for (int y = 0; y < v.height; ++y) {
+    for (const auto p : v.row(y)) {
+      n += p != backdrop;
+    }
+  }
+  return n;
+}
+
+[[maybe_unused]] void save_ppm(host::Session& s, const char* path) {
+  const auto v = s.core().video();
+  std::FILE* f = std::fopen(path, "wb");
+  if (f == nullptr) {
+    return;
+  }
+  std::fprintf(f, "P6 %d %d 255\n", v.width, v.height);
+  for (int y = 0; y < v.height; ++y) {
+    for (const auto p : v.row(y)) {
+      const unsigned char rgb[3] = {static_cast<unsigned char>(p >> 16), static_cast<unsigned char>(p >> 8),
+                                    static_cast<unsigned char>(p)};
+      std::fwrite(rgb, 1, 3, f);
+    }
+  }
+  std::fclose(f);
+}
+
+const std::filesystem::path kTosec = kLocal / "msx/tosec";
+
+} // namespace
+
+TEST_CASE("MSX: C-BIOS (shipped) starts and shows its screen", "[msx]") {
+  for (const char* model : {"Europe", "USA", "Japan"}) {
+    INFO(model);
+    auto s = boot(model, {{"bios", "CBIOS"}});
+    run(*s, 300);
+    CHECK(non_backdrop(*s) > 100);
+  }
+}
+
+TEST_CASE("MSX: the frame rate follows the video chip", "[msx]") {
+  auto pal = boot("Europe", {{"bios", "CBIOS"}});
+  auto ntsc = boot("Japan", {{"bios", "CBIOS"}});
+  const auto p = pal->core().refresh_rate(), n = ntsc->core().refresh_rate();
+  CHECK(static_cast<double>(p.num) / static_cast<double>(p.den) > 50.0);
+  CHECK(static_cast<double>(p.num) / static_cast<double>(p.den) < 50.3);
+  CHECK(static_cast<double>(n.num) / static_cast<double>(n.den) > 59.9);
+  CHECK(static_cast<double>(n.num) / static_cast<double>(n.den) < 60.0);
+}
+
+TEST_CASE("MSX: every model boots to MSX BASIC (local)", "[msx][local]") {
+  for (const auto& [model, id] :
+       {std::pair{"Europe", "msx.bios_eu"}, std::pair{"USA", "msx.bios_us"}, std::pair{"Japan", "msx.bios_jp"}}) {
+    INFO(model);
+    if (!have_bios(id)) {
+      WARN("no local BIOS for " << model);
+      continue;
+    }
+    auto s = boot(model, {{"bios", "Original"}});
+    const int frame = frames_to_ready(*s, 600);
+    CHECK(frame > 0);
+    CHECK(screen_text(*s).find("MSX") != std::string::npos);
+  }
+}
+
+TEST_CASE("MSX: BASIC runs what is typed (local)", "[msx][local]") {
+  if (!have_bios("msx.bios_eu")) {
+    SKIP("no European MSX BIOS in tests/data/local/firmware");
+  }
+  auto s = boot();
+  REQUIRE(frames_to_ready(*s, 600) > 0);
+  type(*s, "PRINT 6*7\n");
+  run(*s, 10);
+  CHECK(screen_text(*s).find(" 42 ") != std::string::npos);
+}
+
+TEST_CASE("MSX: a run is deterministic and a savestate halfway replays it", "[msx]") {
+  auto a = boot("Europe", {{"bios", "CBIOS"}});
+  run(*a, 150);
+  const auto state = a->save_state();
+  run(*a, 150);
+  const auto expected = a->digest();
+
+  auto b = boot("Europe", {{"bios", "CBIOS"}});
+  run(*b, 300);
+  CHECK(b->digest() == expected);
+
+  auto c = boot("Europe", {{"bios", "CBIOS"}});
+  c->load_state(state);
+  run(*c, 150);
+  CHECK(c->digest() == expected);
+}
+
+TEST_CASE("MSX: mapper guesses", "[msx]") {
+  using cores::msx::guess_mapper;
+  using cores::msx::Mapper;
+  std::vector<std::uint8_t> rom(0x20000, 0);
+  // a Konami SCC game writes its banks at &5000, &7000, &9000, &B000
+  for (std::size_t i = 0; i < 40; i += 4) {
+    rom[0x100 + i * 3] = 0x32;
+    rom[0x101 + i * 3] = 0x00;
+    rom[0x102 + i * 3] = static_cast<std::uint8_t>(i % 8 == 0 ? 0x90 : 0xB0);
+  }
+  CHECK(guess_mapper(rom) == Mapper::KonamiScc);
+  std::fill(rom.begin(), rom.end(), 0);
+  for (std::size_t i = 0; i < 10; ++i) {
+    rom[0x100 + i * 3] = 0x32;
+    rom[0x101 + i * 3] = 0x00;
+    rom[0x102 + i * 3] = static_cast<std::uint8_t>(i % 2 == 0 ? 0x68 : 0x78);
+  }
+  CHECK(guess_mapper(rom) == Mapper::Ascii8);
+  std::fill(rom.begin(), rom.end(), 0);
+  for (std::size_t i = 0; i < 10; ++i) {
+    rom[0x100 + i * 3] = 0x32;
+    rom[0x101 + i * 3] = 0xFF;
+    rom[0x102 + i * 3] = 0x77;
+  }
+  CHECK(guess_mapper(rom) == Mapper::Ascii16);
+  CHECK(guess_mapper(std::vector<std::uint8_t>(0x8000, 0)) == Mapper::Plain);
+}
+
+TEST_CASE("MSX: a Konami SCC cartridge's banks and SCC", "[msx]") {
+  cores::msx::Cartridge c;
+  std::vector<std::uint8_t> rom(0x20000);
+  for (std::size_t i = 0; i < rom.size(); ++i) {
+    rom[i] = static_cast<std::uint8_t>(i / 0x2000); // each 8K bank filled with its number
+  }
+  c.load(rom, cores::msx::Mapper::KonamiScc, "test");
+  devices::StereoSynth synth;
+  synth.set_rates(3'579'545.0, 48000.0);
+  CHECK(c.read(0x4000) == 0);
+  CHECK(c.read(0x6000) == 1);
+  CHECK(c.read(0x8000) == 2);
+  CHECK(c.read(0xA000) == 3);
+  c.write(0x7000, 9, synth, 0);
+  CHECK(c.read(0x6000) == 9);
+  c.write(0x9000, 0x3F, synth, 0); // the SCC in
+  CHECK(c.scc_enabled());
+  c.write(0x9800, 0x55, synth, 0);
+  CHECK(c.read(0x9800) == 0x55);
+  CHECK(c.read(0x9880) == 0xFF);
+  c.write(0x9000, 4, synth, 0);
+  CHECK(!c.scc_enabled());
+  CHECK(c.read(0x9800) == 4);
+}
+
+TEST_CASE("MSX: ASCII16 with SRAM maps its RAM past the ROM's banks", "[msx]") {
+  cores::msx::Cartridge c;
+  std::vector<std::uint8_t> rom(0x20000, 0xAA); // 8 banks of 16K: bank 8 (bit 3)... the RAM's bit is &08
+  c.load(rom, cores::msx::Mapper::Ascii16Sram, "test");
+  devices::StereoSynth synth;
+  synth.set_rates(3'579'545.0, 48000.0);
+  c.write(0x7000, 0x08, synth, 0); // the RAM at &8000
+  c.write(0x8001, 0x42, synth, 0);
+  CHECK(c.read(0x8001) == 0x42);
+  CHECK(c.read(0x8801) == 0x42); // (2K, mirrored)
+  CHECK(c.sram()[1] == 0x42);
+  c.write(0x7000, 0x01, synth, 0);
+  CHECK(c.read(0x8001) == 0xAA);
+}
+
+// A survey (hidden; local): every ROM in VITRINE_MSX_DIR (default tests/data/local/msx/tosec/games_rom) in slot 1 of a
+// European MSX, run for VITRINE_MSX_FRAMES frames (default 900); a line per ROM (its mapper, whether BASIC came up
+// instead, how much of the picture is drawn) to stderr, and its picture as a PPM in VITRINE_MSX_OUT if set.
+// VITRINE_MSX_ONLY picks names containing it; VITRINE_MSX_SHARD=i/n takes every n-th from the i-th (to run several).
+TEST_CASE("MSX: survey the cartridges (local)", "[.msxroms]") {
+  const char* out = std::getenv("VITRINE_MSX_OUT");
+  const char* frames_env = std::getenv("VITRINE_MSX_FRAMES");
+  const char* only = std::getenv("VITRINE_MSX_ONLY");
+  const char* shard = std::getenv("VITRINE_MSX_SHARD");
+  const char* dir_env = std::getenv("VITRINE_MSX_DIR");
+  const char* bios = std::getenv("VITRINE_MSX_BIOS");
+  const int frames = frames_env != nullptr ? std::atoi(frames_env) : 1500;
+  const auto dir = dir_env != nullptr ? std::filesystem::path(dir_env) : kTosec / "games_rom";
+  int shard_i = 0, shard_n = 1;
+  if (shard != nullptr) {
+    std::sscanf(shard, "%d/%d", &shard_i, &shard_n);
+  }
+  if (!std::filesystem::exists(dir)) {
+    SKIP("no ROMs to survey");
+  }
+  std::vector<std::filesystem::path> roms;
+  for (const auto& e : std::filesystem::directory_iterator(dir)) {
+    if (only == nullptr || e.path().filename().string().find(only) != std::string::npos) {
+      roms.push_back(e.path());
+    }
+  }
+  std::sort(roms.begin(), roms.end());
+  for (std::size_t i = 0; i < roms.size(); ++i) {
+    if (static_cast<int>(i % static_cast<std::size_t>(shard_n)) != shard_i) {
+      continue;
+    }
+    const auto& p = roms[i];
+    const char* vdp = std::getenv("VITRINE_MSX_VDP"); // Real or Ideal
+    const char* model = std::getenv("VITRINE_MSX_MODEL");
+    const char* mapper = std::getenv("VITRINE_MSX_MAPPER");
+    auto s =
+        boot(model != nullptr ? model : "Europe",
+             {{"cart1_mapper", mapper != nullptr ? mapper : "Automatic"},
+              {"bios", bios != nullptr ? bios : "Automatic"},
+              {"vdp_timing", vdp != nullptr ? vdp : "Real"},
+              {"video", std::getenv("VITRINE_MSX_VIDEO") != nullptr ? std::getenv("VITRINE_MSX_VIDEO") : "Automatic"}});
+    std::string error;
+    try {
+      const char* slot = std::getenv("VITRINE_MSX_SLOT"); // 0 (cartridge 1, the default) or 3 (drive A)
+      s->insert_media(slot != nullptr ? static_cast<std::size_t>(std::atoi(slot)) : 0, read_file(p),
+                      p.filename().string());
+    } catch (const std::exception& e) {
+      error = e.what();
+    }
+    // the most it drew at any of the samples (a game's screens have blank moments between them)
+    int drawn = 0;
+    bool dated = false;
+    for (int f = 0; f < frames; f += 60) {
+      run(*s, std::min(60, frames - f));
+      if (!dated && screen_text(*s).find("Enter date") != std::string::npos) {
+        dated = true;
+        press(*s, {"Key Return"}, 3);
+      }
+      if (f >= 240) {
+        drawn = std::max(drawn, non_backdrop(*s));
+      }
+    }
+    if (const char* text = std::getenv("VITRINE_MSX_TYPE")) { // typed once run ('/' for RETURN), then run again
+      std::string t = text;
+      for (auto& c : t) {
+        c = c == '/' ? '\n' : c;
+      }
+      type(*s, t);
+      run(*s, frames);
+    }
+    if (std::getenv("VITRINE_MSX_SCREEN") != nullptr) {
+      auto* regs = domain(*s, "VDP Registers");
+      std::fprintf(stderr, "  VDP:");
+      for (std::uint64_t r = 0; r < 9; ++r) {
+        std::fprintf(stderr, " %02X", regs->peek(r));
+      }
+      std::fprintf(stderr, "\n");
+      const auto screen = screen_text(*s);
+      for (std::size_t r = 0; r < 24; ++r) {
+        std::fprintf(stderr, "  |%s|\n", screen.substr(r * 40, 40).c_str());
+      }
+    }
+    const auto* info = s->core().service<emu::CartridgeInfo>();
+    const auto report = info != nullptr ? info->cartridge_report() : std::nullopt;
+    const auto final_text = screen_text(*s);
+    const bool basic = final_text.find("Ok") != std::string::npos;
+    const bool reset = final_text.find("Microsoft") != std::string::npos; // (back at the BIOS's banner: it crashed)
+    std::fprintf(stderr, "%-90s | %-22s | %s | %6d %s\n", p.filename().string().c_str(),
+                 report ? report->type.c_str() : "-",
+                 basic        ? "BASIC"
+                 : reset      ? "RESET"
+                 : drawn < 50 ? "BLANK"
+                              : "ok   ",
+                 drawn, error.c_str());
+    if (out != nullptr) {
+      const auto name = std::filesystem::path(out) / (p.stem().string() + ".ppm");
+      save_ppm(*s, name.string().c_str());
+    }
+  }
+}
+
+namespace {
+
+const std::filesystem::path kLazerBykes = kTosec / "games_cas/Lazer Bykes (1985)(PSS)(GB)[BLOAD'CAS-',R].cas";
+
+struct Loaded {
+  int frames = -1;                 // until BASIC said "Ok" again
+  std::vector<std::uint8_t> bytes; // what the BLOAD put in memory
+};
+
+// BLOAD "CAS:" (without running it): the frames it takes, and the bytes it loaded (where the file's own header says).
+Loaded bload(std::initializer_list<std::pair<const char*, const char*>> settings, int limit) {
+  auto s = boot("Europe", settings);
+  REQUIRE(frames_to_ready(*s, 600) > 0);
+  const auto image = read_file(kLazerBykes);
+  s->insert_media(2, image, kLazerBykes.filename().string());
+  type(*s, "CLS\n");
+  run(*s, 10);
+  type(*s, "BLOAD\"CAS:\"\n");
+  Loaded out;
+  for (int frame = 0; frame < limit; ++frame) {
+    run(*s, 1);
+    const auto text = screen_text(*s);
+    const auto typed = text.find("bload");
+    if (typed != std::string::npos && text.find("Ok", typed) != std::string::npos) {
+      out.frames = frame;
+      break;
+    }
+  }
+  if (out.frames < 0) {
+    const auto text = screen_text(*s);
+    for (std::size_t r = 0; r < 24; ++r) {
+      WARN(text.substr(r * 40, 40));
+    }
+  }
+  // the data block (after the second marker): start, end, run address, then the bytes
+  const std::size_t data = 8 + 16 + 8; // (the header block: ten &D0, six of name; then the marker)
+  const int start = image[data] | (image[data + 1] << 8), end = image[data + 2] | (image[data + 3] << 8);
+  auto* bus = domain(*s, "System Bus");
+  for (int a = start; a <= end; ++a) {
+    out.bytes.push_back(bus->peek(static_cast<std::uint64_t>(a)));
+  }
+  return out;
+}
+
+} // namespace
+
+// The BIOS reads a CAS file's blocks from the signal: in real time, accelerated (its timing loops' passes before each
+// edge made at once) and flash-loaded (TAPION and TAPIN answered from the file), to the same bytes.
+TEST_CASE("MSX: a CAS tape loads in real time, accelerated and flash-loaded, to the same memory (local)",
+          "[msx][tape][local]") {
+  if (!have_bios("msx.bios_eu") || !std::filesystem::exists(kLazerBykes)) {
+    SKIP("needs the European BIOS and Lazer Bykes in tests/data/local");
+  }
+  const auto real = bload({{"accelerate_loaders", "false"}}, 4000);
+  const auto fast = bload({}, 4000);
+  const auto flash = bload({{"flash_load", "true"}, {"accelerate_loaders", "false"}}, 4000);
+  INFO("real " << real.frames << ", accelerated " << fast.frames << ", flash " << flash.frames);
+  REQUIRE(real.frames > 0);
+  CHECK(real.frames > 1500);
+  CHECK(fast.frames > 0);
+  CHECK(fast.frames < real.frames * 3 / 4);
+  CHECK(flash.frames > 0);
+  CHECK(flash.frames < 100);
+  CHECK(real.bytes.size() > 1000);
+  const bool fast_same = fast.bytes == real.bytes, flash_same = flash.bytes == real.bytes;
+  CHECK(fast_same);
+  CHECK(flash_same);
+}
+
+// A tool (hidden): disassembles VITRINE_DIS_FILE as if at VITRINE_DIS_BASE (hex), from VITRINE_DIS_FROM to
+// VITRINE_DIS_TO (hex), to stdout: for reading a ROM's code.
+TEST_CASE("MSX: disassemble a file (tool)", "[.msxdis]") {
+  const char* file = std::getenv("VITRINE_DIS_FILE");
+  if (file == nullptr) {
+    SKIP("set VITRINE_DIS_FILE");
+  }
+  const auto bytes = read_file(file);
+  const auto hex = [](const char* name, unsigned def) {
+    const char* v = std::getenv(name);
+    return v != nullptr ? static_cast<unsigned>(std::strtoul(v, nullptr, 16)) : def;
+  };
+  const unsigned base = hex("VITRINE_DIS_BASE", 0x4000), from = hex("VITRINE_DIS_FROM", base),
+                 to = hex("VITRINE_DIS_TO", from + 0x40);
+  const auto peek = [&](std::uint16_t a) -> std::uint8_t {
+    const auto i = static_cast<std::size_t>(static_cast<std::uint16_t>(a - base));
+    return i < bytes.size() ? bytes[i] : 0xFF;
+  };
+  for (unsigned a = from; a < to;) {
+    const auto d = devices::disassemble_z80(static_cast<std::uint16_t>(a), peek);
+    std::printf("%04X  %s\n", a, d.text.c_str());
+    a += static_cast<unsigned>(std::max(1, d.length));
+  }
+}
+
+namespace {
+
+const std::filesystem::path kBinaryLand = kTosec / "games_dsk/Binary Land (1984)(Kuma Computers)(GB).dsk";
+
+bool have_disk() { return have_bios("msx.bios_eu") && have_bios("msx.disk") && std::filesystem::exists(kBinaryLand); }
+
+} // namespace
+
+// The disk ROM (in slot 3-3) boots a disk's AUTOEXEC.BAS, which loads and runs the game: Binary Land leaves BASIC's
+// text screen for its own picture, and its loader's POKE -1,&HAA (all pages on 3-2, where the RAM is) keeps it running.
+TEST_CASE("MSX: a disk boots its game through Disk BASIC (local)", "[msx][disk][local]") {
+  if (!have_disk()) {
+    SKIP("needs the European BIOS, a disk ROM and Binary Land in tests/data/local");
+  }
+  auto s = boot();
+  s->insert_media(3, read_file(kBinaryLand), kBinaryLand.filename().string());
+  int drawn = 0; // (the most drawn: the game has blank moments between its screens)
+  for (int f = 0; f < 2000; f += 100) {
+    run(*s, 100);
+    drawn = std::max(drawn, f >= 500 ? non_backdrop(*s) : 0);
+  }
+  const auto text = screen_text(*s);
+  CHECK(text.find("Ok") == std::string::npos);
+  CHECK(text.find("Microsoft") == std::string::npos); // (not back at the BIOS's banner)
+  INFO("drawn " << drawn);
+  CHECK(drawn > 150);
+  const auto* drives = s->core().service<emu::DriveActivity>();
+  REQUIRE(drives != nullptr);
+  CHECK(drives->drives().size() == 1);
+}
+
+// SAVE onto the disk goes through the WD2793 into the image: FILES lists it, and the disk is offered back written.
+TEST_CASE("MSX: BASIC saves a program to disk (local)", "[msx][disk][local]") {
+  if (!have_disk()) {
+    SKIP("needs the European BIOS, a disk ROM and Binary Land in tests/data/local");
+  }
+  auto s = boot();
+  REQUIRE(frames_to_ready(*s, 900) > 0);
+  s->insert_media(3, read_file(kBinaryLand), kBinaryLand.filename().string());
+  type(*s, "10 PRINT 42\n");
+  type(*s, "SAVE\"TEST\"\n");
+  run(*s, 300);
+  type(*s, "FILES\n");
+  run(*s, 200);
+  const auto text = screen_text(*s);
+  const bool listed = text.find("TEST") != std::string::npos && text.find("BINARYL") != std::string::npos;
+  if (!listed) {
+    for (std::size_t r = 0; r < 24; ++r) {
+      WARN("|" << text.substr(r * 40, 40) << "|");
+    }
+  }
+  CHECK(listed);
+  CHECK(s->core().service<emu::MediaBay>()->written(3, 0).has_value());
+}
+
+// A tool (hidden): runs VITRINE_MSX_FILE in slot VITRINE_MSX_SLOT (default 3, drive A) and, once past
+// VITRINE_MSX_FROM frames (default 600), stops when the CPU reaches &0000 (a crash into the reset vector), printing
+// the last 3000 instructions traced.
+TEST_CASE("MSX: find a crash to &0000 (tool)", "[.msxcrash]") {
+  const char* file = std::getenv("VITRINE_MSX_FILE");
+  if (file == nullptr) {
+    SKIP("set VITRINE_MSX_FILE");
+  }
+  const char* slot = std::getenv("VITRINE_MSX_SLOT");
+  const char* from = std::getenv("VITRINE_MSX_FROM");
+  auto s = boot();
+  s->insert_media(slot != nullptr ? static_cast<std::size_t>(std::atoi(slot)) : 3, read_file(file), "media");
+  run(*s, from != nullptr ? std::atoi(from) : 600);
+  std::vector<std::string> ring(3000);
+  std::size_t at = 0;
+  bool hit = false;
+  auto* tracer = s->core().service<emu::Tracer>();
+  tracer->set_trace_sink([&](const emu::TraceLine& l) {
+    if (hit) {
+      return;
+    }
+    if (const char* skip = std::getenv("VITRINE_MSX_SKIP"); skip != nullptr && l.disassembly.rfind(skip, 0) == 0) {
+      return; // (an idle loop's line, left out)
+    }
+    ring[at++ % ring.size()] = l.disassembly + " " + l.registers;
+    if (l.disassembly.rfind("0000:", 0) == 0) {
+      hit = true;
+    }
+  });
+  for (int f = 0; f < 3000 && !hit; ++f) {
+    run(*s, 1);
+  }
+  tracer->set_trace_sink({});
+  std::printf("hit %d at frame %llu\n", hit ? 1 : 0, static_cast<unsigned long long>(s->core().counters().frame));
+  for (std::size_t i = 0; i < ring.size(); ++i) {
+    std::printf("%s\n", ring[(at + i) % ring.size()].c_str());
+  }
+}

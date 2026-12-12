@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "devices/storage/floppy/controllers/wd1793/wd1793.h"
+#include "devices/storage/floppy/drives/floppy_drive.h"
+#include "devices/storage/floppy/media/flux_disk.h"
+#include "emu/state_archive.h"
+
+#include <array>
+#include <cstdint>
+#include <span>
+#include <string_view>
+#include <vector>
+
+namespace vitrine::cores::msx {
+
+// The disk interface of the Philips and Sony MSX machines and drives (the VY-0010, the HB-701FD's built-in one, the
+// NMS 8245's...): a WD2793 and a drive latch mapped into its disk ROM's slot at &7FF8-&7FFF, with one or two 3.5"
+// double-sided 80-track drives. Its layout, read from the disk ROMs' own code (Sony's HB-701FD's):
+//   &7FF8 the WD2793's status (read) and command (write); &7FF9 its track register; &7FFA its sector register;
+//   &7FFB its data register;
+//   &7FFC bit 0 the side;
+//   &7FFD bits 0-1 the drive (0 A, 1 B, otherwise none), bit 7 the motor (bits 2 and 6 the drive's LED and its
+//   "in use" line, read back as written);
+//   &7FFF read: bit 6 the FDC's INTRQ, bit 7 its DRQ, both low when active (the ROM's ADD A,A : RET P : JP C).
+// The FDC's INTRQ goes nowhere else: the ROM polls.
+class DiskInterface {
+public:
+  explicit DiskInterface(std::int64_t cpu_hz);
+
+  void set_drive_count(int n) { drive_count_ = n < 2 ? 1 : 2; }
+  [[nodiscard]] int drive_count() const { return drive_count_; }
+
+  // An access to &7FF8-&7FFF (false: not the interface's register).
+  bool read(std::uint16_t address, std::int64_t cycle, std::uint8_t& value);
+  bool write(std::uint16_t address, std::uint8_t value, std::int64_t cycle);
+  [[nodiscard]] std::uint8_t peek(std::uint16_t address) const;
+
+  void catch_up(std::int64_t cycle);
+  void reset(std::int64_t cycle);
+
+  [[nodiscard]] devices::FloppyDrive& drive(int d) { return drives_[static_cast<std::size_t>(d & 1)]; }
+  [[nodiscard]] const devices::FloppyDrive& drive(int d) const { return drives_[static_cast<std::size_t>(d & 1)]; }
+  [[nodiscard]] bool busy() const { return fdc_.active(); }
+
+  void sync_state(emu::StateArchive& ar);
+
+private:
+  void select();
+
+  devices::Wd1793 fdc_;
+  std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35),
+                                              devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35)};
+  std::uint8_t side_ = 0, control_ = 0x03;
+  int drive_count_ = 1;
+  std::int64_t last_ = 0;
+};
+
+// An MSX disk image: a raw .dsk (the sectors in order, cylinder by cylinder and side by side, 512 bytes, 9 or 8 a
+// track: 720K, 360K, 640K, 320K, or 40 tracks: 180K, 160K) or an extended DSK. Throws devices::DiskFormatError.
+[[nodiscard]] devices::FluxDisk load_msx_disk(std::span<const std::uint8_t> data);
+// A disk the machine wrote to, as a raw .dsk of the same shape.
+[[nodiscard]] std::vector<std::uint8_t> dsk_from_flux(const devices::FluxDisk& disk);
+
+} // namespace vitrine::cores::msx

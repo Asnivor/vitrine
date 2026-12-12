@@ -199,6 +199,19 @@ add_library(vitrine_mtx STATIC
 target_link_libraries(vitrine_mtx PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_mtx)
 
+add_library(vitrine_msx STATIC
+  msx/cartridge.cpp
+  msx/cartridge.h
+  msx/disk.cpp
+  msx/disk.h
+  msx/known_roms.inc
+  msx/keyboard.cpp
+  msx/keyboard.h
+  msx/msx.cpp
+  msx/msx.h)
+target_link_libraries(vitrine_msx PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_msx)
+
 add_library(vitrine_oric STATIC
   oric/keyboard.cpp
   oric/keyboard.h
@@ -242,5 +255,5 @@ add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_c16 vitrine_vic20 vitrine_electron)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_c16 vitrine_vic20 vitrine_electron)
 vitrine_target_defaults(vitrine_cores)

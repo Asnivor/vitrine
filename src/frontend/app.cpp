@@ -1649,7 +1649,7 @@ const BezelModel* App::machine_monitor() const {
     // the Oric through its modulator, a TV; on its RGB socket or clean, no case drawn
     return find_bezel(session_->settings().get_string("display") == "TV" ? "tv" : "off");
   }
-  return find_bezel(core == "zxspectrum" || core == "mtx" || core == "atari800" || core == "dragon" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
+  return find_bezel(core == "zxspectrum" || core == "mtx" || core == "msx" || core == "atari800" || core == "dragon" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
 }
 
 BezelFit App::bezel_fit() const {
@@ -3008,8 +3008,10 @@ void App::update_artwork() {
     const auto& core = session_->factory().info().id;
     if (core == "zxspectrum") {
       artwork_->request(md5);
-    } else if (core == "amstradcpc" || core == "c64" || core == "atari800" || core == "c16" || core == "vic20") {
+    } else if (core == "amstradcpc" || core == "c64" || core == "atari800" || core == "c16" || core == "vic20" ||
+               core == "msx") {
       const char* set = core == "c64"                              ? "Commodore - 64"
+                        : core == "msx"                            ? "Microsoft - MSX"
                         : core == "c16"                            ? "Commodore - Plus-4"
                         : core == "vic20"                          ? "Commodore - VIC-20"
                         : core == "atari800"                       ? "Atari - 8-bit Family"
