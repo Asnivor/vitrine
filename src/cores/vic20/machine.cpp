@@ -474,14 +474,17 @@ void Machine::execute_frame() {
       tape_edge();
     }
     serial_bus();
-    vic_.tick();
-    // the light pen (or the joystick's fire, the same line): low while the pen sees the beam
-    bool lp = (joystick_ & 0x10) != 0;
+    // the light pen's line, as the last cycle left it, before the VIC's half of this one (a CPU write that pulls it
+    // latches in the next cycle: tlr's light pen tests, measured on a 6561E and a 6560-101): the joystick's fire,
+    // VIA1's PA5 (an output driven low pulls it: those tests trigger it so), or the pen while it sees the beam (the
+    // pixels this cycle puts out)
+    bool lp = (joystick_ & 0x10) != 0 || ((via1_.a.or_ | ~via1_.a.ddr) & 0x20) == 0;
     if (pen_) {
-      const int x = 4 * (vic_.cycle() - 7);
+      const int x = 4 * (vic_.cycle() + 1 - 7);
       lp = lp || (vic_.line() == pen_->second && pen_->first >= x && pen_->first < x + 4);
     }
     vic_.set_light_pen(lp);
+    vic_.tick();
     via_pins();
     // VIA1's IRQ is the NMI, VIA2's the IRQ. The lines reach the CPU a cycle late: b2's VIA raises them for a CPU
     // that samples them as they stood the cycle before, and this 6502 samples them as they stand. VICE's irqnmi tests

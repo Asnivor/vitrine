@@ -172,12 +172,29 @@ are zips of parts: the core merges them (`merge_files`) into one VIC20 CRT.
 The failures are all the shared 6522's (`devices/io/via6522`, b2's model, which the BBC Micro, the 1541 and the Oric
 use too): its shift register and its PB7 output. Left for now, as changing it touches those cores (§10).
 
-### 8.2 TOSEC samples
+### 8.2 tlr's split tests (the VIC against real machines)
+
+Daniel Kahlin's `testprogs/VIC20/split-tests` measure the VIC cycle by cycle and leave their results at
+$17C0-$1BFF; dumps of that memory from real machines come with them (`[.testprogs-vic20-split]`):
+
+| Test | Machine dumped | Result |
+|---|---|---|
+| `timing/timing.prg` (the raster register against the CPU) | PAL, 6561E | **identical** (1088 bytes) |
+| `lightpen/lightpen.prg` (the light pen's latch, triggered by VIA1's PA5) | PAL, 6561E | **identical** |
+| `lightpen/lightpen_ntsc.prg` | NTSC, 6560-101 | **identical** |
+| `timing/timing_ntsc.prg` | NTSC | not compared: the dump is of another revision of the program (R01C) |
+
+The light pen needed two things: VIA1's PA5, driven low as an output, pulls the line (it is the joystick's fire and
+the VIC's LP pin together), and the line is latched a cycle after the CPU's write.
+
+### 8.3 TOSEC samples
 
 Runs of random samples through `vitrine-cli` (`tools/vic20/batch.py` in the scratch tools, not committed), each
 screen looked at:
 - 36 cartridges: 30 start (title or game), 2 are 16K adventure ROMs at $4000 started by SYS 32592 (as their names
   say), 4 are TOSEC's overdumps (`[o]`) or bad dumps, refused as not VIC-20 cartridge images.
+- 18 TAP games (3000 frames each, accelerated): all load through the KERNAL; 11 reached their title or game
+  within the minute, the rest were still loading (long tapes) or loading their next part.
 - 36 PRG games: all load; the multi-part ones then ask for their next part from the tape (press PLAY), and those
   needing more memory than chosen fail as on a real VIC-20 (the memory is a sync setting: choose it as the game's
   label says).

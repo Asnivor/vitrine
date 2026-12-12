@@ -177,3 +177,55 @@ TEST_CASE("VIC-20: VICE's test programs", "[.testprogs-vic20]") {
   }
   WARN("all: " << pass << " of " << total);
 }
+
+// Daniel Kahlin's split tests (testprogs/VIC20/split-tests): each measures the VIC (the raster register's timing, the
+// light pen's latch) cycle by cycle and leaves its results at $17C0-$1BFF, which must match the dumps taken on real
+// machines (a 6561E, and a 6560-101 for the NTSC light pen test). The NTSC timing test's dump is of another revision
+// of the program (R01C), so it isn't compared. Hidden: each runs 80 seconds of the machine's time.
+TEST_CASE("VIC-20: tlr's split tests match the real machines' dumps", "[.testprogs-vic20-split]") {
+  struct Case {
+    const char* prg;
+    const char* dump;
+    const char* model;
+  };
+  const auto dir = testprogs() / "VIC20" / "split-tests";
+  if (!std::filesystem::exists(dir)) {
+    SKIP("VICE's testprogs are local only");
+  }
+  for (const auto& c : {Case{"timing/timing.prg", "timing/dumps/dump6561e.prg", "VicPal"},
+                        Case{"lightpen/lightpen.prg", "lightpen/dumps/dump6561e.prg", "VicPal"},
+                        Case{"lightpen/lightpen_ntsc.prg", "lightpen/dumps/dump6560.prg", "VicNtsc"}}) {
+    INFO(c.prg);
+    const auto* f = cores::find_core("vic20");
+    host::FirmwareManager fw(local() / "firmware", std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+    host::SessionOptions o;
+    o.firmware = fw.provider(f->firmware());
+    emu::SettingsValues sync(f->sync_schema());
+    sync.set("model", std::string(c.model));
+    sync.set("drive", std::string("None"));
+    emu::SettingsValues settings(f->settings_schema());
+    settings.set("signal", std::string("Clean"));
+    host::Session s(*f, sync, settings, o);
+    std::ifstream in(dir / c.prg, std::ios::binary);
+    std::vector<std::uint8_t> prg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    std::ifstream din(dir / c.dump, std::ios::binary);
+    std::vector<std::uint8_t> dump((std::istreambuf_iterator<char>(din)), std::istreambuf_iterator<char>());
+    REQUIRE(prg.size() > 2);
+    REQUIRE(dump.size() > 2);
+    s.core().service<emu::MediaBay>()->insert(0, std::move(prg), "test.prg");
+    const auto idle = s.make_input();
+    emu::RunFlags quiet;
+    quiet.render_video = false;
+    quiet.render_audio = false;
+    for (int i = 0; i < 4000; ++i) {
+      s.run_frame(idle, quiet);
+    }
+    auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
+    const std::uint64_t start = dump[0] | dump[1] << 8;
+    int differ = 0;
+    for (std::size_t i = 2; i < dump.size(); ++i) {
+      differ += bus->peek(start + i - 2) != dump[i] ? 1 : 0;
+    }
+    CHECK(differ == 0);
+  }
+}
