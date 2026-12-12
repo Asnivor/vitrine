@@ -483,10 +483,14 @@ void Machine::execute_frame() {
     }
     vic_.set_light_pen(lp);
     via_pins();
-    nmi_ = via1_.phi2_leading();
-    irq_ = via2_.phi2_leading();
+    // VIA1's IRQ is the NMI, VIA2's the IRQ. The lines reach the CPU a cycle late: b2's VIA raises them for a CPU
+    // that samples them as they stood the cycle before, and this 6502 samples them as they stand. VICE's irqnmi tests
+    // on the VIC-20 (an IRQ and an NMI timed cycle by cycle against each other and a reference timer, the reference
+    // taken on a real one) pass with both a cycle late, and with neither or only the NMI late they don't.
     cpu_.set_nmi(nmi_);
     cpu_.set_irq(irq_);
+    nmi_ = via1_.phi2_leading();
+    irq_ = via2_.phi2_leading();
     if (step_hook || config_.accelerate_loaders) {
       const bool starting = cpu_.sync();
       const std::uint16_t fetched = cpu_.address();

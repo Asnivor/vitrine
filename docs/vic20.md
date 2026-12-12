@@ -153,6 +153,35 @@ are zips of parts: the core merges them (`merge_files`) into one VIC20 CRT.
 - `src/cores/vic20/tests/vic20_testprogs_tests.cpp` (`[.testprogs-vic20]`, hidden): VICE's test bench list for xvic
   (its "exitcode" tests), results in `build/vic20-testprogs.txt`.
 
+### 8.1 VICE's test programs
+
+**46 of 66** (2026-12-12), on a PAL VIC-20 with the memory each asks for:
+
+| Folder | Passed | What fails |
+|---|---|---|
+| `VIC20/via_mapping` | 2 of 2 | |
+| `VIC20/via_t1crash` | 2 of 2 | |
+| `VIC20/via_t1irqack` | 4 of 4 | |
+| `interrupts/irqnmi` | 4 of 4 | (with the interrupt lines a cycle late: 0 of 4 before) |
+| `VIC20/via_wrap` | 3 of 4 | `via_T2wrap2a` |
+| `VIC20/viavarious` | 9 of 15 | `via10`-`via13` (T1's output on PB7 read back: VICE fails them too, its readme says), `via20`, `via21` |
+| `VIC20/via_sr` | 22 of 32 | the shift register's shifting modes (04, 08, 10, 14, 18): b2's 6522 doesn't shift |
+| `VIC20/via_pb7` | 0 of 2 | PB7 as T1 drives it, through ACR changes |
+| `memory-expansions` | 0 of 1 | its program isn't in the local copy |
+
+The failures are all the shared 6522's (`devices/io/via6522`, b2's model, which the BBC Micro, the 1541 and the Oric
+use too): its shift register and its PB7 output. Left for now, as changing it touches those cores (§10).
+
+### 8.2 TOSEC samples
+
+Runs of random samples through `vitrine-cli` (`tools/vic20/batch.py` in the scratch tools, not committed), each
+screen looked at:
+- 36 cartridges: 30 start (title or game), 2 are 16K adventure ROMs at $4000 started by SYS 32592 (as their names
+  say), 4 are TOSEC's overdumps (`[o]`) or bad dumps, refused as not VIC-20 cartridge images.
+- 36 PRG games: all load; the multi-part ones then ask for their next part from the tape (press PLAY), and those
+  needing more memory than chosen fail as on a real VIC-20 (the memory is a sync setting: choose it as the game's
+  label says).
+
 Test media (local only, `tests/data/local/vic20/`): TOSEC's VIC-20 set (2012-04-23, archive.org
 `Commodore_VIC20_TOSEC_2012_04_23`), unpacked by kind in `tosec/`, the test files in `media/`.
 
