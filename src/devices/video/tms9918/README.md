@@ -25,7 +25,9 @@ MEMU's (Andy Key's, public domain), and the luminance alone.
 - **Time** is the chip's dot clock (its crystal / 2), an absolute count; a line is 342 dots, a frame 262 lines
   (60 Hz) or 313 (50 Hz). Line 0 is the first top-border line: 27 border lines above the display at 60 Hz (51 at
   50 Hz), 192 display lines, 24 below (51). In a line: 13 dots of left border, 256 of display, 15 of right border,
-  then the blanking. The picture (`pixels()`) is the borders and the display, 284 wide.
+  then the blanking. The picture is the borders and the display, 284 wide, drawn as colour numbers
+  (`colour_indices()`, the backdrop's put in for colour 0: what a TV's decoder needs) and given the palette's
+  colours when `pixels()` is asked for.
 - **Lazy.** Each port access carries its dot and runs the chip up to it; the machine runs it to `next_event()`
   (the frame flag, an access waiting) and to the end of its frame.
 - **The picture** is drawn as the raster goes, a pattern column at a time: a column's name, pattern and colour

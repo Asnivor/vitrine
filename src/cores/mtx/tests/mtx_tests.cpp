@@ -5,6 +5,7 @@
 // deterministic; a savestate halfway carries on to the same frames; tapes load through the ROM, in real time
 // and flash-loaded.
 
+#include "cores/mtx/mtx_tape.h"
 #include "cores/registry.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
@@ -269,6 +270,7 @@ TEST_CASE("MTX: survey the games (local)", "[.mtxgames]") {
   const char* after = std::getenv("VITRINE_MTX_TYPE");  // text typed once loaded (RUN), then the frames again
   const char* model = std::getenv("VITRINE_MTX_MODEL");
   const char* flash = std::getenv("VITRINE_MTX_FLASH");
+  const char* vdp = std::getenv("VITRINE_MTX_VDP");  // Real or Ideal
   if (!have_firmware() || out == nullptr || !std::filesystem::exists(dir)) {
     SKIP("needs the ROMs, tests/data/local/mtx/gamebase and VITRINE_MTX_OUT");
   }
@@ -280,7 +282,8 @@ TEST_CASE("MTX: survey the games (local)", "[.mtxgames]") {
     if (ext != ".mtx" || (only != nullptr && entry.path().filename().string().find(only) == std::string::npos)) {
       continue;
     }
-    auto s = boot(model != nullptr ? model : "MTX512", {{"flash_load", flash != nullptr ? flash : "true"}});
+    auto s = boot(model != nullptr ? model : "MTX512",
+                  {{"flash_load", flash != nullptr ? flash : "true"}, {"vdp_timing", vdp != nullptr ? vdp : "Real"}});
     REQUIRE(frames_to_ready(*s, 600) > 0);
     s->insert_media(0, read_file(entry.path()), entry.path().filename().string());
     type(*s, "LOAD \"\"\n");
@@ -432,4 +435,53 @@ TEST_CASE("MTX: the CFX reads a CompactFlash card's catalogue (local)", "[mtx][d
   type(*s, "USER DIR\n");
   run(*s, 200);
   CHECK(non_backdrop(*s) > before + 2000);
+}
+
+// The .MTX stream's signal, as the ROM's SAVE writes it (no ROMs needed): a lead-in, 1500 cycles of the leader,
+// the sync (the last high half a period longer, three periods low), then each byte's bits least significant
+// first, a 0 a period high and a period low, a 1 two and two; stopped after a byte, the head is past it.
+TEST_CASE("MTX: a .MTX file's signal and where the head stops", "[mtx]") {
+  using cores::mtx::kPeriodCycles;
+  cores::mtx::MtxTapeStream t;
+  const std::vector<std::uint8_t> data = {0x01, 0x80, 0xFF};
+  t.load(data);
+  t.play(0);
+  std::int64_t now = 0;
+  std::vector<std::int64_t> halves;
+  bool level = t.level(0);
+  CHECK(level);
+  for (int i = 0; i < 3000 + 2 + 48 + 2; ++i) {
+    const auto e = t.next_edge();
+    if (e == cores::mtx::MtxTapeStream::kNever) {
+      break;
+    }
+    halves.push_back(e - now);
+    now = e;
+    const bool l = t.level(now);
+    CHECK(l != level);
+    level = l;
+  }
+  REQUIRE(halves.size() == 1 + 3000 + 1 + 48);
+  CHECK(halves[0] == 10 * kPeriodCycles);  // the lead-in
+  CHECK(halves[1] == kPeriodCycles);       // the leader
+  CHECK(halves[3000] == 2 * kPeriodCycles);  // its last high half, longer
+  CHECK(halves[3001] == 3 * kPeriodCycles);  // the sync
+  // byte 0 (&01): bit 0 a 1, then seven 0s
+  CHECK(halves[3002] == 2 * kPeriodCycles);
+  CHECK(halves[3003] == 2 * kPeriodCycles);
+  CHECK(halves[3004] == kPeriodCycles);
+  // byte 1 (&80): its bit 7 a 1
+  CHECK(halves[3002 + 16 + 14] == 2 * kPeriodCycles);
+  CHECK(halves[3002 + 16 + 12] == kPeriodCycles);
+  // stopped as the loader stops it, after timing byte 1's last bit: the next record starts at byte 2
+  cores::mtx::MtxTapeStream u;
+  u.load(data);
+  u.play(0);
+  std::int64_t at = 0;
+  for (int i = 0; i < 1 + 3000 + 1 + 32 - 1; ++i) {
+    at = u.next_edge();
+    u.level(at);
+  }
+  u.stop(at + 100);
+  CHECK(u.position() == 2);
 }

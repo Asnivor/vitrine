@@ -1849,7 +1849,7 @@ public:
         {"Key Slash", "/"},
         {"Key Underscore", "`"},
         // the editing pad: the PC's keypad, its arrows and its editing keys
-        {"Key Page", "Keypad 7, PageUp"},
+        {"Key Page", "Keypad 7, Page Up"},
         {"Key EOL", "Keypad 8, End"},
         {"Key BRK", "Keypad 9"},
         {"Key TAB", "Keypad 4, Tab"},
