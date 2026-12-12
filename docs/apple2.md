@@ -1,0 +1,160 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# Apple II
+
+## Status
+
+The Apple II, II+, IIe, enhanced IIe and all four IIc ROM revisions run their original
+firmware and answer BASIC input. The original II powers up in the Monitor. Enter
+`E000G` and Return to reach Integer BASIC. The slot 6 Disk II card and the IIc's
+built-in controller can search for a bootable disk. The original Monitor starts
+slot 6 with `C600G`. Use Ctrl+Pause for Reset to interrupt an Autostart disk search
+and enter BASIC. Disabling the Disk II card lets the II+ and IIe boot straight
+to Applesoft. Real DOS 3.3 and ProDOS media boot, list their catalogs and save a
+BASIC program through the Disk II bitstream.
+
+## Machines and hardware
+
+| Model | CPU | Default RAM | Firmware |
+| --- | --- | --- | --- |
+| II | NMOS 6502 | 48K | Integer BASIC and original Monitor |
+| II+ | NMOS 6502 | 64K | Applesoft, Autostart Monitor, 48K main RAM and 16K in the language card |
+| IIe | NMOS 6502 | 128K | IIe Monitor and Applesoft, extended 80-column RAM |
+| Enhanced IIe | CMOS 65C12 model of the 65C02 | 128K | Enhanced Monitor and Applesoft, extended 80-column RAM and MouseText |
+| IIc | CMOS 65C12 model of the 65C02 | 128K | ROM 255, 0, 3 or 4, MouseText and built-in disk bootstrap |
+
+The NTSC clock is 157,500,000/11 Hz. Each line has 64 CPU cycles of 14 master
+ticks and one of 16. A frame is 262 lines, giving exactly 157,500,000/2,628,384 Hz
+(about 59.9 Hz). The scanner computes a RAM address each cycle, including during
+blanking. Unmapped CPU reads see the latest scanner byte. Each visible cell is
+latched before the CPU accesses the bus, allowing mode changes during a line.
+
+The shifter supports 40-column text, reverse and flashing video, mixed and
+full-screen lo-res and hi-res, page two, and the IIe/IIc's 80-column text and alternate
+characters, double lo-res and double hi-res. Hi-res includes the high-bit delay.
+The dot waveform feeds the shared NTSC decoder. The monochrome modes use the
+same waveform. The raster includes borders and pixel-aspect correction. The
+speaker's transitions feed the band-limited stereo synth at master-clock resolution.
+
+The language card has two 4K banks at $D000 and a shared 8K at $E000. Writes
+require two odd-switch reads. The IIe and IIc add separate auxiliary read and
+write selection, auxiliary zero page and stack, 80STORE and PAGE2 overrides and
+internal slot ROMs. The IIc adds the $C028 ROM bank latch and the IWM mode and
+status behaviour used on startup.
+
+## Firmware
+
+Keep the local dumps in `tests/data/local/firmware/apple2/` or import them in the
+firmware manager. Vitrine matches each chip's hash and size. The filenames,
+verified SHA-1s and requirements are declared in [firmware.h](../src/cores/apple2/firmware.h).
+
+| Model or device | Local manifest |
+| --- | --- |
+| II | `apple2_341-0001-00.e0` through `apple2_341-0004-00.f8` |
+| II+ | `apple2_apple2jp_341-0011.d0` through `apple2_apple2jp_341-0015.f0`, and `apple2_341-0020-00.f8` |
+| II and II+ video | `apple2_a2.chr` |
+| IIe | `apple2e_342-0135-b.64`, `apple2e_342-0134-a.64`, `apple2e_342-0133-a.chr` |
+| Enhanced IIe | `apple2e_apple2ee_342-0304-a.e10`, `apple2e_apple2ee_342-0303-a.e8`, `apple2e_apple2ee_342-0265-a.chr` |
+| IIc | `apple2c_a2c.128`, `apple2c_apple2c0_3420033a.256`, `apple2c_apple2c3_342-0445-a.256`, `apple2c_apple2c4_3410445b.256`, and the 0265 character image shared with the enhanced IIe |
+| Keyboard | `apple2e_342-0132-c.e12` (same dump on IIc) and `apple2e_apple2ee_341-0132-d.e12`. Declared for reference. Named keys supply the keyboard encoder's ASCII. |
+| Disk II | `a2diskii_341-0027-a.p5` (optional slot 6 card) |
+| Programmer's Aid #1 | `apple2_341-0016-00.d0` (optional on the original II) |
+
+## Controls and settings
+
+| Setting | Choices |
+| --- | --- |
+| Model | II, II+, IIe, Enhanced IIe, IIc |
+| Memory | Automatic, 16K/32K/48K/64K on the II and II+, or 64K/128K on the IIe. The 64K IIe has the standard 1K 80-column card. The IIc uses 128K. |
+| IIc ROM revision | 255 (default), 0, 3, 4 |
+| Disk II card | On by default. The IIc uses its internal controller. |
+| Programmer's Aid #1 | Off by default. Optional $D000 ROM on the original II. |
+| Colour | NTSC, Green, Amber, White. Cosmetic. |
+
+Named keys and their on-screen counterparts include Shift, Ctrl, the later
+keyboard's Caps Lock, Open and Closed Apple, Reset and Power. Ctrl+Pause is Reset,
+Alt supplies the later Apple keys, and Backspace also binds the left arrow. Four
+paddle axes and three push buttons feed the game port. Gamepad directional
+controls also drive the paddles to their extremes. The timers start on $C070 and
+the CPU polls $C064–$C067.
+
+## Media and debugging
+
+Both disk queues accept .do/.dsk (DOS order), .po (ProDOS order), .nib and bitstream
+WOZ 1/2. Writeback uses the original format. Sector images require valid copies
+of all sectors in each changed track. The media panel reports the write-protect
+tab, format, drive activity and head cylinder.
+
+The II, II+ and IIe accept WAV and CSW through the cassette input. Start the ROM
+loader and press Play Tape. Record Tape captures the $C020 output as a new CSW
+recording to export through the media panel. Insert the exported CSW for playback.
+The IIc has no cassette slot. Savestates record device timing and require the
+matching source media.
+
+The debugger exposes System Bus, Main RAM, Aux RAM when fitted and the ROMs.
+It supports reading and setting registers, CPU-specific disassembly, traces and
+execution, RAM data access and I/O write hooks.
+
+## Tests
+
+`[apple2]` covers the scanner, NTSC artifacts, hi-res delay, 80-column and double
+hi-res interleaving, speaker output, memory switches, all model ROM boots, typed
+BASIC and state replay. Synthetic boot sectors exercise the slot 6 PROM and IIc
+ROMs 255 and 4. Monitor `W` and `R` and Applesoft `SAVE` and `LOAD` round-trip audio
+as CSW. The shared formats and controller have their own tests.
+
+The TOSEC tests boot DOS 3.3 and ProDOS from Choplifter images. They redirect the
+startup filenames in memory to reach BASIC, issue `CATALOG` and `SAVE`, and check
+the exported images for the new filename. The game-entry test uses an unmodified
+DOS-order copy. Local tests skip when firmware or media is absent. The registry's
+debugger coverage runs through `[allcores]`.
+
+Windows MSVC debug verification passed 16 Apple II cases with 370 assertions and
+the cross-core debugger suite with 705 assertions. The headless runner also
+completed 300 frames with local firmware.
+
+## References and licences
+
+Hardware references are Jim Sather's *Understanding the Apple II* and *Understanding
+the Apple IIe*, Apple's *Apple IIe Technical Reference Manual* and *Apple IIc Technical
+Reference Manual*, and Worth and Lechner's *Beneath Apple DOS*. The books remain
+copyright their respective holders. The implementation is original Vitrine code.
+The [WOZ specification](https://applesaucefdc.com/woz/reference2/) defines the image
+container. The local firmware dumps use MAME's set layout and remain separate.
+No MAME or AppleWin source was incorporated.
+
+## Decisions
+
+- The local `341-0016-00.d0` contains Programmer's Aid #1. Applesoft uses the five
+  `341-0011` through `341-0015` chips available in the local Japanese set and
+  the II+ Autostart Monitor. The IIe ROM has matching $D000–$EFFF bytes.
+- The II keeps its Monitor reset behaviour. The BASIC test enters Integer BASIC
+  through a Monitor command.
+- The 341-0028 PROM was unavailable. The controller implements the four sequencer
+  modes in code and clocks cells while the CPU runs. The byte hold and read
+  acknowledgement are approximations. Sector and NIB images use four CPU cycles
+  per cell for compatibility with the controller's write timing. WOZ preserves
+  the recorded timing.
+- The shared CMOS CPU has the requested instruction set. Boot testing has shown
+  no specific 65C12 versus Apple 65C02 timing difference. An Apple CPU timing
+  comparison remains open.
+
+## Open items
+
+- Compare blanking addresses, composite colour phase and double-resolution output
+  against hardware. Expand mid-line switch and timing-sensitive software tests.
+- Match Disk II sub-cell sequencing, head settling and weak bits to hardware.
+  Validate protected WOZ disks and add support for WOZ flux-timing chunks.
+  Extend filesystem reporting and IIc disk-boot coverage.
+- Complete the IIc ports beyond the boot requirements. Compare the hardware
+  keyboard encoder's punctuation and repeat behaviour. Verify WAV and CSW
+  playback with commercial tapes. The shared cassette deck allocates a block
+  description when a tape starts or changes block.
+- Mockingboard, mouse card, serial and Super Serial Card, printers, ProDOS clocks,
+  CP/M cards, Videx 80-column card and clones.
+
+## Review notes (main session, 2026-12-12)
+
+- **The II/II+'s text was mirrored.** The II/II+'s character generator (`a2.chr`) holds each row with its leftmost
+  dot in bit 6. The IIe's video ROMs hold it in bit 0, which the video draws first. The II/II+ font's seven dots
+  are now turned round as it loads (`firmware.h`). Checked by eye: DOS 3.3's System Master banner on the II+ and the
+  IIe, and Choplifter's title in NTSC colour.

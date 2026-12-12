@@ -1649,7 +1649,7 @@ const BezelModel* App::machine_monitor() const {
     // the Oric through its modulator, a TV; on its RGB socket or clean, no case drawn
     return find_bezel(session_->settings().get_string("display") == "TV" ? "tv" : "off");
   }
-  return find_bezel(core == "zxspectrum" || core == "zx80" || core == "zx81" || core == "mtx" || core == "msx" || core == "atari800" || core == "dragon" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
+  return find_bezel(core == "zxspectrum" || core == "zx80" || core == "zx81" || core == "mtx" || core == "msx" || core == "apple2" || core == "atari800" || core == "dragon" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
 }
 
 BezelFit App::bezel_fit() const {

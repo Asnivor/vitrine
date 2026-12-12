@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/storage/floppy/formats/apple/apple_disk.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+
+using vitrine::devices::apple_disk::Image;
+using vitrine::emu::StateArchive;
+
+namespace {
+
+std::vector<std::uint8_t> woz(bool v2) {
+  const auto append = [](auto& out, std::string_view chunk, unsigned size) {
+    out.insert(out.end(), chunk.begin(), chunk.end());
+    for (unsigned i = 0; i < 4; ++i)
+      out.push_back(static_cast<std::uint8_t>(size >> (8 * i)));
+    const auto offset = out.size();
+    out.resize(offset + size);
+    return offset;
+  };
+  std::vector<std::uint8_t> bytes{'W', 'O', 'Z', static_cast<std::uint8_t>(v2 ? '2' : '1'), 255, 10, 13, 10, 0,
+                                  0,   0,   0};
+  const auto info = append(bytes, "INFO", 60);
+  bytes[info] = v2 ? 2 : 1;
+  bytes[info + 1] = 1;
+  bytes[info + 39] = 30;
+  const auto map = append(bytes, "TMAP", 160);
+  std::fill_n(bytes.begin() + map, 160, 255);
+  bytes[map + 1] = 0;
+  const auto tracks = append(bytes, "TRKS", v2 ? 1792 : 6656);
+  if (v2) {
+    bytes[tracks] = 3;
+    bytes[tracks + 2] = 1;
+    bytes[tracks + 4] = 9;
+    bytes[1536] = 0x9a;
+  } else {
+    bytes[tracks] = 0x9a;
+    bytes[tracks + 6646] = 2;
+    bytes[tracks + 6648] = 9;
+  }
+  return bytes;
+}
+
+} // namespace
+
+TEST_CASE("Apple sector images preserve both 6-and-2 sector orders through reassembly", "[apple2][apple-disk]") {
+  auto raw = std::vector<std::uint8_t>(35 * 16 * 256);
+  std::uint32_t noise = 7;
+  for (auto& value : raw) {
+    noise = 1664525u * noise + 1013904223u;
+    value = static_cast<std::uint8_t>(noise >> 24);
+  }
+  for (const auto* format : {"do", "po"}) {
+    auto disk = Image::load(raw, format);
+    REQUIRE(disk.track(0));
+    REQUIRE(disk.track(0)->cells >= 50000);
+    CHECK(disk.track(0)->bytes.front() == 0xff);
+    CHECK_FALSE(disk.export_image());
+    disk.write(0, 0, false); // in the sync field, outside any sector
+    const auto roundtrip = disk.export_image();
+    REQUIRE(roundtrip);
+    CHECK(*roundtrip == raw);
+  }
+}
+
+TEST_CASE("Apple WOZ 1 and 2 preserve the quarter-track map, cell count, timing and writes", "[apple2][apple-disk]") {
+  for (bool v2 : {false, true}) {
+    const auto raw = woz(v2);
+    auto disk = Image::load(raw, "woz");
+    REQUIRE(disk.track(1));
+    CHECK(disk.track(0) == nullptr);
+    CHECK(disk.track(1)->cells == 9);
+    CHECK(disk.bit_time() == (v2 ? 30u : 32u));
+
+    std::vector<std::byte> saved;
+    auto writer = StateArchive::writer(saved);
+    disk.sync_state(writer);
+    disk.write(1, 1, true);
+    auto updated = disk.export_image();
+    REQUIRE(updated);
+    auto reloaded = Image::load(*updated, "woz");
+    REQUIRE(reloaded.track(1));
+    CHECK(reloaded.track(1)->bytes[0] == 0xda);
+
+    auto reader = StateArchive::reader(saved);
+    disk.sync_state(reader);
+    reader.finish();
+    CHECK(disk.track(1)->bytes[0] == 0x9a);
+    CHECK_FALSE(disk.export_image());
+  }
+}

@@ -1,0 +1,402 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "cores/apple2/firmware.h"
+#include "cores/apple2/video.h"
+#include "cores/registry.h"
+#include "devices/storage/tape/formats/tape_formats.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/session.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <array>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+
+using namespace vitrine;
+
+namespace {
+
+const auto kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
+
+std::unique_ptr<host::Session> machine(std::string_view model, std::string_view revision = "255",
+                                       bool disk_card = false) {
+  const auto* factory = cores::find_core("apple2");
+  REQUIRE(factory != nullptr);
+  static host::FirmwareManager firmware(kLocal / "firmware", {});
+  const auto provider = firmware.provider(factory->firmware());
+  host::SessionOptions options;
+  options.firmware = provider;
+  if (disk_card && !provider("apple2.disk2") && model != "IIc")
+    SKIP("No local Disk II boot PROM");
+  emu::SettingsValues sync(factory->sync_schema()), settings(factory->settings_schema());
+  sync.set_from_string("model", model);
+  sync.set_from_string("iic_rom", revision);
+  sync.set("disk_card", disk_card);
+  settings.set_from_string("colour", "White");
+  try {
+    return std::make_unique<host::Session>(*factory, sync, settings, options);
+  } catch (const std::runtime_error& ex) {
+    if (std::string_view(ex.what()).starts_with("Apple II requires ")) {
+      SKIP(ex.what());
+    }
+    throw;
+  }
+}
+
+void run(host::Session& s, unsigned frames, emu::RunFlags flags = {}) {
+  const auto idle = s.make_input();
+  for (unsigned i = 0; i < frames; ++i)
+    s.run_frame(idle, flags);
+}
+
+void press(host::Session& s, std::string_view name) {
+  auto input = s.make_input();
+  const auto key = s.core().controller().find_button(name);
+  REQUIRE(key);
+  input.set_pressed(*key, true);
+  s.run_frame(input);
+  run(s, 1);
+}
+
+void type(host::Session& s, std::string_view text) {
+  for (const char c : text) {
+    if (c == '\n')
+      press(s, "Key Return");
+    else if (c == ' ')
+      press(s, "Key Space");
+    else if (c == '.')
+      press(s, "Key Period");
+    else
+      press(s, std::string("Key ") + c);
+  }
+}
+
+std::vector<std::uint8_t> read_file(const std::filesystem::path& path) {
+  std::ifstream in(path, std::ios::binary);
+  return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+std::string screen(host::Session& s) {
+  const auto* ram = s.core().service<emu::MemoryDomains>()->main_memory();
+  std::string text;
+  for (unsigned row = 0; row < 24; ++row) {
+    for (unsigned col = 0; col < 40; ++col) {
+      const auto address = 0x400 + 128 * (row % 8) + 40 * (row / 8) + col;
+      const auto raw = ram->peek(address) & 127;
+      text.push_back(static_cast<char>(raw < 0x20 ? raw + 0x40 : raw));
+    }
+    text.push_back('\n');
+  }
+  return text;
+}
+
+} // namespace
+
+TEST_CASE("Apple II scanner addresses and NTSC frame length", "[apple2]") {
+  using namespace cores::apple2;
+  CHECK(scanner_address(0, 25, false, false, true) == 0x0400);
+  CHECK(scanner_address(8, 25, false, false, true) == 0x0480);
+  CHECK(scanner_address(64, 25, false, true, false) == 0x0828);
+  CHECK(scanner_address(191, 64, true, true, false) == 0x5ff7);
+  CHECK(scanner_address(0, 24, false, false, true) == 0x147f);
+  CHECK(kClocksPerLine * kLines == 238944);
+}
+
+TEST_CASE("Apple II models run their ROM and answer BASIC (local)", "[apple2]") {
+  for (const auto& [model, revision] : {std::pair{"II", "255"},
+                                        {"II+", "255"},
+                                        {"IIe", "255"},
+                                        {"Enhanced IIe", "255"},
+                                        {"IIc", "255"},
+                                        {"IIc", "0"},
+                                        {"IIc", "3"},
+                                        {"IIc", "4"}}) {
+    DYNAMIC_SECTION(model << " ROM " << revision) {
+      auto s = machine(model, revision);
+      run(*s, std::string_view(model) == "IIc" ? 130 : 90);
+      const auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
+      INFO("Reset vector: " << static_cast<unsigned>(ram->peek(0x3f3)) << ":" << static_cast<unsigned>(ram->peek(0x3f2))
+                            << " check: " << static_cast<unsigned>(ram->peek(0x3f4)));
+      const bool integer = std::string_view(model) == "II";
+      if (integer) {
+        INFO(screen(*s));
+        CHECK(screen(*s).find('*') != std::string::npos);
+        type(*s, "E000G\n");
+      } else if (std::string_view(model) == "IIc") {
+        press(*s, "Reset");
+      }
+      run(*s, std::string_view(model) == "IIc" ? 150 : 30);
+      INFO("PC after reset: " << s->core().service<emu::Debuggable>()->registers().back().value);
+      INFO(screen(*s));
+      REQUIRE(screen(*s).find(integer ? '>' : ']') != std::string::npos);
+      type(*s, "PRINT 42\n");
+      run(*s, 10);
+      INFO(screen(*s));
+      REQUIRE((screen(*s).find("\n42") != std::string::npos || screen(*s).find("\n 42") != std::string::npos ||
+               screen(*s).find("\n   42") != std::string::npos));
+    }
+  }
+}
+
+TEST_CASE("Apple II disk firmware executes a boot sector from the bitstream (local firmware)", "[apple2]") {
+  for (const auto& [model, revision] : {std::pair{"II+", "255"}, {"IIc", "255"}, {"IIc", "4"}}) {
+    DYNAMIC_SECTION(model << " ROM " << revision) {
+      auto s = machine(model, revision, true);
+      auto* bay = s->core().service<emu::MediaBay>();
+      std::vector<std::uint8_t> image(35 * 16 * 256);
+      const std::array<std::uint8_t, 9> program{1, 0xa9, 0x42, 0x8d, 0x00, 0x09, 0x4c, 0x06, 0x08};
+      std::copy(program.begin(), program.end(), image.begin());
+      s->insert_media(0, std::move(image), "boot.do");
+      run(*s, 260);
+      const auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
+      const auto pc = s->core().service<emu::Debuggable>()->registers().back().value;
+      INFO("PC " << pc << " first sector byte " << static_cast<unsigned>(ram->peek(0x800)));
+      CHECK(ram->peek(0x900) == 0x42);
+      CHECK(bay->write_protected(0) == false);
+    }
+  }
+}
+
+TEST_CASE("Apple II boots, catalogs and writes DOS 3.3 and ProDOS media (local)", "[apple2]") {
+  for (const char* name : {"Choplifter (1982)(Broderbund).do", "Choplifter (1982)(Broderbund).po"}) {
+    DYNAMIC_SECTION(name) {
+      auto bytes = read_file(kLocal / "apple2/tosec" / name);
+      if (bytes.empty())
+        SKIP("No local TOSEC Choplifter disk");
+      const bool prodos = std::string_view(name).ends_with(".po");
+      // Rename the startup program reference so each OS drops to the BASIC prompt.
+      if (prodos) {
+        REQUIRE(bytes.at(0x4a1) == 'S');
+        bytes[0x4a1] = 'X';
+      } else {
+        REQUIRE((bytes.at(0x1975) & 127) == 'H');
+        bytes[0x1975] = (bytes[0x1975] & 128) | 'X';
+      }
+      auto s = machine("Enhanced IIe", "255", true);
+      s->insert_media(0, std::move(bytes), name);
+      run(*s, prodos ? 1250 : 600, {false, false});
+      const auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
+      const auto pc = s->core().service<emu::Debuggable>()->registers().back().value;
+      INFO("After boot PC: " << pc << " MLI: " << static_cast<unsigned>(ram->peek(0xbf00)) << "\n" << screen(*s));
+      if (prodos) {
+        REQUIRE(ram->peek(0xbf00) == 0x4c);
+        REQUIRE(screen(*s).find(']') != std::string::npos);
+      } else {
+        REQUIRE(screen(*s).find("ERROR #6") != std::string::npos);
+      }
+      type(*s, "CATALOG\n");
+      run(*s, 120);
+      INFO(screen(*s));
+      CHECK(screen(*s).find(prodos ? "BASIC.SYSTEM" : "DISK VOLUME") != std::string::npos);
+      CHECK(screen(*s).find("CHOPLIFTER") != std::string::npos);
+      type(*s, "10 PRINT 42\n");
+      run(*s, 20);
+      type(*s, "SAVE VITRINE\n");
+      run(*s, 360, {false, false});
+      INFO(screen(*s));
+      const auto saved = s->core().service<emu::MediaBay>()->written(0, 0);
+      REQUIRE(saved);
+      CHECK(saved->extension == (prodos ? "po" : "do"));
+      constexpr std::string_view filename = "VITRINE";
+      const auto file = std::ranges::search(saved->image, filename, {}, [](std::uint8_t b) { return b & 127; });
+      CHECK(!file.empty());
+    }
+  }
+}
+
+TEST_CASE("A TOSEC Choplifter disk executes the game entry point (local)", "[apple2]") {
+  const std::string name = "Choplifter (1982)(Broderbund).do";
+  auto bytes = read_file(kLocal / "apple2/tosec" / name);
+  if (bytes.empty())
+    SKIP("No local TOSEC Choplifter disk");
+  auto s = machine("II+", "255", true);
+  s->insert_media(0, std::move(bytes), name);
+  bool entered = false;
+  s->core().service<emu::ExecHooks>()->set_exec_hook([&](std::uint64_t pc) { entered |= pc == 0x2490; });
+  run(*s, 250, {false, false});
+  const auto halfway = s->save_state();
+  run(*s, 650, {false, false});
+  const auto end = s->save_state();
+  const bool first_run_entered = entered;
+  s->load_state(halfway);
+  entered = false;
+  run(*s, 650, {false, false});
+  s->core().service<emu::ExecHooks>()->set_exec_hook({});
+  CHECK(s->save_state() == end);
+  CHECK(first_run_entered);
+  const auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
+  CHECK(ram->peek(0x7fd) == 0x4c);
+  CHECK(ram->peek(0x7fe) == 0x90);
+  CHECK(ram->peek(0x7ff) == 0x24);
+  CHECK(entered);
+}
+
+TEST_CASE("Apple II Monitor W and R round-trip a cassette through MediaBay (local firmware)", "[apple2]") {
+  auto s = machine("II");
+  run(*s, 40);
+  auto* tape = s->core().service<emu::TapeDeckStatus>();
+  auto* bay = s->core().service<emu::MediaBay>();
+  const auto slot = tape->media_slot();
+  auto blank = tape->blank_tape();
+  REQUIRE(blank);
+  s->insert_media(slot, std::move(blank->image), "recording.csw");
+  constexpr std::array<std::uint8_t, 4> payload{0x42, 0xb7, 0x19, 0x88};
+  auto* source = s->core().service<emu::MemoryDomains>()->main_memory();
+  for (unsigned i = 0; i < payload.size(); ++i)
+    source->poke(0x800 + i, payload[i]);
+  press(*s, "Record Tape");
+  REQUIRE(tape->tape_recording());
+  type(*s, "800.803W\n");
+  run(*s, 750, {false, false});
+  press(*s, "Stop Tape");
+  CHECK_FALSE(tape->tape_recording());
+  const auto result = bay->written(slot, 0);
+  REQUIRE(result);
+  CHECK(result->extension == "csw");
+  const auto readback = devices::read_csw(result->image);
+  REQUIRE(readback.size() == 1);
+  CHECK(readback[0].periods.size() > 10'000);
+  auto reader = machine("II");
+  run(*reader, 40);
+  type(*reader, "800.803R\n");
+  reader->insert_media(slot, result->image, "readback.csw");
+  press(*reader, "Play Tape");
+  run(*reader, 800, {false, false});
+  const auto* ram = reader->core().service<emu::MemoryDomains>()->main_memory();
+  INFO("PC after playback " << reader->core().service<emu::Debuggable>()->registers().back().value);
+  INFO(screen(*reader));
+  for (unsigned i = 0; i < payload.size(); ++i)
+    CHECK(ram->peek(0x800 + i) == payload[i]);
+}
+
+TEST_CASE("Applesoft SAVE and LOAD round-trip a program as CSW (local firmware)", "[apple2]") {
+  auto source = machine("II+");
+  run(*source, 45);
+  type(*source, "10 PRINT 42\n");
+  const auto slot = source->core().service<emu::TapeDeckStatus>()->media_slot();
+  auto* bay = source->core().service<emu::MediaBay>();
+  auto blank = source->core().service<emu::TapeDeckStatus>()->blank_tape();
+  REQUIRE(blank);
+  source->insert_media(slot, std::move(blank->image), "program.csw");
+  press(*source, "Record Tape");
+  type(*source, "SAVE\n");
+  run(*source, 1500, {false, false});
+  press(*source, "Stop Tape");
+  const auto recorded = bay->written(slot, 0);
+  REQUIRE(recorded);
+
+  auto target = machine("II+");
+  run(*target, 45);
+  type(*target, "LOAD\n");
+  target->insert_media(slot, recorded->image, "program.csw");
+  press(*target, "Play Tape");
+  run(*target, 1550, {false, false});
+  type(*target, "RUN\n");
+  run(*target, 25);
+  INFO(screen(*target));
+  CHECK((screen(*target).find("\n42") != std::string::npos || screen(*target).find("\n 42") != std::string::npos));
+}
+
+TEST_CASE("Apple II displays delayed hi-res and interleaved 80-column dots", "[apple2]") {
+  using cores::apple2::Video;
+  auto video = std::make_unique<Video>();
+  std::array<std::uint8_t, 4096> font{};
+  font[0xc1 * 8] = 0x7e;
+  font[0xc2 * 8] = 0x7d;
+  video->settings("White");
+  video->cell(0, 0, 0x81, 0, false, true, false, false, true, false, font);
+  video->cell(0, 1, 0xc2, 0xc1, true, false, true, false, true, false, font);
+  video->cell(0, 2, 0x01, 0x01, false, true, true, false, true, false, font);
+  video->render();
+  const auto row = video->view().row(Video::kTop).subspan(Video::kLeft);
+  CHECK(row[0] == 0xff000000);
+  CHECK(row[1] == 0xffffffff);
+  CHECK(row[2] == 0xffffffff);
+  CHECK(row[3] == 0xff000000);
+  CHECK(row[14] == 0xffffffff);
+  CHECK(row[14 + 7] == 0xff000000);
+  CHECK(row[14 + 8] == 0xffffffff);
+  CHECK(row[28] == 0xffffffff);
+  CHECK(row[35] == 0xffffffff);
+
+  video->settings("NTSC");
+  for (unsigned column = 0; column < 40; ++column)
+    video->cell(1, column, 0x55, 0, false, true, false, false, true, false, font);
+  video->render();
+  const auto artifact = video->view().row(Video::kTop + 1)[Video::kLeft + 100];
+  CHECK(((artifact >> 16) & 255) != ((artifact >> 8) & 255));
+}
+
+TEST_CASE("Apple IIe auxiliary RAM, language card and floating bus use the CPU bus (local)", "[apple2]") {
+  auto s = machine("IIe");
+  auto* domains = s->core().service<emu::MemoryDomains>();
+  auto* main = domains->main_memory();
+  const auto find = [&](std::string_view name) {
+    const auto all = domains->domains();
+    const auto found = std::ranges::find(all, name, &emu::MemoryDomain::name);
+    REQUIRE(found != all.end());
+    return *found;
+  };
+  const auto* aux = find("Aux RAM");
+  run(*s, 50);
+  for (unsigned a = 0x400; a < 0x800; ++a)
+    main->poke(a, 0x37);
+  const std::uint8_t program[] = {
+      0xad, 0x40, 0xc0,                   // LDA C040, an unmapped switch
+      0x8d, 0x00, 0x09,                   // STA 0900
+      0xa9, 0x4c,                         // LDA #4C
+      0x8d, 0x05, 0xc0,                   // RAMWRT auxiliary
+      0x8d, 0x00, 0x10,                   // STA 1000
+      0x8d, 0x04, 0xc0,                   // RAMWRT main
+      0xad, 0x80, 0xc0,                   // language bank 2, read RAM and disallow writes
+      0xa9, 0x19, 0x8d, 0x00, 0xd0,       // blocked write
+      0xad, 0x00, 0xd0, 0x8d, 0x01, 0x09, // record bank contents
+      0xad, 0x83, 0xc0, 0xad, 0x83, 0xc0, // double-read to enable RAM writes
+      0xa9, 0x23, 0x8d, 0x00, 0xd0, 0xad, 0x00, 0xd0, 0x8d, 0x02, 0x09, 0x4c, 0x31, 0x08,
+  };
+  for (unsigned i = 0; i < std::size(program); ++i)
+    main->poke(0x800 + i, program[i]);
+  // The last JMP loops at itself.
+  main->poke(0x800 + std::size(program) - 2, static_cast<std::uint8_t>(std::size(program) - 3));
+  REQUIRE(s->core().service<emu::Debuggable>()->set_register("PC", 0x800));
+  run(*s, 1);
+  CHECK(main->peek(0x900) == 0x37);
+  CHECK(aux->peek(0x1000) == 0x4c);
+  CHECK(main->peek(0x1000) == 0);
+  CHECK(main->peek(0x901) == 0);
+  CHECK(main->peek(0x902) == 0x23);
+}
+
+TEST_CASE("Apple II speaker bus accesses produce band-limited audio (local firmware)", "[apple2]") {
+  auto s = machine("II+");
+  run(*s, 45);
+  const std::uint8_t tone[] = {0xad, 0x30, 0xc0, 0xa2, 0x40, 0xca, 0xd0, 0xfd, 0x4c, 0x00, 0x08};
+  auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
+  for (unsigned i = 0; i < std::size(tone); ++i)
+    ram->poke(0x800 + i, tone[i]);
+  REQUIRE(s->core().service<emu::Debuggable>()->set_register("PC", 0x800));
+  run(*s, 3);
+  const auto audio = s->core().audio();
+  CHECK(audio.frames() >= 800);
+  CHECK(std::ranges::any_of(audio.samples, [](int sample) { return sample > 500; }));
+  CHECK(std::ranges::any_of(audio.samples, [](int sample) { return sample < -500; }));
+}
+
+TEST_CASE("Apple II state replays keyboard, video and audio (local)", "[apple2]") {
+  auto s = machine("Enhanced IIe");
+  run(*s, 35);
+  const auto halfway = s->save_state();
+  type(*s, "PRINT 42\n");
+  run(*s, 3);
+  const auto end = s->save_state();
+  const auto digest = s->digest();
+  s->load_state(halfway);
+  type(*s, "PRINT 42\n");
+  run(*s, 3);
+  CHECK(s->save_state() == end);
+  CHECK(s->digest() == digest);
+}

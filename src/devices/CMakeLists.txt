@@ -205,6 +205,13 @@ target_sources(vitrine_devices PRIVATE
   video/mc6847/mc6847.h
   video/mc6847/mc6847_font.inl)
 
+# The Apple II's Disk II controller and its disk image formats (DOS/ProDOS order, NIB, WOZ).
+target_sources(vitrine_devices PRIVATE
+  storage/floppy/controllers/disk2/disk2.cpp
+  storage/floppy/controllers/disk2/disk2.h
+  storage/floppy/formats/apple/apple_disk.cpp
+  storage/floppy/formats/apple/apple_disk.h)
+
 # The VIC-20's chip: the 6560/6561 VIC (its picture, sound, light pen and pots).
 target_sources(vitrine_devices PRIVATE
   video/vic6560/vic6560.cpp

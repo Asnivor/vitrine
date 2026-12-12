@@ -1330,6 +1330,16 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.electron .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
 .osk.electron .lg-bottomright1 { left: 0; right: 0; bottom: 3dp; font-size: 6.5dp; text-align: center; color: #5a5246; }
 
+.osk.apple2, .osk.apple2e { background-color: #a99a76; border-color: #74694e; }
+.osk.apple2 .osk-row, .osk.apple2e .osk-row { height: 48dp; }
+.osk.apple2 .osk-key, .osk.apple2e .osk-key {
+  color: #fff5db; background-color: #4b4033; border-color: #716355;
+}
+.osk.apple2e .osk-key { background-color: #635749; border-color: #8a7a66; }
+.osk.apple2 .osk-key:hover, .osk.apple2e .osk-key:hover { background-color: #80705d; }
+.osk.apple2 .osk-key.modifier, .osk.apple2e .osk-key.modifier { background-color: #75624c; }
+.osk.apple2 .osk-key.down, .osk.apple2e .osk-key.down { background-color: #355e9a; border-color: #8aa6de; }
+
 /* The MSX (cores/msx/keyboard.cpp): the black case most makers used (Sony, Philips, Toshiba), dark grey keys with white
    legends, the shifted symbol small above; the editing and control keys a lighter grey, the function keys (F6-F10
    above them, shifted) light grey with dark legends; the words small and centred. */
