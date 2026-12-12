@@ -7,6 +7,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -170,4 +171,29 @@ TEST_CASE("Drive sounds: a bump (the head against its stop) plays bump.wav, else
   p.steps = 1;
   p.bumps = 1;
   CHECK(near(run(plain, p)[2 * 2], 5000));
+}
+
+TEST_CASE("Drive sounds: a quick seek is a train of clicks, not its steps piled up", "[frontend][drive-sounds]") {
+  // a 50 ms step recording and a drive that steps every 5 ms (the Atari 810's rate): played whole, ten would sound at
+  // once, ten times as loud
+  const auto dir = vitrine::test::temp_path("vitrine_drive_sounds_seek");
+  std::filesystem::create_directories(dir / "3inch");
+  write_wav(dir / "3inch/motor_start.wav", tone(400, 0));
+  write_wav(dir / "3inch/motor_loop.wav", tone(300, 0));
+  write_wav(dir / "3inch/motor_stop.wav", tone(200, 0));
+  write_wav(dir / "3inch/step.wav", tone(2400, 3000));
+  DriveSounds sounds(dir);
+  DriveActivity::Drive d{"3inch", true, true, 0, 5};
+  run(sounds, d);  // first sight
+  d.steps = 10;
+  int peak = 0;
+  int sounding = 0;
+  for (int f = 0; f < 6; ++f) {
+    for (const auto sample : run(sounds, d)) {
+      peak = std::max(peak, std::abs(static_cast<int>(sample)));
+      sounding += sample != 0 ? 1 : 0;
+    }
+  }
+  CHECK(peak < 3000 * 3 / 2);       // one click at a time
+  CHECK(sounding > 2 * 2400 * 9 / 10);  // and the last rings out in full: 45 ms of clicks, then 50 ms of the last
 }

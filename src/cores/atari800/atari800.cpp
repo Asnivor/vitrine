@@ -930,7 +930,7 @@ private:
     for (int d = 0; d < sio.drive_count(); ++d) {
       const auto& dr = sio.drive(d);
       DriveActivity::Drive a;
-      a.kind = sio.drive_type() == atari800::DriveType::A1050 ? "1050" : "810";
+      a.kind = "5.25inch";  // the 810 and 1050 are 5.25-inch drives (no recordings of their own yet)
       a.motor = dr.motor;
       a.disk = dr.disk != nullptr;
       a.steps = dr.steps;

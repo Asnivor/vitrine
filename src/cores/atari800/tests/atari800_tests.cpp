@@ -224,3 +224,32 @@ TEST_CASE("Atari800: a program file becomes a disk that boots it", "[atari800]")
   CHECK(peek(*s, 0x2C8) == 0x34);
   CHECK(peek(*s, 0x2000) == 0xA9);
 }
+
+// A tool, not a check: which frames the drive steps (and how far) or switches its motor while a disk boots, as the
+// drive sounds hear it. Prints to stdout.
+TEST_CASE("Atari: drive activity log while booting (local)", "[.atari-drive-log]") {
+  if (!have_atari_roms() || !std::filesystem::exists(local_media())) {
+    SKIP("Atari's ROMs and the test media are local only");
+  }
+  for (const char* file : {"Jumpman (1983)(Epyx)(US).atr", "Bruce Lee (1984)(Datasoft)(US).atx"}) {
+    const auto path = local_media() / file;
+    if (!std::filesystem::exists(path)) {
+      continue;
+    }
+    auto s = boot(sync_for("800XL"));
+    s->insert_media(0, read_file(path), file);
+    std::printf("%s\n", file);
+    std::uint64_t steps = 0;
+    bool motor = false;
+    for (int f = 0; f < 1500; ++f) {
+      run(*s, 1);
+      const auto d = s->core().service<emu::DriveActivity>()->drives().front();
+      if (d.steps != steps || d.motor != motor) {
+        std::printf("  frame %4d: +%llu steps (step %d ms), motor %s\n", f, static_cast<unsigned long long>(d.steps - steps),
+                    d.step_ms, d.motor ? "on" : "off");
+        steps = d.steps;
+        motor = d.motor;
+      }
+    }
+  }
+}

@@ -16,6 +16,7 @@ namespace {
 constexpr int kRate = 48000;
 constexpr int kFadeFrames = kRate / 50;            // 20 ms, when the motor loop stops
 constexpr std::uint64_t kMaxStepsPerFrame = 40;    // a long seek still sounds like one
+constexpr std::size_t kClickFade = kRate / 1000;   // 1 ms: a step cut short by the next one fades out over this
 constexpr float kMotorLevel = 0.4f;                 // the motor, relative to the head steps
 constexpr float kLowCutHz = 200.0f;
 
@@ -140,9 +141,13 @@ void DriveSounds::frame(std::span<std::int16_t> frame, std::span<const emu::Driv
     const auto steps = std::min(d.steps - seen.steps, kMaxStepsPerFrame);
     const auto bumps = std::min(d.bumps - seen.bumps, steps);
     const std::int64_t spacing = std::max(d.step_ms, 1) * kRate / 1000;
+    // A seek is a train of separate clicks at the step rate: each step's sound stops where the next begins and only
+    // the last rings out. (Played whole, a recording longer than the step time piles up on itself: a 50 ms clunk
+    // every 5 ms is ten at once, a low buzz instead of a seek.)
     for (std::uint64_t k = 0; k < steps; ++k) {
       const auto* sound = k >= steps - bumps ? &s.bump : &s.step;
-      voices_.push_back({sound, 0, static_cast<std::int64_t>(k) * spacing, false, 0, i, false, 1.0f, true});
+      const std::size_t limit = k + 1 < steps ? static_cast<std::size_t>(spacing) : 0;
+      voices_.push_back({sound, 0, static_cast<std::int64_t>(k) * spacing, false, 0, i, false, 1.0f, true, limit});
     }
     seen.motor = d.motor;
     seen.steps = d.steps;
@@ -165,7 +170,14 @@ void DriveSounds::frame(std::span<std::int16_t> frame, std::span<const emu::Driv
         }
         v.pos = 0;
       }
+      if (v.limit != 0 && v.pos >= v.limit) {
+        v.samples = nullptr;  // cut short by the next step
+        break;
+      }
       float sample = static_cast<float>((*v.samples)[v.pos++]) * gain * level;
+      if (v.limit != 0 && v.limit - v.pos < kClickFade) {
+        sample *= static_cast<float>(v.limit - v.pos) / kClickFade;
+      }
       if (v.fade > 0) {
         sample *= static_cast<float>(v.fade) / kFadeFrames;
         if (--v.fade == 0) {

@@ -49,6 +49,7 @@ private:
     bool motor = false;      // the motor loop (stopped when the motor stops)
     float level = 1.0f;      // the motor sits below the head steps
     bool head = false;       // a head step (the rest are the motor's sounds)
+    std::size_t limit = 0;   // > 0: stop after this many sample frames (a step cut short by the next one)
   };
   // A 2nd-order Butterworth high-pass (RBJ cookbook) on the drive sounds alone: the recording is
   // bass heavy, and the machine's own sound is left as it is.
