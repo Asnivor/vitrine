@@ -44,6 +44,7 @@ void type_line(host::Session& s, const std::string& text, std::initializer_list<
     case '(': press({"Key SHIFT", "Key 8"}); break;
     case ')': press({"Key SHIFT", "Key 9"}); break;
     case '&': press({"Key SHIFT", "Key 6"}); break;
+    case '?': press({"Key SHIFT", "Key Slash"}); break;
     case '=': press({"Key SHIFT", "Key Minus"}); break;
     case '-': press({"Key Minus"}); break;
     default: press({std::string("Key ") + static_cast<char>(std::toupper(static_cast<unsigned char>(c)))}); break;
@@ -347,4 +348,21 @@ TEST_CASE("Electron: RAM is contended in modes 0-3, not in 4-6 (local)", "[elect
   CHECK(mode4 < 52000);
   CHECK(mode0 * 10 > mode4 * 4);
   CHECK(mode0 * 10 < mode4 * 6);
+}
+
+TEST_CASE("Electron: First Byte's joystick interface at &FCC0 (local)", "[electron]") {
+  if (!have_roms()) {
+    SKIP("The Electron ROMs are not in tests/data/local/firmware/electron");
+  }
+  const auto* f = cores::find_core("electron");
+  auto sync = sync_for(false, "None");
+  sync.set("first_byte", true);
+  host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+  run(s, 100);
+  // left and fire held: bits 2 and 4 low
+  type_line(s, "P.?&FCC0", {"P1 Left", "P1 Fire"});
+  run(s, 10);
+  const auto text = screen(s);
+  INFO(text);
+  CHECK(text.find("235") != std::string::npos);
 }

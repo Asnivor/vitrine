@@ -22,6 +22,8 @@ Core id `electron`. Built overnight 2026-12-12 (branch `night2/electron`).
 - **The Plus 1:** two cartridge sockets (16K and 32K cartridges; TOSEC's `[lorom]`/`[uprom]` pairs put together),
   the analogue port's two joysticks (an ADC0844, a new shared device) and fire buttons, and the parallel printer.
   Acornsoft's Hopper, Snapper and Starship Command start from their sockets.
+- **First Byte's joystick interface** (a sync setting): an Atari-style joystick read at &FCC0, which many games
+  offer (some, like Kissin' Kousins and Stix, only it).
 - **The Plus 3:** the WD1770 (polled; it has no interrupt wiring) with its 3.5" drives, ADFS 1.00 (ADF/ADM/ADS/
   ADL) and ACP's 1770 DFS (SSD/DSD) running from sideways RAM; written discs are kept (decision 20). Camelot boots
   from its DFS disc with SHIFT+BREAK; a disc Vitrine builds boots under ADFS.
@@ -204,7 +206,7 @@ Lock and Left Alt; COPY on End; BREAK on Insert; ESCAPE on Escape. The function 
 
 Sync: `model` (the Electron, or the Electron 64), `mrb_mode` (the Electron 64's switch: Normal, Turbo, 64K; 64K by
 default), `plus1` (on), `plus3` (None, ADFS, ADFS and DFS), `auto_tape` (on),
-`accelerate_loaders` (on), `printer` (off; with the Plus 1).
+`accelerate_loaders` (on), `printer` (off; with the Plus 1), `first_byte` (off).
 
 Display: `volume`, `display` (a TV through the modulator, the default; or the Cub), `monitor_brightness`,
 `blend_frames` (on: the interlaced fields steady).
@@ -253,7 +255,7 @@ booted with SHIFT+BREAK to its title).
 ## 10. Open items
 
 - **More expansions:** Slogger's Turbo Driver; sideways ROM/RAM boards (the Plus 1's socket 13, Rombox Plus, Pres's AP2/AP3/AP4/AP6); the First Byte and
-  Plus 1 joystick interfaces' digital variants; the Plus 2; the Mode 7 display unit; the Electron's RS423 cartridge.
+  other joystick interfaces (Slogger's, the Plus 1 compatible digital ones); the Plus 2; the Mode 7 display unit; the Electron's RS423 cartridge.
 - **Cartridge types:** only plain ROM cartridges; MAME knows a dozen banked ones (the Mega Games Cartridge, ABR,
   AP4/AP5, Click, Cumana, Peg 400, ROM+144, Sound Expansion).
 - **Loader acceleration:** the headers and the gaps between blocks still play in real time.

@@ -59,6 +59,7 @@ struct Config {
   bool accelerate_loaders = true;   // the cassette receiver has its next byte as soon as the last is taken
   bool printer = false;             // a printer on the Plus 1's parallel port
   Mrb mrb = Mrb::None;
+  bool first_byte = false;          // First Byte's joystick interface (a digital joystick at &FCC0)
 };
 
 class Machine;
@@ -108,6 +109,8 @@ public:
   // fire buttons (bit 0: joystick 1, bit 1: joystick 2)
   std::array<std::uint8_t, 4> analogue{128, 128, 128, 128};
   std::uint8_t joystick_fire = 0;
+  // the First Byte interface's joystick: bits up, down, left, right, fire (set: pressed)
+  std::uint8_t digital_joystick = 0;
 
   // ---- the tape: the deck behind the ULA's cassette interface ----
   devices::TapeDeck deck{*this, 2.0 / 3.5};  // tape timings are 3.5 MHz T-states; the machine counts 2 MHz ticks

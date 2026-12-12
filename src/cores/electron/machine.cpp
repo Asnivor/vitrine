@@ -394,10 +394,15 @@ std::uint8_t Machine::read_fred(std::uint16_t a) {
       driven = true;
     }
   }
+  if (config_.first_byte && a == 0xFCC0) {
+    // the First Byte interface: an Atari-style joystick, active low: up, down, left, right, fire in bits 0-4
+    input_read = true;
+    v = static_cast<std::uint8_t>(v & ~(digital_joystick & 0x1F));
+    driven = true;
+  }
   if (has_plus3()) {
     if (a == 0xFCC0) {
-      v = 0xFF;
-      driven = true;
+      driven = true;  // (the control latch can't be read: the bus's pull-ups)
     } else if (a >= 0xFCC4 && a < 0xFCC8) {
       v = fdc.read(a & 3);
       driven = true;

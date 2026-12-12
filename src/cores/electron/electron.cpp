@@ -61,6 +61,10 @@ const SettingsSchema& sync_schema_instance() {
                "With a 1770 DFS too (ACP's), it reads the DFS discs much Electron disc software came on (the DFS "
                "then the filing system it starts in; *ADFS for the other). Their ROMs are needed then.",
                "None", {{"None", "None"}, {"ADFS", "ADFS"}, {"ADFSDFS", "ADFS and DFS"}});
+    s.add_bool("first_byte", "First Byte joystick interface",
+               "First Byte's joystick interface: an Atari-style (digital) joystick on the expansion bus, read at &FCC0, "
+               "which many games offer beside the keys (some only it). It takes joystick 1.",
+               false);
     s.add_bool("auto_tape", "Auto start/stop tape",
                "Start the tape when the machine closes the cassette motor relay, and stop it when it opens it, as a "
                "recorder plugged into the motor socket does.",
@@ -167,6 +171,7 @@ public:
     base_.auto_tape = sync.get_bool("auto_tape");
     base_.accelerate_loaders = sync.get_bool("accelerate_loaders");
     base_.printer = sync.get_bool("printer") && base_.plus1;
+    base_.first_byte = sync.get_bool("first_byte");
     machine_ = std::make_unique<electron::Machine>(base_);
     build_controller();
     tape_slot_ = media_slots_.size();
@@ -301,7 +306,7 @@ private:
         key_buttons_.push_back({index, k.column, k.row});
       }
     }
-    if (base_.plus1) {
+    if (base_.plus1 || base_.first_byte) {
       // the Plus 1's analogue port: two joysticks, each direction driving its pot to the end; the pots themselves
       // for an analogue stick (-127 to 127, 0 centred; a direction button wins)
       for (int p = 0; p < 2; ++p) {
@@ -356,6 +361,14 @@ private:
       if (input.pressed(kb.index)) {
         m.set_key(kb.column, kb.row, true);
       }
+    }
+    if (base_.first_byte) {
+      const auto& b = joy_buttons_[0];
+      std::uint8_t bits = 0;
+      for (std::size_t i = 0; i < 5; ++i) {
+        if (input.pressed(b[i])) bits = static_cast<std::uint8_t>(bits | (1 << i));
+      }
+      m.digital_joystick = bits;
     }
     if (base_.plus1) {
       // channels 0 and 1: joystick 1's X and Y, 2 and 3 joystick 2's; left and up read high (as the BBC's pots run)
