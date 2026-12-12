@@ -177,6 +177,7 @@ private:
   std::uint16_t loop_pc_ = 0;        // the KERNAL's tape wait loop, found by its bytes (0: none)
   std::uint64_t accel_last_ = 0;     // the cycle the loop last began
   int accel_period_ = 0;             // its last turn's length
+  std::array<std::uint8_t, 2> accel_known_{};  // a turn's length once seen twice in a row (VIA2's T1 flag clear, set)
   std::uint64_t accel_skipped_ = 0;  // cycles of waiting skipped (for tests; not state)
 
   Config config_;

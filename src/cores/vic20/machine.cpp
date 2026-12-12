@@ -542,11 +542,17 @@ void Machine::accelerate_tape(std::uint16_t pc) {
     return;
   }
   const std::uint64_t now = cycles_;
-  const int period = accel_last_ != 0 && now - accel_last_ < 256 ? static_cast<int>(now - accel_last_) : 0;
-  const bool steady = period > 0 && period == accel_period_;
-  accel_period_ = period;
+  const int measured = accel_last_ != 0 && now - accel_last_ < 256 ? static_cast<int>(now - accel_last_) : 0;
+  // a turn's length is known once two in a row have been the same; the turn polling VIA2's T1 flag set (the clock's
+  // branch) is another length, kept apart
+  const std::size_t path = (via2_.ifr & 0x40) != 0 ? 1 : 0;
+  if (measured > 0 && measured == accel_period_) {
+    accel_known_[path] = static_cast<std::uint8_t>(measured);
+  }
+  accel_period_ = measured;
   accel_last_ = now;
-  if (!steady || (via2_.pcr() & 0x01) != 0) {
+  const int period = accel_known_[path];
+  if (period == 0 || (via2_.pcr() & 0x01) != 0) {
     return;  // (CA1 set for rising edges: not the KERNAL's)
   }
   const auto inow = static_cast<std::int64_t>(now);
@@ -621,6 +627,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("next_tape_edge", next_tape_edge_);
     ar.sync("accel_last", accel_last_);
     ar.sync("accel_period", accel_period_);
+    ar.sync_array("accel_known", std::span(accel_known_));
     deck.sync_state(ar);
     bool has_cart = cart_.has_value();
     ar.sync("has_cart", has_cart);

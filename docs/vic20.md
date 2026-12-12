@@ -113,12 +113,12 @@ SHA-1s match MAME's sets). Its 901486-04 is 8191 bytes (a bad dump) and isn't de
 
 The "Accelerate loaders" sync setting (on). The KERNAL reads tape by interrupts (VIA2's CA1 at each pulse; T2
 measures it, T1 times out); between them it waits in a loop at $F92F (the loop is found by its bytes, the same in
-every KERNAL). When the CPU begins that loop and its last two turns were the same length, the core skips whole turns:
+every KERNAL). When the CPU begins that loop, the core skips whole turns of it (the turn's length is measured, two turns of the same length in a row, and remembered; the turn that also counts the clock is another length):
 it clocks the two VIAs through each (on copies first: a turn in which a timer would raise a flag isn't skipped) with
 the tape's read line as it will be, and winds the tape on as far, stopping before the next falling edge. The CPU
 then goes round the loop as if those turns had run, and meets the pulse with its timers where they would be: the
 same bits, the same bytes (the test compares memory after an accelerated and a real-time load). The VIC isn't
-clocked through the skipped time (the KERNAL blanks the screen while loading). Turbo loaders, which use their own
+clocked through the skipped time (the KERNAL blanks the screen while loading). The KERNAL's loading takes half the time (Abductor: 996 frames against 1954). Turbo loaders, which use their own
 loops, aren't sped up.
 
 ### 6.2 Cartridges
