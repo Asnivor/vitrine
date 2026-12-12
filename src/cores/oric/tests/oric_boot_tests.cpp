@@ -247,3 +247,20 @@ TEST_CASE("Oric: a tape put in at BASIC's prompt loads by itself (local)", "[ori
   CHECK(started);
   CHECK(screen(*s).find("CLOAD\"\"") != std::string::npos);  // typed on the matrix, as a user would
 }
+
+TEST_CASE("Oric: a WAV of a tape loads (MAME's castool's rendering of Cyclotron.tap) (local)", "[oric]") {
+  // made by: castool convert oric Cyclotron.tap cyclotron_mame.wav (4,800 Hz samples, MAME's own waveform)
+  const auto wav = media_dir() / "cyclotron_mame.wav";
+  if (!have_roms() || !std::filesystem::exists(wav)) {
+    SKIP("The Oric ROMs or cyclotron_mame.wav are not in tests/data/local");
+  }
+  auto s = boot("Atmos");
+  s->insert_media(slot_of(*s, "tape"), read_file(wav), "cyclotron_mame.wav");
+  bool started = false;
+  s->core().service<emu::ExecHooks>()->set_exec_hook([&](std::uint64_t pc) { started = started || pc == 0x2540; });
+  for (int f = 0; f < 50 * 60 && !started; f += 10) {
+    run(*s, 10);
+  }
+  INFO(screen(*s));
+  CHECK(started);
+}
