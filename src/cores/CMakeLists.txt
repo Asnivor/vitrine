@@ -160,6 +160,15 @@ add_library(vitrine_atari800 STATIC
 )
 target_link_libraries(vitrine_atari800 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_atari800)
+add_library(vitrine_dragon STATIC
+  dragon/dragon.cpp
+  dragon/dragon.h
+  dragon/keyboard.cpp
+  dragon/keyboard.h
+  dragon/machine.cpp
+  dragon/machine.h)
+target_link_libraries(vitrine_dragon PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_dragon)
 
 add_library(vitrine_mtx STATIC
   mtx/cfx.cpp
@@ -195,5 +204,5 @@ add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_oric vitrine_atari800)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_oric vitrine_atari800 vitrine_dragon)
 vitrine_target_defaults(vitrine_cores)

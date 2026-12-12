@@ -76,6 +76,8 @@ enum class TapeBlockType {
   UefGap,
   // the Oric (formats/oric_tap)
   OricData,
+  // CAS (the Dragon and the Tandy Color Computer)
+  CasData,
 };
 
 [[nodiscard]] const char* tape_block_type_name(TapeBlockType type);

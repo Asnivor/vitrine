@@ -68,9 +68,9 @@ public:
   void set_1770(bool on) { is_1770_ = on; }
   // The WD2797 (see above).
   void set_2797(bool on) { is_2797_ = on; }
-  // The WD1793 (the Oric's Microdisc and Telestrat): the 2797's head load, timing and READY, but no SSO (the
-  // interface picks the side), Type II's bit 1 C enabling a compare of the ID's side with bit 3 S, and the IBM
-  // sector lengths only.
+  // The WD1793 (the Oric's Microdisc and Telestrat; Tandy's Disk BASIC cartridge, RS-DOS): the 2797's head load,
+  // timing and READY, but no SSO (the interface picks the side), Type II's bit 1 C enabling a compare of the ID's
+  // side with bit 3 S, and the IBM sector lengths only.
   void set_1793(bool on) {
     is_2797_ = on;
     is_1793_ = on;

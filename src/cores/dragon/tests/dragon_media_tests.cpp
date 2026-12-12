@@ -1,0 +1,288 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The Dragon loads real software: tapes (CAS) through the BASIC ROM with the motor relay, disks through
+// DragonDOS, cartridges; and a state saved in the middle of a load replays exactly. The ROMs and software are
+// local only (tests/data/local/firmware/dragon, tests/data/local/dragon); without them these skip.
+
+#include "cores/registry.h"
+#include "emu/services.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/session.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace {
+
+using namespace vitrine;
+
+std::filesystem::path local() { return std::filesystem::path(VITRINE_SOURCE_DIR) / "tests" / "data" / "local"; }
+std::filesystem::path firmware_dir() { return local() / "firmware" / "dragon"; }
+
+std::vector<std::uint8_t> read_file(const std::filesystem::path& p) {
+  std::ifstream in(p, std::ios::binary);
+  return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+std::unique_ptr<host::Session> boot(const std::string& model, const std::string& dos, bool printer = false) {
+  const auto* f = cores::find_core("dragon");
+  static host::FirmwareManager fw(firmware_dir(), std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("model", model);
+  sync.set("dos", dos);
+  sync.set("printer", printer);
+  emu::SettingsValues settings(f->settings_schema());
+  settings.set("signal", "Clean");  // (the CoCo's composite decode is slow in a debug build; not what these test)
+  return std::make_unique<host::Session>(*f, sync, settings, o);
+}
+
+void run(host::Session& s, int frames) {
+  const auto idle = s.make_input();
+  for (int i = 0; i < frames; ++i) s.run_frame(idle);
+}
+
+// Types a line: letters, digits, space, ':' and '"' (with SHIFT), ENTER at the end.
+void type_line(host::Session& s, const std::string& text) {
+  auto press = [&](std::initializer_list<std::string> keys) {
+    auto in = s.make_input();
+    for (const auto& k : keys) {
+      const auto b = s.controller().find_button(k);
+      REQUIRE(b.has_value());
+      in.set_pressed(*b, true);
+    }
+    for (int i = 0; i < 3; ++i) s.run_frame(in);
+    run(s, 3);
+  };
+  for (const char c : text) {
+    if (c == ' ') press({"Key SPACE"});
+    else if (c == ':') press({"Key Colon"});
+    else if (c == '"') press({"Key SHIFT", "Key 2"});
+    else if (c == '.') press({"Key Period"});
+    else if (c == ',') press({"Key Comma"});
+    else if (c == '-') press({"Key Minus"});
+    else if (c == '#') press({"Key SHIFT", "Key 3"});
+    else if (c == '*') press({"Key SHIFT", "Key Colon"});
+    else press({std::string("Key ") + c});
+  }
+  press({"Key ENTER"});
+}
+
+std::size_t slot_of(host::Session& s, const std::string& id) {
+  auto* bay = s.core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const auto slots = bay->slots();
+  for (std::size_t i = 0; i < slots.size(); ++i) {
+    if (slots[i].id == id) return i;
+  }
+  FAIL("no slot " << id);
+  return 0;
+}
+
+// The text screen (32 x 16 at &0400) as ASCII (the VDG's &00-&3F inverse, &40-&7F normal).
+std::string screen(host::Session& s) {
+  auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
+  std::string out;
+  for (int r = 0; r < 16; ++r) {
+    for (int x = 0; x < 32; ++x) {
+      int c = bus->peek(0x0400 + static_cast<std::uint64_t>(r * 32 + x)) & 0x3F;
+      out.push_back(static_cast<char>(c < 0x20 ? c + 0x40 : c));
+    }
+    out.push_back('\n');
+  }
+  return out;
+}
+
+// The VDG's mode as PIA1 port B drives it: bit 7 A/G (1: graphics), 4-6 GM, 3 CSS.
+std::uint8_t vdg_mode(host::Session& s) {
+  auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
+  return bus->peek(0xFF22);
+}
+
+} // namespace
+
+TEST_CASE("Dragon: Chuckie Egg loads from tape with CLOADM, the motor relay running the deck (local)", "[dragon]") {
+  const auto tape = local() / "dragon" / "cas" / "Chuckie Egg (1983)(A&F Software).cas";
+  if (!std::filesystem::exists(firmware_dir() / "d32.rom") || !std::filesystem::exists(tape)) {
+    SKIP("The Dragon ROMs or Chuckie Egg are not in tests/data/local");
+  }
+  auto s = boot("Dragon32", "None");
+  run(*s, 100);
+  s->insert_media(slot_of(*s, "tape"), read_file(tape), tape.filename().string());
+  auto* deck = s->core().service<emu::TapeDeckStatus>();
+  REQUIRE(deck != nullptr);
+  CHECK_FALSE(deck->playing());  // the motor is off until the ROM turns it on
+  type_line(*s, "CLOADM:EXEC");
+  run(*s, 50);
+  CHECK(deck->playing());
+  run(*s, 4800);  // (88 s of tape)
+  // the game's title screen is in a colour graphics mode
+  CHECK((vdg_mode(*s) & 0x80) != 0);
+}
+
+TEST_CASE("Dragon: a state saved while a tape loads replays the load exactly (local)", "[dragon]") {
+  const auto tape = local() / "dragon" / "cas" / "Chuckie Egg (1983)(A&F Software).cas";
+  if (!std::filesystem::exists(firmware_dir() / "d32.rom") || !std::filesystem::exists(tape)) {
+    SKIP("The Dragon ROMs or Chuckie Egg are not in tests/data/local");
+  }
+  auto s = boot("Dragon32", "None");
+  run(*s, 100);
+  s->insert_media(slot_of(*s, "tape"), read_file(tape), tape.filename().string());
+  type_line(*s, "CLOADM:EXEC");
+  run(*s, 600);
+  const auto state = s->save_state();
+  std::vector<std::uint64_t> first;
+  for (int i = 0; i < 600; ++i) {
+    run(*s, 1);
+    first.push_back(s->digest().video ^ (s->digest().audio * 31));
+  }
+  const auto end_state = s->save_state();
+  s->load_state(state);
+  for (int i = 0; i < 600; ++i) {
+    run(*s, 1);
+    REQUIRE((s->digest().video ^ (s->digest().audio * 31)) == first[static_cast<std::size_t>(i)]);
+  }
+  CHECK(s->save_state() == end_state);  // the machine, the tape's place and all
+}
+
+TEST_CASE("Dragon: DragonDOS lists a VDK disk and runs a game from it (local)", "[dragon]") {
+  const auto disk = local() / "dragon" / "disks" / "Dungeon Raid (1984)(Microdeal).vdk";
+  if (!std::filesystem::exists(firmware_dir() / "ddos10.rom") || !std::filesystem::exists(disk)) {
+    SKIP("The Dragon ROMs or Dungeon Raid are not in tests/data/local");
+  }
+  auto s = boot("Dragon32", "DragonDOS");
+  run(*s, 250);
+  s->insert_media(slot_of(*s, "drive_1"), read_file(disk), disk.filename().string());
+  type_line(*s, "DIR");
+  run(*s, 200);
+  auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("DUNGEON .BIN") != std::string::npos);
+  CHECK(text.find("FREE BYTES") != std::string::npos);
+  type_line(*s, "RUN\"DUNGEON.BIN\"");
+  run(*s, 600);
+  text = screen(*s);
+  INFO(text);
+  CHECK(text.find("MICRODEAL CORNWALL") != std::string::npos);
+  // the drive light and the disk panel follow the drive
+  auto* info = s->core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  const auto report = info->disk_report(0);
+  REQUIRE(report.has_value());
+  CHECK(report->cylinders == 40);
+}
+
+TEST_CASE("Dragon: a cartridge goes in and starts itself (local)", "[dragon]") {
+  const auto cart = local() / "dragon" / "disks" / "6809 Editor Assembler (1983)(Kerry, M.J.).dgn";
+  if (!std::filesystem::exists(firmware_dir() / "d32.rom") || !std::filesystem::exists(cart)) {
+    SKIP("The Dragon ROMs or the 6809 Editor Assembler cartridge are not in tests/data/local");
+  }
+  auto s = boot("Dragon32", "DragonDOS");
+  run(*s, 10);
+  s->insert_media(slot_of(*s, "cartridge"), read_file(cart), cart.filename().string());
+  run(*s, 200);
+  auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("6809 EDITOR - ASSEMBLER") != std::string::npos);
+  auto* ci = s->core().service<emu::CartridgeInfo>();
+  REQUIRE(ci != nullptr);
+  REQUIRE(ci->cartridge_report().has_value());
+  // out again: the disk cartridge is back
+  s->eject_media(slot_of(*s, "cartridge"));
+  run(*s, 250);
+  text = screen(*s);
+  INFO(text);
+  CHECK(text.find("DRAGONDOS") != std::string::npos);
+}
+
+TEST_CASE("Dragon: the printer prints what PRINT #-2 sends, acknowledging each byte (local)", "[dragon]") {
+  if (!std::filesystem::exists(firmware_dir() / "d32.rom")) {
+    SKIP("The Dragon ROMs are not in tests/data/local/firmware/dragon");
+  }
+  auto s = boot("Dragon32", "None", true);
+  std::string out;
+  s->set_printer_sink([&](std::span<const std::uint8_t> bytes) { out.append(bytes.begin(), bytes.end()); });
+  run(*s, 100);
+  type_line(*s, "PRINT #-2,\"DRAGON\"");
+  run(*s, 20);
+  CHECK(out.find("DRAGON") != std::string::npos);
+  const auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("OK", text.find("PRINT")) != std::string::npos);  // BASIC carried on: the printer answered
+}
+
+TEST_CASE("Dragon: the Tandy Color Computer 2 boots Disk Extended Color BASIC and RS-DOS reads a disk (local)",
+          "[dragon]") {
+  const auto disk = local() / "coco" / "dsk" / "Canyon Climber (1982)(Tandy)[26-3089].dsk";
+  if (!std::filesystem::exists(firmware_dir() / "bas12.rom") || !std::filesystem::exists(firmware_dir() / "disk11.rom") ||
+      !std::filesystem::exists(disk)) {
+    SKIP("The CoCo ROMs or Canyon Climber are not in tests/data/local");
+  }
+  auto s = boot("CoCo", "RSDOS");
+  run(*s, 150);
+  auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("DISK EXTENDED COLOR BASIC 1.1") != std::string::npos);
+  s->insert_media(slot_of(*s, "drive_1"), read_file(disk), disk.filename().string());
+  type_line(*s, "DIR");  // (the CoCo's keyboard rows: its own wiring)
+  run(*s, 200);
+  text = screen(*s);
+  INFO(text);
+  CHECK(text.find("CANYON") != std::string::npos);
+}
+
+TEST_CASE("Dragon: a CoCo ROM pack starts itself (Downland) (local)", "[dragon]") {
+  const auto cart = local() / "coco" / "rom" / "Downland v1.1 (1984)(Tandy)[26-3046].rom";
+  if (!std::filesystem::exists(firmware_dir() / "bas12.rom") || !std::filesystem::exists(cart)) {
+    SKIP("The CoCo ROMs or Downland are not in tests/data/local");
+  }
+  auto s = boot("CoCo", "None");
+  run(*s, 5);
+  s->insert_media(slot_of(*s, "cartridge"), read_file(cart), cart.filename().string());
+  run(*s, 200);
+  CHECK((vdg_mode(*s) & 0xF0) == 0xF0);  // PMODE 4: the artefact colours' mode
+  // the NTSC timing
+  CHECK(s->core().refresh_rate() == Rational{14'318'180, 238'944});
+}
+
+TEST_CASE("Dragon: CSAVE records onto a tape, and CLOAD reads it back (decision 20) (local)", "[dragon]") {
+  if (!std::filesystem::exists(firmware_dir() / "d32.rom")) {
+    SKIP("The Dragon ROMs are not in tests/data/local/firmware/dragon");
+  }
+  auto s = boot("Dragon32", "None");
+  run(*s, 100);
+  auto* deck = s->core().service<emu::TapeDeckStatus>();
+  REQUIRE(deck != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  s->insert_media(slot_of(*s, "tape"), blank->image, "blank.csw");
+  auto press = [&](const char* button) {
+    auto in = s->make_input();
+    in.set_pressed(*s->controller().find_button(button), true);
+    s->run_frame(in);
+    run(*s, 2);
+  };
+  type_line(*s, "10 PRINT 6*7");
+  press("Record Tape");
+  type_line(*s, "CSAVE\"T\"");
+  run(*s, 600);
+  CHECK(deck->tape_recording());
+  press("Stop Tape");
+  press("RTZ Tape");
+  type_line(*s, "NEW");
+  type_line(*s, "CLOAD");
+  run(*s, 600);
+  type_line(*s, "LIST");
+  run(*s, 20);
+  const auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("10 PRINT 6*7") != std::string::npos);
+}

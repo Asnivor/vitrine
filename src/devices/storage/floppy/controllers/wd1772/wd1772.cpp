@@ -577,7 +577,7 @@ void Wd1772::command(std::uint8_t cmd) {
     } else {
       set_motor(true);
       if ((cmd & 0xF0) != 0xD0 && !is_1793_) {
-        select(drive_, (cmd >> 1) & 1, dden_);  // SSO from U
+        select(drive_, (cmd >> 1) & 1, dden_);  // SSO from U (the 1793 has none: the interface picks the side)
       }
     }
     begin_after_spin_up();

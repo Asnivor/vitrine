@@ -2,6 +2,9 @@
 
 # MC6821 PIA
 
+Two models live here: `Mc6821` (below), the simple one the Opus Discovery uses, and `Pia6821`, the
+full chip the Dragon uses (see the end).
+
 Motorola's Peripheral Interface Adapter: two 8-bit ports A and B, each with a data direction register
 and a control register, and the control lines CA1, CA2, CB1 and CB2. Used by:
 - the Opus Discovery: port A for its drive select, side, density, printer BUSY and joystick enable; port B
@@ -45,3 +48,23 @@ lines' modes and interrupt flags). Vitrine's own code.
 - port A reading its pins and port B its outputs;
 - CA1 and CB1 interrupts and their clearing; CA2's manual output;
 - CB2's manual mode and write strobe.
+
+## Pia6821: the full chip
+
+`pia6821.{h,cpp}`, ported from **XRoar**'s `src/mc6821.c` (Ciaran Anscomb, GPL-3.0-or-later; commit 0b5fe36a,
+2026-12-07): the Dragon's two PIAs (`cores/dragon`). Changed: a class with its timed events as absolute times the
+owner runs (no event queue or delegates), savestates in Vitrine's archive.
+
+- **The ports' electrics:** side A has pull-ups (an input reads high unless the outside sinks it); side B sources
+  and sinks. The owner sets `in_sink`/`in_source`; `value_a()`/`value_b()` are what the outside sees.
+- **Cx1** interrupt inputs on either edge (CRx bit 1), with **IRQA/IRQB** rising about 1 us after the edge (the
+  data sheet's tRS3); reading the data register clears the flags.
+- **Cx2** as an interrupt input, or an output: set/reset (CRx bits 4-3), the read strobe (A) or write strobe (B)
+  restored by Cx1 or by E, each strobe falling a short delay after the access.
+- Each source's enable gates the delayed IRQ, which is inhibited only if both are disabled (Ian Wellock's
+  finding, in XRoar).
+
+Kept apart from `Mc6821` so the Opus's states and behaviour stay exactly as they were.
+
+Tests: `tests/pia6821_tests.cpp` (DDR/data, the pull-ups, CA1/CB1 edges and IRQ delays, the flags' clearing, CA2
+and CB2 outputs, the strobes).

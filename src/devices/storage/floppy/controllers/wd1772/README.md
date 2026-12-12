@@ -42,10 +42,12 @@ it:
 - Type II's L bit: 0 reads the length code as 256, 512, 1024, 128.
 
 **The WD1793 (2026-12-11):** `set_1793` makes it the FD1793 of the Oric's Microdisc (MAME clocks it at
-8 MHz / 8), from the WD179X datasheet: the 2797's head load, timing and READY, but
+8 MHz / 8) and the WD1793 of Tandy's Disk BASIC cartridge (RS-DOS, the Dragon core's Color Computer), from the
+WD179X datasheet: the 2797's head load, timing and READY, but
 - no SSO: the interface picks the side;
 - a Type II compares the ID's side only with C (bit 1) set, against S (bit 3);
 - the IBM sector lengths (128, 256, 512, 1024) only.
+The Didaktik's and DragonDOS's 2797 are unchanged.
 
 ## Not modelled
 
