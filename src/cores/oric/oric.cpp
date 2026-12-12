@@ -254,6 +254,7 @@ public:
     m.set_volume(static_cast<int>(s.get_int("volume")));
     const auto& display = s.get_string("display");
     clean_mode_ = display == "Clean";
+    m.monitor_on = !clean_mode_;
     const std::string kind = display == "Monitor" ? "Monitor" : "TV";
     if (kind != monitor_kind_ || !m.monitor) {
       using Profile = devices::CrtMonitor::Profile;

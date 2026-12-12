@@ -131,7 +131,8 @@ public:
   std::vector<std::uint8_t> ram;  // 64K: the top 16K the overlay RAM, under the ROM
   // The raw picture, palette indices (8: blanked) for every pixel of the field (Ula::kLinePixels a line).
   std::vector<std::uint8_t> raw_picture;
-  std::unique_ptr<devices::CrtMonitor> monitor;  // a TV or a monitor (none: the raw picture is the output)
+  std::unique_ptr<devices::CrtMonitor> monitor;  // a TV or a monitor
+  bool monitor_on = true;  // the monitor is fed (off with the clean picture: a setting, not state)
   std::uint64_t frame_count = 0;
 
   // the memory the CPU sees at C000-FFFF: the ROM, the overlay RAM, or a disk interface's EPROM over either

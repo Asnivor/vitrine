@@ -304,7 +304,7 @@ void Machine::execute_frame(bool render) {
       auto* line = raw_picture.data() + static_cast<std::size_t>(v) * Ula::kLinePixels + static_cast<std::size_t>(h) * Ula::kPixelsPerCycle;
       std::copy(px.begin(), px.end(), line);
     }
-    if (monitor) {
+    if (monitor_on) {
       for (const auto p : px) {
         monitor->video_clock(kPalette[p], hs, vs, render);
       }
@@ -315,7 +315,7 @@ void Machine::execute_frame(bool render) {
     }
   }
   last_frame_cycles_ = static_cast<int>(frame_cycle_);
-  if (monitor) {
+  if (monitor_on) {
     monitor->end_frame();
   }
   ++frame_count;
