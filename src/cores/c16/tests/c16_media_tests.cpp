@@ -251,6 +251,7 @@ TEST_CASE("C16: trace a disk load (local, dev)", "[.c16dev2]") {
   insert(*s, std::getenv("C16SLOT") ? static_cast<std::size_t>(std::atoi(std::getenv("C16SLOT"))) : 1, disk);
   run(*s, std::getenv("C16N") ? std::atoi(std::getenv("C16N")) : 600);
   std::printf("%s", screen(*s).c_str());
+  std::printf("$EF=%02X $CD=%02X\n", s->core().service<emu::MemoryDomains>()->find("System Bus")->peek(0xEF), s->core().service<emu::MemoryDomains>()->find("System Bus")->peek(0xCD));
   std::vector<std::string> ring(400);
   std::size_t at = 0;
   auto* tracer = s->core().service<emu::Tracer>();
