@@ -98,8 +98,11 @@ inline std::uint64_t reg(host::Session& s, const std::string& name) {
 inline std::string screen(host::Session& s) {
   auto* mem = s.core().service<emu::MemoryDomains>();
   REQUIRE(mem != nullptr);
-  auto* bus = mem->find("System Bus");
+  // (the ULA's RAM and the OS ROM's font, not the CPU's view: an Electron 64's shadow RAM hides the screen from it)
+  auto* bus = mem->find("RAM");
+  auto* os = mem->find("OS ROM");
   REQUIRE(bus != nullptr);
+  REQUIRE(os != nullptr);
   const int mode = static_cast<int>(reg(s, "MODE"));
   const auto base = static_cast<std::uint32_t>(reg(s, "SCREEN"));
   const bool text = mode == 3 || mode == 6;
@@ -125,7 +128,7 @@ inline std::string screen(host::Session& s) {
       for (int g = 33; g < 127 && !blank; ++g) {
         bool match = true;
         for (int i = 0; i < 8 && match; ++i) {
-          match = bus->peek(0xC000u + static_cast<std::uint32_t>((g - 32) * 8 + i)) == cell[i];
+          match = os->peek(static_cast<std::uint32_t>((g - 32) * 8 + i)) == cell[i];
         }
         if (match) {
           ch = static_cast<char>(g);

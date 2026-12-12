@@ -77,6 +77,9 @@ Machine::Machine(Config config)
     : link{this}, cpu(link, devices::M6502Variant::Nmos6502), monitor(devices::CrtMonitor::Profile::cub()),
       config_(std::move(config)) {
   ram.assign(0x8000, 0);
+  if (config_.mrb != Mrb::None) {
+    mrb_.assign(0x8000, 0);
+  }
   os_ = rom16(config_.os);
   basic_ = rom16(config_.basic);
   // the OS 1.00's tape interrupt handler reads the data register here (LDY &FE04): loader acceleration needs it
@@ -114,6 +117,7 @@ Machine::Machine(Config config)
 
 void Machine::fill_power_on_ram() {
   std::fill(ram.begin(), ram.end(), std::uint8_t{0});  // a fixed pattern (deterministic)
+  std::fill(mrb_.begin(), mrb_.end(), std::uint8_t{0});
   if (config_.plus3 == Plus3::AdfsDfs) {
     dfs_ = rom16(config_.dfs_rom);  // the DFS's sideways RAM, its image loaded again
   }
@@ -134,6 +138,8 @@ void Machine::power_on() {
   hsync_ = vsync_ = false;
   cpu_held_ = cpu_waiting_ = false;
   ext_rom_ = 0;
+  mrb_mapped_ = true;
+  vdu_drivers_ = false;
   adc.reset();
   fdc.reset();
   disc_control_write(0);
@@ -319,7 +325,7 @@ Machine::UlaView Machine::ula() const {
 
 Machine::Slot Machine::slot_of(std::uint16_t a) const {
   if (a < 0x8000) {
-    return Slot::Ram;
+    return mrb_ram(a) ? Slot::Rom : Slot::Ram;  // (the Master RAM Board's static RAM: at 2 MHz, never held)
   }
   if (a >= 0xFC00 && a < 0xFF00) {
     return Slot::Io;
@@ -401,6 +407,9 @@ std::uint8_t Machine::read_fred(std::uint16_t a) {
 }
 
 void Machine::write_fred(std::uint16_t a, std::uint8_t v) {
+  if (a == 0xFC7F && config_.mrb != Mrb::None) {
+    mrb_mapped_ = (v & 0x80) == 0;  // the Master RAM Board's switch, as the OS 3.00 sets it
+  }
   if (config_.plus1) {
     if (a == 0xFC70) {
       adc.write(v);
@@ -425,7 +434,18 @@ void Machine::write_fred(std::uint16_t a, std::uint8_t v) {
 
 std::uint8_t Machine::read(std::uint16_t a) {
   if (a < 0x8000) {
+    if (config_.mrb != Mrb::None) [[unlikely]] {
+      if (cpu.sync()) {
+        vdu_drivers_ = (a & 0xE000) == 0xC000;
+      }
+      if (mrb_ram(a)) {
+        return mrb_[a];
+      }
+    }
     return ram[a];
+  }
+  if (config_.mrb != Mrb::None && cpu.sync()) [[unlikely]] {
+    vdu_drivers_ = (a & 0xE000) == 0xC000;  // the OS's VDU drivers, &C000-&DFFF, see the screen
   }
   if (a < 0xC000) {
     switch (page_ & 0x0E) {
@@ -466,7 +486,11 @@ std::uint8_t Machine::read(std::uint16_t a) {
 
 void Machine::write(std::uint16_t a, std::uint8_t v) {
   if (a < 0x8000) {
-    ram[a] = v;
+    if (mrb_ram(a)) [[unlikely]] {
+      mrb_[a] = v;
+    } else {
+      ram[a] = v;
+    }
     return;
   }
   if (a < 0xC000) {
@@ -487,7 +511,7 @@ void Machine::write(std::uint16_t a, std::uint8_t v) {
 
 std::uint8_t Machine::peek(std::uint16_t a) const {
   if (a < 0x8000) {
-    return ram[a];
+    return mrb_ram(a) ? mrb_[a] : ram[a];
   }
   if (a < 0xC000) {
     switch (page_ & 0x0E) {
@@ -953,6 +977,13 @@ void Machine::sync_state(emu::StateArchive& ar) {
     monitor.sync_state(ar);
     synth.sync_state(ar);
     ar.sync_vector("ram", ram);
+    if (config_.mrb != Mrb::None) {
+      ar.section("mrb", 1, [&] {
+        ar.sync_vector("ram", mrb_);
+        ar.sync("mapped", mrb_mapped_);
+        ar.sync("vdu_drivers", vdu_drivers_);
+      });
+    }
     if (config_.plus3 == Plus3::AdfsDfs) {
       ar.sync_vector("dfs_ram", dfs_);
     }

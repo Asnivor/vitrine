@@ -45,7 +45,12 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("model", "Model",
                "The Acorn Electron (1983): the BBC Micro's little brother, its circuits in one ULA, 32K of RAM shared "
                "with the screen, the BBC's BASIC and much of its OS.",
-               "Electron", {{"Electron", "Acorn Electron"}});
+               "Electron", {{"Electron", "Acorn Electron"}, {"Electron64", "Electron 64 (Master RAM Board)"}});
+    s.add_enum("mrb_mode", "Master RAM Board",
+               "The Electron 64's switch (Slogger's Master RAM Board, 32K of fast RAM, and its OS 3.00): Normal (as an "
+               "Electron), Turbo (the bottom 12K in the fast RAM: programs run at 2 MHz in any mode) or 64K (a shadow "
+               "mode: all of RAM fast and free, the screen apart, seen only by the OS's VDU drivers).",
+               "Shadow", {{"Normal", "Normal"}, {"Turbo", "Turbo"}, {"Shadow", "64K (shadow)"}});
     s.add_bool("plus1", "Plus 1",
                "Acorn's Plus 1 expansion: two ROM cartridge sockets, an analogue port for joysticks (an ADC0844) and "
                "a parallel printer port. Most Electrons that played games had one; cartridges and joysticks need it. "
@@ -139,7 +144,13 @@ public:
       }
       return std::move(*rom);
     };
-    base_.os = firmware("electron.os", "Electron OS 1.00 ROM");
+    if (sync.get_string("model") == "Electron64") {
+      base_.os = firmware("electron.os300", "Master RAM Board OS 3.00 ROM");
+      const auto& m = sync.get_string("mrb_mode");
+      base_.mrb = m == "Normal" ? electron::Mrb::Normal : m == "Turbo" ? electron::Mrb::Turbo : electron::Mrb::Shadow;
+    } else {
+      base_.os = firmware("electron.os", "Electron OS 1.00 ROM");
+    }
     base_.basic = firmware("electron.basic", "BASIC II ROM");
     base_.plus1 = sync.get_bool("plus1");
     if (base_.plus1) {
@@ -791,6 +802,10 @@ private:
       os_domain_.rebind(std::span(const_cast<std::vector<std::uint8_t>&>(machine_->config().os)));
       basic_domain_.rebind(std::span(const_cast<std::vector<std::uint8_t>&>(machine_->config().basic)));
       domain_ptrs_ = {&ram_domain_, &bus_domain_, &os_domain_, &basic_domain_};
+      if (!machine_->mrb_memory().empty()) {
+        mrb_domain_.rebind(machine_->mrb_memory());
+        domain_ptrs_.push_back(&mrb_domain_);
+      }
     }
     return domain_ptrs_;
   }
@@ -838,8 +853,9 @@ private:
   ByteSpanDomain ram_domain_{"RAM", {}};
   ByteSpanDomain os_domain_{"OS ROM", {}, false};
   ByteSpanDomain basic_domain_{"BASIC ROM", {}, false};
+  ByteSpanDomain mrb_domain_{"Master RAM Board", {}};
   // The 6502's view: RAM, the paged ROM (or the keyboard), the OS and the I/O registers, read without side effects;
-  // writes go to RAM only.
+  // writes go to RAM only (the Master RAM Board's where the CPU sees it).
   class BusDomain final : public MemoryDomain {
   public:
     explicit BusDomain(const std::unique_ptr<electron::Machine>& m) : m_(m) {}
@@ -849,9 +865,7 @@ private:
       return m_->peek(static_cast<std::uint16_t>(address));
     }
     void poke(std::uint64_t address, std::uint8_t value) override {
-      if ((address & 0xFFFF) < 0x8000) {
-        m_->ram[address & 0x7FFF] = value;
-      }
+      m_->poke_ram(static_cast<std::uint16_t>(address), value);
     }
 
   private:
@@ -880,6 +894,9 @@ public:
          {{"2863b45dc880a7ed91ad9828795a3eb5ed0bcdd4", 16384, "OS 1.00 (I/O pages as read)", S::Ideal},
           {"a48b8fa0cfb09140e808ac8a187316c605a0b32e", 16384, "OS 1.00 (I/O pages zero)", S::Ideal},
           {"9f110b21d64dd6fa8f76c47109540de57d9ea310", 16384, "OS 1.00 (I/O pages as read)", S::Ideal}}},
+        {"electron.os300", "Slogger OS 3.00 (the Master RAM Board's)", false,
+         {{"e759e77efd8073c74a04b3907adcca4c6edd1cc8", 16384, "OS 3.00", S::Ideal},
+          {"165e42ff4164a842e56f08ebd420d5027af99fdd", 16384, "OS 3.00 (MAME's)", S::Ideal}}},
         {"electron.basic", "BASIC II", true, {{"4a7393f3a45ea309f744441c16723e2ef447a281", 16384, "BASIC II", S::Ideal}}},
         {"electron.plus1", "Plus 1 expansion ROM (Expansion 1.00)", true,
          {{"2de04ab7c81414d6c9c967f965c53fc276392463", 4096, "Expansion 1.00", S::Ideal}}},

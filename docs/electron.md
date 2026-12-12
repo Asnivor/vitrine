@@ -5,6 +5,8 @@ Core id `electron`. Built overnight 2026-12-12 (branch `night2/electron`).
 
 ## 1. Status
 
+- **Models:** the Electron (OS 1.00), and the Electron 64: Slogger's Master RAM Board (32K of 2 MHz RAM and its
+  OS 3.00), in its Normal, Turbo or 64K (shadow) mode.
 - **Boots** to BASIC with every combination of its expansions (bare; Plus 1; Plus 3 with ADFS; Plus 3 with ADFS
   and the 1770 DFS), and takes typing through the GUI's default bindings.
 - **The ULA** as ElectronFpga rebuilt it from the chip: the screen modes 0-6 (and "mode 7", which is mode 4's),
@@ -51,7 +53,13 @@ Acorn's expansions plug into the edge connector at the back:
   in ROM 4. Its 1770 drives no interrupt: the filing systems poll its status. DFS came from others; ACP's
   Advanced 1770 DFS is the common one.
 
-Other boards (Slogger's Master RAM Board and Turbo Driver, the sideways ROM/RAM boxes, Pres's Advanced Plus
+**Slogger's Master RAM Board** (1986; sold fitted as the Electron 64): 32K of static RAM beside the ULA's, which
+the CPU reaches at 2 MHz in any mode, and a new OS (3.00). A switch on the board picks Normal, Turbo (the bottom 12K,
+program and variables, in the fast RAM) or 64K (all of RAM in the fast RAM but for the OS's VDU drivers at
+&C000-&DFFF, which see the ULA's screen RAM: BASIC gets 28K free in every mode, and runs at full speed). &FC7F bit 7
+low maps it in (MAME's `electron.cpp`).
+
+Other boards (Slogger's Turbo Driver, the sideways ROM/RAM boxes, Pres's Advanced Plus
 range, the Mode 7 display unit) are open items (§10).
 
 ## 3. References and their licences
@@ -78,13 +86,13 @@ In `tests/data/local/firmware/electron/` (and copied into each build's `userdata
 | `electron.plus1` | Expansion 1.00 (4K) | `2de04ab7…` | Elkulator 1.0 (MAME's `plus1.rom`) |
 | `electron.adfs` | ADFS 1.00 | `e7c7a109…` | Elkulator 1.0 (MAME's `adfs.rom`) |
 | `electron.dfs` | ACP 1770 DFS 2.20 | `eaf340b6…` | Elkulator 1.0 |
+| `electron.os300` | Slogger OS 3.00 (the Master RAM Board's) | `e759e77e…` (MAME's `165e42ff…` also accepted) | Elkulator 1.0 |
 
 Every dump of the OS found differs from the others only at &3C00-&3EFF, the credits text, which sits under the I/O
 pages (&FC00-&FEFF) and which no CPU can read: dumps made through a machine have it garbled or zeroed. All three
 are accepted as Ideal (open question 16). MAME's chip dump (the OS and BASIC as one 32K ROM) is not among them.
 
-Also local, not used yet: Slogger's OS 3.00 for the Master RAM Board, and Complex Software Systems' Sound
-Expansion 3.00 ROM.
+Also local, not used yet: Complex Software Systems' Sound Expansion 3.00 ROM.
 
 ## 5. Design
 
@@ -194,7 +202,8 @@ Lock and Left Alt; COPY on End; BREAK on Insert; ESCAPE on Escape. The function 
 
 ## 7. Settings
 
-Sync: `model` (the Electron), `plus1` (on), `plus3` (None, ADFS, ADFS and DFS), `auto_tape` (on),
+Sync: `model` (the Electron, or the Electron 64), `mrb_mode` (the Electron 64's switch: Normal, Turbo, 64K; 64K by
+default), `plus1` (on), `plus3` (None, ADFS, ADFS and DFS), `auto_tape` (on),
 `accelerate_loaders` (on), `printer` (off; with the Plus 1).
 
 Display: `volume`, `display` (a TV through the modulator, the default; or the Cub), `monitor_brightness`,
@@ -223,15 +232,27 @@ Display: `volume`, `display` (a TV through the modulator, the default; or the Cu
 - Plus 3: a disc built by the test (an ADFS M disc with a !BOOT) catalogues under ADFS and boots with SHIFT+BREAK
   (*OPT 4,3: its PRINT 6*7 runs); Camelot's DFS disc catalogues under the DFS.
 - Sound: SOUND 1,-15,53 plays 262 Hz (middle C).
-- Contention: a RAM loop runs about half as fast in MODE 0 as in MODE 4.
+- Contention: a RAM loop runs about half as fast in MODE 0 as in MODE 4; on the Electron 64 in its 64K mode it runs
+  at 2 MHz in MODE 0.
+
+### 9.1 The tape survey
+
+Forty UEFs spread across TOSEC's games (every eighteenth, alphabetically, alternates and hacks left out), each loaded
+with CHAIN "" (accelerated) and run 4,000 frames (`tools`: a Lua script through `vitrine-cli run`, a screenshot of
+each): **38 reach their title or game**: Alphaswap, Code Breaker, Planetoid, Strange Odyssey, The Axe of Kolt, Beeb
+Trek, Bonecruncher, Bullseye, Chess, Commonwealth '86, Crystal Castles, Deathstar, E Type, Castlemaze, The Five
+Doctors, Fruit Machine, The Golden Figurine, Gunfighter, Horse Race, Indoor Soccer, Joey, Kissin' Kousins, The Magic
+Sword, The Mine, Mr. Freeze, Overdrive, Percy Penguin, Plunder, Questprobe 1, Repton 3, Roboto, Savage Pond, Spycat,
+Stix, Super Agent Flint II, Backgammon, Tomb of Death, Video Pinball. Anarchy Zone (Atlantis) was still loading its
+zones at 4,000 frames (a long multi-file load, not a failure). Snooker (Visions) answers "Bad program": its first
+file is machine code, for *RUN, and real-time loading does the same.
 
 Seen running (screenshots, not in the tests): Chuckie Egg (tape, both ways), Hopper (cartridge), Camelot (disc,
 booted with SHIFT+BREAK to its title).
 
 ## 10. Open items
 
-- **More expansions:** Slogger's Master RAM Board (64K, shadow and turbo modes; OS 3.00 is local) and Turbo
-  Driver; sideways ROM/RAM boards (the Plus 1's socket 13, Rombox Plus, Pres's AP2/AP3/AP4/AP6); the First Byte and
+- **More expansions:** Slogger's Turbo Driver; sideways ROM/RAM boards (the Plus 1's socket 13, Rombox Plus, Pres's AP2/AP3/AP4/AP6); the First Byte and
   Plus 1 joystick interfaces' digital variants; the Plus 2; the Mode 7 display unit; the Electron's RS423 cartridge.
 - **Cartridge types:** only plain ROM cartridges; MAME knows a dozen banked ones (the Mega Games Cartridge, ABR,
   AP4/AP5, Click, Cumana, Peg 400, ROM+144, Sound Expansion).
@@ -239,5 +260,5 @@ booted with SHIFT+BREAK to its title).
 - **The ULA's fine timing:** the interrupts' exact pixel within their line, the CPU's IRQ sampling against the
   stopped clock, and the RTC's position against VSYNC need checking against the `timings/` captures. ULA "snow"
   (none on the Electron, as far as is known) not modelled.
-- **A tape survey** of the TOSEC set (725 UEFs) has not been run.
+- **The tape survey** covered 40 of TOSEC's 725 game UEFs; the rest, and the disc images, are not surveyed.
 - The OS's chip dump (MAME's `os_basic.ic2`, 32K) as a known dump.

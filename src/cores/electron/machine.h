@@ -31,6 +31,12 @@ namespace vitrine::cores::electron {
 // discs most Electron disc software came on.
 enum class Plus3 : int { None, Adfs, AdfsDfs };
 
+// Slogger's Master RAM Board (the Electron 64): 32K of static RAM beside the ULA's, at 2 MHz whatever the mode, and
+// its switch: Normal (off), Turbo (the bottom 12K, where programs and BASIC's variables are, in the fast RAM) or 64K
+// (all of RAM in the fast RAM but for the OS's VDU drivers, which see the screen: a shadow mode). The OS 3.00 drives
+// it (&FC7F bit 7 low maps it).
+enum class Mrb : int { None, Normal, Turbo, Shadow };
+
 // A cartridge in one of the Plus 1's sockets: its two ROMs (the lower is paged as the socket's even number, the
 // upper as the odd), 16K each, &FF where there is none.
 struct Cartridge {
@@ -52,6 +58,7 @@ struct Config {
   bool auto_tape = true;            // the deck follows the cassette motor relay
   bool accelerate_loaders = true;   // the cassette receiver has its next byte as soon as the last is taken
   bool printer = false;             // a printer on the Plus 1's parallel port
+  Mrb mrb = Mrb::None;
 };
 
 class Machine;
@@ -126,6 +133,14 @@ public:
   std::uint8_t read(std::uint16_t a);
   void write(std::uint16_t a, std::uint8_t v);
   [[nodiscard]] std::uint8_t peek(std::uint16_t a) const;  // without side effects (tools)
+  // the Master RAM Board's RAM (empty without one)
+  [[nodiscard]] std::span<std::uint8_t> mrb_memory() { return mrb_; }
+  // RAM as the CPU sees it now (the Master RAM Board's or the ULA's), written by tools
+  void poke_ram(std::uint16_t a, std::uint8_t v) {
+    if (a < 0x8000) {
+      (mrb_ram(a) ? mrb_ : ram)[a] = v;
+    }
+  }
 
   // the ULA's registers as tools see them
   struct UlaView {
@@ -195,6 +210,15 @@ private:
   [[nodiscard]] std::int64_t total_cycles() const override { return static_cast<std::int64_t>(cycles_); }
 
   void fill_power_on_ram();
+  // the Master RAM Board's RAM answers for this address now
+  [[nodiscard]] bool mrb_ram(std::uint16_t a) const {
+    if (!mrb_mapped_ || config_.mrb == Mrb::None || config_.mrb == Mrb::Normal) {
+      return false;
+    }
+    return a < 0x3000 || (config_.mrb == Mrb::Shadow && !vdu_drivers_);
+  }
+  std::vector<std::uint8_t> mrb_;
+  bool mrb_mapped_ = true, vdu_drivers_ = false;
 
   Config config_;
   std::vector<std::uint8_t> os_, basic_, plus1_rom_, adfs_, dfs_;

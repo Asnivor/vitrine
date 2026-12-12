@@ -10,6 +10,8 @@
 #include "host/input/input_chain.h"
 #include "host/runner.h"
 
+#include <filesystem>
+
 #include <catch2/catch_test_macros.hpp>
 
 using namespace vitrine;
@@ -136,4 +138,64 @@ TEST_CASE("Electron: the debugger's services: registers, disassembly, trace, exe
   run(*s, 1);
   hooks->set_ram_access_hook({});
   CHECK(writes > 0);
+}
+
+TEST_CASE("Electron: the Electron 64's Master RAM Board: OS 3.00, and RAM at 2 MHz in its 64K mode (local)", "[electron]") {
+  if (!have_roms() || !std::filesystem::exists(firmware_dir() / "os300.rom")) {
+    SKIP("The Electron ROMs (with OS 3.00) are not in tests/data/local/firmware/electron");
+  }
+  const auto* f = cores::find_core("electron");
+  // a loop in RAM (INC &70: JMP), counted over ten frames in MODE 0: on the Electron the ULA holds it for most of each
+  // line; the board's RAM answers at 2 MHz whatever the mode
+  const auto loop = [&](const char* model, const char* mrb) {
+    auto sync = sync_for(false, "None");
+    sync.set("model", std::string(model));
+    sync.set("mrb_mode", std::string(mrb));
+    host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+    run(s, 150);
+    const auto text = screen(s);
+    INFO(text);
+    CHECK(text.find("BASIC") != std::string::npos);
+    auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
+    const std::uint8_t code[] = {0x78, 0xE6, 0x70, 0x4C, 0x01, 0x20};
+    for (std::size_t i = 0; i < sizeof code; ++i) bus->poke(0x2000 + i, code[i]);
+    // MODE 0 then CALL &2000, typed
+    auto* dbg = s.core().service<emu::Debuggable>();
+    (void)dbg;
+    host::InputChain chain(s.controller());
+    chain.set_bindings(f->default_bindings());
+    const auto press = [&](std::initializer_list<const char*> keys) {
+      host::HostInput in;
+      for (const char* k : keys) in.pressed.insert(k);
+      const auto frame = chain.latch(in);
+      for (int i = 0; i < 3; ++i) s.run_frame(frame);
+      run(s, 3);
+    };
+    for (const char* k : {"M", "O", "D", "E", "0"}) press({k});
+    press({"Return"});
+    run(s, 10);
+    for (const char* k : {"C", "A", "L", "L"}) press({k});
+    press({"Left Shift", "6"});
+    for (const char* k : {"2", "0", "0", "0"}) press({k});
+    press({"Return"});
+    run(s, 2);
+    int count = 0;
+    auto* hooks = s.core().service<emu::ExecHooks>();
+    hooks->set_exec_hook([&](std::uint64_t) { ++count; });
+    run(s, 10);
+    hooks->set_exec_hook({});
+    return count;
+  };
+  const int plain = loop("Electron", "Shadow");
+  const int shadow = loop("Electron64", "Shadow");
+  INFO("instructions in 10 frames in MODE 0: Electron " << plain << ", Electron 64 (64K mode) " << shadow);
+  // 8 cycles a loop at 2 MHz: 100,000 instructions in ten frames
+  CHECK(shadow > 90000);
+  CHECK(shadow > plain * 3);
+  // and it replays deterministically
+  auto sync = sync_for(true, "None");
+  sync.set("model", std::string("Electron64"));
+  const auto report = host::verify_determinism(*f, sync, 200, 1, options());
+  INFO(report.check << " at frame " << report.frame << ": " << report.detail);
+  CHECK(report.passed);
 }
