@@ -182,7 +182,14 @@ Before the fixes, 8 of the 42 failed with ?IO ERROR (short leaders, and Brock's 
 
 - Stewart Orchard's tmgtest and the VDG/SAM glitch tests: not public; ask the Dragon community.
 - PAK snapshots; Delta DOS's controller; a third and fourth drive (the WD1772 model has two).
-- Accelerated tape loading (XRoar's ROM traps): the GUI's fast tape loading runs unthrottled meanwhile.
+- ~~Accelerated tape loading~~ **Done 2026-12-12:** the sync setting "Accelerate loaders" (on, as on the other
+  cores). On entry to BASIC's BITIN and CBIN (only where the ROM's bytes are those routines: the Dragon 32, the Dragon
+  64's 32K-mode BASIC, Color BASIC 1.0-1.2), the routine runs outside the CPU as XRoar's fast loading does: the
+  pulse-width count in the same direct-page bytes, A, B and the flags as the ROM leaves them, the tape moved on by the
+  cycles the routine would take (16 ticks each), then the ROM's RTS; the machine's clock stands still. Only with
+  interrupts masked, as the ROM reads tape. Leader sync and the motor delay still run in the ROM. Chuckie Egg's
+  CLOADM takes 98 frames against 4,601, and memory is byte-for-byte the real-time load's (test "Dragon: loader
+  acceleration loads a tape the same, sooner"). Not yet: the Dragon 64's 64K-mode BASIC (other addresses).
 - The CoCo's RS-232 (bit-banged; XRoar traps the ROM's print routine for its printer), the Color Computer 1 and 2B
   (the 6847T1), PAL CoCos.
 - The Dragon 64's ACIA is registers only: nothing sent or received.

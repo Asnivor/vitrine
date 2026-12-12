@@ -31,7 +31,8 @@ std::vector<std::uint8_t> read_file(const std::filesystem::path& p) {
   return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
-std::unique_ptr<host::Session> boot(const std::string& model, const std::string& dos, bool printer = false) {
+std::unique_ptr<host::Session> boot(const std::string& model, const std::string& dos, bool printer = false,
+                                    bool accelerate = true) {
   const auto* f = cores::find_core("dragon");
   static host::FirmwareManager fw(firmware_dir(), std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
   host::SessionOptions o;
@@ -40,6 +41,7 @@ std::unique_ptr<host::Session> boot(const std::string& model, const std::string&
   sync.set("model", model);
   sync.set("dos", dos);
   sync.set("printer", printer);
+  sync.set("accelerate_loaders", accelerate);
   emu::SettingsValues settings(f->settings_schema());
   settings.set("signal", "Clean");  // (the CoCo's composite decode is slow in a debug build; not what these test)
   return std::make_unique<host::Session>(*f, sync, settings, o);
@@ -286,3 +288,51 @@ TEST_CASE("Dragon: CSAVE records onto a tape, and CLOAD reads it back (decision 
   INFO(text);
   CHECK(text.find("10 PRINT 6*7") != std::string::npos);
 }
+
+// Loader acceleration (BITIN and CBIN run outside the CPU): the same bytes, far sooner.
+TEST_CASE("Dragon: loader acceleration loads a tape the same, sooner (local)", "[dragon]") {
+  const auto tape = local() / "dragon" / "cas" / "Chuckie Egg (1983)(A&F Software).cas";
+  if (!std::filesystem::exists(firmware_dir() / "d32.rom") || !std::filesystem::exists(tape)) {
+    SKIP("The Dragon ROMs or Chuckie Egg are not in tests/data/local");
+  }
+  struct Load {
+    int frames = -1;
+    std::vector<std::uint8_t> ram;
+  };
+  auto load = [&](bool accelerate) {
+    auto s = boot("Dragon32", "None", false, accelerate);
+    run(*s, 100);
+    s->insert_media(slot_of(*s, "tape"), read_file(tape), tape.filename().string());
+    type_line(*s, "CLOADM");  // (no EXEC: memory compared once loaded)
+    auto* deck = s->core().service<emu::TapeDeckStatus>();
+    Load r;
+    // the load is over when the motor stops for the last time (the ROM stops it between the header and the data)
+    bool was_playing = false;
+    for (int f = 0; f < 8000; ++f) {
+      run(*s, 1);
+      if (was_playing && !deck->playing()) {
+        r.frames = f;
+      }
+      was_playing = deck->playing();
+    }
+    run(*s, 5);
+    auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
+    for (std::uint16_t a = 0x0600; a < 0x7F00; ++a) {
+      r.ram.push_back(bus->peek(a));
+    }
+    return r;
+  };
+  const auto fast = load(true);
+  const auto slow = load(false);
+  REQUIRE(fast.frames > 0);
+  REQUIRE(slow.frames > 0);
+  INFO("accelerated " << fast.frames << " frames, real time " << slow.frames);
+  CHECK(fast.frames * 3 < slow.frames);
+  std::size_t differ = 0;
+  for (std::size_t i = 0; i < fast.ram.size(); ++i) {
+    differ += fast.ram[i] != slow.ram[i] ? 1 : 0;
+  }
+  INFO(differ << " bytes of &0600-&7EFF differ");
+  CHECK(differ == 0);
+}
+

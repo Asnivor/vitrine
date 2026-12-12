@@ -2,7 +2,8 @@
 // Copyright 2003-2026 Ciaran Anscomb
 // Derived from: XRoar src/dragon/dragon.c, dragon32.c, dragon64.c, coco.c, src/vdg_pal.c, src/sound.c, src/dragondos.c,
 // src/rsdos.c,
-// src/ram.c (the power-on pattern) and src/vdg_palette.c (the Dragon 64's measured palette) (XRoar, a Dragon/Tandy
+// src/ram.c (the power-on pattern), src/vdg_palette.c (the Dragon 64's measured palette) and src/tape.c (its fast
+// loading: the ROM's BITIN and CBIN run outside the CPU) (XRoar, a Dragon/Tandy
 // CoCo emulator, GPL-3.0-or-later)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later.
 
@@ -739,6 +740,168 @@ void Machine::on_instruction(std::uint16_t pc) {
     step_hook(pc, interrupt_pending_);
   }
   interrupt_pending_ = false;
+  // the ROM reads tape with interrupts masked (ORCC #&50)
+  if (config_.accelerate_loaders && motor_ && deck.playing() && !deck.recording() && (cpu.CC & 0x50) == 0x50) {
+    accelerate_tape(pc);
+  }
+}
+
+// ---- loader acceleration (docs/dragon.md) ----
+//
+// XRoar's fast loading: on entry to BASIC's BITIN (a bit) or CBIN (a byte) the routine is run outside the CPU, as
+// the ROM would run it: its pulse-width count kept in the same direct-page bytes, its flags and A left as the ROM
+// leaves them, and the tape moved on by the CPU cycles the routine would have taken. Then the ROM's RTS. The
+// machine's own clock doesn't move: to it the tape played faster. Only where the ROM's bytes are BITIN's and
+// CBIN's (the Dragon 32's, the Dragon 64's 32K-mode BASIC, Color BASIC 1.0-1.2), and only with interrupts masked.
+
+namespace {
+
+struct TapeRom {
+  std::uint16_t bitin, cbin;
+  std::uint8_t pwcount, bcount, bphase, minpw1200, maxpw1200, mincw1200;
+};
+constexpr TapeRom kDragonTapeRom{0xBDA5, 0xBDAD, 0x82, 0x83, 0x84, 0x93, 0x94, 0x92};
+constexpr TapeRom kCocoTapeRom{0xA755, 0xA749, 0x83, 0x82, 0x84, 0x91, 0x90, 0x8F};
+
+constexpr std::uint8_t kC = 0x01, kV = 0x02, kZ = 0x04, kN = 0x08;
+constexpr std::int64_t kTicksPerCycle = 16;  // a CPU cycle at the SAM's slow rate, at which the ROM reads tape
+constexpr std::int64_t kGiveUpTicks = 14'000'000;  // a routine still waiting after a second of tape: no tape there
+
+const TapeRom* tape_rom_at(const Machine& m, std::uint16_t pc, bool& cbin) {
+  for (const TapeRom* r : {&kDragonTapeRom, &kCocoTapeRom}) {
+    const auto at = [&](std::uint16_t a, int i) { return m.peek(static_cast<std::uint16_t>(a + i)); };
+    if (pc == r->bitin) {
+      // BSR wait_2p : LDB <pwcount : DECB : CMPB <mincw1200 : RTS
+      if (at(pc, 0) == 0x8D && at(pc, 2) == 0xD6 && at(pc, 3) == r->pwcount && at(pc, 4) == 0x5A &&
+          at(pc, 5) == 0xD1 && at(pc, 6) == r->mincw1200 && at(pc, 7) == 0x39) {
+        cbin = false;
+        return r;
+      }
+    } else if (pc == r->cbin) {
+      // LDA #8 : STA <bcount
+      if (at(pc, 0) == 0x86 && at(pc, 1) == 0x08 && at(pc, 2) == 0x97 && at(pc, 3) == r->bcount) {
+        cbin = true;
+        return r;
+      }
+    }
+  }
+  return nullptr;
+}
+
+const TapeRom* g_rom = nullptr;  // (only during accelerate_tape, on the one thread that runs a machine)
+
+} // namespace
+
+void Machine::tape_sync() {
+  std::int64_t ticks = tape_skip_ * kTicksPerCycle;
+  tape_skip_ = 0;
+  while (ticks > 0 && !tape_gone_) {
+    const auto to_edge = deck.cycles_to_next_edge(now_);
+    if (to_edge < 0 || !deck.playing()) {
+      tape_gone_ = true;
+      break;
+    }
+    if (ticks < to_edge) {
+      deck.advance(now_, ticks);
+      break;
+    }
+    deck.skip_edge(now_, 0);
+    ticks -= to_edge;
+  }
+  tape_level_ = deck.playing() && deck.ear_bit(now_);
+}
+
+// INC <pwcount : LDB >&FF20 (the tape read here) : RORB : RTS, called by BSR
+void Machine::tape_sample() {
+  tape_skip(7);  // BSR
+  tape_skip(6);
+  poke_ram(g_rom->pwcount, static_cast<std::uint8_t>(peek(g_rom->pwcount) + 1));
+  tape_skip(5);
+  tape_sync();
+  tape_skip(2 + 5);
+}
+
+void Machine::tape_wait(bool level) {
+  std::int64_t waited = 0;
+  do {
+    tape_sample();
+    tape_skip(3);  // BCS/BCC back
+    waited += 26 * kTicksPerCycle;
+  } while (tape_level_ != level && !tape_gone_ && waited < kGiveUpTicks);
+  tape_gone_ = tape_gone_ || waited >= kGiveUpTicks;
+  tape_skip(5);  // RTS
+}
+
+// CLR <pwcount : TST <bphase : BNE: the two half-pulses in the phase the leader set
+void Machine::tape_wait_2p() {
+  tape_skip(7);  // BSR
+  tape_skip(6);
+  poke_ram(g_rom->pwcount, 0);
+  tape_skip(6 + 3);
+  const bool inverted = peek(g_rom->bphase) != 0;
+  tape_skip(7);
+  tape_wait(!inverted);  // tape_wait_p0 or tape_wait_p1 first...
+  if (!tape_gone_) {
+    tape_wait(inverted);  // ...then the other
+  }
+}
+
+std::uint8_t Machine::tape_flags(std::uint8_t v1, std::uint8_t v2, bool add) {
+  const unsigned r = add ? v1 + v2 : static_cast<unsigned>(v1 - v2);
+  std::uint8_t cc = cpu.CC & static_cast<std::uint8_t>(~(kN | kZ | kV | kC));
+  cc |= (r & 0x80) != 0 ? kN : 0;
+  cc |= (r & 0xFF) == 0 ? kZ : 0;
+  cc |= (((v1 ^ v2 ^ r ^ (r >> 1)) >> 6) & 1) != 0 ? kV : 0;
+  cc |= (r & 0x100) != 0 ? kC : 0;
+  cpu.CC = cc;
+  return static_cast<std::uint8_t>(r);
+}
+
+// BITIN: BSR wait_2p : LDB <pwcount : DECB : CMPB <mincw1200 (C set: a short cycle, a 1) : RTS
+bool Machine::tape_bitin() {
+  tape_wait_2p();
+  tape_skip(4 + 2 + 4);
+  const auto b = static_cast<std::uint8_t>(peek(g_rom->pwcount) - 1);
+  cpu.B = b;
+  tape_flags(b, peek(g_rom->mincw1200), false);
+  tape_skip(5);
+  return (cpu.CC & kC) != 0;
+}
+
+void Machine::accelerate_tape(std::uint16_t pc) {
+  bool cbin = false;
+  g_rom = tape_rom_at(*this, pc, cbin);
+  if (g_rom == nullptr) {
+    return;
+  }
+  tape_skip_ = 0;
+  tape_gone_ = false;
+  tape_level_ = deck.ear_bit(now_);
+  if (!cbin) {
+    tape_bitin();
+  } else {
+    // LDA #8 : STA <bcount : 8 x (BSR BITIN : RORA : DEC <bcount : BNE) : RTS
+    tape_skip(2 + 4);
+    std::uint8_t a = cpu.A;
+    bool carry = false;
+    for (int i = 0; i < 8 && !tape_gone_; ++i) {
+      tape_skip(7);
+      const bool c = tape_bitin();
+      carry = (a & 1) != 0;  // RORA: the bit in at the top, bit 0 out to C
+      a = static_cast<std::uint8_t>((a >> 1) | (c ? 0x80 : 0));
+      tape_skip(2 + 6 + 3);
+    }
+    tape_skip(5);
+    cpu.A = a;
+    poke_ram(g_rom->bcount, 0);
+    // as the last DEC <bcount (to 0) and RORA leave them
+    cpu.CC = static_cast<std::uint8_t>((cpu.CC & ~(kN | kZ | kV | kC)) | kZ | (carry ? kC : 0));
+  }
+  tape_sync();
+  // the ROM's RTS
+  cpu.PC = static_cast<std::uint16_t>(peek(cpu.S) << 8 | peek(static_cast<std::uint16_t>(cpu.S + 1)));
+  cpu.S = static_cast<std::uint16_t>(cpu.S + 2);
+  g_rom = nullptr;
 }
 
 // ---- the DOS cartridge (DragonDOS: a WD2797 at &FF40, its latch at &FF48) ----

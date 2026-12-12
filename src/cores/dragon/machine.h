@@ -46,6 +46,7 @@ struct Config {
   std::vector<std::uint8_t> cart_rom;  // 8K or 16K at &C000
   bool cart_autorun = false;           // CART tied to Q (a ROM cartridge that starts itself)
   bool auto_tape = true;               // the deck follows the cassette motor relay
+  bool accelerate_loaders = true;      // the ROM's BITIN and CBIN run outside the CPU, the tape moved on to match
   int drives = 2;                      // on a DOS cartridge
   bool printer = false;                // a Centronics printer on the printer port
 };
@@ -203,6 +204,18 @@ private:
   void update_vdg_mode();
   void update_sound();
   void set_motor(bool on);
+  // ---- loader acceleration (machine.cpp; after XRoar's fast loading) ----
+  void accelerate_tape(std::uint16_t pc);
+  void tape_skip(int cpu_cycles) { tape_skip_ += cpu_cycles; }
+  void tape_sync();  // the tape moved on by the cycles skipped; the level sampled
+  void tape_sample();
+  void tape_wait(bool level);  // until the input is at `level`
+  void tape_wait_2p();
+  bool tape_bitin();  // C as the ROM leaves it
+  std::uint8_t tape_flags(std::uint8_t v1, std::uint8_t v2, bool add);
+  std::int64_t tape_skip_ = 0;
+  bool tape_level_ = false;
+  bool tape_gone_ = false;  // the tape stopped part-way: the rest of the routine is left to the ROM's result
   void printer_strobe(bool level);
   // ---- the DOS cartridge ----
   void dos_latch(std::uint8_t v);

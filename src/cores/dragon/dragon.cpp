@@ -61,6 +61,12 @@ const SettingsSchema& sync_schema_instance() {
                "Start the tape when the machine closes the cassette motor relay, and stop it when it opens it, as a "
                "recorder plugged into the motor socket does.",
                true);
+    s.add_bool("accelerate_loaders", "Accelerate loaders",
+               "BASIC's tape routines (a bit, a byte) run at once, outside the CPU, and the tape moves on by the time "
+               "they would have taken (XRoar's fast loading): CLOAD and CLOADM in a fraction of the time, the bytes "
+               "the same. Only the ROM's own routines; a game's own loader runs as ever. It changes emulation, so "
+               "movies and states record it.",
+               true);
     s.add_bool("printer", "Printer",
                "A Centronics printer on the printer port, printing to a file (the GUI keeps each print job in "
                "userdata/printer; the CLI's --printer names the file): LLIST and PRINT #-2 go to it. Without it, "
@@ -175,6 +181,7 @@ public:
       base_.cart_rom = dos_rom_;
     }
     base_.auto_tape = sync.get_bool("auto_tape");
+    base_.accelerate_loaders = sync.get_bool("accelerate_loaders");
     base_.printer = sync.get_bool("printer");
     machine_ = std::make_unique<dragon::Machine>(base_);
     build_controller();
