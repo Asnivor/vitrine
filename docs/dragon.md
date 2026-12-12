@@ -27,7 +27,8 @@ Core id `dragon`, in `src/cores/dragon/`. Built overnight on 2026-12-11/12. Laun
   the disassembler, the tracer and exec/step/port hooks. Savestates; determinism (save at N/2, replay) on all three.
 - **The launcher:** maker, description, the three models' photographs (Commons), the TV bezel.
 
-**Measured:** 10 core tests (local), 7 device test files (in the repository); see §9.
+**Measured:** 15 core tests (local media; they skip without), 7 device test files (in the repository); 37 of 42
+surveyed TOSEC tapes reach their title (§9.1); see §9.
 
 ## 2. The machines
 
@@ -136,19 +137,24 @@ Core (`src/cores/dragon/tests`, local firmware and media; they skip without):
 - `dragon_boot_tests.cpp`: each model boots to its banner (Dragon 32/64, with and without DragonDOS); BASIC takes
   `PRINT 6*7`; the Dragon 64 enters its 64K BASIC on EXEC; determinism (verify_determinism, 200 frames) on the
   Dragon 32, the Dragon 64 with DragonDOS and the CoCo with RS-DOS; DragonDOS turns its motor off when idle; the
-  debugger's services.
+  debugger's services; `POKE 65495,0` runs BASIC more than half as fast again (the SAM's rate).
 - `dragon_media_tests.cpp`: Chuckie Egg loads with CLOADM (the motor relay starting the deck); a state saved
   mid-load replays it exactly (video, audio and the final state); DragonDOS lists Dungeon Raid's VDK and runs it; a
   cartridge (6809 Editor Assembler) starts itself and ejecting it brings DragonDOS back; the printer prints
   `PRINT #-2`; the CoCo boots Disk Extended Color BASIC and RS-DOS lists Canyon Climber's disk; a CoCo ROM pack
-  (Downland) starts itself in PMODE 4.
+  (Downland) starts itself in PMODE 4; CSAVE records onto a blank tape and CLOAD reads the program back.
 
 Devices: `m6809_tests` (the mc6809-core suite: **all 25 routines pass**; 52 cycle counts; interrupts; SYNC; the
 undocumented opcodes; the disassembler), `mc6883_tests`, `mc6847_tests`, `pia6821_tests`, `jvc_vdk_tests`,
 `cas_tests`, and the WD1772's own (unchanged, passing with the 1793 mode added).
 
 Software tried by hand (vitrine-cli and a Lua script): Chuckie Egg, Dungeon Raid, the 6809 Editor Assembler, Edit+
-and Delta System cartridges, Downland and Canyon Climber (CoCo). The TOSEC tape survey is in §9.1.
+and Delta System cartridges; on the CoCo Downland (its artefact colours: &55 shows red in KRBW, blue in KBRW),
+Canyon Climber (RS-DOS) and Donkey King (tape). The TOSEC tape survey is in §9.1.
+
+Speed (release, the machine shared with three other builds): a Dragon 32 runs about 640 frames a second (12.8 times
+real time), 540 with DragonDOS (the FDC clocked every cycle); the CoCo's composite decode costs about 10 ms a
+frame (80 frames a second).
 
 ### 9.1 The tape survey
 
