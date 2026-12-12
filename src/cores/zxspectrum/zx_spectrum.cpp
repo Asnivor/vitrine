@@ -495,9 +495,9 @@ public:
     if (mgt_ != nullptr) {
       media_slots_.push_back({"disk", "Disk (D1)", interface_disk_extensions()});
     } else if (model.type == MachineType::ZX128Plus3) {
-      media_slots_.push_back({"disk", "Disk", {"dsk", "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr"}});
+      media_slots_.push_back({"disk", "Disk", {"dsk", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"}});
     } else if (beta_) {
-      media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr"}});
+      media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"}});
     }
     media_slots_.push_back({"snapshot", "Snapshot", {"sna", "z80", "szx", "scr"}, false});
     snapshot_slot_ = media_slots_.size() - 1;

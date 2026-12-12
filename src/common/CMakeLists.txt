@@ -9,6 +9,8 @@ add_library(vitrine_common STATIC
   compress.h
   hash.cpp
   hash.h
+  long_path.cpp
+  long_path.h
   md5.cpp
   md5.h
   sha1.cpp

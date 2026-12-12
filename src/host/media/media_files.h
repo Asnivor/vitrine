@@ -16,8 +16,8 @@ namespace vitrine::host {
 
 // A medium read from disk, ready for Session::add_media / insert_media.
 struct MediaFile {
-  std::string name;  // shown to the user: the file's name, or the entry's within an archive
-  std::string path;  // where it came from: "C:/games/x.tzx", or "C:/games/x.zip|disk1.dsk" (BizHawk's notation)
+  std::string name; // shown to the user: the file's name, or the entry's within an archive
+  std::string path; // where it came from: "C:/games/x.tzx", or "C:/games/x.zip|disk1.dsk" (BizHawk's notation)
   std::vector<std::uint8_t> data;
 };
 
@@ -41,5 +41,13 @@ struct MediaFile {
 // The bytes at a MediaFile path, archive entries included ("x.zip|*" gives the whole archive, for
 // merge_archive). nullopt if it cannot be read.
 [[nodiscard]] std::optional<std::vector<std::uint8_t>> read_media_path(std::string_view path);
+
+// A file that is one of a set the slot makes one medium of (MediaBay::merge_files), its fellows beside it in its
+// folder: a flux dump's track files (the folder's files of the same type, as TOSEC keeps each HxC stream and KryoFlux
+// set), or a multipart game's parts (the files of the same name, as TOSEC's Oric .tap, .ta1, .ta2...). The merged
+// image, or nullopt when the core takes the file alone. A medium made so is recorded with its file's path and "|+",
+// so a movie finds the set again.
+[[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::path& file,
+                                                                      const emu::MediaBay& bay, std::size_t slot);
 
 } // namespace vitrine::host
