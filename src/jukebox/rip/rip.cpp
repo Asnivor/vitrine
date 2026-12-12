@@ -199,6 +199,13 @@ RipResult rip_media_set(const std::vector<std::filesystem::path>& files, const R
     }
     return rip_vgm("bbcmicro", files.front(), options);
   }
+  // the MTX's tapes and programs: played on an MTX512, its music ripped as a VGM log
+  if (!files.empty() && options.machine.empty() && is_mtx_path(files.front())) {
+    if (on_medium) {
+      on_medium(0, 1, files.front().filename().string());
+    }
+    return rip_vgm("mtx", files.front(), options);
+  }
   // the CPC's media (its discs are the +3's formats): played on a CPC, its music ripped as a VGM log
   if (!files.empty() && options.machine.empty() && is_cpc_path(files.front())) {
     if (on_medium) {
@@ -271,6 +278,12 @@ RipResult rip_images(std::vector<NamedMedium> media, const RipOptions& options,
       on_medium(0, 1, media.front().name);
     }
     return rip_vgm_images("bbcmicro", std::move(media), options);
+  }
+  if (!media.empty() && options.machine.empty() && is_mtx_medium(media.front().name)) {
+    if (on_medium) {
+      on_medium(0, 1, media.front().name);
+    }
+    return rip_vgm_images("mtx", std::move(media), options);
   }
   if (!media.empty() && (options.machine.empty() || options.machine.starts_with("CPC") || options.machine == "GX4000") &&
       is_cpc_medium(media.front().name, media.front().data)) {
@@ -538,6 +551,28 @@ bool is_cpc_path(const std::filesystem::path& file) {
   return false;
 }
 
+bool is_mtx_medium(const std::string& name) {
+  const auto ext = lower_extension(name);
+  return ext == ".mtx" || ext == ".run";
+}
+
+bool is_mtx_path(const std::filesystem::path& file) {
+  const auto u8 = file.filename().u8string();
+  const std::string name(u8.begin(), u8.end());
+  if (!host::is_archive(file)) {
+    return is_mtx_medium(name);
+  }
+  try {
+    std::ifstream in(file, std::ios::binary);
+    const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const host::ZipReader zip(std::as_bytes(std::span(bytes)));
+    const auto names = zip.names();
+    return std::any_of(names.begin(), names.end(), [](const auto& entry) { return is_mtx_medium(entry); });
+  } catch (const std::exception&) {
+  }
+  return false;
+}
+
 bool is_bbc_medium(const std::string& name) {
   const auto ext = lower_extension(name);
   return ext == ".ssd" || ext == ".dsd" || ext == ".uef";
@@ -572,6 +607,17 @@ std::vector<std::string> bbc_keys(char c) {
   case '.': return {"Key Period"};
   case ':': return {"Key Colon"};
   case '\n': return {"Key RETURN"};
+  default: return {std::string("Key ") + u};
+  }
+}
+
+// The keys that type a character at MTX BASIC, shifted where it needs it.
+std::vector<std::string> mtx_keys(char c) {
+  const char u = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  switch (u) {
+  case ' ': return {"Key Space"};
+  case '"': return {"Key Left Shift", "Key 2"};
+  case '\n': return {"Key RET"};
   default: return {std::string("Key ") + u};
   }
 }
@@ -676,9 +722,15 @@ RipResult run_vgm_rip(host::Session& session, const std::string& core_id, const 
     }
   };
   const bool bbc = core_id == "bbcmicro";
+  const bool mtx = core_id == "mtx";
   const auto type = [&](const std::string& text) {
     for (const char c : text) {
-      const auto in = input_for(bbc ? bbc_keys(c) : cpc_keys(c));
+      const auto keys = bbc ? bbc_keys(c) : mtx ? mtx_keys(c) : cpc_keys(c);
+      if (keys.size() > 1) {
+        // a shift a frame ahead of its key (the MTX's scan could otherwise see the key first)
+        run(input_for({keys.front()}));
+      }
+      const auto in = input_for(keys);
       for (int i = 0; i < 4; ++i) {
         run(in);
       }
@@ -703,6 +755,16 @@ RipResult run_vgm_rip(host::Session& session, const std::string& core_id, const 
     }
   }
   std::size_t listen_from = 0;
+  if (mtx) {
+    // MTX BASIC's Ready, then LOAD "" for a tape (a .RUN program goes in by itself once BASIC has started)
+    for (int i = 0; i < 300; ++i) {
+      run(idle);
+    }
+    if (lower_extension(file_name) == ".mtx") {
+      type("LOAD \"\"\n");
+    }
+    listen_from = static_cast<std::size_t>(result.frames);
+  }
   if (bbc) {
     // BASIC's prompt, then a tape CHAINed from *TAPE, or a disc booted with SHIFT+BREAK; the music is
     // looked for after that (the power-on beep and BREAK's aren't it)
@@ -777,6 +839,9 @@ RipResult rip_vgm(const std::string& core_id, const std::filesystem::path& file,
   const std::string file_name(u8.begin(), u8.end());
   const bool tape = lower_extension(file_name) == ".cdt";
   emu::SettingsValues sync(factory->sync_schema());
+  if (core_id == "mtx") {
+    sync.set("flash_load", true);  // (the ROM's LOAD at once: the music, not the loading, is what is wanted)
+  }
   if (core_id == "amstradcpc") {
     // a tape on the 464 (its own deck), a disc on the 6128, a cartridge on the GX4000
     const bool cart = lower_extension(file_name) == ".cpr";
@@ -807,6 +872,9 @@ RipResult rip_vgm_images(const std::string& core_id, std::vector<NamedMedium> me
   }
   const bool tape = lower_extension(media.front().name) == ".cdt";
   emu::SettingsValues sync(factory->sync_schema());
+  if (core_id == "mtx") {
+    sync.set("flash_load", true);
+  }
   if (core_id == "amstradcpc") {
     const bool cart = lower_extension(media.front().name) == ".cpr";
     sync.set("machine", options.machine.empty() ? std::string(cart ? "GX4000" : tape ? "CPC464" : "CPC6128") : options.machine);

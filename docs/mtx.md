@@ -9,16 +9,33 @@ Built (2026-12-11, overnight):
 - All three models boot their ROMs (local) to MTX BASIC's "Ready"; BASIC runs what is typed.
 - The Z80 at 4 MHz in IM 2 through the CTC's daisy chain (the CTC is the machine's only interrupt source),
   RETI seen on the bus. The TMS9929A on its own 10.6875 MHz crystal (frames of 342 x 313 dots, 49.92 Hz),
-  drawn a column at a time with the borders, its interrupt counted by CTC channel 0.
+  drawn a column at a time with the borders, its interrupt counted by CTC channel 0, its VRAM accesses at its
+  own access slots.
 - The memory map (port 0) for 32K to 512K, ROM and CP/M modes, the ROM board's subpages.
 - The SN76489A through the port 6 latch and the port 3 strobe; the floating bus port 3 reads.
 - The keyboard (8 x 10 matrix, its own legends), the country links, both joystick ports, the reset keys.
-- Tapes: .MTX files (played as a stream, as MEMU does: real-time loading through the ROM's CTC-timed loader,
-  each record with its leader as the motor starts; or flash-loaded), and WAV, CSW and TZX recordings on the
-  deck; the motor control (port &1F); saving to a blank tape (CSW).
+- Tapes: .MTX files played as a stream (MEMU's way: each record with its leader as the motor starts), through
+  the ROM's own CTC-timed loader; loader acceleration (on by default: a 30-second load in about 3 seconds of
+  frames) and flash loading (off by default); WAV, CSW and TZX recordings on the deck; the motor (port &1F);
+  SAVE onto a blank tape (kept as a CSW), which LOADs back.
+- .RUN programs (put in once BASIC has started, as MEMU does); a ROM board in ROM slot 2 (8K or subpaged).
+- The SDX disk system: the WD1793-family FDC at &10-&14 (the shared `wd1793`), two 5.25" 80-track drives,
+  .mfloppy (type 07 and 03) and extended DSK images, written disks kept as .mfloppy; MTX BASIC's USER commands
+  (its ROM in slot 5). CP/M: the CP/M boot ROM in slot 4 boots CP/M 2.2 from drive A onto the 80-column board
+  (2K + 2K of RAM, its 6845, MEMU's drawing of the character PROM or a dump), shown on its own monitor.
 - The printer port (status and strobe) to a file.
-- Debug services: memory domains (RAM, the system bus, VRAM, the three ROMs), registers, disassembly,
-  tracing, exec/step/port/RAM hooks.
+- The RS128's RS232 board: a Z80 DART (new shared device `src/devices/io/z80dart`) at &0C-&0F, after the CTC on
+  the daisy chain, its channels clocked by CTC channels 1 and 2.
+- The jukebox rips an MTX game's music as a VGM log (`vitrine-cli jukebox rip game.mtx out.vgz`).
+- Debug services: memory domains (RAM, the system bus, VRAM, the three ROMs), registers (with the IOBYTE),
+  disassembly, tracing, exec/step/port/RAM hooks; drive activity and disk information with the SDX.
+- The launcher: maker "Memotech", photographs of the MTX500 and MTX512 (the RS128 shares the MTX512's case).
+  No box art: libretro has no Memotech thumbnail set.
+
+A survey of GameBase's 96 .MTX games (flash-loaded, the picture after 14 seconds): every one loads; about 80
+reach their title or game, the rest stop at "Ready" (BASIC programs that are RUN by hand, or loaders that ask
+for the next file) or need their second part. Duckybod is "MTX500 only" and runs on the MTX500 model. The
+four .RUN programs (Pac-Man, SMG, Toado, Murder) run.
 
 Open: see §10.
 
@@ -141,25 +158,50 @@ keypad and its editing keys and arrows; F1-F8 unbound (the host's hotkeys).
 ## 7. Settings
 
 Sync: `model` (MTX500, MTX512, RS128), `ram` (32K-512K, per model), `country`, `joysticks`, `vdp_timing`
-(Real, Ideal), `auto_tape`, `flash_load`, `printer`. Cosmetic: `palette` (the data manual's, MEMU's, black and
-white), the sound's volume and each channel's level.
+(Real, Ideal), `disk_system` (None, SDX, SDX with CP/M and the 80-column board), `disk_drives` (1, 2),
+`auto_tape`, `accelerate_loaders`, `flash_load`, `printer`. Cosmetic: `screen` (Auto, TV, the 80-column
+monitor), `palette` (the data manual's, MEMU's, black and white), the sound's volume and each channel's level.
 
 ## 8. Media
 
 | Slot | Extensions |
 |---|---|
 | Tape | `.mtx` (a stream), `.wav`, `.csw`, `.tzx` |
+| Drive A, Drive B (with a disk system) | `.mfloppy`, `.mfl`, `.img` (the same raw layout), `.dsk` (extended DSK) |
+| ROM board (slot 2) | `.rom`, `.bin` (8K, or a multiple of 8K: subpages chosen by writes to &0000-&1FFF) |
+| Program | `.run` (a 4-byte header, the address and the length, then the code) |
 
 ## 9. Tests
 
-`src/cores/mtx/tests/mtx_tests.cpp` (`[mtx]`; the ROMs local): every model boots to Ready; BASIC; a run is
-deterministic and a savestate halfway replays it; Kilopede loads in real time (about 1,350 frames) and
-flash-loaded (a few frames). The devices' own: `[z80ctc]` (10 cases), `[tms9918]` (11 cases).
+`src/cores/mtx/tests/mtx_tests.cpp` (`[mtx]`, 10 cases; the ROMs and media local): every model boots to Ready;
+BASIC; a run is deterministic and a savestate halfway replays it; Kilopede loads in real time (about 1,350
+frames), accelerated (under 400) and flash-loaded (a few); SAVE to a blank tape LOADs back on another machine;
+the SDX reads a disk's catalogue; CP/M boots onto the 80-column board and a state there replays; a .RUN program
+runs. A hidden survey (`[.mtxgames]`, with `VITRINE_MTX_OUT`) loads every GameBase game and keeps its picture.
+The devices' own: `[z80ctc]` (10 cases), `[tms9918]` (11 cases), `[z80dart]` (3 cases).
 
 ## 10. Open items
 
-- The disk systems (SDX, FDX) and CP/M; the 80-column board; the CFX.
-- The RS128's DART.
-- Loader acceleration for real-time tape loads.
-- Test software: VDP test programs, a spread of games.
-- The launcher's pictures and box art.
+- **The FDX** itself (Memotech's FD1791 box at &40-&47 with its own boot ROM): no emulator has it (MEMU's "FDX"
+  mode is the SDX's controller with the CP/M boot ROM, as here; MAME's is a stub), and no description of its
+  ports and DMA was found. CP/M runs on the SDX's hardware instead (decision in §11).
+- The RS128's serial ports go nowhere yet: the DART sends into the void and nothing arrives (a host serial
+  link or a file could be wired to it).
+- The Silicon Disc (ports &50-&5F, up to four 8M RAM discs CP/M uses as F:-I:): CP/M's CONFIG reports one, the
+  hardware isn't there.
+- The CFX (CompactFlash) and the MFX/HRX boards.
+- Writing a recorded tape back as a .MTX (it is kept as a CSW, which every MTX emulator reads as audio).
+- The TMS9918's 4K/16K address remapping (register 1 bit 7) and external video.
+- VDP test programs written for the MTX (none found; the device's tests stand in).
+- Box art (no libretro set).
+
+## 11. Decisions
+
+- **.MTX tapes play as a stream** (MEMU's way), not as a deck's fixed records: LOAD works out each record's
+  length from what it has read, so the file can't be cut beforehand; each motor start begins a record at the
+  next unread byte.
+- **CP/M on the SDX's hardware**: the "FDX" CP/M system is built from the SDX controller, the CP/M boot ROM and
+  the 80-column board (MEMU's CPM configuration). The real FDX's controller is left for when it is documented.
+- **The SDX's ROM in slot 5** (MEMU's), with the CP/M boot ROM in slot 4; MAME puts the SDX's in slot 3 (the ROM
+  finds its own slot, so either works).
+- **"Real" VDP access timing by default**: every game surveyed draws correctly with it.

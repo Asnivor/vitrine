@@ -1358,11 +1358,13 @@ int cmd_jukebox(const Args& args) {
       }
     }
     const bool bbc = jukebox::is_bbc_path(media);
-    if ((bbc || jukebox::is_cpc_path(media)) && (!out_ay || !is_vgm_path(*out_ay))) {
-      // a CPC's or a BBC's disc or tape: ripped on its own machine as a VGM log (an .ay holds Spectrum music)
-      options.session = session_options(*cores::find_core(bbc ? "bbcmicro" : "amstradcpc"), fw);
+    const bool mtx = !bbc && jukebox::is_mtx_path(media);
+    if ((bbc || mtx || jukebox::is_cpc_path(media)) && (!out_ay || !is_vgm_path(*out_ay))) {
+      // a CPC's, a BBC's or an MTX's disc or tape: ripped on its own machine as a VGM log (an .ay holds Spectrum
+      // music)
+      options.session = session_options(*cores::find_core(bbc ? "bbcmicro" : mtx ? "mtx" : "amstradcpc"), fw);
       options.vgm_tag.game = media.stem().string();
-      options.vgm_tag.system = bbc ? "BBC Micro" : "Amstrad CPC";
+      options.vgm_tag.system = bbc ? "BBC Micro" : mtx ? "Memotech MTX" : "Amstrad CPC";
       options.vgm_tag.notes = "Ripped by Vitrine";
       if (!args.frames_given) {
         options.max_frames = 50 * 60 * 4;
@@ -1380,7 +1382,8 @@ int cmd_jukebox(const Args& args) {
         auto vgm_out = *out_ay;
         vgm_out.replace_extension(".vgz");
         save_vgm(vgm_out, result.vgm->file);
-        std::printf("a %s's music is saved as a VGM log: wrote %s\n", bbc ? "BBC" : "CPC", vgm_out.string().c_str());
+        std::printf("a %s's music is saved as a VGM log: wrote %s\n", bbc ? "BBC" : mtx ? "MTX" : "CPC",
+                    vgm_out.string().c_str());
       }
       return kExitOk;
     }
@@ -1392,6 +1395,7 @@ int cmd_jukebox(const Args& args) {
       if (ext == ".vgm" || ext == ".vgz") {
         const std::string core = !args.core.empty()           ? args.core
                                  : jukebox::is_bbc_path(media) ? "bbcmicro"
+                                 : jukebox::is_mtx_path(media) ? "mtx"
                                  : jukebox::is_cpc_path(media) ? "amstradcpc"
                                                                : "zxspectrum";
         const auto* factory = cores::find_core(core);

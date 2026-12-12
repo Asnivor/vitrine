@@ -16,6 +16,7 @@
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/io/z80ctc/z80ctc.h"
+#include "devices/io/z80dart/z80dart.h"
 #include "devices/sound/sn76489/sn76489.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
@@ -228,6 +229,7 @@ public:
     accelerate_ = sync.get_bool("accelerate_loaders");
     printer_fitted_ = sync.get_bool("printer");
     printed_.reserve(kPrintedRoom);
+    serial_sent_.reserve(kSerialRoom);
 
     for (std::size_t row = 0; row < mtx::kMatrix.size(); ++row) {
       for (std::size_t col = 0; col < 10; ++col) {
@@ -249,6 +251,27 @@ public:
     btn_power_ = controller_def_.add_button("Power", "Power");
 
     vdp_frame_end_ = vdp_.frame_dots();
+    if (model_ == Model::Rs128) {
+      // the RS128's RS232 board: a Z80 DART, its channels clocked by CTC channels 1 and 2's ZC/TO
+      dart_ = std::make_unique<devices::Z80Dart>();
+      dart_->set_transmit_listener(
+          [](void* context, int channel, std::uint8_t byte) {
+            auto* m = static_cast<Mtx*>(context);
+            if (m->serial_sent_.size() < kSerialRoom) {
+              m->serial_sent_.push_back(static_cast<std::uint8_t>(byte));
+            }
+            (void)channel;
+          },
+          this);
+      ctc_.set_zero_count_listener(
+          [](void* context, int channel, std::int64_t) {
+            auto* m = static_cast<Mtx*>(context);
+            if (channel == 1 || channel == 2) {
+              m->dart_->clock(channel - 1);
+            }
+          },
+          this);
+    }
     ctc_.set_trigger_clock(1, kBaudDivider, 0);
     ctc_.set_trigger_clock(2, kBaudDivider, 0);
     synth_.set_rates(kCpuHz, kAudioSampleRate);
@@ -262,6 +285,7 @@ public:
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     printed_.clear();
+    serial_sent_.clear();
     chip_log_.clear();
     const bool power = input.pressed(btn_power_), reset = input.pressed(btn_reset_);
     if (power && !power_held_) {
@@ -424,6 +448,9 @@ public:
       });
       cpu_.sync_state(ar);
       ctc_.sync_state(ar);
+      if (dart_) {
+        dart_->sync_state(ar);
+      }
       vdp_.sync_state(ar);
       sn_.sync_state(ar);
       synth_.sync_state(ar);
@@ -500,6 +527,17 @@ public:
     case 0x09:
     case 0x0A:
     case 0x0B: return ctc_.read(port & 3, t);
+    case 0x0C:
+    case 0x0D:
+    case 0x0E:
+    case 0x0F:
+      if (dart_) {
+        ctc_.run_to(t);
+        const auto v = dart_->read((port >> 1) & 1, (port & 1) != 0);
+        next_sync_ = t;
+        return v;
+      }
+      return 0xFF;
     default: {
       std::uint8_t v = 0xFF;
       if (sdx_ && sdx_->read(port & 0xFF, t, v)) {
@@ -541,6 +579,16 @@ public:
     case 0x0A:
     case 0x0B:
       ctc_.write(port & 3, v, t);
+      next_sync_ = t;
+      return;
+    case 0x0C:
+    case 0x0D:
+    case 0x0E:
+    case 0x0F:
+      if (dart_) {
+        ctc_.run_to(t);
+        dart_->write((port >> 1) & 1, (port & 1) != 0, v);
+      }
       next_sync_ = t;
       return;
     case 0x1F:
@@ -618,7 +666,7 @@ private:
         tape_next = t + std::max<std::int64_t>(to_edge, 1);
       }
     }
-    cpu_.FlagI = ctc_.interrupt_request();
+    cpu_.FlagI = interrupt_line();
     next_sync_ = std::min({ctc_.next_event(), cycle_of(vdp_.next_event()), tape_next});
     next_sync_ = std::max(next_sync_, t + 1);
   }
@@ -640,12 +688,27 @@ private:
 
   void acknowledge() {
     ctc_.run_to(now());
-    ack_vector_ = ctc_.interrupt_request() ? ctc_.acknowledge() : 0xFF;
-    cpu_.FlagI = ctc_.interrupt_request();
+    if (ctc_.interrupt_request()) {
+      ack_vector_ = ctc_.acknowledge();
+    } else if (dart_ && ctc_.ieo(true) && dart_->interrupt_request()) {
+      ack_vector_ = dart_->acknowledge();
+    } else {
+      ack_vector_ = 0xFF;  // (nothing answers: the bus floats)
+    }
+    cpu_.FlagI = interrupt_line();
     next_sync_ = now();
   }
+  // /INT: the CTC's request, or the DART's when the CTC's IEO lets it through.
+  [[nodiscard]] bool interrupt_line() const {
+    return ctc_.interrupt_request() || (dart_ && ctc_.ieo(true) && dart_->interrupt_request());
+  }
   void reti() {
-    ctc_.reti();
+    // the first device in the chain with a channel in service takes it
+    if (!ctc_.ieo(true) || !dart_) {
+      ctc_.reti();
+    } else {
+      dart_->reti();
+    }
     next_sync_ = now();
   }
 
@@ -670,6 +733,9 @@ private:
   void reset_machine() {
     cpu_.ResetLine();
     ctc_.reset();
+    if (dart_) {
+      dart_->reset();
+    }
     if (sdx_) {
       sdx_->reset(now());
     }
@@ -1389,6 +1455,9 @@ private:
   // ---- the machine ----
   Cpu cpu_;
   Z80Ctc ctc_;
+  std::unique_ptr<devices::Z80Dart> dart_;  // (the RS128's)
+  std::vector<std::uint8_t> serial_sent_;   // what the DART sent this frame (output only, not state)
+  static constexpr std::size_t kSerialRoom = 4096;
   Tms9918 vdp_{Tms9918::Model::Tms9929A, 16384};
   devices::Sn76489 sn_;
   devices::StereoSynth synth_;
