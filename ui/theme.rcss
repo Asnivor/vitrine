@@ -1656,3 +1656,56 @@ body .dropdown-sheet {
   border-radius: 10dp; background-color: #0e1118e6; border: 1dp #283044;
 }
 .art-image { display: block; width: 100%; border-radius: 6dp; cursor: pointer; }
+
+/* ---- the keyboards of the machines added 2026-12-11: each in its machine's colours, with the SAM's legend
+   placement (the shifted symbol top left, the character below it, words small and centred) ---- */
+
+/* The Atari XL and XE (and the 400/800, 1200XL): charcoal keys with cream legends on a dark case; START, SELECT,
+   OPTION, RESET and HELP in the console keys' tan. */
+.osk.atari400, .osk.atari800, .osk.atari1200xl, .osk.atarixl, .osk.atarixe { background-color: #1f1e1cf2; border-color: #3a3835; }
+.osk.atari400 .osk-row, .osk.atari800 .osk-row, .osk.atari1200xl .osk-row, .osk.atarixl .osk-row, .osk.atarixe .osk-row { height: 48dp; }
+.osk.atari400 .osk-key, .osk.atari800 .osk-key, .osk.atari1200xl .osk-key, .osk.atarixl .osk-key, .osk.atarixe .osk-key {
+  height: 44dp; border-radius: 4dp; color: #efe8d6;
+  background-color: #3b3936; border: 1dp #56534e; border-bottom-color: #1a1918; border-right-color: #2a2826;
+}
+.osk.atari400 .osk-key:hover, .osk.atari800 .osk-key:hover, .osk.atari1200xl .osk-key:hover, .osk.atarixl .osk-key:hover, .osk.atarixe .osk-key:hover { background-color: #4a4844; }
+.osk.atari400 .osk-key.modifier, .osk.atari800 .osk-key.modifier, .osk.atari1200xl .osk-key.modifier, .osk.atarixl .osk-key.modifier, .osk.atarixe .osk-key.modifier {
+  background-color: #b89a62; border-color: #d1b47d; border-bottom-color: #806a40; color: #241f16;
+}
+.osk.atari400 .osk-key.down, .osk.atari800 .osk-key.down, .osk.atari1200xl .osk-key.down, .osk.atarixl .osk-key.down, .osk.atarixe .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+
+/* The Oric: black keys with white legends on the Atmos's black case and red trim (the Oric-1's are as close). */
+.osk.atmos, .osk.oric1, .osk.pravetz { background-color: #141414f2; border-color: #a3202a; }
+.osk.atmos .osk-row, .osk.oric1 .osk-row, .osk.pravetz .osk-row { height: 48dp; }
+.osk.atmos .osk-key, .osk.oric1 .osk-key, .osk.pravetz .osk-key {
+  height: 44dp; border-radius: 4dp; color: #f2f2f2;
+  background-color: #262626; border: 1dp #3d3d3d; border-bottom-color: #0a0a0a; border-right-color: #161616;
+}
+.osk.atmos .osk-key:hover, .osk.oric1 .osk-key:hover, .osk.pravetz .osk-key:hover { background-color: #333333; }
+.osk.atmos .osk-key.modifier, .osk.oric1 .osk-key.modifier, .osk.pravetz .osk-key.modifier { background-color: #3a3a3a; color: #ff9aa0; }
+.osk.atmos .osk-key.down, .osk.oric1 .osk-key.down, .osk.pravetz .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+
+/* The Memotech MTX: black keys with white legends set in its brushed aluminium case. */
+.osk.mtx { background-color: #2a2c2ef2; border-color: #9a9ea3; }
+.osk.mtx .osk-row { height: 48dp; }
+.osk.mtx .osk-key {
+  height: 44dp; border-radius: 3dp; color: #f4f4f4;
+  background-color: #1c1c1e; border: 1dp #3a3a3e; border-bottom-color: #050506; border-right-color: #101012;
+}
+.osk.mtx .osk-key:hover { background-color: #2a2a2e; }
+.osk.mtx .osk-key.modifier { background-color: #2e2f33; color: #ffd37a; }
+.osk.mtx .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+
+/* The Dragon 32 and 64: black keys with off-white legends on its cream case. */
+.osk.dragon { background-color: #d9d2bff2; border-color: #b8b09a; }
+.osk.dragon .osk-row { height: 48dp; }
+.osk.dragon .osk-key {
+  height: 44dp; border-radius: 4dp; color: #f1eee6;
+  background-color: #2b2a28; border: 1dp #4a4844; border-bottom-color: #0f0e0d; border-right-color: #1c1b1a;
+}
+.osk.dragon .osk-key:hover { background-color: #393735; }
+.osk.dragon .osk-key.modifier { background-color: #4b4844; }
+.osk.dragon .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.atari400 .lg-top1, .osk.atari800 .lg-top1, .osk.atari1200xl .lg-top1, .osk.atarixl .lg-top1, .osk.atarixe .lg-top1, .osk.atmos .lg-top1, .osk.oric1 .lg-top1, .osk.pravetz .lg-top1, .osk.mtx .lg-top1, .osk.dragon .lg-top1 { left: 7dp; top: 4dp; font-size: 9dp; }
+.osk.atari400 .lg-main1, .osk.atari800 .lg-main1, .osk.atari1200xl .lg-main1, .osk.atarixl .lg-main1, .osk.atarixe .lg-main1, .osk.atmos .lg-main1, .osk.oric1 .lg-main1, .osk.pravetz .lg-main1, .osk.mtx .lg-main1, .osk.dragon .lg-main1 { left: 7dp; bottom: 5dp; font-size: 15dp; }
+.osk.atari400 .lg-main1.word, .osk.atari800 .lg-main1.word, .osk.atari1200xl .lg-main1.word, .osk.atarixl .lg-main1.word, .osk.atarixe .lg-main1.word, .osk.atmos .lg-main1.word, .osk.oric1 .lg-main1.word, .osk.pravetz .lg-main1.word, .osk.mtx .lg-main1.word, .osk.dragon .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
