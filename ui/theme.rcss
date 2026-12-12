@@ -1513,7 +1513,9 @@ body .dropdown-sheet {
 
 /* ---- the tape panel (tape.rml): docked beside the picture or floating over it ---------------- */
 
-#tape-panel, #disk-panel { pointer-events: none; }  /* only the panel takes clicks */
+/* their documents fill the window: only the panel takes clicks (else a floating panel's document, above the
+   keyboard's, takes every click meant for the on-screen keys) */
+#tape-panel, #disk-panel, #cart-panel { pointer-events: none; }
 .tape-dock {
   pointer-events: auto;
   position: absolute;
@@ -1655,7 +1657,8 @@ body .dropdown-sheet {
 .td-actions .button { margin-right: 8dp; }
 
 /* The jukebox player's Now playing panel (nowplaying.rml) */
-.np-panel { position: absolute; right: 16dp; top: 64dp; width: 320dp; max-height: 620dp; overflow-y: auto;
+#nowplaying { pointer-events: none; }  /* its document fills the window: only the panel takes clicks */
+.np-panel { pointer-events: auto; position: absolute; right: 16dp; top: 64dp; width: 320dp; max-height: 620dp; overflow-y: auto;
   box-sizing: border-box; padding: 14dp 16dp; border-radius: 12dp; background-color: #121620e8; border: 1dp #283044; }
 .np-title { margin-top: 4dp; font-size: 18dp; font-weight: 600; color: #ffffff; }
 .np-line { margin-top: 3dp; font-size: 12dp; color: #c9d1e0; }

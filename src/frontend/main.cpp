@@ -26,6 +26,8 @@ namespace {
 //   --find-music <file>  scan a tape, disk or snapshot for its music and show what's found
 //   --panel firmware     open the launcher's firmware page
 //   --drop <file>        as if the file were dropped onto the window (repeatable)
+//   --click-keys <frame>:<control>|<control>...  from that frame, clicks those on-screen keys (one each 12 frames)
+//                     through the UI's own input (never the system's), as a test of the on-screen keyboard
 //   --show-bar 1         keep the menu bar showing while running (as a mouse move does), for screenshots
 //   --capture <file.png> save the window's own rendering (no screen grab needed), then exit
 //   --capture-at <ms>    ...this long after start (default 3000)
@@ -68,6 +70,8 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
       options.pause_screen = value;
     } else if (arg == "--drag-window") {
       options.drag_window = value;
+    } else if (arg == "--click-keys") {
+      options.click_keys = value;
     } else if (arg == "--show-bar") {
       options.show_bar = value != "0";
     } else if (arg == "--pause-at") {

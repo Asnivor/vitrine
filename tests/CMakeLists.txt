@@ -5,6 +5,7 @@ find_package(Catch2 3 CONFIG REQUIRED)
 include(Catch)
 
 add_executable(vitrine_tests
+  integration/osk_tests.cpp
   integration/testcore_tests.cpp
   unit/automation/automation_tests.cpp
   unit/common/hash_tests.cpp

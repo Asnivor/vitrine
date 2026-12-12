@@ -770,6 +770,69 @@ void Ui::set_core_menu(const std::string& title, const std::vector<CoreMenuItem>
 
 void Ui::on_core_menu(std::function<void(const std::string& id)> click) { impl_->core_menu_click = std::move(click); }
 
+std::string Ui::simulate_key_click(const std::string& control) {
+  auto& s = *impl_;
+  int index = -1;
+  int n = 0;
+  for (const auto& row : s.osk_rows) {
+    for (const auto& k : row.keys) {
+      if (index < 0 && k.control == control) {
+        index = n;
+      }
+      ++n;
+    }
+  }
+  auto* window = s.hud->GetElementById("osk-window");
+  if (index < 0 || window == nullptr) {
+    return {};
+  }
+  s.context->Update();
+  Rml::ElementList all;
+  window->GetElementsByClassName(all, "osk-key");
+  Rml::ElementList keys;  // (not the data-for templates, which are not displayed)
+  for (auto* e : all) {
+    if (e->GetComputedValues().display() != Rml::Style::Display::None) {
+      keys.push_back(e);
+    }
+  }
+  if (index >= static_cast<int>(keys.size())) {
+    return {};
+  }
+  s.context->Update();
+  auto* key = keys[static_cast<std::size_t>(index)];
+  const auto centre = key->GetAbsoluteOffset(Rml::BoxArea::Border) + key->GetBox().GetSize(Rml::BoxArea::Border) * 0.5f;
+  // the window is scaled by its transform: map the key's own centre back to the screen through three projected points
+  Rml::Vector2f o(0, 0), ex(1000, 0), ey(0, 1000);
+  if (!key->Project(o) || !key->Project(ex) || !key->Project(ey)) {
+    return "unprojectable";
+  }
+  const float a = (ex.x - o.x) / 1000, b = (ey.x - o.x) / 1000, c = (ex.y - o.y) / 1000, d = (ey.y - o.y) / 1000;
+  const float det = a * d - b * c;
+  const float lx = centre.x - o.x, ly = centre.y - o.y;
+  const Rml::Vector2f at((d * lx - b * ly) / det, (a * ly - c * lx) / det);
+  s.context->ProcessMouseMove(static_cast<int>(at.x), static_cast<int>(at.y), 0);
+  s.context->Update();
+  auto* hit = s.context->GetHoverElement();
+  std::string landed = hit == nullptr ? "nothing" : hit->GetAddress(false, false);
+  for (auto* e = hit; e != nullptr; e = e->GetParentNode()) {
+    if (const auto it = std::ranges::find(keys, e); it != keys.end()) {
+      int i = static_cast<int>(it - keys.begin());
+      for (const auto& row : s.osk_rows) {
+        for (const auto& k : row.keys) {
+          if (i-- == 0) {
+            landed += " = " + k.control;
+          }
+        }
+      }
+      break;
+    }
+  }
+  s.context->ProcessMouseButtonDown(0, 0);
+  s.context->ProcessMouseButtonUp(0, 0);
+  s.context->Update();
+  return landed;
+}
+
 bool Ui::simulate_drag(const std::string& id, float dx, float dy) {
   auto& s = *impl_;
   Rml::Element* window = id == "tape" ? s.tape->window()

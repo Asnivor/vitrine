@@ -184,6 +184,9 @@ public:
   // Drags a floating window ("tape", "disk", "keyboard", "art") by its bar, as a mouse would: a dev
   // option's test of dragging, fed to the UI's own input, never the system's. False if it isn't there.
   bool simulate_drag(const std::string& id, float dx, float dy);
+  // A click on that on-screen key through RmlUi's own input (never the system's), for the --click-keys test.
+  // Returns what the click landed on (empty: no such key).
+  std::string simulate_key_click(const std::string& control);
   // Where it sits ("right", "left", "bottom", "floating") and how much it is scaled to fit there.
   // `offset_px`: how far in from its edge (beside a panel docked on the same side).
   void set_keyboard_placement(const std::string& side, float scale, float offset_px = 0);

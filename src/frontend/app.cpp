@@ -3852,6 +3852,23 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
     if (render) {
       frame_ready_ = true;
     }
+    if (!options_.click_keys.empty()) {
+      // the dev clicks: from the given frame, one on-screen key every 12 frames
+      const auto colon = options_.click_keys.find(':');
+      const auto from = std::strtoull(options_.click_keys.c_str(), nullptr, 10);
+      const auto frame = session_->core().counters().frame;
+      if (colon != std::string::npos && frame >= from && (frame - from) % 12 == 0) {
+        auto rest = options_.click_keys.substr(colon + 1);
+        const auto bar = rest.find('|');
+        const auto control = rest.substr(0, bar);
+        const auto landed = ui_->simulate_key_click(control);
+        SDL_Log("Vitrine: --click-keys %s at frame %llu: %s", control.c_str(), static_cast<unsigned long long>(frame),
+                landed.empty() ? "no such key" : landed.c_str());
+        options_.click_keys = bar == std::string::npos
+                                  ? std::string()
+                                  : std::to_string(frame + 12) + ":" + rest.substr(bar + 1);
+      }
+    }
     if (options_.pause_at && session_->core().counters().frame == *options_.pause_at && !options_.drag_window.empty()) {
       // the dev drag: pause, then drag the window by its bar (floating windows move while paused)
       options_.pause_at.reset();
