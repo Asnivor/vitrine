@@ -9,6 +9,7 @@
 #include "cores/c16/c16.h"
 #include "cores/c64/c64.h"
 #include "cores/dragon/dragon.h"
+#include "cores/electron/electron.h"
 #include "cores/jukebox/jukebox.h"
 #include "cores/mtx/mtx.h"
 #include "cores/oric/oric.h"
@@ -37,6 +38,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &dragon_factory(),
       &c16_factory(),
       &vic20_factory(),
+      &electron_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });

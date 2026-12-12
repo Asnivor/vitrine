@@ -1313,6 +1313,23 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center;
 }
 
+/* The Acorn Electron: the cream case with its dark grid above the keys, cream keys with dark legends (the words
+   small and centred), and at the foot of each letter the BASIC keyword FUNC types with it
+   (electron::keyboard_rows). */
+.osk.electron { background-color: #cfc5aef2; border-color: #a99f88; }
+.osk.electron .osk-row { height: 48dp; }
+.osk.electron .osk-key {
+  height: 44dp; border-radius: 4dp; color: #2c2a26;
+  background-color: #ece4d0; border: 1dp #f8f2e2; border-bottom-color: #9c927c; border-right-color: #b5ab94;
+}
+.osk.electron .osk-key:hover { background-color: #f6efdd; }
+.osk.electron .osk-key.modifier { background-color: #e2d9c3; }
+.osk.electron .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.electron .lg-top1 { left: 7dp; top: 3dp; font-size: 9dp; }
+.osk.electron .lg-main1 { left: 7dp; top: 13dp; font-size: 15dp; }
+.osk.electron .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.electron .lg-bottomright1 { left: 0; right: 0; bottom: 3dp; font-size: 6.5dp; text-align: center; color: #5a5246; }
+
 /* The C64 (cores/c64/osk.cpp): the breadbin's dark brown keys with cream legends on a brown case, the
    function keys tan; the C64C's off-white keys with dark legends on a cream case, the function keys
    grey. The shifted symbol top left, the character below it, the colour names small at the top right

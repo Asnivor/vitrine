@@ -23,6 +23,7 @@ add_library(vitrine_devices STATIC
   io/mc6821/mc6821.h
   io/ppi8255/ppi8255.h
   io/upd7002/upd7002.h
+  io/adc0844/adc0844.h
   io/via6522/via6522.cpp
   io/via6522/via6522.h
   logic/pal16l8/pal16l8.h
@@ -327,5 +328,6 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/jvc_vdk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/vic6560/tests/vic6560_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/adc0844/tests/adc0844_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/wavpack_tests.cpp
   PARENT_SCOPE)

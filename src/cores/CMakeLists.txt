@@ -226,10 +226,20 @@ add_library(vitrine_vic20 STATIC
 target_link_libraries(vitrine_vic20 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_vic20)
 
+add_library(vitrine_electron STATIC
+  electron/electron.cpp
+  electron/electron.h
+  electron/keyboard.cpp
+  electron/keyboard.h
+  electron/machine.cpp
+  electron/machine.h)
+target_link_libraries(vitrine_electron PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_electron)
+
 # All compiled-in cores, behind one registry.
 add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_c16 vitrine_vic20)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_c16 vitrine_vic20 vitrine_electron)
 vitrine_target_defaults(vitrine_cores)
