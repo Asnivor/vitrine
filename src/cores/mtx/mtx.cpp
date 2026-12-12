@@ -104,6 +104,10 @@ const SettingsSchema& sync_schema_instance() {
                "None", {{"None", "None"}, {"SDX", "SDX (BASIC)"}, {"CPM", "SDX with CP/M and the 80-column board"}});
     s.add_enum("disk_drives", "Disk drives", "How many drives the disk system has (its links tell the ROM).", "2",
                {{"1", "One"}, {"2", "Two"}});
+    s.add_enum("silicon_disc", "Silicon Disc",
+               "A Silicon Disc: a RAM disc on ports &50-&53 (Memotech's, for CP/M's drive F:), of 512K or 8M, empty "
+               "(formatted) at power-on. Its contents are part of the machine's state.",
+               "None", {{"None", "None"}, {"512K", "512K"}, {"8M", "8M"}});
     s.add_bool("printer", "Printer",
                "A printer on the parallel port, printing to a file (the GUI keeps each print job in userdata/printer). "
                "Without it the port reads as out of paper.",
@@ -228,6 +232,10 @@ public:
     flash_load_ = sync.get_bool("flash_load");
     accelerate_ = sync.get_bool("accelerate_loaders");
     printer_fitted_ = sync.get_bool("printer");
+    if (const auto& sd = sync.get_string("silicon_disc"); sd != "None") {
+      // filled with &E5: an empty CP/M directory, as if formatted (its RAM is new at power-on: no utility needed)
+      sidisc_.assign(sd == "8M" ? 8u << 20 : 512u << 10, 0xE5);
+    }
     printed_.reserve(kPrintedRoom);
     serial_sent_.reserve(kSerialRoom);
 
@@ -438,6 +446,12 @@ public:
       if (crt80_) {
         crt80_->sync_state(ar);
       }
+      if (!sidisc_.empty()) {
+        ar.section("silicon_disc", 1, [&] {
+          ar.sync("ptr", sidisc_ptr_);
+          ar.sync_array("data", std::span(sidisc_));
+        });
+      }
       ar.section("tape", 1, [&] {
         tapes_.sync_state(ar, "mtx/tape");
         if (ar.is_reading() && tapes_.current() != in_deck_) {
@@ -538,6 +552,25 @@ public:
         return v;
       }
       return 0xFF;
+    case 0x50:
+    case 0x51:
+    case 0x52:
+    case 0x53:
+      if (!sidisc_.empty()) {
+        // the Silicon Disc: the sector's address (128-byte sectors) reads back; &53 the data, stepping on
+        switch (port & 3) {
+        case 0: return static_cast<std::uint8_t>(sidisc_ptr_ >> 7);
+        case 1: return static_cast<std::uint8_t>(sidisc_ptr_ >> 15);
+        case 2: return 0xFF;
+        default: {
+          if (sidisc_ptr_ >= sidisc_.size()) {
+            sidisc_ptr_ = 0;
+          }
+          return sidisc_[sidisc_ptr_++];
+        }
+        }
+      }
+      return 0xFF;
     default: {
       std::uint8_t v = 0xFF;
       if (sdx_ && sdx_->read(port & 0xFF, t, v)) {
@@ -600,6 +633,26 @@ public:
           tape_stop();
         }
         next_sync_ = t;
+      }
+      return;
+    case 0x50:
+    case 0x51:
+    case 0x53:
+      if (!sidisc_.empty()) {
+        // setting either byte of the sector's address starts at the sector's first byte (MEMU's reading)
+        switch (port & 3) {
+        case 0: sidisc_ptr_ = (sidisc_ptr_ & ~0x7FFFu) | (static_cast<std::uint32_t>(v) << 7); break;
+        case 1: sidisc_ptr_ = (sidisc_ptr_ & ~0x7F807Fu) | (static_cast<std::uint32_t>(v) << 15); break;
+        default:
+          if (sidisc_ptr_ >= sidisc_.size()) {
+            sidisc_ptr_ = 0;
+          }
+          sidisc_[sidisc_ptr_++] = v;
+          break;
+        }
+        if ((port & 3) != 3) {
+          sidisc_ptr_ &= ~0x7Fu;
+        }
       }
       return;
     default:
@@ -1455,7 +1508,9 @@ private:
   // ---- the machine ----
   Cpu cpu_;
   Z80Ctc ctc_;
-  std::unique_ptr<devices::Z80Dart> dart_;  // (the RS128's)
+  std::unique_ptr<devices::Z80Dart> dart_;
+  std::vector<std::uint8_t> sidisc_;  // the Silicon Disc's RAM (when fitted)
+  std::uint32_t sidisc_ptr_ = 0;  // (the RS128's)
   std::vector<std::uint8_t> serial_sent_;   // what the DART sent this frame (output only, not state)
   static constexpr std::size_t kSerialRoom = 4096;
   Tms9918 vdp_{Tms9918::Model::Tms9929A, 16384};
