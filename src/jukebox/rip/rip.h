@@ -90,6 +90,9 @@ struct NamedMedium {
 [[nodiscard]] bool is_bbc_medium(const std::string& name);
 // The same for a file (in a zip: any of its entries).
 [[nodiscard]] bool is_bbc_path(const std::filesystem::path& file);
+// A Memotech MTX tape (.mtx) or program (.run), ripped on an MTX as a VGM log (its SN76489A).
+[[nodiscard]] bool is_mtx_medium(const std::string& name);
+[[nodiscard]] bool is_mtx_path(const std::filesystem::path& file);
 
 // Writes the tunes that can be an .ay (one bank, and played back the same) as <dir>/<game>.ay.
 // nullopt, with `why`, if there are none or the file can't be written.

@@ -7,6 +7,7 @@
 #include "cores/bbcmicro/bbc_micro.h"
 #include "cores/c64/c64.h"
 #include "cores/jukebox/jukebox.h"
+#include "cores/mtx/mtx.h"
 #include "cores/oric/oric.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/testcore/testcore.h"
@@ -19,16 +20,18 @@ namespace vitrine::cores {
 // An explicit list rather than self-registration via static initialisers: static libraries
 // silently drop object files nothing references, which would make cores vanish from the build.
 std::span<const emu::CoreFactory* const> all_cores() {
-  static const std::array<const emu::CoreFactory*, 8> kCores = {
+  // (std::to_array sizes it: a hand-kept count once left a null entry)
+  static const auto kCores = std::to_array<const emu::CoreFactory*>({
       &zxspectrum_factory(),
       &samcoupe_factory(),
       &amstradcpc_factory(),
       &bbcmicro_factory(),
       &c64_factory(),
+      &mtx_factory(),
       &oric_factory(),
       &jukebox_factory(),
       &testcore_factory(),
-  };
+  });
   return kCores;
 }
 
