@@ -82,8 +82,9 @@ The PIA's register selects are crossed on the Atari (A0 to RS1): $D300 PORTA, $D
 
 Vitrine starts the machine first and media goes in afterwards. With "Boot media when inserted" (on by default), a
 disk put in drive 1, a tape, a cartridge or a program restarts the machine with it, as switching off and on would:
-BASIC's automatic setting holds OPTION through the XL/XE's start (BASIC off) when booting, and a tape holds START
-and then presses a key and PLAY when the OS beeps. An empty drive is switched off (it doesn't answer, so the OS goes
+BASIC's automatic setting holds OPTION through the XL/XE's start (BASIC off) when booting. A tape boots as one does
+by hand: PLAY down, START held from power on, and a key pressed once a second for the OS's beep until the motor
+starts (the XL OS looks at START only after its memory test, well over a second in). An empty drive is switched off (it doesn't answer, so the OS goes
 on to BASIC rather than "BOOT ERROR").
 
 Programs (XEX) boot from a disk made for them: Vitrine's own three-sector loader (assembled from the source in
@@ -125,7 +126,11 @@ Sync: model, video standard (Auto: PAL for the 800XE), OS (Auto, each Atari revi
 Off), BASIC ROM, memory, video chip (400/800), drives (0-4), drive model (810, 1050), each port (joystick, paddles,
 nothing), boot media when inserted, the XEGS keyboard.
 
-Cosmetic: colours (NTSC, NTSC contemporary, NTSC 400/800, PAL: Altirra's measured defaults), POKEY's output curve.
+Cosmetic: colours (NTSC, NTSC contemporary, NTSC 400/800, PAL: Altirra's measured defaults), POKEY's output curve,
+and "TV or monitor": Clean (the palette's colours, the default), Monitor (luma and chroma apart, as the 800's and the
+XL's monitor socket gives them) or TV (composite, through the RF modulator). Both go through the shared TV decoder
+(`devices/video/tv_decoder`, the C64's): on NTSC the colour clock is the subcarrier, so high-resolution detail shows
+the artifact colours games were drawn for (Choplifter's, Drol's); on PAL they mostly cancel, as on a real PAL set.
 
 ## 8. Firmware
 
@@ -165,14 +170,32 @@ Test media (local only, tests/data/local/atari800): TOSEC's Atari 8-bit rompack 
 ("tosec-atari-8-bit-rompack-clone-zone.org"), single files fetched from its zip listing; Altirra's Acid800 1.2
 (`acid800.atr`, from www.virtualdub.org).
 
+### Acid800
+
+Altirra's Acid800 1.2, each standalone test run as an XEX on the 800XL (XL OS rev. 2) for 900 frames and its screen
+read back (the scratch script `acid.ps1`): **45 pass, 12 fail, 1 skipped** of the 58 hardware tests (2026-12-12;
+37/20 before this round of timing work). Four passes print their result wrapped across lines (async receive, serial
+output complete, timer granularity, special-mode collisions); the five `mod_*` display modules are demonstrations,
+not tests.
+
+Passing: every CPU test (the 65C816 one skipped: no 65C816), ANTIC address wrap and mirroring, character control,
+defaults, display list wrap, NMIST, P/M DMA, VCOUNT, VSCROL with DLIs, vertical scrolling, WSYNC (INC WSYNC too),
+GTIA mirroring, collisions, CONSOL, defaults, P/M overlap, resizing and retriggering, VDELAY, the XL's MMU banking,
+both PIA tests, and POKEY's mirroring, defaults, init timing, IRQ timing, noise, serial clocks and direct serial,
+SKSTAT, timer IRQs, timer timing (STIMER's pre-emption, linked timers' borrow, two-tone), two-tone and async receive.
+
+Failing, and why:
+- ANTIC: abnormal playfield DMA (DMACTL changed mid-line: playfield start and stop timing, the HSCROL bug, virtual
+  DMA, line buffering, the DMA pattern), the hi-res mode's collision bug, blocked NMIs, and DLI timing's last case
+  (a DLI that arrives during a WSYNC hold is taken an instruction late).
+- GTIA: phantom P/M DMA (the bytes left on the bus by ANTIC's missed fetches), pseudo mode E.
+- POKEY: serial output timing (when SEROUT reaches the shift register).
+
 ## 10. Open items
 
 - The 5200 SuperSystem: deferred (open question in `docs/open-questions.md`).
-- Acid800: run the suite and record its results here.
-- ANTIC's abnormal DMA (playfield timing changed mid-line), the bugged vertical blank of hi-res modes.
-- POKEY: the timers' pipeline delays (IRQ and STIMER pre-emption), two-tone resync delays, the keyboard's phantom
-  keys.
-- NTSC artifacting (the colours high-resolution pixels make on a TV) and a CRT model.
+- Acid800's remaining failures (above): ANTIC's abnormal DMA, the hi-res collision bug, phantom P/M DMA, pseudo
+  mode E, POKEY's serial output timing, DLI timing's last case.
+- POKEY: the keyboard's phantom keys.
 - Tape recording (SAVE to tape), and FSK turbo chunks (pwm*).
 - The 850 interface, printers.
-- Launcher photographs; box art (libretro's "Atari - 8-bit" set).

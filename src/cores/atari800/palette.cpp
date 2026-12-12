@@ -105,4 +105,29 @@ std::array<std::uint32_t, 256> atari_palette(PaletteKind kind) {
   return out;
 }
 
+std::array<std::array<float, 3>, 256> atari_signal(PaletteKind kind) {
+  const Params p = params_of(kind);
+  constexpr double kPi = 3.14159265358979323846;
+  const double start = p.hue_start * kPi / 180.0;
+  const double step = p.hue_range * kPi / (180.0 * 15.0);
+  // I and Q are U and V turned 33 degrees
+  const double c33 = std::cos(33.0 * kPi / 180.0), s33 = std::sin(33.0 * kPi / 180.0);
+  std::array<std::array<float, 3>, 256> out{};
+  for (int hue = 0; hue < 16; ++hue) {
+    double u = 0, v = 0;
+    if (hue != 0) {
+      const double a = start + step * (hue - 1);
+      const double i = p.saturation * std::cos(a), q = p.saturation * std::sin(a);
+      u = -i * s33 + q * c33;
+      v = i * c33 + q * s33;
+    }
+    for (int luma = 0; luma < 16; ++luma) {
+      const double y = std::clamp(p.contrast * kLumaRamp[luma] + p.brightness, 0.0, 1.0);
+      out[static_cast<std::size_t>(hue * 16 + luma)] = {static_cast<float>(y), static_cast<float>(u),
+                                                         static_cast<float>(v)};
+    }
+  }
+  return out;
+}
+
 }  // namespace vitrine::cores::atari800

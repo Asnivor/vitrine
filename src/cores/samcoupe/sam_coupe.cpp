@@ -1471,6 +1471,11 @@ private:
     port_write_hook_ = std::move(hook);
     return true;
   }
+  // The CPU's data reads and writes (not its opcode fetches): the debugger's Read and Write watchpoints.
+  bool set_ram_access_hook(std::function<void(std::uint64_t address, bool write)> hook) override {
+    mem_access_hook_ = std::move(hook);
+    return true;
+  }
   // The CPU has one callback before each instruction; the trace and the hooks share it.
   void hook_cpu() {
     if (!trace_sink_ && !exec_hook_ && !step_hook_) {
@@ -2200,6 +2205,7 @@ private:
   std::function<void(std::uint64_t)> exec_hook_;
   std::function<void(const Step&)> step_hook_;
   std::function<void(std::uint64_t, std::uint8_t)> port_write_hook_;
+  std::function<void(std::uint64_t, bool)> mem_access_hook_;  // the debugger's Read and Write watchpoints
   bool interrupt_taken_ = false;
 
   ByteSpanDomain ram_domain_{"RAM", {}};
@@ -2211,8 +2217,18 @@ private:
 };
 
 std::uint8_t Link::FetchMemory(std::uint16_t a) { return m->read(a); }
-std::uint8_t Link::ReadMemory(std::uint16_t a) { return m->read(a); }
-void Link::WriteMemory(std::uint16_t a, std::uint8_t v) { m->write(a, v); }
+std::uint8_t Link::ReadMemory(std::uint16_t a) {
+  if (m->mem_access_hook_) [[unlikely]] {
+    m->mem_access_hook_(a, false);
+  }
+  return m->read(a);
+}
+void Link::WriteMemory(std::uint16_t a, std::uint8_t v) {
+  if (m->mem_access_hook_) [[unlikely]] {
+    m->mem_access_hook_(a, true);
+  }
+  m->write(a, v);
+}
 std::uint8_t Link::ReadHardware(std::uint16_t port) { return m->in(port); }
 void Link::WriteHardware(std::uint16_t port, std::uint8_t v) { m->out(port, v); }
 void Link::OnExecFetch(std::uint16_t a) {

@@ -868,8 +868,10 @@ come after, once AIHawk's ZX and CPC are ready.
   - GUI (Dear ImGui, Shift+F12 or `--panel debug`): CPU (registers, editable while paused;
     disassembly following PC; breakpoints), Memory (hex view per domain, poke while paused) and
     Trace logger windows.
-  - Breakpoints pause at the end of the frame that reaches one, as BizHawk's do. Stopping mid-frame
-    (and instruction stepping) needs the frame contract to allow a partial frame: not done.
+  - **2026-12-11: the debugger stops mid-frame on every core** ([debugger.md](debugger.md)): it replays the frame
+    from its start state to the n-th instruction (determinism), so stepping, stepping over and out, Run to
+    cursor and Execute/Change/Read/Write breakpoints need nothing from the cores but their execute hook and
+    memory-access report. RAM Watch, RAM Search and `vitrine-cli disassemble` came with it.
   - The media panel is the pause menu's media screen (done earlier).
 - **Phase 9 (platform polish), in progress:** CPack packages: a portable ZIP on Windows and a
   `.tar.gz` (bin/, share/vitrine/) on Linux, both smoke-tested from a clean unpack (`scripts/package.*`).

@@ -882,9 +882,7 @@ int App::run() {
     step_emulation();
     if (const auto hit = debug_->take_break(); hit && !rewinding_ && state_ == State::Running) {
       set_state(State::Halted);
-      char text[48];
-      SDL_snprintf(text, sizeof text, "Breakpoint at %04llX", static_cast<unsigned long long>(*hit));
-      notify(text);
+      notify(*hit);
     }
     update_movie();
     update_artwork();

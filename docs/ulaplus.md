@@ -64,5 +64,7 @@ sources:
 
 - **The Timex screen modes** (the mode group's bits 2-5, ULAplus 1.1's optional hi-colour and
   hi-res): only on Timex-compatible hardware, which no Vitrine model is.
-- **The `.scr` files with a palette** (6976 bytes: a screen and its 64 entries), for loading
-  screens.
+- ~~**The `.scr` files with a palette**~~ **Done 2026-12-11:** the Snapshot slot takes `.scr`: 6912 bytes (a
+  screen) or 6976 (a screen and its 64 palette entries). The screen goes into the screen being shown (bank 7
+  while the 128's shadow screen is), as Fuse opens one; with ULAplus fitted the palette is loaded and palette
+  mode turned on, without it the palette is ignored and the machine says so. Tests in `ulaplus_tests.cpp`.

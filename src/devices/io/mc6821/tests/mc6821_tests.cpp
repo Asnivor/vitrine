@@ -66,3 +66,30 @@ TEST_CASE("MC6821: CB2 manual output and the write strobe", "[mc6821]") {
   CHECK(pia.cb2_fell());   // the byte strobed
   CHECK(pia.cb2());        // and back up after the pulse
 }
+
+TEST_CASE("MC6821: CA2 and CB2's edge latches (Acid800's PIA vectors)", "[mc6821]") {
+  Mc6821 pia;
+  pia.reset();
+  pia.write(1, 0x34);  // CA2 driven low
+  pia.write(1, 0x3C);  // (raised: doesn't matter)
+  pia.write(1, 0x14);  // input, rising edge: the rise is seen
+  CHECK(pia.read(1) == 0x54);
+  pia.write(1, 0x00);  // reading the DDR doesn't clear it
+  CHECK(pia.read(1) == 0x40);
+  pia.write(1, 0x04);
+  (void)pia.read_access(0);  // reading port A does
+  CHECK(pia.read(1) == 0x04);
+  pia.write(1, 0x34);
+  pia.write(1, 0x2C);  // pulse mode cancels the pending edge
+  pia.write(1, 0x14);
+  CHECK(pia.read(1) == 0x14);
+  // CB2: low then high, then any input mode; bit 3 set lets it interrupt
+  pia.write(3, 0x34);
+  pia.write(3, 0x3C);
+  pia.write(3, 0x0C);
+  CHECK(pia.read(3) == 0x4C);
+  CHECK(pia.irq_b());
+  pia.write(3, 0x24);  // an output mode clears it
+  CHECK(pia.read(3) == 0x24);
+  CHECK(!pia.irq_b());
+}

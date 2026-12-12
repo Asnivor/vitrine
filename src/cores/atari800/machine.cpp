@@ -290,7 +290,7 @@ std::uint8_t Machine::read(std::uint16_t address) {
   std::uint8_t v;
   if (const auto* p = read_map_[page]; p != nullptr) {
     v = p[address & 0xFF];
-    if (ram_access_hook && write_map_[page] != nullptr) {
+    if (ram_access_hook && write_map_[page] != nullptr && !cpu_.sync()) {  // (data reads: not opcode fetches)
       ram_access_hook(address, false);
     }
   } else if (page_kind_[page] == kIo) {

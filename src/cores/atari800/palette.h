@@ -22,5 +22,8 @@ enum class PaletteKind : std::uint8_t {
 };
 
 [[nodiscard]] std::array<std::uint32_t, 256> atari_palette(PaletteKind kind);
+// The same colours as GTIA's signal, for a TV's or monitor's decoder: each one's luma (0 black, 1 white) and its
+// chroma as u and v (the subcarrier's amplitude and angle against the burst).
+[[nodiscard]] std::array<std::array<float, 3>, 256> atari_signal(PaletteKind kind);
 
 }  // namespace vitrine::cores::atari800

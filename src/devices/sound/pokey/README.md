@@ -36,8 +36,14 @@ everywhere.
   last wasn't acknowledged); SKSTAT bit 2 shows a key held.
 - **Pots:** POTGO starts the count (each 15 kHz tick, or each cycle with SKCTL bit 2); each pot's register stops
   where `set_pot` puts it; everything stops at 228.
-- **Not modelled:** the timers' few-cycle pipeline delays beyond the periods (IRQ and STIMER pre-emption timing),
-  RANDOM's run-down in initialization mode, the pots' transitional reads, the keyboard matrix's phantom keys.
+- **Pipeline delays** (Acid800's timer, IRQ, init and async receive tests): STIMER's reset lands three cycles after
+  the write (a timer due before then still fires); a linked high channel's borrow comes three cycles after the low
+  channel's underflow (the 16-bit N+7); the reloads see AUDF a cycle late; two-tone mode's reset comes two cycles on;
+  timers 3 and 4 are held in reset in asynchronous receive mode until a start bit; the 15 and 64 kHz clocks' first
+  pulses 84 and 25 cycles after initialization mode ends; RANDOM shifts ones in for a few cycles into it. The IRQ
+  line itself is the owner's to delay (the Atari's CPU sees it a cycle after IRQST).
+- **Not modelled:** when SEROUT's byte reaches the shift register (Acid800's serial timing), the pots' transitional
+  reads, the keyboard matrix's phantom keys.
 
 ## Tests
 

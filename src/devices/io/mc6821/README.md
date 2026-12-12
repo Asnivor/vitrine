@@ -32,8 +32,11 @@ lines' modes and interrupt flags). Vitrine's own code.
   - CB2 with bit 4 clear: a write of port B's data takes it low; with bit 3 set that is a one-cycle
     pulse, else until CB1's active edge.
   - `cb2_fell()` reports each fall, so the owner can take port B's byte as a printer would.
-- **Not modelled:** CA2 and CB2 as interrupt inputs (CRx bit 6) and their spurious-interrupt quirk on
-  switching from output to input; CA2's read strobe modes.
+- **CA2 and CB2's edge latches** (CRx bit 6, Acid800's PIA test vectors): CA2 driven low in manual mode and then
+  put in a rising-edge input mode sets CRA bit 6; CB2 driven low then high and then put in any input mode sets CRB
+  bit 6 (the Atari OS meets this on every SIO command). Pulse mode cancels the pending edge, handshake mode doesn't;
+  an output mode clears bit 6; with CRx bit 3 in input mode bit 6 asserts the IRQ.
+- **Not modelled:** edges on CA2 and CB2 from outside as inputs; CA2's read strobe modes.
 
 ## Tests
 

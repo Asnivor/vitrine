@@ -1058,10 +1058,14 @@ private:
 
     const auto* f = file();
     if (f == nullptr) {
-      text(20, 90, "NO MUSIC LOADED", label, 2);
-      text(20, 110, "OPEN A MUSIC FILE, OR A GAME", dim);
-      text(20, 120, "TAPE OR DISK TO FIND ITS MUSIC", dim);
-      text(20, 140, "AY  SID  VGM  TRACKER MODULES", dim);
+      // centred on the screen (the panel beside it says the same in words)
+      auto centred = [&](int y, std::string_view s, std::uint32_t c, int scale = 1) {
+        text((kWidth - PixelFont::text_width(s) * scale) / 2, y, s, c, scale);
+      };
+      centred(68, "NO MUSIC LOADED", label, 2);
+      centred(92, "OPEN A MUSIC FILE, OR A GAME", dim);
+      centred(102, "TAPE OR DISK TO FIND ITS MUSIC", dim);
+      centred(122, "AY  SID  VGM  TRACKER MODULES", dim);
       return;
     }
     const auto& song = f->songs[static_cast<std::size_t>(song_)];
