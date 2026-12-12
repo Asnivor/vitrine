@@ -67,9 +67,10 @@ const SettingsSchema& sync_schema_instance() {
                "A joystick interface: the IJK (on the printer port: most games that take a joystick read it) or "
                "the PASE (on port A), each with two sticks; or none.",
                "None", {{"None", "None"}, {"Ijk", "IJK"}, {"Pase", "PASE / Altai"}});
-    s.add_bool("autostart", "Start tapes when inserted",
+    s.add_bool("autostart", "Start media when inserted",
                "A tape put in while BASIC waits for a command loads itself: CLOAD\"\" is typed, and the program runs "
-               "as it loads (most do). The machine still loads it; only the typing is done for you.",
+               "as it loads (most do); a disk put in drive A of a Jasmin boots, its BOOT button pressed once BASIC is "
+               "up. The machine still loads it; only the typing and the button are done for you.",
                true);
     s.add_bool("auto_tape", "Auto start/stop tape",
                "Start the tape when the machine closes the cassette motor relay, and stop it when it opens it, as "
@@ -207,7 +208,10 @@ public:
     m.input_read = false;
     m.basic_waiting = false;
     m.execute_frame(flags.render_video);
-    if (typing_.phase == kAwaitBasic && m.basic_waiting) {
+    if (typing_.phase == kAwaitJasmin && m.basic_waiting) {
+      m.jasmin_boot();  // (BASIC has set its character set up: FT-DOS keeps it)
+      typing_ = {};
+    } else if (typing_.phase == kAwaitBasic && m.basic_waiting) {
       typing_.text = "CLOAD\"\"\r";
       typing_.pos = 0;
       typing_.tick = 0;
@@ -450,7 +454,7 @@ private:
 
   // ---- typing a command in (autostart): each key held three frames and let go for three, on the matrix ----
 
-  static constexpr int kIdle = 0, kAwaitBasic = 1, kTyping = 2;
+  static constexpr int kIdle = 0, kAwaitBasic = 1, kTyping = 2, kAwaitJasmin = 3;
   struct Typing {
     int phase = kIdle;
     std::string text;
@@ -540,6 +544,11 @@ private:
       const auto index = queue.add(std::move(name), hash, std::move(disk));
       if (!queue.current()) {
         select(slot, index);
+        // the Jasmin boots its disk with its BOOT button (Clock Signal presses it too); the Microdisc boots
+        // by itself, or as soon as a disk is in
+        if (autostart_ && d == 0 && machine_->config().disk == oric::DiskInterface::Jasmin && typing_.phase == kIdle) {
+          typing_.phase = kAwaitJasmin;
+        }
       }
       return index;
     }

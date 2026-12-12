@@ -366,10 +366,9 @@ void Machine::cycle(bool /*render*/) {
   if (has_disk_interface()) {
     fdc.clock(1);
     if (config_.disk == DiskInterface::Microdisc) {
-      // HLD runs the selected drive's motor (MAME's microdisc: mon_w(!hld))
-      const int sel = fdc.selected_drive();
-      for (int d = 0; d < 2; ++d) {
-        drives_[static_cast<std::size_t>(d)].motor_on = fdc.motor_on() && d == sel;
+      // HLD runs the drives' motors (all of them, as Clock Signal has it; MAME's microdisc: mon_w(!hld))
+      for (auto& d : drives_) {
+        d.motor_on = fdc.motor_on();
       }
     }
   }

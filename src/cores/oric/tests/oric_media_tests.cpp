@@ -212,7 +212,7 @@ TEST_CASE("Oric: Sedoric disks boot through the Microdisc (local)", "[oric]") {
   }
 }
 
-TEST_CASE("Oric: FT-DOS boots through the Jasmin with its BOOT button (local)", "[oric]") {
+TEST_CASE("Oric: FT-DOS boots through the Jasmin, its BOOT button pressed for it (local)", "[oric]") {
   const auto ftdos = local_dir() / "oric" / "dsk" / "ZZZ-UNK-FTDOS.dsk";
   if (!std::filesystem::exists(local_dir() / "firmware" / "oric" / "jasmin.rom") || !std::filesystem::exists(ftdos)) {
     SKIP("The Jasmin ROM or the FT-DOS disk is not in tests/data/local");
@@ -220,17 +220,8 @@ TEST_CASE("Oric: FT-DOS boots through the Jasmin with its BOOT button (local)", 
   auto s = boot_with("Jasmin");
   s->insert_media(0, read_file(ftdos), "FTDOS.dsk");
   const auto idle = s->make_input();
-  // BASIC first (it sets the character set up), then BOOT
-  for (int i = 0; i < 150; ++i) {
-    s->run_frame(idle);
-  }
-  CHECK(screen_text(*s).find("V1.1") != std::string::npos);
-  auto boot = s->make_input();
-  boot.set_pressed(*s->controller().find_button("Jasmin Boot"), true);
-  for (int i = 0; i < 3; ++i) {
-    s->run_frame(boot);
-  }
-  for (int i = 0; i < 1500; ++i) {
+  // the autostart presses BOOT once BASIC is up (BASIC sets the character set up first)
+  for (int i = 0; i < 1700; ++i) {
     s->run_frame(idle);
   }
   // FT-DOS has loaded, cleared the screen and given BASIC's prompt (as in MAME)
