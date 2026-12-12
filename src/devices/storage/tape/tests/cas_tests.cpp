@@ -73,3 +73,20 @@ TEST_CASE("CAS: a short leader before a namefile block is made up to 256 bytes",
   REQUIRE(blocks.size() >= 1);
   CHECK(blocks[0].periods.size() == (256 + 3 + 15 + 2) * 16);
 }
+
+TEST_CASE("CAS: a block with no leader after another is a block of its own (a loader's next file)", "[cas]") {
+  // BASIC loader, its end-of-file block with no leader, the next file's namefile with none either (Brock's Kingdom)
+  std::vector<std::uint8_t> cas;
+  rom_block(cas, 0, {'B', 'R', 'O', 'C', 'K', ' ', ' ', ' ', 0, 0, 0, 0x17, 0xFF, 0x06, 0x00});
+  rom_block(cas, 1, std::vector<std::uint8_t>(36, 0x20));
+  std::vector<std::uint8_t> eof, name2;
+  rom_block(eof, 0xFF, {});
+  rom_block(name2, 0, {'B', 'R', 'O', 'C', 'K', '2', ' ', ' ', 2, 0, 0, 0x01, 0x67, 0x06, 0x00});
+  cas.insert(cas.end(), eof.begin() + 128, eof.end());      // no leader
+  cas.insert(cas.end(), name2.begin() + 128, name2.end());  // no leader
+  const auto blocks = read_cas(cas);
+  REQUIRE(blocks.size() == 5);  // name, data, EOF, name, the closing gap
+  CHECK(blocks[2].data.size() == 5);  // 3C FF 00 FF 55: just the end-of-file block
+  // the second namefile's leader made up to 256 bytes (it starts a file)
+  CHECK(blocks[3].periods.size() == (256 + 3 + 15 + 2) * 16);
+}
