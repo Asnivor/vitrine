@@ -751,38 +751,42 @@ void Machine::on_instruction(std::uint16_t pc) {
 // XRoar's fast loading: on entry to BASIC's BITIN (a bit) or CBIN (a byte) the routine is run outside the CPU, as
 // the ROM would run it: its pulse-width count kept in the same direct-page bytes, its flags and A left as the ROM
 // leaves them, and the tape moved on by the CPU cycles the routine would have taken. Then the ROM's RTS. The
-// machine's own clock doesn't move: to it the tape played faster. Only where the ROM's bytes are BITIN's and
-// CBIN's (the Dragon 32's, the Dragon 64's 32K-mode BASIC, Color BASIC 1.0-1.2), and only with interrupts masked.
+// machine's own clock doesn't move: to it the tape played faster. Only where the bytes are BITIN's and CBIN's
+// (the Dragon 32's and both of the Dragon 64's BASICs, Color BASIC 1.0-1.2), and only with interrupts masked.
 
 namespace {
 
 struct TapeRom {
-  std::uint16_t bitin, cbin;
   std::uint8_t pwcount, bcount, bphase, minpw1200, maxpw1200, mincw1200;
 };
-constexpr TapeRom kDragonTapeRom{0xBDA5, 0xBDAD, 0x82, 0x83, 0x84, 0x93, 0x94, 0x92};
-constexpr TapeRom kCocoTapeRom{0xA755, 0xA749, 0x83, 0x82, 0x84, 0x91, 0x90, 0x8F};
+constexpr TapeRom kDragonTapeRom{0x82, 0x83, 0x84, 0x93, 0x94, 0x92};
+constexpr TapeRom kCocoTapeRom{0x83, 0x82, 0x84, 0x91, 0x90, 0x8F};
 
 constexpr std::uint8_t kC = 0x01, kV = 0x02, kZ = 0x04, kN = 0x08;
 constexpr std::int64_t kTicksPerCycle = 16;  // a CPU cycle at the SAM's slow rate, at which the ROM reads tape
 constexpr std::int64_t kGiveUpTicks = 14'000'000;  // a routine still waiting after a second of tape: no tape there
 
+// The routines are known by their bytes wherever they are (the Dragon 64's 64K-mode BASIC has them at &BCAA and
+// &BCB2, the Dragon 32's and the 32K mode's at &BDA5 and &BDAD, Color BASIC's at &A755 and &A749), and the
+// direct-page addresses in them say whose layout it is.
 const TapeRom* tape_rom_at(const Machine& m, std::uint16_t pc, bool& cbin) {
+  const auto at = [&](int i) { return m.peek(static_cast<std::uint16_t>(pc + i)); };
+  const std::uint8_t op = at(0);
+  if (op != 0x8D && op != 0x86) {
+    return nullptr;  // (the common case, cheaply)
+  }
   for (const TapeRom* r : {&kDragonTapeRom, &kCocoTapeRom}) {
-    const auto at = [&](std::uint16_t a, int i) { return m.peek(static_cast<std::uint16_t>(a + i)); };
-    if (pc == r->bitin) {
-      // BSR wait_2p : LDB <pwcount : DECB : CMPB <mincw1200 : RTS
-      if (at(pc, 0) == 0x8D && at(pc, 2) == 0xD6 && at(pc, 3) == r->pwcount && at(pc, 4) == 0x5A &&
-          at(pc, 5) == 0xD1 && at(pc, 6) == r->mincw1200 && at(pc, 7) == 0x39) {
-        cbin = false;
-        return r;
-      }
-    } else if (pc == r->cbin) {
-      // LDA #8 : STA <bcount
-      if (at(pc, 0) == 0x86 && at(pc, 1) == 0x08 && at(pc, 2) == 0x97 && at(pc, 3) == r->bcount) {
-        cbin = true;
-        return r;
-      }
+    // BITIN: BSR wait_2p : LDB <pwcount : DECB : CMPB <mincw1200 : RTS
+    if (op == 0x8D && at(2) == 0xD6 && at(3) == r->pwcount && at(4) == 0x5A && at(5) == 0xD1 && at(6) == r->mincw1200 &&
+        at(7) == 0x39) {
+      cbin = false;
+      return r;
+    }
+    // CBIN: LDA #8 : STA <bcount : loop: BSR BITIN : RORA : DEC <bcount : BNE loop
+    if (op == 0x86 && at(1) == 0x08 && at(2) == 0x97 && at(3) == r->bcount && at(4) == 0x8D && at(6) == 0x46 &&
+        at(7) == 0x0A && at(8) == r->bcount && at(9) == 0x26) {
+      cbin = true;
+      return r;
     }
   }
   return nullptr;

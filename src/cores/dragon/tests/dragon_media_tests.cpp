@@ -336,3 +336,37 @@ TEST_CASE("Dragon: loader acceleration loads a tape the same, sooner (local)", "
   CHECK(differ == 0);
 }
 
+TEST_CASE("Dragon: the Dragon 64's 64K-mode BASIC loads tapes accelerated too (local)", "[dragon]") {
+  const auto tape = local() / "dragon" / "cas" / "Chuckie Egg (1983)(A&F Software).cas";
+  if (!std::filesystem::exists(firmware_dir() / "d64_2.rom") || !std::filesystem::exists(tape)) {
+    SKIP("The Dragon 64 ROMs or Chuckie Egg are not in tests/data/local");
+  }
+  auto s = boot("Dragon64", "None");
+  run(*s, 120);
+  type_line(*s, "EXEC");  // to the 64K mode (its BASIC copied into RAM: BITIN at &BCAA)
+  run(*s, 120);
+  s->insert_media(slot_of(*s, "tape"), read_file(tape), tape.filename().string());
+  type_line(*s, "CLOADM");
+  auto* deck = s->core().service<emu::TapeDeckStatus>();
+  bool was_playing = false;
+  int last_stop = -1;
+  for (int f = 0; f < 1500; ++f) {
+    run(*s, 1);
+    if (was_playing && !deck->playing()) {
+      last_stop = f;
+    }
+    was_playing = deck->playing();
+  }
+  // loaded (the motor stopped for good) well inside the 4,600 frames the tape plays in real time; OK on the screen
+  CHECK(last_stop > 0);
+  CHECK_FALSE(deck->playing());
+  auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
+  std::string text;
+  for (std::uint16_t a = 0x0400; a < 0x0600; ++a) {
+    const auto c = bus->peek(a) & 0x3F;
+    text += static_cast<char>(c < 32 ? c + 64 : c);
+  }
+  INFO(text);
+  CHECK(text.find("OK") != std::string::npos);
+}
+
