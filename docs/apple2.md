@@ -56,7 +56,7 @@ verified SHA-1s and requirements are declared in [firmware.h](../src/cores/apple
 | Enhanced IIe | `apple2e_apple2ee_342-0304-a.e10`, `apple2e_apple2ee_342-0303-a.e8`, `apple2e_apple2ee_342-0265-a.chr` |
 | IIc | `apple2c_a2c.128`, `apple2c_apple2c0_3420033a.256`, `apple2c_apple2c3_342-0445-a.256`, `apple2c_apple2c4_3410445b.256`, and the 0265 character image shared with the enhanced IIe |
 | Keyboard | `apple2e_342-0132-c.e12` (same dump on IIc) and `apple2e_apple2ee_341-0132-d.e12`. Declared for reference. Named keys supply the keyboard encoder's ASCII. |
-| Disk II | `a2diskii_341-0027-a.p5` (optional slot 6 card) |
+| Disk II | `a2diskii_341-0027-a.p5` (optional slot 6 card), and `a2diskii_341-0028-a.rom`, the logic state sequencer PROM. The sequencer is optional: without it the controller keeps its approximate bit model and warns once. The IIc's IWM is out of scope. |
 | Programmer's Aid #1 | `apple2_341-0016-00.d0` (optional on the original II) |
 
 ## Controls and settings
@@ -102,6 +102,9 @@ BASIC and state replay. Synthetic boot sectors exercise the slot 6 PROM and IIc
 ROMs 255 and 4. Monitor `W` and `R` and Applesoft `SAVE` and `LOAD` round-trip audio
 as CSW. The shared formats and controller have their own tests.
 
+With the sequencer PROM, the controller reads and writes nibbles exactly as the card does, weak bits
+are deterministic across a savestate, the WOZ originals still boot and DOS 3.3 and ProDOS still write.
+
 The TOSEC tests boot DOS 3.3 and ProDOS from Choplifter images. They redirect the
 startup filenames in memory to reach BASIC, issue `CATALOG` and `SAVE`, and check
 the exported images for the new filename. The game-entry test uses an unmodified
@@ -129,11 +132,18 @@ No MAME or AppleWin source was incorporated.
   the II+ Autostart Monitor. The IIe ROM has matching $D000–$EFFF bytes.
 - The II keeps its Monitor reset behaviour. The BASIC test enters Integer BASIC
   through a Monitor command.
-- The 341-0028 PROM was unavailable. The controller implements the four sequencer
-  modes in code and clocks cells while the CPU runs. The byte hold and read
-  acknowledgement are approximations. Sector and NIB images use four CPU cycles
-  per cell for compatibility with the controller's write timing. WOZ preserves
-  the recorded timing.
+- The Disk II card runs the 341-0028 sequencer PROM's logic state sequencer when
+  its dump is present: two ticks every CPU cycle (Q3), the ROM's own commands
+  on the data register, the drive's read pulse per 1 cell, and the sequencer's
+  write level per cell. Weak bits after two zero cells come from a seeded
+  generator kept in the savestate. Without the PROM, or on the IIc, the controller
+  keeps the older bit model: a byte hold and read acknowledgement, and sector and
+  NIB cells at four CPU cycles each. The long cycle stretches Q3 too, so it also
+  carries two ticks, and RWTS's 32-cycle write loop loads a byte exactly eight bit
+  periods apart. WOZ
+  preserves the recorded cell time for reads; writing to WOZ tracks stays
+  approximate because a recorded 4 microsecond cell is not the sequencer's 8-tick
+  bit.
 - The shared CMOS CPU has the requested instruction set. Boot testing has shown
   no specific 65C12 versus Apple 65C02 timing difference. An Apple CPU timing
   comparison remains open.
@@ -142,9 +152,12 @@ No MAME or AppleWin source was incorporated.
 
 - Compare blanking addresses, composite colour phase and double-resolution output
   against hardware. Expand mid-line switch and timing-sensitive software tests.
-- Match Disk II sub-cell sequencing, head settling and weak bits to hardware.
-  Validate protected WOZ disks and add support for WOZ flux-timing chunks.
-  Extend filesystem reporting and IIc disk-boot coverage.
+- The Disk II's logic state sequencer and weak bits now follow the 341-0028 PROM
+  and the MC3470 amplifier, and the protected WOZ originals boot through it. Not
+  exact yet: head settling time (the phase lines still move the head instantly),
+  writing back to WOZ tracks (their recorded cell time is not the sequencer's bit
+  time), and WOZ FLUX chunks, which are rejected. Extend filesystem reporting and
+  IIc disk-boot coverage.
 - Complete the IIc ports beyond the boot requirements. Compare the hardware
   keyboard encoder's punctuation and repeat behaviour. Verify WAV and CSW
   playback with commercial tapes. The shared cassette deck allocates a block

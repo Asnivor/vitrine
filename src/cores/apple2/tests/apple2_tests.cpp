@@ -208,6 +208,39 @@ TEST_CASE("Apple II boots, catalogs and writes DOS 3.3 and ProDOS media (local)"
   }
 }
 
+TEST_CASE("The protected WOZ originals boot through the sequencer PROM (local)", "[apple2]") {
+  if (!std::filesystem::exists(kLocal / "firmware/apple2/a2diskii_341-0028-a.rom"))
+    SKIP("No local Disk II sequencer PROM");
+  for (const char* name : {"Aztec.woz", "Championship_Lode_Runner.woz", "Choplifter.woz", "Karateka.woz",
+                           "Serpentine.woz"}) {
+    DYNAMIC_SECTION(name) {
+      auto bytes = read_file(kLocal / "apple2/woz" / name);
+      if (bytes.empty())
+        SKIP("No local protected WOZ original");
+      auto s = machine("IIe", "255", true);
+      s->insert_media(0, std::move(bytes), name);
+      auto* disk = s->core().service<emu::DiskInfo>();
+      const auto idle = s->make_input();
+      unsigned off = 0;
+      bool turned = false;
+      for (unsigned frame = 0; frame < 1800; ++frame) {
+        s->run_frame(idle, {false, false});
+        const bool motor = disk->disk_live(0).motor;
+        turned |= motor;
+        off = motor ? 0 : off + 1;
+      }
+      const auto text = screen(*s);
+      INFO(text);
+      INFO("drive turned: " << turned << ", motor off for the last " << off << " frames");
+      // The game is running when the drive has finished: either it has been off for the last two
+      // seconds, or the screen has left the blank text page the boot PROM leaves while it searches.
+      // A boot loop keeps the motor on and the screen blank.
+      CHECK(turned);
+      CHECK((off >= 120 || text.find_first_not_of(" \n") != std::string::npos));
+    }
+  }
+}
+
 TEST_CASE("A TOSEC Choplifter disk executes the game entry point (local)", "[apple2]") {
   const std::string name = "Choplifter (1982)(Broderbund).do";
   auto bytes = read_file(kLocal / "apple2/tosec" / name);
