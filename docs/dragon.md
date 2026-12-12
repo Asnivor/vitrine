@@ -153,7 +153,7 @@ and Delta System cartridges; on the CoCo Downland (its artefact colours: &55 sho
 Canyon Climber (RS-DOS) and Donkey King (tape). The TOSEC tape survey is in §9.1.
 
 Speed (release, the machine shared with three other builds): a Dragon 32 runs about 640 frames a second (12.8 times
-real time), 540 with DragonDOS (the FDC clocked every cycle); the CoCo's composite decode costs about 10 ms a
+real time), the same with DragonDOS (the idle FDC is clocked in batches; every cycle cost a sixth); the CoCo's composite decode costs about 10 ms a
 frame (80 frames a second).
 
 ### 9.1 The tape survey
