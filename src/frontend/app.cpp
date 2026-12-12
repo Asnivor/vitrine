@@ -4415,8 +4415,8 @@ void App::keep_save_ram() {
   }
   const auto ram = session_->save_ram();
   const auto path = save_ram_path();
-  if (!ram || path.empty()) {
-    return;
+  if (!ram || ram->empty() || path.empty()) {
+    return;  // (none to keep: a VIC-20 that never had a Mega-Cart in)
   }
   try {
     std::filesystem::create_directories(path.parent_path());

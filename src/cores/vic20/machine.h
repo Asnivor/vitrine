@@ -151,12 +151,14 @@ public:
   void insert_cartridge(Cartridge cart);
   void eject_cartridge();
   [[nodiscard]] const std::optional<Cartridge>& cartridge() const { return cart_; }
+  [[nodiscard]] std::optional<Cartridge>& cartridge() { return cart_; }
 
   void sync_state(emu::StateArchive& ar);
 
 private:
   // What the CPU sees in each 1K page.
-  enum class Source : std::uint8_t { Ram, Open, CharRom, Io0, Colour, Io2, Io3, Basic, Kernal, Cart, ExpRom };
+  // (CartBus: a cartridge that answers through its read() and write(), CartType other than plain ROM)
+  enum class Source : std::uint8_t { Ram, Open, CharRom, Io0, Colour, Io2, Io3, Basic, Kernal, Cart, ExpRom, CartBus };
   void update_map();
   void bus_map();
   [[nodiscard]] std::uint8_t io0_read(std::uint16_t a);
@@ -167,6 +169,8 @@ private:
   // ... on these two (the real ones, or copies looked ahead with), the tape's read line at `tape_level`
   void via_pins(devices::Via6522& via1, devices::Via6522& via2, bool tape_level) const;
   void serial_bus();
+  // a reset the cartridge asked for, between cycles
+  void cartridge_reset();
   // ---- TapeHost ----
   [[nodiscard]] std::int64_t total_cycles() const override { return static_cast<std::int64_t>(cycles_); }
   void update_tape();

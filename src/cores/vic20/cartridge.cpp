@@ -3,13 +3,16 @@
 
 // The VIC-20's cartridge files, after VICE's rules for them (src/vic20/cart/vic20-generic.c: a load address when
 // the size is 2 more than a multiple of 2K; raw images at $A000; small ROMs mirrored through their block) and its
-// CRT layout (src/crt.c: the "VIC20 CARTRIDGE " header and CHIP packets). Vitrine's own code.
+// CRT layout (src/crt.c: the "VIC20 CARTRIDGE " header and CHIP packets), and which sizes of raw image its
+// -cartmega, -cartbb, -cartfp, -cartultimem and -cartfe options take. Vitrine's own code; the banked cartridges'
+// behaviour is in banked.cpp.
 
 #include "cores/vic20/cartridge.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <initializer_list>
 #include <optional>
 #include <stdexcept>
 
@@ -69,9 +72,31 @@ bool valid_address(std::uint16_t a, std::size_t size) {
 
 } // namespace
 
+// A raw image of a banked cartridge, by its size (and, where two share one, its name).
+static std::optional<CartType> banked_by_size(std::size_t size, std::string_view name) {
+  const std::string n = lower(name);
+  const bool says = [&](std::initializer_list<const char*> words) {
+    return std::any_of(words.begin(), words.end(), [&](const char* w) { return n.find(w) != std::string::npos; });
+  }({"ultimem", "ultimen"});
+  switch (size) {
+    case 0x200000:
+      if (n.find("behr") != std::string::npos || n.find("bonz") != std::string::npos) {
+        return CartType::BehrBonz;
+      }
+      return CartType::MegaCart;
+    case 0x400000: return CartType::VicFlashPlugin;
+    case 0x800000: return CartType::UltiMem;
+    case 0x80000: return says ? CartType::UltiMem : CartType::FinalExpansion;
+    default: return std::nullopt;
+  }
+}
+
 bool Cartridge::is_part(std::span<const std::uint8_t> image, std::string_view name) {
   if (is_crt(image)) {
     return true;
+  }
+  if (banked_by_size(image.size(), name)) {
+    return false;  // (a whole cartridge, not a part)
   }
   const std::size_t size = image.size();
   if (size >= 0x802 && (size & 0x7FF) == 2) {
@@ -130,7 +155,7 @@ void Cartridge::finish() {
   }
 }
 
-Cartridge Cartridge::from_image(std::span<const std::uint8_t> image, std::string_view name) {
+Cartridge Cartridge::from_image(std::span<const std::uint8_t> image, std::string_view name, std::uint32_t cpu_hz) {
   Cartridge c;
   c.name_ = std::string(name);
   if (const auto slash = c.name_.find_last_of("/\\"); slash != std::string::npos) {
@@ -139,14 +164,37 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image, std::string
   if (is_crt(image)) {
     const std::size_t header = be32(image, 0x10);
     const auto type = be16(image, 0x16);
-    if (type != 0) {
+    if (type > static_cast<std::uint16_t>(CartType::WriteNow)) {
       throw std::runtime_error(std::string(name) + ": this VIC20 CRT's type (" + std::to_string(type) +
-                               ") isn't one Vitrine knows yet (only the generic type)");
+                               ") isn't one Vitrine knows yet");
     }
     std::string crt_name(reinterpret_cast<const char*>(image.data() + 0x20), 32);
     crt_name.erase(std::find(crt_name.begin(), crt_name.end(), '\0'), crt_name.end());
     if (!crt_name.empty()) {
       c.name_ = crt_name;
+    }
+    if (type != 0) {
+      // the whole ROM, its CHIP packets in order (bank by bank, as VICE writes them)
+      c.type_ = static_cast<CartType>(type);
+      std::vector<std::uint8_t> rom;
+      for (std::size_t at = std::max<std::size_t>(header, 0x40); at + 16 <= image.size();) {
+        if (std::memcmp(image.data() + at, "CHIP", 4) != 0) {
+          break;
+        }
+        const std::size_t packet = be32(image, at + 4);
+        const std::size_t size = be16(image, at + 14);
+        if (packet < 16 || at + 16 + size > image.size()) {
+          throw std::runtime_error(std::string(name) + ": a CHIP packet runs past the file's end");
+        }
+        rom.insert(rom.end(), image.begin() + static_cast<std::ptrdiff_t>(at + 16),
+                   image.begin() + static_cast<std::ptrdiff_t>(at + 16 + size));
+        at += packet;
+      }
+      if (c.type_ == CartType::FinalExpansion && rom.size() < 0x80000) {
+        rom.resize(0x80000, 0xFF);  // (VICE's FE3 CRTs are 64 packets; fewer leave the rest erased)
+      }
+      c.make_banked(rom, cpu_hz);
+      return c;
     }
     for (std::size_t at = std::max<std::size_t>(header, 0x40); at + 16 <= image.size();) {
       if (std::memcmp(image.data() + at, "CHIP", 4) != 0) {
@@ -164,6 +212,10 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image, std::string
     if (c.rom_bytes_ == 0) {
       throw std::runtime_error(std::string(name) + ": the CRT holds no ROM");
     }
+  } else if (const auto banked = banked_by_size(image.size(), name)) {
+    c.type_ = *banked;
+    c.make_banked(image, cpu_hz);
+    return c;
   } else if (image.size() >= 0x802 && (image.size() & 0x7FF) == 2) {
     const auto address = static_cast<std::uint16_t>(image[0] | image[1] << 8);
     if (!valid_address(address, image.size() - 2)) {

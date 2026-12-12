@@ -5,6 +5,7 @@
 
 #include "emu/state_archive.h"
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <span>
@@ -22,10 +23,12 @@ namespace vitrine::devices {
 //
 // The same family's other sizes share the command set (Chip): the Am29F010B, 128K in eight 16K sectors (the ZXC3
 // Interface 2 cartridge's), and the Am29F032B, 4M in sixty-four 64K sectors (the ZXC4's). A whole-chip erase takes a
-// second a sector, as the 040's eight.
+// second a sector, as the 040's eight. Spansion's S29GL064N (the VIC-20's UltiMem) in its byte mode is the same
+// commands on another scale: 8M in 128 sectors of 64K, its unlock cycles at AAA and 555 (A-1 to A10 decoded), its
+// device ID at 2.
 class Am29f040 {
 public:
-  enum class Chip : std::uint8_t { Am29F040B, Am29F010B, Am29F032B };
+  enum class Chip : std::uint8_t { Am29F040B, Am29F010B, Am29F032B, S29GL064N };
 
   static constexpr std::uint32_t kSize = 512 * 1024;  // (the Am29F040B's)
   static constexpr std::uint32_t kSectorSize = 64 * 1024;
@@ -73,6 +76,7 @@ public:
   static constexpr std::uint8_t kDevice = 0xA4;        // Am29F040B
   static constexpr std::uint8_t kDevice010 = 0x20;     // Am29F010B
   static constexpr std::uint8_t kDevice032 = 0x41;     // Am29F032B
+  static constexpr std::uint8_t kDevice064 = 0x7E;     // S29GL064N (the first of its three ID bytes)
 
 private:
   enum class Mode : std::uint8_t {
@@ -90,17 +94,26 @@ private:
   };
   void finish();
   void set_page_written(std::uint32_t address) { written_[(address & (size_ - 1)) >> 13] = true; }
-  [[nodiscard]] std::uint64_t sector_bit(std::uint32_t address) const {
-    return std::uint64_t{1} << ((address & (size_ - 1)) / sector_size_);
+  // the sectors an erase takes (up to 128), a bit each
+  [[nodiscard]] std::uint32_t sector_of(std::uint32_t address) const { return (address & (size_ - 1)) / sector_size_; }
+  [[nodiscard]] bool marked(std::uint32_t address) const {
+    const auto s = sector_of(address);
+    return ((sectors_[s >> 6] >> (s & 63)) & 1) != 0;
   }
-  [[nodiscard]] std::uint64_t all_sectors() const {
-    return sector_count_ >= 64 ? ~std::uint64_t{0} : (std::uint64_t{1} << sector_count_) - 1;
+  void mark(std::uint32_t address) {
+    const auto s = sector_of(address);
+    sectors_[s >> 6] |= std::uint64_t{1} << (s & 63);
   }
+  void mark_all();
+  [[nodiscard]] bool all_marked() const;
+  [[nodiscard]] bool any_marked() const { return (sectors_[0] | sectors_[1]) != 0; }
+  void unmark_all() { sectors_ = {}; }
   [[nodiscard]] int sectors_marked() const;
 
   Chip chip_;
   std::uint32_t size_, sector_size_, sector_count_;
   std::uint8_t device_;
+  std::uint32_t unlock1_, unlock2_, unlock_mask_;  // the unlock cycles' addresses, and the lines they decode
   std::vector<std::uint8_t> array_, loaded_;
   std::uint32_t hz_;
   Mode mode_ = Mode::Read;
@@ -110,7 +123,7 @@ private:
   std::uint8_t program_value_ = 0;  // DQ7 while programming is its complement
   std::uint32_t program_address_ = 0;
   bool failed_ = false;  // the program asked for a 1 where a 0 was
-  std::uint64_t sectors_ = 0;  // the sectors an erase takes, a bit each
+  std::array<std::uint64_t, 2> sectors_{};  // the sectors an erase takes, a bit each
   bool toggle_ = false;       // DQ6 (and DQ2 in an erasing sector)
   bool suspending_ = false;   // B0 written during a sector erase: the erase stops when countdown_ runs out
   bool suspended_ = false;    // the erase of sectors_ is suspended, erase_left_ cycles of it to go

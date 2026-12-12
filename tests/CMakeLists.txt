@@ -73,6 +73,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/vic20/tests/vic20_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vic20/tests/vic20_testprogs_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vic20/tests/vic20_media_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/vic20/tests/vic20_cart_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/electron/tests/electron_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/electron/tests/electron_media_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/bbc_b2_tests.cpp

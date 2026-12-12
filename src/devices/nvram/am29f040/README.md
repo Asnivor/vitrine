@@ -7,7 +7,10 @@ one at ROMH, and its games save to them (high scores, progress) through EasyAPI.
 
 The family's other sizes (`Am29f040::Chip`, 2026-11-03) share the commands and the model:
 - the **Am29F010B**, 128K in eight 16K sectors, device ID 20: Paul Farrow's ZXC3 Interface 2 cartridge;
-- the **Am29F032B**, 4M in sixty-four 64K sectors, device ID 41: his ZXC4.
+- the **Am29F032B**, 4M in sixty-four 64K sectors, device ID 41: his ZXC4, and the VIC-20's Vic Flash Plugin;
+- Spansion's **S29GL064N** in byte mode, 8M in 128 64K sectors, its unlock cycles at AAA and 555, device ID 7E at
+  address 2 (the first of its three ID bytes, as VICE's `flash040core` gives it): the VIC-20's UltiMem. Written from
+  Spansion's S29GL-N datasheet's command table.
 
 A whole-chip erase takes a second a sector (8 s on the 040 and the 010, 64 s on the 032). `advance()` runs the chip
 on by many cycles at once, for a host that catches it up when it's accessed rather than ticking it.

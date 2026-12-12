@@ -212,6 +212,7 @@ target_link_libraries(vitrine_oric PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_oric)
 
 add_library(vitrine_vic20 STATIC
+  vic20/banked.cpp
   vic20/cartridge.cpp
   vic20/cartridge.h
   vic20/keyboard.h

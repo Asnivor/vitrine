@@ -82,6 +82,9 @@ void Machine::power_on() {
   via1_.reset();
   via2_.reset();
   cpu_.power_on();
+  if (cart_) {
+    cart_->power_on();
+  }
   synth_.clear();
   if (drive_) {
     drive_->power_on();
@@ -94,6 +97,9 @@ void Machine::power_on() {
 }
 
 void Machine::reset() {
+  if (cart_) {
+    cart_->reset();
+  }
   via1_.reset();
   via2_.reset();
   if (drive_) {
@@ -110,7 +116,11 @@ void Machine::reset() {
 // 3 at $9800 and $9C00; BASIC at $C000, the KERNAL at $E000.
 void Machine::update_map() {
   const auto& mem = config_.memory;
+  const std::uint8_t cart_areas = cart_ && cart_->on_bus() ? cart_->areas() : 0;
   const auto block = [&](int index) -> Source {
+    if ((cart_areas & (1 << index)) != 0) {
+      return Source::CartBus;
+    }
     if (cart_ && cart_->has_block(index)) {
       return Source::Cart;
     }
@@ -125,7 +135,7 @@ void Machine::update_map() {
     if (p == 0 || (p >= 4 && p < 8)) {
       s = Source::Ram;
     } else if (p < 4) {
-      s = mem.ram123 ? Source::Ram : Source::Open;
+      s = (cart_areas & Cartridge::kRam123) != 0 ? Source::CartBus : mem.ram123 ? Source::Ram : Source::Open;
     } else if (p < 32) {
       s = block(p >> 3);
     } else if (p < 36) {
@@ -135,9 +145,9 @@ void Machine::update_map() {
     } else if (p == 37) {
       s = Source::Colour;
     } else if (p == 38) {
-      s = Source::Io2;
+      s = (cart_areas & Cartridge::kIo2) != 0 ? Source::CartBus : Source::Io2;
     } else if (p == 39) {
-      s = Source::Io3;
+      s = (cart_areas & Cartridge::kIo3) != 0 ? Source::CartBus : Source::Io3;
     } else if (p < 48) {
       s = block(5);
     } else if (p < 56) {
@@ -178,6 +188,7 @@ std::uint8_t Machine::peek(std::uint16_t a) const {
     case Source::Kernal: return config_.kernal[a & 0x1FFF];
     case Source::Cart: return cart_->block(a >> 13)[a & 0x1FFF];
     case Source::ExpRom: return config_.expansion_rom[a & 0x1FFF];
+    case Source::CartBus: return cart_->peek(a, vic_.vbus());
     default: return vic_.vbus();  // nothing answers: the V-bus keeps its last byte
   }
 }
@@ -208,6 +219,7 @@ std::uint8_t Machine::read(std::uint16_t a) {
     case Source::Kernal: v = config_.kernal[a & 0x1FFF]; break;
     case Source::Cart: v = cart_->block(a >> 13)[a & 0x1FFF]; break;
     case Source::ExpRom: v = config_.expansion_rom[a & 0x1FFF]; break;
+    case Source::CartBus: v = cart_->read(a, vic_.vbus(), cycles_); break;
     default: v = vic_.vbus(); break;
   }
   cpu_data_ = v;
@@ -245,6 +257,12 @@ void Machine::write(std::uint16_t a, std::uint8_t v) {
       if (io_write_hook) {
         io_write_hook(a, v);
       }
+      return;
+    case Source::CartBus:
+      if (a >= 0x9800 && io_write_hook) {
+        io_write_hook(a, v);
+      }
+      cart_->write(a, v, cycles_);
       return;
     default:
       return;  // ROM
@@ -324,6 +342,20 @@ void Machine::eject_cartridge() {
   cart_.reset();
   update_map();
   power_on();
+}
+
+// The Mega-Cart's and Behr Bonz's own resets reset the CPU (VICE's MACHINE_RESET_MODE_RESET_CPU: the VIAs and the
+// drive keep going); the UltiMem's power cycle is the whole machine's.
+void Machine::cartridge_reset() {
+  switch (cart_->take_reset()) {
+    case Cartridge::ResetRequest::Cpu:
+      cart_->reset();
+      cpu_.reset_now();
+      reset_cycle_ = cycles_;
+      break;
+    case Cartridge::ResetRequest::Power: power_on(); break;
+    default: break;
+  }
 }
 
 // ---- input ----
@@ -520,6 +552,9 @@ void Machine::execute_frame() {
       cpu_.decode();
     }
     cpu_.access();
+    if (cart_ && cart_->on_bus()) {
+      cartridge_reset();
+    }
     via_pins();
     via1_.phi2_trailing();
     via2_.phi2_trailing();
@@ -639,6 +674,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
     if (ar.is_reading() && has_cart != cart_.has_value()) {
       throw emu::StateError(has_cart ? "state: it was saved with a cartridge in, and none is in now"
                                      : "state: it was saved with no cartridge, and one is in now");
+    }
+    if (cart_) {
+      cart_->sync_state(ar);
     }
   });
 }

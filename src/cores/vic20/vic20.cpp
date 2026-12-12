@@ -174,6 +174,7 @@ class Vic20Core final : public Core,
                         private DriveActivity,
                         private DiskInfo,
                         private CartridgeInfo,
+                        private SaveRam,
                         private Debuggable,
                         private Disassembler,
                         private Tracer,
@@ -442,6 +443,7 @@ protected:
       case ServiceId::DriveActivity: return machine_->drive() != nullptr ? static_cast<DriveActivity*>(this) : nullptr;
       case ServiceId::DiskInfo: return machine_->drive() != nullptr ? static_cast<DiskInfo*>(this) : nullptr;
       case ServiceId::CartridgeInfo: return static_cast<CartridgeInfo*>(this);
+      case ServiceId::SaveRam: return static_cast<SaveRam*>(this);
       default: return nullptr;
     }
   }
@@ -456,9 +458,34 @@ protected:
     }
     CartridgeInfo::Report r;
     r.name = cart->name().empty() ? std::string("Cartridge") : cart->name();
-    r.type = "ROM";
-    r.rom = std::to_string(cart->rom_bytes() / 1024) + "K: " + cart->map_text();
+    r.type = cart->type_name();
+    const auto k = cart->rom_bytes() / 1024;
+    const std::string size = k >= 1024 ? std::to_string(k / 1024) + "M" : std::to_string(k) + "K";
+    if (cart->type() == vic20::CartType::Generic) {
+      r.rom = size + ": " + cart->map_text();
+    } else {
+      const bool flash = cart->type() == vic20::CartType::VicFlashPlugin || cart->type() == vic20::CartType::UltiMem ||
+                         cart->type() == vic20::CartType::FinalExpansion;
+      r.rom = size + (flash ? " of flash" : "");
+    }
+    r.ram = cart->ram_text();
     return r;
+  }
+
+  // ---- SaveRam: the Mega-Cart's battery RAM, kept between sessions (whichever Mega-Cart is in) ----
+  [[nodiscard]] std::string save_ram_name() const override { return "Vic20-MegaCart-nvram"; }
+  [[nodiscard]] std::vector<std::uint8_t> save_ram() const override {
+    const auto& cart = machine_->cartridge();
+    if (cart && cart->type() == vic20::CartType::MegaCart) {
+      return cart->battery_ram();
+    }
+    return megacart_nvram_;
+  }
+  void load_save_ram(std::span<const std::uint8_t> data) override {
+    megacart_nvram_.assign(data.begin(), data.end());
+    if (auto& cart = machine_->cartridge(); cart && cart->type() == vic20::CartType::MegaCart) {
+      cart->load_battery_ram(megacart_nvram_);
+    }
   }
   [[nodiscard]] CartridgeInfo::Live cartridge_live() const override { return {}; }
 
@@ -831,6 +858,15 @@ private:
       }
       return Written{vic_tap(machine_->deck.blocks()), "tap"};
     }
+    if (slot == cart_slot_) {
+      // a flash cartridge written to (a Final Expansion 3's, a Vic Flash Plugin's or an UltiMem's programs saved to
+      // it): its flash as it now stands, a raw image as it went in
+      const auto& cart = machine_->cartridge();
+      if (carts_.current() != index || !cart || !cart->flash_written()) {
+        return std::nullopt;
+      }
+      return Written{cart->flash_image(), "bin"};
+    }
     if (slot != drive_slot_ || index >= disks_.entries().size()) {
       return std::nullopt;
     }
@@ -870,8 +906,18 @@ private:
   void load_cartridge() {
     in_port_ = carts_.current();
     if (const auto* e = carts_.current_entry()) {
-      machine_->insert_cartridge(vic20::Cartridge::from_image(*e->value, e->name));
+      if (auto& old = machine_->cartridge(); old && old->type() == vic20::CartType::MegaCart) {
+        megacart_nvram_ = old->battery_ram();  // (kept for the next Mega-Cart, and the session's end)
+      }
+      auto cart = vic20::Cartridge::from_image(*e->value, e->name, machine_->cpu_hz());
+      if (cart.type() == vic20::CartType::MegaCart) {
+        cart.load_battery_ram(megacart_nvram_);
+      }
+      machine_->insert_cartridge(std::move(cart));
     } else if (machine_->cartridge()) {
+      if (machine_->cartridge()->type() == vic20::CartType::MegaCart) {
+        megacart_nvram_ = machine_->cartridge()->battery_ram();
+      }
       machine_->eject_cartridge();
     }
   }
@@ -1339,6 +1385,7 @@ private:
   std::size_t cart_slot_ = ~std::size_t{0};
   emu::MediaQueue<std::shared_ptr<std::vector<std::uint8_t>>> carts_;
   std::optional<std::size_t> in_port_;
+  std::vector<std::uint8_t> megacart_nvram_;  // the Mega-Cart's battery RAM between sessions (empty: a fresh battery)
   std::unique_ptr<ByteSpanDomain> ram_domain_, colour_domain_, debug_domain_;
   std::unique_ptr<MemoryDomain> bus_domain_, vic_domain_;
   std::vector<MemoryDomain*> domains_;

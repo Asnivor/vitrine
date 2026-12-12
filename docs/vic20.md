@@ -129,6 +129,25 @@ image goes where its name says ("[A000]", "-6000", ".a0") or at $A000; a ROM sma
 the rest of it. TOSEC's VIC-20 "CRT" files are these images, not VICE's CRT format, and its multi-part cartridges
 are zips of parts: the core merges them (`merge_files`) into one VIC20 CRT.
 
+**Banked cartridges** (2026-12-12, `banked.cpp`, after VICE's `src/vic20/cart`). A VIC20 CRT of another type, or a
+raw image of a banked cartridge's size, is one of:
+
+| Type (CRT number) | Raw image | What it maps |
+|---|---|---|
+| Mega-Cart (1) | 2M | ROM low and high halves, 128 banks of 8K each ($9D00, $9C80, counting after a $9E00 reset); 32K RAM; 8K battery RAM at $0400 and in I/O 2/3 ($9D80) |
+| Behr Bonz (2) | 2M, named "behr"/"bonz" | 128 banks of 16K over BLK1-3 and 5, chosen once by a write to I/O 3 (which resets) |
+| Vic Flash Plugin (3) | 4M | an Am29F032B (A0 and A1 swapped) banked into BLK5 ($9800, $9801); 32K RAM in BLK1-3, 5 and RAM1-3 |
+| UltiMem (4) | 8M (512K named "ultimem") | an S29GL064N and 1M RAM banked into every area, registers at $9FF0 (off and on by $9F55/$9FAA/$9F01; its own power cycle) |
+| Final Expansion 3 (5) | 512K | an Am29F040B and 512K RAM in its modes ($9C02, $9C03, locked in the start mode until BLK5 is written) |
+| Rabbit (6), Super Expander (7), Mikro Assembler (8), Write Now (9) | — | ROM in I/O 2/3 or blocks, 3K RAM at $0400 |
+
+The flash chips are Vitrine's own model (`devices/nvram/am29f040`, with the S29GL064N added). A cartridge whose flash
+was written offers it back as a raw image (the GUI's written-media prompt); the Mega-Cart's battery RAM is the
+core's SaveRam (`Vic20-MegaCart-nvram`), kept between sessions and given to whichever Mega-Cart goes in. Tests:
+`vic20_cart_tests.cpp` (each type's registers on built images; VICE's `fetest` on an FE3 and the UltiMem's
+`banktest` on a booted machine). Not tried: real Mega-Cart, FE3, VFP and UltiMem menus (no image to hand; the FE3's
+firmware is source only, ops/FE3-Firmware, built with dasm).
+
 ## 7. Controls and settings
 
 - **Keyboard:** the C64 core's names (BizHawk has no VIC-20 core; the C64's keyboard is the VIC-20's, key for key),
@@ -209,6 +228,8 @@ Test media (local only, `tests/data/local/vic20/`): TOSEC's VIC-20 set (2012-04-
 - Tokra's $9000 test at value 36 (§8.2): the video matrix counter's jump differs from the real chip's.
 - A disk put in at power-on: the core's autostart waits three seconds for the 1541's own start; LOAD typed sooner by
   hand hangs at SEARCHING (whether a real pair does needs checking).
-- More cartridge types (Mega-Cart, Final Expansion 3, Vic-Flash), the user port's devices, RS-232.
+- The banked cartridges' own menus are untried (no images; §6.2); the UltiMem's 16M board; Minimon (a switchable
+  monitor in I/O 2/3, VICE's `minimon.c`); the IEEE-488 and other I/O cartridges.
+- The user port's devices, RS-232.
 - The VIC's own blanking and sync timings aren't documented: the core draws a 4.7 us line sync and broad pulses on
   three lines near the top of the frame.
