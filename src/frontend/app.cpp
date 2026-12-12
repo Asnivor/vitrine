@@ -1635,11 +1635,12 @@ const BezelModel* App::machine_monitor() const {
     const auto& display = session_->settings().get_string("display");
     return find_bezel(display == "TV" ? "tv" : "cub");
   }
+  // (the Atari 8-bit computers: a TV through the RF modulator, as most were)
   if (core == "oric") {
     // the Oric through its modulator, a TV; on its RGB socket or clean, no case drawn
     return find_bezel(session_->settings().get_string("display") == "TV" ? "tv" : "off");
   }
-  return find_bezel(core == "zxspectrum" || core == "mtx" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
+  return find_bezel(core == "zxspectrum" || core == "mtx" || core == "atari800" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
 }
 
 BezelFit App::bezel_fit() const {
@@ -2993,13 +2994,14 @@ void App::update_artwork() {
       continue;
     }
     const auto& md5 = media_md5(*media);
-    // the Spectrum's from ZXInfo by the file's MD5; the CPC's (and the GX4000's cartridges) and the C64's
-    // from libretro's thumbnails by the game's name; no source for the SAM Coupé or the BBC Micro yet
+    // the Spectrum's from ZXInfo by the file's MD5; the CPC's (and the GX4000's cartridges), the C64's and the
+    // Atari 8-bit's from libretro's thumbnails by the game's name; no source for the SAM Coupé or the BBC Micro yet
     const auto& core = session_->factory().info().id;
     if (core == "zxspectrum") {
       artwork_->request(md5);
-    } else if (core == "amstradcpc" || core == "c64") {
+    } else if (core == "amstradcpc" || core == "c64" || core == "atari800") {
       const char* set = core == "c64"                              ? "Commodore - 64"
+                        : core == "atari800"                       ? "Atari - 8-bit Family"
                         : bay->slots()[slot].id == "cartridge" ? "Amstrad - GX4000"
                                                                  : "Amstrad - CPC";
       host::ArtworkQuery query{md5, host::ArtworkQuery::Source::Libretro, set,
