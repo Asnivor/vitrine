@@ -108,14 +108,22 @@ std::vector<TapeBlock> read_cas(std::span<const std::uint8_t> d) {
       gap.add_info(TapeInfo::Comments, "Silence (the motor's start)");
       blocks.push_back(std::move(gap));
     }
+    const bool previous_was_name = previous_type == 0;
     previous_type = cb.type;
     TapeBlock b;
     b.type = TapeBlockType::CasData;
     b.initial_level = false;
     b.data.assign(d.begin() + static_cast<std::ptrdiff_t>(cb.start), d.begin() + static_cast<std::ptrdiff_t>(cb.end));
-    for (std::size_t k = cb.start; k < cb.end; ++k) {
+    // A real tape's leader is 128 bytes of &55; CAS files often keep only a few, and the ROM needs 96 leader bits to
+    // sync after its motor delay. Before the blocks the motor starts for, the leader is made up to 128 (as XRoar
+    // pads short leaders).
+    std::size_t leader = 0;
+    while (cb.start + leader < cb.end && d[cb.start + leader] == 0x55) ++leader;
+    const std::size_t pad = (cb.type == 0 || previous_was_name) && leader < 128 ? 128 - leader : 0;
+    for (std::size_t k = 0; k < pad + (cb.end - cb.start); ++k) {
+      const std::uint8_t byte = k < pad ? 0x55 : d[cb.start + (k - pad)];
       for (int bit = 0; bit < 8; ++bit) {
-        const double half = ((d[k] >> bit) & 1) != 0 ? kHalf1 : kHalf0;
+        const double half = ((byte >> bit) & 1) != 0 ? kHalf1 : kHalf0;
         for (int h = 0; h < 2; ++h) {
           const double t = half + carry;
           const int p = static_cast<int>(t);

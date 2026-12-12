@@ -84,6 +84,9 @@ public:
   }
 
   [[nodiscard]] State state() const { return state_; }
+  // Whether the bus cycle under way moves data (not an opcode fetch, not a dead cycle): a debugger's Read and Write
+  // watchpoints.
+  [[nodiscard]] bool data_cycle() const { return !opcode_fetch_ && !dead_cycle_; }
   // At an instruction boundary (the next step fetches an opcode or takes an interrupt).
   [[nodiscard]] bool at_boundary() const { return state_ == State::LabelA || state_ == State::LabelB; }
 
@@ -137,7 +140,11 @@ private:
     link_.write(a, v);
   }
   void peek(std::uint16_t a) { (void)fetch(a); }
-  void nvma() { (void)fetch(0xFFFF); }
+  void nvma() {
+    dead_cycle_ = true;
+    (void)fetch(0xFFFF);
+    dead_cycle_ = false;
+  }
 
   void push_s_byte(unsigned v) { store(--S, static_cast<std::uint8_t>(v)); }
   void push_s_word(unsigned v) {
@@ -487,6 +494,7 @@ private:
   Link& link_;
   State state_ = State::Reset;
   std::uint16_t page_ = 0;  // 0, &200 or &300
+  bool opcode_fetch_ = false, dead_cycle_ = false;  // (for data_cycle(); not state: false between cycles)
   bool nmi_armed_ = false;
   bool nmi_latch_ = false, firq_latch_ = false, irq_latch_ = false;
   bool nmi_active_ = false, firq_active_ = false, irq_active_ = false;
@@ -591,7 +599,9 @@ void M6809<Link>::step() {
     return;
 
   case State::NextInstruction: {
+    opcode_fetch_ = true;
     const unsigned op = byte_immediate() | page_;
+    opcode_fetch_ = false;
     state_ = State::LabelA;
     if (!execute(op)) {
       return;

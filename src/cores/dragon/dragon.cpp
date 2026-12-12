@@ -399,6 +399,7 @@ private:
         break;
       case 6: m.deck.skip_block(true); break;
       case 7: m.deck.skip_block(false); break;
+      case 3: m.deck.record(); break;  // RECORD with PLAY: what CSAVE writes goes onto the tape (decision 20)
       default: break;
       }
     }
@@ -635,7 +636,11 @@ private:
     return static_cast<double>(machine_->deck.length_tstates()) / 3'500'000.0;
   }
   [[nodiscard]] Controls controls() const override {
-    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", ""};
+    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
+  }
+  [[nodiscard]] bool tape_recording() const override { return machine_->deck.recording(); }
+  [[nodiscard]] std::optional<BlankTape> blank_tape() const override {
+    return BlankTape{devices::write_csw({}), "csw"};  // (as a recording is written back)
   }
 
   // ---- DriveLight ----
@@ -759,8 +764,15 @@ private:
     hook_cpu();
     return true;
   }
+  // The CPU's data reads and writes: the debugger's Read and Write watchpoints.
+  bool set_ram_access_hook(std::function<void(std::uint64_t address, bool write)> hook) override {
+    mem_hook_ = std::move(hook);
+    hook_cpu();
+    return true;
+  }
   void hook_cpu() {
     auto& m = *machine_;
+    m.mem_access_hook = mem_hook_;
     if (port_hook_) {
       m.io_write_hook = [this](std::uint16_t a, std::uint8_t v) { port_hook_(a, v); };
     } else {
@@ -850,6 +862,7 @@ private:
   std::function<void(std::uint64_t)> exec_hook_;
   std::function<void(const Step&)> step_hook_;
   std::function<void(std::uint64_t, std::uint8_t)> port_hook_;
+  std::function<void(std::uint64_t, bool)> mem_hook_;
 
   ByteSpanDomain ram_domain_{"RAM", {}};
   ByteSpanDomain rom_domain_{"BASIC ROM", {}, false};

@@ -70,6 +70,7 @@ void type_line(host::Session& s, const std::string& text) {
     else if (c == ',') press({"Key Comma"});
     else if (c == '-') press({"Key Minus"});
     else if (c == '#') press({"Key SHIFT", "Key 3"});
+    else if (c == '*') press({"Key SHIFT", "Key Colon"});
     else press({std::string("Key ") + c});
   }
   press({"Key ENTER"});
@@ -250,4 +251,38 @@ TEST_CASE("Dragon: a CoCo ROM pack starts itself (Downland) (local)", "[dragon]"
   CHECK((vdg_mode(*s) & 0xF0) == 0xF0);  // PMODE 4: the artefact colours' mode
   // the NTSC timing
   CHECK(s->core().refresh_rate() == Rational{14'318'180, 238'944});
+}
+
+TEST_CASE("Dragon: CSAVE records onto a tape, and CLOAD reads it back (decision 20) (local)", "[dragon]") {
+  if (!std::filesystem::exists(firmware_dir() / "d32.rom")) {
+    SKIP("The Dragon ROMs are not in tests/data/local/firmware/dragon");
+  }
+  auto s = boot("Dragon32", "None");
+  run(*s, 100);
+  auto* deck = s->core().service<emu::TapeDeckStatus>();
+  REQUIRE(deck != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  s->insert_media(slot_of(*s, "tape"), blank->image, "blank.csw");
+  auto press = [&](const char* button) {
+    auto in = s->make_input();
+    in.set_pressed(*s->controller().find_button(button), true);
+    s->run_frame(in);
+    run(*s, 2);
+  };
+  type_line(*s, "10 PRINT 6*7");
+  press("Record Tape");
+  type_line(*s, "CSAVE\"T\"");
+  run(*s, 600);
+  CHECK(deck->tape_recording());
+  press("Stop Tape");
+  press("RTZ Tape");
+  type_line(*s, "NEW");
+  type_line(*s, "CLOAD");
+  run(*s, 600);
+  type_line(*s, "LIST");
+  run(*s, 20);
+  const auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("10 PRINT 6*7") != std::string::npos);
 }

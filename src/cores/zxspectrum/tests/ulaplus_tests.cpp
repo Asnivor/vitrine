@@ -8,6 +8,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -124,3 +125,55 @@ TEST_CASE("ULAplus: an RZX recorded with the palette on replays in its colours",
   CHECK((play->core().video().row(0)[0] & 0xFFFFFF) == 0x00FF00);
   CHECK_FALSE(play->core().service<emu::InputRecording>()->playback().out_of_step);
 }
+
+namespace {
+
+std::size_t slot_of(host::Session& s, std::string_view id) {
+  const auto slots = s.core().service<emu::MediaBay>()->slots();
+  const auto it = std::ranges::find_if(slots, [&](const emu::MediaSlot& m) { return m.id == id; });
+  REQUIRE(it != slots.end());
+  return static_cast<std::size_t>(it - slots.begin());
+}
+
+// a screen of PAPER 0 everywhere, and its palette with entry 8 (PAPER 0) bright green
+std::vector<std::uint8_t> green_scr(bool palette) {
+  std::vector<std::uint8_t> scr(6912, 0x00);
+  if (palette) {
+    scr.resize(6976, 0x00);
+    scr[6912 + 8] = 0xE0;
+  }
+  return scr;
+}
+
+std::uint32_t centre(host::Session& s) {
+  const auto v = s.core().video();
+  return v.pixels[(v.height / 2) * v.pitch + v.width / 2] & 0xFFFFFF;
+}
+
+} // namespace
+
+TEST_CASE("ULAplus: a .scr with a palette loads the screen and the palette", "[zx][ulaplus]") {
+  auto s = boot("ZXSpectrum128", true);
+  run(*s, 100);
+  s->insert_media(slot_of(*s, "snapshot"), green_scr(true), "green.scr");
+  run(*s, 2);
+  auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
+  CHECK(bus->peek(0x5800) == 0x00);
+  const auto c = centre(*s);
+  CHECK(((c >> 8) & 0xFF) > 0xC0);  // green
+  CHECK((c & 0xFF) < 0x40);
+  CHECK(((c >> 16) & 0xFF) < 0x40);
+}
+
+TEST_CASE("ULAplus: a .scr's palette is ignored without ULAplus; a plain .scr loads", "[zx][ulaplus]") {
+  auto s = boot("ZXSpectrum48", false);
+  run(*s, 100);
+  s->insert_media(slot_of(*s, "snapshot"), green_scr(true), "green.scr");
+  run(*s, 2);
+  CHECK(centre(*s) == 0x000000);  // PAPER 0: black
+  s->insert_media(slot_of(*s, "snapshot"), std::vector<std::uint8_t>(6912, 0x38), "white.scr");  // PAPER 7
+  run(*s, 2);
+  CHECK(centre(*s) != 0x000000);
+  CHECK_THROWS(s->insert_media(slot_of(*s, "snapshot"), std::vector<std::uint8_t>(100, 0), "short.scr"));
+}
+

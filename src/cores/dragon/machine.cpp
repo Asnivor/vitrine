@@ -17,8 +17,18 @@ using devices::Pia6821;
 
 // ---- the links ----
 
-std::uint8_t CpuLink::read(std::uint16_t a) { return m->cpu_cycle(true, a, 0); }
-void CpuLink::write(std::uint16_t a, std::uint8_t v) { (void)m->cpu_cycle(false, a, v); }
+std::uint8_t CpuLink::read(std::uint16_t a) {
+  if (m->mem_access_hook && m->cpu.data_cycle()) [[unlikely]] {
+    m->mem_access_hook(a, false);
+  }
+  return m->cpu_cycle(true, a, 0);
+}
+void CpuLink::write(std::uint16_t a, std::uint8_t v) {
+  if (m->mem_access_hook) [[unlikely]] {
+    m->mem_access_hook(a, true);
+  }
+  (void)m->cpu_cycle(false, a, v);
+}
 void CpuLink::instruction_start(std::uint16_t pc) { m->on_instruction(pc); }
 void CpuLink::interrupt_taken(std::uint16_t) { m->on_interrupt(); }
 
@@ -528,6 +538,11 @@ void Machine::pia1_changed() {
   } else {
     motor_ = pia1.ca2();
   }
+  // Recording (decision 20): the cassette's output is the DAC's, through a filter; the ROM's CSAVE writes each cycle
+  // as a sine from the DAC's steps, so the tape's level is the DAC above or below its middle.
+  if (deck.recording()) {
+    deck.record_level((pia1.value_a() & 0xFC) >= 0x80, now_);
+  }
   // PB2: the Dragon 64's ROM select (low: the 64K-mode BASIC)
   if (dragon64()) {
     rom1_selected_ = (pia1.value_b() & 0x04) == 0;
@@ -576,6 +591,9 @@ void Machine::update_sound() {
 void Machine::set_motor(bool on) {
   if (on == motor_) return;
   motor_ = on;
+  if (deck.recording()) {
+    return;  // RECORD held down: the deck records until STOP (the motor's gaps as silence)
+  }
   if (on) {
     deck.play();
   } else {
