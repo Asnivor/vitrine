@@ -31,5 +31,7 @@ and each derivative keeps the original's licence.
 | `dragon/Dragon32.png` | [Dragon 32.jpg](https://commons.wikimedia.org/wiki/File:Dragon_32.jpg) | Liftarn; edited by Bill Bertram (Pixel8) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
 | `dragon/Dragon64.png` | [Dragon 64.jpg](https://commons.wikimedia.org/wiki/File:Dragon_64.jpg) | Beatrice Rescazzi | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
 | `dragon/CoCo.png` | [TRS-80 Color Computer 2-64K.jpg](https://commons.wikimedia.org/wiki/File:TRS-80_Color_Computer_2-64K.jpg) | Lamune | Copyrighted free use (any purpose, attribution not required) |
+| `mtx/MTX500.png` | [Memotech MTX500.jpg](https://commons.wikimedia.org/wiki/File:Memotech_MTX500.jpg). Cut out from its white background by a flood fill | Bilby | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| `mtx/MTX512.png`, `mtx/RS128.png` | [Memotech MTX512 (Thomas Conté).jpg](https://commons.wikimedia.org/wiki/File:Memotech_MTX512_(Thomas_Cont%C3%A9).jpg). The RS128 has the MTX512's case; the MTX512 stands in for it, as no free photograph of an RS128 was found | Thomas Conté | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
 
 The Pentagon 128 has no picture: Commons has no freely licensed photograph of one.

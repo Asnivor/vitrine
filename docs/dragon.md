@@ -85,7 +85,7 @@ No redistributable replacement exists (the Dragon's BASIC is Microsoft's), so no
 - **The VDG renders lazily:** up to "now" before a mode bit or the SAM's display base changes, and at each line's
   end; it fetches through the SAM's video counter, so SAM mode glitches show as they do.
 - **The PAL circuit** (XRoar's vdg_pal): lines counted from FS; at 262 (as FS rises) and 254 the VDG is stopped for
-  25 lines, black (open question 11). The picture kept is 720 x 280 half-pixels: from line 25 (the first 25 fall in
+  25 lines, black (open question 12). The picture kept is 720 x 280 half-pixels: from line 25 (the first 25 fall in
   the TV's blanking) the top border's 38 lines, the 192 of the picture, the bottom border's 24 and the 25 inserted
   lines. Aspect: 14.218 MHz half-pixels against PAL's 14.75 MHz square ones, 747 x 560. The CoCo: 720 x 240 (24
   lines of border above and below), 617 x 480.
@@ -187,4 +187,4 @@ Before the fixes, 8 of the 42 failed with ?IO ERROR (short leaders, and Brock's 
   (the 6847T1), PAL CoCos.
 - The Dragon 64's ACIA is registers only: nothing sent or received.
 - The cartridge port's sound (the mux's cartridge input) is silent: no sound cartridge is modelled.
-- Open questions 10-12 ([open-questions.md](open-questions.md)).
+- Open questions 11-13 ([open-questions.md](open-questions.md)).

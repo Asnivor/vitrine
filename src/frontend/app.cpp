@@ -1635,7 +1635,7 @@ const BezelModel* App::machine_monitor() const {
     const auto& display = session_->settings().get_string("display");
     return find_bezel(display == "TV" ? "tv" : "cub");
   }
-  return find_bezel(core == "zxspectrum" || core == "dragon" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
+  return find_bezel(core == "zxspectrum" || core == "mtx" || core == "dragon" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
 }
 
 BezelFit App::bezel_fit() const {

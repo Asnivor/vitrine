@@ -147,10 +147,27 @@ add_library(vitrine_dragon STATIC
 target_link_libraries(vitrine_dragon PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_dragon)
 
+add_library(vitrine_mtx STATIC
+  mtx/cfx.cpp
+  mtx/cfx.h
+  mtx/crt80.cpp
+  mtx/crt80.h
+  mtx/crt80_font.inc
+  mtx/sdx.cpp
+  mtx/sdx.h
+  mtx/keyboard.cpp
+  mtx/keyboard.h
+  mtx/mtx.cpp
+  mtx/mtx.h
+  mtx/mtx_tape.cpp
+  mtx/mtx_tape.h)
+target_link_libraries(vitrine_mtx PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_mtx)
+
 # All compiled-in cores, behind one registry.
 add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_dragon)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_dragon)
 vitrine_target_defaults(vitrine_cores)
