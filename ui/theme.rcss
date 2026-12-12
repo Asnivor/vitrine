@@ -1342,6 +1342,40 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   left: 0; right: 0; top: 0; bottom: 0; padding-top: 12dp; font-size: 8dp; white-space: normal; text-align: center; line-height: 10dp;
 }
 .osk.c64 .lg-topright1, .osk.c64c .lg-topright1 { right: 3dp; top: 5dp; font-size: 6.5dp; }
+/* the C16 (a charcoal case, light grey keys), the Plus/4 (a dark grey case, cream keys, grey function strips) and the
+   C116 (black, dark grey rubber keys on a light grey panel), as photographed */
+.osk.c16 { background-color: #2f2f30f2; border-color: #4a4a4b; }
+.osk.plus4 { background-color: #3a3a3bf2; border-color: #555556; }
+.osk.c116 { background-color: #a3a5a7f2; border-color: #26262a; }
+.osk.c16 .osk-row, .osk.plus4 .osk-row, .osk.c116 .osk-row { height: 48dp; }
+.osk.c16 .osk-key, .osk.plus4 .osk-key { height: 44dp; border-radius: 3dp; }
+.osk.c116 .osk-key { height: 42dp; border-radius: 6dp; }
+.osk.c16 .osk-key {
+  color: #1e1e1e; background-color: #d6d6d4; border: 1dp #ececea; border-bottom-color: #9a9a98; border-right-color: #b2b2b0;
+}
+.osk.plus4 .osk-key {
+  color: #2a271f; background-color: #ddd6c0; border: 1dp #efe9d6; border-bottom-color: #a39c86; border-right-color: #bab39d;
+}
+.osk.c116 .osk-key {
+  color: #f2f2f2; background-color: #4c4d50; border: 1dp #66676a; border-bottom-color: #2a2a2c; border-right-color: #38393b;
+}
+.osk.c16 .osk-key:hover { background-color: #e4e4e2; }
+.osk.plus4 .osk-key:hover { background-color: #e9e2cd; }
+.osk.c116 .osk-key:hover { background-color: #5a5b5e; }
+.osk.c16 .osk-key.modifier { background-color: #cacac8; }
+.osk.plus4 .osk-key.modifier { background-color: #d2cbb5; }
+.osk.c116 .osk-key.modifier { background-color: #444547; }
+.osk.c16 .osk-key.accent { color: #1e1e1e; background-color: #dcdcda; }
+.osk.plus4 .osk-key.accent, .osk.c116 .osk-key.accent {
+  color: #1e1e1e; background-color: #9c9c9e; border-color: #b4b4b6; border-bottom-color: #6c6c6e; border-right-color: #848486;
+}
+.osk.c16 .osk-key.accent:hover, .osk.plus4 .osk-key.accent:hover, .osk.c116 .osk-key.accent:hover { background-color: #b0b0b2; }.osk.c16 .osk-key.down, .osk.plus4 .osk-key.down, .osk.c116 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.c16 .lg-top1, .osk.plus4 .lg-top1, .osk.c116 .lg-top1 { left: 6dp; top: 4dp; font-size: 9dp; }
+.osk.c16 .lg-main1, .osk.plus4 .lg-main1, .osk.c116 .lg-main1 { left: 6dp; bottom: 5dp; font-size: 15dp; }
+.osk.c16 .lg-main1.word, .osk.plus4 .lg-main1.word, .osk.c116 .lg-main1.word {
+  left: 0; right: 0; top: 0; bottom: 0; padding-top: 12dp; font-size: 8dp; white-space: normal; text-align: center; line-height: 10dp;
+}
+.osk.c16 .lg-topright1, .osk.plus4 .lg-topright1, .osk.c116 .lg-topright1 { right: 3dp; top: 5dp; font-size: 6.5dp; }
 
 /* ---- drive light (HUD) ----------------------------------------------------------------------- */
 
