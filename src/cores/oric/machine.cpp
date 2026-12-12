@@ -20,7 +20,7 @@ constexpr std::array<std::uint32_t, 9> kPalette = {0xFF000000, 0xFFFF0000, 0xFF0
 // the Microdisc's control register (&314)
 enum : std::uint8_t {
   kMdIrqEn = 0x01,
-  kMdRomEnable = 0x02,  // the Oric's ROM (ROMDIS is its inverse)
+  kMdRomEnable = 0x02, // the Oric's ROM (ROMDIS is its inverse)
   kMdSingleDensity = 0x08,
   kMdSide = 0x10,
   kMdDrive = 0x60,
@@ -42,16 +42,15 @@ void Link::write(std::uint16_t a, std::uint8_t v) {
   m->write(a, v);
 }
 
-Machine::Machine(Config config)
-    : link{this}, cpu(link, devices::M6502Variant::Nmos6502), config_(std::move(config)) {
+Machine::Machine(Config config) : link{this}, cpu(link, devices::M6502Variant::Nmos6502), config_(std::move(config)) {
   ram.assign(0x10000, 0);
   ram_mask_ = config_.model == Model::Oric1_16K ? 0x3FFF : 0xFFFF;
   read_key_pc_ = config_.model == Model::Oric1 || config_.model == Model::Oric1_16K ? 0xC5F8 : 0xC5E8;
   config_.rom.resize(0x4000, 0xFF);
   raw_picture.assign(static_cast<std::size_t>(Ula::kLinePixels) * Ula::kBufferLines, 8);
   ay.set_variant(devices::Ay3891x::Variant::AY_3_8912);
-  ay.set_pan(devices::Ay3891x::Pan::Mono);  // the Oric's one speaker
-  ay.init_variable(1'000'000, kCpuHz);      // the AY on the 1 MHz clock
+  ay.set_pan(devices::Ay3891x::Pan::Mono); // the Oric's one speaker
+  ay.init_variable(1'000'000, kCpuHz);     // the AY on the 1 MHz clock
   synth.set_rates(kCpuHz, emu::kAudioSampleRate);
   // the drives: 3" (or 3.5") double-sided, 80 tracks
   for (auto& d : drives_) {
@@ -59,9 +58,9 @@ Machine::Machine(Config config)
   }
   fdc.drives = {&drives_[0], &drives_[1]};
   if (config_.disk == DiskInterface::Microdisc) {
-    fdc.set_1793(true);  // an FD1793 at 1 MHz (8 MHz / 8)
+    fdc.set_1793(true); // an FD1793 at 1 MHz (8 MHz / 8)
   } else {
-    fdc.set_1770(true);  // the Jasmin's WD1770 at 8 MHz
+    fdc.set_1770(true); // the Jasmin's WD1770 at 8 MHz
   }
   fdc.configure_timing(kCpuHz);
   power_on();
@@ -98,7 +97,9 @@ void Machine::power_on() {
   jasmin_latch_ = 0;
   romdis_ = disk_rom_on_ = overlay_ = false;
   if (config_.disk == DiskInterface::Microdisc) {
-    microdisc_write(0);  // at reset the Microdisc's EPROM is in, over the ROM: it boots
+    md_basic_ = config_.basic_without_disk && !drives_[0].disk;
+    // at reset the Microdisc's EPROM is in, over the ROM: it boots (or, drive A empty, BASIC: basic_without_disk)
+    microdisc_write(md_basic_ ? static_cast<std::uint8_t>(kMdEpromOff | kMdRomEnable) : 0);
   } else if (config_.disk == DiskInterface::Jasmin) {
     fdc.select(-1, 0, true);
   }
@@ -151,7 +152,7 @@ const std::uint8_t* Machine::high_page(std::uint16_t a) const {
       return &config_.disk_rom[a - base];
     }
   }
-  return &ram[a & ram_mask_];  // the overlay RAM (MAP)
+  return &ram[a & ram_mask_]; // the overlay RAM (MAP)
 }
 
 std::uint8_t Machine::read(std::uint16_t a) {
@@ -174,10 +175,10 @@ void Machine::write(std::uint16_t a, std::uint8_t v) {
   }
   if (a >= 0xC000) {
     if (!romdis_) {
-      return;  // the ROM
+      return; // the ROM
     }
     if (disk_rom_on_ && !config_.disk_rom.empty() && a >= 0x10000 - config_.disk_rom.size()) {
-      return;  // under the interface's EPROM (Oricutron's choice)
+      return; // under the interface's EPROM (Oricutron's choice)
     }
   }
   ram[a & ram_mask_] = v;
@@ -207,10 +208,10 @@ std::uint8_t Machine::read_io(std::uint16_t a) {
       return fdc.read(a & 3);
     }
     if (a == 0x314) {
-      return fdc.intrq() ? 0x7F : 0xFF;  // bit 7: INTRQ, active low
+      return fdc.intrq() ? 0x7F : 0xFF; // bit 7: INTRQ, active low
     }
     if (a == 0x318) {
-      return fdc.drq() ? 0x7F : 0xFF;  // bit 7: DRQ, active low
+      return fdc.drq() ? 0x7F : 0xFF; // bit 7: DRQ, active low
     }
   } else if (config_.disk == DiskInterface::Jasmin && a >= 0x3F4) {
     if (a < 0x3F8) {
@@ -218,15 +219,19 @@ std::uint8_t Machine::read_io(std::uint16_t a) {
     }
     // the latch, as Oricutron reads it back: the side, the overlay and ROMDIS bits
     switch (a & 7) {
-    case 0: return jasmin_latch_ & 1;
-    case 2: return (jasmin_latch_ >> 2) & 1;
-    case 3: return (jasmin_latch_ >> 3) & 1;
-    default: return 0;
+    case 0:
+      return jasmin_latch_ & 1;
+    case 2:
+      return (jasmin_latch_ >> 2) & 1;
+    case 3:
+      return (jasmin_latch_ >> 3) & 1;
+    default:
+      return 0;
     }
   }
   const int reg = a & 0x0F;
   if (reg == 0 || ((reg == 1 || reg == 15) && config_.joystick != Joystick::None)) {
-    input_read = true;  // the keyboard (port B), or a joystick (port A)
+    input_read = true; // the keyboard (port B), or a joystick (port A)
   }
   return via.read(reg);
 }
@@ -263,7 +268,8 @@ void Machine::microdisc_write(std::uint8_t v) {
   md_control_ = v;
   romdis_ = (v & kMdRomEnable) == 0;
   disk_rom_on_ = (v & kMdEpromOff) == 0;
-  fdc.select((v & kMdDrive) >> 5 < 2 ? (v & kMdDrive) >> 5 : -1, (v & kMdSide) != 0 ? 1 : 0, (v & kMdSingleDensity) == 0);
+  fdc.select((v & kMdDrive) >> 5 < 2 ? (v & kMdDrive) >> 5 : -1, (v & kMdSide) != 0 ? 1 : 0,
+             (v & kMdSingleDensity) == 0);
   update_irq();
 }
 
@@ -272,7 +278,8 @@ void Machine::microdisc_write(std::uint8_t v) {
 void Machine::jasmin_write(int reg, std::uint8_t v) {
   const auto bit = static_cast<std::uint8_t>(1 << reg);
   const std::uint8_t old = jasmin_latch_;
-  jasmin_latch_ = (v & 1) != 0 ? static_cast<std::uint8_t>(jasmin_latch_ | bit) : static_cast<std::uint8_t>(jasmin_latch_ & ~bit);
+  jasmin_latch_ =
+      (v & 1) != 0 ? static_cast<std::uint8_t>(jasmin_latch_ | bit) : static_cast<std::uint8_t>(jasmin_latch_ & ~bit);
   if (reg == 1 && (jasmin_latch_ & 2) == 0 && (old & 2) != 0) {
     fdc.reset();
   }
@@ -294,7 +301,7 @@ void Machine::update_irq() {
   if (config_.disk == DiskInterface::Microdisc) {
     ext = fdc.intrq() && (md_control_ & kMdIrqEn) != 0;
   } else if (config_.disk == DiskInterface::Jasmin) {
-    ext = fdc.drq();  // the Jasmin wires DRQ to IRQ (MAME)
+    ext = fdc.drq(); // the Jasmin wires DRQ to IRQ (MAME)
   }
   cpu.set_irq(via_irq_ || ext);
 }
@@ -311,7 +318,8 @@ void Machine::execute_frame(bool render) {
     const bool field_end = ula.cycle(ram.data(), ram_mask_);
     const auto& px = ula.pixels();
     if (render) {
-      auto* line = raw_picture.data() + static_cast<std::size_t>(v) * Ula::kLinePixels + static_cast<std::size_t>(h) * Ula::kPixelsPerCycle;
+      auto* line = raw_picture.data() + static_cast<std::size_t>(v) * Ula::kLinePixels +
+                   static_cast<std::size_t>(h) * Ula::kPixelsPerCycle;
       std::copy(px.begin(), px.end(), line);
     }
     if (monitor_on) {
@@ -435,11 +443,16 @@ void Machine::after_via_trailing() {
             continue;
           }
           const auto s = joystick[static_cast<std::size_t>(j)];
-          if ((s & 0x01) != 0) mask &= 0xEF;  // up
-          if ((s & 0x02) != 0) mask &= 0xF7;  // down
-          if ((s & 0x04) != 0) mask &= 0xFD;  // left
-          if ((s & 0x08) != 0) mask &= 0xFE;  // right
-          if ((s & 0x10) != 0) mask &= 0xFB;  // fire
+          if ((s & 0x01) != 0)
+            mask &= 0xEF; // up
+          if ((s & 0x02) != 0)
+            mask &= 0xF7; // down
+          if ((s & 0x04) != 0)
+            mask &= 0xFD; // left
+          if ((s & 0x08) != 0)
+            mask &= 0xFE; // right
+          if ((s & 0x10) != 0)
+            mask &= 0xFB; // fire
         }
       }
       via.a.p &= mask;
@@ -452,11 +465,16 @@ void Machine::after_via_trailing() {
         continue;
       }
       const auto s = joystick[static_cast<std::size_t>(j)];
-      if ((s & 0x01) != 0) mask &= 0xEF;
-      if ((s & 0x02) != 0) mask &= 0xF7;
-      if ((s & 0x04) != 0) mask &= 0xFE;
-      if ((s & 0x08) != 0) mask &= 0xFD;
-      if ((s & 0x10) != 0) mask &= 0xDF;
+      if ((s & 0x01) != 0)
+        mask &= 0xEF;
+      if ((s & 0x02) != 0)
+        mask &= 0xF7;
+      if ((s & 0x04) != 0)
+        mask &= 0xFE;
+      if ((s & 0x08) != 0)
+        mask &= 0xFD;
+      if ((s & 0x10) != 0)
+        mask &= 0xDF;
     }
     via.a.p &= mask;
   }
@@ -477,13 +495,17 @@ void Machine::ay_bus() {
     if (ay_mode_ != 2 || data != ay_data_) {
       ay.update(synth, static_cast<int>(frame_cycle_));
       if (chip_logging && ay.selected_register() < 16) {
-        chip_log.push_back({frame_cycle_, emu::SoundChipLog::Kind::Ay, static_cast<std::uint8_t>(ay.selected_register()), data});
+        chip_log.push_back(
+            {frame_cycle_, emu::SoundChipLog::Kind::Ay, static_cast<std::uint8_t>(ay.selected_register()), data});
       }
       ay.write(data);
     }
     break;
-  case 1: via.a.p &= static_cast<std::uint8_t>(ay.read()); break;
-  default: break;
+  case 1:
+    via.a.p &= static_cast<std::uint8_t>(ay.read());
+    break;
+  default:
+    break;
   }
   ay_mode_ = mode;
   ay_data_ = data;
@@ -512,7 +534,7 @@ void Machine::printer_tick() {
 // ever, the tape moves on, and the CPU is where it would be; the rest of the machine doesn't see the time go by.
 // The edge itself is met in the ordinary way, a couple of passes on.
 void Machine::accelerate_tape() {
-  const std::uint16_t pc = cpu.address();  // the opcode just fetched
+  const std::uint16_t pc = cpu.address(); // the opcode just fetched
   // the bytes at the fetch: LDA &030D (any mirror of the VIA's IFR), AND #&10, BEQ -7
   const auto at = [&](int i) { return peek(static_cast<std::uint16_t>(pc + i)); };
   if (at(0) != 0xAD || (at(1) & 0x0F) != 0x0D || at(2) != 0x03 || at(3) != 0x29 || at(4) != 0x10 || at(5) != 0xF0 ||
@@ -532,7 +554,7 @@ void Machine::accelerate_tape() {
   const auto skip = passes * kPass;
   const std::uint8_t level = deck.ear_bit(now) ? 1 : 0;
   if (level != via.b.old_c1) {
-    return;  // an edge the VIA hasn't seen yet: it comes in this cycle, in its own time
+    return; // an edge the VIA hasn't seen yet: it comes in this cycle, in its own time
   }
   // this cycle's leading edge has been: each cycle skipped ends with its trailing edge, then the next begins
   for (std::int64_t i = 0; i < skip; ++i) {
@@ -551,7 +573,7 @@ void Machine::insert_disk(int drive, std::shared_ptr<devices::FluxDisk> disk) {
 // ---- state ----
 
 void Machine::sync_state(emu::StateArchive& ar) {
-  ar.section("oric_machine", 1, [&] {
+  ar.section("oric_machine", 2, [&] {
     cpu.sync_state(ar);
     via.sync_state(ar);
     ay.sync_state(ar);
@@ -564,6 +586,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
         d.sync_state(ar);
       }
       ar.sync("md_control", md_control_);
+      ar.sync("md_basic", md_basic_);
       ar.sync("jasmin_latch", jasmin_latch_);
     }
     if (monitor) {

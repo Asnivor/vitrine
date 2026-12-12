@@ -5,6 +5,7 @@
 // deterministic; a savestate halfway carries on to the same frames; tapes load through the ROM, in real time
 // and flash-loaded.
 
+#include "cores/mtx/crt80.h"
 #include "cores/mtx/mtx_tape.h"
 #include "cores/registry.h"
 #include "emu/services.h"
@@ -167,7 +168,7 @@ TEST_CASE("MTX: every model boots to MTX BASIC (local)", "[mtx][local]") {
     auto s = boot(model);
     const int frame = frames_to_ready(*s, 600);
     CHECK(frame > 0);
-    CHECK(non_backdrop(*s) > 20);  // "Ready"
+    CHECK(non_backdrop(*s) > 20); // "Ready"
   }
 }
 
@@ -206,8 +207,8 @@ TEST_CASE("MTX: a run is deterministic and a savestate halfway replays it (local
 namespace {
 
 // LOAD "" with a tape in: the frames until the game's picture is up (its black backdrop), or -1 within `limit`.
-int frames_to_load(const std::filesystem::path& tape, std::initializer_list<std::pair<const char*, const char*>> settings,
-                   int limit) {
+int frames_to_load(const std::filesystem::path& tape,
+                   std::initializer_list<std::pair<const char*, const char*>> settings, int limit) {
   auto s = boot("MTX512", settings);
   REQUIRE(frames_to_ready(*s, 600) > 0);
   s->insert_media(0, read_file(tape), tape.filename().string());
@@ -267,10 +268,10 @@ TEST_CASE("MTX: survey the games (local)", "[.mtxgames]") {
   const int frames = frames_env != nullptr ? std::atoi(frames_env) : 600;
   const auto dir = kLocal / "mtx/gamebase";
   const char* only = std::getenv("VITRINE_MTX_ONLY");  // a part of the names to survey
-  const char* after = std::getenv("VITRINE_MTX_TYPE");  // text typed once loaded (RUN), then the frames again
+  const char* after = std::getenv("VITRINE_MTX_TYPE"); // text typed once loaded (RUN), then the frames again
   const char* model = std::getenv("VITRINE_MTX_MODEL");
   const char* flash = std::getenv("VITRINE_MTX_FLASH");
-  const char* vdp = std::getenv("VITRINE_MTX_VDP");  // Real or Ideal
+  const char* vdp = std::getenv("VITRINE_MTX_VDP"); // Real or Ideal
   if (!have_firmware() || out == nullptr || !std::filesystem::exists(dir)) {
     SKIP("needs the ROMs, tests/data/local/mtx/gamebase and VITRINE_MTX_OUT");
   }
@@ -308,6 +309,7 @@ TEST_CASE("MTX: survey the games (local)", "[.mtxgames]") {
 namespace {
 
 const std::filesystem::path kGames = kLocal / "mtx/memu/games.mfloppy";
+const std::filesystem::path kSystem = kLocal / "mtx/memu/andy_sys.mfloppy";
 const std::filesystem::path kGameBase = kLocal / "mtx/gamebase";
 
 bool have_disk_firmware() {
@@ -334,7 +336,7 @@ TEST_CASE("MTX: the SDX reads a disk's catalogue (local)", "[mtx][disk][local]")
   const int before = non_backdrop(*s);
   type(*s, "USER DIR\n");
   run(*s, 200);
-  CHECK(non_backdrop(*s) > before + 2000);  // a screenful of names
+  CHECK(non_backdrop(*s) > before + 2000); // a screenful of names
   const auto* drives = s->core().service<emu::DriveActivity>();
   REQUIRE(drives != nullptr);
   CHECK(drives->drives().size() == 2);
@@ -357,7 +359,7 @@ TEST_CASE("MTX: CP/M boots from the SDX onto the 80-column board (local)", "[mtx
       lit += (p & 0xFFFFFF) != 0;
     }
   }
-  CHECK(lit > 2000);  // CP/M's sign-on and the disk's configuration report
+  CHECK(lit > 2000); // CP/M's sign-on and the disk's configuration report
 
   // and a state there replays (the disk, the FDC, the board in it)
   const auto state = s->save_state();
@@ -368,6 +370,113 @@ TEST_CASE("MTX: CP/M boots from the SDX onto the 80-column board (local)", "[mtx
   CHECK(s->digest() == expected);
 }
 
+// The FDX: its own boot PROM (FDX01-V03, in slot 4) drives the FDCX1 at &40-&47, an FD1791 whose data the board
+// moves by DMA, and boots CP/M from a type 03 disk (40 tracks, double-sided) onto the 80-column board. The disk is
+// the first 320K of MEMU's system disk: CP/M's system tracks lie on cylinder 0 in either type.
+TEST_CASE("MTX: the FDX boots CP/M through its FDCX1 and its own PROM (local)", "[mtx][disk][local]") {
+  {
+    const auto* f = cores::find_core("mtx");
+    host::FirmwareManager fw(kLocal / "firmware", {});
+    bool fdx = false;
+    for (const auto& r : f->firmware()) {
+      fdx = fdx || (r.id == "mtx.fdx" && fw.resolve(r).found());
+    }
+    if (!fdx || !have_firmware() || !std::filesystem::exists(kSystem)) {
+      SKIP("the FDX boot PROM or MEMU's andy_sys.mfloppy are not in tests/data/local");
+    }
+  }
+  const auto lit_after_boot = [](const std::vector<std::uint8_t>& disk) {
+    auto s = boot("MTX512", {{"disk_system", "FDX"}});
+    s->insert_media(1, disk, "system.mfloppy");
+    run(*s, 900);
+    const auto v = s->core().video();
+    CHECK(v.width == 640);
+    int lit = 0;
+    for (int y = 0; y < v.height; ++y) {
+      for (const auto p : v.row(y)) {
+        lit += (p & 0xFFFFFF) != 0;
+      }
+    }
+    return std::pair{lit, std::move(s)};
+  };
+  // the type 07 disk itself gets no further than the BIOS's sign-on (the PROM boots type 03, a track's step
+  // apart): four lines
+  const auto stuck = lit_after_boot(read_file(kSystem)).first;
+  auto disk = read_file(kSystem);
+  disk.resize(320 * 1024); // type 03
+  auto [lit, s] = lit_after_boot(disk);
+  INFO("lit " << lit << ", stopped at the sign-on " << stuck);
+  CHECK(lit > stuck * 2); // and CONFIG's report and the A> prompt
+
+  const auto state = s->save_state();
+  run(*s, 100);
+  const auto expected = s->digest();
+  s->load_state(state);
+  run(*s, 100);
+  CHECK(s->digest() == expected);
+}
+
+// The single-drive FDX without CP/M: its BASIC ROM (slot 5) reads a type 03 disk's catalogue through the FDCX1.
+TEST_CASE("MTX: the FDX's BASIC ROM reads a disk's catalogue through the FDCX1 (local)", "[mtx][disk][local]") {
+  {
+    const auto* f = cores::find_core("mtx");
+    host::FirmwareManager fw(kLocal / "firmware", {});
+    bool rom = false;
+    for (const auto& r : f->firmware()) {
+      rom = rom || (r.id == "mtx.fdxbas" && fw.resolve(r).found());
+    }
+    if (!rom || !have_firmware() || !std::filesystem::exists(kSystem)) {
+      SKIP("the FDX BASIC ROM or MEMU's andy_sys.mfloppy are not in tests/data/local");
+    }
+  }
+  auto disk = read_file(kSystem);
+  disk.resize(320 * 1024); // type 03
+  auto s = boot("MTX512", {{"disk_system", "FDXBASIC"}});
+  s->insert_media(1, disk, "system03.mfloppy");
+  REQUIRE(frames_to_ready(*s, 900) > 0);
+  const int before = non_backdrop(*s);
+  type(*s, "USER DIR\n");
+  run(*s, 300);
+  CHECK(non_backdrop(*s) > before + 2000); // a screenful of names
+}
+
+// The 80-column board's PROMs: an 8K dump is the graphics PROM then the alpha; a 4K one the alpha alone, the
+// graphics set then worked out from the code.
+TEST_CASE("MTX: the 80-column board takes its graphics and alpha PROMs from an 8K dump", "[mtx]") {
+  const auto shown_row0 = [](cores::mtx::Crt80& b, std::uint8_t code, std::uint8_t attr) {
+    b.write(0x38, 1); // 80 columns, 1 row of 10 lines
+    b.write(0x39, 80);
+    b.write(0x38, 6);
+    b.write(0x39, 1);
+    b.write(0x38, 9);
+    b.write(0x39, 9);
+    b.write(0x38, 10);
+    b.write(0x39, 0x20); // no cursor
+    b.write(0x32, code);
+    b.write(0x33, attr);
+    b.write(0x31, 0xE0); // write both latches, address 0
+    b.write(0x30, 0);
+    b.render(0);
+    std::uint8_t bits = 0;
+    for (int x = 0; x < 8; ++x) {
+      bits = static_cast<std::uint8_t>((bits << 1) | ((b.pixels()[x] & 0xFFFFFF) == 0xFFFFFF ? 1 : 0));
+    }
+    return bits;
+  };
+  std::vector<std::uint8_t> prom(8192, 0);
+  prom[0x41 * 16] = 0xA5;        // graphics PROM, code &41, row 0
+  prom[4096 + 0x41 * 16] = 0x3C; // alpha PROM, 'A', row 0
+  cores::mtx::Crt80 both;
+  both.set_font(prom);
+  CHECK(shown_row0(both, 'A', 0x07) == 0x3C); // white on black
+  CHECK(shown_row0(both, 'A', 0x87) == 0xA5); // the graphics set
+
+  cores::mtx::Crt80 alpha;
+  alpha.set_font(std::span(prom).subspan(4096));
+  CHECK(shown_row0(alpha, 'A', 0x07) == 0x3C);
+  CHECK(shown_row0(alpha, 'A', 0x87) == 0xF0); // (worked out: &41's bit 0, the top left block)
+}
+
 // A .RUN file goes in once BASIC has started, and runs.
 TEST_CASE("MTX: a .RUN program loads and runs (local)", "[mtx][local]") {
   const auto file = kGameBase / "TOADO.RUN";
@@ -375,9 +484,14 @@ TEST_CASE("MTX: a .RUN program loads and runs (local)", "[mtx][local]") {
     SKIP("the MTX ROMs or TOADO.RUN are not in tests/data/local");
   }
   auto s = boot();
-  s->insert_media(2, read_file(file), "TOADO.RUN");
+  std::size_t slot = 0;
+  const auto slots = s->core().service<emu::MediaBay>()->slots();
+  for (std::size_t i = 0; i < slots.size(); ++i) {
+    slot = slots[i].id == "run" ? i : slot;
+  }
+  s->insert_media(slot, read_file(file), "TOADO.RUN");
   run(*s, 400);
-  CHECK(non_backdrop(*s) > 5000);  // Toado's title
+  CHECK(non_backdrop(*s) > 5000); // Toado's title
 }
 
 // SAVE onto a blank tape (the deck recording the cassette output, timed by CTC channel 1), then LOAD it back on
@@ -410,7 +524,7 @@ TEST_CASE("MTX: a program SAVEd to tape LOADs back (local)", "[mtx][tape][local]
   const int before = non_backdrop(*b);
   type(*b, "LIST\n");
   run(*b, 30);
-  CHECK(non_backdrop(*b) > before + 100);  // the line listed
+  CHECK(non_backdrop(*b) > before + 100); // the line listed
 }
 
 // The CFX: its ROM (slots 4 and 5) adds the USER commands for a CompactFlash card on its 82C55; USER DIR lists
@@ -462,10 +576,10 @@ TEST_CASE("MTX: a .MTX file's signal and where the head stops", "[mtx]") {
     level = l;
   }
   REQUIRE(halves.size() == 1 + 3000 + 1 + 48);
-  CHECK(halves[0] == 10 * kPeriodCycles);  // the lead-in
-  CHECK(halves[1] == kPeriodCycles);       // the leader
-  CHECK(halves[3000] == 2 * kPeriodCycles);  // its last high half, longer
-  CHECK(halves[3001] == 3 * kPeriodCycles);  // the sync
+  CHECK(halves[0] == 10 * kPeriodCycles);   // the lead-in
+  CHECK(halves[1] == kPeriodCycles);        // the leader
+  CHECK(halves[3000] == 2 * kPeriodCycles); // its last high half, longer
+  CHECK(halves[3001] == 3 * kPeriodCycles); // the sync
   // byte 0 (&01): bit 0 a 1, then seven 0s
   CHECK(halves[3002] == 2 * kPeriodCycles);
   CHECK(halves[3003] == 2 * kPeriodCycles);

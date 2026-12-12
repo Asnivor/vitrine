@@ -47,12 +47,12 @@ using devices::Z80Ctc;
 
 // ---- clocks: a 4 MHz CPU, and the TMS9929A on its own 10.6875 MHz crystal (5.34375 MHz dots) ----
 constexpr int kCpuHz = 4'000'000;
-constexpr std::int64_t kDotsPerCycleNum = 171, kDotsPerCycleDen = 128;  // 5.34375 / 4
-constexpr int kBaudDivider = 13;  // CTC channels 1 and 2 count 4 MHz / 13 (the DART's baud clock)
+constexpr std::int64_t kDotsPerCycleNum = 171, kDotsPerCycleDen = 128; // 5.34375 / 4
+constexpr int kBaudDivider = 13; // CTC channels 1 and 2 count 4 MHz / 13 (the DART's baud clock)
 
 constexpr std::int64_t dot_of(std::int64_t cycle) { return cycle * kDotsPerCycleNum / kDotsPerCycleDen; }
 constexpr std::int64_t cycle_of(std::int64_t dot) {
-  return (dot * kDotsPerCycleDen + kDotsPerCycleNum - 1) / kDotsPerCycleNum;  // the first cycle at or after
+  return (dot * kDotsPerCycleDen + kDotsPerCycleNum - 1) / kDotsPerCycleNum; // the first cycle at or after
 }
 
 constexpr std::size_t kRomSize = 0x2000;
@@ -61,9 +61,9 @@ constexpr std::size_t kBlock = 0x4000;
 enum class Model : int { Mtx500, Mtx512, Rs128 };
 
 const std::vector<SettingOption>& ram_options() {
-  static const std::vector<SettingOption> o = {{"32", "32K"},   {"64", "64K"},   {"128", "128K"}, {"192", "192K"},
-                                               {"256", "256K"}, {"320", "320K"}, {"384", "384K"}, {"448", "448K"},
-                                               {"512", "512K"}};
+  static const std::vector<SettingOption> o = {{"32", "32K"},   {"64", "64K"},   {"128", "128K"},
+                                               {"192", "192K"}, {"256", "256K"}, {"320", "320K"},
+                                               {"384", "384K"}, {"448", "448K"}, {"512", "512K"}};
   return o;
 }
 
@@ -91,22 +91,34 @@ const SettingsSchema& sync_schema_instance() {
                "Real", {{"Real", "Real (the chip's access slots)"}, {"Ideal", "Ideal (at once)"}});
     s.add_bool("auto_tape", "Auto-load/stop tape",
                "The tape plays and stops as the ROM turns the cassette's motor on and off (port &1F).", true);
-    s.add_bool("accelerate_loaders", "Accelerate loaders",
-               "While the ROM's loader waits for the tape's next edge, the tape is moved on to just before it (the "
-               "half-cycles it doesn't time) or the passes of its timing loop are made at once (with their count): every "
-               "bit is still read from the signal, in a fraction of the time. Off, it loads in real time.",
-               true);
+    s.add_bool(
+        "accelerate_loaders", "Accelerate loaders",
+        "While the ROM's loader waits for the tape's next edge, the tape is moved on to just before it (the "
+        "half-cycles it doesn't time) or the passes of its timing loop are made at once (with their count): every "
+        "bit is still read from the signal, in a fraction of the time. Off, it loads in real time.",
+        true);
     s.add_bool("flash_load", "Flash loading",
                "The ROM's tape loads (LOAD) take each record straight into memory without playing it. Off, the tape "
                "plays in real time, as on the machine.",
                false);
-    s.add_enum("disk_system", "Disk system",
-               "A disk system: the SDX (a floppy controller on the expansion connector, its ROM in ROM slot 5: MTX "
-               "BASIC's USER commands load and save on disk), or the SDX with CP/M (its CP/M boot ROM in slot 4, which "
-               "boots CP/M 2.2 from drive A at power-on, and the 80-column board and its monitor), or the CFX (a "
-               "CompactFlash card on an 82C55 at &6C-&6F, its ROM in slots 4 and 5, with the 80-column board).",
-               "None", {{"None", "None"}, {"SDX", "SDX (BASIC)"}, {"CPM", "SDX with CP/M and the 80-column board"},
-                {"CFX", "CFX (CompactFlash, CP/M) and the 80-column board"}});
+    s.add_enum(
+        "disk_system", "Disk system",
+        "A disk system: the SDX (a floppy controller on the expansion connector, its ROM in ROM slot 5: MTX "
+        "BASIC's USER commands load and save on disk), or the SDX with CP/M (its CP/M boot ROM in slot 4, which "
+        "boots CP/M 2.2 from drive A at power-on, and the 80-column board and its monitor), or the CFX (a "
+        "CompactFlash card on an 82C55 at &6C-&6F, its ROM in slots 4 and 5, with the 80-column board), or the FDX "
+        "(Memotech's disk box: the FDCX1 controller at &40-&47, an FD1791 with DMA, its boot PROM in slot 4, which "
+        "boots CP/M from drive A at power-on, and the 80-column board), or the single-drive FDX without CP/M (the "
+        "FDCX1 and its BASIC ROM in slot 5, whose USER commands reach type 03 disks). The SDX "
+        "is fitted by default (BASIC starts as without it; USER DIR and the like reach the disk); without its ROM "
+        "the machine starts with no disk system, and says so.",
+        "SDX",
+        {{"None", "None"},
+         {"SDX", "SDX (BASIC)"},
+         {"CPM", "SDX with CP/M and the 80-column board"},
+         {"FDX", "FDX (its FDCX1 controller and boot PROM, CP/M, the 80-column board)"},
+         {"FDXBASIC", "FDX without CP/M (the single-drive FDX: its FDCX1 and BASIC ROM)"},
+         {"CFX", "CFX (CompactFlash, CP/M) and the 80-column board"}});
     s.add_enum("disk_drives", "Disk drives", "How many drives the disk system has (its links tell the ROM).", "2",
                {{"1", "One"}, {"2", "Two"}});
     s.add_enum("silicon_disc", "Silicon Disc",
@@ -150,7 +162,9 @@ const SettingsSchema& settings_schema_instance() {
   return schema;
 }
 
-Model model_of(const std::string& v) { return v == "MTX500" ? Model::Mtx500 : v == "RS128" ? Model::Rs128 : Model::Mtx512; }
+Model model_of(const std::string& v) {
+  return v == "MTX500" ? Model::Mtx500 : v == "RS128" ? Model::Rs128 : Model::Mtx512;
+}
 
 class Mtx;
 
@@ -207,7 +221,14 @@ public:
     os_ = need("mtx.os", "OS ROM");
     rom_[0] = need("mtx.basic", "BASIC ROM");
     rom_[1] = need("mtx.assem", "assembler ROM");
-    const auto& disk = sync.get_string("disk_system");
+    std::string disk = sync.get_string("disk_system");
+    if (disk == "SDX" && !(params.firmware && params.firmware("mtx.sdx"))) {
+      // (the default: without the SDX's ROM, tape only rather than no machine)
+      disk = "None";
+      if (params.message) {
+        params.message("The SDX's ROM (mtx.sdx) is missing: no disk system. See the firmware manager.");
+      }
+    }
     if (disk == "CFX") {
       cfx_ = std::make_unique<mtx::Cfx>();
       auto rom = params.firmware ? params.firmware("mtx.cfx") : std::nullopt;
@@ -227,7 +248,26 @@ public:
       media_slots_.push_back({"disk1", "Drive A", {"mfloppy", "mfl", "img", "dsk"}});
       media_slots_.push_back({"disk2", "Drive B", {"mfloppy", "mfl", "img", "dsk"}});
     }
-    if (disk == "CPM" || disk == "CFX") {
+    if (disk == "FDX" || disk == "FDXBASIC") {
+      sdx_ = std::make_unique<mtx::Sdx>(kCpuHz, mtx::Sdx::Wiring::Fdcx1);
+      sdx_->set_drive_count(sync.get_string("disk_drives") == "1" ? 1 : 2);
+      sdx_->set_dma(
+          this, [](void* m, std::uint16_t a) { return static_cast<Mtx*>(m)->read(a); },
+          [](void* m, std::uint16_t a, std::uint8_t v) { static_cast<Mtx*>(m)->write(a, v); });
+      if (disk == "FDX") {
+        rom_[4] = need("mtx.fdx", "FDX boot PROM");
+      } else {
+        // (two 8K builds on one 27128, three bytes apart: the first)
+        auto rom = params.firmware ? params.firmware("mtx.fdxbas") : std::nullopt;
+        if (!rom || rom->size() < kRomSize) {
+          throw std::runtime_error("The MTX needs its FDX BASIC ROM (mtx.fdxbas): see the firmware manager.");
+        }
+        rom_[5].assign(rom->begin(), rom->begin() + kRomSize);
+      }
+      media_slots_.push_back({"disk1", "Drive A", {"mfloppy", "mfl", "img", "dsk"}});
+      media_slots_.push_back({"disk2", "Drive B", {"mfloppy", "mfl", "img", "dsk"}});
+    }
+    if (disk == "CPM" || disk == "CFX" || disk == "FDX") { // (the FDX without CP/M has no 80-column board)
       crt80_ = std::make_unique<mtx::Crt80>();
     }
     if (disk == "CPM") {
@@ -325,7 +365,7 @@ public:
     if (power && !power_held_) {
       power_on();
     } else if (!reset && reset_held_) {
-      reset_machine();  // the machine comes out of reset as the keys are let go
+      reset_machine(); // the machine comes out of reset as the keys are let go
     }
     power_held_ = power;
     reset_held_ = reset;
@@ -389,7 +429,8 @@ public:
     if (show_monitor()) {
       // the monitor: 640 dots across a 4:3 picture
       const int h = crt80_->height();
-      return {crt80_->pixels(), mtx::Crt80::kWidth, h, mtx::Crt80::kWidth, mtx::Crt80::kWidth, mtx::Crt80::kWidth * 3 / 4};
+      return {crt80_->pixels(),   mtx::Crt80::kWidth, h,
+              mtx::Crt80::kWidth, mtx::Crt80::kWidth, mtx::Crt80::kWidth * 3 / 4};
     }
     // a TMS9929A dot is 236/171 of a square pixel at PAL's 576 lines (7.375 MHz): 284 dots show 4:3 with 294 lines
     const int w = Tms9918::kVisibleWidth, h = vdp_.visible_lines();
@@ -399,7 +440,8 @@ public:
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
   [[nodiscard]] Rational refresh_rate() const override {
     // 5.34375 MHz / (342 x 313)
-    return Rational{static_cast<std::uint64_t>(kCpuHz * kDotsPerCycleNum), static_cast<std::uint64_t>(kDotsPerCycleDen * vdp_.frame_dots())};
+    return Rational{static_cast<std::uint64_t>(kCpuHz * kDotsPerCycleNum),
+                    static_cast<std::uint64_t>(kDotsPerCycleDen * vdp_.frame_dots())};
   }
   [[nodiscard]] FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }
@@ -409,16 +451,17 @@ public:
     if (composite_) {
       devices::TvDecoder::Params p;
       p.standard = devices::TvDecoder::Standard::Pal;
-      p.subcarrier_num = kSubcarrierNum;  // 4.43 MHz against 5.34 MHz dots
+      p.subcarrier_num = kSubcarrierNum; // 4.43 MHz against 5.34 MHz dots
       p.subcarrier_den = kSubcarrierDen;
       p.pixel_hz = 5'343'750.0;
-      p.luma_hz = 3'000'000.0;  // through the TV's tuner
+      p.luma_hz = 3'000'000.0; // through the TV's tuner
       p.chroma_hz = 800'000.0;
       p.delay_line = true;
       p.chroma_scale = 1.0f;
       decoder_.set_params(p);
-      const auto size = static_cast<std::size_t>(Tms9918::kVisibleWidth) * static_cast<std::size_t>(vdp_.visible_lines());
-      sig_y_.resize(size);  // (room made here: run_frame allocates nothing)
+      const auto size =
+          static_cast<std::size_t>(Tms9918::kVisibleWidth) * static_cast<std::size_t>(vdp_.visible_lines());
+      sig_y_.resize(size); // (room made here: run_frame allocates nothing)
       sig_u_.resize(size);
       sig_v_.resize(size);
       decoded_.resize(size);
@@ -426,7 +469,7 @@ public:
     const auto& screen = s.get_string("screen");
     screen_ = screen == "TV" ? Screen::Tv : screen == "Monitor" ? Screen::Monitor : Screen::Auto;
     const auto& p = s.get_string("palette");
-    vdp_.set_palette(p == "Memu" ? Tms9918::Palette::Memu
+    vdp_.set_palette(p == "Memu"         ? Tms9918::Palette::Memu
                      : p == "Monochrome" ? Tms9918::Palette::Monochrome
                                          : Tms9918::Palette::Datasheet);
     sn_.set_volume(static_cast<int>(s.get_int("sound_volume")));
@@ -465,7 +508,8 @@ public:
         // a .RUN program still waiting for BASIC (kept whole: it is small) and which ROM board is in
         ar.sync("run_pending", run_pending_);
         ar.sync_vector("run_image", run_image_);
-        std::uint64_t rom_hash = rom_[2].data() == high_.data() || rom_name_.empty() ? 0 : fnv1a64(std::as_bytes(std::span(rom_[2])));
+        std::uint64_t rom_hash =
+            rom_[2].data() == high_.data() || rom_name_.empty() ? 0 : fnv1a64(std::as_bytes(std::span(rom_[2])));
         const auto mine = rom_hash;
         ar.sync("rom_board", rom_hash);
         if (ar.is_reading() && rom_hash != mine) {
@@ -531,7 +575,7 @@ public:
 
   void write(std::uint16_t a, std::uint8_t v) {
     if (ram_access_hook_) [[unlikely]] {
-      ram_access_hook_(a, true);  // (the debugger's Write watchpoints)
+      ram_access_hook_(a, true); // (the debugger's Write watchpoints)
     }
     const auto slot = static_cast<std::size_t>(a >> 13);
     if (slot == 0 && (iobyte_ & 0x80) == 0) {
@@ -546,7 +590,7 @@ public:
   std::uint8_t in(std::uint16_t port) {
     const auto t = now();
     switch (port & 0xFF) {
-    case 0x00:  // the printer's strobe (raised: MEMU's sense)
+    case 0x00: // the printer's strobe (raised: MEMU's sense)
       printer_strobe_ = true;
       return 0xFF;
     case 0x01: {
@@ -556,7 +600,7 @@ public:
     }
     case 0x02: {
       const auto v = vdp_.read_status(dot_of(t));
-      next_sync_ = t;  // (the interrupt line may have dropped)
+      next_sync_ = t; // (the interrupt line may have dropped)
       return v;
     }
     case 0x03:
@@ -591,7 +635,8 @@ public:
     case 0x08:
     case 0x09:
     case 0x0A:
-    case 0x0B: return ctc_.read(port & 3, t);
+    case 0x0B:
+      return ctc_.read(port & 3, t);
     case 0x0C:
     case 0x0D:
     case 0x0E:
@@ -610,9 +655,12 @@ public:
       if (!sidisc_.empty()) {
         // the Silicon Disc: the sector's address (128-byte sectors) reads back; &53 the data, stepping on
         switch (port & 3) {
-        case 0: return static_cast<std::uint8_t>(sidisc_ptr_ >> 7);
-        case 1: return static_cast<std::uint8_t>(sidisc_ptr_ >> 15);
-        case 2: return 0xFF;
+        case 0:
+          return static_cast<std::uint8_t>(sidisc_ptr_ >> 7);
+        case 1:
+          return static_cast<std::uint8_t>(sidisc_ptr_ >> 15);
+        case 2:
+          return 0xFF;
         default: {
           if (sidisc_ptr_ >= sidisc_.size()) {
             sidisc_ptr_ = 0;
@@ -648,9 +696,15 @@ public:
       iobyte_ = v;
       page();
       return;
-    case 0x01: vdp_.write_data(v, dot_of(t)); next_sync_ = t; return;
-    case 0x02: vdp_.write_control(v, dot_of(t)); next_sync_ = t; return;
-    case 0x03: {  // the cassette output (bit 0)
+    case 0x01:
+      vdp_.write_data(v, dot_of(t));
+      next_sync_ = t;
+      return;
+    case 0x02:
+      vdp_.write_control(v, dot_of(t));
+      next_sync_ = t;
+      return;
+    case 0x03: { // the cassette output (bit 0)
       const bool level = (v & 1) != 0;
       if (level != tape_out_) {
         tape_out_ = level;
@@ -658,9 +712,15 @@ public:
       }
       return;
     }
-    case 0x04: printer_data_ = v; return;
-    case 0x05: drive_ = v; return;
-    case 0x06: sound_latch_ = v; return;
+    case 0x04:
+      printer_data_ = v;
+      return;
+    case 0x05:
+      drive_ = v;
+      return;
+    case 0x06:
+      sound_latch_ = v;
+      return;
     case 0x08:
     case 0x09:
     case 0x0A:
@@ -695,8 +755,12 @@ public:
       if (!sidisc_.empty()) {
         // setting either byte of the sector's address starts at the sector's first byte (MEMU's reading)
         switch (port & 3) {
-        case 0: sidisc_ptr_ = (sidisc_ptr_ & ~0x7FFFu) | (static_cast<std::uint32_t>(v) << 7); break;
-        case 1: sidisc_ptr_ = (sidisc_ptr_ & ~0x7F807Fu) | (static_cast<std::uint32_t>(v) << 15); break;
+        case 0:
+          sidisc_ptr_ = (sidisc_ptr_ & ~0x7FFFu) | (static_cast<std::uint32_t>(v) << 7);
+          break;
+        case 1:
+          sidisc_ptr_ = (sidisc_ptr_ & ~0x7F807Fu) | (static_cast<std::uint32_t>(v) << 15);
+          break;
         default:
           if (sidisc_ptr_ >= sidisc_.size()) {
             sidisc_ptr_ = 0;
@@ -726,20 +790,34 @@ public:
 protected:
   [[nodiscard]] void* query_service(ServiceId id) override {
     switch (id) {
-    case ServiceId::MemoryDomains: return static_cast<MemoryDomains*>(this);
-    case ServiceId::MediaBay: return static_cast<MediaBay*>(this);
-    case ServiceId::OnScreenKeyboard: return static_cast<OnScreenKeyboard*>(this);
-    case ServiceId::DriveLight: return static_cast<DriveLight*>(this);
-    case ServiceId::TapeDeck: return static_cast<TapeDeckStatus*>(this);
-    case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
-    case ServiceId::Debuggable: return static_cast<Debuggable*>(this);
-    case ServiceId::Disassembler: return static_cast<Disassembler*>(this);
-    case ServiceId::Tracer: return static_cast<Tracer*>(this);
-    case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
-    case ServiceId::Printer: return printer_fitted_ ? static_cast<emu::Printer*>(this) : nullptr;
-    case ServiceId::DriveActivity: return sdx_ ? static_cast<DriveActivity*>(this) : nullptr;
-    case ServiceId::DiskInfo: return sdx_ ? static_cast<DiskInfo*>(this) : nullptr;
-    default: return nullptr;
+    case ServiceId::MemoryDomains:
+      return static_cast<MemoryDomains*>(this);
+    case ServiceId::MediaBay:
+      return static_cast<MediaBay*>(this);
+    case ServiceId::OnScreenKeyboard:
+      return static_cast<OnScreenKeyboard*>(this);
+    case ServiceId::DriveLight:
+      return static_cast<DriveLight*>(this);
+    case ServiceId::TapeDeck:
+      return static_cast<TapeDeckStatus*>(this);
+    case ServiceId::SoundChipLog:
+      return static_cast<SoundChipLog*>(this);
+    case ServiceId::Debuggable:
+      return static_cast<Debuggable*>(this);
+    case ServiceId::Disassembler:
+      return static_cast<Disassembler*>(this);
+    case ServiceId::Tracer:
+      return static_cast<Tracer*>(this);
+    case ServiceId::ExecHooks:
+      return static_cast<ExecHooks*>(this);
+    case ServiceId::Printer:
+      return printer_fitted_ ? static_cast<emu::Printer*>(this) : nullptr;
+    case ServiceId::DriveActivity:
+      return sdx_ ? static_cast<DriveActivity*>(this) : nullptr;
+    case ServiceId::DiskInfo:
+      return sdx_ ? static_cast<DiskInfo*>(this) : nullptr;
+    default:
+      return nullptr;
     }
   }
 
@@ -748,12 +826,24 @@ private:
 
   // ---- the TV: the TMS9929A's Y, R-Y and B-Y levels (its data manual's, in hundredths of the luminance's swing,
   // the colour differences about 47) as a PAL encoder puts them on the subcarrier, and a TV's decoding ----
-  static constexpr int kSubcarrierNum = 53, kSubcarrierDen = 64;  // 4.4336 / 5.34375 = 0.8297, about 53/64
+  static constexpr int kSubcarrierNum = 53, kSubcarrierDen = 64; // 4.4336 / 5.34375 = 0.8297, about 53/64
   void decode_tv() {
-    static constexpr std::array<std::array<int, 3>, 16> kLevels = {{{0, 47, 47}, {0, 47, 47}, {53, 7, 20}, {67, 17, 27},
-                                                                   {40, 40, 100}, {53, 43, 93}, {47, 83, 30}, {73, 0, 70},
-                                                                   {53, 93, 27}, {67, 93, 27}, {73, 57, 7}, {80, 57, 17},
-                                                                   {47, 13, 23}, {53, 73, 67}, {80, 47, 47}, {100, 47, 47}}};
+    static constexpr std::array<std::array<int, 3>, 16> kLevels = {{{0, 47, 47},
+                                                                    {0, 47, 47},
+                                                                    {53, 7, 20},
+                                                                    {67, 17, 27},
+                                                                    {40, 40, 100},
+                                                                    {53, 43, 93},
+                                                                    {47, 83, 30},
+                                                                    {73, 0, 70},
+                                                                    {53, 93, 27},
+                                                                    {67, 93, 27},
+                                                                    {73, 57, 7},
+                                                                    {80, 57, 17},
+                                                                    {47, 13, 23},
+                                                                    {53, 73, 67},
+                                                                    {80, 47, 47},
+                                                                    {100, 47, 47}}};
     const int w = Tms9918::kVisibleWidth, h = vdp_.visible_lines();
     const auto size = static_cast<std::size_t>(w) * static_cast<std::size_t>(h);
     const auto* idx = vdp_.colour_indices();
@@ -768,8 +858,8 @@ private:
     const double per_line = std::fmod(Tms9918::kLineDots * ratio, 1.0);
     const double per_frame = std::fmod(per_line * vdp_.lines(), 1.0);
     const double phase0 = std::fmod(per_frame * static_cast<double>(counters_.frame % 1024), 1.0);
-    decoder_.decode(sig_y_.data(), sig_u_.data(), sig_v_.data(), w, h, w, phase0, per_line,
-                    (counters_.frame & 1) != 0, decoded_.data(), w);
+    decoder_.decode(sig_y_.data(), sig_u_.data(), sig_v_.data(), w, h, w, phase0, per_line, (counters_.frame & 1) != 0,
+                    decoded_.data(), w);
   }
 
   // ---- the devices' clocks, brought up to the CPU ----
@@ -780,7 +870,7 @@ private:
     const auto t = now();
     ctc_.run_to(t);
     vdp_.run_to(dot_of(t));
-    ctc_.set_trigger(0, !vdp_.interrupt(), t);  // (the /INT pin: low while the chip interrupts)
+    ctc_.set_trigger(0, !vdp_.interrupt(), t); // (the /INT pin: low while the chip interrupts)
     std::int64_t tape_next = Z80Ctc::kNever;
     if (using_stream_) {
       if (stream_.playing()) {
@@ -829,7 +919,7 @@ private:
     } else if (dart_ && ctc_.ieo(true) && dart_->interrupt_request()) {
       ack_vector_ = dart_->acknowledge();
     } else {
-      ack_vector_ = 0xFF;  // (nothing answers: the bus floats)
+      ack_vector_ = 0xFF; // (nothing answers: the bus floats)
     }
     cpu_.FlagI = interrupt_line();
     next_sync_ = now();
@@ -994,7 +1084,7 @@ private:
     if (using_stream_) {
       stream_.stop(now());
     } else {
-      deck_.stop(false);  // (a transport running down: the gap after a record is still there)
+      deck_.stop(false); // (a transport running down: the gap after a record is still there)
     }
     next_sync_ = now();
   }
@@ -1002,23 +1092,43 @@ private:
   void tape_button(int b) {
     if (using_stream_) {
       switch (b) {
-      case 0: stream_.play(now()); break;
-      case 1: stream_.stop(now()); break;
+      case 0:
+        stream_.play(now());
+        break;
+      case 1:
+        stream_.stop(now());
+        break;
       case 2:
-      case 4: stream_.rewind(); break;
-      default: break;
+      case 4:
+        stream_.rewind();
+        break;
+      default:
+        break;
       }
       next_sync_ = now();
       return;
     }
     switch (b) {
-    case 0: deck_.play(); break;
-    case 1: deck_.stop(); break;
-    case 2: deck_.rewind(); break;
-    case 3: deck_.skip_block(true); break;
-    case 4: deck_.skip_block(false); break;
-    case 5: deck_.record(); break;
-    default: break;
+    case 0:
+      deck_.play();
+      break;
+    case 1:
+      deck_.stop();
+      break;
+    case 2:
+      deck_.rewind();
+      break;
+    case 3:
+      deck_.skip_block(true);
+      break;
+    case 4:
+      deck_.skip_block(false);
+      break;
+    case 5:
+      deck_.record();
+      break;
+    default:
+      break;
     }
     next_sync_ = now();
   }
@@ -1069,8 +1179,9 @@ private:
       return;
     }
     const bool carry = (cpu_.Regs[Cpu::F] & 1) != 0;
-    if (a == kEdgeWait ? (read(a) != 0x30 || read(a + 1) != 0xFE || carry)
-                       : (read(a) != 0x3D || read(a + 1) != 0xDA || read(a + 2) != 0x72 || read(a + 3) != 0x0A || !carry)) {
+    if (a == kEdgeWait
+            ? (read(a) != 0x30 || read(a + 1) != 0xFE || carry)
+            : (read(a) != 0x3D || read(a + 1) != 0xDA || read(a + 2) != 0x72 || read(a + 3) != 0x0A || !carry)) {
       return;
     }
     const auto t = now();
@@ -1084,7 +1195,7 @@ private:
       const auto passes = (edge - t - kMargin) / kPass;
       const int r = cpu_.Regs[Cpu::R];
       cpu_.Regs[Cpu::A] = static_cast<std::uint8_t>(cpu_.Regs[Cpu::A] - passes);
-      cpu_.Regs[Cpu::R] = static_cast<std::uint8_t>((r & 0x80) | ((r + 2 * passes) & 0x7F));  // two M1s a pass
+      cpu_.Regs[Cpu::R] = static_cast<std::uint8_t>((r & 0x80) | ((r + 2 * passes) & 0x7F)); // two M1s a pass
       tape_advance(t, passes * kPass);
     }
     ++accelerated_;
@@ -1114,7 +1225,7 @@ private:
     }
     const auto length = static_cast<std::size_t>(cpu_.reg16(Cpu::E, Cpu::D));
     if (length == 0 || stream_.position() + length > stream_.data().size()) {
-      return;  // (past the end: left to the ROM, which waits for a record that never comes, as on the machine)
+      return; // (past the end: left to the ROM, which waits for a record that never comes, as on the machine)
     }
     auto dest = cpu_.reg16(Cpu::L, Cpu::H);
     for (const auto byte : stream_.take(length)) {
@@ -1413,7 +1524,9 @@ private:
     return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
   }
   [[nodiscard]] bool tape_recording() const override { return deck_.recording(); }
-  [[nodiscard]] std::optional<BlankTape> blank_tape() const override { return BlankTape{devices::write_csw({}), "csw"}; }
+  [[nodiscard]] std::optional<BlankTape> blank_tape() const override {
+    return BlankTape{devices::write_csw({}), "csw"};
+  }
 
   // ---- DriveActivity and DiskInfo: the SDX's drives ----
 
@@ -1467,7 +1580,7 @@ private:
     SoundChipLog::Chip c;
     c.kind = SoundChipLog::Kind::Sn76489;
     c.clock = kCpuHz;
-    c.sn_feedback = 0x0003;  // (the SN76489A: the AN's taps, its output two stages later: the same sequence)
+    c.sn_feedback = 0x0003; // (the SN76489A: the AN's taps, its output two stages later: the same sequence)
     c.sn_width = 15;
     c.sn_flags = 1;
     return {c};
@@ -1496,33 +1609,85 @@ private:
     const auto& c = cpu_;
     using C = Cpu;
     auto r16 = [&](std::uint16_t lo, std::uint16_t hi) -> std::uint64_t { return c.reg16(lo, hi); };
-    return {{"A", c.Regs[C::A], 8},           {"F", c.Regs[C::F], 8},           {"AF", r16(C::F, C::A), 16},
-            {"BC", r16(C::C, C::B), 16},      {"DE", r16(C::E, C::D), 16},      {"HL", r16(C::L, C::H), 16},
-            {"IX", r16(C::Ixl, C::Ixh), 16},  {"IY", r16(C::Iyl, C::Iyh), 16},  {"SP", r16(C::SPl, C::SPh), 16},
-            {"PC", r16(C::PCl, C::PCh), 16},  {"I", c.Regs[C::I], 8},           {"R", c.Regs[C::R], 8},
-            {"Shadow AF", r16(C::F_s, C::A_s), 16}, {"Shadow BC", r16(C::C_s, C::B_s), 16},
-            {"Shadow DE", r16(C::E_s, C::D_s), 16}, {"Shadow HL", r16(C::L_s, C::H_s), 16},
-            {"IM", static_cast<std::uint64_t>(c.InterruptMode()), 8}, {"IFF1", c.IFF1() ? 1u : 0u, 1},
-            {"IFF2", c.IFF2() ? 1u : 0u, 1}, {"IOBYTE", iobyte_, 8}};
+    return {{"A", c.Regs[C::A], 8},
+            {"F", c.Regs[C::F], 8},
+            {"AF", r16(C::F, C::A), 16},
+            {"BC", r16(C::C, C::B), 16},
+            {"DE", r16(C::E, C::D), 16},
+            {"HL", r16(C::L, C::H), 16},
+            {"IX", r16(C::Ixl, C::Ixh), 16},
+            {"IY", r16(C::Iyl, C::Iyh), 16},
+            {"SP", r16(C::SPl, C::SPh), 16},
+            {"PC", r16(C::PCl, C::PCh), 16},
+            {"I", c.Regs[C::I], 8},
+            {"R", c.Regs[C::R], 8},
+            {"Shadow AF", r16(C::F_s, C::A_s), 16},
+            {"Shadow BC", r16(C::C_s, C::B_s), 16},
+            {"Shadow DE", r16(C::E_s, C::D_s), 16},
+            {"Shadow HL", r16(C::L_s, C::H_s), 16},
+            {"IM", static_cast<std::uint64_t>(c.InterruptMode()), 8},
+            {"IFF1", c.IFF1() ? 1u : 0u, 1},
+            {"IFF2", c.IFF2() ? 1u : 0u, 1},
+            {"IOBYTE", iobyte_, 8}};
   }
   bool set_register(std::string_view name, std::uint64_t value) override {
     auto& c = cpu_;
     using C = Cpu;
     const auto v16 = static_cast<std::uint16_t>(value);
     const auto v8 = static_cast<std::uint16_t>(value & 0xFF);
-    if (name == "A") { c.Regs[C::A] = v8; return true; }
-    if (name == "F") { c.Regs[C::F] = v8; return true; }
-    if (name == "AF") { c.set_reg16(C::F, C::A, v16); return true; }
-    if (name == "BC") { c.set_reg16(C::C, C::B, v16); return true; }
-    if (name == "DE") { c.set_reg16(C::E, C::D, v16); return true; }
-    if (name == "HL") { c.set_reg16(C::L, C::H, v16); return true; }
-    if (name == "IX") { c.set_reg16(C::Ixl, C::Ixh, v16); return true; }
-    if (name == "IY") { c.set_reg16(C::Iyl, C::Iyh, v16); return true; }
-    if (name == "SP") { c.set_reg16(C::SPl, C::SPh, v16); return true; }
-    if (name == "PC") { c.set_reg16(C::PCl, C::PCh, v16); return true; }
-    if (name == "I") { c.Regs[C::I] = v8; return true; }
-    if (name == "R") { c.Regs[C::R] = v8; return true; }
-    if (name == "IOBYTE") { iobyte_ = static_cast<std::uint8_t>(v8); page(); return true; }
+    if (name == "A") {
+      c.Regs[C::A] = v8;
+      return true;
+    }
+    if (name == "F") {
+      c.Regs[C::F] = v8;
+      return true;
+    }
+    if (name == "AF") {
+      c.set_reg16(C::F, C::A, v16);
+      return true;
+    }
+    if (name == "BC") {
+      c.set_reg16(C::C, C::B, v16);
+      return true;
+    }
+    if (name == "DE") {
+      c.set_reg16(C::E, C::D, v16);
+      return true;
+    }
+    if (name == "HL") {
+      c.set_reg16(C::L, C::H, v16);
+      return true;
+    }
+    if (name == "IX") {
+      c.set_reg16(C::Ixl, C::Ixh, v16);
+      return true;
+    }
+    if (name == "IY") {
+      c.set_reg16(C::Iyl, C::Iyh, v16);
+      return true;
+    }
+    if (name == "SP") {
+      c.set_reg16(C::SPl, C::SPh, v16);
+      return true;
+    }
+    if (name == "PC") {
+      c.set_reg16(C::PCl, C::PCh, v16);
+      return true;
+    }
+    if (name == "I") {
+      c.Regs[C::I] = v8;
+      return true;
+    }
+    if (name == "R") {
+      c.Regs[C::R] = v8;
+      return true;
+    }
+    if (name == "IOBYTE") {
+      iobyte_ = static_cast<std::uint8_t>(v8);
+      page();
+      return true;
+    }
     return false;
   }
   [[nodiscard]] std::uint64_t total_cycles() const override { return static_cast<std::uint64_t>(now()); }
@@ -1618,9 +1783,9 @@ private:
   Cpu cpu_;
   Z80Ctc ctc_;
   std::unique_ptr<devices::Z80Dart> dart_;
-  std::vector<std::uint8_t> sidisc_;  // the Silicon Disc's RAM (when fitted)
-  std::uint32_t sidisc_ptr_ = 0;  // (the RS128's)
-  std::vector<std::uint8_t> serial_sent_;   // what the DART sent this frame (output only, not state)
+  std::vector<std::uint8_t> sidisc_;      // the Silicon Disc's RAM (when fitted)
+  std::uint32_t sidisc_ptr_ = 0;          // (the RS128's)
+  std::vector<std::uint8_t> serial_sent_; // what the DART sent this frame (output only, not state)
   static constexpr std::size_t kSerialRoom = 4096;
   Tms9918 vdp_{Tms9918::Model::Tms9929A, 16384};
   devices::Sn76489 sn_;
@@ -1637,13 +1802,13 @@ private:
   bool right_stick_ = true, left_stick_ = true;
   std::uint8_t sound_latch_ = 0;
   bool sn_write_ = false;
-  std::int64_t sn_cycle_ = 0;  // the SN76489A has ticked up to here (in this frame's cycles)
+  std::int64_t sn_cycle_ = 0; // the SN76489A has ticked up to here (in this frame's cycles)
   std::uint8_t printer_data_ = 0;
   bool printer_strobe_ = false;
   bool tape_out_ = false, tape_level_ = false;
   std::uint8_t last_bus_ = 0xFF, last_fetch_ = 0, ack_vector_ = 0xFF;
-  std::int64_t frame_base_ = 0;      // the cycles of the frames before this one
-  std::int64_t vdp_frame_end_ = 0;   // the dot at which this frame ends
+  std::int64_t frame_base_ = 0;    // the cycles of the frames before this one
+  std::int64_t vdp_frame_end_ = 0; // the dot at which this frame ends
   std::int64_t next_sync_ = 0;
   bool polled_ = false;
   bool power_held_ = false, reset_held_ = false;
@@ -1678,18 +1843,18 @@ private:
     l.m = this;
     return l;
   }();
-  devices::TapeDeck deck_{tape_link_, 4'000'000.0 / 3'500'000.0};  // tape timings are 3.5 MHz T-states
+  devices::TapeDeck deck_{tape_link_, 4'000'000.0 / 3'500'000.0}; // tape timings are 3.5 MHz T-states
   struct TapeMedia {
-    std::vector<std::uint8_t> mtx;            // a .MTX file (played as a stream)
-    std::vector<devices::TapeBlock> blocks;   // or a deck's records
+    std::vector<std::uint8_t> mtx;          // a .MTX file (played as a stream)
+    std::vector<devices::TapeBlock> blocks; // or a deck's records
   };
   MediaQueue<TapeMedia> tapes_;
   std::optional<std::size_t> in_deck_;
   mtx::MtxTapeStream stream_;
-  bool using_stream_ = false;  // (follows the medium in)
+  bool using_stream_ = false; // (follows the medium in)
   bool auto_tape_ = true, flash_load_ = false, accelerate_ = true;
   std::uint64_t flash_loads_ = 0;
-  std::uint64_t accelerated_ = 0;  // (edges the loader acceleration skipped to: not state)
+  std::uint64_t accelerated_ = 0; // (edges the loader acceleration skipped to: not state)
   std::vector<std::size_t> tape_buttons_;
   std::array<bool, 6> tape_held_{};
 
@@ -1778,37 +1943,78 @@ void Link::OnExecFetch(std::uint16_t a) {
 class MtxFactory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"mtx", "", "Memotech MTX", "Memotech MTX", "Vitrine contributors",
-                                "The Memotech MTX500, MTX512 and RS128.", "Memotech"};
+    static const CoreInfo kInfo{
+        "mtx",     "", "Memotech MTX", "Memotech MTX", "Vitrine contributors", "The Memotech MTX500, MTX512 and RS128.",
+        "Memotech"};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {
     static const std::vector<FirmwareRequirement> kFirmware = {
-        {"mtx.os", "MTX OS ROM (8K)", true,
-         {{"3804503a58f0bcdea96bb6488833782ebd03976d", 8192, "OS ROM (mtx1a.9h, UK)", KnownDump::Status::Ideal}}},
-        {"mtx.basic", "MTX BASIC ROM (8K, ROM 0)", true,
-         {{"c49782a82a7f068c1195cd967882ba9edd546eaf", 8192, "BASIC ROM (mtx1b.8h, UK)", KnownDump::Status::Ideal}}},
-        {"mtx.assem", "MTX assembler ROM (8K, ROM 1)", true,
+        {"mtx.os",
+         "MTX OS ROM (8K)",
+         true,
+         {{"3804503a58f0bcdea96bb6488833782ebd03976d", 8192, "OS ROM (mtx1a.9h, UK)", KnownDump::Status::Ideal},
+          {"8c950051b830e5e0c41072d6bd893151acd3839d", 8192, "OS ROM MTX2A (German MTX500, primrosebank)",
+           KnownDump::Status::Acceptable}}},
+        {"mtx.basic",
+         "MTX BASIC ROM (8K, ROM 0)",
+         true,
+         {{"c49782a82a7f068c1195cd967882ba9edd546eaf", 8192, "BASIC ROM (mtx1b.8h, UK)", KnownDump::Status::Ideal},
+          {"3ec1f7f476a21ca3206012ded22198c020b47f7d", 8192, "BASIC ROM MTX2B (German MTX500, primrosebank)",
+           KnownDump::Status::Acceptable}}},
+        {"mtx.assem",
+         "MTX assembler ROM (8K, ROM 1)",
+         true,
          {{"d1882c4ea61a68b1715bd634ded5603e18a99c5f", 8192, "ASSEM ROM (mtx1c.10h)", KnownDump::Status::Ideal}}},
-        {"mtx.sdx", "SDX ROM (8K, ROM 5: the SDX's BASIC extension, for the disk systems)", false,
+        {"mtx.sdx",
+         "SDX ROM (8K, ROM 5: the SDX's BASIC extension, for the disk systems)",
+         false,
          {{"96482bf5ef318d45aa7d329c6cfb27306c817f94", 8192, "SDX type 07 (MEMU's)", KnownDump::Status::Ideal},
           {"05c89db8e39ec3165b4620432f48e1d59abe10dd", 8192, "SDX BASIC type 07 (sdxbas07, MAME's)",
            KnownDump::Status::Acceptable},
           {"f08e6a8cffbb3ca39633be6e9958bec85d1e5981", 8192, "SDX BASIC type 03 (sdxbas03, MAME's)",
+           KnownDump::Status::Acceptable},
+          {"ac51a59bd7cd33b87bfd75c47f0aba3044d024ab", 8192,
+           "SDX BASIC type 07, Memotech's own (checksum 1F97, primrosebank; MEMU's has Andy Key's fixes)",
            KnownDump::Status::Acceptable}}},
-        {"mtx.cpm", "CP/M boot ROM (8K, ROM 4: boots CP/M from the SDX)", false,
+        {"mtx.cpm",
+         "CP/M boot ROM (8K, ROM 4: boots CP/M from the SDX)",
+         false,
          {{"1f2b9aa2178c937a357fc28b31a617ad47c8fee0", 8192, "CP/M boot type 07 (MEMU's)", KnownDump::Status::Ideal},
           {"c633ce1054b45afda53116e0c6e272a1ae6a2155", 8192, "SDX CP/M type 07 (sdxcpm07, MAME's)",
            KnownDump::Status::Acceptable}}},
-        {"mtx.cfx", "CFX ROM (up to 16K, ROM slots 4 and 5: for the CFX)", false,
+        {"mtx.fdx",
+         "FDX boot PROM (8K, ROM 4: the FDX's bootstrap, its FDCX1 disc handler and CP/M boot)",
+         false,
+         {{"0e83561dec5cdd6ca51d6b0854e29b4adeb545d8", 8192, "FDX01-V03, 6/4/84 (checksum C91E, primrosebank)",
+           KnownDump::Status::Ideal},
+          {"4671ee49bb96262b0468f7122a49bf2588170903", 8192, "FDX02-V03 (checksum E435, primrosebank)",
+           KnownDump::Status::Acceptable}}},
+        {"mtx.fdxbas",
+         "FDX BASIC ROM (16K, two 8K builds; the first in ROM 5: the single-drive FDX's USER commands, type 03)",
+         false,
+         {{"e631ae09828ee61a46698548dee109bf8be06029", 16384, "Single-disk FDX (checksum 7E63, primrosebank)",
+           KnownDump::Status::Ideal}}},
+        {"mtx.cfx",
+         "CFX ROM (up to 16K, ROM slots 4 and 5: for the CFX)",
+         false,
          {{"704c67929ba44e878662db51cd34d49dd5c1d3be", 15381, "CFX (MEMU's)", KnownDump::Status::Ideal},
-          {"3973016bbbd36ac958915e187f26816ec431ef87", 15100, "CFX Duo 15 build 153 (MAME's)", KnownDump::Status::Ideal},
-          {"33a7f503a84602aaf93ba61f55a3e4d5dbb223ce", 15100, "CFX Duo 15 build 151 (MAME's)", KnownDump::Status::Acceptable},
-          {"3e8dcc3d88158e0dc30d7d9ecec7e427883f7171", 16384, "CFX Duo 12 build 103 (MAME's)", KnownDump::Status::Acceptable}}},
-        {"mtx.80col", "80-column board character PROM (4K; without it, MEMU's drawing of the characters)", false,
-         {{"f84883f79bed34501e5828336894fad929bddbb5", 4096, "80z_7a.bin (alpha)", KnownDump::Status::Ideal}}},
+          {"3973016bbbd36ac958915e187f26816ec431ef87", 15100, "CFX Duo 15 build 153 (MAME's)",
+           KnownDump::Status::Ideal},
+          {"33a7f503a84602aaf93ba61f55a3e4d5dbb223ce", 15100, "CFX Duo 15 build 151 (MAME's)",
+           KnownDump::Status::Acceptable},
+          {"3e8dcc3d88158e0dc30d7d9ecec7e427883f7171", 16384, "CFX Duo 12 build 103 (MAME's)",
+           KnownDump::Status::Acceptable}}},
+        {"mtx.80col",
+         "80-column board character PROMs (8K, graphics then alpha; or the 4K alpha alone; without them, MEMU's "
+         "drawing of the characters)",
+         false,
+         {{"ff94cd006de82ec501647eb0bcc2fe36ec1b03bb", 8192,
+           "the graphics and alpha PROMs together (80char_0743, checksum 0743, primrosebank)",
+           KnownDump::Status::Ideal},
+          {"f84883f79bed34501e5828336894fad929bddbb5", 4096, "80z_7a.bin (alpha, MAME's)", KnownDump::Status::Ideal}}},
     };
     return kFirmware;
   }

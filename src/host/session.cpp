@@ -448,6 +448,9 @@ void Session::start_playback(Movie movie, const MediaResolver& resolver) {
     auto image = resolver ? resolver(e) : std::nullopt;
     if (image && e.path.ends_with("|*")) {  // a medium the core merged from an archive's files
       image = merge_archive(*image, media_bay(), e.slot);
+    } else if (image && e.path.ends_with("|+")) {  // ...or from its file's fellows in their folder
+      const auto file = e.path.substr(0, e.path.size() - 2);
+      image = merge_siblings(std::filesystem::path(std::u8string(file.begin(), file.end())), media_bay(), e.slot);
     }
     if (!image) {
       throw std::runtime_error("the movie needs \"" + e.name + "\", which could not be found");

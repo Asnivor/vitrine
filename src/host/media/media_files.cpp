@@ -3,6 +3,7 @@
 
 #include "host/media/media_files.h"
 
+#include "common/long_path.h"
 #include "host/state/codec.h"
 #include "host/state/savestate_file.h"
 
@@ -56,12 +57,59 @@ std::string utf8(const std::filesystem::path& p) {
 
 bool is_archive(const std::filesystem::path& path) { return lower(path.extension().string()) == ".zip"; }
 
+std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::path& file, const emu::MediaBay& bay,
+                                                        std::size_t slot) {
+  std::error_code ec;
+  const auto dir = file.parent_path();
+  const auto ext = lower(file.extension().string());
+  const bool flux = ext == ".hxcstream" || ext == ".raw";
+  const auto stem = lower(file.stem().string());
+  constexpr std::size_t kMaxFiles = 400;          // (a double-sided 84-track dump is 168)
+  constexpr std::uintmax_t kMaxBytes = 32u << 20; // each
+  std::vector<std::filesystem::path> set;
+  for (const auto& e :
+       std::filesystem::directory_iterator(dir.empty() ? std::filesystem::path(".") : long_path(dir), ec)) {
+    if (!e.is_regular_file(ec) || e.file_size(ec) > kMaxBytes) {
+      continue;
+    }
+    const auto& p = e.path();
+    if (flux ? lower(p.extension().string()) == ext : lower(p.stem().string()) == stem) {
+      set.push_back(p);
+      if (set.size() > kMaxFiles) {
+        return std::nullopt;
+      }
+    }
+  }
+  if (set.size() < 2) {
+    return std::nullopt;
+  }
+  std::ranges::sort(set);
+  std::vector<std::vector<std::uint8_t>> contents;
+  std::vector<emu::NamedFile> files;
+  contents.reserve(set.size());
+  for (const auto& p : set) {
+    contents.push_back(to_bytes(read_file(p)));
+  }
+  for (std::size_t i = 0; i < set.size(); ++i) {
+    files.push_back({utf8(set[i].filename()), contents[i]});
+  }
+  return bay.merge_files(slot, files);
+}
+
 std::vector<MediaFile> read_media_files(const std::filesystem::path& path, const emu::MediaBay& bay, std::size_t slot) {
   if (slot >= bay.slots().size()) {
     throw std::runtime_error("no such media slot");
   }
   const auto data = read_file(path);
   if (!is_archive(path)) {
+    if (auto merged = merge_siblings(path, bay, slot)) {
+      // a flux set by its folder's name (TOSEC's game), a multipart game by its first file's
+      const auto ext = lower(path.extension().string());
+      const auto name = (ext == ".hxcstream" || ext == ".raw") && !path.parent_path().filename().empty()
+                            ? utf8(path.parent_path().filename())
+                            : utf8(path.filename());
+      return {{name, utf8(path) + "|+", std::move(*merged)}};
+    }
     return {{utf8(path.filename()), utf8(path), to_bytes(data)}};
   }
   const ZipReader zip(data);
@@ -161,11 +209,11 @@ std::optional<std::vector<std::uint8_t>> read_media_path(std::string_view path) 
     const std::filesystem::path file(std::u8string(reinterpret_cast<const char8_t*>(path.data()),
                                                    bar == std::string_view::npos ? path.size() : bar));
     std::error_code ec;
-    if (file.empty() || !std::filesystem::exists(file, ec)) {
+    if (file.empty() || !std::filesystem::exists(long_path(file), ec)) {
       return std::nullopt;
     }
     const auto data = read_file(file);
-    if (bar == std::string_view::npos || path.substr(bar + 1) == "*") {
+    if (bar == std::string_view::npos || path.substr(bar + 1) == "*" || path.substr(bar + 1) == "+") {
       return to_bytes(data);
     }
     const ZipReader zip(data);
