@@ -6,6 +6,7 @@
 #include "cores/amstradcpc/amstrad_cpc.h"
 #include "cores/atari800/atari800.h"
 #include "cores/bbcmicro/bbc_micro.h"
+#include "cores/c16/c16.h"
 #include "cores/c64/c64.h"
 #include "cores/dragon/dragon.h"
 #include "cores/jukebox/jukebox.h"
@@ -33,6 +34,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &mtx_factory(),
       &oric_factory(),
       &dragon_factory(),
+      &c16_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });
