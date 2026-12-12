@@ -47,6 +47,19 @@ constexpr std::array<std::array<Wire, 3>, 16> kPaletteWiring = {{
 
 } // namespace
 
+// A ROM image as its 16K bank: a smaller ROM ignores the top address lines (it repeats).
+std::vector<std::uint8_t> rom16(const std::vector<std::uint8_t>& src) {
+  std::vector<std::uint8_t> r;
+  if (src.empty()) {
+    return r;
+  }
+  r.resize(0x4000);
+  for (std::size_t i = 0; i < r.size(); ++i) {
+    r[i] = src[i % src.size()];
+  }
+  return r;
+}
+
 std::uint8_t Link::read(std::uint16_t a) {
   if (m->mem_access_hook && !m->cpu.sync()) [[unlikely]] {
     m->mem_access_hook(a, false);
@@ -64,17 +77,6 @@ Machine::Machine(Config config)
     : link{this}, cpu(link, devices::M6502Variant::Nmos6502), monitor(devices::CrtMonitor::Profile::cub()),
       config_(std::move(config)) {
   ram.assign(0x8000, 0);
-  const auto rom16 = [](const std::vector<std::uint8_t>& src) {
-    std::vector<std::uint8_t> r;
-    if (src.empty()) {
-      return r;
-    }
-    r.resize(0x4000);
-    for (std::size_t i = 0; i < r.size(); ++i) {
-      r[i] = src[i % src.size()];  // a smaller ROM ignores the top address lines: it repeats
-    }
-    return r;
-  };
   os_ = rom16(config_.os);
   basic_ = rom16(config_.basic);
   // the OS 1.00's tape interrupt handler reads the data register here (LDY &FE04): loader acceleration needs it
@@ -112,6 +114,9 @@ Machine::Machine(Config config)
 
 void Machine::fill_power_on_ram() {
   std::fill(ram.begin(), ram.end(), std::uint8_t{0});  // a fixed pattern (deterministic)
+  if (config_.plus3 == Plus3::AdfsDfs) {
+    dfs_ = rom16(config_.dfs_rom);  // the DFS's sideways RAM, its image loaded again
+  }
 }
 
 void Machine::power_on() {
@@ -355,8 +360,11 @@ std::uint8_t Machine::read_external_rom(std::uint16_t a) const {
   return 0xFF;
 }
 
-void Machine::write_external_rom(std::uint16_t, std::uint8_t) {
-  // (no sideways RAM fitted)
+void Machine::write_external_rom(std::uint16_t a, std::uint8_t v) {
+  // ACP's 1770 DFS keeps its workspace in its own bank (&B700 up): it runs from sideways RAM, the image loaded there
+  if (has_plus3() && (ext_rom_ & 0x0F) == 7 && !dfs_.empty()) {
+    dfs_[a & 0x3FFF] = v;
+  }
 }
 
 std::uint8_t Machine::read_fred(std::uint16_t a) {
@@ -646,8 +654,7 @@ void Machine::tick(bool render) {
     // the microsecond's devices
     adc.tick();
     if (has_plus3()) {
-      fdc.clock(2);
-      cpu.set_nmi(fdc.intrq() || fdc.drq());
+      fdc.clock(2);  // (INTRQ and DRQ go nowhere: the Plus 3's filing systems poll the status register)
     }
     if (printer_busy_ > 0) {
       --printer_busy_;
@@ -931,6 +938,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
     monitor.sync_state(ar);
     synth.sync_state(ar);
     ar.sync_vector("ram", ram);
+    if (config_.plus3 == Plus3::AdfsDfs) {
+      ar.sync_vector("dfs_ram", dfs_);
+    }
     ar.sync("cycles", cycles_);
     ar.sync("frame_count", frame_count);
     if (ar.is_reading()) {

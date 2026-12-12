@@ -56,6 +56,8 @@ struct Config {
 
 class Machine;
 
+[[nodiscard]] std::vector<std::uint8_t> rom16(const std::vector<std::uint8_t>& src);
+
 // The 6502's bus: the machine, called directly.
 struct Link {
   Machine* m = nullptr;
