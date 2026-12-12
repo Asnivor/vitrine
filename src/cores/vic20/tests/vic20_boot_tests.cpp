@@ -141,6 +141,14 @@ TEST_CASE("VIC-20: the memory expansions give BASIC their bytes (local)", "[vic2
     INFO(text);
     CHECK(text.find(c.free) != std::string::npos);
   }
+  // the Super Expander: its 3K, less the 136 bytes its ROM keeps for itself
+  if (std::filesystem::exists(firmware_root() / "vic20" / "super-expander-a000.bin")) {
+    auto s = boot("VicPal", "SuperExpander");
+    run(*s, 250);
+    const auto text = screen(*s);
+    INFO(text);
+    CHECK(text.find("6519 BYTES FREE") != std::string::npos);
+  }
 }
 
 TEST_CASE("VIC-20: BASIC takes typing from the GUI's default bindings (local)", "[vic20]") {

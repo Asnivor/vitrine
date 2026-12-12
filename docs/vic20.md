@@ -187,6 +187,11 @@ $17C0-$1BFF; dumps of that memory from real machines come with them (`[.testprog
 The light pen needed two things: VIA1's PA5, driven low as an output, pulls the line (it is the joystick's fire and
 the VIC's LP pin together), and the line is latched a cycle after the CPU's write.
 
+Tokra's `vic_9000test` (a mid-screen write of the X origin, the video matrix counter's odd carries) compared by eye
+with his photographs of a real PAL VIC-20 at values 25, 28, 36 and 68: the split and the rows after it agree at 25,
+28 and 68 (where VICE goes wrong at 68, as its readme says); at 36, where the real chip jumps about 140 characters
+forward, ours jumps elsewhere. An open item (§10).
+
 ### 8.3 TOSEC samples
 
 Runs of random samples through `vitrine-cli` (`tools/vic20/batch.py` in the scratch tools, not committed), each
@@ -204,7 +209,13 @@ Test media (local only, `tests/data/local/vic20/`): TOSEC's VIC-20 set (2012-04-
 
 ## 10. Open items
 
-- The VIA's shift register isn't modelled (b2's 6522 keeps what is written): VICE's `via_sr` tests fail.
+- The VIA's shift register isn't modelled (b2's 6522 keeps what is written), nor T1's PB7 output through ACR changes:
+  VICE's `via_sr`, `via_pb7`, `viavarious` 10-13, 20, 21 and `via_T2wrap2a` fail (20 of the 66). They are the shared
+  6522's (BBC Micro, 1541, Oric): a port of VICE's `viacore.c` shift register, enabled for the VIC-20 alone, is the way
+  in. VIC-20 software that uses the shift register is rare.
+- Tokra's $9000 test at value 36 (§8.2): the video matrix counter's jump differs from the real chip's.
+- A disk put in at power-on: the core's autostart waits three seconds for the 1541's own start; LOAD typed sooner by
+  hand hangs at SEARCHING (whether a real pair does needs checking).
 - More cartridge types (Mega-Cart, Final Expansion 3, Vic-Flash), the user port's devices, RS-232.
 - The VIC's own blanking and sync timings aren't documented: the core draws a 4.7 us line sync and broad pulses on
   three lines near the top of the frame.
