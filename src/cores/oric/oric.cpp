@@ -572,8 +572,8 @@ private:
     } catch (const devices::TapeFormatError& e) {
       throw std::runtime_error(e.what());
     }
-    if (blocks.empty()) {
-      throw std::runtime_error(name + " has no Oric files on it");
+    if (blocks.empty() && devices::is_oric_tap(image)) {
+      throw std::runtime_error(name + " has no Oric files on it");  // (a blank CSW or WAV is a tape to record on)
     }
     const auto index = tapes_.add(std::move(name), hash, std::move(blocks));
     if (!tapes_.current()) {

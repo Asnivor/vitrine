@@ -5,6 +5,7 @@
 // (tests/data/local/firmware/oric); without them these skip.
 
 #include "cores/registry.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/runner.h"
@@ -275,4 +276,50 @@ TEST_CASE("Oric: a WAV of a tape loads (MAME's castool's rendering of Cyclotron.
   }
   INFO(screen(*s));
   CHECK(started);
+}
+
+TEST_CASE("Oric: CSAVE records on a blank tape, and CLOAD loads it back", "[oric]") {
+  if (!have_roms()) {
+    SKIP("The Oric ROMs are not in tests/data/local/firmware/oric");
+  }
+  auto s = boot("Atmos", "None", {{"autostart", emu::SettingValue{false}}});
+  run(*s, 150);
+  s->insert_media(slot_of(*s, "tape"), devices::write_csw({}), "blank.csw");
+  const auto press = [&](const char* button) {
+    auto in = s->make_input();
+    in.set_pressed(*s->controller().find_button(button), true);
+    run(*s, 2, &in);
+    run(*s, 2);
+  };
+  press("Record Tape");
+  REQUIRE(s->core().service<emu::TapeDeckStatus>()->tape_recording());
+  // 10 REM HI, then CSAVE"A"
+  type(*s, {{"Key 1"}, {"Key 0"}, {"Key SPACE"}, {"Key R"}, {"Key E"}, {"Key M"}, {"Key SPACE"}, {"Key H"}, {"Key I"},
+            {"Key RETURN"}, {"Key C"}, {"Key S"}, {"Key A"}, {"Key V"}, {"Key E"}, {"Key Left SHIFT", "Key Quote"},
+            {"Key A"}, {"Key Left SHIFT", "Key Quote"}, {"Key RETURN"}});
+  // the save is done when the cassette motor stops (about 3 seconds at the fast speed)
+  auto* light = s->core().service<emu::DriveLight>();
+  int frames = 0;
+  run(*s, 50);
+  while (light->light_on() && frames < 50 * 30) {
+    run(*s, 10);
+    frames += 10;
+  }
+  INFO(screen(*s) << " after " << frames);
+  REQUIRE_FALSE(light->light_on());
+  auto* deck = s->core().service<emu::TapeDeckStatus>();
+  REQUIRE(deck->tape_recording());
+  press("Stop Tape");
+  REQUIRE_FALSE(deck->tape_recording());
+  press("RTZ Tape");
+  // NEW, CLOAD"A", LIST
+  type(*s, {{"Key N"}, {"Key E"}, {"Key W"}, {"Key RETURN"}, {"Key C"}, {"Key L"}, {"Key O"}, {"Key A"}, {"Key D"},
+            {"Key Left SHIFT", "Key Quote"}, {"Key A"}, {"Key Left SHIFT", "Key Quote"}, {"Key RETURN"}});
+  run(*s, 50 * 15);
+  type(*s, {{"Key L"}, {"Key I"}, {"Key S"}, {"Key T"}, {"Key RETURN"}});
+  run(*s, 20);
+  const auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("CLOAD\"A\"") != std::string::npos);
+  CHECK(text.find(" 10 REM HI") != std::string::npos);  // LIST's, after NEW: it came back off the tape
 }

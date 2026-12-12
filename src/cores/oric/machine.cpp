@@ -79,6 +79,7 @@ void Machine::power_on() {
     deck.stop(false);
   }
   motor_ = false;
+  motor_settle_ = 0;
   tape_out_ = false;
   strobe_ = true;
   printer_busy_ = 0;
@@ -380,12 +381,20 @@ void Machine::cycle(bool /*render*/) {
 void Machine::after_via_trailing() {
   ay_bus();
   update_keyboard();
-  // PB6: the cassette motor's relay
+  // PB6: the cassette motor's relay. A relay takes milliseconds to move: PB6 must hold its level for 2 ms
+  // before the contacts follow (the ROM's CSAVE pulses it off for a few microseconds as it sets the VIA up,
+  // which would otherwise stop a recording as it starts).
   const std::uint8_t pb = via.b.p;
-  const bool motor = (pb & 0x40) != 0;
-  if (motor != motor_) {
+  const bool pin = (pb & 0x40) != 0;
+  if (pin == motor_) {
+    motor_settle_ = 0;
+  } else if (++motor_settle_ >= kRelayCycles) {
+    motor_settle_ = 0;
+    const bool motor = pin;
     motor_ = motor;
-    if (config_.auto_tape) {
+    // (recording, RECORD and PLAY stay down while the relay opens and closes, so the recording goes on: its
+    // gaps are kept as silence, and it ends with Stop)
+    if (config_.auto_tape && !deck.recording()) {
       if (motor) {
         deck.play();
       } else {
@@ -393,8 +402,8 @@ void Machine::after_via_trailing() {
       }
     }
   }
-  // PB7: the tape output
-  const bool out = (pb & 0x80) != 0;
+  // PB7: the tape output (T1's, as the ROM writes)
+  const bool out = via.pb7();
   if (out != tape_out_) {
     tape_out_ = out;
     if (deck.recording()) {
@@ -560,6 +569,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("via_irq", via_irq_);
     ar.sync("nmi_button", nmi_button_);
     ar.sync("motor", motor_);
+    ar.sync("motor_settle", motor_settle_);
     ar.sync("tape_out", tape_out_);
     ar.sync("strobe", strobe_);
     ar.sync("printer_busy", printer_busy_);

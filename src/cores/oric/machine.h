@@ -182,6 +182,8 @@ private:
   bool nmi_button_ = false;
   // the tape
   bool motor_ = false;
+  int motor_settle_ = 0;  // cycles PB6 has differed from the relay's position
+  static constexpr int kRelayCycles = 2000;
   bool tape_out_ = false;
   // the printer: its strobe as last seen and the microseconds to its ACK
   bool strobe_ = true;

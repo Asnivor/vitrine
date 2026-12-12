@@ -60,6 +60,9 @@ public:
   [[nodiscard]] bool irq() const { return (ier & ifr & 0x7F) != 0; }
   [[nodiscard]] std::uint16_t t1() const { return t1_; }
   [[nodiscard]] std::uint16_t t2() const { return t2_; }
+  // PB7's level as driven: T1's output with ACR bit 7 set (the pin as an output whatever DDRB says), else the
+  // port's (the Oric's tape output: its ROM writes the signal with T1)
+  [[nodiscard]] bool pb7() const { return (acr_ & 0x80) != 0 ? t1_pb7_ != 0 : (b.p & 0x80) != 0; }
 
   void sync_state(emu::StateArchive& ar);
 
