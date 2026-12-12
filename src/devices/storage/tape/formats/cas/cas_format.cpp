@@ -39,7 +39,8 @@ std::vector<CasBlock> find_blocks(std::span<const std::uint8_t> d) {
     // a leader, then the sync byte
     std::size_t j = i;
     while (j < d.size() && d[j] == 0x55) ++j;
-    if (j > i && j + 2 < d.size() && d[j] == 0x3C) {
+    // (a block straight after another needs no leader: CAS files often drop it, an end-of-file block's too)
+    if ((j > i || i == pending) && j + 2 < d.size() && d[j] == 0x3C) {
       const int type = d[j + 1];
       const std::size_t len = d[j + 2];
       const std::size_t body = j + 3;
@@ -98,28 +99,22 @@ std::vector<TapeBlock> read_cas(std::span<const std::uint8_t> d) {
   std::string program;
   int previous_type = -1;
   for (const auto& cb : find_blocks(d)) {
-    // The silence a real tape has where the ROM turned the motor on and waited before writing (CSAVE's
-    // motor-on delay): before a namefile block and before the block after it. CAS files leave it out, and with
-    // a short leader the reading ROM's own delay would pass the leader by (XRoar pads such leaders too).
-    if (cb.type == 0 || previous_type == 0) {
-      TapeBlock gap;
-      gap.type = TapeBlockType::Pause;
-      gap.add_period(3'500'000, false);  // 1 s
-      gap.add_info(TapeInfo::Comments, "Silence (the motor's start)");
-      blocks.push_back(std::move(gap));
-    }
-    const bool previous_was_name = previous_type == 0;
+    // A real tape has a long leader where the ROM started the motor (CSAVE's motor delay, then 128 bytes of &55);
+    // CAS files often keep only a few bytes of it, and the loading ROM's own motor delay (about half a second)
+    // would pass a short leader by before its sync needs 96 leader bits. Before a namefile block, the block after
+    // it, and the first block after an end-of-file block (a loader's next file), the leader is made up to 256
+    // bytes: the delay's worth and the ROM's 128. (XRoar instead skips the delay when it sees a short leader.) No
+    // silence is added: a ROM that keeps the motor running between blocks reads leader where a gap would have
+    // been, as a real tape has it.
+    const bool starts_run = cb.type == 0 || previous_type == 0 || (previous_type == 0xFF && cb.type >= 0);
     previous_type = cb.type;
     TapeBlock b;
     b.type = TapeBlockType::CasData;
     b.initial_level = false;
     b.data.assign(d.begin() + static_cast<std::ptrdiff_t>(cb.start), d.begin() + static_cast<std::ptrdiff_t>(cb.end));
-    // A real tape's leader is 128 bytes of &55; CAS files often keep only a few, and the ROM needs 96 leader bits to
-    // sync after its motor delay. Before the blocks the motor starts for, the leader is made up to 128 (as XRoar
-    // pads short leaders).
     std::size_t leader = 0;
     while (cb.start + leader < cb.end && d[cb.start + leader] == 0x55) ++leader;
-    const std::size_t pad = (cb.type == 0 || previous_was_name) && leader < 128 ? 128 - leader : 0;
+    const std::size_t pad = starts_run && leader < 256 ? 256 - leader : 0;
     for (std::size_t k = 0; k < pad + (cb.end - cb.start); ++k) {
       const std::uint8_t byte = k < pad ? 0x55 : d[cb.start + (k - pad)];
       for (int bit = 0; bit < 8; ++bit) {

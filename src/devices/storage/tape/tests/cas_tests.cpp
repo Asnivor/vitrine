@@ -39,12 +39,8 @@ TEST_CASE("CAS: the ROM's blocks are found, named and checked", "[cas]") {
   rom_block(cas, 0xFF, {});
   REQUIRE(is_cas(cas));
   auto blocks = read_cas(cas);
-  // the motor's silence, the namefile block, silence again, the data block, the EOF block, the closing gap
-  REQUIRE(blocks.size() == 6);
-  CHECK(blocks[0].type == TapeBlockType::Pause);
-  CHECK(blocks[2].type == TapeBlockType::Pause);
-  const auto blocks0 = blocks;
-  blocks.erase(blocks.begin());
+  // the namefile block, the data block, the EOF block, the closing gap
+  REQUIRE(blocks.size() == 4);
   bool named = false;
   for (const auto& [k, v] : blocks[0].info) {
     if (k == TapeInfo::Program) {
@@ -54,7 +50,7 @@ TEST_CASE("CAS: the ROM's blocks are found, named and checked", "[cas]") {
   CHECK(named);
   CHECK(blocks[0].type == TapeBlockType::CasData);
   // each byte is 8 bits of two half-cycles: low then high
-  CHECK(blocks[0].periods.size() == (128 + 3 + 15 + 2) * 16);  // (its leader already 128: nothing padded)
+  CHECK(blocks[0].periods.size() == (256 + 3 + 15 + 2) * 16);  // its leader made up to 256
   CHECK(blocks[0].levels[0] == 0);
   CHECK(blocks[0].levels[1] == 1);
   // &55 = 1,0,1,0...: a 1's half (2052 Hz) is shorter than a 0's (1102 Hz)
@@ -68,12 +64,12 @@ TEST_CASE("CAS: the ROM's blocks are found, named and checked", "[cas]") {
   }
 }
 
-TEST_CASE("CAS: a short leader before a namefile block is made up to 128 bytes", "[cas]") {
+TEST_CASE("CAS: a short leader before a namefile block is made up to 256 bytes", "[cas]") {
   std::vector<std::uint8_t> cas;
   std::vector<std::uint8_t> name = {'B', 'C', 'B', 'I', 'L', 'L', ' ', ' ', 2, 0, 0, 0x03, 0x00, 0x01, 0x6A};
   rom_block(cas, 0, name);
   cas.erase(cas.begin(), cas.begin() + 125);  // three leader bytes left, as B.C. Bill's CAS has
   const auto blocks = read_cas(cas);
-  REQUIRE(blocks.size() >= 2);
-  CHECK(blocks[1].periods.size() == (128 + 3 + 15 + 2) * 16);
+  REQUIRE(blocks.size() >= 1);
+  CHECK(blocks[0].periods.size() == (256 + 3 + 15 + 2) * 16);
 }
