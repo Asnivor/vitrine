@@ -36,7 +36,7 @@ Machine::Machine(Config config)
     : link{this}, cpu(link, devices::M6502Variant::Nmos6502), config_(std::move(config)) {
   ram.assign(0x10000, 0);
   ram_mask_ = config_.model == Model::Oric1_16K ? 0x3FFF : 0xFFFF;
-  read_key_pc_ = config_.model == Model::Atmos ? 0xC5E8 : 0xC5F8;
+  read_key_pc_ = config_.model == Model::Oric1 || config_.model == Model::Oric1_16K ? 0xC5F8 : 0xC5E8;
   config_.rom.resize(0x4000, 0xFF);
   raw_picture.assign(static_cast<std::size_t>(Ula::kLinePixels) * Ula::kBufferLines, 8);
   ay.set_variant(devices::Ay3891x::Variant::AY_3_8912);

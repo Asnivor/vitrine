@@ -56,8 +56,10 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("machine", "Model",
                "The Oric to emulate. The Atmos (1984, BASIC 1.1) is the default: most software runs on it, and it "
                "fixed the Oric-1's tape and BASIC bugs. The Oric-1 (1983, BASIC 1.0) came with 48K or 16K; some "
-               "early software needs it.",
-               "Atmos", {{"Atmos", "Oric Atmos (48K)"}, {"Oric1", "Oric-1 (48K)"}, {"Oric1_16K", "Oric-1 (16K)"}});
+               "early software needs it. The Pravetz 8D (1985) is Bulgaria's Atmos, with its own BASIC (Latin and "
+               "Cyrillic) and keyboard; its Apple II style disks aren't emulated.",
+               "Atmos", {{"Atmos", "Oric Atmos (48K)"}, {"Oric1", "Oric-1 (48K)"}, {"Oric1_16K", "Oric-1 (16K)"},
+                         {"Pravetz8D", "Pravetz 8D"}});
     s.add_enum("disk_interface", "Disk interface",
                "A disk interface on the expansion port, with its EPROM: Oric's own Microdisc (Oric DOS, Sedoric: most "
                "Oric disks are for it), the Jasmin (its own TDOS), or none (tape only). The Microdisc boots its disk "
@@ -110,6 +112,7 @@ const SettingsSchema& settings_schema_instance() {
 Model model_of(const std::string& v) {
   if (v == "Oric1") return Model::Oric1;
   if (v == "Oric1_16K") return Model::Oric1_16K;
+  if (v == "Pravetz8D") return Model::Pravetz8D;
   return Model::Atmos;
 }
 
@@ -164,8 +167,9 @@ public:
       }
       return std::move(*rom);
     };
-    config.rom = config.model == Model::Atmos ? firmware("oric.basic11", "Atmos BASIC 1.1 ROM")
-                                              : firmware("oric.basic10", "Oric-1 BASIC 1.0 ROM");
+    config.rom = config.model == Model::Atmos       ? firmware("oric.basic11", "Atmos BASIC 1.1 ROM")
+                 : config.model == Model::Pravetz8D ? firmware("oric.pravetz8d", "Pravetz 8D ROM")
+                                                    : firmware("oric.basic10", "Oric-1 BASIC 1.0 ROM");
     const auto& di = sync.get_string("disk_interface");
     if (di == "Microdisc") {
       config.disk = oric::DiskInterface::Microdisc;
@@ -372,7 +376,8 @@ private:
 
   void build_controller() {
     for (const auto& k : oric::keys()) {
-      if (k.atmos_only && model_ != Model::Atmos) {
+      if ((k.only == oric::Key::Only::Atmos && model_ != Model::Atmos) ||
+          (k.only == oric::Key::Only::Pravetz && model_ != Model::Pravetz8D)) {
         continue;
       }
       key_buttons_.push_back({controller_def_.add_button(k.control, "Keyboard"), k.code});
@@ -756,7 +761,9 @@ private:
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
     return oric::keyboard_rows(keyboard_style().shape);
   }
-  [[nodiscard]] KeyboardStyle keyboard_style() const override { return {model_ == Model::Atmos ? "atmos" : "oric1"}; }
+  [[nodiscard]] KeyboardStyle keyboard_style() const override {
+    return {model_ == Model::Atmos ? "atmos" : model_ == Model::Pravetz8D ? "pravetz" : "oric1"};
+  }
 
   // ---- Debuggable, Disassembler, Tracer and ExecHooks ----
 
@@ -922,8 +929,8 @@ class OricFactory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"oric", "Oric", "Oric", "Oric", "Vitrine contributors",
-                                "The Oric-1 (16K and 48K) and the Oric Atmos, with tapes and the Microdisc and "
-                                "Jasmin disk interfaces.",
+                                "The Oric-1 (16K and 48K), the Oric Atmos and the Pravetz 8D, with tapes and the "
+                                "Microdisc and Jasmin disk interfaces.",
                                 "Tangerine"};
     return kInfo;
   }
@@ -942,6 +949,8 @@ public:
         {"oric.microdisc", "Microdisc EPROM", false,
          {{"0d2ef6e67322f48f4b7e08d8bbe68827e2074561", 8192, "Microdisc", S::Ideal}}},
         {"oric.jasmin", "Jasmin ROM", false, {{"70e59b8abd67092f050462abc6cb5271e4c15f01", 2048, "Jasmin", S::Ideal}}},
+        {"oric.pravetz8d", "Pravetz 8D ROM", false,
+         {{"7afc276cb118adff72e4f16698f94bf3b2c64146", 16384, "Pravetz 8D", S::Ideal}}},
     };
     return kFirmware;
   }
@@ -958,7 +967,8 @@ public:
         {"Key Right SHIFT", "Right Shift"}, {"Key Comma", ","},      {"Key Period", "."},
         {"Key Slash", "/"},             {"Key SPACE", "Space"},      {"Key Left", "Left"},
         {"Key Right", "Right"},         {"Key Up", "Up"},            {"Key Down", "Down"},
-        {"Key FUNCT", "Left Alt"},      {"Reset Button", "Insert"},
+        {"Key FUNCT", "Left Alt"},      {"Reset Button", "Insert"},     {"Key C/L", "CapsLock"},
+        {"Key Caret", "Right Alt"},
         {"P1 Fire", "Pad1 A"},          {"P2 Fire", "Pad2 A"},
     };
     for (int p = 1; p <= 2; ++p) {

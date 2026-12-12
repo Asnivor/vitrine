@@ -155,6 +155,18 @@ TEST_CASE("Oric: every model boots to BASIC's Ready", "[oric]") {
   }
 }
 
+TEST_CASE("Oric: the Pravetz 8D boots (local)", "[oric]") {
+  if (!std::filesystem::exists(firmware_dir() / "pravetzt.rom")) {
+    SKIP("The Pravetz 8D ROM is not in tests/data/local/firmware/oric");
+  }
+  auto s = boot("Pravetz8D");
+  run(*s, 150);
+  const auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("37631") != std::string::npos);  // the Atmos's free bytes: BASIC is up
+  CHECK(text.find("BASIC") != std::string::npos);  // ("pravec-8d", "brw _ BASIC", "gotow": its Cyrillic as Latin codes)
+}
+
 TEST_CASE("Oric: BASIC takes typing (PRINT 6*7)", "[oric]") {
   if (!have_roms()) {
     SKIP("The Oric ROMs are not in tests/data/local/firmware/oric");

@@ -31,16 +31,18 @@ References, firmware and media are kept local under `tests/data/local/oric/` and
 | Oric-1 16K | 1983 | 16K (4116s: A14, A15 not decoded, so RAM repeats; the screen at &3B80) | BASIC 1.0 | |
 | Oric-1 48K | 1983 | 64K chips: 48K, and 16K of overlay RAM under the ROM (reached through the expansion port's MAP) | BASIC 1.0 | The tape routines' bugs (no parity check, the fast/slow mix) |
 | Oric Atmos | 1984 | As the 48K Oric-1 | BASIC 1.1 | A real keyboard with FUNCT; the tape bugs fixed; the same board otherwise |
+| Pravetz 8D | 1985 | As the Atmos | Pravetz BASIC (1.1 with Cyrillic) | Bulgarian; C/L and ^ keys; its Disk II drives not emulated |
 
 **Defaults:** the Atmos. Most software runs on both; a few early titles need BASIC 1.0's entry points.
 
-**Not built** (decision, 2026-12-11):
-- the **Telestrat** (1986): a different machine (a second VIA, a 6551 ACIA, the Microdisc built in, banked
-  cartridges with Telemon/Hyperbas, Stratsed) and very little software; its ROMs are local (`telmon24.rom`,
-  `hyperbas.rom`, `teleass.rom`, `telmatic.rom`) for later;
-- the **Pravetz 8D** (the Bulgarian Atmos): its ROM is local (`pravetzt.rom`) and the machine is an Atmos with
-  a Cyrillic keyboard, but its disk system is an Apple II Disk II controller (`8dos.rom`), a whole other
-  floppy model. Left for later.
+The **Pravetz 8D** (1985, Bulgaria's Atmos) is built as a fourth model: an Atmos with its own ROM (BASIC 1.1
+with Cyrillic, "ПРАВЕЦ-8Д"), its keyboard (Latin and Cyrillic legends, a C/L key for the alphabet at matrix
+row 3 column 5, ^ at row 7 column 6: MAME's `prav8d` matrix) and tapes. Its disk system, an Apple II Disk II
+controller with the 8D's own boot ROM (`8dos.rom`), is a different floppy model altogether and isn't built.
+
+**Not built** (decision, 2026-12-11): the **Telestrat** (1986), a different machine (a second VIA, a 6551 ACIA,
+the Microdisc built in, banked cartridges with Telemon/Hyperbas, Stratsed) with very little software; its ROMs
+are local (`telmon24.rom`, `hyperbas.rom`, `teleass.rom`, `telmatic.rom`) for later.
 
 ## 3. The hardware
 
@@ -145,7 +147,9 @@ Two drives (A and B) are offered on each.
 | `oric.microdisc` | `microdis.rom` (8K) | `0d2ef6e67322f48f4b7e08d8bbe68827e2074561` | The same (MAME's `microdisc`) |
 | `oric.jasmin` | `jasmin.rom` (2K) | `70e59b8abd67092f050462abc6cb5271e4c15f01` | The same (MAME's `jasmin`) |
 
-Also local, for later: `pravetzt.rom`, `8dos.rom`, `telmon24.rom`, `hyperbas.rom`, `teleass.rom`,
+| `oric.pravetz8d` | `pravetzt.rom` (16K) | `7afc276cb118adff72e4f16698f94bf3b2c64146` | The same (MAME's `prav8d`) |
+
+Also local, for later: `8dos.rom`, `telmon24.rom`, `hyperbas.rom`, `teleass.rom`,
 `telmatic.rom` (the Pravetz 8D and Telestrat). The UK variants of BASIC 1.0 and 1.1 are declared as acceptable.
 
 ## 5. Controls
@@ -160,7 +164,7 @@ as the other cores. The on-screen keyboard draws the Oric-1's or the Atmos's lay
 
 | Setting | Kind | Values |
 |---|---|---|
-| Model | sync | Atmos (default), Oric-1 48K, Oric-1 16K |
+| Model | sync | Atmos (default), Oric-1 48K, Oric-1 16K, Pravetz 8D |
 | Disk interface | sync | None (default), Microdisc, Jasmin |
 | Joystick interface | sync | None (default), IJK, PASE/Altai |
 | Auto start/stop tape | sync | on |
@@ -197,6 +201,6 @@ as the other cores. The on-screen keyboard draws the Oric-1's or the Atmos's lay
 
 ## 10. Open items
 
-- Pravetz 8D and Telestrat (§2).
+- The Telestrat; the Pravetz 8D's Disk II (§2).
 - Oricutron's snapshot format.
 - The slow tape encoding for a .TAP (not recorded in the format).

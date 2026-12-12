@@ -15,15 +15,17 @@ namespace vitrine::cores::oric {
 // the row is the VIA's PB0-PB2 (through a 4028 decoder), the column a bit of the AY's port A (low selects
 // it), and a pressed key in a selected column of the selected row raises PB3.
 struct Key {
+  enum class Only : int { All, Atmos, Pravetz };
   const char* control;
   int code;
-  bool atmos_only = false;  // FUNCT
+  Only only = Only::All;  // FUNCT is the Atmos's; C/L and ^ the Pravetz 8D's
 };
 
 // Every key, in the controller's order.
 [[nodiscard]] std::span<const Key> keys();
 
-// The on-screen keyboard: "oric1" (the Oric-1's) or "atmos" (the Atmos's, with FUNCT).
+// The on-screen keyboard: "oric1" (the Oric-1's), "atmos" (the Atmos's, with FUNCT) or "pravetz" (the Pravetz 8D's,
+// its Cyrillic legends and its C/L and ^ keys).
 [[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(const std::string& shape);
 
 } // namespace vitrine::cores::oric

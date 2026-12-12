@@ -26,7 +26,7 @@
 namespace vitrine::cores::oric {
 
 // The models, in the settings' order.
-enum class Model : int { Atmos, Oric1, Oric1_16K };
+enum class Model : int { Atmos, Oric1, Oric1_16K, Pravetz8D };
 
 // What is on the expansion port: a disk interface (its EPROM paging over the ROM, its controller in page 3).
 enum class DiskInterface : int { None, Microdisc, Jasmin };
