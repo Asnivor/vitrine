@@ -27,10 +27,17 @@ body {
 #launcher {
   nav: auto;  /* arrow keys move focus into the cards from the document itself */
   decorator: vertical-gradient(#161b26 #0b0e14);
+  overflow-y: auto;
+}
+
+.launch-column {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  min-height: 100%;
+  padding: 28dp 0;
+  box-sizing: border-box;
 }
 
 .brand { text-align: center; }
@@ -65,6 +72,12 @@ body {
   width: 900dp;
   max-width: 100%;
 }
+
+/* More than six machines: five to a row, a little smaller (ten fill two rows) */
+.cards.many { width: 1240dp; margin-top: 36dp; }
+.cards.many .card { width: 228dp; height: 158dp; margin: 8dp; padding: 18dp 18dp; }
+.cards.many .card-name { font-size: 20dp; }
+.cards.many .card-desc { margin-top: 8dp; font-size: 12.5dp; line-height: 18dp; }
 
 .card {
   width: 250dp;
@@ -143,6 +156,8 @@ body {
 .model:hover .hint { color: #e8ecf3; }
 .model.back { margin-top: 12dp; color: #8b95a7; }
 .models.firmware { width: 560dp; margin-left: -280dp; }
+/* every machine's ROMs are a long list (79 with six machines): the panel keeps inside the window and scrolls */
+.models.firmware { top: 5%; transform: none; max-height: 90%; overflow-y: auto; }  /* (RmlUi clips a scrolling box only untransformed) */
 
 /* the model picker: a tile per model, four to a row, with its picture (ui/models/) when there is one */
 .models.pick { width: 900dp; margin-left: -450dp; }
@@ -181,6 +196,9 @@ body {
 .fw-note { font-size: 12dp; color: #8b95a7; margin-bottom: 10dp; }
 .fw-row { display: block; padding: 7dp 4dp; border-bottom: 1dp #222a3b; }
 .fw-name { font-size: 13dp; color: #e8ecf3; }
+/* the list grouped by machine: each machine's name over its first ROM */
+.fw-system { font-size: 12dp; font-weight: 600; color: #5b8cff; margin: 10dp 0 6dp 0; }
+.fw-row.first { border-top: 1dp #2b3449; }
 .fw-status { font-size: 12dp; color: #d0a447; margin-top: 2dp; }
 .fw-status.ok { color: #5fbf7f; }
 .fw-status.missing { color: #e05a5a; }
@@ -622,6 +640,13 @@ body {
   transition: background-color border-color 0.12s linear-in-out;
 }
 .pill:hover, .pill:focus { border-color: #5b8cff; }
+
+/* a setting with many or long choices: the text across the row, the choices under it from the left */
+.row.stacked { flex-direction: column; align-items: stretch; }
+.row.stacked .row-text { flex: 0 0 auto; padding-right: 0; }
+.row.stacked .row-control { margin-top: 10dp; }
+.row.stacked .pills { justify-content: flex-start; max-width: none; }
+.row.stacked .pill { margin: 2dp 6dp 2dp 0; }
 .pill.selected { background-color: #5b8cff; border-color: #5b8cff; color: #ffffff; }
 
 input.field {

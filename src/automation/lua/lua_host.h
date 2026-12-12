@@ -28,7 +28,8 @@ namespace vitrine::automation {
 //   savestate save, load (files), memorysave / memoryload (in-memory)
 //   client    screenshot, exit
 //   media     insert, eject
-//   event     onframestart, onframeend, unregisterbyname
+//   event     onframestart, onframeend, onmemoryexecute, onmemoryread, onmemorywrite (BizHawk's memory
+//             callbacks, through the session's debugger), unregisterbyname, unregisterbyid
 //   console   log (also print)
 //   userdata  get, set (values passed in from the command line)
 class LuaHost {

@@ -419,6 +419,8 @@ public:
   std::function<void(std::uint16_t)> crtc_write_observer;  // each write the CRTC takes, as it takes it
   // tools (the jukebox's ripper): each OUT
   std::function<void(std::uint64_t, std::uint8_t)> port_write_hook;
+  // Told of the CPU's data reads and writes (ExecHooks::set_ram_access_hook); not part of the state.
+  std::function<void(std::uint64_t, bool)> mem_access_hook;
 
 private:
   friend class GateArray;

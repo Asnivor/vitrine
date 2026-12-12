@@ -33,6 +33,12 @@ struct RemoteHost {
 //   media.select [slot, index|null] · media.remove [slot, index] · media.queue [slot] -> {queue, current}
 //   tape.blocks -> {blocks[{title, type, program, program_name, starts_program, start_seconds,
 //   length_seconds, checksum_ok, screen, fields}], position, playing, loader} · tape.seek [block]
+//   debug.breakpoints -> [{kind, address, domain, enabled}] · debug.add_breakpoint [kind=execute|change|read|write,
+//   address, domain] · debug.remove_breakpoint [index] · debug.clear_breakpoints
+//   debug.step [how=into|over|out, max_frames=600] · debug.run_to [address, max_frames=600]
+//   debug.resume [max_frames=0] -> each {stopped, frame, instruction, reason, frames_run}: frames are run here, until
+//   the debugger stops or max_frames have run · debug.position -> the same · debug.disassemble [address, count=16]
+//   -> [{address, length, text}] (host/debug/debugger.h: it stops mid-frame)
 //   client.exit [code=0]
 [[nodiscard]] RemoteMessage dispatch(const RemoteMessage& request, Api& api, const RemoteHost& host);
 

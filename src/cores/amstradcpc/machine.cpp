@@ -46,8 +46,18 @@ Crtc::Type crtc_type_of(int t) { return static_cast<Crtc::Type>(t); }
 // ---- the CPU link ----
 
 std::uint8_t Link::FetchMemory(std::uint16_t a) { return m->last_bus_read = m->read_memory(a); }
-std::uint8_t Link::ReadMemory(std::uint16_t a) { return m->last_bus_read = m->read_memory(a); }
-void Link::WriteMemory(std::uint16_t a, std::uint8_t v) { m->write_memory(a, v); }
+std::uint8_t Link::ReadMemory(std::uint16_t a) {
+  if (m->mem_access_hook) [[unlikely]] {
+    m->mem_access_hook(a, false);
+  }
+  return m->last_bus_read = m->read_memory(a);
+}
+void Link::WriteMemory(std::uint16_t a, std::uint8_t v) {
+  if (m->mem_access_hook) [[unlikely]] {
+    m->mem_access_hook(a, true);
+  }
+  m->write_memory(a, v);
+}
 std::uint8_t Link::ReadHardware(std::uint16_t port) {
   if (m->port_access_observer) {
     m->port_access_observer(port, false);

@@ -38,8 +38,18 @@ std::uint32_t blend3(int a, int b, int b_thirds) {
 
 } // namespace
 
-std::uint8_t Link::read(std::uint16_t a) { return m->read(a); }
-void Link::write(std::uint16_t a, std::uint8_t v) { m->write(a, v); }
+std::uint8_t Link::read(std::uint16_t a) {
+  if (m->mem_access_hook && !m->cpu.sync()) [[unlikely]] {
+    m->mem_access_hook(a, false);
+  }
+  return m->read(a);
+}
+void Link::write(std::uint16_t a, std::uint8_t v) {
+  if (m->mem_access_hook) [[unlikely]] {
+    m->mem_access_hook(a, true);
+  }
+  m->write(a, v);
+}
 
 Machine::Machine(Config config)
     : link{this},

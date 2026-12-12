@@ -25,6 +25,7 @@ struct RowView {
   Rml::String text;  // current value as text (enum: the option value)
   bool on = false;
   bool error = false;
+  bool stacked = false;  // many or long options: they go under the text, the row's full width
   Rml::Vector<OptionView> options;
 };
 
@@ -107,8 +108,14 @@ struct SettingsScreen::Impl {
           break;
         case emu::SettingType::Enum:
           row.kind = "enum";
-          for (const auto& o : field.options) {
-            row.options.push_back({o.value, o.label});
+          {
+            std::size_t chars = 0;
+            for (const auto& o : field.options) {
+              row.options.push_back({o.value, o.label});
+              chars += o.label.size();
+            }
+            // beside the text they'd wrap into a ragged cloud and squeeze the description
+            row.stacked = field.options.size() > 4 || chars > 34;
           }
           break;
         case emu::SettingType::Int:
@@ -172,6 +179,7 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
     row.RegisterMember("text", &RowView::text);
     row.RegisterMember("on", &RowView::on);
     row.RegisterMember("error", &RowView::error);
+    row.RegisterMember("stacked", &RowView::stacked);
     row.RegisterMember("options", &RowView::options);
   }
   ctor.RegisterArray<Rml::Vector<RowView>>();

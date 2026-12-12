@@ -26,7 +26,7 @@
       </div>
 
       <div data-if="!is_binding_tab">
-        <div class="row" data-for="row : rows">
+        <div class="row" data-for="row : rows" data-class-stacked="row.stacked">
           <div class="row-text">
             <div class="row-label">{{ row.label }}</div>
             <div class="row-desc">{{ row.description }}</div>

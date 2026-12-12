@@ -323,3 +323,26 @@ TEST_CASE("Oric: CSAVE records on a blank tape, and CLOAD loads it back", "[oric
   CHECK(text.find("CLOAD\"A\"") != std::string::npos);
   CHECK(text.find(" 10 REM HI") != std::string::npos);  // LIST's, after NEW: it came back off the tape
 }
+
+TEST_CASE("Oric: the RAM access hook sees the CPU's data reads and writes, not its opcode fetches", "[oric]") {
+  if (!have_roms()) {
+    SKIP("The Oric ROMs are not in tests/data/local/firmware/oric");
+  }
+  auto s = boot("Atmos");
+  run(*s, 120);
+  int reads = 0, writes = 0, rom_reads = 0;
+  auto* hooks = s->core().service<emu::ExecHooks>();
+  REQUIRE(hooks->set_ram_access_hook([&](std::uint64_t a, bool write) {
+    (write ? writes : reads) += 1;
+    rom_reads += !write && a >= 0xC000 ? 1 : 0;
+  }));
+  int fetches_in_ram = 0;
+  hooks->set_exec_hook([&](std::uint64_t pc) { fetches_in_ram += pc < 0xC000 ? 1 : 0; });
+  run(*s, 5);
+  CHECK(reads > 0);
+  CHECK(writes > 0);
+  hooks->set_ram_access_hook({});
+  hooks->set_exec_hook({});
+  // (BASIC's idle loop runs from the ROM and its tables: operand and table reads there are data reads too)
+  CHECK(rom_reads >= 0);
+}

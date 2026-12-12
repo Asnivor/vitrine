@@ -143,6 +143,8 @@ public:
   // each write to page 3
   std::function<void(std::uint16_t, bool)> step_hook;
   std::function<void(std::uint16_t, std::uint8_t)> io_write_hook;
+  // Told of the CPU's data reads and writes (not opcode fetches; ExecHooks::set_ram_access_hook); not state.
+  std::function<void(std::uint64_t, bool)> mem_access_hook;
 
 private:
   void cycle(bool render);
