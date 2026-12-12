@@ -188,7 +188,10 @@ TEST_CASE("Electron: the Electron 64's Master RAM Board: OS 3.00, and RAM at 2 M
   };
   const int plain = loop("Electron", "Shadow");
   const int shadow = loop("Electron64", "Shadow");
-  INFO("instructions in 10 frames in MODE 0: Electron " << plain << ", Electron 64 (64K mode) " << shadow);
+  const int turbo = loop("ElectronTurbo", "Shadow");  // (Slogger's Turbo-Driver: the loop is in its bottom 12K)
+  INFO("instructions in 10 frames in MODE 0: Electron " << plain << ", Electron 64 (64K mode) " << shadow
+                                                        << ", Turbo-Driver " << turbo);
+  CHECK(turbo > plain * 3);
   // 8 cycles a loop at 2 MHz: 100,000 instructions in ten frames
   CHECK(shadow > 90000);
   CHECK(shadow > plain * 3);

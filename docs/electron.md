@@ -79,7 +79,11 @@ Every ported file keeps its notice and a `Derived from:` line; THIRD-PARTY-NOTIC
 
 ## 4. Firmware (local only, never committed)
 
-In `tests/data/local/firmware/electron/` (and copied into each build's `userdata/firmware`):
+In `tests/data/local/firmware/electron/` (and copied into each build's `userdata/firmware`). `electron.os` also
+takes MAME's 32K chip dump (`os_basic.ic2`, `4a66c83a…`): BASIC then the OS, the BASIC used when no BASIC ROM is
+found. The expansion cartridges' ROMs (§5.5): `electron.pegasus400`, `electron.ap_adfs`, `electron.ap_dfs`,
+`electron.sndexp`, `electron.sndexp3`, `electron.cumana` (TOSEC's Expansion Carts) and `electron.abr_utils`
+(optional, not local).
 
 | Id | ROM | SHA-1 | Source |
 |---|---|---|---|
@@ -167,10 +171,16 @@ sync byte, 3 the header, 4 the data, 5 the CRC.
 
 With `accelerate_loaders` on, when that handler has read the register and returned (the next instruction with
 interrupts enabled), and the OS is searching (1, 2) or storing a block's data (4), the tape runs at once, edge by
-edge through the receiver, to its next event (a byte, or the tone again), the machine's time standing still. The
-header's bytes (which the foreground takes one at a time through &BD) and the CRC come in real time, as do the
-gaps between blocks. A load takes about a fifth of its time (Parky's Peril, 11 blocks: §9), the memory the same.
-Only the OS's loading is accelerated; a game's own loader runs in real time.
+edge through the receiver, to its next event (a byte, or the tone again), the machine's time standing still.
+
+The header's bytes go to the foreground one at a time: the handler stores each in &BD and sets &C0's top bit; the
+foreground's loop (&F7E5) waits for it, clears &C0 (&F7EE) and reads &BD (&F7F0). Once it has read the byte (those
+two instructions of the OS's, in that order), the tape runs on to the next (2026-12-12). Not after the header's last
+two bytes (the filename to its zero, then 17 bytes): the OS readies the block's load in the tape's own time then.
+The CRC's bytes and the gaps between blocks come in real time: accelerating the CRC's lost Robico's loaders a block
+("Block?"), and saved a few frames only. Parky's Peril (11 blocks: §9) loads in 84 frames against 1,444 in real
+time (176 before the header was accelerated), the memory the same. Only the OS's loading is accelerated; a game's
+own loader runs in real time.
 
 Clock Signal's approach was tried first: NOPs over the OS's four "LDA &0247: BEQ tape" branches so the OS reads the
 tape as a ROM filing system, and service call 14 answered from the tape. It loses bytes: the OS's tape interrupt
@@ -205,6 +215,30 @@ interrupt, and the ROM filing system path rejects the files ("Data?", "Bad ROM")
   A disc interface and the Plus 3 can't both be fitted (the same addresses); the drives are the Plus 3's two (as
   3.5" drives: the images read the same).
 
+- **The Cumana Floppy Disc System** (rear socket, `Cumana`, after MAME's `cumana.cpp`): a 1793 (the shared
+  `Wd1772` in its 1793 mode) at &FC90-&FC93, its latch at &FC94 (bit 0 the side, 1 and 2 the drives, 3 single
+  density, 4 the motors), an MC146818 at &FC98/&FC9C; its DFS in ROM 0 with 2K of battery RAM at &B800 (zeroed as
+  MAME has it: its byte &BE18 picks the drive). Its DFS reads double density only: an Acorn (single-density) DFS
+  disc isn't read; it waits, retrying, until ESCAPE. With no disc in, it waits for the drive's index pulses at
+  power-on. Tested reading an MFM disc's title; the rest of its catalogue's layout isn't known.
+- **Banked cartridges** (either socket, recognised by their ROM's SHA-1 in MAME's list, or by name and size; MAME's
+  `mgc.cpp`, `click.cpp`, `sp64.cpp`, `romp144.cpp`): the Mega Games Cartridge (4M), Slogger's Click (paged ROM and
+  battery RAM, an MC146818), Stop Press 64 (paged ROM, 8K RAM) and JAFA's ROMPlus-144 (8K ROM, 32K RAM; its ROM
+  sockets are empty). The Mega Games Cartridge's flash takes writes as RAM (MAME's model) and keeps them in states,
+  not back to its file.
+- **ABR and the Cumana keep their battery RAM** between sessions (the GUI's save RAM, `Electron-ABR`,
+  `Electron-Cumana`) and through a cartridge change; ABR starts with its utilities (optional firmware
+  `electron.abr_utils`, MAME's `pres-abr-utils`).
+- **A sideways ROM/RAM board** (sync `sideways`): ROM sockets 4-7 (media slots ROM 4-7), each empty one 16K of RAM,
+  as the Advanced Plus 6 and the Rombox Plus have them. The Plus 3's ROMs (4, and 7 with the DFS) come first.
+- **Slogger's Turbo-Driver** (model `ElectronTurbo`): the Master RAM Board's turbo mode on the Acorn OS, the bottom
+  12K in static RAM at 2 MHz in every mode.
+- **Millsgrade's Voxbox** (sync `voxbox`, MAME's `voxbox.cpp`): an SP0256-AL2 (the shared `Sp0256Clocked`, at
+  16 MHz / 4) on the expansion bus: a write to &C000-&C03F gives it the allophone in the address's low six bits; its
+  load request is the NMI. Needs the AL2's ROM (`electron.sp0256al2`, the same file as the CPC's and the Currah's).
+- **Joysticks**: the Power Software interface reads as First Byte's (&FCC0, the same bits; MAME's `pwrjoy.cpp`):
+  choose First Byte. Its utility ROM (ROM 15) isn't among the firmware.
+
 ### 5.6 Determinism and states
 
 The power-on RAM is zero. The machine's state (its section `electron_machine`) has the CPU, the ULA's registers
@@ -225,9 +259,10 @@ Lock and Left Alt; COPY on End; BREAK on Insert; ESCAPE on Escape. The function 
 
 ## 7. Settings
 
-Sync: `model` (the Electron, or the Electron 64), `mrb_mode` (the Electron 64's switch: Normal, Turbo, 64K; 64K by
-default), `plus1` (on), `plus3` (None, ADFS, ADFS and DFS), `auto_tape` (on),
-`accelerate_loaders` (on), `printer` (off; with the Plus 1), `first_byte` (off).
+Sync: `model` (the Electron, the Electron 64, or the Electron with the Turbo-Driver), `mrb_mode` (the Electron
+64's switch: Normal, Turbo, 64K; 64K by default), `plus1` (on), `plus3` (None, ADFS, ADFS and DFS), `rear_socket`
+(the Plus 1's rear socket: Cartridge, or an expansion cartridge, §5.5), `sideways` (off), `auto_tape` (on),
+`voxbox` (off), `accelerate_loaders` (on), `printer` (off; with the Plus 1), `first_byte` (off).
 
 Display: `volume`, `display` (a TV through the modulator, the default; or the Cub), `monitor_brightness`,
 `blend_frames` (on: the interlaced fields steady).
@@ -237,8 +272,9 @@ Display: `volume`, `display` (a TV through the modulator, the default; or the Cu
 | Slot | Extensions | Notes |
 |---|---|---|
 | Tape | uef, csw, wav | Recording writes back a CSW |
-| Cartridge (front), Cartridge (rear) | rom, bin | With the Plus 1. 8K (repeated), 16K (the lower ROM) or 32K (both); a `[uprom]` file put in after its `[lorom]` partner joins it; a zip of the two is merged |
-| Drive 0, Drive 1 | adf, adl, adm, ads, ssd, dsd, fsd, hfe, scp, ipf, td0 | With the Plus 3. ADFS images and DFS ones (the latter with the DFS); written back in their own format |
+| Cartridge (front), Cartridge (rear) | rom, bin | With the Plus 1 (the rear one when `rear_socket` is Cartridge). 8K (repeated), 16K (the lower ROM) or 32K (both); a `[uprom]` file put in after its `[lorom]` partner joins it; a zip of the two is merged; a banked cartridge (§5.5) by its ROM |
+| ROM 4 - ROM 7 | rom, bin | With the sideways board: a ROM of 16K at most; empty, the socket is RAM |
+| Drive 0, Drive 1 | adf, adl, adm, ads, ssd, dsd, fsd, hfe, scp, ipf, td0 | With the Plus 3 or a disc interface cartridge. ADFS images and DFS ones (the latter with a DFS); written back in their own format |
 
 ## 9. Tests and results
 
@@ -258,33 +294,40 @@ Display: `volume`, `display` (a TV through the modulator, the default; or the Cu
 - Contention: a RAM loop runs about half as fast in MODE 0 as in MODE 4; on the Electron 64 in its 64K mode it runs
   at 2 MHz in MODE 0.
 
-### 9.1 The tape survey
+### 9.1 The tape and disc surveys
 
-Forty UEFs spread across TOSEC's games (every eighteenth, alphabetically, alternates and hacks left out), each loaded
-with CHAIN "" (accelerated) and run 4,000 frames (`tools`: a Lua script through `vitrine-cli run`, a screenshot of
-each): **38 reach their title or game**: Alphaswap, Code Breaker, Planetoid, Strange Odyssey, The Axe of Kolt, Beeb
-Trek, Bonecruncher, Bullseye, Chess, Commonwealth '86, Crystal Castles, Deathstar, E Type, Castlemaze, The Five
-Doctors, Fruit Machine, The Golden Figurine, Gunfighter, Horse Race, Indoor Soccer, Joey, Kissin' Kousins, The Magic
-Sword, The Mine, Mr. Freeze, Overdrive, Percy Penguin, Plunder, Questprobe 1, Repton 3, Roboto, Savage Pond, Spycat,
-Stix, Super Agent Flint II, Backgammon, Tomb of Death, Video Pinball. Anarchy Zone (Atlantis) was still loading its
-zones at 4,000 frames (a long multi-file load, not a failure). Snooker (Visions) answers "Bad program": its first
-file is machine code, for *RUN, and real-time loading does the same.
+**2026-12-12, all of TOSEC** (`electron_survey_tests.cpp`, hidden: `vitrine_tests "[.electron-survey]"` and
+`"[.electron-disc-survey]"`, writing `build/electron-survey.txt` and `build/electron-disc-survey.txt`; the media
+local). Each UEF is loaded with CHAIN "" (`*RUN` when its first file is machine code or locked), accelerated, until
+its tape has stopped for 30 s; each SSD is booted with SHIFT+BREAK under the Plus 3 with ACP's DFS and run 60 s. The
+outcome is read from the screen (the loaders' and filing systems' error messages) and where the CPU is.
+
+- **Tapes, 746 UEFs:** 736 load and run (46 of them by `*RUN`). Seven are TOSEC's disc images in UEF wrappers
+  (chunks &0200/&0201, all `[a]` or `[b]`), refused as not tapes. Two Tynesoft tapes (Trek II, Warp 1) are still
+  playing after a pause of over 30 s (a loader waiting, in mode 2). Bar Billiards' "Escape" is its instructions page.
+- **Discs, 117 SSDs:** 113 boot and run. League Challenge runs out of room (the DFS's PAGE), Mineshaft calls a star
+  command the DFS hasn't got, Wetzone is a bad dump (`[b]`), and Joe Blade 2's "Bad" is a match on its graphics.
+
+The surveys found two things to fix: a long TOSEC path (over 260 characters, relative) that couldn't be opened
+(`long_path` now measures a relative path as the absolute one it resolves to), and the firmware manager's hash cache,
+written by sessions on several threads at once (now guarded). Loader acceleration of the CRC was found to lose
+Robico's blocks, and left out (§5.4).
+
+Earlier (2026-12-11): forty UEFs spread across TOSEC's games, 38 reaching their title or game.
 
 Seen running (screenshots, not in the tests): Chuckie Egg (tape, both ways), Hopper (cartridge), Camelot (disc,
 booted with SHIFT+BREAK to its title).
 
 ## 10. Open items
 
-- **More expansions:** Slogger's Turbo Driver; sideways ROM/RAM boards (the Plus 1's socket 13, Rombox Plus, Pres's AP2/AP3/AP4/AP6); the First Byte and
-  other joystick interfaces (Slogger's, the Plus 1 compatible digital ones); the Plus 2; the Mode 7 display unit; the Electron's RS423 cartridge.
-- **Cartridge types:** the rear socket's devices (§5.5) are the six in TOSEC's Expansion Carts (Pegasus 400, the
-  Advanced Plus 3 and 4, the Sound Expansions) and the two RAM ones. Still to do from MAME's list: the Cumana Floppy
-  Disc System (a 1793 at &FC90 and an MC146818; its ROM is local), the Mega Games Cartridge (4M of flash), Click
-  (an RTC and paged RAM), Stop Press 64, ROM+144, the Advanced Plus 5 (Tube, VIA, 1 MHz bus), the RS423 cartridge,
-  the Tube cartridge and ElkSD. ABR's RAM between sessions (SaveRam).
-- **Loader acceleration:** the headers and the gaps between blocks still play in real time.
-- **The ULA's fine timing:** the interrupts' exact pixel within their line, the CPU's IRQ sampling against the
-  stopped clock, and the RTC's position against VSYNC need checking against the `timings/` captures. ULA "snow"
-  (none on the Electron, as far as is known) not modelled.
-- **The tape survey** covered 40 of TOSEC's 725 game UEFs; the rest, and the disc images, are not surveyed.
-- The OS's chip dump (MAME's `os_basic.ic2`, 32K) as a known dump.
+- **Expansions still to do** (MAME's `bus/electron`, none of them with media or ROMs in TOSEC): the Plus 2 and the
+  Rombox (more cartridge slots, ROM sockets, a VIA user port), the Sidewinder, the Mode 7 display unit (a 6845 and
+  an SAA5050 whose picture replaces the ULA's), the M2105 (speech and a modem), the 68000 second processor, the
+  ElkSD64/128 (SD cards), and the Advanced Plus 5, RS423, Tube and ElkSD cartridges. These need ROMs Vitrine doesn't
+  have, or a second picture, or a second processor; their MAME models are local in
+  `tests/data/local/electron/ref`.
+- **The Cumana's own catalogue** (beyond its title) and an original Cumana disc to check against.
+- **The ULA's fine timing** (2026-12-12): the RTC interrupt and VSYNC moved two ticks earlier, display end
+  confirmed, against ElectronFpga's captures (§9). Still unchecked: the CPU's IRQ sampling against the stopped
+  clock. ULA "snow" (none on the Electron, as far as is known) not modelled.
+- The tape and disc surveys' failures (§9.1).

@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "common/long_path.h"
 #include "cores/registry.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
@@ -64,7 +65,7 @@ inline void run(host::Session& s, int frames, const emu::InputFrame* in = nullpt
 }
 
 inline std::vector<std::uint8_t> read_file(const std::filesystem::path& p) {
-  std::ifstream f(p, std::ios::binary);
+  std::ifstream f(vitrine::long_path(p), std::ios::binary);  // (TOSEC's names run past Windows' limit)
   return {std::istreambuf_iterator<char>(f), {}};
 }
 

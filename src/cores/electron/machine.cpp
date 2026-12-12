@@ -6,9 +6,11 @@
 //               wiring), MIT
 // Derived from: MAME src/mame/acorn/electron.cpp, src/devices/bus/electron/plus1.cpp and plus3.cpp by Wilbert Pol
 //               and Nigel Barnes (the expansions' memory maps), and src/devices/bus/electron/cart (peg400, ap34,
-//               sndexp, sndexp3, abr, aqr: the expansion cartridges), BSD-3-Clause
+//               sndexp, sndexp3, abr, aqr, cumana, mgc, click, sp64, romp144: the expansion cartridges), voxbox.cpp
+//               and romboxp.cpp (the Voxbox, the sideways sockets), BSD-3-Clause
 
 #include "cores/electron/machine.h"
+
 
 #include <algorithm>
 
@@ -25,6 +27,12 @@ constexpr int kHalfLine = 64;         // pixel 512
 constexpr int kGraphicsLines = 256, kTextLines = 250;
 constexpr int kVsyncStart = 281, kVsyncEnd = 283;
 constexpr int kRtcLine = 99;
+constexpr int kLineTicks = 128;
+// The RTC interrupt and VSYNC come two ticks (16 pixels) before the line's start, or its half: ElectronFpga's
+// logic-analyser captures of a Ferranti and a Synertek ULA (timings/*/run_mode4.log, run_mode6.log: the RTC at
+// 101,361 sixteenths of a microsecond from the picture's start, VSYNC at 287,728, both fields; display end at
+// 261,887 in mode 4 and 255,743 in mode 6, with HSYNC as here).
+constexpr int kEarly = 2;
 
 // The ULA's interrupt status bits (&FE00).
 constexpr std::uint8_t kDisplayEnd = 0x04, kRtc = 0x08, kReceiveFull = 0x10, kTransmitEmpty = 0x20,
@@ -85,7 +93,8 @@ Machine::Machine(Config config)
   basic_ = rom16(config_.basic);
   // the OS 1.00's tape interrupt handler reads the data register here (LDY &FE04): loader acceleration needs it
   os_has_cfs_ = os_.size() == 0x4000 && os_[kCfsRead - 0xC000] == 0xAC && os_[kCfsRead - 0xC000 + 1] == 0x04 &&
-                os_[kCfsRead - 0xC000 + 2] == 0xFE;
+                os_[kCfsRead - 0xC000 + 2] == 0xFE && os_[kCfsTaken - 0xC000] == 0x85 && os_[kCfsTaken - 0xC000 + 1] == 0xC0 &&
+                os_[kCfsTaken - 0xC000 + 2] == 0xA5 && os_[kCfsTaken - 0xC000 + 3] == 0xBD;
   if (os_.empty()) {
     os_.assign(0x4000, 0xFF);
   }
@@ -94,13 +103,32 @@ Machine::Machine(Config config)
   }
   if (config_.plus1) {
     plus1_rom_ = rom16(config_.plus1_rom);
-    for (auto& c : config_.carts) {
-      if (!c.rom.empty()) {
-        c.rom.resize(0x8000, 0xFF);
+    for (std::size_t i = 0; i < config_.carts.size(); ++i) {
+      auto& c = config_.carts[i];
+      auto& st = cart_state_[i == 1 ? 0 : 1];  // (carts[1] is the rear socket, state 0)
+      switch (c.kind) {
+        case CartKind::Rom:
+          if (!c.rom.empty()) {
+            c.rom.resize(0x8000, 0xFF);
+          }
+          break;
+        case CartKind::MegaGames: c.rom.resize(0x400000, 0xFF); break;
+        case CartKind::Click:
+          c.rom.resize(0x8000, 0xFF);
+          st.ram.assign(0x8000, 0);
+          break;
+        case CartKind::StopPress64:
+          c.rom.resize(0x8000, 0xFF);
+          st.ram.assign(0x2000, 0);
+          break;
+        case CartKind::RomPlus144:
+          c.rom.resize(0x2000, 0xFF);
+          st.ram.assign(0x8000, 0);
+          break;
       }
     }
   }
-  if (!config_.rear_rom_lo.empty()) {
+  if (!config_.rear_rom_lo.empty() && config_.rear != Socket::Abr) {  // (ABR's is its RAM's contents, as they are)
     config_.rear_rom_lo = rom16(config_.rear_rom_lo);
   }
   if (!config_.rear_rom_hi.empty()) {
@@ -112,9 +140,21 @@ Machine::Machine(Config config)
     case Socket::Ap34: rear_ram_.assign(0x1000, 0); break;
     case Socket::SoundExpansion:
     case Socket::SoundExpansion3: rear_ram_.assign(0x2000, 0); break;
-    case Socket::Abr: rear_ram_.assign(0x8000, 0xFF); break;
+    case Socket::Abr:
+      rear_ram_.assign(0x8000, 0xFF);
+      // (its utilities, as it was sold: MAME's abr loads them into the battery RAM's first bank)
+      std::copy_n(config_.rear_rom_lo.begin(), std::min<std::size_t>(config_.rear_rom_lo.size(), rear_ram_.size()),
+                  rear_ram_.begin());
+      break;
+    case Socket::Cumana: rear_ram_.assign(0x800, 0x00); break;  // (a fresh battery: MAME's, zeroed)
     case Socket::Aqr: rear_ram_.assign(0x40000, 0); break;
     default: break;
+  }
+  if (config_.sideways) {
+    for (std::size_t i = 0; i < 4; ++i) {
+      sideways_ram_[i] = config_.sideways_roms[i].empty();
+      sideways_[i] = sideways_ram_[i] ? std::vector<std::uint8_t>(0x4000, 0) : rom16(config_.sideways_roms[i]);
+    }
   }
   if (has_plus3_roms()) {
     adfs_ = rom16(config_.adfs_rom);
@@ -123,8 +163,14 @@ Machine::Machine(Config config)
     }
   }
   synth.set_rates(static_cast<double>(kTickHz), 48'000.0);
+  if (!config_.voxbox_rom.empty()) {
+    voxbox_ = std::make_unique<devices::Sp0256Clocked>(config_.voxbox_rom, 4'000'000, kTickHz);  // (16 MHz / 4)
+  }
   fdc.drives = {&drives_[0], &drives_[1]};
   fdc.set_1770(true);
+  if (config_.rear == Socket::Cumana) {
+    fdc.set_1793(true);  // (the Cumana's FD1793 at 1 MHz)
+  }
   fdc.configure_timing(kTickHz);
   printed.reserve(kPrintedRoom);
   power_on();
@@ -160,7 +206,16 @@ void Machine::power_on() {
   adc.reset();
   fdc.reset();
   disc_control_write(0);
-  if (config_.rear != Socket::Abr) {
+  cumana_motor_ = false;
+  if (voxbox_) {
+    voxbox_->reset();
+    voxbox_nmi_ = false;
+    cpu.set_nmi(false);
+  }
+  for (auto& st : cart_state_) {
+    st.page = st.control = 0;  // (ROMPlus-144's selection and Click's battery RAM stay)
+  }
+  if (config_.rear != Socket::Abr && config_.rear != Socket::Cumana) {
     std::fill(rear_ram_.begin(), rear_ram_.end(), std::uint8_t{0});
   }
   abr_locked_ = {};
@@ -370,6 +425,9 @@ bool Machine::external_rom_present() const {
   if (has_plus3_roms() && (r == 4 || (r == 7 && !dfs_.empty()))) {
     return true;
   }
+  if (config_.sideways && r >= 4 && r <= 7) {
+    return true;
+  }
   return r == 13 && sound_expansion();
 }
 
@@ -390,6 +448,11 @@ std::uint8_t Machine::rear_read(int romqa, std::size_t off) const {
         return rear_ram_[off & 0x0FFF];
       }
       return romqa == 0 ? rom(config_.rear_rom_lo) : romqa == 1 ? rom(config_.rear_rom_hi) : std::uint8_t{0xFF};
+    case Socket::Cumana:
+      if (romqa != 0) {
+        return 0xFF;
+      }
+      return off < 0x3800 ? rom(config_.rear_rom_lo) : rear_ram_[off & 0x07FF];
     case Socket::Abr: return romqa >= 0 ? rear_ram_[(off & 0x3FFF) | (static_cast<std::size_t>(romqa) << 14)] : 0xFF;
     case Socket::Aqr: return romqa >= 0 ? rear_ram_[(off & 0x3FFF) | (static_cast<std::size_t>(aqr_page_ & 0x0F) << 14)] : 0xFF;
     case Socket::SoundExpansion:
@@ -406,6 +469,11 @@ std::uint8_t Machine::rear_read(int romqa, std::size_t off) const {
 void Machine::rear_write(int romqa, std::size_t off, std::uint8_t v) {
   switch (config_.rear) {
     case Socket::Pegasus400:
+      if (romqa == 0 && off >= 0x3800) {
+        rear_ram_[off & 0x07FF] = v;
+      }
+      break;
+    case Socket::Cumana:
       if (romqa == 0 && off >= 0x3800) {
         rear_ram_[off & 0x07FF] = v;
       }
@@ -449,6 +517,9 @@ std::uint8_t Machine::read_external_rom(std::uint16_t a) const {
     if (r <= 3) {
       // SK2 (the rear socket) is ROMs 0 and 1, SK1 (the front) 2 and 3: the even one a cartridge's lower ROM
       const auto& cart = config_.carts[r <= 1 ? 1 : 0];
+      if (cart.kind != CartKind::Rom) {
+        return banked_read(r <= 1 ? 0 : 1, r & 1, off);
+      }
       return cart.rom.empty() ? 0xFF : cart.rom[((r & 1) << 14) | off];
     }
     if (r == 12) {
@@ -463,6 +534,9 @@ std::uint8_t Machine::read_external_rom(std::uint16_t a) const {
       return dfs_[off];
     }
   }
+  if (config_.sideways && r >= 4 && r <= 7) {
+    return sideways_[static_cast<std::size_t>(r - 4)][off];
+  }
   return 0xFF;
 }
 
@@ -470,6 +544,9 @@ void Machine::write_external_rom(std::uint16_t a, std::uint8_t v) {
   // ACP's 1770 DFS keeps its workspace in its own bank (&B700 up): it runs from sideways RAM, the image loaded there
   if (has_plus3_roms() && (ext_rom_ & 0x0F) == 7 && !dfs_.empty()) {
     dfs_[a & 0x3FFF] = v;
+  } else if (const int r = ext_rom_ & 0x0F; config_.sideways && r >= 4 && r <= 7 && sideways_ram_[static_cast<std::size_t>(r - 4)] &&
+                                             !(has_plus3_roms() && r == 4)) {
+    sideways_[static_cast<std::size_t>(r - 4)][a & 0x3FFF] = v;  // (a socket without a ROM: sideways RAM)
   }
   if (config_.plus1) {
     const int r = ext_rom_ & 0x0F;
@@ -477,8 +554,142 @@ void Machine::write_external_rom(std::uint16_t a, std::uint8_t v) {
       rear_write(r & 1, a & 0x3FFF, v);
     } else if (r == 13 && sound_expansion()) {
       rear_write(-1, a & 0x3FFF, v);
+    } else if (r <= 3 && config_.carts[r <= 1 ? 1 : 0].kind != CartKind::Rom) {
+      banked_write(r <= 1 ? 0 : 1, r & 1, a & 0x3FFF, v);
     }
   }
+}
+
+// ---- the banked cartridges (CartKind; MAME's bus/electron/cart) ----
+
+std::uint8_t Machine::banked_read(int s, int romqa, std::size_t off) const {
+  const auto& c = socket_cart(s);
+  const auto& st = cart_state_[static_cast<std::size_t>(s)];
+  off &= 0x3FFF;
+  switch (c.kind) {
+    case CartKind::MegaGames: {
+      const std::size_t half = (st.control & 4) != 0 ? (st.control >> 1) & 1 : (romqa == 0 ? 1 : 0);
+      return c.rom[off | (static_cast<std::size_t>(st.page & 0x7F) << 14) | (half << 21)];
+    }
+    case CartKind::Click:
+      if (off < 0x2000) {
+        return c.rom[(st.page & 3) * 0x2000u + off];
+      }
+      return st.ram[((st.page >> 2) & 3) * 0x2000u + (off & 0x1FFF)];
+    case CartKind::StopPress64:
+      if (romqa == 0) {
+        return c.rom[((static_cast<std::size_t>(st.page) << 14) | off) & (c.rom.size() - 1)];
+      }
+      return st.ram[off & 0x1FFF];
+    case CartKind::RomPlus144:
+      if (romqa != 0) {
+        return (st.rom_select & 7) == 0 ? st.ram[off] : std::uint8_t{0xFF};  // (its ROM sockets are empty)
+      }
+      return (st.rom_select & 0x0F) == 8 ? st.ram[0x4000 | off] : c.rom[off & 0x1FFF];
+    default: return 0xFF;
+  }
+}
+
+void Machine::banked_touch(int s, int romqa, std::size_t off) {
+  auto& st = cart_state_[static_cast<std::size_t>(s)];
+  if (socket_cart(s).kind == CartKind::RomPlus144 && romqa == 0 && (off & 0x3F00) == 0x3F00) {
+    st.rom_latch = static_cast<std::uint8_t>(off & 0x0F);  // (a ROM chosen: a read, then a write to match)
+  }
+}
+
+void Machine::banked_write(int s, int romqa, std::size_t off, std::uint8_t v) {
+  auto& c = socket_cart(s);
+  auto& st = cart_state_[static_cast<std::size_t>(s)];
+  off &= 0x3FFF;
+  switch (c.kind) {
+    case CartKind::MegaGames: {
+      const std::size_t half = (st.control & 4) != 0 ? (st.control >> 1) & 1 : (romqa == 0 ? 1 : 0);
+      c.rom[off | (static_cast<std::size_t>(st.page & 0x7F) << 14) | (half << 21)] = v;
+      break;
+    }
+    case CartKind::Click:
+      if (off >= 0x2000) {
+        st.ram[((st.page >> 2) & 3) * 0x2000u + (off & 0x1FFF)] = v;
+      }
+      break;
+    case CartKind::StopPress64:
+      if (romqa == 1) {
+        st.ram[off & 0x1FFF] = v;
+      }
+      break;
+    case CartKind::RomPlus144:
+      if (romqa != 0) {
+        if ((st.rom_select & 7) == 0) {
+          st.ram[off] = v;
+        }
+      } else {
+        if ((st.rom_select & 0x0F) == 8) {
+          st.ram[0x4000 | off] = v;
+        }
+        // the upper RAM can't be deselected (it protects *RSUBSTITUTE)
+        if ((off & 0x3F00) == 0x3F00 && st.rom_latch == (off & 0x0F) && st.rom_select != 8) {
+          st.rom_select = st.rom_latch;
+        }
+      }
+      break;
+    default: break;
+  }
+}
+
+void Machine::banked_fred_write(std::uint16_t a, std::uint8_t v) {
+  for (int s = 0; s < 2; ++s) {
+    auto& st = cart_state_[static_cast<std::size_t>(s)];
+    switch (socket_cart(s).kind) {
+      case CartKind::MegaGames:
+        if (a == 0xFC00) {
+          st.page = v & 0x7F;
+        } else if (a == 0xFC08) {
+          st.control = v & 0x07;
+        }
+        break;
+      case CartKind::Click:
+        if (a == 0xFCF8) {
+          st.rtc.set_address(v);
+        } else if (a == 0xFCF9) {
+          st.rtc.write(v);
+        } else if (a == 0xFCFC) {
+          st.page = v;
+        }
+        break;
+      case CartKind::StopPress64:
+        if (a == 0xFCFA) {
+          st.page = v;
+        }
+        break;
+      default: break;
+    }
+  }
+}
+
+bool Machine::banked_fred_read(std::uint16_t a, std::uint8_t& v) {
+  bool driven = false;
+  for (int s = 0; s < 2; ++s) {
+    auto& st = cart_state_[static_cast<std::size_t>(s)];
+    switch (socket_cart(s).kind) {
+      case CartKind::Click:
+        if (a == 0xFCF9) {
+          v &= st.rtc.read();
+          driven = true;
+        } else if (a == 0xFCFC) {
+          v &= st.page;
+          driven = true;
+        }
+        break;
+      case CartKind::StopPress64:
+        if (a == 0xFCFA) {
+          v &= st.page;
+          driven = true;
+        }
+        break;
+      default: break;
+    }
+  }
+  return driven;
 }
 
 std::uint8_t Machine::read_fred(std::uint16_t a) {
@@ -503,11 +714,23 @@ std::uint8_t Machine::read_fred(std::uint16_t a) {
     v = static_cast<std::uint8_t>(v & ~(digital_joystick & 0x1F));
     driven = true;
   }
-  if (has_plus3()) {
+  if (fdc_at_fcc()) {
     if (a == 0xFCC0) {
       driven = true;  // (the control latch can't be read: the bus's pull-ups)
     } else if (a >= 0xFCC4 && a < 0xFCC8) {
       v = fdc.read(a & 3);
+      driven = true;
+    }
+  }
+  if (config_.plus1 && banked_fred_read(a, v)) {
+    driven = true;
+  }
+  if (config_.rear == Socket::Cumana && config_.plus1) {
+    if (a >= 0xFC90 && a < 0xFC94) {
+      v = fdc.read(a & 3);
+      driven = true;
+    } else if (a >= 0xFC9C && a < 0xFCA0) {
+      v = rtc_.read();
       driven = true;
     }
   }
@@ -557,16 +780,40 @@ void Machine::write_fred(std::uint16_t a, std::uint8_t v) {
       }
     }
   }
-  if (has_plus3()) {
+  if (fdc_at_fcc()) {
     if (a == 0xFCC0) {
       disc_control_write(v);
     } else if (a >= 0xFCC4 && a < 0xFCC8) {
       fdc.write(a & 3, v);
     }
   }
+  if (config_.plus1) {
+    banked_fred_write(a, v);
+  }
+  if (config_.rear == Socket::Cumana && config_.plus1) {
+    if (a >= 0xFC90 && a < 0xFC94) {
+      fdc.write(a & 3, v);
+    } else if (a >= 0xFC94 && a < 0xFC98) {
+      disc_control_write(v);
+    } else if (a >= 0xFC98 && a < 0xFC9C) {
+      rtc_.set_address(v);
+    } else if (a >= 0xFC9C && a < 0xFCA0) {
+      rtc_.write(v);
+    }
+  }
 }
 
 std::uint8_t Machine::read(std::uint16_t a) {
+  if (fast_forward_after_bd_ && a == 0xBD && cpu.instruction_pc() == kCfsTaken + 2) [[unlikely]] {
+    // the header's byte taken: the next at the next instruction, but for the header's last bytes (the filename to
+    // its zero, then 17 bytes, then the CRC): after them the OS readies the block's load in the tape's own time
+    fast_forward_after_bd_ = false;
+    ++header_bytes_;
+    if (header_end_ == 0 && ram[0xBD] == 0) {
+      header_end_ = header_bytes_ + 17;
+    }
+    fast_forward_now_ = header_end_ == 0 || header_bytes_ + 1 < header_end_;
+  }
   if (a < 0x8000) {
     if (config_.mrb != Mrb::None) [[unlikely]] {
       if (cpu.sync()) {
@@ -585,7 +832,14 @@ std::uint8_t Machine::read(std::uint16_t a) {
     switch (page_ & 0x0E) {
     case 0x08: input_read = true; return keyboard(a);
     case 0x0A: return basic_[a & 0x3FFF];
-    default: return read_external_rom(a);
+    default:
+      if (const int r = ext_rom_ & 0x0F; config_.plus1 && r <= 3 && config_.carts[r <= 1 ? 1 : 0].kind != CartKind::Rom &&
+                                         !(r <= 1 && config_.rear != Socket::Cartridge)) [[unlikely]] {
+        const auto v = read_external_rom(a);
+        banked_touch(r <= 1 ? 0 : 1, r & 1, a & 0x3FFF);
+        return v;
+      }
+      return read_external_rom(a);
     }
   }
   if (a >= 0xFC00 && a < 0xFF00) {
@@ -619,6 +873,16 @@ std::uint8_t Machine::read(std::uint16_t a) {
 }
 
 void Machine::write(std::uint16_t a, std::uint8_t v) {
+  if ((a == 0xC0 || a == 0xC2) && accelerating() && os_has_cfs_) [[unlikely]] {
+    // the foreground took the header's byte (&F7EE clears &C0), or (re)started the search (&C2 = 1 or 2): the tape
+    // runs on to its next event at the next instruction (between the leader's tone and the sync byte, the gaps)
+    if (a == 0xC2 && v == 3) {
+      header_bytes_ = 0;  // (the sync byte found: the header begins)
+      header_end_ = 0;
+    } else if (a == 0xC0 && v == 0 && ram[0xC2] == 3 && cpu.instruction_pc() == kCfsTaken) {
+      fast_forward_after_bd_ = true;  // (&F7EE: the byte is read from &BD next)
+    }
+  }
   if (a < 0x8000) {
     if (mrb_ram(a)) [[unlikely]] {
       mrb_[a] = v;
@@ -630,6 +894,9 @@ void Machine::write(std::uint16_t a, std::uint8_t v) {
   if (a < 0xC000) {
     write_external_rom(a, v);
     return;
+  }
+  if (voxbox_ && (a & 0xFFC0) == 0xC000) [[unlikely]] {
+    voxbox_->write(static_cast<std::uint8_t>(a & 0x3F), static_cast<int>(frame_cycle_), synth);  // (the address: A0-A5)
   }
   if (a >= 0xFC00 && a < 0xFF00) {
     if (io_write_hook) {
@@ -675,14 +942,15 @@ std::uint8_t Machine::peek(std::uint16_t a) const {
 
 // ---- loader acceleration ----
 
+
 // The OS 1.00's tape filing system takes each event of the receiver (High Tone, Receive Full) in its interrupt
 // handler, which reads the data register at &F4FF whatever the event, and keeps its state in &C2: 1 waiting for
 // the tone, 2 for a block's sync byte, 3 its header (each byte handed to the foreground through &BD and &C0), 4 its
 // data (stored by the handler itself), 5 its CRC.
 bool Machine::cfs_wants_more() const {
   const int state = ram[0xC2];
-  // (not the header's bytes, which the foreground must take one at a time, nor the CRC's, after which the OS needs
-  // the gap's tone as it comes)
+  // (not the CRC's, after which some loaders (Robico's) need the gap as it comes; the header's, which the foreground
+  // takes one at a time, go on when it has taken one: fast_forward_now_)
   return state == 1 || state == 2 || state == 4;
 }
 
@@ -813,7 +1081,12 @@ void Machine::execute_frame(bool render) {
   ++frame_count;
 }
 
-std::span<const std::int16_t> Machine::end_audio_frame() { return synth.end_frame(frame_cycle_); }
+std::span<const std::int16_t> Machine::end_audio_frame() {
+  if (voxbox_) {
+    voxbox_->end_frame(static_cast<int>(frame_cycle_), synth);
+  }
+  return synth.end_frame(frame_cycle_);
+}
 
 void Machine::tick(bool render) {
   video_tick(render);
@@ -826,6 +1099,22 @@ void Machine::tick(bool render) {
       fdc.clock(2);  // (INTRQ and DRQ go nowhere: the Plus 3's filing systems poll the status register)
       if (config_.rear == Socket::Pegasus400) {
         cpu.set_nmi(fdc_nmi_ && fdc.drq());  // (the Pegasus 400's DRQ, when its latch sends it)
+      } else if (config_.rear == Socket::Cumana) {
+        drives_[0].motor_on = drives_[1].motor_on = cumana_motor_;  // (the 1793 has no motor line: the latch's)
+        rtc_.tick();
+      }
+    }
+    for (int c = 0; c < 2; ++c) {
+      if (config_.carts[static_cast<std::size_t>(c)].kind == CartKind::Click) {
+        cart_state_[c == 1 ? 0 : 1].rtc.tick();
+      }
+    }
+    if (voxbox_ && (h_ & 7) == 1) {
+      // the chip's load request (ready for an allophone) is the NMI (MAME's voxbox: lrq to nmi_w)
+      const bool lrq = voxbox_->at(static_cast<int>(frame_cycle_), synth).load_request();
+      if (lrq != voxbox_nmi_) {
+        voxbox_nmi_ = lrq;
+        cpu.set_nmi(lrq);
       }
     }
     if (sound_expansion() && ++sn_count_ == 4) {
@@ -865,11 +1154,11 @@ void Machine::video_tick(bool render) {
   // line in in field 1
   hsync_ = h_ >= kHsyncStart && h_ < kHsyncEnd;
   if (field_ == 0) {
-    if (v_ == kVsyncStart && h_ == 0) vsync_ = true;
-    if (v_ == kVsyncEnd && h_ == kHalfLine) vsync_ = false;
+    if (v_ == kVsyncStart - 1 && h_ == kLineTicks - kEarly) vsync_ = true;
+    if (v_ == kVsyncEnd && h_ == kHalfLine - kEarly) vsync_ = false;
   } else {
-    if (v_ == kVsyncStart && h_ == kHalfLine) vsync_ = true;
-    if (v_ == kVsyncEnd + 1 && h_ == 0) vsync_ = false;
+    if (v_ == kVsyncStart && h_ == kHalfLine - kEarly) vsync_ = true;
+    if (v_ == kVsyncEnd && h_ == kLineTicks - kEarly) vsync_ = false;
   }
   if (!text_) {
     char_row_ &= 7;  // the row counter's top bit is held at zero in a graphics mode
@@ -879,10 +1168,16 @@ void Machine::video_tick(bool render) {
   if (h_ == kHsyncStart && v_ == (text_ ? kTextLines : kGraphicsLines) - 1) {
     isr_ = static_cast<std::uint8_t>(isr_ | kDisplayEnd);
     update_irq();
+    if (interrupt_hook) {
+      interrupt_hook(kDisplayEnd, v_, h_, field_);
+    }
   }
-  if (v_ == kRtcLine && h_ == (field_ == 0 ? 0 : kHalfLine)) {
+  if (field_ == 0 ? v_ == kRtcLine - 1 && h_ == kLineTicks - kEarly : v_ == kRtcLine && h_ == kHalfLine - kEarly) {
     isr_ = static_cast<std::uint8_t>(isr_ | kRtc);
     update_irq();
+    if (interrupt_hook) {
+      interrupt_hook(kRtc, v_, h_, field_);
+    }
   }
   // HSYNC: a row's last line takes the next row's address from where the line's fetches stopped; any other line
   // goes back to its row's start
@@ -947,6 +1242,12 @@ void Machine::cpu_tick() {
     // loader acceleration: the interrupt whose handler took a byte has returned (the stack above the handler's frame,
     // interrupts enabled again: the handler has acknowledged High Tone, so a new one is seen, and the next byte's
     // interrupt can't nest inside it)
+    if (fast_forward_now_ && starting) [[unlikely]] {
+      fast_forward_now_ = false;
+      if (ram[0xC2] == 3) {
+        fast_forward_tape();
+      }
+    }
     if (fast_forward_pending_ && starting && (cpu.P & 0x04) == 0 &&
         static_cast<std::uint8_t>(cpu.S - fast_forward_stack_) >= 5 &&
         static_cast<std::uint8_t>(cpu.S - fast_forward_stack_) < 0x80) [[unlikely]] {
@@ -1038,6 +1339,13 @@ void Machine::disc_control_write(std::uint8_t value) {
   if (!has_plus3()) {
     return;
   }
+  if (config_.rear == Socket::Cumana) {
+    // bit 0 the side, bits 1 and 2 the drives, 3 single density, 4 the motors, 5 head load (MAME's cumana.cpp)
+    const int d = (value & 2) != 0 ? 0 : (value & 4) != 0 ? 1 : -1;
+    cumana_motor_ = (value & 0x10) != 0;
+    fdc.select(d, value & 1, (value & 0x08) == 0);
+    return;
+  }
   const int drive = (value & 1) != 0 ? 0 : (value & 2) != 0 ? 1 : -1;
   if (config_.rear == Socket::Pegasus400) {
     fdc_nmi_ = (value & 0x10) != 0;  // (its bit 5 is head load, not the chip's reset)
@@ -1094,6 +1402,10 @@ void Machine::sync_state(emu::StateArchive& ar) {
       ar.sync("cin_bits", cin_bits_);
       ar.sync("data_shift", data_shift_);
       ar.sync("fast_forward_pending", fast_forward_pending_);
+      ar.sync("fast_forward_now", fast_forward_now_);
+      ar.sync("fast_forward_after_bd", fast_forward_after_bd_);
+      ar.sync("header_bytes", header_bytes_);
+      ar.sync("header_end", header_end_);
       ar.sync("fast_forward_stack", fast_forward_stack_);
       ar.sync("tx_count", tx_count_);
       ar.sync("tx_bits", tx_bits_);
@@ -1117,6 +1429,40 @@ void Machine::sync_state(emu::StateArchive& ar) {
         ar.sync("printer_busy", printer_busy_);
       });
     }
+    if (voxbox_) {
+      ar.section("voxbox", 1, [&] {
+        voxbox_->sync_fields(ar);
+        ar.sync("nmi", voxbox_nmi_);
+      });
+    }
+    if (config_.sideways) {
+      ar.section("sideways", 1, [&] {
+        for (std::size_t i = 0; i < 4; ++i) {
+          if (sideways_ram_[i]) {
+            ar.sync_vector(i == 0 ? "ram4" : i == 1 ? "ram5" : i == 2 ? "ram6" : "ram7", sideways_[i]);
+          }
+        }
+      });
+    }
+    for (std::size_t c = 0; c < 2; ++c) {
+      if (config_.carts[c].kind == CartKind::Rom) {
+        continue;
+      }
+      auto& st = cart_state_[c == 1 ? 0 : 1];
+      ar.section(c == 1 ? "banked_cart_rear" : "banked_cart_front", 1, [&] {
+        if (config_.carts[c].kind == CartKind::MegaGames) {
+          ar.sync_vector("flash", config_.carts[c].rom);  // (written to as RAM)
+        }
+        ar.sync_vector("ram", st.ram);
+        ar.sync("page", st.page);
+        ar.sync("control", st.control);
+        ar.sync("rom_select", st.rom_select);
+        ar.sync("rom_latch", st.rom_latch);
+        if (config_.carts[c].kind == CartKind::Click) {
+          st.rtc.sync_state(ar);
+        }
+      });
+    }
     if (config_.rear != Socket::Cartridge) {
       ar.section("rear_socket", 1, [&] {
         ar.sync_vector("ram", rear_ram_);
@@ -1128,6 +1474,10 @@ void Machine::sync_state(emu::StateArchive& ar) {
         ar.sync("sn_count", sn_count_);
         if (sound_expansion()) {
           sn_.sync_state(ar);
+        }
+        if (config_.rear == Socket::Cumana) {
+          rtc_.sync_state(ar);
+          ar.sync("cumana_motor", cumana_motor_);
         }
       });
     }

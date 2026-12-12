@@ -11,7 +11,9 @@
 
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/io/adc0844/adc0844.h"
+#include "devices/rtc/mc146818/mc146818.h"
 #include "devices/sound/sn76489/sn76489.h"
+#include "devices/sound/sp0256/sp0256_clocked.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
@@ -39,9 +41,20 @@ enum class Plus3 : int { None, Adfs, AdfsDfs };
 enum class Mrb : int { None, Normal, Turbo, Shadow };
 
 // A cartridge in one of the Plus 1's sockets: its two ROMs (the lower is paged as the socket's even number, the
-// upper as the odd), 16K each, &FF where there is none.
+// upper as the odd), 16K each, &FF where there is none; or one of the banked cartridges MAME knows
+// (src/devices/bus/electron/cart), recognised by its ROM:
+// - Mega Games Cartridge: 4M of flash in 16K pages (&FC00 the page, &FC08 the control latch: bit 2 set, bit 1
+//   picks the half; else the half is the paged ROM's parity inverted). Writes reach it (MAME's model: no flash
+//   commands).
+// - Click (Slogger): 32K of ROM and 32K of battery-backed RAM, 8K of each at a time (&FCFC: bits 0-1 the ROM's page
+//   at &8000, 2-3 the RAM's at &A000), an MC146818 at &FCF8 (address) and &FCF9 (data).
+// - Stop Press 64 (Slogger): 32K of ROM in 16K pages (&FCFA) as the even ROM, 8K of RAM as the odd.
+// - ROMPlus-144 (JAFA): 8K of ROM and 32K of RAM; the RAM's two halves as the odd ROM and (selected) the even; a
+//   ROM is chosen by a read of &BFxn then a write to it (its sockets are empty here).
+enum class CartKind : int { Rom, MegaGames, Click, StopPress64, RomPlus144 };
 struct Cartridge {
-  std::vector<std::uint8_t> rom;  // 32K: lower then upper
+  std::vector<std::uint8_t> rom;  // 32K: lower then upper (or the banked cartridge's whole ROM)
+  CartKind kind = CartKind::Rom;
   [[nodiscard]] bool empty() const { return rom.empty(); }
 };
 
@@ -56,7 +69,10 @@ struct Cartridge {
 // - ABR (Advanced Battery-backed RAM): 32K of RAM as ROMs 0 and 1, each write-protected by &FCDD/&FCDF (&FCDC/&FCDE
 //   lift it).
 // - AQR (Advanced Quarter-meg RAM): 256K of RAM paged as ROMs 0 and 1 in 16K pages by &FCFC.
-enum class Socket : int { Cartridge, Pegasus400, Ap3, Ap4, Ap34, SoundExpansion, SoundExpansion3, Abr, Aqr };
+// - Cumana Floppy Disc System: a 1793 at &FC90-&FC93, its latch at &FC94 (bit 0 the side, 1 and 2 drives 0 and 1,
+//   3 single density, 4 the motors, 5 head load), an MC146818 (its address at &FC98, data at &FC9C); its DFS in
+//   ROM 0 with 2K of battery-backed RAM at &B800.
+enum class Socket : int { Cartridge, Pegasus400, Ap3, Ap4, Ap34, SoundExpansion, SoundExpansion3, Abr, Aqr, Cumana };
 
 // What a machine is built with: fixed for its life (the sync settings, resolved).
 struct Config {
@@ -75,6 +91,13 @@ struct Config {
   Mrb mrb = Mrb::None;
   bool first_byte = false;          // First Byte's joystick interface (a digital joystick at &FCC0)
   Socket rear = Socket::Cartridge;  // the Plus 1's rear socket's device (then no cartridge there)
+  // A sideways ROM/RAM board (as P.R.E.S.'s Advanced Plus 6 or Slogger's Rombox Plus have one): ROMs 4-7 in sockets,
+  // and 16K of RAM in each socket without a ROM. The Plus 3's ROMs (4, and 7 with its DFS) come first.
+  bool sideways = false;
+  std::array<std::vector<std::uint8_t>, 4> sideways_roms;
+  // Millsgrade's Voxbox (MAME's voxbox.cpp): an SP0256-AL2 on the expansion bus, an allophone written to &C000-&C03F
+  // (the address's low six bits), its load request on the NMI. Its ROM (the AL2's 2K) when fitted.
+  std::vector<std::uint8_t> voxbox_rom;
   std::vector<std::uint8_t> rear_rom_lo, rear_rom_hi;  // its ROMs: 0 (or 13's) and 1, empty where there is none
 };
 
@@ -138,9 +161,21 @@ public:
   // the Plus 3's WD1770, or a cartridge's (Pegasus 400, Advanced Plus 3/4): the same chip at the same addresses
   [[nodiscard]] bool has_plus3() const {
     return config_.plus3 != Plus3::None || config_.rear == Socket::Pegasus400 || config_.rear == Socket::Ap3 ||
-           config_.rear == Socket::Ap4 || config_.rear == Socket::Ap34;
+           config_.rear == Socket::Ap4 || config_.rear == Socket::Ap34 || config_.rear == Socket::Cumana;
   }
+  // the 1770 at &FCC0-&FCC7 (all but the Cumana, whose 1793 is at &FC90)
+  [[nodiscard]] bool fdc_at_fcc() const { return has_plus3() && config_.rear != Socket::Cumana; }
   [[nodiscard]] bool has_plus3_roms() const { return config_.plus3 != Plus3::None; }
+  // The rear socket's battery-backed RAM (ABR's 32K, the Cumana's 2K; empty for the rest), as kept between sessions.
+  [[nodiscard]] bool has_battery_ram() const { return config_.rear == Socket::Abr || config_.rear == Socket::Cumana; }
+  [[nodiscard]] std::vector<std::uint8_t> battery_ram() const {
+    return has_battery_ram() ? rear_ram_ : std::vector<std::uint8_t>{};
+  }
+  void set_battery_ram(std::span<const std::uint8_t> data) {
+    if (has_battery_ram() && data.size() == rear_ram_.size()) {
+      std::copy(data.begin(), data.end(), rear_ram_.begin());
+    }
+  }
   [[nodiscard]] bool fdc_active() const { return has_plus3() && (fdc.busy() || fdc.motor_on()); }
   devices::Wd1772 fdc;
 
@@ -191,6 +226,8 @@ public:
   std::function<void(std::uint16_t, std::uint8_t)> io_write_hook;
   // Told of the CPU's data reads and writes (not opcode fetches; ExecHooks::set_ram_access_hook); not state.
   std::function<void(std::uint64_t, bool)> mem_access_hook;
+  // ... each display-end or RTC interrupt the ULA raises: its bit, and where (line, 2 MHz tick, field); not state
+  std::function<void(std::uint8_t, int, int, int)> interrupt_hook;
 
 private:
   // one 2 MHz tick
@@ -227,8 +264,12 @@ private:
   [[nodiscard]] bool cfs_wants_more() const;
   void fast_forward_tape();
   static constexpr std::uint16_t kCfsRead = 0xF4FF;  // the OS 1.00's tape interrupt handler: LDY &FE04
+  static constexpr std::uint16_t kCfsTaken = 0xF7EE;  // ... its foreground taking a header byte: STA &C0: LDA &BD
   bool os_has_cfs_ = false;
   bool fast_forward_pending_ = false;
+  bool fast_forward_now_ = false;  // the foreground took a header byte (&C0 cleared, then &BD read), or began a search
+  bool fast_forward_after_bd_ = false;  // &C0 cleared in the header: the tape goes on once &BD has been read
+  int header_bytes_ = 0, header_end_ = 0;  // the header's bytes taken, and where it ends (0: its name not yet done)
   std::uint8_t fast_forward_stack_ = 0;  // S as the handler read the byte
   // ---- TapeHost ----
   [[nodiscard]] std::int64_t total_cycles() const override { return static_cast<std::int64_t>(cycles_); }
@@ -321,6 +362,27 @@ private:
   std::uint8_t aqr_page_ = 0;
   bool fdc_nmi_ = false;  // the Pegasus 400's latch bit 4: DRQ to the NMI
   devices::Sn76489 sn_;
+  devices::Mc146818 rtc_;  // the Cumana's clock
+  std::unique_ptr<devices::Sp0256Clocked> voxbox_;
+  bool voxbox_nmi_ = false;
+  // the banked cartridges' own state, per socket (0 the rear, SK2: ROMs 0 and 1; 1 the front: ROMs 2 and 3)
+  struct CartState {
+    std::vector<std::uint8_t> ram;
+    std::uint8_t page = 0, control = 0, rom_select = 0xFF, rom_latch = 0xFF;
+    devices::Mc146818 rtc;
+  };
+  std::array<CartState, 2> cart_state_;
+  std::array<std::vector<std::uint8_t>, 4> sideways_;  // ROMs 4-7: the socket's ROM (16K), or its RAM
+  std::array<bool, 4> sideways_ram_{};                 // ... which are RAM
+  // the socket a paged ROM is (0 rear, 1 front; -1 neither), and the cartridge in it
+  [[nodiscard]] Cartridge& socket_cart(int s) { return config_.carts[s == 0 ? 1 : 0]; }
+  [[nodiscard]] const Cartridge& socket_cart(int s) const { return config_.carts[s == 0 ? 1 : 0]; }
+  [[nodiscard]] std::uint8_t banked_read(int s, int romqa, std::size_t off) const;
+  void banked_touch(int s, int romqa, std::size_t off);  // (a read's side effect: ROMPlus-144's latch)
+  void banked_write(int s, int romqa, std::size_t off, std::uint8_t v);
+  void banked_fred_write(std::uint16_t a, std::uint8_t v);
+  [[nodiscard]] bool banked_fred_read(std::uint16_t a, std::uint8_t& v);
+  bool cumana_motor_ = false;
   std::uint8_t sn_latch_ = 0;
   bool sn_enable_ = false;
   int sn_count_ = 0;

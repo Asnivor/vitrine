@@ -7,6 +7,7 @@
 #include "cores/electron/electron.h"
 
 #include "common/hash.h"
+#include "common/sha1.h"
 #include "cores/electron/keyboard.h"
 #include "cores/electron/machine.h"
 #include "devices/cpu/m6502/m6502_disassembler.h"
@@ -45,7 +46,10 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("model", "Model",
                "The Acorn Electron (1983): the BBC Micro's little brother, its circuits in one ULA, 32K of RAM shared "
                "with the screen, the BBC's BASIC and much of its OS.",
-               "Electron", {{"Electron", "Acorn Electron"}, {"Electron64", "Electron 64 (Master RAM Board)"}});
+               "Electron",
+               {{"Electron", "Acorn Electron"},
+                {"Electron64", "Electron 64 (Master RAM Board)"},
+                {"ElectronTurbo", "Electron with Slogger's Turbo-Driver"}});
     s.add_enum("mrb_mode", "Master RAM Board",
                "The Electron 64's switch (Slogger's Master RAM Board, 32K of fast RAM, and its OS 3.00): Normal (as an "
                "Electron), Turbo (the bottom 12K in the fast RAM: programs run at 2 MHz in any mode) or 64K (a shadow "
@@ -65,7 +69,7 @@ const SettingsSchema& sync_schema_instance() {
                "What the Plus 1's rear socket holds: a cartridge from Media, or one of the expansion cartridges: a disc "
                "interface (Slogger's Pegasus 400 with its DFS; P.R.E.S.'s Advanced Plus 3 with ADFS 1.15, ACP's "
                "Advanced Plus 4 with its 1770 DFS, or both: the Plus 3's controller in a cartridge, with the drives "
-               "in Media), a Sound Expansion (an SN76489 for three-voice music, v1 or v3), or a RAM cartridge (ABR's "
+               "in Media; or Cumana's, with its own 1793 and a clock), a Sound Expansion (an SN76489 for three-voice music, v1 or v3), or a RAM cartridge (ABR's "
                "32K of sideways RAM, or AQR's 256K). Each needs its ROM, and the Plus 1; a disc interface replaces "
                "the Plus 3.",
                "Cartridge",
@@ -77,7 +81,18 @@ const SettingsSchema& sync_schema_instance() {
                 {"SoundExpansion", "Sound Expansion v1"},
                 {"SoundExpansion3", "Sound Expansion v3"},
                 {"ABR", "ABR (32K RAM)"},
-                {"AQR", "AQR (256K RAM)"}});
+                {"AQR", "AQR (256K RAM)"},
+                {"Cumana", "Cumana Floppy Disc System (DFS)"}});
+    s.add_bool("sideways", "Sideways ROM/RAM board",
+               "A board of four ROM sockets, as P.R.E.S.'s Advanced Plus 6 and Slogger's Rombox Plus carry: ROMs 4 to 7, "
+               "each a ROM put in from Media or, empty, 16K of sideways RAM (for ROM images loaded with *SRLOAD or a "
+               "program's own loader). The Plus 3's ADFS (ROM 4) and DFS (ROM 7) take their sockets' places.",
+               false);
+    s.add_bool("voxbox", "Voxbox speech synthesiser",
+               "Millsgrade's Voxbox: an SP0256-AL2 speech chip on the expansion bus, which programs give allophones to "
+               "(a write to &C000-&C03F, the allophone in the address), its readiness signalled on the NMI. Needs the "
+               "SP0256-AL2's ROM.",
+               false);
     s.add_bool("first_byte", "First Byte joystick interface",
                "First Byte's joystick interface: an Atari-style (digital) joystick on the expansion bus, read at &FCC0, "
                "which many games offer beside the keys (some only it). It takes joystick 1.",
@@ -153,6 +168,7 @@ class Electron final : public Core,
                        private Tracer,
                        private ExecHooks,
                        private CartridgeInfo,
+                       private SaveRam,
                        private emu::Printer {
 public:
   explicit Electron(const CoreCreateParams& params) : controller_def_("Electron Controller") {
@@ -169,10 +185,27 @@ public:
       base_.os = firmware("electron.os300", "Master RAM Board OS 3.00 ROM");
       const auto& m = sync.get_string("mrb_mode");
       base_.mrb = m == "Normal" ? electron::Mrb::Normal : m == "Turbo" ? electron::Mrb::Turbo : electron::Mrb::Shadow;
+    } else if (sync.get_string("model") == "ElectronTurbo") {
+      // Slogger's Turbo-Driver: the Master RAM Board's turbo mode alone (the bottom 12K in its static RAM, at 2 MHz
+      // in every mode), on the Acorn OS
+      base_.os = firmware("electron.os", "Electron OS 1.00 ROM");
+      base_.mrb = electron::Mrb::Turbo;
     } else {
       base_.os = firmware("electron.os", "Electron OS 1.00 ROM");
     }
-    base_.basic = firmware("electron.basic", "BASIC II ROM");
+    std::vector<std::uint8_t> chip_basic;
+    if (base_.os.size() == 0x8000) {
+      // the 32K chip as MAME dumps it (os_basic.ic2): BASIC, then the OS
+      chip_basic.assign(base_.os.begin(), base_.os.begin() + 0x4000);
+      base_.os.erase(base_.os.begin(), base_.os.begin() + 0x4000);
+    }
+    if (auto basic = params.firmware ? params.firmware("electron.basic") : std::nullopt) {
+      base_.basic = std::move(*basic);
+    } else if (!chip_basic.empty()) {
+      base_.basic = std::move(chip_basic);
+    } else {
+      base_.basic = firmware("electron.basic", "BASIC II ROM");
+    }
     base_.plus1 = sync.get_bool("plus1");
     if (base_.plus1) {
       base_.plus1_rom = firmware("electron.plus1", "Plus 1 expansion ROM");
@@ -194,9 +227,10 @@ public:
                    : rs == "SoundExpansion"  ? Socket::SoundExpansion
                    : rs == "SoundExpansion3" ? Socket::SoundExpansion3
                    : rs == "ABR"             ? Socket::Abr
+                   : rs == "Cumana"          ? Socket::Cumana
                                              : Socket::Aqr;
       const bool disc = base_.rear == Socket::Pegasus400 || base_.rear == Socket::Ap3 || base_.rear == Socket::Ap4 ||
-                        base_.rear == Socket::Ap34;
+                        base_.rear == Socket::Ap34 || base_.rear == Socket::Cumana;
       if (disc && base_.plus3 != Plus3::None) {
         throw std::runtime_error("A disc interface cartridge and the Plus 3 can't both be fitted (the same addresses): "
                                  "choose one");
@@ -209,10 +243,20 @@ public:
           base_.rear_rom_lo = firmware("electron.ap_dfs", "Advanced Plus 4 DFS ROM");
           base_.rear_rom_hi = firmware("electron.ap_adfs", "Advanced Plus 3 ADFS 1.15 ROM");
           break;
+        case Socket::Cumana: base_.rear_rom_lo = firmware("electron.cumana", "Cumana DFS 1.00 ROM"); break;
+        case Socket::Abr:
+          if (auto utils = params.firmware ? params.firmware("electron.abr_utils") : std::nullopt) {
+            base_.rear_rom_lo = std::move(*utils);  // (optional: without it the RAM starts empty)
+          }
+          break;
         case Socket::SoundExpansion: base_.rear_rom_lo = firmware("electron.sndexp", "Sound Expansion v1 ROM"); break;
         case Socket::SoundExpansion3: base_.rear_rom_lo = firmware("electron.sndexp3", "Sound Expansion v3 ROM"); break;
         default: break;
       }
+    }
+    base_.sideways = sync.get_bool("sideways");
+    if (sync.get_bool("voxbox")) {
+      base_.voxbox_rom = firmware("electron.sp0256al2", "SP0256-AL2 speech ROM");
     }
     base_.auto_tape = sync.get_bool("auto_tape");
     base_.accelerate_loaders = sync.get_bool("accelerate_loaders");
@@ -227,6 +271,12 @@ public:
         cart_slot_[static_cast<std::size_t>(c)] = media_slots_.size();
         media_slots_.push_back({c == 0 ? "cartridge" : "cartridge_2", c == 0 ? "Cartridge (front)" : "Cartridge (rear)",
                                 {"rom", "bin"}});
+      }
+    }
+    if (base_.sideways) {
+      for (int r = 0; r < 4; ++r) {
+        rom_slot_[static_cast<std::size_t>(r)] = media_slots_.size();
+        media_slots_.push_back({"rom" + std::to_string(4 + r), "ROM " + std::to_string(4 + r), {"rom", "bin"}});
       }
     }
     if (machine_->has_plus3()) {
@@ -290,7 +340,16 @@ public:
         for (std::size_t c = 0; c < carts_.size(); ++c) {
           carts_[c].sync_state(ar, "electron/cartridge" + std::to_string(c));
         }
-        if (ar.is_reading() && (carts_[0].current() != in_socket_[0] || carts_[1].current() != in_socket_[1])) {
+        for (std::size_t r = 0; r < roms_.size(); ++r) {
+          if (base_.sideways) {
+            roms_[r].sync_state(ar, "electron/rom" + std::to_string(4 + r));
+          }
+        }
+        bool changed = carts_[0].current() != in_socket_[0] || carts_[1].current() != in_socket_[1];
+        for (std::size_t r = 0; r < roms_.size(); ++r) {
+          changed = changed || roms_[r].current() != in_rom_[r];
+        }
+        if (ar.is_reading() && changed) {
           rebuild();
         }
         tapes_.sync_state(ar, "electron/tape");
@@ -328,6 +387,7 @@ protected:
     case ServiceId::Tracer: return static_cast<Tracer*>(this);
     case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
     case ServiceId::CartridgeInfo: return base_.plus1 ? static_cast<CartridgeInfo*>(this) : nullptr;
+    case ServiceId::SaveRam: return machine_->has_battery_ram() ? static_cast<SaveRam*>(this) : nullptr;
     case ServiceId::Printer: return machine_->config().printer ? static_cast<emu::Printer*>(this) : nullptr;
     default: return nullptr;
     }
@@ -437,6 +497,31 @@ private:
 
   // ---- MediaBay ----
 
+  static electron::CartKind banked_kind(const std::vector<std::uint8_t>& image, const std::string& name) {
+    using K = electron::CartKind;
+    if (image.size() == 0x400000) {
+      return K::MegaGames;  // (4M: nothing else is)
+    }
+    const auto sha = sha1_hex(std::as_bytes(std::span(image)));
+    static const std::pair<const char*, K> kKnown[] = {
+        {"d22a61a61cda401fe571f4741c53cfe61235ba00", K::Click},      {"a46ecc9da40976eeeb95a8823f42078a3a4ae491", K::Click},
+        {"5fbe78d09b1b989c1ff3939a9d29f7597d0e66d9", K::Click},      {"03492c8cc0bfdb46ccb4a53caa28016b2d4e1cb2", K::Click},
+        {"f185873106e7e7225b2e0c718803dc1ec4ebc685", K::StopPress64}, {"1eb89f06337f48f6f9bab8351541a6db48d6f573", K::RomPlus144},
+        {"682603274a5f8b36c4b1a43e44ede5235a92383c", K::RomPlus144}};
+    for (const auto& [h, k] : kKnown) {
+      if (sha == h) return k;
+    }
+    const auto n = lowered(name);
+    if (image.size() == 0x8000 && n.find("click") != std::string::npos) return K::Click;
+    if (image.size() == 0x8000 && (n.find("stop press") != std::string::npos || n.find("stoppress") != std::string::npos)) {
+      return K::StopPress64;
+    }
+    if (image.size() == 0x2000 && (n.find("romplus") != std::string::npos || n.find("rom plus") != std::string::npos)) {
+      return K::RomPlus144;
+    }
+    return K::Rom;
+  }
+
   void load_tape() {
     in_deck_ = tapes_.current();
     if (const auto* e = tapes_.current_entry()) {
@@ -455,6 +540,7 @@ private:
   // A cartridge in or out builds the machine anew (it is part of what the machine is) and powers it on, as it would
   // be: a cartridge goes in with the power off. While a state is loaded the state has the machine's contents.
   void rebuild() {
+    const auto battery = machine_ ? machine_->battery_ram() : std::vector<std::uint8_t>{};
     electron::Config c = base_;
     for (std::size_t s = 0; s < 2; ++s) {
       in_socket_[s] = carts_[s].current();
@@ -462,7 +548,14 @@ private:
         c.carts[s] = e->value;
       }
     }
+    for (std::size_t r = 0; r < roms_.size(); ++r) {
+      in_rom_[r] = roms_[r].current();
+      if (const auto* e = roms_[r].current_entry()) {
+        c.sideways_roms[r] = e->value;
+      }
+    }
     machine_ = std::make_unique<electron::Machine>(c);
+    machine_->set_battery_ram(battery);  // (a battery: the rear socket's RAM through a cartridge change)
     apply_settings();
     if (const auto* t = tapes_.current_entry()) {
       machine_->deck.load(t->value);
@@ -482,6 +575,12 @@ private:
     }
     return -1;
   }
+  [[nodiscard]] int rom_of(std::size_t slot) const {
+    for (int r = 0; r < 4; ++r) {
+      if (rom_slot_[static_cast<std::size_t>(r)] == slot) return r;
+    }
+    return -1;
+  }
   [[nodiscard]] int socket_of(std::size_t slot) const {
     for (int c = 0; c < 2; ++c) {
       if (cart_slot_[static_cast<std::size_t>(c)] == slot) return c;
@@ -491,6 +590,15 @@ private:
 
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
     const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+    if (const int r = rom_of(slot); r >= 0) {
+      if (image.empty() || image.size() > 0x4000) {
+        throw std::runtime_error(name + " is not a sideways ROM (16K at most)");
+      }
+      auto& queue = roms_[static_cast<std::size_t>(r)];
+      const auto index = queue.add(std::move(name), hash, std::move(image));
+      if (!queue.current()) select(slot, index);
+      return index;
+    }
     if (const int d = drive_of(slot); d >= 0) {
       std::shared_ptr<devices::FluxDisk> disk;
       try {
@@ -510,9 +618,16 @@ private:
       return index;
     }
     if (const int c = socket_of(slot); c >= 0) {
+      // a banked cartridge, by its ROM (MAME's electron_cart list) or its name and size
+      if (const auto kind = banked_kind(image, name); kind != electron::CartKind::Rom) {
+        auto& queue = carts_[static_cast<std::size_t>(c)];
+        const auto index = queue.add(std::move(name), hash, electron::Cartridge{std::move(image), kind});
+        if (!queue.current()) select(slot, index);
+        return index;
+      }
       // a ROM (8K, mirrored), a cartridge's lower ROM (16K), or both its ROMs (32K: lower, then upper)
       if (image.empty() || image.size() > 0x8000 || (image.size() % 0x2000) != 0) {
-        throw std::runtime_error(name + " is not a cartridge ROM (8K, 16K or 32K)");
+        throw std::runtime_error(name + " is not a cartridge ROM (8K, 16K or 32K; or a Mega Games Cartridge's 4M)");
       }
       if (image.size() == 0x2000) {
         image.resize(0x4000);
@@ -531,7 +646,7 @@ private:
           auto partner = lowered(cur->name);
           if (const auto lo = partner.find("[lorom]"); lo != std::string::npos) {
             partner.replace(lo, 7, "[uprom]");
-            if (partner == lowered(name)) {
+            if (partner == lowered(name) && cur->value.kind == electron::CartKind::Rom) {
               std::copy(cur->value.rom.begin(), cur->value.rom.begin() + 0x4000, rom.begin());
               joined_hash = cur->hash * 0x100000001B3ull ^ hash;
             }
@@ -571,6 +686,11 @@ private:
       rebuild();
       return;
     }
+    if (const int r = rom_of(slot); r >= 0) {
+      roms_[static_cast<std::size_t>(r)].set_current(index);
+      rebuild();
+      return;
+    }
     if (const int d = drive_of(slot); d >= 0) {
       disks_[static_cast<std::size_t>(d)].set_current(index);
       load_drive(static_cast<std::size_t>(d));
@@ -592,6 +712,13 @@ private:
       in_socket_[static_cast<std::size_t>(c)] = q.current();
       return;
     }
+    if (const int r = rom_of(slot); r >= 0) {
+      auto& q = roms_[static_cast<std::size_t>(r)];
+      if (q.current() == index) select(slot, std::nullopt);
+      q.remove(index);
+      in_rom_[static_cast<std::size_t>(r)] = q.current();
+      return;
+    }
     if (slot != tape_slot_) return;
     if (tapes_.current() == index) select(slot, std::nullopt);
     tapes_.remove(index);
@@ -601,11 +728,13 @@ private:
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
     if (const int d = drive_of(slot); d >= 0) return disks_[static_cast<std::size_t>(d)].names();
     if (const int c = socket_of(slot); c >= 0) return carts_[static_cast<std::size_t>(c)].names();
+    if (const int r = rom_of(slot); r >= 0) return roms_[static_cast<std::size_t>(r)].names();
     return slot == tape_slot_ ? tapes_.names() : std::vector<std::string>{};
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
     if (const int d = drive_of(slot); d >= 0) return disks_[static_cast<std::size_t>(d)].current();
     if (const int c = socket_of(slot); c >= 0) return carts_[static_cast<std::size_t>(c)].current();
+    if (const int r = rom_of(slot); r >= 0) return roms_[static_cast<std::size_t>(r)].current();
     return slot == tape_slot_ ? tapes_.current() : std::nullopt;
   }
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
@@ -744,7 +873,20 @@ private:
   [[nodiscard]] std::optional<CartridgeInfo::Report> cartridge_report() const override {
     for (std::size_t s = 0; s < 2; ++s) {
       if (const auto* e = carts_[s].current_entry()) {
-        const bool upper = std::any_of(e->value.rom.begin() + 0x4000, e->value.rom.end(), [](std::uint8_t b) { return b != 0xFF; });
+        const char* where = s == 0 ? " (front socket)" : " (rear socket)";
+        switch (e->value.kind) {
+          case electron::CartKind::MegaGames:
+            return CartridgeInfo::Report{e->name, std::string("Mega Games Cartridge") + where, "4M of flash: 256 pages of 16K", "", false};
+          case electron::CartKind::Click:
+            return CartridgeInfo::Report{e->name, std::string("Click") + where, "32K: four pages of 8K", "32K battery-backed, and a clock", false};
+          case electron::CartKind::StopPress64:
+            return CartridgeInfo::Report{e->name, std::string("Stop Press 64") + where, "32K: two pages of 16K", "8K", false};
+          case electron::CartKind::RomPlus144:
+            return CartridgeInfo::Report{e->name, std::string("ROMPlus-144") + where, "8K", "32K", false};
+          default: break;
+        }
+        const bool upper = e->value.rom.size() > 0x4000 &&
+                           std::any_of(e->value.rom.begin() + 0x4000, e->value.rom.end(), [](std::uint8_t b) { return b != 0xFF; });
         return CartridgeInfo::Report{e->name, s == 0 ? "ROM cartridge (front socket)" : "ROM cartridge (rear socket)",
                                      upper ? "32K: two ROMs of 16K" : "16K", "", false};
       }
@@ -752,6 +894,20 @@ private:
     return std::nullopt;
   }
   [[nodiscard]] CartridgeInfo::Live cartridge_live() const override { return {}; }
+
+  // ---- SaveRam: the rear socket's battery RAM (ABR, the Cumana) ----
+
+  [[nodiscard]] std::string save_ram_name() const override {
+    return base_.rear == electron::Socket::Abr ? "Electron-ABR" : "Electron-Cumana";
+  }
+  [[nodiscard]] std::vector<std::uint8_t> save_ram() const override { return machine_->battery_ram(); }
+  void load_save_ram(std::span<const std::uint8_t> data) override {
+    if (data.empty()) {
+      rebuild();  // (the defaults: a fresh battery)
+    } else {
+      machine_->set_battery_ram(data);
+    }
+  }
 
   // ---- Printer ----
 
@@ -896,6 +1052,9 @@ private:
   std::array<std::size_t, 2> cart_slot_{~std::size_t{0}, ~std::size_t{0}};
   std::array<MediaQueue<electron::Cartridge>, 2> carts_;
   std::array<std::optional<std::size_t>, 2> in_socket_;
+  std::array<std::size_t, 4> rom_slot_{~std::size_t{0}, ~std::size_t{0}, ~std::size_t{0}, ~std::size_t{0}};
+  std::array<MediaQueue<std::vector<std::uint8_t>>, 4> roms_;  // the sideways board's ROMs 4-7
+  std::array<std::optional<std::size_t>, 4> in_rom_;
   std::array<std::size_t, 2> drive_slot_{~std::size_t{0}, ~std::size_t{0}};
   std::array<MediaQueue<std::shared_ptr<devices::FluxDisk>>, 2> disks_;
   std::array<std::optional<std::size_t>, 2> in_drive_;
@@ -952,7 +1111,9 @@ public:
         {"electron.os", "Electron OS 1.00", true,
          {{"2863b45dc880a7ed91ad9828795a3eb5ed0bcdd4", 16384, "OS 1.00 (I/O pages as read)", S::Ideal},
           {"a48b8fa0cfb09140e808ac8a187316c605a0b32e", 16384, "OS 1.00 (I/O pages zero)", S::Ideal},
-          {"9f110b21d64dd6fa8f76c47109540de57d9ea310", 16384, "OS 1.00 (I/O pages as read)", S::Ideal}}},
+          {"9f110b21d64dd6fa8f76c47109540de57d9ea310", 16384, "OS 1.00 (I/O pages as read)", S::Ideal},
+          {"4a66c83aba07d0a8e76ed8a5545af04e11c19fdc", 32768, "OS 1.00 and BASIC II, the 32K chip (MAME's os_basic.ic2)",
+           S::Ideal}}},
         {"electron.os300", "Slogger OS 3.00 (the Master RAM Board's)", false,
          {{"e759e77efd8073c74a04b3907adcca4c6edd1cc8", 16384, "OS 3.00", S::Ideal},
           {"165e42ff4164a842e56f08ebd420d5027af99fdd", 16384, "OS 3.00 (MAME's)", S::Ideal}}},
@@ -971,6 +1132,13 @@ public:
          {{"666f5dc77724ae5c625d2134b34dcee78073f0e3", 16384, "ACP 1770 DFS 2.20 (MAME's)", S::Ideal},
           {"99449db032a16795efa28c211d8a257ec36c1eae", 16384, "Advanced Plus 4 (TOSEC's)", S::Acceptable},
           {"eaf340b64a0a747ec479e575cc7b07cf928fd845", 16384, "ACP DFS 2.20", S::Acceptable}}},
+        {"electron.abr_utils", "ABR utilities (its battery RAM's contents as sold)", false,
+         {{"b0066d9ee83a9144eb5942f106776174ae5df0d9", 16360, "ABR utilities 1.10", S::Ideal},
+          {"be245a32bba1f18614963587a61bcb622f404c95", 16384, "ABR utilities 1.04", S::Acceptable}}},
+        {"electron.sp0256al2", "SP0256-AL2 speech ROM (the Voxbox's)", false,
+         {{"e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc", 2048, "SP0256-AL2", S::Ideal}}},
+        {"electron.cumana", "Cumana Floppy Disc System DFS 1.00", false,
+         {{"d6f7af671bf78b3ea7b9a235d47ef8b22b9bee31", 16384, "Cumana DFS 1.00", S::Ideal}}},
         {"electron.sndexp", "Sound Expansion v1.00 ROM", false,
          {{"9f570abbff97e6615a29c9d2de5ec9f37d22c564", 8192, "Sound Expansion 1.00", S::Ideal}}},
         {"electron.sndexp3", "Sound Expansion v3.0 ROM", false,

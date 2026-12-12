@@ -9,6 +9,7 @@
 
 #include <cctype>
 #include <cmath>
+#include <cstring>
 #include <string>
 
 using namespace vitrine;
@@ -148,6 +149,33 @@ TEST_CASE("Electron rear socket: the Sound Expansion's SN76489 sounds (local)", 
       CHECK(rms > 500);
     }
   }
+}
+
+TEST_CASE("Electron rear socket: the Cumana reads a double-density DFS disc (local)", "[electron]") {
+  if (!have("cumana100.rom")) {
+    SKIP("The Cumana's ROM is not in tests/data/local/firmware/electron");
+  }
+  // an ADFS M-sized image (80 tracks of 16 MFM sectors, one side): the Cumana's DFS reads double density only; its
+  // catalogue's title in sector 0 as Acorn's
+  std::vector<std::uint8_t> disc(80 * 16 * 256, 0);
+  const char title[] = "VITRINE ";
+  std::memcpy(disc.data(), title, 8);
+  std::memcpy(disc.data() + 8, "HELLO  $", 8);
+  disc[256 + 5] = 8;                          // one file
+  disc[256 + 6] = 0x05;                       // (option 0; the sector count's high bits)
+  disc[256 + 7] = 0x00;                       // 1280 sectors
+  disc[256 + 8 + 4] = 0x10;                   // its length &10
+  disc[256 + 8 + 7] = 2;                      // at sector 2
+  auto s = boot_with("Cumana");
+  run(*s, 50);
+  s->insert_media(slot_of(*s, "drive_0"), disc, "dd.adm");
+  run(*s, 400);
+  type_line(*s, "*CAT");
+  run(*s, 300);
+  const auto text = screen(*s);
+  INFO(text);
+  CHECK(text.find("VITRINE") != std::string::npos);  // its title: read in MFM from track 0
+  // (its own catalogue's layout differs from Acorn's beyond the title: not known, so not checked)
 }
 
 TEST_CASE("Electron rear socket: a disc interface and the Plus 3 can't both be fitted", "[electron]") {
