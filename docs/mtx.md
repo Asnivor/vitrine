@@ -218,4 +218,6 @@ The devices' own: `[z80ctc]` (10 cases), `[tms9918]` (11 cases), `[z80dart]` (3 
   the 80-column board (MEMU's CPM configuration). The real FDX's controller is left for when it is documented.
 - **The SDX's ROM in slot 5** (MEMU's), with the CP/M boot ROM in slot 4; MAME puts the SDX's in slot 3 (the ROM
   finds its own slot, so either works).
-- **"Real" VDP access timing by default**: every game surveyed draws correctly with it.
+- **"Real" VDP access timing by default**: the survey's pictures (every GameBase game, 14 seconds after loading)
+  are identical with Real and Ideal timing: MTX software keeps to the chip's access windows, as Memotech told
+  its programmers to.
