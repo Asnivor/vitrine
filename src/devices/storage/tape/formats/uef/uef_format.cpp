@@ -174,6 +174,7 @@ std::vector<TapeBlock> read_uef(std::span<const std::uint8_t> data) {
   std::vector<TapeBlock> blocks;
   Signal sig(blocks);
   bool correct_parity = false;
+  bool disc_chunks = false;
   std::size_t at = 12;
   while (at + 6 <= data.size()) {
     const int type = tape_detail::word(data, at);
@@ -307,13 +308,18 @@ std::vector<TapeBlock> read_uef(std::span<const std::uint8_t> data) {
         sig.set_baud_scale(tape_detail::word(chunk, 0) == 300 ? 4 : 1);
       }
       break;
-    default: break;  // comments, target machine, position markers, phase changes: nothing to play
+    default:
+      if ((type & 0xFF00) == 0x0200) {
+        disc_chunks = true;  // (a disc image wrapped in a UEF: not a tape)
+      }
+      break;  // comments, target machine, position markers, phase changes: nothing to play
     }
     at += length;
   }
   sig.flush();
   if (blocks.empty()) {
-    throw TapeFormatError("the UEF file has nothing to play");
+    throw TapeFormatError(disc_chunks ? "the UEF file holds a disc image (its chunks &0200/&0201), not a tape"
+                                      : "the UEF file has nothing to play");
   }
   return blocks;
 }
