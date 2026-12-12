@@ -20,8 +20,9 @@ namespace vitrine::cores::oric {
 // - a line is 64 cycles of the 1 MHz clock; the horizontal counter H fetches column H (0-39) and its six
 //   pixels go out in the next cycle, so the picture is H 1-40; HSYNC is H 49-53, and from H 49 the line's
 //   attributes go back to white ink, black paper and the standard, single-height, steady style;
-// - a field is 312 lines (50 Hz) or 264 (60 Hz, as Oricutron and MAME count it), chosen by the mode
-//   attribute as each field ends; lines 0-223 are the picture, VSYNC four lines from 258 (50 Hz) or 241;
+// - a field is 312 lines (50 Hz) or 264 (60 Hz, as Oricutron, MAME and Clock Signal count it), chosen by the mode
+//   attribute as each line ends; lines 0-223 are the picture, VSYNC four lines from 256 (50 Hz) or 234 (Clock
+//   Signal's places; the MiSTer core has two lines from 258 or 241);
 // - each cycle the ULA reads RAM twice before the 6502's half (phase 1: the character or HIRES byte, phase
 //   2: the pattern), so a write by the CPU in a cycle is seen from the next;
 // - a byte with bits 5 and 6 clear is an attribute: it takes effect for its own cell (drawn in paper) and
@@ -35,6 +36,8 @@ public:
   static constexpr int kLines50 = 312;
   static constexpr int kLines60 = 264;
   static constexpr int kPictureLines = 224;
+  // VSYNC's first line (four lines: Oricutron measured 260 us on CB1; Clock Signal's 256-259 and 234-237)
+  static constexpr int kVsync50 = 256, kVsync60 = 234;
   static constexpr int kPixelsPerCycle = 6;
   static constexpr int kLinePixels = kCyclesPerLine * kPixelsPerCycle;  // 384
   // the buffer of the raw signal: every pixel of every line (the 60 Hz field fits inside)
@@ -55,7 +58,7 @@ public:
   [[nodiscard]] int field_lines() const { return field_lines_; }
   [[nodiscard]] bool hsync() const { return h_ >= 49 && h_ <= 53; }
   [[nodiscard]] bool vsync() const {
-    const int first = field_lines_ == kLines50 ? 258 : 241;
+    const int first = field_lines_ == kLines50 ? kVsync50 : kVsync60;
     return v_ >= first && v_ < first + 4;
   }
   // the pixels put out this cycle (valid after cycle())

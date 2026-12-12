@@ -129,7 +129,7 @@ devices::CrtMonitor::Profile::Signal ula_signal() {
   sig.pal = true;
   sig.active_start = (oric::Ula::kCyclesPerLine + 1 - 49) * oric::Ula::kPixelsPerCycle;
   sig.active_width = 240;
-  sig.active_first_line = oric::Ula::kLines50 - 258;
+  sig.active_first_line = oric::Ula::kLines50 - oric::Ula::kVsync50;
   sig.active_lines = oric::Ula::kPictureLines;
   return sig;
 }

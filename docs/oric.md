@@ -44,7 +44,7 @@ References, firmware and media are kept local under `tests/data/local/oric/` and
 
 ## 3. The hardware
 
-Sources: MAME's driver (`src/mame/tangerine/oric.cpp`, `bus/oricext/microdisc.cpp`, `jasmin.cpp`,
+Sources: Clock Signal (Thomas Harte's emulator, `Machines/Oric/`, MIT: its VSYNC lines and line counts); MAME's driver (`src/mame/tangerine/oric.cpp`, `bus/oricext/microdisc.cpp`, `jasmin.cpp`,
 `lib/formats/oric_dsk.cpp`, `oric_tap.cpp`: **BSD-3-Clause**, Olivier Galibert and Kevin Thacker, ported where
 noted); the Oric MiSTer core's ULA (`rtl/ula.vhd`, BSD-3-Clause, seilebost and d18c7db, after Mike Brown's
 unofficial ULA guide: read for the ULA's timing); **Oricutron** (`github.com/pete-gordon/oricutron`: **GPL-2.0
@@ -69,16 +69,17 @@ A cycle-level model (`ula.cpp`), timed as the MiSTer core's reconstruction of th
   the ULA from the next cycle.**
 - HSYNC is H 49-53; from H 49 the line's attributes return to white ink, black paper and the plain style.
 - A field is 312 lines at 50 Hz or 264 at 60 Hz (Oricutron and MAME count 264; the MiSTer core 261), chosen as
-  each line ends by the mode attribute's frequency bit. Lines 0-223 are the picture; VSYNC starts on line 258
-  (50 Hz) or 241 (60 Hz). Oricutron measured the VSYNC pulse on CB1 (with the VSync cable) at 260 us: it is
-  four lines here.
+  each line ends by the mode attribute's frequency bit. Lines 0-223 are the picture; VSYNC is lines 256-259
+  (50 Hz) or 234-237 (60 Hz), as Clock Signal (Thomas Harte's emulator, MIT) has them; Oricutron measured the
+  pulse on CB1 (with the VSync cable) at 260 us, four lines; the MiSTer core has two lines from 258.
 - A byte with bits 5 and 6 clear is a serial attribute (ink, style, paper, mode by bits 3-4): it applies to its
   own cell, which shows paper, and to the rest of the line (the mode, until changed). Attributes act only inside
   the picture: one in a border or a blanked line changes nothing.
 - HIRES is for lines 0-199 only; lines 200-223 are always text, from BF68. The character set follows the mode
   bit (9800 with HIRES on) even on those lines.
 - Bit 7 inverts a cell (both colours). Blinking cells show paper while bit 4 of the field counter is set (16
-  fields on, 16 off: Oricutron and the MiSTer core agree; MAME's 32 is not followed).
+  fields on, 16 off: Oricutron and the MiSTer core, whose ULA follows Mike Brown's analysis of the chip, agree;
+  MAME's and Clock Signal's 32 are not followed).
 - Double height takes the pattern row from (line / 2) & 7, so a double-height row's top half shows on an even
   text row and its bottom half on the next.
 - Power-on: 50 Hz text (Oricutron's choice; the ROM sets it at once).
