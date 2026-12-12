@@ -3,9 +3,14 @@
 
 #include "automation/remote/dispatch.h"
 
+#include "host/debug/debugger.h"
+#include "host/session.h"
+
 #include "common/hash.h"
 #include "host/runner.h"
 
+#include <cctype>
+#include <algorithm>
 #include <nlohmann/json.hpp>
 
 #include <cstring>
@@ -35,6 +40,44 @@ const std::vector<std::uint8_t>& attachment(const RemoteMessage& request, std::s
     throw ApiError("this method needs a binary attachment");
   }
   return request.attachments[i];
+}
+
+// Where the session's debugger is, as JSON.
+json debug_position(host::Debugger& d, std::uint64_t frames_run) {
+  json r = {{"stopped", d.stopped()}, {"frames_run", frames_run}};
+  if (const auto p = d.position()) {
+    r["frame"] = p->frame;
+    r["instruction"] = p->instruction;
+    r["reason"] = d.stop_reason();
+    r["mid_frame"] = d.mid_frame();
+  }
+  return r;
+}
+
+// Runs frames (through the embedding app) until the debugger stops, at most `max` of them; how many ran.
+std::uint64_t run_until_stopped(host::Debugger& d, const RemoteHost& host, std::uint64_t max) {
+  std::uint64_t ran = 0;
+  while (!d.stopped() && ran < max) {
+    host.run_frames(1);
+    ++ran;
+  }
+  return ran;
+}
+
+host::Breakpoint::Kind breakpoint_kind(const std::string& kind) {
+  if (kind == "execute") {
+    return host::Breakpoint::Kind::Execute;
+  }
+  if (kind == "change") {
+    return host::Breakpoint::Kind::Change;
+  }
+  if (kind == "read") {
+    return host::Breakpoint::Kind::Read;
+  }
+  if (kind == "write") {
+    return host::Breakpoint::Kind::Write;
+  }
+  throw ApiError("unknown breakpoint kind '" + kind + "' (execute, change, read or write)");
 }
 
 } // namespace
@@ -74,6 +117,57 @@ RemoteMessage dispatch(const RemoteMessage& request, Api& api, const RemoteHost&
       }
     } else if (method == "emu.set_register") {
       api.set_register(params.at("name").get<std::string>(), params.at("value").get<std::uint64_t>());
+    } else if (method.starts_with("debug.")) {
+      auto& d = api.session().debugger();
+      if (method == "debug.breakpoints") {
+        result = json::array();
+        for (const auto& b : d.breakpoints()) {
+          std::string kind = host::breakpoint_kind_name(b.kind);
+          std::transform(kind.begin(), kind.end(), kind.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+          result.push_back({{"kind", kind}, {"address", b.address}, {"domain", b.domain}, {"enabled", b.enabled}});
+        }
+      } else if (method == "debug.add_breakpoint") {
+        d.add_breakpoint({breakpoint_kind(params.value("kind", std::string("execute"))), params.at("address").get<std::uint64_t>(),
+                          params.value("domain", std::string()), true});
+      } else if (method == "debug.remove_breakpoint") {
+        d.remove_breakpoint(params.at("index").get<std::size_t>());
+      } else if (method == "debug.clear_breakpoints") {
+        d.clear_breakpoints();
+      } else if (method == "debug.step" || method == "debug.run_to" || method == "debug.resume") {
+        if (!d.available()) {
+          throw ApiError("this machine has no CPU to step");
+        }
+        host::Debugger::Next next = host::Debugger::Next::Run;
+        std::uint64_t max = params.value("max_frames", std::uint64_t{600});
+        if (method == "debug.step") {
+          const auto how = params.value("how", std::string("into"));
+          next = how == "over" ? d.step_over() : how == "out" ? d.step_out() : how == "into" ? d.step_into()
+                                                                              : throw ApiError("step how? into, over or out");
+        } else if (method == "debug.run_to") {
+          next = d.run_to(params.at("address").get<std::uint64_t>());
+        } else {
+          next = d.resume();
+          max = params.value("max_frames", std::uint64_t{0});
+        }
+        const auto ran = next == host::Debugger::Next::Run ? run_until_stopped(d, host, max) : 0;
+        result = debug_position(d, ran);
+      } else if (method == "debug.position") {
+        result = debug_position(d, 0);
+      } else if (method == "debug.disassemble") {
+        const auto* dis = api.session().core().service<emu::Disassembler>();
+        if (dis == nullptr) {
+          throw ApiError("this machine has no disassembler");
+        }
+        result = json::array();
+        auto a = params.at("address").get<std::uint64_t>();
+        for (std::uint64_t i = 0, n = params.value("count", std::uint64_t{16}); i < n; ++i) {
+          const auto line = dis->disassemble(a);
+          result.push_back({{"address", a}, {"length", line.length}, {"text", line.text}});
+          a += static_cast<std::uint64_t>(std::max(line.length, 1));
+        }
+      } else {
+        throw ApiError("unknown method " + method);
+      }
     } else if (method == "emu.verify_determinism") {
       auto& s = api.session();
       const auto report = host::verify_determinism(s.factory(), s.sync_settings(), params.value("frames", std::uint64_t{600}),

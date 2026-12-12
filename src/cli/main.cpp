@@ -49,6 +49,7 @@
 #include <atomic>
 #include <cctype>
 #include <charconv>
+#include <format>
 #include <chrono>
 #include <cstdlib>
 #include <memory>
@@ -96,6 +97,10 @@ constexpr const char* kUsage = R"(usage:
                                                an .ay; a game's several media (a tape's two sides, or a
                                                zip of them) are each scanned, and repeated tunes dropped
   vitrine-cli firmware [--core <id>]           list each core's firmware and where it resolves
+  vitrine-cli disassemble --core <id> --from A --to B [--frames N] [--media slot=path] [--trace out.txt]
+                                               a listing of the CPU's view of memory from A to B (hex),
+                                               after running N frames (default 0), as the debugger shows
+                                               it: address, bytes, instruction; to stdout or --trace's file
   vitrine-cli artwork <file> [--artwork-dir D]  look a tape or disk up at Spectrum Computing (ZXInfo) by its
                                                MD5 and fetch its box art and media scans (default
                                                cache: userdata/artwork beside the programs)
@@ -204,6 +209,8 @@ struct Args {
   int track = 0;                        // jukebox render --track (1-based; 0: every track)
   std::uint64_t seconds = 0;            // jukebox render --seconds (0: the track's own length)
   std::uint64_t tunes = 1;              // jukebox rip --tunes (0: as many as play in --frames)
+  std::optional<std::uint64_t> from;    // disassemble --from (hex)
+  std::optional<std::uint64_t> to;      // disassemble --to (hex, inclusive)
 };
 
 std::uint64_t parse_u64(std::string_view option, std::string_view text) {
@@ -310,6 +317,20 @@ Args parse_args(int argc, char** argv) {
       args.seconds = parse_u64(opt, value());
     } else if (opt == "--tunes") {
       args.tunes = parse_u64(opt, value());
+    } else if (opt == "--from" || opt == "--to") {
+      const auto text = value();
+      std::string_view s = text;
+      if (s.starts_with("0x") || s.starts_with("0X")) {
+        s.remove_prefix(2);
+      } else if (s.starts_with("$") || s.starts_with("&")) {
+        s.remove_prefix(1);
+      }
+      std::uint64_t v = 0;
+      const auto [ptr, ec] = std::from_chars(s.data(), s.data() + s.size(), v, 16);
+      if (s.empty() || ec != std::errc{} || ptr != s.data() + s.size()) {
+        throw UsageError{std::string(opt) + " expects a hexadecimal address"};
+      }
+      (opt == "--from" ? args.from : args.to) = v;
     } else if (args.command == "jukebox" && !opt.starts_with("--")) {
       args.positional.emplace_back(opt);
     } else if ((args.command == "tape-to-disk" || args.command == "snapshot-to-disk" || args.command == "tape-screen") &&
@@ -1566,6 +1587,62 @@ int cmd_jukebox(const Args& args) {
   return total > 0 ? kExitOk : kExitCheckFailed;
 }
 
+// A listing of the CPU's view of memory, as the debugger's disassembly shows it.
+int cmd_disassemble(const Args& args) {
+  const auto& factory = require_core(args);
+  if (!args.from || !args.to || *args.to < *args.from) {
+    throw UsageError{"disassemble needs --from and --to (hex), --to not below --from"};
+  }
+  auto fw = make_firmware(args);
+  host::Session session(factory, make_sync(factory, args.sync),
+                        make_values(factory.settings_schema(), args.settings), session_options(factory, fw));
+  insert_media(session, args.media);
+  const auto idle = session.make_input();
+  for (std::uint64_t i = 0; i < (args.frames_given ? args.frames : 0); ++i) {
+    session.run_frame(idle);
+  }
+  const auto* dis = session.core().service<emu::Disassembler>();
+  if (dis == nullptr) {
+    throw std::runtime_error(factory.info().name + " has no disassembler");
+  }
+  auto* domains = session.core().service<emu::MemoryDomains>();
+  emu::MemoryDomain* bus = nullptr;
+  if (domains != nullptr) {
+    for (auto* d : domains->domains()) {
+      if (d->name() == "System Bus") {
+        bus = d;
+      }
+    }
+  }
+  std::FILE* out = stdout;
+  std::unique_ptr<std::FILE, int (*)(std::FILE*)> file(nullptr, std::fclose);
+  if (!args.trace_path.empty()) {
+    file.reset(std::fopen(args.trace_path.c_str(), "w"));
+    if (!file) {
+      throw std::runtime_error("could not write " + args.trace_path);
+    }
+    out = file.get();
+  }
+  std::fprintf(out, "; %s (%s), after %llu frames\n", factory.info().name.c_str(), dis->cpu_name().c_str(),
+               static_cast<unsigned long long>(session.core().counters().frame));
+  const int digits = *args.to > 0xFFFF ? 6 : 4;
+  std::uint64_t a = *args.from;
+  while (a <= *args.to) {
+    const auto d = dis->disassemble(a);
+    const auto length = static_cast<std::uint64_t>(std::max(d.length, 1));
+    std::string bytes;
+    for (std::uint64_t i = 0; i < length && bus != nullptr && a + i < bus->size(); ++i) {
+      bytes += std::format("{:02X} ", bus->peek(a + i));
+    }
+    std::fprintf(out, "%0*llX  %-12s %s\n", digits, static_cast<unsigned long long>(a), bytes.c_str(), d.text.c_str());
+    if (a + length < a) {
+      break;  // (the top of the address space)
+    }
+    a += length;
+  }
+  return kExitOk;
+}
+
 int cmd_verify_determinism(const Args& args) {
   const auto& factory = require_core(args);
   if (!args.settings.empty()) {
@@ -1609,6 +1686,9 @@ int main(int argc, char** argv) {
     }
     if (args.command == "run") {
       return cmd_run(args);
+    }
+    if (args.command == "disassemble") {
+      return cmd_disassemble(args);
     }
     if (args.command == "verify-determinism") {
       return cmd_verify_determinism(args);

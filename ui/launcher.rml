@@ -6,13 +6,15 @@
   <link type="text/rcss" href="theme.rcss"/>
 </head>
 <body id="launcher" data-model="launcher">
+  <!-- one column, centred while it fits; the launcher scrolls when it doesn't (a small window, many machines) -->
+  <div class="launch-column">
   <div class="brand">
     <!-- the logo (docs/branding.md): the icon and VITRINE beside it -->
     <div class="wordmark"><img class="wordmark-icon" data-attr-src="logo"/><div class="wordmark-text">VITRINE</div></div>
     <div class="tagline">Choose a machine to start</div>
   </div>
 
-  <div class="cards">
+  <div class="cards" data-class-many="many">
     <div class="card" data-for="core : cores"
          data-class-unavailable="!core.available"
          data-event-click="start(core.id)">
@@ -42,8 +44,9 @@
     <div class="panel-kicker">Firmware</div>
     <div class="panel-title">System ROMs</div>
     <div class="fw-note">Drop ROM files onto this window to install them.</div>
-    <div class="fw-row" data-for="r : firmware">
-      <div class="fw-name">{{ r.system }}  ·  {{ r.description }}</div>
+    <div class="fw-row" data-for="r : firmware" data-class-first="r.heading">
+      <div class="fw-system" data-if="r.heading">{{ r.system }}</div>
+      <div class="fw-name">{{ r.description }}</div>
       <div class="fw-status" data-class-ok="r.state == 'ok'" data-class-missing="r.state == 'missing'">{{ r.status }}</div>
     </div>
     <div class="model" data-event-click="open_firmware_folder()">Open the firmware folder</div>
@@ -51,5 +54,6 @@
   </div>
 
   <div class="footer"><span class="link" data-event-click="open_firmware()">Firmware…</span>  ·  Vitrine {{ version }}  ·  GPL-3.0-or-later</div>
+  </div>
 </body>
 </rml>

@@ -47,6 +47,12 @@ add_library(vitrine_host STATIC
   runner.h
   rewind/rewinder.cpp
   rewind/rewinder.h
+  debug/debugger.cpp
+  debug/debugger.h
+  debug/ram_search.cpp
+  debug/ram_search.h
+  debug/ram_watch.cpp
+  debug/ram_watch.h
   session.cpp
   session.h
   state/codec.cpp

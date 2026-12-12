@@ -129,6 +129,25 @@ class Vitrine:
     def verify_determinism(self, frames: int = 600, seed: int = 1) -> dict:
         return self.call("emu.verify_determinism", frames=frames, seed=seed)[0]
 
+    # ---- the debugger (debug.*): it stops mid-frame; each step answers where it stopped ----
+    def add_breakpoint(self, address: int, kind: str = "execute", domain: str = "") -> None:
+        self.call("debug.add_breakpoint", address=address, kind=kind, domain=domain)
+
+    def clear_breakpoints(self) -> None:
+        self.call("debug.clear_breakpoints")
+
+    def step(self, how: str = "into", max_frames: int = 600) -> dict:
+        return self.call("debug.step", how=how, max_frames=max_frames)[0]
+
+    def run_to(self, address: int, max_frames: int = 600) -> dict:
+        return self.call("debug.run_to", address=address, max_frames=max_frames)[0]
+
+    def resume(self, max_frames: int = 0) -> dict:
+        return self.call("debug.resume", max_frames=max_frames)[0]
+
+    def disassemble(self, address: int, count: int = 16) -> list:
+        return self.call("debug.disassemble", address=address, count=count)[0]
+
     def exit(self, code: int = 0) -> None:
         try:
             self.call("client.exit", code=code)

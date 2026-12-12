@@ -3,6 +3,8 @@
 
 #include "host/session.h"
 
+#include "host/debug/debugger.h"
+
 #include "common/sha1.h"
 #include "common/version.h"
 #include "host/media/media_files.h"
@@ -61,6 +63,10 @@ Session::Session(const emu::CoreFactory& factory, emu::SettingsValues sync_setti
 }
 
 emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags flags) {
+  settle_debugger();
+  if (before_frame_) {
+    before_frame_();
+  }
   if (rewinder_ && !rewind_suspended_) {
     const auto frame = core_->counters().frame;
     if (rewinder_->should_capture(frame)) {
@@ -81,6 +87,9 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
       }
     }
     in = &movie_->input_for_frame(frame, input);
+  }
+  if (debugger_ != nullptr) {
+    debugger_->before_frame(*in, flags);
   }
   const auto result = core_->run_frame(*in, flags);
   last_lagged_ = result.lagged;
@@ -108,6 +117,10 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
       }
     }
   }
+  // Last: the debugger may leave the core held part-way through this frame (at a breakpoint).
+  if (debugger_ != nullptr) {
+    debugger_->after_frame();
+  }
   return result;
 }
 
@@ -122,6 +135,7 @@ void Session::put_settings(emu::SettingsValues settings) {
 }
 
 std::vector<std::byte> Session::save_state() {
+  settle_debugger();
   std::vector<std::byte> out;
   auto ar = emu::StateArchive::writer(out);
   sync_with_header(ar);
@@ -186,6 +200,7 @@ emu::MediaBay& Session::media_bay() {
 }
 
 void Session::do_media(MediaEvent event, std::vector<std::uint8_t> image) {
+  settle_debugger();
   auto& bay = media_bay();
   if (event.slot >= bay.slots().size()) {
     throw std::out_of_range("no such media slot");
@@ -275,6 +290,7 @@ void Session::remove_media(std::size_t slot, std::size_t index) {
 }
 
 void Session::replay_media(const std::vector<MediaEvent>& history, const std::vector<InsertedMedia>& media) {
+  settle_debugger();
   for (const auto& e : history) {
     std::vector<std::uint8_t> image;
     if (e.action == MediaEvent::Action::Insert || e.action == MediaEvent::Action::Add) {
@@ -371,6 +387,7 @@ std::string Session::save_ram_name() const {
 }
 
 void Session::load_save_ram(std::span<const std::uint8_t> data) {
+  settle_debugger();
   if (auto* s = core_->service<emu::SaveRam>()) {
     s->load_save_ram(data);
   }
@@ -385,6 +402,7 @@ void Session::save_ram_to_defaults() {
 }
 
 void Session::start_recording(std::string author) {
+  settle_debugger();
   Movie movie;
   movie.set_header("MovieVersion", std::string(Movie::kMovieVersion));
   movie.set_header("emuVersion", std::string("Vitrine ") + version::kString);
@@ -414,6 +432,7 @@ void Session::start_recording(std::string author) {
 }
 
 void Session::start_playback(Movie movie, const MediaResolver& resolver) {
+  settle_debugger();
   if (movie.header("Core") != "Vitrine." + factory_->info().id) {
     throw std::runtime_error("this movie is for " + movie.header("Core") + ", not this machine");
   }
@@ -460,6 +479,10 @@ void Session::start_playback(Movie movie, const MediaResolver& resolver) {
 }
 
 bool Session::rewind_step() {
+  settle_debugger();
+  if (debugger_ != nullptr) {
+    debugger_->forget_stop();
+  }
   if (!rewinder_) {
     return false;
   }
@@ -485,6 +508,10 @@ int Session::printer_dot_width() const {
 bool Session::has_midi_out() const { return core_->service<emu::MidiOut>() != nullptr; }
 
 void Session::load_state_keep_rewind(std::span<const std::byte> state) {
+  settle_debugger();
+  if (debugger_ != nullptr) {
+    debugger_->forget_stop();
+  }
   // A failed load can leave a core half-written (and the header check runs after last_lagged_ is
   // read), so keep a known-good copy and restore it on any failure.
   const auto backup = save_state();
@@ -501,10 +528,26 @@ void Session::load_state_keep_rewind(std::span<const std::byte> state) {
 }
 
 std::string Session::dump_state_text() {
+  settle_debugger();
   std::string out;
   auto ar = emu::StateArchive::text(out);
   sync_with_header(ar);
   return out;
+}
+
+Session::~Session() = default;
+
+Debugger& Session::debugger() {
+  if (debugger_ == nullptr) {
+    own_debugger_ = std::make_unique<Debugger>(*this);  // (it registers itself)
+  }
+  return *debugger_;
+}
+
+void Session::settle_debugger() {
+  if (debugger_ != nullptr) {
+    debugger_->settle();
+  }
 }
 
 } // namespace vitrine::host
