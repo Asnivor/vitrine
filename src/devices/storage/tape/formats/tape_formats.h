@@ -41,6 +41,13 @@ public:
 [[nodiscard]] bool is_cas(std::span<const std::uint8_t> data);
 [[nodiscard]] std::vector<TapeBlock> read_cas(std::span<const std::uint8_t> data);
 
+// The MSX's CAS: the BIOS's bytes with an 8-byte marker where each header was (on an 8-byte boundary). Played as
+// the BIOS records it: FSK at 1200 baud (a 0 one cycle of 1200 Hz, a 1 two of 2400 Hz; a start bit, eight bits,
+// two stop bits), each block after a pause and a 2400 Hz header (long before a file's first block). One block per
+// marker, its bytes in `data`.
+[[nodiscard]] bool is_msx_cas(std::span<const std::uint8_t> data);
+[[nodiscard]] std::vector<TapeBlock> read_msx_cas(std::span<const std::uint8_t> data);
+
 // C64 TAP ("C64-TAPE-RAW", versions 0-2): each pulse is the time between two falling edges of the
 // datasette's read line, in units of 8 cycles of the clock it was recorded at (its header names PAL, NTSC or
 // PAL-N); version 1 gives long pulses in cycles, version 2 (the C16's) half pulses.

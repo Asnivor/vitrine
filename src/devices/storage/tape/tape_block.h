@@ -78,6 +78,8 @@ enum class TapeBlockType {
   OricData,
   // CAS (the Dragon and the Tandy Color Computer)
   CasData,
+  // the MSX's CAS (formats/msx_cas)
+  MsxCasData,
 };
 
 [[nodiscard]] const char* tape_block_type_name(TapeBlockType type);

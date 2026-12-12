@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <string>
 #include <vector>
 
 using namespace vitrine::devices;
@@ -432,4 +433,73 @@ TEST_CASE("Tape recording: what the machine writes becomes a block at the head, 
     // (a sample, and read_csw's whole 79 T-states a sample: 0.3% short on a long pause)
     CHECK(std::abs(back[i].tstates - want[i].tstates) <= 3494400 / 44100 + 1 + want[i].tstates / 250);
   }
+}
+
+// TZX 1.21's block &4B (Kansas City Standard; the MSX's TSX files): a pilot, then each byte with its leading and
+// trailing bits, each bit as its number of pulses of its own length.
+TEST_CASE("A TZX block 4B (TSX) gives its pilot and each byte's framed bits", "[tape]") {
+  std::vector<std::uint8_t> tzx = {'Z', 'X', 'T', 'a', 'p', 'e', '!', 0x1A, 1, 21, 0x4B};
+  const std::vector<std::uint8_t> data = {0x01, 0x80};
+  const std::uint32_t length = 12 + static_cast<std::uint32_t>(data.size());
+  for (int i = 0; i < 4; ++i) {
+    tzx.push_back(static_cast<std::uint8_t>(length >> (8 * i)));
+  }
+  const auto word = [&](int v) {
+    tzx.push_back(static_cast<std::uint8_t>(v));
+    tzx.push_back(static_cast<std::uint8_t>(v >> 8));
+  };
+  word(0);       // no pause
+  word(729);     // pilot pulse (2400 Hz)
+  word(10);      // pilot pulses
+  word(1458);    // a 0's pulse (1200 Hz)
+  word(729);     // a 1's pulse
+  tzx.push_back(0x24);  // a 0 is 2 pulses, a 1 is 4
+  tzx.push_back(0x54);  // one leading 0, two trailing 1s, LSB first
+  tzx.insert(tzx.end(), data.begin(), data.end());
+  const auto blocks = read_tzx(tzx);
+  REQUIRE(!blocks.empty());
+  const auto& b = blocks[0];
+  CHECK(b.data == data);
+  // the pilot, then per byte: a start 0 (2 pulses), 8 bits, two stop 1s (8 pulses)
+  REQUIRE(b.periods.size() == 10 + 2 * (2 + 7 * 2 + 1 * 4 + 8));
+  CHECK(b.periods[0] == 729);
+  CHECK(b.periods[10] == 1458);  // the start bit
+  CHECK(b.periods[12] == 729);   // 0x01's first bit, LSB first: a 1
+  CHECK(b.periods[16] == 1458);  // then a 0
+}
+
+// The MSX's CAS: one block per header marker, each played as the BIOS writes it (a header of 2400 Hz, then each
+// byte as a 0 start bit, eight bits and two 1 stop bits, at 1200 baud), the file's first block named from its bytes.
+TEST_CASE("An MSX CAS becomes the BIOS's FSK blocks", "[tape]") {
+  const std::vector<std::uint8_t> marker = {0x1F, 0xA6, 0xDE, 0xBA, 0xCC, 0x13, 0x7D, 0x74};
+  std::vector<std::uint8_t> cas = marker;
+  for (int i = 0; i < 10; ++i) {
+    cas.push_back(0xD0);  // a BLOAD file's header block
+  }
+  for (const char c : std::string("GAME  ")) {
+    cas.push_back(static_cast<std::uint8_t>(c));
+  }
+  cas.insert(cas.end(), marker.begin(), marker.end());
+  cas.insert(cas.end(), {0x00, 0x80, 0x01, 0x80, 0x00, 0x80, 0xAA, 0x55});
+  REQUIRE(is_msx_cas(cas));
+  const auto blocks = read_msx_cas(cas);
+  REQUIRE(blocks.size() == 2);
+  CHECK(blocks[0].data.size() == 16);
+  CHECK(blocks[1].data.size() == 8);
+  bool named = false;
+  for (const auto& [k, v] : blocks[0].info) {
+    named = named || (k == TapeInfo::Title && v.find("GAME") != std::string::npos);
+  }
+  CHECK(named);
+  // the second block: a pause, the short header (4000 cycles: 8000 halves), then 8 bytes of 11 bits
+  int halves = 0;
+  for (const auto& b : {0x00, 0x80, 0x01, 0x80, 0x00, 0x80, 0xAA, 0x55}) {
+    int ones = 2;  // (the stop bits)
+    for (int i = 0; i < 8; ++i) {
+      ones += (b >> i) & 1;
+    }
+    halves += (11 - ones) * 2 + ones * 4;
+  }
+  CHECK(blocks[1].periods.size() == static_cast<std::size_t>(1 + 8000 + halves));
+  CHECK(!is_msx_cas(std::vector<std::uint8_t>{0x55, 0x55, 0x3C}));
 }

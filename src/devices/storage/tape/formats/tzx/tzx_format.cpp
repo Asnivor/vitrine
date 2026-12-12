@@ -150,6 +150,7 @@ private:
       break;
     }
     case 0x5A: simple(0x5A, TapeBlockType::Glue, TapeCommand::None, 9); break;
+    case 0x4B: block4b(); break;
     // Deprecated blocks: skipped so the ones after can be read.
     case 0x16:
     case 0x17: {
@@ -321,6 +322,59 @@ private:
     describe_timings();
     decode_data();
     blocks_.push_back(std::move(t_));
+    zero_vars();
+  }
+
+  // ID 4B: Kansas City Standard data (TZX 1.21; the MSX's TSX files): a pilot of equal pulses, then each byte
+  // framed by leading and trailing bits, each bit a number of pulses of its length (0 meaning 16).
+  void block4b() {
+    t_ = {};
+    t_.set_block_id(0x4B);
+    t_.type = TapeBlockType::TurboSpeedData;
+    const auto length = static_cast<std::size_t>(int32(data_, pos_));
+    const auto start = pos_ + 4;
+    pause_len_ = word(data_, start);
+    const int pilot = word(data_, start + 2);
+    int pilots = word(data_, start + 4);
+    const int zero = word(data_, start + 6);
+    const int one = word(data_, start + 8);
+    const int counts = byte(data_, start + 10);
+    const int framing = byte(data_, start + 11);
+    const int zero_pulses = (counts >> 4) == 0 ? 16 : counts >> 4;
+    const int one_pulses = (counts & 15) == 0 ? 16 : counts & 15;
+    const int leading = (framing >> 6) & 3, trailing = (framing >> 3) & 3;
+    const bool leading_one = (framing & 0x20) != 0, trailing_one = (framing & 0x04) != 0;
+    const bool msb_first = (framing & 0x01) != 0;
+    t_.pause_ms = pause_len_;
+    t_.pause_tstates = translate_pause(pause_len_);
+    if (length < 12) {
+      throw TapeFormatError("a TZX block 4B is too short");
+    }
+    t_.data = bytes(data_, start + 12, length - 12);
+    t_.add_info(TapeInfo::PilotPulseLength, std::to_string(pilot) + " T-States");
+    t_.add_info(TapeInfo::PilotPulseCount, std::to_string(pilots));
+    t_.add_info(TapeInfo::ZeroBitLength, std::to_string(zero) + " T-States x " + std::to_string(zero_pulses));
+    t_.add_info(TapeInfo::OneBitLength, std::to_string(one) + " T-States x " + std::to_string(one_pulses));
+    t_.add_info(TapeInfo::DataLength, std::to_string(t_.data.size()) + " Bytes");
+    for (; pilots > 0; --pilots) {
+      toggle();
+      t_.add_period(pilot, signal_);
+    }
+    const auto bit = [&](bool v) {
+      const int n = v ? one_pulses : zero_pulses;
+      for (int i = 0; i < n; ++i) {
+        toggle();
+        t_.add_period(v ? one : zero, signal_);
+      }
+    };
+    for (const auto v : t_.data) {
+      for (int i = 0; i < leading; ++i) bit(leading_one);
+      for (int i = 0; i < 8; ++i) bit(((v >> (msb_first ? 7 - i : i)) & 1) != 0);
+      for (int i = 0; i < trailing; ++i) bit(trailing_one);
+    }
+    do_pause();
+    blocks_.push_back(std::move(t_));
+    pos_ = start + length;
     zero_vars();
   }
 
