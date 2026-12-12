@@ -167,6 +167,7 @@ as the other cores. The on-screen keyboard draws the Oric-1's or the Atmos's lay
 | Model | sync | Atmos (default), Oric-1 48K, Oric-1 16K, Pravetz 8D |
 | Disk interface | sync | None (default), Microdisc, Jasmin |
 | Joystick interface | sync | None (default), IJK, PASE/Altai |
+| Start media when inserted | sync | on |
 | Auto start/stop tape | sync | on |
 | Accelerate loaders | sync | on |
 | Printer | sync | off |
@@ -182,6 +183,13 @@ as the other cores. The on-screen keyboard draws the Oric-1's or the Atmos's lay
   HFE and the other flux formats through the shared loader. A disk the machine wrote to is written back as an
   MFM_DISK.
 - Snapshots: Oricutron's `.sna` is its own internal dump; not supported (§10).
+- **Start media when inserted** (a sync setting, on by default, as the C64's): a tape put in while BASIC waits
+  (its ReadKey running from the ROM: C5E8 in 1.1 and the Pravetz, C5F8 in 1.0) has CLOAD"" typed on the
+  keyboard matrix, a key every six frames; a disk put in drive A of a Jasmin presses BOOT once BASIC is up
+  (Clock Signal does the same). The typing is part of the state, so movies replay it.
+- **Recording**: Record Tape takes PB7 (T1's output, `Via6522::pb7()`); the motor relay follows PB6 once it has
+  held for 2 ms (the ROM's CSAVE pulses it off for microseconds as it sets the VIA up), and a recording goes on
+  while the relay opens and closes (RECORD and PLAY stay down), ending with Stop.
 
 ## 8. Video and sound
 
@@ -193,11 +201,40 @@ as the other cores. The on-screen keyboard draws the Oric-1's or the Atmos's lay
 
 ## 9. Tests and results
 
-`src/cores/oric/tests/oric_boot_tests.cpp` (`[oric]`; local firmware and media, skipping without them):
-- every model boots to `Ready` with its banner;
+`src/cores/oric/tests/oric_boot_tests.cpp` and `oric_media_tests.cpp` (`[oric]`; local firmware and media, each
+skipping without them), 12 cases, all passing:
+- every model boots to `Ready` with its banner (Atmos, Oric-1 48K and 16K; the Pravetz 8D's Cyrillic banner);
 - BASIC takes typing (`PRINT 6*7`);
-- the determinism test (save at N/2, run to N, reload, replay, compare);
-- a .TAP loads through CLOAD.
+- the determinism test (save at N/2, run to N, reload, replay, compare) on the Atmos and the Oric-1;
+- a .TAP loads through CLOAD on the Atmos (accelerated, and in real time) and the Oric-1: Cyclotron, 4 KB, in
+  500-550 frames accelerated against 1,550 in real time;
+- a tape put in at BASIC's prompt loads by itself (the autostart types CLOAD"");
+- a WAV loads: MAME's `castool convert oric` rendering of Cyclotron.tap (its own 4,800 Hz waveform);
+- CSAVE records on a blank tape and CLOAD reads it back (after NEW, LIST shows the program);
+- the .TAP's signal is the ROM's (periods checked); an MFM_DISK round-trips through the writer byte for byte;
+  ORICDISK and Jasmin images read;
+- Sedoric 3.006 boots to its menu and Pinforic's Sedoric lists its directory through the Microdisc;
+- FT-DOS boots through the Jasmin (its BOOT button pressed by the autostart) to its prompt, as in MAME.
+
+**Compared with MAME 0.289** (`mame orica`, run headless with a Lua script for snapshots; GPL-2.0+/BSD, run
+only): the Jasmin's FT-DOS boot gives the same screen; Defense Force's four-file tape needs 500 s in MAME (no
+acceleration) and loads here in 160 s; Sedoric disks whose DOS is a different build ("DOS is altered!", e.g.
+Defense Force, Mr. Wimpy) stop there in MAME as here; `The_Entertainer.tap` (TOSEC, unnamed) fails its second
+file in both.
+
+**Tapes** (TOSEC, Atmos, the batch script `tools/oric/scripts/tapebatch.sh`: CLOAD, screenshots at 50 and 100 s),
+25 of 25 load and run: Centipede, Defense Force (by 160 s), Doggy (its second stage still loading at 100 s),
+Frelon, Galaxians, Ghost Gobbler, Harrier Attack, The Hobbit, Hopper, Hunchback, Jogger, The Kilburn Encounter,
+Krillys, Light Cycle, Loki, Lone Raider, Manic Miner, Mushroom Mania, Pengoric, Rat Splat, Scuba Dive, Super
+Advanced Breakout, Xenon 1, Xenon - The Genesis Probe, Zorgon's Revenge.
+
+**Disks** (TOSEC MFM_DISK): Sedoric 3.006, Pinforic, RANDOS and Don't Panic boot; FT-DOS through the Jasmin. The
+Microdisc without a disk asks for one ("insert system disc"), as its EPROM does.
+
+**Sound**: PING and the music demos (Rally-Xs) play through the AY.
+
+No hardware test suite for the Oric's ULA or VIA was found (the Oric forums mention a boot-time VIA timing
+screenshot only); the ULA's timing follows the MiSTer core's reconstruction and Clock Signal.
 
 ## 10. Open items
 
