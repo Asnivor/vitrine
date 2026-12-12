@@ -25,11 +25,13 @@
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/tms9918/tms9918.h"
+#include "devices/video/tv_decoder/tv_decoder.h"
 #include "emu/media_queue.h"
 
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cmath>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -132,6 +134,11 @@ const SettingsSchema& settings_schema_instance() {
                "Which picture to show when the 80-column board is fitted: its monitor once CP/M has set it up (auto), "
                "the TV (the VDP's picture), or the monitor.",
                "Auto", {{"Auto", "Auto"}, {"TV", "TV (VDP)"}, {"Monitor", "80-column monitor"}});
+    s.add_enum("signal", "Signal",
+               "The picture as the TMS9929A's colours (clean), or as a TV shows the MTX's PAL composite signal (its "
+               "luminance and colour-difference levels on the colour subcarrier, decoded through the TV's filters and "
+               "delay line: colour smears a little and fine detail fringes).",
+               "Clean", {{"Clean", "Clean"}, {"Composite", "PAL composite (a TV)"}});
     s.add_int("sound_volume", "Sound volume", "The SN76489A's volume.", 75, 0, 100);
     for (int ch = 0; ch < 4; ++ch) {
       const auto n = std::to_string(ch);
@@ -353,6 +360,9 @@ public:
     if (crt80_) {
       crt80_->render(counters_.frame);
     }
+    if (composite_ && flags.render_video && !show_monitor()) {
+      decode_tv();
+    }
     sn_catch_up(now());
     cpu_.TotalExecutedCycles -= frame_end;
     frame_base_ += frame_end;
@@ -383,7 +393,8 @@ public:
     }
     // a TMS9929A dot is 236/171 of a square pixel at PAL's 576 lines (7.375 MHz): 284 dots show 4:3 with 294 lines
     const int w = Tms9918::kVisibleWidth, h = vdp_.visible_lines();
-    return {vdp_.pixels(), w, h, w, w * 236 * 2 / 171, h * 2};
+    const auto* pixels = composite_ && !decoded_.empty() ? decoded_.data() : vdp_.pixels();
+    return {pixels, w, h, w, w * 236 * 2 / 171, h * 2};
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
   [[nodiscard]] Rational refresh_rate() const override {
@@ -394,6 +405,24 @@ public:
   void reset_counters() override { counters_ = {}; }
 
   void put_settings(const SettingsValues& s) override {
+    composite_ = s.get_string("signal") == "Composite";
+    if (composite_) {
+      devices::TvDecoder::Params p;
+      p.standard = devices::TvDecoder::Standard::Pal;
+      p.subcarrier_num = kSubcarrierNum;  // 4.43 MHz against 5.34 MHz dots
+      p.subcarrier_den = kSubcarrierDen;
+      p.pixel_hz = 5'343'750.0;
+      p.luma_hz = 3'000'000.0;  // through the TV's tuner
+      p.chroma_hz = 800'000.0;
+      p.delay_line = true;
+      p.chroma_scale = 1.0f;
+      decoder_.set_params(p);
+      const auto size = static_cast<std::size_t>(Tms9918::kVisibleWidth) * static_cast<std::size_t>(vdp_.visible_lines());
+      sig_y_.resize(size);  // (room made here: run_frame allocates nothing)
+      sig_u_.resize(size);
+      sig_v_.resize(size);
+      decoded_.resize(size);
+    }
     const auto& screen = s.get_string("screen");
     screen_ = screen == "TV" ? Screen::Tv : screen == "Monitor" ? Screen::Monitor : Screen::Auto;
     const auto& p = s.get_string("palette");
@@ -501,15 +530,15 @@ public:
   [[nodiscard]] std::uint8_t read(std::uint16_t a) const { return read_[a >> 13][a & (kRomSize - 1)]; }
 
   void write(std::uint16_t a, std::uint8_t v) {
+    if (ram_access_hook_) [[unlikely]] {
+      ram_access_hook_(a, true);  // (the debugger's Write watchpoints)
+    }
     const auto slot = static_cast<std::size_t>(a >> 13);
     if (slot == 0 && (iobyte_ & 0x80) == 0) {
       // a write to the OS ROM's 8K in ROM mode sets the ROM board's subpage
       subpage_ = v;
       page();
       return;
-    }
-    if (ram_access_hook_) [[unlikely]] {
-      ram_access_hook_(a, true);
     }
     write_[slot][a & (kRomSize - 1)] = v;
   }
@@ -716,6 +745,32 @@ protected:
 
 private:
   [[nodiscard]] std::int64_t now() const { return frame_base_ + cpu_.TotalExecutedCycles; }
+
+  // ---- the TV: the TMS9929A's Y, R-Y and B-Y levels (its data manual's, in hundredths of the luminance's swing,
+  // the colour differences about 47) as a PAL encoder puts them on the subcarrier, and a TV's decoding ----
+  static constexpr int kSubcarrierNum = 53, kSubcarrierDen = 64;  // 4.4336 / 5.34375 = 0.8297, about 53/64
+  void decode_tv() {
+    static constexpr std::array<std::array<int, 3>, 16> kLevels = {{{0, 47, 47}, {0, 47, 47}, {53, 7, 20}, {67, 17, 27},
+                                                                   {40, 40, 100}, {53, 43, 93}, {47, 83, 30}, {73, 0, 70},
+                                                                   {53, 93, 27}, {67, 93, 27}, {73, 57, 7}, {80, 57, 17},
+                                                                   {47, 13, 23}, {53, 73, 67}, {80, 47, 47}, {100, 47, 47}}};
+    const int w = Tms9918::kVisibleWidth, h = vdp_.visible_lines();
+    const auto size = static_cast<std::size_t>(w) * static_cast<std::size_t>(h);
+    const auto* idx = vdp_.colour_indices();
+    for (std::size_t i = 0; i < size; ++i) {
+      const auto& l = kLevels[idx[i] & 15];
+      // (U and V scaled so the decoder's matrix gives back R = Y + (R-Y), B = Y + (B-Y) on a flat field)
+      sig_y_[i] = static_cast<float>(l[0]) / 100.0f;
+      sig_u_[i] = static_cast<float>(l[2] - 47) / 100.0f * (0.493111f / 1.772f);
+      sig_v_[i] = static_cast<float>(l[1] - 47) / 100.0f * (0.877283f / 1.402f);
+    }
+    const double ratio = static_cast<double>(kSubcarrierNum) / kSubcarrierDen;
+    const double per_line = std::fmod(Tms9918::kLineDots * ratio, 1.0);
+    const double per_frame = std::fmod(per_line * vdp_.lines(), 1.0);
+    const double phase0 = std::fmod(per_frame * static_cast<double>(counters_.frame % 1024), 1.0);
+    decoder_.decode(sig_y_.data(), sig_u_.data(), sig_v_.data(), w, h, w, phase0, per_line,
+                    (counters_.frame & 1) != 0, decoded_.data(), w);
+  }
 
   // ---- the devices' clocks, brought up to the CPU ----
 
@@ -1611,6 +1666,11 @@ private:
   mutable std::array<const devices::FluxDisk*, 2> report_disk_{};
   mutable std::array<std::uint64_t, 2> report_changes_{};
   mutable std::array<std::optional<DiskInfo::Report>, 2> report_{};
+  // the TV's decoder (cosmetic: not state)
+  bool composite_ = false;
+  devices::TvDecoder decoder_;
+  std::vector<float> sig_y_, sig_u_, sig_v_;
+  std::vector<std::uint32_t> decoded_;
   enum class Screen { Auto, Tv, Monitor };
   Screen screen_ = Screen::Auto;
   TapeLink tape_link_ = [this] {
@@ -1677,9 +1737,6 @@ private:
 
 std::uint8_t Link::FetchMemory(std::uint16_t a) {
   const auto v = m->read(a);
-  if (m->ram_access_hook_ && a >= 0x4000) [[unlikely]] {
-    m->ram_access_hook_(a, false);
-  }
   // RETI (ED 4D), seen on the bus by the daisy chain as the CPU fetches it
   if (v == 0x4D && m->last_fetch_ == 0xED) {
     m->reti();
@@ -1689,10 +1746,11 @@ std::uint8_t Link::FetchMemory(std::uint16_t a) {
   return v;
 }
 std::uint8_t Link::ReadMemory(std::uint16_t a) {
-  const auto v = m->read(a);
-  if (m->ram_access_hook_ && a >= 0x4000) [[unlikely]] {
+  // the CPU's data reads (not its opcode fetches): the debugger's Read watchpoints
+  if (m->ram_access_hook_) [[unlikely]] {
     m->ram_access_hook_(a, false);
   }
+  const auto v = m->read(a);
   m->last_bus_ = v;
   return v;
 }

@@ -171,7 +171,9 @@ Sync: `model` (MTX500, MTX512, RS128), `ram` (32K-512K, per model), `country`, `
 (Real, Ideal), `disk_system` (None, SDX, SDX with CP/M and the 80-column board, CFX), `disk_drives` (1, 2),
 `silicon_disc` (None, 512K, 8M),
 `auto_tape`, `accelerate_loaders`, `flash_load`, `printer`. Cosmetic: `screen` (Auto, TV, the 80-column
-monitor), `palette` (the data manual's, MEMU's, black and white), the sound's volume and each channel's level.
+monitor), `signal` (Clean, or PAL composite: the TMS9929A's Y, R-Y and B-Y levels on the subcarrier through the
+shared `tv_decoder`, as a TV shows the MTX's RF), `palette` (the data manual's, MEMU's, black and white), the
+sound's volume and each channel's level.
 
 ## 8. Media
 

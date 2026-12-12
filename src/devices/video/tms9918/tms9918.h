@@ -85,7 +85,9 @@ public:
   [[nodiscard]] bool interrupt() const { return (status_ & 0x80) != 0 && (regs_[1] & 0x20) != 0; }
 
   // The picture: kVisibleWidth x visible_lines(), drawn as the frame goes (complete at its end).
-  [[nodiscard]] const std::uint32_t* pixels() const { return frame_.data(); }
+  [[nodiscard]] const std::uint32_t* pixels() const;
+  // The same picture as colour numbers (0-15, the backdrop's put in for 0), for a TV's decoder.
+  [[nodiscard]] const std::uint8_t* colour_indices() const { return index_.data(); }
   // The dot at which the frame being drawn began (line 0: the first top border line).
   [[nodiscard]] std::int64_t frame_start() const { return frame_base_; }
   void set_palette(Palette p);
@@ -158,7 +160,9 @@ private:
   std::array<std::uint8_t, kActiveWidth> sprite_line_{};
   int collision_x_ = -1;
 
-  std::vector<std::uint32_t> frame_;
+  std::vector<std::uint8_t> index_;        // the picture as colour numbers, drawn as the raster goes
+  mutable std::vector<std::uint32_t> frame_;  // and in the palette's colours, made when asked for
+  mutable bool dirty_ = true;
   std::array<std::uint32_t, 16> palette_{};
   std::uint64_t lost_ = 0;
 };

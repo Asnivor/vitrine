@@ -84,11 +84,25 @@ Tms9918::Tms9918(Model model, int vram_size) : model_(model) {
   vram_.assign(static_cast<std::size_t>(size), 0);
   vram_mask_ = static_cast<std::uint16_t>(size - 1);
   frame_.assign(static_cast<std::size_t>(kVisibleWidth) * static_cast<std::size_t>(visible_lines()), 0xFF000000u);
+  index_.assign(frame_.size(), 1);
   set_palette(Palette::Datasheet);
   power_on();
 }
 
-void Tms9918::set_palette(Palette p) { palette_ = palette(p); }
+void Tms9918::set_palette(Palette p) {
+  palette_ = palette(p);
+  dirty_ = true;
+}
+
+const std::uint32_t* Tms9918::pixels() const {
+  if (dirty_) {
+    for (std::size_t i = 0; i < index_.size(); ++i) {
+      frame_[i] = palette_[index_[i] & 0x0F];
+    }
+    dirty_ = false;
+  }
+  return frame_.data();
+}
 
 void Tms9918::power_on() {
   std::fill(vram_.begin(), vram_.end(), std::uint8_t{0});
@@ -364,9 +378,10 @@ void Tms9918::draw(int from, int to) {
   if (from >= to) {
     return;
   }
-  auto* row = frame_.data() + static_cast<std::size_t>(line_) * kVisibleWidth;
+  auto* row = index_.data() + static_cast<std::size_t>(line_) * kVisibleWidth;
+  dirty_ = true;
   const int backdrop = regs_[7] & 0x0F;
-  const auto backdrop_px = palette_[static_cast<std::size_t>(backdrop)];
+  const auto backdrop_px = static_cast<std::uint8_t>(backdrop);
   const int y = line_ - top_border();
   if (y < 0 || y >= kActiveLines || !display_on()) {
     std::fill(row + from, row + to, backdrop_px);
@@ -374,7 +389,7 @@ void Tms9918::draw(int from, int to) {
   }
   const int m = mode();
   const bool text = (m & 1) != 0;
-  const auto pick = [&](int c) { return palette_[static_cast<std::size_t>(c != 0 ? c : backdrop)]; };
+  const auto pick = [&](int c) { return static_cast<std::uint8_t>(c != 0 ? c : backdrop); };
   for (int x = from; x < to; ++x) {
     if (x < kLeftBorder || x >= kLeftBorder + kActiveWidth) {
       row[x] = backdrop_px;
@@ -400,7 +415,7 @@ void Tms9918::draw(int from, int to) {
     }
     const int sprite = sprite_line_[static_cast<std::size_t>(ax)];
     if (sprite != 0) {
-      row[x] = palette_[static_cast<std::size_t>(sprite)];
+      row[x] = static_cast<std::uint8_t>(sprite);
     } else {
       row[x] = pick(((col_pattern_ << (ax & 7)) & 0x80) != 0 ? col_fg_ : col_bg_);
     }
