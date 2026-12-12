@@ -186,6 +186,9 @@ public:
       disk_domain_.rebind(firmware_.disk);
       domain_list_.push_back(&disk_domain_);
     }
+    if (firmware_.sequencer.size() == 256) {
+      disk_.set_sequencer(std::span<const std::uint8_t, 256>(firmware_.sequencer.data(), 256));
+    }
     synth_.set_rates(kMasterHz, kAudioSampleRate);
     // Allocate the shared synth's output before running the machine.
     synth_.end_frame((kLines + 1) * kClocksPerLine);
@@ -1056,6 +1059,7 @@ public:
       add(kKeyboard);
       add(std::span(&kAid, 1));
       add(std::span(&kDisk, 1));
+      add(std::span(&kSequencer, 1));
       return entries;
     }();
     return requirements;

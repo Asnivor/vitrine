@@ -70,6 +70,8 @@ inline constexpr Rom kKeyboard[] = {
 };
 inline constexpr Rom kAid{"programmers_aid", "apple2_341-0016-00.d0", "c9a81d704dc2f0c3416c20f9c4ab71fedda937ed", 2048};
 inline constexpr Rom kDisk{"disk2", "a2diskii_341-0027-a.p5", "d4181c9f046aafc3fb326b381baac809d9e38d16", 256};
+inline constexpr Rom kSequencer{"disk2_sequencer", "a2diskii_341-0028-a.rom",
+                                "e5c38009b679757b410809bc09a85008ab83212b", 256};
 
 inline std::string firmware_id(const Rom& rom) { return std::string("apple2.") + rom.id; }
 
@@ -85,7 +87,7 @@ inline std::vector<std::uint8_t> load(const emu::CoreCreateParams& params, const
 }
 
 struct Firmware {
-  std::vector<std::uint8_t> system, character, disk;
+  std::vector<std::uint8_t> system, character, disk, sequencer;
 
   Firmware(const emu::CoreCreateParams& params, Model model) : system(0x4000, 0xff) {
     const auto install = [&](std::span<const Rom> chips, std::size_t offset) {
@@ -133,6 +135,10 @@ struct Firmware {
       disk = load(params, kDisk, false);
       if (disk.empty() && params.message) {
         params.message("Disk II boot PROM is missing. Slot 6 firmware is unavailable.");
+      }
+      sequencer = load(params, kSequencer, false);
+      if (sequencer.empty() && params.message) {
+        params.message("Disk II sequencer PROM is missing. Disk timing is approximate.");
       }
     }
   }
