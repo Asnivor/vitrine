@@ -1636,7 +1636,7 @@ const BezelModel* App::machine_monitor() const {
     return find_bezel(display == "TV" ? "tv" : "cub");
   }
   // (the Atari 8-bit computers: a TV through the RF modulator, as most were)
-  return find_bezel(core == "zxspectrum" || core == "atari800" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
+  return find_bezel(core == "zxspectrum" || core == "mtx" || core == "atari800" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
 }
 
 BezelFit App::bezel_fit() const {

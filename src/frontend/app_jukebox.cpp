@@ -116,7 +116,7 @@ void App::launch_music_scan(std::vector<std::filesystem::path> files, std::vecto
   // The Spectrum's, the CPC's and the BBC's firmware, read here: the worker's machine takes it from this
   // copy (a CPC's or a BBC's disc or tape is played on its own machine).
   auto roms = std::make_shared<std::map<std::string, std::vector<std::uint8_t>>>();
-  for (const char* id : {"zxspectrum", "amstradcpc", "bbcmicro", "c64", "jukebox"}) {
+  for (const char* id : {"zxspectrum", "amstradcpc", "bbcmicro", "c64", "mtx", "jukebox"}) {
     if (const auto* core = cores::find_core(id)) {
       for (const auto& req : core->firmware()) {
         if (auto bytes = firmware().load(req)) {
