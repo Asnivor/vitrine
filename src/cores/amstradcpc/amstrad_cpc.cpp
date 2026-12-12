@@ -638,10 +638,10 @@ private:
   void build_media_slots() {
     if (has_disk_) {
       drive_slot_[0] = media_slots_.size();
-      media_slots_.push_back({"drive_a", "Drive A", {"dsk", "edsk", "ipf", "hfe", "scp", "udi", "fdi", "raw", "ctr", "td0", "bas", "bin"}});
+      media_slots_.push_back({"drive_a", "Drive A", {"dsk", "edsk", "ipf", "hfe", "scp", "udi", "fdi", "raw", "hxcstream", "ctr", "td0", "bas", "bin"}});
       if (machine_->has_drive_b()) {
         drive_slot_[1] = media_slots_.size();
-        media_slots_.push_back({"drive_b", "Drive B", {"dsk", "edsk", "ipf", "hfe", "scp", "udi", "fdi", "raw", "ctr", "td0", "bas"}});
+        media_slots_.push_back({"drive_b", "Drive B", {"dsk", "edsk", "ipf", "hfe", "scp", "udi", "fdi", "raw", "hxcstream", "ctr", "td0", "bas"}});
       }
     }
     if (model_ != Model::Gx4000) {

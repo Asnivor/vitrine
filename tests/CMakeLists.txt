@@ -111,7 +111,8 @@ target_compile_definitions(vitrine_tests PRIVATE VITRINE_SOURCE_DIR="${PROJECT_S
 # tests/support: helpers shared by the tests (#include "support/...")
 target_include_directories(vitrine_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 find_package(miniz CONFIG REQUIRED)
-target_link_libraries(vitrine_tests PRIVATE miniz::miniz vitrine::devices vitrine::automation vitrine::cores vitrine::jukebox nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
+find_package(WavPack CONFIG REQUIRED)
+target_link_libraries(vitrine_tests PRIVATE miniz::miniz WavPack::WavPack vitrine::devices vitrine::automation vitrine::cores vitrine::jukebox nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
 vitrine_target_defaults(vitrine_tests)
 
 catch_discover_tests(vitrine_tests)
