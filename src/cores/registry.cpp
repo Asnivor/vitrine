@@ -13,6 +13,7 @@
 #include "cores/jukebox/jukebox.h"
 #include "cores/msx/msx.h"
 #include "cores/mtx/mtx.h"
+#include "cores/zx81/zx81.h"
 #include "cores/oric/oric.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/testcore/testcore.h"
@@ -41,6 +42,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vic20_factory(),
       &electron_factory(),
       &msx_factory(),
+      &zx81_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });

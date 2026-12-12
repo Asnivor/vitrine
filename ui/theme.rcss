@@ -1786,6 +1786,16 @@ body .dropdown-sheet {
 .osk.mtx .osk-key.modifier { background-color: #2e2f33; color: #ffd37a; }
 .osk.mtx .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 
+.osk.zx81 { background-color: #17191df2; border-color: #54565b; }
+.osk.zx81 .osk-row { height: 39dp; }
+.osk.zx81 .osk-key { border-radius: 0; background-color: #101821; border-color: #5c849d; color: #edf9ff; }
+.osk.zx81 .osk-key:hover { background-color: #223345; }
+.osk.zx81 .osk-key.down { background-color: #315d77; border-color: #b3e5ff; }
+.osk.zx81 .lg-main1 { left: 4dp; bottom: 9dp; font-size: 15dp; font-weight: bold; }
+.osk.zx81 .lg-main1.word { font-size: 8dp; bottom: 11dp; }
+.osk.zx81 .lg-top1 { left: 4dp; top: 2dp; font-size: 8dp; color: #b2d7ee; }
+.osk.zx81 .lg-bottomright1 { right: 3dp; bottom: 1dp; font-size: 7dp; color: #ed9d83; }
+
 /* The Dragon 32 and 64: black keys with off-white legends on its cream case. */
 .osk.dragon { background-color: #d9d2bff2; border-color: #b8b09a; }
 .osk.dragon .osk-row { height: 48dp; }
