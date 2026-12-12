@@ -182,15 +182,9 @@ public:
     read_controls(input);
     polled_ = false;
 
-    std::fill(framebuffer_.begin(), framebuffer_.end(), kBlack);
-    if (display_shown_) {
-      // the paper of the 256x192 window, where the last frame's picture was: the ULA's paper is
-      // white; the border around it is black, and the display file writes the ink over it
-      for (int y = paper_top_; y < paper_top_ + 192 && y < lines_; ++y) {
-        auto* p = framebuffer_.data() + static_cast<std::size_t>(y) * kFrameWidth + kActiveX;
-        std::fill(p, p + 256, paper_);
-      }
-    }
+    // While the ROM draws a picture, the ULA's video is white (the paper and the border alike) except where the
+    // display file writes ink. Without a picture (LOAD, SAVE, a crash) the television gets no signal: black.
+    std::fill(framebuffer_.begin(), framebuffer_.end(), display_shown_ ? paper_ : kBlack);
     int_ticks_ = 0;
     frame_done_ = false;
     last_char_line_ = -1;
@@ -211,6 +205,7 @@ public:
     if (display_shown_) {
       paper_top_ = std::clamp(last_char_line_ + 1 - 192, 0, lines_ - 192);
     }
+    compose_window();
     line_ = 0;
     line_cycle_ = 0;
     row_ = 0;
@@ -234,7 +229,8 @@ public:
   }
 
   [[nodiscard]] VideoView video() const override {
-    return {framebuffer_.data(), kFrameWidth, lines_, kFrameWidth, 416, lines_};
+    const int h = window_height();
+    return {window_.data(), kWindowWidth, h, kWindowWidth, h * 4 / 3, h};
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
   [[nodiscard]] Rational refresh_rate() const override {
@@ -382,6 +378,27 @@ private:
   static constexpr int kFrameWidth = kLineCycles * kDotsPerCycle;
   static constexpr int kMaxLines = 400;
   static constexpr std::uint32_t kBlack = 0xFF000000u;
+  // The television's visible window, as the ZX81 core shows it: 336 dots by 256 lines (224 at 60 Hz), with the
+  // 256x192 picture 40 dots from the left and centred vertically. The raster line is only 414 dots long and the
+  // picture starts 140 dots in, so the right border runs past the line's end; the border colour fills it.
+  static constexpr int kWindowWidth = 336;
+  static constexpr int kWindowLeft = kActiveX - 40;
+
+  [[nodiscard]] int window_height() const { return lines_ == kLinesPal ? 256 : 224; }
+
+  void compose_window() {
+    const int h = window_height();
+    const int top = std::clamp(paper_top_ - (h - 192) / 2, 0, lines_ - h);
+    const std::uint32_t border = display_shown_ ? paper_ : kBlack;
+    for (int y = 0; y < h; ++y) {
+      const auto* src = framebuffer_.data() + static_cast<std::size_t>(top + y) * kFrameWidth;
+      auto* dst = window_.data() + static_cast<std::size_t>(y) * kWindowWidth;
+      for (int x = 0; x < kWindowWidth; ++x) {
+        const int sx = kWindowLeft + x;
+        dst[x] = sx < kFrameWidth ? src[sx] : border;
+      }
+    }
+  }
 
   [[nodiscard]] std::int64_t now() const { return frame_base_ + cpu_.TotalExecutedCycles; }
   [[nodiscard]] bool sync_due() const { return line_ >= lines_ * 3 / 4; }
@@ -858,6 +875,7 @@ private:
   std::uint64_t flash_loads_ = 0;
 
   std::vector<std::uint32_t> framebuffer_;
+  std::array<std::uint32_t, static_cast<std::size_t>(kWindowWidth) * 256> window_{};
   std::vector<std::int16_t> audio_;
 
   TapeLink tape_link_ = [this] {

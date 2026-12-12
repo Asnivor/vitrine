@@ -1828,9 +1828,9 @@ body .dropdown-sheet {
 .osk.zx80 .osk-key.modifier { background-color: #b3b7bc; }
 .osk.zx80 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 .osk.zx80 .lg-main1 { left: 5dp; top: 4dp; font-size: 17dp; font-weight: 700; color: #141414; }
-.osk.zx80 .lg-main1.word { left: 0; right: 0; top: 8dp; font-size: 9dp; white-space: normal; text-align: center; line-height: 11dp; }
-.osk.zx80 .lg-above1 { left: 0; right: 0; bottom: 46dp; font-size: 8dp; text-align: center; color: #e8e8e8; }
-.osk.zx80 .lg-topright1 { right: 5dp; top: 4dp; font-size: 9dp; }
+.osk.zx80 .lg-main1.word { left: 0; right: 0; top: 20dp; font-size: 9dp; white-space: normal; text-align: center; line-height: 11dp; }
+.osk.zx80 .lg-above2 { left: 0; right: 0; bottom: 46dp; font-size: 8dp; text-align: center; color: #e8e8e8; }
+.osk.zx80 .lg-topright1 { right: 3dp; top: 3dp; font-size: 6.5dp; }
 
 .osk.atari400 .lg-top1, .osk.atari800 .lg-top1, .osk.atari1200xl .lg-top1, .osk.atarixl .lg-top1, .osk.atarixe .lg-top1, .osk.atmos .lg-top1, .osk.oric1 .lg-top1, .osk.pravetz .lg-top1, .osk.mtx .lg-top1, .osk.dragon .lg-top1 { left: 7dp; top: 4dp; font-size: 9dp; }
 .osk.atari400 .lg-main1, .osk.atari800 .lg-main1, .osk.atari1200xl .lg-main1, .osk.atarixl .lg-main1, .osk.atarixe .lg-main1, .osk.atmos .lg-main1, .osk.oric1 .lg-main1, .osk.pravetz .lg-main1, .osk.mtx .lg-main1, .osk.dragon .lg-main1 { left: 7dp; bottom: 5dp; font-size: 15dp; }

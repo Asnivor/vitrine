@@ -175,11 +175,12 @@ TEST_CASE("ZX80: the 4K model boots to the K cursor (local)", "[zx80][local]") {
   auto s = boot();
   run(*s, 300);
   const auto v = s->core().video();
-  CHECK(v.width == 414);
-  CHECK(v.height == 312);
-  // the paper is white, the border black, and the K cursor is drawn on the paper
+  // the television's visible window, as the ZX81 core shows it, with the picture's white border around the paper
+  CHECK(v.width == 336);
+  CHECK(v.height == 256);
   CHECK(paper_pixels(*s) > 256 * 190);
-  CHECK(pixel(*s, 0, 0) == 0xFF000000u);
+  CHECK(pixel(*s, 0, 0) == 0xFFFFFFFFu);
+  CHECK(pixel(*s, 335, 255) == 0xFFFFFFFFu);
   CHECK(ram_has(*s, 0xB0, 0, 0x400));  // the cursor, the inverse K, in the display file
   CHECK(s->core().counters().frame == 300);
 }
@@ -260,7 +261,7 @@ TEST_CASE("ZX80: the 8K model boots (local)", "[zx80][local]") {
   auto s = boot("ZX80-8K");
   run(*s, 300);
   const auto v = s->core().video();
-  CHECK(v.height == 312);
+  CHECK(v.height == 256);
   // the ZX81's screen: 24 rows of paper white, and its K cursor in the display file
   CHECK(paper_pixels(*s) > 256 * 180);
   CHECK(ram_has(*s, 0x76, 0, 0x4000));  // the display file's HALTs
