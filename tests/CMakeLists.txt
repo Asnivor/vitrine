@@ -64,6 +64,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/mtx/tests/mtx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/zx81_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/msx/tests/msx_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/apple2/tests/apple2_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/controllers/disk2/tests/disk2_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/apple/tests/apple_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80ctc/tests/z80ctc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80dart/tests/z80dart_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/tms9918/tests/tms9918_tests.cpp
@@ -127,7 +130,7 @@ target_compile_definitions(vitrine_tests PRIVATE VITRINE_SOURCE_DIR="${PROJECT_S
 target_include_directories(vitrine_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 find_package(miniz CONFIG REQUIRED)
 find_package(WavPack CONFIG REQUIRED)
-target_link_libraries(vitrine_tests PRIVATE miniz::miniz WavPack::WavPack vitrine::devices vitrine::automation vitrine::cores vitrine::jukebox nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
+target_link_libraries(vitrine_tests PRIVATE vitrine::disk2 miniz::miniz WavPack::WavPack vitrine::devices vitrine::automation vitrine::cores vitrine::jukebox nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
 vitrine_target_defaults(vitrine_tests)
 
 catch_discover_tests(vitrine_tests)

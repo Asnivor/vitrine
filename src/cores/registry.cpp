@@ -4,6 +4,7 @@
 #include "cores/registry.h"
 
 #include "cores/amstradcpc/amstrad_cpc.h"
+#include "cores/apple2/apple2.h"
 #include "cores/atari800/atari800.h"
 #include "cores/bbcmicro/bbc_micro.h"
 #include "cores/c16/c16.h"
@@ -43,6 +44,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &electron_factory(),
       &msx_factory(),
       &zx81_factory(),
+      &apple2_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });
