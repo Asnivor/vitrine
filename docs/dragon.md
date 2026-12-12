@@ -91,9 +91,11 @@ No redistributable replacement exists (the Dragon's BASIC is Microsoft's), so no
 - **No virtual calls per cycle:** the CPU and VDG are templates over their links; the rest are concrete members.
 - A frame ends at the field sync (FS rising), at an instruction boundary.
 - **Tapes:** the deck is read when the ROM reads PIA1 PA0 (exactly, at that tick), and into the sound mux once a
-  line. CAS files leave out the silence a real tape has where CSAVE started the motor; with a short leader the
-  loading ROM's motor delay passed the leader by (`?IO ERROR`), so the reader restores a second of silence before
-  each namefile block and the block after it (XRoar pads short leaders by skipping the delay instead).
+  line. CAS files keep only a few bytes of the leader a real tape has where CSAVE started the motor; the loading
+  ROM's motor delay then passed the leader by (`?IO ERROR`). The reader makes the leader up to 256 bytes before a
+  namefile block, the block after it and the first block after an end-of-file block, and finds blocks that follow
+  another with no leader at all (Brock's Kingdom's second file). XRoar instead skips the ROM's delay on a short
+  leader. CSAVE records through the DAC onto the tape (RECORD held through the motor's stops), written back as CSW.
 - **Cartridges:** a cartridge in or out builds the machine anew and powers it on (a cartridge goes in with the power
   off); the tape and disks stay. An autostart cartridge's CART (tied to Q on the board) toggles once a line, so
   FIRQ comes as the ROM enables it.
@@ -150,7 +152,25 @@ and Delta System cartridges, Downland and Canyon Climber (CoCo). The TOSEC tape 
 
 ### 9.1 The tape survey
 
-(Below, when run.)
+Every 13th tape of TOSEC's 536 Dragon games (42), loaded by `tools/dragon/survey.py` (in the night's scratch tools)
+through vitrine-cli with a Lua script: `CLOADM:EXEC` for a machine-code tape, `CLOAD` then `RUN` for BASIC, on a
+Dragon 32 without a disk cartridge, and a screenshot well after loading. After the CAS fixes (leaders made up,
+leaderless blocks found):
+
+- **37 reach their title, menu or first screen:** 3D Lunattack, Alcatraz, B.C. Bill, Black Sanctum, Brock's
+  Kingdom (a BASIC loader then two CLOADMs), Catalyst, The Chocolate Factory, Color Space War, Crazy Foota 2,
+  Cuthbert in the Mine, Desperado Dan, Dragon Darts, Dream Machine, Escape, Flag!, The Fruity Machine, Grid Runner,
+  Hornets, Interplanetary Trader, Mansion of Doom, Moon Cresta, Mystery of the Java Star, Number Puzzler,
+  Pettigrew's Diary, Pyradventure, The Ring of Darkness, Shape Up, Slide, Space Monopoly, Sporting Decathlon, Supa
+  Nova, Taskship, Trun, Waxworks, Wizard War, Zorakk the Conqueror, and Komet Kaze (its title in high-resolution
+  stripes: an NTSC artefact-colour picture, which a PAL Dragon shows as stripes).
+- **The harness's own failures (3):** Lost in Space (RUN typed while it still loaded), Trace Race (a BASIC tape
+  with no namefile the script recognised, given CLOADM: ?FM ERROR), Jump Jet (still loading its subroutines at the
+  screenshot).
+- **Open (2):** Gis-A-Job stops in its OASIS BASIC runtime ("EXECUTION ERROR A, CURRENT LINE IS 3"); Scarfman
+  loads (its namefile found) and then stays on the search screen. Neither is understood yet.
+
+Before the fixes, 8 of the 42 failed with ?IO ERROR (short leaders, and Brock's Kingdom's leaderless blocks).
 
 ## 10. Open items
 
