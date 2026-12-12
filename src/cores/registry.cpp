@@ -20,7 +20,11 @@ namespace vitrine::cores {
 // An explicit list rather than self-registration via static initialisers: static libraries
 // silently drop object files nothing references, which would make cores vanish from the build.
 std::span<const emu::CoreFactory* const> all_cores() {
+<<<<<<< HEAD
   // (sized by std::to_array: a hand-kept count goes wrong as cores are added)
+=======
+  // (sized by its entries: a hand-kept count went wrong in a merge and left a null at the end)
+>>>>>>> main
   static const auto kCores = std::to_array<const emu::CoreFactory*>({
       &zxspectrum_factory(),
       &samcoupe_factory(),

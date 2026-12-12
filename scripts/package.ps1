@@ -87,7 +87,7 @@ if ($Output) {
   # Every core's firmware should resolve there. The CLI has no default user firmware folder (the GUI uses
   # userdata/firmware beside vitrine.exe), so it is named.
   $report = & (Join-Path $out 'vitrine-cli.exe') firmware --firmware-dir $outFirmware
-  $missing = @($report | Where-Object { $_ -match ':\s+MISSING' })
+  $missing = @($report | Where-Object { $_ -cmatch ':\s+MISSING' })
   if ($missing.Count) {
     Write-Warning "build/output is missing required firmware:`n$($missing -join "`n")"
   }
