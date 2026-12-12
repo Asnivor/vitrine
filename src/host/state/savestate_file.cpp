@@ -3,6 +3,7 @@
 
 #include "host/state/savestate_file.h"
 
+#include "common/long_path.h"
 #include "common/version.h"
 #include "host/state/codec.h"
 
@@ -68,7 +69,8 @@ std::vector<std::byte> write_savestate(Session& session) {
   nlohmann::ordered_json info;
   info["core"] = session.factory().info().id;
   info["frame"] = session.core().counters().frame;
-  info["saved_at"] = std::format("{:%FT%TZ}", std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
+  info["saved_at"] =
+      std::format("{:%FT%TZ}", std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
   info["media"] = first_media_name(session);
   info["emulator"] = emulator_string();
 
@@ -176,7 +178,7 @@ LoadedSavestate read_savestate(Session& session, std::span<const std::byte> file
 }
 
 std::vector<std::byte> read_file(const std::filesystem::path& path) {
-  std::ifstream in(path, std::ios::binary);
+  std::ifstream in(long_path(path), std::ios::binary);
   if (!in) {
     throw std::runtime_error("could not open " + path.string());
   }

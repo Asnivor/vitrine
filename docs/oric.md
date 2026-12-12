@@ -165,7 +165,7 @@ as the other cores. The on-screen keyboard draws the Oric-1's or the Atmos's lay
 | Setting | Kind | Values |
 |---|---|---|
 | Model | sync | Atmos (default), Oric-1 48K, Oric-1 16K, Pravetz 8D |
-| Disk interface | sync | None (default), Microdisc, Jasmin |
+| Disk interface | sync | Microdisc (default; None without its EPROM), None, Jasmin |
 | Joystick interface | sync | None (default), IJK, PASE/Altai |
 | Start media when inserted | sync | on |
 | Auto start/stop tape | sync | on |
@@ -177,11 +177,28 @@ as the other cores. The on-screen keyboard draws the Oric-1's or the Atmos's lay
 
 ## 7. Media
 
-- **Tape** (`tap`, `wav`, `csw`): the Oric .TAP (`oric_tap`), each file a block named by its name, type and
-  addresses; WAV and CSW play as recorded. Recording (Record Tape) takes PB7 and writes a CSW.
-- **Disks** (`dsk`, and the flux formats): MFM_DISK, ORICDISK and the Jasmin's raw images (`formats/oric`);
-  HFE and the other flux formats through the shared loader. A disk the machine wrote to is written back as an
-  MFM_DISK.
+- **Tape** (`tap`, `ta1`-`ta9`, `wav`, `csw`, `wv`): the Oric .TAP (`oric_tap`), each file a block named by its
+  name, type and addresses; WAV and CSW play as recorded, and WavPack (`.wv`, TOSEC's recordings) is decoded to
+  a WAV first (`tape/formats/wavpack`, libwavpack). Recording (Record Tape) takes PB7 and writes a CSW.
+- **Multipart games** (TOSEC's `[Multipart]` set): a game's later parts are .TAP files named `.ta1`-`.ta9` (a few
+  `.bas`, `.bin`, `.l` or a number) beside its `.tap`. Opening any part, or a zip of them, makes one tape of them
+  all, the `.tap` first and then `.ta1`, `.ta2`... (`merge_files`; the host offers a file's fellows of the same name
+  in its folder, `host::merge_siblings`, recorded in movies as the file's path with `|+`). A part that isn't a
+  .TAP keeps the set from merging, and the files go in one by one.
+- **Slow-format recordings**: a WAV, CSW or WavPack in the Oric's slow format (a 0 as four 1200 Hz cycles) has
+  `CLOAD"",S` typed instead of `CLOAD""` (found by its runs of long half-cycles; a .TAP is always fast).
+- **Disks** (`dsk`, `hxcstream`, `raw`, and the flux formats): MFM_DISK, ORICDISK and the Jasmin's raw images
+  (`formats/oric`); HFE and the other flux formats through the shared loader. A flux dump kept as one file per
+  track (TOSEC's `[HXCSTREAM]` sets, a folder of `trackNN.S.hxcstream` per disk side; KryoFlux `.raw` likewise) is
+  opened by any one of its files, or as a zip: the folder's files make the disk. A disk the machine wrote to is
+  written back as an MFM_DISK.
+- **The Microdisc is fitted by default**: most Oric disks are for it. With drive A empty at power-on it starts
+  BASIC (its EPROM paged out, as the EPROM's own code does once it gives up) rather than waiting at "insert system
+  disc", so tapes load with it fitted; a disk then put in drive A powers the machine on again to boot it (only
+  while it hasn't booted a disk: a swap later is just a swap). Part of Start media when inserted.
+- TOSEC 2024 (`tests/data/local/oric/tosec2024`, local only): every DSK, HxC set, multipart game and WavPack
+  tape goes in (the sweep in the day log); Sedoric boots from the HxC sets, the Minigame Compo disk runs, Bozy's
+  three parts load, and Oric Chess loads from its slow-format WavPack recording.
 - Snapshots: Oricutron's `.sna` is its own internal dump; not supported (§10).
 - **Start media when inserted** (a sync setting, on by default, as the C64's): a tape put in while BASIC waits
   (its ReadKey running from the ROM: C5E8 in 1.1 and the Pravetz, C5F8 in 1.0) has CLOAD"" typed on the

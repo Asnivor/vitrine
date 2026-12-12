@@ -150,11 +150,19 @@ the CTC and the memory map. The right joystick port reads as the cursor keys and
 
 | `mtx.sdx` | SDX ROM, type 07 (MEMU's) | 96482bf5ef318d45aa7d329c6cfb27306c817f94 | MEMU's `run_time/roms/sdx-type07.rom` |
 | `mtx.cpm` | CP/M boot ROM, type 07 (MEMU's) | 1f2b9aa2178c937a357fc28b31a617ad47c8fee0 | MEMU's `boot-type07.rom` |
+| `mtx.fdx` | FDX boot PROM, FDX01-V03 6/4/84 (checksum C91E); FDX02-V03 (E435) also known | 0e83561dec5cdd6ca51d6b0854e29b4adeb545d8 | primrosebank.net's MTX ROMs page (`mtx512roms.htm`: `FDX_CPM_C91E.zip`, `FDX_CPM_E435.zip`) |
+| `mtx.fdxbas` | The single-drive FDX's BASIC ROM, checksum 7E63 (16K: two 8K builds three bytes apart; the first goes in slot 5) | e631ae09828ee61a46698548dee109bf8be06029 | primrosebank's ROMs page (`FDXsingle.zip`) |
 | `mtx.cfx` | CFX ROM (MEMU's) | 704c67929ba44e878662db51cd34d49dd5c1d3be | MEMU's `CFX.rom` |
 | `mtx.80col` | 80-column character PROM (optional) | f84883f79bed34501e5828336894fad929bddbb5 | not found; MEMU's drawing (public domain) is built in |
 
 MAME's dumps of the SDX and CP/M ROMs (sdxbas07, sdxbas03, sdxcpm07) and of the CFX (several builds) are
-declared too. Media: TOSEC's "Memotech MTX" pack and GameBase MTX 2013 (archive.org), MEMU's sample tapes and
+declared too. So are primrosebank's (`mtx512roms.htm`):
+- the German MTX500's OS and BASIC (MTX2A, MTX2B; accepted, the UK ones preferred);
+- Memotech's own SDX BASIC type 07 (checksum 1F97; MEMU's has Andy Key's fixes);
+- the SDX CP/M ROM (98E7, the same as sdxcpm07).
+
+Kept locally as ROM-board software rather than firmware: NewWord, HiSoft Pascal 1.4 and the Node Ring ROM. The
+Video Wall's ROMs (Reflex, DDFS) are password-protected on the site. Media: TOSEC's "Memotech MTX" pack and GameBase MTX 2013 (archive.org), MEMU's sample tapes and
 disks, the BAS games disk (archive.org `bas-games-disk-sdx-fdx-type-07`) and the CFX sample card
 (`instructions_202403`), all in `tests/data/local/mtx`.
 
@@ -168,7 +176,7 @@ keypad and its editing keys and arrows; F1-F8 unbound (the host's hotkeys).
 ## 7. Settings
 
 Sync: `model` (MTX500, MTX512, RS128), `ram` (32K-512K, per model), `country`, `joysticks`, `vdp_timing`
-(Real, Ideal), `disk_system` (None, SDX, SDX with CP/M and the 80-column board, CFX), `disk_drives` (1, 2),
+(Real, Ideal), `disk_system` (SDX by default: BASIC starts as without it, and the drives are there for USER DIR, USER LOAD and the rest; None when its ROM is missing; None, SDX with CP/M and the 80-column board, FDX, FDX without CP/M, CFX), `disk_drives` (1, 2),
 `silicon_disc` (None, 512K, 8M),
 `auto_tape`, `accelerate_loaders`, `flash_load`, `printer`. Cosmetic: `screen` (Auto, TV, the 80-column
 monitor), `signal` (Clean, or PAL composite: the TMS9929A's Y, R-Y and B-Y levels on the subcarrier through the
@@ -196,9 +204,14 @@ The devices' own: `[z80ctc]` (10 cases), `[tms9918]` (11 cases), `[z80dart]` (3 
 
 ## 10. Open items
 
-- **The FDX** itself (Memotech's FD1791 box at &40-&47 with its own boot ROM): no emulator has it (MEMU's "FDX"
-  mode is the SDX's controller with the CP/M boot ROM, as here; MAME's is a stub), and no description of its
-  ports and DMA was found. CP/M runs on the SDX's hardware instead (decision in §11).
+- **The FDX: done, with these left.**
+  - **Booting a type 07 disk.** The FDX01-V03 PROM boots type 03 (40-track) disks ("Boot B03"). A type 07 disk
+    stops after the BIOS's sign-on, as it would on the machine, unless ZMON's `B<d>07` is typed. Two ways on:
+    the monitor reached from the GUI, or a type 07 PROM if one turns up.
+  - **The 80-column character PROM.** primrosebank's `80char_0743.hex` (8K, in Intel HEX) matches neither half
+    of MAME's alpha dump, and its layout isn't worked out yet. The graphics PROM, which MAME lacks, may be in it.
+  - **Writing by DMA** has only run under the PROM's own boot. Formatting and CP/M saves on the FDX are untried.
+  - **8" drives** (configs 10-13) aren't emulated: the 8" chain's READY stays low.
 - The RS128's serial ports go nowhere yet: the DART sends into the void and nothing arrives (a host serial
   link or a file could be wired to it).
 - The Silicon Disc's other three drives (&54-&5F): one is fitted.
@@ -214,8 +227,16 @@ The devices' own: `[z80ctc]` (10 cases), `[tms9918]` (11 cases), `[z80dart]` (3 
 - **.MTX tapes play as a stream** (MEMU's way), not as a deck's fixed records: LOAD works out each record's
   length from what it has read, so the file can't be cut beforehand; each motor start begins a record at the
   next unread byte.
-- **CP/M on the SDX's hardware**: the "FDX" CP/M system is built from the SDX controller, the CP/M boot ROM and
-  the 80-column board (MEMU's CPM configuration). The real FDX's controller is left for when it is documented.
+- **CP/M on the SDX's hardware** (`disk_system=CPM`, as MEMU does it): the SDX's controller, its CP/M boot ROM
+  and the 80-column board.
+- **The FDX as it was** (`disk_system=FDX`, 2026-12-12): the FDCX1 board as Memotech's *MTX-FDX Technical
+  Manual* describes it, run by the FDX's own boot PROM (primrosebank's dumps).
+  - The FD1791 sits at &40-&43, the status/control byte at &44, DRIVE SELECT CHANGE at &45, and the DMA
+    address at &46/&47.
+  - Data moves by DMA into the memory the CPU sees, a byte whenever the 1791 raises DRQ.
+  - Its READY bits follow the PROM, not the manual: bit 7 for the 5.25" chain.
+  - It shares the drives and the WD1793 with the SDX (`mtx::Sdx`, `Wiring::Fdcx1`).
+  - The board inverts the 1791's data bus: the PROM writes the plain command values (&80, &D0).
 - **The SDX's ROM in slot 5** (MEMU's), with the CP/M boot ROM in slot 4; MAME puts the SDX's in slot 3 (the ROM
   finds its own slot, so either works).
 - **"Real" VDP access timing by default**: the survey's pictures (every GameBase game, 14 seconds after loading)

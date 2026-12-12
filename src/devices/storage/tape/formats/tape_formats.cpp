@@ -6,6 +6,8 @@
 
 #include "devices/storage/tape/formats/tape_formats.h"
 
+#include "devices/storage/tape/formats/wavpack/wavpack_format.h"
+
 #include "common/compress.h"
 
 
@@ -101,6 +103,10 @@ std::vector<TapeBlock> read_tape(std::span<const std::uint8_t> data) {
   }
   if (is_wav(data)) {
     return read_wav(data);
+  }
+  if (is_wavpack(data)) {
+    const auto wav = wavpack_to_wav(data);
+    return read_wav(wav);
   }
   if (is_uef(data)) {
     return read_uef(data);

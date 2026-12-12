@@ -11,6 +11,7 @@
     "lua",
     "sol2",
     "asio",
+    "wavpack",
     {
       "name": "curl",
       "default-features": false,

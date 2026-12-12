@@ -6,7 +6,6 @@
 #include "host/movie/movie.h"
 #include "host/session.h"
 #include "host/state/codec.h"
-
 #include "support/temp_path.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -61,7 +60,7 @@ TEST_CASE("A zip's media for a slot come out in name order with archive paths", 
   REQUIRE(bay != nullptr);
   CHECK(host::media_slot_for(archive, *bay) == 0u);
   const auto files = host::read_media_files(archive, *bay, 0);
-  REQUIRE(files.size() == 2);  // the .txt is not for the tape slot
+  REQUIRE(files.size() == 2); // the .txt is not for the tape slot
   CHECK(files[0].name == "side a.tap");
   CHECK(files[1].name == "side b.tap");
   CHECK(files[0].path.ends_with("game.zip|side a.tap"));
@@ -102,4 +101,66 @@ TEST_CASE("A movie finds media inside a zip beside it", "[host][media]") {
   moved.media[0].path = "Z:/gone/set.zip|one.tap";
   auto pb = make_session();
   CHECK_NOTHROW(pb.start_playback(moved, host::file_media_resolver(dir)));
+}
+
+namespace {
+
+// A bay with one slot that merges any two or more files by joining them in the order given.
+class JoiningBay final : public emu::MediaBay {
+public:
+  [[nodiscard]] std::span<const emu::MediaSlot> slots() const override { return slots_; }
+  std::size_t add(std::size_t, std::vector<std::uint8_t>, std::string) override { return 0; }
+  void select(std::size_t, std::optional<std::size_t>) override {}
+  void remove(std::size_t, std::size_t) override {}
+  [[nodiscard]] std::vector<std::string> queue(std::size_t) const override { return {}; }
+  [[nodiscard]] std::optional<std::size_t> current(std::size_t) const override { return std::nullopt; }
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  merge_files(std::size_t, std::span<const emu::NamedFile> files) const override {
+    if (files.size() < 2) {
+      return std::nullopt;
+    }
+    std::vector<std::uint8_t> out;
+    for (const auto& f : files) {
+      out.insert(out.end(), f.data.begin(), f.data.end());
+    }
+    return out;
+  }
+
+private:
+  std::vector<emu::MediaSlot> slots_{{"disk", "Disk", {"hxcstream", "tap", "ta1"}}};
+};
+
+} // namespace
+
+TEST_CASE("A file's fellows in its folder make one medium, and its path finds them again", "[host][media]") {
+  const auto dir = temp_dir() / "siblings";
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir / "side a");
+  write(dir / "side a" / "track01.0.hxcstream", bytes({2}));
+  write(dir / "side a" / "track00.0.hxcstream", bytes({1}));
+  write(dir / "side a" / "notes.txt", bytes({9}));
+  write(dir / "game.tap", bytes({5}));
+  write(dir / "game.ta1", bytes({6}));
+  write(dir / "other.tap", bytes({7}));
+  const JoiningBay bay;
+
+  // a flux set: the folder's files of the type, in name order; named by the folder
+  const auto flux = host::read_media_files(dir / "side a" / "track01.0.hxcstream", bay, 0);
+  REQUIRE(flux.size() == 1);
+  CHECK(flux[0].data == std::vector<std::uint8_t>{1, 2});
+  CHECK(flux[0].name == "side a");
+  CHECK(flux[0].path.ends_with("|+"));
+  CHECK(host::merge_siblings(dir / "side a" / "track00.0.hxcstream", bay, 0) == std::vector<std::uint8_t>{1, 2});
+
+  // a multipart game: the files of its name, whatever their type
+  const auto parts = host::read_media_files(dir / "game.tap", bay, 0);
+  REQUIRE(parts.size() == 1);
+  CHECK(parts[0].data == std::vector<std::uint8_t>{6, 5}); // (the bay orders them; this one joins by name)
+  CHECK(parts[0].name == "game.tap");
+
+  // a file alone stays alone
+  const auto alone = host::read_media_files(dir / "other.tap", bay, 0);
+  REQUIRE(alone.size() == 1);
+  CHECK(alone[0].data == std::vector<std::uint8_t>{7});
+  CHECK_FALSE(alone[0].path.ends_with("|+"));
 }

@@ -12,13 +12,16 @@
 #include "devices/cpu/m6502/m6502_disassembler.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
 #include "devices/storage/tape/formats/tape_formats.h"
+#include "devices/storage/tape/formats/wavpack/wavpack_format.h"
 #include "emu/media_queue.h"
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cstdio>
 #include <memory>
 #include <stdexcept>
@@ -34,16 +37,16 @@ using namespace vitrine::emu;
 using oric::Model;
 
 constexpr int kCpuHz = oric::Machine::kCpuHz;
-constexpr int kNominalFrame = oric::Ula::kCyclesPerLine * oric::Ula::kLines50;  // 19,968: 50.08 Hz
+constexpr int kNominalFrame = oric::Ula::kCyclesPerLine * oric::Ula::kLines50; // 19,968: 50.08 Hz
 
 // the clean picture: the 40 columns and 224 lines with a black border round them
 constexpr int kCleanBorderX = 24, kCleanBorderY = 16;
 constexpr int kCleanWidth = 240 + 2 * kCleanBorderX;
 constexpr int kCleanHeight = 224 + 2 * kCleanBorderY;
 
-constexpr std::array<const char*, 9> kTapeControls = {"Play Tape",       "Stop Tape",       "RTZ Tape",
+constexpr std::array<const char*, 9> kTapeControls = {"Play Tape",       "Stop Tape",        "RTZ Tape",
                                                       "Record Tape",     "Insert Next Tape", "Insert Previous Tape",
-                                                      "Next Tape Block", "Prev Tape Block", "Get Tape Status"};
+                                                      "Next Tape Block", "Prev Tape Block",  "Get Tape Status"};
 
 constexpr std::array<std::uint32_t, 9> kPalette = {0xFF000000, 0xFFFF0000, 0xFF00FF00, 0xFFFFFF00, 0xFF0000FF,
                                                    0xFFFF00FF, 0xFF00FFFF, 0xFFFFFFFF, 0xFF000000};
@@ -58,22 +61,31 @@ const SettingsSchema& sync_schema_instance() {
                "fixed the Oric-1's tape and BASIC bugs. The Oric-1 (1983, BASIC 1.0) came with 48K or 16K; some "
                "early software needs it. The Pravetz 8D (1985) is Bulgaria's Atmos, with its own BASIC (Latin and "
                "Cyrillic) and keyboard; its Apple II style disks aren't emulated.",
-               "Atmos", {{"Atmos", "Oric Atmos (48K)"}, {"Oric1", "Oric-1 (48K)"}, {"Oric1_16K", "Oric-1 (16K)"},
-                         {"Pravetz8D", "Pravetz 8D"}});
+               "Atmos",
+               {{"Atmos", "Oric Atmos (48K)"},
+                {"Oric1", "Oric-1 (48K)"},
+                {"Oric1_16K", "Oric-1 (16K)"},
+                {"Pravetz8D", "Pravetz 8D"}});
     s.add_enum("disk_interface", "Disk interface",
                "A disk interface on the expansion port, with its EPROM: Oric's own Microdisc (Oric DOS, Sedoric: most "
                "Oric disks are for it), the Jasmin (its own TDOS), or none (tape only). The Microdisc boots its disk "
-               "at power-on; the Jasmin boots with its BOOT button.",
-               "None", {{"None", "None"}, {"Microdisc", "Microdisc"}, {"Jasmin", "Jasmin"}});
+               "at power-on; the Jasmin boots with its BOOT button. Without the Microdisc's EPROM the machine starts "
+               "with no disk interface, and says so.",
+               "Microdisc", {{"None", "None"}, {"Microdisc", "Microdisc"}, {"Jasmin", "Jasmin"}});
     s.add_enum("joystick", "Joystick interface",
                "A joystick interface: the IJK (on the printer port: most games that take a joystick read it) or "
                "the PASE (on port A), each with two sticks; or none.",
                "None", {{"None", "None"}, {"Ijk", "IJK"}, {"Pase", "PASE / Altai"}});
-    s.add_bool("autostart", "Start media when inserted",
-               "A tape put in while BASIC waits for a command loads itself: CLOAD\"\" is typed, and the program runs "
-               "as it loads (most do); a disk put in drive A of a Jasmin boots, its BOOT button pressed once BASIC is "
-               "up. The machine still loads it; only the typing and the button are done for you.",
-               true);
+    s.add_bool(
+        "autostart", "Start media when inserted",
+        "A tape put in while BASIC waits for a command loads itself: CLOAD\"\" is typed (CLOAD\"\",S for a recording "
+        "in the slow format), and the program runs "
+        "as it loads (most do); a disk put in drive A of a Jasmin boots, its BOOT button pressed once BASIC is "
+        "up. With the Microdisc and drive A empty, the machine starts BASIC (not \"insert system disc\"), and a disk "
+        "put in "
+        "drive A then powers it on again to boot. The machine still loads it; only the typing and the button are "
+        "done for you.",
+        true);
     s.add_bool("auto_tape", "Auto start/stop tape",
                "Start the tape when the machine closes the cassette motor relay, and stop it when it opens it, as "
                "a recorder plugged into the motor socket does.",
@@ -110,9 +122,12 @@ const SettingsSchema& settings_schema_instance() {
 }
 
 Model model_of(const std::string& v) {
-  if (v == "Oric1") return Model::Oric1;
-  if (v == "Oric1_16K") return Model::Oric1_16K;
-  if (v == "Pravetz8D") return Model::Pravetz8D;
+  if (v == "Oric1")
+    return Model::Oric1;
+  if (v == "Oric1_16K")
+    return Model::Oric1_16K;
+  if (v == "Pravetz8D")
+    return Model::Pravetz8D;
   return Model::Atmos;
 }
 
@@ -172,8 +187,14 @@ public:
                                                     : firmware("oric.basic10", "Oric-1 BASIC 1.0 ROM");
     const auto& di = sync.get_string("disk_interface");
     if (di == "Microdisc") {
-      config.disk = oric::DiskInterface::Microdisc;
-      config.disk_rom = firmware("oric.microdisc", "Microdisc EPROM");
+      // (the default: without its EPROM, tape only rather than no machine)
+      if (auto rom = params.firmware ? params.firmware("oric.microdisc") : std::nullopt) {
+        config.disk = oric::DiskInterface::Microdisc;
+        config.disk_rom = std::move(*rom);
+      } else if (params.message) {
+        params.message(
+            "The Microdisc's EPROM (oric.microdisc) is missing: no disk interface. See the firmware manager.");
+      }
     } else if (di == "Jasmin") {
       config.disk = oric::DiskInterface::Jasmin;
       config.disk_rom = firmware("oric.jasmin", "Jasmin ROM");
@@ -183,6 +204,7 @@ public:
     config.auto_tape = sync.get_bool("auto_tape");
     autostart_ = sync.get_bool("autostart");
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
+    config.basic_without_disk = sync.get_bool("autostart");
     config.printer = sync.get_bool("printer");
     config.vsync_cable = sync.get_bool("vsync_cable");
     machine_ = std::make_unique<oric::Machine>(std::move(config));
@@ -192,12 +214,16 @@ public:
     if (machine_->has_disk_interface()) {
       for (int d = 0; d < 2; ++d) {
         drive_slot_[static_cast<std::size_t>(d)] = media_slots_.size();
-        media_slots_.push_back({d == 0 ? "drive_0" : "drive_1", d == 0 ? "Drive A" : "Drive B",
-                                {"dsk", "hfe", "scp", "ipf", "td0"}});
+        media_slots_.push_back({d == 0 ? "drive_0" : "drive_1",
+                                d == 0 ? "Drive A" : "Drive B",
+                                {"dsk", "hfe", "scp", "ipf", "td0", "hxcstream", "raw"}});
       }
     }
     tape_slot_ = media_slots_.size();
-    media_slots_.push_back({"tape", "Tape", {"tap", "wav", "csw"}});
+    // (TOSEC's multipart games keep their later parts as .ta1-.ta9, and a few as .bas, .bin, .l or a number: all
+    // Oric TAP; WavPack-compressed recordings as .wv)
+    media_slots_.push_back(
+        {"tape", "Tape", {"tap", "ta1", "ta2", "ta3", "ta4", "ta5", "ta6", "ta7", "ta8", "ta9", "wav", "csw", "wv"}});
     put_settings(params.settings);
   }
 
@@ -213,10 +239,10 @@ public:
     m.basic_waiting = false;
     m.execute_frame(flags.render_video);
     if (typing_.phase == kAwaitJasmin && m.basic_waiting) {
-      m.jasmin_boot();  // (BASIC has set its character set up: FT-DOS keeps it)
+      m.jasmin_boot(); // (BASIC has set its character set up: FT-DOS keeps it)
       typing_ = {};
     } else if (typing_.phase == kAwaitBasic && m.basic_waiting) {
-      typing_.text = "CLOAD\"\"\r";
+      typing_.text = slow_tape_ ? "CLOAD\"\",S\r" : "CLOAD\"\"\r";
       typing_.pos = 0;
       typing_.tick = 0;
       typing_.phase = kTyping;
@@ -304,20 +330,34 @@ protected:
   [[nodiscard]] void* query_service(ServiceId id) override {
     const bool disks = machine_->has_disk_interface();
     switch (id) {
-    case ServiceId::MemoryDomains: return static_cast<MemoryDomains*>(this);
-    case ServiceId::MediaBay: return static_cast<MediaBay*>(this);
-    case ServiceId::TapeDeck: return static_cast<TapeDeckStatus*>(this);
-    case ServiceId::DriveLight: return static_cast<DriveLight*>(this);
-    case ServiceId::DriveActivity: return disks ? static_cast<DriveActivity*>(this) : nullptr;
-    case ServiceId::DiskInfo: return disks ? static_cast<DiskInfo*>(this) : nullptr;
-    case ServiceId::OnScreenKeyboard: return static_cast<OnScreenKeyboard*>(this);
-    case ServiceId::Debuggable: return static_cast<Debuggable*>(this);
-    case ServiceId::Disassembler: return static_cast<Disassembler*>(this);
-    case ServiceId::Tracer: return static_cast<Tracer*>(this);
-    case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
-    case ServiceId::SoundChipLog: return static_cast<SoundChipLog*>(this);
-    case ServiceId::Printer: return machine_->config().printer ? static_cast<emu::Printer*>(this) : nullptr;
-    default: return nullptr;
+    case ServiceId::MemoryDomains:
+      return static_cast<MemoryDomains*>(this);
+    case ServiceId::MediaBay:
+      return static_cast<MediaBay*>(this);
+    case ServiceId::TapeDeck:
+      return static_cast<TapeDeckStatus*>(this);
+    case ServiceId::DriveLight:
+      return static_cast<DriveLight*>(this);
+    case ServiceId::DriveActivity:
+      return disks ? static_cast<DriveActivity*>(this) : nullptr;
+    case ServiceId::DiskInfo:
+      return disks ? static_cast<DiskInfo*>(this) : nullptr;
+    case ServiceId::OnScreenKeyboard:
+      return static_cast<OnScreenKeyboard*>(this);
+    case ServiceId::Debuggable:
+      return static_cast<Debuggable*>(this);
+    case ServiceId::Disassembler:
+      return static_cast<Disassembler*>(this);
+    case ServiceId::Tracer:
+      return static_cast<Tracer*>(this);
+    case ServiceId::ExecHooks:
+      return static_cast<ExecHooks*>(this);
+    case ServiceId::SoundChipLog:
+      return static_cast<SoundChipLog*>(this);
+    case ServiceId::Printer:
+      return machine_->config().printer ? static_cast<emu::Printer*>(this) : nullptr;
+    default:
+      return nullptr;
     }
   }
 
@@ -425,19 +465,32 @@ private:
         continue;
       }
       switch (t) {
-      case 0: m.deck.play(); break;
-      case 1: m.deck.stop(); break;
-      case 2: m.deck.rewind(); break;
-      case 3: m.deck.record(); break;
+      case 0:
+        m.deck.play();
+        break;
+      case 1:
+        m.deck.stop();
+        break;
+      case 2:
+        m.deck.rewind();
+        break;
+      case 3:
+        m.deck.record();
+        break;
       case 4:
       case 5:
         if (const auto n = tapes_.neighbour(t == 4)) {
           select(tape_slot_, *n);
         }
         break;
-      case 6: m.deck.skip_block(true); break;
-      case 7: m.deck.skip_block(false); break;
-      default: break;
+      case 6:
+        m.deck.skip_block(true);
+        break;
+      case 7:
+        m.deck.skip_block(false);
+        break;
+      default:
+        break;
       }
     }
     m.clear_keys();
@@ -493,6 +546,8 @@ private:
         m.set_key(key_code("Key Quote"), true);
       } else if (c == ' ') {
         m.set_key(key_code("Key SPACE"), true);
+      } else if (c == ',') {
+        m.set_key(key_code("Key Comma"), true);
       } else {
         m.set_key(key_code(std::string("Key ") + c), true);
       }
@@ -515,6 +570,91 @@ private:
   }
 
   [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
+
+  // Files that make one medium only together: a flux dump's per-track files (an HxC stream or KryoFlux set) make a
+  // disk; a multipart game's tape files (TOSEC's .tap, then .ta1-.ta9 and the like) one tape, in their order.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    if (slot == tape_slot_) {
+      return merge_tapes(files);
+    }
+    if (slot != drive_slot_[0] && slot != drive_slot_[1]) {
+      return std::nullopt;
+    }
+    std::vector<devices::FluxStreamTrack> tracks;
+    for (const auto& f : files) {
+      int cylinder = 0;
+      int side = 0;
+      if (devices::parse_flux_stream_name(f.name, f.data, cylinder, side)) {
+        tracks.push_back({cylinder, side, {f.data.begin(), f.data.end()}});
+      }
+    }
+    if (tracks.empty()) {
+      return std::nullopt;
+    }
+    return devices::pack_flux_stream_set(std::move(tracks));
+  }
+
+  // A multipart game's parts as one tape: every file Oric TAP (two at least), the plain .tap first, then .ta1-.ta9,
+  // then the rest by name. An Oric TAP is its blocks one after another, so the parts simply follow each other.
+  [[nodiscard]] static std::optional<std::vector<std::uint8_t>> merge_tapes(std::span<const NamedFile> files) {
+    if (files.size() < 2) {
+      return std::nullopt;
+    }
+    std::vector<const NamedFile*> parts;
+    for (const auto& f : files) {
+      if (!devices::is_oric_tap(f.data)) {
+        return std::nullopt; // (not a multipart set: the files go in one by one)
+      }
+      parts.push_back(&f);
+    }
+    const auto rank = [](const std::string& name) {
+      std::string ext;
+      if (const auto dot = name.rfind('.'); dot != std::string::npos) {
+        ext = name.substr(dot + 1);
+      }
+      std::ranges::transform(ext, ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+      if (ext == "tap") {
+        return 0;
+      }
+      if (ext.size() == 3 && ext[0] == 't' && ext[1] == 'a' && ext[2] >= '0' && ext[2] <= '9') {
+        return 1 + (ext[2] - '0');
+      }
+      return 20;
+    };
+    std::ranges::stable_sort(parts, [&](const NamedFile* a, const NamedFile* b) {
+      const auto ra = rank(a->name), rb = rank(b->name);
+      return ra != rb ? ra < rb : a->name < b->name;
+    });
+    std::vector<std::uint8_t> tape;
+    for (const auto* p : parts) {
+      tape.insert(tape.end(), p->data.begin(), p->data.end());
+    }
+    return tape;
+  }
+
+  // A recording (WAV, CSW, WavPack) in the Oric's slow format, which CLOAD reads only with ",S". The slow format
+  // writes a 0 as four cycles of 1200 Hz, eight half-cycles of about 417 us in a row; the fast format never has
+  // more than two long half-cycles together, however coarsely it is sampled. So: many runs of six or more.
+  [[nodiscard]] static bool is_slow_recording(const std::vector<devices::TapeBlock>& blocks) {
+    int run = 0;
+    std::size_t runs = 0, seen = 0;
+    for (const auto& b : blocks) {
+      for (const int p : b.periods) { // (3.5 MHz T-states: 417 us is about 1460)
+        if (p >= 1092 && p < 2100) {
+          if (++run == 6) {
+            ++runs;
+          }
+        } else {
+          run = 0;
+        }
+        if (++seen >= 400000) {
+          return runs >= 50;
+        }
+      }
+    }
+    return runs >= 50;
+  }
 
   [[nodiscard]] int drive_of(std::size_t slot) const {
     for (int d = 0; d < 2; ++d) {
@@ -555,6 +695,11 @@ private:
         if (autostart_ && d == 0 && machine_->config().disk == oric::DiskInterface::Jasmin && typing_.phase == kIdle) {
           typing_.phase = kAwaitJasmin;
         }
+        // the Microdisc started BASIC for want of a disk: on again with it in, to boot it
+        if (d == 0 && machine_->booted_basic_without_disk()) {
+          machine_->power_on();
+          typing_ = {};
+        }
       }
       return index;
     }
@@ -565,7 +710,8 @@ private:
     try {
       if (devices::is_oric_tap(image)) {
         blocks = devices::read_oric_tap(image);
-      } else if (devices::is_wav(image) || devices::is_csw(image) || devices::is_tzx(image)) {
+      } else if (devices::is_wav(image) || devices::is_csw(image) || devices::is_tzx(image) ||
+                 devices::is_wavpack(image)) {
         blocks = devices::read_tape(image);
       } else {
         throw std::runtime_error(name + " is not an Oric tape");
@@ -574,13 +720,15 @@ private:
       throw std::runtime_error(e.what());
     }
     if (blocks.empty() && devices::is_oric_tap(image)) {
-      throw std::runtime_error(name + " has no Oric files on it");  // (a blank CSW or WAV is a tape to record on)
+      throw std::runtime_error(name + " has no Oric files on it"); // (a blank CSW or WAV is a tape to record on)
     }
+    const bool slow = !devices::is_oric_tap(image) && is_slow_recording(blocks);
     const auto index = tapes_.add(std::move(name), hash, std::move(blocks));
     if (!tapes_.current()) {
       select(slot, index);
+      slow_tape_ = slow;
       if (autostart_ && typing_.phase == kIdle) {
-        typing_.phase = kAwaitBasic;  // CLOAD"" once BASIC waits for a command
+        typing_.phase = kAwaitBasic; // CLOAD"" once BASIC waits for a command
       }
     }
     return index;
@@ -775,12 +923,30 @@ private:
   bool set_register(std::string_view name, std::uint64_t value) override {
     auto& c = machine_->cpu;
     const auto v8 = static_cast<std::uint8_t>(value);
-    if (name == "A") { c.A = v8; return true; }
-    if (name == "X") { c.X = v8; return true; }
-    if (name == "Y") { c.Y = v8; return true; }
-    if (name == "S") { c.S = v8; return true; }
-    if (name == "P") { c.P = v8; return true; }
-    if (name == "PC") { c.PC = static_cast<std::uint16_t>(value); return true; }
+    if (name == "A") {
+      c.A = v8;
+      return true;
+    }
+    if (name == "X") {
+      c.X = v8;
+      return true;
+    }
+    if (name == "Y") {
+      c.Y = v8;
+      return true;
+    }
+    if (name == "S") {
+      c.S = v8;
+      return true;
+    }
+    if (name == "P") {
+      c.P = v8;
+      return true;
+    }
+    if (name == "PC") {
+      c.PC = static_cast<std::uint16_t>(value);
+      return true;
+    }
     return false;
   }
   [[nodiscard]] std::uint64_t total_cycles() const override { return machine_->cycles(); }
@@ -791,7 +957,9 @@ private:
     auto d = devices::disassemble_m6502(static_cast<std::uint16_t>(address), peek(), devices::M6502Variant::Nmos6502);
     return {std::move(d.text), d.length};
   }
-  [[nodiscard]] std::string trace_header() const override { return "6502: PC, opcode, registers (A, X, Y, S, P), cycles"; }
+  [[nodiscard]] std::string trace_header() const override {
+    return "6502: PC, opcode, registers (A, X, Y, S, P), cycles";
+  }
   void set_trace_sink(std::function<void(const TraceLine&)> sink) override {
     trace_sink_ = std::move(sink);
     hook_cpu();
@@ -837,9 +1005,9 @@ private:
             flags[static_cast<std::size_t>(i)] = static_cast<char>(flags[static_cast<std::size_t>(i)] - 32);
           }
         }
-        trace_sink_({"$" + hex(pc, 4) + "  " + d.text,
-                     "A:" + hex(c.A, 2) + " X:" + hex(c.X, 2) + " Y:" + hex(c.Y, 2) + " S:" + hex(c.S, 2) + " P:" + flags +
-                         " Cy:" + std::to_string(machine_->cycles())});
+        trace_sink_({"$" + hex(pc, 4) + "  " + d.text, "A:" + hex(c.A, 2) + " X:" + hex(c.X, 2) + " Y:" + hex(c.Y, 2) +
+                                                           " S:" + hex(c.S, 2) + " P:" + flags +
+                                                           " Cy:" + std::to_string(machine_->cycles())});
       }
       if (exec_hook_) {
         exec_hook_(pc);
@@ -886,10 +1054,11 @@ private:
   std::size_t btn_reset_ = 0, btn_power_ = 0;
   int btn_boot_ = -1;
   std::array<std::vector<std::size_t>, 2> joy_buttons_;
-  std::array<bool, 11> held_{};  // power, 9 tape, Jasmin boot
+  std::array<bool, 11> held_{}; // power, 9 tape, Jasmin boot
 
   std::vector<std::size_t> tape_buttons_;
   std::vector<MediaSlot> media_slots_;
+  bool slow_tape_ = false; // the tape is in the slow format: CLOAD"",S (is_slow_recording)
   std::size_t tape_slot_ = 0;
   MediaQueue<std::vector<devices::TapeBlock>> tapes_;
   std::optional<std::size_t> in_deck_;
@@ -934,7 +1103,11 @@ private:
 class OricFactory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"oric", "Oric", "Oric", "Oric", "Vitrine contributors",
+    static const CoreInfo kInfo{"oric",
+                                "Oric",
+                                "Oric",
+                                "Oric",
+                                "Vitrine contributors",
                                 "The Oric-1 (16K and 48K), the Oric Atmos and the Pravetz 8D, with tapes and the "
                                 "Microdisc and Jasmin disk interfaces.",
                                 "Tangerine"};
@@ -946,16 +1119,24 @@ public:
     using S = KnownDump::Status;
     // required: the Atmos's (the default); the others are checked as the machine is built
     static const std::vector<FirmwareRequirement> kFirmware = {
-        {"oric.basic11", "Atmos BASIC 1.1", true,
+        {"oric.basic11",
+         "Atmos BASIC 1.1",
+         true,
          {{"9451a1a09d8f75944dbd6f91193fc360f1de80ac", 16384, "BASIC 1.1b", S::Ideal},
           {"589ff66fac8e06d65af3369491faa67a71f1322a", 16384, "BASIC 1.1 UK", S::Acceptable}}},
-        {"oric.basic10", "Oric-1 BASIC 1.0", false,
+        {"oric.basic10",
+         "Oric-1 BASIC 1.0",
+         false,
          {{"333116e6884d85aaa4dfc7578a91cceeea66d016", 16384, "BASIC 1.0", S::Ideal},
           {"84759cc8faae53070f1c8ce8408982a0edcb0796", 16384, "BASIC 1.0 UK", S::Acceptable}}},
-        {"oric.microdisc", "Microdisc EPROM", false,
+        {"oric.microdisc",
+         "Microdisc EPROM",
+         false,
          {{"0d2ef6e67322f48f4b7e08d8bbe68827e2074561", 8192, "Microdisc", S::Ideal}}},
         {"oric.jasmin", "Jasmin ROM", false, {{"70e59b8abd67092f050462abc6cb5271e4c15f01", 2048, "Jasmin", S::Ideal}}},
-        {"oric.pravetz8d", "Pravetz 8D ROM", false,
+        {"oric.pravetz8d",
+         "Pravetz 8D ROM",
+         false,
          {{"7afc276cb118adff72e4f16698f94bf3b2c64146", 16384, "Pravetz 8D", S::Ideal}}},
     };
     return kFirmware;
@@ -966,16 +1147,33 @@ public:
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     // where the Oric's keys sit, on a UK PC keyboard
     std::map<std::string, std::string> b{
-        {"Key ESC", "Escape"},          {"Key Minus", "-"},          {"Key Equals", "="},
-        {"Key Backslash", "\\"},        {"Key DEL", "Backspace"},    {"Key CTRL", "Left Ctrl, Right Ctrl"},
-        {"Key LeftBracket", "["},       {"Key RightBracket", "]"},   {"Key RETURN", "Return"},
-        {"Key SemiColon", ";"},         {"Key Quote", "'"},          {"Key Left SHIFT", "Left Shift"},
-        {"Key Right SHIFT", "Right Shift"}, {"Key Comma", ","},      {"Key Period", "."},
-        {"Key Slash", "/"},             {"Key SPACE", "Space"},      {"Key Left", "Left"},
-        {"Key Right", "Right"},         {"Key Up", "Up"},            {"Key Down", "Down"},
-        {"Key FUNCT", "Left Alt"},      {"Reset Button", "Insert"},     {"Key C/L", "CapsLock"},
+        {"Key ESC", "Escape"},
+        {"Key Minus", "-"},
+        {"Key Equals", "="},
+        {"Key Backslash", "\\"},
+        {"Key DEL", "Backspace"},
+        {"Key CTRL", "Left Ctrl, Right Ctrl"},
+        {"Key LeftBracket", "["},
+        {"Key RightBracket", "]"},
+        {"Key RETURN", "Return"},
+        {"Key SemiColon", ";"},
+        {"Key Quote", "'"},
+        {"Key Left SHIFT", "Left Shift"},
+        {"Key Right SHIFT", "Right Shift"},
+        {"Key Comma", ","},
+        {"Key Period", "."},
+        {"Key Slash", "/"},
+        {"Key SPACE", "Space"},
+        {"Key Left", "Left"},
+        {"Key Right", "Right"},
+        {"Key Up", "Up"},
+        {"Key Down", "Down"},
+        {"Key FUNCT", "Left Alt"},
+        {"Reset Button", "Insert"},
+        {"Key C/L", "CapsLock"},
         {"Key Caret", "Right Alt"},
-        {"P1 Fire", "Pad1 A"},          {"P2 Fire", "Pad2 A"},
+        {"P1 Fire", "Pad1 A"},
+        {"P2 Fire", "Pad2 A"},
     };
     for (int p = 1; p <= 2; ++p) {
       const auto pad = "Pad" + std::to_string(p) + " ";
