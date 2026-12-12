@@ -22,7 +22,11 @@ namespace vitrine::devices {
 // - **CA2 and CB2 as outputs** (CRx bit 5 set): bit 4 set, they follow CRx bit 3. CB2 with bit 4 clear: a write of
 //   port B's data takes it low (bit 3 set: for one cycle, a pulse; bit 3 clear: until CB1's active edge).
 //   `cb2_fell()` reports each high-to-low step since the last call, so a printer can take port B's byte.
-// - **Not modelled:** CA2 and CB2 as interrupt inputs; CA2's read strobe.
+// - **CA2 and CB2's edge latches** (Acid800's PIA test vectors): CA2 driven low in manual mode ($34) and then put in
+//   input mode for a rising edge sets CRA bit 6; CB2 driven low then high ($34, $3C) and then put in any input mode
+//   sets CRB bit 6 (the Atari OS meets the latter on every SIO command). Pulse mode cancels the pending edge, handshake
+//   mode doesn't; an output mode clears bit 6. With CRx bit 3 in input mode, bit 6 asserts the IRQ.
+// - **Not modelled:** edges on CA2 and CB2 from outside as inputs; CA2's read strobe.
 class Mc6821 {
 public:
   void reset();
@@ -55,8 +59,8 @@ public:
   void set_ca1(bool level);
   void set_cb1(bool level);
   // IRQA and IRQB (true: asserted).
-  [[nodiscard]] bool irq_a() const { return (cra_ & 0x81) == 0x81; }
-  [[nodiscard]] bool irq_b() const { return (crb_ & 0x81) == 0x81; }
+  [[nodiscard]] bool irq_a() const { return (cra_ & 0x81) == 0x81 || (cra_ & 0x68) == 0x48; }
+  [[nodiscard]] bool irq_b() const { return (crb_ & 0x81) == 0x81 || (crb_ & 0x68) == 0x48; }
 
   void sync_state(emu::StateArchive& ar);
 
@@ -70,6 +74,9 @@ private:
   bool ca2_ = true;
   bool cb2_ = true;
   bool cb2_fell_ = false;
+  bool ca2_pending_ = false;  // CA2 driven low: a rising-edge input mode next sets CRA bit 6
+  bool cb2_low_ = false;      // CB2 driven low ...
+  bool cb2_pending_ = false;  // ... and then high: any input mode next sets CRB bit 6
 };
 
 } // namespace vitrine::devices

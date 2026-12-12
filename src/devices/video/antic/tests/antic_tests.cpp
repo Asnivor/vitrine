@@ -99,15 +99,41 @@ TEST_CASE("ANTIC: WSYNC lets go at cycle 105, VCOUNT counts pairs of lines", "[a
     r.antic.advance(r.gtia);
   }
   CHECK(r.antic.read(0x0B) == 20);  // line 40
-  r.antic.write(0x0A, 0, r.gtia);
-  CHECK(r.antic.take_wsync());
-  int released = -1;
+  r.antic.write(0x0A, 0, r.gtia);  // (at cycle 20)
+  int pulled = -1, releasing = -1;
   for (int i = 0; i < 114; ++i) {
     (void)r.antic.step(r.bus, r.gtia);
-    if (r.antic.wsync_release()) {
-      released = r.antic.x();
+    if (r.antic.wsync_releasing() && releasing < 0) {
+      releasing = r.antic.x();
+      r.antic.wsync_done();
+    }
+    if (r.antic.wsync_assert_tick()) {
+      pulled = r.antic.x();
     }
     r.antic.advance(r.gtia);
   }
-  CHECK(released == 105);
+  CHECK(pulled == 22);      // RDY pulled after the second cycle on, holding the read made then
+  CHECK(releasing == 105);  // and that read is made at cycle 105
+  // written at cycle 104: too late, the next line's 105
+  for (int i = 0; i < 84; ++i) {
+    (void)r.antic.step(r.bus, r.gtia);
+    r.antic.advance(r.gtia);
+  }
+  REQUIRE(r.antic.x() == 104);
+  const int line = r.antic.y();
+  r.antic.write(0x0A, 0, r.gtia);
+  releasing = -1;
+  int releasing_line = -1;
+  for (int i = 0; i < 230; ++i) {
+    (void)r.antic.step(r.bus, r.gtia);
+    if (r.antic.wsync_releasing() && releasing < 0) {
+      releasing = r.antic.x();
+      releasing_line = r.antic.y();
+      r.antic.wsync_done();
+    }
+    (void)r.antic.wsync_assert_tick();
+    r.antic.advance(r.gtia);
+  }
+  CHECK(releasing == 105);
+  CHECK(releasing_line == line + 1);
 }

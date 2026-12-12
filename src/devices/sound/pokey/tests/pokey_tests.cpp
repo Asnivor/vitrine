@@ -54,8 +54,12 @@ TEST_CASE("POKEY: timer periods at 1.79 MHz, 64 kHz and linked", "[pokey]") {
     r.write(0x08, 0x40);
     r.write(0x00, 10);
     r.write(0x0E, 0x01);
+    r.tick(50);
+    r.ack(0x01);
     r.write(0x09, 0);
-    CHECK(r.until_irq(100) == 14);
+    // (STIMER's reset three cycles on, and its first period a cycle longer: IRQST read 18 cycles after the write,
+    // Acid800's timer timing)
+    CHECK(r.until_irq(100) == 18);
     r.ack(0x01);
     CHECK(r.until_irq(100) == 14);
   }

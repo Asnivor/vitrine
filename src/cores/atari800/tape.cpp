@@ -28,6 +28,17 @@ void run(devices::TapeBlock& b, double tstates, bool level) {
   }
 }
 
+// The deck takes a period's level at its start, except the first one played (it keeps the level it had, low): a
+// moment of the first level ahead of it, so the leader is a mark from the start (the OS's baud measurement waits
+// for the first space).
+void lead_in(devices::TapeBlock& b) {
+  if (b.levels.empty()) {
+    return;
+  }
+  b.periods.insert(b.periods.begin(), 1);
+  b.levels.insert(b.levels.begin(), b.levels.front());
+}
+
 }  // namespace
 
 bool is_cas(std::span<const std::uint8_t> image) {
@@ -65,7 +76,7 @@ std::vector<devices::TapeBlock> tape_blocks(std::span<const std::uint8_t> image,
           }
           run(b, bit, true);
         }
-        b.pause_ms = aux;
+        // (no pause after it: the deck's pauses are silence, a space to the 410, and the gap is the leading mark run)
         out.push_back(std::move(b));
       } else if (id == "fsk ") {
         // tone lengths in tenths of a millisecond, alternating from a 0 (space)
@@ -85,6 +96,7 @@ std::vector<devices::TapeBlock> tape_blocks(std::span<const std::uint8_t> image,
     if (out.empty()) {
       throw std::runtime_error(name + " has no records");
     }
+    lead_in(out.front());
     return out;
   }
   if (devices::is_wav(image)) {
@@ -105,6 +117,7 @@ std::vector<devices::TapeBlock> tape_blocks(std::span<const std::uint8_t> image,
     if (b.periods.empty()) {
       throw std::runtime_error(name + " is an empty recording");
     }
+    lead_in(b);
     out.push_back(std::move(b));
     return out;
   }
@@ -148,7 +161,12 @@ std::vector<emu::TapeDeckStatus::Block> tape_block_details(const devices::TapeDe
           d.starts_program = true;
         }
       }
-      d.fields.emplace_back("Gap", std::to_string(b.pause_ms) + " ms");
+      double gap = 0;  // (the leading mark: its periods up to the first start bit, the lead-in included)
+      for (std::size_t k = 0; k < b.periods.size() && k < b.levels.size() && b.levels[k] != 0; ++k) {
+        gap += b.periods[k];
+      }
+      const int gap_ms = static_cast<int>(gap * 1000.0 / kTstates + 0.5);
+      d.fields.emplace_back("Gap", std::to_string(gap_ms) + " ms");  // (the leading mark run)
     } else {
       d.type = b.type == devices::TapeBlockType::WavRecording ? "Recording" : "FSK tones";
       d.title = d.type;

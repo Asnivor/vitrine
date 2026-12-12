@@ -365,12 +365,23 @@ public:
     if (boot_frames_ > 0) {
       --boot_frames_;
     }
-    if (tape_play_at_ > 0 && --tape_play_at_ == 0) {
-      // the OS's boot beep has sounded: a key pressed and PLAY down
-      m.tape_press_play();
-      boot_key_frames_ = 4;
-    } else if (boot_key_frames_ > 0) {
+    if (boot_key_frames_ > 0) {
       --boot_key_frames_;
+    }
+    if (tape_boot_ > 0) {
+      // A tape boot, as one is done by hand: PLAY down, START held from power on, and a key pressed for the
+      // OS's beep. The OS looks at START only after its memory test (the XL's well over a second in) and the beep
+      // comes after that, so START stays down and a key goes down once a second until the motor starts.
+      --tape_boot_;
+      if (m.motor_on() || tape_boot_ == 0) {
+        tape_boot_ = 0;
+        boot_frames_ = boot_key_frames_ = 0;
+      } else {
+        boot_frames_ = std::max(boot_frames_, 2);
+        if (tape_boot_ % 50 == 0 && tape_boot_ <= 1100) {
+          boot_key_frames_ = 4;
+        }
+      }
     }
     if (flags.render_video) {
       render();
@@ -428,6 +439,7 @@ public:
       ar.sync("boot_console", boot_console_);
       ar.sync("tape_play_at", tape_play_at_);
       ar.sync("boot_key_frames", boot_key_frames_);
+      ar.sync("tape_boot", tape_boot_);
       ar.section("media", 1, [&] {
         for (std::size_t d = 0; d < disks_.size(); ++d) {
           if (disk_slot_[d] == ~std::size_t{0}) {
@@ -623,13 +635,16 @@ private:
     }
     m.power_on();
     boot_console_ = 0;
+    tape_boot_ = 0;
     if (xl && !basic) {
       boot_console_ |= 4;  // OPTION
     }
     if (tape) {
       boot_console_ |= 1;  // START
-      tape_play_at_ = 90;  // (the OS beeps for PLAY about a second in)
+      tape_boot_ = 1200;     // (until the motor starts, twenty seconds at most)
+      m.tape_press_play();
     }
+    tape_play_at_ = boot_key_frames_ = 0;
     boot_frames_ = boot_console_ != 0 ? 60 : 0;
   }
 
@@ -824,6 +839,9 @@ private:
     machine_->sio().drive(d).disk = e != nullptr ? e->value : nullptr;
   }
   void load_tape() {
+    if (in_deck_ == tapes_.current() && in_deck_ && machine_->deck().loaded()) {
+      return;  // (already in the deck: selected again, as the host does after adding it, PLAY stays down)
+    }
     in_deck_ = tapes_.current();
     machine_->tape_press_stop();
     if (const auto* e = tapes_.current_entry()) {
@@ -1084,6 +1102,7 @@ private:
   std::uint8_t boot_console_ = 0;
   int tape_play_at_ = 0;
   int boot_key_frames_ = 0;
+  int tape_boot_ = 0;  // frames left to hold START for a tape boot (0: none)
 
   struct PortControls {
     std::vector<std::size_t> buttons;

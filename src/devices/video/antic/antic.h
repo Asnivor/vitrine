@@ -58,24 +58,24 @@ public:
     nmi_ = false;
     return n;
   }
-  // WSYNC: written this cycle (the machine pulls RDY), and the cycle it lets go (105).
-  [[nodiscard]] bool take_wsync() {
-    const bool w = wsync_written_;
-    wsync_written_ = false;
-    return w;
-  }
-  // (a WSYNC written at cycle 104 is too late for this line's 105)
-  [[nodiscard]] bool wsync_release() {
-    if (x_ != 105 || !wsync_) {
+  // WSYNC (the HRM's 4.9): RDY is pulled so that the CPU's first read two cycles or more after the write is held,
+  // and that read happens at cycle 105 (or the first cycle after it ANTIC doesn't take). A write up to cycle 103
+  // waits for this line's 105, a later one for the next line's. After the CPU's cycle, the machine asks whether to
+  // pull RDY now; before it, whether the hold is ending (wsync_releasing: from cycle 105 of its line).
+  [[nodiscard]] bool wsync_assert_tick() {
+    if (!wsync_ || wsync_countdown_ == 0 || --wsync_countdown_ != 0) {
       return false;
     }
-    if (wsync_late_) {
-      wsync_late_ = false;
+    if (y_ == wsync_line_ && x_ >= 105) {
+      wsync_ = false;  // (too late to hold anything: the CPU is already where it would resume)
       return false;
     }
-    wsync_ = false;
     return true;
   }
+  [[nodiscard]] bool wsync_releasing() const {
+    return wsync_ && wsync_countdown_ == 0 && y_ == wsync_line_ && x_ >= 105;
+  }
+  void wsync_done() { wsync_ = false; }
   // The 400/800's RESET key: an RNMI at the next vertical blank.
   void request_reset_nmi() { rnmi_ = true; }
   // The light pen (the beam's position as the pen saw it).
@@ -151,7 +151,9 @@ private:
   // NMIs and WSYNC
   std::uint8_t pending_nmi_ = 0, early_nmien_ = 0;
   bool late_nmi_ = false, nmi_ = false, rnmi_ = false;
-  bool wsync_ = false, wsync_written_ = false, wsync_late_ = false;
+  bool wsync_ = false;
+  int wsync_countdown_ = 0;  // machine cycles until RDY is pulled (0: pulled)
+  int wsync_line_ = 0;       // the line whose cycle 105 ends the hold
   bool frame_end_ = false;
 };
 

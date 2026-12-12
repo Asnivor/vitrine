@@ -449,14 +449,28 @@ void Machine::update_tape() {
 
 void Machine::run_cycle() {
   const bool halted = antic_.step(*this, gtia_);
-  if (antic_.take_nmi()) {
+  // ANTIC's NMI reaches the CPU's pin a cycle after the cycle it is raised in (Acid800's DLI timing)
+  if (nmi_delay_ && --nmi_delay_ == 0) {
     cpu_.set_nmi(true);
     nmi_hold_ = 1;
   }
-  if (antic_.wsync_release()) {
-    cpu_.set_rdy(false);
+  if (antic_.take_nmi()) {
+    nmi_delay_ = 1;
   }
-  cpu_.set_irq(pokey_.irq() || pia_.irq_a() || pia_.irq_b());
+  // (POKEY's IRQ reaches the CPU a cycle after IRQST shows it: Acid800's IRQ timing, IRQST to the IRQ's first
+  // cycle 2-3 cycles)
+  cpu_.set_irq(pokey_irq_ || pia_.irq_a() || pia_.irq_b());
+  pokey_irq_ = pokey_.irq();
+  if (!halted && antic_.wsync_releasing()) {
+    // the held read happens on the first cycle from 105 that ANTIC leaves the CPU; the CPU goes on after it
+    if (rdy_armed_) {
+      cpu_.set_rdy(false);
+      antic_.wsync_done();
+      rdy_armed_ = false;
+    } else {
+      rdy_armed_ = true;
+    }
+  }
   if (!halted) {
     if (step_hook) {
       const bool starting = cpu_.sync() && !cpu_.rdy_pin();
@@ -478,7 +492,7 @@ void Machine::run_cycle() {
       cpu_.set_nmi(false);
     }
   }
-  if (antic_.take_wsync()) {
+  if (antic_.wsync_assert_tick()) {
     cpu_.set_rdy(true);
   }
   pokey_.tick(synth_, frame_cycle_);
@@ -529,6 +543,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync_vector("ram", ram_);
     ar.sync("bus", bus_);
     ar.sync("nmi_hold", nmi_hold_);
+    ar.sync("rdy_armed", rdy_armed_);
+    ar.sync("nmi_delay", nmi_delay_);
+    ar.sync("pokey_irq", pokey_irq_);
     ar.sync("console", console_);
     ar.sync_array("sticks", std::span(sticks_));
     for (auto& t : triggers_) {

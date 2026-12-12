@@ -180,6 +180,9 @@ private:
   std::uint8_t bus_ = 0xFF;  // the data bus's last value (what an open read returns)
   bool hook_interrupt_ = false;
   int nmi_hold_ = 0;
+  bool rdy_armed_ = false;
+  int nmi_delay_ = 0;
+  bool pokey_irq_ = false;  // WSYNC's held read has been made at or after cycle 105
   bool reset_held_ = false;
 
   std::uint8_t console_ = 0;

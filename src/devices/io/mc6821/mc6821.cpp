@@ -82,10 +82,25 @@ void Mc6821::write(int reg, std::uint8_t value) {
       ora_ = value;
     }
     break;
-  case 1:
+  case 1: {
     cra_ = static_cast<std::uint8_t>((cra_ & 0xC0) | (value & 0x3F));
+    const int mode = (value >> 3) & 7;  // bits 5-3: CA2's mode
+    if (mode >= 4) {
+      cra_ = static_cast<std::uint8_t>(cra_ & ~0x40);  // an output mode clears the CA2 flag
+      if (mode == 6) {
+        ca2_pending_ = true;  // driven low
+      } else if (mode == 5) {
+        ca2_pending_ = false;  // the pulse mode cancels it
+      }
+    } else {
+      if ((mode & 2) != 0 && ca2_pending_) {
+        cra_ |= 0x40;  // an input mode for a rising edge: the line's rise is seen
+      }
+      ca2_pending_ = false;
+    }
     update_ca2();
     break;
+  }
   case 2:
     if ((crb_ & 0x04) == 0) {
       ddrb_ = value;
@@ -100,14 +115,35 @@ void Mc6821::write(int reg, std::uint8_t value) {
       }
     }
     break;
-  default:
+  default: {
     crb_ = static_cast<std::uint8_t>((crb_ & 0xC0) | (value & 0x3F));
+    const int mode = (value >> 3) & 7;
+    if (mode >= 4) {
+      crb_ = static_cast<std::uint8_t>(crb_ & ~0x40);
+      if (mode == 6) {
+        cb2_low_ = true;
+        cb2_pending_ = false;
+      } else if (mode == 7) {
+        if (cb2_low_) {
+          cb2_pending_ = true;
+        }
+        cb2_low_ = false;
+      } else if (mode == 5) {
+        cb2_low_ = cb2_pending_ = false;
+      }
+    } else {
+      if (cb2_pending_) {
+        crb_ |= 0x40;
+      }
+      cb2_low_ = cb2_pending_ = false;
+    }
     if ((crb_ & 0x30) == 0x30) {
       set_cb2((crb_ & 0x08) != 0);  // manual output: CB2 follows bit 3
     } else if ((crb_ & 0x20) != 0) {
       set_cb2(true);  // (strobe modes rest high)
     }
     break;
+  }
   }
 }
 
@@ -126,6 +162,9 @@ void Mc6821::sync_state(emu::StateArchive& ar) {
       ar.sync("ca1", ca1_);
       ar.sync("cb1", cb1_);
       ar.sync("ca2", ca2_);
+      ar.sync("ca2_pending", ca2_pending_);
+      ar.sync("cb2_low", cb2_low_);
+      ar.sync("cb2_pending", cb2_pending_);
     } else if (ar.is_reading()) {
       ca1_ = cb1_ = true;
       update_ca2();

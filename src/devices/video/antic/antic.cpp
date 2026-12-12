@@ -35,7 +35,8 @@ void Antic::reset_cold() {
   dl_active_ = extra_loads_ = dl_dma_in_time_ = false;
   memscan_ = 0;
   linebuf_.fill(0);
-  wsync_ = wsync_written_ = false;
+  wsync_ = false;
+  wsync_countdown_ = 0;
   rnmi_ = false;
   reset_warm();
 }
@@ -127,11 +128,17 @@ void Antic::write(int reg, std::uint8_t value, Gtia& gtia) {
       chbase_pending_ = value;
       chbase_delay_ = 2;
       break;
-    case 0x0A:  // WSYNC: the CPU held until cycle 105 (of the next line when too late for this one's)
-      wsync_ = true;
-      wsync_written_ = true;
-      wsync_late_ = x_ == 104;
+    case 0x0A: {  // WSYNC: the CPU held until cycle 105 (of the next line when written after cycle 103)
+      const int line = x_ <= 103 ? y_ : (y_ + 1) % lines_;
+      // a second write before the first has pulled RDY (INC WSYNC's two writes) keeps the first, unless it is
+      // for a later line
+      if (!wsync_ || wsync_countdown_ == 0 || line != wsync_line_) {
+        wsync_ = true;
+        wsync_countdown_ = 3;
+        wsync_line_ = line;
+      }
       break;
+    }
     case 0x0E: nmien_ = static_cast<std::uint8_t>(value & 0xC0); break;
     case 0x0F:  // NMIRES (a pending NMI written at cycle 7 survives)
       nmist_ = 0x1F;
@@ -447,8 +454,8 @@ void Antic::sync_state(emu::StateArchive& ar) {
     ar.sync("nmi", nmi_);
     ar.sync("rnmi", rnmi_);
     ar.sync("wsync", wsync_);
-    ar.sync("wsync_written", wsync_written_);
-    ar.sync("wsync_late", wsync_late_);
+    ar.sync("wsync_countdown", wsync_countdown_);
+    ar.sync("wsync_line", wsync_line_);
     ar.sync("frame_end", frame_end_);
   });
 }

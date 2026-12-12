@@ -113,6 +113,7 @@ private:
 
   // registers
   std::array<std::uint8_t, 4> audf_{}, audc_{};
+  std::array<std::uint8_t, 4> audf_seen_{}, audf_prev_{};  // AUDF as the reloads see it (a cycle late)
   std::uint8_t audctl_ = 0, skctl_ = 0, irqen_ = 0;
   std::uint8_t irqst_ = 0;  // pending, active high (the register reads inverted)
   std::uint8_t kbcode_ = 0xFF, serin_ = 0xFF, serout_ = 0;
@@ -120,6 +121,9 @@ private:
 
   // timers and audio
   std::array<int, 4> counter_{};
+  std::array<int, 4> borrow_{};
+  int stimer_delay_ = 0;
+  int tt_delay_ = 0;  // cycles until two-tone mode's reset  // cycles until STIMER's reset  // a linked high channel's borrow, cycles to go
   std::array<std::uint8_t, 4> ff_{};  // each channel's output flip-flop
   std::array<std::uint8_t, 2> hp_{1, 1};  // the high-pass flip-flops of channels 1 and 2
   std::array<bool, 4> fired_{};
@@ -163,6 +167,7 @@ private:
   std::uint8_t pot_count_ = 0;
   bool pot_scanning_ = false;
   bool poly_hold_ = false;
+  int init_age_ = 100;  // cycles since initialization mode was entered (to 11)
 };
 
 }  // namespace vitrine::devices

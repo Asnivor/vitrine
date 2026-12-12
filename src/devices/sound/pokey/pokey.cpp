@@ -97,6 +97,9 @@ void Pokey::reset() {
   serout_ = 0;
   skstat_ = 0xFF;
   counter_.fill(0);
+  stimer_delay_ = 0;
+  tt_delay_ = 0;
+  borrow_.fill(0);
   ff_.fill(0);
   hp_ = {1, 1};
   fired_.fill(false);
@@ -145,9 +148,9 @@ bool Pokey::noise_bit(int ch) const {
 
 void Pokey::reload(int ch) {
   const auto i = static_cast<std::size_t>(ch);
-  int v = audf_[i];
+  int v = audf_seen_[i];
   if (fast(ch)) {
-    v += linked_low(ch) ? 6 : 3;
+    v += 3;  // (linked, the high channel's borrow adds three cycles more: the 16-bit period's N+7)
   }
   counter_[i] = v;
 }
@@ -345,9 +348,31 @@ void Pokey::update_output(StereoSynth& out, std::uint32_t time) {
 }
 
 void Pokey::tick(StereoSynth& out, std::uint32_t time) {
+  // a timer's reload takes AUDF as it stood a cycle before its underflow (Acid800's timer timing: a write 23
+  // cycles after STIMER misses the reload at 24; the CPU's write this cycle is already in audf_)
+  audf_seen_ = audf_prev_;
+  audf_prev_ = audf_;
+  if (stimer_delay_ != 0 && --stimer_delay_ == 0) {
+    // STIMER's reset, three cycles after the write: a timer that would underflow now doesn't (Acid800's STIMER
+    // preemption). At 1.79 MHz the first period runs a cycle longer (IRQST at STIMER+8 with AUDF1=0: the HRM's
+    // figure 8)
+    borrow_.fill(0);
+    for (int ch = 0; ch < 4; ++ch) {
+      reload(ch);
+      if (fast(ch)) {
+        counter_[static_cast<std::size_t>(ch)] += 1;
+      }
+      ff_[static_cast<std::size_t>(ch)] = 1;
+    }
+    update_output(out, time);
+  }
   if (poly_hold_) {
     poly_hold_ = false;  // (the counters start a cycle after the write that ends initialization mode)
-  } else if (!init_mode()) {
+  } else if (!init_mode() || init_age_ <= 10) {
+    // (entering initialization mode, the noise counters shift on as ones fill RANDOM from the left)
+    if (init_mode()) {
+      ++init_age_;
+    }
     if (++p4_ == 15) {
       p4_ = 0;
     }
@@ -388,8 +413,15 @@ void Pokey::tick(StereoSynth& out, std::uint32_t time) {
   for (int ch = 0; ch < 4; ch += 2) {
     const auto i = static_cast<std::size_t>(ch);
     fired_[i] = false;
-    if (held_by_async(ch) || !(fast(ch) || slow)) {
+    if (held_by_async(ch)) {
+      reload(ch);  // (held in reset until a start bit: Acid800's async receive test)
       continue;
+    }
+    if (!(fast(ch) || slow)) {
+      continue;
+    }
+    if (ch == 0 && tt_delay_ == 1) {
+      continue;  // (two-tone mode's reset under way: timer 1 due a cycle after the resync fires, two after not)
     }
     if (counter_[i] == 0) {
       fired_[i] = true;
@@ -407,10 +439,35 @@ void Pokey::tick(StereoSynth& out, std::uint32_t time) {
     const auto i = static_cast<std::size_t>(ch);
     fired_[i] = false;
     if (held_by_async(ch)) {
+      reload(ch);
+      borrow_[i] = 0;
       continue;
     }
-    const bool clocked = linked_high(ch) ? fired_[i - 1] : slow;
-    if (!clocked) {
+    if (linked_high(ch)) {
+      // The high channel's borrow comes three cycles after the low channel's underflow at 1.79 MHz (Altirra's
+      // timing; Acid800's timer timing: IRQST bit 2 three cycles after bit 1), reloading both
+      if (borrow_[i] != 0 && --borrow_[i] == 0) {
+        fired_[i] = true;
+        any = true;
+        reload(ch);
+        reload(ch - 1);
+      }
+      if (!fired_[i - 1]) {
+        continue;
+      }
+      if (counter_[i] != 0) {
+        --counter_[i];
+      } else if (fast(ch - 1)) {
+        borrow_[i] = 3;
+      } else {
+        fired_[i] = true;
+        any = true;
+        reload(ch);
+        reload(ch - 1);
+      }
+      continue;
+    }
+    if (!slow) {
       continue;
     }
     if (counter_[i] == 0) {
@@ -435,6 +492,10 @@ void Pokey::tick(StereoSynth& out, std::uint32_t time) {
     pot_step();
   }
 
+  if (tt_delay_ != 0 && --tt_delay_ == 0) {
+    reload(0);
+    reload(1);
+  }
   if (!any) {
     return;
   }
@@ -474,8 +535,9 @@ void Pokey::tick(StereoSynth& out, std::uint32_t time) {
     const bool mark = (skctl_ & 0x80) == 0 && tx_level_;
     if ((fired_[0] && mark) || fired_[1]) {
       two_tone_ff_ = !two_tone_ff_;
-      reload(0);
-      reload(1);
+      // (the timers' reset comes two cycles on, with AUDF as it is then: Acid800's timer timing, 16c then 30c
+      // with AUDF1=8, and AUDF1 written at 16c still counting)
+      tt_delay_ = 2;
     }
   }
   update_output(out, time);
@@ -488,8 +550,12 @@ std::uint8_t Pokey::peek(int reg) const {
     case 0x08: return allpot_;
     case 0x09: return kbcode_;
     case 0x0A: {
+      std::uint8_t force = 0;
       if (init_mode()) {
-        return 0xFF;
+        if (init_age_ > 10) {
+          return 0xFF;
+        }
+        force = static_cast<std::uint8_t>(0xFFE00u >> init_age_);
       }
       const auto& t = polys();
       std::uint8_t v = 0;
@@ -502,7 +568,7 @@ std::uint8_t Pokey::peek(int reg) const {
           v = static_cast<std::uint8_t>((v << 1) | t.p17[p17_ + static_cast<std::uint32_t>(i)]);
         }
       }
-      return static_cast<std::uint8_t>(~v);
+      return static_cast<std::uint8_t>(~v | force);
     }
     case 0x0D: return serin_;
     case 0x0E: return static_cast<std::uint8_t>(~(irqst_ | (tx_busy_ ? 0 : 0x08)));
@@ -534,12 +600,8 @@ void Pokey::write(int reg, std::uint8_t value, StereoSynth& out, std::uint32_t t
       }
       update_output(out, time);
       break;
-    case 0x09:  // STIMER: every timer reloads, the outputs set
-      for (int ch = 0; ch < 4; ++ch) {
-        reload(ch);
-        ff_[static_cast<std::size_t>(ch)] = 1;
-      }
-      update_output(out, time);
+    case 0x09:  // STIMER: every timer reloads, the outputs set, three cycles on (Altirra's timing)
+      stimer_delay_ = 4;  // (counted down from this cycle's own tick)
       break;
     case 0x0A:  // SKRES
       skstat_ |= 0xE0;
@@ -562,7 +624,9 @@ void Pokey::write(int reg, std::uint8_t value, StereoSynth& out, std::uint32_t t
       const bool was_init = init_mode();
       skctl_ = value;
       if (init_mode()) {
-        p4_ = p5_ = p9_ = p17_ = 0;
+        if (!was_init) {
+          init_age_ = 0;  // (the counters run on a few cycles: RANDOM's shift-out)
+        }
         t15_ = 114;
         t64_ = 28;
         rx_busy_ = false;
@@ -571,9 +635,10 @@ void Pokey::write(int reg, std::uint8_t value, StereoSynth& out, std::uint32_t t
         kb_state_ = 0;
         kb_counter_ = 0;
       } else if (was_init) {
+        p4_ = p5_ = p9_ = p17_ = 0;
         // the clocks start partway through their cycles (their polynomial counters' reset states)
-        t15_ = 78;
-        t64_ = 19;
+        t15_ = 84;
+        t64_ = 25;
         poly_hold_ = true;
       }
       if ((value & 0x70) == 0) {
@@ -602,6 +667,11 @@ void Pokey::sync_state(emu::StateArchive& ar) {
     ar.sync("serout", serout_);
     ar.sync("skstat", skstat_);
     ar.sync_array("counter", std::span(counter_));
+    ar.sync_array("borrow", std::span(borrow_));
+    ar.sync_array("audf_seen", std::span(audf_seen_));
+    ar.sync_array("audf_prev", std::span(audf_prev_));
+    ar.sync("stimer_delay", stimer_delay_);
+    ar.sync("tt_delay", tt_delay_);
     ar.sync_array("ff", std::span(ff_));
     ar.sync_array("hp", std::span(hp_));
     ar.sync("t15", t15_);
@@ -642,6 +712,7 @@ void Pokey::sync_state(emu::StateArchive& ar) {
     ar.sync("pot_count", pot_count_);
     ar.sync("pot_scanning", pot_scanning_);
     ar.sync("poly_hold", poly_hold_);
+    ar.sync("init_age", init_age_);
   });
 }
 
