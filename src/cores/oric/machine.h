@@ -38,14 +38,18 @@ enum class Joystick : int { None, Ijk, Pase };
 // What a machine is built with: fixed for its life (the sync settings, resolved).
 struct Config {
   Model model = Model::Atmos;
-  std::vector<std::uint8_t> rom;       // BASIC, 16K
+  std::vector<std::uint8_t> rom; // BASIC, 16K
   DiskInterface disk = DiskInterface::None;
-  std::vector<std::uint8_t> disk_rom;  // the Microdisc's 8K EPROM or the Jasmin's 2K
+  std::vector<std::uint8_t> disk_rom; // the Microdisc's 8K EPROM or the Jasmin's 2K
   Joystick joystick = Joystick::None;
-  bool auto_tape = true;      // the deck follows the cassette motor relay (PB6)
-  bool printer = false;       // a printer on the printer port
-  bool vsync_cable = false;   // the ULA's VSYNC wired to the tape input (CB1), as the demos' "VSync hack"
+  bool auto_tape = true;    // the deck follows the cassette motor relay (PB6)
+  bool printer = false;     // a printer on the printer port
+  bool vsync_cable = false; // the ULA's VSYNC wired to the tape input (CB1), as the demos' "VSync hack"
   bool accelerate_loaders = true;
+  // The Microdisc with drive A empty at power-on starts BASIC (its EPROM paged out) rather than waiting at "insert
+  // system disc", so a tape loads with the interface fitted; a disk then put in drive A powers the machine on again
+  // to boot it (booted_basic_without_disk).
+  bool basic_without_disk = false;
 };
 
 class Machine;
@@ -87,20 +91,22 @@ public:
   // The keyboard matrix: (row << 3) | column.
   void set_key(int code, bool down);
   void clear_keys() { key_rows_.fill(0); }
-  bool input_read = false;  // the keyboard (port B) or a joystick (port A) was read this frame
+  bool input_read = false; // the keyboard (port B) or a joystick (port A) was read this frame
   // BASIC waited for a key this frame: its ReadKey ran from the ROM (for typing a command in; not state)
   bool basic_waiting = false;
   // the joysticks: bits 0 up, 1 down, 2 left, 3 right, 4 fire
   std::array<std::uint8_t, 2> joystick{};
 
   // ---- the tape ----
-  devices::TapeDeck deck{*this, 1.0 / 3.5};  // tape timings are 3.5 MHz T-states; the machine counts 1 MHz cycles
+  devices::TapeDeck deck{*this, 1.0 / 3.5}; // tape timings are 3.5 MHz T-states; the machine counts 1 MHz cycles
   [[nodiscard]] bool tape_motor() const { return motor_; }
 
   // ---- the discs: four drives on the interface (two offered) ----
   void insert_disk(int drive, std::shared_ptr<devices::FluxDisk> disk);
   [[nodiscard]] const devices::FloppyDrive& drive(int d) const { return drives_[static_cast<std::size_t>(d & 3)]; }
   [[nodiscard]] bool has_disk_interface() const { return config_.disk != DiskInterface::None; }
+  // Powered on into BASIC, the Microdisc's drive A empty (Config::basic_without_disk).
+  [[nodiscard]] bool booted_basic_without_disk() const { return md_basic_; }
   [[nodiscard]] bool fdc_active() const { return has_disk_interface() && (fdc.busy() || fdc.motor_on()); }
   devices::Wd1772 fdc;
 
@@ -119,7 +125,7 @@ public:
   // ---- the bus ----
   std::uint8_t read(std::uint16_t a);
   void write(std::uint16_t a, std::uint8_t v);
-  [[nodiscard]] std::uint8_t peek(std::uint16_t a) const;  // without side effects (tools)
+  [[nodiscard]] std::uint8_t peek(std::uint16_t a) const; // without side effects (tools)
 
   // the chips (public: tests and tools reach them)
   Link link;
@@ -128,11 +134,11 @@ public:
   devices::Ay3891x ay;
   Ula ula;
   devices::StereoSynth synth;
-  std::vector<std::uint8_t> ram;  // 64K: the top 16K the overlay RAM, under the ROM
+  std::vector<std::uint8_t> ram; // 64K: the top 16K the overlay RAM, under the ROM
   // The raw picture, palette indices (8: blanked) for every pixel of the field (Ula::kLinePixels a line).
   std::vector<std::uint8_t> raw_picture;
-  std::unique_ptr<devices::CrtMonitor> monitor;  // a TV or a monitor
-  bool monitor_on = true;  // the monitor is fed (off with the clean picture: a setting, not state)
+  std::unique_ptr<devices::CrtMonitor> monitor; // a TV or a monitor
+  bool monitor_on = true;                       // the monitor is fed (off with the clean picture: a setting, not state)
   std::uint64_t frame_count = 0;
 
   // the memory the CPU sees at C000-FFFF: the ROM, the overlay RAM, or a disk interface's EPROM over either
@@ -155,7 +161,7 @@ private:
   void accelerate_tape();
   [[nodiscard]] std::uint8_t read_io(std::uint16_t a);
   void write_io(std::uint16_t a, std::uint8_t v);
-  [[nodiscard]] const std::uint8_t* high_page(std::uint16_t a) const;  // C000-FFFF for a read (nullptr: open)
+  [[nodiscard]] const std::uint8_t* high_page(std::uint16_t a) const; // C000-FFFF for a read (nullptr: open)
   void microdisc_write(std::uint8_t v);
   void jasmin_write(int reg, std::uint8_t v);
   void update_irq();
@@ -167,9 +173,11 @@ private:
   std::uint16_t ram_mask_ = 0xFFFF;
 
   // paging (the expansion port's ROMDIS and MAP)
-  bool romdis_ = false;     // the internal ROM disabled: the overlay RAM, or the interface's EPROM
-  bool disk_rom_on_ = false;  // the interface's EPROM paged in (the Microdisc's at E000, the Jasmin's at F800)
-  bool overlay_ = false;    // the Jasmin's overlay RAM over all of C000-FFFF
+  bool romdis_ = false; // the internal ROM disabled: the overlay RAM, or the interface's EPROM
+  bool disk_rom_on_ = false;
+  bool md_basic_ = false; // see booted_basic_without_disk  // the interface's EPROM paged in (the Microdisc's at E000,
+                          // the Jasmin's at F800)
+  bool overlay_ = false;  // the Jasmin's overlay RAM over all of C000-FFFF
 
   // the Microdisc's control register (&314) and lines
   std::uint8_t md_control_ = 0;
@@ -185,7 +193,7 @@ private:
   bool nmi_button_ = false;
   // the tape
   bool motor_ = false;
-  int motor_settle_ = 0;  // cycles PB6 has differed from the relay's position
+  int motor_settle_ = 0; // cycles PB6 has differed from the relay's position
   static constexpr int kRelayCycles = 2000;
   bool tape_out_ = false;
   // the printer: its strobe as last seen and the microseconds to its ACK
@@ -200,7 +208,7 @@ private:
 
   std::uint32_t frame_cycle_ = 0;
   std::uint64_t cycles_ = 0;
-  bool interrupt_pending_ = false;  // for step_hook (not state)
+  bool interrupt_pending_ = false; // for step_hook (not state)
   int last_frame_cycles_ = Ula::kCyclesPerLine * Ula::kLines50;
   // loader acceleration: the edge loop's pass found at this address (not state: found again as it runs)
   std::uint16_t accel_pc_ = 0;

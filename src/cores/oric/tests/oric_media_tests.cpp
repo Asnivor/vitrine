@@ -35,8 +35,8 @@ std::vector<std::uint8_t> read_file(const std::filesystem::path& p) {
 
 // a .TAP of one file: "HI", machine code at &0500-&0503, autorun
 std::vector<std::uint8_t> small_tap() {
-  return {0x16, 0x16, 0x16, 0x24, 0x00, 0x00, 0x80, 0xC7, 0x05, 0x03, 0x05, 0x00, 0x00,
-          'H',  'I',  0x00, 0xA9, 0x01, 0x60, 0xEA};
+  return {0x16, 0x16, 0x16, 0x24, 0x00, 0x00, 0x80, 0xC7, 0x05, 0x03,
+          0x05, 0x00, 0x00, 'H',  'I',  0x00, 0xA9, 0x01, 0x60, 0xEA};
 }
 
 // a disk of `cylinders` x 17 sectors of 256 bytes, each byte its sector's number plus its offset
@@ -138,7 +138,7 @@ TEST_CASE("Oric disks: an MFM_DISK round-trips, and the ORICDISK and Jasmin imag
   const auto s = sectors_of(od, 1, 0);
   REQUIRE(s.size() == 17);
   CHECK(s[0].r == 1);
-  CHECK(s[0].data[0] == 18);  // track 1 sector 1: the file's 19th 256-byte block (the header the first)
+  CHECK(s[0].data[0] == 18); // track 1 sector 1: the file's 19th 256-byte block (the header the first)
 
   // a Jasmin image: 41 tracks of 17, one side
   std::vector<std::uint8_t> jas(41 * 17 * 256);
@@ -161,7 +161,8 @@ namespace {
 
 std::unique_ptr<host::Session> boot_with(const std::string& iface) {
   const auto* f = cores::find_core("oric");
-  static host::FirmwareManager fw(local_dir() / "firmware" / "oric", std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  static host::FirmwareManager fw(local_dir() / "firmware" / "oric",
+                                  std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
   host::SessionOptions o;
   o.firmware = fw.provider(f->firmware());
   emu::SettingsValues sync(f->sync_schema());
@@ -193,11 +194,12 @@ TEST_CASE("Oric: Sedoric disks boot through the Microdisc (local)", "[oric]") {
   const auto dir = local_dir() / "oric" / "dsk";
   const auto sedoric = dir / "Sedoric3 v3.006 (1996)(Oric International - Ray McLaughlin)[Sedoric].dsk";
   const auto pinforic = dir / "Pinforic (19xx)(-)[systemdisk].dsk";
-  if (!std::filesystem::exists(local_dir() / "firmware" / "oric" / "microdis.rom") || !std::filesystem::exists(sedoric) ||
-      !std::filesystem::exists(pinforic)) {
+  if (!std::filesystem::exists(local_dir() / "firmware" / "oric" / "microdis.rom") ||
+      !std::filesystem::exists(sedoric) || !std::filesystem::exists(pinforic)) {
     SKIP("The Microdisc EPROM or the Sedoric disks are not in tests/data/local");
   }
-  for (const auto& [disk, expect] : {std::pair{sedoric, "WELCOME TO SEDORIC DOS V3.0"}, std::pair{pinforic, "sectors free"}}) {
+  for (const auto& [disk, expect] :
+       {std::pair{sedoric, "WELCOME TO SEDORIC DOS V3.0"}, std::pair{pinforic, "sectors free"}}) {
     INFO(disk.filename().string());
     auto s = boot_with("Microdisc");
     s->insert_media(0, read_file(disk), disk.filename().string());
@@ -207,7 +209,7 @@ TEST_CASE("Oric: Sedoric disks boot through the Microdisc (local)", "[oric]") {
     }
     const auto text = screen_text(*s);
     INFO(text);
-    
+
     CHECK(text.find(expect) != std::string::npos);
   }
 }
@@ -228,5 +230,47 @@ TEST_CASE("Oric: FT-DOS boots through the Jasmin, its BOOT button pressed for it
   const auto text = screen_text(*s);
   INFO(text);
   CHECK(text.find("V1.1") == std::string::npos);
-  CHECK(text.substr(2 * 41, 40).find("Ready") != std::string::npos);  // (row 0 is the status line)
+  CHECK(text.substr(2 * 41, 40).find("Ready") != std::string::npos); // (row 0 is the status line)
+}
+
+TEST_CASE("Oric: the Microdisc with drive A empty starts BASIC, and a disk put in boots (local)", "[oric]") {
+  if (!std::filesystem::exists(local_dir() / "firmware" / "oric" / "microdis.rom")) {
+    SKIP("The Microdisc EPROM is not in tests/data/local");
+  }
+  auto s = boot_with("Microdisc");
+  const auto idle = s->make_input();
+  for (int i = 0; i < 300; ++i) {
+    s->run_frame(idle);
+  }
+  const auto text = screen_text(*s);
+  INFO(text);
+  CHECK(text.find("insert system disc") == std::string::npos);
+  CHECK(text.find("Ready") != std::string::npos);
+}
+
+TEST_CASE("Oric: a multipart game's tape files make one tape, the .tap first", "[oric]") {
+  auto s = boot_with("None");
+  auto& bay = *s->core().service<emu::MediaBay>();
+  std::size_t tape = 0;
+  for (std::size_t i = 0; i < bay.slots().size(); ++i) {
+    if (bay.slots()[i].id == "tape") {
+      tape = i;
+    }
+  }
+  auto first = small_tap();
+  auto second = small_tap();
+  second[13] = 'H';
+  second[14] = '2';
+  const std::vector<std::uint8_t> other = {'n', 'o', 't', ' ', 'a', ' ', 't', 'a', 'p', 'e'};
+  // (given in an order other than the parts')
+  const std::vector<emu::NamedFile> parts = {{"game.ta1", second}, {"game.tap", first}};
+  const auto merged = bay.merge_files(tape, parts);
+  REQUIRE(merged);
+  const auto files = devices::parse_oric_tap(*merged);
+  REQUIRE(files.size() == 2);
+  CHECK(files[0].name == "HI");
+  CHECK(files[1].name == "H2");
+  // anything that isn't a .TAP among them: the files go in one by one
+  const std::vector<emu::NamedFile> mixed = {{"game.tap", first}, {"readme.txt", other}};
+  CHECK_FALSE(bay.merge_files(tape, mixed));
 }
