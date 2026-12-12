@@ -879,7 +879,9 @@ class DragonFactory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"dragon", "Dragon", "Dragon", "Dragon", "Vitrine contributors",
-                                "The Dragon 32 and Dragon 64, Wales's 6809 home computers.", "Dragon Data"};
+                                "The Dragon 32 and Dragon 64, Wales's 6809 home computers, and the Tandy Color Computer 2 they "
+                                "were built from.",
+                                "Dragon Data"};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
