@@ -3,7 +3,7 @@
 // Derived from: ElectronFpga by David Banks (github.com/hoglet67/ElectronFpga), src/common/ElectronULA.vhd (the
 //               ULA's video timing, its clock stretching, its cassette and sound logic), GPL-3.0
 // Derived from: Clock Signal by Thomas Harte (github.com/TomHarte/CLK), Machines/Acorn/Electron (the palette's
-//               wiring, the tape loader's acceleration), MIT
+//               wiring), MIT
 // Derived from: MAME src/mame/acorn/electron.cpp, src/devices/bus/electron/plus1.cpp and plus3.cpp by Wilbert Pol
 //               and Nigel Barnes (the expansions' memory maps), BSD-3-Clause
 
@@ -45,12 +45,6 @@ constexpr std::array<std::array<Wire, 3>, 16> kPaletteWiring = {{
     {{{3, 2}, {2, 2}, {2, 6}}}, {{{5, 2}, {4, 2}, {4, 6}}}, {{{3, 3}, {2, 3}, {2, 7}}}, {{{5, 3}, {4, 3}, {4, 7}}},
 }};
 
-// The OS 1.00's tape filing system, for loader acceleration (Clock Signal's fast tape): the branches into the tape
-// code (each LDA &0247: BEQ, &0247 zero for the tape) made NOPs, so the OS reads the tape as it reads a ROM
-// filing system, a byte at a time through service call 14, which the machine answers from the tape at once.
-constexpr std::array<std::uint16_t, 8> kTapeBranches = {0xF4E5, 0xF4E6, 0xF6DE, 0xF6DF, 0xF6FA, 0xF6FB, 0xFA51, 0xFA52};
-constexpr std::uint16_t kServiceCall = 0xF0A8;  // the OS issues the service call in X to the paged ROMs
-
 } // namespace
 
 std::uint8_t Link::read(std::uint16_t a) {
@@ -83,6 +77,9 @@ Machine::Machine(Config config)
   };
   os_ = rom16(config_.os);
   basic_ = rom16(config_.basic);
+  // the OS 1.00's tape interrupt handler reads the data register here (LDY &FE04): loader acceleration needs it
+  os_has_cfs_ = os_.size() == 0x4000 && os_[kCfsRead - 0xC000] == 0xAC && os_[kCfsRead - 0xC000 + 1] == 0x04 &&
+                os_[kCfsRead - 0xC000 + 2] == 0xFE;
   if (os_.empty()) {
     os_.assign(0x4000, 0xFF);
   }
@@ -438,15 +435,17 @@ std::uint8_t Machine::read(std::uint16_t a) {
       power_on_reset_ = false;
       return v;
     }
-    case 0x4:
+    case 0x4: {
+      const std::uint8_t v = data_shift_;
       isr_ = static_cast<std::uint8_t>(isr_ & ~kReceiveFull);
       update_irq();
-      return data_shift_;
+      if (accelerating() && os_has_cfs_ && cpu.instruction_pc() == kCfsRead) [[unlikely]] {
+        fast_forward_pending_ = true;  // the OS's handler took the byte: its next event once the handler is done
+      }
+      return v;
+    }
     default: return 0xFE;  // the ULA's write-only registers (an Issue 6 ULA's value)
     }
-  }
-  if (cpu.sync() && accelerating()) [[unlikely]] {
-    return accelerated_fetch(a, os_[a & 0x3FFF]);
   }
   return os_[a & 0x3FFF];
 }
@@ -504,58 +503,44 @@ std::uint8_t Machine::peek(std::uint16_t a) const {
 
 // ---- loader acceleration ----
 
-std::uint8_t Machine::accelerated_fetch(std::uint16_t a, std::uint8_t opcode) {
-  if (a == kServiceCall) {
-    // service call 14 (read a byte from the ROM filing system) with the tape filing system selected: the byte
-    // comes from the tape, at once
-    if (ram[0x247] != 0 || cpu.X != 14) {
-      return opcode;
+// The OS 1.00's tape filing system takes each event of the receiver (High Tone, Receive Full) in its interrupt
+// handler, which reads the data register at &F4FF whatever the event, and keeps its state in &C2: 1 waiting for
+// the tone, 2 for a block's sync byte, 3 its header (each byte handed to the foreground through &BD and &C0), 4 its
+// data (stored by the handler itself), 5 its CRC.
+bool Machine::cfs_wants_more() const {
+  const int state = ram[0xC2];
+  // (not the header's bytes, which the foreground must take one at a time, nor the CRC's, after which the OS needs
+  // the gap's tone as it comes)
+  return state == 1 || state == 2 || state == 4;
+}
+
+// The tape, run edge by edge at once through the receiver until it has something new for the OS (Receive Full, or
+// High Tone raised again), the machine's time standing still, the tape moving on as it would have.
+void Machine::fast_forward_tape() {
+  if (comms_ != 0 || !motor_ || !deck.playing() || deck.recording()) {
+    return;
+  }
+  auto elapsed = static_cast<std::int64_t>(cycles_ - last_edge_);
+  bool moved = false;
+  const std::uint8_t events = kReceiveFull | kHighTone;
+  while ((isr_ & events) == 0) {
+    const auto remaining = deck.cycles_to_next_edge(static_cast<std::int64_t>(cycles_));
+    if (remaining < 0) {
+      break;  // the tape ran out
     }
-    if (!deck.playing()) {
-      deck.play();
+    const bool before = deck.ear_level();
+    deck.skip_edge(static_cast<std::int64_t>(cycles_), 0);
+    moved = true;
+    const auto length = elapsed + remaining;
+    elapsed = 0;
+    if (before && !deck.ear_level()) {
+      tape_receive_pulse(length * 8);
     }
-    // the receiver runs edge by edge until it has a byte: in a block's data, the next; otherwise the next
-    // block's sync byte ('*'): more than a byte's worth of edges with none received means a gap
-    isr_ = static_cast<std::uint8_t>(isr_ & ~kReceiveFull);
-    std::int64_t elapsed = static_cast<std::int64_t>(cycles_ - last_edge_);
-    int plausibly_in_data = 25;
-    for (;;) {
-      const auto remaining = deck.cycles_to_next_edge(static_cast<std::int64_t>(cycles_));
-      if (remaining < 0) {
-        break;  // the tape ran out
-      }
-      const bool before = deck.ear_level();
-      deck.skip_edge(static_cast<std::int64_t>(cycles_), 0);
-      const bool after = deck.ear_level();
-      if (before && !after) {
-        tape_receive_pulse((elapsed + remaining) * 8);
-      }
-      elapsed = 0;
-      if (--plausibly_in_data == 0) {
-        fast_in_data_ = false;
-      }
-      if ((isr_ & kReceiveFull) != 0) {
-        if (fast_in_data_ || data_shift_ == 0x2A) {
-          break;
-        }
-        isr_ = static_cast<std::uint8_t>(isr_ & ~kReceiveFull);
-      }
-    }
+  }
+  if (moved) {
     last_edge_ = cycles_;
     tape_level_ = deck.ear_level();
-    isr_ = static_cast<std::uint8_t>(isr_ & ~kReceiveFull);
-    update_irq();
-    fast_in_data_ = true;
-    cpu.A = 0;
-    cpu.Y = data_shift_;
-    return 0x60;  // RTS: the call claimed
   }
-  for (const auto b : kTapeBranches) {
-    if (a == b) {
-      return 0xEA;  // NOP
-    }
-  }
-  return opcode;
 }
 
 // ---- the tape ----
@@ -776,6 +761,14 @@ void Machine::cpu_tick() {
   }
   if (!cpu_waiting_) {
     const bool starting = cpu.sync();
+    // loader acceleration: the handler that took a byte has returned (interrupts enabled again: the handler has
+    // acknowledged High Tone, so a new one is seen)
+    if (fast_forward_pending_ && starting && (cpu.P & 0x04) == 0) [[unlikely]] {
+      fast_forward_pending_ = false;
+      if (cfs_wants_more()) {
+        fast_forward_tape();
+      }
+    }
     cpu.decode();
     if (starting && step_hook) {
       if (cpu.interrupting()) {
@@ -912,6 +905,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
       ar.sync("ignore_next", ignore_next_);
       ar.sync("cin_bits", cin_bits_);
       ar.sync("data_shift", data_shift_);
+      ar.sync("fast_forward_pending", fast_forward_pending_);
       ar.sync("tx_count", tx_count_);
       ar.sync("tx_bits", tx_bits_);
       ar.sync("tx_half", tx_half_);
@@ -919,7 +913,6 @@ void Machine::sync_state(emu::StateArchive& ar) {
       ar.sync("sound_count", sound_count_);
       ar.sync("sound_bit", sound_bit_);
       ar.sync("sound_level", sound_level_);
-      ar.sync("fast_in_data", fast_in_data_);
     });
     deck.sync_state(ar);
     adc.sync_state(ar);

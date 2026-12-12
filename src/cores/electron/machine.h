@@ -3,7 +3,7 @@
 // Derived from: ElectronFpga by David Banks (github.com/hoglet67/ElectronFpga), src/common/ElectronULA.vhd (the
 //               ULA's video timing, its clock stretching, its cassette and sound logic), GPL-3.0
 // Derived from: Clock Signal by Thomas Harte (github.com/TomHarte/CLK), Machines/Acorn/Electron (the palette's
-//               wiring, the tape loader's acceleration), MIT
+//               wiring), MIT
 // Derived from: MAME src/mame/acorn/electron.cpp, src/devices/bus/electron/plus1.cpp and plus3.cpp by Wilbert Pol
 //               and Nigel Barnes (the expansions' memory maps), BSD-3-Clause
 
@@ -50,7 +50,7 @@ struct Config {
   Plus3 plus3 = Plus3::None;
   std::vector<std::uint8_t> adfs_rom, dfs_rom;
   bool auto_tape = true;            // the deck follows the cassette motor relay
-  bool accelerate_loaders = true;   // the OS's tape filing system takes its bytes from the tape at once
+  bool accelerate_loaders = true;   // the cassette receiver has its next byte as soon as the last is taken
   bool printer = false;             // a printer on the Plus 1's parallel port
 };
 
@@ -181,10 +181,13 @@ private:
   void write_fred(std::uint16_t a, std::uint8_t v);
   void disc_control_write(std::uint8_t value);
   void printer_tick();
-  // ---- loader acceleration (after Clock Signal's fast tape) ----
+  // ---- loader acceleration ----
   [[nodiscard]] bool accelerating() const { return config_.accelerate_loaders && deck.loaded(); }
-  std::uint8_t accelerated_fetch(std::uint16_t a, std::uint8_t opcode);
-  bool fast_in_data_ = false;
+  [[nodiscard]] bool cfs_wants_more() const;
+  void fast_forward_tape();
+  static constexpr std::uint16_t kCfsRead = 0xF4FF;  // the OS 1.00's tape interrupt handler: LDY &FE04
+  bool os_has_cfs_ = false;
+  bool fast_forward_pending_ = false;
   // ---- TapeHost ----
   [[nodiscard]] std::int64_t total_cycles() const override { return static_cast<std::int64_t>(cycles_); }
 
