@@ -16,8 +16,12 @@ namespace {
 
 constexpr std::size_t kHeaderSize = 20;
 
-// The clock a TAP's pulses were counted at, by its header's video standard.
-std::uint32_t tap_clock(std::uint8_t standard) {
+// The clock a TAP's pulses were counted at, by its header's machine and video standard: a VIC-20's (machine 1) at
+// its own clocks, else the C64's.
+std::uint32_t tap_clock(std::uint8_t machine, std::uint8_t standard) {
+  if (machine == 1) {
+    return standard == 0 ? 1'108'405 : 1'022'727;  // the VIC-20: PAL, NTSC
+  }
   switch (standard) {
     case 1:
     case 2: return 1'022'727;  // NTSC, old NTSC
@@ -52,7 +56,7 @@ std::vector<std::uint32_t> read_c64_tap_pulses(std::span<const std::uint8_t> dat
   if (version > 2) {
     throw TapeFormatError("C64 TAP version " + std::to_string(version) + " is not known.");
   }
-  const std::uint32_t clock = tap_clock(data[14]);
+  const std::uint32_t clock = tap_clock(data[13], data[14]);
   const std::size_t size = static_cast<std::uint32_t>(data[16] | data[17] << 8 | data[18] << 16) |
                            static_cast<std::uint32_t>(data[19]) << 24;
   const std::size_t end = std::min(data.size(), kHeaderSize + size);

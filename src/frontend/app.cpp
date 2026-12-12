@@ -1630,6 +1630,11 @@ const BezelModel* App::machine_monitor() const {
     }
     return find_bezel(display == "1701" ? "c1701" : display == "1084S" ? "c1084s" : display == "TV" ? "tv" : "c1702");
   }
+  if (core == "vic20") {
+    // the VIC-20 through its modulator, a TV (on Auto too); or Commodore's monitors
+    const auto& display = session_->settings().get_string("display");
+    return find_bezel(display == "1701" ? "c1701" : display == "1702" ? "c1702" : "tv");
+  }
   if (core == "bbcmicro") {
     // the Microvitec Cub, the school BBC's; through the modulator, a TV
     const auto& display = session_->settings().get_string("display");
@@ -3003,9 +3008,10 @@ void App::update_artwork() {
     const auto& core = session_->factory().info().id;
     if (core == "zxspectrum") {
       artwork_->request(md5);
-    } else if (core == "amstradcpc" || core == "c64" || core == "atari800" || core == "c16") {
+    } else if (core == "amstradcpc" || core == "c64" || core == "atari800" || core == "c16" || core == "vic20") {
       const char* set = core == "c64"                              ? "Commodore - 64"
                         : core == "c16"                            ? "Commodore - Plus-4"
+                        : core == "vic20"                          ? "Commodore - VIC-20"
                         : core == "atari800"                       ? "Atari - 8-bit Family"
                         : bay->slots()[slot].id == "cartridge" ? "Amstrad - GX4000"
                                                                  : "Amstrad - CPC";

@@ -110,3 +110,69 @@ TEST_CASE("Via6522: port B reads outputs from ORB and inputs from the pins", "[v
   via.b.p &= 0x7F;         // something pulls PB7 low
   CHECK(via.read(0) == 0x75);
 }
+
+// The shift register's shifting (opt-in, the VIC-20's): VICE's model, which passes VICE's via_sr tests on the
+// VIC-20 (the cycle-exact checks are those, run by the VIC-20 core's harness).
+TEST_CASE("Via6522: the shift register shifts out under phi2, then flags SR", "[via6522]") {
+  Via6522 via;
+  via.set_shift_register(true);
+  Clock c{via};
+  via.write(11, 0x18);  // shift out under phi2
+  via.write(10, 0x81);
+  c.trailing();
+  int cycles = 0;
+  int cb2_rises = 0;
+  int last = via.b.c2;
+  while ((via.ifr & Via6522::kSr) == 0 && cycles < 100) {
+    c.us();
+    ++cycles;
+    cb2_rises += via.b.c2 != 0 && last == 0 ? 1 : 0;
+    last = via.b.c2;
+  }
+  CHECK(cycles >= 16);
+  CHECK(cycles <= 18);
+  CHECK(via.read(10) == 0x81);  // eight shifts round: the byte back
+  CHECK(cb2_rises >= 1);        // its 1s went out on CB2
+  CHECK((via.ifr & Via6522::kSr) == 0);  // (the read cleared the flag)
+}
+
+TEST_CASE("Via6522: the shift register under T2 shifts a half-bit each time T2's low byte runs out", "[via6522]") {
+  Via6522 via;
+  via.set_shift_register(true);
+  Clock c{via};
+  via.write(8, 2);      // T2's latch low: a period of 2 + 2 cycles
+  via.write(9, 0);
+  via.write(11, 0x14);  // shift out under T2
+  via.write(10, 0xFF);
+  c.trailing();
+  int cycles = 0;
+  while ((via.ifr & Via6522::kSr) == 0 && cycles < 200) {
+    c.us();
+    ++cycles;
+  }
+  CHECK(cycles >= 16 * 4 - 4);
+  CHECK(cycles <= 16 * 4 + 4);
+}
+
+TEST_CASE("Via6522: with the shift register off (b2's model) it only holds what is written", "[via6522]") {
+  Via6522 via;
+  Clock c{via};
+  via.write(11, 0x18);
+  via.write(10, 0x81);
+  for (int i = 0; i < 40; ++i) {
+    c.us();
+  }
+  CHECK(via.read(10) == 0x81);
+  CHECK((via.ifr & Via6522::kSr) == 0);
+}
+
+TEST_CASE("Via6522: PB7 goes high as ACR bit 7 is set (opt-in)", "[via6522]") {
+  Via6522 via;
+  via.set_pb7_high_on_acr(true);
+  via.write(2, 0x80);  // PB7 an output
+  via.write(0, 0x00);
+  via.write(11, 0x80);
+  CHECK(via.pb7());
+  via.write(5, 0x01);  // starting T1 takes it low
+  CHECK_FALSE(via.pb7());
+}

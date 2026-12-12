@@ -201,6 +201,13 @@ target_sources(vitrine_devices PRIVATE
   video/mc6847/mc6847.h
   video/mc6847/mc6847_font.inl)
 
+# The VIC-20's chip: the 6560/6561 VIC (its picture, sound, light pen and pots).
+target_sources(vitrine_devices PRIVATE
+  video/vic6560/vic6560.cpp
+  video/vic6560/vic6560.h
+  video/vic6560/vic6560_palette.cpp
+  video/vic6560/vic6560_palette.h)
+
 # The SID: libresidfp's emulation (sound/sid/residfp, ported) and Vitrine's wrapper (sound/sid/sid.*). A
 # target of its own, built at the compiler's default warning level: the ported code keeps upstream's style,
 # and vitrine_target_defaults is for Vitrine's own code. Only the wrapper's header is seen outside it.
@@ -319,5 +326,6 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/mc6847/tests/mc6847_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/jvc_vdk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/cas_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/vic6560/tests/vic6560_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/wavpack_tests.cpp
   PARENT_SCOPE)

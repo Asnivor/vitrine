@@ -211,10 +211,25 @@ add_library(vitrine_oric STATIC
 target_link_libraries(vitrine_oric PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_oric)
 
+add_library(vitrine_vic20 STATIC
+  vic20/cartridge.cpp
+  vic20/cartridge.h
+  vic20/keyboard.h
+  vic20/machine.cpp
+  vic20/machine.h
+  vic20/media.cpp
+  vic20/media.h
+  vic20/osk.cpp
+  vic20/osk.h
+  vic20/vic20.cpp
+  vic20/vic20.h)
+target_link_libraries(vitrine_vic20 PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_vic20)
+
 # All compiled-in cores, behind one registry.
 add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_c16)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_c16 vitrine_vic20)
 vitrine_target_defaults(vitrine_cores)
