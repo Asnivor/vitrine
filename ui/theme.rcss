@@ -1933,3 +1933,19 @@ body .dropdown-sheet {
 .osk.atari400 .lg-top1, .osk.atari800 .lg-top1, .osk.atari1200xl .lg-top1, .osk.atarixl .lg-top1, .osk.atarixe .lg-top1, .osk.atmos .lg-top1, .osk.oric1 .lg-top1, .osk.pravetz .lg-top1, .osk.mtx .lg-top1, .osk.dragon .lg-top1 { left: 7dp; top: 4dp; font-size: 9dp; }
 .osk.atari400 .lg-main1, .osk.atari800 .lg-main1, .osk.atari1200xl .lg-main1, .osk.atarixl .lg-main1, .osk.atarixe .lg-main1, .osk.atmos .lg-main1, .osk.oric1 .lg-main1, .osk.pravetz .lg-main1, .osk.mtx .lg-main1, .osk.dragon .lg-main1 { left: 7dp; bottom: 5dp; font-size: 15dp; }
 .osk.atari400 .lg-main1.word, .osk.atari800 .lg-main1.word, .osk.atari1200xl .lg-main1.word, .osk.atarixl .lg-main1.word, .osk.atarixe .lg-main1.word, .osk.atmos .lg-main1.word, .osk.oric1 .lg-main1.word, .osk.pravetz .lg-main1.word, .osk.mtx .lg-main1.word, .osk.dragon .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+
+/* Enterprise 64/128: black keys with light legends on a graphite case (the machine's own keyboard) */
+.osk.enterprise { background-color: #1a1c1ff2; border-color: #33363b; padding: 6dp 10dp 6dp 10dp; }
+.osk.enterprise .osk-row { height: 40dp; }
+.osk.enterprise .osk-key {
+  height: 36dp;
+  border-radius: 3dp;
+  background-color: #23262a;
+  border: 1dp #3d4147;
+  border-bottom-color: #101113;
+  color: #e8eaed;
+}
+.osk.enterprise .osk-key:hover { background-color: #30343a; }
+.osk.enterprise .osk-key.down { background-color: #2f6f4f; border-color: #57b587; }
+.osk.enterprise .lg-main1 { left: 4dp; top: 2dp; font-size: 12dp; font-weight: 600; color: #e8eaed; }
+.osk.enterprise .lg-main1.word { left: 0; right: 0; top: 4dp; font-size: 8dp; text-align: center; }

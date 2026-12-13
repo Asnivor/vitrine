@@ -11,6 +11,7 @@
 #include "cores/c64/c64.h"
 #include "cores/dragon/dragon.h"
 #include "cores/electron/electron.h"
+#include "cores/enterprise/enterprise.h"
 #include "cores/jukebox/jukebox.h"
 #include "cores/msx/msx.h"
 #include "cores/mtx/mtx.h"
@@ -47,6 +48,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &zx80_factory(),
       &zx81_factory(),
       &apple2_factory(),
+      &enterprise_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });
