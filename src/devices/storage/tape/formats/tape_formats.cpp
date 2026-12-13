@@ -75,15 +75,21 @@ void describe_tap_block(TapeBlock& block, std::span<const std::uint8_t> payload)
   }
 }
 
+// The whole RLE stream, not `pulses` bytes of it: a pulse longer than 255 samples takes five bytes (a zero, then
+// its length), so a recording with long pulses (silences, slow tapes) has more bytes than pulses. BizHawk's
+// converter sized the buffer by the pulse count, which cut such a recording short and failed to inflate a Z-RLE one
+// (TOSEC's Acorn Atom CSWs).
 void csw_v2_pulses(std::span<const std::uint8_t> src, std::vector<std::uint8_t>& out, int compression, int pulses) {
+  (void)pulses;
   if (compression == 1) {
-    const auto n = std::min({static_cast<std::size_t>(std::max(pulses, 0)), src.size(), out.size()});
-    std::copy_n(src.begin(), n, out.begin());
+    out.assign(src.begin(), src.end());
   } else if (compression == 2) {
     // Z-RLE: a zlib stream.
-    if (!zlib_inflate_into(src, out)) {
+    auto inflated = zlib_inflate(src);
+    if (!inflated) {
       throw TapeFormatError("the CSW data could not be decompressed");
     }
+    out = std::move(*inflated);
   } else {
     throw TapeFormatError("unknown CSW compression type");
   }

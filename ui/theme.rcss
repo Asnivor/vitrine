@@ -1428,6 +1428,19 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.electron .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
 .osk.electron .lg-bottomright1 { left: 0; right: 0; bottom: 3dp; font-size: 6.5dp; text-align: center; color: #5a5246; }
 
+/* The Acorn Atom's keyboard: black keys with cream legends on a black case. */
+.osk.atom { background-color: #17181af2; border-color: #2a2c30; }
+.osk.atom .osk-row { height: 48dp; }
+.osk.atom .osk-key {
+  background-color: #2b2d31; border: 1dp #3a3c41; border-bottom-color: #151619; color: #e8e2d2;
+}
+.osk.atom .osk-key:hover { background-color: #3a3d42; }
+.osk.atom .osk-key.modifier { background-color: #1f2023; }
+.osk.atom .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.atom .lg-top1 { left: 7dp; top: 3dp; font-size: 9dp; }
+.osk.atom .lg-main1 { left: 7dp; bottom: 5dp; font-size: 15dp; }
+.osk.atom .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+
 .osk.apple2, .osk.apple2e { background-color: #a99a76; border-color: #74694e; }
 .osk.apple2 .osk-row, .osk.apple2e .osk-row { height: 48dp; }
 .osk.apple2 .osk-key, .osk.apple2e .osk-key {
