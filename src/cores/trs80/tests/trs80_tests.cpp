@@ -240,7 +240,7 @@ TEST_CASE("TRS-80: the keyboard's keys are all controller buttons, and the on-sc
     CHECK(s->controller().find_button(k.control).has_value());
   }
   const auto rows = s->core().service<emu::OnScreenKeyboard>()->keyboard_layout();
-  CHECK(rows.size() >= 7);
+  CHECK(rows.size() == 5);  // the four staggered rows and the space bar, the keypad beside them
   CHECK(s->core().service<emu::OnScreenKeyboard>()->keyboard_style().shape == "trs80");
   for (const auto& row : rows) {
     for (const auto& key : row.keys) {

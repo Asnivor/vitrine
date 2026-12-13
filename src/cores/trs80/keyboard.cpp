@@ -78,35 +78,45 @@ std::vector<KeyboardRow> keyboard_rows(bool model_iii) {
     k.legends.push_back({Place::Main, glyph});
     return k;
   };
+  // As on the machine: the Model I's 53 keys in four staggered rows and the space bar (the arrows at the rows' ends,
+  // CLEAR beside ENTER), and on the Model III the 12-key numeric keypad to the right, wired in parallel with the
+  // main keys (TRS-80 Micro Computer Technical Reference Handbook; Model III Technical Reference Manual).
+  const auto gap = [](float width) {
+    KeyCap k;
+    k.width = width;
+    return k;
+  };
+  // the keypad's keys after a row, the row first padded out to the keyboard's width (14 keys)
+  const auto with_pad = [&](std::vector<KeyCap> row, float row_width, std::initializer_list<KeyCap> pad) {
+    if (model_iii) {
+      row.push_back(gap(14.0f - row_width + 0.6f));
+      row.insert(row.end(), pad);
+    }
+    return row;
+  };
   std::vector<KeyboardRow> rows;
-  rows.push_back({{key("@", "@"), key("A", "A"), key("B", "B"), key("C", "C"), key("D", "D"), key("E", "E"),
-                   key("F", "F"), key("G", "G"), key("H", "H")},
+  rows.push_back({with_pad({key("1", "1", "!"), key("2", "2", "\""), key("3", "3", "#"), key("4", "4", "$"),
+                            key("5", "5", "%"), key("6", "6", "&"), key("7", "7", "'"), key("8", "8", "("),
+                            key("9", "9", ")"), key("0", "0"), key("Colon", ":", "*"), key("Minus", "-", "="),
+                            word("Break", "BREAK", 1.5f)},
+                           0.5f + 13.5f, {key("7", "7"), key("8", "8"), key("9", "9")}),
+                  0.5f});
+  rows.push_back({with_pad({arrow("Up", up), key("Q", "Q"), key("W", "W"), key("E", "E"), key("R", "R"),
+                            key("T", "T"), key("Y", "Y"), key("U", "U"), key("I", "I"), key("O", "O"),
+                            key("P", "P"), key("@", "@"), arrow("Left", left), arrow("Right", right)},
+                           14.0f, {key("4", "4"), key("5", "5"), key("6", "6")}),
                   0.0f});
-  rows.push_back({{key("I", "I"), key("J", "J"), key("K", "K"), key("L", "L"), key("M", "M"), key("N", "N"),
-                   key("O", "O"), key("P", "P"), key("Q", "Q")},
+  rows.push_back({with_pad({arrow("Down", down), key("A", "A"), key("S", "S"), key("D", "D"), key("F", "F"),
+                            key("G", "G"), key("H", "H"), key("J", "J"), key("K", "K"), key("L", "L"),
+                            key("Semicolon", ";", "+"), word("Enter", "ENTER", 1.5f), word("Clear", "CLEAR", 1.5f)},
+                           14.0f, {key("1", "1"), key("2", "2"), key("3", "3")}),
                   0.0f});
-  rows.push_back({{key("R", "R"), key("S", "S"), key("T", "T"), key("U", "U"), key("V", "V"), key("W", "W"),
-                   key("X", "X"), key("Y", "Y"), key("Z", "Z")},
-                  0.0f});
-  rows.push_back({{key("0", "0"), key("1", "1"), key("2", "2"), key("3", "3"), key("4", "4"), key("5", "5"),
-                   key("6", "6"), key("7", "7"), key("8", "8"), key("9", "9")},
-                  0.0f});
-  rows.push_back({{key("Colon", ":", "*"), key("Semicolon", ";", "+"), key("Comma", ",", "<"),
-                   key("Minus", "-", "="), key("Period", ".", ">"), key("Slash", "/", "?")},
-                  0.0f});
-  rows.push_back({{word("Enter", "ENTER", 1.6f), word("Clear", "CLEAR", 1.6f), word("Break", "BREAK", 1.3f),
-                   arrow("Up", up), arrow("Down", down), arrow("Left", left), arrow("Right", right),
-                   word("Space", "SPACE", 5.0f)},
-                  0.0f});
-  rows.push_back({{word("Shift", "SHIFT", 2.0f), word("Shift", "SHIFT", 2.0f)}, 0.0f});
-  if (model_iii) {
-    // the Model III's 12-key numeric keypad, wired in parallel with the main keyboard's keys
-    rows.push_back({{key("7", "7", {}, 0.8f), key("8", "8", {}, 0.8f), key("9", "9", {}, 0.8f),
-                     key("4", "4", {}, 0.8f), key("5", "5", {}, 0.8f), key("6", "6", {}, 0.8f),
-                     key("1", "1", {}, 0.8f), key("2", "2", {}, 0.8f), key("3", "3", {}, 0.8f),
-                     key("0", "0", {}, 0.8f), key("Period", ".", {}, 0.8f), word("Enter", "ENTER", 0.8f)},
-                    0.0f});
-  }
+  rows.push_back({with_pad({word("Shift", "SHIFT", 1.75f), key("Z", "Z"), key("X", "X"), key("C", "C"),
+                            key("V", "V"), key("B", "B"), key("N", "N"), key("M", "M"), key("Comma", ",", "<"),
+                            key("Period", ".", ">"), key("Slash", "/", "?"), word("Shift", "SHIFT", 1.75f)},
+                           0.25f + 13.5f, {key("0", "0"), key("Period", "."), word("Enter", "ENTER")}),
+                  0.25f});
+  rows.push_back({{word("Space", "", 8.0f)}, 3.0f});
   return rows;
 }
 

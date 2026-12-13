@@ -267,7 +267,8 @@ public:
     find_tape_loops();
     synth_.set_rates(setup_.model_iii() ? static_cast<double>(kModelIIICpuHz) : kModelICpuHzExact,
                      kAudioSampleRate);
-    picture_.assign(static_cast<std::size_t>(video_.width(false)) * Video::kHeight, 0);
+    screen_.assign(static_cast<std::size_t>(video_.width(false)) * Video::kHeight, 0);
+    picture_.assign(static_cast<std::size_t>(framed_width(false)) * kFramedHeight, 0xFF000000u);
     put_settings(params.settings);
     power_on();
   }
@@ -280,9 +281,28 @@ public:
   void reset_counters() override { counters_ = {}; }
 
   [[nodiscard]] VideoView video() const override {
+    // the screen in its black border, the aspect as the screen alone had it (366 or 436 virtual lines for its
+    // 192), scaled to the framed picture
+    const int width = framed_width(wide_);
+    const int normal = framed_width(false);
+    const int virtual_height = (setup_.model_iii() ? 436 : 366) * kFramedHeight / Video::kHeight;
+    return {picture_.data(), width, kFramedHeight, width, normal, virtual_height, 1};
+  }
+
+  // The picture is the 64 x 16 screen inside the black border a monitor shows round it: an eighth of the screen's
+  // width either side and 24 lines above and below (the TRS-80 draws no border colour; its tube is black there).
+  static constexpr int kBorderLines = 24;
+  static constexpr int kFramedHeight = Video::kHeight + 2 * kBorderLines;
+  [[nodiscard]] int border_dots(bool wide) const { return video_.width(wide) / 8; }
+  [[nodiscard]] int framed_width(bool wide) const { return video_.width(wide) + 2 * border_dots(wide); }
+  void frame_screen() {
     const int width = video_.width(wide_);
-    const int normal = video_.width(false);
-    return {picture_.data(), width, Video::kHeight, width, normal, setup_.model_iii() ? 436 : 366, 1};
+    const int framed = framed_width(wide_);
+    std::fill(picture_.begin(), picture_.end(), 0xFF000000u);
+    for (int y = 0; y < Video::kHeight; ++y) {
+      std::copy_n(screen_.data() + static_cast<std::size_t>(y) * width, width,
+                  picture_.data() + static_cast<std::size_t>(y + kBorderLines) * framed + border_dots(wide_));
+    }
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
 
@@ -336,7 +356,8 @@ public:
       disk_->catch_up(now());
     }
     if (flags.render_video) {
-      video_.render(video_ram_.data(), wide_, setup_.seven_bit(), picture_.data());
+      video_.render(video_ram_.data(), wide_, setup_.seven_bit(), screen_.data());
+      frame_screen();
     }
     const auto cycles = static_cast<std::uint32_t>(frame_end);
     audio_ = synth_.end_frame(cycles);
@@ -1573,7 +1594,8 @@ public:
   std::span<const std::int16_t> audio_;
   int volume_ = 4200;
   int speaker_level_ = 0;
-  std::vector<std::uint32_t> picture_;
+  std::vector<std::uint32_t> screen_;   // the screen as the video circuit draws it
+  std::vector<std::uint32_t> picture_;  // and framed in its border (video())
   bool wide_ = false;
 
   std::int64_t frame_base_ = 0;
