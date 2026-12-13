@@ -61,8 +61,9 @@ const SettingsSchema& sync_schema_instance() {
                "128K",
                {{"64K", "64K"}, {"128K", "128K"}, {"256K", "256K"}, {"512K", "512K"}, {"1M", "1 MB"}, {"4M", "4 MB"}});
     s.add_bool("exdos", "EXDOS disk interface",
-               "The EXDOS interface and its WD1770 with one 3.5-inch drive (needs the EXDOS ROM, enterprise.exdos).",
-               true);
+               "The EXDOS interface and its WD1770 with one 3.5-inch drive (needs the EXDOS ROM, enterprise.exdos). "
+               "Off by default for now: with it fitted, EXOS does not finish starting (docs/enterprise.md, open items).",
+               false);
     s.add_bool("auto_tape", "Auto-play tape",
                "Start the tape when a program reads its EAR input, and stop it when the program stops reading.", true);
     s.add_bool("accelerate_loaders", "Accelerate loaders",
@@ -136,6 +137,12 @@ const std::array<KeyDef, 80>& keyboard_matrix() {
   }();
   return table;
 }
+
+// Where the ROMs sit in the 4 MB address space, in 16K segments (MAME's ep64.cpp and bus/ep64/exdos.cpp): EXOS in
+// segments 0-1 (2-3 on the 128's 64K EXOS), the cartridge slot (BASIC) from segment 4, and the EXDOS card's ROM at
+// &80000, segment &20. EXDOS's code expects that segment: mapped elsewhere, EXOS's ROM scan hung in its init.
+constexpr std::uint8_t kCartridgeSegment = 0x04;
+constexpr std::uint8_t kExdosSegment = 0x20;
 
 constexpr std::array<std::pair<int, int>, 5> kJoystickKeys = {{{5, 0}, {3, 6}, {3, 3}, {3, 2}, {3, 4}}};
 constexpr const char* kStick[] = {"Up", "Down", "Left", "Right", "Fire"};
@@ -509,11 +516,15 @@ std::uint8_t Enterprise::read(std::uint16_t a) const {
   if (page == 0x01) {
     return exos_[0x4000 + (a & 0x3FFF)];
   }
-  if (page == 0x05) {
-    if (!cart_.empty()) return cart_[a & 0x3FFF];
-    if (!basic_.empty()) return basic_[a & 0x3FFF];
+  if (page == kCartridgeSegment) {
+    if (!cart_.empty()) {
+      return cart_[a & 0x3FFF];
+    }
+    if (!basic_.empty()) {
+      return basic_[a & 0x3FFF];
+    }
   }
-  if (page == 0x06 && !exdos_.empty()) {
+  if (page == kExdosSegment && !exdos_.empty()) {
     return exdos_[a & 0x3FFF];
   }
   return dave_.read(a);
@@ -524,8 +535,8 @@ void Enterprise::write(std::uint16_t a, std::uint8_t v) {
     ram_access_hook_(a, true);
   }
   const auto page = dave_.page(static_cast<int>(a >> 14));
-  if (page == 0x00 || page == 0x01 || (page == 0x05 && (!cart_.empty() || !basic_.empty())) ||
-      (page == 0x06 && !exdos_.empty())) {
+  if (page == 0x00 || page == 0x01 || (page == kCartridgeSegment && (!cart_.empty() || !basic_.empty())) ||
+      (page == kExdosSegment && !exdos_.empty())) {
     return;
   }
   dave_.write(a, v);
@@ -848,21 +859,56 @@ std::optional<DiskInfo::Report> Enterprise::disk_report(int) const {
   return report_;
 }
 
+// The Enterprise 64/128's keyboard as it is laid out (not the matrix's order): the function-key strip, the four
+// typewriter rows with the two SHIFTs, and the bottom row with HOLD, STOP, the space bar and the editing keys, the
+// cursor keys (the built-in joystick's directions) beside it. Every key is a controller button; the matrix behind
+// them is keyboard_matrix().
 std::vector<KeyboardRow> Enterprise::keyboard_layout() const {
-  std::vector<KeyboardRow> rows;
-  for (int r = 0; r < 10; ++r) {
-    KeyboardRow row;
-    for (int c = 0; c < 8; ++c) {
-      const auto& k = keyboard_matrix()[static_cast<std::size_t>(r * 8 + c)];
-      KeyCap cap;
-      if (k.name != nullptr) {
-        cap.control = k.name;
-        cap.label = k.label;
+  const auto find = [](const char* control) {
+    for (const auto& k : keyboard_matrix()) {
+      if (k.name != nullptr && std::string_view(k.name) == control) {
+        return k;
       }
-      row.keys.push_back(std::move(cap));
     }
-    rows.push_back(std::move(row));
-  }
+    return KeyDef{};
+  };
+  const auto key = [&](const char* control, float width = 1.0f, const char* label = nullptr) {
+    KeyCap cap;
+    const auto k = find(control);
+    cap.control = control;
+    cap.label = label != nullptr ? label : (k.label != nullptr ? k.label : control + 4);
+    cap.width = width;
+    return cap;
+  };
+  const auto gap = [](float width) {
+    KeyCap cap;
+    cap.width = width;
+    return cap;
+  };
+  std::vector<KeyboardRow> rows;
+  rows.push_back({{gap(1.5f), key("Key F1"), key("Key F2"), key("Key F3"), key("Key F4"), gap(0.25f), key("Key F5"),
+                   key("Key F6"), key("Key F7"), key("Key F8")},
+                  0.0f});
+  rows.push_back({{key("Key Esc", 1.0f, "ESC"), key("Key 1"), key("Key 2"), key("Key 3"), key("Key 4"), key("Key 5"),
+                   key("Key 6"), key("Key 7"), key("Key 8"), key("Key 9"), key("Key 0"), key("Key Minus", 1.0f, "-"),
+                   key("Key Caret"), key("Key Erase", 1.5f)},
+                  0.0f});
+  rows.push_back({{key("Key Tab", 1.5f, "TAB"), key("Key Q"), key("Key W"), key("Key E"), key("Key R"), key("Key T"),
+                   key("Key Y"), key("Key U"), key("Key I"), key("Key O"), key("Key P"), key("Key At"),
+                   key("Key Left Bracket", 1.0f, "["), key("Key Del")},
+                  0.0f});
+  rows.push_back({{key("Key A"), key("Key S"), key("Key D"), key("Key F"), key("Key G"), key("Key H"), key("Key J"),
+                   key("Key K"), key("Key L"), key("Key Semicolon", 1.0f, ";"), key("Key Colon"),
+                   key("Key Right Bracket", 1.0f, "]"), key("Key Return", 1.75f)},
+                  1.75f});
+  rows.push_back({{key("Key Space 2", 1.25f, "SHIFT"), key("Key Backslash", 1.0f, "\\"), key("Key Z"), key("Key X"),
+                   key("Key C"), key("Key V"), key("Key B"), key("Key N"), key("Key M"), key("Key Comma", 1.0f, ","),
+                   key("Key Period", 1.0f, "."), key("Key Slash", 1.0f, "/"), key("Key Shift", 2.0f)},
+                  0.5f});
+  rows.push_back({{key("Key Hold"), key("Key Stop"), gap(0.5f), key("Key Space", 7.0f, ""), gap(0.5f),
+                   key("Key Insert"), key("Key Delete"), key("Key End"), gap(0.5f), key("Key Left"), key("Key Up"),
+                   key("Key Down"), key("Key Right")},
+                  0.0f});
   return rows;
 }
 

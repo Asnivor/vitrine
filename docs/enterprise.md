@@ -113,6 +113,16 @@ ring modulator, and the noise's clock sources and `2^n - 1` lengths.
 
 ## Open items
 
+0. **EXDOS hangs EXOS's start** (found 2026-12-13): with the EXDOS card fitted, with or without a disk and on
+   either model, EXOS never reaches its logo: it loops at &C4E2-&C4FE in segment 0, calling its ROM-list walk (&C647)
+   while the flag at &BFC0 stays non-zero. The ROMs are now where MAME puts them (BASIC from segment &04, EXDOS at
+   &20), which did not change it; the card's status port (&18) and its interrupt are the next suspects. EXDOS is off
+   by default until this is found, so the machine starts (the tests always ran with it off).
+00. **The key matrix's labels** (found 2026-12-13): some positions do not do what their names say. The control at
+   row 7, column 4 ("Key Shift") acts as HOLD (it freezes output, as MAME's matrix has it there), and row 0, column 7
+   ("Key Space 2") as a shift; yet row 7, column 3 types 0 and row 5, column 4 deletes, as our table says and MAME's
+   does not. The on-screen keyboard is laid out as the machine's, with "Key Space 2" shown as the left SHIFT; the
+   table should be checked position by position against EXOS's own key table (its decode in segment 0).
 1. **Wait states**: BF's wait-state modes (every access, opcode fetches only, none) are not modelled; a video-page
    access costs a fixed two cycles rather than waiting for Nick's slot.
 2. **Extension ROM pages.** EXOS scans pages 04-07 for `EXOS_ROM` headers; BASIC and EXDOS are mapped at pages 05

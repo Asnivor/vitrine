@@ -152,8 +152,17 @@ TEST_CASE("Enterprise: the controller has the keyboard, the joystick and the tap
   }
   const auto* osk = s->core().service<emu::OnScreenKeyboard>();
   REQUIRE(osk != nullptr);
-  CHECK(osk->keyboard_layout().size() == 10);
-  CHECK(osk->keyboard_layout()[0].keys.size() == 8);
+  // laid out as the machine's: the function strip, four typewriter rows and the bottom row, every key a button
+  const auto layout = osk->keyboard_layout();
+  CHECK(layout.size() == 6);
+  for (const auto& row : layout) {
+    for (const auto& key : row.keys) {
+      if (!key.control.empty()) {
+        INFO(key.control);
+        CHECK(c.find_button(key.control).has_value());
+      }
+    }
+  }
   CHECK(osk->keyboard_style().shape == "enterprise");
 }
 
@@ -161,7 +170,7 @@ TEST_CASE("Enterprise: the media slots take EXDOS disks, tapes and cartridges (l
   if (!have_firmware()) {
     SKIP("the Enterprise's EXOS ROMs are not in tests/data/local/firmware/enterprise");
   }
-  auto s = boot("Ep128");
+  auto s = boot("Ep128", {{"exdos", "true"}});  // (EXDOS is off by default: docs/enterprise.md, open items)
   const auto* bay = s->core().service<emu::MediaBay>();
   REQUIRE(bay != nullptr);
   bool disk_slot = false, tape_slot = false, cart_slot = false;
