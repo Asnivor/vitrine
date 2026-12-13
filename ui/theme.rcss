@@ -1461,6 +1461,12 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
    grey. The shifted symbol top left, the character below it, the colour names small at the top right
    of the number keys. */
 .osk.c64 { background-color: #4a3f35f2; border-color: #5f5246; }
+.osk.c128 { background-color: #d7d2c6f2; border-color: #bdb7aa; }
+.osk.c128 .osk-row { height: 42dp; }
+.osk.c128 .osk-key { height: 38dp; border-radius: 3dp; background-color: #e6e0d4; color: #302d28; }
+.osk.c128 .osk-key.modifier { background-color: #dcd7cc; }
+.osk.c128 .osk-key.accent { background-color: #b6b2aa; }
+.osk.c128 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 .osk.c64c { background-color: #d7d2c6f2; border-color: #bdb7aa; }
 .osk.c64 .osk-row, .osk.c64c .osk-row { height: 48dp; }
 .osk.c64 .osk-key, .osk.c64c .osk-key { height: 44dp; border-radius: 3dp; }

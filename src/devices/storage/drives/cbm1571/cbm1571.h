@@ -44,7 +44,7 @@ struct Link {
 // - **VIA2: the mechanism**, as the 1541's; the read/write electronics are the 1541's (CbmGcrHead), clocked
 //   from the same 16 MHz whatever the processor's speed.
 // - **The CIA** shifts bytes over the fast serial bus (its SP on DATA, CNT on SRQ); a C64 never drives SRQ, so
-//   it only counts time here. **The WD1770** reads MFM disks (CP/M's, IBM's); it sees no disk yet (a D71 is
+//   only a fast-serial host drives these inputs. **The WD1770** reads MFM disks (CP/M's, IBM's); it sees no disk yet (a D71 is
 //   GCR), so the DOS finds none there.
 // - Interrupts: both VIAs and the CIA (the controller is polled).
 //
@@ -68,6 +68,11 @@ public:
   void set_bus(const IecLines& others) { others_ = others; }
   [[nodiscard]] bool pulls_clk() const { return clk_out_; }
   [[nodiscard]] bool pulls_data() const { return data_out_ || (atna_ != others_.atn); }
+
+  // Fast serial uses the CIA's serial clock on SRQ and serial data on DATA.
+  void serial_input(bool cnt, bool sp) { cia_.serial_input(cnt, sp); }
+  [[nodiscard]] bool serial_cnt() const { return cia_.serial_cnt(); }
+  [[nodiscard]] bool serial_sp() const { return cia_.serial_sp(); }
 
   // One tick of the 2 MHz clock.
   void tick();

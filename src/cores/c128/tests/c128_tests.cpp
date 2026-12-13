@@ -1,0 +1,245 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "cores/c128/c128.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/media/media_files.h"
+#include "host/session.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <filesystem>
+#include <map>
+
+namespace {
+
+using namespace vitrine;
+
+const auto kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/firmware";
+
+std::unique_ptr<host::Session> boot(const char* model, bool boot80 = false) {
+  if (!std::filesystem::exists(kLocal / "c128/kernal-318020-05.bin")) {
+    SKIP("Local C128 firmware is unavailable");
+  }
+  const auto& factory = cores::c128_factory();
+  static host::FirmwareManager manager(kLocal, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions options;
+  options.firmware = manager.provider(factory.firmware());
+  emu::SettingsValues sync(factory.sync_schema());
+  sync.set("model", std::string(model));
+  sync.set("boot_80", boot80);
+  return std::make_unique<host::Session>(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
+}
+
+void run(host::Session& session, int frames) {
+  const auto idle = session.make_input();
+  for (int i = 0; i < frames; ++i) {
+    session.run_frame(idle);
+  }
+}
+
+void press(host::Session& session, const char* key, const char* modifier = nullptr) {
+  auto input = session.make_input();
+  const auto button = session.controller().find_button(key);
+  REQUIRE(button.has_value());
+  input.set_pressed(*button, true);
+  if (modifier) {
+    input.set_pressed(*session.controller().find_button(modifier), true);
+  }
+  for (int i = 0; i < 3; ++i) {
+    session.run_frame(input);
+  }
+  run(session, 3);
+}
+
+std::string screen(emu::MemoryDomain& domain, unsigned start, unsigned size) {
+  std::string out;
+  for (unsigned i = 0; i < size; ++i) {
+    const int v = domain.peek(start + i) & 0x7f;
+    out += v == 0 ? '@' : v < 27 ? static_cast<char>('A' + v - 1) : v < 64 ? static_cast<char>(v) : '?';
+  }
+  return out;
+}
+
+} // namespace
+
+TEST_CASE("C128 boots to BASIC 7 and types on every model (local)", "[c128]") {
+  for (const auto* model : {"C128Pal", "C128Ntsc", "C128DPal", "C128DNtsc", "C128DCRPal", "C128DCRNtsc"}) {
+    DYNAMIC_SECTION(model) {
+      auto session = boot(model);
+      auto& ram = *session->core().service<emu::MemoryDomains>()->main_memory();
+      run(*session, 130);
+      for (int frames = 130; frames < 480 && screen(ram, 0x400, 1000).find("READY.") == std::string::npos;
+           frames += 10) {
+        run(*session, 10);
+      }
+      const auto regs = session->core().service<emu::Debuggable>()->registers();
+      INFO(session->core().service<emu::Disassembler>()->cpu_name() << " PC $" << std::hex << regs.back().value);
+      const auto text = screen(ram, 0x400, 1000);
+      INFO(text);
+      REQUIRE(text.find("BASIC V7.0") != std::string::npos);
+      REQUIRE(text.find("READY.") != std::string::npos);
+      press(*session, "Key Slash", "Key Left Shift");
+      press(*session, "Key 2");
+      press(*session, "Key Equal");
+      press(*session, "Key 2");
+      press(*session, "Key Return");
+      run(*session, 20);
+      const auto after = screen(ram, 0x400, 1000);
+      INFO(after);
+      CHECK(after.find("-1") != std::string::npos);
+    }
+  }
+}
+
+TEST_CASE("C128 draws its 40-column screen from the character ROM (local)", "[c128]") {
+  // The KERNAL leaves the 8502 port's bit 2 low, which shows the character ROM to the VIC (VICE's
+  // mem_update_config). Read as RAM, the glyphs came out as solid noise. The border and the text are both
+  // light green: in the middle of the picture the dark grey background must be the commonest colour.
+  auto session = boot("C128Pal");
+  run(*session, 300);
+  const auto v = session->core().video();
+  REQUIRE(v.width > 0);
+  const auto border = v.row(2)[2];
+  std::map<std::uint32_t, int> counts;
+  for (int y = v.height / 4; y < v.height * 3 / 4; ++y) {
+    const auto row = v.row(y);
+    for (int x = v.width / 4; x < v.width * 3 / 4; ++x) {
+      ++counts[row[x]];
+    }
+  }
+  const auto most = std::max_element(counts.begin(), counts.end(),
+                                     [](const auto& a, const auto& b) { return a.second < b.second; });
+  CHECK(most->first != border);
+}
+
+TEST_CASE("C128 boots with the 80-column editor and replays exactly (local)", "[c128]") {
+  auto session = boot("C128Pal", true);
+  run(*session, 130);
+  CHECK(session->core().video().width == 720);
+  auto& vram = *session->core().service<emu::MemoryDomains>()->find("VDC RAM");
+  const auto text = screen(vram, 0, 2000);
+  INFO(text);
+  REQUIRE(text.find("READY.") != std::string::npos);
+  const auto saved = session->save_state();
+  run(*session, 10);
+  const auto expected = session->digest();
+  const auto state = session->save_state();
+  session->load_state(saved);
+  REQUIRE(session->save_state() == saved);
+  run(*session, 10);
+  CHECK(session->digest() == expected);
+  CHECK(session->save_state() == state);
+}
+
+TEST_CASE("C128 enters C64 mode with GO64 and with Commodore held at power-on (local)", "[c128]") {
+  auto session = boot("C128Ntsc");
+  run(*session, 125);
+  auto& ram = *session->core().service<emu::MemoryDomains>()->main_memory();
+  for (const auto* key : {"Key G", "Key O", "Key 6", "Key 4", "Key Return", "Key Y", "Key Return"}) {
+    press(*session, key);
+  }
+  run(*session, 130);
+  auto text = screen(ram, 0x400, 1000);
+  INFO(text);
+  REQUIRE(text.find("COMMODORE 64 BASIC V2") != std::string::npos);
+
+  auto input = session->make_input();
+  input.set_pressed(*session->controller().find_button("Power"), true);
+  input.set_pressed(*session->controller().find_button("Key Commodore"), true);
+  for (int i = 0; i < 20; ++i) {
+    session->run_frame(input);
+  }
+  run(*session, 130);
+  text = screen(ram, 0x400, 1000);
+  INFO(text);
+  CHECK(text.find("COMMODORE 64 BASIC V2") != std::string::npos);
+}
+
+TEST_CASE("C128 queues a double-sided disk and round-trips its write protection (local)", "[c128]") {
+  if (!std::filesystem::exists(kLocal / "c128/dos1571-310654-05.bin")) {
+    SKIP("Local 1571 firmware is unavailable");
+  }
+  auto session = boot("C128DPal");
+  session->insert_media(0, std::vector<std::uint8_t>(1366 * 256), "blank.d71");
+  auto& media = *session->core().service<emu::MediaBay>();
+  CHECK(media.current(0) == 0);
+  CHECK(media.write_protected(0) == false);
+  session->set_write_protected(0, true);
+  run(*session, 1);
+  const auto saved = session->save_state();
+  session->set_write_protected(0, false);
+  session->eject_media(0);
+  CHECK_FALSE(media.current(0));
+  session->load_state(saved);
+  CHECK(media.current(0) == 0);
+  CHECK(media.write_protected(0) == true);
+  CHECK(session->save_state() == saved);
+}
+
+TEST_CASE("C128 quick loads a TOSEC program into native RAM (local)", "[c128]") {
+  auto session = boot("C128Pal");
+  const auto root = kLocal.parent_path() / "c128/tosec";
+  if (!std::filesystem::exists(root)) {
+    SKIP("Local C128 TOSEC media are unavailable");
+  }
+  std::filesystem::path archive;
+  for (const auto& file : std::filesystem::recursive_directory_iterator(root)) {
+    if (file.path().filename() == "Invaders 128 (19xx)(Spiceware)[b].zip") {
+      archive = file.path();
+      break;
+    }
+  }
+  if (archive.empty()) {
+    SKIP("The local Invaders 128 archive is unavailable");
+  }
+  auto& bay = *session->core().service<emu::MediaBay>();
+  const auto slot = host::media_slot_for(archive, bay);
+  REQUIRE(slot.has_value());
+  auto media = host::read_media_files(archive, bay, *slot).front();
+  REQUIRE(media.data.size() > 32);
+  const auto start = static_cast<std::uint16_t>(media.data[0] | (media.data[1] << 8));
+  const std::vector<std::uint8_t> first(media.data.begin() + 2, media.data.begin() + 32);
+  session->insert_media(*slot, std::move(media.data), std::move(media.name));
+  run(*session, 130);
+  auto& ram = *session->core().service<emu::MemoryDomains>()->main_memory();
+  for (std::size_t i = 0; i < first.size(); ++i) {
+    CHECK(ram.peek(start + i) == first[i]);
+  }
+}
+
+TEST_CASE("C128 starts on the Z80 and exposes 8722 bank and page translation (local)", "[c128]") {
+  auto session = boot("C128Pal");
+  auto& core = session->core();
+  auto& debug = *core.service<emu::Disassembler>();
+  auto& domains = *core.service<emu::MemoryDomains>();
+  auto& bus = *domains.find("System Bus");
+  auto& bank0 = *domains.find("RAM Bank 0");
+  auto& bank1 = *domains.find("RAM Bank 1");
+  CHECK(debug.cpu_name() == "Z80");
+  CHECK(bus.peek(0) == 0x3e);
+  run(*session, 12);
+  REQUIRE(debug.cpu_name() == "8502");
+
+  bus.poke(0xff00, 0x7e);
+  bus.poke(0x2000, 0x23);
+  CHECK(bank1.peek(0x2000) == 0x23);
+  bus.poke(0xd506, 0x04);
+  bus.poke(0x0200, 0x45);
+  CHECK(bank0.peek(0x0200) == 0x45);
+  bus.poke(0xd508, 1);
+  bus.poke(0xd507, 0x31);
+  bus.poke(0x44, 0x67);
+  CHECK(bank1.peek(0x3144) == 0x67);
+  bus.poke(0xd50a, 1);
+  bus.poke(0xd509, 0x32);
+  bus.poke(0x1fc, 0x89);
+  CHECK(bank1.peek(0x32fc) == 0x89);
+  bus.poke(0xd501, 0x3e);
+  bus.poke(0xff01, 0);
+  CHECK(bus.peek(0xff00) == 0x3e);
+  bus.poke(0x2000, 0x9a);
+  CHECK(bank0.peek(0x2000) == 0x9a);
+  CHECK(bank1.peek(0x2000) == 0x23);
+}
