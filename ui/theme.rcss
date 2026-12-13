@@ -1932,25 +1932,6 @@ body .dropdown-sheet {
 .osk.einstein .lg-main1 { left: 6dp; bottom: 4dp; font-size: 15dp; }
 .osk.einstein .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
 .osk.einstein .lg-top1 { left: 6dp; top: 3dp; font-size: 9dp; }
-/* The Amstrad PCW (cores/pcw/keyboard.cpp): the 8256's pale grey keys with dark legends on a cream case, the editing
-   and function keys a darker grey, the cursor pad's keys a warm grey. */
-.osk.pcw { background-color: #d8d4c8f2; border-color: #a9a597; }
-.osk.pcw .osk-row { height: 44dp; }
-.osk.pcw .osk-key {
-  height: 40dp; border-radius: 3dp; color: #26262a;
-  background-color: #ecebe6; border: 1dp #f7f6f2; border-bottom-color: #9c9a92; border-right-color: #b4b2aa;
-.osk.pcw .osk-key:hover { background-color: #f6f5f1; }
-.osk.pcw .osk-key.modifier { background-color: #8e8c86; border-color: #a6a49e; border-bottom-color: #64625d; color: #f4f3ef; }
-.osk.pcw .osk-key.modifier:hover { background-color: #9c9a94; }
-.osk.pcw .osk-key.accent { background-color: #c2bcae; border-color: #d4cfc3; border-bottom-color: #8a8478; }
-.osk.pcw .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
-.osk.pcw .osk-label { color: #26262a; font-size: 11dp; padding-top: 2dp; }
-.osk.pcw .osk-alt { color: #55555c; height: 12dp; padding-top: 4dp; }
-.osk.pcw .osk-key.modifier .osk-label { color: #f4f3ef; font-size: 9dp; }
-.osk.pcw .osk-key.down .osk-label, .osk.pcw .osk-key.down .osk-alt { color: #ffffff; }
-.osk.pcw .lg-top1 { left: 6dp; top: 3dp; font-size: 9dp; }
-.osk.pcw .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; }
-.osk.pcw .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 13dp; font-size: 8dp; text-align: center; }
 
 .osk.mtx { background-color: #2a2c2ef2; border-color: #9a9ea3; }
 .osk.mtx .osk-row { height: 48dp; }
@@ -2016,6 +1997,7 @@ body .dropdown-sheet {
 }
 .osk.pet .osk-key:hover, .osk.pet-travel .osk-key:hover { background-color: #5e706e; color: #ffffff; }
 .osk.pet .osk-key.down, .osk.pet-travel .osk-key.down { background-color: #4870ed; color: #ffffff; }
+
 /* Enterprise 64/128: black keys with light legends on a graphite case (the machine's own keyboard) */
 .osk.enterprise { background-color: #1a1c1ff2; border-color: #33363b; padding: 6dp 10dp 6dp 10dp; }
 .osk.enterprise .osk-row { height: 40dp; }
@@ -2026,7 +2008,29 @@ body .dropdown-sheet {
   border: 1dp #3d4147;
   border-bottom-color: #101113;
   color: #e8eaed;
+}
 .osk.enterprise .osk-key:hover { background-color: #30343a; }
 .osk.enterprise .osk-key.down { background-color: #2f6f4f; border-color: #57b587; }
 .osk.enterprise .lg-main1 { left: 4dp; top: 2dp; font-size: 12dp; font-weight: 600; color: #e8eaed; }
 .osk.enterprise .lg-main1.word { left: 0; right: 0; top: 4dp; font-size: 8dp; text-align: center; }
+
+/* The Amstrad PCW (cores/pcw/keyboard.cpp): the 8256's pale grey keys with dark legends on a cream case, the editing
+   and function keys a darker grey, the cursor pad's keys a warm grey. */
+.osk.pcw { background-color: #d8d4c8f2; border-color: #a9a597; }
+.osk.pcw .osk-row { height: 44dp; }
+.osk.pcw .osk-key {
+  height: 40dp; border-radius: 3dp; color: #26262a;
+  background-color: #ecebe6; border: 1dp #f7f6f2; border-bottom-color: #9c9a92; border-right-color: #b4b2aa;
+}
+.osk.pcw .osk-key:hover { background-color: #f6f5f1; }
+.osk.pcw .osk-key.modifier { background-color: #8e8c86; border-color: #a6a49e; border-bottom-color: #64625d; color: #f4f3ef; }
+.osk.pcw .osk-key.modifier:hover { background-color: #9c9a94; }
+.osk.pcw .osk-key.accent { background-color: #c2bcae; border-color: #d4cfc3; border-bottom-color: #8a8478; }
+.osk.pcw .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.pcw .osk-label { color: #26262a; font-size: 11dp; padding-top: 2dp; }
+.osk.pcw .osk-alt { color: #55555c; height: 12dp; padding-top: 4dp; }
+.osk.pcw .osk-key.modifier .osk-label { color: #f4f3ef; font-size: 9dp; }
+.osk.pcw .osk-key.down .osk-label, .osk.pcw .osk-key.down .osk-alt { color: #ffffff; }
+.osk.pcw .lg-top1 { left: 6dp; top: 3dp; font-size: 9dp; }
+.osk.pcw .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; }
+.osk.pcw .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 13dp; font-size: 8dp; text-align: center; }
