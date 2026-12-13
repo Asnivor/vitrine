@@ -76,6 +76,11 @@ public:
   [[nodiscard]] bool pc_pulsed() const { return pc_pulse_; }
   void clear_pc_pulse() { pc_pulse_ = false; }
 
+  // The serial port samples SP on each external CNT rising edge in input mode.
+  void serial_input(bool cnt, bool sp);
+  [[nodiscard]] bool serial_cnt() const { return !(cra_ & 0x40) || cnt_out_; }
+  [[nodiscard]] bool serial_sp() const { return !(cra_ & 0x40) || sp_out_; }
+
   void sync_state(emu::StateArchive& ar);
 
 private:
@@ -138,6 +143,8 @@ private:
   std::uint8_t pb67_timer_mode_ = 0, pb67_timer_out_ = 0, pb67_toggle_ = 0;
   std::uint8_t pra_ = 0, prb_ = 0, ddra_ = 0, ddrb_ = 0;
   std::uint8_t ext_a_ = 0xFF, ext_b_ = 0xFF;
+  bool cnt_in_ = true, sp_out_ = true;
+  std::uint8_t serial_input_bits_ = 0, serial_input_byte_ = 0;
   std::uint8_t sdr_ = 0;
   std::uint32_t sdr_delay_ = SdrAllCnt;
   std::uint16_t shifter_ = 0;

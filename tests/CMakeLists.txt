@@ -90,6 +90,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/electron/tests/electron_survey_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/bbc_b2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atari800/tests/atari800_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/c128/tests/c128_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/video/vdc8563/tests/vdc8563_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/oric/tests/oric_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/oric/tests/oric_media_tests.cpp

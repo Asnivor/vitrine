@@ -1686,6 +1686,10 @@ const BezelModel* App::machine_monitor() const {
     // the Oric through its modulator, a TV; on its RGB socket or clean, no case drawn
     return find_bezel(session_->settings().get_string("display") == "TV" ? "tv" : "off");
   }
+  if (core == "c128") {
+    // the 1084S, sold for the C128's 80 columns as well as its 40 (as the 1902, of which no free photograph was found)
+    return find_bezel("c1084s");
+  }
   return find_bezel(core == "zxspectrum" || core == "mtx" || core == "dragon" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
 }
 

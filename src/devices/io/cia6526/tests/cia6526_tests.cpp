@@ -124,3 +124,19 @@ TEST_CASE("Cia6526: the time of day counts from the mains, latches on reading th
   }
   CHECK(cia.peek(0x08) == 0x00);
 }
+
+TEST_CASE("Cia6526: the serial pins transfer a byte on CNT rising edges", "[cia6526]") {
+  Cia6526 sender, receiver;
+  receiver.write(13, 0x88);
+  sender.write(4, 3);
+  sender.write(5, 0);
+  sender.write(14, 0x51);
+  sender.write(12, 0xa6);
+  for (int i = 0; i < 100; ++i) {
+    sender.tick();
+    receiver.serial_input(sender.serial_cnt(), sender.serial_sp());
+    receiver.tick();
+  }
+  CHECK(receiver.read(12) == 0xa6);
+  CHECK((receiver.read(13) & 0x88) == 0x88);
+}

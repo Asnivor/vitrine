@@ -24,7 +24,8 @@ void Cia6526::reset() {
   shifter_ = 0;
   sr_bits_ = 0;
   sdr_valid_ = sdr_force_finish_ = false;
-  cnt_out_ = true;
+  cnt_out_ = cnt_in_ = sp_out_ = true;
+  serial_input_bits_ = serial_input_byte_ = 0;
   int_ = true;
   pc_pulse_ = false;
   tod_ = Tod{};
@@ -65,6 +66,7 @@ bool Cia6526::sdr_cycle() {
   if ((sdr_delay_ & SdrToggleCnt0) != 0) {
     if (sr_bits_ != 0 && ((--sr_bits_) & 1) != 0) {
       cnt_out_ = false;
+      sp_out_ = (shifter_ & 0x100) != 0;
       if (sr_bits_ == 1) {
         feed |= SdrIrq2;  // the flag two cycles after the last bit
         if (sdr_valid_) {
@@ -88,6 +90,18 @@ bool Cia6526::sdr_cycle() {
   return flag;
 }
 
+void Cia6526::serial_input(bool cnt, bool sp) {
+  if (!(cra_ & 0x40) && cnt && !cnt_in_) {
+    serial_input_byte_ = static_cast<std::uint8_t>((serial_input_byte_ << 1) | (sp ? 1 : 0));
+    if (++serial_input_bits_ == 8) {
+      sdr_ = serial_input_byte_;
+      serial_input_bits_ = 0;
+      sdr_irq(delay_);
+    }
+  }
+  cnt_in_ = cnt;
+}
+
 void Cia6526::sdr_irq(std::uint64_t& delay) {
   icr_ |= 0x08;
   if ((imr_ & 0x08) != 0) {
@@ -98,6 +112,8 @@ void Cia6526::sdr_irq(std::uint64_t& delay) {
 // CRA's serial direction changing (VICE's strange_extra_sdr_flags, from bug 1219's measurements): a byte part
 // shifted can still raise the flag, and an output that ends mid-bit finishes it when the direction comes back.
 void Cia6526::sdr_direction_change(std::uint8_t cra) {
+  serial_input_bits_ = 0;
+  sp_out_ = true;
   bool scheduled = false;
   if ((sr_bits_ > 1 && sr_bits_ < 15) || (sr_bits_ == 15 && (sdr_delay_ & SdrCnt2) == 0)) {
     sdr_delay_ |= SdrIrq2;
@@ -637,7 +653,7 @@ void Cia6526::tod_check_alarm() {
 }
 
 void Cia6526::sync_state(emu::StateArchive& ar) {
-  ar.section("Cia6526", 2, [&] {
+  ar.section("Cia6526", 3, [&] {
     ar.sync("CounterA", counter_a_);
     ar.sync("CounterB", counter_b_);
     ar.sync("LatchA", latch_a_);
@@ -665,6 +681,15 @@ void Cia6526::sync_state(emu::StateArchive& ar) {
     ar.sync("SdrValid", sdr_valid_);
     ar.sync("SdrForceFinish", sdr_force_finish_);
     ar.sync("CntOut", cnt_out_);
+    if (ar.section_version() >= 3) {
+      ar.sync("CntIn", cnt_in_);
+      ar.sync("SpOut", sp_out_);
+      ar.sync("SerialInputBits", serial_input_bits_);
+      ar.sync("SerialInputByte", serial_input_byte_);
+    } else if (ar.is_reading()) {
+      cnt_in_ = sp_out_ = true;
+      serial_input_bits_ = serial_input_byte_ = 0;
+    }
     ar.sync("INT", int_);
     ar.sync("PC", pc_pulse_);
     ar.sync("TodTenth", tod_.tenth);
