@@ -212,7 +212,10 @@ TEST_CASE("CoCo 3: an RS-DOS disk's files load into RAM (local)", "[dragon]") {
   CHECK((bytes != std::string(512, '0')));  // something was loaded
 }
 
-TEST_CASE("CoCo 3: a CoCo 3 game runs from disk in the GIME's graphics (local)", "[dragon]") {
+// Asteroids (Glen Hewlett's transcode of the arcade game, for a 512K CoCo 3): LOADM and EXEC start its loader, whose
+// title and progress bar replace BASIC's green screen with a black one (the game itself, in the GIME's graphics,
+// starts once its 60K have loaded and decompressed, about 5,000 frames in: too long for a test).
+TEST_CASE("CoCo 3: a CoCo 3 game's loader starts from disk (local)", "[dragon]") {
   if (!have_roms()) {
     SKIP("The CoCo 3 ROMs or Disk BASIC are not in tests/data/local/firmware");
   }
@@ -220,22 +223,26 @@ TEST_CASE("CoCo 3: a CoCo 3 game runs from disk in the GIME's graphics (local)",
   if (!std::filesystem::exists(disk)) {
     SKIP("The CoCo 3 game disks are not in tests/data/local/coco3");
   }
-  auto s = boot();
+  auto s = boot("CoCo3", "RSDOS", "512K");
   run(*s, 200);
   REQUIRE(insert_disk(*s, disk));
   type_line(*s, "DIR");
   run(*s, 300);
-  auto text = screen(*s);
+  const auto text = screen(*s);
   INFO(text);
-  CHECK(text.find("ASTEROID") != std::string::npos);
-  // a machine-language game: RUNM loads it and jumps to its entry
-  type_line(*s, "RUNM\"ASTEROID\"");
-  run(*s, 600);
-  text = screen(*s);
-  INFO(text);
-  CHECK((text.find("?") == std::string::npos || text.find("OK") != std::string::npos));
+  REQUIRE(text.find("ASTEROID") != std::string::npos);
+  // the picture's middle: BASIC's green field, then the loader's black one
+  const auto middle = [&] {
+    const auto view = s->core().video();
+    return view.row(view.height / 2)[static_cast<std::size_t>(view.width / 2)] & 0xFFFFFF;
+  };
+  CHECK(((middle() >> 8) & 0xFF) > 0xC0);
+  type_line(*s, "LOADM\"ASTEROID\":EXEC");
+  run(*s, 900);
+  CHECK(middle() == 0);
 }
 
+// Canyon Climber, a CoCo 1/2 game: it runs on the CoCo 3 in the VDG-compatible modes, in its PMODE 4 graphics.
 TEST_CASE("CoCo 3: a CoCo 1/2 game runs on the CoCo 3 in its VDG-compatible modes (local)", "[dragon]") {
   if (!have_roms()) {
     SKIP("The CoCo 3 ROMs or Disk BASIC are not in tests/data/local/firmware");
@@ -253,13 +260,11 @@ TEST_CASE("CoCo 3: a CoCo 1/2 game runs on the CoCo 3 in its VDG-compatible mode
   bay->insert(slot_of(*s, "drive_1"), image, disk.filename().string());
   type_line(*s, "DIR");
   run(*s, 300);
-  auto text = screen(*s);
+  const auto text = screen(*s);
   INFO(text);
-  CHECK(text.find("CANYON") != std::string::npos);
-  type_line(*s, "RUNM\"CANYON\"");
-  run(*s, 600);
-  text = screen(*s);
-  INFO(text);
-  // the CoCo 1/2 program loads in the GIME's VDG-compatible mode (its COCO bit stays set)
-  CHECK((gime(*s, 0xFF90) & 0x80) != 0);
+  REQUIRE(text.find("CANYON") != std::string::npos);
+  type_line(*s, "LOADM\"CANYON\":EXEC");
+  run(*s, 900);
+  CHECK((gime(*s, 0xFF90) & 0x80) != 0);  // still the VDG-compatible modes
+  CHECK((gime(*s, 0xFF22) & 0x80) != 0);  // PIA1's port B: A/G set, the game in graphics
 }

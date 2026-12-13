@@ -293,11 +293,12 @@ loads. `src/devices/video/gime/tests/gime_tests.cpp` has nine cases on the chip 
 
 ### 6.8 Open items
 
-- **Games do not start yet.** The loaders run (Arkanoid shows its menu and reads its next file; RS-DOS loads machine
-  language into RAM), but the game's own code then crashes and falls back to a cold start. The diagnosis so far: a
-  GIME interrupt or the disk controller's NMI lands where the game expects its own handler; the FE00 jump table and
-  the interrupt path work in BASIC (about one GIME interrupt a frame, the cursor blinks), so the fault is likely in
-  the native video or task-register setup a game does before it starts. This is the first thing to fix.
+- **Games run** (2026-12-13, after the review's fixes): Asteroids (Glen Hewlett's 512K transcode) loads, decompresses
+  and plays its attract mode in the GIME's graphics; Pacdude Monster Maze (512K) loads to its first question; Canyon
+  Climber (a CoCo 1/2 game) plays in the VDG-compatible modes. Earlier tests used `RUNM`, which RS-DOS reads as `RUN`
+  (`?UL ERROR`): a machine-language program is `LOADM"NAME":EXEC`. Still open: **Lode Runner Beta 4.1** (Mark
+  McDougall) stops after its `EXEC` with BASIC's screen still showing, cause not found; Glen Hewlett's Pac-Man
+  transcode asks for the arcade's `PACMAN.5E` on its disk, by design.
 - **Mid-line raster effects**: the GIME's registers are latched when a line starts, so a palette, scroll,
   resolution or border change made mid-line takes effect on the next line (MAME models the line itself).
 - **Interlaced modes** (CRES 3) are drawn as CRES 2; the 2-8 MB upgrade's &FF9B bank register is not modelled;
