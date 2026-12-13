@@ -62,6 +62,14 @@ std::string screen(emu::MemoryDomain& domain, unsigned start, unsigned size) {
   return out;
 }
 
+// Runs until READY. is on the screen in `domain` (up to 12 s): with a 1571 fitted the KERNAL first looks for a boot
+// disk, as a real C128 does, so READY. comes later than on a bare machine.
+void until_ready(host::Session& session, emu::MemoryDomain& domain, unsigned start, unsigned size) {
+  for (int frames = 0; frames < 600 && screen(domain, start, size).find("READY.") == std::string::npos; frames += 10) {
+    run(session, 10);
+  }
+}
+
 } // namespace
 
 TEST_CASE("C128 boots to BASIC 7 and types on every model (local)", "[c128]") {
@@ -116,9 +124,9 @@ TEST_CASE("C128 draws its 40-column screen from the character ROM (local)", "[c1
 
 TEST_CASE("C128 boots with the 80-column editor and replays exactly (local)", "[c128]") {
   auto session = boot("C128Pal", true);
-  run(*session, 130);
-  CHECK(session->core().video().width == 720);
   auto& vram = *session->core().service<emu::MemoryDomains>()->find("VDC RAM");
+  until_ready(*session, vram, 0, 2000);
+  CHECK(session->core().video().width == 720);
   const auto text = screen(vram, 0, 2000);
   INFO(text);
   REQUIRE(text.find("READY.") != std::string::npos);
@@ -135,8 +143,8 @@ TEST_CASE("C128 boots with the 80-column editor and replays exactly (local)", "[
 
 TEST_CASE("C128 enters C64 mode with GO64 and with Commodore held at power-on (local)", "[c128]") {
   auto session = boot("C128Ntsc");
-  run(*session, 125);
   auto& ram = *session->core().service<emu::MemoryDomains>()->main_memory();
+  until_ready(*session, ram, 0x400, 1000);
   for (const auto* key : {"Key G", "Key O", "Key 6", "Key 4", "Key Return", "Key Y", "Key Return"}) {
     press(*session, key);
   }
@@ -201,9 +209,10 @@ TEST_CASE("C128 quick loads a TOSEC program into native RAM (local)", "[c128]") 
   REQUIRE(media.data.size() > 32);
   const auto start = static_cast<std::uint16_t>(media.data[0] | (media.data[1] << 8));
   const std::vector<std::uint8_t> first(media.data.begin() + 2, media.data.begin() + 32);
-  session->insert_media(*slot, std::move(media.data), std::move(media.name));
-  run(*session, 130);
   auto& ram = *session->core().service<emu::MemoryDomains>()->main_memory();
+  session->insert_media(*slot, std::move(media.data), std::move(media.name));
+  until_ready(*session, ram, 0x400, 1000);
+  run(*session, 30);
   for (std::size_t i = 0; i < first.size(); ++i) {
     CHECK(ram.peek(start + i) == first[i]);
   }
