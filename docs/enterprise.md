@@ -8,9 +8,10 @@ Processor, which takes typed text (tested on the 64 and the 128). The worker bui
 debug services; the main session took it over and replaced Nick with a scanline renderer ported from MAME and Dave's
 interrupt controller and ports with MAME's (the keyboard row was read from the wrong bits and the interrupt register
 was invented, so EXOS never reached its keyboard loop; Nick drew characters from a built-in font). A frame is now
-the display list's (312 lines, 50.08 Hz) and the picture is the 800 x 280 a TV shows. Open: Dave's distortion,
-filter and ring-modulation sound bits, BASIC and EXDOS together, the tape loader's acceleration and program-file
-media (below).
+the display list's (312 lines, 50.08 Hz) and the picture is the 800 x 280 a TV shows. Dave's sound is complete:
+the tones' polynomial distortion, high-pass filters and ring modulators, and the noise's counter lengths, swap,
+filters and ring modulator. Open: BASIC and EXDOS together, the tape loader's acceleration and program-file media
+(below).
 
 ## The machines
 
@@ -38,8 +39,11 @@ its ROM).
   palette/border are implemented; the video renderer draws pixel modes and a built-in ASCII font for
   the character modes.
 - **Dave.** Paging and wait states, the interrupt controller (1 Hz, 50 Hz/tone, Nick's video,
-  keyboard), the 10 x 8 keyboard matrix, the joystick/tape inputs, and the sound (three tones, noise,
-  D/A, stereo left/right volumes) through `StereoSynth`.
+  keyboard), the 10 x 8 keyboard matrix, the joystick/tape inputs, and the sound through
+  `StereoSynth`: three tone channels with polynomial-counter distortion (4/5/7-bit, or the variable
+  17/15/11/9-bit counter when swapped), per-channel high-pass filters and ring modulators; a noise
+  channel with selectable 17/15/11/9-bit polynomials, the 7-bit/variable swap, low-pass and high-pass
+  filters and ring modulation; the 1-bit D/A and stereo left/right volumes.
 - **EXDOS.** A WD1770 at ports 0x10-0x1F (A0-A1 register, A3 side, A4 drive), one 3.5-inch drive,
   720K `.img`/`.dsk` images; `DriveActivity` reports `"3.5inch"`.
 - **Tape.** A deck through EXOS's EAR input (B6 bit 7), playing the standard formats the shared tape
@@ -104,18 +108,18 @@ The TOSEC set's enterprise games are `.com`, `.bas`, `.dtf`, `.img` and ZX Spect
 
 `[dave]` and `[nick]` unit tests cover the new shared devices (paging/wait states, keyboard matrix,
 interrupt time bases, a tone; the colour format/bias, a pixel-mode LPT line, the video interrupt).
+`[dave]` also covers the sound's polynomial counters, distortion, the counter swap, every filter and
+ring modulator, and the noise's clock sources and `2^n - 1` lengths.
 
 ## Open items
 
-1. **Dave's sound**: the tones' polynomial distortion, high-pass filter and ring modulation, and the noise's
-   shorter polynomials, low-pass and ring modulation are kept in the registers but not heard.
-2. **Wait states**: BF's wait-state modes (every access, opcode fetches only, none) are not modelled; a video-page
+1. **Wait states**: BF's wait-state modes (every access, opcode fetches only, none) are not modelled; a video-page
    access costs a fixed two cycles rather than waiting for Nick's slot.
-3. **Extension ROM pages.** EXOS scans pages 04-07 for `EXOS_ROM` headers; BASIC and EXDOS are mapped at pages 05
+2. **Extension ROM pages.** EXOS scans pages 04-07 for `EXOS_ROM` headers; BASIC and EXDOS are mapped at pages 05
    and 06 as a best guess. A standard mapping should be confirmed and both fitted together.
-4. **Loader acceleration** for EXOS's tape loader is a setting but not implemented; the TOSEC set has almost no
+3. **Loader acceleration** for EXOS's tape loader is a setting but not implemented; the TOSEC set has almost no
    Enterprise-native tape images.
-5. **`.dtf`, `.com` and `.bas`** are not loader media yet; the `.img` disks and the cartridge are.
+4. **`.dtf`, `.com` and `.bas`** are not loader media yet; the `.img` disks and the cartridge are.
 
 ## Decisions
 
@@ -129,3 +133,7 @@ interrupt time bases, a tone; the colour format/bias, a pixel-mode LPT line, the
   row/column positions, taken from EXOS's own scan-code table.
 - **The on-screen keyboard's shape is `enterprise`**, a graphite case with black keys and light
   legends.
+- **Dave's sound follows the chip's documentation**, not MAME (which has the plain channels only):
+  the polynomial counters shift left with the documented taps and are seeded with all ones at reset;
+  the cross-coupled filters and ring modulators are evaluated once per 250 kHz tick on the previous
+  tick's levels, so the feedback paths settle deterministically (see `src/devices/sound/dave/README.md`).
