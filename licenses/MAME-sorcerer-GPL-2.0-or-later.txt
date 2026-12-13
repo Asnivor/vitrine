@@ -1,0 +1,23 @@
+MAME's Exidy Sorcerer driver and its cassette format
+=====================================================
+
+The Sorcerer core's memory map, ports, keyboard matrix, cassette UART and motor control,
+snapshot format and cassette encoding are derived from MAME:
+
+  src/mame/exidy/sorcerer.cpp, sorcerer.h, sorcerer_m.cpp
+      license:GPL-2.0+
+      copyright-holders:Kevin Thacker, Robbbert
+
+  src/lib/formats/sorc_cas.cpp, sorc_cas.h
+      license:BSD-3-Clause
+      copyright-holder:Robbbert
+
+MAME is distributed under the GNU General Public License version 2 or later. Vitrine uses
+the driver under GPL-3.0-or-later; the full licence text is the repository's `LICENSE`
+(GNU GPL version 3). The BSD-3-Clause text that applies to the cassette format is the one
+in `licenses/MAME-tms9928a-BSD-3-Clause.txt` (the same licence, with MAME's copyright
+holders); the cassette format's own copyright holder is Robbbert.
+
+Modified for Vitrine: the driver is reimplemented as a Vitrine core (the Z80 link, the
+video and UART timing, the media slots and the state layout are Vitrine's own), and the
+cassette encoding is written into the core's slicer and receiver.

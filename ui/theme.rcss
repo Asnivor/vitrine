@@ -2004,6 +2004,21 @@ body .dropdown-sheet {
 .osk.mtx .osk-key.modifier { background-color: #2e2f33; color: #ffd37a; }
 .osk.mtx .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 
+/* Exidy Sorcerer: a black case, cream keytops and a grey calculator pad. */
+.osk.sorcerer { background-color: #1d1e20f2; border-color: #5b5d61; }
+.osk.sorcerer .osk-row { height: 46dp; }
+.osk.sorcerer .osk-key {
+  height: 42dp; border-radius: 3dp; color: #26262a;
+  background-color: #e6e2d6; border: 1dp #f4f1e8; border-bottom-color: #8f8b80; border-right-color: #b7b2a6;
+}
+.osk.sorcerer .osk-key:hover { background-color: #f2efe6; }
+.osk.sorcerer .osk-key.modifier { background-color: #a9a49a; color: #17171a; }
+.osk.sorcerer .osk-key.accent { background-color: #8d8f94; color: #f4f4f4; }
+.osk.sorcerer .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.sorcerer .lg-main1 { left: 5dp; top: 3dp; font-size: 15dp; font-weight: 700; }
+.osk.sorcerer .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 7.5dp; text-align: center; }
+.osk.sorcerer .lg-top1 { left: 4dp; top: 2dp; font-size: 7.5dp; }
+
 .osk.zx81 { background-color: #17191df2; border-color: #54565b; }
 .osk.zx81 .osk-row { height: 39dp; }
 .osk.zx81 .osk-key { border-radius: 0; background-color: #101821; border-color: #5c849d; color: #edf9ff; }
