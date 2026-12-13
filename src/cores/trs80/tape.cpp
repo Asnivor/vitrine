@@ -110,9 +110,11 @@ std::vector<devices::TapeBlock> read_trs80_cas(std::span<const std::uint8_t> dat
         }
       }
     }
-    if (!after_leader && (fast ? byte != 0x55 : byte == 0xA5)) {
+    // A slow tape gets one cell of silence after its A5 sync while the ROM starts reading. A fast tape gets none (as
+    // MAME's encoder): its bits run on without a break from the 7F sync, and a gap there loses the byte alignment.
+    if (!fast && !after_leader && byte == 0xA5) {
       after_leader = true;
-      b.add(kSlowPulse, false);  // one cell of silence while the ROM starts
+      b.add(kSlowPulse, false);
     }
   }
   b.add(kSlowPulse, false);

@@ -429,3 +429,27 @@ TEST_CASE("TRS-80: SYSTEM loads a machine-language tape and / runs it (local)", 
   INFO(screen_chars(*s));
   CHECK(screen_chars(*s).find("A R M O R E D  P A T R O L") != std::string::npos);
 }
+
+// The Model III's 1500-baud tape: at "Cass?" H picks the high speed, and CLOAD loads a fast .cas (the BASIC
+// Instruction Course's first lesson), whose listing then shows its text.
+TEST_CASE("TRS-80: the Model III CLOADs a 1500-baud tape (local)", "[trs80][local]") {
+  const auto path = kLocal / "trs80/tosec/Model III BASIC Instruction Course (1981)(Tandy)[CAS]/m3bicl1.cas";
+  if (!std::filesystem::exists(path)) {
+    SKIP("the Model III BASIC Instruction Course tape is not in tests/data/local/trs80");
+  }
+  std::ifstream in(path, std::ios::binary);
+  const std::vector<std::uint8_t> tape{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  auto s = boot("ModelIII", {{"disk_drives", "None"}});
+  s->insert_media(0, tape, "m3bicl1.cas");
+  run(*s, 150);
+  type(*s, "H\n");  // Cass? H: 1500 baud
+  run(*s, 60);
+  type(*s, "\n");   // Memory Size?
+  run(*s, 90);
+  type(*s, "CLOAD\n");
+  run(*s, 60 * 40);
+  type(*s, "LIST\n");
+  run(*s, 120);
+  INFO(screen_chars(*s));
+  CHECK(screen_chars(*s).find("PRINT") != std::string::npos);
+}

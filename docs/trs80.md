@@ -146,8 +146,9 @@ The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (11
   right aspect) rather than through the shared beam; its signal would be the next step.
 - **The Model III's date/time prompt** at a TRSDOS boot is not scripted in the test (the banner is checked).
 - **The Model III's parallel printer and UART** are stubs; the UART reads as empty and its registers are ignored.
-- **The Model III's 1500-baud cassette** is decoded by the ROM's interrupt handler without acceleration (only the
-  polling loader's loops are accelerated); no 1500-baud tape in the local set has been loaded yet.
+- **The Model III's 1500-baud cassette** (resolved 2026-12-13): CLOAD at high speed loads fast `.cas` tapes (tested).
+  The signal builder had put a cell of silence after the 7F sync, as the slow format needs after its A5; on a fast
+  tape that broke the bits' run. The fast loader is not accelerated.
 - **The Model 4** in Model III mode, the Model III Level I ROM, the alternate character set and the 80-column mode
   are not modelled.
 - **Lower case**: the machine displays the stock generator's glyphs; a lower-case modification's ROM is not in the
