@@ -1469,6 +1469,22 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.msx .lg-main1 { left: 7dp; top: 15dp; font-size: 15dp; }
 .osk.msx .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
 
+/* The Sord M5: the machine's light grey case with dark grey keys and the function row in its orange-brown; the
+   cursor arrows small above @ ; : and /. */
+.osk.m5 { background-color: #c9c5bcf2; border-color: #8d897f; }
+.osk.m5 .osk-row { height: 48dp; }
+.osk.m5 .osk-key {
+  height: 44dp; border-radius: 3dp; color: #f5f5f2;
+  background-color: #3a3a3e; border: 1dp #55555a; border-bottom-color: #161618; border-right-color: #222226;
+}
+.osk.m5 .osk-key:hover { background-color: #47474c; }
+.osk.m5 .osk-key.modifier { background-color: #b04a30; border-color: #c25a3f; }
+.osk.m5 .osk-key.modifier:hover { background-color: #c0583c; }
+.osk.m5 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.m5 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 9dp; text-align: center; }
+.osk.m5 .lg-main1 { left: 7dp; bottom: 5dp; font-size: 15dp; }
+.osk.m5 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+
 /* The C64 (cores/c64/osk.cpp): the breadbin's dark brown keys with cream legends on a brown case, the
    function keys tan; the C64C's off-white keys with dark legends on a cream case, the function keys
    grey. The shifted symbol top left, the character below it, the colour names small at the top right
