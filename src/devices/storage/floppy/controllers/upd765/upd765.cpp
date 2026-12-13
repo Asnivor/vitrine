@@ -202,6 +202,7 @@ std::vector<TrackSector>* Upd765::write_list() {
 
 void Upd765::reset() {
   phase_ = Phase::Idle;
+  tc_ = false;
   param_count_ = res_ptr_ = res_len_ = exec_ptr_ = 0;
   write_gap_cycles_ = 0;
   exec_byte_ready_ = exec_write_ = format_mode_ = exec_started_ = false;
@@ -707,6 +708,7 @@ void Upd765::begin_command(std::uint8_t cmd) {
   mf_ = (cmd & 0x40) != 0;
   sk_ = (cmd & 0x20) != 0;
   opcode_ = cmd & 0x1F;
+  tc_ = false;
   param_count_ = 0;
   res_ptr_ = 0;
   switch (opcode_) {
@@ -1460,7 +1462,59 @@ void Upd765::prepare_result_chrn(std::uint8_t st0, std::uint8_t st1, std::uint8_
   res_len_ = 7;
 }
 
+// ---- TC ----
+
+void Upd765::terminal_count() {
+  const bool transfer = opcode_ == CmdReadData || opcode_ == CmdReadDeleted || opcode_ == CmdReadDiagnostic ||
+                        opcode_ == CmdWriteData || opcode_ == CmdWriteDeleted;
+  if (!transfer) {
+    return;
+  }
+  if (phase_ == Phase::Result && res_ptr_ == 0) {
+    apply_terminal_count();
+    return;
+  }
+  if (phase_ != Phase::Execution) {
+    return;
+  }
+  tc_ = true;
+  if (!exec_write_ && !post_ && exec_ptr_ > 0 && exec_ptr_ < static_cast<int>(exec_.size())) {
+    // a read stopped part way (in a sector, or in the gap before the next): the sector being read is finished inside
+    // the chip, nothing more is transferred
+    searching_ = search_then_result_ = false;
+    for (std::size_t i = 0; i < seg_end_.size(); ++i) {
+      if (exec_ptr_ <= seg_end_[i]) {
+        result_[5] = seg_r_[i];
+        break;
+      }
+    }
+    exec_.resize(static_cast<std::size_t>(exec_ptr_));
+    begin_post();
+  }
+}
+
+// The result of a transfer TC ended: a normal termination where the chip would otherwise have stopped at EOT.
+void Upd765::apply_terminal_count() {
+  tc_ = false;
+  if (res_len_ != 7 || (result_[0] & 0xC0) != ST0_IC_ABTERM || (result_[1] & ~ST1_EN) != 0 ||
+      (result_[2] & ~ST2_CM) != 0) {
+    return;  // (a real error stands)
+  }
+  const bool at_eot = (result_[1] & ST1_EN) != 0;
+  result_[0] = u8(result_[0] & 0x3F);
+  result_[1] = 0;
+  if (at_eot) {
+    result_[3] = u8(result_[3] + 1);
+    result_[5] = 1;
+  } else {
+    result_[5] = u8(result_[5] + 1);
+  }
+}
+
 void Upd765::enter_result() {
+  if (tc_) {
+    apply_terminal_count();
+  }
   post_ = false;
   head_loaded_cycles_ = cpu_hz_ * hut_ms_ / 1000;
   write_gap_cycles_ = 0;
@@ -1472,6 +1526,9 @@ void Upd765::enter_result() {
 }
 
 void Upd765::enter_result_prepared() {
+  if (tc_) {
+    apply_terminal_count();
+  }
   res_ptr_ = 0;
   if (res_len_ > 0) {
     phase_ = Phase::Result;
@@ -1505,7 +1562,7 @@ void Upd765::lower_int() {
 }
 
 void Upd765::sync_state(emu::StateArchive& ar) {
-  ar.section("Upd765", 2, [&] {
+  ar.section("Upd765", 3, [&] {
     ar.sync("phase", phase_);
     ar.sync("opcode", opcode_);
     ar.sync("mt", mt_);
@@ -1613,6 +1670,11 @@ void Upd765::sync_state(emu::StateArchive& ar) {
       write_list_.reset();
     }
     ar.sync("int_active", int_active_);
+    if (!ar.is_reading() || ar.section_version() >= 3) {
+      ar.sync("tc", tc_);
+    } else {
+      tc_ = false;
+    }
     auto weak_state = weak_rng.state();
     ar.sync("weak_rng", weak_state);
     weak_rng.set_state(weak_state);

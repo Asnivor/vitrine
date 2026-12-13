@@ -1652,6 +1652,11 @@ const BezelModel* App::machine_monitor() const {
     // the Oric through its modulator, a TV; on its RGB socket or clean, no case drawn
     return find_bezel(session_->settings().get_string("display") == "TV" ? "tv" : "off");
   }
+  if (core == "pcw") {
+    // the PCW's own monitor: Amstrad's green screen on the 8256 and 8512 (no case drawn for the paper-white ones)
+    const auto& model = session_->sync_settings().get_string("model");
+    return find_bezel(model == "PCW8256" || model == "PCW8512" ? "gt65" : "off");
+  }
   return find_bezel(core == "zxspectrum" || core == "zx80" || core == "zx81" || core == "mtx" || core == "msx" || core == "apple2" || core == "atari800" || core == "dragon" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
 }
 
