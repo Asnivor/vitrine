@@ -55,6 +55,8 @@ add_library(vitrine_devices STATIC
   sound/sn76489/sn76489.cpp
   io/z80ctc/z80ctc.cpp
   io/z80ctc/z80ctc.h
+  io/z80pio/z80pio.cpp
+  io/z80pio/z80pio.h
   io/z80dart/z80dart.cpp
   io/z80dart/z80dart.h
   video/tms9918/tms9918.cpp
@@ -340,5 +342,6 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/vic6560/tests/vic6560_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/adc0844/tests/adc0844_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/z80pio/tests/z80pio_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/wavpack_tests.cpp
   PARENT_SCOPE)
