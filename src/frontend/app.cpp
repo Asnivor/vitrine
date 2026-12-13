@@ -1637,7 +1637,9 @@ const BezelModel* App::machine_monitor() const {
     return find_bezel(display == "1701" ? "c1701" : display == "1084S" ? "c1084s" : display == "TV" ? "tv" : "c1702");
   }
   if (core == "pet") {
-    return find_bezel("cub");
+    // its own screen: the 2001's white hood, or the later CBM hood (with "Model 8032" on the 80-column machines)
+    const auto& model = session_->sync_settings().get_string("model");
+    return find_bezel(model == "2001" ? "pet2001" : model == "8032" || model == "8096" ? "cbm8032" : "cbm");
   }
   if (core == "vic20") {
     // the VIC-20 through its modulator, a TV (on Auto too); or Commodore's monitors
