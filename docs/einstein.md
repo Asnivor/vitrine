@@ -1,0 +1,224 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Tatung Einstein
+
+The Tatung Einstein TC-01: core id `einstein`. Vitrine's own core, with one new shared device, the **Z80 PIO**
+(`src/devices/io/z80pio`, ported from MAME, BSD-3-Clause).
+
+## 1. Status
+
+Built (2026-12-13):
+- The TC-01 boots MOS 1.2 and 1.21 (local firmware) to the Xtal MOS monitor's banner, "Ready" and its `>` prompt,
+  and the prompt answers a typed command (`DIR`).
+- The Z80A at 4 MHz, 64K of RAM with the MOS ROM at &0000-&3FFF switched out by port &24, the TMS9929A (PAL,
+  50 Hz) on its own 16K of VRAM, the AY-3-8910 (both its I/O ports: A drives the keyboard's eight scan lines, B
+  reads the keys), the Z80 CTC (channels 0-1 the serial baud clocks, channel 2 triggering channel 3), the Z80 PIO
+  (the parallel port), the 8251 USART (status and registers only), the ADC0844 (the two analogue joysticks), the
+  daisy chain (keyboard, CTC, ADC, PIO, fire) and the 50 Hz keyboard scan.
+- The keyboard: its 8 x 8 matrix with its own legends (Graph, Ctrl, F0-F7, Break, Esc...), the graph/control/shift
+  keys in port &20, the two joysticks' axes through the ADC and their fire buttons in port &20 and the fire daisy;
+  an on-screen keyboard (shape `einstein`) and `default_bindings()`.
+- The WD1770 with one or two 3" single-sided drives (the `disk_drives` setting), extended and plain CPC/DSK images,
+  write-back as an extended DSK, drive activity ("3inch").
+- Disks: BBC BASIC's system disk boots Xtal DOS 1.11 (its `ø:` prompt), loads BBC BASIC from the disk (its `>`
+  prompt) and runs a typed `PRINT 42`; Starquake (Bubble Bus/Merlin) boots to its title screen; System 80 boots
+  DOS80.
+- Sound: the AY through `StereoSynth`.
+- Debug services: memory domains (RAM, the system bus, VRAM, the MOS ROM, the VDP's registers), registers,
+  disassembly, tracing, exec/step/port/RAM hooks, drive activity, disk information.
+- The launcher: maker "Tatung"; the description names the TC-01 and its MOS versions.
+
+Open: see §10.
+
+## 2. The machine
+
+| Model | Notes |
+|---|---|
+| TC-01 (1984) | The only TC-01 model: a Z80A at 4 MHz, 64K of RAM, an 8K Xtal MOS ROM (i023), a TMS9929A with 16K of VRAM, an AY-3-8910, a Z80 CTC, a Z80 PIO, an 8251 USART, an ADC0844 for two analogue joysticks, and one built-in 3" single-sided 40-track drive (a second is an option). |
+
+The MOS is a sync setting (`mos`) rather than a model: MOS 1.2 and 1.21 are the same machine with a different
+i023 ROM. The 80-column card and the Einstein 256 are not built (§10).
+
+## 3. The hardware, as emulated
+
+### Clocks and the frame
+- The 10.738635 MHz crystal: the CPU runs at 8 MHz / 2 = **4 MHz**, the TMS9929A's dot clock is half the crystal
+  (5.3693175 MHz), the AY at 8 MHz / 4 = 2 MHz.
+- The CPU counts its T-states; the VDP counts dots. The ratio is 2,147,727 dots per 1,600,000 CPU cycles. A PAL
+  frame is 313 lines x 342 dots = 107,046 dots, about 79,746 CPU cycles; the exact rate is
+  10,738,635 / (2 x 107,046) = **50.16 Hz**, as a `Rational`.
+- **Wait states:** MAME models none on the Einstein, and the hardware has none on the CPU's memory. The only
+  waits are the VDP's own VRAM access slots (the TMS9929A's "real" timing, on by default), which the video chip
+  models itself.
+
+### Memory map
+- &0000-&7FFF: the MOS ROM when the ROM switch is on (an 8K ROM mirrored at &0000-&1FFF and &2000-&3FFF, with
+  &4000-&7FFF reading &FF), otherwise RAM. Writes always reach RAM.
+- &8000-&FFFF: RAM.
+- Port &24 read or written toggles the ROM switch (and reads &FF); it is how a program frees the full 64K.
+
+### Ports (MAME's `einstein_io`: eight blocks from A3-A7)
+| Port | Write | Read |
+|---|---|---|
+| &00-&01 | reset the AY and the WD1770 | the same (and &FF) |
+| &02 | AY register select | AY register read |
+| &03 | AY data write | |
+| &08-&09 | VDP data / control | VDP data / status |
+| &10-&11 | 8251 data / control | 8251 data / status |
+| &18-&1B | WD1770 command, track, sector, data | WD1770 status, track, sector, data |
+| &20 | keyboard interrupt mask (bit 0) | fire buttons (0-1), printer status (2-4), graph/control/shift (5-7); clears the keyboard interrupt |
+| &21 | ADC interrupt mask (bit 0) | |
+| &23 | drive select: bits 0-3 the drive, bit 4 the side | |
+| &24 | the ROM switch | the ROM switch (&FF) |
+| &25 | fire-button interrupt mask (bit 0) | |
+| &28-&2B | Z80 CTC channels 0-3 | the same |
+| &30-&33 | Z80 PIO data/control A and B (B/A on bit 1, C/D on bit 0) | the same |
+| &38 | ADC0844 multiplexer address (starts a conversion) | the result |
+
+### Interrupts
+A Z80 IM 2 daisy chain, highest first: a plain device for the **keyboard** (vector &F7), the **CTC** (its own
+daisy logic), a plain device for the **ADC** (&FB), the **Z80 PIO** (its own), and a plain device for the
+**fire buttons** (&FD). The CPU fetches the vector on the acknowledge (`FetchDB`) and the in-service device is
+released on `RETI` (ED 4D seen on the bus). The keyboard is scanned fifty times a second; a key down asserts its
+request line, and reading port &20 clears it.
+
+The Xtal MOS masks the keyboard, ADC and fire interrupts and polls the keyboard instead; the CTC channel 3
+interrupt (from channel 2) is its timebase. The daisy chain is fully wired for software that enables them.
+
+### Video
+The TMS9929A (PAL, 50 Hz) with 16K of VRAM, all its modes, its sprites, borders and the VDP's real VRAM access
+slots; the palette is TI's data manual's (or MEMU's, or monochrome). The visible picture is 284 x 294 pixels and
+is shown with PAL's square-pixel aspect (780 x 588 virtual).
+
+### Sound
+The AY-3-8910 at 2 MHz, its three tone channels, noise and envelope through `StereoSynth` at 48 kHz.
+
+### The keyboard
+Eight scan lines driven by the AY's port A (register 14, active low through the ROM's complement) and eight key
+bits read on port B (register 15): the matrix is in `src/cores/einstein/keyboard.h`, after MAME's input map.
+Graph, Control and Shift are not in the matrix: port &20 bits 5-7 read them (active low). Caps Lock (Alpha Lock)
+is a matrix key.
+
+### Disks
+The WD1770-PH at &18-&1B, its drives selected by port &23 (bits 0-3 the drive, bit 4 the side), at 250 kbit/s in
+MFM. The 3" drives are single-sided 40-track, 300 rpm, 12 ms a step, 400 ms to speed. Images are the extended
+(and plain) CPC/DSK that TOSEC's Einstein set uses; a disk the machine writes is offered back as an extended DSK.
+
+### Joysticks and the ADC
+Two analogue joysticks: the ADC0844's channels 1-4 are P1 X/Y and P2 X/Y. A write to &38 starts a 40 us
+conversion and raises the ADC daisy request; a read takes the result. The fire buttons are port &20 bits 0-1 and
+also the fire daisy.
+
+### The 8251
+Only the registers and a status that reports the transmitter ready and empty (with no serial device attached), so
+the ROM's serial polling ends. It is not a working serial port (§10).
+
+## 4. References and licences
+
+- MAME `src/mame/tatung/einstein.cpp` (the ports, the keyboard matrix, the ROM switch, the daisy chain, the drive
+  select and the firmware), copyright-holders Kevin Thacker, Dirk Best, Phill Harvey-Smith and Nigel Barnes,
+  **GPL-2.0-or-later**. The machine's behaviour follows it.
+- MAME `src/devices/machine/z80pio.cpp`, `z80pio.h`, copyright-holder Curt Coder, and
+  `src/devices/machine/i8251.cpp`, `i8251.h`, copyright-holders smf and Robbbert, **BSD-3-Clause**: the new
+  `src/devices/io/z80pio` is a port, and the 8251 follows the register behaviour. Notices:
+  `THIRD-PARTY-NOTICES.md`; licence text `licenses/MAME-einstein-BSD-3-Clause.txt`.
+- The TMS9918A family, the AY-3-8910, the Z80 CTC, the WD1770 and the ADC0844 are Vitrine's existing shared
+  devices (see their own READMEs and notices).
+
+## 5. Firmware (local only; never committed)
+
+| Requirement | File (MAME's set) | SHA-1 | Size |
+|---|---|---|---|
+| `einstein.mos12` | `einstein_mos12.i023` (MOS 1.2, i023) | `a02125d8ebcda48aa784adbb42a8b2d7ef3a4b77` | 8192 |
+| `einstein.mos121` | `einstein_mos121.i023` (MOS 1.21, i023) | `f75aaaa777d0fd92225acba291f6bf428b341d3e` | 8192 |
+
+Both are declared (not required individually); the `mos` setting picks one, and if only the other is present the
+core uses it and says so. Local path: `tests/data/local/firmware/einstein/`.
+
+## 6. Controls
+
+- **Keyboard:** `Key A`-`Key Z`, `Key 0`-`Key 9`, `Key Space`, `Key Enter`, `Key Esc`, `Key Tab`,
+  `Key Caps Lock`, `Key Delete`, `Key Break`, `Key F0`-`Key F7`, `Key Graph`, `Key Ctrl`, `Key Shift`, the four
+  arrows, and the punctuation keys (`Key Minus`, `Key Equals`, `Key Backslash`, `Key Semicolon`, `Key Colon`,
+  `Key Comma`, `Key Period`, `Key Slash`).
+- **Joysticks:** `P1 X`, `P1 Y`, `P1 Button 1`, `P2 X`, `P2 Y`, `P2 Button 1`.
+- **Power:** `Reset`, `Power`.
+- `default_bindings()` maps the PC keyboard; the function keys F0-F7 are left for the on-screen keyboard because
+  the host's hotkeys are on the PC's F-keys.
+
+## 7. Settings
+
+Sync (per instance):
+- `model` = `TC-01`.
+- `mos` = `1.2` (default) or `1.21`.
+- `disk_drives` = `1` (default) or `2`.
+- `vdp_timing` = `Real` (default) or `Ideal`.
+
+Cosmetic:
+- `palette` = `Datasheet` (default), `Memu`, `Monochrome`.
+- `psg_volume` (0-100, default 75).
+
+## 8. Media
+
+- **Drive A / Drive B** (`disk1` / `disk2`), `.dsk`: extended or plain CPC/DSK images (TOSEC's Einstein set), and
+  a raw 40-track single-sided 10 x 512K dump. Several images queue per drive; write-back is an extended DSK.
+  Drive B exists only with `disk_drives=2`.
+- No tape: the TC-01's cassette interface is not built (§10).
+
+## 9. Tests and results
+
+`src/cores/einstein/tests/einstein_tests.cpp`, tag `[einstein]` (local firmware/media skip when absent):
+- the frame rate is 50.16 Hz;
+- every MOS version (1.2, 1.21) boots to the Xtal MOS monitor (local);
+- the MOS answers a typed command, `DIR` (local);
+- a run is deterministic and a savestate halfway replays it (local);
+- the keyboard matrix is complete;
+- BBC BASIC's system disk boots Xtal DOS, loads BBC BASIC and runs `PRINT 42` (local);
+- Starquake boots from a disk (local);
+- a second drive is a sync setting (one or two drives);
+- a disk goes into a drive and comes out again (local);
+- a hidden screenshot tool (`[.einsteinshot]`).
+
+The new shared device has `src/devices/io/z80pio/tests/z80pio_tests.cpp`, tag `[z80pio]`: the four modes, the
+ready/strobe handshake, the daisy chain's vector and RETI, and the control register.
+
+Results (2026-12-13, win-msvc-debug): `[einstein]` 9 cases, 83 assertions, all pass; `[z80pio]` 4 cases, 23
+assertions, all pass; `[allcores]` 799 assertions, all pass; `vitrine-cli verify-determinism --core einstein` passes.
+
+## 10. Open items
+
+- The TC-01's 80-column card (its monitor and the V9938 of the Einstein 256) is not built.
+- The 8251 is not a working serial port (registers and status only); the Centronics printer port is not built
+  (the PIO's port A is latched but nothing prints).
+- Tape: the TC-01's cassette interface is not built.
+- Ctrl-Break is not a separate trigger: the ROM boots a disk at power-on (the MOS probes the drive). The monitor's
+  banner tells the user to press Ctrl-Break to reload; the keyboard interrupt that would carry that key
+  combination is masked by this MOS and the combination is not modelled specially. Note it as a difference from
+  the machine until a use is found.
+- Game coverage: Starquake, System 80 and BBC BASIC boot; several TOSEC games stay on a blank loading screen or
+  on the monitor after 3000 frames (their loaders or protection are not covered). A survey of the whole set is
+  wanted.
+- `XtalDOS (1984)(Tatung).dsk` is not a bootable system disk (it stays on the monitor); BBC BASIC's disk is the
+  Xtal DOS system disk used by the test.
+- Write-back (an extended DSK from the machine's writes) is implemented but not exercised by a save test.
+- `SoundChipLog` is not implemented (the AY is emulated and audible; only the debugger's chip-write log is missing).
+- The launcher has no bezel for the built-in monitor (the core falls back to none).
+
+## 11. Decisions
+
+- **Model vs MOS:** `model` is the machine (only the TC-01); `mos` chooses MOS 1.2 or 1.21, because they are the
+  same hardware and the same disk software.
+- **Clocks:** the 10.738635 MHz crystal, the CPU at 4 MHz, the VDP dot at half the crystal, and no CPU wait
+  states (as MAME). The VDP's access slots are its own wait.
+- **The 3" drive spins up in 400 ms:** the MOS waits for the index pulse for a bounded number of polls, which a
+  1-second spin-up (the generic 3" profile) misses; the Teac FD-30A class drive reaches speed in about 400 ms and
+  the boot then works. The profile lives in the core, not in the shared `kEme150`.
+- **Keyboard scan:** a 50 Hz periodic scan as MAME has it; the plain daisy devices (keyboard, ADC, fire) follow
+  MAME's `z80daisy_generic` (a request line, a mask, a vector), and the PIO and CTC keep their own in-service
+  state.
+- **The 8251** is modelled only as far as polling it terminates; it is not claimed as serial support.
+- **Images:** extended/plain CPC DSK read by the shared `flux_from_cpc_dsk`, written back with `edsk_from_flux`;
+  the disk is a true FluxDisk in a WD1770.
+- **Key holds:** the MOS monitor debounces quickly (a few frames); XtalDOS needs a key held longer (the tests hold
+  the keys ~14 frames to type `BBCBASIC` and `PRINT 42`). This is the two systems' own scan code, not an emulation
+  difference.

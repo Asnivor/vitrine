@@ -182,6 +182,16 @@ add_library(vitrine_c16 STATIC
 target_link_libraries(vitrine_c16 PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_c64)
 vitrine_target_defaults(vitrine_c16)
 
+add_library(vitrine_einstein STATIC
+  einstein/disk.cpp
+  einstein/disk.h
+  einstein/einstein.cpp
+  einstein/einstein.h
+  einstein/keyboard.cpp
+  einstein/keyboard.h)
+target_link_libraries(vitrine_einstein PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_einstein)
+
 add_library(vitrine_mtx STATIC
   mtx/cfx.cpp
   mtx/cfx.h
@@ -272,5 +282,5 @@ add_library(vitrine::cores ALIAS vitrine_cores)
 add_library(vitrine_zx81 STATIC zx81/zx81.cpp zx81/zx81.h zx81/zx81_tape.h)
 target_link_libraries(vitrine_zx81 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_zx81)
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_einstein vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2)
 vitrine_target_defaults(vitrine_cores)

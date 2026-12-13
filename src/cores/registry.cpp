@@ -10,6 +10,7 @@
 #include "cores/c16/c16.h"
 #include "cores/c64/c64.h"
 #include "cores/dragon/dragon.h"
+#include "cores/einstein/einstein.h"
 #include "cores/electron/electron.h"
 #include "cores/jukebox/jukebox.h"
 #include "cores/msx/msx.h"
@@ -38,6 +39,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &c64_factory(),
       &atari800_factory(),
       &mtx_factory(),
+      &einstein_factory(),
       &oric_factory(),
       &dragon_factory(),
       &c16_factory(),

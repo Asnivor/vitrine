@@ -1884,6 +1884,20 @@ body .dropdown-sheet {
 .osk.atmos .osk-key.down, .osk.oric1 .osk-key.down, .osk.pravetz .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 
 /* The Memotech MTX: black keys with white legends set in its brushed aluminium case. */
+/* Tatung Einstein TC-01: a cream case with graphite keys and their legends in white. */
+.osk.einstein { background-color: #d8d2c3f2; border-color: #b9b2a1; }
+.osk.einstein .osk-row { height: 46dp; }
+.osk.einstein .osk-key {
+  height: 42dp; border-radius: 4dp; color: #f4f1e8; background-color: #3b3d42;
+  border: 1dp #56595f; border-bottom-color: #24262a; border-right-color: #2d2f33;
+}
+.osk.einstein .osk-key:hover { background-color: #4a4c52; }
+.osk.einstein .osk-key.modifier { background-color: #55575d; border-color: #6e7076; border-bottom-color: #3a3c41; }
+.osk.einstein .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.einstein .lg-main1 { left: 6dp; bottom: 4dp; font-size: 15dp; }
+.osk.einstein .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
+.osk.einstein .lg-top1 { left: 6dp; top: 3dp; font-size: 9dp; }
+
 .osk.mtx { background-color: #2a2c2ef2; border-color: #9a9ea3; }
 .osk.mtx .osk-row { height: 48dp; }
 .osk.mtx .osk-key {
