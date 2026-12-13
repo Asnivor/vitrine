@@ -30,6 +30,11 @@ constexpr std::array<Key, 56> kKeys = {{
     {nullptr, 6, 3},     {nullptr, 6, 4},     {nullptr, 6, 5},      {nullptr, 6, 6},
 }};
 
+// The CoCo 3 adds Alt, Ctrl, F1 and F2 to the matrix's row 6 (the columns the CoCo 1 and 2 leave unused).
+constexpr std::array<Key, 4> kCoco3Keys = {{
+    {"Key ALT", 6, 3}, {"Key CTRL", 6, 4}, {"Key F1", 6, 5}, {"Key F2", 6, 6},
+}};
+
 emu::KeyCap key(const char* control, std::string label, float width = 1.0f, std::string alt = {}) {
   emu::KeyCap k;
   k.control = control;
@@ -43,7 +48,9 @@ emu::KeyCap key(const char* control, std::string label, float width = 1.0f, std:
 
 std::span<const Key> keys() { return std::span(kKeys).first(52); }
 
-std::vector<emu::KeyboardRow> keyboard_rows() {
+std::span<const Key> coco3_keys() { return kCoco3Keys; }
+
+std::vector<emu::KeyboardRow> keyboard_rows(bool coco3) {
   // The Dragon 32's and 64's keyboard (the CoCo's has the same keys, its legends a little different).
   std::vector<emu::KeyboardRow> rows;
   rows.push_back({{key("Key 1", "1", 1, "!"), key("Key 2", "2", 1, "\""), key("Key 3", "3", 1, "#"),
@@ -68,7 +75,13 @@ std::vector<emu::KeyboardRow> keyboard_rows() {
                    key("Key B", "B"), key("Key N", "N"), key("Key M", "M"), key("Key Comma", ",", 1, "<"),
                    key("Key Period", ".", 1, ">"), key("Key Slash", "/", 1, "?"), shift},
                   0.5f});
-  rows.push_back({{key("Key SPACE", "", 8.0f)}, 3.0f});
+  if (coco3) {
+    rows.push_back({{key("Key CTRL", "CTRL", 1.5f), key("Key ALT", "ALT", 1.5f), key("Key SPACE", "", 5.0f),
+                     key("Key F1", "F1"), key("Key F2", "F2")},
+                    0.5f});
+  } else {
+    rows.push_back({{key("Key SPACE", "", 8.0f)}, 3.0f});
+  }
   return rows;
 }
 

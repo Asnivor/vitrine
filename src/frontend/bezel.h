@@ -553,6 +553,13 @@ inline constexpr BezelLabel kTatungLabels[] = {
     {"RGB Monitor", 0.13f, 0.950f, 0.013f, 0xD8452F, BezelLabel::Plate, true},
 };
 
+// Tandy's CM-8, the CoCo 3's own colour monitor (a light grey case, a dark surround, the badge on the chin): drawn
+// from photographs of the CM-8 beside a CoCo 3, on the Cub's monitor case shape.
+inline constexpr BezelLabel kCm8Labels[] = {
+    {"TANDY", 0.10f, 0.940f, 0.014f, 0x54565A, BezelLabel::Plate, true},
+    {"CM-8", 0.80f, 0.940f, 0.014f, 0x54565A, BezelLabel::Plate, true},
+};
+
 } // namespace bezel_detail
 
 inline constexpr BezelModel kBezelModels[] = {
@@ -609,6 +616,9 @@ inline constexpr BezelModel kBezelModels[] = {
      0xE6E3D9, 0xC9C5BA, bezel_detail::kPcw8512Shapes, bezel_detail::kPcw8512Labels, 0.015f, {}, 0.243f},
     {"pcw9512", "Amstrad PCW9512 monitor", 0.12f, 0.40f, 0.17f, 0.20f, 0.055f, 0.09f, 0.89f, 0.02f, 0.05f,
      0xE6E3D9, 0xC9C5BA, bezel_detail::kPcwShapes, bezel_detail::kPcw9512Labels, 0.015f, {}, 0.243f},
+    {"cm8", "Tandy CM-8 colour monitor", 0.145f, 0.155f, 0.185f, 0.21f, 0.030f, 0.048f, 0.905f, 0.02f, 0.06f,
+     0xD5D1C6, 0x232326, bezel_detail::kCubShapes, bezel_detail::kCm8Labels, -1.0f,
+     {BezelTube::Slot, 385.0f, 0.3f}},  // a 14" colour monitor's tube, as the Cub's (an estimate)
     {"tatung", "Tatung colour monitor", 0.12f, 0.12f, 0.12f, 0.30f, 0.045f, 0.045f, 0.84f, 0.015f, 0.05f,
      0x262322, 0x151312, bezel_detail::kTatungShapes, bezel_detail::kTatungLabels, -1.0f,
      {BezelTube::Slot, 400.0f, 0.3f}},  // a 14" colour monitor's tube (an estimate)

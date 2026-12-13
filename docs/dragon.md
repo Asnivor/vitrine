@@ -1,12 +1,16 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# The Dragon core: the Dragon 32 and 64, and the Tandy Color Computer 2
+# The Dragon core: the Dragon 32 and 64, and the Tandy Color Computers 2 and 3
 
 Core id `dragon`, in `src/cores/dragon/`. Built overnight on 2026-12-11/12. Launcher maker: Dragon Data.
 
 ## 1. Status
 
 **Working:**
+- **The Color Computer 3** (1986, NTSC and PAL): the GIME (`src/devices/video/gime/`, a shared device) with its
+  memory manager, palette, native graphics and text and the older chips' modes; Super Extended BASIC boots to `OK`
+  on both models and takes typing, Disk BASIC lists real RS-DOS disks (the Color Computer Archive's games), and the
+  machines replay deterministically (§6).
 - **Every model boots:** the Dragon 32 (32K), the Dragon 64 (64K; its 32K-mode BASIC at power-on, its 64K-mode BASIC
   on `EXEC`) and the Tandy Color Computer 2 (64K, NTSC, Extended Color BASIC), each with or without its disk
   cartridge (DragonDOS 1.0 or SuperDOS E6 on a Dragon, Disk BASIC 1.1/RS-DOS on the CoCo).
@@ -27,8 +31,8 @@ Core id `dragon`, in `src/cores/dragon/`. Built overnight on 2026-12-11/12. Laun
   the disassembler, the tracer and exec/step/port hooks. Savestates; determinism (save at N/2, replay) on all three.
 - **The launcher:** maker, description, the three models' photographs (Commons), the TV bezel.
 
-**Measured:** 15 core tests (local media; they skip without), 7 device test files (in the repository); 37 of 42
-surveyed TOSEC tapes reach their title (§9.1); see §9.
+**Measured:** 25 core tests (local media and firmware; they skip without), 8 device test files (in the repository:
+the 6809, the SAM, the VDG, the PIA, the GIME); 37 of 42 surveyed TOSEC tapes reach their title (§9.1); see §9.
 
 ## 2. The machines
 
@@ -196,3 +200,135 @@ Before the fixes, 8 of the 42 failed with ?IO ERROR (short leaders, and Brock's 
 - The Dragon 64's ACIA is registers only: nothing sent or received.
 - The cartridge port's sound (the mux's cartridge input) is silent: no sound cartridge is modelled.
 - Open questions 13-15 ([open-questions.md](open-questions.md)).
+
+## 6. The Tandy Color Computer 3
+
+### 6.1 The machines
+
+| | Color Computer 3 (NTSC) | Color Computer 3 (PAL) |
+|---|---|---|
+| Made | 1986, Tandy | 1986, Tandy (Europe) |
+| CPU | MC6809E, 0.895 MHz (1.79 MHz in the SAM's fast modes) from a 28.636363 MHz crystal | same, from 28.475 MHz |
+| RAM | 128K (default) or 512K, the GIME's MMU mapping it in 8K blocks | same |
+| ROM | 32K Super Extended BASIC (Color BASIC, Extended BASIC and the GIME's start-up code) at the MMU's blocks 56-63 | same (its own ROM) |
+| Video | the GIME (TCC1014): 640x192/200/225 graphics in 2, 4 or 16 colours, 32/40/64/80-column text with attributes, the MC6847's modes for CoCo 1/2 software, a 16-entry palette; NTSC, 263 lines, 59.69 Hz | same at 312 lines, 50.04 Hz |
+| Sound | the CoCo's: the 6-bit DAC (PIA1 PA2-7), the single-bit sound (PB1), the multiplexer | same |
+| Keyboard | the CoCo 2's plus Ctrl, Alt, F1 and F2 (the matrix's row 6, columns 3-6) | same |
+| Ports | cassette, two joysticks, RS-232 (bit-banged), cartridge (the disk controller) | same |
+
+### 6.2 The GIME, as emulated
+
+`src/devices/video/gime/` is a new shared device, a port of MAME's (BSD-3-Clause; `README.md` there has the
+sources), with these parts:
+
+- **The MMU** (&FFA0-&FFAF, MMUEN &FF90 bit 6, TR &FF91 bit 0): eight 8K task registers in two sets over 128K or
+  512K; blocks 56-63 are the ROM, &FF90's MC1-0 decide where a cartridge's ROM takes the ROM's place, and MC3
+  (&FF90 bit 3) makes &FE00-&FEFF the constant RAM page. The 6809 never sees the MMU directly: the machine asks the
+  GIME for the byte each cycle's address reaches.
+- **The registers** &FF90-&FF9F: the initialization registers, the timer's reload and its two rates (63.5 us and
+  279 ns, reloaded with the value plus two as the 1986 chip does), the IRQ and FIRQ enables and pending flags, BP
+  and LPR, LPF/HIRES/CRES, the border colour, the vertical scroll and offset, and the screen's start address.
+- **The palette** &FFB0-&FFBF: sixteen six-bit entries, four levels a channel; the colour numbers the video uses
+  are these values, mapped to RGB as MAME maps them (0x00/0x55/0xAA/0xFF a channel). The composite decode's luma
+  and colour differences come from the same levels.
+- **The SAM-compatible half** (&FFC0-&FFDF): `devices/logic/mc6883` does the work (the same bit layout), giving the
+  CPU's cycle lengths and the VDG's address counters, so the CoCo 1/2's software runs in the GIME's COCO mode
+  (its 32-byte and 16-byte rows, the MC6847's alpha, SG4, CG and RG modes, the same glyphs).
+- **Native video**: text of 32, 40, 64 or 80 columns with or without the per-character attributes (a foreground and
+  a background from eight colours, blink, underline), and graphics of 16, 20, 32, 40, 64, 80, 128 or 160 bytes a
+  row in 2, 4 or 16 colours, 512 or 640 pixels wide and 192, 200 or 225 lines. The machine keeps 720 pixels a line
+  and 240 lines (the top border's 24, the body's 192, the bottom border's 24), so the border shows.
+- **Interrupts** to the 6809's IRQ and FIRQ beside the PIAs': the GIME's timer, vertical border, horizontal border
+  and the two interrupt registers.
+- **The character generator**: the GIME's own ROM is a die dump (MAME's `gime_charset.bin`) that is not part of the
+  CoCo 3's firmware and that this repository cannot carry. The device's table therefore holds the MC6847's own
+  shapes for &20-&5F (exact), Vitrine's drawings of the lower case for &60-&7F, and blanks for &00-&1F.
+
+### 6.3 Firmware (local only, never committed)
+
+In `tests/data/local/firmware/coco3/`:
+
+| id | file | SHA-1 | source |
+|---|---|---|---|
+| `coco3.coco3` | coco3.rom | e0d82953fb6fd03768604933df1ce8bc51fc427d | MAME's coco3.zip (the NTSC 32K Super Extended BASIC) |
+| `coco3.coco3p` | coco3p.rom | 631e383068b1f52a8f419f4114b69501b21cf379 | MAME's coco3p.zip (the PAL one) |
+
+Disk BASIC is the existing `coco.disk11` (`tests/data/local/firmware/dragon/disk11.rom`) in the cartridge slot, as
+on the CoCo 2.
+
+### 6.4 Controls
+
+The CoCo 2's keyboard plus **Key CTRL**, **Key ALT**, **Key F1** and **Key F2** (added after the others: the
+existing controls never move), and the on-screen keyboard's `.osk.coco3` style (grey keys on the light grey case;
+`kKeySizes`'s `coco3`). By default Ctrl and Alt are on the PC's left Ctrl and Alt; F1 and F2 are left unbound
+because F1/F2 are the host's hotkeys (a user binding them gives up the speed keys for that session).
+
+### 6.5 Settings
+
+| setting | kind | values |
+|---|---|---|
+| `model` | sync | `CoCo3` (NTSC, 59.69 Hz), `CoCo3PAL` (50.04 Hz) |
+| `ram` | sync | `128K` (default) or `512K` |
+| `dos` | sync | RS-DOS (the default for the CoCo 3), or none; a ROM cartridge takes the DOS cartridge's place |
+| `signal` | settings | Auto (a CoCo 3 is RGB), `RGB` (a CM-8 monitor), `Clean`, `Composite` (a TV's decoder) |
+
+The launcher draws the Tandy CM-8 monitor's bezel for a CoCo 3 on RGB and a TV for the composite picture
+(`src/frontend/bezel.h`'s `cm8`).
+
+### 6.6 Media
+
+Cartridges, cassettes and RS-DOS disks as on the CoCo 2 (the same slots, the same formats, the same disk
+controller). The local set (`tests/data/local/coco3/`) holds 316 CoCo 3 games from the Color Computer Archive (zips
+of `.dsk` images), Sierra's OS-9 adventures and the games patched for the CoCo 3; the TOSEC CoCo 1/2 set
+(`tests/data/local/coco/`) runs in the GIME's compatibility mode.
+
+### 6.7 Tests and results
+
+`src/cores/dragon/tests/coco3_tests.cpp`: both models boot to `EXTENDED COLOR BASIC 2.0` and `OK`; `PRINT 6*7`
+answers `42` typed through the controller; the 512K model boots and its RAM domain is 512K; both models replay
+deterministically from a savestate. `coco3_media_tests.cpp`: Disk BASIC boots, RS-DOS lists a CoCo 3 game disk
+(Arkanoid), the loader's menu runs, a machine-language file loads into RAM, and a CoCo 1/2 game's disk lists and
+loads. `src/devices/video/gime/tests/gime_tests.cpp` has nine cases on the chip itself. All of the dragon core's
+25 cases pass (1000 assertions) in the debug build.
+
+### 6.8 Open items
+
+- **Games do not start yet.** The loaders run (Arkanoid shows its menu and reads its next file; RS-DOS loads machine
+  language into RAM), but the game's own code then crashes and falls back to a cold start. The diagnosis so far: a
+  GIME interrupt or the disk controller's NMI lands where the game expects its own handler; the FE00 jump table and
+  the interrupt path work in BASIC (about one GIME interrupt a frame, the cursor blinks), so the fault is likely in
+  the native video or task-register setup a game does before it starts. This is the first thing to fix.
+- **Mid-line raster effects**: the GIME's registers are latched when a line starts, so a palette, scroll,
+  resolution or border change made mid-line takes effect on the next line (MAME models the line itself).
+- **Interlaced modes** (CRES 3) are drawn as CRES 2; the 2-8 MB upgrade's &FF9B bank register is not modelled;
+  MOCH (monochrome composite) and BPI (the composite phase) are recorded but not applied; the "infinite" field
+  (&FF99 LPF 2) is drawn as 192 lines.
+- **The character generator's lower case and &00-&1F** are Vitrine's, not the chip's (see §6.2).
+- **OS-9 Level 2** has no system disk in the local set: a test for it would skip. The Sierra adventures are OS-9
+  data disks, so they cannot be booted without one.
+- The GIME's external interrupt inputs (EI0-EI2) are not connected: the CoCo 3 wires the keyboard to PIA0 and the
+  cartridge's NMI straight to the CPU.
+
+### 6.9 Decisions
+
+1. **The GIME is a class, not a template**: it has no per-cycle host callbacks. The machine runs its events and
+   reads its outputs (HS, FS, interrupts, the picture), and hands it the RAM, ROM and cartridge pointers once.
+2. **The SAM's model does the SAM-compatible half** (`devices/logic/mc6883`): its register layout, its cycle
+   lengths and its VDG counters are the chip's own, and the GIME only adds what it changes.
+3. **One picture a line**: the device records each line when it starts (its mode, palette, border and data) and
+   keeps 720x240 pixels, the machine's `VideoView` showing them at 617 or 746 square pixels wide.
+4. **The VDG-compatible modes use the CoCo 3's own palette registers and the VDG's wiring** (corrected at review,
+   2026-12-13): text takes registers 12/13 (14/15 with CSS), resolution graphics 8/9 (10/11), colour graphics 0-3
+   (4-7) (*Super Extended Basic Unravelled II*, figure 13; the ROM's defaults at IM.PALET, &E678, make text black on
+   green); bit 6 is INV as on the CoCo 1 and 2 (MAME's `coco_vdg`), so BASIC's &40-&7F text is dark on the bright
+   field; and the six-bit VDG code picks the glyph (&00-&1F '@' to the arrows). The Dragon and CoCo 2's VDG wiring
+   (INV from D6) is unchanged: it was right. The picture's colour tables are indexed by the colour value a palette
+   register holds, never by the register's number. The VDG does not run on a CoCo 3: before this its field sync
+   ended every frame a second time and doubled PIA0's field interrupts, so a frame was half a field (half the
+   audio, a dump dropping half its frames). `CoCo 3: BASIC's screen is black on green, a field a frame` guards all
+   of it.
+5. **The FDC's index interrupt ends with the next command** (`devices/storage/floppy/controllers/wd1772`): a Force
+   Interrupt's "interrupt on every index pulse" condition used to stay set for ever, so a CoCo 3's disk kept NMIing
+   the CPU once a revolution after a load.
+6. **`ram` is a sync setting** and a per-model one, so a movie records the RAM size; the firmware is two ids (one
+   for each model).

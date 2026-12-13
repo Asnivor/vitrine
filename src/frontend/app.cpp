@@ -1686,6 +1686,14 @@ const BezelModel* App::machine_monitor() const {
     // the Oric through its modulator, a TV; on its RGB socket or clean, no case drawn
     return find_bezel(session_->settings().get_string("display") == "TV" ? "tv" : "off");
   }
+  if (core == "dragon") {
+    // a Dragon or a CoCo 2 through its modulator, on a TV; a CoCo 3 on its own CM-8 (RGB) or a TV (composite)
+    const auto& model = session_->sync_settings().get_string("model");
+    if (model == "CoCo3" || model == "CoCo3PAL") {
+      return find_bezel(session_->settings().get_string("signal") == "Composite" ? "tv" : "cm8");
+    }
+    return find_bezel("tv");
+  }
   if (core == "c128") {
     // the 1084S, sold for the C128's 80 columns as well as its 40 (as the 1902, of which no free photograph was found)
     return find_bezel("c1084s");
@@ -1703,7 +1711,7 @@ const BezelModel* App::machine_monitor() const {
     return find_bezel("tatung");  // Tatung's colour monitor, sold beside it
   }
   // a TV of the period where the machine had no monitor of its own in common use
-  return find_bezel(core == "zxspectrum" || core == "mtx" || core == "dragon" || core == "m5" || core == "enterprise" ? "tv"
+  return find_bezel(core == "zxspectrum" || core == "mtx" || core == "m5" || core == "enterprise" ? "tv"
                     : core == "samcoupe"                                                      ? "whitetv"
                                                                                               : "off");
 }

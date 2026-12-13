@@ -21,11 +21,14 @@ struct Key {
 };
 
 [[nodiscard]] std::span<const Key> keys();
+// The CoCo 3's four extra keys, after the CoCo 1/2's: its row 6's unused crosspoints (MAME's coco3 key matrix).
+[[nodiscard]] std::span<const Key> coco3_keys();
 // The CoCo's row for a key at a Dragon's row: rows 0-5 move down two (wrapping), row 6 stays.
 [[nodiscard]] inline int coco_row(int dragon_row) { return dragon_row == 6 ? 6 : (dragon_row + 4) % 6; }
 
-// The keyboard as it looks, for the on-screen keyboard.
-[[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows();
+// The keyboard as it looks, for the on-screen keyboard: the Dragon's and CoCo's, or the CoCo 3's (its Ctrl, Alt,
+// F1 and F2 on the bottom row).
+[[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(bool coco3 = false);
 
 // The keys held, as the matrix's columns: bit r clear in column[c] when the key at (r, c) is down; and as rows.
 struct Matrix {

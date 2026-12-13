@@ -16,6 +16,7 @@
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/tape/deck/tape_deck.h"
+#include "devices/video/gime/gime.h"
 #include "devices/video/mc6847/mc6847.h"
 #include "emu/state_archive.h"
 
@@ -28,8 +29,9 @@
 
 namespace vitrine::cores::dragon {
 
-// The Dragons (PAL), and the Tandy Color Computer 2 (NTSC) they were built from.
-enum class Model : int { Dragon32, Dragon64, CoCo };
+// The Dragons (PAL), and the Tandy Color Computer 2 and 3 they were built from: the CoCo 2 NTSC, the CoCo 3 in its
+// NTSC and PAL versions.
+enum class Model : int { Dragon32, Dragon64, CoCo, CoCo3, CoCo3PAL };
 
 // The cartridge port: a DOS cartridge (its ROM and a WD2797 or WD1793 with its drives), a plain ROM cartridge, or
 // nothing. DragonDOS (and SuperDOS) has the FDC at &FF40 and its latch at &FF48; RS-DOS (Tandy's Disk BASIC) its
@@ -39,9 +41,11 @@ enum class CartKind : int { None, Rom, DragonDos, RsDos };
 // What a machine is built with: fixed for its life (the sync settings, resolved).
 struct Config {
   Model model = Model::Dragon32;
-  std::vector<std::uint8_t> rom0;  // 16K at &8000: BASIC (the Dragon 64's 32K-mode BASIC; the CoCo's Extended and Color BASIC)
+  // 16K at &8000: BASIC (the Dragon 64's 32K-mode BASIC; the CoCo's Extended and Color BASIC); the CoCo 3's whole
+  // 32K ROM, its MMU's blocks 56-63
+  std::vector<std::uint8_t> rom0;
   std::vector<std::uint8_t> rom1;  // 16K: the Dragon 64's 64K-mode BASIC (PIA1 PB2 low picks it)
-  int ram_kb = 32;                 // 32 or 64
+  int ram_kb = 32;                 // 32, 64, or the CoCo 3's 128 or 512
   CartKind cart = CartKind::None;
   std::vector<std::uint8_t> cart_rom;  // 8K or 16K at &C000
   bool cart_autorun = false;           // CART tied to Q (a ROM cartridge that starts itself)
@@ -84,9 +88,26 @@ public:
   static constexpr int kFrameLines = 312;
   static constexpr int kFrameTicks = kLineTicks * kFrameLines;  // 284544: 49.97 Hz
   static constexpr int kNtscFrameTicks = kLineTicks * 262;      // 238944: 59.92 Hz
-  [[nodiscard]] static std::int64_t tick_hz_of(Model m) { return m == Model::CoCo ? kNtscTickHz : kTickHz; }
+  // The CoCo 3's own crystals: 28.636363 MHz (NTSC) and 28.475 MHz (PAL), halved, and its 263- and 312-line frames
+  static constexpr std::int64_t kCoco3TickHz = 14'318'180;
+  static constexpr std::int64_t kCoco3PalTickHz = 14'237'500;
+  static constexpr int kCoco3FrameLines = 263;
+  static constexpr int kCoco3PalFrameLines = 312;
+  [[nodiscard]] static std::int64_t tick_hz_of(Model m) {
+    switch (m) {
+    case Model::CoCo: return kNtscTickHz;
+    case Model::CoCo3: return kCoco3TickHz;
+    case Model::CoCo3PAL: return kCoco3PalTickHz;
+    default: return kTickHz;
+    }
+  }
   [[nodiscard]] std::int64_t tick_hz() const { return tick_hz_of(config_.model); }
-  [[nodiscard]] int frame_ticks() const { return coco() ? kNtscFrameTicks : kFrameTicks; }
+  [[nodiscard]] int frame_ticks() const {
+    if (coco3()) {
+      return kLineTicks * (config_.model == Model::CoCo3PAL ? kCoco3PalFrameLines : kCoco3FrameLines);
+    }
+    return coco() ? kNtscFrameTicks : kFrameTicks;
+  }
   // The picture kept: the active area with its borders round it (as a PAL TV shows), in VDG half-pixels.
   static constexpr int kPictureWidth = 720;
   static constexpr int kPictureHeight = 280;
@@ -98,7 +119,9 @@ public:
   // the CoCo: 240 lines, the picture's 192 with 24 lines of border above and below
   static constexpr int kNtscPictureTop = 14;
   static constexpr int kNtscPictureHeight = 240;
-  [[nodiscard]] int picture_height() const { return coco() ? kNtscPictureHeight : kPictureHeight; }
+  [[nodiscard]] int picture_height() const {
+    return coco3() ? devices::Gime::kPictureHeight : coco() ? kNtscPictureHeight : kPictureHeight;
+  }
 
   explicit Machine(Config config);
   ~Machine() override = default;
@@ -109,6 +132,8 @@ public:
   [[nodiscard]] Model model() const { return config_.model; }
   [[nodiscard]] bool dragon64() const { return config_.model == Model::Dragon64; }
   [[nodiscard]] bool coco() const { return config_.model == Model::CoCo; }
+  [[nodiscard]] bool coco3() const { return config_.model == Model::CoCo3 || config_.model == Model::CoCo3PAL; }
+  [[nodiscard]] bool coco3_pal() const { return config_.model == Model::CoCo3PAL; }
 
   // ---- running ----
   // One frame: to the next field sync (FS rising), at an instruction boundary.
@@ -147,14 +172,22 @@ public:
   void set_palette(int which);  // 0 the Dragon 64's measured, 1 the data sheet's
 
   // ---- the picture ----
-  [[nodiscard]] const std::vector<std::uint32_t>& picture() const { return picture_; }
+  [[nodiscard]] const std::vector<std::uint32_t>& picture() const { return coco3() ? gime.picture() : picture_; }
   // The same picture as the VDG's colour numbers (for a composite decode), and each colour's luma and colour
   // difference signals (Y 0-1, B-Y and R-Y), from the palette's voltages.
-  [[nodiscard]] const std::vector<std::uint8_t>& picture_colours() const { return colours_; }
+  [[nodiscard]] const std::vector<std::uint8_t>& picture_colours() const {
+    return coco3() ? gime.colours() : colours_;
+  }
   struct Ybr {
     float y = 0, b_y = 0, r_y = 0;
   };
-  [[nodiscard]] Ybr ybr(int colour) const { return ybr_[static_cast<std::size_t>(colour & 15)]; }
+  [[nodiscard]] Ybr ybr(int colour) const {
+    if (coco3()) {
+      const auto y = gime.ybr(colour);
+      return {y.y, y.b_y, y.r_y};
+    }
+    return ybr_[static_cast<std::size_t>(colour & 15)];
+  }
 
   void sync_state(emu::StateArchive& ar);
 
@@ -172,6 +205,7 @@ public:
   Vdg vdg;
   devices::Mos6551 acia;  // the Dragon 64's serial port
   devices::Wd1772 fdc;    // a DragonDOS cartridge's WD2797
+  devices::Gime gime;  // the CoCo 3's SAM, VDG, MMU and palette (the SAM and VDG below are the other models')
   devices::StereoSynth synth;
   std::array<std::vector<std::uint8_t>, 2> ram;  // RAS0's bank and RAS1's (the CPU sees them through the SAM)
   std::uint64_t frame_count = 0;
@@ -202,6 +236,10 @@ private:
   void pia0_changed();
   void pia1_changed();
   void update_vdg_mode();
+  // ---- the CoCo 3 (machine.cpp) ----
+  std::uint8_t cpu_cycle_coco3(bool rnw, std::uint16_t a, std::uint8_t d);
+  std::uint8_t peek_coco3(std::uint16_t a) const;
+  void run_gime_event(std::int64_t t);
   void update_sound();
   void set_motor(bool on);
   // ---- loader acceleration (machine.cpp; after XRoar's fast loading) ----
