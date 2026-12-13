@@ -10,7 +10,12 @@
 
 namespace vitrine::cores::msx {
 
-DiskInterface::DiskInterface(std::int64_t cpu_hz) {
+DiskInterface::DiskInterface(std::int64_t cpu_hz, bool tc8566) : tc8566_(tc8566) {
+  if (tc8566_) {
+    upd765_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
+    upd765_.configure_timing(cpu_hz);
+    upd765_.reset();
+  }
   fdc_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
   fdc_.configure_timing(cpu_hz);
   for (auto& d : drives_) {
@@ -24,13 +29,25 @@ void DiskInterface::catch_up(std::int64_t cycle) {
   last_ = cycle;
   while (delta > 0) {
     const int step = static_cast<int>(std::min<std::int64_t>(delta, 100'000));
-    fdc_.clock(step); // (the drives too)
+    if (tc8566_) {
+      upd765_.clock(step);
+    } else {
+      fdc_.clock(step); // (the drives too)
+    }
     delta -= step;
   }
 }
 
 void DiskInterface::reset(std::int64_t cycle) {
   catch_up(cycle);
+  if (tc8566_) {
+    upd765_.reset();
+    control_ = 0;
+    for (auto& d : drives_) {
+      d.motor_on = false;
+    }
+    return;
+  }
   fdc_.reset();
   side_ = 0;
   control_ = 0x03;
@@ -49,6 +66,9 @@ void DiskInterface::select() {
 }
 
 std::uint8_t DiskInterface::peek(std::uint16_t address) const {
+  if (tc8566_) {
+    return 0xFF; // (a debugger's peek: the TC8566AF's registers all have side effects or need the bus)
+  }
   switch (address & 7) {
   case 1:
     return fdc_.read_track();
@@ -70,6 +90,17 @@ bool DiskInterface::read(std::uint16_t address, std::int64_t cycle, std::uint8_t
     return false;
   }
   catch_up(cycle);
+  if (tc8566_) {
+    // &7FFA the main status register, &7FFB the FIFO
+    if ((address & 7) == 2) {
+      value = upd765_.read_status();
+    } else if ((address & 7) == 3) {
+      value = upd765_.read_data();
+    } else {
+      return false;
+    }
+    return true;
+  }
   switch (address & 7) {
   case 0:
     value = fdc_.read_status();
@@ -89,6 +120,32 @@ bool DiskInterface::write(std::uint16_t address, std::uint8_t value, std::int64_
     return false;
   }
   catch_up(cycle);
+  // The TC8566AF (Panasonic's FS-A1WX): its digital output register at &7FF8, control register 1 at &7FF9, the
+  // main status register and FIFO at &7FFA and &7FFB.
+  if (tc8566_) {
+    switch (address & 7) {
+    case 0: // the DOR: bit 2 low resets the controller, bits 4-5 the motors
+      control_ = value;
+      if ((value & 0x04) == 0) {
+        upd765_.reset();
+      }
+      for (int i = 0; i < drive_count_; ++i) {
+        drive(i).motor_on = (value & (0x10 << i)) != 0;
+      }
+      break;
+    case 1: // CR1: bit 0 is the terminal count, which the disk ROM pulses after each 512-byte block (at &79CA)
+      if ((value & 0x01) != 0) {
+        upd765_.terminal_count();
+      }
+      break;
+    case 3:
+      upd765_.write_data(value);
+      break;
+    default:
+      return false;
+    }
+    return true;
+  }
   switch (address & 7) {
   case 0:
     fdc_.write_command(value);
@@ -121,7 +178,11 @@ void DiskInterface::sync_state(emu::StateArchive& ar) {
     ar.sync("side", side_);
     ar.sync("control", control_);
     ar.sync("last", last_);
-    fdc_.sync_state(ar);
+    if (tc8566_) {
+      upd765_.sync_state(ar);
+    } else {
+      fdc_.sync_state(ar);
+    }
     for (auto& d : drives_) {
       d.sync_state(ar);
     }

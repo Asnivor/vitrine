@@ -1,6 +1,8 @@
 # MSX
 
-The MSX1: core id `msx`. Vitrine's own core, with two new shared pieces: the **SCC** (`src/devices/sound/scc`) and
+Core id `msx` supports MSX1, MSX2 and MSX2+. See section 12 for MSX2 models, results and limitations.
+
+MSX1 overview. Vitrine's own core, with two new shared pieces: the **SCC** (`src/devices/sound/scc`) and
 the **MSX CAS** tape format (`src/devices/storage/tape/formats/msx_cas`). The TZX reader also learned block &4B
 (Kansas City Standard), which TSX files use.
 
@@ -251,7 +253,7 @@ title, and the European BIOS's 3.6-second banner moved it onto the survey's one 
 
 ## 10. Open items
 
-- MSX2 (the V9938, the sub-ROM, the RTC, memory mappers), MSX2+ and turbo R.
+- MSX turbo R remains out of scope.
 - **More mappers:** Konami's SCC+ (Snatcher's sound cartridge), Game Master 2, Zemina's, Panasoft, the Konami
   synthesiser's DAC.
 - **Cartridges still failing** (good dumps): Harry Fox MSX Special, Ski Command [a2] and Soukoban (no header), Scope
@@ -266,7 +268,7 @@ title, and the European BIOS's 3.6-second banner moved it onto the survey's one 
 
 ## 11. Decisions
 
-- **Regions, not machines.** The models are regions. An MSX1's differences are its BIOS and slot layout, and the
+- **MSX1 regions.** MSX1 models select a region. An MSX1's differences are its BIOS and slot layout, and the
   firmware ids take each region's machines' dumps.
 - **A disk drive by default.** Disk drives default to one (the disk ROM in 3-3, the RAM in 3-2), as most disk software expects.
   "None" gives the full 28815 bytes for tape software.
@@ -274,3 +276,103 @@ title, and the European BIOS's 3.6-second banner moved it onto the survey's one 
   would crash a real MSX.
 - **Battery RAM file.** All games' battery RAM is kept in one SaveRam file keyed by ROM hash, since the host restores
   SaveRam only at start-up.
+
+## 12. MSX2 and MSX2+
+
+Select a machine with the `model` sync setting. All use the existing Z80, input matrix, two cartridge
+slots and PSG. Primary slot 0 contains the BIOS, and 3 is expanded. The table lists secondary slots within 3.
+
+| Model | Machine | Video | RAM | Sub-ROM | Drive |
+|---|---|---|---|---|---|
+| NMS8245 | Philips NMS 8245 | V9938 PAL | 2 | 0 | 3 WD2793 |
+| HBF1XD | Sony HB-F1XD | V9938 NTSC | 3 | 0 | 0 WD2793 |
+| FSA1 | Panasonic FS-A1 | V9938 NTSC | 0 | 1 | None |
+| CBIOS2EU, CBIOS2JP | C-BIOS MSX2 | V9938 PAL, NTSC | 2 | 0 | None |
+| FSA1WX | Panasonic FS-A1WX | V9958 NTSC | 0 | 1 | 2 TC8566AF |
+| HBF1XV | Sony HB-F1XV | V9958 NTSC | 3 | 0 | 0 WD2793 |
+| CBIOS2P | C-BIOS MSX2+ international | V9958 NTSC | 2 | 0 | None |
+
+C-BIOS boots cartridges with the shipped files. For BASIC, select the manufacturer's model and install
+its firmware through the firmware manager. Automatic falls back to C-BIOS when the main ROM is absent.
+Use Original to require the selected machine. The FS-A1 combined ROM supplies BASIC and the sub-ROM.
+The NMS 8245 combined ROM also supplies the disk ROM. The HB-F1XV and FS-A1WX have identical
+16K sub-ROMs. Both load Kanji BASIC in 3-1 and read a two-level font through D8-DB.
+Their F4 cold-start latch has opposite polarity.
+
+### Memory and clock
+
+`mapper_ram` selects 64K to 4 MB in 16K segments, default 128K even on machines originally shipped with
+64K. FC-FF select a segment per CPU page. Unconnected bits read high. The memory domain exposes physical RAM.
+The RP5C01 at B4/B5 starts at `rtc_start` (default `1990-01-01 00:00:00`, years 1980-2079).
+Only emulated CPU time advances the calendar. Savestates include subsecond phase. The cartridge
+save-RAM library reserves key zero for the two 13-nibble battery banks.
+
+### Video
+
+The shared V9938 uses 128K VRAM. Ports 98-9B provide data, control/status, palette and indirect register access.
+R14 extends addresses, R15 selects S0-S9, R19 compares scanlines and R23 scrolls vertically. In addition to
+the original tile modes it draws 80-column text, Graphic 3 and packed Graphic 4-7, line-coloured sprites,
+interlaced fields and alternate pages. The V9958 adds YJK/YAE colour, horizontal scrolling, masking,
+two-page display, extended command addressing and WAIT. The output retains both fields at 568 pixels wide.
+MSX1 continues using the existing TMS device and its composite decoder.
+
+The device draws at scanline boundaries. Timing of commands comes from MAME's BSD-3-Clause
+`src/devices/video/v9938.cpp` tables. The implementation follows Yamaha's V9938 Technical Data Book,
+V9958 manual sections 5-1 to 5-3 and the MSX2 Technical Handbook. The original MSX2 slot and ROM
+reference is MAME's `msx2.cpp`. The MSX2+ layouts use the local named ROMs and their port accesses.
+
+### Disks and tests
+
+The WD controller appears at 7FF8 and its BFF8 mirror. Both Sony ROMs poll WD registers.
+The Panasonic uses the shared uPD765 with the TC8566AF drive latch, terminal count, status and FIFO.
+The MSX1 DSK formats and write-back apply. For DOS 2 insert the kernel cartridge before the disk.
+
+- `[msx2]` covers all three shipped C-BIOS models and replay, mapper and battery I/O, and local media.
+  All five original models answered a typed `PRINT 6*7` with 42. Local tests resolve the maker dumps
+  under `tests/data/local/msx/systemroms` and read individual TOSEC zip files in `tests/data/local/msx2`.
+- Driver Loader v1.00 reached the DOS 1 prompt on all four disk machines. MSX-DOS 2.20 reached its
+  prompt on the Philips with the 64K ASCII kernel (bank selection at 6000).
+- Aleste ROM on FS-A1 entered gameplay after Space. The DSK conversion reached its intro on NMS 8245.
+  Twinkle Star from MSX2+ TOSEC reached Graphic 6 on HB-F1XV.
+- `[v9938]` checks the display modes, transfers, logical operations, timing, fields, sprite attributes and
+  V9958 features. `[rp5c01]` covers leap day and replay.
+
+Final Windows debug verification passed 19 MSX tests, 9 V9938 tests, 11 TMS9918 tests and the all-cores
+contract test. Full CTest had 1173 passes and one unrelated FFmpeg skip. See [the progress log](msx2-progress.md)
+for commands, diagnosis and individual results.
+
+### Open items
+
+- Raster changes are line-granular. CPU VRAM wait lengths are estimates. Video standard is fixed at startup.
+  Sprite collision timing, mixed modes and command edge cases need hardware comparison.
+  Light pen, mouse, expansion VRAM and external video are absent.
+- RTC alarm and 12-hour operation, bundled productivity suites, MSX-MUSIC and FM-PAC remain open.
+- Aleste's DSK loader on FS-A1WX reaches the game but its stack overlaps the disk timer workspace.
+  F-1 Spirit 3D Special's opening disk stalled on both MSX2+ models. Further TOSEC testing is needed.
+
+### MSX2 firmware
+
+Local systemroms dumps from Philips, Panasonic and Sony. C-BIOS 0.29a files ship under firmware/msx.
+
+| ID | File | SHA-1 |
+|---|---|---|
+| msx.8245 | NMS8245SystemROM1.08.bin | cc57c1dcd7249ea9f8e2547244592e7d97308ed0 |
+| msx.a1 | Panasonic_FS-A1_firmware.rom | 7bbe3f355d3129592268ae87f40ea7e3ced88f98 |
+| msx.xd | hb-f1xd_basic-bios2.rom | 4ce41fcc1a603411ec4e99556409c442078f0ecf |
+| msx.xdsub | hb-f1xd_msx2sub.rom | 0fbd45ef3dd7bb82d4c31f1947884f411f1ca344 |
+| msx.xddisk | hb-f1xd_disk.rom | 12f2cc79b3d09723840bae774be48c0d721ec1c6 |
+| msx.wx | fs-a1wx_basic-bios2p.rom | e90f80a61d94c617850c415e12ad70ac41e66bb7 |
+| msx.plus_sub | fs-a1wx_msx2psub.rom | fe0254cbfc11405b79e7c86c7769bd6322b04995 |
+| msx.wxdisk | fs-a1wx_disk.rom | bb59c849898d46a23fdbd0cc04ab35088e74a18d |
+| msx.wxfont | fs-a1wx_kanjifont.rom | 5aff2d9b6efc723bc395b0f96f0adfa83cc54a49 |
+| msx.wxkanji | fs-a1wx_kanjibasic.rom | 1ef3956f7f918873fb9b031339bba45d1e5e5878 |
+| msx.xv | f1xvbios.rom | 174c9254f09d99361ff7607630248ff9d7d8d4d6 |
+| msx.xvdisk | f1xvdisk.rom | 5a4e7dbbfb759109c7d2a3b38bda9c60bf6ffef5 |
+| msx.xvfont | f1xvkfn.rom | 218d91eb6df2823c924d3774a9f455492a10aecb |
+| msx.xvkanji | f1xvkdr.rom | dcc3a67732aa01c4f2ee8d1ad886444a4dbafe06 |
+| msx.cb2eu | cbios_main_msx2_eu.rom | d6aad8b5f84fe1dcd3f9018b81aa0ff3e30e4886 |
+| msx.cb2jp | cbios_main_msx2_jp.rom | 47cc280f0d8b0611fdb1069e6fd7b854cae93546 |
+| msx.cbplus | cbios_main_msx2+.rom | eedb8e7fa7a3add746b76a87077b3af8c2fc07aa |
+| msx.cbsub | cbios_sub.rom | 2fcb40413e7d373f0f2dbdc815ce18746ddf3684 |
+| msx.cb2logo | cbios_logo_msx2.rom | d4e5b98ce23573669fb44447582d656e390791c0 |
+| msx.cbpluslogo | cbios_logo_msx2+.rom | db2635ef7e3f8589518dca65f2e3b515edc5372d |
