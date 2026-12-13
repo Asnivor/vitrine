@@ -1690,6 +1690,12 @@ const BezelModel* App::machine_monitor() const {
     // the 1084S, sold for the C128's 80 columns as well as its 40 (as the 1902, of which no free photograph was found)
     return find_bezel("c1084s");
   }
+  if (core == "pcw") {
+    // the monitor unit with the drives beside the tube: one drive (the 8256), two (the 8512), or the paper-white
+    // 9000 series' (one drive)
+    const auto& model = session_->sync_settings().get_string("model");
+    return find_bezel(model == "PCW8256" ? "pcw8256" : model == "PCW8512" ? "pcw8512" : "pcw9512");
+  }
   if (core == "atom") {
     return find_bezel("bwtv");  // sold for a black-and-white TV
   }
@@ -1697,7 +1703,7 @@ const BezelModel* App::machine_monitor() const {
     return find_bezel("tatung");  // Tatung's colour monitor, sold beside it
   }
   // a TV of the period where the machine had no monitor of its own in common use
-  return find_bezel(core == "zxspectrum" || core == "mtx" || core == "dragon" || core == "m5" ? "tv"
+  return find_bezel(core == "zxspectrum" || core == "mtx" || core == "dragon" || core == "m5" || core == "enterprise" ? "tv"
                     : core == "samcoupe"                                                      ? "whitetv"
                                                                                               : "off");
 }
