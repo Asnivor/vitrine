@@ -48,6 +48,8 @@ add_library(vitrine_devices STATIC
   storage/ata/ata_device.h
   sound/ay3891x/ay3891x.cpp
   sound/ay3891x/ay3891x.h
+  sound/dave/dave.cpp
+  sound/dave/dave.h
   sound/saa1099/saa1099.cpp
   sound/saa1099/saa1099.h
   sound/reverb/freeverb.cpp
@@ -61,6 +63,8 @@ add_library(vitrine_devices STATIC
   io/z80dart/z80dart.h
   video/tms9918/tms9918.cpp
   video/tms9918/tms9918.h
+  video/nick/nick.cpp
+  video/nick/nick.h
   sound/sn76489/sn76489.h
   sound/scc/scc.cpp
   sound/scc/scc.h
@@ -295,6 +299,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_exerciser_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_disassembler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tests/sound_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/dave/tests/dave_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/nick/tests/nick_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/saa1099/tests/saa1099_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sn76489/tests/sn76489_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/scc/tests/scc_tests.cpp

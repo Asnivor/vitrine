@@ -82,6 +82,12 @@ add_library(vitrine_samcoupe STATIC
 target_link_libraries(vitrine_samcoupe PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_samcoupe)
 
+add_library(vitrine_enterprise STATIC
+  enterprise/enterprise.cpp
+  enterprise/enterprise.h)
+target_link_libraries(vitrine_enterprise PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_enterprise)
+
 add_library(vitrine_amstradcpc STATIC
   amstradcpc/amstrad_cpc.cpp
   amstradcpc/amstrad_cpc.h
@@ -315,5 +321,5 @@ add_library(vitrine::pet ALIAS vitrine_pet)
 target_link_libraries(vitrine_pet PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_pet)
 
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_pet vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_pet vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise)
 vitrine_target_defaults(vitrine_cores)

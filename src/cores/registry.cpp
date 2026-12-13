@@ -14,6 +14,7 @@
 #include "cores/dragon/dragon.h"
 #include "cores/einstein/einstein.h"
 #include "cores/electron/electron.h"
+#include "cores/enterprise/enterprise.h"
 #include "cores/jukebox/jukebox.h"
 #include "cores/m5/m5.h"
 #include "cores/msx/msx.h"
@@ -57,6 +58,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &pet_factory(),
       &c128_factory(),
       &atom_factory(),
+      &enterprise_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });
