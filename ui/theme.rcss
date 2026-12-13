@@ -168,6 +168,7 @@ body {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
+  align-items: stretch;
   padding: 0 0 8dp 10dp;
   border-top: 1dp #232b3c;
 }
@@ -179,7 +180,7 @@ body {
 
 .card {
   width: 228dp;
-  height: 158dp;
+  min-height: 158dp;  /* grows with a long description; the row's cards stretch to the tallest */
   margin: 8dp;
   padding: 18dp 18dp;
   box-sizing: border-box;

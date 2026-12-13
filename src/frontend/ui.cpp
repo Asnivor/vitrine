@@ -495,8 +495,11 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       if (args.empty() || !s.query.empty()) {
         return;
       }
+      // one maker open at a time: opening a panel closes the others; its header closes it again
       const auto maker = args[0].Get<Rml::String>();
-      if (!s.open_groups.erase(maker)) {
+      const bool was_open = s.open_groups.count(maker) != 0;
+      s.open_groups.clear();
+      if (!was_open) {
         s.open_groups.insert(maker);
       }
       s.regroup();
