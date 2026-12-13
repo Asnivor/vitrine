@@ -156,9 +156,10 @@ Cosmetic settings: `display` (Monitor/CRT or Clean), `phosphor` (Green or White)
   a PLL) and a retry/repair path, or a cleaner source recording. The core's interface (motor, baud, UART) is
   proven by the decode. Review (2026-12-13): a half-cycle histogram of the recording shows its leader at 2400 Hz (4-tick halves of the
   19.1 kHz sampler) and its data halves in clusters at 7-9, 10-12 and 17-19 ticks, where MAME's 1200-baud format
-  makes 8 and 16 with a 1200 Hz idle tone; band-pass filtering (500 Hz-4 kHz) and other half-cycle splits (10-13
-  ticks) do not decode it either. The recording may not be a plain 1200-baud Sorcerer tape, or is too damaged: a
-  clean recording (or MAME's `.tape` bytes) is needed to go further. `[.sorcerertape]` runs the full CLOAD.
+  makes 8 and 16 with a 1200 Hz idle tone. Band-pass filtering it (500 Hz-4 kHz) before the slicer still ends in the
+  CRC error, and an offline decoder with fixed half-cycle splits (10-13 ticks) produced no readable bytes (it may
+  itself be wrong: the core's own decode reads the header). A clean recording, or MAME's `.tape` bytes, would show
+  whether the decoder or the recording is at fault. `[.sorcerertape]` runs the full CLOAD.
 - A test that accelerated and real-time loads leave the same memory (blocked by the above).
 - **The disk unit**: the Exidy video/disk unit's FD1793 at &28-&2B, its boot PROM at &BC00 and the Micropolis
   332,640-byte images are not implemented (the setting was removed rather than left dead).
