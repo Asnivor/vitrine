@@ -7,7 +7,9 @@
 The PET 2001, 2001N, CBM 3032, 4032, 8032 and 8096 boot to BASIC and accept keyboard input. The core runs
 the 6502, two PIAs and VIA at 1 MHz, drives a 40- or 80-column display, and synthesizes VIA CB2 audio.
 It plays cassette signals through the PET ROM, loads PRGs directly, and reads Commodore DOS program files
-over an emulated IEEE-488 device 8. The drive is read-only.
+over an emulated IEEE-488 device 8, which also saves: `SAVE"NAME",8` writes a program file into the D64, D80 or
+D82 (blocks through the BAM, a directory entry), `@0:` replaces, an existing name gives `63,FILE EXISTS`; the
+changed disk goes into savestates and the host's write-back (added by the main session, 2026-12-13).
 
 ## Models
 
@@ -133,7 +135,8 @@ Firmware and TOSEC samples are local, with tests skipped when the necessary inpu
   expansion boards beyond the 8096 memory card.
 - Measurements of the original board's snow pattern, analog monitor geometry and discrete 50 Hz timing.
   The core models a deterministic glyph-bus disturbance for snow and uses an approximation for the monitor.
-- Disk save and image write-back, complete Commodore DOS command and error channels, mechanical seek timing and
+- Sequential and relative files, the DOS's command channel (scratch, rename, validate, format), complete error
+  channels, mechanical seek timing and
   cycle-level 2031, 4040, 8050 and 8250 drives. D80 and D82 have synthetic sector tests.
 - Tape recording, the second datasette, preservation of asymmetric TAP v2 half-waves and wider coverage of real
   tape and turbo-loader images. The local TOSEC set has PRG and D64 samples.

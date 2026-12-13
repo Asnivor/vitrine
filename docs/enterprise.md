@@ -113,9 +113,13 @@ interrupt time bases, a tone; the colour format/bias, a pixel-mode LPT line, the
    access costs a fixed two cycles rather than waiting for Nick's slot.
 3. **Extension ROM pages.** EXOS scans pages 04-07 for `EXOS_ROM` headers; BASIC and EXDOS are mapped at pages 05
    and 06 as a best guess. A standard mapping should be confirmed and both fitted together.
-4. **Loader acceleration** for EXOS's tape loader is a setting but not implemented; the TOSEC set has almost no
-   Enterprise-native tape images.
-5. **`.dtf`, `.com` and `.bas`** are not loader media yet; the `.img` disks and the cartridge are.
+4. **Loader acceleration** for EXOS's tape loader: not built. No recorded Enterprise tape exists in the local media:
+   TOSEC's Enterprise set holds file images (`.com`, `.prg`, `.bas`, and a `.tap` that is an EXOS module file, not
+   a tape signal), so there is nothing to load from tape or to test an accelerator against. The way to load that
+   software quickly is item 5 (2026-12-13).
+5. **`.dtf`, `.com`, `.prg`, `.bas` and the EXOS-module `.tap`** are not loader media yet; the `.img` disks and
+   the cartridge are. A program-file slot (an EXDOS disk built in memory holding the file, or the file put into RAM as
+   EXOS's loader would) would make TOSEC's 1,500 `.com` files load at once.
 
 ## Decisions
 

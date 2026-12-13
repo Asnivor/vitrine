@@ -66,9 +66,19 @@ struct Disk {
   };
   std::vector<File> files;
   std::vector<std::uint8_t> directory;
+  std::vector<std::uint8_t> image;     // the D64, D80 or D82 itself, as SAVE changes it
+  std::vector<std::uint8_t> original;  // as it went in (a state from before a save brings it back)
+  std::string ext;                  // its format ("d64", "d80", "d82")
+  bool changed = false;             // a file has been saved to it since it went in
 };
 
 [[nodiscard]] Disk read_disk(std::span<const std::uint8_t> bytes, std::string_view name);
+
+// Writes a program file to the disk as the drive's DOS would: its blocks allocated through the BAM (from the tracks
+// next to the directory outward), chained, and a directory entry (PRG) made. `replace` (the name's "@"): an existing
+// file of that name is scratched first. False if the name is taken (without replace) or the disk is full; the disk is
+// unchanged then.
+bool save_file(Disk& disk, std::span<const std::uint8_t> name, std::span<const std::uint8_t> data, bool replace);
 
 // Device 8 with read-only Commodore DOS file channels. Bus levels are true when released.
 class IeeeDrive {
@@ -78,8 +88,8 @@ public:
     std::uint8_t data = 0xff;
   };
 
-  void mount(const Disk* disk);
-  void rebind(const Disk* disk) { disk_ = disk; }
+  void mount(Disk* disk);
+  void rebind(Disk* disk) { disk_ = disk; }
   [[nodiscard]] const Lines& lines() const { return lines_; }
   [[nodiscard]] bool active() const { return disk_ && (listening_ || talking_ || !lines_.atn); }
   void tick(const Lines& host);
@@ -93,9 +103,11 @@ private:
 
   void command(std::uint8_t byte);
   void start_talk();
+  void open_finished();
+  void close_channel(std::uint8_t channel);
   [[nodiscard]] std::span<const std::uint8_t> transfer() const;
 
-  const Disk* disk_ = nullptr;
+  Disk* disk_ = nullptr;
   Lines lines_;
   std::array<Channel, 16> channels_{};
   std::uint8_t channel_ = 0;
@@ -103,7 +115,12 @@ private:
   bool latched_ = false, sending_ = false;
   std::uint32_t offset_ = 0;
   std::int32_t file_ = -1; // -1: status channel, -2: directory, -3: no file
-  bool file_missing_ = false, write_protect_error_ = false;
+  bool file_missing_ = false, write_protect_error_ = false, exists_error_ = false, full_error_ = false;
+  // a file being saved: the channel opened for writing (0xFF none), its name and the bytes received
+  std::uint8_t write_channel_ = 0xFF;
+  std::vector<std::uint8_t> write_name_;
+  std::vector<std::uint8_t> write_data_;
+  bool write_replace_ = false;
 };
 
 } // namespace vitrine::cores::pet

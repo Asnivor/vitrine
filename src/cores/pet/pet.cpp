@@ -266,8 +266,30 @@ public:
           rebind_tape();
         deck_.sync_state(ar);
       });
-      ar.section("drives", 1, [&] {
+      ar.section("drives", 2, [&] {
         disks_.sync_state(ar, "PET drive 8");
+        if (ar.section_version() >= 2) {
+          // the disks saved to since they went in: their images, as SAVE left them
+          for (auto& entry : disks_.entries()) {
+            auto changed = entry.value.changed;
+            ar.sync("Changed", changed);
+            if (changed) {
+              auto image = entry.value.image;
+              ar.sync_vector("Image", image);
+              if (ar.is_reading()) {
+                auto original = std::move(entry.value.original);
+                auto ext = entry.value.ext;
+                entry.value = read_disk(image, "disk." + ext);
+                entry.value.original = std::move(original);
+                entry.value.changed = true;
+              }
+            } else if (ar.is_reading() && entry.value.changed) {
+              // saved to after this state: back as it went in
+              auto ext = entry.value.ext;
+              entry.value = read_disk(entry.value.original, "disk." + ext);
+            }
+          }
+        }
         if (ar.is_reading())
           ieee_.rebind(disks_.current_entry() ? &disks_.current_entry()->value : nullptr);
         ieee_.sync_state(ar);
@@ -447,7 +469,13 @@ private:
     return slot == 2 ? programs_.current() : std::nullopt;
   }
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
-    return slot == 1 && disks_.current() ? std::optional(true) : std::nullopt;
+    return slot == 1 && disks_.current() ? std::optional(false) : std::nullopt;
+  }
+  [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (slot != 1 || index >= disks_.entries().size() || !disks_.entries()[index].value.changed)
+      return std::nullopt;
+    const auto& disk = disks_.entries()[index].value;
+    return Written{disk.image, disk.ext};
   }
   bool seek(std::size_t slot, std::size_t position) override {
     if (slot != 0 || position >= deck_.blocks().size())

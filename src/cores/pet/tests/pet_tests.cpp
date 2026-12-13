@@ -389,3 +389,67 @@ TEST_CASE("PET T64 reproduces a BASIC tape and retains a mounted head position (
   for (std::size_t i = 0; i < payload.size(); ++i)
     CHECK(bus(*core).peek(0x0401 + i) == payload[i]);
 }
+namespace {
+
+// A blank 35-track D64, as the DOS formats one: the BAM at 18/0 (every sector free but 18/0 and 18/1), the
+// directory's first block at 18/1.
+std::vector<std::uint8_t> blank_d64() {
+  std::vector<std::uint8_t> d(174848, 0);
+  const auto sectors = [](int t) { return t <= 17 ? 21 : t <= 24 ? 19 : t <= 30 ? 18 : 17; };
+  const auto offset = [&](int t, int s) {
+    std::size_t index = 0;
+    for (int k = 1; k < t; ++k)
+      index += static_cast<std::size_t>(sectors(k));
+    return (index + static_cast<std::size_t>(s)) * 256;
+  };
+  auto* bam = d.data() + offset(18, 0);
+  bam[0] = 18;
+  bam[1] = 1;
+  bam[2] = 0x41;
+  for (int t = 1; t <= 35; ++t) {
+    const int n = sectors(t);
+    std::uint32_t bits = (1u << n) - 1;
+    if (t == 18)
+      bits &= ~3u;  // the BAM and the directory
+    auto* e = bam + 4 * t;
+    e[0] = static_cast<std::uint8_t>(t == 18 ? n - 2 : n);
+    e[1] = static_cast<std::uint8_t>(bits);
+    e[2] = static_cast<std::uint8_t>(bits >> 8);
+    e[3] = static_cast<std::uint8_t>(bits >> 16);
+  }
+  std::fill_n(bam + 0x90, 16, std::uint8_t{0xA0});
+  std::copy_n("BLANK", 5, bam + 0x90);
+  d[offset(18, 1) + 1] = 0xFF;
+  return d;
+}
+
+} // namespace
+
+TEST_CASE("PET saves a program to a D64 and loads it back (local)", "[pet]") {
+  auto core = session(settings("4032", "50"));
+  core->insert_media(1, blank_d64(), "blank.d64", {});
+  run(*core, 150);
+  type(*core, {"1", "0", "Space", "P", "R", "I", "N", "T", "Space", "4", "2", "Return"});
+  type(*core, {"S", "A", "V", "E", "\"", "T", "E", "S", "T", "\"", ",", "8", "Return"});
+  run(*core, 200);
+  auto* bay = core->core().service<emu::MediaBay>();
+  const auto written = bay->written(1, 0);
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "d64");
+  const auto disk = cores::pet::read_disk(written->image, "saved.d64");
+  REQUIRE(disk.files.size() == 1);
+  CHECK(std::string(disk.files[0].name.begin(), disk.files[0].name.begin() + 4) == "TEST");
+  // gone from memory, then back from the disk
+  type(*core, {"N", "E", "W", "Return"});
+  type(*core, {"L", "O", "A", "D", "\"", "T", "E", "S", "T", "\"", ",", "8", "Return"});
+  run(*core, 200);
+  type(*core, {"R", "U", "N", "Return"});
+  run(*core, 20);
+  const auto after = screen(*core, 40);
+  INFO(after);
+  CHECK(after.find("\n 42") != std::string::npos);
+  // a second save of the same name is refused (63, FILE EXISTS); "@0:" replaces it
+  type(*core, {"S", "A", "V", "E", "\"", "T", "E", "S", "T", "\"", ",", "8", "Return"});
+  run(*core, 200);
+  CHECK(cores::pet::read_disk(bay->written(1, 0)->image, "saved.d64").files.size() == 1);
+}
