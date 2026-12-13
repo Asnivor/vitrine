@@ -1,0 +1,398 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "cores/registry.h"
+#include "cores/ti99/console.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/media/media_files.h"
+#include "host/session.h"
+
+#include <catch2/catch_test_macros.hpp>
+#include <miniz.h>
+
+#include <filesystem>
+
+namespace {
+using namespace vitrine;
+const auto kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
+
+std::unique_ptr<host::Session> boot(const std::string& model, bool disk = false) {
+  const auto* factory = cores::find_core("ti99");
+  REQUIRE(factory != nullptr);
+  static host::FirmwareManager manager(kLocal / "firmware", {});
+  for (const auto& requirement : factory->firmware()) {
+    if ((requirement.required || (disk && requirement.id.starts_with("ti99.disk")) ||
+         (model == "PAL" && requirement.id == "ti99.eu") || (model == "QI" && requirement.id == "ti99.qi")) &&
+        !manager.resolve(requirement).found()) {
+      SKIP("Missing local TI firmware " << requirement.id);
+    }
+  }
+  host::SessionOptions options;
+  options.firmware = manager.provider(factory->firmware());
+  emu::SettingsValues sync(factory->sync_schema());
+  sync.set("model", model);
+  sync.set("disk", disk);
+  return std::make_unique<host::Session>(*factory, sync, emu::SettingsValues(factory->settings_schema()), options);
+}
+
+void run(host::Session& session, int frames) {
+  const auto input = session.make_input();
+  for (int i = 0; i < frames; ++i) {
+    session.run_frame(input);
+  }
+}
+
+std::string screen(host::Session& session) {
+  auto* vram = session.core().service<emu::MemoryDomains>()->find("VRAM");
+  REQUIRE(vram);
+  std::string text;
+  for (int i = 0; i < 768; ++i) {
+    int value = vram->peek(i);
+    if (value >= 128) {
+      value -= 96;
+    }
+    text += value >= 32 && value < 127 ? static_cast<char>(value) : '.';
+    if (i % 32 == 31) {
+      text += '\n';
+    }
+  }
+  return text;
+}
+
+void press(host::Session& session, const std::string& key, bool shift = false) {
+  auto input = session.make_input();
+  if (shift) {
+    input.set_pressed(session.controller().find_button("Key Shift").value(), true);
+    session.run_frame(input);
+  }
+  input.set_pressed(session.controller().find_button("Key " + key).value(), true);
+  for (int i = 0; i < 6; ++i) {
+    session.run_frame(input);
+  }
+  run(session, 6);
+}
+
+TEST_CASE("TI BASIC answers the keyboard and replays (local)", "[ti99]") {
+  for (const auto* model : {"NTSC", "PAL", "QI"}) {
+    DYNAMIC_SECTION(model) {
+      auto session = boot(model);
+      run(*session, 180);
+      press(*session, "Space");
+      run(*session, 90);
+      press(*session, "1");
+      run(*session, 150);
+      for (char key : std::string_view("PRINT")) {
+        press(*session, std::string(1, key));
+      }
+      press(*session, "Space");
+      press(*session, "6");
+      press(*session, "8", true);
+      press(*session, "7");
+      const auto state = session->save_state();
+      press(*session, "Enter");
+      run(*session, 40);
+      const auto text = screen(*session);
+      INFO(text);
+      REQUIRE(text.find("42") != std::string::npos);
+      const auto expected = session->digest();
+      session->load_state(state);
+      press(*session, "Enter");
+      run(*session, 40);
+      CHECK(session->digest() == expected);
+    }
+  }
+}
+
+void insert(host::Session& session, const std::string& file) {
+  const auto path = kLocal / "ti99/tosec/Texas Instruments TI-99 4A [TOSEC]/Command Modules" / file;
+  if (!std::filesystem::exists(path)) {
+    SKIP("Missing local module " << file);
+  }
+  auto* bay = session.core().service<emu::MediaBay>();
+  for (auto& part : host::read_media_files(path, *bay, 0)) {
+    session.insert_media(0, std::move(part.data), part.name, part.path);
+  }
+}
+
+TEST_CASE("TI Extended BASIC runs DSK1.LOAD (local)", "[ti99][ti99disk]") {
+  const auto path =
+      kLocal / "ti99/tosec/Texas Instruments TI-99 4A [TOSEC]/Various/13 Extended Basic Games (198x)(-)(PD).zip";
+  if (!std::filesystem::exists(path)) {
+    SKIP("Missing 13 Extended Basic Games");
+  }
+  auto session = boot("NTSC", true);
+  insert(*session, "Extended Basic v110 (1981)(Texas Instruments)[PHM 3026].zip");
+  auto* bay = session->core().service<emu::MediaBay>();
+  for (auto& disk : host::read_media_files(path, *bay, 1)) {
+    session->insert_media(1, std::move(disk.data), disk.name, disk.path);
+  }
+  run(*session, 180);
+  press(*session, "Space");
+  run(*session, 90);
+  press(*session, "2");
+  run(*session, 650);
+  const auto output = screen(*session);
+  INFO(output);
+  INFO(session->core().service<emu::Debuggable>()->registers().front().value);
+  INFO(session->core().service<emu::DriveActivity>()->drives()[0].steps);
+  REQUIRE(output.find("DISKETTE MENU") != std::string::npos);
+  REQUIRE(output.find("DISK? (1-3)") != std::string::npos);
+  const auto state = session->save_state();
+  press(*session, "1");
+  run(*session, 180);
+  const auto expected = session->digest();
+  session->load_state(state);
+  press(*session, "1");
+  run(*session, 180);
+  CHECK(session->digest() == expected);
+}
+
+TEST_CASE("TI command modules from TOSEC (local)", "[ti99][modules]") {
+  for (const std::string title : {"Extended Basic", "Editor-Assembler", "Mini Memory", "Parsec", "TI Invaders"}) {
+    DYNAMIC_SECTION(title) {
+      auto session = boot("NTSC");
+      if (title == "Extended Basic") {
+        insert(*session, "Extended Basic v110 (1981)(Texas Instruments)[PHM 3026].zip");
+      } else {
+        const auto number = title == "Editor-Assembler" ? "3055"
+                            : title == "Mini Memory"    ? "3058"
+                            : title == "Parsec"         ? "3112"
+                                                        : "3053";
+        for (const auto* part : {"1", "2"}) {
+          insert(*session, title + (title == "Parsec" ? " (1982)" : " (1981)") + "(Texas Instruments)(Part " + part +
+                               " of 2)[PHM " + number + "].zip");
+        }
+      }
+      run(*session, 180);
+      press(*session, "Space");
+      run(*session, 90);
+      const auto menu = screen(*session);
+      INFO(menu);
+      REQUIRE(menu.find("2 FOR") != std::string::npos);
+      int speech_writes = 0;
+      auto* hooks = session->core().service<emu::ExecHooks>();
+      hooks->set_port_write_hook([&](std::uint64_t address, std::uint8_t) {
+        if ((address & 0xfc00) == 0x9400) {
+          ++speech_writes;
+        }
+      });
+      press(*session, title == "Mini Memory" ? "3" : "2");
+      run(*session, 240);
+      const auto output = screen(*session);
+      INFO(output);
+      REQUIRE(output != menu);
+      if (title == "Extended Basic") {
+        REQUIRE(menu.find("TI EXTENDED BASIC") != std::string::npos);
+        REQUIRE(output.find("READY") != std::string::npos);
+        for (char key : std::string_view("PRINT")) {
+          press(*session, std::string(1, key));
+        }
+        press(*session, "Space");
+        press(*session, "6");
+        press(*session, "8", true);
+        press(*session, "7");
+        press(*session, "Enter");
+        run(*session, 40);
+        CHECK(screen(*session).find("42") != std::string::npos);
+      } else if (title == "Parsec") {
+        CHECK(output.find("PRESS ANY KEY TO BEGIN") != std::string::npos);
+        press(*session, "Space");
+        run(*session, 240);
+        CHECK(speech_writes > 1);
+      } else if (title == "Mini Memory") {
+        auto* bus = session->core().service<emu::MemoryDomains>()->find("System Bus");
+        auto* save = session->core().service<emu::SaveRam>();
+        bus->poke(0x7123, 0x5a);
+        CHECK(save->save_ram().at(0x123) == 0x5a);
+        session->eject_media(0);
+        CHECK(save->save_ram().at(0x123) == 0x5a);
+      }
+      hooks->set_port_write_hook({});
+    }
+  }
+}
+
+TEST_CASE("TI console wait states, RAM, timer and speech bus", "[ti99]") {
+  const auto* factory = cores::find_core("ti99");
+  emu::SettingsValues sync(factory->sync_schema()), settings(factory->settings_schema());
+  const auto firmware = [](std::string_view id) {
+    const bool voice = id.starts_with("ti99.speech");
+    std::vector<std::uint8_t> bytes(voice ? 16384 : id.starts_with("ti99.grom") ? 6144 : 4096);
+    if (voice) {
+      bytes[0] = id == "ti99.speech1" ? 0x55 : 0xda;
+    }
+    return bytes;
+  };
+  cores::ti99::Console board({sync, settings, true, firmware});
+  const auto initial = board.cycles_;
+  board.write(0x8300, 0x1234);
+  CHECK(board.read(0x8000, false) == 0x1234);
+  CHECK(board.cycles_ == initial);
+  board.write(0x2000, 0xabcd);
+  board.write(0xa000, 0x7890);
+  CHECK(board.read(0x2000, false) == 0xabcd);
+  CHECK(board.read(0xa000, false) == 0x7890);
+  CHECK(board.cycles_ == initial + 16);
+  board.write(0x9c02, 0x1200);
+  board.write(0x9c02, 0x3400);
+  CHECK(board.read(0x9802, false) == 0x1200);
+  CHECK(board.read(0x9802, false) == 0x3500);
+  CHECK(board.read(0x9802, false) == 0x3500);
+  board.cru_write(0, true);
+  board.cru_write(4, true); // interval 8
+  board.cru_write(0, false);
+  board.cycles_ += 64;
+  board.cru_write(0, true);
+  CHECK(board.cru_read(1));
+  CHECK_FALSE(board.cru_read(4));
+  board.cycles_ += 64;
+  CHECK(board.cru_read(1)); // latched seven while counter is six
+  board.cru_write(0, false);
+  board.cru_write(3, true); // enable timer
+  board.cru_write(0, true);
+  CHECK_FALSE(board.cru_read(1));
+  CHECK(board.cru_read(15));
+  board.cycles_ += 6 * 64;
+  CHECK_FALSE(board.cru_read(15));
+  board.cru_write(0, false);
+  board.cru_write(3, false);
+  board.rows_[6] = 0x01; // P1 fire
+  board.rows_[7] = 0x10; // P2 up
+  board.cru_write(18, false);
+  CHECK_FALSE(board.cru_read(3));
+  CHECK(board.cru_read(7));
+  board.cru_write(18, true);
+  CHECK(board.cru_read(3));
+  CHECK_FALSE(board.cru_read(7));
+  // Serial ROM sends the least significant bit first.
+  for (int chip = 0; chip < 2; ++chip) {
+    for (int nibble = 0; nibble < 5; ++nibble) {
+      board.write(0x9400, static_cast<std::uint16_t>(nibble == 3 && chip == 1 ? 0x4400 : 0x4000));
+    }
+    board.write(0x9400, 0x1000); // Read Byte
+    CHECK(board.read(0x9000, false) == (chip == 0 ? 0xaa00 : 0x5b00));
+  }
+  sync.set("ram32", false);
+  sync.set("speech", false);
+  cores::ti99::Console bare({sync, settings, true, firmware});
+  bare.write(0xa000, 0x7890);
+  CHECK(bare.read(0xa000, false) == 0);
+  CHECK(bare.read(0x9000, false) == 0);
+}
+
+void basic_line(host::Session& session, std::string_view line) {
+  for (char key : line) {
+    press(session, key == ' ' ? "Space" : std::string(1, key), key >= 'A' && key <= 'Z');
+  }
+  press(session, "Enter");
+  run(session, 35);
+}
+
+void enter_basic(host::Session& session) {
+  run(session, 180);
+  press(session, "Space");
+  run(session, 90);
+  press(session, "1");
+  run(session, 150);
+}
+
+TEST_CASE("TI BASIC records and loads CS1 (local)", "[ti99][ti99tape]") {
+  auto session = boot("NTSC");
+  enter_basic(*session);
+  auto* deck = session->core().service<emu::TapeDeckStatus>();
+  const auto slot = deck->media_slot();
+  session->insert_media(slot, deck->blank_tape()->image, "blank.csw");
+  basic_line(*session, "100 PRINT 12345");
+  basic_line(*session, "SAVE CS1");
+  run(*session, 90);
+  press(*session, "Enter");
+  run(*session, 90);
+  auto input = session->make_input();
+  input.set_pressed(session->controller().find_button("Record Tape").value(), true);
+  session->run_frame(input);
+  press(*session, "Enter");
+  run(*session, 1100);
+  const auto saved = screen(*session);
+  INFO(saved);
+  const auto recording = session->core().service<emu::MediaBay>()->written(slot, 0);
+  REQUIRE(recording);
+  INFO(recording->image.size());
+  auto reader = boot("NTSC");
+  enter_basic(*reader);
+  reader->insert_media(slot, recording->image, "test.csw");
+  basic_line(*reader, "OLD CS1");
+  run(*reader, 90);
+  press(*reader, "Enter");
+  run(*reader, 90);
+  press(*reader, "Enter");
+  run(*reader, 1100);
+  press(*reader, "Enter");
+  run(*reader, 60);
+  basic_line(*reader, "RUN");
+  const auto result = screen(*reader);
+  INFO(result);
+  REQUIRE(result.find("12345") != std::string::npos);
+}
+
+TEST_CASE("TI RPK resolves the fixed ROM and switched upper pages", "[ti99]") {
+  const std::string layout = R"(<romset><resources>
+    <rom id="fixed" file="first.bin"/><rom id="pair" file="second.bin"/>
+    </resources><configuration><pcb type="paged12k">
+    <socket id="rom_socket" uses="fixed"/><socket id="rom2_socket" uses="pair"/>
+    </pcb></configuration></romset>)";
+  std::vector<std::uint8_t> fixed(4096, 0x12), pair(8192, 0x34);
+  pair[4096] = 0x56;
+  mz_zip_archive archive{};
+  REQUIRE(mz_zip_writer_init_heap(&archive, 0, 0));
+  REQUIRE(mz_zip_writer_add_mem(&archive, "layout.xml", layout.data(), layout.size(), 0));
+  REQUIRE(mz_zip_writer_add_mem(&archive, "first.bin", fixed.data(), fixed.size(), 0));
+  REQUIRE(mz_zip_writer_add_mem(&archive, "second.bin", pair.data(), pair.size(), 0));
+  void* data = nullptr;
+  std::size_t length = 0;
+  REQUIRE(mz_zip_writer_finalize_heap_archive(&archive, &data, &length));
+  mz_zip_writer_end(&archive);
+  std::unique_ptr<void, decltype(&mz_free)> memory(data, mz_free);
+  auto module = cores::ti99::Cartridge::load({static_cast<const std::uint8_t*>(data), length}, "test.rpk");
+  CHECK(module.read(0x6000) == 0x12);
+  CHECK(module.read(0x7000) == 0x34);
+  module.write(0x6002, 0);
+  CHECK(module.read(0x6000) == 0x12);
+  CHECK(module.read(0x7000) == 0x56);
+}
+
+TEST_CASE("TI disk card writes inverted FM bytes to DSK3", "[ti99][ti99write]") {
+  using cores::ti99::DiskCard;
+  const auto* factory = cores::find_core("ti99");
+  emu::SettingsValues sync(factory->sync_schema()), settings(factory->settings_schema());
+  DiskCard card({sync, settings, true, [](std::string_view) { return std::vector<std::uint8_t>(4096); }});
+  std::vector<std::uint8_t> disk(184320);
+  card.add(2, disk, "test.dsk");
+  card.cru_write(DiskCard::kCruBase, true);
+  card.cru_write(DiskCard::kCruBase + 6, true); // DSK3
+  card.cru_write(DiskCard::kCruBase + 7, true); // reverse side
+  card.cru_write(DiskCard::kCruBase + 1, true); // motor
+  card.run_to(3500000);
+  card.write(0x5ffc, 0xff);                     // sector zero
+  card.write(0x5ff8, 0x5f);                     // Write Sector
+  card.cru_write(DiskCard::kCruBase + 2, true); // wait for DRQ
+  for (int i = 0; i < 256; ++i) {
+    card.write(0x5ffe, static_cast<std::uint8_t>(~i));
+  }
+  card.run_to(6000000);
+  const auto saved = card.written(2, 0);
+  REQUIRE(saved);
+  for (int i = 0; i < 256; ++i) {
+    disk[79 * 9 * 256 + i] = static_cast<std::uint8_t>(i);
+  }
+  CHECK(saved->image == disk);
+}
+
+TEST_CASE("TI-99/4A title screen (local)", "[ti99]") {
+  auto session = boot("NTSC");
+  run(*session, 180);
+  const auto text = screen(*session);
+  INFO(text);
+  INFO(session->core().service<emu::Debuggable>()->registers()[0].value);
+  REQUIRE(text.find("PRESS") != std::string::npos);
+}
+} // namespace

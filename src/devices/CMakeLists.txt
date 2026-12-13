@@ -12,6 +12,9 @@ add_library(vitrine_devices STATIC
   cpu/m6502/m6502_disassembler.cpp
   cpu/m6502/m6502_disassembler.h
   cpu/m6502/m6502_nmos.inl
+  cpu/tms9900/tms9900.cpp
+  cpu/tms9900/tms9900.h
+  cpu/tms9900/execute.inl
   cpu/z80/z80.h
   cpu/z80/z80_disassembler.cpp
   cpu/z80/z80_disassembler.h
