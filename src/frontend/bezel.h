@@ -27,7 +27,7 @@ struct BezelShape {
     Knob = 4,    // a round knob with a highlight
     Stripes = 5, // a red, green and blue stripe badge
     Groove = 6,  // a thin moulded line
-    Light = 7,   // a small indicator lamp (lit while the machine runs)
+    Light = 7,   // a small indicator lamp (lit while the machine runs), its colour given (0: red)
     RoundButton = 8,  // a round push button, its colour given (0: a shade darker than the case)
   };
   float x0, y0, x1, y1;
@@ -88,6 +88,9 @@ struct BezelModel {
   // CTM644's in docs/amstradcpc.md), else a TV-grade 14" tube's (an estimate, noted at the model). A
   // monochrome tube has no mask.
   BezelTube tube{};
+  // The surround's right edge, inset from the case's, in case units; negative: as recess_x. A set with its
+  // controls in a column beside the tube (a portable TV, the Apple Monitor II) has more case on that side.
+  float recess_right = -1.0f;
 };
 
 // Where the case and the screen go in a window area.
@@ -337,6 +340,219 @@ inline constexpr BezelLabel kC1084sLabels[] = {
     {"POWER", 0.850f, 0.962f, 0.0080f, 0x333333, BezelLabel::Plate, true},
 };
 
+// A black-and-white portable TV of the early 80s, as a ZX80 or ZX81 was usually plugged into (after the
+// cream Ferguson in a photograph of a ZX81 set-up, Wikimedia Commons): a cream case, a black rim round a
+// well-rounded tube, and the controls in a column at the right: the maker's badge (VITRINE here), a small
+// knob above it, the speaker grille and the big tuning knob. A monochrome tube: no mask.
+inline constexpr BezelShape kBwTvShapes[] = {
+    {0.795f, 0.035f, 0.799f, 0.965f, BezelShape::Groove, 0},          // the column's edge
+    {0.866f, 0.040f, 0.904f, 0.098f, BezelShape::Knob, 0},            // brightness
+    {0.818f, 0.125f, 0.952f, 0.170f, BezelShape::Plate, 0xF3F0E6},    // the badge
+    {0.835f, 0.230f, 0.935f, 0.236f, BezelShape::Groove, 0},          // the speaker grille
+    {0.835f, 0.262f, 0.935f, 0.268f, BezelShape::Groove, 0},
+    {0.835f, 0.294f, 0.935f, 0.300f, BezelShape::Groove, 0},
+    {0.835f, 0.326f, 0.935f, 0.332f, BezelShape::Groove, 0},
+    {0.835f, 0.358f, 0.935f, 0.364f, BezelShape::Groove, 0},
+    {0.835f, 0.390f, 0.935f, 0.396f, BezelShape::Groove, 0},
+    {0.835f, 0.422f, 0.935f, 0.428f, BezelShape::Groove, 0},
+    {0.835f, 0.454f, 0.935f, 0.460f, BezelShape::Groove, 0},
+    {0.835f, 0.486f, 0.935f, 0.492f, BezelShape::Groove, 0},
+    {0.835f, 0.518f, 0.935f, 0.524f, BezelShape::Groove, 0},
+    {0.835f, 0.550f, 0.935f, 0.556f, BezelShape::Groove, 0},
+    {0.835f, 0.582f, 0.935f, 0.588f, BezelShape::Groove, 0},
+    {0.835f, 0.614f, 0.935f, 0.620f, BezelShape::Groove, 0},
+    {0.830f, 0.690f, 0.940f, 0.856f, BezelShape::Knob, 0},            // tuning
+    {0.03f, 0.955f, 0.97f, 0.959f, BezelShape::Groove, 0},
+};
+inline constexpr BezelLabel kBwTvLabels[] = {
+    {"VITRINE", 0.885f, 0.1475f, 0.020f, 0x3A3833, BezelLabel::Plate, true},
+    {"TUNING", 0.885f, 0.885f, 0.012f, 0x8C8473, BezelLabel::Small, true},
+};
+
+// The Apple Monitor II (A2M2010, 1983), the green screen of the II+ and IIe, measured from a photograph
+// (Wikimedia Commons, "Apple Monitor II.jpg"): a beige case, a wide stepped surround of the same plastic,
+// the controls in a narrow column at the right with the badge at its foot (six bands of colour here, no
+// logo) and the power lamp in the corner. A monochrome P31 tube: no mask.
+inline constexpr BezelShape kAppleMonitorIIShapes[] = {
+    {0.905f, 0.030f, 0.908f, 0.950f, BezelShape::Groove, 0},          // the column's edge
+    {0.926f, 0.070f, 0.964f, 0.116f, BezelShape::RoundButton, 0xCFC1A0},  // contrast
+    {0.926f, 0.440f, 0.964f, 0.486f, BezelShape::RoundButton, 0xCFC1A0},  // brightness
+    {0.929f, 0.8620f, 0.961f, 0.8690f, BezelShape::Plate, 0x61BB46},  // the badge: six bands
+    {0.929f, 0.8690f, 0.961f, 0.8760f, BezelShape::Plate, 0xFDB827},
+    {0.929f, 0.8760f, 0.961f, 0.8830f, BezelShape::Plate, 0xF5821F},
+    {0.929f, 0.8830f, 0.961f, 0.8900f, BezelShape::Plate, 0xE03A3E},
+    {0.929f, 0.8900f, 0.961f, 0.8970f, BezelShape::Plate, 0x963D97},
+    {0.929f, 0.8970f, 0.961f, 0.9040f, BezelShape::Plate, 0x009DDC},
+    {0.024f, 0.022f, 0.044f, 0.046f, BezelShape::Light, 0x3FD25A},    // power, green
+    {0.02f, 0.952f, 0.98f, 0.956f, BezelShape::Groove, 0},
+};
+
+// The Apple Monitor IIc (A2M4090, 1984), the IIc's own, in the Snow White design, from a photograph
+// (Wikimedia Commons, "Apple Monitor IIc.jpg"): an off-white case with rounded corners, a thin even bezel
+// with a deeper lip below, the badge (six bands of colour here) at the lower left and the power mark at the right.
+inline constexpr BezelShape kAppleMonitorIIcShapes[] = {
+    {0.100f, 0.8720f, 0.150f, 0.8820f, BezelShape::Plate, 0x61BB46},  // the badge: six bands
+    {0.100f, 0.8820f, 0.150f, 0.8920f, BezelShape::Plate, 0xFDB827},
+    {0.100f, 0.8920f, 0.150f, 0.9020f, BezelShape::Plate, 0xF5821F},
+    {0.100f, 0.9020f, 0.150f, 0.9120f, BezelShape::Plate, 0xE03A3E},
+    {0.100f, 0.9120f, 0.150f, 0.9220f, BezelShape::Plate, 0x963D97},
+    {0.100f, 0.9220f, 0.150f, 0.9320f, BezelShape::Plate, 0x009DDC},
+    {0.902f, 0.850f, 0.909f, 0.905f, BezelShape::Plate, 0x55524C},    // the power mark
+    {0.03f, 0.975f, 0.97f, 0.979f, BezelShape::Groove, 0},
+};
+
+// The AppleColor Composite Monitor IIe (A2M6021, 1984), Apple's colour monitor for the IIe and IIc, from a
+// photograph (Wikimedia Commons, "AppleColor Composite Monitor IIe.png"): an off-white case, a deep stepped
+// surround, and below it a separate lighter strip with the controls' flap and its catch at the right and
+// the badge (six bands of colour here) beneath. A 13" composite colour tube.
+inline constexpr BezelShape kAppleColorShapes[] = {
+    {0.03f, 0.852f, 0.97f, 0.935f, BezelShape::Plate, 0xD9D5CB},    // the control strip
+    {0.04f, 0.862f, 0.84f, 0.925f, BezelShape::Panel, 0},           // the flap
+    {0.862f, 0.872f, 0.918f, 0.896f, BezelShape::Button, 0},        // its catch
+    {0.905f, 0.9480f, 0.935f, 0.9542f, BezelShape::Plate, 0x61BB46},  // the badge: six bands
+    {0.905f, 0.9542f, 0.935f, 0.9603f, BezelShape::Plate, 0xFDB827},
+    {0.905f, 0.9603f, 0.935f, 0.9665f, BezelShape::Plate, 0xF5821F},
+    {0.905f, 0.9665f, 0.935f, 0.9727f, BezelShape::Plate, 0xE03A3E},
+    {0.905f, 0.9727f, 0.935f, 0.9788f, BezelShape::Plate, 0x963D97},
+    {0.905f, 0.9788f, 0.935f, 0.9850f, BezelShape::Plate, 0x009DDC},
+};
+
+// A Philips colour monitor of the CM8833 kind, as Philips' MSX computers were sold with in Europe (after a
+// photograph of a Philips MSX2 set-up at Play Expo 2013, Wikimedia Commons): an anthracite case with softly
+// rounded corners, a fairly thin surround, and a chin with the maker's badge (VITRINE here) at the left, the
+// model name, the flap over the controls and the power button with its lamp at the right. Its tube is the
+// 1084S's kind (0.42 mm).
+inline constexpr BezelShape kCm8833Shapes[] = {
+    {0.02f, 0.858f, 0.98f, 0.862f, BezelShape::Groove, 0},
+    {0.36f, 0.885f, 0.80f, 0.965f, BezelShape::Panel, 0},           // the flap
+    {0.845f, 0.900f, 0.905f, 0.950f, BezelShape::Button, 0},        // power
+    {0.925f, 0.917f, 0.940f, 0.933f, BezelShape::Light, 0x3FD25A},  // its lamp
+};
+inline constexpr BezelLabel kCm8833Labels[] = {
+    {"VITRINE", 0.155f, 0.912f, 0.024f, 0xE6E6E6, BezelLabel::Badge, true},
+    {"CM 8833", 0.155f, 0.945f, 0.0105f, 0xA8A8AC, BezelLabel::Small, true},
+    {"POWER", 0.875f, 0.972f, 0.0072f, 0xA8A8AC, BezelLabel::Small, true},
+};
+
+// A silver-and-black colour TV of the mid-80s with a monitor input, as an Atari 8-bit was often plugged into
+// (after the set in a photograph of an Atari 800 XL, Wikimedia Commons: "Atari 800 XL home computer with
+// monitor and tape program recorder XC12.jpg"): a thin brushed-silver frame round a wide, near-square black
+// surround and a rounded tube; below, a grey control strip with four knobs, the band switch, the tuning
+// sliders and the power button, and a black tuner panel with the channel and volume buttons, a sensor
+// window and the red channel display.
+inline constexpr BezelShape kSilverTvShapes[] = {
+    {0.052f, 0.905f, 0.971f, 0.990f, BezelShape::Plate, 0x5C5E62},   // the control strip
+    {0.530f, 0.912f, 0.930f, 0.985f, BezelShape::Plate, 0x151517},   // the tuner's black panel
+    {0.1476f, 0.923f, 0.1704f, 0.951f, BezelShape::Knob, 0},  // volume, brightness, colour, contrast
+    {0.1896f, 0.923f, 0.2124f, 0.951f, BezelShape::Knob, 0},
+    {0.2326f, 0.923f, 0.2554f, 0.951f, BezelShape::Knob, 0},
+    {0.2746f, 0.923f, 0.2974f, 0.951f, BezelShape::Knob, 0},
+    {0.3326f, 0.923f, 0.3554f, 0.951f, BezelShape::Knob, 0},  // the band switch
+    {0.371f, 0.925f, 0.383f, 0.965f, BezelShape::Button, 0},  // fine tuning and tuning, - and +
+    {0.400f, 0.925f, 0.412f, 0.965f, BezelShape::Button, 0},
+    {0.432f, 0.925f, 0.444f, 0.965f, BezelShape::Button, 0},
+    {0.462f, 0.925f, 0.474f, 0.965f, BezelShape::Button, 0},
+    {0.493f, 0.930f, 0.505f, 0.947f, BezelShape::Button, 0},         // power
+    {0.647f, 0.935f, 0.677f, 0.968f, BezelShape::Button, 0},  // channel and volume, down and up
+    {0.683f, 0.935f, 0.713f, 0.968f, BezelShape::Button, 0},
+    {0.716f, 0.935f, 0.746f, 0.968f, BezelShape::Button, 0},
+    {0.751f, 0.935f, 0.781f, 0.968f, BezelShape::Button, 0},
+    {0.800f, 0.940f, 0.845f, 0.965f, BezelShape::Plate, 0x2A2A2C},   // the sensor window
+    {0.862f, 0.934f, 0.922f, 0.969f, BezelShape::Plate, 0x240A08},   // the channel display
+};
+inline constexpr BezelLabel kSilverTvLabels[] = {
+    {"VITRINE", 0.060f, 0.889f, 0.011f, 0x2A2B2E, BezelLabel::Plate, false},
+    {"FINE TUNING", 0.392f, 0.978f, 0.0062f, 0xD6D6D6, BezelLabel::Small, true},
+    {"TUNING", 0.453f, 0.978f, 0.0062f, 0xD6D6D6, BezelLabel::Small, true},
+    {"1 — 32", 0.680f, 0.924f, 0.0062f, 0xC8C8C8, BezelLabel::Small, true},
+    {"01", 0.892f, 0.952f, 0.020f, 0xFF4A2A, BezelLabel::MonitorLogo, true},
+};
+
+// The Commodore PET 2001's hood (1977), from a photograph (Wikimedia Commons, "Commodore PET 2001.jpg"): a white
+// hood round a slate-blue surround and a small, well-rounded 9" tube; below it, as on the machine, the black
+// strip across the base with the maker's badge (VITRINE here), PET, "2001 Series" and "personal computer".
+// A white P4 tube: no mask.
+inline constexpr BezelShape kPet2001Shapes[] = {
+    {0.02f, 0.735f, 0.98f, 0.739f, BezelShape::Groove, 0},          // the hood's foot on the base
+    {0.03f, 0.790f, 0.97f, 0.935f, BezelShape::Plate, 0x18191D},    // the badge strip
+};
+inline constexpr BezelLabel kPet2001Labels[] = {
+    {"vitrine", 0.17f, 0.862f, 0.030f, 0xF2F2F2, BezelLabel::Badge, true},
+    {"PET", 0.52f, 0.848f, 0.050f, 0xF2F2F2, BezelLabel::MonitorLogo, true},
+    {"2001 Series", 0.52f, 0.903f, 0.016f, 0x5D93E0, BezelLabel::Plate, true},
+    {"personal", 0.83f, 0.846f, 0.020f, 0xF2F2F2, BezelLabel::Plate, true},
+    {"computer", 0.83f, 0.882f, 0.020f, 0xF2F2F2, BezelLabel::Plate, true},
+};
+
+// The CBM hood of the later PETs (the 12" "fat" machines: 4000, 8000 and the 8096/8296), from a photograph of an
+// 8032 (Wikimedia Commons, "Cbm-8032-anlage-crop.jpg"): a cream angular hood round a dark navy surround and a
+// large tube; below it the black strip across the base with the badge (VITRINE here), CBM and the model. A
+// green P39 tube: no mask.
+inline constexpr BezelShape kCbmShapes[] = {
+    {0.02f, 0.735f, 0.98f, 0.739f, BezelShape::Groove, 0},          // the hood's foot on the base
+    {0.04f, 0.795f, 0.96f, 0.905f, BezelShape::Plate, 0x16171B},    // the badge strip
+};
+inline constexpr BezelLabel kCbmLabels[] = {
+    {"vitrine", 0.17f, 0.851f, 0.030f, 0xF2F2F2, BezelLabel::Badge, true},
+    {"CBM", 0.50f, 0.849f, 0.042f, 0xF2F2F2, BezelLabel::MonitorLogo, true},
+};
+inline constexpr BezelLabel kCbm8032Labels[] = {
+    {"vitrine", 0.17f, 0.851f, 0.030f, 0xF2F2F2, BezelLabel::Badge, true},
+    {"CBM", 0.50f, 0.849f, 0.042f, 0xF2F2F2, BezelLabel::MonitorLogo, true},
+    {"Model 8032", 0.84f, 0.851f, 0.014f, 0xD8D8D8, BezelLabel::Plate, true},
+};
+
+// The Amstrad PCW's monitor unit (1985), from a photograph of a PCW8256 (Wikimedia Commons, "Amstrad PCW.jpg"):
+// an off-white case, a thin stepped surround round a 12" green tube, the badge below the tube, and at the right
+// a column with the vertical 3" drive and its eject button above, and below it the model plate (the 8256 and
+// 9512) or the second drive (the 8512). A monochrome tube: no mask (green, or paper-white on the 9512).
+#define VITRINE_PCW_COLUMN                                                                                              \
+  {0.765f, 0.040f, 0.769f, 0.960f, BezelShape::Groove, 0},        /* the column's edge */                            \
+  {0.800f, 0.130f, 0.880f, 0.550f, BezelShape::Plate, 0x2A2A2D},  /* the drive's face */                             \
+  {0.833f, 0.160f, 0.847f, 0.520f, BezelShape::Groove, 0},        /* its slot */                                     \
+  {0.808f, 0.570f, 0.872f, 0.605f, BezelShape::Button, 0},        /* eject */                                        \
+  {0.360f, 0.905f, 0.460f, 0.945f, BezelShape::Plate, 0xD6D2C7}   /* the badge */
+inline constexpr BezelShape kPcwShapes[] = {
+    VITRINE_PCW_COLUMN,
+    {0.800f, 0.640f, 0.880f, 0.920f, BezelShape::Plate, 0x2E3034},  // the model plate
+};
+inline constexpr BezelShape kPcw8512Shapes[] = {
+    VITRINE_PCW_COLUMN,
+    {0.800f, 0.640f, 0.880f, 0.900f, BezelShape::Plate, 0x2A2A2D},  // the second drive
+    {0.833f, 0.660f, 0.847f, 0.870f, BezelShape::Groove, 0},
+    {0.808f, 0.915f, 0.872f, 0.950f, BezelShape::Button, 0},
+};
+#undef VITRINE_PCW_COLUMN
+inline constexpr BezelLabel kPcw8256Labels[] = {
+    {"VITRINE", 0.410f, 0.925f, 0.016f, 0x3A3A3A, BezelLabel::Plate, true},
+    {"PCW8256", 0.840f, 0.700f, 0.014f, 0x9FD6A0, BezelLabel::Plate, true},
+    {"Monitor", 0.840f, 0.735f, 0.011f, 0xD8D8D8, BezelLabel::Small, true},
+    {"POWER", 0.840f, 0.870f, 0.011f, 0xD8D8D8, BezelLabel::Small, true},
+};
+inline constexpr BezelLabel kPcw8512Labels[] = {
+    {"VITRINE", 0.410f, 0.925f, 0.016f, 0x3A3A3A, BezelLabel::Plate, true},
+};
+inline constexpr BezelLabel kPcw9512Labels[] = {
+    {"VITRINE", 0.410f, 0.925f, 0.016f, 0x3A3A3A, BezelLabel::Plate, true},
+    {"PCW9512", 0.840f, 0.700f, 0.014f, 0xE8E8E8, BezelLabel::Plate, true},
+    {"Monitor", 0.840f, 0.735f, 0.011f, 0xD8D8D8, BezelLabel::Small, true},
+    {"POWER", 0.840f, 0.870f, 0.011f, 0xD8D8D8, BezelLabel::Small, true},
+};
+
+// Tatung's colour monitor, as sold beside the Einstein, from a photograph (Wikimedia Commons, "Tatung RGB
+// monitor.jpg"): a dark brown-black case, a deep stepped black surround, and on the chin the badge (VITRINE
+// here) at the right, "RGB Monitor" lettered in red at the lower left, the flap and the power button.
+inline constexpr BezelShape kTatungShapes[] = {
+    {0.02f, 0.862f, 0.98f, 0.866f, BezelShape::Groove, 0},
+    {0.30f, 0.905f, 0.72f, 0.965f, BezelShape::Panel, 0},             // the flap
+    {0.80f, 0.912f, 0.86f, 0.952f, BezelShape::Button, 0},            // power
+    {0.88f, 0.925f, 0.894f, 0.939f, BezelShape::Light, 0},
+};
+inline constexpr BezelLabel kTatungLabels[] = {
+    {"VITRINE", 0.84f, 0.885f, 0.014f, 0xDADADA, BezelLabel::Plate, true},
+    {"RGB Monitor", 0.13f, 0.950f, 0.013f, 0xD8452F, BezelLabel::Plate, true},
+};
+
 } // namespace bezel_detail
 
 inline constexpr BezelModel kBezelModels[] = {
@@ -366,6 +582,36 @@ inline constexpr BezelModel kBezelModels[] = {
     {"c1084s", "Commodore 1084S colour monitor", 0.149f, 0.146f, 0.2125f, 0.3125f, 0.079f, 0.115f, 0.818f, 0.012f, 0.05f,
      0xD5D1C7, 0xCFCBC2, bezel_detail::kC1084sShapes, bezel_detail::kC1084sLabels, 0.03f,
      {BezelTube::Slot, 555.0f, 0.3f}},  // 0.42 mm across the 1084-D's 233 mm picture
+    {"bwtv", "Black-and-white portable TV", 0.12f, 0.40f, 0.16f, 0.18f, 0.045f, 0.075f, 0.915f, 0.03f, 0.07f,
+     0xE2D9C1, 0x2A2824, bezel_detail::kBwTvShapes, bezel_detail::kBwTvLabels, -1.0f, {}, 0.228f},
+    {"applemonitor2", "Apple Monitor II", 0.23f, 0.27f, 0.30f, 0.38f, 0.12f, 0.11f, 0.88f, 0.015f, 0.06f,
+     0xDCCFAF, 0xB9AC8C, bezel_detail::kAppleMonitorIIShapes, {}, 0.02f, {}, 0.13f},
+    {"applemonitor2c", "Apple Monitor IIc", 0.17f, 0.14f, 0.16f, 0.30f, 0.085f, 0.065f, 0.835f, 0.06f, 0.04f,
+     0xE8E5DD, 0xC4C0B7, bezel_detail::kAppleMonitorIIcShapes, {}, 0.02f, {}, 0.067f},
+    {"applecolor", "AppleColor Composite Monitor IIe", 0.18f, 0.18f, 0.22f, 0.40f, 0.07f, 0.05f, 0.82f, 0.012f, 0.05f,
+     0xE6E3DA, 0xCAC6BC, bezel_detail::kAppleColorShapes, {}, 0.02f,
+     {BezelTube::Slot, 400.0f, 0.3f}},  // a 13" composite colour tube, TV-grade (an estimate)
+    {"cm8833", "Philips CM8833 colour monitor", 0.12f, 0.12f, 0.14f, 0.28f, 0.05f, 0.05f, 0.83f, 0.03f, 0.05f,
+     0x3A3B3E, 0x2A2B2E, bezel_detail::kCm8833Shapes, bezel_detail::kCm8833Labels, -1.0f,
+     {BezelTube::Slot, 555.0f, 0.3f}},  // the 1084S's 0.42 mm tube
+    {"silvertv", "Silver colour TV", 0.147f, 0.147f, 0.158f, 0.254f, 0.029f, 0.063f, 0.873f, 0.008f, 0.06f,
+     0x8F9195, 0x101012, bezel_detail::kSilverTvShapes, bezel_detail::kSilverTvLabels, 0.01f,
+     {BezelTube::Slot, 360.0f, 0.3f}},  // a 14" TV's in-line tube (an estimate)
+    {"pet2001", "Commodore PET 2001", 0.22f, 0.22f, 0.13f, 0.62f, 0.026f, 0.02f, 0.70f, 0.012f, 0.10f,
+     0xE6E4DE, 0x3D5C88, bezel_detail::kPet2001Shapes, bezel_detail::kPet2001Labels, 0.02f},
+    {"cbm", "Commodore CBM (40 columns)", 0.17f, 0.17f, 0.20f, 0.65f, 0.03f, 0.03f, 0.70f, 0.010f, 0.08f,
+     0xDAD5C7, 0x1A1F3A, bezel_detail::kCbmShapes, bezel_detail::kCbmLabels, 0.02f},
+    {"cbm8032", "Commodore CBM 8032", 0.17f, 0.17f, 0.20f, 0.65f, 0.03f, 0.03f, 0.70f, 0.010f, 0.08f,
+     0xDAD5C7, 0x1A1F3A, bezel_detail::kCbmShapes, bezel_detail::kCbm8032Labels, 0.02f},
+    {"pcw8256", "Amstrad PCW8256 monitor", 0.12f, 0.40f, 0.17f, 0.20f, 0.055f, 0.09f, 0.89f, 0.02f, 0.05f,
+     0xE6E3D9, 0xC9C5BA, bezel_detail::kPcwShapes, bezel_detail::kPcw8256Labels, 0.015f, {}, 0.243f},
+    {"pcw8512", "Amstrad PCW8512 monitor", 0.12f, 0.40f, 0.17f, 0.20f, 0.055f, 0.09f, 0.89f, 0.02f, 0.05f,
+     0xE6E3D9, 0xC9C5BA, bezel_detail::kPcw8512Shapes, bezel_detail::kPcw8512Labels, 0.015f, {}, 0.243f},
+    {"pcw9512", "Amstrad PCW9512 monitor", 0.12f, 0.40f, 0.17f, 0.20f, 0.055f, 0.09f, 0.89f, 0.02f, 0.05f,
+     0xE6E3D9, 0xC9C5BA, bezel_detail::kPcwShapes, bezel_detail::kPcw9512Labels, 0.015f, {}, 0.243f},
+    {"tatung", "Tatung colour monitor", 0.12f, 0.12f, 0.12f, 0.30f, 0.045f, 0.045f, 0.84f, 0.015f, 0.05f,
+     0x262322, 0x151312, bezel_detail::kTatungShapes, bezel_detail::kTatungLabels, -1.0f,
+     {BezelTube::Slot, 400.0f, 0.3f}},  // a 14" colour monitor's tube (an estimate)
 };
 
 [[nodiscard]] constexpr const BezelModel* find_bezel(std::string_view id) {

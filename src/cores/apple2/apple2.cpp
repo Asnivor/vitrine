@@ -56,6 +56,11 @@ const SettingsSchema& settings_schema_instance() {
     SettingsSchema s;
     s.add_enum("colour", "Colour", "NTSC composite colour or a monochrome display.", "NTSC",
                {{"NTSC", "NTSC"}, {"Green", "Green"}, {"Amber", "Amber"}, {"White", "White"}});
+    s.add_enum("display", "Monitor or TV",
+               "The set drawn round the picture. Automatic: a TV in colour (as most were), Apple's own monitor in "
+               "monochrome (the Monitor II, or the Monitor IIc on a IIc). Monitor: Apple's in colour too (the "
+               "AppleColor Composite Monitor IIe).",
+               "Auto", {{"Auto", "Automatic"}, {"TV", "TV"}, {"Monitor", "Apple monitor"}});
     return s;
   }();
   return schema;

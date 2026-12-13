@@ -68,6 +68,7 @@ public:
     std::string click_keys;                 // "<frame>:<control>|<control>...": on-screen key clicks, one each 12 frames
     bool show_bar = false;                  // the menu bar shown while running, as after a mouse move
     std::string search;                     // typed into the launcher's search box at start
+    std::string bezel;                      // draw this bezel (bezel.h's id) whatever the machine (screenshots)
   };
 
   explicit App(Options options);

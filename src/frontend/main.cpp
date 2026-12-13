@@ -72,6 +72,8 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
       options.drag_window = value;
     } else if (arg == "--click-keys") {
       options.click_keys = value;
+    } else if (arg == "--bezel") {
+      options.bezel = value;
     } else if (arg == "--search") {
       options.search = value;
     } else if (arg == "--show-bar") {

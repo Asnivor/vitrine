@@ -54,6 +54,51 @@ inspiration; none of its code was used, so nothing needs a notice.
 Still to do: a typeface closer to Amstrad's logo (an OFL condensed bold), the GT65's green phosphor
 on the picture (with the CPC core), and the tube's curvature matched to the CRT picture style.
 
+## Machine-specific sets for the newer cores (2026-12-13)
+
+The cores added after the first round fell back on the portable colour TV. The user asked for sets of their own;
+each is drawn from scratch in `frontend/bezel.h` from a reference photograph (used only to measure):
+
+| Bezel | For | Reference | What it has |
+|---|---|---|---|
+| `bwtv`: black-and-white portable TV | ZX80, ZX81 (always: their picture is black and white) | "Sinclair ZX81 Setup.jpg" (Wikimedia Commons): a cream Ferguson portable | Cream case, black rim round a rounded tube, the controls in a column at the right (a small knob, the VITRINE badge, the speaker grille, the tuning knob). A monochrome tube: no mask. |
+| `applemonitor2`: Apple Monitor II (A2M2010) | Apple II, II+, IIe and enhanced IIe on a monochrome setting (green, amber, white) | "Apple Monitor II.jpg" (Wikimedia Commons) | Beige case, a wide stepped surround, a narrow control column at the right with two controls and the badge at its foot (six bands of colour, no logo), the green power lamp in the corner. |
+| `applemonitor2c`: Apple Monitor IIc (A2M4090) | Apple IIc on a monochrome setting | "Apple Monitor IIc.jpg" (Wikimedia Commons) | Snow White off-white case with rounded corners, a thin bezel with a deeper lip, the badge at the lower left and the power mark at the right. |
+
+| `applecolor`: AppleColor Composite Monitor IIe (A2M6021) | Apple II family in colour with the "Apple monitor" display setting | "AppleColor Composite Monitor IIe.png" (Wikimedia Commons) | Off-white case, a deep stepped surround, a lighter control strip below with the flap and its catch, the badge beneath. |
+| `cm8833`: Philips colour monitor (CM8833 kind) | MSX with the "Philips monitor" display setting | "Philips MSX2 computer at Play Expo 2013 (1).JPG" (Wikimedia Commons) | Anthracite case, a thin surround, the VITRINE badge and model at the left of the chin, the flap, the power button and lamp. |
+
+The other cores were checked against the rule the user set (the TV stays only where it fits the period and no
+monitor was sold for the machine or usually used with it): the ZX Spectrum, MTX, Oric, Dragon/CoCo and SAM Coupé
+keep a TV (none had a monitor of its own in common use); the Atari 8-bit computers have no Atari monitor, so
+their Monitor setting draws the Commodore 1702, the one Atari owners used; the CPC, C64, VIC-20, BBC Micro and
+Electron already had theirs. An Apple II in NTSC colour keeps the colour TV on Automatic, as most were. The C16/Plus/4's 1702 and 1084S settings, which drew
+no case, now draw those monitors. To allow a column of controls beside the tube, `BezelModel` gained `recess_right`
+(the surround's right edge when it differs from the left), and a lamp now takes a colour (the Monitor II's is
+green; 0 keeps the red one).
+
+The Atari 8-bit computers now default to `silvertv`, a silver-and-black colour TV with a monitor input after the set
+in a photograph of an 800 XL ("Atari 800 XL home computer with monitor and tape program recorder XC12.jpg", Wikimedia
+Commons): a thin brushed-silver frame, a wide near-square black surround, a grey control strip with knobs, band
+switch, tuning sliders and power button, and a black tuner panel with the channel buttons and red display. Their
+Monitor setting keeps the 1702.
+
+### Ahead of the cores being built (2026-12-13)
+
+Drawn now, wired to each core when it is merged (the model names are the workers' to choose); `--bezel <id>`
+previews any of them round a running machine:
+
+| Core | Bezel | Reference | Notes |
+|---|---|---|---|
+| Commodore PET 2001 | `pet2001` | "Commodore PET 2001.jpg" (Commons) | The white hood round the slate-blue surround and the small 9" tube, with the base's black badge strip (vitrine, PET, 2001 Series, personal computer). White P4 tube, no mask. |
+| PET 2001N/3000/4000 (40 columns) | `cbm` | "Cbm-8032-anlage-crop.jpg" (Commons) | The 12" CBM hood: cream, angular, navy surround; the badge strip (vitrine, CBM). Green tube, no mask. |
+| CBM 8032, 8096, 8296 | `cbm8032` | as above | The same with "Model 8032". |
+| Amstrad PCW8256 / 8512 / 9512 | `pcw8256`, `pcw8512`, `pcw9512` | "Amstrad PCW.jpg" (Commons) | The off-white monitor unit with the vertical 3" drive in the right-hand column, the model plate below it (8256, 9512) or the second drive (8512). Green tube (paper-white on the 9512), no mask. |
+| Tatung Einstein | `tatung` | "Tatung RGB monitor.jpg" (Commons) | Tatung's dark colour monitor: deep black surround, VITRINE badge at the right of the chin, "RGB Monitor" in red, flap and power button. (The Einstein in "Tatung Einstein computer at Play Expo 2013.JPG" sits under a Ferguson, not a Tatung.) |
+| Commodore 128 | `c1084s` (Automatic), `c1702` | existing | The 1084S was sold for the C128's 80 columns (as the 1902, of which no free photograph was found); the 1702 for 40 columns. |
+| Acorn Atom | `bwtv` | existing | Sold for a black-and-white TV. |
+| Sord M5, Enterprise 64/128 | `tv` | existing | No monitor of their own; TVs of the period. |
+
 ## The user's references (2026-10-13)
 
 Photos the user supplied as design references (not to be copied or shipped; the bezels are drawn

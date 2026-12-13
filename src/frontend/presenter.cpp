@@ -559,7 +559,7 @@ void Presenter::draw_bezel(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, st
   u.screen[2] = static_cast<float>(sc.w), u.screen[3] = static_cast<float>(sc.h);
   u.recess[0] = static_cast<float>(d.x) + m.recess_x * static_cast<float>(d.w);
   u.recess[1] = static_cast<float>(d.y) + m.recess_top * static_cast<float>(d.h);
-  u.recess[2] = static_cast<float>(d.x + d.w) - m.recess_x * static_cast<float>(d.w);
+  u.recess[2] = static_cast<float>(d.x + d.w) - (m.recess_right >= 0 ? m.recess_right : m.recess_x) * static_cast<float>(d.w);
   u.recess[3] = static_cast<float>(d.y) + m.recess_bottom * static_cast<float>(d.h);
   rgb(m.body, u.body);
   u.body[3] = m.case_radius * static_cast<float>(d.h);

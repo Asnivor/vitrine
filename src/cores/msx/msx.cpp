@@ -150,6 +150,10 @@ const SettingsSchema& settings_schema_instance() {
                "colour on the subcarrier, decoded through the TV's filters: colour smears a little and fine detail "
                "fringes).",
                "Clean", {{"Clean", "Clean"}, {"Composite", "Composite (a TV)"}});
+    s.add_enum("display", "Monitor or TV",
+               "The set drawn round the picture: a TV, as most MSX computers were plugged into, or the Philips "
+               "colour monitor Philips' MSX computers were sold with in Europe.",
+               "TV", {{"TV", "TV"}, {"Monitor", "Philips monitor"}});
     s.add_int("psg_volume", "PSG volume", "The PSG's volume.", 75, 0, 100);
     s.add_int("scc_volume", "SCC volume", "The volume of a Konami cartridge's SCC.", 75, 0, 100);
     s.add_int("click_volume", "Key click volume", "The keyboard's click (the PPI's port C bit 7).", 50, 0, 100);

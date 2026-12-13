@@ -38,9 +38,11 @@ TEST_CASE("Each bezel's surround encloses its screen and its details sit on the 
     const float screen_top = m.top / down;
     const float screen_bottom = (m.top + 1.0f) / down;
     const float screen_left = m.left / across;
+    const float screen_right = (m.left + 1.0f) / across;
     CHECK(m.recess_top < screen_top);
     CHECK(m.recess_bottom > screen_bottom);
     CHECK(m.recess_x < screen_left);
+    CHECK(1.0f - (m.recess_right >= 0 ? m.recess_right : m.recess_x) > screen_right);
     CHECK(m.shapes.size() <= 24u);  // bezel.frag.hlsl's MAX_SHAPES
     for (const auto& s : m.shapes) {
       CHECK(s.x0 >= 0.0f);
@@ -53,7 +55,8 @@ TEST_CASE("Each bezel's surround encloses its screen and its details sit on the 
     for (const auto& l : m.labels) {
       CHECK(l.x >= 0.0f);
       CHECK(l.x <= 1.0f);
-      CHECK(l.y > screen_bottom);  // lettering is on the chin, below the picture
+      // lettering is on the chin, below the picture, or in a column of controls beside it
+      CHECK((l.y > screen_bottom || l.x > screen_right));
       CHECK(l.y < 1.0f);
     }
   }
@@ -116,11 +119,13 @@ TEST_CASE("Picture and chin scales smoothly even with integer scaling", "[fronte
   CHECK(fit_bezel(*tv, 352, 296, room, true, BezelFit::Picture).screen.h % 296 == 0);
 }
 
-TEST_CASE("Every colour monitor's bezel has its tube's mask; the green screen none", "[frontend][bezel]") {
+TEST_CASE("Every colour monitor's bezel has its tube's mask; the monochrome ones none", "[frontend][bezel]") {
   for (const auto& m : kBezelModels) {
     INFO(m.id);
-    if (std::string_view(m.id) == "gt65") {
-      CHECK(m.tube.mask == BezelTube::None);  // a monochrome P31 tube
+    const std::string_view id = m.id;
+    if (id == "gt65" || id == "bwtv" || id == "applemonitor2" || id == "applemonitor2c" || id == "pet2001" ||
+        id == "cbm" || id == "cbm8032" || id == "pcw8256" || id == "pcw8512" || id == "pcw9512") {
+      CHECK(m.tube.mask == BezelTube::None);  // a monochrome tube
       continue;
     }
     CHECK(m.tube.mask != BezelTube::None);

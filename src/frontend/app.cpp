@@ -1613,6 +1613,9 @@ const BezelModel* App::machine_monitor() const {
   }
   // the machine's own: a CPC's is what its settings say it is plugged into (Monitor or TV); on Auto,
   // the CTM644, the Plus range's white monitor, or the GX4000's white TV
+  if (!options_.bezel.empty()) {
+    return find_bezel(options_.bezel);
+  }
   const auto& core = session_->factory().info().id;
   if (core == "amstradcpc") {
     const auto& model = session_->sync_settings().get_string("machine");
@@ -1643,16 +1646,42 @@ const BezelModel* App::machine_monitor() const {
     const auto& display = session_->settings().get_string("display");
     return find_bezel(display == "TV" ? "tv" : "cub");
   }
-  // (the Atari 8-bit computers: a TV through the RF modulator, as most were)
   if (core == "c16") {
-    // the C16/Plus/4 on a TV through its modulator; a monitor or clean, no case drawn
-    return find_bezel(session_->settings().get_string("display") == "TV" ? "tv" : "off");
+    // the C16/Plus/4 on a TV through its modulator, or Commodore's 1702 or 1084S; clean, no case drawn
+    const auto& display = session_->settings().get_string("display");
+    return find_bezel(display == "TV" ? "tv" : display == "1702" ? "c1702" : display == "1084S" ? "c1084s" : "off");
+  }
+  if (core == "apple2") {
+    // Automatic: in colour a TV (as most were), a monochrome screen Apple's own: the Monitor IIc on a IIc, else
+    // the Monitor II. Monitor: Apple's in colour too, the AppleColor Composite Monitor IIe.
+    const auto& display = session_->settings().get_string("display");
+    const bool colour = session_->settings().get_string("colour") == "NTSC";
+    if (display == "TV" || (colour && display != "Monitor")) {
+      return find_bezel("tv");
+    }
+    if (colour) {
+      return find_bezel("applecolor");
+    }
+    return find_bezel(session_->sync_settings().get_string("model") == "IIc" ? "applemonitor2c" : "applemonitor2");
+  }
+  if (core == "msx") {
+    // a TV, as most were; Philips' MSX computers came with its colour monitor in Europe
+    return find_bezel(session_->settings().get_string("display") == "Monitor" ? "cm8833" : "tv");
+  }
+  if (core == "atari800") {
+    // a silver colour TV with a monitor input, as in a photograph of an 800 XL set-up; on the monitor socket the
+    // Commodore 1702, the monitor Atari owners used (Atari never sold one for its 8-bit computers)
+    return find_bezel(session_->settings().get_string("display") == "Monitor" ? "c1702" : "silvertv");
+  }
+  if (core == "zx80" || core == "zx81") {
+    // a black-and-white portable TV: the picture was black and white, and so were most of the sets
+    return find_bezel("bwtv");
   }
   if (core == "oric") {
     // the Oric through its modulator, a TV; on its RGB socket or clean, no case drawn
     return find_bezel(session_->settings().get_string("display") == "TV" ? "tv" : "off");
   }
-  return find_bezel(core == "zxspectrum" || core == "zx80" || core == "zx81" || core == "mtx" || core == "msx" || core == "apple2" || core == "atari800" || core == "dragon" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
+  return find_bezel(core == "zxspectrum" || core == "mtx" || core == "dragon" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
 }
 
 BezelFit App::bezel_fit() const {

@@ -141,7 +141,8 @@ float4 main(float2 texcoord : TEXCOORD0) : SV_Target0 {
       const float2 c0 = (lo + hi) * 0.5;
       const float r = min(size.x, size.y) * 0.5;
       const float d = length(p - c0) - r;
-      const float3 lamp = info.y > 0.5 ? float3(1.0, 0.25, 0.18) : float3(0.3, 0.08, 0.06);
+      const float3 lit = any(tint > 0.0) ? tint : float3(1.0, 0.25, 0.18);  // its colour, or red
+      const float3 lamp = info.y > 0.5 ? lit : lit * 0.3;
       colour = lerp(colour, lamp, cover(d));
     } else {  // round push button: its colour, lit from above, in a shadowed ring
       const float2 c0 = (lo + hi) * 0.5;
