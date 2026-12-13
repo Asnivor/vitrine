@@ -334,7 +334,7 @@ TEST_CASE("TRS-80: a /CMD program quickloads (local)", "[trs80][local]") {
   CHECK(screen_chars(*s).find("PRESS ENTER TWICE") != std::string::npos);
 }
 
-TEST_CASE("TRS-80: the Model I boots TRSDOS from a JV3 disk and lists its files (local)", "[trs80][local]") {
+TEST_CASE("TRS-80: the Model I boots TRSDOS, lists its files and loads Disk BASIC from the disk (local)", "[trs80][local]") {
   const auto read_file = [](const std::filesystem::path& p) {
     std::ifstream in(p, std::ios::binary);
     return std::vector<std::uint8_t>{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -354,6 +354,15 @@ TEST_CASE("TRS-80: the Model I boots TRSDOS from a JV3 disk and lists its files 
   type(*s, "DIR\n");
   run(*s, 120);
   CHECK(screen_chars(*s).find("FILE DIRECTORY") != std::string::npos);
+  // a program loaded from the disk by TRSDOS's file loader: Disk BASIC (BASIC/CMD) asks how many files
+  type(*s, "BASIC\n");
+  bool loaded = false;
+  for (int frame = 0; frame < 900 && !loaded; ++frame) {
+    run(*s, 1);
+    loaded = screen_chars(*s).find("HOW MANY FILES?") != std::string::npos;
+  }
+  INFO(screen_chars(*s));
+  CHECK(loaded);
 }
 
 TEST_CASE("TRS-80: the Model III boots TRSDOS from a DMK (local)", "[trs80][local]") {
@@ -388,3 +397,35 @@ TEST_CASE("TRS-80: survey the screens", "[.trs80survey]") {
   }
 }
 
+
+// The Level II ROM's SYSTEM loader: a machine-language tape (Armored Patrol, its program named MISTAK on the tape)
+// loads, the loader returns to its "*?" prompt, and "/" starts the game at its entry address.
+TEST_CASE("TRS-80: SYSTEM loads a machine-language tape and / runs it (local)", "[trs80][local]") {
+  const auto path = kLocal / "trs80/tosec/Armored Patrol (1981)(Wayne Westmoreland & Terry Gilman-Adventure "
+                             "International)[CAS]/armdptrl.cas";
+  if (!std::filesystem::exists(path)) {
+    SKIP("Armored Patrol's tape is not in tests/data/local/trs80");
+  }
+  std::ifstream in(path, std::ios::binary);
+  const std::vector<std::uint8_t> tape{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  auto s = boot("LevelII");
+  run(*s, 120);
+  type(*s, "\n");  // MEMORY SIZE?
+  run(*s, 60);
+  s->insert_media(0, tape, "armdptrl.cas");
+  type(*s, "SYSTEM\n");
+  run(*s, 60);
+  type(*s, "MISTAK\n");
+  bool loaded = false;
+  for (int second = 0; second < 60 && !loaded; ++second) {
+    run(*s, 60);
+    const auto text = screen_chars(*s);
+    loaded = text.find("*? MISTAK") != std::string::npos && text.rfind("*?") > text.find("*? MISTAK");
+  }
+  INFO(screen_chars(*s));
+  REQUIRE(loaded);
+  type(*s, "/\n");
+  run(*s, 600);
+  INFO(screen_chars(*s));
+  CHECK(screen_chars(*s).find("A R M O R E D  P A T R O L") != std::string::npos);
+}

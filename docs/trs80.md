@@ -137,12 +137,11 @@ The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (11
 
 ## Open items
 
-- **A game from a disk image**: TRSDOS boots and lists directories on both machines, but running a CMD from the
-  AIGAMES JV1 disk hangs in TRSDOS's file loader (the FDC returns Record Not Found and the DOS loses the sector).
-  The quickload path runs the same programs directly.
-- **`SYSTEM`**: the prompt appears and the tape runs, but the ROM's SYSTEM loader does not match the header of the
-  local CAS files; `CLOAD` works. The systematic difference is not yet found (it also fails in real time, so it is
-  not the acceleration).
+- **Disk programs** (resolved at review, 2026-12-13): TRSDOS's file loader works (Disk BASIC loads from the TRSDOS
+  2.1 disk, tested). The AIGAMES disks that failed are LDOS/NEWDOS-format data disks (32-byte directory entries, no
+  system), which TRSDOS 2.1 itself reports as "DIRECTORY READ ERROR"; they need their own DOS.
+- **`SYSTEM`** (resolved at review): the ROM's loader loads machine-language tapes and `/` runs them (Armored Patrol,
+  tested); the earlier failure was the tapes tried, not the loader.
 - **`crt_monitor`**: the picture is drawn straight from the video RAM (white on black, 366/436 virtual height for the
   right aspect) rather than through the shared beam; its signal would be the next step.
 - **The Model III's date/time prompt** at a TRSDOS boot is not scripted in the test (the banner is checked).
