@@ -483,6 +483,14 @@ std::uint8_t Wd1772::status() const {
     s |= S_MO;  // (the 2797's bit 7 is NOT READY: its READY is tied high)
   }
   auto* d = drive();
+  if (is_1771_) {
+    // The FD1771's READY is the drive's: bit 7 is NOT READY (high with no disk in the selected
+    // drive). The TRS-80 Level II ROM's cold start tells its controller from an empty bus by the
+    // status (it boots when it is not &FF; seen at &0696), so the interface reads &FF with no disk.
+    if (d == nullptr || d->disk == nullptr) {
+      s |= S_MO;
+    }
+  }
   if (type1_) {
     // Type I (and after a Force Interrupt while idle): the lines as they are
     if (d != nullptr && d->write_protected()) {
@@ -576,8 +584,11 @@ void Wd1772::command(std::uint8_t cmd) {
       }
     } else {
       set_motor(true);
-      if ((cmd & 0xF0) != 0xD0 && !is_1793_) {
+      if ((cmd & 0xF0) != 0xD0 && !is_1793_ && !is_1771_) {
         select(drive_, (cmd >> 1) & 1, dden_);  // SSO from U (the 1793 has none: the interface picks the side)
+      }
+      if (is_1771_) {
+        select(drive_, side_, false);  // the 1771 is FM only: the interface's select has no density bit
       }
     }
     begin_after_spin_up();

@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "emu/services.h"
+
+#include <cstdint>
+#include <span>
+#include <vector>
+
+namespace vitrine::cores::trs80 {
+
+// One key of the TRS-80's keyboard matrix. A physical key closes one contact, except the arrow keys,
+// whose second contact (the shifted-arrow row) closes with them, as the same key is wired to both
+// rows of the scan.
+struct Key {
+  const char* control;  // the controller button
+  std::uint8_t row;     // the scan row: the address bit that selects it (&3800 + bit)
+  std::uint8_t bit;     // the bit it grounds in the row's byte
+  std::uint8_t row2 = 0xFF;  // a second contact, or 0xFF
+  std::uint8_t bit2 = 0;
+};
+
+// Every key of the Model I's 53-key keyboard. The Model III reads the same matrix, with CTRL, CAPS and
+// its numeric keypad's keys (which are wired in parallel with the main keyboard's) on row 7.
+[[nodiscard]] std::span<const Key> keys();
+
+// The on-screen keyboard: the Model I's alphabetical key rows, and for the Model III the numeric
+// keypad beside them. The keys carry the machine's own legends (ENTER, CLEAR, BREAK, the arrows).
+[[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(bool model_iii);
+
+} // namespace vitrine::cores::trs80

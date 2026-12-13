@@ -1530,6 +1530,20 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.msx .lg-main1 { left: 7dp; top: 15dp; font-size: 15dp; }
 .osk.msx .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
 
+/* The TRS-80: the Model I's dark case with black keys and white legends (the Model III's are grey on beige). */
+.osk.trs80 { background-color: #2a2c30f2; border-color: #45484e; }
+.osk.trs80 .osk-row { height: 48dp; }
+.osk.trs80 .osk-key {
+  height: 44dp; border-radius: 3dp; color: #f4f4f0;
+  background-color: #17181a; border: 1dp #3a3c40; border-bottom-color: #0a0a0b; border-right-color: #0e0e10;
+}
+.osk.trs80 .osk-key:hover { background-color: #24262a; }
+.osk.trs80 .osk-key.modifier { background-color: #3b3d42; border-color: #55585e; }
+.osk.trs80 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.trs80 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; }
+.osk.trs80 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 14dp; text-align: center; }
+.osk.trs80 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+
 /* The Sord M5: the machine's light grey case with dark grey keys and the function row in its orange-brown; the
    cursor arrows small above @ ; : and /. */
 .osk.m5 { background-color: #c9c5bcf2; border-color: #8d897f; }
