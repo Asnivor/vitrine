@@ -48,6 +48,12 @@ public:
 [[nodiscard]] bool is_msx_cas(std::span<const std::uint8_t> data);
 [[nodiscard]] std::vector<TapeBlock> read_msx_cas(std::span<const std::uint8_t> data);
 
+// The Spectravideo SVI-318/328's CAS: the machine's bytes behind 17-byte &55/&7F block markers, played as the
+// machine records them (a 0 one cycle of 1200 Hz, a 1 one of 2400 Hz; a header of "0"/"1" pairs before each block,
+// MAME's svi_cas wave).
+[[nodiscard]] bool is_svi_cas(std::span<const std::uint8_t> data);
+[[nodiscard]] std::vector<TapeBlock> read_svi_cas(std::span<const std::uint8_t> data);
+
 // C64 TAP ("C64-TAPE-RAW", versions 0-2): each pulse is the time between two falling edges of the
 // datasette's read line, in units of 8 cycles of the clock it was recorded at (its header names PAL, NTSC or
 // PAL-N); version 1 gives long pulses in cycles, version 2 (the C16's) half pulses.

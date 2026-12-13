@@ -80,6 +80,8 @@ enum class TapeBlockType {
   CasData,
   // the MSX's CAS (formats/msx_cas)
   MsxCasData,
+  // the Spectravideo SVI's CAS (formats/svi_cas)
+  SviCasData,
 };
 
 [[nodiscard]] const char* tape_block_type_name(TapeBlockType type);

@@ -24,6 +24,7 @@
 #include "cores/oric/oric.h"
 #include "cores/pcw/pcw.h"
 #include "cores/samcoupe/sam_coupe.h"
+#include "cores/svi/svi.h"
 #include "cores/testcore/testcore.h"
 #include "cores/vic20/vic20.h"
 #include "cores/zx80/zx80.h"
@@ -61,6 +62,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &atom_factory(),
       &enterprise_factory(),
       &pcw_factory(),
+      &svi_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });

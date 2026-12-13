@@ -73,6 +73,7 @@ add_library(vitrine_devices STATIC
   sound/scc/scc.cpp
   sound/scc/scc.h
   storage/tape/formats/msx_cas/msx_cas_format.cpp
+  storage/tape/formats/svi_cas/svi_cas_format.cpp
   sound/pokey/pokey.cpp
   sound/pokey/pokey.h
   video/antic/antic.cpp
@@ -339,6 +340,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cia6526/tests/cia6526_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/flux_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/wd1793_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/svi_cas/tests/svi_cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/wd1772_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/upd765_command_set_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/upd765_fdc_tests.cpp
