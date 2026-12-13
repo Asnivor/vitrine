@@ -2012,6 +2012,16 @@ body .dropdown-sheet {
 .osk.einstein .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
 .osk.einstein .lg-top1 { left: 6dp; top: 3dp; font-size: 9dp; }
 
+/* TI-99/4A brushed aluminium surround and dark keys */
+.osk.ti99 { background-color: #bcbcbaf5; border-color: #464749; }
+.osk.ti99 .osk-row { height: 48dp; }
+.osk.ti99 .osk-key {
+  background-color: #222123; color: #f6f2e7; border: 2dp #111113;
+  border-radius: 4dp; height: 44dp; font-size: 12dp;
+}
+.osk.ti99 .osk-key:hover { background-color: #46454a; }
+.osk.ti99 .osk-key.down { background-color: #a02721; border-color: #fa8778; color: #ffffff; }
+
 .osk.mtx { background-color: #2a2c2ef2; border-color: #9a9ea3; }
 .osk.mtx .osk-row { height: 48dp; }
 .osk.mtx .osk-key {
