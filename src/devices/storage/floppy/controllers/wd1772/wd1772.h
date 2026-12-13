@@ -75,6 +75,14 @@ public:
     is_2797_ = on;
     is_1793_ = on;
   }
+  // The FD1771 of the TRS-80 Model I's Expansion Interface: FM (single density) only, the 1770's step
+  // rates (6, 12, 20, 30 ms), no side select (Type II and III bit 3 is not a side), and the 2797's
+  // head-load and READY behaviour, since the interface runs the drives' motors (the &37E0 latch).
+  void set_1771(bool on) {
+    is_1771_ = on;
+    is_2797_ = on;
+  }
+  [[nodiscard]] bool is_1771() const { return is_1771_; }
   void select(int drive, int side, bool double_density = true);
   [[nodiscard]] int selected_drive() const { return drive_; }
   [[nodiscard]] int selected_side() const { return side_; }
@@ -192,6 +200,7 @@ private:
   bool is_1770_ = false;
   bool is_2797_ = false;
   bool is_1793_ = false;
+  bool is_1771_ = false;
 
   // registers
   std::uint8_t status_ = 0;   // the error/flag bits of the last command (S1-S6 as the command left them)

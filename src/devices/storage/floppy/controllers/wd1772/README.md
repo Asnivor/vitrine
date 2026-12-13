@@ -49,6 +49,17 @@ WD179X datasheet: the 2797's head load, timing and READY, but
 - the IBM sector lengths (128, 256, 512, 1024) only.
 The Didaktik's and DragonDOS's 2797 are unchanged.
 
+**The FD1771 (2026-12-13):** `set_1771` makes it the FD1771 of the TRS-80 Model I's Expansion Interface,
+from the WD177X datasheet and MAME's `wd_fdc.cpp`:
+- FM (single density) only: every Type II and III command selects FM, whatever the interface's density bit;
+- the 1770's step rates (6, 12, 20, 30 ms);
+- no SSO: Type II and III bit 3 picks no side (the interface's &37E0 latch does);
+- the 2797's head-load and READY behaviour, because the interface's latch, not the chip, runs the drive
+  motors. When the selected drive has no disk the interface reads the status as &FF, which is how the
+  Level II ROM's cold start tells "no disk, start BASIC" from "boot the disk in drive 0" (its code at
+  &0696).
+The tests are `../../tests/wd1771_tests.cpp`.
+
 ## Not modelled
 
 - FM (single density): no marks are found, so commands end in Record Not Found.

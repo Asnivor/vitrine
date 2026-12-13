@@ -264,6 +264,20 @@ add_library(vitrine_sorcerer STATIC
 target_link_libraries(vitrine_sorcerer PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_sorcerer)
 
+add_library(vitrine_trs80 STATIC
+  trs80/disk.cpp
+  trs80/disk.h
+  trs80/keyboard.cpp
+  trs80/keyboard.h
+  trs80/tape.cpp
+  trs80/tape.h
+  trs80/trs80.cpp
+  trs80/trs80.h
+  trs80/video.cpp
+  trs80/video.h)
+target_link_libraries(vitrine_trs80 PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_trs80)
+
 add_library(vitrine_m5 STATIC
   m5/keyboard.cpp
   m5/keyboard.h
@@ -349,5 +363,5 @@ add_library(vitrine::pet ALIAS vitrine_pet)
 target_link_libraries(vitrine_pet PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_pet)
 
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_pet vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_pet vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80)
 vitrine_target_defaults(vitrine_cores)

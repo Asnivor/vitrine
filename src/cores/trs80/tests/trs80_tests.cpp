@@ -1,0 +1,390 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The TRS-80 core: every model boots to BASIC (local firmware); a typed line runs; a run is
+// deterministic and a savestate halfway replays it; the cassette, /CMD and disk media load.
+
+#include "cores/registry.h"
+#include "cores/trs80/keyboard.h"
+#include "emu/services.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/session.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <cstdio>
+#include <filesystem>
+#include <initializer_list>
+#include <iterator>
+#include <fstream>
+#include <string>
+#include <vector>
+
+using namespace vitrine;
+
+namespace {
+
+const std::filesystem::path kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
+const std::filesystem::path kShipped = std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware";
+
+std::unique_ptr<host::Session> boot(const std::string& model,
+                                    std::initializer_list<std::pair<const char*, const char*>> settings = {}) {
+  const auto* f = cores::find_core("trs80");
+  REQUIRE(f != nullptr);
+  static host::FirmwareManager fw(kLocal / "firmware", kShipped);
+  host::SessionOptions o;
+  auto provider = fw.provider(f->firmware());
+  const char* needed = model == "ModelIII" ? "trs80.m3a" : model == "LevelI" ? "trs80.level1" : "trs80.l2a";
+  if (!provider(needed)) {
+    SKIP("the local TRS-80 firmware is absent (" << needed << ")");
+  }
+  o.firmware = provider;
+  emu::SettingsValues sync(f->sync_schema());
+  sync.set("model", model);
+  for (const auto& [k, v] : settings) {
+    sync.set_from_string(k, v);
+  }
+  return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+}
+
+void run(host::Session& s, int frames) {
+  const auto idle = s.make_input();
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(idle);
+  }
+}
+
+emu::MemoryDomain* domain(host::Session& s, std::string_view name) {
+  for (auto* d : s.core().service<emu::MemoryDomains>()->domains()) {
+    if (d->name() == name) {
+      return d;
+    }
+  }
+  return nullptr;
+}
+
+std::string screen_text(host::Session& s) {
+  auto* vram = domain(s, "Video RAM");
+  REQUIRE(vram != nullptr);
+  std::string out;
+  for (int row = 0; row < 16; ++row) {
+    for (int col = 0; col < 64; ++col) {
+      const auto c = vram->peek(static_cast<std::uint64_t>(row * 64 + col));
+      out += c >= 0x20 && c < 0x7F ? static_cast<char>(c) : ' ';
+    }
+  }
+  return out;
+}
+
+// The screen's text as the machine shows it (the Model I stores codes 0-31 for characters 64-95).
+std::string screen_chars(host::Session& s) {
+  auto* vram = domain(s, "Video RAM");
+  REQUIRE(vram != nullptr);
+  std::string out;
+  for (int row = 0; row < 16; ++row) {
+    for (int col = 0; col < 64; ++col) {
+      auto c = vram->peek(static_cast<std::uint64_t>(row * 64 + col));
+      if (c < 0x20) {
+        c = static_cast<std::uint8_t>(c + 0x40);
+      }
+      out += c >= 0x20 && c < 0x7F ? static_cast<char>(c) : ' ';
+    }
+  }
+  return out;
+}
+
+void press(host::Session& s, std::initializer_list<std::string> names, int frames = 8) {
+  auto in = s.make_input();
+  for (const auto& n : names) {
+    const auto b = s.controller().find_button(n);
+    REQUIRE(b.has_value());
+    in.set_pressed(*b, true);
+  }
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(in);
+  }
+  run(s, 3);
+}
+
+void type(host::Session& s, const std::string& text) {
+  for (const char c : text) {
+    switch (c) {
+    case '\n':
+      press(s, {"Key Enter"});
+      break;
+    case ' ':
+      press(s, {"Key Space"});
+      break;
+    case '*':
+      press(s, {"Key Shift", "Key Colon"});
+      break;
+    case ':':
+      press(s, {"Key Colon"});
+      break;
+    case '/':
+      press(s, {"Key Slash"});
+      break;
+    default:
+      press(s, {std::string("Key ") + c});
+      break;
+    }
+  }
+}
+
+// Runs until BASIC is at READY: the Model III's Cass?/Memory Size? prompts and the Model I's
+// Memory Size? are answered with ENTER (the Model III's BREAK at power-on reaches Cass?).
+void to_basic(host::Session& s, bool break_at_power = false) {
+  if (break_at_power) {
+    // BREAK at power-on takes the Model III straight to the cassette prompt (and past the disk).
+    auto in = s.make_input();
+    const auto break_button = s.controller().find_button("Key Break");
+    REQUIRE(break_button.has_value());
+    in.set_pressed(*break_button, true);
+    for (int i = 0; i < 30; ++i) {
+      s.run_frame(in);
+    }
+  }
+  std::vector<std::string> answered;
+  for (int frame = 0; frame < 1200; ++frame) {
+    run(s, 1);
+    const auto text = screen_chars(s);
+    if (text.find("READY") != std::string::npos) {
+      return;
+    }
+    const char* prompt = text.find("MEMORY SIZE?") != std::string::npos ? "Memory Size?"
+                         : text.find("Memory Size?") != std::string::npos ? "Memory Size?"
+                         : text.find("Cass?") != std::string::npos        ? "Cass?"
+                         : text.find("Diskette?") != std::string::npos   ? "Diskette?"
+                                                                         : nullptr;
+    if (prompt != nullptr && std::find(answered.begin(), answered.end(), prompt) == answered.end()) {
+      answered.emplace_back(prompt);
+      press(s, {"Key Enter"}, 3);
+    }
+  }
+  FAIL("BASIC did not reach READY");
+}
+
+int non_backdrop(host::Session& s) {
+  const auto v = s.core().video();
+  const auto backdrop = v.row(0)[0];
+  int n = 0;
+  for (int y = 0; y < v.height; ++y) {
+    for (const auto p : v.row(y)) {
+      n += p != backdrop;
+    }
+  }
+  return n;
+}
+
+} // namespace
+
+TEST_CASE("TRS-80: every model boots to BASIC and answers a typed line (local)", "[trs80][local]") {
+  for (const char* model : {"LevelI", "LevelII", "ModelIII"}) {
+    INFO(model);
+    auto s = boot(model);
+    to_basic(*s, std::string(model) == "ModelIII");
+    CHECK(screen_chars(*s).find("READY") != std::string::npos);
+    type(*s, "PRINT 6*7\n");
+    run(*s, 30);
+    CHECK(screen_chars(*s).find("42") != std::string::npos);
+  }
+}
+
+TEST_CASE("TRS-80: the frame rate is 60 Hz (local)", "[trs80][local]") {
+  auto s = boot("LevelII");
+  const auto r = s->core().refresh_rate();
+  const double hz = static_cast<double>(r.num) / static_cast<double>(r.den);
+  CHECK(hz > 59.9);
+  CHECK(hz < 60.1);
+}
+
+TEST_CASE("TRS-80: a run is deterministic and a savestate halfway replays it (local)", "[trs80][local]") {
+  auto a = boot("LevelII");
+  run(*a, 60);
+  const auto state = a->save_state();
+  run(*a, 60);
+  const auto expected = a->digest();
+
+  auto b = boot("LevelII");
+  run(*b, 120);
+  CHECK(b->digest() == expected);
+
+  auto c = boot("LevelII");
+  c->load_state(state);
+  run(*c, 60);
+  CHECK(c->digest() == expected);
+}
+
+TEST_CASE("TRS-80: a savestate round-trips on every model (local)", "[trs80][local]") {
+  for (const char* model : {"LevelI", "LevelII", "ModelIII"}) {
+    INFO(model);
+    auto s = boot(model, {{"expansion_interface", "true"}, {"disk_drives", "1"}});
+    run(*s, 45);
+    const auto state = s->save_state();
+    s->load_state(state);
+    CHECK(s->save_state() == state);
+    run(*s, 45);
+    const auto digest = s->digest();
+    auto t = boot(model, {{"expansion_interface", "true"}, {"disk_drives", "1"}});
+    t->load_state(state);
+    run(*t, 45);
+    CHECK(t->digest() == digest);
+  }
+}
+
+TEST_CASE("TRS-80: the keyboard's keys are all controller buttons, and the on-screen keyboard has them (local)",
+          "[trs80][local]") {
+  auto s = boot("ModelIII");
+  for (const auto& k : cores::trs80::keys()) {
+    CHECK(s->controller().find_button(k.control).has_value());
+  }
+  const auto rows = s->core().service<emu::OnScreenKeyboard>()->keyboard_layout();
+  CHECK(rows.size() >= 7);
+  CHECK(s->core().service<emu::OnScreenKeyboard>()->keyboard_style().shape == "trs80");
+  for (const auto& row : rows) {
+    for (const auto& key : row.keys) {
+      if (!key.control.empty()) {
+        CHECK(s->controller().find_button(key.control).has_value());
+      }
+    }
+  }
+}
+
+TEST_CASE("TRS-80: the speaker fed from the cassette port makes sound (local)", "[trs80][local]") {
+  auto s = boot("LevelII");
+  to_basic(*s);
+  auto* ram = domain(*s, "RAM");
+  // LD A,1 : OUT (&FF),A : LD A,0 : OUT (&FF),A : JR -10 (a square wave on the cassette output)
+  const std::uint8_t program[] = {0x3E, 0x01, 0xD3, 0xFF, 0x3E, 0x00, 0xD3, 0xFF, 0x18, 0xF6};
+  for (std::size_t i = 0; i < std::size(program); ++i) {
+    ram->poke(0x1000 + i, program[i]);
+  }
+  auto* dbg = s->core().service<emu::Debuggable>();
+  REQUIRE(dbg->set_register("PC", 0x5000));
+  int peak = 0;
+  for (int frame = 0; frame < 20; ++frame) {
+    run(*s, 1);
+    for (const auto sample : s->core().audio().samples) {
+      peak = std::max(peak, std::abs(static_cast<int>(sample)));
+    }
+  }
+  CHECK(peak > 500);
+}
+
+TEST_CASE("TRS-80: CLOAD loads a BASIC tape, accelerated as in real time (local)", "[trs80][local]") {
+  const auto read_file = [](const std::filesystem::path& p) {
+    std::ifstream in(p, std::ios::binary);
+    return std::vector<std::uint8_t>{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  };
+  const auto path = kLocal / "trs80/tosec/CLOAD Magazine Cover Issue 79-06 (1979)(CLOAD Magazine)[CAS]/cld7906c.cas";
+  if (!std::filesystem::exists(path)) {
+    SKIP("no local .cas tapes");
+  }
+  std::uint64_t hashes[2] = {};
+  int loaded_at[2] = {};
+  int index = 0;
+  for (const char* accel : {"true", "false"}) {
+    auto s = boot("LevelII", {{"accelerate_loaders", accel}});
+    to_basic(*s);
+    s->insert_media(0, read_file(path), "cld7906c.cas");
+    type(*s, "CLOAD\n");
+    auto* deck = s->core().service<emu::TapeDeckStatus>();
+    bool started = false;
+    for (int frame = 0; frame < 4000; ++frame) {
+      run(*s, 1);
+      if (deck->playing()) {
+        started = true;
+      }
+      if (started && !deck->playing()) {
+        loaded_at[index] = frame;
+        break;
+      }
+    }
+    REQUIRE(started);
+    run(*s, 120);
+    auto* ram = domain(*s, "RAM");
+    for (std::uint64_t a = 0; a < 0x4000; ++a) {
+      hashes[index] = (hashes[index] ^ ram->peek(a)) * 1099511628211ull;
+    }
+    type(*s, "LIST\n");
+    run(*s, 60);
+    CHECK(screen_chars(*s).find("THE AUDIBLE MAGAZINE") != std::string::npos);
+    ++index;
+  }
+  CHECK(hashes[0] == hashes[1]);
+  CHECK(loaded_at[0] > 0);
+  CHECK(loaded_at[0] < loaded_at[1]);  // the loader's passes moved out of the way
+}
+
+TEST_CASE("TRS-80: a /CMD program quickloads (local)", "[trs80][local]") {
+  const auto read_file = [](const std::filesystem::path& p) {
+    std::ifstream in(p, std::ios::binary);
+    return std::vector<std::uint8_t>{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  };
+  const auto path = kLocal / "trs80/tosec/80 Space Raiders (1980)(Robert Bobers)[CMD]/RAIDER.CMD";
+  if (!std::filesystem::exists(path)) {
+    SKIP("no local /CMD programs");
+  }
+  auto s = boot("LevelII", {{"expansion_interface", "true"}});
+  to_basic(*s);
+  s->insert_media(1, read_file(path), "RAIDER.CMD");
+  run(*s, 300);
+  INFO(screen_chars(*s));
+  CHECK(screen_chars(*s).find("PRESS ENTER TWICE") != std::string::npos);
+}
+
+TEST_CASE("TRS-80: the Model I boots TRSDOS from a JV3 disk and lists its files (local)", "[trs80][local]") {
+  const auto read_file = [](const std::filesystem::path& p) {
+    std::ifstream in(p, std::ios::binary);
+    return std::vector<std::uint8_t>{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  };
+  const auto path = kLocal / "trs80/tosec/TRSDOS v2.1 (1979)(Radio Shack)[DMK]/TRSDOS21.DSK";
+  if (!std::filesystem::exists(path)) {
+    SKIP("no local Model I system disk");
+  }
+  auto s = boot("LevelII", {{"expansion_interface", "true"}, {"disk_drives", "1"}});
+  s->insert_media(2, read_file(path), "TRSDOS21.DSK");
+  bool booted = false;
+  for (int frame = 0; frame < 600 && !booted; ++frame) {
+    run(*s, 1);
+    booted = screen_chars(*s).find("DOS READY") != std::string::npos;
+  }
+  CHECK(booted);
+  type(*s, "DIR\n");
+  run(*s, 120);
+  CHECK(screen_chars(*s).find("FILE DIRECTORY") != std::string::npos);
+}
+
+TEST_CASE("TRS-80: the Model III boots TRSDOS from a DMK (local)", "[trs80][local]") {
+  const auto read_file = [](const std::filesystem::path& p) {
+    std::ifstream in(p, std::ios::binary);
+    return std::vector<std::uint8_t>{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  };
+  const auto path =
+      kLocal / "trs80/disks/Model III TRSDOS Disk Operating System and Basic Interpreter v01.03.00 (1980).dmk";
+  if (!std::filesystem::exists(path)) {
+    SKIP("no local Model III system disk");
+  }
+  auto s = boot("ModelIII", {{"disk_drives", "1"}});
+  s->insert_media(2, read_file(path), "TRSDOS13.DMK");
+  bool booted = false;
+  for (int frame = 0; frame < 1200 && !booted; ++frame) {
+    run(*s, 1);
+    const auto text = screen_chars(*s);
+    booted = text.find("TRSDOS") != std::string::npos && text.find("Enter Date") != std::string::npos;
+  }
+  CHECK(booted);
+}
+
+// A survey (hidden): each model's screen after a while, and the disk boots, for looking at the machine.
+TEST_CASE("TRS-80: survey the screens", "[.trs80survey]") {
+  for (const char* model : {"LevelI", "LevelII", "ModelIII"}) {
+    auto s = boot(model);
+    to_basic(*s);
+    type(*s, "PRINT 6*7\n");
+    run(*s, 30);
+    std::fprintf(stderr, "==== %s ====\n%s\n", model, screen_chars(*s).c_str());
+  }
+}
+
