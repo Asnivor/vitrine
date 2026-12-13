@@ -48,3 +48,16 @@ The same text is in `licenses/C-BIOS-BSD-2-Clause.txt`, which the packages carry
 
 **Compatibility:** C-BIOS aims at running cartridges, not at being Microsoft's BIOS. A game that calls into the
 middle of the original BIOS, or needs BASIC, won't run on it. The core says when it falls back to C-BIOS.
+
+## MSX2 and MSX2+
+
+From the same C-BIOS 0.29a archive and licence, unmodified.
+
+| ID | File | SHA-1 |
+|---|---|---|
+| msx.cb2eu | cbios_main_msx2_eu.rom | d6aad8b5f84fe1dcd3f9018b81aa0ff3e30e4886 |
+| msx.cb2jp | cbios_main_msx2_jp.rom | 47cc280f0d8b0611fdb1069e6fd7b854cae93546 |
+| msx.cbplus | cbios_main_msx2+.rom | eedb8e7fa7a3add746b76a87077b3af8c2fc07aa |
+| msx.cbsub | cbios_sub.rom | 2fcb40413e7d373f0f2dbdc815ce18746ddf3684 |
+| msx.cb2logo | cbios_logo_msx2.rom | d4e5b98ce23573669fb44447582d656e390791c0 |
+| msx.cbpluslogo | cbios_logo_msx2+.rom | db2635ef7e3f8589518dca65f2e3b515edc5372d |

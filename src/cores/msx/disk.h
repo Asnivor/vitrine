@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "devices/storage/floppy/controllers/upd765/upd765.h"
 #include "devices/storage/floppy/controllers/wd1793/wd1793.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/media/flux_disk.h"
@@ -28,9 +29,15 @@ namespace vitrine::cores::msx {
 // The FDC's INTRQ goes nowhere else: the ROM polls.
 class DiskInterface {
 public:
-  explicit DiskInterface(std::int64_t cpu_hz);
+  // tc8566: Panasonic's TC8566AF (a uPD765 with its own registers) in place of the WD2793.
+  explicit DiskInterface(std::int64_t cpu_hz, bool tc8566 = false);
 
-  void set_drive_count(int n) { drive_count_ = n < 2 ? 1 : 2; }
+  void set_drive_count(int n) {
+    drive_count_ = n < 2 ? 1 : 2;
+    if (tc8566_) {
+      upd765_.drives[1] = drive_count_ == 2 ? &drives_[1] : nullptr; // (no phantom second drive)
+    }
+  }
   [[nodiscard]] int drive_count() const { return drive_count_; }
 
   // An access to &7FF8-&7FFF (false: not the interface's register).
@@ -43,13 +50,15 @@ public:
 
   [[nodiscard]] devices::FloppyDrive& drive(int d) { return drives_[static_cast<std::size_t>(d & 1)]; }
   [[nodiscard]] const devices::FloppyDrive& drive(int d) const { return drives_[static_cast<std::size_t>(d & 1)]; }
-  [[nodiscard]] bool busy() const { return fdc_.active(); }
+  [[nodiscard]] bool busy() const { return tc8566_ ? upd765_.active() : fdc_.active(); }
 
   void sync_state(emu::StateArchive& ar);
 
 private:
   void select();
 
+  bool tc8566_;
+  devices::Upd765 upd765_; // the TC8566AF's core (when tc8566_)
   devices::Wd1793 fdc_;
   std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35),
                                               devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35)};

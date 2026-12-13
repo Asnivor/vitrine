@@ -14,6 +14,7 @@
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <miniz.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -49,7 +50,16 @@ std::unique_ptr<host::Session> boot(const std::string& model = "Europe",
   REQUIRE(f != nullptr);
   static host::FirmwareManager fw(kLocal / "firmware", kShipped);
   host::SessionOptions o;
-  o.firmware = fw.provider(f->firmware());
+  // the MSX2 makers' ROMs are local only: a test of one of those machines skips without them
+  const bool local_only = model.starts_with("HB") || model.starts_with("FS") || model == "NMS8245";
+  auto provider = fw.provider(f->firmware());
+  o.firmware = [provider, local_only](std::string_view id) {
+    auto data = provider(id);
+    if (local_only && !data) {
+      SKIP("The local MSX2 firmware " << id << " is absent");
+    }
+    return data;
+  };
   emu::SettingsValues sync(f->sync_schema());
   sync.set("model", model);
   for (const auto& [k, v] : settings) {
@@ -617,4 +627,167 @@ TEST_CASE("MSX: find a crash to &0000 (tool)", "[.msxcrash]") {
   for (std::size_t i = 0; i < ring.size(); ++i) {
     std::printf("%s\n", ring[(at + i) % ring.size()].c_str());
   }
+}
+
+// ---- the MSX2 and MSX2+ ----
+
+// Each C-BIOS model draws its logo, and a state saved after it replays to the same picture.
+TEST_CASE("MSX2 C-BIOS screens and replay", "[msx][msx2]") {
+  for (const char* model : {"CBIOS2EU", "CBIOS2JP", "CBIOS2P"}) {
+    CAPTURE(model);
+    auto s = boot(model);
+    run(*s, 240);
+    CHECK(non_backdrop(*s) > 100);
+    const auto state = s->save_state();
+    run(*s, 20);
+    const auto expected = s->digest();
+    s->load_state(state);
+    run(*s, 20);
+    CHECK(expected == s->digest());
+  }
+}
+
+// Each maker's machine reaches BASIC's Ok and answers PRINT 6*7 typed on its keyboard (the * from the keypad).
+TEST_CASE("MSX2 BASIC keyboard (local)", "[msx][msx2][local]") {
+  for (const char* model : {"NMS8245", "HBF1XD", "FSA1", "FSA1WX", "HBF1XV"}) {
+    DYNAMIC_SECTION(model) {
+      auto s = boot(model);
+      const int frame = frames_to_ready(*s, 950); // (the HB-F1XD looks for its disk drive for a while)
+      INFO(screen_text(*s));
+      REQUIRE(frame > 0);
+      type(*s, "PRINT 6");
+      press(*s, {"Key Pad *"});
+      type(*s, "7\n");
+      run(*s, 15);
+      INFO(screen_text(*s));
+      CHECK(screen_text(*s).find(" 42 ") != std::string::npos);
+    }
+  }
+}
+
+namespace {
+
+const auto kMsx2Tosec = kLocal / "msx2/tosec-msx2/MSX MSX2 [TOSEC]";
+const auto kMsx2Games = kMsx2Tosec / "MSX MSX2 - Games - [ROM] (TOSEC-v2012-04-15_CM)";
+const auto kMsx2GameDisks = kMsx2Tosec / "MSX MSX2 - Games - [DSK] (TOSEC-v2012-04-15_CM)";
+const auto kMsx2Applications = kMsx2Tosec / "MSX MSX2 - Applications - [DSK] (TOSEC-v2012-04-15_CM)";
+constexpr const char* kAleste = "Aleste (1988)(Compile)(JP).zip";
+
+// The first file in a TOSEC zip; the test skips if the zip is absent.
+std::vector<std::uint8_t> read_tosec(const std::filesystem::path& path) {
+  if (!std::filesystem::exists(path)) {
+    SKIP("The local TOSEC file " << path.string() << " is absent");
+  }
+  auto bytes = read_file(path);
+  mz_zip_archive archive{};
+  REQUIRE(mz_zip_reader_init_mem(&archive, bytes.data(), bytes.size(), 0));
+  mz_zip_archive_file_stat stat{};
+  REQUIRE(mz_zip_reader_file_stat(&archive, 0, &stat));
+  REQUIRE(stat.m_uncomp_size <= 4 * 1024 * 1024);
+  std::vector<std::uint8_t> data(static_cast<std::size_t>(stat.m_uncomp_size));
+  const bool extracted = mz_zip_reader_extract_to_mem(&archive, 0, data.data(), data.size(), 0) != 0;
+  mz_zip_reader_end(&archive);
+  REQUIRE(extracted);
+  return data;
+}
+
+} // namespace
+
+// Aleste's cartridge (a Konami-style megaROM) on the FS-A1: the intro in Graphic 7, then after Space the game in
+// Graphic 4 (R0 = 22: Graphic 4 with the line interrupt) scrolling with raster interrupts.
+TEST_CASE("MSX2 Aleste passes the title and starts scrolling (local)", "[msx][msx2][local]") {
+  const auto rom = read_tosec(kMsx2Games / kAleste);
+  auto s = boot("FSA1");
+  s->insert_media(0, rom, "aleste.rom");
+  auto* regs = domain(*s, "VDP Registers");
+  run(*s, 600);
+  REQUIRE(regs->peek(0) == 14);
+  for (int n = 0; n < 4; ++n) {
+    press(*s, {"Key Space"});
+    run(*s, 100);
+  }
+  run(*s, 200);
+  CHECK(regs->peek(0) == 22);
+  CHECK(regs->peek(2) == 63);
+  CHECK(non_backdrop(*s) > 10000);
+}
+
+// Aleste's disk version boots on the NMS 8245 (its WD2793) to the Graphic 7 title.
+TEST_CASE("MSX2 Aleste DSK boot (local)", "[msx][msx2][local][disk]") {
+  const auto image = read_tosec(kMsx2GameDisks / kAleste);
+  auto s = boot("NMS8245");
+  s->insert_media(3, image, "aleste.dsk");
+  run(*s, 1200);
+  CHECK(domain(*s, "VDP Registers")->peek(0) == 14);
+  CHECK(non_backdrop(*s) > 20000);
+}
+
+// MSX-DOS 1 on every machine with a drive (both controllers), and MSX-DOS 2 from its kernel cartridge.
+TEST_CASE("MSX2 DOS boots (local)", "[msx][msx2][local][disk]") {
+  for (const char* model : {"NMS8245", "FSA1WX", "HBF1XV", "HBF1XD"}) {
+    DYNAMIC_SECTION("MSX-DOS 1 " << model) {
+      const auto disk = read_tosec(kMsx2Applications / "Driver Loader v1.00 (1994)(Erix Maas).zip");
+      auto s = boot(model);
+      s->insert_media(3, disk, "driver.dsk");
+      run(*s, 1100);
+      INFO(screen_text(*s));
+      CHECK(screen_text(*s).find("A>") != std::string::npos);
+    }
+  }
+  SECTION("MSX-DOS 2") {
+    const auto kernel =
+        read_tosec(kMsx2Tosec / "MSX MSX2 - Firmware (TOSEC-v2012-04-15_CM)/MSX-DOS Kernel v2.20 + Disk BASIC "
+                                "v2.01 (1989)(ASCII)(JP)[MSXDOS22.ROM].zip");
+    const auto disk = read_tosec(kMsx2Applications / "MSX-DOS v2.20 (1988)(Microsoft)(US)[needs MegaRAM 128k].zip");
+    auto s = boot("NMS8245");
+    s->insert_media(0, kernel, "kernel.rom");
+    s->insert_media(3, disk, "dos2.dsk");
+    run(*s, 950);
+    CHECK(screen_text(*s).find("MSX-DOS version 2.20") != std::string::npos);
+    CHECK(screen_text(*s).find("A:\\>") != std::string::npos);
+  }
+}
+
+// A cartridge writes the memory mapper's readback into the clock's battery RAM: with 256K (16 segments) the
+// page register reads back with its unused top bits set. The battery RAM comes out as save RAM (with the
+// cartridges' SRAM, under hash 0) and goes back in.
+TEST_CASE("MSX2 mapper readback and RTC battery through cartridge I/O", "[msx][msx2]") {
+  auto s = boot("CBIOS2EU", {{"mapper_ram", "256"}});
+  REQUIRE(domain(*s, "RAM")->size() == 262144);
+  std::vector<std::uint8_t> code = {
+      'A',  'B',  0x10, 0x40, 0,    0,    0,    0,    0, 0, 0, 0, 0, 0, 0, 0, // the header: INIT at &4010
+      0xF3,                                                                   // DI
+      0x3E, 13,   0xD3, 0xB4, 0x3E, 10,   0xD3, 0xB5, // the clock's mode: block 2 (RAM), the timer on
+      0xAF, 0xD3, 0xB4,                               // register 0
+      0x3E, 0x0D, 0xD3, 0xFE,                         // the mapper's page 2: segment 13
+      0xDB, 0xFE, 0xD3, 0xB5,                         // its readback's low nibble into register 0
+      0x3E, 1,    0xD3, 0xB4,                         // register 1
+      0xDB, 0xFE, 0x0F, 0x0F, 0x0F, 0x0F, 0xD3, 0xB5, // the readback's high nibble
+      0x76};                                          // HALT
+  code.resize(16384);
+  s->insert_media(0, code, "rtc.rom");
+  run(*s, 240);
+  auto* service = s->core().service<emu::SaveRam>();
+  const auto battery = service->save_ram();
+  REQUIRE(battery.size() == 38); // a 12-byte record header, then the 26 nibbles
+  CHECK(battery[12] == 13);
+  CHECK(battery[13] == 15);
+  auto other = boot("CBIOS2EU");
+  auto* restored = other->core().service<emu::SaveRam>();
+  restored->load_save_ram(battery);
+  CHECK(restored->save_ram() == battery);
+  restored->load_save_ram({});
+  CHECK(restored->save_ram()[12] == 0);
+}
+
+// Twinkle Star (an MSX2+ disk game) on the HB-F1XV reaches its Graphic 6 title.
+TEST_CASE("MSX2+ Twinkle Star (local)", "[msx][msx2][local][disk]") {
+  const auto disk = read_tosec(kLocal / "msx2/tosec-msx2plus/MSX MSX2+ [TOSEC]/MSX MSX2+ - Games "
+                                        "(TOSEC-v2012-04-15_CM)/Twinkle Star (1990)(MSX Magazine)(JP).zip");
+  auto s = boot("HBF1XV");
+  s->insert_media(3, disk, "twinkle.dsk");
+  auto* regs = domain(*s, "VDP Registers");
+  run(*s, 600);
+  CHECK(regs->peek(0) == 10);
+  CHECK(non_backdrop(*s) > 5000);
 }

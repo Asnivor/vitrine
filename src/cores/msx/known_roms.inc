@@ -13,3 +13,4 @@
     {"16351e6a7d7fc38c23b54ee15ac6f0275621ba96", Mapper::Ascii8},  // Syougun. Shigun (1987)(Nippon Dexter)(JP)
     {"bfe8046f8ccc6d6016d7752c04f0654420ef81e7", Mapper::Ascii16},  // Tumego 120 (1987)(Champion Soft)(JP)
     {"e9398aceb9f8a648e4bcebe02e5d7b14a3744c7d", Mapper::Ascii16},  // Tetris (19xx)(Zemina)(KR)
+    {"c36c9e0f96738a340381e23b4f97245388801a46", Mapper::Ascii16},  // MSX-DOS Kernel 2.20, page 1 switched at 6000

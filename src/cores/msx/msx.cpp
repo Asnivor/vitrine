@@ -22,6 +22,7 @@
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/io/ppi8255/ppi8255.h"
+#include "devices/rtc/rp5c01/rp5c01.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
@@ -30,6 +31,7 @@
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/tms9918/tms9918.h"
 #include "devices/video/tv_decoder/tv_decoder.h"
+#include "devices/video/v9938/v9938.h"
 #include "emu/media_queue.h"
 
 #include <algorithm>
@@ -64,28 +66,57 @@ constexpr std::size_t kPage = 0x2000; // the memory map's granule: 8K
 enum class Region { Europe, Usa, Japan };
 
 // What sits in a slot's page.
-enum class Dev : std::uint8_t { Empty, Bios, Logo, Ram, Cart0, Cart1, DiskRom };
+enum class Dev : std::uint8_t { Empty, Bios, Logo, SubRom, Kanji, Ram, Cart0, Cart1, DiskRom };
 
 const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
     s.add_enum("model", "Model",
-               "The MSX1 of a region: Europe (50 Hz, the international or a European keyboard; Sony's HB-75P BIOS by "
-               "default, or Philips's VG-8020 and the like), USA (60 Hz; Yamaha's CX5MU) or Japan (60 Hz, the JIS "
-               "keyboard with kana; National's CF-2700 and its siblings).",
-               "Europe", {{"Europe", "MSX1 (Europe)"}, {"USA", "MSX1 (USA)"}, {"Japan", "MSX1 (Japan)"}});
+               "The machine. The MSX1 of a region: Europe (50 Hz, the international or a European keyboard; Sony's "
+               "HB-75P BIOS by default, or Philips's VG-8020 and the like), USA (60 Hz; Yamaha's CX5MU) or Japan (60 "
+               "Hz, the JIS keyboard with kana; National's CF-2700 and its siblings). An MSX2 (the V9938, a memory "
+               "mapper and a clock; Philips's NMS 8245 and Sony's HB-F1XD with a disk drive, Panasonic's FS-A1 "
+               "without) or an MSX2+ (the V9958 and kanji; Panasonic's FS-A1WX and Sony's HB-F1XV, both with a disk "
+               "drive), each with its own ROMs from the firmware manager, or C-BIOS's free MSX2 and MSX2+ BIOS.",
+               "Europe",
+               {{"Europe", "MSX1 (Europe)"},
+                {"USA", "MSX1 (USA)"},
+                {"Japan", "MSX1 (Japan)"},
+                {"NMS8245", "Philips NMS 8245 (MSX2)"},
+                {"HBF1XD", "Sony HB-F1XD (MSX2)"},
+                {"FSA1", "Panasonic FS-A1 (MSX2)"},
+                {"CBIOS2EU", "C-BIOS MSX2 (Europe)"},
+                {"CBIOS2JP", "C-BIOS MSX2 (Japan)"},
+                {"FSA1WX", "Panasonic FS-A1WX (MSX2+)"},
+                {"HBF1XV", "Sony HB-F1XV (MSX2+)"},
+                {"CBIOS2P", "C-BIOS MSX2+"}});
+    s.add_enum("mapper_ram", "MSX2 memory",
+               "The MSX2's memory mapper: RAM in 16K segments, one chosen for each quarter of the address space "
+               "by ports &FC-&FF. The machines had 64K or 128K; the larger sizes are expansion cartridges' worth.",
+               "128",
+               {{"64", "64K"},
+                {"128", "128K"},
+                {"256", "256K"},
+                {"512", "512K"},
+                {"1024", "1 MB"},
+                {"2048", "2 MB"},
+                {"4096", "4 MB"}});
+    s.add_string("rtc_start", "MSX2 clock",
+                 "The date and time the MSX2's clock starts at, as YYYY-MM-DD HH:MM:SS (1980 to 2079). It counts "
+                 "emulated time from there, never the computer's, so a run repeats.",
+                 "1990-01-01 00:00:00");
     s.add_enum("bios", "BIOS",
                "The machine's own BIOS and MSX BASIC (the model's, from the firmware manager), or C-BIOS, a free BIOS "
                "shipped with Vitrine that starts cartridges but has no BASIC, so it can't load tapes. Automatic: the "
                "model's, else C-BIOS.",
                "Automatic", {{"Automatic", "Automatic"}, {"Original", "The model's own"}, {"CBIOS", "C-BIOS"}});
-    s.add_enum("ram", "Memory", "The RAM fitted (slot 3, at the top of the address space).", "64",
+    s.add_enum("ram", "MSX1 memory", "The RAM fitted (slot 3, at the top of the address space).", "64",
                {{"16", "16K"}, {"32", "32K"}, {"64", "64K"}});
     s.add_enum("video", "Video standard",
-               "The video chip: the TMS9929A (PAL, 50 Hz) or the TMS9918A (NTSC, 60 Hz). Automatic: as the BIOS "
-               "says (its byte at &002B, which each maker set for the country).",
+               "PAL (50 Hz: an MSX1's TMS9929A) or NTSC (60 Hz: the TMS9918A); an MSX2's V9938 does either. "
+               "Automatic: as the BIOS says (its byte at &002B, which each maker set for the country).",
                "Automatic",
-               {{"Automatic", "Automatic (the BIOS's)"}, {"PAL", "PAL (TMS9929A)"}, {"NTSC", "NTSC (TMS9918A)"}});
+               {{"Automatic", "Automatic (the BIOS's)"}, {"PAL", "PAL (50 Hz)"}, {"NTSC", "NTSC (60 Hz)"}});
     s.add_enum("psg", "Sound chip",
                "The PSG: General Instrument's AY-3-8910, or Yamaha's YM2149, which many later machines have (its "
                "volume steps are finer).",
@@ -109,7 +140,7 @@ const SettingsSchema& sync_schema_instance() {
                "Automatic", mappers);
     s.add_enum("cart2_mapper", "Cartridge slot 2 mapper", "The same for the cartridge in slot 2.", "Automatic",
                mappers);
-    s.add_enum("vdp_timing", "VDP access timing",
+    s.add_enum("vdp_timing", "MSX1 VDP access timing",
                "How the video chip serves the CPU's VRAM reads and writes. Real: at its own access slots, so a program "
                "that writes faster than the chip allows loses bytes, as on the machine. Ideal: every access at once.",
                "Real", {{"Real", "Real (the chip's access slots)"}, {"Ideal", "Ideal (at once)"}});
@@ -178,15 +209,119 @@ const char* bios_id(Region r) {
   }
 }
 
+// The MSX2 and MSX2+ models: where each one's ROMs and RAM sit in slot 3 (expanded on all of them), and its disk
+// controller. Slot layouts from MAME's msx2 drivers and the machines' service manuals; the controllers seen in
+// the disk ROMs' accesses (Philips and Sony's WD2793 registers at &7FF8, Panasonic's TC8566AF at &7FFA).
+struct Msx2Model {
+  const char* id; // the "model" setting's value
+  Region region;
+  bool plus;             // an MSX2+ (the V9958, the cold-start latch at &F4)
+  const char* main_rom;  // the BIOS and BASIC (the whole system ROM on the NMS 8245 and FS-A1), else nullptr
+  std::size_t ram_slot;  // slot 3's subslot holding the memory mapper
+  std::size_t sub_slot;  // and the sub-ROM (&0000-&3FFF)
+  std::size_t disk_slot; // and the disk ROM (&4000-&7FFF)
+  bool tc8566;           // the disk controller is a TC8566AF, not a WD2793
+};
+
+constexpr std::array<Msx2Model, 8> kMsx2Models = {{
+    {"NMS8245", Region::Europe, false, "msx.8245", 2, 0, 3, false},
+    {"HBF1XD", Region::Japan, false, "msx.xd", 3, 0, 0, false},
+    {"FSA1", Region::Japan, false, "msx.a1", 0, 1, 3, false}, // (no disk drive)
+    {"CBIOS2EU", Region::Europe, false, nullptr, 2, 0, 3, false},
+    {"CBIOS2JP", Region::Japan, false, nullptr, 2, 0, 3, false},
+    {"FSA1WX", Region::Japan, true, "msx.wx", 0, 1, 2, true},
+    {"HBF1XV", Region::Japan, true, "msx.xv", 3, 0, 0, false},
+    {"CBIOS2P", Region::Usa, true, nullptr, 2, 0, 3, false},
+}};
+
+const Msx2Model* msx2_model(std::string_view id) {
+  for (const auto& model : kMsx2Models) {
+    if (id == model.id) {
+      return &model;
+    }
+  }
+  return nullptr; // an MSX1
+}
+
 // The BIOS and how the machine is set up, worked out before the chips are made (the VDP's model depends on it).
 struct Setup {
   Region region = Region::Europe;
   std::vector<std::uint8_t> bios; // 32K: the BIOS and MSX BASIC
   std::vector<std::uint8_t> logo; // C-BIOS's logo ROM (16K at &8000), else empty
+  // the MSX2's (all empty on an MSX1)
+  std::vector<std::uint8_t> sub_rom;     // 16K: the sub-ROM (the extended BIOS and BASIC)
+  std::vector<std::uint8_t> disk_rom;    // 16K: the built-in disk drive's ROM, else empty
+  std::vector<std::uint8_t> kanji_font;  // 256K: the kanji character ROM, read through ports &D8-&DB
+  std::vector<std::uint8_t> kanji_basic; // 32K: Kanji BASIC (slot 3-1, &4000-&BFFF)
+  bool plus = false;
+  bool tc8566 = false;
+  std::size_t ram_slot = 2, sub_slot = 0, disk_slot = 3;
   bool cbios = false;
   bool pal = true;
   msx::Layout layout = msx::Layout::International;
 };
+
+// An MSX2's ROMs from the firmware manager (or C-BIOS's), and its slots.
+void setup_msx2(const CoreCreateParams& params, const Msx2Model& model, Setup& s) {
+  const auto& sync = params.sync_settings;
+  const auto get = [&](const char* id) { return params.firmware ? params.firmware(id) : std::nullopt; };
+  const auto require = [&](const char* id, std::size_t bytes) {
+    auto data = get(id);
+    if (!data || data->size() != bytes) {
+      throw std::runtime_error(std::string("The MSX2 needs its firmware ") + id + ": see the firmware manager.");
+    }
+    return std::move(*data);
+  };
+  const auto& choice = sync.get_string("bios");
+  s.region = model.region;
+  s.plus = model.plus;
+  s.cbios = model.main_rom == nullptr || choice == "CBIOS";
+  if (!s.cbios && choice == "Automatic" && !get(model.main_rom)) {
+    s.cbios = true;
+    if (params.message) {
+      params.message("The MSX2's own ROMs aren't in the firmware manager: C-BIOS is used (cartridges only).");
+    }
+  }
+  if (s.cbios) {
+    // C-BIOS's own layout: the defaults in Setup, no disk drive
+    s.bios = require(s.plus ? "msx.cbplus" : s.region == Region::Japan ? "msx.cb2jp" : "msx.cb2eu", 0x8000);
+    s.logo = require(s.plus ? "msx.cbpluslogo" : "msx.cb2logo", 0x4000);
+    s.sub_rom = require("msx.cbsub", 0x4000);
+    return;
+  }
+  const bool drives = sync.get_string("disk_drives") != "None";
+  const std::string_view id = model.id;
+  s.ram_slot = model.ram_slot;
+  s.sub_slot = model.sub_slot;
+  s.disk_slot = model.disk_slot;
+  s.tc8566 = model.tc8566;
+  if (id == "NMS8245" || id == "FSA1") {
+    // one system ROM: the BIOS and BASIC, the sub-ROM, then (the Philips's) the disk ROM
+    const bool philips = id == "NMS8245";
+    const auto rom = require(model.main_rom, philips ? 0x10000 : 0x20000);
+    s.bios.assign(rom.begin(), rom.begin() + 0x8000);
+    s.sub_rom.assign(rom.begin() + 0x8000, rom.begin() + 0xC000);
+    if (philips && drives) {
+      s.disk_rom.assign(rom.begin() + 0xC000, rom.end());
+    }
+  } else if (id == "HBF1XD") {
+    s.bios = require("msx.xd", 0x8000);
+    s.sub_rom = require("msx.xdsub", 0x4000);
+    if (drives) {
+      s.disk_rom = require("msx.xddisk", 0x4000);
+    }
+  } else {
+    // the MSX2+ machines, with kanji
+    const bool wx = id == "FSA1WX";
+    s.bios = require(model.main_rom, 0x8000);
+    s.sub_rom = require("msx.plus_sub", 0x4000);
+    s.kanji_font = require(wx ? "msx.wxfont" : "msx.xvfont", 0x40000);
+    s.kanji_basic = require(wx ? "msx.wxkanji" : "msx.xvkanji", 0x8000);
+    if (drives) {
+      s.disk_rom = require(wx ? "msx.wxdisk" : "msx.xvdisk", 0x4000);
+    }
+  }
+}
 
 Setup make_setup(const CoreCreateParams& params) {
   const auto& sync = params.sync_settings;
@@ -194,7 +329,9 @@ Setup make_setup(const CoreCreateParams& params) {
   s.region = region_of(sync.get_string("model"));
   const auto get = [&](const char* id) { return params.firmware ? params.firmware(id) : std::nullopt; };
   const auto& choice = sync.get_string("bios");
-  if (choice != "CBIOS") {
+  if (const auto* model = msx2_model(sync.get_string("model"))) {
+    setup_msx2(params, *model, s);
+  } else if (choice != "CBIOS") {
     if (auto rom = get(bios_id(s.region)); rom && rom->size() == 0x8000) {
       s.bios = std::move(*rom);
     } else if (choice == "Original") {
@@ -271,7 +408,15 @@ public:
         vdp_(setup_.pal ? Tms9918::Model::Tms9929A : Tms9918::Model::Tms9918A, 16384),
         controller_def_("MSX Controller") {
     const auto& sync = params.sync_settings;
-    const int ram_kb = std::stoi(sync.get_string("ram"));
+    // an MSX2 (it has a sub-ROM): the V9938 or V9958 in place of the TMS9918A, and the clock
+    if (!setup_.sub_rom.empty()) {
+      v9938_ = std::make_unique<devices::V9938>(
+          setup_.plus ? devices::V9938::Model::V9958 : devices::V9938::Model::V9938, setup_.pal);
+      if (!rtc_.start(sync.get_string("rtc_start"))) {
+        throw std::runtime_error("The MSX2's clock setting must be a date and time: YYYY-MM-DD HH:MM:SS.");
+      }
+    }
+    const int ram_kb = std::stoi(sync.get_string(v9938_ ? "mapper_ram" : "ram"));
     ram_.assign(static_cast<std::size_t>(ram_kb) * 1024, 0);
     empty_.assign(kPage, 0xFF);
     for (std::size_t c = 0; c < 2; ++c) {
@@ -285,12 +430,19 @@ public:
     printer_fitted_ = sync.get_bool("printer");
     printed_.reserve(kPrintedRoom);
 
-    // the disk drives: the interface's ROM in slot 3-3 (slot 3 expanded, the RAM in 3-2)
-    if (const auto& drives = sync.get_string("disk_drives"); drives != "None") {
-      auto rom = params.firmware ? params.firmware("msx.disk") : std::nullopt;
+    // the disk drives: on an MSX1 the interface's ROM in slot 3-3 (slot 3 expanded, the RAM in 3-2); on an MSX2 its
+    // own drive, if it has one, where the model has it
+    const auto& drives = sync.get_string("disk_drives");
+    if (drives != "None" && (!v9938_ || !setup_.disk_rom.empty())) {
+      std::optional<std::vector<std::uint8_t>> rom;
+      if (v9938_) {
+        rom = std::move(setup_.disk_rom);
+      } else if (params.firmware) {
+        rom = params.firmware("msx.disk");
+      }
       if (rom && rom->size() == 0x4000) {
         disk_rom_ = std::move(*rom);
-        disk_ = std::make_unique<msx::DiskInterface>(kCpuHz);
+        disk_ = std::make_unique<msx::DiskInterface>(kCpuHz, setup_.tc8566);
         disk_->set_drive_count(drives == "2" ? 2 : 1);
         media_slots_.push_back({"disk1", "Drive A", {"dsk"}});
         if (drives == "2") {
@@ -304,17 +456,27 @@ public:
     // the slots: 0 the BIOS (and C-BIOS's logo), 1 and 2 the cartridges, 3 the RAM at the top. With the disk drive,
     // slot 3 is expanded as Philips's machines have it (the NMS 8245/8250, whose disk ROM this is): the RAM in 3-2,
     // the disk ROM in 3-3. Loaders written for them select the RAM with POKE -1,&HAA (every page on 3-2).
-    const std::size_t ram_sub = disk_ ? 2 : 0;
+    // An MSX2's slot 3 is always expanded, its subslots as the model has them (kMsx2Models): the memory mapper (all
+    // 64K, its pages chosen by ports &FC-&FF), the sub-ROM at &0000, Kanji BASIC in 3-1 at &4000-&BFFF, the disk ROM.
+    const std::size_t ram_sub = v9938_ ? setup_.ram_slot : disk_ ? 2 : 0;
     for (std::size_t p = 0; p < 8; ++p) {
       layout_[0][0][p] = p < 4 ? Dev::Bios : (p < 6 && !setup_.logo.empty() ? Dev::Logo : Dev::Empty);
       layout_[1][0][p] = Dev::Cart0;
       layout_[2][0][p] = Dev::Cart1;
-      layout_[3][ram_sub][p] = p * kPage >= 0x10000 - ram_.size() ? Dev::Ram : Dev::Empty;
-      if (disk_) {
-        layout_[3][3][p] = p == 2 || p == 3 ? Dev::DiskRom : Dev::Empty;
+      layout_[3][ram_sub][p] = v9938_ || p * kPage >= 0x10000 - ram_.size() ? Dev::Ram : Dev::Empty;
+      if (v9938_ && p < 2) {
+        layout_[3][setup_.sub_slot][p] = Dev::SubRom;
+      }
+      if (!setup_.kanji_basic.empty() && p >= 2 && p < 6) {
+        layout_[3][1][p] = Dev::Kanji;
+      }
+      // An MSX2's disk ROM is mirrored at &8000-&BFFF too: MSX-DOS 1 runs its driver from RAM and polls the
+      // controller through the mirror (seen at &F0DA reading &BFF8).
+      if (disk_ && (p == 2 || p == 3 || (v9938_ && (p == 4 || p == 5)))) {
+        layout_[3][setup_.disk_slot][p] = Dev::DiskRom;
       }
     }
-    expanded_[3] = disk_ != nullptr;
+    expanded_[3] = v9938_ || disk_ != nullptr;
 
     for (std::size_t row = 0; row < msx::kMatrix.size(); ++row) {
       for (std::size_t bit = 0; bit < 8; ++bit) {
@@ -384,7 +546,7 @@ public:
     }
     sync();
     const auto cycles = static_cast<std::uint32_t>(frame_end);
-    vdp_.run_to(vdp_frame_end_);
+    vdp_run_to(vdp_frame_end_);
     if (disk_) {
       disk_->catch_up(now());
     }
@@ -398,8 +560,10 @@ public:
       }
     }
     cpu_.TotalExecutedCycles -= frame_end;
+    if (v9938_)
+      rtc_.advance(frame_end, kCpuHz);
     frame_base_ += frame_end;
-    vdp_frame_end_ += vdp_.frame_dots();
+    vdp_frame_end_ += v9938_ ? v9938_->frame_dots() : vdp_.frame_dots();
     audio_ = synth_.end_frame(cycles);
     if (!flags.render_audio) {
       audio_ = {};
@@ -414,6 +578,11 @@ public:
   }
 
   [[nodiscard]] VideoView video() const override {
+    if (v9938_) {
+      constexpr int width = devices::V9938::kWidth;
+      int height = v9938_->visible_lines() * 2;
+      return {v9938_->pixels(), width, height, width, setup_.pal ? width * 103 / 75 : width * 8 / 7, height};
+    }
     const int w = Tms9918::kVisibleWidth, h = vdp_.visible_lines();
     const auto* pixels = composite_ && !decoded_.empty() ? decoded_.data() : vdp_.pixels();
     // a dot is 5.369 MHz: square pixels are 12.27 MHz at 480 lines (NTSC), 14.75 MHz at 576 (PAL)
@@ -428,7 +597,7 @@ public:
   void reset_counters() override { counters_ = {}; }
 
   void put_settings(const SettingsValues& s) override {
-    composite_ = s.get_string("signal") == "Composite";
+    composite_ = !v9938_ && s.get_string("signal") == "Composite";
     if (composite_) {
       devices::TvDecoder::Params p;
       p.standard = setup_.pal ? devices::TvDecoder::Standard::Pal : devices::TvDecoder::Standard::Ntsc;
@@ -467,10 +636,16 @@ public:
         ar.sync("lag_count", counters_.lag_count);
         ar.sync("is_lag", counters_.is_lag);
       });
-      ar.section("machine", 1, [&] {
+      ar.section("machine", v9938_ ? 2 : 1, [&] {
         ar.sync("frame_base", frame_base_);
         ar.sync("vdp_frame_end", vdp_frame_end_);
         ar.sync_array("sub", std::span(sub_));
+        if (v9938_) {
+          ar.sync("boot_status", boot_status_);
+          ar.sync_array("mapper", std::span(mapper_));
+          ar.sync_array("kanji", std::span(kanji_address_));
+          rtc_.sync_state(ar);
+        }
         ar.sync("click", click_);
         ar.sync("click_level", click_level_);
         ar.sync("tape_out", tape_out_);
@@ -512,7 +687,11 @@ public:
         deck_.sync_state(ar);
       });
       cpu_.sync_state(ar);
-      vdp_.sync_state(ar);
+      if (v9938_) {
+        v9938_->sync_state(ar);
+      } else {
+        vdp_.sync_state(ar);
+      }
       psg_.sync_state(ar);
       synth_.sync_state(ar);
       if (ar.is_reading()) {
@@ -577,18 +756,48 @@ public:
     }
   }
 
+  // The cycle of a port access. The V9958's WTE holds the CPU (with /WAIT) at a VDP port until the chip's last VRAM
+  // access is done.
+  std::int64_t io_time(std::uint16_t port) {
+    if (v9938_ && (port & 0xFC) == 0x98) {
+      cpu_.TotalExecutedCycles += std::max<std::int64_t>(0, cycle_of(v9938_->port_ready()) - now());
+    }
+    return now();
+  }
+
   std::uint8_t in(std::uint16_t port) {
-    const auto t = now();
+    const auto t = io_time(port);
     switch (port & 0xFF) {
+    case 0xF4: // the MSX2+'s cold-start latch (see power_on)
+      return setup_.plus ? boot_status_ : 0xFF;
+    case 0xB5: // the clock's register (the top four bits float high)
+      return v9938_ ? static_cast<std::uint8_t>(0xF0 | rtc_.read()) : 0xFF;
+    case 0xFC: // the memory mapper's page registers (&0000, &4000, &8000, &C000): the bits above the RAM fitted
+    case 0xFD: // read as ones
+    case 0xFE:
+    case 0xFF:
+      return v9938_ ? static_cast<std::uint8_t>(mapper_[port & 3] | ~(ram_.size() / 0x4000 - 1)) : 0xFF;
+    case 0xD9: // the kanji ROM's data: the first level (JIS 1) at &D9, the second at &DB; each read steps through
+    case 0xDB: // a character's 32 bytes
+    {
+      if (setup_.kanji_font.empty()) {
+        return 0xFF;
+      }
+      const unsigned level = (port >> 1) & 1;
+      auto& address = kanji_address_[level];
+      const auto value = setup_.kanji_font[level * 0x20000 + (address & 0x1FFFF)];
+      address = (address & ~31u) | ((address + 1) & 31);
+      return value;
+    }
     case 0x90: // the printer's status: bit 1 BUSY
       return printer_fitted_ ? 0xFD : 0xFF;
     case 0x98: {
-      const auto v = vdp_.read_data(dot_of(t));
+      const auto v = v9938_ ? v9938_->read_data(dot_of(t)) : vdp_.read_data(dot_of(t));
       next_sync_ = t;
       return v;
     }
     case 0x99: {
-      const auto v = vdp_.read_status(dot_of(t));
+      const auto v = v9938_ ? v9938_->read_status(dot_of(t)) : vdp_.read_status(dot_of(t));
       next_sync_ = t; // (the interrupt line drops)
       return v;
     }
@@ -613,8 +822,55 @@ public:
     if (port_write_hook_) [[unlikely]] {
       port_write_hook_(port, v);
     }
-    const auto t = now();
+    const auto t = io_time(port);
     switch (port & 0xFF) {
+    case 0x9A: // the V9938's palette
+      if (v9938_) {
+        v9938_->write_palette(v, dot_of(t));
+      }
+      return;
+    case 0x9B: // and its indirect register writes
+      if (v9938_) {
+        v9938_->write_indirect(v, dot_of(t));
+        next_sync_ = t;
+      }
+      return;
+    case 0xF4:
+      if (setup_.plus) {
+        boot_status_ = v;
+      }
+      return;
+    case 0xB4: // the clock's register number
+      if (v9938_) {
+        rtc_.select(v);
+      }
+      return;
+    case 0xB5: // and its value
+      if (v9938_) {
+        rtc_.write(v);
+      }
+      return;
+    case 0xFC: // the memory mapper's page registers
+    case 0xFD:
+    case 0xFE:
+    case 0xFF:
+      if (v9938_) {
+        mapper_[port & 3] = v;
+        page();
+      }
+      return;
+    case 0xD8: // the kanji ROM's address, a level's character in two 6-bit halves: &D8/&DA the low (bits 5-10),
+    case 0xD9: // &D9/&DB the high (bits 11-16); a character's 32 bytes follow
+    case 0xDA:
+    case 0xDB: {
+      auto& address = kanji_address_[(port >> 1) & 1];
+      if ((port & 1) != 0) {
+        address = (address & 0x7E0) | ((v & 63u) << 11);
+      } else {
+        address = (address & 0x1F800) | ((v & 63u) << 5);
+      }
+      return;
+    }
     case 0x90: { // the printer's strobe (bit 0, low to strobe)
       const bool strobe = (v & 1) == 0;
       if (strobe && !printer_strobe_ && printer_fitted_ && printed_.size() < kPrintedRoom) {
@@ -627,11 +883,19 @@ public:
       printer_data_ = v;
       return;
     case 0x98:
-      vdp_.write_data(v, dot_of(t));
+      if (v9938_) {
+        v9938_->write_data(v, dot_of(t));
+      } else {
+        vdp_.write_data(v, dot_of(t));
+      }
       next_sync_ = t;
       return;
     case 0x99:
-      vdp_.write_control(v, dot_of(t));
+      if (v9938_) {
+        v9938_->write_control(v, dot_of(t));
+      } else {
+        vdp_.write_control(v, dot_of(t));
+      }
       next_sync_ = t;
       return;
     case 0xA0:
@@ -780,11 +1044,20 @@ private:
 
   // ---- the devices' clocks, brought up to the CPU ----
 
+  // The video chip catches up to `dot`: the MSX1's TMS9918A family, or the MSX2's V9938 (the V9958 on an MSX2+).
+  void vdp_run_to(std::int64_t dot) {
+    if (v9938_) {
+      v9938_->run_to(dot);
+    } else {
+      vdp_.run_to(dot);
+    }
+  }
+
   void sync() {
     const auto t = now();
-    vdp_.run_to(dot_of(t));
-    cpu_.FlagI = vdp_.interrupt();
-    next_sync_ = std::max(cycle_of(vdp_.next_event()), t + 1);
+    vdp_run_to(dot_of(t));
+    cpu_.FlagI = v9938_ ? v9938_->interrupt() : vdp_.interrupt();
+    next_sync_ = std::max(cycle_of(v9938_ ? v9938_->next_event() : vdp_.next_event()), t + 1);
   }
 
   // The PSG's port A: the joystick port register 15 bit 6 picks (bits 0-5: up, down, left, right, trigger A, trigger
@@ -899,6 +1172,9 @@ private:
   // ---- power and reset ----
 
   void power_on() {
+    // The MSX2+'s cold-start latch at &F4: the BIOS reads it to tell a reset from a power-on (seen at &146A). The
+    // FS-A1WX's latch is inverted (its BIOS complements what it reads and writes), so it powers on as &FF.
+    boot_status_ = setup_.tc8566 ? 0xFF : 0x00; // (the FS-A1WX is the only model with the TC8566AF)
     // RAM at power-on: a fixed pattern (&00 and &FF in alternate 128-byte runs), so runs repeat
     for (std::size_t i = 0; i < ram_.size(); ++i) {
       ram_[i] = (i & 0x80) == 0 ? 0x00 : 0xFF;
@@ -906,7 +1182,11 @@ private:
     const auto cycles = cpu_.TotalExecutedCycles;
     cpu_.Reset();
     cpu_.TotalExecutedCycles = cycles;
-    vdp_.power_on();
+    if (v9938_) {
+      v9938_->power_on(vdp_frame_end_ - v9938_->frame_dots());
+    } else {
+      vdp_.power_on();
+    }
     psg_.reset();
     reset_machine();
   }
@@ -914,11 +1194,17 @@ private:
   // The reset button: the CPU, the VDP, the PSG and the PPI reset (all slots back to 0), the cartridges' mappers too.
   void reset_machine() {
     cpu_.ResetLine();
-    vdp_.reset();
+    if (v9938_) {
+      v9938_->reset();
+    } else {
+      vdp_.reset();
+    }
     psg_.update(synth_, static_cast<int>(std::max<std::int64_t>(cpu_.TotalExecutedCycles, 0)));
     psg_.reset();
     ppi_.reset();
     sub_.fill(0);
+    mapper_ = {3, 2, 1, 0};
+    kanji_address_.fill(0);
     for (auto& c : cart_) {
       if (c.loaded()) {
         c.reset();
@@ -956,8 +1242,18 @@ private:
       case Dev::Logo:
         read_[p] = setup_.logo.data() + (p - 4) * kPage;
         break;
+      case Dev::SubRom:
+        read_[p] = setup_.sub_rom.data() + p * kPage;
+        break;
+      case Dev::Kanji:
+        read_[p] = setup_.kanji_basic.data() + (p - 2) * kPage;
+        break;
       case Dev::Ram: {
-        auto* r = ram_.data() + (p * kPage - (0x10000 - ram_.size()));
+        // an MSX2's memory mapper: the 16K segment its page register names (wrapping at the RAM fitted); an MSX1's
+        // RAM at the top of the address space
+        const std::size_t offset =
+            v9938_ ? ((mapper_[p / 2] * 2 + (p & 1)) * kPage) & (ram_.size() - 1) : p * kPage - (0x10000 - ram_.size());
+        auto* r = ram_.data() + offset;
         read_[p] = r;
         write_[p] = r;
         break;
@@ -973,7 +1269,7 @@ private:
         break;
       }
       case Dev::DiskRom:
-        if (p == 2) {
+        if (p == 2 || p == 4) {
           read_[p] = disk_rom_.data(); // (&4000-&5FFF: the ROM alone)
         } else {
           cart_of_[p] = kDiskPage; // (&6000-&7FFF: the registers at its top)
@@ -1292,7 +1588,11 @@ private:
   }
   [[nodiscard]] std::string save_ram_name() const override { return "MSX-cartridge-sram"; }
   [[nodiscard]] std::vector<std::uint8_t> save_ram() const override {
+    // Keep the original record format. Hash zero identifies the RTC's two
+    // banks of 13 nibbles and survives opening the same library on MSX1.
     auto library = sram_library_;
+    if (v9938_)
+      library[0] = {rtc_.ram().begin(), rtc_.ram().end()};
     for (const auto& c : cart_) {
       if (c.loaded() && c.has_sram()) {
         library[c.hash()] = c.sram();
@@ -1313,6 +1613,7 @@ private:
   }
   void load_save_ram(std::span<const std::uint8_t> data) override {
     sram_library_.clear();
+    rtc_.ram().fill(0);
     std::size_t i = 0;
     while (i + 12 <= data.size()) {
       std::uint64_t hash = 0;
@@ -1331,6 +1632,8 @@ private:
                                  data.begin() + static_cast<std::ptrdiff_t>(i + size));
       i += size;
     }
+    if (v9938_ && sram_library_.contains(0) && sram_library_[0].size() == rtc_.ram().size())
+      std::copy_n(sram_library_[0].begin(), rtc_.ram().size(), rtc_.ram().begin());
     for (auto& c : cart_) {
       restore_sram(c);
     }
@@ -1626,9 +1929,11 @@ private:
   struct VdpRegsDomain final : MemoryDomain {
     const Msx* m = nullptr;
     [[nodiscard]] std::string_view name() const override { return "VDP Registers"; }
-    [[nodiscard]] std::uint64_t size() const override { return 9; } // (R0-R7, then the status)
+    [[nodiscard]] std::uint64_t size() const override { return m->v9938_ ? 48 : 9; }
     [[nodiscard]] bool writable() const override { return false; }
     [[nodiscard]] std::uint8_t peek(std::uint64_t a) const override {
+      if (m->v9938_)
+        return a < 47 ? m->v9938_->reg(int(a)) : m->v9938_->status();
       return a < 8 ? m->vdp_.reg(static_cast<int>(a)) : m->vdp_.status();
     }
     void poke(std::uint64_t, std::uint8_t) override {}
@@ -1653,7 +1958,7 @@ private:
     if (domain_ptrs_.empty()) {
       ram_domain_.rebind(ram_);
       bios_domain_.rebind(setup_.bios);
-      vram_domain_.rebind(vdp_.vram());
+      vram_domain_.rebind(v9938_ ? v9938_->vram() : vdp_.vram());
       bus_domain_.m = this;
       for (std::size_t c = 0; c < 2; ++c) {
         cart_domain_[c].m = this;
@@ -1673,6 +1978,13 @@ private:
   Cpu cpu_;
   devices::Ppi8255<Msx> ppi_;
   Tms9918 vdp_;
+  // the MSX2's: the video chip in place of vdp_ (null on an MSX1), the clock, the MSX2+'s cold-start latch, the
+  // memory mapper's four page registers and the kanji ROM's two address counters
+  std::unique_ptr<devices::V9938> v9938_;
+  devices::Rp5c01 rtc_;
+  std::uint8_t boot_status_ = 0;
+  std::array<std::uint8_t, 4> mapper_{};
+  std::array<unsigned, 2> kanji_address_{};
   devices::Ay3891x psg_;
   static constexpr int kPsgHz = 1'789'773; // (the CPU's clock / 2; the PSG is run at exactly half the CPU's)
   devices::StereoSynth synth_;
@@ -1806,7 +2118,8 @@ public:
                                 "MSX",
                                 "MSX",
                                 "Vitrine contributors",
-                                "The MSX1 standard's home computers: Europe's, America's and Japan's, or C-BIOS.",
+                                "MSX1, MSX2 and MSX2+ with Philips NMS 8245, Sony HB-F1XD and HB-F1XV, Panasonic FS-A1 "
+                                "and FS-A1WX, and C-BIOS.",
                                 "ASCII / Microsoft"};
     return kInfo;
   }
@@ -1853,6 +2166,86 @@ public:
            "Sony HB-701FD (its drive single-sided: 720K disks don't read)", S::Acceptable},
           {"8954e59aa79310c7b719ecf0cde1e82fb731dcd1", 16384,
            "Philips VG-8235 (its drive single-sided: 720K disks don't read)", S::Acceptable}}},
+        {"msx.8245",
+         "Philips NMS 8245 system ROM: BIOS, BASIC, sub-ROM and disk ROM (MSX2, 64K)",
+         false,
+         {{"cc57c1dcd7249ea9f8e2547244592e7d97308ed0", 65536, "NMS8245SystemROM1.08.bin", S::Ideal}}},
+        {"msx.a1",
+         "Panasonic FS-A1 system ROM: BIOS, BASIC, sub-ROM and firmware (MSX2, 128K)",
+         false,
+         {{"7bbe3f355d3129592268ae87f40ea7e3ced88f98", 131072, "Panasonic_FS-A1_firmware.rom", S::Ideal}}},
+        {"msx.xd",
+         "Sony HB-F1XD BIOS and MSX BASIC (MSX2)",
+         false,
+         {{"4ce41fcc1a603411ec4e99556409c442078f0ecf", 32768, "hb-f1xd_basic-bios2.rom", S::Ideal}}},
+        {"msx.xdsub",
+         "Sony HB-F1XD sub-ROM (MSX2)",
+         false,
+         {{"0fbd45ef3dd7bb82d4c31f1947884f411f1ca344", 16384, "hb-f1xd_msx2sub.rom", S::Ideal}}},
+        {"msx.xddisk",
+         "Sony HB-F1XD disk ROM (WD2793)",
+         false,
+         {{"12f2cc79b3d09723840bae774be48c0d721ec1c6", 16384, "hb-f1xd_disk.rom", S::Ideal}}},
+        {"msx.wx",
+         "Panasonic FS-A1WX BIOS and MSX BASIC (MSX2+)",
+         false,
+         {{"e90f80a61d94c617850c415e12ad70ac41e66bb7", 32768, "fs-a1wx_basic-bios2p.rom", S::Ideal}}},
+        {"msx.plus_sub",
+         "MSX2+ sub-ROM (the FS-A1WX's; the HB-F1XV's is the same)",
+         false,
+         {{"fe0254cbfc11405b79e7c86c7769bd6322b04995", 16384, "fs-a1wx_msx2psub.rom", S::Ideal}}},
+        {"msx.wxdisk",
+         "Panasonic FS-A1WX disk ROM (TC8566AF)",
+         false,
+         {{"bb59c849898d46a23fdbd0cc04ab35088e74a18d", 16384, "fs-a1wx_disk.rom", S::Ideal}}},
+        {"msx.wxfont",
+         "Panasonic FS-A1WX kanji font (JIS levels 1 and 2)",
+         false,
+         {{"5aff2d9b6efc723bc395b0f96f0adfa83cc54a49", 262144, "fs-a1wx_kanjifont.rom", S::Ideal}}},
+        {"msx.wxkanji",
+         "Panasonic FS-A1WX Kanji BASIC",
+         false,
+         {{"1ef3956f7f918873fb9b031339bba45d1e5e5878", 32768, "fs-a1wx_kanjibasic.rom", S::Ideal}}},
+        {"msx.xv",
+         "Sony HB-F1XV BIOS and MSX BASIC (MSX2+)",
+         false,
+         {{"174c9254f09d99361ff7607630248ff9d7d8d4d6", 32768, "f1xvbios.rom", S::Ideal}}},
+        {"msx.xvdisk",
+         "Sony HB-F1XV disk ROM (WD2793)",
+         false,
+         {{"5a4e7dbbfb759109c7d2a3b38bda9c60bf6ffef5", 16384, "f1xvdisk.rom", S::Ideal}}},
+        {"msx.xvfont",
+         "Sony HB-F1XV kanji font (JIS levels 1 and 2)",
+         false,
+         {{"218d91eb6df2823c924d3774a9f455492a10aecb", 262144, "f1xvkfn.rom", S::Ideal}}},
+        {"msx.xvkanji",
+         "Sony HB-F1XV Kanji BASIC",
+         false,
+         {{"dcc3a67732aa01c4f2ee8d1ad886444a4dbafe06", 32768, "f1xvkdr.rom", S::Ideal}}},
+        {"msx.cb2eu",
+         "C-BIOS 0.29a, MSX2 European (free; shipped in firmware/msx)",
+         false,
+         {{"d6aad8b5f84fe1dcd3f9018b81aa0ff3e30e4886", 32768, "cbios_main_msx2_eu.rom", S::Ideal}}},
+        {"msx.cb2jp",
+         "C-BIOS 0.29a, MSX2 Japanese (free; shipped in firmware/msx)",
+         false,
+         {{"47cc280f0d8b0611fdb1069e6fd7b854cae93546", 32768, "cbios_main_msx2_jp.rom", S::Ideal}}},
+        {"msx.cbplus",
+         "C-BIOS 0.29a, MSX2+ (free; shipped in firmware/msx)",
+         false,
+         {{"eedb8e7fa7a3add746b76a87077b3af8c2fc07aa", 32768, "cbios_main_msx2+.rom", S::Ideal}}},
+        {"msx.cbsub",
+         "C-BIOS 0.29a sub-ROM for MSX2 and MSX2+ (free; shipped in firmware/msx)",
+         false,
+         {{"2fcb40413e7d373f0f2dbdc815ce18746ddf3684", 16384, "cbios_sub.rom", S::Ideal}}},
+        {"msx.cb2logo",
+         "C-BIOS 0.29a logo ROM, MSX2 (free; shipped in firmware/msx)",
+         false,
+         {{"d4e5b98ce23573669fb44447582d656e390791c0", 16384, "cbios_logo_msx2.rom", S::Ideal}}},
+        {"msx.cbpluslogo",
+         "C-BIOS 0.29a logo ROM, MSX2+ (free; shipped in firmware/msx)",
+         false,
+         {{"db2635ef7e3f8589518dca65f2e3b515edc5372d", 16384, "cbios_logo_msx2+.rom", S::Ideal}}},
         {"msx.cbios_main_eu",
          "C-BIOS 0.29a, MSX1 European (free; shipped in firmware/msx)",
          false,
