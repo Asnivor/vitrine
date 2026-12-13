@@ -68,3 +68,13 @@ In the 4 MHz chip's units (2026-11-04): SRT 2-32 ms, HLT 4-508 ms, HUT 32-512 ms
   (MAME's `set_ready_line_connected(false)`). Seeks and Sense Drive Status see every fitted drive
   ready, with or without a disk or its motor, and no ready change interrupts. A read or write still
   needs the disk turning; without one it ends in Not Ready.
+
+## TC
+
+`terminal_count()` (2026-12-13) is the TC input, for a machine that wires it (the Amstrad PCW's gate array; the CPC
+and the +3 don't). Pulsed in a read or write's execution phase, the transfer stops after the bytes taken (a read
+stopped in a sector or the gap after it finishes inside the chip) and the command ends as a normal termination:
+IC 00, no EN, the next sector's R, or C + 1 and R 1 after EOT (the datasheet's table for MT = 0). Pulsed once a
+transfer has ended but before its result is read, the same: this model ends a transfer a little sooner than the chip
+would notice TC. A real error (ND, DE, OR...) stands. The state section is version 3 (it holds the TC seen); version
+2 states still load.

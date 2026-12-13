@@ -54,6 +54,12 @@ public:
   [[nodiscard]] std::uint8_t read_status();
   std::uint8_t read_data();
   void write_data(std::uint8_t data);
+  // The TC input, for a machine that wires it (the Amstrad PCW's gate array; the CPC and the +3 don't): asserted
+  // during a read or write's execution phase, the transfer stops after the bytes taken so far and the command ends
+  // as a normal termination (IC = 00, no EN) with the next sector's R, or C + 1 and R = 1 after EOT (the datasheet's
+  // table for MT = 0). Asserted once a read or write has ended but before its result is read, the same (this model
+  // ends a transfer a little sooner than the chip would notice TC).
+  void terminal_count();
 
   void sync_state(emu::StateArchive& ar);
 
@@ -119,6 +125,7 @@ private:
   void enter_result_prepared();
   void raise_int();
   void lower_int();
+  void apply_terminal_count();
 
   std::int64_t cpu_hz_ = 3'546'900;
   Phase phase_ = Phase::Idle;
@@ -207,6 +214,7 @@ private:
   int unit_ = 0;
   int side_ = 0;
   bool int_active_ = false;
+  bool tc_ = false;  // TC seen during this command's execution phase
 };
 
 } // namespace vitrine::devices

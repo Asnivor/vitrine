@@ -195,6 +195,10 @@ find_package(WavPack CONFIG REQUIRED)
 target_link_libraries(vitrine_devices PRIVATE WavPack::WavPack)
 vitrine_target_defaults(vitrine_devices)
 
+# The MCS-48 microcontrollers (the PCW's keyboard controller).
+target_sources(vitrine_devices PRIVATE
+  cpu/mcs48/mcs48.h)
+
 # The Dragon's and the Tandy Color Computer's chips: the 6809, the SAM, the VDG and the full 6821 PIA.
 target_sources(vitrine_devices PRIVATE
   cpu/m6809/m6809.h
@@ -341,6 +345,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ted7360/tests/ted7360_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tv_decoder/tests/tv_decoder_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6809/tests/m6809_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mcs48/tests/mcs48_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6821/tests/pia6821_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/logic/mc6883/tests/mc6883_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/mc6847/tests/mc6847_tests.cpp

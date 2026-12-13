@@ -1,0 +1,34 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# MCS-48 (8048, 8049, 8035, 8039)
+
+Intel's MCS-48 single-chip microcontrollers, `Mcs48<Link>`, and the UPI-41 (8041/8741) built on them: the Amstrad
+PCW's keyboard controller (`cores/pcw`) is an 8048 running its own ROM (40027), its printer controller an 8041 (40026).
+
+## Origin
+
+Vitrine's own, written from Intel's *MCS-48 Family of Single Chip Microcomputers User's Manual* (1980): the
+instruction set and its cycle counts, the two register banks and the 8-level stack in the internal RAM (PC and
+PSW's top four bits pushed, RETR restoring them and ending the interrupt), the timer/event counter (the timer
+every 32 machine cycles, the counter on T1's falling edges, the overflow flag JTF tests and clears), the external
+interrupt (level, vector 3) and the timer's (vector 7), the quasi-bidirectional ports (a read is the pins ANDed with
+the latch), conditional jumps within the page of their address byte, MOVP and MOVP3, SEL MB at the next JMP or
+CALL.
+
+- `mcs48.h`: the CPU, header-only over the machine's wiring (no virtual calls). `step()` runs one instruction (or
+  takes an interrupt) and returns its machine cycles (1 or 2; one machine cycle is 15 clocks).
+
+The UPI-41 (`Variant::Upi41`, from Intel's *UPI-41A/41AH/42/42AH User's Manual*): the host interface
+(`host_read`/`host_write`: the data bus buffer in and out with IBF and OBF, the status register with F0, F1 set from
+A0 on a host write, and its own four bits from MOV STS,A), OUT DBB,A, IN A,DBB, JOBF, JNIBF, EN DMA and EN FLAGS (no
+effect here), and the IBF interrupt (vector 3) in place of /INT.
+
+Not modelled: the 8243 port expander (MOVD reads 0), the UPI's DMA and flag outputs, the 8042's larger memories, the
+single-step and external-access pins, power-down.
+
+## Tests
+
+`tests/mcs48_tests.cpp`: arithmetic and DA, CALL/DJNZ/RET and the stack, the cycle counts of a few instructions,
+the timer's overflow interrupt and RETR, the ports read through their latches, BUS and the test pins, register bank
+1 with @R indirection, the external interrupt. The PCW's keyboard tests (`cores/pcw/tests`) run the real 40027
+ROM through it.
