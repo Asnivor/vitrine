@@ -212,6 +212,16 @@ add_library(vitrine_msx STATIC
 target_link_libraries(vitrine_msx PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_msx)
 
+add_library(vitrine_m5 STATIC
+  m5/keyboard.cpp
+  m5/keyboard.h
+  m5/m5.cpp
+  m5/m5.h
+  m5/m5_tape.cpp
+  m5/m5_tape.h)
+target_link_libraries(vitrine_m5 PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_m5)
+
 add_library(vitrine_zx80 STATIC
   zx80/keyboard.cpp
   zx80/keyboard.h
@@ -272,5 +282,5 @@ add_library(vitrine::cores ALIAS vitrine_cores)
 add_library(vitrine_zx81 STATIC zx81/zx81.cpp zx81/zx81.h zx81/zx81_tape.h)
 target_link_libraries(vitrine_zx81 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_zx81)
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_m5 vitrine_oric vitrine_atari800 vitrine_dragon vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2)
 vitrine_target_defaults(vitrine_cores)
