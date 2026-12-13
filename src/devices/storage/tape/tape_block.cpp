@@ -52,6 +52,7 @@ const char* tape_block_type_name(TapeBlockType type) {
   case TapeBlockType::OricData: return "Oric File";
   case TapeBlockType::CasData: return "CAS data";
   case TapeBlockType::MsxCasData: return "MSX CAS data";
+  case TapeBlockType::SviCasData: return "SVI CAS data";
   }
   return "Unknown";
 }

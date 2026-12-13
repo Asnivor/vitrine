@@ -1469,6 +1469,23 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.msx .lg-main1 { left: 7dp; top: 15dp; font-size: 15dp; }
 .osk.msx .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
 
+/* The Spectravideo SVI-318/328 (cores/svi/keyboard.cpp): the SVI-328's cream case with its dark brown keys and the
+   function row in the machine's grey; the keypad block at the right. */
+.osk.svi { background-color: #c9c2b4f2; border-color: #8d8678; }
+.osk.svi .osk-row { height: 48dp; }
+.osk.svi .osk-key {
+  height: 44dp; border-radius: 3dp; color: #f2efe8;
+  background-color: #4a3f34; border: 1dp #635648; border-bottom-color: #241d17; border-right-color: #33291f;
+}
+.osk.svi .osk-key:hover { background-color: #574a3d; }
+.osk.svi .osk-key.modifier { background-color: #7d7263; border-color: #948878; }
+.osk.svi .osk-key.accent { color: #241d17; background-color: #d8d2c6; border-color: #efe9dd; border-bottom-color: #a29a8b; }
+.osk.svi .osk-key.accent:hover { background-color: #e6e0d4; }
+.osk.svi .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.svi .lg-top1 { left: 7dp; top: 3dp; font-size: 9dp; }
+.osk.svi .lg-main1 { left: 7dp; top: 15dp; font-size: 15dp; }
+.osk.svi .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+
 /* The Sord M5: the machine's light grey case with dark grey keys and the function row in its orange-brown; the
    cursor arrows small above @ ; : and /. */
 .osk.m5 { background-color: #c9c5bcf2; border-color: #8d897f; }

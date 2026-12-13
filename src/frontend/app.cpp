@@ -1673,6 +1673,10 @@ const BezelModel* App::machine_monitor() const {
     // a TV, as most were; Philips' MSX computers came with its colour monitor in Europe
     return find_bezel(session_->settings().get_string("display") == "Monitor" ? "cm8833" : "tv");
   }
+  if (core == "svi") {
+    // the SVI computers were sold to plug into a TV; a monitor on its video output too
+    return find_bezel(session_->settings().get_string("display") == "Monitor" ? "cm8833" : "tv");
+  }
   if (core == "atari800") {
     // a silver colour TV with a monitor input, as in a photograph of an 800 XL set-up; on the monitor socket the
     // Commodore 1702, the monitor Atari owners used (Atari never sold one for its 8-bit computers)
