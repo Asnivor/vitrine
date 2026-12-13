@@ -40,8 +40,16 @@ void Dave::reset() {
   tone_count_.fill(0);
   tone_level_.fill(0);
   noise_count_ = 0;
-  noise_lfsr_ = 1;
+  // The polynomial counters are seeded with all ones (the documentation's best guess for power-on; any
+  // non-zero seed gives the same 2^n - 1 sequence).
+  poly4_ = 0x0F;
+  poly5_ = 0x1F;
+  poly7_ = 0x7F;
+  polyvar_ = 0x1FFFF;
   noise_level_ = 0;
+  final_.fill(0);
+  last_final_.fill(false);
+  falling_.fill(false);
 }
 
 std::uint8_t Dave::read_physical(std::uint32_t address) const {
@@ -98,8 +106,22 @@ void Dave::selectable_edge() {
 }
 
 int Dave::tone_period(int channel) const {
-  return (regs_[static_cast<std::size_t>(channel * 2)] | ((regs_[static_cast<std::size_t>(channel * 2 + 1)] & 0x0F) << 8)) + 1;
+  const auto u = static_cast<std::size_t>(channel * 2);
+  return (regs_[u] | ((regs_[u + 1] & 0x0F) << 8)) + 1;
 }
+
+void Dave::clock_polynomial(std::uint32_t& state, int bits, int tap_a, int tap_b) {
+  const std::uint32_t mask = (1u << bits) - 1;
+  const std::uint32_t feedback = ((state >> tap_a) ^ (state >> tap_b)) & 1u;
+  state = ((state << 1) & mask) | feedback;
+  if (state == 0) {
+    state = mask;  // the all-zero state would never leave zero
+  }
+}
+
+std::uint32_t& Dave::noise_counter() { return (regs_[6] & 0x10) != 0 ? poly7_ : polyvar_; }
+
+std::uint32_t Dave::noise_polynomial() const { return (regs_[6] & 0x10) != 0 ? poly7_ : polyvar_; }
 
 void Dave::tick(int tstates, std::uint32_t now) {
   if (tstates <= 0) {
@@ -137,39 +159,101 @@ void Dave::tick(int tstates, std::uint32_t now) {
 }
 
 void Dave::sound_tick(std::uint32_t at) {
-  bool tone_edge[3] = {false, false, false};
+  const bool swap = (regs_[6] & 0x10) != 0;  // exchange the 7-bit and variable polynomial counters
+
+  // The polynomial counters used by the tones run continuously at 250 kHz, independently of the tones
+  // that sample them. The 4-bit and 5-bit counters always clock at 250 kHz; of the 7-bit and variable
+  // pair, the one on the tone side does. The selectable length is A6 bits 2-3 (17, 15, 11 or 9 bits).
+  int var_bits = 17, var_tap_a = 16, var_tap_b = 13;
+  switch ((regs_[6] >> 2) & 3) {
+  case 1: var_bits = 15, var_tap_a = 14, var_tap_b = 13; break;
+  case 2: var_bits = 11, var_tap_a = 10, var_tap_b = 8; break;
+  case 3: var_bits = 9, var_tap_a = 8, var_tap_b = 4; break;
+  default: break;
+  }
+  clock_polynomial(poly4_, 4, 3, 2);
+  clock_polynomial(poly5_, 5, 4, 2);
+  if (swap) {
+    clock_polynomial(polyvar_, var_bits, var_tap_a, var_tap_b);
+  } else {
+    clock_polynomial(poly7_, 7, 6, 5);
+  }
+
+  // The tone channels. On a counter overflow the pure tone toggles its flip-flop; with distortion it
+  // takes the selected polynomial counter's output instead. The high-pass filter clears the flip-flop
+  // on the controlling channel's falling edge: tone 0 uses tone 1, tone 1 uses tone 2 and tone 2 uses
+  // the noise. The edges are the channels' final outputs, one 250 kHz tick old (the model registers them).
   for (int ch = 0; ch < 3; ++ch) {
-    auto& count = tone_count_[static_cast<std::size_t>(ch)];
+    const auto u = static_cast<std::size_t>(ch);
     if ((regs_[7] & (1 << ch)) != 0) {  // held in sync: low and stopped
-      tone_level_[static_cast<std::size_t>(ch)] = 0;
-      count = 0;
+      tone_level_[u] = 0;
+      tone_count_[u] = 0;
       continue;
     }
-    if (++count >= tone_period(ch)) {
-      count = 0;
-      tone_level_[static_cast<std::size_t>(ch)] ^= 1;
-      tone_edge[ch] = true;
+    if (++tone_count_[u] >= tone_period(ch)) {
+      tone_count_[u] = 0;
+      switch ((regs_[static_cast<std::size_t>(ch * 2 + 1)] >> 4) & 3) {
+      case 1: tone_level_[u] = static_cast<int>(poly4_ & 1); break;
+      case 2: tone_level_[u] = static_cast<int>(poly5_ & 1); break;
+      case 3:
+        tone_level_[u] = static_cast<int>((swap ? polyvar_ : poly7_) & 1);
+        break;
+      default: tone_level_[u] ^= 1; break;
+      }
       const int sel = (regs_[7] >> 5) & 3;
       if (sel == ch + 2) {
-        selectable_edge();  // a tone channel clocks the selectable interrupt, on every edge
+        selectable_edge();  // the tone counter itself clocks the selectable interrupt, on every overflow
       }
     }
+    const int clock_channel = ch == 0 ? 1 : ch == 1 ? 2 : 3;
+    const bool hpf = (regs_[static_cast<std::size_t>(ch * 2 + 1)] & 0x40) != 0;
+    if (hpf && falling_[static_cast<std::size_t>(clock_channel)]) {
+      tone_level_[u] = 0;
+    }
   }
-  // the noise: a 17-bit polynomial counter clocked at 31.25 kHz or by a tone channel
+
+  // The noise polynomial counter is clocked at 31.25 kHz (every eighth 250 kHz tick) or by a tone
+  // channel's falling edge. Its length is A6 bits 2-3, unless the counters are swapped, when it is the
+  // fixed 7-bit one. The low-pass filter samples it on tone 2's falling edge instead, the high-pass
+  // filter clears it on tone 0's, and the ring modulator XNORs it with tone 1.
   const int src = regs_[6] & 3;
-  bool clock = false;
+  bool noise_clocked = false;
   if (src == 0) {
-    clock = ++noise_count_ >= 8;
-    if (clock) {
+    if (++noise_count_ >= 8) {
       noise_count_ = 0;
+      noise_clocked = true;
     }
   } else {
-    clock = tone_edge[src - 1];
+    noise_clocked = falling_[static_cast<std::size_t>(src - 1)];
   }
-  if (clock) {
-    const auto feedback = ((noise_lfsr_ >> 0) ^ (noise_lfsr_ >> 3)) & 1;  // x^17 + x^14 + 1
-    noise_lfsr_ = (noise_lfsr_ >> 1) | (feedback << 16);
-    noise_level_ = static_cast<int>(noise_lfsr_ & 1);
+  auto& counter = noise_counter();
+  if (noise_clocked) {
+    if (swap) {
+      clock_polynomial(poly7_, 7, 6, 5);
+    } else {
+      clock_polynomial(polyvar_, var_bits, var_tap_a, var_tap_b);
+    }
+  }
+  const auto counter_out = static_cast<int>(counter & 1);
+  const bool low_pass = (regs_[6] & 0x20) != 0;
+  if (low_pass ? falling_[2] : noise_clocked) {
+    noise_level_ = counter_out;
+  }
+  if ((regs_[6] & 0x40) != 0 && falling_[0]) {
+    noise_level_ = 0;
+  }
+
+  // Ring modulation: XNOR the channel with the one the documentation names (tone 0 with tone 2, tone 1
+  // with the noise, tone 2 with tone 0, the noise with tone 1), using the previous tick's other input so
+  // the cross-coupled channels have a settled value.
+  const int pre[4] = {tone_level_[0], tone_level_[1], tone_level_[2], noise_level_};
+  final_[0] = (regs_[1] & 0x80) != 0 ? static_cast<int>(pre[0] == last_final_[2]) : pre[0];
+  final_[1] = (regs_[3] & 0x80) != 0 ? static_cast<int>(pre[1] == last_final_[3]) : pre[1];
+  final_[2] = (regs_[5] & 0x80) != 0 ? static_cast<int>(pre[2] == last_final_[0]) : pre[2];
+  final_[3] = (regs_[6] & 0x80) != 0 ? static_cast<int>(pre[3] == last_final_[1]) : pre[3];
+  for (std::size_t i = 0; i < final_.size(); ++i) {
+    falling_[i] = last_final_[i] != 0 && final_[i] == 0;
+    last_final_[i] = final_[i];
   }
   output(at);
 }
@@ -184,11 +268,11 @@ void Dave::output(std::uint32_t at) {
       continue;
     }
     for (int ch = 0; ch < 3; ++ch) {
-      if (tone_level_[static_cast<std::size_t>(ch)] != 0) {
+      if (final_[static_cast<std::size_t>(ch)] != 0) {
         side[s] += regs_[static_cast<std::size_t>(base + ch)] & 0x3F;
       }
     }
-    if (noise_level_ != 0) {
+    if (final_[3] != 0) {
       side[s] += regs_[static_cast<std::size_t>(base + 3)] & 0x3F;
     }
   }
@@ -278,7 +362,7 @@ void Dave::write_port(std::uint8_t port, std::uint8_t value) {
 }
 
 void Dave::sync_state(emu::StateArchive& ar) {
-  ar.section("Dave", 2, [&] {
+  ar.section("Dave", 3, [&] {
     ar.sync_array("Page", std::span(page_));
     ar.sync("IrqStatus", irq_status_);
     ar.sync("IrqEnable", irq_enable_);
@@ -295,8 +379,14 @@ void Dave::sync_state(emu::StateArchive& ar) {
     ar.sync_array("ToneCount", std::span(tone_count_));
     ar.sync_array("ToneLevel", std::span(tone_level_));
     ar.sync("NoiseCount", noise_count_);
-    ar.sync("NoiseLfsr", noise_lfsr_);
+    ar.sync("Poly4", poly4_);
+    ar.sync("Poly5", poly5_);
+    ar.sync("Poly7", poly7_);
+    ar.sync("PolyVar", polyvar_);
     ar.sync("NoiseLevel", noise_level_);
+    ar.sync_array("Final", std::span(final_));
+    ar.sync_array("LastFinal", std::span(last_final_));
+    ar.sync_array("Falling", std::span(falling_));
     ar.sync_array("Out", std::span(out_));
   });
 }

@@ -21,8 +21,11 @@ namespace vitrine::devices {
 //
 // Ports (the core decodes A0-BF to it):
 //   A0-A5  tone 0-2 period: 12 bits (low byte, then bits 8-11 in the next register's low nibble); the high
-//          nibble's distortion, filter and ring-modulation bits are kept but not yet heard
-//   A6     noise: bits 0-1 its clock (31.25 kHz, or tone 0, 1 or 2)
+//          nibble selects the polynomial-counter distortion (none, 4, 5 or 7/17-bit), the high-pass filter
+//          and the ring modulator
+//   A6     noise: bits 0-1 its clock (31.25 kHz, or tone 0, 1 or 2); bits 2-3 the polynomial length
+//          (17, 15, 11 or 9); bit 4 swaps the 7-bit and variable counters between tones and noise; bits
+//          5-7 the low-pass filter, high-pass filter and ring modulator
 //   A7     bits 0-2 hold tone 0-2 in sync (low, stopped); bit 3 the left output is A8's value (D/A); bit 4 the
 //          right output is AC's; bits 5-6 the selectable interrupt: 1 kHz, 50 Hz, tone 0 or tone 1
 //   A8-AB  left volumes (6 bits): tones 0-2 and noise; AC-AF the right's
@@ -90,6 +93,12 @@ public:
 
   // Direct register view for tests and tools.
   [[nodiscard]] const std::array<std::uint8_t, 16>& registers() const { return regs_; }
+  // The channels' outputs as the mixer sees them (tone 0-2 and the noise), after distortion, filters and
+  // ring modulation, for tests.
+  [[nodiscard]] int tone_output(int channel) const { return final_[static_cast<std::size_t>(channel & 3)]; }
+  [[nodiscard]] int noise_output() const { return final_[3]; }
+  // The state of the polynomial counter currently feeding the noise channel (17 bits at most).
+  [[nodiscard]] std::uint32_t noise_polynomial() const;
 
   static constexpr std::uint8_t kSelLevel = 0x01, kSelLatch = 0x02, k1HzLevel = 0x04, k1HzLatch = 0x08,
                                 kInt1Level = 0x10, kInt1Latch = 0x20, kInt2Level = 0x40, kInt2Latch = 0x80,
@@ -100,6 +109,10 @@ private:
   void selectable_edge();
   [[nodiscard]] int tone_period(int channel) const;
   void output(std::uint32_t at);
+  // One clock of a maximal-length polynomial counter: the register shifts left, the new bit 0 is the
+  // XOR of the two taps, and that bit is the counter's output. A zero state is reloaded with all ones.
+  static void clock_polynomial(std::uint32_t& state, int bits, int tap_a, int tap_b);
+  [[nodiscard]] std::uint32_t& noise_counter();
 
   std::vector<std::uint8_t> ram_;
   std::array<bool, kPages> present_{};
@@ -117,10 +130,13 @@ private:
 
   std::array<std::uint8_t, 16> regs_{};  // A0-AF
   std::array<int, 3> tone_count_{};
-  std::array<int, 3> tone_level_{};
+  std::array<int, 3> tone_level_{};   // each tone's flip-flop (or sampled polynomial bit)
   int noise_count_ = 0;
-  std::uint32_t noise_lfsr_ = 1;
-  int noise_level_ = 0;
+  std::uint32_t poly4_ = 0, poly5_ = 0, poly7_ = 0, polyvar_ = 0;  // the polynomial counters
+  int noise_level_ = 0;                                            // the noise's sample-and-hold
+  std::array<int, 4> final_{};       // tone 0-2 and noise, after filters and ring modulation
+  std::array<int, 4> last_final_{};  // their value at the previous 250 kHz tick
+  std::array<bool, 4> falling_{};    // a one-tick edge marker for the filters and clocks
   std::array<int, 2> out_{};
   StereoSynth* synth_ = nullptr;
 };
