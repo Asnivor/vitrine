@@ -190,6 +190,16 @@ add_library(vitrine_c128 STATIC
 target_link_libraries(vitrine_c128 PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_c64)
 vitrine_target_defaults(vitrine_c128)
 
+add_library(vitrine_einstein STATIC
+  einstein/disk.cpp
+  einstein/disk.h
+  einstein/einstein.cpp
+  einstein/einstein.h
+  einstein/keyboard.cpp
+  einstein/keyboard.h)
+target_link_libraries(vitrine_einstein PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_einstein)
+
 add_library(vitrine_mtx STATIC
   mtx/cfx.cpp
   mtx/cfx.h
