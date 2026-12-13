@@ -34,9 +34,10 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* from the top, not centred: the search box stays put while the cards under it narrow */
+  justify-content: flex-start;
   min-height: 100%;
-  padding: 28dp 0;
+  padding: 48dp 0 28dp 0;
   box-sizing: border-box;
 }
 
@@ -62,28 +63,125 @@ body {
   color: #8b95a7;
 }
 
-.cards {
+/* The search box under the tagline */
+.search {
+  position: relative;
+  margin-top: 30dp;
+  width: 420dp;
+  max-width: 100%;
+}
+.search-field {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10dp 40dp 10dp 16dp;
+  border-radius: 10dp;
+  background-color: #0e131c;
+  border: 1dp #2b3449;
+  color: #e8ecf3;
+  font-size: 15dp;
+  cursor: text;
+}
+.search-field:focus { border-color: #5b8cff; }
+/* RmlUi has no placeholder: a hint behind the empty field (it lets clicks through to it) */
+.search-hint {
+  position: absolute;
+  left: 17dp; top: 11dp;
+  font-size: 15dp;
+  color: #566074;
+  pointer-events: none;
+}
+.search-clear {
+  position: absolute;
+  right: 6dp; top: 5dp;
+  width: 28dp; height: 28dp;
+  line-height: 28dp;
+  text-align: center;
+  font-size: 18dp;
+  color: #8b95a7;
+  border-radius: 14dp;
+  cursor: pointer;
+}
+.search-clear:hover { color: #ffffff; background-color: #202839; }
+
+/* The makers' panels, one under another: a header bar (closed: the maker, its machines, a count), the cards
+   inside when open */
+.groups {
+  display: block;
+  margin-top: 24dp;
+  /* a set width: RmlUi centres a max-width box on its unwrapped width, which pushed the rows left */
+  width: 1252dp;
+  max-width: 100%;
+}
+.group {
+  margin: 0 0 10dp 0;
+  background-color: #111621;
+  border: 1dp #232b3c;
+  border-radius: 12dp;
+}
+.group.open { border-color: #2f3a52; background-color: #121826; }
+.group-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 12dp 20dp;
+  cursor: pointer;
+  border-radius: 12dp;
+  transition: background-color 0.15s cubic-out;
+}
+.group-head:hover { background-color: #1a2131; }
+.group-chevron { width: 22dp; height: 14dp; }
+/* drawn, not a glyph (Inter has no triangles): two borders of a square, pointing right when closed, down when open */
+.chevron {
+  width: 7dp;
+  height: 7dp;
+  margin: 3dp 0 0 2dp;
+  border-right: 2dp #5b8cff;
+  border-bottom: 2dp #5b8cff;
+  transform: rotate(-45deg);
+  transition: transform 0.15s cubic-out;
+}
+.group.open .chevron { transform: rotate(45deg); margin: 1dp 0 0 2dp; }
+.group-name {
+  font-size: 17dp;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+}
+.group-summary {
+  flex: 1 1 auto;
+  margin-left: 18dp;
+  font-size: 13.5dp;
+  color: #6f7a8f;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.group-count {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding-left: 16dp;
+  font-size: 12.5dp;
+  color: #6f7a8f;
+  white-space: nowrap;
+}
+.group-cards {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  justify-content: center;
-  margin-top: 44dp;
-  /* a set width: RmlUi centres a max-width box on its unwrapped width, which pushed the rows left */
-  width: 900dp;
-  max-width: 100%;
+  padding: 0 0 8dp 10dp;
+  border-top: 1dp #232b3c;
+}
+.no-match {
+  margin-top: 30dp;
+  font-size: 15dp;
+  color: #8b95a7;
 }
 
-/* More than six machines: five to a row, a little smaller (ten fill two rows) */
-.cards.many { width: 1240dp; margin-top: 36dp; }
-.cards.many .card { width: 228dp; height: 158dp; margin: 8dp; padding: 18dp 18dp; }
-.cards.many .card-name { font-size: 20dp; }
-.cards.many .card-desc { margin-top: 8dp; font-size: 12.5dp; line-height: 18dp; }
-
 .card {
-  width: 250dp;
-  height: 168dp;
-  margin: 10dp;
-  padding: 22dp 22dp;
+  width: 228dp;
+  height: 158dp;
+  margin: 8dp;
+  padding: 18dp 18dp;
   box-sizing: border-box;
   background-color: #171d2a;
   border: 1dp #283044;
@@ -110,15 +208,15 @@ body {
 
 .card-name {
   margin-top: 6dp;
-  font-size: 22dp;
+  font-size: 20dp;
   font-weight: 600;
   color: #ffffff;
 }
 
 .card-desc {
-  margin-top: 10dp;
-  font-size: 13dp;
-  line-height: 19dp;
+  margin-top: 8dp;
+  font-size: 12.5dp;
+  line-height: 18dp;
   color: #8b95a7;
 }
 

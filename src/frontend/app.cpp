@@ -759,6 +759,9 @@ App::App(Options options)
     devices_settings_.set("keyboard_zoom", zoom);
     save_config();
   });
+  if (!options_.search.empty()) {
+    ui_->search_launcher(options_.search);
+  }
   if (options_.show_firmware) {
     show_firmware();
   }

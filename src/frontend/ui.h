@@ -94,6 +94,8 @@ public:
     std::string value;
     std::string label;
   };
+  // The launcher's search box set to `text`, as if typed (a dev option, for screenshots).
+  void search_launcher(const std::string& text);
   void show_models(const std::string& core_id, const std::string& system, const std::string& name,
                    const std::vector<ModelChoice>& models, const std::string& last);
   void hide_models();

@@ -7,6 +7,7 @@
 
 #include "common/version.h"
 #include "cores/registry.h"
+#include "host/core_settings.h"
 
 #include <RmlUi/Core.h>
 #include <RmlUi_Platform_SDL.h>
@@ -14,6 +15,7 @@
 
 #include <algorithm>
 #include <map>
+#include <set>
 #include <stdexcept>
 #include <vector>
 
@@ -115,7 +117,81 @@ struct CoreCard {
   Rml::String name;
   Rml::String description;
   bool available = true;
+  std::string haystack;  // lower-case text the launcher's search box matches: maker, system, models
 };
+
+// The launcher's cards under one maker's heading ("Sinclair": the ZX80, ZX81 and Spectrum).
+// Each is a panel with its maker's name as the header; closed (the header alone, naming its machines) until it
+// is clicked, open while a search is typed.
+struct CoreGroup {
+  Rml::String maker;
+  std::vector<CoreCard> cards;
+  bool open = false;
+  Rml::String summary;  // the header's line when closed: "Commodore 16 and Plus/4 · Commodore 64 · ..."
+  Rml::String count;    // "3 machines"
+};
+
+std::string lower(std::string text) {
+  for (auto& c : text) {
+    if (c >= 'A' && c <= 'Z') {
+      c = static_cast<char>(c - 'A' + 'a');
+    }
+  }
+  return text;
+}
+
+// The heading a card goes under: its maker up to any " / " ("Sinclair / Timex" is Sinclair's).
+// Vitrine's own (the jukebox) goes last, as Music.
+std::string group_name(const std::string& maker) {
+  if (maker.empty() || maker == "Vitrine") {
+    return "Music";
+  }
+  const auto slash = maker.find(" / ");
+  return slash == std::string::npos ? maker : maker.substr(0, slash);
+}
+
+// The groups holding the cards that match every word of `query`, makers in alphabetical order with
+// Music last, cards in alphabetical order within each.
+std::vector<CoreGroup> group_cards(const std::vector<CoreCard>& cards, const std::string& query,
+                                   const std::set<std::string>& open) {
+  std::vector<std::string> words;
+  const auto q = lower(query);
+  for (std::size_t i = 0; i < q.size();) {
+    const auto start = q.find_first_not_of(" \t", i);
+    if (start == std::string::npos) {
+      break;
+    }
+    const auto end = q.find_first_of(" \t", start);
+    words.push_back(q.substr(start, end - start));
+    i = end == std::string::npos ? q.size() : end;
+  }
+  std::vector<CoreGroup> groups;
+  for (const auto& card : cards) {
+    if (!std::all_of(words.begin(), words.end(),
+                     [&card](const std::string& w) { return card.haystack.find(w) != std::string::npos; })) {
+      continue;
+    }
+    const auto name = group_name(card.system);
+    auto it = std::find_if(groups.begin(), groups.end(), [&name](const CoreGroup& g) { return g.maker == name; });
+    if (it == groups.end()) {
+      groups.push_back({name, {}});
+      it = groups.end() - 1;
+    }
+    it->cards.push_back(card);
+  }
+  const auto rank = [](const CoreGroup& g) { return std::make_pair(g.maker == "Music", lower(g.maker)); };
+  std::sort(groups.begin(), groups.end(), [&rank](const CoreGroup& a, const CoreGroup& b) { return rank(a) < rank(b); });
+  for (auto& g : groups) {
+    std::sort(g.cards.begin(), g.cards.end(),
+              [](const CoreCard& a, const CoreCard& b) { return lower(a.name) < lower(b.name); });
+    g.open = !words.empty() || open.count(g.maker) != 0;
+    for (const auto& card : g.cards) {
+      g.summary += (g.summary.empty() ? "" : "  ·  ") + card.name;
+    }
+    g.count = std::to_string(g.cards.size()) + (g.cards.size() == 1 ? " machine" : " machines");
+  }
+  return groups;
+}
 
 } // namespace
 
@@ -141,7 +217,17 @@ struct Ui::Impl {
   bool bar_peek = false; // shown while running because the mouse moved
 
   // data models
-  std::vector<CoreCard> cards;
+  std::vector<CoreCard> cards;    // every machine on the launcher
+  std::vector<CoreGroup> groups;  // those the search matches, under their makers' headings
+  Rml::String query;              // the launcher's search box
+  std::set<std::string> open_groups;  // the makers' panels opened by a click
+
+  void regroup() {
+    groups = group_cards(cards, query, open_groups);
+    launcher_model.DirtyVariable("groups");
+    launcher_model.DirtyVariable("no_match");
+    launcher_model.DirtyVariable("query");
+  }
   std::vector<ModelRow> models;
   std::vector<FwRow> firmware;
   bool firmware_open = false;
@@ -276,9 +362,16 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     if (!info.on_launcher) {
       continue;
     }
-    // who made the system as the kicker, the system as the title
-    s.cards.push_back({info.id, info.maker, info.system, info.description, true});
+    // who made the system as the kicker, the system as the title; the search also finds its models
+    std::string haystack = info.maker + "\n" + info.system + "\n" + info.name + "\n" + info.description;
+    if (const auto* field = host::model_field(*factory)) {
+      for (const auto& o : field->options) {
+        haystack += "\n" + o.label;
+      }
+    }
+    s.cards.push_back({info.id, info.maker, info.system, info.description, true, lower(haystack)});
   }
+  s.groups = group_cards(s.cards, "", s.open_groups);
 
   s.logo = rml_image_path(ui_dir / "vitrine-icon.png");
   s.ui_dir = ui_dir;
@@ -291,8 +384,47 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       card.RegisterMember("available", &CoreCard::available);
     }
     ctor.RegisterArray<std::vector<CoreCard>>();
-    ctor.Bind("cores", &s.cards);
-    ctor.BindFunc("many", [&s](Rml::Variant& v) { v = s.cards.size() > 6; });
+    if (auto group = ctor.RegisterStruct<CoreGroup>()) {
+      group.RegisterMember("maker", &CoreGroup::maker);
+      group.RegisterMember("cards", &CoreGroup::cards);
+      group.RegisterMember("open", &CoreGroup::open);
+      group.RegisterMember("summary", &CoreGroup::summary);
+      group.RegisterMember("count", &CoreGroup::count);
+    }
+    ctor.RegisterArray<std::vector<CoreGroup>>();
+    ctor.Bind("groups", &s.groups);
+    ctor.Bind("query", &s.query);
+    ctor.BindFunc("no_match", [&s](Rml::Variant& v) { v = s.groups.empty(); });
+    // the search box: the cards follow each keystroke; Enter starts the only machine left
+    ctor.BindEventCallback("search", [&s](Rml::DataModelHandle model, Rml::Event& ev, const Rml::VariantList&) {
+      s.query = ev.GetParameter<Rml::String>("value", s.query);
+      s.regroup();
+    });
+    ctor.BindEventCallback("search_key", [&s](Rml::DataModelHandle model, Rml::Event& ev, const Rml::VariantList&) {
+      const auto key = static_cast<Rml::Input::KeyIdentifier>(ev.GetParameter<int>("key_identifier", 0));
+      if (key == Rml::Input::KI_RETURN && s.groups.size() == 1 && s.groups[0].cards.size() == 1) {
+        s.callbacks.start_core(s.groups[0].cards[0].id);
+      } else if (key == Rml::Input::KI_ESCAPE && !s.query.empty()) {
+        s.query.clear();
+        s.regroup();
+        ev.StopPropagation();
+      }
+    });
+    // a maker's header opens or closes its panel (while a search is typed, every match is open)
+    ctor.BindEventCallback("toggle_group", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      if (args.empty() || !s.query.empty()) {
+        return;
+      }
+      const auto maker = args[0].Get<Rml::String>();
+      if (!s.open_groups.erase(maker)) {
+        s.open_groups.insert(maker);
+      }
+      s.regroup();
+    });
+    ctor.BindEventCallback("clear_search", [&s](Rml::DataModelHandle model, Rml::Event&, const Rml::VariantList&) {
+      s.query.clear();
+      s.regroup();
+    });
     ctor.Bind("version", &s.version);
     ctor.Bind("logo", &s.logo);
     if (auto row = ctor.RegisterStruct<ModelRow>()) {
@@ -1257,6 +1389,12 @@ void Ui::set_movie_badge(const std::string& text, bool recording, bool wide) {
     s.hud_model.DirtyVariable("movie_recording");
     s.hud_model.DirtyVariable("movie_badge_wide");
   }
+}
+
+void Ui::search_launcher(const std::string& text) {
+  auto& s = *impl_;
+  s.query = text;
+  s.regroup();
 }
 
 void Ui::show_models(const std::string& core_id, const std::string& system, const std::string& name,

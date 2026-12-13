@@ -321,7 +321,7 @@ struct CoreFactory {
 
 **How the user starts a machine:**
 1. **The launcher** is the first screen. It lists systems and cores from the registry with an icon
-   and description. Picking one opens its **SyncSettings** (model, RAM, peripherals), defaulting to
+   and description, grouped under their makers, with a search box over them (decision 25). Picking one opens its **SyncSettings** (model, RAM, peripherals), defaulting to
    the last used values.
 2. **Boot** creates the core **with no media**. A ZX shows BASIC and a CPC shows its BASIC banner.
 3. **Media** goes in through the core's `MediaBay` slots (§7): menus, drag-and-drop onto the window,

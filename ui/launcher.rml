@@ -14,15 +14,36 @@
     <div class="tagline">Choose a machine to start</div>
   </div>
 
-  <div class="cards" data-class-many="many">
-    <div class="card" data-for="core : cores"
-         data-class-unavailable="!core.available"
-         data-event-click="start(core.id)">
-      <div class="card-system">{{ core.system }}</div>
-      <div class="card-name">{{ core.name }}</div>
-      <div class="card-desc">{{ core.description }}</div>
-      <div class="badge" data-if="!core.available">Coming soon</div>
+  <!-- the search box: the cards narrow with each keystroke (maker, machine or model); Enter starts
+       the only one left, Esc clears it -->
+  <div class="search">
+    <input type="text" class="search-field" autofocus="" data-value="query"
+           data-event-change="search()" data-event-keydown="search_key()"/>
+    <div class="search-hint" data-if="query == ''">Search machines and models</div>
+    <div class="search-clear" data-if="query != ''" data-event-click="clear_search()">×</div>
+  </div>
+
+  <!-- one panel per maker: its header names the machines and opens it; a search opens every match -->
+  <div class="groups">
+    <div class="group" data-for="g : groups" data-class-open="g.open">
+      <div class="group-head" data-event-click="toggle_group(g.maker)">
+        <div class="group-chevron"><div class="chevron"/></div>
+        <div class="group-name">{{ g.maker }}</div>
+        <div class="group-summary" data-if="!g.open">{{ g.summary }}</div>
+        <div class="group-count">{{ g.count }}</div>
+      </div>
+      <div class="group-cards" data-if="g.open">
+        <div class="card" data-for="core : g.cards"
+             data-class-unavailable="!core.available"
+             data-event-click="start(core.id)">
+          <div class="card-system">{{ core.system }}</div>
+          <div class="card-name">{{ core.name }}</div>
+          <div class="card-desc">{{ core.description }}</div>
+          <div class="badge" data-if="!core.available">Coming soon</div>
+        </div>
+      </div>
     </div>
+    <div class="no-match" data-if="no_match">No machine matches “{{ query }}”.</div>
   </div>
 
   <div class="models-scrim" data-if="choosing" data-event-click="cancel_models()"/>

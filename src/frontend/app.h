@@ -67,6 +67,7 @@ public:
     std::string drag_window;                // at pause_at, not pausing: "tape:200,100" drags that window
     std::string click_keys;                 // "<frame>:<control>|<control>...": on-screen key clicks, one each 12 frames
     bool show_bar = false;                  // the menu bar shown while running, as after a mouse move
+    std::string search;                     // typed into the launcher's search box at start
   };
 
   explicit App(Options options);
