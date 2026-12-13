@@ -253,10 +253,6 @@ body {
 .model .hint { float: right; font-size: 12dp; color: #8b95a7; }
 .model:hover .hint { color: #e8ecf3; }
 .model.back { margin-top: 12dp; color: #8b95a7; }
-.models.firmware { width: 560dp; margin-left: -280dp; }
-/* every machine's ROMs are a long list (79 with six machines): the panel keeps inside the window and scrolls */
-.models.firmware { top: 5%; transform: none; max-height: 90%; overflow-y: auto; }  /* (RmlUi clips a scrolling box only untransformed) */
-
 /* the model picker: a tile per model, four to a row, with its picture (ui/models/) when there is one */
 .models.pick { width: 900dp; margin-left: -450dp; }
 .model-grid { display: block; margin-top: 6dp; text-align: center; }
@@ -291,15 +287,71 @@ body {
   font-size: 10dp;
   color: #ffffff;
 }
-.fw-note { font-size: 12dp; color: #8b95a7; margin-bottom: 10dp; }
-.fw-row { display: block; padding: 7dp 4dp; border-bottom: 1dp #222a3b; }
-.fw-name { font-size: 13dp; color: #e8ecf3; }
-/* the list grouped by machine: each machine's name over its first ROM */
-.fw-system { font-size: 12dp; font-weight: 600; color: #5b8cff; margin: 10dp 0 6dp 0; }
-.fw-row.first { border-top: 1dp #2b3449; }
-.fw-status { font-size: 12dp; color: #d0a447; margin-top: 2dp; }
-.fw-status.ok { color: #5fbf7f; }
-.fw-status.missing { color: #e05a5a; }
+/* Keep both lists independent so a long ROM list never pushes the machine selector away. */
+.firmware {
+  display: flex;
+  flex-direction: column;
+  width: 96%;
+  max-width: 1200dp;
+  height: 100%;
+  margin: auto;
+  padding: 24dp 0 16dp;
+  box-sizing: border-box;
+}
+.fw-bar, .fw-body, .fw-tabs, .fw-link, .fw-row { display: flex; align-items: center; }
+.fw-grow { flex: 1; min-width: 0; }
+.fw-heading { font-family: "Inter Display"; font-size: 28dp; font-weight: 700; color: #ffffff; }
+.fw-muted, .fw-foot { font-size: 13dp; color: #a1acc0; margin-top: 4dp; overflow-wrap: break-word; }
+.fw-button {
+  margin-left: 10dp;
+  padding: 8dp 14dp;
+  border-radius: 8dp;
+  background-color: #222c40;
+  color: #cddcff;
+  font-size: 13dp;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fw-button:hover { background-color: #324567; }
+.fw-button.primary { background-color: #4776e0; color: #ffffff; padding: 8dp 22dp; }
+.fw-button.primary:hover { background-color: #5b8cff; }
+.fw-body { flex: 1; min-height: 0; align-items: stretch; margin: 20dp 0 12dp; }
+.fw-side, .fw-content {
+  display: flex;
+  flex-direction: column;
+  background-color: #141a26;
+  border: 1dp #2b3449;
+  border-radius: 14dp;
+  padding: 14dp;
+  box-sizing: border-box;
+}
+.fw-side { width: 31%; min-width: 268dp; margin-right: 16dp; }
+.fw-content { flex: 1; min-width: 0; padding: 16dp 22dp; }
+.fw-side .search { margin: 0; width: 100%; }
+.fw-side .search-hint { color: #8b95a7; }
+.fw-tabs { margin: 12dp 0; padding: 3dp; background-color: #0e131c; border-radius: 9dp; }
+.fw-tab { flex: 1; text-align: center; padding: 7dp 0; font-size: 12dp; color: #a1acc0; cursor: pointer; border-radius: 7dp; }
+.fw-tab.active { background-color: #283650; color: #ffffff; }
+.fw-tab:hover { color: #ffffff; }
+.fw-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6dp; }
+.fw-link { padding: 10dp; margin-bottom: 3dp; border-radius: 8dp; cursor: pointer; font-size: 14dp; }
+.fw-link:hover { background-color: #202839; }
+.fw-link.active { background-color: #233963; color: #ffffff; }
+.fw-count { font-size: 12dp; color: #78cfa0; margin-left: 6dp; }
+.fw-count.missing { color: #ff9999; }
+.fw-title { padding: 4dp 0 14dp; border-bottom: 1dp #2b3449; }
+.fw-row { padding: 14dp 0; border-bottom: 1dp #242e40; }
+.fw-name { font-size: 15dp; }
+.fw-chip { margin-left: 12dp; font-size: 12dp; padding: 4dp 9dp; border-radius: 7dp; color: #aeb9ce; background-color: #232c3d; }
+.fw-chip.ok { color: #80dbaf; background-color: #19362f; }
+.fw-chip.missing { color: #ffa4a4; background-color: #40242f; }
+.fw-chip.warn { color: #ffcd7a; background-color: #403322; }
+.fw-actions { text-align: center; }
+.fw-reset { color: #83aaff; cursor: pointer; margin: 6dp 0 0 10dp; font-size: 12dp; }
+.fw-reset:hover { color: #ffffff; }
+.fw-empty { padding: 32dp; text-align: center; color: #a1acc0; }
+.fw-foot { text-align: center; }
+.fw-foot.message { color: #a6c2ff; font-weight: 600; }
 .footer .link { color: #8b95a7; cursor: pointer; }
 .footer .link:hover { color: #5b8cff; }
 

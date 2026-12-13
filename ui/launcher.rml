@@ -7,7 +7,7 @@
 </head>
 <body id="launcher" data-model="launcher">
   <!-- one column, centred while it fits; the launcher scrolls when it doesn't (a small window, many machines) -->
-  <div class="launch-column">
+  <div class="launch-column" data-if="!firmware_open">
   <div class="brand">
     <!-- the logo (docs/branding.md): the icon and VITRINE beside it -->
     <div class="wordmark"><img class="wordmark-icon" data-attr-src="logo"/><div class="wordmark-text">VITRINE</div></div>
@@ -60,21 +60,60 @@
     <div class="model back" data-event-click="cancel_models()">Back</div>
   </div>
 
-  <div class="models-scrim" data-if="firmware_open" data-event-click="close_firmware()"/>
-  <div class="models firmware" data-if="firmware_open">
-    <div class="panel-kicker">Firmware</div>
-    <div class="panel-title">System ROMs</div>
-    <div class="fw-note">Drop ROM files onto this window to install them.</div>
-    <div class="fw-row" data-for="r : firmware" data-class-first="r.heading">
-      <div class="fw-system" data-if="r.heading">{{ r.system }}</div>
-      <div class="fw-name">{{ r.description }}</div>
-      <div class="fw-status" data-class-ok="r.state == 'ok'" data-class-missing="r.state == 'missing'">{{ r.status }}</div>
-    </div>
-    <div class="model" data-event-click="open_firmware_folder()">Open the firmware folder</div>
-    <div class="model back" data-event-click="close_firmware()">Close</div>
-  </div>
-
   <div class="footer"><span class="link" data-event-click="open_firmware()">Firmware…</span>  ·  Vitrine {{ version }}  ·  GPL-3.0-or-later</div>
+  </div>
+  <div class="firmware" data-if="firmware_open">
+    <div class="fw-bar">
+      <div class="fw-grow">
+        <div class="fw-heading">Firmware</div>
+        <div class="fw-muted">{{ firmware_summary }}</div>
+      </div>
+      <div class="fw-button" data-event-click="open_firmware_folder()">Open firmware folder</div>
+      <div class="fw-button primary" data-event-click="close_firmware()">Close</div>
+    </div>
+    <div class="fw-body">
+      <div class="fw-side">
+        <div class="search">
+          <input type="text" class="search-field" data-value="firmware_query" data-event-change="fw_search()"/>
+          <div class="search-hint" data-if="firmware_query == ''">Find a machine or ROM</div>
+          <div class="search-clear" data-if="firmware_query != ''" data-event-click="fw_search()">×</div>
+        </div>
+        <div class="fw-tabs">
+          <div class="fw-tab" data-class-active="!missing_only" data-event-click="fw_filter(false)">All machines</div>
+          <div class="fw-tab" data-class-active="missing_only" data-event-click="fw_filter(true)">Missing required</div>
+        </div>
+        <div class="fw-scroll" id="fw-machines">
+          <div class="fw-link" data-for="item : firmware_links" data-class-active="item.selected"
+               data-event-click="fw_select(item.index)">
+            <div class="fw-grow">{{ item.name }}</div>
+            <div class="fw-count" data-class-missing="item.missing">{{ item.summary }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="fw-content">
+        <div class="fw-empty" data-if="firmware_empty">No machines match. Try another search or select All machines.</div>
+        <div class="fw-title" data-if="!firmware_empty">
+          <div class="panel-kicker">{{ firmware_maker }}</div>
+          <div class="fw-heading">{{ firmware_title }}</div>
+        </div>
+        <div class="fw-scroll" id="fw-roms">
+          <div class="fw-row" data-for="rom : firmware_rows">
+            <div class="fw-grow">
+              <div class="fw-name">{{ rom.description }}</div>
+              <div class="fw-muted">{{ rom.detail }}</div>
+            </div>
+            <div class="fw-chip" data-class-ok="rom.state == 'ok'" data-class-missing="rom.state == 'missing'"
+                 data-class-warn="rom.state == 'warn'">{{ rom.status }}</div>
+            <div class="fw-actions">
+              <div class="fw-button" data-event-click="fw_choose(rom.id, false)">Choose…</div>
+              <div class="fw-reset" data-if="rom.overridden" data-event-click="fw_choose(rom.id, true)">Reset</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="fw-foot message" data-if="firmware_message != ''">{{ firmware_message }}</div>
+    <div class="fw-foot" data-if="firmware_message == ''">Drop ROMs anywhere in this window to install them, or choose a file to use it where it is. Reset lets Vitrine pick again.</div>
   </div>
 </body>
 </rml>

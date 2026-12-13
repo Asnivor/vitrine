@@ -471,6 +471,7 @@ App::App(Options options)
                                  [this](const std::string& id) { choose_core(id); },
                                  [this](const std::string& id, const std::string& model) { start_model(id, model); },
                                  [this] { show_firmware(); },
+                                 [this](const std::string& id, bool clear) { choose_firmware(id, clear); },
                                  [this] {
                                    std::filesystem::create_directories(firmware().user_dir());
                                    const auto url = "file:///" + firmware().user_dir().generic_string();
@@ -759,11 +760,14 @@ App::App(Options options)
     devices_settings_.set("keyboard_zoom", zoom);
     save_config();
   });
+  if (options_.show_firmware) {
+    show_firmware();
+  }
   if (!options_.search.empty()) {
     ui_->search_launcher(options_.search);
   }
-  if (options_.show_firmware) {
-    show_firmware();
+  if (options_.firmware_end) {
+    ui_->scroll_firmware_to_end();
   }
   if (!options_.drop.empty()) {
     handle_dropped_files(options_.drop);  // --drop given several times: one drop of them all
@@ -1323,33 +1327,95 @@ host::FirmwareManager& App::firmware() {
     firmware_ = std::make_unique<host::FirmwareManager>(data_dir("paths/firmware", "firmware"),
                                                         host::default_bundled_firmware_dir(base != nullptr ? base : ""));
     for (const auto& [id, path] : config_.get_string_map("firmware/overrides")) {
-      firmware_->set_override(id, path);
+      firmware_->set_override(id, path_from_utf8(path.c_str()));
     }
   }
   return *firmware_;
 }
 
 void App::show_firmware() {
-  std::vector<Ui::FirmwareRow> rows;
-  for (const auto* f : cores::all_cores()) {
-    for (const auto& req : f->firmware()) {
-      const auto r = firmware().resolve(req);
-      Ui::FirmwareRow row{f->info().system, req.description, {}, {}};
-      if (!r.found()) {
-        row.status = req.required ? "Missing" : "Not installed (optional)";
+  std::vector<Ui::FirmwareSystem> systems;
+  for (const auto* factory : cores::all_cores()) {
+    Ui::FirmwareSystem system{factory->info().maker, factory->info().system, {}};
+    for (const auto& req : factory->firmware()) {
+      const auto result = firmware().resolve(req);
+      Ui::FirmwareRow row;
+      row.id = req.id;
+      row.description = req.description;
+      row.overridden = firmware().overrides().contains(req.id);
+      row.detail = req.required ? "Required" : "Optional";
+      if (!result.found()) {
+        row.status = req.required ? "Missing" : "Not installed";
         row.state = req.required ? "missing" : "optional";
       } else {
-        const char* where = r.source == host::FirmwareResolution::Source::Bundled ? "bundled"
-                            : r.source == host::FirmwareResolution::Source::User ? "installed"
-                                                                                  : "chosen";
-        const bool good = r.dump && r.dump->status != emu::KnownDump::Status::Bad;
-        row.status = std::string(good ? "OK" : "Unknown or bad dump") + " (" + where + "): " + r.path.filename().string();
-        row.state = good ? "ok" : "warn";
+        using Source = host::FirmwareResolution::Source;
+        row.status = result.source == Source::Bundled ? "Bundled"
+                     : result.source == Source::User  ? "Installed"
+                                                      : "Chosen";
+        const auto filename = result.path.filename().u8string();
+        row.detail += "  /  ";
+        row.detail += reinterpret_cast<const char*>(filename.c_str());
+        row.state = "ok";
+        if (result.dump) {
+          if (!result.dump->label.empty()) {
+            row.detail += "  /  " + result.dump->label;
+          }
+          if (result.dump->status == emu::KnownDump::Status::Bad) {
+            row.detail += "  /  Bad dump";
+            row.state = "warn";
+          }
+        } else {
+          row.detail += "  /  Unknown dump";
+          row.state = "warn";
+        }
       }
-      rows.push_back(std::move(row));
+      if (row.overridden && result.source != host::FirmwareResolution::Source::Override) {
+        row.detail += "  /  Chosen file missing";
+      }
+      system.rows.push_back(std::move(row));
+    }
+    if (!system.rows.empty()) {
+      systems.push_back(std::move(system));
     }
   }
-  ui_->show_firmware(rows);
+  ui_->show_firmware(std::move(systems));
+}
+
+void App::choose_firmware(const std::string& id, bool clear) {
+  auto apply = [this, id](const std::filesystem::path& path) {
+    if (!ui_->firmware_open() || state_ != State::Launcher) {
+      return;
+    }
+    auto overrides = config_.get_string_map("firmware/overrides");
+    if (path.empty()) {
+      overrides.erase(id);
+    } else {
+      overrides[id] = reinterpret_cast<const char*>(path.u8string().c_str());
+    }
+    firmware().set_override(id, path);
+    config_.set_string_map("firmware/overrides", overrides);
+    save_config();
+    show_firmware();
+  };
+  if (clear) {
+    apply({});
+    return;
+  }
+  for (const auto* factory : cores::all_cores()) {
+    for (const auto& req : factory->firmware()) {
+      if (req.id != id) {
+        continue;
+      }
+      dialogs_->open({{"All files", "*"}}, firmware().user_dir(), [this, req, apply](const auto& path) {
+        if (firmware().identify(path, std::span(&req, 1))) {
+          apply(path);
+        } else {
+          notify("This file does not match any known dump for " + req.description + ".");
+        }
+      });
+      return;
+    }
+  }
 }
 
 bool App::install_firmware(const std::filesystem::path& path) {
@@ -3381,6 +3447,10 @@ void App::handle_dropped_files(const std::vector<std::filesystem::path>& paths) 
       continue;
     }
     if (install_firmware(path)) {
+      continue;
+    }
+    if (ui_->firmware_open()) {
+      notify("Vitrine did not recognise this file as a firmware ROM.");
       continue;
     }
     if (!session_) {

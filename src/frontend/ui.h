@@ -36,6 +36,7 @@ public:
     // A model chosen in the launcher's model picker.
     std::function<void(const std::string& core_id, const std::string& model)> start_model;
     std::function<void()> open_firmware;
+    std::function<void(const std::string& id, bool clear)> choose_firmware;
     std::function<void()> open_firmware_folder;
     std::function<void()> resume;
     std::function<void()> reset;        // the machine's reset button
@@ -101,12 +102,20 @@ public:
   void hide_models();
   // The launcher's firmware page.
   struct FirmwareRow {
-    std::string system;
+    std::string id;
     std::string description;
+    std::string detail;
     std::string status;
     std::string state;  // ok / warn / missing / optional
+    bool overridden = false;
   };
-  void show_firmware(const std::vector<FirmwareRow>& rows);
+  struct FirmwareSystem {
+    std::string maker;
+    std::string system;
+    std::vector<FirmwareRow> rows;
+  };
+  void show_firmware(std::vector<FirmwareSystem> systems);
+  void scroll_firmware_to_end();  // dev capture after layout
   void hide_firmware();
   [[nodiscard]] bool firmware_open() const;
   [[nodiscard]] bool models_open() const;

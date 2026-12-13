@@ -60,6 +60,7 @@ public:
     std::string choose_core;                // open the launcher's model picker for this core
     std::string find_music;                 // scan this tape, disk or snapshot for music at start
     bool show_firmware = false;             // open the launcher's firmware page
+    bool firmware_end = false;              // capture the last machine and ROM
     bool show_debug_tools = false;          // open the debug tools
     std::vector<std::filesystem::path> drop;  // treat these as dropped onto the window at start
     std::filesystem::path capture;          // save the window's picture here, then exit
@@ -282,6 +283,7 @@ private:
   void start_model(const std::string& core_id, const std::string& model);
   host::FirmwareManager& firmware();
   void show_firmware();
+  void choose_firmware(const std::string& id, bool clear);
   // A dropped file that is a known ROM is installed; returns true if it was one.
   bool install_firmware(const std::filesystem::path& path);
   void stop_video();

@@ -24,7 +24,7 @@ namespace {
 //                     ...and open that screen over the pause menu
 //   --choose-core <id>   open the launcher's model picker for that core
 //   --find-music <file>  scan a tape, disk or snapshot for its music and show what's found
-//   --panel firmware     open the launcher's firmware page
+//   --panel firmware[:end]  open firmware, optionally at the bottom of both lists (also accepts --search)
 //   --drop <file>        as if the file were dropped onto the window (repeatable)
 //   --click-keys <frame>:<control>|<control>...  from that frame, clicks those on-screen keys (one each 12 frames)
 //                     through the UI's own input (never the system's), as a test of the on-screen keyboard
@@ -46,12 +46,13 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
     } else if (arg == "--drop") {
       options.drop.push_back(vitrine::frontend::path_from_utf8(std::string(value).c_str()));
     } else if (arg == "--panel") {
-      if (value == "firmware") {
+      if (value == "firmware" || value == "firmware:end") {
+        options.firmware_end = value == "firmware:end";
         options.show_firmware = true;
       } else if (value == "debug") {
         options.show_debug_tools = true;
       } else {
-        throw std::runtime_error("--panel expects firmware or debug");
+        throw std::runtime_error("--panel expects firmware, firmware:end or debug");
       }
     } else if (arg == "--choose-core") {
       options.choose_core = value;

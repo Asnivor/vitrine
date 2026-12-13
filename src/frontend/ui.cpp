@@ -34,12 +34,12 @@ struct ModelRow {
   Rml::String image;  // ui/models/<core>/<value>.png as an absolute path, or empty
 };
 
-struct FwRow {
-  Rml::String system;
-  Rml::String description;
-  Rml::String status;
-  Rml::String state;
-  bool heading = false;  // the first of its system's: the system's name above it
+struct FirmwareLink {
+  int index = 0;
+  Rml::String name;
+  Rml::String summary;
+  bool missing = false;
+  bool selected = false;
 };
 
 // One printed legend (emu::KeyLegend): `place` is its CSS class ("above1", "main", "top2"...), the
@@ -234,8 +234,81 @@ struct Ui::Impl {
     launcher_model.DirtyVariable("query");
   }
   std::vector<ModelRow> models;
-  std::vector<FwRow> firmware;
   bool firmware_open = false;
+  std::vector<FirmwareSystem> systems;
+  std::vector<FirmwareLink> firmware_links;
+  std::vector<FirmwareRow> firmware_rows;
+  Rml::String firmware_query;
+  Rml::String firmware_summary;
+  Rml::String firmware_message;
+  Uint64 firmware_message_until = 0;
+  Rml::String firmware_title;
+  Rml::String firmware_maker;
+  int firmware_index = -1;
+  bool missing_only = false;
+
+  void filter_firmware(int selected) {
+    const auto query_text = lower(firmware_query);
+    const int previous = firmware_index;
+    firmware_index = -1;
+    firmware_links.clear();
+    firmware_rows.clear();
+    int complete = 0;
+    for (int i = 0; i < static_cast<int>(systems.size()); ++i) {
+      const auto& system = systems[i];
+      const bool entire_system = lower(system.maker + " " + system.system).find(query_text) != std::string::npos;
+      int missing = 0;
+      bool warning = false;
+      std::vector<FirmwareRow> matches;
+      for (const auto& row : system.rows) {
+        if (row.state == "missing") {
+          ++missing;
+        }
+        if (row.state == "warn") {
+          warning = true;
+        }
+        if (entire_system || lower(row.description + " " + row.id + " " + row.detail).find(query_text) !=
+                                 std::string::npos) {
+          matches.push_back(row);
+        }
+      }
+      // Counts refer to the whole machine even when the search only matches one of its files.
+      if (missing == 0) {
+        ++complete;
+      }
+      if (matches.empty() || (missing_only && missing == 0)) {
+        continue;
+      }
+      const auto summary = missing > 0 ? std::to_string(missing) + " missing" : warning ? "Check ROMs" : "Ready";
+      firmware_links.push_back({i, system.system, summary, missing > 0 || warning, false});
+      if (selected == i || firmware_index == -1) {
+        firmware_index = i;
+        firmware_title = system.system;
+        firmware_maker = system.maker;
+        firmware_rows = std::move(matches);
+      }
+    }
+    firmware_summary = std::to_string(complete) + " of " + std::to_string(systems.size()) +
+                       " machines have all required ROMs";
+    for (auto& link : firmware_links) {
+      link.selected = link.index == firmware_index;
+    }
+    if (selected == -1) {
+      if (auto* list = launcher->GetElementById("fw-machines")) {
+        list->SetScrollTop(0);
+      }
+    }
+    if (selected == -1 || previous != firmware_index) {
+      if (auto* list = launcher->GetElementById("fw-roms")) {
+        list->SetScrollTop(0);
+      }
+    }
+    for (const auto* variable : {"firmware_links", "firmware_rows", "firmware_summary", "firmware_title",
+                                 "firmware_maker", "firmware_query", "missing_only", "firmware_empty"}) {
+      launcher_model.DirtyVariable(variable);
+    }
+  }
+
   bool choosing = false;
   Rml::String choosing_core;
   Rml::String choosing_system;
@@ -441,15 +514,46 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.RegisterArray<std::vector<ModelRow>>();
     ctor.Bind("models", &s.models);
     ctor.Bind("choosing", &s.choosing);
-    if (auto row = ctor.RegisterStruct<FwRow>()) {
-      row.RegisterMember("system", &FwRow::system);
-      row.RegisterMember("description", &FwRow::description);
-      row.RegisterMember("status", &FwRow::status);
-      row.RegisterMember("state", &FwRow::state);
-      row.RegisterMember("heading", &FwRow::heading);
+    if (auto row = ctor.RegisterStruct<FirmwareRow>()) {
+      row.RegisterMember("id", &FirmwareRow::id);
+      row.RegisterMember("description", &FirmwareRow::description);
+      row.RegisterMember("detail", &FirmwareRow::detail);
+      row.RegisterMember("status", &FirmwareRow::status);
+      row.RegisterMember("state", &FirmwareRow::state);
+      row.RegisterMember("overridden", &FirmwareRow::overridden);
     }
-    ctor.RegisterArray<std::vector<FwRow>>();
-    ctor.Bind("firmware", &s.firmware);
+    ctor.RegisterArray<std::vector<FirmwareRow>>();
+    if (auto link = ctor.RegisterStruct<FirmwareLink>()) {
+      link.RegisterMember("index", &FirmwareLink::index);
+      link.RegisterMember("name", &FirmwareLink::name);
+      link.RegisterMember("summary", &FirmwareLink::summary);
+      link.RegisterMember("missing", &FirmwareLink::missing);
+      link.RegisterMember("selected", &FirmwareLink::selected);
+    }
+    ctor.RegisterArray<std::vector<FirmwareLink>>();
+    ctor.Bind("firmware_links", &s.firmware_links);
+    ctor.Bind("firmware_rows", &s.firmware_rows);
+    ctor.Bind("firmware_summary", &s.firmware_summary);
+    ctor.Bind("firmware_message", &s.firmware_message);
+    ctor.Bind("firmware_title", &s.firmware_title);
+    ctor.Bind("firmware_maker", &s.firmware_maker);
+    ctor.Bind("firmware_query", &s.firmware_query);
+    ctor.Bind("missing_only", &s.missing_only);
+    ctor.BindFunc("firmware_empty", [&s](Rml::Variant& value) { value = s.firmware_links.empty(); });
+    ctor.BindEventCallback("fw_search", [&s](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&) {
+      s.firmware_query = event.GetParameter<Rml::String>("value", "");
+      s.filter_firmware(-1);
+    });
+    ctor.BindEventCallback("fw_filter", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      s.missing_only = args[0].Get<bool>();
+      s.filter_firmware(-1);
+    });
+    ctor.BindEventCallback("fw_select", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      s.filter_firmware(args[0].Get<int>());
+    });
+    ctor.BindEventCallback("fw_choose", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      s.callbacks.choose_firmware(args[0].Get<Rml::String>(), args[1].Get<bool>());
+    });
     ctor.Bind("firmware_open", &s.firmware_open);
     ctor.BindEventCallback("open_firmware", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
       s.callbacks.open_firmware();
@@ -837,6 +941,10 @@ void Ui::update() {
   if (s.menu_button_visible && SDL_GetTicks() >= s.menu_button_until) {
     s.menu_button_visible = false;
     s.hud_model.DirtyVariable("menu_button_visible");
+  }
+  if (!s.firmware_message.empty() && SDL_GetTicks() >= s.firmware_message_until) {
+    s.firmware_message.clear();
+    s.launcher_model.DirtyVariable("firmware_message");
   }
   if (s.notice_visible && SDL_GetTicks() >= s.notice_until) {
     s.notice_visible = false;
@@ -1398,6 +1506,11 @@ void Ui::set_movie_badge(const std::string& text, bool recording, bool wide) {
 
 void Ui::search_launcher(const std::string& text) {
   auto& s = *impl_;
+  if (s.firmware_open) {
+    s.firmware_query = text;
+    s.filter_firmware(-1);
+    return;
+  }
   s.query = text;
   s.regroup();
 }
@@ -1433,16 +1546,36 @@ void Ui::hide_models() {
 
 bool Ui::models_open() const { return impl_->choosing; }
 
-void Ui::show_firmware(const std::vector<FirmwareRow>& rows) {
+void Ui::show_firmware(std::vector<FirmwareSystem> systems) {
   auto& s = *impl_;
-  s.firmware.clear();
-  for (const auto& r : rows) {
-    const bool heading = s.firmware.empty() || s.firmware.back().system != r.system;
-    s.firmware.push_back({r.system, r.description, r.status, r.state, heading});
+  std::sort(systems.begin(), systems.end(), [](const FirmwareSystem& left, const FirmwareSystem& right) {
+    return lower(left.system) < lower(right.system);
+  });
+  s.systems = std::move(systems);
+  if (!s.firmware_open) {
+    s.firmware_message.clear();
+    s.launcher_model.DirtyVariable("firmware_message");
+    s.firmware_query.clear();
+    s.missing_only = false;
+    s.firmware_index = -1;
   }
   s.firmware_open = true;
-  s.launcher_model.DirtyVariable("firmware");
+  s.filter_firmware(s.firmware_index);
   s.launcher_model.DirtyVariable("firmware_open");
+}
+
+void Ui::scroll_firmware_to_end() {
+  auto& s = *impl_;
+  if (s.firmware_links.empty()) {
+    return;
+  }
+  s.filter_firmware(s.firmware_links.back().index);
+  s.context->Update();
+  for (const auto* id : {"fw-machines", "fw-roms"}) {
+    if (auto* list = s.launcher->GetElementById(id)) {
+      list->SetScrollTop(list->GetScrollHeight());
+    }
+  }
 }
 
 void Ui::hide_firmware() {
@@ -1525,6 +1658,12 @@ void Ui::show_toast() {
 
 void Ui::notify(const std::string& text) {
   auto& s = *impl_;
+  if (s.firmware_open && s.launcher->IsVisible()) {
+    s.firmware_message = text;
+    s.firmware_message_until = SDL_GetTicks() + kNoticeMilliseconds;
+    s.launcher_model.DirtyVariable("firmware_message");
+    return;
+  }
   s.notice = text;
   s.notice_visible = true;
   s.notice_until = SDL_GetTicks() + kNoticeMilliseconds;

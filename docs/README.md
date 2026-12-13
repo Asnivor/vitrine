@@ -6,6 +6,7 @@ All working documents for the project live here. **When you add a document, add 
 |---|---|
 | [implementation-plan.md](implementation-plan.md) | The architecture and phased plan for the base application. **Start here.** |
 | [code-style.md](code-style.md) | How the C++ reads beyond clang-format: names, comments, files, licence headers; linked from every worker brief |
+| [firmware-page-progress.md](firmware-page-progress.md) | Launcher firmware page work and verification |
 | [licensing.md](licensing.md) | GPL-3.0-or-later policy, the compatibility table, and how to record borrowed code |
 | [ui-spike.md](ui-spike.md) | Phase 2 spike: RmlUi on SDL_GPU, findings and recommendation |
 | [media-queue.md](media-queue.md) | Media queues per slot (multi-tape and multi-disk games), and media inside zip archives |
