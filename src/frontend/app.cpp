@@ -1344,6 +1344,17 @@ void App::show_firmware() {
       row.description = req.description;
       row.overridden = firmware().overrides().contains(req.id);
       row.detail = req.required ? "Required" : "Optional";
+      for (const auto& known : req.known_dumps) {
+        Ui::FirmwareDump dump;
+        dump.sha1 = known.sha1;
+        dump.size = known.size % 1024 == 0 ? std::to_string(known.size / 1024) + "K" : std::to_string(known.size) + " bytes";
+        dump.label = known.label;
+        dump.status = known.status == emu::KnownDump::Status::Ideal        ? "Ideal"
+                      : known.status == emu::KnownDump::Status::Acceptable ? "Acceptable"
+                                                                           : "Bad";
+        dump.matched = result.dump && result.dump->sha1 == known.sha1;
+        row.dumps.push_back(std::move(dump));
+      }
       if (!result.found()) {
         row.status = req.required ? "Missing" : "Not installed";
         row.state = req.required ? "missing" : "optional";

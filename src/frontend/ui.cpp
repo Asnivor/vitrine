@@ -514,6 +514,14 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.RegisterArray<std::vector<ModelRow>>();
     ctor.Bind("models", &s.models);
     ctor.Bind("choosing", &s.choosing);
+    if (auto dump = ctor.RegisterStruct<FirmwareDump>()) {
+      dump.RegisterMember("sha1", &FirmwareDump::sha1);
+      dump.RegisterMember("size", &FirmwareDump::size);
+      dump.RegisterMember("label", &FirmwareDump::label);
+      dump.RegisterMember("status", &FirmwareDump::status);
+      dump.RegisterMember("matched", &FirmwareDump::matched);
+    }
+    ctor.RegisterArray<std::vector<FirmwareDump>>();
     if (auto row = ctor.RegisterStruct<FirmwareRow>()) {
       row.RegisterMember("id", &FirmwareRow::id);
       row.RegisterMember("description", &FirmwareRow::description);
@@ -521,6 +529,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       row.RegisterMember("status", &FirmwareRow::status);
       row.RegisterMember("state", &FirmwareRow::state);
       row.RegisterMember("overridden", &FirmwareRow::overridden);
+      row.RegisterMember("dumps", &FirmwareRow::dumps);
     }
     ctor.RegisterArray<std::vector<FirmwareRow>>();
     if (auto link = ctor.RegisterStruct<FirmwareLink>()) {

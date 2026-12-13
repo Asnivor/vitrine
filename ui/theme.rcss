@@ -349,6 +349,15 @@ body {
 .fw-actions { text-align: center; }
 .fw-reset { color: #83aaff; cursor: pointer; margin: 6dp 0 0 10dp; font-size: 12dp; }
 .fw-reset:hover { color: #ffffff; }
+.fw-dumps { margin-top: 8dp; padding: 8dp 10dp; background-color: #10151f; border-radius: 7dp; }
+.fw-dump-title { font-size: 11dp; color: #7d889c; margin-bottom: 4dp; }
+.fw-dump { font-size: 12dp; color: #a1acc0; padding: 3dp 0; }
+.fw-dump-info { font-size: 11dp; color: #7d889c; margin-top: 1dp; overflow-wrap: break-word; }
+.fw-dump.matched .fw-dump-info { color: #a9d9c0; }
+.fw-dump.bad .fw-dump-info { color: #c99a9a; }
+.fw-sha { color: #c8d1e0; }
+.fw-dump.matched .fw-sha { color: #80dbaf; font-weight: 600; }
+.fw-dump-match { margin-left: 8dp; font-size: 11dp; padding: 1dp 6dp; border-radius: 5dp; color: #80dbaf; background-color: #19362f; }
 .fw-empty { padding: 32dp; text-align: center; color: #a1acc0; }
 .fw-foot { text-align: center; }
 .fw-foot.message { color: #a6c2ff; font-weight: 600; }

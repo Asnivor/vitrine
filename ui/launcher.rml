@@ -101,6 +101,14 @@
             <div class="fw-grow">
               <div class="fw-name">{{ rom.description }}</div>
               <div class="fw-muted">{{ rom.detail }}</div>
+              <div class="fw-dumps" data-if="rom.dumps.size > 0">
+                <div class="fw-dump-title">Accepted dumps (SHA-1)</div>
+                <div class="fw-dump" data-for="dump : rom.dumps" data-class-matched="dump.matched"
+                     data-class-bad="dump.status == 'Bad'">
+                  <div><span class="fw-sha">{{ dump.sha1 }}</span><span class="fw-dump-match" data-if="dump.matched">installed</span></div>
+                  <div class="fw-dump-info">{{ dump.size }} · {{ dump.label }} · {{ dump.status }}</div>
+                </div>
+              </div>
             </div>
             <div class="fw-chip" data-class-ok="rom.state == 'ok'" data-class-missing="rom.state == 'missing'"
                  data-class-warn="rom.state == 'warn'">{{ rom.status }}</div>

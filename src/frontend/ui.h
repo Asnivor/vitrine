@@ -101,6 +101,14 @@ public:
                    const std::vector<ModelChoice>& models, const std::string& last);
   void hide_models();
   // The launcher's firmware page.
+  // One dump a ROM accepts (emu::KnownDump), as shown under it.
+  struct FirmwareDump {
+    std::string sha1;
+    std::string size;    // "16K", or bytes when not a whole number of K
+    std::string label;
+    std::string status;  // Ideal / Acceptable / Bad
+    bool matched = false;  // the dump the installed file is
+  };
   struct FirmwareRow {
     std::string id;
     std::string description;
@@ -108,6 +116,7 @@ public:
     std::string status;
     std::string state;  // ok / warn / missing / optional
     bool overridden = false;
+    std::vector<FirmwareDump> dumps;  // the accepted dumps, best first as declared
   };
   struct FirmwareSystem {
     std::string maker;
