@@ -1633,6 +1633,9 @@ const BezelModel* App::machine_monitor() const {
     }
     return find_bezel(display == "1701" ? "c1701" : display == "1084S" ? "c1084s" : display == "TV" ? "tv" : "c1702");
   }
+  if (core == "pet") {
+    return find_bezel("cub");
+  }
   if (core == "vic20") {
     // the VIC-20 through its modulator, a TV (on Auto too); or Commodore's monitors
     const auto& display = session_->settings().get_string("display");

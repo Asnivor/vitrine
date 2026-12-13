@@ -1933,3 +1933,18 @@ body .dropdown-sheet {
 .osk.atari400 .lg-top1, .osk.atari800 .lg-top1, .osk.atari1200xl .lg-top1, .osk.atarixl .lg-top1, .osk.atarixe .lg-top1, .osk.atmos .lg-top1, .osk.oric1 .lg-top1, .osk.pravetz .lg-top1, .osk.mtx .lg-top1, .osk.dragon .lg-top1 { left: 7dp; top: 4dp; font-size: 9dp; }
 .osk.atari400 .lg-main1, .osk.atari800 .lg-main1, .osk.atari1200xl .lg-main1, .osk.atarixl .lg-main1, .osk.atarixe .lg-main1, .osk.atmos .lg-main1, .osk.oric1 .lg-main1, .osk.pravetz .lg-main1, .osk.mtx .lg-main1, .osk.dragon .lg-main1 { left: 7dp; bottom: 5dp; font-size: 15dp; }
 .osk.atari400 .lg-main1.word, .osk.atari800 .lg-main1.word, .osk.atari1200xl .lg-main1.word, .osk.atarixl .lg-main1.word, .osk.atarixe .lg-main1.word, .osk.atmos .lg-main1.word, .osk.oric1 .lg-main1.word, .osk.pravetz .lg-main1.word, .osk.mtx .lg-main1.word, .osk.dragon .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+
+/* The PET's original blue surround and small keys, and the later full-travel keyboard. */
+.osk.pet { background-color: #345872; border-color: #d0ccbd; }
+.osk.pet-travel { background-color: #c9c4b4; border-color: #a5a08f; }
+.osk.pet .osk-key {
+  background-color: #202329; border-color: #666a6d; border-radius: 2dp; color: #f2f2eb;
+}
+.osk.pet-travel .osk-key {
+  background-color: #292824; border-color: #525047; border-radius: 4dp; color: #f2f2eb;
+}
+.osk.pet .osk-key.accent, .osk.pet-travel .osk-key.accent {
+  background-color: #d3d0c4; border-color: #a09c90; color: #202329;
+}
+.osk.pet .osk-key:hover, .osk.pet-travel .osk-key:hover { background-color: #5e706e; color: #ffffff; }
+.osk.pet .osk-key.down, .osk.pet-travel .osk-key.down { background-color: #4870ed; color: #ffffff; }
