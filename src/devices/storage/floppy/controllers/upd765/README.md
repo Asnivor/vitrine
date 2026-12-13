@@ -40,6 +40,16 @@ write ends Overrun (untested). The chip starts in non-DMA mode, as both ROMs set
 suites' readme says that on a CPC every read after DMA mode has been on errors, even once it is off
 again (the CPC+ overruns instead), cause unknown.
 
+## Sense Interrupt and the interrupt line
+
+SENSE INTERRUPT STATUS acknowledges the interrupt; it never raises one of its own (2026-12-13). The
+result phase of every other command pulls the line, and reading the result's first byte drops it, but a
+Sense Interrupt with nothing pending just reports IC = 10 (ST0 &80) and leaves the line low. This
+matters to a host that wires the FDC's interrupt to INT and checks for it with Sense Interrupt, as the
+Amstrad PCW9512's CP/M does: raising the line for the Sense Interrupt's own result interrupts the host
+with the command it is using to find an interrupt, and its transfer routine then reads the result out
+from under itself.
+
 ## FORMAT's sector count
 
 SC 0 formats 256 sectors (2026-11-04): the count wraps, and the chip asks for 1,024 ID bytes (Kevin

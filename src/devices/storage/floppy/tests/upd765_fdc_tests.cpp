@@ -227,6 +227,18 @@ TEST_CASE("uPD765 a seek is timed and reported through Sense Interrupt, with the
   CHECK(rig.fdc.read_data() == 0x80);
 }
 
+TEST_CASE("uPD765 Sense Interrupt does not raise the interrupt it is acknowledging", "[floppy][upd765]") {
+  Rig rig;
+  Host host;
+  rig.fdc.host = &host;
+  rig.send({0x08});  // nothing pending
+  CHECK(rig.fdc.read_data() == 0x80);  // IC = 10: invalid, no interrupt
+  CHECK_FALSE(rig.fdc.int_pending());
+  CHECK_FALSE(host.line);
+  // (A host that has the FDC's interrupt on INT, as the Amstrad PCW9512's CP/M does, would otherwise be
+  // interrupted by the very command it uses to check for an interrupt, and could never leave its loop.)
+}
+
 // Vitrine: polling (Kevin Thacker's fdc_gen, "motor on (wait), sense int, motor off (wait), sense int"
 // on the +3: &C0 then &C8, each with the PCN)
 TEST_CASE("uPD765 polls the drives: a ready change raises an interrupt that Sense Interrupt reports",

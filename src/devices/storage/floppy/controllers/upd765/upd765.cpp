@@ -844,7 +844,10 @@ void Upd765::do_sense_interrupt() {
     result_[1] = pcn_[unit];
     res_len_ = 2;
   }
-  enter_result_prepared();
+  // Sense Interrupt acknowledges the interrupt; it never raises one of its own (a host that has the FDC's
+  // interrupt on INT, as the PCW9512's does, would otherwise be interrupted by the very command it uses to
+  // check for one).
+  enter_result_prepared(false);
 }
 
 void Upd765::do_sense_drive() {
@@ -1525,14 +1528,16 @@ void Upd765::enter_result() {
   raise_int();
 }
 
-void Upd765::enter_result_prepared() {
+void Upd765::enter_result_prepared(bool raise) {
   if (tc_) {
     apply_terminal_count();
   }
   res_ptr_ = 0;
   if (res_len_ > 0) {
     phase_ = Phase::Result;
-    raise_int();
+    if (raise) {
+      raise_int();
+    }
   } else {
     phase_ = Phase::Idle;
   }
