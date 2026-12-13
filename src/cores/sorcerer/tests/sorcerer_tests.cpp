@@ -362,3 +362,30 @@ TEST_CASE("Sorcerer: Extended BASIC in the ROM-PAC starts (local)", "[sorcerer][
   INFO(screen_text(*s));
   CHECK(screen_text(*s).find("READY") != std::string::npos);
 }
+
+// A tool, not a test yet: the whole of Fastgammon's first program from the recording, CLOAD to READY and LIST. It
+// fails today with BASIC's tape CRC error (docs/sorcerer.md, open items: the recording's leader is 2400 Hz and its
+// data halves cluster at 7-9, 10-12 and 17-19 ticks, not the 8 and 16 MAME's 1200-baud format makes). Run it with
+// "[.sorcerertape]" against a clean recording.
+TEST_CASE("Sorcerer: Fastgammon loads from its recording with no CRC error (tool)", "[.sorcerertape]") {
+  if (!have_firmware() || !std::filesystem::exists(kTape)) {
+    SKIP("the Sorcerer ROMs or the Fastgammon tape are not in tests/data/local");
+  }
+  auto s = boot_with_basic();
+  s->insert_media(0, read_file(kTape), kTape.filename().string());
+  type(*s, "CLOAD\n");
+  std::string text;
+  for (int second = 0; second < 240; ++second) {
+    run(*s, 60);
+    text = screen_text(*s);
+    if (text.find("ERROR") != std::string::npos || text.rfind("READY") > text.find("CLOAD")) {
+      break;
+    }
+  }
+  INFO(text);
+  CHECK(text.find("ERROR") == std::string::npos);
+  type(*s, "LIST\n");
+  run(*s, 120);
+  INFO(screen_text(*s));
+  CHECK(screen_text(*s).find("REM") != std::string::npos);
+}
