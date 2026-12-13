@@ -2025,6 +2025,17 @@ body .dropdown-sheet {
 .osk.dragon .osk-key.modifier { background-color: #4b4844; }
 .osk.dragon .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 
+/* The Tandy Color Computer 3: grey keys with white legends on its light grey case, the four function keys darker. */
+.osk.coco3 { background-color: #ccc9c0f2; border-color: #a9a69c; }
+.osk.coco3 .osk-row { height: 48dp; }
+.osk.coco3 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #f4f4f2;
+  background-color: #55575c; border: 1dp #6d6f74; border-bottom-color: #34363a; border-right-color: #45474b;
+}
+.osk.coco3 .osk-key:hover { background-color: #63656a; }
+.osk.coco3 .osk-key.modifier { background-color: #3c3e42; }
+.osk.coco3 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+
 /* The Sinclair ZX80: its grey keys with black legends and the keywords printed above them. */
 .osk.zx80 { background-color: #1d1e20f2; border-color: #7d8288; }
 .osk.zx80 .osk-row { height: 50dp; padding-top: 24dp; }

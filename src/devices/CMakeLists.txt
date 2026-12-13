@@ -217,7 +217,10 @@ target_sources(vitrine_devices PRIVATE
   storage/floppy/formats/jvc_vdk/jvc_vdk.h
   storage/tape/formats/cas/cas_format.cpp
   video/mc6847/mc6847.h
-  video/mc6847/mc6847_font.inl)
+  video/mc6847/mc6847_font.inl
+  video/gime/gime.cpp
+  video/gime/gime.h
+  video/gime/gime_font.inl)
 
 # The Apple II's Disk II controller and its disk image formats (DOS/ProDOS order, NIB, WOZ).
 target_sources(vitrine_devices PRIVATE
@@ -353,6 +356,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6821/tests/pia6821_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/logic/mc6883/tests/mc6883_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/mc6847/tests/mc6847_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/gime/tests/gime_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/jvc_vdk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/vic6560/tests/vic6560_tests.cpp

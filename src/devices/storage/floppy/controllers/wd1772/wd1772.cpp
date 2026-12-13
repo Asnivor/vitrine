@@ -553,6 +553,10 @@ void Wd1772::write(int reg, std::uint8_t value) {
 // ---- commands ----
 
 void Wd1772::command(std::uint8_t cmd) {
+  // Any command but a Force Interrupt ends the "interrupt on every index pulse" condition that Force
+  // Interrupt's i2 started; without this a disk's idle index pulses would keep interrupting for ever (a
+  // CoCo 3's Disk BASIC ends a read with no Force Interrupt, and its index NMIs would kill the program).
+  int_on_index_ = false;
   if (!int_sticky_) {
     set_intrq(false);
   }

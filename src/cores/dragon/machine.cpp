@@ -110,14 +110,15 @@ Machine::Machine(Config config)
     : deck(*this, static_cast<double>(tick_hz_of(config.model)) / 3'500'000.0),
       cpu(cpu_link),
       vdg(vdg_link),
+      gime(config.model == Model::CoCo3PAL),
       config_(std::move(config)) {
   cpu_link.m = this;
   vdg_link.m = this;
-  config_.rom0.resize(0x4000, 0xFF);
+  config_.rom0.resize(coco3() ? 0x8000 : 0x4000, 0xFF);
   if (dragon64()) {
     config_.rom1.resize(0x4000, 0xFF);
   }
-  if (!config_.cart_rom.empty()) {
+  if (!config_.cart_rom.empty() && !coco3()) {
     // a cartridge smaller than its 16K window appears again through the rest (a 4K or 8K ROM sees only the low
     // address lines); one between sizes is padded to the next power of two first
     std::size_t size = 0x1000;
@@ -128,13 +129,20 @@ Machine::Machine(Config config)
       config_.cart_rom.insert(config_.cart_rom.end(), copy.begin(), copy.end());
     }
   }
-  // the RAM's organisation: the Dragon 32's 32K (4532s: 15 address bits, 8 row bits), the Dragon 64's 64K (4164s)
-  const int addr_bits = config_.ram_kb >= 64 ? 16 : 15;
-  const int row_bits = 8;
-  ram_row_mask_ = (1u << row_bits) - 1;
-  ram_col_mask_ = (1u << (addr_bits - row_bits)) - 1;
-  ram_col_shift_ = static_cast<unsigned>(row_bits);
-  ram[0].assign(static_cast<std::size_t>(1) << addr_bits, 0);
+  if (coco3()) {
+    // the CoCo 3's RAM: one flat 128K or 512K that the GIME's MMU maps in 8K blocks
+    ram[0].assign(static_cast<std::size_t>(config_.ram_kb) * 1024, 0);
+    gime.connect(ram[0].data(), ram[0].size(), config_.rom0.data(),
+                 config_.cart_rom.empty() ? nullptr : config_.cart_rom.data(), config_.cart_rom.size());
+  } else {
+    // the RAM's organisation: the Dragon 32's 32K (4532s: 15 address bits, 8 row bits), the Dragon 64's 64K (4164s)
+    const int addr_bits = config_.ram_kb >= 64 ? 16 : 15;
+    const int row_bits = 8;
+    ram_row_mask_ = (1u << row_bits) - 1;
+    ram_col_mask_ = (1u << (addr_bits - row_bits)) - 1;
+    ram_col_shift_ = static_cast<unsigned>(row_bits);
+    ram[0].assign(static_cast<std::size_t>(1) << addr_bits, 0);
+  }
 
   fdc.drives = {&drives_[0], &drives_[1]};
   if (config_.cart == CartKind::RsDos) {
@@ -201,8 +209,9 @@ void Machine::reset_chips() {
   ack_clear_at_ = Pia6821::kNever;
   if (dragon64()) {
     pia1.b.in_source |= 0x04;  // PB2 pulled up: ROMSEL (32K BASIC until the program drives it low)
-  } else if (coco()) {
-    // a 64K CoCo links PIA0 PB6 to PIA1 PB2 (keyboard_update and PIA1's reads follow it); no Centronics port
+  } else if (coco() || coco3()) {
+    // a 64K CoCo links PIA0 PB6 to PIA1 PB2 (keyboard_update and PIA1's reads follow it); no Centronics port (the
+    // CoCo 3's RAM size strap reads the same line)
   } else {
     pia1.b.in_sink = static_cast<std::uint8_t>(pia1.b.in_sink & ~0x04);  // PB2 low: 64K-type RAM fitted
   }
@@ -218,9 +227,13 @@ void Machine::reset_chips() {
       dos_latch(0);
     }
   }
-  sam.reset();
+  if (coco3()) {
+    gime.reset(now_);
+  } else {
+    sam.reset();
+    vdg.reset(now_);
+  }
   cpu.reset();
-  vdg.reset(now_);
   acia.reset();
   pal_scanline_ = 0;
   pal_count_ = 0;
@@ -244,13 +257,16 @@ void Machine::reset_button() { reset_chips(); }
 // ---- time ----
 
 void Machine::reschedule() {
-  next_event_ =
-      std::min({vdg.next_event(), pal_rise_at_, pal_fall_at_, ack_clear_at_, pia0.next_event(), pia1.next_event()});
+  // the CoCo 3 has no VDG (the GIME makes its video, its HS and its field sync); the others have no GIME
+  const std::int64_t video_event = coco3() ? gime.next_event() : vdg.next_event();
+  next_event_ = std::min({video_event, pal_rise_at_, pal_fall_at_, ack_clear_at_, pia0.next_event(), pia1.next_event()});
 }
 
 void Machine::run_events_at(std::int64_t t) {
-  // the earliest first; at one time: the VDG, the PAL circuit, then the PIAs
-  if (vdg.next_event() == t) {
+  // the earliest first; at one time: the video chip, the PAL circuit, then the PIAs
+  if (coco3() && gime.next_event() == t) {
+    run_gime_event(t);
+  } else if (!coco3() && vdg.next_event() == t) {
     vdg.run_event(t);
   } else if (pal_rise_at_ == t) {
     pal_rise_at_ = Pia6821::kNever;
@@ -293,6 +309,9 @@ void Machine::advance(int ticks) {
 
 void Machine::execute_frame(bool render) {
   render_ = render;
+  if (coco3()) {
+    gime.set_render(render);
+  }
   printed.clear();
   field_done_ = false;
   frame_start_ = now_;
@@ -328,6 +347,9 @@ const std::uint8_t* Machine::ram_at(int bank, unsigned row, unsigned col) const 
 }
 
 std::uint8_t Machine::cpu_cycle(bool rnw, std::uint16_t a, std::uint8_t d) {
+  if (coco3()) {
+    return cpu_cycle_coco3(rnw, a, d);
+  }
   if (devices::Mc6883::display_register(rnw, a)) {
     vdg.update(now_);  // the display so far, before its base or mode changes
   }
@@ -461,6 +483,9 @@ std::uint8_t Machine::cpu_cycle(bool rnw, std::uint16_t a, std::uint8_t d) {
 }
 
 std::uint8_t Machine::peek(std::uint16_t a) const {
+  if (coco3()) {
+    return peek_coco3(a);
+  }
   const unsigned s = sam.decode(true, a);
   switch (s) {
   case 0: {
@@ -481,6 +506,12 @@ std::uint8_t Machine::peek(std::uint16_t a) const {
 }
 
 void Machine::poke_ram(std::uint16_t a, std::uint8_t v) {
+  if (coco3()) {
+    if (auto* p = gime.write_pointer(a)) {
+      *p = v;
+    }
+    return;
+  }
   unsigned row, col;
   bool ras1;
   if (sam.ram_address(a, row, col, ras1)) {
@@ -515,8 +546,8 @@ void Machine::keyboard_update() {
   pia0.a.in_sink = static_cast<std::uint8_t>((pia0.a.in_sink & 0x80) | (s.row_sink & 0x7F));
   pia0.b.in_source = s.col_source;
   pia0.b.in_sink = s.col_sink;
-  if (coco()) {
-    // PIA0 PB6 follows PIA1 PB2 (the 64K CoCo's link)
+  if (coco() || coco3()) {
+    // PIA0 PB6 follows PIA1 PB2 (the 64K CoCo's link; the CoCo 3's RAM size strap)
     const bool high = (pia1.b.out_source & pia1.b.out_sink & 0x04) != 0;
     pia0.b.in_source = static_cast<std::uint8_t>(high ? (pia0.b.in_source | 0x40) : (pia0.b.in_source & ~0x40));
     pia0.b.in_sink = static_cast<std::uint8_t>(high ? (pia0.b.in_sink | 0x40) : (pia0.b.in_sink & ~0x40));
@@ -567,7 +598,11 @@ void Machine::update_vdg_mode() {
   unsigned vmode = (pia1.b.out_source & pia1.b.out_sink) & 0xF8u;
   if (vmode != vdg_mode_) {
     vdg_mode_ = vmode;
-    vdg.set_mode(vmode, now_);
+    if (coco3()) {
+      gime.set_vdg_mode(vmode);  // the CoCo 1/2's video, as the GIME makes it
+    } else {
+      vdg.set_mode(vmode, now_);
+    }
   }
 }
 
@@ -932,7 +967,9 @@ void Machine::on_fdc_interrupt(bool on) {
     fdc_intrq_ = on;
     if (on) {
       rs_halt_enable_ = false;
-      if (!rs_density_) cpu.nmi = true;
+      if (!rs_density_) {
+        cpu.nmi = true;
+      }
     } else {
       cpu.nmi = false;
     }
@@ -972,7 +1009,9 @@ void Machine::rs_latch(std::uint8_t v) {
   for (auto& d : drives_) d.motor_on = dos_motor_;
   rs_density_ = (v & 0x20) != 0;
   fdc.select(drive < 2 ? drive : -1, (v & 0x40) != 0 && drive != 3 ? 1 : 0, !rs_density_);
-  if (!rs_density_ && fdc_intrq_) cpu.nmi = true;
+  if (!rs_density_ && fdc_intrq_) {
+    cpu.nmi = true;
+  }
   rs_halt_enable_ = (v & 0x80) != 0 && !fdc_intrq_;
   rs_halt();
 }
@@ -983,7 +1022,139 @@ void Machine::insert_disk(int d, std::shared_ptr<devices::FluxDisk> disk) {
   drives_[static_cast<std::size_t>(d & 3)].disk = std::move(disk);
 }
 
+// ---- the CoCo 3: the GIME ----
+
+void Machine::run_gime_event(std::int64_t t) {
+  const bool hs_before = gime.hs();
+  const bool fs_before = gime.field_sync();
+  const auto event = gime.run_event(t);
+  if (gime.hs() != hs_before) {
+    // HS is PIA0's CA1, as on a CoCo 1/2 (the VDG's own HS)
+    pia0.set_cx1(pia0.a, gime.hs(), t);
+  }
+  if (gime.field_sync() != fs_before) {
+    pia0.set_cx1(pia0.b, gime.field_sync(), t);
+    if (gime.field_sync()) {
+      field_done_ = true;
+    }
+  }
+  if (event == devices::Gime::Event::LineStart) {
+    line_chores();
+  }
+  reschedule();
+}
+
+// One CPU cycle as the CoCo 3's bus answers it: the GIME grants and times it, the memory it maps answers, and the
+// PIAs, the disk cartridge and the GIME's own registers are the I/O page.
+std::uint8_t Machine::cpu_cycle_coco3(bool rnw, std::uint16_t a, std::uint8_t d) {
+  const int ticks = gime.mem_cycle(rnw, a);
+  advance(ticks);
+  cpu.irq = pia0.irqa() || pia0.irqb() || gime.irq();
+  cpu.firq = pia1.irqa() || pia1.irqb() || gime.firq();
+  if (!rnw) {
+    bus_ = d;
+  }
+  const bool io_page = (a & 0xFF00) == 0xFF00;
+  if (rnw) {
+    if (!io_page) {
+      const std::uint8_t* p = gime.read_pointer(a);
+      bus_ = p != nullptr ? *p : 0xFF;  // (a cartridge's missing ROM reads &FF)
+    } else if (a < 0xFF10) {
+      const int reg = a & 3;
+      if (reg == 0 && (pia0.a.control & 0x04) != 0) {
+        keyboard_update();
+        joystick_update();
+        input_read = true;
+      } else if (reg == 2 && (pia0.b.control & 0x04) != 0) {
+        keyboard_update();
+      }
+      bus_ = pia0.read(reg, now_);
+      pia0_changed();
+    } else if (a >= 0xFF20 && a < 0xFF30) {
+      const int reg = a & 3;
+      if (reg == 0 && (pia1.a.control & 0x04) != 0) {
+        // the cassette's comparator (PA0): high in the signal's low half
+        const bool level = deck.playing() && motor_ ? deck.ear_bit(now_) : false;
+        pia1.a.in_sink = static_cast<std::uint8_t>(level ? (pia1.a.in_sink & ~0x01) : (pia1.a.in_sink | 0x01));
+      }
+      if (reg == 2 && (pia1.b.control & 0x04) != 0) {
+        // PIA1 PB2 follows PIA0 PB6 (the RAM size strap)
+        const bool high = (pia0.b.out_source & pia0.b.out_sink & 0x40) != 0;
+        pia1.b.in_source = static_cast<std::uint8_t>(high ? (pia1.b.in_source | 0x04) : (pia1.b.in_source & ~0x04));
+        pia1.b.in_sink = static_cast<std::uint8_t>(high ? (pia1.b.in_sink | 0x04) : (pia1.b.in_sink & ~0x04));
+      }
+      bus_ = pia1.read(reg, now_);
+      pia1_changed();
+    } else if (a >= 0xFF40 && a < 0xFF60) {
+      // the spare chip select: the disk cartridge's controller at &FF48 and its latch at &FF40
+      if (rsdos() && gime.scs_enabled() && (a & 0x08) != 0) {
+        fdc_catch_up();
+        bus_ = fdc.read(a & 3);
+      }
+    } else if (a >= 0xFF90 && a < 0xFFE0) {
+      bus_ = gime.read(a - 0xFF90, bus_);
+    } else if (a >= 0xFFE0) {
+      // the 6809's vectors are the ROM's last thirty-two bytes, whatever the MMU says (William Astle's finding)
+      bus_ = config_.rom0[0x7FE0 + (a & 0x1F)];
+    }
+  } else {
+    if (!io_page) {
+      if (std::uint8_t* p = gime.write_pointer(a)) {
+        *p = d;
+      }
+      return bus_;
+    }
+    if (a < 0xFF10) {
+      pia0.write(a & 3, d, now_);
+      pia0_changed();
+    } else if (a >= 0xFF20 && a < 0xFF30) {
+      pia1.write(a & 3, d, now_);
+      pia1_changed();
+    } else if (a >= 0xFF40 && a < 0xFF60) {
+      if (rsdos() && gime.scs_enabled()) {
+        fdc_catch_up();
+        if ((a & 0x08) != 0) {
+          fdc.write(a & 3, d);
+          fdc_lines();
+        } else {
+          rs_latch(d);
+        }
+      }
+    } else if (a >= 0xFF90 && a < 0xFFE0) {
+      gime.write(a - 0xFF90, d, now_);
+    }
+    if (io_write_hook) {
+      io_write_hook(a, d);
+    }
+  }
+  return bus_;
+}
+
+std::uint8_t Machine::peek_coco3(std::uint16_t a) const {
+  if ((a & 0xFF00) != 0xFF00) {
+    const std::uint8_t* p = gime.read_pointer(a);
+    return p != nullptr ? *p : 0xFF;
+  }
+  if (a < 0xFF10) {
+    return pia0.peek(a & 3);
+  }
+  if (a >= 0xFF20 && a < 0xFF30) {
+    return pia1.peek(a & 3);
+  }
+  if (a >= 0xFF40 && a < 0xFF60) {
+    return rsdos() && gime.scs_enabled() && (a & 0x08) != 0 ? fdc.peek(a & 3) : 0xFF;
+  }
+  if (a >= 0xFF90 && a < 0xFFE0) {
+    return gime.peek_register(a - 0xFF90);
+  }
+  if (a >= 0xFFE0) {
+    return config_.rom0[0x7FE0 + (a & 0x1F)];
+  }
+  return 0xFF;
+}
+
 // ---- state ----
+
 
 void Machine::sync_state(emu::StateArchive& ar) {
   ar.section("DragonMachine", 1, [&] {
@@ -998,6 +1169,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     pia0.sync_state(ar);
     pia1.sync_state(ar);
     vdg.sync_state(ar);
+    gime.sync_state(ar);
     acia.sync_state(ar);
     ar.sync("pal_scanline", pal_scanline_);
     ar.sync("pal_count", pal_count_);
