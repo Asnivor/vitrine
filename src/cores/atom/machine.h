@@ -32,6 +32,7 @@ struct Config {
   bool fp_rom = true;               // the floating-point ROM at 0xD000
   bool disk_pack = false;           // the Acorn disk pack: an 8271 and its DOS ROM
   bool colour_card = false;         // the Colour Card: the VDG's colours, not a black-and-white TV's greys
+  bool accelerate_loaders = true;   // the kernel's tape byte routine run outside the CPU (docs/atom.md)
   std::vector<std::uint8_t> basic_kernel;  // 8K: BASIC at 0xC000 and the kernel at 0xF000
   std::vector<std::uint8_t> fp;
   std::vector<std::uint8_t> dos;
@@ -87,6 +88,7 @@ public:
   void execute_frame(bool render);
   [[nodiscard]] std::int64_t ticks() const { return now_; }
   [[nodiscard]] int last_frame_ticks() const { return last_frame_ticks_; }
+  [[nodiscard]] std::uint64_t accelerated_bytes() const { return accel_bytes_; }
   [[nodiscard]] std::uint64_t cpu_cycles() const { return cpu_cycles_; }
   std::span<const std::int16_t> end_audio_frame();
   void power_on();
@@ -165,6 +167,7 @@ private:
   void advance_to(std::int64_t target);
   void update_vdg_mode();
   void update_sound();
+  bool accelerate_tape();
   void cassette_output();
   void fill_power_on_ram();
   void reset_chips();
@@ -186,6 +189,7 @@ private:
   std::int64_t now_ = 0;
   std::int64_t frame_start_ = 0;
   std::uint64_t cpu_cycles_ = 0;
+  std::uint64_t accel_bytes_ = 0;  // bytes the accelerated loader has read (a counter for tests; not state)
   std::uint64_t frame_cpu_start_ = 0;
   int last_frame_ticks_ = kFrameTicks;
   bool field_done_ = false;

@@ -6,6 +6,7 @@
 #include "cores/atom/keyboard.h"
 
 #include <algorithm>
+#include <span>
 #include <cstring>
 
 namespace vitrine::cores::atom {
@@ -244,6 +245,194 @@ void Machine::update_sound() {
   }
 }
 
+// ---- loader acceleration ----
+//
+// The kernel reads a tape byte in its routine at &FBEE (OSBGET's cassette path): it waits for the start bit (eight
+// long half-cycles in a row, each timed by counting passes of a loop until the input on port C bit 5 changes), then
+// for each of eight bits counts the input's changes over 83 passes of a loop (12 or more: a 1, the 2400 Hz tone),
+// rotating each bit into &C0. Here the routine runs outside the CPU, instruction by instruction with each one's
+// cycles, port C read on the same cycle of each LDA and LDY as the CPU would read it, and the tape moved on by those
+// cycles; it leaves memory (&EC, &C3, &C0, &C4, &C5, the checksum at &DC, the stack byte), the registers and the flags
+// as the routine leaves them, then takes the routine's RTS. The machine's clock doesn't move: to it the tape played
+// faster. Only where the kernel's bytes are the routine's; if the tape ends first, the CPU runs the routine itself.
+bool Machine::accelerate_tape() {
+  static constexpr std::uint8_t kEntry[] = {0x86, 0xEC, 0x84, 0xC3, 0x08, 0x78, 0xA9, 0x78, 0x85, 0xC0, 0x20, 0xBD, 0xFC};
+  static constexpr std::uint8_t kTimer[] = {0xA2, 0x00, 0xAC, 0x02, 0xB0, 0xE8, 0xF0, 0x07, 0x20, 0xCD, 0xFC, 0xF0,
+                                            0xF8, 0xE0, 0x08, 0x60, 0x84, 0xC5, 0xAD, 0x02, 0xB0, 0xA8, 0x45, 0xC5,
+                                            0x29, 0x20, 0x60};
+  static constexpr std::uint8_t kBits[] = {0xA9, 0x53, 0x85, 0xC4, 0xA2, 0x00, 0xAC, 0x02, 0xB0, 0x20, 0xCD, 0xFC,
+                                           0xF0, 0x00, 0xF0, 0x01, 0xE8, 0xC6, 0xC4, 0xD0, 0xF4, 0xE0, 0x0C, 0x66,
+                                           0xC0, 0x90, 0xE5, 0xA5, 0xC0, 0x28, 0xA4, 0xC3, 0xA6, 0xEC, 0x48, 0x18,
+                                           0x65, 0xDC, 0x85, 0xDC, 0x68, 0x60};
+  const auto matches = [&](std::uint16_t at, std::span<const std::uint8_t> bytes) {
+    for (std::size_t i = 0; i < bytes.size(); ++i) {
+      if (peek(static_cast<std::uint16_t>(at + i)) != bytes[i]) {
+        return false;
+      }
+    }
+    return true;
+  };
+  if (!matches(0xFBEE, kEntry) || !matches(0xFCBD, kTimer) || !matches(0xFC01, kBits)) {
+    return false;
+  }
+  const auto now = static_cast<std::int64_t>(cpu_cycles_);
+  std::int64_t pending = 0, total = 0;
+  bool gone = false;
+  const auto t = [&](int n) {
+    pending += n;
+    total += n;
+  };
+  // port C as the CPU reads it `before` cycles into the instruction (its last cycle), the tape moved on to there
+  const auto rd = [&](int before, int after) {
+    t(before);
+    while (pending > 0 && !gone) {
+      const auto edge = deck.cycles_to_next_edge(now);
+      if (edge < 0 || !deck.playing()) {
+        gone = true;
+        break;
+      }
+      if (pending < edge) {
+        deck.advance(now, pending);
+        pending = 0;
+      } else {
+        deck.skip_edge(now, 0);
+        pending -= edge;
+      }
+    }
+    pending = 0;
+    const auto v = static_cast<std::uint8_t>(ppi.read(2));
+    t(after);
+    return v;
+  };
+  constexpr std::int64_t kGiveUp = 60'000'000;  // a minute of tape with no byte (a leader is seconds): the tape has ended
+
+  const std::uint8_t x0 = cpu.X, y0 = cpu.Y, p0 = cpu.P;
+  bool c = (p0 & 0x01) != 0;
+  std::uint8_t x = x0, y = y0, c0 = 0, c4 = peek(0xC4), c5 = peek(0xC5);
+  t(3 + 3 + 3 + 2);  // STX &EC : STY &C3 : PHP : SEI
+  // the start bit: eight long half-cycles in a row (C0 counts &78 up to &80)
+  for (bool started = false; !started;) {
+    t(2 + 3);  // LDA #&78 : STA &C0
+    c0 = 0x78;
+    for (;;) {
+      t(6 + 2);  // JSR &FCBD : LDX #0
+      x = 0;
+      y = rd(3, 1);  // LDY &B002
+      for (;;) {
+        t(2);  // INX
+        ++x;
+        if (x == 0) {
+          t(3);  // BEQ to the RTS: no edge in 255 passes (C as it was)
+          break;
+        }
+        t(2 + 6 + 3);  // BEQ : JSR &FCCD : STY &C5
+        c5 = y;
+        auto a = rd(3, 1);  // LDA &B002
+        y = a;
+        t(2 + 3 + 2 + 6);  // TAY : EOR &C5 : AND #&20 : RTS
+        a = static_cast<std::uint8_t>((a ^ c5) & 0x20);
+        if (a == 0) {
+          t(3);  // BEQ back to INX
+          continue;
+        }
+        t(2 + 2);  // BEQ : CPX #8
+        c = x >= 8;
+        break;
+      }
+      t(6);  // RTS
+      if (gone || total > kGiveUp) {
+        return false;
+      }
+      if (!c) {
+        t(3);  // BCC to LDA #&78: start counting again
+        break;
+      }
+      t(2 + 5);  // BCC : INC &C0
+      ++c0;
+      if ((c0 & 0x80) == 0) {
+        t(3);  // BPL back to the JSR
+        continue;
+      }
+      t(2);
+      started = true;
+      break;
+    }
+  }
+  // eight bits: the input's changes over 83 passes of the loop; 12 or more a 1
+  for (;;) {
+    t(2 + 3 + 2);  // LDA #&53 : STA &C4 : LDX #0
+    c4 = 0x53;
+    x = 0;
+    y = rd(3, 1);  // LDY &B002
+    for (;;) {
+      t(6 + 3);  // JSR &FCCD : STY &C5
+      c5 = y;
+      auto a = rd(3, 1);  // LDA &B002
+      y = a;
+      t(2 + 3 + 2 + 6);  // TAY : EOR &C5 : AND #&20 : RTS
+      a = static_cast<std::uint8_t>((a ^ c5) & 0x20);
+      if (a == 0) {
+        t(3 + 3);  // BEQ (+0) : BEQ (+1): over the INX
+      } else {
+        t(2 + 2 + 2);  // BEQ : BEQ : INX
+        ++x;
+      }
+      t(5);  // DEC &C4
+      --c4;
+      if (c4 != 0) {
+        t(3);  // BNE back
+        continue;
+      }
+      t(2);
+      break;
+    }
+    t(2 + 5);  // CPX #&0C : ROR &C0
+    const bool in = x >= 0x0C;
+    c = (c0 & 1) != 0;
+    c0 = static_cast<std::uint8_t>((c0 >> 1) | (in ? 0x80 : 0));
+    if (gone || total > kGiveUp) {
+      return false;
+    }
+    if (!c) {
+      t(3);  // BCC to the next bit
+      continue;
+    }
+    t(2);
+    break;
+  }
+  // LDA &C0 : PLP : LDY &C3 : LDX &EC : PHA : CLC : ADC &DC : STA &DC : PLA : RTS
+  t(3 + 4 + 3 + 3 + 3 + 2 + 3 + 3 + 4 + 6);
+  const std::uint8_t a = c0;
+  const std::uint8_t dc = peek(0xDC);
+  const unsigned sum = static_cast<unsigned>(a) + dc;
+  const auto r = static_cast<std::uint8_t>(sum);
+  std::uint8_t p = p0 & static_cast<std::uint8_t>(~(0x80 | 0x40 | 0x02 | 0x01));
+  p |= sum > 0xFF ? 0x01 : 0;                                           // ADC's carry
+  p |= (~(a ^ dc) & (a ^ r) & 0x80) != 0 ? 0x40 : 0;                    // and its overflow
+  p |= a == 0 ? 0x02 : 0;                                               // PLA's Z and N
+  p |= a & 0x80;
+  poke_ram(0xEC, x0);
+  poke_ram(0xC3, y0);
+  poke_ram(0xC0, c0);
+  poke_ram(0xC4, c4);
+  poke_ram(0xC5, c5);
+  poke_ram(0xDC, r);
+  poke_ram(static_cast<std::uint16_t>(0x100 + cpu.S), a);  // PHP's byte, then PHA's, at the same place
+  cpu.A = a;
+  cpu.X = x0;
+  cpu.Y = y0;
+  cpu.P = p;
+  const auto lo = peek(static_cast<std::uint16_t>(0x100 + static_cast<std::uint8_t>(cpu.S + 1)));
+  const auto hi = peek(static_cast<std::uint16_t>(0x100 + static_cast<std::uint8_t>(cpu.S + 2)));
+  cpu.S = static_cast<std::uint8_t>(cpu.S + 2);
+  const auto ret = static_cast<std::uint16_t>(((hi << 8) | lo) + 1);
+  // what is left of the last instructions' time after the last read
+  rd(0, 0);
+  cpu.jump(ret, peek(ret));
+  ++accel_bytes_;
+  return true;
+}
+
 // ---- the cassette output (saving) ----
 
 void Machine::cassette_output() {
@@ -294,6 +483,9 @@ void Machine::cpu_tick() {
   cpu.set_irq(via.irq());
 
   const bool starting = cpu.sync();
+  if (starting && config_.accelerate_loaders && cpu.address() == 0xFBEE && deck.playing()) [[unlikely]] {
+    accelerate_tape();
+  }
   cpu.decode();
   if (starting && step_hook) [[unlikely]] {
     if (cpu.interrupting()) {

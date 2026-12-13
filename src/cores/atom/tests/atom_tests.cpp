@@ -15,7 +15,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdio>
+#include <algorithm>
 #include <filesystem>
+#include <map>
 #include <fstream>
 #include <iterator>
 #include <memory>
@@ -45,18 +48,19 @@ host::SessionOptions options() {
   return o;
 }
 
-emu::SettingsValues sync_for(const std::string& model, bool colour = false) {
+emu::SettingsValues sync_for(const std::string& model, bool colour = false, bool accelerate = true) {
   const auto* f = cores::find_core("atom");
   emu::SettingsValues sync(f->sync_schema());
   sync.set("model", model);
   sync.set("colour_card", colour);
+  sync.set("accelerate_loaders", accelerate);
   return sync;
 }
 
-std::unique_ptr<host::Session> boot(const std::string& model, bool colour = false) {
+std::unique_ptr<host::Session> boot(const std::string& model, bool colour = false, bool accelerate = true) {
   const auto* f = cores::find_core("atom");
   REQUIRE(f != nullptr);
-  return std::make_unique<host::Session>(*f, sync_for(model, colour),
+  return std::make_unique<host::Session>(*f, sync_for(model, colour, accelerate),
                                          emu::SettingsValues(f->settings_schema()), options());
 }
 
@@ -343,8 +347,8 @@ TEST_CASE("Atom: the picture is drawn, colour with the Colour Card (local)", "[a
   CHECK(green_seen);  // the Colour Card's green text
 }
 
-// The UEF signal reaches the ROM's own byte reader: "*LOAD", Return, play a key and a tape and the
-// loader runs. (A full game load at 300 baud is minutes of emulated time; this checks the path.)
+// The UEF signal reaches the ROM's own byte reader (acceleration off, so the CPU runs it): "*LOAD", Return, a key and
+// a tape, and the reader runs over the blocks' headers. (The named load is the acceleration test's.)
 TEST_CASE("Atom: the ROM's loader reads the UEF signal (local)", "[atom][.slow]") {
   if (!have_roms()) {
     SKIP("The Atom ROMs are not in tests/data/local/firmware/atom");
@@ -353,7 +357,7 @@ TEST_CASE("Atom: the ROM's loader reads the UEF signal (local)", "[atom][.slow]"
   if (!has_file(uef)) {
     SKIP("the UEF test media is not here");
   }
-  auto s = boot("Atom12");
+  auto s = boot("Atom12", false, false);
   run(*s, 150);
   host::InputChain chain(s->controller());
   chain.set_bindings(s->factory().default_bindings());
@@ -389,4 +393,84 @@ TEST_CASE("Atom: the ROM's loader reads the UEF signal (local)", "[atom][.slow]"
   INFO("bytes " << bytes << ", tape " << td->position_seconds() << " s");
   CHECK(td->position_seconds() > 0.0);
   CHECK(bytes > 0);
+}
+
+// Loader acceleration runs the kernel's tape byte routine outside the CPU: a file loads in a fraction of the time,
+// and memory ends up as a real-time load leaves it. (Tangled's first file, INDEX, through *LOAD"INDEX".)
+TEST_CASE("Atom: an accelerated tape load leaves the memory a real-time one does (local)", "[atom]") {
+  if (!have_roms()) {
+    SKIP("The Atom ROMs are not in tests/data/local/firmware/atom");
+  }
+  const auto uef = media_dir() / "games-uef" / "Tangled (1982)(A&F Software)" / "Tangled (1982)(A&F Software).uef";
+  if (!has_file(uef)) {
+    SKIP("the UEF test media is not here");
+  }
+  const auto load = [&](bool accelerate, int& frames) {
+    auto s = boot("Atom12", false, accelerate);
+    run(*s, 150);
+    // the PC BASIC spends its time at while it waits at the prompt: the load has ended when it comes back there
+    auto* hooks = s->core().service<emu::ExecHooks>();
+    std::map<std::uint64_t, int> idle;
+    hooks->set_exec_hook([&](std::uint64_t pc) { ++idle[pc]; });
+    run(*s, 10);
+    const auto wait_pc = std::max_element(idle.begin(), idle.end(), [](const auto& a, const auto& b) {
+                           return a.second < b.second;
+                         })->first;
+    hooks->set_exec_hook({});
+    host::InputChain chain(s->controller());
+    chain.set_bindings(s->factory().default_bindings());
+    const auto shifted = [&](const char* key) {
+      host::HostInput in;
+      in.pressed = {"Left Shift"};
+      auto f = chain.latch(in);
+      for (int i = 0; i < 4; ++i) s->run_frame(f);
+      in.pressed.insert(key);
+      f = chain.latch(in);
+      for (int i = 0; i < 6; ++i) s->run_frame(f);
+      run(*s, 12);
+    };
+    shifted("'");  // *
+    for (const char* k : {"L", "O", "A", "D"}) press(*s, chain, {k});
+    shifted("2");  // "
+    for (const char* k : {"I", "N", "D", "E", "X"}) press(*s, chain, {k});
+    shifted("2");
+    press(*s, chain, {"Return"});
+    auto* bay = s->core().service<emu::MediaBay>();
+    bay->insert(slot_of(*s, "tape"), read_file(uef), uef.filename().string());
+    press(*s, chain, {"Space"});  // "PLAY TAPE" waits for a key
+    auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
+    bool back = false;
+    hooks->set_exec_hook([&](std::uint64_t pc) { back = back || pc == wait_pc; });
+    const auto prompt_back = [&] { return back; };
+    frames = 0;
+    while (!prompt_back() && frames < 15'000) {
+      run(*s, 10);
+      frames += 10;
+    }
+    hooks->set_exec_hook({});
+    run(*s, 50);
+    for (int row = 0; row < 16; ++row) {
+      std::string line;
+      for (int c = 0; c < 32; ++c) {
+        const int v = bus->peek(static_cast<std::uint64_t>(0x8000 + row * 32 + c)) & 0x3F;
+        line += static_cast<char>(v < 0x20 ? v + 0x40 : v);
+      }
+      UNSCOPED_INFO(line);
+    }
+    std::vector<std::uint8_t> ram;
+    for (std::uint64_t a = 0x0200; a < 0x3C00; ++a) {
+      ram.push_back(bus->peek(a));
+    }
+    for (std::uint64_t a = 0x8000; a < 0x8200; ++a) {  // the screen: INDEX's page
+      ram.push_back(bus->peek(a));
+    }
+    return ram;
+  };
+  int real_frames = 0, fast_frames = 0;
+  const auto real = load(false, real_frames);
+  const auto fast = load(true, fast_frames);
+  INFO("real time " << real_frames << " frames, accelerated " << fast_frames);
+  CHECK(real_frames < 15'000);  // it loaded
+  CHECK(fast_frames * 3 < real_frames);
+  CHECK(fast == real);
 }

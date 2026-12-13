@@ -6,10 +6,9 @@
 with and without the floating-point ROM and with the Acorn disk pack (8271 + DOS), boots to BASIC,
 answers typing through the default bindings, shows the MC6847's text, semigraphics and graphics modes
 through the 8255, plays its speaker, loads `.atm` programs at once, mounts 40-track single-sided DOS
-disks, and plays `.uef`, `.csw` and `.wav` tapes as a signal through the ROM's own loader. Loader
-acceleration is **not** implemented (open item): the ROM's tape routine runs in real time, so the ROM
-does read the signal (the tests check its byte reader runs) but a full 300-baud game load was not run
-to completion in the suite. Replays deterministically from savestates.
+disks, and plays `.uef`, `.csw` and `.wav` tapes as a signal through the ROM's own loader, with loader
+acceleration (on by default): Tangled's INDEX loads through `*LOAD"INDEX"` in 270 frames instead of 1660, with the
+same memory (a test). Replays deterministically from savestates.
 
 ## The machines
 
@@ -86,8 +85,14 @@ the cursor keys on the PC's arrows). The on-screen keyboard is the `.osk.atom` s
 
 ## Settings
 
-- Sync: `model`, `colour_card` (off: greys, on: colour), `accelerate_loaders` — removed: loader
-  acceleration is not implemented (see open items), so no placebo setting is offered.
+- Sync: `model`, `colour_card` (off: greys, on: colour), `accelerate_loaders` (on): the kernel's tape byte routine
+  at &FBEE run outside the CPU. It waits for the start bit (eight long half-cycles, each timed by counting passes of
+  a loop until port C bit 5 changes), then counts the input's changes over 83 passes for each of eight bits (12 or
+  more: a 1). The accelerator runs those instructions with each one's cycles, reading port C on the same cycle of
+  each LDA and LDY as the CPU would, winds the tape on by those cycles, and leaves memory (&EC, &C3, &C0, &C4, &C5,
+  the checksum at &DC, the stack byte), the registers and the flags as the routine leaves them, then takes its RTS;
+  the machine's clock doesn't move. Only where the kernel's bytes are the routine's; a tape that ends hands the
+  routine back to the CPU. (Added by the main session, 2026-12-13.)
 - Cosmetic: `volume`.
 
 ## Media
@@ -130,20 +135,18 @@ registered with CTest; the `.slow` loader test is run directly). The `[osk]`, `[
 
 ## Open items
 
-1. **Loader acceleration.** Not implemented. The ROM's byte routine runs in real time; the tests
-   confirm the signal reaches it and some bytes are read, but a full 300-baud game was not loaded to
-   completion. A faithful accelerator would decode the ROM's bit-sampling loops and move the tape on
-   by the cycles skipped.
-2. **Full UEF game loads** through the ROM were not verified end to end (see 1); the `.atm` quickload
-   and the media path are.
-3. **The CSW set's v2 Z-RLE streams** are rejected by the shared CSW reader ("the CSW data could not be
-   decompressed"); other CSW files and the WAVs load. This is a shared-device issue, not the Atom's.
-4. **The disk pack's DOS** boots and the 8271 reads the images, but a full `*DOS`/`*CAT` session was not
+1. **The leader wait** (the kernel's loop at &FB8E, which counts a block's leader tone) still runs on the CPU at tape
+   speed; only the byte routine is accelerated. Accelerating the leader the same way would cut the time between
+   blocks too.
+2. **The test once typed `*LOAD` without a name**, which takes the kernel's nameless path (skipping named blocks),
+   so nothing loaded; a named load (`*LOAD"INDEX"`) is now the test, and it loads.
+
+3. **The disk pack's DOS** boots and the 8271 reads the images, but a full `*DOS`/`*CAT` session was not
    run in the tests (the media, geometry and catalogue report are checked).
-5. **The 6522** is instantiated and clocked but has no printer or other peripheral wired.
-6. **Colour card palette** is the VDG's nominal colours; a measured Atom Colour Card palette would be
+4. **The 6522** is instantiated and clocked but has no printer or other peripheral wired.
+5. **Colour card palette** is the VDG's nominal colours; a measured Atom Colour Card palette would be
    better.
-7. **A `.atm` BASIC program** sets `&0C/&0D`; it does not press RUN. A `run` option would be nice.
+6. **A `.atm` BASIC program** sets `&0C/&0D`; it does not press RUN. A `run` option would be nice.
 
 ## Decisions
 
@@ -158,4 +161,4 @@ registered with CTest; the `.slow` loader test is run directly). The `[osk]`, `[
   (10 x 256, FM) and written back in the same layout.
 - A tape starts when inserted (the Atom has no motor relay); "Play Tape" also starts it. This keeps
   `*LOAD`, which first prints "PLAY TAPE" and waits for a key, workable.
-- Loader acceleration was dropped rather than ship a no-op sync setting; it is open item 1.
+- Loader acceleration runs the kernel's byte routine outside the CPU (the Dragon's approach), not a faster tape.

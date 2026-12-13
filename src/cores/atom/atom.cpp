@@ -54,6 +54,10 @@ const SettingsSchema& sync_schema_instance() {
                "Acorn's Colour Card, or an equivalent: the MC6847's colours instead of the greys a "
                "black-and-white TV makes of them. The Atom was sold for a monochrome TV; off by default.",
                false);
+    s.add_bool("accelerate_loaders", "Accelerate loaders",
+               "Run the kernel's tape byte routine outside the CPU, as it would run, with the tape wound on: a "
+               "300-baud tape loads as fast as the machine can take it, with the same bytes.",
+               true);
     return s;
   }();
   return schema;
@@ -161,6 +165,7 @@ public:
     config.fp_rom = spec.fp;
     config.disk_pack = spec.disk;
     config.colour_card = sync.get_bool("colour_card");
+    config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.basic_kernel = firmware("atom.abasic", "Atom BASIC and kernel ROM (IC20)");
     if (spec.fp) {
       config.fp = firmware("atom.afloat", "Atom floating-point ROM (IC21)");
