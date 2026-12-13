@@ -97,7 +97,8 @@ inline int translate_pause(int ms) { return static_cast<int>(ms * (69888.0 * 50.
 // The .tap description entries for a standard data block (header/data/other).
 void describe_tap_block(TapeBlock& block, std::span<const std::uint8_t> payload);
 
-// Decompresses CSW v2 pulse data (RLE copy or Z-RLE, a zlib stream) into `out`.
+// Decompresses CSW v2 pulse data (RLE copy or Z-RLE, a zlib stream) into `out`, the whole stream (`pulses` is
+// the count of pulses in it, not its length in bytes).
 void csw_v2_pulses(std::span<const std::uint8_t> src, std::vector<std::uint8_t>& out, int compression, int pulses);
 
 } // namespace tape_detail

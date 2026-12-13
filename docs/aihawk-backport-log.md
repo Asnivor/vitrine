@@ -17,6 +17,25 @@ AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its re
 
 ---
 
+## 2026-12-13 11:30 +0000: CSW v2: read the whole pulse stream, not one byte a pulse
+
+**What was wrong:** BizHawk's `CswConverter` (and the TZX CSW block, 0x18) sizes the decoded buffer by the header's
+pulse count. A pulse longer than 255 samples is five bytes in the RLE stream (a zero, then a 32-bit length), so a
+recording with long pulses (silences, slow tapes) has more bytes than pulses: a Z-RLE file fails to inflate into the
+short buffer, and an RLE one is cut off at the pulse count's length.
+
+**Found with:** TOSEC's Acorn Atom CSWs (Z-RLE, 300-baud tapes with long silences), which would not open.
+
+**Fix:** decode the whole stream (RLE: all of it; Z-RLE: inflate to its full size) and stop at the pulse count while
+walking it. `src/devices/storage/tape/formats/tape_formats.cpp` (`csw_v2_pulses`).
+
+**Test:** "CSW v2 reads every pulse when long pulses make the stream longer than the count" in
+`src/devices/storage/tape/tests/tape_tests.cpp`, RLE and Z-RLE.
+
+**Watch for:** the same pattern anywhere a CSW or TZX block 0x18 is decoded into a buffer of `pulses` bytes.
+
+**Vitrine commit:** (this commit).
+
 ## 2026-11-04 19:33 +0000: uPD765: a FORMAT longer than the track keeps its first ID readable
 
 **AIHawk:** `src/BizHawk.Emulation.Cores/Floppy/Controllers/Upd765Fdc.cs`, `FinalizeFormat` writes

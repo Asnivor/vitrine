@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "common/compress.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 
@@ -262,6 +263,41 @@ TEST_CASE("A deck state round-trips", "[tape]") {
   host.cycles += 50000;
   CHECK(other.ear_bit(host.cycles) == deck.ear_bit(host.cycles));
   CHECK(other.position() == deck.position());
+}
+
+TEST_CASE("CSW v2 reads every pulse when long pulses make the stream longer than the count", "[tape]") {
+  // A pulse over 255 samples is five bytes (zero, then its length): TOSEC's Acorn Atom CSWs have silences, and
+  // sizing the stream by the pulse count failed to inflate them (Z-RLE) or cut them short (RLE).
+  const std::vector<int> pulses{10, 20, 10000, 18, 9, 70000, 9, 18};
+  std::vector<std::uint8_t> rle;
+  for (const int p : pulses) {
+    if (p < 256) {
+      rle.push_back(static_cast<std::uint8_t>(p));
+    } else {
+      rle.push_back(0);
+      put32(rle, static_cast<std::uint32_t>(p));
+    }
+  }
+  for (const int compression : {1, 2}) {
+    std::vector<std::uint8_t> csw{'C', 'o', 'm', 'p', 'r', 'e', 's', 's', 'e', 'd', ' ', 'S', 'q', 'u', 'a', 'r', 'e',
+                                  ' ', 'W', 'a', 'v', 'e', 0x1A, 2, 1};
+    put32(csw, 44100);
+    put32(csw, static_cast<std::uint32_t>(pulses.size()));
+    csw.push_back(static_cast<std::uint8_t>(compression));
+    csw.push_back(0);  // flags
+    csw.push_back(0);  // header extension length
+    csw.resize(0x34, 0);  // the encoding application's name
+    const auto stream = compression == 1 ? rle : *vitrine::zlib_deflate(rle);
+    csw.insert(csw.end(), stream.begin(), stream.end());
+    INFO("compression " << compression);
+    const auto c = read_csw(csw);
+    REQUIRE(c.size() == 1);
+    REQUIRE(c[0].periods.size() == pulses.size() + 1);  // (and the closing period)
+    const int rate = (69888 * 50) / 44100;
+    for (std::size_t i = 0; i < pulses.size(); ++i) {
+      CHECK(c[0].periods[i] == pulses[i] * rate);
+    }
+  }
 }
 
 TEST_CASE("CSW v1 and a WAV of the same signal decode to the same pulses", "[tape]") {
