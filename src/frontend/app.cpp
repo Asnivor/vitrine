@@ -1690,7 +1690,16 @@ const BezelModel* App::machine_monitor() const {
     // the 1084S, sold for the C128's 80 columns as well as its 40 (as the 1902, of which no free photograph was found)
     return find_bezel("c1084s");
   }
-  return find_bezel(core == "zxspectrum" || core == "mtx" || core == "dragon" ? "tv" : core == "samcoupe" ? "whitetv" : "off");
+  if (core == "atom") {
+    return find_bezel("bwtv");  // sold for a black-and-white TV
+  }
+  if (core == "einstein") {
+    return find_bezel("tatung");  // Tatung's colour monitor, sold beside it
+  }
+  // a TV of the period where the machine had no monitor of its own in common use
+  return find_bezel(core == "zxspectrum" || core == "mtx" || core == "dragon" || core == "m5" ? "tv"
+                    : core == "samcoupe"                                                      ? "whitetv"
+                                                                                              : "off");
 }
 
 BezelFit App::bezel_fit() const {
