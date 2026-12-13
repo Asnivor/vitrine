@@ -14,6 +14,7 @@
 #include "cores/jukebox/jukebox.h"
 #include "cores/msx/msx.h"
 #include "cores/mtx/mtx.h"
+#include "cores/pet/pet.h"
 #include "cores/zx81/zx81.h"
 #include "cores/oric/oric.h"
 #include "cores/samcoupe/sam_coupe.h"
@@ -47,6 +48,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &zx80_factory(),
       &zx81_factory(),
       &apple2_factory(),
+      &pet_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });
