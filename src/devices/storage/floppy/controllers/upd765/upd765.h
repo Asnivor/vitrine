@@ -122,7 +122,7 @@ private:
   void prepare_result_chrn(std::uint8_t st0, std::uint8_t st1, std::uint8_t st2, std::uint8_t c, std::uint8_t h,
                            std::uint8_t r, std::uint8_t n, bool raw_st0 = false);
   void enter_result();
-  void enter_result_prepared();
+  void enter_result_prepared(bool raise = true);
   void raise_int();
   void lower_int();
   void apply_terminal_count();

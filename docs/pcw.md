@@ -8,8 +8,8 @@ new shared MCS-48 CPU (`src/devices/cpu/mcs48/`).
 ## Status (2026-12-13)
 
 **Works**
-- The PCW8256, PCW8512 and PCW9256 boot CP/M Plus from a disk: the power-on boot program is run from the printer
-  controller's ROM, loads the boot sector and runs it.
+- The PCW8256, PCW8512, PCW9256, PCW9512 and PCW9512+ boot CP/M Plus from a disk: the power-on boot program is run
+  from the printer controller's ROM (40026 or the 9512's 40103), loads the boot sector and runs it.
 - CP/M answers a command typed through the keyboard's controls. The keyboard is the real thing: the 8048 runs
   its ROM (40027), scans the matrix and sends the keys over its serial link into &3FF0-&3FFF of block 3.
 - The 8256/8512's printer controller is the real thing too: the 8041 runs its ROM (40026). CP/M asks it for the
@@ -22,10 +22,10 @@ new shared MCS-48 CPU (`src/devices/cpu/mcs48/`).
 - Savestates, determinism, the debug services, the on-screen keyboard and the bindings.
 
 **Doesn't work yet**
-- **The PCW9512 and PCW9512+** run their boot program, which needs a 9512 boot disc. Its checksum is 1, where the
-  8256's is &FF (the 40103 ROM's copy of the program differs only there). The 720K 9512 CP/M master in the
-  SymbOS set loads its system with the loader's progress bar. The system then loops on SENSE INTERRUPT STATUS with
-  the screen off. The 180K 9512 discs in the set read side 1 of track 0, which their single-sided images don't have.
+- **The 180K 9512 discs in the SymbOS set are single-sided dumps of double-sided discs.** Their boot sector is
+  the 720K master's: its loader reads track 0 side 1, which the dumps lack, and after two index holes the FDC
+  reports Missing Address Mark and the loader recalibrates and retries. They need a real single-sided 9512 system
+  disc to be tried. The 720K 9512 CP/M master in the set boots fully (see Tests).
 - **Some GameBase discs aren't boot discs.** The boot program sums the whole boot sector and wants &FF (the 8256's
   program) or 1 (the 9512's). Of the local set, 243 discs are 8256 boot discs and 7 are 9512 ones (Knight Lore
   9512, Abadia del Crimen 9512, Poli Diaz 9512, Sirwood B, the SymbOS set's two). The rest sum to something else:
@@ -34,7 +34,8 @@ new shared MCS-48 CPU (`src/devices/cpu/mcs48/`).
   - Gnome Ranger, Dungeon Master and a few others are not boot discs either.
   - 29 aren't DSK images at all (`.pcw` snapshots, CPC discs).
 - **No LocoScript disc** is in the local set: LocoScript is untested.
-- The 9512's parallel port is a stub: it answers as a printer that is there and idle (MAME's answers).
+- The 9512's parallel port is a stub: &FC reads as a byte the printer has taken (0) and &FD as a printer that is
+  there and idle, with no printout. Its status is what the 9512's CP/M printer driver waits on (see Decisions).
 - The cursor pad's legends: the keys are named by the digits they type with EXTRA, not by their functions (see
   Controls).
 
@@ -84,7 +85,8 @@ shown.
 - The 300 Hz tick counts in a 4-bit counter, read in &F4 and &F8's bits 3-0. INT is held while the counter isn't
   zero, and reading &F4 clears it. CP/M's interrupt routine reads &F4 six times a frame.
 - System control (&F8) commands 2/3/4 put the FDC's interrupt on NMI, INT or neither. Its rising edge on NMI holds
-  NMI until it is moved.
+  NMI until it is moved. The 8256/8512/9256's CP/M runs the FDC on NMI; the 9512's CP/M puts it on INT and its
+  interrupt routine handles the result (see Decisions).
 - In non-DMA mode the FDC's interrupt line is also up while a byte waits in the execution phase. CP/M's NMI routine
   is entered on the first byte of a sector and polls for the rest.
 
@@ -101,7 +103,9 @@ shown.
 **FDC.** A uPD765A on ports &00/&01, mirrored to &7F, in non-DMA mode. Only US0 is wired, so units 2 and 3 are A and
 B again. TC (command 5) ends a read or write normally; without it a read ends with EN, and the boot program
 rejects that. The shared controller gained `terminal_count()` for this. A busy FDC is caught up every 16 cycles,
-so its interrupt comes on time.
+so its interrupt comes on time. Sense Interrupt Status acknowledges an interrupt and never raises one of its own:
+the shared controller gained that distinction too (`enter_result_prepared(false)`), as the 9512's CP/M, with the FDC
+on INT, checks for an interrupt with the very command that would otherwise cause one (see Decisions).
 
 **Keyboard.** The 8048 (5 MHz: a machine cycle is 12 Z80 cycles) scans 12 lines and sends 16 bytes over a
 two-wire serial link. Each message is 4 bits of the byte's place and 8 bits of data, a bit taken as the clock
@@ -116,6 +120,12 @@ T0 reads low and T1 high, and /INT isn't asserted, as MAME wires them.
 9-pin head (P1 and P2 bit 0) and the head and paper steppers through a shift register (P2 bits 1-3). The steppers
 move when a 555 monostable fires (242 us after the strobe), the pins likewise (165 us). It reads the bail bar
 (P2 b7, in), the head's left-margin sensor (T0) and the paper (T1). This is MAME's model.
+
+**Parallel port (9512 and later).** &FC is the data byte out (it reads back as 0, as if the printer had taken it) and
+&FD its handshake and status: bit 1 busy (0 ready), bit 0 acknowledge (1 done), bits 7 and 5 high when the printer is
+selected and has no error. &BD is a printer that is there and idle. Writing it is not modelled beyond that: no
+printout is kept. MAME's &DF leaves bit 5 low, and the 9512's CP/M (its startup's DAISY command) waits for it, so
+MAME's answer would spin for ever.
 
 **Beeper.** A fixed tone (MAME's 3750 Hz) the gate array gates, through the band-limited synth.
 
@@ -207,19 +217,21 @@ without them.
   the screen through CP/M's own font, found in RAM.
 - CP/M answers `dir` typed through the controls on those three models: "A>dir", then the listing.
 - The 9512 and 9512+ boot the 9512 CP/M master's loader, and its progress bar is drawn.
+- The 9512 and 9512+ boot CP/M Plus from the 720K 9512 master (PROFILE.SUB deleted) and answer `dir`: the
+  banner, "A>dir", then the listing ("RAMTEST").
 - The keyboard controller's bytes: a key's bit; DEL<- in &3FF9; f5 and ALT in &3FFA (the swap).
 - Determinism: a run with a disk, saved halfway and replayed, gives the same digest.
 - Bounder, Inhumanos and Knight Lore boot.
 - `[mcs48]`: the CPU's own tests.
 
-Results (2026-12-13, win-msvc-debug): `[pcw]` 8 test cases, 67 assertions, all pass. `[mcs48]` passes: 6 cases,
-32 assertions. `[allcores]`, `[osk]`, `[debugger]`, `[firmware]` and `[upd765]` pass. The full ctest run passes:
-1094 of 1094.
+Results (2026-12-13, win-msvc-debug): `[pcw]` 9 test cases, 87 assertions, all pass. `[mcs48]` passes: 6 cases,
+32 assertions. `[allcores]`, `[osk]`, `[debugger]`, `[firmware]` and `[upd765]` (38 cases, 316,316 assertions) pass.
+The full ctest run passes: 1159 of 1159 (3387 s, -j 3).
 
 ## Open items
 
-1. The 9512 and 9512+: find why the 9512 system loops on SENSE INTERRUPT after loading. Find a 9512 boot disc that
-   isn't a single-sided image of a double-sided disc.
+1. A real single-sided 9512 system disc: the 180K 9512 discs locally are single-sided dumps of double-sided
+   discs, whose loader reads side 1.
 2. A test that boots CP/M, changes disc and runs a game from a non-boot disc (Blagger, Guardian).
 3. The cursor pad's legends (see Controls).
 4. LocoScript: no disc locally.
@@ -245,4 +257,12 @@ Results (2026-12-13, win-msvc-debug): `[pcw]` 8 test cases, 67 assertions, all p
 - **The FDC's data request is part of its interrupt line** (in the core, from the MSR's RQM and EXM). The shared
   controller wasn't changed for this.
 - **The screen switched off shows the ink's colour** (MAME's reading of the hardware).
-- **The 9512's parallel port is MAME's stub.**
+- **Sense Interrupt Status doesn't raise the FDC's interrupt** (2026-12-13). The shared uPD765 had raised it with
+  every command's result phase, SIS included. The 9512's CP/M puts the FDC's interrupt on INT (the 8256's leaves it
+  on NMI) and checks for it by polling SIS; each SIS then interrupted it, and its interrupt routine read the SIS
+  result out from under the routine that had sent it, which sent another SIS, for ever: the screen stayed off and
+  CP/M hung. `enter_result_prepared(bool raise)` now lets SIS alone leave the line low. The shared controller's
+  README and a test record it.
+- **The 9512's parallel port answers &BD** (2026-12-13): a printer there and idle, with bit 1 (busy) clear, bit 0
+  (acknowledge) set and bits 7 and 5 (no error, selected) set. MAME's &DF has bit 5 low; the 9512 CP/M's DAISY
+  setup spins on it. The data byte (&FC) reads as 0, as if taken.

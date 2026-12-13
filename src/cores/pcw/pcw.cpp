@@ -885,10 +885,14 @@ private:
   }
 
   // &FC/&FD: on the 8256 and 8512 the printer controller (an 8041: data, and status or command); on the 9512 and
-  // later the parallel port (not emulated: MAME's answers, a printer that is there and idle).
+  // later the parallel port. The port itself is not emulated: &FC reads as a byte the printer has taken (0), and
+  // &FD as a printer that is there and idle. Its status byte is what the 9512's CP/M printer driver (and its
+  // startup's DAISY command) waits on: bit 1 busy (0 = not busy) before a byte is written, bit 0 acknowledge
+  // (1 = done) after it, and bits 7 and 5 (no error, selected) high before a status is taken. MAME answers &DFh,
+  // which leaves bit 5 low and so spins the 9512's CP/M for ever at its first printer check.
   std::uint8_t printer_read(int p) {
     if (!printer_) {
-      return p == 0xFD ? 0xDF : 0x00;
+      return p == 0xFD ? 0xBD : 0x00;
     }
     printer_->catch_up(now());
     return printer_->read(p == 0xFD);

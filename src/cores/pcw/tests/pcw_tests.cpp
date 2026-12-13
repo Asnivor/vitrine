@@ -301,6 +301,36 @@ TEST_CASE("PCW: the 9512's boot program boots a 9512 disc (local)", "[pcw]") {
   }
 }
 
+TEST_CASE("PCW: the 9512 and 9512+ boot CP/M Plus and answer dir (local)", "[pcw]") {
+  if (!have_firmware()) {
+    SKIP("no PCW firmware in tests/data/local/firmware");
+  }
+  // The 720K 9512 CP/M master from the SymbOS set, its PROFILE.SUB deleted so CP/M stops at its prompt instead of
+  // running the disc's startup (setdef, daisy, pip). The 180K 9512 discs there are single-sided dumps of
+  // double-sided discs: their loader reads side 1, which the dumps lack.
+  const auto disk = without_profile(from_zip(kGames / "SymbOS/symbos-pcw.zip", "pcw9512cpm master.dsk"));
+  if (disk.empty()) {
+    SKIP("no SymbOS/symbos-pcw.zip in tests/data/local/pcw (local)");
+  }
+  for (const char* model : {"PCW9512", "PCW9512Plus"}) {
+    INFO(model);
+    auto s = boot_disk(model, disk);
+    run(*s, 1200);
+    const auto font = cpm_font(*s);
+    REQUIRE(!font.empty());
+    const auto text = screen_text(*s, font);
+    INFO(text);
+    CHECK(contains(text, "CP/M Plus"));
+    CHECK(contains(text, "A>"));
+    type(*s, "dir\n");
+    run(*s, 250);
+    const auto listing = screen_text(*s, font);
+    INFO(listing);
+    CHECK(contains(listing, "A>dir"));
+    CHECK(contains(listing, "RAMTEST"));
+  }
+}
+
 TEST_CASE("PCW: CP/M answers a command typed on the keyboard (local)", "[pcw]") {
   if (!have_firmware()) {
     SKIP("no PCW firmware in tests/data/local/firmware");
