@@ -26,6 +26,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <tuple>
 #include <vector>
 
 namespace {
@@ -39,6 +40,11 @@ std::filesystem::path firmware_dir() {
 bool have_roms() {
   return std::filesystem::exists(firmware_dir() / "mc10_mc10.rom") &&
          std::filesystem::exists(firmware_dir() / "mc10_alice_alice.rom");
+}
+
+bool have_alice32_roms() {
+  return std::filesystem::exists(firmware_dir() / "alice32_alice32.rom") &&
+         std::filesystem::exists(firmware_dir() / "alice32_charset.rom");
 }
 
 host::SessionOptions options() {
@@ -73,6 +79,17 @@ void run(host::Session& s, int frames, const emu::InputFrame* in = nullptr) {
   }
 }
 
+// Runs frames with rendering off (for long tape loads: the state is identical).
+void run_plain(host::Session& s, int frames = 1) {
+  emu::RunFlags flags;
+  flags.render_video = false;
+  flags.render_audio = false;
+  const auto idle = s.make_input();
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(idle, flags);
+  }
+}
+
 // The 32 x 16 text screen at &4000 as ASCII: the MC-10 stores the 6847's 6-bit character code in bits 0-5 and
 // bit 6 as the inverse-video line (1 for normal bright-background text).
 std::string screen(host::Session& s) {
@@ -85,6 +102,24 @@ std::string screen(host::Session& s) {
     for (int x = 0; x < 32; ++x) {
       int c = bus->peek(0x4000 + static_cast<std::uint64_t>(r * 32 + x)) & 0x3F;
       out.push_back(static_cast<char>(c < 0x20 ? c + 0x40 : c));
+    }
+    out.push_back('\n');
+  }
+  return out;
+}
+
+// The EF9345's character plane as rows of text (the Alice 32/90's 24x40 long-code layout: 32 rows of 64
+// bytes, 40 columns used; characters are the 7-bit code indices).
+std::string ef9345_text(host::Session& s) {
+  auto* mem = s.core().service<emu::MemoryDomains>();
+  REQUIRE(mem != nullptr);
+  auto* vram = mem->find("Video RAM");
+  REQUIRE(vram != nullptr);
+  std::string out;
+  for (int r = 0; r < 32; ++r) {
+    for (int x = 0; x < 40; ++x) {
+      const int c = vram->peek(static_cast<std::uint64_t>(r * 64 + x));
+      out.push_back(c >= 32 && c < 127 ? static_cast<char>(c) : ' ');
     }
     out.push_back('\n');
   }
@@ -651,4 +686,441 @@ TEST_CASE("MC-10: a TOSEC C10 game loads on the Alice (local)", "[mc10]") {
   }
   INFO("non-black sampled pixels " << non_black);
   CHECK(non_black > 100);
+}
+
+TEST_CASE("MC-10: Alice 32 and Alice 90 boot to BASIC (local)", "[mc10][alice32]") {
+  if (!have_alice32_roms()) {
+    SKIP("The Alice 32/90 ROMs are not in tests/data/local/firmware/mc10");
+  }
+  for (const auto& [model, ram, ram_kb] :
+       {std::tuple{"Alice32", "8K", 8}, std::tuple{"Alice90", "32K", 32}}) {
+    INFO(model);
+    auto s = boot(model, ram);
+    run(*s, 120);
+    const auto text = ef9345_text(*s);
+    INFO(text);
+    CHECK(text.find("MICROCOLOR BASIC") != std::string::npos);
+    CHECK(text.find("OK") != std::string::npos);
+    CHECK(s->core().video().width == 336);
+    CHECK(s->core().video().height == 270);
+    CHECK(s->core().video().virtual_width == 336);
+    CHECK(s->core().video().virtual_height == 252);
+    CHECK(s->core().refresh_rate() == Rational{14'318'180, 284'544});
+    CHECK(s->core().service<emu::MemoryDomains>()->main_memory()->size() ==
+          static_cast<std::size_t>(ram_kb) * 1024);
+  }
+}
+
+TEST_CASE("MC-10: Alice 32 and Alice 90 answer PRINT 6*7 with 42 (local)", "[mc10][alice32]") {
+  if (!have_alice32_roms()) {
+    SKIP("The Alice 32/90 ROMs are not in tests/data/local/firmware/mc10");
+  }
+  for (const auto& [model, ram] : {std::pair{"Alice32", "8K"}, std::pair{"Alice90", "32K"}}) {
+    INFO(model);
+    auto s = boot(model, ram);
+    run(*s, 120);
+    type(*s, {{"Key P"}, {"Key R"}, {"Key I"}, {"Key N"}, {"Key T"}, {"Key SPACE"}, {"Key 6"},
+              {"Key SHIFT", "Key Colon"}, {"Key 7"}, {"Key ENTER"}});
+    run(*s, 20);
+    const auto text = ef9345_text(*s);
+    INFO(text);
+    CHECK(text.find("PRINT 6*7") != std::string::npos);
+    CHECK(text.find("42") != std::string::npos);
+  }
+}
+
+namespace {
+
+std::filesystem::path alice32_dir() {
+  return std::filesystem::path(VITRINE_SOURCE_DIR) / "tests" / "data" / "local" / "mc10" / "tosec-2025" /
+         "Matra Hachette" / "Alice 32";
+}
+
+std::filesystem::path alice90_dir() {
+  return std::filesystem::path(VITRINE_SOURCE_DIR) / "tests" / "data" / "local" / "mc10" / "tosec-2025" /
+         "Matra Hachette" / "Alice 90";
+}
+
+std::filesystem::path mur_de_briques() {
+  return alice32_dir() / "Compilations" / "Games" /
+         "Jouez avec Alice (1984)(Ediciel)(FR)(Tape 1 of 3)(Mur de Briques)" /
+         "Jouez avec Alice (1984)(Ediciel)(FR)(Tape 1 of 3)(Mur de Briques).k7";
+}
+
+std::filesystem::path modecls_cas() {
+  return alice32_dir() / "Applications" / "[CAS]" /
+         "ModeCLS (2008)(Lapierre, Patrice)(FR)(Tape 1 of 2)" /
+         "ModeCLS (2008)(Lapierre, Patrice)(FR)(Tape 1 of 2).cas";
+}
+
+std::filesystem::path galixian_k7() {
+  return alice90_dir() / "Games" / "Galixian (1984)(Sprites)(FR)" /
+         "Galixian (1984)(Sprites)(FR).k7";
+}
+
+std::filesystem::path iva_k7() {
+  return alice90_dir() / "Applications" / "IVA - Incrustation Video (1985)(Matra Datasysteme)(FR)(Tape 2 of 2)" /
+         "IVA - Incrustation Video (1985)(Matra Datasysteme)(FR)(Tape 2 of 2).k7";
+}
+
+// Types CLOAD, starts the tape and runs until the EF9345 screen shows both the loaded program's name and the
+// prompt's OK. Returns the frames taken after Play Tape (or -1 if it did not load within the limit).
+int cload_alice(host::Session& s, const std::filesystem::path& tape, const std::string& marker, int limit) {
+  s.insert_media(slot_of(s, "tape"), read_file(tape), tape.filename().string());
+  type_line(s, "CLOAD");
+  press(s, {"Play Tape"});
+  for (int frames = 0; frames < limit; ++frames) {
+    run_plain(s, 1);
+    const auto text = ef9345_text(s);
+    if (text.find(marker) != std::string::npos && text.find("OK") != std::string::npos) {
+      return frames + 1;
+    }
+  }
+  return -1;
+}
+
+bool has_colour(const emu::VideoView& v, std::uint32_t colour) {
+  for (int y = 0; y < v.height; ++y) {
+    for (const auto p : v.row(y)) {
+      if (p == colour) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Loads the tape with acceleration on or off, stops the tape after the load, and copies a RAM range.
+struct LoadedRam {
+  int frames = -1;
+  std::string text;
+  std::vector<std::uint8_t> ram;
+};
+
+LoadedRam load_alice_ram(const std::string& model, const std::string& ram, const std::filesystem::path& tape,
+                         const std::string& marker, bool accelerate, int limit, std::uint64_t from,
+                         std::uint64_t to) {
+  auto s = boot(model, ram, accelerate);
+  run_plain(*s, 120);
+  LoadedRam out;
+  out.frames = cload_alice(*s, tape, marker, limit);
+  press(*s, {"Stop Tape"});
+  run_plain(*s, 10);
+  out.text = ef9345_text(*s);
+  auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
+  REQUIRE(bus != nullptr);
+  for (std::uint64_t a = from; a < to; ++a) {
+    out.ram.push_back(bus->peek(a));
+  }
+  return out;
+}
+
+} // namespace
+
+TEST_CASE("MC-10: Alice 32 loads a TOSEC K7 game with CLOAD and runs its title screen (local)", "[mc10][alice32]") {
+  const auto tape = mur_de_briques();
+  if (!have_alice32_roms() || !std::filesystem::exists(tape)) {
+    SKIP("The Alice 32 ROM or Mur de Briques tape is not in tests/data/local");
+  }
+  auto s = boot("Alice32", "8K", true);
+  run_plain(*s, 120);
+  const int frames = cload_alice(*s, tape, "BRIQUES", 1000);
+  INFO("frames " << frames);
+  REQUIRE(frames > 0);
+  const auto text = ef9345_text(*s);
+  INFO(text);
+  CHECK(text.find("BRIQUES") != std::string::npos);
+  CHECK(text.find("OK") != std::string::npos);
+  CHECK(text.find("IO ERROR") == std::string::npos);
+  press(*s, {"Stop Tape"});
+  type_line(*s, "RUN");
+  run(*s, 120);
+  const auto v = s->core().video();
+  CHECK(v.width == 336);
+  CHECK(v.height == 270);
+  // the title's coloured bricks: blue, red, yellow, green and cyan
+  CHECK(has_colour(v, 0xFF0000FFu));
+  CHECK(has_colour(v, 0xFFFF0000u));
+  CHECK(has_colour(v, 0xFFFFFF00u));
+  CHECK(has_colour(v, 0xFF00FF00u));
+  CHECK(has_colour(v, 0xFF00FFFFu));
+}
+
+TEST_CASE("MC-10: Alice 32 loads a TOSEC CAS tape with CLOAD (local)", "[mc10][alice32]") {
+  const auto tape = modecls_cas();
+  if (!have_alice32_roms() || !std::filesystem::exists(tape)) {
+    SKIP("The Alice 32 ROM or ModeCLS tape is not in tests/data/local");
+  }
+  auto s = boot("Alice32", "8K", true);
+  run_plain(*s, 120);
+  const int frames = cload_alice(*s, tape, "MODE-CLS", 600);
+  INFO("frames " << frames);
+  REQUIRE(frames > 0);
+  const auto text = ef9345_text(*s);
+  INFO(text);
+  CHECK(text.find("MODE-CLS") != std::string::npos);
+  CHECK(text.find("OK") != std::string::npos);
+  CHECK(text.find("IO ERROR") == std::string::npos);
+}
+
+TEST_CASE("MC-10: Alice 90 loads a TOSEC K7 game with CLOAD and runs its title screen (local)", "[mc10][alice32]") {
+  const auto tape = galixian_k7();
+  if (!have_alice32_roms() || !std::filesystem::exists(tape)) {
+    SKIP("The Alice 32/90 ROM or Galixian tape is not in tests/data/local");
+  }
+  auto s = boot("Alice90", "32K", true);
+  run_plain(*s, 120);
+  const int frames = cload_alice(*s, tape, "GALIXIAN", 1500);
+  INFO("frames " << frames);
+  REQUIRE(frames > 0);
+  const auto text = ef9345_text(*s);
+  INFO(text);
+  CHECK(text.find("GALIXIAN") != std::string::npos);
+  CHECK(text.find("OK") != std::string::npos);
+  CHECK(text.find("IO ERROR") == std::string::npos);
+  press(*s, {"Stop Tape"});
+  type_line(*s, "RUN");
+  run(*s, 200);
+  const auto v = s->core().video();
+  // the Sprites title/loading screen: yellow lettering in a magenta frame
+  CHECK(has_colour(v, 0xFFFFFF00u));
+  CHECK(has_colour(v, 0xFFFF00FFu));
+}
+
+TEST_CASE("MC-10: Alice 32 and Alice 90 accelerated and real-time CLOAD give the same memory (local)", "[mc10][alice32]") {
+  if (!have_alice32_roms()) {
+    SKIP("The Alice 32/90 ROMs are not in tests/data/local/firmware/mc10");
+  }
+  struct Case {
+    const char* model;
+    const char* ram;
+    std::filesystem::path tape;
+    const char* marker;
+    std::uint64_t from, to;
+    int limit;
+  };
+  std::vector<Case> cases;
+  if (std::filesystem::exists(modecls_cas())) {
+    cases.push_back({"Alice32", "8K", modecls_cas(), "MODE-CLS", 0x3300, 0x4F00, 800});
+  }
+  if (std::filesystem::exists(iva_k7())) {
+    cases.push_back({"Alice90", "32K", iva_k7(), "F 80", 0x3300, 0xAF00, 4000});
+  }
+  if (cases.empty()) {
+    SKIP("No Alice 32/90 tape is in tests/data/local");
+  }
+  for (const auto& c : cases) {
+    INFO(c.model << " " << c.tape.filename().string());
+    const auto fast = load_alice_ram(c.model, c.ram, c.tape, c.marker, true, c.limit, c.from, c.to);
+    const auto slow = load_alice_ram(c.model, c.ram, c.tape, c.marker, false, c.limit, c.from, c.to);
+    INFO("accelerated frames " << fast.frames << ", real time frames " << slow.frames);
+    INFO(fast.text);
+    REQUIRE(fast.frames > 0);
+    REQUIRE(slow.frames > 0);
+    CHECK(fast.frames < slow.frames);
+    CHECK(fast.ram.size() == slow.ram.size());
+    int diffs = 0;
+    std::uint64_t first = 0;
+    std::string details;
+    for (std::size_t i = 0; i < fast.ram.size(); ++i) {
+      if (fast.ram[i] != slow.ram[i]) {
+        if (diffs == 0) {
+          first = c.from + i;
+        }
+        if (diffs < 12) {
+          char buf[64];
+          std::snprintf(buf, sizeof buf, " $%04llx fast=%02x slow=%02x",
+                        static_cast<unsigned long long>(c.from + i), fast.ram[i], slow.ram[i]);
+          details += buf;
+        }
+        ++diffs;
+      }
+    }
+    INFO("RAM differences " << diffs << ", first at $" << std::hex << first << details);
+    CHECK(diffs == 0);
+  }
+}
+
+TEST_CASE("MC-10: Alice 32 and Alice 90 replay deterministically from a savestate (local)",
+          "[mc10][alice32]") {
+  if (!have_alice32_roms()) {
+    SKIP("The Alice 32/90 ROMs are not in tests/data/local/firmware/mc10");
+  }
+  const auto* f = cores::find_core("mc10");
+  for (const auto& [model, ram] :
+       {std::pair{"Alice32", "8K"}, std::pair{"Alice32", "24K"}, std::pair{"Alice90", "32K"}}) {
+    INFO(model << " " << ram);
+    const auto report = host::verify_determinism(*f, sync_for(model, ram), 120, 1, options());
+    INFO(report.check << " at frame " << report.frame << ": " << report.detail);
+    CHECK(report.passed);
+  }
+}
+
+TEST_CASE("MC-10: the EF9345 picture, border, sound and audio frame length on the Alice 32/90 (local)", "[mc10][alice32]") {
+  if (!have_alice32_roms()) {
+    SKIP("The Alice 32/90 ROMs are not in tests/data/local/firmware/mc10");
+  }
+  for (const auto& [model, ram] : {std::pair{"Alice32", "8K"}, std::pair{"Alice90", "32K"}}) {
+    INFO(model);
+    auto s = boot(model, ram);
+    run(*s, 120);
+    const auto v = s->core().video();
+    CHECK(v.width == 336);
+    CHECK(v.height == 270);
+    CHECK(v.virtual_width == 336);
+    CHECK(v.virtual_height == 252);  // 4:3
+    // the black border round the green 32x16 text window (the ROM clears it with a green block character)
+    CHECK(v.pixels[0] == 0xFF000000u);
+    const auto centre = v.pixels[static_cast<std::size_t>(135) * v.pitch + 168];
+    CHECK(centre == 0xFF00FF00u);
+    CHECK(has_colour(v, 0xFF000000u));
+    CHECK(has_colour(v, 0xFF00FF00u));
+    // a frame of audio is the frame's length at 48 kHz (within a sample)
+    const auto a = s->core().audio();
+    const auto rate = s->core().refresh_rate();
+    CHECK(rate == Rational{14'318'180, 284'544});
+    const double expected = 48000.0 * static_cast<double>(rate.den) / static_cast<double>(rate.num);
+    INFO("samples " << a.frames() << ", expected " << expected);
+    CHECK(static_cast<double>(a.frames()) >= expected - 2.0);
+    CHECK(static_cast<double>(a.frames()) <= expected + 2.0);
+  }
+}
+
+TEST_CASE("MC-10: the 1-bit DAC sounds through the synth on the Alice 32/90 (local)", "[mc10][alice32]") {
+  if (!have_alice32_roms()) {
+    SKIP("The Alice 32/90 ROMs are not in tests/data/local/firmware/mc10");
+  }
+  for (const auto& [model, ram] : {std::pair{"Alice32", "8K"}, std::pair{"Alice90", "32K"}}) {
+    INFO(model);
+    auto s = boot(model, ram);
+    run(*s, 120);
+    // POKE 49151,128: latch &BFFF bit 7 high (49151 = &BFFF), the 1-bit DAC's 1
+    const std::initializer_list<const char*> poke_hi = {"Key P", "Key O", "Key K", "Key E", "Key SPACE",
+                                                        "Key 4", "Key 9", "Key 1", "Key 5", "Key 1", "Key Comma",
+                                                        "Key 1", "Key 2", "Key 8", "Key ENTER"};
+    for (const char* k : poke_hi) {
+      press(*s, {k});
+    }
+    int peak = 0;
+    for (int i = 0; i < 12; ++i) {
+      run(*s, 1);
+      for (const auto sample : s->core().audio().samples) {
+        peak = std::max(peak, std::abs(static_cast<int>(sample)));
+      }
+    }
+    INFO("peak " << peak);
+    CHECK(peak > 100);
+  }
+}
+
+TEST_CASE("MC-10: Alice 32 and Alice 90 memory maps, EF9345 ports and debug services (local)", "[mc10][alice32]") {
+  if (!have_alice32_roms()) {
+    SKIP("The Alice 32/90 ROMs are not in tests/data/local/firmware/mc10");
+  }
+  for (const auto& [model, ram, ram_kb] :
+       {std::tuple{"Alice32", "8K", 8}, std::tuple{"Alice90", "32K", 32}}) {
+    INFO(model);
+    auto s = boot(model, ram);
+    run_plain(*s, 120);
+    auto* mem = s->core().service<emu::MemoryDomains>();
+    auto* dbg = s->core().service<emu::Debuggable>();
+    auto* dis = s->core().service<emu::Disassembler>();
+    auto* tracer = s->core().service<emu::Tracer>();
+    auto* hooks = s->core().service<emu::ExecHooks>();
+    REQUIRE((mem && dbg && dis && tracer && hooks));
+    CHECK(mem->main_memory()->size() == static_cast<std::size_t>(ram_kb) * 1024);
+    auto* bus = mem->find("System Bus");
+    REQUIRE(bus != nullptr);
+    CHECK(bus->endian() == emu::Endian::Big);
+    // 16K BASIC ROM at &C000-&FFFF (MICROCOLOR BASIC string at &F810)
+    auto* rom = mem->find("BASIC ROM");
+    REQUIRE(rom != nullptr);
+    CHECK(rom->size() == 16384);
+    CHECK(rom->peek(0) == 0xBF);
+    CHECK(bus->peek(0xF810) == 'M');
+    const auto reset = (bus->peek(0xFFFE) << 8) | bus->peek(0xFFFF);
+    CHECK(reset >= 0xC000);
+    // RAM at &3000, and nothing past it
+    bus->poke(0x3000, 0x5A);
+    CHECK(bus->peek(0x3000) == 0x5A);
+    bus->poke(static_cast<std::uint64_t>(0x3000) + static_cast<std::uint64_t>(ram_kb) * 1024 - 1, 0xA5);
+    CHECK(bus->peek(static_cast<std::uint64_t>(0x3000) + static_cast<std::uint64_t>(ram_kb) * 1024 - 1) == 0xA5);
+    CHECK(bus->peek(static_cast<std::uint64_t>(0x3000) + static_cast<std::uint64_t>(ram_kb) * 1024) == 0xFF);
+    // EF9345 on &BF20-&BF29, its 16K video RAM and 8K character ROM as domains
+    auto* vram = mem->find("Video RAM");
+    REQUIRE(vram != nullptr);
+    CHECK(vram->size() == 16384);
+    auto* charset = mem->find("Character ROM");
+    REQUIRE(charset != nullptr);
+    CHECK(charset->size() == 8192);
+    // R1 (&BF21) holds the EF9345's TGS byte after the ROM's display init
+    CHECK(bus->peek(0xBF21) == 0x2F);
+    CHECK(dis->cpu_name() == "6803");
+    std::uint64_t pc = 0;
+    for (const auto& r : dbg->registers()) {
+      if (r.name == "PC") {
+        pc = r.value;
+      }
+    }
+    CHECK(pc >= 0xC000);
+    const auto d = dis->disassemble(pc);
+    CHECK(d.length >= 1);
+    int traced = 0;
+    tracer->set_trace_sink([&](const emu::TraceLine& l) {
+      if (!l.registers.empty()) {
+        ++traced;
+      }
+    });
+    run(*s, 1);
+    tracer->set_trace_sink({});
+    CHECK(traced > 500);
+  }
+}
+
+TEST_CASE("MC-10: Alice 32 and Alice 90 on-screen keyboard, legends and bindings (local)", "[mc10][alice32]") {
+  if (!have_alice32_roms()) {
+    SKIP("The Alice 32/90 ROMs are not in tests/data/local/firmware/mc10");
+  }
+  const auto* f = cores::find_core("mc10");
+  const auto bindings = f->default_bindings();
+  for (const auto& [model, ram] : {std::pair{"Alice32", "8K"}, std::pair{"Alice90", "32K"}}) {
+    INFO(model);
+    auto s = boot(model, ram);
+    auto* osk = s->core().service<emu::OnScreenKeyboard>();
+    REQUIRE(osk != nullptr);
+    // the Alice 32/90 use the same AZERTY matrix and keytop legends as the Alice (MAME's `alice` ports)
+    CHECK(osk->keyboard_style().shape == "alice");
+    const auto rows = osk->keyboard_layout();
+    REQUIRE(rows.size() == 5);
+    CHECK(rows[0].keys.size() == 12);
+    CHECK(rows[1].keys.size() == 11);
+    CHECK(rows[1].keys.front().control == "Key A");
+    CHECK(rows[2].keys.size() == 11);
+    CHECK(rows[2].keys.back().control == "Key ENTER");
+    CHECK(rows[2].keys.back().width >= 1.5f);
+    CHECK(rows[3].keys.size() == 11);
+    CHECK(rows[3].keys.front().control == "Key SHIFT");
+    CHECK(rows[3].keys.front().width >= 1.5f);
+    CHECK(rows[4].keys.size() == 3);
+    CHECK(rows[4].keys[0].control == "Key CONTROL");
+    CHECK(rows[4].keys[1].control == "Key SPACE");
+    CHECK(rows[4].keys[1].width >= 5.0f);
+    CHECK(rows[4].keys[2].control == "Key BREAK");
+    bool then_legend = false, cls_legend = false;
+    for (const auto& row : rows) {
+      for (const auto& key : row.keys) {
+        for (const auto& l : key.legends) {
+          if (l.text == "THEN") then_legend = true;
+          if (l.text == "CLS") cls_legend = true;
+        }
+      }
+    }
+    CHECK(then_legend);
+    CHECK(cls_legend);
+    const auto model_enum = std::string_view(model) == "Alice32" ? cores::mc10::Model::Alice32 : cores::mc10::Model::Alice90;
+    for (const auto& k : cores::mc10::keys(model_enum)) {
+      CHECK(s->controller().find_button(k.control).has_value());
+      CHECK(bindings.contains(k.control));
+    }
+  }
 }

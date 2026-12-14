@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Nathan Woods, Dirk Best, tim lindner
-// Derived from: MAME src/mame/trs/mc10.cpp (the MC-10 and Alice keyboard matrices and their key legends)
+// Derived from: MAME src/mame/trs/mc10.cpp (the MC-10, Alice and Alice 32/90 keyboard matrices and their key legends)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 
 #include "cores/mc10/keyboard.h"
@@ -26,7 +26,8 @@ struct KeySource {
 };
 
 // MAME's mc10 and alice input ports: the MC-10's 48 keys and their legends; the Alice moves A/Q, W/Z, M/;/ and
-// the slash (its AZERTY layout) and swaps the arrow legends on Q and A.
+// the slash (its AZERTY layout) and swaps the arrow legends on Q and A. MAME wires the Alice 32 and Alice 90
+// with the same `alice` input ports (the same 48-key AZERTY matrix and legends).
 constexpr std::array<KeySource, 48> kSources = {{
     {"Key At", 0, 0, 0, 0, "@", "INPUT", ""},
     {"Key H", 1, 0, 1, 0, "H", "THEN", ""},
@@ -91,7 +92,7 @@ std::array<Key, 48> build_keys(bool alice) {
 const std::array<Key, 48>& table(Model model) {
   static const std::array<Key, 48> mc10 = build_keys(false);
   static const std::array<Key, 48> alice = build_keys(true);
-  return model == Model::Alice ? alice : mc10;
+  return model == Model::Mc10 ? mc10 : alice;
 }
 
 const KeySource& source_of(const char* control) {
@@ -132,7 +133,7 @@ KeyCap cap(Model model, const char* control, float width = 1.0f) {
 std::span<const Key> keys(Model model) { return table(model); }
 
 std::vector<emu::KeyboardRow> keyboard_rows(Model model) {
-  const bool alice = model == Model::Alice;
+  const bool alice = model != Model::Mc10;
   std::vector<emu::KeyboardRow> rows(5);
   rows[0].keys = {cap(model, "Key 1"), cap(model, "Key 2"), cap(model, "Key 3"), cap(model, "Key 4"),
                   cap(model, "Key 5"), cap(model, "Key 6"), cap(model, "Key 7"), cap(model, "Key 8"),

@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Nathan Woods, Dirk Best, tim lindner
-// Derived from: MAME src/mame/trs/mc10.cpp (the memory map, the &BFFF latch's MC6847 mode wiring and DAC, the
-// keyboard matrix's port wiring and the video RAM's INV/A/S bits)
+// Derived from: MAME src/mame/trs/mc10.cpp (the memory maps of the MC-10, Alice, Alice 32 and Alice 90, the
+// &BFFF latch's MC6847 mode wiring and DAC, the keyboard matrix's port wiring and the Alice 90 single-column
+// read, the Alice 32/90 EF9345 ports and the video RAM's INV/A/S bits)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 //
 // The TRS-80 MC-10 and Matra Alice: the MC6803 at 0.894886 MHz, its internal I/O at &0000-&001F and RAM at
 // &0080-&00FF, 4K (or 20K with the 16K pack) from &4000, the 8K BASIC ROM at &E000, the keyboard latch at
-// &BFFF, the MC6847 video chip reading the screen RAM and the 1-bit DAC. References: MAME's mc10 driver
-// (Nathan Woods, Dirk Best, tim lindner; BSD-3-Clause) for the memory map, the latch's mode wiring, the keyboard
-// matrix and the video RAM's INV/A/S bits, and src/cores/{dragon,atom,vtech} for the MC6847 host and timing.
+// &BFFF, the MC6847 video chip reading the screen RAM and the 1-bit DAC. The Alice 32 and Alice 90 add the
+// EF9345 video controller on &BF20-&BF29, the 16K ROM at &C000, the RAM at &3000 (8K, 24K or 32K), the 8K
+// character generator ROM and the Alice 90's single-column &BFFF keyboard read. References: MAME's mc10 driver
+// (Nathan Woods, Dirk Best, tim lindner; BSD-3-Clause) for the memory maps, the latch's mode wiring, the keyboard
+// matrix, the Alice 32/90 EF9345 wiring and the video RAM's INV/A/S bits, and src/cores/{dragon,atom,vtech} for
+// the MC6847 host and timing.
 
 #include "cores/mc10/machine.h"
 
@@ -72,13 +76,22 @@ Machine::Machine(Config config)
       cpu(cpu_link),
       vdg_link{this},
       vdg(vdg_link) {
-  config_.rom.resize(0x2000, 0xFF);
+  config_.rom.resize(mc10::rom_size(config_.model), 0xFF);
   ram.assign(static_cast<std::size_t>(config_.ram_kb) * 1024, 0);
   synth.set_rates(static_cast<double>(kTickHz), 48000.0);
   picture_.assign(static_cast<std::size_t>(kPictureWidth) * kPictureHeightPal, 0xFF000000u);
   palette_.fill(0xFF000000u);
-  for (int i = 0; i < devices::kVdgColours; ++i) {
-    palette_[static_cast<std::size_t>(i)] = kColours[static_cast<std::size_t>(i)];
+  if (mc10::uses_ef9345(config_.model)) {
+    ef9345_ = std::make_unique<devices::Ef9345>(config_.charset, kTickHz, devices::Ef9345::Variant::Ef9345,
+                                                kEf9345PictureHeight);
+    const auto ef_palette = devices::Ef9345::default_palette();
+    for (int i = 0; i < 8; ++i) {
+      palette_[static_cast<std::size_t>(i)] = ef_palette[static_cast<std::size_t>(i)];
+    }
+  } else {
+    for (int i = 0; i < devices::kVdgColours; ++i) {
+      palette_[static_cast<std::size_t>(i)] = kColours[static_cast<std::size_t>(i)];
+    }
   }
   columns_.fill(0xFF);
   power_on();
@@ -95,8 +108,13 @@ void Machine::reset_chips() {
   pal_scanline_ = 0;
   pal_count_ = 0;
   pal_rise_at_ = pal_fall_at_ = Vdg::kNever;
-  vdg.reset(now_);
-  update_vdg_mode();
+  if (ef9345_) {
+    ef9345_->reset(now_);
+    ef_row_ = 0;
+  } else {
+    vdg.reset(now_);
+    update_vdg_mode();
+  }
   reschedule();
 }
 
@@ -111,7 +129,13 @@ void Machine::power_on() {
   interrupt_pending_ = false;
   sound_level_ = 0;
   synth.clear();
-  vdg.reset(0);
+  if (ef9345_) {
+    ef9345_->power_on(0);
+    ef_row_ = 0;
+    ef_next_ = Vdg::kNever;
+  } else {
+    vdg.reset(0);
+  }
   cpu.power_on();
   keyboard_strobe_ = 0;
   latch_ = 0;
@@ -121,7 +145,9 @@ void Machine::power_on() {
   pal_scanline_ = 0;
   pal_count_ = 0;
   pal_rise_at_ = pal_fall_at_ = Vdg::kNever;
-  update_vdg_mode();
+  if (!ef9345_) {
+    update_vdg_mode();
+  }
   sound_level_ = -((32767 / 3) * volume_ / 100);
   reschedule();
 }
@@ -131,17 +157,40 @@ void Machine::reset_button() {
   latch_ = 0;
   cassette_out_ = false;
   cpu.reset();
-  update_vdg_mode();
+  if (ef9345_) {
+    ef9345_->reset(now_);
+  } else {
+    update_vdg_mode();
+  }
   update_sound();
 }
 
 // ---- time ----
 
+std::int64_t Machine::ef9345_row_time(int row) const {
+  // The EF9345's 270 visible lines sit at lines 21-290 of the 312-line PAL field (as the VG-5000's monitor
+  // places its 270-line picture); update_scanline is called every 10 lines with scanline 0, 10, ... 260.
+  return frame_start_ + static_cast<std::int64_t>(kEf9345TopLine + row * 10) * frame_ticks() / kFrameLinesPal;
+}
+
 void Machine::reschedule() {
+  if (ef9345_) {
+    ef_next_ = ef_row_ < kEf9345Rows ? ef9345_row_time(ef_row_) : Vdg::kNever;
+    next_event_ = ef_next_;
+    return;
+  }
   next_event_ = std::min({vdg.next_event(), pal_rise_at_, pal_fall_at_});
 }
 
 void Machine::run_events_at(std::int64_t at) {
+  if (ef9345_) {
+    if (ef_next_ == at) {
+      ef9345_->update_scanline(ef_row_ * 10, at);
+      ++ef_row_;
+      reschedule();
+    }
+    return;
+  }
   if (vdg.next_event() == at) {
     vdg.run_event(at);
   } else if (pal_rise_at_ == at) {
@@ -166,13 +215,38 @@ void Machine::execute_frame(bool render) {
   render_ = render;
   field_done_ = false;
   frame_start_ = now_;
-  const std::int64_t guard = 2 * static_cast<std::int64_t>(frame_ticks());
-  while (!field_done_ && now_ - frame_start_ < guard) {
-    const int cycles = cpu.step();
-    advance(cycles * kCpuTicks);
+  if (ef9345_) {
+    ef_row_ = 0;
+    reschedule();
+    const std::int64_t target = frame_start_ + frame_ticks();
+    while (now_ < target) {
+      const int cycles = cpu.step();
+      advance(cycles * kCpuTicks);
+    }
+  } else {
+    const std::int64_t guard = 2 * static_cast<std::int64_t>(frame_ticks());
+    while (!field_done_ && now_ - frame_start_ < guard) {
+      const int cycles = cpu.step();
+      advance(cycles * kCpuTicks);
+    }
   }
   last_frame_ticks_ = static_cast<int>(now_ - frame_start_);
+  if (ef9345_ && render_) {
+    render_ef9345();
+  }
   ++frame_count;
+}
+
+void Machine::render_ef9345() {
+  const int width = ef9345_->width();
+  const int height = kEf9345PictureHeight;
+  for (int y = 0; y < height; ++y) {
+    const std::uint8_t* source = ef9345_->row(y);
+    std::uint32_t* row = picture_.data() + static_cast<std::size_t>(y) * kPictureWidth;
+    for (int x = 0; x < width; ++x) {
+      row[x] = palette_[source[x] & 0x07];
+    }
+  }
 }
 
 std::span<const std::int16_t> Machine::end_audio_frame() {
@@ -182,20 +256,32 @@ std::span<const std::int16_t> Machine::end_audio_frame() {
 // ---- the bus ----
 
 std::uint8_t Machine::read(std::uint16_t a) {
+  if (uses_ef9345() && a >= 0xBF20 && a <= 0xBF29) {
+    return ef9345_->read(static_cast<int>(a - 0xBF20), now_);
+  }
   if (a == 0xBFFF) {
     input_read = true;
     return read_keyboard();
   }
-  if (a >= 0xE000) {
-    return config_.rom[static_cast<std::size_t>(a - 0xE000) & 0x1FFF];
+  const auto rom_start = mc10::rom_base(config_.model);
+  if (a >= rom_start && static_cast<std::size_t>(a - rom_start) < config_.rom.size()) {
+    return config_.rom[static_cast<std::size_t>(a - rom_start)];
   }
-  if (a >= 0x4000 && static_cast<std::size_t>(a - 0x4000) < ram.size()) {
-    return ram[static_cast<std::size_t>(a - 0x4000)];
+  const auto ram_start = mc10::ram_base(config_.model);
+  if (a >= ram_start && static_cast<std::size_t>(a - ram_start) < ram.size()) {
+    return ram[static_cast<std::size_t>(a - ram_start)];
   }
   return 0xFF;
 }
 
 void Machine::write(std::uint16_t a, std::uint8_t v) {
+  if (uses_ef9345() && a >= 0xBF20 && a <= 0xBF29) {
+    ef9345_->write(static_cast<int>(a - 0xBF20), v, now_);
+    if (io_write_hook) {
+      io_write_hook(a, v);
+    }
+    return;
+  }
   if (a == 0xBFFF) {
     latch_write(v);
     if (io_write_hook) {
@@ -203,8 +289,9 @@ void Machine::write(std::uint16_t a, std::uint8_t v) {
     }
     return;
   }
-  if (a >= 0x4000 && static_cast<std::size_t>(a - 0x4000) < ram.size()) {
-    ram[static_cast<std::size_t>(a - 0x4000)] = v;
+  const auto ram_start = mc10::ram_base(config_.model);
+  if (a >= ram_start && static_cast<std::size_t>(a - ram_start) < ram.size()) {
+    ram[static_cast<std::size_t>(a - ram_start)] = v;
   }
 }
 
@@ -213,20 +300,24 @@ std::uint8_t Machine::peek(std::uint16_t a) const {
   if (cpu.peek_internal(a, value)) {
     return value;
   }
-  if (a == 0xBFFF) {
-    std::uint8_t result = 0xFF;
-    for (int i = 0; i < 8; ++i) {
-      if ((keyboard_strobe_ & (1u << i)) == 0) {
-        result = static_cast<std::uint8_t>(result & columns_[static_cast<std::size_t>(i)]);
-      }
+  if (uses_ef9345() && a >= 0xBF20 && a <= 0xBF29) {
+    const int offset = static_cast<int>(a - 0xBF20);
+    if ((offset & 7) != 0) {
+      return ef9345_->reg(offset & 7);
     }
-    return result;
+    const std::uint8_t status = ef9345_->status();
+    return static_cast<std::uint8_t>(ef9345_->busy() ? (status | 0x80) : (status & 0x7F));
   }
-  if (a >= 0xE000) {
-    return config_.rom[static_cast<std::size_t>(a - 0xE000) & 0x1FFF];
+  if (a == 0xBFFF) {
+    return keyboard_value();
   }
-  if (a >= 0x4000 && static_cast<std::size_t>(a - 0x4000) < ram.size()) {
-    return ram[static_cast<std::size_t>(a - 0x4000)];
+  const auto rom_start = mc10::rom_base(config_.model);
+  if (a >= rom_start && static_cast<std::size_t>(a - rom_start) < config_.rom.size()) {
+    return config_.rom[static_cast<std::size_t>(a - rom_start)];
+  }
+  const auto ram_start = mc10::ram_base(config_.model);
+  if (a >= ram_start && static_cast<std::size_t>(a - ram_start) < ram.size()) {
+    return ram[static_cast<std::size_t>(a - ram_start)];
   }
   return 0xFF;
 }
@@ -235,8 +326,9 @@ void Machine::poke_ram(std::uint16_t a, std::uint8_t v) {
   if (cpu.poke_internal(a, v)) {
     return;
   }
-  if (a >= 0x4000 && static_cast<std::size_t>(a - 0x4000) < ram.size()) {
-    ram[static_cast<std::size_t>(a - 0x4000)] = v;
+  const auto ram_start = mc10::ram_base(config_.model);
+  if (a >= ram_start && static_cast<std::size_t>(a - ram_start) < ram.size()) {
+    ram[static_cast<std::size_t>(a - ram_start)] = v;
   }
 }
 
@@ -244,11 +336,16 @@ void Machine::poke_ram(std::uint16_t a, std::uint8_t v) {
 
 void Machine::latch_write(std::uint8_t v) {
   latch_ = v;
-  update_vdg_mode();
+  if (!uses_ef9345()) {
+    update_vdg_mode();
+  }
   update_sound();
 }
 
 void Machine::update_vdg_mode() {
+  if (uses_ef9345()) {
+    return;
+  }
   // MAME's mc10_bfff_w: bit 5 A/G, bits 2-4 GM2-GM0 (bit 2 also INT/EXT), bit 6 CSS.
   const unsigned ag = (latch_ >> 5) & 1u;
   const unsigned gm2 = (latch_ >> 2) & 1u;
@@ -289,7 +386,18 @@ void Machine::set_key(int row, int column, bool down) {
   c = static_cast<std::uint8_t>(down ? (c & ~bit) : (c | bit));
 }
 
-std::uint8_t Machine::read_keyboard() {
+std::uint8_t Machine::read_keyboard() { return keyboard_value(); }
+
+std::uint8_t Machine::keyboard_value() const {
+  if (config_.model == Model::Alice90) {
+    // MAME's alice90_bfff_r: read_keyboard_strobe(true) reads only the highest-numbered selected column.
+    for (int i = 7; i >= 0; --i) {
+      if ((keyboard_strobe_ & (1u << i)) == 0) {
+        return columns_[static_cast<std::size_t>(i)];
+      }
+    }
+    return 0xFF;
+  }
   std::uint8_t result = 0xFF;
   for (int i = 0; i < 8; ++i) {
     if ((keyboard_strobe_ & (1u << i)) == 0) {
@@ -437,7 +545,7 @@ void Machine::on_instruction(std::uint16_t pc) {
   }
   interrupt_pending_ = false;
   if (config_.accelerate_loaders && pc == 0xFF22 && deck.playing() && !deck.recording()) {
-    accelerate_tape(pc);
+    accelerate_tape();
   }
 }
 
@@ -451,9 +559,14 @@ void Machine::on_instruction(std::uint16_t pc) {
 // MC-10's (both models' BASICs have them identical), and only while the tape plays.
 namespace {
 
-constexpr std::uint8_t kBitReadBytes[] = {0x8D, 0x08, 0xF6, 0x42, 0x7D, 0x5A, 0xF1, 0x42, 0x2C, 0x39};
-constexpr std::uint8_t kBitWaitBytes[] = {0x7F, 0x42, 0x7D, 0x7D, 0x42, 0x7E, 0x26, 0x11,
-                                           0x8D, 0x07, 0x26, 0xFC, 0x8D, 0x03, 0x27, 0xFC, 0x39};
+constexpr std::uint8_t kBitReadBytesMc10[] = {0x8D, 0x08, 0xF6, 0x42, 0x7D, 0x5A, 0xF1, 0x42, 0x2C, 0x39};
+constexpr std::uint8_t kBitWaitBytesMc10[] = {0x7F, 0x42, 0x7D, 0x7D, 0x42, 0x7E, 0x26, 0x11,
+                                               0x8D, 0x07, 0x26, 0xFC, 0x8D, 0x03, 0x27, 0xFC, 0x39};
+// The Alice 32/90's 16K ROM has the same routines at the same addresses (&FF22, wait loop &FF2C), with its
+// variables at &327D/&327E/&322C.
+constexpr std::uint8_t kBitReadBytesAlice32[] = {0x8D, 0x08, 0xF6, 0x32, 0x7D, 0x5A, 0xF1, 0x32, 0x2C, 0x39};
+constexpr std::uint8_t kBitWaitBytesAlice32[] = {0x7F, 0x32, 0x7D, 0x7D, 0x32, 0x7E, 0x26, 0x11,
+                                                  0x8D, 0x07, 0x26, 0xFC, 0x8D, 0x03, 0x27, 0xFC, 0x39};
 
 } // namespace
 
@@ -475,22 +588,32 @@ void Machine::tape_advance(std::int64_t ticks) {
   tape_level_ = deck.playing() && deck.ear_bit(now_);
 }
 
-void Machine::accelerate_tape(std::uint16_t pc) {
+void Machine::accelerate_tape() {
   const auto at = [&](std::uint16_t a) { return peek(a); };
-  for (std::size_t i = 0; i < sizeof kBitReadBytes; ++i) {
-    if (at(static_cast<std::uint16_t>(pc + i)) != kBitReadBytes[i]) {
+  const bool ef9345 = uses_ef9345();
+  constexpr std::uint16_t kBitRead = 0xFF22;
+  constexpr std::uint16_t kWaitLoop = 0xFF2C;
+  const std::uint16_t counter_addr = ef9345 ? 0x327D : 0x427D;
+  const std::uint16_t invert_addr = ef9345 ? 0x327E : 0x427E;
+  const std::uint16_t threshold_addr = ef9345 ? 0x322C : 0x422C;
+  const auto read_bytes = ef9345 ? std::span<const std::uint8_t>(kBitReadBytesAlice32)
+                                 : std::span<const std::uint8_t>(kBitReadBytesMc10);
+  const auto wait_bytes = ef9345 ? std::span<const std::uint8_t>(kBitWaitBytesAlice32)
+                                 : std::span<const std::uint8_t>(kBitWaitBytesMc10);
+  for (std::size_t i = 0; i < read_bytes.size(); ++i) {
+    if (at(static_cast<std::uint16_t>(kBitRead + i)) != read_bytes[i]) {
       return;
     }
   }
-  for (std::size_t i = 0; i < sizeof kBitWaitBytes; ++i) {
-    if (at(static_cast<std::uint16_t>(0xFF2C + i)) != kBitWaitBytes[i]) {
+  for (std::size_t i = 0; i < wait_bytes.size(); ++i) {
+    if (at(static_cast<std::uint16_t>(kWaitLoop + i)) != wait_bytes[i]) {
       return;
     }
   }
   // The poll loop's first sample is 33 CPU cycles into the routine (BSR + CLR + TST + BNE + BSR + INC), then one
   // every 25 cycles.
   constexpr std::int64_t kPollTicks = 25 * kCpuTicks;
-  const bool inverted = at(0x427E) != 0;
+  const bool inverted = at(invert_addr) != 0;
   int phase = 0;  // 0: wait for the first level, 1: wait for the other
   unsigned count = 0;
   tape_gone_ = false;
@@ -523,10 +646,10 @@ void Machine::accelerate_tape(std::uint16_t pc) {
   // RTS (31 cycles), which the tape moves on by as it would have in real time
   tape_advance(33 * kCpuTicks);
   input_read = true;
-  write(0x427D, static_cast<std::uint8_t>(count));
+  write(counter_addr, static_cast<std::uint8_t>(count));
   const auto b = static_cast<std::uint8_t>(count - 1);
   cpu.B = b;
-  const auto threshold = at(0x422C);
+  const auto threshold = at(threshold_addr);
   const std::uint32_t r = static_cast<std::uint32_t>(b) - threshold;
   cpu.CC = static_cast<std::uint8_t>(cpu.CC & ~(Cpu::CC_N | Cpu::CC_Z | Cpu::CC_V | Cpu::CC_C));
   if ((r & 0x80) != 0) { cpu.CC |= Cpu::CC_N; }
@@ -563,7 +686,12 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync_array("columns", std::span(columns_));
     ar.sync_vector("ram", ram);
     cpu.sync_state(ar);
-    vdg.sync_state(ar);
+    if (ef9345_) {
+      ar.sync("ef_row", ef_row_);
+      ef9345_->sync_state(ar);
+    } else {
+      vdg.sync_state(ar);
+    }
     deck.sync_state(ar);
     synth.sync_state(ar);
     if (ar.is_reading()) {

@@ -7,12 +7,14 @@
 #include "devices/cpu/m6801/m6801.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/tape/deck/tape_deck.h"
+#include "devices/video/ef9345/ef9345.h"
 #include "devices/video/mc6847/mc6847.h"
 #include "emu/state_archive.h"
 
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <span>
 #include <vector>
 
@@ -21,9 +23,10 @@ namespace vitrine::cores::mc10 {
 // What a machine is built with: fixed for its life (the sync settings, resolved).
 struct Config {
   Model model = Model::Mc10;
-  std::vector<std::uint8_t> rom;  // 8K BASIC at &E000-&FFFF
-  int ram_kb = 4;                 // 4K internal, or 20K with the 16K RAM pack
-  bool accelerate_loaders = true; // the ROM's tape routines run outside the CPU (docs/mc10.md)
+  std::vector<std::uint8_t> rom;      // 8K BASIC at &E000-&FFFF (16K at &C000-&FFFF on the Alice 32/90)
+  std::vector<std::uint8_t> charset;  // 8K EF9345 character generator ROM (Alice 32/90 only)
+  int ram_kb = 4;                     // 4K/20K on the MC-10 and Alice, 8K/24K on the Alice 32, 32K on the Alice 90
+  bool accelerate_loaders = true;     // the ROM's tape routines run outside the CPU (docs/mc10.md)
 };
 
 class Machine;
@@ -55,7 +58,8 @@ class Machine final : public devices::TapeHost {
 public:
   // The master clock: four times the 3.579545 MHz crystal (14.31818 MHz ticks), of which the 6803 takes 16 a
   // cycle (0.894886 MHz). The VDG takes 912 a line and 262 lines (238,944 ticks: 59.92 Hz); the Alice inserts
-  // 50 blank lines for its 50 Hz (312 lines: 284,544 ticks: 50.32 Hz).
+  // 50 blank lines for its 50 Hz (312 lines: 284,544 ticks: 50.32 Hz). The Alice 32/90's EF9345 frame has the
+  // same PAL field (312 lines, 50.32 Hz); its 270 visible lines sit in the field at lines 21-290.
   static constexpr std::int64_t kTickHz = 14'318'180;
   static constexpr int kCpuTicks = 16;
   static constexpr int kLineTicks = devices::vdg::kLineDuration;      // 912
@@ -71,6 +75,10 @@ public:
   static constexpr int kPictureTopNtsc = 14;
   static constexpr int kPictureTopPal = 25;
   static constexpr int kCpuHz = 894'886;  // (the crystal / 4; the video chip's clock of 3.579545 MHz / 4)
+  // The EF9345's picture: 27 rows of 10 lines (270 visible lines) and 42 (336 px) or 82 (492 px) character cells.
+  static constexpr int kEf9345PictureHeight = devices::Ef9345::kVisibleHeight;  // 270
+  static constexpr int kEf9345Rows = 27;   // update_scanline calls: scanlines 0, 10, ... 260
+  static constexpr int kEf9345TopLine = 21;  // the first visible line in the 312-line PAL field (as the VG-5000)
 
   explicit Machine(Config config);
   ~Machine() override = default;
@@ -80,10 +88,26 @@ public:
   [[nodiscard]] const Config& config() const { return config_; }
   [[nodiscard]] Model model() const { return config_.model; }
   [[nodiscard]] bool alice() const { return config_.model == Model::Alice; }
+  [[nodiscard]] bool uses_ef9345() const { return mc10::uses_ef9345(config_.model); }
+  [[nodiscard]] bool pal_video() const { return config_.model != Model::Mc10; }
   [[nodiscard]] std::uint8_t latch() const { return latch_; }
   [[nodiscard]] int tick_hz() const { return static_cast<int>(kTickHz); }
-  [[nodiscard]] int frame_ticks() const { return alice() ? kFrameTicksPal : kFrameTicksNtsc; }
-  [[nodiscard]] int picture_height() const { return alice() ? kPictureHeightPal : kPictureHeightNtsc; }
+  [[nodiscard]] int frame_ticks() const { return pal_video() ? kFrameTicksPal : kFrameTicksNtsc; }
+  [[nodiscard]] int picture_height() const {
+    if (uses_ef9345()) {
+      return kEf9345PictureHeight;
+    }
+    return pal_video() ? kPictureHeightPal : kPictureHeightNtsc;
+  }
+  [[nodiscard]] int ef9345_width() const {
+    return ef9345_ ? ef9345_->width() : devices::Ef9345::kWidth40;
+  }
+  [[nodiscard]] std::span<std::uint8_t> ef9345_video_ram() {
+    return ef9345_ ? ef9345_->video_ram() : std::span<std::uint8_t>{};
+  }
+  [[nodiscard]] std::span<const std::uint8_t> ef9345_video_ram() const {
+    return ef9345_ ? std::span<const std::uint8_t>(ef9345_->video_ram()) : std::span<const std::uint8_t>{};
+  }
 
   // ---- running ----
   void execute_frame(bool render);
@@ -154,9 +178,12 @@ private:
   void latch_write(std::uint8_t v);
   void update_vdg_mode();
   void update_sound();
-  void accelerate_tape(std::uint16_t pc);
+  void accelerate_tape();
   void tape_advance(std::int64_t ticks);
   std::uint8_t read_keyboard();
+  std::uint8_t keyboard_value() const;
+  void render_ef9345();
+  [[nodiscard]] std::int64_t ef9345_row_time(int row) const;
   std::uint8_t port2_read();
   void port2_write(std::uint8_t value);
   [[nodiscard]] std::int64_t total_cycles() const override { return now_; }
@@ -183,6 +210,11 @@ private:
   // the Alice's PAL line insertion (like the Dragon's and VTech's)
   int pal_scanline_ = 0, pal_count_ = 0;
   std::int64_t pal_rise_at_ = Vdg::kNever, pal_fall_at_ = Vdg::kNever;
+
+  // the EF9345 (Alice 32/90 only) and its scanline timer
+  std::unique_ptr<devices::Ef9345> ef9345_;
+  int ef_row_ = 0;
+  std::int64_t ef_next_ = Vdg::kNever;
 
   // sound
   int sound_level_ = 0;
