@@ -22,6 +22,7 @@
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/mfm_format.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/nick/nick.h"
@@ -61,9 +62,8 @@ const SettingsSchema& sync_schema_instance() {
                "128K",
                {{"64K", "64K"}, {"128K", "128K"}, {"256K", "256K"}, {"512K", "512K"}, {"1M", "1 MB"}, {"4M", "4 MB"}});
     s.add_bool("exdos", "EXDOS disk interface",
-               "The EXDOS interface and its WD1770 with one 3.5-inch drive (needs the EXDOS ROM, enterprise.exdos). "
-               "Off by default for now: with it fitted, EXOS does not finish starting (docs/enterprise.md, open items).",
-               false);
+               "The optional EXDOS expansion card: its WD1770 and one 3.5-inch drive, with the EXDOS ROM "
+               "(enterprise.exdos13 or enterprise.exdos).", false);
     s.add_bool("auto_tape", "Auto-play tape",
                "Start the tape when a program reads its EAR input, and stop it when the program stops reading.", true);
     s.add_bool("accelerate_loaders", "Accelerate loaders",
@@ -144,6 +144,34 @@ const std::array<KeyDef, 80>& keyboard_matrix() {
 constexpr std::uint8_t kCartridgeSegment = 0x04;
 constexpr std::uint8_t kExdosSegment = 0x20;
 
+// The Enterprise's 720K 3.5-inch image: 80 cylinders, 2 sides, 9 sectors of 512 bytes, in cylinder order
+// (the order the media slot loads). The shared .img writer is the MGT's 10-sector layout, so the
+// Enterprise serialises its own sectors back off the flux.
+std::vector<std::uint8_t> raw_720k_from_flux(const devices::FluxDisk& disk) {
+  constexpr int kCylinders = 80;
+  constexpr int kSides = 2;
+  constexpr int kSectors = 9;
+  constexpr std::size_t kSectorSize = 512;
+  std::vector<std::uint8_t> out(static_cast<std::size_t>(kCylinders * kSides * kSectors) * kSectorSize, 0);
+  devices::WeakBitRng rng{0};
+  for (int c = 0; c < kCylinders; ++c) {
+    for (int h = 0; h < kSides; ++h) {
+      const auto track = disk.track(c, h);
+      if (!track) {
+        continue;
+      }
+      for (const auto& sector : devices::mfm_format::decode_sectors(*track, rng)) {
+        if (sector.r >= 1 && sector.r <= kSectors && sector.data.size() >= kSectorSize) {
+          const auto at =
+              (static_cast<std::size_t>((c * kSides + h) * kSectors + (sector.r - 1))) * kSectorSize;
+          std::copy_n(sector.data.begin(), kSectorSize, out.begin() + static_cast<std::ptrdiff_t>(at));
+        }
+      }
+    }
+  }
+  return out;
+}
+
 constexpr std::array<std::pair<int, int>, 5> kJoystickKeys = {{{5, 0}, {3, 6}, {3, 3}, {3, 2}, {3, 4}}};
 constexpr const char* kStick[] = {"Up", "Down", "Left", "Right", "Fire"};
 
@@ -206,9 +234,8 @@ private:
   void write(std::uint16_t a, std::uint8_t v);
   std::uint8_t in(std::uint16_t port);
   void out(std::uint16_t port, std::uint8_t v);
-  devices::Wd1772& fdc_access(std::uint8_t port);
-  std::uint8_t fdc_read(std::uint8_t port) { return fdc_access(port).read(port & 3); }
-  void fdc_write(std::uint8_t port, std::uint8_t v) { fdc_access(port).write(port & 3, v); }
+  [[nodiscard]] std::uint8_t exdos_status() const;
+  void exdos_write(std::uint8_t value);
   void read_controls(const InputFrame& input);
   void power_on();
   void reset_machine();
@@ -271,6 +298,7 @@ private:
   devices::StereoSynth synth_;
   std::vector<std::uint8_t> exos_, basic_, exdos_, cart_;
   bool exdos_fitted_ = false;
+  std::uint8_t exdos_control_ = 0;  // the EXDOS card's control latch at &18
   devices::Wd1772 fdc_;
   devices::FloppyDrive drive_{devices::FloppyDriveProfile::kFloppy35};
   MediaQueue<std::shared_ptr<devices::FluxDisk>> disks_;
@@ -353,12 +381,19 @@ Enterprise::Enterprise(const CoreCreateParams& params)
   exos_ = setup_.exos;
   exdos_fitted_ = sync.get_bool("exdos");
   if (exdos_fitted_) {
-    if (auto rom = params.firmware ? params.firmware("enterprise.exdos") : std::nullopt; rom && rom->size() == 0x4000) {
+    // EXDOS 1.3 is the 32 KB card ROM MAME uses (pages &20-&21 in the 4 MB space); the earlier
+    // EX-DOS EPROM is 16 KB (page &20). Prefer 1.3 when both are present.
+    const auto load = [&](std::string_view id) {
+      return params.firmware ? params.firmware(id) : std::optional<std::vector<std::uint8_t>>{};
+    };
+    if (auto rom = load("enterprise.exdos13"); rom && rom->size() == 0x8000) {
       exdos_ = std::move(*rom);
+    } else if (auto rom16 = load("enterprise.exdos"); rom16 && rom16->size() == 0x4000) {
+      exdos_ = std::move(*rom16);
     } else {
       exdos_fitted_ = false;
       if (params.message) {
-        params.message("The EXDOS ROM (enterprise.exdos) is missing: no disk interface.");
+        params.message("The EXDOS ROM (enterprise.exdos13 or enterprise.exdos) is missing: no disk interface.");
       }
     }
   }
@@ -380,8 +415,10 @@ Enterprise::Enterprise(const CoreCreateParams& params)
   btn_power_ = controller_def_.add_button("Power", "Power");
   if (exdos_fitted_) {
     fdc_.drives = {&drive_, nullptr};
+    fdc_.set_1770(true);
     fdc_.configure_timing(kCpuHz);
     drive_.configure_timing(kCpuHz);
+    fdc_.select(-1, 0, true);
     fdc_.reset();
     media_slots_.push_back({"disk", "Disk drive", {"img", "dsk"}});
   }
@@ -424,7 +461,11 @@ FrameResult Enterprise::run_frame(const InputFrame& input, RunFlags flags) {
       cpu_.FlagI = dave_.irq();
       cpu_.ExecuteOne();
       if (cpu_.TotalExecutedCycles - ticked >= 16) {
-        dave_.tick(static_cast<int>(cpu_.TotalExecutedCycles - ticked), static_cast<std::uint32_t>(cpu_.TotalExecutedCycles));
+        const auto tstates = static_cast<int>(cpu_.TotalExecutedCycles - ticked);
+        dave_.tick(tstates, static_cast<std::uint32_t>(cpu_.TotalExecutedCycles));
+        if (exdos_fitted_) {
+          fdc_.clock(tstates);
+        }
         ticked = cpu_.TotalExecutedCycles;
       }
     }
@@ -440,12 +481,13 @@ FrameResult Enterprise::run_frame(const InputFrame& input, RunFlags flags) {
   }
   const auto frame_cycles = static_cast<int>(std::max<std::int64_t>(line_end, cpu_.TotalExecutedCycles));
   if (ticked < frame_cycles) {
-    dave_.tick(static_cast<int>(frame_cycles - ticked), static_cast<std::uint32_t>(frame_cycles));
+    const auto tstates = static_cast<int>(frame_cycles - ticked);
+    dave_.tick(tstates, static_cast<std::uint32_t>(frame_cycles));
+    if (exdos_fitted_) {
+      fdc_.clock(tstates);
+    }
   }
   dave_.set_tape_ear(deck_.playing() && deck_.ear_bit(now()));
-  if (exdos_fitted_) {
-    fdc_.clock(frame_cycles);
-  }
   cpu_.TotalExecutedCycles -= frame_cycles;
   frame_base_ += frame_cycles;
   audio_ = synth_.end_frame(static_cast<std::uint32_t>(frame_cycles));
@@ -487,6 +529,7 @@ void Enterprise::sync_state(StateArchive& ar) {
     synth_.sync_state(ar);
     if (exdos_fitted_) {
       ar.section("disk", 1, [&] {
+        ar.sync("exdos_control", exdos_control_);
         fdc_.sync_state(ar);
         drive_.sync_state(ar);
         disks_.sync_state(ar, "enterprise/disk");
@@ -527,6 +570,9 @@ std::uint8_t Enterprise::read(std::uint16_t a) const {
   if (page == kExdosSegment && !exdos_.empty()) {
     return exdos_[a & 0x3FFF];
   }
+  if (page == kExdosSegment + 1 && exdos_.size() > 0x4000) {
+    return exdos_[0x4000 + (a & 0x3FFF)];
+  }
   return dave_.read(a);
 }
 
@@ -536,7 +582,8 @@ void Enterprise::write(std::uint16_t a, std::uint8_t v) {
   }
   const auto page = dave_.page(static_cast<int>(a >> 14));
   if (page == 0x00 || page == 0x01 || (page == kCartridgeSegment && (!cart_.empty() || !basic_.empty())) ||
-      (page == kExdosSegment && !exdos_.empty())) {
+      (page == kExdosSegment && !exdos_.empty()) ||
+      (page == kExdosSegment + 1 && exdos_.size() > 0x4000)) {
     return;
   }
   dave_.write(a, v);
@@ -544,9 +591,10 @@ void Enterprise::write(std::uint16_t a, std::uint8_t v) {
 
 std::uint8_t Enterprise::in(std::uint16_t port) {
   const auto lo = static_cast<std::uint8_t>(port & 0xFF);
-  const auto t = static_cast<std::uint32_t>(std::max<std::int64_t>(cpu_.TotalExecutedCycles, 0));
   if (exdos_fitted_ && lo >= 0x10 && lo <= 0x1F) {
-    return fdc_read(lo);
+    // A0-A1 pick the WD1770's register (A2 ignored) at 0x10-0x17; A3 selects the card's control latch
+    // and status register at 0x18-0x1F.
+    return (lo & 0x18) == 0x10 ? fdc_.read(lo & 3) : exdos_status();
   }
   if (lo >= 0x80 && lo <= 0x8F) {
     return 0xFF;  // Nick's registers are write-only
@@ -576,9 +624,12 @@ void Enterprise::out(std::uint16_t port, std::uint8_t v) {
     port_write_hook_(port, v);
   }
   const auto lo = static_cast<std::uint8_t>(port & 0xFF);
-  const auto t = static_cast<std::uint32_t>(std::max<std::int64_t>(cpu_.TotalExecutedCycles, 0));
   if (exdos_fitted_ && lo >= 0x10 && lo <= 0x1F) {
-    fdc_write(lo, v);
+    if ((lo & 0x18) == 0x10) {
+      fdc_.write(lo & 3, v);
+    } else {
+      exdos_write(v);
+    }
     return;
   }
   if (lo >= 0x80 && lo <= 0x8F) {
@@ -642,10 +693,32 @@ void Enterprise::auto_boot_pages() {
   dave_.set_page(3, 0x00);
 }
 
-devices::Wd1772& Enterprise::fdc_access(std::uint8_t port) {
-  fdc_.select((port >> 4) & 1, (port >> 3) & 1);
-  return fdc_;
+// The EXDOS card's status byte (MAME's ep64_exdos_device::read): bit 1 the WD1770's INTRQ, bit 6 the
+// selected drive's disk-change line (high with no disk), bit 7 its DRQ; the rest read 0.
+std::uint8_t Enterprise::exdos_status() const {
+  std::uint8_t data = 0;
+  if (fdc_.intrq()) {
+    data |= 0x02;
+  }
+  if (fdc_.drq()) {
+    data |= 0x80;
+  }
+  const bool drive_selected = (exdos_control_ & 0x0F) != 0;
+  if (!drive_selected || drive_.disk == nullptr) {
+    data |= 0x40;
+  }
+  return data;
 }
+
+// The control latch (MAME's ep64_exdos_device::write): bits 0-3 select a drive (only drive 0 is fitted),
+// bit 4 the head, bit 5 selects single density when high (_DDEN), bit 6 resets the disk-change line and
+// bit 7 is the card's IN USE lamp.
+void Enterprise::exdos_write(std::uint8_t value) {
+  exdos_control_ = value;
+  const int selected = (value & 0x01) != 0 ? 0 : -1;
+  fdc_.select(selected, (value >> 4) & 1, (value & 0x20) == 0);
+}
+
 
 void Enterprise::read_controls(const InputFrame& input) {
   std::array<std::uint8_t, 10> rows{};
@@ -808,7 +881,11 @@ std::optional<MediaBay::Written> Enterprise::written(std::size_t slot, std::size
     if (index >= disks_.entries().size() || !disks_.entries()[index].value->has_writes()) {
       return std::nullopt;
     }
-    if (auto w = devices::write_disk_image(*disks_.entries()[index].value, "disk.img", "img")) {
+    const auto& disk = *disks_.entries()[index].value;
+    if (disk.cylinders() == 80 && disk.sides() == 2) {
+      return Written{raw_720k_from_flux(disk), "img"};
+    }
+    if (auto w = devices::write_disk_image(disk, "disk.img", "img")) {
       return Written{std::move(w->image), w->extension};
     }
     return std::nullopt;
@@ -1049,6 +1126,8 @@ void Enterprise::power_on() {
   auto_boot_pages();
   tape_playing_ = false;
   if (exdos_fitted_) {
+    exdos_control_ = 0;
+    fdc_.select(-1, 0, true);
     fdc_.reset();
     load_drive();
   }
@@ -1060,6 +1139,8 @@ void Enterprise::reset_machine() {
   nick_.reset();
   auto_boot_pages();
   if (exdos_fitted_) {
+    exdos_control_ = 0;
+    fdc_.select(-1, 0, true);
     fdc_.reset();
     load_drive();
   }
@@ -1114,7 +1195,10 @@ public:
         {"enterprise.basic", "BASIC cartridge (16K)", false,
          {{"03bbb386cf530e804363acdfc1d13e64cf28af2e", 16384, "BASIC Interpreter v2.1 (Intelligent Software)",
            S::Ideal}}},
-        {"enterprise.exdos", "EXDOS ROM for the WD1770 interface (16K)", false,
+        {"enterprise.exdos13", "EXDOS 1.3 ROM for the WD1770 interface (32K)", false,
+         {{"31c8be089526aa8aa019c380cdf51ddd3ee76454", 32768,
+           "Disk Controller v1.3 (Intelligent Software)", S::Ideal}}},
+        {"enterprise.exdos", "EX-DOS ROM for the WD1770 interface (16K)", false,
          {{"05ba161aa8796c04f227eb2d52496943ada814f2", 16384, "EX-DOS EPROM (Enterprise)", S::Ideal}}},
     };
     return kFirmware;

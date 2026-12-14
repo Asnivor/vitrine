@@ -64,6 +64,9 @@ private:
 // 18 sectors of 128 bytes and the rest 17 of 256 (MAME's svi_dsk). The tracks are laid down as MFM: the WD1793 here
 // decodes MFM only, so a real SVI disk's FM track 0 is not reproduced (see docs/svi.md).
 [[nodiscard]] devices::FluxDisk load_svi_disk(std::span<const std::uint8_t> data);
+// An ImageDisk .imd of the same geometry (the track mode is ignored: the sector data is laid out as .dsk and loaded
+// the same way).
+[[nodiscard]] std::vector<std::uint8_t> svi_dsk_from_imd(std::span<const std::uint8_t> data);
 // A disk the machine wrote to, back as the same .dsk.
 [[nodiscard]] std::vector<std::uint8_t> svi_dsk_from_flux(const devices::FluxDisk& disk);
 

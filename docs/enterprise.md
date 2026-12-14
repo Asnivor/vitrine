@@ -2,7 +2,7 @@
 
 # The Enterprise 64 and 128 core
 
-**Status first (2026-12-13).** Both machines boot EXOS: the RAM test ("EXOS 2.1  TESTING", a second a 16 KB
+**Status first (2026-12-14).** Both machines boot EXOS: the RAM test ("EXOS 2.1  TESTING", a second a 16 KB
 page), the ENTERPRISE logo with "(c) 1985 Intelligent Software Ltd", and a key opens the built-in Enterprise Word
 Processor, which takes typed text (tested on the 64 and the 128). The worker built the core, its media slots and
 debug services; the main session took it over and replaced Nick with a scanline renderer ported from MAME and Dave's
@@ -10,8 +10,15 @@ interrupt controller and ports with MAME's (the keyboard row was read from the w
 was invented, so EXOS never reached its keyboard loop; Nick drew characters from a built-in font). A frame is now
 the display list's (312 lines, 50.08 Hz) and the picture is the 800 x 280 a TV shows. Dave's sound is complete:
 the tones' polynomial distortion, high-pass filters and ring modulators, and the noise's counter lengths, swap,
-filters and ring modulator. Open: BASIC and EXDOS together, the tape loader's acceleration and program-file media
-(below).
+filters and ring modulator. **The EXDOS card now works** (2026-12-14): its control/status register at &18 and the
+port decode are MAME's, the WD1770 runs as a 1770 and is clocked with the CPU, and both the 32 KB EXDOS 1.3 ROM
+(pages &20-&21) and the 16 KB EX-DOS 1.0 EPROM boot. With the card fitted EXOS starts with or without a disk; at
+the logo a key with a bootable disk starts EXDOS (whose EXDOS.INI runs IS-DOS's date and time prompts and loads
+IS-DOS); without a disk, F8 in the Word Processor, the device name `EXDOS` and Return give EXDOS's command
+interpreter. IS-DOS 1.0 boots from the MAME set's `isdos.zip`, `:DIR` lists its 12 files, `CHKDSK` loads and runs,
+and `COPY EXDOS.INI TEST.INI` saves a file that survives a reset and comes out through `MediaBay::written`. The
+Reset button now warm-starts EXOS (from the Word Processor it resumes the WP, from IS-DOS it returns to `A>`).
+Open: the key matrix's labels, wait states, the tape loader's acceleration and program-file media (below).
 
 ## The machines
 
@@ -44,8 +51,14 @@ its ROM).
   17/15/11/9-bit counter when swapped), per-channel high-pass filters and ring modulators; a noise
   channel with selectable 17/15/11/9-bit polynomials, the 7-bit/variable swap, low-pass and high-pass
   filters and ring modulation; the 1-bit D/A and stereo left/right volumes.
-- **EXDOS.** A WD1770 at ports 0x10-0x1F (A0-A1 register, A3 side, A4 drive), one 3.5-inch drive,
-  720K `.img`/`.dsk` images; `DriveActivity` reports `"3.5inch"`.
+- **EXDOS.** The card's ROM is the 32 KB EXDOS 1.3 at pages &20-&21 (the 16 KB EX-DOS 1.0 EPROM at page &20 is
+  the fallback). Its WD1770 at &10-&17 (A0-A1 register, A2 ignored) and control/status register at &18-&1F (A3
+  selects): the latch takes drive select 0-3, side (bit 4), `_DDEN` (bit 5, low = double density), disk-change
+  reset (bit 6) and IN USE (bit 7); the status reads INTRQ (bit 1, the FDC's), disk change (bit 6, high with no
+  disk) and DRQ (bit 7). One 3.5-inch drive, 720K `.img`/`.dsk` images (80 x 2 x 9 x 512; written back as the
+  same raw layout, since the shared `.img` writer is the MGT's ten-sector one); `DriveActivity` reports
+  `"3.5inch"`. The FDC is clocked with the CPU every 16 T-states (and at frame end), not once a frame: EXDOS
+  polls it while the CPU runs, and a frame's worth of lag lost data.
 - **Tape.** A deck through EXOS's EAR input (B6 bit 7), playing the standard formats the shared tape
   formats layer reads (`.tap`, `.tzx`, `.wav`, `.csw`, `.pzx`); auto-play when a program reads the
   EAR. Loader acceleration is a setting but is not implemented yet (open item).
@@ -56,8 +69,9 @@ its ROM).
 
 - The Enterprise's own EXOS 2.0/2.1 and the TOSEC set's programmers' notes and sources (the Nick
   demo, the 256-colour demo, the Hungarian game sources) for the port map and the LPT format.
-- MAME's `ep64.cpp`, `nick.cpp` and `dave.cpp` (BSD-3-Clause), read as a cross-check; no code was
-  ported.
+- MAME's `ep64.cpp`, `exdos.cpp`, `nick.cpp` and `dave.cpp` (BSD-3-Clause), read as a cross-check; the EXDOS
+  card's port and register wiring follows `exdos.cpp`; no code was ported.
+- TOSEC 2025's `Disk Controller v1.3` and `EX-DOS EPROM` dumps (the ROMs' own code, disassembled).
 - The new Dave and Nick components are Vitrine's own (GPL-3.0-or-later).
 
 ## Firmware
@@ -68,8 +82,9 @@ Local only, never committed. The firmware manager resolves each by SHA-1.
 |---|---|---|---|
 | `enterprise.exos20` | `ep64_9256ds-0038_enter05-23-a.u2` | 32768 | `6033a0535136c40c47137e4d1cd9273c06d5fdff` |
 | `enterprise.exos21` | `ep64_ep128_9256ds-0019_enter08-45-a.u2` | 32768 | `55315b20fecb4441a07ee4bc5dc7153f396e0a2e` |
-| `enterprise.basic` (optional) | BASIC Interpreter v2.1 (TOSEC) | 16384 | `03bbb386cf530e804363acdfc1d13e64cf28af2e` |
-| `enterprise.exdos` (optional) | EX-DOS EPROM (TOSEC) | 16384 | `05ba161aa8796c04f227eb2d52496943ada814f2` |
+| `enterprise.basic` (optional) | `ep64_basic_2.1.rom` (BASIC Interpreter v2.1) | 16384 | `03bbb386cf530e804363acdfc1d13e64cf28af2e` |
+| `enterprise.exdos13` (optional) | `ep64_exdos13.rom` (Disk Controller v1.3, TOSEC 2025; the 32 KB card ROM MAME uses) | 32768 | `31c8be089526aa8aa019c380cdf51ddd3ee76454` |
+| `enterprise.exdos` (optional) | `ep64_exdos.rom` (EX-DOS EPROM, TOSEC) | 16384 | `05ba161aa8796c04f227eb2d52496943ada814f2` |
 
 The machine boots to EXOS's built-in word processor without the BASIC cartridge, which is correct.
 
@@ -90,7 +105,9 @@ keyboard to these, and the on-screen keyboard uses the `enterprise` shape.
 
 ## Media
 
-- Disk: `.img` (720K raw, 80 x 2 x 9 x 512) and `.dsk`; write-back through the shared disk writer.
+- Disk: `.img` and `.dsk` (720K raw, 80 x 2 x 9 x 512), written back in the same 80 x 2 x 9 x 512 layout
+  through `MediaBay::written`. EXDOS starts at the EXOS logo with a bootable disk (a key) or, without one, from
+  the Word Processor's F8 prompt by typing `EXDOS`; IS-DOS's `:DIR` lists `A:`.
 - Tape: `.tap`, `.tzx`, `.wav`, `.csw`, `.pzx`, `.cdt` through the shared formats/deck.
 - Cartridge: `.rom`/`.bin`, a 16 KB EXOS extension ROM (BASIC 2.1 is the familiar one).
 
@@ -99,12 +116,21 @@ The TOSEC set's enterprise games are `.com`, `.bas`, `.dtf`, `.img` and ZX Spect
 
 ## Tests and results
 
-`src/cores/enterprise/tests/enterprise_tests.cpp` (`[enterprise]`):
+`src/cores/enterprise/tests/enterprise_tests.cpp` (`[enterprise]`, 8 cases):
 - EXOS boots on both models (local firmware) and has written Nick's video RAM, with the 4 MHz /
   80,000-cycle frame and the 256 x 256 picture; both `[enterprise]` and `[allcores]` pass.
 - A run is deterministic and a savestate halfway carries on to the same digest.
 - The controller has the keyboard legends, the built-in joystick, the tape controls and the OSK.
 - The media slots are present and the disk drive reports its 3.5-inch mechanism.
+- EXDOS starts with the card fitted and no disk, and with the IS-DOS image boots IS-DOS, whose `:DIR` lists the
+  disk (local).
+- IS-DOS loads and runs CHKDSK; `COPY EXDOS.INI TEST.INI` writes back through `MediaBay::written` as a changed
+  737280-byte image (with the `TEST    INI` directory entry), and after a reset `:DIR` shows 13 files / 551K free
+  and `TEST` (local).
+- A run with EXDOS and a disk is deterministic and its savestate replays (local).
+
+Results (debug, 2026-12-14): `[enterprise]` 154 assertions in 8 cases passed; `[nick]` 16 assertions in 3 cases
+and `[dave]` 1140 in 15 passed.
 
 `[dave]` and `[nick]` unit tests cover the new shared devices (paging/wait states, keyboard matrix,
 interrupt time bases, a tone; the colour format/bias, a pixel-mode LPT line, the video interrupt).
@@ -113,25 +139,20 @@ ring modulator, and the noise's clock sources and `2^n - 1` lengths.
 
 ## Open items
 
-0. **EXDOS hangs EXOS's start** (found 2026-12-13): with the EXDOS card fitted, with or without a disk and on
-   either model, EXOS never reaches its logo: it loops at &C4E2-&C4FE in segment 0, calling its ROM-list walk (&C647)
-   while the flag at &BFC0 stays non-zero. The ROMs are now where MAME puts them (BASIC from segment &04, EXDOS at
-   &20), which did not change it; the card's status port (&18) and its interrupt are the next suspects. EXDOS is off
-   by default until this is found, so the machine starts (the tests always ran with it off).
-00. **The key matrix's labels** (found 2026-12-13): some positions do not do what their names say. The control at
+1. **The key matrix's labels** (found 2026-12-13): some positions do not do what their names say. The control at
    row 7, column 4 ("Key Shift") acts as HOLD (it freezes output, as MAME's matrix has it there), and row 0, column 7
    ("Key Space 2") as a shift; yet row 7, column 3 types 0 and row 5, column 4 deletes, as our table says and MAME's
    does not. The on-screen keyboard is laid out as the machine's, with "Key Space 2" shown as the left SHIFT; the
    table should be checked position by position against EXOS's own key table (its decode in segment 0).
-1. **Wait states**: BF's wait-state modes (every access, opcode fetches only, none) are not modelled; a video-page
+2. **Wait states**: BF's wait-state modes (every access, opcode fetches only, none) are not modelled; a video-page
    access costs a fixed two cycles rather than waiting for Nick's slot.
-2. **Extension ROM pages.** EXOS scans pages 04-07 for `EXOS_ROM` headers; BASIC and EXDOS are mapped at pages 05
-   and 06 as a best guess. A standard mapping should be confirmed and both fitted together.
-3. **Loader acceleration** for EXOS's tape loader: not built. No recorded Enterprise tape exists in the local media:
+3. **The BASIC cartridge with EXDOS** has not been booted together (the EXDOS ROM uses pages &20-&21; the cartridge
+   is mapped at page &04, MAME's cartslot window). Both EXOS models and EXDOS have been tested without it.
+4. **Loader acceleration** for EXOS's tape loader: not built. No recorded Enterprise tape exists in the local media:
    TOSEC's Enterprise set holds file images (`.com`, `.prg`, `.bas`, and a `.tap` that is an EXOS module file, not
    a tape signal), so there is nothing to load from tape or to test an accelerator against. The way to load that
-   software quickly is item 4 (2026-12-13).
-4. **`.dtf`, `.com`, `.prg`, `.bas` and the EXOS-module `.tap`** are not loader media yet; the `.img` disks and
+   software quickly is item 5 (2026-12-13).
+5. **`.dtf`, `.com`, `.prg`, `.bas` and the EXOS-module `.tap`** are not loader media yet; the `.img` disks and
    the cartridge are. A program-file slot (an EXDOS disk built in memory holding the file, or the file put into RAM as
    EXOS's loader would) would make TOSEC's 1,500 `.com` files load at once.
 
@@ -151,3 +172,17 @@ ring modulator, and the noise's clock sources and `2^n - 1` lengths.
   the polynomial counters shift left with the documented taps and are seeded with all ones at reset;
   the cross-coupled filters and ring modulators are evaluated once per 250 kHz tick on the previous
   tick's levels, so the feedback paths settle deterministically (see `src/devices/sound/dave/README.md`).
+- **EXDOS stays off by default** (rechecked 2026-12-14): the card was an optional expansion the machine did not
+  ship with, and its ROM is optional local firmware; the common brief's rule is off unless shipped, and a missing
+  ROM would otherwise warn at every start. Tests and the media slot specs turn it on with `exdos=true`.
+- **EXDOS 1.3 is preferred over the 16 KB EX-DOS 1.0 EPROM**: both boot IS-DOS and pass the tests, but 1.3 is the
+  32 KB ROM MAME's EXDOS card uses (`exdos13.rom`, pages &20-&21) and TOSEC 2025 has it; the 16 KB EPROM stays
+  supported at page &20.
+- **The FDC is clocked with the CPU** every 16 T-states (like Dave's sound tick) instead of once per frame. EXDOS
+  polls the FDC's DRQ/INTRQ while the CPU runs; clocking a frame at a time made a sector stream past before the
+  poll saw its first byte (Lost Data).
+- **EXDOS disks write back as raw 720K**: the shared `.img` writer is the MGT's ten-sector layout, so the
+  Enterprise serialises its own 80 x 2 x 9 x 512 sectors off the flux. (`raw_720k_from_flux` in the core.)
+- **Reset now starts Nick's list at the LPL/LPH reload address** rather than VRAM 0. The LPL/LPH latches keep
+  their values through reset; EXOS's warm start reuses the display list it left in VRAM, and starting at 0 gave no
+  video interrupt and a hang at &D605. On a cold boot the latches are 0xF0/0 so the address is still 0.

@@ -9,12 +9,14 @@
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
+#include "host/state/codec.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <miniz.h>
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -22,6 +24,8 @@
 #include <iterator>
 #include <map>
 #include <string>
+#include <string_view>
+#include <tuple>
 #include <vector>
 
 using namespace vitrine;
@@ -133,9 +137,20 @@ void type(host::Session& s, const std::string& text) {
     case '*':
       press(s, {"Key Shift", "Key 8"});
       break;
-    default:
-      press(s, {std::string("Key ") + c});
+    case '"':
+      press(s, {"Key Shift", "Key Quote"});
       break;
+    case ':':
+      press(s, {"Key Colon"});
+      break;
+    case '.':
+      press(s, {"Key Period"});
+      break;
+    default: {
+      const char key = c >= 'a' && c <= 'z' ? static_cast<char>(c - 'a' + 'A') : c;
+      press(s, {std::string("Key ") + key});
+      break;
+    }
     }
   }
 }
@@ -172,6 +187,51 @@ bool has_codes(const std::vector<std::uint8_t>& codes, std::initializer_list<int
     }
   }
   return false;
+}
+
+// The VDP's name-table code for ASCII: the SVI's font is ASCII with &20 subtracted (the "Ok" prompt's
+// O and k are &2F and &4B).
+std::vector<std::uint8_t> svi_codes(std::string_view text) {
+  std::vector<std::uint8_t> out;
+  for (const char c : text) {
+    out.push_back(static_cast<std::uint8_t>(c >= 0x20 && c < 0x80 ? c - 0x20 : 0));
+  }
+  return out;
+}
+
+int count_codes(const std::vector<std::uint8_t>& codes, std::string_view text) {
+  const auto want = svi_codes(text);
+  if (want.empty()) {
+    return 0;
+  }
+  int n = 0;
+  for (std::size_t i = 0; i + want.size() <= codes.size(); ++i) {
+    if (std::equal(want.begin(), want.end(), codes.begin() + static_cast<std::ptrdiff_t>(i))) {
+      ++n;
+    }
+  }
+  return n;
+}
+
+bool screen_has(host::Session& s, std::string_view text) { return count_codes(screen_codes(s), text) > 0; }
+
+const std::filesystem::path kFloppyDir = kLocal / "svi/mame-sl/svi318_flop/svi318_flop";
+
+std::vector<std::uint8_t> disk_image(const std::string& zip, const std::string& entry) {
+  const auto bytes = read_file(kFloppyDir / zip);
+  if (bytes.empty()) {
+    return {};
+  }
+  host::ZipReader archive(std::as_bytes(std::span(bytes)));
+  const auto file = archive.read(entry);
+  if (!file) {
+    return {};
+  }
+  std::vector<std::uint8_t> out(file->size());
+  if (!out.empty()) {
+    std::memcpy(out.data(), file->data(), out.size());
+  }
+  return out;
 }
 
 // The frame from which BASIC is ready (its "Ok" prompt, &2F &4B), or -1.
@@ -559,4 +619,136 @@ TEST_CASE("SVI: a CAS tape loads in real time and accelerated (local)", "[svi][t
   REQUIRE(fast.frames > 0);
   CHECK(fast.frames < real.frames * 3 / 4);
   CHECK(fast.listing == real.listing);
+}
+
+// ---- the SV-801 with real software (local media) ----
+
+TEST_CASE("SVI: Disk BASIC boots, lists files, runs DEMO1 and saves a file (local)", "[svi][disk][local]") {
+  if (!have_bios()) {
+    SKIP("no SVI BIOS in tests/data/local/firmware");
+  }
+  if (!std::filesystem::exists(kFloppyDir / "diskbas.zip")) {
+    SKIP("no SVI disk images in tests/data/local/svi");
+  }
+  const auto image = disk_image("diskbas.zip", "diskbasic10.dsk");
+  REQUIRE(image.size() == 346112);
+  auto s = boot("328", {{"disk_drives", "1"}});
+  s->insert_media(2, image, "diskbasic10.dsk");
+  run(*s, 400);
+  INFO(screen_text(*s));
+  CHECK(screen_has(*s, "Disk version 1.0"));
+
+  type(*s, "files\n");
+  run(*s, 200);
+  INFO(screen_text(*s));
+  CHECK(screen_has(*s, "sysgen.bas"));
+
+  type(*s, "save \"1:test\"\n");
+  run(*s, 300);
+  type(*s, "files\n");
+  run(*s, 200);
+  INFO(screen_text(*s));
+  CHECK(count_codes(screen_codes(*s), "test") >= 2);  // the SAVE line and the directory entry
+
+  const auto saved = s->written_media();
+  REQUIRE_FALSE(saved.empty());
+  CHECK(saved.front().extension == "dsk");
+  CHECK(saved.front().image.size() == 346112);
+  CHECK(saved.front().image != image);
+
+  // Reset: the machine boots Disk BASIC from the disk again and the file is still there.
+  auto in = s->make_input();
+  in.set_pressed(*s->controller().find_button("Reset"), true);
+  for (int i = 0; i < 4; ++i) {
+    s->run_frame(in);
+  }
+  run(*s, 4);
+  run(*s, 400);
+  type(*s, "files\n");
+  run(*s, 200);
+  INFO(screen_text(*s));
+  CHECK(screen_has(*s, "test"));
+  CHECK(screen_has(*s, "sysgen.bas"));
+
+  // A program loads and runs: DEMO1 switches the VDP out of the text mode and draws its picture.
+  type(*s, "load \"1:demo1\"\n");
+  run(*s, 200);
+  type(*s, "run\n");
+  run(*s, 300);
+  auto* regs = domain(*s, "VDP Registers");
+  REQUIRE(regs != nullptr);
+  CHECK((regs->peek(1) & 0x10) == 0);
+  CHECK(non_backdrop(*s) > 20000);
+}
+
+TEST_CASE("SVI: CP/M boots, runs STAT, saves a file and reads it back (local)", "[svi][disk][local]") {
+  if (!have_bios()) {
+    SKIP("no SVI BIOS in tests/data/local/firmware");
+  }
+  if (!std::filesystem::exists(kFloppyDir / "cpm222ss.zip")) {
+    SKIP("no SVI disk images in tests/data/local/svi");
+  }
+  const auto image = disk_image("cpm222ss.zip", "cpmss.dsk");
+  REQUIRE(image.size() == 172032);
+  auto s = boot("328", {{"disk_drives", "1"}});
+  s->insert_media(2, image, "cpmss.dsk");
+  run(*s, 500);
+  INFO(screen_text(*s));
+  CHECK(screen_has(*s, "CP/M-80"));
+
+  type(*s, "dir\n");
+  run(*s, 200);
+  INFO(screen_text(*s));
+  CHECK(screen_has(*s, "ASM"));
+
+  type(*s, "stat\n");
+  run(*s, 400);
+  INFO(screen_text(*s));
+  CHECK(screen_has(*s, "R/W"));
+
+  type(*s, "save 1 test.com\n");
+  run(*s, 500);
+  type(*s, "dir\n");
+  run(*s, 200);
+  INFO(screen_text(*s));
+  CHECK(screen_has(*s, "TEST"));
+
+  const auto saved = s->written_media();
+  REQUIRE_FALSE(saved.empty());
+  CHECK(saved.front().extension == "dsk");
+  CHECK(saved.front().image.size() == 172032);
+  CHECK(saved.front().image != image);
+
+  // The changed image comes out through written() and boots with the file in it.
+  auto t = boot("328", {{"disk_drives", "1"}});
+  t->insert_media(2, saved.front().image, "cpmss.dsk");
+  run(*t, 500);
+  type(*t, "dir\n");
+  run(*t, 200);
+  INFO(screen_text(*t));
+  CHECK(screen_has(*t, "TEST"));
+}
+
+TEST_CASE("SVI: CP/M 2.24 boots from the double-sided .dsk and the .imd image (local)", "[svi][disk][local]") {
+  if (!have_bios()) {
+    SKIP("no SVI BIOS in tests/data/local/firmware");
+  }
+  if (!std::filesystem::exists(kFloppyDir / "cpm224ds.zip") || !std::filesystem::exists(kFloppyDir / "cpm224dd.zip")) {
+    SKIP("no SVI disk images in tests/data/local/svi");
+  }
+  for (const auto& [zip, entry, size] :
+       {std::tuple{"cpm224ds.zip", "cpmds.dsk", std::size_t{346112}},
+        std::tuple{"cpm224dd.zip", "cpm224dd.imd", std::size_t{197368}}}) {
+    INFO(zip);
+    const auto image = disk_image(zip, entry);
+    REQUIRE(image.size() == size);
+    auto s = boot("328", {{"disk_drives", "1"}});
+    s->insert_media(2, image, entry);
+    run(*s, 500);
+    INFO(screen_text(*s));
+    CHECK(screen_has(*s, "2.24"));
+    type(*s, "dir\n");
+    run(*s, 200);
+    CHECK(screen_has(*s, "ASM"));
+  }
 }
