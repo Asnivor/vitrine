@@ -56,8 +56,9 @@ int Mc146818::hours() const {
     return get(kHours);
   }
   const int raw = regs_[kHours];
+  // 12-hour mode counts 1 to 12 with bit 7 for PM: 12 AM is midnight, 12 PM noon (the datasheet's Table 3).
   const int v = binary() ? (raw & 0x7F) : std::min((raw & 0x7F) >> 4, 9) * 10 + std::min(raw & 0x0F, 9);
-  return v - 1 + ((raw & 0x80) != 0 ? 12 : 0);
+  return v % 12 + ((raw & 0x80) != 0 ? 12 : 0);
 }
 
 void Mc146818::set_hours(int h) {
@@ -65,7 +66,8 @@ void Mc146818::set_hours(int h) {
   if (hours24()) {
     set(kHours, h);
   } else {
-    set(kHours, 1 + h % 12);
+    const int hour12 = h % 12;
+    set(kHours, hour12 == 0 ? 12 : hour12);
     if (h >= 12) {
       regs_[kHours] |= 0x80;
     }
