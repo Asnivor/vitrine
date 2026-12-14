@@ -1,0 +1,62 @@
+# Open items across the cores
+
+Every core's unfinished work, in one place. Each core keeps the detail in its own doc's open items section.
+This page names that section, gives the headline items, and lists what lives nowhere else. When an item is
+done, strike it in the core's doc, and here too if it is listed. Collected on 2026-12-14.
+
+Requests that aren't tied to one core are in [backlog.md](backlog.md). Questions waiting for the user are in
+[open-questions.md](open-questions.md).
+
+## Most wanted
+
+These were found at review and are the most visible gaps:
+
+1. **Enterprise: EXDOS hangs EXOS's start** ([enterprise.md](enterprise.md), Open items 0). With the EXDOS card
+   fitted, EXOS loops at &C4E2-&C4FE waiting on the flag at &BFC0, and the screen stays black. Moving the ROMs to
+   MAME's segments didn't help. EXDOS is off by default meanwhile, so disks can't be used yet.
+2. **Enterprise: the key matrix's labels** ([enterprise.md](enterprise.md), Open items 00). Some positions don't do
+   what their names say. Found by probing: (7,4) acts as HOLD, (0,7) as a shift, (7,3) types 0, (5,4) deletes.
+   Check them against EXOS's key table.
+3. **Sorcerer: the Fastgammon tape's CRC error** ([sorcerer.md](sorcerer.md), Open items). The recording is
+   MP3-sourced. A band-pass prefilter didn't help. The full-CLOAD test is hidden as `[.sorcerertape]`.
+4. **CoCo 3: Lode Runner Beta 4.1 stops after EXEC** ([dragon.md](dragon.md), §6.8).
+5. **TI-99/4A: the speech** ([ti99.md](ti99.md), Decisions and open items). It uses TMS5220 coefficients, not the
+   TMS5200's. Nobody has listened to it yet.
+
+## By core
+
+| Core | Where | Headline items |
+|---|---|---|
+| Amstrad CPC | [amstradcpc.md](amstradcpc.md) §7 | Mostly done; see the section |
+| Apple II | [apple2.md](apple2.md) Open items | Blanking and colour phase checks, IIc ports, Mockingboard, mouse, serial cards, printers, ProDOS clocks |
+| Atari 8-bit | [atari800.md](atari800.md) §10 | 5200 (open question), Acid800's remaining failures, POKEY phantom keys, tape SAVE, the 850 |
+| Acorn Atom | [atom.md](atom.md) Open items | Leader-wait acceleration, a full `*DOS` session, the 6522's peripherals, the Colour Card palette, `.atm` autorun |
+| BBC Micro | [bbcmicro.md](bbcmicro.md) Still to do | b2's tests, Music 5000 with Ample, FSD files untried |
+| C128 | [c128.md](c128.md) Open items | CP/M from a real disk, 1571 burst loads, TAP and cartridge checks, VDC edge cases, BASIC autorun |
+| C16 / Plus/4 | [c16.md](c16.md) §10 | V364 speech, SID cartridge, big RAM expansions, the 1551 as device 9, TED light pen, timing tests |
+| C64 | [c64.md](c64.md) §9a | NTSC chroma measurements, the remaining **Open:** points in §9a |
+| Dragon / CoCo | [dragon.md](dragon.md) §10, §6.8 | PAK snapshots, Delta DOS, 3rd/4th drives, CoCo RS-232, the D64's ACIA, cartridge sound, Lode Runner |
+| Einstein | [einstein.md](einstein.md) §10 | 80-column card, the 8251 and printer, tape, games on blank screens, write-back untested, bezel |
+| Electron | [electron.md](electron.md) §10 | Plus 2 and other expansions, the Cumana catalogue, ULA fine timing, survey failures |
+| Enterprise | [enterprise.md](enterprise.md) Open items | **EXDOS hang**, **key labels**, wait states, extension ROM pages, tape acceleration, more loader media |
+| Sord M5 | [m5.md](m5.md) §10 | 64KBF/64KRX modules, FD-5, BRNO mod, faster loading, flash loading, printer, tape write-back |
+| MSX / MSX2 | [msx.md](msx.md) §10 | More mappers (SCC+), failing cartridges and disks, other disk interfaces, DMK, loader loops, printer |
+| Memotech MTX | [mtx.md](mtx.md) §10 | Type 07 FDX boot, DMA writes, 8" drives, RS128 serial, Silicon Disc's other drives, CFX/MFX, TMS9918 remap |
+| Oric | [oric.md](oric.md) §10 | Telestrat, the Pravetz 8D's Disk II, Oricutron snapshots, slow `.TAP` encoding |
+| Amstrad PCW | [pcw.md](pcw.md) Open items | A real 9512 disc, a game from a non-boot disc, cursor-pad legends, LocoScript, printers, DKTronics AY, wait states |
+| Commodore PET | [pet.md](pet.md) Open items | 8296 PLA, SuperPET, snow and geometry measurements, more DOS commands, tape recording, IEEE printers |
+| SAM Coupé | [samcoupe.md](samcoupe.md) Status | The S6 accuracy pass, light pen, the S7 peripherals not yet built |
+| Sorcerer | [sorcerer.md](sorcerer.md) Open items | **Tape CRC**, the disk unit, monitor variants, Word Processor PAC, tape SAVE, mid-line video |
+| Spectravideo | [svi.md](svi.md) §10 | SV-806 80-column card, disk software (no firmware locally), printer and RS-232 cards, CAPS lamp, flash loading |
+| TI-99/4A | [ti99.md](ti99.md) Decisions and open items | **Speech coefficients**, DIV timing, GROM READY, FD1771 command details, RPK banks, double density |
+| TRS-80 | [trs80.md](trs80.md) Open items | `crt_monitor`, the Model III date prompt in tests, printer and UART, Model 4, lower-case modification |
+| VIC-20 | [vic20.md](vic20.md) §10 | VIA CB1 shift modes, Tokra's $9000 test, banked cartridge menus, user port and RS-232, blanking timings |
+| ZX80 | [zx80.md](zx80.md) §9 | Loader acceleration, hi-res tricks, ZX Printer, MicroAce, 8K-ROM keyboard, border widths |
+| ZX81 | [zx81.md](zx81.md) Open items | Hi-res modes, ZX Printer, Chroma 81, QS sound, Lambda and other clones, cassette recording |
+| ZX Spectrum | [plusd.md](plusd.md), [interface1.md](interface1.md), [ferranti-ula.md](ferranti-ula.md) and the other ZX docs | Each peripheral's doc has its status. ULA snow, gate traces and Membrain are in [ferranti-ula.md](ferranti-ula.md) |
+
+## Not recorded in a core's doc
+
+- **Model pictures still missing** (`ui/models/`, see its README): the Commodore SX-64, Philips NMS 8245, Sony
+  HB-F1XD and HB-F1XV, and the C-BIOS models. The PET 4032 cut-out is rough at the edges. A cleaner photo would
+  help, and it stands in for every full-keyboard PET.
