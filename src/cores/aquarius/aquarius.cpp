@@ -24,6 +24,7 @@
 #include "common/hash.h"
 #include "cores/aquarius/caq.h"
 #include "cores/aquarius/keyboard.h"
+#include "devices/storage/quickdisk/quickdisk.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/sound/ay3891x/ay3891x.h"
@@ -96,6 +97,11 @@ const SettingsSchema& sync_schema_instance() {
                "The Mini Expander: its AY-3-8910 sound chip (ports &F6/&F7), its two hand controllers and its two "
                "cartridge slots (the ROM cartridge in the first, the RAM cartridge in the second).",
                true);
+    s.add_bool("quick_disk", "Quick Disk",
+               "Radofin's Quick Disk cartridge: AQ-DOS in the cartridge port and two Mitsumi 2.8\" Quick Disk "
+               "drives (a Z80 SIO each, at ports &E4-&E7 and &E8-&EB). AQ-DOS adds DIR, INIT, SAVE, LOAD, KILL, "
+               "WRITE and DISKCOPY; it takes the place of a ROM cartridge.",
+               false);
     s.add_bool("accelerate_loaders", "Accelerate CLOAD",
                "While the BASIC ROM waits for the cassette signal's next edge, the tape is moved on to just before "
                "it: every bit is still read from the signal, in a fraction of the time. Off, a tape loads in real "
@@ -145,6 +151,7 @@ class Aquarius final : public Core,
                        private MediaBay,
                        private OnScreenKeyboard,
                        private DriveLight,
+                       private DriveActivity,
                        private TapeDeckStatus,
                        private Debuggable,
                        private Disassembler,
@@ -161,6 +168,7 @@ public:
     frame_cycles_ = kCyclesPerLine * lines_;
     mini_ = sync.get_bool("mini_expander");
     accelerate_ = sync.get_bool("accelerate_loaders");
+    quick_disk_ = sync.get_bool("quick_disk");
 
     const auto get = [&](const char* id, std::size_t size, const char* what) {
       auto rom = params.firmware ? params.firmware(id) : std::nullopt;
@@ -180,6 +188,10 @@ public:
     } else {
       const auto basic = get("aquarius.rom", 0x2000, "8K system ROM");
       std::copy(basic.begin(), basic.end(), system_rom_.begin());
+    }
+
+    if (quick_disk_) {
+      aqdos_ = get("aquarius.aqdos", 0x2000, "Quick Disk's AQ-DOS ROM");
     }
 
     const std::string ram_size = sync.get_string("ram_cart");
@@ -226,6 +238,10 @@ public:
 
     media_slots_.push_back({"cartridge", "Cartridge", {"bin", "rom"}});
     media_slots_.push_back({"tape", "Tape", {"caq", "wav", "csw"}});
+    if (quick_disk_) {
+      media_slots_.push_back({"quick_disk_1", "Quick Disk 1", {"qd", "qdf", "mzq"}});
+      media_slots_.push_back({"quick_disk_2", "Quick Disk 2", {"qd", "qdf", "mzq"}});
+    }
 
     psg_.set_variant(Ay3891x::Variant::AY_3_8910);
     psg_.init_variable(kAyHz, kCpuHz);
@@ -273,6 +289,11 @@ public:
 
     if (flags.render_video) {
       render_picture();
+    }
+    if (quick_disk_) {
+      for (auto& qd : qd_) {
+        qd.advance(now());
+      }
     }
     psg_.end_frame(synth_, static_cast<int>(frame_cycles_));
     audio_ = synth_.end_frame(static_cast<std::uint32_t>(frame_cycles_));
@@ -343,6 +364,17 @@ public:
         }
         deck_.sync_state(ar);
       });
+      if (quick_disk_) {
+        ar.section("quick_disk", 1, [&] {
+          for (std::size_t d = 0; d < qd_.size(); ++d) {
+            disks_[d].sync_state(ar, d == 0 ? "aquarius/quick_disk_1" : "aquarius/quick_disk_2");
+            if (ar.is_reading() && disks_[d].current() != in_drive_[d]) {
+              load_disk(d);
+            }
+            qd_[d].sync_state(ar);
+          }
+        });
+      }
       cpu_.sync_state(ar);
       psg_.sync_state(ar);
       synth_.sync_state(ar);
@@ -396,6 +428,9 @@ public:
     return 0xFF;
   }
   [[nodiscard]] std::uint8_t expansion_ce_read(std::size_t offset) const {
+    if (quick_disk_) {
+      return aqdos_[offset & 0x1FFF];  // the Quick Disk cartridge's AQ-DOS, 8K, mirrored over &C000-&FFFF
+    }
     if (!cart_rom_.empty()) {
       return cart_rom_[offset & (cart_rom_.size() - 1)];
     }
@@ -474,6 +509,15 @@ public:
     }
     case 0xF6: // the Mini Expander's AY-3-8910
       return mini_ ? static_cast<std::uint8_t>(psg_.read()) : 0xFF;
+    case 0xE4: // the Quick Disk cartridge's SIOs: drive 1 at &E4-&E7, drive 2 at &E8-&EB (A data, B data, A
+    case 0xE5: // control, B control). See devices/storage/quickdisk.
+    case 0xE6:
+    case 0xE7:
+    case 0xE8:
+    case 0xE9:
+    case 0xEA:
+    case 0xEB:
+      return quick_disk_ ? qd_[(low - 0xE4) / 4].read((low - 0xE4) & 3, now()) : 0xFF;
     default:
       return 0xFF;
     }
@@ -513,6 +557,19 @@ public:
         psg_.select_register(v & 0x0F);
       }
       return;
+    case 0xE4: // the Quick Disk cartridge's SIOs (see in())
+    case 0xE5:
+    case 0xE6:
+    case 0xE7:
+    case 0xE8:
+    case 0xE9:
+    case 0xEA:
+    case 0xEB:
+      if (quick_disk_) {
+        const int low = port & 0xFF;
+        qd_[static_cast<std::size_t>((low - 0xE4) / 4)].write((low - 0xE4) & 3, v, now());
+      }
+      return;
     default:
       return;
     }
@@ -536,6 +593,8 @@ protected:
       return static_cast<OnScreenKeyboard*>(this);
     case ServiceId::DriveLight:
       return static_cast<DriveLight*>(this);
+    case ServiceId::DriveActivity:
+      return quick_disk_ ? static_cast<DriveActivity*>(this) : nullptr;
     case ServiceId::TapeDeck:
       return static_cast<TapeDeckStatus*>(this);
     case ServiceId::Debuggable:
@@ -649,6 +708,9 @@ private:
     psg_.reset();
     synth_.clear();
     speaker_ = false;
+    for (auto& qd : qd_) {
+      qd.reset();
+    }
     reset_machine();
     counters_ = {};
     render_picture();
@@ -782,7 +844,7 @@ private:
 
   // ---- MediaBay ----
 
-  static constexpr std::size_t kCartridgeSlot = 0, kTapeSlot = 1;
+  static constexpr std::size_t kCartridgeSlot = 0, kTapeSlot = 1, kFirstDiskSlot = 2;
 
   [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
 
@@ -795,6 +857,18 @@ private:
       const auto hash = fnv1a64(std::as_bytes(std::span(image)));
       const auto index = carts_.add(std::move(name), hash, std::move(image));
       if (!carts_.current()) {
+        select(slot, index);
+      }
+      return index;
+    }
+    if (const auto drive = disk_drive(slot)) {
+      auto parsed = devices::read_quick_disk(image, extension_of(name));
+      if (!parsed) {
+        throw std::runtime_error("Not a Quick Disk image (.qd, .qdf or .mzq): " + name);
+      }
+      const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+      const auto index = disks_[*drive].add(std::move(name), hash, std::move(*parsed));
+      if (!disks_[*drive].current()) {
         select(slot, index);
       }
       return index;
@@ -823,7 +897,35 @@ private:
     return lower.size() >= 4 && lower.compare(lower.size() - 4, 4, ".caq") == 0;
   }
 
+  // The Quick Disk drives' slots follow the tape's when the cartridge is fitted.
+  [[nodiscard]] std::optional<std::size_t> disk_drive(std::size_t slot) const {
+    if (quick_disk_ && slot >= kFirstDiskSlot && slot < kFirstDiskSlot + qd_.size()) {
+      return slot - kFirstDiskSlot;
+    }
+    return std::nullopt;
+  }
+
+  static std::string extension_of(const std::string& name) {
+    const auto dot = name.find_last_of('.');
+    return dot == std::string::npos ? std::string() : name.substr(dot + 1);
+  }
+
+  void load_disk(std::size_t drive) {
+    const auto* entry = disks_[drive].current_entry();
+    if (entry != nullptr) {
+      qd_[drive].drive().insert(entry->value);
+    } else {
+      qd_[drive].drive().eject();
+    }
+    in_drive_[drive] = disks_[drive].current();
+  }
+
   void select(std::size_t slot, std::optional<std::size_t> index) override {
+    if (const auto drive = disk_drive(slot)) {
+      disks_[*drive].set_current(index);
+      load_disk(*drive);
+      return;
+    }
     if (slot == kCartridgeSlot) {
       carts_.set_current(index);
       load_cartridge();
@@ -837,6 +939,14 @@ private:
   }
 
   void remove(std::size_t slot, std::size_t index) override {
+    if (const auto drive = disk_drive(slot)) {
+      if (disks_[*drive].current() == index) {
+        select(slot, std::nullopt);
+      }
+      disks_[*drive].remove(index);
+      in_drive_[*drive] = disks_[*drive].current();
+      return;
+    }
     if (slot == kCartridgeSlot) {
       if (carts_.current() == index) {
         select(slot, std::nullopt);
@@ -859,12 +969,18 @@ private:
   }
 
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    if (const auto drive = disk_drive(slot)) {
+      return disks_[*drive].names();
+    }
     if (slot == kCartridgeSlot) {
       return carts_.names();
     }
     return slot == kTapeSlot ? tapes_.names() : std::vector<std::string>{};
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    if (const auto drive = disk_drive(slot)) {
+      return disks_[*drive].current();
+    }
     if (slot == kCartridgeSlot) {
       return carts_.current();
     }
@@ -883,6 +999,13 @@ private:
                : std::nullopt;
   }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (const auto drive = disk_drive(slot)) {
+      const auto& d = qd_[*drive].drive();
+      if (disks_[*drive].current() != index || !d.dirty()) {
+        return std::nullopt;
+      }
+      return Written{devices::write_quick_disk(d.image()), devices::quick_disk_extension(d.image())};
+    }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
     }
@@ -922,8 +1045,26 @@ private:
   }
 
   // ---- DriveLight ----
-  [[nodiscard]] bool light_on() const override { return deck_.playing(); }
-  [[nodiscard]] std::string light_label() const override { return "Tape"; }
+  [[nodiscard]] bool disk_motor() const {
+    return quick_disk_ && (qd_[0].motor() || qd_[1].motor());
+  }
+  [[nodiscard]] bool light_on() const override { return deck_.playing() || disk_motor(); }
+  [[nodiscard]] std::string light_label() const override { return disk_motor() ? "Quick Disk" : "Tape"; }
+
+  // ---- DriveActivity: the Quick Disk drives, heard as a small drive's motor (there are no head steps to hear) ----
+  [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
+    std::vector<DriveActivity::Drive> out;
+    if (quick_disk_) {
+      for (const auto& qd : qd_) {
+        DriveActivity::Drive d;
+        d.kind = "3inch";
+        d.motor = qd.motor();
+        d.disk = qd.drive().inserted();
+        out.push_back(d);
+      }
+    }
+    return out;
+  }
 
   // ---- OnScreenKeyboard ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return aquarius::keyboard_rows(); }
@@ -1133,6 +1274,13 @@ private:
   TapeDeck deck_{tape_link_, kCpuHzExact / 3'500'000.0};
   MediaQueue<std::vector<TapeBlock>> tapes_;
   MediaQueue<std::vector<std::uint8_t>> carts_;
+  // The Quick Disk cartridge: AQ-DOS and a Z80 SIO and drive for each of the two drives.
+  bool quick_disk_ = false;
+  std::vector<std::uint8_t> aqdos_;
+  std::array<devices::QuickDiskInterface, 2> qd_{devices::QuickDiskInterface(kCpuHz),
+                                                  devices::QuickDiskInterface(kCpuHz)};
+  std::array<MediaQueue<devices::QuickDiskImage>, 2> disks_;
+  std::array<std::optional<std::size_t>, 2> in_drive_{};
   std::optional<std::size_t> in_deck_;
 
   ControllerDefinition controller_def_;
@@ -1204,6 +1352,11 @@ public:
          "Aquarius II 4K extension ROM (at &2000)",
          false,
          {{"6ee8571a93b9b371dfdd26334ae886a69c5b3daf", 4096, "aq2_2.rom", S::Ideal}}},
+        {"aquarius.aqdos",
+         "Aquarius Quick Disk AQ-DOS ROM (8K, the Quick Disk cartridge's)",
+         false,
+         {{"5520ed2aa36ae6ff2cd7d9b496590b877d388396", 8192, "qd1_02.bin (AQ-DOS 1.02)", S::Ideal},
+          {"94a0a0e947d44ffb1139e2776b4f7cf59a21b875", 8192, "qd1_01.bin (AQ-DOS 1.01)", S::Acceptable}}},
     };
     return kFirmware;
   }
