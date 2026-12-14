@@ -1,0 +1,209 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/io/i8253/i8253.h"
+
+namespace vitrine::devices {
+namespace {
+constexpr int kControl = 3;
+constexpr int kSelectShift = 6;
+constexpr int kAccessShift = 4;
+constexpr int kModeShift = 1;
+constexpr int kBcd = 1;
+constexpr int kDecimalRange = 10000;
+constexpr int kBinaryRange = 65536;
+} // namespace
+
+int I8253::Counter::divisor() const {
+  // Intel 8253, Programming the 8253. Zero selects the full count.
+  if (!bcd_) {
+    return reload_ == 0 ? kBinaryRange : reload_;
+  }
+  int decimal = 0;
+  for (int shift = 12; shift >= 0; shift -= 4) {
+    decimal = decimal * 10 + ((reload_ >> shift) & 15);
+  }
+  return decimal == 0 ? kDecimalRange : decimal;
+}
+
+std::uint16_t I8253::Counter::visible() const {
+  if (!bcd_) {
+    return static_cast<std::uint16_t>(count_);
+  }
+  int packed = 0;
+  int decimal = count_;
+  for (int shift = 0; shift <= 12; shift += 4) {
+    packed |= (decimal % 10) << shift;
+    decimal /= 10;
+  }
+  return static_cast<std::uint16_t>(packed);
+}
+
+void I8253::write(int port, std::uint8_t value) {
+  if (port == kControl) {
+    const int channel = value >> kSelectShift;
+    if (channel == kControl) {
+      return; // SC=11 is reserved on the 8253.
+    }
+    auto& counter = counters_[channel];
+    const auto access = static_cast<Access>((value >> kAccessShift) & 3);
+    if (access == kLatch) {
+      if (!counter.latched_) {
+        counter.latch_ = counter.visible();
+        counter.latched_ = true;
+      }
+      return;
+    }
+    const bool gate = counter.gate_;
+    counter = {};
+    counter.gate_ = gate;
+    counter.access_ = access;
+    const int mode = (value >> kModeShift) & 7;
+    counter.mode_ = static_cast<Mode>(mode >= 6 ? mode - 4 : mode); // x10 and x11
+    counter.bcd_ = (value & kBcd) != 0;
+    counter.output_ = counter.mode_ != kTerminal;
+    return;
+  }
+
+  auto& counter = counters_[port];
+  if (counter.access_ == kPair && !counter.write_high_) {
+    counter.low_ = value;
+    counter.write_high_ = true;
+    if (counter.mode_ == kTerminal) {
+      counter.running_ = false; // Intel mode 0, first byte inhibits counting.
+      counter.load_ = false;
+      counter.output_ = false;
+    }
+    return;
+  }
+  const int low = counter.access_ == kPair ? counter.low_ : 0;
+  counter.reload_ = counter.access_ == kLow ? value : static_cast<std::uint16_t>((value << 8) | low);
+  counter.write_high_ = false;
+  counter.programmed_ = true;
+  switch (counter.mode_) {
+  case kTerminal:
+    counter.output_ = false;
+    counter.load_ = true;
+    break;
+  case kSoftwareStrobe:
+    counter.load_ = true;
+    break;
+  case kRate:
+  case kSquare:
+    // A new divisor waits for the next reload unless GATE retriggers.
+    counter.load_ = counter.load_ || !counter.running_;
+    break;
+  case kOneShot:
+  case kHardwareStrobe:
+    break; // Only a GATE edge starts these.
+  }
+}
+
+std::uint8_t I8253::read(int port) {
+  if (port == kControl) {
+    return 0xff;
+  }
+  auto& counter = counters_[port];
+  const auto value = counter.latched_ ? counter.latch_ : counter.visible();
+  const bool high = counter.access_ == kHigh || counter.read_high_;
+  counter.read_high_ = counter.access_ == kPair && !counter.read_high_;
+  if (!counter.read_high_) {
+    counter.latched_ = false;
+  }
+  return static_cast<std::uint8_t>(high ? value >> 8 : value);
+}
+
+void I8253::gate(int channel, bool high) {
+  auto& counter = counters_[channel];
+  const bool periodic = counter.mode_ == kRate || counter.mode_ == kSquare;
+  if (!high && periodic) {
+    counter.output_ = true;
+  }
+  if (high && !counter.gate_ && counter.programmed_ &&
+      (periodic || counter.mode_ == kOneShot || counter.mode_ == kHardwareStrobe)) {
+    counter.load_ = true;
+  }
+  counter.gate_ = high;
+}
+
+void I8253::Counter::tick() {
+  // Intel 8253 mode timing diagrams. The first CLK transfers CR into CE,
+  // without subtracting. Hardware triggers are sampled at the same boundary.
+  if (load_) {
+    load_ = false;
+    running_ = true;
+    count_ = divisor();
+    output_ = mode_ != kTerminal && mode_ != kOneShot;
+    return;
+  }
+  if (!running_) {
+    return;
+  }
+  if (mode_ == kSoftwareStrobe || mode_ == kHardwareStrobe) {
+    output_ = true; // Strobe lasts one CLK even if counting stops.
+  }
+  if (!gate_ && mode_ != kOneShot && mode_ != kHardwareStrobe) {
+    return;
+  }
+  if (mode_ == kSquare) {
+    // Intel mode 3, odd N. Subtract one on the first high clock and
+    // three on the first low clock. All remaining clocks subtract two.
+    count_ -= (count_ & 1) != 0 ? (output_ ? 1 : 3) : 2;
+    if (count_ <= 0) {
+      output_ = !output_;
+      count_ = divisor();
+    }
+    return;
+  }
+  if (count_ == 0) {
+    count_ = bcd_ ? kDecimalRange : kBinaryRange;
+  }
+  --count_;
+  if (mode_ == kRate) {
+    if (count_ == 0) {
+      count_ = divisor();
+    }
+    output_ = count_ != 1;
+  } else if (count_ == 0) {
+    output_ = mode_ == kTerminal || mode_ == kOneShot;
+  }
+}
+
+int I8253::clock(int channel, int edges) {
+  auto& counter = counters_[channel];
+  int falling = 0;
+  for (int edge = 0; edge < edges; ++edge) {
+    const bool high = counter.output_;
+    counter.tick();
+    if (high && !counter.output_) {
+      ++falling;
+    }
+  }
+  return falling;
+}
+
+void I8253::sync_state(emu::StateArchive& archive) {
+  constexpr const char* names[] = {"counter0", "counter1", "counter2"};
+  for (int channel = 0; channel < 3; ++channel) {
+    auto& counter = counters_[channel];
+    archive.section(names[channel], 1, [&] {
+      archive.sync("mode", counter.mode_);
+      archive.sync("access", counter.access_);
+      archive.sync("bcd", counter.bcd_);
+      archive.sync("gate", counter.gate_);
+      archive.sync("output", counter.output_);
+      archive.sync("programmed", counter.programmed_);
+      archive.sync("load", counter.load_);
+      archive.sync("running", counter.running_);
+      archive.sync("latched", counter.latched_);
+      archive.sync("read_high", counter.read_high_);
+      archive.sync("write_high", counter.write_high_);
+      archive.sync("latch", counter.latch_);
+      archive.sync("reload", counter.reload_);
+      archive.sync("low", counter.low_);
+      archive.sync("count", counter.count_);
+    });
+  }
+}
+
+} // namespace vitrine::devices

@@ -1,0 +1,6 @@
+MAME src/mame/sharp/mz700.cpp and mz700_m.cpp
+license:GPL-2.0+
+copyright-holders:Juergen Buchmueller, Dirk Best
+
+Vitrine adapts the keyboard matrix, ports and banks under GPL version 3 or later.
+The full text is in LICENSE.

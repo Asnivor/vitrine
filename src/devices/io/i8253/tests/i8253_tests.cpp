@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/io/i8253/i8253.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <string>
+
+namespace {
+using vitrine::devices::I8253;
+
+// Sample OUT after each falling edge as in Intel's mode diagrams.
+std::string waveform(int mode, std::uint8_t divisor, int clocks) {
+  I8253 timer;
+  timer.write(3, static_cast<std::uint8_t>(0x10 | (mode << 1)));
+  timer.write(0, divisor);
+  timer.gate(0, true);
+  std::string trace;
+  for (int edge = 0; edge < clocks; ++edge) {
+    timer.clock(0);
+    trace += timer.output(0) ? '1' : '0';
+  }
+  return trace;
+}
+
+TEST_CASE("8253 mode 0 terminal count", "[i8253]") { CHECK(waveform(0, 3, 8) == "00011111"); }
+
+TEST_CASE("8253 mode 1 retriggerable one-shot", "[i8253]") { CHECK(waveform(1, 3, 8) == "00011111"); }
+
+TEST_CASE("8253 mode 2 rate generator", "[i8253]") { CHECK(waveform(2, 3, 8) == "11011011"); }
+
+TEST_CASE("8253 mode 3 square wave", "[i8253]") {
+  CHECK(waveform(3, 3, 8) == "11011011");
+  CHECK(waveform(3, 5, 10) == "1110011100");
+  CHECK(waveform(3, 4, 8) == "11001100");
+}
+
+TEST_CASE("8253 mode 4 software strobe", "[i8253]") { CHECK(waveform(4, 3, 8) == "11101111"); }
+
+TEST_CASE("8253 mode 5 hardware strobe", "[i8253]") { CHECK(waveform(5, 3, 8) == "11101111"); }
+
+TEST_CASE("8253 BCD borrow, latch and byte order", "[i8253]") {
+  I8253 timer;
+  timer.write(3, 0x71); // Counter 1, pair, mode 0, decimal
+  timer.write(1, 0);
+  timer.write(1, 0);
+  timer.gate(1, true);
+  timer.clock(1, 2);
+  timer.write(3, 0x40);
+  timer.clock(1, 1000);
+  timer.write(3, 0x40);
+  CHECK(timer.read(1) == 0x99);
+  CHECK(timer.read(1) == 0x99);
+  CHECK(timer.read(1) == 0x99);
+  CHECK(timer.read(1) == 0x89);
+  timer.write(3, 0xa0); // Counter 2, MSB only
+  timer.write(2, 2);
+  timer.gate(2, true);
+  timer.clock(2, 2);
+  CHECK(timer.read(2) == 1);
+}
+
+TEST_CASE("8253 one-shot restarts on GATE and runs with GATE low", "[i8253]") {
+  I8253 timer;
+  timer.write(3, 0x12);
+  timer.write(0, 3);
+  timer.clock(0, 6);
+  REQUIRE(timer.output(0));
+  for (int trigger = 0; trigger < 2; ++trigger) {
+    timer.gate(0, true);
+    timer.gate(0, false);
+    timer.clock(0, 3);
+    CHECK_FALSE(timer.output(0));
+  }
+  timer.clock(0);
+  CHECK(timer.output(0));
+}
+TEST_CASE("8253 rate reload waits for terminal count and GATE restarts it", "[i8253]") {
+  I8253 timer;
+  timer.write(3, 0x14); // LSB only, mode 2
+  timer.write(0, 5);
+  timer.gate(0, true);
+  timer.clock(0, 2);
+  timer.write(0, 3);
+  CHECK(timer.read(0) == 4);
+  CHECK(timer.clock(0, 3) == 1);
+  REQUIRE_FALSE(timer.output(0));
+  timer.gate(0, false);
+  CHECK(timer.output(0));
+  CHECK(timer.clock(0, 100) == 0);
+  timer.gate(0, true);
+  CHECK(timer.clock(0, 12) == 4);
+}
+
+TEST_CASE("8253 mode 5 waits for a trigger and accepts a second trigger", "[i8253]") {
+  I8253 timer;
+  timer.write(3, 0x1a);
+  timer.write(0, 4);
+  CHECK(timer.clock(0, 12) == 0);
+  timer.gate(0, true);
+  CHECK(timer.clock(0, 4) == 0);
+  timer.gate(0, false);
+  timer.gate(0, true);
+  CHECK(timer.clock(0, 4) == 0);
+  CHECK(timer.clock(0) == 1);
+  timer.clock(0);
+  CHECK(timer.output(0));
+}
+} // namespace

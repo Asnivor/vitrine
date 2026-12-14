@@ -47,6 +47,7 @@ These were found at review and are the most visible gaps:
 | Amstrad PCW | [pcw.md](pcw.md) Open items | A real 9512 disc, a game from a non-boot disc, cursor-pad legends, LocoScript, printers, DKTronics AY, wait states |
 | Commodore PET | [pet.md](pet.md) Open items | 8296 PLA, SuperPET, snow and geometry measurements, more DOS commands, tape recording, IEEE printers |
 | SAM Coupé | [samcoupe.md](samcoupe.md) Status | The S6 accuracy pass, light pen, the S7 peripherals not yet built |
+| Sharp MZ | [mz.md](mz.md) Open items | The MZ-800, the MZ-1X03 joystick's signalling, Japanese video timing, exact blanking, WAV/CSW captures against real recordings |
 | Sorcerer | [sorcerer.md](sorcerer.md) Open items | **Tape CRC**, the disk unit, monitor variants, Word Processor PAC, tape SAVE, mid-line video |
 | Spectravideo | [svi.md](svi.md) §10 | SV-806 80-column card, disk software (no firmware locally), printer and RS-232 cards, CAPS lamp, flash loading |
 | TI-99/4A | [ti99.md](ti99.md) Decisions and open items | **Speech coefficients**, DIV timing, GROM READY, FD1771 command details, RPK banks, double density |
