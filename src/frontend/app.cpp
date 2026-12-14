@@ -1802,6 +1802,12 @@ const BezelModel* App::machine_monitor() const {
   if (core == "einstein") {
     return find_bezel("tatung");  // Tatung's colour monitor, sold beside it
   }
+  if (core == "lynx") {
+    // the Lynx had an aerial lead and an RGB socket; most were tuned into a television (the manual's first
+    // chapter is all tuning), and Camputers sold a monitor for the 512-pixel 128K picture
+    return find_bezel(session_->settings().get_string("display") == "Green" ? "off" : "tv");
+  }
+
   // a TV of the period where the machine had no monitor of its own in common use
   return find_bezel(core == "ti99" || core == "zxspectrum" || core == "mtx" || core == "m5" || core == "enterprise" ? "tv"
                     : core == "samcoupe"                                                      ? "whitetv"

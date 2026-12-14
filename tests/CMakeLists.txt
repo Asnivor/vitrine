@@ -71,6 +71,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/svi/tests/svi_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/trs80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/wd1771_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/lynx/tests/lynx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/m5/tests/m5_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/enterprise/tests/enterprise_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pcw/tests/pcw_tests.cpp

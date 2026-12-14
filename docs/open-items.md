@@ -39,6 +39,7 @@ These were found at review and are the most visible gaps:
 | Einstein | [einstein.md](einstein.md) §10 | 80-column card, the 8251 and printer, tape, games on blank screens, write-back untested, bezel |
 | Electron | [electron.md](electron.md) §10 | Plus 2 and other expansions, the Cumana catalogue, ULA fine timing, survey failures |
 | Enterprise | [enterprise.md](enterprise.md) Open items | **EXDOS hang**, **key labels**, wait states, extension ROM pages, tape acceleration, more loader media |
+| Camputers Lynx | [lynx.md](lynx.md) Open items | Not drawn through `crt_monitor`, the 128K's `TAPE n` speeds, the Scorpion and Danish ROMs' commands untested, the 512 x 480 expansion, printer and UART |
 | Sord M5 | [m5.md](m5.md) §10 | 64KBF/64KRX modules, FD-5, BRNO mod, faster loading, flash loading, printer, tape write-back |
 | MSX / MSX2 | [msx.md](msx.md) §10 | More mappers (SCC+), failing cartridges and disks, other disk interfaces, DMK, loader loops, printer |
 | Jupiter Ace | [jupace.md](jupace.md) Open items | The speech board untested with real speech software, the `.ace` register heuristics, the CLI PNG dump not applying `rows_per_line`, tape recording, the digit keys' graphics legends |
