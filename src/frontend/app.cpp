@@ -1750,6 +1750,10 @@ const BezelModel* App::machine_monitor() const {
     // a TV, as most were; Philips' MSX computers came with its colour monitor in Europe
     return find_bezel(session_->settings().get_string("display") == "Monitor" ? "cm8833" : "tv");
   }
+  if (core == "aquarius") {
+    // The Aquarius had no monitor of its own: it plugged into the family television.
+    return find_bezel("tv");
+  }
   if (core == "svi") {
     // the SVI computers were sold to plug into a TV; a monitor on its video output too
     return find_bezel(session_->settings().get_string("display") == "Monitor" ? "cm8833" : "tv");

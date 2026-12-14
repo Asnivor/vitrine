@@ -66,6 +66,8 @@ add_library(vitrine_devices STATIC
   io/z80dart/z80dart.h
   video/tms9918/tms9918.cpp
   video/tms9918/tms9918.h
+  video/tea1002/tea1002.cpp
+  video/tea1002/tea1002.h
   video/v9938/v9938.cpp
   video/v9938/v9938.h
   rtc/rp5c01/rp5c01.cpp

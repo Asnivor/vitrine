@@ -1,0 +1,221 @@
+# Mattel Aquarius
+
+**Status: working.** The three models boot to the start screen, BASIC answers typed lines, the TEA1002 colours and
+the 44 x 29 character display are drawn, the software scrambler runs TOSEC cartridge games, the Mini Expander's
+AY-3-8910 and hand controllers work, `.caq`/WAV/CSW cassettes load through `CLOAD` (accelerated or in real time),
+savestates replay exactly, and the debug services pass the `[allcores]` tests. Open items are at the end.
+
+## The machines
+
+| Model (`model`) | Machine | Video | ROMs |
+|---|---|---|---|
+| `NTSC` (default) | Mattel Aquarius, 60 Hz | 262 lines, crystal / 458 / 262 ≈ 59.66 Hz | S1 8K BASIC (`aq.u2`) and the 2K character ROM (`aq2.u5`) |
+| `PAL` | Mattel Aquarius, 50 Hz | 312 lines, ≈ 50.10 Hz | the same |
+| `II` | Radofin Aquarius II | 262 lines, 60 Hz | S2 8K BASIC (`aq_s2.u2`) at &0000 and its 4K extension (`aq2_2.rom`) at &2000, plus the character ROM |
+
+The Aquarius II's extra ROM makes 12K of system ROM. Its typewriter keyboard is electrically the same 8 x 6 matrix
+as the Aquarius's; the core uses the same matrix and the same key names. Its RAM (the real machine has 20K) is the
+2K base RAM plus the RAM cartridge selected in the Mini Expander (16K by default), as in MAME's `aquarius2`.
+
+## The hardware as emulated
+
+### The CPU and the frame
+
+- A Z80 at 3,579,545 Hz (the 7.15909 MHz crystal / 2), Vitrine's `devices::Z80`, cycle-stepped.
+- MAME's raw screen parameters: 458 dots a line at the crystal, 262 lines (NTSC) or 312 (PAL). Two dots a CPU
+  cycle, so a line is exactly 229 CPU cycles and a frame is 59,998 (NTSC) or 71,448 (PAL) cycles. The frame rate is
+  `7159090 / (458 * lines)`: 59.66 Hz and 50.10 Hz.
+- **No video contention is emulated.** MAME's driver subtracts 4 cycles from the CPU at each scanline
+  (`adjust_icount(-4)`) and its own comment says the video timing "seems to be some contention involved" without
+  knowing what. That is a fudge, not a measurement, so this core runs the full 229 cycles a line. A program that
+  races the raster may therefore see a slightly different number of instructions a line than on a real machine.
+  Everything timed by the vertical-sync port still lands on the right line, because the line is a fixed 229 CPU
+  cycles.
+
+### The memory map
+
+| Address | Normal | With port &FD bit 0 set (CP/M) |
+|---|---|---|
+| &0000-&2FFF | system ROM: 8K BASIC at &0000, the Aquarius II's 4K at &2000 (zeros on the others) | the ROM cartridge, scrambler included |
+| &3000-&33FF | 1K character RAM | — |
+| &3400-&37FF | 1K colour RAM | — |
+| &3800-&3FFF | 2K user RAM | — |
+| &4000-&BFFF | expansion `MREQ`: RAM cartridge (4K, 16K or 32K; open bus past it) | the same |
+| &C000-&FFFF | expansion `/CE`: ROM cartridge, its ROM mirrored through the 16K window | system ROM at &C000, character RAM at &F000, colour RAM at &F400, user RAM at &F800 |
+
+Reads and writes on the expansion bus are XORed with the **software scrambler** (port &FF). A RAM cartridge
+therefore behaves normally (write and read XOR cancel), while a ROM cartridge's key, computed by the system ROM
+from the cartridge's header at &E011 and written to &FF just before its jump to &E010, turns the scrambled image
+into code. Power-on RAM is all zeros, the fixed pattern MAME gives it; the state includes all of it.
+
+Ports (the low byte selects; A15-A8 are ignored except on &FF):
+
+| Port | Read | Write |
+|---|---|---|
+| &FC | cassette input, bit 0 (the same pin as the speaker) | bit 0: speaker and cassette output |
+| &FD | vertical sync, bit 0 (0 on lines 0-15 and 216+, 1 on 16-215, MAME's window) | bit 0: the lower/upper 16K swap |
+| &FE | printer clear to send (always 1: ready) | printer serial output (ignored: the thermal printer is out of scope) |
+| &FF | the 8 x 6 keyboard matrix, a row for each low A8-A15 line | the scrambler's key |
+| &F6 | the Mini Expander's AY-3-8910 data | its data |
+| &F7 | — | its register number |
+
+### The picture
+
+The display is 44 x 29 character cells of 8 x 8: a 40 x 25 text area and a two-cell border all round. Every
+border cell shows the first character cell's character and colour. A colour byte is foreground in its high nibble
+and background in its low one; a set bit in the character ROM is foreground. The 2K character ROM supplies all 256
+glyphs. The picture is drawn from the RAM at the end of each frame, as MAME's `screen_update_aquarius` does, into
+a 352 x 232 buffer.
+
+The TEA1002's 16 colours are a shared component, `src/devices/video/tea1002/` (its palette table, README and
+test). While it waits for RETURN the start-up screen cycles its paper colour (green, light blue-green, yellow)
+with black text, as the dumped PNGs show; the boot test accepts any of the three.
+
+### Aspect
+
+A TV shows its full raster in 4:3. With 458 x 262 (NTSC) dots a pixel is 0.763 as wide as it is high, so the
+352 x 232 picture displays as 352 x 304. On PAL the raster is 458 x 312, a pixel is 0.908 as wide, and the same
+picture displays as 352 x 256. `VideoView` carries those virtual sizes; the picture keeps the machine's border.
+
+### Sound
+
+- The one-bit speaker on port &FC through `devices::StereoSynth` at the CPU clock, band-limited.
+- The Mini Expander's AY-3-8910 at 1,789,773 Hz (the CPU clock / 2) on ports &F6/&F7, the same `StereoSynth`.
+  The Mini Expander is fitted by default.
+- Cosmetic volumes for each.
+
+### Input
+
+- The 48 rubber keys, by their legends: `Key A`...`Key Z`, `Key 0`...`Key 9`, `Key Minus`, `Key Equals`, `Key Backspace`, `Key Colon`,
+  `Key Semicolon`, `Key Comma`, `Key Period`, `Key Slash` (the `/` `^` key), `Key Shift`, `Key Ctrl`, `Key Return`, `Key Space`, and `RST`
+  (a reset).
+- The on-screen keyboard (`.osk.aquarius`) is the real four rows: RST and the number row (`- _`, `= +`, `← \` at
+  its right), CTL and QWERTY (`; @` at its right), SHIFT and ASDF (`/ ^` at its right), SPACE and ZXCV
+  (`, <`, `. >`, `: *` and the wide RETURN at its right). Its CTL keywords are printed above the keys.
+- The Mini Expander's two hand controllers: `P1 Up`/`Down`/`Left`/`Right`, `P1 Button 1`...`P1 Button 6`, and the
+  same for `P2`. The disc is read through the AY's ports A and B with MAME's active-low masks; a diagonal is two
+  directions at once (the 16-way disc's intermediate positions are not reachable from four buttons).
+- Tape transport: `Play Tape`, `Stop Tape`, `RTZ Tape`, `Next Tape Block`, `Prev Tape Block`, `Record Tape`.
+- `Reset` and `Power` console controls beside the machine's own RST key. RST holds the CPU in reset while it is
+  pressed and restarts the machine on release; a cartridge inserted while running also resets the machine, so the
+  system ROM finds it.
+
+### Cartridges and the Mini Expander
+
+- ROM cartridges (`.bin`/`.rom`): 4K, 8K or 16K, in the 16K window at &C000, with the scrambler. MAME's ROM
+  device mirrors a smaller ROM through the window, which is what makes an 8K cartridge's header land at &E000
+  where the system ROM looks for it.
+- RAM cartridges: none, 4K, 16K or 32K at &4000-&BFFF. The Mini Expander holds the ROM cartridge in its first
+  slot and the RAM cartridge in its second, as MAME's `cfg_ram16` does; **16K is the default**, as in MAME.
+- The Mini Expander adds the AY-3-8910 and the two hand controllers.
+
+## Firmware
+
+| Id | File | SHA-1 | Size | Use |
+|---|---|---|---|---|
+| `aquarius.rom` | `aquarius_aq.u2` | `58019da049b611a07adc6456cc9d77d92423d62a` | 8192 | the S1 8K system ROM (NTSC and PAL) |
+| `aquarius.char` | `aquarius_aq2.u5` | `3588c0267c67dfbbda615bcf8dc3d3a5c5bd815a` | 2048 | the character ROM |
+| `aquarius.rom_s2` | `aquarius_aq_s2.u2` | `02c8ee11e911d1aa346812492d14284b6870cb3e` | 8192 | the S2 system ROM (Aquarius II) |
+| `aquarius.aq2_2` | `aquarius2_aq2_2.rom` | `6ee8571a93b9b371dfdd26334ae886a69c5b3daf` | 4096 | the Aquarius II's extension at &2000 |
+
+The first two are required; the Aquarius II's two are optional (a test or the manager skips/fails the model
+without them). They are local only: `tests/data/local/firmware/aquarius/`, never committed.
+
+## Settings
+
+**Sync** (fixed per instance): `model` (`NTSC`, `PAL`, `II`), `ram_cart` (`None`, `4K`, `16K`, `32K`; default
+`16K`), `mini_expander` (default true), `accelerate_loaders` (default true).
+
+**Cosmetic**: `speaker_volume` (0-100, default 75), `ay_volume` (0-100, default 75).
+
+## Media
+
+- `cartridge`: `.bin`, `.rom` (4K/8K/16K). A bad size is refused with a message.
+- `tape`: `.caq` (MAME's `aquarius_caq.cpp` modulation: 12-byte leader per block, start bit, eight data bits MSB
+  first, two stop bits, 900 Hz for 0 and 1800 Hz for 1, two sine cycles a bit), plus WAV and CSW through the shared
+  tape readers. `Record Tape` records a CSW.
+- The ROM's CLOAD bit reader is at &1B62 in both the S1 and S2 ROMs (found by its byte signature). With
+  `accelerate_loaders` on, the two wait loops and the two counting loops skip to the signal's next edge while the
+  tape moves on, so every bit's count in A is what a real-time load gives. The test loads
+  `Window (2000)(-)(PD).caq`: 95 frames accelerated, 1,555 frames real time, identical RAM.
+
+## Tests and results
+
+`src/cores/aquarius/tests/aquarius_tests.cpp`, tag `[aquarius]` (local-file tests say `(local)` and skip when the
+files are absent):
+
+- each model boots to "BASIC / Press RETURN key to start" (`[local]`);
+- `PRINT 6*7` answers 42 on all three models;
+- a run is deterministic and a savestate halfway replays it; a state round-trips;
+- the on-screen keyboard's four rows, key count, wide keys and legends;
+- the Mini Expander's hand controllers' direction and button codes (MAME's masks);
+- the speaker plays `SOUND(2000,20)`; Astrosmash started with P1 Button 1 drives the AY and it is heard;
+- Astrosmash (16K) and Zero-In (8K) boot through the scrambler to their title screens;
+- RST returns to the start screen;
+- a WAV cassette is read and the deck plays and stops;
+- `CLOAD` loads `Window .caq`, accelerated and real-time, with identical memory; and the two-side Cute Cubes
+  tape loads side 1, asks for side 2, and runs the game ("ARRANGE THE CUBES...").
+
+Results (2026-12-14): `vitrine_tests "[aquarius]"` — 16 cases, 996 assertions, all pass; `[tea1002]` — all pass;
+`[allcores]` (the debugger on every core) — all pass; `vitrine-cli verify-determinism --core aquarius` — PASS; the
+full `ctest -j 3` suite — 1267 of 1267 tests passed (3539 s).
+A 600-frame NTSC run dumps a 10.057 s WAV (60 Hz); PAL is 11.97 s at 50 Hz. The frame dumps were opened and
+checked: the start screen cycling its yellow/green/teal paper with black text, Astrosmash's teal "AQUARIUS HOME COMPUTER SYSTEM /
+ASTROSMAH / © 1982 MATTEL ELECTRONICS", Night Stalker's title and Zero-In's title, all with the machine's border.
+
+## References and licences
+
+- MAME `src/mame/mattel/aquarius.cpp`, `aquarius.h`, `aquarius_v.cpp`, `src/devices/video/tea1002.cpp`,
+  `src/devices/bus/aquarius/{slot,rom,ram,mini}.cpp`, `src/lib/formats/aquarius_caq.cpp`, all BSD-3-Clause:
+  the memory map and its swap, the ports, the keyboard matrix, the display and border, the TEA1002 tables, the
+  cartridge and Mini Expander wiring and input masks, and the cassette modulation. Notices:
+  `licenses/MAME-aquarius-BSD-3-Clause.txt` and `THIRD-PARTY-NOTICES.md`.
+- *Aquarius Guide to Home Computing* (the owner's manual: the keyboard, the character set, the colour codes, the
+  BASIC SOUND statement), *Aquarius Data Recorder Full-Manual* (CSAVE and CLOAD) and the *Aquarius Extended BASIC
+  Manual*, in the reference set. Used for behaviour and the keyboard layout; no code.
+- The MAME sources were also the reference for the start-up screen's colours and the cartridge header flow; the
+  local TOSEC dumps and WAV recordings were used to check the cassette timing (544 µs and 272 µs half-periods).
+
+## Open items
+
+- **Video contention** (see above): not modelled, because the reference's value is a fudge. It would need a
+  measurement on a real machine; the raster-timed writes are also not modelled (the frame is composed at its end,
+  as in MAME).
+- The thermal printer's output is a stub: &FE reads ready and writes are discarded. The printer's own serial
+  protocol is not modelled; this is out of the brief's scope.
+- CP/M's swapped map is implemented but no CP/M boot disk or program is in the local set, so the swap is only
+  tested by the map's wiring, not by running CP/M.
+- Only one of the TOSEC two-side games (Cute Cubes) is exercised end to end; the others' side 2 alone does not
+  complete (their side 1 is a BASIC loader that asks for side 2, as Cute Cubes's does), so they would need the same
+  two-step load to be covered individually if a regression were suspected.
+- The 4K and 32K RAM cartridges have no local image to test; 16K is tested by every default run (the base RAM
+  test), 4K/32K only by construction.
+- The 16-way disc's intermediate positions (MAME's 16 logical inputs) cannot be reached from four direction
+  buttons; the eight cardinals/diagonals are.
+- No composite/TV-filter cosmetic view (the palette is the clean TEA1002 RGB), and no monitor bezel choice: the
+  Aquarius had no monitor of its own, so it always gets the TV bezel.
+- `.caq` is recognised by its extension; a `.bin`-named `.caq` would be rejected by the shared tape reader. MAME
+  identifies it by modulation; that could be added to the shared tape formats if another machine needs it.
+
+## Decisions
+
+1. **The TEA1002 is a shared component**, `src/devices/video/tea1002/`, not a table inside the core: the palette
+   and its derivation are machine-independent (the encoder was used by other British machines of the period) and
+   the component has its own README and test. The 16 RGB values are written out rather than computed with
+   floating point, so the picture is identical on every platform (the frame digest includes video).
+2. **The S1 ROM is the Aquarius's and the S2 + extension ROMs are the Aquarius II's**, following the brief's
+   firmware table rather than MAME's default of S2 on every model.
+3. **The RAM cartridge defaults to 16K**, MAME's `cfg_ram16` default for the Mini Expander's second slot; the
+   hardware's own default was no cartridge. The setting is per model (`ram_cart`, `mini_expander`).
+4. **ROM and RAM cartridges coexist** in the model even when the Mini Expander is off; the real single port could
+   hold only one, but this keeps a game and its RAM working from the settings without media juggling.
+5. **Aspect from the full raster**, not from MAME's 4:3 stretch of the visible rectangle: 352 x 304 NTSC and
+   352 x 256 PAL, as derived above.
+6. **No video contention** is claimed; the MAME value is explicitly a guess and the core documents the omission.
+7. **RST is a keyboard button and a held reset**; `Reset` and `Power` are console controls. RST is bound to the
+   host's Delete key rather than Escape, because Escape opens the GUI's menu.
+8. **Loader acceleration skips to the signal's edges** in the ROM's own loops, preserving each bit's count, as the
+   MSX core does with its BIOS's loops. The pattern is found by bytes, so the S2 ROM works without a hard-coded
+   address.
+9. **Cartridge insertion resets the machine**, because the system ROM only scans for a cartridge at start-up; this
+   mirrors MAME/MSX behaviour rather than pretending a hot-plugged cartridge would run.
