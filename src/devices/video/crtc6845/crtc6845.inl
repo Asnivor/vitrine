@@ -1365,6 +1365,18 @@ bool Crtc6845<L>::read_register(int& data) {
     default: data = 0; break;  // driven 0, not floating (ACCC 21.2.2, 28.1.9)
     }
     return true;
+  case Type::Sy6545:
+    switch (r) {
+    case R12: case R14: case R16: data = regs_[static_cast<std::size_t>(r)] & 0x3F; break;
+    case R13: case R15: case R17: data = regs_[static_cast<std::size_t>(r)]; break;
+    case R18: data = regs_[R18] & 0x3F; break;
+    case R19: data = regs_[R19]; break;
+    default: data = 0; break;
+    }
+    if (r == R16 || r == R17) {
+      s_.status &= static_cast<std::uint8_t>(0xFF ^ (1 << 6));  // reading the light pen clears its status
+    }
+    return true;
   case Type::Type3:
   case Type::Type4:
     // Only the three low bits of the register number decode (ACCC 21.2.3)
@@ -1412,6 +1424,19 @@ void Crtc6845<L>::write_register(int data) {
     default: break;
     }
     return;
+  case Type::Sy6545:
+    switch (r) {
+    case R0: case R1: case R2: case R13: case R15: reg = v; break;
+    case R4: case R6: case R7: case R10: reg = static_cast<std::uint8_t>(v & 0x7F); break;
+    case R12: case R14: reg = static_cast<std::uint8_t>(v & 0x3F); break;
+    case R5: case R9: case R11: reg = static_cast<std::uint8_t>(v & 0x1F); break;
+    case R3: reg = static_cast<std::uint8_t>(v & 0x0F); break;
+    case R8: reg = static_cast<std::uint8_t>(v & 0x03); break;
+    case R18: reg = static_cast<std::uint8_t>(v & 0x3F); break;
+    case R19: reg = v; break;
+    default: break;  // R16/R17 are the light pen latch, R31 triggers the transparent access
+    }
+    return;
   case Type::Type3:
   case Type::Type4:
     if (r < 16) {
@@ -1431,6 +1456,11 @@ bool Crtc6845<L>::read_status(int& data) {
   case Type::Type1:
   case Type::Type1B: data = s_.status; return true;  // ACCC 21.3.1: only CRTC 1 has one, on &BE00
   case Type::Type2: data = 255; return true;
+  case Type::Sy6545:
+    // bit 7 reads 1 (the callers wait for it), bit 6 is the light pen latch, bit 5 follows VSYNC
+    // (the Microbee's keyboard repeat paces itself on it).
+    data = 0x80 | (s_.status & 0x40) | (s_.vsync ? 0x20 : 0);
+    return true;
   case Type::Type3:
   case Type::Type4: return read_register(data);  // &BE00 is a second read port (ACCC 21.2.3)
   }

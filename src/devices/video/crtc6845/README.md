@@ -27,3 +27,13 @@ The CPC leaves CUDISP unconnected; the BBC's Video ULA draws it. `update_cursor(
 R8 bits 6-7 delay it by 0-2 characters, or turn it off (3), on the parts with the skew functions.
 `ra()` gives the raster address presented with the video pointer, for a machine (the BBC) that forms
 its own fetch address.
+
+
+## The SY6545-1 (added for the Microbee)
+
+`Type::Sy6545` has the 6545's light-pen and update-address registers: R16/R17 hold the light-pen
+latch (reading either clears status bit 6), R18/R19 are the update address, and the status read
+returns bit 7 high, bit 6 the light-pen strobe and bit 5 the VSYNC level. The machine presents the
+update address to the keyboard scanner with `update_address()` and records a key press with
+`assert_light_pen(address)`; `write_index()`/`write_data()`/`read_data()`/`status_read()` are the
+direct register port, for machines that decode the chip themselves.

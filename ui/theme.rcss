@@ -1399,6 +1399,22 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   right: 4dp; bottom: 5dp; font-size: 8.5dp; line-height: 9dp; white-space: normal; text-align: left;
 }
 
+/* The Microbee: a keyed case with dark keys and cream legends, the modifiers darker; the shifted
+   symbol top left, the character below it, words small. */
+.osk.microbee { background-color: #b8a98ef2; border-color: #9b8d75; }
+.osk.microbee .osk-row { height: 48dp; }
+.osk.microbee .osk-key {
+  height: 44dp; border-radius: 4dp; color: #f4ecd8;
+  background-color: #38322c; border: 1dp #554d43; border-bottom-color: #1d1a17; border-right-color: #2a2621;
+}
+.osk.microbee .osk-key:hover { background-color: #484139; }
+.osk.microbee .osk-key.modifier { background-color: #2b2622; border-color: #403a33; border-bottom-color: #141210; }
+.osk.microbee .osk-key.modifier:hover { background-color: #37312b; }
+.osk.microbee .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.microbee .lg-top1 { left: 7dp; top: 4dp; font-size: 9dp; }
+.osk.microbee .lg-main1 { left: 7dp; bottom: 5dp; font-size: 15dp; }
+.osk.microbee .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+
 /* a gap between groups of keys */
 .osk-key.spacer { visibility: hidden; }
 

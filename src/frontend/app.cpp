@@ -1749,6 +1749,10 @@ const BezelModel* App::machine_monitor() const {
   if (core == "mz") {
     return find_bezel(session_->sync_settings().get_string("model").starts_with("MZ-700") ? "tv" : "gt65");
   }
+  if (core == "microbee") {
+    // a period monitor or television; the 16K Standard's picture could be fed to either
+    return find_bezel("tv");
+  }
   if (core == "msx") {
     // a TV, as most were; Philips' MSX computers came with its colour monitor in Europe
     return find_bezel(session_->settings().get_string("display") == "Monitor" ? "cm8833" : "tv");

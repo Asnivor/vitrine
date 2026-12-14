@@ -246,7 +246,6 @@ void Wd1793::force_interrupt(std::uint8_t cmd) {
   status_ = u8(status_ & ~ST_BUSY);
   drq_ = false;
   raise_drq(false);
-  type1_status_ = true;
   if ((cmd & 0x08) != 0) {
     raise_intrq(true);  // immediate interrupt
   }
@@ -437,7 +436,11 @@ void Wd1793::start_read_address() {
   const auto& s = sectors[static_cast<std::size_t>(read_addr_index_) % sectors.size()];
   ++read_addr_index_;
   const auto crc = mfm_format::id_field_crc(s.c, s.h, s.r, s.n);
-  xfer_ = {s.c, s.h, s.r, s.n, u8(crc >> 8), u8(crc & 0xFF)};
+  xfer_ = {s.c, s.h, s.r, s.n};
+  if (!read_address_four_bytes_) {
+    xfer_.push_back(u8(crc >> 8));
+    xfer_.push_back(u8(crc & 0xFF));
+  }
   xfer_ptr_ = 0;
   xfer_crc_error_ = !s.id_crc_ok;
   sector_reg_ = s.c;  // Read Address copies the ID's track into the sector register

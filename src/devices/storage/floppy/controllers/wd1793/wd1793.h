@@ -28,6 +28,9 @@ public:
   WeakBitRng weak_rng{0};
 
   void configure_timing(std::int64_t cpu_clock_hz);
+  // The Microbee's BIOS reads only a Read Address command's four ID bytes (C, H, R, N) and then
+  // waits for BUSY to clear; on its WD2793 the command ends there, with no CRC bytes to read.
+  void set_read_address_four_bytes(bool on) { read_address_four_bytes_ = on; }
   [[nodiscard]] bool int_request() const { return intrq_; }
   [[nodiscard]] bool data_request() const { return drq_; }
   [[nodiscard]] bool active() const { return state_ != State::Idle; }
@@ -111,6 +114,7 @@ private:
   bool multi_ = false;
   bool deleted_data_ = false;
   bool format_mode_ = false;
+  bool read_address_four_bytes_ = false;
   std::vector<TrackSector> write_sectors_;
   int write_index_ = 0;
   std::vector<std::uint8_t> format_buf_;
