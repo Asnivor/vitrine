@@ -22,3 +22,13 @@ b2 by Tom Seddon (github.com/tom-seddon/b2), `src/beeb/src/MC146818.cpp`, GPL-3.
 
 - The periodic, alarm and update-ended interrupts (the Master doesn't wire IRQ).
 - The square-wave output.
+
+## Tests and known gaps
+
+`tests/mc146818_tests.cpp` (`[mc146818]`): the time and date in binary and BCD, 12- and 24-hour, the SET bit
+holding the update, the leap-day rollover, register C and D's reads, the battery RAM and the savestate.
+
+- **12-hour mode was off by one** until 2026-12-14 (3 PM read back as 4, midnight as 1); fixed to the datasheet's
+  1-12 with bit 7 for PM, found by the new tests. The BBC Master runs the clock in 24-hour mode, so it never showed.
+- **Not modelled:** register A's update-in-progress bit and register C's periodic, alarm and update-ended flags
+  (and so the IRQ). The datasheet case is in the tests, tagged `[!mayfail]`. Nothing that uses the chip reads them yet.
