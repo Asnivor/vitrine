@@ -36,8 +36,6 @@ new shared MCS-48 CPU (`src/devices/cpu/mcs48/`).
 - **No LocoScript disc** is in the local set: LocoScript is untested.
 - The 9512's parallel port is a stub: &FC reads as a byte the printer has taken (0) and &FD as a printer that is
   there and idle, with no printout. Its status is what the 9512's CP/M printer driver waits on (see Decisions).
-- The cursor pad's legends: the keys are named by the digits they type with EXTRA, not by their functions (see
-  Controls).
 
 ## The machines
 
@@ -144,6 +142,8 @@ and 8512, paper-white (#F4F4F0) on the others. The clean picture is 752 x 288 wi
   row in `THIRD-PARTY-NOTICES.md`. GPL-2.0-or-later code needs no extra licence file: the combined work's text
   is `LICENSE`.
 - **Intel**, *MCS-48 Family User's Manual* and *UPI-41A/42 User's Manual*: the MCS-48 CPU, Vitrine's own.
+- **John Elliott's PCW8256/8512/9256/9512 keytop drawings** (seasip.info): the cursor-pad legends and the small
+  digits on it.
 - **CP/M Plus's own key table** (read from RAM once booted): the keys' legends, shifted and with EXTRA.
 - **Distractions'** key table (a GameBase game): confirmed the line 9/10 swap.
 
@@ -172,9 +172,10 @@ The keyboard (category "Keyboard"):
   "Key Semicolon", "Key Hash" (# >), "Key Section" (section sign, <), "Key Comma", "Key Period", "Key Slash";
 - the cursor pad: "Key Pad 0".."Key Pad 9" and "Key Pad Period".
 
-The cursor pad's keys are named by the digit each types with EXTRA, from CP/M's key table. The pad also carries
-the cursor keys and LocoScript's CHAR, WORD, LINE, EOL, PARA, PAGE and DOC. Which legend is on which key was not
-established: MAME's input map and the games' key-name tables disagree.
+The cursor pad's control names stay "Key Pad 0" to "Key Pad 9" and "Key Pad Period", for compatibility with
+movies. On the PCW8256/8512/9256/9512 drawings, the keys read EXCH/FIND (7), DOC/PAGE (8), UNIT/PARA (9), LINE/EOL
+(4), up (5), WORD/CHAR (6), left (1), GRID (2), right (3), RELAY (0), down, and ENTER. The top row of the pad is
+CAN, CUT, COPY and PASTE.
 
 The machine also has "Reset" and "Power". With a joystick interface fitted there are "P1 Up/Down/Left/Right/Fire".
 
@@ -233,15 +234,14 @@ The full ctest run passes: 1159 of 1159 (3387 s, -j 3).
 1. A real single-sided 9512 system disc: the 180K 9512 discs locally are single-sided dumps of double-sided
    discs, whose loader reads side 1.
 2. A test that boots CP/M, changes disc and runs a game from a non-boot disc (Blagger, Guardian).
-3. The cursor pad's legends (see Controls).
-4. LocoScript: no disc locally.
-5. The 9512's Centronics port and its daisywheel printer's interface; a printout from the 8256's printer (the
+3. LocoScript: no disc locally.
+4. The 9512's Centronics port and its daisywheel printer's interface; a printout from the 8256's printer (the
    pins are fired already).
-6. The DKTronics sound and joystick interface (an AY-3-8912) is not emulated.
-7. The video wait states: MAME's 47 cycles a line, as a block at the line's start. The gate array's real pattern
+5. The DKTronics sound and joystick interface (an AY-3-8912) is not emulated.
+6. The video wait states: MAME's 47 cycles a line, as a block at the line's start. The gate array's real pattern
    is unknown.
-8. The frame layout (the flyback's lines, where the 300 Hz ticks fall in the frame) is a reasoned guess.
-9. "2 disc drives" is reported on an 8256 too. This is probably what CP/M says, since it can't tell; unchecked.
+7. The frame layout (the flyback's lines, where the 300 Hz ticks fall in the frame) is a reasoned guess.
+8. "2 disc drives" is reported on an 8256 too. This is probably what CP/M says, since it can't tell; unchecked.
 
 ## Decisions
 
