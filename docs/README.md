@@ -12,6 +12,7 @@ All working documents for the project live here. **When you add a document, add 
 | [media-queue.md](media-queue.md) | Media queues per slot (multi-tape and multi-disk games), and media inside zip archives |
 | [backlog.md](backlog.md) | Requested features not yet scheduled (model images, monitor overlays, on-screen keyboard, animated datacorder...) |
 | [open-items.md](open-items.md) | Every core's unfinished work in one place: the most wanted fixes, each core's open-items section with its headlines, and what isn't recorded elsewhere |
+| [firmware.md](firmware.md) | Every ROM and firmware file each system can use, generated from the cores' declarations (`vitrine-cli firmware --markdown`): required or optional, shipped or not, and the known dumps with sizes and SHA-1s |
 | [open-questions.md](open-questions.md) | Questions waiting for the user's decision, each with what was done meanwhile |
 | [debugger.md](debugger.md) | The debugger and RAM Watch for every core: stepping, breakpoints and watchpoints mid-frame by replaying the frame from its start (no core changes), RAM Watch with BizHawk's `.wch` files, the GUI windows, the limits |
 | [night-2026-12-11.md](night-2026-12-11.md) | The log of the overnight work of 2026-12-11/12: the debugger, the UI review, the existing cores' items, and the Atari 8-bit, Oric, Memotech MTX and Dragon cores |

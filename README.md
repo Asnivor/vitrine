@@ -10,6 +10,7 @@
   <a href="#features">Features</a> ·
   <a href="#getting-started">Getting started</a> ·
   <a href="#usage">Usage</a> ·
+  <a href="docs/firmware.md">Firmware</a> ·
   <a href="docs/README.md">Documentation</a> ·
   <a href="#licence">Licence</a>
 </p>
@@ -147,7 +148,8 @@ vitrine-cli jukebox render music.ay --dump out.flac  # play a music file into an
 Firmware that may be redistributed ships in `firmware/`: the ZX Spectrum's and Amstrad CPC's ROMs (Amstrad
 allows emulators to distribute them), the SAM Coupé's ROM, the free Altirra OS and BASIC for the Atari, the
 Open ROMs for the C64, and C-BIOS for MSX. Other machines' ROMs can't be redistributed: drop them onto the
-launcher, and its firmware screen shows what each machine needs and what it has found. Exporting to anything
+launcher, and its firmware screen shows what each machine needs and what it has found. Every file each machine
+can use, required or optional, is listed in [docs/firmware.md](docs/firmware.md). Exporting to anything
 but WAV needs [ffmpeg](https://ffmpeg.org) on the PATH.
 
 ## Documentation

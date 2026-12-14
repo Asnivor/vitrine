@@ -1,0 +1,573 @@
+# Firmware
+
+Every ROM and firmware file Vitrine can use, system by system, as each core declares it. **This page is
+generated**: after changing a core's firmware, regenerate the tables with
+
+```sh
+vitrine-cli firmware --markdown > tables.md     # then paste them below this introduction
+```
+
+## What the columns mean
+
+- **Firmware**: the id the core asks for.
+- **Needed**: **required** means the machine won't start without it, for the model that uses it (a 128K ROM is
+  required for the 128K, not for the 48K: the description says which model). **optional** means an add-on
+  (a disk interface, a speech unit, an alternative ROM version) that is off or replaced without it.
+- **Shipped**: **yes** means the file is redistributable and comes with Vitrine in `firmware/` (the ZX
+  Spectrum's and Amstrad CPC's ROMs by Amstrad's permission, the SAM Coupé's, the free Altirra OS and BASIC
+  for the Atari, the Open ROMs for the C64, C-BIOS for MSX). **no** means you supply it.
+- **Known dumps**: the files Vitrine recognises, by size and SHA-1 (the file name is only a guide: Vitrine
+  matches by content). **ideal** dumps are preferred to **acceptable** ones; **bad** dumps are known faulty and
+  used only if nothing better is found.
+
+## Adding firmware
+
+Drop ROM files (or a zip of them) onto the launcher: Vitrine hashes them, keeps the ones it recognises in
+`userdata/firmware/`, and its firmware screen (Firmware... at the foot of the launcher) shows what each machine
+needs and what it has found. `vitrine-cli firmware [--core <id>]` reports the same from the command line, and a
+file can also be chosen by hand for any id.
+
+
+## ZX Spectrum (`zxspectrum`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `zx.rom48` | ZX Spectrum 48K ROM | **required** | yes | `48K ROM`, 16384, `5ea7c2b824672e914525d1d5c419d71b84a426a2`, ideal |
+| `zx.rom128` | ZX Spectrum 128 ROM | **required** | yes | `128 ROM`, 32768, `16375d42ea109b47edded7a16028de7fdb3013a1`, ideal |
+| `zx.romplus2` | ZX Spectrum +2 ROM | **required** | yes | `+2 ROM`, 32768, `8cafb292af58617907b9e6b9093d3588a75849b8`, ideal |
+| `zx.romplus2a` | ZX Spectrum +2A/+3 ROM | **required** | yes | `+2A/+3 ROM v4.1`, 65536, `929bf1a5e5687ebd8d7245f9b513a596c0ec21a4`, ideal |
+| `zx.rompentagon` | Pentagon 128 ROM (for the Pentagon model) | optional | no | `Pentagon 128 ROM`, 32768, `a584272f21dc82c14b7d4f1ed440e23a976e71f0`, ideal |
+| `zx.romtrdos` | TR-DOS ROM (for the Pentagon model and the Beta 128 interface) | optional | no | `TR-DOS ROM`, 16384, `282eb7bc819aad2a12fd954e76f7838a4e1a7929`, ideal |
+| `zx.romscorpion` | Scorpion ZS-256 ROM v2.94 (for the Scorpion model) | optional | no | `Scorpion ZS-256 ROM v2.94`, 65536, `083bb57ad52cc871b92d3e1794fd9790872c3584`, ideal |
+| `zx.plusd` | MGT +D ROM (for the +D disk interface) | optional | no | `+D ROM 1.A`, 8192, `6b841dc5797ef7eb219ad455cd1e434ca3b9d30d`, ideal |
+| `zx.disciple` | MGT DISCiPLE ROM (for the DISCiPLE disk interface) | optional | no | `DISCiPLE ROM (GDOS)`, 8192, `9a75ed4b293f968985be4c9aa893cd88276d1ced`, ideal |
+| `zx.plusd.unidos` | UNI-DOS ROM for the +D (for the +D with UNI-DOS) | optional | no | `+D UNI-DOS ROM`, 8192, `399c8c7c8335bc59849a2182c32347603fd0288a`, ideal |
+| `zx.opus` | Opus Discovery ROM (for the Opus Discovery disk interface) | optional | no | `Opus Discovery ROM v2.2`, 8192, `0eee1c503f71709fce8b7560dadc2d07d15edb80`, ideal<br>`Opus Discovery ROM v2.22`, 8192, `71f1c8a8b923f7751d1ff48d30b8e18a15b92591`, acceptable<br>`Opus Discovery ROM v2.1`, 8192, `31999a68901392bba907cf5a15e264b6759f1a29`, acceptable<br>`QuickDOS v2.31 (MegaSoft)`, 8192, `2975f7eb61d44e898cdd6e3196893e95637f17ff`, acceptable<br>`EXCOM v2.28 (Paul Cheffings)`, 8192, `098a812c4707251f647553a2abc1436afa38f43c`, acceptable |
+| `zx.d80` | Didaktik 80 ROM (MDOS 1; for the Didaktik 80 disk interface) | optional | no | `Didaktik 80 MDOS v1.0 (1992)`, 14336, `b2f780f8097743a5b418a531a4d2622406b03a5e`, ideal<br>`Didaktik 80 MDOS v1.0 (1991)`, 16384, `408db451040646b4f1db5108b47099a725b3d987`, acceptable |
+| `zx.d80mdos2` | Didaktik 80 ROM (MDOS 2; for the Didaktik 80 with MDOS 2) | optional | no | `Didaktik 80 MDOS v2.0 (1993)`, 16384, `82670fda56708185cfa6c40ca44bbcf9f8e254a0`, ideal<br>`Didaktik 80 MDOS 2.0 (MAME)`, 16384, `e8d3355051fb287dd0dda34ba8824442130c8254`, acceptable |
+| `zx.disciple.unidos` | UNI-DOS ROM for the DISCiPLE (for the DISCiPLE with UNI-DOS) | optional | no | `DISCiPLE UNI-DOS ROM`, 8192, `6277abe6358c99ab894795536a1eb9393f25b9b1`, ideal |
+| `zx.if1` | ZX Interface 1 ROM, edition 2 (for the Interface 1) | optional | no | `Interface 1 ROM edition 2`, 8192, `5cfb6bca4177c45fefd571734576b55e3a127c08`, ideal |
+| `zx.if1.ed1` | ZX Interface 1 ROM, edition 1 (for the Interface 1 with its first ROM) | optional | no | `Interface 1 ROM edition 1`, 8192, `4ffd9ed9c00cdc6f92ce69fdd8b618ef1203f48e`, ideal |
+| `zx.mf1` | Multiface One ROM (for the Multiface One) | optional | no | `Multiface One MU21 (ScNu E4)`, 8192, `ba28754a3cc31a4ca579829ed4310c313409cf5d`, ideal<br>`Multiface One MU21 (ScNu 67)`, 8192, `91a40d8f503ef825df3e2ed712897dbf4ca3671d`, acceptable<br>`Multiface One MU20 (ScNu 23)`, 8192, `b442eb634a72fb63f1ccbbd0021a7a581152888d`, acceptable<br>`Multiface One MU20 (ScNu FE)`, 8192, `20cd508b0143166558a7238c7a9ccfbe37b90b0d`, acceptable<br>`Multiface One MU12 (ScNu CB)`, 8192, `c3018d1b495b8bc0a135038db0987de7091c9d4c`, acceptable |
+| `zx.mf128` | Multiface 128 ROM (for the Multiface 128) | optional | no | `Multiface 128 87.2 v36`, 8192, `8df204ab490b87c389971ce0c7fb5f9cbd281f14`, ideal<br>`Multiface 128 87.12 v35`, 8192, `6cd6fd2c0fbb40a989a568db9d08ba8eed49cbbd`, acceptable<br>`Multiface 128 87.1 v34`, 8192, `2104962bb6097e58fcab63969bbaca424a872bb5`, acceptable<br>`Multiface 128 87.2 (ScNu 1D)`, 8192, `f03f4ecbcf4a654f4775d16bda0d4cc47f884379`, acceptable |
+| `zx.mf3` | Multiface 3 ROM (for the Multiface 3) | optional | no | `Multiface 3 3C v50`, 8192, `5d74d2e2e5a537639da92ff120f8a6d86f474495`, ideal |
+| `zx.currah` | Currah MicroSpeech ROM (for the Currah MicroSpeech) | optional | no | `MicroSpeech (Currah)`, 2048, `90dbba5afbf07949df9cbdcb0a8ec0b106340422`, ideal |
+| `zx.sp0256al2` | SP0256-AL2 speech ROM (for the Currah MicroSpeech) | optional | no | `SP0256-AL2`, 2048, `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, ideal |
+
+## SAM Coupé (`samcoupe`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `sam.rom` | SAM Coupé ROM (32K) | **required** | yes | `ROM v3.1`, 32768, `c86601633fb61a8c517f7657aad9af4e6870f2ee`, ideal<br>`ROM v3.0`, 32768, `d390f0be420dfb12b1e54a4f528b5055d7d97e2a`, ideal |
+| `sam.sp0256al2` | SP0256-AL2 speech ROM (for the VoiceBox) | optional | no | `SP0256-AL2`, 2048, `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, ideal |
+| `sam.atomlite` | Atom Lite boot ROM (32K, for the Atom Lite hard disk) | optional | no | `Atom Lite boot ROM v2.2`, 32768, `b2303b7200f5a17b54b841af9f0604db7bbdd1ab`, ideal |
+
+## Amstrad CPC (`amstradcpc`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `cpc.os464` | CPC 464 OS ROM | **required** | yes | `OS 464`, 16384, `475c8080065a7aa9984daca0415a3d70a5305be2`, ideal |
+| `cpc.basic10` | Locomotive BASIC 1.0 ROM | **required** | yes | `BASIC 1.0`, 16384, `0e414c79f7d4458c68ddc0fc2fec96b0045fda88`, ideal |
+| `cpc.os664` | CPC 664 OS ROM | **required** | yes | `OS 664`, 16384, `285cfd583b69b4a50cd1bf2d0ce2a2eb2e5863ec`, ideal |
+| `cpc.basic664` | CPC 664 BASIC ROM | **required** | yes | `BASIC 1.1 (664)`, 16384, `471b8068f29e6e9c43723864e220c0b0387f5cbe`, ideal |
+| `cpc.os6128` | CPC 6128 OS ROM | **required** | yes | `OS 6128`, 16384, `732ac62865052d7526a0a1a93f5beb66fa18f67d`, ideal |
+| `cpc.basic11` | Locomotive BASIC 1.1 ROM | **required** | yes | `BASIC 1.1`, 16384, `d7d03755099d0aff501fa5fffc9c0b14c0825448`, ideal |
+| `cpc.amsdos` | AMSDOS ROM | **required** | yes | `AMSDOS 0.5`, 16384, `39102c8e9cb55fcc0b9b62098780ed4a3cb6a4bb`, ideal |
+| `cpc.m4rom` | M4 Board ROM | optional | no | `M4ROM 2.0.6`, 16384, `05f9447d307ab17eae9e2100f91c36b0c9560d4b`, ideal |
+| `cpc.sp0256al2` | SP0256-AL2 speech ROM | optional | no | `SP0256-AL2`, 2048, `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, ideal |
+
+## BBC Micro (`bbcmicro`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `bbc.os12` | OS 1.20 (Model A and B) | **required** | no | `OS 1.20`, 16384, `0d9bcaf6a393c9ce2359ed700ddb53c232c2c45d`, ideal |
+| `bbc.basic2` | BASIC II | **required** | no | `BASIC II`, 16384, `4a7393f3a45ea309f744441c16723e2ef447a281`, ideal |
+| `bbc.bplusmos` | B+ MOS | optional | no | `B+ MOS 2.00`, 16384, `1a663b9d1022aeea65f07d3d1d6e0a4ad81c0330`, ideal |
+| `bbc.dfs090` | Acorn DFS 0.90 (the 8271) | optional | no | `DFS 0.90`, 8192, `5cc0f14b8f46855c70eaa653cca4ad079b458732`, ideal |
+| `bbc.phrom_a` | Acorn speech system PHROM A (TMS6100, CM62024) | optional | no | `PHROM A`, 16384, `b369809275cb67dfd8a749265e91adb2d2558ae6`, ideal |
+| `bbc.tube110` | 6502 Second Processor client ROM (Tube 1.10) | optional | no | `Tube 1.10`, 2048, `5f461811edd22c08d5fb0e13a7bae99ee571c9f6`, ideal |
+| `bbc.dfs226` | Acorn 1770 DFS 2.26 | **required** | no | `DFS 2.26`, 16384, `cf2ebc422a8d24ec6f1a0320520c38a0e704109a`, ideal |
+| `bbc.opus_ddos345` | Opus DDOS 3.45 | optional | no | `DDOS 3.45`, 16384, `1c5a68e08abbb7ffe663151c59088f750d2287a9`, ideal |
+| `bbc.watford_ddfs153` | Watford DDFS 1.53 | optional | no | `DDFS 1.53`, 16384, `6719dc958f2631e6dc8f045429797b289bfe649a`, ideal |
+| `bbc.m128_320_mos` | Master 128 MOS 3.20 | optional | no | `MOS 3.20`, 16384, `04d5876999f93fc61a18f172b1fbb3b75db733ac`, ideal |
+| `bbc.m128_320_terminal` | Master 128 MOS 3.20 Terminal | optional | no | `Terminal`, 16384, `d990f41a3a0605127083a3cf7a3a676dd30423ef`, ideal |
+| `bbc.m128_320_view` | Master 128 MOS 3.20 VIEW | optional | no | `VIEW`, 16384, `14820174e8ea802f1ae95186285a4592fd519699`, ideal |
+| `bbc.m128_320_adfs` | Master 128 MOS 3.20 ADFS | optional | no | `ADFS`, 16384, `7557e99be10d81c0395df2dc6c2f8e2f95896c29`, ideal |
+| `bbc.m128_320_basic4` | Master 128 MOS 3.20 BASIC IV | optional | no | `BASIC IV`, 16384, `c45fd3c0abdcd32b78d2288addd2a777b19e9a1d`, ideal |
+| `bbc.m128_320_edit` | Master 128 MOS 3.20 EDIT | optional | no | `EDIT`, 16384, `96d209441f4cabacf3d4e8e9da68cce918ea923e`, ideal |
+| `bbc.m128_320_viewsheet` | Master 128 MOS 3.20 ViewSheet | optional | no | `ViewSheet`, 16384, `b7e85a55f517959912422b02248a03a4d32f6998`, ideal |
+| `bbc.m128_320_dfs` | Master 128 MOS 3.20 DFS | optional | no | `DFS`, 16384, `cff80460954b3b9f75c83bd6a301c45d24d118a6`, ideal |
+| `bbc.m128_350_mos` | Master 128 MOS 3.50 | optional | no | `MOS 3.50`, 16384, `3b6f5a82a4581da9a0a4ccd203571141720ddbd2`, ideal |
+| `bbc.m128_350_terminal` | Master 128 MOS 3.50 Terminal | optional | no | `Terminal`, 16384, `4ca97b439e8bcecb56531dc3864c1e5778099762`, ideal |
+| `bbc.m128_350_view` | Master 128 MOS 3.50 VIEW | optional | no | `VIEW`, 16384, `313a248dadcd9e0a3a25032c3d2cf388bee7432c`, ideal |
+| `bbc.m128_350_adfs` | Master 128 MOS 3.50 ADFS | optional | no | `ADFS`, 16384, `c81cf13f11d9783efbebebc63f5525f4373f7cd7`, ideal |
+| `bbc.m128_350_basic4` | Master 128 MOS 3.50 BASIC IV | optional | no | `BASIC IV`, 16384, `8e9d3eeba3797d966505a538252c73222cb5d202`, ideal |
+| `bbc.m128_350_edit` | Master 128 MOS 3.50 EDIT | optional | no | `EDIT`, 16384, `85519afe983a5a4cee33d4c061bc4a0c77eef922`, ideal |
+| `bbc.m128_350_viewsheet` | Master 128 MOS 3.50 ViewSheet | optional | no | `ViewSheet`, 16384, `7e97cd3539ab973f898bae17714285a6e85042ea`, ideal |
+| `bbc.m128_350_dfs` | Master 128 MOS 3.50 DFS | optional | no | `DFS`, 16384, `0a1cc8747e49390ae0d80458649ab1df0fbd8372`, ideal |
+| `bbc.compact_mos` | Master Compact MOS 5.10 | optional | no | `MOS 5.10`, 16384, `844b056bcfb4a585fc5fd0f0bdfd8a849e686ce2`, ideal |
+| `bbc.compact_utils` | Master Compact utilities | optional | no | `Utilities`, 16384, `8134476d88509b024fbc81cba1b4e89cb8e3d655`, ideal |
+| `bbc.compact_basic4` | Master Compact BASIC IV | optional | no | `BASIC IV`, 16384, `2278018884c65ef7b4edd174505ac1138e4dc2db`, ideal |
+| `bbc.compact_adfs` | Master Compact ADFS | optional | no | `ADFS`, 16384, `a080fff109e19d189c324eb8537e1764b6fb0a01`, ideal |
+
+## Commodore 64 (`c64`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `c64.kernal` | KERNAL | optional | no | `KERNAL 901227-03`, 8192, `1d503e56df85a62fee696e7618dc5b4e781df1bb`, ideal<br>`KERNAL 901227-02`, 8192, `0e2e4ee3f2d41f00bed72f9ab588b83e306fdb13`, acceptable<br>`KERNAL 901227-01`, 8192, `87cc04d61fc748b82df09856847bb5c2754a2033`, acceptable |
+| `c64.kernal.gs` | C64GS KERNAL | optional | no | `KERNAL 390852-01 (C64GS)`, 8192, `3ad6cc1837c679a11f551ad1cf1a32dd84ace719`, ideal |
+| `c64.kernal.sx` | SX-64 KERNAL | optional | no | `KERNAL 251104-04 (SX-64)`, 8192, `aa136e91ecf3c5ac64f696b3dbcbfc5ba0871c98`, ideal |
+| `c64.basic` | BASIC V2 | optional | no | `BASIC 901226-01`, 8192, `79015323128650c742a3694c9429aa91f355905e`, ideal |
+| `c64.chargen` | Character ROM | **required** | yes | `Character ROM 901225-01`, 4096, `adc7c31e18c7c7413d54802ef2f4193da14711aa`, ideal<br>`MEGA65 Open ROMs character set`, 4096, `466e399a5e994b52f6cef6019b32b9f6b504cd14`, acceptable |
+| `c64.openroms_kernal` | MEGA65 Open ROMs KERNAL | **required** | yes | `Open ROMs KERNAL (generic)`, 8192, `2ecf1bf1553bf77ba8a007a18a1a7c291d215b33`, acceptable |
+| `c64.openroms_basic` | MEGA65 Open ROMs BASIC | **required** | yes | `Open ROMs BASIC (generic)`, 8192, `4468852d4fde3394ca750f45d1c83914e218dac5`, acceptable |
+| `c64.1571` | 1571 DOS ROM | optional | no | `1571 DOS 310654-05`, 32768, `f1be619c106641a685f6609e4d43d6fc9eac1e70`, ideal |
+| `c64.1581` | 1581 DOS ROM | optional | no | `1581 DOS 318045-02`, 32768, `01228eae6f066bd9b7b2b6a7fa3f667e41dad393`, ideal |
+| `c64.1541ii` | 1541-II DOS ROM | optional | no | `1541-II DOS 251968-03`, 16384, `d3b78c3dbac55f5199f33f3fe0036439811f7fb3`, ideal |
+| `c64.1541.c000` | 1541 DOS ROM ($C000) | optional | no | `1541 DOS 325302-01`, 8192, `8e0547430135ba462525c224e76356bd3d430f11`, ideal |
+| `c64.1541.e000` | 1541 DOS ROM ($E000) | optional | no | `1541 DOS 901229-05`, 8192, `f5d60777440829e46dc91285e662ba072acd2d8b`, ideal<br>`1541 DOS 901229-03`, 8192, `03d17bd745066f1ead801c5183ac1d3af7809744`, acceptable |
+
+## Atari 8-bit (`atari800`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `atari800.os_a_ntsc` | 400/800 OS-A (NTSC) | optional | no | `OS-A NTSC (CO12399B, CO12499A, CO14599A)`, 10240, `f821911f16ed613d72d4b255b3e68ab2d07041ac`, ideal |
+| `atari800.os_a_pal` | 400/800 OS-A (PAL) | optional | no | `OS-A PAL (CO12399B, CO15199, CO15299)`, 10240, `6dd53356159a129ed12367beb3b24a771d41adb0`, ideal |
+| `atari800.os_b_ntsc` | 400/800 OS-B (NTSC) | optional | no | `OS-B NTSC (CO12399B, CO12499B, CO14599B)`, 10240, `db1031585968cfc6ec2ecda5c9a5a52f61444a3b`, ideal<br>`OS-B NTSC (XFormer patched)`, 10240, `f1f0741b1d34fb4350cf7cb8ab3b6ea11cdd8174`, acceptable |
+| `atari800.os_xl_r1` | XL/XE OS revision 1 (600XL) | optional | no | `XL OS rev. 1 (CO62024)`, 16384, `881d030656b40bbe48f15a696b28f22c0b752ab0`, ideal |
+| `atari800.os_xl_r2` | XL/XE OS revision 2 (800XL) | optional | no | `XL OS rev. 2 (CO61598B)`, 16384, `ae4f523ba08b6fd59f3cae515a2b2410bbd98f55`, ideal |
+| `atari800.os_xl_r3` | XL/XE OS revision 3 (XE) | optional | no | `XL/XE OS rev. 3 (C300717)`, 16384, `f03b9b93000ee84abb9cf8d6367241006f172182`, ideal<br>`XL/XE OS rev. 3B (Arabic 65XE, C101700)`, 16384, `a36b8b20f657580f172749bb0625c08706ed824c`, acceptable |
+| `atari800.os_xl_r4` | XL/XE OS revision 4 (XEGS) | optional | no | `XL/XE/XEGS OS rev. 4`, 16384, `decde89fbae90adb591ad2fc553d35f49030c129`, ideal |
+| `atari800.os_1200xl_r10` | 1200XL OS revision 10 | optional | no | `1200XL OS rev. 10 (CO60616A, CO60617A)`, 16384, `83c9afee8828a4026c55f10f920c42f76ad9ff65`, ideal |
+| `atari800.os_1200xl_r11` | 1200XL OS revision 11 | optional | no | `1200XL OS rev. 11 (CO60616B, CO60617B)`, 16384, `5833e3a51d3a966a42baea37c40c01186e8a89cc`, ideal |
+| `atari800.basic_a` | Atari BASIC revision A | optional | no | `Atari BASIC rev. A`, 8192, `70cdf57469a208528f78a14275837352e90e20f1`, ideal |
+| `atari800.basic_b` | Atari BASIC revision B | optional | no | `Atari BASIC rev. B (CO60302A)`, 8192, `7ad88dd99ff4a6ee66f6d162074db6f8bef7a9b6`, ideal |
+| `atari800.basic_c` | Atari BASIC revision C | optional | no | `Atari BASIC rev. C (CO24947A)`, 8192, `3693c9cb9bf3b41bae1150f7a8264992468fc8c0`, ideal |
+| `atari800.xegs_game` | XEGS Missile Command | optional | no | `XEGS built-in Missile Command`, 8192, `a107db7f16a1129cf9d933c9cf4f013b068c9e82`, ideal |
+| `atari800.altirra_os_800` | AltirraOS (400/800) | **required** | yes | `AltirraOS 3.44 for the 400/800`, 10240, `1cbbdd12e5722bb802058c789fcd31ba61092d41`, acceptable |
+| `atari800.altirra_os_xl` | AltirraOS (XL/XE) | **required** | yes | `AltirraOS 3.44 for the XL/XE`, 16384, `bc5c2507c356b05b381ce49bcb42496c57858c1d`, acceptable |
+| `atari800.altirra_basic` | Altirra BASIC | **required** | yes | `Altirra BASIC 1.59`, 8192, `95778af5688ec180baa9db364577d113bfc189ea`, acceptable |
+
+## Memotech MTX (`mtx`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mtx.os` | MTX OS ROM (8K) | **required** | no | `OS ROM (mtx1a.9h, UK)`, 8192, `3804503a58f0bcdea96bb6488833782ebd03976d`, ideal<br>`OS ROM MTX2A (German MTX500, primrosebank)`, 8192, `8c950051b830e5e0c41072d6bd893151acd3839d`, acceptable |
+| `mtx.basic` | MTX BASIC ROM (8K, ROM 0) | **required** | no | `BASIC ROM (mtx1b.8h, UK)`, 8192, `c49782a82a7f068c1195cd967882ba9edd546eaf`, ideal<br>`BASIC ROM MTX2B (German MTX500, primrosebank)`, 8192, `3ec1f7f476a21ca3206012ded22198c020b47f7d`, acceptable |
+| `mtx.assem` | MTX assembler ROM (8K, ROM 1) | **required** | no | `ASSEM ROM (mtx1c.10h)`, 8192, `d1882c4ea61a68b1715bd634ded5603e18a99c5f`, ideal |
+| `mtx.sdx` | SDX ROM (8K, ROM 5: the SDX's BASIC extension, for the disk systems) | optional | no | `SDX type 07 (MEMU's)`, 8192, `96482bf5ef318d45aa7d329c6cfb27306c817f94`, ideal<br>`SDX BASIC type 07 (sdxbas07, MAME's)`, 8192, `05c89db8e39ec3165b4620432f48e1d59abe10dd`, acceptable<br>`SDX BASIC type 03 (sdxbas03, MAME's)`, 8192, `f08e6a8cffbb3ca39633be6e9958bec85d1e5981`, acceptable<br>`SDX BASIC type 07, Memotech's own (checksum 1F97, primrosebank; MEMU's has Andy Key's fixes)`, 8192, `ac51a59bd7cd33b87bfd75c47f0aba3044d024ab`, acceptable |
+| `mtx.cpm` | CP/M boot ROM (8K, ROM 4: boots CP/M from the SDX) | optional | no | `CP/M boot type 07 (MEMU's)`, 8192, `1f2b9aa2178c937a357fc28b31a617ad47c8fee0`, ideal<br>`SDX CP/M type 07 (sdxcpm07, MAME's)`, 8192, `c633ce1054b45afda53116e0c6e272a1ae6a2155`, acceptable |
+| `mtx.fdx` | FDX boot PROM (8K, ROM 4: the FDX's bootstrap, its FDCX1 disc handler and CP/M boot) | optional | no | `FDX01-V03, 6/4/84 (checksum C91E, primrosebank)`, 8192, `0e83561dec5cdd6ca51d6b0854e29b4adeb545d8`, ideal<br>`FDX02-V03 (checksum E435, primrosebank)`, 8192, `4671ee49bb96262b0468f7122a49bf2588170903`, acceptable |
+| `mtx.fdxbas` | FDX BASIC ROM (16K, two 8K builds; the first in ROM 5: the single-drive FDX's USER commands, type 03) | optional | no | `Single-disk FDX (checksum 7E63, primrosebank)`, 16384, `e631ae09828ee61a46698548dee109bf8be06029`, ideal |
+| `mtx.cfx` | CFX ROM (up to 16K, ROM slots 4 and 5: for the CFX) | optional | no | `CFX (MEMU's)`, 15381, `704c67929ba44e878662db51cd34d49dd5c1d3be`, ideal<br>`CFX Duo 15 build 153 (MAME's)`, 15100, `3973016bbbd36ac958915e187f26816ec431ef87`, ideal<br>`CFX Duo 15 build 151 (MAME's)`, 15100, `33a7f503a84602aaf93ba61f55a3e4d5dbb223ce`, acceptable<br>`CFX Duo 12 build 103 (MAME's)`, 16384, `3e8dcc3d88158e0dc30d7d9ecec7e427883f7171`, acceptable |
+| `mtx.80col` | 80-column board character PROMs (8K, graphics then alpha; or the 4K alpha alone; without them, MEMU's drawing of the characters) | optional | no | `the graphics and alpha PROMs together (80char_0743, checksum 0743, primrosebank)`, 8192, `ff94cd006de82ec501647eb0bcc2fe36ec1b03bb`, ideal<br>`80z_7a.bin (alpha, MAME's)`, 4096, `f84883f79bed34501e5828336894fad929bddbb5`, ideal |
+
+## Tatung Einstein (`einstein`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `einstein.mos12` | MOS 1.2 (the i023 ROM, 8K) | optional | no | `MOS 1.2 (mos12.i023)`, 8192, `a02125d8ebcda48aa784adbb42a8b2d7ef3a4b77`, ideal |
+| `einstein.mos121` | MOS 1.21 (the i023 ROM, 8K) | optional | no | `MOS 1.21 (mos121.i023)`, 8192, `f75aaaa777d0fd92225acba291f6bf428b341d3e`, ideal |
+
+## Oric (`oric`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `oric.basic11` | Atmos BASIC 1.1 | **required** | no | `BASIC 1.1b`, 16384, `9451a1a09d8f75944dbd6f91193fc360f1de80ac`, ideal<br>`BASIC 1.1 UK`, 16384, `589ff66fac8e06d65af3369491faa67a71f1322a`, acceptable |
+| `oric.basic10` | Oric-1 BASIC 1.0 | optional | no | `BASIC 1.0`, 16384, `333116e6884d85aaa4dfc7578a91cceeea66d016`, ideal<br>`BASIC 1.0 UK`, 16384, `84759cc8faae53070f1c8ce8408982a0edcb0796`, acceptable |
+| `oric.microdisc` | Microdisc EPROM | optional | no | `Microdisc`, 8192, `0d2ef6e67322f48f4b7e08d8bbe68827e2074561`, ideal |
+| `oric.jasmin` | Jasmin ROM | optional | no | `Jasmin`, 2048, `70e59b8abd67092f050462abc6cb5271e4c15f01`, ideal |
+| `oric.pravetz8d` | Pravetz 8D ROM | optional | no | `Pravetz 8D`, 16384, `7afc276cb118adff72e4f16698f94bf3b2c64146`, ideal |
+
+## Dragon (`dragon`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `dragon.d32` | Dragon 32 BASIC | **required** | no | `d32.rom`, 16384, `f2dab125673e653995a83bf6b793e3390ec7f65a`, ideal |
+| `dragon.d64_1` | Dragon 64 BASIC (32K mode) | optional | no | `d64_1.rom`, 16384, `f119506eaa3b4b70b9aa0dd83761e8cbe043d042`, ideal |
+| `dragon.d64_2` | Dragon 64 BASIC (64K mode) | optional | no | `d64_2.rom`, 16384, `e3c8986bb1d44269c4587b04f1ca27a70b0aaa2e`, ideal |
+| `dragon.dragondos` | DragonDOS 1.0 | **required** | no | `ddos10.rom`, 8192, `a8918c71d319237c1e3155bb38620acb114a80bc`, ideal |
+| `dragon.superdos` | SuperDOS E6 | optional | no | `sdose6.rom`, 8192, `ef157016386ed463374de6bac84d1f8ce654ed80`, ideal |
+| `coco.bas12` | Color BASIC 1.2 (Tandy Color Computer) | optional | no | `bas12.rom`, 8192, `0f14dc46c647510eb0b7bd3f53e33da07907d04f`, ideal |
+| `coco.extbas11` | Extended Color BASIC 1.1 (Tandy Color Computer) | optional | no | `extbas11.rom`, 8192, `ad927fb4f30746d820cb8b860ebb585e7f095dea`, ideal |
+| `coco.disk11` | Disk BASIC 1.1 (RS-DOS, Tandy Color Computer) | optional | no | `disk11.rom`, 8192, `10bdc5aa2d7d7f205f67b47b19003a4bd89defd1`, ideal |
+| `coco3.coco3` | Color Computer 3 Super Extended BASIC (NTSC) | optional | no | `coco3.rom`, 32768, `e0d82953fb6fd03768604933df1ce8bc51fc427d`, ideal |
+| `coco3.coco3p` | Color Computer 3 Super Extended BASIC (PAL) | optional | no | `coco3p.rom`, 32768, `631e383068b1f52a8f419f4114b69501b21cf379`, ideal |
+
+## Commodore 16/Plus 4 (`c16`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `c16.kernal` | KERNAL (PAL) | **required** | no | `KERNAL 318004-05`, 16384, `7c7e07f016391174a557e790c4ef1cbe33512cdb`, ideal<br>`KERNAL 318004-01`, 16384, `3c77caf72914c1c0a0875b3a7f6935cd30c54201`, acceptable |
+| `c16.kernal.ntsc` | KERNAL (NTSC) | optional | no | `KERNAL 318005-05`, 16384, `a3d9e5be091b98de39a046ab167fb7632d053682`, ideal |
+| `c16.basic` | BASIC 3.5 | **required** | no | `BASIC 318006-01`, 16384, `161c96b4ad20f3a4f2321808e37a5ded26a135dd`, ideal |
+| `c16.3plus1.lo` | 3-plus-1 ROM ($8000, Plus/4) | optional | no | `3-plus-1 317053-01`, 16384, `3b69f6e7cb4c18bb08e203fb18b7dabfa853390f`, ideal |
+| `c16.3plus1.hi` | 3-plus-1 ROM ($C000, Plus/4) | optional | no | `3-plus-1 317054-01`, 16384, `0ad7ac2db7da692d972e586ca0dfd747d82c7693`, ideal |
+| `c16.1541ii` | 1541-II DOS ROM | optional | no | `1541-II DOS 251968-03`, 16384, `d3b78c3dbac55f5199f33f3fe0036439811f7fb3`, ideal |
+| `c16.1551` | 1551 DOS ROM | optional | no | `1551 DOS 318008-01`, 16384, `fae3c788ad9a6cc2dbdfbcf6c0264b2ca921d55e`, ideal |
+| `c16.1541` | 1541 DOS ROM | optional | no | `1541 DOS 325302-01 + 901229-05`, 16384, `ab16f56989b27d89babe5f89c5a8cb3da71a82f0`, ideal |
+
+## Commodore VIC-20 (`vic20`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `vic20.kernal.pal` | KERNAL (PAL) | optional | no | `KERNAL 901486-07 (PAL)`, 8192, `ce0137ed69f003a299f43538fa9eee27898e621e`, ideal |
+| `vic20.kernal.ntsc` | KERNAL (NTSC) | optional | no | `KERNAL 901486-06 (NTSC)`, 8192, `06de7ec017a5e78bd6746d89c2ecebb646efeb19`, ideal |
+| `vic20.kernal.vic1001` | VIC-1001 KERNAL | optional | no | `KERNAL 901486-02 (VIC-1001)`, 8192, `c9ead45e6674d1042ca6199160e8583c23aeac22`, ideal<br>`KERNAL NEC P22081-206 (VIC-1001)`, 8192, `cb3e2f6e661ea7f567977751846ce9ad524651a3`, acceptable |
+| `vic20.basic` | BASIC V2 | optional | no | `BASIC 901486-01`, 8192, `587d1e90950675ab6b12d91248a3f0d640d02e8d`, ideal |
+| `vic20.chargen` | Character ROM | optional | no | `Character ROM 901460-03`, 4096, `4fd85ab6647ee2ac7ba40f729323f2472d35b9b4`, ideal |
+| `vic20.chargen.vic1001` | VIC-1001 character ROM | optional | no | `Character ROM 901460-02 (VIC-1001)`, 4096, `dae61ac03065aa2904af5c123ce821855898c555`, ideal<br>`Character ROM NEC P22101-207 (VIC-1001)`, 4096, `f403f0b0ce5922bd61bbd768bdd6f0b38e648c9f`, acceptable |
+| `vic20.superexpander` | Super Expander ROM | optional | no | `Super Expander VIC-1211A (4K at $A000)`, 4096, `aa92ac00a945d8496d7f2bf1c869736ee840d7c5`, ideal |
+| `vic20.1541ii` | 1541-II DOS ROM | optional | no | `1541-II DOS 251968-03`, 16384, `d3b78c3dbac55f5199f33f3fe0036439811f7fb3`, ideal |
+| `vic20.1541.c000` | 1541 DOS ROM ($C000) | optional | no | `1541 DOS 325302-01`, 8192, `8e0547430135ba462525c224e76356bd3d430f11`, ideal |
+| `vic20.1541.e000` | 1541 DOS ROM ($E000) | optional | no | `1541 DOS 901229-05`, 8192, `f5d60777440829e46dc91285e662ba072acd2d8b`, ideal<br>`1541 DOS 901229-03`, 8192, `03d17bd745066f1ead801c5183ac1d3af7809744`, acceptable |
+
+## Electron (`electron`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `electron.os` | Electron OS 1.00 | **required** | no | `OS 1.00 (I/O pages as read)`, 16384, `2863b45dc880a7ed91ad9828795a3eb5ed0bcdd4`, ideal<br>`OS 1.00 (I/O pages zero)`, 16384, `a48b8fa0cfb09140e808ac8a187316c605a0b32e`, ideal<br>`OS 1.00 (I/O pages as read)`, 16384, `9f110b21d64dd6fa8f76c47109540de57d9ea310`, ideal<br>`OS 1.00 and BASIC II, the 32K chip (MAME's os_basic.ic2)`, 32768, `4a66c83aba07d0a8e76ed8a5545af04e11c19fdc`, ideal |
+| `electron.os300` | Slogger OS 3.00 (the Master RAM Board's) | optional | no | `OS 3.00`, 16384, `e759e77efd8073c74a04b3907adcca4c6edd1cc8`, ideal<br>`OS 3.00 (MAME's)`, 16384, `165e42ff4164a842e56f08ebd420d5027af99fdd`, ideal |
+| `electron.basic` | BASIC II | **required** | no | `BASIC II`, 16384, `4a7393f3a45ea309f744441c16723e2ef447a281`, ideal |
+| `electron.plus1` | Plus 1 expansion ROM (Expansion 1.00) | **required** | no | `Expansion 1.00`, 4096, `2de04ab7c81414d6c9c967f965c53fc276392463`, ideal |
+| `electron.adfs` | Plus 3 ADFS 1.00 | optional | no | `ADFS 1.00`, 16384, `e7c7a1094d50a3579751df2007269067c8ff6812`, ideal |
+| `electron.dfs` | ACP 1770 DFS (for the Plus 3) | optional | no | `ACP DFS 2.20`, 16384, `eaf340b64a0a747ec479e575cc7b07cf928fd845`, ideal |
+| `electron.pegasus400` | Slogger Pegasus 400 DFS | optional | no | `Pegasus 400 DFS 1.02`, 16384, `fb6c3adc719b1a2034ec15fc41ecc10345885449`, ideal |
+| `electron.ap_adfs` | P.R.E.S. ADFS 1.15 (the Advanced Plus 3's) | optional | no | `ADFS 1.15`, 16384, `32007425058a7b0f8bd5c17b3c22552aa3a03eca`, ideal |
+| `electron.ap_dfs` | ACP 1770 DFS (the Advanced Plus 4's) | optional | no | `ACP 1770 DFS 2.20 (MAME's)`, 16384, `666f5dc77724ae5c625d2134b34dcee78073f0e3`, ideal<br>`Advanced Plus 4 (TOSEC's)`, 16384, `99449db032a16795efa28c211d8a257ec36c1eae`, acceptable<br>`ACP DFS 2.20`, 16384, `eaf340b64a0a747ec479e575cc7b07cf928fd845`, acceptable |
+| `electron.abr_utils` | ABR utilities (its battery RAM's contents as sold) | optional | no | `ABR utilities 1.10`, 16360, `b0066d9ee83a9144eb5942f106776174ae5df0d9`, ideal<br>`ABR utilities 1.04`, 16384, `be245a32bba1f18614963587a61bcb622f404c95`, acceptable |
+| `electron.sp0256al2` | SP0256-AL2 speech ROM (the Voxbox's) | optional | no | `SP0256-AL2`, 2048, `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, ideal |
+| `electron.cumana` | Cumana Floppy Disc System DFS 1.00 | optional | no | `Cumana DFS 1.00`, 16384, `d6f7af671bf78b3ea7b9a235d47ef8b22b9bee31`, ideal |
+| `electron.sndexp` | Sound Expansion v1.00 ROM | optional | no | `Sound Expansion 1.00`, 8192, `9f570abbff97e6615a29c9d2de5ec9f37d22c564`, ideal |
+| `electron.sndexp3` | Sound Expansion v3.0 ROM | optional | no | `Sound Expansion 3.0`, 16384, `2e409b92c97cda34ff25c2951e5f799125fe7e32`, ideal |
+
+## MSX (`msx`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `msx.bios_eu` | MSX1 BIOS and BASIC, European (32K) | optional | no | `Sony HB-75P (UK; also the CX5M, HB-55P, MPC-100, HC-7GB, ML-F80, V-20)`, 32768, `8963fc041975f31dc2ab1019cfdd4967999de53e`, ideal<br>`Philips VG-8020 (international; also the HX-51I, FC-200)`, 32768, `829c00c3114f25b3dae5157c0a238b52a3ac37db`, acceptable<br>`Philips VG-8000 / VG-8010`, 32768, `42252cf87deeb58181a7bfec7c874190a1351779`, acceptable<br>`Sony HB-10P / HB-101P / HB-201P / HB-501P`, 32768, `5e7c8eab238712d1e18b0219c0f4d4dae180420d`, acceptable<br>`Toshiba HX-10`, 32768, `4dad9de7c28b452351cc12910849b51bd9a37ab3`, acceptable<br>`Philips VG-8020/20`, 32768, `e998f0c441f4f1800ef44e42cd1659150206cf79`, acceptable<br>`Spectravideo SVI-738`, 32768, `c53b3f2c00f31683914f7452f3f4d94ae2929c0d`, acceptable<br>`Sony HB-75D (German keyboard)`, 32768, `38a645febd0e0fe86d594f27c2d14be995acc730`, acceptable<br>`Sony HB-75F (French keyboard)`, 32768, `7a4ecfad3edf3acdb21cd4365870f1917c00bb19`, acceptable<br>`Philips VG-8020F (French keyboard)`, 32768, `ae4a6632d4456ef44603e72f5acd5bbcd6c0d124`, acceptable |
+| `msx.bios_us` | MSX1 BIOS and BASIC, American (32K) | optional | no | `Yamaha CX5MU`, 32768, `706dd67036baeec7127e4ccd8c8db8f6ce7d0e4c`, ideal<br>`Spectravideo SVI-728`, 32768, `ea6a82cf8c6e65eb30b98755c8577cde8d9186c0`, acceptable |
+| `msx.bios_jp` | MSX1 BIOS and BASIC, Japanese (32K) | optional | no | `National CF-2700 (also the CF-1200, CF-3000, CF-3300, FS-1300)`, 32768, `c7a2c5baee6a9f0e1c6ee7d76944c0ab1886796c`, ideal<br>`Sony HB-10 / HB-701, National CF-2000, Pioneer PX-V60`, 32768, `302afb5d8be26c758309ca3df611ae69cced2821`, acceptable |
+| `msx.disk` | MSX disk ROM (16K: Disk BASIC and the MSX-DOS kernel, for the WD2793 at &7FF8, Sony's and Philips's) | optional | no | `Philips NMS 8245 (double-sided drives)`, 16384, `c3f3ca454d66a0bc791f1d4b60e6857b44eb8755`, ideal<br>`Philips NMS 8250 (double-sided drives)`, 16384, `c3efedda7ab947a06d9345f7b8261076fa7ceeef`, acceptable<br>`Sony HB-F500P (double-sided drives)`, 16384, `1566532146fcfc28c707753777c66585dc12418a`, acceptable<br>`Sony HB-701FD (its drive single-sided: 720K disks don't read)`, 16384, `be86a0c2004142f2e8b7d65bf03733cc3d041ec1`, acceptable<br>`Philips VG-8235 (its drive single-sided: 720K disks don't read)`, 16384, `8954e59aa79310c7b719ecf0cde1e82fb731dcd1`, acceptable |
+| `msx.8245` | Philips NMS 8245 system ROM: BIOS, BASIC, sub-ROM and disk ROM (MSX2, 64K) | optional | no | `NMS8245SystemROM1.08.bin`, 65536, `cc57c1dcd7249ea9f8e2547244592e7d97308ed0`, ideal |
+| `msx.a1` | Panasonic FS-A1 system ROM: BIOS, BASIC, sub-ROM and firmware (MSX2, 128K) | optional | no | `Panasonic_FS-A1_firmware.rom`, 131072, `7bbe3f355d3129592268ae87f40ea7e3ced88f98`, ideal |
+| `msx.xd` | Sony HB-F1XD BIOS and MSX BASIC (MSX2) | optional | no | `hb-f1xd_basic-bios2.rom`, 32768, `4ce41fcc1a603411ec4e99556409c442078f0ecf`, ideal |
+| `msx.xdsub` | Sony HB-F1XD sub-ROM (MSX2) | optional | no | `hb-f1xd_msx2sub.rom`, 16384, `0fbd45ef3dd7bb82d4c31f1947884f411f1ca344`, ideal |
+| `msx.xddisk` | Sony HB-F1XD disk ROM (WD2793) | optional | no | `hb-f1xd_disk.rom`, 16384, `12f2cc79b3d09723840bae774be48c0d721ec1c6`, ideal |
+| `msx.wx` | Panasonic FS-A1WX BIOS and MSX BASIC (MSX2+) | optional | no | `fs-a1wx_basic-bios2p.rom`, 32768, `e90f80a61d94c617850c415e12ad70ac41e66bb7`, ideal |
+| `msx.plus_sub` | MSX2+ sub-ROM (the FS-A1WX's; the HB-F1XV's is the same) | optional | no | `fs-a1wx_msx2psub.rom`, 16384, `fe0254cbfc11405b79e7c86c7769bd6322b04995`, ideal |
+| `msx.wxdisk` | Panasonic FS-A1WX disk ROM (TC8566AF) | optional | no | `fs-a1wx_disk.rom`, 16384, `bb59c849898d46a23fdbd0cc04ab35088e74a18d`, ideal |
+| `msx.wxfont` | Panasonic FS-A1WX kanji font (JIS levels 1 and 2) | optional | no | `fs-a1wx_kanjifont.rom`, 262144, `5aff2d9b6efc723bc395b0f96f0adfa83cc54a49`, ideal |
+| `msx.wxkanji` | Panasonic FS-A1WX Kanji BASIC | optional | no | `fs-a1wx_kanjibasic.rom`, 32768, `1ef3956f7f918873fb9b031339bba45d1e5e5878`, ideal |
+| `msx.xv` | Sony HB-F1XV BIOS and MSX BASIC (MSX2+) | optional | no | `f1xvbios.rom`, 32768, `174c9254f09d99361ff7607630248ff9d7d8d4d6`, ideal |
+| `msx.xvdisk` | Sony HB-F1XV disk ROM (WD2793) | optional | no | `f1xvdisk.rom`, 16384, `5a4e7dbbfb759109c7d2a3b38bda9c60bf6ffef5`, ideal |
+| `msx.xvfont` | Sony HB-F1XV kanji font (JIS levels 1 and 2) | optional | no | `f1xvkfn.rom`, 262144, `218d91eb6df2823c924d3774a9f455492a10aecb`, ideal |
+| `msx.xvkanji` | Sony HB-F1XV Kanji BASIC | optional | no | `f1xvkdr.rom`, 32768, `dcc3a67732aa01c4f2ee8d1ad886444a4dbafe06`, ideal |
+| `msx.cb2eu` | C-BIOS 0.29a, MSX2 European (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2_eu.rom`, 32768, `d6aad8b5f84fe1dcd3f9018b81aa0ff3e30e4886`, ideal |
+| `msx.cb2jp` | C-BIOS 0.29a, MSX2 Japanese (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2_jp.rom`, 32768, `47cc280f0d8b0611fdb1069e6fd7b854cae93546`, ideal |
+| `msx.cbplus` | C-BIOS 0.29a, MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2+.rom`, 32768, `eedb8e7fa7a3add746b76a87077b3af8c2fc07aa`, ideal |
+| `msx.cbsub` | C-BIOS 0.29a sub-ROM for MSX2 and MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_sub.rom`, 16384, `2fcb40413e7d373f0f2dbdc815ce18746ddf3684`, ideal |
+| `msx.cb2logo` | C-BIOS 0.29a logo ROM, MSX2 (free; shipped in firmware/msx) | optional | yes | `cbios_logo_msx2.rom`, 16384, `d4e5b98ce23573669fb44447582d656e390791c0`, ideal |
+| `msx.cbpluslogo` | C-BIOS 0.29a logo ROM, MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_logo_msx2+.rom`, 16384, `db2635ef7e3f8589518dca65f2e3b515edc5372d`, ideal |
+| `msx.cbios_main_eu` | C-BIOS 0.29a, MSX1 European (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx1_eu.rom`, 32768, `baf2e9c69252fd9b350b488d89c71887b9d05eec`, ideal |
+| `msx.cbios_main` | C-BIOS 0.29a, MSX1 international, 60 Hz (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx1.rom`, 32768, `2f997e8a57528518c82ab3693fdae243dbbcc508`, ideal |
+| `msx.cbios_main_jp` | C-BIOS 0.29a, MSX1 Japanese (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx1_jp.rom`, 32768, `933719a975a62395068b0a251dd4395b67217630`, ideal |
+| `msx.cbios_logo` | C-BIOS 0.29a's logo ROM, MSX1 (free; shipped in firmware/msx) | optional | yes | `cbios_logo_msx1.rom`, 16384, `9fbbe400dbaf186aeba42e170d9424b032412c42`, ideal |
+
+## Sord M5 (`m5`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `m5.monitor_jp` | Sord M5 monitor ROM, Japanese (8K: sordjap.ic21) | optional | no | `sordjap.ic21 (MAME's m5)`, 8192, `b0a4b3658fde68cb1f344dfb095bac16a78e9b3e`, ideal |
+| `m5.monitor_eu` | Sord M5 monitor ROM, European (8K: sordint.ic21) | optional | no | `sordint.ic21 (MAME's m5p)`, 8192, `ac042c4ae8272ad6abe09ae83492ef9a0026d0b2`, ideal |
+| `m5.fd5` | FD-5 disk unit ROM (16K: its own Z80 and uPD765; optional) | optional | no | `sordfd5.rom (MAME's m5)`, 16384, `b729500d3d2b2e807d384d44b76ea5ad23996f4a`, ideal |
+
+## Sinclair ZX80 (`zx80`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `zx80.rom` | ZX80 4K ROM (Integer BASIC) | **required** | no | `ZX80 4K ROM`, 4096, `b6769a3197c77009e0933e038c15b43cf4c98c7a`, ideal |
+| `zx80.rom8k` | ZX81 8K ROM (for the 8K upgrade) | optional | no | `ZX81 8K ROM`, 8192, `a0ade36540561cc1691bb6f0c42ceae12484a102`, ideal |
+
+## Sinclair ZX81 (`zx81`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `zx81.rom` | Sinclair ZX81 / Timex Sinclair 1000 BASIC ROM | **required** | no | `ZX81 first edition (zx81.rom)`, 8192, `a0ade36540561cc1691bb6f0c42ceae12484a102`, ideal<br>`ZX81 second edition (zx81a.rom)`, 8192, `7b143ee964e9ada89d1f9e88f0bd48d919184cfc`, acceptable<br>`ZX81 third edition (zx81b.rom)`, 8192, `c6d8e06cb936989f6e1cc7a56d1f092da854a515`, acceptable |
+| `zx81.ts1500` | Timex Sinclair 1500 BASIC ROM (required for TS1500) | optional | no | `TS1500 (ts1500_d2364c_649.u2)`, 8192, `3eb437359221b4406d236085ec66fa02278e7495`, ideal |
+| `zx81.rom_larken` | Later Sinclair ZX81 BASIC ROM (second or third edition; required for the Larken disk) | optional | no | `ZX81 second edition (zx81a.rom)`, 8192, `7b143ee964e9ada89d1f9e88f0bd48d919184cfc`, ideal<br>`ZX81 third edition (zx81b.rom)`, 8192, `c6d8e06cb936989f6e1cc7a56d1f092da854a515`, ideal |
+| `zx81.larken` | Larken LDOS 2 KB EPROM (required for the Larken disk system) | optional | no | `Larken LDOS (larken81.rom)`, 2048, `94320d9a265730a74de8f360d2cb66a4c851c45d`, ideal |
+
+## Apple II (`apple2`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `apple2.integer_e0` | apple2_341-0001-00.e0 | optional | no | `apple2_341-0001-00.e0`, 2048, `bf32195efcb34b694c893c2d342321ec3a24b98f`, ideal |
+| `apple2.integer_e8` | apple2_341-0002-00.e8 | optional | no | `apple2_341-0002-00.e8`, 2048, `9767d92d04fc65c626223f25564cca31f5248980`, ideal |
+| `apple2.integer_f0` | apple2_341-0003-00.f0 | optional | no | `apple2_341-0003-00.f0`, 2048, `f268022da555e4c809ca1ae9e5d2f00b388ff61c`, ideal |
+| `apple2.monitor` | apple2_341-0004-00.f8 | optional | no | `apple2_341-0004-00.f8`, 2048, `52a18bd578a4694420009cad7a7a5779a8c00226`, ideal |
+| `apple2.applesoft_d0` | apple2_apple2jp_341-0011.d0 | optional | no | `apple2_apple2jp_341-0011.d0`, 2048, `0287ebcef2c1ce11dc71be15a99d2d7e0e128b1e`, ideal |
+| `apple2.applesoft_d8` | apple2_apple2jp_341-0012.d8 | optional | no | `apple2_apple2jp_341-0012.d8`, 2048, `a75ce5aab6401355bf1ab01b04e4946a424879b5`, ideal |
+| `apple2.applesoft_e0` | apple2_apple2jp_341-0013.e0 | optional | no | `apple2_apple2jp_341-0013.e0`, 2048, `8d82a1da63224859bd619005fab62c4714b25dd7`, ideal |
+| `apple2.applesoft_e8` | apple2_apple2jp_341-0014.e8 | optional | no | `apple2_apple2jp_341-0014.e8`, 2048, `37501be96d36d041667c15d63e0c1eff2f7dd4e9`, ideal |
+| `apple2.applesoft_f0` | apple2_apple2jp_341-0015.f0 | optional | no | `apple2_apple2jp_341-0015.f0`, 2048, `e6bf91ed28464f42b807f798fc6422e5948bf581`, ideal |
+| `apple2.autostart` | apple2_341-0020-00.f8 | optional | no | `apple2_341-0020-00.f8`, 2048, `a28852ff997b4790e53d8d0352112c4b1a395098`, ideal |
+| `apple2.iie_cd` | apple2e_342-0135-b.64 | optional | no | `apple2e_342-0135-b.64`, 8192, `523838c19c79f481fa02df56856da1ec3816d16e`, ideal |
+| `apple2.iie_ef` | apple2e_342-0134-a.64 | optional | no | `apple2e_342-0134-a.64`, 8192, `8895a4b703f2184b673078f411f4089889b61c54`, ideal |
+| `apple2.enhanced_cd` | apple2e_apple2ee_342-0304-a.e10 | optional | no | `apple2e_apple2ee_342-0304-a.e10`, 8192, `3aecc56a26134df51e65e17f33ae80c1f1ac93e6`, ideal |
+| `apple2.enhanced_ef` | apple2e_apple2ee_342-0303-a.e8 | optional | no | `apple2e_apple2ee_342-0303-a.e8`, 8192, `afb09bb96038232dc757d40c0605623cae38088e`, ideal |
+| `apple2.iic_255` | apple2c_a2c.128 | optional | no | `apple2c_a2c.128`, 16384, `1a9b8aca5e32bb702ddb7791daddd60a89655729`, ideal |
+| `apple2.iic_0` | apple2c_apple2c0_3420033a.256 | optional | no | `apple2c_apple2c0_3420033a.256`, 32768, `10767e96cc17bad0970afda3a4146564e6272ba1`, ideal |
+| `apple2.iic_3` | apple2c_apple2c3_342-0445-a.256 | optional | no | `apple2c_apple2c3_342-0445-a.256`, 32768, `5338d9baa7ae202457b6500fde5883dbdc86e5d3`, ideal |
+| `apple2.iic_4` | apple2c_apple2c4_3410445b.256 | optional | no | `apple2c_apple2c4_3410445b.256`, 32768, `015061597c4cda7755aeb88b735994ffd2f235ca`, ideal |
+| `apple2.character` | apple2_a2.chr | optional | no | `apple2_a2.chr`, 2048, `f9d312f128c9557d9d6ac03bfad6c3ddf83e5659`, ideal |
+| `apple2.iie_character` | apple2e_342-0133-a.chr | optional | no | `apple2e_342-0133-a.chr`, 4096, `7060de104046736529c1e8a687a0dd7b84f8c51b`, ideal |
+| `apple2.enhanced_character` | apple2e_apple2ee_342-0265-a.chr | optional | no | `apple2e_apple2ee_342-0265-a.chr`, 4096, `b2b5d87f52693817fc747df087a4aa1ddcdb1f10`, ideal |
+| `apple2.iie_keyboard` | apple2e_342-0132-c.e12 | optional | no | `apple2e_342-0132-c.e12`, 2048, `12a2e718f5f4acd69b6c33a45a4a940b1440a481`, ideal |
+| `apple2.enhanced_keyboard` | apple2e_apple2ee_341-0132-d.e12 | optional | no | `apple2e_apple2ee_341-0132-d.e12`, 2048, `8e14e85c645187504ec9d162b3ea614a0c421d32`, ideal |
+| `apple2.programmers_aid` | apple2_341-0016-00.d0 | optional | no | `apple2_341-0016-00.d0`, 2048, `c9a81d704dc2f0c3416c20f9c4ab71fedda937ed`, ideal |
+| `apple2.disk2` | a2diskii_341-0027-a.p5 | optional | no | `a2diskii_341-0027-a.p5`, 256, `d4181c9f046aafc3fb326b381baac809d9e38d16`, ideal |
+| `apple2.disk2_sequencer` | a2diskii_341-0028-a.rom | optional | no | `a2diskii_341-0028-a.rom`, 256, `e5c38009b679757b410809bc09a85008ab83212b`, ideal |
+
+## Commodore PET / CBM (`pet`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pet.basic1` | basic-1.901439-09-05-02-06.bin | **required** | no | `basic-1.901439-09-05-02-06.bin`, 8192, `3be9cd41b646fefa00d80f1c3433a06146e97c59`, ideal |
+| `pet.basic2` | basic-2.901465-01-02.bin | optional | no | `basic-2.901465-01-02.bin`, 8192, `9322a9f0354b9049847d98d3a045fbec860a6264`, ideal |
+| `pet.basic4` | basic-4.901465-23-20-21.bin | optional | no | `basic-4.901465-23-20-21.bin`, 12288, `d70bec479e1e3a0d0908a4897066e9959bbc11c8`, ideal |
+| `pet.kernal1` | kernal-1.901439-04-07.bin | **required** | no | `kernal-1.901439-04-07.bin`, 4096, `32dc08828e88c74d6433156e64d402b564556308`, ideal |
+| `pet.kernal2` | kernal-2.901465-03.bin | optional | no | `kernal-2.901465-03.bin`, 4096, `38742bdf449f629bcba6276ef24d3daeb7da6e84`, ideal |
+| `pet.kernal4` | kernal-4.901465-22.bin | optional | no | `kernal-4.901465-22.bin`, 4096, `96a0fa56e0c937da92971d9c99d504e44e898806`, ideal |
+| `pet.char1` | characters-1.901447-08.bin | **required** | no | `characters-1.901447-08.bin`, 2048, `3e067cc621e4beafca2b90cb8f6dba975df2855b`, ideal |
+| `pet.char2` | characters-2.901447-10.bin | optional | no | `characters-2.901447-10.bin`, 2048, `0157a2d55b7ac4eaeb38475889ebeea52e2593db`, ideal |
+| `pet.char8296` | characters.901640-01.bin | optional | no | `characters.901640-01.bin`, 4096, `bf346f11595a3e65e55d6aeeaa2c0cec807b66c7`, ideal |
+| `pet.edit1` | edit-1-n.901439-03.bin | **required** | no | `edit-1-n.901439-03.bin`, 2048, `f02f5fb492ba93dbbd390f24c10f7a832dec432a`, ideal |
+| `pet.edit2g` | edit-2-n.901447-24.bin | optional | no | `edit-2-n.901447-24.bin`, 2048, `5e5502ce32f5a7e387d65efe058916282041e54b`, ideal |
+| `pet.edit2b` | edit-2-b.901474-01.bin | optional | no | `edit-2-b.901474-01.bin`, 2048, `174ace3a8c0348cd21d39cc864e2adc58b0101a9`, ideal |
+| `pet.edit440g50` | edit-4-40-n-50Hz.901498-01.bin | optional | no | `edit-4-40-n-50Hz.901498-01.bin`, 2048, `05af284c914d53a52987b5f602466de75765f650`, ideal |
+| `pet.edit440g60` | edit-4-40-n-60Hz.901499-01.bin | optional | no | `edit-4-40-n-60Hz.901499-01.bin`, 2048, `8cbf086c1ce4dfb2a2fe24c47476dfb878493dee`, ideal |
+| `pet.edit440b50` | edit-4-40-b-50Hz.ts.bin | optional | no | `edit-4-40-b-50Hz.ts.bin`, 2048, `9f91fbabfdd532d003d2508f399574ba8ec6ee5f`, ideal |
+| `pet.edit440b60` | edit-4-40-b-60Hz.ts.bin | optional | no | `edit-4-40-b-60Hz.ts.bin`, 2048, `f672bb7155c9a90f1d40ff442b8883b2620d0623`, ideal |
+| `pet.edit480b50` | edit-4-80-b-50Hz.901474-04.bin | optional | no | `edit-4-80-b-50Hz.901474-04.bin`, 2048, `66887061b6c4ebef7d6efb90af9afd5e2c3b08ba`, ideal |
+| `pet.edit480b60` | edit-4-80-b-60Hz.901474-03.bin | optional | no | `edit-4-80-b-60Hz.901474-03.bin`, 2048, `c605fa343fd77c73cbe1e0e9567e2f014f6e7e30`, ideal |
+| `pet.edit4bnocrtc` | edit-4-b-noCRTC.901474-02.bin | optional | no | `edit-4-b-noCRTC.901474-02.bin`, 2048, `0ca5c4e8f532f914cb0bf86ea9900f20f0a655ce`, ideal |
+| `pet.dos2031` | dos2031-901484-03+05.bin | optional | no | `dos2031-901484-03+05.bin`, 16384, `c53e180a96649ceb3f421739e8dc66faba7cba44`, ideal |
+| `pet.dos2040` | dos2040-901468-06+07.bin | optional | no | `dos2040-901468-06+07.bin`, 8192, `e37b3bfd801eb19dea50cf8b4a6af8613c3520d3`, ideal |
+| `pet.dos3040` | dos3040-901468-11-13.bin | optional | no | `dos3040-901468-11-13.bin`, 12288, `02bd4b0c8508b3874b95799a9a63caf369c837de`, ideal |
+| `pet.dos4040` | dos4040-901468-14-16.bin | optional | no | `dos4040-901468-14-16.bin`, 12288, `245abbe76581558d270cdbb6fe55f56748403d8e`, ideal |
+| `pet.dos8050_8250` | dos1001-901887+8-01.bin | optional | no | `dos1001-901887+8-01.bin`, 16384, `d50b093828888146596f17ae0df9ef3dfde71b05`, ideal |
+| `pet.char_de` | chargen.de | optional | no | `chargen.de`, 2048, `a4f0df13473d7f9cd31fd62cfcab11318e2fb1dc`, ideal |
+| `pet.edit480b50alt` | edit-4-80-b-50Hz.901474-04_.bin | optional | no | `edit-4-80-b-50Hz.901474-04_.bin`, 2048, `81975eab31a8f4f51ae2a20d099a567c7b3f2dd1`, ideal |
+
+## Commodore 128 (`c128`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `c128.kernal` | International KERNAL, editor and Z80 boot ROM | **required** | no | `318020-05`, 16384, `ceb6e1a1bf7e08eb9cbc651afa29e26adccf38ab`, ideal<br>`315078-03`, 16384, `3629b3fa28b6a30bcc027b647f26654929ed1b0f`, acceptable |
+| `c128.basiclo` | BASIC 7.0 low ROM | **required** | no | `318018-04`, 16384, `d53a7884404f7d18ebd60dd3080c8f8d71067441`, ideal |
+| `c128.basichi` | BASIC 7.0 high ROM | **required** | no | `318019-04`, 16384, `c4fb4a714e48a7bf6c28659de0302183a0e0d6c0`, ideal |
+| `c128.chargen` | International character generator | **required** | no | `390059-01`, 8192, `29ed066d513f2d5c09ff26d9166ba23c2afb2b3f`, ideal |
+| `c128.kernal.de` | German KERNAL | optional | no | `325172-01`, 16384, `98c34e0dec9f52d7862b56bb287d2573eb3f6364`, ideal |
+| `c128.chargen.de` | German character generator | optional | no | `325173-01D`, 8192, `70eccd8b944146f6b60f1519b830a4ee8928d4fa`, ideal<br>`315079-01`, 8192, `638f8aff51c2ac4f99a55b12c4f8c985ef4bebd3`, acceptable |
+| `c128.kernal.fi` | Swedish/Finnish KERNAL | optional | no | `kernalfi`, 16384, `d08e7991a6df14a843e92daafaf6756337959ba4`, ideal |
+| `c128.chargen.fi` | Swedish/Finnish character generator | optional | no | `325181-01`, 8192, `aca3f7321ee7e6152f1f0afad646ae41964de4fb`, ideal |
+| `c128.kernal.fr` | French KERNAL | optional | no | `kernalfr`, 16384, `a0680d04db3232fa9f58598e5c9f09c4fe94f601`, ideal |
+| `c128.chargen.fr` | French character generator | optional | no | `325167-02`, 8192, `9119b27a1bf885fa4c76fff5d858c74c194dd2b8`, ideal |
+| `c128.kernal.it` | Italian KERNAL | optional | no | `kernalit`, 16384, `592a626eb2b5372596ac374d3505c3ce78dd040f`, ideal |
+| `c128.chargen.it` | Italian character generator | optional | no | `325167-02`, 8192, `9119b27a1bf885fa4c76fff5d858c74c194dd2b8`, ideal |
+| `c128.kernal.no` | Norwegian KERNAL | optional | no | `kernalno`, 16384, `00fe2fd610a812121befab1e7238fa882c0f8257`, ideal |
+| `c128.chargen.no` | Norwegian character generator | optional | no | `325078-02`, 8192, `5a87faa457979e7b6f434251a9e32f4483b337b3`, ideal |
+| `c128.basic64` | BASIC V2 ROM for C64 mode | **required** | no | `901226-01`, 8192, `79015323128650c742a3694c9429aa91f355905e`, ideal |
+| `c128.kernal64` | C64 mode KERNAL | **required** | no | `901227-03`, 8192, `1d503e56df85a62fee696e7618dc5b4e781df1bb`, ideal |
+| `c128.kernal64.no` | Norwegian C64 mode KERNAL | optional | no | `325179-01`, 8192, `b4862cac7b9319d8e912887c97fc270d4c239349`, ideal |
+| `c128.kernal64.fi` | Swedish/Finnish C64 mode KERNAL | optional | no | `325182-01`, 8192, `e4f52d9b36c030eb94524eb49f6f0774c1d02e5e`, ideal |
+| `c128.1571` | 1571 DOS ROM | optional | no | `310654-05`, 32768, `f1be619c106641a685f6609e4d43d6fc9eac1e70`, ideal |
+| `c128.1541ii` | 1541-II DOS ROM | optional | no | `251968-03`, 16384, `d3b78c3dbac55f5199f33f3fe0036439811f7fb3`, ideal |
+| `c128.1541.c000` | 1541 DOS ROM ($C000) | optional | no | `325302-01`, 8192, `8e0547430135ba462525c224e76356bd3d430f11`, ideal |
+| `c128.1541.e000` | 1541 DOS ROM ($E000) | optional | no | `901229-05`, 8192, `f5d60777440829e46dc91285e662ba072acd2d8b`, ideal |
+
+## Acorn Atom (`atom`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `atom.abasic` | Atom BASIC and kernel (IC20) | **required** | no | `BASIC and kernel`, 8192, `0072c83458a9690a3ea1f6094f0f38cf8e96a445`, ideal |
+| `atom.afloat` | Atom floating-point ROM (IC21) | optional | no | `Floating point`, 4096, `ebcde5b36cb3a3344567cbba4c7b9fde015f4802`, ideal |
+| `atom.dosrom` | Atom DOS ROM (U15) | optional | no | `DOS`, 4096, `71ea0a4b8d9c3caf9718fc7cc279f4306a23b39c`, ideal |
+
+## Enterprise 64/128 (`enterprise`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `enterprise.exos20` | Enterprise 64 EXOS 2.0 (32K) | **required** | no | `ep64_9256ds-0038_enter05-23-a.u2`, 32768, `6033a0535136c40c47137e4d1cd9273c06d5fdff`, ideal |
+| `enterprise.exos21` | Enterprise 128 EXOS 2.1 (32K) | **required** | no | `ep64_ep128_9256ds-0019_enter08-45-a.u2`, 32768, `55315b20fecb4441a07ee4bc5dc7153f396e0a2e`, ideal |
+| `enterprise.basic` | BASIC cartridge (16K) | optional | no | `BASIC Interpreter v2.1 (Intelligent Software)`, 16384, `03bbb386cf530e804363acdfc1d13e64cf28af2e`, ideal |
+| `enterprise.exdos13` | EXDOS 1.3 ROM for the WD1770 interface (32K) | optional | no | `Disk Controller v1.3 (Intelligent Software)`, 32768, `31c8be089526aa8aa019c380cdf51ddd3ee76454`, ideal |
+| `enterprise.exdos` | EX-DOS ROM for the WD1770 interface (16K) | optional | no | `EX-DOS EPROM (Enterprise)`, 16384, `05ba161aa8796c04f227eb2d52496943ada814f2`, ideal |
+
+## Amstrad PCW (`pcw`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pcw.keyboard` | PCW keyboard controller (8048, 40027, IC801) | **required** | no | `40027.ic801`, 1024, `210e7e25228c79d2920679f217d68e4f14055825`, ideal |
+| `pcw.printer` | PCW8256/8512/9256 printer controller (8041, 40026, IC701; holds the boot program) | optional | no | `40026.ic701`, 1024, `91679cc5e07464ac55ef9a10f7095b2438223332`, ideal |
+| `pcw.printer9512` | PCW9512 printer controller (40103, IC109; holds the boot program) | optional | no | `40103.ic109`, 8192, `ebbf0ef19d39912c1c127c748514dd299915f88b`, ideal |
+
+## Spectravideo SVI (`svi`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `svi.bios111` | SV extended BASIC version 1.11 (the BIOS and BASIC, 32K) | optional | no | `svi111.rom`, 32768, `10349ce675f6d6d47f0976e39cb7188eba858d89`, ideal |
+| `svi.bios110` | SV extended BASIC version 1.1 (the BIOS and BASIC, 32K) | optional | no | `svi110.rom`, 32768, `7d8daf52f78371ca2c9443e04827c8e1f98c8f2c`, ideal |
+| `svi.bios100` | SV extended BASIC version 1.0 (the BIOS and BASIC, 32K) | optional | no | `svi100.rom`, 32768, `07758272df475e5e06187aa3574241df1b14035b`, ideal |
+| `svi.sv806` | SV-806 80-column card character ROM (4K, English) | optional | no | `sv806.ic27`, 4096, `ed45cb0e9bd18a9d7bd74f87e620f016a7ae840f`, ideal |
+| `svi.sv806se` | SV-806 80-column card character ROM (4K, Swedish) | optional | no | `sv806se.ic27`, 4096, `3f16d5513ad35692488ae7d864f660e76c6e8ed3`, ideal |
+
+## Exidy Sorcerer (`sorcerer`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `sorcerer.exmo1_1` | Sorcerer monitor ROM, first half (&E000-&E7FF) | **required** | no | `EXMO1 1.1e (exmo1-1.1e)`, 2048, `72fcad6dd1ed5ec0527f967604401284d0e4b6a1`, ideal |
+| `sorcerer.exmo1_2` | Sorcerer monitor ROM, second half (&E800-&EFFF) | **required** | no | `EXMO1 2.2e (exmo1-2.2e)`, 2048, `c68bed7344091bca135e427b4793cc7d49ca01be`, ideal |
+| `sorcerer.exchr1` | Sorcerer character ROM (128 characters, &F800-&FBFF) | **required** | no | `EXCHR-1.20d`, 1024, `2bf07a59c506b6e0c01ec721fb7b747b20f5dced`, ideal |
+| `sorcerer.exm011_1` | Sorcerer II monitor ROM, first half (&E000-&E7FF) | optional | no | `EXM011 1.1e (exm011-1.1e)`, 2048, `d7e0ada64d72d33e0790690be86a36020b41fd0d`, ideal |
+| `sorcerer.exm011_2` | Sorcerer II monitor ROM, second half (&E800-&EFFF) | optional | no | `EXM011 2.2e (exm011-2.2e)`, 2048, `b94127bfe99e5dc1cf5dbbb7d1b099b0ca036cd0`, ideal |
+| `sorcerer.diskboot` | Sorcerer Micropolis disk boot ROM (&BC00-&BCFF) | optional | no | `DiskBoot (1979)(Exidy Inc.)`, 256, `cd1ef5fb0312cd1640e0853d2442d7d858bc3e3b`, ideal |
+| `sorcerer.videodisk` | Sorcerer video/disk unit boot ROM (&BF00-&BFFF) | optional | no | `boot.bin (video/disk unit)`, 256, `99678e3cc4f315a0cf7d52aae511e405dc314190`, ideal |
+
+## TRS-80 (`trs80`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `trs80.level1` | TRS-80 Model I Level I BASIC ROM (4K) | optional | no | `trs80_level1.rom`, 4096, `20d75478fbf42214381e05b14f57072f3970f765`, ideal |
+| `trs80.l2a` | TRS-80 Model I Level II BASIC ROM A (4K, Z1) | optional | no | `trs80l2_rom-a.z1`, 4096, `e8f8f6a4460a6f6755873580be6ff70cebe14969`, ideal<br>`trs80l2_rom-a_alt.z1 (R/S L2)`, 4096, `0e63fc11e207bfd5288118be5d263e7428cc128b`, acceptable |
+| `trs80.l2b` | TRS-80 Model I Level II BASIC ROM B (4K, Z2) | optional | no | `trs80l2_rom-b.z2`, 4096, `43c538ca77623af6417474ca5b95fb94205500c1`, ideal<br>`trs80l2_rom-b_alt.z2 (R/S L2)`, 4096, `2a38e0a248f6619d38f1a108eea7b95761cf2aee`, acceptable |
+| `trs80.l2c` | TRS-80 Model I Level II BASIC ROM C (4K, Z3) | optional | no | `trs80l2_rom-c.z3`, 4096, `1e1abcfb5b02d4567cf6a81ffc35318723442369`, ideal<br>`trs80l2_rom-c_alt.z3 (R/S L2)`, 4096, `6279f6a68f927ea8628458b278616736f0b3c339`, acceptable |
+| `trs80.chargen` | TRS-80 Model I character generator (1K, MCM6670P Z29) | optional | no | `trs80l2_mcm6670p.z29`, 1024, `0d2cd4197d54e2e872b515bbfdaa98efe502eda7`, ideal |
+| `trs80.m3a` | TRS-80 Model III Level II BASIC ROM A (8K, U104) | optional | no | `trs80m3_8041364.u104`, 8192, `257cea6b9b46912d4681251019ec2b84f1b95fc8`, ideal |
+| `trs80.m3b` | TRS-80 Model III Level II BASIC ROM B (4K, U105) | optional | no | `trs80m3_8040332.u105`, 4096, `ec0a19d4b72f71e51965de63250009c3c4e4cab3`, ideal |
+| `trs80.m3c` | TRS-80 Model III Level II BASIC ROM C (2K, U106) | optional | no | `trs80m3_8040316c.u106 (rev C)`, 2048, `6f395bba822d39d3cd2b73c8ea25aab4c4c26da7`, ideal<br>`trs80m3_8040316b.u106 (rev B)`, 2048, `297dca756a9d3c6fd13e0fa6f93d172ff795b520`, acceptable<br>`trs80m3_276a.u106 (Network III v2)`, 2048, `bef621e5ae2a8c1f9e7f6325b7841f5ab8ab7e6a`, acceptable |
+| `trs80.m3chargen` | TRS-80 Model III character generator (2K, U36) | optional | no | `trs80m3_8044316a.u36`, 2048, `c52ee41439bd5e57c3b113ebfd61c951e2af4446`, ideal |
+| `trs80.m3l1` | TRS-80 Model III Level I BASIC ROM (4K, U104) | optional | no | `trs80m3_8040032.u104`, 4096, `f823ab6ceb102588d27e5f5c751e31175289291c`, ideal |
+
+## Colour Genie EG2000 (`cgenie`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `cgenie.rom1` | Colour Genie BASIC ROM 1 (4K, &0000: Z1) | optional | no | `cgenie_cg_rom1.z1`, 4096, `fe7f06f8e2b648d695d4787d00a374d3e4ac5d39`, ideal |
+| `cgenie.rom2` | Colour Genie BASIC ROM 2 (4K, &1000: Z2) | optional | no | `cgenie_cg_rom2.z2`, 4096, `343d595b4eeaea627f9c36d5cef3827c79593425`, ideal |
+| `cgenie.rom3` | Colour Genie BASIC ROM 3 (4K, &2000: Z3) | optional | no | `cgenie_cg_rom3.z3`, 4096, `6ba151759fd8fd367806cf2dd5f1dfc33ee9521f`, ideal |
+| `cgenie.rom4` | Colour Genie BASIC ROM 4 (4K, &3000: Z4) | optional | no | `cgenie_cg_rom4.z4`, 4096, `d7d61208a9855ffd09ecb051618f5ed6a8816f3f`, ideal |
+| `cgenie.font` | Colour Genie character ROM (2K) | optional | no | `cgenie_cgenie1.fnt`, 2048, `d53df8212b521892cc56be690db0bb474627d2ff`, ideal<br>`cgenie_cgenieg.fnt (German umlauts)`, 2048, `fb96f608fdb47391145fdcd614a9c7a79756e6a4`, acceptable |
+| `cgenienz.rom1` | Colour Genie New Zealand BASIC version 1 (16K) | optional | no | `cgenienz_cg-basic-rom-v1-pal-en.rom`, 16384, `b7f984bc5cd979c7ad11ff909e8134f694aea7aa`, ideal |
+| `cgenienz.rom2` | Colour Genie New Zealand BASIC version 2 (16K) | optional | no | `cgenienz_cgromv2.rom`, 16384, `e199e4429bab6f9fca2bb05e71324538928a693a`, ideal |
+| `cgenie.fdc` | Colour Genie EG2013 disk controller DOS ROM (8K, &C000) | optional | no | `cgenie_fdc_cgdos.rom`, 8192, `6dcac110f87897e1ee7521aefbb3d77a14815893`, ideal<br>`cgenie_fdc_cgdos-v2.rom (version 2)`, 8192, `513fef9fea81bee8f5edcf831095e90941e7cd69`, acceptable |
+
+## TI-99/4A (`ti99`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ti99.high` | TI-99/4A Console ROM high byte | **required** | no | `Console ROM high byte`, 4096, `a45245707c3dccea902b718554a882d214a82504`, ideal |
+| `ti99.low` | TI-99/4A Console ROM low byte | **required** | no | `Console ROM low byte`, 4096, `f4e774fd5913b387a763f1b8de5524c54b255434`, ideal |
+| `ti99.grom0` | TI-99/4A GPL monitor | **required** | no | `GPL monitor`, 6144, `ea15d8b0ac52112dc0d5f4ab9a79ac8ca1cc1bbc`, ideal |
+| `ti99.grom1` | TI-99/4A TI BASIC first GROM | **required** | no | `TI BASIC first GROM`, 6144, `3ecead4b83ec525084c70b6123d4053f8a80e1f7`, ideal |
+| `ti99.grom2` | TI-99/4A TI BASIC second GROM | **required** | no | `TI BASIC second GROM`, 6144, `e255f0d65d69b927cecb8fcfac7a4c17d585ea96`, ideal |
+| `ti99.eu` | TI-99/4A European TI BASIC first GROM | optional | no | `European TI BASIC first GROM`, 6144, `1a98de5ee886dce705de5cce11034a7be31aceac`, ideal |
+| `ti99.qi` | TI-99/4A QI GPL monitor | optional | no | `QI GPL monitor`, 6144, `95dcf5b7350ade65297eadd2d680c27561cc975c`, ideal |
+| `ti99.speech1` | TI-99/4A Speech Synthesizer first vocabulary ROM | optional | no | `Speech Synthesizer first vocabulary ROM`, 16384, `0ef4f178716b575a1c0c970c56af8a8d97561ffe`, ideal |
+| `ti99.speech2` | TI-99/4A Speech Synthesizer second vocabulary ROM | optional | no | `Speech Synthesizer second vocabulary ROM`, 16384, `a367242c2c96cebf0e2bf21862f3f6734b2b3020`, ideal |
+| `ti99.disk1` | TI-99/4A Disk controller first DSR ROM | optional | no | `Disk controller first DSR ROM`, 4096, `0c24fb4944843ad3f08b0b139244a6bb05e1c6c2`, ideal |
+| `ti99.disk2` | TI-99/4A Disk controller second DSR ROM | optional | no | `Disk controller second DSR ROM`, 4096, `3646c3bcd2dce16b918ee01ea65312f36ae811d2`, ideal |
+
+## Jupiter Ace (`jupace`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `jupace.rom-a` | Jupiter Ace ROM, first half (jupace_rom-a.z1) | **required** | no | `Jupiter Ace rom-a.z1`, 4096, `8fa97eb71e5dd17c7d190c6587ee3840f839347c`, ideal |
+| `jupace.rom-b` | Jupiter Ace ROM, second half (jupace_rom-b.z2) | **required** | no | `Jupiter Ace rom-b.z2`, 4096, `98c5d4bcd74bcf014268cf4c00b2007ea5cc21f3`, ideal |
+| `jupace.sp0256` | SP0256-AL2 speech ROM (jupace_sp0256-al2.ic1), for the speech add-on | optional | no | `SP0256-AL2`, 2048, `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, ideal |
+| `jupace.dos` | Deep Thought DOS ROM (jupace_dos_4.bin), for the disk interface | optional | no | `Deep Thought DOS 4`, 4096, `53ddcced6ae2feafd687a3b55864726656b71412`, ideal |
+
+## VTech Laser 200 / VZ200 (`vtech`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `vtech.laser200_u09` | Laser 200/VZ-200 BASIC ROM (low 8K) | **required** | no | `laser200_vtechv12.u09`, 8192, `6aed8872a0818be8e1b08ecdfd92acbe57a3c96d`, ideal |
+| `vtech.laser200_u10` | Laser 200/VZ-200 BASIC ROM (high 8K) | **required** | no | `laser200_vtechv12.u10`, 8192, `9d8fb3d24f3d4175b485cf081a2d5b98158ab2fb`, ideal |
+| `vtech.laser110_u09` | Laser 110 BASIC ROM (low 8K) | optional | no | `laser110_vtechv12.u09`, 8192, `6aed8872a0818be8e1b08ecdfd92acbe57a3c96d`, ideal |
+| `vtech.laser110_u10` | Laser 110 BASIC ROM (high 8K) | optional | no | `laser110_vtechv12.u10`, 8192, `9d8fb3d24f3d4175b485cf081a2d5b98158ab2fb`, ideal |
+| `vtech.laser210_u09` | Laser 210/VZ-200 BASIC V2.0 ROM (low 8K) | optional | no | `laser210_vtechv20.u09`, 8192, `6e66a309b8e6dc4f5b0b44e1ba5f680467353d66`, ideal |
+| `vtech.laser210_u10` | Laser 210/VZ-200 BASIC V2.0 ROM (high 8K) | optional | no | `laser210_vtechv20.u10`, 8192, `8f3c8f24f97ebb98f3c88d4e4ba1f91ffd563440`, ideal |
+| `vtech.vz200_u9` | VZ-200 Enhanced BASIC V1.01 ROM | optional | no | `vz200_vz200_v101.u9`, 8192, `eb3f3c8cf0cfa7acd646e89a90a3edf9e556cab6`, ideal |
+| `vtech.laser310_v20` | Laser 310/VZ-300 BASIC V2.0 ROM | optional | no | `laser310_vtechv20.u12`, 16384, `f216c266bc09b0dbdbad720796e5ea9bc7d91e53`, ideal |
+| `vtech.laser310_v21` | Laser 310/VZ-300 BASIC V2.1 ROM | optional | no | `laser310_vtechv21.u12`, 16384, `5ba14a7a2eedca331b033901080fa5d205e245ea`, ideal |
+| `vtech.vzdos` | VZ DOS disk controller ROM | optional | no | `vtech_fdc_vzdos.rom`, 8192, `59d1cbcfa6c5e1906a32704fbf0d9670f0d1fd8b`, ideal |
+
+## MZ (`mz`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mz.700` | MZ-700 monitor ROM (1Z-013A) | optional | no | `MZ-700 monitor ROM (1Z-013A)`, 4096, `ef8f7399e86c1dc638a5cb83efdb73369c2b5735`, ideal |
+| `mz.700cg` | MZ-700 character ROM (Europe) | optional | no | `MZ-700 character ROM (Europe)`, 4096, `5128ad179a702f8e0bd9910a58bad8fbe4c20167`, ideal |
+| `mz.700j` | MZ-700 monitor ROM (1Z-009B) | optional | no | `MZ-700 monitor ROM (1Z-009B)`, 4096, `7b10d7965c541393e33a265bcf71a00314d2db7a`, ideal |
+| `mz.700jcg` | MZ-700 character ROM (Japan) | optional | no | `MZ-700 character ROM (Japan)`, 4096, `bd2cc750f2d2f63e50a59786668509e81a276e32`, ideal |
+| `mz.80k` | MZ-80K monitor ROM (SP-1002) | optional | no | `MZ-80K monitor ROM (SP-1002)`, 4096, `518ffbe2333582ab36e6d76d1e03879a246ffa1c`, ideal |
+| `mz.80kcg` | MZ-80K character ROM (Europe) | optional | no | `MZ-80K character ROM (Europe)`, 2048, `6d4d120bd0e3a8c781c581e3c379a39db610a4d2`, ideal |
+| `mz.80kjcg` | MZ-80K character ROM (Japan) | optional | no | `MZ-80K character ROM (Japan)`, 2048, `7058e565f338f5ec2bba85c19c9671e5c4fe258e`, ideal |
+| `mz.80a` | MZ-80A monitor ROM (SA-1510) | optional | no | `MZ-80A monitor ROM (SA-1510)`, 4096, `3c2180c52fc470131ba668a6c16e77656adeccf8`, ideal |
+| `mz.80acg` | MZ-80A character ROM | optional | no | `MZ-80A character ROM`, 2048, `e8aefbdb48a63e5f96692af868c353ca7e1bfcd2`, ideal |
+| `mz.80ktc` | MZ-80K monitor ROM (TC) | optional | no | `MZ-80K monitor ROM (TC)`, 4096, `2bbeff916c2fa8991e718070ca4195beb45e0848`, ideal |
+| `mz.80kv44` | MZ-80K monitor ROM (V4.4) | optional | no | `MZ-80K monitor ROM (V4.4)`, 4096, `718904c011dfcfcfabbb7dbdaaa35b9f3ac41baf`, ideal |
+| `mz.80kfd` | MZ-80K floppy interface ROM (MZ-80FD) | optional | no | `MZ-80K floppy interface ROM (MZ-80FD)`, 1024, `1f60027e8739313962a37edbf98172df7062df49`, ideal |
+| `mz.1e05` | MZ-700 floppy interface ROM (MZ-1E05) | optional | no | `MZ-700 floppy interface ROM (MZ-1E05)`, 4096, `8e9ba9ae25b1e527857862656f626fcf2d015401`, ideal |
+
+## Camputers Lynx (`lynx`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `lynx.lynx48_1` | Lynx 48K BASIC ROM 1 (IC46, 8K) | optional | no | `lynx48-1.ic46 (set 1)`, 8192, `7ded5184561168e159a30fa8e9d3fde5e52aa91a`, ideal |
+| `lynx.lynx48_2` | Lynx 48K BASIC ROM 2 (IC45, 8K) | optional | no | `lynx48-2.ic45 (set 1)`, 8192, `c08a78ecb4eb05baa4c52488fce3648cd2688744`, ideal |
+| `lynx.lynx48_1b` | Lynx 48K BASIC ROM 1, second set (IC46, 8K) | optional | no | `lynx4811.ic46 (set 2)`, 8192, `c7b30a28d99b38dbe63a1314c78e3e614287143b`, ideal |
+| `lynx.lynx48_2b` | Lynx 48K BASIC ROM 2, second set (IC45, 8K) | optional | no | `lynx4812.ic45 (set 2)`, 8192, `259d124f05367a96f891790f9418cc9c7798e2f8`, ideal |
+| `lynx.lynx96_1` | Lynx 96K BASIC ROM 1 (IC46, 8K) | optional | no | `lynx9646.ic46`, 8192, `77a4af7557382003d697d08f364839e2dc28f063`, ideal |
+| `lynx.lynx96_2` | Lynx 96K BASIC ROM 2 (IC45, 8K) | optional | no | `lynx9645.ic45`, 8192, `3fca46bd68422d34c6cd801dd904507e52bd8846`, ideal |
+| `lynx.lynx96_3` | Lynx 96K extension ROM (IC44, 4K) | optional | no | `lynx9644.ic44`, 4096, `c372a8d26399b9b45e615b674d61ccda76491b8b`, ideal |
+| `lynx.lynx96_scorpion` | Lynx 96K Scorpion extension ROM (IC44, 8K) | optional | no | `skorprom.ic44 (Scorpion v2.1)`, 8192, `c707bdcecef79774c2a8a23d1f3e9ba382cb9304`, ideal |
+| `lynx.lynx96_danish` | Lynx 96K Danish extension ROM (IC44, 8K) | optional | no | `danish96k3.ic44`, 8192, `0a57394cd986c5b338b38d514e894bace7f6e47b`, ideal |
+| `lynx.lynx128_1` | Lynx 128K ROM 1 (IC1, 8K) | optional | no | `lynx128-1.ic1`, 8192, `36567c2fbd9cf72f758e8cb80c21cb4d82040752`, ideal |
+| `lynx.lynx128_2` | Lynx 128K ROM 2 (IC2, 8K) | optional | no | `lynx128-2.ic2`, 8192, `e12a7ebea3fae5eb375c03e848dbb81070d9d189`, ideal |
+| `lynx.lynx128_3` | Lynx 128K ROM 3 (IC3, 8K) | optional | no | `lynx128-3.ic3`, 8192, `1092367b2af51c72ce9be367179240d692aeb131`, ideal |
+| `lynx.dosrom` | Lynx DOS ROM (the 96K's and 128K's disk system, 8K) | optional | no | `dosrom.rom`, 8192, `e77f0ca99790551a7122945f3194516b2390fb69`, ideal |
+
+## Mattel Aquarius (`aquarius`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `aquarius.rom` | Aquarius 8K system ROM (BASIC, S1) | **required** | no | `aq.u2 (S1)`, 8192, `58019da049b611a07adc6456cc9d77d92423d62a`, ideal |
+| `aquarius.char` | Aquarius 2K character ROM (256 characters of 8 x 8) | **required** | no | `aq2.u5`, 2048, `3588c0267c67dfbbda615bcf8dc3d3a5c5bd815a`, ideal |
+| `aquarius.rom_s2` | Aquarius II 8K S2 system ROM (the Aquarius II's BASIC) | optional | no | `aq_s2.u2`, 8192, `02c8ee11e911d1aa346812492d14284b6870cb3e`, ideal |
+| `aquarius.aq2_2` | Aquarius II 4K extension ROM (at &2000) | optional | no | `aq2_2.rom`, 4096, `6ee8571a93b9b371dfdd26334ae886a69c5b3daf`, ideal |
+| `aquarius.aqdos` | Aquarius Quick Disk AQ-DOS ROM (8K, the Quick Disk cartridge's) | optional | no | `qd1_02.bin (AQ-DOS 1.02)`, 8192, `5520ed2aa36ae6ff2cd7d9b496590b877d388396`, ideal<br>`qd1_01.bin (AQ-DOS 1.01)`, 8192, `94a0a0e947d44ffb1139e2776b4f7cf59a21b875`, acceptable |
+
+## Thomson (`thomson`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `thomson.to7` | TO7 monitor | **required** | no | `to7_to7.rom`, 6144, `23a2f84b03c01d385cc1923c8ece95c43756297a`, ideal |
+| `thomson.to770` | TO7/70 monitor | optional | no | `to770_to770.rom`, 6144, `cd34474c0bcc758f6d71c90fbd40cef379d61374`, ideal |
+| `thomson.mo5` | MO5 monitor | optional | no | `mo5_mo5.rom`, 4096, `36ce2d3df1866ec2fe368c1c28757e2f5401cf44`, ideal |
+| `thomson.basic` | MO5 BASIC | optional | no | `mo5_basic5.rom`, 12288, `512dd40fb45bc2b51a24c84b3723a32bc8e80c06`, ideal |
+| `thomson.mo5e` | MO5E BASIC and monitor | optional | no | `mo5e_mo5e.bin`, 16384, `0f60c8ad391c48b2e7d02b646509586ad34b7417`, ideal |
+| `thomson.monitor_e` | MO5E monitor | optional | no | `mo5_mo5e_mo5e.rom`, 4096, `f17a7a59baf2819ec80991b34b204795536a5e01`, ideal |
+| `thomson.basic_e` | MO5E BASIC | optional | no | `mo5_mo5e_basic5e.rom`, 12288, `b37e2b1afbfba368c19be87b3bf61dfe6ad8b0bb`, ideal |
+| `thomson.cd90` | CD 90-640 | optional | no | `cd90_640_cd90-640.rom`, 1984, `5c72566c22d8160ef0c75959e1863a1309bbbe49`, ideal |
+
+## Jukebox (`jukebox`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `c64.kernal` | C64 KERNAL | optional | no | `KERNAL 901227-03`, 8192, `1d503e56df85a62fee696e7618dc5b4e781df1bb`, ideal |
+| `c64.basic` | C64 BASIC V2 | optional | no | `BASIC 901226-01`, 8192, `79015323128650c742a3694c9429aa91f355905e`, ideal |
+| `c64.chargen` | C64 character ROM | optional | yes | `Character ROM 901225-01`, 4096, `adc7c31e18c7c7413d54802ef2f4193da14711aa`, ideal<br>`MEGA65 Open ROMs character set`, 4096, `466e399a5e994b52f6cef6019b32b9f6b504cd14`, acceptable |
+| `c64.openroms_kernal` | MEGA65 Open ROMs KERNAL | optional | yes | `Open ROMs KERNAL (generic)`, 8192, `2ecf1bf1553bf77ba8a007a18a1a7c291d215b33`, acceptable |
+| `c64.openroms_basic` | MEGA65 Open ROMs BASIC | optional | yes | `Open ROMs BASIC (generic)`, 8192, `4468852d4fde3394ca750f45d1c83914e218dac5`, acceptable |

@@ -98,7 +98,8 @@ constexpr const char* kUsage = R"(usage:
                                                beeper), check each tune played back, and write them as
                                                an .ay; a game's several media (a tape's two sides, or a
                                                zip of them) are each scanned, and repeated tunes dropped
-  vitrine-cli firmware [--core <id>]           list each core's firmware and where it resolves
+  vitrine-cli firmware [--core <id>] [--markdown]  list each core's firmware and where it resolves
+                                               (--markdown: every declaration as docs/firmware.md's tables)
   vitrine-cli disassemble --core <id> --from A --to B [--frames N] [--media slot=path] [--trace out.txt]
                                                a listing of the CPU's view of memory from A to B (hex),
                                                after running N frames (default 0), as the debugger shows
@@ -172,6 +173,7 @@ struct UsageError {
 struct Args {
   std::string command;
   std::string core;
+  bool markdown = false;  // firmware: print every core's declarations as a Markdown page (docs/firmware.md)
   std::vector<std::string> sync;
   std::vector<std::string> settings;
   std::uint64_t frames = 600;
@@ -239,7 +241,9 @@ Args parse_args(int argc, char** argv) {
       }
       return argv[++i];
     };
-    if (opt == "--core") {
+    if (opt == "--markdown") {
+      args.markdown = true;
+    } else if (opt == "--core") {
       args.core = value();
     } else if (opt == "--sync") {
       args.sync.emplace_back(value());
@@ -753,7 +757,52 @@ int cmd_snapshot_to_disk(const Args& args) {
   return kExitOk;
 }
 
+// The firmware page (docs/firmware.md): every core's declared firmware, whether it is required, its known dumps,
+// and whether Vitrine ships it (resolved from the bundled directory alone).
+int cmd_firmware_markdown(const Args& args) {
+  host::FirmwareManager bundled({}, host::default_bundled_firmware_dir(g_exe_dir));
+  const auto status_name = [](emu::KnownDump::Status status) {
+    switch (status) {
+    case emu::KnownDump::Status::Ideal:
+      return "ideal";
+    case emu::KnownDump::Status::Acceptable:
+      return "acceptable";
+    case emu::KnownDump::Status::Bad:
+      return "bad";
+    }
+    return "";
+  };
+  for (const auto* f : cores::all_cores()) {
+    if (!args.core.empty() && f->info().id != args.core) {
+      continue;
+    }
+    const auto requirements = f->firmware();
+    if (requirements.empty()) {
+      continue;
+    }
+    std::printf("\n## %s (`%s`)\n\n", f->info().name.c_str(), f->info().id.c_str());
+    std::printf("| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |\n");
+    std::printf("|---|---|---|---|---|\n");
+    for (const auto& req : requirements) {
+      const auto r = bundled.resolve(req);
+      std::string dumps;
+      for (const auto& d : req.known_dumps) {
+        if (!dumps.empty()) {
+          dumps += "<br>";
+        }
+        dumps += "`" + d.label + "`, " + std::to_string(d.size) + ", `" + d.sha1 + "`, " + status_name(d.status);
+      }
+      std::printf("| `%s` | %s | %s | %s | %s |\n", req.id.c_str(), req.description.c_str(),
+                  req.required ? "**required**" : "optional", r.found() ? "yes" : "no", dumps.c_str());
+    }
+  }
+  return kExitOk;
+}
+
 int cmd_firmware(const Args& args) {
+  if (args.markdown) {
+    return cmd_firmware_markdown(args);
+  }
   auto fw = make_firmware(args);
   bool missing = false;
   for (const auto* f : cores::all_cores()) {
