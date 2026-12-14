@@ -34,6 +34,7 @@
 #include "cores/sorcerer/sorcerer.h"
 #include "cores/testcore/testcore.h"
 #include "cores/trs80/trs80.h"
+#include "cores/vg5000/vg5000.h"
 #include "cores/vtech/vtech.h"
 #include "cores/vic20/vic20.h"
 #include "cores/zx80/zx80.h"
@@ -81,6 +82,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &mz_factory(),
       &lynx_factory(),
       &aquarius_factory(),
+      &vg5000_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });

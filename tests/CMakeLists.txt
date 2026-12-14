@@ -90,6 +90,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/quickdisk/tests/quickdisk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/tms9900/tests/tms9900_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/tms9918/tests/tms9918_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/video/ef9345/tests/ef9345_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/vg5000/tests/vg5000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/tea1002/tests/tea1002_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/v9938/tests/v9938_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/rtc/rp5c01/tests/rp5c01_tests.cpp
