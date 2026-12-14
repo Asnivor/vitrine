@@ -196,9 +196,11 @@ AY-3-8910 and the hand controllers). The core agrees with them:
   1200-baud printer bit (which reset clears, so software must write a 1 first) and its clear-to-send; &FF the
   scramble code (write) and the keyboard (read). The cassette is 1 start bit, 8 data bits and 2 stop bits, a mark
   two cycles of 0.6 ms and a space two of 1.2 ms, after 16 sync bytes of &FF.
-- **The floppy ports differ by source**: Mattel's specification lists &E8-&EA for the floppy disk interface, while
-  MAME's Quick Disk decodes &E6-&E7 (drive 1) and &EA-&EB (drive 2). Check AQ-DOS's own I/O instructions in
-  `qd1_02.bin` before building it.
+- **The floppy ports**: Mattel's specification lists &E8-&EA for the floppy disk interface, but AQ-DOS itself settles
+  it. Descrambled (its scramble code is &B3, worked out as the ROM Recognition page describes), `qd1_02.bin` reads
+  and writes &E6/&E7 for drive 1 and &EA/&EB for drive 2 (the MC6852's two registers, 18 and 10 writes to each
+  pair), choosing the drive by loading C with &E6 or &EA. That is MAME's decoding; the specification's range was
+  approximate.
 
 ## Open items
 
