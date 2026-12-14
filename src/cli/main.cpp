@@ -22,6 +22,7 @@
 #include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
 #include "cores/zxspectrum/media/mdr_catalogue.h"
+#include "cores/zx81/zx81_disk.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 #include "host/media/media_files.h"
 #include "host/midi/midi_file.h"
@@ -459,6 +460,24 @@ int cmd_disk_info(const Args& args) {
       }
     } else {
       std::printf("filesystem  (not formatted by Deep Thought DOS)\n");
+    }
+    return kExitOk;
+  }
+  if (lower_name.ends_with(".lark")) {
+    // a Larken LDOS raw track image: 80 tracks of 1,984 bytes, with the directory on track 0
+    if (!cores::zx81::is_larken_image(data)) {
+      throw std::runtime_error(name + ": not a Larken image (expected 158,720 bytes: 80 tracks of 1,984)");
+    }
+    const auto directory = cores::zx81::read_larken_directory(data);
+    std::printf("geometry    40 cylinders, 2 sides\n");
+    std::printf("filesystem  Larken LDOS\n");
+    std::printf("layout      80 tracks of 1984 bytes (24-byte header and 1960 data bytes)\n");
+    std::printf("free        %d tracks (%d bytes)\n", directory.free_tracks, directory.free_tracks * 1960);
+    if (!directory.files.empty()) {
+      std::printf("\nfiles\n");
+      for (const auto& f : directory.files) {
+        std::printf("  %-16s %6d  %d block%s\n", f.name.c_str(), f.size, f.blocks, f.blocks == 1 ? "" : "s");
+      }
     }
     return kExitOk;
   }
