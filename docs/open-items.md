@@ -34,6 +34,25 @@ Where each core stands on disks (checked against the code, 2026-12-14). Detail i
 | **High-level only** | **Commodore PET**: the IEEE drives are emulated at the DOS level, not by running their ROMs; sequential and relative files and the command channel are incomplete |
 | **Working** | ZX Spectrum (+3, +D, DISCiPLE, Opus, Beta 128, Didaktik), Amstrad CPC, PCW, SAM Coupé, BBC Micro, Electron, C64, C128, VIC-20, C16/Plus4 (true 1541/1551/1571/1581), Atari 8-bit, Apple II, Dragon/CoCo, Oric, MSX, MTX, TRS-80, Lynx |
 
+## Wanted from outside archive.org
+
+After the user's archive.org login opened TOSEC 2025, MAME's software lists and the merged MAME set
+(2026-12-14), these were still not found. Everything else the open items need is now local.
+
+- **Aquarius disk system**: any disk images, the floppy interface's ROM and a description of it.
+- **Jupiter Ace, Deep Thought disk interface**: disk images in its format, and its documentation (the ROM,
+  `jupace_dos_4.bin`, is local). Also any Ace speech software for the SP0256 add-on.
+- **Sharp MZ floppies**: disk images for the MZ-80K's MZ-80FD and the MZ-700's MZ-1E05, and the MZ-1E05's ROM.
+  (The MZ-800's Quick Disk images were found.)
+- **ZX81 disk interfaces**: the Larken or Timex FDD ROMs and disks, or ZXpand's firmware (optional).
+- **Electron**: an original Cumana disc, to check its catalogue.
+- **Dragon**: Stewart Orchard's tmgtest and VDG/SAM glitch tests (not public).
+- **Colour Genie**: the manual's keyboard diagram, or a sharp photograph of the keyboard (the row ends).
+- **Photographs** (free licence) of the Aquarius II, Laser 310, MZ-80A, Commodore SX-64, Philips NMS 8245, Sony
+  HB-F1XD and HB-F1XV, and a cleaner PET 4032.
+- **Measurements** no archive holds: NTSC VIC-II chroma, the Atom Colour Card's palette, the PET's snow, the
+  Aquarius's video contention.
+
 ## By core
 
 | Core | Where | Headline items |
