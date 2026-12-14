@@ -2181,3 +2181,21 @@ body .dropdown-sheet {
 .osk.trs80 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; }
 .osk.trs80 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 14dp; text-align: center; }
 .osk.trs80 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+
+/* The VTech Laser/VZ keyboard (cores/vtech/keyboard.cpp): a black case with grey keys, the BASIC keywords above
+   them in orange (the VZ-200 prints them in orange) and the CTRL functions below in a paler grey. */
+.osk.vtech { background-color: #1a1b1df2; border-color: #3c3e42; }
+.osk.vtech .osk-row { height: 44dp; padding-top: 12dp; }
+.osk.vtech .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f2f2ef;
+  background-color: #4a4c50; border: 1dp #6b6e73; border-bottom-color: #2b2c2f; border-right-color: #35373a;
+}
+.osk.vtech .osk-key:hover { background-color: #585b60; }
+.osk.vtech .osk-key.modifier { background-color: #34363a; border-color: #55585d; color: #e6e6e2; }
+.osk.vtech .osk-key.modifier:hover { background-color: #404246; }
+.osk.vtech .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.vtech .lg-above2 { left: -2dp; right: -2dp; bottom: 44dp; font-size: 7.5dp; color: #f0a23c; text-align: center; }
+.osk.vtech .lg-topright1 { right: 4dp; top: 3dp; font-size: 9dp; color: #d8d8d4; }
+.osk.vtech .lg-main1 { left: 5dp; bottom: 4dp; font-size: 15dp; }
+.osk.vtech .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
+.osk.vtech .lg-below1 { left: 0; right: 0; bottom: 2dp; font-size: 7dp; color: #b9bcc0; text-align: center; }
