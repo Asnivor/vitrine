@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Olivier Galibert, AJR
-// Derived from: MAME src/devices/bus/thomson/extension/cd90_640.cpp and src/lib/formats/thom_dsk.cpp, sap_dsk.cpp
-// Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
+// Derived from: MAME src/devices/bus/thomson/extension/cd90_640.cpp, cd90_351.cpp and src/lib/formats/thom_dsk.cpp,
+// sap_dsk.cpp Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/thomson/disk.h"
 
@@ -40,12 +40,38 @@ DiskController::DiskController() {
   reset();
 }
 
+void DiskController::mount(std::size_t drive, std::shared_ptr<devices::FluxDisk> disk,
+                           std::shared_ptr<SectorWrites> writes) {
+  drives_[drive].disk = std::move(disk);
+  custom_controller_.writes_[drive] = std::move(writes);
+}
+
+void DiskController::tick() {
+  if (custom_) {
+    custom_controller_.tick(drives_);
+  } else {
+    controller_.clock(1);
+  }
+}
 void DiskController::reset() {
+  if (custom_) {
+    auto writes = std::move(custom_controller_.writes_);
+    custom_controller_ = {};
+    custom_controller_.writes_ = std::move(writes);
+    rom_bank_ = 0;
+    for (auto& drive : drives_) {
+      drive.motor_on = false;
+    }
+    return;
+  }
   controller_.reset();
   write(kControl, 0);
 }
 
 std::uint8_t DiskController::read(int offset, bool effects) {
+  if (custom_) {
+    return custom_controller_.read(offset - kRegisters, effects, drives_);
+  }
   if (offset == kControl) {
     return control_;
   }
@@ -53,6 +79,14 @@ std::uint8_t DiskController::read(int offset, bool effects) {
 }
 
 void DiskController::write(int offset, std::uint8_t value) {
+  if (custom_) {
+    if (offset == kControl) {
+      rom_bank_ = value & 3; // CD 90-351 bank_w
+    } else {
+      custom_controller_.write(offset - kRegisters, value, drives_);
+    }
+    return;
+  }
   if (offset == kControl) {
     control_ = value;
     // Drive A takes priority when both select bits are asserted (control_w).
@@ -65,13 +99,21 @@ void DiskController::write(int offset, std::uint8_t value) {
 
 void DiskController::sync_state(emu::StateArchive& archive) {
   archive.sync("control", control_);
-  controller_.sync_state(archive);
+  if (custom_) {
+    archive.sync("rom_bank", rom_bank_);
+    custom_controller_.sync_state(archive);
+  } else {
+    controller_.sync_state(archive);
+  }
   for (auto& drive : drives_) {
     drive.sync_state(archive);
   }
 }
 
-DiskImage::DiskImage(std::vector<std::uint8_t> bytes) : image_(std::move(bytes)) {
+DiskImage::DiskImage(std::vector<std::uint8_t> bytes, bool large) : image_(std::move(bytes)) {
+  if (large) {
+    writes_ = std::make_shared<SectorWrites>();
+  }
   sap_ = image_.size() >= kHeader && std::equal(kSignature.begin(), kSignature.end(), image_.begin() + 1);
   if (sap_) {
     const int flags = image_[0];
@@ -80,6 +122,9 @@ DiskImage::DiskImage(std::vector<std::uint8_t> bytes) : image_(std::move(bytes))
     bytes_ = (flags & kDouble) != 0 ? 256 : 128;
   } else if (image_.size() == 81920) {
     bytes_ = 128;
+  } else if (large && (image_.size() == 327680 || image_.size() == 655360)) {
+    tracks_ = 80;
+    sides_ = image_.size() == 655360 ? 2 : 1;
   } else if (image_.size() == 327680) {
     sides_ = 2;
   }
@@ -133,6 +178,25 @@ std::vector<std::uint8_t> DiskImage::save() const {
                                          : devices::mfm_format::decode_sectors(*flux, rng);
       for (int number = 1; number <= kSectors; ++number) {
         const int id = sap_ ? bytes[offset + 3] : number;
+        const auto* overlay = writes_ ? writes_->get(SectorWrites::index(track, side, id)) : nullptr;
+        if (overlay != nullptr && bytes_ == SectorWrites::kSize) {
+          std::uint16_t crc = 0xffff;
+          if (sap_) {
+            bytes[offset] &= ~kDeleted;
+            for (int i = 0; i < 4; ++i) {
+              crc = checksum(crc, bytes[offset++]);
+            }
+          }
+          for (auto value : *overlay) {
+            bytes[offset++] = static_cast<std::uint8_t>(value ^ (sap_ ? kMask : 0));
+            crc = checksum(crc, value);
+          }
+          if (sap_) {
+            bytes[offset++] = static_cast<std::uint8_t>(crc >> 8);
+            bytes[offset++] = static_cast<std::uint8_t>(crc);
+          }
+          continue;
+        }
         const auto sector = std::find_if(sectors.begin(), sectors.end(), [&](const auto& entry) {
           return entry.r == id && entry.has_data && entry.data.size() == static_cast<std::size_t>(bytes_);
         });

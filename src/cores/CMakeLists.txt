@@ -185,6 +185,11 @@ add_library(vitrine_thomson STATIC
   thomson/thomson.h
   thomson/keyboard.cpp
   thomson/keyboard.h
+  thomson/key_link.cpp
+  thomson/key_link.h
+  thomson/thmfc1.cpp
+  thomson/thmfc1.h
+  thomson/video.cpp
   thomson/machine.cpp
   thomson/machine.h)
 target_link_libraries(vitrine_thomson PUBLIC vitrine::emu PRIVATE vitrine::devices)

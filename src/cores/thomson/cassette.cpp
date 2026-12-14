@@ -80,6 +80,13 @@ std::vector<devices::TapeBlock> cassette(std::span<const std::uint8_t> bytes, bo
   const int fill = mo ? 1 : 255;
   std::size_t position = 0;
   while (position < bytes.size()) {
+    // MAME mo5_k5_load skips DCMO6 and DCMOTO emulator signatures before
+    // each leader. Bomber (MO6) has one before every 254-byte record.
+    if (mo && bytes.size() - position >= 6 && bytes[position] == 'D' && bytes[position + 1] == 'C' &&
+        bytes[position + 2] == 'M' && bytes[position + 3] == 'O') {
+      position += bytes[position + 4] == 'T' && bytes[position + 5] == 'O' ? 6 : 5;
+      continue;
+    }
     const auto start = position;
     while (position < bytes.size() && bytes[position] == fill) {
       ++position;

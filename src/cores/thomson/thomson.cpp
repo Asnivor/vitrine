@@ -30,6 +30,27 @@ Model model_of(std::string_view name) {
   if (name == "MO5") {
     return Model::Mo5;
   }
+  if (name == "TO8") {
+    return Model::To8;
+  }
+  if (name == "TO8D") {
+    return Model::To8d;
+  }
+  if (name == "TO9") {
+    return Model::To9;
+  }
+  if (name == "TO9+") {
+    return Model::To9p;
+  }
+  if (name == "MO6") {
+    return Model::Mo6;
+  }
+  if (name == "MO5 NR") {
+    return Model::Mo5nr;
+  }
+  if (name == "PC 128") {
+    return Model::Pc128;
+  }
   return name == "MO5E" ? Model::Mo5e : Model::To7;
 }
 
@@ -61,7 +82,76 @@ public:
       std::copy(bytes->begin(), bytes->end(), machine_->rom_.begin() + address);
       return true;
     };
-    if (machine_->mo()) {
+    if (machine_->enhanced()) {
+      constexpr int kSoftware = thomson::Machine::kSoftware, kMonitor = thomson::Machine::kMonitor;
+      constexpr int kPage = 0x4000;
+      // Each local dump is a single bank. MO BASIC 1 banks omit the monitor at $F000.
+      const int kBios = machine_->mo() ? 0x1000 : 0x2000;
+      switch (model_) {
+      case Model::To8:
+        load("thomson.to8_basic8_0", kSoftware + 0 * kPage, 16384);
+        load("thomson.to8_basic8_1", kSoftware + 1 * kPage, 16384);
+        load("thomson.to8_basic8_2", kSoftware + 2 * kPage, 16384);
+        load("thomson.to8_basic8_3", kSoftware + 3 * kPage, 16384);
+        load("thomson.to8_to8_0", kMonitor + 0 * kBios, 8192);
+        load("thomson.to8_to8_1", kMonitor + 1 * kBios, 8192);
+        break;
+      case Model::To8d:
+        load("thomson.to8_basic8_0", kSoftware + 0 * kPage, 16384);
+        load("thomson.to8_basic8_1", kSoftware + 1 * kPage, 16384);
+        load("thomson.to8_basic8_2", kSoftware + 2 * kPage, 16384);
+        load("thomson.to8_basic8_3", kSoftware + 3 * kPage, 16384);
+        load("thomson.to8_to8d_to8d_0", kMonitor + 0 * kBios, 8192);
+        load("thomson.to8_to8d_to8d_1", kMonitor + 1 * kBios, 8192);
+        break;
+      case Model::To9:
+        load("thomson.to9_basic9_0", kSoftware + 0 * kPage, 16384);
+        load("thomson.to9_basic9_1", kSoftware + 1 * kPage, 16384);
+        load("thomson.to9_basic9_2", kSoftware + 2 * kPage, 16384);
+        load("thomson.to9_basic9_3", kSoftware + 3 * kPage, 16384);
+        // The ROM headers identify A as Fiches and B as Paragraphe.
+        load("thomson.to9_soft9_0a", kSoftware + 4 * kPage, 16384);
+        load("thomson.to9_soft9_0b", kSoftware + 6 * kPage, 16384);
+        load("thomson.to9_soft9_1a", kSoftware + 5 * kPage, 16384);
+        load("thomson.to9_soft9_1b", kSoftware + 7 * kPage, 16384);
+        load("thomson.to9_to9", kMonitor + 0 * kBios, 8192);
+        break;
+      case Model::To9p:
+        load("thomson.to9p_basicp_0", kSoftware + 0 * kPage, 16384);
+        load("thomson.to9p_basicp_1", kSoftware + 1 * kPage, 16384);
+        load("thomson.to9p_basicp_2", kSoftware + 2 * kPage, 16384);
+        load("thomson.to9p_basicp_3", kSoftware + 3 * kPage, 16384);
+        load("thomson.to9p_to9p_0", kMonitor + 0 * kBios, 8192);
+        load("thomson.to9p_to9p_1", kMonitor + 1 * kBios, 8192);
+        break;
+      case Model::Mo6:
+        load("thomson.mo6_basic6_0", kSoftware + 0 * kPage, 12288);
+        load("thomson.mo6_basic6_1", kSoftware + 1 * kPage, 12288);
+        load("thomson.mo6_basic6_2", kSoftware + 2 * kPage, 16384);
+        load("thomson.mo6_basic6_3", kSoftware + 3 * kPage, 16384);
+        load("thomson.mo6_mo6_0", kMonitor + 0 * kBios, 4096);
+        load("thomson.mo6_mo6_1", kMonitor + 1 * kBios, 4096);
+        break;
+      case Model::Mo5nr:
+        load("thomson.mo5nr_basicn_0", kSoftware + 0 * kPage, 12288);
+        load("thomson.mo5nr_basicn_1", kSoftware + 1 * kPage, 12288);
+        load("thomson.mo5nr_basicn_2", kSoftware + 2 * kPage, 16384);
+        load("thomson.mo5nr_basicn_3", kSoftware + 3 * kPage, 16384);
+        load("thomson.mo5nr_mo5nr_0", kMonitor + 0 * kBios, 4096);
+        load("thomson.mo5nr_mo5nr_1", kMonitor + 1 * kBios, 4096);
+        break;
+      case Model::Pc128:
+        load("thomson.mo6_pro128_basico_0", kSoftware + 0 * kPage, 12288);
+        load("thomson.mo6_pro128_basico_1", kSoftware + 1 * kPage, 12288);
+        load("thomson.mo6_pro128_basico_2", kSoftware + 2 * kPage, 16384);
+        load("thomson.mo6_pro128_basico_3", kSoftware + 3 * kPage, 16384);
+        load("thomson.mo6_pro128_pro128_0", kMonitor + 0 * kBios, 4096);
+        load("thomson.mo6_pro128_pro128_1", kMonitor + 1 * kBios, 4096);
+        break;
+      default:
+        break;
+      }
+    } else if (machine_->mo()) {
       const bool exported = model_ == Model::Mo5e;
       if (!exported || !load("thomson.mo5e", 0xc000, 0x4000, true)) {
         load(exported ? "thomson.basic_e" : "thomson.basic", 0xc000, 0x3000);
@@ -70,12 +160,30 @@ public:
     } else {
       load(model_ == Model::To7 ? "thomson.to7" : "thomson.to770", 0xe800, 0x1800);
     }
+    machine_->game_mouse_ = machine_->enhanced() && !machine_->mo() && params.sync_settings.get_bool("game_mouse");
     accelerate_ = params.sync_settings.get_bool("accelerate_loaders");
-    slots_.push_back({"cartridge", "Cartridge", {machine_->mo() ? "m5" : "m7", "bin"}});
+    slots_.push_back({"cartridge", "Cartridge", {machine_->mo() ? "m5" : "m7", "bin", "rom"}});
     slots_.push_back({"tape", "Cassette", {"k7", "k5", "wav", "csw"}});
-    if (params.sync_settings.get_bool("cd90_640")) {
+    const bool external = machine_->enhanced() && machine_->mo() && params.sync_settings.get_bool("cd90_351");
+    const bool internal = machine_->enhanced() && !machine_->mo();
+    if (external) {
+      load("thomson.cd351_0", thomson::Machine::kMonitor + 0x2000 + 0 * 0x800, 0x7c0);
+      load("thomson.cd351_1", thomson::Machine::kMonitor + 0x2000 + 1 * 0x800, 0x7c0);
+      load("thomson.cd351_2", thomson::Machine::kMonitor + 0x2000 + 2 * 0x800, 0x7c0);
+      load("thomson.cd351_3", thomson::Machine::kMonitor + 0x2000 + 3 * 0x800, 0x7c0);
+    }
+    if (internal || external ||
+        ((!machine_->enhanced() || machine_->mo()) && params.sync_settings.get_bool("cd90_640"))) {
       machine_->disk_.enabled_ = true;
-      load("thomson.cd90", machine_->mo() ? 0xa000 : 0xe000, 0x7c0);
+      if (internal || external) {
+        machine_->disk_.custom_ = model_ != Model::To9;
+        for (auto& drive : machine_->disk_.drives_) {
+          drive.configure_timing(1000000);
+          drive.set_profile({80, 2, 300, 200, 6, 0});
+        }
+      } else {
+        load("thomson.cd90", machine_->mo() ? 0xa000 : 0xe000, 0x7c0);
+      }
       slots_.push_back({"drive_1", "Drive 1", {"fd", "sap"}});
       slots_.push_back({"drive_2", "Drive 2", {"fd", "sap"}});
     }
@@ -163,6 +271,9 @@ public:
           }
           for (auto& entry : queue.entries()) {
             entry.value.disk_->sync_writes(ar);
+            if (machine_->disk_.custom_ && entry.value.writes_) {
+              entry.value.writes_->sync_state(ar);
+            }
           }
         }
       }
@@ -206,7 +317,8 @@ private:
     if (disk_slot(slot)) {
       const auto hash = fnv1a64(std::as_bytes(std::span(image)));
       auto& queue = disks_[slot - kFirstDrive];
-      const auto index = queue.add(std::move(name), hash, thomson::DiskImage(std::move(image)));
+      const auto index = queue.add(
+          std::move(name), hash, thomson::DiskImage(std::move(image), machine_->disk_.custom_ || model_ == Model::To9));
       if (!queue.current()) {
         select(slot, index);
       }
@@ -291,7 +403,7 @@ private:
   bool disk_slot(std::size_t slot) const { return slot >= kFirstDrive && slot < slots_.size(); }
   void mount_disk(std::size_t drive) {
     const auto* entry = disks_[drive].current_entry();
-    machine_->disk_.drives_[drive].disk = entry ? entry->value.disk_ : nullptr;
+    machine_->disk_.mount(drive, entry ? entry->value.disk_ : nullptr, entry ? entry->value.writes_ : nullptr);
   }
   std::optional<bool> write_protected(std::size_t slot) const override {
     if (disk_slot(slot)) {
@@ -312,7 +424,8 @@ private:
   std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (disk_slot(slot)) {
       const auto& entries = disks_[slot - kFirstDrive].entries();
-      if (index < entries.size() && entries[index].value.disk_->has_writes()) {
+      if (index < entries.size() && (entries[index].value.disk_->has_writes() ||
+                                     (entries[index].value.writes_ && entries[index].value.writes_->changed()))) {
         const auto& image = entries[index].value;
         return Written{image.save(), image.sap_ ? "sap" : "fd"};
       }
@@ -327,7 +440,7 @@ private:
     std::vector<DriveActivity::Drive> result;
     for (const auto& drive : machine_->disk_.drives_) {
       auto& activity = result.emplace_back();
-      activity.kind = "5.25inch";
+      activity.kind = machine_->disk_.custom_ || model_ == Model::To9 ? "3.5inch" : "5.25inch";
       activity.motor = drive.motor_on;
       activity.disk = drive.disk != nullptr;
       activity.steps = drive.steps_taken;
@@ -569,22 +682,38 @@ private:
 class ThomsonFactory final : public CoreFactory {
 public:
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{
-        "thomson",
-        "Thomson",
-        "Thomson",
-        "Thomson",
-        "Vitrine contributors",
-        "The TO7, TO7/70, MO5 and MO5E, French home computers with a light pen and colour graphics.",
-        "Thomson"};
+    static const CoreInfo kInfo{"thomson",
+                                "Thomson",
+                                "Thomson",
+                                "Thomson",
+                                "Vitrine contributors",
+                                "Thomson TO7, TO7/70, TO8, TO8D, TO9, TO9+, MO5, MO5E, MO6 and MO5 NR home computers "
+                                "and the Olivetti Prodest PC 128.",
+                                "Thomson"};
     return kInfo;
   }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema schema = [] {
       SettingsSchema settings;
       settings.add_enum("model", "Model", "Choose a Thomson computer.", "TO7",
-                        {{"TO7", "TO7"}, {"TO7/70", "TO7/70"}, {"MO5", "MO5"}, {"MO5E", "MO5E"}});
-      settings.add_bool("cd90_640", "CD 90-640", "Connect two 5.25-inch floppy drives and the controller ROM.", false);
+                        {{"TO7", "TO7"},
+                         {"TO7/70", "TO7/70"},
+                         {"MO5", "MO5"},
+                         {"MO5E", "MO5E"},
+                         {"TO8", "TO8"},
+                         {"TO8D", "TO8D"},
+                         {"TO9", "TO9"},
+                         {"TO9+", "TO9+"},
+                         {"MO6", "MO6"},
+                         {"MO5 NR", "MO5 NR"},
+                         {"PC 128", "PC 128"}});
+      settings.add_bool("cd90_351", "CD 90-351",
+                        "Use two 3.5-inch drives on the MO6, MO5 NR or PC 128. Takes priority over the CD 90-640.",
+                        false);
+      settings.add_bool("game_mouse", "Game port mouse",
+                        "Replace both joysticks with a mouse on the TO8, TO8D, TO9 or TO9+.", false);
+      settings.add_bool("cd90_640", "CD 90-640", "Connect two 5.25-inch drives to a TO7, TO7/70 or MO computer.",
+                        false);
       settings.add_bool("accelerate_loaders", "Fast cassette loading", "Fast-forward while the ROM reads the tape.",
                         true);
       settings.add_bool("extension", "TO memory expansion",
@@ -628,6 +757,186 @@ public:
          "MO5E BASIC",
          false,
          {{"b37e2b1afbfba368c19be87b3bf61dfe6ad8b0bb", 12288, "mo5_mo5e_basic5e.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo5nr_basicn_0",
+         "MO5 NR BASIC bank 0",
+         false,
+         {{"62fbfd6d4ca837f6cb8ed37f828eca97f80e6200", 12288, "mo5nr_basicn-0.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo5nr_basicn_1",
+         "MO5 NR BASIC bank 1",
+         false,
+         {{"1bd961314e16e460d37a65f5e7f4acf5604fbb17", 12288, "mo5nr_basicn-1.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo5nr_basicn_2",
+         "MO5 NR BASIC bank 2",
+         false,
+         {{"ea3220bbae991e08259d38a7ea24533b2bb86418", 16384, "mo5nr_basicn-2.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo5nr_basicn_3",
+         "MO5 NR BASIC bank 3",
+         false,
+         {{"c38b0be404d8af6f409a1b52cb79a4e10fc33177", 16384, "mo5nr_basicn-3.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo5nr_mo5nr_0",
+         "MO5 NR monitor bank 0",
+         false,
+         {{"7429cc0c15475398b5ab514cb3d3efdc71cf082f", 4096, "mo5nr_mo5nr-0.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo5nr_mo5nr_1",
+         "MO5 NR monitor bank 1",
+         false,
+         {{"2ff6480ce9e30acc4c89b6113d7c8ea6095d90a5", 4096, "mo5nr_mo5nr-1.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo6_basic6_0",
+         "MO6 BASIC bank 0",
+         false,
+         {{"fccbf69cbc6deba45a767a26cd6454cf0eedfc2b", 12288, "mo6_basic6-0.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo6_basic6_1",
+         "MO6 BASIC bank 1",
+         false,
+         {{"47487d2bc4c9a9c09c733bd89c49693c52e262de", 12288, "mo6_basic6-1.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo6_basic6_2",
+         "MO6 BASIC bank 2",
+         false,
+         {{"c0231fdb3bcccbbb10c1f93cc529fc3b96dd3f4d", 16384, "mo6_basic6-2.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo6_basic6_3",
+         "MO6 BASIC bank 3",
+         false,
+         {{"301b6366269181b74cb5d7ccdf5455b7290ae99b", 16384, "mo6_basic6-3.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo6_mo6_0",
+         "MO6 monitor bank 0",
+         false,
+         {{"b57fcda69c95f0c97c5cb0605d17c49a0c630300", 4096, "mo6_mo6-0.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo6_mo6_1",
+         "MO6 monitor bank 1",
+         false,
+         {{"24e2232f582ce04f260acd8e9ec710468a81505c", 4096, "mo6_mo6-1.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo6_pro128_basico_0",
+         "PC 128 BASIC bank 0",
+         false,
+         {{"d6b77e694fa85e1114293448e5a64f6e2cf46c22", 12288, "mo6_pro128_basico-0.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo6_pro128_basico_1",
+         "PC 128 BASIC bank 1",
+         false,
+         {{"51db1cd03b3891e212a24aa6563b09968930d897", 12288, "mo6_pro128_basico-1.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo6_pro128_basico_2",
+         "PC 128 BASIC bank 2",
+         false,
+         {{"617d4e4979842bea2c21ef7f8c50f3b08b15239a", 16384, "mo6_pro128_basico-2.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo6_pro128_basico_3",
+         "PC 128 BASIC bank 3",
+         false,
+         {{"3e94e182bacbb55bb07be2af4c76c0b0df47b3bf", 16384, "mo6_pro128_basico-3.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo6_pro128_pro128_0",
+         "PC 128 monitor bank 0",
+         false,
+         {{"2685cca841f405a37ef48b0115f90c865ce79d0f", 4096, "mo6_pro128_pro128-0.rom", KnownDump::Status::Ideal}}},
+        {"thomson.mo6_pro128_pro128_1",
+         "PC 128 monitor bank 1",
+         false,
+         {{"269f2eb3e3452014b8d1f0f9e1c63fe56375a863", 4096, "mo6_pro128_pro128-1.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to8_basic8_0",
+         "TO8 BASIC bank 0",
+         false,
+         {{"281e535ed9b0f76e620253e9103292b8ff623d02", 16384, "to8_basic8-0.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to8_basic8_1",
+         "TO8 BASIC bank 1",
+         false,
+         {{"ca8941a10db6cc069bf84c773f5e7d7d2c18449e", 16384, "to8_basic8-1.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to8_basic8_2",
+         "TO8 BASIC bank 2",
+         false,
+         {{"93815ca78d3532192aaa56cbf65b68b0f10f1b8a", 16384, "to8_basic8-2.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to8_basic8_3",
+         "TO8 BASIC bank 3",
+         false,
+         {{"3208e0d7d90241a327ed24e4921303f16e167bd5", 16384, "to8_basic8-3.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to8_to8_0",
+         "TO8 monitor bank 0",
+         false,
+         {{"0a4952f0ca002d82ac83755e1f694d56399413b2", 8192, "to8_to8-0.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to8_to8_1",
+         "TO8 monitor bank 1",
+         false,
+         {{"a4a55a6e2c74bca15951158c5164970e922fc1c1", 8192, "to8_to8-1.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to8_to8d_to8d_0",
+         "TO8D monitor bank 0",
+         false,
+         {{"6705100cd337fffb26ce999302b55fb71557b128", 8192, "to8_to8d_to8d-0.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to8_to8d_to8d_1",
+         "TO8D monitor bank 1",
+         false,
+         {{"8521613ac00e04dd94b69e771aeaefbf4fe97bf7", 8192, "to8_to8d_to8d-1.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to9p_basicp_0",
+         "TO9+ BASIC bank 0",
+         false,
+         {{"281e535ed9b0f76e620253e9103292b8ff623d02", 16384, "to9p_basicp-0.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to9p_basicp_1",
+         "TO9+ BASIC bank 1",
+         false,
+         {{"ca8941a10db6cc069bf84c773f5e7d7d2c18449e", 16384, "to9p_basicp-1.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to9p_basicp_2",
+         "TO9+ BASIC bank 2",
+         false,
+         {{"93815ca78d3532192aaa56cbf65b68b0f10f1b8a", 16384, "to9p_basicp-2.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to9p_basicp_3",
+         "TO9+ BASIC bank 3",
+         false,
+         {{"b667ad09a1181f65059a2cbb4c95421bc544a334", 16384, "to9p_basicp-3.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to9p_to9p_0",
+         "TO9+ monitor bank 0",
+         false,
+         {{"b30e06127d6e99d4ac5a5bb67881df27bbd9a7e5", 8192, "to9p_to9p-0.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to9p_to9p_1",
+         "TO9+ monitor bank 1",
+         false,
+         {{"7eacbd796e76bc72b872f9700c9b90414899ea0f", 8192, "to9p_to9p-1.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to9_basic9_0",
+         "TO9 BASIC bank 0",
+         false,
+         {{"4b2a8b30cf437858ce978ba7b0dfa2bbd57eb38a", 16384, "to9_basic9-0.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to9_basic9_1",
+         "TO9 BASIC bank 1",
+         false,
+         {{"5e58a29c2d117fcdb1f5e7ca31dbfffa0f9218f2", 16384, "to9_basic9-1.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to9_basic9_2",
+         "TO9 BASIC bank 2",
+         false,
+         {{"93815ca78d3532192aaa56cbf65b68b0f10f1b8a", 16384, "to9_basic9-2.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to9_basic9_3",
+         "TO9 BASIC bank 3",
+         false,
+         {{"0e832670c185694d9abbcebcc3ad90e94eed585d", 16384, "to9_basic9-3.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to9_soft9_0a",
+         "TO9 software bank 4",
+         false,
+         {{"f32fc39b95890c00571e9f3fbcc2d8e0596fc4a1", 16384, "to9_soft9-0a.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to9_soft9_0b",
+         "TO9 software bank 6",
+         false,
+         {{"f3604e500329ec0489b05dbab05530322e9463c5", 16384, "to9_soft9-0b.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to9_soft9_1a",
+         "TO9 software bank 5",
+         false,
+         {{"b97e6b7389398e5706624973c11ee7ddba323ce1", 16384, "to9_soft9-1a.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to9_soft9_1b",
+         "TO9 software bank 7",
+         false,
+         {{"0d8e3f1ca347026e906c3d00a0371e8238c44a60", 16384, "to9_soft9-1b.rom", KnownDump::Status::Ideal}}},
+        {"thomson.to9_to9",
+         "TO9 monitor bank 0",
+         false,
+         {{"9e99e6ae0285950f007b19161de642a4031fe46e", 8192, "to9_to9.rom", KnownDump::Status::Ideal}}},
+        {"thomson.cd351_0",
+         "CD 90-351 bank 0",
+         false,
+         {{"bab5395ed8bc7c06f9897897f836054e6546e8e8", 1984, "cd90_351_cd-351-0.rom", KnownDump::Status::Ideal}}},
+        {"thomson.cd351_1",
+         "CD 90-351 bank 1",
+         false,
+         {{"dcf992c96e7556b2faee6bacd3f744e56998e6ea", 1984, "cd90_351_cd-351-1.rom", KnownDump::Status::Ideal}}},
+        {"thomson.cd351_2",
+         "CD 90-351 bank 2",
+         false,
+         {{"179e10107d5be91e684069dee80f94847b83201f", 1984, "cd90_351_cd-351-2.rom", KnownDump::Status::Ideal}}},
+        {"thomson.cd351_3",
+         "CD 90-351 bank 3",
+         false,
+         {{"7118636fb5c597c78c2fce17b02aed5e4ba38635", 1984, "cd90_351_cd-351-3.rom", KnownDump::Status::Ideal}}},
         {"thomson.cd90",
          "CD 90-640",
          false,
