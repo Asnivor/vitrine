@@ -68,6 +68,7 @@ into that repo and will drift.
 | [zx81.md](zx81.md) | The Sinclair ZX81 and Timex Sinclair 1000/1500 core, with ROM-driven video, FAST and SLOW, keyboard, and cassette loading |
 | [apple2.md](apple2.md) | Apple II, II+, IIe, enhanced IIe and IIc, with NTSC video, BASIC, Disk II, cassette, firmware and tests |
 | [aquarius-progress.md](aquarius-progress.md) | The Aquarius worker's progress log (2026-12-14): every checkpoint, the commands and results |
+| [disk-ent-svi-progress.md](disk-ent-svi-progress.md) | The disk worker's progress log for the Enterprise (EXDOS/IS-DOS) and Spectravideo (Disk BASIC/CP/M) (2026-12-14): every checkpoint, the commands and results |
 | [msx2-progress.md](msx2-progress.md) | The MSX2 worker's progress log (2026-12-13): every checkpoint, failed experiment and result, as the Codex worker kept it |
 | [lynx.md](lynx.md) | The Camputers Lynx core (48K, 96K, 128K), built from MAME's driver and the machine's documents: the 6845's 50 Hz raster and three colour planes, the banked memory and its several-banks-at-once writes, the keyboard, the 6-bit DAC, the .tap and .ldf formats, loader acceleration, the FD1793 and the DOS ROM (CP/M boots), tests and results, open items, decisions |
 | [lynx-progress.md](lynx-progress.md) | The Lynx worker's progress log (2026-12-14): every checkpoint, the bugs found and how, and what is next |

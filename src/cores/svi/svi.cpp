@@ -249,9 +249,9 @@ public:
     if (drives != "None") {
       disk_ = std::make_unique<svi::DiskInterface>(kCpuHz);
       disk_->set_drive_count(drives == "2" ? 2 : 1);
-      media_slots_.push_back({"disk1", "Drive A", {"dsk"}});
+      media_slots_.push_back({"disk1", "Drive A", {"dsk", "imd"}});
       if (drives == "2") {
-        media_slots_.push_back({"disk2", "Drive B", {"dsk"}});
+        media_slots_.push_back({"disk2", "Drive B", {"dsk", "imd"}});
       }
     }
 
@@ -899,6 +899,9 @@ private:
     stick_button_ = {false, false};
     motor_ = false;
     click_ = false;
+    if (disk_) {
+      disk_->reset(now());
+    }
     next_sync_ = now();
   }
 
@@ -977,7 +980,8 @@ private:
     if (disk_slot(slot)) {
       devices::FluxDisk flux;
       try {
-        flux = svi::load_svi_disk(image);
+        const bool imd = image.size() >= 4 && std::string_view(reinterpret_cast<const char*>(image.data()), 4) == "IMD ";
+        flux = svi::load_svi_disk(imd ? svi::svi_dsk_from_imd(image) : std::span<const std::uint8_t>(image));
       } catch (const devices::DiskFormatError& e) {
         throw std::runtime_error(e.what());
       }

@@ -21,9 +21,14 @@ Built in one session (2026-12-13). What works:
 - **Cartridges.** The 32K slot at &0000-&7FFF, `rom`/`bin`; the TOSEC cartridges run.
 - **Sound.** The AY-3-8910 (or YM2149) through `StereoSynth`, and the key click (the PPI's port C bit 7).
 - **RAM cards.** SV-803 (16K at &8000-&BFFF) and SV-807 (64K in the banks 31/22) as a setting.
-- **Disk.** The SV-801: a WD1793 with one or two 5.25" drives at ports &30-&38 and MAME's SVI .dsk layout. A test
-  reads a sector, writes one and reads the image back. There is no Disk BASIC (SV-902) or CP/M firmware locally, so
-  neither could be run.
+- **Disk.** The SV-801: a WD1793 with one or two 5.25" drives at ports &30-&38 and MAME's SVI `.dsk` layout, plus
+  ImageDisk `.imd` (2026-12-14). Real software boots: **Disk BASIC 1.0** (the `diskbas.zip` master disk: at power-on
+  it loads from the SV-801, `files` lists its programs, `load "1:demo1"` and `run` draw DEMO1's picture, and
+  `save "1:test"` writes a file that survives Reset and comes out through `MediaBay::written`); **CP/M 2.22**
+  (`cpm222ss.zip`, single-sided: `dir` lists `A:`, `stat` runs, `save 1 test.com` writes TEST.COM, which a fresh
+  boot from the written image lists) and **CP/M 2.24** (double-sided `cpm224ds.zip` and the `.imd`
+  `cpm224dd.zip`). A test reads a sector, writes one and reads the image back. `zcpr3.zip` (ZCPR3 CP/M) stays on a
+  black screen after its boot loader (open item).
 - **Services.** Memory domains (RAM, System Bus, VRAM, BIOS, cartridge, VDP registers), disassembly, trace, exec and
   step hooks, port and RAM watchpoints, the tape panel, drive activity and disk info, the sound-chip log, savestates,
   and the determinism test.
@@ -141,19 +146,24 @@ The 32K slot: `rom` and `bin`, mapped whole at &0000-&7FFF when the PSG's bit 0 
 
 ### The SV-801 disk controller
 
-A WD1793 with one or two 5.25" 40-track drives, its registers at ports &30-&38 (above). It has no ROM: the Disk BASIC
-(SV-902) cartridge is needed to use it. The image format is MAME's `svi_dsk`: 40 tracks, single-sided (172032 bytes) or
-double-sided (346112), track 0 side 0 with 18 sectors of 128 bytes and the rest 17 of 256. Vitrine lays those tracks
-down as MFM (the shared WD1793 decodes MFM only), so a real SVI disk's FM track 0 would not read; a disk formatted by
-the emulated controller, and an image inserted into it, do.
+A WD1793 with one or two 5.25" 40-track drives, its registers at ports &30-&38 (above). It has no ROM of its own:
+the Disk BASIC master disk boots it through the SVI BIOS's disk boot (Disk BASIC 1.0 is on the disk, not in a
+cartridge; CP/M's boot sector does the same). The image format is MAME's `svi_dsk`: 40 tracks, single-sided (172032
+bytes) or double-sided (346112), track 0 side 0 with 18 sectors of 128 bytes and the rest 17 of 256. `.imd`
+(ImageDisk) images of the same geometry are converted sector by sector on insertion. Vitrine still lays every track
+down as MFM and the shared WD1793 decodes MFM regardless of the density bit, so a real SVI disk's FM track 0 (and
+`cpm224dd.imd`'s mode-2 track 0) is read from the same MFM tracks: Disk BASIC, CP/M 2.22 and CP/M 2.24 (`.dsk` and
+`.imd`) all boot, list and save. The density pin is latched by the SV-801 but not acted on; an FM implementation in
+the shared WD1793 is the open item. The machine's Reset also resets the controller now.
 
 ## 4. References and their licences
 
 | Source | Used for | Licence |
 |---|---|---|
 | The SVI-318/328 service and technical manual, the circuit diagrams, *The Magic of Spectravideo* and the SVI-328 manuals (local `docs/` of the SVI reference) | The memory map, the banks, the I/O port table, the PPI and cassette circuits, the character codes | Documentation |
-| MAME `src/mame/spectravideo/svi318.cpp` and the `svi3x8` slot cards | The wiring and the models, ported | GPL-2.0-or-later, used under GPL-3.0-or-later (`LICENSE`) |
+| MAME `src/mame/spectravideo/svi318.cpp` and the `svi3x8` slot cards (`slot_sv801.cpp`) | The wiring and the models, ported | GPL-2.0-or-later, used under GPL-3.0-or-later (`LICENSE`) |
 | MAME `src/lib/formats/svi_cas.cpp` (Sean Young), `svi_dsk.cpp` (Dirk Best) | The cassette waveform and the disk layout, ported | BSD-3-Clause (`licenses/MAME-svi-BSD-3-Clause.txt`) |
+| The local SVI-902 *Disk BASIC User's Guide* (reference `docs/`), the SVI BIOS and the CP/M disks' own boot sectors | The boot flow (`load "1:..."`, `files`, `save`, `stat`, `save 1 ...`), the `.imd` layout | Documentation / the images' own code |
 | The local BIOS dumps' own code (traced and disassembled) | The tape loops and their timings, the cartridge signature, the character codes | — |
 
 ## 5. Firmware
@@ -196,26 +206,31 @@ left to the host's hotkeys and are on the on-screen keyboard.
 |---|---|
 | Cartridge | rom, bin |
 | Tape | cas, wav, csw |
-| Drive A, Drive B (with the SV-801 fitted) | dsk |
+| Drive A, Drive B (with the SV-801 fitted) | dsk, imd |
 
 Tests that use the local firmware or media skip when they are absent and say "(local)" in their names.
 
 ## 9. Tests
 
-`src/cores/svi/tests/svi_tests.cpp`, tag `[svi]` (8 cases):
+`src/cores/svi/tests/svi_tests.cpp`, tag `[svi]` (11 cases):
 - the frame rate follows the video chip;
 - every model boots to SV extended BASIC (local);
 - BASIC answers `PRINT 6*7` with 42 on the SVI-328, and the SVI-318's keyboard types too (`PRINT 6+7`, local);
 - a run is deterministic and a savestate halfway replays it;
 - a TOSEC cartridge runs (Flipper Slipper, local);
 - a CAS tape loads in real time and accelerated to the same program (local);
-- the SV-801 reads a sector, writes one and reads the image back (local).
+- the SV-801 reads a sector, writes one and reads the image back (local);
+- Disk BASIC 1.0 boots from its master disk, `files` lists it, `save "1:test"` writes back through
+  `MediaBay::written` and survives Reset, and `load "1:demo1"`/`run` draw DEMO1's picture (local);
+- CP/M 2.22 boots, `dir` lists `A:`, `stat` runs, `save 1 test.com` writes back and the written image boots with
+  `TEST` in its directory (local);
+- CP/M 2.24 boots from the double-sided `.dsk` and the `.imd` image and lists `A:` (local).
 
 `src/devices/storage/tape/formats/svi_cas/tests/svi_cas_tests.cpp`, tag `[svi_cas]` (3 cases): the markers and block
 names, the pulse train's bytes, and a foreign file refused.
 
-Results (debug, 2026-12-13): `[svi]` 4561 assertions in 8 cases, all passed; `[svi_cas]` 12 assertions in 3 cases, all
-passed; `[allcores]` and `[osk]` passed. The full CTest suite ran 1199 tests: 1198 passed; the one failure was the
+Results (debug, 2026-12-13, before the disk software tests): `[svi]` 4561 assertions in 8 cases, all passed;
+`[svi_cas]` 12 assertions in 3 cases, all passed; `[allcores]` and `[osk]` passed. The full CTest suite ran 1199 tests: 1198 passed; the one failure was the
 on-screen keyboard's check, caused by the SVI's keypad rows writing one row past the layout vector (fixed; `[osk]` then
 passes). The hidden tools `[.svidump]` (the name table's codes) and `[.sviroms]` (a survey of the local cartridges)
 remain: all five local game cartridges draw their pictures after 900 frames (Flipper Slipper, Frantic Freddy, Sector
@@ -226,10 +241,11 @@ a game and draws nothing.
 
 - **The SV-806 80-column card.** Its two character ROMs are declared; the card (an MC6845, 2K of RAM at &F000 and the
   ports &50/&51/&58) is not built, and the frontend has no second screen for it.
-- **Disk software.** There is no SV-902 Disk BASIC or CP/M firmware locally, so neither could be booted. The WD1793's
-  write-track (format) command is not exercised: the test's disk is laid down by the image loader and its sectors
-  written by sector commands. MAME's SVI track 0 is FM; the shared WD1793 decodes MFM only, so a real SVI disk's track
-  0 would not read. An MFM-only format is a compromise to revisit if SVI disks turn up.
+- **Disk format details.** Real SVI disks have an FM (single-density) track 0 and MFM after it; Vitrine lays track 0
+  down as MFM and the shared WD1793 decodes MFM only (ignoring the density bit), which is why real `.dsk` and `.imd`
+  images boot: an FM reader/writer in the shared WD1793 is the remaining fidelity gap. The WD1793's write-track
+  (format) command is not exercised (Disk BASIC's `dskfmt` was not run); sector reads/writes are. `zcpr3.zip` (ZCPR3
+  CP/M) loads its boot code to &D500 but stays on a black screen; not yet diagnosed.
 - **The other cards:** the SV-802 Centronics printer, the SV-805 RS-232, the SV-601/602/603 expander boxes.
 - **The CAPS LOCK lamp** is not drawn.
 - **Flash loading** of CAS blocks (the payload is parsed and kept, but the BIOS's byte reader is not answered from it).
@@ -250,3 +266,8 @@ a game and draws nothing.
 - **The tape motor is a level.** SV BASIC leaves the motor on between commands, so a stopped tape starts whenever the
   motor is on (not only on a transition) and stops when it goes off.
 - **MFM tracks for the SV-801's images**, for want of FM in the shared WD1793; see §10.
+- **`.imd` images are converted to the SVI sector layout on insertion** (2026-12-14): the ImageDisk records
+  (track header, sector map, normal and compressed sectors) become a 172032/346112-byte `.dsk` in memory, written
+  back as `.dsk`. The disk slot accepts `dsk` and `imd`.
+- **The SV-801 still needs `disk_drives` turned on** (None by default): it is an optional expansion card, like the
+  other SVI cards, and the brief's rule is off unless the machine shipped with it.

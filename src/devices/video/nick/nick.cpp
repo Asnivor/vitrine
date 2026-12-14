@@ -61,7 +61,10 @@ Nick::Nick() {
 void Nick::reset() {
   lines_remaining_ = 0;
   lpt_flags_ = 0;
-  lpt_addr_ = 0;
+  // The LPL/LPH latches keep their values through reset, so the list starts from the address they
+  // point at (on a cold boot that is the power-on 0x0000); EXOS's warm start relies on the
+  // display list still being where it left it.
+  lpt_addr_ = static_cast<std::uint16_t>((lpl_ << 4) | ((lph_ & 0x0F) << 12));
   render_line_ = 0;
   vsync_ = false;
   virq_ = false;

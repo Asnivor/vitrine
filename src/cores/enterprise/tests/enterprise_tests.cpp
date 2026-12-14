@@ -8,10 +8,14 @@
 #include "cores/registry.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
+#include "host/state/codec.h"
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
@@ -91,6 +95,118 @@ bool exos_has_written(host::Session& s) {
 }
 
 const std::filesystem::path kTosec = kLocal / "enterprise/tosec/Enterprise 64 & 128 [TOSEC]";
+const std::filesystem::path kIsdosZip = kLocal / "enterprise/mame-sl/ep64_flop/ep64_flop/isdos.zip";
+
+std::string vram_text(host::Session& s) {
+  auto* v = domain(s, "Video RAM");
+  if (v == nullptr) {
+    return {};
+  }
+  std::string all(static_cast<std::size_t>(v->size()), '\0');
+  for (std::uint64_t i = 0; i < v->size(); ++i) {
+    all[static_cast<std::size_t>(i)] = static_cast<char>(v->peek(i));
+  }
+  return all;
+}
+
+bool has_text(host::Session& s, std::string_view text) {
+  return vram_text(s).find(text) != std::string::npos;
+}
+
+bool wait_for_text(host::Session& s, std::string_view text, int frames) {
+  for (int i = 0; i < frames; ++i) {
+    run(s, 1);
+    if (has_text(s, text)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void tap(host::Session& s, const char* key, bool shift = false) {
+  auto in = s.make_input();
+  in.set_pressed(*s.controller().find_button(key), true);
+  if (shift) {
+    in.set_pressed(*s.controller().find_button("Key Space 2"), true);
+  }
+  for (int i = 0; i < 2; ++i) {
+    s.run_frame(in);
+  }
+  run(s, 8);
+}
+
+void type_line(host::Session& s, std::string_view text) {
+  for (const char c : text) {
+    if (c == ' ') {
+      tap(s, "Key Space");
+    } else if (c == ':') {
+      tap(s, "Key Colon");
+    } else if (c == '.') {
+      tap(s, "Key Period");
+    } else if (c >= 'A' && c <= 'Z') {
+      tap(s, (std::string("Key ") + c).c_str(), true);
+    } else {
+      tap(s, (std::string("Key ") + c).c_str());
+    }
+  }
+}
+
+// From reset: the EXOS logo, a key into the Word Processor, F8 to EXOS's prompt, then the device name
+// EXDOS starts the EXDOS command interpreter.
+// Without a disk: from reset, the EXOS logo, a key into the Word Processor, F8 to EXOS's prompt, then
+// the device name EXDOS starts EXDOS's command interpreter.
+bool enter_exdos(host::Session& s) {
+  run(s, 460);  // the RAM test and the logo
+  tap(s, "Key Space");
+  if (!wait_for_text(s, "WORD PROCESSOR", 400)) {
+    return false;
+  }
+  tap(s, "Key F8");
+  if (!wait_for_text(s, "Press ENTER", 300)) {
+    return false;
+  }
+  type_line(s, "EXDOS");
+  tap(s, "Key Return");
+  return wait_for_text(s, "EXDOS version", 500);
+}
+
+// With a bootable disk, the key at the logo boots EXDOS off the disk; EXDOS runs EXDOS.INI: IS-DOS's
+// date and time prompts (accept the defaults), then IS-DOS.
+bool start_isdos(host::Session& s) {
+  run(s, 460);
+  tap(s, "Key Space");
+  if (!wait_for_text(s, "Enter new date", 600)) {
+    return false;
+  }
+  tap(s, "Key Return");
+  if (!wait_for_text(s, "Enter new time", 400)) {
+    return false;
+  }
+  tap(s, "Key Return");
+  return wait_for_text(s, "IS-DOS version", 800) && wait_for_text(s, "A>", 300);
+}
+
+std::vector<std::uint8_t> isdos_image() {
+  const auto bytes = read_file(kIsdosZip);
+  if (bytes.empty()) {
+    return {};
+  }
+  host::ZipReader zip(std::as_bytes(std::span(bytes)));
+  auto entry = zip.read("isdos3_5.img");
+  if (!entry) {
+    return {};
+  }
+  std::vector<std::uint8_t> out(entry->size());
+  if (!out.empty()) {
+    std::memcpy(out.data(), entry->data(), out.size());
+  }
+  return out;
+}
+
+bool contains_bytes(const std::vector<std::uint8_t>& image, std::string_view needle) {
+  const std::string_view data(reinterpret_cast<const char*>(image.data()), image.size());
+  return data.find(needle) != std::string_view::npos;
+}
 
 } // namespace
 
@@ -232,4 +348,107 @@ TEST_CASE("Enterprise: EXOS's start screen, a key for the word processor, and ty
     run(*s, 20);
     CHECK((video_has("hello") || video_has("HELLO")));
   }
+}
+
+TEST_CASE("Enterprise: EXDOS starts with and without a disk and lists an IS-DOS disk (local)", "[enterprise][local]") {
+  if (!have_firmware()) {
+    SKIP("the Enterprise's EXOS ROMs are not in tests/data/local/firmware/enterprise");
+  }
+  // With the card fitted and no disk, EXOS still starts and EXDOS's command interpreter comes up.
+  {
+    auto s = boot("Ep128", {{"exdos", "true"}});
+    REQUIRE(enter_exdos(*s));
+    CHECK(has_text(*s, "EXDOS version"));
+  }
+  // With an IS-DOS disk, EXDOS runs its EXDOS.INI (date and time prompts) and boots IS-DOS; its
+  // command line lists the disk.
+  if (!std::filesystem::exists(kIsdosZip)) {
+    SKIP("the IS-DOS disk image is not in tests/data/local/enterprise");
+  }
+  auto s = boot("Ep128", {{"exdos", "true"}});
+  const auto image = isdos_image();
+  REQUIRE_FALSE(image.empty());
+  s->insert_media(0, image, "isdos3_5.img");
+  REQUIRE(start_isdos(*s));
+  CHECK(has_text(*s, "A>"));
+  type_line(*s, ":DIR");
+  tap(*s, "Key Return");
+  CHECK(wait_for_text(*s, "552K free", 800));
+  run(*s, 30);
+  CHECK(has_text(*s, "Directory of"));
+  CHECK(has_text(*s, "IS-DOS"));
+}
+
+TEST_CASE("Enterprise: IS-DOS runs a program and a saved file survives a reset (local)", "[enterprise][local]") {
+  if (!have_firmware()) {
+    SKIP("the Enterprise's EXOS ROMs are not in tests/data/local/firmware/enterprise");
+  }
+  if (!std::filesystem::exists(kIsdosZip)) {
+    SKIP("the IS-DOS disk image is not in tests/data/local/enterprise");
+  }
+  const auto original = isdos_image();
+  REQUIRE_FALSE(original.empty());
+  auto s = boot("Ep128", {{"exdos", "true"}});
+  s->insert_media(0, original, "isdos3_5.img");
+  REQUIRE(start_isdos(*s));
+
+  // A program loads off the disk and runs.
+  type_line(*s, "CHKDSK");
+  tap(*s, "Key Return");
+  CHECK(wait_for_text(*s, "available disk space", 900));
+  run(*s, 60);
+  CHECK(has_text(*s, "IS-Chkdsk version 1.0"));
+  CHECK(has_text(*s, "713K total disk space"));
+
+  // Saving: copy a file on the disk. The write reaches MediaBay::written as a 737280-byte image with
+  // the new directory entry.
+  type_line(*s, "COPY EXDOS.INI TEST.INI");
+  tap(*s, "Key Return");
+  std::vector<std::uint8_t> written;
+  for (int i = 0; i < 1200; ++i) {
+    run(*s, 1);
+    const auto saved = s->written_media();
+    if (!saved.empty() && contains_bytes(saved.front().image, "TEST    INI")) {
+      CHECK(saved.front().extension == "img");
+      CHECK(saved.front().image.size() == 737280);
+      written = saved.front().image;
+      break;
+    }
+  }
+  REQUIRE_FALSE(written.empty());
+  CHECK(written != original);
+  run(*s, 150);  // let COPY finish and the prompt return
+
+  // Reset: EXOS's warm start comes back to the IS-DOS prompt; the directory read off the disk has
+  // the new file.
+  auto in = s->make_input();
+  in.set_pressed(*s->controller().find_button("Reset"), true);
+  s->run_frame(in);
+  run(*s, 201);
+  REQUIRE(wait_for_text(*s, "IS-DOS", 300));
+  type_line(*s, ":DIR");
+  tap(*s, "Key Return");
+  CHECK(wait_for_text(*s, "551K free", 800));  // one more file than the 12 in the image
+  run(*s, 30);
+  CHECK(has_text(*s, "TEST"));
+}
+
+TEST_CASE("Enterprise: a run with EXDOS and a disk is deterministic and its state carries on (local)", "[enterprise][local]") {
+  if (!have_firmware()) {
+    SKIP("the Enterprise's EXOS ROMs are not in tests/data/local/firmware/enterprise");
+  }
+  if (!std::filesystem::exists(kIsdosZip)) {
+    SKIP("the IS-DOS disk image is not in tests/data/local/enterprise");
+  }
+  const auto image = isdos_image();
+  REQUIRE_FALSE(image.empty());
+  auto s = boot("Ep128", {{"exdos", "true"}});
+  s->insert_media(0, image, "isdos3_5.img");
+  run(*s, 120);
+  const auto state = s->save_state();
+  run(*s, 80);
+  const auto expected = s->digest();
+  s->load_state(state);
+  run(*s, 80);
+  CHECK(s->digest() == expected);
 }
