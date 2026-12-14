@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "cores/thomson/thmfc1.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 
 namespace vitrine::cores::thomson {
@@ -14,7 +15,10 @@ public:
   static constexpr int kRegisters = 0x10, kControl = 0x18;
   DiskController();
   void reset();
-  void tick() { controller_.clock(1); }
+  void tick();
+  void mount(std::size_t drive, std::shared_ptr<devices::FluxDisk> disk, std::shared_ptr<SectorWrites> writes);
+  bool custom_ = false;
+  int rom_bank_ = 0;
   std::uint8_t read(int offset, bool effects);
   void write(int offset, std::uint8_t value);
   void sync_state(emu::StateArchive& archive);
@@ -22,6 +26,7 @@ public:
   bool enabled_ = false;
 
 private:
+  Thmfc1 custom_controller_;
   devices::Wd1772 controller_;
   std::uint8_t control_ = 0;
 };
@@ -29,9 +34,10 @@ private:
 // FD stores complete sides in sequence. SAP adds per-sector flags, IDs,
 // obfuscation and checksums. Keep the original records for write-back.
 struct DiskImage {
-  explicit DiskImage(std::vector<std::uint8_t> bytes);
+  explicit DiskImage(std::vector<std::uint8_t> bytes, bool large = false);
   std::vector<std::uint8_t> save() const;
   std::shared_ptr<devices::FluxDisk> disk_ = std::make_shared<devices::FluxDisk>();
+  std::shared_ptr<SectorWrites> writes_;
   bool sap_ = false;
 
 private:

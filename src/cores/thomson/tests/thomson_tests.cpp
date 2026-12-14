@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <map>
 
 namespace {
 using namespace vitrine;
@@ -22,9 +23,25 @@ std::unique_ptr<host::Session> boot(const std::string& model, bool accelerate = 
   static host::FirmwareManager manager(kLocal / "firmware", {});
   host::SessionOptions options;
   options.firmware = manager.provider(factory.firmware());
-  const std::string id = model == "MO5" ? "mo5" : model == "MO5E" ? "mo5e" : model == "TO7" ? "to7" : "to770";
-  if (!options.firmware("thomson." + id) || (model == "MO5" && !options.firmware("thomson.basic"))) {
-    SKIP("Missing local firmware for " << model);
+  const std::map<std::string, std::string> prefixes{
+      {"TO8", "to8_"}, {"TO8D", "to8_to8d_"}, {"TO9", "to9_"},          {"TO9+", "to9p_"},
+      {"MO6", "mo6_"}, {"MO5 NR", "mo5nr_"},  {"PC 128", "mo6_pro128_"}};
+  if (prefixes.contains(model)) {
+    for (const auto& file : factory.firmware()) {
+      const auto& id = file.id;
+      if (id.starts_with("thomson." + prefixes.at(model)) && !(model == "TO8" && id.starts_with("thomson.to8_to8d")) &&
+          !(model == "MO6" && id.starts_with("thomson.mo6_pro128")) && !options.firmware(id)) {
+        SKIP("Missing local firmware " << id);
+      }
+      if (model == "TO8D" && id.starts_with("thomson.to8_basic") && !options.firmware(id)) {
+        SKIP("Missing local firmware " << id);
+      }
+    }
+  } else {
+    const std::string id = model == "MO5" ? "mo5" : model == "MO5E" ? "mo5e" : model == "TO7" ? "to7" : "to770";
+    if (!options.firmware("thomson." + id) || (model == "MO5" && !options.firmware("thomson.basic"))) {
+      SKIP("Missing local firmware for " << model);
+    }
   }
   emu::SettingsValues sync(factory.sync_schema());
   sync.set("model", model);
@@ -66,8 +83,9 @@ TEST_CASE("Thomson firmware draws a screen and replays from a frame boundary (lo
   }
 }
 
-void press(host::Session& session, const std::string& key) {
+void press(host::Session& session, const std::string& key, bool shift = false) {
   auto input = session.make_input();
+  input.set_pressed(session.controller().find_button("Key Shift").value(), shift);
   input.set_pressed(session.controller().find_button("Key " + key).value(), true);
   for (int frame = 0; frame < 6; ++frame) {
     session.run_frame(input);
@@ -100,6 +118,56 @@ void select_basic_with_pen(host::Session& session) {
   }
 }
 
+bool answered(host::Session& session) {
+  // The result is the pair of glyphs in columns 1 and 2 of the next line.
+  // Compare the pixels seen in the TO7 and MO5 CLI dumps, independently of cursor phase.
+  auto* ram = session.core().service<emu::MemoryDomains>()->main_memory();
+  constexpr int kFour[] = {0, 4, 12, 20, 36, 126, 4, 0};
+  constexpr int kTwo[] = {0, 60, 66, 2, 60, 64, 126, 0};
+  bool found = false;
+  for (int row = 0; row < 25; ++row) {
+    bool match = true;
+    for (int line = 0; line < 8; ++line) {
+      const int offset = (row * 8 + line) * 40;
+      match = match && ram->peek(offset + 1) == kFour[line] && ram->peek(offset + 2) == kTwo[line];
+    }
+    found = found || match;
+  }
+  return found;
+}
+
+TEST_CASE("Thomson second generation boots BASIC, prints 42 and replays (local)", "[thomson][thomson2][thomsonbasic]") {
+  for (const std::string model : {"TO8", "TO8D", "TO9", "TO9+", "MO6", "MO5 NR", "PC 128"}) {
+    DYNAMIC_SECTION(model) {
+      auto session = boot(model);
+      const bool keypad = model.starts_with("TO");
+      run(*session, 130);
+      press(*session, model == "TO9" ? "KP3" : keypad ? "KP1" : "1");
+      // TO9 waits for the empty drive at $E2C6 before starting BASIC 128.
+      run(*session, model == "TO9" ? 360 : 130);
+      for (const auto* key : {"P", "R", "I", "N", "T", "Space"}) {
+        press(*session, key);
+      }
+      press(*session, keypad ? "KP6" : "6");
+      if (model == "MO5 NR") {
+        press(*session, "*");
+      } else {
+        press(*session, model == "PC 128" ? "+" : "1", !keypad);
+      }
+      press(*session, keypad ? "KP7" : "7");
+      const auto saved = session->save_state();
+      press(*session, "Enter");
+      run(*session, 25);
+      CHECK(answered(*session));
+      const auto expected = session->digest();
+      session->load_state(saved);
+      press(*session, "Enter");
+      run(*session, 25);
+      CHECK(session->digest() == expected);
+    }
+  }
+}
+
 TEST_CASE("Thomson BASIC prints 42 through the keyboard matrix (local)", "[thomson][thomsonbasic]") {
   for (const std::string model : {"TO7", "TO7/70", "MO5", "MO5E"}) {
     DYNAMIC_SECTION(model) {
@@ -118,23 +186,63 @@ TEST_CASE("Thomson BASIC prints 42 through the keyboard matrix (local)", "[thoms
         press(*session, key);
       }
       run(*session, 35);
-      // The result is the pair of glyphs in columns 1 and 2 of the next line.
-      // Compare the pixels seen in the TO7 and MO5 CLI dumps, independently of cursor phase.
-      auto* ram = session->core().service<emu::MemoryDomains>()->main_memory();
-      constexpr int kFour[] = {0, 4, 12, 20, 36, 126, 4, 0};
-      constexpr int kTwo[] = {0, 60, 66, 2, 60, 64, 126, 0};
-      bool found = false;
-      for (int row = 0; row < 25; ++row) {
-        bool match = true;
-        for (int line = 0; line < 8; ++line) {
-          const int offset = (row * 8 + line) * 40;
-          match = match && ram->peek(offset + 1) == kFour[line] && ram->peek(offset + 2) == kTwo[line];
-        }
-        found = found || match;
-      }
-      CHECK(found);
+      CHECK(answered(*session));
     }
   }
+}
+
+TEST_CASE("TO8D loads MultiDOS and resumes during disk access (local)", "[thomson][thomson2media][thmfc1]") {
+  auto session = boot("TO8D");
+  const std::string title =
+      "MultiDOS TO8D v1.0 (1986)(Thomson)(TO8D)(FR)['B' for Auto-Initiation, '2' for MultiDOS, 'C' for disk creation]";
+  auto path = kLocal / "thomson/tosec-2025/Thomson/TO8, TO8D, TO9, TO9+/System" / title / (title + ".fd");
+#ifdef _WIN32
+  // TOSEC repeats the full title in the folder name, exceeding MAX_PATH.
+  path = L"\\\\?\\" + path.make_preferred().wstring();
+#endif
+  insert_local(*session, 2, path);
+  run(*session, 140);
+  press(*session, "KP2");
+  run(*session, 150);
+  const auto state = session->save_state();
+  run(*session, 24);
+  const auto expected = session->digest();
+  session->load_state(state);
+  run(*session, 24);
+  CHECK(session->digest() == expected);
+  run(*session, 380);
+  for (const auto* key : {"P", "R", "I", "N", "T", "Space", "KP6", "1", "KP7", "Enter"}) {
+    press(*session, key);
+  }
+  run(*session, 25);
+  CHECK(answered(*session));
+  // The 3 1/2 Disk BASIC 1.1 banner begins with a three, unlike cartridge BASIC.
+  auto* ram = session->core().service<emu::MemoryDomains>()->main_memory();
+  CHECK(ram->peek(40) == 0x3c);
+}
+
+TEST_CASE("MO6 reads Bomber from a DCMO6 cassette (local)", "[thomson][thomson2media][thomsontape]") {
+  auto session = boot("MO6");
+  const std::string title = "Bomber (19xx)(Hebdogiciel)(PD)";
+  insert_local(*session, 1, kLocal / "thomson/tosec-2025/Thomson/MO6/Games" / title / (title + ".k7"));
+  run(*session, 140);
+  press(*session, "2");
+  run(*session, 150);
+  for (const auto* key : {"R", "U", "N"}) {
+    press(*session, key);
+  }
+  press(*session, "3", true);
+  press(*session, "3", true);
+  press(*session, "Enter");
+  run(*session, 420);
+  // The REM at the beginning of the tokenised program identifies the loaded game.
+  const std::string title_line = "BOMBER Hebdogiciel";
+  auto* ram = session->core().service<emu::MemoryDomains>()->main_memory();
+  std::string program;
+  for (int i = 0x4000; i < 0x8000; ++i) {
+    program.push_back(static_cast<char>(ram->peek(i)));
+  }
+  CHECK(program.find(title_line) != std::string::npos);
 }
 
 void quote(host::Session& session) {

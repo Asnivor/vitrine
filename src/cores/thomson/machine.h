@@ -5,6 +5,7 @@
 
 #include "cores/thomson/cassette.h"
 #include "cores/thomson/disk.h"
+#include "cores/thomson/key_link.h"
 #include "devices/cpu/m6809/m6809.h"
 #include "devices/io/mc6821/pia6821.h"
 #include "devices/io/mc6846/mc6846.h"
@@ -19,7 +20,7 @@
 
 namespace vitrine::cores::thomson {
 
-enum class Model { To7, To770, Mo5, Mo5e };
+enum class Model { To7, To770, Mo5, Mo5e, To8, To8d, To9, To9p, Mo6, Mo5nr, Pc128 };
 
 // One E cycle per bus access. The 6809E takes E directly, the 6809 divides its 4 MHz input by four.
 // Each access clocks one group of eight pixels and samples the PIA and timer interrupt lines.
@@ -28,9 +29,16 @@ class Machine {
 public:
   explicit Machine(Model model, bool extension);
   static constexpr int kFrameCycles = 20000;
-  bool mo() const { return model_ == Model::Mo5 || model_ == Model::Mo5e; }
+  bool mo() const { return model_ == Model::Mo5 || model_ == Model::Mo5e || model_ >= Model::Mo6; }
+  bool enhanced() const { return model_ >= Model::To8; }
+  bool paged() const { return enhanced() && model_ != Model::To9; }
+  static constexpr int kSoftware = 0x10000, kMonitor = 0x30000;
   std::span<std::uint8_t> installed_ram();
   void reset(bool power);
+  bool serial() const { return model_ == Model::To9 || model_ == Model::To9p; }
+  KeyLink link_;
+  bool game_mouse_ = false;
+  int motion_x_ = 0, motion_y_ = 0;
   DiskController disk_;
   using Tape = std::vector<devices::TapeBlock>;
   std::shared_ptr<const Tape> tape_;
@@ -53,9 +61,9 @@ public:
 
   devices::M6809<Machine> cpu_{*this};
   devices::CrtMonitor monitor_;
-  std::array<std::uint8_t, 0x20000> ram_{};
-  std::array<std::uint8_t, 0x10000> rom_{};
-  std::array<std::uint8_t, 8> keys_{};
+  std::vector<std::uint8_t> ram_;
+  std::vector<std::uint8_t> rom_;
+  std::array<std::uint8_t, 10> keys_{};
   std::uint8_t directions_ = 0xff, buttons_ = 0xcc;
   int pen_x_ = 0, pen_y_ = 0;
   bool pen_button_ = false, input_read_ = false;
@@ -64,6 +72,7 @@ public:
   std::function<void(std::uint16_t, std::uint8_t)> io_write_hook_;
 
 private:
+  void clock_mouse();
   void clock_tape();
   int tape_pin() const;
   std::size_t pulse_ = 0;
@@ -75,6 +84,16 @@ private:
   std::uint8_t bus_read(int address, bool side_effects);
   std::uint8_t gate_read(int reg) const;
   void update_bank();
+  int software_bank() const;
+  int cart_page() const;
+  void palette_update(int index);
+  void enhanced_video(int line, int group, int index);
+  int pixel_colour(int forme, int colour, int pixel) const;
+  std::array<std::uint8_t, 32> palette_bytes_{};
+  std::array<std::uint32_t, 16> palette_{};
+  std::uint8_t palette_address_ = 0, mode_ = 0, sys1_ = 0, sys2_ = 0, page_ = 0, cart_control_ = 0;
+  int software_ = 0;
+  bool pen_irq_ = false;
   void sound();
 
   Model model_;
