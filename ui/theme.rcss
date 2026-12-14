@@ -2224,7 +2224,7 @@ body .dropdown-sheet {
 .osk.pcw .osk-key.down .osk-label, .osk.pcw .osk-key.down .osk-alt { color: #ffffff; }
 .osk.pcw .lg-top1 { left: 6dp; top: 3dp; font-size: 9dp; }
 .osk.pcw .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; }
-.osk.pcw .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 13dp; font-size: 8dp; text-align: center; }
+.osk.pcw .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 13dp; font-size: 8dp; line-height: 9dp; white-space: normal; text-align: center; }
 
 /* The TRS-80: the Model I's dark case with black keys and white legends (the Model III's are grey on beige). */
 .osk.trs80 { background-color: #2a2c30f2; border-color: #45484e; }
