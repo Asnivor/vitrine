@@ -1774,6 +1774,10 @@ const BezelModel* App::machine_monitor() const {
     // a black-and-white portable TV: the picture was black and white, and so were most of the sets
     return find_bezel("bwtv");
   }
+  if (core == "super80") {
+    // Dick Smith's kit computer was usually shown on a monochrome monitor or a portable TV
+    return find_bezel("bwtv");
+  }
   if (core == "oric") {
     // the Oric through its modulator, a TV; on its RGB socket or clean, no case drawn
     return find_bezel(session_->settings().get_string("display") == "TV" ? "tv" : "off");
