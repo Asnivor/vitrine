@@ -562,6 +562,12 @@ file can also be chosen by hand for any id.
 | `thomson.basic_e` | MO5E BASIC | optional | no | `mo5_mo5e_basic5e.rom`, 12288, `b37e2b1afbfba368c19be87b3bf61dfe6ad8b0bb`, ideal |
 | `thomson.cd90` | CD 90-640 | optional | no | `cd90_640_cd90-640.rom`, 1984, `5c72566c22d8160ef0c75959e1863a1309bbbe49`, ideal |
 
+## SC-3000 (`sc3000`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `sc3000.sf7000` | SF-7000 Super Control Station IPL ROM (8K; needed when the SF-7000 is fitted) | optional | no | `SF-7000 IPL ROM (ipl.rom)`, 8192, `77339a6db2593aadc638bed77b8e9bed5d9d87e3`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

@@ -33,6 +33,7 @@
 #include "cores/oric/oric.h"
 #include "cores/pcw/pcw.h"
 #include "cores/samcoupe/sam_coupe.h"
+#include "cores/sc3000/sc3000.h"
 #include "cores/svi/svi.h"
 #include "cores/super80/super80.h"
 #include "cores/sorcerer/sorcerer.h"
@@ -91,6 +92,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vg5000_factory(),
       &galaksija_factory(),
       &super80_factory(),
+      &sc3000_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });
