@@ -29,10 +29,10 @@ Where each core stands on disks (checked against the code, 2026-12-14). Detail i
 
 | State | Cores |
 |---|---|
-| **No disk drive at all** | **Sord M5** (the FD-5 unit, its ROM declared), **Exidy Sorcerer** (the Exidy video/disk unit), **Sharp MZ** (MZ-80FD, MZ-1E05 and MZ-1E14 with their ROMs in hand, the MZ-800's disks and Quick Disks), **Mattel Aquarius** (the Quick Disk: its AQ-DOS ROM is local, the drive is unemulated by MAME too, and it shares the MZ-800's Mitsumi drive), **Jupiter Ace** (the Deep Thought interface: ROM, boot patch, schematic and format all in hand), **ZX81** (Larken: ROM and manual in hand; ZXpand). The ZX80 had none worth building |
+| **No disk drive at all** | **Sord M5** (the FD-5 unit, its ROM declared), **Exidy Sorcerer** (the Exidy video/disk unit), **Sharp MZ** (MZ-80FD, MZ-1E05 and MZ-1E14 with their ROMs in hand, the MZ-800's disks and Quick Disks), **Mattel Aquarius** (the Quick Disk: its AQ-DOS ROM is local, the drive is unemulated by MAME too, and it shares the MZ-800's Mitsumi drive), **ZX81** (Larken: ROM and manual in hand; ZXpand). The ZX80 had none worth building |
 | **Built, but blocked or partly working** | **Enterprise**: EXDOS hangs EXOS's start, so it is off by default. **Spectravideo**: the SV-801 controller is built, but there is no Disk BASIC or CP/M firmware to boot. **Colour Genie**: the EG2013 is built but untested with a real disk (none in TOSEC). **TI-99/4A**: single density only. **VTech**: reads only, no write-back. **Acorn Atom**: the 8271 reads, but a full `*DOS` session is untried. **Einstein**: several TOSEC games stay on a blank screen; write-back untested |
 | **High-level only** | **Commodore PET**: the IEEE drives are emulated at the DOS level, not by running their ROMs; sequential and relative files and the command channel are incomplete |
-| **Working** | ZX Spectrum (+3, +D, DISCiPLE, Opus, Beta 128, Didaktik), Amstrad CPC, PCW, SAM Coupé, BBC Micro, Electron, C64, C128, VIC-20, C16/Plus4 (true 1541/1551/1571/1581), Atari 8-bit, Apple II, Dragon/CoCo, Oric, MSX, MTX, TRS-80, Lynx |
+| **Working** | ZX Spectrum (+3, +D, DISCiPLE, Opus, Beta 128, Didaktik), Amstrad CPC, PCW, SAM Coupé, BBC Micro, Electron, C64, C128, VIC-20, C16/Plus4 (true 1541/1551/1571/1581), Atari 8-bit, Apple II, Dragon/CoCo, Oric, MSX, MTX, TRS-80, Lynx, **Jupiter Ace** (Deep Thought: formats its own blank `.dti`, DSAVE/CAT/DLOAD and write-back work; no public images to check against) |
 
 ## Wanted from outside archive.org
 
@@ -42,9 +42,8 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 - **Aquarius Quick Disk**: disk images, though none are public and a blank `.qd` (FlashFloppy's, local) lets AQ-DOS
   format its own, so this no longer blocks the work. The AQ-DOS ROM was found in MAME's `aquarius_cart` list; see
   [aquarius.md](aquarius.md). Martin van der Steenoven's Quick Disk page was saved by hand (2026-12-14).
-- **Jupiter Ace, Deep Thought**: `.dti` disk images (none are public; the hardware, DOS, boot ROM patch and
-  format are now documented locally, see [jupace.md](jupace.md)). Also any Ace speech software for the SP0256
-  add-on.
+- **Jupiter Ace, Deep Thought**: real `.dti` disk images (none are public; the core formats its own blank disk
+  and round-trips it, see [jupace.md](jupace.md)). Also any Ace speech software for the SP0256 add-on.
 - **Sharp MZ floppies**: MZ-80K (MZ-80FD) and MZ-700 (MZ-1E05) disk images. The MZ-1E05 and MZ-1E14 ROMs, MZ-800
   disks (Extended DSK) and Quick Disk images were found; see [mz.md](mz.md).
 - **ZX81 disks**: Larken disk images (its ROM and manual were found; see [zx81.md](zx81.md)).
@@ -76,7 +75,7 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | Camputers Lynx | [lynx.md](lynx.md) Open items | Not drawn through `crt_monitor`, the 128K's `TAPE n` speeds, the Scorpion and Danish ROMs' commands untested, the 512 x 480 expansion, printer and UART |
 | Sord M5 | [m5.md](m5.md) §10 | **No disks** (the FD-5), 64KBF/64KRX modules, BRNO mod, faster loading, flash loading, printer, tape write-back |
 | MSX / MSX2 | [msx.md](msx.md) §10 | More mappers (SCC+), failing cartridges and disks, other disk interfaces, DMK, loader loops, printer |
-| Jupiter Ace | [jupace.md](jupace.md) Open items | **No disks** (Deep Thought interface), the speech board untested with real speech software, the `.ace` register heuristics, the CLI PNG dump not applying `rows_per_line`, tape recording, the digit keys' graphics legends |
+| Jupiter Ace | [jupace.md](jupace.md) Open items | The Deep Thought interface untested against a real `.dti` dump (its format reader/writer, two-sided order and error flags), the speech board untested with real speech software, the `.ace` register heuristics, the CLI PNG dump not applying `rows_per_line`, tape recording, the digit keys' graphics legends |
 | Mattel Aquarius | [aquarius.md](aquarius.md) Open items | **No disks**, video contention (unknown, none modelled), the printer stub, CP/M untested, the 4K/32K RAM carts and two-sided tapes, the hand controllers' 16 directions from four buttons |
 | Memotech MTX | [mtx.md](mtx.md) §10 | Type 07 FDX boot, DMA writes, 8" drives, RS128 serial, Silicon Disc's other drives, CFX/MFX, TMS9918 remap |
 | Oric | [oric.md](oric.md) §10 | Telestrat, the Pravetz 8D's Disk II, Oricutron snapshots, slow `.TAP` encoding |

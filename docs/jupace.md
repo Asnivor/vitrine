@@ -4,8 +4,12 @@
 keyboard is answered (`6 7 * .` prints `42`, then `OK`); tapes load through the ROM (accelerated by default,
 the same memory as a real-time load), `.tap`, WAV and CSW; a `.ace` snapshot loads as a medium and its game can
 be started from the snapshot's input buffer; the speaker is synthesised through `StereoSynth`; savestates,
-the debug services and the `[allcores]` tests pass. The speech add-on is there as an optional setting but
-untested against real speech software. Open items at the end.
+the debug services and the `[allcores]` tests pass. The **Deep Thought disk interface** is an optional sync
+setting: with its DOS ROM the patched machine runs Jeff Shepherd's DOS (XFORMAT formats a blank `.dti` disk,
+DSAVE/CAT/DLOAD work, a saved word survives a reset and runs from disk, the changed disk is written back as
+`.dti` and into savestates; drive activity, drive light and the catalogue in DiskInfo and `vitrine-cli
+disk-info` are there). The speech add-on is there as an optional setting but untested against real speech
+software. Open items at the end.
 
 ## The machines
 
@@ -59,6 +63,54 @@ refused with a message, as MAME refuses it.
   port B (bits 0-5 the allophone, bit 6 `_ALD`, `SBY` back on bit 0), as the Ace's speech board was. The chip is
   `devices::Sp0256Clocked`, clocked at 3.12 MHz like the CPC's SSA-1.
 
+## The Deep Thought disk interface
+
+The optional `deepthought` sync setting fits J. Shepherd and S. Leask's Deep Thought board (the schematic dated
+21 June 1986): an **MC6821 PIA** for the drive's control and status lines and an **MC6850 ACIA** for the data,
+driving a Shugart 5.25" drive at 300 rpm with no disk controller chip. The same chips are the shared
+`devices::Mc6821` and `devices::Mc6850`. It was adapted from Elektor's "Floppy disk interface for the Junior"
+(November 1982), with the FM-like recording's bit values reversed.
+
+- **The DOS ROM** (`jupace.dos`, 4K) is mapped read-only at `&F000-&FFFF` when fitted, overlaying the top 4K
+  of a RAM pack. The standard Ace ROM is patched in the core's copy exactly as the Jupiter Ace Archive's boot
+  ROM comparison has it: `&002F-&0031` `22 18 3C` (`LD (RAMTOP),HL`) becomes `C3 15 F8` (`JP &F815`, the
+  DOS's Setup through its jump table, which reserves `&200` bytes above the top of RAM for the catalogue and
+  drive number), and `&0096-&0097` `00 00` (QUIT's link field) becomes `FD FF` (the DOS's first word at
+  `&FFFD`, DLOAD). The rest of the first word search then walks from DLOAD through the DOS's FORTH words into
+  the Ace ROM.
+- **Port decoding, from the schematic**: the Z80's I/O cycle (its `/M1` excluded) drives the chips' `E` input,
+  and address line **A5 is wired to both chips' R/W pins** instead of `/RD` and `/WR`, so writes use A5=0 and
+  reads A5=1: the DOS's PIA addresses are `&09/&0B/&0D/&0F` (and `&29` for reads) and its ACIA addresses
+  `&01/&03` (writes) and `&21/&23` (reads). The ACIA is selected when `A0=1`, `A3=0`, `A4=0`, `A6=0`, with
+  `A1` its register select (0 status/control, 1 data); the PIA when `A0=1`, `A3=1`, `A4=0`, `A6=0`, with
+  `A1`/`A2` its RS0/RS1 selects (0 port A data or DDR, 1 CRA, 2 port B data or DDR, 3 CRB). `A7` and the high
+  address byte are not decoded (the usual Z80 port mirrors).
+- **The PIA lines**, as in the schematic:
+  - port A inputs: PA0 the drive's `/INDEX` (idle high, low once a revolution), PA1 `/TRACK0` (low at track 0),
+    PA2 `/WRITE PROTECT` (low when the disk is protected);
+  - port A outputs: PA3 `WRITE ENABLE` (low), PA4 `DIRECTION` (1 towards track 0, 0 away), PA5 `STEP` (a low
+    pulse; the falling edge steps), PA6 `MOTOR ON` (low);
+  - port B outputs: PB0 side select (low for side 1), PB1-PB4 `/DS1`-`/DS4` (low; the core has one drive on
+    DS1). The DOS's `DRIVE` word builds the byte `~((side) | (1 << (drive + 1)))`.
+- **The ACIA**: configured with control `&1C` (8 data bits, odd parity, one stop bit, counter divide /1) and
+  clocked at 125 kbit/s. The core drives `Mc6850::receive_bit` with the disk's serial bits and lets the DOS
+  poll RDRF/TDRE and the error bits. The transmitter is modelled as a holding register and an 11-bit shifter
+  (start, 8 data bits LSB first, odd parity, stop), so `TDRE` paces the DOS's writes with the same double
+  buffering the chip has.
+- **The recording and the drive**: 300 rpm at 3.25 MHz is a 200 ms revolution = 650,000 T-states = 25,000
+  bit slots of 8 us (26 T-states) at 125 kbit/s. A bit is recorded in the FM-like scheme with the values
+  reversed: a flux reversal alone is a 1, a reversal and a mid-bit reversal a 0 (the 4 us cells); the DOS
+  leaves 2 ms of idle clock pulses after the index before its 8 x `FF` and `2A` header, then the data and an
+  8-bit sum, then 1 ms more of idle before releasing write enable. The core stores each track as its 25,000
+  decoded serial bits plus which slots the read separator is clocked over, and feeds the ACIA bits only there
+  (an unwritten part of a track has no flux transitions and so no clock). The 4 us flux cells themselves are
+  not simulated: the `.dti` format stores the decoded UART bytes and the DOS only ever sees the ACIA.
+- **The disk media and services**: the `disk` media slot takes `.dti` images; `DeepThoughtMedium` holds the
+  tracks, `DeepThought` the PIA, ACIA, drive mechanics and the running write/read, and a state carries the
+  written tracks. DriveActivity reports one `5.25inch` drive (motor, disk, steps, bumps), DriveLight says
+  "Disk" while its motor runs, DiskInfo reports the geometry and the DOS catalogue (files, DICT or address,
+  bytes free), and `vitrine-cli disk-info` reads a `.dti`'s catalogue too.
+
 ## References and licences
 
 - The **Users Manual** (Jupiter Cantab, 1982; the local scan): chapters 2-3 (the keyboard, ENTER, loading),
@@ -70,6 +122,13 @@ refused with a message, as MAME refuses it.
   `THIRD-PARTY-NOTICES.md`).
 - **MAME's `ace_tap.cpp`** (BSD-3-Clause, copyright-holder Wilbert Pol): the `.tap` blocks and their waveform
   (the pilot, sync, bit and end-mark sample counts), ported to `jupace_tape.cpp`.
+- **The Deep Thought interface**: the board's schematic and the MC6821 and MC6850 data sheets (local
+  `docs/dt/DeepThoughtSchematic/`), Jeff Shepherd's DOS disassembly and the Jupiter Ace Archive's hardware
+  page (`acedos-dt_rom.html`, `hardware_DeepThought.html`), the boot ROM comparison (`bootrom-compare.png`),
+  Elektor's November 1982 "Floppy disk interface for the Junior" for the recording scheme, and Simon Owen's
+  `deepthought/dti.txt` for the `.dti` format. The `.dti` reader and writer were written from those facts;
+  no code from its `extract.py` was used. The MC6821 and MC6850 models are the shared devices (the MC6850
+  from beebjit, see its README).
 - The loader acceleration was designed from the ROM itself: the loader at `&18A7`, `&1911`'s two-edge wait
   (its `RET NC` falls through into `&1915` again), `&18FC`'s eight-bit shift with its `LD L,1` sentinel and
   `&1915`'s 59 T-state poll loop were read off the ROM and checked with a small harness before the accelerator
@@ -85,10 +144,12 @@ refused with a message, as MAME refuses it.
 | `jupace_rom-a.z1` | `8fa97eb71e5dd17c7d190c6587ee3840f839347c` | 4096 | the first half of the 8K ROM |
 | `jupace_rom-b.z2` | `98c5d4bcd74bcf014268cf4c00b2007ea5cc21f3` | 4096 | the second half |
 | `jupace_sp0256-al2.ic1` | `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc` | 2048 | the speech chip's allophone ROM (optional) |
+| `jupace_dos_4.bin` | `53ddcced6ae2feafd687a3b55864726656b71412` | 4096 | the Deep Thought DOS ROM (optional) |
 
-Declared as `jupace.rom-a`, `jupace.rom-b` (required) and `jupace.sp0256` (optional). The firmware lives in
-`tests/data/local/firmware/jupace/` and is never committed. `jupace_dos_4.bin` (a Deep Thought disk interface
-ROM) is not declared: MAME does not emulate that interface, so neither does this core.
+Declared as `jupace.rom-a`, `jupace.rom-b` (required), `jupace.sp0256` (the speech add-on) and `jupace.dos`
+(the Deep Thought DOS, needed only when `deepthought` is fitted). The firmware lives in
+`tests/data/local/firmware/jupace/` and is never committed. The Deep Thought boot ROM is not asked for: the
+patched boot ROM is the standard ROM with the two patches applied when the interface is fitted.
 
 ## Controls
 
@@ -106,7 +167,8 @@ ROM) is not declared: MAME does not emulate that interface, so neither does this
 ## Settings
 
 Sync (they change emulation, fixed per instance): `model`, `accelerate` (the tape loader's acceleration, on by
-default), `speech` (the SP0256-AL2 board, off by default). Cosmetic: `beeper_volume`.
+default), `speech` (the SP0256-AL2 board, off by default), `deepthought` (the Deep Thought disk interface and
+its DOS ROM, off by default). Cosmetic: `beeper_volume`.
 
 ## Media
 
@@ -117,6 +179,13 @@ default), `speech` (the SP0256-AL2 board, off by default). Cosmetic: `beeper_vol
   compressed, then an end marker). The image is applied a second after it is inserted, as MAME's quickload
   does, so the ROM has booted; the CPU registers are patched from the image's register area when its memory-size
   word looks like a real machine's, as MAME decides it. Most of TOSEC's Ace software is `.ace`.
+- **`disk`** (slot 2, only when `deepthought` is fitted): `.dti`, Simon Owen's Deep Thought disk image: an
+  "H2G2" header (tracks per side, sides, track block size), then per track a flags byte, the used data length,
+  and the decoded UART bytes padded to the track block size ("typically 2304"). No `.dti` images are public;
+  `blank_dti()` makes an empty 40-track, one-side, 2304-byte-block disk and the DOS's `2048 40 xformat` writes
+  the catalogue on tracks 0 and 1. The disk has a write-protect tab and write-back: `MediaBay::written` returns
+  the image as `.dti` when the DOS has written to it. The tracks the machine wrote, together with the PIA,
+  ACIA and drive state, are in savestates (the image itself is not).
 
 The loader acceleration: the ROM reads each tape bit as one whole period of the signal, counted by polling
 port `&FE` every 59 T-states from a wait routine at `&1915`. While the loader waits there, the tape is moved on
@@ -126,8 +195,9 @@ memory (a test asserts it over the dictionary, the screen and the system variabl
 
 ## Tests and results
 
-`src/cores/jupace/tests/jupace_tests.cpp`, tag `[jupace]` (local-file tests say "(local)" and skip when the
-files are absent). Fifteen cases, 307 assertions, all passing (2026-12-14):
+`src/cores/jupace/tests/jupace_tests.cpp` and `src/cores/jupace/tests/jupace_disk_tests.cpp`, tag `[jupace]`
+(local-file tests say "(local)" and skip when the files are absent). Twenty-one cases; 19 running and 2
+skipped for the absent local TOSEC tapes, 652 assertions passing (2026-12-14). The original fifteen cases:
 
 - every model boots to a cursor, and `6 7 * .` typed through the controller's buttons prints `42` and `OK`;
 - the picture: a solid character window in the border, through the CRT monitor (the test fills the video RAM
@@ -147,11 +217,35 @@ files are absent). Fifteen cases, 307 assertions, all passing (2026-12-14):
 - the tape panel's list: the `.tap`'s header block starts a program (`Program: divn`) and its data block belongs
   to it.
 
-The `[allcores]` debugger test and the `[osk]` on-screen keyboard test pass with the core added.
+The Deep Thought cases (six cases, 353 assertions, all passing):
+
+- the interface is off by default (two media slots, no DriveActivity or DiskInfo); fitted, the boot ROM patches
+  and the DOS ROM at `&F000` are in the map, there are three slots with `disk` taking `.dti`;
+- XFORMAT on a blank 40-track image writes the catalogue of 40 tracks of 2048 bytes (77824 bytes free), and CAT
+  prints `bytes free`;
+- DSAVE of a defined word (`: hi 42 . ;`), CAT listing it (`hi 0013 dict`, `012800 bytes free`), reset, DLOAD
+  and running `hi` prints `42 OK`; the written image comes out of `MediaBay::written` as `.dti`, its catalogue
+  has the file, its bytes read back identically, and it loads in a fresh session;
+- DriveActivity (one 5.25" drive, motor on during CAT, steps, disk present), DriveLight ("Disk" while busy),
+  DiskInfo (catalogue, DICT detail, bytes free, live head and motor) and the write-protect tab: a protected
+  format is refused with "Disk is write protected" and leaves the disk unchanged;
+- with the interface fitted, save at frame 70, replay to 100 and state round-trip match the digest; the written
+  tracks come back from a state loaded over a fresh session with the same blank image and CAT/DLOAD work again;
+- the `.dti` format round-trips (both track-block layouts accepted by the reader), a synthetic DOS catalogue
+  parses, and bad signatures or truncated images are refused.
+
+`vitrine-cli disk-info` on a formatted `.dti` prints its Deep Thought DOS geometry, `40 tracks of 2048 bytes per
+track`, `free 75776 bytes` and the file with its `DICT` detail.
+
+The `[allcores]` debugger test (1551 assertions) and the `[osk]` on-screen keyboard test (2066 assertions) pass
+with the core added.
 
 Pictures looked at: the boot cursor, `6 7 * .` answered with `42  OK` at the top of the screen with the cursor
 in the input buffer at the bottom, an all-`A` screen filling the 32 x 24 window, a BLOADed TOSEC screen, and the
-Flutterer game running after `go`, all in a black border on a 4:3 raster. The CLI's PNG dumps of a
+Flutterer game running after `go`, all in a black border on a 4:3 raster. For the disk interface, a scripted
+`vitrine-cli` run typed XFORMAT, defined and DSAVED `hi`, CATed the disk, reset, DLOADed and ran `hi`: a
+screenshot of the CAT shows `cat / hi 0013 dict / 012800 bytes free / OK`, and the CLI's PNG dump from the
+saved state shows `hi 42 OK` with the cursor in the input buffer on the black border. The CLI's PNG dumps of a
 CRT-monitor core are twice as tall as they should be (the dump does not apply `rows_per_line`; the GUI does),
 so the pictures were reviewed with the duplicate rows removed; see the open items.
 
@@ -168,23 +262,18 @@ so the pictures were reviewed with the duplicate rows removed; see the open item
 - **A 60 Hz model**: the Ace was British and there is none in MAME or the manual.
 - **The tape recorder's motor**: the Ace has no motor control line, so the deck is started by hand (Play Tape),
   as the manual tells the user to start the recorder.
-- **Deep Thought disk interface** (`jupace_dos_4.bin`): not emulated (MAME does not either). Everything needed to
-  build it is now local, in `G:\Repos\vitrine-wt\tools\newcores\ref\jupace\` (2026-12-14):
-  - the hardware: an MC6821 PIA and an MC6850 ACIA driving a Shugart 5.25" drive directly (no disk controller
-    chip), adapted from Elektor's "Floppy disk interface for the Junior" (November 1982; `docs/Elektor-[pages-31-42].pdf`),
-    with the board's schematic and both chips' data sheets (`docs/dt/DeepThoughtSchematic/`);
-  - the DOS (Jeff Shepherd's, 4K at &F000) and its commented disassembly (`docs/acedos-dt_rom.html`: the jump table
-    at &F800, DLOAD, DSAVE, DBSAVE, DBLOAD, CAT, XFORMAT...);
-  - the boot ROM: the standard Ace ROM with two patches (the Jupiter Ace Archive's comparison,
-    `docs/dt/bootrom-compare.png`): &002F-&0031 `22 18 3C` becomes `C3 15 F8` (a jump to the DOS's set-up at
-    &F815), and &0096-&0097 `00 00` becomes `FD FF` (QUIT's link field pointing at DLOAD, so the dictionary search
-    runs through the DOS's words first). The archive lists the patched ROM but offers no download, so the core
-    should apply the two patches when the interface is fitted, not ask for another file;
-  - the media: Simon Owen's `.dti` format (`deepthought/dti.txt`, "H2G2" header, a byte-level dump per track; the
-    recording is FM-like with the bit values reversed, 4 us cells, MC6850 frames of 8 data bits, odd parity and a
-    stop bit; each track a block of six &FF, &2A, the data and an 8-bit sum). The repository has no licence, so
-    take only the facts of the format and write the reader from them; no code from `extract.py`.
-  No `.dti` disk images are public, but XFORMAT makes a blank disk, so the interface can be tested end to end.
+- **Deep Thought disk interface**: emulated and tested end to end against its own DOS (XFORMAT, DSAVE, CAT,
+  reset, DLOAD and run, write-back and savestates), but no real `.dti` disk images or original Deep Thought
+  disks are public, so it has not been checked against a dump from a real drive. Remaining limits:
+  - one 5.25" drive on `/DS1`, sides 0 and 1, at exactly 300 rpm (200 ms = 650,000 T-states); the motor speed
+    has no tolerance and the unused PIA/ACIA lines and interrupts are not wired (the DOS polls);
+  - the `.dti` reader accepts both the track-block-with-header layout and the header-followed-by-data-area
+    layout, and the writer writes the former; two-sided files use the side-major order the format note
+    describes ("cyl 0 head 0, cyl 1 head 0, ..."), unverified against a real two-sided dump;
+  - `.dti` flags for parity/framing and block checksum errors are preserved on untouched tracks but reading a
+    flagged track does not inject the error in the ACIA;
+  - the recording is modelled at the ACIA's 8 us serial bits (25,000 per revolution), not the 4 us flux cells,
+    because `.dti` stores decoded bytes; flux-level images are not read.
 - No tape recording (`SAVE` to a blank tape): the deck's recording is not wired, as on the ZX81; the Ace's SAVE
   writes the same port, so it would only need `TapeDeck::record_level` calls in `out()`.
 - The graphics characters printed on the digit keys (the 2x2 block patterns) are not drawn on the on-screen
@@ -215,3 +304,24 @@ so the pictures were reviewed with the duplicate rows removed; see the open item
    plays in real time.
 9. **The `.tap` reader is MAME's waveform.** The brief names `ace_tap.cpp`; its blocks and periods are ported
    with MAME's notice, and the (undocumented) checksum byte of a data block is kept in the block's payload.
+
+10. **The Deep Thought disk is its own device, not a shared floppy controller.** The board has no FDC: it is an
+    MC6821 PIA and an MC6850 ACIA driving a 5.25" drive, and its `.dti` image holds the ACIA's decoded UART
+    bytes rather than sectors or MFM. The core reuses the shared MC6821 and MC6850 and keeps the drive and
+    medium in `deep_thought.cpp`/`dti.cpp`. A track is 25,000 8 us NRZ bit slots (one 300 rpm revolution at
+    3.25 MHz) plus a mask of where the read separator is clocked; the 4 us FM flux cells are not modelled
+    because neither the DOS nor `.dti` can observe them.
+11. **Port decode follows the schematic, including A5 as R/W.** The board does not use the Z80's /RD and /WR:
+    A5 is wired to the chips' R/W, which is why the DOS reads at `&21`/`&23`/`&29` and writes at
+    `&01`/`&03`/`&09...`. Only A0-A6 are decoded; the resulting mirrors are kept. The read/write direction
+    checks use A5, so a mismatched access does nothing, as on the board.
+12. **The boot ROM is patched when fitted; the DOS ROM overlays the pack.** The standard ROM's two patch sites
+    get the archive's bytes at construction time, and `jupace.dos` is mapped at `&F000-&FFFF` (reads from the
+    ROM, writes ignored, the top 4K of a 48K pack hidden); no separate boot ROM file is needed. The firmware
+    is declared optional and is only required when `deepthought` is on.
+13. **`.dti` layout and writing.** The reader accepts both the layout where `track_block_size` includes the
+    three-byte track header (what the writer emits) and the layout where it is the data area after the header,
+    chosen by the file size. Tracks loaded from an image place their frames 2 ms after the index (where the
+    DOS puts them) when they fit, else at the index; decoding stops at the first idle after the block, the
+    format's trimming rule. The written-back image uses the image's geometry header, and the blank helper
+    makes a 40-track, one-side, 2304-byte-block disk.
