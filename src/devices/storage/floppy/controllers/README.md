@@ -1,0 +1,16 @@
+# Floppy controllers
+
+This folder groups floppy-controller implementations and their readmes.
+
+- [`disk2/`](disk2/README.md): Apple Disk II/IWM and its quarter-track, motor and weak-bit behaviour.
+- [`i8271/`](i8271/README.md): Intel 8271 controller used by Acorn and BBC Micro machines.
+- [`upd765/`](upd765/README.md): NEC uPD765 family controller used by CPC and PC-compatible-style disk hardware.
+- [`wd1772/`](wd1772/README.md): Western Digital 1772 controller used by several 8-bit machines.
+- [`wd1793/`](wd1793/): Western Digital 1793 controller implementation; it has no README yet.
+
+The controllers are used by amstradcpc, apple2, atom, bbcmicro, cgenie, dragon, electron, enterprise, msx, mtx, mz, oric,
+pcw, samcoupe, sorcerer, svi, ti99, trs80, vic20 and zxspectrum machine configurations.
+
+Tests are in `src/devices/storage/floppy/tests/` (WD1772, WD1793 and uPD765 suites) and
+`src/devices/storage/floppy/controllers/disk2/tests/disk2_tests.cpp` ([apple2][disk2]). Their source and README headers
+are the source of origin details.

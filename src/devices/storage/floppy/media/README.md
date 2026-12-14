@@ -1,0 +1,25 @@
+# Floppy media
+
+## Holds
+
+- `flux_disk.h`, `flux_disk.cpp`: the mutable flux-disk container, weak-bit RNG, MFM track storage and written-track savestate data.
+- `fm_format.h`, `fm_format.cpp`: FM track writing and sector decoding.
+- `gcr_disk.h`, `gcr_disk.cpp`: Commodore GCR half-tracks, D64/D71/G64/G71 loading and writing.
+- `mfm_format.h`, `mfm_format.cpp`: MFM sector structures, track building and sector decoding.
+
+## Used by
+
+The media classes are used by amstradcpc, apple2, c16, c64, cgenie, einstein, enterprise, msx, mtx, mz, oric, sorcerer,
+svi, trs80, ti99, vic20 and zxspectrum disk implementations.
+
+## Where it comes from
+
+The files in this folder are Vitrine-owned implementations.
+
+## Tests
+
+The media classes are covered mainly by `src/devices/storage/floppy/tests/floppy_tests.cpp`,
+`flux_format_tests.cpp`, `nib_tests.cpp`, `p64_tests.cpp`, `wd1772_tests.cpp`, `wd1793_tests.cpp`,
+`upd765_fdc_tests.cpp` and `src/cores/c64/tests/c64_disk_tests.cpp`. Relevant tags include `[floppy]`,
+`[floppy][flux]`, `[floppy][nib]`, `[floppy][p64]`, `[floppy][upd765]`, `[floppy][wd1772]` and
+`[floppy][wd1793]`.
