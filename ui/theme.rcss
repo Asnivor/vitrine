@@ -2057,6 +2057,24 @@ body .dropdown-sheet {
 .osk.zx81 .lg-top1 { left: 4dp; top: 2dp; font-size: 8dp; color: #b2d7ee; }
 .osk.zx81 .lg-bottomright1 { right: 3dp; bottom: 1dp; font-size: 7dp; color: #ed9d83; }
 
+
+/* Jupiter Cantab's Jupiter Ace: grey keys on a black case, the symbol-shift legends in red at the top right
+   of each key and the shifted words printed on the case above the number keys. */
+.osk.jupace { background-color: #141517f2; border-color: #4a4c51; }
+.osk.jupace .osk-row { height: 48dp; }
+.osk.jupace .osk-art + .osk-row { height: 48dp; padding-top: 20dp; }
+.osk.jupace .osk-key {
+  height: 44dp; border-radius: 3dp; color: #17181a;
+  background-color: #cfd0cc; border: 1dp #e6e7e3; border-bottom-color: #86878a; border-right-color: #a2a3a0;
+}
+.osk.jupace .osk-key:hover { background-color: #dfe0dc; }
+.osk.jupace .osk-key.modifier { background-color: #a9aaa6; border-color: #c4c5c1; border-bottom-color: #6d6e70; color: #17181a; }
+.osk.jupace .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.jupace .lg-main1 { left: 5dp; top: 3dp; font-size: 15dp; font-weight: 700; }
+.osk.jupace .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.jupace .lg-topright1 { right: 4dp; top: 2dp; font-size: 9dp; }
+.osk.jupace .lg-above1 { left: -3dp; bottom: 47dp; font-size: 7.5dp; color: #e4e5e1; }
+.osk.jupace .lg-above2 { left: -3dp; bottom: 56dp; font-size: 7.5dp; color: #e4e5e1; }
 /* The Dragon 32 and 64: black keys with off-white legends on its cream case. */
 .osk.dragon { background-color: #d9d2bff2; border-color: #b8b09a; }
 .osk.dragon .osk-row { height: 48dp; }
