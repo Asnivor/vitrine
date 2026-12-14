@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The Tandy TRS-80 MC-10 and the Matra & Hachette Alice (see docs/mc10.md). The machine is in machine.h; this
-// is the core around it: settings, the controller, the firmware, the media slot and the services.
+// The Tandy TRS-80 MC-10, the Matra & Hachette Alice, and the Alice 32 and Alice 90 (see docs/mc10.md). The
+// machine is in machine.h; this is the core around it: settings, the controller, the firmware, the media slot
+// and the services.
 
 #include "cores/mc10/mc10.h"
 
@@ -41,12 +42,24 @@ const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
     s.add_enum("model", "Model",
-               "The machine to emulate: Tandy's TRS-80 MC-10 (NTSC, 60 Hz, QWERTY keyboard) or its French cousin "
-               "the Matra & Hachette Alice (its French BASIC ROM, AZERTY keyboard and 50 Hz PAL/SECAM timing).",
-               "MC10", {{"MC10", "TRS-80 MC-10"}, {"Alice", "Matra Alice"}});
+               "The machine to emulate: Tandy's TRS-80 MC-10 (NTSC, 60 Hz, QWERTY keyboard), its French cousin "
+               "the Matra & Hachette Alice (its French BASIC ROM, AZERTY keyboard and 50 Hz PAL/SECAM timing), or "
+               "the later Alice 32 and Alice 90 (16K BASIC ROM, EF9345 video controller, AZERTY keyboard and "
+               "50 Hz PAL timing).",
+               "MC10",
+               {{"MC10", "TRS-80 MC-10"},
+                {"Alice", "Matra Alice"},
+                {"Alice32", "Matra Alice 32"},
+                {"Alice90", "Matra Alice 90"}});
     s.add_enum("ram", "RAM",
-               "The RAM fitted: the MC-10's internal 4K, or 20K with the 16K RAM pack in the expansion slot.",
-               "4K", {{"4K", "4K (internal)"}, {"20K", "20K (with the 16K RAM pack)"}});
+               "The RAM fitted: the MC-10's internal 4K or 20K with the 16K RAM pack; the Alice 32's 8K or 24K "
+               "with the 16K extension; the Alice 90's 32K.",
+               "4K",
+               {{"4K", "4K (MC-10 / Alice internal)"},
+                {"20K", "20K (MC-10 / Alice with the 16K RAM pack)"},
+                {"8K", "8K (Alice 32)"},
+                {"24K", "24K (Alice 32 with the 16K extension)"},
+                {"32K", "32K (Alice 90)"}});
     s.add_bool("accelerate_loaders", "Accelerate loaders",
                "The BASIC ROM's tape routines run outside the CPU and the tape moves on by the time they would "
                "have taken: CLOAD loads in a fraction of the time, the bytes the same. Only the ROM's own routines; "
@@ -66,7 +79,31 @@ const SettingsSchema& settings_schema_instance() {
   return schema;
 }
 
-Model model_of(const std::string& value) { return value == "Alice" ? Model::Alice : Model::Mc10; }
+Model model_of(const std::string& value) {
+  if (value == "Alice") {
+    return Model::Alice;
+  }
+  if (value == "Alice32") {
+    return Model::Alice32;
+  }
+  if (value == "Alice90") {
+    return Model::Alice90;
+  }
+  return Model::Mc10;
+}
+
+int ram_kb_for(Model model, const std::string& ram) {
+  switch (model) {
+  case Model::Alice32:
+    return ram == "24K" ? 24 : 8;
+  case Model::Alice90:
+    return 32;
+  case Model::Mc10:
+  case Model::Alice:
+  default:
+    return ram == "20K" ? 20 : 4;
+  }
+}
 
 std::string hex(std::uint64_t v, int digits) {
   char buf[24];
@@ -112,19 +149,33 @@ public:
   explicit Mc10Core(const CoreCreateParams& params) : controller_def_("MC-10 Controller") {
     const auto& sync = params.sync_settings;
     model_ = model_of(sync.get_string("model"));
-    auto rom = params.firmware ? params.firmware(model_ == Model::Alice ? "mc10.alice" : "mc10.mc10") : std::nullopt;
+    const bool ef9345 = mc10::uses_ef9345(model_);
+    const char* rom_id = ef9345 ? "mc10.alice32" : model_ == Model::Alice ? "mc10.alice" : "mc10.mc10";
+    const char* machine_name =
+        ef9345 ? "Matra Alice 32/90" : model_ == Model::Alice ? "Matra Alice" : "TRS-80 MC-10";
+    auto rom = params.firmware ? params.firmware(rom_id) : std::nullopt;
     if (!rom) {
-      throw std::runtime_error(std::string("The ") + (model_ == Model::Alice ? "Matra Alice" : "TRS-80 MC-10") +
-                               " BASIC ROM is missing (" +
-                               (model_ == Model::Alice ? "mc10.alice" : "mc10.mc10") +
+      throw std::runtime_error(std::string("The ") + machine_name + " BASIC ROM is missing (" + rom_id +
                                "): see the firmware manager.");
     }
-    if (rom->size() != 0x2000) {
-      throw std::runtime_error("The MC-10's BASIC ROM must be 8K");
+    if (rom->size() != mc10::rom_size(model_)) {
+      throw std::runtime_error(std::string("The ") + machine_name + " BASIC ROM must be " +
+                               (ef9345 ? "16K" : "8K"));
     }
     base_.model = model_;
     base_.rom = std::move(*rom);
-    base_.ram_kb = sync.get_string("ram") == "20K" ? 20 : 4;
+    if (ef9345) {
+      auto charset = params.firmware ? params.firmware("mc10.alice32.charset") : std::nullopt;
+      if (!charset) {
+        throw std::runtime_error("The Matra Alice 32/90 EF9345 character ROM is missing (mc10.alice32.charset): "
+                                 "see the firmware manager.");
+      }
+      if (charset->size() != 0x2000) {
+        throw std::runtime_error("The Matra Alice 32/90 EF9345 character ROM must be 8K");
+      }
+      base_.charset = std::move(*charset);
+    }
+    base_.ram_kb = ram_kb_for(model_, sync.get_string("ram"));
     base_.accelerate_loaders = sync.get_bool("accelerate_loaders");
     machine_ = std::make_unique<mc10::Machine>(base_);
     bus_domain_.machine = machine_.get();
@@ -158,6 +209,10 @@ public:
   [[nodiscard]] VideoView video() const override {
     const auto& pic = machine_->picture();
     const int h = machine_->picture_height();
+    if (machine_->uses_ef9345()) {
+      const int width = machine_->ef9345_width();
+      return {pic.data(), width, h, mc10::Machine::kPictureWidth, width, width * 3 / 4, 1};
+    }
     const int virtual_width = machine_->alice() ? 747 : 617;
     return {pic.data(), mc10::Machine::kPictureWidth, h, mc10::Machine::kPictureWidth, virtual_width, 2 * h, 1};
   }
@@ -382,7 +437,7 @@ private:
   // ---- OnScreenKeyboard ----
 
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return mc10::keyboard_rows(model_); }
-  [[nodiscard]] KeyboardStyle keyboard_style() const override { return {model_ == Model::Alice ? "alice" : "mc10"}; }
+  [[nodiscard]] KeyboardStyle keyboard_style() const override { return {model_ == Model::Mc10 ? "mc10" : "alice"}; }
 
   // ---- Debuggable, Disassembler, Tracer and ExecHooks ----
 
@@ -489,7 +544,13 @@ private:
     if (domain_ptrs_.empty()) {
       ram_domain_.rebind(std::span(machine_->ram));
       rom_domain_.rebind(std::span(const_cast<std::vector<std::uint8_t>&>(machine_->config().rom)));
-      domain_ptrs_ = {&ram_domain_, &bus_domain_, &rom_domain_};
+      if (machine_->uses_ef9345()) {
+        video_ram_domain_.rebind(machine_->ef9345_video_ram());
+        charset_domain_.rebind(std::span(const_cast<std::vector<std::uint8_t>&>(machine_->config().charset)));
+        domain_ptrs_ = {&ram_domain_, &video_ram_domain_, &rom_domain_, &charset_domain_, &bus_domain_};
+      } else {
+        domain_ptrs_ = {&ram_domain_, &bus_domain_, &rom_domain_};
+      }
     }
     return domain_ptrs_;
   }
@@ -524,7 +585,9 @@ private:
   std::function<void(std::uint64_t, bool)> mem_hook_;
 
   ByteSpanDomain ram_domain_{"RAM", {}};
+  ByteSpanDomain video_ram_domain_{"Video RAM", {}};
   ByteSpanDomain rom_domain_{"BASIC ROM", {}, false};
+  ByteSpanDomain charset_domain_{"Character ROM", {}, false};
   BusDomain bus_domain_;
   std::vector<MemoryDomain*> domain_ptrs_;
 };
@@ -534,8 +597,9 @@ public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{
         "mc10", "", "TRS-80 MC-10 / Matra Alice", "TRS-80 MC-10 & Matra Alice", "Vitrine contributors",
-        "Tandy's TRS-80 MC-10, the 4K Micro Color Computer, and its French cousin the Matra & Hachette Alice: "
-        "an MC6803 at 0.89 MHz, the MC6847 video chip's text and graphics, 1-bit sound and cassette tapes.",
+        "Tandy's TRS-80 MC-10, the 4K Micro Color Computer, and its French cousins the Matra & Hachette Alice, "
+        "Alice 32 and Alice 90: an MC6803 at 0.89 MHz, the MC6847 or EF9345 video chip's text and graphics, "
+        "1-bit sound and cassette tapes.",
         "Tandy"};
     return kInfo;
   }
@@ -548,6 +612,10 @@ public:
          {{"4afff2b4c120334481aab7b02c3552bf76f1bc43", 8192, "mc10.rom", S::Ideal}}},
         {"mc10.alice", "Matra Alice BASIC ROM", false,
          {{"c2166b91e6396a311f486832012aa43e0d2b19f8", 8192, "alice.rom", S::Ideal}}},
+        {"mc10.alice32", "Matra Alice 32/90 BASIC ROM", false,
+         {{"f34e61c3cf711fb59ff4f1d4c0d2863dab0ab5d1", 16384, "alice32.rom", S::Ideal}}},
+        {"mc10.alice32.charset", "Matra Alice 32/90 EF9345 character ROM", false,
+         {{"d0ef530be33bfc296314e7152302d95fdf9520fc", 8192, "charset.rom", S::Ideal}}},
     };
     return kFirmware;
   }
