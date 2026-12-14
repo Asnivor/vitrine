@@ -29,7 +29,7 @@ Where each core stands on disks (checked against the code, 2026-12-14). Detail i
 
 | State | Cores |
 |---|---|
-| **No disk drive at all** | **Sord M5** (the FD-5 unit, its ROM declared), **Exidy Sorcerer** (the Exidy video/disk unit), **Sharp MZ** (MZ-80FD, MZ-1E05, the MZ-800's Quick Disk), **Mattel Aquarius** (the Quick Disk: its AQ-DOS ROM is local, the drive is unemulated by MAME too, and it shares the MZ-800's Mitsumi drive), **Jupiter Ace** (the Deep Thought interface, ROM in hand), **ZX81** (Larken, Timex FDD, ZXpand). The ZX80 had none worth building |
+| **No disk drive at all** | **Sord M5** (the FD-5 unit, its ROM declared), **Exidy Sorcerer** (the Exidy video/disk unit), **Sharp MZ** (MZ-80FD, MZ-1E05, the MZ-800's Quick Disk), **Mattel Aquarius** (the Quick Disk: its AQ-DOS ROM is local, the drive is unemulated by MAME too, and it shares the MZ-800's Mitsumi drive), **Jupiter Ace** (the Deep Thought interface: ROM, boot patch, schematic and format all in hand), **ZX81** (Larken, Timex FDD, ZXpand). The ZX80 had none worth building |
 | **Built, but blocked or partly working** | **Enterprise**: EXDOS hangs EXOS's start, so it is off by default. **Spectravideo**: the SV-801 controller is built, but there is no Disk BASIC or CP/M firmware to boot. **Colour Genie**: the EG2013 is built but untested with a real disk (none in TOSEC). **TI-99/4A**: single density only. **VTech**: reads only, no write-back. **Acorn Atom**: the 8271 reads, but a full `*DOS` session is untried. **Einstein**: several TOSEC games stay on a blank screen; write-back untested |
 | **High-level only** | **Commodore PET**: the IEEE drives are emulated at the DOS level, not by running their ROMs; sequential and relative files and the command channel are incomplete |
 | **Working** | ZX Spectrum (+3, +D, DISCiPLE, Opus, Beta 128, Didaktik), Amstrad CPC, PCW, SAM Coupé, BBC Micro, Electron, C64, C128, VIC-20, C16/Plus4 (true 1541/1551/1571/1581), Atari 8-bit, Apple II, Dragon/CoCo, Oric, MSX, MTX, TRS-80, Lynx |
@@ -42,8 +42,9 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 - **Aquarius Quick Disk**: disk images (the AQ-DOS ROM was found in MAME's `aquarius_cart` list; see
   [aquarius.md](aquarius.md)). Martin van der Steenoven's Quick Disk page refuses automated fetches: a copy saved by
   hand into `tools/newcores/ref/aquarius/docs/` would help.
-- **Jupiter Ace, Deep Thought disk interface**: disk images in its format, and its documentation (the ROM,
-  `jupace_dos_4.bin`, is local). Also any Ace speech software for the SP0256 add-on.
+- **Jupiter Ace, Deep Thought**: `.dti` disk images (none are public; the hardware, DOS, boot ROM patch and
+  format are now documented locally, see [jupace.md](jupace.md)). Also any Ace speech software for the SP0256
+  add-on.
 - **Sharp MZ floppies**: disk images for the MZ-80K's MZ-80FD and the MZ-700's MZ-1E05, and the MZ-1E05's ROM.
   (The MZ-800's Quick Disk images were found.)
 - **ZX81 disk interfaces**: the Larken or Timex FDD ROMs and disks, or ZXpand's firmware (optional).

@@ -168,7 +168,23 @@ so the pictures were reviewed with the duplicate rows removed; see the open item
 - **A 60 Hz model**: the Ace was British and there is none in MAME or the manual.
 - **The tape recorder's motor**: the Ace has no motor control line, so the deck is started by hand (Play Tape),
   as the manual tells the user to start the recorder.
-- **Deep Thought disk interface** (`jupace_dos_4.bin`): not emulated (MAME does not either).
+- **Deep Thought disk interface** (`jupace_dos_4.bin`): not emulated (MAME does not either). Everything needed to
+  build it is now local, in `G:\Repos\vitrine-wt\tools\newcores\ref\jupace\` (2026-12-14):
+  - the hardware: an MC6821 PIA and an MC6850 ACIA driving a Shugart 5.25" drive directly (no disk controller
+    chip), adapted from Elektor's "Floppy disk interface for the Junior" (November 1982; `docs/Elektor-[pages-31-42].pdf`),
+    with the board's schematic and both chips' data sheets (`docs/dt/DeepThoughtSchematic/`);
+  - the DOS (Jeff Shepherd's, 4K at &F000) and its commented disassembly (`docs/acedos-dt_rom.html`: the jump table
+    at &F800, DLOAD, DSAVE, DBSAVE, DBLOAD, CAT, XFORMAT...);
+  - the boot ROM: the standard Ace ROM with two patches (the Jupiter Ace Archive's comparison,
+    `docs/dt/bootrom-compare.png`): &002F-&0031 `22 18 3C` becomes `C3 15 F8` (a jump to the DOS's set-up at
+    &F815), and &0096-&0097 `00 00` becomes `FD FF` (QUIT's link field pointing at DLOAD, so the dictionary search
+    runs through the DOS's words first). The archive lists the patched ROM but offers no download, so the core
+    should apply the two patches when the interface is fitted, not ask for another file;
+  - the media: Simon Owen's `.dti` format (`deepthought/dti.txt`, "H2G2" header, a byte-level dump per track; the
+    recording is FM-like with the bit values reversed, 4 us cells, MC6850 frames of 8 data bits, odd parity and a
+    stop bit; each track a block of six &FF, &2A, the data and an 8-bit sum). The repository has no licence, so
+    take only the facts of the format and write the reader from them; no code from `extract.py`.
+  No `.dti` disk images are public, but XFORMAT makes a blank disk, so the interface can be tested end to end.
 - No tape recording (`SAVE` to a blank tape): the deck's recording is not wired, as on the ZX81; the Ace's SAVE
   writes the same port, so it would only need `TapeDeck::record_level` calls in `out()`.
 - The graphics characters printed on the digit keys (the 2x2 block patterns) are not drawn on the on-screen
