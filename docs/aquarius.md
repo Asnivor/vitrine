@@ -182,7 +182,10 @@ ASTROSMAH / © 1982 MATTEL ELECTRONICS", Night Stalker's title and Zero-In's tit
   8K each: `qd1_01.bin`, `qd1_02.bin` in MAME's `aquarius_cart` list, entry `qdisk`, local under
   `tests/data/local/aquarius/mame-sl/`) and an MC6852 serial controller at ports &E6-&E7 (drive 1) and &EA-&EB
   (drive 2), driving Mitsumi 2.8" Quick Disk drives: one spiral track, MFM, about 64K a side, 101 kbit/s, 423 rpm.
-  AQ-DOS adds `DIR`, `INIT`, `SAVE`, `LOAD`, `KILL`, `WRITE` (a machine-code block) and `DISKCOPY`. MAME's
+  AQ-DOS adds `DIR`, `INIT`, `SAVE`, `LOAD`, `KILL`, `WRITE` (a machine-code block, e.g. `WRITE "CODE", 1, 3900,
+  39A0, 3900`: name, drive, start, end, execution address) and `DISKCOPY` (it prompts for the file and both drives);
+  a formatted side holds 20 sectors of 2.5K, read and written in order, with a seek of up to about 8 s (Martin van
+  der Steenoven's Quick Disk page, saved by the user in `tools/newcores/ref/aquarius/docs/`). MAME's
   `bus/aquarius/qdisk.cpp` (BSD-3-Clause, in the reference folder) emulates the cartridge's ROM and MC6852 but not
   the drive. The same Mitsumi drive is the MZ-800/1500's Quick Disk (TOSEC 2025 has `.qdf` images for it), so a
   shared Quick Disk drive device would serve both. No Aquarius Quick Disk images are public (only collectors'
