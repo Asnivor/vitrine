@@ -512,27 +512,42 @@ std::uint8_t Wd1772::status() const {
       s |= S_DRQ_IP;
     }
   }
+  if (ready_from_drive_) {
+    // The WD1791's READY line: the selected drive has a disk in it and its motor is up to speed.
+    const bool ready = d != nullptr && d->disk != nullptr && d->motor_on && d->at_speed();
+    s = ready ? static_cast<std::uint8_t>(s & ~S_MO) : static_cast<std::uint8_t>(s | S_MO);
+  }
   return s;
 }
 
 std::uint8_t Wd1772::read(int reg) {
+  std::uint8_t value = 0;
   switch (reg & 3) {
   case 0: {
-    const auto s = status();
+    value = status();
     if (!int_sticky_) {
       set_intrq(false);
     }
-    return s;
+    break;
   }
-  case 1: return track_;
-  case 2: return sector_;
+  case 1:
+    value = track_;
+    break;
+  case 2:
+    value = sector_;
+    break;
   default:
     set_drq(false);
-    return data_;
+    value = data_;
+    break;
   }
+  return inverted_bus_ ? static_cast<std::uint8_t>(~value) : value;
 }
 
 void Wd1772::write(int reg, std::uint8_t value) {
+  if (inverted_bus_) {
+    value = static_cast<std::uint8_t>(~value);
+  }
   switch (reg & 3) {
   case 0:
     if ((value & 0xF0) == 0xD0) {

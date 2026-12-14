@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+// The FSMZ, MZ CP/M and MRS format readers below follow michalhucik's mzdisk:
+// Derived from: mzdisk src/libs/mzdsk_ipldisk/*, src/libs/mzdsk_cpm/*, src/libs/mzdsk_mrs/* (GPL-3.0)
+//   Copyright (C) 2015-2026 Michal Hucik, https://github.com/michalhucik/mzdisk
+
 #include "devices/storage/floppy/analysis/disk_info.h"
 
 #include "devices/storage/floppy/media/fm_format.h"
@@ -8,6 +12,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <map>
 #include <span>
 
@@ -710,6 +715,383 @@ bool read_mdos(const FluxDisk& disk, DiskReport& out) {
   return true;
 }
 
+// ---- Sharp MRS (Vlastimil Vesely's TRIPS FAT file system; mzdisk's FSMRS) ----
+//
+// The same MZ CP/M geometry (16 x 256-byte boot track, 9 x 512-byte data tracks), laid out as
+// 512-byte blocks numbered from track 0; the FAT starts at block 36 (marker &FA) and the directory
+// follows it (&FD). The FAT and directory are stored inverted. mzdisk's fsmrs_init detects the
+// original layout's third FAT sector, which is marked &FD rather than &FA.
+bool read_mz_mrs(const FluxDisk& disk, DiskReport& out) {
+  std::map<int, std::vector<DecodedSector>> cache;
+  auto decoded_track = [&](int cylinder, int side) -> const std::vector<DecodedSector>& {
+    const int key = (cylinder << 1) | side;
+    auto it = cache.find(key);
+    if (it == cache.end()) {
+      std::vector<DecodedSector> sectors;
+      if (const auto track = disk.track(cylinder, side)) {
+        WeakBitRng rng(0);
+        sectors = mfm_format::decode_sectors(*track, rng);
+      }
+      it = cache.emplace(key, std::move(sectors)).first;
+    }
+    return it->second;
+  };
+  const auto& boot_track = decoded_track(0, 1);
+  if (boot_track.size() != 16 || boot_track.front().data.size() != 256) {
+    return false;
+  }
+  const auto& first_track = decoded_track(0, 0);
+  if (first_track.size() != 9 || first_track.front().data.size() != 512) {
+    return false;
+  }
+  const auto read_block = [&](int block, std::vector<std::uint8_t>& dst) -> bool {
+    const int abstrack = block / 9;
+    const int sector = block % 9 + 1;
+    for (const auto& s : decoded_track(abstrack / 2, abstrack % 2)) {
+      if (s.r == sector && s.has_data && s.data.size() == 512) {
+        dst = s.data;
+        for (auto& b : dst) {
+          b = static_cast<std::uint8_t>(~b);
+        }
+        return true;
+      }
+    }
+    return false;
+  };
+  constexpr int kFatBlock = 36;
+  constexpr int kBlocks = 1440;
+  std::vector<std::uint8_t> fat;
+  if (!read_block(kFatBlock, fat) || fat.size() != 512 || fat[kFatBlock] != 0xFA) {
+    return false;
+  }
+  int pos = kFatBlock;
+  while (pos < 512 && fat[static_cast<std::size_t>(pos)] == 0xFA) {
+    ++pos;
+  }
+  int fat_sectors = pos - kFatBlock;
+  int dir_block = pos;
+  while (pos < 512 && fat[static_cast<std::size_t>(pos)] == 0xFD) {
+    ++pos;
+  }
+  int dir_sectors = pos - dir_block;
+  if (fat_sectors == 0 || dir_sectors == 0) {
+    return false;
+  }
+  if (fat_sectors == 2 && dir_block == kFatBlock + 2 && dir_sectors >= 2) {
+    // The original layout's third FAT sector is marked as a directory block.
+    fat_sectors = 3;
+    dir_block = kFatBlock + 3;
+    --dir_sectors;
+  }
+  if (fat_sectors > 3 || dir_sectors > 8) {
+    return false;
+  }
+  fat.resize(static_cast<std::size_t>(fat_sectors) * 512);
+  for (int s = 1; s < fat_sectors; ++s) {
+    std::vector<std::uint8_t> block;
+    if (!read_block(kFatBlock + s, block)) {
+      return false;
+    }
+    std::copy(block.begin(), block.end(), fat.begin() + s * 512);
+  }
+  int free_blocks = 0;
+  for (int i = 0; i < kBlocks; ++i) {
+    const std::uint8_t value = i < static_cast<int>(fat.size()) ? fat[static_cast<std::size_t>(i)] : 0;
+    if (value != 0xFF && value == 0) {
+      ++free_blocks;
+    }
+  }
+  std::vector<std::uint8_t> dir;
+  for (int s = 0; s < dir_sectors; ++s) {
+    std::vector<std::uint8_t> block;
+    if (!read_block(dir_block + s, block)) {
+      return false;
+    }
+    dir.insert(dir.end(), block.begin(), block.end());
+  }
+  out.filesystem = "MRS";
+  out.free_bytes = free_blocks * 512;
+  for (std::size_t i = 0; i + 32 <= dir.size(); i += 32) {
+    const auto* e = dir.data() + i;
+    if (e[0] <= 0x20 || e[11] == 0) {
+      continue;
+    }
+    const int blocks = e[14] | (e[15] << 8);
+    if (blocks > kBlocks) {
+      continue;
+    }
+    std::string name;
+    for (int k = 0; k < 8; ++k) {
+      name.push_back(e[k] >= 32 && e[k] < 127 ? static_cast<char>(e[k]) : '?');
+    }
+    while (!name.empty() && name.back() == ' ') {
+      name.pop_back();
+    }
+    std::string ext;
+    for (int k = 0; k < 3; ++k) {
+      ext.push_back(e[8 + k] >= 32 && e[8 + k] < 127 ? static_cast<char>(e[8 + k]) : '?');
+    }
+    while (!ext.empty() && ext.back() == ' ') {
+      ext.pop_back();
+    }
+    if (!ext.empty()) {
+      name += "." + ext;
+    }
+    if (name.empty()) {
+      name = "(no name)";
+    }
+    CatalogueEntry entry;
+    entry.name = std::move(name);
+    entry.size = blocks * 512;
+    out.files.push_back(std::move(entry));
+  }
+  return true;
+}
+
+// ---- Sharp MZ CP/M 2.x (mzdisk's DPB presets: SD 9x512 / 2K blocks, HD 18x512 / 4K blocks) ----
+//
+// The DSK's logical track 1 is the 16 x 256-byte boot track; the CP/M data area starts four
+// logical tracks in (abstrack 4 = cylinder 2, side 0), nine or eighteen 512-byte sectors a track.
+// A DPB block maps to a physical sector by 128-byte records, as mzdisk's mzdsk_cpm_block_to_physical.
+bool read_mz_cpm(const FluxDisk& disk, DiskReport& out) {
+  std::map<int, std::vector<DecodedSector>> cache;
+  auto decoded_track = [&](int cylinder, int side) -> const std::vector<DecodedSector>& {
+    const int key = (cylinder << 1) | side;
+    auto it = cache.find(key);
+    if (it == cache.end()) {
+      std::vector<DecodedSector> sectors;
+      if (const auto track = disk.track(cylinder, side)) {
+        WeakBitRng rng(0);
+        sectors = mfm_format::decode_sectors(*track, rng);
+      }
+      it = cache.emplace(key, std::move(sectors)).first;
+    }
+    return it->second;
+  };
+  const auto& boot_track = decoded_track(0, 1);
+  if (boot_track.size() != 16 || boot_track.front().data.size() != 256) {
+    return false;
+  }
+  const auto& first_track = decoded_track(0, 0);
+  if (first_track.empty() || first_track.front().data.size() != 512) {
+    return false;
+  }
+  const bool hd = first_track.size() == 18;
+  if (!hd && first_track.size() != 9) {
+    return false;
+  }
+  const int spt = hd ? 72 : 36;       // logical 128-byte records a track
+  const int block_size = hd ? 4096 : 2048;
+  const int phys_sectors = hd ? 18 : 9;
+  constexpr int kOff = 4;             // reserved logical tracks
+  constexpr int kDsm = 350;
+  constexpr int kDirEntries = 128;
+  const auto read_sector = [&](int abstrack, int sector) -> const DecodedSector* {
+    const auto& sectors = decoded_track(abstrack / 2, abstrack % 2);
+    for (const auto& s : sectors) {
+      if (s.r == sector && s.has_data && s.data.size() == 512) {
+        return &s;
+      }
+    }
+    return nullptr;
+  };
+  const auto read_block = [&](int block, std::vector<std::uint8_t>& dst) -> bool {
+    const int logical_sector = (block * block_size) / 128;
+    int abstrack = logical_sector / spt + kOff;
+    int sector = (logical_sector % spt) / 4 + 1;
+    int offset = (logical_sector % 4) * 128;
+    dst.clear();
+    while (static_cast<int>(dst.size()) < block_size) {
+      const auto* s = read_sector(abstrack, sector);
+      if (s == nullptr) {
+        return false;
+      }
+      dst.insert(dst.end(), s->data.begin() + offset, s->data.end());
+      offset = 0;
+      if (++sector > phys_sectors) {
+        sector = 1;
+        ++abstrack;
+      }
+    }
+    dst.resize(static_cast<std::size_t>(block_size));
+    return true;
+  };
+  // The directory is the first two allocation blocks (AL0 = &C0, AL1 = 0).
+  std::vector<std::uint8_t> dir;
+  for (int block = 0; block < 2; ++block) {
+    std::vector<std::uint8_t> data;
+    if (!read_block(block, data)) {
+      return false;
+    }
+    dir.insert(dir.end(), data.begin(), data.end());
+  }
+  struct File {
+    int user = 0;
+    std::string name;
+    bool read_only = false, system = false;
+    int size = 0;
+  };
+  std::vector<File> files;
+  std::vector<bool> used(static_cast<std::size_t>(kDsm + 1), false);
+  used[0] = true; // the directory's two blocks
+  used[1] = true;
+  bool any = false;
+  for (int i = 0; i < kDirEntries; ++i) {
+    const auto* e = dir.data() + i * 32;
+    if (e[0] == 0xE5 || e[0] > 15) {
+      continue;
+    }
+    any = true;
+    std::string name;
+    for (int k = 0; k < 8; ++k) {
+      const char c = static_cast<char>(e[1 + k] & 0x7F);
+      name.push_back(c >= 32 && c < 127 ? c : '?');
+    }
+    while (!name.empty() && name.back() == ' ') {
+      name.pop_back();
+    }
+    std::string ext;
+    for (int k = 0; k < 3; ++k) {
+      const char c = static_cast<char>(e[9 + k] & 0x7F);
+      ext.push_back(c >= 32 && c < 127 ? c : '?');
+    }
+    while (!ext.empty() && ext.back() == ' ') {
+      ext.pop_back();
+    }
+    if (!ext.empty()) {
+      name += "." + ext;
+    }
+    if (name.empty()) {
+      name = "(no name)";
+    }
+    const int extent = (e[14] << 5) | e[12];
+    const int size = (extent * 128 + e[15]) * 128;
+    const bool read_only = (e[9] & 0x80) != 0;
+    const bool system = (e[10] & 0x80) != 0;
+    auto found = std::find_if(files.begin(), files.end(), [&](const File& f) {
+      return f.user == e[0] && f.name == name;
+    });
+    if (found == files.end()) {
+      files.push_back(File{e[0], name, read_only, system, size});
+    } else {
+      found->size = std::max(found->size, size);
+    }
+    for (int k = 0; k < 16; k += 2) {
+      const int block = e[16 + k] | (e[17 + k] << 8); // 16-bit block numbers (DSM > 255)
+      if (block > 0 && block <= kDsm) {
+        used[static_cast<std::size_t>(block)] = true;
+      }
+    }
+  }
+  if (!any) {
+    return false;
+  }
+  out.filesystem = hd ? "MZ CP/M (HD)" : "MZ CP/M (SD)";
+  int free_blocks = 0;
+  for (int block = 0; block <= kDsm; ++block) {
+    if (!used[static_cast<std::size_t>(block)]) {
+      ++free_blocks;
+    }
+  }
+  out.free_bytes = free_blocks * block_size;
+  for (auto& file : files) {
+    CatalogueEntry entry;
+    entry.name = file.name;
+    entry.user = file.user;
+    entry.size = file.size;
+    entry.read_only = file.read_only;
+    entry.system = file.system;
+    out.files.push_back(std::move(entry));
+  }
+  return true;
+}
+
+// ---- Sharp FSMZ (the MZ-700/MZ-800 Disk BASIC format; mzdisk's FSMZ) ----
+//
+// 256-byte blocks, 16 to a cylinder: block 0 is the IPLPRO header, block 15 the DINFO block and
+// blocks 16-23 the directory (8 x 32-byte entries, the first reserved). A block's logical track is
+// block >> 4; the interface's head 0 is the DSK header's side 1, and the disk's bytes are stored
+// inverted (the MB8876's inverted data bus restores them). See mzdisk's mzdsk_ipldisk.h/c.
+bool read_fsmz(const FluxDisk& disk, DiskReport& out) {
+  std::map<int, std::vector<DecodedSector>> cache;
+  auto decoded_track = [&](int cylinder, int side) -> const std::vector<DecodedSector>& {
+    const int key = (cylinder << 1) | side;
+    auto it = cache.find(key);
+    if (it == cache.end()) {
+      std::vector<DecodedSector> sectors;
+      if (const auto track = disk.track(cylinder, side)) {
+        WeakBitRng rng(0);
+        sectors = mfm_format::decode_sectors(*track, rng);
+      }
+      it = cache.emplace(key, std::move(sectors)).first;
+    }
+    return it->second;
+  };
+  auto read_block = [&](int block, std::vector<std::uint8_t>& dst) -> bool {
+    const int logical_track = block >> 4;
+    const int cylinder = logical_track >> 1;
+    const int side = (logical_track & 1) ^ 1;
+    const auto& sectors = decoded_track(cylinder, side);
+    const auto* s = find(sectors, (block & 15) + 1);
+    if (s == nullptr || !s->has_data || s->deleted || s->data.size() != 256) {
+      return false;
+    }
+    dst.resize(256);
+    for (std::size_t i = 0; i < 256; ++i) {
+      dst[i] = static_cast<std::uint8_t>(~s->data[i]);
+    }
+    return true;
+  };
+  std::vector<std::uint8_t> boot;
+  if (!read_block(0, boot) || boot[0] != 0x03 || std::memcmp(boot.data() + 1, "IPLPRO", 6) != 0) {
+    return false;
+  }
+  std::vector<std::uint8_t> dinfo;
+  int free_blocks = 0;
+  if (read_block(15, dinfo)) {
+    const int total = dinfo[4] | (dinfo[5] << 8);
+    const int used = dinfo[2] | (dinfo[3] << 8);
+    free_blocks = std::max(total + 1 - used, 0);
+  }
+  out.filesystem = "FSMZ";
+  out.free_bytes = free_blocks * 256;
+  for (int position = 1; position < 64; ++position) {
+    std::vector<std::uint8_t> block;
+    if (!read_block(16 + position / 8, block)) {
+      break;
+    }
+    const auto* e = block.data() + (position & 7) * 32;
+    if (e[0] == 0) {
+      continue; // deleted or unused
+    }
+    CatalogueEntry entry;
+    for (int i = 0; i < 17; ++i) {
+      const int c = e[1 + i] & 0x7F;
+      if (c == 0 || c == 0x0D) {
+        break;
+      }
+      entry.name.push_back(c >= 32 && c < 127 ? static_cast<char>(c) : '?');
+    }
+    while (!entry.name.empty() && entry.name.back() == ' ') {
+      entry.name.pop_back();
+    }
+    if (entry.name.empty()) {
+      entry.name = "(no name)";
+    }
+    entry.size = e[20] | (e[21] << 8);
+    entry.read_only = e[18] != 0;
+    switch (e[0]) {
+    case 1: entry.kind = "machine code"; break;
+    case 2: entry.kind = "bootstrap"; entry.system = true; break;
+    case 3: entry.kind = "BASIC data"; break;
+    case 5: entry.kind = "BASIC"; break;
+    default: break;
+    }
+    out.files.push_back(std::move(entry));
+  }
+  return true;
+}
+
 } // namespace
 
 bool unusual(const DiskReport& report, const TrackReport& t) {
@@ -777,7 +1159,8 @@ DiskReport analyse_disk(const FluxDisk& disk) {
   }
   out.protection = detect_disk_protection(disk);
   if (!read_trdos(disk, out) && !read_mgt(disk, out) && !read_dfs(disk, out) && !read_adfs(disk, out) &&
-      !read_mdos(disk, out) && !read_sorcerer_cpm(disk, out)) {
+      !read_mdos(disk, out) && !read_sorcerer_cpm(disk, out) && !read_mz_mrs(disk, out) && !read_mz_cpm(disk, out) &&
+      !read_fsmz(disk, out)) {
     for (const auto* f : {&kPlus3, &kCpcData, &kCpcSystem}) {
       DiskReport attempt;
       if (read_cpm(disk, *f, attempt)) {

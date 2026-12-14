@@ -619,3 +619,58 @@ TEST_CASE("MGT images: .mgt and .img orders, a track a revolution, read through 
   const auto at = static_cast<std::ptrdiff_t>((3 * 2 + 1) * 5120 + 4 * 512);
   CHECK(data == std::vector<std::uint8_t>(mgt.begin() + at, mgt.begin() + at + 512));
 }
+
+TEST_CASE("WD1772 inverted bus complements every register and reads a sector", "[floppy][wd1772]") {
+  Rig rig;
+  rig.fdc.set_inverted_bus(true);
+  const auto invariant = [&](int reg, std::uint8_t value) { rig.fdc.write(reg, static_cast<std::uint8_t>(~value)); };
+  const auto raw_status = [&] { return static_cast<std::uint8_t>(~rig.fdc.read(0)); };
+  invariant(1, 0x5A);
+  CHECK(rig.fdc.track_register() == 0x5A);
+  CHECK(rig.fdc.read(1) == static_cast<std::uint8_t>(~0x5A));
+  CHECK(rig.fdc.peek(1) == static_cast<std::uint8_t>(~0x5A));
+  invariant(2, 0x03);
+  CHECK(rig.fdc.sector_register() == 0x03);
+  CHECK(rig.fdc.read(2) == static_cast<std::uint8_t>(~0x03));
+  const auto until_idle = [&] {
+    for (int guard = 0; guard < 200'000 && (raw_status() & kBusy) != 0; ++guard) {
+      rig.run(64);
+    }
+  };
+  invariant(0, 0x08);  // restore, h = 1
+  until_idle();
+  rig.run(ms(450));
+  invariant(3, 3);
+  invariant(0, 0x18);  // seek
+  until_idle();
+  invariant(2, 5);
+  invariant(0, 0x88);  // read sector, single
+  std::vector<std::uint8_t> data;
+  for (int guard = 0; guard < 200'000; ++guard) {
+    const auto s = raw_status();
+    if ((s & kDrq) != 0) {
+      data.push_back(static_cast<std::uint8_t>(~rig.fdc.read(3)));
+    } else if ((s & kBusy) == 0) {
+      break;
+    }
+    rig.run(32, 32);
+  }
+  REQUIRE(data.size() == 512u);
+  for (int i = 0; i < 512; ++i) {
+    REQUIRE(data[static_cast<std::size_t>(i)] == pattern(3, 0, 5, i));
+  }
+}
+
+TEST_CASE("WD1791 mode puts the drive's READY line in status bit 7 (MZ-1E05)", "[floppy][wd1772]") {
+  Rig rig;
+  rig.fdc.set_1791(true);
+  rig.fdc.select(0, 0);
+  CHECK((rig.fdc.read(0) & kMotor) != 0);  // motor off: not ready
+  rig.drive.motor_on = true;
+  rig.run(ms(100));
+  CHECK((rig.fdc.read(0) & kMotor) != 0);  // still spinning up
+  rig.run(ms(400));
+  CHECK((rig.fdc.read(0) & kMotor) == 0);  // ready
+  rig.drive.disk.reset();
+  CHECK((rig.fdc.read(0) & kMotor) != 0);  // no disk: not ready
+}
