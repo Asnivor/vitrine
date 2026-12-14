@@ -16,6 +16,11 @@ savestates replay exactly, and the debug services pass the `[allcores]` tests. O
 The Aquarius II's extra ROM makes 12K of system ROM. Its typewriter keyboard is electrically the same 8 x 6 matrix
 as the Aquarius's; the core uses the same matrix and the same key names. Its RAM (the real machine has 20K) is the
 2K base RAM plus the RAM cartridge selected in the Mini Expander (16K by default), as in MAME's `aquarius2`.
+Martin van der Steenoven's Aquarius II page (saved in `tools/newcores/ref/aquarius/docs/`) agrees: Radofin's "chess"
+design, sold by Radofin itself after Mattel left computers, the same 3.5 MHz Z80, 4K of RAM and character set, with
+Extended BASIC built into ROM and a 16K RAM cartridge in the box (20K in all). It behaves exactly as an Aquarius with
+the Extended BASIC cartridge. Its full-sized keyboard has a real space bar, and its reset switch sits beside the
+power switch. The on-screen keyboard still shows the Aquarius's rubber keys for it (an open item).
 
 ## The hardware as emulated
 
@@ -178,6 +183,8 @@ ASTROSMAH / © 1982 MATTEL ELECTRONICS", Night Stalker's title and Zero-In's tit
 
 ## Open items
 
+- **The Aquarius II's own on-screen keyboard**: a typewriter layout with a space bar, in place of the Aquarius's
+  rubber keys (same matrix, so only the layout and style change). A photograph is needed for its rows.
 - **No disk drive: the Quick Disk.** Radofin's Aquarius Quick Disk was a cartridge holding AQ-DOS (V1.01 and V1.02,
   8K each: `qd1_01.bin`, `qd1_02.bin` in MAME's `aquarius_cart` list, entry `qdisk`, local under
   `tests/data/local/aquarius/mame-sl/`) and an MC6852 serial controller at ports &E6-&E7 (drive 1) and &EA-&EB
