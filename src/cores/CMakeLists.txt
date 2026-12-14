@@ -295,6 +295,8 @@ vitrine_target_defaults(vitrine_svi)
 add_library(vitrine_sorcerer STATIC
   sorcerer/keyboard.cpp
   sorcerer/keyboard.h
+  sorcerer/micropolis.cpp
+  sorcerer/micropolis.h
   sorcerer/sorcerer.cpp
   sorcerer/sorcerer.h)
 target_link_libraries(vitrine_sorcerer PUBLIC vitrine::emu PRIVATE vitrine::devices)

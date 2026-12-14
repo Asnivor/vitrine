@@ -6,11 +6,13 @@
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Exidy Sorcerer and Sorcerer II, Vitrine's own. The memory map, the ports, the keyboard matrix, the cassette
-// UART and motor control and the snapshot format follow MAME's sorcerer driver (GPL-2.0-or-later, Kevin Thacker and
-// Robbbert), ported here under the GPL; the cassette encoding is MAME's sorc_cas.cpp (BSD-3-Clause). The machine
-// itself was checked against Exidy's Sorcerer Technical Manual (1979): the 64 x 30 display at &F080 with its
-// character generator in ROM at &F800 and the user-defined characters in RAM at &FC00, the monitor at &E000, the
-// ROM-PAC at &C000, and the monitor's command set (DUMP, ENTER, LOAD, SAVE, PP...). See docs/sorcerer.md.
+// UART and motor control, the snapshot format and the disk system's wiring follow MAME's sorcerer driver
+// (GPL-2.0-or-later, Kevin Thacker and Robbbert), ported here under the GPL; the cassette encoding is MAME's
+// sorc_cas.cpp (BSD-3-Clause), the Micropolis controller is micropolis.cpp (BSD-3-Clause) and the disk layout is
+// the shared formats/sorcerer (BSD-3-Clause). The machine itself was checked against Exidy's Sorcerer Technical
+// Manual (1979): the 64 x 30 display at &F080 with its character generator in ROM at &F800 and the user-defined
+// characters in RAM at &FC00, the monitor at &E000, the ROM-PAC at &C000, and the monitor's command set (DUMP,
+// ENTER, LOAD, SAVE, PP...). See docs/sorcerer.md.
 //
 // The machine: a Z80 at 2.106 MHz (the 12.638 MHz video clock / 6); RAM from &0000 (16K, 32K or 48K); the 8K
 // ROM-PAC at &C000; the monitor ROM at &E000; the 2K video RAM at &F000 (the screen's 64 x 30 characters from
@@ -23,10 +25,17 @@
 
 #include "common/hash.h"
 #include "cores/sorcerer/keyboard.h"
+#include "cores/sorcerer/micropolis.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/sound/dac/dac8.h"
 #include "devices/sound/synth/band_limited_synth.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
+#include "devices/storage/floppy/drives/floppy_drive.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
+#include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/crt_monitor/crt_monitor.h"
@@ -72,6 +81,7 @@ constexpr std::size_t kCharRomBase = 0xF800;
 constexpr std::size_t kPcgBase = 0xFC00;
 constexpr std::size_t kPacBase = 0xC000;
 constexpr std::size_t kMonitorBase = 0xE000;
+constexpr std::size_t kDiskRomBase = 0xBC00; // the disk system's 1K boot ROM
 
 constexpr std::uint32_t kBlack = 0xFF000000u;
 constexpr std::uint32_t kInk = 0xFFD8E8D0u; // a P1 green-white phosphor
@@ -110,6 +120,10 @@ const SettingsSchema& sync_schema_instance() {
                "A Centronics printer on the parallel port, printing to a file (the GUI keeps each print job in "
                "userdata/printer). Without it the port reads as not busy.",
                false);
+    s.add_enum("disk", "Disk system",
+               "The disk interface: the Micropolis controller at &BE00-&BE03 with its boot ROM at &BC00-&BFFF "
+               "(RAM to &BBFF), and its 332,640-byte CP/M disks. Off: no disk unit.",
+               "None", {{"None", "None"}, {"Micropolis", "Micropolis"}});
     return s;
   }();
   return schema;
@@ -273,12 +287,15 @@ class SorcererCore final : public Core,
                            private MediaBay,
                            private OnScreenKeyboard,
                            private DriveLight,
+                           private DriveActivity,
+                           private DiskInfo,
                            private TapeDeckStatus,
                            private Debuggable,
                            private Disassembler,
                            private Tracer,
                            private ExecHooks,
-                           private emu::Printer {
+                           private emu::Printer,
+                           private devices::FdcHost {
   friend struct Link;
 
 public:
@@ -305,6 +322,32 @@ public:
     monitor_rom_ = low;
     monitor_rom_.insert(monitor_rom_.end(), high.begin(), high.end());
     char_rom_ = need(fw.chars, "character ROM", 0x400);
+
+    disk_fitted_ = sync.get_string("disk") == "Micropolis";
+    if (disk_fitted_) {
+      const auto disk_boot = need("sorcerer.diskboot", "Micropolis boot ROM", 0x100);
+      const auto video_boot = need("sorcerer.videodisk", "video/disk unit boot ROM", 0x100);
+      boot_rom_.fill(0xFF);
+      std::copy(disk_boot.begin(), disk_boot.end(), boot_rom_.begin());
+      std::copy(video_boot.begin(), video_boot.end(), boot_rom_.begin() + 0x300);
+      disk_slot_ = media_slots_.size();
+      media_slots_.push_back({"drive_a", "Drive A", {"dsk"}});
+      media_slots_.push_back({"drive_b", "Drive B", {"dsk"}});
+      // The video/disk unit's FD1793 at ports &28-&2B, controlled by port &2C (MAME's sorcererd).
+      fdc2_.set_1793(true);
+      fdc2_.host = this;
+      for (auto& d : video_drives_) {
+        d.set_profile(devices::FloppyDriveProfile{77, 1, 300, 500, 6, 15});
+      }
+      fdc2_.drives = {&video_drives_[0], &video_drives_[1]};
+      fdc2_.configure_timing(1'000'000);  // the unit's 8 MHz crystal / 8
+      fdc2_.reset();
+      video_slot_ = media_slots_.size();
+      media_slots_.push_back({"video_a", "Video/disk unit drive A",
+                              {"dsk", "img", "hfe", "scp", "ipf", "td0", "trd", "scl", "ssd", "dsd"}});
+      media_slots_.push_back({"video_b", "Video/disk unit drive B",
+                              {"dsk", "img", "hfe", "scp", "ipf", "td0", "trd", "scl", "ssd", "dsd"}});
+    }
 
     auto_tape_ = sync.get_bool("auto_tape");
     accelerate_ = sync.get_bool("accelerate_loaders");
@@ -365,6 +408,15 @@ public:
         break;
       }
       cpu_.ExecuteOne();
+      if (disk_fitted_) {
+        // The video/disk unit's FD1793 runs on 1 MHz while the Z80 runs at 2.106 MHz: one chip clock per
+        // 2.106 CPU T-states.
+        video_fdc_phase_ += 1'000'000;
+        while (video_fdc_phase_ >= kCpuHz) {
+          video_fdc_phase_ -= kCpuHz;
+          fdc2_.clock(1);
+        }
+      }
     }
     sync_timers();
     while (render_line_ < kFrameLines) {
@@ -468,10 +520,51 @@ public:
         }
         deck_.sync_state(ar);
       });
+      if (disk_fitted_) {
+        ar.section("disk_media", 1, [&] {
+          for (std::size_t d = 0; d < kDiskCount; ++d) {
+            disks_[d].sync_state(ar, "sorcerer/disk" + std::to_string(d));
+            if (ar.is_reading() && disks_[d].current() != in_drive_[d]) {
+              load_drive(static_cast<int>(d));
+            }
+          }
+          for (std::size_t d = 0; d < kVideoCount; ++d) {
+            video_disks_[d].sync_state(ar, "sorcerer/video" + std::to_string(d));
+            if (ar.is_reading() && video_disks_[d].current() != in_video_[d]) {
+              load_video_drive(static_cast<int>(d));
+            }
+          }
+          micropolis_.sync_state(ar);
+          fdc2_.sync_state(ar);
+          for (auto& d : video_drives_) {
+            d.sync_state(ar);
+          }
+          ar.sync("video_port2c", video_port2c_);
+          ar.sync("video_wait", video_wait_);
+          ar.sync("video_drq_off", video_drq_off_);
+          ar.sync("video_intrq_off", video_intrq_off_);
+          ar.sync("video_fdc_phase", video_fdc_phase_);
+        });
+      }
       cpu_.sync_state(ar);
       dac_.sync_state(ar);
       synth_.sync_state(ar);
       monitor_.sync_state(ar);
+      if (disk_fitted_) {
+        for (std::size_t d = 0; d < kDiskCount; ++d) {
+          for (auto& e : disks_[d].entries()) {
+            e.value->sync_writes(ar);
+          }
+        }
+        for (std::size_t d = 0; d < kVideoCount; ++d) {
+          for (auto& e : video_disks_[d].entries()) {
+            e.value->sync_writes(ar);
+          }
+        }
+        if (ar.is_reading()) {
+          micropolis_.invalidate_caches();
+        }
+      }
     });
     if (ar.is_reading()) {
       audio_ = {};
@@ -483,6 +576,12 @@ public:
   [[nodiscard]] std::uint8_t read(std::uint16_t a) {
     if (a < 0x1000 && shadow_) {
       return monitor_rom_[a];
+    }
+    if (disk_fitted_ && a >= kDiskRomBase && a < 0xC000) {
+      if (a >= 0xBE00 && a < 0xBE04) {
+        return micropolis_.read(a - 0xBE00);
+      }
+      return boot_rom_[a - kDiskRomBase];
     }
     if (a < ram_.size()) {
       return ram_[a];
@@ -511,6 +610,12 @@ public:
     if (a < 0x1000 && shadow_) {
       return monitor_rom_[a];
     }
+    if (disk_fitted_ && a >= kDiskRomBase && a < 0xC000) {
+      if (a >= 0xBE00 && a < 0xBE04) {
+        return micropolis_.peek(a - 0xBE00);
+      }
+      return boot_rom_[a - kDiskRomBase];
+    }
     if (a < ram_.size()) {
       return ram_[a];
     }
@@ -535,6 +640,12 @@ public:
   void write(std::uint16_t a, std::uint8_t v) {
     if (a < 0x1000 && shadow_) {
       return; // the monitor ROM's shadow is read-only
+    }
+    if (disk_fitted_ && a >= kDiskRomBase && a < 0xC000) {
+      if (a >= 0xBE00 && a < 0xBE04) {
+        micropolis_.write(a - 0xBE00, v);
+      }
+      return; // the boot ROM and the controller's registers
     }
     if (a < ram_.size()) {
       ram_[a] = v;
@@ -590,6 +701,9 @@ public:
     case 0xFF: // the parallel port's status: tied high (no busy line)
       return 0xFF;
     default:
+      if (disk_fitted_ && port >= 0x28 && port <= 0x2B) {
+        return fdc2_.read(static_cast<int>(port - 0x28));
+      }
       return 0xFF;
     }
   }
@@ -641,6 +755,16 @@ public:
       return;
     }
     default:
+      if (disk_fitted_) {
+        if (port >= 0x28 && port <= 0x2B) {
+          fdc2_.write(static_cast<int>(port - 0x28), v);
+          return;
+        }
+        if (port >= 0x2C && port <= 0x2F) {
+          video_port2c_write(v);
+          return;
+        }
+      }
       return;
     }
   }
@@ -656,6 +780,10 @@ protected:
       return static_cast<OnScreenKeyboard*>(this);
     case ServiceId::DriveLight:
       return static_cast<DriveLight*>(this);
+    case ServiceId::DriveActivity:
+      return disk_fitted_ ? static_cast<DriveActivity*>(this) : nullptr;
+    case ServiceId::DiskInfo:
+      return disk_fitted_ ? static_cast<DiskInfo*>(this) : nullptr;
     case ServiceId::TapeDeck:
       return static_cast<TapeDeckStatus*>(this);
     case ServiceId::Debuggable:
@@ -930,13 +1058,139 @@ private:
     std::fill(std::begin(key_state_), std::end(key_state_), std::uint8_t{0x1F});
     reset_decoder();
     next_cass_tick_ = now();
+    cpu_.FlagW = false;
+    if (disk_fitted_) {
+      micropolis_.reset();
+      fdc2_.reset();
+      video_port2c_ = 0;
+      video_wait_ = false;
+      video_drq_off_ = true;
+      video_intrq_off_ = true;
+      video_fdc_phase_ = 0;
+      for (auto& d : video_drives_) {
+        d.motor_on = false;
+      }
+    }
+  }
+
+  // ---- the video/disk unit's FD1793 (ports &28-&2B, control &2C) ----
+
+  // MAME's sorcererd driver guesses the control byte's signals: bit 0 enables its wait generator, bit 2
+  // selects drive 0 and bit 3 drive 1; the chip is single density (dden_w(0)). When bit 0 is set the CPU
+  // is held on /WAIT between bytes until the FDC's DRQ or INTRQ comes.
+  void video_port2c_write(std::uint8_t value) {
+    video_port2c_ = value;
+    if ((value & 0x01) != 0) {
+      if (!video_wait_ && video_drq_off_ && video_intrq_off_) {
+        cpu_.FlagW = true;
+        video_wait_ = true;
+      }
+    }
+    int drive = -1;
+    if ((value & 0x04) != 0) {
+      drive = 0;
+    }
+    if ((value & 0x08) != 0) {
+      drive = 1;
+    }
+    fdc2_.select(drive, 0, false);
+    if (drive >= 0) {
+      video_drives_[static_cast<std::size_t>(drive)].motor_on = true;
+    }
+  }
+  void video_intrq(bool on) {
+    video_intrq_off_ = !on;
+    if (on) {
+      if (video_wait_) {
+        cpu_.FlagW = false;
+        video_wait_ = false;
+      }
+    } else if ((video_port2c_ & 0x01) != 0 && video_drq_off_ && !video_wait_) {
+      cpu_.FlagW = true;
+      video_wait_ = true;
+    }
+  }
+  void video_drq(bool on) {
+    video_drq_off_ = !on;
+    if (on) {
+      if (video_wait_) {
+        cpu_.FlagW = false;
+        video_wait_ = false;
+      }
+    } else if ((video_port2c_ & 0x01) != 0 && video_intrq_off_ && !video_wait_) {
+      cpu_.FlagW = true;
+      video_wait_ = true;
+    }
+  }
+  void on_fdc_interrupt(bool on) override {
+    if (disk_fitted_) {
+      video_intrq(on);
+    }
+  }
+  void on_fdc_data_request(bool on) override {
+    if (disk_fitted_) {
+      video_drq(on);
+    }
   }
 
   // ---- MediaBay ----
 
   [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
 
+  [[nodiscard]] bool disk_slot(std::size_t slot) const {
+    return disk_fitted_ && slot >= disk_slot_ && slot < disk_slot_ + kDiskCount;
+  }
+  void load_drive(int drive) {
+    const auto d = static_cast<std::size_t>(drive);
+    in_drive_[d] = disks_[d].current();
+    const auto* e = disks_[d].current_entry();
+    micropolis_.set_disk(drive, e != nullptr ? e->value : nullptr);
+  }
+  [[nodiscard]] bool video_slot(std::size_t slot) const {
+    return disk_fitted_ && slot >= video_slot_ && slot < video_slot_ + kVideoCount;
+  }
+  void load_video_drive(int drive) {
+    const auto d = static_cast<std::size_t>(drive);
+    in_video_[d] = video_disks_[d].current();
+    const auto* e = video_disks_[d].current_entry();
+    video_drives_[d].disk = e != nullptr ? e->value : nullptr;
+    // make the FDC re-read the track under the head
+    const int selected = fdc2_.selected_drive();
+    fdc2_.select(selected, 0, true);
+    fdc2_.select(selected, 0, false);
+  }
+
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
+    if (disk_slot(slot)) {
+      std::shared_ptr<devices::FluxDisk> disk;
+      try {
+        disk = std::make_shared<devices::FluxDisk>(devices::flux_from_sorcerer_disk(image));
+      } catch (const devices::DiskFormatError& e) {
+        throw std::runtime_error(e.what());
+      }
+      const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+      const auto d = slot - disk_slot_;
+      const auto index = disks_[d].add(std::move(name), hash, std::move(disk));
+      if (!disks_[d].current()) {
+        select(slot, index);
+      }
+      return index;
+    }
+    if (video_slot(slot)) {
+      std::shared_ptr<devices::FluxDisk> disk;
+      try {
+        disk = std::make_shared<devices::FluxDisk>(devices::load_disk_image(image));
+      } catch (const devices::DiskFormatError& e) {
+        throw std::runtime_error(e.what());
+      }
+      const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+      const auto d = slot - video_slot_;
+      const auto index = video_disks_[d].add(std::move(name), hash, std::move(disk));
+      if (!video_disks_[d].current()) {
+        select(slot, index);
+      }
+      return index;
+    }
     if (slot == rom_slot_) {
       if (image.size() != 0x2000) {
         throw std::runtime_error("Not a Sorcerer ROM-PAC: an 8K image of &C000-&DFFF is needed");
@@ -970,6 +1224,18 @@ private:
   }
 
   void select(std::size_t slot, std::optional<std::size_t> index) override {
+    if (disk_slot(slot)) {
+      const auto d = slot - disk_slot_;
+      disks_[d].set_current(index);
+      load_drive(static_cast<int>(d));
+      return;
+    }
+    if (video_slot(slot)) {
+      const auto d = slot - video_slot_;
+      video_disks_[d].set_current(index);
+      load_video_drive(static_cast<int>(d));
+      return;
+    }
     if (slot == rom_slot_) {
       if (!index) {
         rom_pac_.clear();
@@ -991,6 +1257,24 @@ private:
   }
 
   void remove(std::size_t slot, std::size_t index) override {
+    if (disk_slot(slot)) {
+      const auto d = slot - disk_slot_;
+      if (disks_[d].current() == index) {
+        select(slot, std::nullopt);
+      }
+      disks_[d].remove(index);
+      in_drive_[d] = disks_[d].current();
+      return;
+    }
+    if (video_slot(slot)) {
+      const auto d = slot - video_slot_;
+      if (video_disks_[d].current() == index) {
+        select(slot, std::nullopt);
+      }
+      video_disks_[d].remove(index);
+      in_video_[d] = video_disks_[d].current();
+      return;
+    }
     if (slot == rom_slot_) {
       rom_pac_.clear();
       rom_name_.clear();
@@ -1011,6 +1295,12 @@ private:
   }
 
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    if (disk_slot(slot)) {
+      return disks_[slot - disk_slot_].names();
+    }
+    if (video_slot(slot)) {
+      return video_disks_[slot - video_slot_].names();
+    }
     if (slot == rom_slot_) {
       return rom_name_.empty() ? std::vector<std::string>{} : std::vector<std::string>{rom_name_};
     }
@@ -1020,6 +1310,12 @@ private:
     return slot == tape_slot_ ? tapes_.names() : std::vector<std::string>{};
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    if (disk_slot(slot)) {
+      return disks_[slot - disk_slot_].current();
+    }
+    if (video_slot(slot)) {
+      return video_disks_[slot - video_slot_].current();
+    }
     if (slot == rom_slot_) {
       return rom_name_.empty() ? std::nullopt : std::optional<std::size_t>(0);
     }
@@ -1027,6 +1323,47 @@ private:
       return snapshot_name_.empty() ? std::nullopt : std::optional<std::size_t>(0);
     }
     return slot == tape_slot_ ? tapes_.current() : std::nullopt;
+  }
+  [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (disk_slot(slot)) {
+      const auto& q = disks_[slot - disk_slot_];
+      if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
+        return std::nullopt;
+      }
+      return Written{devices::sorcerer_disk_from_flux(*q.entries()[index].value), "dsk"};
+    }
+    if (video_slot(slot)) {
+      const auto& q = video_disks_[slot - video_slot_];
+      if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
+        return std::nullopt;
+      }
+      const auto out = devices::write_disk_image(*q.entries()[index].value, q.entries()[index].name, "dsk");
+      if (!out) {
+        return std::nullopt;
+      }
+      return Written{out->image, out->extension};
+    }
+    return std::nullopt;
+  }
+  [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
+    if (!disk_slot(slot) && !video_slot(slot)) {
+      return std::nullopt;
+    }
+    const auto* e = disk_slot(slot) ? disks_[slot - disk_slot_].current_entry()
+                                    : video_disks_[slot - video_slot_].current_entry();
+    return e != nullptr ? std::optional<bool>(e->value->write_protected) : std::nullopt;
+  }
+  bool set_write_protected(std::size_t slot, bool on) override {
+    if (!disk_slot(slot) && !video_slot(slot)) {
+      return false;
+    }
+    auto* e = disk_slot(slot) ? disks_[slot - disk_slot_].current_entry()
+                              : video_disks_[slot - video_slot_].current_entry();
+    if (e == nullptr) {
+      return false;
+    }
+    e->value->write_protected = on;
+    return true;
   }
   bool seek(std::size_t slot, std::size_t position) override {
     if (slot != tape_slot_ || position >= deck_.blocks().size()) {
@@ -1110,9 +1447,99 @@ private:
     return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", {}};
   }
 
-  // ---- DriveLight ----
-  [[nodiscard]] bool light_on() const override { return tape_playing(); }
-  [[nodiscard]] std::string light_label() const override { return "Tape"; }
+  // ---- DriveLight, DriveActivity and DiskInfo ----
+  [[nodiscard]] bool disk_active() const {
+    if (!disk_fitted_) {
+      return false;
+    }
+    for (const auto& d : video_drives_) {
+      if (d.motor_on) {
+        return true;
+      }
+    }
+    return micropolis_.motor_on();
+  }
+  [[nodiscard]] bool light_on() const override { return tape_playing() || disk_active(); }
+  [[nodiscard]] std::string light_label() const override { return disk_active() ? "Disk" : "Tape"; }
+  [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
+    std::vector<DriveActivity::Drive> out;
+    if (!disk_fitted_) {
+      return out;
+    }
+    for (std::size_t d = 0; d < kDiskCount; ++d) {
+      const auto& mechanism = micropolis_.drive(static_cast<int>(d)).mechanism;
+      DriveActivity::Drive a;
+      a.kind = "5.25inch";
+      a.motor = mechanism.motor_on;
+      a.disk = mechanism.disk != nullptr;
+      a.steps = mechanism.steps_taken;
+      a.step_ms = 20;
+      out.push_back(a);
+    }
+    for (const auto& mechanism : video_drives_) {
+      DriveActivity::Drive a;
+      a.kind = "5.25inch";
+      a.motor = mechanism.motor_on;
+      a.disk = mechanism.disk != nullptr;
+      a.steps = mechanism.steps_taken;
+      a.step_ms = 6;
+      out.push_back(a);
+    }
+    return out;
+  }
+  [[nodiscard]] int disk_drives() const override {
+    return disk_fitted_ ? static_cast<int>(kDiskCount + kVideoCount) : 0;
+  }
+  [[nodiscard]] DiskInfo::Live disk_live(int drive) const override {
+    if (!disk_fitted_ || drive < 0 ||
+        static_cast<std::size_t>(drive) >= kDiskCount + kVideoCount) {
+      return {};
+    }
+    if (static_cast<std::size_t>(drive) < kDiskCount) {
+      const auto& mechanism = micropolis_.drive(drive).mechanism;
+      return {mechanism.current_cylinder(), mechanism.motor_on};
+    }
+    const auto& mechanism = video_drives_[static_cast<std::size_t>(drive) - kDiskCount];
+    return {mechanism.current_cylinder(), mechanism.motor_on};
+  }
+  [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int drive) const override {
+    if (!disk_fitted_ || drive < 0 ||
+        static_cast<std::size_t>(drive) >= kDiskCount + kVideoCount) {
+      return std::nullopt;
+    }
+    if (static_cast<std::size_t>(drive) < kDiskCount) {
+      const auto d = static_cast<std::size_t>(drive);
+      const devices::FluxDisk* disk = micropolis_.drive(drive).mechanism.disk.get();
+      if (disk == nullptr) {
+        return std::nullopt;
+      }
+      if (disk != report_disk_[d] || disk->changes() != report_changes_[d]) {
+        report_disk_[d] = disk;
+        report_changes_[d] = disk->changes();
+        std::string name;
+        if (const auto c = disks_[d].current(); c && *c < disks_[d].entries().size()) {
+          name = disks_[d].entries()[*c].name;
+        }
+        report_[d] = devices::disk_info_report(devices::analyse_disk(*disk), std::move(name));
+      }
+      return report_[d];
+    }
+    const auto v = static_cast<std::size_t>(drive) - kDiskCount;
+    const devices::FluxDisk* disk = video_drives_[v].disk.get();
+    if (disk == nullptr) {
+      return std::nullopt;
+    }
+    if (disk != video_report_disk_[v] || disk->changes() != video_report_changes_[v]) {
+      video_report_disk_[v] = disk;
+      video_report_changes_[v] = disk->changes();
+      std::string name;
+      if (const auto c = video_disks_[v].current(); c && *c < video_disks_[v].entries().size()) {
+        name = video_disks_[v].entries()[*c].name;
+      }
+      video_report_[v] = devices::disk_info_report(devices::analyse_disk(*disk), std::move(name));
+    }
+    return video_report_[v];
+  }
 
   // ---- OnScreenKeyboard ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return sorcerer::keyboard_rows(); }
@@ -1239,8 +1666,10 @@ private:
   devices::Dac8 dac_;
   Model model_ = Model::Sorcerer;
   std::vector<std::uint8_t> ram_, video_ram_, pcg_, monitor_rom_, char_rom_, rom_pac_;
+  std::array<std::uint8_t, 0x400> boot_rom_{};
   std::array<std::uint32_t, static_cast<std::size_t>(kVisibleDots) * kVisibleLines> picture_{};
   std::string rom_name_, snapshot_name_;
+  bool disk_fitted_ = false;
 
   std::uint8_t portfe_ = 0, uart_format_ = 0, parallel_data_ = 0;
   bool shadow_ = true, rs232_ = false, baud_1200_ = false, tape_output_ = false;
@@ -1278,11 +1707,33 @@ private:
   MediaQueue<std::vector<devices::TapeBlock>> tapes_;
   std::optional<std::size_t> in_deck_;
 
+  // disks
+  static constexpr std::size_t kDiskCount = static_cast<std::size_t>(sorcerer::MicropolisController::kDrives);
+  sorcerer::MicropolisController micropolis_;
+  std::array<MediaQueue<std::shared_ptr<devices::FluxDisk>>, kDiskCount> disks_;
+  std::array<std::optional<std::size_t>, kDiskCount> in_drive_;
+  mutable std::array<const devices::FluxDisk*, kDiskCount> report_disk_{};
+  mutable std::array<std::uint64_t, kDiskCount> report_changes_{};
+  mutable std::array<std::optional<DiskInfo::Report>, kDiskCount> report_;
+  static constexpr std::size_t kVideoCount = 2;
+  devices::Wd1772 fdc2_;
+  std::array<devices::FloppyDrive, kVideoCount> video_drives_;
+  std::array<MediaQueue<std::shared_ptr<devices::FluxDisk>>, kVideoCount> video_disks_;
+  std::array<std::optional<std::size_t>, kVideoCount> in_video_;
+  mutable std::array<const devices::FluxDisk*, kVideoCount> video_report_disk_{};
+  mutable std::array<std::uint64_t, kVideoCount> video_report_changes_{};
+  mutable std::array<std::optional<DiskInfo::Report>, kVideoCount> video_report_;
+  std::uint8_t video_port2c_ = 0;
+  bool video_wait_ = false, video_drq_off_ = true, video_intrq_off_ = true;
+  std::int64_t video_fdc_phase_ = 0;
+
   // media
   std::vector<MediaSlot> media_slots_{{"tape", "Tape", {"wav", "csw", "tzx", "tap"}},
                                       {"rom", "ROM-PAC (&C000-&DFFF)", {"bin", "rom"}},
                                       {"snapshot", "Snapshot (.snp)", {"snp"}, false}};
   const std::size_t tape_slot_ = 0, rom_slot_ = 1, snapshot_slot_ = 2;
+  std::size_t disk_slot_ = 3;
+  std::size_t video_slot_ = 5;
 
   // output
   std::span<const std::int16_t> audio_;
@@ -1359,7 +1810,8 @@ public:
                                 "Exidy Sorcerer",
                                 "Vitrine contributors",
                                 "The Exidy Sorcerer and Sorcerer II: a Z80 home computer with a 64 x 30 character "
-                                "display, user-defined graphics, ROM-PAC cartridges and a cassette interface.",
+                                "display, user-defined graphics, ROM-PAC cartridges, a cassette interface, and "
+                                "the Micropolis disk system for CP/M (with the video/disk unit's FD1793).",
                                 "Exidy"};
     return kInfo;
   }
@@ -1387,6 +1839,14 @@ public:
          "Sorcerer II monitor ROM, second half (&E800-&EFFF)",
          false,
          {{"b94127bfe99e5dc1cf5dbbb7d1b099b0ca036cd0", 2048, "EXM011 2.2e (exm011-2.2e)", KnownDump::Status::Ideal}}},
+        {"sorcerer.diskboot",
+         "Sorcerer Micropolis disk boot ROM (&BC00-&BCFF)",
+         false,
+         {{"cd1ef5fb0312cd1640e0853d2442d7d858bc3e3b", 256, "DiskBoot (1979)(Exidy Inc.)", KnownDump::Status::Ideal}}},
+        {"sorcerer.videodisk",
+         "Sorcerer video/disk unit boot ROM (&BF00-&BFFF)",
+         false,
+         {{"99678e3cc4f315a0cf7d52aae511e405dc314190", 256, "boot.bin (video/disk unit)", KnownDump::Status::Ideal}}},
     };
     return kFirmware;
   }

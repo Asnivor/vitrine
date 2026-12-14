@@ -1,7 +1,9 @@
 # Exidy Sorcerer core
 
-**Status (2026-12-13): working for the monitor, the ROM-PAC and snapshots; the cassette interface reads real
-recordings but the local MP3-sourced tape still fails its CRC; the disk unit is not implemented.**
+**Status (2026-12-14): working for the monitor, the ROM-PAC, snapshots and the disk system (the Micropolis
+controller boots CP/M from the 332,640-byte disks, writes and reads files back, and has write-back, savestates,
+drive sounds and the disk panel; the video/disk unit's FD1793 ports and boot ROM are fitted); the cassette
+interface reads real recordings but the local MP3-sourced tape still fails its CRC.**
 
 The core id is `sorcerer`; the launcher's maker is Exidy. Tests are tagged `[sorcerer]` (and `[local]` where they
 need the local firmware or media), in `src/cores/sorcerer/tests/sorcerer_tests.cpp`.
@@ -12,7 +14,9 @@ need the local firmware or media), in `src/cores/sorcerer/tests/sorcerer_tests.c
   the 4K power-on monitor in two 2K ROMs at &E000, the 8K ROM-PAC cartridge slot at &C000, and the character
   generator's fixed 128 characters in a 1K ROM at &F800. The Sorcerer II differs only in its monitor ROM, so it is
   a second `model` value using the `sorcerer2_*` firmware. (Exidy's later 4 MHz production run is not modelled:
-  the core runs at 2.106 MHz for both models.)
+  the core runs at 2.106 MHz for both models.) The `disk` sync setting fits the Sorcerer's disk system (MAME's
+  `sorcererd` machine): the Micropolis controller and its boot ROM (with the video/disk unit's FD1793 at ports
+  &28-&2B and its boot ROM at &BF00), RAM top &BBFF and CP/M's 332,640-byte disks. It is off by default.
 
 ## The hardware as emulated
 
@@ -73,6 +77,31 @@ TAP go through the shared reader.
 user-defined characters from &FC00 are restored (the monitor and character ROM are skipped), the registers and PC
 are taken from the header, and the CPU runs from there.
 
+**Disk system (sync setting `disk` = `Micropolis`).** The 1K boot ROM is decoded at &BC00-&BFFF over RAM (so the
+monitor's RAM probe stops at &BC00 and top of RAM is &BBFF, as MAME's `sorcererd`): MAME's `diskboot.dat` at
+&BC00 and the video/disk unit's `boot.bin` at &BF00. Type `GO BC00` at the monitor to boot CP/M. The Micropolis
+controller is memory-mapped at &BE00-&BE03 (writes to &BE00/&BE01 are commands and reads status; &BE02/&BE03
+read or write the data stream). Its command byte's top three bits select drive (bits 0-1), step (bit 0 in or
+out), set write or reset. A sector is 270 bytes: &FF, the track, the sector, ten zeroes, the 256-byte data field
+and a checksum byte (the 268 bytes after the marker added with carry from byte to byte, the sum CP/M's BIOS and
+the boot stub check). MAME's `micropolis.cpp` models the read side and advances the sector number on every read of
+&BE00 (by 3 then 4, modulo 16) so the boot and BIOS polling loops see every sector; the write side is taken from
+the Sorcerer CP/M 2.2 BIOS on the local disks, which sends the whole 270-byte record to &BE02 after command 4.
+The core keeps each disk as shared FM tracks of the 16 256-byte data fields (the shared `formats/sorcerer` layout),
+rebuilds the 270-byte record on a read, and splits a written record back into the data field and track; write-back
+reconstructs the 332,640-byte `.dsk`. The two drives are 5.25" single-sided 77-track mechanisms (`DriveActivity`,
+motor and steps; `DriveLight` "Disk"). `DiskInfo` and `vitrine-cli disk-info` read the CP/M directory on track 2
+(128 entries, 2K allocation blocks, tracks 0-1 the CP/M system) and list its files and free space.
+
+The video/disk unit's FD1793 is on I/O ports &28-&2B (status/command, track, sector, data) with its control
+port &2C, through the shared WD1772/FD1793 controller (`set_1793`) at the unit's 1 MHz clock. As in MAME's
+driver, which marks the wiring as guesswork, port &2C bit 0 enables a /WAIT generator between data bytes (the CPU
+is held until the FDC's DRQ or INTRQ), bits 2 and 3 select drive 0 or 1, and the chip is run at single density
+(`dden_w(0)`). Its two drives have media slots `video_a` and `video_b` taking the shared disk formats. MAME's
+`dden_w(0)` and drive-select bits are guesses, and no image for the unit's own disks is in the local set; the
+working disk path is the Micropolis controller and CP/M. (MAME's second FD1793 at port &30 belongs to the
+Digitrio/SCUAMON `sorcererb` variant, which is not modelled.)
+
 ## References and licences
 
 - **MAME's Exidy Sorcerer driver**, `src/mame/exidy/sorcerer.cpp`, `sorcerer.h`, `sorcerer_m.cpp`
@@ -82,6 +111,12 @@ are taken from the header, and the CPU runs from there.
   `licenses/MAME-sorcerer-GPL-2.0-or-later.txt`.
 - **MAME's `src/lib/formats/sorc_cas.cpp`** (BSD-3-Clause, copyright-holder Robbbert): the Kansas City cassette
   encoding's baud rates and pulse lengths.
+- **MAME's `src/mame/exidy/micropolis.cpp`, `micropolis.h`** (BSD-3-Clause, copyright-holder Robbbert): the
+  Micropolis controller's ports, status bits, stepping and sector advance. The write protocol is from the local
+  CP/M 2.2 BIOS's Micropolis routines (`CBIOS`/`BIOS` on the CP/M disk) and the disk boot stub.
+- **MAME's `src/lib/formats/sorc_dsk.cpp`, `sorc_dsk.h`** (BSD-3-Clause, copyright-holder Robbbert): the
+  332,640-byte disk layout (77 tracks of 16 sectors of 270 bytes, the data field at offset 13). The checksum and
+  the shared-format conversion are Vitrine's, in `src/devices/storage/floppy/formats/sorcerer/`.
 - **Exidy's Sorcerer Technical Manual** (1979) and the **Sorcerer II Technical Manual** (December 1979): the
   memory map, the screen's addresses and character generator, the ports, the monitor's command set (DUMP, ENTER,
   TEST, MOVE, SAVE, FILES, LOAD, GO, PP, SET), the cassette format, the keyboard and the parallel/serial ports.
@@ -100,6 +135,12 @@ committed).
 | `sorcerer.exchr1` | `sorcerer_exchr-1.20d` | 1024 | `2bf07a59c506b6e0c01ec721fb7b747b20f5dced` | yes (both models) |
 | `sorcerer.exm011_1` | `sorcerer2_exm011-1.1e` | 2048 | `d7e0ada64d72d33e0790690be86a36020b41fd0d` | Sorcerer II only |
 | `sorcerer.exm011_2` | `sorcerer2_exm011-2.2e` | 2048 | `b94127bfe99e5dc1cf5dbbb7d1b099b0ca036cd0` | Sorcerer II only |
+| `sorcerer.diskboot` | `sorcererd_diskboot.dat` | 256 | `cd1ef5fb0312cd1640e0853d2442d7d858bc3e3b` | disk setting only |
+| `sorcerer.videodisk` | `sorcererd_boot.bin` | 256 | `99678e3cc4f315a0cf7d52aae511e405dc314190` | disk setting only |
+
+`diskboot.dat` is the Micropolis boot ROM at &BC00 (MAME's `sorcererd` `diskboot` region); `boot.bin` is the
+video/disk unit's boot ROM at &BF00. Both are from MAME's merged `sorcererd` set, copied to the local firmware
+directory with the `sorcererd_` prefix. Both are needed when the disk setting is fitted.
 
 The other Sorcerer II monitors in the local set (EXMON 1.2, DWMON 2.2A/C, DDMON, ADSMON, TVI-MON) are not declared
 yet; see the open items.
@@ -120,7 +161,8 @@ CapsLock, Escape, Tab, Backspace, Return, the keypad, and Left Alt for GRAPHIC).
 ## Settings
 
 Sync settings (fixed per instance): `model` (Sorcerer, SorcererII), `ram` (16, 32, 48; default 48), `auto_tape`,
-`accelerate_loaders`, `printer`.
+`accelerate_loaders`, `printer`, `disk` (None or Micropolis; default None; fits the disk system; CP/M needs the
+48K default).
 
 Cosmetic settings: `display` (Monitor/CRT or Clean), `phosphor` (Green or White), `volume` (the parallel-port DAC).
 
@@ -133,19 +175,43 @@ Cosmetic settings: `display` (Monitor/CRT or Clean), `phosphor` (Green or White)
   monitor's `PP` command jumps to it (BASIC's `READY`); the monitor's power-on check for the PAC runs only before
   media are inserted.
 - **Snapshot** (`snapshot` slot, `.snp`, applied at once): MAME's format, for the TOSEC snapshots.
+- **Disk** (`drive_a`, `drive_b` slots, `.dsk`): the Micropolis controller's two drives, 332,640-byte CP/M disks
+  (77 tracks of 16 sectors of 270 bytes). `cpm.zip` has two CP/M system disks; `Inc. v2.1` is in the local TOSEC
+  set. Writes come back as a `.dsk` image through `MediaBay::written`, are kept in savestates, and
+  `vitrine-cli disk-info` lists the CP/M catalogue (geometry, files and free space). The video/disk unit has
+  `video_a` and `video_b` slots for its drives, taking the shared disk formats (no local image for the unit).
 
 ## Tests and results
 
-`vitrine_tests.exe "[sorcerer]"`: **9 cases, 731 assertions, all pass** (2026-12-13).
+`vitrine_tests.exe "[sorcerer]"`: **14 cases, 2027 assertions, all pass** (2026-12-14, local firmware and
+media). `[sorcerer-format]`: **3 cases, 7 assertions, all pass** (the shared Sorcerer image format).
 
 - both models boot to the monitor's prompt (local firmware);
 - the monitor answers `DU 0`, and Standard BASIC in a joined ROM-PAC answers `PRINT 6*7` (`42`);
-- a run is deterministic and a savestate at frame 100 replays to the same digest;
+- a run is deterministic and a savestate at frame 100 replays it;
 - the local Fastgammon WAV is parsed into a tape block;
 - BASIC's `CLOAD` turns the motor on, the deck plays and the UART receives the recording;
 - the Galaxian `.snp` restores a picture and a program counter, and the state round-trips;
 - Extended BASIC in an 8K ROM-PAC starts (`READY`);
-- the CRT monitor locks and shows the prompt.
+- the CRT monitor locks and shows the prompt;
+- **CP/M boots from `cpm disk1.dsk`**: `GO BC00` brings up `45K CP/M VERS 1.42/3`, `DIR` lists the files,
+  `DriveActivity` shows the drive running and stepping, `DiskInfo` reports the CP/M catalogue, and `SAVE 1
+  TEST.DAT` writes a file that appears in `MediaBay::written`, in the analysed image, and in `DIR TEST.DAT` on
+  a fresh machine booted from the written disk (local);
+- **a program runs from disk**: `MAZE.COM` asks for its level and draws the maze (local); the picture was dumped
+  with `vitrine-cli run ... --dump` and checked: the title `*** The Amazing Maze *** by Brian Wyvill. Time:` and
+  the maze graphics;
+- **the disk interface is deterministic and its savestates replay** (a state saved after CP/M boots replays to
+  the same digest on a second machine and after loading);
+- **a written disk is part of the savestate**: loading a state saved before `SAVE` drops the write, and loading
+  the state saved after it brings the written file back (local);
+- **the video/disk unit is fitted**: the boot ROMs are at &BC00 and &BF00, its two drives and media slots exist,
+  and a disk inserted into `video_a` appears in the drive list and the disk panel (local).
+
+Checked by hand: `vitrine-cli disk-info` on `cpm.zip` reports 77 cylinders, 1 side, CP/M, 16 sectors of 256 bytes
+per track, 36K free and the 36 files (`DISKCOPY.COM`, `PIP.COM`, `MAZE.COM`, `MBASIC.COM`...). A Lua-driven
+`vitrine-cli run --sync disk=Micropolis --setting display=Clean --dump` booted CP/M, typed `MAZE` and `0`, and the
+final PNG showed the maze.
 
 ## Open items
 
@@ -161,15 +227,16 @@ Cosmetic settings: `display` (Monitor/CRT or Clean), `phosphor` (Green or White)
   itself be wrong: the core's own decode reads the header). A clean recording, or MAME's `.tape` bytes, would show
   whether the decoder or the recording is at fault. `[.sorcerertape]` runs the full CLOAD.
 - A test that accelerated and real-time loads leave the same memory (blocked by the above).
-- **The disk unit**: the Exidy video/disk unit's FD1793 at &28-&2B, its boot PROM at &BC00 and the Micropolis
-  332,640-byte images are not implemented (the setting was removed rather than left dead).
+- **The video/disk unit's own disks**: its FD1793 ports, control port and boot ROM are fitted, but MAME's own
+  emulation of the unit is guesswork (it locks up after the sign-on), no image for its drives is in the local set,
+  and its single-density/drive-select wiring has not been tested against real software. The Micropolis controller
+  and CP/M are the working path.
 - Sorcerer II monitor variants (EXMON 1.2, DWMON, DDMON, ADSMON, TVI-MON) as extra firmware dumps or models.
 - The Word Processor as a ROM-PAC test; its image is 8,193 bytes (a header byte).
 - The cassette's transmit side (SAVE to a recording), a second cassette deck, MAME's `.tape`/`.cas` cassette
   format, the RS232 port, and printer strobe/status detail.
 - The video is drawn a scanline at a time from the screen RAM as it is at the line's start (no mid-line changes
   or snow); the CRT profile is a generic monochrome one, not measured from an Exidy monitor.
-- No disk drive sounds (`DriveActivity`), as there is no disk unit yet.
 
 ## Decisions
 
@@ -180,4 +247,24 @@ Cosmetic settings: `display` (Monitor/CRT or Clean), `phosphor` (Green or White)
   recordings; the band is half the recent peak (fitted against Fastgammon, where it minimises the two copies'
   differences). Other formats use the shared reader.
 - **The display defaults to the CRT monitor**, with a clean mode offered as a cosmetic setting.
-- **The disk setting was removed** rather than exposing a switch that does nothing.
+- **The disk system is one sync setting (`disk`: None/Micropolis), off by default.** On, it fits MAME's
+  `sorcererd` machine: the Micropolis controller, the 1K boot ROM at &BC00-&BFFF (diskboot and the video unit's
+  boot.bin), the FD1793 ports at &28-&2B with the &2C control/wait port, and RAM top &BBFF (the boot ROM decode
+  stops the monitor's RAM probe at &BC00). CP/M needs the default 48K.
+- **The Micropolis controller keeps MAME's sector advance on status reads** (3 then 4, modulo 16), because the
+  boot ROM and CP/M BIOS poll &BE00 for a sector number; the 270-byte record is rebuilt from the 256-byte data
+  field with the CP/M checksum (ADC with carry). The write protocol (command 4, the 270 bytes, the drive's track
+  and the latched sector) is from the disk's own CP/M BIOS, which MAME's driver does not implement; write-back
+  touches the shared FM tracks, and the shared Sorcerer format rebuilds the 332,640-byte image.
+- **The shared Sorcerer format stores the 256-byte data fields in FM sectors** (IDs 0-15, 256 bytes, 77 tracks)
+  so `disk-info`, the disk panel and the shared analysis read the disk; the eight sectors of `cpm disk2.dsk`
+  whose stored checksum byte disagrees with CP/M's sum are normalised to CP/M's checksum if that disk is written
+  back. The Micropolis controller itself never looks at the FM framing: it synthesises the 270-byte record.
+- **The drives are reported as `5.25inch`** in `DriveActivity` (MAME's legacy floppy interface tags them 8"; the
+  drive-sound kinds offered are 3", 3.5" and 5.25"), with 20 ms steps for the Micropolis software stepping and
+  6 ms for the FD1793.
+- **The video/disk unit's FD1793 is wired as MAME guesses**: single density, port &2C bit 0 the /WAIT generator,
+  bits 2/3 the drive select, and two 77-track drives on video media slots. The second FD1793 at port &30 in
+  MAME's `sorcererb` (Digitrio/SCUAMON) variant is not modelled.
+- **The disk setting needs both boot ROMs** (`sorcerer.diskboot` and `sorcerer.videodisk`), declared optional so
+  the tape/ROM tests still run without them; the CP/M tests skip when either is absent.
