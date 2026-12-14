@@ -715,6 +715,117 @@ bool read_mdos(const FluxDisk& disk, DiskReport& out) {
   return true;
 }
 
+// ---- Sord FD-5 DOS ----
+// 40 tracks, one side, sixteen 256-byte sectors numbered 1-16: 640 blocks, block = track * 16 + (R - 1). Block 0
+// (with a copy in block 7) is the 128-byte volume descriptor; its geometry table at offset 0x1C is the one the
+// FD-5 ROM copies from its own &1705 (40 tracks, 1 side, 16 sectors, 68 directory entries, data from block 30).
+// Blocks 8-12 hold the allocation map (640 16-bit words: &FFFF free, &FFFD end of a file's chain, &FFFE system),
+// blocks 13-29 the directory (68 entries of 64 bytes) and blocks 30-639 the data. An entry's first 43 bytes are
+// the M5-side file header (byte 0 type, bytes 1-9 name, bytes 10-13 load address and length, bytes 14-15 entry
+// point for a machine-code file); its FD-5 part has the first data block at 0x2F, the EOF block at 0x35 and the
+// EOF offset in that block at 0x3B, so the size is EOF block * 256 + offset.
+struct Fd5Disk {
+  const FluxDisk& disk;
+  std::map<int, std::vector<DecodedSector>> cache;
+
+  const DecodedSector* sector(int block) {
+    if (block < 0 || block >= 40 * 16) {
+      return nullptr;
+    }
+    const int cylinder = block / 16;
+    auto it = cache.find(cylinder);
+    if (it == cache.end()) {
+      std::vector<DecodedSector> t;
+      if (const auto tr = disk.track(cylinder, 0)) {
+        WeakBitRng rng(0);
+        t = mfm_format::decode_sectors(*tr, rng);
+      }
+      it = cache.emplace(cylinder, std::move(t)).first;
+    }
+    const auto* s = find(it->second, block % 16 + 1);
+    if (s == nullptr || s->n != 1 || s->data.size() != 256 || !s->data_crc_ok || s->deleted) {
+      return nullptr;
+    }
+    return s;
+  }
+  std::vector<std::uint8_t> block(int n) {
+    const auto* s = sector(n);
+    return s != nullptr ? s->data : std::vector<std::uint8_t>{};
+  }
+};
+
+bool read_fd5dos(const FluxDisk& disk, DiskReport& out) {
+  Fd5Disk d{disk, {}};
+  const auto volume = d.block(0);
+  if (volume.size() != 256) {
+    return false;
+  }
+  const auto* g = volume.data() + 0x1C;
+  if (g[0] != 40 || g[3] != 1 || g[5] != 16 || g[7] != 128 || g[8] != 2 || g[0x19] != 30) {
+    return false;  // not the FD-5's volume descriptor
+  }
+  std::vector<std::uint8_t> dir;
+  for (int b = 13; b <= 29; ++b) {
+    const auto block = d.block(b);
+    if (block.empty()) {
+      return false;
+    }
+    dir.insert(dir.end(), block.begin(), block.end());
+  }
+  std::vector<CatalogueEntry> files;
+  for (std::size_t at = 0; at + 64 <= dir.size(); at += 64) {
+    const auto* e = dir.data() + at;
+    if (e[0] == 0) {
+      continue;  // free entry
+    }
+    std::string name;
+    for (int i = 2; i <= 10; ++i) {
+      if (e[i] == 0) {
+        break;
+      }
+      name.push_back(e[i] >= 0x20 && e[i] < 0x7F ? static_cast<char>(e[i]) : '?');
+    }
+    while (!name.empty() && name.back() == ' ') {
+      name.pop_back();
+    }
+    CatalogueEntry f;
+    f.name = name.empty() ? "(no name)" : name;
+    f.size = (e[0x35] | (e[0x36] << 8)) * 256 + e[0x3B];
+    const std::uint8_t type = e[1];
+    if (type == 0x80) {
+      f.kind = "BASIC";
+    } else if (type == 0x00 || type == 0x02) {
+      f.kind = "CODE";
+      f.address = e[0x0B] | (e[0x0C] << 8);
+      f.length = e[0x0D] | (e[0x0E] << 8);
+    }
+    files.push_back(std::move(f));
+  }
+  int free_blocks = -1;
+  std::vector<std::uint8_t> map;
+  bool map_ok = true;
+  for (int b = 8; b <= 12; ++b) {
+    const auto block = d.block(b);
+    if (block.empty()) {
+      map_ok = false;
+      break;
+    }
+    map.insert(map.end(), block.begin(), block.end());
+  }
+  if (map_ok) {
+    free_blocks = 0;
+    for (std::size_t i = 0; i + 1 < map.size(); i += 2) {
+      if ((map[i] | (map[i + 1] << 8)) == 0xFFFF) {
+        ++free_blocks;
+      }
+    }
+  }
+  out.filesystem = "FD-5 DOS";
+  out.files = std::move(files);
+  out.free_bytes = free_blocks < 0 ? -1 : free_blocks * 256;
+  return true;
+}
+
 // ---- Sharp MRS (Vlastimil Vesely's TRIPS FAT file system; mzdisk's FSMRS) ----
 //
 // The same MZ CP/M geometry (16 x 256-byte boot track, 9 x 512-byte data tracks), laid out as
@@ -1160,7 +1271,8 @@ DiskReport analyse_disk(const FluxDisk& disk) {
   out.protection = detect_disk_protection(disk);
   if (!read_trdos(disk, out) && !read_mgt(disk, out) && !read_dfs(disk, out) && !read_adfs(disk, out) &&
       !read_mdos(disk, out) && !read_sorcerer_cpm(disk, out) && !read_mz_mrs(disk, out) && !read_mz_cpm(disk, out) &&
-      !read_fsmz(disk, out)) {
+      !read_fsmz(disk, out) &&
+      !read_fd5dos(disk, out)) {
     for (const auto* f : {&kPlus3, &kCpcData, &kCpcSystem}) {
       DiskReport attempt;
       if (read_cpm(disk, *f, attempt)) {

@@ -428,6 +428,31 @@ TEST_CASE("uPD765 Write Data round-trips through the flux", "[floppy][upd765]") 
   rig.result();
 }
 
+TEST_CASE("uPD765 Write Data stopped by TC ends normally with the next sector", "[floppy][upd765]") {
+  Rig rig;
+  // R 1 to EOT 2, 512-byte sectors: write the first sector, then pulse TC (the Sord FD-5's &50 and the MSX
+  // TC8566AF's CR1 do this after each block).
+  rig.send({0x45, 0x00, 0, 0, 1, 2, 2, 0x2A, 0xFF});
+  rig.write_exec(fill(512, 0x55));
+  rig.fdc.terminal_count();
+  const auto r = rig.result();
+  CHECK((r[0] & 0xC0) == 0);
+  CHECK((r[1] & kSt1En) == 0);
+  CHECK(r[3] == 0);
+  CHECK(r[5] == 2);
+  // The first sector is on the track; the second was not asked for and keeps its old data.
+  rig.send({0x46, 0x00, 0, 0, 1, 2, 1, 0x2A, 0xFF});
+  for (const auto b : rig.read_exec(512)) {
+    CHECK(b == 0x55);
+  }
+  rig.result();
+  rig.send({0x46, 0x00, 0, 0, 2, 2, 2, 0x2A, 0xFF});
+  for (const auto b : rig.read_exec(512)) {
+    CHECK(b == 0x22);
+  }
+  rig.result();
+}
+
 TEST_CASE("uPD765 Write Data on a protected disk reports Not Writable", "[floppy][upd765]") {
   Rig rig({sector(1, 0x11)}, true);
   rig.send({0x45, 0x00, 0, 0, 1, 2, 1, 0x2A, 0xFF});

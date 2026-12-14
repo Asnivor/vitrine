@@ -13,6 +13,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -419,4 +420,258 @@ TEST_CASE("M5: survey the cartridges (local)", "[.m5carts]") {
       std::fprintf(stderr, "%-6s %-10s : %s nb=%d\n", exp, name, lines.c_str(), non_backdrop(*s));
     }
   }
+}
+
+namespace {
+
+const std::filesystem::path kBasicF = kApps / "BASIC-F (198x)(Sord)(JP).zip";
+
+bool have_fd5() { return have_monitor("m5.fd5"); }
+
+// A formatted FD-5 disk in the unit's raw sector order: 40 cylinders, one side, sixteen 256-byte sectors numbered
+// 1-16. Block 0 (and its backup block 7) holds the 128-byte volume descriptor with the geometry table at offset
+// 0x1C; blocks 8..12 hold the allocation map (0xFEFF for system/directory blocks 0..29, 0xFFFF for free data
+// blocks 30..639); blocks 13..29 are the 64-byte-entry directory; blocks 30..639 are data. This is the layout
+// the FD-5 ROM's GEN command lays down (ROM &1653, &1705).
+std::vector<std::uint8_t> make_fd5_disk() {
+  constexpr std::uint8_t kGeometry[] = {40, 0, 0, 1, 0, 16, 0, 128, 2, 0, 13, 0, 0, 29, 0, 0,
+                                        68, 0, 0, 8, 0, 0, 12, 0, 0, 30, 0, 0, 127, 2, 0};
+  std::vector<std::uint8_t> raw(40 * 16 * 256, 0);
+  std::copy(std::begin(kGeometry), std::end(kGeometry), raw.begin() + 0x1C);
+  std::copy(std::begin(kGeometry), std::end(kGeometry), raw.begin() + 7 * 256 + 0x1C);
+  auto* map = raw.data() + 8 * 256;
+  for (int i = 0; i < 30; ++i) {
+    map[2 * i] = 0xFE;
+    map[2 * i + 1] = 0xFF;
+  }
+  for (int i = 30; i < 128; ++i) {
+    map[2 * i] = 0xFF;
+    map[2 * i + 1] = 0xFF;
+  }
+  std::fill(raw.begin() + 9 * 256, raw.begin() + 13 * 256, 0xFF);
+  return raw;
+}
+
+// One 64-byte directory entry (index 0..67) and its first data block. The first 0x2B bytes of the entry are the
+// M5-side file header: byte 0 type, bytes 1-9 the name (NUL padded), bytes 10-15 the load address, length and
+// entry point of a machine-code file (the layout BASIC-F's RDC returns into &7120). Bytes 0x2C.. of the entry
+// are the FD-5's own: first data block at 0x2F, end-of-file block and offset at 0x35 and 0x3B.
+void add_fd5_file(std::vector<std::uint8_t>& raw, std::string_view name, std::uint8_t type,
+                  const std::vector<std::uint8_t>& data, std::uint16_t load, std::uint16_t entry) {
+  constexpr std::uint16_t kFirstDataBlock = 30;
+  auto* e = raw.data() + 13 * 256;
+  e[0] = 1;
+  e[1] = type;
+  for (std::size_t i = 0; i < 9 && i < name.size(); ++i) {
+    e[2 + i] = static_cast<std::uint8_t>(name[i]);
+  }
+  e[0x0B] = static_cast<std::uint8_t>(load & 0xFF);
+  e[0x0C] = static_cast<std::uint8_t>(load >> 8);
+  e[0x0D] = static_cast<std::uint8_t>(data.size() & 0xFF);
+  e[0x0E] = static_cast<std::uint8_t>(data.size() >> 8);
+  e[0x0F] = static_cast<std::uint8_t>(entry & 0xFF);
+  e[0x10] = static_cast<std::uint8_t>(entry >> 8);
+  e[0x2F] = static_cast<std::uint8_t>(kFirstDataBlock & 0xFF);
+  e[0x30] = static_cast<std::uint8_t>(kFirstDataBlock >> 8);
+  e[0x32] = 1; // one block in the file
+  e[0x35] = 0; // EOF: block 0, offset data.size() (the file is in the first logical block)
+  e[0x36] = 0;
+  e[0x3B] = static_cast<std::uint8_t>(data.size());
+  // allocation map entry for the block: end of chain
+  auto* map = raw.data() + 8 * 256;
+  map[2 * kFirstDataBlock] = 0xFD;
+  map[2 * kFirstDataBlock + 1] = 0xFF;
+  std::copy(data.begin(), data.end(), raw.begin() + kFirstDataBlock * 256);
+}
+
+// The boot file's program: sets the VDP to Graphic I (name table &1800, colour table &2000, pattern table &0000,
+// white on dark blue), fills the name table with character &41 drawn as an X, writes 5Ah to &7AAB and loops.
+const std::vector<std::uint8_t> kBootProgram = {
+    0xF3, 0x21, 0x58, 0x78, 0x06, 0x08, 0x0E, 0x00, 0x7E, 0xD3, 0x11, 0x79, 0xF6, 0x80, 0xD3, 0x11,
+    0x23, 0x0C, 0x10, 0xF4, 0x3E, 0x08, 0xD3, 0x11, 0x3E, 0x42, 0xD3, 0x11, 0x21, 0x50, 0x78, 0x06,
+    0x08, 0x7E, 0xD3, 0x10, 0x23, 0x10, 0xFA, 0xAF, 0xD3, 0x11, 0x3E, 0x60, 0xD3, 0x11, 0x06, 0x20,
+    0x3E, 0xF4, 0xD3, 0x10, 0x10, 0xFC, 0xAF, 0xD3, 0x11, 0x3E, 0x58, 0xD3, 0x11, 0x01, 0x00, 0x03,
+    0x3E, 0x41, 0xD3, 0x10, 0x0B, 0x78, 0xB1, 0x20, 0xF7, 0x3E, 0x5A, 0x32, 0xAB, 0x7A, 0x18, 0xFE,
+    0x81, 0x42, 0x24, 0x18, 0x18, 0x24, 0x42, 0x81, 0x00, 0xE0, 0x06, 0x80, 0x00, 0x36, 0x07, 0xF4};
+
+std::unique_ptr<host::Session> boot_fd5(std::vector<std::uint8_t> disk, bool boot_file = true) {
+  auto s = boot("Japan", {{"fd5", "true"}});
+  insert(*s, 0, kBasicF);
+  if (boot_file) {
+    add_fd5_file(disk, "*BOOT*", 0x02, kBootProgram, 0x7800, 0x7800);
+  }
+  auto* bay = s->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  bay->add(2, std::move(disk), "fd5.dsk");
+  return s;
+}
+
+std::string m5_bus(host::Session& s) {
+  auto* md = s.core().service<emu::MemoryDomains>();
+  auto* bus = md->find("System Bus");
+  std::string out;
+  out.reserve(0x10000);
+  for (std::uint64_t a = 0; a < 0x10000; ++a) {
+    out.push_back(static_cast<char>(bus->peek(a)));
+  }
+  return out;
+}
+
+} // namespace
+
+TEST_CASE("M5: the FD-5 is a sync setting and its media slot (local)", "[m5][fd5][local]") {
+  if (!have_monitor("m5.monitor_jp") || !have_fd5()) {
+    SKIP("monitor or FD-5 ROM not in tests/data/local/firmware");
+  }
+  auto s = boot_fd5(make_fd5_disk(), false);
+  auto* bay = s->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  REQUIRE(bay->slots().size() == 3);
+  CHECK(bay->slots()[2].id == "disk");
+  CHECK(std::find(bay->slots()[2].extensions.begin(), bay->slots()[2].extensions.end(), "dsk") !=
+        bay->slots()[2].extensions.end());
+  CHECK(std::find(bay->slots()[2].extensions.begin(), bay->slots()[2].extensions.end(), "img") !=
+        bay->slots()[2].extensions.end());
+  CHECK(std::find(bay->slots()[2].extensions.begin(), bay->slots()[2].extensions.end(), "edsk") !=
+        bay->slots()[2].extensions.end());
+  CHECK(bay->current(2).has_value());
+  auto* act = s->core().service<emu::DriveActivity>();
+  REQUIRE(act != nullptr);
+  REQUIRE(act->drives().size() == 1);
+  CHECK(act->drives()[0].kind == "3inch");
+  CHECK(act->drives()[0].disk);
+  auto* info = s->core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  CHECK(info->disk_drives() == 1);
+  CHECK(info->disk_report(0).has_value());
+  if (auto r = info->disk_report(0); r) {
+    CHECK(r->cylinders == 40);
+    CHECK(r->sides == 1);
+    CHECK(r->layout == "16 sectors of 256 bytes");
+    CHECK(r->filesystem == "FD-5 DOS");
+    CHECK(r->files.empty());
+    CHECK(r->free_bytes == 610 * 256);
+  }
+}
+
+TEST_CASE("M5: the FD-5's ROM runs and loads and runs a boot file from a disk in its format (local)",
+          "[m5][fd5][local]") {
+  if (!have_monitor("m5.monitor_jp") || !have_fd5()) {
+    SKIP("monitor or FD-5 ROM not in tests/data/local/firmware");
+  }
+  auto s = boot_fd5(make_fd5_disk());
+  auto* md = s->core().service<emu::MemoryDomains>();
+  auto* fd5_ram = md->find("FD-5 RAM");
+  auto* fd5_rom = md->find("FD-5 ROM");
+  REQUIRE(fd5_ram != nullptr);
+  REQUIRE(fd5_rom != nullptr);
+  // The FD-5 ROM is mapped 0..&3FFF and runs its own Z80; its startup copies its geometry table to &C31C
+  // (40 tracks, 1 side, 16 sectors, 640 blocks, directory 13..29).
+  CHECK(fd5_rom->size() == 0x4000);
+  CHECK(fd5_rom->peek(0) == 0x3E);
+  CHECK(fd5_rom->peek(1) == 0x00);
+  run(*s, 300);
+  // The M5's BASIC-F opens "*BOOT*" (OPN/RDC/RBI), reads its 256-byte block through the FD-5's uPD765 into
+  // &7800 and jumps to it; the program leaves 5Ah at &7AAB and draws its Xs.
+  const auto bus = m5_bus(*s);
+  CHECK(static_cast<std::uint8_t>(bus[0x7AAB]) == 0x5A);
+  CHECK(static_cast<std::uint8_t>(bus[0x7800]) == 0xF3);
+  auto* act = s->core().service<emu::DriveActivity>();
+  REQUIRE(act != nullptr);
+  REQUIRE(act->drives().size() == 1);
+  CHECK(act->drives()[0].motor);
+  CHECK(act->drives()[0].steps > 0);
+  auto* timer = s->core().service<emu::TapeDeckStatus>();
+  CHECK(timer != nullptr);
+  auto* light = s->core().service<emu::DriveLight>();
+  REQUIRE(light != nullptr);
+  CHECK((light->light_label() == "Disk" || light->light_label() == "Tape"));
+}
+
+TEST_CASE("M5: a SAVE to the FD-5 writes back through MediaBay and into savestates (local)", "[m5][fd5][local]") {
+  if (!have_monitor("m5.monitor_jp") || !have_fd5()) {
+    SKIP("monitor or FD-5 ROM not in tests/data/local/firmware");
+  }
+  auto s = boot_fd5(make_fd5_disk(), false);
+  run(*s, 400);
+  REQUIRE(screen_text(*s).find("Ready") != std::string::npos);
+  type(*s, "10 print \"hi\"\n");
+  type(*s, "save \"test\"\n");
+  run(*s, 500);
+  auto* bay = s->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const auto written = bay->written(2, 0);
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "dsk");
+  CHECK(written->image.size() == 40 * 16 * 256);
+  // The saved disk has a directory entry for TEST (the M5's file name), and the data in block 30.
+  const std::string dir(reinterpret_cast<const char*>(written->image.data() + 13 * 256),
+                        static_cast<std::size_t>(17 * 256));
+  auto test_name = dir.find("TEST");
+  if (test_name == std::string::npos) {
+    test_name = dir.find("test");
+  }
+  CHECK(test_name != std::string::npos);
+  auto* info = s->core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  if (auto r = info->disk_report(0); r) {
+    CHECK(r->filesystem == "FD-5 DOS");
+    REQUIRE(r->files.size() == 1);
+    CHECK(r->files[0].name == "test");
+    CHECK(r->files[0].size == 12);
+    CHECK(r->free_bytes == 609 * 256);
+  }
+  bool data_written = false;
+  for (std::size_t i = 30 * 256; i < 31 * 256; ++i) {
+    data_written = data_written || written->image[i] != 0;
+  }
+  CHECK(data_written);
+  // A state saved after the save carries the disk's written tracks and a reload replays them.
+  const auto state = s->save_state();
+  s->load_state(state);
+  const auto again = bay->written(2, 0);
+  REQUIRE(again.has_value());
+  CHECK(again->image == written->image);
+  // Reset the machine; the FD-5's disk remains in its drive and still has TEST on it.
+  {
+    auto in = s->make_input();
+    const auto b = s->controller().find_button("Reset");
+    REQUIRE(b.has_value());
+    in.set_pressed(*b, true);
+    s->run_frame(in);
+    in.set_pressed(*b, false);
+    s->run_frame(in);
+  }
+  run(*s, 300);
+  REQUIRE(screen_text(*s).find("Ready") != std::string::npos);
+  // The monitor has rebooted BASIC-F; LOAD reads the saved program back from the FD-5.
+  type(*s, "old \"test\"\n");
+  run(*s, 300);
+  type(*s, "list\n");
+  run(*s, 100);
+  CHECK(screen_text(*s).find("10 print \"hi\"") != std::string::npos);
+  const auto after_reset = bay->written(2, 0);
+  REQUIRE(after_reset.has_value());
+  CHECK(after_reset->image == written->image);
+}
+
+TEST_CASE("M5: a run with the FD-5 fitted is deterministic and a savestate halfway replays it (local)",
+          "[m5][fd5][local]") {
+  if (!have_monitor("m5.monitor_jp") || !have_fd5()) {
+    SKIP("monitor or FD-5 ROM not in tests/data/local/firmware");
+  }
+  auto a = boot_fd5(make_fd5_disk());
+  run(*a, 120);
+  const auto state = a->save_state();
+  run(*a, 120);
+  const auto expected = a->digest();
+
+  auto b = boot_fd5(make_fd5_disk());
+  run(*b, 240);
+  CHECK(b->digest() == expected);
+
+  auto c = boot_fd5(make_fd5_disk());
+  c->load_state(state);
+  run(*c, 120);
+  CHECK(c->digest() == expected);
 }

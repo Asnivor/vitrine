@@ -511,6 +511,9 @@ FluxDisk load_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* ra
   if (is_sorcerer_disk(d)) {
     return flux_from_sorcerer_disk(d);
   }
+  if (d.size() == 40u * 16u * 256u) {
+    return flux_from_raw_sectors(d, DiskGeometry::fd5());
+  }
   return flux_from_raw_sectors(d, raw_fallback != nullptr ? *raw_fallback : DiskGeometry::plus3());
 }
 

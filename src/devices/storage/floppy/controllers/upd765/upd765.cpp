@@ -1493,6 +1493,25 @@ void Upd765::terminal_count() {
     }
     exec_.resize(static_cast<std::size_t>(exec_ptr_));
     begin_post();
+  } else if (exec_write_ && exec_ptr_ > 0 && exec_ptr_ < static_cast<int>(exec_.size())) {
+    // a write stopped part way (after some whole sectors, in the gap before the next, or in a sector): bytes taken
+    // so far are written, the rest of the current sector filled with the last byte, and the command ends normally
+    commit_written_sectors(exec_ptr_, exec_[static_cast<std::size_t>(exec_ptr_ - 1)]);
+    std::uint8_t last_r = result_[5];
+    if (auto* list = write_list()) {
+      int offset = 0;
+      for (const int idx : write_targets_) {
+        const auto& ts = (*list)[static_cast<std::size_t>(idx)];
+        if (exec_ptr_ <= offset + ts.size_bytes()) {
+          last_r = ts.r;
+          break;
+        }
+        offset += ts.size_bytes();
+      }
+    }
+    result_ = {u8((side_ << 2) | (unit_ & 3) | ST0_IC_ABTERM), ST1_EN, 0, write_cyl_, write_head_, last_r, write_n_};
+    res_len_ = 7;
+    enter_result();
   }
 }
 
@@ -1503,7 +1522,7 @@ void Upd765::apply_terminal_count() {
       (result_[2] & ~ST2_CM) != 0) {
     return;  // (a real error stands)
   }
-  const bool at_eot = (result_[1] & ST1_EN) != 0;
+  const bool at_eot = result_[5] == params_[5];
   result_[0] = u8(result_[0] & 0x3F);
   result_[1] = 0;
   if (at_eot) {
