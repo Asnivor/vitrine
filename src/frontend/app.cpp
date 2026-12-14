@@ -1761,6 +1761,10 @@ const BezelModel* App::machine_monitor() const {
     // Sega's computer and consoles went through the aerial socket to the family television
     return find_bezel("tv");
   }
+  if (core == "radio86rk") {
+    // The Radio-86RK plugged into a television through its video modulator.
+    return find_bezel("tv");
+  }
   if (core == "aquarius") {
     // The Aquarius had no monitor of its own: it plugged into the family television.
     return find_bezel("tv");
