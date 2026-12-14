@@ -105,6 +105,8 @@ into that repo and will drift.
 | [thomson.md](thomson.md) | The Thomson TO7, TO7/70, MO5 and MO5E core (status first): the 6809 machines, the MC6846, the forme/couleur video with 8 or 16 colours, the light pen, the buzzer and 6-bit DAC, `.k7`/WAV/CSW tapes through the ROM with acceleration, `.m7`/`.m5` cartridges (the TO7's BASIC cartridge), the CD 90-640 with `.fd`/`.sap` write-back, firmware SHA-1s, sources and licences (MAME, BSD-3), tests and open items |
 | [thomson-progress.md](thomson-progress.md) | The Thomson worker's progress log (2026-12-14, Codex): each checkpoint, command and result |
 | [galaksija.md](galaksija.md) | The Galaksija and Galaksija Plus core (status first): the two models, the CPU-made video (refresh/latch, text and Plus hi-res bitmap), the AY, keyboard, GTP/WAV/CSW tape and loader acceleration, .gal snapshots, firmware, tests and open items; [progress log](galaksija-progress.md) |
+| [pv2000-progress.md](pv2000-progress.md) | The Casio PV-2000 core worker's progress log (2026-12-14): study, ROM analysis, cassette timing findings, checkpoints, commands and results |
+| [pv2000.md](pv2000.md) | The Casio PV-2000 ("Rakuga Kids") core (status first): the Z80 at 3.58 MHz, the memory map and memory-mapped TMS9928A, the SN76489A, the keyboard and game controls, the 8K/16K cartridge slot and the cassette interface, firmware, controls, settings, media, tests and open items |
 | [ti99.md](ti99.md) | Texas Instruments TI-99/4A models, firmware, bus, input, command modules, disk, speech, cassette, results and [progress log](ti99-progress.md) |
 
 ## Decisions log

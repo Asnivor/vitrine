@@ -2364,3 +2364,22 @@ body .dropdown-sheet {
 .osk.super80 .lg-main1 { left: 6dp; top: 16dp; font-size: 15dp; }
 .osk.super80 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
 
+
+/* The Casio PV-2000 (cores/pv2000/keyboard.cpp): a light cream/white case with dark charcoal keys; the modifiers
+   (COLOR, FUNC, SHIFT, KANA) in the machine's orange-brown, the shifted symbols small above or beside the main
+   legend. */
+.osk.pv2000 { background-color: #d8d4c8f2; border-color: #a9a596; }
+.osk.pv2000 .osk-row { height: 48dp; }
+.osk.pv2000 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #f4f2ec;
+  background-color: #35363a; border: 1dp #55575d; border-bottom-color: #141416; border-right-color: #222327;
+}
+.osk.pv2000 .osk-key:hover { background-color: #44464b; }
+.osk.pv2000 .osk-key.modifier { background-color: #a94a2c; border-color: #c05a3a; border-bottom-color: #6f2d1a; }
+.osk.pv2000 .osk-key.modifier:hover { background-color: #bb5736; }
+.osk.pv2000 .osk-key.accent { color: #241f1a; background-color: #d9cfb8; border-color: #efe6d0; border-bottom-color: #a2947b; }
+.osk.pv2000 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.pv2000 .lg-top1 { left: 6dp; top: 3dp; font-size: 9dp; color: #c9c6bc; }
+.osk.pv2000 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 15dp; }
+.osk.pv2000 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.pv2000 .lg-bottomright1 { right: 4dp; bottom: 3dp; font-size: 8dp; color: #c9c6bc; }

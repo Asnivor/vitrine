@@ -1832,7 +1832,7 @@ const BezelModel* App::machine_monitor() const {
   }
 
   // a TV of the period where the machine had no monitor of its own in common use
-  return find_bezel(core == "thomson" || core == "ti99" || core == "zxspectrum" || core == "mtx" || core == "m5" || core == "enterprise" ? "tv"
+  return find_bezel(core == "thomson" || core == "ti99" || core == "zxspectrum" || core == "mtx" || core == "m5" || core == "enterprise" || core == "pv2000" ? "tv"
                     : core == "samcoupe"                                                      ? "whitetv"
                                                                                               : "off");
 }

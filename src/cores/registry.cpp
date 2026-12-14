@@ -29,6 +29,7 @@
 #include "cores/ti99/ti99.h"
 #include "cores/mtx/mtx.h"
 #include "cores/pet/pet.h"
+#include "cores/pv2000/pv2000.h"
 #include "cores/zx81/zx81.h"
 #include "cores/oric/oric.h"
 #include "cores/pcw/pcw.h"
@@ -91,6 +92,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vg5000_factory(),
       &galaksija_factory(),
       &super80_factory(),
+      &pv2000_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });
