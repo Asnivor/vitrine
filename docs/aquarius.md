@@ -181,6 +181,25 @@ ASTROSMAH / © 1982 MATTEL ELECTRONICS", Night Stalker's title and Zero-In's tit
 - The MAME sources were also the reference for the start-up screen's colours and the cartridge header flow; the
   local TOSEC dumps and WAV recordings were used to check the cassette timing (544 µs and 272 µs half-periods).
 
+## Checked against Martin van der Steenoven's technical pages (2026-12-14)
+
+The user saved his Tech Info pages into `tools/newcores/ref/aquarius/docs/` (the I/O ports from Mattel's and Radofin's
+specification, the memory layout and system variables, the 44-pin extension bus, the cartridge recognition, the
+AY-3-8910 and the hand controllers). The core agrees with them:
+
+- **The hand controllers**: the six buttons' codes (K1-K6: &BF, &7B, &5F, &DF, &7D, &7E) and the disc's sixteen
+  positions (P1 = &FD on the right, P5 = &FE down, P9 = &F7 left, P13 = &FB up, clockwise; the diagonals P4, P8,
+  P12, P16 are two of those bits together) match `kPadButtons` and `kPadDirections`. The positions between them
+  (P2, P3, P6...) also ground D4; four direction buttons can't reach them (an open item below).
+- **The ports**: the AY's register select at &F7 and data at &F6; &FC the cassette and sound bit; &FD the CP/M
+  memory swap (write) and vertical sync (read: 12.8 ms of active scan, then 3.6 ms on PAL, 2.8 ms on NTSC); &FE the
+  1200-baud printer bit (which reset clears, so software must write a 1 first) and its clear-to-send; &FF the
+  scramble code (write) and the keyboard (read). The cassette is 1 start bit, 8 data bits and 2 stop bits, a mark
+  two cycles of 0.6 ms and a space two of 1.2 ms, after 16 sync bytes of &FF.
+- **The floppy ports differ by source**: Mattel's specification lists &E8-&EA for the floppy disk interface, while
+  MAME's Quick Disk decodes &E6-&E7 (drive 1) and &EA-&EB (drive 2). Check AQ-DOS's own I/O instructions in
+  `qd1_02.bin` before building it.
+
 ## Open items
 
 - **The Aquarius II's own on-screen keyboard**: a typewriter layout with a space bar, in place of the Aquarius's
