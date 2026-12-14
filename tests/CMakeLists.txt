@@ -120,6 +120,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/pet/tests/pet_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/sorcerer/tests/sorcerer_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/super80/tests/super80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/nascom/tests/nascom_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jupace/tests/jupace_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jupace/tests/jupace_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vic20/tests/vic20_boot_tests.cpp

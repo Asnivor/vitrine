@@ -26,6 +26,7 @@
 #include "cores/microbee/microbee.h"
 #include "cores/msx/msx.h"
 #include "cores/mz/mz.h"
+#include "cores/nascom/nascom.h"
 #include "cores/thomson/thomson.h"
 #include "cores/ti99/ti99.h"
 #include "cores/mtx/mtx.h"
@@ -99,6 +100,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &sc3000_factory(),
       &radio86rk_factory(),
       &pv2000_factory(),
+      &nascom_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });

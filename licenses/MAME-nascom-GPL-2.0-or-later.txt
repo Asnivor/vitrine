@@ -1,0 +1,13 @@
+MAME's Nascom 1/2 driver
+========================
+
+The Nascom core's memory map, ports, keyboard matrix, UART wiring, cassette
+modulation, character layouts and reset address are derived from MAME:
+
+  src/mame/nascom/nascom1.cpp
+      license:GPL-2.0+
+      copyright-holders:Dirk Best, Paul Danials
+
+MAME is distributed under the GNU General Public License version 2 or later.
+Vitrine uses the driver under GPL-3.0-or-later; the full licence text is the
+repository's `LICENSE` (GNU GPL version 3).
