@@ -232,6 +232,11 @@ public:
             load_drive(d);
           }
         }
+        for (auto& queue : disks_) {
+          for (auto& entry : queue.entries()) {
+            entry.value->sync_writes(ar);
+          }
+        }
       });
       machine_->sync_state(ar);
     });
@@ -445,11 +450,19 @@ private:
     return true;
   }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (const int d = drive_of(slot); d >= 0) {
+      const auto& queue = disks_[static_cast<std::size_t>(d)];
+      if (index >= queue.entries().size() || queue.entries()[index].value == nullptr ||
+          !queue.entries()[index].value->has_writes()) {
+        return std::nullopt;
+      }
+      return Written{queue.entries()[index].value->to_dsk(), "dsk"};
+    }
     if (slot == tape_slot_) {
       if (tapes_.current() != index || !machine_->deck.has_recordings()) return std::nullopt;
       return Written{devices::write_csw(machine_->deck.blocks()), "csw"};
     }
-    return std::nullopt;  // disk writes are not decoded back into sectors yet (docs/vtech.md)
+    return std::nullopt;
   }
   bool seek(std::size_t slot, std::size_t position) override {
     if (slot != tape_slot_ || position >= machine_->deck.blocks().size()) return false;

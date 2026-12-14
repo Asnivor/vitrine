@@ -5,6 +5,7 @@
 #include "cores/ti99/console.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/media/media_files.h"
+#include "host/runner.h"
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -16,13 +17,15 @@ namespace {
 using namespace vitrine;
 const auto kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
 
-std::unique_ptr<host::Session> boot(const std::string& model, bool disk = false) {
+std::unique_ptr<host::Session> boot(const std::string& model, bool disk = false, const std::string& card = "TI") {
   const auto* factory = cores::find_core("ti99");
   REQUIRE(factory != nullptr);
   static host::FirmwareManager manager(kLocal / "firmware", {});
   for (const auto& requirement : factory->firmware()) {
-    if ((requirement.required || (disk && requirement.id.starts_with("ti99.disk")) ||
-         (model == "PAL" && requirement.id == "ti99.eu") || (model == "QI" && requirement.id == "ti99.qi")) &&
+    const bool controller = requirement.id.starts_with("ti99.disk") || requirement.id == "ti99.bwg" ||
+                            requirement.id == "ti99.corcomp";
+    if ((requirement.required || (disk && controller) || (model == "PAL" && requirement.id == "ti99.eu") ||
+         (model == "QI" && requirement.id == "ti99.qi")) &&
         !manager.resolve(requirement).found()) {
       SKIP("Missing local TI firmware " << requirement.id);
     }
@@ -32,6 +35,7 @@ std::unique_ptr<host::Session> boot(const std::string& model, bool disk = false)
   emu::SettingsValues sync(factory->sync_schema());
   sync.set("model", model);
   sync.set("disk", disk);
+  sync.set("disk_card", card);
   return std::make_unique<host::Session>(*factory, sync, emu::SettingsValues(factory->settings_schema()), options);
 }
 
@@ -385,6 +389,92 @@ TEST_CASE("TI disk card writes inverted FM bytes to DSK3", "[ti99][ti99write]") 
     disk[79 * 9 * 256 + i] = static_cast<std::uint8_t>(i);
   }
   CHECK(saved->image == disk);
+}
+
+TEST_CASE("TI-99/4A BwG loads and runs Extended BASIC from a double-density disk (local)", "[ti99][ti99bwg]") {
+  const auto path =
+      kLocal / "ti99/tosec/Texas Instruments TI-99 4A [TOSEC]/Various/cSHELL99 System v2.0 (1989)(Joe Ross).zip";
+  if (!std::filesystem::exists(path)) {
+    SKIP("Missing cSHELL99 System disk");
+  }
+  auto session = boot("NTSC", true, "BwG");
+  insert(*session, "Extended Basic v110 (1981)(Texas Instruments)[PHM 3026].zip");
+  auto* bay = session->core().service<emu::MediaBay>();
+  for (auto& disk : host::read_media_files(path, *bay, 1)) {
+    session->insert_media(1, std::move(disk.data), disk.name, disk.path);
+  }
+  run(*session, 600);
+  press(*session, "Space");
+  run(*session, 90);
+  press(*session, "2");
+  // Extended BASIC runs DSK1.LOAD from the double-density disk; cSHELL99's loader then loads its menu.
+  std::string seen;
+  bool running = false;
+  for (int step = 0; step < 60 && !running; ++step) {
+    run(*session, 100);
+    seen = screen(*session);
+    running = seen.find("System File Disk") != std::string::npos;
+  }
+  if (!running) {
+    WARN(seen);
+  }
+  CHECK(running);
+  CHECK(seen.find("I/O ERROR") == std::string::npos);
+  const auto* activity = session->core().service<emu::DriveActivity>();
+  REQUIRE(activity != nullptr);
+  CHECK(activity->drives().size() == 4);
+  CHECK(activity->drives()[0].kind == "5.25inch");
+}
+
+TEST_CASE("TI-99/4A BwG loads a single-density program from disk (local)", "[ti99][ti99bwg]") {
+  const auto path =
+      kLocal / "ti99/tosec/Texas Instruments TI-99 4A [TOSEC]/Various/13 Extended Basic Games (198x)(-)(PD).zip";
+  if (!std::filesystem::exists(path)) {
+    SKIP("Missing 13 Extended Basic Games disk");
+  }
+  auto session = boot("NTSC", true, "BwG");
+  insert(*session, "Extended Basic v110 (1981)(Texas Instruments)[PHM 3026].zip");
+  auto* bay = session->core().service<emu::MediaBay>();
+  for (auto& disk : host::read_media_files(path, *bay, 1)) {
+    session->insert_media(1, std::move(disk.data), disk.name, disk.path);
+  }
+  run(*session, 600);
+  press(*session, "Space");
+  run(*session, 90);
+  press(*session, "2");
+  std::string seen;
+  bool menu = false;
+  for (int step = 0; step < 60 && !menu; ++step) {
+    run(*session, 100);
+    seen = screen(*session);
+    menu = seen.find("DISKETTE MENU") != std::string::npos;
+  }
+  if (!menu) {
+    WARN(seen);
+  }
+  CHECK(menu);
+}
+
+TEST_CASE("TI-99/4A BwG replays deterministically (local)", "[ti99][ti99bwg]") {
+  const auto* factory = cores::find_core("ti99");
+  static host::FirmwareManager manager(kLocal / "firmware", {});
+  bool rom = false;
+  for (const auto& requirement : factory->firmware()) {
+    if (requirement.id == "ti99.bwg") {
+      rom = manager.resolve(requirement).found();
+    }
+  }
+  if (!rom) {
+    SKIP("Missing local TI BwG firmware");
+  }
+  host::SessionOptions options;
+  options.firmware = manager.provider(factory->firmware());
+  emu::SettingsValues sync(factory->sync_schema());
+  sync.set("disk", true);
+  sync.set("disk_card", "BwG");
+  const auto report = host::verify_determinism(*factory, sync, 120, 1, options);
+  INFO(report.check << " at frame " << report.frame << ": " << report.detail);
+  CHECK(report.passed);
 }
 
 TEST_CASE("TI-99/4A title screen (local)", "[ti99]") {

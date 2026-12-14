@@ -7,6 +7,7 @@
 
 #include <array>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <span>
 #include <vector>
@@ -24,7 +25,8 @@ public:
   // The image's layout: per sector a gap of six &80, the ID field, a gap, the data mark, 128 bytes and a checksum.
   static constexpr int kBytesPerSector = 154;
 
-  std::array<std::array<std::array<std::uint8_t, kSectorBytes>, kSectors>, kTracks> data{};
+  using TrackData = std::array<std::array<std::uint8_t, kSectorBytes>, kSectors>;
+  std::array<TrackData, kTracks> data{};
   bool write_protected = false;
   std::uint64_t changes = 0;  // every sector written, for a disk panel's cache
 
@@ -33,6 +35,14 @@ public:
 
   // The track as the FM data-bit stream the controller shifts (eight bits a byte, most significant first).
   void track_bits(int track, std::vector<std::uint8_t>& bits) const;
+
+  // A sector the controller wrote: the track's original is kept so savestates can undo the write.
+  void write_sector(int track, int sector, const std::uint8_t* bytes);
+  [[nodiscard]] bool has_writes() const { return !originals_.empty(); }
+  void sync_writes(emu::StateArchive& ar);
+
+private:
+  std::map<int, TrackData> originals_;  // the image's track for each track written since it was loaded
 };
 
 // The Laser DD 20 / X-7304 disk controller: a bit-banging interface (MAME's floppy.cpp). Its latch at port &10
@@ -73,6 +83,8 @@ private:
   void step(std::uint8_t latch);
   void rebuild_track();
   void update_inverter(std::int64_t cycle);
+  void end_write(std::int64_t cycle);
+  void decode_track();
 
   std::int64_t cpu_hz_ = 3'579'500;
   std::int64_t rev_cycles_ = 0;
@@ -89,6 +101,9 @@ private:
   std::uint8_t shifter_ = 0;
   bool inverter_ = false;
   bool write_pending_ = false;
+  bool writing_ = false;
+  std::int64_t write_start_ = 0;
+  std::vector<std::int64_t> write_flux_;  // transitions since write_start_, in CPU cycles
   std::int64_t last_update_ = 0;
 
   // The selected track's flux transitions within one revolution, in CPU cycles, ascending.

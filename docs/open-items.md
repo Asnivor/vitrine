@@ -30,7 +30,7 @@ Where each core stands on disks (checked against the code, 2026-12-14). Detail i
 | State | Cores |
 |---|---|
 | **No disk drive at all** | **Sord M5** (the FD-5 unit, its ROM declared), **Exidy Sorcerer** (the Exidy video/disk unit), **Sharp MZ** (MZ-80FD, MZ-1E05 and MZ-1E14 with their ROMs in hand, the MZ-800's disks and Quick Disks), **Mattel Aquarius** (the Quick Disk: its AQ-DOS ROM is local, the drive is unemulated by MAME too, and it shares the MZ-800's Mitsumi drive), **Jupiter Ace** (the Deep Thought interface: ROM, boot patch, schematic and format all in hand), **ZX81** (Larken: ROM and manual in hand; ZXpand). The ZX80 had none worth building |
-| **Built, but blocked or partly working** | **Enterprise**: EXDOS hangs EXOS's start, so it is off by default. **Spectravideo**: the SV-801 controller is built, but there is no Disk BASIC or CP/M firmware to boot. **Colour Genie**: the EG2013 is built but untested with a real disk (none in TOSEC). **TI-99/4A**: single density only. **VTech**: reads only, no write-back. **Acorn Atom**: the 8271 reads, but a full `*DOS` session is untried. **Einstein**: several TOSEC games stay on a blank screen; write-back untested |
+| **Built, but blocked or partly working** | **Enterprise**: EXDOS hangs EXOS's start, so it is off by default. **Spectravideo**: the SV-801 controller is built, but there is no Disk BASIC or CP/M firmware to boot. **Colour Genie**: the EG2013 reads single-sided `.cgd` and `.td0` disks (lists, loads and runs games); double-sided `.cgd` images still fail and the WD2793 timing is unverified. **TI-99/4A**: BwG double density works; CorComp card incomplete. **VTech**: loader acceleration. **Acorn Atom**: the 8271 reads, but a full `*DOS` session is untried. **Einstein**: blank-screen games fixed via the I/O map (Chuckie Egg, Disco Dan run); full TOSEC game survey and some deleted-entry disks remain |
 | **High-level only** | **Commodore PET**: the IEEE drives are emulated at the DOS level, not by running their ROMs; sequential and relative files and the command channel are incomplete |
 | **Working** | ZX Spectrum (+3, +D, DISCiPLE, Opus, Beta 128, Didaktik), Amstrad CPC, PCW, SAM Coupé, BBC Micro, Electron, C64, C128, VIC-20, C16/Plus4 (true 1541/1551/1571/1581), Atari 8-bit, Apple II, Dragon/CoCo, Oric, MSX, MTX, TRS-80, Lynx |
 
@@ -86,9 +86,9 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | Sharp MZ | [mz.md](mz.md) Checks and limits | **No disks** (MZ-80FD, MZ-1E05, Quick Disk), the MZ-800, the MZ-1X03 joystick's signalling, Japanese video timing, exact blanking, WAV/CSW captures against real recordings |
 | Sorcerer | [sorcerer.md](sorcerer.md) Open items | **Tape CRC**, **no disks** (the disk unit), monitor variants, Word Processor PAC, tape SAVE, mid-line video |
 | Spectravideo | [svi.md](svi.md) §10 | SV-806 80-column card, disk software (no firmware locally), printer and RS-232 cards, CAPS lamp, flash loading |
-| TI-99/4A | [ti99.md](ti99.md) Decisions and open items | **Speech coefficients**, DIV timing, GROM READY, FD1771 command details, RPK banks, double density |
+| TI-99/4A | [ti99.md](ti99.md) Decisions and open items | **Speech coefficients**, DIV timing, GROM READY, FD1771 command details, RPK banks, CorComp card |
 | TRS-80 | [trs80.md](trs80.md) Open items | `crt_monitor`, the Model III date prompt in tests, printer and UART, Model 4, lower-case modification |
-| VTech Laser / VZ | [vtech.md](vtech.md) Open items | Loader acceleration (the ROM times every pulse), disk write-back |
+| VTech Laser / VZ | [vtech.md](vtech.md) Open items | Loader acceleration (the ROM times every pulse) |
 | VIC-20 | [vic20.md](vic20.md) §10 | VIA CB1 shift modes, Tokra's $9000 test, banked cartridge menus, user port and RS-232, blanking timings |
 | ZX80 | [zx80.md](zx80.md) §9 | Loader acceleration, hi-res tricks, ZX Printer, MicroAce, 8K-ROM keyboard, border widths |
 | ZX81 | [zx81.md](zx81.md) Open items | **No disks** (Larken, ZXpand), hi-res modes, ZX Printer, Chroma 81, QS sound, Lambda and other clones, cassette recording |

@@ -94,6 +94,8 @@ void type(host::Session& s, const std::string& text, int hold = 6) {
       press(s, {"Key Enter"}, hold);
     } else if (c == ' ') {
       press(s, {"Key Space"}, hold);
+    } else if (c == '"') {
+      press(s, {"Key Shift", "Key 2"}, hold);
     } else {
       press(s, {std::string("Key ") + c}, hold);
     }
@@ -328,4 +330,90 @@ TEST_CASE("Einstein: dump a picture (tool)", "[.einsteinshot]") {
   if (out != nullptr) {
     save_ppm(*s, out);
   }
+}
+
+
+TEST_CASE("Einstein: TOSEC games that showed a blank screen reach XtalDOS and run (local)", "[einstein][disk][local]") {
+  if (!have_firmware()) {
+    SKIP("the Einstein MOS ROMs are not in tests/data/local/firmware");
+  }
+  struct Game {
+    const char* title;
+    const char* path;
+    const char* command;
+  };
+  const Game games[] = {
+      {"Chuckie Egg",
+       "einstein/tosec-2025/Tatung/Einstein TC-01/Games/[DSK]/Chuckie Egg (1984)(Tatung Einsoft)/Chuckie Egg "
+       "(1984)(Tatung Einsoft).dsk",
+       "CHUCKIE"},
+      {"Disco Dan",
+       "einstein/tosec-2025/Tatung/Einstein TC-01/Games/[DSK]/Disco Dan (1984)(Tatung Einsoft)/Disco Dan "
+       "(1984)(Tatung Einsoft).dsk",
+       "DISCO"},
+  };
+  for (const auto& g : games) {
+    INFO(g.title);
+    const auto path = kLocal / g.path;
+    if (!std::filesystem::exists(path)) {
+      SKIP("the TOSEC Einstein game is not in tests/data/local");
+    }
+    auto s = boot();
+    s->insert_media(0, read_file(path), path.filename().string());
+    // The disk boots XtalDOS (the MOS's I/O map must not alias the unmapped ports the boot code
+    // touches onto the VDP, or the screen stays blank) and its prompt is readable.
+    run(*s, 1500);
+    INFO("XtalDOS: non-backdrop " << non_backdrop(*s) << ", colours " << distinct_colours(*s));
+    CHECK(non_backdrop(*s) > 300);
+    CHECK(distinct_colours(*s) >= 2);
+    type(*s, g.command, 14);
+    type(*s, "\n", 14);
+    run(*s, 1800);
+    INFO("game: non-backdrop " << non_backdrop(*s) << ", colours " << distinct_colours(*s));
+    CHECK(non_backdrop(*s) > 3000);
+    CHECK(distinct_colours(*s) >= 4);
+    CHECK((pixel(*s, 0, 0) & 0xFFFFFF) == 0); // the game's black border
+  }
+}
+
+TEST_CASE("Einstein: BBC BASIC saves a program and the written disk reloads it (local)",
+          "[einstein][disk][local]") {
+  if (!have_firmware() || !media_present(kApps, "BBC BASIC v2.31 (1984)(Russell, R.T.)")) {
+    SKIP("the Einstein MOS or the BBC BASIC disk is not in tests/data/local");
+  }
+  auto s = boot();
+  REQUIRE(insert_disk(*s, kApps, "BBC BASIC v2.31 (1984)(Russell, R.T.)"));
+  run(*s, 3000);
+  type(*s, "BBCBASIC", 14);
+  type(*s, "\n", 14);
+  run(*s, 600);
+  type(*s, "10 PRINT 123", 14);
+  type(*s, "\n", 14);
+  type(*s, "SAVE \"TEST\"", 14);
+  type(*s, "\n", 14);
+  run(*s, 1200);
+  auto* bay = s->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const auto written = bay->written(0, 0);
+  INFO("written: " << (written ? written->image.size() : 0));
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "dsk");
+  CHECK(written->image.size() > 100000);
+
+  // Put the machine's own extended DSK back into a fresh Einstein: the saved program loads and runs.
+  auto t = boot();
+  t->insert_media(0, written->image, "saved.dsk");
+  run(*t, 3000);
+  type(*t, "BBCBASIC", 14);
+  type(*t, "\n", 14);
+  run(*t, 600);
+  type(*t, "LOAD \"TEST\"", 14);
+  type(*t, "\n", 14);
+  run(*t, 800);
+  const int before = non_backdrop(*t);
+  type(*t, "RUN", 14);
+  type(*t, "\n", 14);
+  run(*t, 400);
+  INFO("before RUN " << before << ", after " << non_backdrop(*t));
+  CHECK(non_backdrop(*t) > before + 20); // the printed 123 and the next prompt
 }

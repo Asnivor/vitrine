@@ -38,7 +38,7 @@ class Ti99 final : public Core,
 public:
   explicit Ti99(const CoreCreateParams& params) : board_(params) {
     if (board_.disk_) {
-      for (int i = 1; i <= ti99::DiskCard::kDrives; ++i) {
+      for (int i = 1; i <= board_.disk_->drive_count(); ++i) {
         slots_.push_back({std::format("dsk{}", i), std::format("Disk drive DSK{}", i), {"dsk"}});
       }
     }
@@ -318,6 +318,9 @@ public:
     std::vector<Drive> result;
     if (board_.disk_) {
       for (const auto& drive : board_.disk_->drives_) {
+        if (static_cast<int>(result.size()) >= board_.disk_->drive_count()) {
+          break;
+        }
         result.push_back({"5.25inch", drive.motor_on, drive.disk != nullptr, drive.steps_taken});
       }
     }
@@ -432,8 +435,13 @@ public:
           "model", "Model", "Choose the console and its video standard.", "NTSC",
           {{"NTSC", "TI-99/4A (60 Hz)"}, {"PAL", "European TI-99/4A (50 Hz)"}, {"QI", "TI-99/4A QI (60 Hz)"}});
       schema.add_bool("ram32", "32K memory expansion", "Fit the 32K RAM card in the peripheral expansion box.", true);
-      schema.add_bool("disk", "TI disk controller",
-                      "Connect three single-density drives. Both disk controller ROMs are required.", false);
+      schema.add_bool("disk", "Disk controller",
+                      "Connect the peripheral expansion box's disk card with its drives. Its DSR ROMs are required.",
+                      false);
+      schema.add_enum("disk_card", "Disk controller card",
+                      "The disk card fitted: the original TI controller (single density, three drives), the SNUG BwG "
+                      "or the CorComp (both double density, four drives).",
+                      "TI", {{"TI", "TI Disk Controller"}, {"BwG", "SNUG BwG"}, {"CorComp", "CorComp"}});
       schema.add_bool("speech", "Speech Synthesizer",
                       "Connect the speech unit when both vocabulary ROMs are available.", true);
       return schema;
@@ -486,6 +494,14 @@ public:
          "TI-99/4A Disk controller second DSR ROM",
          false,
          {{"3646c3bcd2dce16b918ee01ea65312f36ae811d2", 4096, "Disk controller second DSR ROM"}}},
+        {"ti99.bwg",
+         "SNUG BwG disk controller DSR ROM",
+         false,
+         {{"6ad77033ed268f986d9a5439e65f7d391c4b7651", 32768, "BwG DSR ROM"}}},
+        {"ti99.corcomp",
+         "CorComp disk controller DSR ROM",
+         false,
+         {{"17af3130d3631b1bc1aa4d7e32a1b1feb66bbfb6", 8192, "CorComp DSR ROM"}}},
     };
     return kFirmware;
   }

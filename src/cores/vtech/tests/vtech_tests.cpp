@@ -251,6 +251,67 @@ TEST_CASE("VTech: VZ DOS loads and runs a program from disk (local)", "[vtech][.
   CHECK(text.find("READY") == std::string::npos);
 }
 
+TEST_CASE("VTech: VZ DOS saves a program to disk and writes it back (local)", "[vtech][.slow]") {
+  const auto file = local() / "vtech" / "tosec" / "VTech" / "Laser 200" / "Magazines" /
+                    "VZED Disk Magazine 1 (1990)(Oakley, Jason - Sapphire Productions)" /
+                    "VZED Disk Magazine 1 (1990)(Oakley, Jason - Sapphire Productions).dsk";
+  if (!have_roms() || !std::filesystem::exists(firmware_dir() / "vtech_fdc_vzdos.rom") ||
+      !std::filesystem::exists(file)) {
+    SKIP("The VTech ROMs, VZ DOS ROM or disk are not in tests/data/local");
+  }
+  const auto* f = cores::find_core("vtech");
+  auto sync = sync_for("Laser200");
+  sync.set("disk", true);
+  sync.set("memexp", "64K");
+  auto session = std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+  const auto slot = slot_of(*session, "drive_1");
+  const auto original = read_file(file);
+  session->insert_media(slot, original, file.filename().string());
+  run(*session, 250);
+  const auto before_save = session->save_state();
+  type(*session, {{"Key 1"}, {"Key 0"}, {"Key Space"}, {"Key P"}, {"Key R"}, {"Key I"}, {"Key N"}, {"Key T"},
+                  {"Key Space"}, {"Key 9"}, {"Key 8"}, {"Key 7"}, {"Key 6"}, {"Key Return"}});
+  type(*session, {{"Key S"}, {"Key A"}, {"Key V"}, {"Key E"}, {"Key Space"}, {"Key Shift", "Key 2"},
+                  {"Key T"}, {"Key E"}, {"Key S"}, {"Key T"}, {"Key Shift", "Key 2"}, {"Key Return"}});
+  run(*session, 1200);
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const auto written = bay->written(slot, 0);
+  REQUIRE(written.has_value());
+  const bool changed = written->image.size() == original.size() &&
+                       std::mismatch(written->image.begin(), written->image.end(), original.begin()).first !=
+                           written->image.end();
+  CHECK(changed);
+  CHECK(written->extension == "dsk");
+
+  // The running DOS sees the new file in its directory.
+  type(*session, {{"Key D"}, {"Key I"}, {"Key R"}, {"Key Return"}});
+  run(*session, 400);
+  const auto listing = screen(*session);
+  INFO(listing);
+  CHECK(listing.find("TEST") != std::string::npos);
+
+  // A fresh machine boots the written image and loads the program back.
+  const auto state = session->save_state();
+  auto check = std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+  check->insert_media(slot_of(*check, "drive_1"), written->image, "saved.dsk");
+  run(*check, 250);
+  type(*check, {{"Key L"}, {"Key O"}, {"Key A"}, {"Key D"}, {"Key Space"}, {"Key Shift", "Key 2"},
+                {"Key T"}, {"Key E"}, {"Key S"}, {"Key T"}, {"Key Shift", "Key 2"}, {"Key Return"}});
+  run(*check, 400);
+  type(*check, {{"Key L"}, {"Key I"}, {"Key S"}, {"Key T"}, {"Key Return"}});
+  run(*check, 100);
+  const auto listed = screen(*check);
+  INFO(listed);
+  CHECK(listed.find("PRINT 9876") != std::string::npos);
+
+  // The state saved after the write keeps the written track; the one saved before it puts the image back.
+  session->load_state(state);
+  CHECK(bay->written(slot, 0).has_value());
+  session->load_state(before_save);
+  CHECK_FALSE(bay->written(slot, 0).has_value());
+}
+
 TEST_CASE("VTech: replays deterministically from a savestate (local)", "[vtech]") {
   if (!have_roms()) {
     SKIP("The VTech ROMs are not in tests/data/local/firmware/vtech");

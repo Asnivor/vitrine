@@ -297,9 +297,10 @@ std::uint16_t Console::read(std::uint16_t address, bool fetch) {
 
 void Console::write(std::uint16_t address, std::uint16_t value) {
   wait(address);
-  if (disk_ && disk_->selected() && address >= DiskCard::kRegisterWrite && address < kCartridge) {
+  if (disk_ && disk_->selected() && address >= kPeripheral && address < kCartridge) {
     disk_->run_to(cycles_);
     disk_->write(address, static_cast<std::uint8_t>(value >> 8));
+    disk_->write(static_cast<std::uint16_t>(address + 1), static_cast<std::uint8_t>(value & 0xff));
     return;
   }
   if (access_hook_ && ram_access(address)) {
