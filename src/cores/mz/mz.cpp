@@ -16,6 +16,12 @@
 #include "devices/io/i8253/i8253.h"
 #include "devices/io/ppi8255/ppi8255.h"
 #include "devices/sound/synth/band_limited_synth.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
+#include "devices/storage/floppy/drives/floppy_drive.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/flux_disk.h"
+#include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/crt_monitor/crt_monitor.h"
@@ -58,8 +64,12 @@ constexpr int kSoundGate = 1;
 constexpr int kMonitorMark = 0x04ec; // SP-1002, 1Z-013A and 1Z-009B
 constexpr int kDesktopMark = 0x04e3; // SA-1510
 constexpr int kBasicMark = 0x0a8c;   // 1Z-013B
+constexpr int kFloppyBase = 0xf000;  // the MZ-1E05's 4K ROM and the MZ-80FD's 1K ROM
+constexpr int kFdcSlice = 64;        // CPU cycles between FDC clock updates
 
 enum BankPort { kLowRam = 0xe0, kHighRam, kMonitor, kDisplay, kNormal, kLock, kUnlock };
+
+enum class FloppyInterface { None, Mz1e05, Mz80fd };
 
 // Sharp service manual section 4-2. G, R, B in descending bit order.
 constexpr std::uint32_t kPalette[] = {0xff000000, 0xff0000ff, 0xffff0000, 0xffff00ff,
@@ -104,6 +114,8 @@ class Mz final : public Core,
                  private MediaBay,
                  private OnScreenKeyboard,
                  private DriveLight,
+                 private DriveActivity,
+                 private DiskInfo,
                  private TapeDeckStatus,
                  private Debuggable,
                  private Disassembler,
@@ -131,6 +143,50 @@ public:
     };
     load(id, rom_, kRomSize);
     load(id + "cg", font_, colour_ ? kRomSize : kRomSize / 2);
+    const std::string floppy = params.sync_settings.get_string("floppy");
+    if (floppy == "MZ-1E05") {
+      interface_ = FloppyInterface::Mz1e05;
+    } else if (floppy == "MZ-80FD") {
+      interface_ = FloppyInterface::Mz80fd;
+    }
+    if (interface_ == FloppyInterface::Mz1e05) {
+      if (!colour_) {
+        throw std::runtime_error("The MZ-1E05 is an MZ-700 interface");
+      }
+      const auto data = params.firmware ? params.firmware("mz.1e05") : std::nullopt;
+      if (!data || data->size() != kRomSize) {
+        throw std::runtime_error(model_ + " with the MZ-1E05 needs its floppy interface ROM");
+      }
+      std::copy(data->begin(), data->end(), floppy_rom_.begin());
+      for (auto& drive : floppy_drives_) {
+        drive.set_profile(devices::FloppyDriveProfile::kFloppy525);
+      }
+      fdc_.drives = {&floppy_drives_[0], &floppy_drives_[1]};
+      fdc_.set_1791(true);
+      fdc_.set_inverted_bus(true);
+      fdc_.configure_timing(clock_hz_);
+      disk_slot_[0] = slots_.size();
+      slots_.push_back({"drive_0", "Drive 0", {"dsk"}});
+      disk_slot_[1] = slots_.size();
+      slots_.push_back({"drive_1", "Drive 1", {"dsk"}});
+    } else if (interface_ == FloppyInterface::Mz80fd) {
+      if (colour_) {
+        throw std::runtime_error("The MZ-80FD is an MZ-80K interface");
+      }
+      const auto data = params.firmware ? params.firmware("mz.80kfd") : std::nullopt;
+      if (!data || data->size() != 1024) {
+        throw std::runtime_error(model_ + " with the MZ-80FD needs its floppy interface ROM");
+      }
+      std::copy(data->begin(), data->end(), floppy_rom_.begin());
+      for (auto& drive : floppy_drives_) {
+        drive.set_profile(devices::FloppyDriveProfile{35, 2, 300, 500, 6, 15});
+        drive.configure_timing(clock_hz_);
+      }
+      disk_slot_[0] = slots_.size();
+      slots_.push_back({"drive_0", "Drive 0", {"dsk"}});
+      disk_slot_[1] = slots_.size();
+      slots_.push_back({"drive_1", "Drive 1", {"dsk"}});
+    }
     accelerate_ = params.sync_settings.get_bool("accelerate");
     bus_.machine_ = this;
     tape_link_.machine_ = this;
@@ -240,6 +296,31 @@ private:
     cursor_enabled_ = false;
     audio_divider_ = false;
     sound_gate_ = false;
+    if (has_floppy()) {
+      fdc_pending_ = 0;
+      selected_drive_ = 0;
+      fdc_motor_ = false;
+      hs_latch_ = 0xff; // head 0 (the ROM's inverted head select)
+      for (auto& drive : floppy_drives_) {
+        drive.motor_on = false;
+        if (power) {
+          drive.seek_to(0);
+        }
+      }
+      if (interface_ == FloppyInterface::Mz1e05) {
+        fdc_.reset();
+        fdc_.select(0, hs_latch_ & 1, true);
+      } else if (interface_ == FloppyInterface::Mz80fd) {
+        fd_stream_.clear();
+        fd_pos_ = 0;
+        fd_state_ = FdState::Idle;
+        fd_drive_ = 0;
+        fd_track_ = 0;
+        fd_side_ = 0;
+        fd_sector_ = 1;
+        fd_fa_ = 0;
+      }
+    }
   }
 
   bool video_wait() const {
@@ -284,6 +365,21 @@ private:
       cursor_phase_ %= clock_hz_ * 2;
     }
     tempo_phase_ = (tempo_phase_ + 64) % (clock_hz_ * 2);
+    if (interface_ == FloppyInterface::Mz1e05) {
+      ++fdc_pending_;
+      if (fdc_pending_ >= kFdcSlice) {
+        flush_fdc();
+      }
+    }
+  }
+
+  void flush_fdc() {
+    if (fdc_pending_ <= 0) {
+      return;
+    }
+    const int cycles = fdc_pending_;
+    fdc_pending_ = 0;
+    fdc_.clock(cycles);
   }
 
   void draw_line(int line, int y, bool render) {
@@ -347,6 +443,14 @@ private:
         return 0xff;
       }
       if (display_) {
+        if (has_floppy() && address >= kFloppyBase) {
+          const int offset = address - kFloppyBase;
+          const int size = interface_ == FloppyInterface::Mz80fd ? 1024 : kRomSize;
+          if (offset < size) {
+            return floppy_rom_[static_cast<std::size_t>(offset)];
+          }
+          return 0xff;
+        }
         return address < (colour_ ? kPeripheral : kAttributes) ? video_[address - kVideo] : 0xff;
       }
     }
@@ -356,7 +460,7 @@ private:
   int decode(int address) const { return colour_ ? kPeripheral | (address & 15) : address; }
 
   std::uint8_t read(std::uint16_t address) {
-    if (address < kPeripheral || !display_ || locked_) {
+    if (address < kPeripheral || !display_ || locked_ || (has_floppy() && address >= kFloppyBase)) {
       return peek_bus(address);
     }
     const int device = decode(address);
@@ -375,6 +479,9 @@ private:
   }
 
   void write(std::uint16_t address, std::uint8_t value) {
+    if (has_floppy() && display_ && !locked_ && address >= kFloppyBase) {
+      return; // the interface ROM's window: writes do nothing
+    }
     if (address < kVideo || (!display_ && !locked_)) {
       if (colour_ || address >= kRomSize) {
         ram_[address] = value;
@@ -521,6 +628,38 @@ private:
         load_tape();
       }
       deck_.sync_state(archive);
+      if (has_floppy()) {
+        archive.sync("fdc_pending", fdc_pending_);
+        archive.sync("selected_drive", selected_drive_);
+        archive.sync("fdc_motor", fdc_motor_);
+        archive.sync("hs_latch", hs_latch_);
+        for (auto& drive : floppy_drives_) {
+          drive.sync_state(archive);
+        }
+        if (interface_ == FloppyInterface::Mz1e05) {
+          fdc_.sync_state(archive);
+        } else if (interface_ == FloppyInterface::Mz80fd) {
+          archive.sync("fd_state", fd_state_);
+          archive.sync("fd_drive", fd_drive_);
+          archive.sync("fd_track", fd_track_);
+          archive.sync("fd_side", fd_side_);
+          archive.sync("fd_sector", fd_sector_);
+          archive.sync("fd_fa", fd_fa_);
+          archive.sync("fd_pos", fd_pos_);
+          archive.sync_vector("fd_stream", fd_stream_);
+        }
+        for (std::size_t d = 0; d < disks_.size(); ++d) {
+          disks_[d].sync_state(archive, "mz/disk" + std::to_string(d));
+          if (archive.is_reading() && disks_[d].current() != in_drive_[d]) {
+            load_drive(static_cast<int>(d));
+          }
+        }
+        for (auto& queue : disks_) {
+          for (auto& entry : queue.entries()) {
+            entry.value->sync_writes(archive);
+          }
+        }
+      }
     });
   }
 
@@ -534,6 +673,10 @@ private:
       return static_cast<OnScreenKeyboard*>(this);
     case ServiceId::DriveLight:
       return static_cast<DriveLight*>(this);
+    case ServiceId::DriveActivity:
+      return has_floppy() ? static_cast<DriveActivity*>(this) : nullptr;
+    case ServiceId::DiskInfo:
+      return has_floppy() ? static_cast<DiskInfo*>(this) : nullptr;
     case ServiceId::TapeDeck:
       return static_cast<TapeDeckStatus*>(this);
     case ServiceId::Debuggable:
@@ -589,12 +732,65 @@ private:
   }
 
   static constexpr std::size_t kTapeSlot = 0;
+  [[nodiscard]] bool has_floppy() const { return interface_ != FloppyInterface::None; }
+  [[nodiscard]] int disk_of(std::size_t slot) const {
+    for (int d = 0; d < 2; ++d) {
+      if (has_floppy() && slot == disk_slot_[static_cast<std::size_t>(d)]) {
+        return d;
+      }
+    }
+    return -1;
+  }
+  void load_drive(int drive) {
+    const auto d = static_cast<std::size_t>(drive);
+    in_drive_[d] = disks_[d].current();
+    const auto* entry = disks_[d].current_entry();
+    floppy_drives_[d].disk = entry != nullptr ? entry->value : nullptr;
+  }
   std::span<const MediaSlot> slots() const override { return slots_; }
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
-    if (slot != kTapeSlot) {
-      throw std::out_of_range("No such cassette deck");
-    }
     const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+    if (const int drive = disk_of(slot); drive >= 0) {
+      std::shared_ptr<devices::FluxDisk> disk;
+      try {
+        if (interface_ == FloppyInterface::Mz80fd && image.size() == 35u * 2u * 16u * 128u) {
+          // A raw FM image: 35 cylinders, two sides, sixteen 128-byte sectors a track.
+          auto mz_disk = std::make_shared<devices::FluxDisk>();
+          std::size_t pos = 0;
+          for (int cylinder = 0; cylinder < 35; ++cylinder) {
+            for (int side = 0; side < 2; ++side) {
+              std::vector<devices::TrackSector> sectors;
+              for (int r = 1; r <= 16; ++r) {
+                devices::TrackSector ts;
+                ts.c = static_cast<std::uint8_t>(cylinder);
+                ts.h = static_cast<std::uint8_t>(side);
+                ts.r = static_cast<std::uint8_t>(r);
+                ts.n = 0;
+                ts.data.assign(image.begin() + static_cast<std::ptrdiff_t>(pos),
+                               image.begin() + static_cast<std::ptrdiff_t>(pos + 128));
+                pos += 128;
+                sectors.push_back(std::move(ts));
+              }
+              mz_disk->set_track(cylinder, side, devices::fm_format::build_standard_track(sectors));
+            }
+          }
+          disk = std::move(mz_disk);
+        } else {
+          disk = std::make_shared<devices::FluxDisk>(devices::load_disk_image(image));
+        }
+      } catch (const devices::DiskFormatError& e) {
+        throw std::runtime_error(e.what());
+      }
+      auto& queue = disks_[static_cast<std::size_t>(drive)];
+      const auto index = queue.add(std::move(name), hash, std::move(disk));
+      if (!queue.current()) {
+        select(slot, index);
+      }
+      return index;
+    }
+    if (slot != kTapeSlot) {
+      throw std::out_of_range("No such media slot");
+    }
     const auto index = tapes_.add(std::move(name), hash, mz::read_cassette(image));
     if (!tapes_.current()) {
       select(slot, index);
@@ -606,9 +802,23 @@ private:
       play_pressed_ = false;
       tapes_.set_current(index);
       load_tape();
+      return;
+    }
+    if (const int drive = disk_of(slot); drive >= 0) {
+      disks_[static_cast<std::size_t>(drive)].set_current(index);
+      load_drive(drive);
     }
   }
   void remove(std::size_t slot, std::size_t index) override {
+    if (const int drive = disk_of(slot); drive >= 0) {
+      auto& queue = disks_[static_cast<std::size_t>(drive)];
+      if (queue.current() == index) {
+        select(slot, std::nullopt);
+      }
+      queue.remove(index);
+      in_drive_[static_cast<std::size_t>(drive)] = queue.current();
+      return;
+    }
     if (slot == kTapeSlot) {
       if (tapes_.current() == index) {
         select(slot, std::nullopt);
@@ -616,8 +826,38 @@ private:
       tapes_.remove(index);
     }
   }
-  std::vector<std::string> queue(std::size_t) const override { return tapes_.names(); }
-  std::optional<std::size_t> current(std::size_t) const override { return tapes_.current(); }
+  std::vector<std::string> queue(std::size_t slot) const override {
+    if (const int drive = disk_of(slot); drive >= 0) {
+      return disks_[static_cast<std::size_t>(drive)].names();
+    }
+    return tapes_.names();
+  }
+  std::optional<std::size_t> current(std::size_t slot) const override {
+    if (const int drive = disk_of(slot); drive >= 0) {
+      return disks_[static_cast<std::size_t>(drive)].current();
+    }
+    return tapes_.current();
+  }
+  [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
+    const int drive = disk_of(slot);
+    if (drive < 0) {
+      return std::nullopt;
+    }
+    const auto* entry = disks_[static_cast<std::size_t>(drive)].current_entry();
+    return entry != nullptr ? std::optional<bool>(entry->value->write_protected) : std::nullopt;
+  }
+  bool set_write_protected(std::size_t slot, bool on) override {
+    const int drive = disk_of(slot);
+    if (drive < 0) {
+      return false;
+    }
+    auto* entry = disks_[static_cast<std::size_t>(drive)].current_entry();
+    if (entry == nullptr) {
+      return false;
+    }
+    entry->value->write_protected = on;
+    return true;
+  }
   bool seek(std::size_t slot, std::size_t position) override {
     if (slot != kTapeSlot || position >= deck_.blocks().size()) {
       return false;
@@ -658,6 +898,21 @@ private:
   }
   [[nodiscard]] bool tape_recording() const override { return deck_.recording(); }
   std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (const int drive = disk_of(slot); drive >= 0) {
+      const auto& queue = disks_[static_cast<std::size_t>(drive)];
+      if (index >= queue.entries().size()) {
+        return std::nullopt;
+      }
+      const auto& entry = queue.entries()[index];
+      if (!entry.value || !entry.value->has_writes()) {
+        return std::nullopt;
+      }
+      auto written = devices::write_disk_image(*entry.value, entry.name, "dsk");
+      if (!written) {
+        return std::nullopt;
+      }
+      return Written{std::move(written->image), std::move(written->extension)};
+    }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
     }
@@ -667,8 +922,59 @@ private:
     return BlankTape{devices::write_csw({}), "csw"};
   }
 
-  bool light_on() const override { return deck_.playing() || deck_.recording(); }
-  std::string light_label() const override { return "Tape"; }
+  [[nodiscard]] bool floppy_active() const {
+    if (!has_floppy()) {
+      return false;
+    }
+    return fdc_.busy() || floppy_drives_[0].motor_on || floppy_drives_[1].motor_on;
+  }
+  bool light_on() const override { return deck_.playing() || deck_.recording() || floppy_active(); }
+  std::string light_label() const override { return floppy_active() ? "Disk" : "Tape"; }
+
+  // ---- DriveActivity and DiskInfo: the 5.25" minifloppy drives ----
+
+  [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
+    std::vector<DriveActivity::Drive> out;
+    if (!has_floppy()) {
+      return out;
+    }
+    for (const auto& drive : floppy_drives_) {
+      DriveActivity::Drive activity;
+      activity.kind = "5.25inch";
+      activity.motor = drive.motor_on;
+      activity.disk = drive.disk != nullptr;
+      activity.steps = drive.steps_taken;
+      activity.step_ms = 6;
+      out.push_back(activity);
+    }
+    return out;
+  }
+
+  [[nodiscard]] int disk_drives() const override { return has_floppy() ? 2 : 0; }
+  [[nodiscard]] DiskInfo::Live disk_live(int drive) const override {
+    const auto& d = floppy_drives_[static_cast<std::size_t>(drive & 1)];
+    return DiskInfo::Live{d.current_cylinder(), d.motor_on};
+  }
+  [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int drive) const override {
+    if (!has_floppy()) {
+      return std::nullopt;
+    }
+    const auto d = static_cast<std::size_t>(drive & 1);
+    const devices::FluxDisk* disk = floppy_drives_[d].disk.get();
+    if (disk == nullptr) {
+      return std::nullopt;
+    }
+    if (disk != report_disk_[d] || disk->changes() != report_changes_[d]) {
+      report_disk_[d] = disk;
+      report_changes_[d] = disk->changes();
+      std::string name;
+      if (const auto c = disks_[d].current(); c && *c < disks_[d].entries().size()) {
+        name = disks_[d].entries()[*c].name;
+      }
+      report_[d] = devices::disk_info_report(devices::analyse_disk(*disk), std::move(name));
+    }
+    return report_[d];
+  }
 
   [[nodiscard]] std::vector<RegisterValue> registers() const override {
     const auto& cpu = cpu_;
@@ -799,6 +1105,145 @@ private:
   std::span<MemoryDomain* const> domains() override { return domains_; }
   MemoryDomain* main_memory() override { return &ram_domain_; }
 
+  void floppy_motor(std::uint8_t value) {
+    flush_fdc();
+    fdc_motor_ = (value & 0x80) != 0;
+    const int drive = value & 3;
+    selected_drive_ = drive < 2 ? drive : -1;
+    for (int d = 0; d < 2; ++d) {
+      floppy_drives_[static_cast<std::size_t>(d)].motor_on = fdc_motor_ && d == selected_drive_;
+    }
+    if (interface_ == FloppyInterface::Mz1e05) {
+      fdc_.select(selected_drive_, hs_latch_ & 1, true);
+    }
+  }
+  void floppy_head(std::uint8_t value) {
+    flush_fdc();
+    hs_latch_ = value;
+    if (interface_ == FloppyInterface::Mz1e05) {
+      fdc_.select(selected_drive_, hs_latch_ & 1, true);
+    }
+  }
+  enum class FdState { Idle, Streaming };
+
+  [[nodiscard]] bool fd_drive_valid() const { return fd_drive_ >= 0 && fd_drive_ < 2; }
+  [[nodiscard]] devices::FloppyDrive* fd_drive() {
+    return fd_drive_valid() ? &floppy_drives_[static_cast<std::size_t>(fd_drive_)] : nullptr;
+  }
+  [[nodiscard]] int fd_status() const {
+    if (fd_state_ == FdState::Streaming) {
+      return fd_pos_ < static_cast<int>(fd_stream_.size()) ? 0x01 : 0x02;
+    }
+    return 0x06; // ready, drive/index
+  }
+  std::uint8_t floppy_port_read(int port) {
+    const int low = port & 0xff;
+    if (interface_ == FloppyInterface::Mz1e05 && low >= 0xd8 && low <= 0xdb) {
+      flush_fdc();
+      return fdc_.read(low - 0xd8);
+    }
+    if (interface_ == FloppyInterface::Mz80fd) {
+      switch (low) {
+      case 0xf8: {
+        fd_drive_ = (port >> 8) & 3;
+        for (int d = 0; d < 2; ++d) {
+          floppy_drives_[static_cast<std::size_t>(d)].motor_on = d == fd_drive_;
+        }
+        return 0xff;
+      }
+      case 0xf9:
+        return static_cast<std::uint8_t>(fd_status());
+      case 0xfa: {
+        const std::uint8_t value = fd_fa_;
+        fd_state_ = FdState::Idle;
+        fd_stream_.clear();
+        fd_pos_ = 0;
+        return value;
+      }
+      case 0xfb: {
+        if (fd_state_ == FdState::Streaming && fd_pos_ < static_cast<int>(fd_stream_.size())) {
+          return fd_stream_[static_cast<std::size_t>(fd_pos_++)];
+        }
+        return 0xff;
+      }
+      default:
+        break;
+      }
+    }
+    return 0xff;
+  }
+  void floppy_port_write(int port, std::uint8_t value) {
+    const int low = port & 0xff;
+    if (interface_ == FloppyInterface::Mz1e05) {
+      if (low >= 0xd8 && low <= 0xdb) {
+        flush_fdc();
+        fdc_.write(low - 0xd8, value);
+      } else if (low == 0xdc) {
+        floppy_motor(value);
+      } else if (low == 0xdd) {
+        floppy_head(value);
+      }
+      return;
+    }
+    if (interface_ != FloppyInterface::Mz80fd) {
+      return;
+    }
+    switch (low) {
+    case 0xf8:
+      fd_sector_ = value & 0x1f;
+      fd_side_ = (value >> 7) & 1;
+      break;
+    case 0xf9: {
+      fd_track_ = value & 0x7f;
+      fd_side_ = (value >> 7) & 1;
+      if (fd_drive() != nullptr) {
+        fd_drive()->seek_to(fd_track_);
+      }
+      if (value == 0) {
+        fd_state_ = FdState::Idle;
+        fd_stream_.clear();
+        fd_pos_ = 0;
+      }
+      break;
+    }
+    case 0xfa:
+      if (value == 0x70) {
+        fd_stream_.clear();
+        fd_pos_ = 0;
+        fd_fa_ = 0xe0; // not found / unformatted until the sectors are read
+        auto* drive = fd_drive();
+        if (drive != nullptr && drive->disk != nullptr) {
+          if (const auto track = drive->disk->track(fd_track_, fd_side_)) {
+            devices::WeakBitRng rng(0);
+            auto sectors = devices::fm_format::decode_sectors(*track, rng);
+            std::sort(sectors.begin(), sectors.end(),
+                      [](const auto& a, const auto& b) { return a.r < b.r; });
+            const int first = fd_sector_ == 0 ? 1 : fd_sector_;
+            bool found = false;
+            for (const auto& sector : sectors) {
+              if (sector.r >= first && sector.r <= 16 && sector.has_data && sector.data.size() == 128) {
+                fd_stream_.insert(fd_stream_.end(), sector.data.begin(), sector.data.end());
+                found = true;
+              }
+            }
+            if (found) {
+              fd_fa_ = 0x80;
+              fd_state_ = FdState::Streaming;
+            }
+          }
+        }
+      } else {
+        fd_state_ = FdState::Idle;
+        fd_stream_.clear();
+        fd_pos_ = 0;
+        fd_fa_ = 0;
+      }
+      break;
+    default:
+      break;
+    }
+  }
+
   std::string model_;
   bool colour_;
   int clock_hz_, lines_;
@@ -830,6 +1275,31 @@ private:
   bool play_pressed_ = false;
   bool accelerate_ = false;
 
+  FloppyInterface interface_ = FloppyInterface::None;
+  std::array<std::uint8_t, kRomSize> floppy_rom_{};
+  devices::Wd1772 fdc_;
+  std::array<devices::FloppyDrive, 2> floppy_drives_{
+      devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525),
+      devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525)};
+  std::array<std::size_t, 2> disk_slot_{};
+  std::array<MediaQueue<std::shared_ptr<devices::FluxDisk>>, 2> disks_;
+  std::array<std::optional<std::size_t>, 2> in_drive_{};
+  mutable std::array<const devices::FluxDisk*, 2> report_disk_{};
+  mutable std::array<std::uint64_t, 2> report_changes_{};
+  mutable std::array<std::optional<DiskInfo::Report>, 2> report_{};
+  int fdc_pending_ = 0;
+  int selected_drive_ = 0;
+  bool fdc_motor_ = false;
+  std::uint8_t hs_latch_ = 0xff;
+  FdState fd_state_ = FdState::Idle;
+  int fd_drive_ = 0;
+  int fd_track_ = 0;
+  int fd_side_ = 0;
+  int fd_sector_ = 1;
+  std::uint8_t fd_fa_ = 0;
+  int fd_pos_ = 0;
+  std::vector<std::uint8_t> fd_stream_;
+
   std::function<void(const TraceLine&)> trace_sink_;
   std::function<void(std::uint64_t)> exec_hook_;
   std::function<void(const Step&)> step_hook_;
@@ -856,10 +1326,23 @@ void Link::WriteMemory(std::uint16_t address, std::uint8_t value) {
   }
   machine_->write(address, value);
 }
-std::uint8_t Link::ReadHardware(std::uint16_t) { return 0xff; }
+std::uint8_t Link::ReadHardware(std::uint16_t port) {
+  return machine_->floppy_port_read(port);
+}
 void Link::WriteHardware(std::uint16_t port, std::uint8_t value) {
   if (machine_->port_write_hook_) {
     machine_->port_write_hook_(port, value);
+  }
+  if (machine_->has_floppy()) {
+    const int low = port & 0xff;
+    if (machine_->interface_ == FloppyInterface::Mz1e05 && low >= 0xd8 && low <= 0xdd) {
+      machine_->floppy_port_write(low, value);
+      return;
+    }
+    if (machine_->interface_ == FloppyInterface::Mz80fd && low >= 0xf8 && low <= 0xfb) {
+      machine_->floppy_port_write(port, value);
+      return;
+    }
   }
   if (machine_->colour_) {
     machine_->bank(port & 0xff);
@@ -891,6 +1374,10 @@ public:
           {{"MZ-700", "MZ-700 (Europe)"}, {"MZ-700J", "MZ-700 (Japan)"}, {"MZ-80K", "MZ-80K"}, {"MZ-80A", "MZ-80A"}});
       schema.add_bool("accelerate", "Accelerate cassette loading", "Skip the monitor's PWM loop for Sharp files.",
                       true);
+      schema.add_enum("floppy", "Floppy interface", "Adds a Sharp floppy disk interface to the machine.", "None",
+                      {{"None", "None"},
+                       {"MZ-1E05", "MZ-1E05 (MZ-700, 5.25\" minifloppies)"},
+                       {"MZ-80FD", "MZ-80FD (MZ-80K, 5.25\" minifloppies)"}});
       return schema;
     }();
     return kSync;
@@ -946,9 +1433,13 @@ public:
          false,
          {{"718904c011dfcfcfabbb7dbdaaa35b9f3ac41baf", 4096, "MZ-80K monitor ROM (V4.4)"}}},
         {"mz.80kfd",
-         "MZ-80K floppy interface ROM",
+         "MZ-80K floppy interface ROM (MZ-80FD)",
          false,
-         {{"1f60027e8739313962a37edbf98172df7062df49", 1024, "MZ-80K floppy interface ROM"}}},
+         {{"1f60027e8739313962a37edbf98172df7062df49", 1024, "MZ-80K floppy interface ROM (MZ-80FD)"}}},
+        {"mz.1e05",
+         "MZ-700 floppy interface ROM (MZ-1E05)",
+         false,
+         {{"8e9ba9ae25b1e527857862656f626fcf2d015401", 4096, "MZ-700 floppy interface ROM (MZ-1E05)"}}},
     };
     return kFirmware;
   }

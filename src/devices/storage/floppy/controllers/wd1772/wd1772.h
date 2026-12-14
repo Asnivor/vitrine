@@ -83,6 +83,17 @@ public:
     is_2797_ = on;
   }
   [[nodiscard]] bool is_1771() const { return is_1771_; }
+  // The WD1791 (Fujitsu MB8876) of the MZ-1E05: the 1793's IBM sector lengths, the 2797's
+  // head-load and 1770 step rates, and the drive's READY line in status bit 7 (1 = not ready:
+  // no disk, motor off or still spinning up), as the MZ-1E05 boot ROM polls it at &F12C.
+  void set_1791(bool on) {
+    is_1793_ = on;
+    is_2797_ = on;
+    ready_from_drive_ = on;
+  }
+  // The controller's data bus is inverted between the host and the chip (the MZ-1E05): every
+  // register read and write is complemented as it crosses the interface.
+  void set_inverted_bus(bool on) { inverted_bus_ = on; }
   void select(int drive, int side, bool double_density = true);
   [[nodiscard]] int selected_drive() const { return drive_; }
   [[nodiscard]] int selected_side() const { return side_; }
@@ -95,12 +106,14 @@ public:
   void write(int reg, std::uint8_t value);
   // A register as a read would give it, without a read's side effects (INTRQ and DRQ left be): tools.
   [[nodiscard]] std::uint8_t peek(int reg) const {
+    std::uint8_t value = 0;
     switch (reg & 3) {
-    case 0: return status();
-    case 1: return track_;
-    case 2: return sector_;
-    default: return data_;
+    case 0: value = status(); break;
+    case 1: value = track_; break;
+    case 2: value = sector_; break;
+    default: value = data_; break;
     }
+    return inverted_bus_ ? static_cast<std::uint8_t>(~value) : value;
   }
 
   [[nodiscard]] bool intrq() const { return intrq_; }
@@ -201,6 +214,8 @@ private:
   bool is_2797_ = false;
   bool is_1793_ = false;
   bool is_1771_ = false;
+  bool ready_from_drive_ = false;  // WD1791/MB8876: status bit 7 is the drive's READY line
+  bool inverted_bus_ = false;      // the interface complements the data bus
 
   // registers
   std::uint8_t status_ = 0;   // the error/flag bits of the last command (S1-S6 as the command left them)

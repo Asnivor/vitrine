@@ -2,8 +2,13 @@
 
 The `mz` core runs the original MZ-700, MZ-80K and MZ-80A monitors. Both MZ-700 ROM sets boot.
 Sharp S-BASIC 1Z-013B runs from cassette. Man-Hunt starts from the monitor and Ace Racer runs
-under BASIC. The two joystick connections are provisional. See [work log](mz-progress.md) for the
-build history and the limits of testing.
+under BASIC. The MZ-1E05 floppy interface is built for the MZ-700 and the MZ-80FD for the MZ-80K:
+the MZ-1E05 ROM boots FSMZ disks, reads, writes and formats through the shared WD1772, and its
+disks and the MZ-800's CP/M and MRS disks catalogue in `vitrine-cli disk-info`; the MZ-80FD
+boots a 128-byte FM sector disk through its ROM. No MZ-700 or MZ-80K disk software survives
+locally: the MZ-800 Disk BASIC loads through the MZ-1E05 ROM but needs MZ-800 hardware. The two
+joystick connections are provisional. See [work log](mz-progress.md) for the monitor/cassette
+build history and [disk work log](disk-mz-progress.md) for the floppy work.
 
 ## Starting a tape
 
@@ -70,11 +75,68 @@ The state includes CPU, timer byte phases, PPI, oscillator phases, banks, RAM, v
 media identity and deck position. Debug services expose RAM, VRAM, monitor ROM and the System Bus,
 Z80 registers, disassembly, tracing and execution, step, I/O write and memory watchpoints.
 
+## Floppy disks
+
+### MZ-1E05 (MZ-700)
+
+Select `MZ-1E05` in the `floppy` sync setting. The 4K interface ROM is mapped at F000–FFFF while
+the display bank is enabled; the monitor's `F` command checks `(F000)` and jumps to it (1Z-013A at
+&00FF). The ROM is a bootstrap only: it reads drive 0, sector address 0 (cylinder 0, head 0,
+sector 1), checks the inverted-bus FSMZ `IPLPRO` boot header, prints `IPL IS LOADING` and the
+name, then loads the boot file to its load address (or moves a `fstrt = fexec = 0` file from 1200
+to 0000 after selecting low RAM) and jumps to its exec address.
+
+The controller is a Fujitsu MB8876 (a WD1791-like FDC) at ports D8–DB with its data bus
+inverted between the Z80 and the chip: the ROM complements every register write and status read,
+but sector bytes cross the bus with the complement the disk stores, so the FSMZ image is written
+inverted. `Wd1772::set_1791` adds the 1791's IBM sector lengths, 1770 step rates, external motors
+and drive READY in status bit 7; `set_inverted_bus` complements every register transfer. Ports
+DC and DD are latches: DC bit 7 runs the motor and bits 0–1 select the drive (0 or 1), and DD bit
+0 selects the head (the ROM writes CPL(head): head 0 = &FF selects the flux side the sample DSK
+images store as side 1, whose sector IDs have H = 0; head 1 = &FE selects side 0). Two 5.25"
+drives hold FluxDisk images; 50 Hz CLI checks show the drive motor and light, head steps, and
+disk writes survive a reset, come out through `MediaBay::written` as an Extended DSK and go into
+savestates.
+
+Formats are read off the flux by `devices/storage/floppy/analysis/disk_info.cpp`, ported in
+behaviour from michalhucik's mzdisk:
+- **FSMZ** (Disk BASIC): 16 × 256-byte blocks a track, all sectors inverted on disk. Block 0 is
+  the IPLPRO header, block 15 DINFO (volume, farea, used, total, allocation bitmap), blocks 16–23
+  the directory (32-byte entries, first reserved, name ended by CR, type, locked, size, start,
+  exec, first block). Block *b* maps to logical track *b* >> 4: cylinder = logical >> 1, head =
+  logical & 1 (flux side = head ^ 1), sector = (b & 15) + 1. `disk-info` lists the catalogue and
+  free space (170K on the MZ-800 BASIC sample).
+- **MZ CP/M 2.x** (SD and HD): logical track 1 is the 16 × 256-byte boot track; four logical
+  tracks are reserved and the CP/M data area is 9 or 18 × 512-byte sectors a track. SD uses 36
+  128-byte records a track and 2K blocks, HD 72 records and 4K blocks; directory blocks 0 and 1
+  hold 128 entries, extent/rc give the size, and 16-bit allocation words (DSM 350) give free
+  space. `disk-info` lists the MZ-800 CP/M 4.1 and Martin 1.44M catalogues (the Lemmings sample's
+  directory is not a readable CP/M directory, so its catalogue is empty).
+- **MRS** (TRIPS FAT file system): same boot/data geometry; 512-byte blocks from track 0, FAT at
+  block 36 (&FA, with the original layout's third FAT sector marked &FD and compensated), directory
+  after it, both stored inverted; the 32-byte directory entries give name, extension, file id and
+  block count. A synthetic MRS disk is tested; no real MRS image is local.
+
+### MZ-80FD (MZ-80K)
+
+Select `MZ-80FD` in the `floppy` sync setting. The 1K ROM is mapped at F000–F3FF; the MZ-80K
+monitor's `FD` command checks `(F000)` and calls it (&0177 of SP-1002). The ROM prompts
+`BOOT DRIVE ?`, accepts 1–4, loads 14 × 128-byte sectors (1792 bytes) to &9800 and jumps there
+when the first byte is a `JP` (&C3). Disks are 70 tracks (35 cylinders × 2 sides) of 16 × 128-byte
+FM sectors; a raw image is 143,360 bytes (140K), inserted as `.dsk`. The ROM's ports F8–FB are
+modelled from its access pattern: F8 selects the drive in the high address bits (read), F9 holds
+the track (write, with side in bit 7) and its read returns DRQ bit 0 / ready bit 1 / index bit 2,
+FA is the command/result port (&70 reads a track's sectors from the sector register onward, with
+a result nibble for error codes), and FB streams data bytes. Only the boot read path (command
+&70) is modelled; no real MZ-80FD image or DOS survives, so write/format commands are not
+implemented. Two 5.25" drive slots are offered.
+
 ## Firmware
 
 Supply the appropriate monitor and character ROM from a local dump. The names below identify
 the test set under `tests/data/local/firmware/mz`. Resolution uses SHA-1. The Japanese K font,
-alternative K monitors and floppy ROM are catalogued for identification only.
+alternative K monitors, MZ-800 ROMs and the MZ-1E14 Quick Disk ROM are catalogued for
+identification only; the MZ-1E05, MZ-80FD and monitor/character ROMs are used.
 
 | Dump | Description | SHA-1 |
 |---|---|---|
@@ -89,7 +151,8 @@ alternative K monitors and floppy ROM are catalogued for identification only.
 | mz80a_mz80acg.rom | MZ-80A character ROM | `e8aefbdb48a63e5f96692af868c353ca7e1bfcd2` |
 | mz80k_80ktc.rom | MZ-80K monitor ROM (TC) | `2bbeff916c2fa8991e718070ca4195beb45e0848` |
 | mz80k_80kv44.rom | MZ-80K monitor ROM (V4.4) | `718904c011dfcfcfabbb7dbdaaa35b9f3ac41baf` |
-| mz80kj_mz80kfdif.rom | MZ-80K floppy interface ROM | `1f60027e8739313962a37edbf98172df7062df49` |
+| mz80kj_mz80kfdif.rom | MZ-80K floppy interface ROM (MZ-80FD) | `1f60027e8739313962a37edbf98172df7062df49` |
+| mz1e05_disk_interface.rom | MZ-700 floppy interface ROM (MZ-1E05) | `8e9ba9ae25b1e527857862656f626fcf2d015401` |
 
 ## References and licences
 
@@ -97,19 +160,31 @@ alternative K monitors and floppy ROM are catalogued for identification only.
   MZ-80K Service Manual, pp.6–8. The manuals and local ROMs are reference material.
 * Intel 8253 programmable interval timer mode diagrams. The [timer](../src/devices/io/i8253/README.md)
   is a Vitrine implementation.
+* Bernd Krueger-Knauber's documented MZ-1E05 disassembly (`mz-1e05.asm`, Ideal Line) and the
+  MZ-1E05 and MZ-80FD ROMs (local). The MZ-1E05's MB8876 ports and the MZ-80FD's F8–FB protocol are
+  modelled from these.
+* michalhucik's mzdisk (GPL-3.0): FSMZ, MZ CP/M and MRS layouts, DPB presets and directory rules,
+  ported in behaviour to `devices/storage/floppy/analysis/disk_info.cpp`. See
+  [third-party notices](../THIRD-PARTY-NOTICES.md).
+* The shared WD1772 controller (`devices/storage/floppy/controllers/wd1772/`), FluxDisk and
+  Extended DSK handling.
 * MAME Sharp drivers `mz700.cpp` and `mz700_m.cpp` (GPL-2.0-or-later), `mz80.cpp`, `mz80_m.cpp`,
   `mz80_v.cpp` and cassette format `mz_cas.cpp` (BSD-3-Clause). See
   [third-party notices](../THIRD-PARTY-NOTICES.md).
 
 ## Checks and limits
 
-The Windows debug build passed 9 cases tagged `[mz]` and 10 tagged `[i8253]`. Local cases skip
-without their dumps. Checks include all monitor commands and state replay, a Z80 bank program,
-matrix strobes, glyph orientation, scrolling, speaker frequency and gating, a real-time versus
-accelerated payload comparison, BASIC arithmetic and both game paths. CLI screenshots showed
-all four prompts, BASIC Ready, the Man-Hunt instructions and Ace Racer's chequered road. The WAV
-contained 575,581 stereo frames at 48 kHz for 600 PAL fields. CTest reported 1,270 passed,
-one skipped (the ffmpeg x264 writer) and no failures.
+The Windows debug build passed 17 cases tagged `[mz]` (120 assertions), including 8 `[mzdisk]`
+cases (63 assertions): FSMZ/CP/M/MRS catalogues, the MZ-1E05 ROM booting the real MZ-800 BASIC
+disk to `IPL IS LOADING MZ.2Z046`, a synthetic FSMZ disk booted through the ROM whose payload
+writes a directory sector, formats a track with Write Track and adds `NEWFILE`, write-back through
+`MediaBay::written`, savestate restore of the disk writes, reset, and deterministic replay with
+the interface fitted; MZ-80FD boots a synthetic raw FM disk to its payload. `[floppy]` passed 116
+cases (1,618,659 assertions), including the new WD1791/READY and inverted-bus WD1772 tests. CLI
+`disk-info` listed the FSMZ catalogue (5 files, 170K free) and the MZ CP/M SD/HD catalogues
+(MZ-800 CP/M 4.1 and Martin 1.44M). A CLI PNG dump of the MZ-700 with the MZ-1E05 and the
+MZ-800 BASIC disk showed the monitor's `*F` prompt and `IPL IS LOADING MZ.2Z046` in white on the
+blue screen inside the black border. Local cases skip without their dumps.
 
 * The supplied MAME MZ-700 driver maps four direction bits on E008. Both sets of player controls
   currently feed those bits. Fire controls use spare row 9 contacts as an approximation. Independent
@@ -118,19 +193,41 @@ one skipped (the ffmpeg x264 writer) and no failures.
   window approximates BLNK with the active picture. The A's origin follows the monitor work area.
 * The local Games directory contained 84 MZF files. Header sizes matched all 84. Only the two games
   above were run. Sampled cassette playback and recording still need hardware capture comparisons.
-* The MZ-800, floppy controllers and printer are outside this implementation. **No disk drive yet:** the
-  MZ-80K's floppy interface (MZ-80FD with the MZ-80FI/O card: 70 tracks of 16 sectors of 128 bytes, FM, on a
-  Shugart-style interface; its ROM `mz80kj_mz80kfdif.rom` declared but unused), the MZ-700's MZ-1E05 floppy
-  interface (MFM, minifloppy), its MZ-1E14 Quick Disk interface and the MZ-800/1500's Quick Disk are all unbuilt.
-  Found for them (2026-12-14, all local, never committed):
-  - **ROMs**: the MZ-1E05's 4K (`tests/data/local/firmware/mz/mz1e05_disk_interface.rom`, SHA-1
-    8e9ba9ae25b1e527857862656f626fcf2d015401) and the MZ-1E14's Quick Disk ROM 9Z-503M (`mz1e14_quick_disk.rom`,
-    480abdb2c36def1c9ae50ae95e70a6b8d91b2575), from Ideal Line's MZ-700 ROM page, each with Bernd Krueger-Knauber's
-    documented disassembly in `G:\Repos\vitrine-wt\tools\newcores\ref\mz\docs\idealine\`.
-  - **Disks**: the Unicard SD samples from Sharpwiki (`tests/data/local/mz/unicard/`): four Extended CPC DSK images
-    for the MZ-800 (Disk BASIC 2Z046 with a demo, CP/M 4.1, CP/M Lemmings, a 1.44M disk), `.mzq` Quick Disk images
-    and `.mzf` tapes; TOSEC 2025 adds MZ-800 `.qdf` Quick Disk images. No MZ-80K or MZ-700 floppy images are known
-    to survive publicly; the MZ-800's disks share Sharp's disk format.
-  - **Formats**: michalhucik's `mzdisk` (GPL-3.0, so its code is usable) handles Sharp's FSMZ, CP/M and MRS disk
-    formats for the MZ-700/800/1500. The Quick Disk drive and FlashFloppy's `.qd` format are shared with the
-    Aquarius (see [aquarius.md](aquarius.md)).
+* **MZ-1E05:** the ROM is a bootstrap only (there is no format or DOS code in the 4K); the MZ-800
+  Disk BASIC 2Z046 loads and jumps to 0000 but uses MZ-800-only ports (D3, FD, FE and memory
+  mapping) and halts under the MZ-700's hardware. No MZ-700 disk software or FSMZ image survives
+  locally. Tests therefore use an FSMZ disk generated in code; the boot payload exercises the
+  ROM, Read Sector, Write Sector and Write Track (format) through the CPU and controller.
+  CP/M 4.1 and Martin 1.44M list; the Lemmings sample's directory is unreadable (empty catalogue).
+  The MB8876's exact READY/drive-select timing beyond the ROM's poll is inferred from the
+  disassembly.
+* **MZ-80FD:** no real image or DOS exists locally; the ports F8–FB protocol is inferred from the
+  1K ROM and only the boot read command (&70) is modelled. Write, format and the MZ-80FI/O card's
+  drive-select details beyond the ROM's accesses are open. The boot ROM's 1K file is mapped at
+  F000–F3FF; the upper half of the file (the ROM map's second 512 bytes) is not executed by the
+  boot path.
+* **MZ-1E14 Quick Disk** and the MZ-800/1500 remain unbuilt.
+
+## Decisions
+
+* **MZ-1E05 on the shared WD1772.** The controller is the shared `Wd1772` with two additions:
+  `set_inverted_bus` (complement every register transfer, as the MZ-1E05's MB8876 bus is wired)
+  and `set_1791` (1791/MB8876 IBM sector lengths, 1770 step rates, external motor, READY in status
+  bit 7). The FDC is clocked in slices of 64 CPU cycles and flushed before every register access,
+  so the ROM's status/DRQ polling sees byte timing while idle spin-up and rotation stay cheap.
+* **Side mapping.** The MZ-1E05's head latch bit 0 and the sample DSK images establish that
+  interface head 0 is the flux side the DSK stores as side 1 (sector H = 0), and head 1 is side 0.
+  This makes the FSMZ block-16 directory at logical track 1 (head 1, flux side 0) readable and
+  round-trips through Extended DSK without changing sector IDs.
+* **Boot without a local DOS.** Since no MZ-700 disk software survives and the MZ-800 Disk BASIC
+  cannot run on MZ-700 hardware, the core's disk tests boot generated FSMZ disks through the
+  real MZ-1E05 ROM. The write tests use payloads loaded by that ROM: one writes a new directory
+  sector, another formats a complete 16 × 256-byte track with Write Track. This satisfies the
+  read, write and catalogue checks without inventing a DOS.
+* **Catalogue location.** FSMZ/MZ CP/M/MRS catalogues are implemented in the shared
+  `analysis/disk_info.cpp` (as the +3DOS, TR-DOS, Acorn and MDOS readers are), so `vitrine-cli
+  disk-info`, the disk panel and core `DiskInfo` all agree; the readers never mutate the disk.
+* **MZ-80FD model.** With no images to check against, the ROM's port usage is modelled as an
+  abstract sector-stream controller: F8 drive select on read, F9 track/side and status, FA command
+  and result, FB data; raw `.dsk` images are 35 × 2 tracks of 16 × 128-byte FM sectors. Write and
+  format commands are left open rather than guessed.

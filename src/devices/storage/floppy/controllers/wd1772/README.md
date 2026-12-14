@@ -60,6 +60,13 @@ from the WD177X datasheet and MAME's `wd_fdc.cpp`:
   &0696).
 The tests are `../../tests/wd1771_tests.cpp`.
 
+**The WD1791/MB8876 and an inverted bus (2026-12-14):** `set_1791` makes it the Fujitsu MB8876 of the
+MZ-1E05 (a WD1791): the 1793's IBM sector lengths, the 1770 step rates, external motors and head load,
+and the selected drive's READY line in status bit 7 (1 = not ready: no disk, motor off or still spinning
+up; the MZ-1E05 boot ROM polls it at &F12C). `set_inverted_bus` complements every register read and write
+as it crosses the interface, as the MZ-1E05's inverted controller data bus does. Both are off by default,
+so the 1770/1772/2797/1771 users are unchanged. The tests are in `../../tests/wd1772_tests.cpp`.
+
 ## Not modelled
 
 - FM (single density): no marks are found, so commands end in Record Not Found.
