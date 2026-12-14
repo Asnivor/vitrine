@@ -27,7 +27,6 @@ Drop ROM files (or a zip of them) onto the launcher: Vitrine hashes them, keeps 
 needs and what it has found. `vitrine-cli firmware [--core <id>]` reports the same from the command line, and a
 file can also be chosen by hand for any id.
 
-
 ## ZX Spectrum (`zxspectrum`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
@@ -280,7 +279,7 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `m5.monitor_jp` | Sord M5 monitor ROM, Japanese (8K: sordjap.ic21) | optional | no | `sordjap.ic21 (MAME's m5)`, 8192, `b0a4b3658fde68cb1f344dfb095bac16a78e9b3e`, ideal |
 | `m5.monitor_eu` | Sord M5 monitor ROM, European (8K: sordint.ic21) | optional | no | `sordint.ic21 (MAME's m5p)`, 8192, `ac042c4ae8272ad6abe09ae83492ef9a0026d0b2`, ideal |
-| `m5.fd5` | FD-5 disk unit ROM (16K: its own Z80 and uPD765; optional) | optional | no | `sordfd5.rom (MAME's m5)`, 16384, `b729500d3d2b2e807d384d44b76ea5ad23996f4a`, ideal |
+| `m5.fd5` | FD-5 disk unit ROM (16K: its own Z80, uPD765 and 3-inch drive) | optional | no | `sordfd5.rom (MAME's m5)`, 16384, `b729500d3d2b2e807d384d44b76ea5ad23996f4a`, ideal |
 
 ## Sinclair ZX80 (`zx80`)
 
@@ -478,6 +477,8 @@ file can also be chosen by hand for any id.
 | `ti99.speech2` | TI-99/4A Speech Synthesizer second vocabulary ROM | optional | no | `Speech Synthesizer second vocabulary ROM`, 16384, `a367242c2c96cebf0e2bf21862f3f6734b2b3020`, ideal |
 | `ti99.disk1` | TI-99/4A Disk controller first DSR ROM | optional | no | `Disk controller first DSR ROM`, 4096, `0c24fb4944843ad3f08b0b139244a6bb05e1c6c2`, ideal |
 | `ti99.disk2` | TI-99/4A Disk controller second DSR ROM | optional | no | `Disk controller second DSR ROM`, 4096, `3646c3bcd2dce16b918ee01ea65312f36ae811d2`, ideal |
+| `ti99.bwg` | SNUG BwG disk controller DSR ROM | optional | no | `BwG DSR ROM`, 32768, `6ad77033ed268f986d9a5439e65f7d391c4b7651`, ideal |
+| `ti99.corcomp` | CorComp disk controller DSR ROM | optional | no | `CorComp DSR ROM`, 8192, `17af3130d3631b1bc1aa4d7e32a1b1feb66bbfb6`, ideal |
 
 ## Jupiter Ace (`jupace`)
 
@@ -521,6 +522,15 @@ file can also be chosen by hand for any id.
 | `mz.80kfd` | MZ-80K floppy interface ROM (MZ-80FD) | optional | no | `MZ-80K floppy interface ROM (MZ-80FD)`, 1024, `1f60027e8739313962a37edbf98172df7062df49`, ideal |
 | `mz.1e05` | MZ-700 floppy interface ROM (MZ-1E05) | optional | no | `MZ-700 floppy interface ROM (MZ-1E05)`, 4096, `8e9ba9ae25b1e527857862656f626fcf2d015401`, ideal |
 
+## TRS-80 MC-10 & Matra Alice (`mc10`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mc10.mc10` | TRS-80 MC-10 BASIC ROM | **required** | no | `mc10.rom`, 8192, `4afff2b4c120334481aab7b02c3552bf76f1bc43`, ideal |
+| `mc10.alice` | Matra Alice BASIC ROM | optional | no | `alice.rom`, 8192, `c2166b91e6396a311f486832012aa43e0d2b19f8`, ideal |
+| `mc10.alice32` | Matra Alice 32/90 BASIC ROM | optional | no | `alice32.rom`, 16384, `f34e61c3cf711fb59ff4f1d4c0d2863dab0ab5d1`, ideal |
+| `mc10.alice32.charset` | Matra Alice 32/90 EF9345 character ROM | optional | no | `charset.rom`, 8192, `d0ef530be33bfc296314e7152302d95fdf9520fc`, ideal |
+
 ## Camputers Lynx (`lynx`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
@@ -562,11 +572,124 @@ file can also be chosen by hand for any id.
 | `thomson.basic_e` | MO5E BASIC | optional | no | `mo5_mo5e_basic5e.rom`, 12288, `b37e2b1afbfba368c19be87b3bf61dfe6ad8b0bb`, ideal |
 | `thomson.cd90` | CD 90-640 | optional | no | `cd90_640_cd90-640.rom`, 1984, `5c72566c22d8160ef0c75959e1863a1309bbbe49`, ideal |
 
+## Philips VG5000 (`vg5000`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `vg5000.basic11` | VG-5000 BASIC 1.1 ROM (16K) | **required** | no | `vg5k11.bin`, 16384, `58eccce33cc21fc17bc83921018f531b8001eda3`, ideal |
+| `vg5000.basic10` | VG-5000 BASIC 1.0 ROM (16K, MAME marks it a bad dump) | optional | no | `vg5k10.bin`, 16384, `5ad1787a6a597b5c3eedb7c3704b649faa9be4ca`, bad |
+| `vg5000.charset` | EF9345 character generator ROM (8K, MAME marks it a bad dump) | **required** | no | `charset.rom`, 8192, `d0ef530be33bfc296314e7152302d95fdf9520fc`, bad |
+
+## Galaksija (`galaksija`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `galaksija.rom_a_v29` | Galaksija ROM A v29 (4K) | optional | no | `Galaksija ROM A v29`, 4096, `aea7a4c0c7ffe1f212f7b9faecfd728862ac6904`, ideal |
+| `galaksija.rom_a_v29c` | Galaksija Plus ROM A v29c (4K) | optional | no | `Galaksija Plus ROM A v29c`, 4096, `fdddae2b08d0dc81eb6191a92e60ac411d8150e9`, ideal |
+| `galaksija.rom_a_v28` | Galaksija ROM A v28 (4K) | optional | no | `Galaksija ROM A v28`, 4096, `ffc6bf2ec09eabdad76604a63f5dd697c30c4358`, ideal |
+| `galaksija.rom_a_v28p` | Galaksija ROM A v28 patched (4K) | optional | no | `Galaksija ROM A v28 (patched for ROM B)`, 4096, `dfc92163654a756b70f5a446daf49d7534f4c739`, ideal |
+| `galaksija.rom_b` | Galaksija ROM B v5 (4K) | optional | no | `Galaksija ROM B v5`, 4096, `5d5ab4313a2d0effe7572bb129193b64cab002c1`, ideal |
+| `galaksija.rom_c` | Galaksija Plus ROM C (4K) | optional | no | `Galaksija Plus ROM C`, 4096, `b507b9026844eeb757547679907394aa42055eee`, ideal |
+| `galaksija.chr_mipro` | Galaksija character ROM (Mipro, 2K) | optional | no | `Mipro character ROM`, 2048, `cc73b0386b84383b4841e58a1c328cb67b0121d8`, ideal |
+| `galaksija.chr_eling` | Galaksija character ROM (Eling, 2K) | optional | no | `Eling character ROM`, 2048, `19429a61dc5e55ddec3242a8f695e06dd7961f88`, ideal |
+
+## Dick Smith Super-80 (`super80`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `super80.u26` | Super-80 V1.2 monitor/BASIC ROM (u26, 4K) | **required** | no | `super80.u26 (V1.2)`, 4096, `2c4fcd943aa9bf7419d58fbc0e28ffb89ef22e0b`, ideal |
+| `super80.u33` | Super-80 monitor/BASIC ROM (u33, 4K) | **required** | no | `super80.u33`, 4096, `2179a61f80372cd49e122ad3364773451531ae85`, ideal |
+| `super80.u42` | Super-80 BASIC ROM (u42, 4K) | **required** | no | `super80.u42`, 4096, `d644ca3b399c1a8902f365c6095e0bbdcea6733b`, ideal |
+| `super80.u27` | Super-80 V1.2 character generator (2513 PROM, 1K) | **required** | no | `super80.u27`, 1024, `3667b97c6136da4761937958f281609690af4081`, ideal |
+| `super80d.u26` | Super-80 V2.2 monitor/BASIC ROM (u26, 4K) | optional | no | `super80d.u26`, 4096, `87b94cc101a5948ce590211c68272e27f4cbe95a`, ideal |
+| `super80d.u27` | Super-80 V2.2 character generator (2716 EPROM, 2K) | optional | no | `super80d.u27`, 2048, `8096f21c914fa76df5d23f74b1f7f83bd8645783`, ideal |
+| `super80d.mds.u26` | Super-80 MDS original monitor ROM (u26, 4K) | optional | no | `super80f.u26`, 4096, `b47298ee028924612e9728bb2debd0f47399add7`, ideal |
+| `super80d.mds_upgraded.u26` | Super-80 MDS upgraded monitor ROM (u26, 4K) | optional | no | `super80g.u26`, 4096, `69d7627033d62bd4e886ccc136e89f1524d38f47`, ideal |
+| `super80e.u26` | Super-80 El Graphix 4 monitor/BASIC ROM (u26, 4K) | optional | no | `super80e.u26`, 4096, `3ae30b3cab599fca77d5e461f3ec1acf404caf07`, ideal |
+| `super80e.u27` | Super-80 El Graphix 4 character generator (2732 EPROM, 4K) | optional | no | `super80e.u27`, 4096, `ffaa6d6a2c5dacc5a6651514e6707175a32e83e8`, ideal |
+| `super80m.8r0.u26` | Super-80M 8R0 monitor ROM (u26, 4K) | optional | no | `s80-8r0.u26`, 4096, `750d984abc013a3344628300288f6d1ba140a95f`, ideal |
+| `super80m.8r0.u33` | Super-80M 8R0 monitor ROM (u33, 4K) | optional | no | `s80-8r0.u33`, 4096, `4951b127888c1f3153004cc9fb386099b408f52c`, ideal |
+| `super80m.8r0.u42` | Super-80M 8R0 BASIC ROM (u42, 4K) | optional | no | `s80-8r0.u42`, 4096, `fe26b54dec14e1c4911d996c9ebd084a38dcb691`, ideal |
+| `super80m.v37.u26` | Super-80M V3.7 monitor ROM (u26, 4K) | optional | no | `s80-v37.u26`, 4096, `1765105df4e4af83d56cafb88e158ed462d4709e`, ideal |
+| `super80m.v37.u33` | Super-80M V3.7 monitor ROM (u33, 4K) | optional | no | `s80-v37.u33`, 4096, `0a2c25834074ce44bf12ac8532b4add492bcf950`, ideal |
+| `super80m.v37.u42` | Super-80M V3.7 BASIC ROM (u42, 4K) | optional | no | `s80-v37.u42`, 4096, `f43fc47ddb5c12bffffa63488301cd5eb386cc9a`, ideal |
+| `super80m.8r2.u26` | Super-80M 8R2 monitor ROM (u26, 4K) | optional | no | `s80-8r2.u26`, 4096, `15647614be9300cdd2956da913e83234c36b36a9`, ideal |
+| `super80m.8r3.u26` | Super-80M 8R3 monitor ROM (u26, 4K) | optional | no | `s80-8r3.u26`, 4096, `c53f8eef82e8f943642f6ddfc2cb1bfdc32d25ca`, ideal |
+| `super80m.8r4.u26` | Super-80M 8R4 monitor ROM (u26, 4K) | optional | no | `s80-8r4.u26`, 4096, `f26b5ecc33fd44b05b1f199d79e0f072ec8d0e23`, ideal |
+| `super80m.8r5.u26` | Super-80M 8R5 monitor ROM (u26, 4K) | optional | no | `s80-8r5.u26`, 4096, `f352d54e84e94bf299726dc3af4eb7b2d06d317c`, ideal |
+| `super80r.u26` | Super-80R MCE original monitor ROM (u26, 4K) | optional | no | `super80r.u26`, 4096, `8e275ecf5141b93f86e45ff8a735b965ea3e8d44`, ideal |
+| `super80r.u26s` | Super-80R MCE upgraded monitor ROM (u26, 4K) | optional | no | `super80s.u26`, 4096, `b3f4667633e0a4eb8577e39b5bd22e1f0bfbc0a9`, ideal |
+| `super80r.ic24` | Super-80R/V 6845 character generator (2716 EPROM, 2K) | optional | no | `s80hmce.ic24`, 2048, `7ba613d70a37a6b738dcd80c2bb9988ff1f011ef`, ideal |
+| `super80v.u26` | Super-80V V3.7v monitor ROM (u26, 4K) | optional | no | `s80-v37v.u26`, 4096, `ef66af9c44c651c65a21d5bda939ffa100078c08`, ideal |
+| `super80v.u33` | Super-80V V3.7v monitor ROM (u33, 4K) | optional | no | `s80-v37v.u33`, 4096, `04f355bea3470a7d9ea23bb2811f6af7d81dc400`, ideal |
+| `super80v.u42` | Super-80V V3.7v BASIC ROM (u42, 4K) | optional | no | `s80-v37v.u42`, 4096, `57b0264c805da99234ab5e8e028fca456851a4f9`, ideal |
+
+## Microbee (`microbee`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `microbee.bas510a` | MICROBEE Basic 5.10 ROM (4K, ic25) | **required** | no | `bas510a.ic25`, 4096, `f36fd0afb3f1df26edc67919e78000b762b6cbcb`, ideal |
+| `microbee.bas510b` | MICROBEE Basic 5.10 ROM (4K, ic27) | **required** | no | `bas510b.ic27`, 4096, `dcbdd9df78b4b6b2972de2e4050dabb8ae9c3f5a`, ideal |
+| `microbee.bas510c` | MICROBEE Basic 5.10 ROM (4K, ic28) | **required** | no | `bas510c.ic28`, 4096, `9b46458e5755e2c16cdb191a6a70df6de9fe0271`, ideal |
+| `microbee.bas510d` | MICROBEE Basic 5.10 ROM (4K, ic30) | **required** | no | `bas510d.ic30`, 4096, `c0fea9fd0e25beb9faa7424db8efd07cf8d26c1b`, ideal |
+| `microbee.charrom.ic13` | MICROBEE 16K Standard character ROM (2K, ic13) | **required** | no | `charrom.ic13`, 2048, `a3cd4f5d0d3c71137cd1f0f650db83333a2e3597`, ideal |
+| `microbee.prom.ic16` | MICROBEE foreground colour PROM (32 bytes, 82s123.ic16) | **required** | no | `82s123.ic16`, 32, `0454051697b23e4561744466fb31e7a133d02246`, ideal |
+| `microbee.bas522.low` | MICROBEE 32K IC/PC85 Basic ROM, low half (8K, ic5) | optional | no | `bas522e.ic5 / bas522d.ic5`, 8192, `a158f7803296766160e1f258dfc46134735a9477`, ideal |
+| `microbee.bas522e.high` | MICROBEE 32K IC/PC85 Basic ROM, high half (8K, ic10) | optional | no | `bas522e.ic10`, 8192, `332844433763331e9483409cd7da3f90ac58259d`, ideal<br>`bas522d.ic10`, 8192, `a5383067bc712123849710d8b69cbd879d17a61f`, acceptable |
+| `microbee.telcom10` | MICROBEE Telcom 1.0 NET ROM (4K, telcom10.mbn) | optional | no | `telcom10.mbn`, 4096, `c73dc4dcf4c69419842fa4b52aa92e86924a2e2b`, ideal |
+| `microbee.wbee12` | MICROBEE Wordbee 1.2 PAK ROM (8K, wbee12.mbp) | optional | no | `wbee12.mbp`, 8192, `33b3995988fc51ddef1568e160dfe699867adbd5`, ideal |
+| `microbee.help1` | MICROBEE Help 1 PAK ROM (8K, help1.mbp) | optional | no | `help1.mbp`, 8192, `5ed30636f48e9d208ce2da367ba4425782a5bce3`, ideal |
+| `microbee.bas525a` | MICROBEE PC85 Basic ROM, low half (8K, bas525a.rom) | optional | no | `bas525a.rom`, 8192, `0495308c7e1d84b5989a3af6d3b881f4580b2641`, ideal |
+| `microbee.bas525b` | MICROBEE PC85 Basic ROM, high half (8K, bas525b.rom) | optional | no | `bas525b.rom`, 8192, `dd288f3e6737627f50d3d2a49df3e57c423d3118`, ideal |
+| `microbee.telcom321a` | MICROBEE Telcom 3.21a NET ROM (8K, telcom321a.mbn) | optional | no | `telcom321a.mbn`, 8192, `c45b8d03629e86231c6b256a7435abd87d8872a4`, ideal |
+| `microbee.wbee13r3` | MICROBEE Wordbee 1.3r3 PAK ROM (8K, wbee13r3.mbp) | optional | no | `wbee13r3.mbp`, 8192, `5af1b8d21a0f21534ed1833ae919dbbc6ca973e2`, ideal |
+| `microbee.help2` | MICROBEE Help 2 PAK ROM (8K, help2.mbp) | optional | no | `help2.mbp`, 8192, `1456abc6ed0501a3b15a99b4302750843293ae5f`, ideal |
+| `microbee.shell` | MICROBEE Shell PAK ROM (8K, shell.mbp) | optional | no | `shell.mbp`, 8192, `8edc086710cb558f2146d660eddc8a18ba6a141c`, ideal |
+| `microbee.charrom` | MICROBEE character ROM (4K, charrom.bin) | optional | no | `charrom.bin`, 4096, `e57ac94e03638075dde68a0a8c834a4f84ba47b0`, ideal |
+| `microbee.prom.ic7` | MICROBEE foreground colour PROM (32 bytes, 82s123.ic7) | optional | no | `82s123.ic7`, 32, `0ee72377831c21339360c376f7248861d476dc20`, ideal |
+| `microbee.56kb` | MICROBEE 56K/64K disk model BIOS ROM (4K, 56kb.rom) | optional | no | `56kb.rom`, 4096, `b6056339402a6b2677b0e6c57bd9b78a62d20e4f`, ideal |
+| `microbee.bn54` | MICROBEE 128K BIOS ROM (8K, bn54.bin) | optional | no | `bn54.bin`, 8192, `46e1a5cfd5795b8cf528bacf9dc79398ff7d64af`, ideal |
+| `microbee.silver` | MICROBEE 128K banking PAL (16K, silver.u39; undumped, the 256TC's is used) | optional | no | `silver.u39`, 16384, `781fe648488dec90185760f8e081e488b73b68bf`, bad |
+
 ## SC-3000 (`sc3000`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
 | `sc3000.sf7000` | SF-7000 Super Control Station IPL ROM (8K; needed when the SF-7000 is fitted) | optional | no | `SF-7000 IPL ROM (ipl.rom)`, 8192, `77339a6db2593aadc638bed77b8e9bed5d9d87e3`, ideal |
+
+## Radio-86RK (`radio86rk`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `radio86rk.bios` | Radio-86RK monitor ROM (bios.rom, 2K) | **required** | no | `Radio-86RK monitor ROM (bios.rom)`, 2048, `8f3d472203e550e9854dd79e1f44628635581ed0`, ideal |
+| `radio86rk.bios16` | Radio-86RK 16K monitor ROM (rk86.16k, 2K) | optional | no | `Radio-86RK 16K monitor ROM (rk86.16k)`, 2048, `90d6af571049a7c8748eac03541e921eac3f70c5`, ideal |
+| `radio86rk.chargen` | Radio-86RK character generator ROM (radio86.fnt, 1K) | **required** | no | `Radio-86RK character ROM (radio86.fnt)`, 1024, `8652787603bee9b4da204745e3b2aa07a4783dfc`, ideal |
+| `mikrosha.bios` | Mikrosha monitor ROM (mikrosha.rom, 2K) | optional | no | `Mikrosha monitor ROM (mikrosha.rom)`, 2048, `94b1baad0a419145939a891ff51f4324e8e4ddd2`, ideal |
+| `mikrosha.chargen` | Mikrosha character generator ROM (mikrosha.fnt, 2K) | optional | no | `Mikrosha character ROM (mikrosha.fnt)`, 2048, `b5bf9abc0fff75b1aba709a7f08b23d4a89bb04b`, ideal |
+| `apogee.bios` | Apogey BK-01 monitor ROM (apogee.rom, 4K) | optional | no | `Apogey BK-01 monitor ROM (apogee.rom)`, 4096, `6a868371c7980f92c2fc9ced921517209f197375`, ideal |
+| `apogee.chargen` | Apogey BK-01 character generator ROM (apogee.fnt, 2K) | optional | no | `Apogey BK-01 character ROM (apogee.fnt)`, 2048, `82c5aca63ada5e4533eb0516384aaa7b77a1f8e2`, ideal |
+
+## Casio PV-2000 (`pv2000`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pv2000.bios` | Casio PV-2000 BIOS (16K: hn613128pc64.bin) | **required** | no | `hn613128pc64.bin (MAME's pv2000 set)`, 16384, `94b5f54dd7bce321e377fdaaf592acd3870cf621`, ideal |
+
+## Nascom (`nascom`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `nascom.chars` | Nascom character generator ROM (MCM6576P, 2K) | **required** | no | `Nascom character generator (MCM6576P)`, 2048, `be6e1cc80e7f95a032759f7df19a43c27ff93a52`, ideal |
+| `nascom.graphics` | Nascom 2 graphics ROM (NasGRA, 2K) | **required** | no | `Nascom 2 graphics ROM (NasGRA)`, 2048, `d384297e9b02cbcb283c020da51b3032ff62b1ae`, ideal |
+| `nascom.basic` | Nascom 8K BASIC ROM | **required** | no | `Nascom 8K BASIC (Microsoft)`, 8192, `c41669c2b6d6dea808741a2738426d97bccc9b07`, ideal |
+| `nascom.nassys3` | Nascom 2 monitor ROM (Nas-Sys 3) | **required** | no | `Nas-Sys 3`, 2048, `d55dccec2d1da992a39c38b0b6d24e3809073513`, ideal |
+| `nascom.nasbugt4` | Nascom 1 monitor ROM (NasBug T4) | **required** | no | `NasBug T4`, 2048, `00218652927afc6360c57e77d6a4fd32d4e34566`, ideal |
+| `nascom.nassys1` | Nascom 2 monitor ROM (Nas-Sys 1) | optional | no | `Nas-Sys 1`, 2048, `29da7d462ba3f569f70ed3ecd93b981f81c7adfa`, ideal |
+| `nascom.nassys3a` | Nascom 2 monitor ROM (Nas-Sys 3, AVC) | optional | no | `Nas-Sys 3 (AVC)`, 2048, `7bfb574c1f8ce0f460a53b9a6c11c711aabccbb8`, ideal |
+| `nascom.nassys3n` | Nascom 2 monitor ROM (Nas-Sys 3, NET) | optional | no | `Nas-Sys 3 (NET)`, 2048, `dab81511925be36044b3e8b0ba26a0c717fe83ae`, ideal |
+| `nascom.nasbugt1` | Nascom 1 monitor ROM (NasBug T1) | optional | no | `NasBug T1`, 1024, `3f9a8632826003d6ea59d2418674d0fb09b83a4c`, ideal |
+| `nascom.nasbugt2` | Nascom 1 monitor ROM (NasBug T2) | optional | no | `NasBug T2`, 1024, `485b20a560b587cf9bb4208ba203b12b3841689b`, ideal |
+| `nascom.bbug` | Nascom 1 monitor ROM (B-Bug) | optional | no | `B-Bug`, 2048, `99ce4d771871b3d797cc465d6245c40e41acef3e`, ideal |
 
 ## Jukebox (`jukebox`)
 
