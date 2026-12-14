@@ -16,6 +16,7 @@
 #include "cores/electron/electron.h"
 #include "cores/enterprise/enterprise.h"
 #include "cores/jukebox/jukebox.h"
+#include "cores/lynx/lynx.h"
 #include "cores/m5/m5.h"
 #include "cores/msx/msx.h"
 #include "cores/ti99/ti99.h"
@@ -69,6 +70,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &sorcerer_factory(),
       &trs80_factory(),
       &ti99_factory(),
+      &lynx_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });

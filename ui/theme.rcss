@@ -2032,6 +2032,24 @@ body .dropdown-sheet {
 .osk.mtx .osk-key.modifier { background-color: #2e2f33; color: #ffd37a; }
 .osk.mtx .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 
+/* Camputers Lynx: a grey case, white lettering on the character keys and red on the control keys (the review's
+   photographs, PCW March 1983); the BASIC keyword printed below each letter. */
+.osk.lynx { background-color: #4a4c4ff2; border-color: #232427; padding: 8dp 14dp 10dp 14dp; }
+.osk.lynx .osk-row { height: 56dp; }
+.osk.lynx .osk-key {
+  height: 46dp; border-radius: 3dp; color: #f2f2f0;
+  background-color: #2b2c2e; border: 1dp #1a1a1c; border-bottom-color: #0c0c0d; border-right-color: #161617;
+}
+.osk.lynx .osk-key:hover { background-color: #393a3d; }
+.osk.lynx .osk-key.accent { color: #e0554d; }
+.osk.lynx .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+/* the letter centred below the shifted symbol, which is printed small at the top left of the key */
+.osk.lynx .lg-main1 { left: 0; right: 0; top: 14dp; font-size: 14dp; font-weight: 700; text-align: center; }
+.osk.lynx .lg-main1.word { top: 13dp; font-size: 7.5dp; }
+.osk.lynx .lg-topright1 { left: 4dp; top: 2dp; font-size: 8.5dp; }
+/* the BASIC keyword, printed below the key as the machine's case prints it */
+.osk.lynx .lg-below1 { left: 0; right: 0; top: 47dp; font-size: 6.5dp; text-align: center; color: #b9bcc2; }
+
 /* Exidy Sorcerer: a black case, cream keytops and a grey calculator pad. */
 .osk.sorcerer { background-color: #1d1e20f2; border-color: #5b5d61; }
 .osk.sorcerer .osk-row { height: 46dp; }
