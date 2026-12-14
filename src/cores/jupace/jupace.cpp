@@ -29,6 +29,8 @@
 #include "cores/jupace/jupace.h"
 
 #include "common/hash.h"
+#include "cores/jupace/deep_thought.h"
+#include "cores/jupace/dti.h"
 #include "cores/jupace/jupace_snapshot.h"
 #include "cores/jupace/jupace_tape.h"
 #include "cores/jupace/keyboard.h"
@@ -45,6 +47,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cstdio>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -58,11 +61,16 @@ namespace {
 
 using namespace emu;
 using jupace::all_keys;
+using jupace::DeepThought;
+using jupace::DeepThoughtMedium;
+using jupace::dti_catalogue;
 using jupace::Key;
 using jupace::is_ace_tap;
 using jupace::keyboard_layout;
 using jupace::read_ace_snapshot;
 using jupace::read_ace_tap;
+using jupace::read_dti;
+using jupace::write_dti;
 
 // ---- the clocks ----
 constexpr int kCpuHz = 3'250'000;  // the 6.5 MHz dot clock halved
@@ -95,6 +103,7 @@ constexpr std::uint16_t kRomEnd = 0x2000;
 constexpr std::uint16_t kVideoMirrorEnd = 0x2800;
 constexpr std::uint16_t kCharMirrorEnd = 0x3000;
 constexpr std::uint16_t kBaseMirrorEnd = 0x4000;
+constexpr std::uint16_t kDosRomStart = 0xF000;  // the Deep Thought DOS ROM when the interface is fitted
 constexpr std::size_t kVramSize = 0x400;
 constexpr std::size_t kBaseRamSize = 0x400;
 
@@ -129,6 +138,11 @@ const SettingsSchema& sync_schema_instance() {
     s.add_bool("speech", "Speech (SP0256-AL2)",
                "The optional speech synthesiser: an SP0256-AL2 with its allophone ROM behind an 8255 at ports "
                "&41-&47, as the Ace's speech add-on was. It needs the chip's ROM (jupace.sp0256).",
+               false);
+    s.add_bool("deepthought", "Deep Thought disk interface",
+               "The optional Deep Thought disk interface: an MC6821 PIA and an MC6850 ACIA driving a 5.25\" "
+               "Shugart drive, with its DOS ROM at &F000-&FFFF and the two boot-ROM patches applied. It needs "
+               "the DOS ROM (jupace.dos) and a .dti disk image.",
                false);
     return s;
   }();
@@ -198,7 +212,9 @@ class JupiterAce final : public Core,
                          public MediaBay,
                          public TapeDeckStatus,
                          public OnScreenKeyboard,
-                         public DriveLight {
+                         public DriveLight,
+                         public DriveActivity,
+                         public DiskInfo {
 public:
   using Cpu = devices::Z80<Link>;
 
@@ -206,6 +222,8 @@ public:
       : cpu_(Link{this}), tape_link_(*this), deck_(tape_link_, static_cast<double>(kCpuHz) / 3'500'000.0),
         beeper_("Speaker"), synth_(kSamplesPerFrame), monitor_(monitor_profile()), bus_domain_(*this) {
     const auto& sync = params.sync_settings;
+    media_slots_.push_back({"tape", "Tape", {"tap", "wav", "csw"}});
+    media_slots_.push_back({"snapshot", "Snapshot", {"ace"}, false});
     model_ = model_of(sync.get_string("model"));
     expansion_.resize(expansion_kb(model_) * 1024);
     const auto rom_a = params.firmware ? params.firmware("jupace.rom-a") : std::nullopt;
@@ -226,6 +244,24 @@ public:
         throw std::runtime_error("The speech synthesiser needs the SP0256-AL2 ROM (jupace.sp0256)");
       }
       speech_ = std::make_unique<devices::Sp0256Clocked>(std::move(*rom), 3'120'000, kCpuHz);
+    }
+    deep_thought_fitted_ = sync.get_bool("deepthought");
+    if (deep_thought_fitted_) {
+      auto dos = params.firmware ? params.firmware("jupace.dos") : std::nullopt;
+      if (!dos || dos->size() != 0x1000) {
+        throw std::runtime_error("The Deep Thought disk interface needs its DOS ROM (jupace.dos)");
+      }
+      dos_rom_ = std::move(*dos);
+      // The boot ROM's two patches (docs/jupace.md): the cold start jumps to the DOS's Setup through its
+      // jump table (&F815), and QUIT's link points at the DOS's first word, DLOAD (&FFFD).
+      rom_[0x002F] = 0xC3;
+      rom_[0x0030] = 0x15;
+      rom_[0x0031] = 0xF8;
+      rom_[0x0096] = 0xFD;
+      rom_[0x0097] = 0xFF;
+      deep_thought_ = std::make_unique<DeepThought>();
+      disk_slot_ = media_slots_.size();
+      media_slots_.push_back({"disk", "Disk", {"dti"}});
     }
     put_settings(params.settings);
 
@@ -325,6 +361,16 @@ public:
       if (speech_) {
         ar.section("Speech", 1, [&] { speech_->sync_fields(ar); });
       }
+      if (deep_thought_) {
+        deep_thought_->sync_state(ar, now());
+        disks_.sync_state(ar, "Jupiter Ace disk");
+        for (auto& entry : disks_.entries()) {
+          entry.value->sync_writes(ar);
+        }
+        if (ar.is_reading()) {
+          load_disk();
+        }
+      }
       const auto previous = tapes_.current();
       tapes_.sync_state(ar, "Jupiter Ace tape");
       if (ar.is_reading() && previous != tapes_.current()) {
@@ -354,6 +400,10 @@ public:
       return static_cast<OnScreenKeyboard*>(this);
     case ServiceId::DriveLight:
       return static_cast<DriveLight*>(this);
+    case ServiceId::DriveActivity:
+      return deep_thought_ ? static_cast<DriveActivity*>(this) : nullptr;
+    case ServiceId::DiskInfo:
+      return deep_thought_ ? static_cast<DiskInfo*>(this) : nullptr;
     default:
       return nullptr;
     }
@@ -376,6 +426,9 @@ private:
     snapshot_image_.clear();
     snapshot_apply_at_ = -1;
     deck_.eject();
+    if (deep_thought_) {
+      deep_thought_->power_on();
+    }
   }
 
   void reset() {
@@ -383,6 +436,9 @@ private:
     irq_line_ = false;
     polled_ = false;
     deck_.stop(false);
+    if (deep_thought_) {
+      deep_thought_->reset();
+    }
   }
 
   // ---- memory ----
@@ -399,6 +455,9 @@ private:
     }
     if (address < kBaseMirrorEnd) {
       return ram_[address & (kBaseRamSize - 1)];
+    }
+    if (deep_thought_fitted_ && address >= kDosRomStart) {
+      return dos_rom_[address - kDosRomStart];
     }
     const auto offset = static_cast<std::size_t>(address - kBaseMirrorEnd);
     return offset < expansion_.size() ? expansion_[offset] : 0xFF;
@@ -420,6 +479,9 @@ private:
       ram_[address & (kBaseRamSize - 1)] = value;
       return;
     }
+    if (deep_thought_fitted_ && address >= kDosRomStart) {
+      return;  // the DOS ROM overlays the top of the RAM pack
+    }
     const auto offset = static_cast<std::size_t>(address - kBaseMirrorEnd);
     if (offset < expansion_.size()) {
       expansion_[offset] = value;
@@ -428,6 +490,9 @@ private:
 
   // The user RAM only, for the RAM-access hook: not the ROM, the video or the character RAM.
   [[nodiscard]] bool is_user_ram(std::uint16_t address) const {
+    if (deep_thought_fitted_ && address >= kDosRomStart) {
+      return false;  // the DOS ROM overlays the top of the RAM pack
+    }
     if (address >= kBaseMirrorEnd) {
       return address - kBaseMirrorEnd < expansion_.size();
     }
@@ -509,8 +574,11 @@ private:
     if (low == 0x01) {
       return joystick_bits_;  // the joystick interface, as MAME's port &01
     }
-    if (speech_fitted_) {
+    if (speech_fitted_ && (low == 0x41 || low == 0x43 || low == 0x45 || low == 0x47)) {
       return ppi_read(low);
+    }
+    if (deep_thought_) {
+      return deep_thought_->read_port(port, now());
     }
     return 0xFF;
   }
@@ -524,8 +592,11 @@ private:
       press_speaker(true);
       return;
     }
-    if (speech_fitted_) {
+    if (speech_fitted_ && (low == 0x41 || low == 0x43 || low == 0x45 || low == 0x47)) {
       ppi_write(low, value);
+    }
+    if (deep_thought_) {
+      deep_thought_->write_port(port, value, now());
     }
   }
 
@@ -672,6 +743,13 @@ private:
     }
   }
 
+  void load_disk() {
+    if (deep_thought_) {
+      const auto* entry = disks_.current_entry();
+      deep_thought_->set_medium(entry != nullptr ? entry->value.get() : nullptr);
+    }
+  }
+
   std::span<const MediaSlot> slots() const override { return media_slots_; }
 
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
@@ -705,6 +783,15 @@ private:
       select(snapshot_slot_, index);
       return index;
     }
+    if (deep_thought_ && slot == disk_slot_) {
+      auto medium = std::make_shared<DeepThoughtMedium>(read_dti(image));
+      const auto index =
+          disks_.add(std::move(name), fnv1a64(std::as_bytes(std::span(image))), std::move(medium));
+      if (!disks_.current()) {
+        select(disk_slot_, index);
+      }
+      return index;
+    }
     throw std::runtime_error("Unknown Jupiter Ace media slot");
   }
 
@@ -729,6 +816,11 @@ private:
       }
       return;
     }
+    if (deep_thought_ && slot == disk_slot_) {
+      disks_.set_current(index);
+      load_disk();
+      return;
+    }
     throw std::runtime_error("Unknown Jupiter Ace media slot");
   }
 
@@ -747,20 +839,33 @@ private:
       snapshots_.remove(index);
       return;
     }
+    if (deep_thought_ && slot == disk_slot_) {
+      if (disks_.current() == index) {
+        select(disk_slot_, std::nullopt);
+      }
+      disks_.remove(index);
+      return;
+    }
   }
 
   std::vector<std::string> queue(std::size_t slot) const override {
     if (slot == tape_slot_) {
       return tapes_.names();
     }
-    return slot == snapshot_slot_ ? snapshots_.names() : std::vector<std::string>{};
+    if (slot == snapshot_slot_) {
+      return snapshots_.names();
+    }
+    return deep_thought_ && slot == disk_slot_ ? disks_.names() : std::vector<std::string>{};
   }
 
   std::optional<std::size_t> current(std::size_t slot) const override {
     if (slot == tape_slot_) {
       return tapes_.current();
     }
-    return slot == snapshot_slot_ ? snapshots_.current() : std::nullopt;
+    if (slot == snapshot_slot_) {
+      return snapshots_.current();
+    }
+    return deep_thought_ && slot == disk_slot_ ? disks_.current() : std::nullopt;
   }
 
   bool seek(std::size_t slot, std::size_t position) override {
@@ -791,8 +896,110 @@ private:
     }
     return result;
   }
-  bool light_on() const override { return playing(); }
-  std::string light_label() const override { return "Tape"; }
+  bool light_on() const override { return playing() || (deep_thought_ && deep_thought_->motor_on()); }
+  std::string light_label() const override {
+    return deep_thought_ && deep_thought_->motor_on() ? "Disk" : "Tape";
+  }
+
+  // ---- the disk interface's MediaBay, DriveActivity and DiskInfo ----
+  [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
+    if (deep_thought_ && slot == disk_slot_) {
+      if (const auto* entry = disks_.current_entry()) {
+        return entry->value->write_protected;
+      }
+    }
+    return std::nullopt;
+  }
+
+  bool set_write_protected(std::size_t slot, bool on) override {
+    if (deep_thought_ && slot == disk_slot_) {
+      if (auto* entry = disks_.current_entry()) {
+        entry->value->write_protected = on;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (!deep_thought_ || slot != disk_slot_ || index >= disks_.entries().size()) {
+      return std::nullopt;
+    }
+    const auto& medium = *disks_.entries()[index].value;
+    if (!medium.has_writes()) {
+      return std::nullopt;
+    }
+    try {
+      return Written{write_dti(medium.to_dti()), "dti"};
+    } catch (const std::exception&) {
+      return std::nullopt;
+    }
+  }
+
+  [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
+    if (!deep_thought_) {
+      return {};
+    }
+    DriveActivity::Drive drive;
+    drive.kind = "5.25inch";
+    drive.motor = deep_thought_->motor_on();
+    drive.disk = disks_.current_entry() != nullptr;
+    drive.steps = deep_thought_->steps();
+    drive.step_ms = 5;
+    drive.bumps = deep_thought_->bumps();
+    return {drive};
+  }
+
+  [[nodiscard]] int disk_drives() const override { return deep_thought_ ? 1 : 0; }
+
+  [[nodiscard]] DiskInfo::Live disk_live(int drive) const override {
+    if (!deep_thought_ || drive != 0) {
+      return {};
+    }
+    return {deep_thought_->head_track(), deep_thought_->motor_on()};
+  }
+
+  [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int drive) const override {
+    if (!deep_thought_ || drive != 0) {
+      return std::nullopt;
+    }
+    const auto* entry = disks_.current_entry();
+    if (entry == nullptr) {
+      report_disk_ = nullptr;
+      return std::nullopt;
+    }
+    const DeepThoughtMedium* medium = entry->value.get();
+    if (report_disk_ != medium || report_changes_ != medium->changes()) {
+      report_disk_ = medium;
+      report_changes_ = medium->changes();
+      DiskInfo::Report report;
+      report.name = entry->name;
+      report.cylinders = medium->tracks_per_side();
+      report.sides = medium->sides();
+      report.layout = "Deep Thought tracks";
+      if (const auto catalogue = dti_catalogue(medium->to_dti())) {
+        report.filesystem = "Deep Thought DOS";
+        report.layout = std::to_string(catalogue->tracks) + " tracks of " +
+                        std::to_string(catalogue->block_length) + " bytes";
+        report.free_bytes = static_cast<int>(std::clamp<std::int64_t>(catalogue->free_bytes, 0, 0x7FFFFFFF));
+        for (const auto& file : catalogue->files) {
+          DiskInfo::File out;
+          out.name = file.name;
+          out.size = file.length;
+          if (file.address == 0) {
+            out.detail = "DICT";
+          } else {
+            char detail[24];
+            std::snprintf(detail, sizeof(detail), "start &%04X", file.address);
+            out.detail = detail;
+          }
+          report.files.push_back(std::move(out));
+        }
+      }
+      report_ = std::move(report);
+    }
+    return report_;
+  }
 
   // The tape panel's list: the files on the tape, a header block starting one and the data block after it
   // belonging to it (the ROM reads them in that order).
@@ -1014,6 +1221,10 @@ private:
       expansion_domain_.rebind(expansion_);
       domains_.push_back(&expansion_domain_);
     }
+    if (deep_thought_fitted_) {
+      dos_domain_.rebind(dos_rom_);
+      domains_.push_back(&dos_domain_);
+    }
   }
 
   std::span<MemoryDomain* const> domains() override { return domains_; }
@@ -1048,6 +1259,9 @@ private:
   devices::CrtMonitor monitor_;
   bool speech_fitted_ = false;
   std::unique_ptr<devices::Sp0256Clocked> speech_;
+  bool deep_thought_fitted_ = false;
+  std::unique_ptr<DeepThought> deep_thought_;
+  std::vector<std::uint8_t> dos_rom_;
   std::span<const std::int16_t> audio_;
   std::array<std::uint32_t, kVisibleWidth * kVisibleHeight> field_{};
 
@@ -1055,12 +1269,15 @@ private:
   devices::TapeDeck deck_;
   MediaQueue<Tape> tapes_;
   MediaQueue<std::vector<std::uint8_t>> snapshots_;
+  MediaQueue<std::shared_ptr<DeepThoughtMedium>> disks_;
   bool accelerate_ = true;
-  std::size_t tape_slot_ = 0, snapshot_slot_ = 1;
+  std::size_t tape_slot_ = 0, snapshot_slot_ = 1, disk_slot_ = 0;
   std::vector<std::uint8_t> snapshot_image_;
   std::int64_t snapshot_apply_at_ = -1;
-  std::array<MediaSlot, 2> media_slots_{{{"tape", "Tape", {"tap", "wav", "csw"}},
-                                        {"snapshot", "Snapshot", {"ace"}, false}}};
+  std::vector<MediaSlot> media_slots_;
+  mutable const DeepThoughtMedium* report_disk_ = nullptr;
+  mutable std::uint64_t report_changes_ = 0;
+  mutable std::optional<DiskInfo::Report> report_;
 
   std::function<void(const TraceLine&)> trace_sink_;
   std::function<void(std::uint64_t)> exec_hook_;
@@ -1074,6 +1291,7 @@ private:
   ByteSpanDomain vram_domain_{"Video RAM", {}};
   ByteSpanDomain char_domain_{"Character RAM", {}};
   ByteSpanDomain rom_domain_{"ROM", {}, false};
+  ByteSpanDomain dos_domain_{"DOS ROM", {}, false};
   std::vector<MemoryDomain*> domains_;
 };
 
@@ -1115,7 +1333,8 @@ public:
                                "Jupiter Ace",
                                "Vitrine contributors",
                                "Jupiter Cantab's Jupiter Ace, the 1982 home computer that ran FORTH instead of "
-                               "BASIC, as a 3K machine or with a 16K, 32K or 48K RAM pack.",
+                               "BASIC, as a 3K machine or with a 16K, 32K or 48K RAM pack, and the Deep Thought "
+                               "disk interface.",
                                "Jupiter Cantab"};
     return info;
   }
@@ -1136,6 +1355,11 @@ public:
                             "SP0256-AL2 speech ROM (jupace_sp0256-al2.ic1), for the speech add-on",
                             false,
                             {{"e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc", 0x800, "SP0256-AL2", Status::Ideal}}},
+        FirmwareRequirement{"jupace.dos",
+                            "Deep Thought DOS ROM (jupace_dos_4.bin), for the disk interface",
+                            false,
+                            {{"53ddcced6ae2feafd687a3b55864726656b71412", 0x1000, "Deep Thought DOS 4",
+                              Status::Ideal}}},
     };
     return requirements;
   }

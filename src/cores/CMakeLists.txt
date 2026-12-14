@@ -415,6 +415,10 @@ target_link_libraries(vitrine_apple2 PUBLIC vitrine::emu PRIVATE vitrine::device
 vitrine_target_defaults(vitrine_apple2)
 
 add_library(vitrine_jupace STATIC
+  jupace/deep_thought.cpp
+  jupace/deep_thought.h
+  jupace/dti.cpp
+  jupace/dti.h
   jupace/jupace.cpp
   jupace/jupace.h
   jupace/jupace_snapshot.cpp

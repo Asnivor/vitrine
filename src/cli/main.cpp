@@ -10,6 +10,7 @@
 #include "common/hash.h"
 #include "common/md5.h"
 #include "common/version.h"
+#include "cores/jupace/dti.h"
 #include "cores/registry.h"
 #include "cores/zxspectrum/tools/multiload.h"
 #include "cores/zxspectrum/tools/snapshot_to_disk.h"
@@ -434,6 +435,33 @@ int cmd_disk_info(const Args& args) {
     std::transform(n.begin(), n.end(), n.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return n;
   }();
+  if (cores::jupace::is_dti(data) || lower_name.ends_with(".dti")) {
+    // a Deep Thought .dti disk: its tracks and the Deep Thought DOS catalogue
+    const auto image = cores::jupace::read_dti(data);
+    std::printf("format      Deep Thought disk image (.dti)\n");
+    std::printf("geometry    %d tracks, %d side%s, %d-byte track blocks\n", image.tracks_per_side, image.sides,
+                image.sides == 1 ? "" : "s", image.track_block_size);
+    if (const auto catalogue = cores::jupace::dti_catalogue(image)) {
+      std::printf("filesystem  Deep Thought DOS\n");
+      std::printf("layout      %d tracks of %d bytes per track\n", catalogue->tracks, catalogue->block_length);
+      std::printf("free        %lld bytes\n", static_cast<long long>(catalogue->free_bytes));
+      if (!catalogue->files.empty()) {
+        std::printf("\nfiles\n");
+        for (const auto& file : catalogue->files) {
+          std::string detail = "DICT";
+          if (file.address != 0) {
+            char buffer[16];
+            std::snprintf(buffer, sizeof(buffer), "start &%04X", file.address);
+            detail = buffer;
+          }
+          std::printf("  %-16s %6u  %s\n", file.name.c_str(), static_cast<unsigned>(file.length), detail.c_str());
+        }
+      }
+    } else {
+      std::printf("filesystem  (not formatted by Deep Thought DOS)\n");
+    }
+    return kExitOk;
+  }
   if (lower_name.ends_with(".mdr")) {
     // a Microdrive cartridge: its catalogue, as CAT 1 lists it
     const auto cartridge = cores::zx::MicrodriveCartridge::from_mdr(data);
