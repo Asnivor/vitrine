@@ -8,7 +8,7 @@ prism, then, asking whether it was too similar to other companies' marks, chose 
 
 ## The design (since 2026-12-14)
 
-The user replaced the drawn design with a new **logomark** (`branding/vitrine-logomark.jpeg`, a generated
+The user replaced the drawn design with a new **logomark** (`branding/vitrine-logomark.png`, a generated
 image the user supplied), to be used everywhere:
 
 - **The icon:** a dark glass tile with rounded corners and a bright rim, holding a **faceted glass V** in
@@ -35,7 +35,7 @@ history.
 
 | File | What it is |
 |---|---|
-| `branding/vitrine-logomark.jpeg` | the source: the logomark as supplied, 3774 x 1076 |
+| `branding/vitrine-logomark.png` | the source: the logomark as supplied, 3774 x 1076 |
 | `branding/vitrine-icon.png` | the icon (the tile alone), 1024 px, transparent corners |
 | `branding/vitrine-logo.png` | the logo: the whole logomark, 538 px tall, on black |
 | `branding/vitrine.ico` | the Windows icon, 16 to 256 px, each resampled from the full-size tile |

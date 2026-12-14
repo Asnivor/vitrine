@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Vitrine contributors
 """Make Vitrine's icons and logo from the logomark (docs/branding.md).
 
-The source is branding/vitrine-logomark.jpeg: the icon tile (the glass V on its shelf) at the left, the
+The source is branding/vitrine-logomark.png: the icon tile (the glass V on its shelf) at the left, the
 VITRINE wordmark and MULTI-SYSTEM EMULATOR at the right, on black. This writes:
 
 - branding/vitrine-logo.png: the whole logomark, 538 px tall
@@ -18,7 +18,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "branding" / "vitrine-logomark.jpeg"
+SOURCE = ROOT / "branding" / "vitrine-logomark.png"
 
 # The tile's box in the source: it fills the image's height at the left edge (measured from the image: its
 # rim ends at x = 1077).
