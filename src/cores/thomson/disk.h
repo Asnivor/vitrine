@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
+
+namespace vitrine::cores::thomson {
+
+// The CD 90-640 is polled through four WD1770 registers and a separate
+// density/drive latch. The machine clocks it in 1 MHz E cycles.
+class DiskController {
+public:
+  static constexpr int kRegisters = 0x10, kControl = 0x18;
+  DiskController();
+  void reset();
+  void tick() { controller_.clock(1); }
+  std::uint8_t read(int offset, bool effects);
+  void write(int offset, std::uint8_t value);
+  void sync_state(emu::StateArchive& archive);
+  std::array<devices::FloppyDrive, 2> drives_;
+  bool enabled_ = false;
+
+private:
+  devices::Wd1772 controller_;
+  std::uint8_t control_ = 0;
+};
+
+// FD stores complete sides in sequence. SAP adds per-sector flags, IDs,
+// obfuscation and checksums. Keep the original records for write-back.
+struct DiskImage {
+  explicit DiskImage(std::vector<std::uint8_t> bytes);
+  std::vector<std::uint8_t> save() const;
+  std::shared_ptr<devices::FluxDisk> disk_ = std::make_shared<devices::FluxDisk>();
+  bool sap_ = false;
+
+private:
+  std::vector<std::uint8_t> image_;
+  int tracks_ = 40, sides_ = 1, bytes_ = 256;
+};
+} // namespace vitrine::cores::thomson
