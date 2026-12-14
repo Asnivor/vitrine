@@ -208,22 +208,18 @@ AY-3-8910 and the hand controllers). The core agrees with them:
   rubber keys (same matrix, so only the layout and style change). A photograph is needed for its rows.
 - **No disk drive: the Quick Disk.** Radofin's Aquarius Quick Disk was a cartridge holding AQ-DOS (V1.01 and V1.02,
   8K each: `qd1_01.bin`, `qd1_02.bin` in MAME's `aquarius_cart` list, entry `qdisk`, local under
-  `tests/data/local/aquarius/mame-sl/`) and an MC6852 serial controller at ports &E6-&E7 (drive 1) and &EA-&EB
-  (drive 2), driving Mitsumi 2.8" Quick Disk drives: one spiral track, MFM, about 64K a side, 101 kbit/s, 423 rpm.
-  AQ-DOS adds `DIR`, `INIT`, `SAVE`, `LOAD`, `KILL`, `WRITE` (a machine-code block, e.g. `WRITE "CODE", 1, 3900,
-  39A0, 3900`: name, drive, start, end, execution address) and `DISKCOPY` (it prompts for the file and both drives);
-  a formatted side holds 20 sectors of 2.5K, read and written in order, with a seek of up to about 8 s (Martin van
-  der Steenoven's Quick Disk page, saved by the user in `tools/newcores/ref/aquarius/docs/`). MAME's
-  `bus/aquarius/qdisk.cpp` (BSD-3-Clause, in the reference folder) emulates the cartridge's ROM and MC6852 but not
-  the drive. The same Mitsumi drive is the MZ-800/1500's Quick Disk (TOSEC 2025 has `.qdf` images for it), so a
-  shared Quick Disk drive device would serve both. No Aquarius Quick Disk images are public (only collectors'
-  disks survive, undumped), but a blank disk that AQ-DOS formats itself tests the whole path: `INIT, 1`, `DIR, 1`,
-  then `SAVE "TEST", 1`, `NEW`, `LOAD "TEST", 1` and `KILL "TEST", 1`. The image format to use is FlashFloppy's
-  `.qd` (Keir Fraser, public domain under the Unlicense, so its reader may be ported): an 8-byte header ("QD" at
-  offset 3), a track table at 512 (offset, length, and the read/write window's start and end), and the spiral's
-  raw MFM bits at a 4.917 us cell. Its `src/image/qd.c`, the drive's 10- and 12-pin Mitsumi signals (/Write Data,
-  Write Gate, /Motor On, Read Data, /Ready, /Media Sw, /Reset, /Write Protect) and its `Blank.qd` (200K) are in
-  `G:\Repos\vitrine-wt\tools\newcores\ref\quickdisk\`, with the blank also in `tests/data/local/quickdisk/`.
+  `tests/data/local/aquarius/mame-sl/`) and, **by AQ-DOS's own code, a Z80 SIO** (MAME's `qdisk.cpp` says an MC6852
+  at &E6-&E7 and leaves the drive unemulated; AQ-DOS disagrees). Descrambled (code &B3), AQ-DOS uses &E4-&E7 for
+  drive 1 (channel A data, channel B data, A control, B control) and &E8-&EB for drive 2, and its register writes
+  are Z80 SIO ones: a 13-byte `OTIR` table at &EFE2 (`98 04 10 01 00 03 D8 06 55 07 7E 05 E4`: channel reset with
+  CRC reset, WR4 x1 clock and 16-bit bisync, no interrupts, WR3 receive 8 bits with auto enables and hunt, sync
+  characters &55 &7E, WR5 DTR, transmit 8 bits and CRC-16); `05 80` to channel B's control for the motor (DTR B);
+  `10` then RR0 bit 3 for DCD. That is the same circuit as Sharp's MZ-1E14 Quick Disk interface (Bernd
+  Krueger-Knauber's disassembly, `tools/newcores/ref/mz/docs/idealine/mz-1e14asm/`), whose comments give the
+  wiring: channel A's RxD and RxC from the drive's read data and its recovered clock, TxD to write data, TxC at
+  6.5 MHz / 64 (101,562.5 bit/s), CTS A from write protect, RTS A to write gate, DCD A from the disk-in (head set)
+  switch, DCD B from HOME (the head at the spiral's start), DTR B to motor on. Only the sync characters differ (the
+  MZ uses &16 &16). The drive is a Mitsumi 2.8" Quick Disk: one spiral track, MFM, about 64K a side, 423 rpm.kdisk/`.
   FlashFloppy's Quick Disk firmware is tested with the MZ-800, so the same drive model and format serve both.
 - **Video contention** (see above): not modelled, because the reference's value is a fudge. It would need a
   measurement on a real machine; the raster-timed writes are also not modelled (the frame is composed at its end,
