@@ -30,6 +30,7 @@
 #include "cores/ti99/ti99.h"
 #include "cores/mtx/mtx.h"
 #include "cores/pet/pet.h"
+#include "cores/radio86rk/radio86rk.h"
 #include "cores/zx81/zx81.h"
 #include "cores/oric/oric.h"
 #include "cores/pcw/pcw.h"
@@ -95,6 +96,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &super80_factory(),
       &microbee_factory(),
       &sc3000_factory(),
+      &radio86rk_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });

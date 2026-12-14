@@ -19,6 +19,7 @@ namespace vitrine::devices {
 //   void ppi_port_a_output(int value);       // port A written while an output (the CPC's PSG bus)
 //   int ppi_port_a_input();                  // port A's pins as an input
 //   int ppi_port_b_input();                  // port B's pins
+//   void ppi_port_b_output(int value);       // optional: port B written while an output
 //   void ppi_port_c_output(int latch, bool lower_out, bool upper_out);  // port C's latch changed
 //   int ppi_port_c_pins();                   // port C's pins where they are inputs
 //
@@ -57,7 +58,14 @@ public:
         l_.ppi_port_a_output(value);
       }
       break;
-    case 1: regs_[1] = static_cast<std::uint8_t>(value); break;  // latched only
+    case 1:
+      regs_[1] = static_cast<std::uint8_t>(value);
+      if (!dir_b_input()) {
+        if constexpr (requires(Listener& listener) { listener.ppi_port_b_output(0); }) {
+          l_.ppi_port_b_output(regs_[1]);
+        }
+      }
+      break;
     case 2:
       regs_[2] = static_cast<std::uint8_t>(value);
       l_.ppi_port_c_output(regs_[2], !dir_cl_input(), !dir_cu_input());

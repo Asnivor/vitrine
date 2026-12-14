@@ -323,6 +323,23 @@ endif()
 target_link_libraries(vitrine_sid PUBLIC vitrine::emu)
 target_link_libraries(vitrine_devices PUBLIC vitrine_sid)
 
+# The Radio-86RK family's RK cassette tape format.
+target_sources(vitrine_devices PRIVATE
+  storage/tape/formats/rk_cas/rk_cas_format.cpp)
+
+# The Intel 8275 CRT controller and 8257 DMA controller (the Radio-86RK family).
+target_sources(vitrine_devices PRIVATE
+  video/i8275/i8275.cpp
+  video/i8275/i8275.h
+  io/i8257/i8257.cpp
+  io/i8257/i8257.h)
+
+# The Intel 8080 (the Radio-86RK family) and its disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/i8080/i8080.h
+  cpu/i8080/i8080_disassembler.cpp
+  cpu/i8080/i8080_disassembler.h)
+
 # Test sources, collected by tests/CMakeLists.txt.
 set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_harte_tests.cpp
@@ -389,4 +406,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/adc0844/tests/adc0844_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/z80pio/tests/z80pio_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/wavpack_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8080/tests/i8080_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/i8275/tests/i8275_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/i8257/tests/i8257_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/rk_cas/tests/rk_cas_tests.cpp
   PARENT_SCOPE)

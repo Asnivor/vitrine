@@ -54,6 +54,15 @@ public:
 [[nodiscard]] bool is_svi_cas(std::span<const std::uint8_t> data);
 [[nodiscard]] std::vector<TapeBlock> read_svi_cas(std::span<const std::uint8_t> data);
 
+// The Radio-86RK family's RK cassettes: MAME's rk_cas.cpp waveform. A file is 256 zero header bytes,
+// then (for the rk variants) a sync byte &E6, then the data bytes, each byte sent most significant bit
+// first as two equal half-bits of `bitsize` samples at 44 kHz (a 1 is high then low, a 0 low then
+// high). Rk20 is the usual .rk/.rkr/.rka/.rku/.rks/.rko/.rkp (20 samples a half-bit), Rk22 the .rkm
+// (22) and Rk60 the .rk8 (60); Gam is the .gam/.g16/.pki (20 samples, no sync byte). One block
+// carries the whole waveform; its `data` holds the image's bytes for loader acceleration.
+enum class RkFormat : std::uint8_t { Rk20, Rk22, Rk60, Gam };
+[[nodiscard]] std::vector<TapeBlock> read_rk_cas(std::span<const std::uint8_t> data, RkFormat format);
+
 // C64 TAP ("C64-TAPE-RAW", versions 0-2): each pulse is the time between two falling edges of the
 // datasette's read line, in units of 8 cycles of the clock it was recorded at (its header names PAL, NTSC or
 // PAL-N); version 1 gives long pulses in cycles, version 2 (the C16's) half pulses.
