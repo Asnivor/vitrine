@@ -185,8 +185,15 @@ ASTROSMAH / © 1982 MATTEL ELECTRONICS", Night Stalker's title and Zero-In's tit
   AQ-DOS adds `DIR`, `INIT`, `SAVE`, `LOAD`, `KILL`, `WRITE` (a machine-code block) and `DISKCOPY`. MAME's
   `bus/aquarius/qdisk.cpp` (BSD-3-Clause, in the reference folder) emulates the cartridge's ROM and MC6852 but not
   the drive. The same Mitsumi drive is the MZ-800/1500's Quick Disk (TOSEC 2025 has `.qdf` images for it), so a
-  shared Quick Disk drive device would serve both. No Aquarius Quick Disk images have been found; a blank disk
-  that AQ-DOS formats itself would still let the drive be tested.
+  shared Quick Disk drive device would serve both. No Aquarius Quick Disk images are public (only collectors'
+  disks survive, undumped), but a blank disk that AQ-DOS formats itself tests the whole path: `INIT, 1`, `DIR, 1`,
+  then `SAVE "TEST", 1`, `NEW`, `LOAD "TEST", 1` and `KILL "TEST", 1`. The image format to use is FlashFloppy's
+  `.qd` (Keir Fraser, public domain under the Unlicense, so its reader may be ported): an 8-byte header ("QD" at
+  offset 3), a track table at 512 (offset, length, and the read/write window's start and end), and the spiral's
+  raw MFM bits at a 4.917 us cell. Its `src/image/qd.c`, the drive's 10- and 12-pin Mitsumi signals (/Write Data,
+  Write Gate, /Motor On, Read Data, /Ready, /Media Sw, /Reset, /Write Protect) and its `Blank.qd` (200K) are in
+  `G:\Repos\vitrine-wt\tools\newcores\ref\quickdisk\`, with the blank also in `tests/data/local/quickdisk/`.
+  FlashFloppy's Quick Disk firmware is tested with the MZ-800, so the same drive model and format serve both.
 - **Video contention** (see above): not modelled, because the reference's value is a fudge. It would need a
   measurement on a real machine; the raster-timed writes are also not modelled (the frame is composed at its end,
   as in MAME).

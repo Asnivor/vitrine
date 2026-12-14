@@ -39,8 +39,9 @@ Where each core stands on disks (checked against the code, 2026-12-14). Detail i
 After the user's archive.org login opened TOSEC 2025, MAME's software lists and the merged MAME set
 (2026-12-14), these were still not found. Everything else the open items need is now local.
 
-- **Aquarius Quick Disk**: disk images (the AQ-DOS ROM was found in MAME's `aquarius_cart` list; see
-  [aquarius.md](aquarius.md)). Martin van der Steenoven's Quick Disk page refuses automated fetches: a copy saved by
+- **Aquarius Quick Disk**: disk images, though none are public and a blank `.qd` (FlashFloppy's, local) lets AQ-DOS
+  format its own, so this no longer blocks the work. The AQ-DOS ROM was found in MAME's `aquarius_cart` list; see
+  [aquarius.md](aquarius.md). Martin van der Steenoven's Quick Disk page refuses automated fetches: a copy saved by
   hand into `tools/newcores/ref/aquarius/docs/` would help.
 - **Jupiter Ace, Deep Thought**: `.dti` disk images (none are public; the hardware, DOS, boot ROM patch and
   format are now documented locally, see [jupace.md](jupace.md)). Also any Ace speech software for the SP0256
