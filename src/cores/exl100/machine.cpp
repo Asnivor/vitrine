@@ -1,0 +1,549 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// copyright-holders:Raphael Nabet,Robbbert
+// Derived from: MAME src/mame/exelv/exelv.cpp (the EXL 100 and Exeltel memory maps, the two CPUs'
+//               port wiring and mailbox latches, the TMS3556/TMS5220 connections, the infrared
+//               keyboard transmitter, and the model/firmware set)
+// Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
+
+#include "cores/exl100/machine.h"
+
+#include <algorithm>
+#include <stdexcept>
+#include <string>
+
+namespace vitrine::cores::exl100 {
+namespace {
+constexpr std::int64_t kKeyboardScanPeriodUs = 25'000;
+constexpr std::int64_t kKeyboardStartDelayUs = 2'000'000;
+
+std::vector<std::uint8_t> load_rom(const emu::CoreCreateParams& params, const char* id, std::size_t size,
+                                   const char* description) {
+  auto data = params.firmware ? params.firmware(id) : std::nullopt;
+  if (!data || data->size() != size) {
+    throw std::runtime_error(std::string("Missing or incorrect Exelvision firmware: ") + description);
+  }
+  return std::move(*data);
+}
+} // namespace
+
+Machine::Machine(const emu::CoreCreateParams& params)
+    : exeltel_(params.sync_settings.get_string("model") == "Exeltel"),
+      divider_(exeltel_ ? 4 : 2),
+      main_variant_(exeltel_ ? devices::Tms7000Variant::Tms7040 : devices::Tms7000Variant::Tms7020Exl),
+      sub_variant_(exeltel_ ? devices::Tms7000Variant::Tms7042 : devices::Tms7000Variant::Tms7041),
+      speech_clock_hz_(exeltel_ ? 9'830'400 / 15 : 640'000),
+      main_(main_link_, main_variant_, divider_),
+      sub_(sub_link_, sub_variant_, divider_) {
+  load_firmware(params);
+  synth_.set_rates(kCpuHz, emu::kAudioSampleRate);
+  speech_.emplace(speech_rom_, speech_clock_hz_, kCpuHz);
+  reset(true);
+}
+
+void Machine::load_firmware(const emu::CoreCreateParams& params) {
+  if (!exeltel_) {
+    main_rom_ = load_rom(params, "exl100.main", 2048, "EXL 100 TMS7020 internal ROM (exl100in.bin)");
+    sub_rom_ = load_rom(params, "exl100.sub", 4096, "EXL 100 TMS7041 I/O processor ROM (exl100_7041.bin)");
+    return;
+  }
+  main_rom_ = load_rom(params, "exl100.exeltel.main", 4096, "Exeltel TMS7040 internal ROM (exeltel_7040.bin)");
+  sub_rom_ = load_rom(params, "exl100.exeltel.sub", 4096, "Exeltel TMS7042 I/O processor ROM (exeltel_7042.bin)");
+  const std::string bios = params.sync_settings.get_string("bios");
+  if (bios == "ES") {
+    system_rom_ =
+        load_rom(params, "exl100.exeltel.es", 65536, "Exeltel Spanish system ROM (amper.bin)");
+  } else {
+    system_rom_ =
+        load_rom(params, "exl100.exeltel.fr", 65536, "Exeltel French system ROM v1.4 (exeltel14.bin)");
+  }
+  speech_rom_ = load_rom(params, "exl100.speech", 16384, "Exeltel system speech ROM (cm62312.bin)");
+}
+
+void Machine::reset(bool power) {
+  main_time_ = 0;
+  sub_time_ = 0;
+  frame_base_ = 0;
+  frame_end_ = kCyclesPerFrame;
+  current_cycle_ = 0;
+  lines_drawn_ = 0;
+  speaker_level_ = false;
+  audio_ = {};
+  main_port_b_ = 0;
+  sub_port_b_ = 0;
+  sub_port_c_ = 0;
+  mailbox_wx318_ = 0;
+  mailbox_wx319_ = 0;
+  key_rows_.fill(0);
+  k_channels_ = {0xff, 0xff, 0x3e};
+  k_ch_byte_ = 0;
+  k_ch_bit_ = 0;
+  k_bit_bit_ = false;
+  k_bit_num_ = false;
+  kbd_next_cycle_ = microseconds_to_cycles(kKeyboardStartDelayUs);
+  synth_.clear();
+  cassette_.reset();
+  if (speech_) {
+    speech_->reset();
+  }
+  if (power) {
+    ram_.fill(0);
+    video_.power_on();
+  } else {
+    video_.reset();
+  }
+  const int main_reset = main_.power_on();
+  const int sub_reset = sub_.power_on();
+  main_time_ = main_reset;
+  sub_time_ = sub_reset;
+  current_cycle_ = 0;
+}
+
+std::int64_t Machine::microseconds_to_cycles(std::uint32_t microseconds) {
+  // 2.4576 cycles per microsecond = 24576 / 10000.
+  return (static_cast<std::int64_t>(microseconds) * 24576 + 5000) / 10000;
+}
+
+void Machine::tick_video_to(std::int64_t absolute_cycle) {
+  while (lines_drawn_ < kLinesPerFrame) {
+    const std::int64_t line_at =
+        frame_base_ + (static_cast<std::int64_t>(lines_drawn_) * kCyclesPerFrame) / kLinesPerFrame;
+    if (line_at > absolute_cycle) {
+      break;
+    }
+    video_.tick_line();
+    ++lines_drawn_;
+  }
+}
+
+void Machine::run_frame(const std::array<std::uint8_t, 8>& key_rows, emu::RunFlags flags) {
+  key_rows_ = key_rows;
+  while (main_time_ < frame_end_ || sub_time_ < frame_end_) {
+    const std::int64_t next = std::min(main_time_, sub_time_);
+    advance_keyboard(next);
+    if (main_time_ <= sub_time_) {
+      current_cycle_ = main_time_;
+      const int cost = main_.step();
+      main_time_ += cost;
+    } else {
+      current_cycle_ = sub_time_;
+      const int cost = sub_.step();
+      sub_time_ += cost;
+    }
+    tick_video_to(std::min({main_time_, sub_time_, frame_end_}));
+  }
+  tick_video_to(frame_end_);
+  advance_keyboard(frame_end_);
+  speech_->end_frame(kCyclesPerFrame, synth_);
+  cassette_.advance(frame_end_);
+  audio_ = synth_.end_frame(kCyclesPerFrame);
+  if (!flags.render_audio) {
+    audio_ = {};
+  }
+  frame_base_ = frame_end_;
+  frame_end_ += kCyclesPerFrame;
+  lines_drawn_ = 0;
+}
+
+// ---- the infrared keyboard's transmitter (MAME's exelv_state::timer_k) ----
+
+void Machine::advance_keyboard(std::int64_t target_cycle) {
+  while (kbd_next_cycle_ <= target_cycle) {
+    const std::int64_t event = kbd_next_cycle_;
+    std::int64_t delay_us = 0;
+    keyboard_tick(event, delay_us);
+    if (delay_us <= 0) {
+      break;
+    }
+    kbd_next_cycle_ = event + microseconds_to_cycles(static_cast<std::uint32_t>(delay_us));
+  }
+}
+
+void Machine::keyboard_tick(std::int64_t event_cycle, std::int64_t& delay_us) {
+  (void)event_cycle;
+  delay_us = 0;
+  if (k_ch_byte_ < 2) {
+    k_channels_[0] = 0xff;
+    for (int row = 0; row < 8; ++row) {
+      const std::uint8_t colin = key_rows_[static_cast<std::size_t>(row)];
+      if (colin != 0) {
+        for (int j = 0; j < 8; ++j) {
+          if ((colin & (1u << j)) != 0) {
+            k_channels_[0] = static_cast<std::uint8_t>(row * 8 + j);
+            if (k_ch_byte_ == 0) {
+              if (k_channels_[1] == 0xff) {
+                k_channels_[1] = k_channels_[0];
+              }
+              k_ch_bit_ = 0;
+              k_bit_num_ = false;
+              k_ch_byte_ = 1;
+            }
+          }
+        }
+      }
+    }
+  }
+  if (k_ch_byte_ == 0) {
+    delay_us = kKeyboardScanPeriodUs;
+  } else if (k_ch_bit_ == 0) {
+    // AGC: one 540 us pulse, then a long gap.
+    if (!k_bit_num_) {
+      sub_.set_input_line(devices::Tms7000Line::Int1, true);
+      k_bit_num_ = true;
+      delay_us = 540;
+    } else {
+      sub_.set_input_line(devices::Tms7000Line::Int1, false);
+      k_bit_num_ = false;
+      k_ch_bit_ = 1;
+      delay_us = 2840;
+    }
+  } else if (k_ch_bit_ == 1) {
+    // Start bit: a hard-coded 1, a 540 us pulse then 590 us of silence.
+    if (!k_bit_num_) {
+      sub_.set_input_line(devices::Tms7000Line::Int1, true);
+      k_bit_num_ = true;
+      delay_us = 540;
+    } else {
+      sub_.set_input_line(devices::Tms7000Line::Int1, false);
+      k_bit_num_ = false;
+      k_ch_bit_ = 2;
+      delay_us = 590;
+    }
+  } else if (k_ch_bit_ == 8) {
+    // The stop bit: turn off the interrupt and wait for the next repeat or the release code.
+    sub_.set_input_line(devices::Tms7000Line::Int1, false);
+    k_ch_bit_ = 0;
+    if (k_ch_byte_ == 1) {
+      if (k_channels_[0] < 0xff) {
+        delay_us = 90'000; // key still down: repeat
+      } else {
+        k_ch_byte_ = 2;
+        delay_us = 3'000; // send channel 62 (all keys up)
+      }
+    } else if (k_ch_byte_ == 2) {
+      k_channels_[1] = 0xff;
+      k_ch_byte_ = 0;
+      delay_us = 20'000;
+    }
+  } else {
+    // Data bits, least significant first.
+    if (!k_bit_num_) {
+      k_bit_bit_ = ((k_channels_[k_ch_byte_] >> (k_ch_bit_ - 2)) & 1) != 0;
+      sub_.set_input_line(devices::Tms7000Line::Int1, k_bit_bit_);
+      k_bit_num_ = true;
+      delay_us = 590;
+    } else {
+      sub_.set_input_line(devices::Tms7000Line::Int1, !k_bit_bit_);
+      k_bit_num_ = false;
+      ++k_ch_bit_;
+      delay_us = 540;
+    }
+  }
+}
+
+// ---- speech and the cassette/speaker bit ----
+
+void Machine::speech_at(std::int64_t absolute_cycle) {
+  if (!speech_) {
+    return;
+  }
+  std::int64_t relative = absolute_cycle - frame_base_;
+  if (relative < 0) {
+    relative = 0;
+  }
+  if (relative > kCyclesPerFrame) {
+    relative = kCyclesPerFrame;
+  }
+  speech_->at(static_cast<int>(relative), synth_);
+}
+
+void Machine::set_speaker(bool high, std::int64_t absolute_cycle) {
+  if (high == speaker_level_) {
+    return;
+  }
+  speaker_level_ = high;
+  std::int64_t relative = absolute_cycle - frame_base_;
+  if (relative < 0) {
+    relative = 0;
+  }
+  if (relative > kCyclesPerFrame) {
+    relative = kCyclesPerFrame;
+  }
+  const int delta = high ? kSpeakerAmplitude : -kSpeakerAmplitude;
+  synth_.add_delta(static_cast<std::uint32_t>(relative), delta, delta);
+}
+
+// ---- the cartridge and the memory map ----
+
+std::uint8_t Machine::cart_byte(std::uint16_t address) const {
+  if (cart_.empty()) {
+    return 0;
+  }
+  if (cart_.size() == 0x7e00) {
+    const std::uint16_t offset = static_cast<std::uint16_t>(address - 0x0200);
+    return offset < cart_.size() ? cart_[offset] : 0;
+  }
+  return address < cart_.size() ? cart_[address] : 0;
+}
+
+void Machine::set_cartridge(std::vector<std::uint8_t> image, bool reset_machine) {
+  cart_ = std::move(image);
+  if (reset_machine) {
+    reset(true);
+  }
+}
+
+void Machine::eject_cartridge(bool reset_machine) {
+  cart_.clear();
+  if (reset_machine) {
+    reset(true);
+  }
+}
+
+std::uint8_t Machine::peek_bus(std::uint16_t address) const {
+  if (address < 0x0100) {
+    return main_.ram_at(address);
+  }
+  if (address >= 0x0200 && address <= 0x7fff) {
+    if (exeltel_) {
+      return address < system_rom_.size() ? system_rom_[address] : 0;
+    }
+    return cart_byte(address);
+  }
+  if (address >= 0xc000 && address <= 0xc7ff) {
+    return ram_[address - 0xc000];
+  }
+  if (!exeltel_ && address >= 0xf800 && main_rom_.size() == 2048) {
+    return main_rom_[address - 0xf800];
+  }
+  if (exeltel_ && address >= 0xf000 && main_rom_.size() == 4096) {
+    return main_rom_[address - 0xf000];
+  }
+  if (address == 0x0130) {
+    return mailbox_wx319_;
+  }
+  return 0;
+}
+
+void Machine::poke_bus(std::uint16_t address, std::uint8_t value) {
+  if (address < 0x0100) {
+    if (address < main_.ram_size()) {
+      main_.set_ram(address, value);
+    }
+    return;
+  }
+  if (address >= 0xc000 && address <= 0xc7ff) {
+    ram_[address - 0xc000] = value;
+  }
+}
+
+// ---- the two CPUs' buses and ports ----
+
+std::uint8_t Machine::main_read(std::uint16_t address) {
+  if (address >= 0x0200 && address <= 0x7fff) {
+    if (exeltel_) {
+      return address < system_rom_.size() ? system_rom_[address] : 0;
+    }
+    return cart_byte(address);
+  }
+  if (address >= 0xc000 && address <= 0xc7ff) {
+    return ram_[address - 0xc000];
+  }
+  if (!exeltel_ && address >= 0xf800 && main_rom_.size() == 2048) {
+    return main_rom_[address - 0xf800];
+  }
+  if (exeltel_ && address >= 0xf000 && main_rom_.size() == 4096) {
+    return main_rom_[address - 0xf000];
+  }
+  switch (address) {
+  case 0x0124:
+    return video_.vram_r();
+  case 0x0125:
+    return video_.reg_r();
+  case 0x0128:
+    return video_.initptr_r();
+  case 0x0130:
+    return mailbox_wx319_;
+  default:
+    return 0;
+  }
+}
+
+void Machine::main_write(std::uint16_t address, std::uint8_t value) {
+  if (address >= 0xc000 && address <= 0xc7ff) {
+    ram_[address - 0xc000] = value;
+    return;
+  }
+  if (address >= 0x0100 && address <= 0x01ff && port_hook_) {
+    port_hook_(address, value);
+  }
+  switch (address) {
+  case 0x012d:
+    video_.reg_w(value);
+    break;
+  case 0x012e:
+    video_.vram_w(value);
+    break;
+  case 0x0130:
+    mailbox_wx318_ = value;
+    break;
+  default:
+    break;
+  }
+}
+
+std::uint8_t Machine::main_port_in(int port) {
+  if (port == 0) {
+    std::uint8_t data = 0;
+    if ((sub_port_b_ & 0x80) != 0) {
+      data |= 0x01; // REV3: the I/O CPU's port B bit 7
+    }
+    if (!cassette_.input(current_cycle_)) {
+      data |= 0x10; // the cassette input is low
+    }
+    return data;
+  }
+  return 0xff;
+}
+
+void Machine::main_port_out(int port, std::uint8_t value) {
+  if (port != 1) {
+    return;
+  }
+  main_port_b_ = value;
+  if (port_hook_) {
+    port_hook_(0x0106, value);
+  }
+  // Port B bit 3 goes to the cassette output and, through the audio circuit, the speaker.
+  const bool high = (value & 0x08) == 0;
+  cassette_.output(high, current_cycle_);
+  set_speaker(high, current_cycle_);
+}
+
+std::uint8_t Machine::sub_read(std::uint16_t address) {
+  if (address >= 0xf000 && address <= 0xffff && sub_rom_.size() == 4096) {
+    return sub_rom_[address - 0xf000];
+  }
+  return 0;
+}
+
+void Machine::sub_write(std::uint16_t, std::uint8_t) {}
+
+std::uint8_t Machine::sub_port_in(int port) {
+  switch (port) {
+  case 0: { // port A
+    speech_at(current_cycle_);
+    const auto& chip = speech_->chip();
+    std::uint8_t data = 0;
+    if (!chip.int_low()) {
+      data |= 0x08; // A3: TMS5220 /INT (inverted at the CPU's input)
+    }
+    if (chip.ready_low()) {
+      data |= 0x80; // A7: TMS5220 /READY (low while busy)
+    }
+    if ((main_port_b_ & 0x01) != 0) {
+      data |= 0x04; // A2: main CPU port B bit 0 (REV2)
+    }
+    if ((main_port_b_ & 0x02) != 0) {
+      data |= 0x10; // A4: main CPU port B bit 1 (REV4)
+    }
+    return data;
+  }
+  case 2: // port C: the mailbox latch WX318 when its output is enabled (port B bit 5 low)
+    return (sub_port_b_ & 0x20) == 0 ? mailbox_wx318_ : 0xff;
+  case 3: // port D: the TMS5220's data bus
+    speech_at(current_cycle_);
+    return speech_->chip().status_r();
+  default:
+    return 0xff;
+  }
+}
+
+void Machine::sub_port_out(int port, std::uint8_t value) {
+  switch (port) {
+  case 1: { // port B
+    const std::uint8_t old = sub_port_b_;
+    sub_port_b_ = value;
+    speech_at(current_cycle_);
+    speech_->chip().set_lines(static_cast<std::uint8_t>(value & 0x03));
+    // B2 falling pulses the main CPU's INT1 (MAME's HOLD_LINE).
+    if ((old & 0x04) != 0 && (value & 0x04) == 0) {
+      main_.pulse_input_line(devices::Tms7000Line::Int1);
+    }
+    // B6 rising latches port C into the mailbox latch WX319 for the main CPU.
+    if ((old & 0x40) == 0 && (value & 0x40) != 0) {
+      mailbox_wx319_ = sub_port_c_;
+    }
+    break;
+  }
+  case 2:
+    sub_port_c_ = value;
+    break;
+  case 3:
+    speech_at(current_cycle_);
+    speech_->chip().data_w(value);
+    break;
+  default:
+    break;
+  }
+}
+
+void Machine::main_data_access(std::uint16_t address, bool write) {
+  if (!ram_access_hook_) {
+    return;
+  }
+  if ((address < 0x0100 && address < main_.ram_size()) || (address >= 0xc000 && address <= 0xc7ff)) {
+    ram_access_hook_(address, write);
+  }
+}
+
+// ---- the links ----
+
+std::uint8_t MainLink::read(std::uint16_t address) { return machine_->main_read(address); }
+void MainLink::write(std::uint16_t address, std::uint8_t value) { machine_->main_write(address, value); }
+std::uint8_t MainLink::port_in(int port) { return machine_->main_port_in(port); }
+void MainLink::port_out(int port, std::uint8_t value) { machine_->main_port_out(port, value); }
+void MainLink::instruction_start(std::uint16_t pc, std::uint8_t sp, bool interrupt) {
+  if (machine_->instruction_hook_) {
+    machine_->instruction_hook_(pc, sp, interrupt);
+  }
+}
+void MainLink::data_access(std::uint16_t address, bool write) { machine_->main_data_access(address, write); }
+
+std::uint8_t SubLink::read(std::uint16_t address) { return machine_->sub_read(address); }
+void SubLink::write(std::uint16_t address, std::uint8_t value) { machine_->sub_write(address, value); }
+std::uint8_t SubLink::port_in(int port) { return machine_->sub_port_in(port); }
+void SubLink::instruction_start(std::uint16_t, std::uint8_t, bool) {}
+void SubLink::port_out(int port, std::uint8_t value) { machine_->sub_port_out(port, value); }
+
+void Machine::sync_state(emu::StateArchive& archive) {
+  archive.section("machine", 1, [&] {
+    archive.sync("main_time", main_time_);
+    archive.sync("sub_time", sub_time_);
+    archive.sync("frame_base", frame_base_);
+    archive.sync("frame_end", frame_end_);
+    archive.sync("current_cycle", current_cycle_);
+    archive.sync("lines_drawn", lines_drawn_);
+    archive.sync("speaker_level", speaker_level_);
+    archive.sync("main_port_b", main_port_b_);
+    archive.sync("sub_port_b", sub_port_b_);
+    archive.sync("sub_port_c", sub_port_c_);
+    archive.sync("mailbox_wx318", mailbox_wx318_);
+    archive.sync("mailbox_wx319", mailbox_wx319_);
+    archive.sync_array("ram", std::span(ram_));
+    archive.sync_array("key_rows", std::span(key_rows_));
+    archive.sync_array("k_channels", std::span(k_channels_));
+    archive.sync("k_ch_byte", k_ch_byte_);
+    archive.sync("k_ch_bit", k_ch_bit_);
+    archive.sync("k_bit_bit", k_bit_bit_);
+    archive.sync("k_bit_num", k_bit_num_);
+    archive.sync("kbd_next_cycle", kbd_next_cycle_);
+    archive.section("main_cpu", 1, [&] { main_.sync_state(archive); });
+    archive.section("sub_cpu", 1, [&] { sub_.sync_state(archive); });
+    video_.sync_state(archive);
+    cassette_.sync_state(archive);
+    archive.section("speech", 1, [&] { speech_->sync_fields(archive); });
+    synth_.sync_state(archive);
+  });
+}
+
+} // namespace vitrine::cores::exl100

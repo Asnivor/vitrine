@@ -30,6 +30,7 @@ public:
     return chip_;
   }
   [[nodiscard]] const Tms5220& chip() const { return chip_; }
+  [[nodiscard]] Tms5220& chip() { return chip_; }
   void end_frame(int frame_cycles, StereoSynth& out) {
     run_to(frame_cycles, out);
     cycle_ = 0;

@@ -1,0 +1,54 @@
+MAME's TMS7000 CPU family core and disassembler
+================================================
+
+The TMS7000 CPU family core (instruction set, addressing modes, cycle counts, internal register
+file, peripheral file and on-chip ROM, timers and interrupts) and its disassembler are derived from
+MAME:
+
+  src/devices/cpu/tms7000/tms7000.cpp, tms7000.h, tms7000op.cpp
+      license:BSD-3-Clause
+      copyright-holders:hap, Tim Lindner
+
+  src/devices/cpu/tms7000/7000dasm.cpp, 7000dasm.h
+      license:BSD-3-Clause
+      copyright-holders:Tim Lindner
+
+MAME is distributed under the BSD-3-Clause licence for these files. Redistribution and use in source
+and binary forms, with or without modification, are permitted provided that the conditions below are
+met. The original copyright notices and conditions are retained; Vitrine's modifications are under
+GPL-3.0-or-later, as the file headers say.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted
+provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and
+   the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions
+   and the following disclaimer in the documentation and/or other materials provided with the
+   distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to
+   endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
+IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF
+THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+What was taken:
+- the instruction set, addressing modes, opcode table, cycle counts, flags and register pair
+  conventions;
+- the internal 128/256-byte register file, peripheral file, port/DDR handling, timers, IOCNT and
+  interrupt logic;
+- the Exelvision TMS7020EXL LVDP custom opcode;
+- the disassembler's opcode and addressing-mode tables and formatting.
+
+Modified for Vitrine: the CPU is a class template over the machine's bus link (compiled calls, no
+virtual dispatch per cycle), the family members are one runtime/compile-time variant selection, the
+trap and reset flow is expressed in Vitrine's cycle-stepped form, and savestates use Vitrine's
+StateArchive. The disassembler takes a byte-read callback.
