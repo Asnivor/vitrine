@@ -49,6 +49,7 @@ body {
   align-items: center;
 }
 .wordmark-icon { width: 84dp; height: 84dp; margin-right: 26dp; }
+.wordmark-words { text-align: left; }
 .wordmark-text {
   font-family: "Inter Display";
   font-weight: 700;
@@ -56,9 +57,18 @@ body {
   letter-spacing: 8dp;
   color: #ffffff;
 }
+/* the logomark's second line: light blue, widely tracked, under the name */
+.wordmark-sub {
+  font-family: Inter;
+  font-weight: 500;
+  font-size: 15dp;
+  letter-spacing: 3.6dp;
+  color: #3fa9f5;
+  margin-top: 2dp;
+}
 
 .tagline {
-  margin-top: 6dp;
+  margin-top: 18dp;
   font-size: 17dp;
   color: #8b95a7;
 }

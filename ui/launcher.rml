@@ -9,8 +9,8 @@
   <!-- one column, centred while it fits; the launcher scrolls when it doesn't (a small window, many machines) -->
   <div class="launch-column" data-if="!firmware_open">
   <div class="brand">
-    <!-- the logo (docs/branding.md): the icon and VITRINE beside it -->
-    <div class="wordmark"><img class="wordmark-icon" data-attr-src="logo"/><div class="wordmark-text">VITRINE</div></div>
+    <!-- the logo (docs/branding.md): the icon, VITRINE and MULTI-SYSTEM EMULATOR beside it -->
+    <div class="wordmark"><img class="wordmark-icon" data-attr-src="logo"/><div class="wordmark-words"><div class="wordmark-text">VITRINE</div><div class="wordmark-sub">MULTI-SYSTEM EMULATOR</div></div></div>
     <div class="tagline">Choose a machine to start</div>
   </div>
 
