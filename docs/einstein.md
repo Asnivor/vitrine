@@ -22,7 +22,9 @@ Built (2026-12-13):
   write-back as an extended DSK, drive activity ("3inch").
 - Disks: BBC BASIC's system disk boots Xtal DOS 1.11 (its `ø:` prompt), loads BBC BASIC from the disk (its `>`
   prompt) and runs a typed `PRINT 42`; Starquake (Bubble Bus/Merlin) boots to its title screen; System 80 boots
-  DOS80.
+  DOS80; Chuckie Egg and Disco Dan (both formerly blank screens: the I/O map aliased ports &48/&49 onto the VDP)
+  reach XtalDOS and run from its prompt; BBC BASIC saves a program to the disk and the written extended DSK
+  reloads and runs it in a fresh machine.
 - Sound: the AY through `StereoSynth`.
 - Debug services: memory domains (RAM, the system bus, VRAM, the MOS ROM, the VDP's registers), registers,
   disassembly, tracing, exec/step/port/RAM hooks, drive activity, disk information.
@@ -74,6 +76,11 @@ i023 ROM. The 80-column card and the Einstein 256 are not built (§10).
 | &28-&2B | Z80 CTC channels 0-3 | the same |
 | &30-&33 | Z80 PIO data/control A and B (B/A on bit 1, C/D on bit 0) | the same |
 | &38 | ADC0844 multiplexer address (starts a conversion) | the result |
+
+The I/O address map decodes the low byte's A3-A7 as MAME's `einstein_io` does, with its exact mirror masks
+(`mirror(0xff04)`/`0xff06`/`0xff07`/`0xff00`): for example `&08-&0F` all reach the VDP and `&48`/`&49` are
+unmapped. Treating the high A6-A7 bits as ignored made unmapped ports alias onto the VDP and corrupt its
+registers, leaving some disks on a blank screen.
 
 ### Interrupts
 A Z80 IM 2 daisy chain, highest first: a plain device for the **keyboard** (vector &F7), the **CTC** (its own
@@ -175,6 +182,10 @@ Cosmetic:
 - the keyboard matrix is complete;
 - BBC BASIC's system disk boots Xtal DOS, loads BBC BASIC and runs `PRINT 42` (local);
 - Starquake boots from a disk (local);
+- two TOSEC 2025 games that used to stay blank (Chuckie Egg and Disco Dan) reach XtalDOS and run from its
+  prompt to their title screens (local);
+- BBC BASIC saves `10 PRINT 123` to the disk, `MediaBay::written` returns the machine's extended DSK, and a
+  fresh Einstein loads and runs it from that image (local);
 - a second drive is a sync setting (one or two drives);
 - a disk goes into a drive and comes out again (local);
 - a hidden screenshot tool (`[.einsteinshot]`).
@@ -182,8 +193,8 @@ Cosmetic:
 The new shared device has `src/devices/io/z80pio/tests/z80pio_tests.cpp`, tag `[z80pio]`: the four modes, the
 ready/strobe handshake, the daisy chain's vector and RETI, and the control register.
 
-Results (2026-12-13, win-msvc-debug): `[einstein]` 9 cases, 83 assertions, all pass; `[z80pio]` 4 cases, 23
-assertions, all pass; `[allcores]` 799 assertions, all pass; `vitrine-cli verify-determinism --core einstein` passes.
+Results (2026-12-14, win-msvc-debug): `[einstein]` 11 cases, 181 assertions, all pass; `[z80pio]` 4 cases, 23
+assertions, all pass; `[allcores]` (to be rerun on the final build).
 
 ## 10. Open items
 
@@ -195,12 +206,13 @@ assertions, all pass; `[allcores]` 799 assertions, all pass; `vitrine-cli verify
   banner tells the user to press Ctrl-Break to reload; the keyboard interrupt that would carry that key
   combination is masked by this MOS and the combination is not modelled specially. Note it as a difference from
   the machine until a use is found.
-- Game coverage: Starquake, System 80 and BBC BASIC boot; several TOSEC games stay on a blank loading screen or
-  on the monitor after 3000 frames (their loaders or protection are not covered). A survey of the whole set is
-  wanted.
+- Game coverage: Starquake, System 80, BBC BASIC, Chuckie Egg and Disco Dan boot. The blank screens of Chuckie
+  Egg and Alice and the March Hare were traced to the I/O port decode aliasing unmapped ports onto the VDP
+  (above); after the fix Chuckie Egg boots XtalDOS and runs, and Alice reaches XtalDOS too (its TOSEC directory
+  entries are marked deleted, so it reports "No File" rather than auto-running). The other TOSEC games still
+  need a full survey; some may only be loadable by typing a command at XtalDOS's prompt.
 - `XtalDOS (1984)(Tatung).dsk` is not a bootable system disk (it stays on the monitor); BBC BASIC's disk is the
   Xtal DOS system disk used by the test.
-- Write-back (an extended DSK from the machine's writes) is implemented but not exercised by a save test.
 - `SoundChipLog` is not implemented (the AY is emulated and audible; only the debugger's chip-write log is missing).
 - The launcher has no bezel for the built-in monitor (the core falls back to none).
 
@@ -218,7 +230,12 @@ assertions, all pass; `[allcores]` 799 assertions, all pass; `vitrine-cli verify
   state.
 - **The 8251** is modelled only as far as polling it terminates; it is not claimed as serial support.
 - **Images:** extended/plain CPC DSK read by the shared `flux_from_cpc_dsk`, written back with `edsk_from_flux`;
-  the disk is a true FluxDisk in a WD1770.
+  the disk is a true FluxDisk in a WD1770. BBC BASIC's `SAVE` now exercises the write-back and a fresh machine
+  reloads the written extended DSK.
+- **I/O port decode:** MAME's `einstein_io` mirror masks are followed exactly (A3-A7 blocks, A2-A0 mirrors,
+  upper address byte ignored, unmapped addresses returning &FF/ignored). The previous three-bit block decode
+  aliased ports with A6/A7 set (such as the boot code's &48/&49) onto the VDP, writing &60 to its registers and
+  blanking the screen.
 - **Key holds:** the MOS monitor debounces quickly (a few frames); XtalDOS needs a key held longer (the tests hold
   the keys ~14 frames to type `BBCBASIC` and `PRINT 42`). This is the two systems' own scan code, not an emulation
   difference.

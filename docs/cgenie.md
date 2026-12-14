@@ -3,8 +3,9 @@
 **Status: working.** Both models boot to BASIC (the European ROM's 40 x 25 screen, the New Zealand
 ROM's 40 x 24), answer a typed `PRINT 6*7` with 42, show the start-up screen and a loaded game's
 title through the CRT monitor, play the AY-3-8910, load TOSEC tapes with `CLOAD` and `SYSTEM`
-(accelerated by default) and carry the EG2013 disk controller. The disk controller is tested at chip
-level only: there are no Colour Genie disk images locally.
+(accelerated by default) and carry the EG2013 disk controller. The disk controller reads the local TOSEC `.cgd` and `.td0` images: the DOS lists a disk's files
+with `CMD "I"`, loads and runs a BASIC game from a `.cgd` disk (*JUMP!* on BAS-Voll) and runs a
+program from a `.td0` disk (*Sound Editor* on Utilities).
 
 The core is in `src/cores/cgenie/`: `cgenie.cpp` is the machine, `video.cpp` the display,
 `keyboard.cpp` the matrix and on-screen keyboard, `tape.cpp` MAME's `.cas`, `disk.cpp` the EG2013.
@@ -102,13 +103,17 @@ Sync (they change emulation): `model`, `ram` (16K/32K), `nz_rom` (v1/v2), `joyst
 ## Media
 
 Tapes: `.cas`, `.wav`, `.csw`. `.cas` is handled by the core (`tape.cpp`); WAV/CSW go through
-`devices::read_tape`. Disks: `.dsk`/`.img`; an extended DSK goes through the shared reader, a raw
-image is taken as 40 tracks, one side, 9 x 512 bytes (or 16 x 256 for a 160K image) and written back
-as an extended DSK.
+`devices::read_tape`. Disks: `.dsk`/`.img`, `.cgd` and `.td0`. A `.cgd` is read by the core
+(`disk.cpp`): its 80-byte header gives the geometry (tracks, sides, 18 sectors of 256 bytes), four
+more reserved sectors follow, then the sectors track by track (cylinder by cylinder, side 0 then
+side 1) as 36-track/18-sector MFM in the Colour Genie's sector-ID order, with the directory track's
+deleted data mark. A `.td0` is handled by the shared TD0 reader in `devices::load_disk_image`. An
+extended DSK goes through the shared reader; a raw image is taken as 40 tracks, one side, 9 x 512
+bytes (or 16 x 256 for a 160K image). A written disk comes back as an extended DSK.
 
 ## Tests and results
 
-`vitrine_tests.exe "[cgenie]"` — **13 test cases, 7,053 assertions, all pass** (MSVC debug,
+`vitrine_tests.exe "[cgenie]"` — **15 test cases, 7,143 assertions, all pass** (MSVC debug,
 2026-12-14):
 
 - every model (both European and New Zealand, and NZ v2 with 32K) boots to READY (local firmware)
@@ -126,6 +131,10 @@ as an extended DSK.
 - with the EG2013 fitted the machine boots the DOS ROM's own DISK-BASIC ("FILES ?"), and the chip
   answers at chip level (restore gives Track 0, not busy; the 25 ms timer latch raises and reading
   clears it);
+- the EG2013 lists a real `.cgd` disk (BAS-Voll, 32K): `CMD "I"` shows its catalogue, and
+  `RUN "JUMP/BAS"` loads and runs the game's title/instruction screen;
+- the EG2013 lists a real `.td0` disk (Utilities): `CMD "I"` shows its catalogue and
+  `RUN "SOUND"` loads and runs the Sound Editor;
 - the `.cas` reader accepts the three image forms.
 
 The `[debugger][allcores]` test passes (1,316 assertions), and the full CTest suite before the last
@@ -135,15 +144,22 @@ and Debugger cases were rerun through CTest (21 of 21).
 Pictures looked at (the dumped PNGs, 424 x 265 with a 4:3 virtual size): the start-up's green
 "MEM SIZE?" / "COLOUR BASIC" / "READY" on black inside the border; *Colour Kong*'s title screen
 ("Colour Kong", "(c)1983 TCS", "16k - Version", "von Harald Boegeholz", "Bitte druecken Sie <S>")
-centred; and *Bumm Bumm*, a BASIC game, after `CLOAD`/`RUN` and the players' names, in its 160 x 96
-graphics mode (a blue terrain on black). The sound is 5.996 s for 300 frames (50.036 Hz).
+centred; *Bumm Bumm*, a BASIC game, after `CLOAD`/`RUN` and the players' names, in its 160 x 96
+graphics mode (a blue terrain on black); and *JUMP!* loaded from the BAS-Voll `.cgd` disk, showing a
+magenta "JUMP!" title with "by Steffen Gehring", the player sprite and the instructions on black
+("This is you =>", "@" objects, snakes, "PRESS <RETURN>") — the disk read, BASIC load and both text
+and graphics display in one picture. The sound is 5.996 s for 300 frames (50.036 Hz).
 
 ## Open items
 
-1. **Disks untested with real media.** There are no Colour Genie disk images locally. The controller
-   is a WD1793 standing in for MAME's WD2793 (the same command set, the 2797's READY and head load);
-   raw images assume a 40-track single-sided 5.25" layout. A real CGDOS disk should be tried, and the
-   WD2793's exact data-separator timing compared.
+1. **Disks: real images work single-sided; double-sided `.cgd` images do not yet.** The local TOSEC
+   `.cgd` (single-sided, 40/41 tracks) and `.td0` (41 tracks) disks boot, list, load and run. The
+   `.cgd` reader also parses the four double-sided files (header 80/81 tracks, 2 sides), laying
+   their sectors out cylinder by cylinder, but the DOS's default drive 0 parameter table is the
+   18-sector single-sided 40-track format, so `CMD "I"` gives "DISK: 17 Error": whether CGDOS needs
+   a different drive format or the files use another track/side layout should be checked. The
+   controller is still a WD1793 standing in for MAME's WD2793 (the same command set, the 2797's
+   READY and head load); the WD2793's exact data-separator timing should be compared.
 2. **The video wait states and the cassette's speed are a compromise.** MAME's TODO suggests one wait
    cycle in five; with that and the tape at MAME's 2400 samples/s the ROM's fixed delays miss the bit
    cells, so the tape is played 6/5 slower than its nominal rate when the waits are on (see
@@ -201,13 +217,20 @@ graphics mode (a blue terrain on black). The sound is 5.996 s for 300 frames (50
   buffer row a scanline (the monitor's second row of each pair is dropped, so a PNG is square).
 - **The disk controller** uses Vitrine's WD1793 in place of a WD2793 (the nearest shared part); the
   DOS ROM is ideal as `cgdos.rom` and the typed-in v2 as an acceptable alternative.
+- **`.cgd` images** are read directly in the core. The format's 80-byte header gives tracks, sides,
+  18 sectors of 256 bytes; four reserved sectors precede track 0; sectors follow cylinder by
+  cylinder (side 0 then side 1) in sector-ID order 0-17, with MFM tracks built with gap 3 = 21 and
+  the directory track (header tracks / 2 + 1, i.e. 21 single-sided / 41 double-sided) carrying the
+  deleted data mark as MAME's `cgenie_dsk.cpp` does. Trailing padding sectors after the geometry
+  are ignored; `.td0` goes through the shared reader.
 
 ## References and licences
 
 - MAME's `src/mame/misc/cgenie.cpp` (GPL-2.0-or-later, Dirk Best): the memory map, ports, keyboard
   matrix, display rules, palette and control port; `bus/cgenie/expansion/floppy.cpp` and
   `parallel/joystick.cpp` (GPL-2.0-or-later, Dirk Best); `lib/formats/cgen_cas.cpp`
-  (BSD-3-Clause, Wilbert Pol). See `THIRD-PARTY-NOTICES.md` and
+  (BSD-3-Clause, Wilbert Pol); `lib/formats/cgenie_dsk.cpp` (BSD-3-Clause, Dirk Best) for the disk
+  format's track geometry and deleted-mark directory track. See `THIRD-PARTY-NOTICES.md` and
   `licenses/MAME-cgenie-GPL-2.0-or-later.txt`, `licenses/MAME-cgenie-BSD-3-Clause.txt`.
 - The TRS-80 core and MAME's TRS-80 driver for the loader-acceleration pattern and the Z80/CRTC/tap
   framework's use (the Colour Genie's BASIC is a Level II relative).

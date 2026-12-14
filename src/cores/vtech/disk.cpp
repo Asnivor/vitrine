@@ -56,6 +56,19 @@ std::size_t find_mark(std::span<const std::uint8_t> image, std::span<const std::
   return it == image.end() ? std::string::npos : static_cast<std::size_t>(it - image.begin());
 }
 
+// The 64-bit FM marks as the decoder shifts them in (most significant bit first).
+constexpr std::uint64_t kHeaderBits = 0x80808000FEE718C3ull;
+constexpr std::uint64_t kDataBits = 0x80808000C318E7FEull;
+
+// The next `count` bits at `from`, most significant first.
+std::uint64_t read_bits(const std::vector<std::uint8_t>& bits, std::size_t from, int count) {
+  std::uint64_t value = 0;
+  for (int i = 0; i < count; ++i) {
+    value = (value << 1) | bits[from + static_cast<std::size_t>(i)];
+  }
+  return value;
+}
+
 } // namespace
 
 DiskImage DiskImage::from_dsk(std::span<const std::uint8_t> image) {
@@ -96,6 +109,60 @@ std::vector<std::uint8_t> DiskImage::to_dsk() const {
   return out;
 }
 
+void DiskImage::write_sector(int track, int sector, const std::uint8_t* bytes) {
+  if (track < 0 || track >= kTracks || sector < 0 || sector >= kSectors) {
+    return;
+  }
+  auto& dest = data[static_cast<std::size_t>(track)][static_cast<std::size_t>(sector)];
+  if (std::memcmp(dest.data(), bytes, kSectorBytes) == 0) {
+    return;
+  }
+  if (!originals_.contains(track)) {
+    originals_[track] = data[static_cast<std::size_t>(track)];
+  }
+  std::memcpy(dest.data(), bytes, kSectorBytes);
+  ++changes;
+}
+
+void DiskImage::sync_writes(emu::StateArchive& ar) {
+  ar.section("VTechDiskWrites", 1, [&] {
+    std::vector<int> tracks;
+    for (const auto& [track, original] : originals_) {
+      tracks.push_back(track);
+    }
+    auto count = static_cast<std::uint32_t>(tracks.size());
+    ar.sync("count", count);
+    if (ar.is_reading()) {
+      // Return every written track to the image it was loaded from before putting this state's writes back.
+      for (const auto& [track, original] : originals_) {
+        data[static_cast<std::size_t>(track)] = original;
+      }
+      originals_.clear();
+      ++changes;
+    }
+    for (std::uint32_t i = 0; i < count; ++i) {
+      const bool reading = ar.is_reading();
+      int track = reading ? 0 : tracks[i];
+      std::vector<std::uint8_t> flat(kSectors * kSectorBytes);
+      if (!reading) {
+        std::memcpy(flat.data(), data[static_cast<std::size_t>(track)].data(), flat.size());
+      }
+      const auto n = std::to_string(i);
+      ar.sync("track" + n, track);
+      ar.sync_vector("data" + n, flat);
+      if (reading) {
+        if (track >= 0 && track < kTracks) {
+          if (!originals_.contains(track)) {
+            originals_[track] = data[static_cast<std::size_t>(track)];
+          }
+          std::memcpy(data[static_cast<std::size_t>(track)].data(), flat.data(), flat.size());
+          ++changes;
+        }
+      }
+    }
+  });
+}
+
 void DiskImage::track_bits(int track, std::vector<std::uint8_t>& bits) const {
   std::vector<std::uint8_t> bytes;
   bytes.reserve(static_cast<std::size_t>(kSectors) * kBytesPerSector);
@@ -131,6 +198,8 @@ void Disk::reset(std::int64_t now) {
   shifter_ = 0;
   inverter_ = false;
   write_pending_ = false;
+  writing_ = false;
+  write_flux_.clear();
   last_update_ = now;
   transitions_.clear();
   for (size_t d = 0; d < cylinder_.size(); ++d) {
@@ -147,6 +216,10 @@ void Disk::set_image(int drive, std::shared_ptr<DiskImage> image) {
 }
 
 void Disk::select_drive(int drive, std::int64_t cycle) {
+  if (writing_) {
+    end_write(cycle);
+    writing_ = false;
+  }
   selected_ = drive;
   inverter_ = false;
   last_update_ = cycle;
@@ -205,10 +278,156 @@ void Disk::write_latch(std::uint8_t value, std::int64_t cycle) {
   if (drive != selected_) select_drive(drive, cycle);
   step(latch_);
 
-  // Bit 6 low requests a write; bit 5 is the write data, a flux reversal on every change. Writes are not yet
-  // decoded back into sectors (docs/vtech.md's open items), so the image stays read-only.
+  // Bit 6 low requests a write; bit 5 is the write data, a flux reversal on every change. The transitions are
+  // spliced into the track at the write's end and decoded back into sectors, as MAME's floppy image does.
   if ((diff & 0x40) != 0) {
     write_pending_ = (latch_ & 0x40) == 0;
+    if (write_pending_) {
+      writing_ = selected_ >= 0 && !write_protected();
+      write_start_ = cycle;
+      write_flux_.clear();
+    } else if (writing_) {
+      end_write(cycle);
+      writing_ = false;
+    }
+  }
+  if (writing_ && (latch_ & 0x40) == 0 && (diff & 0x20) != 0) {
+    write_flux_.push_back(cycle - write_start_);
+  }
+}
+
+// The written flux replaces the track over the time the write lasted (wrapping at the revolution boundary, as
+// the write splice does on a real disk), then the track's FM stream is decoded back into sectors.
+void Disk::end_write(std::int64_t cycle) {
+  if (selected_ < 0 || images_[static_cast<std::size_t>(selected_)] == nullptr || transitions_.empty() ||
+      rev_cycles_ <= 0) {
+    write_flux_.clear();
+    return;
+  }
+  const std::int64_t total = cycle - write_start_;
+  if (total <= 0) {
+    write_flux_.clear();
+    return;
+  }
+  // Only the last revolution of a longer write survives on the disk.
+  const std::int64_t span = std::min(total, rev_cycles_);
+  const std::int64_t base_offset = total - span;
+  const std::int64_t start_phase = ((cycle - span) % rev_cycles_ + rev_cycles_) % rev_cycles_;
+  std::vector<std::int64_t> written;
+  written.reserve(write_flux_.size());
+  for (const auto offset : write_flux_) {
+    if (offset < base_offset || offset > total) {
+      continue;
+    }
+    written.push_back((start_phase + (offset - base_offset)) % rev_cycles_);
+  }
+  std::sort(written.begin(), written.end());
+
+  std::vector<std::int64_t> merged;
+  merged.reserve(transitions_.size() + written.size());
+  for (const auto phase : transitions_) {
+    const auto distance = (phase - start_phase + rev_cycles_) % rev_cycles_;
+    if (distance >= span) {
+      merged.push_back(phase);
+    }
+  }
+  merged.insert(merged.end(), written.begin(), written.end());
+  std::sort(merged.begin(), merged.end());
+  transitions_ = std::move(merged);
+  write_flux_.clear();
+  decode_track();
+}
+
+// Decode the selected track's flux transitions into FM bits and sector records (MAME's vt_dsk.cpp flux_to_image).
+void Disk::decode_track() {
+  if (selected_ < 0) {
+    return;
+  }
+  auto& image = images_[static_cast<std::size_t>(selected_)];
+  if (image == nullptr) {
+    return;
+  }
+  const int count = static_cast<int>(transitions_.size());
+  if (count < 2) {
+    return;
+  }
+  const int tolerance = std::max(2, cell_cycles_ / 50);
+  std::vector<std::uint8_t> bits;
+  bits.reserve(static_cast<std::size_t>(count));
+  for (int step = 0; step < count;) {
+    const int next = (step + 1) % count;
+    std::int64_t delta = transitions_[static_cast<std::size_t>(next)] - transitions_[static_cast<std::size_t>(step)];
+    if (next == 0) {
+      delta += rev_cycles_;
+    }
+    if (delta >= cell_cycles_ - tolerance && delta <= cell_cycles_ + tolerance) {
+      bits.push_back(0);  // a clock pulse followed by another clock: a zero bit
+      step += 1;
+    } else if (delta >= data_offset_ - tolerance && delta <= data_offset_ + tolerance) {
+      bits.push_back(1);  // a clock pulse followed by its data pulse: a one bit
+      step += 2;
+    } else {
+      step += 1;  // the gap between a one bit's data pulse and the next cell's clock
+    }
+  }
+  const auto nbits = static_cast<int>(bits.size());
+  if (nbits < 64) {
+    return;
+  }
+  // A header or data mark may straddle the end of the track, so let the scan run 64 bits past it.
+  std::vector<std::uint8_t> stream = bits;
+  for (int i = 0; i < 64; ++i) {
+    stream.push_back(bits[static_cast<std::size_t>(i % nbits)]);
+  }
+  const auto find_mark = [&](std::size_t from, std::uint64_t mark) -> std::size_t {
+    if (stream.size() - from < 64) {
+      return std::string::npos;
+    }
+    std::uint64_t window = 0;
+    for (std::size_t i = from; i < from + 64; ++i) {
+      window = (window << 1) | stream[i];
+    }
+    for (std::size_t at = from;; ++at) {
+      if (window == mark) {
+        return at;
+      }
+      if (at + 64 >= stream.size()) {
+        return std::string::npos;
+      }
+      window = (window << 1) | stream[at + 64];
+    }
+  };
+  std::size_t from = 0;
+  while (from < stream.size()) {
+    const auto header = find_mark(from, kHeaderBits);
+    if (header == std::string::npos) {
+      break;
+    }
+    if (header + 64 + 24 > stream.size()) {
+      break;
+    }
+    const auto id = static_cast<std::uint32_t>(read_bits(stream, header + 64, 24));
+    const int track = static_cast<int>((id >> 16) & 0xFF);
+    const int sector = static_cast<int>((id >> 8) & 0xFF);
+    const int check = static_cast<int>(id & 0xFF);
+    if (check != ((track + sector) & 0xFF) || track >= DiskImage::kTracks || sector >= DiskImage::kSectors) {
+      from = header + 1;
+      continue;
+    }
+    const std::size_t after_id = header + 64 + 24;
+    const auto data = find_mark(after_id, kDataBits);
+    const auto next_header = find_mark(after_id, kHeaderBits);
+    if (data == std::string::npos || (next_header != std::string::npos && next_header < data) ||
+        data + 64 + 8 * DiskImage::kSectorBytes > stream.size()) {
+      from = after_id;
+      continue;
+    }
+    std::uint8_t bytes[DiskImage::kSectorBytes];
+    for (int b = 0; b < DiskImage::kSectorBytes; ++b) {
+      bytes[b] = static_cast<std::uint8_t>(read_bits(stream, data + 64 + static_cast<std::size_t>(b) * 8, 8));
+    }
+    image->write_sector(track, sector, bytes);
+    from = data + 64 + 8 * DiskImage::kSectorBytes;
   }
 }
 

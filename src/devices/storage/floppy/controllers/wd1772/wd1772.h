@@ -68,6 +68,12 @@ public:
   void set_1770(bool on) { is_1770_ = on; }
   // The WD2797 (see above).
   void set_2797(bool on) { is_2797_ = on; }
+  // The interface runs the drives' motors itself (a one-shot, as the TI BwG's): the chip's MO output is
+  // not wired to them, so set_motor leaves the drives' motor_on lines alone.
+  void set_external_motor(bool on) { external_motor_ = on; }
+  // The interface's READY line is active (the motor one-shot is running): the Type I status reports
+  // spin-up complete while it is.
+  void set_force_ready(bool on) { force_ready_ = on; }
   // The WD1793 (the Oric's Microdisc and Telestrat; Tandy's Disk BASIC cartridge, RS-DOS): the 2797's head load,
   // timing and READY, but no SSO (the interface picks the side), Type II's bit 1 C enabling a compare of the ID's
   // side with bit 3 S, and the IBM sector lengths only.
@@ -216,6 +222,8 @@ private:
   bool is_1771_ = false;
   bool ready_from_drive_ = false;  // WD1791/MB8876: status bit 7 is the drive's READY line
   bool inverted_bus_ = false;      // the interface complements the data bus
+  bool external_motor_ = false;
+  bool force_ready_ = false;
 
   // registers
   std::uint8_t status_ = 0;   // the error/flag bits of the last command (S1-S6 as the command left them)

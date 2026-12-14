@@ -7,18 +7,43 @@
 #include "emu/core.h"
 #include "emu/media_queue.h"
 
+#include <array>
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <vector>
+
 namespace vitrine::cores::ti99 {
 
-// TI disk controller card (Console and PEB Technical Data, disk controller
-// chapter). The shared WD1793 engine runs in FM only. The card selects
-// one of three mechanisms and holds READY until DRQ, IRQ or motor timeout.
+// A disk in a drive: the written-tracks view and the geometry its image came from, for writing it back.
+struct DiskMedium {
+  std::shared_ptr<devices::FluxDisk> disk;
+  int tracks = 40;
+  int sectors = 9;
+  int sides = 1;
+  bool mfm = false;  // double density, MFM tracks rather than FM
+};
+
+// A TI peripheral-expansion-box disk card. The card selected by the disk_card sync setting:
+// - TI: the original TI disk controller, three single-density drives and its 2 x 4K DSR ROMs;
+// - BwG: the SNUG BwG, a WD1773 with an MM58274C real-time clock, a 32K banked DSR ROM and 2K of
+//   buffer RAM, four double-density double-sided drives;
+// - CorComp: the CorComp disk controller, a WD2793/1773 with a TMS9901 and its DSR ROM, four drives.
+// The shared WD177x engine runs against the drives; the card decodes its memory and CRU lines.
 class DiskCard {
 public:
+  enum class Kind { Ti, Bwg, CorComp };
   static constexpr int kBase = 0x4000, kRegisterRead = 0x5ff0, kRegisterWrite = 0x5ff8;
   static constexpr int kCruBase = 0x1100 / 2;
-  static constexpr int kDrives = 3;
+  static constexpr int kDrives = 4;  // the BwG and CorComp take four; the TI card has three
+
   explicit DiskCard(const emu::CoreCreateParams& params);
-  bool selected() const { return (control_ & kSelect) != 0; }
+  [[nodiscard]] Kind kind() const { return kind_; }
+  [[nodiscard]] int drive_count() const { return kind_ == Kind::Ti ? 3 : 4; }
+  [[nodiscard]] bool selected() const;
   void reset(std::int64_t cycle);
   void run_to(std::int64_t cycle);
   bool waiting(std::int64_t cycle) const { return cycle < clock_; }
@@ -31,17 +56,41 @@ public:
   std::size_t add(std::size_t drive, std::span<const std::uint8_t> bytes, std::string name);
   void select(std::size_t drive, std::optional<std::size_t> index);
   std::optional<emu::MediaBay::Written> written(std::size_t drive, std::size_t index) const;
-  std::array<emu::MediaQueue<std::shared_ptr<devices::FluxDisk>>, kDrives> disks_;
+  std::array<emu::MediaQueue<DiskMedium>, kDrives> disks_;
   std::array<devices::FloppyDrive, kDrives> drives_;
 
 private:
   enum Control { kSelect = 1, kMotor = 2, kWait = 4, kHead = 8, kDrive1 = 16, kDrive2 = 32, kDrive3 = 64, kSide = 128 };
-  std::array<std::uint8_t, 8192> dsr_{};
+  DiskMedium decode(std::span<const std::uint8_t> image) const;
+  void connect();
+  void hold();
+  void bwg_write_latch(int bit, bool value);
+  void bwg_rtc_write(int reg, std::uint8_t value);
+  [[nodiscard]] std::uint8_t bwg_rtc_read(int reg) const;
+
+  Kind kind_ = Kind::Ti;
+  std::array<std::uint8_t, 0x8000> dsr_{};
   devices::Wd1772 controller_;
   std::uint8_t control_ = 0;
   std::int64_t clock_ = 0, motor_end_ = 0;
-  void connect();
-  void hold();
+
+  // BwG: the two HC259 addressable latches (CRU bits 0-7 and 8-15), 2K buffer RAM and the RTC.
+  std::uint8_t bwg_latch0_ = 0, bwg_latch8_ = 0;
+  std::array<std::uint8_t, 2048> bwg_ram_{};
+  std::array<std::uint8_t, 16> bwg_rtc_{};
+  std::int64_t bwg_rtc_next_ = 0;
+  int bwg_drive_ = 0;
+  int bwg_side_ = 0;
+  bool bwg_double_ = true;
+
+  // CorComp: the TMS9901's output latches and the card's bank bit.
+  std::uint16_t cc_outputs_ = 0;
+  bool cc_card_selected_ = false;
+  bool cc_bank_ = false;
+  int cc_drive_ = 0;
+  int cc_side_ = 0;
+  bool cc_double_ = true;
+  mutable std::array<std::uint8_t, 128> cc_ram_{};
 };
 
 } // namespace vitrine::cores::ti99

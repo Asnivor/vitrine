@@ -126,6 +126,18 @@ void type(host::Session& s, const std::string& text) {
     case '/':
       press(s, {"Key Slash"});
       break;
+    case '"':
+      press(s, {"Key Shift", "Key 2"});
+      break;
+    case '.':
+      press(s, {"Key Period"});
+      break;
+    case ',':
+      press(s, {"Key Comma"});
+      break;
+    case '-':
+      press(s, {"Key Minus"});
+      break;
     default:
       press(s, {std::string("Key ") + c});
       break;
@@ -333,7 +345,7 @@ TEST_CASE("Colour Genie: the EG2013 disk controller answers at chip level (local
   // The ROM and the memory map through the core: with the controller fitted the machine starts the
   // DOS from &C000 (the DOS's own DISK-BASIC prompt), which proves the ROM and the timer's interrupt
   // path run.
-  auto s = boot("cgenie", {{"disk_controller", "true"}, {"disk_drives", "2"}});
+  auto s = boot("cgenie", {{"disk_controller", "true"}, {"disk_drives", "2"}, {"ram", "32K"}});
   bool dos = false;
   for (int frame = 0; frame < 600 && !dos; ++frame) {
     run_fast(*s, 1);
@@ -470,4 +482,76 @@ TEST_CASE("Colour Genie: the .cas reader makes one tape block and accepts the th
   CHECK(is_cgenie_cas(with_header));
   const std::uint8_t no[] = {0x00, 0x01, 0x02, 0x03};
   CHECK(!is_cgenie_cas(no));
+}
+
+namespace {
+
+void boot_disk_basic(host::Session& s, const std::filesystem::path& path) {
+  auto* bay = s.core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  std::size_t slot = 0;
+  for (std::size_t i = 0; i < bay->slots().size(); ++i) {
+    if (bay->slots()[i].id == "disk") {
+      slot = i;
+    }
+  }
+  s.insert_media(slot, read_file(path), path.filename().string());
+  for (int frame = 0; frame < 600; ++frame) {
+    run_fast(s, 1);
+  }
+  press(s, {"Key 1"});
+  run(s, 100);
+  press(s, {"Key Return"});
+  run(s, 200);
+}
+
+} // namespace
+
+TEST_CASE("Colour Genie: EG2013 lists a .cgd disk and runs a game from it (local)", "[cgenie][local]") {
+  const auto path = kLocal /
+                    "cgenie/tosec-2025/EACA/EG2000 Colour Genie/Compilations/Various/BAS-Voll "
+                    "(1984-08-29)(-)(DE)/BAS-Voll (1984-08-29)(-)(DE).cgd";
+  if (!std::filesystem::exists(path)) {
+    SKIP("no local Colour Genie CGD disks");
+  }
+  auto s = boot("cgenie", {{"disk_controller", "true"}, {"disk_drives", "2"}, {"ram", "32K"}});
+  boot_disk_basic(*s, path);
+  INFO(screen_text(*s));
+  REQUIRE(screen_text(*s).find("READY") != std::string::npos);
+  type(*s, "CMD \"I\"\n");
+  run(*s, 600);
+  INFO(screen_text(*s));
+  CHECK(screen_text(*s).find("BAS-Voll 29.08.84") != std::string::npos);
+  CHECK(screen_text(*s).find("SPARAVIA/BAS") != std::string::npos);
+  CHECK(screen_text(*s).find("JUMP/BAS") != std::string::npos);
+  type(*s, "RUN \"JUMP/BAS\"\n");
+  run(*s, 500);
+  INFO(screen_text(*s));
+  CHECK(screen_text(*s).find("S t e f f e n") != std::string::npos);
+  CHECK(screen_text(*s).find("catch all these objects") != std::string::npos);
+  CHECK(non_backdrop(*s) > 1000);
+}
+
+TEST_CASE("Colour Genie: EG2013 lists a .td0 disk and runs a program from it (local)", "[cgenie][local]") {
+  const auto path = kLocal /
+                    "cgenie/tosec-2025/EACA/EG2000 Colour Genie/Compilations/Applications/[TD0]/Utilities "
+                    "(19xx)(-)(DE)/Utilities (19xx)(-)(DE).td0";
+  if (!std::filesystem::exists(path)) {
+    SKIP("no local Colour Genie TD0 disks");
+  }
+  auto s = boot("cgenie", {{"disk_controller", "true"}, {"disk_drives", "2"}, {"ram", "32K"}});
+  boot_disk_basic(*s, path);
+  INFO(screen_text(*s));
+  REQUIRE(screen_text(*s).find("READY") != std::string::npos);
+  type(*s, "CMD \"I\"\n");
+  run(*s, 600);
+  INFO(screen_text(*s));
+  CHECK(screen_text(*s).find("NCW 1983") != std::string::npos);
+  CHECK(screen_text(*s).find("RS232/CMD") != std::string::npos);
+  CHECK(screen_text(*s).find("SOUND") != std::string::npos);
+  type(*s, "RUN \"SOUND\"\n");
+  run(*s, 600);
+  INFO(screen_text(*s));
+  CHECK(screen_text(*s).find("Sound Editor") != std::string::npos);
+  CHECK(screen_text(*s).find("Register") != std::string::npos);
 }

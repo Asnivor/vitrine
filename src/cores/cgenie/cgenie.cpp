@@ -281,9 +281,9 @@ public:
       disk_ = std::make_unique<cgenie::Disk>(kCpuHz);
       disk_->set_drive_count(setup_.drives);
       disk_slot_ = media_slots_.size();
-      media_slots_.push_back({"disk", "Drive A", {"dsk", "img"}});
+      media_slots_.push_back({"disk", "Drive A", {"dsk", "img", "cgd", "td0"}});
       if (setup_.drives > 1) {
-        media_slots_.push_back({"disk2", "Drive B", {"dsk", "img"}});
+        media_slots_.push_back({"disk2", "Drive B", {"dsk", "img", "cgd", "td0"}});
       }
     }
 

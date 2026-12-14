@@ -5,7 +5,7 @@ picture (text, semigraphics, the 128 x 64 colour graphics mode, CSS, the VDG bor
 the keyboard matrix and on-screen keyboard; the joystick interface; the speaker; `.vz` snapshots (BASIC and
 machine code) and real software from them; the VZ DOS disk controller with `.dsk` images (DOS boots, `DIR` lists a
 disk, a program loads and runs); the cassette (`CLOAD` loads TOSEC's `.cvz` tapes through the ROM at normal
-speed, and `RUN` runs them); savestates and determinism. **Partial:** disk write-back; no loader acceleration. Not attempted (out of scope): the Laser 310 SHRG modification, the light pen, the
+speed, and `RUN` runs them); disk write-back (a DOS `SAVE` splices its flux into the track, decodes the sectors and comes back through `MediaBay::written`, and the written tracks go in savestates); savestates and determinism. **Partial:** no loader acceleration. Not attempted (out of scope): the Laser 310 SHRG modification, the light pen, the
 printer and the other I/O expansions, the Laser 2001 and the CreatiVision.
 
 ## The machines
@@ -48,9 +48,12 @@ drives. The joystick interface (`joystick`): two joysticks read at &20-&2F (MAME
 - **Disks.** The VZ DOS controller is a bit-banger (MAME's `floppy.cpp`): a latch at &10 (bits 0-3 stepper phases,
   bit 4/7 drive select, bit 5 write data, bit 6 write request), a shift register at &11, the latching inverter at
   &12 and write-protect at &13. The `.dsk` image is MAME's `vt_dsk.cpp` layout: 40 tracks, 16 sectors of 128 bytes,
-  FM at 32.2 us a bit cell, the DOS's interleave; the drive spins at 85 RPM. Reads are flux-exact; writes are not yet
-  decoded back into sectors (Open items). The DOS ROM's two timed loops are patched at &5678 and &5688 as MAME's
-  driver patches them.
+  FM at 32.2 us a bit cell, the DOS's interleave; the drive spins at 85 RPM. Reads are flux-exact. A write (latch
+  bit 6 low, bit 5 changing) records its flux transitions; when bit 6 goes high they are spliced into the selected
+  track over the write's duration (wrapping at the revolution boundary) and the track's FM stream is decoded back
+  into sector records, as MAME's `vt_dsk.cpp` `flux_to_image` does. The original track is kept so savestates can undo
+  the write, and `MediaBay::written` returns the changed `.dsk`. The DOS ROM's two timed loops are patched at &5678
+  and &5688 as MAME's driver patches them.
 - **Snapshots.** `.vz` (MAME's quickload): a 24-byte header (16-byte name, type &F0 BASIC or &F1 machine code,
   start address) and the memory image. BASIC patches the program end/variable pointers; machine code sets the PC.
 - **Tape.** The `.cas`/`.cvz` bytes are encoded as MAME's VTech 1 waveform (3600 samples a second, a 1 three short
@@ -122,6 +125,8 @@ Slots: `tape` (`.cas`, `.cvz`, `.wav`, `.csw`), `snapshot` (`.vz`, applied at on
   (`Cat, The`) runs (local);
 - VZ DOS boots, `DIR` lists the disk's files (local);
 - VZ DOS `LOAD` and `RUN` a program from the disk and the screen shows its graphics (local);
+- VZ DOS saves a program to disk: `DIR` lists the new file, a fresh machine boots the `MediaBay::written` image and
+  `LOAD`/`LIST` reads it back, and savestates keep or undo the write (local);
 - the savestate determinism check passes for the Laser 200 and the Laser 310 (local);
 - the cassette waveform reads back identically twice; the on-screen keyboard has all 45 keys, each once; the tape transport loads, plays and stops; the joystick interface adds its controls.
 
@@ -140,8 +145,6 @@ magazine's graphics after `LOAD`/`RUN`.
   lacked MAME's pause after the zero that ends the name, and its eight-times "accelerated" tape was too fast for
   the ROM. The `.cvz` files are ordinary VZ tape byte streams (leader, sync, type, name, addresses, program), not
   snapshots.
-- **Disk write-back** (decision 20): reads are flux-exact; writes are not decoded back into sectors, so
-  `MediaBay::written` returns nothing for a disk.
 - The exact frame rate: MAME's raw screen is 456 x 312 at 8.867 MHz (about 62 Hz); the manuals say 50 Hz, so this
   core follows the manuals' 312-line PAL circuit and the machine's crystals, giving about 50.3 Hz.
 - A composite/TV decode (the VZ's modulator) is not offered; the picture is clean VDG RGB. The palette is the data
@@ -160,3 +163,6 @@ magazine's graphics after `LOAD`/`RUN`.
 4. **`.vz` snapshots are applied at once** from the snapshot slot (no queue), as the ZX Spectrum's snapshots are.
 5. **The disk controller is read-only for now**; the DOS ROM patch is kept so the two emulators agree.
 6. **The `.cvz` files are tapes**: the VZ emulator's tape byte stream, played through the ROM like a `.cas`.
+7. **Disk writes are decoded from spliced flux**, like MAME's flopping image: the written transitions replace the
+   track over the write window and the whole track is decoded back into sectors. Savestates carry the written tracks
+   and their originals per disk (as the MSX core's `FluxDisk` does).

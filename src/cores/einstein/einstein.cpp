@@ -444,13 +444,62 @@ public:
   }
   [[nodiscard]] std::uint8_t peek_bus(std::uint16_t a) const { return read(a); }
 
+  // The I/O map: eight blocks at A3-A7 (the upper address byte is ignored), as MAME's
+  // einstein_io has them; the other A2-A0 bits mirror as its masks say (so &00/&01, &04/&05 are
+  // the reset ports and &08-&0F all reach the VDP). Anything else is unmapped.
+  static int io_block(std::uint8_t p, int& low) {
+    if ((p & 0xFA) == 0x00) {
+      low = 0;
+      return 0;
+    }
+    if ((p & 0xFB) == 0x02) {
+      low = 2;
+      return 0;
+    }
+    if ((p & 0xFB) == 0x03) {
+      low = 3;
+      return 0;
+    }
+    if ((p & 0xF8) == 0x08) {
+      low = p & 1;
+      return 1;
+    }
+    if ((p & 0xF8) == 0x10) {
+      low = p & 1;
+      return 2;
+    }
+    if ((p & 0xF8) == 0x18) {
+      low = p & 3;
+      return 3;
+    }
+    if (p >= 0x20 && p <= 0x27) {
+      low = p & 7;
+      return 4;
+    }
+    if ((p & 0xF8) == 0x28) {
+      low = p & 3;
+      return 5;
+    }
+    if ((p & 0xF8) == 0x30) {
+      low = p & 3;
+      return 6;
+    }
+    if ((p & 0xF8) == 0x38) {
+      low = 0;
+      return 7;
+    }
+    low = 0;
+    return -1;
+  }
+
   std::uint8_t in(std::uint16_t port) {
     const auto t = now();
-    const int block = (port >> 3) & 7;
-    const int low = port & 7;
+    const auto p = static_cast<std::uint8_t>(port);
+    int low = 0;
+    const int block = io_block(p, low);
     switch (block) {
     case 0:
-      if (low <= 1) {
+      if (low == 0) {
         reset_psg_fdc();
         return 0xFF;
       }
@@ -513,11 +562,12 @@ public:
       port_write_hook_(port, v);
     }
     const auto t = now();
-    const int block = (port >> 3) & 7;
-    const int low = port & 7;
+    const auto p = static_cast<std::uint8_t>(port);
+    int low = 0;
+    const int block = io_block(p, low);
     switch (block) {
     case 0:
-      if (low <= 1) {
+      if (low == 0) {
         reset_psg_fdc();
       } else if (low == 2) {
         psg_.select_register(v & 0x0F);

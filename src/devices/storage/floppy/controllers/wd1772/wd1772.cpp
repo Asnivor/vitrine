@@ -217,8 +217,8 @@ void Wd1772::set_motor(bool on) {
   if (!on) {
     spun_up_ = false;
   }
-  if (is_2797_) {
-    return;  // (the 2797's head load: the interface runs the motors)
+  if (is_2797_ || external_motor_) {
+    return;  // (the 2797's head load, or an interface's own one-shot: it runs the motors)
   }
   for (auto* d : drives) {
     if (d != nullptr) {
@@ -479,7 +479,7 @@ void Wd1772::finish(std::uint8_t error_bits) {
 
 std::uint8_t Wd1772::status() const {
   std::uint8_t s = busy_ ? S_BUSY : 0;
-  if (motor_ && !is_2797_) {
+  if (motor_ && !is_2797_ && !external_motor_) {
     s |= S_MO;  // (the 2797's bit 7 is NOT READY: its READY is tied high)
   }
   auto* d = drive();
@@ -496,7 +496,7 @@ std::uint8_t Wd1772::status() const {
     if (d != nullptr && d->write_protected()) {
       s |= S_WP;
     }
-    if (is_2797_ ? motor_ : spun_up_) {
+    if (is_2797_ ? motor_ : (spun_up_ || force_ready_)) {
       s |= S_RT_SU;  // (the 2797's head loaded)
     }
     s |= status_ & (S_RNF_SE | S_CRC);
@@ -652,7 +652,7 @@ void Wd1772::force_interrupt(std::uint8_t cmd) {
   // Force Interrupt turns MO on (it has no h bit to ask otherwise), and it goes off again after nine
   // idle revolutions like any command's. The datasheet is silent; Fuse's wd_fdc does this for the
   // 1770/1772, and the +D's ROM relies on it: RUN sends &D0 and then waits for index pulses.
-  if (!motor_) {
+  if (!motor_ && !external_motor_) {
     set_motor(true);
   }
   int_on_index_ = (cmd & 0x04) != 0;
