@@ -43,3 +43,6 @@ __pycache__/
 # only. Our own index of them is committed.
 docs/ferranti/*
 !docs/ferranti/index.md
+
+# Local secrets (archive.org login for fetching test media and firmware): never committed
+.env
