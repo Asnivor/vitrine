@@ -730,3 +730,28 @@ either case. The +3 ROM and the TOSEC discs tested behave as before. Check any A
 drives the FDC directly the same way.
 
 **Vitrine commit:** `c5ac395`, with the multi-load seek fix in `3cb0926`. Amended 2026-10-15 15:26 +0100: commit filled in.
+
+---
+
+## 2026-12-14 19:15 +0000: WD1793: Force Interrupt during a command keeps that command's status
+
+**AIHawk:** `src/BizHawk.Emulation.Cores/Floppy/Controllers/Wd1793Fdc.cs` (`ForceInterrupt`). It always sets
+`_typeIStatus = true`, so the status register switches to Type I status (index, track 0, head loaded) even when the
+Force Interrupt ends a running command.
+
+**Hardware:** the WD179x datasheet (Force Interrupt): issued while no command is running, the status register
+reflects Type I status; issued while a command is running, that command is terminated and BUSY is cleared, but the
+status of the terminated command (its DRQ, Lost Data, CRC and Record Not Found bits) stays readable.
+
+**How it shows:** the Microbee's BIOS ends a Read Address with a Force Interrupt and then reads the command's status;
+switching to Type I status gives it the wrong bits. The opposite, never switching, breaks the Colour Genie's CGDOS,
+which issues a Force Interrupt on an idle controller and then reads the Type I bits ("DISK: 24 Error" on every file
+read).
+
+**Vitrine:** `src/devices/storage/floppy/controllers/wd1793/wd1793.cpp`. `force_interrupt` sets `type1_status_`
+only if BUSY was clear when the command arrived.
+
+**Evidence:** the Colour Genie's tests "EG2013 lists a .cgd disk and runs a game from it (local)" and "... a .td0
+disk ..." and the Microbee's CP/M tests pass together; every WD1793 user's tests pass (152 cases).
+
+**Vitrine commit:** `b6e5c24`.
