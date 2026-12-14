@@ -119,5 +119,18 @@ one skipped (the ffmpeg x264 writer) and no failures.
 * The local Games directory contained 84 MZF files. Header sizes matched all 84. Only the two games
   above were run. Sampled cassette playback and recording still need hardware capture comparisons.
 * The MZ-800, floppy controllers and printer are outside this implementation. **No disk drive yet:** the
-  MZ-80K's floppy interface (MZ-80FD, its ROM `mz80kj_mz80kfdif.rom` declared but unused), the MZ-700's MZ-1E05
-  floppy interface and the MZ-800/1500's Quick Disk are all unbuilt; no MZ disk images are in the local set.
+  MZ-80K's floppy interface (MZ-80FD with the MZ-80FI/O card: 70 tracks of 16 sectors of 128 bytes, FM, on a
+  Shugart-style interface; its ROM `mz80kj_mz80kfdif.rom` declared but unused), the MZ-700's MZ-1E05 floppy
+  interface (MFM, minifloppy), its MZ-1E14 Quick Disk interface and the MZ-800/1500's Quick Disk are all unbuilt.
+  Found for them (2026-12-14, all local, never committed):
+  - **ROMs**: the MZ-1E05's 4K (`tests/data/local/firmware/mz/mz1e05_disk_interface.rom`, SHA-1
+    8e9ba9ae25b1e527857862656f626fcf2d015401) and the MZ-1E14's Quick Disk ROM 9Z-503M (`mz1e14_quick_disk.rom`,
+    480abdb2c36def1c9ae50ae95e70a6b8d91b2575), from Ideal Line's MZ-700 ROM page, each with Bernd Krueger-Knauber's
+    documented disassembly in `G:\Repos\vitrine-wt\tools\newcores\ref\mz\docs\idealine\`.
+  - **Disks**: the Unicard SD samples from Sharpwiki (`tests/data/local/mz/unicard/`): four Extended CPC DSK images
+    for the MZ-800 (Disk BASIC 2Z046 with a demo, CP/M 4.1, CP/M Lemmings, a 1.44M disk), `.mzq` Quick Disk images
+    and `.mzf` tapes; TOSEC 2025 adds MZ-800 `.qdf` Quick Disk images. No MZ-80K or MZ-700 floppy images are known
+    to survive publicly; the MZ-800's disks share Sharp's disk format.
+  - **Formats**: michalhucik's `mzdisk` (GPL-3.0, so its code is usable) handles Sharp's FSMZ, CP/M and MRS disk
+    formats for the MZ-700/800/1500. The Quick Disk drive and FlashFloppy's `.qd` format are shared with the
+    Aquarius (see [aquarius.md](aquarius.md)).
