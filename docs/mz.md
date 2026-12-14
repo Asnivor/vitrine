@@ -118,4 +118,6 @@ one skipped (the ffmpeg x264 writer) and no failures.
   window approximates BLNK with the active picture. The A's origin follows the monitor work area.
 * The local Games directory contained 84 MZF files. Header sizes matched all 84. Only the two games
   above were run. Sampled cassette playback and recording still need hardware capture comparisons.
-* The MZ-800, floppy controllers and printer are outside this implementation.
+* The MZ-800, floppy controllers and printer are outside this implementation. **No disk drive yet:** the
+  MZ-80K's floppy interface (MZ-80FD, its ROM `mz80kj_mz80kfdif.rom` declared but unused), the MZ-700's MZ-1E05
+  floppy interface and the MZ-800/1500's Quick Disk are all unbuilt; no MZ disk images are in the local set.

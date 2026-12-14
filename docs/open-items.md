@@ -2,7 +2,7 @@
 
 Every core's unfinished work, in one place. Each core keeps the detail in its own doc's open items section.
 This page names that section, gives the headline items, and lists what lives nowhere else. When an item is
-done, strike it in the core's doc, and here too if it is listed. Collected on 2026-12-14.
+done, strike it in the core's doc, and here too if it is listed. Collected on 2026-12-14, with the six cores added that day.
 
 Requests that aren't tied to one core are in [backlog.md](backlog.md). Questions waiting for the user are in
 [open-questions.md](open-questions.md).
@@ -23,6 +23,17 @@ These were found at review and are the most visible gaps:
 5. **TI-99/4A: the speech** ([ti99.md](ti99.md), Decisions and open items). It uses TMS5220 coefficients, not the
    TMS5200's. Nobody has listened to it yet.
 
+## Disk systems
+
+Where each core stands on disks (checked against the code, 2026-12-14). Detail is in each core's doc.
+
+| State | Cores |
+|---|---|
+| **No disk drive at all** | **Sord M5** (the FD-5 unit, its ROM declared), **Exidy Sorcerer** (the Exidy video/disk unit), **Sharp MZ** (MZ-80FD, MZ-1E05, the MZ-800's Quick Disk), **Mattel Aquarius** (its floppy interface, unemulated by MAME too), **Jupiter Ace** (the Deep Thought interface, ROM in hand), **ZX81** (Larken, Timex FDD, ZXpand). The ZX80 had none worth building |
+| **Built, but blocked or partly working** | **Enterprise**: EXDOS hangs EXOS's start, so it is off by default. **Spectravideo**: the SV-801 controller is built, but there is no Disk BASIC or CP/M firmware to boot. **Colour Genie**: the EG2013 is built but untested with a real disk (none in TOSEC). **TI-99/4A**: single density only. **VTech**: reads only, no write-back. **Acorn Atom**: the 8271 reads, but a full `*DOS` session is untried. **Einstein**: several TOSEC games stay on a blank screen; write-back untested |
+| **High-level only** | **Commodore PET**: the IEEE drives are emulated at the DOS level, not by running their ROMs; sequential and relative files and the command channel are incomplete |
+| **Working** | ZX Spectrum (+3, +D, DISCiPLE, Opus, Beta 128, Didaktik), Amstrad CPC, PCW, SAM Coupé, BBC Micro, Electron, C64, C128, VIC-20, C16/Plus4 (true 1541/1551/1571/1581), Atari 8-bit, Apple II, Dragon/CoCo, Oric, MSX, MTX, TRS-80, Lynx |
+
 ## By core
 
 | Core | Where | Headline items |
@@ -41,28 +52,31 @@ These were found at review and are the most visible gaps:
 | Electron | [electron.md](electron.md) §10 | Plus 2 and other expansions, the Cumana catalogue, ULA fine timing, survey failures |
 | Enterprise | [enterprise.md](enterprise.md) Open items | **EXDOS hang**, **key labels**, wait states, extension ROM pages, tape acceleration, more loader media |
 | Camputers Lynx | [lynx.md](lynx.md) Open items | Not drawn through `crt_monitor`, the 128K's `TAPE n` speeds, the Scorpion and Danish ROMs' commands untested, the 512 x 480 expansion, printer and UART |
-| Sord M5 | [m5.md](m5.md) §10 | 64KBF/64KRX modules, FD-5, BRNO mod, faster loading, flash loading, printer, tape write-back |
+| Sord M5 | [m5.md](m5.md) §10 | **No disks** (the FD-5), 64KBF/64KRX modules, BRNO mod, faster loading, flash loading, printer, tape write-back |
 | MSX / MSX2 | [msx.md](msx.md) §10 | More mappers (SCC+), failing cartridges and disks, other disk interfaces, DMK, loader loops, printer |
-| Jupiter Ace | [jupace.md](jupace.md) Open items | The speech board untested with real speech software, the `.ace` register heuristics, the CLI PNG dump not applying `rows_per_line`, tape recording, the digit keys' graphics legends |
-| Mattel Aquarius | [aquarius.md](aquarius.md) Open items | Video contention (unknown, none modelled), the printer stub, CP/M untested, the 4K/32K RAM carts and two-sided tapes, the hand controllers' 16 directions from four buttons |
+| Jupiter Ace | [jupace.md](jupace.md) Open items | **No disks** (Deep Thought interface), the speech board untested with real speech software, the `.ace` register heuristics, the CLI PNG dump not applying `rows_per_line`, tape recording, the digit keys' graphics legends |
+| Mattel Aquarius | [aquarius.md](aquarius.md) Open items | **No disks**, video contention (unknown, none modelled), the printer stub, CP/M untested, the 4K/32K RAM carts and two-sided tapes, the hand controllers' 16 directions from four buttons |
 | Memotech MTX | [mtx.md](mtx.md) §10 | Type 07 FDX boot, DMA writes, 8" drives, RS128 serial, Silicon Disc's other drives, CFX/MFX, TMS9918 remap |
 | Oric | [oric.md](oric.md) §10 | Telestrat, the Pravetz 8D's Disk II, Oricutron snapshots, slow `.TAP` encoding |
 | Amstrad PCW | [pcw.md](pcw.md) Open items | A real 9512 disc, a game from a non-boot disc, cursor-pad legends, LocoScript, printers, DKTronics AY, wait states |
 | Commodore PET | [pet.md](pet.md) Open items | 8296 PLA, SuperPET, snow and geometry measurements, more DOS commands, tape recording, IEEE printers |
 | SAM Coupé | [samcoupe.md](samcoupe.md) Status | The S6 accuracy pass, light pen, the S7 peripherals not yet built |
-| Sharp MZ | [mz.md](mz.md) Open items | The MZ-800, the MZ-1X03 joystick's signalling, Japanese video timing, exact blanking, WAV/CSW captures against real recordings |
-| Sorcerer | [sorcerer.md](sorcerer.md) Open items | **Tape CRC**, the disk unit, monitor variants, Word Processor PAC, tape SAVE, mid-line video |
+| Sharp MZ | [mz.md](mz.md) Checks and limits | **No disks** (MZ-80FD, MZ-1E05, Quick Disk), the MZ-800, the MZ-1X03 joystick's signalling, Japanese video timing, exact blanking, WAV/CSW captures against real recordings |
+| Sorcerer | [sorcerer.md](sorcerer.md) Open items | **Tape CRC**, **no disks** (the disk unit), monitor variants, Word Processor PAC, tape SAVE, mid-line video |
 | Spectravideo | [svi.md](svi.md) §10 | SV-806 80-column card, disk software (no firmware locally), printer and RS-232 cards, CAPS lamp, flash loading |
 | TI-99/4A | [ti99.md](ti99.md) Decisions and open items | **Speech coefficients**, DIV timing, GROM READY, FD1771 command details, RPK banks, double density |
 | TRS-80 | [trs80.md](trs80.md) Open items | `crt_monitor`, the Model III date prompt in tests, printer and UART, Model 4, lower-case modification |
 | VTech Laser / VZ | [vtech.md](vtech.md) Open items | Loader acceleration (the ROM times every pulse), disk write-back |
 | VIC-20 | [vic20.md](vic20.md) §10 | VIA CB1 shift modes, Tokra's $9000 test, banked cartridge menus, user port and RS-232, blanking timings |
 | ZX80 | [zx80.md](zx80.md) §9 | Loader acceleration, hi-res tricks, ZX Printer, MicroAce, 8K-ROM keyboard, border widths |
-| ZX81 | [zx81.md](zx81.md) Open items | Hi-res modes, ZX Printer, Chroma 81, QS sound, Lambda and other clones, cassette recording |
+| ZX81 | [zx81.md](zx81.md) Open items | **No disks** (Larken, Timex FDD, ZXpand), hi-res modes, ZX Printer, Chroma 81, QS sound, Lambda and other clones, cassette recording |
 | ZX Spectrum | [plusd.md](plusd.md), [interface1.md](interface1.md), [ferranti-ula.md](ferranti-ula.md) and the other ZX docs | Each peripheral's doc has its status. ULA snow, gate traces and Membrain are in [ferranti-ula.md](ferranti-ula.md) |
 
 ## Not recorded in a core's doc
 
+- **The CLI's PNG dump** (`vitrine-cli run --dump`) writes two rows for each scanline for every core drawn
+  through `crt_monitor`, because `src/host/avdump` ignores `VideoView::rows_per_line`. The GUI and the ffmpeg
+  dumps are right; the PNGs are squashed. Found by the Jupiter Ace worker.
 - **Model pictures still missing** (`ui/models/`, see its README): the Commodore SX-64, Philips NMS 8245, Sony
-  HB-F1XD and HB-F1XV, and the C-BIOS models. The PET 4032 cut-out is rough at the edges. A cleaner photo would
+  HB-F1XD and HB-F1XV, and the C-BIOS models; the Aquarius II, Laser 310 and MZ-80A use a sister model's photo. The PET 4032 cut-out is rough at the edges. A cleaner photo would
   help, and it stands in for every full-keyboard PET.

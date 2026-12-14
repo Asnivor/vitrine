@@ -178,6 +178,8 @@ ASTROSMAH / © 1982 MATTEL ELECTRONICS", Night Stalker's title and Zero-In's tit
 
 ## Open items
 
+- **No disk drive.** The Aquarius's floppy interface (MAME's TODO: ports &E6-&E7 for drive 1, &EA-&EB for drive 2)
+  is not built, and MAME does not emulate it either. No Aquarius disk images or DOS ROM are in the local set.
 - **Video contention** (see above): not modelled, because the reference's value is a fudge. It would need a
   measurement on a real machine; the raster-timed writes are also not modelled (the frame is composed at its end,
   as in MAME).
