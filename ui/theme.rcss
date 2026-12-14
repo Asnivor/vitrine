@@ -2022,6 +2022,22 @@ body .dropdown-sheet {
 .osk.ti99 .osk-key:hover { background-color: #46454a; }
 .osk.ti99 .osk-key.down { background-color: #a02721; border-color: #fa8778; color: #ffffff; }
 
+/* Sharp's cream case, with blue function keys on the MZ-700. */
+.osk.mz700, .osk.mz80k { background-color: #dfdacbf5; border-color: #948e83; }
+.osk.mz700 .osk-row, .osk.mz80k .osk-row { height: 48dp; }
+.osk.mz700 .osk-key, .osk.mz80k .osk-key {
+  height: 44dp; border: 2dp #999487; border-radius: 3dp; font-size: 11dp;
+  background-color: #f2efe2; color: #202123;
+}
+.osk.mz80k .osk-key { background-color: #3d3934; color: #fffbee; border-color: #252320; }
+.osk.mz700 .osk-key.modifier, .osk.mz700 .osk-key.accent { background-color: #244f8b; color: #ffffff; }
+.osk.mz700 .osk-key:hover, .osk.mz80k .osk-key:hover { background-color: #939ca3; color: #ffffff; }
+.osk.mz700 .osk-key.down, .osk.mz80k .osk-key.down { background-color: #ba4027; color: #ffffff; }
+.osk.mz700 .osk-label { color: #202123; }
+.osk.mz80k .osk-label, .osk.mz700 .osk-key.modifier .osk-label, .osk.mz700 .osk-key.accent .osk-label,
+.osk.mz700 .osk-key.down .osk-label, .osk.mz700 .osk-key:hover .osk-label { color: #ffffff; }
+.osk.mz700 .osk-alt { color: #c0392b; }
+
 .osk.mtx { background-color: #2a2c2ef2; border-color: #9a9ea3; }
 .osk.mtx .osk-row { height: 48dp; }
 .osk.mtx .osk-key {

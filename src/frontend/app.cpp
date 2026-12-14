@@ -1746,6 +1746,9 @@ const BezelModel* App::machine_monitor() const {
     }
     return find_bezel(session_->sync_settings().get_string("model") == "IIc" ? "applemonitor2c" : "applemonitor2");
   }
+  if (core == "mz") {
+    return find_bezel(session_->sync_settings().get_string("model").starts_with("MZ-700") ? "tv" : "gt65");
+  }
   if (core == "msx") {
     // a TV, as most were; Philips' MSX computers came with its colour monitor in Europe
     return find_bezel(session_->settings().get_string("display") == "Monitor" ? "cm8833" : "tv");

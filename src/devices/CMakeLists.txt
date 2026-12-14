@@ -24,6 +24,8 @@ add_library(vitrine_devices STATIC
   io/mc6850/mc6850.h
   io/mc6821/mc6821.cpp
   io/mc6821/mc6821.h
+  io/i8253/i8253.cpp
+  io/i8253/i8253.h
   io/ppi8255/ppi8255.h
   io/upd7002/upd7002.h
   io/adc0844/adc0844.h
