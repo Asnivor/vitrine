@@ -178,8 +178,15 @@ ASTROSMAH / © 1982 MATTEL ELECTRONICS", Night Stalker's title and Zero-In's tit
 
 ## Open items
 
-- **No disk drive.** The Aquarius's floppy interface (MAME's TODO: ports &E6-&E7 for drive 1, &EA-&EB for drive 2)
-  is not built, and MAME does not emulate it either. No Aquarius disk images or DOS ROM are in the local set.
+- **No disk drive: the Quick Disk.** Radofin's Aquarius Quick Disk was a cartridge holding AQ-DOS (V1.01 and V1.02,
+  8K each: `qd1_01.bin`, `qd1_02.bin` in MAME's `aquarius_cart` list, entry `qdisk`, local under
+  `tests/data/local/aquarius/mame-sl/`) and an MC6852 serial controller at ports &E6-&E7 (drive 1) and &EA-&EB
+  (drive 2), driving Mitsumi 2.8" Quick Disk drives: one spiral track, MFM, about 64K a side, 101 kbit/s, 423 rpm.
+  AQ-DOS adds `DIR`, `INIT`, `SAVE`, `LOAD`, `KILL`, `WRITE` (a machine-code block) and `DISKCOPY`. MAME's
+  `bus/aquarius/qdisk.cpp` (BSD-3-Clause, in the reference folder) emulates the cartridge's ROM and MC6852 but not
+  the drive. The same Mitsumi drive is the MZ-800/1500's Quick Disk (TOSEC 2025 has `.qdf` images for it), so a
+  shared Quick Disk drive device would serve both. No Aquarius Quick Disk images have been found; a blank disk
+  that AQ-DOS formats itself would still let the drive be tested.
 - **Video contention** (see above): not modelled, because the reference's value is a fudge. It would need a
   measurement on a real machine; the raster-timed writes are also not modelled (the frame is composed at its end,
   as in MAME).
