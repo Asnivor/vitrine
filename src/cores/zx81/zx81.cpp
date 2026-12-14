@@ -93,7 +93,7 @@ constexpr Key kKeys[4][10] = {
 };
 constexpr int kMatrixRow[4][2] = {{3, 4}, {2, 5}, {1, 6}, {0, 7}};
 constexpr TapeDeckStatus::Controls tape_controls() {
-  return {"Play Tape", "Stop Tape", "Rewind Tape", "Next Tape Block", "Previous Tape Block", {}};
+  return {"Play Tape", "Stop Tape", "Rewind Tape", "Next Tape Block", "Previous Tape Block", "Record Tape"};
 }
 
 int default_ram(std::string_view model) { return model == "ts1000" ? 2 : 16; }
@@ -190,7 +190,8 @@ public:
     reset_button_ = controller_.add_button("Reset");
     power_button_ = controller_.add_button("Power");
     const auto controls = tape_controls();
-    const std::array names{controls.play, controls.stop, controls.rewind, controls.next_block, controls.prev_block};
+    const std::array names{controls.play, controls.stop, controls.rewind, controls.next_block, controls.prev_block,
+                           controls.record};
     for (std::size_t i = 0; i < names.size(); ++i) {
       tape_buttons_[i] = controller_.add_button(names[i], "Tape");
     }
@@ -404,6 +405,10 @@ private:
     }
     if (!nmi_enabled_ && !vsync_) {
       vsync_ = true;
+      // The cassette output is the inverse of the sync: SAVE's pulses are the short gaps between its OUT,
+      // which ends the sync, and its next IN from port &FE, which starts it again; between bursts the ROM
+      // polls the keyboard, which holds the sync on and the output low.
+      deck_.record_level(false, now());
       sync_start_ = now();
       glyph_row_ = 0;
     }
@@ -426,6 +431,7 @@ private:
     }
     if (vsync_) {
       vsync_ = false;
+      deck_.record_level(true, now());
       if (now() - sync_start_ >= 2 * kLine) {
         completed_.swap(field_);
         field_.fill(kWhite);
@@ -493,6 +499,9 @@ private:
           break;
         case 4:
           deck_.skip_block(false);
+          break;
+        case 5:
+          deck_.record();
           break;
         }
       }
@@ -678,6 +687,12 @@ private:
     return true;
   }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (slot == 0) {
+      if (tapes_.current() == index && deck_.has_recordings()) {
+        return Written{devices::write_csw(deck_.blocks()), "csw"};
+      }
+      return std::nullopt;
+    }
     const int drive = drive_of(slot);
     if (drive < 0) {
       return std::nullopt;
@@ -714,6 +729,8 @@ private:
   double position_seconds() const override { return static_cast<double>(deck_.elapsed_tstates()) / 3'500'000; }
   double length_seconds() const override { return static_cast<double>(deck_.length_tstates()) / 3'500'000; }
   Controls controls() const override { return tape_controls(); }
+  bool tape_recording() const override { return deck_.recording(); }
+  std::optional<BlankTape> blank_tape() const override { return BlankTape{devices::write_csw({}), "csw"}; }
   std::vector<std::string> blocks() const override {
     std::vector<std::string> result;
     for (int i = 0; i < static_cast<int>(deck_.blocks().size()); ++i) {
@@ -940,8 +957,8 @@ private:
   ControllerDefinition controller_{"ZX81 Keyboard"};
   std::array<std::uint8_t, 8> matrix_{};
   std::size_t reset_button_ = 0, power_button_ = 0;
-  std::array<std::size_t, 5> tape_buttons_{};
-  std::array<bool, 5> tape_held_{};
+  std::array<std::size_t, 6> tape_buttons_{};
+  std::array<bool, 6> tape_held_{};
   bool ntsc_ = false, polled_ = false, power_held_ = false, reset_held_ = false;
   FrameCounters counters_;
   std::array<std::int16_t, 2 * 960> silence_{};

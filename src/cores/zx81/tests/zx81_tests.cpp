@@ -128,6 +128,20 @@ void ready(host::Session& session) {
   run(session, 6);
 }
 
+void press_tape_control(host::Session& session, std::string_view name) {
+  auto input = session.make_input();
+  const auto button = session.controller().find_button(name);
+  REQUIRE(button.has_value());
+  input.set_pressed(*button, true);
+  for (int i = 0; i < 3; ++i) {
+    session.run_frame(input);
+  }
+  input.clear();
+  for (int i = 0; i < 3; ++i) {
+    session.run_frame(input);
+  }
+}
+
 } // namespace
 
 TEST_CASE("ZX81 models boot to K and run BASIC (local)", "[zx81][local]") {
@@ -242,4 +256,82 @@ TEST_CASE("ZX81 LOAD reads and runs a TOSEC program (local)", "[zx81][local]") {
     CHECK(display_contains(*session, 0xBB)); // inverse V in "DIVISION"
     CHECK(rendered_glyph(*session, 0xBB));
   }
+}
+
+TEST_CASE("ZX81 SAVE records a BASIC program and LOAD reads it on a fresh machine (local)", "[zx81][local]") {
+  auto source = boot();
+  ready(*source);
+
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(deck != nullptr);
+  REQUIRE(bay != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(deck->media_slot(), blank->image, "blank.csw");
+
+  press_tape_control(*source, "Record Tape");
+  CHECK(deck->tape_recording());
+
+  key(*source, "Key 1");
+  key(*source, "Key 0");
+  key(*source, "Key P");
+  key(*source, "Key 6");
+  key(*source, "Key B", true);
+  key(*source, "Key 7");
+  key(*source, "Key NewLine");
+  run(*source, 100);
+
+  key(*source, "Key S");
+  key(*source, "Key P", true);
+  key(*source, "Key T");
+  key(*source, "Key P", true);
+  key(*source, "Key NewLine");
+
+  // The ROM's SAVE takes about 5 s of silence and then roughly 3 ms a bit: a one-line program with the
+  // 16K machine's full display file takes about 30 s. The display comes back with the report when it ends.
+  run(*source, 50);
+  for (int i = 0; i < 400 && !display_contains(*source, 0x1C); ++i) {
+    run(*source, 10);
+  }
+  CHECK(display_contains(*source, 0x1C));  // "0/0", the report
+  press_tape_control(*source, "Stop Tape");
+  CHECK_FALSE(deck->tape_recording());
+
+  const auto recorded = bay->written(deck->media_slot(), 0);
+  REQUIRE(recorded.has_value());
+  CHECK(recorded->extension == "csw");
+  CHECK_FALSE(recorded->image.empty());
+
+  auto target = boot();
+  ready(*target);
+  target->insert_media(deck->media_slot(), recorded->image, "T.csw");
+  auto* target_deck = target->core().service<emu::TapeDeckStatus>();
+  REQUIRE(target_deck != nullptr);
+
+  key(*target, "Key J");
+  key(*target, "Key P", true);
+  key(*target, "Key T");
+  key(*target, "Key P", true);
+  key(*target, "Key NewLine");
+  press_tape_control(*target, "Play Tape");
+
+  int frames = 0;
+  while (frames < 4500 && target_deck->playing()) {
+    run(*target, 10);
+    frames += 10;
+  }
+  run(*target, 100);
+  CHECK_FALSE(target_deck->playing());
+  CHECK(word(bus(*target), 0x400C) > 0x407D);  // D_FILE moved up: the program is in
+
+  key(*target, "Key R");
+  key(*target, "Key NewLine");
+  for (int i = 0; i < 500 && !display_contains(*target, 0x20); ++i) {
+    run(*target, 1);
+  }
+  run(*target, 6);
+  INFO(ink(*target));
+  CHECK(display_contains(*target, 0x20)); // digit 4
+  CHECK(display_contains(*target, 0x1E)); // digit 2
 }
