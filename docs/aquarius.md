@@ -3,7 +3,9 @@
 **Status: working.** The three models boot to the start screen, BASIC answers typed lines, the TEA1002 colours and
 the 44 x 29 character display are drawn, the software scrambler runs TOSEC cartridge games, the Mini Expander's
 AY-3-8910 and hand controllers work, `.caq`/WAV/CSW cassettes load through `CLOAD` (accelerated or in real time),
-savestates replay exactly, and the debug services pass the `[allcores]` tests. Open items are at the end.
+savestates replay exactly, and the debug services pass the `[allcores]` tests. **The Quick Disk** (Radofin's
+cartridge, a sync setting) works: AQ-DOS formats a blank disk, saves a BASIC program, lists it and loads it back to
+run. Open items are at the end.
 
 ## The machines
 
@@ -114,6 +116,19 @@ picture displays as 352 x 256. `VideoView` carries those virtual sizes; the pict
   slot and the RAM cartridge in its second, as MAME's `cfg_ram16` does; **16K is the default**, as in MAME.
 - The Mini Expander adds the AY-3-8910 and the two hand controllers.
 
+### The Quick Disk
+
+With the `quick_disk` sync setting, Radofin's Quick Disk cartridge is fitted: AQ-DOS 1.02 (8K, through the
+cartridge port's scrambler like any cartridge, mirrored over &C000-&FFFF, so its header is at &E000) in place of a ROM
+cartridge, and two Mitsumi 2.8" Quick Disk drives, each behind a Z80 SIO at &E4-&E7 (drive 1) and &E8-&EB (drive 2).
+The drive, its images and the SIO are shared with the Sharp MZ's Quick Disk:
+[`devices/storage/quickdisk`](../src/devices/storage/quickdisk/README.md) and
+[`devices/io/z80sio`](../src/devices/io/z80sio/README.md). AQ-DOS's own code settled how the cartridge works (see the
+open items' notes below): its sync characters are &55 &7E, its blocks start with an &AA mark, and its INIT erases
+the spiral with the SIO's Send Break before writing each sector's header and data. A formatted disk holds 49,920
+bytes. The drives turn as a small drive's motor for the drive sounds (`DriveActivity`, "3inch"), and the drive light
+shows "Quick Disk" while a motor runs.
+
 ## Firmware
 
 | Id | File | SHA-1 | Size | Use |
@@ -122,6 +137,7 @@ picture displays as 352 x 256. `VideoView` carries those virtual sizes; the pict
 | `aquarius.char` | `aquarius_aq2.u5` | `3588c0267c67dfbbda615bcf8dc3d3a5c5bd815a` | 2048 | the character ROM |
 | `aquarius.rom_s2` | `aquarius_aq_s2.u2` | `02c8ee11e911d1aa346812492d14284b6870cb3e` | 8192 | the S2 system ROM (Aquarius II) |
 | `aquarius.aq2_2` | `aquarius2_aq2_2.rom` | `6ee8571a93b9b371dfdd26334ae886a69c5b3daf` | 4096 | the Aquarius II's extension at &2000 |
+| `aquarius.aqdos` | `aquarius_qdisk_qd1_02.bin` | `5520ed2aa36ae6ff2cd7d9b496590b877d388396` | 8192 | the Quick Disk cartridge's AQ-DOS 1.02 (V1.01, `aquarius_qdisk_qd1_01.bin`, `94a0a0e947d44ffb1139e2776b4f7cf59a21b875`, is acceptable); MAME's `aquarius_cart` list, entry `qdisk` |
 
 The first two are required; the Aquarius II's two are optional (a test or the manager skips/fails the model
 without them). They are local only: `tests/data/local/firmware/aquarius/`, never committed.
@@ -129,13 +145,17 @@ without them). They are local only: `tests/data/local/firmware/aquarius/`, never
 ## Settings
 
 **Sync** (fixed per instance): `model` (`NTSC`, `PAL`, `II`), `ram_cart` (`None`, `4K`, `16K`, `32K`; default
-`16K`), `mini_expander` (default true), `accelerate_loaders` (default true).
+`16K`), `mini_expander` (default true), `quick_disk` (default false), `accelerate_loaders` (default true).
 
 **Cosmetic**: `speaker_volume` (0-100, default 75), `ay_volume` (0-100, default 75).
 
 ## Media
 
 - `cartridge`: `.bin`, `.rom` (4K/8K/16K). A bad size is refused with a message.
+- `quick_disk_1`, `quick_disk_2` (with `quick_disk`): `.qd` (FlashFloppy's raw spiral), `.qdf` and `.mzq` (the
+  MZ's). A written disk comes back through write-back and goes into savestates, as a `.qd` (or `.qdf`). No Aquarius
+  Quick Disk images are known to survive; FlashFloppy's blank (`tests/data/local/quickdisk/Blank.qd`, or the core's
+  own `blank_quick_disk()`) is formatted by AQ-DOS's `INIT,1`.
 - `tape`: `.caq` (MAME's `aquarius_caq.cpp` modulation: 12-byte leader per block, start bit, eight data bits MSB
   first, two stop bits, 900 Hz for 0 and 1800 Hz for 1, two sine cycles a bit), plus WAV and CSW through the shared
   tape readers. `Record Tape` records a CSW.
@@ -159,7 +179,11 @@ files are absent):
 - RST returns to the start screen;
 - a WAV cassette is read and the deck plays and stops;
 - `CLOAD` loads `Window .caq`, accelerated and real-time, with identical memory; and the two-side Cute Cubes
-  tape loads side 1, asks for side 2, and runs the game ("ARRANGE THE CUBES...").
+  tape loads side 1, asks for side 2, and runs the game ("ARRANGE THE CUBES...");
+- `[quickdisk]`: AQ-DOS boots ("AQUARIUS DOS BASIC V1.02"), `INIT,1` formats a blank disk, `SAVE "TEST",1` saves a
+  program, `DIR,1` lists it ("test 2 000D", "49920 BYTES AVAILABLE ON DISK."), `LOAD "TEST",1` loads it ("test 02
+  38F9-3905 0402") and `RUN` prints 42 (checked in a dumped picture too); the written disk comes out as a `.qd`; and a
+  savestate taken halfway through formatting replays to the same machine and the same disk.
 
 Results (2026-12-14): `vitrine_tests "[aquarius]"` — 16 cases, 996 assertions, all pass; `[tea1002]` — all pass;
 `[allcores]` (the debugger on every core) — all pass; `vitrine-cli verify-determinism --core aquarius` — PASS; the
@@ -206,7 +230,7 @@ AY-3-8910 and the hand controllers). The core agrees with them:
 
 - **The Aquarius II's own on-screen keyboard**: a typewriter layout with a space bar, in place of the Aquarius's
   rubber keys (same matrix, so only the layout and style change). A photograph is needed for its rows.
-- **No disk drive: the Quick Disk.** Radofin's Aquarius Quick Disk was a cartridge holding AQ-DOS (V1.01 and V1.02,
+- **The Quick Disk: notes and what's left** (built 2026-12-14, see "The Quick Disk" above). Radofin's Aquarius Quick Disk was a cartridge holding AQ-DOS (V1.01 and V1.02,
   8K each: `qd1_01.bin`, `qd1_02.bin` in MAME's `aquarius_cart` list, entry `qdisk`, local under
   `tests/data/local/aquarius/mame-sl/`) and, **by AQ-DOS's own code, a Z80 SIO** (MAME's `qdisk.cpp` says an MC6852
   at &E6-&E7 and leaves the drive unemulated; AQ-DOS disagrees). Descrambled (code &B3), AQ-DOS uses &E4-&E7 for
@@ -232,7 +256,8 @@ AY-3-8910 and the hand controllers). The core agrees with them:
   12-pin Mitsumi signals (/Write Data, Write Gate, /Motor On, Read Data, /Ready, /Media Sw, /Reset, /Write Protect)
   and its `Blank.qd` (200K) are in `G:\Repos\vitrine-wt\tools\newcores\ref\quickdisk\`, with the blank also in
   `tests/data/local/quickdisk/`. FlashFloppy's Quick Disk firmware is tested with the MZ-800, so the same drive
-  model and format serve both.
+  model and format serve both. Left: no real Aquarius Quick Disk has been tried (none survive publicly), DISKCOPY and
+  KILL are untested, and the drive's mechanical timings beyond the recording window are a model, not measured.
 - **Video contention** (see above): not modelled, because the reference's value is a fudge. It would need a
   measurement on a real machine; the raster-timed writes are also not modelled (the frame is composed at its end,
   as in MAME).
