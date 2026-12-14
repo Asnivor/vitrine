@@ -74,6 +74,8 @@ add_library(vitrine_devices STATIC
   io/z80sio/z80sio.h
   video/tms9918/tms9918.cpp
   video/tms9918/tms9918.h
+  video/ef9345/ef9345.cpp
+  video/ef9345/ef9345.h
   video/tea1002/tea1002.cpp
   video/tea1002/tea1002.h
   video/v9938/v9938.cpp

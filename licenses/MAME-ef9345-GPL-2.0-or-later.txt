@@ -1,0 +1,8 @@
+MAME src/devices/video/ef9345.cpp and src/devices/video/ef9345.h
+license:GPL-2.0+
+copyright-holders:Daniel Coulom, Sandro Ronco
+(TS9347 variant support by Jean-François Del Nero)
+
+The Thomson EF9345/TS9347 video controller is ported to Vitrine under GPL version 3 or later.
+It is based on Daniel Coulom's DCVG5k/DCAlice implementation and Sandro Ronco's MAME device.
+The full text of the GPL is in LICENSE.

@@ -1782,6 +1782,10 @@ const BezelModel* App::machine_monitor() const {
     // the Laser/VZ through its modulator, on a TV of the period
     return find_bezel("tv");
   }
+  if (core == "vg5000") {
+    // a TV through the machine's SCART RGB socket, sharp like a monitor
+    return find_bezel("tv");
+  }
   if (core == "dragon") {
     // a Dragon or a CoCo 2 through its modulator, on a TV; a CoCo 3 on its own CM-8 (RGB) or a TV (composite)
     const auto& model = session_->sync_settings().get_string("model");
