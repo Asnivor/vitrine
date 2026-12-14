@@ -96,6 +96,7 @@ into that repo and will drift.
 | [research/commodore-monitors.md](research/commodore-monitors.md) | The C64's monitors (1701, 1702, 1802, 1084/1084S, 1901, CM8833): their service manuals (the 1702's HA11401/HA11247/HA11244, chroma trap, aperture compensation; the 1084S's slot mask and 8 MHz; the 1084-D's bandwidth by input), what each means for the picture (chroma bandwidth, luma/chroma against composite, PAL's delay line), and the photographs the bezels are measured from |
 | [research/6502.md](research/6502.md) | A 6502/6510 for the C64 and later cores: candidates (floooh's m6502 recommended as the base, zlib; BizHawk's MOS6502X a reference only, the user doubting its C64 core), proving it against Tom Harte's per-cycle tests and perfect6502, the C64's RDY and unstable-opcode quirks, performance and variants |
 | [mz.md](mz.md) | Sharp MZ-80K, MZ-80A and MZ-700 monitors, firmware, tape loading, hardware, MZ-1E05/MZ-80FD floppy disks, tests and [progress logs](mz-progress.md) |
+| [galaksija.md](galaksija.md) | The Galaksija and Galaksija Plus core (status first): the two models, the CPU-made video (refresh/latch, text and Plus hi-res bitmap), the AY, keyboard, GTP/WAV/CSW tape and loader acceleration, .gal snapshots, firmware, tests and open items; [progress log](galaksija-progress.md) |
 | [ti99.md](ti99.md) | Texas Instruments TI-99/4A models, firmware, bus, input, command modules, disk, speech, cassette, results and [progress log](ti99-progress.md) |
 
 ## Decisions log

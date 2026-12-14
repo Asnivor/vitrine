@@ -1803,6 +1803,9 @@ const BezelModel* App::machine_monitor() const {
   if (core == "atom") {
     return find_bezel("bwtv");  // sold for a black-and-white TV
   }
+  if (core == "galaksija") {
+    return find_bezel("bwtv");  // a monochrome TV of the period
+  }
   if (core == "sorcerer") {
     // Exidy's own monochrome monitor; the nearest case drawn is the period black-and-white set
     return find_bezel("bwtv");
