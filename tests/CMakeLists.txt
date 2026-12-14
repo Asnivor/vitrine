@@ -61,6 +61,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/jukebox/tests/etracker_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jukebox/tests/sid_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/samcoupe/tests/samcoupe_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/galaksija/tests/galaksija_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/einstein/tests/einstein_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/i8253/tests/i8253_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc6846/tests/mc6846_tests.cpp

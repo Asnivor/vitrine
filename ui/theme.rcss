@@ -2331,3 +2331,17 @@ body .dropdown-sheet {
 .osk.vg5000 .lg-main1 { left: 5dp; bottom: 4dp; font-size: 15dp; }
 .osk.vg5000 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
 .osk.vg5000 .lg-below1 { left: 0; right: 0; bottom: 2dp; font-size: 7dp; color: #b9bcc0; text-align: center; }
+/* The Galaksija: a light case, dark grey keys with white legends, the shifted symbol above the
+   legend; RETURN, SPACE and the editing keys wider. */
+.osk.galaksija { background-color: #d9d5cbf2; border-color: #c2beb2; }
+.osk.galaksija .osk-row { height: 46dp; }
+.osk.galaksija .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f2f2ee;
+  background-color: #34363b; border: 1dp #4b4e55; border-bottom-color: #17181a; border-right-color: #26282c;
+.osk.galaksija .osk-key:hover { background-color: #44474e; }
+.osk.galaksija .osk-key.modifier { background-color: #25272b; border-color: #3a3d43; }
+.osk.galaksija .osk-key.modifier:hover { background-color: #33363c; }
+.osk.galaksija .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.galaksija .lg-top1 { left: 6dp; top: 2dp; font-size: 8dp; color: #c9cbc8; }
+.osk.galaksija .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; }
+.osk.galaksija .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }

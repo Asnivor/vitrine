@@ -102,6 +102,7 @@ into that repo and will drift.
 | [mz.md](mz.md) | Sharp MZ-80K, MZ-80A and MZ-700 monitors, firmware, tape loading, hardware, MZ-1E05/MZ-80FD floppy disks, tests and [progress logs](mz-progress.md) |
 | [thomson.md](thomson.md) | The Thomson TO7, TO7/70, MO5 and MO5E core (status first): the 6809 machines, the MC6846, the forme/couleur video with 8 or 16 colours, the light pen, the buzzer and 6-bit DAC, `.k7`/WAV/CSW tapes through the ROM with acceleration, `.m7`/`.m5` cartridges (the TO7's BASIC cartridge), the CD 90-640 with `.fd`/`.sap` write-back, firmware SHA-1s, sources and licences (MAME, BSD-3), tests and open items |
 | [thomson-progress.md](thomson-progress.md) | The Thomson worker's progress log (2026-12-14, Codex): each checkpoint, command and result |
+| [galaksija.md](galaksija.md) | The Galaksija and Galaksija Plus core (status first): the two models, the CPU-made video (refresh/latch, text and Plus hi-res bitmap), the AY, keyboard, GTP/WAV/CSW tape and loader acceleration, .gal snapshots, firmware, tests and open items; [progress log](galaksija-progress.md) |
 | [ti99.md](ti99.md) | Texas Instruments TI-99/4A models, firmware, bus, input, command modules, disk, speech, cassette, results and [progress log](ti99-progress.md) |
 
 ## Decisions log

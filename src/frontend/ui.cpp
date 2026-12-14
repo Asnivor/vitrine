@@ -113,7 +113,8 @@ constexpr KeySize kKeySizes[] = {{"", 40.0f, 4.0f}, {"zx-48k", 50.0f, 12.0f}, {"
                                  {"vtech", 44.0f, 4.0f},
                                  {"lynx", 44.0f, 4.0f},
                                  {"cgenie", 44.0f, 4.0f}, {"mc10", 44.0f, 4.0f}, {"alice", 44.0f, 4.0f},
-                                 {"vg5000", 44.0f, 4.0f}};
+                                 {"vg5000", 44.0f, 4.0f},
+                                 {"galaksija", 44.0f, 4.0f}};
 
 KeySize key_size(std::string_view shape) {
   for (const auto& k : kKeySizes) {
