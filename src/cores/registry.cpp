@@ -9,6 +9,7 @@
 #include "cores/atari800/atari800.h"
 #include "cores/bbcmicro/bbc_micro.h"
 #include "cores/c128/c128.h"
+#include "cores/cgenie/cgenie.h"
 #include "cores/c16/c16.h"
 #include "cores/c64/c64.h"
 #include "cores/dragon/dragon.h"
@@ -68,6 +69,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &svi_factory(),
       &sorcerer_factory(),
       &trs80_factory(),
+      &cgenie_factory(),
       &ti99_factory(),
       &jukebox_factory(),
       &testcore_factory(),
