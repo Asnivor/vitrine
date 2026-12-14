@@ -2066,6 +2066,34 @@ body .dropdown-sheet {
 /* the BASIC keyword, printed below the key as the machine's case prints it */
 .osk.lynx .lg-below1 { left: 0; right: 0; top: 47dp; font-size: 6.5dp; text-align: center; color: #b9bcc2; }
 
+/* Tandy TRS-80 MC-10 and Matra Alice: a dark case with dark grey keys and the BASIC keyword legends in orange
+   above each key's character (the MC-10's keytops); the Alice's cream case, its brown keys and dark legends. */
+.osk.mc10 { background-color: #17181af2; border-color: #3c3e42; padding: 8dp 12dp 6dp 12dp; }
+.osk.alice { background-color: #d6d0c2f2; border-color: #b8b1a0; padding: 8dp 12dp 6dp 12dp; }
+.osk.mc10 .osk-row, .osk.alice .osk-row { height: 52dp; }
+.osk.mc10 .osk-key {
+  height: 48dp; border-radius: 4dp; color: #f4f4f2;
+  background-color: #242528; border: 1dp #3c3e42; border-bottom-color: #0b0b0c; border-right-color: #161719;
+}
+.osk.alice .osk-key {
+  height: 48dp; border-radius: 4dp; color: #2b2823;
+  background-color: #ebe6da; border: 1dp #f7f3e9; border-bottom-color: #9f9a8d; border-right-color: #c4beaf;
+}
+.osk.mc10 .osk-key:hover { background-color: #323438; }
+.osk.alice .osk-key:hover { background-color: #f4f0e6; }
+.osk.mc10 .osk-key.modifier { background-color: #3a3b3f; color: #ffd37a; }
+.osk.alice .osk-key.modifier { background-color: #c5bfb0; color: #2b2823; }
+.osk.mc10 .osk-key.down, .osk.alice .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.mc10 .lg, .osk.alice .lg { left: 0; right: 0; text-align: center; }
+.osk.mc10 .lg-main1 { top: 17dp; font-size: 14dp; font-weight: 700; }
+.osk.mc10 .lg-main1.word { top: 15dp; font-size: 8dp; font-weight: 600; white-space: normal; }
+.osk.mc10 .lg-top1 { top: 3dp; font-size: 6.5dp; color: #ff9a4d; }
+.osk.mc10 .lg-topright1 { left: auto; right: 4dp; top: 2dp; font-size: 8dp; color: #ececec; }
+.osk.alice .lg-main1 { top: 17dp; font-size: 14dp; font-weight: 700; }
+.osk.alice .lg-main1.word { top: 15dp; font-size: 8dp; font-weight: 600; white-space: normal; }
+.osk.alice .lg-top1 { top: 3dp; font-size: 6.5dp; color: #b0481e; }
+.osk.alice .lg-topright1 { left: auto; right: 4dp; top: 2dp; font-size: 8dp; color: #3b352d; }
+
 /* Exidy Sorcerer: a black case, cream keytops and a grey calculator pad. */
 .osk.sorcerer { background-color: #1d1e20f2; border-color: #5b5d61; }
 .osk.sorcerer .osk-row { height: 46dp; }

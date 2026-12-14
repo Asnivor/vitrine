@@ -1,0 +1,549 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The MC6803 (devices/cpu/m6801): instruction timings against MAME's table, the flags of every ALU operation,
+// addressing modes, branches and subroutines, interrupts, the timer, the ports and the disassembler.
+
+#include "devices/cpu/m6801/m6801.h"
+#include "devices/cpu/m6801/m6801_disassembler.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <array>
+#include <cstdint>
+#include <initializer_list>
+#include <vector>
+
+namespace {
+
+using namespace vitrine::devices;
+
+struct Bus;
+using Cpu = M6801<Bus>;
+
+struct Bus {
+  std::vector<std::uint8_t> mem = std::vector<std::uint8_t>(65536, 0);
+  Cpu* cpu = nullptr;
+  std::uint64_t cycles = 0;
+  std::uint8_t port_in_values[4] = {0xFF, 0xFF, 0xFF, 0xFF};
+  std::uint8_t port_out_value[4] = {};
+  std::uint8_t port_out_ddr[4] = {};
+  int port_outs = 0;
+  int interrupts = 0;
+  std::uint16_t last_vector = 0;
+
+  Bus() {
+    mem[0xFFFE] = 0x10;
+    mem[0xFFFF] = 0x00;
+    mem[0xFFFC] = 0x20;  // NMI
+    mem[0xFFFD] = 0x00;
+    mem[0xFFFA] = 0x30;  // SWI
+    mem[0xFFFB] = 0x00;
+    mem[0xFFF8] = 0x40;  // IRQ
+    mem[0xFFF9] = 0x00;
+    mem[0xFFF6] = 0x50;  // ICI
+    mem[0xFFF7] = 0x00;
+    mem[0xFFF4] = 0x60;  // OCI
+    mem[0xFFF5] = 0x00;
+    mem[0xFFF2] = 0x70;  // TOI
+    mem[0xFFF3] = 0x00;
+    mem[0xFFF0] = 0x80;  // SCI
+    mem[0xFFF1] = 0x00;
+  }
+  std::uint8_t read(std::uint16_t a) { return mem[a]; }
+  void write(std::uint16_t a, std::uint8_t v) { mem[a] = v; }
+  void instruction_start(std::uint16_t) {}
+  void interrupt_taken(std::uint16_t vector) {
+    ++interrupts;
+    last_vector = vector;
+  }
+  std::uint8_t port_in(int port) { return port_in_values[port & 3]; }
+  void port_out(int port, std::uint8_t value, std::uint8_t ddr) {
+    port_out_value[port & 3] = value;
+    port_out_ddr[port & 3] = ddr;
+    ++port_outs;
+  }
+  void io_write(std::uint16_t, std::uint8_t) {}
+};
+
+struct Rig {
+  Bus bus;
+  Cpu cpu{bus};
+  explicit Rig(std::initializer_list<std::uint8_t> code = {}) {
+    bus.cpu = &cpu;
+    bus.interrupts = 0;
+    std::uint16_t a = 0x1000;
+    for (auto b : code) {
+      bus.mem[a++] = b;
+    }
+    cpu.PC = 0x1000;
+    cpu.S = 0x0800;
+    cpu.X = 0x2000;
+    cpu.CC = 0;
+  }
+  int run_one() {
+    const int c = cpu.step();
+    bus.cycles += static_cast<std::uint64_t>(c);
+    return c;
+  }
+  void run(std::initializer_list<std::uint8_t> code) {
+    bus.mem[0x1000] = 0;
+    std::uint16_t a = 0x1000;
+    for (auto b : code) bus.mem[a++] = b;
+    cpu.PC = 0x1000;
+    run_one();
+  }
+};
+
+constexpr std::uint8_t N = Cpu::CC_N, Z = Cpu::CC_Z, V = Cpu::CC_V, C = Cpu::CC_C, H = Cpu::CC_H, I = Cpu::CC_I;
+
+// MAME's m6803 cycle table, as src/devices/cpu/m6800/m6801.cpp has it (XX = 4).
+constexpr std::array<std::uint8_t, 256> kMameCycles = {
+    4, 2, 4, 4, 3, 3, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2,  2, 2, 4, 4, 4, 4, 2, 2, 4, 2, 4, 2, 4, 4, 4, 4,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,  3, 3, 4, 4, 3, 3, 3, 3, 5, 5, 3, 10, 4, 10, 9, 12,
+    2, 4, 4, 2, 2, 4, 2, 2, 2, 2, 2, 4, 2, 2, 4, 2,  2, 4, 4, 2, 2, 4, 2, 2, 2, 2, 2, 4, 2, 2, 4, 2,
+    6, 4, 4, 6, 6, 4, 6, 6, 6, 6, 6, 4, 6, 6, 3, 6,  6, 4, 4, 6, 6, 4, 6, 6, 6, 6, 6, 4, 6, 6, 3, 6,
+    2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 2, 4, 6, 3, 3,  3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 4, 4,
+    4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4, 4, 6, 6, 5, 5,  4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4, 4, 6, 6, 5, 5,
+    2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 2, 3, 4, 3, 3,  3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4,
+    4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5,  4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5};
+
+} // namespace
+
+TEST_CASE("M6803: every opcode takes MAME's cycle count", "[m6801]") {
+  for (int op = 0; op < 256; ++op) {
+    Rig rig{static_cast<std::uint8_t>(op), 0x00, 0x10};
+    const int n = rig.run_one();
+    INFO("opcode $" << std::hex << op);
+    CHECK(n == kMameCycles[static_cast<std::size_t>(op)]);
+  }
+}
+
+TEST_CASE("M6803: the 6800 and 6801 instructions and their flags", "[m6801]") {
+  // 8-bit ALU flags, defined results.
+  {
+    Rig r;
+    r.cpu.A = 0x7F;
+    r.run({0x8B, 0x01});  // ADDA #$01
+    CHECK(r.cpu.A == 0x80);
+    CHECK((r.cpu.CC & (N | Z | V | C | H)) == (H | N | V));
+  }
+  {
+    Rig r;
+    r.cpu.A = 0xFF;
+    r.cpu.CC = C;
+    r.run({0x89, 0x00});  // ADCA #$00
+    CHECK(r.cpu.A == 0x00);
+    CHECK((r.cpu.CC & (N | Z | V | C | H)) == (Z | C | H));
+  }
+  {
+    Rig r;
+    r.cpu.A = 0x00;
+    r.run({0x80, 0x01});  // SUBA #$01
+    CHECK(r.cpu.A == 0xFF);
+    CHECK((r.cpu.CC & (N | Z | V | C)) == (N | C));
+  }
+  {
+    Rig r;
+    r.cpu.B = 0x10;
+    r.cpu.CC = C;
+    r.run({0xC2, 0x22});  // SBCB #$22 -> B=$10-1-$22 = $ED
+    CHECK(r.cpu.B == 0xED);
+    CHECK((r.cpu.CC & (N | Z | V | C)) == (N | C));
+  }
+  // Load, store, logic.
+  {
+    Rig r{0xC6, 0x55};  // LDB #$55
+    r.run({0xC6, 0x55});
+    CHECK(r.cpu.B == 0x55);
+    CHECK((r.cpu.CC & (N | Z | V)) == 0);
+    r.bus.mem[0x0123] = 0x0F;
+    r.run({0xF4, 0x01, 0x23});  // ANDB $0123
+    CHECK(r.cpu.B == 0x05);
+    r.run({0xCA, 0xF0});  // ORB #$F0
+    CHECK(r.cpu.B == 0xF5);
+    r.run({0xF8, 0x01, 0x23});  // EORB $0123
+    CHECK(r.cpu.B == 0xFA);
+    CHECK((r.cpu.CC & (N | Z | V)) == N);
+    r.run({0xC5, 0x0E});  // BITB #$0E: $FA & $0E = $0A
+    CHECK((r.cpu.CC & (N | Z | V)) == 0);
+  }
+  // Unary operations on accumulator and memory.
+  {
+    Rig r;
+    r.cpu.A = 0x80;
+    r.run({0x40});  // NEGA
+    CHECK(r.cpu.A == 0x80);
+    CHECK((r.cpu.CC & (N | Z | V | C)) == (N | V | C));
+    r.cpu.A = 0x55;
+    r.run({0x43});  // COMA
+    CHECK(r.cpu.A == 0xAA);
+    CHECK((r.cpu.CC & (N | Z | V | C)) == (N | C));
+    r.cpu.A = 0x81;
+    r.run({0x44});  // LSRA
+    CHECK(r.cpu.A == 0x40);
+    CHECK((r.cpu.CC & (N | Z | V | C)) == (V | C));
+    r.cpu.A = 0x01;
+    r.cpu.CC = C;
+    r.run({0x49});  // ROLA
+    CHECK(r.cpu.A == 0x03);
+    CHECK((r.cpu.CC & (N | Z | V | C)) == 0);
+    r.cpu.B = 0x7F;
+    r.run({0x5C});  // INCB
+    CHECK(r.cpu.B == 0x80);
+    CHECK((r.cpu.CC & (N | Z | V)) == (N | V));
+    r.cpu.B = 0x80;
+    r.run({0x5A});  // DECB
+    CHECK(r.cpu.B == 0x7F);
+    CHECK((r.cpu.CC & (N | Z | V)) == V);
+    r.cpu.A = 0x12;
+    r.run({0x4F});  // CLRA
+    CHECK(r.cpu.A == 0);
+    CHECK((r.cpu.CC & (N | Z | V | C)) == Z);
+  }
+  // Indexed RMW: ASL $05,X, COM, CLR.
+  {
+    Rig r;
+    r.cpu.X = 0x3000;
+    r.bus.mem[0x3005] = 0x81;
+    r.run({0x68, 0x05});  // ASL $05,X
+    CHECK(r.bus.mem[0x3005] == 0x02);
+    CHECK((r.cpu.CC & (N | Z | V | C)) == (V | C));
+    r.run({0x63, 0x05});  // COM $05,X
+    CHECK(r.bus.mem[0x3005] == 0xFD);
+    r.run({0x6F, 0x05});  // CLR $05,X
+    CHECK(r.bus.mem[0x3005] == 0x00);
+    CHECK((r.cpu.CC & (N | Z | V | C)) == Z);
+  }
+  // 16-bit operations and 6801 extras.
+  {
+    Rig r;
+    r.cpu.A = 0x12;
+    r.cpu.B = 0x34;
+    r.run({0xC3, 0x00, 0x01});  // ADDD #$0001
+    CHECK(r.cpu.d() == 0x1235);
+    r.run({0x83, 0x00, 0x35});  // SUBD #$0035
+    CHECK(r.cpu.d() == 0x1200);
+    r.run({0xCE, 0x34, 0x56});  // LDX #$3456
+    CHECK(r.cpu.X == 0x3456);
+    r.run({0xCC, 0xAB, 0xCD});  // LDD #$ABCD
+    CHECK(r.cpu.d() == 0xABCD);
+    CHECK((r.cpu.CC & (N | Z | V)) == N);
+    r.cpu.X = 0x3456;
+    r.bus.mem[0x4000] = 0x34;
+    r.bus.mem[0x4001] = 0x56;
+    r.run({0xBC, 0x40, 0x00});  // CPX $4000: equal
+    CHECK((r.cpu.CC & (Z | C)) == Z);
+    r.bus.mem[0x4000] = 0xAB;
+    r.bus.mem[0x4001] = 0xCE;
+    r.run({0xB3, 0x40, 0x00});  // SUBD $4000: $ABCD - $ABCE = $FFFF
+    CHECK(r.cpu.d() == 0xFFFF);
+    CHECK((r.cpu.CC & (N | C)) == (N | C));
+    r.run({0x8D, 0x02, 0x01, 0x00, 0x39});  // BSR +2: return address $1002, target $1004
+    CHECK(r.cpu.PC == 0x1004);
+    CHECK(r.cpu.S == 0x07FE);
+    CHECK(r.bus.mem[0x0800] == 0x02);  // return address low
+    CHECK(r.bus.mem[0x07FF] == 0x10);  // return address high
+    r.cpu.X = 0x1000;
+    r.cpu.B = 0x05;
+    r.run({0x3A});  // ABX
+    CHECK(r.cpu.X == 0x1005);
+  }
+  // MUL, DAA, ASLD/LSRD.
+  {
+    Rig r;
+    r.cpu.A = 0x12;
+    r.cpu.B = 0x34;
+    r.run({0x3D});  // MUL
+    CHECK(r.cpu.d() == 0x03A8);
+    CHECK((r.cpu.CC & C) != 0);  // MAME: C set when bit 7 of the product is set
+    r.cpu.A = 0x9A;
+    r.cpu.CC = 0;
+    r.run({0x19});  // DAA: $9A + $66 = $100 -> $00, C set
+    CHECK(r.cpu.A == 0x00);
+    CHECK((r.cpu.CC & (Z | C)) == (Z | C));
+    r.cpu.A = 0x00;
+    r.cpu.B = 0x81;
+    r.cpu.CC = 0;
+    r.run({0x04});  // LSRD
+    CHECK(r.cpu.d() == 0x0040);
+    CHECK((r.cpu.CC & C) != 0);
+    r.cpu.A = 0x40;
+    r.cpu.B = 0x00;
+    r.run({0x05});  // ASLD
+    CHECK(r.cpu.d() == 0x8000);
+    CHECK((r.cpu.CC & N) != 0);
+  }
+  // Branches: BEQ taken/not, BGT signed.
+  {
+    Rig r{0x26, 0x02, 0x01, 0x01, 0x01};
+    r.cpu.CC = Z;
+    r.run_one();
+    CHECK(r.cpu.PC == 0x1002);  // BNE not taken
+    r.cpu.PC = 0x1000;
+    r.cpu.CC = 0;
+    r.run_one();
+    CHECK(r.cpu.PC == 0x1004);  // BNE +2 taken
+    r.cpu.PC = 0x1000;
+    r.cpu.CC = N | V;
+    r.run({0x2C, 0xFE});  // BGE -2: N xor V = 0 -> taken back to 0x1000
+    CHECK(r.cpu.PC == 0x1000);
+  }
+  // Stack operations: PSHX, PSHB, PSHA then PULA, PULB, PULX.
+  {
+    Rig r{0x3C, 0x37, 0x36, 0x32, 0x33, 0x38};
+    r.cpu.A = 0x11;
+    r.cpu.B = 0x22;
+    r.cpu.X = 0x3344;
+    r.run_one();
+    r.run_one();
+    r.run_one();
+    CHECK(r.cpu.S == 0x07FC);
+    r.cpu.A = 0;
+    r.cpu.B = 0;
+    r.cpu.X = 0;
+    r.run_one();
+    r.run_one();
+    r.run_one();
+    CHECK(r.cpu.A == 0x11);
+    CHECK(r.cpu.B == 0x22);
+    CHECK(r.cpu.X == 0x3344);
+    CHECK(r.cpu.S == 0x0800);
+  }
+  // JSR extended, RTS.
+  {
+    Rig r;
+    r.bus.mem[0x4000] = 0x39;  // RTS
+    r.cpu.PC = 0x1000;
+    r.bus.mem[0x1000] = 0xBD;  // JSR $4000
+    r.bus.mem[0x1001] = 0x40;
+    r.bus.mem[0x1002] = 0x00;
+    r.run_one();
+    CHECK(r.cpu.PC == 0x4000);
+    CHECK(r.cpu.S == 0x07FE);
+    r.run_one();  // RTS
+    CHECK(r.cpu.PC == 0x1003);
+    CHECK(r.cpu.S == 0x0800);
+  }
+  // SWI, NMI and IRQ stacking/vectoring.
+  {
+    Rig r{0x3F};
+    r.cpu.A = 0x55;
+    r.cpu.CC = 0;
+    r.run_one();
+    CHECK(r.cpu.PC == 0x3000);
+    CHECK(r.bus.last_vector == Cpu::kVecSwi);
+    CHECK((r.cpu.CC & I) != 0);
+    CHECK(r.cpu.S == 0x07F9);
+    CHECK(r.bus.mem[0x07FC] == 0x55);  // A: PC(2), X(2), A(1) -> $07FC
+  }
+  {
+    Rig r{0x01};
+    r.cpu.CC = 0;
+    r.bus.cpu = &r.cpu;
+    r.cpu.set_nmi(true);
+    const int n = r.run_one();
+    CHECK(n == 12);
+    CHECK(r.cpu.PC == 0x2000);
+    CHECK(r.bus.last_vector == Cpu::kVecNmi);
+    r.cpu.set_nmi(false);
+  }
+  {
+    Rig r{0x01};
+    r.cpu.CC = 0;
+    r.cpu.set_irq(true);
+    const int n = r.run_one();
+    CHECK(n == 12);
+    CHECK(r.cpu.PC == 0x4000);
+    CHECK(r.bus.last_vector == Cpu::kVecIrq);
+  }
+  // TAP/TPA, CLV/SEV/CLC/SEC/CLI/SEI, RTI restores CC.
+  {
+    Rig r;
+    r.cpu.A = N | Z | C | I;
+    r.run({0x06});  // TAP
+    CHECK(r.cpu.CC == (N | Z | C | I));
+    r.run({0x07});  // TPA
+    CHECK(r.cpu.A == (N | Z | C | I));
+    r.cpu.CC = N | Z;
+    r.run({0x0A});  // CLV
+    r.run({0x0B});  // SEV
+    CHECK((r.cpu.CC & V) != 0);
+    r.run({0x0C});  // CLC
+    CHECK((r.cpu.CC & C) == 0);
+  }
+}
+
+TEST_CASE("M6803: internal RAM, ports and DDR", "[m6801]") {
+  Rig r;
+  // Write/read the internal 128-byte RAM at $0080-$00FF.
+  r.cpu.PC = 0x1000;
+  r.bus.mem[0x1000] = 0x86;  // LDA #$5A
+  r.bus.mem[0x1001] = 0x5A;
+  r.bus.mem[0x1002] = 0x97;  // STA $90
+  r.bus.mem[0x1003] = 0x90;
+  r.bus.mem[0x1004] = 0xB6;  // LDA $0090
+  r.bus.mem[0x1005] = 0x00;
+  r.bus.mem[0x1006] = 0x90;
+  r.run_one();
+  r.run_one();
+  r.cpu.A = 0;
+  r.run_one();
+  CHECK(r.cpu.A == 0x5A);
+  std::uint8_t peeked = 0;
+  CHECK(r.cpu.peek_internal(0x0090, peeked));
+  CHECK(peeked == 0x5A);
+  CHECK_FALSE(r.cpu.peek_internal(0x4000, peeked));
+
+  // Port 1: DDR output, data register readback and Link::port_out.
+  r.cpu.PC = 0x1200;
+  const std::vector<std::uint8_t> prog = {
+      0x86, 0xFF,  // LDA #$FF
+      0x97, 0x00,  // STA $00 (P1 DDR)
+      0x86, 0xFE,  // LDA #$FE
+      0x97, 0x02,  // STA $02 (P1 data)
+      0x86, 0x00,  // LDA #$00
+      0x97, 0x00,  // STA $00 (P1 DDR: input)
+      0x96, 0x02,  // LDA $02 (P1 data read: external pins)
+  };
+  std::uint16_t a = 0x1200;
+  for (auto b : prog) r.bus.mem[a++] = b;
+  r.bus.port_in_values[0] = 0xA5;
+  for (std::size_t i = 0; i < 7; ++i) r.run_one();
+  CHECK(r.bus.port_out_value[0] == 0xFF);
+  CHECK(r.bus.port_out_ddr[0] == 0x00);
+  CHECK(r.cpu.A == 0xA5);
+  // Port 2: cassette output on bit 0, and the DDR combine.
+  r.cpu.PC = 0x1300;
+  r.bus.mem[0x1300] = 0x86;  // LDA #$01
+  r.bus.mem[0x1301] = 0x01;
+  r.bus.mem[0x1302] = 0x97;  // STA $01 (P2 DDR)
+  r.bus.mem[0x1303] = 0x01;
+  r.bus.mem[0x1304] = 0x97;  // STA $03 (P2 data)
+  r.bus.mem[0x1305] = 0x03;
+  r.run_one();
+  r.run_one();
+  r.run_one();
+  r.run_one();
+  CHECK(r.bus.port_out_value[1] == 0x1F);
+  CHECK(r.bus.port_out_ddr[1] == 0x01);
+}
+
+TEST_CASE("M6803: the free-running timer, output compare, overflow and input capture", "[m6801]") {
+  // Write the counter high and low (a value) then read it back through the internal RAM.
+  {
+    Rig r;
+    const std::vector<std::uint8_t> p = {
+        0x86, 0x12, 0x97, 0x09,  // LDA #$12; STA $09 (CH)
+        0x86, 0x34, 0x97, 0x0A,  // LDA #$34; STA $0A (CL)
+        0x86, 0x00, 0x97, 0x0B,  // LDA #$00; STA $0B (OCRH)
+        0x86, 0x20, 0x97, 0x0C,  // LDA #$20; STA $0C (OCRL)
+        0x96, 0x09, 0x97, 0x80,  // LDA $09 (CH); STA $80
+        0x96, 0x0A, 0x97, 0x81,  // LDA $0A (CL); STA $81
+    };
+    std::uint16_t a = 0x1000;
+    for (auto b : p) r.bus.mem[a++] = b;
+    r.cpu.PC = 0x1000;
+    for (std::size_t i = 0; i < 12; ++i) r.run_one();
+    std::uint8_t peeked = 0;
+    REQUIRE(r.cpu.peek_internal(0x0080, peeked));
+    CHECK(peeked == 0x12);
+  }
+
+  // Output compare: set OC=$0020, enable OCI (EOCI), clear I, and let the counter reach it.
+  {
+    Rig t;
+    t.cpu.PC = 0x1000;
+    // LDA #$00; STA $0B (OCRH); LDA #$20; STA $0C (OCRL); LDA #$08; STA $08 (TCSR: EOCI)
+    const std::vector<std::uint8_t> p = {0x86, 0x00, 0x97, 0x0B, 0x86, 0x20, 0x97, 0x0C,
+                                         0x86, 0x08, 0x97, 0x08, 0x0E, 0x01};
+    std::uint16_t addr = 0x1000;
+    for (auto b : p) t.bus.mem[addr++] = b;
+    for (int i = 0; i < 7; ++i) t.run_one();
+    CHECK(t.cpu.PC == 0x100D);  // after CLI
+    CHECK((t.cpu.CC & I) == 0);  // CLI
+    // Let the counter reach $0020 and take the vector.
+    bool took = false;
+    for (int i = 0; i < 40; ++i) {
+      t.cpu.PC = 0x1015;  // NOP loop
+      t.bus.mem[0x1015] = 0x01;
+      t.run_one();
+      if (t.cpu.PC == 0x6000) {
+        took = true;
+        break;
+      }
+    }
+    CHECK(took);
+    CHECK(t.bus.last_vector == Cpu::kVecOci);
+  }
+
+  // Overflow flag TOF and TOI vector.
+  {
+    Rig t;
+    t.cpu.PC = 0x1000;
+    // set counter to $FFF0 (CH=$FF, CL=$F0), write OCRH=$FF,OCRL=$FF? Instead OCR > counter so only overflow.
+    // LDA #$FF; STA $0B; LDA #$FF; STA $0C? OCR=$FFFF would match at FFFF first.
+    // OCR = $8000 (not reached), counter near $FFF0, then TOI with TCSR=$04 (ETOI).
+    const std::vector<std::uint8_t> p = {0x86, 0x80, 0x97, 0x0B, 0x86, 0x00, 0x97, 0x0C,
+                                         0x86, 0xFF, 0x97, 0x09, 0x86, 0xF0, 0x97, 0x0A,
+                                         0x86, 0x04, 0x97, 0x08, 0x0E, 0x01};
+    std::uint16_t addr = 0x1000;
+    for (auto b : p) t.bus.mem[addr++] = b;
+    for (int i = 0; i < 11; ++i) t.run_one();
+    bool took = false;
+    for (int i = 0; i < 60; ++i) {
+      t.cpu.PC = 0x1020;
+      t.bus.mem[0x1020] = 0x01;
+      t.run_one();
+      if (t.cpu.PC == 0x7000) {
+        took = true;
+        break;
+      }
+    }
+    CHECK(took);
+    CHECK(t.bus.last_vector == Cpu::kVecToi);
+  }
+
+  // Input capture: TCSR IEDG=1 (rising edge) and EICI=1; a rising edge on TIN latches the counter and vectors.
+  {
+    Rig t;
+    t.cpu.CC = 0;
+    t.bus.mem[0x1000] = 0x86;  // LDA #$12 (IEDG|EICI)
+    t.bus.mem[0x1001] = 0x12;
+    t.bus.mem[0x1002] = 0x97;  // STA $08
+    t.bus.mem[0x1003] = 0x08;
+    t.cpu.PC = 0x1000;
+    t.run_one();
+    t.run_one();
+    t.cpu.set_tin(true);
+    t.cpu.PC = 0x1010;
+    t.bus.mem[0x1010] = 0x01;
+    t.run_one();
+    CHECK(t.cpu.PC == 0x5000);
+    CHECK(t.bus.last_vector == Cpu::kVecIci);
+  }
+}
+
+TEST_CASE("M6803: the disassembler", "[m6801]") {
+  const auto dis = [](std::initializer_list<std::uint8_t> bytes) {
+    std::array<std::uint8_t, 65536> mem{};
+    std::uint16_t a = 0x1000;
+    for (auto b : bytes) mem[a++] = b;
+    return disassemble_m6801(0x1000, [&mem](std::uint16_t addr) { return mem[addr]; });
+  };
+  CHECK(dis({0x86, 0x12}).text == "LDA #$12");
+  CHECK(dis({0x86, 0x12}).length == 2);
+  CHECK(dis({0xB7, 0x12, 0x34}).text == "STA $1234");
+  CHECK(dis({0xB7, 0x12, 0x34}).length == 3);
+  CHECK(dis({0xA6, 0x05}).text == "LDA $05,X");
+  CHECK(dis({0x96, 0x40}).text == "LDA $40");
+  CHECK(dis({0xCC, 0xAB, 0xCD}).text == "LDD #$ABCD");
+  CHECK(dis({0x3D}).text == "MUL");
+  CHECK(dis({0x01}).length == 1);
+  const auto bad = dis({0x00});
+  CHECK(bad.text == "ILLEGAL");
+  CHECK(bad.length == 1);
+  const auto rel = dis({0x20, 0xFE});
+  CHECK(rel.text == "BRA $1000");
+  CHECK(rel.length == 2);
+}

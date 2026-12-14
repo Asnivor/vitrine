@@ -217,6 +217,12 @@ vitrine_target_defaults(vitrine_devices)
 target_sources(vitrine_devices PRIVATE
   cpu/mcs48/mcs48.h)
 
+# The Motorola MC6801 family (the MC-10's MC6803, with its timer, ports and serial port).
+target_sources(vitrine_devices PRIVATE
+  cpu/m6801/m6801.h
+  cpu/m6801/m6801_disassembler.cpp
+  cpu/m6801/m6801_disassembler.h)
+
 # The Dragon's and the Tandy Color Computer's chips: the 6809, the SAM, the VDG and the full 6821 PIA.
 target_sources(vitrine_devices PRIVATE
   cpu/m6809/m6809.h
@@ -367,6 +373,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ted7360/tests/ted7360_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tv_decoder/tests/tv_decoder_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6809/tests/m6809_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6801/tests/m6801_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mcs48/tests/mcs48_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6821/tests/pia6821_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/logic/mc6883/tests/mc6883_tests.cpp

@@ -21,6 +21,7 @@
 #include "cores/jupace/jupace.h"
 #include "cores/lynx/lynx.h"
 #include "cores/m5/m5.h"
+#include "cores/mc10/mc10.h"
 #include "cores/msx/msx.h"
 #include "cores/mz/mz.h"
 #include "cores/ti99/ti99.h"
@@ -79,6 +80,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &jupace_factory(),
       &vtech_factory(),
       &mz_factory(),
+      &mc10_factory(),
       &lynx_factory(),
       &aquarius_factory(),
       &jukebox_factory(),

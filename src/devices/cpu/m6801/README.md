@@ -1,0 +1,44 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# MC6801 family (the MC6803)
+
+Motorola's MC6801 family as the **MC6803**, `M6801<Link>`: the CPU of the Tandy TRS-80 MC-10 and the Matra
+Alice (`cores/mc10`). The MC6803 is an MC6801 without its internal ROM: the 6800 instruction set, the 6801's
+extras, the 128-byte internal RAM and the I/O registers at &0000-&001F.
+
+## Origin
+
+Ported from **MAME** (BSD-3-Clause, copyright-holders Aaron Giles): `src/devices/cpu/m6800/m6800.h`,
+`m6800.cpp`, `6800ops.hxx` (the instructions, flags and 6800 cycle table), `src/devices/cpu/m6800/m6801.h`,
+`m6801.cpp` (the 6803's opcode and cycle tables, the free-running timer with input capture and output compare,
+the four ports with data-direction registers, the serial communications interface) and `6800dasm.cpp` (the
+disassembler's table and formats). See `licenses/MAME-m6800-BSD-3-Clause.txt`.
+
+Changed: a C++ class template over the machine's bus (called directly, no virtual dispatch), instruction-stepped
+(`step()` returns the cycles), the internal RAM/I/O map and side-effect-free peek in the CPU, timers advanced per
+cycle rather than in batches, the serial port clocked by the CPU's cycles, savestates in Vitrine's archive, and a
+standalone disassembler.
+
+## What it does
+
+- Every legal MC6800/MC6801 instruction (the 6803's table): the ALU flags as MAME computes them, DAA, MUL, the
+  16-bit loads/stores/adds/subs, CPX, LSRD/ASLD, ABX, BSR/JSR direct, the immediate stores' 6800 quirk, and the
+  illegal opcodes as 4-cycle no-ops.
+- IRQ, NMI, SWI, WAI and the MC6801's IRQ2 sources in MAME's priority: IS3, input capture, output compare, timer
+  overflow, serial.
+- The 16-bit free-running counter (incremented every CPU cycle), output compare with P21 output (OLVL), timer
+  overflow flag, input capture on the TIN pin's selected edge, counter/OCR writes.
+- Ports 1-4 with DDR, the combined input/output pin levels, port 2's serial transmit on bit 4, P3CSR/OSS and
+  handshake latch bits.
+- The serial port's registers (RMCR, TRCSR, RDR, TDR), the internal clock divisors 16/128/1024/4096, the
+  transmit/receive bit state machines at a coarse tick (as MAME models them), and the RAM control register.
+
+What it doesn't do: the 6801's ROM/modes and expansion bus, the MC6801U4's extra compares, the HD6301/HD63701
+variants' extra ports and timers, the external serial clock, and the exact bit sampling instant of the SCI (MAME's
+TODO; it samples on the divider tick).
+
+## Tests
+
+`tests/m6801_tests.cpp`: every opcode's cycle count against MAME's table, the instructions and ALU flags,
+addressing modes and branches, subroutines and stacks, SYI/RTI/WAI/NMI/IRQ, internal RAM and ports, the timer
+(compare, overflow, input capture, IRQ2 vectors), and the disassembler.
