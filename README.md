@@ -135,7 +135,6 @@ Vitrine is free software under the [GNU General Public License, version 3 or lat
 Third-party code and assets, and their licences, are listed in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-The icon and logo are Vitrine's own (`branding/`). The wordmark is set in
-[Inter](https://rsms.me/inter/), under the SIL Open Font License.
+The icon and logo are Vitrine's own (`branding/`).
 
 Vitrine builds on [BizHawk](https://github.com/TASEmulators/BizHawk)'s emulation cores and designs.
