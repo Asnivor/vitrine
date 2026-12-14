@@ -31,7 +31,7 @@ class Disk {
 public:
   explicit Disk(std::int64_t cpu_hz);
 
-  void set_drive_count(int n) { drive_count_ = n < 2 ? 1 : 2; }
+  void set_drive_count(int drive_count) { drive_count_ = drive_count < 2 ? 1 : 2; }
 
   // A memory-mapped access in &FF00-&FFFF (false: not the controller's).
   bool read(std::uint16_t address, std::int64_t cycle, std::uint8_t& value);
@@ -40,8 +40,12 @@ public:
   void catch_up(std::int64_t cycle);
   void reset(std::int64_t cycle);
 
-  [[nodiscard]] devices::FloppyDrive& drive(int d) { return drives_[static_cast<std::size_t>(d & 1)]; }
-  [[nodiscard]] const devices::FloppyDrive& drive(int d) const { return drives_[static_cast<std::size_t>(d & 1)]; }
+  [[nodiscard]] devices::FloppyDrive& drive(int drive) {
+    return drives_[static_cast<std::size_t>(drive & 1)];
+  }
+  [[nodiscard]] const devices::FloppyDrive& drive(int drive) const {
+    return drives_[static_cast<std::size_t>(drive & 1)];
+  }
   [[nodiscard]] int drive_count() const { return drive_count_; }
   [[nodiscard]] bool busy() const { return fdc_.active(); }
 

@@ -65,6 +65,23 @@ constexpr int kLineTstates = kLineDots / kDotsPerTstate;
 constexpr int kFrameCycles = kLineTstates * kFrameLines;
 constexpr int kVisibleDots = 384;
 constexpr int kVisibleLines = 256;
+constexpr std::uint16_t kRamBase = 0x4000;
+constexpr std::uint16_t kColourRamBase = 0xF000;
+constexpr std::uint16_t kColourRamEnd = 0xF400;
+constexpr std::uint16_t kFontRamBase = 0xF400;
+constexpr std::uint16_t kFontRamEnd = 0xF800;
+constexpr std::uint16_t kKeyboardBase = 0xF800;
+constexpr std::uint16_t kKeyboardEnd = 0xFC00;
+constexpr std::uint16_t kDiskRomBase = 0xC000;
+constexpr std::uint16_t kDiskRomEnd = 0xE000;
+constexpr std::uint16_t kIoBase = 0xFF00;
+constexpr std::uint16_t kAyRegisterPort = 0xF8;
+constexpr std::uint16_t kAyDataPort = 0xF9;
+constexpr std::uint16_t kCrtcAddressPort = 0xFA;
+constexpr std::uint16_t kCrtcDataPort = 0xFB;
+constexpr std::uint16_t kControlPort = 0xFF;
+constexpr std::uint8_t kCassetteInputBit = 0x01;
+constexpr std::uint8_t kRs232IdleBits = 0x06;
 
 enum class Model { Europe, NewZealand };
 
@@ -118,19 +135,19 @@ const SettingsSchema& settings_schema_instance() {
 }
 
 struct Setup {
-  Model model = Model::Europe;
-  bool nz_v2 = false;
+  Model model_ = Model::Europe;
+  bool nz_v2_ = false;
   int ram_kb = 16;
-  std::vector<std::uint8_t> rom;
-  std::vector<std::uint8_t> font;
-  std::vector<std::uint8_t> fdc_rom;
+  std::vector<std::uint8_t> rom_;
+  std::vector<std::uint8_t> font_;
+  std::vector<std::uint8_t> fdc_rom_;
   bool disk = false;
   int drives = 2;
 };
 
 std::vector<std::uint8_t> require_firmware(const CoreCreateParams& params, const char* id, std::size_t bytes) {
   auto data = params.firmware ? params.firmware(id) : std::nullopt;
-  if (!data || data->size() != bytes) {
+  if (!data.has_value() || data->size() != bytes) {
     throw std::runtime_error(std::string("The Colour Genie needs its firmware ") + id +
                              " (see the firmware manager): " + std::to_string(bytes) + " bytes expected.");
   }
@@ -140,29 +157,29 @@ std::vector<std::uint8_t> require_firmware(const CoreCreateParams& params, const
 Setup make_setup(const CoreCreateParams& params) {
   const auto& sync = params.sync_settings;
   Setup s;
-  s.model = model_of(sync.get_string("model"));
+  s.model_ = model_of(sync.get_string("model"));
   s.ram_kb = sync.get_string("ram") == "32K" ? 32 : 16;
   s.disk = sync.get_bool("disk_controller");
   s.drives = sync.get_string("disk_drives") == "1" ? 1 : 2;
-  if (s.model == Model::NewZealand) {
-    s.nz_v2 = sync.get_string("nz_rom") == "v2";
-    s.rom = require_firmware(params, s.nz_v2 ? "cgenienz.rom2" : "cgenienz.rom1", 0x4000);
+  if (s.model_ == Model::NewZealand) {
+    s.nz_v2_ = sync.get_string("nz_rom") == "v2";
+    s.rom_ = require_firmware(params, s.nz_v2_ ? "cgenienz.rom2" : "cgenienz.rom1", 0x4000);
   } else {
-    auto a = require_firmware(params, "cgenie.rom1", 0x1000);
-    auto b = require_firmware(params, "cgenie.rom2", 0x1000);
-    auto c = require_firmware(params, "cgenie.rom3", 0x1000);
-    auto d = require_firmware(params, "cgenie.rom4", 0x1000);
-    s.rom.assign(0x4000, 0xFF);
-    std::copy(a.begin(), a.end(), s.rom.begin());
-    std::copy(b.begin(), b.end(), s.rom.begin() + 0x1000);
-    std::copy(c.begin(), c.end(), s.rom.begin() + 0x2000);
-    std::copy(d.begin(), d.end(), s.rom.begin() + 0x3000);
+    auto rom1 = require_firmware(params, "cgenie.rom1", 0x1000);
+    auto rom2 = require_firmware(params, "cgenie.rom2", 0x1000);
+    auto rom3 = require_firmware(params, "cgenie.rom3", 0x1000);
+    auto rom4 = require_firmware(params, "cgenie.rom4", 0x1000);
+    s.rom_.assign(kRamBase, 0xFF);
+    std::copy(rom1.begin(), rom1.end(), s.rom_.begin());
+    std::copy(rom2.begin(), rom2.end(), s.rom_.begin() + 0x1000);
+    std::copy(rom3.begin(), rom3.end(), s.rom_.begin() + 0x2000);
+    std::copy(rom4.begin(), rom4.end(), s.rom_.begin() + 0x3000);
   }
   // The German character ROM is an alternative set (its umlauts); MAME loads it first and the default
   // set over it, so the default is the ideal dump and the German one an acceptable substitute.
-  s.font = require_firmware(params, "cgenie.font", 0x800);
+  s.font_ = require_firmware(params, "cgenie.font", 0x800);
   if (s.disk) {
-    s.fdc_rom = require_firmware(params, "cgenie.fdc", 0x2000);
+    s.fdc_rom_ = require_firmware(params, "cgenie.fdc", 0x2000);
   }
   return s;
 }
@@ -185,14 +202,14 @@ struct CrtcListener {
 using Crtc = devices::Crtc6845<CrtcListener>;
 
 struct Link {
-  Cgenie* m;
-  std::uint8_t FetchMemory(std::uint16_t a);
-  std::uint8_t ReadMemory(std::uint16_t a);
-  void WriteMemory(std::uint16_t a, std::uint8_t v);
+  Cgenie* machine_;
+  std::uint8_t FetchMemory(std::uint16_t address);
+  std::uint8_t ReadMemory(std::uint16_t address);
+  void WriteMemory(std::uint16_t address, std::uint8_t value);
   std::uint8_t ReadHardware(std::uint16_t port);
-  void WriteHardware(std::uint16_t port, std::uint8_t v);
+  void WriteHardware(std::uint16_t port, std::uint8_t value);
   std::uint8_t FetchDB() { return 0xFF; }
-  void OnExecFetch(std::uint16_t a);
+  void OnExecFetch(std::uint16_t address);
   void IRQCallback() {}
   void NMICallback() {}
   void IRQACKCallback() {}
@@ -217,7 +234,7 @@ class Cgenie final : public Core,
 public:
   explicit Cgenie(const CoreCreateParams& params)
       : setup_(make_setup(params)), cpu_(Link{this}),
-        video_(setup_.model == Model::Europe ? cgenie::Video::Model::Europe : cgenie::Video::Model::NewZealand),
+        video_(setup_.model_ == Model::Europe ? cgenie::Video::Model::Europe : cgenie::Video::Model::NewZealand),
         controller_def_("Colour Genie Controller"), crtc_listener_{this}, crtc_(Crtc::Type::Type0, crtc_listener_),
         monitor_(monitor_profile()), synth_(2048),
         deck_(tape_link_,
@@ -322,14 +339,14 @@ public:
     }
     read_controls(input);
     polled_ = false;
-    if (disk_) {
+    if (disk_ != nullptr) {
       disk_->catch_up(now());
       cpu_.FlagI = disk_->irq_asserted();
     }
 
     while (cpu_.TotalExecutedCycles < kFrameCycles) {
       tick_video();
-      if (disk_) {
+      if (disk_ != nullptr) {
         cpu_.FlagI = disk_->irq_asserted();
       }
       if (reset_held_) {
@@ -337,7 +354,7 @@ public:
         continue;
       }
       cpu_.ExecuteOne();
-      if (disk_) {
+      if (disk_ != nullptr) {
         disk_->catch_up(now());
       }
       if (wait_states_ && ++wait_phase_ >= 5) {
@@ -348,7 +365,7 @@ public:
     }
     cpu_.TotalExecutedCycles -= kFrameCycles;
     frame_base_ += kFrameCycles;
-    if (disk_) {
+    if (disk_ != nullptr) {
       disk_->catch_up(now());
     }
     render_frame(flags.render_video);
@@ -367,28 +384,28 @@ public:
 
   // ---- the bus ----
 
-  [[nodiscard]] std::uint8_t read(std::uint16_t a) {
-    if (a < 0x4000) {
-      return setup_.rom[a];
+  [[nodiscard]] std::uint8_t read(std::uint16_t address) {
+    if (address < kRamBase) {
+      return setup_.rom_[address];
     }
-    if (a >= 0x4000 && a < 0x4000 + static_cast<int>(ram_.size())) {
-      return ram_[static_cast<std::size_t>(a - 0x4000)];
+    if (address >= kRamBase && address < kRamBase + static_cast<int>(ram_.size())) {
+      return ram_[static_cast<std::size_t>(address - kRamBase)];
     }
-    if (a >= 0xF000 && a < 0xF400) {
-      return static_cast<std::uint8_t>(colour_ram_[a - 0xF000] | 0xF0);
+    if (address >= kColourRamBase && address < kColourRamEnd) {
+      return static_cast<std::uint8_t>(colour_ram_[address - kColourRamBase] | 0xF0);
     }
-    if (a >= 0xF400 && a < 0xF800) {
-      return font_ram_[a - 0xF400];
+    if (address >= kFontRamBase && address < kFontRamEnd) {
+      return font_ram_[address - kFontRamBase];
     }
-    if (a >= 0xF800 && a < 0xFC00) {
-      return keyboard_read(static_cast<std::uint8_t>(a & 0xFF));
+    if (address >= kKeyboardBase && address < kKeyboardEnd) {
+      return keyboard_read(static_cast<std::uint8_t>(address & 0xFF));
     }
-    if (disk_ && a >= 0xC000 && a < 0xE000) {
-      return setup_.fdc_rom[a - 0xC000];
+    if (disk_ != nullptr && address >= kDiskRomBase && address < kDiskRomEnd) {
+      return setup_.fdc_rom_[address - kDiskRomBase];
     }
-    if (disk_ && a >= 0xFF00) {
+    if (disk_ != nullptr && address >= kIoBase) {
       std::uint8_t value = 0xFF;
-      if (disk_->read(a, now(), value)) {
+      if (disk_->read(address, now(), value)) {
         cpu_.FlagI = disk_->irq_asserted();
         return value;
       }
@@ -396,53 +413,53 @@ public:
     return 0xFF;
   }
 
-  [[nodiscard]] std::uint8_t peek(std::uint16_t a) const {
-    if (a < 0x4000) {
-      return setup_.rom[a];
+  [[nodiscard]] std::uint8_t peek(std::uint16_t address) const {
+    if (address < kRamBase) {
+      return setup_.rom_[address];
     }
-    if (a >= 0x4000 && a < 0x4000 + static_cast<int>(ram_.size())) {
-      return ram_[static_cast<std::size_t>(a - 0x4000)];
+    if (address >= kRamBase && address < kRamBase + static_cast<int>(ram_.size())) {
+      return ram_[static_cast<std::size_t>(address - kRamBase)];
     }
-    if (a >= 0xF000 && a < 0xF400) {
-      return static_cast<std::uint8_t>(colour_ram_[a - 0xF000] | 0xF0);
+    if (address >= kColourRamBase && address < kColourRamEnd) {
+      return static_cast<std::uint8_t>(colour_ram_[address - kColourRamBase] | 0xF0);
     }
-    if (a >= 0xF400 && a < 0xF800) {
-      return font_ram_[a - 0xF400];
+    if (address >= kFontRamBase && address < kFontRamEnd) {
+      return font_ram_[address - kFontRamBase];
     }
-    if (a >= 0xF800 && a < 0xFC00) {
-      std::uint8_t v = 0;
-      const auto address = static_cast<std::uint8_t>(a & 0xFF);
+    if (address >= kKeyboardBase && address < kKeyboardEnd) {
+      std::uint8_t value = 0;
+      const auto keyboard_address = static_cast<std::uint8_t>(address & 0xFF);
       for (std::size_t row = 0; row < 8; ++row) {
-        if ((address & (1u << row)) != 0) {
-          v = static_cast<std::uint8_t>(v | matrix_[row]);
+        if ((keyboard_address & (1u << row)) != 0) {
+          value = static_cast<std::uint8_t>(value | matrix_[row]);
         }
       }
-      return v;
+      return value;
     }
-    if (disk_ && a >= 0xC000 && a < 0xE000) {
-      return setup_.fdc_rom[a - 0xC000];
+    if (disk_ != nullptr && address >= kDiskRomBase && address < kDiskRomEnd) {
+      return setup_.fdc_rom_[address - kDiskRomBase];
     }
     return 0xFF;
   }
 
-  void write(std::uint16_t a, std::uint8_t v) {
-    if (a >= 0x4000 && a < 0x4000 + static_cast<int>(ram_.size())) {
-      ram_[static_cast<std::size_t>(a - 0x4000)] = v;
+  void write(std::uint16_t address, std::uint8_t value) {
+    if (address >= kRamBase && address < kRamBase + static_cast<int>(ram_.size())) {
+      ram_[static_cast<std::size_t>(address - kRamBase)] = value;
       return;
     }
-    if (a >= 0xF000 && a < 0xF400) {
-      colour_ram_[a - 0xF000] = static_cast<std::uint8_t>(v & 0x0F);
+    if (address >= kColourRamBase && address < kColourRamEnd) {
+      colour_ram_[address - kColourRamBase] = static_cast<std::uint8_t>(value & 0x0F);
       return;
     }
-    if (a >= 0xF400 && a < 0xF800) {
-      font_ram_[a - 0xF400] = v;
+    if (address >= kFontRamBase && address < kFontRamEnd) {
+      font_ram_[address - kFontRamBase] = value;
       return;
     }
-    if (a >= 0xF800 && a < 0xFC00) {
+    if (address >= kKeyboardBase && address < kKeyboardEnd) {
       return;
     }
-    if (disk_ && a >= 0xFF00) {
-      if (disk_->write(a, v, now())) {
+    if (disk_ != nullptr && address >= kIoBase) {
+      if (disk_->write(address, value, now())) {
         cpu_.FlagI = disk_->irq_asserted();
       }
     }
@@ -450,38 +467,38 @@ public:
 
   [[nodiscard]] std::uint8_t in(std::uint16_t port) {
     switch (static_cast<std::uint8_t>(port)) {
-    case 0xF9:
+    case kAyDataPort:
       return static_cast<std::uint8_t>(ay_.read());
-    case 0xFF:
+    case kControlPort:
       return control_read();
     default:
       return 0xFF;
     }
   }
 
-  void out(std::uint16_t port, std::uint8_t v) {
-    if (port_write_hook_) [[unlikely]] {
-      port_write_hook_(port, v);
+  void out(std::uint16_t port, std::uint8_t value) {
+    if (port_write_hook_ != nullptr) [[unlikely]] {
+      port_write_hook_(port, value);
     }
     switch (static_cast<std::uint8_t>(port)) {
-    case 0xF8:
-      ay_.select_register(v);
+    case kAyRegisterPort:
+      ay_.select_register(value);
       break;
-    case 0xF9:
+    case kAyDataPort:
       ay_.update(synth_, ay_time());
-      ay_.write(v);
+      ay_.write(value);
       if (ay_.selected_register() == 7) {
         joystick_select_ = static_cast<std::uint8_t>(ay_.registers()[7] & 0x3F);
       }
       break;
-    case 0xFA:
-      crtc_.write_port(0x0000, v); // the address register (port bits 9-8 = 0)
+    case kCrtcAddressPort:
+      crtc_.write_port(0x0000, value); // the address register (port bits 9-8 = 0)
       break;
-    case 0xFB:
-      crtc_.write_port(0x0100, v); // the selected register (port bits 9-8 = 1)
+    case kCrtcDataPort:
+      crtc_.write_port(0x0100, value); // the selected register (port bits 9-8 = 1)
       break;
-    case 0xFF:
-      control_write(v);
+    case kControlPort:
+      control_write(value);
       break;
     default:
       break;
@@ -490,10 +507,10 @@ public:
 
   // ---- the control port ----
 
-  void control_write(std::uint8_t v) {
-    control_ = v;
+  void control_write(std::uint8_t value) {
+    control_ = value;
     // The cassette output is heard at a low level (MAME adds it at 0.05 beside the AY).
-    const bool level = (v & 0x01) != 0;
+    const bool level = (value & kCassetteInputBit) != 0;
     if (level != cassette_output_) {
       const int delta = level ? kCassetteLevel : -kCassetteLevel;
       synth_.add_delta(static_cast<std::uint32_t>(ay_time()), -delta, -delta);
@@ -507,7 +524,7 @@ public:
   std::uint8_t control_read() {
     polled_ = true;
     // Bit 0 the cassette's input; bits 1 and 2 the RS-232's RX and DCD (idle high).
-    return static_cast<std::uint8_t>(0x06 | (cassette_input() != 0 ? 1u : 0u));
+    return static_cast<std::uint8_t>(kRs232IdleBits | (cassette_input() != 0 ? kCassetteInputBit : 0u));
   }
 
   [[nodiscard]] std::int64_t now() const { return frame_base_ + cpu_.TotalExecutedCycles; }
@@ -545,21 +562,21 @@ public:
   static constexpr int kPollMargin = 1;
 
   void find_tape_loops() {
-    const auto& b = setup_.rom;
-    for (std::size_t i = 0; i + 8 < b.size(); ++i) {
-      if (b[i] == 0xDB && b[i + 1] == 0xFF && b[i + 2] == 0xE6 && b[i + 3] == 0x01 && b[i + 4] == 0xAB &&
-          b[i + 5] == 0x1F && b[i + 6] == 0x30 && b[i + 7] == 0xF8) {
+    const auto& rom = setup_.rom_;
+    for (std::size_t i = 0; i + 8 < rom.size(); ++i) {
+      if (rom[i] == 0xDB && rom[i + 1] == 0xFF && rom[i + 2] == 0xE6 && rom[i + 3] == 0x01 && rom[i + 4] == 0xAB &&
+          rom[i + 5] == 0x1F && rom[i + 6] == 0x30 && rom[i + 7] == 0xF8) {
         slow_loop_ = static_cast<int>(i);
       }
-      if (b[i] == 0x10 && b[i + 1] == 0xFE) {
+      if (rom[i] == 0x10 && rom[i + 1] == 0xFE) {
         delay_loop_ = static_cast<int>(i);
       }
     }
   }
 
   void step_r(int m1s) {
-    auto& r = cpu_.Regs[Cpu::R];
-    r = static_cast<std::uint16_t>((r & 0x80) | ((r + m1s) & 0x7F));
+    auto& refresh = cpu_.Regs[Cpu::R];
+    refresh = static_cast<std::uint16_t>((refresh & 0x80) | ((refresh + m1s) & 0x7F));
   }
 
   // How many machine T-states `cpu_cycles` of executed code take with the video's wait states. The
@@ -587,11 +604,11 @@ public:
 
   void accelerate_poll() {
     // Only while the loop is waiting: the level it sees now must equal E's bit 0.
-    const auto t = now();
-    if (deck_.ear_bit(t) != ((cpu_.Regs[Cpu::E] & 0x01) != 0)) {
+    const auto time = now();
+    if (deck_.ear_bit(time) != ((cpu_.Regs[Cpu::E] & 0x01) != 0)) {
       return;
     }
-    const auto to_edge = deck_.cycles_to_next_edge(t);
+    const auto to_edge = deck_.cycles_to_next_edge(time);
     if (to_edge < 0) {
       return;
     }
@@ -606,36 +623,36 @@ public:
     ++accelerated_;
   }
 
-  void accelerate_delay(std::uint16_t a) {
-    if (a != delay_loop_ || delay_loop_ < 0) {
+  void accelerate_delay(std::uint16_t address) {
+    if (address != delay_loop_ || delay_loop_ < 0) {
       return;
     }
 
-    int b = cpu_.Regs[Cpu::B];
-    if (b == 0) {
-      b = 256;
+    int remaining = cpu_.Regs[Cpu::B];
+    if (remaining == 0) {
+      remaining = 256;
     }
-    if (b <= 1) {
+    if (remaining <= 1) {
       return;
     }
     // The remaining passes of DJNZ are made at once, the tape moving on by their time.
-    const auto cpu_cycles = static_cast<std::int64_t>(b - 1) * kDelayPass;
+    const auto cpu_cycles = static_cast<std::int64_t>(remaining - 1) * kDelayPass;
     const auto machine = machine_cycles(cpu_cycles);
     advance_wait_phase(cpu_cycles);
     cpu_.Regs[Cpu::B] = 1;
-    step_r(b - 1);
+    step_r(remaining - 1);
     deck_.advance(now(), machine);
     ++accelerated_;
   }
 
-  void on_exec_fetch(std::uint16_t a) {
+  void on_exec_fetch(std::uint16_t address) {
     if (!accelerate_ || !deck_.playing() || deck_.recording()) {
       return;
     }
-    if (a == slow_loop_) {
+    if (address == slow_loop_) {
       accelerate_poll();
     } else {
-      accelerate_delay(a);
+      accelerate_delay(address);
     }
   }
 
@@ -671,13 +688,13 @@ public:
 
   std::uint8_t keyboard_read(std::uint8_t address) {
     polled_ = true;
-    std::uint8_t v = 0;
+    std::uint8_t value = 0;
     for (std::size_t row = 0; row < 8; ++row) {
       if ((address & (1u << row)) != 0) {
-        v = static_cast<std::uint8_t>(v | matrix_[row]);
+        value = static_cast<std::uint8_t>(value | matrix_[row]);
       }
     }
-    return v;
+    return value;
   }
 
   [[nodiscard]] int stick_axis(int player, bool vertical) const {
@@ -769,7 +786,7 @@ public:
     ay_.reset();
     synth_.clear();
     monitor_.reset();
-    if (disk_) {
+    if (disk_ != nullptr) {
       disk_->reset(now());
     }
     deck_.stop(false);
@@ -817,7 +834,7 @@ public:
       regs[static_cast<std::size_t>(r)] = crtc_.reg(r);
     }
     fields_ = counters_.frame; // the cursor's blink, as the field count would have it
-    video_.render(ram_, colour_ram_, font_ram_, setup_.font, control_, regs, fields_, screen_.data());
+    video_.render(ram_, colour_ram_, font_ram_, setup_.font_, control_, regs, fields_, screen_.data());
     feed_monitor(regs);
     monitor_.end_frame();
     // The monitor draws two buffer rows a scanline (for an interlaced signal's separate fields); a
@@ -860,18 +877,18 @@ public:
   // ---- media: tapes ----
 
   struct TapeLink final : devices::TapeHost {
-    Cgenie* m = nullptr;
-    [[nodiscard]] std::int64_t total_cycles() const override { return m->now(); }
+      Cgenie* machine = nullptr;
+      [[nodiscard]] std::int64_t total_cycles() const override { return machine->now(); }
   };
   TapeLink tape_link_ = [this] {
     TapeLink l;
-    l.m = this;
+    l.machine = this;
     return l;
   }();
   devices::TapeDeck deck_;
 
-  void tape_button(int b) {
-    switch (b) {
+  void tape_button(int button) {
+    switch (button) {
     case 0:
       deck_.play();
       break;
@@ -904,13 +921,13 @@ public:
 
   // ---- media: disks ----
 
-  void load_drive(int d) {
-    in_drive_[static_cast<std::size_t>(d)] = disks_[static_cast<std::size_t>(d)].current();
-    if (!disk_) {
+  void load_drive(int drive) {
+    in_drive_[static_cast<std::size_t>(drive)] = disks_[static_cast<std::size_t>(drive)].current();
+    if (disk_ == nullptr) {
       return;
     }
-    const auto* e = disks_[static_cast<std::size_t>(d)].current_entry();
-    disk_->drive(d).disk = e != nullptr ? e->value : nullptr;
+    const auto* entry = disks_[static_cast<std::size_t>(drive)].current_entry();
+    disk_->drive(drive).disk = entry != nullptr ? entry->value : nullptr;
   }
 
   // ---- MediaBay ----
@@ -918,7 +935,7 @@ public:
   [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
 
   [[nodiscard]] bool disk_slot(std::size_t slot) const {
-    return disk_ && slot >= disk_slot_ && slot < media_slots_.size();
+    return disk_ != nullptr && slot >= disk_slot_ && slot < media_slots_.size();
   }
 
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
@@ -957,7 +974,7 @@ public:
 
   void select(std::size_t slot, std::optional<std::size_t> index) override {
     if (disk_slot(slot)) {
-      if (disk_) {
+      if (disk_ != nullptr) {
         disk_->catch_up(now());
       }
       const auto d = slot - disk_slot_;
@@ -1079,36 +1096,38 @@ public:
 
   // ---- DriveLight, DriveActivity, DiskInfo ----
 
-  [[nodiscard]] bool light_on() const override { return deck_.playing() || (disk_ && disk_->busy()); }
-  [[nodiscard]] std::string light_label() const override { return disk_ && disk_->busy() ? "Disk" : "Tape"; }
+  [[nodiscard]] bool light_on() const override { return deck_.playing() || (disk_ != nullptr && disk_->busy()); }
+  [[nodiscard]] std::string light_label() const override {
+    return disk_ != nullptr && disk_->busy() ? "Disk" : "Tape";
+  }
 
   [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
     std::vector<DriveActivity::Drive> out;
-    if (!disk_) {
+    if (disk_ == nullptr) {
       return out;
     }
     for (int d = 0; d < disk_->drive_count(); ++d) {
       const auto& drive = disk_->drive(d);
-      DriveActivity::Drive a;
-      a.kind = "5.25inch";
-      a.motor = drive.motor_on;
-      a.disk = drive.disk != nullptr;
-      a.steps = drive.steps_taken;
-      a.step_ms = 12;
-      out.push_back(a);
+      DriveActivity::Drive activity;
+      activity.kind = "5.25inch";
+      activity.motor = drive.motor_on;
+      activity.disk = drive.disk != nullptr;
+      activity.steps = drive.steps_taken;
+      activity.step_ms = 12;
+      out.push_back(activity);
     }
     return out;
   }
-  [[nodiscard]] int disk_drives() const override { return disk_ ? disk_->drive_count() : 0; }
+  [[nodiscard]] int disk_drives() const override { return disk_ != nullptr ? disk_->drive_count() : 0; }
   [[nodiscard]] DiskInfo::Live disk_live(int drive) const override {
-    if (!disk_) {
+    if (disk_ == nullptr) {
       return {};
     }
     const auto& d = disk_->drive(drive);
     return {d.current_cylinder(), d.motor_on};
   }
   [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int drive) const override {
-    if (!disk_) {
+    if (disk_ == nullptr) {
       return std::nullopt;
     }
     const auto d = static_cast<std::size_t>(drive & 1);
@@ -1120,7 +1139,7 @@ public:
       report_disk_[d] = disk;
       report_changes_[d] = disk->changes();
       std::string name;
-      if (const auto c = disks_[d].current(); c && *c < disks_[d].entries().size()) {
+      if (const auto c = disks_[d].current(); c.has_value() && *c < disks_[d].entries().size()) {
         name = disks_[d].entries()[*c].name;
       }
       report_[d] = devices::disk_info_report(devices::analyse_disk(*disk), std::move(name));
@@ -1194,8 +1213,8 @@ public:
   [[nodiscard]] std::string cpu_name() const override { return "Z80"; }
   [[nodiscard]] std::string pc_register() const override { return "PC"; }
   [[nodiscard]] Disassembly disassemble(std::uint64_t address) const override {
-    auto d = devices::disassemble_z80(static_cast<std::uint16_t>(address), peek_fn());
-    return {std::move(d.text), d.length};
+    auto disassembly = devices::disassemble_z80(static_cast<std::uint16_t>(address), peek_fn());
+    return {std::move(disassembly.text), disassembly.length};
   }
   [[nodiscard]] std::string trace_header() const override { return devices::kZ80TraceHeader; }
   void set_trace_sink(std::function<void(const TraceLine&)> sink) override {
@@ -1220,50 +1239,52 @@ public:
     return true;
   }
   void hook_cpu() {
-    if (!trace_sink_ && !exec_hook_ && !step_hook_) {
+    if (trace_sink_ == nullptr && exec_hook_ == nullptr && step_hook_ == nullptr) {
       cpu_.TraceCallback = nullptr;
       return;
     }
     cpu_.TraceCallback = [this](const char* event) {
       if (event != nullptr) {
-        if (trace_sink_) {
+        if (trace_sink_ != nullptr) {
           trace_sink_({event, {}});
         }
         interrupt_taken_ = true;
         return;
       }
       const auto pc = cpu_.reg16(Cpu::PCl, Cpu::PCh);
-      if (trace_sink_) {
+      if (trace_sink_ != nullptr) {
         trace_sink_({devices::z80_trace_disassembly(pc, peek_fn()), devices::z80_trace_registers(cpu_)});
       }
-      if (exec_hook_) {
+      if (exec_hook_ != nullptr) {
         exec_hook_(pc);
       }
-      if (step_hook_) {
+      if (step_hook_ != nullptr) {
         step_hook_({pc, cpu_.reg16(Cpu::SPl, Cpu::SPh), interrupt_taken_});
       }
       interrupt_taken_ = false;
     };
   }
   [[nodiscard]] std::function<std::uint8_t(std::uint16_t)> peek_fn() const {
-    return [this](std::uint16_t a) { return peek(a); };
+    return [this](std::uint16_t address) { return peek(address); };
   }
 
   // ---- MemoryDomains ----
 
   struct SystemBusDomain final : MemoryDomain {
-    Cgenie* m = nullptr;
+    Cgenie* machine = nullptr;
     [[nodiscard]] std::string_view name() const override { return "System Bus"; }
     [[nodiscard]] std::uint64_t size() const override { return 0x10000; }
-    [[nodiscard]] std::uint8_t peek(std::uint64_t a) const override { return m->peek(static_cast<std::uint16_t>(a)); }
-    void poke(std::uint64_t a, std::uint8_t v) override {
-      const auto address = static_cast<std::uint16_t>(a);
-      if (address >= 0x4000 && address < 0x4000 + static_cast<int>(m->ram_.size())) {
-        m->ram_[address - 0x4000] = v;
-      } else if (address >= 0xF000 && address < 0xF400) {
-        m->colour_ram_[address - 0xF000] = static_cast<std::uint8_t>(v & 0x0F);
-      } else if (address >= 0xF400 && address < 0xF800) {
-        m->font_ram_[address - 0xF400] = v;
+    [[nodiscard]] std::uint8_t peek(std::uint64_t address) const override {
+      return machine->peek(static_cast<std::uint16_t>(address));
+    }
+    void poke(std::uint64_t address64, std::uint8_t value) override {
+      const auto address = static_cast<std::uint16_t>(address64);
+      if (address >= kRamBase && address < kRamBase + static_cast<int>(machine->ram_.size())) {
+        machine->ram_[address - kRamBase] = value;
+      } else if (address >= kColourRamBase && address < kColourRamEnd) {
+        machine->colour_ram_[address - kColourRamBase] = static_cast<std::uint8_t>(value & 0x0F);
+      } else if (address >= kFontRamBase && address < kFontRamEnd) {
+        machine->font_ram_[address - kFontRamBase] = value;
       }
     }
   };
@@ -1273,12 +1294,12 @@ public:
       ram_domain_.rebind(ram_);
       colour_domain_.rebind(colour_ram_);
       font_domain_.rebind(font_ram_);
-      rom_domain_.rebind(setup_.rom);
-      chargen_domain_.rebind(setup_.font);
-      bus_domain_.m = this;
+      rom_domain_.rebind(setup_.rom_);
+      chargen_domain_.rebind(setup_.font_);
+      bus_domain_.machine = this;
       domain_ptrs_ = {&bus_domain_, &ram_domain_, &colour_domain_, &font_domain_, &rom_domain_, &chargen_domain_};
-      if (!setup_.fdc_rom.empty()) {
-        fdc_domain_.rebind(setup_.fdc_rom);
+      if (!setup_.fdc_rom_.empty()) {
+        fdc_domain_.rebind(setup_.fdc_rom_);
         domain_ptrs_.push_back(&fdc_domain_);
       }
     }
@@ -1326,7 +1347,7 @@ public:
         }
         deck_.sync_state(ar);
       });
-      if (disk_) {
+      if (disk_ != nullptr) {
         ar.section("disks", 1, [&] {
           disk_->sync_state(ar);
           for (std::size_t d = 0; d < 2; ++d) {
@@ -1439,9 +1460,9 @@ protected:
     case ServiceId::ExecHooks:
       return static_cast<ExecHooks*>(this);
     case ServiceId::DriveActivity:
-      return disk_ ? static_cast<DriveActivity*>(this) : nullptr;
+      return disk_ != nullptr ? static_cast<DriveActivity*>(this) : nullptr;
     case ServiceId::DiskInfo:
-      return disk_ ? static_cast<DiskInfo*>(this) : nullptr;
+      return disk_ != nullptr ? static_cast<DiskInfo*>(this) : nullptr;
     default:
       return nullptr;
     }
@@ -1452,22 +1473,22 @@ void CrtcListener::crtc_vsync_on() {
   // The CRTC's frame is not clocked (see tick_video); its registers carry the display.
 }
 
-std::uint8_t Link::FetchMemory(std::uint16_t a) { return m->read(a); }
-std::uint8_t Link::ReadMemory(std::uint16_t a) {
-  if (m->ram_access_hook_) [[unlikely]] {
-    m->ram_access_hook_(a, false);
+std::uint8_t Link::FetchMemory(std::uint16_t address) { return machine_->read(address); }
+std::uint8_t Link::ReadMemory(std::uint16_t address) {
+  if (machine_->ram_access_hook_ != nullptr) [[unlikely]] {
+    machine_->ram_access_hook_(address, false);
   }
-  return m->read(a);
+  return machine_->read(address);
 }
-void Link::WriteMemory(std::uint16_t a, std::uint8_t v) {
-  if (m->ram_access_hook_) [[unlikely]] {
-    m->ram_access_hook_(a, true);
+void Link::WriteMemory(std::uint16_t address, std::uint8_t value) {
+  if (machine_->ram_access_hook_ != nullptr) [[unlikely]] {
+    machine_->ram_access_hook_(address, true);
   }
-  m->write(a, v);
+  machine_->write(address, value);
 }
-std::uint8_t Link::ReadHardware(std::uint16_t port) { return m->in(port); }
-void Link::WriteHardware(std::uint16_t port, std::uint8_t v) { m->out(port, v); }
-void Link::OnExecFetch(std::uint16_t a) { m->on_exec_fetch(a); }
+std::uint8_t Link::ReadHardware(std::uint16_t port) { return machine_->in(port); }
+void Link::WriteHardware(std::uint16_t port, std::uint8_t value) { machine_->out(port, value); }
+void Link::OnExecFetch(std::uint16_t address) { machine_->on_exec_fetch(address); }
 
 class CgenieFactory final : public CoreFactory {
 public:

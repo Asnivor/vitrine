@@ -25,6 +25,9 @@ constexpr int kCommand = 0x0C;
 constexpr int kTrack = 0x0D;
 constexpr int kSector = 0x0E;
 constexpr int kData = 0x0F;
+constexpr std::uint8_t kDensityMask = 0xFE;
+constexpr std::uint8_t kDensityCommand = 0xFE;
+constexpr std::uint8_t kDensitySingleBit = 0x01;
 
 } // namespace
 
@@ -46,7 +49,7 @@ bool Disk::ours(std::uint16_t address) const {
 }
 
 void Disk::catch_up(std::int64_t cycle) {
-  auto delta = cycle - last_;
+  std::int64_t delta = cycle - last_;
   last_ = cycle;
   while (delta > 0) {
     const auto step = static_cast<int>(std::min<std::int64_t>(delta, 100'000));
@@ -138,8 +141,8 @@ bool Disk::write(std::uint16_t address, std::uint8_t value, std::int64_t cycle) 
   switch (low) {
   case kCommand:
     // Density is encoded as a pseudo-command (&FE/&FF), as MAME's floppy.cpp has it.
-    if ((value & 0xFE) == 0xFE) {
-      dden_ = (value & 0x01) == 0;
+    if ((value & kDensityMask) == kDensityCommand) {
+      dden_ = (value & kDensitySingleBit) == 0;
       select();
     } else {
       fdc_.write_command(value);

@@ -18,6 +18,13 @@ namespace vitrine::cores::cgenie {
 
 namespace {
 
+constexpr std::uint8_t kGraphicsModeBit = 0x20;
+constexpr std::uint8_t kFontRamModeBit = 0x10;
+constexpr std::uint8_t kCharacterRomModeBit = 0x08;
+constexpr std::uint8_t kCursorBlinkMask = 0x03;
+constexpr std::uint8_t kCursorBlink1 = 0x08;
+constexpr std::uint8_t kCursorBlink2 = 0x10;
+
 // The background colours (MAME's m_palette_bg): black, dark orange, dark green, dark grey, and the
 // separately selected dark purple.
 constexpr std::array<std::uint32_t, 5> kBackgrounds{0xFF000000u, 0xFF702820u, 0xFF287020u, 0xFF484848u, 0xFF700070u};
@@ -60,20 +67,20 @@ void Video::render(std::span<const std::uint8_t> ram, std::span<const std::uint8
   const int cursor_start = regs[10] & 0x1F;
   const int cursor_end = regs[11] & 0x1F;
   bool cursor_blink = true;
-  switch ((regs[10] >> 5) & 0x03) {
+  switch ((regs[10] >> 5) & kCursorBlinkMask) {
   case 1:
     cursor_blink = false;
     break;
   case 2:
-    cursor_blink = (fields & 0x08) != 0;
+    cursor_blink = (fields & kCursorBlink1) != 0;
     break;
   case 3:
-    cursor_blink = (fields & 0x10) != 0;
+    cursor_blink = (fields & kCursorBlink2) != 0;
     break;
   default:
     break;
   }
-  const bool graphics = (control & 0x20) != 0;
+  const bool graphics = (control & kGraphicsModeBit) != 0;
 
   // The display in the middle of the 384 x 256-dot field: 4 characters of border either side and
   // (25 x 8 or 24 x 8) lines of it above and below in the text modes.
@@ -113,7 +120,9 @@ void Video::render(std::span<const std::uint8_t> ram, std::span<const std::uint8
         const bool cursor = cursor_blink && cell == cursor_address && line >= cursor_start && line <= cursor_end;
         if (cursor) {
           glyph = 0xFF;
-        } else if (code < 128 || (code < 192 && (control & 0x10) != 0) || (code >= 192 && (control & 0x08) != 0)) {
+        } else if (code < 128 ||
+                   (code < 192 && (control & kFontRamModeBit) != 0) ||
+                   (code >= 192 && (control & kCharacterRomModeBit) != 0)) {
           const auto offset = static_cast<std::size_t>(code) * 8 + static_cast<std::size_t>(line);
           glyph = line < 8 && offset < char_rom.size() ? char_rom[offset] : 0;
         } else {
