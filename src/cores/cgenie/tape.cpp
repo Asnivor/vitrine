@@ -109,7 +109,7 @@ bool is_cgenie_cas(std::span<const std::uint8_t> data) { return data_start(data)
 
 std::vector<devices::TapeBlock> read_cgenie_cas(std::span<const std::uint8_t> data) {
   const auto start = data_start(data);
-  if (!start) {
+  if (!start.has_value()) {
     throw devices::TapeFormatError("Not a Colour Genie .cas tape: no &66 sync or header");
   }
   Builder b;

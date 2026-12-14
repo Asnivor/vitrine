@@ -21,6 +21,8 @@ public:
 
   static constexpr int kVisibleWidth = 384;  // 48 characters of 8 dots
   static constexpr int kVisibleHeight = 256; // 32 character rows
+  static constexpr std::uint8_t kDarkPurpleBackgroundBit = 0x04;
+  static constexpr std::uint8_t kBackgroundSelectMask = 0x03;
 
   // The 16-colour palette (MAME's, from the RGB values measured for the European and New Zealand
   // machines) and the five background colours the control port selects.
@@ -28,7 +30,9 @@ public:
   static std::uint32_t background_colour(int index);
   // The control port's bits 2 and 6-7 choose the background.
   [[nodiscard]] std::uint32_t background(std::uint8_t control) const {
-    return (control & 0x04) != 0 ? background_colour(4) : background_colour((control >> 6) & 0x03);
+    return (control & kDarkPurpleBackgroundBit) != 0
+               ? background_colour(4)
+               : background_colour((control >> 6) & kBackgroundSelectMask);
   }
 
   // Draws the field into `out` (kVisibleWidth x kVisibleHeight, 0xAARRGGBB), from the video RAM
