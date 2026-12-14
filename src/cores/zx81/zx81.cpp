@@ -4,6 +4,7 @@
 #include "cores/zx81/zx81.h"
 
 #include "common/hash.h"
+#include "cores/zx81/zx81_disk.h"
 #include "cores/zx81/zx81_tape.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
@@ -17,6 +18,7 @@
 #include <bit>
 #include <cctype>
 #include <filesystem>
+#include <memory>
 #include <utility>
 
 namespace vitrine::cores {
@@ -33,6 +35,7 @@ constexpr int kMaxHeight = 256;
 constexpr int kLeft = 102;
 constexpr std::uint8_t kWhite = 0;
 constexpr std::uint8_t kBlack = 1;
+constexpr int kLarkenLdosBytes = 2048;
 
 // The cassette routines are at the same addresses in the supported Sinclair and Timex ROMs.
 constexpr std::uint16_t kLoad = 0x0340, kReadByte = 0x034C, kWaitForBurst = 0x0350;
@@ -105,6 +108,8 @@ const SettingsSchema& zx81_sync_schema() {
     s.add_enum(
         "ram", "RAM", "Total installed RAM, including expansion packs.", "auto",
         {{"auto", "Model default"}, {"1", "1 KB"}, {"2", "2 KB"}, {"16", "16 KB"}, {"32", "32 KB"}, {"48", "48 KB"}});
+    s.add_enum("disk", "Disk interface", "The Larken LDOS disk system.", "none",
+               {{"none", "None"}, {"larken", "Larken LDOS"}});
     s.add_bool("flash_load", "Flash load", "Pass program image bytes to the ROM loader without cassette delays.",
                false);
     s.add_bool("accelerate", "Accelerate tape loader", "Shorten the ROM's wait for the next tape burst.", true);
@@ -138,7 +143,9 @@ class Zx81 final : public Core,
                    public MediaBay,
                    public TapeDeckStatus,
                    public OnScreenKeyboard,
-                   public DriveLight {
+                   public DriveLight,
+                   public DriveActivity,
+                   public DiskInfo {
 public:
   using Cpu = devices::Z80<Link>;
 
@@ -154,7 +161,10 @@ public:
       throw SettingsError("The RAM setting is smaller than the machine's built-in RAM");
     }
     ram_.resize(static_cast<std::size_t>(kb) * 1024);
-    const std::string id = model == "ts1500" ? "zx81.ts1500" : "zx81.rom";
+    larken_ = sync.get_string("disk") == "larken";
+    // LDOS calls the later ROMs' FAST/SLOW entry points at &0F23 and &0F2B; the first edition has
+    // other code there (see docs/zx81.md).
+    const std::string id = model == "ts1500" ? "zx81.ts1500" : larken_ ? "zx81.rom_larken" : "zx81.rom";
     auto rom = params.firmware ? params.firmware(id) : std::nullopt;
     if (!rom || rom->size() != 8192) {
       throw std::runtime_error("Missing 8 KB ZX81 firmware (" + id + ")");
@@ -162,6 +172,14 @@ public:
     rom_ = std::move(*rom);
     flash_ = sync.get_bool("flash_load");
     accelerate_ = sync.get_bool("accelerate");
+    if (larken_) {
+      auto ldos = params.firmware ? params.firmware("zx81.larken") : std::nullopt;
+      if (!ldos || ldos->size() != kLarkenLdosBytes) {
+        throw std::runtime_error("Missing 2 KB Larken LDOS firmware (zx81.larken)");
+      }
+      ldos_rom_ = std::move(*ldos);
+      larken_ram_.assign(zx81::kLarkenBufferBytes, 0);
+    }
     ram_domain_.rebind(ram_);
     rom_domain_.rebind(rom_);
     for (const auto& row : kKeys) {
@@ -175,6 +193,13 @@ public:
     const std::array names{controls.play, controls.stop, controls.rewind, controls.next_block, controls.prev_block};
     for (std::size_t i = 0; i < names.size(); ++i) {
       tape_buttons_[i] = controller_.add_button(names[i], "Tape");
+    }
+    media_slots_.push_back({"tape", "Tape", {"p", "81", "tzx", "wav", "csw"}});
+    if (larken_) {
+      disk_slots_[0] = media_slots_.size();
+      media_slots_.push_back({"disk", "Drive 1", {"lark"}});
+      disk_slots_[1] = media_slots_.size();
+      media_slots_.push_back({"disk2", "Drive 2", {"lark"}});
     }
     present(false);
   }
@@ -254,6 +279,25 @@ public:
       }
       deck_.sync_state(ar);
       ar.sync("Flash byte", flash_byte_);
+      if (larken_) {
+        ar.sync_array("Larken RAM", std::span(larken_ram_));
+        disk_controller_.sync_state(ar);
+        ar.section("Larken media", 1, [&] {
+          for (int d = 0; d < 2; ++d) {
+            disks_[static_cast<std::size_t>(d)].sync_state(ar, "zx81/disk" + std::to_string(d));
+          }
+        });
+        if (ar.is_reading()) {
+          bind_disks();
+        }
+        for (int d = 0; d < 2; ++d) {
+          for (auto& entry : disks_[static_cast<std::size_t>(d)].entries()) {
+            if (entry.value) {
+              entry.value->sync_state(ar);
+            }
+          }
+        }
+      }
       if (ar.is_reading()) {
         present(now() - last_field_ < frame_cycles() * 2);
       }
@@ -280,6 +324,10 @@ public:
       return static_cast<OnScreenKeyboard*>(this);
     case ServiceId::DriveLight:
       return static_cast<DriveLight*>(this);
+    case ServiceId::DriveActivity:
+      return larken_ ? static_cast<DriveActivity*>(this) : nullptr;
+    case ServiceId::DiskInfo:
+      return larken_ ? static_cast<DiskInfo*>(this) : nullptr;
     default:
       return nullptr;
     }
@@ -302,10 +350,20 @@ private:
     return (address & 0x4000) ? (address & 0x3FFF) % static_cast<int>(ram_.size()) : -1;
   }
   [[nodiscard]] std::uint8_t read(std::uint16_t address) const {
+    if (larken_ && address >= 0x3000 && address < 0x3800) {
+      return larken_ram_[static_cast<std::size_t>(address - 0x3000)];
+    }
+    if (larken_ && address >= 0x3800 && address < 0x4000) {
+      return ldos_rom_[static_cast<std::size_t>(address - 0x3800)];
+    }
     const int offset = ram_offset(address);
     return offset < 0 ? rom_[address & 0x1FFF] : ram_[static_cast<std::size_t>(offset)];
   }
   void poke(std::uint16_t address, std::uint8_t value) {
+    if (larken_ && address >= 0x3000 && address < 0x3800) {
+      larken_ram_[static_cast<std::size_t>(address - 0x3000)] = value;
+      return;
+    }
     const int offset = ram_offset(address);
     if (offset >= 0) {
       ram_[static_cast<std::size_t>(offset)] = value;
@@ -342,7 +400,7 @@ private:
 
   std::uint8_t in(std::uint16_t port) {
     if ((port & 1) != 0) {
-      return 0xFF;
+      return larken_ ? disk_controller_.read(port, now()) : 0xFF;
     }
     if (!nmi_enabled_ && !vsync_) {
       vsync_ = true;
@@ -362,7 +420,10 @@ private:
     return result;
   }
 
-  void out(std::uint16_t port) {
+  void out(std::uint16_t port, std::uint8_t value) {
+    if (larken_ && (port & 1) != 0) {
+      disk_controller_.write(port, value, now());
+    }
     if (vsync_) {
       vsync_ = false;
       if (now() - sync_start_ >= 2 * kLine) {
@@ -395,6 +456,12 @@ private:
       field_.fill(kWhite);
       completed_.fill(kWhite);
       deck_.stop(false);
+      if (larken_) {
+        disk_controller_.reset();
+        if (power && !power_held_) {
+          std::ranges::fill(larken_ram_, std::uint8_t{0});
+        }
+      }
     }
     power_held_ = power;
     reset_held_ = reset;
@@ -493,7 +560,28 @@ private:
     flash_byte_ = 0;
   }
   std::span<const MediaSlot> slots() const override { return media_slots_; }
+  [[nodiscard]] int drive_of(std::size_t slot) const {
+    return slot == disk_slots_[0] ? 0 : slot == disk_slots_[1] ? 1 : -1;
+  }
+  void bind_disks() {
+    for (std::size_t d = 0; d < disks_.size(); ++d) {
+      const auto* entry = disks_[d].current_entry();
+      disk_controller_.bind_disk(static_cast<int>(d), entry ? entry->value.get() : nullptr);
+    }
+  }
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
+    if (const int drive = drive_of(slot); drive >= 0) {
+      if (!zx81::is_larken_image(image)) {
+        throw std::runtime_error("Unsupported Larken disk image (expected 158,720 bytes: 80 tracks of 1,984)");
+      }
+      const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+      auto disk = std::make_shared<zx81::LarkenDisk>(std::move(image));
+      const auto index = disks_[static_cast<std::size_t>(drive)].add(std::move(name), hash, std::move(disk));
+      if (!disks_[static_cast<std::size_t>(drive)].current()) {
+        select(slot, index);
+      }
+      return index;
+    }
     if (slot != 0) {
       throw std::runtime_error("Unknown ZX81 media slot");
     }
@@ -519,9 +607,17 @@ private:
     return index;
   }
   void select(std::size_t slot, std::optional<std::size_t> index) override {
-    if (slot == 0 && index != tapes_.current()) {
-      tapes_.set_current(index);
-      load_tape();
+    if (slot == 0) {
+      if (index != tapes_.current()) {
+        tapes_.set_current(index);
+        load_tape();
+      }
+      return;
+    }
+    if (const int drive = drive_of(slot); drive >= 0) {
+      auto& queue = disks_[static_cast<std::size_t>(drive)];
+      queue.set_current(index);
+      bind_disks();
     }
   }
   void remove(std::size_t slot, std::size_t index) override {
@@ -530,13 +626,68 @@ private:
         select(0, std::nullopt);
       }
       tapes_.remove(index);
+      return;
+    }
+    if (const int drive = drive_of(slot); drive >= 0) {
+      auto& queue = disks_[static_cast<std::size_t>(drive)];
+      if (queue.current() == index) {
+        select(slot, std::nullopt);
+      }
+      queue.remove(index);
+      bind_disks();
     }
   }
   std::vector<std::string> queue(std::size_t slot) const override {
-    return slot == 0 ? tapes_.names() : std::vector<std::string>{};
+    if (slot == 0) {
+      return tapes_.names();
+    }
+    if (const int drive = drive_of(slot); drive >= 0) {
+      return disks_[static_cast<std::size_t>(drive)].names();
+    }
+    return {};
   }
   std::optional<std::size_t> current(std::size_t slot) const override {
-    return slot == 0 ? tapes_.current() : std::nullopt;
+    if (slot == 0) {
+      return tapes_.current();
+    }
+    if (const int drive = drive_of(slot); drive >= 0) {
+      return disks_[static_cast<std::size_t>(drive)].current();
+    }
+    return std::nullopt;
+  }
+  [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
+    const int drive = drive_of(slot);
+    if (drive < 0) {
+      return std::nullopt;
+    }
+    const auto& queue = disks_[static_cast<std::size_t>(drive)];
+    const auto* entry = queue.current_entry();
+    return entry && entry->value ? std::optional<bool>(entry->value->write_protected) : std::nullopt;
+  }
+  bool set_write_protected(std::size_t slot, bool on) override {
+    const int drive = drive_of(slot);
+    if (drive < 0) {
+      return false;
+    }
+    auto& queue = disks_[static_cast<std::size_t>(drive)];
+    auto* entry = queue.current_entry();
+    if (!entry || !entry->value) {
+      return false;
+    }
+    entry->value->write_protected = on;
+    return true;
+  }
+  [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    const int drive = drive_of(slot);
+    if (drive < 0) {
+      return std::nullopt;
+    }
+    const auto& queue = disks_[static_cast<std::size_t>(drive)];
+    if (index >= queue.entries().size() || !queue.entries()[index].value ||
+        !queue.entries()[index].value->has_writes()) {
+      return std::nullopt;
+    }
+    return Written{queue.entries()[index].value->image(), "lark"};
   }
   bool seek(std::size_t slot, std::size_t pos) override {
     if (slot != 0 || pos >= deck_.blocks().size()) {
@@ -570,8 +721,73 @@ private:
     }
     return result;
   }
-  bool light_on() const override { return playing(); }
-  std::string light_label() const override { return "Tape"; }
+  bool light_on() const override { return playing() || (larken_ && disk_controller_.motor_on()); }
+  std::string light_label() const override { return larken_ && disk_controller_.motor_on() ? "Disk" : "Tape"; }
+
+  // ---- DriveActivity and DiskInfo ----
+
+  [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
+    std::vector<DriveActivity::Drive> out;
+    if (!larken_) {
+      return out;
+    }
+    for (int d = 0; d < 2; ++d) {
+      DriveActivity::Drive activity;
+      activity.kind = "5.25inch";
+      activity.motor = disk_controller_.motor_on(d);
+      const auto* entry = disks_[static_cast<std::size_t>(d)].current_entry();
+      activity.disk = entry != nullptr && entry->value != nullptr;
+      activity.steps = disk_controller_.steps(d);
+      activity.bumps = disk_controller_.bumps(d);
+      activity.step_ms = 6;
+      out.push_back(std::move(activity));
+    }
+    return out;
+  }
+  [[nodiscard]] int disk_drives() const override { return larken_ ? 2 : 0; }
+  [[nodiscard]] DiskInfo::Live disk_live(int drive) const override {
+    const int d = drive & 1;
+    return {disk_controller_.cylinder(d), disk_controller_.motor_on(d)};
+  }
+  [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int drive) const override {
+    if (!larken_) {
+      return std::nullopt;
+    }
+    const auto d = static_cast<std::size_t>(drive & 1);
+    const auto* entry = disks_[d].current_entry();
+    if (entry == nullptr || !entry->value) {
+      return std::nullopt;
+    }
+    const auto& disk = *entry->value;
+    if (report_disk_[d] != &disk || report_changes_[d] != disk.changes()) {
+      report_disk_[d] = &disk;
+      report_changes_[d] = disk.changes();
+      DiskInfo::Report report;
+      report.name = entry->name;
+      report.cylinders = zx81::kLarkenCylinders;
+      report.sides = 2;
+      report.layout = "80 tracks of 1984 bytes";
+      report.filesystem = "Larken LDOS";
+      const auto directory = zx81::read_larken_directory(disk.image());
+      report.free_bytes = directory.free_tracks * 1960;
+      for (const auto& file : directory.files) {
+        DiskInfo::File out;
+        out.name = file.name;
+        out.size = file.size;
+        out.detail = std::to_string(file.blocks) + (file.blocks == 1 ? " block" : " blocks");
+        report.files.push_back(std::move(out));
+      }
+      for (int track = 0; track < zx81::kLarkenTracks; ++track) {
+        DiskInfo::Track t;
+        t.cylinder = track / 2;
+        t.side = track & 1;
+        t.present = true;
+        report.tracks.push_back(std::move(t));
+      }
+      report_[d] = std::move(report);
+    }
+    return report_[d];
+  }
 
   KeyboardStyle keyboard_style() const override { return {"zx81"}; }
   std::vector<KeyboardRow> keyboard_layout() const override {
@@ -716,6 +932,11 @@ private:
 
   Cpu cpu_;
   std::vector<std::uint8_t> rom_, ram_;
+  bool larken_ = false;
+  std::vector<std::uint8_t> ldos_rom_, larken_ram_;
+  zx81::LarkenController disk_controller_;
+  std::array<MediaQueue<std::shared_ptr<zx81::LarkenDisk>>, 2> disks_;
+  std::array<std::size_t, 2> disk_slots_{~std::size_t{0}, ~std::size_t{0}};
   ControllerDefinition controller_{"ZX81 Keyboard"};
   std::array<std::uint8_t, 8> matrix_{};
   std::size_t reset_button_ = 0, power_button_ = 0;
@@ -735,7 +956,7 @@ private:
   TapeLink tape_link_;
   devices::TapeDeck deck_;
   MediaQueue<Tape> tapes_;
-  const std::array<MediaSlot, 1> media_slots_{{{"tape", "Tape", {"p", "81", "tzx", "wav", "csw"}}}};
+  std::vector<MediaSlot> media_slots_;
   bool flash_ = false, accelerate_ = true, loading_ = false;
   std::uint32_t flash_byte_ = 0;
 
@@ -745,6 +966,9 @@ private:
   std::function<void(std::uint64_t, std::uint8_t)> port_hook_;
   std::function<void(std::uint64_t, bool)> ram_hook_;
   bool interrupt_taken_ = false;
+  mutable std::array<const zx81::LarkenDisk*, 2> report_disk_{};
+  mutable std::array<std::uint64_t, 2> report_changes_{};
+  mutable std::array<DiskInfo::Report, 2> report_;
   BusDomain bus_domain_;
   ByteSpanDomain ram_domain_{"RAM", {}};
   ByteSpanDomain rom_domain_{"ROM", {}, false};
@@ -769,7 +993,7 @@ void Link::WriteHardware(std::uint16_t port, std::uint8_t value) {
   if (machine->port_hook_) [[unlikely]] {
     machine->port_hook_(port, value);
   }
-  machine->out(port);
+  machine->out(port, value);
 }
 void Link::OnExecFetch(std::uint16_t address) {
   if (address == kLoad ||
@@ -820,6 +1044,15 @@ public:
                             "Timex Sinclair 1500 BASIC ROM (required for TS1500)",
                             false,
                             {{"3eb437359221b4406d236085ec66fa02278e7495", 8192, "TS1500 (ts1500_d2364c_649.u2)"}}},
+        FirmwareRequirement{"zx81.rom_larken",
+                            "Later Sinclair ZX81 BASIC ROM (second or third edition; required for the Larken disk)",
+                            false,
+                            {{"7b143ee964e9ada89d1f9e88f0bd48d919184cfc", 8192, "ZX81 second edition (zx81a.rom)"},
+                             {"c6d8e06cb936989f6e1cc7a56d1f092da854a515", 8192, "ZX81 third edition (zx81b.rom)"}}},
+        FirmwareRequirement{"zx81.larken",
+                            "Larken LDOS 2 KB EPROM (required for the Larken disk system)",
+                            false,
+                            {{"94320d9a265730a74de8f360d2cb66a4c851c45d", 2048, "Larken LDOS (larken81.rom)"}}},
     };
     return requirements;
   }

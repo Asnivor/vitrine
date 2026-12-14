@@ -431,7 +431,7 @@ add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-add_library(vitrine_zx81 STATIC zx81/zx81.cpp zx81/zx81.h zx81/zx81_tape.h)
+add_library(vitrine_zx81 STATIC zx81/zx81.cpp zx81/zx81.h zx81/zx81_disk.cpp zx81/zx81_disk.h zx81/zx81_tape.h)
 target_link_libraries(vitrine_zx81 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_zx81)
 add_library(vitrine_aquarius STATIC

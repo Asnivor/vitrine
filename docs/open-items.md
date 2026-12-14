@@ -29,10 +29,10 @@ Where each core stands on disks (checked against the code, 2026-12-14). Detail i
 
 | State | Cores |
 |---|---|
-| **No disk drive at all** | **Sord M5** (the FD-5 unit, its ROM declared), **Exidy Sorcerer** (the Exidy video/disk unit), **Sharp MZ** (MZ-80FD, MZ-1E05 and MZ-1E14 with their ROMs in hand, the MZ-800's disks and Quick Disks), **Mattel Aquarius** (the Quick Disk: its AQ-DOS ROM is local, the drive is unemulated by MAME too, and it shares the MZ-800's Mitsumi drive), **Jupiter Ace** (the Deep Thought interface: ROM, boot patch, schematic and format all in hand), **ZX81** (Larken: ROM and manual in hand; ZXpand). The ZX80 had none worth building |
+| **No disk drive at all** | **Sord M5** (the FD-5 unit, its ROM declared), **Exidy Sorcerer** (the Exidy video/disk unit), **Sharp MZ** (MZ-80FD, MZ-1E05 and MZ-1E14 with their ROMs in hand, the MZ-800's disks and Quick Disks), **Mattel Aquarius** (the Quick Disk: its AQ-DOS ROM is local, the drive is unemulated by MAME too, and it shares the MZ-800's Mitsumi drive), **Jupiter Ace** (the Deep Thought interface: ROM, boot patch, schematic and format all in hand). The ZX81's Larken is built; its ZXpand remains. The ZX80 had none worth building |
 | **Built, but blocked or partly working** | **Enterprise**: EXDOS hangs EXOS's start, so it is off by default. **Spectravideo**: the SV-801 controller is built, but there is no Disk BASIC or CP/M firmware to boot. **Colour Genie**: the EG2013 is built but untested with a real disk (none in TOSEC). **TI-99/4A**: single density only. **VTech**: reads only, no write-back. **Acorn Atom**: the 8271 reads, but a full `*DOS` session is untried. **Einstein**: several TOSEC games stay on a blank screen; write-back untested |
 | **High-level only** | **Commodore PET**: the IEEE drives are emulated at the DOS level, not by running their ROMs; sequential and relative files and the command channel are incomplete |
-| **Working** | ZX Spectrum (+3, +D, DISCiPLE, Opus, Beta 128, Didaktik), Amstrad CPC, PCW, SAM Coupé, BBC Micro, Electron, C64, C128, VIC-20, C16/Plus4 (true 1541/1551/1571/1581), Atari 8-bit, Apple II, Dragon/CoCo, Oric, MSX, MTX, TRS-80, Lynx |
+| **Working** | ZX Spectrum (+3, +D, DISCiPLE, Opus, Beta 128, Didaktik), Amstrad CPC, PCW, SAM Coupé, BBC Micro, Electron, C64, C128, VIC-20, C16/Plus4 (true 1541/1551/1571/1581), Atari 8-bit, Apple II, Dragon/CoCo, Oric, MSX, MTX, TRS-80, Lynx, ZX81 (Larken LDOS; no original Larken images, `.lark` defined from the ROM) |
 
 ## Wanted from outside archive.org
 
@@ -47,7 +47,6 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
   add-on.
 - **Sharp MZ floppies**: MZ-80K (MZ-80FD) and MZ-700 (MZ-1E05) disk images. The MZ-1E05 and MZ-1E14 ROMs, MZ-800
   disks (Extended DSK) and Quick Disk images were found; see [mz.md](mz.md).
-- **ZX81 disks**: Larken disk images (its ROM and manual were found; see [zx81.md](zx81.md)).
 - **Electron**: an original Cumana disc, to check its catalogue.
 - **Dragon**: Stewart Orchard's tmgtest and VDG/SAM glitch tests (not public).
 - **Colour Genie**: the manual's keyboard diagram, or a sharp photograph of the keyboard (the row ends).
@@ -91,7 +90,7 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | VTech Laser / VZ | [vtech.md](vtech.md) Open items | Loader acceleration (the ROM times every pulse), disk write-back |
 | VIC-20 | [vic20.md](vic20.md) §10 | VIA CB1 shift modes, Tokra's $9000 test, banked cartridge menus, user port and RS-232, blanking timings |
 | ZX80 | [zx80.md](zx80.md) §9 | Loader acceleration, hi-res tricks, ZX Printer, MicroAce, 8K-ROM keyboard, border widths |
-| ZX81 | [zx81.md](zx81.md) Open items | **No disks** (Larken, ZXpand), hi-res modes, ZX Printer, Chroma 81, QS sound, Lambda and other clones, cassette recording |
+| ZX81 | [zx81.md](zx81.md) Open items | ZXpand (Larken LDOS is built; no original Larken images), hi-res modes, ZX Printer, Chroma 81, QS sound, Lambda and other clones, cassette recording |
 | ZX Spectrum | [plusd.md](plusd.md), [interface1.md](interface1.md), [ferranti-ula.md](ferranti-ula.md) and the other ZX docs | Each peripheral's doc has its status. ULA snow, gate traces and Membrain are in [ferranti-ula.md](ferranti-ula.md) |
 
 ## Not recorded in a core's doc
