@@ -2233,3 +2233,18 @@ body .dropdown-sheet {
 .osk.vtech .lg-main1 { left: 5dp; bottom: 4dp; font-size: 15dp; }
 .osk.vtech .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
 .osk.vtech .lg-below1 { left: 0; right: 0; bottom: 2dp; font-size: 7dp; color: #b9bcc0; text-align: center; }
+/* The Mattel Aquarius (cores/aquarius/keyboard.cpp): the black case, light blue chiclet keys with dark legends,
+   the shifted symbol small at the top right and the CTL keyword printed above the key. */
+.osk.aquarius { background-color: #17181bf2; border-color: #35363d; }
+.osk.aquarius .osk-row { height: 48dp; }
+.osk.aquarius .osk-key {
+  height: 44dp; border-radius: 4dp; color: #141a24;
+  background-color: #6f9fd0; border: 1dp #93bde8; border-bottom-color: #3f6288; border-right-color: #54779c;
+.osk.aquarius .osk-key:hover { background-color: #82b1e0; }
+.osk.aquarius .osk-key.modifier { background-color: #4d6f96; border-color: #6f92b8; }
+.osk.aquarius .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.aquarius .lg-top1 { left: 6dp; top: 2dp; font-size: 8dp; }
+.osk.aquarius .lg-topright1 { left: auto; right: 4dp; top: 2dp; font-size: 8dp; }
+.osk.aquarius .lg-main1 { left: 6dp; top: 14dp; font-size: 14dp; }
+.osk.aquarius .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.aquarius .lg-above2 { left: 0; right: 0; bottom: 46dp; font-size: 7.5dp; text-align: center; color: #cfe4f8; }
