@@ -8,10 +8,14 @@
 #include "cores/registry.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "host/media/media_files.h"
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cctype>
 #include <filesystem>
 #include <fstream>
@@ -104,6 +108,14 @@ void type(host::Session& s, const std::string& text) {
       press(s, {"Key Shift", "Key Colon"});
     } else if (c == '+') {
       press(s, {"Key Shift", "Key Semicolon"});
+    } else if (c == '.') {
+      press(s, {"Key Period"});
+    } else if (c == ',') {
+      press(s, {"Key Comma"});
+    } else if (c == '-') {
+      press(s, {"Key Minus"});
+    } else if (c == '/') {
+      press(s, {"Key Slash"});
     } else if (c >= 'A' && c <= 'Z') {
       press(s, {"Key Shift", std::string("Key ") + c});
     } else {
@@ -149,6 +161,37 @@ int frames_to_prompt(host::Session& s, int limit) {
     }
   }
   return -1;
+}
+
+// The screen's last line with something on it, trimmed (CP/M leaves the rest of its 30 lines blank).
+std::string last_screen_line(host::Session& s) {
+  const auto text = screen_text(s);
+  for (int row = 29; row >= 0; --row) {
+    std::string line = text.substr(static_cast<std::size_t>(row) * 65, 64);
+    const auto first = line.find_first_not_of(' ');
+    if (first == std::string::npos) {
+      continue;
+    }
+    const auto last = line.find_last_not_of(' ');
+    return line.substr(first, last - first + 1);
+  }
+  return {};
+}
+
+bool cpm_at_prompt(host::Session& s) {
+  const auto line = last_screen_line(s);
+  return line.find('>') != std::string::npos && line.size() <= 4;
+}
+
+// Frames until CP/M next shows its A> prompt at the bottom of the screen.
+bool run_to_cpm_prompt(host::Session& s, int limit) {
+  for (int frame = 0; frame < limit; frame += 5) {
+    run(s, 5);
+    if (cpm_at_prompt(s)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 } // namespace
@@ -322,6 +365,241 @@ TEST_CASE("Sorcerer: a .snp snapshot restores the game (local)", "[sorcerer][loc
   const auto state = s->save_state();
   s->load_state(state);
   CHECK(s->save_state() == state);
+}
+
+namespace {
+const std::filesystem::path kCpmZip =
+    kLocal / "sorcerer/mame-sl/sorcerer_flop/sorcerer_flop/cpm.zip";
+
+bool have_disk_firmware() {
+  if (!have_firmware()) {
+    return false;
+  }
+  const auto* f = cores::find_core("sorcerer");
+  host::FirmwareManager fw(kLocal / "firmware", {});
+  for (const auto& r : f->firmware()) {
+    if ((r.id == "sorcerer.diskboot" || r.id == "sorcerer.videodisk") && !fw.resolve(r).found()) {
+      return false;
+    }
+  }
+  return true;
+}
+
+std::unique_ptr<host::Session> boot_disk() {
+  static host::FirmwareManager fw(kLocal / "firmware", std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  const auto* f = cores::find_core("sorcerer");
+  REQUIRE(f != nullptr);
+  host::SessionOptions o;
+  o.firmware = fw.provider(f->firmware());
+  emu::SettingsValues sync_values(f->sync_schema());
+  sync_values.set("model", "Sorcerer");
+  sync_values.set("disk", "Micropolis");
+  for (const auto& [k, v] : f->model_sync_defaults("Sorcerer")) {
+    sync_values.set(k, v);
+  }
+  emu::SettingsValues settings_values(f->settings_schema());
+  settings_values.set("display", "Clean");
+  auto s = std::make_unique<host::Session>(*f, sync_values, settings_values, o);
+  auto* bay = s->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const auto files = host::read_media_files(kCpmZip, *bay, 3);
+  REQUIRE_FALSE(files.empty());
+  s->insert_media(3, files.front().data, files.front().name);
+  return s;
+}
+
+// Boots CP/M from the inserted disk (GO BC00 at the monitor's prompt) to its A> prompt.
+bool boot_cpm(host::Session& s) {
+  if (frames_to_prompt(s, 300) < 0) {
+    return false;
+  }
+  run(s, 30);
+  type(s, "GO BC00\n");
+  return run_to_cpm_prompt(s, 3000);
+}
+} // namespace
+
+TEST_CASE("Sorcerer: CP/M boots from the Micropolis disk (local)", "[sorcerer][local]") {
+  if (!have_disk_firmware() || !std::filesystem::exists(kCpmZip)) {
+    SKIP("the Sorcerer disk firmware or the CP/M disks are not in tests/data/local");
+  }
+  auto s = boot_disk();
+  REQUIRE(frames_to_prompt(*s, 300) >= 0);
+  run(*s, 30);
+  type(*s, "GO BC00\n");
+  REQUIRE(run_to_cpm_prompt(*s, 3000));
+  INFO(screen_text(*s));
+  CHECK(screen_text(*s).find("CP/M") != std::string::npos);
+
+  auto* drives = s->core().service<emu::DriveActivity>();
+  REQUIRE(drives != nullptr);
+  const auto list = drives->drives();
+  REQUIRE(list.size() == 4);
+  CHECK(list[0].kind == "5.25inch");
+  CHECK(list[0].disk);
+  CHECK(list[0].motor);
+  CHECK(list[0].steps > 0);
+
+  auto* info = s->core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  REQUIRE(info->disk_drives() == 4);
+  const auto report = info->disk_report(0);
+  REQUIRE(report.has_value());
+  CHECK(report->filesystem == "CP/M");
+  CHECK(report->layout == "16 sectors of 256 bytes");
+  bool has_diskcopy = false;
+  for (const auto& f : report->files) {
+    has_diskcopy = has_diskcopy || f.name == "DISKCOPY.COM";
+  }
+  CHECK(has_diskcopy);
+
+  type(*s, "DIR\n");
+  REQUIRE(run_to_cpm_prompt(*s, 1200));
+  INFO(screen_text(*s));
+  CHECK(screen_text(*s).find("A: ") != std::string::npos);
+  CHECK(screen_text(*s).find("EXBASIC") != std::string::npos);
+
+  auto* bay = s->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  CHECK_FALSE(bay->written(3, 0).has_value());
+
+  type(*s, "SAVE 1 TEST.DAT\n");
+  REQUIRE(run_to_cpm_prompt(*s, 600));
+  INFO(screen_text(*s));
+  const auto written = bay->written(3, 0);
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "dsk");
+  CHECK(written->image.size() == 332640);
+  const auto saved_report = devices::analyse_disk(devices::load_disk_image(written->image));
+  bool has_test = false;
+  for (const auto& f : saved_report.files) {
+    if (f.name == "TEST.DAT") {
+      has_test = true;
+      CHECK(f.size == 256);
+    }
+  }
+  CHECK(has_test);
+
+  // Read the saved file back after a reset: a fresh machine booted from the written disk sees it.
+  auto readback = boot_disk();
+  readback->insert_media(3, written->image, "written.dsk");
+  REQUIRE(frames_to_prompt(*readback, 300) >= 0);
+  run(*readback, 30);
+  type(*readback, "GO BC00\n");
+  REQUIRE(run_to_cpm_prompt(*readback, 3000));
+  type(*readback, "DIR TEST.DAT\n");
+  REQUIRE(run_to_cpm_prompt(*readback, 600));
+  INFO(screen_text(*readback));
+  CHECK(screen_text(*readback).find("TEST.DAT") != std::string::npos);
+}
+
+TEST_CASE("Sorcerer: a program runs from the CP/M disk (local)", "[sorcerer][local]") {
+  if (!have_disk_firmware() || !std::filesystem::exists(kCpmZip)) {
+    SKIP("the Sorcerer disk firmware or the CP/M disks are not in tests/data/local");
+  }
+  auto s = boot_disk();
+  REQUIRE(frames_to_prompt(*s, 300) >= 0);
+  run(*s, 30);
+  type(*s, "GO BC00\n");
+  REQUIRE(run_to_cpm_prompt(*s, 3000));
+  const int lit_before = non_blank(*s);
+  type(*s, "MAZE\n");
+  run(*s, 60);
+  INFO(screen_text(*s));
+  CHECK(screen_text(*s).find("Enter level of play") != std::string::npos);
+  type(*s, "0\n");
+  run(*s, 120);
+  INFO(screen_text(*s));
+  CHECK(non_blank(*s) > lit_before);
+}
+
+TEST_CASE("Sorcerer: the disk interface is deterministic and savestates replay (local)", "[sorcerer][local]") {
+  if (!have_disk_firmware() || !std::filesystem::exists(kCpmZip)) {
+    SKIP("the Sorcerer disk firmware or the CP/M disks are not in tests/data/local");
+  }
+  auto a = boot_disk();
+  REQUIRE(boot_cpm(*a));
+  const auto state = a->save_state();
+  run(*a, 60);
+  const auto expected = a->digest();
+
+  auto b = boot_disk();
+  REQUIRE(boot_cpm(*b));
+  run(*b, 60);
+  CHECK(b->digest() == expected);
+
+  auto c = boot_disk();
+  c->load_state(state);
+  run(*c, 60);
+  CHECK(c->digest() == expected);
+}
+
+TEST_CASE("Sorcerer: a written disk is part of the savestate (local)", "[sorcerer][local]") {
+  if (!have_disk_firmware() || !std::filesystem::exists(kCpmZip)) {
+    SKIP("the Sorcerer disk firmware or the CP/M disks are not in tests/data/local");
+  }
+  auto s = boot_disk();
+  REQUIRE(boot_cpm(*s));
+  auto* bay = s->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const auto before = s->save_state();
+  CHECK_FALSE(bay->written(3, 0).has_value());
+
+  type(*s, "SAVE 1 TEST.DAT\n");
+  REQUIRE(run_to_cpm_prompt(*s, 600));
+  REQUIRE(bay->written(3, 0).has_value());
+  const auto after = s->save_state();
+
+  s->load_state(before);
+  CHECK_FALSE(bay->written(3, 0).has_value());
+  s->load_state(after);
+  const auto back = bay->written(3, 0);
+  REQUIRE(back.has_value());
+  const auto report = devices::analyse_disk(devices::load_disk_image(back->image));
+  bool has_test = false;
+  for (const auto& f : report.files) {
+    has_test = has_test || f.name == "TEST.DAT";
+  }
+  CHECK(has_test);
+}
+
+TEST_CASE("Sorcerer: the video/disk unit's boot ROM and drives are fitted (local)", "[sorcerer][local]") {
+  if (!have_disk_firmware() || !std::filesystem::exists(kCpmZip)) {
+    SKIP("the Sorcerer disk firmware or the CP/M disks are not in tests/data/local");
+  }
+  auto s = boot_disk();
+  REQUIRE(frames_to_prompt(*s, 300) >= 0);
+  auto* domains = s->core().service<emu::MemoryDomains>();
+  REQUIRE(domains != nullptr);
+  auto* bus = domains->find("System Bus");
+  REQUIRE(bus != nullptr);
+  CHECK(bus->peek(0xBC00) == 0xF3);  // the Micropolis boot ROM's first instruction (DI)
+  CHECK(bus->peek(0xBF00) == 0x31);  // the video/disk unit's (LD SP, 0100h)
+
+  auto* bay = s->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  bool have_video_a = false;
+  for (const auto& slot : bay->slots()) {
+    if (slot.id == "video_a") {
+      have_video_a = true;
+      CHECK(std::find(slot.extensions.begin(), slot.extensions.end(), "dsk") != slot.extensions.end());
+    }
+  }
+  CHECK(have_video_a);
+
+  const auto files = host::read_media_files(kCpmZip, *bay, 5);
+  REQUIRE_FALSE(files.empty());
+  s->insert_media(5, files.front().data, files.front().name);
+  auto* drives = s->core().service<emu::DriveActivity>();
+  REQUIRE(drives != nullptr);
+  const auto list = drives->drives();
+  REQUIRE(list.size() == 4);
+  CHECK(list[2].disk);
+  auto* info = s->core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  const auto report = info->disk_report(2);
+  REQUIRE(report.has_value());
+  CHECK(report->filesystem == "CP/M");
 }
 
 TEST_CASE("Sorcerer: the CRT monitor locks and shows the prompt (local)", "[sorcerer][local]") {

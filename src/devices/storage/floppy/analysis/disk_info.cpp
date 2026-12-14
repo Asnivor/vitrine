@@ -526,6 +526,109 @@ bool read_mgt(const FluxDisk& disk, DiskReport& out) {
   return true;
 }
 
+// ---- CP/M on the Exidy Sorcerer's Micropolis disks ----
+
+// 77 tracks of 16 sectors of 256 bytes (an image the Sorcerer format lays out in FM). The CP/M system takes
+// tracks 0-1, the directory track 2 (128 entries of 32 bytes, 2K allocation blocks 0 and 1), and the data
+// starts on track 3 (block 2). Blocks are 2K: block b is on track 2 + b/2, sectors 8*(b&1) .. +7. Read from the
+// local CP/M disks' directory and BIOS (the BIOS is at &A900 in the loaded system; its directory entries are
+// the standard CP/M 2.2 ones).
+bool read_sorcerer_cpm(const FluxDisk& disk, DiskReport& out) {
+  if (disk.cylinders() != 77 || std::max(disk.sides(), 1) != 1) {
+    return false;
+  }
+  std::map<int, std::vector<DecodedSector>> cache;
+  const auto track_sectors = [&](int cylinder) -> const std::vector<DecodedSector>& {
+    auto it = cache.find(cylinder);
+    if (it == cache.end()) {
+      std::vector<DecodedSector> t;
+      if (const auto tr = disk.track(cylinder, 0)) {
+        WeakBitRng rng(0);
+        t = fm_format::decode_sectors(*tr, rng);
+      }
+      it = cache.emplace(cylinder, std::move(t)).first;
+    }
+    return it->second;
+  };
+  std::vector<std::uint8_t> dir;
+  dir.reserve(128 * 32);
+  for (int r = 0; r < 16; ++r) {
+    const auto* s = find(track_sectors(2), r);
+    if (s == nullptr || !s->has_data || s->data.size() != 256) {
+      return false;
+    }
+    dir.insert(dir.end(), s->data.begin(), s->data.begin() + 256);
+  }
+  struct File {
+    int user = 0;
+    std::string name;
+    bool read_only = false, system = false;
+    std::map<int, std::pair<int, int>> extents;  // extent number -> record count, block count
+  };
+  std::map<std::string, File> files;
+  int used_blocks = 0;
+  bool any = false;
+  for (std::size_t e = 0; e + 32 <= dir.size(); e += 32) {
+    const auto* x = dir.data() + e;
+    if (x[0] == 0xE5) {
+      continue;  // free
+    }
+    if (x[0] > 15) {
+      return false;  // not a CP/M directory
+    }
+    bool ok = true;
+    for (int i = 1; i <= 11; ++i) {
+      const int c = x[i] & 0x7F;
+      ok = ok && c >= 32 && c < 127;
+    }
+    if (!ok) {
+      return false;
+    }
+    any = true;
+    std::string name = printable({x + 1, 8});
+    const std::string ext = printable({x + 9, 3});
+    if (!ext.empty()) {
+      name += "." + ext;
+    }
+    if (name.empty()) {
+      name = "(no name)";
+    }
+    auto& file = files[std::to_string(x[0]) + ":" + name];
+    file.user = x[0];
+    file.name = name;
+    file.read_only = (x[9] & 0x80) != 0;
+    file.system = (x[10] & 0x80) != 0;
+    const int extent = (x[12] & 0x1F) | ((x[14] & 0x3F) << 5);
+    int blocks = 0;
+    for (int i = 16; i < 32; ++i) {
+      if (x[i] != 0) {
+        ++blocks;
+      }
+    }
+    used_blocks += blocks;
+    file.extents[extent] = {x[15], blocks};
+  }
+  if (!any) {
+    return false;
+  }
+  out.filesystem = "CP/M";
+  for (auto& [key, file] : files) {
+    CatalogueEntry entry;
+    entry.name = file.name;
+    entry.user = file.user;
+    entry.read_only = file.read_only;
+    entry.system = file.system;
+    int size = 0;
+    for (const auto& [extent, records] : file.extents) {
+      size = extent * 16384 + records.first * 128;
+    }
+    entry.size = size;
+    out.files.push_back(std::move(entry));
+  }
+  out.free_bytes = std::max(150 - 2 - used_blocks, 0) * 2048;
+  return true;
+}
+
 // ---- MDOS (the Didaktik 40/80) ----
 
 // 512-byte sectors numbered from 1, the boot sector first. Its &B1 bit 4 says two sides, &B2 the cylinders and &B3
@@ -674,7 +777,7 @@ DiskReport analyse_disk(const FluxDisk& disk) {
   }
   out.protection = detect_disk_protection(disk);
   if (!read_trdos(disk, out) && !read_mgt(disk, out) && !read_dfs(disk, out) && !read_adfs(disk, out) &&
-      !read_mdos(disk, out)) {
+      !read_mdos(disk, out) && !read_sorcerer_cpm(disk, out)) {
     for (const auto* f : {&kPlus3, &kCpcData, &kCpcSystem}) {
       DiskReport attempt;
       if (read_cpm(disk, *f, attempt)) {

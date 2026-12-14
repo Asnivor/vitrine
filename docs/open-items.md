@@ -29,10 +29,10 @@ Where each core stands on disks (checked against the code, 2026-12-14). Detail i
 
 | State | Cores |
 |---|---|
-| **No disk drive at all** | **Sord M5** (the FD-5 unit, its ROM declared), **Exidy Sorcerer** (the Exidy video/disk unit), **Sharp MZ** (MZ-80FD, MZ-1E05 and MZ-1E14 with their ROMs in hand, the MZ-800's disks and Quick Disks), **ZX81** (Larken: ROM and manual in hand; ZXpand). The ZX80 had none worth building |
+| **No disk drive at all** | **Sord M5** (the FD-5 unit, its ROM declared), **Sharp MZ** (MZ-80FD, MZ-1E05 and MZ-1E14 with their ROMs in hand, the MZ-800's disks and Quick Disks), **ZX81** (Larken: ROM and manual in hand; ZXpand). The ZX80 had none worth building |
 | **Built, but blocked or partly working** | **Enterprise**: EXDOS hangs EXOS's start, so it is off by default. **Spectravideo**: the SV-801 controller is built, but there is no Disk BASIC or CP/M firmware to boot. **Colour Genie**: the EG2013 is built but untested with a real disk (none in TOSEC). **TI-99/4A**: single density only. **VTech**: reads only, no write-back. **Acorn Atom**: the 8271 reads, but a full `*DOS` session is untried. **Einstein**: several TOSEC games stay on a blank screen; write-back untested. **Jupiter Ace** (Deep Thought: formats its own blank `.dti`, DSAVE/CAT/DLOAD and write-back work; no public images to check against) |
 | **High-level only** | **Commodore PET**: the IEEE drives are emulated at the DOS level, not by running their ROMs; sequential and relative files and the command channel are incomplete |
-| **Working** | **Mattel Aquarius** (the Quick Disk, 2026-12-14), ZX Spectrum (+3, +D, DISCiPLE, Opus, Beta 128, Didaktik), Amstrad CPC, PCW, SAM Coupé, BBC Micro, Electron, C64, C128, VIC-20, C16/Plus4 (true 1541/1551/1571/1581), Atari 8-bit, Apple II, Dragon/CoCo, Oric, MSX, MTX, TRS-80, Lynx |
+| **Working** | **Mattel Aquarius** (the Quick Disk, 2026-12-14), ZX Spectrum (+3, +D, DISCiPLE, Opus, Beta 128, Didaktik), Amstrad CPC, PCW, SAM Coupé, BBC Micro, Electron, C64, C128, VIC-20, C16/Plus4 (true 1541/1551/1571/1581), Atari 8-bit, Apple II, Dragon/CoCo, Oric, MSX, MTX, TRS-80, Lynx, Exidy Sorcerer (Micropolis CP/M; the video/disk unit's drives are fitted but no image for it is local) |
 
 ## Wanted from outside archive.org
 
@@ -82,7 +82,7 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | Commodore PET | [pet.md](pet.md) Open items | 8296 PLA, SuperPET, snow and geometry measurements, more DOS commands, tape recording, IEEE printers |
 | SAM Coupé | [samcoupe.md](samcoupe.md) Status | The S6 accuracy pass, light pen, the S7 peripherals not yet built |
 | Sharp MZ | [mz.md](mz.md) Checks and limits | **No disks** (MZ-80FD, MZ-1E05, Quick Disk), the MZ-800, the MZ-1X03 joystick's signalling, Japanese video timing, exact blanking, WAV/CSW captures against real recordings |
-| Sorcerer | [sorcerer.md](sorcerer.md) Open items | **Tape CRC**, **no disks** (the disk unit), monitor variants, Word Processor PAC, tape SAVE, mid-line video |
+| Sorcerer | [sorcerer.md](sorcerer.md) Open items | **Tape CRC**, the video/disk unit's own disks (no local image), monitor variants, Word Processor PAC, tape SAVE, mid-line video |
 | Spectravideo | [svi.md](svi.md) §10 | SV-806 80-column card, disk software (no firmware locally), printer and RS-232 cards, CAPS lamp, flash loading |
 | TI-99/4A | [ti99.md](ti99.md) Decisions and open items | **Speech coefficients**, DIV timing, GROM READY, FD1771 command details, RPK banks, double density |
 | TRS-80 | [trs80.md](trs80.md) Open items | `crt_monitor`, the Model III date prompt in tests, printer and UART, Model 4, lower-case modification |
