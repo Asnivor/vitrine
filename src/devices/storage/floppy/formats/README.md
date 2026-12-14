@@ -1,0 +1,30 @@
+# Floppy formats
+
+This folder groups the disk-image format implementations and dispatch code.
+
+- [`acorn/`](acorn/README.md): Acorn DFS and FSD disk formats.
+- [`apple/`](apple/README.md): Apple sector and WOZ disk formats.
+- [`ct_raw/`](ct_raw/): SPS CT Raw flux format.
+- [`d81/`](d81/README.md): Commodore D81 disk images.
+- [`dsk/`](dsk/README.md): CPC DSK and extended DSK images.
+- [`flux/`](flux/): KryoFlux/HXC flux stream helpers.
+- [`hfe/`](hfe/): HFE flux container.
+- [`hxc_stream/`](hxc_stream/): HXC stream decoder.
+- [`ipf/`](ipf/): SPS IPF container.
+- [`jvc_vdk/`](jvc_vdk/README.md): JVC and VDK sector formats.
+- [`kryoflux/`](kryoflux/): KryoFlux stream decoder.
+- [`nib/`](nib/README.md): Commodore NIB images.
+- [`oric/`](oric/README.md): Oric disk formats.
+- [`p64/`](p64/README.md): P64 pulse and Commodore disk formats.
+- [`sam/`](sam/README.md): SAM Coupe disk formats.
+- [`scp/`](scp/): SuperCard Pro SCP flux container.
+- [`sorcerer/`](sorcerer/README.md): Sorcerer disk formats.
+- [`td0/`](td0/): Teledisk TD0 format support.
+
+The top-level `disk_formats.h` and `sector_formats.cpp` provide the common sector layouts, image detection and conversion
+dispatch used by disk-owning cores, including amstradcpc, atom, bbcmicro, c64, cgenie, c16, dragon, enterprise, electron,
+einstein, lynx, msx, mtx, mz, oric, pcw, samcoupe, sorcerer, svi, trs80, vic20 and zxspectrum.
+
+Tests live in `src/devices/storage/floppy/tests/`, format-specific subfolders, and their core test folders. The common
+tags are `[floppy]`, `[floppy][local]`, `[floppy][flux]`, `[floppy][td0]`, `[floppy][sam]`, `[floppy][acorn]` and
+`[apple2][apple-disk]`.
