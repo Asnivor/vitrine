@@ -7,6 +7,7 @@
 
 #include "cores/aquarius/caq.h"
 #include "cores/registry.h"
+#include "devices/storage/quickdisk/quickdisk.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
@@ -128,6 +129,8 @@ void type(host::Session& session, const std::string& text) {
       press(session, {"Key Colon"});
     } else if (c == '.') {
       press(session, {"Key Period"});
+    } else if (c == '"') {
+      press(session, {"Key Shift", "Key 2"});
     } else {
       press(session, {std::string("Key ") + static_cast<char>(std::toupper(static_cast<unsigned char>(c)))});
     }
@@ -669,4 +672,80 @@ TEST_CASE("Aquarius: without the Mini Expander there are no hand controllers (lo
   CHECK(!session->controller().find_button("P2 Button 6").has_value());
   run(*session, 200);
   CHECK(screen_text(*session).find("BASIC") != std::string::npos);
+}
+
+TEST_CASE("Aquarius: the Quick Disk formats a blank disk, saves a program and loads it back (local)",
+          "[aquarius][quickdisk][local]") {
+  if (!have_firmware() || !std::filesystem::exists(kLocal / "firmware/aquarius/aquarius_qdisk_qd1_02.bin")) {
+    SKIP("the Aquarius or AQ-DOS firmware is not in tests/data/local/firmware");
+  }
+  auto session = boot("NTSC", {{"quick_disk", "true"}});
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  REQUIRE(bay->slots().size() == 4);
+  CHECK(bay->slots()[2].id == "quick_disk_1");
+  const auto blank = vitrine::devices::write_quick_disk(vitrine::devices::blank_quick_disk());
+  session->insert_media(2, blank, "blank.qd");
+  run(*session, 200);
+  press(*session, {"Key Return"});
+  run(*session, 120);
+  CHECK(screen_text(*session).find("AQUARIUS DOS BASIC") != std::string::npos);
+  type(*session, "INIT,1\n");
+  run(*session, 900);
+  type(*session, "10 PRINT 6*7\n");
+  type(*session, "SAVE \"TEST\",1\n");
+  run(*session, 700);
+  type(*session, "NEW\n");
+  type(*session, "DIR,1\n");
+  run(*session, 700);
+  {
+    const auto text = screen_text(*session);
+    INFO(text);
+    CHECK(text.find("test") != std::string::npos);  // (the keyboard types lower case, and AQ-DOS keeps the name so)
+  }
+  type(*session, "LOAD \"TEST\",1\n");
+  run(*session, 700);
+  type(*session, "RUN\n");
+  run(*session, 60);
+  const auto text = screen_text(*session);
+  INFO(text);
+  CHECK(text.find("WRONG FORMAT") == std::string::npos);
+  CHECK(text.find("42") != std::string::npos);
+  // The written disk comes out for write-back, as a .qd like the one put in.
+  const auto written = bay->written(2, 0);
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "qd");
+}
+
+TEST_CASE("Aquarius: a savestate taken while the Quick Disk formats replays the same disk and machine (local)",
+          "[aquarius][quickdisk][local]") {
+  if (!have_firmware() || !std::filesystem::exists(kLocal / "firmware/aquarius/aquarius_qdisk_qd1_02.bin")) {
+    SKIP("the Aquarius or AQ-DOS firmware is not in tests/data/local/firmware");
+  }
+  const auto blank = vitrine::devices::write_quick_disk(vitrine::devices::blank_quick_disk());
+  const auto start = [&] {
+    auto session = boot("NTSC", {{"quick_disk", "true"}});
+    session->insert_media(2, blank, "blank.qd");
+    run(*session, 200);
+    press(*session, {"Key Return"});
+    run(*session, 120);
+    type(*session, "INIT,1\n");
+    run(*session, 300);  // halfway through formatting: the motor running, the disk half written
+    return session;
+  };
+  auto a = start();
+  const auto state = a->save_state();
+  run(*a, 400);
+  const auto expected = a->digest();
+  auto* bay = a->core().service<emu::MediaBay>();
+  const auto disk = bay->written(2, 0);
+  REQUIRE(disk.has_value());
+
+  auto b = start();
+  b->load_state(state);
+  run(*b, 400);
+  CHECK(b->digest() == expected);
+  const auto disk_b = b->core().service<emu::MediaBay>()->written(2, 0);
+  REQUIRE(disk_b.has_value());
+  CHECK(disk_b->image == disk->image);
 }

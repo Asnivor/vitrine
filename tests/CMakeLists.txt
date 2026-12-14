@@ -84,6 +84,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/apple/tests/apple_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80ctc/tests/z80ctc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80dart/tests/z80dart_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/z80sio/tests/z80sio_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/quickdisk/tests/quickdisk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/tms9900/tests/tms9900_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/tms9918/tests/tms9918_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/tea1002/tests/tea1002_tests.cpp

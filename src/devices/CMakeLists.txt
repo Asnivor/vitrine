@@ -49,6 +49,8 @@ add_library(vitrine_devices STATIC
   rtc/mc146818/mc146818.h
   rtc/ds17887/ds17887.cpp
   rtc/ds17887/ds17887.h
+  storage/quickdisk/quickdisk.cpp
+  storage/quickdisk/quickdisk.h
   storage/ata/ata_device.cpp
   storage/ata/ata_device.h
   sound/ay3891x/ay3891x.cpp
@@ -66,6 +68,8 @@ add_library(vitrine_devices STATIC
   io/z80pio/z80pio.h
   io/z80dart/z80dart.cpp
   io/z80dart/z80dart.h
+  io/z80sio/z80sio.cpp
+  io/z80sio/z80sio.h
   video/tms9918/tms9918.cpp
   video/tms9918/tms9918.h
   video/tea1002/tea1002.cpp
