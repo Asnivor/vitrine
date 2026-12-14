@@ -37,6 +37,8 @@ struct DiskGeometry {
   // MGT's +D and DISCiPLE (G+DOS, GDOS) and the SAM Coupe: 80 x 2 x 10 x 512, sectors 1-10, with a
   // gap 3 that fits ten 512-byte sectors in one revolution (6250 bytes).
   static DiskGeometry mgt() { return {80, 2, 10, 512, 1, 24}; }
+  // The Sord M5's FD-5: 40 tracks, one side, sixteen 256-byte sectors numbered 1-16 (163840 bytes).
+  static DiskGeometry fd5() { return {40, 1, 16, 256, 1, 60}; }
 };
 
 // The +3/CPC .dsk and extended .dsk as parsed, before it becomes flux.

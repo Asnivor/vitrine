@@ -17,9 +17,15 @@
 #include "cores/m5/m5_tape.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
+#include "devices/io/ppi8255/ppi8255.h"
 #include "devices/io/z80ctc/z80ctc.h"
 #include "devices/sound/sn76489/sn76489.h"
 #include "devices/sound/synth/band_limited_synth.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/controllers/upd765/upd765.h"
+#include "devices/storage/floppy/drives/floppy_drive.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/mfm_format.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/tms9918/tms9918.h"
@@ -42,6 +48,7 @@ namespace {
 using namespace vitrine::emu;
 using devices::Sn76489;
 using devices::Tms9918;
+using devices::Upd765;
 using devices::Z80Ctc;
 
 // ---- clocks: a 3.579545 MHz CPU (the 10.738636 MHz master, three times NTSC's colour subcarrier, / 3) and the
@@ -83,6 +90,9 @@ const SettingsSchema& sync_schema_instance() {
                "While the monitor's loader waits for the tape's next edge, the tape is moved on to just before "
                "it: every bit is still read from the signal, in a fraction of the time.", true);
     s.add_bool("printer", "Printer", "A printer on the Centronics port, printing to a file.", false);
+    s.add_bool("fd5", "FD-5 floppy unit",
+               "Sord's FD-5 floppy disk unit on the expansion port: its own Z80, a uPD765 and one 3-inch drive, "
+               "linked to the M5 through the 8255 at ports &70-&73. It needs the FD-5 ROM (m5.fd5).", false);
     return s;
   }();
   return schema;
@@ -108,6 +118,8 @@ struct Setup {
   Expansion expansion = Expansion::None;
   std::vector<std::uint8_t> monitor; // 8K
   bool pal = false;
+  bool fd5 = false;
+  std::vector<std::uint8_t> fd5_rom; // 16K
 };
 
 Setup make_setup(const CoreCreateParams& params) {
@@ -123,6 +135,14 @@ Setup make_setup(const CoreCreateParams& params) {
                              "): see the firmware manager.");
   }
   s.monitor = std::move(*rom);
+  s.fd5 = sync.get_bool("fd5");
+  if (s.fd5) {
+    auto fd5 = params.firmware ? params.firmware("m5.fd5") : std::nullopt;
+    if (!fd5 || fd5->size() != 0x4000) {
+      throw std::runtime_error("The FD-5 needs its ROM (m5.fd5, 16K: sordfd5.rom): see the firmware manager.");
+    }
+    s.fd5_rom = std::move(*fd5);
+  }
   return s;
 }
 
@@ -143,7 +163,109 @@ struct Link {
 };
 using Cpu = devices::Z80<Link>;
 
+class M5;
+class Fd5;
+
+struct Fd5Link {
+  Fd5* f = nullptr;
+  std::uint8_t FetchMemory(std::uint16_t a);
+  std::uint8_t ReadMemory(std::uint16_t a);
+  void WriteMemory(std::uint16_t a, std::uint8_t v);
+  std::uint8_t ReadHardware(std::uint16_t port);
+  void WriteHardware(std::uint16_t port, std::uint8_t v);
+  std::uint8_t FetchDB() { return 0xFF; }
+  void OnExecFetch(std::uint16_t) {}
+  void IRQCallback() {}
+  void NMICallback() {}
+  void IRQACKCallback() {}
+};
+using Fd5Cpu = devices::Z80<Fd5Link>;
+
+// The Sord FD-5 floppy disk unit: its own Z80 at 16 MHz / 4 (4 MHz), 16K of ROM, 48K of RAM, a uPD765 at the
+// Z80's clock and one single-sided 3-inch drive. It hangs off the M5's 8255 at ports &70-&73 (the M5's CPU sees
+// the 8255; this CPU has data port &10, status-to-M5 latch &20, status-from-M5 port &30, motor timeout &40 and
+// the uPD765's TC pulse &50). MAME's m5.cpp (BSD-3-Clause) and the FD-5 ROM's own code gave the wiring; the ROM
+// runs unpatched, clocked in step with the M5's Z80 (4 MHz against 3.579545 MHz: 352/315 T-states).
+class Fd5 {
+public:
+  Fd5(M5& m, std::vector<std::uint8_t> rom);
+
+  void power_on();
+  void reset_line();
+  void run_cycles(int tstates);
+  void set_nmi(bool asserted);
+  void set_disk(std::shared_ptr<devices::FluxDisk> disk);
+  void sync_state(emu::StateArchive& ar);
+
+  [[nodiscard]] std::uint8_t fetch_memory(std::uint16_t a) const { return read_memory(a); }
+  [[nodiscard]] std::uint8_t read_memory(std::uint16_t a) const {
+    return a < 0x4000 ? rom_[a] : ram_[a - 0x4000];
+  }
+  void write_memory(std::uint16_t a, std::uint8_t v) {
+    if (a >= 0x4000) {
+      ram_[a - 0x4000] = v;
+    }
+  }
+  [[nodiscard]] std::uint8_t read_io(std::uint16_t port);
+  void write_io(std::uint16_t port, std::uint8_t v);
+
+  [[nodiscard]] devices::FloppyDrive& drive() { return drive_; }
+  [[nodiscard]] const devices::FloppyDrive& drive() const { return drive_; }
+  [[nodiscard]] const Upd765& fdc() const { return fdc_; }
+  [[nodiscard]] std::span<std::uint8_t> ram() { return ram_; }
+  [[nodiscard]] std::span<const std::uint8_t> rom() const { return rom_; }
+
+private:
+  M5* m_;
+  std::vector<std::uint8_t> rom_, ram_;
+  Upd765 fdc_;
+  devices::FloppyDrive drive_{devices::FloppyDriveProfile::kEme150};
+  Fd5Cpu cpu_;
+  int motor_timer_ = 0; // FD-5 T-states until the drive motor stops (3 s at 4 MHz)
+};
+
 constexpr const char* kStick[] = {"Up", "Down", "Left", "Right"};
+
+// An FD-5 disk image in the unit's own raw order: 40 cylinders, one side, sixteen 256-byte sectors numbered 1-16
+// (the geometry the FD-5 ROM formats: C31C=40, C31F=1, C321=16, N=1, R one more than the block's low nibble), or
+// an Extended DSK. The M5's FD-5 ROM/DOS uses the raw order; a blank/test image can be built to it directly.
+devices::FluxDisk load_fd5_disk(std::span<const std::uint8_t> data) {
+  if (devices::is_cpc_dsk(data)) {
+    return devices::flux_from_cpc_dsk(data);
+  }
+  constexpr std::size_t kTrackBytes = 16 * 256;
+  if (data.empty() || data.size() % kTrackBytes != 0 || data.size() / kTrackBytes > 40) {
+    throw devices::DiskFormatError(
+        "an FD-5 disk image is 40 tracks of sixteen 256-byte sectors (163840 bytes), or an Extended DSK");
+  }
+  const int tracks = static_cast<int>(data.size() / kTrackBytes);
+  // gap 3 of 60 bytes fits 16 sectors of 256 in one 6250-byte revolution (99.7% of the 100,000-cell track).
+  devices::DiskGeometry geometry = devices::DiskGeometry::fd5();
+  geometry.cylinders = tracks;
+  return devices::flux_from_raw_sectors(data, geometry);
+}
+
+// The disk the machine wrote to, back as the FD-5's raw sector order.
+std::vector<std::uint8_t> fd5_raw_from_flux(const devices::FluxDisk& disk) {
+  const int tracks = std::max(1, disk.cylinders());
+  std::vector<std::uint8_t> out(static_cast<std::size_t>(tracks) * 16 * 256, 0);
+  devices::WeakBitRng rng(0);
+  for (int cyl = 0; cyl < tracks; ++cyl) {
+    const auto track = disk.track(cyl, 0);
+    if (!track) {
+      continue;
+    }
+    const auto base = static_cast<std::size_t>(cyl) * 16 * 256;
+    for (const auto& s : devices::mfm_format::decode_sectors(*track, rng)) {
+      if (s.r >= 1 && s.r <= 16 && s.has_data) {
+        const auto at = base + static_cast<std::size_t>(s.r - 1) * 256;
+        std::copy_n(s.data.begin(), std::min<std::size_t>(256, s.data.size()),
+                    out.begin() + static_cast<std::ptrdiff_t>(at));
+      }
+    }
+  }
+  return out;
+}
 
 class M5 final : public Core,
                  private MemoryDomains,
@@ -157,13 +279,16 @@ class M5 final : public Core,
                  private Tracer,
                  private ExecHooks,
                  private emu::Printer,
-                 private CartridgeInfo {
+                 private CartridgeInfo,
+                 private DriveActivity,
+                 private DiskInfo {
   friend struct Link;
+  friend class Fd5;
 
 public:
   explicit M5(const CoreCreateParams& params)
       : setup_(make_setup(params)), cpu_(Link{this}),
-        vdp_(setup_.pal ? Tms9918::Model::Tms9929A : Tms9918::Model::Tms9928A, 16384),
+        vdp_(setup_.pal ? Tms9918::Model::Tms9929A : Tms9918::Model::Tms9928A, 16384), ppi_(*this),
         tape_link_{[this] {
           TapeLink l;
           l.m = this;
@@ -183,6 +308,10 @@ public:
     auto_tape_ = sync.get_bool("auto_tape");
     printer_fitted_ = sync.get_bool("printer");
     printed_.reserve(kPrintedRoom);
+    if (setup_.fd5) {
+      fd5_ = std::make_unique<Fd5>(*this, setup_.fd5_rom);
+      media_slots_.push_back({"disk", "FD-5 Disk", {"dsk", "img", "edsk"}});
+    }
 
     for (std::size_t row = 0; row < m5::kMatrix.size(); ++row) {
       for (std::size_t bit = 0; bit < 8; ++bit) {
@@ -246,6 +375,19 @@ public:
         continue;
       }
       cpu_.ExecuteOne();
+      if (fd5_) {
+        // The FD-5's Z80 runs on 16 MHz / 4 = 4 MHz against the M5's 10.738636 MHz / 3 = 3.579545 MHz:
+        // 352/315 FD-5 T-states for every M5 T-state.
+        fd5_accum_ += 352;
+        int fd5_ticks = 0;
+        while (fd5_accum_ >= 315) {
+          fd5_accum_ -= 315;
+          ++fd5_ticks;
+        }
+        if (fd5_ticks > 0) {
+          fd5_->run_cycles(fd5_ticks);
+        }
+      }
     }
     sync();
     const auto cycles = static_cast<std::uint32_t>(frame_end);
@@ -288,7 +430,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("m5", 1, [&] {
+    ar.section("m5", 2, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
@@ -309,6 +451,11 @@ public:
         ar.sync("sn_write", sn_write_);
         ar.sync("sn_cycle", sn_cycle_);
         ar.sync("ack_vector", ack_vector_);
+        ar.sync("fd5_data", fd5_data_);
+        ar.sync("fd5_com", fd5_com_);
+        ar.sync("pb", pb_);
+        ar.sync("fd5_accum", fd5_accum_);
+        ppi_.sync_state(ar);
         ar.sync_array("tape_held", std::span(tape_held_));
         ar.sync_array("matrix", std::span(matrix_));
         ar.sync_array("stick", std::span(stick_));
@@ -321,6 +468,23 @@ public:
           load_tape();
         }
         deck_.sync_state(ar);
+      });
+      ar.section("fd5", 1, [&] {
+        bool fitted = fd5_ != nullptr;
+        ar.sync("fitted", fitted);
+        if (ar.is_reading() && fitted != (fd5_ != nullptr)) {
+          throw emu::StateError("this state has a different FD-5 fitted");
+        }
+        if (fd5_) {
+          fd5_->sync_state(ar);
+          disks_.sync_state(ar, "m5/disk");
+          if (ar.is_reading() && disks_.current() != in_drive_) {
+            load_drive();
+          }
+          for (auto& e : disks_.entries()) {
+            e.value->sync_writes(ar);
+          }
+        }
       });
       cpu_.sync_state(ar);
       vdp_.sync_state(ar);
@@ -388,6 +552,11 @@ public:
         return static_cast<std::uint8_t>(ram_mode_ & 1);
       }
       return 0xFF;
+    case 0x70:
+      if (fd5_ && p <= 0x73) {
+        return static_cast<std::uint8_t>(ppi_.read(p & 3));
+      }
+      return 0xFF;
     default:
       return 0xFF;
     }
@@ -428,10 +597,78 @@ public:
         set_ram_mode(v);
       }
       return;
+    case 0x70:
+      if (fd5_ && p <= 0x73) {
+        switch (p & 3) {
+        case 0:
+          ppi_.write(0, v);
+          break;
+        case 1:
+          ppi_.write(1, v);
+          pb_ = ppi_.port_b_latch();
+          fd5_->set_nmi((pb_ & 0x40) == 0); // PB6 low is !NMI to the FD-5's Z80
+          break;
+        case 2:
+          ppi_.write(2, v);
+          break;
+        default:
+          ppi_.write(3, v);
+          break;
+        }
+      }
+      return;
     default:
       return;
     }
   }
+
+  // ---- the 8255's ports (Ppi8255's listener): the FD-5 ----
+
+  int ppi_port_a_input() { return 0xFF; }
+  void ppi_port_a_output(int value) { fd5_data_ = static_cast<std::uint8_t>(value); }
+  int ppi_port_b_input() { return 0xFF; }
+  void ppi_port_c_output(int, bool, bool) {}
+  // The FD-5's port-0x20 latch, as the M5 sees it on the 8255's port C: FD-5 bit 1 -> M5 bit 0,
+  // bit 2 -> bit 1, bit 0 -> bit 2, bit 3 -> bit 4, bit 4 -> bit 6 (MAME's ppi_pc_r).
+  int ppi_port_c_pins() {
+    int out = 0;
+    if ((fd5_com_ & 0x02) != 0) {
+      out |= 0x01;
+    }
+    if ((fd5_com_ & 0x04) != 0) {
+      out |= 0x02;
+    }
+    if ((fd5_com_ & 0x01) != 0) {
+      out |= 0x04;
+    }
+    if ((fd5_com_ & 0x08) != 0) {
+      out |= 0x10;
+    }
+    if ((fd5_com_ & 0x10) != 0) {
+      out |= 0x40;
+    }
+    return out;
+  }
+
+  // The FD-5's side of the 8255 link.
+  std::uint8_t fd5_data_read() {
+    const auto v = fd5_data_;
+    ppi_.ack_output();
+    return v;
+  }
+  void fd5_data_write(std::uint8_t v) {
+    fd5_data_ = v;
+    ppi_.strobe_input(v);
+  }
+  std::uint8_t fd5_com_read() {
+    const auto pc = static_cast<std::uint8_t>(ppi_.read(2));
+    const auto obf = (pc >> 7) & 1;
+    const auto ibf = (pc >> 5) & 1;
+    const auto dev = (pb_ & 0x0F) != 0 ? 1 : 0;
+    const auto rty = ((pb_ >> 7) & 1) << 1;
+    return static_cast<std::uint8_t>((obf << 3) | (ibf << 2) | rty | dev);
+  }
+  void fd5_com_write(std::uint8_t v) { fd5_com_ = v; }
 
   // ---- the devices' clocks, brought up to the CPU ----
 
@@ -494,6 +731,14 @@ public:
     ctc_.reset();
     ram_mode_ = 0;
     ack_vector_ = 0xFF;
+    if (fd5_) {
+      ppi_.reset();
+      fd5_data_ = 0;
+      fd5_com_ = 0;
+      pb_ = 0;
+      fd5_->set_nmi(false);
+      fd5_->power_on();
+    }
     reset_machine();
   }
 
@@ -503,6 +748,14 @@ public:
     ctc_.reset();
     ram_mode_ = 0;
     motor_ = false;
+    if (fd5_) {
+      ppi_.reset();
+      fd5_data_ = 0;
+      fd5_com_ = 0;
+      pb_ = 0;
+      fd5_->set_nmi(false);
+      fd5_->reset_line();
+    }
     rebuild_map();
     next_sync_ = now();
   }
@@ -679,11 +932,19 @@ public:
     next_sync_ = now();
   }
 
-  // ---- MediaBay: the cartridge and the tape ----
+  // ---- MediaBay: the cartridge, the tape and the FD-5's disk ----
 
-  static constexpr std::size_t kCartSlot = 0, kTapeSlot = 1;
+  static constexpr std::size_t kCartSlot = 0, kTapeSlot = 1, kDiskSlot = 2;
 
   [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
+
+  void load_drive() {
+    in_drive_ = disks_.current();
+    const auto* e = disks_.current_entry();
+    if (fd5_) {
+      fd5_->set_disk(e != nullptr ? e->value : nullptr);
+    }
+  }
 
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
     if (slot == kCartSlot) {
@@ -695,6 +956,23 @@ public:
       rebuild_map();
       power_on();
       return 0;
+    }
+    if (slot == kDiskSlot) {
+      if (!fd5_) {
+        throw std::out_of_range("no such slot on this M5");
+      }
+      devices::FluxDisk flux;
+      try {
+        flux = load_fd5_disk(image);
+      } catch (const devices::DiskFormatError& e) {
+        throw std::runtime_error(e.what());
+      }
+      const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+      const auto index = disks_.add(std::move(name), hash, std::make_shared<devices::FluxDisk>(std::move(flux)));
+      if (!disks_.current()) {
+        select(slot, index);
+      }
+      return index;
     }
     if (slot != kTapeSlot) {
       throw std::out_of_range("no such slot on this M5");
@@ -723,6 +1001,14 @@ public:
       }
       return;
     }
+    if (slot == kDiskSlot) {
+      if (!fd5_) {
+        return;
+      }
+      disks_.set_current(index);
+      load_drive();
+      return;
+    }
     if (slot != kTapeSlot) {
       return;
     }
@@ -733,6 +1019,17 @@ public:
   void remove(std::size_t slot, std::size_t index) override {
     if (slot == kCartSlot) {
       select(slot, std::nullopt);
+      return;
+    }
+    if (slot == kDiskSlot) {
+      if (!fd5_) {
+        return;
+      }
+      if (disks_.current() == index) {
+        select(slot, std::nullopt);
+      }
+      disks_.remove(index);
+      in_drive_ = disks_.current();
       return;
     }
     if (slot != kTapeSlot) {
@@ -748,13 +1045,31 @@ public:
     if (slot == kCartSlot) {
       return cart_.empty() ? std::vector<std::string>{} : std::vector<std::string>{cart_name_};
     }
+    if (slot == kDiskSlot) {
+      return fd5_ ? disks_.names() : std::vector<std::string>{};
+    }
     return slot == kTapeSlot ? tapes_.names() : std::vector<std::string>{};
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
     if (slot == kCartSlot) {
       return cart_.empty() ? std::nullopt : std::optional<std::size_t>(0);
     }
+    if (slot == kDiskSlot) {
+      return fd5_ ? disks_.current() : std::nullopt;
+    }
     return slot == kTapeSlot ? tapes_.current() : std::nullopt;
+  }
+  [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
+    const auto* e = slot == kDiskSlot && fd5_ ? disks_.current_entry() : nullptr;
+    return e != nullptr ? std::optional<bool>(e->value->write_protected) : std::nullopt;
+  }
+  bool set_write_protected(std::size_t slot, bool on) override {
+    const auto* e = slot == kDiskSlot && fd5_ ? disks_.current_entry() : nullptr;
+    if (e == nullptr) {
+      return false;
+    }
+    e->value->write_protected = on;
+    return true;
   }
   bool seek(std::size_t slot, std::size_t position) override {
     if (slot != kTapeSlot || position >= deck_.blocks().size()) {
@@ -770,6 +1085,12 @@ public:
                : std::nullopt;
   }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (slot == kDiskSlot) {
+      if (!fd5_ || index >= disks_.entries().size() || !disks_.entries()[index].value->has_writes()) {
+        return std::nullopt;
+      }
+      return Written{fd5_raw_from_flux(*disks_.entries()[index].value), "dsk"};
+    }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
     }
@@ -821,9 +1142,54 @@ public:
     return BlankTape{devices::write_csw({}), "csw"};
   }
 
-  // ---- DriveLight ----
-  [[nodiscard]] bool light_on() const override { return deck_.playing(); }
-  [[nodiscard]] std::string light_label() const override { return "Tape"; }
+  // ---- DriveLight, DriveActivity, DiskInfo ----
+  [[nodiscard]] bool light_on() const override {
+    return deck_.playing() || (fd5_ && (fd5_->fdc().active() || fd5_->drive().motor_on));
+  }
+  [[nodiscard]] std::string light_label() const override {
+    return fd5_ && (fd5_->fdc().active() || fd5_->drive().motor_on) ? "Disk" : "Tape";
+  }
+
+  [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
+    if (!fd5_) {
+      return {};
+    }
+    const auto& d = fd5_->drive();
+    DriveActivity::Drive a;
+    a.kind = "3inch";
+    a.motor = d.motor_on;
+    a.disk = d.disk != nullptr;
+    a.steps = d.steps_taken;
+    a.step_ms = d.track_to_track_ms();
+    return {a};
+  }
+  [[nodiscard]] int disk_drives() const override { return fd5_ ? 1 : 0; }
+  [[nodiscard]] DiskInfo::Live disk_live(int drive) const override {
+    if (!fd5_ || drive != 0) {
+      return {};
+    }
+    const auto& d = fd5_->drive();
+    return DiskInfo::Live{d.current_cylinder(), d.motor_on};
+  }
+  [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int drive) const override {
+    if (!fd5_ || drive != 0) {
+      return std::nullopt;
+    }
+    const devices::FluxDisk* disk = fd5_->drive().disk.get();
+    if (disk == nullptr) {
+      return std::nullopt;
+    }
+    if (disk != report_disk_ || disk->changes() != report_changes_) {
+      report_disk_ = disk;
+      report_changes_ = disk->changes();
+      std::string name;
+      if (const auto c = disks_.current(); c && *c < disks_.entries().size()) {
+        name = disks_.entries()[*c].name;
+      }
+      report_ = devices::disk_info_report(devices::analyse_disk(*disk), std::move(name));
+    }
+    return report_;
+  }
 
   // ---- OnScreenKeyboard ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return m5::keyboard_rows(); }
@@ -860,25 +1226,26 @@ public:
     const auto& c = cpu_;
     using C = Cpu;
     auto r16 = [&](std::uint16_t lo, std::uint16_t hi) -> std::uint64_t { return c.reg16(lo, hi); };
-    return {{"A", c.Regs[C::A], 8},
-            {"F", c.Regs[C::F], 8},
-            {"AF", r16(C::F, C::A), 16},
-            {"BC", r16(C::C, C::B), 16},
-            {"DE", r16(C::E, C::D), 16},
-            {"HL", r16(C::L, C::H), 16},
-            {"IX", r16(C::Ixl, C::Ixh), 16},
-            {"IY", r16(C::Iyl, C::Iyh), 16},
-            {"SP", r16(C::SPl, C::SPh), 16},
-            {"PC", r16(C::PCl, C::PCh), 16},
-            {"I", c.Regs[C::I], 8},
-            {"R", c.Regs[C::R], 8},
-            {"Shadow AF", r16(C::F_s, C::A_s), 16},
-            {"Shadow BC", r16(C::C_s, C::B_s), 16},
-            {"Shadow DE", r16(C::E_s, C::D_s), 16},
-            {"Shadow HL", r16(C::L_s, C::H_s), 16},
-            {"IM", static_cast<std::uint64_t>(c.InterruptMode()), 8},
-            {"IFF1", c.IFF1() ? 1u : 0u, 1},
-            {"IFF2", c.IFF2() ? 1u : 0u, 1}};
+    std::vector<RegisterValue> out{{"A", c.Regs[C::A], 8},
+                                   {"F", c.Regs[C::F], 8},
+                                   {"AF", r16(C::F, C::A), 16},
+                                   {"BC", r16(C::C, C::B), 16},
+                                   {"DE", r16(C::E, C::D), 16},
+                                   {"HL", r16(C::L, C::H), 16},
+                                   {"IX", r16(C::Ixl, C::Ixh), 16},
+                                   {"IY", r16(C::Iyl, C::Iyh), 16},
+                                   {"SP", r16(C::SPl, C::SPh), 16},
+                                   {"PC", r16(C::PCl, C::PCh), 16},
+                                   {"I", c.Regs[C::I], 8},
+                                   {"R", c.Regs[C::R], 8},
+                                   {"Shadow AF", r16(C::F_s, C::A_s), 16},
+                                   {"Shadow BC", r16(C::C_s, C::B_s), 16},
+                                   {"Shadow DE", r16(C::E_s, C::D_s), 16},
+                                   {"Shadow HL", r16(C::L_s, C::H_s), 16},
+                                   {"IM", static_cast<std::uint64_t>(c.InterruptMode()), 8},
+                                   {"IFF1", c.IFF1() ? 1u : 0u, 1},
+                                   {"IFF2", c.IFF2() ? 1u : 0u, 1}};
+    return out;
   }
   bool set_register(std::string_view name, std::uint64_t value) override {
     auto& c = cpu_;
@@ -1017,6 +1384,13 @@ public:
       cart_domain_.m = this;
       vdp_regs_domain_.m = this;
       domain_ptrs_ = {&ram_domain_, &bus_domain_, &vram_domain_, &bios_domain_, &cart_domain_, &vdp_regs_domain_};
+      if (fd5_) {
+        fd5_ram_domain_.rebind(fd5_->ram());
+        fd5_rom_domain_.rebind(
+            std::span<std::uint8_t>(const_cast<std::uint8_t*>(fd5_->rom().data()), fd5_->rom().size()));
+        domain_ptrs_.push_back(&fd5_ram_domain_);
+        domain_ptrs_.push_back(&fd5_rom_domain_);
+      }
     }
     return domain_ptrs_;
   }
@@ -1049,6 +1423,10 @@ protected:
       return printer_fitted_ ? static_cast<emu::Printer*>(this) : nullptr;
     case ServiceId::CartridgeInfo:
       return static_cast<CartridgeInfo*>(this);
+    case ServiceId::DriveActivity:
+      return fd5_ ? static_cast<DriveActivity*>(this) : nullptr;
+    case ServiceId::DiskInfo:
+      return fd5_ ? static_cast<DiskInfo*>(this) : nullptr;
     default:
       return nullptr;
     }
@@ -1061,6 +1439,7 @@ private:
   Setup setup_;
   Cpu cpu_;
   Tms9918 vdp_;
+  devices::Ppi8255<M5> ppi_;
   Z80Ctc ctc_;
   Sn76489 sn_;
   devices::StereoSynth synth_;
@@ -1080,6 +1459,8 @@ private:
   bool sn_write_ = false;
   std::int64_t sn_cycle_ = 0;
   std::uint8_t ack_vector_ = 0xFF;
+  std::uint8_t fd5_data_ = 0, fd5_com_ = 0, pb_ = 0;
+  std::int64_t fd5_accum_ = 0;
   std::int64_t frame_base_ = 0;
   std::int64_t vdp_frame_end_ = 0;
   std::int64_t next_sync_ = 0;
@@ -1095,6 +1476,14 @@ private:
   bool auto_tape_ = true;
   std::vector<std::size_t> tape_buttons_;
   std::array<bool, 6> tape_held_{};
+
+  // the FD-5 disk unit and its drive's media
+  std::unique_ptr<Fd5> fd5_;
+  MediaQueue<std::shared_ptr<devices::FluxDisk>> disks_;
+  std::optional<std::size_t> in_drive_;
+  mutable const devices::FluxDisk* report_disk_ = nullptr;
+  mutable std::uint64_t report_changes_ = 0;
+  mutable std::optional<DiskInfo::Report> report_;
 
   // the controls
   ControllerDefinition controller_def_;
@@ -1126,6 +1515,8 @@ private:
   ByteSpanDomain ram_domain_{"RAM", {}};
   ByteSpanDomain vram_domain_{"VRAM", {}};
   ByteSpanDomain bios_domain_{"Monitor ROM", {}, false};
+  ByteSpanDomain fd5_ram_domain_{"FD-5 RAM", {}};
+  ByteSpanDomain fd5_rom_domain_{"FD-5 ROM", {}, false};
   CartDomain cart_domain_;
   VdpRegsDomain vdp_regs_domain_;
   SystemBusDomain bus_domain_;
@@ -1156,6 +1547,110 @@ std::uint8_t Link::FetchDB() { return m->ack_vector_; }
 void Link::IRQACKCallback() { m->acknowledge(); }
 void Link::OnExecFetch(std::uint16_t /*a*/) {}
 
+// ---- the FD-5 unit ----
+
+Fd5::Fd5(M5& m, std::vector<std::uint8_t> rom)
+    : m_(&m), rom_(std::move(rom)), ram_(0xC000, 0x00), cpu_(Fd5Link{this}) {
+  fdc_.drives = {&drive_, nullptr, nullptr, nullptr};
+  fdc_.configure_timing(4'000'000); // the FD-5's Z80 is 16 MHz / 4; the uPD765 runs on the same clock
+  fdc_.reset();
+}
+
+void Fd5::power_on() {
+  std::fill(ram_.begin(), ram_.end(), 0x00);
+  const auto disk = drive_.disk;
+  drive_ = devices::FloppyDrive(devices::FloppyDriveProfile::kEme150);
+  drive_.disk = disk;
+  fdc_.configure_timing(4'000'000);
+  fdc_.reset();
+  motor_timer_ = 0;
+  cpu_.Reset();
+}
+
+void Fd5::reset_line() {
+  cpu_.ResetLine();
+  fdc_.reset();
+  drive_.motor_on = false;
+  motor_timer_ = 0;
+}
+
+void Fd5::run_cycles(int tstates) {
+  if (tstates <= 0) {
+    return;
+  }
+  fdc_.clock(tstates);
+  for (int i = 0; i < tstates; ++i) {
+    cpu_.FlagI = fdc_.int_pending();
+    cpu_.ExecuteOne();
+  }
+  if (motor_timer_ > 0) {
+    motor_timer_ -= tstates;
+    if (motor_timer_ <= 0) {
+      motor_timer_ = 0;
+      drive_.motor_on = false;
+    }
+  }
+}
+
+void Fd5::set_nmi(bool asserted) { cpu_.SetNonMaskableInterrupt(asserted); }
+
+void Fd5::set_disk(std::shared_ptr<devices::FluxDisk> disk) { drive_.disk = std::move(disk); }
+
+void Fd5::sync_state(emu::StateArchive& ar) {
+  ar.section("fd5_unit", 1, [&] {
+    ar.sync_vector("ram", ram_);
+    ar.sync("motor_timer", motor_timer_);
+    drive_.sync_state(ar);
+    fdc_.sync_state(ar);
+    cpu_.sync_state(ar);
+  });
+}
+
+std::uint8_t Fd5::read_io(std::uint16_t port) {
+  switch (port & 0xFF) {
+  case 0x00:
+    return fdc_.read_status();
+  case 0x01:
+    return fdc_.read_data();
+  case 0x10:
+    return m_->fd5_data_read();
+  case 0x30:
+    return m_->fd5_com_read();
+  default:
+    return 0xFF;
+  }
+}
+
+void Fd5::write_io(std::uint16_t port, std::uint8_t v) {
+  switch (port & 0xFF) {
+  case 0x01:
+    fdc_.write_data(v);
+    break;
+  case 0x10:
+    m_->fd5_data_write(v);
+    break;
+  case 0x20:
+    m_->fd5_com_write(v);
+    break;
+  case 0x40:
+    // any write restarts the 3-second motor timeout (MAME's FDC_MOTOR_TIMEOUT)
+    drive_.motor_on = true;
+    motor_timer_ = 12'000'000;
+    break;
+  case 0x50:
+    fdc_.terminal_count();
+    break;
+  default:
+    break;
+  }
+}
+
+std::uint8_t Fd5Link::FetchMemory(std::uint16_t a) { return f->fetch_memory(a); }
+std::uint8_t Fd5Link::ReadMemory(std::uint16_t a) { return f->read_memory(a); }
+void Fd5Link::WriteMemory(std::uint16_t a, std::uint8_t v) { f->write_memory(a, v); }
+std::uint8_t Fd5Link::ReadHardware(std::uint16_t port) { return f->read_io(port); }
+void Fd5Link::WriteHardware(std::uint16_t port, std::uint8_t v) { f->write_io(port, v); }
+
 class M5Factory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
@@ -1165,7 +1660,7 @@ public:
                                 "Sord M5",
                                 "Vitrine contributors",
                                 "The Sord M5 home computer (Japan or Europe): BASIC-I/G/F and game cartridges, "
-                                "and tapes on its cassette deck.",
+                                "tapes on its cassette deck, and the FD-5 floppy disk unit on its expansion port.",
                                 "Sord"};
     return kInfo;
   }
@@ -1183,7 +1678,7 @@ public:
          false,
          {{"ac042c4ae8272ad6abe09ae83492ef9a0026d0b2", 8192, "sordint.ic21 (MAME's m5p)", S::Ideal}}},
         {"m5.fd5",
-         "FD-5 disk unit ROM (16K: its own Z80 and uPD765; optional)",
+         "FD-5 disk unit ROM (16K: its own Z80, uPD765 and 3-inch drive)",
          false,
          {{"b729500d3d2b2e807d384d44b76ea5ad23996f4a", 16384, "sordfd5.rom (MAME's m5)", S::Ideal}}},
     };
