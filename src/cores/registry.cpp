@@ -15,6 +15,7 @@
 #include "cores/c64/c64.h"
 #include "cores/dragon/dragon.h"
 #include "cores/einstein/einstein.h"
+#include "cores/exl100/exl100.h"
 #include "cores/galaksija/galaksija.h"
 #include "cores/electron/electron.h"
 #include "cores/enterprise/enterprise.h"
@@ -101,6 +102,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &radio86rk_factory(),
       &pv2000_factory(),
       &nascom_factory(),
+      &exl100_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });

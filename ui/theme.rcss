@@ -2048,6 +2048,25 @@ body .dropdown-sheet {
 .osk.ti99 .osk-key:hover { background-color: #46454a; }
 .osk.ti99 .osk-key.down { background-color: #a02721; border-color: #fa8778; color: #ffffff; }
 
+/* The Exelvision EXL 100 and Exeltel infrared keyboard: a light grey-beige case around dark charcoal
+   keys with cream legends, the shifted symbol small at the top left, the modifier keys a lighter grey
+   and the EXELBASIC function key reddish; the wide space bar spans the bottom row (exl100::keyboard_rows). */
+.osk.exl100 { background-color: #c9c3b5f2; border-color: #989181; }
+.osk.exl100 .osk-row { height: 48dp; }
+.osk.exl100 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #f4efe2;
+  background-color: #34353a; border: 1dp #4c4d53; border-bottom-color: #17181b; border-right-color: #25262a;
+}
+.osk.exl100 .osk-key:hover { background-color: #43444a; }
+.osk.exl100 .osk-key.modifier { background-color: #6c6b65; border-color: #85847c; border-bottom-color: #45443f; }
+.osk.exl100 .osk-key.modifier:hover { background-color: #7b7a73; }
+.osk.exl100 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.exl100 .lg-top1 { left: 6dp; top: 3dp; font-size: 8.5dp; color: #d8c7a4; }
+.osk.exl100 .lg-main1 { left: 6dp; bottom: 5dp; font-size: 14dp; }
+.osk.exl100 .lg-main1.word {
+  left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8.5dp; text-align: center;
+}
+
 /* Sharp's cream case, with blue function keys on the MZ-700. */
 /* Thomson membrane keyboards */
 .osk.to7 { background-color: #d8d4c7f5; border-color: #96958e; }

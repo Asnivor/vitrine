@@ -340,6 +340,18 @@ target_sources(vitrine_devices PRIVATE
   cpu/i8080/i8080_disassembler.cpp
   cpu/i8080/i8080_disassembler.h)
 
+# The Texas Instruments TMS7000 family (the Exelvision EXL 100 and Exeltel) and its disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/tms7000/tms7000.h
+  cpu/tms7000/tms7000.inl
+  cpu/tms7000/tms7000_disassembler.cpp
+  cpu/tms7000/tms7000_disassembler.h)
+
+# The Texas Instruments TMS3556 video display processor (the Exelvision EXL 100 and Exeltel).
+target_sources(vitrine_devices PRIVATE
+  video/tms3556/tms3556.cpp
+  video/tms3556/tms3556.h)
+
 # Test sources, collected by tests/CMakeLists.txt.
 set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_harte_tests.cpp
@@ -407,6 +419,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/z80pio/tests/z80pio_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/wavpack_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8080/tests/i8080_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms7000/tests/tms7000_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/tms3556/tests/tms3556_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/i8275/tests/i8275_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8257/tests/i8257_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/rk_cas/tests/rk_cas_tests.cpp

@@ -272,6 +272,20 @@ add_library(vitrine_ti99 STATIC
 target_link_libraries(vitrine_ti99 PUBLIC vitrine::emu PRIVATE vitrine::devices miniz::miniz)
 vitrine_target_defaults(vitrine_ti99)
 
+add_library(vitrine_exl100 STATIC
+  exl100/cassette.cpp
+  exl100/cassette.h
+  exl100/exl100.cpp
+  exl100/exl100.h
+  exl100/k7_format.cpp
+  exl100/k7_format.h
+  exl100/keyboard.cpp
+  exl100/keyboard.h
+  exl100/machine.cpp
+  exl100/machine.h)
+target_link_libraries(vitrine_exl100 PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_exl100)
+
 add_library(vitrine_mtx STATIC
   mtx/cfx.cpp
   mtx/cfx.h
@@ -576,4 +590,4 @@ vitrine_target_defaults(vitrine_radio86rk)
 target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_pet vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie vitrine_vg5000 vitrine_galaksija vitrine_super80 vitrine_microbee vitrine_sc3000 vitrine_radio86rk vitrine_pv2000 vitrine_nascom)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_mz vitrine_mc10)
-target_link_libraries(vitrine_cores PRIVATE vitrine_ti99)
+target_link_libraries(vitrine_cores PRIVATE vitrine_ti99 vitrine_exl100)

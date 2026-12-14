@@ -1749,6 +1749,9 @@ const BezelModel* App::machine_monitor() const {
   if (core == "mz") {
     return find_bezel(session_->sync_settings().get_string("model").starts_with("MZ-700") ? "tv" : "gt65");
   }
+  if (core == "exl100") {
+    return find_bezel("tv");  // the EXL 100 and Exeltel drive a television
+  }
   if (core == "microbee") {
     // a period monitor or television; the 16K Standard's picture could be fed to either
     return find_bezel("tv");

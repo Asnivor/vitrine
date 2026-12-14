@@ -17,6 +17,7 @@ All working documents for the project live here. **When you add a document, add 
 | [debugger.md](debugger.md) | The debugger and RAM Watch for every core: stepping, breakpoints and watchpoints mid-frame by replaying the frame from its start (no core changes), RAM Watch with BizHawk's `.wch` files, the GUI windows, the limits |
 | [night-2026-12-11.md](night-2026-12-11.md) | The log of the overnight work of 2026-12-11/12: the debugger, the UI review, the existing cores' items, and the Atari 8-bit, Oric, Memotech MTX and Dragon cores |
 | [day-2026-12-12.md](day-2026-12-12.md) | The log of 2026-12-12: the Oric's TOSEC formats (HxC sets, multipart tapes, WavPack, slow format, the Microdisc by default), the MTX's SDX by default and the FDX's documentation, and the C16/Plus-4, VIC-20 and Electron merges |
+| [exl100.md](exl100.md) | The Exelvision EXL 100 and Exeltel core: the TMS7000 family, TMS3556 VDP, TMS5220 speech, infrared keyboard/OSK, TOSEC K7/WAV tapes, tests and open items |
 
 ## Research (AIHawk survey, 2026-10-12)
 

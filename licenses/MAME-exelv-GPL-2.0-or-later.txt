@@ -1,0 +1,38 @@
+MAME's Exelvision EXL 100 and Exeltel driver
+=============================================
+
+The Exelvision EXL 100 and Exeltel core's hardware model, memory maps, CPU port wiring, keyboard
+transmitter, model/firmware set and media mapping are derived from MAME:
+
+  src/mame/exelv/exelv.cpp
+      license:GPL-2.0+
+      copyright-holders:Raphael Nabet,Robbbert
+
+MAME is distributed under the GNU General Public License version 2 or later. Vitrine uses the
+driver under GPL-3.0-or-later; the full licence text is the repository's `LICENSE` (GNU GPL
+version 3).
+
+What was taken:
+- the EXL 100 and Exeltel machine configurations: the TMS7020EXL / TMS7040 main CPU and TMS7041 /
+  TMS7042 I/O CPU, their clock dividers and instruction rates, the TMS3556 VDP, the TMS5220/TMS5220C
+  speech device and the Exeltel TMS6100 speech ROM, and the two 74LS374 mailbox latches (WX318 and
+  WX319);
+- the main CPU's memory map (0x0200-0x7FFF cartridge or system ROM, 0xC000-0xC7FF 2K RAM, VDP ports
+  0x0124/0x0125/0x0128/0x012D/0x012E, mailbox 0x0130) and the cartridge size rule (0x7E00 images
+  mapped directly, others at their CPU address);
+- the main CPU port A bit 0 (I/O CPU port B bit 7) and bit 4 (cassette input), main CPU port B bit 3
+  (cassette output/speaker), and main port B bits 0/1 to I/O port A bits 2/4;
+- the I/O CPU's ports: port A bits 3 and 7 (TMS5220 /INT and /READY), port B bits 0/1 (TMS5220 /WS
+  and /RS), bit 2 falling edge (main CPU INT1, HOLD_LINE), bit 6 rising edge (latch WX319), bit 7
+  back to main port A bit 0, port C as the mailbox data and port D as the TMS5220 data/status bus;
+- the infrared keyboard's transmitter (`timer_k`): channel scan, 90 ms repeat, 25 ms scan period,
+  AGC pulse and 6 data bits, release channel 62, and the key matrix X0..X7;
+- the hardware notes and firmware set (TMS7020EXL/TMS7040/TMS7041/TMS7042 internal ROMs, Exeltel
+  system ROMs and speech ROM), and the tape loading procedure.
+
+Modified for Vitrine: the two CPUs are stepped chronologically in a shared 2.4576 MHz instruction
+cycle, the TMS3556 is a standalone shared device, the TMS5220 is the shared `Tms5220Clocked` device,
+the keyboard is expressed as Vitrine controller keys and the on-screen keyboard, savestates are
+Vitrine's StateArchive, and the VDP's 336 x 252 visible picture is the core's video view. The
+TMS7000 family itself is a new shared device (`src/devices/cpu/tms7000/`). The Exeltel's known
+bad-dump TMS7042 ROM makes the French system ROM's signature check loop; see docs/exl100.md.
