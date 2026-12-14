@@ -2,7 +2,9 @@
 
 Every core's unfinished work, in one place. Each core keeps the detail in its own doc's open items section.
 This page names that section, gives the headline items, and lists what lives nowhere else. When an item is
-done, strike it in the core's doc, and here too if it is listed. Collected on 2026-12-14, with the six cores added that day.
+done, strike it in the core's doc, and here too if it is listed. Collected on 2026-12-14, with the six cores added that day;
+brought up to date the same evening (tape recording on the Jupiter Ace and ZX81, the Enterprise's and Spectravideo's
+disks, the Sharp MZ's floppies).
 
 Requests that aren't tied to one core are in [backlog.md](backlog.md). Questions waiting for the user are in
 [open-questions.md](open-questions.md).
@@ -68,9 +70,9 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | Electron | [electron.md](electron.md) §10 | Plus 2 and other expansions, the Cumana catalogue, ULA fine timing, survey failures |
 | Enterprise | [enterprise.md](enterprise.md) Open items | **key labels**, wait states, BASIC with EXDOS, tape acceleration, more loader media |
 | Camputers Lynx | [lynx.md](lynx.md) Open items | Not drawn through `crt_monitor`, the 128K's `TAPE n` speeds, the Scorpion and Danish ROMs' commands untested, the 512 x 480 expansion, printer and UART |
-| Sord M5 | [m5.md](m5.md) §10 | **No disks** (the FD-5), 64KBF/64KRX modules, BRNO mod, faster loading, flash loading, printer, tape write-back |
+| Sord M5 | [m5.md](m5.md) §10 | **No disks** (the FD-5), 64KBF/64KRX modules, BRNO mod, faster loading, flash loading, printer |
 | MSX / MSX2 | [msx.md](msx.md) §10 | More mappers (SCC+), failing cartridges and disks, other disk interfaces, DMK, loader loops, printer |
-| Jupiter Ace | [jupace.md](jupace.md) Open items | The Deep Thought interface untested against a real `.dti` dump (its format reader/writer, two-sided order and error flags), the speech board untested with real speech software, the `.ace` register heuristics, the CLI PNG dump not applying `rows_per_line`, tape recording, the digit keys' graphics legends |
+| Jupiter Ace | [jupace.md](jupace.md) Open items | The Deep Thought interface untested against a real `.dti` dump (its format reader/writer, two-sided order and error flags), the speech board untested with real speech software, the `.ace` register heuristics, the CLI PNG dump not applying `rows_per_line`, the digit keys' graphics legends |
 | Mattel Aquarius | [aquarius.md](aquarius.md) Open items | Video contention (unknown, none modelled), the printer stub, CP/M untested, the 4K/32K RAM carts and two-sided tapes, the hand controllers' 16 directions from four buttons |
 | Memotech MTX | [mtx.md](mtx.md) §10 | Type 07 FDX boot, DMA writes, 8" drives, RS128 serial, Silicon Disc's other drives, CFX/MFX, TMS9918 remap |
 | Oric | [oric.md](oric.md) §10 | Telestrat, the Pravetz 8D's Disk II, Oricutron snapshots, slow `.TAP` encoding |
@@ -85,7 +87,7 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | VTech Laser / VZ | [vtech.md](vtech.md) Open items | Loader acceleration (the ROM times every pulse), disk write-back |
 | VIC-20 | [vic20.md](vic20.md) §10 | VIA CB1 shift modes, Tokra's $9000 test, banked cartridge menus, user port and RS-232, blanking timings |
 | ZX80 | [zx80.md](zx80.md) §9 | Loader acceleration, hi-res tricks, ZX Printer, MicroAce, 8K-ROM keyboard, border widths |
-| ZX81 | [zx81.md](zx81.md) Open items | ZXpand (Larken LDOS is built; no original Larken images), hi-res modes, ZX Printer, Chroma 81, QS sound, Lambda and other clones, cassette recording |
+| ZX81 | [zx81.md](zx81.md) Open items | ZXpand (Larken LDOS is built; no original Larken images), hi-res modes, ZX Printer, Chroma 81, QS sound, Lambda and other clones |
 | ZX Spectrum | [plusd.md](plusd.md), [interface1.md](interface1.md), [ferranti-ula.md](ferranti-ula.md) and the other ZX docs | Each peripheral's doc has its status. ULA snow, gate traces and Membrain are in [ferranti-ula.md](ferranti-ula.md) |
 
 ## Not recorded in a core's doc
