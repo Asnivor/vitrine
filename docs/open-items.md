@@ -35,6 +35,7 @@ These were found at review and are the most visible gaps:
 | C128 | [c128.md](c128.md) Open items | CP/M from a real disk, 1571 burst loads, TAP and cartridge checks, VDC edge cases, BASIC autorun |
 | C16 / Plus/4 | [c16.md](c16.md) §10 | V364 speech, SID cartridge, big RAM expansions, the 1551 as device 9, TED light pen, timing tests |
 | C64 | [c64.md](c64.md) §9a | NTSC chroma measurements, the remaining **Open:** points in §9a |
+| Colour Genie | [cgenie.md](cgenie.md) Open items | The wait states and tape speed, the graphics mode's height, the on-screen keys at the row ends, the joystick keypads' select bit, disks untested with real images |
 | Dragon / CoCo | [dragon.md](dragon.md) §10, §6.8 | PAK snapshots, Delta DOS, 3rd/4th drives, CoCo RS-232, the D64's ACIA, cartridge sound, Lode Runner |
 | Einstein | [einstein.md](einstein.md) §10 | 80-column card, the 8251 and printer, tape, games on blank screens, write-back untested, bezel |
 | Electron | [electron.md](electron.md) §10 | Plus 2 and other expansions, the Cumana catalogue, ULA fine timing, survey failures |

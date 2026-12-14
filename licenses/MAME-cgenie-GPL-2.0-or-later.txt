@@ -1,0 +1,42 @@
+MAME's EACA Colour Genie driver and its cassette format
+=======================================================
+
+The Colour Genie core's memory map, ports, keyboard matrix, display rules, palette, joystick
+interface, disk controller and cassette encoding are derived from MAME:
+
+  src/mame/misc/cgenie.cpp (also src/mame/einstein/cgenie.cpp in some trees)
+      license:GPL-2.0+
+      copyright-holder:Dirk Best
+
+  src/mame/bus/cgenie/expansion/expansion.cpp, floppy.cpp, floppy.h
+  src/mame/bus/cgenie/parallel/parallel.cpp, joystick.cpp
+      license:GPL-2.0+
+      copyright-holder:Dirk Best
+
+  src/lib/formats/cgen_cas.cpp, cgen_cas.h
+      license:BSD-3-Clause
+      copyright-holder:Wilbert Pol
+
+MAME is distributed under the GNU General Public License version 2 or later. Vitrine uses
+the driver under GPL-3.0-or-later; the full licence text is the repository's `LICENSE`
+(GNU GPL version 3). The BSD-3-Clause text that applies to the cassette format is the one in
+`licenses/MAME-cgenie-BSD-3-Clause.txt`; its own copyright holder is Wilbert Pol.
+
+What was taken:
+- the memory map (&0000-&3FFF ROM, RAM from &4000, the colour RAM at &F000, the font RAM at
+  &F400, the keyboard at &F800, the cartridge space, the DOS ROM at &C000), the I/O ports
+  (&F8/&F9 the AY, &FA/&FB the 6845, &FF the cassette, serial output, background colour and
+  graphics-mode control);
+- the display's character-ROM / font-RAM selection, the colour RAM's inks, the 160 x 96
+  graphics bytes, the palette of each model and the five background colours;
+- the keyboard matrix's rows and bits (the machine's own key legends are in the on-screen
+  keyboard);
+- the joystick interface's AY port use and its 3 x 4 keypads;
+- the EG2013's memory map, drive/side latch and 25 ms timer interrupt;
+- the three .cas image forms and the bit encoding (corrected to two samples a bit: MAME's own
+  encoder writes one sample for a 0 and its note says the format does not work).
+
+Modified for Vitrine: the driver is reimplemented as a Vitrine core (the Z80 link, the fixed
+50 Hz field and CRT monitor, media slots and state layout are Vitrine's own); the 6845 is
+Vitrine's shared device, read for its register file; and the disk controller is Vitrine's
+WD1793 in place of MAME's WD2793 (the same command set).

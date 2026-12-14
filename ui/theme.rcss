@@ -2248,3 +2248,16 @@ body .dropdown-sheet {
 .osk.aquarius .lg-main1 { left: 6dp; top: 14dp; font-size: 14dp; }
 .osk.aquarius .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
 .osk.aquarius .lg-above2 { left: 0; right: 0; bottom: 46dp; font-size: 7.5dp; text-align: center; color: #cfe4f8; }
+/* the Colour Genie: cream keys with dark legends on the brown keyboard panel of its beige case */
+.osk.cgenie { background-color: #3b2a22f2; border-color: #5a443a; }
+.osk.cgenie .osk-row { height: 46dp; }
+.osk.cgenie .osk-key {
+  height: 42dp; border-radius: 4dp; color: #2a2624;
+  background-color: #ece6d6; border: 1dp #f6f2e8; border-bottom-color: #a49c8a; border-right-color: #c2baa8;
+.osk.cgenie .osk-key:hover { background-color: #f6f1e4; }
+.osk.cgenie .osk-key.modifier { background-color: #dcd4c0; border-color: #ece6d6; border-bottom-color: #958d7a; }
+.osk.cgenie .osk-key.modifier:hover { background-color: #e8e1cf; }
+.osk.cgenie .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.cgenie .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; }
+.osk.cgenie .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 14dp; text-align: center; }
+.osk.cgenie .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
