@@ -2261,3 +2261,24 @@ body .dropdown-sheet {
 .osk.cgenie .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; }
 .osk.cgenie .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 14dp; text-align: center; }
 .osk.cgenie .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
+
+/* The Dick Smith Super-80 keyboard (cores/super80/keyboard.cpp): a charcoal case with light grey keys, dark
+   legends and the shifted symbol above each character, the control keys a darker grey. */
+.osk.super80 { background-color: #26272af2; border-color: #4b4d52; }
+.osk.super80 .osk-row { height: 48dp; }
+.osk.super80 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #202226;
+  background-color: #d6d3c8; border: 1dp #e8e5da; border-bottom-color: #969286; border-right-color: #b1ad9f;
+}
+.osk.super80 .osk-key:hover { background-color: #e6e3d8; }
+.osk.super80 .osk-key.modifier { background-color: #8f8b81; border-color: #a6a297; border-bottom-color: #5f5c55; color: #f4f2ec; }
+.osk.super80 .osk-key.modifier:hover { background-color: #9d998e; }
+.osk.super80 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.super80 .osk-label { color: #202226; font-size: 11dp; padding-top: 2dp; }
+.osk.super80 .osk-alt { color: #4a4c52; height: 12dp; padding-top: 4dp; }
+.osk.super80 .osk-key.modifier .osk-label { color: #f4f2ec; font-size: 9dp; }
+.osk.super80 .osk-key.down .osk-label, .osk.super80 .osk-key.down .osk-alt { color: #ffffff; }
+.osk.super80 .lg-top1 { left: 6dp; top: 3dp; font-size: 9dp; color: #202226; }
+.osk.super80 .lg-main1 { left: 6dp; top: 16dp; font-size: 15dp; }
+.osk.super80 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+

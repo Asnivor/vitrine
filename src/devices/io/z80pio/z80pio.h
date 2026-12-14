@@ -63,6 +63,10 @@ public:
     return static_cast<std::uint8_t>((port_[0].icw & 0xC0) | (port_[1].icw >> 4));
   }
 
+  // Port B's pins driven by something outside the chip (the Super-80's keyboard): in bit-control mode the
+  // interrupt's match logic sees them, as MAME's z80pio_device::port_b_write does.
+  void port_b_write(std::uint8_t data) { port_[1].write(data); }
+
   // The strobe pins (the Centronics ACK on port A, the user port on B).
   void strobe_a(bool state) { port_[0].strobe(state); }
   void strobe_b(bool state) { port_[1].strobe(state); }

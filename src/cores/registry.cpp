@@ -31,6 +31,7 @@
 #include "cores/pcw/pcw.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/svi/svi.h"
+#include "cores/super80/super80.h"
 #include "cores/sorcerer/sorcerer.h"
 #include "cores/testcore/testcore.h"
 #include "cores/trs80/trs80.h"
@@ -81,6 +82,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &mz_factory(),
       &lynx_factory(),
       &aquarius_factory(),
+      &super80_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });
