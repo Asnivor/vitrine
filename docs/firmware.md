@@ -562,6 +562,22 @@ file can also be chosen by hand for any id.
 | `thomson.basic_e` | MO5E BASIC | optional | no | `mo5_mo5e_basic5e.rom`, 12288, `b37e2b1afbfba368c19be87b3bf61dfe6ad8b0bb`, ideal |
 | `thomson.cd90` | CD 90-640 | optional | no | `cd90_640_cd90-640.rom`, 1984, `5c72566c22d8160ef0c75959e1863a1309bbbe49`, ideal |
 
+## Nascom (`nascom`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `nascom.chars` | Nascom character generator ROM (MCM6576P, 2K) | **required** | no | `Nascom character generator (MCM6576P)`, 2048, `be6e1cc80e7f95a032759f7df19a43c27ff93a52`, ideal |
+| `nascom.graphics` | Nascom 2 graphics ROM (NasGRA, 2K) | **required** | no | `Nascom 2 graphics ROM (NasGRA)`, 2048, `d384297e9b02cbcb283c020da51b3032ff62b1ae`, ideal |
+| `nascom.basic` | Nascom 8K BASIC ROM | **required** | no | `Nascom 8K BASIC (Microsoft)`, 8192, `c41669c2b6d6dea808741a2738426d97bccc9b07`, ideal |
+| `nascom.nassys3` | Nascom 2 monitor ROM (Nas-Sys 3) | **required** | no | `Nas-Sys 3`, 2048, `d55dccec2d1da992a39c38b0b6d24e3809073513`, ideal |
+| `nascom.nasbugt4` | Nascom 1 monitor ROM (NasBug T4) | **required** | no | `NasBug T4`, 2048, `00218652927afc6360c57e77d6a4fd32d4e34566`, ideal |
+| `nascom.nassys1` | Nascom 2 monitor ROM (Nas-Sys 1) | optional | no | `Nas-Sys 1`, 2048, `29da7d462ba3f569f70ed3ecd93b981f81c7adfa`, ideal |
+| `nascom.nassys3a` | Nascom 2 monitor ROM (Nas-Sys 3, AVC) | optional | no | `Nas-Sys 3 (AVC)`, 2048, `7bfb574c1f8ce0f460a53b9a6c11c711aabccbb8`, ideal |
+| `nascom.nassys3n` | Nascom 2 monitor ROM (Nas-Sys 3, NET) | optional | no | `Nas-Sys 3 (NET)`, 2048, `dab81511925be36044b3e8b0ba26a0c717fe83ae`, ideal |
+| `nascom.nasbugt1` | Nascom 1 monitor ROM (NasBug T1) | optional | no | `NasBug T1`, 1024, `3f9a8632826003d6ea59d2418674d0fb09b83a4c`, ideal |
+| `nascom.nasbugt2` | Nascom 1 monitor ROM (NasBug T2) | optional | no | `NasBug T2`, 1024, `485b20a560b587cf9bb4208ba203b12b3841689b`, ideal |
+| `nascom.bbug` | Nascom 1 monitor ROM (B-Bug) | optional | no | `B-Bug`, 2048, `99ce4d771871b3d797cc465d6245c40e41acef3e`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

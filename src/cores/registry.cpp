@@ -25,6 +25,7 @@
 #include "cores/mc10/mc10.h"
 #include "cores/msx/msx.h"
 #include "cores/mz/mz.h"
+#include "cores/nascom/nascom.h"
 #include "cores/thomson/thomson.h"
 #include "cores/ti99/ti99.h"
 #include "cores/mtx/mtx.h"
@@ -91,6 +92,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vg5000_factory(),
       &galaksija_factory(),
       &super80_factory(),
+      &nascom_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });

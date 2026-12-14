@@ -2133,6 +2133,23 @@ body .dropdown-sheet {
 .osk.sorcerer .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 7.5dp; text-align: center; }
 .osk.sorcerer .lg-top1 { left: 4dp; top: 2dp; font-size: 7.5dp; }
 
+/* The Nascom keyboard (cores/nascom/keyboard.cpp): a dark case with charcoal keys, white legends and the shifted
+   symbol printed above each character; the control keys are a little lighter. */
+.osk.nascom { background-color: #1a1b1df2; border-color: #4a4c50; }
+.osk.nascom .osk-row { height: 48dp; }
+.osk.nascom .osk-key {
+  height: 44dp; border-radius: 3dp; color: #f2f1e8;
+  background-color: #2b2c30; border: 1dp #3d3f44; border-bottom-color: #111214; border-right-color: #1e1f22;
+}
+.osk.nascom .osk-key:hover { background-color: #3a3c42; }
+.osk.nascom .osk-key.modifier { background-color: #3d3f45; border-color: #4c4e55; border-bottom-color: #1b1c1f; color: #ffcf66; }
+.osk.nascom .osk-key.modifier:hover { background-color: #4a4c54; }
+.osk.nascom .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.nascom .lg-top1 { left: 6dp; top: 3dp; font-size: 8.5dp; color: #d8d4c8; }
+.osk.nascom .lg-main1 { left: 6dp; top: 16dp; font-size: 15dp; }
+.osk.nascom .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.nascom .osk-key.down .lg-top1, .osk.nascom .osk-key.down .osk-label { color: #ffffff; }
+
 .osk.zx81 { background-color: #17191df2; border-color: #54565b; }
 .osk.zx81 .osk-row { height: 39dp; }
 .osk.zx81 .osk-key { border-radius: 0; background-color: #101821; border-color: #5c849d; color: #edf9ff; }
