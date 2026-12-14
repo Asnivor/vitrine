@@ -115,6 +115,20 @@ void press_tape_play(host::Session& session) {
   }
 }
 
+void press_tape_control(host::Session& session, std::string_view name) {
+  auto input = session.make_input();
+  const auto button = session.controller().find_button(name);
+  REQUIRE(button.has_value());
+  input.set_pressed(*button, true);
+  for (int i = 0; i < 3; ++i) {
+    session.run_frame(input);
+  }
+  input.clear();
+  for (int i = 0; i < 3; ++i) {
+    session.run_frame(input);
+  }
+}
+
 std::vector<std::uint8_t> read_file(const std::filesystem::path& path) {
   std::ifstream file(path, std::ios::binary);
   return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
@@ -193,8 +207,16 @@ void insert_snapshot(host::Session& session, std::vector<std::uint8_t> image, st
 
 void type_line(host::Session& session, std::string_view line) {
   for (const char c : line) {
+    if (c == ':') {
+      key(session, "Key Z", true);
+      continue;
+    }
     if (c == ' ') {
       key(session, "Key Space");
+      continue;
+    }
+    if (c == ';') {
+      key(session, "Key O", true);
       continue;
     }
     if (c == '*') {
@@ -386,6 +408,57 @@ TEST_CASE("Jupiter Ace LOAD reads a TOSEC tape through the ROM (local)", "[jupac
   CHECK(screen_has(*session, "Dict: divn"));
   CHECK(screen_has(*session, "OK"));
   CHECK(word_at(*session, 0x3C37) > before);
+}
+
+TEST_CASE("Jupiter Ace SAVE records a Forth word and LOAD reads it on a fresh machine (local)",
+          "[jupace][local]") {
+  auto source = boot("Ace16K");
+  run(*source, 60);
+
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(deck != nullptr);
+  REQUIRE(bay != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(deck->media_slot(), blank->image, "blank.csw");
+
+  press_tape_control(*source, "Record Tape");
+  CHECK(deck->tape_recording());
+  type_line(*source, ": hi 42 . ;");
+  run(*source, 30);
+  type_line(*source, "SAVE hi");
+
+  // The deck records until it's stopped; the ROM's SAVE of a short word takes a few seconds (its leaders, header
+  // and data blocks), so give it ten.
+  run(*source, 500);
+  press_tape_control(*source, "Stop Tape");
+  CHECK_FALSE(deck->tape_recording());
+
+  const auto recorded = bay->written(deck->media_slot(), 0);
+  REQUIRE(recorded.has_value());
+  CHECK(recorded->extension == "csw");
+  CHECK_FALSE(recorded->image.empty());
+
+  auto target = boot("Ace16K");
+  run(*target, 60);
+  target->insert_media(deck->media_slot(), recorded->image, "hi.csw");
+  type_line(*target, "LOAD hi");
+  press_tape_play(*target);
+
+  int frames = 0;
+  while (frames < 4000 && !screen_has(*target, "OK")) {
+    run(*target, 10);
+    frames += 10;
+  }
+  CHECK(frames < 4000);
+  INFO(screen_text(*target));
+  CHECK(screen_has(*target, "OK"));
+
+  type_line(*target, "hi");
+  run(*target, 40);
+  INFO(screen_text(*target));
+  CHECK(screen_has(*target, "42"));
 }
 
 TEST_CASE("Jupiter Ace accelerated and real-time loads leave the same memory (local)", "[jupace][local]") {

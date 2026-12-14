@@ -182,7 +182,7 @@ std::size_t expansion_kb(Model model) {
 }
 
 constexpr TapeDeckStatus::Controls tape_controls() {
-  return {"Play Tape", "Stop Tape", "Rewind Tape", "Next Tape Block", "Previous Tape Block", {}};
+  return {"Play Tape", "Stop Tape", "Rewind Tape", "Next Tape Block", "Previous Tape Block", "Record Tape"};
 }
 
 } // namespace
@@ -277,7 +277,8 @@ public:
     reset_button_ = controller_.add_button("Reset");
     power_button_ = controller_.add_button("Power");
     const auto controls = tape_controls();
-    const std::array names{controls.play, controls.stop, controls.rewind, controls.next_block, controls.prev_block};
+    const std::array names{controls.play, controls.stop, controls.rewind, controls.next_block, controls.prev_block,
+                           controls.record};
     for (std::size_t i = 0; i < names.size(); ++i) {
       tape_buttons_[i] = controller_.add_button(names[i], "Tape");
     }
@@ -718,6 +719,7 @@ private:
         case 2: deck_.rewind(); break;
         case 3: deck_.skip_block(true); break;
         case 4: deck_.skip_block(false); break;
+        case 5: deck_.record(); break;
         }
       }
       tape_held_[i] = down;
@@ -889,6 +891,8 @@ private:
   double position_seconds() const override { return static_cast<double>(deck_.elapsed_tstates()) / 3'500'000.0; }
   double length_seconds() const override { return static_cast<double>(deck_.length_tstates()) / 3'500'000.0; }
   Controls controls() const override { return tape_controls(); }
+  bool tape_recording() const override { return deck_.recording(); }
+  std::optional<BlankTape> blank_tape() const override { return BlankTape{devices::write_csw({}), "csw"}; }
   std::vector<std::string> blocks() const override {
     std::vector<std::string> result;
     for (int i = 0; i < static_cast<int>(deck_.blocks().size()); ++i) {
@@ -922,6 +926,9 @@ private:
   }
 
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (slot == tape_slot_ && tapes_.current() == index && deck_.has_recordings()) {
+      return Written{devices::write_csw(deck_.blocks()), "csw"};
+    }
     if (!deep_thought_ || slot != disk_slot_ || index >= disks_.entries().size()) {
       return std::nullopt;
     }
@@ -1248,8 +1255,8 @@ private:
   std::array<std::size_t, 4> joystick_{};
   std::size_t joystick_fire_ = 0;
   std::size_t reset_button_ = 0, power_button_ = 0;
-  std::array<std::size_t, 5> tape_buttons_{};
-  std::array<bool, 5> tape_held_{};
+  std::array<std::size_t, 6> tape_buttons_{};
+  std::array<bool, 6> tape_held_{};
   std::uint8_t joystick_bits_ = 0;
   bool power_held_ = false, reset_held_ = false, polled_ = false, irq_line_ = false;
 
