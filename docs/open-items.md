@@ -41,6 +41,7 @@ These were found at review and are the most visible gaps:
 | Enterprise | [enterprise.md](enterprise.md) Open items | **EXDOS hang**, **key labels**, wait states, extension ROM pages, tape acceleration, more loader media |
 | Sord M5 | [m5.md](m5.md) §10 | 64KBF/64KRX modules, FD-5, BRNO mod, faster loading, flash loading, printer, tape write-back |
 | MSX / MSX2 | [msx.md](msx.md) §10 | More mappers (SCC+), failing cartridges and disks, other disk interfaces, DMK, loader loops, printer |
+| Jupiter Ace | [jupace.md](jupace.md) Open items | The speech board untested with real speech software, the `.ace` register heuristics, the CLI PNG dump not applying `rows_per_line`, tape recording, the digit keys' graphics legends |
 | Memotech MTX | [mtx.md](mtx.md) §10 | Type 07 FDX boot, DMA writes, 8" drives, RS128 serial, Silicon Disc's other drives, CFX/MFX, TMS9918 remap |
 | Oric | [oric.md](oric.md) §10 | Telestrat, the Pravetz 8D's Disk II, Oricutron snapshots, slow `.TAP` encoding |
 | Amstrad PCW | [pcw.md](pcw.md) Open items | A real 9512 disc, a game from a non-boot disc, cursor-pad legends, LocoScript, printers, DKTronics AY, wait states |
