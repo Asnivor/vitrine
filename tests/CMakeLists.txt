@@ -74,6 +74,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/zx81_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/zx81_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/msx/tests/msx_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/radio86rk/tests/radio86rk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/aquarius/tests/aquarius_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/svi/tests/svi_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/trs80_tests.cpp

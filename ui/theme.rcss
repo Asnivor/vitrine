@@ -2364,3 +2364,19 @@ body .dropdown-sheet {
 .osk.super80 .lg-main1 { left: 6dp; top: 16dp; font-size: 15dp; }
 .osk.super80 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
 
+/* The Radio-86RK family (cores/radio86rk/keyboard.cpp): a dark Soviet metal/plastic case, warm light-grey keys
+   with the Latin main legends and the Cyrillic JCUKEN legends at the top right. */
+.osk.radio86rk { background-color: #232422f2; border-color: #5f605c; }
+.osk.radio86rk .osk-row { height: 46dp; }
+.osk.radio86rk .osk-key {
+  height: 42dp; border-radius: 3dp; color: #1d1d1b;
+  background-color: #d7d2c4; border: 1dp #efeade; border-bottom-color: #8d897d; border-right-color: #b2ad9f;
+}
+.osk.radio86rk .osk-key:hover { background-color: #e6e1d3; }
+.osk.radio86rk .osk-key.modifier { background-color: #9a968a; color: #161614; }
+.osk.radio86rk .osk-key.accent { background-color: #8c8d88; color: #f5f5f0; }
+.osk.radio86rk .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.radio86rk .lg-main1 { left: 5dp; top: 4dp; font-size: 14dp; font-weight: 700; }
+.osk.radio86rk .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
+.osk.radio86rk .lg-top1 { left: 3dp; top: 2dp; font-size: 7.5dp; color: #a33b22; }
+.osk.radio86rk .lg-topright1 { right: 3dp; top: 2dp; font-size: 8dp; color: #3b4f8a; }
