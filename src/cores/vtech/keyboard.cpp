@@ -74,21 +74,23 @@ const std::vector<Key>& keys() {
 }
 
 std::vector<emu::KeyboardRow> keyboard_rows() {
-  // The rows as the keys sit on the machine: the digits, the letters, then the wide keys at the bottom.
+  // The rows as the keys sit on the VZ200 (Disk smith vz200 front.jpg, ui/models/README.md): the digits; CTRL
+  // before Q with RETURN after P; SHIFT before A with ; and : after L; then Z to the full stop with SPACE at the
+  // row's end. There is no long space bar: SPACE is a key at the bottom right.
   static const struct {
     const char* control;
     float width;
     float indent;
-  } kRows[][11] = {
-      {{"Key 1", 1, 0}, {"Key 2", 1, 0}, {"Key 3", 1, 0}, {"Key 4", 1, 0}, {"Key 5", 1, 0}, {"Key 6", 1, 0},
-       {"Key 7", 1, 0}, {"Key 8", 1, 0}, {"Key 9", 1, 0}, {"Key 0", 1, 0}, {"Key Minus", 1, 0}},
-      {{"Key Q", 1, 0.25f}, {"Key W", 1, 0}, {"Key E", 1, 0}, {"Key R", 1, 0}, {"Key T", 1, 0}, {"Key Y", 1, 0},
-       {"Key U", 1, 0}, {"Key I", 1, 0}, {"Key O", 1, 0}, {"Key P", 1, 0}, {nullptr, 0, 0}},
-      {{"Key A", 1, 0.5f}, {"Key S", 1, 0}, {"Key D", 1, 0}, {"Key F", 1, 0}, {"Key G", 1, 0}, {"Key H", 1, 0},
-       {"Key J", 1, 0}, {"Key K", 1, 0}, {"Key L", 1, 0}, {"Key Semicolon", 1, 0}, {"Key Colon", 1, 0}},
-      {{"Key Shift", 1.5f, 0}, {"Key Z", 1, 0}, {"Key X", 1, 0}, {"Key C", 1, 0}, {"Key V", 1, 0}, {"Key B", 1, 0},
-       {"Key N", 1, 0}, {"Key M", 1, 0}, {"Key Comma", 1, 0}, {"Key Period", 1, 0}, {nullptr, 0, 0}},
-      {{"Key Ctrl", 1.5f, 1.5f}, {"Key Space", 5, 0}, {"Key Return", 1.5f, 0}, {nullptr, 0, 0}},
+  } kRows[][12] = {
+      {{"Key 1", 1, 0.75f}, {"Key 2", 1, 0}, {"Key 3", 1, 0}, {"Key 4", 1, 0}, {"Key 5", 1, 0}, {"Key 6", 1, 0},
+       {"Key 7", 1, 0}, {"Key 8", 1, 0}, {"Key 9", 1, 0}, {"Key 0", 1, 0}, {"Key Minus", 1, 0}, {nullptr, 0, 0}},
+      {{"Key Ctrl", 1.25f, 0}, {"Key Q", 1, 0}, {"Key W", 1, 0}, {"Key E", 1, 0}, {"Key R", 1, 0}, {"Key T", 1, 0},
+       {"Key Y", 1, 0}, {"Key U", 1, 0}, {"Key I", 1, 0}, {"Key O", 1, 0}, {"Key P", 1, 0}, {"Key Return", 1.5f, 0}},
+      {{"Key Shift", 1.5f, 0}, {"Key A", 1, 0}, {"Key S", 1, 0}, {"Key D", 1, 0}, {"Key F", 1, 0}, {"Key G", 1, 0},
+       {"Key H", 1, 0}, {"Key J", 1, 0}, {"Key K", 1, 0}, {"Key L", 1, 0}, {"Key Semicolon", 1, 0}, {"Key Colon", 1, 0}},
+      {{"Key Z", 1, 1.75f}, {"Key X", 1, 0}, {"Key C", 1, 0}, {"Key V", 1, 0}, {"Key B", 1, 0}, {"Key N", 1, 0},
+       {"Key M", 1, 0}, {"Key Comma", 1, 0}, {"Key Period", 1, 0}, {"Key Space", 2, 0}, {nullptr, 0, 0},
+       {nullptr, 0, 0}},
   };
 
   std::vector<emu::KeyboardRow> rows;

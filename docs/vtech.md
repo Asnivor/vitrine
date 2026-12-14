@@ -96,9 +96,10 @@ function legends the machine prints; `Reset`, `Power`; the tape transport (`Play
 Fire 2`. The arrows are CTRL with M, comma, period and SPACE, as the legends say. `default_bindings()` puts the
 letters, digits and punctuation on the PC keyboard (the VZ's `;` and `:` on `;` and `'`).
 
-The on-screen keyboard follows the real rows: `1 2 3 4 5 6 7 8 9 0`; `Q W E R T Y U I O P`;
-`A S D F G H J K L ; :`; `SHIFT Z X C V B N M , .`; `CTRL SPACE RETURN` (the wide keys wide), with the keywords
-above and the functions below (the `vtech` style in `ui/theme.rcss`).
+The on-screen keyboard follows the VZ200's rows (checked against a photograph at review, 2026-12-14):
+`1 2 3 4 5 6 7 8 9 0 -`; `CTRL Q W E R T Y U I O P RETURN`; `SHIFT A S D F G H J K L ; :`;
+`Z X C V B N M , . SPACE` (SPACE is a key at the bottom right, not a bar), with the keywords above and the
+functions below (the `vtech` style in `ui/theme.rcss`).
 
 ## Settings
 
