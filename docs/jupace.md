@@ -175,6 +175,8 @@ its DOS ROM, off by default). Cosmetic: `beeper_volume`.
 - **`tape`** (slot 0): `.tap` (the Ace's own format: blocks of a two-byte length and that many bytes, plus a
   checksum byte in data blocks), WAV and CSW (the tape framework's readers). The tape is played as a signal
   through the ROM's loader, as on the machine: the user starts it with Play Tape (the Ace has no motor line).
+  Recording is also hand-started: insert a blank tape or use the deck's Record Tape control, press Record Tape
+  together with Play, run `SAVE hi`, stop the deck, and write the resulting CSW back through the media bay.
 - **`snapshot`** (slot 1, applied at once): `.ace` (MAME's quickload format: `&2000-&7FFF` run-length
   compressed, then an end marker). The image is applied a second after it is inserted, as MAME's quickload
   does, so the ROM has booted; the CPU registers are patched from the image's register area when its memory-size
@@ -274,8 +276,6 @@ so the pictures were reviewed with the duplicate rows removed; see the open item
     flagged track does not inject the error in the ACIA;
   - the recording is modelled at the ACIA's 8 us serial bits (25,000 per revolution), not the 4 us flux cells,
     because `.dti` stores decoded bytes; flux-level images are not read.
-- No tape recording (`SAVE` to a blank tape): the deck's recording is not wired, as on the ZX81; the Ace's SAVE
-  writes the same port, so it would only need `TapeDeck::record_level` calls in `out()`.
 - The graphics characters printed on the digit keys (the 2x2 block patterns) are not drawn on the on-screen
   keyboard, only the symbol-shift legends and the shifted words.
 
