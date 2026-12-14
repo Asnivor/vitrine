@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// copyright-holders:Olivier Galibert, AJR
+// Derived from: MAME src/devices/bus/thomson/extension/cd90_640.cpp and src/lib/formats/thom_dsk.cpp, sap_dsk.cpp
+// Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
+
+#include "cores/thomson/disk.h"
+
+#include "devices/storage/floppy/media/fm_format.h"
+
+#include <algorithm>
+#include <stdexcept>
+#include <string_view>
+
+namespace vitrine::cores::thomson {
+namespace {
+constexpr int kSide = 1, kDriveA = 2, kDriveB = 4, kSingleDensity = 0x80;
+constexpr int kSectors = 16, kHeader = 66, kMask = 0xb3;
+constexpr int kDouble = 1, kShort = 2, kTwoSides = 0x80, kDeleted = 4;
+constexpr std::string_view kSignature = "SYSTEME D'ARCHIVAGE PUKALL S.A.P. (c) Alexandre PUKALL Avril 1998";
+
+// SAP applies the reflected CCITT polynomial a nibble at a time over
+// the four ID bytes followed by the clear data (MAME accumulate_crc).
+std::uint16_t checksum(std::uint16_t crc, std::uint8_t byte) {
+  for (int shift : {0, 4}) {
+    crc = static_cast<std::uint16_t>((crc >> 4) ^ (0x1081 * ((crc ^ (byte >> shift)) & 15)));
+  }
+  return crc;
+}
+} // namespace
+
+DiskController::DiskController() {
+  // CD 90-640 ROM +$287 allows $8200 polling passes for INDEX to change.
+  // Allow one revolution for spin-up before the 300 rpm measurement at +$2AD.
+  for (auto& drive : drives_) {
+    drive.set_profile({40, 2, 300, 200, 6, 0});
+  }
+  controller_.drives = {&drives_[0], &drives_[1]};
+  controller_.set_1770(true);
+  controller_.configure_timing(1000000);
+  reset();
+}
+
+void DiskController::reset() {
+  controller_.reset();
+  write(kControl, 0);
+}
+
+std::uint8_t DiskController::read(int offset, bool effects) {
+  if (offset == kControl) {
+    return control_;
+  }
+  return effects ? controller_.read(offset - kRegisters) : controller_.peek(offset - kRegisters);
+}
+
+void DiskController::write(int offset, std::uint8_t value) {
+  if (offset == kControl) {
+    control_ = value;
+    // Drive A takes priority when both select bits are asserted (control_w).
+    const int drive = (value & kDriveA) != 0 ? 0 : (value & kDriveB) != 0 ? 1 : -1;
+    controller_.select(drive, value & kSide, (value & kSingleDensity) == 0);
+  } else {
+    controller_.write(offset - kRegisters, value);
+  }
+}
+
+void DiskController::sync_state(emu::StateArchive& archive) {
+  archive.sync("control", control_);
+  controller_.sync_state(archive);
+  for (auto& drive : drives_) {
+    drive.sync_state(archive);
+  }
+}
+
+DiskImage::DiskImage(std::vector<std::uint8_t> bytes) : image_(std::move(bytes)) {
+  sap_ = image_.size() >= kHeader && std::equal(kSignature.begin(), kSignature.end(), image_.begin() + 1);
+  if (sap_) {
+    const int flags = image_[0];
+    tracks_ = (flags & kShort) != 0 ? 40 : 80;
+    sides_ = (flags & kTwoSides) != 0 ? 2 : 1;
+    bytes_ = (flags & kDouble) != 0 ? 256 : 128;
+  } else if (image_.size() == 81920) {
+    bytes_ = 128;
+  } else if (image_.size() == 327680) {
+    sides_ = 2;
+  }
+  std::size_t offset = sap_ ? kHeader : 0;
+  const int record = bytes_ + (sap_ ? 6 : 0);
+  if (image_.size() != offset + static_cast<std::size_t>(tracks_ * sides_ * kSectors * record)) {
+    throw std::runtime_error("Expected a Thomson FD or SAP disk with 16 sectors per track.");
+  }
+  for (int side = 0; side < sides_; ++side) {
+    for (int track = 0; track < tracks_; ++track) {
+      std::vector<devices::TrackSector> sectors;
+      for (int number = 1; number <= kSectors; ++number) {
+        auto& sector = sectors.emplace_back();
+        sector.c = static_cast<std::uint8_t>(sap_ ? image_[offset + 2] : track);
+        sector.h = static_cast<std::uint8_t>(side);
+        sector.r = static_cast<std::uint8_t>(sap_ ? image_[offset + 3] : number);
+        sector.n = bytes_ == 128 ? 0 : 1;
+        std::uint16_t crc = 0xffff;
+        if (sap_) {
+          sector.deleted = (image_[offset] & kDeleted) != 0;
+          for (int i = 0; i < 4; ++i) {
+            crc = checksum(crc, image_[offset++]);
+          }
+        }
+        for (int i = 0; i < bytes_; ++i) {
+          const auto value = static_cast<std::uint8_t>(image_[offset++] ^ (sap_ ? kMask : 0));
+          sector.data.push_back(value);
+          crc = checksum(crc, value);
+        }
+        if (sap_) {
+          sector.data_crc_error = crc != ((image_[offset] << 8) | image_[offset + 1]);
+          offset += 2;
+        }
+      }
+      // thom_dsk.cpp: the 16 sectors need a shorter gap than IBM PC disks.
+      disk_->set_track(track, side,
+                       bytes_ == 128 ? devices::fm_format::build_standard_track(sectors, 12, 17)
+                                     : devices::mfm_format::build_standard_track(sectors, 44));
+    }
+  }
+}
+
+std::vector<std::uint8_t> DiskImage::save() const {
+  auto bytes = image_;
+  devices::WeakBitRng rng;
+  std::size_t offset = sap_ ? kHeader : 0;
+  for (int side = 0; side < sides_; ++side) {
+    for (int track = 0; track < tracks_; ++track) {
+      const auto flux = disk_->track(track, side);
+      const auto sectors = bytes_ == 128 ? devices::fm_format::decode_sectors(*flux, rng)
+                                         : devices::mfm_format::decode_sectors(*flux, rng);
+      for (int number = 1; number <= kSectors; ++number) {
+        const int id = sap_ ? bytes[offset + 3] : number;
+        const auto sector = std::find_if(sectors.begin(), sectors.end(), [&](const auto& entry) {
+          return entry.r == id && entry.has_data && entry.data.size() == static_cast<std::size_t>(bytes_);
+        });
+        if (sector == sectors.end() || !sector->data_crc_ok) {
+          offset += bytes_ + (sap_ ? 6 : 0);
+          continue;
+        }
+        std::uint16_t crc = 0xffff;
+        if (sap_) {
+          bytes[offset] = static_cast<std::uint8_t>((bytes[offset] & ~kDeleted) | (sector->deleted ? kDeleted : 0));
+          for (int i = 0; i < 4; ++i) {
+            crc = checksum(crc, bytes[offset++]);
+          }
+        }
+        for (auto value : sector->data) {
+          bytes[offset++] = static_cast<std::uint8_t>(value ^ (sap_ ? kMask : 0));
+          crc = checksum(crc, value);
+        }
+        if (sap_) {
+          bytes[offset++] = static_cast<std::uint8_t>(crc >> 8);
+          bytes[offset++] = static_cast<std::uint8_t>(crc);
+        }
+      }
+    }
+  }
+  return bytes;
+}
+} // namespace vitrine::cores::thomson

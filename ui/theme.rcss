@@ -2023,6 +2023,20 @@ body .dropdown-sheet {
 .osk.ti99 .osk-key.down { background-color: #a02721; border-color: #fa8778; color: #ffffff; }
 
 /* Sharp's cream case, with blue function keys on the MZ-700. */
+/* Thomson membrane keyboards */
+.osk.to7 { background-color: #d8d4c7f5; border-color: #96958e; }
+.osk.mo5 { background-color: #28292bf5; border-color: #151518; }
+.osk.to7 .osk-row, .osk.mo5 .osk-row { height: 48dp; }
+.osk.to7 .osk-key, .osk.mo5 .osk-key {
+  width: 44dp; height: 44dp; margin-right: 4dp;
+  background-color: #48494a; border-color: #1e2122; color: #ffffff;
+}
+.osk.to7 .osk-key.modifier, .osk.mo5 .osk-key.modifier { background-color: #717477; }
+.osk.to7 .osk-key.accent, .osk.mo5 .osk-key.accent { background-color: #be472c; }
+.osk.to7 .osk-key:hover, .osk.mo5 .osk-key:hover { background-color: #586c88; }
+.osk.to7 .osk-key.down, .osk.mo5 .osk-key.down { background-color: #315cc9; }
+.osk.to7 .osk-label, .osk.mo5 .osk-label { color: #ffffff; }
+
 .osk.mz700, .osk.mz80k { background-color: #dfdacbf5; border-color: #948e83; }
 .osk.mz700 .osk-row, .osk.mz80k .osk-row { height: 48dp; }
 .osk.mz700 .osk-key, .osk.mz80k .osk-key {

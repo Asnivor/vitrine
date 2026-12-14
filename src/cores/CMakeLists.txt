@@ -166,6 +166,20 @@ add_library(vitrine_atari800 STATIC
 )
 target_link_libraries(vitrine_atari800 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_atari800)
+add_library(vitrine_thomson STATIC
+  thomson/disk.cpp
+  thomson/disk.h
+  thomson/cassette.cpp
+  thomson/cassette.h
+  thomson/thomson.cpp
+  thomson/thomson.h
+  thomson/keyboard.cpp
+  thomson/keyboard.h
+  thomson/machine.cpp
+  thomson/machine.h)
+target_link_libraries(vitrine_thomson PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_thomson)
+
 add_library(vitrine_dragon STATIC
   dragon/dragon.cpp
   dragon/dragon.h
@@ -455,7 +469,7 @@ add_library(vitrine::pet ALIAS vitrine_pet)
 target_link_libraries(vitrine_pet PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_pet)
 
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_pet vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_pet vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_mz)
 target_link_libraries(vitrine_cores PRIVATE vitrine_ti99)

@@ -23,6 +23,7 @@
 #include "cores/m5/m5.h"
 #include "cores/msx/msx.h"
 #include "cores/mz/mz.h"
+#include "cores/thomson/thomson.h"
 #include "cores/ti99/ti99.h"
 #include "cores/mtx/mtx.h"
 #include "cores/pet/pet.h"
@@ -81,6 +82,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &mz_factory(),
       &lynx_factory(),
       &aquarius_factory(),
+      &thomson_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });
