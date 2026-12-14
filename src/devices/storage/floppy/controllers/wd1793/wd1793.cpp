@@ -242,6 +242,12 @@ void Wd1793::begin_type3(std::uint8_t cmd) {
 }
 
 void Wd1793::force_interrupt(std::uint8_t cmd) {
+  // The datasheet: a Force Interrupt with no command running switches the status register to Type I status; one
+  // that ends a running command leaves that command's status in place (BUSY cleared). The Colour Genie's CGDOS
+  // relies on the first, the Microbee's BIOS on the second.
+  if ((status_ & ST_BUSY) == 0) {
+    type1_status_ = true;
+  }
   state_ = State::Idle;
   status_ = u8(status_ & ~ST_BUSY);
   drq_ = false;
