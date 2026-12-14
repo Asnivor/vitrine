@@ -570,6 +570,51 @@ file can also be chosen by hand for any id.
 | `thomson.mo5e` | MO5E BASIC and monitor | optional | no | `mo5e_mo5e.bin`, 16384, `0f60c8ad391c48b2e7d02b646509586ad34b7417`, ideal |
 | `thomson.monitor_e` | MO5E monitor | optional | no | `mo5_mo5e_mo5e.rom`, 4096, `f17a7a59baf2819ec80991b34b204795536a5e01`, ideal |
 | `thomson.basic_e` | MO5E BASIC | optional | no | `mo5_mo5e_basic5e.rom`, 12288, `b37e2b1afbfba368c19be87b3bf61dfe6ad8b0bb`, ideal |
+| `thomson.mo5nr_basicn_0` | MO5 NR BASIC bank 0 | optional | no | `mo5nr_basicn-0.rom`, 12288, `62fbfd6d4ca837f6cb8ed37f828eca97f80e6200`, ideal |
+| `thomson.mo5nr_basicn_1` | MO5 NR BASIC bank 1 | optional | no | `mo5nr_basicn-1.rom`, 12288, `1bd961314e16e460d37a65f5e7f4acf5604fbb17`, ideal |
+| `thomson.mo5nr_basicn_2` | MO5 NR BASIC bank 2 | optional | no | `mo5nr_basicn-2.rom`, 16384, `ea3220bbae991e08259d38a7ea24533b2bb86418`, ideal |
+| `thomson.mo5nr_basicn_3` | MO5 NR BASIC bank 3 | optional | no | `mo5nr_basicn-3.rom`, 16384, `c38b0be404d8af6f409a1b52cb79a4e10fc33177`, ideal |
+| `thomson.mo5nr_mo5nr_0` | MO5 NR monitor bank 0 | optional | no | `mo5nr_mo5nr-0.rom`, 4096, `7429cc0c15475398b5ab514cb3d3efdc71cf082f`, ideal |
+| `thomson.mo5nr_mo5nr_1` | MO5 NR monitor bank 1 | optional | no | `mo5nr_mo5nr-1.rom`, 4096, `2ff6480ce9e30acc4c89b6113d7c8ea6095d90a5`, ideal |
+| `thomson.mo6_basic6_0` | MO6 BASIC bank 0 | optional | no | `mo6_basic6-0.rom`, 12288, `fccbf69cbc6deba45a767a26cd6454cf0eedfc2b`, ideal |
+| `thomson.mo6_basic6_1` | MO6 BASIC bank 1 | optional | no | `mo6_basic6-1.rom`, 12288, `47487d2bc4c9a9c09c733bd89c49693c52e262de`, ideal |
+| `thomson.mo6_basic6_2` | MO6 BASIC bank 2 | optional | no | `mo6_basic6-2.rom`, 16384, `c0231fdb3bcccbbb10c1f93cc529fc3b96dd3f4d`, ideal |
+| `thomson.mo6_basic6_3` | MO6 BASIC bank 3 | optional | no | `mo6_basic6-3.rom`, 16384, `301b6366269181b74cb5d7ccdf5455b7290ae99b`, ideal |
+| `thomson.mo6_mo6_0` | MO6 monitor bank 0 | optional | no | `mo6_mo6-0.rom`, 4096, `b57fcda69c95f0c97c5cb0605d17c49a0c630300`, ideal |
+| `thomson.mo6_mo6_1` | MO6 monitor bank 1 | optional | no | `mo6_mo6-1.rom`, 4096, `24e2232f582ce04f260acd8e9ec710468a81505c`, ideal |
+| `thomson.mo6_pro128_basico_0` | PC 128 BASIC bank 0 | optional | no | `mo6_pro128_basico-0.rom`, 12288, `d6b77e694fa85e1114293448e5a64f6e2cf46c22`, ideal |
+| `thomson.mo6_pro128_basico_1` | PC 128 BASIC bank 1 | optional | no | `mo6_pro128_basico-1.rom`, 12288, `51db1cd03b3891e212a24aa6563b09968930d897`, ideal |
+| `thomson.mo6_pro128_basico_2` | PC 128 BASIC bank 2 | optional | no | `mo6_pro128_basico-2.rom`, 16384, `617d4e4979842bea2c21ef7f8c50f3b08b15239a`, ideal |
+| `thomson.mo6_pro128_basico_3` | PC 128 BASIC bank 3 | optional | no | `mo6_pro128_basico-3.rom`, 16384, `3e94e182bacbb55bb07be2af4c76c0b0df47b3bf`, ideal |
+| `thomson.mo6_pro128_pro128_0` | PC 128 monitor bank 0 | optional | no | `mo6_pro128_pro128-0.rom`, 4096, `2685cca841f405a37ef48b0115f90c865ce79d0f`, ideal |
+| `thomson.mo6_pro128_pro128_1` | PC 128 monitor bank 1 | optional | no | `mo6_pro128_pro128-1.rom`, 4096, `269f2eb3e3452014b8d1f0f9e1c63fe56375a863`, ideal |
+| `thomson.to8_basic8_0` | TO8 BASIC bank 0 | optional | no | `to8_basic8-0.rom`, 16384, `281e535ed9b0f76e620253e9103292b8ff623d02`, ideal |
+| `thomson.to8_basic8_1` | TO8 BASIC bank 1 | optional | no | `to8_basic8-1.rom`, 16384, `ca8941a10db6cc069bf84c773f5e7d7d2c18449e`, ideal |
+| `thomson.to8_basic8_2` | TO8 BASIC bank 2 | optional | no | `to8_basic8-2.rom`, 16384, `93815ca78d3532192aaa56cbf65b68b0f10f1b8a`, ideal |
+| `thomson.to8_basic8_3` | TO8 BASIC bank 3 | optional | no | `to8_basic8-3.rom`, 16384, `3208e0d7d90241a327ed24e4921303f16e167bd5`, ideal |
+| `thomson.to8_to8_0` | TO8 monitor bank 0 | optional | no | `to8_to8-0.rom`, 8192, `0a4952f0ca002d82ac83755e1f694d56399413b2`, ideal |
+| `thomson.to8_to8_1` | TO8 monitor bank 1 | optional | no | `to8_to8-1.rom`, 8192, `a4a55a6e2c74bca15951158c5164970e922fc1c1`, ideal |
+| `thomson.to8_to8d_to8d_0` | TO8D monitor bank 0 | optional | no | `to8_to8d_to8d-0.rom`, 8192, `6705100cd337fffb26ce999302b55fb71557b128`, ideal |
+| `thomson.to8_to8d_to8d_1` | TO8D monitor bank 1 | optional | no | `to8_to8d_to8d-1.rom`, 8192, `8521613ac00e04dd94b69e771aeaefbf4fe97bf7`, ideal |
+| `thomson.to9p_basicp_0` | TO9+ BASIC bank 0 | optional | no | `to9p_basicp-0.rom`, 16384, `281e535ed9b0f76e620253e9103292b8ff623d02`, ideal |
+| `thomson.to9p_basicp_1` | TO9+ BASIC bank 1 | optional | no | `to9p_basicp-1.rom`, 16384, `ca8941a10db6cc069bf84c773f5e7d7d2c18449e`, ideal |
+| `thomson.to9p_basicp_2` | TO9+ BASIC bank 2 | optional | no | `to9p_basicp-2.rom`, 16384, `93815ca78d3532192aaa56cbf65b68b0f10f1b8a`, ideal |
+| `thomson.to9p_basicp_3` | TO9+ BASIC bank 3 | optional | no | `to9p_basicp-3.rom`, 16384, `b667ad09a1181f65059a2cbb4c95421bc544a334`, ideal |
+| `thomson.to9p_to9p_0` | TO9+ monitor bank 0 | optional | no | `to9p_to9p-0.rom`, 8192, `b30e06127d6e99d4ac5a5bb67881df27bbd9a7e5`, ideal |
+| `thomson.to9p_to9p_1` | TO9+ monitor bank 1 | optional | no | `to9p_to9p-1.rom`, 8192, `7eacbd796e76bc72b872f9700c9b90414899ea0f`, ideal |
+| `thomson.to9_basic9_0` | TO9 BASIC bank 0 | optional | no | `to9_basic9-0.rom`, 16384, `4b2a8b30cf437858ce978ba7b0dfa2bbd57eb38a`, ideal |
+| `thomson.to9_basic9_1` | TO9 BASIC bank 1 | optional | no | `to9_basic9-1.rom`, 16384, `5e58a29c2d117fcdb1f5e7ca31dbfffa0f9218f2`, ideal |
+| `thomson.to9_basic9_2` | TO9 BASIC bank 2 | optional | no | `to9_basic9-2.rom`, 16384, `93815ca78d3532192aaa56cbf65b68b0f10f1b8a`, ideal |
+| `thomson.to9_basic9_3` | TO9 BASIC bank 3 | optional | no | `to9_basic9-3.rom`, 16384, `0e832670c185694d9abbcebcc3ad90e94eed585d`, ideal |
+| `thomson.to9_soft9_0a` | TO9 software bank 4 | optional | no | `to9_soft9-0a.rom`, 16384, `f32fc39b95890c00571e9f3fbcc2d8e0596fc4a1`, ideal |
+| `thomson.to9_soft9_0b` | TO9 software bank 6 | optional | no | `to9_soft9-0b.rom`, 16384, `f3604e500329ec0489b05dbab05530322e9463c5`, ideal |
+| `thomson.to9_soft9_1a` | TO9 software bank 5 | optional | no | `to9_soft9-1a.rom`, 16384, `b97e6b7389398e5706624973c11ee7ddba323ce1`, ideal |
+| `thomson.to9_soft9_1b` | TO9 software bank 7 | optional | no | `to9_soft9-1b.rom`, 16384, `0d8e3f1ca347026e906c3d00a0371e8238c44a60`, ideal |
+| `thomson.to9_to9` | TO9 monitor bank 0 | optional | no | `to9_to9.rom`, 8192, `9e99e6ae0285950f007b19161de642a4031fe46e`, ideal |
+| `thomson.cd351_0` | CD 90-351 bank 0 | optional | no | `cd90_351_cd-351-0.rom`, 1984, `bab5395ed8bc7c06f9897897f836054e6546e8e8`, ideal |
+| `thomson.cd351_1` | CD 90-351 bank 1 | optional | no | `cd90_351_cd-351-1.rom`, 1984, `dcf992c96e7556b2faee6bacd3f744e56998e6ea`, ideal |
+| `thomson.cd351_2` | CD 90-351 bank 2 | optional | no | `cd90_351_cd-351-2.rom`, 1984, `179e10107d5be91e684069dee80f94847b83201f`, ideal |
+| `thomson.cd351_3` | CD 90-351 bank 3 | optional | no | `cd90_351_cd-351-3.rom`, 1984, `7118636fb5c597c78c2fce17b02aed5e4ba38635`, ideal |
 | `thomson.cd90` | CD 90-640 | optional | no | `cd90_640_cd90-640.rom`, 1984, `5c72566c22d8160ef0c75959e1863a1309bbbe49`, ideal |
 
 ## Philips VG5000 (`vg5000`)
