@@ -1767,6 +1767,10 @@ const BezelModel* App::machine_monitor() const {
     // the Oric through its modulator, a TV; on its RGB socket or clean, no case drawn
     return find_bezel(session_->settings().get_string("display") == "TV" ? "tv" : "off");
   }
+  if (core == "vtech") {
+    // the Laser/VZ through its modulator, on a TV of the period
+    return find_bezel("tv");
+  }
   if (core == "dragon") {
     // a Dragon or a CoCo 2 through its modulator, on a TV; a CoCo 3 on its own CM-8 (RGB) or a TV (composite)
     const auto& model = session_->sync_settings().get_string("model");

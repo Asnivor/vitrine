@@ -86,6 +86,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/bbc_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dragon/tests/dragon_boot_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/vtech/tests/vtech_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dragon/tests/dragon_media_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dragon/tests/coco3_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dragon/tests/coco3_media_tests.cpp
