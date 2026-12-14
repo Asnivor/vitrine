@@ -1815,6 +1815,10 @@ const BezelModel* App::machine_monitor() const {
     // chapter is all tuning), and Camputers sold a monitor for the 512-pixel 128K picture
     return find_bezel(session_->settings().get_string("display") == "Green" ? "off" : "tv");
   }
+  if (core == "mc10") {
+    // the MC-10 and Alice had an aerial/RF lead and no monitor of their own: a period television
+    return find_bezel("tv");
+  }
 
   // a TV of the period where the machine had no monitor of its own in common use
   return find_bezel(core == "thomson" || core == "ti99" || core == "zxspectrum" || core == "mtx" || core == "m5" || core == "enterprise" ? "tv"

@@ -220,6 +220,19 @@ add_library(vitrine_einstein STATIC
 target_link_libraries(vitrine_einstein PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_einstein)
 
+add_library(vitrine_mc10 STATIC
+  mc10/mc10.cpp
+  mc10/mc10.h
+  mc10/machine.cpp
+  mc10/machine.h
+  mc10/keyboard.cpp
+  mc10/keyboard.h
+  mc10/model.h
+  mc10/tape.cpp
+  mc10/tape.h)
+target_link_libraries(vitrine_mc10 PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_mc10)
+
 add_library(vitrine_mz STATIC
   mz/cassette.cpp
   mz/cassette.h
@@ -471,5 +484,5 @@ vitrine_target_defaults(vitrine_pet)
 
 target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_pet vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie)
 vitrine_target_defaults(vitrine_cores)
-target_link_libraries(vitrine_cores PRIVATE vitrine_mz)
+target_link_libraries(vitrine_cores PRIVATE vitrine_mz vitrine_mc10)
 target_link_libraries(vitrine_cores PRIVATE vitrine_ti99)

@@ -1,0 +1,1380 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// copyright-holders:Aaron Giles
+// Derived from: MAME src/devices/cpu/m6800/m6800.h, m6800.cpp, 6800ops.hxx, src/devices/cpu/m6800/m6801.h,
+// m6801.cpp (the 6800/6801 instruction tables, flags, timer, ports and serial port)
+// Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
+// A C++ class template over the machine's bus (no virtual calls), instruction-stepped, internal RAM and I/O
+// registers at &0000-&00FF, savestates in Vitrine's archive.
+
+#pragma once
+
+#include "emu/state_archive.h"
+
+#include <array>
+#include <cstdint>
+#include <span>
+
+namespace vitrine::devices {
+
+// Motorola's MC6801 family, as the MC6803 (the MC6801 without its internal ROM; the Tandy MC-10's CPU).
+// The 6800 instruction set plus the 6801's extras (LDD/STD, LDX/STX, ADDD/SUBD, CPX, JSR direct, MUL, ABX,
+// LSRD/ASLD, PSHX/PULX), its 16-bit free-running timer with input capture and output compare, its four I/O
+// ports with data-direction registers, and its serial communications interface.
+//
+// Link provides, called directly (no virtual dispatch):
+//
+//   std::uint8_t read(std::uint16_t address);
+//   void write(std::uint16_t address, std::uint8_t value);
+//   void instruction_start(std::uint16_t pc);          // before each instruction's opcode fetch
+//   void interrupt_taken(std::uint16_t vector);        // as a vector is fetched (reset, NMI, IRQ, SWI, IRQ2)
+//   std::uint8_t port_in(int port);                    // external pin levels on port 0..3 (P1..P4)
+//   void port_out(int port, std::uint8_t value, std::uint8_t ddr);  // the port's output pins changed
+//   void io_write(std::uint16_t reg, std::uint8_t value);  // a write to an internal I/O register (for tools)
+//
+// `step()` runs one instruction (an interrupt entry, or one idle cycle in WAI) and returns the CPU cycles it
+// took. The machine advances its clock by that many cycles (each CPU cycle is four E clocks of the crystal).
+template <class Link>
+class M6801 {
+public:
+  static constexpr std::uint16_t kVecSci = 0xFFF0, kVecToi = 0xFFF2, kVecOci = 0xFFF4, kVecIci = 0xFFF6,
+                                 kVecIrq = 0xFFF8, kVecSwi = 0xFFFA, kVecNmi = 0xFFFC, kVecReset = 0xFFFE;
+  static constexpr std::uint8_t CC_H = 0x20, CC_I = 0x10, CC_N = 0x08, CC_Z = 0x04, CC_V = 0x02, CC_C = 0x01;
+
+  explicit M6801(Link& link) : link_(link) { power_on(); }
+
+  // ---- the registers ----
+  std::uint8_t A = 0, B = 0, CC = 0;
+  std::uint16_t X = 0, S = 0, PC = 0;
+  [[nodiscard]] std::uint16_t d() const { return static_cast<std::uint16_t>((A << 8) | B); }
+  void set_d(std::uint16_t v) {
+    A = static_cast<std::uint8_t>(v >> 8);
+    B = static_cast<std::uint8_t>(v);
+  }
+
+  // ---- the lines ----
+  void set_irq(bool level) { irq_ = level; }
+  void set_nmi(bool level) {
+    if (level && !nmi_level_) {
+      nmi_pending_ = true;
+    }
+    nmi_level_ = level;
+  }
+  // TIN: the timer's input-capture pin (the selected edge latches the counter and sets ICF).
+  void set_tin(bool level) {
+    if (level != tin_level_) {
+      const bool rising = level;
+      const bool edge_select = (tcsr_ & kTcsrIedg) != 0;  // IEDG=1: rising edge, 0: falling edge
+      tin_level_ = level;
+      if (rising == edge_select) {
+        input_capture_ = counter_;
+        tcsr_ |= kTcsrIcf;
+        pending_tcsr_ |= kTcsrIcf;
+      }
+    }
+  }
+  [[nodiscard]] bool waiting() const { return waiting_; }
+  // True while the opcode fetch of an instruction is on the bus (for the data-access hook).
+  [[nodiscard]] bool opcode_fetch() const { return opcode_fetch_; }
+
+  // Power on: all state cleared and the reset sequence run; the internal RAM is zeroed.
+  void power_on() {
+    internal_ram_.fill(0);
+    A = B = CC = 0;
+    X = S = PC = 0;
+    power_on_registers();
+    reset();
+  }
+  // RES: the registers other than PC and CC keep their values (a warm reset); RAM is kept.
+  void reset() {
+    reset_io();
+    irq_ = false;
+    nmi_pending_ = false;
+    nmi_level_ = false;
+    tin_level_ = false;
+    waiting_ = false;
+    CC = 0xD0;  // MAME's m6800 reset: 0xC0 then SEI
+    link_.interrupt_taken(kVecReset);
+    PC = read16(kVecReset);
+  }
+
+  // Peek of the CPU's internal address space (I/O and the 128-byte RAM), no side effects. Returns false if
+  // the address is external (the machine answers it).
+  // Writes the CPU's internal RAM (for the debugger's System Bus); I/O and external addresses are ignored.
+  bool poke_internal(std::uint16_t a, std::uint8_t value) {
+    if (a >= 0x80 && a <= 0xFF) {
+      internal_ram_[static_cast<std::size_t>(a - 0x80)] = value;
+      return true;
+    }
+    return false;
+  }
+  [[nodiscard]] bool peek_internal(std::uint16_t a, std::uint8_t& value) const {
+    if (a < 0x20) {
+      value = io_read_peek(a);
+      return true;
+    }
+    if (a >= 0x80 && a <= 0xFF) {
+      value = internal_ram_[static_cast<std::size_t>(a - 0x80)];
+      return true;
+    }
+    if (a < 0x80) {
+      value = 0xFF;  // unmapped in the MC6803's internal map
+      return true;
+    }
+    return false;
+  }
+
+  // One instruction (or an interrupt entry, or one idle cycle in WAI), returning the cycles it took.
+  int step() {
+    if (waiting_) {
+      if (take_pending_interrupt(true)) {
+        return 4;
+      }
+      advance_cycles(1);
+      return 1;
+    }
+    if (take_pending_interrupt(false)) {
+      return 12;
+    }
+    const std::uint16_t start_pc = PC;
+    link_.instruction_start(start_pc);
+    opcode_fetch_ = true;
+    const std::uint8_t op = fetch8();
+    opcode_fetch_ = false;
+    const int cycles = execute(op);
+    advance_cycles(cycles);
+    return cycles;
+  }
+
+  void sync_state(emu::StateArchive& ar) {
+    ar.section("M6801", 1, [&] {
+      ar.sync("a", A);
+      ar.sync("b", B);
+      ar.sync("cc", CC);
+      ar.sync("x", X);
+      ar.sync("s", S);
+      ar.sync("pc", PC);
+      ar.sync("waiting", waiting_);
+      ar.sync("irq", irq_);
+      ar.sync("nmi_level", nmi_level_);
+      ar.sync("nmi_pending", nmi_pending_);
+      ar.sync("tin_level", tin_level_);
+      ar.sync_array("internal_ram", std::span(internal_ram_));
+      ar.sync_array("port_ddr", std::span(port_ddr_));
+      ar.sync_array("port_data", std::span(port_data_));
+      ar.sync("port2_written", port2_written_);
+      ar.sync("p3csr", p3csr_);
+      ar.sync("pending_isf_clear", pending_isf_clear_);
+      ar.sync("port3_latched", port3_latched_);
+      ar.sync("tcsr", tcsr_);
+      ar.sync("pending_tcsr", pending_tcsr_);
+      ar.sync("counter", counter_);
+      ar.sync("output_compare", output_compare_);
+      ar.sync("input_capture", input_capture_);
+      ar.sync("latch09", latch09_);
+      ar.sync("ram_ctrl", ram_ctrl_);
+      ar.sync("rmcr", rmcr_);
+      ar.sync("trcsr", trcsr_);
+      ar.sync("rdr", rdr_);
+      ar.sync("tdr", tdr_);
+      ar.sync("rsr", rsr_);
+      ar.sync("tshr", tshr_);
+      ar.sync("rxbits", rxbits_);
+      ar.sync("txbits", txbits_);
+      ar.sync("txstate", txstate_);
+      ar.sync("trcsr_read_tdre", trcsr_read_tdre_);
+      ar.sync("trcsr_read_orfe", trcsr_read_orfe_);
+      ar.sync("trcsr_read_rdrf", trcsr_read_rdrf_);
+      ar.sync("tx", tx_);
+      ar.sync("sci_clocks", sci_clocks_);
+      ar.sync("sci_divisor", sci_divisor_);
+    });
+  }
+
+private:
+  // ---- timer/serial bits ----
+  static constexpr std::uint8_t kTcsrOlvl = 0x01, kTcsrIedg = 0x02, kTcsrEtoi = 0x04, kTcsrEoci = 0x08,
+                                kTcsrEici = 0x10, kTcsrTof = 0x20, kTcsrOcf = 0x40, kTcsrIcf = 0x80;
+  static constexpr std::uint8_t kTrcsrRdrf = 0x80, kTrcsrOrfe = 0x40, kTrcsrTdre = 0x20, kTrcsrRie = 0x10,
+                                kTrcsrRe = 0x08, kTrcsrTie = 0x04, kTrcsrTe = 0x02, kTrcsrWu = 0x01;
+  static constexpr std::uint8_t kP3csrLe = 0x08, kP3csrOss = 0x10, kP3csrIs3Enable = 0x40, kP3csrIs3Flag = 0x80;
+  static constexpr int kTxStateInit = 0, kTxStateReady = 1;
+  static constexpr int kSerialStart = 0, kSerialStop = 9;
+
+  // MAME's m6803 cycle table (cycles per opcode, from src/devices/cpu/m6800/m6801.cpp).
+  static constexpr std::array<std::uint8_t, 256> kCycles = {
+      /* 0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F */
+      /*0*/ 4, 2, 4, 4, 3, 3, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2,
+      /*1*/ 2, 2, 4, 4, 4, 4, 2, 2, 4, 2, 4, 2, 4, 4, 4, 4,
+      /*2*/ 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+      /*3*/ 3, 3, 4, 4, 3, 3, 3, 3, 5, 5, 3, 10, 4, 10, 9, 12,
+      /*4*/ 2, 4, 4, 2, 2, 4, 2, 2, 2, 2, 2, 4, 2, 2, 4, 2,
+      /*5*/ 2, 4, 4, 2, 2, 4, 2, 2, 2, 2, 2, 4, 2, 2, 4, 2,
+      /*6*/ 6, 4, 4, 6, 6, 4, 6, 6, 6, 6, 6, 4, 6, 6, 3, 6,
+      /*7*/ 6, 4, 4, 6, 6, 4, 6, 6, 6, 6, 6, 4, 6, 6, 3, 6,
+      /*8*/ 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 2, 4, 6, 3, 3,
+      /*9*/ 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 4, 4,
+      /*A*/ 4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4, 4, 6, 6, 5, 5,
+      /*B*/ 4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4, 4, 6, 6, 5, 5,
+      /*C*/ 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 2, 3, 4, 3, 3,
+      /*D*/ 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4,
+      /*E*/ 4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5,
+      /*F*/ 4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5};
+
+  // ---- resets ----
+  void power_on_registers() {
+    port_ddr_.fill(0);
+    port_data_.fill(0);
+    port2_written_ = false;
+    p3csr_ = 0;
+    pending_isf_clear_ = false;
+    port3_latched_ = false;
+    tcsr_ = 0;
+    pending_tcsr_ = 0;
+    counter_ = 0;
+    output_compare_ = 0xFFFF;
+    input_capture_ = 0;
+    latch09_ = 0;
+    ram_ctrl_ = 0;
+    rmcr_ = 0;
+    trcsr_ = 0;
+    rdr_ = 0;
+    tdr_ = 0;
+    rsr_ = 0;
+    tshr_ = 0;
+    rxbits_ = 0;
+    txbits_ = 0;
+    txstate_ = kTxStateInit;
+    trcsr_read_tdre_ = false;
+    trcsr_read_orfe_ = false;
+    trcsr_read_rdrf_ = false;
+    tx_ = 1;
+    sci_clocks_ = 0;
+    sci_divisor_ = 0;
+  }
+  void reset_io() {
+    port_ddr_.fill(0);
+    p3csr_ = 0;
+    pending_isf_clear_ = false;
+    port2_written_ = false;
+    port3_latched_ = false;
+    tcsr_ = 0;
+    pending_tcsr_ = 0;
+    counter_ = 0;
+    output_compare_ = 0xFFFF;
+    input_capture_ = 0;
+    ram_ctrl_ |= 0x40;
+    latch09_ = 0;
+    trcsr_ = kTrcsrTdre;
+    txstate_ = kTxStateInit;
+    txbits_ = rxbits_ = 0;
+    tx_ = 1;
+    trcsr_read_tdre_ = trcsr_read_orfe_ = trcsr_read_rdrf_ = false;
+    sci_clocks_ = 0;
+    sci_divisor_ = 0;
+  }
+
+  // ---- the bus ----
+  std::uint8_t fetch8() { return read8(PC++); }
+  std::uint16_t fetch16() {
+    const std::uint16_t hi = read8(PC++);
+    return static_cast<std::uint16_t>((hi << 8) | read8(PC++));
+  }
+  std::uint8_t read8(std::uint16_t a) {
+    if (a < 0x20) {
+      return io_read(a, true);
+    }
+    if (a >= 0x80 && a <= 0xFF) {
+      return internal_ram_[static_cast<std::size_t>(a - 0x80)];
+    }
+    if (a < 0x80) {
+      return 0xFF;
+    }
+    return link_.read(a);
+  }
+  void write8(std::uint16_t a, std::uint8_t v) {
+    if (a < 0x20) {
+      io_write(a, v);
+      return;
+    }
+    if (a >= 0x80 && a <= 0xFF) {
+      internal_ram_[static_cast<std::size_t>(a - 0x80)] = v;
+      return;
+    }
+    if (a < 0x80) {
+      return;
+    }
+    link_.write(a, v);
+  }
+  std::uint16_t read16(std::uint16_t a) {
+    const std::uint16_t hi = read8(a);
+    return static_cast<std::uint16_t>((hi << 8) | read8(static_cast<std::uint16_t>(a + 1)));
+  }
+  void write16(std::uint16_t a, std::uint16_t v) {
+    write8(a, static_cast<std::uint8_t>(v >> 8));
+    write8(static_cast<std::uint16_t>(a + 1), static_cast<std::uint8_t>(v));
+  }
+  void push8(std::uint8_t v) {
+    write8(S, v);
+    --S;
+  }
+  std::uint8_t pull8() {
+    ++S;
+    return read8(S);
+  }
+  void push16(std::uint16_t v) {
+    write8(S, static_cast<std::uint8_t>(v));
+    --S;
+    write8(S, static_cast<std::uint8_t>(v >> 8));
+    --S;
+  }
+  std::uint16_t pull16() {
+    ++S;
+    const std::uint16_t hi = read8(S);
+    ++S;
+    return static_cast<std::uint16_t>((hi << 8) | read8(S));
+  }
+
+  // ---- condition codes (MAME's SET_FLAGS8/16 macros) ----
+  void clr(std::uint8_t mask) { CC = static_cast<std::uint8_t>(CC & ~mask); }
+  void set_n8(std::uint32_t r) { if ((r & 0x80) != 0) { CC |= CC_N; } }
+  void set_z8(std::uint32_t r) { if ((r & 0xFF) == 0) { CC |= CC_Z; } }
+  void set_n16(std::uint32_t r) { if ((r & 0x8000) != 0) { CC |= CC_N; } }
+  void set_z16(std::uint32_t r) { if ((r & 0xFFFF) == 0) { CC |= CC_Z; } }
+  void set_c8(std::uint32_t r) { if ((r & 0x100) != 0) { CC |= CC_C; } }
+  void set_v8(std::uint32_t a, std::uint32_t b, std::uint32_t r) {
+    if (((a ^ b ^ r ^ (r >> 1)) & 0x80) != 0) { CC |= CC_V; }
+  }
+  void set_v16(std::uint32_t a, std::uint32_t b, std::uint32_t r) {
+    if (((a ^ b ^ r ^ (r >> 1)) & 0x8000) != 0) { CC |= CC_V; }
+  }
+  void set_c16(std::uint32_t r) { if ((r & 0x10000) != 0) { CC |= CC_C; } }
+  void set_h(std::uint32_t a, std::uint32_t b, std::uint32_t r) {
+    if (((a ^ b ^ r) & 0x10) != 0) { CC |= CC_H; }
+  }
+  void set_flags8(std::uint32_t a, std::uint32_t b, std::uint32_t r) {
+    set_n8(r);
+    set_z8(r);
+    set_v8(a, b, r);
+    set_c8(r);
+  }
+  void set_flags16(std::uint32_t a, std::uint32_t b, std::uint32_t r) {
+    set_n16(r);
+    set_z16(r);
+    set_v16(a, b, r);
+    set_c16(r);
+  }
+  void set_nz8(std::uint32_t r) {
+    set_n8(r);
+    set_z8(r);
+  }
+  void set_nz16(std::uint32_t r) {
+    set_n16(r);
+    set_z16(r);
+  }
+  [[nodiscard]] bool nxorv() const { return ((CC & 0x08) ^ ((CC & 0x02) << 2)) != 0; }
+  [[nodiscard]] bool nxorc() const { return ((CC & 0x08) ^ ((CC & 0x01) << 3)) != 0; }
+
+  // ---- the ALU ----
+  std::uint8_t op_sub8(std::uint8_t a, std::uint8_t b, bool with_carry) {
+    const std::uint32_t r = static_cast<std::uint32_t>(a) - b - (with_carry && (CC & CC_C) != 0 ? 1u : 0u);
+    clr(CC_N | CC_Z | CC_V | CC_C);
+    set_flags8(a, b, r);
+    return static_cast<std::uint8_t>(r);
+  }
+  void op_cmp8(std::uint8_t a, std::uint8_t b) {
+    const std::uint32_t r = static_cast<std::uint32_t>(a) - b;
+    clr(CC_N | CC_Z | CC_V | CC_C);
+    set_flags8(a, b, r);
+  }
+  std::uint8_t op_add8(std::uint8_t a, std::uint8_t b, bool with_carry) {
+    const std::uint32_t r = static_cast<std::uint32_t>(a) + b + (with_carry && (CC & CC_C) != 0 ? 1u : 0u);
+    clr(CC_H | CC_N | CC_Z | CC_V | CC_C);
+    set_flags8(a, b, r);
+    set_h(a, b, r);
+    return static_cast<std::uint8_t>(r);
+  }
+  void op_and8(std::uint8_t& dst, std::uint8_t v) {
+    dst = static_cast<std::uint8_t>(dst & v);
+    clr(CC_N | CC_Z | CC_V);
+    set_nz8(dst);
+  }
+  void op_bit8(std::uint8_t a, std::uint8_t b) {
+    const std::uint32_t r = a & b;
+    clr(CC_N | CC_Z | CC_V);
+    set_nz8(r);
+  }
+  void op_ld8(std::uint8_t& dst, std::uint8_t v) {
+    dst = v;
+    clr(CC_N | CC_Z | CC_V);
+    set_nz8(dst);
+  }
+  void op_eor8(std::uint8_t& dst, std::uint8_t v) {
+    dst = static_cast<std::uint8_t>(dst ^ v);
+    clr(CC_N | CC_Z | CC_V);
+    set_nz8(dst);
+  }
+  void op_or8(std::uint8_t& dst, std::uint8_t v) {
+    dst = static_cast<std::uint8_t>(dst | v);
+    clr(CC_N | CC_Z | CC_V);
+    set_nz8(dst);
+  }
+  std::uint8_t op_neg8(std::uint8_t v) {
+    const std::uint32_t r = static_cast<std::uint16_t>(-static_cast<int>(v));
+    clr(CC_N | CC_Z | CC_V | CC_C);
+    set_flags8(0, v, r);
+    return static_cast<std::uint8_t>(r);
+  }
+  std::uint8_t op_com8(std::uint8_t v) {
+    const std::uint8_t r = static_cast<std::uint8_t>(~v);
+    clr(CC_N | CC_Z | CC_V);
+    set_nz8(r);
+    CC |= CC_C;
+    return r;
+  }
+  std::uint8_t op_lsr8(std::uint8_t v) {
+    clr(CC_N | CC_Z | CC_V | CC_C);
+    if ((v & 0x01) != 0) { CC |= CC_C; }
+    const std::uint8_t r = static_cast<std::uint8_t>(v >> 1);
+    set_z8(r);
+    if (nxorc()) { CC |= CC_V; }
+    return r;
+  }
+  std::uint8_t op_ror8(std::uint8_t v) {
+    const std::uint8_t r = static_cast<std::uint8_t>(((CC & CC_C) << 7) | (v >> 1));
+    clr(CC_N | CC_Z | CC_V | CC_C);
+    if ((v & 0x01) != 0) { CC |= CC_C; }
+    set_nz8(r);
+    if (nxorc()) { CC |= CC_V; }
+    return r;
+  }
+  std::uint8_t op_asr8(std::uint8_t v) {
+    clr(CC_N | CC_Z | CC_V | CC_C);
+    if ((v & 0x01) != 0) { CC |= CC_C; }
+    std::uint8_t r = static_cast<std::uint8_t>(v >> 1);
+    r = static_cast<std::uint8_t>(r | ((r & 0x40) << 1));
+    set_nz8(r);
+    if (nxorc()) { CC |= CC_V; }
+    return r;
+  }
+  std::uint8_t op_lsl8(std::uint8_t v) {
+    const std::uint32_t r = static_cast<std::uint32_t>(v) << 1;
+    clr(CC_N | CC_Z | CC_V | CC_C);
+    set_flags8(v, v, r);
+    return static_cast<std::uint8_t>(r);
+  }
+  std::uint8_t op_rol8(std::uint8_t v) {
+    const std::uint32_t r = (static_cast<std::uint32_t>(v) << 1) | (CC & CC_C);
+    clr(CC_N | CC_Z | CC_V | CC_C);
+    set_flags8(v, v, r);
+    return static_cast<std::uint8_t>(r);
+  }
+  std::uint8_t op_dec8(std::uint8_t v) {
+    const std::uint8_t r = static_cast<std::uint8_t>(v - 1);
+    clr(CC_N | CC_Z | CC_V);
+    set_n8(r);
+    set_z8(r);
+    if (r == 0x7F) { CC |= CC_V; }
+    return r;
+  }
+  std::uint8_t op_inc8(std::uint8_t v) {
+    const std::uint8_t r = static_cast<std::uint8_t>(v + 1);
+    clr(CC_N | CC_Z | CC_V);
+    set_n8(r);
+    set_z8(r);
+    if (r == 0x80) { CC |= CC_V; }
+    return r;
+  }
+  void op_tst8(std::uint8_t v) {
+    clr(CC_N | CC_Z | CC_V | CC_C);
+    set_nz8(v);
+  }
+  void op_daa() {
+    const std::uint8_t msn = static_cast<std::uint8_t>(A & 0xF0);
+    const std::uint8_t lsn = static_cast<std::uint8_t>(A & 0x0F);
+    std::uint16_t cf = 0;
+    if (lsn > 0x09 || (CC & CC_H) != 0) { cf |= 0x06; }
+    if (msn > 0x80 && lsn > 0x09) { cf |= 0x60; }
+    if (msn > 0x90 || (CC & CC_C) != 0) { cf |= 0x60; }
+    const std::uint32_t t = cf + A;
+    clr(CC_N | CC_Z | CC_V);
+    set_nz8(t);
+    set_c8(t);
+    A = static_cast<std::uint8_t>(t);
+  }
+
+  // ---- effective addresses ----
+  [[nodiscard]] static std::uint16_t sign_extend8(std::uint8_t v) {
+    return static_cast<std::uint16_t>(((v & 0x80) != 0) ? (v | 0xFF00) : v);
+  }
+  std::uint16_t ea_direct() { return fetch8(); }
+  std::uint16_t ea_indexed() { return static_cast<std::uint16_t>(X + fetch8()); }
+  std::uint16_t ea_extended() { return fetch16(); }
+  std::uint16_t memory_ea(unsigned mode) {
+    switch (mode & 3u) {
+    case 1: return ea_direct();
+    case 2: return ea_indexed();
+    default: return ea_extended();
+    }
+  }
+
+  // ---- interrupts ----
+  bool take_pending_interrupt(bool from_wai) {
+    if (nmi_pending_) {
+      nmi_pending_ = false;
+      enter_interrupt(kVecNmi, from_wai);
+      return true;
+    }
+    if (irq_) {
+      if ((CC & CC_I) == 0) {
+        enter_interrupt(kVecIrq, from_wai);
+        return true;
+      }
+      return false;  // MAME: an asserted external IRQ diverts the check from IRQ2
+    }
+    const std::uint16_t vector = irq2_vector();
+    if (vector != 0) {
+      enter_interrupt(vector, from_wai);
+      return true;
+    }
+    return false;
+  }
+  [[nodiscard]] std::uint16_t irq2_vector() const {
+    if ((p3csr_ & (kP3csrIs3Enable | kP3csrIs3Flag)) == (kP3csrIs3Enable | kP3csrIs3Flag)) {
+      return kVecIrq;
+    }
+    if ((tcsr_ & (kTcsrEici | kTcsrIcf)) == (kTcsrEici | kTcsrIcf)) {
+      return kVecIci;
+    }
+    if ((tcsr_ & (kTcsrEoci | kTcsrOcf)) == (kTcsrEoci | kTcsrOcf)) {
+      return kVecOci;
+    }
+    if ((tcsr_ & (kTcsrEtoi | kTcsrTof)) == (kTcsrEtoi | kTcsrTof)) {
+      return kVecToi;
+    }
+    if (((trcsr_ & (kTrcsrRie | kTrcsrRdrf)) == (kTrcsrRie | kTrcsrRdrf)) ||
+        ((trcsr_ & (kTrcsrRie | kTrcsrOrfe)) == (kTrcsrRie | kTrcsrOrfe)) ||
+        ((trcsr_ & (kTrcsrTie | kTrcsrTdre)) == (kTrcsrTie | kTrcsrTdre))) {
+      return kVecSci;
+    }
+    return 0;
+  }
+  void enter_interrupt(std::uint16_t vector, bool from_wai) {
+    if (!from_wai) {
+      push16(PC);
+      push16(X);
+      push8(A);
+      push8(B);
+      push8(CC);
+    } else {
+      waiting_ = false;
+    }
+    CC |= CC_I;
+    link_.interrupt_taken(vector);
+    PC = read16(vector);
+  }
+
+  // ---- the timer ----
+  void advance_cycles(int cycles) {
+    for (int i = 0; i < cycles; ++i) {
+      const bool wrapped = counter_ == 0xFFFF;
+      counter_ = static_cast<std::uint16_t>(counter_ + 1);
+      if (counter_ == output_compare_) {
+        tcsr_ |= kTcsrOcf;
+        pending_tcsr_ |= kTcsrOcf;
+        output_compare_changed();
+      }
+      if (wrapped) {
+        tcsr_ |= kTcsrTof;
+        pending_tcsr_ |= kTcsrTof;
+      }
+      if (sci_divisor_ > 0) {
+        ++sci_clocks_;
+        if (sci_clocks_ >= sci_divisor_) {
+          sci_clocks_ = 0;
+          sci_tick();
+        }
+      }
+    }
+  }
+  void output_compare_changed() {
+    if ((port_ddr_[1] & 0x02) != 0) {
+      port_data_[1] = static_cast<std::uint8_t>((port_data_[1] & ~0x02) | ((tcsr_ & kTcsrOlvl) << 1));
+      port2_written_ = true;
+      write_port2();
+    }
+  }
+  void check_compare_after_write() {
+    if (counter_ == output_compare_) {
+      tcsr_ |= kTcsrOcf;
+      pending_tcsr_ |= kTcsrOcf;
+      output_compare_changed();
+    }
+  }
+
+  // ---- the ports ----
+  void update_port(unsigned port, std::uint8_t value) {
+    link_.port_out(static_cast<int>(port), value, port_ddr_[port]);
+  }
+  std::uint8_t p1_data_r() const {
+    const std::uint8_t ddr = port_ddr_[0];
+    if (ddr == 0xFF) {
+      return port_data_[0];
+    }
+    return static_cast<std::uint8_t>((link_.port_in(0) & ~ddr) | (port_data_[0] & ddr));
+  }
+  void p1_data_w(std::uint8_t data) {
+    port_data_[0] = data;
+    update_port(0, static_cast<std::uint8_t>((port_data_[0] & port_ddr_[0]) | (port_ddr_[0] ^ 0xFF)));
+  }
+  std::uint8_t p2_data_r() const {
+    const std::uint8_t ddr = port_ddr_[1];
+    if (ddr == 0xFF) {
+      return port_data_[1];
+    }
+    return static_cast<std::uint8_t>((link_.port_in(1) & ~ddr) | (port_data_[1] & ddr));
+  }
+  void p2_data_w(std::uint8_t data) {
+    port_data_[1] = data;
+    port2_written_ = true;
+    write_port2();
+  }
+  void write_port2() {
+    if (!port2_written_) {
+      return;
+    }
+    std::uint8_t data = port_data_[1];
+    std::uint8_t ddr = static_cast<std::uint8_t>(port_ddr_[1] & 0x1F);
+    if (ddr != 0x1F && ddr != 0) {
+      data = static_cast<std::uint8_t>((port_data_[1] & ddr) | (ddr ^ 0xFF));
+    }
+    if ((trcsr_ & kTrcsrTe) != 0) {
+      data = static_cast<std::uint8_t>((data & 0xEF) | (tx_ << 4));
+      ddr = static_cast<std::uint8_t>(ddr | 0x10);
+    }
+    data = static_cast<std::uint8_t>(data & 0x1F);
+    link_.port_out(1, data, ddr);
+  }
+  std::uint8_t p3_data_r(bool effects) {
+    if (effects && pending_isf_clear_) {
+      p3csr_ = static_cast<std::uint8_t>(p3csr_ & ~kP3csrIs3Flag);
+      pending_isf_clear_ = false;
+    }
+    const std::uint8_t ddr = port_ddr_[2];
+    std::uint8_t data;
+    if ((p3csr_ & kP3csrLe) != 0 || ddr == 0xFF) {
+      data = port_data_[2];
+    } else {
+      data = static_cast<std::uint8_t>((link_.port_in(2) & ~ddr) | (port_data_[2] & ddr));
+    }
+    if (effects) {
+      port3_latched_ = false;
+    }
+    return data;
+  }
+  void p3_data_w(std::uint8_t data) {
+    if (pending_isf_clear_) {
+      p3csr_ = static_cast<std::uint8_t>(p3csr_ & ~kP3csrIs3Flag);
+      pending_isf_clear_ = false;
+    }
+    port_data_[2] = data;
+    update_port(2, static_cast<std::uint8_t>((port_data_[2] & port_ddr_[2]) | (port_ddr_[2] ^ 0xFF)));
+  }
+  std::uint8_t p3_csr_r(bool effects) {
+    if (effects && (p3csr_ & kP3csrIs3Flag) != 0) {
+      pending_isf_clear_ = true;
+    }
+    return p3csr_;
+  }
+  void p3_csr_w(std::uint8_t data) {
+    p3csr_ = static_cast<std::uint8_t>((p3csr_ & kP3csrIs3Flag) | (data & ~kP3csrIs3Flag));
+  }
+  std::uint8_t p4_data_r() const {
+    const std::uint8_t ddr = port_ddr_[3];
+    if (ddr == 0xFF) {
+      return port_data_[3];
+    }
+    return static_cast<std::uint8_t>((link_.port_in(3) & ~ddr) | (port_data_[3] & ddr));
+  }
+  void p4_data_w(std::uint8_t data) {
+    port_data_[3] = data;
+    update_port(3, static_cast<std::uint8_t>((port_data_[3] & port_ddr_[3]) | (port_ddr_[3] ^ 0xFF)));
+  }
+
+  // ---- the timer registers ----
+  std::uint8_t tcsr_r(bool effects) {
+    if (effects) {
+      pending_tcsr_ = 0;
+    }
+    return tcsr_;
+  }
+  void tcsr_w(std::uint8_t data) {
+    data = static_cast<std::uint8_t>(data & 0x1F);
+    tcsr_ = static_cast<std::uint8_t>(data | (tcsr_ & 0xE0));
+    pending_tcsr_ = static_cast<std::uint8_t>(pending_tcsr_ & tcsr_);
+  }
+  std::uint8_t ch_r(bool effects) {
+    if (effects && (pending_tcsr_ & kTcsrTof) == 0) {
+      tcsr_ = static_cast<std::uint8_t>(tcsr_ & ~kTcsrTof);
+    }
+    return static_cast<std::uint8_t>(counter_ >> 8);
+  }
+  std::uint8_t cl_r() const { return static_cast<std::uint8_t>(counter_ & 0xFF); }
+  void ch_w(std::uint8_t data) {
+    latch09_ = data;
+    counter_ = 0xFFF8;
+  }
+  void cl_w(std::uint8_t data) {
+    counter_ = static_cast<std::uint16_t>((latch09_ << 8) | data);
+    check_compare_after_write();
+  }
+  std::uint8_t ocrh_r() const { return static_cast<std::uint8_t>(output_compare_ >> 8); }
+  std::uint8_t ocrl_r() const { return static_cast<std::uint8_t>(output_compare_ & 0xFF); }
+  void ocrh_w(std::uint8_t data) {
+    if ((pending_tcsr_ & kTcsrOcf) == 0) {
+      tcsr_ = static_cast<std::uint8_t>(tcsr_ & ~kTcsrOcf);
+    }
+    output_compare_ = static_cast<std::uint16_t>((data << 8) | (output_compare_ & 0xFF));
+    check_compare_after_write();
+  }
+  void ocrl_w(std::uint8_t data) {
+    if ((pending_tcsr_ & kTcsrOcf) == 0) {
+      tcsr_ = static_cast<std::uint8_t>(tcsr_ & ~kTcsrOcf);
+    }
+    output_compare_ = static_cast<std::uint16_t>((output_compare_ & 0xFF00) | data);
+    check_compare_after_write();
+  }
+  std::uint8_t icrh_r(bool effects) {
+    if (effects && (pending_tcsr_ & kTcsrIcf) == 0) {
+      tcsr_ = static_cast<std::uint8_t>(tcsr_ & ~kTcsrIcf);
+    }
+    return static_cast<std::uint8_t>(input_capture_ >> 8);
+  }
+  std::uint8_t icrl_r() const { return static_cast<std::uint8_t>(input_capture_ & 0xFF); }
+
+  // ---- the serial port (MAME's simplified clocked model) ----
+  void set_rmcr(std::uint8_t data) {
+    rmcr_ = data;
+    switch ((rmcr_ & 0x0C) >> 2) {
+    case 1:
+    case 2: {
+      static constexpr int kDivisors[4] = {16, 128, 1024, 4096};
+      sci_divisor_ = kDivisors[rmcr_ & 0x03];
+      break;
+    }
+    default:
+      sci_divisor_ = 0;
+      break;
+    }
+    sci_clocks_ = 0;
+  }
+  [[nodiscard]] std::uint8_t serial_rx() const {
+    return static_cast<std::uint8_t>((link_.port_in(1) & 0x08) >> 3);
+  }
+  void sci_tick() {
+    serial_transmit();
+    serial_receive();
+  }
+  void serial_transmit() {
+    if ((trcsr_ & kTrcsrTe) == 0) {
+      return;
+    }
+    const int old_tx = tx_;
+    port_ddr_[1] = static_cast<std::uint8_t>(port_ddr_[1] | 0x10);
+    switch (txstate_) {
+    case kTxStateInit:
+      tx_ = 1;
+      ++txbits_;
+      if (txbits_ == 10) {
+        txstate_ = kTxStateReady;
+        txbits_ = kSerialStart;
+      }
+      break;
+    case kTxStateReady:
+      if (txbits_ == kSerialStart) {
+        if ((trcsr_ & kTrcsrTdre) != 0) {
+          return;
+        }
+        tshr_ = tdr_;
+        trcsr_ |= kTrcsrTdre;
+        tx_ = 0;
+        ++txbits_;
+      } else if (txbits_ == kSerialStop) {
+        tx_ = 1;
+        txbits_ = kSerialStart;
+      } else {
+        tx_ = tshr_ & 0x01;
+        tshr_ >>= 1;
+        ++txbits_;
+      }
+      break;
+    default:
+      break;
+    }
+    if (old_tx != tx_) {
+      port2_written_ = true;
+      write_port2();
+    }
+  }
+  void serial_receive() {
+    if ((trcsr_ & kTrcsrRe) == 0) {
+      return;
+    }
+    if ((trcsr_ & kTrcsrWu) != 0) {
+      if (serial_rx() == 1) {
+        ++rxbits_;
+        if (rxbits_ == 10) {
+          trcsr_ = static_cast<std::uint8_t>(trcsr_ & ~kTrcsrWu);
+          rxbits_ = kSerialStart;
+        }
+      } else {
+        rxbits_ = kSerialStart;
+      }
+      return;
+    }
+    if (rxbits_ == kSerialStart) {
+      if (serial_rx() == 0) {
+        ++rxbits_;
+      }
+    } else if (rxbits_ == kSerialStop) {
+      if (serial_rx() == 1) {
+        if ((trcsr_ & kTrcsrRdrf) != 0) {
+          trcsr_ |= kTrcsrOrfe;
+        } else if ((trcsr_ & kTrcsrOrfe) == 0) {
+          rdr_ = rsr_;
+          trcsr_ |= kTrcsrRdrf;
+        }
+      } else {
+        if ((trcsr_ & kTrcsrOrfe) == 0) {
+          rdr_ = rsr_;
+        }
+        trcsr_ = static_cast<std::uint8_t>((trcsr_ | kTrcsrOrfe) & ~kTrcsrRdrf);
+      }
+      rxbits_ = kSerialStart;
+    } else {
+      rsr_ = static_cast<std::uint8_t>((rsr_ >> 1) | (serial_rx() << 7));
+      ++rxbits_;
+    }
+  }
+  std::uint8_t sci_rmcr_r() const { return rmcr_; }
+  void sci_rmcr_w(std::uint8_t data) { set_rmcr(data); }
+  std::uint8_t sci_trcsr_r(bool effects) {
+    if (effects) {
+      if ((trcsr_ & kTrcsrTdre) != 0) { trcsr_read_tdre_ = true; }
+      if ((trcsr_ & kTrcsrOrfe) != 0) { trcsr_read_orfe_ = true; }
+      if ((trcsr_ & kTrcsrRdrf) != 0) { trcsr_read_rdrf_ = true; }
+    }
+    return trcsr_;
+  }
+  void sci_trcsr_w(std::uint8_t data) {
+    if ((data & kTrcsrTe) != 0 && (trcsr_ & kTrcsrTe) == 0) {
+      txstate_ = kTxStateInit;
+      txbits_ = 0;
+      tx_ = 1;
+    }
+    if ((data & kTrcsrRe) != 0 && (trcsr_ & kTrcsrRe) == 0) {
+      rxbits_ = 0;
+    }
+    trcsr_ = static_cast<std::uint8_t>((trcsr_ & 0xE0) | (data & 0x1F));
+  }
+  std::uint8_t sci_rdr_r(bool effects) {
+    if (effects) {
+      if (trcsr_read_orfe_) {
+        trcsr_read_orfe_ = false;
+        trcsr_ = static_cast<std::uint8_t>(trcsr_ & ~kTrcsrOrfe);
+      }
+      if (trcsr_read_rdrf_) {
+        trcsr_read_rdrf_ = false;
+        trcsr_ = static_cast<std::uint8_t>(trcsr_ & ~kTrcsrRdrf);
+      }
+    }
+    return rdr_;
+  }
+  void sci_tdr_w(std::uint8_t data) {
+    if (trcsr_read_tdre_) {
+      trcsr_read_tdre_ = false;
+      trcsr_ = static_cast<std::uint8_t>(trcsr_ & ~kTrcsrTdre);
+    }
+    tdr_ = data;
+  }
+
+  // ---- the I/O registers (MAME's m6803 map) ----
+  std::uint8_t io_read(std::uint16_t a, bool effects) {
+    switch (a) {
+    case 0x00: return 0xFF;  // port 1 DDR is write-only
+    case 0x01: return 0xFF;  // port 2 DDR
+    case 0x02: return p1_data_r();
+    case 0x03: return p2_data_r();
+    case 0x04: return 0xFF;  // port 3 DDR
+    case 0x05: return 0xFF;  // port 4 DDR
+    case 0x06: return p3_data_r(effects);
+    case 0x07: return p4_data_r();
+    case 0x08: return tcsr_r(effects);
+    case 0x09: return ch_r(effects);
+    case 0x0A: return cl_r();
+    case 0x0B: return ocrh_r();
+    case 0x0C: return ocrl_r();
+    case 0x0D: return icrh_r(effects);
+    case 0x0E: return icrl_r();
+    case 0x0F: return p3_csr_r(effects);
+    case 0x10: return sci_rmcr_r();
+    case 0x11: return sci_trcsr_r(effects);
+    case 0x12: return sci_rdr_r(effects);
+    case 0x13: return 0xFF;  // TDR is write-only
+    case 0x14: return static_cast<std::uint8_t>(ram_ctrl_ | 0x3F);
+    default: return 0xFF;
+    }
+  }
+  [[nodiscard]] std::uint8_t io_read_peek(std::uint16_t a) const {
+    switch (a) {
+    case 0x02: return static_cast<std::uint8_t>((port_data_[0] & port_ddr_[0]) | (port_ddr_[0] ^ 0xFF));
+    case 0x03: return static_cast<std::uint8_t>((port_data_[1] & port_ddr_[1]) | (port_ddr_[1] ^ 0xFF));
+    case 0x06: return port_data_[2];
+    case 0x07: return port_data_[3];
+    case 0x08: return tcsr_;
+    case 0x09: return static_cast<std::uint8_t>(counter_ >> 8);
+    case 0x0A: return static_cast<std::uint8_t>(counter_ & 0xFF);
+    case 0x0B: return static_cast<std::uint8_t>(output_compare_ >> 8);
+    case 0x0C: return static_cast<std::uint8_t>(output_compare_ & 0xFF);
+    case 0x0D: return static_cast<std::uint8_t>(input_capture_ >> 8);
+    case 0x0E: return static_cast<std::uint8_t>(input_capture_ & 0xFF);
+    case 0x0F: return p3csr_;
+    case 0x10: return rmcr_;
+    case 0x11: return trcsr_;
+    case 0x12: return rdr_;
+    case 0x14: return static_cast<std::uint8_t>(ram_ctrl_ | 0x3F);
+    default: return 0xFF;
+    }
+  }
+  void io_write(std::uint16_t a, std::uint8_t v) {
+    link_.io_write(a, v);
+    switch (a) {
+    case 0x00:
+      if (port_ddr_[0] != v) {
+        port_ddr_[0] = v;
+        update_port(0, static_cast<std::uint8_t>((port_data_[0] & port_ddr_[0]) | (port_ddr_[0] ^ 0xFF)));
+      }
+      break;
+    case 0x01:
+      if (port_ddr_[1] != v) {
+        port_ddr_[1] = v;
+        port2_written_ = true;
+        write_port2();
+      }
+      break;
+    case 0x02: p1_data_w(v); break;
+    case 0x03: p2_data_w(v); break;
+    case 0x04:
+      if (port_ddr_[2] != v) {
+        port_ddr_[2] = v;
+        update_port(2, static_cast<std::uint8_t>((port_data_[2] & port_ddr_[2]) | (port_ddr_[2] ^ 0xFF)));
+      }
+      break;
+    case 0x05:
+      if (port_ddr_[3] != v) {
+        port_ddr_[3] = v;
+        update_port(3, static_cast<std::uint8_t>((port_data_[3] & port_ddr_[3]) | (port_ddr_[3] ^ 0xFF)));
+      }
+      break;
+    case 0x06: p3_data_w(v); break;
+    case 0x07: p4_data_w(v); break;
+    case 0x08: tcsr_w(v); break;
+    case 0x09: ch_w(v); break;
+    case 0x0A: cl_w(v); break;
+    case 0x0B: ocrh_w(v); break;
+    case 0x0C: ocrl_w(v); break;
+    case 0x0F: p3_csr_w(v); break;
+    case 0x10: sci_rmcr_w(v); break;
+    case 0x11: sci_trcsr_w(v); break;
+    case 0x13: sci_tdr_w(v); break;
+    case 0x14: ram_ctrl_ = v; break;
+    default: break;
+    }
+  }
+
+  // ---- the instructions ----
+  int execute(std::uint8_t op) {
+    const int cycles = kCycles[op];
+    if (op >= 0x80) {
+      execute_alu_group(op);
+      return cycles;
+    }
+    if (op >= 0x60) {
+      execute_rmw_memory(op);
+      return cycles;
+    }
+    if (op >= 0x40) {
+      execute_accumulator(op);
+      return cycles;
+    }
+    if (op >= 0x20 && op <= 0x2F) {
+      execute_branch(op);
+      return cycles;
+    }
+    execute_inherent(op);
+    return cycles;
+  }
+
+  void execute_branch(std::uint8_t op) {
+    const std::uint8_t offset = fetch8();
+    bool cond;
+    const bool invert = (op & 1) != 0;
+    switch ((op >> 1) & 0x07) {
+    case 0: cond = true; break;                          // BRA / BRN
+    case 1: cond = (CC & (CC_Z | CC_C)) == 0; break;     // BHI / BLS
+    case 2: cond = (CC & CC_C) == 0; break;              // BCC / BCS
+    case 3: cond = (CC & CC_Z) == 0; break;              // BNE / BEQ
+    case 4: cond = (CC & CC_V) == 0; break;              // BVC / BVS
+    case 5: cond = (CC & CC_N) == 0; break;              // BPL / BMI
+    case 6: cond = !nxorv(); break;                      // BGE / BLT
+    default: cond = !nxorv() && (CC & CC_Z) == 0; break; // BGT / BLE
+    }
+    if (cond != invert) {
+      PC = static_cast<std::uint16_t>(PC + sign_extend8(offset));
+    }
+  }
+
+  void execute_accumulator(std::uint8_t op) {
+    const unsigned low = op & 0x0F;
+    std::uint8_t& reg = (op < 0x50) ? A : B;
+    switch (low) {
+    case 0x0: reg = op_neg8(reg); break;
+    case 0x3: reg = op_com8(reg); break;
+    case 0x4: reg = op_lsr8(reg); break;
+    case 0x6: reg = op_ror8(reg); break;
+    case 0x7: reg = op_asr8(reg); break;
+    case 0x8: reg = op_lsl8(reg); break;
+    case 0x9: reg = op_rol8(reg); break;
+    case 0xA: reg = op_dec8(reg); break;
+    case 0xC: reg = op_inc8(reg); break;
+    case 0xD: op_tst8(reg); break;
+    case 0xF:
+      reg = 0;
+      clr(CC_N | CC_Z | CC_V | CC_C);
+      CC |= CC_Z;
+      break;
+    default: break;  // illegal opcodes do nothing (4 cycles)
+    }
+  }
+
+  void execute_inherent(std::uint8_t op) {
+    switch (op) {
+    case 0x01: break;  // NOP
+    case 0x04: {       // LSRD
+      const std::uint16_t t = d();
+      clr(CC_N | CC_Z | CC_V | CC_C);
+      if ((t & 0x0001) != 0) { CC |= CC_C; }
+      const std::uint16_t r = static_cast<std::uint16_t>(t >> 1);
+      set_z16(r);
+      if (nxorc()) { CC |= CC_V; }
+      set_d(r);
+      break;
+    }
+    case 0x05: {  // ASLD
+      const std::uint16_t t = d();
+      const std::uint32_t r = static_cast<std::uint32_t>(t) << 1;
+      clr(CC_N | CC_Z | CC_V | CC_C);
+      set_flags16(t, t, r);
+      set_d(static_cast<std::uint16_t>(r));
+      break;
+    }
+    case 0x06: CC = A; break;  // TAP
+    case 0x07: A = CC; break;  // TPA
+    case 0x08: {               // INX
+      ++X;
+      clr(CC_Z);
+      set_z16(X);
+      break;
+    }
+    case 0x09: {  // DEX
+      --X;
+      clr(CC_Z);
+      set_z16(X);
+      break;
+    }
+    case 0x0A: clr(CC_V); break;   // CLV
+    case 0x0B: CC |= CC_V; break;  // SEV
+    case 0x0C: clr(CC_C); break;   // CLC
+    case 0x0D: CC |= CC_C; break;  // SEC
+    case 0x0E: clr(CC_I); break;   // CLI
+    case 0x0F: CC |= CC_I; break;  // SEI
+    case 0x10: A = op_sub8(A, B, false); break;  // SBA
+    case 0x11: op_cmp8(A, B); break;             // CBA
+    case 0x16:
+      B = A;
+      clr(CC_N | CC_Z | CC_V);
+      set_nz8(B);
+      break;  // TAB
+    case 0x17:
+      A = B;
+      clr(CC_N | CC_Z | CC_V);
+      set_nz8(A);
+      break;  // TBA
+    case 0x19: op_daa(); break;
+    case 0x1B: A = op_add8(A, B, false); break;  // ABA
+    case 0x30: X = static_cast<std::uint16_t>(S + 1); break;  // TSX
+    case 0x31: ++S; break;  // INS
+    case 0x32: A = pull8(); break;
+    case 0x33: B = pull8(); break;
+    case 0x34: --S; break;  // DES
+    case 0x35: S = static_cast<std::uint16_t>(X - 1); break;  // TXS
+    case 0x36: push8(A); break;
+    case 0x37: push8(B); break;
+    case 0x38: X = pull16(); break;
+    case 0x39: PC = pull16(); break;  // RTS
+    case 0x3A: X = static_cast<std::uint16_t>(X + B); break;  // ABX
+    case 0x3B: {  // RTI
+      CC = pull8();
+      B = pull8();
+      A = pull8();
+      X = pull16();
+      PC = pull16();
+      break;
+    }
+    case 0x3C: push16(X); break;
+    case 0x3D: {  // MUL
+      const std::uint16_t t = static_cast<std::uint16_t>(A * B);
+      clr(CC_C);
+      if ((t & 0x0080) != 0) { CC |= CC_C; }
+      set_d(t);
+      break;
+    }
+    case 0x3E: {  // WAI: stack the state, then wait for an interrupt
+      push16(PC);
+      push16(X);
+      push8(A);
+      push8(B);
+      push8(CC);
+      waiting_ = true;
+      (void)take_pending_interrupt(true);
+      break;
+    }
+    case 0x3F: {  // SWI
+      push16(PC);
+      push16(X);
+      push8(A);
+      push8(B);
+      push8(CC);
+      CC |= CC_I;
+      link_.interrupt_taken(kVecSwi);
+      PC = read16(kVecSwi);
+      break;
+    }
+    default: break;  // illegal opcodes do nothing (4 cycles)
+    }
+  }
+
+  void execute_rmw_memory(std::uint8_t op) {
+    const unsigned low = op & 0x0F;
+    if (low == 0x1 || low == 0x2 || low == 0x5 || low == 0xB) {
+      return;  // illegal on the 6803: 4 cycles, no operand read
+    }
+    const bool indexed = op < 0x70;
+    const std::uint16_t ea = indexed ? ea_indexed() : ea_extended();
+    if (low == 0xE) {  // JMP
+      PC = ea;
+      return;
+    }
+    if (low == 0xF) {  // CLR: reads the location, then writes 0
+      (void)read8(ea);
+      write8(ea, 0);
+      clr(CC_N | CC_Z | CC_V | CC_C);
+      CC |= CC_Z;
+      return;
+    }
+    std::uint8_t v = read8(ea);
+    switch (low) {
+    case 0x0: v = op_neg8(v); break;
+    case 0x3: v = op_com8(v); break;
+    case 0x4: v = op_lsr8(v); break;
+    case 0x6: v = op_ror8(v); break;
+    case 0x7: v = op_asr8(v); break;
+    case 0x8: v = op_lsl8(v); break;
+    case 0x9: v = op_rol8(v); break;
+    case 0xA: v = op_dec8(v); break;
+    case 0xC: v = op_inc8(v); break;
+    case 0xD: op_tst8(v); return;  // TST: no store
+    default: return;
+    }
+    write8(ea, v);
+  }
+
+  void execute_alu_group(std::uint8_t op) {
+    const bool bside = op >= 0xC0;
+    const unsigned mode = (op >> 4) & 0x03u;
+    const unsigned low = op & 0x0F;
+    std::uint8_t& acc = bside ? B : A;
+
+    const auto operand8 = [&]() -> std::uint8_t {
+      if (mode == 0) {
+        return fetch8();
+      }
+      return read8(memory_ea(mode));
+    };
+    const auto operand16 = [&]() -> std::uint16_t {
+      if (mode == 0) {
+        return fetch16();
+      }
+      return read16(memory_ea(mode));
+    };
+
+    if (!bside) {
+      switch (low) {
+      case 0x0: acc = op_sub8(acc, operand8(), false); break;
+      case 0x1: op_cmp8(acc, operand8()); break;
+      case 0x2: acc = op_sub8(acc, operand8(), true); break;
+      case 0x3: {  // SUBD
+        const std::uint16_t t = operand16();
+        const std::uint32_t old_d = d();
+        const std::uint32_t r = old_d - t;
+        clr(CC_N | CC_Z | CC_V | CC_C);
+        set_flags16(old_d, t, r);
+        set_d(static_cast<std::uint16_t>(r));
+        break;
+      }
+      case 0x4: op_and8(acc, operand8()); break;
+      case 0x5: op_bit8(acc, operand8()); break;
+      case 0x6: op_ld8(acc, operand8()); break;
+      case 0x7: {  // STA
+        const std::uint16_t ea = mode == 0 ? static_cast<std::uint16_t>(PC++) : memory_ea(mode);
+        clr(CC_N | CC_Z | CC_V);
+        set_nz8(A);
+        write8(ea, A);
+        break;
+      }
+      case 0x8: op_eor8(acc, operand8()); break;
+      case 0x9: acc = op_add8(acc, operand8(), true); break;
+      case 0xA: op_or8(acc, operand8()); break;
+      case 0xB: acc = op_add8(acc, operand8(), false); break;
+      case 0xC: {  // CPX (16-bit, all flags on the 6803)
+        const std::uint16_t t = operand16();
+        const std::uint32_t r = static_cast<std::uint32_t>(X) - t;
+        clr(CC_N | CC_Z | CC_V | CC_C);
+        set_flags16(X, t, r);
+        break;
+      }
+      case 0xD:  // BSR (mode 0) or JSR (direct, indexed, extended)
+        if (mode == 0) {
+          const std::uint8_t offset = fetch8();
+          push16(PC);
+          PC = static_cast<std::uint16_t>(PC + sign_extend8(offset));
+        } else {
+          const std::uint16_t ea = memory_ea(mode);
+          push16(PC);
+          PC = ea;
+        }
+        break;
+      case 0xE:  // LDS
+        S = operand16();
+        clr(CC_N | CC_Z | CC_V);
+        set_nz16(S);
+        break;
+      case 0xF: {  // STS
+        std::uint16_t ea;
+        if (mode == 0) {
+          ea = PC;
+          PC = static_cast<std::uint16_t>(PC + 2);
+        } else {
+          ea = memory_ea(mode);
+        }
+        clr(CC_N | CC_Z | CC_V);
+        set_nz16(S);
+        write16(ea, S);
+        break;
+      }
+      default: break;
+      }
+      return;
+    }
+
+    switch (low) {
+    case 0x0: acc = op_sub8(acc, operand8(), false); break;
+    case 0x1: op_cmp8(acc, operand8()); break;
+    case 0x2: acc = op_sub8(acc, operand8(), true); break;
+    case 0x3: {  // ADDD
+      const std::uint16_t t = operand16();
+      const std::uint32_t old_d = d();
+      const std::uint32_t r = old_d + t;
+      clr(CC_N | CC_Z | CC_V | CC_C);
+      set_flags16(old_d, t, r);
+      set_d(static_cast<std::uint16_t>(r));
+      break;
+    }
+    case 0x4: op_and8(acc, operand8()); break;
+    case 0x5: op_bit8(acc, operand8()); break;
+    case 0x6: op_ld8(acc, operand8()); break;
+    case 0x7: {  // STB
+      const std::uint16_t ea = mode == 0 ? static_cast<std::uint16_t>(PC++) : memory_ea(mode);
+      clr(CC_N | CC_Z | CC_V);
+      set_nz8(B);
+      write8(ea, B);
+      break;
+    }
+    case 0x8: op_eor8(acc, operand8()); break;
+    case 0x9: acc = op_add8(acc, operand8(), true); break;
+    case 0xA: op_or8(acc, operand8()); break;
+    case 0xB: acc = op_add8(acc, operand8(), false); break;
+    case 0xC: {  // LDD
+      set_d(operand16());
+      clr(CC_N | CC_Z | CC_V);
+      set_nz16(d());
+      break;
+    }
+    case 0xD: {  // STD
+      std::uint16_t ea;
+      if (mode == 0) {
+        ea = PC;
+        PC = static_cast<std::uint16_t>(PC + 2);
+      } else {
+        ea = memory_ea(mode);
+      }
+      clr(CC_N | CC_Z | CC_V);
+      set_nz16(d());
+      write16(ea, d());
+      break;
+    }
+    case 0xE: {  // LDX
+      X = operand16();
+      clr(CC_N | CC_Z | CC_V);
+      set_nz16(X);
+      break;
+    }
+    case 0xF: {  // STX
+      std::uint16_t ea;
+      if (mode == 0) {
+        ea = PC;
+        PC = static_cast<std::uint16_t>(PC + 2);
+      } else {
+        ea = memory_ea(mode);
+      }
+      clr(CC_N | CC_Z | CC_V);
+      set_nz16(X);
+      write16(ea, X);
+      break;
+    }
+    default: break;
+    }
+  }
+
+  Link& link_;
+  std::array<std::uint8_t, 128> internal_ram_{};
+  bool waiting_ = false;
+  bool opcode_fetch_ = false;
+  bool irq_ = false;
+  bool nmi_level_ = false, nmi_pending_ = false;
+  bool tin_level_ = false;
+  std::array<std::uint8_t, 4> port_ddr_{};
+  std::array<std::uint8_t, 4> port_data_{};
+  bool port2_written_ = false;
+  std::uint8_t p3csr_ = 0;
+  bool pending_isf_clear_ = false, port3_latched_ = false;
+  std::uint8_t tcsr_ = 0, pending_tcsr_ = 0;
+  std::uint16_t counter_ = 0, output_compare_ = 0xFFFF, input_capture_ = 0;
+  std::uint8_t latch09_ = 0, ram_ctrl_ = 0;
+  std::uint8_t rmcr_ = 0, trcsr_ = 0, rdr_ = 0, tdr_ = 0, rsr_ = 0, tshr_ = 0;
+  int rxbits_ = 0, txbits_ = 0, txstate_ = kTxStateInit;
+  bool trcsr_read_tdre_ = false, trcsr_read_orfe_ = false, trcsr_read_rdrf_ = false;
+  int tx_ = 1;
+  int sci_clocks_ = 0, sci_divisor_ = 0;
+};
+
+} // namespace vitrine::devices
