@@ -60,6 +60,8 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 | The Currah MicroSpeech (`bus/spectrum/uspeech.cpp`: its ROM's paging, its addresses and the SP0256's intonation clocks), ported to C++ | MAME, copyright-holders Nigel Barnes and Thomas Busse | BSD-3-Clause (`licenses/MAME-uspeech-BSD-3-Clause.txt`) | `src/cores/zxspectrum/hardware/currah.*` |
 | Fuse's loader acceleration (`acceleration_detector`, `do_acceleration`, `check_for_acceleration` in `loader.c`), ported to C++ | Fuse, the Free Unix Spectrum Emulator (fuse-emulator.sourceforge.net) | GPL-2.0-or-later, Copyright (c) 2006 Philip Kendall | `src/cores/zxspectrum/hardware/loader_accel.*` |
 
+| MAME's Microbee driver and .tap format (the machine's wiring, memory map, PIO wiring, SY6545 video, keyboard matrix names, palette, banking, and the .tap FSK waveform), ported to C++ | MAME (github.com/mamedev/mame), `src/mame/ausnz/mbee.cpp`, `mbee.h`, `mbee_m.cpp`, `mbee_v.cpp` and `src/lib/formats/mbee_cas.cpp`, copyright-holder Robbbert | BSD-3-Clause (`licenses/MAME-microbee-BSD-3-Clause.txt`) | `src/cores/microbee/microbee.cpp`, `microbee_tape.*`, `keyboard.*` |
+
 ## Shipped data files (not compiled into the program)
 
 | Component | Upstream | Licence | Files in Vitrine |

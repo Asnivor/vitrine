@@ -66,6 +66,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/mz/tests/mz_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ti99/tests/ti99_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mtx/tests/mtx_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/microbee/tests/microbee_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/zx81_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/zx81_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/msx/tests/msx_tests.cpp

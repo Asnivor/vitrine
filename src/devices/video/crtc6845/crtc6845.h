@@ -22,6 +22,7 @@ namespace vitrine::devices {
 //   type 2  Motorola MC6845
 //   type 3  Amstrad AMS40489 (the Plus range's and GX4000's ASIC)
 //   type 4  Amstrad AMS40041 / AMS40226 (the cost-down 464 and 6128's pre-ASIC)
+//   SY6545-1  Synertek's 6845 work-alike with the light-pen/update-address registers (the Microbee's)
 //
 // One frame engine runs every type; what differs is a set of behaviours chosen per type when the chip
 // is made (flags), and a handful of hooks that switch on the type. No virtual calls: clock() runs once
@@ -35,7 +36,7 @@ namespace vitrine::devices {
 template <class Listener>
 class Crtc6845 {
 public:
-  enum class Type : int { Type0 = 0, Type1 = 1, Type2 = 2, Type3 = 3, Type4 = 4, Type1B = 5 };
+  enum class Type : int { Type0 = 0, Type1 = 1, Type2 = 2, Type3 = 3, Type4 = 4, Type1B = 5, Sy6545 = 6 };
 
   Crtc6845(Type type, Listener& listener) : type_(type), l_(listener) { configure(); }
 
@@ -85,6 +86,42 @@ public:
     if (is_type1()) {
       s_.status |= 1 << 6;  // the UM6845R reports a strobe in status bit 6; reading R16 or R17 clears it
     }
+  }
+
+  // ---- direct register access, for machines that decode the chip themselves ----
+  void write_index(int value) { s_.address_register = static_cast<std::uint8_t>(value & 0x1F); }
+  [[nodiscard]] int index() const { return s_.address_register & 0x1F; }
+  void write_data(int value) {
+    const int r = s_.address_register & 0x1F;
+    const int previous = regs_[static_cast<std::size_t>(r)];
+    write_register(value);
+    on_register_written(r, previous);
+  }
+  [[nodiscard]] int read_data() {
+    int data = 0;
+    read_register(data);
+    return data;
+  }
+  [[nodiscard]] std::uint8_t status_read() {
+    int data = 0;
+    read_status(data);
+    return static_cast<std::uint8_t>(data);
+  }
+
+  // The SY6545-1's light pen input (the Microbee wires the keyboard matrix to it): a strobe latches
+  // the address and sets status bit 6; reading R16 or R17 clears it. The update-address registers
+  // (R18/R19) are the address the machine is then to present to the keyboard.
+  void assert_light_pen(std::uint16_t address) {
+    if (type_ != Type::Sy6545) {
+      return;
+    }
+    regs_[16] = static_cast<std::uint8_t>((address >> 8) & 0x3F);
+    regs_[17] = static_cast<std::uint8_t>(address & 0xFF);
+    s_.status |= 0x40;
+  }
+  void clear_light_pen() { s_.status &= static_cast<std::uint8_t>(~0x40); }
+  [[nodiscard]] std::uint16_t update_address() const {
+    return static_cast<std::uint16_t>(((regs_[18] & 0x3F) << 8) | regs_[19]);
   }
 
   // ---- the port: bit 14 low selects it; bits 9-8 the function ----
@@ -141,7 +178,7 @@ private:
   enum class AdjustC4Mode : int { OnceOnly, PerCharacterRow, Frozen };
   enum class PointerReloadRule : int { AtFrameStart, WhileC4IsZero, AtR1OnLastLine };
   static constexpr int R0 = 0, R1 = 1, R2 = 2, R3 = 3, R4 = 4, R5 = 5, R6 = 6, R7 = 7, R8 = 8, R9 = 9, R10 = 10, R11 = 11,
-                       R12 = 12, R13 = 13, R14 = 14, R15 = 15, R16 = 16, R17 = 17;
+                       R12 = 12, R13 = 13, R14 = 14, R15 = 15, R16 = 16, R17 = 17, R18 = 18, R19 = 19;
 
   // Everything that counts, in one place: a CRTC 1 block output's R0 can be taken "before the wrap" by
   // putting this back as it was (the register file is not part of it).
@@ -267,6 +304,7 @@ private:
       t.supports_rfd10 = type_ == Type::Type1B;
       break;
     case Type::Type2:
+    case Type::Sy6545:
       t.zero_hsync_width_suppresses_hsync = false;
       t.has_c5_counter = true;
       t.border_byte_at_r0 = true;
