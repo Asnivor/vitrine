@@ -492,11 +492,11 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("query", &s.query);
     ctor.BindFunc("no_match", [&s](Rml::Variant& v) { v = s.groups.empty(); });
     // the search box: the cards follow each keystroke; Enter starts the only machine left
-    ctor.BindEventCallback("search", [&s](Rml::DataModelHandle model, Rml::Event& ev, const Rml::VariantList&) {
+    ctor.BindEventCallback("search", [&s](Rml::DataModelHandle, Rml::Event& ev, const Rml::VariantList&) {
       s.query = ev.GetParameter<Rml::String>("value", s.query);
       s.regroup();
     });
-    ctor.BindEventCallback("search_key", [&s](Rml::DataModelHandle model, Rml::Event& ev, const Rml::VariantList&) {
+    ctor.BindEventCallback("search_key", [&s](Rml::DataModelHandle, Rml::Event& ev, const Rml::VariantList&) {
       const auto key = static_cast<Rml::Input::KeyIdentifier>(ev.GetParameter<int>("key_identifier", 0));
       if (key == Rml::Input::KI_RETURN && s.groups.size() == 1 && s.groups[0].cards.size() == 1) {
         s.callbacks.start_core(s.groups[0].cards[0].id);
@@ -520,7 +520,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       }
       s.regroup();
     });
-    ctor.BindEventCallback("clear_search", [&s](Rml::DataModelHandle model, Rml::Event&, const Rml::VariantList&) {
+    ctor.BindEventCallback("clear_search", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
       s.query.clear();
       s.regroup();
     });
