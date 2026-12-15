@@ -25,8 +25,9 @@
 namespace vitrine::devices {
 
 enum class M6502Variant : int {
-  Nmos6502,  // the NMOS 6502 / 6502A (the BBC Model A, B and B+), its undocumented opcodes included
-  Cmos65C12  // the 65C12 (the BBC Master): the 65SC02's instructions, its own timings, no bit opcodes
+  Nmos6502,   // the NMOS 6502 / 6502A (the BBC Model A, B and B+), its undocumented opcodes included
+  Cmos65C12,  // the 65C12 (the BBC Master): the 65SC02's instructions, its own timings, no bit opcodes
+  Nmos6509    // the MOS 6509 (the Commodore CBM-II): a 6502 with the two bank registers at $0000/$0001
 };
 
 // A cycle-stepped 6502. Every tick() is one clock: the decoder works out this cycle's bus access (one
@@ -35,6 +36,15 @@ enum class M6502Variant : int {
 //
 //   std::uint8_t read(std::uint16_t address);
 //   void write(std::uint16_t address, std::uint8_t value);
+//
+// The 6509 variant (Nmos6509) needs a 20-bit Link instead:
+//
+//   std::uint8_t read20(std::uint32_t physical_address);
+//   void write20(std::uint32_t physical_address, std::uint8_t value);
+//
+// Its bank registers are at logical $0000 (the execution bank, bank_i) and $0001 (the bank for the
+// (zp),Y loads and stores, bank_y); every other access uses bank_i. Reading $0000/$0001 returns the
+// register (its upper four bits set); writing writes the old bank and then loads the register (MAME's m6509).
 //
 // sync() is true on an opcode fetch, while Link::read runs for it. The interrupt lines are pins: IRQ is
 // level-sensitive, NMI edge-triggered; RES starts the reset sequence at the next instruction. RDY held
@@ -53,7 +63,10 @@ public:
   static constexpr std::uint8_t M6502_CF = 1 << 0, M6502_ZF = 1 << 1, M6502_IF = 1 << 2, M6502_DF = 1 << 3,
                                 M6502_BF = 1 << 4, M6502_XF = 1 << 5, M6502_VF = 1 << 6, M6502_NF = 1 << 7;
 
-  M6502(Link& link, M6502Variant variant) : link_(link), cmos_(variant == M6502Variant::Cmos65C12) { power_on(); }
+  M6502(Link& link, M6502Variant variant)
+      : link_(link), cmos_(variant == M6502Variant::Cmos65C12), is_6509_(variant == M6502Variant::Nmos6509) {
+    power_on();
+  }
 
   // Power-on: the registers cleared and the reset sequence to come (7 cycles, then the vector at &FFFC).
   void power_on() {
@@ -65,6 +78,8 @@ public:
     brk_flags = 0;
     no_poll_ = false;
     so_ = true;
+    bank_i_ = bank_y_ = 0x0F;
+    access_bank_y_ = false;
     pins_ = last_pins_ = M6502_RW | M6502_SYNC | M6502_RES;
   }
 
@@ -79,11 +94,21 @@ public:
   void decode() { pins_ = cmos_ ? step_cmos(pins_) : step_nmos(pins_); }
   void access() {
     const auto address = static_cast<std::uint16_t>(pins_ & 0xFFFF);
-    if ((pins_ & M6502_RW) != 0) {
-      const std::uint8_t value = link_.read(address);
-      pins_ = (pins_ & ~0xFF0000ULL) | (static_cast<std::uint64_t>(value) << 16);
-    } else {
-      link_.write(address, static_cast<std::uint8_t>(pins_ >> 16));
+    if (is_6509_) {
+      access_6509(address);
+      ++cycles;
+      return;
+    }
+    if constexpr (requires(Link& l, std::uint16_t a, std::uint8_t v) {
+                    l.read(a);
+                    l.write(a, v);
+                  }) {
+      if ((pins_ & M6502_RW) != 0) {
+        const std::uint8_t value = link_.read(address);
+        pins_ = (pins_ & ~0xFF0000ULL) | (static_cast<std::uint64_t>(value) << 16);
+      } else {
+        link_.write(address, static_cast<std::uint8_t>(pins_ >> 16));
+      }
     }
     ++cycles;
   }
@@ -108,11 +133,22 @@ public:
   // goes on (VICE's model of the 6510 under the VIC-II's DMA), rather than every held cycle (floooh's).
   void set_stall_credit(bool on) { stall_credit_ = on; }
   // The RES line: the reset sequence starts at the next instruction (the registers keep their values,
-  // as on the chip; S drops by three).
-  void reset() { pins_ |= M6502_RES; }
+  // as on the chip; S drops by three). On the 6509 it also returns both bank registers to bank 15 (the
+  // system ROM), as MAME's device_reset does.
+  void reset() {
+    if (is_6509_) {
+      bank_i_ = bank_y_ = 0x0F;
+    }
+    pins_ |= M6502_RES;
+  }
   // RES pulled at once (a reset switch): the instruction in progress is abandoned and the reset sequence
   // starts on the next clock.
-  void reset_now() { pins_ |= M6502_SYNC | M6502_RES | M6502_RW; }
+  void reset_now() {
+    if (is_6509_) {
+      bank_i_ = bank_y_ = 0x0F;
+    }
+    pins_ |= M6502_SYNC | M6502_RES | M6502_RW;
+  }
 
   // ---- the bus as it stands (after tick: this cycle's access) ----
   [[nodiscard]] bool sync() const { return (pins_ & M6502_SYNC) != 0; }
@@ -121,6 +157,12 @@ public:
   [[nodiscard]] std::uint16_t address() const { return static_cast<std::uint16_t>(pins_ & 0xFFFF); }
   [[nodiscard]] std::uint8_t data() const { return static_cast<std::uint8_t>(pins_ >> 16); }
   [[nodiscard]] bool cmos() const { return cmos_; }
+  [[nodiscard]] bool is_6509() const { return is_6509_; }
+  // The 6509's bank registers (0x0F after reset); 0x0F on the other variants.
+  [[nodiscard]] std::uint8_t bank_i() const { return bank_i_; }
+  [[nodiscard]] std::uint8_t bank_y() const { return bank_y_; }
+  void set_bank_i(std::uint8_t value) { bank_i_ = static_cast<std::uint8_t>(value & 0x0F); }
+  void set_bank_y(std::uint8_t value) { bank_y_ = static_cast<std::uint8_t>(value & 0x0F); }
   // After the decode that began an instruction: true if it is an interrupt's sequence (IRQ or NMI)
   // rather than the opcode fetched.
   [[nodiscard]] bool interrupting() const { return (brk_flags & (M6502_BRK_IRQ | M6502_BRK_NMI)) != 0; }
@@ -134,7 +176,7 @@ public:
   [[nodiscard]] std::uint16_t instruction_pc() const { return instruction_pc_; }
 
   void sync_state(emu::StateArchive& ar) {
-    ar.section("M6502", 6, [&] {
+    ar.section("M6502", is_6509_ ? 7 : 6, [&] {
       ar.sync("IR", IR);
       ar.sync("PC", PC);
       ar.sync("AD", AD);
@@ -162,6 +204,14 @@ public:
       }
       if (ar.section_version() >= 6) {
         ar.sync("CreditCheck", credit_check_);
+      }
+      if (ar.section_version() >= 7) {
+        ar.sync("BankI", bank_i_);
+        ar.sync("BankY", bank_y_);
+        ar.sync("AccessBankY", access_bank_y_);
+      } else if (ar.is_reading()) {
+        bank_i_ = bank_y_ = 0x0F;
+        access_bank_y_ = false;
       }
     });
   }
@@ -573,11 +623,48 @@ private:
 #pragma GCC diagnostic ignored "-Wsign-conversion"
 #endif
 
+  void access_6509(std::uint16_t address) {
+    // The two special opcodes (LDA/STA (zp),Y) access bank_y on their final cycles; everything else,
+    // including their pointer fetches and the opcode fetch, goes through bank_i. The 6509 needs a Link
+    // with read20/write20.
+    if constexpr (requires(Link& l, std::uint32_t a, std::uint8_t v) {
+                    l.read20(a);
+                    l.write20(a, v);
+                  }) {
+      const std::uint8_t bank = access_bank_y_ ? bank_y_ : bank_i_;
+      const auto physical = static_cast<std::uint32_t>(address) | (static_cast<std::uint32_t>(bank & 0x0F) << 16);
+      if ((pins_ & M6502_RW) != 0) {
+        std::uint8_t data = link_.read20(physical);
+        if (address == 0x0000) {
+          data = static_cast<std::uint8_t>(bank_i_ | 0xF0);  // the upper four bits read as 1 (MAME's m6509)
+        } else if (address == 0x0001) {
+          data = static_cast<std::uint8_t>(bank_y_ | 0xF0);
+        }
+        pins_ = (pins_ & ~0xFF0000ULL) | (static_cast<std::uint64_t>(data) << 16);
+        return;
+      }
+      const auto value = static_cast<std::uint8_t>(pins_ >> 16);
+      link_.write20(physical, value);
+      if (address == 0x0000) {
+        bank_i_ = static_cast<std::uint8_t>(value & 0x0F);
+      } else if (address == 0x0001) {
+        bank_y_ = static_cast<std::uint8_t>(value & 0x0F);
+      }
+    } else {
+      static_cast<void>(address);
+    }
+  }
+
   std::uint64_t step_nmos(std::uint64_t pins) {
     if (!begin_cycle(pins)) {
       return pins;
     }
     M6502_RD();
+    if (is_6509_) {
+      const auto instruction = static_cast<std::uint16_t>(IR >> 3);
+      const auto step = static_cast<std::uint8_t>(IR & 7);
+      access_bank_y_ = (instruction == 0xB1 || instruction == 0x91) && (step == 3 || step == 4);
+    }
     switch (IR++) {
 #include "devices/cpu/m6502/m6502_nmos.inl"
     default: break;
@@ -619,6 +706,9 @@ private:
 
   Link& link_;
   bool cmos_;
+  bool is_6509_ = false;
+  std::uint8_t bank_i_ = 0x0F, bank_y_ = 0x0F;
+  bool access_bank_y_ = false;
   std::uint64_t pins_ = 0, last_pins_ = 0;
   std::uint16_t irq_pip = 0;
   std::uint32_t nmi_pip = 0;  // wider than floooh's: a latched edge is kept until it is taken

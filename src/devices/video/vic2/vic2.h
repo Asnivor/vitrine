@@ -37,6 +37,12 @@ struct Vic2Bus {
   const std::uint8_t* color_ram = nullptr;
   const std::uint8_t* romh = nullptr;
   const std::uint8_t* cpu_data = nullptr;
+  // A machine with its own VIC memory map (the CBM-II P500: video RAM, the 4K character ROM, the RAM
+  // bank chosen by TPI2) replaces the C64's bank/character-ROM rule. `phi2` is true in the second half
+  // of the cycle (the c-accesses and the previous cycle's sprite reads), false in Phi1.
+  using VideoRead = std::uint8_t (*)(void* context, std::uint16_t address, bool phi2);
+  VideoRead video_read = nullptr;
+  void* video_read_context = nullptr;
 };
 
 // The MOS 6567/6569/8562/8565 VIC-II, cycle-exact: each tick() is one Phi2 cycle. In its first half
@@ -225,7 +231,7 @@ private:
   [[nodiscard]] bool is_last_cycle() const { return cycle_ >= cycles_; }
 
   // ---- the memory accesses ----
-  [[nodiscard]] std::uint8_t mem_access(std::uint16_t addr);
+  [[nodiscard]] std::uint8_t mem_access(std::uint16_t addr, bool phi2);
   [[nodiscard]] bool is_char_rom_addr(std::uint16_t addr) const;
   void r_access();
   void i_access();

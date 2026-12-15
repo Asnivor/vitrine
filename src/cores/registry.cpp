@@ -31,6 +31,7 @@
 #include "cores/thomson/thomson.h"
 #include "cores/ti99/ti99.h"
 #include "cores/mtx/mtx.h"
+#include "cores/cbm2/cbm2.h"
 #include "cores/pet/pet.h"
 #include "cores/radio86rk/radio86rk.h"
 #include "cores/p2000t/p2000t.h"
@@ -105,6 +106,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &pv2000_factory(),
       &nascom_factory(),
       &exl100_factory(),
+      &cbm2_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });

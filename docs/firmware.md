@@ -756,6 +756,22 @@ file can also be chosen by hand for any id.
 | `exl100.exeltel.es` | Exeltel Spanish system ROM (Amper) | optional | no | `amper.bin`, 65536, `3bff16542f8ac55b9841084ea38034132459facb`, ideal |
 | `exl100.speech` | Exeltel system speech ROM (TMS6100) | optional | no | `cm62312.bin`, 16384, `03863087a071b8f22d36a52d18243f1c33e17ff7`, ideal |
 
+## Commodore CBM-II (`cbm2`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `cbm2.b128.basic_lo` | B128/CBM 610 BASIC, low 8K (901243-04a) | **required** | no | `b500_b128_901243-04a.u59`, 8192, `08d333208060ee2ce84d4532028d94f71c016b96`, ideal |
+| `cbm2.b128.basic_hi` | B128/CBM 610 BASIC, high 8K (901242-04a) | **required** | no | `b500_b128_901242-04a.u60`, 8192, `7c6de17d46a3343dc597d9b9519cf63037b31908`, ideal |
+| `cbm2.b256.basic_lo` | B256/CBM 620 BASIC, low 8K (901241-03) | optional | no | `b500_b256_901241-03.u59`, 8192, `2d46be2cd89594b718cdd0a86d51b6f628343f42`, ideal |
+| `cbm2.b256.basic_hi` | B256/CBM 620 BASIC, high 8K (901240-03) | optional | no | `b500_b256_901240-03.u60`, 8192, `0d7f77746290afba8d0abeb87c9caab9a3ad89ce`, ideal |
+| `cbm2.kernal` | B-series KERNAL (901244-04a) | **required** | no | `b500_b128_901244-04a.u61`, 8192, `abb26418b9e1614a8f52bdeee0822d4a96071439`, ideal |
+| `cbm2.char` | 80-column character generator (901237-01) | **required** | no | `b500_901237-01.u25`, 4096, `e63bf18da48e5a53c99ef127c1ae721333d1d102`, ideal |
+| `cbm2.char_hp` | High-profile character generator (901232-01) | optional | no | `b128hp_901232-01.u25`, 4096, `e7f3cbc8e282f79a00c3e95d75c8d725ee3c6287`, ideal |
+| `cbm2.p500.basic_lo` | P500 BASIC, low 8K (901236-02) | optional | no | `p500_901236-02.u84`, 8192, `f50240407bade901144f7e9f489fa9c607834eca`, ideal |
+| `cbm2.p500.basic_hi` | P500 BASIC, high 8K (901235-02) | optional | no | `p500_901235-02.u83`, 8192, `1b9a55f12f8cf025754d8029cc5324b474c35841`, ideal |
+| `cbm2.p500.kernal` | P500 KERNAL (901234-02) | optional | no | `p500_901234-02.u82`, 8192, `097197d4d08e0b82e0466a5f1fbd49a24f3d2523`, ideal |
+| `cbm2.p500.char` | P500 character generator (901225-01) | optional | no | `p500_901225-01.u76`, 4096, `adc7c31e18c7c7413d54802ef2f4193da14711aa`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

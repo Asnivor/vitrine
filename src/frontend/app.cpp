@@ -1713,6 +1713,11 @@ const BezelModel* App::machine_monitor() const {
     }
     return find_bezel(display == "1701" ? "c1701" : display == "1084S" ? "c1084s" : display == "TV" ? "tv" : "c1702");
   }
+  if (core == "cbm2") {
+    // the 80-column B/CBM machines' green monitor (the CBM case), or a Commodore colour monitor for the P500
+    const auto& model = session_->sync_settings().get_string("model");
+    return find_bezel(model == "P500" || model == "P500P" ? "c1702" : "cbm8032");
+  }
   if (core == "pet") {
     // its own screen: the 2001's white hood, or the later CBM hood (with "Model 8032" on the 80-column machines)
     const auto& model = session_->sync_settings().get_string("model");
