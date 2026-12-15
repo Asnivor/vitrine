@@ -109,7 +109,11 @@ public:
     wav_.open(wav, format.sample_rate);
   }
   void frame(std::span<const std::uint32_t> pixels) override {
-    const emu::VideoView view{pixels.data(), format_.width, format_.height, format_.width, format_.width, format_.height};
+    // A picture drawn two buffer rows a scanline (crt_monitor) is scaled to its display aspect, as the GUI shows it;
+    // any other is written as it is.
+    const int height = format_.rows_per_line > 1 ? png_height(format_) : format_.height;
+    const auto rows = scale_png_rows(pixels, format_.width, format_.height, format_.width, height);
+    const emu::VideoView view{rows.data(), format_.width, height, format_.width, format_.width, height};
     const auto png = encode_png(view);
     auto file = path_;
     file.replace_filename(std::format("{}_{:06}.png", path_.stem().string(), ++index_));
@@ -268,6 +272,43 @@ std::unique_ptr<AvWriter> make_png_sequence_writer(const std::filesystem::path& 
   return std::make_unique<PngSequenceWriter>(path);
 }
 
+int png_height(const AvFormat& format) {
+  if (format.virtual_width <= 0 || format.virtual_height <= 0) {
+    return format.height;
+  }
+  const auto scaled = (static_cast<std::int64_t>(format.width) * format.virtual_height * 2 + format.virtual_width) /
+                      (static_cast<std::int64_t>(format.virtual_width) * 2);
+  return std::max(1, static_cast<int>(scaled));
+}
+
+std::vector<std::uint32_t> scale_png_rows(std::span<const std::uint32_t> pixels, int width, int height, int pitch,
+                                          int out_height) {
+  std::vector<std::uint32_t> out(static_cast<std::size_t>(width) * static_cast<std::size_t>(out_height));
+  for (int y = 0; y < out_height; ++y) {
+    // the source rows this output row covers; at least one (enlarging repeats a row)
+    const int first = static_cast<int>(static_cast<std::int64_t>(y) * height / out_height);
+    const int last = std::max(first + 1, static_cast<int>(static_cast<std::int64_t>(y + 1) * height / out_height));
+    const auto count = static_cast<std::uint32_t>(last - first);
+    for (int x = 0; x < width; ++x) {
+      std::uint32_t alpha = 0;
+      std::uint32_t red = 0;
+      std::uint32_t green = 0;
+      std::uint32_t blue = 0;
+      for (int row = first; row < last; ++row) {
+        const auto pixel =
+            pixels[static_cast<std::size_t>(row) * static_cast<std::size_t>(pitch) + static_cast<std::size_t>(x)];
+        alpha += (pixel >> 24) & 0xFFu;
+        red += (pixel >> 16) & 0xFFu;
+        green += (pixel >> 8) & 0xFFu;
+        blue += pixel & 0xFFu;
+      }
+      out[static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x)] =
+          ((alpha / count) << 24) | ((red / count) << 16) | ((green / count) << 8) | (blue / count);
+    }
+  }
+  return out;
+}
+
 std::unique_ptr<AvWriter> make_ffmpeg_writer(const std::filesystem::path& path, const std::string& ffmpeg,
                                              const std::string& video_args, const std::string& audio_args) {
   return std::make_unique<FfmpegWriter>(path, ffmpeg, video_args, audio_args);
@@ -322,7 +363,13 @@ void AvDumper::write_frame(const emu::VideoView& video) {
 
 void AvDumper::add(const emu::VideoView& video, const emu::AudioView& audio, Rational fps) {
   if (!started_) {
-    format_ = {fps, video.width, video.height, video.virtual_width, video.virtual_height, emu::kAudioSampleRate};
+    format_ = {fps,
+               video.width,
+               video.height,
+               video.virtual_width,
+               video.virtual_height,
+               emu::kAudioSampleRate,
+               video.rows_per_line};
     writer_->begin(format_);
     // Each video frame counts as fps.den * rate / fps.num samples; thresholds as BizHawk's.
     thresh_total_ = static_cast<std::int64_t>(fps.den) * format_.sample_rate;

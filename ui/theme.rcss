@@ -1326,6 +1326,9 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 
 .osk-key { position: relative; }  /* legends are placed against their key */
 .lg { position: absolute; white-space: nowrap; font-weight: 600; }
+/* a key's own lamp while it is lit (emu::OnScreenKeyboard::lit_keys): a red light at its top right */
+.osk-lamp { position: absolute; right: 5dp; top: 5dp; width: 8dp; height: 5dp; border-radius: 2dp;
+            background-color: #ff3b30; border: 1dp #ffb0a8; }
 .lg.boxed { background-color: #f2f2f2; color: #111111; padding: 0 3dp; border-radius: 1dp; }
 .gfx { position: absolute; width: 11dp; height: 11dp; background-color: #f2f2f2; }
 .gfx .q { position: absolute; width: 5.5dp; height: 5.5dp; }

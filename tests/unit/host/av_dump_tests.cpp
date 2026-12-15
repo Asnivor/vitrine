@@ -66,6 +66,26 @@ TEST_CASE("AvDumper duplicates and drops video to follow the audio", "[avdump]")
   CHECK(feed(100, 480).frames == 50);    // half the audio: every other frame dropped
 }
 
+TEST_CASE("PNG rows are scaled to the display aspect, averaging the rows each covers", "[avdump]") {
+  const std::vector<std::uint32_t> pixels{
+      0xFFFF0000u, 0xFFFF0000u, 0xFFFF0000u, 0xFFFF0000u, 0xFF0000FFu, 0xFF0000FFu, 0xFF0000FFu, 0xFF0000FFu,
+      0xFF00FF00u, 0xFF00FF00u, 0xFF00FF00u, 0xFF00FF00u, 0xFFFFFF00u, 0xFFFFFF00u, 0xFFFFFF00u, 0xFFFFFF00u,
+  };
+  const auto merged = host::scale_png_rows(pixels, 4, 4, 4, 2);
+  REQUIRE(merged.size() == 8);
+  CHECK(merged[0] == 0xFF7F007Fu);
+  CHECK(merged[1] == 0xFF7F007Fu);
+  CHECK(merged[2] == 0xFF7F007Fu);
+  CHECK(merged[3] == 0xFF7F007Fu);
+  CHECK(merged[4] == 0xFF7FFF00u);
+  CHECK(merged[5] == 0xFF7FFF00u);
+  CHECK(merged[6] == 0xFF7FFF00u);
+  CHECK(merged[7] == 0xFF7FFF00u);
+  // a 4x4 buffer showing a 4:3 picture (two rows a scanline) is 3 rows tall at its own width
+  CHECK(host::png_height({Rational{50, 1}, 4, 4, 4, 3, emu::kAudioSampleRate, 2}) == 3);
+  CHECK(host::png_height({Rational{50, 1}, 320, 625, 320, 240, emu::kAudioSampleRate, 2}) == 240);
+}
+
 TEST_CASE("WAV writer produces a valid header", "[avdump]") {
   const auto path = vitrine::test::temp_path("vitrine_av_dump_test.wav");
   {

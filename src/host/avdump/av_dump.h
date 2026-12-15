@@ -26,7 +26,15 @@ struct AvFormat {
   int virtual_width = 0;    // display aspect: pixels may be non-square
   int virtual_height = 0;
   std::uint32_t sample_rate = emu::kAudioSampleRate;
+  int rows_per_line = 1; // buffer rows a scanline takes (VideoView::rows_per_line)
 };
+
+// The height a PNG of this picture has at its display aspect (virtual_width x virtual_height) and its own width.
+[[nodiscard]] int png_height(const AvFormat& format);
+// The picture's rows resampled to out_height: each output row the average (integer, per channel) of the source rows
+// it covers, or a repeat of one when enlarging.
+[[nodiscard]] std::vector<std::uint32_t> scale_png_rows(std::span<const std::uint32_t> pixels, int width, int height,
+                                                        int pitch, int out_height);
 
 // A video/audio sink (BizHawk's IVideoWriter).
 class AvWriter {

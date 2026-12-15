@@ -59,6 +59,7 @@ struct OskKey {
   Rml::String alt;
   Rml::String width;  // "84dp"
   bool down = false;
+  bool lit = false;
   std::vector<OskLegend> legends;
   bool plain = true;  // no legends: label and alt
   bool word = false;  // its main legend is a word (CAPS SHIFT), not a character
@@ -784,6 +785,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       key.RegisterMember("alt", &OskKey::alt);
       key.RegisterMember("width", &OskKey::width);
       key.RegisterMember("down", &OskKey::down);
+      key.RegisterMember("lit", &OskKey::lit);
     }
     ctor.RegisterArray<std::vector<OskKey>>();
     if (auto row = ctor.RegisterStruct<OskRow>()) {
@@ -1379,7 +1381,7 @@ void Ui::set_keyboard(const std::vector<emu::KeyboardRow>& rows, const emu::Keyb
     OskRow r;
     r.indent = Rml::CreateString("%.1fdp", row.indent * (size.key_dp + size.gap_dp));
     for (const auto& k : row.keys) {
-      OskKey key{k.control, k.label, k.alt, dp(k.width), false, {}, k.legends.empty(), false};
+      OskKey key{k.control, k.label, k.alt, dp(k.width), false, false, {}, k.legends.empty(), false};
       key.modifier = k.modifier;
       key.accent = k.accent;
       key.spacer = k.control.empty();
@@ -1446,6 +1448,22 @@ void Ui::set_keyboard_down(const std::function<bool(const std::string&)>& down) 
     for (auto& k : row.keys) {
       if (const bool d = down(k.control); d != k.down) {
         k.down = d;
+        changed = true;
+      }
+    }
+  }
+  if (changed) {
+    s.hud_model.DirtyVariable("osk_rows");
+  }
+}
+
+void Ui::set_keyboard_lit(const std::function<bool(const std::string&)>& lit) {
+  auto& s = *impl_;
+  bool changed = false;
+  for (auto& row : s.osk_rows) {
+    for (auto& k : row.keys) {
+      if (const bool l = lit(k.control); l != k.lit) {
+        k.lit = l;
         changed = true;
       }
     }

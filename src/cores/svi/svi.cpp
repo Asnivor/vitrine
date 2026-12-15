@@ -1212,6 +1212,9 @@ private:
     return svi::keyboard_rows(setup_.keypad ? svi::Layout::Svi328 : svi::Layout::Svi318);
   }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"svi"}; }
+  [[nodiscard]] std::vector<std::string> lit_keys() const override {
+    return (bank_ & 0x20) == 0 ? std::vector<std::string>{"Key Caps"} : std::vector<std::string>{};
+  }
 
   // ---- SoundChipLog ----
   [[nodiscard]] std::vector<SoundChipLog::Chip> sound_chips() const override {

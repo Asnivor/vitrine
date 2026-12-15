@@ -187,6 +187,7 @@ public:
   // on a key does (its control name).
   void set_keyboard(const std::vector<emu::KeyboardRow>& rows, const emu::KeyboardStyle& style = {});
   void set_keyboard_down(const std::function<bool(const std::string& control)>& down);
+  void set_keyboard_lit(const std::function<bool(const std::string& control)>& lit);
   void on_keyboard_click(std::function<void(const std::string& control)> click);
   // The running core's own menu, opened from the system's name at the left of the menu bar: what
   // only this system has (its RZX recordings, say). No items: no menu. A click gives the item's id.

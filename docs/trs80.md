@@ -144,7 +144,6 @@ The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (11
   tested); the earlier failure was the tapes tried, not the loader.
 - **`crt_monitor`**: the picture is drawn straight from the video RAM (white on black, 366/436 virtual height for the
   right aspect) rather than through the shared beam; its signal would be the next step.
-- **The Model III's date/time prompt** at a TRSDOS boot is not scripted in the test (the banner is checked).
 - **The Model III's parallel printer and UART** are stubs; the UART reads as empty and its registers are ignored.
 - **The Model III's 1500-baud cassette** (resolved 2026-12-13): CLOAD at high speed loads fast `.cas` tapes (tested).
   The signal builder had put a cell of silence after the 7F sync, as the slow format needs after its A5; on a fast

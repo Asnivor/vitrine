@@ -71,6 +71,7 @@
       <div class="osk-key" data-for="k : row.keys" data-style-width="k.width" data-class-down="k.down"
            data-class-modifier="k.modifier" data-class-accent="k.accent" data-class-spacer="k.spacer"
            data-event-mousedown="osk_press(k.control)">
+        <div class="osk-lamp" data-if="k.lit"/>  <!-- the key's own lamp, lit (a CAPS LOCK light) -->
         <div class="osk-alt" data-if="k.plain">{{ k.alt }}</div>
         <div class="osk-label" data-if="k.plain">{{ k.label }}</div>
         <!-- the legends as printed, each where the real keyboard has it (emu::KeyLegend) -->
