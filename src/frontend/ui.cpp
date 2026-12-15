@@ -97,6 +97,7 @@ constexpr KeySize kKeySizes[] = {{"", 40.0f, 4.0f}, {"zx-48k", 50.0f, 12.0f}, {"
                                  {"atari400", 44.0f, 4.0f}, {"atari800", 44.0f, 4.0f}, {"atari1200xl", 44.0f, 4.0f},
                                  {"atarixl", 44.0f, 4.0f}, {"atarixe", 44.0f, 4.0f}, {"atmos", 44.0f, 4.0f},
                                  {"to7", 44.0f, 4.0f}, {"mo5", 44.0f, 4.0f},
+                                 {"x1", 44.0f, 4.0f},
                                  {"mz700", 44.0f, 4.0f}, {"mz80k", 44.0f, 4.0f},
                                  {"microbee", 44.0f, 4.0f},
                                  {"ti99", 44.0f, 4.0f},

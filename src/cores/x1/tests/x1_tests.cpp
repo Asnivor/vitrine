@@ -1,0 +1,358 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "cores/x1/cassette.h"
+#include "cores/x1/x1.h"
+#include "devices/storage/floppy/formats/d88/d88.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/session.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <array>
+#include <filesystem>
+#include <fstream>
+
+namespace {
+using namespace vitrine;
+const auto kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
+
+std::unique_ptr<host::Session> boot(const std::string& model, bool accelerate = true) {
+  const auto& factory = cores::x1_factory();
+  static host::FirmwareManager manager(kLocal / "firmware", {});
+  host::SessionOptions options;
+  options.firmware = manager.provider(factory.firmware());
+  if (!options.firmware("x1." + model) || !options.firmware(model == "x1" ? "x1.font" : "x1.turbo_font")) {
+    SKIP("Missing local firmware for " << model);
+  }
+  if (model != "x1") {
+    for (const auto* id : {"x1.ank", "x1.kanji1", "x1.kanji2", "x1.kanji3", "x1.kanji4"}) {
+      if (!options.firmware(id)) {
+        SKIP("Missing local firmware " << id);
+      }
+    }
+  }
+  emu::SettingsValues sync(factory.sync_schema());
+  sync.set("model", model);
+  sync.set("accelerate", accelerate);
+  return std::make_unique<host::Session>(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
+}
+
+void run(host::Session& session, int frames) {
+  const auto input = session.make_input();
+  for (int frame = 0; frame < frames; ++frame) {
+    session.run_frame(input, {frame == frames - 1, true});
+  }
+}
+
+std::string screen(host::Session& session) {
+  auto* video = session.core().service<emu::MemoryDomains>()->find("VRAM");
+  std::string text;
+  for (int cell = 0; cell < 2048; ++cell) {
+    const int code = video->peek(0x800 + cell);
+    text += code >= 32 && code < 127 ? static_cast<char>(code) : ' ';
+    if (cell % 80 == 79) {
+      text += '\n';
+    }
+  }
+  return text;
+}
+
+void press(host::Session& session, std::string key, bool shift = false) {
+  auto input = session.make_input();
+  if (shift) {
+    input.set_pressed(session.controller().find_button("Key SHIFT").value(), true);
+    for (int frame = 0; frame < 3; ++frame) {
+      session.run_frame(input);
+    }
+  }
+  const bool control = key == "Play Tape" || key == "Reset" || key == "Power";
+  input.set_pressed(session.controller().find_button(control ? key : "Key " + key).value(), true);
+  for (int frame = 0; frame < 6; ++frame) {
+    session.run_frame(input);
+  }
+  run(session, 6);
+}
+
+void type(host::Session& session, std::string_view line) {
+  for (char key : line) {
+    if (key == '"') {
+      press(session, "2", true);
+    } else if (key == '*') {
+      press(session, ":", true);
+    } else {
+      press(session, key == ' ' ? "SPACE" : std::string(1, key));
+    }
+  }
+}
+
+TEST_CASE("Sharp X1 IPL replay (local)", "[x1][x1boot]") {
+  for (const std::string model : {"x1", "x1turbo40", "x1turbo"}) {
+    DYNAMIC_SECTION(model) {
+      auto session = boot(model);
+      run(*session, 900);
+      INFO(screen(*session));
+      REQUIRE(screen(*session).find("F:Floppy") != std::string::npos);
+      const auto state = session->save_state();
+      run(*session, 15);
+      const auto expected = session->digest();
+      session->load_state(state);
+      run(*session, 15);
+      CHECK(session->digest() == expected);
+    }
+  }
+}
+
+void insert(host::Session& session, std::size_t slot, std::string_view filename) {
+  const auto root = kLocal / "x1/tosec/Sharp";
+  if (std::filesystem::exists(root)) {
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(root)) {
+      if (entry.path().filename() == filename) {
+        std::ifstream file(entry.path(), std::ios::binary);
+        session.insert_media(slot, {std::istreambuf_iterator<char>(file), {}}, std::string(filename));
+        return;
+      }
+    }
+  }
+  SKIP("Missing local " << filename);
+}
+
+TEST_CASE("Sharp X1 HuBASIC from disk (local)", "[x1][x1basic]") {
+  for (const std::string model : {"x1", "x1turbo40", "x1turbo"}) {
+    DYNAMIC_SECTION(model) {
+      auto session = boot(model);
+      insert(*session, 1, "HuBASIC CZ-8FB01 v1.0 (19xx)(Sharp).2d");
+      run(*session, 650); // allow HuBASIC to finish RUN "Start up.Bas"
+      INFO(screen(*session));
+      type(*session, "PRINT 6*7");
+      press(*session, "RETURN");
+      run(*session, 30);
+      INFO(screen(*session));
+      CHECK(screen(*session).find("42") != std::string::npos);
+    }
+  }
+}
+
+std::unique_ptr<host::Session> tape_basic() {
+  auto session = boot("x1");
+  insert(*session, 0, "Sharp-HuBASIC CZ-8CB01 v1.0 (1982)(Sharp - Hudson).tap");
+  for (int i = 0; i < 45 && screen(*session).find("Ok") == std::string::npos; ++i) {
+    run(*session, 100);
+  }
+  run(*session, 20);
+  REQUIRE(screen(*session).find("Ok") != std::string::npos);
+  return session;
+}
+
+TEST_CASE("Sharp X1 HuBASIC from cassette (local)", "[x1][x1tape]") {
+  auto session = tape_basic();
+  INFO(screen(*session));
+  type(*session, "PRINT 6*7");
+  press(*session, "RETURN");
+  run(*session, 30);
+  INFO(screen(*session));
+  CHECK(screen(*session).find("42") != std::string::npos);
+}
+
+TEST_CASE("X1 BASIC recording (local)", "[x1][x1record]") {
+  auto session = tape_basic();
+  auto* bay = session->core().service<emu::MediaBay>();
+  auto blank = session->core().service<emu::TapeDeckStatus>()->blank_tape();
+  REQUIRE(blank);
+  session->insert_media(0, blank->image, "saved.csw");
+  bay->select(0, 1);
+  type(*session, "10 PRINT 6*7");
+  press(*session, "RETURN");
+  type(*session, "SAVE\"X\"");
+  press(*session, "RETURN");
+  run(*session, 1200);
+  REQUIRE_FALSE(session->core().service<emu::TapeDeckStatus>()->tape_recording());
+  INFO(screen(*session));
+  const auto written = session->written_media();
+  REQUIRE(written.size() == 1);
+  session->insert_media(0, written[0].image, "readback.csw");
+  bay->select(0, 2);
+  type(*session, "NEW");
+  press(*session, "RETURN");
+  type(*session, "LOAD\"X\"");
+  press(*session, "RETURN");
+  run(*session, 1100);
+  type(*session, "RUN");
+  press(*session, "RETURN");
+  run(*session, 80);
+  INFO(screen(*session));
+  CHECK(screen(*session).find("42") != std::string::npos);
+}
+
+TEST_CASE("X1 BASIC LOAD from tape (local)", "[x1][x1load]") {
+  auto session = tape_basic();
+  insert(*session, 0, "Super Barricade (198x)(Hudson Soft)(JP)[Req HuBasic].tap");
+  session->core().service<emu::MediaBay>()->select(0, 1);
+  type(*session, "LOAD\"\"");
+  press(*session, "RETURN");
+  run(*session, 4200);
+  INFO(screen(*session));
+  type(*session, "RUN");
+  press(*session, "RETURN");
+  run(*session, 400);
+  INFO(screen(*session));
+  CHECK(screen(*session).find("WAIT A MIMUTE") != std::string::npos);
+}
+
+TEST_CASE("X1 IPL acceleration leaves the same program in RAM (local)", "[x1][x1speed]") {
+  std::vector<std::uint8_t> reference;
+  int normal_frames = 0;
+  for (const bool accelerate : {false, true}) {
+    auto session = boot("x1", accelerate);
+    insert(*session, 0, "Space Hamburger (198x)(Hudson Soft)(JP).tap");
+    auto* memory = session->core().service<emu::MemoryDomains>()->main_memory();
+    std::vector<std::uint8_t> loaded;
+    // The CZ-800C jumps through FF78 to turn the IPL off. Snapshot just
+    // the file, before the first instruction can change its variables.
+    session->core().service<emu::ExecHooks>()->set_port_write_hook([&](std::uint64_t port, std::uint8_t) {
+      if (port == 0x1E00 && loaded.empty()) {
+        const int size = memory->peek(0xFF12) | (memory->peek(0xFF13) << 8);
+        const int start = memory->peek(0xFF14) | (memory->peek(0xFF15) << 8);
+        for (int i = 0; i < size; ++i) {
+          loaded.push_back(memory->peek((start + i) & 0xFFFF));
+        }
+      }
+    });
+    int frames = 0;
+    while (loaded.empty() && frames < 5000) {
+      run(*session, 50);
+      frames += 50;
+    }
+    REQUIRE(loaded.size() > 1024);
+    if (!accelerate) {
+      reference = loaded;
+      normal_frames = frames;
+    } else {
+      CHECK(frames < normal_frames);
+      CHECK(loaded == reference);
+    }
+  }
+}
+
+TEST_CASE("X1 boots D88 and HFE software (local)", "[x1][x1games]") {
+  SECTION("Cross Chase") {
+    auto session = boot("x1");
+    insert(*session, 1, "Cross Chase (2021-05-13)(Caruso, Fabrizio).d88");
+    run(*session, 700);
+    INFO(screen(*session));
+    CHECK(screen(*session).find("C r o s s  C h a s e") != std::string::npos);
+  }
+  SECTION("Nocturne") {
+    auto session = boot("x1");
+    insert(*session, 1, "Nocturne (1988)(System Boys)(JP).hfe");
+    run(*session, 1140);
+    CHECK(screen(*session).find("NOCTURNE") != std::string::npos);
+  }
+}
+
+// A synthetic IPL exercises the real Z80 bus without needing any local dumps.
+std::unique_ptr<host::Session> machine(std::vector<std::uint8_t> program, bool turbo = false) {
+  program.resize(turbo ? 32768 : 4096);
+  host::SessionOptions options;
+  options.firmware = [program](std::string_view id) {
+    if (id.starts_with("x1.x1")) {
+      return program;
+    }
+    return std::vector<std::uint8_t>(id == "x1.ank" ? 8192 : id.starts_with("x1.kanji") ? 32768 : 2048);
+  };
+  const auto& factory = cores::x1_factory();
+  emu::SettingsValues sync(factory.sync_schema());
+  sync.set("model", std::string(turbo ? "x1turbo40" : "x1"));
+  return std::make_unique<host::Session>(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
+}
+
+TEST_CASE("X1 extended writes end on any input and the ROM slot has a 24-bit latch", "[x1][x1bus]") {
+  auto session = machine({0x01, 0x03, 0x1A, 0x3E, 0x82, 0xED, 0x79,       // PPI mode 0, PB input
+                          0x0D, 0x3E, 0x20, 0xED, 0x79, 0xAF, 0xED, 0x79, // falling PC5
+                          0x01, 0x42, 0x00, 0x3E, 0xA5, 0xED, 0x79,       // all three planes
+                          0xED, 0x78, 0x06, 0x80, 0xAF, 0xED, 0x79,       // read ends it, clear red only
+                          0x01, 0x00, 0x0E, 0x3E, 0x01, 0xED, 0x79,       // ROM offset 010000
+                          0x0E, 0x03, 0xED, 0x78, 0x32, 0x00, 0x80, 0x76});
+  std::vector<std::uint8_t> cart(65537);
+  cart.back() = 0x5A;
+  session->insert_media(3, cart, "probe.rom");
+  run(*session, 1);
+  auto* domains = session->core().service<emu::MemoryDomains>();
+  CHECK(domains->main_memory()->peek(0x8000) == 0x5A);
+  const auto* gram = domains->find("GRAM");
+  CHECK(gram->peek(0x42) == 0xA5);
+  CHECK(gram->peek(0x4042) == 0);
+  CHECK(gram->peek(0x8042) == 0xA5);
+}
+
+TEST_CASE("X1 MB8877 sector writes survive export", "[x1][x1write]") {
+  for (const bool container : {false, true}) {
+    auto session = machine({0x01, 0xFC, 0x0F, 0x3E, 0x80, 0xED, 0x79,                         // drive zero, motor on
+                            0x11, 0x00, 0x00, 0x1B, 0x7A, 0xB3, 0x20, 0xFB,                   // spin up
+                            0x1B, 0x7A, 0xB3, 0x20, 0xFB, 0x0E, 0xFA, 0x3E, 0x01, 0xED, 0x79, // sector 1
+                            0x0E, 0xF8, 0x3E, 0xA0, 0xED, 0x79,                               // write sector
+                            0x0E, 0xFB, 0x16, 0x00, 0x3E, 0xA5, 0xED, 0x79, 0x15, 0x20, 0xFB, 0x76});
+    std::vector<std::uint8_t> raw(devices::kSharp2DBytes);
+    session->insert_media(1, container ? devices::d88_from_flux(devices::flux_from_2d(raw)) : raw,
+                          container ? "test.d88" : "test.2d");
+    run(*session, 60);
+    const auto written = session->written_media();
+    REQUIRE(written.size() == 1);
+    CHECK(written.front().extension == (container ? "d88" : "2d"));
+    const auto& image = written.front().image;
+    const auto saved = container ? devices::sharp_2d_from_flux(devices::flux_from_d88(image)) : image;
+    std::fill_n(raw.begin(), 256, 0xA5);
+    CHECK(saved == raw);
+  }
+}
+
+TEST_CASE("X1 turbo 400-line mode keeps odd and even rasters distinct", "[x1][x1bus]") {
+  auto session =
+      machine({0x01, 0x03, 0x1A, 0x3E, 0x82, 0xED, 0x79, 0x0D, 0xAF, 0xED, 0x79, // PC6 low, 640 dots
+               0x01, 0xD0, 0x1F, 0x3E, 0x41, 0xED, 0x79,                         // SCRN high scan, 16 rasters
+               0x01, 0x00, 0x18, 0x3E, 0x01, 0xED, 0x79,                         // R1 displayed columns
+               0x0C, 0x3E, 0x50, 0xED, 0x79, 0x0D, 0x3E, 0x06, 0xED, 0x79, 0x0C, 0x3E, 0x19, 0xED, 0x79, // R6 rows
+               0x0D, 0x3E, 0x09, 0xED, 0x79, 0x0C, 0x3E, 0x0F, 0xED, 0x79,                               // R9 height
+               0x01, 0x00, 0x48, 0x3E, 0xFF, 0xED, 0x79, // blue on raster 1
+               0x76},
+              true);
+  run(*session, 5);
+  const auto view = session->core().video();
+  CHECK(view.height >= 800);
+  int blue = 0;
+  for (int y = 0; y < view.height; ++y) {
+    blue += static_cast<int>(std::ranges::count(view.row(y), 0xFF0000FFu));
+  }
+  CHECK(blue == 16); // one byte, two CRT rows
+}
+
+TEST_CASE("X1 PSG reads both active-low joysticks", "[x1][x1bus]") {
+  auto session = machine({0x01, 0x00, 0x1C, 0x3E, 0x0E, 0xED, 0x79, 0x06, 0x1B, 0xED, 0x78, 0x32, 0x00, 0x80,
+                          0x06, 0x1C, 0x3E, 0x0F, 0xED, 0x79, 0x06, 0x1B, 0xED, 0x78, 0x32, 0x01, 0x80, 0x76});
+  auto input = session->make_input();
+  for (const auto* button : {"P1 Up", "P1 Fire 1", "P2 Right", "P2 Fire 2"}) {
+    input.set_pressed(session->controller().find_button(button).value(), true);
+  }
+  session->run_frame(input);
+  auto* memory = session->core().service<emu::MemoryDomains>()->main_memory();
+  CHECK(memory->peek(0x8000) == 0xDE);
+  CHECK(memory->peek(0x8001) == 0xB7);
+}
+
+TEST_CASE("X1 packed tapes use the header rate, MSB first", "[x1][x1format]") {
+  std::vector<std::uint8_t> tape(41);
+  std::copy_n("TAPE", 4, tape.begin());
+  tape[0x1C] = 0x80;
+  tape[0x1D] = 0x3E; // 16000 Hz
+  tape[0x20] = 8;
+  tape[0x28] = 0xF0;
+  const auto blocks = cores::x1::read_cassette(tape, "sample.tap");
+  REQUIRE(blocks.size() == 1);
+  CHECK(blocks[0].periods == std::vector<int>{875, 875});
+  CHECK(blocks[0].levels == std::vector<std::uint8_t>{1, 0});
+  tape[0x1D] = 0;
+  CHECK_THROWS(cores::x1::read_cassette(tape, "sample.tap"));
+}
+
+} // namespace

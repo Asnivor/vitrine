@@ -10,6 +10,8 @@
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
 
+#include "devices/storage/floppy/formats/d88/d88.h"
+
 #include <algorithm>
 #include <cctype>
 
@@ -241,6 +243,12 @@ std::optional<WrittenDisk> write_disk_image(const FluxDisk& disk, std::string_vi
     }
   }
   const auto as = [&](const std::string& e) -> std::optional<WrittenDisk> {
+    if (e == "2d") {
+      return WrittenDisk{sharp_2d_from_flux(disk), "2d"};
+    }
+    if (e == "d88") {
+      return WrittenDisk{d88_from_flux(disk), "d88"};
+    }
     if (e == "dsk") {
       return WrittenDisk{edsk_from_flux(disk), "dsk"};
     }
@@ -464,7 +472,7 @@ FluxDisk flux_from_fdi(std::span<const std::uint8_t> d) {
 
 bool is_known_disk_image(std::span<const std::uint8_t> d) {
   return d.size() >= 8 && (is_ipf(d) || is_ct_raw(d) || is_hfe(d) || is_hfe_v3(d) || is_scp(d) || is_udi(d) || is_fdi(d) ||
-                           is_cpc_dsk(d) || is_td0(d) || is_flux_stream_set(d) || is_scl(d) || is_trd(d) ||
+                           is_cpc_dsk(d) || is_td0(d) || is_d88(d) || is_flux_stream_set(d) || is_scl(d) || is_trd(d) ||
                            is_sorcerer_disk(d));
 }
 
@@ -492,6 +500,9 @@ FluxDisk load_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* ra
   }
   if (is_cpc_dsk(d)) {
     return flux_from_cpc_dsk(d);
+  }
+  if (is_d88(d)) {
+    return flux_from_d88(d);
   }
   if (is_td0(d)) {
     return flux_from_td0(d);
