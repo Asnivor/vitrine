@@ -65,6 +65,9 @@ constexpr std::array kExtra{
 
 constexpr std::array kModels{"C128Pal", "C128Ntsc", "C128DPal", "C128DNtsc", "C128DCRPal", "C128DCRNtsc"};
 constexpr std::array kDirections{"Up", "Down", "Left", "Right", "Fire"};
+constexpr std::uint16_t kC128BasicTextTop = 0x1210;        // TEXT_TOP: C128 BASIC 7.0's end-of-program-text pointer.
+constexpr std::uint16_t kC128KeyboardBuffer = 0x034a;      // C128 BASIC 7.0's keyboard input buffer.
+constexpr std::uint16_t kC128KeyboardBufferCount = 0x00d0; // NDX: C128 BASIC 7.0's keyboard buffer count.
 constexpr unsigned kBase = static_cast<unsigned>(c64::kKeys.size());
 constexpr unsigned kControls = kBase + static_cast<unsigned>(kExtra.size());
 enum Button : unsigned {
@@ -692,6 +695,12 @@ private:
         std::copy_n("RUN\r", 4, ram.begin() + 0x277);
         ram[0xc6] = 4;
       }
+    } else if (file.load == 0x1c01) {
+      const auto end = static_cast<std::uint16_t>(file.load + length);
+      ram[kC128BasicTextTop] = static_cast<std::uint8_t>(end);
+      ram[kC128BasicTextTop + 1] = static_cast<std::uint8_t>(end >> 8);
+      std::copy_n("RUN\r", 4, ram.begin() + kC128KeyboardBuffer);
+      ram[kC128KeyboardBufferCount] = 4;
     }
     program_pending_ = false;
   }

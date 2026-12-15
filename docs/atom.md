@@ -102,7 +102,8 @@ the cursor keys on the PC's arrows). The on-screen keyboard is the `.osk.atom` s
   handled by the shared reader.
 - **Program** (`.atm`, and the Wouter Ras `.tap` files that are the same header): quick loaded exactly as
   MAME's Atom does — `name[16]`, start, run, size, data; a BASIC program (`run = &C2B2`) sets the
-  end-of-program pointer at `&0C/&0D`, a machine-code one jumps to its run address.
+  end-of-program pointer at `&0C/&0D`, a machine-code one jumps to its run address. The sync setting
+  `autorun` (on by default) types `RUN` and Return for BASIC programs.
 - **Disk** (`drive_0`, `drive_1`): `.ssd` and the Atom's `.dsk` (a raw 40-track, single-sided,
   10 x 256-byte FM dump) through the 8271; the disk pack's DOS ROM is required. Write-back is the raw
   `.dsk` (or an SSD).
@@ -146,7 +147,6 @@ registered with CTest; the `.slow` loader test is run directly). The `[osk]`, `[
 4. **The 6522** is instantiated and clocked but has no printer or other peripheral wired.
 5. **Colour card palette** is the VDG's nominal colours; a measured Atom Colour Card palette would be
    better.
-6. **A `.atm` BASIC program** sets `&0C/&0D`; it does not press RUN. A `run` option would be nice.
 
 ## Decisions
 

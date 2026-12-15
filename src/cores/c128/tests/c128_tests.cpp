@@ -218,6 +218,28 @@ TEST_CASE("C128 quick loads a TOSEC program into native RAM (local)", "[c128]") 
   }
 }
 
+TEST_CASE("C128 quick loads and runs a BASIC 7 program (local)", "[c128]") {
+  auto session = boot("C128Pal");
+  std::vector<std::uint8_t> program{
+      0x01, 0x1c, // PRG load address: $1C01
+      0x09, 0x1c, // next BASIC line address
+      0x0a, 0x00, // line number 10
+      0x99,       // PRINT
+      '6',  0xac, '7',
+      0x00,       // end of BASIC line
+      0x00, 0x00, // end of BASIC program
+  };
+  session->insert_media(4, std::move(program), "test.prg");
+  auto& ram = *session->core().service<emu::MemoryDomains>()->main_memory();
+  until_ready(*session, ram, 0x400, 1000);
+  run(*session, 300);
+  const auto text = screen(ram, 0x400, 1000);
+  INFO(text);
+  CHECK(text.find("42") != std::string::npos);
+  CHECK(ram.peek(0x1210) == 0x0c);
+  CHECK(ram.peek(0x1211) == 0x1c);
+}
+
 TEST_CASE("C128 starts on the Z80 and exposes 8722 bank and page translation (local)", "[c128]") {
   auto session = boot("C128Pal");
   auto& core = session->core();
