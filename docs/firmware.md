@@ -782,6 +782,21 @@ file can also be chosen by hand for any id.
 | `crvision.manager01` | Salora Manager 01 | optional | no | `manager_01`, 8192, `cd14ee74e787d24b76c166de484dae24206e219b`, ideal |
 | `crvision.manager23` | Salora Manager 23 | optional | no | `manager_23`, 8192, `467f5bcd62d0b4117c443e13373df8f3c45df7b2`, ideal |
 
+## X1 (`x1`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `x1.ank` | Sharp X1 turbo 8 by 16 font | optional | no | `x1_ank.fnt`, 8192, `0d4e072cd6195a24a1a9b68f1d37500caa60e599`, ideal |
+| `x1.font` | Sharp X1 font ROM | optional | no | `x1_fnt0808.x1`, 2048, `1c1a0d8c9f4c446ccd7470516b215ddca5052fb2`, ideal |
+| `x1.x1` | Sharp X1 IPL | optional | no | `x1_ipl.x1`, 4096, `c4db9a6e99873808c8022afd1c50fef556a8b44d`, ideal |
+| `x1.turbo_font` | Sharp X1 turbo 8 by 8 font | optional | no | `x1turbo40_fnt0808_turbo.x1`, 2048, `06c0995adc7a6609d4272417fe3570ca43bd0454`, ideal |
+| `x1.x1turbo40` | Sharp X1 turbo model 40 IPL | optional | no | `x1turbo40_ipl.bin`, 32768, `646cc3fb5d2d24ff4caa5167b0892a4196e9f843`, ideal |
+| `x1.kanji1` | Sharp X1 kanji1 ROM | optional | no | `x1turbo40_kanji1.rom`, 32768, `dad7ada1b70c45f1e9db11db273ef7b385ef4f17`, ideal |
+| `x1.kanji2` | Sharp X1 kanji2 ROM | optional | no | `x1turbo40_kanji2.rom`, 32768, `103bbe459dc8da27a9400aa45b385255c18fcc75`, ideal |
+| `x1.kanji3` | Sharp X1 kanji3 ROM | optional | no | `x1turbo40_kanji3.rom`, 32768, `273f3329c70b332f6a49a3a95e906bbfe3e9f0a1`, ideal |
+| `x1.kanji4` | Sharp X1 kanji4 ROM | optional | no | `x1turbo40_kanji4.rom`, 32768, `d3fd24892bb1948c4697dedf5ff065ff3eaf7562`, ideal |
+| `x1.x1turbo` | Sharp X1 turbo model 10 IPL | optional | no | `x1turbo_ipl.x1t`, 32768, `44620f57a25f0bcac2b57ca2b0f1ebad3bf305d3`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
