@@ -1754,8 +1754,12 @@ const BezelModel* App::machine_monitor() const {
   if (core == "x1") {
     return find_bezel("tv"); // Sharp CZ-800D display TV
   }
+  if (core == "mz80b") {
+    return find_bezel(session_->sync_settings().get_string("model") == "MZ-2200" ? "tv" : "gt65");
+  }
   if (core == "mz") {
-    return find_bezel(session_->sync_settings().get_string("model").starts_with("MZ-700") ? "tv" : "gt65");
+    const auto model = session_->sync_settings().get_string("model");
+    return find_bezel(model == "MZ-80K" || model == "MZ-80A" ? "gt65" : "tv");
   }
   if (core == "exl100") {
     return find_bezel("tv");  // the EXL 100 and Exeltel drive a television

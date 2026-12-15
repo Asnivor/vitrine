@@ -251,6 +251,8 @@ vitrine_target_defaults(vitrine_mc10)
 add_library(vitrine_mz STATIC
   mz/cassette.cpp
   mz/cassette.h
+  mz/gdg.cpp
+  mz/gdg.h
   mz/keyboard.cpp
   mz/keyboard.h
   mz/mz.cpp
@@ -638,5 +640,12 @@ vitrine_target_defaults(vitrine_radio86rk)
 
 target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_pet vitrine_cbm2 vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie vitrine_vg5000 vitrine_p2000t vitrine_galaksija vitrine_super80 vitrine_microbee vitrine_sc3000 vitrine_radio86rk vitrine_pv2000 vitrine_nascom vitrine_crvision vitrine_x1)
 vitrine_target_defaults(vitrine_cores)
-target_link_libraries(vitrine_cores PRIVATE vitrine_mz vitrine_mc10)
+add_library(vitrine_mz80b STATIC
+  mz80b/keyboard.cpp
+  mz80b/keyboard.h
+  mz80b/mz80b.cpp
+  mz80b/mz80b.h)
+target_link_libraries(vitrine_mz80b PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_mz)
+vitrine_target_defaults(vitrine_mz80b)
+target_link_libraries(vitrine_cores PRIVATE vitrine_mz vitrine_mz80b vitrine_mc10)
 target_link_libraries(vitrine_cores PRIVATE vitrine_ti99 vitrine_exl100)

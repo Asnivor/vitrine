@@ -59,10 +59,11 @@ constexpr const char* kDirections[] = {"Up", "Down", "Left", "Right", "Fire 1", 
 } // namespace
 
 Keyboard::Keyboard(emu::ControllerDefinition& controller, const std::string& model)
-    : grid_(model == "MZ-80K"), colour_(model.starts_with("MZ-700")) {
+    : japanese_(model == "MZ-1500"), grid_(model == "MZ-80K"),
+      colour_(japanese_ || model == "MZ-800" || model.starts_with("MZ-700")) {
   const auto* matrix = colour_ ? kColour : grid_ ? kGrid : kDesktop;
   for (std::size_t index = 0; index < buttons_.size(); ++index) {
-    const std::string legend = matrix[index];
+    const std::string legend = japanese_ && index == 5 ? "KANA" : matrix[index];
     buttons_[index] = legend.empty() ? -1 : static_cast<int>(controller.add_button("Key " + legend, "Keyboard"));
   }
   if (colour_) {
@@ -83,12 +84,14 @@ void Keyboard::sample(const emu::InputFrame& input) {
     }
   }
   joystick_ = 0;
+  pins_.fill(0xff);
   if (colour_) {
     // MAME's JOY mapping is digital. Share the four direction pins
     // between the sticks and use the spare row 9 contacts for triggers.
     for (int player = 0; player < 2; ++player) {
       for (int button = 0; button < 6; ++button) {
         if (input.pressed(sticks_[player * 6 + button])) {
+          pins_[player] &= static_cast<std::uint8_t>(~(1 << button));
           if (button < 4) {
             joystick_ |= 2 << button;
           } else {
@@ -135,8 +138,14 @@ std::vector<emu::KeyboardRow> Keyboard::layout() const {
         key.width = static_cast<float>(label[1] - '0');
         continue;
       }
+      if (japanese_ && label == "£") {
+        label = "KANA";
+      }
       key.control = "Key " + label;
       key.label = label.starts_with("KP") ? label.substr(2) : label;
+      if (japanese_ && label == "\\") {
+        key.label = "¥";
+      }
       key.sticky = label == "SHIFT" || label == "RSHIFT" || label == "CTRL";
       key.modifier = key.sticky || label == "GRAPH" || label == "ALPHA";
       const bool function = label.size() == 2 && label[0] == 'F';
@@ -176,6 +185,7 @@ std::map<std::string, std::string> Keyboard::bindings() {
                                               {"Key @", "["},
                                               {"Key [", "]"},
                                               {"Key ]", "\\"},
+                                              {"Key KANA", "`"},
                                               {"Key £", "`"},
                                               {"Key ?", "End"},
                                               {"Key _", "PageUp"},

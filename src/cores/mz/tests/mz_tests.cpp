@@ -6,6 +6,7 @@
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/floppy/media/mfm_format.h"
+#include "devices/storage/quickdisk/quickdisk.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/media/media_files.h"
 #include "host/session.h"
@@ -22,16 +23,18 @@ using namespace vitrine;
 const auto kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
 
 std::unique_ptr<host::Session> boot(const std::string& model, bool accelerate = true,
-                                    const std::string& floppy = "None") {
+                                    const std::string& floppy = "None", bool compatibility = false) {
   const auto& factory = cores::mz_factory();
   static host::FirmwareManager manager(kLocal / "firmware", {});
   host::SessionOptions options;
   options.firmware = manager.provider(factory.firmware());
-  const std::string id = model == "MZ-700"    ? "mz.700"
+  const std::string id = model == "MZ-1500"   ? "mz.1500"
+                         : model == "MZ-800"  ? "mz.800"
+                         : model == "MZ-700"  ? "mz.700"
                          : model == "MZ-700J" ? "mz.700j"
                          : model == "MZ-80A"  ? "mz.80a"
                                               : "mz.80k";
-  if (!options.firmware(id) || !options.firmware(id + "cg")) {
+  if (!options.firmware(id) || (model != "MZ-800" && !options.firmware(model == "MZ-1500" ? "mz.700jcg" : id + "cg"))) {
     SKIP("Missing local firmware for " << model);
   }
   if (floppy == "MZ-1E05" && !options.firmware("mz.1e05")) {
@@ -44,6 +47,7 @@ std::unique_ptr<host::Session> boot(const std::string& model, bool accelerate = 
   sync.set("model", model);
   sync.set("accelerate", accelerate);
   sync.set("floppy", floppy);
+  sync.set("mz700_mode", compatibility);
   return std::make_unique<host::Session>(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
 }
 
@@ -83,7 +87,8 @@ void press(host::Session& session, std::string key, bool shift = false) {
       session.run_frame(input);
     }
   }
-  const bool control = key == "Play Tape" || key == "Reset" || key == "Power";
+  const bool control =
+      key == "Play Tape" || key == "Record Tape" || key == "Stop Tape" || key == "Reset" || key == "Power";
   input.set_pressed(session.controller().find_button(control ? key : "Key " + key).value(), true);
   for (int frame = 0; frame < 6; ++frame) {
     session.run_frame(input);
@@ -93,7 +98,9 @@ void press(host::Session& session, std::string key, bool shift = false) {
 
 void type(host::Session& session, std::string_view line) {
   for (char key : line) {
-    if (key == '*') {
+    if (key == '"') {
+      press(session, "2", true);
+    } else if (key == '*') {
       press(session, ":", true);
     } else {
       press(session, key == ' ' ? "SPACE" : std::string(1, key));
@@ -119,6 +126,26 @@ TEST_CASE("Sharp monitors accept a load command and replay it (local)", "[mz][mz
       session->load_state(state);
       press(*session, "CR");
       run(*session, 30);
+      CHECK(session->digest() == expected);
+    }
+  }
+}
+
+TEST_CASE("Sharp extended monitors accept M and replay a typed command (local)", "[mz][mzextended]") {
+  for (const std::string model : {"MZ-1500", "MZ-800"}) {
+    DYNAMIC_SECTION(model) {
+      auto session = boot(model);
+      run(*session, 70);
+      press(*session, "M");
+      run(*session, 40);
+      INFO(screen(*session));
+      REQUIRE(screen(*session).find("MONITOR") != std::string::npos);
+      const auto state = session->save_state();
+      press(*session, "L");
+      CHECK(screen(*session).find("*L") != std::string::npos);
+      const auto expected = session->digest();
+      session->load_state(state);
+      press(*session, "L");
       CHECK(session->digest() == expected);
     }
   }
@@ -174,6 +201,86 @@ void load(host::Session& session, std::string_view command) {
   press(session, "CR");
   run(session, 20);
   press(session, "Play Tape");
+}
+
+TEST_CASE("MZ-700 BASIC SAVE and LOAD on the 800 and 1500 (local)", "[mz][mzrecord]") {
+  for (const std::string model : {"MZ-1500", "MZ-800"}) {
+    DYNAMIC_SECTION(model) {
+      auto session = boot(model, true, "None", true);
+      insert(*session, "Applications/BASIC Interpreter 1Z-013B v1.0 (1983)(Sharp Corp).mzf");
+      run(*session, 60);
+      press(*session, "C");
+      run(*session, 25);
+      press(*session, "Play Tape");
+      run(*session, 290);
+      const auto command = [&](std::string_view line) {
+        type(*session, line);
+        press(*session, "CR");
+        run(*session, 20);
+      };
+      command("10 PRINT 42");
+      auto* bay = session->core().service<emu::MediaBay>();
+      auto* tape = session->core().service<emu::TapeDeckStatus>();
+      session->insert_media(0, tape->blank_tape()->image, "Blank.csw");
+      command("SAVE \"T\"");
+      press(*session, "Record Tape");
+      run(*session, 1500);
+      press(*session, "Stop Tape");
+      auto saved = bay->written(0, bay->current(0).value());
+      INFO(screen(*session));
+      REQUIRE(saved);
+      CAPTURE(saved->image.size());
+      REQUIRE(saved->image.size() > 30000);
+      command("NEW");
+      session->insert_media(0, saved->image, "Saved.csw");
+      load(*session, "LOAD");
+      run(*session, 1450);
+      command("RUN");
+      const auto result = screen(*session);
+      INFO(result);
+      REQUIRE(result.find("RUN") != std::string::npos);
+      CHECK(result.find("42", result.rfind("RUN")) != std::string::npos);
+    }
+  }
+}
+
+TEST_CASE("MZ Quick Disk writes survive switching media and restoring a state", "[mz][mzquick]") {
+  for (const std::string model : {"MZ-1500", "MZ-800"}) {
+    DYNAMIC_SECTION(model) {
+      const auto& factory = cores::mz_factory();
+      host::SessionOptions options;
+      options.firmware = [](std::string_view id) {
+        std::vector<std::uint8_t> rom(id == "mz.800" ? 16384 : id == "mz.1500" ? 10240 : 4096);
+        constexpr std::uint8_t kProgram[] = {
+            0x3e, 5, 0xd3, 0xf7, 0x3e, 0x80, 0xd3, 0xf7, // B WR5, DTR starts the motor
+            0x3e, 5, 0xd3, 0xf6, 0x3e, 0x6a, 0xd3, 0xf6, // A WR5, RTS opens the write gate
+            0x76};
+        std::copy(std::begin(kProgram), std::end(kProgram), rom.begin());
+        return rom;
+      };
+      emu::SettingsValues sync(factory.sync_schema());
+      sync.set("model", model);
+      host::Session session(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
+      auto* bay = session.core().service<emu::MediaBay>();
+      const auto blank = devices::write_quick_disk(devices::blank_quick_disk());
+      const auto first = bay->add(1, blank, "First.qd");
+      const auto second = bay->add(1, blank, "Second.qd");
+      const auto clean = session.save_state();
+      run(session, 4);
+      const auto written = bay->written(1, first);
+      REQUIRE(written);
+      CHECK(written->image != blank);
+      const auto dirty = session.save_state();
+      bay->select(1, second);
+      CHECK_FALSE(bay->written(1, second));
+      CHECK(bay->written(1, first)->image == written->image);
+      session.load_state(clean);
+      CHECK_FALSE(bay->written(1, first));
+      session.load_state(dirty);
+      REQUIRE(bay->written(1, first));
+      CHECK(bay->written(1, first)->image == written->image);
+    }
+  }
 }
 
 TEST_CASE("Sharp BASIC computes and loads Ace Racer (local)", "[mz][mzbasic]") {

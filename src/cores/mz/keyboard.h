@@ -15,11 +15,14 @@ public:
   Keyboard(emu::ControllerDefinition& controller, const std::string& model);
   void sample(const emu::InputFrame& input);
   int row(int index) const { return index < 10 ? rows_[index] : 0xff; }
+  std::uint8_t stick(int player) const { return pins_[player]; }
   int joystick() const { return joystick_; }
   std::vector<emu::KeyboardRow> layout() const;
   static std::map<std::string, std::string> bindings();
 
 private:
+  bool japanese_;
+  std::array<std::uint8_t, 2> pins_{};
   bool grid_;
   bool colour_;
   std::array<int, 80> buttons_{};
