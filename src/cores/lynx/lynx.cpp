@@ -195,6 +195,8 @@ using Cpu = devices::Z80<Link>;
 // (768 x 312 at 12 MHz), each line 64 us: about 50 Hz on both.
 constexpr int kMaxRasterWidth = 96 * 8;
 constexpr int kMaxRasterHeight = 400;
+constexpr int kTopLine = 22;        // the first line a television shows after VSYNC
+constexpr int kVisibleLines = 288;  // and how many
 
 // One of the ROM's tape-polling loops, found in its bytes: where it starts, how long a pass takes and what it
 // does. `counts`: the loop counts its passes in D (the loader's pulse measurement); `while_high`: it goes round
@@ -320,11 +322,17 @@ public:
   }
 
   [[nodiscard]] VideoView video() const override {
-    const int width = raster_width();
-    const int height = raster_height();
-    // 4:3 for the whole raster: the machine's line is 64 us and its field about 50 Hz, so the picture sits in
-    // the middle of a standard monitor's screen with the border the machine leaves round it.
-    return {display_.data(), width, height, kMaxRasterWidth, width * 4 / 3, height};
+    // What a television shows of the raster, at 4:3: 52 us of the 64 us line, from 10.5 us after the start of
+    // HSYNC (where the raster's left edge is), and 288 lines from the 22nd after VSYNC. The 256 (512) pixel
+    // picture and the border round it sit inside that window on both line rates.
+    const int raster = raster_width();
+    const int lines = raster_height();
+    const int left = raster * 21 / 128;
+    const int width = raster * 13 / 16;
+    const int top = lines > kTopLine + kVisibleLines / 2 ? kTopLine : 0;
+    const int height = std::min(kVisibleLines, lines - top);
+    const auto* pixels = display_.data() + static_cast<std::ptrdiff_t>(top) * kMaxRasterWidth + left;
+    return {pixels, width, height, kMaxRasterWidth, width, width * 3 / 4};
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
   [[nodiscard]] Rational refresh_rate() const override {
