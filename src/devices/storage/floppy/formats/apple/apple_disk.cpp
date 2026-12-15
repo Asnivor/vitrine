@@ -12,10 +12,20 @@ namespace {
 
 using Byte = std::uint8_t;
 constexpr unsigned kSector = 256;
-constexpr unsigned kSectorTrack = 16 * kSector;
 constexpr unsigned kNibTrack = 6656;
 constexpr std::array<Byte, 16> kDos{0, 7, 14, 6, 13, 5, 12, 4, 11, 3, 10, 2, 9, 1, 8, 15};
 constexpr std::array<Byte, 16> kPro{0, 8, 1, 9, 2, 10, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15};
+// Laser DOS 1.0 uses the same 6-and-2 coding. Its format loop at $17F8 stops
+// after 14 sectors. IMG stores them in physical order, with DOS doing the skew at $187C.
+constexpr std::array<Byte, 14> kLaser{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13};
+
+std::span<const Byte> sector_order(std::string_view extension) {
+  if (extension == "laser2001") {
+    return kLaser;
+  }
+  return extension == "po" ? kPro : kDos;
+}
+
 constexpr std::array<Byte, 64> kGcr{
     0x96, 0x97, 0x9a, 0x9b, 0x9d, 0x9e, 0x9f, 0xa6, 0xa7, 0xab, 0xac, 0xad, 0xae, 0xaf, 0xb2, 0xb3,
     0xb4, 0xb5, 0xb6, 0xb7, 0xb9, 0xba, 0xbb, 0xbc, 0xbd, 0xbe, 0xbf, 0xcb, 0xcd, 0xce, 0xcf, 0xd3,
@@ -73,10 +83,10 @@ public:
   Track track;
 };
 
-Track encode_track(std::span<const Byte> data, unsigned cylinder, const std::array<Byte, 16>& order) {
+Track encode_track(std::span<const Byte> data, unsigned cylinder, std::span<const Byte> order) {
   TrackWriter writer;
   writer.sync(48);
-  for (unsigned sector = 0; sector < 16; ++sector) {
+  for (unsigned sector = 0; sector < order.size(); ++sector) {
     constexpr unsigned volume = 254;
     writer.sync(16);
     writer.field({0xd5, 0xaa, 0x96});
@@ -112,7 +122,7 @@ std::vector<Byte> nibbles(const Track& track, bool twice) {
 }
 
 std::uint16_t decode_track(const Track& track, std::span<Byte> result, unsigned cylinder,
-                           const std::array<Byte, 16>& order) {
+                           std::span<const Byte> order) {
   const auto bytes = nibbles(track, true);
   unsigned sector = 16;
   std::uint16_t found = 0;
@@ -123,10 +133,10 @@ std::uint16_t decode_track(const Track& track, std::span<Byte> result, unsigned 
       const auto address = [&](unsigned j) { return ((bytes[i + j] << 1) | 1) & bytes[i + j + 1]; };
       const auto id = static_cast<unsigned>(address(7));
       sector =
-          (id < 16 && address(5) == static_cast<int>(cylinder) && (address(3) ^ address(5) ^ address(7)) == address(9))
+          (id < order.size() && address(5) == static_cast<int>(cylinder) && (address(3) ^ address(5) ^ address(7)) == address(9))
               ? id
               : 16;
-    } else if (bytes[i + 2] == 0xad && sector < 16 && i + 348 <= bytes.size()) {
+    } else if (bytes[i + 2] == 0xad && sector < order.size() && i + 348 <= bytes.size()) {
       unsigned last = 0;
       std::array<unsigned, 342> data{};
       bool valid = true;
@@ -251,8 +261,10 @@ Image Image::load(std::span<const Byte> data, std::string_view extension) {
     }
   } else {
     const bool nib = extension == "nib";
-    const unsigned size = nib ? kNibTrack : kSectorTrack;
-    if ((!nib && extension != "dsk" && extension != "do" && extension != "po") || data.size() % size != 0 ||
+    const auto order = sector_order(extension);
+    const auto size = nib ? kNibTrack : static_cast<unsigned>(order.size()) * kSector;
+    if ((!nib && extension != "dsk" && extension != "do" && extension != "po" && extension != "laser2001") ||
+        data.size() % size != 0 ||
         data.size() / size < 35 || data.size() / size > 40) {
       throw std::runtime_error("Expected a 35–40 track Apple 16-sector or NIB image");
     }
@@ -262,7 +274,7 @@ Image Image::load(std::span<const Byte> data, std::string_view extension) {
       if (nib) {
         image.tracks_.push_back({{raw.begin(), raw.end()}, size * 8});
       } else {
-        image.tracks_.push_back(encode_track(raw, i, extension == "po" ? kPro : kDos));
+        image.tracks_.push_back(encode_track(raw, i, order));
       }
       for (unsigned q = i * 4; q < std::min((i + 1) * 4, 160u); ++q) {
         image.map_[q] = static_cast<Byte>(q % 4 == 3 && i + 1 < image.cylinders_ ? i + 1 : i);
@@ -308,8 +320,10 @@ std::optional<std::vector<Byte>> Image::export_image() const {
     } else if (extension_ == "nib") {
       std::copy(tracks_[i].bytes.begin(), tracks_[i].bytes.end(), result.begin() + i * kNibTrack);
     } else {
-      const auto dest = std::span(result).subspan(i * kSectorTrack, kSectorTrack);
-      if (decode_track(tracks_[i], dest, i, extension_ == "po" ? kPro : kDos) != 0xffff) {
+      const auto order = sector_order(extension_);
+      const auto size = order.size() * kSector;
+      const auto dest = std::span(result).subspan(i * size, size);
+      if (decode_track(tracks_[i], dest, i, order) != (1u << order.size()) - 1) {
         // A sector image cannot represent an incomplete format or a missing sector.
         return std::nullopt;
       }
@@ -334,8 +348,9 @@ void Image::sync_state(emu::StateArchive& archive) {
         const auto offset = extension_ == "woz" ? woz_offsets_[i] : i * kNibTrack;
         std::copy_n(original_.begin() + offset, track.bytes.size(), track.bytes.begin());
       } else {
-        track = encode_track(std::span(original_).subspan(i * kSectorTrack, kSectorTrack), i,
-                             extension_ == "po" ? kPro : kDos);
+        const auto order = sector_order(extension_);
+        const auto size = order.size() * kSector;
+        track = encode_track(std::span(original_).subspan(i * size, size), i, order);
       }
     }
     dirty_[i] = dirty;

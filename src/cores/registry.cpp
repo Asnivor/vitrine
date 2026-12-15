@@ -37,6 +37,7 @@
 #include "cores/oric/oric.h"
 #include "cores/pcw/pcw.h"
 #include "cores/samcoupe/sam_coupe.h"
+#include "cores/crvision/crvision.h"
 #include "cores/sc3000/sc3000.h"
 #include "cores/svi/svi.h"
 #include "cores/super80/super80.h"
@@ -101,6 +102,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &radio86rk_factory(),
       &pv2000_factory(),
       &nascom_factory(),
+      &crvision_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });

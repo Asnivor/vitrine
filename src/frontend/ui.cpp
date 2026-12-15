@@ -105,6 +105,8 @@ constexpr KeySize kKeySizes[] = {{"", 40.0f, 4.0f}, {"zx-48k", 50.0f, 12.0f}, {"
                                  {"dragon", 44.0f, 4.0f}, {"coco3", 44.0f, 4.0f}, {"c16", 44.0f, 4.0f},
                                  {"plus4", 44.0f, 4.0f},
                                  {"c116", 42.0f, 6.0f}, {"electron", 44.0f, 4.0f}, {"msx", 44.0f, 4.0f},
+                                 {"crvision", 42.0f, 4.0f},
+                                 {"laser2001", 44.0f, 4.0f},
                                  {"sc3000", 44.0f, 4.0f},
                                  {"aquarius", 44.0f, 4.0f}, {"zx80", 44.0f, 4.0f},
                                  {"svi", 44.0f, 4.0f},

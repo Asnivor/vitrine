@@ -2399,6 +2399,16 @@ body .dropdown-sheet {
 
 /* The Sega SC-3000 (cores/sc3000/keyboard.cpp): a charcoal case with dark keys, white legends and the BASIC
    keywords small along the foot of each key; the modifiers a little lighter. */
+.osk.crvision { background-color: #302d29; border-color: #7c7161; }
+.osk.laser2001 { background-color: #d1c7ad; border-color: #998e79; }
+.osk.crvision .osk-row, .osk.laser2001 .osk-row { height: 46dp; }
+.osk.crvision .osk-key, .osk.laser2001 .osk-key {
+  height: 42dp; border-radius: 4dp; background-color: #29292b; color: #f5ebd7; border: 1dp #151516;
+}
+.osk.crvision .osk-key { background-color: #c99456; color: #211e1d; }
+.osk.crvision .osk-key:hover, .osk.laser2001 .osk-key:hover { background-color: #987752; }
+.osk.crvision .osk-key.down, .osk.laser2001 .osk-key.down { background-color: #d76639; }
+
 .osk.sc3000 { background-color: #2a2b2ef2; border-color: #4c4d52; padding: 8dp 12dp 8dp 12dp; }
 .osk.sc3000 .osk-row { height: 52dp; }
 .osk.sc3000 .osk-key {
