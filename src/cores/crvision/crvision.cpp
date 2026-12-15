@@ -61,14 +61,20 @@ constexpr int kSyncLines = 3;
 constexpr int kBlankDots = Tms9918::kLineDots - Tms9918::kVisibleWidth;
 
 // As on the Sharp MZ, the tube starts counting rows at the trailing edge of vertical sync.
-// Retain all the TMS border pixels. The blank interval is split evenly around the picture.
+// Retain all the TMS border pixels. The picture starts kPictureStart dots into the line and ends before the
+// sync pulse (centred on dot kLineDots - 26), so the whole right border shows; the tube's window is trimmed
+// to the same dots (a white backdrop fills it edge to edge).
+constexpr int kPictureStart = kBlankDots / 2 - 10;
+
 devices::CrtMonitor::Profile profile(const Tms9918& vdp) {
   devices::CrtMonitor::Profile tube;
   tube.buffer_width = tube.line_pixels = Tms9918::kLineDots;
   tube.pixel_hz = kCrystal / 2;
   tube.field_lines = vdp.lines();
   tube.buffer_lines = 2 * vdp.lines();
-  tube.trim_left = tube.trim_right = kBlankDots / 2;
+  // the tube's sample for a dot lands one place later than the dot's index
+  tube.trim_left = kPictureStart - 1;
+  tube.trim_right = kBlankDots - kPictureStart + 1;
   tube.trim_top = vdp.lines() - vdp.visible_lines() - 2 * kSyncLines;
   tube.trim_bottom = vdp.lines() - vdp.visible_lines() + 2 * kSyncLines;
   return tube;
@@ -278,7 +284,7 @@ public:
     for (int line = 0; line < vdp_.lines(); ++line) {
       const int y = line - first;
       for (int dot = 0; dot < Tms9918::kLineDots; ++dot) {
-        const int x = dot - kBlankDots / 2;
+        const int x = dot - kPictureStart;
         const bool visible = x >= 0 && x < Tms9918::kVisibleWidth && y >= 0 && y < vdp_.visible_lines();
         const auto colour = visible ? pixels[y * Tms9918::kVisibleWidth + x] : 0xFF000000u;
         // Centre a 4.7 us sync pulse on the tube profile's phase reference.
