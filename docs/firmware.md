@@ -625,6 +625,14 @@ file can also be chosen by hand for any id.
 | `vg5000.basic10` | VG-5000 BASIC 1.0 ROM (16K, MAME marks it a bad dump) | optional | no | `vg5k10.bin`, 16384, `5ad1787a6a597b5c3eedb7c3704b649faa9be4ca`, bad |
 | `vg5000.charset` | EF9345 character generator ROM (8K, MAME marks it a bad dump) | **required** | no | `charset.rom`, 8192, `d0ef530be33bfc296314e7152302d95fdf9520fc`, bad |
 
+## Philips P2000 (`p2000t`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `p2000t.monitor` | P2000T/P2000M monitor ROM (4K, both models) | **required** | no | `p2000.rom (MAME p2000t/p2000m)`, 4096, `4dbb28adad30587f2ea536ba116898d459faccac`, ideal |
+| `p2000t.basic` | P2000T BASIC cartridge ROM (16K, Philips Cassette BASIC 1.1) | **required** | no | `p2000t_basic.rom`, 16384, `fb5100436c99634a2592a10dff867f85bcff7aec`, ideal |
+| `p2000t.charset` | P2000M 80-column character generator ROM (2240 bytes: 224 characters of 6 x 10; P2000M only) | optional | no | `p2000.chr (MAME p2000m, bad dump)`, 2240, `4e1c59dc484505de1dc0b1ba7e5f70a54b0d4ccc`, bad |
+
 ## Galaksija (`galaksija`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

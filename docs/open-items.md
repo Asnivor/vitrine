@@ -75,6 +75,7 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | MSX / MSX2 | [msx.md](msx.md) §10 | More mappers (SCC+), failing cartridges and disks, other disk interfaces, DMK, loader loops, printer |
 | Jupiter Ace | [jupace.md](jupace.md) Open items | The Deep Thought interface untested against a real `.dti` dump (its format reader/writer, two-sided order and error flags), the speech board untested with real speech software, the `.ace` register heuristics, the CLI PNG dump not applying `rows_per_line`, the digit keys' graphics legends |
 | Nascom | [nascom.md](nascom.md) Open items | Disks (Gemini/Lucas and `nascom_dsk`), Nas-Sys 3 (NET) needs its network card, TOSEC `.tap` and MAME `.chr` files |
+| Philips P2000T/P2000M | [p2000t.md](p2000t.md) Open items | Joysticks, the printer port, the TOSEC `.rom` cartridge layout, real 80-column P2000T software, a WAV load with acceleration, the BAD-dump P2000M charset, the floppy expansion and CTC channels 0-2 |
 | Mattel Aquarius | [aquarius.md](aquarius.md) Open items | Video contention (unknown, none modelled), the printer stub, CP/M untested, the 4K/32K RAM carts and two-sided tapes, the hand controllers' 16 directions from four buttons |
 | Memotech MTX | [mtx.md](mtx.md) §10 | Type 07 FDX boot, DMA writes, 8" drives, RS128 serial, Silicon Disc's other drives, CFX/MFX, TMS9918 remap |
 | Oric | [oric.md](oric.md) §10 | Telestrat, the Pravetz 8D's Disk II, Oricutron snapshots, slow `.TAP` encoding |
