@@ -144,6 +144,16 @@ public:
   const ControllerDefinition& controller() const override { return controller_; }
   std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
   KeyboardStyle keyboard_style() const override { return {"x1"}; }
+  [[nodiscard]] std::vector<std::string> lit_keys() const override {
+    std::vector<std::string> keys;
+    if (keyboard_.caps_led()) {
+      keys.emplace_back("Key CAPS");
+    }
+    if (keyboard_.kana_led()) {
+      keys.emplace_back("Key KANA");
+    }
+    return keys;
+  }
   Rational refresh_rate() const override { return {60, 1}; }
   FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }

@@ -917,16 +917,28 @@ private:
 
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return electron::keyboard_rows(); }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"electron"}; }
+  [[nodiscard]] std::vector<std::string> lit_keys() const override {
+    return machine_->caps_led() ? std::vector<std::string>{"Key CAPS LK"} : std::vector<std::string>{};
+  }
 
   // ---- Debuggable, Disassembler, Tracer and ExecHooks ----
 
   [[nodiscard]] std::vector<RegisterValue> registers() const override {
     const auto& c = machine_->cpu;
     const auto u = machine_->ula();
-    return {{"A", c.A, 8},       {"X", c.X, 8},          {"Y", c.Y, 8},         {"S", c.S, 8},
-            {"P", c.P, 8},       {"PC", c.PC, 16},       {"ISR", u.isr, 8},     {"IER", u.ier, 8},
-            {"ROM", u.page, 8},  {"MODE", static_cast<std::uint64_t>(u.mode), 8},
-            {"SCREEN", u.screen_base, 16}, {"LINE", static_cast<std::uint64_t>(machine_->scanline()), 16}};
+    return {{"A", c.A, 8},
+            {"X", c.X, 8},
+            {"Y", c.Y, 8},
+            {"S", c.S, 8},
+            {"P", c.P, 8},
+            {"PC", c.PC, 16},
+            {"ISR", u.isr, 8},
+            {"IER", u.ier, 8},
+            {"ROM", u.page, 8},
+            {"MODE", static_cast<std::uint64_t>(u.mode), 8},
+            {"CAPS", static_cast<std::uint64_t>(machine_->caps_led() ? 0x80 : 0), 8},
+            {"SCREEN", u.screen_base, 16},
+            {"LINE", static_cast<std::uint64_t>(machine_->scanline()), 16}};
   }
   bool set_register(std::string_view name, std::uint64_t value) override {
     auto& c = machine_->cpu;
@@ -937,6 +949,10 @@ private:
     if (name == "S") { c.S = v8; return true; }
     if (name == "P") { c.P = v8; return true; }
     if (name == "PC") { c.PC = static_cast<std::uint16_t>(value); return true; }
+    if (name == "CAPS") {
+      machine_->set_caps_led((v8 & 0x80) != 0);
+      return true;
+    }
     return false;
   }
   [[nodiscard]] std::uint64_t total_cycles() const override { return machine_->cycles(); }

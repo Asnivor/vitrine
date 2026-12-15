@@ -791,3 +791,17 @@ TEST_CASE("MSX2+ Twinkle Star (local)", "[msx][msx2][local][disk]") {
   CHECK(regs->peek(0) == 10);
   CHECK(non_backdrop(*s) > 5000);
 }
+
+TEST_CASE("MSX: the CAPS lamp follows PPI port C", "[msx]") {
+  auto s = boot("Europe");
+  auto* keyboard = s->core().service<emu::OnScreenKeyboard>();
+  auto* debug = s->core().service<emu::Debuggable>();
+  REQUIRE(keyboard != nullptr);
+  REQUIRE(debug != nullptr);
+
+  REQUIRE(debug->set_register("PPI C", 0xBF)); // bit 6 clear: active-low CAPS lamp lit
+  CHECK(keyboard->lit_keys() == std::vector<std::string>{"Key Caps"});
+
+  REQUIRE(debug->set_register("PPI C", 0xFF)); // bit 6 set: lamp off
+  CHECK(keyboard->lit_keys().empty());
+}

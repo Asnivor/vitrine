@@ -81,6 +81,23 @@ TEST_CASE("Electron: replays deterministically from a savestate (local)", "[elec
   }
 }
 
+TEST_CASE("Electron: the CAPS lamp follows the ULA latch", "[electron]") {
+  if (!have_roms()) {
+    SKIP("The Electron ROMs are not in tests/data/local/firmware/electron");
+  }
+  auto s = boot(false, "None");
+  auto* keyboard = s->core().service<emu::OnScreenKeyboard>();
+  auto* debug = s->core().service<emu::Debuggable>();
+  REQUIRE(keyboard != nullptr);
+  REQUIRE(debug != nullptr);
+
+  REQUIRE(debug->set_register("CAPS", 0x80));
+  CHECK(keyboard->lit_keys() == std::vector<std::string>{"Key CAPS LK"});
+
+  REQUIRE(debug->set_register("CAPS", 0x00));
+  CHECK(keyboard->lit_keys().empty());
+}
+
 TEST_CASE("Electron: a field is 312 or 313 lines, 50 Hz exactly (local)", "[electron]") {
   if (!have_roms()) {
     SKIP("The Electron ROMs are not in tests/data/local/firmware/electron");

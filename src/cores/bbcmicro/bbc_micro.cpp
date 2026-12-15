@@ -788,12 +788,28 @@ private:
   [[nodiscard]] KeyboardStyle keyboard_style() const override {
     return {model_ == Model::Master128 ? "master" : model_ == Model::MasterCompact ? "compact" : "bbc"};
   }
+  [[nodiscard]] std::vector<std::string> lit_keys() const override {
+    std::vector<std::string> keys;
+    if (machine_->caps_led()) {
+      keys.emplace_back("Key CAPS LOCK");
+    }
+    if (machine_->shift_lock_led()) {
+      keys.emplace_back("Key SHIFT LOCK");
+    }
+    return keys;
+  }
 
   // ---- Debuggable, Disassembler, Tracer and ExecHooks ----
 
   [[nodiscard]] std::vector<RegisterValue> registers() const override {
     const auto& c = machine_->cpu;
-    return {{"A", c.A, 8}, {"X", c.X, 8}, {"Y", c.Y, 8}, {"S", c.S, 8}, {"P", c.P, 8}, {"PC", c.PC, 16}};
+    return {{"A", c.A, 8},
+            {"X", c.X, 8},
+            {"Y", c.Y, 8},
+            {"S", c.S, 8},
+            {"P", c.P, 8},
+            {"PC", c.PC, 16},
+            {"Latch", static_cast<std::uint64_t>(machine_->addressable_latch()), 8}};
   }
   bool set_register(std::string_view name, std::uint64_t value) override {
     auto& c = machine_->cpu;
@@ -804,6 +820,10 @@ private:
     if (name == "S") { c.S = v8; return true; }
     if (name == "P") { c.P = v8; return true; }
     if (name == "PC") { c.PC = static_cast<std::uint16_t>(value); return true; }
+    if (name == "Latch") {
+      machine_->set_addressable_latch(v8);
+      return true;
+    }
     return false;
   }
   [[nodiscard]] std::uint64_t total_cycles() const override { return machine_->cycles(); }

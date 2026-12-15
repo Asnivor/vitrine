@@ -1758,6 +1758,9 @@ private:
   // ---- OnScreenKeyboard ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return msx::keyboard_rows(setup_.layout); }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"msx"}; }
+  [[nodiscard]] std::vector<std::string> lit_keys() const override {
+    return (ppi_.port_c_latch() & 0x40) == 0 ? std::vector<std::string>{"Key Caps"} : std::vector<std::string>{};
+  }
 
   // ---- SoundChipLog ----
   [[nodiscard]] std::vector<SoundChipLog::Chip> sound_chips() const override {
@@ -1813,7 +1816,8 @@ private:
             {"IM", static_cast<std::uint64_t>(c.InterruptMode()), 8},
             {"IFF1", c.IFF1() ? 1u : 0u, 1},
             {"IFF2", c.IFF2() ? 1u : 0u, 1},
-            {"Slots", static_cast<std::uint64_t>(ppi_.dir_a_input() ? 0 : ppi_.port_a_bus()), 8}};
+            {"Slots", static_cast<std::uint64_t>(ppi_.dir_a_input() ? 0 : ppi_.port_a_bus()), 8},
+            {"PPI C", static_cast<std::uint64_t>(ppi_.port_c_latch()), 8}};
   }
   bool set_register(std::string_view name, std::uint64_t value) override {
     auto& c = cpu_;
@@ -1846,6 +1850,10 @@ private:
     }
     if (name == "Slots") {
       ppi_.write(0, static_cast<int>(v8));
+      return true;
+    }
+    if (name == "PPI C") {
+      ppi_.write(2, static_cast<int>(v8));
       return true;
     }
     return false;

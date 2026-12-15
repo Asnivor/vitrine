@@ -67,14 +67,14 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | C64 | [c64.md](c64.md) §9a | NTSC chroma measurements, the remaining **Open:** points in §9a |
 | Colour Genie | [cgenie.md](cgenie.md) Open items | The wait states and tape speed, the graphics mode's height, the on-screen keys at the row ends, the joystick keypads' select bit, disks untested with real images |
 | Dragon / CoCo | [dragon.md](dragon.md) §10, §6.8 | PAK snapshots, Delta DOS, 3rd/4th drives, CoCo RS-232, the D64's ACIA, cartridge sound, Lode Runner |
-| Einstein | [einstein.md](einstein.md) §10 | 80-column card, the 8251 and printer, tape, games on blank screens, write-back untested, bezel |
+| Einstein | [einstein.md](einstein.md) §10 | 80-column card, the 8251 and printer, tape, Ctrl-Break, the remaining game survey, XtalDOS coverage, the AY write log |
 | Exelvision EXL 100 / Exeltel | [exl100.md](exl100.md) Open items | Exeltel: the TMS7042 is rebuilt (no real dump), the Exelmemoire/CROS cartridge (the Spanish ROM needs it), paging bits 1-2 (the cartridge page), speech-ROM phrases, modem; joysticks, disks, loader acceleration, tape SAVE, speech survey, more cartridges |
 | Electron | [electron.md](electron.md) §10 | Plus 2 and other expansions, the Cumana catalogue, ULA fine timing, survey failures |
 | Enterprise | [enterprise.md](enterprise.md) Open items | **key labels**, wait states, BASIC with EXDOS, tape acceleration, more loader media |
 | Camputers Lynx | [lynx.md](lynx.md) Open items | Not drawn through `crt_monitor`, the 128K's `TAPE n` speeds, the Scorpion and Danish ROMs' commands untested, the 512 x 480 expansion, printer and UART |
 | Sord M5 | [m5.md](m5.md) §10 | FD-5 built, but no real FD-5 images or CP/M locally (its DOS commands and CP/M untested), 64KBF/64KRX modules, BRNO mod, faster loading, flash loading, printer |
 | MSX / MSX2 | [msx.md](msx.md) §10 | More mappers (SCC+), failing cartridges and disks, other disk interfaces, DMK, loader loops, printer |
-| Jupiter Ace | [jupace.md](jupace.md) Open items | The Deep Thought interface untested against a real `.dti` dump (its format reader/writer, two-sided order and error flags), the speech board untested with real speech software, the `.ace` register heuristics, the CLI PNG dump not applying `rows_per_line`, the digit keys' graphics legends |
+| Jupiter Ace | [jupace.md](jupace.md) Open items | The Deep Thought interface untested against a real `.dti` dump (its format reader/writer, two-sided order and error flags), the speech board untested with real speech software, the `.ace` register heuristics, a 60 Hz model, the tape recorder motor |
 | Commodore CBM-II | [cbm2.md](cbm2.md) Open items | The datasette (tape `LOAD`/`SAVE` not wired), cartridges and expansion cards, the ACIA's IRQ and receive side, the P500's VIC-II beyond text mode, the on-screen keyboard's rows against a photograph, the drive's DOS commands and write-back, the B-series monitor profile, the r1/b500/German ROM sets |
 | VTech CreatiVision / Laser 2001 | [crvision.md](crvision.md) Open items | The Laser tape loads its own recordings only at 107% speed (a timing or polarity fault to find), Laser DOS needs a good disk image (the Kaarme dump's catalogue is empty) and disk writes are unverified, no commercial cassettes, the printer, the RAM expansions |
 | Nascom | [nascom.md](nascom.md) Open items | Disks (Gemini/Lucas and `nascom_dsk`), Nas-Sys 3 (NET) needs its network card, TOSEC `.tap` and MAME `.chr` files |
@@ -82,7 +82,7 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | Mattel Aquarius | [aquarius.md](aquarius.md) Open items | Video contention (unknown, none modelled), the printer stub, CP/M untested, the 4K/32K RAM carts and two-sided tapes, the hand controllers' 16 directions from four buttons |
 | Memotech MTX | [mtx.md](mtx.md) §10 | Type 07 FDX boot, DMA writes, 8" drives, RS128 serial, Silicon Disc's other drives, CFX/MFX, TMS9918 remap |
 | Oric | [oric.md](oric.md) §10 | Telestrat, the Pravetz 8D's Disk II, Oricutron snapshots, slow `.TAP` encoding |
-| Amstrad PCW | [pcw.md](pcw.md) Open items | A real 9512 disc, a game from a non-boot disc, cursor-pad legends, LocoScript, printers, DKTronics AY, wait states |
+| Amstrad PCW | [pcw.md](pcw.md) Open items | A real 9512 disc, a game from a non-boot disc, LocoScript, printers, DKTronics AY, wait states, the frame layout |
 | Commodore PET | [pet.md](pet.md) Open items | 8296 PLA, SuperPET, snow and geometry measurements, more DOS commands, tape recording, IEEE printers |
 | SAM Coupé | [samcoupe.md](samcoupe.md) Status | The S6 accuracy pass, light pen, the S7 peripherals not yet built |
 | Sharp MZ | [mz.md](mz.md) Checks and limits | MZ-1E05/MZ-80FD built; no MZ-700/MZ-80K disk software local (MZ-800 BASIC needs MZ-800 hardware), MZ-1E14 Quick Disk and MZ-800 unbuilt, MZ-1E05/80FD hardware timing inferred from their ROMs, MZ-1X03 joystick signalling, Japanese video timing, exact blanking, WAV/CSW captures against real recordings |
