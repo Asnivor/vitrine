@@ -1765,8 +1765,9 @@ const BezelModel* App::machine_monitor() const {
     // a TV, as most were; Philips' MSX computers came with its colour monitor in Europe
     return find_bezel(session_->settings().get_string("display") == "Monitor" ? "cm8833" : "tv");
   }
-  if (core == "sc3000") {
-    // Sega's computer and consoles went through the aerial socket to the family television
+  if (core == "sc3000" || core == "crvision") {
+    // Sega's computer and consoles, and the CreatiVision family, went through the aerial socket to the family
+    // television
     return find_bezel("tv");
   }
   if (core == "radio86rk") {
