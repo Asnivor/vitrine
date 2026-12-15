@@ -751,7 +751,7 @@ file can also be chosen by hand for any id.
 | `exl100.main` | EXL 100 TMS7020 internal ROM | **required** | no | `exl100in.bin`, 2048, `98a07297dcdacef41c793c197b6496dac1e8e744`, ideal |
 | `exl100.sub` | EXL 100 TMS7041 I/O processor internal ROM | **required** | no | `exl100_7041.bin`, 4096, `b71d545664a974d8ad39bdf600c5b9884c3efab6`, ideal |
 | `exl100.exeltel.main` | Exeltel TMS7040 internal ROM | optional | no | `exeltel_7040.bin`, 4096, `442a852eb68ef78974733d169084752a131de23d`, ideal |
-| `exl100.exeltel.sub` | Exeltel TMS7042 I/O processor internal ROM (known bad dump) | optional | no | `exeltel_7042.bin`, 4096, `8452849df7eac8a89cf03ee98e2306047c1c4c38`, bad |
+| `exl100.exeltel.sub` | Exeltel TMS7042 I/O processor internal ROM (rebuilt from the TMS7041 at load) | optional | no | `exeltel_7042.bin (address-swapped TMS7041 dump, un-swapped at load)`, 4096, `8452849df7eac8a89cf03ee98e2306047c1c4c38`, acceptable<br>`exl100_7041.bin (good TMS7041, rebuilt as a TMS7042 at load)`, 4096, `b71d545664a974d8ad39bdf600c5b9884c3efab6`, acceptable |
 | `exl100.exeltel.fr` | Exeltel French system ROM v1.4 | optional | no | `exeltel14.bin`, 65536, `2cb4c784fba3aec52770999bb99a9a303269bf89`, ideal |
 | `exl100.exeltel.es` | Exeltel Spanish system ROM (Amper) | optional | no | `amper.bin`, 65536, `3bff16542f8ac55b9841084ea38034132459facb`, ideal |
 | `exl100.speech` | Exeltel system speech ROM (TMS6100) | optional | no | `cm62312.bin`, 16384, `03863087a071b8f22d36a52d18243f1c33e17ff7`, ideal |

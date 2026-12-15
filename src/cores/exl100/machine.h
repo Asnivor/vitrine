@@ -137,6 +137,7 @@ private:
   void speech_at(std::int64_t absolute_cycle);
   void set_speaker(bool high, std::int64_t absolute_cycle);
   [[nodiscard]] std::uint8_t cart_byte(std::uint16_t address) const;
+  [[nodiscard]] std::uint8_t exeltel_window_read(std::uint16_t address) const;
   static std::int64_t microseconds_to_cycles(std::uint32_t microseconds);
 
   bool exeltel_ = false;
@@ -170,6 +171,15 @@ private:
   std::uint8_t sub_port_c_ = 0;
   std::uint8_t mailbox_wx318_ = 0; // main CPU -> I/O CPU
   std::uint8_t mailbox_wx319_ = 0; // I/O CPU -> main CPU
+
+  // The Exeltel's paging of 0x0200-0x7FFF (MiSTer EXL100_MiSTer rtl/exl100.v, the TMS7040 ROM's
+  // routine F2F4): reading 0x0138 sets the first latch and writing it clears it; 0x0139 does
+  // the same for the second; bit 6 of 0x0140 enables them. Together with main port B bit 2
+  // (the page's bit 0, inverted: an even page has B2 = 1) they select a 32 KiB half of the
+  // 64 KiB system ROM, the cartridge on page 6, or open bus on pages 2-3 and 7.
+  bool page_latch1_ = false;
+  bool page_latch2_ = false;
+  bool page_enable_ = false;
 
   // Timing, in shared 2.4576 MHz cycles.
   std::int64_t main_time_ = 0;

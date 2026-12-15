@@ -156,7 +156,7 @@ Tms7000Disassembly disassemble_tms7000(std::uint16_t address,
                                        const std::function<std::uint8_t(std::uint16_t)>& peek,
                                        Tms7000Variant variant) {
   const std::uint8_t opcode = peek(address);
-  if (variant == Tms7000Variant::Tms7020Exl && opcode == 0xD7) {
+  if (tms7000_detail::has_lvdp(variant) && opcode == 0xD7) {
     char line[32];
     const std::uint8_t operand = peek(static_cast<std::uint16_t>(address + 1));
     std::snprintf(line, sizeof line, "LVDP R%u", static_cast<unsigned>(operand));

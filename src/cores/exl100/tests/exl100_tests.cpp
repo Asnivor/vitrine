@@ -4,7 +4,9 @@
 // The Exelvision EXL 100 and Exeltel core: boot, the infrared keyboard, BASIC's answer, video, sound,
 // media and savestates.
 
+#include "common/sha1.h"
 #include "cores/exl100/keyboard.h"
+#include "cores/exl100/tms7042.h"
 #include "cores/registry.h"
 #include "emu/services.h"
 #include "host/frame_digest.h"
@@ -20,6 +22,7 @@
 #include <iterator>
 #include <memory>
 #include <set>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -39,6 +42,8 @@ const auto kCrocodilesK7 =
     kLocal / "exl100/tosec-2025/Exelvision/EXL100/Games/[K7]/Crocodiles (19xx)(-)(FR)/Crocodiles (19xx)(-)(FR).k7";
 const auto kBasicWav = kLocal / "exl100/tosec-2025/Exelvision/EXL100/Applications/[WAV]/ExelBASIC (198x)(Exelvision)(FR)/"
                                  "ExelBASIC (198x)(Exelvision)(FR).wav";
+const auto kSwappedExeltel7042 = kLocal / "firmware/exl100/exl100_exeltel_exeltel_7042.bin";
+const auto kGoodExl1007041 = kLocal / "firmware/exl100/exl100_exl100_7041.bin";
 
 std::vector<std::uint8_t> read_file(const std::filesystem::path& path) {
   std::ifstream in(path, std::ios::binary);
@@ -136,6 +141,50 @@ std::string basic_screen(host::Session& session) {
   return text;
 }
 
+// The Exeltel system ROM's text screen: its name table is at VRAM &2000, 25 rows of 40 cells of
+// (attribute, character) with an 80-byte stride. Codes below 32 are the Exeltel system's
+// accented character codes (0x11 is e-acute, etc.), left as spaces for the substring checks.
+std::string exeltel_screen(host::Session& session) {
+  auto* vram = session.core().service<emu::MemoryDomains>()->find("VRAM");
+  REQUIRE(vram != nullptr);
+  std::string text;
+  for (int row = 0; row < 25; ++row) {
+    for (int column = 0; column < 40; ++column) {
+      const auto address = static_cast<std::uint64_t>(0x2000 + row * 80 + column * 2 + 1);
+      const auto value = vram->peek(address);
+      text += value >= 32 && value < 127 ? static_cast<char>(value) : ' ';
+    }
+    text += '\n';
+  }
+  return text;
+}
+
+// Exeltel's pop-up messages are drawn from a scratch name table inside VRAM (not the main one
+// at &2000), so search the whole VRAM for the ASCII text at the cell strides the TMS3556 uses.
+bool vram_has_text(host::Session& session, const std::string& text) {
+  auto* vram = session.core().service<emu::MemoryDomains>()->find("VRAM");
+  REQUIRE(vram != nullptr);
+  std::vector<std::uint8_t> bytes(0x10000);
+  for (std::uint64_t address = 0; address < bytes.size(); ++address) {
+    bytes[static_cast<std::size_t>(address)] = vram->peek(address);
+  }
+  for (std::size_t stride = 1; stride <= 4; ++stride) {
+    for (std::size_t base = 0; base + stride * text.size() <= bytes.size(); ++base) {
+      bool match = true;
+      for (std::size_t i = 0; i < text.size(); ++i) {
+        if (bytes[base + i * stride] != static_cast<std::uint8_t>(text[i])) {
+          match = false;
+          break;
+        }
+      }
+      if (match) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 std::unique_ptr<host::Session> boot_basic() {
   auto session = boot();
   session->insert_media(0, read_file(kBasicRom), kBasicRom.filename().string(), kBasicRom.string());
@@ -176,14 +225,57 @@ TEST_CASE("Exeltel starts its system ROM, talks to the I/O CPU and drives the sp
       heard = heard || sample != 0;
     }
   }
-  // The French system ROM's boot signature check fails on MAME's known bad TMS7042 dump, so the
-  // picture stays blank; the I/O CPU and the TMS5220 do run (the startup speech and handshakes).
+  // The rebuilt TMS7042 and the 0200-7FFF paging take the French system ROM past its signature
+  // check and into its start-up speech; the I/O CPU and the TMS5220 run it.
   const auto registers = session->core().service<emu::Debuggable>()->registers();
   const auto pc = std::ranges::find_if(registers, [](const emu::RegisterValue& r) { return r.name == "PC"; });
   REQUIRE(pc != registers.end());
   CHECK(pc->value != 0);
   CHECK(heard);
   CHECK(session->core().counters().frame == 600);
+}
+
+TEST_CASE("Exeltel rebuilds the TMS7042 from the address-swapped dump and a good TMS7041 (local)", "[exl100]") {
+  if (!std::filesystem::exists(kSwappedExeltel7042) || !std::filesystem::exists(kGoodExl1007041)) {
+    SKIP("Missing local Exeltel TMS7042/7041 dumps");
+  }
+  const auto from_swapped = cores::exl100::build_tms7042(read_file(kSwappedExeltel7042));
+  const auto from_good = cores::exl100::build_tms7042(read_file(kGoodExl1007041));
+  CHECK(from_swapped == from_good);
+  // The same image as MiSTer's hacer_7042.py (CRC32 36b83bf1).
+  CHECK(sha1_hex(std::as_bytes(std::span(from_swapped))) == "1f8378ffd758bf8340e17066938e0ff51a350ccd");
+}
+
+TEST_CASE("Exeltel boots its French system ROM to the menu and answers the keyboard (local)", "[exl100]") {
+  if (!have_firmware("Exeltel")) {
+    SKIP("Missing local Exeltel firmware");
+  }
+  auto session = boot("Exeltel");
+  run(*session, 900);
+  const auto menu = exeltel_screen(*session);
+  INFO(menu);
+  REQUIRE(menu.find("MODE LOCAL") != std::string::npos);
+  REQUIRE(menu.find("Terminal") != std::string::npos);
+  REQUIRE(menu.find("Exelquad") != std::string::npos);
+  const auto state = session->save_state();
+  // Down five times reaches Terminal; Enter opens its submenu.
+  for (int i = 0; i < 5; ++i) {
+    press(*session, "Key Down");
+  }
+  press(*session, "Key Enter");
+  run(*session, 10);
+  const auto terminal_menu = exeltel_screen(*session);
+  INFO(terminal_menu);
+  REQUIRE(terminal_menu.find("ANSI 80 colonnes") != std::string::npos);
+  // Back at the menu, Exelquad asks for the Exelmemoire cartridge (no CROS ROM is local).
+  session->load_state(state);
+  for (int i = 0; i < 6; ++i) {
+    press(*session, "Key Down");
+  }
+  press(*session, "Key Enter");
+  run(*session, 60);
+  REQUIRE(vram_has_text(*session, "EXELMEMOIRE"));
+  REQUIRE(vram_has_text(*session, "appuyez"));
 }
 
 TEST_CASE("EXL 100 on-screen keyboard covers every key in the real rows", "[exl100]") {

@@ -282,7 +282,9 @@ add_library(vitrine_exl100 STATIC
   exl100/keyboard.cpp
   exl100/keyboard.h
   exl100/machine.cpp
-  exl100/machine.h)
+  exl100/machine.h
+  exl100/tms7042.cpp
+  exl100/tms7042.h)
 target_link_libraries(vitrine_exl100 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_exl100)
 

@@ -458,7 +458,7 @@ inline void Tms7000<Link>::write_peripheral(std::uint16_t offset, std::uint8_t d
 
 template <class Link>
 inline void Tms7000<Link>::execute_one(std::uint8_t op) {
-  if (variant_ == Tms7000Variant::Tms7020Exl && op == 0xd7) {
+  if (tms7000_detail::has_lvdp(variant_) && op == 0xd7) {
     lvdp();
     return;
   }
@@ -1428,7 +1428,8 @@ inline void Tms7000<Link>::setc() {
 
 template <class Link>
 inline void Tms7000<Link>::lvdp() {
-  // On the EXL 100, opcode D7 (SWAP R) became LVDP: it reads the TMS3556 through P40 then P36.
+  // On the Exelvision versions (TMS7020EXL and TMS7040), opcode D7 (SWAP R) became LVDP: it
+  // reads the TMS3556 through P40 then P36.
   cycles_ += 10;
   (void)imm8();
   (void)read_p(0x28);
