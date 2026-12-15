@@ -1,0 +1,38 @@
+EXL100_MiSTer (Exelvision EXL 100 / Exeltel MiSTer core)
+=========================================================
+
+The Exeltel's rebuilt TMS7042 image, the Exeltel 0200-7FFF paging model and the notes on the
+TMS7040/TMS7042 are derived from the EXL100_MiSTer core by Shaeon (Carlos Palmero):
+
+  https://github.com/MiSTer-devel/EXL100_MiSTer
+  rtl/exl100/tools/hacer_7042.py
+  rtl/exl100/docs/EXELTEL.md
+  rtl/exl100/rtl/exl100.v
+  rtl/exl100/rtl/tms7000.v
+
+Copyright (C) 2026 Shaeon (Carlos Palmero).
+
+This program is free software: you can redistribute it and/or modify it under the terms of
+the GNU General Public License as published by the Free Software Foundation, either version 3
+of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+See the GNU General Public License for more details.
+
+The full licence text is the repository's `LICENSE` (GNU GPL version 3). The MiSTer core's
+own files keep their notices; the rebuilt TMS7042 patches also use the three Exeltel glyphs
+from DCexeltel (Daniel Coulom, dcexel.free.fr) as documented in `rtl/exl100/docs/EXELTEL.md`.
+
+What was taken:
+- `tools/hacer_7042.py`: the five TMS7042 firmware patches (command 01 without a parameter,
+  command 0B's font pointer at F72C, the three Exeltel glyphs, the extended order table and
+  Exeltel command handlers in FC18-FFED, and the Spanish glyphs/CTL table), ported to
+  `src/cores/exl100/tms7042.cpp` and `tms7042.h`;
+- `docs/EXELTEL.md`: the analysis that `exeltel_7042.bin` is the address-swapped TMS7041,
+  the Amper/Exelmemoire requirement, and the paging/speech notes;
+- `rtl/exl100/rtl/exl100.v`: the Exeltel 0200-7FFF paging (ports 0138/0139/0140 and B2) and
+  the 70x2 family wiring, as implemented in `src/cores/exl100/machine.cpp`;
+- `rtl/exl100/rtl/tms7000.v`: the 70x2 timer rate (timer 1 tick every 8 state cycles) and
+  the LVDP use for the Exeltel main CPU, reflected in `src/cores/exl100/machine.cpp` and
+  `src/devices/cpu/tms7000/`.

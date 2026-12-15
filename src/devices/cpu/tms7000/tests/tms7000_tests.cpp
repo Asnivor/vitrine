@@ -366,6 +366,20 @@ TEST_CASE("TMS7000: EXL 100's LVDP reads the video chip instead of SWAP R", "[tm
   // The base TMS7000 treats D7 28 as SWAP R40.
   Rig rig({0xd7, 0x28});
   CHECK(rig.one() == 7 + 3);
+  // The Exeltel's TMS7040 has the same Exelvision LVDP opcode (the system ROM uses D7 00 to
+  // read VRAM, e.g. at 0x0CCF).
+  TestLink se_link;
+  se_link.mem[0xfffe] = 0x10;
+  se_link.mem[0xffff] = 0x00;
+  se_link.mem[0x1000] = 0xd7;
+  se_link.mem[0x1001] = 0x00;
+  se_link.mem[0x0124] = 0x5a;
+  se_link.mem[0x0128] = 0xff;
+  Tms7000<TestLink> se_cpu(se_link, Tms7000Variant::Tms7040);
+  se_cpu.power_on();
+  se_cpu.set_sp(0x3c);
+  CHECK(se_cpu.step() == 10);
+  CHECK(se_cpu.a() == 0x5a);
 }
 
 TEST_CASE("TMS7000: state round-trips", "[tms7000]") {
@@ -415,5 +429,6 @@ TEST_CASE("TMS7000: the disassembler decodes MAME's forms", "[tms7000]") {
   CHECK(d.text == "TRAP 1");
   link.mem[0x1000] = 0xd7; link.mem[0x1001] = 0x28;
   CHECK(disassemble_tms7000(0x1000, peek, Tms7000Variant::Tms7020Exl).text == "LVDP R40");
+  CHECK(disassemble_tms7000(0x1000, peek, Tms7000Variant::Tms7040).text == "LVDP R40");
   CHECK(disassemble_tms7000(0x1000, peek).text == "SWAP R40");
 }

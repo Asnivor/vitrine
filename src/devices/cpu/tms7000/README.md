@@ -27,7 +27,7 @@ Vitrine's form; `sync_state()` writes the `"tms7000"` section.
 - `tms7000.inl`: the instruction set, addressing modes, cycle counts, internal register file and
   peripheral file (IOCNT0/1, port A/B/C/D and DDRs), timers (timer 1/2, prescaler, decrementer,
   INT2/INT5, cascade), external INT1/INT3 with HOLD_LINE pulses, the Exelvision `LVDP` opcode
-  (`0xD7` on `Tms7020Exl`), and the state archive.
+  (`0xD7` on the Exelvision main CPUs, `Tms7020Exl` and `Tms7040`), and the state archive.
 - `tms7000_disassembler.h/.cpp`: `disassemble_tms7000(address, read_byte, variant)`, with MAME's
   opcode/addressing-mode tables and the Exelvision `LVDP` operand.
 
@@ -53,4 +53,4 @@ to the link. The on-chip ROM is mapped by the machine's link (the core maps it a
 `tests/tms7000_tests.cpp` (tag `[tms7000]`, 8 cases, 89 assertions): reset vector and trap cycle
 counts, ALU results and flags (including DAC/DSB, multiply, rotates, `DECD`, `SWAP`), branches, calls
 and the stack, ports/DDR/internal and external memory, timer 1, timer 2 and cascade/capture, INT1/INT3
-pulses, `LVDP` versus `SWAP`, state round-trip, and the disassembler.
+pulses, `LVDP` versus `SWAP` (TMS7020EXL and TMS7040), state round-trip, and the disassembler.

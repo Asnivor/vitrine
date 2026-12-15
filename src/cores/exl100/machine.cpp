@@ -7,6 +7,8 @@
 
 #include "cores/exl100/machine.h"
 
+#include "cores/exl100/tms7042.h"
+
 #include <algorithm>
 #include <stdexcept>
 #include <string>
@@ -33,7 +35,11 @@ Machine::Machine(const emu::CoreCreateParams& params)
       sub_variant_(exeltel_ ? devices::Tms7000Variant::Tms7042 : devices::Tms7000Variant::Tms7041),
       speech_clock_hz_(exeltel_ ? 9'830'400 / 15 : 640'000),
       main_(main_link_, main_variant_, divider_),
-      sub_(sub_link_, sub_variant_, divider_) {
+      // The TMS7042 I/O CPU's timer counts at the TMS7041's fosc/16 rate (a tick every 8
+      // instruction cycles): MiSTer EXL100_MiSTer rtl/tms7000.v times timer 1 with `t1_div == 7`
+      // for the whole 70x2 family. With the TMS7040's divider (4) the timer ran twice as fast
+      // and the 7041 keyboard infrared decoder rejected every frame (no key reached the menu).
+      sub_(sub_link_, sub_variant_, 2) {
   load_firmware(params);
   synth_.set_rates(kCpuHz, emu::kAudioSampleRate);
   speech_.emplace(speech_rom_, speech_clock_hz_, kCpuHz);
@@ -48,6 +54,7 @@ void Machine::load_firmware(const emu::CoreCreateParams& params) {
   }
   main_rom_ = load_rom(params, "exl100.exeltel.main", 4096, "Exeltel TMS7040 internal ROM (exeltel_7040.bin)");
   sub_rom_ = load_rom(params, "exl100.exeltel.sub", 4096, "Exeltel TMS7042 I/O processor ROM (exeltel_7042.bin)");
+  sub_rom_ = build_tms7042(std::move(sub_rom_));
   const std::string bios = params.sync_settings.get_string("bios");
   if (bios == "ES") {
     system_rom_ =
@@ -73,6 +80,9 @@ void Machine::reset(bool power) {
   sub_port_c_ = 0;
   mailbox_wx318_ = 0;
   mailbox_wx319_ = 0;
+  page_latch1_ = false;
+  page_latch2_ = false;
+  page_enable_ = false;
   key_rows_.fill(0);
   k_channels_ = {0xff, 0xff, 0x3e};
   k_ch_byte_ = 0;
@@ -285,6 +295,24 @@ std::uint8_t Machine::cart_byte(std::uint16_t address) const {
   return address < cart_.size() ? cart_[address] : 0;
 }
 
+// The Exeltel's 0x0200-0x7FFF window: the selected 32 KiB half of the 64 KiB system ROM, the
+// cartridge on page 6, or open bus (0xFF) on pages 2-3 and 7 (MiSTer rtl/exl100.v lines
+// 464-497 and 615-627). B2 of the TMS7040 is the page's bit 0 inverted, so an even page has
+// B2 = 1 and selects the high half of the system ROM ("la pagina par es la mitad alta, la que
+// lleva la entrada en 7FFD", EXELTEL.md "Paginacion completa de 0200-7FFF").
+std::uint8_t Machine::exeltel_window_read(std::uint16_t address) const {
+  const int high_page_bits = page_enable_ ? ((page_latch2_ ? 2 : 0) | (page_latch1_ ? 1 : 0)) : 0;
+  const bool high_half = (main_port_b_ & 0x04) != 0;
+  if (high_page_bits == 0 || high_page_bits == 2) {
+    const std::size_t offset = (high_half ? 0x8000u : 0u) | (address & 0x7fffu);
+    return offset < system_rom_.size() ? system_rom_[offset] : 0xff;
+  }
+  if (high_page_bits == 3 && high_half && !cart_.empty()) {
+    return cart_byte(address);
+  }
+  return 0xff;
+}
+
 void Machine::set_cartridge(std::vector<std::uint8_t> image, bool reset_machine) {
   cart_ = std::move(image);
   if (reset_machine) {
@@ -305,7 +333,7 @@ std::uint8_t Machine::peek_bus(std::uint16_t address) const {
   }
   if (address >= 0x0200 && address <= 0x7fff) {
     if (exeltel_) {
-      return address < system_rom_.size() ? system_rom_[address] : 0;
+      return exeltel_window_read(address);
     }
     return cart_byte(address);
   }
@@ -341,7 +369,7 @@ void Machine::poke_bus(std::uint16_t address, std::uint8_t value) {
 std::uint8_t Machine::main_read(std::uint16_t address) {
   if (address >= 0x0200 && address <= 0x7fff) {
     if (exeltel_) {
-      return address < system_rom_.size() ? system_rom_[address] : 0;
+      return exeltel_window_read(address);
     }
     return cart_byte(address);
   }
@@ -363,12 +391,31 @@ std::uint8_t Machine::main_read(std::uint16_t address) {
     return video_.initptr_r();
   case 0x0130:
     return mailbox_wx319_;
+  // Reads of 0138/0139 set page bits 1 and 2 on the MiSTer core ("leer 0138 pone / escribir quita"),
+  // but doing so here stops the French ROM: its entry at 0x0203 (page 4's half) records its own page as
+  // 2 (MOV %>02,A; STA @>C0C5), and page 2 is open bus in the MiSTer map, so its next page switch runs
+  // into 0xFF. Until that is understood the read side is left out (docs/exl100.md, open items): the
+  // bits only ever clear, and pages 0-7 all select a half of the system ROM by B2.
   default:
-    return 0;
+    return exeltel_ ? 0xff : 0;
   }
 }
 
 void Machine::main_write(std::uint16_t address, std::uint8_t value) {
+  if (exeltel_) {
+    if (address == 0x0138) {
+      page_latch1_ = false;
+      return;
+    }
+    if (address == 0x0139) {
+      page_latch2_ = false;
+      return;
+    }
+    if (address == 0x0140) {
+      page_enable_ = (value & 0x40) != 0;
+      return;
+    }
+  }
   if (address >= 0xc000 && address <= 0xc7ff) {
     ram_[address - 0xc000] = value;
     return;
@@ -516,7 +563,7 @@ void SubLink::instruction_start(std::uint16_t, std::uint8_t, bool) {}
 void SubLink::port_out(int port, std::uint8_t value) { machine_->sub_port_out(port, value); }
 
 void Machine::sync_state(emu::StateArchive& archive) {
-  archive.section("machine", 1, [&] {
+  archive.section("machine", 2, [&] {
     archive.sync("main_time", main_time_);
     archive.sync("sub_time", sub_time_);
     archive.sync("frame_base", frame_base_);
@@ -529,6 +576,11 @@ void Machine::sync_state(emu::StateArchive& archive) {
     archive.sync("sub_port_c", sub_port_c_);
     archive.sync("mailbox_wx318", mailbox_wx318_);
     archive.sync("mailbox_wx319", mailbox_wx319_);
+    if (archive.section_version() >= 2) {
+      archive.sync("page_latch1", page_latch1_);
+      archive.sync("page_latch2", page_latch2_);
+      archive.sync("page_enable", page_enable_);
+    }
     archive.sync_array("ram", std::span(ram_));
     archive.sync_array("key_rows", std::span(key_rows_));
     archive.sync_array("k_channels", std::span(k_channels_));

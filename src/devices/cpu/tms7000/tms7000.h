@@ -36,6 +36,13 @@ namespace tms7000_detail {
   return variant == Tms7000Variant::Tms7042 ? 256 : 128;
 }
 
+// The Exelvision main CPUs replace SWAP R with LVDP: the 7020EXL of the EXL 100 and the
+// TMS7040 of the Exeltel (MiSTer EXL100_MiSTer rtl/exl100.v wires LVDP_EXL=1 for both, and
+// the Exeltel system ROM executes `D7 00` at 0x0C51/0x0CCF to read VRAM).
+[[nodiscard]] constexpr bool has_lvdp(Tms7000Variant variant) {
+  return variant == Tms7000Variant::Tms7020Exl || variant == Tms7000Variant::Tms7040;
+}
+
 } // namespace tms7000_detail
 
 // Texas Instruments' TMS7000 family (README.md), templated on the machine's bus:
