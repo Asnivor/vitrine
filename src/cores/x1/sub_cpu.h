@@ -25,6 +25,8 @@ public:
   bool interrupt() const { return pending_; }
   std::uint8_t acknowledge();
   bool tape_test();
+  [[nodiscard]] bool caps_led() const { return caps_; }
+  [[nodiscard]] bool kana_led() const { return kana_; }
   void transport(devices::TapeDeck& deck, std::int64_t cycle);
   std::uint8_t joystick(int player) const { return sticks_[player]; }
   void sync_state(emu::StateArchive& archive);

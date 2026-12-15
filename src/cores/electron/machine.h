@@ -143,6 +143,8 @@ public:
   // ---- input, set before each frame ----
   void set_key(int column, int row, bool down);
   void clear_keys() { key_columns_.fill(0); }
+  [[nodiscard]] bool caps_led() const { return caps_; }
+  void set_caps_led(bool on) { caps_ = on; }
   bool input_read = false;  // the keyboard or the joysticks were read this frame (a lag frame otherwise)
   // the Plus 1's joysticks: the ADC's four channels (0-255, 128 centred: joystick 1 X, Y, joystick 2 X, Y) and the
   // fire buttons (bit 0: joystick 1, bit 1: joystick 2)

@@ -99,6 +99,15 @@ public:
   [[nodiscard]] const Config& config() const { return config_; }
   [[nodiscard]] Model model() const { return config_.model; }
   [[nodiscard]] std::uint64_t cycles() const { return cycles_; }
+  // The addressable latch's outputs 6 and 7 drive the CAPS LOCK and SHIFT LOCK LEDs, lit while low (the Advanced
+  // User Guide's system VIA; outputs 4 and 5 are the screen's wrap-around size)
+  [[nodiscard]] bool caps_led() const { return (latch_ & 0x40) == 0; }
+  [[nodiscard]] bool shift_lock_led() const { return (latch_ & 0x80) == 0; }
+  [[nodiscard]] std::uint8_t addressable_latch() const { return latch_; }
+  void set_addressable_latch(std::uint8_t value) {
+    latch_ = value;
+    old_latch_ = value;
+  }
 
   // ---- running ----
   // One emulated frame: to the next field's VSYNC (or the monitor's own retrace).

@@ -78,6 +78,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/zx81_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/d88/tests/d88_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80dma/tests/z80dma_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/sound/sp0256/tests/sp0256_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/video/saa5050/tests/saa5050_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/x1/tests/x1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/msx/tests/msx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/crvision/tests/crvision_tests.cpp

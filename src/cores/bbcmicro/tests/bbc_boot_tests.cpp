@@ -493,3 +493,27 @@ TEST_CASE("BBC Micro: the Music 5000 plays a channel written over the 1 MHz bus"
   CHECK(left > 1000);
   CHECK(right < 100);
 }
+
+TEST_CASE("BBC Micro: CAPS LOCK and SHIFT LOCK lamps follow the addressable latch", "[bbcmicro]") {
+  if (!have_roms()) {
+    SKIP("The Acorn ROMs are not in tests/data/local/firmware/bbc");
+  }
+  auto s = boot("B");
+  auto* keyboard = s->core().service<emu::OnScreenKeyboard>();
+  auto* debug = s->core().service<emu::Debuggable>();
+  REQUIRE(keyboard != nullptr);
+  REQUIRE(debug != nullptr);
+
+  // outputs 6 (CAPS LOCK) and 7 (SHIFT LOCK) light their LEDs while low
+  REQUIRE(debug->set_register("Latch", 0x80));
+  CHECK(keyboard->lit_keys() == std::vector<std::string>{"Key CAPS LOCK"});
+
+  REQUIRE(debug->set_register("Latch", 0x40));
+  CHECK(keyboard->lit_keys() == std::vector<std::string>{"Key SHIFT LOCK"});
+
+  REQUIRE(debug->set_register("Latch", 0x00));
+  CHECK(keyboard->lit_keys() == (std::vector<std::string>{"Key CAPS LOCK", "Key SHIFT LOCK"}));
+
+  REQUIRE(debug->set_register("Latch", 0xC0));
+  CHECK(keyboard->lit_keys().empty());
+}

@@ -1,0 +1,27 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Video
+
+Shared video chips, timing devices and CRT presentation.
+
+| Folder | What |
+|---|---|
+| `antic/` | ANTIC (C012296) |
+| `crt_monitor/` | CRT monitor |
+| `crtc6845/` | 6845 CRTC |
+| `ef9345/` | Thomson EF9345 / TS9347 video controller |
+| `gime/` | Tandy TCC1014 GIME |
+| `gtia/` | CTIA and GTIA (C012295) |
+| `i8275/` | Intel 8275 CRT controller |
+| `mc6847/` | MC6847 VDG |
+| `nick/` | Nick, the Enterprise's video chip |
+| `saa5050/` | SAA5050 |
+| `tea1002/` | TEA1002 PAL colour encoder |
+| `ted7360/` | TED (MOS 7360/8360) |
+| `tms3556/` | TI TMS3556 video display processor |
+| `tms9918/` | TMS9918A video display processor |
+| `tv_decoder/` | TV decoder |
+| `v9938/` | Yamaha V9938 and V9958 video display processors |
+| `vdc8563/` | MOS 8563 / 8568 VDC |
+| `vic2/` | VIC-II |
+| `vic6560/` | VIC (6560 / 6561) |

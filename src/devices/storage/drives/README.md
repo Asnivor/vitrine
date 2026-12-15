@@ -1,0 +1,12 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Storage drives
+
+Machine-specific drive models and controller interfaces.
+
+| Folder | What |
+|---|---|
+| `cbm1541/` | Commodore 1541 |
+| `cbm1551/` | Commodore 1551 |
+| `cbm1571/` | Commodore 1571 |
+| `cbm1581/` | Commodore 1581 |

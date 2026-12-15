@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/sound/sp0256/sp0256.h"
+#include "emu/state_archive.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <vector>
+
+namespace vitrine::devices {
+
+namespace {
+
+const auto kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
+
+std::vector<std::uint8_t> read_rom() {
+  const auto path = kLocal / "firmware/jupace/jupace_sp0256-al2.ic1";
+  std::ifstream input(path, std::ios::binary);
+  if (!input) {
+    return {};
+  }
+  return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+}
+
+bool is_silent(std::vector<int>& samples) {
+  for (const int sample : samples) {
+    if (sample != 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
+} // namespace
+
+TEST_CASE("SP0256 starts in standby and accepts an allophone", "[sp0256]") {
+  Sp0256 chip(std::vector<std::uint8_t>(2048, 0));
+
+  REQUIRE(chip.standby());
+  REQUIRE(chip.load_request());
+  REQUIRE(chip.idle());
+
+  chip.write(1);
+  CHECK_FALSE(chip.load_request());
+  CHECK_FALSE(chip.standby());
+
+  chip.take_allophone();
+  CHECK(chip.load_request());
+
+  chip.write(2);
+  CHECK_FALSE(chip.load_request());
+  for (int i = 0; i < 16; ++i) {
+    (void)chip.sample();
+  }
+  CHECK(chip.load_request());
+}
+
+TEST_CASE("SP0256 ignores a queued allophone while busy", "[sp0256]") {
+  Sp0256 chip(std::vector<std::uint8_t>(2048, 0));
+
+  chip.write(1);
+  chip.write(2);
+  CHECK_FALSE(chip.load_request());
+
+  chip.take_allophone(); // picks allophone 1 up: the load request is raised for the next
+  CHECK(chip.load_request());
+  chip.write(3);
+  CHECK_FALSE(chip.load_request());
+
+  chip.reset();
+  CHECK(chip.standby());
+  CHECK(chip.load_request());
+  CHECK(chip.idle());
+}
+
+TEST_CASE("SP0256 real AL2 ROM speaks and is deterministic", "[sp0256][local]") {
+  const auto rom = read_rom();
+  if (rom.size() != 2048) {
+    SKIP("no local SP0256-AL2 ROM");
+  }
+
+  Sp0256 pause(rom);
+  pause.write(1); // PA1
+  pause.take_allophone();
+  bool pause_silent = true;
+  for (int i = 0; i < 100000; ++i) {
+    const int sample = pause.sample();
+    if (sample != 0) {
+      pause_silent = false;
+    }
+  }
+  CHECK(pause_silent);
+  CHECK(pause.standby());
+
+  std::uint8_t voiced = 0;
+  for (std::uint8_t allophone = 2; allophone < 64; ++allophone) {
+    Sp0256 probe(rom);
+    probe.write(allophone);
+    probe.take_allophone();
+    for (int i = 0; i < 100000; ++i) {
+      if (probe.sample() != 0) {
+        voiced = allophone;
+        break;
+      }
+    }
+    if (voiced != 0) {
+      break;
+    }
+  }
+  REQUIRE(voiced != 0);
+
+  Sp0256 first(rom);
+  Sp0256 second(rom);
+  std::vector<int> samples;
+  first.write(voiced);
+  first.take_allophone();
+  second.write(voiced);
+  second.take_allophone();
+  for (int i = 0; i < 100000; ++i) {
+    const int a = first.sample();
+    const int b = second.sample();
+    REQUIRE(a == b);
+    samples.push_back(a);
+  }
+  CHECK_FALSE(is_silent(samples));
+  CHECK(first.standby());
+  CHECK(second.standby());
+}
+
+TEST_CASE("SP0256 savestate resumes the same allophone", "[sp0256][local]") {
+  const auto rom = read_rom();
+  if (rom.size() != 2048) {
+    SKIP("no local SP0256-AL2 ROM");
+  }
+
+  Sp0256 first(rom);
+  first.write(63);
+  first.take_allophone();
+  for (int i = 0; i < 5000; ++i) {
+    (void)first.sample();
+  }
+
+  std::vector<std::byte> state;
+  auto writer = emu::StateArchive::writer(state);
+  first.sync_state(writer);
+
+  Sp0256 second(rom);
+  auto reader = emu::StateArchive::reader(state);
+  second.sync_state(reader);
+
+  for (int i = 0; i < 10000; ++i) {
+    REQUIRE(first.sample() == second.sample());
+  }
+  CHECK(first.standby() == second.standby());
+}
+
+} // namespace vitrine::devices

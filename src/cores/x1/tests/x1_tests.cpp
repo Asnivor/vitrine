@@ -355,4 +355,35 @@ TEST_CASE("X1 packed tapes use the header rate, MSB first", "[x1][x1format]") {
   CHECK_THROWS(cores::x1::read_cassette(tape, "sample.tap"));
 }
 
+TEST_CASE("X1: CAPS and KANA lamps follow the keyboard locks", "[x1]") {
+  auto s = boot("x1");
+  auto* keyboard = s->core().service<emu::OnScreenKeyboard>();
+  REQUIRE(keyboard != nullptr);
+
+  auto caps = s->make_input();
+  const auto caps_button = s->controller().find_button("Key CAPS");
+  REQUIRE(caps_button.has_value());
+  caps.set_pressed(*caps_button, true);
+  s->run_frame(caps);
+  caps.set_pressed(*caps_button, false);
+  s->run_frame(caps);
+  CHECK(keyboard->lit_keys() == std::vector<std::string>{"Key CAPS"});
+
+  auto kana = s->make_input();
+  const auto kana_button = s->controller().find_button("Key KANA");
+  REQUIRE(kana_button.has_value());
+  kana.set_pressed(*kana_button, true);
+  s->run_frame(kana);
+  kana.set_pressed(*kana_button, false);
+  s->run_frame(kana);
+  CHECK(keyboard->lit_keys() == (std::vector<std::string>{"Key CAPS", "Key KANA"}));
+
+  auto release_caps = s->make_input();
+  release_caps.set_pressed(*caps_button, true);
+  s->run_frame(release_caps);
+  release_caps.set_pressed(*caps_button, false);
+  s->run_frame(release_caps);
+  CHECK(keyboard->lit_keys() == std::vector<std::string>{"Key KANA"});
+}
+
 } // namespace

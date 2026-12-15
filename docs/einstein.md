@@ -214,7 +214,6 @@ assertions, all pass; `[allcores]` (to be rerun on the final build).
 - `XtalDOS (1984)(Tatung).dsk` is not a bootable system disk (it stays on the monitor); BBC BASIC's disk is the
   Xtal DOS system disk used by the test.
 - `SoundChipLog` is not implemented (the AY is emulated and audible; only the debugger's chip-write log is missing).
-- The launcher has no bezel for the built-in monitor (the core falls back to none).
 
 ## 11. Decisions
 
