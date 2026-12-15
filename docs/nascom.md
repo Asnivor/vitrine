@@ -174,8 +174,12 @@ also pass. The CLI dump of 600 frames has a 11.98 s WAV (50.08 Hz) and a
   layout) are not implemented.
 - **Nas-Sys 3 (NET)** needs the NASBUS network card at `&D000`; the ROM is
   selectable but does not boot without that hardware.
-- **TOSEC `.tap` files** (Microsoft ROM BASIC and Hangman) are a different
-  container from `.cas` and are not read; **`.chr` character-ROM snapshots**
+- **TOSEC `.tap` files** are not read. Looked at (2026-12-15): Hangman's `.tap` is one ZX Spectrum-style TAP
+  block (a 16-bit length, 2721 = the file less two; flag `FF`; data; checksum) holding a Nascom BASIC program as it
+  sits in memory from BASIC's program start &10FA (a zero, then the first line's link &1118, line 10, `REM`), so it
+  needs loading into BASIC's program area with BASIC's pointers set, not the monitor's records. The two ROM BASIC
+  `.tap` files are real ZX Spectrum tapes (a "Loader" header block and a Spectrum BASIC loader), not Nascom media.
+  **`.chr` character-ROM snapshots**
   (MAME's second snapshot interface) are not implemented.
 - The `nascom_dsk.cpp/.h` disk format description was not ported beyond
   noting it in the reference list.

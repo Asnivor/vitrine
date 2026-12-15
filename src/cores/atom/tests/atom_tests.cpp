@@ -48,19 +48,22 @@ host::SessionOptions options() {
   return o;
 }
 
-emu::SettingsValues sync_for(const std::string& model, bool colour = false, bool accelerate = true) {
+emu::SettingsValues sync_for(const std::string& model, bool colour = false, bool accelerate = true,
+                             bool autorun = true) {
   const auto* f = cores::find_core("atom");
   emu::SettingsValues sync(f->sync_schema());
   sync.set("model", model);
   sync.set("colour_card", colour);
   sync.set("accelerate_loaders", accelerate);
+  sync.set("autorun", autorun);
   return sync;
 }
 
-std::unique_ptr<host::Session> boot(const std::string& model, bool colour = false, bool accelerate = true) {
+std::unique_ptr<host::Session> boot(const std::string& model, bool colour = false, bool accelerate = true,
+                                    bool autorun = true) {
   const auto* f = cores::find_core("atom");
   REQUIRE(f != nullptr);
-  return std::make_unique<host::Session>(*f, sync_for(model, colour, accelerate),
+  return std::make_unique<host::Session>(*f, sync_for(model, colour, accelerate, autorun),
                                          emu::SettingsValues(f->settings_schema()), options());
 }
 
@@ -169,8 +172,48 @@ TEST_CASE("Atom: BASIC takes typing through the default bindings (PRINT 6*7) (lo
   }
 }
 
+TEST_CASE("Atom: quick loads and optionally autoruns a BASIC .atm program (local)", "[atom]") {
+  if (!have_roms()) {
+    SKIP("The Atom ROMs are not in tests/data/local/firmware/atom");
+  }
+  std::vector<std::uint8_t> program(22, 0);
+  program[0x10] = 0x00;
+  program[0x11] = 0x29;
+  program[0x12] = 0xb2;
+  program[0x13] = 0xc2;
+  program[0x14] = 10;
+  program[0x15] = 0;
+  program.push_back(0x0d);
+  program.push_back(0x00);
+  program.push_back(0x0a);
+  for (const char c : {'P', '.', '6', '*', '7'}) {
+    program.push_back(static_cast<std::uint8_t>(c));
+  }
+  program.push_back(0x0d);
+  program.push_back(0xff);
 
-
+  for (const bool autorun : {true, false}) {
+    DYNAMIC_SECTION((autorun ? "autorun on" : "autorun off")) {
+      auto session = boot("Atom12", false, true, autorun);
+      run(*session, 120);
+      auto* bay = session->core().service<emu::MediaBay>();
+      REQUIRE(bay != nullptr);
+      bay->insert(slot_of(*session, "program"), program, "test.atm");
+      run(*session, 300);
+      const auto text = screen(*session);
+      INFO(text);
+      auto* bus = session->core().service<emu::MemoryDomains>()->find("System Bus");
+      REQUIRE(bus != nullptr);
+      CHECK(bus->peek(0x2900) == 0x0d);
+      if (autorun) {
+        CHECK(text.find("42") != std::string::npos);
+      } else {
+        CHECK(text.find("42") == std::string::npos);
+        CHECK(text.find(">") != std::string::npos);
+      }
+    }
+  }
+}
 
 bool has_file(const std::filesystem::path& p) {
   std::error_code ec;

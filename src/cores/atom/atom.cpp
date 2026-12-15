@@ -58,6 +58,7 @@ const SettingsSchema& sync_schema_instance() {
                "Run the kernel's tape byte routine outside the CPU, as it would run, with the tape wound on: a "
                "300-baud tape loads as fast as the machine can take it, with the same bytes.",
                true);
+    s.add_bool("autorun", "Autorun", "For a BASIC .atm program, type RUN and Return once it is loaded.", true);
     return s;
   }();
   return schema;
@@ -151,6 +152,7 @@ public:
     message_ = params.message;
     const auto& sync = params.sync_settings;
     const ModelSpec spec = model_spec(sync.get_string("model"));
+    autorun_ = sync.get_bool("autorun");
 
     const auto firmware = [&](std::string_view id, const char* what) {
       auto rom = params.firmware ? params.firmware(id) : std::nullopt;
@@ -229,7 +231,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("atom", 1, [&] {
+    ar.section("atom", 2, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
@@ -253,6 +255,13 @@ public:
           }
         }
       });
+      if (ar.section_version() >= 2) { // version 2 added the BASIC autorun's typing
+        ar.sync_array("autorun_keys", std::span(autorun_keys_));
+        ar.sync("autorun_count", autorun_count_);
+        ar.sync("autorun_index", autorun_index_);
+        ar.sync("autorun_hold", autorun_hold_);
+        ar.sync("autorun_wait", autorun_wait_);
+      }
       machine_->sync_state(ar);
       for (auto& q : disks_) {
         for (auto& e : q.entries()) {
@@ -318,6 +327,20 @@ private:
       }
     }
     m.set_break(input.pressed(btn_break_));
+    if (autorun_index_ < autorun_count_) {
+      if (autorun_wait_ > 0) {
+        --autorun_wait_;
+      } else if (autorun_hold_ > 0) {
+        m.set_key(static_cast<int>(autorun_keys_[autorun_index_]), true);
+        --autorun_hold_;
+        if (autorun_hold_ == 0) {
+          autorun_wait_ = 4;
+        }
+      } else {
+        ++autorun_index_;
+        autorun_hold_ = 4;
+      }
+    }
     for (std::size_t t = 0; t < tape_buttons_.size(); ++t) {
       const bool down = input.pressed(tape_buttons_[t]);
       const bool fresh = down && !held_[1 + t];
@@ -354,6 +377,27 @@ private:
     if (const auto* e = programs_.current_entry()) {
       if (!machine_->quick_load(e->value)) {
         throw std::runtime_error(e->name + " is not an Atom .atm program");
+      }
+      if (autorun_ && e->value.size() >= 0x16 && (e->value[0x12] | (e->value[0x13] << 8)) == 0xc2b2) {
+        autorun_count_ = 0;
+        for (const char* control : {"Key R", "Key U", "Key N", "Key RETURN"}) {
+          const auto button = controller_def_.find_button(control);
+          for (const auto& key : key_buttons_) {
+            if (button.has_value() && *button == key.first) {
+              autorun_keys_[autorun_count_] = static_cast<std::uint8_t>(key.second);
+              ++autorun_count_;
+              break;
+            }
+          }
+        }
+        autorun_index_ = 0;
+        autorun_hold_ = 4;
+        autorun_wait_ = 0;
+      } else {
+        autorun_count_ = 0;
+        autorun_index_ = 0;
+        autorun_hold_ = 0;
+        autorun_wait_ = 0;
       }
     }
   }
@@ -784,6 +828,13 @@ private:
 
   std::vector<MediaSlot> media_slots_;
   std::size_t tape_slot_ = 0, program_slot_ = 0;
+  bool autorun_ = true;
+  // RUN and RETURN, typed after a BASIC program is quick-loaded: the keys' matrix positions, a fixed array so that
+  // run_frame allocates nothing
+  std::array<std::uint8_t, 4> autorun_keys_{};
+  std::size_t autorun_count_ = 0;
+  std::size_t autorun_index_ = 0;
+  int autorun_hold_ = 0, autorun_wait_ = 0;
   MediaQueue<std::vector<devices::TapeBlock>> tapes_;
   MediaQueue<std::vector<std::uint8_t>> programs_;
   std::optional<std::size_t> in_deck_, in_program_;

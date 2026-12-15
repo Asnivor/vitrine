@@ -60,7 +60,7 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | Amstrad CPC | [amstradcpc.md](amstradcpc.md) §7 | Mostly done; see the section |
 | Apple II | [apple2.md](apple2.md) Open items | Blanking and colour phase checks, IIc ports, Mockingboard, mouse, serial cards, printers, ProDOS clocks |
 | Atari 8-bit | [atari800.md](atari800.md) §10 | 5200 (open question), Acid800's remaining failures, POKEY phantom keys, tape SAVE, the 850 |
-| Acorn Atom | [atom.md](atom.md) Open items | Leader-wait acceleration, a full `*DOS` session, the 6522's peripherals, the Colour Card palette, `.atm` autorun |
+| Acorn Atom | [atom.md](atom.md) Open items | Leader-wait acceleration, a full `*DOS` session, the 6522's peripherals, the Colour Card palette |
 | BBC Micro | [bbcmicro.md](bbcmicro.md) Still to do | b2's tests, Music 5000 with Ample, FSD files untried |
 | C128 | [c128.md](c128.md) Open items | CP/M from a real disk, 1571 burst loads, TAP and cartridge checks, VDC edge cases, BASIC autorun |
 | C16 / Plus/4 | [c16.md](c16.md) §10 | V364 speech, SID cartridge, big RAM expansions, the 1551 as device 9, TED light pen, timing tests |
@@ -77,7 +77,7 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | Jupiter Ace | [jupace.md](jupace.md) Open items | The Deep Thought interface untested against a real `.dti` dump (its format reader/writer, two-sided order and error flags), the speech board untested with real speech software, the `.ace` register heuristics, a 60 Hz model, the tape recorder motor |
 | Commodore CBM-II | [cbm2.md](cbm2.md) Open items | The datasette (tape `LOAD`/`SAVE` not wired), cartridges and expansion cards, the ACIA's IRQ and receive side, the P500's VIC-II beyond text mode, the on-screen keyboard's rows against a photograph, the drive's DOS commands and write-back, the B-series monitor profile, the r1/b500/German ROM sets |
 | VTech CreatiVision / Laser 2001 | [crvision.md](crvision.md) Open items | The Laser tape loads its own recordings only at 107% speed (a timing or polarity fault to find), Laser DOS needs a good disk image (the Kaarme dump's catalogue is empty) and disk writes are unverified, no commercial cassettes, the printer, the RAM expansions |
-| Nascom | [nascom.md](nascom.md) Open items | Disks (Gemini/Lucas and `nascom_dsk`), Nas-Sys 3 (NET) needs its network card, TOSEC `.tap` and MAME `.chr` files |
+| Nascom | [nascom.md](nascom.md) Open items | Disks (Gemini/Lucas and `nascom_dsk`), Nas-Sys 3 (NET) needs its network card, TOSEC `.tap` files (a BASIC program in a Spectrum-style TAP block), MAME `.chr` files |
 | Philips P2000T/P2000M | [p2000t.md](p2000t.md) Open items | Joysticks, the printer port, the TOSEC `.rom` cartridge layout, real 80-column P2000T software, a WAV load with acceleration, the BAD-dump P2000M charset, the floppy expansion and CTC channels 0-2 |
 | Mattel Aquarius | [aquarius.md](aquarius.md) Open items | Video contention (unknown, none modelled), the printer stub, CP/M untested, the 4K/32K RAM carts and two-sided tapes, the hand controllers' 16 directions from four buttons |
 | Memotech MTX | [mtx.md](mtx.md) §10 | Type 07 FDX boot, DMA writes, 8" drives, RS128 serial, Silicon Disc's other drives, CFX/MFX, TMS9918 remap |
