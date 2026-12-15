@@ -2235,6 +2235,25 @@ body .dropdown-sheet {
 .osk.atari400 .lg-main1, .osk.atari800 .lg-main1, .osk.atari1200xl .lg-main1, .osk.atarixl .lg-main1, .osk.atarixe .lg-main1, .osk.atmos .lg-main1, .osk.oric1 .lg-main1, .osk.pravetz .lg-main1, .osk.mtx .lg-main1, .osk.dragon .lg-main1 { left: 7dp; bottom: 5dp; font-size: 15dp; }
 .osk.atari400 .lg-main1.word, .osk.atari800 .lg-main1.word, .osk.atari1200xl .lg-main1.word, .osk.atarixl .lg-main1.word, .osk.atarixe .lg-main1.word, .osk.atmos .lg-main1.word, .osk.oric1 .lg-main1.word, .osk.pravetz .lg-main1.word, .osk.mtx .lg-main1.word, .osk.dragon .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
 
+/* The Commodore CBM-II (cores/cbm2/osk.cpp): the B/CBM 610-720's dark keys with cream legends on a warm grey
+   case, the function and keypad keys a lighter grey; the shifted symbol at the top left of its key. */
+.osk.cbm2 { background-color: #c9c4b4f2; border-color: #a5a08f; padding: 6dp 10dp 6dp 10dp; }
+.osk.cbm2 .osk-row { height: 44dp; }
+.osk.cbm2 .osk-key {
+  height: 40dp; border-radius: 3dp;
+  color: #f2ecdf; background-color: #2d2b28; border: 1dp #56534c; border-bottom-color: #171512; border-right-color: #3a3630;
+}
+.osk.cbm2 .osk-key:hover { background-color: #3d3a35; }
+.osk.cbm2 .osk-key.modifier { background-color: #221f1c; }
+.osk.cbm2 .osk-key.accent { color: #201c14; background-color: #a99a78; border-color: #c0b18c; border-bottom-color: #75684d; border-right-color: #8d7e5f; }
+.osk.cbm2 .osk-key.accent:hover { background-color: #b8a884; }
+.osk.cbm2 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.cbm2 .lg-top1 { left: 5dp; top: 3dp; font-size: 8dp; }
+.osk.cbm2 .lg-main1 { left: 5dp; bottom: 4dp; font-size: 13dp; }
+.osk.cbm2 .lg-main1.word {
+  left: 0; right: 0; top: 0; bottom: 0; padding-top: 11dp; font-size: 7.5dp; white-space: normal; text-align: center; line-height: 9dp;
+}
+
 /* The PET's original blue surround and small keys, and the later full-travel keyboard. */
 .osk.pet { background-color: #345872; border-color: #d0ccbd; }
 .osk.pet-travel { background-color: #c9c4b4; border-color: #a5a08f; }

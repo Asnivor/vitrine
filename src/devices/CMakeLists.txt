@@ -22,6 +22,8 @@ add_library(vitrine_devices STATIC
   io/cia6526/cia6526.h
   io/mc6850/mc6850.cpp
   io/mc6850/mc6850.h
+  io/mos6525/tpi6525.cpp
+  io/mos6525/tpi6525.h
   io/mc6846/mc6846.cpp
   io/mc6846/mc6846.h
   io/mc6821/mc6821.cpp
@@ -345,6 +347,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_harte_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_program_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6510_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6509_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/mos6525/tests/mos6525_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/via6522/tests/via6522_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6821/tests/mc6821_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_fuse_tests.cpp

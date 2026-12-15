@@ -467,11 +467,17 @@ void Vic2::set_bank(int bank, bool ddr) {
 }
 
 bool Vic2::is_char_rom_addr(std::uint16_t addr) const {
+  if (bus_.video_read != nullptr) {
+    return false;
+  }
   const int page = (addr | bank_addr_) >> 12;
   return page == 1 || page == 9;
 }
 
-std::uint8_t Vic2::mem_access(std::uint16_t addr) {
+std::uint8_t Vic2::mem_access(std::uint16_t addr, bool phi2) {
+  if (bus_.video_read != nullptr) {
+    return bus_.video_read(bus_.video_read_context, addr, phi2);
+  }
   const auto a = static_cast<std::uint16_t>(bank_addr_ | (addr & 0x3FFF));
   const int page = a >> 12;
   if (ultimax_) {
@@ -488,17 +494,17 @@ std::uint8_t Vic2::mem_access(std::uint16_t addr) {
 }
 
 void Vic2::r_access() {
-  data_bus_phi1_ = mem_access(static_cast<std::uint16_t>(0x3F00 | refresh_counter_));
+  data_bus_phi1_ = mem_access(static_cast<std::uint16_t>(0x3F00 | refresh_counter_), false);
   --refresh_counter_;
 }
 
-void Vic2::i_access() { data_bus_phi1_ = mem_access(0x3FFF); }
+void Vic2::i_access() { data_bus_phi1_ = mem_access(0x3FFF, false); }
 
 void Vic2::c_access() {
   if (ba_.delayed(clock_) != 0) {
     // |VM13|VM12|VM11|VM10|VC9|...|VC0|
     const auto addr = static_cast<std::uint16_t>((mem_select_ & 0xF0) << 6 | vc_);
-    data_bus_phi2_ = mem_access(addr);
+    data_bus_phi2_ = mem_access(addr, true);
     video_matrix_[vmli_ % 40] = data_bus_phi2_;
     color_line_[vmli_ % 40] = static_cast<std::uint8_t>(bus_.color_ram[vc_ & 0x3FF] & 0x0F);
   } else {
@@ -546,7 +552,7 @@ void Vic2::g_access() {
         }
       }
     }
-    data_bus_phi1_ = mem_access(addr);
+    data_bus_phi1_ = mem_access(addr, false);
     // byte 0 the data, 1 the colour, 2 the character
     g_access_result_.write(static_cast<std::uint32_t>(data_bus_phi1_) |
                                static_cast<std::uint32_t>(color_line_[vmli_ % 40]) << 8 |
@@ -564,14 +570,14 @@ void Vic2::g_access() {
     if ((delay_ & kSetDisplayState) != 0 && bad_line_) {
       addr = is856x_ ? 0x3807 : 0x38FF;
     }
-    data_bus_phi1_ = mem_access(addr);
+    data_bus_phi1_ = mem_access(addr, false);
     g_access_result_.write(data_bus_phi1_, clock_);
   }
 }
 
 void Vic2::p_access(int sprite) {
   // |VM13|VM12|VM11|VM10| 1 | 1 | 1 | 1 | 1 | 1 | 1 | sprite |
-  data_bus_phi1_ = mem_access(static_cast<std::uint16_t>((mem_select_ & 0xF0) << 6 | 0x03F8 | sprite));
+  data_bus_phi1_ = mem_access(static_cast<std::uint16_t>((mem_select_ & 0xF0) << 6 | 0x03F8 | sprite), false);
   sprite_ptr_[static_cast<std::size_t>(sprite)] = static_cast<std::uint16_t>(data_bus_phi1_ << 6);
 }
 
@@ -580,7 +586,7 @@ void Vic2::s_access1(int sprite) {
   is_first_dma_cycle_ = static_cast<std::uint8_t>(1 << sprite);
   if (bit(sprite_dma_on_off_, sprite)) {
     if (ba_.delayed(clock_) != 0) {
-      data_bus_phi2_ = mem_access(static_cast<std::uint16_t>(sprite_ptr_[s] | mc_[s]));
+      data_bus_phi2_ = mem_access(static_cast<std::uint16_t>(sprite_ptr_[s] | mc_[s]), true);
     }
     mc_[s] = static_cast<std::uint8_t>((mc_[s] + 1) & 0x3F);
   }
@@ -592,10 +598,10 @@ void Vic2::s_access2(int sprite) {
   is_first_dma_cycle_ = 0;
   is_second_dma_cycle_ = static_cast<std::uint8_t>(1 << sprite);
   if (bit(sprite_dma_on_off_, sprite)) {
-    data_bus_phi1_ = mem_access(static_cast<std::uint16_t>(sprite_ptr_[s] | mc_[s]));
+    data_bus_phi1_ = mem_access(static_cast<std::uint16_t>(sprite_ptr_[s] | mc_[s]), false);
     mc_[s] = static_cast<std::uint8_t>((mc_[s] + 1) & 0x3F);
   } else {
-    data_bus_phi1_ = mem_access(0x3FFF);  // an idle access
+    data_bus_phi1_ = mem_access(0x3FFF, false);  // an idle access
   }
   sprite_sr_[s].chunk2 = data_bus_phi1_;
 }
@@ -603,7 +609,7 @@ void Vic2::s_access2(int sprite) {
 void Vic2::s_access3(int sprite) {
   const auto s = static_cast<std::size_t>(sprite);
   if (bit(sprite_dma_on_off_, sprite)) {
-    data_bus_phi2_ = mem_access(static_cast<std::uint16_t>(sprite_ptr_[s] | mc_[s]));
+    data_bus_phi2_ = mem_access(static_cast<std::uint16_t>(sprite_ptr_[s] | mc_[s]), true);
     mc_[s] = static_cast<std::uint8_t>((mc_[s] + 1) & 0x3F);
   }
   sprite_sr_[s].chunk3 = data_bus_phi2_;
