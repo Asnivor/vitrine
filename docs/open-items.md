@@ -100,8 +100,8 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 - **The CLI's PNG dump** (`vitrine-cli run --dump`) writes two rows for each scanline for every core drawn
   through `crt_monitor`, because `src/host/avdump` ignores `VideoView::rows_per_line`. The GUI and the ffmpeg
   dumps are right; the PNGs are squashed. Found by the Jupiter Ace worker.
-- **Model pictures still missing** (`ui/models/`, see its README): the Commodore SX-64, Philips NMS 8245, Sony
+- **Model pictures still missing** (`ui/models/`, see its README): the Commodore SX-64 (its photographs keep the table), Philips NMS 8245, Sony
   HB-F1XD and HB-F1XV, and the C-BIOS models; the Philips VG5000 and Casio PV-2000 (no free photograph of the whole machine:
   Commons has close-ups and a solar-power chart under the PV-2000's name); the Thomson MO5E, TO8, TO9, MO5 NR, the
-  Alice 32, Microbee PC85 and 128K, Apogey BK-01, the Pentagon 128, the Commodore SX-64 (its photographs keep the table); the Aquarius II, Laser 310 and MZ-80A use a sister model's photo. The PET 4032 cut-out is rough at the edges. A cleaner photo would
+  Alice 32, Microbee PC85 and 128K, Apogey BK-01, the Pentagon 128, the Philips P2000M, the Exelvision EXL 100 and Exeltel (Commons' EXL 100 photograph is mostly desk and monitor), the high-profile CBM-II (B128-80HP, CBM 710/720: the one photograph has no known author) and the P500; the Aquarius II, Laser 310 and MZ-80A use a sister model's photo. The PET 4032 cut-out is rough at the edges. A cleaner photo would
   help, and it stands in for every full-keyboard PET.
