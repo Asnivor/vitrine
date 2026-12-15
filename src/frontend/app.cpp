@@ -1805,6 +1805,10 @@ const BezelModel* App::machine_monitor() const {
     // a TV through the machine's SCART RGB socket, sharp like a monitor
     return find_bezel("tv");
   }
+  if (core == "p2000t") {
+    // the P2000T on a colour TV through its modulator; the P2000M's own monochrome monitor
+    return find_bezel(session_->sync_settings().get_string("model") == "P2000M" ? "bwtv" : "tv");
+  }
   if (core == "dragon") {
     // a Dragon or a CoCo 2 through its modulator, on a TV; a CoCo 3 on its own CM-8 (RGB) or a TV (composite)
     const auto& model = session_->sync_settings().get_string("model");

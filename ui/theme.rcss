@@ -2383,6 +2383,23 @@ body .dropdown-sheet {
 .osk.vg5000 .lg-main1 { left: 5dp; bottom: 4dp; font-size: 15dp; }
 .osk.vg5000 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
 .osk.vg5000 .lg-below1 { left: 0; right: 0; bottom: 2dp; font-size: 7dp; color: #b9bcc0; text-align: center; }
+
+/* The Philips P2000T/P2000M (cores/p2000t/keyboard.cpp): the beige case and grey keys of Philips' computer,
+   white and dark legends, the modifiers in the darker grey of the original keycaps. */
+.osk.p2000t { background-color: #c8c2b4f2; border-color: #9e988a; }
+.osk.p2000t .osk-row { height: 48dp; }
+.osk.p2000t .osk-key {
+  height: 44dp; border-radius: 3dp; color: #f2efe8;
+  background-color: #4a4c50; border: 1dp #62646a; border-bottom-color: #24262a; border-right-color: #34363a;
+}
+.osk.p2000t .osk-key:hover { background-color: #585a60; }
+.osk.p2000t .osk-key.modifier { background-color: #6d6f73; border-color: #85878c; border-bottom-color: #3a3c40; }
+.osk.p2000t .osk-key.modifier:hover { background-color: #7b7d82; }
+.osk.p2000t .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.p2000t .lg-topright1 { right: 4dp; top: 3dp; font-size: 8dp; color: #e8e4d8; }
+.osk.p2000t .lg-main1 { left: 5dp; bottom: 4dp; font-size: 15dp; }
+.osk.p2000t .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
+
 /* The Galaksija: a light case, dark grey keys with white legends, the shifted symbol above the
    legend; RETURN, SPACE and the editing keys wider. */
 .osk.galaksija { background-color: #d9d5cbf2; border-color: #c2beb2; }
