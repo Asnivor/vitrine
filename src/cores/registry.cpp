@@ -6,19 +6,21 @@
 #include "cores/amstradcpc/amstrad_cpc.h"
 #include "cores/apple2/apple2.h"
 #include "cores/aquarius/aquarius.h"
-#include "cores/atom/atom.h"
 #include "cores/atari800/atari800.h"
+#include "cores/atom/atom.h"
 #include "cores/bbcmicro/bbc_micro.h"
 #include "cores/c128/c128.h"
-#include "cores/cgenie/cgenie.h"
 #include "cores/c16/c16.h"
 #include "cores/c64/c64.h"
+#include "cores/cbm2/cbm2.h"
+#include "cores/cgenie/cgenie.h"
+#include "cores/crvision/crvision.h"
 #include "cores/dragon/dragon.h"
 #include "cores/einstein/einstein.h"
-#include "cores/exl100/exl100.h"
-#include "cores/galaksija/galaksija.h"
 #include "cores/electron/electron.h"
 #include "cores/enterprise/enterprise.h"
+#include "cores/exl100/exl100.h"
+#include "cores/galaksija/galaksija.h"
 #include "cores/jukebox/jukebox.h"
 #include "cores/jupace/jupace.h"
 #include "cores/lynx/lynx.h"
@@ -26,32 +28,31 @@
 #include "cores/mc10/mc10.h"
 #include "cores/microbee/microbee.h"
 #include "cores/msx/msx.h"
+#include "cores/mtx/mtx.h"
 #include "cores/mz/mz.h"
+#include "cores/mz80b/mz80b.h"
 #include "cores/nascom/nascom.h"
+#include "cores/oric/oric.h"
+#include "cores/p2000t/p2000t.h"
+#include "cores/pcw/pcw.h"
+#include "cores/pet/pet.h"
+#include "cores/pv2000/pv2000.h"
+#include "cores/radio86rk/radio86rk.h"
+#include "cores/samcoupe/sam_coupe.h"
+#include "cores/sc3000/sc3000.h"
+#include "cores/sorcerer/sorcerer.h"
+#include "cores/super80/super80.h"
+#include "cores/svi/svi.h"
+#include "cores/testcore/testcore.h"
 #include "cores/thomson/thomson.h"
 #include "cores/ti99/ti99.h"
-#include "cores/mtx/mtx.h"
-#include "cores/cbm2/cbm2.h"
-#include "cores/pet/pet.h"
-#include "cores/radio86rk/radio86rk.h"
-#include "cores/p2000t/p2000t.h"
-#include "cores/pv2000/pv2000.h"
-#include "cores/zx81/zx81.h"
-#include "cores/oric/oric.h"
-#include "cores/pcw/pcw.h"
-#include "cores/samcoupe/sam_coupe.h"
-#include "cores/crvision/crvision.h"
-#include "cores/x1/x1.h"
-#include "cores/sc3000/sc3000.h"
-#include "cores/svi/svi.h"
-#include "cores/super80/super80.h"
-#include "cores/sorcerer/sorcerer.h"
-#include "cores/testcore/testcore.h"
 #include "cores/trs80/trs80.h"
 #include "cores/vg5000/vg5000.h"
-#include "cores/vtech/vtech.h"
 #include "cores/vic20/vic20.h"
+#include "cores/vtech/vtech.h"
+#include "cores/x1/x1.h"
 #include "cores/zx80/zx80.h"
+#include "cores/zx81/zx81.h"
 #include "cores/zxspectrum/zx_spectrum.h"
 
 #include <array>
@@ -63,55 +64,16 @@ namespace vitrine::cores {
 std::span<const emu::CoreFactory* const> all_cores() {
   // (sized by its entries: a hand-kept count went wrong in a merge and left a null at the end)
   static const auto kCores = std::to_array<const emu::CoreFactory*>({
-      &zxspectrum_factory(),
-      &samcoupe_factory(),
-      &amstradcpc_factory(),
-      &bbcmicro_factory(),
-      &c64_factory(),
-      &atari800_factory(),
-      &mtx_factory(),
-      &einstein_factory(),
-      &oric_factory(),
-      &dragon_factory(),
-      &c16_factory(),
-      &vic20_factory(),
-      &electron_factory(),
-      &msx_factory(),
-      &m5_factory(),
-      &zx80_factory(),
-      &zx81_factory(),
-      &apple2_factory(),
-      &pet_factory(),
-      &c128_factory(),
-      &atom_factory(),
-      &enterprise_factory(),
-      &pcw_factory(),
-      &svi_factory(),
-      &sorcerer_factory(),
-      &trs80_factory(),
-      &cgenie_factory(),
-      &ti99_factory(),
-      &jupace_factory(),
-      &vtech_factory(),
-      &mz_factory(),
-      &mc10_factory(),
-      &lynx_factory(),
-      &aquarius_factory(),
-      &thomson_factory(),
-      &vg5000_factory(),
-      &p2000t_factory(),
-      &galaksija_factory(),
-      &super80_factory(),
-      &microbee_factory(),
-      &sc3000_factory(),
-      &radio86rk_factory(),
-      &pv2000_factory(),
-      &nascom_factory(),
-      &exl100_factory(),
-      &cbm2_factory(),
-      &crvision_factory(),
-      &x1_factory(),
-      &jukebox_factory(),
+      &zxspectrum_factory(), &samcoupe_factory(),   &amstradcpc_factory(), &bbcmicro_factory(), &c64_factory(),
+      &atari800_factory(),   &mtx_factory(),        &einstein_factory(),   &oric_factory(),     &dragon_factory(),
+      &c16_factory(),        &vic20_factory(),      &electron_factory(),   &msx_factory(),      &m5_factory(),
+      &zx80_factory(),       &zx81_factory(),       &apple2_factory(),     &pet_factory(),      &c128_factory(),
+      &atom_factory(),       &enterprise_factory(), &pcw_factory(),        &svi_factory(),      &sorcerer_factory(),
+      &trs80_factory(),      &cgenie_factory(),     &ti99_factory(),       &jupace_factory(),   &vtech_factory(),
+      &mz_factory(),         &mc10_factory(),       &lynx_factory(),       &aquarius_factory(), &thomson_factory(),
+      &vg5000_factory(),     &p2000t_factory(),     &galaksija_factory(),  &super80_factory(),  &microbee_factory(),
+      &sc3000_factory(),     &radio86rk_factory(),  &pv2000_factory(),     &nascom_factory(),   &exl100_factory(),
+      &cbm2_factory(),       &crvision_factory(),   &x1_factory(),         &mz80b_factory(),    &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

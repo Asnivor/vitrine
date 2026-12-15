@@ -1,4 +1,9 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Sharp MZ
+
+The MZ-800 and MZ-1500 now boot their own monitors. See
+[the extended models](#mz-800-and-mz-1500) for Quick Disk, graphics,
+firmware and compatibility. The [B series](mz80b.md) has its own core.
 
 The `mz` core runs the original MZ-700, MZ-80K and MZ-80A monitors. Both MZ-700 ROM sets boot.
 Sharp S-BASIC 1Z-013B runs from cassette. Man-Hunt starts from the monitor and Ace Racer runs
@@ -15,7 +20,7 @@ build history and [disk work log](disk-mz-progress.md) for the floppy work.
 The computer starts at a star prompt. BASIC is a cassette program.
 
 1. Select the machine with the `model` sync setting. The choices are `MZ-700` (default, Europe),
-   `MZ-700J` (Japan), `MZ-80K` and `MZ-80A`.
+   `MZ-700J` (Japan), `MZ-80K`, `MZ-80A`, `MZ-800` and `MZ-1500`.
 2. Insert an MZF or M12 file, or a WAV or CSW recording. Type `L` and press CR. The MZ-80K
    SP-1002 monitor takes the full word `LOAD`, as its table at &0196 shows.
 3. Press **Play Tape** when the monitor asks. The machine stops and restarts the motor between
@@ -135,7 +140,7 @@ implemented. Two 5.25" drive slots are offered.
 
 Supply the appropriate monitor and character ROM from a local dump. The names below identify
 the test set under `tests/data/local/firmware/mz`. Resolution uses SHA-1. The Japanese K font,
-alternative K monitors, MZ-800 ROMs and the MZ-1E14 Quick Disk ROM are catalogued for
+alternative K monitors and the MZ-1E14 Quick Disk ROM are catalogued for
 identification only; the MZ-1E05, MZ-80FD and monitor/character ROMs are used.
 
 | Dump | Description | SHA-1 |
@@ -153,6 +158,98 @@ identification only; the MZ-1E05, MZ-80FD and monitor/character ROMs are used.
 | mz80k_80kv44.rom | MZ-80K monitor ROM (V4.4) | `718904c011dfcfcfabbb7dbdaaa35b9f3ac41baf` |
 | mz80kj_mz80kfdif.rom | MZ-80K floppy interface ROM (MZ-80FD) | `1f60027e8739313962a37edbf98172df7062df49` |
 | mz1e05_disk_interface.rom | MZ-700 floppy interface ROM (MZ-1E05) | `8e9ba9ae25b1e527857862656f626fcf2d015401` |
+
+## MZ-800 and MZ-1500
+
+Choose the model before inserting software. Both IPLs accept **C** for
+cassette and **M** for the resident MZ-700-compatible monitor. Press
+Play Tape after C. A bootable Quick Disk in slot 1 can start at power-on.
+In the CLI the cassette is slot 0. For example, use
+`--sync model=MZ-800 --media 0=program.mzf`.
+
+* MZ-1500 uses the Japanese font and KANA key. The 9Z-502M dump contains
+  1Z-009B at 0000–0FFF followed by the 6 KiB IPL and disk code for
+  E800–FFFF. Flappy boots from Flappy_A.mzq. Insert Flappy_B.mzq
+  when asked and press Space. TOSEC Ascend starts from cassette.
+* MZ-800 runs at 3.546875 MHz, 50 Hz. Set `mz700_mode` for older
+  software. The IPL tests this rear switch on CE bit 1 before jumping
+  to the loaded program. Sharp 9Z-504M is the default. The alternatives
+  in `monitor800` are full 16 KiB Willy monitors with fonts, as listed
+  by MAME's ROM_SYSTEM_BIOS. The Sharp image has 1Z-013B at 0000,
+  character data at ROM offset 1000 and extended firmware at 2000.
+  The reset jump goes to E800. The IPL copies the font to writable
+  character memory using IN E0 and IN E1 at E8A9–E8B6.
+* Both models support MZF, M12, MZT, WAV and CSW. To save from
+  MZ-700 BASIC insert a blank cassette, enter `SAVE "T"`, press
+  Record Tape and stop the deck after BASIC has finished. Save the
+  resulting CSW to keep it. For Quick Disk the shared Mitsumi drive
+  reads QD, QDF and MZQ. QD and QDF retain their formats. MZQ writes
+  export as QDF. Swapping a disk keeps its modified spiral in the queue.
+
+### Extended memory and ports
+
+The MZ-700 map above still applies in text mode, with extended firmware
+above the I/O registers. On the MZ-1500, OUT E5 with 1, 2 or 3 selects
+an 8 KiB programmable character plane at D000–EFFF. OUT E6 returns
+to the previous mapping. The second halves of the text and attribute
+pages contain programmable tile codes. PCG shifts the high bit first,
+opposite to the text ROM. On the MZ-800, IN E0 enables character ROM
+at 1000 and either character RAM at C000 in text mode or bitmap RAM
+at 8000 in graphics mode. IN E1 restores RAM. The bitmap window
+ends at 9FFF or BFFF depending on horizontal resolution. In graphics
+mode D000 is work RAM.
+
+| Port | Function |
+|---|---|
+| CC, CD on 800 | GDG write and read format. Plane select, logical operations, replace, masked paint and colour search. |
+| CE on 800 | Display mode and status. Bit 3 selects text. Bit 2 selects 640 dots, bit 1 combines both frames for greater depth and bit 0 selects the displayed frame. |
+| CF on 800 | Scroll and border registers selected by the high byte of the port. |
+| D0–D7 | 8255 and 8253 alongside the memory-mapped interface. |
+| E9 on 1500 | Write both SN76489s. |
+| F0–F1 reads | Independent active-low joystick inputs, directions and two triggers. |
+| F0 writes on 800 | Four palette entries or palette bank. |
+| F0–F1 writes on 1500 | PCG priority and eight-entry palette. |
+| F2–F3 | SN76489 stereo pair on 1500, F2 only on 800. The PIT speaker feeds both channels. |
+| F4–F7 | Quick Disk SIO A/B data and A/B control. The monitor contains its own driver. |
+| FC–FF | Z80 PIO control A/B, then data A/B. Printer stub and blanking interrupts. |
+
+The GDG has four 8 KiB pages. At 320 dots it displays two four-colour
+frames or a single 16-colour frame. At 640 dots it displays two
+two-colour frames or one four-colour frame. All modes have 200 lines.
+The PIO's PA4 clocks the 1Z-016A startup tune and PA5 wakes Uridium
+from HALT. The shared PIO's external input method drives channel B,
+so the adapter exchanges channels for this wiring.
+
+### Additional firmware
+
+| Dump | Description | SHA-1 |
+|---|---|---|
+| mz1500_9z-502m.rom | 9Z-502M | `c2ad8af2ef00db32afde54d5741b07de5d4da16a` |
+| mz1500_mz700fon.jpn | Same as mz.700jcg | `bd2cc750f2d2f63e50a59786668509e81a276e32` |
+| mz800_mz800.rom | 9Z-504M | `950ce4b51429916f8036e41ba6130fac149b36e4` |
+| mz800_800willy_en.rom | Willy English | `84a0316a3a52e6ad5c9d0f1c7365fca06f069566` |
+| mz800_800willy_ge.rom | Willy German | `68d988c816b644b4e52d2474a9159311d47c3790` |
+| mz800_800willy_jap.rom | Willy Japanese | `02647816cc33ba2162f84997974f7fe3bab1323a` |
+| mz1e14_quick_disk.rom | Separate 700 interface, identification only | `480abdb2c36def1c9ae50ae95e70a6b8d91b2575` |
+
+### Checks and remaining work
+
+MZ-800 BASIC 1Z-016A printed 42 in graphics mode. MZ-700 BASIC
+1Z-013B printed 42 and passed SAVE, NEW, LOAD and RUN on both machines.
+The 600-frame stereo WAVs contained 576000 samples per channel on the
+800 and 575581 on the 1500 (the existing PAL timing from MAME).
+The MZ-1500's Japanese television timing needs hardware confirmation.
+`[mz]` includes monitor replay, Quick Disk writes and state restore,
+GDG operations and cassette recording. See the [work log](sharp-progress.md).
+
+MAME marks both machines as incomplete. The GDG scroll window, exact
+palette intensities, read combinations, PCG priority and video bus waits
+need further hardware checks. Scanline rendering does not reproduce
+mid-line changes. The Willy loader was seen waiting at F37A. The
+Unicard-specific multi-file mzfloader image exceeds the shared MZQ
+reader's gap budget. The MZ-1500 5Z001 Quick Disk BASIC reached its
+free-memory message but failed before Ready. The optional floppy controllers described above
+remain limited to the older machines.
 
 ## References and licences
 
