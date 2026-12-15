@@ -359,6 +359,17 @@ TEST_CASE("Jupiter Ace keyboard: four rows as the machine has them", "[jupace]")
   CHECK(rows[0].keys.front().label == "1");
   CHECK(rows[0].keys[5].label == "6");  // the keys left to right, as on the machine, not in the matrix's order
   CHECK(rows[0].keys.back().label == "0");
+  constexpr std::uint8_t kGraphics[8] = {0x02, 0x01, 0x03, 0x08, 0x0A, 0x09, 0x0B, 0x80}; // from the character RAM
+  for (int key = 0; key < 8; ++key) {
+    bool found = false;
+    for (const auto& legend : rows[0].keys[static_cast<std::size_t>(key)].legends) {
+      if (legend.place == emu::KeyLegend::Place::Middle) {
+        CHECK(legend.graphic == kGraphics[key]);
+        found = true;
+      }
+    }
+    CHECK(found);
+  }
   REQUIRE(rows[1].keys.size() == 10);
   CHECK(rows[1].keys.front().label == "Q");
   CHECK(rows[1].keys.back().label == "P");

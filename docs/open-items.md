@@ -88,9 +88,9 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | Sharp MZ | [mz.md](mz.md) Checks and limits | MZ-1E05/MZ-80FD built; no MZ-700/MZ-80K disk software local (MZ-800 BASIC needs MZ-800 hardware), MZ-1E14 Quick Disk and MZ-800 unbuilt, MZ-1E05/80FD hardware timing inferred from their ROMs, MZ-1X03 joystick signalling, Japanese video timing, exact blanking, WAV/CSW captures against real recordings |
 | Sharp X1 | [x1.md](x1.md) Limitations | Gall Force's disk error, XZR and turbo Gandhara blank, Galaxian's colours; PCG timing and raster effects, byte-level DMA, the SIO with no peer, CAS playback unverified, D88 FM/HD and joined volumes; the CZ-8BS1 FM board out of scope. The MB8877's sector-search delay is held in the X1 core and belongs in the shared WD1793 |
 | Sorcerer | [sorcerer.md](sorcerer.md) Open items | **Tape CRC**, the video/disk unit's own disks (no local image), monitor variants, Word Processor PAC, tape SAVE, mid-line video |
-| Spectravideo | [svi.md](svi.md) §10 | SV-806 80-column card, FM track 0 / disk format, ZCPR3 image, printer and RS-232 cards, CAPS lamp, flash loading |
+| Spectravideo | [svi.md](svi.md) §10 | SV-806 80-column card, FM track 0 / disk format, ZCPR3 image, printer and RS-232 cards, flash loading |
 | TI-99/4A | [ti99.md](ti99.md) Decisions and open items | **Speech coefficients**, DIV timing, GROM READY, FD1771 command details, RPK banks, the CorComp card |
-| TRS-80 | [trs80.md](trs80.md) Open items | `crt_monitor`, the Model III date prompt in tests, printer and UART, Model 4, lower-case modification |
+| TRS-80 | [trs80.md](trs80.md) Open items | `crt_monitor`, printer and UART, Model 4, lower-case modification |
 | VTech Laser / VZ | [vtech.md](vtech.md) Open items | Loader acceleration (the ROM times every pulse) |
 | VIC-20 | [vic20.md](vic20.md) §10 | VIA CB1 shift modes, Tokra's $9000 test, banked cartridge menus, user port and RS-232, blanking timings |
 | ZX80 | [zx80.md](zx80.md) §9 | Loader acceleration, hi-res tricks, ZX Printer, MicroAce, 8K-ROM keyboard, border widths |
@@ -99,9 +99,6 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 
 ## Not recorded in a core's doc
 
-- **The CLI's PNG dump** (`vitrine-cli run --dump`) writes two rows for each scanline for every core drawn
-  through `crt_monitor`, because `src/host/avdump` ignores `VideoView::rows_per_line`. The GUI and the ffmpeg
-  dumps are right; the PNGs are squashed. Found by the Jupiter Ace worker.
 - **Model pictures still missing** (`ui/models/`, see its README): the Commodore SX-64 (its photographs keep the table), Philips NMS 8245, Sony
   HB-F1XD and HB-F1XV, and the C-BIOS models (no machine of their own); the Philips VG5000 and Casio PV-2000 (no free photograph of the whole
   machine: Commons has close-ups, and a solar-power chart under the PV-2000's name); the Thomson MO5E and TO9 (the TO9.jpg on Commons is a TO9+),

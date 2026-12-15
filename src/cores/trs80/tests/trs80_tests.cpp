@@ -384,6 +384,27 @@ TEST_CASE("TRS-80: the Model III boots TRSDOS from a DMK (local)", "[trs80][loca
     booted = text.find("TRSDOS") != std::string::npos && text.find("Enter Date") != std::string::npos;
   }
   CHECK(booted);
+  if (booted) {
+    type(*s, "12/15/26\n");
+    bool time_prompt = false;
+    for (int frame = 0; frame < 600 && !time_prompt; ++frame) {
+      run(*s, 1);
+      const auto text = screen_chars(*s);
+      time_prompt = text.find("Enter Time") != std::string::npos || text.find("TIME") != std::string::npos;
+    }
+    CHECK(time_prompt);
+    if (time_prompt) {
+      type(*s, "10:00:00\n");
+      bool ready = false;
+      for (int frame = 0; frame < 1200 && !ready; ++frame) {
+        run(*s, 1);
+        const auto text = screen_chars(*s);
+        ready = text.find("TRSDOS Ready") != std::string::npos;
+      }
+      INFO(screen_chars(*s));
+      CHECK(ready);
+    }
+  }
 }
 
 // A survey (hidden): each model's screen after a while, and the disk boots, for looking at the machine.

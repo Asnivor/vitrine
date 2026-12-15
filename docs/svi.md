@@ -69,7 +69,7 @@ The 32K BASIC ROM sits at &0000-&7FFF. The PSG's port B (register 15) is the ban
 | 2 | BK22 | an SV-807's upper 32K at &8000-&FFFF |
 | 3 | BK31 | an SV-807's lower 32K at &0000-&7FFF |
 | 4 | BK32 | the SV-807's other bank (not modelled separately: one card) |
-| 5 | CAPS | the CAPS LOCK lamp (not drawn) |
+| 5 | CAPS | the CAPS LOCK lamp |
 | 6 | ROM 2 | the cartridge's &8000-&BFFF half |
 | 7 | ROM 3 | its &C000-&FFFF half |
 
@@ -247,7 +247,6 @@ a game and draws nothing.
   (format) command is not exercised (Disk BASIC's `dskfmt` was not run); sector reads/writes are. `zcpr3.zip` (ZCPR3
   CP/M) loads its boot code to &D500 but stays on a black screen; not yet diagnosed.
 - **The other cards:** the SV-802 Centronics printer, the SV-805 RS-232, the SV-601/602/603 expander boxes.
-- **The CAPS LOCK lamp** is not drawn.
 - **Flash loading** of CAS blocks (the payload is parsed and kept, but the BIOS's byte reader is not answered from it).
 - **The composite television** decoder is the MSX's, reused unchanged; its PAL subcarrier against this crystal was not
   checked against a photograph.

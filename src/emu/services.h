@@ -383,6 +383,8 @@ public:
 
   [[nodiscard]] virtual std::vector<KeyboardRow> keyboard_layout() const = 0;
   [[nodiscard]] virtual KeyboardStyle keyboard_style() const { return {}; }
+  // The controls (KeyCap::control names) whose lamp is lit now, for keys with a lamp of their own.
+  [[nodiscard]] virtual std::vector<std::string> lit_keys() const { return {}; }
 };
 
 // ---- Media ------------------------------------------------------------------------------------

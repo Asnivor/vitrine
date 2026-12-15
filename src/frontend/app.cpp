@@ -3065,6 +3065,10 @@ void App::update_keyboard() {
     }
     return false;
   });
+  const auto lit_keys = osk->lit_keys();
+  ui_->set_keyboard_lit([&](const std::string& control) {
+    return std::find(lit_keys.begin(), lit_keys.end(), control) != lit_keys.end();
+  });
 }
 
 // A click on an on-screen key (see KeyPresser for how long it is held).

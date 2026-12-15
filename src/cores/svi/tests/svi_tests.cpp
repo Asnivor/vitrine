@@ -77,6 +77,20 @@ void run(host::Session& s, int frames) {
   }
 }
 
+TEST_CASE("SVI: the CAPS lamp follows PSG register 15", "[svi]") {
+  auto s = boot();
+  auto* keyboard = s->core().service<emu::OnScreenKeyboard>();
+  auto* debug = s->core().service<emu::Debuggable>();
+  REQUIRE(keyboard != nullptr);
+  REQUIRE(debug != nullptr);
+
+  REQUIRE(debug->set_register("Banks", 0xDF)); // bit 5 clear: the active-low CAPS lamp is lit
+  CHECK(keyboard->lit_keys() == std::vector<std::string>{"Key Caps"});
+
+  REQUIRE(debug->set_register("Banks", 0xFF)); // bit 5 set: the lamp is off
+  CHECK(keyboard->lit_keys().empty());
+}
+
 emu::MemoryDomain* domain(host::Session& s, std::string_view name) {
   for (auto* d : s.core().service<emu::MemoryDomains>()->domains()) {
     if (d->name() == name) {

@@ -276,8 +276,6 @@ so the pictures were reviewed with the duplicate rows removed; see the open item
     flagged track does not inject the error in the ACIA;
   - the recording is modelled at the ACIA's 8 us serial bits (25,000 per revolution), not the 4 us flux cells,
     because `.dti` stores decoded bytes; flux-level images are not read.
-- The graphics characters printed on the digit keys (the 2x2 block patterns) are not drawn on the on-screen
-  keyboard, only the symbol-shift legends and the shifted words.
 
 ## Decisions
 

@@ -18,6 +18,12 @@ using Place = KeyLegend::Place;
 // printed on the case. The style draws both (`ui/theme.rcss`, `.osk.jupace`).
 constexpr std::uint32_t kRed = 0xE03030;
 
+// In GRAPHICS mode digit keys 1-7 give character codes 1-7 and key 8 code 0, the block graphics the ROM copies
+// into character RAM at boot (read from that RAM: code 1 is the top right quadrant, 2 top left, 3 the top half, 4
+// bottom right, 5 the right half, 6 top left and bottom right, 7 all but bottom left; 0 is blank). As
+// KeyLegend::graphic: bit 0 top left, 1 top right, 2 bottom left, 3 bottom right; 0x80 a blank block.
+constexpr std::uint8_t kGraphics[8] = {0x02, 0x01, 0x03, 0x08, 0x0A, 0x09, 0x0B, 0x80};
+
 KeyCap cap(const Key& key, float width = 1.0f) {
   KeyCap k;
   k.control = std::string("Key ") + key.name;
@@ -28,6 +34,9 @@ KeyCap cap(const Key& key, float width = 1.0f) {
   k.legends.push_back({Place::Main, key.main});
   if (*key.symbol != 0) {
     k.legends.push_back({Place::TopRight, key.symbol, kRed});
+  }
+  if (key.name[0] >= '1' && key.name[0] <= '8') {
+    k.legends.push_back({Place::Middle, {}, 0, kGraphics[key.name[0] - '1']});
   }
   if (*key.shifted != 0) {
     // the words printed on the case above a key are long ("DELETE LINE", "INVERSE VIDEO"): two lines, as on the
