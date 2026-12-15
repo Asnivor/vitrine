@@ -241,7 +241,7 @@ public:
     if (machine_.keyboard) {
       for (const char* t :
            {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"}) {
-        tape_buttons_.push_back(controller_def_.add_button(t, "Tape"));
+        tape_buttons_.push_back(static_cast<std::uint32_t>(controller_def_.add_button(t, "Tape")));
       }
     }
     btn_reset_ = controller_def_.add_button("Reset", "Power");

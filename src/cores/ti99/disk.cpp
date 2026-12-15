@@ -18,7 +18,8 @@ using namespace devices;
 constexpr int kSectorBytes = 256;
 constexpr int kPc99Track = 3253; // FM track dump including gaps, ti99_dsk.cpp format notes
 constexpr int kMotorCycles = Console::kCpuHz * 423 / 100;       // 74123 one-shot, 4.23 seconds
-constexpr int kCcMotorCycles = Console::kCpuHz * 2115 / 1000;   // CorComp's 100K / 47uF one-shot
+// CorComp's 100K / 47uF one-shot; in 64 bits, as 3 MHz x 2115 overflows an int (it gave 0.68 s, not 2.1)
+constexpr int kCcMotorCycles = static_cast<int>(std::int64_t{Console::kCpuHz} * 2115 / 1000);
 constexpr int kMaxTracks = 80;
 
 int logical_track(int cylinder, int side, int tracks) {

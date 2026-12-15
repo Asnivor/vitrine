@@ -65,14 +65,14 @@ std::vector<std::uint8_t> read_zip(const std::filesystem::path& zip_path, const 
   REQUIRE(mz_zip_reader_init_mem(&archive, bytes.data(), bytes.size(), 0));
   int found = -1;
   const auto count = mz_zip_reader_get_num_files(&archive);
-  for (int i = 0; i < count; ++i) {
+  for (mz_uint i = 0; i < count; ++i) {
     mz_zip_archive_file_stat stat{};
     REQUIRE(mz_zip_reader_file_stat(&archive, static_cast<mz_uint>(i), &stat));
     if (stat.m_is_directory) {
       continue;
     }
     if (std::string(stat.m_filename).find(want) != std::string::npos) {
-      found = i;
+      found = static_cast<int>(i);
       break;
     }
   }

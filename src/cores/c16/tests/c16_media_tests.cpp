@@ -144,7 +144,9 @@ TEST_CASE("C16: a TAP's half waves play back from the deck to the cycle", "[c16]
   std::copy(sig, sig + 12, tap.begin());
   tap[12] = 2;
   tap[13] = 2;
-  for (std::uint8_t v : {25, 25, 53, 53, 105, 105, 25, 25}) tap.push_back(v);
+  for (const int v : {25, 25, 53, 53, 105, 105, 25, 25}) {
+    tap.push_back(static_cast<std::uint8_t>(v));
+  }
   tap[16] = static_cast<std::uint8_t>(tap.size() - 20);
   const double hz = 17'734'475.0 / 10.0;
   const auto halves = vitrine::cores::c16::c16_tap_half_waves(tap, hz);

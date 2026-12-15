@@ -1328,7 +1328,7 @@ public:
 
   void power_on() {
     // RAM at power-on: a fixed pattern, so a run repeats
-    std::fill(ram_.begin(), ram_.end(), 0x00);
+    std::fill(ram_.begin(), ram_.end(), std::uint8_t{0x00});
     const auto cycles = cpu_.TotalExecutedCycles;
     cpu_.Reset();
     cpu_.TotalExecutedCycles = cycles;

@@ -722,7 +722,7 @@ public:
     for (std::size_t i = 0; i < ram_.size(); ++i) {
       ram_[i] = (i & 0x80) == 0 ? 0x00 : 0xFF;
     }
-    std::fill(xram_.begin(), xram_.end(), 0xFF);
+    std::fill(xram_.begin(), xram_.end(), std::uint8_t{0xFF});
     const auto cycles = cpu_.TotalExecutedCycles;
     cpu_.Reset();
     cpu_.TotalExecutedCycles = cycles;
@@ -1557,7 +1557,7 @@ Fd5::Fd5(M5& m, std::vector<std::uint8_t> rom)
 }
 
 void Fd5::power_on() {
-  std::fill(ram_.begin(), ram_.end(), 0x00);
+  std::fill(ram_.begin(), ram_.end(), std::uint8_t{0x00});
   const auto disk = drive_.disk;
   drive_ = devices::FloppyDrive(devices::FloppyDriveProfile::kEme150);
   drive_.disk = disk;
