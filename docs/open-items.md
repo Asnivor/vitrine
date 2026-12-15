@@ -104,5 +104,5 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
   machine: Commons has close-ups, and a solar-power chart under the PV-2000's name); the Thomson MO5E and TO9 (the TO9.jpg on Commons is a TO9+),
   the Microbee PC85 and 128K, Apogey BK-01, the Pentagon 128, the Philips P2000M, the Exelvision EXL 100 and Exeltel (Commons' EXL 100
   photograph is mostly desk and monitor), the high-profile CBM-II (B128-80HP, CBM 710/720: the one photograph has no known author) and the
-  P500, and the Sharp X1 turbo models 40 and 10 (none on Commons). The Aquarius II, Laser 310, MZ-80A, TO8 and MO5 NR use a sister model's photo. The PET 4032 cut-out is rough at the edges. A cleaner photo would
+  P500, the Sharp X1 turbo models 40 and 10, and the Sharp MZ-1500, MZ-2000 and MZ-2200 (none on Commons). The Aquarius II, Laser 310, MZ-80A, TO8 and MO5 NR use a sister model's photo. The PET 4032 cut-out is rough at the edges. A cleaner photo would
   help, and it stands in for every full-keyboard PET.
