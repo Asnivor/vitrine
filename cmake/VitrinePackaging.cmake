@@ -49,6 +49,25 @@ install(FILES "${PROJECT_SOURCE_DIR}/LICENSE" "${PROJECT_SOURCE_DIR}/THIRD-PARTY
         DESTINATION "${VITRINE_INSTALL_DOC}")
 install(DIRECTORY "${PROJECT_SOURCE_DIR}/licenses/" DESTINATION "${VITRINE_INSTALL_DOC}/licenses")
 
+# The licence texts of the libraries built into the programs: each vcpkg port's own copyright file, as
+# licenses/libraries/<port>.txt, so they always match the versions linked (THIRD-PARTY-NOTICES.md lists the
+# libraries). Catch2 is for the tests only and isn't shipped. The RmlUi SDL_GPU backend is vendored.
+set(_vitrine_vcpkg_share "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share")
+if(VCPKG_INSTALLED_DIR AND VCPKG_TARGET_TRIPLET AND IS_DIRECTORY "${_vitrine_vcpkg_share}")
+  file(GLOB _vitrine_port_copyrights "${_vitrine_vcpkg_share}/*/copyright")
+  foreach(_copyright IN LISTS _vitrine_port_copyrights)
+    get_filename_component(_port_dir "${_copyright}" DIRECTORY)
+    get_filename_component(_port "${_port_dir}" NAME)
+    if(NOT _port STREQUAL "catch2")
+      install(FILES "${_copyright}" DESTINATION "${VITRINE_INSTALL_DOC}/licenses/libraries" RENAME "${_port}.txt")
+    endif()
+  endforeach()
+else()
+  message(WARNING "vcpkg's installed tree wasn't found: the package won't carry the libraries' licence texts")
+endif()
+install(FILES "${PROJECT_SOURCE_DIR}/external/rmlui_sdl_gpu/LICENSE.txt"
+        DESTINATION "${VITRINE_INSTALL_DOC}/licenses/libraries" RENAME "rmlui-sdl-gpu-backend.txt")
+
 # The MSVC C++ runtime (msvcp140, vcruntime140...) goes beside the programs, so the folder runs on a
 # machine without the Visual C++ Redistributable. Microsoft permits this app-local copy; the UCRT
 # itself is part of Windows 10 and later.

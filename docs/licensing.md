@@ -46,6 +46,9 @@ Apache-2.0 and GPL-3.0-only code, which a GPLv2 project cannot.
 5. **Vendored libraries** (`external/` or package-manager deps) are listed in
    THIRD-PARTY-NOTICES with their licence. They link into a GPL-3.0 binary, so they must be
    GPL-3.0-compatible.
+   Their licence texts ship in the package's `licenses/libraries/` folder: `cmake/VitrinePackaging.cmake`
+   installs each vcpkg port's own copyright file there (and the vendored RmlUi backend's licence), so the texts
+   always match the versions linked. A new dependency needs no extra step beyond its THIRD-PARTY-NOTICES row.
 
 ---
 
