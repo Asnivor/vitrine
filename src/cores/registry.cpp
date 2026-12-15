@@ -41,6 +41,7 @@
 #include "cores/pcw/pcw.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/crvision/crvision.h"
+#include "cores/x1/x1.h"
 #include "cores/sc3000/sc3000.h"
 #include "cores/svi/svi.h"
 #include "cores/super80/super80.h"
@@ -109,6 +110,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &exl100_factory(),
       &cbm2_factory(),
       &crvision_factory(),
+      &x1_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });

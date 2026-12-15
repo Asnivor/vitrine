@@ -66,6 +66,8 @@ add_library(vitrine_devices STATIC
   sound/reverb/freeverb.cpp
   sound/reverb/freeverb.h
   sound/sn76489/sn76489.cpp
+  io/z80dma/z80dma.cpp
+  io/z80dma/z80dma.h
   io/z80ctc/z80ctc.cpp
   io/z80ctc/z80ctc.h
   io/z80pio/z80pio.cpp
@@ -132,6 +134,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/drives/floppy_drive.h
   storage/floppy/formats/acorn/acorn_formats.cpp
   storage/floppy/formats/acorn/acorn_formats.h
+  storage/floppy/formats/d88/d88.cpp
+  storage/floppy/formats/d88/d88.h
   storage/floppy/formats/disk_formats.h
   storage/floppy/formats/dsk/dsk_format.cpp
   storage/floppy/formats/ct_raw/ct_raw_format.cpp

@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/io/z80dma/z80dma.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+TEST_CASE("Z80 DMA reads a fixed FDC port into incrementing RAM", "[x1][z80dma]") {
+  vitrine::devices::Z80Dma dma;
+  // B to A, two bytes to FFFF, increment A, fixed B at 0FFB, LOAD, ENABLE.
+  for (int value : {0x79, 0xFF, 0xFF, 1, 0, 0x14, 0x28, 0x8D, 0xFB, 0x0F, 0xCF, 0x87}) {
+    dma.write(static_cast<std::uint8_t>(value));
+  }
+  CHECK_FALSE(dma.ready(true));
+  REQUIRE(dma.ready(false));
+  CHECK(dma.source_io());
+  CHECK_FALSE(dma.destination_io());
+  CHECK(dma.source() == 0x0FFB);
+  CHECK(dma.destination() == 0xFFFF);
+  CHECK(dma.complete(1) == 8);
+  CHECK(dma.source() == 0x0FFB);
+  CHECK(dma.destination() == 0);
+  dma.complete(2);
+  CHECK_FALSE(dma.enabled());
+}
