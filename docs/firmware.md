@@ -772,6 +772,16 @@ file can also be chosen by hand for any id.
 | `cbm2.p500.kernal` | P500 KERNAL (901234-02) | optional | no | `p500_901234-02.u82`, 8192, `097197d4d08e0b82e0466a5f1fbd49a24f3d2523`, ideal |
 | `cbm2.p500.char` | P500 character generator (901225-01) | optional | no | `p500_901225-01.u76`, 4096, `adc7c31e18c7c7413d54802ef2f4193da14711aa`, ideal |
 
+## CreatiVision and Laser 2001 (`crvision`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `crvision.bios` | CreatiVision BIOS | optional | no | `crvision_crvision.u20`, 2048, `5ac620c529e4965efb5560fe824854a44c983757`, ideal |
+| `crvision.funvision` | FunVision BIOS | optional | no | `crvision_fnvision_funboot.rom`, 2048, `c280b20c8074ba9abb4be4338b538361dfae517f`, ideal |
+| `crvision.laser2001` | Laser 2001 BASIC | optional | no | `lasr2001_laser2001.rom`, 16384, `c12e098c14ac0724869053df2b63277a3e413802`, ideal |
+| `crvision.manager01` | Salora Manager 01 | optional | no | `manager_01`, 8192, `cd14ee74e787d24b76c166de484dae24206e219b`, ideal |
+| `crvision.manager23` | Salora Manager 23 | optional | no | `manager_23`, 8192, `467f5bcd62d0b4117c443e13373df8f3c45df7b2`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
