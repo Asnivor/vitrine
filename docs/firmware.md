@@ -508,6 +508,12 @@ file can also be chosen by hand for any id.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
+| `mz.800` | MZ-800 monitor and character ROM | optional | no | `9Z-504M`, 16384, `950ce4b51429916f8036e41ba6130fac149b36e4`, ideal |
+| `mz.willy_en` | Willy (English) | optional | no | `Willy (English)`, 16384, `84a0316a3a52e6ad5c9d0f1c7365fca06f069566`, ideal |
+| `mz.willy_ge` | Willy (German) | optional | no | `Willy (German)`, 16384, `68d988c816b644b4e52d2474a9159311d47c3790`, ideal |
+| `mz.willy_jap` | Willy (Japanese) | optional | no | `Willy (Japanese)`, 16384, `02647816cc33ba2162f84997974f7fe3bab1323a`, ideal |
+| `mz.1500` | MZ-1500 monitor (9Z-502M) | optional | no | `MZ-1500 monitor (9Z-502M)`, 10240, `c2ad8af2ef00db32afde54d5741b07de5d4da16a`, ideal |
+| `mz.1e14` | MZ-1E14 Quick Disk ROM | optional | no | `MZ-1E14 Quick Disk ROM`, 4096, `480abdb2c36def1c9ae50ae95e70a6b8d91b2575`, ideal |
 | `mz.700` | MZ-700 monitor ROM (1Z-013A) | optional | no | `MZ-700 monitor ROM (1Z-013A)`, 4096, `ef8f7399e86c1dc638a5cb83efdb73369c2b5735`, ideal |
 | `mz.700cg` | MZ-700 character ROM (Europe) | optional | no | `MZ-700 character ROM (Europe)`, 4096, `5128ad179a702f8e0bd9910a58bad8fbe4c20167`, ideal |
 | `mz.700j` | MZ-700 monitor ROM (1Z-009B) | optional | no | `MZ-700 monitor ROM (1Z-009B)`, 4096, `7b10d7965c541393e33a265bcf71a00314d2db7a`, ideal |
@@ -796,6 +802,16 @@ file can also be chosen by hand for any id.
 | `x1.kanji3` | Sharp X1 kanji3 ROM | optional | no | `x1turbo40_kanji3.rom`, 32768, `273f3329c70b332f6a49a3a95e906bbfe3e9f0a1`, ideal |
 | `x1.kanji4` | Sharp X1 kanji4 ROM | optional | no | `x1turbo40_kanji4.rom`, 32768, `d3fd24892bb1948c4697dedf5ff065ff3eaf7562`, ideal |
 | `x1.x1turbo` | Sharp X1 turbo model 10 IPL | optional | no | `x1turbo_ipl.x1t`, 32768, `44620f57a25f0bcac2b57ca2b0f1ebad3bf305d3`, ideal |
+
+## MZ-80B (`mz80b`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mz80b.80b` | MZ-80B IPL | optional | no | `MZ-80B IPL`, 2048, `d2b8167cc77ad023a807198993cb5e7a94c9e19e`, ideal |
+| `mz80b.80bcg` | MZ-80B font | optional | no | `MZ-80B font`, 2048, `99b206af5c9845995733d877e9e93e9681b982a8`, ideal |
+| `mz80b.2000` | MZ-2000 IPL | optional | no | `MZ-2000 IPL`, 2048, `692814ffc2cf50fa8bf9e30c96ebe4a9ee536a86`, ideal |
+| `mz80b.2000cg` | MZ-2000 and MZ-2200 font | optional | no | `MZ-2000 and MZ-2200 font`, 2048, `6adcdab9e4647429dd8deb73146264746b5eccda`, ideal |
+| `mz80b.2200` | MZ-2200 IPL | optional | no | `MZ-2200 IPL`, 2048, `6b1f0620945c5492475ea1694bd09a3fcf88549d`, ideal |
 
 ## Jukebox (`jukebox`)
 
