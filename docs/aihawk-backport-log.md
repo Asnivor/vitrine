@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-11-04 19:33 +0000**
+**Last updated: 2026-12-16 08:16 +0000**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -14,6 +14,26 @@ hash filled in, a correction) keeps its own timestamp and gets an "Amended <time
 also look for amendments newer than your mark.
 
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
+
+---
+
+## 2026-12-16 08:16 +0000: Z80AOpt: IM 0 with a driven data bus executes the byte
+
+**What was wrong:** `src/BizHawk.Emulation.Cores/CPUs/Z80AOpt/Z80A.cs` (the IM 0 case of the interrupt response)
+sends any bus value other than &FF to `INTERRUPT_0` in `Interrupts.cs`, still the old stub: an acknowledge, then
+`RD_INC, ALU, PCl, PCh`, which reads and skips the byte at PC and takes no interrupt. The &FF path (RST 38 at IM 1's
+timing, commit 90d63375b) is right and is unchanged.
+
+**Found with:** NEC's PC-80S31 disk unit, whose ROM waits in IM 0 with EI/HALT for each byte (02FE) while the board
+puts a NOP on the bus: the stub skipped the IN after the HALT. In CPCHawk the Plus ASIC's vector reaches the same
+path if a cartridge enables interrupts in IM 0.
+
+**Fix:** keep the bus value (`Regs[DB]`) and decode it as the next instruction after a 6 T-state acknowledge (an M1
+with two wait states, Zilog's "Mode 0"; MAME z80.cpp), through a new micro-op that calls `FetchInstruction` with
+`opcode = Regs[DB]` and steps neither PC nor R (the acknowledge's refresh already stepped R). NOP: 6 T-states,
+resumes after the HALT. RST p: 13 T-states, the unstepped PC pushed, MEMPTR = p. Vitrine:
+`src/devices/cpu/z80/z80_interrupts.inl` (`INTERRUPT_0`), `z80.h` (`OP_DB`), `z80_execute.inl`, tests in
+`src/devices/cpu/z80/tests/z80_interrupt_tests.cpp`. Commit: (to come).
 
 ---
 

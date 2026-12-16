@@ -52,6 +52,12 @@ void ExecuteOne()
       // NOTE: Check how halt state effects the DB
       Regs[DB] = 0xFF;
       break;
+    case OP_DB:
+      opcode = static_cast<byte>(Regs[DB]);
+      FetchInstruction();
+      instr_pntr = bus_pntr = mem_pntr = irq_pntr = 0;
+      I_skip = true;
+      break;
     case HALT_NOP:
       temp_R = static_cast<byte>(Regs[R] & 0x7F);
       temp_R++;
@@ -582,13 +588,20 @@ void ExecuteOne()
       switch (interruptMode)
       {
         case 0:
+        {
           // IM 0 executes whatever the device puts on the data bus during the acknowledge. Nothing
           // drives it on the Spectrum or the CPC, so the pull-ups read &FF - RST 38, which is exactly
-          // IM 1's call, at IM 1's 13 T-states. A driven bus (the Plus ASIC's vector) would be an
-          // arbitrary instruction; that path is still the old stub, which takes no interrupt.
-          if (_link.FetchDB() == 0xFF) INTERRUPT_1();
-          else INTERRUPT_0(0);
+          // IM 1's call, at IM 1's 13 T-states. A driven bus (the Plus ASIC's vector, an interrupt
+          // controller's RST or NOP) is decoded as the next instruction: see INTERRUPT_0.
+          const byte bus = _link.FetchDB();
+          if (bus == 0xFF) INTERRUPT_1();
+          else
+          {
+            Regs[DB] = bus;
+            INTERRUPT_0(0);
+          }
           break;
+        }
         case 1:
           INTERRUPT_1();
           break;

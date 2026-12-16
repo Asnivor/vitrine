@@ -10,6 +10,19 @@ the block-instruction repeat flags, HALT's refresh and interrupt sampling, EI/DI
 `LD A,I/R` P/V on interrupt, and the decremented B on the bus for OUTI/OUTD/OTIR/OTDR.
 Licence: MIT (BizHawk team) for the original, GPL-3.0-or-later for the changes.
 
+## Changes made here, not in BizHawk
+
+Re-apply these by hand after re-running the converter.
+
+- **IM 0 with a driven data bus** (`z80_interrupts.inl` `INTERRUPT_0`, the `OP_DB` micro-op in `z80.h` and
+  `z80_execute.inl`, the IM 0 case of the interrupt response). BizHawk's stub read and skipped the byte at PC and
+  took no interrupt. Now the byte the device supplies (from `FetchDB`, sampled once when the interrupt is accepted,
+  kept in `Regs[DB]`) is decoded as the next instruction after a 6 T-state acknowledge (an M1 with two wait states),
+  without stepping PC or R: NOP takes 6 T-states and resumes after a HALT, RST p takes 13 with the unstepped PC
+  pushed and MEMPTR = p (Zilog's user manual, "Mode 0"; MAME z80.cpp). An idle bus (FF) is untouched: it is still
+  IM 1's response, byte for byte. `tests/z80_interrupt_tests.cpp` pins all three. The device sees `FetchDB` before
+  the acknowledge's IORQ, as before; one that changes its vector between the two would differ from hardware.
+
 - `z80.h`: the class template, written by hand: micro-op and register constants, state, reset,
   interrupt lines and savestates.
 - `z80_*.inl`: the instruction tables, operations and the per-T-state executor, converted

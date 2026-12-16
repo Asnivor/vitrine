@@ -159,18 +159,9 @@ void Pc80s31::clock() {
   cpu_.ExecuteOne();
 }
 
-std::uint8_t Pc80s31::Link::FetchDB() {
-  // The ROM at 02FE expects a NOP on IM 0 acknowledge. Vitrine's
-  // INTERRUPT_0 ends with RD_INC at PC, so compensate for that increment
-  // to resume at the IN instruction immediately after HALT.
-  using Cpu = Z80<Link>;
-  auto& cpu = unit_->cpu_;
-  if (unit_->vector_ == 0 && cpu.InterruptMode() == 0) {
-    const auto pc = cpu.reg16(Cpu::PCl, Cpu::PCh);
-    cpu.set_reg16(Cpu::PCl, Cpu::PCh, static_cast<std::uint16_t>(pc - 1));
-  }
-  return unit_->vector_;
-}
+// The disk ROM waits in IM 0 with EI/HALT for each byte (02FE) and the board puts a NOP on the bus, so the Z80
+// resumes at the IN after the HALT.
+std::uint8_t Pc80s31::Link::FetchDB() { return unit_->vector_; }
 
 std::uint8_t Pc80s31::Link::ReadMemory(std::uint16_t address) {
   if (address < unit_->rom_.size()) {

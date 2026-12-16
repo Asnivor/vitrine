@@ -120,6 +120,10 @@ public:
   static constexpr ushort IORQ = 75;
   // One internal NOP while halted: a 4 T-state M1 with its refresh, so R steps once.
   static constexpr ushort HALT_NOP = 76;
+  // IM 0 with a driven data bus: decode the byte the device supplied during the acknowledge (in Regs[DB]) as the
+  // next instruction. Unlike OP_F there is no memory fetch, and neither PC nor R steps: the opcode came from the bus,
+  // and the acknowledge's own refresh has already stepped R.
+  static constexpr ushort OP_DB = 77;
 
   // ---- register indices into Regs ----
   static constexpr ushort PCl = 0;

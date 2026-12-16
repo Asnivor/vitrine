@@ -26,6 +26,13 @@ void NMI_()
   IRQS = 11;
 }
 
+// IM 0 with a driven data bus. The acknowledge is an M1 cycle lengthened by two wait states, and the byte the
+// device puts on the bus is executed as an instruction: Zilog's Z80 user manual ("Mode 0": the instruction takes
+// two more clock cycles than it normally would), MAME z80.cpp take_interrupt. The opcode reaches the decoder at
+// T5, where a normal fetch's reaches it at T3, so the instruction's own microcode follows the same way: NOP takes
+// 6 T-states, RST p 13 with its return address the unstepped PC and MEMPTR = p. A multi-byte instruction reads its
+// operands from memory at PC, as the Z80 does (the device must answer those reads, as an 8259's CALL does).
+// Replaces BizHawk's stub, which read and skipped the byte at PC and took no interrupt.
 void INTERRUPT_0(ushort src)
 {
   PopulateCURINSTR
@@ -33,13 +40,12 @@ void INTERRUPT_0(ushort src)
         IDLE,
         IORQ,
         WAIT,
-        IDLE,
-        WAIT,
-        RD_INC, ALU, PCl, PCh);
+        OP_DB,
+        OP);
 
-  PopulateBUSRQ(0, 0, 0, 0, PCh, 0, 0);
-  PopulateMEMRQ(0, 0, 0, 0, PCh, 0, 0);
-  IRQS = 7;
+  PopulateBUSRQ(0, 0, 0, 0, I, 0);
+  PopulateMEMRQ(0, 0, 0, 0, I, 0);
+  IRQS = 6;
 }
 
 void INTERRUPT_1()
