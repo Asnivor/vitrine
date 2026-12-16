@@ -41,9 +41,9 @@ use averages for it too.
 
 ## Findings
 
-Figures for the core were measured on the mkII SR (V2, 4 MHz, 15 kHz, 25 rows) idling at BASIC over 600 frames.
+The table is the review as it was written, before the fixes; Status above says what has changed since. Figures for the core were measured on the mkII SR (V2, 4 MHz, 15 kHz, 25 rows) idling at BASIC over 600 frames.
 
-| # | Area | The core now | Real hardware | Effect |
+| # | Area | The core at the review | Real hardware | Effect |
 |---|---|---|---|---|
 | 1 | CPU clock | 4.000000 MHz | 3.9936 MHz (31.9488 / 8); 7.9872 MHz in 8 MHz mode. The PC-8001 is 4.000 MHz. | Everything 0.16% fast on the PC-8801 models, OPN pitch included. Small, but free to fix. |
 | 2 | Frame rate | Fixed 60 Hz, 260 lines | Set by the uPD3301's programming. Measured on the FH: 15 kHz 25 rows **62.422 Hz**, 20 rows 61.462 Hz; 24 kHz 25 rows **55.416 Hz**, 20 rows 56.424 Hz. M88 derives it from the CRTC (lines per row × (rows + retrace rows)). | Every game timed by VRTC runs about 4% slow at 15 kHz and 8% fast at 24 kHz. Music driven by VRTC is slow by the same amount. |
