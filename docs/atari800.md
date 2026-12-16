@@ -18,7 +18,7 @@ tapes on the 410 program recorder.
 | PIA | the shared MC6821, extended with CA1/CB1 interrupts and CA2 |
 | Memory | 8-52K (400/800), 16/64K (600XL), 64K, 130XE's 128K with separate ANTIC access, 320K RAMBO, 576K COMPY, 1088K RAMBO |
 | Disks | ATR, XFD, DCM, ATX; 810 or 1050 timing; D1-D4; written back as ATR |
-| Tapes | CAS (data and FSK chunks) and WAV (demodulated); motor from the PIA |
+| Tapes | CAS (data and FSK chunks) and WAV (demodulated); motor from the PIA; OS output captured as CAS on SAVE |
 | Cartridges | 60-odd CAR types (atari800's numbering): standard, XEGS/switchable XEGS, MegaCart, Williams, Express, Diamond, SpartaDOS X, OSS, Atarimax, Bounty Bob, SIC!, Turbosoft, Blizzard, Phoenix... |
 | Programs | XEX/COM/EXE/OBX through Vitrine's own boot loader on a made disk |
 | Debug | MemoryDomains (Main RAM, Extended RAM, System Bus, OS ROM, BASIC ROM), Debuggable, Disassembler, Tracer, ExecHooks |
@@ -77,6 +77,15 @@ XL/XE map follows PORTB (bit 0 the OS ROM, bit 1 BASIC, bit 7 the self-test, bit
 XEGS's game); the cartridge's RD4/RD5 take $8000-$BFFF over; TRIG3 senses RD5 and the XEGS's TRIG2 its keyboard.
 
 The PIA's register selects are crossed on the Atari (A0 to RS1): $D300 PORTA, $D301 PORTB, $D302 PACTL, $D303 PBCTL.
+
+### Tape recording
+
+The 410/1010's motor gates capture. Record Tape starts a fixed 64 KB recording; bytes written to POKEY SEROUT are
+grouped into CAS data records when the write gap exceeds 50 ms, and POKEY's linked AUDF3/AUDF4 timer supplies the baud
+chunk (channels 3 and 4 joined on the 1.79 MHz clock: 600 baud for the OS's &05CC). The first record's gap is the
+time from Record Tape to its first byte, at most 20 s (the OS's own leader). Stop Tape ends it. The tape slot
+writes the recording back as CAS, and a blank tape provides only a FUJI chunk. With **Boot media when inserted**
+on, putting a tape in reboots to boot it, so turn it off to CSAVE to a blank tape or CLOAD a BASIC one.
 
 ### Booting media
 
@@ -163,6 +172,7 @@ Shipped: AltirraOS 3.44 (400/800 and XL/XE) and Altirra BASIC 1.59 (`firmware/at
 - every model boots to READY (local: Atari's ROMs), and AltirraOS with Altirra BASIC (shipped);
 - the frame rates and the picture's size; determinism (save at N/2, replay, compare) on three models;
 - the trace, registers and exec hook, and that tracing changes nothing;
+- BASIC `CSAVE`/`SAVE "C:"` recordings round-trip as CAS, and a halfway savestate preserves the recording;
 - local media: Jumpman (ATR), Bruce Lee (ATX), Boulder Dash (XEX), Pac-Man (cartridge); a made-up XEX through the
   loader (shipped).
 
@@ -197,5 +207,5 @@ Failing, and why:
 - Acid800's remaining failures (above): ANTIC's abnormal DMA, the hi-res collision bug, phantom P/M DMA, pseudo
   mode E, POKEY's serial output timing, DLI timing's last case.
 - POKEY: the keyboard's phantom keys.
-- Tape recording (SAVE to tape), and FSK turbo chunks (pwm*).
+- FSK turbo chunks (pwm*).
 - The 850 interface, printers.

@@ -5,6 +5,7 @@
 // atari800; AltirraOS and Altirra BASIC are shipped), replays deterministically, and loads real software from each
 // medium (local only: tests/data/local/atari800).
 
+#include "cores/atari800/tape.h"
 #include "cores/registry.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
@@ -87,6 +88,45 @@ std::vector<std::uint8_t> read_file(const std::filesystem::path& p) {
 }
 
 bool have_atari_roms() { return std::filesystem::exists(local_firmware() / "atarixl-rev2.rom"); }
+
+void press(host::Session& s, std::initializer_list<std::string> names, int frames = 3) {
+  auto in = s.make_input();
+  for (const auto& name : names) {
+    in.set_pressed(*s.controller().find_button(name), true);
+  }
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(in);
+  }
+  run(s, 3);
+}
+
+void type(host::Session& s, const std::string& text) {
+  for (const char c : text) {
+    if (c == '\n') {
+      press(s, {"Key Return"});
+    } else if (c == ' ') {
+      press(s, {"Key Space"});
+    } else if (c == '*') {
+      press(s, {"Key *"});
+    } else if (c == '.') {
+      press(s, {"Key ."});
+    } else if (c == ',') {
+      press(s, {"Key ,"});
+    } else if (c == '/') {
+      press(s, {"Key /"});
+    } else if (c == ';') {
+      press(s, {"Key ;"});
+    } else if (c == '-') {
+      press(s, {"Key -"});
+    } else if (c == '=') {
+      press(s, {"Key ="});
+    } else if (c >= 'a' && c <= 'z') {
+      press(s, {std::string("Key ") + static_cast<char>(c - 'a' + 'A')});
+    } else {
+      press(s, {std::string("Key ") + c});
+    }
+  }
+}
 
 } // namespace
 
@@ -223,6 +263,111 @@ TEST_CASE("Atari800: a program file becomes a disk that boots it", "[atari800]")
   run(*s, 600);
   CHECK(peek(*s, 0x2C8) == 0x34);
   CHECK(peek(*s, 0x2000) == 0xA9);
+}
+
+// An 800XL for the tape tests, with autostart off: a tape put in is CSAVEd to or CLOADed from, not booted.
+namespace {
+emu::SettingsValues tape_sync() {
+  auto sync = sync_for("800XL");
+  sync.set("autostart", false);
+  return sync;
+}
+} // namespace
+
+TEST_CASE("Atari800: BASIC CSAVE recordings reload as CLOAD programs (local)", "[atari800][atari800-tape][local]") {
+  if (!have_atari_roms()) {
+    SKIP("Atari's ROMs are local only");
+  }
+
+  auto source = boot(tape_sync());
+  run(*source, 300);
+  type(*source, "10 PRINT 6*7\n");
+  run(*source, 20);
+
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(deck != nullptr);
+  REQUIRE(bay != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(deck->media_slot(), blank->image, "blank.cas");
+
+  press(*source, {"Record Tape"});
+  REQUIRE(deck->tape_recording());
+  type(*source, "CSAVE");
+  press(*source, {"Key Return"});
+  run(*source, 60);
+  press(*source, {"Key Return"});
+  run(*source, 3000); // (the OS's leader is about 20 s, then the records)
+  press(*source, {"Stop Tape"});
+  CHECK_FALSE(deck->tape_recording());
+
+  const auto saved = bay->written(deck->media_slot(), 0);
+  INFO(screen(*source));
+  REQUIRE(saved.has_value());
+  CHECK(saved->extension == "cas");
+  CHECK(cores::atari800::is_cas(saved->image));
+  std::vector<devices::TapeBlock> blocks;
+  CHECK_NOTHROW(blocks = cores::atari800::tape_blocks(saved->image, "recorded.cas", 1789773));
+  CHECK_FALSE(blocks.empty());
+
+  auto target = boot(tape_sync());
+  run(*target, 300);
+  target->insert_media(deck->media_slot(), saved->image, "recorded.cas");
+  type(*target, "CLOAD");
+  press(*target, {"Key Return"});
+  press(*target, {"Play Tape"});
+  run(*target, 60);
+  press(*target, {"Key Return"}); // (the key for the OS's beep, as on the CSAVE side)
+  run(*target, 3000);
+  INFO("AFTER CLOAD\n" << screen(*target));
+  CHECK(screen(*target).find("READY") != std::string::npos);
+  type(*target, "RUN\n");
+  run(*target, 30);
+  CHECK(screen(*target).find("42") != std::string::npos);
+}
+
+TEST_CASE("Atari800: a halfway CSAVE savestate preserves the recording", "[atari800][atari800-tape][local]") {
+  if (!have_atari_roms()) {
+    SKIP("Atari's ROMs are local only");
+  }
+
+  auto source = boot(tape_sync());
+  run(*source, 300);
+  type(*source, "10 PRINT 6*7\n");
+  run(*source, 20);
+
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(deck != nullptr);
+  REQUIRE(bay != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(deck->media_slot(), blank->image, "blank.cas");
+  press(*source, {"Record Tape"});
+  type(*source, "CSAVE");
+  press(*source, {"Key Return"});
+  run(*source, 60);
+  press(*source, {"Key Return"});
+  run(*source, 300);
+
+  const auto state = source->save_state();
+  auto reloaded = boot(tape_sync());
+  reloaded->insert_media(deck->media_slot(), blank->image, "blank.cas");
+  reloaded->load_state(state);
+
+  run(*source, 2700);
+  press(*source, {"Stop Tape"});
+  run(*reloaded, 2700);
+  press(*reloaded, {"Stop Tape"});
+
+  const auto original = bay->written(deck->media_slot(), 0);
+  auto* reloaded_bay = reloaded->core().service<emu::MediaBay>();
+  REQUIRE(original.has_value());
+  REQUIRE(reloaded_bay != nullptr);
+  const auto restored = reloaded_bay->written(reloaded->core().service<emu::TapeDeckStatus>()->media_slot(), 0);
+  REQUIRE(restored.has_value());
+  CHECK(restored->image == original->image);
 }
 
 // A tool, not a check: which frames the drive steps (and how far) or switches its motor while a disk boots, as the

@@ -5,6 +5,7 @@
 
 #include "cores/atari800/cartridge.h"
 #include "cores/atari800/sio.h"
+#include "cores/atari800/tape.h"
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/io/mc6821/mc6821.h"
 #include "devices/sound/pokey/pokey.h"
@@ -130,7 +131,16 @@ public:
   [[nodiscard]] const devices::TapeDeck& deck() const { return deck_; }
   void tape_press_play();
   void tape_press_stop();
+  void tape_start_recording();
+  void tape_stop_recording();
   [[nodiscard]] bool tape_play_down() const { return play_down_; }
+  [[nodiscard]] bool tape_recording() const { return tape_recording_; }
+  [[nodiscard]] bool tape_has_recording() const { return tape_record_count_ != 0 && tape_record_byte_count_ != 0; }
+  [[nodiscard]] std::uint16_t tape_record_baud() const { return tape_record_baud_; }
+  [[nodiscard]] std::span<const std::uint8_t> tape_record_bytes() const {
+    return std::span(tape_record_bytes_.data(), tape_record_byte_count_);
+  }
+  void tape_record_view(std::vector<TapeRecordView>& out) const;
 
   // ---- the ROMs, for memory domains ----
   [[nodiscard]] std::vector<std::uint8_t>& os_rom() { return os_; }
@@ -152,6 +162,7 @@ private:
   void update_pia_inputs();
   [[nodiscard]] std::uint8_t io_read(std::uint16_t address);
   void io_write(std::uint16_t address, std::uint8_t value);
+  void record_tape_byte(std::uint8_t value);
   [[nodiscard]] std::uint8_t io_peek(std::uint16_t address) const;
   [[nodiscard]] std::uint8_t portb() const;
 
@@ -191,6 +202,18 @@ private:
   std::uint32_t frame_cycle_ = 0;
   std::uint64_t cycles_ = 0;
   std::int64_t last_frame_cycles_ = 0;
+
+  static constexpr std::size_t kTapeByteLimit = 64 * 1024 - 1;
+  static constexpr std::size_t kTapeRecordLimit = 1024;
+  static constexpr std::uint64_t kTapeFirstGapMs = 20'000;
+  std::array<std::uint8_t, kTapeByteLimit> tape_record_bytes_{};
+  std::array<std::uint32_t, kTapeRecordLimit> tape_record_starts_{};
+  std::array<std::uint16_t, kTapeRecordLimit> tape_record_gaps_{};
+  std::size_t tape_record_byte_count_ = 0;
+  std::size_t tape_record_count_ = 0;
+  std::uint64_t tape_record_last_cycle_ = 0;
+  std::uint16_t tape_record_baud_ = 600;
+  bool tape_recording_ = false;
 };
 
 }  // namespace vitrine::cores::atari800

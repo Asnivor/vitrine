@@ -831,6 +831,14 @@ private:
   }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     const int d = disk_of_slot(slot);
+    if (slot == tape_slot_) {
+      if (index != tapes_.current() || !machine_->tape_has_recording()) {
+        return std::nullopt;
+      }
+      std::vector<atari800::TapeRecordView> records;
+      machine_->tape_record_view(records);
+      return Written{atari800::write_cas(machine_->tape_record_baud(), records), "cas"};
+    }
     if (d < 0) {
       return std::nullopt;
     }
@@ -895,7 +903,9 @@ private:
   // ---- TapeDeckStatus ----
   [[nodiscard]] std::size_t media_slot() const override { return tape_slot_; }
   [[nodiscard]] bool loaded() const override { return machine_->deck().loaded(); }
-  [[nodiscard]] bool playing() const override { return machine_->deck().playing(); }
+  [[nodiscard]] bool playing() const override { return machine_->deck().playing() || machine_->tape_recording(); }
+  [[nodiscard]] bool tape_recording() const override { return machine_->tape_recording(); }
+  [[nodiscard]] std::optional<BlankTape> blank_tape() const override { return BlankTape{atari800::blank_cas(), "cas"}; }
   [[nodiscard]] int current_block() const override { return machine_->deck().current_block(); }
   [[nodiscard]] std::vector<std::string> blocks() const override {
     std::vector<std::string> out;
@@ -911,7 +921,7 @@ private:
     return static_cast<double>(machine_->deck().length_tstates()) / 3'500'000.0;
   }
   [[nodiscard]] Controls controls() const override {
-    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", ""};
+    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
   }
   [[nodiscard]] std::vector<TapeDeckStatus::Block> block_details() const override {
     return atari800::tape_block_details(machine_->deck());
@@ -1047,10 +1057,19 @@ private:
       }
       switch (t) {
         case 0: m.tape_press_play(); break;
-        case 1: m.tape_press_stop(); break;
+        case 1:
+          m.tape_stop_recording();
+          m.tape_press_stop();
+          break;
         case 2:
+          m.tape_stop_recording();
           m.tape_press_stop();
           m.deck().rewind();
+          break;
+        case 3:
+          m.tape_press_stop();
+          m.tape_start_recording();
+          m.tape_press_play();
           break;
         case 4:
         case 5:

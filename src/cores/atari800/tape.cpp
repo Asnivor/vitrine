@@ -45,6 +45,37 @@ bool is_cas(std::span<const std::uint8_t> image) {
   return image.size() >= 8 && image[0] == 'F' && image[1] == 'U' && image[2] == 'J' && image[3] == 'I';
 }
 
+namespace {
+
+void append_chunk(std::vector<std::uint8_t>& out, std::string_view id, std::span<const std::uint8_t> body,
+                  std::uint16_t aux) {
+  out.insert(out.end(), id.begin(), id.end());
+  out.push_back(static_cast<std::uint8_t>(body.size() & 0xFF));
+  out.push_back(static_cast<std::uint8_t>((body.size() >> 8) & 0xFF));
+  out.push_back(static_cast<std::uint8_t>(aux & 0xFF));
+  out.push_back(static_cast<std::uint8_t>((aux >> 8) & 0xFF));
+  out.insert(out.end(), body.begin(), body.end());
+}
+
+} // namespace
+
+std::vector<std::uint8_t> write_cas(std::uint16_t baud, std::span<const TapeRecordView> records) {
+  std::vector<std::uint8_t> out;
+  out.reserve(8 + 8 + static_cast<std::size_t>(records.size()) * 8);
+  append_chunk(out, "FUJI", std::span<const std::uint8_t>{}, 0);
+  append_chunk(out, "baud", std::span<const std::uint8_t>{}, baud);
+  for (const TapeRecordView& record : records) {
+    append_chunk(out, "data", record.bytes, record.gap_ms);
+  }
+  return out;
+}
+
+std::vector<std::uint8_t> blank_cas() {
+  std::vector<std::uint8_t> out;
+  append_chunk(out, "FUJI", std::span<const std::uint8_t>{}, 0);
+  return out;
+}
+
 std::vector<devices::TapeBlock> tape_blocks(std::span<const std::uint8_t> image, const std::string& name,
                                             std::uint32_t /*cpu_hz*/) {
   std::vector<devices::TapeBlock> out;
@@ -94,6 +125,9 @@ std::vector<devices::TapeBlock> tape_blocks(std::span<const std::uint8_t> image,
       at += 8 + len;
     }
     if (out.empty()) {
+      if (image.size() == 8) {
+        return out; // a blank tape (the FUJI chunk alone), to record on
+      }
       throw std::runtime_error(name + " has no records");
     }
     lead_in(out.front());

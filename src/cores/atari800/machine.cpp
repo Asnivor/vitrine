@@ -404,7 +404,12 @@ void Machine::io_write(std::uint16_t address, std::uint8_t value) {
       }
       break;
     }
-    case 0xD2: pokey_.write(reg & 0x0F, value, synth_, frame_cycle_); break;
+    case 0xD2:
+      pokey_.write(reg & 0x0F, value, synth_, frame_cycle_);
+      if ((reg & 0x0F) == 0x0D) {
+        record_tape_byte(value);
+      }
+      break;
     case 0xD3:
       pia_.write(pia_reg(address), value);
       if (is_xl(config_.model)) {
@@ -432,6 +437,73 @@ void Machine::tape_press_play() {
 void Machine::tape_press_stop() {
   play_down_ = false;
   update_tape();
+}
+
+void Machine::tape_start_recording() {
+  deck_.stop(false);
+  tape_recording_ = true;
+  tape_record_byte_count_ = 0;
+  tape_record_count_ = 0;
+  tape_record_last_cycle_ = cycles_;
+  tape_record_baud_ = 600;
+}
+
+void Machine::tape_stop_recording() { tape_recording_ = false; }
+
+void Machine::tape_record_view(std::vector<TapeRecordView>& out) const {
+  out.clear();
+  out.reserve(tape_record_count_);
+  for (std::size_t i = 0; i < tape_record_count_; ++i) {
+    const std::size_t start = tape_record_starts_[i];
+    const std::size_t end = i + 1 < tape_record_count_ ? tape_record_starts_[i + 1] : tape_record_byte_count_;
+    out.push_back({tape_record_gaps_[i], std::span(tape_record_bytes_.data() + start, end - start)});
+  }
+}
+
+void Machine::record_tape_byte(std::uint8_t value) {
+  if (!tape_recording_ || !motor_on()) {
+    return;
+  }
+
+  const std::uint64_t delta = cycles_ >= tape_record_last_cycle_ ? cycles_ - tape_record_last_cycle_ : 0;
+  tape_record_last_cycle_ = cycles_;
+  const std::uint64_t gap_ms = delta * 1000ull / static_cast<std::uint64_t>(cpu_hz());
+  if (tape_record_count_ == 0) {
+    // the first record's leader: from RECORD to the first byte, at most 20 s (the OS's own leader is about that)
+    tape_record_starts_[0] = 0;
+    tape_record_gaps_[0] = static_cast<std::uint16_t>(std::min<std::uint64_t>(gap_ms, kTapeFirstGapMs));
+    tape_record_count_ = 1;
+  } else if (gap_ms > 50) {
+    if (tape_record_count_ >= kTapeRecordLimit) {
+      tape_recording_ = false;
+      return;
+    }
+    tape_record_starts_[tape_record_count_] = static_cast<std::uint32_t>(tape_record_byte_count_);
+    tape_record_gaps_[tape_record_count_] = static_cast<std::uint16_t>(std::min<std::uint64_t>(gap_ms, 65535));
+    ++tape_record_count_;
+  }
+
+  if (tape_record_byte_count_ >= kTapeByteLimit) {
+    tape_recording_ = false;
+    return;
+  }
+  tape_record_bytes_[tape_record_byte_count_] = value;
+  ++tape_record_byte_count_;
+  if (tape_record_byte_count_ >= kTapeByteLimit) {
+    tape_recording_ = false;
+  }
+
+  // The serial clock: channels 3 and 4 joined (AUDCTL bit 3) with channel 3 on the 1.79 MHz clock (bit 5) count
+  // AUDF3/AUDF4 + 7 cycles a half-bit (the OS's 600 baud: &05CC, 1,789,790 / (2 x 1,491) = 600.2). Otherwise 600.
+  tape_record_baud_ = 600;
+  if ((pokey_.audctl() & 0x28) == 0x28) {
+    const std::uint32_t divisor =
+        (static_cast<std::uint32_t>(pokey_.audf(2)) | (static_cast<std::uint32_t>(pokey_.audf(3)) << 8)) + 7;
+    const std::uint32_t baud = (static_cast<std::uint32_t>(cpu_hz()) + divisor) / (2 * divisor);
+    if (baud >= 50 && baud <= 19200) {
+      tape_record_baud_ = static_cast<std::uint16_t>(baud);
+    }
+  }
 }
 
 // The tape moves while PLAY is down and the PIA's CA2 holds the motor on (low).
@@ -529,7 +601,7 @@ void Machine::execute_frame() {
 }
 
 void Machine::sync_state(emu::StateArchive& ar) {
-  ar.section("Atari800Machine", 1, [&] {
+  ar.section("Atari800Machine", 2, [&] {
     cpu_.sync_state(ar);
     antic_.sync_state(ar);
     gtia_.sync_state(ar);
@@ -538,6 +610,20 @@ void Machine::sync_state(emu::StateArchive& ar) {
     synth_.sync_state(ar);
     sio_.sync_state(ar);
     deck_.sync_state(ar);
+    if (ar.section_version() >= 2) {
+      ar.sync("tape_recording", tape_recording_);
+      ar.sync("tape_record_count", tape_record_count_);
+      ar.sync("tape_record_byte_count", tape_record_byte_count_);
+      ar.sync("tape_record_last_cycle", tape_record_last_cycle_);
+      ar.sync("tape_record_baud", tape_record_baud_);
+      ar.sync_array("tape_record_starts", std::span(tape_record_starts_));
+      ar.sync_array("tape_record_gaps", std::span(tape_record_gaps_));
+      ar.sync_array("tape_record_bytes", std::span(tape_record_bytes_));
+      if (ar.is_reading()) {
+        tape_record_byte_count_ = std::min(tape_record_byte_count_, kTapeByteLimit);
+        tape_record_count_ = std::min(tape_record_count_, kTapeRecordLimit);
+      }
+    }
     ar.sync("play_down", play_down_);
     ar.sync("tape_moving", tape_moving_);
     ar.sync_vector("ram", ram_);
