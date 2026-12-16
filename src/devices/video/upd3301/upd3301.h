@@ -21,6 +21,12 @@ public:
   void accept(std::uint8_t value);
   void latch(int row);
   int height() const { return (format_[2] & 31) + 1; }
+  // The frame the programmed format describes: the display rows, then the vertical retrace rows (the reset
+  // command's fourth parameter, bits 5-7, plus one), all of height() rasters. False until a reset command has
+  // received all five parameters.
+  int rows() const { return (format_[1] & 63) + 1; }
+  int retrace_rows() const { return ((format_[3] >> 5) & 7) + 1; }
+  bool programmed() const { return programmed_; }
   int colour(int column) const { return colours_[column] >> 5; }
   int pattern(int column, int scan, std::span<const std::uint8_t, 2048> font, bool high) const;
   void sync_state(emu::StateArchive& archive);
@@ -35,7 +41,7 @@ private:
   std::uint8_t colour_ = 0xE8, effect_ = 0;
   int command_ = 0, index_ = 0, remaining_ = 0, received_ = 0;
   int row_ = 0, blink_ = 0, status_ = 0;
-  bool reverse_ = false, cursor_on_ = false;
+  bool reverse_ = false, cursor_on_ = false, programmed_ = false;
 };
 
 } // namespace vitrine::devices

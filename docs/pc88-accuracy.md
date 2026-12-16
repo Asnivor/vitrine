@@ -23,6 +23,15 @@ from, so that the fixes can be checked against real hardware.
 - **MAME** `pc8801.cpp`: the clocks (31.9488 MHz / 8, 14.318 MHz and 21.0526 MHz pixel clocks); it lists wait states
   as a TODO, so it is not a reference for them.
 
+## Status
+
+Fixed in December 2026 (see [pc88.md](pc88.md), Timing): items 1 to 10, checked against the FH by `[pc88timing]`
+(the test programs' counts in seven modes) and `[pc88frames]` (the four measured frame rates). Item 11 was already
+right: the core's VRTC is the programmed retrace period once the frame follows the uPD3301. Two details came out
+of the fit that the table below does not show: at 4 MHz the memory wait switch delays reads and fetches but not
+writes, and in V1S without the high-speed bit a GVRAM access in the display period costs about 89 cycles (102 at
+8 MHz), not M88's 42, once the retrace lines are allowed for. Item 13 (the Z80's IM 0) remains open.
+
 ## Findings
 
 Figures for the core were measured on the mkII SR (V2, 4 MHz, 15 kHz, 25 rows) idling at BASIC over 600 frames.

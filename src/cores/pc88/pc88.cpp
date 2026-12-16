@@ -35,14 +35,16 @@ namespace vitrine::cores {
 namespace {
 using namespace vitrine::emu;
 
-constexpr int kClock = 4'000'000;
+// The PC-8801 family runs from a 31.9488 MHz crystal divided by 8 (MAME pc8801.cpp, MASTER_CLOCK; QUASI88's
+// 3.9936 MHz), doubled in the FH/MH and later's 8 MHz mode. The PC-8001 has its own 4 MHz crystal.
+constexpr int kClock88 = 3'993'600;
+constexpr int kClock80 = 4'000'000;
 constexpr int kWindow = 0x8000;
 constexpr int kFourthRom = 0x6000;
 constexpr int kGraphics = 0xC000;
 constexpr int kText = 0xF000;
 constexpr int kPlane = pc88::Video::kPlane;
 constexpr int kDisplayChannel = 2;
-constexpr int kFrameRate = 60;
 constexpr int kTimerRate = 600;
 constexpr int kBeeperRate = 2400;
 constexpr int kSerialIrq = 1;
@@ -57,6 +59,10 @@ constexpr int kExtendedGraphics = 0x40;
 constexpr int kMaskSound = 0x80;
 constexpr int kAluEnable = 0x80;
 constexpr int kRamRead = 1;
+constexpr int kGraphicsHighSpeed = 0x10; // port 40 bit 4: V1S graphics high-speed mode
+// Line timing as a fraction of the CPU clock: 896 dots at 315/22 MHz, 848 at 21.0526 MHz.
+constexpr std::int64_t kLineDen15 = 315'000'000;
+constexpr std::int64_t kLineDen24 = 210'526'000;
 constexpr int kRamWrite = 0x10;
 
 enum Port {
@@ -130,9 +136,9 @@ public:
       : model_(params.sync_settings.get_string("model")), pc80_(model_.starts_with("pc8001")),
         mk2_(model_ == "pc8001mk2"), enhanced_(!pc80_ && model_ != "pc8801" && model_ != "pc8801mk2"),
         opna_(model_ == "pc8801mh" || model_ == "pc8801fa" || model_ == "pc8801ma"),
-        high_(!pc80_ && params.sync_settings.get_bool("high")),
-        clock_(opna_ && params.sync_settings.get_bool("fast") ? 2 * kClock : kClock), video_(high_),
-        keyboard_(controller_, enhanced_), deck_(tape_link_, clock_ / 3'500'000.0) {
+        high_(!pc80_ && params.sync_settings.get_bool("high")), base_clock_(pc80_ ? kClock80 : kClock88),
+        fast_(opna_ && params.sync_settings.get_bool("fast")), clock_(fast_ ? 2 * base_clock_ : base_clock_),
+        video_(high_), keyboard_(controller_, enhanced_), deck_(tape_link_, clock_ / 3'500'000.0) {
     const auto& chips = pc88::chips(model_);
     const auto load = [&](const char* id, std::span<std::uint8_t> target, bool optional = false) {
       const auto data = id && params.firmware ? params.firmware(std::string("pc88.") + id) : std::nullopt;
@@ -171,7 +177,22 @@ public:
     fast_tape_ = !pc80_ && !settings.get_bool("nbasic");
     dip1_ = 0xD2 | (settings.get_bool("nbasic") ? 0 : 1) | (settings.get_bool("columns40") ? 4 : 0) |
             (settings.get_bool("rows20") ? 8 : 0);
-    dip2_ = enhanced_ && !settings.get_bool("v1") ? 0x79 : 0xF9;
+    // DSW2 bit 7 picks V1 (1) or V2 (0), bit 6 the high-speed mode (1: V1H, V2) or the standard one (0: V1S),
+    // MAME pc8801mk2sr's "BASIC speed select". DSW1 bit 6 is the memory wait switch (0 = on). Models before the
+    // mkII SR have neither: they run as the standard mode does (M88 memory.cpp, waitmode).
+    const std::string basic = settings.get_string("basic");
+    dip2_ = !enhanced_ ? 0xF9 : basic == "v2" ? 0x79 : basic == "v1h" ? 0xF9 : 0xB9;
+    mem_wait_ = enhanced_ && settings.get_bool("memory_wait");
+    if (mem_wait_) {
+      dip1_ &= static_cast<std::uint8_t>(~0x40);
+    }
+    // N-BASIC on the SR and later runs in the standard mode whatever the switch (M88 memory.cpp: waitmode).
+    high_speed_ = enhanced_ && basic != "v1s" && !settings.get_bool("nbasic");
+    // Waits measured on a PC-8801FH with Crazy Unit's test programs (t-m1, t-rom, t-ram): at 4 MHz no wait in the
+    // high-speed modes, one on each M1 in the standard ones, and with the memory wait switch on one on every memory
+    // access instead; at 8 MHz one on every access, two with the switch on.
+    general_wait_ = fast_ ? (mem_wait_ ? 2 : 1) : (mem_wait_ ? 1 : 0);
+    m1_wait_ = !fast_ && !high_speed_ && !mem_wait_ ? 1 : 0;
     if (mk2_) {
       dip1_ = settings.get_bool("nbasic") ? 0xFE : 0xFF;
       dip2_ = 0xFF;
@@ -182,7 +203,7 @@ public:
     if (opna_) {
       std::array<std::uint8_t, 8192> rhythm{};
       load("rhythm", rhythm);
-      sound_.emplace(2 * kClock / clock_, rhythm);
+      sound_.emplace(fast_ ? 1 : 2, rhythm);
     } else if (enhanced_) {
       sound_.emplace();
     }
@@ -224,7 +245,10 @@ public:
     }
     return keys;
   }
-  Rational refresh_rate() const override { return {60, 1}; }
+  // The 25-row frames N88-BASIC programs: 256 lines at 15.98 kHz (62.42 Hz) or 448 at 24.83 kHz (55.42 Hz).
+  Rational refresh_rate() const override {
+    return high_ ? Rational{21'052'600, 848ULL * 448} : Rational{315'000'000, 22ULL * 896 * 256};
+  }
   FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }
   AudioView audio() const override { return {audio_}; }
@@ -252,14 +276,15 @@ public:
     }
     polled_ = false;
     start_ = now();
-    fraction_ += clock_;
-    const int frame_cycles = fraction_ / kFrameRate;
-    fraction_ %= kFrameRate;
-    const int lines = video_.lines();
-    const int top = (lines - video_.active()) / 2;
+    const auto [lines, active] = frame_timing();
+    video_.set_timing(lines, active);
+    const int top = (lines - active) / 2;
+    const std::int64_t line_den = high_ ? kLineDen24 : kLineDen15;
+    const std::int64_t line_num = static_cast<std::int64_t>(clock_) * (high_ ? 848 * 10 : 896 * 22);
+    const bool slow_bus = clock_ == base_clock_;
     for (int line = 0; line < lines; ++line) {
-      blank_ = line < top || line >= top + video_.active();
-      if (line == top + video_.active()) {
+      blank_ = line < top || line >= top + active;
+      if (line == top + active) {
         pending_ |= kRetraceIrq; // VRTC, priority 1
       }
       cassette_.advance(now());
@@ -268,12 +293,15 @@ public:
       }
       video_.line(line, flags.render_video);
       dma_.set_dreq(kDisplayChannel, video_.crt_.requesting());
-      const int cycles = (line + 1) * frame_cycles / lines - line * frame_cycles / lines;
+      line_fraction_ += line_num;
+      const int cycles = static_cast<int>(line_fraction_ / line_den);
+      line_fraction_ %= line_den;
       for (int cycle = 0; cycle < cycles; ++cycle) {
-        if (clock_ == kClock || (now() & 1) == 0) {
+        const bool bus_tick = slow_bus || (now() & 1) == 0;
+        if (bus_tick) {
           unit_.clock();
         }
-        if (dma_.active() && (clock_ == kClock || (now() & 1) == 0)) {
+        if (dma_.active() && bus_tick) {
           dma_.clock();
         }
         if ((timer_ += kTimerRate) >= clock_) {
@@ -289,9 +317,16 @@ public:
           flush_sound();
         }
         cpu_.FlagI = requests() != 0;
-        if (reset_held_ || dma_.hrq() || wait_ > 0) {
-          if (wait_ > 0) {
+        // The text DMA holds the Z80 only when it reads main RAM (the standard modes); in the high-speed modes it
+        // reads the separate text RAM and the Z80 runs on (M88 pc88.cpp, dmac->ConnectRd; Crazy Unit's effective
+        // clock: 3,993,600 Hz with the display on in V2).
+        const bool dma_hold = (dma_.hrq() && !high_speed_) || dma_stall_ > 0;
+        if (reset_held_ || dma_hold || wait_ > 0) {
+          if (wait_ > 0 && !dma_hold) {
             --wait_;
+          }
+          if (dma_stall_ > 0) {
+            --dma_stall_;
           }
           ++cpu_.TotalExecutedCycles;
         } else {
@@ -306,6 +341,7 @@ public:
       sound_->end_frame();
       sound_event_ = sound_->next_event();
     }
+    const auto frame_cycles = static_cast<int>(now() - start_);
     rtc_.advance(frame_cycles, clock_);
     video_.end_frame();
     const auto cycles = static_cast<std::uint32_t>(frame_cycles);
@@ -323,6 +359,47 @@ public:
 
 private:
   std::int64_t now() const { return cpu_.TotalExecutedCycles; }
+
+  // The frame the uPD3301 is programmed for: display rows then retrace rows, each height() rasters. Before
+  // BASIC programs it (or if the format is nonsense) the 25-row frame of 256 or 448 lines.
+  std::pair<int, int> frame_timing() const {
+    const auto& crt = video_.crt_;
+    const int nominal = high_ ? 448 : 256;
+    const int nominal_active = high_ ? 400 : 200;
+    if (!crt.programmed()) {
+      return {nominal, nominal_active};
+    }
+    const int active = crt.rows() * crt.height();
+    const int lines = (crt.rows() + crt.retrace_rows()) * crt.height();
+    if (lines < 128 || lines > 640 || active >= lines) {
+      return {nominal, nominal_active};
+    }
+    return {lines, active};
+  }
+
+  // Waits on a memory access, from the PC-8801FH's counts in Crazy Unit's tests (each loop's pass time against
+  // the same loop's in the high-speed mode without waits):
+  // - main RAM and ROM: general_wait_, except that at 4 MHz the memory wait switch delays reads and fetches but
+  //   not writes (t-ram: 29EAH reading, 2C32H writing);
+  // - GVRAM while graphics are displayed, in the display period: 2 at 4 MHz and 5 at 8 MHz (t-gvram: 3001H against
+  //   3503H, 477BH against 54A5H, over a frame with 200 of 256 lines displayed); in the standard mode without
+  //   port 40's high-speed bit, about 89 at 4 MHz and 102 at 8 MHz (0FCDH against 2D86H, 1B3AH and 1B99H against 54A8H:
+  //   fitted with the retrace lines running at the hidden rate, and within 4% of the switch-on rows too);
+  // - GVRAM otherwise: as main RAM at 4 MHz, 3 at 8 MHz (4CBCH against 54A5H).
+  int access_wait(std::uint16_t address, bool write) {
+    const int general = write && !fast_ && mem_wait_ ? 0 : general_wait_;
+    if (pc80_ || address < kGraphics || (plane_ == 3 && !alu())) {
+      return general;
+    }
+    const bool shown = (video_.control_ & 8) != 0 && !blank_;
+    if (shown && !high_speed_ && (registers_[kSystem] & kGraphicsHighSpeed) == 0) {
+      return fast_ ? 102 : 89;
+    }
+    if (shown) {
+      return fast_ ? 5 : std::max(2, general);
+    }
+    return fast_ ? 3 : general;
+  }
 
   void reset(bool power) {
     if (power) {
@@ -388,7 +465,9 @@ private:
     return address;
   }
 
-  bool fast_text(int address) const { return enhanced_ && address >= kText && (registers_[kMisc] & kFastText) != 0; }
+  // The separate text RAM at F000 exists in the high-speed modes only, and port 32 bit 4 clear selects it for the
+  // CPU (M88 memory.cpp UpdateF0; "PC-8801 Programming - VRAM Information": bit 4 = 0 text VRAM, 1 main RAM).
+  bool fast_text(int address) const { return high_speed_ && address >= kText && (registers_[kMisc] & kFastText) == 0; }
 
   std::uint8_t peek_bus(std::uint16_t address) const {
     if (pc80_) {
@@ -494,8 +573,16 @@ private:
     }
   }
 
+  // In the high-speed modes the DMA reads the text RAM for F000-FFFF (and nothing elsewhere); in the standard
+  // ones main RAM, holding the Z80 six cycles a byte: Crazy Unit measured 2,870,004 Hz left of 3,993,600 with
+  // 25 rows of 120 bytes at 62.422 Hz, 6.0 cycles a byte at every row count and line rate. The transfer itself
+  // takes four, so two more here.
   std::uint8_t dma_memory_read(std::uint16_t address) override {
-    return fast_text(address) ? text_[address - kText] : ram_[address];
+    if (high_speed_) {
+      return address >= kText ? text_[address - kText] : 0xFF;
+    }
+    dma_stall_ += clock_ == base_clock_ ? 2 : 4;
+    return ram_[address];
   }
   void dma_memory_write(std::uint16_t, std::uint8_t) override {}
   std::uint8_t dma_io_read(int, std::uint16_t) override { return 0xFF; }
@@ -557,7 +644,7 @@ private:
     case kPlaneSelect:
       return static_cast<std::uint8_t>(0xF8 | (plane_ == 3 ? 0 : 1 << plane_));
     case kSpeed:
-      return opna_ ? (clock_ == kClock ? 0x90 : 0x10) : 0xFF;
+      return opna_ ? (fast_ ? 0x10 : 0x90) : 0xFF;
     case kRamMode:
       return static_cast<std::uint8_t>(~(registers_[port] & 0x11));
     case kRamBank:
@@ -641,7 +728,7 @@ private:
   }
 
   void sync_state(StateArchive& archive) override {
-    archive.section("pc88", 2, [&] {
+    archive.section("pc88", 3, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync_array("text", std::span(text_));
       archive.sync_array("registers", std::span(registers_));
@@ -656,7 +743,8 @@ private:
       archive.sync("enabled", enabled_);
       archive.sync("pending", pending_);
       archive.sync("blank", blank_);
-      archive.sync("fraction", fraction_);
+      archive.sync("line_fraction", line_fraction_);
+      archive.sync("dma_stall", dma_stall_);
       archive.sync("reset_held", reset_held_);
       archive.sync("power_held", power_held_);
       archive.sync("frame", counters_.frame);
@@ -1100,7 +1188,11 @@ private:
   std::string model_;
   bool pc80_, mk2_, enhanced_, opna_, high_;
   bool fast_tape_ = false;
+  int base_clock_;
+  bool fast_;
   int clock_;
+  bool high_speed_ = false, mem_wait_ = false;
+  int general_wait_ = 0, m1_wait_ = 0;
   pc88::Video video_;
   Cpu cpu_{Link{this}};
   devices::I8257 dma_{*this};
@@ -1122,7 +1214,8 @@ private:
   std::array<std::uint8_t, 256> registers_{};
   std::array<std::uint8_t, 3> latch_{};
   int plane_ = 3, priority_ = 0, enabled_ = 0, pending_ = 0;
-  int timer_ = 0, tone_ = 0, wait_ = 0, fraction_ = 0;
+  int timer_ = 0, tone_ = 0, wait_ = 0, dma_stall_ = 0;
+  std::int64_t line_fraction_ = 0;
   std::uint8_t dip1_ = 0, dip2_ = 0;
   bool phase_ = false, blank_ = false, polled_ = false;
   std::int64_t start_ = 0;
@@ -1162,9 +1255,7 @@ void Link::OnExecFetch(std::uint16_t) {}
 std::uint8_t Link::FetchDB() { return machine_->acknowledge(); }
 
 std::uint8_t Link::FetchMemory(std::uint16_t address) {
-  if (machine_->clock_ == kClock) {
-    ++machine_->wait_; // M1 memory wait
-  }
+  machine_->wait_ += machine_->m1_wait_ + machine_->access_wait(address, false);
   return machine_->read(address);
 }
 
@@ -1172,12 +1263,14 @@ std::uint8_t Link::ReadMemory(std::uint16_t address) {
   if (machine_->ram_access_hook_) {
     machine_->ram_access_hook_(address, false);
   }
+  machine_->wait_ += machine_->access_wait(address, false);
   return machine_->read(address);
 }
 void Link::WriteMemory(std::uint16_t address, std::uint8_t value) {
   if (machine_->ram_access_hook_) {
     machine_->ram_access_hook_(address, true);
   }
+  machine_->wait_ += machine_->access_wait(address, true);
   machine_->write(address, value);
 }
 std::uint8_t Link::ReadHardware(std::uint16_t port) { return machine_->in(port); }
@@ -1217,7 +1310,12 @@ public:
       schema.add_bool("high", "24 kHz monitor", "Enable 400-line monochrome graphics on the PC-8801.", false);
       schema.add_bool("fast", "8 MHz", "Run the MH, FA or MA at twice the standard CPU speed.", true);
       schema.add_bool("nbasic", "N-BASIC", "Start the PC-8801 in compatibility mode.", false);
-      schema.add_bool("v1", "V1 mode", "Select the earlier N88-BASIC on models with V2.", false);
+      schema.add_enum("basic", "BASIC mode",
+                      "The mkII SR and later's mode switches: V2, V1 in the high-speed mode, or V1 in the standard "
+                      "mode older software was written for.",
+                      "v2", {{"v2", "V2"}, {"v1h", "V1H"}, {"v1s", "V1S"}});
+      schema.add_bool("memory_wait", "Memory wait",
+                      "The mkII SR and later's memory wait switch: a wait on every memory access.", false);
       schema.add_bool("columns40", "40 columns", "Start in wide text mode.", false);
       schema.add_bool("rows20", "20 rows", "Start with extra line spacing.", false);
       return schema;

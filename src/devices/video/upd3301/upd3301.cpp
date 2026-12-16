@@ -24,6 +24,9 @@ void Upd3301::write(bool command, std::uint8_t value) {
   if (!command) {
     if (command_ == kReset && index_ < 5) {
       format_[index_++] = value;
+      if (index_ == 5) {
+        programmed_ = true;
+      }
     } else if (command_ == kCursor && index_ < 2) {
       cursor_[index_++] = value;
     }
@@ -135,7 +138,7 @@ int Upd3301::pattern(int column, int scan, std::span<const std::uint8_t, 2048> f
 }
 
 void Upd3301::sync_state(emu::StateArchive& archive) {
-  archive.section("upd3301", 1, [&] {
+  archive.section("upd3301", 2, [&] {
     archive.sync_array("format", std::span(format_));
     archive.sync_array("buffer", std::span(buffer_));
     archive.sync_array("characters", std::span(characters_));
@@ -147,6 +150,9 @@ void Upd3301::sync_state(emu::StateArchive& archive) {
     archive.sync("command", command_);
     archive.sync("index", index_);
     archive.sync("remaining", remaining_);
+    if (archive.section_version() >= 2) {
+      archive.sync("programmed", programmed_);
+    }
     archive.sync("received", received_);
     archive.sync("row", row_);
     archive.sync("blink", blink_);

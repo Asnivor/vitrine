@@ -11,17 +11,25 @@ namespace {
 constexpr std::uint32_t kPalette[] = {0xff000000, 0xff0000ff, 0xffff0000, 0xffff00ff,
                                       0xff00ff00, 0xff00ffff, 0xffffff00, 0xffffffff};
 
-devices::CrtMonitor::Profile profile(int lines) {
-  const int dots = lines == 260 ? 896 : 848;
+// The pixel clocks: the 14.318 MHz crystal for the 15 kHz modes, and half of the PC-8801FH's 42.1052 MHz
+// oscillator for the 24 kHz ones (MAME pc8801.cpp, PIXEL_CLOCK_15KHz and PIXEL_CLOCK_24KHz).
+constexpr int kPixelHz15 = 14'318'182;
+constexpr int kPixelHz24 = 21'052'600;
+
+devices::CrtMonitor::Profile profile(bool high) {
+  // 256 and 448 lines: the 25-row frames N88-BASIC programs, measured at 62.422 Hz and 55.416 Hz on a PC-8801FH
+  // (Crazy Unit, "PC-8801": vertical frequency).
+  const int lines = high ? 448 : 256;
+  const int dots = high ? Video::kDots24 : Video::kDots15;
   devices::CrtMonitor::Profile tube;
   tube.line_pixels = tube.buffer_width = dots;
   tube.h_pulse_centre = 44;
-  tube.pixel_hz = dots * lines * 60;
+  tube.pixel_hz = high ? kPixelHz24 : kPixelHz15;
   tube.field_lines = lines;
   tube.buffer_lines = 2 * lines;
   tube.trim_left = tube.trim_right = (dots - 720) / 2;
   // The tube starts at the end of VSYNC and draws two rows per raster.
-  const int visible = lines == 260 ? 240 : 432;
+  const int visible = high ? 432 : 240;
   tube.trim_top = lines - visible - 6;
   tube.trim_bottom = lines - visible + 6;
   return tube;
@@ -29,7 +37,7 @@ devices::CrtMonitor::Profile profile(int lines) {
 
 } // namespace
 
-Video::Video(bool high) : high_(high), monitor_(profile(lines())) {}
+Video::Video(bool high) : high_(high), lines_(high ? 448 : 256), active_(high ? 400 : 200), monitor_(profile(high)) {}
 
 void Video::reset() {
   crt_ = {};
@@ -118,7 +126,7 @@ void Video::line(int raster, bool render) {
   if (render && visible) {
     mix(y);
   }
-  const int dots = high_ ? 848 : 896;
+  const int dots = this->dots();
   for (int dot = 0; dot < dots; ++dot) {
     const int x = dot - (dots - 640) / 2;
     const auto rgb = visible && x >= 0 && x < 640 ? pixels_[x] : palette_[8];
