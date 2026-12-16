@@ -414,6 +414,52 @@ TEST_CASE("The tape position moves through a long pause while the motor runs", "
   CHECK(deck.elapsed_tstates() == stopped);
 }
 
+TEST_CASE("Tape recording: a state saved during a recording finishes it as a recorded block", "[tape]") {
+  FakeHost host;
+  TapeDeck deck(host, 1.0);
+  deck.record();
+  bool level = false;
+  const auto write = [&](int changes) {
+    for (int i = 0; i < changes; ++i) {
+      host.cycles += 855;
+      level = !level;
+      deck.record_level(level, host.cycles);
+    }
+  };
+  write(50);
+  std::vector<std::byte> state;
+  {
+    auto w = vitrine::emu::StateArchive::writer(state);
+    deck.sync_state(w);
+  }
+  const auto saved_at = host.cycles;
+  const bool saved_level = level;
+  write(50);
+  host.cycles += 2000;
+  deck.stop();
+  REQUIRE(deck.has_recordings());
+  const auto first = deck.blocks()[0];
+
+  // back to the state (after the recording was finished, as a reloaded game would be) and on the same way again
+  host.cycles = saved_at;
+  level = saved_level;
+  {
+    auto r = vitrine::emu::StateArchive::reader(state);
+    deck.sync_state(r);
+  }
+  REQUIRE(deck.recording());
+  write(50);
+  host.cycles += 2000;
+  deck.stop();
+  REQUIRE(deck.blocks().size() == 1);
+  CHECK(deck.blocks()[0].recorded);
+  CHECK(deck.has_recordings());
+  CHECK(deck.blocks()[0].type == first.type);
+  CHECK(deck.blocks()[0].initial_level == first.initial_level);
+  CHECK(deck.blocks()[0].periods == first.periods);
+  CHECK(deck.blocks()[0].levels == first.levels);
+}
+
 TEST_CASE("Tape recording: what the machine writes becomes a block at the head, kept in states (decision 20)",
           "[tape]") {
   FakeHost host;

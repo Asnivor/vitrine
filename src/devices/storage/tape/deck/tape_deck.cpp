@@ -337,7 +337,7 @@ void TapeDeck::sync_state(emu::StateArchive& ar) {
     ar.sync("last_cycle", last_cycle_);
     ar.sync("wait_edge", wait_edge_);
     ar.sync("level", level_);
-    ar.section("recording", 1, [&] {
+    ar.section("recording", 2, [&] {
       // (ints as a count and the values)
       const auto sync_ints = [&](const std::string& name, std::vector<std::int32_t>& v) {
         auto n = static_cast<std::uint32_t>(v.size());
@@ -354,6 +354,22 @@ void TapeDeck::sync_state(emu::StateArchive& ar) {
       ar.sync("last_cycle", rec_last_cycle_);
       sync_ints("periods", rec_block_.periods);
       ar.sync_vector("levels", rec_block_.levels);
+      // The recording under way is a block like record() makes, or stop() would put it in unmarked (version 1 kept
+      // only its periods and levels, so a state loaded during a recording lost it from the written tape).
+      bool rec_initial = rec_block_.initial_level;
+      if (ar.section_version() >= 2) {
+        ar.sync("initial_level", rec_initial);
+      }
+      if (ar.is_reading()) {
+        TapeBlock b;
+        b.type = TapeBlockType::DirectRecording;
+        b.recorded = true;
+        b.add_info(TapeInfo::TextDescription, "Recorded");
+        b.initial_level = rec_initial;
+        b.periods = std::move(rec_block_.periods);
+        b.levels = std::move(rec_block_.levels);
+        rec_block_ = std::move(b);
+      }
       // the recorded blocks on the tape, with their places; loading takes the tape back to its own blocks first
       std::vector<std::int32_t> places;
       std::vector<std::int32_t> lengths;
