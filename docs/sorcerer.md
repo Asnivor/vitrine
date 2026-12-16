@@ -225,7 +225,9 @@ final PNG showed the maze.
   makes 8 and 16 with a 1200 Hz idle tone. Band-pass filtering it (500 Hz-4 kHz) before the slicer still ends in the
   CRC error, and an offline decoder with fixed half-cycle splits (10-13 ticks) produced no readable bytes (it may
   itself be wrong: the core's own decode reads the header). A clean recording, or MAME's `.tape` bytes, would show
-  whether the decoder or the recording is at fault. `[.sorcerertape]` runs the full CLOAD.
+  whether the decoder or the recording is at fault. `[.sorcerertape]` runs the full CLOAD. 2026-12-16: the
+  sampler replayed the previous frame's 320 or so ticks at every frame boundary (its next tick was moved back a
+  frame although it counts in absolute cycles); fixed, but the CRC error remains, so that was not its cause.
 - A test that accelerated and real-time loads leave the same memory (blocked by the above).
 - **The video/disk unit's own disks**: its FD1793 ports, control port and boot ROM are fitted, but MAME's own
   emulation of the unit is guesswork (it locks up after the sign-on), no image for its drives is in the local set,

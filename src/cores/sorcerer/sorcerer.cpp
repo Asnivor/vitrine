@@ -434,7 +434,6 @@ public:
     }
     cpu_.TotalExecutedCycles -= frame_end;
     frame_base_ += frame_end;
-    next_cass_tick_ -= frame_end;
     ++counters_.frame;
     counters_.is_lag = !polled_;
     if (!polled_) {
