@@ -17,6 +17,7 @@
 
 #include <array>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <vector>
 
@@ -292,7 +293,7 @@ TEST_CASE("uPD765 with READY tied high seeks an empty drive", "[floppy][upd765]"
   (void)fdc.read_data();
   fdc.clock(64);
   CHECK_FALSE(fdc.int_pending());
-  for (const std::uint8_t b : {0x0F, 0x00, 0x2E}) {  // Seek to 46
+  for (const std::uint8_t b : std::initializer_list<std::uint8_t>{0x0F, 0x00, 0x2E}) {  // Seek to 46
     fdc.write_data(b);
   }
   fdc.clock(kHz);
@@ -301,7 +302,7 @@ TEST_CASE("uPD765 with READY tied high seeks an empty drive", "[floppy][upd765]"
   CHECK(st0 == kSt0Se);  // normal termination: no NR
   CHECK(fdc.read_data() == 46);
   CHECK(drive.current_cylinder() == 46);
-  for (const std::uint8_t b : {0x07, 0x00}) {  // Recalibrate
+  for (const std::uint8_t b : std::initializer_list<std::uint8_t>{0x07, 0x00}) {  // Recalibrate
     fdc.write_data(b);
   }
   fdc.clock(kHz);
@@ -314,7 +315,7 @@ TEST_CASE("uPD765 with READY tied high seeks an empty drive", "[floppy][upd765]"
   const auto st3 = fdc.read_data();
   CHECK((st3 & (kSt3Ry | kSt3T0)) == (kSt3Ry | kSt3T0));
   // no disk to read: NR
-  for (const std::uint8_t b : {0x4A, 0x00}) {
+  for (const std::uint8_t b : std::initializer_list<std::uint8_t>{0x4A, 0x00}) {
     fdc.write_data(b);
   }
   int guard = 0;

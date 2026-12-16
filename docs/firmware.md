@@ -813,6 +813,51 @@ file can also be chosen by hand for any id.
 | `mz80b.2000cg` | MZ-2000 and MZ-2200 font | optional | no | `MZ-2000 and MZ-2200 font`, 2048, `6adcdab9e4647429dd8deb73146264746b5eccda`, ideal |
 | `mz80b.2200` | MZ-2200 IPL | optional | no | `MZ-2200 IPL`, 2048, `6b1f0620945c5492475ea1694bd09a3fcf88549d`, ideal |
 
+## PC-88 (`pc88`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pc88.pc8001mk2` | NEC PC-8001mkII N80-BASIC | optional | no | `pc8001mk2_n80_2.rom`, 32768, `c12d34e42021110930fed45a8af98db52136f1fb`, ideal |
+| `pc88.dictionary` | NEC PC-8801MA dictionary | optional | no | `pc8801ma_ma_jisyo.rom`, 524288, `3665db538598abb45d9dfe636423e6728a812b12`, ideal |
+| `pc88.font` | NEC 8 by 8 font | optional | no | `pc8001_font.rom`, 2048, `84b90f69671d4b72e8f219e1fe7cd667e976cf7f`, ideal |
+| `pc88.kanji` | NEC Level 1 kanji | optional | no | `pc8801_kanji1.rom`, 131072, `82e11a177af6a5091dd67f50a2f4bafda84d6556`, ideal |
+| `pc88.pc8801mk2sr.n80` | NEC PC-8801mkII SR N-BASIC | optional | no | `pc8801mk2sr_mk2sr_n80.rom`, 32768, `5b922ed9de07d2a729bdf1da7b57c50ddf08809a`, ideal |
+| `pc88.pc8801mk2sr.n88` | NEC PC-8801mkII SR N88-BASIC | optional | no | `pc8801mk2sr_mk2sr_n88.rom`, 32768, `3b31fc68fa7f47b21c1a1cb027b86b9e87afbfff`, ideal |
+| `pc88.pc8801mk2sr.bank0` | NEC PC-8801mkII SR bank 0 | optional | no | `pc8801mk2sr_mk2sr_n88_0.rom`, 8192, `d239c26ad7ac5efac6e947b0e9549b1534aa970d`, ideal |
+| `pc88.pc8801mk2sr.bank1` | NEC PC-8801mkII SR bank 1 | optional | no | `pc8801mk2sr_n88_1.rom`, 8192, `8528eef7946edf6501a6ccb1f416b60c64efac7c`, ideal |
+| `pc88.pc8801mk2sr.bank2` | NEC PC-8801mkII SR bank 2 | optional | no | `pc8801mk2sr_n88_2.rom`, 8192, `b7c8bcea219b77d9cc3ee0efafe343cc307425d1`, ideal |
+| `pc88.pc8801mk2sr.bank3` | NEC PC-8801mkII SR bank 3 | optional | no | `pc8801mk2sr_n88_3.rom`, 8192, `efce0b51cab9f0da6cf68507757f1245a2867a72`, ideal |
+| `pc88.pc8801mk2sr.kanji2` | NEC PC-8801mkII SR kanji 2 | optional | no | `pc8801mk2sr_kanji2.rom`, 131072, `7e6591cd465cbb35d6d3446c5a83b46d30fafe95`, ideal |
+| `pc88.pc8801.n80` | NEC PC-8801 N-BASIC | optional | no | `pc8801_n80.rom`, 32768, `063609dd518c124a4fc9ba35d1bae35771666a34`, ideal |
+| `pc88.pc8801.n88` | NEC PC-8801 N88-BASIC | optional | no | `pc8801_n88.rom`, 32768, `3518193b8207bdebf22c1380c2db8c554baff329`, ideal |
+| `pc88.pc8801.bank0` | NEC PC-8801 bank 0 | optional | no | `pc8801_n88_0.rom`, 8192, `d1ae642aed4f0584eeb81ff50180db694e5101d4`, ideal |
+| `pc88.pc8001` | NEC PC-8001 N-BASIC 1.10 | optional | no | `pc8001_n80v110.rom`, 24576, `4603cdb7a3833e7feb257b29d8052c872369e713`, ideal |
+| `pc88.pc8801mh.n80` | NEC PC-8801MH N-BASIC | optional | no | `pc8801ma_ma_n80.rom`, 32768, `06dae1db384aa29d81c5b6ed587877e7128fcb35`, ideal |
+| `pc88.pc8801mh.n88` | NEC PC-8801MH N88-BASIC | optional | no | `pc8801mh_mh_n88.rom`, 32768, `3e0aac76fb5d7edc99df26fa9f365fd991742a5d`, ideal |
+| `pc88.pc8801mh.bank0` | NEC PC-8801MH bank 0 | optional | no | `pc8801mh_mh_n88_0.rom`, 8192, `5f38cafa8aab16338038c82267800446fd082e79`, ideal |
+| `pc88.pc8801mh.bank1` | NEC PC-8801MH bank 1 | optional | no | `pc8801ma_ma_n88_1.rom`, 8192, `4ae4d37409ff99411a623da9f6a44192170a854e`, ideal |
+| `pc88.pc8801mh.bank2` | NEC PC-8801MH bank 2 | optional | no | `pc8801mh_mh_n88_2.rom`, 8192, `2a077ab444a4fd1470cafb06fd3a0f45420c39cc`, ideal |
+| `pc88.pc8801mh.bank3` | NEC PC-8801MH bank 3 | optional | no | `pc8801ma_ma_n88_3.rom`, 8192, `af452aed79b072c4d17985830b7c5dca64d4b412`, ideal |
+| `pc88.pc8801mh.kanji2` | NEC PC-8801MH kanji 2 | optional | no | `pc8801ma_ma_kanji2.rom`, 131072, `bcf96584e2ba362218b813be51ea21573d1a2a78`, ideal |
+| `pc88.pc8801mk2.n80` | NEC PC-8801mkII N-BASIC | optional | no | `pc8801mk2_m2_n80.rom`, 32768, `d8a1abb0df75936b3fc9d226ccdb664a9070ffb1`, ideal |
+| `pc88.pc8801mk2.n88` | NEC PC-8801mkII N88-BASIC | optional | no | `pc8801mk2_m2_n88.rom`, 32768, `ef1f067f819781d9fb2713836d195866f0f81501`, ideal |
+| `pc88.pc8801mk2.bank0` | NEC PC-8801mkII bank 0 | optional | no | `pc8801mk2_m2_n88_0.rom`, 8192, `95a70af83b0637a5a0f05e31fb0452bb2cb68055`, ideal |
+| `pc88.pc8801mk2fr.n88` | NEC PC-8801mkII FR N88-BASIC | optional | no | `pc8801mk2fr_m2fr_n88.rom`, 32768, `696a480232bcf8c827c7aeea8329db5c44420d2a`, ideal |
+| `pc88.pc8801mk2fr.bank1` | NEC PC-8801mkII FR bank 1 | optional | no | `pc8801mk2fr_m2fr_n88_1.rom`, 8192, `85ecd287fe72b56e54c8b01ea7492ca4a69a7470`, ideal |
+| `pc88.pc8801mk2fr.bank2` | NEC PC-8801mkII FR bank 2 | optional | no | `pc8801mk2fr_m2fr_n88_2.rom`, 8192, `fc4980762d3caa56964d0ae583424756f511d186`, ideal |
+| `pc88.pc8801mk2fr.bank3` | NEC PC-8801mkII FR bank 3 | optional | no | `pc8801mk2fr_m2fr_n88_3.rom`, 8192, `a5a42d0b7caa84c3bc6e337c9f37874d82f9c14b`, ideal |
+| `pc88.pc8801mk2mr.n80` | NEC PC-8801mkII MR N-BASIC | optional | no | `pc8801mk2mr_m2mr_n80.rom`, 32768, `ebe9cf4cf57f1602c887f609a728267f8d953dce`, ideal |
+| `pc88.pc8801mk2mr.n88` | NEC PC-8801mkII MR N88-BASIC | optional | no | `pc8801mk2mr_m2mr_n88.rom`, 32768, `3c64090237152ee77c76e04d6f36bad7297bea93`, ideal |
+| `pc88.pc8801mk2mr.bank2` | NEC PC-8801mkII MR bank 2 | optional | no | `pc8801mk2mr_m2mr_n88_2.rom`, 8192, `f13f14f3d62df61498a23f7eb624e1a646caea45`, ideal |
+| `pc88.pc8801fa.n88` | NEC PC-8801FA N88-BASIC | optional | no | `pc8801fa_fa_n88.rom`, 32768, `9b1346d44044eeea921c4cce69b5dc49dbc0b7e9`, ideal |
+| `pc88.pc8801fa.bank0` | NEC PC-8801FA bank 0 | optional | no | `pc8801fa_fa_n88_0.rom`, 8192, `5aedbc5916d67ef28767a2b942864765eea81bb8`, ideal |
+| `pc88.pc8801fa.bank2` | NEC PC-8801FA bank 2 | optional | no | `pc8801fa_fa_n88_2.rom`, 8192, `e94278682ef9e9bbb82201f72c50382748dcea2a`, ideal |
+| `pc88.rhythm` | NEC ym2608_ym2608_adpcm_rom.bin | optional | no | `ym2608_ym2608_adpcm_rom.bin`, 8192, `50b6c3e288eaa12ad275d4f323267bb72b0445df`, ideal |
+| `pc88.disk` | NEC pc80s31_disk.rom | optional | no | `pc80s31_disk.rom`, 2048, `bb7103a0818850a039c67ff666a31ce49a8d516f`, ideal |
+| `pc88.fr_disk` | NEC pc80s31_mk2fr_disk.rom | optional | no | `pc80s31_mk2fr_disk.rom`, 2048, `80da2dee49d4307f00895a129a5cfeff00cf5321`, ideal |
+| `pc88.mr_disk` | NEC pc80s31k_m2mr_disk.rom | optional | no | `pc80s31k_m2mr_disk.rom`, 8192, `1492116f15c426f9796dc2bb6fcccf2656c0ca75`, ideal |
+| `pc88.ma_disk` | NEC pc80s31k_ma_disk.rom | optional | no | `pc80s31k_ma_disk.rom`, 8192, `79e9c0786a14142f7a83690bf41fb4f60c5c1004`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
