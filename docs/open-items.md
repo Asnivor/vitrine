@@ -68,7 +68,7 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | Colour Genie | [cgenie.md](cgenie.md) Open items | The wait states and tape speed, the graphics mode's height, the on-screen keys at the row ends, the joystick keypads' select bit, disks untested with real images |
 | Dragon / CoCo | [dragon.md](dragon.md) §10, §6.8 | PAK snapshots, Delta DOS, 3rd/4th drives, CoCo RS-232, the D64's ACIA, cartridge sound, Lode Runner |
 | Einstein | [einstein.md](einstein.md) §10 | 80-column card, the 8251 and printer, tape, Ctrl-Break, the remaining game survey, XtalDOS coverage, the AY write log |
-| Exelvision EXL 100 / Exeltel | [exl100.md](exl100.md) Open items | Exeltel: the TMS7042 is rebuilt (no real dump), the Exelmemoire/CROS cartridge (the Spanish ROM needs it), paging bits 1-2 (the cartridge page), speech-ROM phrases, modem; joysticks, disks, loader acceleration, tape SAVE, speech survey, more cartridges |
+| Exelvision EXL 100 / Exeltel | [exl100.md](exl100.md) Open items | Exeltel: the TMS7042 is rebuilt (no real dump), the Exelmemoire/CROS cartridge (the Spanish ROM needs it), paging bits 1-2 (the cartridge page), speech-ROM phrases, modem; joysticks, disks, loader acceleration, K7 write-back, speech survey, more cartridges |
 | Electron | [electron.md](electron.md) §10 | Plus 2 and other expansions, the Cumana catalogue, ULA fine timing, survey failures |
 | Enterprise | [enterprise.md](enterprise.md) Open items | **key labels**, wait states, BASIC with EXDOS, tape acceleration, more loader media |
 | Camputers Lynx | [lynx.md](lynx.md) Open items | Not drawn through `crt_monitor`, the 128K's `TAPE n` speeds, the Scorpion and Danish ROMs' commands untested, the 512 x 480 expansion, printer and UART |

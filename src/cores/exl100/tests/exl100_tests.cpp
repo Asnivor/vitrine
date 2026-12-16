@@ -539,6 +539,46 @@ TEST_CASE("EXL 100 loads an ExelBASIC program from a WAV tape (local)", "[exl100
   REQUIRE(screen.find("FIN DU DUMP") != std::string::npos);
 }
 
+TEST_CASE("EXL 100 saves an ExelBASIC program to tape and loads it back (local)", "[exl100]") {
+  if (!have_firmware("EXL100") || !std::filesystem::exists(kBasicRom)) {
+    SKIP("Missing local EXL 100 firmware or ExelBASIC cartridge");
+  }
+  auto source = boot_basic();
+  auto* bay = source->core().service<emu::MediaBay>();
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  REQUIRE(bay != nullptr);
+  REQUIRE(deck != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(deck->media_slot(), blank->image, "blank.csw");
+  type(*source, "10 PRINT 6*7\n");
+  press(*source, "Record Tape");
+  REQUIRE(deck->tape_recording());
+  type(*source, "SAVE\"1\"\n");
+  run(*source, 30);
+  press(*source, "Key ESC");  // (as for LOAD: the cassette prompt waits for it)
+  run(*source, 900);
+  INFO(basic_screen(*source));
+  press(*source, "Stop Tape");
+  const auto written = bay->written(deck->media_slot(), bay->current(deck->media_slot()).value_or(0));
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "csw");
+
+  // a fresh machine loads it as it loads a real tape (LOAD"1", ESC, Play)
+  auto target = boot_basic();
+  target->insert_media(deck->media_slot(), written->image, "saved.csw");
+  type(*target, "LOAD\"1\"\n");
+  run(*target, 30);
+  press(*target, "Key ESC");
+  press(*target, "Play Tape");
+  run(*target, 900);
+  type(*target, "RUN\n");
+  run(*target, 60);
+  const auto screen = basic_screen(*target);
+  INFO(screen);
+  CHECK(screen.find("42") != std::string::npos);
+}
+
 TEST_CASE("EXL 100 loads a cartridge and draws its graphics title screen (local)", "[exl100]") {
   if (!have_firmware("EXL100") || !std::filesystem::exists(kTennisRom)) {
     SKIP("Missing local EXL 100 firmware or Tennis cartridge");
