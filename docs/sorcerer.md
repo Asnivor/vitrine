@@ -1,9 +1,9 @@
 # Exidy Sorcerer core
 
-**Status (2026-12-14): working for the monitor, the ROM-PAC, snapshots and the disk system (the Micropolis
+**Status (2026-12-16): working for the monitor, the ROM-PAC, snapshots, tape recording and the disk system (the Micropolis
 controller boots CP/M from the 332,640-byte disks, writes and reads files back, and has write-back, savestates,
 drive sounds and the disk panel; the video/disk unit's FD1793 ports and boot ROM are fitted); the cassette
-interface reads real recordings but the local MP3-sourced tape still fails its CRC.**
+interface reads real recordings and writes CSW recordings; the local MP3-sourced tape still fails its CRC.**
 
 The core id is `sorcerer`; the launcher's maker is Exidy. Tests are tagged `[sorcerer]` (and `[local]` where they
 need the local firmware or media), in `src/cores/sorcerer/tests/sorcerer_tests.cpp`.
@@ -153,7 +153,7 @@ Return`, `Key Underscore` (the rub-out key), `Key Semicolon`, `Key Colon`, `Key 
 `Key Comma`, `Key Period`, `Key Slash`, `Key Left Bracket`, `Key Right Bracket`, `Key Backslash`, the digits and
 letters, and the calculator pad `Key Pad 0`-`Key Pad 9`, `Key Pad Period`, `Key Pad Minus`, `Key Pad Plus`, `Key
 Pad Star`, `Key Pad Slash`, `Key Pad Equals`. Transport controls: `Play Tape`, `Stop Tape`, `RTZ Tape`, `Next Tape
-Block`, `Prev Tape Block`. Power: `Reset`, `Power`.
+Block`, `Prev Tape Block`, `Record Tape`. Power: `Reset`, `Power`.
 
 `default_bindings()` maps the PC keyboard (letters, digits and symbols to the keys with those legends; Shift, Ctrl,
 CapsLock, Escape, Tab, Backspace, Return, the keypad, and Left Alt for GRAPHIC).
@@ -169,7 +169,10 @@ Cosmetic settings: `display` (Monitor/CRT or Clean), `phosphor` (Green or White)
 ## Media
 
 - **Tape** (`tape` slot): WAV, CSW, TZX, TAP. The deck is a `TapeDeck` at the CPU's clock; either motor bit plays
-  it and the UART reads it. The transport controls work; `DriveLight` shows the tape.
+  it and the UART reads it. `Record Tape` records what the UART sends (its transmitter: a holding register, TBMT,
+  start, 8 data and 2 stop bits) as the cassette's FSK on the decoder's own 19.1 kHz tick: every bit starts with a
+  change, and a half-cycle is 8 ticks for a 1 and 16 for a 0 at 1200 baud, 4 and 8 at 300; between bytes the mark
+  tone runs on, which is the leader. The recording is written back as CSW. The transport controls work; `DriveLight` shows the tape.
 - **ROM-PAC** (`rom` slot, `.bin`/`.rom`): an 8K image of &C000-&DFFF. Standard BASIC in the local TOSEC set is
   four 2K files; join them in order (the test does). Extended BASIC is a single 8K image. With a ROM-PAC in, the
   monitor's `PP` command jumps to it (BASIC's `READY`); the monitor's power-on check for the PAC runs only before
@@ -203,6 +206,10 @@ media). `[sorcerer-format]`: **3 cases, 7 assertions, all pass** (the shared Sor
   the maze graphics;
 - **the disk interface is deterministic and its savestates replay** (a state saved after CP/M boots replays to
   the same digest on a second machine and after loading);
+- **tape SAVE and CSAVE round trips**: the monitor's `SAVE` of 256 bytes at 1200 baud and at 300 (`SET T=1`), and
+  BASIC's `CSAVE`, written to a blank tape, load back into a fresh machine byte for byte;
+- **a tape save interrupted by a savestate**: loading halfway through and continuing produces the same CSW as a
+  continuous save;
 - **a written disk is part of the savestate**: loading a state saved before `SAVE` drops the write, and loading
   the state saved after it brings the written file back (local);
 - **the video/disk unit is fitted**: the boot ROMs are at &BC00 and &BF00, its two drives and media slots exist,
@@ -227,7 +234,10 @@ final PNG showed the maze.
   itself be wrong: the core's own decode reads the header). A clean recording, or MAME's `.tape` bytes, would show
   whether the decoder or the recording is at fault. `[.sorcerertape]` runs the full CLOAD. 2026-12-16: the
   sampler replayed the previous frame's 320 or so ticks at every frame boundary (its next tick was moved back a
-  frame although it counts in absolute cycles); fixed, but the CRC error remains, so that was not its cause.
+  frame although it counts in absolute cycles); fixed, but the CRC error remains, so that was not its cause. The
+  core's own recordings (above) load back with no CRC error at both baud rates, so the decoder reads a clean
+  Sorcerer signal: the fault is in this recording, whose halves fall at 7-9, 10-12 and 17-19 ticks rather than the
+  8 and 16 a Sorcerer writes.
 - A test that accelerated and real-time loads leave the same memory (blocked by the above).
 - **The video/disk unit's own disks**: its FD1793 ports, control port and boot ROM are fitted, but MAME's own
   emulation of the unit is guesswork (it locks up after the sign-on), no image for its drives is in the local set,
@@ -235,7 +245,7 @@ final PNG showed the maze.
   and CP/M are the working path.
 - Sorcerer II monitor variants (EXMON 1.2, DWMON, DDMON, ADSMON, TVI-MON) as extra firmware dumps or models.
 - The Word Processor as a ROM-PAC test; its image is 8,193 bytes (a header byte).
-- The cassette's transmit side (SAVE to a recording), a second cassette deck, MAME's `.tape`/`.cas` cassette
+- A second cassette deck, MAME's `.tape`/`.cas` cassette
   format, the RS232 port, and printer strobe/status detail.
 - The video is drawn a scanline at a time from the screen RAM as it is at the line's start (no mid-line changes
   or snow); the CRT profile is a generic monochrome one, not measured from an Exidy monitor.

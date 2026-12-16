@@ -114,6 +114,8 @@ void type(host::Session& s, const std::string& text) {
       press(s, {"Key Comma"});
     } else if (c == '-') {
       press(s, {"Key Minus"});
+    } else if (c == '=') {
+      press(s, {"Key Shift", "Key Minus"});
     } else if (c == '/') {
       press(s, {"Key Slash"});
     } else if (c >= 'A' && c <= 'Z') {
@@ -639,6 +641,156 @@ TEST_CASE("Sorcerer: Extended BASIC in the ROM-PAC starts (local)", "[sorcerer][
   run(*s, 150);
   INFO(screen_text(*s));
   CHECK(screen_text(*s).find("READY") != std::string::npos);
+}
+
+TEST_CASE("Sorcerer: monitor SAVE writes CSW and LOAD restores memory (local)", "[sorcerer][tape][record][local]") {
+  if (!have_firmware()) {
+    SKIP("the Sorcerer ROMs are not in tests/data/local/firmware");
+  }
+  auto s = boot();
+  REQUIRE(frames_to_prompt(*s, 300) >= 0);
+  auto* memory = s->core().service<emu::MemoryDomains>()->main_memory();
+  REQUIRE(memory != nullptr);
+  for (std::uint64_t i = 0; i < 0x100; ++i) {
+    memory->poke(0x0100 + i, static_cast<std::uint8_t>((i * 37u + 11u) & 0xFFu));
+  }
+  auto* bay = s->core().service<emu::MediaBay>();
+  auto* deck = s->core().service<emu::TapeDeckStatus>();
+  REQUIRE(bay != nullptr);
+  REQUIRE(deck != nullptr);
+  REQUIRE(deck->blank_tape().has_value());
+  s->insert_media(0, deck->blank_tape()->image, "blank.csw");
+  press(*s, {"Record Tape"});
+
+  type(*s, "SAVE TEST 100 1FF\n");
+  run(*s, 600);
+  INFO(screen_text(*s));
+  press(*s, {"Stop Tape"});
+  const auto written = bay->written(0, bay->current(0).value_or(0));
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "csw");
+  CHECK_FALSE(written->image.empty());
+
+  auto readback = boot();
+  REQUIRE(frames_to_prompt(*readback, 300) >= 0);
+  readback->insert_media(0, written->image, "written.csw");
+  press(*readback, {"Play Tape"});
+  type(*readback, "LOAD TEST\n");
+  run(*readback, 600);
+  auto* readback_memory = readback->core().service<emu::MemoryDomains>()->main_memory();
+  REQUIRE(readback_memory != nullptr);
+  for (std::uint64_t i = 0; i < 0x100; ++i) {
+    CHECK(readback_memory->peek(0x0100 + i) == static_cast<std::uint8_t>((i * 37u + 11u) & 0xFFu));
+  }
+}
+
+TEST_CASE("Sorcerer: monitor SAVE and LOAD at 300 baud (SET T=1) (local)", "[sorcerer][tape][record][local]") {
+  if (!have_firmware()) {
+    SKIP("the Sorcerer ROMs are not in tests/data/local/firmware");
+  }
+  auto s = boot();
+  REQUIRE(frames_to_prompt(*s, 300) >= 0);
+  auto* memory = s->core().service<emu::MemoryDomains>()->main_memory();
+  REQUIRE(memory != nullptr);
+  for (std::uint64_t i = 0; i < 0x100; ++i) {
+    memory->poke(0x0100 + i, static_cast<std::uint8_t>((i * 37u + 11u) & 0xFFu));
+  }
+  auto* bay = s->core().service<emu::MediaBay>();
+  auto* deck = s->core().service<emu::TapeDeckStatus>();
+  REQUIRE(bay != nullptr);
+  REQUIRE(deck != nullptr);
+  REQUIRE(deck->blank_tape().has_value());
+  s->insert_media(0, deck->blank_tape()->image, "blank.csw");
+  press(*s, {"Record Tape"});
+
+  type(*s, "SET T=1\n");
+  type(*s, "SAVE TEST 100 1FF\n");
+  run(*s, 2400);
+  INFO(screen_text(*s));
+  press(*s, {"Stop Tape"});
+  const auto written = bay->written(0, bay->current(0).value_or(0));
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "csw");
+  CHECK_FALSE(written->image.empty());
+  // 300 baud: 8 or 16 half-cycles a bit, not 1 or 2 (the same save at 1200 baud is about 18 KB of CSW)
+  CHECK(written->image.size() > 60000);
+
+  auto readback = boot();
+  REQUIRE(frames_to_prompt(*readback, 300) >= 0);
+  readback->insert_media(0, written->image, "written.csw");
+  press(*readback, {"Play Tape"});
+  type(*readback, "SET T=1\n");
+  type(*readback, "LOAD TEST\n");
+  run(*readback, 2400);
+  auto* readback_memory = readback->core().service<emu::MemoryDomains>()->main_memory();
+  REQUIRE(readback_memory != nullptr);
+  for (std::uint64_t i = 0; i < 0x100; ++i) {
+    CHECK(readback_memory->peek(0x0100 + i) == static_cast<std::uint8_t>((i * 37u + 11u) & 0xFFu));
+  }
+}
+
+TEST_CASE("Sorcerer: BASIC CSAVE and CLOAD round trip (local)", "[sorcerer][tape][record][local]") {
+  if (!have_firmware()) {
+    SKIP("the Sorcerer ROMs are not in tests/data/local/firmware");
+  }
+  auto s = boot_with_basic();
+  type(*s, "10 REM TAPEOK\n");
+  run(*s, 30);
+  auto* bay = s->core().service<emu::MediaBay>();
+  auto* deck = s->core().service<emu::TapeDeckStatus>();
+  REQUIRE(bay != nullptr);
+  REQUIRE(deck != nullptr);
+  REQUIRE(deck->blank_tape().has_value());
+  s->insert_media(0, deck->blank_tape()->image, "blank.csw");
+  press(*s, {"Record Tape"});
+
+  type(*s, "CSAVE\n");
+  run(*s, 900);
+  press(*s, {"Stop Tape"});
+  const auto written = bay->written(0, bay->current(0).value_or(0));
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "csw");
+
+  auto readback = boot_with_basic();
+  readback->insert_media(0, written->image, "written.csw");
+  press(*readback, {"Play Tape"});
+  type(*readback, "CLOAD\n");
+  run(*readback, 900);
+  type(*readback, "LIST\n");
+  run(*readback, 120);
+  INFO(screen_text(*readback));
+  CHECK(screen_text(*readback).find("TAPEOK") != std::string::npos);
+}
+
+TEST_CASE("Sorcerer: tape recording savestate halfway is stable (local)",
+          "[sorcerer][tape][record][savestate][local]") {
+  if (!have_firmware()) {
+    SKIP("the Sorcerer ROMs are not in tests/data/local/firmware");
+  }
+  auto s = boot_with_basic();
+  type(*s, "10 REM STATETAPE\n");
+  run(*s, 30);
+  auto* bay = s->core().service<emu::MediaBay>();
+  auto* deck = s->core().service<emu::TapeDeckStatus>();
+  REQUIRE(bay != nullptr);
+  REQUIRE(deck != nullptr);
+  REQUIRE(deck->blank_tape().has_value());
+  s->insert_media(0, deck->blank_tape()->image, "blank.csw");
+  press(*s, {"Record Tape"});
+  type(*s, "CSAVE\n");
+  run(*s, 120);
+  const auto halfway = s->save_state();
+  run(*s, 900);
+  press(*s, {"Stop Tape"});
+  const auto expected = bay->written(0, bay->current(0).value_or(0));
+  REQUIRE(expected.has_value());
+
+  s->load_state(halfway);
+  run(*s, 900);
+  press(*s, {"Stop Tape"});
+  const auto replayed = bay->written(0, bay->current(0).value_or(0));
+  REQUIRE(replayed.has_value());
+  CHECK(replayed->image == expected->image);
 }
 
 // A tool, not a test yet: the whole of Fastgammon's first program from the recording, CLOAD to READY and LIST. It

@@ -361,7 +361,8 @@ public:
         }
       }
     }
-    for (const char* name : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block"}) {
+    for (const char* name :
+         {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"}) {
       tape_buttons_.push_back(controller_def_.add_button(name, "Tape"));
     }
     btn_reset_ = controller_def_.add_button("Reset", "Power");
@@ -476,7 +477,7 @@ public:
         ar.sync("lag_count", counters_.lag_count);
         ar.sync("is_lag", counters_.is_lag);
       });
-      ar.section("machine", 1, [&] {
+      ar.section("machine", 2, [&] {
         ar.sync("frame_base", frame_base_);
         ar.sync("next_cass_tick", next_cass_tick_);
         ar.sync("render_line", render_line_);
@@ -496,12 +497,29 @@ public:
         ar.sync("rx_overrun", rx_overrun_);
         ar.sync("rx_framing", rx_framing_);
         ar.sync("rcp_count", rcp_count_);
+        if (ar.section_version() >= 2) {
+          ar.sync("uart_format", uart_format_);
+          ar.sync("tx_holding", tx_holding_);
+          ar.sync("tx_shift", tx_shift_);
+          ar.sync("tx_line", tx_line_);
+          ar.sync("tx_tbmt", tx_tbmt_);
+          ar.sync("tx_state", tx_state_);
+          ar.sync("tx_clock", tx_clock_);
+          ar.sync("tx_bit", tx_bit_);
+          ar.sync("tx_rcp_count", tx_rcp_count_);
+          ar.sync("tx_fsk_on", tx_fsk_on_);
+          ar.sync("tx_fsk_level", tx_fsk_level_);
+          ar.sync("tx_half_left", tx_half_left_);
+        } else if (ar.is_reading()) {
+          reset_uart_transmitter();
+        }
         ar.sync("power_held", power_held_);
         ar.sync("reset_held", reset_held_);
         ar.sync("shift_lock", shift_lock_);
         ar.sync("parallel_data", parallel_data_);
         ar.sync_array("keys", std::span(key_state_));
-        ar.sync_array("tape_held", std::span(tape_held_));
+        // (five transport buttons before version 2, which added Record Tape)
+        ar.sync_array("tape_held", ar.section_version() >= 2 ? std::span(tape_held_) : std::span(tape_held_).first(5));
         ar.sync_array("ram", std::span(ram_));
         ar.sync_array("video_ram", std::span(video_ram_));
         ar.sync_array("pcg", std::span(pcg_));
@@ -671,7 +689,9 @@ public:
         accelerate_tape();
       }
       std::uint8_t v = 0xE0; // unused bits read high
-      v |= 0x01;             // the transmit buffer is empty (we send at once)
+      if (tx_tbmt_) {
+        v |= 0x01; // TBMT: the holding register is empty
+      }
       if (rx_rda_) {
         v |= 0x02;
       }
@@ -712,10 +732,10 @@ public:
       port_write_hook_(port, v);
     }
     switch (port & 0xFF) {
-    case 0xFC: { // the UART's transmit data (the cassette recorder's output; we don't record)
-      tape_output_ = (v & 1) != 0;
+    case 0xFC: // the UART's transmit data: into the holding register, sent from the next transmit clock
+      tx_holding_ = v;
+      tx_tbmt_ = false;
       return;
-    }
     case 0xFD: // the UART's format (bits, stop bits, parity): the cassette uses 8 data bits, 2 stop
       uart_format_ = v;
       return;
@@ -803,6 +823,7 @@ protected:
 private:
   enum class Display { Monitor, Clean };
   enum RxState : int { kRxIdle, kRxStart, kRxData, kRxStop };
+  enum TxState : int { kTxIdle, kTxStart, kTxData, kTxStop };
 
   [[nodiscard]] std::int64_t now() const { return frame_base_ + cpu_.TotalExecutedCycles; }
 
@@ -863,6 +884,20 @@ private:
   }
 
   // ---- the cassette decoder ----
+  void reset_uart_transmitter() {
+    tx_holding_ = 0;
+    tx_shift_ = 0;
+    tx_line_ = true;
+    tx_tbmt_ = true;
+    tx_state_ = kTxIdle;
+    tx_clock_ = 0;
+    tx_bit_ = 0;
+    tx_rcp_count_ = 0;
+    tx_fsk_on_ = false;
+    tx_fsk_level_ = true;
+    tx_half_left_ = 0;
+  }
+
   void reset_decoder() {
     rx_state_ = kRxIdle;
     rx_clock_ = 0;
@@ -894,6 +929,90 @@ private:
     if (--rcp_count_ <= 0) {
       rcp_count_ = baud_1200_ ? 1 : 4; // 16 receive clocks a bit: one a tick at 1200, one in four at 300
       uart_receive_sample();
+    }
+    if (--tx_rcp_count_ <= 0) {
+      tx_rcp_count_ = baud_1200_ ? 1 : 4; // the transmit clock, as the receive clock
+      uart_transmit_sample();
+    }
+    fsk_tick(t);
+  }
+
+  // The cassette's FSK, on the same 19.1 kHz tick as the decoder (MAME: "synchronisation of the frequency pulses
+  // to the uart is extremely important"): every bit starts with a change of level, and a half-cycle lasts 8 ticks
+  // for a 1 and 16 for a 0 at 1200 baud (CUTS: a cycle of 1200 Hz, half a cycle of 600 Hz), 4 and 8 at 300 (the
+  // Kansas City Standard's 2400 and 1200 Hz), so a bit of 16 or 64 ticks always ends on a change. Between bytes the
+  // line idles at 1 and the tone runs on: the leader. It runs while a motor is on and the deck records.
+  [[nodiscard]] int fsk_half_ticks() const { return baud_1200_ ? (tx_line_ ? 8 : 16) : (tx_line_ ? 4 : 8); }
+
+  void fsk_tick(std::int64_t t) {
+    const bool on = (portfe_ & 0x30) != 0 && deck_.recording();
+    if (!on) {
+      tx_fsk_on_ = false;
+      return;
+    }
+    if (!tx_fsk_on_) {
+      tx_fsk_on_ = true;
+      tx_half_left_ = 0;
+    }
+    if (--tx_half_left_ <= 0) {
+      tx_fsk_level_ = !tx_fsk_level_;
+      deck_.record_level(tx_fsk_level_, t);
+      tx_half_left_ = fsk_half_ticks();
+    }
+  }
+
+  // A bit starts: the line takes its level and the FSK changes level now (on this tick).
+  void tx_bit_start(bool line) {
+    tx_line_ = line;
+    tx_half_left_ = 0;
+  }
+
+  // The UART's transmitter (an AY-3-1015's): a byte written to &FC waits in the holding register (TBMT low) until
+  // the shift register is free, then goes out at 16 transmit clocks a bit: a low start bit, 8 data bits least
+  // significant first, and two high stop bits, the line idling high.
+  void uart_transmit_sample() {
+    switch (tx_state_) {
+    case kTxIdle:
+      if (!tx_tbmt_) {
+        tx_shift_ = tx_holding_;
+        tx_tbmt_ = true;
+        tx_state_ = kTxStart;
+        tx_clock_ = 0;
+        tx_bit_start(false);
+      }
+      break;
+    case kTxStart:
+      if (++tx_clock_ >= 16) {
+        tx_state_ = kTxData;
+        tx_clock_ = 0;
+        tx_bit_ = 0;
+        tx_bit_start((tx_shift_ & 1u) != 0);
+      }
+      break;
+    case kTxData:
+      if (++tx_clock_ >= 16) {
+        tx_clock_ = 0;
+        if (++tx_bit_ >= 8) {
+          tx_state_ = kTxStop;
+          tx_bit_start(true);
+        } else {
+          tx_bit_start((tx_shift_ & (1u << tx_bit_)) != 0);
+        }
+      }
+      break;
+    default: // kTxStop: two stop bits, then the next byte at once if one is waiting
+      if (++tx_clock_ == 16) {
+        tx_bit_start(true);
+      } else if (tx_clock_ >= 32) {
+        tx_state_ = kTxIdle;
+        tx_clock_ = 0;
+        if (!tx_tbmt_) {
+          uart_transmit_sample();
+        } else {
+          tx_bit_start(true);
+        }
+      }
+      break;
     }
   }
 
@@ -1016,6 +1135,9 @@ private:
     case 4:
       deck_.skip_block(false);
       break;
+    case 5:
+      deck_.record();
+      break;
     default:
       break;
     }
@@ -1056,6 +1178,7 @@ private:
     shift_lock_held_ = false;
     std::fill(std::begin(key_state_), std::end(key_state_), std::uint8_t{0x1F});
     reset_decoder();
+    reset_uart_transmitter();
     next_cass_tick_ = now();
     cpu_.FlagW = false;
     if (disk_fitted_) {
@@ -1324,6 +1447,9 @@ private:
     return slot == tape_slot_ ? tapes_.current() : std::nullopt;
   }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (slot == tape_slot_ && tapes_.current() == index && deck_.has_recordings()) {
+      return Written{devices::write_csw(deck_.blocks()), "csw"};
+    }
     if (disk_slot(slot)) {
       const auto& q = disks_[slot - disk_slot_];
       if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
@@ -1443,7 +1569,11 @@ private:
     return static_cast<double>(deck_.length_tstates()) / 3'500'000.0;
   }
   [[nodiscard]] Controls controls() const override {
-    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", {}};
+    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
+  }
+  [[nodiscard]] bool tape_recording() const override { return deck_.recording(); }
+  [[nodiscard]] std::optional<BlankTape> blank_tape() const override {
+    return BlankTape{devices::write_csw({}), "csw"};
   }
 
   // ---- DriveLight, DriveActivity and DiskInfo ----
@@ -1671,7 +1801,7 @@ private:
   bool disk_fitted_ = false;
 
   std::uint8_t portfe_ = 0, uart_format_ = 0, parallel_data_ = 0;
-  bool shadow_ = true, rs232_ = false, baud_1200_ = false, tape_output_ = false;
+  bool shadow_ = true, rs232_ = false, baud_1200_ = false;
   bool auto_tape_ = true, accelerate_ = true, printer_fitted_ = false;
   bool power_held_ = false, reset_held_ = false, shift_lock_ = false, shift_lock_held_ = false;
   int render_line_ = 0;
@@ -1683,7 +1813,7 @@ private:
 
   std::array<std::uint8_t, 16> key_state_{};
   std::array<std::array<int, 5>, 16> key_index_{};
-  std::array<bool, 5> tape_held_{};
+  std::array<bool, 6> tape_held_{};
   std::vector<std::size_t> tape_buttons_;
   std::size_t btn_reset_ = 0, btn_power_ = 0;
 
@@ -1695,6 +1825,9 @@ private:
   bool cass_level_ = false;
   std::int32_t cass_length_ = 0;
   std::int64_t next_cass_tick_ = 0;
+  std::uint8_t tx_holding_ = 0, tx_shift_ = 0;
+  bool tx_line_ = true, tx_tbmt_ = true, tx_fsk_on_ = false, tx_fsk_level_ = true;
+  int tx_state_ = kTxIdle, tx_clock_ = 0, tx_bit_ = 0, tx_rcp_count_ = 0, tx_half_left_ = 0;
 
   // tape
   TapeLink tape_link_ = [this] {
