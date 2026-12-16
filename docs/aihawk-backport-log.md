@@ -33,7 +33,7 @@ with two wait states, Zilog's "Mode 0"; MAME z80.cpp), through a new micro-op th
 `opcode = Regs[DB]` and steps neither PC nor R (the acknowledge's refresh already stepped R). NOP: 6 T-states,
 resumes after the HALT. RST p: 13 T-states, the unstepped PC pushed, MEMPTR = p. Vitrine:
 `src/devices/cpu/z80/z80_interrupts.inl` (`INTERRUPT_0`), `z80.h` (`OP_DB`), `z80_execute.inl`, tests in
-`src/devices/cpu/z80/tests/z80_interrupt_tests.cpp`. Commit: (to come).
+`src/devices/cpu/z80/tests/z80_interrupt_tests.cpp`. Commit: 0ace135.
 
 ---
 

@@ -192,7 +192,6 @@ public:
     // high-speed modes, one on each M1 in the standard ones, and with the memory wait switch on one on every memory
     // access instead; at 8 MHz one on every access, two with the switch on.
     general_wait_ = fast_ ? (mem_wait_ ? 2 : 1) : (mem_wait_ ? 1 : 0);
-    m1_wait_ = !fast_ && !high_speed_ && !mem_wait_ ? 1 : 0;
     if (mk2_) {
       dip1_ = settings.get_bool("nbasic") ? 0xFE : 0xFF;
       dip2_ = 0xFF;
@@ -378,27 +377,46 @@ private:
   }
 
   // Waits on a memory access, from the PC-8801FH's counts in Crazy Unit's tests (each loop's pass time against
-  // the same loop's in the high-speed mode without waits):
+  // the same loop's in the high-speed mode without waits), with XM8's figures (as the Common Source Code Project
+  // carries them) where those tests are silent:
   // - main RAM and ROM: general_wait_, except that at 4 MHz the memory wait switch delays reads and fetches but
   //   not writes (t-ram: 29EAH reading, 2C32H writing);
+  // - the high-speed modes' text RAM: at 8 MHz two waits on a read and one on a write whatever the memory wait
+  //   switch (t-ram2's F000 high-speed column: 03F2H reading against 041DH in main RAM); at 4 MHz as main RAM, plus
+  //   one on an opcode fetch from it with the switch off (XM8);
   // - GVRAM while graphics are displayed, in the display period: 2 at 4 MHz and 5 at 8 MHz (t-gvram: 3001H against
-  //   3503H, 477BH against 54A5H, over a frame with 200 of 256 lines displayed); in the standard mode without
-  //   port 40's high-speed bit, about 89 at 4 MHz and 102 at 8 MHz (0FCDH against 2D86H, 1B3AH and 1B99H against 54A8H:
-  //   fitted with the retrace lines running at the hidden rate, and within 4% of the switch-on rows too);
+  //   3503H, 477BH against 54A5H, over a frame with 200 of 256 lines displayed);
+  // - GVRAM in the standard mode without port 40's high-speed bit, in the display period: an average, since the
+  //   real access is scheduled (the display-only counts give whole accesses a line, 1.00 at 24 kHz and 4 MHz,
+  //   2.12 at 15 kHz) and no window model found yet fits both clocks. Fitted to the whole-frame (t-gvram) and
+  //   display-only (t-gvram2) counts together: 95 (15 kHz) and 137 (24 kHz) at 4 MHz, 113 and 172 at 8 MHz, each
+  //   within 1% of the display-only counts and 3-5% of the whole-frame ones; XM8 uses 68, 114, 90 and 141;
   // - GVRAM otherwise: as main RAM at 4 MHz, 3 at 8 MHz (4CBCH against 54A5H).
   int access_wait(std::uint16_t address, bool write) {
     const int general = write && !fast_ && mem_wait_ ? 0 : general_wait_;
+    if (address >= kText && fast_text(address)) {
+      return fast_ ? (write ? 1 : 2) : general;
+    }
     if (pc80_ || address < kGraphics || (plane_ == 3 && !alu())) {
       return general;
     }
     const bool shown = (video_.control_ & 8) != 0 && !blank_;
     if (shown && !high_speed_ && (registers_[kSystem] & kGraphicsHighSpeed) == 0) {
-      return fast_ ? 102 : 89;
+      return fast_ ? (high_ ? 172 : 113) : (high_ ? 137 : 95);
     }
     if (shown) {
       return fast_ ? 5 : std::max(2, general);
     }
     return fast_ ? 3 : general;
+  }
+
+  // The extra wait on an opcode fetch: one on every M1 in the standard modes at 4 MHz, and in the high-speed ones
+  // on a fetch from the text RAM (XM8), both only with the memory wait switch off.
+  int m1_wait(std::uint16_t address) const {
+    if (fast_ || mem_wait_) {
+      return 0;
+    }
+    return !high_speed_ || (address >= kText && fast_text(address)) ? 1 : 0;
   }
 
   void reset(bool power) {
@@ -1192,7 +1210,7 @@ private:
   bool fast_;
   int clock_;
   bool high_speed_ = false, mem_wait_ = false;
-  int general_wait_ = 0, m1_wait_ = 0;
+  int general_wait_ = 0;
   pc88::Video video_;
   Cpu cpu_{Link{this}};
   devices::I8257 dma_{*this};
@@ -1255,7 +1273,7 @@ void Link::OnExecFetch(std::uint16_t) {}
 std::uint8_t Link::FetchDB() { return machine_->acknowledge(); }
 
 std::uint8_t Link::FetchMemory(std::uint16_t address) {
-  machine_->wait_ += machine_->m1_wait_ + machine_->access_wait(address, false);
+  machine_->wait_ += machine_->m1_wait(address) + machine_->access_wait(address, false);
   return machine_->read(address);
 }
 

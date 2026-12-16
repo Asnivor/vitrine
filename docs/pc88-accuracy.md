@@ -30,7 +30,14 @@ Fixed in December 2026 (see [pc88.md](pc88.md), Timing): items 1 to 10, checked 
 right: the core's VRTC is the programmed retrace period once the frame follows the uPD3301. Two details came out
 of the fit that the table below does not show: at 4 MHz the memory wait switch delays reads and fetches but not
 writes, and in V1S without the high-speed bit a GVRAM access in the display period costs about 89 cycles (102 at
-8 MHz), not M88's 42, once the retrace lines are allowed for. Item 13 (the Z80's IM 0) remains open.
+8 MHz), not M88's 42, once the retrace lines are allowed for.
+
+Follow-up the same month: item 13 is fixed (the Z80 executes the byte on the bus in IM 0). The V1S GVRAM averages are
+now per line rate (95 and 137 at 4 MHz, 113 and 172 at 8 MHz, for 15 and 24 kHz), fitted to t-gvram and t-gvram2
+together, and the text RAM's waits follow XM8. The V1S access is scheduled within each line on the real machine
+(t-gvram2 gives whole accesses a line: 1.00 at 24 kHz and 4 MHz, 2.12 at 15 kHz, 1.61 and 3.62 at 8 MHz); a
+per-line window reproduces the 4 MHz counts but not the 8 MHz ones, so that mechanism is still open. XM8 and M88
+use averages for it too.
 
 ## Findings
 
