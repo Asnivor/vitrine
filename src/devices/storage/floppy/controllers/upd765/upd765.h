@@ -36,6 +36,15 @@ public:
   // track 0 sensor works regardless), and no ready change ever interrupts. A read or write still needs the disk
   // turning (without one there would be no index pulses: here, NR).
   bool ready_tied = false;
+  // Wiring: whether a drive's ready line changing raises an interrupt. Off on NEC's PC-80S31, whose disk ROM (02B3)
+  // issues RECALIBRATE after spin-up and expects the interrupt to report the seek, never a stale ST0 of C0.
+  bool ready_change_irq = true;
+  // Wiring: the TS (two-sided) input reads high whatever the write-protect state, as on the PC-80S31 (disk ROM 07DD
+  // waits for it).
+  bool two_side_high = false;
+  // Wiring: data moves at a fixed 500 kbit/s cell rate (1 us cells) rather than at the disk's own rate: the
+  // PC-80S31K's 2HD mode (port F4 bit 5).
+  bool fixed_high_rate = false;
   // Wiring: whether the board's data separator recovers FM. The chip reads and writes either density (the
   // command's MF bit), but the CPC's and the +3's separators are MFM only: an FM command finds no address
   // mark on any track, FM-formatted or not (Kevin Thacker's fdc_gen and fdc_read on a 6128: "read id fm on

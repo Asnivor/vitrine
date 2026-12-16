@@ -539,7 +539,7 @@ void Upd765::poll_ready() {
     const bool ready = line_ready(drives[u]);
     if (ready != polled_ready_[u]) {
       polled_ready_[u] = ready;
-      ready_int_pending_[u] = true;
+      ready_int_pending_[u] = ready_change_irq;
     }
   }
   // the line stays up while a change is unreported (reading a result drops it for that result)
@@ -862,6 +862,9 @@ void Upd765::do_sense_drive() {
     st3 |= ST3_FT;
   } else {
     // WP and TS share a pin, wired only to write protect on the CPC and +3.
+    if (two_side_high) {
+      st3 |= ST3_TS;
+    }
     if (d->write_protected()) {
       st3 |= ST3_WP | ST3_TS;
     }
@@ -1020,7 +1023,8 @@ void Upd765::do_read_data(bool read_deleted) {
   seg_crc_ = std::move(seg_crc);
   pace_end_ = std::move(seg_end);
   pace_cell_ = std::move(pace_cell);
-  byte_cycles_ = d->cycles_per_revolution() * cells_per_byte(mf_) / std::max(1, track->cell_count());
+  byte_cycles_ = fixed_high_rate ? cpu_hz_ * cells_per_byte(mf_) / 1'000'000
+                                 : d->cycles_per_revolution() * cells_per_byte(mf_) / std::max(1, track->cell_count());
   if (!data.empty()) {
     exec_ = std::move(data);
     exec_ptr_ = 0;
@@ -1314,7 +1318,8 @@ void Upd765::do_read_track() {
   seg_end_.clear();
   pace_end_ = std::move(pace_end);
   pace_cell_ = std::move(pace_cell);
-  byte_cycles_ = d->cycles_per_revolution() * cells_per_byte(mf_) / std::max(1, track->cell_count());
+  byte_cycles_ = fixed_high_rate ? cpu_hz_ * cells_per_byte(mf_) / 1'000'000
+                                 : d->cycles_per_revolution() * cells_per_byte(mf_) / std::max(1, track->cell_count());
   exec_ = std::move(data);
   exec_ptr_ = 0;
   // READ TRACK starts at the index hole, then reads from the first sector's data field.

@@ -19,3 +19,7 @@ if(VITRINE_BUILD_GUI)
   target_compile_definitions(vitrine_rmlui_sdl_gpu PUBLIC RMLUI_SDL_VERSION_MAJOR=3)
   target_link_libraries(vitrine_rmlui_sdl_gpu PUBLIC RmlUi::RmlUi SDL3::SDL3 PRIVATE SDL3_image::SDL3_image)
 endif()
+
+# Aaron Giles' OPN family, built with upstream sources unchanged.
+add_library(ymfm STATIC ymfm/ymfm_opn.cpp ymfm/ymfm_adpcm.cpp ymfm/ymfm_ssg.cpp)
+target_include_directories(ymfm SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/ymfm")
