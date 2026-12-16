@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstring>
 #include <filesystem>
 #include <string>
 
@@ -68,6 +69,16 @@ void type(host::Session& session, std::initializer_list<const char*> keys) {
     run(session, 3, &input);
     run(session, 3);
   }
+}
+
+void press_tape_control(host::Session& session, std::string_view name) {
+  auto input = session.make_input();
+  const auto button = session.controller().find_button(name);
+  REQUIRE(button.has_value());
+  input.set_pressed(*button, true);
+  run(session, 3, &input);
+  input.clear();
+  run(session, 3, &input);
 }
 
 std::string screen(host::Session& session, int columns) {
@@ -424,6 +435,63 @@ std::vector<std::uint8_t> blank_d64() {
 }
 
 } // namespace
+
+TEST_CASE("PET records a BASIC SAVE and loads it again (local)", "[pet]") {
+  auto source = session(settings("4032", "50"));
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(deck != nullptr);
+  REQUIRE(bay != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(deck->media_slot(), blank->image, "blank.tap");
+
+  run(*source, 150);
+  type(*source, {"1", "0", "Space", "P", "R", "I", "N", "T", "Space", "6", "*", "7", "Return"});
+  press_tape_control(*source, "Record Tape");
+  REQUIRE(deck->tape_recording());
+  type(*source, {"S", "A", "V", "E", "Space", "\"", "T", "Return"});
+
+  run(*source, 300);
+  const auto halfway = source->save_state();
+  run(*source, 1700);
+  press_tape_control(*source, "Stop Tape");
+  CHECK_FALSE(deck->tape_recording());
+
+  const auto recorded = bay->written(deck->media_slot(), 0);
+  REQUIRE(recorded.has_value());
+  CHECK(recorded->extension == "tap");
+  REQUIRE(recorded->image.size() >= 20);
+  CHECK(std::memcmp(recorded->image.data(), "C64-TAPE-RAW", 12) == 0);
+  CHECK(recorded->image[12] == 1);
+  CHECK(recorded->image[13] == 3);
+  CHECK(recorded->image[14] == 0);
+
+  const auto tape = cores::pet::read_tape(recorded->image, "recorded.tap", false);
+  CHECK_FALSE(tape.blocks.empty());
+
+  source->load_state(halfway);
+  run(*source, 1700);
+  press_tape_control(*source, "Stop Tape");
+  const auto reloaded = bay->written(deck->media_slot(), 0);
+  REQUIRE(reloaded.has_value());
+  CHECK(reloaded->image == recorded->image);
+
+  auto destination = session(settings("4032", "50"));
+  destination->insert_media(0, recorded->image, "recorded.tap");
+  run(*destination, 150);
+  type(*destination, {"L", "O", "A", "D", "Space", "\"", "T", "Return"});
+  auto pressed = destination->make_input();
+  pressed.set_pressed(*destination->controller().find_button("Play Tape"), true);
+  run(*destination, 1, &pressed);
+  run(*destination, 2500);
+  press_tape_control(*destination, "Stop Tape");
+  type(*destination, {"R", "U", "N", "Return"});
+  run(*destination, 20);
+  const auto after = screen(*destination, 40);
+  INFO(after);
+  CHECK(after.find("42") != std::string::npos);
+}
 
 TEST_CASE("PET saves a program to a D64 and loads it back (local)", "[pet]") {
   auto core = session(settings("4032", "50"));

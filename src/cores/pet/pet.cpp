@@ -16,11 +16,12 @@
 #include "emu/core.h"
 #include "emu/media_queue.h"
 
-#include <string_view>
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <cstring>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 
 namespace vitrine::cores {
@@ -141,6 +142,7 @@ public:
         ram_(static_cast<std::size_t>(config_.ram_kb * 1024)),
         expansion_(static_cast<std::size_t>(config_.model.expansion_kb * 1024)), monitor_(monitor_profile(config_)),
         ram_domain_("RAM", ram_), screen_domain_("Screen RAM", std::span(screen_).first(config_.screen_bytes())) {
+    tape_pulses_.reserve(kTapePulseCapacity);
     rom_.fill(0xff);
     const auto version = std::to_string(config_.model.basic);
     const auto basic_size = config_.model.basic == 4 ? 0x3000 : 0x2000;
@@ -237,7 +239,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("pet", 1, [&] {
+    ar.section("pet", 2, [&] {
       ar.sync_array("RAM", std::span(ram_));
       ar.sync_array("Expansion", std::span(expansion_));
       ar.sync_array("Screen", std::span(screen_));
@@ -259,6 +261,37 @@ public:
       ar.sync("TapeMotor", tape_motor_);
       ar.sync("TapeLevel", tape_level_);
       ar.sync_array("TransportHeld", std::span(transport_held_));
+      if (ar.section_version() >= 2) {
+        ar.sync("TapeRecording", tape_recording_);
+        ar.sync("TapeRecordLevel", tape_record_level_);
+        ar.sync("TapeRecordedEdge", tape_recorded_edge_);
+        ar.sync("TapeRecordLastEdge", tape_record_last_edge_);
+        std::vector<std::uint8_t> pulse_bytes;
+        if (ar.is_reading()) {
+          ar.sync_vector("TapePulses", pulse_bytes);
+          tape_pulses_.clear();
+          if ((pulse_bytes.size() % 4) != 0 || pulse_bytes.size() / 4 > kTapePulseCapacity) {
+            throw StateError("Invalid PET tape recording");
+          }
+          tape_pulses_.reserve(pulse_bytes.size() / 4);
+          for (std::size_t i = 0; i < pulse_bytes.size(); i += 4) {
+            const std::uint32_t pulse = static_cast<std::uint32_t>(pulse_bytes[i]) |
+                                        (static_cast<std::uint32_t>(pulse_bytes[i + 1]) << 8) |
+                                        (static_cast<std::uint32_t>(pulse_bytes[i + 2]) << 16) |
+                                        (static_cast<std::uint32_t>(pulse_bytes[i + 3]) << 24);
+            tape_pulses_.push_back(pulse);
+          }
+        } else {
+          pulse_bytes.reserve(tape_pulses_.size() * 4);
+          for (const std::uint32_t pulse : tape_pulses_) {
+            pulse_bytes.push_back(static_cast<std::uint8_t>(pulse));
+            pulse_bytes.push_back(static_cast<std::uint8_t>(pulse >> 8));
+            pulse_bytes.push_back(static_cast<std::uint8_t>(pulse >> 16));
+            pulse_bytes.push_back(static_cast<std::uint8_t>(pulse >> 24));
+          }
+          ar.sync_vector("TapePulses", pulse_bytes);
+        }
+      }
       ar.sync("QuickLoad", quick_load_pending_);
       ar.section("tapes", 1, [&] {
         tapes_.sync_state(ar, "PET tape");
@@ -395,8 +428,9 @@ public:
 
 private:
   static constexpr int kHeight = 282;
-  static constexpr std::array<const char*, 5> kTransport{"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block",
-                                                         "Prev Tape Block"};
+  static constexpr std::size_t kTapePulseCapacity = 8 * 1024 * 1024 / sizeof(std::uint32_t);
+  static constexpr std::array<const char*, 6> kTransport{"Play Tape",       "Stop Tape",       "RTZ Tape",
+                                                         "Next Tape Block", "Prev Tape Block", "Record Tape"};
 
   [[nodiscard]] std::span<const MediaSlot> slots() const override { return slots_; }
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
@@ -404,8 +438,10 @@ private:
     std::size_t index;
     if (slot == 0) {
       auto tape = pet::read_tape(image, name, config_.accelerate_tape);
-      if (tape.blocks.empty())
+      if (tape.blocks.empty() &&
+          !(image.size() == 20 && std::memcmp(image.data(), "C64-TAPE-RAW", 12) == 0 && image[13] == 3)) {
         throw std::runtime_error("The PET tape has no pulses");
+      }
       index = tapes_.add(std::move(name), hash, std::move(tape));
       rebind_tape();
     } else if (slot == 1) {
@@ -432,6 +468,8 @@ private:
       deck_.mount(tapes_.current_entry() ? &tapes_.current_entry()->value : nullptr);
       tape_key_ = tape_motor_ = false;
       tape_level_ = true;
+      tape_recording_ = false;
+      tape_recorded_edge_ = false;
     } else if (slot == 1 && index != disks_.current()) {
       disks_.set_current(index);
       ieee_.mount(disks_.current_entry() ? &disks_.current_entry()->value : nullptr);
@@ -472,10 +510,17 @@ private:
     return slot == 1 && disks_.current() ? std::optional(false) : std::nullopt;
   }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
-    if (slot != 1 || index >= disks_.entries().size() || !disks_.entries()[index].value.changed)
-      return std::nullopt;
-    const auto& disk = disks_.entries()[index].value;
-    return Written{disk.image, disk.ext};
+    if (slot == 0) {
+      if (index == tapes_.current() && !tape_pulses_.empty()) {
+        return Written{write_pet_tap(tape_pulses_), "tap"};
+      }
+    } else if (slot == 1) {
+      if (index >= disks_.entries().size() || !disks_.entries()[index].value.changed)
+        return std::nullopt;
+      const auto& disk = disks_.entries()[index].value;
+      return Written{disk.image, disk.ext};
+    }
+    return std::nullopt;
   }
   bool seek(std::size_t slot, std::size_t position) override {
     if (slot != 0 || position >= deck_.blocks().size())
@@ -490,13 +535,15 @@ private:
   [[nodiscard]] std::size_t media_slot() const override { return 0; }
   [[nodiscard]] bool loaded() const override { return deck_.loaded(); }
   [[nodiscard]] bool playing() const override { return tape_key_; }
+  [[nodiscard]] bool tape_recording() const override { return tape_recording_; }
+  [[nodiscard]] std::optional<BlankTape> blank_tape() const override { return BlankTape{pet::blank_tape(), "tap"}; }
   [[nodiscard]] int current_block() const override {
     return deck_.loaded() ? static_cast<int>(std::min<std::size_t>(deck_.block(), deck_.blocks().size() - 1)) : -1;
   }
   [[nodiscard]] double position_seconds() const override { return static_cast<double>(deck_.elapsed()) / kClock; }
   [[nodiscard]] double length_seconds() const override { return static_cast<double>(deck_.length()) / kClock; }
   [[nodiscard]] Controls controls() const override {
-    return {kTransport[0], kTransport[1], kTransport[2], kTransport[3], kTransport[4], {}};
+    return {kTransport[0], kTransport[1], kTransport[2], kTransport[3], kTransport[4], kTransport[5]};
   }
   [[nodiscard]] std::vector<std::string> blocks() const override {
     std::vector<std::string> result;
@@ -523,21 +570,34 @@ private:
       if (down && !transport_held_[i]) {
         switch (i) {
         case 0:
-          tape_key_ = deck_.loaded() && deck_.elapsed() < deck_.length();
+          tape_key_ = tape_recording_ || (deck_.loaded() && deck_.elapsed() < deck_.length());
           break;
         case 1:
           tape_key_ = false;
+          tape_recording_ = false;
+          tape_motor_ = false;
           break;
         case 2:
+          tape_recording_ = false;
           deck_.seek(0);
           break;
         case 3:
+          tape_recording_ = false;
           if (deck_.block() + 1 < deck_.blocks().size())
             deck_.seek(deck_.block() + 1);
           break;
         case 4:
+          tape_recording_ = false;
           if (deck_.block() > 0)
             deck_.seek(deck_.block() - 1);
+          break;
+        case 5:
+          tape_pulses_.clear();
+          tape_recording_ = true;
+          tape_key_ = true;
+          tape_record_level_ = cassette_write_level();
+          tape_record_last_edge_ = cycles_;
+          tape_recorded_edge_ = false;
           break;
         }
       }
@@ -546,10 +606,45 @@ private:
   }
 
   void tape_tick() {
+    const bool old_motor = tape_motor_;
     tape_motor_ = tape_key_ && (pia1_.b.control & 0x20) != 0 && !pia1_.cb2();
-    if (tape_motor_ && !deck_.clock())
+    if (tape_recording_) {
+      if (tape_motor_ && !old_motor) {
+        tape_record_level_ = cassette_write_level();
+        tape_record_last_edge_ = cycles_;
+        tape_recorded_edge_ = false;
+      }
+    } else if (tape_motor_ && !deck_.clock()) {
       tape_key_ = tape_motor_ = false;
-    tape_level_ = !tape_motor_ || deck_.level();
+    }
+    tape_level_ = tape_recording_ || !tape_motor_ || deck_.level();
+  }
+
+  [[nodiscard]] bool cassette_write_level() const {
+    return (static_cast<std::uint8_t>(via_.b.or_ | ~via_.b.ddr) & 0x08) != 0;
+  }
+
+  void record_tape_tick() {
+    if (!tape_recording_ || !tape_motor_) {
+      return;
+    }
+    const bool level = cassette_write_level();
+    if (level == tape_record_level_) {
+      return;
+    }
+    // A pulse runs from one rising edge to the next: the ROM starts each with the line going high (timed from the
+    // falling edges, each pulse would take half of its neighbour's).
+    if (level) {
+      if (tape_recorded_edge_) {
+        const std::int64_t length = cycles_ - tape_record_last_edge_;
+        if (length > 0 && tape_pulses_.size() < kTapePulseCapacity) {
+          tape_pulses_.push_back(static_cast<std::uint32_t>(std::min<std::int64_t>(length, 0xffffffff)));
+        }
+      }
+      tape_record_last_edge_ = cycles_;
+      tape_recorded_edge_ = true;
+    }
+    tape_record_level_ = level;
   }
 
   void quick_load() {
@@ -722,6 +817,7 @@ private:
     cpu_.access();
     pins(sync);
     via_.phi2_trailing();
+    record_tape_tick();
     const int level = (pia1_.a.out_sink & 0x80) && via_.b.c2 ? 2500 : 0;
     if (level != audio_level_) {
       synth_.add_delta(static_cast<std::uint32_t>(time), level - audio_level_, level - audio_level_);
@@ -952,6 +1048,9 @@ private:
   std::int64_t cycles_ = 0;
   Datasette deck_;
   bool tape_key_ = false, tape_motor_ = false, tape_level_ = true;
+  std::vector<std::uint32_t> tape_pulses_;
+  bool tape_recording_ = false, tape_record_level_ = true, tape_recorded_edge_ = false;
+  std::int64_t tape_record_last_edge_ = 0;
   std::array<bool, kTransport.size()> transport_held_{};
   IeeeDrive ieee_;
   const std::array<MediaSlot, 3> slots_{{

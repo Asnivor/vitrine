@@ -6,7 +6,7 @@
 
 The PET 2001, 2001N, CBM 3032, 4032, 8032 and 8096 boot to BASIC and accept keyboard input. The core runs
 the 6502, two PIAs and VIA at 1 MHz, drives a 40- or 80-column display, and synthesizes VIA CB2 audio.
-It plays cassette signals through the PET ROM, loads PRGs directly, and reads Commodore DOS program files
+It plays cassette signals through the PET ROM, records BASIC `SAVE` output to TAP, loads PRGs directly, and reads Commodore DOS program files
 over an emulated IEEE-488 device 8, which also saves: `SAVE"NAME",8` writes a program file into the D64, D80 or
 D82 (blocks through the BAM, a directory entry), `@0:` replaces, an existing name gives `63,FILE EXISTS`; the
 changed disk goes into savestates and the host's write-back (added by the main session, 2026-12-13).
@@ -111,7 +111,7 @@ enabled on the original 2001 by default. The runtime `display` setting selects t
 
 | Slot | Formats | Operation |
 |---|---|---|
-| Tape | TAP, T64, WAV, CSW | Issue `LOAD` and press **Play Tape**. PIA 1 controls the motor and receives the read signal. The deck also supports stop, rewind and block navigation. |
+| Tape | TAP, T64, WAV, CSW | Issue `LOAD` and press **Play Tape**, or insert a blank tape and press **Record Tape** for BASIC `SAVE`. PIA 1 controls the motor and receives the read signal; the VIA's port B bit 3 is the write line, timed from one rising edge to the next (the ROM starts each pulse high), and the recording is written back as a TAP v1 for the PET (platform 3). The deck also supports stop, rewind and block navigation. |
 | IEEE-488 Drive 8 | D64, D80, D82 | Read-only Commodore DOS at device 8. Use `LOAD"*",8`, a specific PRG name, or `LOAD"$",8` for the directory. |
 | Quick Load | PRG | The file is placed at its load address once BASIC is ready. A file at $0401 also updates the BASIC end pointers. Enter `RUN` for BASIC programs or the appropriate `SYS` for machine code. |
 
@@ -125,8 +125,8 @@ savestates. The state does not contain the source images.
 
 `src/cores/pet/tests/pet_tests.cpp` (`[pet]`) covers boot and `PRINT 42` on the supported models, host key
 bindings, early RAM sizes, the 8096 windows and write protection, XRGB and analog video output, CB2 sound,
-mid-run state replay, a TOSEC PRG and D64, D80/D82 sector geometry, normal and accelerated TAP loads, and
-T64 playback and state replay with the tape running.
+mid-run state replay, a TOSEC PRG and D64, D80/D82 sector geometry, normal and accelerated TAP loads, T64 playback and state replay with the tape running, and BASIC tape SAVE plus
+reload, TAP write-back parsing, and a state reload halfway through recording.
 Firmware and TOSEC samples are local, with tests skipped when the necessary input is absent.
 
 ## Open items
@@ -138,7 +138,7 @@ Firmware and TOSEC samples are local, with tests skipped when the necessary inpu
 - Sequential and relative files, the DOS's command channel (scratch, rename, validate, format), complete error
   channels, mechanical seek timing and
   cycle-level 2031, 4040, 8050 and 8250 drives. D80 and D82 have synthetic sector tests.
-- Tape recording, the second datasette, preservation of asymmetric TAP v2 half-waves and wider coverage of real
+- The second datasette, preservation of asymmetric TAP v2 half-waves and wider coverage of real
   tape and turbo-loader images. The local TOSEC set has PRG and D64 samples.
 - User-port peripherals and IEEE printers.
 

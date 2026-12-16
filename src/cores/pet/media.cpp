@@ -286,6 +286,37 @@ TapeImage read_tape(std::span<const std::uint8_t> bytes, std::string_view name, 
   return image;
 }
 
+std::vector<std::uint8_t> blank_tape() {
+  std::vector<std::uint8_t> tape(20, 0);
+  const std::string_view signature = "C64-TAPE-RAW";
+  std::copy(signature.begin(), signature.end(), tape.begin());
+  tape[12] = 1; // TAP v1
+  tape[13] = 3; // platform: PET
+  tape[14] = 0; // byte 14 is reserved
+  return tape;
+}
+
+std::vector<std::uint8_t> write_pet_tap(std::span<const std::uint32_t> pulses) {
+  auto tape = blank_tape();
+  tape.reserve(20 + pulses.size() * 4);
+  for (const std::uint32_t pulse : pulses) {
+    const std::uint32_t units = pulse / 8;
+    if (units >= 1 && units <= 255) {
+      tape.push_back(static_cast<std::uint8_t>(units));
+    } else {
+      tape.push_back(0);
+      tape.push_back(static_cast<std::uint8_t>(pulse & 0xff));
+      tape.push_back(static_cast<std::uint8_t>((pulse >> 8) & 0xff));
+      tape.push_back(static_cast<std::uint8_t>((pulse >> 16) & 0xff));
+    }
+  }
+  tape[16] = static_cast<std::uint8_t>(tape.size() - 20);
+  tape[17] = static_cast<std::uint8_t>((tape.size() - 20) >> 8);
+  tape[18] = static_cast<std::uint8_t>((tape.size() - 20) >> 16);
+  tape[19] = static_cast<std::uint8_t>((tape.size() - 20) >> 24);
+  return tape;
+}
+
 void Datasette::seek(std::uint32_t block) {
   block_ = block;
   pulse_ = remaining_ = 0;

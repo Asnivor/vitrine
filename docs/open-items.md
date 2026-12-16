@@ -83,7 +83,7 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | Memotech MTX | [mtx.md](mtx.md) §10 | Type 07 FDX boot, DMA writes, 8" drives, RS128 serial, Silicon Disc's other drives, CFX/MFX, TMS9918 remap |
 | Oric | [oric.md](oric.md) §10 | Telestrat, the Pravetz 8D's Disk II, Oricutron snapshots, slow `.TAP` encoding |
 | Amstrad PCW | [pcw.md](pcw.md) Open items | A real 9512 disc, a game from a non-boot disc, LocoScript, printers, DKTronics AY, wait states, the frame layout |
-| Commodore PET | [pet.md](pet.md) Open items | 8296 PLA, SuperPET, snow and geometry measurements, more DOS commands, tape recording, IEEE printers |
+| Commodore PET | [pet.md](pet.md) Open items | 8296 PLA, SuperPET, snow and geometry measurements, more DOS commands, IEEE printers |
 | SAM Coupé | [samcoupe.md](samcoupe.md) Status | The S6 accuracy pass, light pen, the S7 peripherals not yet built |
 | Sharp MZ | [mz.md](mz.md) Checks and limits | MZ-1E05/MZ-80FD built; no MZ-700/MZ-80K disk software local (MZ-800 BASIC needs MZ-800 hardware), MZ-1E14 Quick Disk and MZ-800 unbuilt, MZ-1E05/80FD hardware timing inferred from their ROMs, MZ-1X03 joystick signalling, Japanese video timing, exact blanking, WAV/CSW captures against real recordings |
 | Sharp X1 | [x1.md](x1.md) Limitations | Gall Force's disk error, XZR and turbo Gandhara blank, Galaxian's colours; PCG timing and raster effects, byte-level DMA, the SIO with no peer, CAS playback unverified, D88 FM/HD and joined volumes; the CZ-8BS1 FM board out of scope. The MB8877's sector-search delay is held in the X1 core and belongs in the shared WD1793 |

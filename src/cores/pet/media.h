@@ -30,6 +30,8 @@ struct TapeImage {
 [[nodiscard]] TapeImage read_tape(std::span<const std::uint8_t> bytes, std::string_view name, bool accelerated);
 [[nodiscard]] std::vector<std::uint32_t> tape_program(std::string_view name, std::uint16_t address,
                                                       std::span<const std::uint8_t> data);
+[[nodiscard]] std::vector<std::uint8_t> blank_tape();
+[[nodiscard]] std::vector<std::uint8_t> write_pet_tap(std::span<const std::uint32_t> pulses);
 
 // The physical head advances only while PLAY and the motor line are active. All media and
 // display metadata are prepared when the slot is mounted.
