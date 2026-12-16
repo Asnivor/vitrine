@@ -14,7 +14,7 @@ register-written tone and by per-frame length). The IEEE-488 device-8 drive serv
 and runs (`VIEW BAM` on the local `cbm2_flop` image, and the P500 lists `p500_flop`). Savestates replay
 deterministically and round-trip, including a mounted drive.
 
-Not yet done: the cassette/datasette port, the expansion port and cartridges, the 6551 ACIA's serial
+Not yet done: the expansion port and cartridges, the 6551 ACIA's serial
 lines and interrupts, and some accuracy items listed under **Open items**.
 
 ## Machines
@@ -207,9 +207,11 @@ entry, run `DIRECTORY` on B128 and P500, and load and run `VIEW BAM` from `1001t
 
 ## Open items
 
-- **Tape/datasette:** the cassette port on TPI1 PB5/PB6/PB7 and the CIA FLAG input is not wired to the
-  shared tape framework, and no cassette media or a tape loader test is present. `LOAD`/`SAVE` on tape
-  therefore do not work yet.
+- **Tape/datasette: not needed** (checked 2026-12-16). The board has a cassette port (TPI1 PB5/PB6/PB7 and the
+  CIA's FLAG), but the kernal in both local ROM sets answers `SAVE "T",1` and `LOAD "T",1` with `?DEVICE NOT
+  PRESENT` at once, on the B128 and the P500 alike, without asking for PLAY: it has no tape routines to drive the
+  port. A datasette wired to the shared deck was built and tried on a branch (`cp/fl-cbm2`) and left unmerged, as
+  no software here would use it.
 - **Expansion port and cartridges:** the standard cartridge, 24K RAM, HRG and user-port cards are not
   emulated; the expansion bus and cartridges from the brief remain optional.
 - **ACIA / RS-232:** only the register file and transmit queue are modelled; no IRQ, baud clock, receive
