@@ -6,6 +6,9 @@
 # naming where it came from.
 
 add_library(vitrine_devices STATIC
+  storage/tape/formats/pc88_tape/pc88_tape.cpp
+  io/upd1990a/upd1990a.cpp
+  video/upd3301/upd3301.cpp
   cpu/m6502/m6502.h
   cpu/m6502/m6510_port.h
   cpu/m6502/m6502_cmos.inl
@@ -433,3 +436,12 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8257/tests/i8257_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/rk_cas/tests/rk_cas_tests.cpp
   PARENT_SCOPE)
+
+add_library(vitrine_ymopn STATIC sound/ymopn/ymopn.cpp sound/ymopn/ymopn.h)
+target_link_libraries(vitrine_ymopn PUBLIC vitrine::emu PRIVATE ymfm)
+vitrine_target_defaults(vitrine_ymopn)
+target_link_libraries(vitrine_devices PUBLIC vitrine_ymopn)
+
+add_library(vitrine_pc80s31 STATIC storage/drives/pc80s31/pc80s31.cpp storage/drives/pc80s31/pc80s31.h)
+target_link_libraries(vitrine_pc80s31 PUBLIC vitrine::devices)
+vitrine_target_defaults(vitrine_pc80s31)

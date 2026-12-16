@@ -42,6 +42,10 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 | MAME's Colour Genie .cas format (ported to C++) | MAME `src/lib/formats/cgen_cas.cpp`, `cgen_cas.h`, copyright-holder Wilbert Pol | BSD-3-Clause (`licenses/MAME-cgenie-BSD-3-Clause.txt`) | `src/cores/cgenie/tape.cpp` |
 | MAME (d88_dsk) | `src/lib/formats/d88_dsk.cpp` (Miodrag Milanovic, Olivier Galibert) | BSD-3-Clause (`licenses/MAME-d88_dsk-BSD-3-Clause.txt`) | `src/devices/storage/floppy/formats/d88` |
 | MAME (2d_dsk) | `src/lib/formats/2d_dsk.cpp` (Dirk Best) | BSD-3-Clause (`licenses/MAME-2d_dsk-BSD-3-Clause.txt`) | `src/devices/storage/floppy/formats/d88` |
+| MAME (PC-80S31) | pc80s31k.cpp (Angelo Salese, Olivier Galibert) | BSD-3-Clause (`licenses/MAME-pc8801-BSD-3-Clause.txt`) | `src/devices/storage/drives/pc80s31` |
+| ymfm | Aaron Giles, ymfm OPN, SSG and ADPCM sources from MAME | BSD-3-Clause (`licenses/ymfm-BSD-3-Clause.txt`) | `external/ymfm` (unmodified) |
+| MAME (T88) | src/lib/formats/pc88_t88.cpp (Fabio Priuli) | BSD-3-Clause (`licenses/MAME-pc8801-BSD-3-Clause.txt`) | `src/devices/storage/tape/formats/pc88_tape` |
+| MAME (NEC) | pc8001.cpp, pc8801.cpp, pc88_kbd.cpp, pc88_alu.cpp, upd3301.cpp and upd1990a.cpp (Curt Coder, Angelo Salese, hap) | BSD-3-Clause (`licenses/MAME-pc8801-BSD-3-Clause.txt`) | `src/cores/pc88`, `src/devices/video/upd3301`, `src/devices/io/upd1990a` |
 | MAME (x1) | `src/mame/sharp/x1.cpp` and `x1_v.cpp` (Angelo Salese, Barry Rodewald) | LGPL-2.1-or-later (`licenses/MAME-x1-LGPL-2.1-or-later.txt`) | `src/cores/x1` |
 | MAME (wd_fdc) | `src/devices/machine/wd_fdc.cpp` (Olivier Galibert) | BSD-3-Clause (`licenses/MAME-wd_fdc-BSD-3-Clause.txt`) | `src/cores/x1/x1.cpp` (MB8877 reference) |
 | MAME (x1_tap) | `src/lib/formats/x1_tap.cpp` (Barry Rodewald) | BSD-3-Clause (`licenses/MAME-x1_tap-BSD-3-Clause.txt`) | `src/cores/x1` |

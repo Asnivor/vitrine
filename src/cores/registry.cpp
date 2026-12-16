@@ -34,6 +34,7 @@
 #include "cores/nascom/nascom.h"
 #include "cores/oric/oric.h"
 #include "cores/p2000t/p2000t.h"
+#include "cores/pc88/pc88.h"
 #include "cores/pcw/pcw.h"
 #include "cores/pet/pet.h"
 #include "cores/pv2000/pv2000.h"
@@ -73,8 +74,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &mz_factory(),         &mc10_factory(),       &lynx_factory(),       &aquarius_factory(), &thomson_factory(),
       &vg5000_factory(),     &p2000t_factory(),     &galaksija_factory(),  &super80_factory(),  &microbee_factory(),
       &sc3000_factory(),     &radio86rk_factory(),  &pv2000_factory(),     &nascom_factory(),   &exl100_factory(),
-      &cbm2_factory(),       &crvision_factory(),   &x1_factory(),         &mz80b_factory(),    &jukebox_factory(),
-      &testcore_factory(),
+      &cbm2_factory(),       &crvision_factory(),   &x1_factory(),         &mz80b_factory(),    &pc88_factory(),
+      &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }
