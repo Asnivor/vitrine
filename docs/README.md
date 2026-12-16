@@ -85,6 +85,7 @@ into that repo and will drift.
 | [msx.md](msx.md) | The MSX core (MSX1, MSX2, MSX2+ and C-BIOS): the clocks and M1 waits, the slots (primary and expanded), the ports, the PPI and PSG, the keyboard, the cartridges' mappers (Konami, SCC, ASCII, SRAM, R-Type...) and the SCC, the cassette (CAS/TSX, accelerated and flash loading of the BIOS's routines), the Philips/Sony disk interface, references and licences (C-BIOS shipped, BSD-2-Clause), firmware, tests and the TOSEC surveys, open items |
 | [svi-progress.md](svi-progress.md) | The SVI worker's progress log (2026-12-13): each checkpoint, the build and test commands, the cassette inversion discovery and the disk port fix |
 | [pc88.md](pc88.md) | NEC PC-8001 and PC-8801, [progress](pc88-progress.md) |
+| [pc88-accuracy.md](pc88-accuracy.md) | PC-88 timing review: measured real-hardware figures against the core |
 | [x1.md](x1.md) | Sharp X1 and X1 turbo models 40 and 10, IPL, cassette and floppy software, firmware and compatibility |
 | [x1-progress.md](x1-progress.md) | Sharp X1 implementation and verification log |
 | [crvision.md](crvision.md) | The VTech CreatiVision core (built 2026-12-15; status first): the CreatiVision, its clones (FunVision, Rameses, VZ 2000, Wizzard, MK-II, the NTSC Japan model), the Laser 2001 and Salora Manager, the 6502, MC6821, SN76489A and TMS9929A/9918A, the memory maps, the controller keyboard and the computers' keyboards, MAME's cartridge boards, cassette playback and CSAVE recording, Laser DOS on 14-sector GCR disks (experimental), firmware SHA-1s, tests, open items |
