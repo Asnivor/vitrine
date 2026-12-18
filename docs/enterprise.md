@@ -152,9 +152,10 @@ ring modulator, and the noise's clock sources and `2^n - 1` lengths.
 3. **The BASIC cartridge with EXDOS** has not been booted together (the EXDOS ROM uses pages &20-&21; the cartridge
    is mapped at page &04, MAME's cartslot window). Both EXOS models and EXDOS have been tested without it.
 4. **Tape loader acceleration** for EXOS's tape loader: not built. No real recorded Enterprise tape exists locally,
-   so tape playback and SAVE/LOAD round trips have not been checked against a capture. Recording the Dave B7 output
-   through the shared CSW deck is built, and is the first local signal-path test to run; it is separate from loader
-   acceleration.
+   so tape playback has not been checked against a capture. **Recording is wired but untested** (2026-12-18): Dave's
+   B7 output goes to the deck while B5's REMOTE 1 is on, and Record Tape and the blank CSW exist, but no test has yet
+   saved from IS-BASIC and loaded the recording back (the tests reach EXOS and the Word Processor, not BASIC). That
+   round trip is the next step, and the first test of the tape signal in either direction.
 5. **`.dtf`, `.com`, `.prg`, `.bas` and the EXOS-module `.tap`** are not loader media yet; the `.img` disks and
    the cartridge are. A program-file slot (an EXDOS disk built in memory holding the file, or the file put into RAM as
    EXOS's loader would) would make TOSEC's 1,500 `.com` files load at once.
