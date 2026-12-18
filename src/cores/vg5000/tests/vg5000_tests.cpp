@@ -116,6 +116,8 @@ void type_text(host::Session& session, const std::string& text) {
       press(session, {"Key Return"});
     } else if (c == '*') {
       press(session, {"Key Shift", "Key Colon"});
+    } else if (c == '"') {
+      press(session, {"Key Shift", "Key 3"}); // (the VG5000's " is on the 3)
     } else {
       press(session, {std::string("Key ") + c});
     }
@@ -329,6 +331,79 @@ TEST_CASE("VG5000: Play and Stop Tape drive the deck, and the ROM's relay starts
     started = deck->playing();
   }
   CHECK(started);
+}
+
+TEST_CASE("VG5000: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
+          "[vg5000][tape][local]") {
+  if (!have_roms()) {
+    SKIP("The VG-5000 firmware is not in tests/data/local");
+  }
+
+  auto session = boot("Basic11", "24K", false);
+  run(*session, 120);
+  type_text(*session, "10 PRINT 42\n");
+  run(*session, 120);
+
+  auto* deck = session->core().service<emu::TapeDeckStatus>();
+  REQUIRE(deck != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  session->insert_media(0, blank->image, "blank." + blank->extension);
+
+  press(*session, {"Record Tape"});
+  type_text(*session, "CSAVE\"T\"\n");
+  press(*session, {"Key Return"});
+
+  bool save_started = false;
+  for (int frame = 0; frame < 4000; ++frame) {
+    run(*session, 1);
+    if (deck->tape_recording()) {
+      save_started = true;
+    }
+    if (save_started && !deck->tape_recording()) {
+      break;
+    }
+  }
+  REQUIRE(save_started);
+  press(*session, {"Stop Tape"});
+
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const auto written = bay->written(0, 0);
+  REQUIRE(written.has_value());
+
+  auto fresh = boot("Basic11", "24K", false);
+  run(*fresh, 120);
+  fresh->insert_media(0, written->image, "saved." + written->extension);
+  auto* fresh_deck = fresh->core().service<emu::TapeDeckStatus>();
+  REQUIRE(fresh_deck != nullptr);
+  type_text(*fresh, "CLOAD\"T\"\n");
+  press(*fresh, {"Play Tape"});
+
+  bool load_started = false;
+  bool load_finished = false;
+  for (int frame = 0; frame < 4000; ++frame) {
+    run(*fresh, 1);
+    if (fresh_deck->playing()) {
+      load_started = true;
+    }
+    if (load_started && !fresh_deck->playing()) {
+      load_finished = true;
+      break;
+    }
+  }
+  press(*fresh, {"Stop Tape"});
+  CHECK(load_finished);
+  type_text(*fresh, "RUN\n");
+  run(*fresh, 120);
+  const auto text_ram = video_ram(*fresh);
+  std::string text;
+  text.reserve(text_ram.size());
+  for (const auto c : text_ram) {
+    text.push_back(c >= 0x20 && c < 0x7F ? static_cast<char>(c) : '.');
+  }
+  INFO(text);
+  CHECK(screen_has(*fresh, "42"));
 }
 
 TEST_CASE("VG5000: the tape slot reads WAV and CSW recordings (local)", "[vg5000][local]") {

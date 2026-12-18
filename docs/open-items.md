@@ -79,7 +79,7 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | VTech CreatiVision / Laser 2001 | [crvision.md](crvision.md) Open items | The Laser tape loads its own recordings only at 107% speed (a timing or polarity fault to find), Laser DOS needs a good disk image (the Kaarme dump's catalogue is empty) and disk writes are unverified, no commercial cassettes, the printer, the RAM expansions |
 | Nascom | [nascom.md](nascom.md) Open items | Disks (Gemini/Lucas and `nascom_dsk`), Nas-Sys 3 (NET) needs its network card, TOSEC `.tap` files (a BASIC program in a Spectrum-style TAP block), MAME `.chr` files |
 | Philips P2000T/P2000M | [p2000t.md](p2000t.md) Open items | Joysticks, the printer port, the TOSEC `.rom` cartridge layout, real 80-column P2000T software, a WAV load with acceleration, the BAD-dump P2000M charset, the floppy expansion and CTC channels 0-2 |
-| Mattel Aquarius | [aquarius.md](aquarius.md) Open items | Video contention (unknown, none modelled), the printer stub, CP/M untested, the 4K/32K RAM carts and two-sided tapes, the hand controllers' 16 directions from four buttons |
+| Mattel Aquarius | [aquarius.md](aquarius.md) Open items | tape SAVE round trip fails (its test is hidden as `[.taperoundtrip]`: CLOAD finds the header, then never finishes), Video contention (unknown, none modelled), the printer stub, CP/M untested, the 4K/32K RAM carts and two-sided tapes, the hand controllers' 16 directions from four buttons |
 | Memotech MTX | [mtx.md](mtx.md) §10 | Type 07 FDX boot, DMA writes, 8" drives, RS128 serial, Silicon Disc's other drives, CFX/MFX, TMS9918 remap |
 | Oric | [oric.md](oric.md) §10 | Telestrat, the Pravetz 8D's Disk II, Oricutron snapshots, slow `.TAP` encoding |
 | Amstrad PCW | [pcw.md](pcw.md) Open items | A real 9512 disc, a game from a non-boot disc, LocoScript, printers, DKTronics AY, wait states, the frame layout |
@@ -90,8 +90,9 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | Sorcerer | [sorcerer.md](sorcerer.md) Open items | **Tape CRC**, the video/disk unit's own disks (no local image), monitor variants, Word Processor PAC, tape SAVE, mid-line video |
 | Spectravideo | [svi.md](svi.md) §10 | SV-806 80-column card, FM track 0 / disk format, ZCPR3 image, printer and RS-232 cards, flash loading |
 | TI-99/4A | [ti99.md](ti99.md) Decisions and open items | **Speech coefficients**, DIV timing, GROM READY, FD1771 command details, RPK banks, the CorComp card |
-| TRS-80 | [trs80.md](trs80.md) Open items | `crt_monitor`, printer and UART, Model 4, lower-case modification |
-| VTech Laser / VZ | [vtech.md](vtech.md) Open items | Loader acceleration (the ROM times every pulse) |
+| TRS-80 | [trs80.md](trs80.md) Open items | tape SAVE round trip fails (its test is hidden as `[.taperoundtrip]`: CLOAD never finishes; the three-level output recorded as two), `crt_monitor`, printer and UART, Model 4, lower-case modification |
+| Philips VG5000 | [vg5000.md](vg5000.md) Open items | Printer service and setting, EF9345 8x80 and 40-column variable modes and KRC commands |
+| VTech Laser / VZ | [vtech.md](vtech.md) Open items | tape SAVE round trip fails (its test is hidden as `[.taperoundtrip]`: CLOAD never finishes), Loader acceleration (the ROM times every pulse) |
 | VIC-20 | [vic20.md](vic20.md) §10 | VIA CB1 shift modes, Tokra's $9000 test, banked cartridge menus, user port and RS-232, blanking timings |
 | ZX80 | [zx80.md](zx80.md) §9 | Loader acceleration, hi-res tricks, ZX Printer, MicroAce, 8K-ROM keyboard, border widths |
 | ZX81 | [zx81.md](zx81.md) Open items | ZXpand (Larken LDOS is built; no original Larken images), hi-res modes, ZX Printer, Chroma 81, QS sound, Lambda and other clones |

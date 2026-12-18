@@ -12,6 +12,7 @@
 #include "host/runner.h"
 #include "host/session.h"
 
+#include <cstdio>
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
@@ -363,6 +364,78 @@ TEST_CASE("VTech: the tape transport loads and plays a cassette", "[vtech]") {
   CHECK(deck->playing());
   press(*session, "Stop Tape", 4);
   CHECK(!deck->playing());
+}
+
+// Hidden until fixed (the core's doc, open items): the recording does not load back yet: CLOAD never finishes on the recording.
+TEST_CASE("VTech: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
+          "[.taperoundtrip]") {
+  if (!have_roms()) {
+    SKIP("The VTech ROMs are not in tests/data/local/firmware/vtech");
+  }
+
+  auto session = boot("Laser200");
+  run(*session, 150);
+  type(*session, {{"Key 1"}, {"Key 0"}, {"Key Space"}, {"Key P"}, {"Key R"}, {"Key I"}, {"Key N"}, {"Key T"},
+                  {"Key Space"}, {"Key 4"}, {"Key 2"}, {"Key Return"}});
+  run(*session, 120);
+
+  const auto tape_slot = slot_of(*session, "tape");
+  auto* deck = session->core().service<emu::TapeDeckStatus>();
+  REQUIRE(deck != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  session->insert_media(tape_slot, blank->image, "blank." + blank->extension);
+
+  press(*session, "Record Tape", 4);
+  type(*session, {{"Key C"}, {"Key S"}, {"Key A"}, {"Key V"}, {"Key E"}, {"Key Space"}, {"Key Shift", "Key 2"},
+                  {"Key T"}, {"Key Shift", "Key 2"}, {"Key Return"}});
+
+  bool save_started = false;
+  for (int frame = 0; frame < 4000; ++frame) {
+    run(*session, 1);
+    if (deck->tape_recording()) {
+      save_started = true;
+    }
+    if (save_started && !deck->tape_recording()) {
+      break;
+    }
+  }
+  REQUIRE(save_started);
+  press(*session, "Stop Tape", 4);
+
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const auto written = bay->written(tape_slot, 0);
+  REQUIRE(written.has_value());
+
+  auto fresh = boot("Laser200");
+  run(*fresh, 150);
+  fresh->insert_media(tape_slot, written->image, "saved." + written->extension);
+  type(*fresh, {{"Key C"}, {"Key L"}, {"Key O"}, {"Key A"}, {"Key D"}, {"Key Space"}, {"Key Shift", "Key 2"},
+                {"Key T"}, {"Key Shift", "Key 2"}, {"Key Return"}});
+  press(*fresh, "Play Tape", 4);
+
+  bool load_finished = false;
+  auto* fresh_deck = fresh->core().service<emu::TapeDeckStatus>();
+  REQUIRE(fresh_deck != nullptr);
+  bool load_started = false;
+  for (int frame = 0; frame < 4000; ++frame) {
+    run(*fresh, 1);
+    if (fresh_deck->playing()) {
+      load_started = true;
+    }
+    if (load_started && !fresh_deck->playing()) {
+      load_finished = true;
+      break;
+    }
+  }
+  press(*fresh, "Stop Tape", 4);
+  CHECK(load_finished);
+  type(*fresh, {{"Key R"}, {"Key U"}, {"Key N"}, {"Key Return"}});
+  run(*fresh, 120);
+  const auto text = screen(*fresh);
+  INFO(text);
+  CHECK(text.find("42") != std::string::npos);
 }
 
 TEST_CASE("VTech: CLOAD loads a TOSEC tape through the ROM and RUN runs it (local)", "[vtech][.slow]") {

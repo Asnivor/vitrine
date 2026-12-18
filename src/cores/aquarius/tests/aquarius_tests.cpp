@@ -12,6 +12,7 @@
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
 
+#include <cstdio>
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
@@ -216,6 +217,86 @@ TEST_CASE("Aquarius: BASIC answers PRINT 6*7 (local)", "[aquarius][local]") {
       CHECK(text.find("42") != std::string::npos);
     }
   }
+}
+
+// Hidden until fixed (the core's doc, open items): the recording does not load back yet: CLOAD finds the header ("Found: t") and then never finishes; the recording is 300/600 us tones.
+TEST_CASE("Aquarius: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
+          "[.taperoundtrip]") {
+  if (!have_firmware()) {
+    SKIP("the Aquarius firmware is not in tests/data/local/firmware");
+  }
+
+  auto session = boot("NTSC", {{"accelerate_loaders", "false"}});
+  run(*session, 200);
+  press(*session, {"Key Return"});
+  run(*session, 60);
+  type(*session, "10 PRINT 42\n");
+  run(*session, 60);
+
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const auto tape = bay->slots().size() > 1 ? std::size_t{1} : std::size_t{0};
+  auto* deck = session->core().service<emu::TapeDeckStatus>();
+  REQUIRE(deck != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  session->insert_media(tape, blank->image, "blank." + blank->extension);
+
+  press(*session, {"Record Tape"});
+  type(*session, "CSAVE\"T\"\n");
+  press(*session, {"Key Return"});
+
+  bool save_started = false;
+  for (int frame = 0; frame < 4000; ++frame) {
+    run(*session, 1);
+    if (deck->tape_recording()) {
+      save_started = true;
+    }
+    const auto text = screen_text(*session);
+    if (text.find("Press") != std::string::npos && text.find("RETURN") != std::string::npos) {
+      press(*session, {"Key Return"});
+    }
+    if (save_started && !deck->tape_recording()) {
+      break;
+    }
+  }
+  REQUIRE(save_started);
+  press(*session, {"Stop Tape"});
+
+  const auto written = bay->written(tape, 0);
+  REQUIRE(written.has_value());
+
+  auto fresh = boot("NTSC", {{"accelerate_loaders", "false"}});
+  run(*fresh, 200);
+  press(*fresh, {"Key Return"});
+  run(*fresh, 60);
+  fresh->insert_media(tape, written->image, "saved." + written->extension);
+  type(*fresh, "CLOAD\"T\"\n");
+  run(*fresh, 90);
+  press(*fresh, {"Key Return"});
+  run(*fresh, 5);
+  press(*fresh, {"Key Return"});
+  press(*fresh, {"Play Tape"});
+
+  bool load_finished = false;
+  for (int frame = 0; frame < 4000; ++frame) {
+    run(*fresh, 1);
+    const auto text = screen_text(*fresh);
+    if (text.find("Press") != std::string::npos && text.find("RETURN") != std::string::npos) {
+      press(*fresh, {"Key Return"});
+    }
+    if (text.find("Found:") != std::string::npos && text.find("Ok") != std::string::npos) {
+      load_finished = true;
+      break;
+    }
+  }
+  press(*fresh, {"Stop Tape"});
+  CHECK(load_finished);
+  type(*fresh, "RUN\n");
+  run(*fresh, 120);
+  const auto text = screen_text(*fresh);
+  INFO(text);
+  CHECK(text.find("42") != std::string::npos);
 }
 
 TEST_CASE("Aquarius: a run is deterministic and a savestate halfway replays it (local)", "[aquarius][local]") {

@@ -125,6 +125,9 @@ void type(host::Session& s, const std::string& text) {
     case '/':
       press(s, {"Key Slash"});
       break;
+    case '"':
+      press(s, {"Key Shift", "Key 2"}); // (Shift+7 is the apostrophe)
+      break;
     default:
       press(s, {std::string("Key ") + c});
       break;
@@ -315,6 +318,87 @@ TEST_CASE("TRS-80: CLOAD loads a BASIC tape, accelerated as in real time (local)
   CHECK(hashes[0] == hashes[1]);
   CHECK(loaded_at[0] > 0);
   CHECK(loaded_at[0] < loaded_at[1]);  // the loader's passes moved out of the way
+}
+
+// Hidden until fixed (the core's doc, open items): the recording does not load back yet: CLOAD never finishes; the recording is two-level (204/227/431 us), where the machine's output has three levels.
+TEST_CASE("TRS-80: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
+          "[.taperoundtrip]") {
+  for (const char* model : {"LevelII", "ModelIII"}) {
+    DYNAMIC_SECTION(model) {
+      auto session = boot(model, {{"accelerate_loaders", "false"},
+                                  {"auto_tape", "false"},
+                                  {"disk_drives", "None"}});
+      to_basic(*session, std::string(model) == "ModelIII");
+      type(*session, "10 PRINT 42\n");
+      run(*session, 120);
+
+      auto* deck = session->core().service<emu::TapeDeckStatus>();
+      REQUIRE(deck != nullptr);
+      const auto blank = deck->blank_tape();
+      REQUIRE(blank.has_value());
+      session->insert_media(0, blank->image, "blank." + blank->extension);
+
+      press(*session, {"Record Tape"});
+      type(*session, "CSAVE\"T\"\n");
+
+      bool save_started = false;
+      for (int frame = 0; frame < 5000; ++frame) {
+        run(*session, 1);
+        if (deck->tape_recording()) {
+          save_started = true;
+        }
+        const auto text = screen_chars(*session);
+        if (text.find("Cass") != std::string::npos) {
+          press(*session, {"Key Enter"});
+        }
+        if (save_started && !deck->tape_recording()) {
+          break;
+        }
+      }
+      REQUIRE(save_started);
+      press(*session, {"Stop Tape"});
+
+      auto* bay = session->core().service<emu::MediaBay>();
+      REQUIRE(bay != nullptr);
+      const auto written = bay->written(0, 0);
+      REQUIRE(written.has_value());
+
+      auto fresh = boot(model, {{"accelerate_loaders", "false"},
+                                {"auto_tape", "false"},
+                                {"disk_drives", "None"}});
+      to_basic(*fresh, std::string(model) == "ModelIII");
+      fresh->insert_media(0, written->image, "saved." + written->extension);
+      type(*fresh, "CLOAD\"T\"\n");
+      press(*fresh, {"Key Enter"});
+      press(*fresh, {"Play Tape"});
+
+      bool load_started = false;
+      bool load_finished = false;
+      auto* fresh_deck = fresh->core().service<emu::TapeDeckStatus>();
+      REQUIRE(fresh_deck != nullptr);
+      for (int frame = 0; frame < 5000; ++frame) {
+        run(*fresh, 1);
+        if (fresh_deck->playing()) {
+          load_started = true;
+        }
+        const auto text = screen_chars(*fresh);
+        if (text.find("Cass") != std::string::npos) {
+          press(*fresh, {"Key Enter"});
+        }
+        if (load_started && !fresh_deck->playing()) {
+          load_finished = true;
+          break;
+        }
+      }
+      press(*fresh, {"Stop Tape"});
+      CHECK(load_finished);
+      type(*fresh, "RUN\n");
+      run(*fresh, 120);
+      const auto text = screen_chars(*fresh);
+      INFO(text);
+      CHECK(text.find("42") != std::string::npos);
+    }
+  }
 }
 
 TEST_CASE("TRS-80: a /CMD program quickloads (local)", "[trs80][local]") {
