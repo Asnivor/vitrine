@@ -229,6 +229,45 @@ TEST_CASE("Galaksija states round-trip and replay deterministically (local)", "[
   CHECK(session->digest() == after);
 }
 
+TEST_CASE("Galaksija records BASIC SAVE and reloads it with OLD (local)",
+          "[galaksija][galaksijatape][galaksijarecord]") {
+  auto session = boot("Galaksija");
+  run(*session, 150);
+  auto* deck = session->core().service<emu::TapeDeckStatus>();
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  const auto slot = slot_of(*session, "tape");
+  session->insert_media(slot, blank->image, "blank.csw");
+
+  press(*session, {"Record Tape"}, 6);
+  type(*session, "10 PRINT 6*7\n");
+  run(*session, 100);
+  type(*session, "SAVE\n");
+  run(*session, 200);
+  const auto state = session->save_state();
+  run(*session, 600);
+  session->load_state(state);
+  run(*session, 600);
+  press(*session, {"Stop Tape"}, 6);
+
+  auto* bay = session->core().service<emu::MediaBay>();
+  const auto written = bay->written(slot, bay->current(slot).value_or(0));
+  REQUIRE(written.has_value());
+
+  auto fresh = boot("Galaksija");
+  run(*fresh, 150);
+  fresh->insert_media(slot, written->image, "saved.csw");
+  type(*fresh, "OLD\n");
+  run(*fresh, 20);
+  press(*fresh, {"Play Tape"}, 6);
+  run(*fresh, 900); // (the whole recording plays; OLD returns to READY at its end)
+  INFO(screen_text(*fresh));
+  type(*fresh, "RUN\n");
+  run(*fresh, 100);
+  const std::string screen = screen_text(*fresh);
+  CHECK(screen.find("42") != std::string::npos);
+}
+
 TEST_CASE("Galaksija OLD loads a TOSEC program (local)", "[galaksija]") {
   const auto path = kLocal / "galaksija/tosec-2025/Galaksija/Galaksija/Games/[GTP]/"
                               "Tetris (1988-07-21)(Obradovic, Dragoljub)(YU)(en)/"

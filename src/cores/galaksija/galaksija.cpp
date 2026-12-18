@@ -177,6 +177,7 @@ public:
     tape_buttons_.push_back(controller_.add_button("Rewind Tape", "Tape"));
     tape_buttons_.push_back(controller_.add_button("Next Tape Block", "Tape"));
     tape_buttons_.push_back(controller_.add_button("Prev Tape Block", "Tape"));
+    tape_buttons_.push_back(controller_.add_button("Record Tape", "Tape"));
     reset_button_ = controller_.add_button("Reset", "Power");
     power_button_ = controller_.add_button("Power", "Power");
 
@@ -253,10 +254,12 @@ public:
   void put_settings(const SettingsValues&) override {}
 
   void sync_state(StateArchive& archive) override {
-    archive.section("galaksija", 1, [&] {
+    archive.section("galaksija", 2, [&] {
       archive.sync_array("ram", std::span(ram_.data(), ram_size_));
       archive.sync_array("rom_b", std::span(rom_b_));
-      archive.sync_array("tape_held", std::span(tape_held_));
+      // (five transport buttons before version 2, which added Record Tape)
+      archive.sync_array("tape_held",
+                         archive.section_version() >= 2 ? std::span(tape_held_) : std::span(tape_held_).first(5));
       archive.sync("frame", counters_.frame);
       archive.sync("lag_count", counters_.lag_count);
       archive.sync("is_lag", counters_.is_lag);
@@ -376,6 +379,9 @@ private:
         synth_.add_delta(static_cast<std::uint32_t>(frame_cycle_), delta, delta);
       }
       tape_out_ = output;
+      // The output rests at 0 (bits 2 and 6 differ) and each pulse swings away from it; on tape that is a high rest
+      // and a low pulse, as the GTP reader writes the signal and the ROM's loader reads it.
+      deck_.record_level(tape_out_ == 0, now());
     }
   }
 
@@ -611,6 +617,9 @@ private:
       deck_.skip_block(false);
       stream_active_ = false;
       break;
+    case 5:
+      deck_.record();
+      break;
     default:
       break;
     }
@@ -717,6 +726,12 @@ private:
     return slot == kTapeSlot && deck_.loaded()
                ? std::optional<std::size_t>(static_cast<std::size_t>(deck_.current_block()))
                : std::nullopt;
+  }
+  [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (slot == kTapeSlot && tapes_.current() == index && deck_.has_recordings()) {
+      return Written{devices::write_csw(deck_.blocks()), "csw"};
+    }
+    return std::nullopt;
   }
 
   static void validate_snapshot(std::span<const std::uint8_t> image) {
@@ -834,8 +849,10 @@ private:
     return static_cast<double>(deck_.length_tstates()) / kTapeHz;
   }
   Controls controls() const override {
-    return {"Play Tape", "Stop Tape", "Rewind Tape", "Next Tape Block", "Prev Tape Block", ""};
+    return {"Play Tape", "Stop Tape", "Rewind Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
   }
+  bool tape_recording() const override { return deck_.recording(); }
+  std::optional<BlankTape> blank_tape() const override { return BlankTape{devices::write_csw({}), "csw"}; }
 
   std::vector<SoundChipLog::Chip> sound_chips() const override {
     SoundChipLog::Chip chip;
@@ -1032,7 +1049,7 @@ private:
   MediaQueue<std::vector<std::uint8_t>> snapshots_;
 
   std::vector<std::size_t> tape_buttons_;
-  std::array<std::uint8_t, 5> tape_held_{};
+  std::array<std::uint8_t, 6> tape_held_{};
   std::size_t reset_button_ = 0;
   std::size_t power_button_ = 0;
 

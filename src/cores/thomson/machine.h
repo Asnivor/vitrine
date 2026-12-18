@@ -46,6 +46,10 @@ public:
   bool playing_ = true;
   bool motor() const { return !system_.ca2() && playing_ && tape_ && block_ < tape_->size(); }
   void seek(std::size_t block);
+  void start_recording();
+  void stop_recording();
+  bool tape_recording() const { return tape_recording_; }
+  const devices::TapeBlock& recorded_tape() const { return tape_record_; }
   std::int64_t tape_position() const { return tape_time_; }
   void execute_frame(bool render);
   void sync_state(emu::StateArchive& archive);
@@ -78,6 +82,10 @@ private:
   std::size_t pulse_ = 0;
   std::int64_t tape_time_ = 0, remaining_ = 0;
   bool tape_level_ = false;
+  static constexpr std::size_t kMaxTapePeriods = 1'000'000;
+  devices::TapeBlock tape_record_;
+  std::int64_t tape_record_elapsed_ = 0;
+  bool tape_recording_ = false, tape_record_level_ = false;
   void tick();
   void video(int cycle);
   int ram_offset(int address) const;

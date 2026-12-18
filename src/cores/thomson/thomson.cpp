@@ -6,6 +6,7 @@
 #include "common/hash.h"
 #include "cores/thomson/keyboard.h"
 #include "devices/cpu/m6809/m6809_disassembler.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/media_queue.h"
 
 #include <algorithm>
@@ -187,7 +188,8 @@ public:
       slots_.push_back({"drive_1", "Drive 1", {"fd", "sap"}});
       slots_.push_back({"drive_2", "Drive 2", {"fd", "sap"}});
     }
-    for (const auto* control : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block"}) {
+    for (const auto* control :
+         {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"}) {
       transport_.push_back(controller_.add_button(control, "Tape"));
     }
   }
@@ -207,12 +209,17 @@ public:
       if (pressed && !held_[i]) {
         if (i < 2) {
           machine_->playing_ = i == 0;
+          if (i == 1) {
+            machine_->stop_recording();
+          }
         } else if (i == 2) {
           machine_->seek(0);
         } else if (i == 3) {
           seek(kTape, machine_->block_ + 1);
-        } else if (machine_->block_ != 0) {
+        } else if (i == 4 && machine_->block_ != 0) {
           machine_->seek(machine_->block_ - 1);
+        } else if (i == 5) {
+          machine_->start_recording();
         }
       }
       held_[i] = pressed;
@@ -246,7 +253,7 @@ public:
   void put_settings(const SettingsValues&) override {}
 
   void sync_state(StateArchive& ar) override {
-    ar.section("thomson", 1, [&] {
+    ar.section("thomson", 2, [&] {
       ar.sync("frame", counters_.frame);
       ar.sync("lag_count", counters_.lag_count);
       ar.sync("is_lag", counters_.is_lag);
@@ -257,7 +264,8 @@ public:
       if (ar.is_reading() && previous != carts_.current()) {
         load_cartridge();
       }
-      ar.sync_array("transport", std::span(held_));
+      // (five transport buttons before version 2, which added Record Tape)
+      ar.sync_array("transport", ar.section_version() >= 2 ? std::span(held_) : std::span(held_).first(5));
       tapes_.sync_state(ar, "thomson/tape");
       if (ar.is_reading()) {
         mount_tape();
@@ -422,6 +430,9 @@ private:
     return true;
   }
   std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (slot == kTape && tapes_.current() == index && !machine_->recorded_tape().periods.empty()) {
+      return Written{devices::write_csw({machine_->recorded_tape()}), "csw"};
+    }
     if (disk_slot(slot)) {
       const auto& entries = disks_[slot - kFirstDrive].entries();
       if (index < entries.size() && (entries[index].value.disk_->has_writes() ||
@@ -490,14 +501,16 @@ private:
   double position_seconds() const override { return static_cast<double>(machine_->tape_position()) / 7000000.0; }
   double length_seconds() const override { return static_cast<double>(tape_length_) / 3500000.0; }
   Controls controls() const override {
-    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", ""};
+    return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
   }
+  bool tape_recording() const override { return machine_->tape_recording(); }
+  std::optional<BlankTape> blank_tape() const override { return BlankTape{devices::write_csw({}), "csw"}; }
 
   static constexpr std::size_t kTape = 1;
   bool accelerate_ = false;
   std::int64_t tape_length_ = 0;
   std::vector<std::size_t> transport_;
-  std::array<bool, 5> held_{};
+  std::array<bool, 6> held_{};
   MediaQueue<std::shared_ptr<thomson::Machine::Tape>> tapes_;
   Model model_;
   ControllerDefinition controller_{"Thomson"};

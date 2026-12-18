@@ -255,6 +255,95 @@ void quote(host::Session& session) {
   run(session, 6);
 }
 
+void press_control(host::Session& session, const std::string& name) {
+  auto input = session.make_input();
+  const auto button = session.controller().find_button(name);
+  REQUIRE(button.has_value());
+  input.set_pressed(*button, true);
+  for (int frame = 0; frame < 6; ++frame) {
+    session.run_frame(input);
+  }
+  run(session, 6);
+}
+
+TEST_CASE("Thomson MO5 records BASIC and reloads it; the TO7 records (local)",
+          "[thomson][thomsontape][thomsonrecord]") {
+  for (const bool mo : {false, true}) {
+    DYNAMIC_SECTION((mo ? "MO5" : "TO7")) {
+      auto session = boot(mo ? "MO5" : "TO7");
+      if (!mo) {
+        basic_cartridge(*session);
+      }
+      run(*session, 150);
+      auto* deck = session->core().service<emu::TapeDeckStatus>();
+      const auto blank = deck->blank_tape();
+      REQUIRE(blank.has_value());
+      session->insert_media(1, blank->image, "blank.csw");
+      press_control(*session, "Record Tape");
+
+      for (const char* key : {"1", "0", "Space", "P", "R", "I", "N", "T", "Space", "6", "*", "7"}) {
+        press(*session, key);
+      }
+      press(*session, "Enter");
+      run(*session, 100);
+      for (const char* key : {"S", "A", "V", "E", "\"", "T", "\""}) {
+        if (std::string(key) == "\"") {
+          quote(*session);
+        } else {
+          press(*session, key);
+        }
+      }
+      press(*session, "Enter");
+      run(*session, 600); // (the save, to the prompt)
+      if (mo) {
+        const auto state = session->save_state();
+        run(*session, 100);
+        session->load_state(state);
+        run(*session, 100);
+      }
+      press_control(*session, "Stop Tape");
+
+      auto* bay = session->core().service<emu::MediaBay>();
+      const auto written = bay->written(1, bay->current(1).value_or(0));
+      REQUIRE(written.has_value());
+      if (!mo) {
+        // The TO7 records its two tones (the MC6846's CTO: 6.3 kHz cycles of 68 + 91 us halves and 4.5 kHz halves of
+        // about 113 us), but its own recording does not load back yet (docs/thomson.md, open items): check only that
+        // it recorded a signal.
+        CHECK(written->image.size() > 20000);
+        continue;
+      }
+
+      auto fresh = boot(mo ? "MO5" : "TO7");
+      if (!mo) {
+        basic_cartridge(*fresh);
+      }
+      run(*fresh, 150);
+      fresh->insert_media(1, written->image, "saved.csw");
+      for (const char* key : {"L", "O", "A", "D", "\"", "T", "\""}) {
+        if (std::string(key) == "\"") {
+          quote(*fresh);
+        } else {
+          press(*fresh, key);
+        }
+      }
+      press(*fresh, "Enter");
+      press_control(*fresh, "Play Tape");
+      auto* fresh_deck = fresh->core().service<emu::TapeDeckStatus>();
+      for (int frame = 0; frame < 1800 && fresh_deck->playing(); ++frame) {
+        fresh->run_frame(fresh->make_input());
+      }
+      run(*fresh, 100);
+      for (const char* key : {"R", "U", "N"}) {
+        press(*fresh, key);
+      }
+      press(*fresh, "Enter");
+      run(*fresh, 100);
+      CHECK(answered(*fresh));
+    }
+  }
+}
+
 TEST_CASE("Thomson cassette LOAD yields the same BASIC program at both speeds (local)", "[thomson][thomsontape]") {
   for (const bool mo : {false, true}) {
     DYNAMIC_SECTION((mo ? "La Grignote II" : "Pilote")) {

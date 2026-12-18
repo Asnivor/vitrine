@@ -59,6 +59,8 @@ Machine::Machine(Model model, bool extension)
       rom_(model >= Model::To8 ? 0x34000 : 0x10000, 0xff), model_(model), extension_(extension) {
   synth_.set_rates(kClock, emu::kAudioSampleRate);
   keys_.fill(0xff);
+  tape_record_.periods.reserve(kMaxTapePeriods);
+  tape_record_.levels.reserve(kMaxTapePeriods);
   reset(true);
 }
 
@@ -564,6 +566,34 @@ void Machine::seek(std::size_t block) {
 
 int Machine::tape_pin() const { return tape_ && (system_.ca2() || tape_level_) ? 0x80 : 0; }
 
+void Machine::start_recording() {
+  if (tape_recording_) {
+    return;
+  }
+  tape_record_ = {};
+  tape_record_.periods.reserve(kMaxTapePeriods);
+  tape_record_.levels.reserve(kMaxTapePeriods);
+  tape_record_.type = devices::TapeBlockType::DirectRecording;
+  tape_record_.recorded = true;
+  tape_record_.add_info(devices::TapeInfo::TextDescription, "Recorded");
+  tape_record_level_ = mo() ? (system_.a.output & 0x40) != 0 : timer_.cto();
+  tape_record_.initial_level = tape_record_level_;
+  tape_record_elapsed_ = 0;
+  tape_recording_ = true;
+}
+
+void Machine::stop_recording() {
+  if (!tape_recording_) {
+    return;
+  }
+  if (tape_record_elapsed_ / 2 > 0 && tape_record_.periods.size() < kMaxTapePeriods) {
+    tape_record_.add_period(static_cast<int>(std::min<std::int64_t>(tape_record_elapsed_ / 2, 0x7FFFFFFF)),
+                            tape_record_level_);
+  }
+  tape_recording_ = false;
+  tape_record_elapsed_ = 0;
+}
+
 void Machine::clock_tape() {
   while (remaining_ <= 0) {
     const auto& block = (*tape_)[block_];
@@ -623,6 +653,25 @@ void Machine::tick() {
         clock_mouse();
       }
       link_.tick(keys_, timer_, serial());
+    }
+  }
+  // The recorder runs while its motor does (the PIA's CA2 low, as for playback): with the motor off the tape stands
+  // still and nothing is recorded. Time counts in half T-states (7 a 1 MHz tick, as clock_tape() counts), and a
+  // period goes in as whole 3.5 MHz T-states with the odd half carried.
+  if (tape_recording_ && !system_.ca2()) {
+    if (tape_record_.periods.size() < kMaxTapePeriods) {
+      tape_record_elapsed_ += 7;
+      const bool level = mo() ? (system_.a.output & 0x40) != 0 : timer_.cto();
+      if (level != tape_record_level_) {
+        const std::int64_t period = tape_record_elapsed_ / 2;
+        if (period > 0) {
+          tape_record_.add_period(static_cast<int>(std::min<std::int64_t>(period, 0x7FFFFFFF)), tape_record_level_);
+        }
+        tape_record_elapsed_ -= period * 2;
+        tape_record_level_ = level;
+      }
+    } else {
+      stop_recording();
     }
   }
   ++now_;
@@ -689,6 +738,23 @@ void Machine::sync_state(emu::StateArchive& archive) {
   archive.sync("remaining", remaining_);
   archive.sync("tape_time", tape_time_);
   archive.sync("tape_level", tape_level_);
+  if (archive.section_version() >= 2) { // (the recorder came with the core's state version 2)
+    archive.section("tape_recorder", 1, [&] {
+      archive.sync("recording", tape_recording_);
+      archive.sync("elapsed", tape_record_elapsed_);
+      archive.sync("level", tape_record_level_);
+      auto count = static_cast<std::uint32_t>(tape_record_.periods.size());
+      archive.sync("count", count);
+      if (archive.is_reading()) {
+        tape_record_.periods.resize(count);
+        tape_record_.levels.resize(count);
+      }
+      archive.sync_array("periods", std::span(tape_record_.periods));
+      archive.sync_vector("levels", tape_record_.levels);
+      tape_record_.type = devices::TapeBlockType::DirectRecording;
+      tape_record_.recorded = true;
+    });
+  }
   archive.sync("now", now_);
   archive.sync("frame_start", frame_start_);
   archive.sync("level", level_);

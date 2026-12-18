@@ -28,7 +28,8 @@ Built (2026-12-14):
   legends, with an on-screen keyboard in the machine's rows (`.osk.galaksija`), a default PC
   binding, and `Reset` and `Power` controls.
 - **Tape.** `.gtp` (MAME's `gtp_cas.cpp` waveform) plus WAV and CSW on the shared `TapeDeck`, with
-  Play/Stop/Rewind/Next/Previous buttons. `OLD` loads TOSEC programs. Loader acceleration is a sync
+  Play/Stop/Rewind/Next/Previous/Record buttons. `OLD` loads TOSEC programs and `SAVE` writes to a
+  blank CSW recording. Loader acceleration is a sync
   setting on by default: the ROM's byte reader at &0EDD takes the GTP payload bytes (the 100-byte
   zero sync and the payload including its header and checksum) directly and reproduces the reader's
   register and flag side effects, so the ROM's own loader still parses the header and checks the
@@ -40,7 +41,7 @@ Built (2026-12-14):
   DriveLight, OnScreenKeyboard, SoundChipLog (the Plus's AY).
 - **Tests.** The `[galaksija]` tests cover both models' boot, typing `PRINT 6*7`, the ROM A/RAM/chargen
   variants, determinism and state round-trip, accelerated vs real-time tape load, `.gtp`/WAV/CSW and
-  `.gal` media, the Plus's GRAPH/PLOT bitmap and AY sound, the Plus hi-res game, the on-screen
+  `.gal` media, tape SAVE recording and reload via `OLD`, halfway-save state replay, the Plus's GRAPH/PLOT bitmap and AY sound, the Plus hi-res game, the on-screen
   keyboard and the firmware declarations. `[allcores]` and `[osk]` pass.
 
 ## The machines
@@ -222,8 +223,8 @@ Checked by hand with `vitrine-cli run --dump` and the GUI capture:
 - **Tetris Plus (Plus TOSEC)** has a nonstandard first 16-byte block (`type 0` payload containing a
   name) and a `type 1` data block; the GTP reader treats both data types as standard waveforms, but
   its malformed first block would need a specific workaround.
-- **Tape recording** (`Record Tape`) is not implemented on this core; the deck's CSW recording is
-  available to other cores. Loader acceleration covers GTP blocks only; WAV/CSW play real time.
+- Tape recording (`Record Tape`) writes CSW and reloads the recorded BASIC program with `OLD`.
+  Loader acceleration covers GTP blocks only; WAV/CSW play real time.
 - The .gal snapshot loader does not restore the CPU's HALT flag or the latch/video state (MAME's
   snapshot format does not carry them either); after loading, the screen refreshes from the next
   interrupt.
