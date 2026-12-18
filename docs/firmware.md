@@ -858,6 +858,30 @@ file can also be chosen by hand for any id.
 | `pc88.mr_disk` | NEC pc80s31k_m2mr_disk.rom | optional | no | `pc80s31k_m2mr_disk.rom`, 8192, `1492116f15c426f9796dc2bb6fcccf2656c0ca75`, ideal |
 | `pc88.ma_disk` | NEC pc80s31k_ma_disk.rom | optional | no | `pc80s31k_ma_disk.rom`, 8192, `79e9c0786a14142f7a83690bf41fb4f60c5c1004`, ideal |
 
+
+## Coleco Adam (`adam`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `adam.os7` | ColecoVision BIOS / Adam OS7 ROM (os7.u2, 8K) | **required** | no | `ColecoVision BIOS / OS7 (os7.u2)`, 8192, `45bedc4cbdeac66c7df59e9e599195c778d86a92`, ideal |
+| `adam.master` | ADAMnet master 6801 ROM (master rev a 174b.u6, 2K) | **required** | no | `master rev a 174b.u6`, 2048, `0426e6eaf18c2be9fe08066570c214ab5951ee14`, ideal |
+| `adam.keyboard` | Adam keyboard 6801 ROM (keyboard.u2, 2K) | **required** | no | `keyboard.u2`, 2048, `83162ffc75847328a05429135b728a63efb05b93`, ideal |
+| `adam.ddp` | Adam Digital Data Pack 6801 ROM (tape rev a 8865.u24, 2K) | **required** | no | `tape rev a 8865.u24`, 2048, `b970f11e8f443fa130fba02ad1f60da51bf89673`, ideal |
+| `adam.fdc` | Adam disk controller 6803 ROM (adam disk u10 ad 31 rev a 09-27-84.u10, 4K) | **required** | no | `adam disk u10 ad 31 rev a`, 4096, `1cb68891c3af80e99efad7e309136ca37244f060`, ideal |
+| `adam.printer` | Adam daisy-wheel printer 6801 ROM (printer.u2, 2K) | **required** | no | `printer.u2`, 2048, `32b40679749ad0317c2c9ee9ca619fad6d850ce7`, ideal |
+| `adam.wp_r80` | Adam SmartWRITER R80 boot ROM (wp_r80.rom, combined 32K dump; replaces ALF and EOS on the Z80 side) | optional | no | `wp_r80.rom`, 32768, `d4aec4efe1431e56fe52d83baf9118542c525255`, bad |
+| `adam.alf1` | Adam ALF boot ROM 1 (alf @1 rev 57, 8K) | optional | no | `alf @1 rev 57 e3d5.u8`, 8192, `ebdafad6e268e7ed1674c1fb89607622748a5b36`, ideal |
+| `adam.alf2` | Adam ALF boot ROM 2 (alf @2 rev 57, 8K) | optional | no | `alf @2 rev 57 ae6a.u20`, 8192, `661cdf36d9699d6c21c5f9e205ebc41c707359dd`, ideal |
+| `adam.alf3` | Adam ALF boot ROM 3 (alf @3 rev 57, 8K) | optional | no | `alf @3 rev 57 8534.u21`, 8192, `d25d32ab6c8fafbc21b4b925b3e644fa26d111f7`, ideal |
+| `adam.eos` | Adam EOS 6 rev 57 ROM (eos 6 rev 57 08dd.u22, 16K) | optional | no | `eos 6 rev 57 08dd.u22`, 16384, `28c7616cd02e4286f9b4c1c4a8b8850832b49fcb`, ideal |
+| `adam.fdc.320ta` | Adam 320K DSDD controller ROM (320ta.u10, 4K) | optional | no | `320ta.u10`, 4096, `dde583e0d18ce4406e9ea44ab34d083e73ee30e2`, ideal |
+| `adam.fdc.dbl24` | Adam 320K controller ROM, DBL (dbl2-4.u10, 4K) | optional | no | `dbl2-4.u10`, 4096, `43d5710e4fb05f520e813869a049585b41ada86b`, ideal |
+| `adam.fdc.pmhd` | Adam 320K controller ROM, PMHD (pmhdfdc.u10, 4K) | optional | no | `pmhdfdc.u10`, 4096, `bc8dd00dd5cde9500a4cd7dc1e4d74330184472a`, ideal |
+| `adam.fdc.a720dipi` | Adam 720K 3.5" controller ROM, A720DIPI (4K) | optional | no | `a720dipi 7607 mmsg =c= 1988.u10`, 4096, `15b3aaebba38af84f6a1a6ccdf840ca3d58635da`, ideal |
+| `adam.fdc.fp720at` | Adam 720K 3.5" controller ROM, FastPack 720A(T) (4K) | optional | no | `fastpack 720a,t.u10`, 4096, `e593a89d7c6e7ea99e7ce376ffa2732d7b646d49`, ideal |
+| `adam.fdc.mihddd` | Adam 1.44M 3.5" controller ROM, Micro Innovations HD-DD (4K) | optional | no | `1440k micro innovations hd-dd.u10`, 4096, `f6df22339c93dca938b65d0cbe23abcad89ec230`, ideal |
+| `adam.fdc.doug` | Adam disk controller ROM (doug, 4K) | optional | no | `adam_fdc_doug.u10`, 4096, `e40304cbb6b9f174d9f5762d920983c79c899b3e`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

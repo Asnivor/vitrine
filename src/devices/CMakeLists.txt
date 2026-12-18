@@ -363,6 +363,7 @@ target_sources(vitrine_devices PRIVATE
 
 # Test sources, collected by tests/CMakeLists.txt.
 set(VITRINE_DEVICE_TESTS
+  ${CMAKE_CURRENT_SOURCE_DIR}/bus/adamnet/tests/adamnet_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_harte_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_program_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6510_tests.cpp
@@ -446,3 +447,12 @@ target_link_libraries(vitrine_devices PUBLIC vitrine_ymopn)
 add_library(vitrine_pc80s31 STATIC storage/drives/pc80s31/pc80s31.cpp storage/drives/pc80s31/pc80s31.h)
 target_link_libraries(vitrine_pc80s31 PUBLIC vitrine::devices)
 vitrine_target_defaults(vitrine_pc80s31)
+
+# The Coleco Adam's ADAMnet: the master, keyboard, Digital Data Pack, disk and printer 6801 devices.
+add_library(vitrine_adamnet STATIC
+  bus/adamnet/adamnet.cpp
+  bus/adamnet/adamnet.h
+  bus/adamnet/ddp_image.cpp
+  bus/adamnet/ddp_image.h)
+target_link_libraries(vitrine_adamnet PUBLIC vitrine::devices)
+vitrine_target_defaults(vitrine_adamnet)

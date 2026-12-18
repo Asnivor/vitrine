@@ -547,3 +547,145 @@ TEST_CASE("M6803: the disassembler", "[m6801]") {
   CHECK(rel.text == "BRA $1000");
   CHECK(rel.length == 2);
 }
+
+namespace {
+
+// A bus that wires the Adam's OS3 strobe and the timestamped serial hooks, to exercise the 6801 additions.
+struct HookBus {
+  std::vector<std::uint8_t> mem = std::vector<std::uint8_t>(65536, 0);
+  M6801<HookBus>* cpu = nullptr;
+  std::uint8_t port_in_values[4] = {0xFF, 0xFF, 0xFF, 0xFF};
+  std::vector<bool> os3_levels;
+  std::vector<std::pair<bool, std::int64_t>> tx_events;
+  std::uint64_t cycles = 0;
+  std::uint16_t last_vector = 0;
+  int interrupts = 0;
+
+  HookBus() {
+    mem[0xFFFE] = 0x10;
+    mem[0xFFFF] = 0x00;
+    mem[0xFFF8] = 0x40;
+    mem[0xFFF9] = 0x00;
+  }
+  std::uint8_t read(std::uint16_t a) { return mem[a]; }
+  void write(std::uint16_t a, std::uint8_t v) { mem[a] = v; }
+  void instruction_start(std::uint16_t) {}
+  void interrupt_taken(std::uint16_t v) {
+    ++interrupts;
+    last_vector = v;
+  }
+  std::uint8_t port_in(int port) { return port_in_values[port & 3]; }
+  void port_out(int, std::uint8_t, std::uint8_t) {}
+  void io_write(std::uint16_t, std::uint8_t) {}
+  void os3(bool level) { os3_levels.push_back(level); }
+  void serial_tx_event(bool high, std::int64_t time) { tx_events.emplace_back(high, time); }
+  bool serial_rx_at(std::int64_t) { return true; }
+};
+
+struct HookRig {
+  HookBus bus;
+  M6801<HookBus> cpu{bus};
+  explicit HookRig(std::initializer_list<std::uint8_t> code = {}) {
+    bus.cpu = &cpu;
+    std::uint16_t a = 0x1000;
+    for (auto b : code)
+      bus.mem[a++] = b;
+    cpu.PC = 0x1000;
+    cpu.S = 0x0800;
+    cpu.X = 0x2000;
+    cpu.CC = 0;
+    bus.interrupts = 0;
+    bus.last_vector = 0;
+  }
+  void run(std::initializer_list<std::uint8_t> code) {
+    std::uint16_t a = 0x1000;
+    for (auto b : code) {
+      bus.mem[a++] = b;
+    }
+    cpu.PC = 0x1000;
+    while (cpu.PC < a) {
+      bus.cycles += static_cast<std::uint64_t>(cpu.step());
+    }
+  }
+  void run_one() { bus.cycles += static_cast<std::uint64_t>(cpu.step()); }
+};
+
+} // namespace
+
+TEST_CASE("M6803: IS3 latches port 3 and raises the masked IRQ2 flag, and OS3 strobes port 3 accesses", "[m6801]") {
+  HookRig r;
+  // LE and IS3 enable set: a rising IS3 edge after an instruction latches the pins and sets the flag.
+  r.run({0x86, 0x48, 0x97, 0x0F}); // LDA #$48; STA $0F (P3CSR: LE | IS3 enable)
+  r.cpu.CC = Cpu::CC_I;            // mask IRQ2 while reading the latched value and flag
+  r.bus.port_in_values[2] = 0x5A;
+  r.cpu.PC = 0x1100;
+  r.bus.mem[0x1100] = 0x01; // NOP: the deferred IS3 latch takes effect at its end
+  r.cpu.set_is3(true);
+  r.run_one();
+  CHECK(r.cpu.PC == 0x1101);
+  // Reading the CSR shows LE, enable and IS3 flag; reading P3 gets the latched value; the flag clears.
+  std::uint16_t a = 0x1101;
+  for (auto b : {0x96, 0x0F, 0x97, 0x90, 0x96, 0x06, 0x97, 0x91, 0x96, 0x0F, 0x97, 0x92}) {
+    r.bus.mem[a++] = static_cast<std::uint8_t>(b);
+  }
+  for (int i = 0; i < 6; ++i) {
+    r.run_one();
+  }
+  std::uint8_t csr = 0, data = 0, csr2 = 0;
+  REQUIRE(r.cpu.peek_internal(0x90, csr));
+  REQUIRE(r.cpu.peek_internal(0x91, data));
+  REQUIRE(r.cpu.peek_internal(0x92, csr2));
+  CHECK(csr == 0xC8);
+  CHECK(data == 0x5A);
+  CHECK(csr2 == 0x48);
+  r.cpu.set_is3(false);
+
+  // With I clear, the IS3 flag alone vectors through IRQ2 ($FFF8); with I set it does not.
+  HookRig irq;
+  irq.run({0x86, 0x48, 0x97, 0x0F, 0x01}); // LE | IS3 enable; NOP
+  irq.bus.port_in_values[2] = 0x33;
+  irq.cpu.PC = 0x1100;
+  irq.bus.mem[0x1100] = 0x01;
+  irq.cpu.set_is3(true);
+  irq.run_one(); // NOP -> latch and flag
+  irq.cpu.PC = 0x1101;
+  irq.bus.mem[0x1101] = 0x01;
+  irq.run_one(); // takes IRQ2
+  CHECK(irq.bus.interrupts == 1);
+  CHECK(irq.bus.last_vector == 0xFFF8);
+  CHECK(irq.cpu.PC == 0x4000);
+
+  HookRig masked;
+  masked.run({0x86, 0x48, 0x97, 0x0F}); // LE | IS3 enable
+  masked.cpu.CC = Cpu::CC_I;
+  masked.bus.port_in_values[2] = 0x33;
+  masked.cpu.PC = 0x1100;
+  masked.bus.mem[0x1100] = 0x01;
+  masked.cpu.set_is3(true);
+  masked.run_one();
+  masked.cpu.PC = 0x1101;
+  masked.bus.mem[0x1101] = 0x01;
+  masked.run_one();
+  CHECK(masked.bus.interrupts == 0);
+
+  // OS3: writing port 3 with OSS set, and reading it with OSS clear, each strobe the link.
+  HookRig os;
+  os.run({0x86, 0x10, 0x97, 0x0F}); // LDA #$10; STA $0F (OSS = 1)
+  os.bus.os3_levels.clear();
+  os.run({0x86, 0xAA, 0x97, 0x06}); // LDA #$AA; STA $06 (P3 write: OS3 pulses)
+  CHECK(os.bus.os3_levels == std::vector<bool>{true, false});
+  os.run({0x86, 0x00, 0x97, 0x0F}); // OSS = 0
+  os.bus.os3_levels.clear();
+  os.run({0x96, 0x06}); // LDA $06 (P3 read: OS3 pulses)
+  CHECK(os.bus.os3_levels == std::vector<bool>{true, false});
+
+  // Timestamped serial: changing TXD on port 2 bit 4 reports the level with the cycle time.
+  HookRig tx;
+  tx.run({0x86, 0x10, 0x97, 0x01}); // P2 DDR: bit 4 output
+  tx.run({0x86, 0x00, 0x97, 0x03}); // P2 data: TXD low
+  tx.run({0x86, 0x10, 0x97, 0x03}); // P2 data: TXD high
+  REQUIRE(tx.bus.tx_events.size() == 2);
+  CHECK(tx.bus.tx_events[0].first == false);
+  CHECK(tx.bus.tx_events[1].first == true);
+  CHECK(tx.bus.tx_events[0].second < tx.bus.tx_events[1].second);
+}

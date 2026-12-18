@@ -12,7 +12,10 @@
 
 #include <array>
 #include <cstdint>
+#include <cstring>
+#include <limits>
 #include <span>
+#include <string>
 
 namespace vitrine::devices {
 
@@ -39,6 +42,13 @@ public:
   static constexpr std::uint16_t kVecSci = 0xFFF0, kVecToi = 0xFFF2, kVecOci = 0xFFF4, kVecIci = 0xFFF6,
                                  kVecIrq = 0xFFF8, kVecSwi = 0xFFFA, kVecNmi = 0xFFFC, kVecReset = 0xFFFE;
   static constexpr std::uint8_t CC_H = 0x20, CC_I = 0x10, CC_N = 0x08, CC_Z = 0x04, CC_V = 0x02, CC_C = 0x01;
+  // A Link with these two hooks gets cycle-timestamped serial transmissions and deferred serial samples, so
+  // devices on a shared serial line exchange bits at exact times despite instruction-stepped CPUs.
+  static constexpr bool kTimedSerial = requires(Link& l, bool high, std::int64_t time) {
+    l.serial_tx_event(high, time);
+    l.serial_rx_at(time);
+  };
+  static constexpr int kRxQueueSize = 256;
 
   explicit M6801(Link& link) : link_(link) { power_on(); }
 
@@ -72,7 +82,44 @@ public:
       }
     }
   }
+  // IS3: the external port-3 strobe line (the Adam's master 6801's DMA completion): a rising edge latches
+  // port 3 into the input latch when the latch enable (P3CSR's LE) is set and raises the IS3 flag. Like
+  // MAME's queued input-line change, the latch takes effect after the instruction that raised the edge, so
+  // the strobe a port 3 write itself causes does not get overwritten by that write's data.
+  void set_is3(bool level) {
+    if (!is3_level_ && level) {
+      is3_pending_ = true;
+    }
+    is3_level_ = level;
+  }
   [[nodiscard]] bool waiting() const { return waiting_; }
+  [[nodiscard]] std::int64_t cycles() const { return cycles_total_; }
+  // The time of the receiver's oldest pending sample (or the maximum int64 when none): the machine's serial
+  // timeline keeps the events at or before it.
+  [[nodiscard]] std::int64_t pending_serial_time() const {
+    if constexpr (kTimedSerial) {
+      if (rx_queue_count_ > 0) {
+        return rx_queue_[static_cast<std::size_t>(rx_queue_head_)];
+      }
+    }
+    return std::numeric_limits<std::int64_t>::max();
+  }
+  // Feed the serial receiver's pending samples up to cycle time `up_to` (the machine's bus answers them with
+  // the line's level at each sample's exact time).
+  void flush_serial_rx(std::int64_t up_to) {
+    if constexpr (!kTimedSerial) {
+      return;
+    }
+    while (rx_queue_count_ > 0) {
+      const std::int64_t time = rx_queue_[static_cast<std::size_t>(rx_queue_head_)];
+      if (time > up_to) {
+        break;
+      }
+      rx_queue_head_ = (rx_queue_head_ + 1) % kRxQueueSize;
+      --rx_queue_count_;
+      process_serial_rx_bit(link_.serial_rx_at(time));
+    }
+  }
   // True while the opcode fetch of an instruction is on the bus (for the data-access hook).
   [[nodiscard]] bool opcode_fetch() const { return opcode_fetch_; }
 
@@ -127,12 +174,14 @@ public:
   int step() {
     if (waiting_) {
       if (take_pending_interrupt(true)) {
+        advance_cycles(4);
         return 4;
       }
       advance_cycles(1);
       return 1;
     }
     if (take_pending_interrupt(false)) {
+      advance_cycles(12);
       return 12;
     }
     const std::uint16_t start_pc = PC;
@@ -142,6 +191,7 @@ public:
     opcode_fetch_ = false;
     const int cycles = execute(op);
     advance_cycles(cycles);
+    process_is3();
     return cycles;
   }
 
@@ -158,6 +208,8 @@ public:
       ar.sync("nmi_level", nmi_level_);
       ar.sync("nmi_pending", nmi_pending_);
       ar.sync("tin_level", tin_level_);
+      ar.sync("is3_level", is3_level_);
+      ar.sync("is3_pending", is3_pending_);
       ar.sync_array("internal_ram", std::span(internal_ram_));
       ar.sync_array("port_ddr", std::span(port_ddr_));
       ar.sync_array("port_data", std::span(port_data_));
@@ -187,6 +239,31 @@ public:
       ar.sync("tx", tx_);
       ar.sync("sci_clocks", sci_clocks_);
       ar.sync("sci_divisor", sci_divisor_);
+      ar.sync("cycles_total", cycles_total_);
+      ar.sync("last_txd", last_txd_);
+      ar.sync("rx_queue_head", rx_queue_head_);
+      ar.sync("rx_queue_count", rx_queue_count_);
+      {
+        // The queued sample times are stored in order; reconstruct the ring at its saved head on a read and leave
+        // the head alone, so saving and loading never move the live ring.
+        const int head = rx_queue_head_;
+        const int count = rx_queue_count_;
+        std::array<std::int64_t, kRxQueueSize> pending{};
+        for (int i = 0; i < count && i < kRxQueueSize; ++i) {
+          pending[static_cast<std::size_t>(i)] = rx_queue_[static_cast<std::size_t>((head + i) % kRxQueueSize)];
+        }
+        for (int i = 0; i < count; ++i) {
+          const std::string n = "serial_rx_" + std::to_string(i);
+          ar.sync(n, pending[static_cast<std::size_t>(i)]);
+        }
+        if (ar.is_reading()) {
+          rx_queue_head_ = head;
+          rx_queue_count_ = count;
+          for (int i = 0; i < count && i < kRxQueueSize; ++i) {
+            rx_queue_[static_cast<std::size_t>((head + i) % kRxQueueSize)] = pending[static_cast<std::size_t>(i)];
+          }
+        }
+      }
     });
   }
 
@@ -228,6 +305,8 @@ private:
     p3csr_ = 0;
     pending_isf_clear_ = false;
     port3_latched_ = false;
+    is3_level_ = false;
+    is3_pending_ = false;
     tcsr_ = 0;
     pending_tcsr_ = 0;
     counter_ = 0;
@@ -250,6 +329,10 @@ private:
     tx_ = 1;
     sci_clocks_ = 0;
     sci_divisor_ = 0;
+    cycles_total_ = 0;
+    last_txd_ = 1;
+    rx_queue_head_ = 0;
+    rx_queue_count_ = 0;
   }
   void reset_io() {
     port_ddr_.fill(0);
@@ -257,6 +340,8 @@ private:
     pending_isf_clear_ = false;
     port2_written_ = false;
     port3_latched_ = false;
+    is3_level_ = false;
+    is3_pending_ = false;
     tcsr_ = 0;
     pending_tcsr_ = 0;
     counter_ = 0;
@@ -271,6 +356,9 @@ private:
     trcsr_read_tdre_ = trcsr_read_orfe_ = trcsr_read_rdrf_ = false;
     sci_clocks_ = 0;
     sci_divisor_ = 0;
+    last_txd_ = 1;
+    rx_queue_head_ = 0;
+    rx_queue_count_ = 0;
   }
 
   // ---- the bus ----
@@ -532,7 +620,7 @@ private:
       return false;  // MAME: an asserted external IRQ diverts the check from IRQ2
     }
     const std::uint16_t vector = irq2_vector();
-    if (vector != 0) {
+    if (vector != 0 && (CC & CC_I) == 0) {
       enter_interrupt(vector, from_wai);
       return true;
     }
@@ -573,9 +661,23 @@ private:
     PC = read16(vector);
   }
 
+  void process_is3() {
+    if (!is3_pending_) {
+      return;
+    }
+    is3_pending_ = false;
+    if (!port3_latched_ && (p3csr_ & kP3csrLe) != 0) {
+      const std::uint8_t ddr = port_ddr_[2];
+      port_data_[2] = static_cast<std::uint8_t>((link_.port_in(2) & ~ddr) | (port_data_[2] & ddr));
+      port3_latched_ = true;
+      p3csr_ |= kP3csrIs3Flag;
+    }
+  }
+
   // ---- the timer ----
   void advance_cycles(int cycles) {
     for (int i = 0; i < cycles; ++i) {
+      ++cycles_total_;
       const bool wrapped = counter_ == 0xFFFF;
       counter_ = static_cast<std::uint16_t>(counter_ + 1);
       if (counter_ == output_compare_) {
@@ -652,12 +754,24 @@ private:
       ddr = static_cast<std::uint8_t>(ddr | 0x10);
     }
     data = static_cast<std::uint8_t>(data & 0x1F);
+    if constexpr (kTimedSerial) {
+      const bool high = (data & 0x10) != 0;
+      if (static_cast<int>(high) != last_txd_) {
+        last_txd_ = high ? 1 : 0;
+        link_.serial_tx_event(high, cycles_total_);
+      }
+    }
     link_.port_out(1, data, ddr);
   }
   std::uint8_t p3_data_r(bool effects) {
-    if (effects && pending_isf_clear_) {
-      p3csr_ = static_cast<std::uint8_t>(p3csr_ & ~kP3csrIs3Flag);
-      pending_isf_clear_ = false;
+    if (effects) {
+      if (pending_isf_clear_) {
+        p3csr_ = static_cast<std::uint8_t>(p3csr_ & ~kP3csrIs3Flag);
+        pending_isf_clear_ = false;
+      }
+      if ((p3csr_ & kP3csrOss) == 0) {
+        os3(true); // OSS clear: a port 3 read strikes OS3 (MAME's p3_data_r)
+      }
     }
     const std::uint8_t ddr = port_ddr_[2];
     std::uint8_t data;
@@ -668,6 +782,9 @@ private:
     }
     if (effects) {
       port3_latched_ = false;
+      if ((p3csr_ & kP3csrOss) == 0) {
+        os3(false);
+      }
     }
     return data;
   }
@@ -676,8 +793,20 @@ private:
       p3csr_ = static_cast<std::uint8_t>(p3csr_ & ~kP3csrIs3Flag);
       pending_isf_clear_ = false;
     }
+    if ((p3csr_ & kP3csrOss) != 0) {
+      os3(true); // OSS set: a port 3 write strikes OS3 (MAME's p3_data_w)
+    }
     port_data_[2] = data;
     update_port(2, static_cast<std::uint8_t>((port_data_[2] & port_ddr_[2]) | (port_ddr_[2] ^ 0xFF)));
+    if ((p3csr_ & kP3csrOss) != 0) {
+      os3(false);
+    }
+  }
+  // OS3 (the OS3 strobe on SC2) to a Link that wires it (the Adam's master 6801 DMA); other Links have none.
+  void os3(bool level) {
+    if constexpr (requires(Link& l, bool b) { l.os3(b); }) {
+      link_.os3(level);
+    }
   }
   std::uint8_t p3_csr_r(bool effects) {
     if (effects && (p3csr_ & kP3csrIs3Flag) != 0) {
@@ -772,6 +901,15 @@ private:
   }
   void sci_tick() {
     serial_transmit();
+    if constexpr (kTimedSerial) {
+      if ((trcsr_ & kTrcsrRe) != 0) {
+        if (rx_queue_count_ < kRxQueueSize) {
+          rx_queue_[static_cast<std::size_t>((rx_queue_head_ + rx_queue_count_) % kRxQueueSize)] = cycles_total_;
+          ++rx_queue_count_;
+        }
+        return;
+      }
+    }
     serial_receive();
   }
   void serial_transmit() {
@@ -815,12 +953,13 @@ private:
       write_port2();
     }
   }
-  void serial_receive() {
+  void serial_receive() { process_serial_rx_bit(serial_rx()); }
+  void process_serial_rx_bit(std::uint8_t bit) {
     if ((trcsr_ & kTrcsrRe) == 0) {
       return;
     }
     if ((trcsr_ & kTrcsrWu) != 0) {
-      if (serial_rx() == 1) {
+      if (bit == 1) {
         ++rxbits_;
         if (rxbits_ == 10) {
           trcsr_ = static_cast<std::uint8_t>(trcsr_ & ~kTrcsrWu);
@@ -832,11 +971,11 @@ private:
       return;
     }
     if (rxbits_ == kSerialStart) {
-      if (serial_rx() == 0) {
+      if (bit == 0) {
         ++rxbits_;
       }
     } else if (rxbits_ == kSerialStop) {
-      if (serial_rx() == 1) {
+      if (bit == 1) {
         if ((trcsr_ & kTrcsrRdrf) != 0) {
           trcsr_ |= kTrcsrOrfe;
         } else if ((trcsr_ & kTrcsrOrfe) == 0) {
@@ -851,7 +990,7 @@ private:
       }
       rxbits_ = kSerialStart;
     } else {
-      rsr_ = static_cast<std::uint8_t>((rsr_ >> 1) | (serial_rx() << 7));
+      rsr_ = static_cast<std::uint8_t>((rsr_ >> 1) | (bit << 7));
       ++rxbits_;
     }
   }
@@ -957,7 +1096,6 @@ private:
     case 0x01:
       if (port_ddr_[1] != v) {
         port_ddr_[1] = v;
-        port2_written_ = true;
         write_port2();
       }
       break;
@@ -1367,6 +1505,8 @@ private:
   bool port2_written_ = false;
   std::uint8_t p3csr_ = 0;
   bool pending_isf_clear_ = false, port3_latched_ = false;
+  bool is3_level_ = false;
+  bool is3_pending_ = false;
   std::uint8_t tcsr_ = 0, pending_tcsr_ = 0;
   std::uint16_t counter_ = 0, output_compare_ = 0xFFFF, input_capture_ = 0;
   std::uint8_t latch09_ = 0, ram_ctrl_ = 0;
@@ -1375,6 +1515,10 @@ private:
   bool trcsr_read_tdre_ = false, trcsr_read_orfe_ = false, trcsr_read_rdrf_ = false;
   int tx_ = 1;
   int sci_clocks_ = 0, sci_divisor_ = 0;
+  std::int64_t cycles_total_ = 0;
+  int last_txd_ = 1;
+  std::array<std::int64_t, kRxQueueSize> rx_queue_{};
+  int rx_queue_head_ = 0, rx_queue_count_ = 0;
 };
 
 } // namespace vitrine::devices

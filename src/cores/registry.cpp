@@ -3,6 +3,7 @@
 
 #include "cores/registry.h"
 
+#include "cores/adam/adam.h"
 #include "cores/amstradcpc/amstrad_cpc.h"
 #include "cores/apple2/apple2.h"
 #include "cores/aquarius/aquarius.h"
@@ -75,7 +76,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vg5000_factory(),     &p2000t_factory(),     &galaksija_factory(),  &super80_factory(),  &microbee_factory(),
       &sc3000_factory(),     &radio86rk_factory(),  &pv2000_factory(),     &nascom_factory(),   &exl100_factory(),
       &cbm2_factory(),       &crvision_factory(),   &x1_factory(),         &mz80b_factory(),    &pc88_factory(),
-      &jukebox_factory(),    &testcore_factory(),
+      &adam_factory(),       &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

@@ -2537,3 +2537,18 @@ body .dropdown-sheet {
 .osk.pv2000 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 15dp; }
 .osk.pv2000 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
 .osk.pv2000 .lg-bottomright1 { right: 4dp; bottom: 3dp; font-size: 8dp; color: #c9c6bc; }
+
+/* Coleco Adam: the beige keyboard case, dark brown keys with cream legends, the SmartKeys in orange. */
+.osk.adam { background-color: #d8d1c0f2; border-color: #b0a894; padding: 8dp 12dp 6dp 12dp; }
+.osk.adam .osk-row { height: 46dp; }
+.osk.adam .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f6eedc;
+  background-color: #3b3026; border: 1dp #57483a; border-bottom-color: #1d1711; border-right-color: #2a2119;
+}
+.osk.adam .osk-key:hover { background-color: #4b3d30; }
+.osk.adam .osk-key.modifier { background-color: #2e251d; color: #ffd9a0; }
+.osk.adam .osk-key.accent { color: #2a2119; background-color: #d0a25e; border-color: #e7bd7d; border-bottom-color: #8f6b35; }
+.osk.adam .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.adam .lg-main1 { left: 5dp; bottom: 4dp; font-size: 13dp; font-weight: 700; }
+.osk.adam .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 7dp; white-space: normal; text-align: center; line-height: 9dp; }
+.osk.adam .lg-topright1 { right: 3dp; top: 4dp; font-size: 7dp; }
