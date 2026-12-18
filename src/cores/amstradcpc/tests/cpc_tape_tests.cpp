@@ -189,6 +189,58 @@ TEST_CASE("CPC tape: the firmware asks for the tape and starts the motor", "[ams
   CHECK(played);
 }
 
+TEST_CASE("Amstrad CPC: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
+          "[amstradcpc][tape][local]") {
+  auto source = boot("CPC464", {{"auto_tape", "false"}});
+  run(*source, 250);
+  type(*source, "10 PRINT 42");
+  run(*source, 30);
+
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(deck != nullptr);
+  REQUIRE(bay != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(deck->media_slot(), blank->image, "blank.csw");
+  press(*source, {"Record Tape"});
+  REQUIRE(deck->tape_recording());
+  type(*source, "SAVE\"T\"");
+  run(*source, 20);
+  press(*source, {"Key SPACE"});
+
+  const auto os = read_file(firmware_dir() / "os464.rom");
+  for (int frame = 0; frame < 6000; ++frame) {
+    run(*source, 1);
+  }
+  INFO(screen_dump(ram_of(*source), os));
+  press(*source, {"Stop Tape"});
+  REQUIRE_FALSE(deck->tape_recording());
+
+  const auto recorded = bay->written(deck->media_slot(), bay->current(deck->media_slot()).value_or(0));
+  REQUIRE(recorded.has_value());
+
+  auto fresh = boot("CPC464", {{"auto_tape", "false"}});
+  run(*fresh, 250);
+  fresh->insert_media(deck->media_slot(), recorded->image, "saved.csw");
+  type(*fresh, "LOAD\"T\"");
+  run(*fresh, 20);
+  press(*fresh, {"Key SPACE"});
+  press(*fresh, {"Play Tape"});
+
+  bool loaded = false;
+  for (int frame = 0; frame < 6000 && !loaded; ++frame) {
+    run(*fresh, 1);
+    loaded = screen_contains(ram_of(*fresh), os, "Ready");
+  }
+  REQUIRE(loaded);
+  type(*fresh, "RUN");
+  run(*fresh, 200);
+  const auto screen = screen_dump(ram_of(*fresh), os);
+  INFO(screen);
+  CHECK(screen.find("42") != std::string::npos);
+}
+
 namespace {
 
 struct LoadResult {

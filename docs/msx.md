@@ -253,6 +253,12 @@ title, and the European BIOS's 3.6-second banner moved it onto the survey's one 
 
 ## 10. Open items
 
+- **A tape the MSX records loads back with a byte wrong** (found 2026-12-18 by the round-trip test, hidden as
+  `[.msxtaperoundtrip]` until fixed). `10 PRINT 42`, `CSAVE"T"`, then `CLOAD"T"` on a fresh machine: the file is
+  found and loads, but it lists as `10 PRINT 84`, the number's byte &2A read as &54 (its bits a place out), while
+  the name and the `PRINT` token come through. The recording looks sound (a 2400 Hz leader of 204/227 us halves,
+  1200 Hz halves of 410-430 us), so the fault is in a bit's timing, on the recording or the reading side.
+
 - MSX turbo R remains out of scope.
 - **More mappers:** Konami's SCC+ (Snatcher's sound cartridge), Game Master 2, Zemina's, Panasoft, the Konami
   synthesiser's DAC.

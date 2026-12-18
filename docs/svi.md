@@ -219,6 +219,7 @@ Tests that use the local firmware or media skip when they are absent and say "(l
 - a run is deterministic and a savestate halfway replays it;
 - a TOSEC cartridge runs (Flipper Slipper, local);
 - a CAS tape loads in real time and accelerated to the same program (local);
+- a local BASIC tape round-trip: `CSAVE"T"` / `CLOAD"T"` on the SVI-328 and SVI-318 without Disk BASIC;
 - the SV-801 reads a sector, writes one and reads the image back (local);
 - Disk BASIC 1.0 boots from its master disk, `files` lists it, `save "1:test"` writes back through
   `MediaBay::written` and survives Reset, and `load "1:demo1"`/`run` draw DEMO1's picture (local);

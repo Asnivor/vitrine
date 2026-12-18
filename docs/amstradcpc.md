@@ -178,6 +178,7 @@ that isn't in the repository (commercial cartridges and discs, the M4 and SP0256
 | `cpc_timing_tests.cpp` | CpcInstructionTimingTests |
 | `cpc_screen_tests.cpp` | CpcScreenTests (the machine's picture) |
 | `cpc_misc_tests.cpp` | CpcRoudoudouTests, CpcWavTapeTests, Cpc664Tests (the rest) |
+| `cpc_tape_tests.cpp` | one local BASIC tape SAVE/LOAD round-trip (`SAVE"T"` / `LOAD"T"`, CPC 464) |
 
 Not ported:
 - the Shaker suites (CpcShakerTests, CpcShakerSweepTests);

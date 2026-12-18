@@ -351,6 +351,62 @@ TEST_CASE("SVI: the SVI-318's keyboard types (local)", "[svi][local]") {
   CHECK(has_codes(screen_codes(*s), {0x00, 0x00, 0x11, 0x13})); // " 13"
 }
 
+TEST_CASE("Spectravideo: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
+          "[svi][tape][local]") {
+  auto source = boot("318", {{"auto_tape", "false"}, {"disk_drives", "None"}});
+  REQUIRE(frames_to_ready(*source, 450) > 0);
+  type(*source, "10 PRINT 42\n");
+  run(*source, 30);
+
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(deck != nullptr);
+  REQUIRE(bay != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(deck->media_slot(), blank->image, "blank.csw");
+  press(*source, {"Record Tape"});
+  REQUIRE(deck->tape_recording());
+  type(*source, "CSAVE\"T\"\n");
+
+  for (int frame = 0; frame < 6000; ++frame) {
+    run(*source, 1);
+  }
+  INFO(screen_text(*source));
+  press(*source, {"Stop Tape"});
+  REQUIRE_FALSE(deck->tape_recording());
+  const auto recorded =
+      bay->written(deck->media_slot(), bay->current(deck->media_slot()).value_or(0));
+  REQUIRE(recorded.has_value());
+
+  auto fresh = boot("318", {{"auto_tape", "false"}, {"disk_drives", "None"}});
+  REQUIRE(frames_to_ready(*fresh, 450) > 0);
+  fresh->insert_media(deck->media_slot(), recorded->image, "saved.csw");
+  const auto oks = [&] { // the screen's "Ok"s
+    const auto codes = screen_codes(*fresh);
+    int n = 0;
+    for (std::size_t i = 0; i + 1 < codes.size(); ++i) {
+      n += codes[i] == 0x2F && codes[i + 1] == 0x4B ? 1 : 0;
+    }
+    return n;
+  };
+  const int before = oks(); // (the start-up screen's own Ok)
+  type(*fresh, "CLOAD\"T\"\n");
+  press(*fresh, {"Play Tape"});
+
+  bool loaded = false;
+  for (int frame = 0; frame < 6000 && !loaded; frame += 10) {
+    run(*fresh, 10);
+    loaded = oks() > before; // CLOAD's own Ok, once the program is in
+  }
+  REQUIRE(loaded);
+  type(*fresh, "RUN\n");
+  run(*fresh, 100);
+  const auto screen = screen_text(*fresh);
+  INFO(screen);
+  CHECK(has_codes(screen_codes(*fresh), {0x00, 0x00, 0x14, 0x12}));
+}
+
 TEST_CASE("SVI: a run is deterministic and a savestate halfway replays it (local)", "[svi][local]") {
   auto a = boot();
   run(*a, 150);

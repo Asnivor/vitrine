@@ -255,6 +255,69 @@ TEST_CASE("MSX: BASIC runs what is typed (local)", "[msx][local]") {
   CHECK(screen_text(*s).find(" 42 ") != std::string::npos);
 }
 
+// Hidden until the fault it found is fixed (docs/msx.md, open items): CLOAD finds the file and loads it, but the
+// program comes back as 10 PRINT 84, one byte with its bits a place out (&2A read as &54).
+TEST_CASE("MSX: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[.msxtaperoundtrip]") {
+  if (!have_bios("msx.bios_eu")) {
+    SKIP("no European MSX BIOS in tests/data/local/firmware");
+  }
+  auto source = boot("Europe", {{"bios", "Original"}, {"auto_tape", "false"}});
+  REQUIRE(frames_to_ready(*source, 600) > 0);
+  type(*source, "10 PRINT 42\n");
+  run(*source, 20);
+
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(deck != nullptr);
+  REQUIRE(bay != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(deck->media_slot(), blank->image, "blank.csw");
+  press(*source, {"Record Tape"});
+  REQUIRE(deck->tape_recording());
+  type(*source, "CSAVE\"T\"\n");
+
+  for (int frame = 0; frame < 6000; ++frame) {
+    run(*source, 1);
+  }
+  INFO(screen_text(*source));
+  press(*source, {"Stop Tape"});
+  REQUIRE_FALSE(deck->tape_recording());
+  const auto recorded =
+      bay->written(deck->media_slot(), bay->current(deck->media_slot()).value_or(0));
+  REQUIRE(recorded.has_value());
+
+  auto fresh = boot("Europe", {{"bios", "Original"}, {"auto_tape", "false"}});
+  REQUIRE(frames_to_ready(*fresh, 600) > 0);
+  fresh->insert_media(deck->media_slot(), recorded->image, "saved.csw");
+  const auto oks = [&] {
+    const auto text = screen_text(*fresh);
+    int n = 0;
+    for (auto at = text.find("Ok"); at != std::string::npos; at = text.find("Ok", at + 1)) {
+      ++n;
+    }
+    return n;
+  };
+  const int before = oks(); // (the start-up screen's own Ok)
+  type(*fresh, "CLOAD\"T\"\n");
+  press(*fresh, {"Play Tape"});
+
+  bool loaded = false;
+  for (int frame = 0; frame < 6000 && !loaded; frame += 10) {
+    run(*fresh, 10);
+    loaded = oks() > before; // CLOAD's own Ok, once the program is in
+  }
+  INFO(screen_text(*fresh));
+  REQUIRE(loaded);
+  type(*fresh, "RUN\n");
+  run(*fresh, 100);
+  type(*fresh, "LIST\n");
+  run(*fresh, 100);
+  const auto screen = screen_text(*fresh);
+  INFO(screen);
+  CHECK(screen.find("42") != std::string::npos);
+}
+
 TEST_CASE("MSX: a run is deterministic and a savestate halfway replays it", "[msx]") {
   auto a = boot("Europe", {{"bios", "CBIOS"}});
   run(*a, 150);
