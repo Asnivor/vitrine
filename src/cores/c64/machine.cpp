@@ -603,7 +603,10 @@ void Machine::update_tape() {
     motor_due_ = line == motor_on_ ? ~0ULL : cycles_ + kMotorDelay;
   }
   // the write line (port bit 3), while recording
-  deck.record_level((port_.outputs() & 0x08) != 0, static_cast<std::int64_t>(cycles_));
+  // (as the tape takes it: a TAP pulse runs from one falling edge of the signal to the next, and the KERNAL starts
+  // each pulse by setting bit 3, so the tape's level is the bit inverted; timed the other way, each pulse took half
+  // of its neighbour's and no recording loaded)
+  deck.record_level((port_.outputs() & 0x08) == 0, static_cast<std::int64_t>(cycles_));
   move_tape();
 }
 

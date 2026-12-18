@@ -46,13 +46,15 @@ host::SessionOptions options() {
   return o;
 }
 
-std::unique_ptr<host::Session> boot(const std::string& model, const std::string& drive, bool accelerate = true) {
+std::unique_ptr<host::Session> boot(const std::string& model, const std::string& drive, bool accelerate = true,
+                                    bool autostart = true) {
   const auto* f = cores::find_core("c16");
   REQUIRE(f != nullptr);
   emu::SettingsValues sync(f->sync_schema());
   sync.set("model", model);
   sync.set("drive", drive);
   sync.set("accelerate_loaders", accelerate);
+  sync.set("autostart", autostart);
   emu::SettingsValues settings(f->settings_schema());
   settings.set("display", std::string("Clean"));
   return std::make_unique<host::Session>(*f, sync, settings, options());
@@ -412,4 +414,49 @@ TEST_CASE("C16: what runs before a reset (local, dev)", "[.c16dev3]") {
   std::printf("stopped %d at frame %d\n", stop ? 1 : 0, frame);
   for (std::size_t i = 0; i < ring.size(); ++i) std::printf("%04X ", ring[(at + i) % ring.size()]);
   std::printf("\n");
+}
+TEST_CASE("C16: a BASIC SAVE to a blank tape LOADs back on a fresh machine (local)", "[c16]") {
+  if (!have_roms()) {
+    SKIP("The C16 ROMs are not in tests/data/local");
+  }
+  // (autostart off: putting a tape in at READY. would type LOAD and RUN over the test's own typing)
+  auto source = boot("Plus4", "None", false, false);
+  run(*source, 120);
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(deck != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(deck->media_slot(), blank->image, "blank.tap");
+  type_line(*source, "10 ?42\r"); // (the keyboard buffer takes ten characters)
+  run(*source, 30);
+  press(*source, "Record Tape");
+  run(*source, 5);
+  REQUIRE(deck->tape_recording());
+  type_line(*source, "SAVE\"T\"\r");
+  run(*source, 1500);
+  INFO(screen(*source));
+  press(*source, "Stop Tape");
+  run(*source, 5);
+  const auto written = bay->written(deck->media_slot(), bay->current(deck->media_slot()).value_or(0));
+  REQUIRE(written.has_value());
+
+  auto target = boot("Plus4", "None", false, false);
+  run(*target, 120);
+  target->insert_media(deck->media_slot(), written->image, "saved.tap");
+  type_line(*target, "LOAD\r");
+  press(*target, "Play Tape");
+  bool loaded = false;
+  for (int f = 0; f < 3000 && !loaded; f += 10) {
+    run(*target, 10);
+    const auto text = screen(*target);
+    const auto loading = text.find("LOADING");
+    loaded = loading != std::string::npos && text.find("READY.", loading) != std::string::npos;
+  }
+  INFO(screen(*target));
+  REQUIRE(loaded);
+  type_line(*target, "RUN\r");
+  run(*target, 30);
+  INFO(screen(*target));
+  CHECK(screen(*target).find("42") != std::string::npos);
 }

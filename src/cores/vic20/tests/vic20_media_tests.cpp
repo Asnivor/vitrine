@@ -38,7 +38,7 @@ std::vector<std::uint8_t> read(const std::filesystem::path& p) {
 }
 
 std::unique_ptr<host::Session> boot(const std::string& memory = "None", const std::string& drive = "None",
-                                    bool accelerate = true) {
+                                    bool accelerate = true, bool autostart = true) {
   const auto* f = cores::find_core("vic20");
   static host::FirmwareManager fw(local() / "firmware", std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
   host::SessionOptions o;
@@ -48,6 +48,7 @@ std::unique_ptr<host::Session> boot(const std::string& memory = "None", const st
   sync.set("memory", memory);
   sync.set("drive", drive);
   sync.set("accelerate_loaders", accelerate);
+  sync.set("autostart", autostart);
   emu::SettingsValues settings(f->settings_schema());
   settings.set("signal", std::string("Clean"));
   return std::make_unique<host::Session>(*f, sync, settings, o);
@@ -335,4 +336,81 @@ TEST_CASE("VIC-20: the paddles turn the VIC's pot registers; their buttons are t
   CHECK(bus->peek(0x9009) == 255 - 200);
   // the X paddle's button is joystick left: VIA1 PA4, low
   CHECK((bus->peek(0x9111) & 0x10) == 0);
+}
+
+namespace {
+
+void press_keys(host::Session& s, std::initializer_list<std::string> names) {
+  auto in = s.make_input();
+  for (const auto& n : names) {
+    const auto b = s.controller().find_button(n);
+    REQUIRE(b.has_value());
+    in.set_pressed(*b, true);
+  }
+  for (int i = 0; i < 3; ++i) {
+    s.run_frame(in);
+  }
+  run(s, 3);
+}
+
+void type_line(host::Session& s, const std::string& text) {
+  for (const char c : text) {
+    if (c == '"') {
+      press_keys(s, {"Key Left Shift", "Key 2"});
+    } else if (c == ' ') {
+      press_keys(s, {"Key Space"});
+    } else if (c == ',') {
+      press_keys(s, {"Key Comma"});
+    } else {
+      press_keys(s, {std::string("Key ") + c});
+    }
+  }
+  press_keys(s, {"Key Return"});
+}
+
+} // namespace
+
+TEST_CASE("VIC-20: a BASIC SAVE to a blank tape LOADs back on a fresh machine (local)", "[vic20]") {
+  if (!have_roms()) {
+    SKIP("The VIC-20 ROMs are not in tests/data/local");
+  }
+  // (autostart off: putting a tape in at READY. would type LOAD and RUN over the test's own typing)
+  auto source = boot("None", "None", true, false);
+  run(*source, 200);
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(deck != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(deck->media_slot(), blank->image, "blank.tap");
+  type_line(*source, "10 PRINT 42");
+  press_keys(*source, {"Record Tape"});
+  REQUIRE(deck->tape_recording());
+  type_line(*source, "SAVE \"T\",1");
+  run(*source, 1500);
+  INFO(screen(*source));
+  press_keys(*source, {"Stop Tape"});
+  const auto written = bay->written(deck->media_slot(), bay->current(deck->media_slot()).value_or(0));
+  REQUIRE(written.has_value());
+
+  auto target = boot("None", "None", true, false);
+  run(*target, 200);
+  target->insert_media(deck->media_slot(), written->image, "saved.tap");
+  type_line(*target, "LOAD \"T\",1");
+  run(*target, 30);
+  press_keys(*target, {"Play Tape"});
+  int frames = 0;
+  for (; frames < 3000; frames += 25) {
+    run(*target, 25);
+    const auto text = screen(*target);
+    if (text.find("LOADING") != std::string::npos && text.rfind("READY.") > text.find("LOADING")) {
+      break;
+    }
+  }
+  INFO(screen(*target));
+  REQUIRE(frames < 3000);
+  type_line(*target, "RUN");
+  run(*target, 20);
+  INFO(screen(*target));
+  CHECK(screen(*target).find("42") != std::string::npos);
 }

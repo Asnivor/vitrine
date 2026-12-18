@@ -274,3 +274,49 @@ TEST_CASE("C64 program files: from a disk made for them, the 1541 loads and RUNs
   CHECK(screen(*s).find("LOADING") != std::string::npos);
   CHECK(screen(*s).find("TAPE OK") != std::string::npos);
 }
+
+TEST_CASE("C64 tape: a BASIC SAVE to a blank tape LOADs back on a fresh machine (local ROMs)", "[c64][tape]") {
+  if (!std::filesystem::exists(local_firmware())) {
+    SKIP("Commodore's ROMs are local only");
+  }
+  auto source = boot("C64Pal", "Commodore");
+  run(*source, 150);
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(deck != nullptr);
+  REQUIRE(bay != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(deck->media_slot(), blank->image, "blank.tap");
+  type(*source, "10 PRINT 42");
+  press(*source, {"Record Tape"});
+  REQUIRE(deck->tape_recording());
+  type(*source, "SAVE \"T\",1");
+  run(*source, 1500);
+  INFO(screen(*source));
+  press(*source, {"Stop Tape"});
+  const auto written = bay->written(deck->media_slot(), bay->current(deck->media_slot()).value_or(0));
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "tap");
+
+  auto target = boot("C64Pal", "Commodore");
+  run(*target, 150);
+  target->insert_media(deck->media_slot(), written->image, "saved.tap");
+  type(*target, "LOAD \"T\",1");
+  run(*target, 30);
+  press(*target, {"Play Tape"});
+  int frames = 0;
+  for (; frames < 3000; frames += 25) {
+    run(*target, 25);
+    const auto text = screen(*target);
+    if (text.find("LOADING") != std::string::npos && text.rfind("READY.") > text.find("LOADING")) {
+      break;
+    }
+  }
+  INFO(screen(*target));
+  REQUIRE(frames < 3000);
+  type(*target, "RUN");
+  run(*target, 20);
+  INFO(screen(*target));
+  CHECK(screen(*target).find("42") != std::string::npos);
+}
