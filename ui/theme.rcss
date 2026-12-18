@@ -2103,6 +2103,14 @@ body .dropdown-sheet {
 .osk.mz80b .osk-key:hover { background-color: #868287; }
 .osk.mz80b .osk-key.down { background-color: #ca653e; }
 .osk.mz80b .osk-label { color: #ffffff; }
+.osk.mz2500 { background-color: #d8d2c4; border-color: #8e887c; }
+.osk.mz2500 .osk-row { height: 44dp; }
+.osk.mz2500 .osk-key { background-color: #3f3f42; border-color: #232325; }
+.osk.mz2500 .osk-key.modifier { background-color: #5c5c60; }
+.osk.mz2500 .osk-key.accent { background-color: #7a5140; }
+.osk.mz2500 .osk-key:hover { background-color: #76767c; }
+.osk.mz2500 .osk-key.down { background-color: #c8643c; }
+.osk.mz2500 .osk-label { color: #ffffff; }
 .osk.mz700, .osk.mz80k { background-color: #dfdacbf5; border-color: #948e83; }
 .osk.mz700 .osk-row, .osk.mz80k .osk-row { height: 48dp; }
 .osk.mz700 .osk-key, .osk.mz80k .osk-key {

@@ -35,7 +35,7 @@ struct YmOpn::Engine final : ymfm::ymfm_interface {
   void ymfm_update_irq(bool asserted) override { irq_ = asserted; }
   std::uint8_t ymfm_external_read(ymfm::access_class type, std::uint32_t address) override {
     if (type == ymfm::ACCESS_IO) {
-      return ports_[address & 1];
+      return external_read ? external_read(static_cast<int>(address & 1)) : ports_[address & 1];
     }
     if (type == ymfm::ACCESS_ADPCM_B && !ram_.empty()) {
       return ram_[address & 0x1FFFFF];
@@ -43,7 +43,11 @@ struct YmOpn::Engine final : ymfm::ymfm_interface {
     return address < rhythm_.size() ? rhythm_[address] : 0xFF;
   }
   void ymfm_external_write(ymfm::access_class type, std::uint32_t address, std::uint8_t value) override {
-    if (type == ymfm::ACCESS_ADPCM_B && !ram_.empty()) {
+    if (type == ymfm::ACCESS_IO) {
+      if (external_write) {
+        external_write(static_cast<int>(address & 1), value);
+      }
+    } else if (type == ymfm::ACCESS_ADPCM_B && !ram_.empty()) {
       ram_[address & 0x1FFFFF] = value;
     }
   }
@@ -95,6 +99,8 @@ struct YmOpn::Engine final : ymfm::ymfm_interface {
   std::optional<ymfm::ym2608> opna_;
   std::array<int, 2> deadline_{kStopped, kStopped};
   std::array<std::uint8_t, 2> ports_{255, 255};
+  std::function<std::uint8_t(int)> external_read;
+  std::function<void(int, std::uint8_t)> external_write;
   int time_ = 0, busy_ = 0, sample_ = 0, left_ = 0, right_ = 0;
   bool irq_ = false;
 };
@@ -140,6 +146,11 @@ int YmOpn::next_event() const {
 bool YmOpn::interrupt() const { return engine_->irq_; }
 
 void YmOpn::inputs(std::uint8_t first, std::uint8_t second) { engine_->ports_ = {first, second}; }
+
+void YmOpn::set_external_io(std::function<std::uint8_t(int)> read, std::function<void(int, std::uint8_t)> write) {
+  engine_->external_read = std::move(read);
+  engine_->external_write = std::move(write);
+}
 
 void YmOpn::write(int port, std::uint8_t value) {
   if (engine_->opn_) {

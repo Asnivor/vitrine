@@ -1769,6 +1769,9 @@ const BezelModel* App::machine_monitor() const {
   if (core == "mz80b") {
     return find_bezel(session_->sync_settings().get_string("model") == "MZ-2200" ? "tv" : "gt65");
   }
+  if (core == "mz2500") {
+    return find_bezel("cm8833"); // Sharp's colour RGB monitor
+  }
   if (core == "mz") {
     const auto model = session_->sync_settings().get_string("model");
     return find_bezel(model == "MZ-80K" || model == "MZ-80A" ? "gt65" : "tv");

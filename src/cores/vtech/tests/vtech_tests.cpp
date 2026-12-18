@@ -12,10 +12,10 @@
 #include "host/runner.h"
 #include "host/session.h"
 
-#include <cstdio>
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -366,17 +366,27 @@ TEST_CASE("VTech: the tape transport loads and plays a cassette", "[vtech]") {
   CHECK(!deck->playing());
 }
 
-// Hidden until fixed (the core's doc, open items): the recording does not load back yet: CLOAD never finishes on the recording.
-TEST_CASE("VTech: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
-          "[.taperoundtrip]") {
+// Hidden until fixed (the core's doc, open items): the recording does not load back yet: CLOAD never finishes on the
+// recording.
+TEST_CASE("VTech: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[.taperoundtrip]") {
   if (!have_roms()) {
     SKIP("The VTech ROMs are not in tests/data/local/firmware/vtech");
   }
 
   auto session = boot("Laser200");
   run(*session, 150);
-  type(*session, {{"Key 1"}, {"Key 0"}, {"Key Space"}, {"Key P"}, {"Key R"}, {"Key I"}, {"Key N"}, {"Key T"},
-                  {"Key Space"}, {"Key 4"}, {"Key 2"}, {"Key Return"}});
+  type(*session, {{"Key 1"},
+                  {"Key 0"},
+                  {"Key Space"},
+                  {"Key P"},
+                  {"Key R"},
+                  {"Key I"},
+                  {"Key N"},
+                  {"Key T"},
+                  {"Key Space"},
+                  {"Key 4"},
+                  {"Key 2"},
+                  {"Key Return"}});
   run(*session, 120);
 
   const auto tape_slot = slot_of(*session, "tape");
@@ -387,8 +397,16 @@ TEST_CASE("VTech: a BASIC SAVE to a blank tape loads back on a fresh machine (lo
   session->insert_media(tape_slot, blank->image, "blank." + blank->extension);
 
   press(*session, "Record Tape", 4);
-  type(*session, {{"Key C"}, {"Key S"}, {"Key A"}, {"Key V"}, {"Key E"}, {"Key Space"}, {"Key Shift", "Key 2"},
-                  {"Key T"}, {"Key Shift", "Key 2"}, {"Key Return"}});
+  type(*session, {{"Key C"},
+                  {"Key S"},
+                  {"Key A"},
+                  {"Key V"},
+                  {"Key E"},
+                  {"Key Space"},
+                  {"Key Shift", "Key 2"},
+                  {"Key T"},
+                  {"Key Shift", "Key 2"},
+                  {"Key Return"}});
 
   bool save_started = false;
   for (int frame = 0; frame < 4000; ++frame) {
@@ -411,8 +429,16 @@ TEST_CASE("VTech: a BASIC SAVE to a blank tape loads back on a fresh machine (lo
   auto fresh = boot("Laser200");
   run(*fresh, 150);
   fresh->insert_media(tape_slot, written->image, "saved." + written->extension);
-  type(*fresh, {{"Key C"}, {"Key L"}, {"Key O"}, {"Key A"}, {"Key D"}, {"Key Space"}, {"Key Shift", "Key 2"},
-                {"Key T"}, {"Key Shift", "Key 2"}, {"Key Return"}});
+  type(*fresh, {{"Key C"},
+                {"Key L"},
+                {"Key O"},
+                {"Key A"},
+                {"Key D"},
+                {"Key Space"},
+                {"Key Shift", "Key 2"},
+                {"Key T"},
+                {"Key Shift", "Key 2"},
+                {"Key Return"}});
   press(*fresh, "Play Tape", 4);
 
   bool load_finished = false;

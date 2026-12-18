@@ -446,8 +446,7 @@ TEST_CASE("Colour Genie: CLOAD loads a BASIC tape, accelerated as in real time (
   CHECK(loaded_at[0] < loaded_at[1]); // the loader's passes moved out of the way
 }
 
-TEST_CASE("Colour Genie: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
-          "[cgenie][tape][local]") {
+TEST_CASE("Colour Genie: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[cgenie][tape][local]") {
   auto source = boot("cgenie", {{"accelerate_loaders", "true"}, {"auto_tape", "false"}});
   to_basic(*source);
   type(*source, "10 PRINT 42\n");
@@ -466,7 +465,8 @@ TEST_CASE("Colour Genie: a BASIC SAVE to a blank tape loads back on a fresh mach
     const auto button = s.controller().find_button(name);
     REQUIRE(button.has_value());
     in.set_pressed(*button, true);
-    for (int i = 0; i < 6; ++i) s.run_frame(in);
+    for (int i = 0; i < 6; ++i)
+      s.run_frame(in);
     run(s, 4);
   };
 

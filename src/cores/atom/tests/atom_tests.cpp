@@ -172,7 +172,8 @@ TEST_CASE("Atom: BASIC takes typing through the default bindings (PRINT 6*7) (lo
   }
 }
 
-// Hidden until fixed (the core's doc, open items): the recording does not load back yet: SAVE completes, but LOAD stays at PLAY TAPE for 15,000 frames.
+// Hidden until fixed (the core's doc, open items): the recording does not load back yet: SAVE completes, but LOAD stays
+// at PLAY TAPE for 15,000 frames.
 TEST_CASE("Acorn Atom: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[.taperoundtrip]") {
   if (!have_roms()) {
     SKIP("The Atom ROMs are not in tests/data/local/firmware/atom");
@@ -191,7 +192,8 @@ TEST_CASE("Acorn Atom: a BASIC SAVE to a blank tape loads back on a fresh machin
         host::HostInput in;
         in.pressed = {"Left Shift", "2"};
         const auto frame = chain.latch(in);
-        for (int i = 0; i < 6; ++i) source->run_frame(frame);
+        for (int i = 0; i < 6; ++i)
+          source->run_frame(frame);
         run(*source, 4);
       } else {
         std::string key(1, *p);
@@ -219,7 +221,8 @@ TEST_CASE("Acorn Atom: a BASIC SAVE to a blank tape loads back on a fresh machin
     const auto button = source->controller().find_button(name);
     REQUIRE(button.has_value());
     in.set_pressed(*button, true);
-    for (int i = 0; i < 6; ++i) source->run_frame(in);
+    for (int i = 0; i < 6; ++i)
+      source->run_frame(in);
     run(*source, 4);
   };
 
@@ -230,7 +233,8 @@ TEST_CASE("Acorn Atom: a BASIC SAVE to a blank tape loads back on a fresh machin
     host::HostInput in;
     in.pressed = {"Left Shift", "2"};
     const auto frame = chain.latch(in);
-    for (int i = 0; i < 6; ++i) source->run_frame(frame);
+    for (int i = 0; i < 6; ++i)
+      source->run_frame(frame);
     run(*source, 4);
   }
   press(*source, chain, {"T"});
@@ -238,7 +242,8 @@ TEST_CASE("Acorn Atom: a BASIC SAVE to a blank tape loads back on a fresh machin
     host::HostInput in;
     in.pressed = {"Left Shift", "2"};
     const auto frame = chain.latch(in);
-    for (int i = 0; i < 6; ++i) source->run_frame(frame);
+    for (int i = 0; i < 6; ++i)
+      source->run_frame(frame);
     run(*source, 4);
   }
   press(*source, chain, {"Return"});
@@ -259,12 +264,14 @@ TEST_CASE("Acorn Atom: a BASIC SAVE to a blank tape loads back on a fresh machin
   fresh_chain.set_bindings(fresh->factory().default_bindings());
   fresh->insert_media(slot_of(*fresh, "tape"), recorded->image, "saved.csw");
 
-  for (const char* k : {"L", "O", "A", "D"}) press(*fresh, fresh_chain, {k});
+  for (const char* k : {"L", "O", "A", "D"})
+    press(*fresh, fresh_chain, {k});
   {
     host::HostInput in;
     in.pressed = {"Left Shift", "2"};
     const auto frame = fresh_chain.latch(in);
-    for (int i = 0; i < 6; ++i) fresh->run_frame(frame);
+    for (int i = 0; i < 6; ++i)
+      fresh->run_frame(frame);
     run(*fresh, 4);
   }
   press(*fresh, fresh_chain, {"T"});
@@ -272,7 +279,8 @@ TEST_CASE("Acorn Atom: a BASIC SAVE to a blank tape loads back on a fresh machin
     host::HostInput in;
     in.pressed = {"Left Shift", "2"};
     const auto frame = fresh_chain.latch(in);
-    for (int i = 0; i < 6; ++i) fresh->run_frame(frame);
+    for (int i = 0; i < 6; ++i)
+      fresh->run_frame(frame);
     run(*fresh, 4);
   }
   press(*fresh, fresh_chain, {"Return"});
@@ -285,7 +293,8 @@ TEST_CASE("Acorn Atom: a BASIC SAVE to a blank tape loads back on a fresh machin
     const auto button = fresh->controller().find_button(name);
     REQUIRE(button.has_value());
     in.set_pressed(*button, true);
-    for (int i = 0; i < 6; ++i) fresh->run_frame(in);
+    for (int i = 0; i < 6; ++i)
+      fresh->run_frame(in);
     run(*fresh, 4);
   };
   press_fresh("Play Tape");

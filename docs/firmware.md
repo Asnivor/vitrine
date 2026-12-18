@@ -813,6 +813,17 @@ file can also be chosen by hand for any id.
 | `mz80b.2000cg` | MZ-2000 and MZ-2200 font | optional | no | `MZ-2000 and MZ-2200 font`, 2048, `6adcdab9e4647429dd8deb73146264746b5eccda`, ideal |
 | `mz80b.2200` | MZ-2200 IPL | optional | no | `MZ-2200 IPL`, 2048, `6b1f0620945c5492475ea1694bd09a3fcf88549d`, ideal |
 
+## MZ-2500 (`mz2500`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mz2500.ipl` | MZ-2500 IPL ROM | optional | no | `mz2500_ipl.rom`, 32768, `ccb3cfdf461feea9db8d8d3a8815f7e345d274f7`, ideal |
+| `mz2520.ipl` | MZ-2520 IPL ROM | optional | no | `mz2520_ipl2520.rom`, 32768, `faf71236b3ad82d30184adea951d43d10ced663d`, ideal |
+| `mz2500.kanji` | MZ-2500 kanji ROM | optional | no | `mz2500_kanji.rom`, 262144, `cc8fae0cd1736bc11c110e1c84d3f620c5e35b80`, ideal |
+| `mz2500.kanji2` | MZ-2500 kanji 2 ROM | optional | no | `mz2500_kanji2.rom`, 131072, `771c4d559b5241390215edee798f3bce169d418c`, ideal |
+| `mz2500.dict` | MZ-2500 dictionary ROM | optional | no | `mz2500_dict.rom`, 262144, `19a5ba85055f048a84ed4e8d471aaff70fcf0374`, ideal |
+| `mz2500.phone` | MZ-2500 phone ROM | optional | no | `mz2500_phone.rom`, 16384, `2589f0c95028037a41ca32a8fd799c5f085dab51`, ideal |
+
 ## PC-88 (`pc88`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

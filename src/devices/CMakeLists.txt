@@ -9,6 +9,8 @@ add_library(vitrine_devices STATIC
   storage/tape/formats/pc88_tape/pc88_tape.cpp
   storage/tape/formats/t77/t77.cpp
   io/upd1990a/upd1990a.cpp
+  io/rp5c15/rp5c15.cpp
+  io/rp5c15/rp5c15.h
   video/upd3301/upd3301.cpp
   cpu/m6502/m6502.h
   cpu/m6502/m6510_port.h
@@ -437,6 +439,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tms3556/tests/tms3556_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/i8275/tests/i8275_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8257/tests/i8257_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/rp5c15/tests/rp5c15_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/rk_cas/tests/rk_cas_tests.cpp
   PARENT_SCOPE)
 

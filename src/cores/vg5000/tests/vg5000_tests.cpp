@@ -333,8 +333,7 @@ TEST_CASE("VG5000: Play and Stop Tape drive the deck, and the ROM's relay starts
   CHECK(started);
 }
 
-TEST_CASE("VG5000: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
-          "[vg5000][tape][local]") {
+TEST_CASE("VG5000: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[vg5000][tape][local]") {
   if (!have_roms()) {
     SKIP("The VG-5000 firmware is not in tests/data/local");
   }

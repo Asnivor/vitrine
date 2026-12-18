@@ -320,14 +320,12 @@ TEST_CASE("TRS-80: CLOAD loads a BASIC tape, accelerated as in real time (local)
   CHECK(loaded_at[0] < loaded_at[1]);  // the loader's passes moved out of the way
 }
 
-// Hidden until fixed (the core's doc, open items): the recording does not load back yet: CLOAD never finishes; the recording is two-level (204/227/431 us), where the machine's output has three levels.
-TEST_CASE("TRS-80: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
-          "[.taperoundtrip]") {
+// Hidden until fixed (the core's doc, open items): the recording does not load back yet: CLOAD never finishes; the
+// recording is two-level (204/227/431 us), where the machine's output has three levels.
+TEST_CASE("TRS-80: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[.taperoundtrip]") {
   for (const char* model : {"LevelII", "ModelIII"}) {
     DYNAMIC_SECTION(model) {
-      auto session = boot(model, {{"accelerate_loaders", "false"},
-                                  {"auto_tape", "false"},
-                                  {"disk_drives", "None"}});
+      auto session = boot(model, {{"accelerate_loaders", "false"}, {"auto_tape", "false"}, {"disk_drives", "None"}});
       to_basic(*session, std::string(model) == "ModelIII");
       type(*session, "10 PRINT 42\n");
       run(*session, 120);
@@ -363,9 +361,7 @@ TEST_CASE("TRS-80: a BASIC SAVE to a blank tape loads back on a fresh machine (l
       const auto written = bay->written(0, 0);
       REQUIRE(written.has_value());
 
-      auto fresh = boot(model, {{"accelerate_loaders", "false"},
-                                {"auto_tape", "false"},
-                                {"disk_drives", "None"}});
+      auto fresh = boot(model, {{"accelerate_loaders", "false"}, {"auto_tape", "false"}, {"disk_drives", "None"}});
       to_basic(*fresh, std::string(model) == "ModelIII");
       fresh->insert_media(0, written->image, "saved." + written->extension);
       type(*fresh, "CLOAD\"T\"\n");

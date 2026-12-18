@@ -286,8 +286,7 @@ TEST_CASE("M5: BASIC runs what is typed (local)", "[m5][local]") {
 }
 
 // Hidden until fixed (the core's doc, open items): the recording does not load back yet: LOAD answers Err 2.
-TEST_CASE("M5: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
-          "[.taperoundtrip]") {
+TEST_CASE("M5: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[.taperoundtrip]") {
   if (!have_monitor("m5.monitor_jp")) {
     SKIP("the monitor ROM is not in tests/data/local/firmware");
   }

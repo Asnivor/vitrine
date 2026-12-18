@@ -89,26 +89,26 @@ struct KeySize {
   float gap_dp;
 };
 constexpr KeySize kKeySizes[] = {
-    {"", 40.0f, 4.0f},           {"zx-48k", 50.0f, 12.0f},     {"zx-plus", 52.0f, 4.0f},  {"zx-plus2", 46.0f, 4.0f},
-    {"zx-plus3", 46.0f, 4.0f},   {"sam", 44.0f, 4.0f},         {"cpc", 44.0f, 4.0f},      {"cpc464", 44.0f, 4.0f},
-    {"cpc664", 44.0f, 4.0f},     {"bbc", 44.0f, 4.0f},         {"master", 44.0f, 4.0f},   {"compact", 44.0f, 4.0f},
-    {"c64", 44.0f, 4.0f},        {"c64c", 44.0f, 4.0f},        {"vic20", 44.0f, 4.0f},    {"pet", 38.0f, 6.0f},
-    {"pet-travel", 42.0f, 4.0f}, {"cbm2", 40.0f, 4.0f},        {"c128", 38.0f, 4.0f},     {"atari400", 44.0f, 4.0f},
-    {"atari800", 44.0f, 4.0f},   {"atari1200xl", 44.0f, 4.0f}, {"atarixl", 44.0f, 4.0f},  {"atarixe", 44.0f, 4.0f},
-    {"pc88", 44.0f, 4.0f},       {"fm7", 44.0f, 4.0f},         {"adam", 46.0f, 4.0f},     {"atmos", 44.0f, 4.0f},
-    {"to7", 44.0f, 4.0f},        {"mo5", 44.0f, 4.0f},         {"x1", 44.0f, 4.0f},       {"mz80b", 42.0f, 4.0f},
-    {"mz700", 44.0f, 4.0f},      {"mz80k", 44.0f, 4.0f},       {"microbee", 44.0f, 4.0f}, {"ti99", 44.0f, 4.0f},
-    {"exl100", 40.0f, 4.0f},     {"oric1", 44.0f, 4.0f},       {"pravetz", 44.0f, 4.0f},  {"mtx", 44.0f, 4.0f},
-    {"zx81", 54.0f, 3.0f},       {"dragon", 44.0f, 4.0f},      {"coco3", 44.0f, 4.0f},    {"c16", 44.0f, 4.0f},
-    {"plus4", 44.0f, 4.0f},      {"c116", 42.0f, 6.0f},        {"electron", 44.0f, 4.0f}, {"msx", 44.0f, 4.0f},
-    {"crvision", 42.0f, 4.0f},   {"laser2001", 44.0f, 4.0f},   {"sc3000", 44.0f, 4.0f},   {"aquarius", 44.0f, 4.0f},
-    {"zx80", 44.0f, 4.0f},       {"svi", 44.0f, 4.0f},         {"apple2", 44.0f, 4.0f},   {"apple2e", 44.0f, 4.0f},
-    {"atom", 44.0f, 4.0f},       {"einstein", 44.0f, 4.0f},    {"m5", 44.0f, 4.0f},       {"trs80", 44.0f, 4.0f},
-    {"enterprise", 40.0f, 4.0f}, {"pcw", 40.0f, 4.0f},         {"sorcerer", 44.0f, 4.0f}, {"jupace", 44.0f, 4.0f},
-    {"vtech", 44.0f, 4.0f},      {"lynx", 44.0f, 4.0f},        {"cgenie", 44.0f, 4.0f},   {"mc10", 44.0f, 4.0f},
-    {"alice", 44.0f, 4.0f},      {"vg5000", 44.0f, 4.0f},      {"p2000t", 44.0f, 4.0f},   {"galaksija", 44.0f, 4.0f},
-    {"super80", 44.0f, 4.0f},    {"radio86rk", 44.0f, 4.0f},   {"pv2000", 44.0f, 4.0f},   {"nascom", 44.0f, 4.0f},
-    {"tvc", 44.0f, 4.0f}};
+    {"", 40.0f, 4.0f},           {"zx-48k", 50.0f, 12.0f},     {"zx-plus", 52.0f, 4.0f},   {"zx-plus2", 46.0f, 4.0f},
+    {"zx-plus3", 46.0f, 4.0f},   {"sam", 44.0f, 4.0f},         {"cpc", 44.0f, 4.0f},       {"cpc464", 44.0f, 4.0f},
+    {"cpc664", 44.0f, 4.0f},     {"bbc", 44.0f, 4.0f},         {"master", 44.0f, 4.0f},    {"compact", 44.0f, 4.0f},
+    {"c64", 44.0f, 4.0f},        {"c64c", 44.0f, 4.0f},        {"vic20", 44.0f, 4.0f},     {"pet", 38.0f, 6.0f},
+    {"pet-travel", 42.0f, 4.0f}, {"cbm2", 40.0f, 4.0f},        {"c128", 38.0f, 4.0f},      {"atari400", 44.0f, 4.0f},
+    {"atari800", 44.0f, 4.0f},   {"atari1200xl", 44.0f, 4.0f}, {"atarixl", 44.0f, 4.0f},   {"atarixe", 44.0f, 4.0f},
+    {"pc88", 44.0f, 4.0f},       {"fm7", 44.0f, 4.0f},         {"adam", 46.0f, 4.0f},      {"atmos", 44.0f, 4.0f},
+    {"to7", 44.0f, 4.0f},        {"mo5", 44.0f, 4.0f},         {"x1", 44.0f, 4.0f},        {"mz80b", 42.0f, 4.0f},
+    {"mz2500", 44.0f, 4.0f},     {"mz700", 44.0f, 4.0f},       {"mz80k", 44.0f, 4.0f},     {"microbee", 44.0f, 4.0f},
+    {"ti99", 44.0f, 4.0f},       {"exl100", 40.0f, 4.0f},      {"oric1", 44.0f, 4.0f},     {"pravetz", 44.0f, 4.0f},
+    {"mtx", 44.0f, 4.0f},        {"zx81", 54.0f, 3.0f},        {"dragon", 44.0f, 4.0f},    {"coco3", 44.0f, 4.0f},
+    {"c16", 44.0f, 4.0f},        {"plus4", 44.0f, 4.0f},       {"c116", 42.0f, 6.0f},      {"electron", 44.0f, 4.0f},
+    {"msx", 44.0f, 4.0f},        {"crvision", 42.0f, 4.0f},    {"laser2001", 44.0f, 4.0f}, {"sc3000", 44.0f, 4.0f},
+    {"aquarius", 44.0f, 4.0f},   {"zx80", 44.0f, 4.0f},        {"svi", 44.0f, 4.0f},       {"apple2", 44.0f, 4.0f},
+    {"apple2e", 44.0f, 4.0f},    {"atom", 44.0f, 4.0f},        {"einstein", 44.0f, 4.0f},  {"m5", 44.0f, 4.0f},
+    {"trs80", 44.0f, 4.0f},      {"enterprise", 40.0f, 4.0f},  {"pcw", 40.0f, 4.0f},       {"sorcerer", 44.0f, 4.0f},
+    {"jupace", 44.0f, 4.0f},     {"vtech", 44.0f, 4.0f},       {"lynx", 44.0f, 4.0f},      {"cgenie", 44.0f, 4.0f},
+    {"mc10", 44.0f, 4.0f},       {"alice", 44.0f, 4.0f},       {"vg5000", 44.0f, 4.0f},    {"p2000t", 44.0f, 4.0f},
+    {"galaksija", 44.0f, 4.0f},  {"super80", 44.0f, 4.0f},     {"radio86rk", 44.0f, 4.0f}, {"pv2000", 44.0f, 4.0f},
+    {"nascom", 44.0f, 4.0f},     {"tvc", 44.0f, 4.0f}};
 
 KeySize key_size(std::string_view shape) {
   for (const auto& k : kKeySizes) {

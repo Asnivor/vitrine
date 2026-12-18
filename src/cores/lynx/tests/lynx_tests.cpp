@@ -221,8 +221,7 @@ TEST_CASE("Lynx: BASIC answers a typed line on every model (local)", "[lynx][loc
   }
 }
 
-TEST_CASE("Lynx: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
-          "[lynx][tape][local]") {
+TEST_CASE("Lynx: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[lynx][tape][local]") {
   if (!have_firmware({"lynx.lynx48_1", "lynx.lynx48_2"})) {
     SKIP("The local Lynx firmware is absent");
   }

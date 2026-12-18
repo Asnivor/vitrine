@@ -85,6 +85,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/video/upd3301/tests/upd3301_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/upd1990a/tests/upd1990a_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc88/tests/pc88_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/mz2500/tests/mz2500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/fm7/tests/fm7_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc88/tests/pc88_timing_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/drives/pc80s31/tests/pc80s31_tests.cpp

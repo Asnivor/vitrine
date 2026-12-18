@@ -199,7 +199,8 @@ TEST_CASE("Acorn Electron: a BASIC SAVE to a blank tape loads back on a fresh ma
     const auto button = s.controller().find_button(name);
     REQUIRE(button.has_value());
     in.set_pressed(*button, true);
-    for (int i = 0; i < 6; ++i) s.run_frame(in);
+    for (int i = 0; i < 6; ++i)
+      s.run_frame(in);
     run(s, 4);
   };
 

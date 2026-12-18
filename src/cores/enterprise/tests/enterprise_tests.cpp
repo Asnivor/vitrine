@@ -151,7 +151,6 @@ void type_line(host::Session& s, std::string_view text) {
       tap(s, (std::string("Key ") + c).c_str());
     }
   }
-
 }
 
 // From reset: the EXOS logo, a key into the Word Processor, F8 to EXOS's prompt, then the device name
@@ -462,9 +461,9 @@ TEST_CASE("Enterprise: a run with EXDOS and a disk is deterministic and its stat
   CHECK(s->digest() == expected);
 }
 
-// Hidden until fixed (the core's doc, open items): the recording does not load back yet: IS-BASIC SAVE and LOAD run, but RUN does not print 42 (the screen reads back garbled).
-TEST_CASE("Enterprise: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
-          "[.taperoundtrip]") {
+// Hidden until fixed (the core's doc, open items): the recording does not load back yet: IS-BASIC SAVE and LOAD run,
+// but RUN does not print 42 (the screen reads back garbled).
+TEST_CASE("Enterprise: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[.taperoundtrip]") {
   if (!have_firmware()) {
     SKIP("the Enterprise's EXOS ROMs are not in tests/data/local/firmware/enterprise");
   }

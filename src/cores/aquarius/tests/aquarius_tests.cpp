@@ -12,12 +12,12 @@
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
 
-#include <cstdio>
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
@@ -219,9 +219,9 @@ TEST_CASE("Aquarius: BASIC answers PRINT 6*7 (local)", "[aquarius][local]") {
   }
 }
 
-// Hidden until fixed (the core's doc, open items): the recording does not load back yet: CLOAD finds the header ("Found: t") and then never finishes; the recording is 300/600 us tones.
-TEST_CASE("Aquarius: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
-          "[.taperoundtrip]") {
+// Hidden until fixed (the core's doc, open items): the recording does not load back yet: CLOAD finds the header
+// ("Found: t") and then never finishes; the recording is 300/600 us tones.
+TEST_CASE("Aquarius: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[.taperoundtrip]") {
   if (!have_firmware()) {
     SKIP("the Aquarius firmware is not in tests/data/local/firmware");
   }

@@ -283,8 +283,7 @@ TEST_CASE("MSX: a BASIC SAVE to a blank tape loads back on a fresh machine (loca
   INFO(screen_text(*source));
   press(*source, {"Stop Tape"});
   REQUIRE_FALSE(deck->tape_recording());
-  const auto recorded =
-      bay->written(deck->media_slot(), bay->current(deck->media_slot()).value_or(0));
+  const auto recorded = bay->written(deck->media_slot(), bay->current(deck->media_slot()).value_or(0));
   REQUIRE(recorded.has_value());
 
   auto fresh = boot("Europe", {{"bios", "Original"}, {"auto_tape", "false"}});

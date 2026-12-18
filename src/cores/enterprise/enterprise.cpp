@@ -865,15 +865,19 @@ void Enterprise::remove(std::size_t slot, std::size_t index) {
 
 std::vector<std::string> Enterprise::queue(std::size_t slot) const {
   if (disk_slot(slot)) return disks_.names();
-  if (slot == tape_slot_) return tapes_.names();
-  if (slot == cart_slot_) return cart_.empty() ? std::vector<std::string>{} : std::vector<std::string>{"cartridge"};
+  if (slot == tape_slot_)
+    return tapes_.names();
+  if (slot == cart_slot_)
+    return cart_.empty() ? std::vector<std::string>{} : std::vector<std::string>{"cartridge"};
   return {};
 }
 
 std::optional<std::size_t> Enterprise::current(std::size_t slot) const {
   if (disk_slot(slot)) return disks_.current();
-  if (slot == tape_slot_) return tapes_.current();
-  if (slot == cart_slot_) return cart_.empty() ? std::nullopt : std::optional<std::size_t>(0);
+  if (slot == tape_slot_)
+    return tapes_.current();
+  if (slot == cart_slot_)
+    return cart_.empty() ? std::nullopt : std::optional<std::size_t>(0);
   return std::nullopt;
 }
 

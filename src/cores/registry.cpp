@@ -32,6 +32,7 @@
 #include "cores/msx/msx.h"
 #include "cores/mtx/mtx.h"
 #include "cores/mz/mz.h"
+#include "cores/mz2500/mz2500.h"
 #include "cores/mz80b/mz80b.h"
 #include "cores/nascom/nascom.h"
 #include "cores/oric/oric.h"
@@ -78,7 +79,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vg5000_factory(),     &p2000t_factory(),     &galaksija_factory(),  &super80_factory(),  &microbee_factory(),
       &sc3000_factory(),     &radio86rk_factory(),  &pv2000_factory(),     &nascom_factory(),   &exl100_factory(),
       &cbm2_factory(),       &crvision_factory(),   &x1_factory(),         &mz80b_factory(),    &pc88_factory(),
-      &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &jukebox_factory(),
+      &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

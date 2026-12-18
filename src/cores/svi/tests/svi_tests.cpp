@@ -351,8 +351,7 @@ TEST_CASE("SVI: the SVI-318's keyboard types (local)", "[svi][local]") {
   CHECK(has_codes(screen_codes(*s), {0x00, 0x00, 0x11, 0x13})); // " 13"
 }
 
-TEST_CASE("Spectravideo: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
-          "[svi][tape][local]") {
+TEST_CASE("Spectravideo: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[svi][tape][local]") {
   auto source = boot("318", {{"auto_tape", "false"}, {"disk_drives", "None"}});
   REQUIRE(frames_to_ready(*source, 450) > 0);
   type(*source, "10 PRINT 42\n");
@@ -375,8 +374,7 @@ TEST_CASE("Spectravideo: a BASIC SAVE to a blank tape loads back on a fresh mach
   INFO(screen_text(*source));
   press(*source, {"Stop Tape"});
   REQUIRE_FALSE(deck->tape_recording());
-  const auto recorded =
-      bay->written(deck->media_slot(), bay->current(deck->media_slot()).value_or(0));
+  const auto recorded = bay->written(deck->media_slot(), bay->current(deck->media_slot()).value_or(0));
   REQUIRE(recorded.has_value());
 
   auto fresh = boot("318", {{"auto_tape", "false"}, {"disk_drives", "None"}});
