@@ -256,7 +256,7 @@ private:
   void tape_button(int b);
 
   // services
-  [[nodiscard]] std::size_t media_slot() const override { return kTapeSlot; }
+  [[nodiscard]] std::size_t media_slot() const override { return tape_slot_; }
   [[nodiscard]] bool loaded() const override { return deck_.loaded(); }
   [[nodiscard]] bool playing() const override { return deck_.playing(); }
   [[nodiscard]] int current_block() const override { return deck_.current_block(); }
@@ -292,7 +292,10 @@ private:
   [[nodiscard]] MemoryDomain* main_memory() override { return domains()[0]; }
 
   // the machine
-  static constexpr std::size_t kDiskSlot = 0, kTapeSlot = 1, kCartSlot = 2;
+  // The disk slot is listed only with EXDOS fitted, so the tape and cartridge slots' indices follow it (fixed
+  // indices made the list's slot 0, the tape without EXDOS, the disk here: no tape could be put in).
+  static constexpr std::size_t kDiskSlot = 0;
+  std::size_t tape_slot_ = 1, cart_slot_ = 2;
   Setup setup_;
   Cpu cpu_;
   devices::Dave dave_;
@@ -424,7 +427,9 @@ Enterprise::Enterprise(const CoreCreateParams& params)
     fdc_.reset();
     media_slots_.push_back({"disk", "Disk drive", {"img", "dsk"}});
   }
+  tape_slot_ = media_slots_.size();
   media_slots_.push_back({"tape", "Tape", {"tap", "tzx", "wav", "csw", "pzx", "cdt"}});
+  cart_slot_ = media_slots_.size();
   media_slots_.push_back({"cart", "Cartridge", {"rom", "bin"}, false});
   synth_.set_rates(kCpuHz, kAudioSampleRate);
   dave_.attach(&synth_);
@@ -796,7 +801,7 @@ std::size_t Enterprise::add(std::size_t slot, std::vector<std::uint8_t> image, s
     }
     return index;
   }
-  if (slot == kTapeSlot) {
+  if (slot == tape_slot_) {
     std::vector<devices::TapeBlock> blocks;
     try {
       blocks = devices::read_tape(image);
@@ -810,7 +815,7 @@ std::size_t Enterprise::add(std::size_t slot, std::vector<std::uint8_t> image, s
     }
     return index;
   }
-  if (slot == kCartSlot) {
+  if (slot == cart_slot_) {
     if (image.empty() || image.size() > 0x4000) {
       throw std::runtime_error("the cartridge is not a 16 KB ROM");
     }
@@ -827,12 +832,12 @@ void Enterprise::select(std::size_t slot, std::optional<std::size_t> index) {
     load_drive();
     return;
   }
-  if (slot == kTapeSlot) {
+  if (slot == tape_slot_) {
     tapes_.set_current(index);
     load_tape();
     return;
   }
-  if (slot == kCartSlot && !index) {
+  if (slot == cart_slot_ && !index) {
     cart_.clear();
     power_on();
   }
@@ -846,34 +851,34 @@ void Enterprise::remove(std::size_t slot, std::size_t index) {
     disks_.remove(index);
     return;
   }
-  if (slot == kTapeSlot) {
+  if (slot == tape_slot_) {
     if (tapes_.current() == index) {
       select(slot, std::nullopt);
     }
     tapes_.remove(index);
     return;
   }
-  if (slot == kCartSlot) {
+  if (slot == cart_slot_) {
     select(slot, std::nullopt);
   }
 }
 
 std::vector<std::string> Enterprise::queue(std::size_t slot) const {
   if (disk_slot(slot)) return disks_.names();
-  if (slot == kTapeSlot) return tapes_.names();
-  if (slot == kCartSlot) return cart_.empty() ? std::vector<std::string>{} : std::vector<std::string>{"cartridge"};
+  if (slot == tape_slot_) return tapes_.names();
+  if (slot == cart_slot_) return cart_.empty() ? std::vector<std::string>{} : std::vector<std::string>{"cartridge"};
   return {};
 }
 
 std::optional<std::size_t> Enterprise::current(std::size_t slot) const {
   if (disk_slot(slot)) return disks_.current();
-  if (slot == kTapeSlot) return tapes_.current();
-  if (slot == kCartSlot) return cart_.empty() ? std::nullopt : std::optional<std::size_t>(0);
+  if (slot == tape_slot_) return tapes_.current();
+  if (slot == cart_slot_) return cart_.empty() ? std::nullopt : std::optional<std::size_t>(0);
   return std::nullopt;
 }
 
 bool Enterprise::seek(std::size_t slot, std::size_t position) {
-  if (slot != kTapeSlot || position >= deck_.blocks().size()) {
+  if (slot != tape_slot_ || position >= deck_.blocks().size()) {
     return false;
   }
   deck_.set_current_block(static_cast<int>(position));
@@ -881,7 +886,7 @@ bool Enterprise::seek(std::size_t slot, std::size_t position) {
 }
 
 std::optional<std::size_t> Enterprise::position(std::size_t slot) const {
-  return slot == kTapeSlot && deck_.loaded()
+  return slot == tape_slot_ && deck_.loaded()
              ? std::optional<std::size_t>(static_cast<std::size_t>(deck_.current_block()))
              : std::nullopt;
 }
@@ -900,7 +905,7 @@ std::optional<MediaBay::Written> Enterprise::written(std::size_t slot, std::size
     }
     return std::nullopt;
   }
-  if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
+  if (slot != tape_slot_ || tapes_.current() != index || !deck_.has_recordings()) {
     return std::nullopt;
   }
   return Written{devices::write_csw(deck_.blocks()), "csw"};
