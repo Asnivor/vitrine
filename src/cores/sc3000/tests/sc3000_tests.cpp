@@ -442,6 +442,72 @@ TEST_CASE("SC-3000: the SF-7000 boots Disk BASIC (local)", "[sc3000][local][disk
   CHECK(screen_text(*s).find("42") != std::string::npos);
 }
 
+TEST_CASE("SC-3000: SF-7000 Disk BASIC saves a program and loads it back (local)", "[sc3000][local][disk]") {
+  host::FirmwareManager fw(kLocal / "firmware", {});
+  bool have_ipl = false;
+  for (const auto& r : cores::find_core("sc3000")->firmware()) {
+    if (r.id == "sc3000.sf7000" && fw.resolve(r).found()) {
+      have_ipl = true;
+    }
+  }
+  if (!have_ipl || !std::filesystem::exists(kLocal / "sc3000/mame-sl/sf7000/sf7000/basic.zip")) {
+    SKIP("needs the local SF-7000 IPL and Disk BASIC disk");
+  }
+  const auto disk = read_zip(kLocal / "sc3000/mame-sl/sf7000/sf7000/basic.zip", "basic11");
+
+  auto source = boot("SC-3000", {{"sf7000", "true"}});
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  std::size_t slot = bay->slots().size();
+  for (std::size_t i = 0; i < bay->slots().size(); ++i) {
+    if (bay->slots()[i].id == "disk") {
+      slot = i;
+    }
+  }
+  REQUIRE(slot < bay->slots().size());
+  source->insert_media(slot, disk, "basic11.sf7");
+  int ready = -1;
+  for (int frame = 0; frame < 4000; ++frame) {
+    run(*source, 1);
+    const auto text = screen_text(*source);
+    if (text.find("Ready") != std::string::npos || text.find("Ok") != std::string::npos) {
+      ready = frame;
+      break;
+    }
+  }
+  REQUIRE(ready > 0);
+
+  type(*source, "10 PRINT 42\n");
+  run(*source, 20);
+  type(*source, "SAVE \"T\"\n");
+  run(*source, 600);
+  const auto written = bay->written(slot, 0);
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "sf7");
+  CHECK(written->image != disk);
+
+  auto destination = boot("SC-3000", {{"sf7000", "true"}});
+  auto* destination_bay = destination->core().service<emu::MediaBay>();
+  REQUIRE(destination_bay != nullptr);
+  destination->insert_media(slot, written->image, "saved.sf7");
+  ready = -1;
+  for (int frame = 0; frame < 4000; ++frame) {
+    run(*destination, 1);
+    const auto text = screen_text(*destination);
+    if (text.find("Ready") != std::string::npos || text.find("Ok") != std::string::npos) {
+      ready = frame;
+      break;
+    }
+  }
+  REQUIRE(ready > 0);
+  type(*destination, "LOAD \"T\"\n");
+  run(*destination, 600);
+  type(*destination, "RUN\n");
+  run(*destination, 100);
+  INFO(screen_text(*destination));
+  CHECK(screen_text(*destination).find("42") != std::string::npos);
+}
+
 TEST_CASE("SC-3000: BASIC Level II answers a typed line too (local)", "[sc3000][local]") {
   const auto basic2 = read_zip(kCarts / "basic3.zip", "basic2/basic2.bin");
   auto s = boot("SC-3000");

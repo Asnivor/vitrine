@@ -243,8 +243,8 @@ a game and draws nothing.
   ports &50/&51/&58) is not built, and the frontend has no second screen for it.
 - **Disk format details.** Real SVI disks have an FM (single-density) track 0 and MFM after it; Vitrine lays track 0
   down as MFM and the shared WD1793 decodes MFM only (ignoring the density bit), which is why real `.dsk` and `.imd`
-  images boot: an FM reader/writer in the shared WD1793 is the remaining fidelity gap. The WD1793's write-track
-  (format) command is not exercised (Disk BASIC's `dskfmt` was not run); sector reads/writes are. `zcpr3.zip` (ZCPR3
+  images boot: an FM reader/writer in the shared WD1793 is the remaining fidelity gap. Disk BASIC's `dskfmt`
+  command now has a local format/save/load round-trip test. Sector reads/writes are covered. `zcpr3.zip` (ZCPR3
   CP/M) loads its boot code to &D500 but stays on a black screen; not yet diagnosed.
 - **The other cards:** the SV-802 Centronics printer, the SV-805 RS-232, the SV-601/602/603 expander boxes.
 - **Flash loading** of CAS blocks (the payload is parsed and kept, but the BIOS's byte reader is not answered from it).

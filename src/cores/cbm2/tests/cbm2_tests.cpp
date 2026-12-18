@@ -195,6 +195,62 @@ std::vector<host::MediaFile> read_disk_files(std::string_view relative) {
   return host::read_media_files(path, *bay, 0);
 }
 
+std::vector<std::uint8_t> blank_double_density_disk(const char* extension) {
+  const bool d82 = std::string_view(extension) == "d82";
+  const int one_side = 77;
+  const int tracks = d82 ? 154 : one_side;
+  const auto sectors = [](int track) {
+    const int side_track = track % 77;
+    return side_track < 39 ? 29 : side_track < 53 ? 27 : side_track < 64 ? 25 : 23;
+  };
+  std::size_t size = 0;
+  for (int track = 1; track <= tracks; ++track) {
+    size += static_cast<std::size_t>(sectors(track)) * 256;
+  }
+  std::vector<std::uint8_t> disk(size, 0);
+  const auto offset = [&](int track, int sector) {
+    std::size_t index = 0;
+    for (int current = 1; current < track; ++current) {
+      index += static_cast<std::size_t>(sectors(current));
+    }
+    return (index + static_cast<std::size_t>(sector)) * 256;
+  };
+  for (int track = 1; track <= tracks; ++track) {
+    const int count = sectors(track);
+    for (int sector = 0; sector < count; ++sector) {
+      disk[offset(track, sector) + 1] = 0xFF;
+    }
+  }
+  for (int block = 0; block * 50 < tracks; ++block) {
+    const auto bam = offset(38, block * 3);
+    disk[bam] = 38;
+    disk[bam + 1] = static_cast<std::uint8_t>(block * 3 + 3);
+    disk[bam + 2] = 0x41;
+    std::fill_n(disk.begin() + static_cast<std::ptrdiff_t>(bam + 6), 250, std::uint8_t{0xA0});
+  }
+  for (int block = 0; block * 50 < tracks; ++block) {
+    const int first_track = block * 50 + 1;
+    const int last_track = std::min(block * 50 + 50, tracks);
+    const auto bam = offset(38, block * 3);
+    for (int track = first_track; track <= last_track; ++track) {
+      const int entry = 6 + 5 * (track - first_track);
+      const int count = sectors(track);
+      disk[bam + entry] = static_cast<std::uint8_t>(count);
+      for (int sector = 0; sector < count; ++sector) {
+        disk[bam + entry + 1 + sector / 8] =
+            static_cast<std::uint8_t>(disk[bam + entry + 1 + sector / 8] | (1u << (sector % 8)));
+      }
+    }
+  }
+  const auto header = offset(38, 0);
+  std::fill_n(disk.begin() + static_cast<std::ptrdiff_t>(header + 6), 16, std::uint8_t{0xA0});
+  std::copy_n("BLANK", 5, disk.begin() + static_cast<std::ptrdiff_t>(header + 6));
+  const auto directory = offset(39, 1);
+  disk[directory] = 0;
+  disk[directory + 1] = 0xFF;
+  return disk;
+}
+
 } // namespace
 
 TEST_CASE("CBM-II models boot to BASIC and answer PRINT 6*7 (local)", "[cbm2]") {
@@ -338,6 +394,42 @@ TEST_CASE("CBM-II DIRECTORY lists a disk and LOAD/RUN runs a program (local)", "
     INFO(text);
     CHECK(text.find("READ BAM ON 1001") != std::string::npos);
     CHECK(text.find("WRITE TO SCREEN OR PRINTER") != std::string::npos);
+  }
+}
+
+TEST_CASE("CBM-II saves a BASIC program to D80/D82 and loads it back (local)", "[cbm2][disk][local]") {
+  for (const char* extension : {"d80", "d82"}) {
+    DYNAMIC_SECTION(extension) {
+      auto source = session(settings("B128"));
+      boot(*source, "B128");
+      source->insert_media(0, blank_double_density_disk(extension), std::string("blank.") + extension);
+
+      type_text(*source, "10 PRINT 42");
+      press(*source, "Return");
+      type_text(*source, "SAVE\"T\",8");
+      press(*source, "Return");
+      REQUIRE(wait_for(*source, 80, "READY.", 800));
+
+      auto* bay = source->core().service<emu::MediaBay>();
+      REQUIRE(bay != nullptr);
+      const auto written = bay->written(0, 0);
+      REQUIRE(written.has_value());
+      CHECK(written->extension == extension);
+      CHECK(written->image != blank_double_density_disk(extension));
+
+      auto destination = session(settings("B128"));
+      boot(*destination, "B128");
+      destination->insert_media(0, written->image, std::string("saved.") + extension);
+      type_text(*destination, "LOAD\"T\",8");
+      press(*destination, "Return");
+      REQUIRE(wait_for(*destination, 80, "READY.", 800));
+      type_text(*destination, "RUN");
+      press(*destination, "Return");
+      REQUIRE(wait_for(*destination, 80, "42", 400));
+      const auto text = screen(*destination, 80);
+      INFO(text);
+      CHECK(text.find("42") != std::string::npos);
+    }
   }
 }
 

@@ -695,6 +695,46 @@ TEST_CASE("SVI: Disk BASIC boots, lists files, runs DEMO1 and saves a file (loca
   CHECK(non_backdrop(*s) > 20000);
 }
 
+TEST_CASE("SVI: Disk BASIC formats a disk, saves a program and loads it back (local)", "[svi][disk][local]") {
+  if (!have_bios()) {
+    SKIP("no SVI BIOS in tests/data/local/firmware");
+  }
+  if (!std::filesystem::exists(kFloppyDir / "diskbas.zip")) {
+    SKIP("no SVI disk images in tests/data/local/svi");
+  }
+  const auto image = disk_image("diskbas.zip", "diskbasic10.dsk");
+  REQUIRE(image.size() == 346112);
+  auto source = boot("328", {{"disk_drives", "1"}});
+  source->insert_media(2, image, "diskbasic10.dsk");
+  run(*source, 400);
+  REQUIRE(screen_has(*source, "Disk version 1.0"));
+
+  type(*source, "dskfmt\n");
+  run(*source, 1000);
+  type(*source, "10 print 42\n");
+  run(*source, 100);
+  type(*source, "save \"1:test\"\n");
+  run(*source, 500);
+
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const auto written = bay->written(2, 0);
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "dsk");
+  CHECK(written->image != image);
+
+  auto destination = boot("328", {{"disk_drives", "1"}});
+  destination->insert_media(2, written->image, "formatted.dsk");
+  run(*destination, 400);
+  REQUIRE(screen_has(*destination, "Disk version 1.0"));
+  type(*destination, "load \"1:test\"\n");
+  run(*destination, 500);
+  type(*destination, "run\n");
+  run(*destination, 300);
+  INFO(screen_text(*destination));
+  CHECK(screen_has(*destination, "42"));
+}
+
 TEST_CASE("SVI: CP/M boots, runs STAT, saves a file and reads it back (local)", "[svi][disk][local]") {
   if (!have_bios()) {
     SKIP("no SVI BIOS in tests/data/local/firmware");

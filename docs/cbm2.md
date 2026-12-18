@@ -226,7 +226,8 @@ entry, run `DIRECTORY` on B128 and P500, and load and run `VIEW BAM` from `1001t
   photograph of the B128 keyboard (MAME's ports do not encode key positions).
 - **Drive:** only device 8 and program files/directories/status are served; DOS commands (SCRATCH, RENAME,
   VALIDATE, FORMAT, COPY, sequential/relative files), multiple drives and the 8250's double-sided details
-  are not implemented. D80/D82 write-back was not exercised on real media (read/load/run is tested).
+  are not implemented. D80/D82 write-back now has a local machine-command round-trip test: B128 saves
+  a one-line program to a blank D80 or D82 and a fresh machine loads and runs it.
 - **B-series video:** the output is a clean raster with a border; the analogue CRT/monitor profile, snow,
   exact HP/LP horizontal/vertical centring and the real green/amber tube characteristics are simplified.
 - **ROM variants:** r1 BASIC/KERNAL revisions, the b500 set, German/Hungarian CBM 620 ROMs and the
