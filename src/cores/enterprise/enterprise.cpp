@@ -264,6 +264,8 @@ private:
   [[nodiscard]] double position_seconds() const override { return static_cast<double>(deck_.elapsed_tstates()) / 3'500'000.0; }
   [[nodiscard]] double length_seconds() const override { return static_cast<double>(deck_.length_tstates()) / 3'500'000.0; }
   [[nodiscard]] Controls controls() const override;
+  [[nodiscard]] bool tape_recording() const override;
+  [[nodiscard]] std::optional<BlankTape> blank_tape() const override;
   [[nodiscard]] bool light_on() const override { return deck_.playing() || (exdos_fitted_ && fdc_.busy()); }
   [[nodiscard]] std::string light_label() const override { return exdos_fitted_ && fdc_.busy() ? "Disk" : "Tape"; }
   [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override;
@@ -325,7 +327,7 @@ private:
   std::array<std::size_t, 5> stick_index_{};
   std::vector<std::size_t> tape_buttons_;
   std::size_t btn_reset_ = 0, btn_power_ = 0;
-  std::array<bool, 5> tape_held_{};
+  std::array<bool, 6> tape_held_{};
   std::vector<MediaSlot> media_slots_;
   std::function<void(const TraceLine&)> trace_sink_;
   std::function<void(std::uint64_t)> exec_hook_;
@@ -408,7 +410,7 @@ Enterprise::Enterprise(const CoreCreateParams& params)
   for (std::size_t b = 0; b < 5; ++b) {
     stick_index_[b] = controller_def_.add_button("P1 " + std::string(kStick[b]), "Joystick");
   }
-  for (const char* t : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block"}) {
+  for (const char* t : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"}) {
     tape_buttons_.push_back(controller_def_.add_button(t, "Tape"));
   }
   btn_reset_ = controller_def_.add_button("Reset", "Power");
@@ -516,11 +518,12 @@ void Enterprise::sync_state(StateArchive& ar) {
       ar.sync("lag_count", counters_.lag_count);
       ar.sync("is_lag", counters_.is_lag);
     });
-    ar.section("machine", 1, [&] {
+    ar.section("machine", 2, [&] {
       ar.sync("frame_base", frame_base_);
       ar.sync("power_held", power_held_);
       ar.sync("reset_held", reset_held_);
-      ar.sync_array("tape_held", std::span(tape_held_));
+      // (five transport buttons before version 2, which added Record Tape)
+      ar.sync_array("tape_held", ar.section_version() >= 2 ? std::span(tape_held_) : std::span(tape_held_).first(5));
       ar.sync_vector("ram", dave_.ram_vector());
     });
     dave_.sync_state(ar);
@@ -652,6 +655,10 @@ void Enterprise::out(std::uint16_t port, std::uint8_t v) {
       }
     }
     dave_.write_port(lo, v);
+    if (lo == 0xB7 && deck_.recording()) {
+      const bool motor = (dave_.keyboard_control() & 0x40) != 0;
+      deck_.record_level(motor && (dave_.b7() & 0x80) != 0, now());
+    }
     return;
   }
 }
@@ -752,6 +759,9 @@ void Enterprise::tape_button(int b) {
   case 2: deck_.rewind(); break;
   case 3: deck_.skip_block(true); break;
   case 4: deck_.skip_block(false); break;
+  case 5:
+    deck_.record();
+    break;
   default: break;
   }
 }
@@ -905,7 +915,11 @@ std::vector<std::string> Enterprise::blocks() const {
 }
 
 TapeDeckStatus::Controls Enterprise::controls() const {
-  return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", ""};
+  return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
+}
+bool Enterprise::tape_recording() const { return deck_.recording(); }
+std::optional<TapeDeckStatus::BlankTape> Enterprise::blank_tape() const {
+  return TapeDeckStatus::BlankTape{devices::write_csw({}), "csw"};
 }
 
 std::vector<DriveActivity::Drive> Enterprise::drives() const {

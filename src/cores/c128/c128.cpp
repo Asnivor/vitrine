@@ -80,7 +80,8 @@ enum Button : unsigned {
   PreviousBlock,
   Freeze,
   Joysticks,
-  ButtonCount = Joysticks + 10
+  RecordTape = Joysticks + 10, // (added after the joysticks, so no older button moves)
+  ButtonCount
 };
 enum Slot : std::size_t { Disk, Tape, Cartridge, FunctionRom, Program };
 
@@ -127,6 +128,7 @@ public:
         controller_.add_button("P" + std::to_string(port) + " " + key, "Joystick");
       }
     }
+    controller_.add_button("Record Tape", "Datasette");
     machine_.sense80 = machine_.boot80 = boot80;
     put_settings(settings);
     render();
@@ -185,7 +187,10 @@ public:
       machine_.tape_play(true);
     }
     if (pressed(StopTape)) {
-      machine_.tape_play(false);
+      machine_.tape_press_stop();
+    }
+    if (pressed(RecordTape)) {
+      machine_.tape_press_record();
     }
     if (pressed(RewindTape)) {
       machine_.tape.rewind();
@@ -245,11 +250,13 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("C128", 1, [&] {
+    ar.section("C128", 2, [&] {
       ar.sync("Frame", counters_.frame);
       ar.sync("Lag count", counters_.lag_count);
       ar.sync("Lag", counters_.is_lag);
-      ar.sync_array("Previous input", std::span(previous_));
+      // (version 2 added Record Tape, the last button)
+      ar.sync_array("Previous input",
+                    ar.section_version() >= 2 ? std::span(previous_) : std::span(previous_).first(RecordTape));
       ar.sync("Shift lock", shift_lock_);
       ar.sync("No scroll", no_scroll_);
       ar.sync("Drive steps", drive_steps_);
@@ -553,7 +560,11 @@ public:
     return static_cast<double>(machine_.tape.length_tstates()) / 3'500'000.0;
   }
   [[nodiscard]] Controls controls() const override {
-    return {"Play Tape", "Stop Tape", "Rewind Tape", "Next Tape Block", "Previous Tape Block", {}};
+    return {"Play Tape", "Stop Tape", "Rewind Tape", "Next Tape Block", "Previous Tape Block", "Record Tape"};
+  }
+  [[nodiscard]] bool tape_recording() const override { return machine_.tape.recording(); }
+  [[nodiscard]] std::optional<BlankTape> blank_tape() const override {
+    return BlankTape{devices::write_c64_tap({}, machine_.clock_hz()), "tap"};
   }
 
   [[nodiscard]] bool light_on() const override {
@@ -577,6 +588,12 @@ public:
     return false;
   }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (slot == Tape) {
+      if (tapes_.current() != index || !machine_.tape.has_recordings()) {
+        return std::nullopt;
+      }
+      return Written{devices::write_c64_tap(machine_.tape.blocks(), machine_.clock_hz()), "tap"};
+    }
     if (slot != Disk || index >= disks_.size()) {
       return std::nullopt;
     }
@@ -638,7 +655,7 @@ private:
       machine_.set_disk(disks_.current_entry() ? disks_.current_entry()->value : nullptr);
       break;
     case Tape:
-      machine_.tape_play(false);
+      machine_.tape_press_stop();
       if (auto* entry = tapes_.current_entry()) {
         machine_.tape.load(entry->value);
       } else {

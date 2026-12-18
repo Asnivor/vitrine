@@ -70,6 +70,28 @@ void until_ready(host::Session& session, emu::MemoryDomain& domain, unsigned sta
   }
 }
 
+void type_c128(host::Session& session, std::string_view text) {
+  for (const char c : text) {
+    std::string key;
+    const char* shift = nullptr;
+    if (c == ' ') {
+      key = "Key Space";
+    } else if (c == '*') {
+      key = "Key Asterisk";
+    } else if (c == '"') {
+      key = "Key 2";
+      shift = "Key Left Shift";
+    } else if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) {
+      key = std::string("Key ") + c;
+    } else if (c == '=') {
+      key = "Key Equal";
+    } else {
+      continue;
+    }
+    press(session, key.c_str(), shift);
+  }
+}
+
 } // namespace
 
 TEST_CASE("C128 boots to BASIC 7 and types on every model (local)", "[c128]") {
@@ -163,6 +185,110 @@ TEST_CASE("C128 enters C64 mode with GO64 and with Commodore held at power-on (l
   text = screen(ram, 0x400, 1000);
   INFO(text);
   CHECK(text.find("COMMODORE 64 BASIC V2") != std::string::npos);
+}
+
+TEST_CASE("C128 tape recording exposes a TAP blank and Record Tape control (local)", "[c128]") {
+  auto session = boot("C128Pal");
+  const auto* tape = session->core().service<emu::TapeDeckStatus>();
+  REQUIRE(tape != nullptr);
+  CHECK(tape->controls().record == "Record Tape");
+  const auto blank = tape->blank_tape();
+  REQUIRE(blank.has_value());
+  CHECK(blank->extension == "tap");
+  CHECK(blank->image.size() >= 20);
+  CHECK_FALSE(tape->tape_recording());
+}
+
+TEST_CASE("C128 BASIC SAVE and LOAD round-trip on tape (local)", "[c128][local]") {
+  auto source = boot("C128Pal");
+  auto& ram = *source->core().service<emu::MemoryDomains>()->main_memory();
+  until_ready(*source, ram, 0x400, 1000);
+
+  const auto* tape = source->core().service<emu::TapeDeckStatus>();
+  REQUIRE(tape != nullptr);
+  const auto blank = tape->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(1, blank->image, "blank.tap");
+  press(*source, "Record Tape");
+  CHECK(tape->tape_recording());
+
+  type_c128(*source, "10 PRINT 6*7");
+  press(*source, "Key Return");
+  type_c128(*source, "SAVE \"T\"");
+  press(*source, "Key Return");
+  run(*source, 2400);
+  press(*source, "Stop Tape");
+  CHECK_FALSE(tape->tape_recording());
+
+  const auto& bay = *source->core().service<emu::MediaBay>();
+  const auto recorded = bay.written(1, 0);
+  REQUIRE(recorded.has_value());
+  CHECK(recorded->extension == "tap");
+
+  auto fresh = boot("C128Pal");
+  auto& fresh_ram = *fresh->core().service<emu::MemoryDomains>()->main_memory();
+  until_ready(*fresh, fresh_ram, 0x400, 1000);
+  fresh->insert_media(1, recorded->image, "saved.tap");
+  press(*fresh, "Play Tape");
+  type_c128(*fresh, "LOAD \"T\"");
+  press(*fresh, "Key Return");
+  run(*fresh, 2400);
+  press(*fresh, "Stop Tape");
+  type_c128(*fresh, "RUN");
+  press(*fresh, "Key Return");
+  run(*fresh, 300);
+  const auto text = screen(fresh_ram, 0x400, 1000);
+  INFO(text);
+  CHECK(text.find("42") != std::string::npos);
+}
+
+TEST_CASE("C128 C64-mode BASIC SAVE and LOAD round-trip on tape (local)", "[c128][local]") {
+  auto source = boot("C128Pal");
+  auto& ram = *source->core().service<emu::MemoryDomains>()->main_memory();
+  until_ready(*source, ram, 0x400, 1000);
+  for (const auto* key : {"Key G", "Key O", "Key 6", "Key 4", "Key Return", "Key Y", "Key Return"}) {
+    press(*source, key);
+  }
+  run(*source, 130);
+  REQUIRE(screen(ram, 0x400, 1000).find("COMMODORE 64 BASIC V2") != std::string::npos);
+
+  const auto* tape = source->core().service<emu::TapeDeckStatus>();
+  REQUIRE(tape != nullptr);
+  const auto blank = tape->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(1, blank->image, "blank.tap");
+  press(*source, "Record Tape");
+
+  type_c128(*source, "10 PRINT 6*7");
+  press(*source, "Key Return");
+  type_c128(*source, "SAVE \"T\"");
+  press(*source, "Key Return");
+  run(*source, 2400);
+  press(*source, "Stop Tape");
+
+  const auto& bay = *source->core().service<emu::MediaBay>();
+  const auto recorded = bay.written(1, 0);
+  REQUIRE(recorded.has_value());
+
+  auto fresh = boot("C128Pal");
+  auto& fresh_ram = *fresh->core().service<emu::MemoryDomains>()->main_memory();
+  until_ready(*fresh, fresh_ram, 0x400, 1000);
+  for (const auto* key : {"Key G", "Key O", "Key 6", "Key 4", "Key Return", "Key Y", "Key Return"}) {
+    press(*fresh, key);
+  }
+  run(*fresh, 130);
+  fresh->insert_media(1, recorded->image, "saved.tap");
+  press(*fresh, "Play Tape");
+  type_c128(*fresh, "LOAD \"T\"");
+  press(*fresh, "Key Return");
+  run(*fresh, 2400);
+  press(*fresh, "Stop Tape");
+  type_c128(*fresh, "RUN");
+  press(*fresh, "Key Return");
+  run(*fresh, 300);
+  const auto text = screen(fresh_ram, 0x400, 1000);
+  INFO(text);
+  CHECK(text.find("42") != std::string::npos);
 }
 
 TEST_CASE("C128 queues a double-sided disk and round-trips its write protection (local)", "[c128]") {

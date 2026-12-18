@@ -62,7 +62,7 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | Atari 8-bit | [atari800.md](atari800.md) §10 | 5200 (open question), Acid800's remaining failures, POKEY phantom keys, the 850 |
 | Acorn Atom | [atom.md](atom.md) Open items | Leader-wait acceleration, a full `*DOS` session, the 6522's peripherals, the Colour Card palette |
 | BBC Micro | [bbcmicro.md](bbcmicro.md) Still to do | b2's tests, Music 5000 with Ample, FSD files untried |
-| C128 | [c128.md](c128.md) Open items | CP/M from a real disk, 1571 burst loads, TAP and cartridge checks, VDC edge cases, BASIC autorun |
+| C128 | [c128.md](c128.md) Open items | CP/M from a real disk, 1571 burst loads, real TAP loading and cartridge checks, tape loader acceleration, VDC edge cases, BASIC autorun |
 | C16 / Plus/4 | [c16.md](c16.md) §10 | V364 speech, SID cartridge, big RAM expansions, the 1551 as device 9, TED light pen, timing tests |
 | C64 | [c64.md](c64.md) §9a | NTSC chroma measurements, the remaining **Open:** points in §9a |
 | Colour Genie | [cgenie.md](cgenie.md) Open items | The wait states and tape speed, the graphics mode's height, the on-screen keys at the row ends, the joystick keypads' select bit, disks untested with real images |
@@ -70,7 +70,7 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | Einstein | [einstein.md](einstein.md) §10 | 80-column card, the 8251 and printer, tape, Ctrl-Break, the remaining game survey, XtalDOS coverage, the AY write log |
 | Exelvision EXL 100 / Exeltel | [exl100.md](exl100.md) Open items | Exeltel: the TMS7042 is rebuilt (no real dump), the Exelmemoire/CROS cartridge (the Spanish ROM needs it), paging bits 1-2 (the cartridge page), speech-ROM phrases, modem; joysticks, disks, loader acceleration, K7 write-back, speech survey, more cartridges |
 | Electron | [electron.md](electron.md) §10 | Plus 2 and other expansions, the Cumana catalogue, ULA fine timing, survey failures |
-| Enterprise | [enterprise.md](enterprise.md) Open items | **key labels**, wait states, BASIC with EXDOS, tape acceleration, more loader media |
+| Enterprise | [enterprise.md](enterprise.md) Open items | **key labels**, wait states, BASIC with EXDOS, tape loading/acceleration needs a real recording, more loader media |
 | Camputers Lynx | [lynx.md](lynx.md) Open items | Not drawn through `crt_monitor`, the 128K's `TAPE n` speeds, the Scorpion and Danish ROMs' commands untested, the 512 x 480 expansion, printer and UART |
 | Sord M5 | [m5.md](m5.md) §10 | FD-5 built, but no real FD-5 images or CP/M locally (its DOS commands and CP/M untested), 64KBF/64KRX modules, BRNO mod, faster loading, flash loading, printer |
 | MSX / MSX2 | [msx.md](msx.md) §10 | More mappers (SCC+), failing cartridges and disks, other disk interfaces, DMK, loader loops, printer |

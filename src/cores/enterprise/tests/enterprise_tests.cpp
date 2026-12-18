@@ -298,6 +298,12 @@ TEST_CASE("Enterprise: the media slots take EXDOS disks, tapes and cartridges (l
   CHECK(disk_slot);
   CHECK(tape_slot);
   CHECK(cart_slot);
+  const auto* tape = s->core().service<emu::TapeDeckStatus>();
+  REQUIRE(tape != nullptr);
+  CHECK(tape->controls().record == "Record Tape");
+  const auto blank = tape->blank_tape();
+  REQUIRE(blank.has_value());
+  CHECK(blank->extension == "csw");
 
   const auto img = kTosec / "Enterprise 64 & 128 - Games - [IMG] (TOSEC-v2011-10-15_CM)" /
                    "Games Compilation Disk - Basic (19xx)(EP-Forever-Forum).zip";

@@ -490,8 +490,27 @@ void Machine::tape_play(bool on) {
   }
 }
 
+void Machine::tape_press_record() {
+  tape_play_ = true;
+  tape.record();
+  port_.set_input_low(0x10, true);
+}
+
+void Machine::tape_press_stop() {
+  tape_play_ = false;
+  tape.stop();
+  port_.set_input_low(0x10, false);
+}
+
 void Machine::tape_cycle() {
   tape_motor_ = (port_.outputs() & 0x20) == 0;
+  if (tape.recording()) {
+    // The write line as the tape takes it: a TAP pulse runs from one falling edge of the signal to the next, and the
+    // kernal starts each pulse by setting bit 3, so the tape's level is the bit inverted (timed the other way, each
+    // pulse took half of its neighbour's: 50/60/77 for 48/66/86).
+    tape.record_level((port_.outputs() & 0x08) == 0, static_cast<std::int64_t>(cycles));
+    return;
+  }
   if (tape_play_ && tape_motor_ && !tape.playing()) {
     tape.play();
     tape_edge_ = cycles;
@@ -582,7 +601,7 @@ unsigned Machine::frame() {
   inputs_changed();
   do {
     serial();
-    if (tape_play_) {
+    if (tape_play_ || tape.recording()) {
       tape_cycle();
     }
     if (cart && c64_mode()) {

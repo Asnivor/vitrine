@@ -61,7 +61,9 @@ its ROM).
   polls it while the CPU runs, and a frame's worth of lag lost data.
 - **Tape.** A deck through EXOS's EAR input (B6 bit 7), playing the standard formats the shared tape
   formats layer reads (`.tap`, `.tzx`, `.wav`, `.csw`, `.pzx`); auto-play when a program reads the
-  EAR. Loader acceleration is a setting but is not implemented yet (open item).
+  EAR. Dave's B7 tape output is recorded at each level change while B5's REMOTE 1 motor bit is on;
+  stopping the deck finishes the CSW recording. Loader acceleration is a setting but is not implemented
+  yet (open item).
 - **Cartridges.** A 16 KB cartridge slot (BASIC or another EXOS extension ROM), mapped at extension
   page 05.
 
@@ -94,7 +96,7 @@ The keyboard is the real 10 x 8 matrix, named by its legends: `Key A`-`Key Z`, `
 `Key Return`, `Key Space`, `Key Tab`, `Key Esc`, `Key Shift`, `Key Stop`, `Key Hold`, `Key Erase`,
 `Key F1`-`Key F8`, the cursor keys and the editing keys. The numeric keypad doubles as the built-in
 joystick: `P1 Up/Down/Left/Right/Fire` (8/2/4/6/5). Tape controls `Play Tape`, `Stop Tape`, `RTZ
-Tape`, `Next Tape Block`, `Prev Tape Block`; `Reset` and `Power`. `default_bindings()` maps the PC
+Tape`, `Next Tape Block`, `Prev Tape Block`, `Record Tape`; `Reset` and `Power`. `default_bindings()` maps the PC
 keyboard to these, and the on-screen keyboard uses the `enterprise` shape.
 
 ## Settings
@@ -108,7 +110,8 @@ keyboard to these, and the on-screen keyboard uses the `enterprise` shape.
 - Disk: `.img` and `.dsk` (720K raw, 80 x 2 x 9 x 512), written back in the same 80 x 2 x 9 x 512 layout
   through `MediaBay::written`. EXDOS starts at the EXOS logo with a bootable disk (a key) or, without one, from
   the Word Processor's F8 prompt by typing `EXDOS`; IS-DOS's `:DIR` lists `A:`.
-- Tape: `.tap`, `.tzx`, `.wav`, `.csw`, `.pzx`, `.cdt` through the shared formats/deck.
+- Tape: `.tap`, `.tzx`, `.wav`, `.csw`, `.pzx`, `.cdt` through the shared formats/deck. Record Tape writes a
+  CSW from Dave's B7 output while REMOTE 1 is active.
 - Cartridge: `.rom`/`.bin`, a 16 KB EXOS extension ROM (BASIC 2.1 is the familiar one).
 
 The TOSEC set's enterprise games are `.com`, `.bas`, `.dtf`, `.img` and ZX Spectrum conversions; the
@@ -148,10 +151,10 @@ ring modulator, and the noise's clock sources and `2^n - 1` lengths.
    access costs a fixed two cycles rather than waiting for Nick's slot.
 3. **The BASIC cartridge with EXDOS** has not been booted together (the EXDOS ROM uses pages &20-&21; the cartridge
    is mapped at page &04, MAME's cartslot window). Both EXOS models and EXDOS have been tested without it.
-4. **Loader acceleration** for EXOS's tape loader: not built. No recorded Enterprise tape exists in the local media:
-   TOSEC's Enterprise set holds file images (`.com`, `.prg`, `.bas`, and a `.tap` that is an EXOS module file, not
-   a tape signal), so there is nothing to load from tape or to test an accelerator against. The way to load that
-   software quickly is item 5 (2026-12-13).
+4. **Tape loader acceleration** for EXOS's tape loader: not built. No real recorded Enterprise tape exists locally,
+   so tape playback and SAVE/LOAD round trips have not been checked against a capture. Recording the Dave B7 output
+   through the shared CSW deck is built, and is the first local signal-path test to run; it is separate from loader
+   acceleration.
 5. **`.dtf`, `.com`, `.prg`, `.bas` and the EXOS-module `.tap`** are not loader media yet; the `.img` disks and
    the cartridge are. A program-file slot (an EXDOS disk built in memory holding the file, or the file put into RAM as
    EXOS's loader would) would make TOSEC's 1,500 `.com` files load at once.

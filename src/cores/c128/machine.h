@@ -64,6 +64,8 @@ public:
   void inputs_changed();
   void set_disk(std::shared_ptr<devices::GcrDisk> disk);
   void tape_play(bool on);
+  void tape_press_record();
+  void tape_press_stop();
   [[nodiscard]] bool tape_motor() const { return tape_motor_; }
   [[nodiscard]] bool tape_button() const { return tape_play_; }
 
