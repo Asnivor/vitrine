@@ -1751,6 +1751,11 @@ const BezelModel* App::machine_monitor() const {
     }
     return find_bezel(session_->sync_settings().get_string("model") == "IIc" ? "applemonitor2c" : "applemonitor2");
   }
+  if (core == "tvc") {
+    // the Videoton TV-Computer was sold as a TV computer (its modulator fed the family television);
+    // its RGB socket could drive a monitor as well
+    return find_bezel("tv");
+  }
   if (core == "pc88" || core == "fm7") {
     return find_bezel("cm8833"); // RGB monitor
   }

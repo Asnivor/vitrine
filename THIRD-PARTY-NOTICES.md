@@ -7,6 +7,7 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 
 | Component | Upstream | Licence | Files in Vitrine |
 |---|---|---|---|
+| Videoton TV-Computer | MAME `src/devices/sound/tvc_a.cpp`, `tvc_a.h` (the TVC 32/64 custom sound generator, copyright-holder Sandro Ronco), `src/lib/formats/tvc_cas.cpp` (the .cas header and sector layout and FSK frequencies, copyright-holder Sandro Ronco), `src/lib/formats/tvc_dsk.cpp` (the 5.25 inch disk layout, copyright-holder Olivier Galibert) and `src/devices/bus/tvc/hbf.cpp`, `hbf.h` (the HBF interface memory map, ROM banking and WD1793 wiring, copyright-holder Sandro Ronco) | BSD-3-Clause (`licenses/MAME-tvc-BSD-3-Clause.txt`) | `src/cores/tvc/*`, `src/cores/tvc/tests/*` |
 | Sharp MZ-80B, MZ-2000 and MZ-2200 | MAME src/mame/sharp/mz2000.cpp (Angelo Salese, thanks to Tomasz Slanina) | BSD-3-Clause (licenses/MAME-mz2000-BSD-3-Clause.txt) | src/cores/mz80b/mz80b.cpp and keyboard.cpp, banks, keyboard, display and peripheral wiring |
 | Sharp MZ-700, MZ-800 and MZ-1500 | MAME src/mame/sharp/mz700.cpp and mz700_m.cpp | GPL-2.0-or-later (licenses/MAME-mz700-GPL-2.0-or-later.txt) | src/cores/mz/mz.cpp, gdg.cpp and keyboard.cpp, banks, palette and wiring |
 | Sharp MZ-80 | MAME src/mame/sharp/mz80.cpp, mz80_m.cpp and mz80_v.cpp | BSD-3-Clause (licenses/MAME-mz80-BSD-3-Clause.txt) | src/cores/mz/mz.cpp and keyboard.cpp, matrix and display |

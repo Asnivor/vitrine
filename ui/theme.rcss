@@ -1364,6 +1364,16 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.zx-48k .lg-below1 { left: -2dp; top: 43dp; font-size: 8dp; }
 
 /* Spectrum+ and 128K: black keys, every legend on the key in white */
+/* Videoton TVC: a grey Hungarian keyboard with a darker case and red accents. */
+.osk.tvc { background-color: #2a2c2ff2; border-color: #3c4045; }
+.osk.tvc .osk-row { height: 50dp; }
+.osk.tvc .osk-key {
+  height: 46dp; border-radius: 4dp; background-color: #8f9499; border: 1dp #b0b5ba;
+  border-bottom-color: #5f6469; color: #101214;
+}
+.osk.tvc .osk-key:hover { background-color: #a4a9ae; }
+.osk.tvc .osk-key.down { background-color: #b03a2e; border-color: #e06a5c; color: #ffffff; }
+
 .osk.zx-plus { background-color: #1b1c1ef2; border-color: #2c2e33; }
 .osk.zx-plus .osk-row { height: 64dp; }
 .osk.zx-plus .osk-key {

@@ -246,7 +246,7 @@ add_library(vitrine_mc10 STATIC
   mc10/tape.cpp
   mc10/tape.h)
 target_link_libraries(vitrine_mc10 PUBLIC vitrine::emu PRIVATE vitrine::devices)
-vitrine_target_defaults(vitrine_mc10)
+vitrine_target_defaults(vitrine_mc10 vitrine_tvc)
 
 add_library(vitrine_mz STATIC
   mz/cassette.cpp
@@ -631,6 +631,18 @@ add_library(vitrine_adam STATIC
 target_link_libraries(vitrine_adam PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_adamnet)
 vitrine_target_defaults(vitrine_adam)
 
+add_library(vitrine_tvc STATIC
+  tvc/cassette.cpp
+  tvc/cassette.h
+  tvc/hbf.cpp
+  tvc/hbf.h
+  tvc/keyboard.cpp
+  tvc/keyboard.h
+  tvc/tvc.cpp
+  tvc/tvc.h)
+target_link_libraries(vitrine_tvc PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_tvc)
+
 add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
@@ -684,5 +696,5 @@ add_library(vitrine_mz80b STATIC
   mz80b/mz80b.h)
 target_link_libraries(vitrine_mz80b PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_mz)
 vitrine_target_defaults(vitrine_mz80b)
-target_link_libraries(vitrine_cores PRIVATE vitrine_mz vitrine_mz80b vitrine_mc10)
+target_link_libraries(vitrine_cores PRIVATE vitrine_mz vitrine_mz80b vitrine_mc10 vitrine_tvc)
 target_link_libraries(vitrine_cores PRIVATE vitrine_ti99 vitrine_exl100)

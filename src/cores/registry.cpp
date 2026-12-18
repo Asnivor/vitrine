@@ -50,6 +50,7 @@
 #include "cores/thomson/thomson.h"
 #include "cores/ti99/ti99.h"
 #include "cores/trs80/trs80.h"
+#include "cores/tvc/tvc.h"
 #include "cores/vg5000/vg5000.h"
 #include "cores/vic20/vic20.h"
 #include "cores/vtech/vtech.h"
@@ -77,7 +78,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vg5000_factory(),     &p2000t_factory(),     &galaksija_factory(),  &super80_factory(),  &microbee_factory(),
       &sc3000_factory(),     &radio86rk_factory(),  &pv2000_factory(),     &nascom_factory(),   &exl100_factory(),
       &cbm2_factory(),       &crvision_factory(),   &x1_factory(),         &mz80b_factory(),    &pc88_factory(),
-      &adam_factory(),       &fm7_factory(),        &jukebox_factory(),    &testcore_factory(),
+      &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &jukebox_factory(),
+      &testcore_factory(),
   });
   return kCores;
 }

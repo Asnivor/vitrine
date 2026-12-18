@@ -103,6 +103,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/cgenie/tests/cgenie_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/wd1771_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lynx/tests/lynx_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/tvc/tests/tvc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/m5/tests/m5_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pv2000/tests/pv2000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/enterprise/tests/enterprise_tests.cpp
