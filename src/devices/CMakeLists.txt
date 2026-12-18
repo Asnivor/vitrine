@@ -7,6 +7,7 @@
 
 add_library(vitrine_devices STATIC
   storage/tape/formats/pc88_tape/pc88_tape.cpp
+  storage/tape/formats/t77/t77.cpp
   io/upd1990a/upd1990a.cpp
   video/upd3301/upd3301.cpp
   cpu/m6502/m6502.h

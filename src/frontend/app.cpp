@@ -1751,7 +1751,7 @@ const BezelModel* App::machine_monitor() const {
     }
     return find_bezel(session_->sync_settings().get_string("model") == "IIc" ? "applemonitor2c" : "applemonitor2");
   }
-  if (core == "pc88") {
+  if (core == "pc88" || core == "fm7") {
     return find_bezel("cm8833"); // RGB monitor
   }
   if (core == "adam") {

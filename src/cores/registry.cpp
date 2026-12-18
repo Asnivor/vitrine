@@ -21,6 +21,7 @@
 #include "cores/electron/electron.h"
 #include "cores/enterprise/enterprise.h"
 #include "cores/exl100/exl100.h"
+#include "cores/fm7/fm7.h"
 #include "cores/galaksija/galaksija.h"
 #include "cores/jukebox/jukebox.h"
 #include "cores/jupace/jupace.h"
@@ -76,7 +77,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vg5000_factory(),     &p2000t_factory(),     &galaksija_factory(),  &super80_factory(),  &microbee_factory(),
       &sc3000_factory(),     &radio86rk_factory(),  &pv2000_factory(),     &nascom_factory(),   &exl100_factory(),
       &cbm2_factory(),       &crvision_factory(),   &x1_factory(),         &mz80b_factory(),    &pc88_factory(),
-      &adam_factory(),       &jukebox_factory(),    &testcore_factory(),
+      &adam_factory(),       &fm7_factory(),        &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }
