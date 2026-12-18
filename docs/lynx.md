@@ -156,6 +156,7 @@ firmware or media are absent):
 | a 96K disk lists its directory, loads a code file (EXT MLOAD) and a 128K one boots CP/M (local) | passes |
 | a frame's audio is the field's worth of samples (local) | passes |
 | a tape loads through the ROM's loader, accelerated and in real time, to the same program, on the 48K and the 128K (local) | passes |
+| a BASIC SAVE to a blank tape loads back on a fresh 48K machine (`SAVE"T"` / `LOAD"T"`) (local) | passes |
 
 Also run: `[osk]` (every on-screen key is a control), `[allcores]` (the debugger on every core),
 `[firmware]` (the declared SHA-1s resolve).

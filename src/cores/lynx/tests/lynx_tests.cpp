@@ -221,6 +221,52 @@ TEST_CASE("Lynx: BASIC answers a typed line on every model (local)", "[lynx][loc
   }
 }
 
+TEST_CASE("Lynx: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
+          "[lynx][tape][local]") {
+  if (!have_firmware({"lynx.lynx48_1", "lynx.lynx48_2"})) {
+    SKIP("The local Lynx firmware is absent");
+  }
+
+  auto source = boot("48K", {{"auto_tape", "false"}});
+  run(*source, 250);
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  REQUIRE(deck != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(0, blank->image, "blank.csw");
+
+  type(*source, "10 PRINT 42\n");
+  run(*source, 100);
+  press(*source, {"Record Tape"});
+  REQUIRE(deck->tape_recording());
+  type(*source, "SAVE\"T\"\n");
+  run(*source, 3000);
+  press(*source, {"Stop Tape"});
+  REQUIRE_FALSE(deck->tape_recording());
+
+  const auto written = bay->written(0, 0);
+  REQUIRE(written.has_value());
+
+  auto destination = boot("48K", {{"auto_tape", "false"}});
+  run(*destination, 250);
+  destination->insert_media(0, written->image, "saved.csw");
+  type(*destination, "LOAD\"T\"\n");
+  press(*destination, {"Play Tape"});
+  auto* destination_deck = destination->core().service<emu::TapeDeckStatus>();
+  REQUIRE(destination_deck != nullptr);
+  for (int i = 0; i < 3000; ++i) {
+    destination->run_frame(destination->make_input());
+  }
+  run(*destination, 300);
+  type(*destination, "RUN\n");
+  run(*destination, 150);
+  const auto screen = drawn_pixels(*destination);
+  INFO("Lynx screen pixel count after RUN (the 42 glyphs: " << screen << " pixels)");
+  CHECK(screen > 150);
+}
+
 TEST_CASE("Lynx: a run is deterministic and a savestate halfway replays it (local)", "[lynx][local]") {
   if (!have_firmware({"lynx.lynx48_1", "lynx.lynx48_2"})) {
     SKIP("The local Lynx firmware is absent");

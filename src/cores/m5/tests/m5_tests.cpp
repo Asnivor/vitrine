@@ -285,6 +285,49 @@ TEST_CASE("M5: BASIC runs what is typed (local)", "[m5][local]") {
   CHECK(text.find("Ready") != std::string::npos);
 }
 
+// Hidden until fixed (the core's doc, open items): the recording does not load back yet: LOAD answers Err 2.
+TEST_CASE("M5: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
+          "[.taperoundtrip]") {
+  if (!have_monitor("m5.monitor_jp")) {
+    SKIP("the monitor ROM is not in tests/data/local/firmware");
+  }
+
+  auto source = boot_basic("Japan", {{"auto_tape", "false"}});
+  REQUIRE(screen_text(*source).find("Ready") != std::string::npos);
+  type(*source, "10 PRINT 42\n");
+  run(*source, 60);
+
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  REQUIRE(deck != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(1, blank->image, "blank.csw");
+  press(*source, {"Record Tape"});
+  REQUIRE(deck->tape_recording());
+  type(*source, "SAVE \"T\"\n");
+  run(*source, 3000);
+  press(*source, {"Stop Tape"});
+  REQUIRE_FALSE(deck->tape_recording());
+
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const auto written = bay->written(1, 0);
+  REQUIRE(written.has_value());
+
+  auto destination = boot_basic("Japan", {{"auto_tape", "false"}});
+  REQUIRE(screen_text(*destination).find("Ready") != std::string::npos);
+  destination->insert_media(1, written->image, "saved.csw");
+  type(*destination, "LOAD \"T\"\n");
+  press(*destination, {"Play Tape"});
+  run(*destination, 3000);
+  type(*destination, "RUN\n");
+  run(*destination, 150);
+  const auto text = screen_text(*destination);
+  INFO(text);
+  CHECK(text.find("42") != std::string::npos);
+  CHECK(text.find("Ready") != std::string::npos);
+}
+
 TEST_CASE("M5: a run is deterministic and a savestate halfway replays it (local)", "[m5][local]") {
   if (!have_monitor("m5.monitor_jp")) {
     SKIP("the monitor ROM is not in tests/data/local/firmware");

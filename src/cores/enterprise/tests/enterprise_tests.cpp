@@ -139,6 +139,8 @@ void type_line(host::Session& s, std::string_view text) {
   for (const char c : text) {
     if (c == ' ') {
       tap(s, "Key Space");
+    } else if (c == '"') {
+      tap(s, "Key 2", true); // (Shift+2; Shift+@ is the backtick)
     } else if (c == ':') {
       tap(s, "Key Colon");
     } else if (c == '.') {
@@ -149,6 +151,7 @@ void type_line(host::Session& s, std::string_view text) {
       tap(s, (std::string("Key ") + c).c_str());
     }
   }
+
 }
 
 // From reset: the EXOS logo, a key into the Word Processor, F8 to EXOS's prompt, then the device name
@@ -457,4 +460,57 @@ TEST_CASE("Enterprise: a run with EXDOS and a disk is deterministic and its stat
   s->load_state(state);
   run(*s, 80);
   CHECK(s->digest() == expected);
+}
+
+// Hidden until fixed (the core's doc, open items): the recording does not load back yet: IS-BASIC SAVE and LOAD run, but RUN does not print 42 (the screen reads back garbled).
+TEST_CASE("Enterprise: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
+          "[.taperoundtrip]") {
+  if (!have_firmware()) {
+    SKIP("the Enterprise's EXOS ROMs are not in tests/data/local/firmware/enterprise");
+  }
+  const auto basic = kLocal / "firmware/enterprise/ep64_basic_2.1.rom";
+  if (!std::filesystem::exists(basic)) {
+    SKIP("the Enterprise BASIC cartridge ROM is not in tests/data/local/firmware/enterprise");
+  }
+
+  auto source = boot("Ep128", {{"exdos", "false"}, {"auto_tape", "false"}});
+  source->insert_media(1, read_file(basic), "ep64_basic_2.1.rom"); // (the cartridge slot without EXDOS)
+  run(*source, 600);
+  type_line(*source, "10 PRINT 42");
+  tap(*source, "Key Return");
+  run(*source, 150);
+
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  REQUIRE(deck != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(0, blank->image, "blank.csw"); // (the tape slot without EXDOS)
+  tap(*source, "Record Tape");
+  REQUIRE(deck->tape_recording());
+  type_line(*source, "SAVE \"T\"");
+  tap(*source, "Key Return");
+  run(*source, 3000);
+  tap(*source, "Stop Tape");
+  REQUIRE_FALSE(deck->tape_recording());
+
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const auto written = bay->written(0, 0);
+  REQUIRE(written.has_value());
+
+  auto destination = boot("Ep128", {{"exdos", "false"}, {"auto_tape", "false"}});
+  destination->insert_media(1, read_file(basic), "ep64_basic_2.1.rom"); // (the cartridge slot without EXDOS)
+  run(*destination, 600);
+  destination->insert_media(0, written->image, "saved.csw");
+  type_line(*destination, "LOAD \"T\"");
+  tap(*destination, "Key Return");
+  tap(*destination, "Play Tape");
+  run(*destination, 3000);
+  tap(*destination, "Stop Tape");
+  type_line(*destination, "RUN");
+  tap(*destination, "Key Return");
+  run(*destination, 300);
+  const auto text = vram_text(*destination);
+  INFO(text);
+  CHECK(text.find("42") != std::string::npos);
 }
