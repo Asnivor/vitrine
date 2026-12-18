@@ -179,6 +179,19 @@ std::vector<std::uint8_t> read_file(const std::filesystem::path& p) {
   return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
+std::size_t slot_of(host::Session& s, const std::string& id) {
+  auto* bay = s.core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  for (std::size_t i = 0; i < bay->slots().size(); ++i) {
+    if (bay->slots()[i].id == id) {
+      return i;
+    }
+  }
+  INFO("media slot " << id);
+  REQUIRE(false);
+  return bay->slots().size();
+}
+
 } // namespace
 
 TEST_CASE("Colour Genie: every model boots to BASIC and answers a typed line (local)", "[cgenie][local]") {
@@ -431,6 +444,61 @@ TEST_CASE("Colour Genie: CLOAD loads a BASIC tape, accelerated as in real time (
   }
   CHECK(hashes[0] == hashes[1]);
   CHECK(loaded_at[0] < loaded_at[1]); // the loader's passes moved out of the way
+}
+
+TEST_CASE("Colour Genie: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
+          "[cgenie][tape][local]") {
+  auto source = boot("cgenie", {{"accelerate_loaders", "true"}, {"auto_tape", "false"}});
+  to_basic(*source);
+  type(*source, "10 PRINT 42\n");
+  run_fast(*source, 50);
+
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(deck != nullptr);
+  REQUIRE(bay != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(slot_of(*source, "tape"), blank->image, "blank.csw");
+
+  auto press_control = [&](host::Session& s, const char* name) {
+    auto in = s.make_input();
+    const auto button = s.controller().find_button(name);
+    REQUIRE(button.has_value());
+    in.set_pressed(*button, true);
+    for (int i = 0; i < 6; ++i) s.run_frame(in);
+    run(s, 4);
+  };
+
+  press_control(*source, "Record Tape");
+  REQUIRE(deck->tape_recording());
+  type(*source, "CSAVE\"T\"\n");
+  press(*source, {"Key Return"});
+  for (int frames = 0; frames < 6'000; ++frames) {
+    run_fast(*source, 1);
+  }
+  press_control(*source, "Stop Tape");
+  CHECK_FALSE(deck->tape_recording());
+
+  const auto recorded = bay->written(slot_of(*source, "tape"), 0);
+  INFO(screen_text(*source));
+  REQUIRE(recorded.has_value());
+
+  auto fresh = boot("cgenie", {{"accelerate_loaders", "true"}, {"auto_tape", "false"}});
+  to_basic(*fresh);
+  fresh->insert_media(slot_of(*fresh, "tape"), recorded->image, "saved.csw");
+  type(*fresh, "CLOAD\"T\"\n");
+  press_control(*fresh, "Play Tape");
+  press(*fresh, {"Key Return"});
+  for (int frames = 0; frames < 6'000; ++frames) {
+    run_fast(*fresh, 1);
+  }
+  press_control(*fresh, "Stop Tape");
+  type(*fresh, "RUN\n");
+  run_fast(*fresh, 300);
+  const auto text = screen_text(*fresh);
+  INFO(text);
+  CHECK(text.find("42") != std::string::npos);
 }
 
 TEST_CASE("Colour Genie: SYSTEM loads a machine-code game and it draws its title (local)", "[cgenie][local]") {

@@ -286,6 +286,7 @@ Display: `volume`, `display` (a TV through the modulator, the default; or the Cu
   services.
 - Tape: Parky's Peril (11 blocks) loads with LOAD "" in real time and accelerated, the program the same, the
   accelerated load in under half the frames; Chuckie Egg loads with CHAIN "" (accelerated) and runs to its title.
+- a BASIC `SAVE"T"` recording from a blank CSW loads back as `LOAD"T"` on a fresh Electron and `RUN` prints `42`.
 - Plus 1: Hopper starts from its cartridge; Starship Command's two ROMs join into one cartridge; ADVAL reads the
   joystick held left, and VDU 2 prints to the printer.
 - Plus 3: a disc built by the test (an ADFS M disc with a !BOOT) catalogues under ADFS and boots with SHIFT+BREAK

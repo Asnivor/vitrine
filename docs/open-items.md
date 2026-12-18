@@ -60,7 +60,7 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | Amstrad CPC | [amstradcpc.md](amstradcpc.md) §7 | Mostly done; see the section |
 | Apple II | [apple2.md](apple2.md) Open items | Blanking and colour phase checks, IIc ports, Mockingboard, mouse, serial cards, printers, ProDOS clocks |
 | Atari 8-bit | [atari800.md](atari800.md) §10 | 5200 (open question), Acid800's remaining failures, POKEY phantom keys, the 850 |
-| Acorn Atom | [atom.md](atom.md) Open items | Leader-wait acceleration, a full `*DOS` session, the 6522's peripherals, the Colour Card palette |
+| Acorn Atom | [atom.md](atom.md) Open items | tape SAVE round trip fails (its test is hidden as `[.taperoundtrip]`: LOAD stays at PLAY TAPE), Leader-wait acceleration, a full `*DOS` session, the 6522's peripherals, the Colour Card palette |
 | BBC Micro | [bbcmicro.md](bbcmicro.md) Still to do | b2's tests, Music 5000 with Ample, FSD files untried |
 | C128 | [c128.md](c128.md) Open items | CP/M from a real disk, 1571 burst loads, real TAP loading and cartridge checks, tape loader acceleration, VDC edge cases, BASIC autorun |
 | C16 / Plus/4 | [c16.md](c16.md) §10 | V364 speech, SID cartridge, big RAM expansions, the 1551 as device 9, TED light pen, timing tests |

@@ -162,6 +162,80 @@ TEST_CASE("Electron: a tape loads, and loads the same accelerated, sooner (local
   CHECK(fast.ram[0] == 0x0D);  // a BASIC program at PAGE (&0E00)
 }
 
+TEST_CASE("Acorn Electron: a BASIC SAVE to a blank tape loads back on a fresh machine (local)",
+          "[electron][tape][local]") {
+  if (!have_roms()) {
+    SKIP("The Electron ROMs are not in tests/data/local");
+  }
+
+  const auto make_session = []() {
+    const auto* f = cores::find_core("electron");
+    REQUIRE(f != nullptr);
+    emu::SettingsValues sync(f->sync_schema());
+    sync.set("plus1", false);
+    sync.set("plus3", "None");
+    sync.set("accelerate_loaders", true);
+    sync.set("auto_tape", false);
+    return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+  };
+
+  auto source = make_session();
+  run(*source, 100);
+  type_line(*source, "10 PRINT 42");
+  run(*source, 20);
+  type_line(*source, "*TAPE");
+  run(*source, 20);
+
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(deck != nullptr);
+  REQUIRE(bay != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(slot_of(*source, "tape"), blank->image, "blank.csw");
+
+  auto press_control = [&](host::Session& s, const char* name) {
+    auto in = s.make_input();
+    const auto button = s.controller().find_button(name);
+    REQUIRE(button.has_value());
+    in.set_pressed(*button, true);
+    for (int i = 0; i < 6; ++i) s.run_frame(in);
+    run(s, 4);
+  };
+
+  press_control(*source, "Record Tape");
+  REQUIRE(deck->tape_recording());
+  type_line(*source, "SAVE\"T\"");
+  run(*source, 30);
+  press_control(*source, "Key RETURN"); // ("RECORD then RETURN")
+  for (int frames = 0; frames < 15'000; ++frames) {
+    run(*source, 1);
+  }
+  press_control(*source, "Stop Tape");
+  CHECK_FALSE(deck->tape_recording());
+
+  const auto recorded = bay->written(slot_of(*source, "tape"), 0);
+  INFO(screen(*source));
+  REQUIRE(recorded.has_value());
+
+  auto fresh = make_session();
+  run(*fresh, 100);
+  type_line(*fresh, "*TAPE");
+  run(*fresh, 20);
+  fresh->insert_media(slot_of(*fresh, "tape"), recorded->image, "saved.csw");
+  type_line(*fresh, "LOAD\"T\"");
+  press_control(*fresh, "Play Tape");
+  for (int frames = 0; frames < 15'000; ++frames) {
+    run(*fresh, 1);
+  }
+  press_control(*fresh, "Stop Tape");
+  type_line(*fresh, "RUN");
+  run(*fresh, 50);
+  const auto text = screen(*fresh);
+  INFO(text);
+  CHECK(text.find("42") != std::string::npos);
+}
+
 TEST_CASE("Electron: Chuckie Egg loads from tape and runs (local)", "[electron]") {
   const auto file = tape("chuckie_egg.uef");
   if (!have_roms() || !std::filesystem::exists(file)) {

@@ -127,6 +127,7 @@ bytes (or 16 x 256 for a 160K image). A written disk comes back as an extended D
 - the AY makes a sound (a test program writes its registers and the audio peaks);
 - `CLOAD` loads a BASIC tape (`Bumm Bumm`) accelerated and in real time, and the two leaves the same
   program memory; `LIST` shows its lines;
+- a BASIC `CSAVE"T"` recording from a blank CSW loads back as `CLOAD"T"` on a fresh Colour Genie and `RUN` prints `42`.
 - `SYSTEM` loads `Colour Kong`, which draws its title screen ("Colour Kong", "(c)1983 TCS");
 - with the EG2013 fitted the machine boots the DOS ROM's own DISK-BASIC ("FILES ?"), and the chip
   answers at chip level (restore gives Track 0, not busy; the 25 ms timer latch raises and reading

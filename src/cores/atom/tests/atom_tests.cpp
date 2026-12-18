@@ -172,6 +172,138 @@ TEST_CASE("Atom: BASIC takes typing through the default bindings (PRINT 6*7) (lo
   }
 }
 
+// Hidden until fixed (the core's doc, open items): the recording does not load back yet: SAVE completes, but LOAD stays at PLAY TAPE for 15,000 frames.
+TEST_CASE("Acorn Atom: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[.taperoundtrip]") {
+  if (!have_roms()) {
+    SKIP("The Atom ROMs are not in tests/data/local/firmware/atom");
+  }
+
+  auto source = boot("Atom12");
+  run(*source, 150);
+  host::InputChain chain(source->controller());
+  chain.set_bindings(source->factory().default_bindings());
+
+  const auto type_line = [&](const char* text) {
+    for (const char* p = text; *p != '\0'; ++p) {
+      if (*p == ' ') {
+        press(*source, chain, {"Space"});
+      } else if (*p == '"') {
+        host::HostInput in;
+        in.pressed = {"Left Shift", "2"};
+        const auto frame = chain.latch(in);
+        for (int i = 0; i < 6; ++i) source->run_frame(frame);
+        run(*source, 4);
+      } else {
+        std::string key(1, *p);
+        if ((*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9')) {
+          press(*source, chain, {key.c_str()});
+        }
+      }
+    }
+  };
+
+  type_line("10 PRINT 42");
+  press(*source, chain, {"Return"});
+  run(*source, 20);
+
+  auto* deck = source->core().service<emu::TapeDeckStatus>();
+  auto* bay = source->core().service<emu::MediaBay>();
+  REQUIRE(deck != nullptr);
+  REQUIRE(bay != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  source->insert_media(slot_of(*source, "tape"), blank->image, "blank.csw");
+
+  auto press_control = [&](const char* name) {
+    auto in = source->make_input();
+    const auto button = source->controller().find_button(name);
+    REQUIRE(button.has_value());
+    in.set_pressed(*button, true);
+    for (int i = 0; i < 6; ++i) source->run_frame(in);
+    run(*source, 4);
+  };
+
+  press_control("Record Tape");
+  REQUIRE(deck->tape_recording());
+  type_line("SAVE");
+  {
+    host::HostInput in;
+    in.pressed = {"Left Shift", "2"};
+    const auto frame = chain.latch(in);
+    for (int i = 0; i < 6; ++i) source->run_frame(frame);
+    run(*source, 4);
+  }
+  press(*source, chain, {"T"});
+  {
+    host::HostInput in;
+    in.pressed = {"Left Shift", "2"};
+    const auto frame = chain.latch(in);
+    for (int i = 0; i < 6; ++i) source->run_frame(frame);
+    run(*source, 4);
+  }
+  press(*source, chain, {"Return"});
+  press(*source, chain, {"Space"});
+  for (int frames = 0; frames < 15'000; ++frames) {
+    run(*source, 1);
+  }
+  press_control("Stop Tape");
+  CHECK_FALSE(deck->tape_recording());
+
+  const auto recorded = bay->written(slot_of(*source, "tape"), 0);
+  INFO(screen(*source));
+  REQUIRE(recorded.has_value());
+
+  auto fresh = boot("Atom12");
+  run(*fresh, 150);
+  host::InputChain fresh_chain(fresh->controller());
+  fresh_chain.set_bindings(fresh->factory().default_bindings());
+  fresh->insert_media(slot_of(*fresh, "tape"), recorded->image, "saved.csw");
+
+  for (const char* k : {"L", "O", "A", "D"}) press(*fresh, fresh_chain, {k});
+  {
+    host::HostInput in;
+    in.pressed = {"Left Shift", "2"};
+    const auto frame = fresh_chain.latch(in);
+    for (int i = 0; i < 6; ++i) fresh->run_frame(frame);
+    run(*fresh, 4);
+  }
+  press(*fresh, fresh_chain, {"T"});
+  {
+    host::HostInput in;
+    in.pressed = {"Left Shift", "2"};
+    const auto frame = fresh_chain.latch(in);
+    for (int i = 0; i < 6; ++i) fresh->run_frame(frame);
+    run(*fresh, 4);
+  }
+  press(*fresh, fresh_chain, {"Return"});
+  press(*fresh, fresh_chain, {"Space"});
+
+  auto* fresh_deck = fresh->core().service<emu::TapeDeckStatus>();
+  REQUIRE(fresh_deck != nullptr);
+  auto press_fresh = [&](const char* name) {
+    auto in = fresh->make_input();
+    const auto button = fresh->controller().find_button(name);
+    REQUIRE(button.has_value());
+    in.set_pressed(*button, true);
+    for (int i = 0; i < 6; ++i) fresh->run_frame(in);
+    run(*fresh, 4);
+  };
+  press_fresh("Play Tape");
+  press(*fresh, fresh_chain, {"Space"});
+  for (int frames = 0; frames < 15'000; ++frames) {
+    run(*fresh, 1);
+  }
+  press_fresh("Stop Tape");
+  for (const char* k : {"R", "U", "N"}) {
+    press(*fresh, fresh_chain, {k});
+  }
+  press(*fresh, fresh_chain, {"Return"});
+  run(*fresh, 50);
+  const auto text = screen(*fresh);
+  INFO(text);
+  CHECK(text.find("42") != std::string::npos);
+}
+
 TEST_CASE("Atom: quick loads and optionally autoruns a BASIC .atm program (local)", "[atom]") {
   if (!have_roms()) {
     SKIP("The Atom ROMs are not in tests/data/local/firmware/atom");
