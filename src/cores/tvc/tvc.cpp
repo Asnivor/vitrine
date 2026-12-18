@@ -218,7 +218,6 @@ public:
       : setup_(make_setup(params)), cpu_(Link{this}), controller_def_("Videoton TVC Controller"),
         crtc_(Crtc::Type::Type0, crtc_listener_),
         deck_(tape_link_, static_cast<double>(kCpuHz) / kTapeTstatesPerSecond) {
-    const auto& sync = params.sync_settings;
     ram_.assign(0x10000, 0);
     vram_.assign(0x4000, 0);
     if (setup_.hbf_fitted) {
@@ -1269,7 +1268,7 @@ public:
 
   void power_on() {
     std::fill(ram_.begin(), ram_.end(), std::uint8_t{0x00});
-    std::fill(vram_.begin(), vram_.end(), 0x00);
+    std::fill(vram_.begin(), vram_.end(), std::uint8_t{0x00});
     const auto cycles = cpu_.TotalExecutedCycles;
     cpu_.Reset();
     cpu_.TotalExecutedCycles = cycles;
