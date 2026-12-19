@@ -1,0 +1,24 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# Commodore Amiga
+
+The Amiga core covers Amiga models and Kickstart firmware, PAL and NTSC operation, RAM, floppy and other
+attached media. See [`docs/amiga.md`](../../../docs/amiga.md) for the machines, settings, media, firmware,
+tests and open items.
+
+## Where it comes from
+
+The Vitrine wrapper files are Vitrine's own GPL-3.0-or-later source. The vendored emulation is vAmiga by Dirk W.
+Hoffmann under MPL-2.0 in `vamiga/`; it has its own licence and usage record in
+[`vamiga/README.md`](vamiga/README.md), and vAmiga and its bundled third-party code are listed in
+`THIRD-PARTY-NOTICES.md`.
+
+| File | What it holds |
+|---|---|
+| `amiga_core.cpp/.h` | Vitrine `Core` implementation, settings, controller definition, savestates and factory. |
+| `amiga_keyboard.cpp/.h` | Amiga keyboard controls and on-screen keyboard bindings. |
+| `machine.cpp/.h` | Vitrine's bridge to vAmiga: model setup, media, frame execution, video and audio. |
+| `tests/` | Catch2 Amiga wrapper and local-firmware/media tests. |
+| `vamiga/` | Vendored vAmiga emulation and RV/utility libraries described in `vamiga/README.md`. |
+
+The wrapper uses no separate shared CPU or custom-chip devices; vAmiga supplies the Amiga chipset and
+680x0 emulation. It uses Vitrine's core/media services around that implementation.
