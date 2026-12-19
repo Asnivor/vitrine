@@ -91,6 +91,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/pc6001/tests/pc6001_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/microtan/tests/microtan_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/osi/tests/osi_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/hector/tests/hector_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/fm7/tests/fm7_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc88/tests/pc88_timing_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/drives/pc80s31/tests/pc80s31_tests.cpp

@@ -63,6 +63,13 @@ public:
   [[nodiscard]] std::uint8_t read_status();
   std::uint8_t read_data();
   void write_data(std::uint8_t data);
+  // DMA mode (SPECIFY's ND bit 0), as the Hector Disc II uses it: the chip asks for or offers each
+  // execution byte on the DRQ line (FdcHost::on_fdc_data_request), and the host's NMI handler takes
+  // or supplies it through these instead of the data register. Outside a DMA execution phase they do
+  // nothing (read returns &FF).
+  std::uint8_t dma_read();
+  void dma_write(std::uint8_t value);
+  [[nodiscard]] bool data_request() const { return drq_; }
   // The TC input, for a machine that wires it (the Amstrad PCW's gate array; the CPC and the +3 don't): asserted
   // during a read or write's execution phase, the transfer stops after the bytes taken so far and the command ends
   // as a normal termination (IC = 00, no EN) with the next sector's R, or C + 1 and R = 1 after EOT (the datasheet's
@@ -134,6 +141,7 @@ private:
   void enter_result_prepared(bool raise = true);
   void raise_int();
   void lower_int();
+  void update_drq();
   void apply_terminal_count();
 
   std::int64_t cpu_hz_ = 3'546'900;
@@ -224,6 +232,9 @@ private:
   int side_ = 0;
   bool int_active_ = false;
   bool tc_ = false;  // TC seen during this command's execution phase
+  bool drq_ = false;             // DMA mode: a byte is ready to be taken or wanted
+  bool dma_byte_pending_ = false; // a write byte was taken: raise DRQ again on the next clock
+
 };
 
 } // namespace vitrine::devices

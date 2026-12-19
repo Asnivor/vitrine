@@ -88,3 +88,14 @@ IC 00, no EN, the next sector's R, or C + 1 and R 1 after EOT (the datasheet's t
 transfer has ended but before its result is read, the same: this model ends a transfer a little sooner than the chip
 would notice TC. A real error (ND, DE, OR...) stands. The state section is version 3 (it holds the TC seen); version
 2 states still load.
+
+## DMA transfers for the Hector Disc II (2026-12-19)
+
+SPECIFY's ND bit 0 puts the chip into DMA mode, as the Hector HRX's Disc II board uses it: the
+chip asks for or offers each execution byte on the DRQ line (`FdcHost::on_fdc_data_request`) and
+the host takes or supplies it with `dma_read()` / `dma_write()` (the Disc II's Z80 NMI handler
+reads and writes its port &70). The MSR keeps showing no execution-phase byte for the CPU, as
+before. In write and format commands a byte taken clears DRQ and the chip raises it again on its
+next clock, giving the host an edge per byte. The state section is version 4 (it holds the DRQ
+line and the one-cycle re-request flag); version 3 states still load. Non-DMA users are unchanged
+and receive no DRQ callbacks. Tests: the Hector disk tests in `src/cores/hector/tests/`.

@@ -1791,6 +1791,10 @@ const BezelModel* App::machine_monitor() const {
     // a period monitor or television; the 16K Standard's picture could be fed to either
     return find_bezel("tv");
   }
+  if (core == "hector") {
+    // the Interact family computer used the family TV; the later Micronique machines drove a colour RGB monitor
+    return find_bezel(session_->sync_settings().get_string("model") == "interact" ? "tv" : "cm8833");
+  }
   if (core == "msx") {
     // a TV, as most were; Philips' MSX computers came with its colour monitor in Europe
     return find_bezel(session_->settings().get_string("display") == "Monitor" ? "cm8833" : "tv");
