@@ -565,6 +565,115 @@ TEST_CASE("Hector video modes and palette register (local)", "[hector][hectorvid
   }
 }
 
+TEST_CASE("Hector MX 80c and MX 40c picture layouts (local)", "[hector][hector80c][hectorvideo]") {
+  {
+    auto session = boot("hec2mx80");
+    run(*session, 180);
+    const auto boot_view = session->core().video();
+    REQUIRE(boot_view.width == 276);
+    REQUIRE(boot_view.height == 260);
+    const auto boot_text = screen_text(*session, ScreenFont::Wide);
+    INFO(boot_text);
+    CHECK(boot_text.find("HECTOR") != std::string::npos);
+    CHECK(session->digest().video != 0);
+  }
+
+  {
+    auto session = boot("hec2mx80");
+    const std::vector<std::uint8_t> mode80_code{0xF3, 0x3E, 0x00, 0x32, 0x00, 0x08, 0x3E, 0x01,
+                                                0xD3, 0x49, 0x18, 0xFE};
+    run_program(*session, mode80_code, 10);
+
+    auto* bus = session->core().service<emu::MemoryDomains>()->find("System Bus");
+    REQUIRE(bus != nullptr);
+    for (int y = 0; y < 228; ++y) {
+      for (int x_byte = 0; x_byte < 64; ++x_byte) {
+        const std::uint8_t gfx =
+            (x_byte & 1) != 0 ? static_cast<std::uint8_t>(0xAA) : static_cast<std::uint8_t>(0x55);
+        bus->poke(static_cast<std::uint16_t>(0xC000 + static_cast<std::size_t>(y) * 64 + x_byte), gfx);
+      }
+    }
+    run(*session, 1);
+
+    const auto view = session->core().video();
+    REQUIRE(view.width == 519);
+    REQUIRE(view.height == 260);
+    CHECK(pixel(*session, 16 + 0, 16 + 0) == 0xFFFFFFFFu);
+    CHECK(pixel(*session, 16 + 1, 16 + 0) == 0xFF000000u);
+    CHECK(pixel(*session, 16 + 2, 16 + 0) == 0xFFFFFFFFu);
+    CHECK(pixel(*session, 16 + 7, 16 + 0) == 0xFF000000u);
+    CHECK(pixel(*session, 16 + 8, 16 + 0) == 0xFF000000u);
+    CHECK(pixel(*session, 0, 0) == 0xFF000000u);
+    CHECK(session->digest().video == 0x8c18ea29ad36bc94u);
+  }
+
+  {
+    auto session = boot("hec2mx40");
+    run(*session, 180);
+    const auto boot_view = session->core().video();
+    REQUIRE(boot_view.width == 276);
+    REQUIRE(boot_view.height == 260);
+    const auto boot_text = screen_text(*session, ScreenFont::Wide);
+    INFO(boot_text);
+    CHECK(boot_text.find("HECTOR") != std::string::npos);
+    CHECK(boot_view.virtual_width == boot_view.width);
+  }
+
+  {
+    auto session = boot("hec2mx40");
+    const std::vector<std::uint8_t> mode40_code{0xF3, 0x3E, 0x00, 0x32, 0x00, 0x08, 0x18, 0xFE};
+    run_program(*session, mode40_code, 10);
+    auto* bus = session->core().service<emu::MemoryDomains>()->find("System Bus");
+    REQUIRE(bus != nullptr);
+    for (int x_byte = 0; x_byte < 64; ++x_byte) {
+      bus->poke(static_cast<std::uint16_t>(0xC000 + x_byte),
+                (x_byte & 1) != 0 ? static_cast<std::uint8_t>(0xAA) : static_cast<std::uint8_t>(0x55));
+    }
+    run(*session, 1);
+    const auto view = session->core().video();
+    REQUIRE(view.width == 276);
+    REQUIRE(view.height == 260);
+    CHECK(pixel(*session, 16 + 243, 16 + 227) == 0xFF000000u);
+  }
+
+  {
+    auto session = boot("hec2mx80");
+    run(*session, 180);
+    press(*session, "Key 7");
+    run(*session, 120);
+    const std::string long_line(45, 'A');
+    type_line(*session, long_line);
+    press(*session, "Key Return");
+    run(*session, 120);
+    const auto view = session->core().video();
+    REQUIRE(view.width == 519);
+    REQUIRE(view.height == 260);
+    int ink_after_column_40 = 0;
+    for (int y = 16; y < 16 + 228; ++y) {
+      for (int x = 16 + 240; x < 16 + 487; ++x) {
+        ink_after_column_40 += (pixel(*session, x, y) & 0xFFFFFFu) != 0u ? 1 : 0;
+      }
+    }
+    CHECK(ink_after_column_40 > 50);
+  }
+
+  {
+    auto session = boot("hec2mx40");
+    run(*session, 180);
+    press(*session, "Key 8");
+    run(*session, 120);
+    type_line(*session, std::string(45, 'A'));
+    press(*session, "Key Return");
+    run(*session, 120);
+    const auto view = session->core().video();
+    REQUIRE(view.width == 276);
+    REQUIRE(view.height == 260);
+    const auto text = screen_text(*session, ScreenFont::Wide);
+    INFO(text);
+    CHECK(text.find(std::string(45, 'A')) == std::string::npos);
+  }
+}
+
 TEST_CASE("Hector loads real Interact and Hector 1 cassettes (local)", "[hector][hectortape]") {
   const auto tape = kLocal / "hector/mame-sl/interact/interact/dogfight/dogfight (19xx)(interact electronics inc.).cin";
   if (!have_fonts() || !std::filesystem::exists(tape)) {

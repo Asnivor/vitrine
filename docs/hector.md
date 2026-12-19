@@ -205,6 +205,8 @@ Run `./scripts/build.ps1 -NoTest -Target vitrine_tests` and
 The suite (`src/cores/hector/tests/hector_tests.cpp`) covers: every model booting to its menu
 with the ROM-font OCR and the border; the keyboard through the controller on every model
 including BASIC III `PRINT 6*7` -> 42; both resolutions, the palette register and the BR switch;
+the MX 80c's 80-column picture (487 x 228 in a 519 x 260 frame, a patterned screen's pixels and pinned
+hash, a 45-character line not wrapping at 40) and the MX 40c's 40 columns (the same line wrapping);
 Interact and Hector 1 loading the real Interact Dogfight `.cin` to its title; the 2HR+ loading
 the TOSEC Cross Bomber `.k7` to its title and its `.bin` from 0x6000; the 2HR+ loading the
 Interact tape with 2 then 1; BASIC III `10 PRINT 6*7`, `SAVE "TEST"`, Stop Tape, the exported CSW
@@ -235,8 +237,6 @@ and the shared `[floppy]`, `[upd765]`, `[wd1793]`, `[osk]` and `[allcores]` tags
 - **CP/M and disk BASIC boot** are untested: there are no disk images in the local media. The
   Disc II controller path is tested only as far as the ROM's disk-boot attempt on a blank
   formatted image and the uPD765's own shared tests; no CP/M or Hector disk was booted.
-- **MX 80c 80-column video** is implemented (`hector_80c`) but has no dedicated picture test;
-  MAME marks MX 80c software incompatible with the other models.
 - **Timing accuracy**: the Interact's 8080 is stepped an instruction at a time (the 8080 core
   has no per-T-state bus callbacks); cassette reads are quantised to instruction boundaries there
   (the `.cin` loads still succeed). The Interact's 50 Hz interrupt period and the MAME VBlank
