@@ -7,11 +7,14 @@
 
 #include "cores/amiga/machine.h"
 
+// clang-format off
+#include "vaconfig.h" // vAmiga's headers expect it first
+// clang-format on
+
 #include "Emulator.h"
 #include "FloppyDisk.h"
 #include "Snapshot.h"
 #include "rvlib/Images/ADF/ADFFile.h"
-#include "vaconfig.h" // vAmiga's headers expect it first
 
 #include <algorithm>
 #include <array>
