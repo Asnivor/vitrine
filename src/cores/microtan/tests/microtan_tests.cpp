@@ -187,6 +187,83 @@ TEST_CASE("Microtan TANBUG starts Microsoft BASIC and PRINT 6*7 (local)", "[micr
   }
 }
 
+TEST_CASE("Microtan TANEX H2 and E2 extension ROM choices (local)", "[microtan][microtanfirmware]") {
+  const auto& factory = cores::microtan_factory();
+  static host::FirmwareManager manager(kLocal / "firmware", {});
+  const auto provider = manager.provider(factory.firmware());
+
+  for (const auto& choice :
+       {std::pair{"forth", "microtan.tanex.fforth.j2"}, {"assembler", "microtan.tanex.assem12"}}) {
+    DYNAMIC_SECTION(choice.first) {
+      if (!provider(choice.second) ||
+          !provider(choice.first == std::string("forth") ? "microtan.tanex.fforth.h2" : choice.second)) {
+        SKIP("Missing optional TANEX H2 ROM");
+      }
+      auto session = boot("mt65", {{"tanex_h2", choice.first}});
+      run(*session, 150);
+      auto* bus = session->core().service<emu::MemoryDomains>()->find("System Bus");
+      REQUIRE(bus != nullptr);
+      const auto rom = provider(choice.second);
+      REQUIRE(rom.has_value());
+      bool mapped = true;
+      for (std::size_t i = 0; i < rom->size() && i < 0x1000; ++i) {
+        if (bus->peek(0xC000 + i) != rom->at(i)) {
+          mapped = false;
+          break;
+        }
+      }
+      CHECK(mapped);
+    }
+  }
+
+  for (const auto& choice :
+       {std::pair{"hrg", "microtan.tanex.hrgtkt"}, {"vdu", "microtan.tanex.vdutkt"},
+        {"pgm", "microtan.tanex.pgmtkt"}}) {
+    DYNAMIC_SECTION(choice.first) {
+      if (!provider(choice.second)) {
+        SKIP("Missing optional TANEX E2 ROM");
+      }
+      auto session = boot("mt65", {{"tanex_e2", choice.first}});
+      run(*session, 150);
+      auto* bus = session->core().service<emu::MemoryDomains>()->find("System Bus");
+      REQUIRE(bus != nullptr);
+      const auto rom = provider(choice.second);
+      REQUIRE(rom.has_value());
+      bool mapped = true;
+      for (std::size_t i = 0; i < rom->size(); ++i) {
+        if (bus->peek(0xE800 + i) != rom->at(i)) {
+          mapped = false;
+          break;
+        }
+      }
+      CHECK(mapped);
+    }
+  }
+
+  SECTION("default H2 and E2 choices preserve the existing image and digest") {
+    auto implicit = boot("mt65");
+    auto explicit_choice = boot("mt65", {{"tanex_h2", "basic"}, {"tanex_e2", "toolkit"}});
+    run(*implicit, 120);
+    run(*explicit_choice, 120);
+    CHECK(implicit->digest() == explicit_choice->digest());
+  }
+
+  SECTION("a selected optional ROM missing from firmware manager is reported") {
+    host::SessionOptions options;
+    options.firmware = [provider](std::string_view id) -> std::optional<std::vector<std::uint8_t>> {
+      if (id == "microtan.tanex.fforth.j2" || id == "microtan.tanex.fforth.h2") {
+        return std::nullopt;
+      }
+      return provider(id);
+    };
+    emu::SettingsValues sync(factory.sync_schema());
+    sync.set("model", "mt65");
+    sync.set("tanex_h2", "forth");
+    CHECK_THROWS_AS(std::make_unique<host::Session>(factory, sync, emu::SettingsValues(factory.settings_schema()), options),
+                    std::runtime_error);
+  }
+}
+
 TEST_CASE("Microtan loads MAME and TOSEC snapshots and TOSEC .hex programs (local)", "[microtan][microtanmedia]") {
   SECTION("MAME mt65_snap Astro Fighter") {
     const auto file = kLocal / "microtan/mame-sl/mt65_snap/mt65_snap/astrof/Astro Fighter.m65";

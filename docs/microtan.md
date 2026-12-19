@@ -123,8 +123,11 @@ manager resolves them from `tests/data/local/firmware/microtan/`.
 
 The MT009 monitor ROM is declared but not used: the key table in
 `keyboard.cpp` implements its scanner as MAME does. The H2/E2 extension ROMs and the ETI Space
-Invasion ROM are declared for completeness; only the default H2 = BASIC and E2 = Toolkit are
-mapped.
+Invasion ROM are declared for completeness. `tanex_h2` maps BASIC (default), Microtanic FORTH or
+the 2-Pass Assembler into the H2 C000-DFFF area (the 4K Assembler appears in both halves). `tanex_e2` maps Toolkit (default), HRG, Video
+80/82 or PGM into E800-EFFF. A selected optional ROM that is absent causes the core to report the
+missing firmware requirement and refuse to create the machine, in the same way as other selected
+optional firmware.
 
 ## Controls
 
@@ -158,6 +161,8 @@ Sync settings (fixed per session):
 | `model` | `mt65`, `micron` | `mt65` | the complete Microtan 65 or the Micron mini-motherboard |
 | `tanbug` | `tanbug23`, `tanbug23p`, `tanbug31`, `tanbug3b`, `tugbug11`, `tanbug1` | `tanbug23` (`micron`: `tanbug1`) | the TANBUG ROM; Micron always uses its TANBUG V1 nibble ROMs |
 | `tanex` | bool | true | TANEX board: 7K RAM, VIAs, ACIA, cassette, BASIC/Toolkit/XBUG ROMs |
+| `tanex_h2` | `basic`, `forth`, `assembler` | `basic` | H2 socket: Microsoft BASIC, Microtanic FORTH or the 2-Pass Assembler |
+| `tanex_e2` | `toolkit`, `hrg`, `vdu`, `pgm` | `toolkit` | E2 socket: default Toolkit, or the HRG/VID/PGM toolkit optional firmware |
 | `ram` | `39K`, `None` | `39K` | TANRAM board at &2000-&BBFF (not fitted on the Micron) |
 | `sound` | `AY`, `None` | `AY` | Bulldog sound board, two AY-3-8910s (not fitted on the Micron) |
 | `keyboard` | `mt009`, `mt006` | `mt009` | ASCII keyboard or hex keypad |
@@ -185,6 +190,9 @@ from `MediaBay::written()`.
 `(local)`): 11 test cases, 339 assertions, all passing against the local firmware and media:
 
 * both models boot TANBUG and start BASIC in a controller-typed test printing `42`;
+* each TANEX H2 and E2 choice maps its optional ROM where the CPU sees it (C000 or E800); the
+  default BASIC/Toolkit choice has the same digest as before the setting, and a missing optional
+  ROM is reported;
 * TANBUG V2.3, V2.3 patched, V3.1 and TUGBUG V1.1 boot to their monitors, the bare machine /
   no-RAM / no-sound settings boot, and the MT006 keypad types `12` on a bare Microtan;
 * MT009 on-screen keyboard has the 72 keys in 5 rows, every control exists, and the default
@@ -215,9 +223,6 @@ title screens; Breakout shows its menu. `--frames 600` gives the expected 12 s a
 * **Microtan 6809 System (`mt6809`)** is out of scope (the 6809 core is not used here).
 * **TANBUG V3B (MPVDU)** needs the MPVDU display board, which is not emulated: selecting it
   leaves the picture blank.
-* **TANEX H2/E2 extension ROM selection** (Microtanic FORTH, Assembler, HRG/VID/PGM toolkits)
-  and the five generic ROM sockets are not exposed as settings; the default BASIC/Toolkit image is
-  mapped. The extra ROMs are declared as optional firmware.
 * **High-resolution graphics card (`tanhrg`)** is not implemented.
 * **The `.A` XBUG/assembler tape file format** (e.g. TUGPRO.A) is not loaded by BASIC (BASIC
   appends `.B`); BASIC's `.B` files and the XBUG tape routines load and save.
@@ -262,3 +267,8 @@ title screens; Breakout shows its menu. `--frames 600` gives the expected 12 s a
 9. **Video**: power-on RAM is zero and video RAM is spaces (deterministic blank screen rather
    than MAME's random video RAM); the 256 x 256 area is centred in the 384 x 312 border; white
    is the default phosphor with green/amber as cosmetic options.
+10. **TANEX H2/E2 selection** (`2026-12-19`): the H2 choices preserve BASIC at C000-DFFF by
+    default, replace it with FORTH's two halves or the 4K 2-Pass Assembler, and the E2 choice
+    replaces the Toolkit at E800-EFFF. These are MAME's tanex board choices; the defaults leave
+    existing movies and states unchanged. Starting each ROM (MAME's usage notes give `GC000` and
+    `GE800`) is not tested.

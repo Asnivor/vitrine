@@ -112,6 +112,17 @@ const SettingsSchema& sync_schema_instance() {
                "the cassette interface and Microsoft BASIC, the Toolkit and XBUG at &C000-&F7FF. Off, the machine "
                "is a bare CPU board with only TANBUG.",
                true);
+    s.add_enum("tanex_h2", "TANEX H2 ROM",
+               "The ROM socket in the TANEX H2 extension board at &C000-&DFFF. Basic preserves the BASIC image "
+               "at C000; FORTH and the 2-Pass Assembler are optional H2 firmware.",
+               "basic",
+               {{"basic", "Microsoft BASIC"}, {"forth", "Microtanic FORTH"}, {"assembler", "2-Pass Assembler"}});
+    s.add_enum("tanex_e2", "TANEX E2 ROM",
+               "The ROM socket in the TANEX E2 extension board at &E800-&EFFF. Toolkit is the default; the HRG, "
+               "Video 80/82 and PGM toolkits require their optional firmware and expansion cards.",
+               "toolkit",
+               {{"toolkit", "Toolkit"}, {"hrg", "HRG Toolkit (TANHRG)"}, {"vdu", "Video 80/82 Toolkit"},
+                {"pgm", "PGM Toolkit"}});
     s.add_enum("ram", "RAM",
                "The TANRAM board: 32K of dynamic and 7K of static RAM at &2000-&BBFF. None leaves the 7K on the "
                "TANEX (when fitted). The Micron has no TANRAM slot.",
@@ -603,14 +614,39 @@ private:
     }
 
     if (tanex_) {
-      const auto basl = need_firmware(params, "microtan.tanex.basl", 4096, "the TANEX BASIC (C000-CFFF)");
-      const auto basm = need_firmware(params, "microtan.tanex.basm", 4096, "the TANEX BASIC (D000-DFFF)");
       const auto bash = need_firmware(params, "microtan.tanex.bash", 2048, "the TANEX BASIC (E000-E7FF)");
-      const auto toolkit = need_firmware(params, "microtan.tanex.toolkit", 2048, "the TANEX Toolkit ROM");
       const auto xbug = need_firmware(params, "microtan.tanex.xbug", 2048, "the XBUG ROM");
-      std::copy(basl.begin(), basl.end(), tanex_rom_.begin());
-      std::copy(basm.begin(), basm.end(), tanex_rom_.begin() + 0x1000);
+      const auto h2 = params.sync_settings.get_string("tanex_h2");
+      if (h2 == "forth") {
+        const auto forth_low =
+            need_firmware(params, "microtan.tanex.fforth.j2", 4096, "the Microtanic FORTH H2 ROM");
+        const auto forth_high =
+            need_firmware(params, "microtan.tanex.fforth.h2", 4096, "the Microtanic FORTH H2 second ROM");
+        std::copy(forth_low.begin(), forth_low.end(), tanex_rom_.begin());
+        std::copy(forth_high.begin(), forth_high.end(), tanex_rom_.begin() + 0x1000);
+      } else if (h2 == "assembler") {
+        const auto assembler =
+            need_firmware(params, "microtan.tanex.assem12", 4096, "the TANEX 2-Pass Assembler H2 ROM");
+        std::copy(assembler.begin(), assembler.end(), tanex_rom_.begin());
+        std::copy(assembler.begin(), assembler.end(), tanex_rom_.begin() + 0x1000);
+      } else {
+        const auto basl = need_firmware(params, "microtan.tanex.basl", 4096, "the TANEX BASIC (C000-CFFF)");
+        const auto basm = need_firmware(params, "microtan.tanex.basm", 4096, "the TANEX BASIC (D000-DFFF)");
+        std::copy(basl.begin(), basl.end(), tanex_rom_.begin());
+        std::copy(basm.begin(), basm.end(), tanex_rom_.begin() + 0x1000);
+      }
       std::copy(bash.begin(), bash.end(), tanex_rom_.begin() + 0x2000);
+      const auto e2 = params.sync_settings.get_string("tanex_e2");
+      std::vector<std::uint8_t> toolkit;
+      if (e2 == "hrg") {
+        toolkit = need_firmware(params, "microtan.tanex.hrgtkt", 2048, "the TANEX HRG Toolkit E2 ROM");
+      } else if (e2 == "vdu") {
+        toolkit = need_firmware(params, "microtan.tanex.vdutkt", 2048, "the TANEX Video 80/82 Toolkit E2 ROM");
+      } else if (e2 == "pgm") {
+        toolkit = need_firmware(params, "microtan.tanex.pgmtkt", 2048, "the TANEX PGM Toolkit E2 ROM");
+      } else {
+        toolkit = need_firmware(params, "microtan.tanex.toolkit", 2048, "the TANEX Toolkit ROM");
+      }
       std::copy(toolkit.begin(), toolkit.end(), tanex_rom_.begin() + 0x2800);
       std::copy(xbug.begin(), xbug.end(), tanex_rom_.begin() + 0x3000);
     }
