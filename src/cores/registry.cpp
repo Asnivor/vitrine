@@ -88,9 +88,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &kc85_factory(),        &amiga_factory(),
       &pc6001_factory(),     &jukebox_factory(),    &testcore_factory(),
       &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &kc85_factory(),
-      &pc6001_factory(),     &microtan_factory(),   &jukebox_factory(),    &testcore_factory(),
-      &pc6001_factory(),     &osi_factory(),        &jukebox_factory(),    &testcore_factory(),
-      &pc6001_factory(),     &hector_factory(),     &jukebox_factory(),    &testcore_factory(),
+      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),        &hector_factory(),
+      &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

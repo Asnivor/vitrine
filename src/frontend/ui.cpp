@@ -109,10 +109,7 @@ constexpr KeySize kKeySizes[] = {
     {"cgenie", 44.0f, 4.0f},     {"mc10", 44.0f, 4.0f},        {"alice", 44.0f, 4.0f},      {"vg5000", 44.0f, 4.0f},
     {"p2000t", 44.0f, 4.0f},     {"galaksija", 44.0f, 4.0f},   {"super80", 44.0f, 4.0f},    {"radio86rk", 44.0f, 4.0f},
     {"pv2000", 44.0f, 4.0f},     {"nascom", 44.0f, 4.0f},      {"tvc", 44.0f, 4.0f},        {"kc85", 44.0f, 4.0f},
-    {"amiga", 36.0f, 4.0f},
-                                 {"microtan", 40.0f, 4.0f},
-                                 {"osi", 44.0f, 4.0f},
-                                 {"hector", 44.0f, 4.0f}};
+    {"amiga", 36.0f, 4.0f},      {"microtan", 40.0f, 4.0f},    {"osi", 44.0f, 4.0f},        {"hector", 44.0f, 4.0f}};
 
 KeySize key_size(std::string_view shape) {
   for (const auto& k : kKeySizes) {
