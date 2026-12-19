@@ -766,10 +766,10 @@ private:
       std::fill(ram_.begin(), ram_.end(), std::uint8_t{0});
       std::fill(vram_.begin(), vram_.end(), std::uint8_t{0});
       for (auto& slot : slots_) {
-        std::fill(slot.ram.begin(), slot.ram.end(), 0);
+        std::fill(slot.ram.begin(), slot.ram.end(), std::uint8_t{0});
       }
       for (auto& slot : d002_.slots) {
-        std::fill(slot.ram.begin(), slot.ram.end(), 0);
+        std::fill(slot.ram.begin(), slot.ram.end(), std::uint8_t{0});
       }
     }
     for (auto& slot : slots_) {
