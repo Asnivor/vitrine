@@ -32,3 +32,9 @@ single-step and external-access pins, power-down.
 the timer's overflow interrupt and RETR, the ports read through their latches, BUS and the test pins, register bank
 1 with @R indirection, the external interrupt. The PCW's keyboard tests (`cores/pcw/tests`) run the real 40027
 ROM through it.
+
+## Disassembler
+
+`mcs48_disasm.cpp` (`disassemble_mcs48`): Intel's mnemonics for every opcode, in the same order as `Mcs48::execute`,
+for the debugger's view of a machine's MCS-48 (the PC-6001's 8049 first). `tests/mcs48_disasm_tests.cpp` checks
+one- and two-byte instructions and the jump targets.
