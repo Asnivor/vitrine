@@ -104,7 +104,7 @@ struct Link {
   std::uint8_t ReadHardware(std::uint16_t port);
   void WriteHardware(std::uint16_t port, std::uint8_t value);
   std::uint8_t FetchDB();
-  void OnExecFetch(std::uint16_t address) {}
+  void OnExecFetch(std::uint16_t /*address*/) {}
   void IRQCallback() {}
   void NMICallback() {}
   void IRQACKCallback();
@@ -344,7 +344,7 @@ private:
         break;
       }
       cass_num_ += clock_;
-      const int bit = deck_.ear_bit(tick) ? 1 : 0;
+      const bool bit = deck_.ear_bit(tick);
       if (bit != cassette_in_) {
         cassette_in_ = bit;
         update_cassette(1);
@@ -763,8 +763,8 @@ private:
   // ---- reset ----
   void reset(bool power) {
     if (power) {
-      std::fill(ram_.begin(), ram_.end(), 0);
-      std::fill(vram_.begin(), vram_.end(), 0);
+      std::fill(ram_.begin(), ram_.end(), std::uint8_t{0});
+      std::fill(vram_.begin(), vram_.end(), std::uint8_t{0});
       for (auto& slot : slots_) {
         std::fill(slot.ram.begin(), slot.ram.end(), 0);
       }

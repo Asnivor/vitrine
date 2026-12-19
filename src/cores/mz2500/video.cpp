@@ -164,7 +164,7 @@ void Video::cg_data_write(std::uint8_t value) {
         continue;
       }
       const int base = plane * 0x4000 + layer_bank;
-      std::fill_n(cgram_.begin() + base, 0x4000, 0);
+      std::fill_n(cgram_.begin() + base, 0x4000, std::uint8_t{0});
     }
     cg_clear_flag_ = 1;
   }
