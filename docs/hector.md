@@ -11,8 +11,8 @@ border) is checked, the keyboard types through the controller's buttons, real In
 `.cin` tapes and a TOSEC Hector 2HR `.k7` load to their title screens, BASIC III `SAVE` records a
 CSW tape that a fresh 2HR+ loads and `RUN`s to print 42, the TOSEC `[BIN]` files run from their
 raw load address, the SN76477 and one-bit sounds play, and the Disc II and mini-disc controller
-paths read and write blank formatted images. Loader acceleration, CP/M / disk-BASIC booting,
-an MX 80c 80-column video test remain open items (see below).
+paths read and write blank formatted images, and BASIC III prints through the printer service.
+Loader acceleration and CP/M / disk-BASIC booting remain open items (see below).
 
 ## The machines
 
