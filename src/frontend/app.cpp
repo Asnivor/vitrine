@@ -1759,6 +1759,10 @@ const BezelModel* App::machine_monitor() const {
   if (core == "pc6001" || core == "pc88" || core == "fm7" || core == "kc85") {
     return find_bezel("cm8833"); // RGB monitor
   }
+  if (core == "microtan") {
+    // The Microtan's 256 x 256 monochrome picture sat in a black-and-white monitor or TV.
+    return find_bezel("bwtv");
+  }
   if (core == "adam") {
     // the Adam's monitor/TV: a period television (it also has an RGB monitor output)
     return find_bezel("tv");

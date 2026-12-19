@@ -893,6 +893,33 @@ file can also be chosen by hand for any id.
 | `adam.fdc.mihddd` | Adam 1.44M 3.5" controller ROM, Micro Innovations HD-DD (4K) | optional | no | `1440k micro innovations hd-dd.u10`, 4096, `f6df22339c93dca938b65d0cbe23abcad89ec230`, ideal |
 | `adam.fdc.doug` | Adam disk controller ROM (doug, 4K) | optional | no | `adam_fdc_doug.u10`, 4096, `e40304cbb6b9f174d9f5762d920983c79c899b3e`, ideal |
 
+## Microtan 65 (`microtan`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `microtan.tanbug23` | TANBUG V2.3 (MT0016 Iss 1) | **required** | no | `mt65_tanbug23.k3`, 2048, `de277e942eefa11a9a6defe3d7d03071d5100b68`, ideal |
+| `microtan.tanbug23p.f800` | TANBUG V2.3 patched, first half | optional | no | `mt65_tanbug_2.rom`, 1024, `c8fb3d33ce2beaf624dc75ec57d34c216b086274`, ideal |
+| `microtan.tanbug23p.fc00` | TANBUG V2.3 patched, second half | optional | no | `mt65_tanbug.rom`, 1024, `c7fe4c174523aaaab30be7a8c9baf2bc08b33968`, ideal |
+| `microtan.tanbug31` | TANBUG V3.1 (TANDOS) | optional | no | `mt65_tanbug31.k3`, 2048, `55fe645363cd5f2015a537be6f7a00de33d1bea5`, ideal |
+| `microtan.tanbug3b` | TANBUG V3B (MPVDU) | optional | no | `mt65_tanbug3b.k3`, 2048, `b37cddf97b6324ab0647479b5b013a9b3d47ddda`, ideal |
+| `microtan.tugbug11` | TUGBUG V1.1 (VID8082) | optional | no | `mt65_tugbug11.k3`, 2048, `9e56fbd6c07b1dc5c10e7b574a5ea26405781a3d`, ideal |
+| `microtan.micron.tanbug1.g2` | Micron TANBUG V1, low nibbles | optional | no | `micron_tanbug1.g2`, 1024, `c1a020d86830ee475ee75c847e98f7a02d467659`, ideal |
+| `microtan.micron.tanbug1.h2` | Micron TANBUG V1, high nibbles | optional | no | `micron_tanbug1.h2`, 1024, `49784749599255458ba5513d8c2fc58c4df39515`, ideal |
+| `microtan.charset` | Character generator (DM8678) | **required** | no | `mt65_charset.rom`, 2048, `a3a2f74149107f8b8f35b15069c71f3aa843d12f`, ideal<br>`spinveti_charset.rom`, 2048, `a3a2f74149107f8b8f35b15069c71f3aa843d12f`, ideal |
+| `microtan.mt009.rom` | MT009 ASCII keyboard monitor ROM | optional | no | `microtan_kbd_mt009_ascii_v1.bin`, 2048, `89dcc0712745ed9ba876a78eefd55e9a54fc4fad`, ideal |
+| `microtan.tanex.basl` | TANEX Microsoft BASIC, C000-CFFF | **required** | no | `tanbus_tanex_basl.j2`, 4096, `15a98941a672ff16242cc73f1dcf1d81fccd8910`, ideal |
+| `microtan.tanex.basm` | TANEX Microsoft BASIC, D000-DFFF | **required** | no | `tanbus_tanex_basm.h2`, 4096, `c6fea4d65b7c52f43aa1589cace9467349a0f290`, ideal |
+| `microtan.tanex.bash` | TANEX Microsoft BASIC, E000-E7FF | **required** | no | `tanbus_tanex_bash.d3`, 2048, `7e1bca84bab79d94a4ab8554d23e2bc28ccd0384`, ideal |
+| `microtan.tanex.toolkit` | TANEX Toolkit, E800-EFFF | **required** | no | `tanbus_tanex_toolkit.e2`, 2048, `f41895df4a733dddfaf1c89ecff5040addcab804`, ideal |
+| `microtan.tanex.xbug` | XBUG monitor, F000-F7FF | **required** | no | `tanbus_tanex_xbug.g2`, 2048, `9f2626e09e7604ae6e8aa55c4f3a8ace3667348b`, ideal |
+| `microtan.tanex.fforth.j2` | Microtanic FORTH, C000-CFFF | optional | no | `tanbus_tanex_fforth.j2`, 4096, `3201c90d8183e49b8ca683dcc383278b31683297`, ideal |
+| `microtan.tanex.fforth.h2` | Microtanic FORTH, D000-DFFF | optional | no | `tanbus_tanex_fforth.h2`, 4096, `b82900f40de52beb5a4ea12abb8eaaf55665cf01`, ideal |
+| `microtan.tanex.assem12` | 2-Pass Assembler, C000-CFFF | optional | no | `tanbus_tanex_assem12.j2`, 4096, `8832964eb647b5bf3fe954e52218ed27cf885667`, ideal |
+| `microtan.tanex.hrgtkt` | HRG Toolkit (TANHRG), E800-EFFF | optional | no | `tanbus_tanex_hrgtkt.e2`, 2048, `544c2a3d58f07dfaa90f022f059129d6b8b659d6`, ideal |
+| `microtan.tanex.vdutkt` | Video 80/82 Toolkit (VID8082), E800-EFFF | optional | no | `tanbus_tanex_vdutkt.e2`, 2048, `38d99c23966b69440c8498c342a1486741f4d817`, ideal |
+| `microtan.tanex.pgmtkt` | PGM Toolkit (TUGPGM), E800-EFFF | optional | no | `tanbus_tanex_pgmtkt.e2`, 2048, `93d205ffb07a339f801b9aa9469e069de321c41c`, ideal |
+| `microtan.spinv.ic20` | Space Invasion (ETI) ROM | optional | no | `spinveti_spaceinv.ic20`, 2048, `464be4082bd60d825c0c1e7ae033d7ab095c8e70`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

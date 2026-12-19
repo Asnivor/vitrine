@@ -30,6 +30,7 @@
 #include "cores/m5/m5.h"
 #include "cores/mc10/mc10.h"
 #include "cores/microbee/microbee.h"
+#include "cores/microtan/microtan.h"
 #include "cores/msx/msx.h"
 #include "cores/mtx/mtx.h"
 #include "cores/mz/mz.h"
@@ -82,7 +83,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &sc3000_factory(),     &radio86rk_factory(),  &pv2000_factory(),     &nascom_factory(),   &exl100_factory(),
       &cbm2_factory(),       &crvision_factory(),   &x1_factory(),         &mz80b_factory(),    &pc88_factory(),
       &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &kc85_factory(),
-      &pc6001_factory(),     &jukebox_factory(),    &testcore_factory(),
+      &pc6001_factory(),     &microtan_factory(),   &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

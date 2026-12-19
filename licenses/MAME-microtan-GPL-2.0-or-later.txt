@@ -1,0 +1,14 @@
+MAME's Tangerine Microtan 65 driver
+===================================
+
+The Microtan core's memory map, video RAM and chunky graphics, TANBUG, the BFFx keyboard/NMI
+latch, the snapshot and .hex loaders, and the TANEX/TANRAM/Bulldog/MT006/MT009 board wiring are
+derived from MAME:
+
+  src/mame/tangerine/microtan.cpp, microtan.h, microtan_m.cpp, microtan_v.cpp
+      license:GPL-2.0+
+      copyright-holders:Juergen Buchmueller, Nigel Barnes
+
+MAME is distributed under the GNU General Public License version 2 or later.
+Vitrine uses the driver under GPL-3.0-or-later; the full licence text is the
+repository's `LICENSE` (GNU GPL version 3).
