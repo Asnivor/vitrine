@@ -2154,6 +2154,16 @@ body .dropdown-sheet {
 .osk.pc6001 .osk-key:hover { background-color: #c98157; }
 .osk.pc6001 .osk-key.down { background-color: #c44232; color: #ffffff; }
 
+/* The Tangerine Microtan's MT009 keyboard: a cream case, dark brown keys with cream legends, the
+   shifted symbol in amber and the numeric keypad at the right. */
+.osk.microtan { background-color: #b9b09cf2; border-color: #8a8273; }
+.osk.microtan .osk-row { height: 46dp; }
+.osk.microtan .osk-key { background-color: #3c3731; color: #f5efe2; border-color: #1e1b18; }
+.osk.microtan .osk-key.modifier, .osk.microtan .osk-key.accent { background-color: #6b6154; color: #fffaf0; }
+.osk.microtan .osk-key:hover { background-color: #5a5146; }
+.osk.microtan .osk-key.down { background-color: #c8692f; color: #ffffff; }
+.osk.microtan .osk-alt { color: #e8b34d; }
+
 .osk.fm7 { background-color: #d2caba; border-color: #91877b; }
 .osk.fm7 .osk-row { height: 48dp; }
 .osk.fm7 .osk-key { background-color: #f3ebd8; color: #292827; border-color: #a49e90; }
