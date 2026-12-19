@@ -149,8 +149,10 @@ ring modulator, and the noise's clock sources and `2^n - 1` lengths.
    table should be checked position by position against EXOS's own key table (its decode in segment 0).
 2. **Wait states**: BF's wait-state modes (every access, opcode fetches only, none) are not modelled; a video-page
    access costs a fixed two cycles rather than waiting for Nick's slot.
-3. **The BASIC cartridge with EXDOS** has not been booted together (the EXDOS ROM uses pages &20-&21; the cartridge
-   is mapped at page &04, MAME's cartslot window). Both EXOS models and EXDOS have been tested without it.
+3. ~~**The BASIC cartridge with EXDOS**~~ (done 2026-12-19): with EXDOS fitted the cartridge is media slot 2 (disk 0,
+   tape 1). The IS-DOS disk boots IS-DOS (date and time prompts), its `BASIC` command starts the cartridge, and
+   `SAVE "T.BAS"` writes the program to the disk (written back), which `LOAD "T.BAS"` reads after a reset and `RUN`s
+   to 42; a savestate then replays (test).
 4. **Tape loader acceleration** for EXOS's tape loader: not built. No real recorded Enterprise tape exists locally,
    so tape playback has not been checked against a capture. **The SAVE round trip does not load yet** (2026-12-19,
    its test hidden as `[.taperoundtrip]`). The tape output is now Dave's left-hand output, as MAME's `dave_lh_w`

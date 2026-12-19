@@ -462,6 +462,105 @@ TEST_CASE("Enterprise: a run with EXDOS and a disk is deterministic and its stat
   CHECK(s->digest() == expected);
 }
 
+TEST_CASE("Enterprise: IS-BASIC and EXDOS save and reload a BASIC program (local)", "[enterprise][local]") {
+  if (!have_firmware()) {
+    SKIP("the Enterprise's EXOS ROMs are not in tests/data/local/firmware/enterprise");
+  }
+  if (!std::filesystem::exists(kIsdosZip)) {
+    SKIP("the IS-DOS disk image is not in tests/data/local/enterprise");
+  }
+  const auto basic = kLocal / "firmware/enterprise/ep64_basic_2.1.rom";
+  if (!std::filesystem::exists(basic)) {
+    SKIP("the Enterprise BASIC cartridge ROM is not in tests/data/local/firmware/enterprise");
+  }
+
+  const auto original = isdos_image();
+  REQUIRE_FALSE(original.empty());
+  auto s = boot("Ep128", {{"exdos", "true"}, {"auto_tape", "false"}});
+  s->insert_media(0, original, "isdos3_5.img");
+
+  const auto* bay = s->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  std::optional<std::size_t> cartridge_slot;
+  std::size_t slot_index = 0;
+  for (const auto& slot : bay->slots()) {
+    if (slot.id == "cart") {
+      cartridge_slot = slot_index;
+      break;
+    }
+    ++slot_index;
+  }
+  REQUIRE(cartridge_slot.has_value());
+  CHECK(*cartridge_slot == 2); // disk 0, tape 1, cartridge 2 with EXDOS fitted
+  s->insert_media(*cartridge_slot, read_file(basic), "ep64_basic_2.1.rom");
+
+  run(*s, 600);
+  // The disk boots IS-DOS, which asks for the date and the time (Return keeps each); its BASIC command starts the
+  // cartridge.
+  bool time_prompt = false;
+  for (int attempt = 0; attempt < 5 && !time_prompt; ++attempt) {
+    tap(*s, "Key Return");
+    time_prompt = wait_for_text(*s, "Enter new time", 150);
+  }
+  REQUIRE(time_prompt);
+  run(*s, 50);
+  tap(*s, "Key Return");
+  run(*s, 200);
+  type_line(*s, "BASIC");
+  tap(*s, "Key Return");
+  run(*s, 300);
+  tap(*s, "Key Return"); // (IS-BASIC drops the first keys after it starts)
+  run(*s, 100);
+  type_line(*s, "2 PRINT 42"); // (not 10: the keys labelled 1 and 0 type something else, Open items 1)
+  tap(*s, "Key Return");
+  run(*s, 150);
+  type_line(*s, "SAVE \"T.BAS\"");
+  tap(*s, "Key Return");
+
+  std::vector<std::uint8_t> written;
+  for (int i = 0; i < 1200; ++i) {
+    run(*s, 1);
+    const auto saved = s->written_media();
+    if (!saved.empty()) {
+      CHECK(saved.front().extension == "img");
+      CHECK(saved.front().image.size() == 737280);
+      written = saved.front().image;
+      if (contains_bytes(written, "T       BAS")) {
+        break;
+      }
+    }
+  }
+  REQUIRE_FALSE(written.empty());
+  CHECK(written != original);
+  const auto bay_written = bay->written(0, 0);
+  REQUIRE(bay_written.has_value());
+  CHECK(bay_written->extension == "img");
+  CHECK(bay_written->image.size() == 737280);
+  CHECK(contains_bytes(bay_written->image, "T       BAS"));
+
+  auto in = s->make_input();
+  in.set_pressed(*s->controller().find_button("Reset"), true);
+  s->run_frame(in);
+  run(*s, 600);
+  tap(*s, "Key Return");
+  run(*s, 100);
+  type_line(*s, "LOAD \"T.BAS\"");
+  tap(*s, "Key Return");
+  run(*s, 800);
+  type_line(*s, "RUN");
+  tap(*s, "Key Return");
+  run(*s, 300);
+  INFO(vram_text(*s));
+  CHECK(has_text(*s, "42"));
+
+  const auto state = s->save_state();
+  run(*s, 40);
+  const auto expected = s->digest();
+  s->load_state(state);
+  run(*s, 40);
+  CHECK(s->digest() == expected);
+}
+
 // Hidden until fixed (the core's doc, Open items 4): IS-BASIC saves the program (SAVE returns ok, the recording has
 // a leader and data), and a fresh machine reads every edge of it through B6, but LOAD does not finish.
 TEST_CASE("Enterprise: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[.taperoundtrip]") {
