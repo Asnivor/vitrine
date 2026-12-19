@@ -6,8 +6,11 @@
 # naming where it came from.
 
 add_library(vitrine_devices STATIC
+  cpu/mcs48/mcs48_disasm.cpp
   storage/tape/formats/pc88_tape/pc88_tape.cpp
   storage/tape/formats/kc_cas/kc_cas_format.cpp
+  sound/upd7752/upd7752.cpp
+  storage/tape/formats/pc6001_tape/pc6001_tape.cpp
   storage/tape/formats/t77/t77.cpp
   io/upd1990a/upd1990a.cpp
   io/rp5c15/rp5c15.cpp
