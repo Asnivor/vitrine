@@ -285,8 +285,7 @@ TEST_CASE("M5: BASIC runs what is typed (local)", "[m5][local]") {
   CHECK(text.find("Ready") != std::string::npos);
 }
 
-// Hidden until fixed (the core's doc, open items): the recording does not load back yet: LOAD answers Err 2.
-TEST_CASE("M5: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[.taperoundtrip]") {
+TEST_CASE("M5: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[m5][local]") {
   if (!have_monitor("m5.monitor_jp")) {
     SKIP("the monitor ROM is not in tests/data/local/firmware");
   }
@@ -313,12 +312,29 @@ TEST_CASE("M5: a BASIC SAVE to a blank tape loads back on a fresh machine (local
   const auto written = bay->written(1, 0);
   REQUIRE(written.has_value());
 
-  auto destination = boot_basic("Japan", {{"auto_tape", "false"}});
+  // The loading machine's motor line runs the tape (auto_tape), as the monitor stops it between records.
+  auto destination = boot_basic("Japan");
   REQUIRE(screen_text(*destination).find("Ready") != std::string::npos);
   destination->insert_media(1, written->image, "saved.csw");
-  type(*destination, "LOAD \"T\"\n");
-  press(*destination, {"Play Tape"});
-  run(*destination, 3000);
+  type(*destination, "OLD \"T\"\n"); // (BASIC-I loads with OLD; LOAD answers Err 2)
+  auto* destination_deck = destination->core().service<emu::TapeDeckStatus>();
+  REQUIRE(destination_deck != nullptr);
+  const auto idle = destination->make_input();
+  bool started = false;
+  int frame = 0;
+  for (; frame < 4000; ++frame) {
+    destination->run_frame(idle);
+    if (destination_deck->playing()) {
+      started = true;
+    } else if (started) {
+      break; // the monitor turned the motor off: the load ended
+    }
+  }
+  INFO("load ended at frame " << frame);
+  run(*destination, 50);
+  type(*destination, "LIST\n");
+  run(*destination, 150);
+  CHECK(screen_text(*destination).find("10 PRINT 42") != std::string::npos);
   type(*destination, "RUN\n");
   run(*destination, 150);
   const auto text = screen_text(*destination);
