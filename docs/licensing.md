@@ -59,6 +59,7 @@ Apache-2.0 and GPL-3.0-only code, which a GPLv2 project cannot.
 | MIT / Expat, BSD-2/3, ISC, zlib, Unlicense, public domain | **Yes** | Keep the notice. |
 | Apache-2.0 | **Yes** | Keep NOTICE file contents. (GPLv2 projects can't take it, but GPLv3 can.) |
 | LGPL-2.1-or-later, LGPL-3.0 | **Yes** | e.g. `blip_buf` (LGPL-2.1+). |
+| MPL-2.0 | **Yes** | GPL-compatible through its "Secondary Licenses" clause, unless a file says "Incompatible With Secondary Licenses". File-level copyleft: a ported file keeps `SPDX-License-Identifier: MPL-2.0` and its notice, and our changes to it stay MPL-2.0. e.g. vAmiga's core. |
 | GPL-2.0-**or-later** | **Yes** | The combined work is distributed as GPL-3.0. |
 | GPL-3.0-only / GPL-3.0-or-later | **Yes** | |
 | AGPL-3.0 | Technically yes (GPLv3 §13) | **Avoid.** It would put AGPL network terms on the whole program. |
@@ -80,3 +81,10 @@ Apache-2.0 and GPL-3.0-only code, which a GPLv2 project cannot.
 | MAME | GPL-2.0-or-later (project); many files BSD-3 | Usable; check the file header. |
 | Caprice32 | GPL-2.0 — **check each file for "or later"** | Check before use. |
 | SDL3, Dear ImGui, Lua, zstd, miniz/zlib | zlib / MIT / MIT / BSD / zlib | Usable (planned dependencies). |
+| vAmiga `Core/` (Dirk W. Hoffmann) | MPL-2.0 (the app outside `Core/` is GPL-3.0-or-later) | **Usable.** The Amiga core's source. |
+| Moira (Dirk W. Hoffmann) | MIT | **Usable.** The 68000 (`src/devices/cpu/m68000/`). |
+| WinUAE / UAE, FS-UAE, libretro-uae; Hatari's `cpu/` (from WinUAE) | GPL-2.0: the files name no version, the repositories ship GPL v2 | **Not usable** for porting. A binary may be run as a behavioural reference. |
+| Hatari (its own files) | GPL-2.0-or-later (stated per file) | Usable; check each file's header. |
+| Arculator | GPL-2.0 only ("Licensed under GPL v2.0") | **Not usable.** |
+| ArcEm: `armemu.c`, `arminit.c`, `armsupp.c`, `armcopro.c` (ARM's ARMulator) | GPL-2.0-or-later | Usable. ArcEm's own `arch/` files name no version and point to a GPL v2 COPYING: **not usable**. |
+| vAmigaTS | GPL-3.0 | Test data only (local, not committed). |
