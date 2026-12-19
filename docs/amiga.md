@@ -1,7 +1,25 @@
 # Commodore Amiga: research and plan
 
-Status (2026-12-19): **research and plan; work starting.** The main session builds this core itself (the user's
-choice). Accuracy is the priority.
+Status (2026-12-19): **working core, first version** (core id `amiga`). The Amiga 500, 500 Plus, 600 and 2000 boot
+Kickstart 1.2, 1.3, 2.04, 2.05 and 3.1; Workbench 1.3 boots from an ADF in DF0 to the AmigaDOS prompt. The
+emulation is **vAmiga's own, vendored** (`src/cores/amiga/vamiga/`, MPL-2.0, the user's choice on 2026-12-19 over a
+hand port), with Vitrine's core around it (`src/cores/amiga/`). The 68000 is Moira (vAmiga's copy); Vitrine's own
+copy of Moira (`src/devices/cpu/m68000/`, passing the whole SingleStepTests suite) is for the Atari ST.
+
+What works: the four models and seven Kickstarts as settings, PAL and NTSC, chip and slow RAM, one to four floppy
+drives with ADF images (queues, drive sounds, the drive light), the keyboard (every key, the on-screen A500 keyboard),
+a mouse in port 1 and a joystick in port 2, 48 kHz stereo audio, savestates (vAmiga's snapshot inside Vitrine's state)
+that replay exactly, memory views (System Bus, Chip RAM), the 68000's registers and disassembly, the 1084S bezel and
+libretro box art.
+
+Open items:
+- **Lag frames:** vAmiga does not report whether the machine read its controls, so no frame counts as lagged.
+- **Exec, step and trace hooks** for Vitrine's debugger (vAmiga's own debugger is compiled in but not wired up).
+- **The A1000** (its Kickstart is loaded from disk into the WOM) and **AGA** (A1200, A4000, CD32: vAmiga's AGA is
+  partial).
+- **Other disk formats** vAmiga reads (extended ADF, DMS, EXE, IMG) are not offered yet; hard drives (HDF) neither.
+- **vAmigaTS** as a regression suite (section 3).
+- **Picture:** the 768x574 window is fixed; vAmiga's own overscan centring and viewport tracking are not used.
 
 ## 1. The machines
 
@@ -66,20 +84,23 @@ A500+ and A600 (ECS); AGA later, from MAME's BSD-3 `amigaaga.cpp` and the AGA do
 
 ## 5. Design in Vitrine
 
-- **CPU:** Moira, vendored with its MIT notice in `src/devices/cpu/m68000/moira/`, configured with
-  `MOIRA_VIRTUAL_API false` (no virtual calls: the bus functions are bound at compile time) and
-  `MOIRA_PRECISE_TIMING true`. Moira binds its bus functions by namespace, so each machine that uses it (the Amiga,
-  later the Atari ST) compiles its own copy in its own namespace (`MOIRA_NAMESPACE`). Moira's `sync(cycles)` hook runs
-  the custom chips up to the CPU's next bus access, as vAmiga does.
-- **Custom chips:** ported from vAmiga into `src/cores/amiga/` (Agnus, Copper, Blitter, Denise, Paula, the DMA
-  sequencer) and the CIAs as an 8520 variant beside `src/devices/io/cia6526/` (or a port of vAmiga's, whichever
-  matches the 8520 better; decided when the CIA is done). Restyled to `docs/code-style.md`; vAmiga's own framework
-  (its options system, message queue, threads, RetroShell, debugger) is left out.
-- **Audio:** Paula's four channels into `StereoSynth` at their exact periods (no resampling filters in floating
-  point); the A500's LED filter and the fixed low-pass as a cosmetic setting.
-- **Video:** the full overscan area at the colour clock's pixel rate; lores pixels doubled; interlace by long and short
-  frames.
-- **Determinism:** vAmiga's random number use (drive head noise, power-on RAM) is seeded from SyncSettings and saved.
+- **vAmiga vendored** (`src/cores/amiga/vamiga/`, written by `tools/vamiga/vendor_vamiga.py`): `Core/` less
+  RetroShell, the remote servers and the headless app, with a short list of edits (that folder's README). It is built
+  as `vitrine_vamiga` at the compiler's default warning level, its include folders marked SYSTEM.
+- **The machine** (`machine.h`/`machine.cpp`): one `vamiga::Emulator` whose thread is never launched; the main Amiga
+  is configured, powered on and run one frame at a time with `Amiga::computeFrame()`, which returns at Agnus's
+  vertical sync. Only this file includes vAmiga's headers.
+- **The core** (`amiga_core.cpp`): settings, firmware, controls, the floppy queues, savestates and the debug services.
+  Vitrine's files are named `amiga_core.*` and `amiga_keyboard.*` because Windows file names ignore case and vAmiga
+  includes `"Amiga.h"` and `"Keyboard.h"`.
+- **Picture:** vAmiga's texture (super-hires texels) cut to 768x287 hires pixels from 24 pixels before the end of
+  horizontal blanking, two rows a line (an interlaced picture's fields on alternate rows); vAmiga's RGB palette with
+  each nibble repeated (0x5A -> 0x55AA). The CRT's look is Vitrine's monitor model's.
+- **Sound:** vAmiga's audio stream at 48 kHz, drained each frame, with no adaptive sample rate (it follows the wall
+  clock); its initial half-full cushion of silence is emptied.
+- **Frame rate:** the colour clock over the frame: PAL 3,546,895 / (313 x 227) = 49.92 Hz, NTSC 59.83 Hz.
+- **Determinism:** vAmiga's power-on RAM pattern is all zeroes, its random numbers are seeded from the DMA clock,
+  warp and run-ahead are off.
 
 ## 6. Phases
 

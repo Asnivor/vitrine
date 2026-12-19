@@ -87,6 +87,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/pc88/tests/pc88_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mz2500/tests/mz2500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/kc85/tests/kc85_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/amiga_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc6001/tests/pc6001_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/fm7/tests/fm7_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc88/tests/pc88_timing_tests.cpp

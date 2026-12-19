@@ -1,0 +1,313 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+//
+// vAmiga's emulation driven by Vitrine: one vamiga::Emulator, never launched as a thread; its main Amiga is powered on,
+// configured and run a frame at a time from here (vAmiga's Amiga::computeFrame, which returns at Agnus's vertical
+// sync). See src/cores/amiga/vamiga/README.md for what was vendored and the edits made to it.
+
+#include "cores/amiga/machine.h"
+
+#include "vaconfig.h" // vAmiga's headers expect it first
+
+#include "Emulator.h"
+#include "FloppyDisk.h"
+#include "Snapshot.h"
+#include "rvlib/Images/ADF/ADFFile.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <exception>
+
+namespace vitrine::cores::amiga {
+
+namespace {
+
+// The window shown: 768 hires pixels (1536 super-hires texels) starting 24 hires pixels before the end of horizontal
+// blanking, which centres the standard 640-pixel display window (DIW 0x81-0x1C1) as a monitor's picture controls
+// would, and stops before the last DMA cycles of the line, where the beam is in horizontal sync.
+constexpr int kHBlankEndTexels = static_cast<int>((vamiga::HBLANK_MAX + 1) * 8) - 48; // DMA cycles to texels
+constexpr int kFirstLine = static_cast<int>(vamiga::PAL::VBLANK_MAX + 1);
+constexpr int kLines = Frame::kHeight / 2;
+constexpr double kAudioRate = 48000.0;
+constexpr std::size_t kMaxAudioFramesPerFrame = 4096;
+
+vamiga::ModelPreset preset_for(Model model) {
+  switch (model) {
+  case Model::A1000:
+    return vamiga::ModelPreset::A1000;
+  case Model::A2000:
+    return vamiga::ModelPreset::A2000;
+  case Model::A500Plus:
+    return vamiga::ModelPreset::A500P;
+  case Model::A600:
+    return vamiga::ModelPreset::A600;
+  case Model::A500:
+  default:
+    return vamiga::ModelPreset::A500;
+  }
+}
+
+std::int16_t to_s16(float sample) {
+  const float clamped = std::clamp(sample, -1.0f, 1.0f);
+  return static_cast<std::int16_t>(std::lround(clamped * 32767.0f));
+}
+
+} // namespace
+
+struct Machine::Impl {
+  vamiga::Emulator emulator;
+  vamiga::Amiga& amiga = emulator.main;
+  std::vector<std::uint32_t> frame = std::vector<std::uint32_t>(static_cast<std::size_t>(Frame::kWidth) * Frame::kHeight);
+  std::vector<std::int16_t> audio = std::vector<std::int16_t>(kMaxAudioFramesPerFrame * 2);
+  std::size_t audio_samples = 0;
+  std::array<float, kMaxAudioFramesPerFrame> left{};
+  std::array<float, kMaxAudioFramesPerFrame> right{};
+  bool interlaced = false;
+  // The joystick and mouse buttons as last set, to send vAmiga only the changes.
+  std::array<std::array<bool, 5>, 2> joystick{};
+  std::array<std::array<bool, 2>, 2> mouse_buttons{};
+
+  void render_frame() {
+    const vamiga::Texture& texture = emulator.getTexture();
+    const auto* texels = reinterpret_cast<const std::uint32_t*>(texture.pixels.ptr);
+    const int texture_width = static_cast<int>(vamiga::Tex::width);
+    interlaced = texture.lof != texture.prevlof;
+    // A progressive picture fills both rows of each line; an interlaced one writes its own field's rows only, so the
+    // other field stays from the previous frame, as on the monitor.
+    const bool both_rows = !interlaced;
+    const int field_row = texture.lof ? 0 : 1;
+    for (int line = 0; line < kLines; ++line) {
+      const std::uint32_t* source = texels + static_cast<std::ptrdiff_t>(kFirstLine + line) * texture_width;
+      for (int row = 0; row < 2; ++row) {
+        if (!both_rows && row != field_row) {
+          continue;
+        }
+        std::uint32_t* target = frame.data() + static_cast<std::ptrdiff_t>(line * 2 + row) * Frame::kWidth;
+        for (int x = 0; x < Frame::kWidth; ++x) {
+          // One hires pixel is two super-hires texels; the first of the pair stands for it. vAmiga keeps each 4-bit
+          // OCS/ECS channel in the top of its byte (0xF -> 0xF0); the DAC's full scale is 0xFF, so the nibble is
+          // repeated into the bottom half (0xF -> 0xFF, 0x5 -> 0x55).
+          const std::uint32_t texel = source[kHBlankEndTexels + x * 2];
+          target[x] = texel | ((texel >> 4) & 0x000F0F0Fu) | 0xFF000000u;
+        }
+      }
+    }
+  }
+
+  // vAmiga's output buffer starts half full of silence, a cushion for a real-time audio callback; Vitrine takes each
+  // frame's samples as they are made, so the cushion would only delay the sound.
+  void empty_audio() {
+    vamiga::AudioStream& stream = amiga.audioPort.stream;
+    utl::AutoMutex lock(stream.mutex);
+    stream.clear();
+  }
+
+  void collect_audio() {
+    vamiga::AudioStream& stream = amiga.audioPort.stream;
+    std::size_t available = 0;
+    {
+      utl::AutoMutex lock(stream.mutex);
+      available = static_cast<std::size_t>(stream.count());
+    }
+    available = std::min(available, kMaxAudioFramesPerFrame);
+    const std::size_t copied =
+        available == 0 ? 0 : static_cast<std::size_t>(stream.copyStereo(left.data(), right.data(), static_cast<vamiga::isize>(available)));
+    for (std::size_t index = 0; index < copied; ++index) {
+      audio[index * 2] = to_s16(left[index]);
+      audio[index * 2 + 1] = to_s16(right[index]);
+    }
+    audio_samples = copied * 2;
+  }
+};
+
+Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) {
+  vamiga::Emulator& emulator = impl_->emulator;
+  emulator.initialize();
+  emulator.set(preset_for(config.model));
+  emulator.set(vamiga::Opt::AMIGA_VIDEO_FORMAT, static_cast<vamiga::i64>(config.ntsc ? vamiga::TV::NTSC : vamiga::TV::PAL));
+  emulator.set(vamiga::Opt::MEM_CHIP_RAM, config.chip_ram_kb);
+  emulator.set(vamiga::Opt::MEM_SLOW_RAM, config.slow_ram_kb);
+  emulator.set(vamiga::Opt::MEM_RAM_INIT_PATTERN, static_cast<vamiga::i64>(vamiga::RamInitPattern::ALL_ZEROES));
+  emulator.set(vamiga::Opt::AMIGA_WARP_MODE, static_cast<vamiga::i64>(vamiga::Warp::NEVER));
+  emulator.set(vamiga::Opt::AMIGA_WARP_BOOT, 0);
+  emulator.set(vamiga::Opt::HOST_TEX_FORMAT, static_cast<vamiga::i64>(vamiga::TexFormat::ARGB));
+  // The machine's own 12-bit colours, each nibble doubled (0x5A -> 0x55AA): the CRT's look is Vitrine's monitor
+  // model's job, not vAmiga's colour adjustment.
+  emulator.set(vamiga::Opt::MON_PALETTE, static_cast<vamiga::i64>(vamiga::Palette::RGB));
+  emulator.set(vamiga::Opt::HOST_SAMPLE_RATE, static_cast<vamiga::i64>(kAudioRate));
+  emulator.set(vamiga::Opt::AUD_ASR, false); // adaptive sample rate follows the wall clock: never in Vitrine
+  for (int drive = 0; drive < 4; ++drive) {
+    emulator.set(vamiga::Opt::DRIVE_CONNECT, drive < config.floppy_drives ? 1 : 0, {drive});
+  }
+  impl_->amiga.audioPort.setSampleRate(kAudioRate);
+  impl_->amiga.controlPort1.setDevice(vamiga::ControlPortDevice::MOUSE);
+  impl_->amiga.controlPort2.setDevice(vamiga::ControlPortDevice::JOYSTICK);
+  impl_->amiga.mem.loadRom(config.kickstart.data(), static_cast<vamiga::isize>(config.kickstart.size()));
+  emulator.powerOn();
+  emulator.run();
+  impl_->empty_audio();
+}
+
+Machine::~Machine() = default;
+
+void Machine::run_frame() {
+  impl_->amiga.computeFrame();
+  impl_->render_frame();
+  impl_->collect_audio();
+}
+
+void Machine::hard_reset() {
+  impl_->emulator.hardReset();
+  impl_->empty_audio();
+}
+
+void Machine::soft_reset() {
+  impl_->emulator.softReset();
+}
+
+const std::uint32_t* Machine::frame() const {
+  return impl_->frame.data();
+}
+
+bool Machine::interlaced() const {
+  return impl_->interlaced;
+}
+
+std::span<const std::int16_t> Machine::audio() const {
+  return {impl_->audio.data(), impl_->audio_samples};
+}
+
+double Machine::frames_per_second() const {
+  return impl_->amiga.nativeRefreshRate();
+}
+
+std::int64_t Machine::cpu_cycles() const {
+  return impl_->amiga.cpu.getCpuClock();
+}
+
+void Machine::set_key(std::uint8_t raw_code, bool down) {
+  if (down) {
+    impl_->amiga.keyboard.press(raw_code);
+  } else {
+    impl_->amiga.keyboard.release(raw_code);
+  }
+}
+
+void Machine::set_joystick(int port, bool up, bool down, bool left, bool right, bool fire) {
+  vamiga::ControlPort& control_port = port == 1 ? impl_->amiga.controlPort1 : impl_->amiga.controlPort2;
+  const std::array<bool, 5> state{up, down, left, right, fire};
+  std::array<bool, 5>& previous = impl_->joystick[static_cast<std::size_t>(port == 1 ? 0 : 1)];
+  if (state != previous) {
+    control_port.joystick.trigger(state, previous);
+    previous = state;
+  }
+}
+
+void Machine::set_mouse(int port, int dx, int dy, bool left, bool right) {
+  vamiga::ControlPort& control_port = port == 1 ? impl_->amiga.controlPort1 : impl_->amiga.controlPort2;
+  if (dx != 0 || dy != 0) {
+    control_port.mouse.setDxDy(static_cast<double>(dx), static_cast<double>(dy));
+  }
+  std::array<bool, 2>& previous = impl_->mouse_buttons[static_cast<std::size_t>(port == 1 ? 0 : 1)];
+  if (left != previous[0]) {
+    control_port.mouse.trigger(left ? vamiga::GamePadAction::PRESS_LEFT : vamiga::GamePadAction::RELEASE_LEFT);
+    previous[0] = left;
+  }
+  if (right != previous[1]) {
+    control_port.mouse.trigger(right ? vamiga::GamePadAction::PRESS_RIGHT : vamiga::GamePadAction::RELEASE_RIGHT);
+    previous[1] = right;
+  }
+}
+
+namespace {
+
+vamiga::FloppyDrive& drive_for(vamiga::Amiga& amiga, int drive) {
+  switch (drive) {
+  case 1:
+    return amiga.df1;
+  case 2:
+    return amiga.df2;
+  case 3:
+    return amiga.df3;
+  default:
+    return amiga.df0;
+  }
+}
+
+} // namespace
+
+std::optional<std::string> Machine::insert_disk(int drive, std::span<const std::uint8_t> image, const std::string&) {
+  try {
+    const retro::vault::ADFFile adf(image.data(), static_cast<vamiga::isize>(image.size()));
+    drive_for(impl_->amiga, drive).insertDisk(std::make_unique<vamiga::FloppyDisk>(adf));
+    return std::nullopt;
+  } catch (const std::exception& error) {
+    return std::string(error.what());
+  }
+}
+
+void Machine::eject_disk(int drive) {
+  drive_for(impl_->amiga, drive).ejectDisk();
+}
+
+bool Machine::drive_motor(int drive) const {
+  return drive_for(impl_->amiga, drive).getMotor();
+}
+
+int Machine::drive_cylinder(int drive) const {
+  return static_cast<int>(drive_for(impl_->amiga, drive).currentCyl());
+}
+
+std::vector<std::uint8_t> Machine::save_state() {
+  const vamiga::Snapshot snapshot(impl_->amiga);
+  return {snapshot.data.ptr, snapshot.data.ptr + snapshot.data.size};
+}
+
+bool Machine::load_state(std::span<const std::uint8_t> data) {
+  try {
+    const vamiga::Snapshot snapshot(data.data(), static_cast<vamiga::isize>(data.size()));
+    impl_->amiga.loadSnapshot(snapshot);
+    impl_->empty_audio();
+    return true;
+  } catch (const std::exception&) {
+    return false;
+  }
+}
+
+std::uint8_t Machine::peek(std::uint32_t address) const {
+  return impl_->amiga.mem.spypeek8<vamiga::Accessor::CPU>(address);
+}
+
+void Machine::poke(std::uint32_t address, std::uint8_t value) {
+  impl_->amiga.mem.patch(address, value);
+}
+
+std::uint8_t* Machine::chip_ram() {
+  return impl_->amiga.mem.chip;
+}
+
+std::size_t Machine::chip_ram_size() const {
+  return static_cast<std::size_t>(impl_->amiga.mem.getConfig().chipSize);
+}
+
+CpuRegisters Machine::registers() const {
+  const vamiga::CPU& cpu = impl_->amiga.cpu;
+  CpuRegisters result;
+  for (int index = 0; index < 8; ++index) {
+    result.d[index] = cpu.getD(index);
+    result.a[index] = cpu.getA(index);
+  }
+  result.pc = cpu.getPC0();
+  result.sr = cpu.getSR();
+  result.usp = cpu.getUSP();
+  result.isp = cpu.getISP();
+  return result;
+}
+
+std::string Machine::disassemble(std::uint32_t address, int& length) const {
+  // Moira's format: %i is the instruction.
+  return impl_->amiga.cpu.disassemble("%i", address, &length);
+}
+
+} // namespace vitrine::cores::amiga

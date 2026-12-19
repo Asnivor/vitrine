@@ -2140,6 +2140,13 @@ body .dropdown-sheet {
 .osk.kc85 .osk-key:hover { background-color: #8a8478; }
 .osk.kc85 .osk-key.down { background-color: #c8692f; color: #ffffff; }
 .osk.kc85 .osk-alt { color: #e8b34d; }
+/* Commodore Amiga 500: off-white keys on the beige case, the modifiers and function keys a warm grey */
+.osk.amiga { background-color: #d9d3c2; border-color: #a49d8b; }
+.osk.amiga .osk-row { height: 40dp; }
+.osk.amiga .osk-key { background-color: #efebe1; color: #2c2b28; border-color: #a7a194; }
+.osk.amiga .osk-key.modifier, .osk.amiga .osk-key.accent { background-color: #b9b4a8; color: #2c2b28; }
+.osk.amiga .osk-key:hover { background-color: #fffcf2; }
+.osk.amiga .osk-key.down { background-color: #e6702e; color: #ffffff; }
 .osk.pc6001 { background-color: #c44432; border-color: #898579; }
 .osk.pc6001 .osk-row { height: 48dp; }
 .osk.pc6001 .osk-key { background-color: #eee7d6; color: #302925; border-color: #a39582; }

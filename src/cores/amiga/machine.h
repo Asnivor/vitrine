@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+//
+// The Amiga as Vitrine's core sees it: vAmiga's emulation (src/cores/amiga/vamiga, MPL-2.0) behind a small interface.
+// Only machine.cpp includes vAmiga's headers, so their many include folders stay out of the rest of Vitrine.
+
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace vitrine::cores::amiga {
+
+enum class Model : int { A500, A1000, A2000, A500Plus, A600 };
+
+struct MachineConfig {
+  Model model = Model::A500;
+  bool ntsc = false;
+  int chip_ram_kb = 512;
+  int slow_ram_kb = 512;               // the A501 trapdoor expansion ("slow" or "ranger" RAM at 0xC00000)
+  int floppy_drives = 1;               // DF0 to DF3
+  std::vector<std::uint8_t> kickstart; // 256 KB or 512 KB
+};
+
+// The emulator's picture, one frame: 0xAARRGGBB, `kWidth` x `kHeight`, two buffer rows per Amiga line (the fields of
+// an interlaced picture land on alternate rows; a progressive picture fills both rows).
+struct Frame {
+  static constexpr int kWidth = 768;  // hires pixels, from the end of horizontal blanking
+  static constexpr int kHeight = 574; // 287 lines (PAL) from the end of vertical blanking, two rows each
+};
+
+struct CpuRegisters {
+  std::uint32_t d[8] = {};
+  std::uint32_t a[8] = {};
+  std::uint32_t pc = 0;
+  std::uint16_t sr = 0;
+  std::uint32_t usp = 0;
+  std::uint32_t isp = 0;
+};
+
+class Machine {
+public:
+  explicit Machine(const MachineConfig& config);
+  ~Machine();
+  Machine(const Machine&) = delete;
+  Machine& operator=(const Machine&) = delete;
+
+  // Runs until Agnus ends the frame (vertical sync); renders the picture into `frame()` and collects the audio.
+  void run_frame();
+  void hard_reset();
+  void soft_reset();
+
+  [[nodiscard]] const std::uint32_t* frame() const;
+  [[nodiscard]] bool interlaced() const;
+  // The audio of the last frame: interleaved stereo s16 at 48 kHz.
+  [[nodiscard]] std::span<const std::int16_t> audio() const;
+  [[nodiscard]] double frames_per_second() const;
+  [[nodiscard]] std::int64_t cpu_cycles() const;
+
+  // The keyboard by Amiga raw key code (0x00-0x67).
+  void set_key(std::uint8_t raw_code, bool down);
+  // Port 1 (the mouse port) and port 2 (the joystick port), each as a mouse or a joystick.
+  void set_joystick(int port, bool up, bool down, bool left, bool right, bool fire);
+  void set_mouse(int port, int dx, int dy, bool left, bool right);
+
+  // Floppy drives DF0-DF3. Returns an error message, or nothing.
+  [[nodiscard]] std::optional<std::string> insert_disk(int drive, std::span<const std::uint8_t> image,
+                                                       const std::string& name);
+  void eject_disk(int drive);
+  [[nodiscard]] bool drive_motor(int drive) const;
+  [[nodiscard]] int drive_cylinder(int drive) const;
+
+  // The whole machine as vAmiga's snapshot (uncompressed).
+  [[nodiscard]] std::vector<std::uint8_t> save_state();
+  [[nodiscard]] bool load_state(std::span<const std::uint8_t> data);
+
+  // Debugging: the CPU's view of memory (no side effects), the registers, one disassembled instruction.
+  [[nodiscard]] std::uint8_t peek(std::uint32_t address) const;
+  void poke(std::uint32_t address, std::uint8_t value);
+  [[nodiscard]] std::uint8_t* chip_ram();
+  [[nodiscard]] std::size_t chip_ram_size() const;
+  [[nodiscard]] CpuRegisters registers() const;
+  [[nodiscard]] std::string disassemble(std::uint32_t address, int& length) const;
+
+private:
+  struct Impl;
+  std::unique_ptr<Impl> impl_;
+};
+
+} // namespace vitrine::cores::amiga

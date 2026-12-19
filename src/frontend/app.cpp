@@ -1713,6 +1713,10 @@ const BezelModel* App::machine_monitor() const {
     }
     return find_bezel(display == "1701" ? "c1701" : display == "1084S" ? "c1084s" : display == "TV" ? "tv" : "c1702");
   }
+  if (core == "amiga") {
+    // Commodore's 1084S, the Amiga 500's usual colour monitor
+    return find_bezel("c1084s");
+  }
   if (core == "cbm2") {
     // the 80-column B/CBM machines' green monitor (the CBM case), or a Commodore colour monitor for the P500
     const auto& model = session_->sync_settings().get_string("model");
@@ -3249,8 +3253,9 @@ void App::update_artwork() {
     if (core == "zxspectrum") {
       artwork_->request(md5);
     } else if (core == "amstradcpc" || core == "c64" || core == "atari800" || core == "c16" || core == "vic20" ||
-               core == "msx") {
+               core == "msx" || core == "amiga") {
       const char* set = core == "c64"                              ? "Commodore - 64"
+                        : core == "amiga"                          ? "Commodore - Amiga"
                         : core == "msx"                            ? "Microsoft - MSX"
                         : core == "c16"                            ? "Commodore - Plus-4"
                         : core == "vic20"                          ? "Commodore - VIC-20"

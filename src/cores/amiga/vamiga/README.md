@@ -1,0 +1,60 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# vAmiga's emulation (vendored)
+
+The Amiga core's emulation: the `Core/` folder of **vAmiga** by Dirk W. Hoffmann
+(github.com/dirkwhoffmann/vAmiga), commit `6691bdd` (2026-12-02), under the **Mozilla Public License 2.0**
+(`licenses/vAmiga-MPL-2.0.txt`). MPL-2.0 is compatible with Vitrine's GPL-3.0-or-later through its "Secondary
+Licenses" clause; none of these files is marked "Incompatible With Secondary Licenses". MPL's copyleft is per file:
+these files stay under MPL-2.0, Vitrine's edits to them included. vAmiga's application around this folder is
+GPL-3.0-or-later and is not used. Why vAmiga and not WinUAE: decision 46 in `docs/README.md`, and `docs/amiga.md`.
+
+This is third-party code, not Vitrine-owned source: it keeps upstream's style and is built at the compiler's default
+warning level (`vamiga.cmake`, the `vitrine_vamiga` library). **Do not edit it by hand.** Every file here is
+written by `tools/vamiga/vendor_vamiga.py` from a vAmiga checkout:
+
+```
+python tools/vamiga/vendor_vamiga.py <path to vAmiga> <commit>
+```
+
+The script copies `Core/`, prepends to each source file an SPDX line and a `Derived from:` line naming the commit,
+applies Vitrine's edits (its `PATCHES` list) and writes `vamiga.cmake`. To change something here, change the script.
+
+## What is left out
+
+- `RetroShell/` (vAmiga's command console) and `RemoteServers/` (its GDB, RSH, RPC, Prometheus and serial servers,
+  with their sockets): only their `*Types.h` headers are kept, because the option and message enums name them.
+- `Headless.cpp` (vAmiga's command-line app), `VAmiga.cpp`/`VAmiga.h` (its public facade for the GUI), `ThirdParty/`
+  at the top level (`httplib.h`, the JSON headers for the servers) and `utlib/thirdparty/httplib.h`.
+
+## Vitrine's edits (each marked `Vitrine:` in the code)
+
+- `Components/Amiga.h`, `Amiga.cpp`, `Agnus/Agnus.cpp`, `Agnus/AgnusEvents.cpp`, `Paula/UART/UART.cpp`,
+  `Ports/SerialPort.cpp`, `Infrastructure/SubComponent.*`, `Infrastructure/Defaults.cpp`: RetroShell and the remote
+  servers are removed from the machine (members, event slots, commands); the headers RetroShell's `Console.h` used to
+  bring in are included directly; workspaces (set up by RetroShell scripts) throw.
+- `Infrastructure/Emulator.h`: the main `Amiga` instance is public, so Vitrine's core drives it directly.
+- `Infrastructure/Thread.cpp`, `Thread.h`: Vitrine never launches vAmiga's emulator thread. State changes (power on,
+  run, reset) happen in the caller's thread, and with no thread launched the caller counts as both the emulator and
+  the user thread in vAmiga's checks.
+
+## Third-party code inside vAmiga
+
+| Code | Licence |
+|---|---|
+| `rvlib/ThirdParty/xdms/` (xDMS 1.3, Andre Rodrigues de la Rocha: DMS archives) | public domain |
+| `utlib/thirdparty/lz4.*` (Yann Collet) | BSD-2-Clause |
+| `utlib/thirdparty/miniz.h` (Rich Geldreich and others) | Unlicense |
+| `utlib/thirdparty/zip.*` (kuba--/zip) | Unlicense |
+| `utlib/thirdparty/json*.h` (Niels Lohmann) | MIT |
+
+## How Vitrine uses it
+
+`src/cores/amiga/machine.cpp` is the only Vitrine file that includes these headers. It creates a `vamiga::Emulator`,
+configures it (the model preset, PAL or NTSC, the RAM, the drives; no warp, no adaptive sample rate, vAmiga's RGB
+palette), loads the Kickstart, powers it on and calls `Amiga::computeFrame()` once a frame. The picture is vAmiga's
+texture, the sound its audio stream at 48 kHz, the savestate its snapshot.
+
+Vitrine's own files in the folder above are named `amiga_core.*` and `amiga_keyboard.*`, not `amiga.*` and
+`keyboard.*`: Windows file names ignore case, and vAmiga's `#include "Amiga.h"` and `"Keyboard.h"` would otherwise
+find Vitrine's headers first.

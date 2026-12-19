@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: MPL-2.0
+// Derived from: vAmiga Core/Infrastructure/CoreComponentTypes.h @ 6691bdd (github.com/dirkwhoffmann/vAmiga)
+// -----------------------------------------------------------------------------
+// This file is part of vAmiga
+//
+// Copyright (C) Dirk W. Hoffmann. www.dirkwhoffmann.de
+// Licensed under the Mozilla Public License v2
+//
+// See https://mozilla.org/MPL/2.0 for license information
+// -----------------------------------------------------------------------------
+/// @file
+
+#pragma once
+
+#include "BasicTypes.h"
+
+namespace vamiga {
+
+//
+// Enumerations
+//
+
+/// Class of an emulator component.
+enum class Class : long
+{
+    Generic,
+    
+    // Internal components
+    Agnus,
+    AgnusDebugger,
+    Amiga,
+    AudioFilter,
+    Blitter,
+    Copper,
+    CopperDebugger,
+    CIA,
+    Console,
+    CPU,
+    Denise,
+    DeniseDebugger,
+    DiskController,
+    Emulator,
+    FatGary,
+    Gayle,
+    XRay,
+    HdController,
+    Host,
+    IDEController,
+    LogicAnalyzer,
+    Memory,
+    MemoryDebugger,
+    Motherboard,
+    OSDebugger,
+    Paula,
+    PixelEngine,
+    Ramsey,
+    Recorder,
+    RegressionTester,
+    RemoteManager,
+    RetroShell,
+    Sequencer,
+    StateMachine,
+    SuperDMAC,
+    RTC,
+    TOD,
+    UART,
+    ZorroBoard,
+    ZorroManager,
+    
+    // Ports
+    AudioPort,
+    ControlPort,
+    MidiManager,
+    SerialPort,
+    VideoPort,
+    SampleRateDetector,
+    
+    // Peripherals
+    FloppyDrive,
+    HardDrive,
+    Joystick,
+    Keyboard,
+    Monitor,
+    Mouse,
+    Paddl,
+};
+
+}
