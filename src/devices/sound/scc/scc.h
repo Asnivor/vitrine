@@ -13,7 +13,8 @@ namespace vitrine::devices {
 
 // Konami's SCC (the 051649 "Sound Creative Chip", in Konami's MSX game cartridges): five channels, each a
 // 32-sample wavetable of signed bytes played at clock / (32 x (period + 1)) with a 12-bit period and a 4-bit
-// volume. Channels 4 and 5 share one wavetable. Vitrine's own, from the register map as the MSX community
+// volume. In plain SCC mode channels 4 and 5 share one wavetable; SCC+ gives them separate wavetables.
+// Vitrine's own, from the register map as the MSX community
 // documented it (the MSX Assembly Page's and Sean Young's SCC notes).
 //
 // The register window is 256 bytes, which the cartridge mirrors over &9800-&9FFF (the machine passes the low
@@ -32,6 +33,12 @@ public:
 
   // Volume, 0-100 (what is heard only).
   void set_volume(int volume) { volume_ = volume; }
+  // The chip: the 051649 (Konami's SCC cartridges) or the 052539 (the SCC+, in Konami's Sound Cartridge), whose
+  // test ("deformation") register is at &C0-&DF rather than &E0-&FF (MAME's konami.cpp maps). Configuration, not state.
+  void set_k052539(bool chip) { k052539_ = chip; }
+  // The 052539's mode: plain SCC or SCC+ (separate wavetables for channels 4 and 5, the registers moved up by &20).
+  void set_scc_plus(bool enabled) { scc_plus_ = enabled; }
+  [[nodiscard]] bool scc_plus() const { return scc_plus_; }
 
   [[nodiscard]] std::uint8_t read(std::uint8_t reg) const;
   // `time`: host clocks into the frame.
@@ -56,13 +63,15 @@ private:
   [[nodiscard]] int mix() const;
   void emit(StereoSynth& out, std::uint32_t at);
 
-  std::array<std::uint8_t, 128> wave_{};
+  std::array<std::uint8_t, 160> wave_{};
   std::array<int, kChannels> period_{};
   std::array<int, kChannels> vol_{};
   std::array<int, kChannels> count_{}; // host clocks until the channel's next step
   std::array<int, kChannels> pos_{};   // its place in its wavetable (0-31)
   std::uint8_t enable_ = 0;
   std::uint8_t deform_ = 0;
+  bool scc_plus_ = false;
+  bool k052539_ = false;
   std::uint32_t now_ = 0; // the output is generated up to here (host clocks into the frame)
   int level_ = 0;         // the level last given to the synth
   int volume_ = 75;

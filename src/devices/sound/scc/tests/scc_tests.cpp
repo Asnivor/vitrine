@@ -71,3 +71,57 @@ TEST_CASE("SCC channels 4 and 5 share the fourth wavetable; disabled channels ar
   scc.write(0x8F, 0x18, synth, 0); // and channel 4, the same table
   CHECK(scc.level() == 2 * one);
 }
+
+TEST_CASE("SCC+ has separate wavetables and its own register map", "[scc]") {
+  Scc scc;
+  StereoSynth synth;
+  synth.set_rates(3'579'545.0, 48000.0);
+  scc.reset();
+  scc.set_scc_plus(true);
+
+  scc.write(0x60, 0x40, synth, 0); // channel 4's wavetable
+  scc.write(0x80, 0x7F, synth, 0); // channel 5's separate wavetable
+  CHECK(scc.read(0x60) == 0x40);
+  CHECK(scc.read(0x80) == 0x7F);
+
+  scc.write(0xA8, 99, synth, 0); // the fifth channel's period, low and high
+  scc.write(0xA9, 0, synth, 0);
+  scc.write(0xAE, 15, synth, 0); // the fifth channel's volume
+  scc.write(0xAF, 0x10, synth, 0);
+  CHECK(scc.period(4) == 99);
+  CHECK(scc.volume(4) == 15);
+  CHECK(scc.enables() == 0x10);
+}
+
+TEST_CASE("SCC+ channel period and volume produce its configured level", "[scc]") {
+  Scc scc;
+  StereoSynth synth;
+  synth.set_rates(3'579'545.0, 48000.0);
+  scc.reset();
+  scc.set_scc_plus(true);
+  for (std::uint8_t i = 0; i < 32; ++i) {
+    scc.write(static_cast<std::uint8_t>(0x80 + i), 64, synth, 0); // channel 5's own wavetable, all 64
+  }
+  scc.write(0xA8, 99, synth, 0); // channel 5 low period byte
+  scc.write(0xA9, 0, synth, 0);
+  scc.write(0xAE, 15, synth, 0);
+  scc.write(0xAF, 0x10, synth, 0);
+  CHECK(scc.period(4) == 99);
+  CHECK(scc.volume(4) == 15);
+  scc.update(synth, 100);
+  CHECK(scc.level() != 0);
+}
+
+TEST_CASE("SCC plain channel 4 write also writes channel 5 until SCC+ mode", "[scc]") {
+  Scc scc;
+  StereoSynth synth;
+  synth.set_rates(3'579'545.0, 48000.0);
+  scc.reset();
+  scc.write(0x60, 0x23, synth, 0);
+  scc.set_scc_plus(true);
+  CHECK(scc.read(0x60) == 0x23);
+  CHECK(scc.read(0x80) == 0x23);
+  scc.write(0x80, 0x45, synth, 0);
+  CHECK(scc.read(0x80) == 0x45);
+  CHECK(scc.read(0x60) == 0x23);
+}

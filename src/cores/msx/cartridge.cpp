@@ -27,6 +27,8 @@ constexpr MapperInfo kMappers[] = {
     {Mapper::Plain, "Plain", "Plain ROM"},
     {Mapper::Konami, "Konami", "Konami (no SCC)"},
     {Mapper::KonamiScc, "KonamiSCC", "Konami with SCC"},
+    {Mapper::KonamiSoundSnatcher, "KonamiSoundSnatcher", "Konami Sound Cartridge (Snatcher)"},
+    {Mapper::KonamiSoundSdSnatcher, "KonamiSoundSdSnatcher", "Konami Sound Cartridge (SD Snatcher)"},
     {Mapper::Ascii8, "ASCII8", "ASCII 8K"},
     {Mapper::Ascii16, "ASCII16", "ASCII 16K"},
     {Mapper::Ascii8Sram, "ASCII8SRAM", "ASCII 8K with 8K SRAM"},
@@ -195,7 +197,9 @@ Mapper guess_mapper(std::span<const std::uint8_t> rom) {
 }
 
 void Cartridge::load(std::vector<std::uint8_t> rom, Mapper mapper, std::string name) {
-  if (rom.empty()) {
+  const bool sound_cartridge =
+      mapper == Mapper::KonamiSoundSnatcher || mapper == Mapper::KonamiSoundSdSnatcher;
+  if (rom.empty() && !sound_cartridge) {
     throw std::runtime_error("The cartridge's ROM is empty");
   }
   if (rom.size() > (16u << 20)) {
@@ -214,11 +218,13 @@ void Cartridge::load(std::vector<std::uint8_t> rom, Mapper mapper, std::string n
   }
   hash_ = fnv1a64(std::as_bytes(std::span(rom)));
   rom_ = std::move(rom);
+  loaded_ = true;
   name_ = std::move(name);
   mapper_ = mapper;
   sram_.clear();
   sram_size_ = 0;
   sram_bit_ = 0;
+  sound_control_ = 0;
   if (mapper_ == Mapper::Plain) {
     plain_start_ = plain_start(rom_);
   } else if (mapper_ == Mapper::Ascii8Sram) {
@@ -230,11 +236,16 @@ void Cartridge::load(std::vector<std::uint8_t> rom, Mapper mapper, std::string n
     sram_size_ = 0x800;
     sram_bit_ = pow2_at_least(static_cast<int>(rom_.size() / k16K));
   }
+  if (sound_cartridge) {
+    sound_ram_.fill(0);
+  }
+  scc_.set_k052539(sound_cartridge);
   scc_.reset();
   reset();
 }
 
 void Cartridge::eject() {
+  loaded_ = false;
   rom_.clear();
   name_.clear();
   sram_.clear();
@@ -255,10 +266,17 @@ void Cartridge::load_sram(std::span<const std::uint8_t> data) {
 }
 
 void Cartridge::reset() {
+  sound_control_ = 0;
   switch (mapper_) {
   case Mapper::Konami:
   case Mapper::KonamiScc:
     bank_ = {0, 1, 2, 3};
+    break;
+  case Mapper::KonamiSoundSnatcher:
+    bank_ = {0, 1, 2, 3};
+    break;
+  case Mapper::KonamiSoundSdSnatcher:
+    bank_ = {8, 9, 10, 11};
     break;
   case Mapper::RType:
     bank_ = {0, 0, 0, 0};
@@ -297,6 +315,33 @@ const std::uint8_t* Cartridge::bank16(int bank, int half) const {
 void Cartridge::remap() {
   page_.fill(nullptr);
   sram_page_.fill(nullptr);
+  if (mapper_ == Mapper::KonamiSoundSnatcher || mapper_ == Mapper::KonamiSoundSdSnatcher) {
+    for (std::size_t i = 0; i < 4; ++i) {
+      const int number = bank_[i] & 0x0F;
+      const bool in_range = mapper_ == Mapper::KonamiSoundSnatcher ? number <= 7
+                                                                  : number >= 8 && number <= 15;
+      if (in_range) {
+        const int ram_bank = number & 7;
+        page_[2 + i] = sound_ram_.data() + static_cast<std::size_t>(ram_bank) * k8K;
+        const bool writable =
+            ((sound_control_ & 0x10) != 0) ||
+            (i < 2 && (sound_control_ & (1u << i)) != 0) ||
+            (i == 2 && (sound_control_ & 0x04) != 0 && (sound_control_ & 0x20) != 0);
+        if (writable) {
+          sram_page_[2 + i] = sound_ram_.data() + static_cast<std::size_t>(ram_bank) * k8K;
+        }
+      }
+    }
+    page_[0] = page_[4];
+    page_[1] = page_[5];
+    page_[6] = page_[2];
+    page_[7] = page_[3];
+    sram_page_[0] = sram_page_[4];
+    sram_page_[1] = sram_page_[5];
+    sram_page_[6] = sram_page_[2];
+    sram_page_[7] = sram_page_[3];
+    return;
+  }
   if (rom_.empty()) {
     return;
   }
@@ -382,7 +427,37 @@ void Cartridge::remap() {
 }
 
 void Cartridge::write(std::uint16_t a, std::uint8_t v, devices::StereoSynth& synth, std::uint32_t time) {
-  if (rom_.empty()) {
+  if (mapper_ == Mapper::KonamiSoundSnatcher || mapper_ == Mapper::KonamiSoundSdSnatcher) {
+    // The control register changes views and writability; it does not remap the bank registers.
+    if (a == 0xBFFE || a == 0xBFFF) {
+      sound_control_ = v;
+      scc_.set_scc_plus((sound_control_ & 0x20) != 0);
+      scc_on_ = scc_.scc_plus() ? ((bank_[3] & 0x80) != 0)
+                                : ((bank_[2] & 0x3F) == 0x3F);
+      remap();
+      return;
+    }
+    if (scc_.scc_plus()) {
+      if (scc_on_ && (a & 0xF800) == 0xB800) {
+        scc_.write(static_cast<std::uint8_t>(a), v, synth, time);
+        return;
+      }
+    } else if (scc_on_ && (a & 0xF800) == 0x9800) {
+      scc_.write(static_cast<std::uint8_t>(a), v, synth, time);
+      return;
+    }
+    if ((a & 0x1800) == 0x1000 && a >= 0x4000 && a < 0xC000) {
+      const auto w = static_cast<std::size_t>((a >> 13) - 2);
+      bank_[w] = v;
+      scc_on_ = scc_.scc_plus() ? ((bank_[3] & 0x80) != 0)
+                                : ((bank_[2] & 0x3F) == 0x3F);
+      remap();
+      return;
+    }
+    if (auto* ram = sram_page_[a >> 13]; ram != nullptr) {
+      ram[a & 0x1FFF] = v;
+      return;
+    }
     return;
   }
   if (auto* ram = sram_page_[a >> 13]; ram != nullptr) {
@@ -477,16 +552,24 @@ std::string Cartridge::describe_rom() const {
 }
 
 void Cartridge::sync_state(emu::StateArchive& ar) {
-  ar.section("cartridge", 1, [&] {
+  ar.section("cartridge", 2, [&] {
     std::uint64_t h = hash_;
     ar.sync("hash", h);
     if (ar.is_reading() && h != hash_) {
       throw emu::StateError("this state has a different cartridge in a slot");
     }
     ar.sync_array("bank", std::span(bank_));
+    if (ar.section_version() >= 2 &&
+        (mapper_ == Mapper::KonamiSoundSnatcher || mapper_ == Mapper::KonamiSoundSdSnatcher)) {
+      ar.sync("sound_control", sound_control_);
+    }
     ar.sync("scc_on", scc_on_);
     if (sram_size_ != 0) {
       ar.sync_array("sram", std::span(sram_));
+    }
+    if (ar.section_version() >= 2 &&
+        (mapper_ == Mapper::KonamiSoundSnatcher || mapper_ == Mapper::KonamiSoundSdSnatcher)) {
+      ar.sync_array("sound_ram", std::span(sound_ram_));
     }
     scc_.sync_state(ar);
     if (ar.is_reading()) {

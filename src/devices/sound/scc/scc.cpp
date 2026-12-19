@@ -22,19 +22,20 @@ void Scc::reset() {
   pos_.fill(0);
   enable_ = 0;
   deform_ = 0;
+  scc_plus_ = false;
   // (the wavetables keep what they hold: RAM)
 }
 
 std::uint8_t Scc::read(std::uint8_t reg) const {
-  if (reg < 0x80) {
+  if (reg < (scc_plus_ ? 0xA0 : 0x80)) {
     return wave_[reg];
   }
-  return 0xFF;
+  return 0xFF; // (the registers are write-only; reading the test register gives &FF, as MAME's test_r)
 }
 
 int Scc::sample(int ch) const {
   const auto c = static_cast<std::size_t>(ch);
-  const std::size_t table = ch == 4 ? 3 : c; // channels 4 and 5 share the fourth table
+  const std::size_t table = scc_plus_ ? c : (ch == 4 ? 3 : c); // SCC+ has a fifth table
   return static_cast<std::int8_t>(wave_[table * 32 + static_cast<std::size_t>(pos_[c])]) * vol_[c];
 }
 
@@ -95,9 +96,15 @@ void Scc::update(StereoSynth& out, std::uint32_t time) {
 
 void Scc::write(std::uint8_t reg, std::uint8_t value, StereoSynth& out, std::uint32_t time) {
   update(out, time);
-  if (reg < 0x80) {
+  if (scc_plus_ && reg < 0xA0) {
     wave_[reg] = value;
-  } else if (reg < 0xA0) {
+  } else if (!scc_plus_ && reg < 0x80) {
+    wave_[reg] = value;
+    if (reg >= 0x60) {
+      wave_[0x60 + (reg & 0x1F)] = value;
+      wave_[0x80 + (reg & 0x1F)] = value;
+    }
+  } else if (scc_plus_ ? reg >= 0xA0 && reg < 0xC0 : reg >= 0x80 && reg < 0xA0) {
     const int r = reg & 0x0F;
     if (r < 10) {
       auto& p = period_[static_cast<std::size_t>(r >> 1)];
@@ -111,7 +118,7 @@ void Scc::write(std::uint8_t reg, std::uint8_t value, StereoSynth& out, std::uin
     } else {
       enable_ = value & 0x1F;
     }
-  } else if (reg >= 0xE0) {
+  } else if (k052539_ ? (reg >= 0xC0 && reg < 0xE0) : reg >= 0xE0) {
     deform_ = value;
   }
   emit(out, time);
@@ -123,14 +130,17 @@ void Scc::end_frame(StereoSynth& out, std::uint32_t length) {
 }
 
 void Scc::sync_state(emu::StateArchive& ar) {
-  ar.section("scc", 1, [&] {
-    ar.sync_array("wave", std::span(wave_));
+  ar.section("scc", 2, [&] {
+    ar.sync_array("wave", ar.section_version() >= 2 ? std::span(wave_) : std::span(wave_).first(128));
     ar.sync_array("period", std::span(period_));
     ar.sync_array("vol", std::span(vol_));
     ar.sync_array("count", std::span(count_));
     ar.sync_array("pos", std::span(pos_));
     ar.sync("enable", enable_);
     ar.sync("deform", deform_);
+    if (!ar.is_reading() || ar.section_version() >= 2) {
+      ar.sync("scc_plus", scc_plus_);
+    }
     ar.sync("now", now_);
     ar.sync("level", level_);
   });

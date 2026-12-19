@@ -29,7 +29,7 @@ Built (2026-12-12):
   triggers each). The on-screen keyboard has international and JIS legends.
 - **Cartridges** (two slots), their mapper guessed from the ROM or chosen as a setting:
   - plain ROMs up to 64K, placed where their header says;
-  - Konami, Konami with SCC (the SCC heard), ASCII 8K and 16K;
+  - Konami, Konami with SCC (the SCC heard), Konami Sound Cartridge (Snatcher or SD Snatcher), ASCII 8K and 16K;
   - ASCII 8K/16K with battery RAM (kept per game, in one file by the ROM's hash);
   - R-Type, Cross Blaim, Harry Fox;
   - a SHA-1 table for the ROMs the guess gets wrong.
@@ -227,6 +227,7 @@ are left to the host's hotkeys, and are on the on-screen keyboard.
 - Determinism and a savestate halfway.
 - The mapper guess.
 - A Konami SCC cartridge's banks and SCC.
+- Konami Sound Cartridges bank 64K of RAM, switch between SCC and SCC+, and round-trip their state.
 - ASCII16 with SRAM.
 - A CAS tape loads in real time, accelerated and flash-loaded, to the same bytes (local).
 - A disk boots its game (local).
@@ -253,6 +254,15 @@ title, and the European BIOS's 3.6-second banner moved it onto the survey's one 
 
 ## 10. Open items
 
+Konami's 64K Sound Cartridges are selected in each cartridge-slot mapper setting:
+**Konami Sound Cartridge (Snatcher)** for banks 0-7, or **Konami Sound Cartridge (SD Snatcher)** for banks 8-15.
+The cartridge slot may hold no ROM file: select one of these mappers and insert an empty RAM cartridge for a disk
+game such as Snatcher. The 64K plain RAM is not battery-backed and is cleared when the cartridge is loaded.
+The mode register (&BFFE-&BFFF, as MAME's `msx_cart_konami_sound_device`) makes banks writable (bit 4 all of them,
+bits 0 and 1 banks 0 and 1, bit 2 bank 2 only with bit 5) and selects SCC+ mode (bit 5): the SCC at &9800 while bank 2
+holds &3F in SCC mode, the SCC+ at &B800 while bank 3 has bit 7 set in SCC+ mode. A bank number outside the
+cartridge's range maps nothing.
+
 - **A tape the MSX records loads back with a byte wrong** (found 2026-12-18 by the round-trip test, hidden as
   `[.msxtaperoundtrip]` until fixed). `10 PRINT 42`, `CSAVE"T"`, then `CLOAD"T"` on a fresh machine: the file is
   found and loads, but it lists as `10 PRINT 84`, the number's byte &2A read as &54 (its bits a place out), while
@@ -260,7 +270,7 @@ title, and the European BIOS's 3.6-second banner moved it onto the survey's one 
   1200 Hz halves of 410-430 us), so the fault is in a bit's timing, on the recording or the reading side.
 
 - MSX turbo R remains out of scope.
-- **More mappers:** Konami's SCC+ (Snatcher's sound cartridge), Game Master 2, Zemina's, Panasoft, the Konami
+- **More mappers:** Game Master 2, Zemina's, Panasoft, the Konami
   synthesiser's DAC.
 - **Cartridges still failing** (good dumps): Harry Fox MSX Special, Ski Command [a2] and Soukoban (no header), Scope
   On.

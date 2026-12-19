@@ -24,6 +24,8 @@ namespace vitrine::cores::msx {
 //     others set by writes to &6000, &8000 and &A000;
 //   - KonamiScc (Konami's with the SCC, "Konami5"): the four set by writes to &5000, &7000, &9000 and &B000; bank
 //     &3F at &8000 puts the SCC at &9800-&9FFF;
+//   - KonamiSoundSnatcher/KonamiSoundSdSnatcher: the same bank registers over a 64K RAM cartridge; the 052539 SCC+
+//     appears at &9800 in SCC mode or &B800 in SCC+ mode;
 //   - Ascii8: four 8K windows set by writes to &6000, &6800, &7000 and &7800;
 //   - Ascii16: two 16K windows set by writes to &6000 and &7000;
 //   - Ascii8Sram, Ascii16Sram: the same with battery-backed RAM (8K and 2K) in the bank past the ROM's, writable
@@ -35,6 +37,8 @@ enum class Mapper : std::uint8_t {
   Plain,
   Konami,
   KonamiScc,
+  KonamiSoundSnatcher,
+  KonamiSoundSdSnatcher,
   Ascii8,
   Ascii16,
   Ascii8Sram,
@@ -59,10 +63,11 @@ enum class Mapper : std::uint8_t {
 // A cartridge in one of the MSX's slots: its ROM, banking, SCC and battery RAM.
 class Cartridge {
 public:
-  // Puts a ROM in (throws std::runtime_error, with a message for the user, if it can't be mapped).
+  // Puts a ROM in (throws std::runtime_error, with a message for the user, if it can't be mapped). Empty ROM is
+  // allowed for the two Sound Cartridge variants, which are RAM-only cartridges.
   void load(std::vector<std::uint8_t> rom, Mapper mapper, std::string name);
   void eject();
-  [[nodiscard]] bool loaded() const { return !rom_.empty(); }
+  [[nodiscard]] bool loaded() const { return loaded_; }
   [[nodiscard]] const std::string& name() const { return name_; }
   [[nodiscard]] Mapper mapper() const { return mapper_; }
   [[nodiscard]] std::span<const std::uint8_t> rom() const { return rom_; }
@@ -72,7 +77,10 @@ public:
   void reset();
 
   [[nodiscard]] std::uint8_t read(std::uint16_t a) const {
-    if (scc_on_ && (a & 0xF800) == 0x9800) [[unlikely]] {
+    if (scc_on_ && !scc_.scc_plus() && (a & 0xF800) == 0x9800) [[unlikely]] {
+      return scc_.read(static_cast<std::uint8_t>(a));
+    }
+    if (scc_on_ && scc_.scc_plus() && (a & 0xF800) == 0xB800) [[unlikely]] {
       return scc_.read(static_cast<std::uint8_t>(a));
     }
     const auto* p = page_[a >> 13];
@@ -81,8 +89,11 @@ public:
   // `time`: CPU cycles into the frame (the SCC's).
   void write(std::uint16_t a, std::uint8_t v, devices::StereoSynth& synth, std::uint32_t time);
 
-  // The SCC (a KonamiScc cartridge's).
-  [[nodiscard]] bool has_scc() const { return mapper_ == Mapper::KonamiScc; }
+  // The SCC (plain Konami SCC or a Konami Sound Cartridge).
+  [[nodiscard]] bool has_scc() const {
+    return mapper_ == Mapper::KonamiScc || mapper_ == Mapper::KonamiSoundSnatcher ||
+           mapper_ == Mapper::KonamiSoundSdSnatcher;
+  }
   [[nodiscard]] devices::Scc& scc() { return scc_; }
   [[nodiscard]] const devices::Scc& scc() const { return scc_; }
   [[nodiscard]] bool scc_enabled() const { return scc_on_; }
@@ -97,6 +108,7 @@ public:
 
   // The 8K window each region of the slot shows (&0000, &2000 ... &E000): its bank, or -1 (nothing, or RAM).
   [[nodiscard]] std::array<int, 4> banks() const { return bank_; }
+  [[nodiscard]] std::uint8_t sound_control() const { return sound_control_; }
   [[nodiscard]] std::string describe_rom() const;
 
   void sync_state(emu::StateArchive& ar);
@@ -110,11 +122,14 @@ private:
   std::string name_;
   std::uint64_t hash_ = 0;
   Mapper mapper_ = Mapper::Plain;
+  bool loaded_ = false;
   int plain_start_ = 0x4000; // where a plain ROM begins in the slot
   // the bank registers: four 8K (Konami, ASCII8) or two 16K (ASCII16, R-Type) windows at &4000-&BFFF
   std::array<int, 4> bank_{};
+  std::uint8_t sound_control_ = 0;
   bool scc_on_ = false;
   devices::Scc scc_;
+  std::array<std::uint8_t, 0x10000> sound_ram_{};
   std::vector<std::uint8_t> sram_; // 8K: a smaller RAM is repeated through it, as the address lines it ignores show it
   std::size_t sram_size_ = 0;
   int sram_bit_ = 0; // the bank number's bit that selects the RAM

@@ -126,6 +126,8 @@ const SettingsSchema& sync_schema_instance() {
         {"Plain", "Plain ROM (up to 64K)"},
         {"Konami", "Konami (no SCC)"},
         {"KonamiSCC", "Konami with SCC"},
+        {"KonamiSoundSnatcher", "Konami Sound Cartridge (Snatcher)"},
+        {"KonamiSoundSdSnatcher", "Konami Sound Cartridge (SD Snatcher)"},
         {"ASCII8", "ASCII 8K"},
         {"ASCII16", "ASCII 16K"},
         {"ASCII8SRAM", "ASCII 8K with SRAM"},
@@ -1673,7 +1675,9 @@ private:
       }
       live.values.push_back({"Slot " + std::to_string(s + 1) + " banks", banks});
       if (c.has_scc()) {
-        live.lines.push_back({"SCC", "The SCC is mapped in at &9800", c.scc_enabled()});
+        live.lines.push_back({"SCC",
+                              c.scc().scc_plus() ? "The SCC+ is mapped in at &B800" : "The SCC is mapped in at &9800",
+                              c.scc_enabled()});
       }
     }
     return live;

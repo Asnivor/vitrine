@@ -387,6 +387,106 @@ TEST_CASE("MSX: a Konami SCC cartridge's banks and SCC", "[msx]") {
   CHECK(c.read(0x9800) == 4);
 }
 
+TEST_CASE("MSX: Konami Sound Cartridge banks RAM and switches to SCC+", "[msx]") {
+  cores::msx::Cartridge c;
+  c.load({}, cores::msx::Mapper::KonamiSoundSnatcher, "Sound Cartridge");
+  devices::StereoSynth synth;
+  synth.set_rates(3'579'545.0, 48000.0);
+
+  c.write(0x5000, 2, synth, 0); // bank 0 selects RAM bank 2
+  c.write(0x4001, 0x42, synth, 0);
+  CHECK(c.read(0x4001) != 0x42); // writes are ignored until the mode enables bank 0
+  c.write(0xBFFF, 0x01, synth, 0); // bit 0 makes bank 0 writable
+  c.write(0x4001, 0x42, synth, 0);
+  CHECK(c.read(0x4001) == 0x42);
+
+  c.write(0xBFFF, 0x04, synth, 0); // bit 2 alone does not make bank 2 writable
+  c.write(0x9000, 3, synth, 0);
+  c.write(0x8001, 0x33, synth, 0);
+  CHECK(c.read(0x8001) != 0x33);
+  c.write(0xBFFF, 0x24, synth, 0); // bits 2 and 5 enable bank 2
+  c.write(0x8001, 0x33, synth, 0);
+  CHECK(c.read(0x8001) == 0x33);
+
+  c.write(0xBFFF, 0x10, synth, 0); // bit 4 makes all four banks writable
+  c.write(0x6001, 0x24, synth, 0);
+  CHECK(c.read(0x6001) == 0x24);
+  c.write(0xA001, 0x25, synth, 0);
+  CHECK(c.read(0xA001) == 0x25); // bank 3 is writable through bit 4 too
+}
+
+TEST_CASE("MSX: Konami Sound Cartridge rejects out-of-range banks and switches SCC windows", "[msx]") {
+  cores::msx::Cartridge c;
+  c.load({}, cores::msx::Mapper::KonamiSoundSnatcher, "Sound Cartridge");
+  devices::StereoSynth synth;
+  synth.set_rates(3'579'545.0, 48000.0);
+
+  c.write(0x5000, 8, synth, 0);
+  CHECK(c.read(0x4000) == 0xFF);
+  c.write(0xBFFF, 0x10, synth, 0);
+  c.write(0x4001, 0x42, synth, 0);
+  CHECK(c.read(0x4001) == 0xFF);
+
+  c.write(0xBFFF, 0x00, synth, 0);
+  c.write(0x9000, 0x3F, synth, 0);
+  CHECK(c.scc_enabled());
+  c.write(0x9800, 0x55, synth, 0);
+  CHECK(c.read(0x9800) == 0x55);
+  c.write(0x9000, 2, synth, 0);
+  CHECK(!c.scc_enabled());
+
+  c.write(0xBFFF, 0x20, synth, 0);
+  c.write(0xB000, 0x80, synth, 0);
+  CHECK(c.scc_enabled());
+  c.write(0xB880, 0x66, synth, 0);
+  CHECK(c.read(0xB880) == 0x66);
+  c.write(0xB000, 2, synth, 0);
+  CHECK(!c.scc_enabled());
+
+  cores::msx::Cartridge sd;
+  sd.load({}, cores::msx::Mapper::KonamiSoundSdSnatcher, "SD Snatcher Sound Cartridge");
+  sd.write(0x5000, 7, synth, 0);
+  CHECK(sd.read(0x4000) == 0xFF);
+  sd.write(0x5000, 8, synth, 0);
+  CHECK(sd.read(0x4000) != 0xFF);
+}
+
+TEST_CASE("MSX: Konami Sound Cartridge savestate round trip", "[msx]") {
+  cores::msx::Cartridge c;
+  c.load({}, cores::msx::Mapper::KonamiSoundSnatcher, "Sound Cartridge");
+  devices::StereoSynth synth;
+  synth.set_rates(3'579'545.0, 48000.0);
+  c.write(0x5000, 2, synth, 0);
+  c.write(0xBFFF, 0x31, synth, 0); // bank 0 writable, bank 2 writable in SCC+ mode
+  c.write(0x4001, 0x42, synth, 0);
+
+  std::vector<std::byte> state;
+  auto writer = emu::StateArchive::writer(state);
+  c.sync_state(writer);
+
+  cores::msx::Cartridge restored;
+  restored.load({}, cores::msx::Mapper::KonamiSoundSnatcher, "Sound Cartridge");
+  auto reader = emu::StateArchive::reader(state);
+  restored.sync_state(reader);
+  reader.finish();
+  CHECK(restored.sound_control() == 0x31);
+  CHECK(restored.scc().scc_plus());
+  CHECK(restored.read(0x4001) == 0x42);
+
+  c.write(0xBFFF, 0x00, synth, 0); // SCC mode: the SCC at &9800 while bank 2 holds &3F
+  c.write(0x9000, 0x3F, synth, 0);
+  CHECK(c.scc_enabled());
+  c.write(0x9800, 0x55, synth, 0);
+  CHECK(c.read(0x9800) == 0x55);
+
+  c.write(0xBFFF, 0x20, synth, 0); // SCC+ mode: the SCC+ at &B800 while bank 3 has bit 7 set
+  c.write(0xB000, 0x80, synth, 0);
+  CHECK(c.scc().scc_plus());
+  CHECK(c.scc_enabled());
+  c.write(0xB880, 0x7F, synth, 0);
+  CHECK(c.read(0xB880) == 0x7F);
+}
+
 TEST_CASE("MSX: ASCII16 with SRAM maps its RAM past the ROM's banks", "[msx]") {
   cores::msx::Cartridge c;
   std::vector<std::uint8_t> rom(0x20000, 0xAA); // 8 banks of 16K: bank 8 (bit 3)... the RAM's bit is &08
