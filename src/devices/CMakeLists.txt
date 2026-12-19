@@ -465,3 +465,46 @@ add_library(vitrine_adamnet STATIC
   bus/adamnet/ddp_image.h)
 target_link_libraries(vitrine_adamnet PUBLIC vitrine::devices)
 vitrine_target_defaults(vitrine_adamnet)
+
+# The 68000 family: Moira (cpu/m68000/moira, MIT, vendored unmodified). Moira binds its bus functions at compile time
+# (MOIRA_VIRTUAL_API false: no virtual calls per access), so every machine that uses it builds its own copy in its own
+# namespace and defines the hooks (read8, write16, sync...) in that namespace; cpu/m68000/moira_hooks.h supplies the
+# ones a machine leaves alone. vitrine_add_moira(<library> <namespace> [extra MOIRA_* definitions]) makes that copy.
+# The definitions reach only the library's direct users: link it PRIVATE, and keep Moira.h out of public headers.
+set(VITRINE_MOIRA_DIR ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m68000/moira CACHE INTERNAL "")
+function(vitrine_add_moira library namespace)
+  set(dir ${VITRINE_MOIRA_DIR})
+  add_library(${library} STATIC
+    ${dir}/Moira.cpp
+    ${dir}/MoiraCore68000.cpp
+    ${dir}/MoiraCore68010.cpp
+    ${dir}/MoiraCore68020.cpp
+    ${dir}/MoiraDebugger.cpp
+    ${dir}/Cache/Cache.cpp
+    ${dir}/FPU/MFloat80.cpp
+    ${dir}/FPU/FpuEnv.cpp
+    ${dir}/FPU/FpuEnvMath.cpp
+    ${dir}/FPU/FpuFormats.cpp
+    ${dir}/FPU/FPU.cpp
+    ${dir}/MMU/MMU030.cpp
+    ${dir}/MMU/MMU040.cpp)
+  target_include_directories(${library} PUBLIC ${dir} ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/cpu/m68000)
+  target_compile_features(${library} PUBLIC cxx_std_20)
+  target_compile_definitions(${library} PUBLIC
+    MOIRA_NAMESPACE=${namespace}
+    MOIRA_VIRTUAL_API=false
+    ${ARGN})
+  if(MSVC)
+    target_compile_options(${library} PRIVATE /utf-8 /Zc:__cplusplus /permissive- /W3 /wd4100 /wd4201 /wd4324 /wd4458
+                                              /wd4127 /wd4702 /bigobj)
+    target_compile_definitions(${library} PUBLIC NOMINMAX)
+  else()
+    target_compile_options(${library} PRIVATE -Wno-unused-parameter -Wno-unused-but-set-parameter
+                                              -Wno-unused-but-set-variable -Wno-missing-field-initializers)
+  endif()
+endfunction()
+
+# The SingleStepTests runner's copy (tests in cpu/m68000/tests): MAME's behaviour, against which the suite was recorded.
+vitrine_add_moira(vitrine_moira_sst vitrine::m68000_sst
+  MOIRA_COMPATIBILITY=MAME MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_NOTIFY_PC=true
+  MOIRA_PRECISE_TIMING=true)

@@ -207,6 +207,12 @@ target_compile_definitions(vitrine_tests PRIVATE VITRINE_SOURCE_DIR="${PROJECT_S
 target_include_directories(vitrine_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 find_package(miniz CONFIG REQUIRED)
 find_package(WavPack CONFIG REQUIRED)
+# The 68000's SingleStepTests runner is built on its own: it defines Moira's hooks for a MAME-compatible copy of the CPU
+# (vitrine_moira_sst), whose MOIRA_* definitions must not reach the other test files.
+add_library(vitrine_m68000_sst_tests OBJECT ${PROJECT_SOURCE_DIR}/src/devices/cpu/m68000/tests/m68000_sst_tests.cpp)
+target_link_libraries(vitrine_m68000_sst_tests PRIVATE vitrine_moira_sst Catch2::Catch2)
+target_compile_definitions(vitrine_m68000_sst_tests PRIVATE VITRINE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+target_link_libraries(vitrine_tests PRIVATE vitrine_m68000_sst_tests $<LINK_ONLY:vitrine_moira_sst>)
 target_link_libraries(vitrine_tests PRIVATE miniz::miniz WavPack::WavPack vitrine::devices vitrine::automation vitrine::cores vitrine::jukebox nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
 vitrine_target_defaults(vitrine_tests)
 
