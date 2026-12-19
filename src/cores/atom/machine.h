@@ -196,7 +196,9 @@ private:
   bool render_ = true;
   std::int64_t hz_next_ = 0;
   bool hz2400_ = false;
-  static constexpr std::int64_t kHzPeriod = 5956;  // 14.318 MHz / 2403.846 Hz
+  // The 2400 Hz reference toggles every half cycle: 14.318 MHz / 2403.846 Hz / 2 (MAME atom.cpp, cass_clock, a
+  // clock device whose output is a square wave at 4 MHz / 16 / 13 / 8).
+  static constexpr std::int64_t kHzPeriod = 2978;
 
   // the PPI's outputs and inputs
   std::uint8_t key_latch_ = 0;

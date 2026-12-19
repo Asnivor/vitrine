@@ -439,6 +439,7 @@ void Machine::cassette_output() {
   if (!deck.recording()) {
     return;
   }
+  // MAME's atom.cpp, cassette_output_tick.
   const bool level = pc0_ && !(pc1_ && !hz2400_);
   deck.record_level(level, static_cast<std::int64_t>(cpu_cycles_));
 }

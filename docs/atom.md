@@ -43,8 +43,10 @@ DOS buffers and the 8271 at `&0A00-&0A07`.
 - **8255 (PPI).** Port A output (keyboard column + VDG mode), port B input (six keyboard rows plus CTRL
   and SHIFT, active low), port C lower output (cassette out, speaker, CSS) and upper input (2400 Hz
   reference, cassette in, REPT, FS). The control word the ROM writes at reset (`&8A`) is honoured.
-- **The 2400 Hz reference** toggles at 2403.846 Hz (4 MHz / 16 / 13 / 8, as MAME); the ROM waits on
-  it and samples the cassette input on PC5.
+- **The 2400 Hz reference** is a 2403.846 Hz square wave (4 MHz / 16 / 13 / 8, MAME's clock device), so it
+  toggles twice a cycle; the ROM waits on it and samples the cassette input on PC5. Until 2026-12-19 it toggled
+  once a cycle, a 1202 Hz square: real tapes still loaded (the loader times PC5's edges), but the save routine,
+  which gates its output with the reference, wrote tones an octave low that nothing could read back.
 - **Sound.** The speaker (port C bit 2) through `StereoSynth` at `kAudioSampleRate`.
 - **Optional 6522** at `&B800` (16 registers mirrored to `&BFFF`), clocked at 1 MHz; no printer is wired.
 - **Disk pack.** An Intel 8271 (the shared beebjit-derived model) at `&0A00-&0A07` with two 5.25",
@@ -107,7 +109,8 @@ the cursor keys on the PC's arrows). The on-screen keyboard is the `.osk.atom` s
 - **Disk** (`drive_0`, `drive_1`): `.ssd` and the Atom's `.dsk` (a raw 40-track, single-sided,
   10 x 256-byte FM dump) through the 8271; the disk pack's DOS ROM is required. Write-back is the raw
   `.dsk` (or an SSD).
-- **Recording** a tape writes a CSW, as the other cores do; the speaker and cassette output are wired.
+- **Recording** a tape writes a CSW, as the other cores do: the output is MAME's `PC0 && !(PC1 && !2400 Hz)`,
+  sampled at each change of the port and of the reference. A BASIC `SAVE` loads back on a fresh machine (test).
 
 ## Tests and results
 
@@ -119,7 +122,9 @@ the cursor keys on the PC's arrows). The on-screen keyboard is the `.osk.atom` s
 - the field is 262 x 912 ticks (59.92 Hz);
 - the debugger services (registers, exec hook, memory domains, reset vector `&FF3F`);
 - the media slots take a UEF, CSW, WAV, a `.dsk` disk and an ATM program, and the tape plays;
-- the ROM's own byte reader runs on the UEF signal (`[.slow]`).
+- the ROM's own byte reader runs on the UEF signal (`[.slow]`);
+- `10 PRINT 42` saved with `SAVE"T"` onto a blank tape loads with `LOAD"T"` on a fresh machine and `RUN` prints 42
+  (`[.slow]`, 67 s in a debug build).
 
 All pass locally: `[atom]` runs 8 test cases and 104 assertions (the seven non-hidden ones are
 registered with CTest; the `.slow` loader test is run directly). The `[osk]`, `[allcores]`,

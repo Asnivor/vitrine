@@ -172,9 +172,7 @@ TEST_CASE("Atom: BASIC takes typing through the default bindings (PRINT 6*7) (lo
   }
 }
 
-// Hidden until fixed (the core's doc, open items): the recording does not load back yet: SAVE completes, but LOAD stays
-// at PLAY TAPE for 15,000 frames.
-TEST_CASE("Acorn Atom: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[.taperoundtrip]") {
+TEST_CASE("Acorn Atom: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[atom][.slow]") {
   if (!have_roms()) {
     SKIP("The Atom ROMs are not in tests/data/local/firmware/atom");
   }
@@ -262,8 +260,6 @@ TEST_CASE("Acorn Atom: a BASIC SAVE to a blank tape loads back on a fresh machin
   run(*fresh, 150);
   host::InputChain fresh_chain(fresh->controller());
   fresh_chain.set_bindings(fresh->factory().default_bindings());
-  fresh->insert_media(slot_of(*fresh, "tape"), recorded->image, "saved.csw");
-
   for (const char* k : {"L", "O", "A", "D"})
     press(*fresh, fresh_chain, {k});
   {
@@ -284,6 +280,8 @@ TEST_CASE("Acorn Atom: a BASIC SAVE to a blank tape loads back on a fresh machin
     run(*fresh, 4);
   }
   press(*fresh, fresh_chain, {"Return"});
+  // The Atom has no motor line: a tape starts as it goes in, so it goes in at PLAY TAPE, just before the key.
+  fresh->insert_media(slot_of(*fresh, "tape"), recorded->image, "saved.csw");
   press(*fresh, fresh_chain, {"Space"});
 
   auto* fresh_deck = fresh->core().service<emu::TapeDeckStatus>();
