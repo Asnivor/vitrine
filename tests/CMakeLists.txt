@@ -88,6 +88,12 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/mz2500/tests/mz2500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/kc85/tests/kc85_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/amiga_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/acorn/tests/archimedes_format_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/vidc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/archimedes_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/floppy_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/ioc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/memc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc6001/tests/pc6001_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/microtan/tests/microtan_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/osi/tests/osi_tests.cpp
@@ -96,6 +102,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/pc88/tests/pc88_timing_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/drives/pc80s31/tests/pc80s31_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/ymopn/tests/ymopn_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/cpu/arm/tests/arm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/mcs48/tests/mcs48_disasm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/pc88_tape/tests/pc88_tape_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/upd7752/tests/upd7752_tests.cpp

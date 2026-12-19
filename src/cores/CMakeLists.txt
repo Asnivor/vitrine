@@ -712,6 +712,26 @@ add_library(vitrine_radio86rk STATIC
 target_link_libraries(vitrine_radio86rk PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_radio86rk)
 
+add_library(vitrine_archimedes STATIC
+  archimedes/floppy.cpp
+  archimedes/floppy.h
+  archimedes/keyboard.cpp
+  archimedes/keyboard.h
+  archimedes/archimedes.cpp
+  archimedes/archimedes.h
+  archimedes/cmos.cpp
+  archimedes/cmos.h
+  archimedes/firmware.inc
+  archimedes/vidc.cpp
+  archimedes/vidc.h
+  archimedes/ioc.cpp
+  archimedes/ioc.h
+  archimedes/memc.cpp
+  archimedes/memc.h)
+target_link_libraries(vitrine_archimedes PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_archimedes)
+target_link_libraries(vitrine_cores PRIVATE vitrine_archimedes)
+
 add_library(vitrine_pc6001 STATIC pc6001/cassette.cpp pc6001/cassette.h pc6001/pc6001.cpp pc6001/pc6001.h pc6001/firmware.inc)
 target_link_libraries(vitrine_pc6001 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_pc6001)

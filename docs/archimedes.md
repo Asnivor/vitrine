@@ -1,8 +1,45 @@
 # Acorn Archimedes: research and plan
 
-Status (2026-12-19): **research only, no core yet.** This document records what a core needs and what is to hand, so
-that the work can go to one worker with everything local. The references, firmware and media listed below are already
-downloaded (outside the repository, or in the gitignored `tests/data/local`).
+Status (2026-12-19): **working core, first version** (core id `archimedes`). A Codex worker built the CPU, the chips,
+the A300/A400/A3000 family and the disc formats ([progress log](archimedes-progress.md)); the main session reviewed
+it, made the A5000's floppy work and added the A540 and the ARM250 machines. Sections 1 to 6 below are the research
+and plan the work started from.
+
+What works:
+- **The CPU** (`src/devices/cpu/arm/`): the ARM2, ARM3 (CP15 and its 4 KB cache) and ARM250, with N, S, I and C cycles
+  reported to the machine (decision 50), a disassembler and chip tests (`[arm]`).
+- **Models** (the `model` setting): the A305, A310, A440, A3000, A410/1, A420/1, A440/1 (ARM2, WD1772), the A540 (an
+  ARM3 at 26 MHz on the same board, with 4 MB: one MEMC), the A5000 (ARM3 at 25 MHz, the 82C710) and the A3010, A3020
+  and A4000 (ARM250, 12 MHz memory, the 82C711, the A3010's joystick ports). **OS** (the `rom` setting): Arthur 0.30 and
+  1.20, RISC OS 2.00, 2.01, 3.00, 3.10, 3.11 and the diagnostic ROMs; the ARM250 machines use their own 3.11.
+- **MEMC** (the page table, DRAM row timing, ROM waits, video, cursor and sound DMA), **IOC** (timers, interrupts,
+  KART, I2C to the PCF8583 CMOS and clock), **VIDC** (programmable timing, 1 to 8 bpp, palette, cursor, the eight
+  logarithmic sound channels in stereo), the keyboard and mouse at protocol level, an on-screen keyboard.
+- **Discs**: ADF (D/E 800 KB, F 1.6 MB on the Super I/O machines), written back as ADF; JFD and APD (MAME's formats,
+  BSD-3-Clause), SCP and IPF as flux, read-only. Repton 3 (ADF, APD), Fireball II (JFD) and Hoverbod reach their
+  titles on the A310; the A5000 catalogues discs.
+- Savestates that replay, memory views, registers, disassembly, trace, exec and step hooks, the AKF12-style bezel.
+
+**The A5000's floppy** (fixed in review): RISC OS 3.11's ADFS waits, after resetting the controller, for the four
+Sense Interrupts (C0 to C3) a PC controller gives with READY tied, so the shared uPD765 gained `ready_all_units`; it
+needs the drive's index pulse on IOC's IF input (MAME wires it so on the 82C711 machines); the 82C710's ST3 reports two
+sides; and it tells densities apart by trying 500 kbit/s first, so the uPD765 gained `data_rate_kbps`, with which a
+track recorded at another rate reads no address marks. The ARM3's cache hits now let queued MEMC DMA proceed (it used
+to pile up and stall the CPU for thousands of clocks at once, starving the floppy's FIQ).
+
+Open items:
+- **The ARM250 machines' keys**: the A3010, A3020 and A4000 boot to the desktop and the mouse works (its buttons
+  arrive as key events), but RISC OS ignores keys (Caps Lock sends no LED update), and opening the drive hangs. The
+  keyboard bytes and the peripheral accesses are the same as the A5000's, which works.
+- **Hard discs**: the A440's ST506 (HD63463), the A5000's and A3020/A4000's IDE, the A540's SCSI.
+- **The A540's 16 MB** (slave MEMCs), the A4 portable, the 8051 keyboard firmware (the protocol is emulated instead),
+  podules (the joystick interfaces for the A3000 and A5000 among them), serial, printer, Econet.
+- **IPF** is accepted and decoded through Vitrine's IPF reader, but no Archimedes IPF was to hand to test it.
+- **Lag frames** count KART reads, and RISC OS reads the keyboard only when it sends something, so most frames lag.
+- **Timing**: the timing-sensitive demos and games have not been checked against the data manual's cycle counts.
+
+This document records what a core needs and what is to hand. The references, firmware and media listed below are
+downloaded outside the repository, or in the gitignored `tests/data/local`.
 
 ## 1. The machines
 

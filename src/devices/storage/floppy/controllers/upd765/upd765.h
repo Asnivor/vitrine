@@ -36,6 +36,9 @@ public:
   // track 0 sensor works regardless), and no ready change ever interrupts. A read or write still needs the disk
   // turning (without one there would be no index pulses: here, NR).
   bool ready_tied = false;
+  // Wiring: READY is tied high for all four unit numbers, fitted or not, as on a PC-style board (the A5000's
+  // 82C710): leaving reset, the polling reports every unit ready, so four Sense Interrupts give C0 to C3.
+  bool ready_all_units = false;
   // Wiring: whether a drive's ready line changing raises an interrupt. Off on NEC's PC-80S31, whose disk ROM (02B3)
   // issues RECALIBRATE after spin-up and expects the interrupt to report the seek, never a stale ST0 of C0.
   bool ready_change_irq = true;
@@ -45,6 +48,10 @@ public:
   // Wiring: data moves at a fixed 500 kbit/s cell rate (1 us cells) rather than at the disk's own rate: the
   // PC-80S31K's 2HD mode (port F4 bit 5).
   bool fixed_high_rate = false;
+  // Wiring: the data rate the board's separator is set to, in kbit/s (0: any). A track recorded at a rate more than
+  // a fifth away reads no address marks (MA), as a double-density disk does at a PC controller's 500 kbit/s: how
+  // RISC OS 3's ADFS tells the A5000's disk densities apart.
+  int data_rate_kbps = 0;
   // Wiring: whether the board's data separator recovers FM. The chip reads and writes either density (the
   // command's MF bit), but the CPC's and the +3's separators are MFM only: an FM command finds no address
   // mark on any track, FM-formatted or not (Kevin Thacker's fdc_gen and fdc_read on a 6128: "read id fm on
@@ -55,6 +62,9 @@ public:
   void configure_timing(std::int64_t cpu_clock_hz);
   [[nodiscard]] std::int64_t cpu_clock_hz() const { return cpu_hz_; }
   [[nodiscard]] bool int_pending() const { return int_active_; }
+  [[nodiscard]] bool drq() const {
+    return !non_dma_ && phase_ == Phase::Execution && !searching_ && !post_ && exec_byte_ready_;
+  }
   [[nodiscard]] bool active() const { return phase_ != Phase::Idle; }
 
   void reset();
@@ -143,6 +153,7 @@ private:
   void lower_int();
   void update_drq();
   void apply_terminal_count();
+  [[nodiscard]] FluxDisk::Track readable_track(FloppyDrive& d);
 
   std::int64_t cpu_hz_ = 3'546'900;
   Phase phase_ = Phase::Idle;
@@ -154,8 +165,8 @@ private:
   int res_ptr_ = 0, res_len_ = 0;
   std::vector<std::uint8_t> exec_;
   int exec_ptr_ = 0;
-  bool exec_byte_ready_ = false;  // a transfer byte is available (delivered/accepted on demand)
-  bool exec_write_ = false;       // true: the host writes into the FDC (write/format/scan)
+  bool exec_byte_ready_ = false; // a transfer byte is available (delivered/accepted on demand)
+  bool exec_write_ = false;      // true: the host writes into the FDC (write/format/scan)
   bool format_mode_ = false;
   // Overrun: a byte the host does not take (or supply) for 8 byte times ends the command with OR.
   bool exec_started_ = false;
@@ -179,9 +190,9 @@ private:
   int pace_start_ = 0;
   std::vector<int> pace_end_;
   std::vector<int> pace_cell_;
-  std::vector<int> seg_end_;            // where each read sector ends in exec_
-  std::vector<std::uint8_t> seg_r_;     // its R
-  std::vector<std::uint8_t> seg_crc_;   // whether its data CRC failed (0/1)
+  std::vector<int> seg_end_;          // where each read sector ends in exec_
+  std::vector<std::uint8_t> seg_r_;   // its R
+  std::vector<std::uint8_t> seg_crc_; // whether its data CRC failed (0/1)
   [[nodiscard]] std::int64_t overrun_cycles() const { return cpu_hz_ * 256 / 1'000'000; }
 
   std::optional<std::vector<TrackSector>> write_list_;
@@ -231,10 +242,9 @@ private:
   int unit_ = 0;
   int side_ = 0;
   bool int_active_ = false;
-  bool tc_ = false;  // TC seen during this command's execution phase
-  bool drq_ = false;             // DMA mode: a byte is ready to be taken or wanted
+  bool tc_ = false;               // TC seen during this command's execution phase
+  bool drq_ = false;              // DMA mode: a byte is ready to be taken or wanted
   bool dma_byte_pending_ = false; // a write byte was taken: raise DRQ again on the next clock
-
 };
 
 } // namespace vitrine::devices

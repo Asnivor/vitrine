@@ -22,7 +22,14 @@ Open items:
 - **Exec, step and trace hooks** for Vitrine's debugger (vAmiga's own debugger is compiled in but not wired up).
 - **The A1000** (its Kickstart is loaded from disk into the WOM) and **AGA** (A1200, A4000, CD32: vAmiga's AGA is
   partial).
-- **Other disk formats** vAmiga reads (extended ADF, DMS, EXE, IMG) are not offered yet; hard drives (HDF) neither.
+- **Other disk formats** vAmiga reads (extended ADF, DMS, EXE, IMG) are not offered yet.
+- **IPF** (the SPS preservation images of the protected originals): Vitrine already decodes IPF into flux and
+  bitstream tracks (`devices/storage/floppy/formats/ipf`); for vAmiga, which does not read IPF itself, the tracks are
+  to be converted into its MFM track data.
+- **Hard drives**: HDF images in vAmiga's hard drive controller, through a media slot.
+- **WHDLoad** (the user's request, 2026-12-19): open the WHDLoad packs users already have (`.lha`, `.lzh`, `.zip`); no
+  tool to make them. At load time the pack would be unpacked onto a temporary hard disk with a startup-sequence that
+  runs its slave, with WHDLoad itself and the Kickstart image files it needs coming from the firmware folder.
 - **vAmigaTS** as a regression suite (section 3).
 - **Picture:** the 768x574 window is fixed; vAmiga's own overscan centring and viewport tracking are not used.
 

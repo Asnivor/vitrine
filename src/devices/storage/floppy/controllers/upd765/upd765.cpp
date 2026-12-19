@@ -27,9 +27,9 @@ constexpr std::uint8_t ST3_TS = 0x08, ST3_T0 = 0x10, ST3_RY = 0x20, ST3_WP = 0x4
 
 // Opcodes (low 5 bits of the command byte).
 constexpr int CmdReadData = 0x06, CmdReadId = 0x0A, CmdSpecify = 0x03, CmdSeek = 0x0F, CmdRecalibrate = 0x07,
-              CmdSenseInt = 0x08, CmdSenseDrive = 0x04, CmdWriteData = 0x05, CmdWriteDeleted = 0x09,
-              CmdFormat = 0x0D, CmdReadDeleted = 0x0C, CmdVersion = 0x10, CmdReadDiagnostic = 0x02,
-              CmdScanEqual = 0x11, CmdScanLow = 0x19, CmdScanHigh = 0x1D;
+              CmdSenseInt = 0x08, CmdSenseDrive = 0x04, CmdWriteData = 0x05, CmdWriteDeleted = 0x09, CmdFormat = 0x0D,
+              CmdReadDeleted = 0x0C, CmdVersion = 0x10, CmdReadDiagnostic = 0x02, CmdScanEqual = 0x11,
+              CmdScanLow = 0x19, CmdScanHigh = 0x1D;
 
 std::uint8_t u8(int v) { return static_cast<std::uint8_t>(v); }
 
@@ -37,7 +37,8 @@ std::uint8_t with_interrupt_code(std::uint8_t st0, std::uint8_t st1, std::uint8_
   if ((st0 & 0xC0) != 0) {
     return st0;
   }
-  const bool error = (st0 & (ST0_EC | ST0_NR)) != 0 || (st1 & (ST1_MA | ST1_NW | ST1_ND | ST1_OR | ST1_DE | ST1_EN)) != 0 ||
+  const bool error = (st0 & (ST0_EC | ST0_NR)) != 0 ||
+                     (st1 & (ST1_MA | ST1_NW | ST1_ND | ST1_OR | ST1_DE | ST1_EN)) != 0 ||
                      (st2 & (ST2_MD | ST2_BC | ST2_WC | ST2_DD)) != 0;
   return error ? u8(st0 | ST0_IC_ABTERM) : st0;
 }
@@ -187,6 +188,19 @@ void Upd765::configure_timing(std::int64_t cpu_clock_hz) {
   }
 }
 
+FluxDisk::Track Upd765::readable_track(FloppyDrive& d) {
+  auto track = d.current_track(side_);
+  if (track && data_rate_kbps != 0) {
+    // two cells a bit
+    const auto kbps =
+        static_cast<std::int64_t>(track->cell_count()) * cpu_hz_ / (2 * std::max(1, d.cycles_per_revolution())) / 1000;
+    if (kbps * 5 < data_rate_kbps * 4 || kbps * 5 > data_rate_kbps * 6) {
+      return nullptr;
+    }
+  }
+  return track;
+}
+
 void Upd765::recompute_timing() { cycles_per_step_ = std::max(1, static_cast<int>(cpu_hz_ * srt_ms_ / 1000)); }
 
 std::vector<TrackSector>* Upd765::write_list() {
@@ -240,7 +254,8 @@ void Upd765::clock(int cpu_cycles) {
   }
   // A drive answering to two unit numbers turns once.
   for (std::size_t i = 0; i < 4; ++i) {
-    if (drives[i] != nullptr && std::find(drives.begin(), drives.end(), drives[i]) == drives.begin() + static_cast<std::ptrdiff_t>(i)) {
+    if (drives[i] != nullptr &&
+        std::find(drives.begin(), drives.end(), drives[i]) == drives.begin() + static_cast<std::ptrdiff_t>(i)) {
       drives[i]->clock(cpu_cycles);
     }
   }
@@ -404,7 +419,7 @@ void Upd765::begin_search(std::int64_t cycles, std::int64_t hlt, bool then_resul
   search_then_result_ = then_result;
   search_cycles_ = search_total_ = cycles;
   search_hlt_ = hlt;
-  head_loaded_cycles_ = INT64_MAX;  // loaded for the whole command
+  head_loaded_cycles_ = INT64_MAX; // loaded for the whole command
   phase_ = Phase::Execution;
 }
 
@@ -550,7 +565,7 @@ void Upd765::step_drive(int u, FloppyDrive& drive, bool outward) {
 // motor started, Sense Interrupt gives &C0 (and the PCN); stopped, &C8.
 void Upd765::poll_ready() {
   for (std::size_t u = 0; u < 4; ++u) {
-    const bool ready = line_ready(drives[u]);
+    const bool ready = ready_all_units || line_ready(drives[u]);
     if (ready != polled_ready_[u]) {
       polled_ready_[u] = ready;
       ready_int_pending_[u] = ready_change_irq;
@@ -595,7 +610,9 @@ std::uint8_t Upd765::read_status() {
     // Just after SEEK or RECALIBRATE the chip is still busy for a moment.
     s = cmd_busy_cycles_ > 0 ? MSR_CB : MSR_RQM;
     break;
-  case Phase::Command: s = MSR_RQM | MSR_CB; break;
+  case Phase::Command:
+    s = MSR_RQM | MSR_CB;
+    break;
   case Phase::Execution:
     if (searching_) {
       s = search_total_ - search_cycles_ < search_hlt_ ? MSR_CB : u8(MSR_CB | MSR_EXM);
@@ -604,14 +621,16 @@ std::uint8_t Upd765::read_status() {
     } else {
       s = MSR_CB | MSR_EXM;
       if (!exec_write_) {
-        s |= MSR_DIO;  // FDC -> CPU
+        s |= MSR_DIO; // FDC -> CPU
       }
       if (exec_byte_ready_) {
         s |= MSR_RQM;
       }
     }
     break;
-  case Phase::Result: s = MSR_RQM | MSR_CB | MSR_DIO; break;
+  case Phase::Result:
+    s = MSR_RQM | MSR_CB | MSR_DIO;
+    break;
   }
   // In DMA mode (SPECIFY with ND = 0) the bytes go by DRQ and DACK, so the MSR never shows the execution
   // phase (bit 5 is NDM, "non-DMA mode execution") or a byte for the CPU. The CPC and the +3 have no DMA
@@ -632,16 +651,16 @@ std::uint8_t Upd765::read_status() {
 std::uint8_t Upd765::read_data() {
   if (phase_ == Phase::Execution) {
     if (exec_write_ || !exec_byte_ready_) {
-      return 0xFF;  // wrong direction
+      return 0xFF; // wrong direction
     }
     const auto b = exec_[static_cast<std::size_t>(exec_ptr_++)];
     exec_started_ = true;
     exec_idle_cycles_ = 0;
     if (byte_cycles_ > 0) {
-      exec_byte_ready_ = false;  // the next comes off the disc in its own time
+      exec_byte_ready_ = false; // the next comes off the disc in its own time
     }
     if (exec_ptr_ >= static_cast<int>(exec_.size())) {
-      begin_post();  // the CRC, then the result phase
+      begin_post(); // the CRC, then the result phase
     } else {
       // Between sectors the chip looks for the next one; a drive no longer ready ends it there.
       for (std::size_t i = 0; i + 1 < seg_end_.size(); ++i) {
@@ -667,7 +686,7 @@ std::uint8_t Upd765::read_data() {
   }
   if (phase_ == Phase::Result) {
     if (res_ptr_ == 0) {
-      lower_int();  // reading the result acknowledges the interrupt
+      lower_int(); // reading the result acknowledges the interrupt
     }
     const auto b = result_[static_cast<std::size_t>(res_ptr_++)];
     if (res_ptr_ >= res_len_) {
@@ -680,7 +699,9 @@ std::uint8_t Upd765::read_data() {
 
 void Upd765::write_data(std::uint8_t data) {
   switch (phase_) {
-  case Phase::Idle: begin_command(data); break;
+  case Phase::Idle:
+    begin_command(data);
+    break;
   case Phase::Command:
     params_[static_cast<std::size_t>(param_count_++)] = data;
     if (param_count_ >= param_needed_) {
@@ -694,7 +715,7 @@ void Upd765::write_data(std::uint8_t data) {
       return;
     }
     if (!exec_write_ || !exec_byte_ready_) {
-      return;  // wrong direction
+      return; // wrong direction
     }
     exec_[static_cast<std::size_t>(exec_ptr_++)] = data;
     exec_idle_cycles_ = 0;
@@ -711,7 +732,8 @@ void Upd765::write_data(std::uint8_t data) {
     }
     break;
   }
-  case Phase::Result: break;
+  case Phase::Result:
+    break;
   }
 }
 
@@ -765,14 +787,24 @@ void Upd765::begin_command(std::uint8_t cmd) {
   case CmdScanLow:
   case CmdScanHigh:
   case CmdWriteData:
-  case CmdWriteDeleted: param_needed_ = 8; break;
-  case CmdFormat: param_needed_ = 5; break;
+  case CmdWriteDeleted:
+    param_needed_ = 8;
+    break;
+  case CmdFormat:
+    param_needed_ = 5;
+    break;
   case CmdReadId:
   case CmdRecalibrate:
-  case CmdSenseDrive: param_needed_ = 1; break;
+  case CmdSenseDrive:
+    param_needed_ = 1;
+    break;
   case CmdSpecify:
-  case CmdSeek: param_needed_ = 2; break;
-  default: param_needed_ = 0; break;
+  case CmdSeek:
+    param_needed_ = 2;
+    break;
+  default:
+    param_needed_ = 0;
+    break;
   }
   // SEEK, RECALIBRATE and the SENSEs have no MT/MF/SK bits: with any set the byte is invalid.
   if ((cmd & 0xE0) != 0 &&
@@ -788,23 +820,57 @@ void Upd765::begin_command(std::uint8_t cmd) {
 
 void Upd765::execute() {
   switch (opcode_) {
-  case CmdSpecify: do_specify(); break;
-  case CmdRecalibrate: do_seek(true); break;
-  case CmdSeek: do_seek(false); break;
-  case CmdSenseInt: do_sense_interrupt(); break;
-  case CmdSenseDrive: do_sense_drive(); break;
-  case CmdReadId: do_read_id(); break;
-  case CmdReadData: do_read_data(false); break;
-  case CmdReadDeleted: do_read_data(true); break;
-  case CmdWriteData: do_write_data(false); break;
-  case CmdWriteDeleted: do_write_data(true); break;
-  case CmdFormat: do_format(); break;
-  case CmdReadDiagnostic: do_read_track(); break;
-  case CmdScanEqual: do_scan(ScanCondition::Equal); break;
-  case CmdScanLow: do_scan(ScanCondition::LowOrEqual); break;
-  case CmdScanHigh: do_scan(ScanCondition::HighOrEqual); break;
-  case CmdVersion: do_version(); break;
-  default: do_invalid(); break;
+  case CmdSpecify:
+    do_specify();
+    break;
+  case CmdRecalibrate:
+    do_seek(true);
+    break;
+  case CmdSeek:
+    do_seek(false);
+    break;
+  case CmdSenseInt:
+    do_sense_interrupt();
+    break;
+  case CmdSenseDrive:
+    do_sense_drive();
+    break;
+  case CmdReadId:
+    do_read_id();
+    break;
+  case CmdReadData:
+    do_read_data(false);
+    break;
+  case CmdReadDeleted:
+    do_read_data(true);
+    break;
+  case CmdWriteData:
+    do_write_data(false);
+    break;
+  case CmdWriteDeleted:
+    do_write_data(true);
+    break;
+  case CmdFormat:
+    do_format();
+    break;
+  case CmdReadDiagnostic:
+    do_read_track();
+    break;
+  case CmdScanEqual:
+    do_scan(ScanCondition::Equal);
+    break;
+  case CmdScanLow:
+    do_scan(ScanCondition::LowOrEqual);
+    break;
+  case CmdScanHigh:
+    do_scan(ScanCondition::HighOrEqual);
+    break;
+  case CmdVersion:
+    do_version();
+    break;
+  default:
+    do_invalid();
+    break;
   }
 }
 
@@ -819,7 +885,7 @@ void Upd765::do_specify() {
   non_dma_ = (params_[1] & 0x01) != 0;
   srt_ms_ = std::max(srt_ms_, 1);
   recompute_timing();
-  phase_ = Phase::Idle;  // no result
+  phase_ = Phase::Idle; // no result
 }
 
 void Upd765::do_seek(bool recalibrate) {
@@ -851,7 +917,7 @@ void Upd765::do_seek(bool recalibrate) {
     seek_nr_[unit_] = true;
     complete_seek(unit_);
   }
-  phase_ = Phase::Idle;  // completion is timed and reported by Sense Interrupt
+  phase_ = Phase::Idle; // completion is timed and reported by Sense Interrupt
 }
 
 void Upd765::do_sense_interrupt() {
@@ -874,16 +940,16 @@ void Upd765::do_sense_interrupt() {
     result_[1] = pcn_[ready_unit];
     res_len_ = 2;
   } else if (unit < 0) {
-    result_[0] = ST0_IC_INVALID;  // nothing pending
+    result_[0] = ST0_IC_INVALID; // nothing pending
     res_len_ = 1;
   } else {
     seek_int_pending_[unit] = false;
     auto st0 = u8(ST0_SE | (unit & 3));
     if (seek_ec_[unit]) {
-      st0 = u8(st0 | ST0_EC | ST0_IC_ABTERM);  // recalibrate gave up after 77 pulses
+      st0 = u8(st0 | ST0_EC | ST0_IC_ABTERM); // recalibrate gave up after 77 pulses
     }
     if (seek_nr_[unit]) {
-      st0 = u8(st0 | ST0_NR | ST0_IC_ABTERM);  // the drive was not ready, or stopped being
+      st0 = u8(st0 | ST0_NR | ST0_IC_ABTERM); // the drive was not ready, or stopped being
     }
     seek_ec_[unit] = seek_nr_[unit] = false;
     result_[0] = st0;
@@ -936,7 +1002,7 @@ void Upd765::do_read_id() {
     enter_result_prepared();
     return;
   }
-  const auto track = d->current_track(side_);
+  const auto track = readable_track(*d);
   std::vector<SectorLocation> locations;
   if (track) {
     locations = decode_locations(mf_, *track, weak_rng, fm_reads);
@@ -957,7 +1023,7 @@ void Upd765::do_read_id() {
   for (const auto& loc : again) {
     std::int64_t wait = cycles_until_cell(track.get(), loc.data_start_cell, id_hlt);
     if (wait == id_hlt) {
-      wait += d->cycles_per_revolution();  // the one just read has gone by
+      wait += d->cycles_per_revolution(); // the one just read has gone by
     }
     if (wait < best) {
       best = wait;
@@ -982,7 +1048,7 @@ void Upd765::do_read_data(bool read_deleted) {
     enter_result_prepared();
     return;
   }
-  const auto track = d->current_track(side_);
+  const auto track = readable_track(*d);
   if (!track) {
     // ready but unformatted here: MA, not NR
     prepare_result_chrn(u8(st0 | ST0_IC_ABTERM), ST1_MA, 0, cyl, head, sector, n);
@@ -1103,7 +1169,7 @@ void Upd765::do_write_data(bool deleted) {
     enter_result_prepared();
     return;
   }
-  const auto track = d->current_track(side_);
+  const auto track = readable_track(*d);
   if (!track) {
     prepare_result_chrn(u8(st0 | ST0_IC_ABTERM), ST1_MA, 0, cyl, head, sector, n);
     enter_result_prepared();
@@ -1147,7 +1213,7 @@ void Upd765::do_write_data(bool deleted) {
   write_gpl_ = params_[6];
   write_gap_cycles_ = 0;
   begin_write_execution(expected, false);
-  seg_end_.clear();  // a drive gone not ready during the search reports the prepared R
+  seg_end_.clear(); // a drive gone not ready during the search reports the prepared R
   // No CM for a write.
   if (missing) {
     prepare_result_chrn(u8(st0 | ST0_IC_ABTERM), ST1_ND, miss_st2, cyl, head, cur_r, n);
@@ -1162,7 +1228,8 @@ void Upd765::do_write_data(bool deleted) {
   const auto locations = decode_locations(mf_, *track, scratch, fm_reads);
   if (static_cast<std::size_t>(write_targets_.front()) < locations.size()) {
     const auto hlt = head_load_cycles();
-    begin_search(cycles_until_cell(track.get(), locations[static_cast<std::size_t>(write_targets_.front())].data_start_cell, hlt),
+    begin_search(cycles_until_cell(track.get(),
+                                   locations[static_cast<std::size_t>(write_targets_.front())].data_start_cell, hlt),
                  hlt, false);
   }
 }
@@ -1242,8 +1309,8 @@ void Upd765::commit_written_sectors(int bytes, std::uint8_t fill) {
     }
     ts.data = std::move(buf);
     ts.deleted = write_deleted_;
-    ts.data_crc_error = false;  // a fresh write lays down a good CRC
-    ts.weak_copies.clear();     // and makes a weak sector solid
+    ts.data_crc_error = false; // a fresh write lays down a good CRC
+    ts.weak_copies.clear();    // and makes a weak sector solid
     offset += ts.size_bytes();
   }
   if (auto* d = active_drive()) {
@@ -1314,7 +1381,7 @@ void Upd765::do_read_track() {
     enter_result_prepared();
     return;
   }
-  const auto track = d->current_track(side_);
+  const auto track = readable_track(*d);
   std::vector<SectorLocation> locations;
   if (track) {
     locations = decode_locations(mf_, *track, weak_rng, fm_reads);
@@ -1359,7 +1426,7 @@ void Upd765::do_read_track() {
       break;
     }
   }
-  st1 |= ST1_EN;  // EOT, or the sectors ran out first
+  st1 |= ST1_EN; // EOT, or the sectors ran out first
   prepare_result_chrn(st0, st1, st2, cyl, head, last_r, n);
   seg_end_.clear();
   pace_end_ = std::move(pace_end);
@@ -1371,7 +1438,8 @@ void Upd765::do_read_track() {
   // READ TRACK starts at the index hole, then reads from the first sector's data field.
   const std::int64_t rev = d->cycles_per_revolution();
   const auto hlt = head_load_cycles();
-  begin_search(cycles_until_cell(track.get(), 0, hlt) + static_cast<std::int64_t>(locations[0].data_start_cell) * rev / track->cell_count(),
+  begin_search(cycles_until_cell(track.get(), 0, hlt) +
+                   static_cast<std::int64_t>(locations[0].data_start_cell) * rev / track->cell_count(),
                hlt, false);
 }
 
@@ -1390,7 +1458,7 @@ void Upd765::do_scan(ScanCondition condition) {
     enter_result_prepared();
     return;
   }
-  const auto track = d->current_track(side_);
+  const auto track = readable_track(*d);
   if (!track) {
     prepare_result_chrn(u8(st0 | ST0_IC_ABTERM), ST1_MA, 0, cyl, head, sector, n);
     enter_result_prepared();
@@ -1470,20 +1538,27 @@ void Upd765::finalize_scan_sector() {
   }
   bool satisfied = false;
   switch (scan_condition_) {
-  case ScanCondition::Equal: satisfied = all_equal; break;
-  case ScanCondition::LowOrEqual: satisfied = all_low; break;
-  case ScanCondition::HighOrEqual: satisfied = all_high; break;
-  case ScanCondition::None: break;
+  case ScanCondition::Equal:
+    satisfied = all_equal;
+    break;
+  case ScanCondition::LowOrEqual:
+    satisfied = all_low;
+    break;
+  case ScanCondition::HighOrEqual:
+    satisfied = all_high;
+    break;
+  case ScanCondition::None:
+    break;
   }
   if (satisfied) {
     if (all_equal) {
-      scan_st2_ |= ST2_SH;  // an exact match reports SH
+      scan_st2_ |= ST2_SH; // an exact match reports SH
     }
     finish_scan();
     return;
   }
   if (scan_index_ + 1 >= static_cast<int>(scan_sectors_.size())) {
-    scan_st2_ |= ST2_SN;  // not met by EOT
+    scan_st2_ |= ST2_SN; // not met by EOT
     finish_scan();
     return;
   }
@@ -1571,7 +1646,7 @@ void Upd765::apply_terminal_count() {
   tc_ = false;
   if (res_len_ != 7 || (result_[0] & 0xC0) != ST0_IC_ABTERM || (result_[1] & ~ST1_EN) != 0 ||
       (result_[2] & ~ST2_CM) != 0) {
-    return;  // (a real error stands)
+    return; // (a real error stands)
   }
   const bool at_eot = result_[5] == params_[5];
   result_[0] = u8(result_[0] & 0x3F);
@@ -1724,7 +1799,7 @@ void Upd765::sync_state(emu::StateArchive& ar) {
     } else {
       // a state from before polling: the lines as they stand, nothing pending
       for (std::size_t u = 0; u < 4; ++u) {
-        polled_ready_[u] = line_ready(drives[u]);
+        polled_ready_[u] = ready_all_units || line_ready(drives[u]);
         ready_int_pending_[u] = false;
       }
     }

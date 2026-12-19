@@ -78,6 +78,13 @@ In the 4 MHz chip's units (2026-11-04): SRT 2-32 ms, HLT 4-508 ms, HUT 32-512 ms
   (MAME's `set_ready_line_connected(false)`). Seeks and Sense Drive Status see every fitted drive
   ready, with or without a disk or its motor, and no ready change interrupts. A read or write still
   needs the disk turning; without one it ends in Not Ready.
+- **`ready_all_units` (2026-12-19):** READY high for all four unit numbers, fitted or not, as on a PC-style board
+  (the Archimedes A5000's 82C710 and the ARM250 machines' 82C711). Leaving reset, the polling reports every unit
+  ready, so four Sense Interrupts give C0 to C3; RISC OS 3.11's ADFS waits for them.
+- **`data_rate_kbps` (2026-12-19):** the data rate the board's separator is set to (the 82C710's CCR: 500, 300, 250
+  or 1000 kbit/s; 0, the default, means any). A track recorded at a rate more than a fifth away reads no address
+  marks (MA), as a double-density disk does at 500 kbit/s; ADFS on the A5000 tells densities apart that way.
+- **`drq()`:** the DMA request line during an execution phase, for a host that polls it (the A5000's FIQ).
 
 ## TC
 

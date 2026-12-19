@@ -6,6 +6,8 @@
 # naming where it came from.
 
 add_library(vitrine_devices STATIC
+  cpu/arm/arm.cpp
+  cpu/arm/arm_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
   storage/tape/formats/pc88_tape/pc88_tape.cpp
   storage/tape/formats/kc_cas/kc_cas_format.cpp
@@ -142,6 +144,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/controllers/wd1772/wd1772.h
   storage/floppy/drives/floppy_drive.cpp
   storage/floppy/drives/floppy_drive.h
+  storage/floppy/formats/acorn/archimedes_formats.cpp
+  storage/floppy/formats/acorn/archimedes_formats.h
   storage/floppy/formats/acorn/acorn_formats.cpp
   storage/floppy/formats/acorn/acorn_formats.h
   storage/floppy/formats/d88/d88.cpp
