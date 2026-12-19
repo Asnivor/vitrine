@@ -7,6 +7,7 @@
 
 add_library(vitrine_devices STATIC
   storage/tape/formats/pc88_tape/pc88_tape.cpp
+  storage/tape/formats/kc_cas/kc_cas_format.cpp
   storage/tape/formats/t77/t77.cpp
   io/upd1990a/upd1990a.cpp
   io/rp5c15/rp5c15.cpp
@@ -441,6 +442,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8257/tests/i8257_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/rp5c15/tests/rp5c15_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/rk_cas/tests/rk_cas_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/kc_cas/tests/kc_cas_tests.cpp
   PARENT_SCOPE)
 
 add_library(vitrine_ymopn STATIC sound/ymopn/ymopn.cpp sound/ymopn/ymopn.h)

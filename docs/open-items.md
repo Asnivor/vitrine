@@ -93,6 +93,7 @@ After the user's archive.org login opened TOSEC 2025, MAME's software lists and 
 | TRS-80 | [trs80.md](trs80.md) Open items | tape SAVE round trip fails (its test is hidden as `[.taperoundtrip]`: CLOAD never finishes; the three-level output recorded as two), `crt_monitor`, printer and UART, Model 4, lower-case modification |
 | Philips VG5000 | [vg5000.md](vg5000.md) Open items | Printer service and setting, EF9345 8x80 and 40-column variable modes and KRC commands |
 | VTech Laser / VZ | [vtech.md](vtech.md) Open items | tape SAVE round trip fails (its test is hidden as `[.taperoundtrip]`: CLOAD never finishes), Loader acceleration (the ROM times every pulse) |
+| Robotron KC 85 | [kc85.md](kc85.md) Open items | D004 floppy interface (declared, not emulated), D002 sub-bus, loader acceleration, tape recording only in CSW, physical OSK rows unverified against a photo, video border/frame-end rendering, TOSEC software survey |
 | VIC-20 | [vic20.md](vic20.md) §10 | VIA CB1 shift modes, Tokra's $9000 test, banked cartridge menus, user port and RS-232, blanking timings |
 | ZX80 | [zx80.md](zx80.md) §9 | Loader acceleration, hi-res tricks, ZX Printer, MicroAce, 8K-ROM keyboard, border widths |
 | ZX81 | [zx81.md](zx81.md) Open items | ZXpand (Larken LDOS is built; no original Larken images), hi-res modes, ZX Printer, Chroma 81, QS sound, Lambda and other clones |

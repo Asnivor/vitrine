@@ -1,0 +1,17 @@
+MAME's Robotron KC 85 driver
+============================
+
+The KC 85 core's memory map, PIO banking, IRM video modes, CTC sound and cassette wiring, CRT
+timing, keyboard protocol and keyboard matrix are derived from MAME:
+
+  src/mame/ddr/kc.cpp, kc.h, kc_m.cpp
+      license:GPL-2.0+
+      copyright-holders:Kevin Thacker, Sandro Ronco
+
+  src/mame/ddr/kc_keyb.cpp, kc_keyb.h
+      license:GPL-2.0+
+      copyright-holders:Kevin Thacker, Sandro Ronco
+
+MAME is distributed under the GNU General Public License version 2 or later.
+Vitrine uses the driver under GPL-3.0-or-later; the full licence text is the
+repository's `LICENSE` (GNU GPL version 3).
