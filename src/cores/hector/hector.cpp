@@ -100,7 +100,7 @@ struct ModelInfo {
 constexpr ModelInfo kModels[] = {
     // id, label, z80, clock, refresh, reset_hr, reset_hr_key, extended, ppi, disc2, minidisc, bank switch, mx, mx80, rom
     {"interact", "Interact Family Computer", false, 2'000'000, 60, false, false, false, false, false, false, false,
-     false, 0x0800},
+     false, false, 0x0800},
     {"hector1", "Hector 1", true, 1'750'000, 60, false, false, false, false, false, false, false, false, false,
      0x1000},
     {"hec2hr", "Hector 2HR", true, 5'000'000, 50, true, true, false, true, false, false, true, false, false, 0x1000},
