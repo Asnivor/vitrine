@@ -37,6 +37,9 @@ applies Vitrine's edits (its `PATCHES` list) and writes `vamiga.cmake`. To chang
 - `Infrastructure/Thread.cpp`, `Thread.h`: Vitrine never launches vAmiga's emulator thread. State changes (power on,
   run, reset) happen in the caller's thread, and with no thread launched the caller counts as both the emulator and
   the user thread in vAmiga's checks.
+- `Components/Amiga.h`, `Memory/Memory.cpp`, `CIA/CIARegs.cpp`: the Amiga counts the reads of its controls (JOY0DAT,
+  JOY1DAT, POT0DAT, POT1DAT, POTGOR, CIA-A's port A and serial register) in `inputPolls`, for Vitrine's lag frames.
+  The count is not part of vAmiga's snapshot; Vitrine compares it before and after each frame.
 
 ## Third-party code inside vAmiga
 

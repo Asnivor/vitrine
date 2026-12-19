@@ -12,8 +12,13 @@ a mouse in port 1 and a joystick in port 2, 48 kHz stereo audio, savestates (vAm
 that replay exactly, memory views (System Bus, Chip RAM), the 68000's registers and disassembly, the 1084S bezel and
 libretro box art.
 
+Lag frames: a frame is lagged when the machine read none of its controls: the custom chips' JOY0DAT, JOY1DAT, POT0DAT,
+POT1DAT and POTGOR, CIA-A's port A (the fire buttons) or its serial register (the keyboard). vAmiga counts those reads
+for Vitrine (a patch in `tools/vamiga/vendor_vamiga.py`, marked "Vitrine:"). Once Kickstart's exec is running its input
+handler reads the mouse counters every vertical blank, so only the reset, the memory check and programs that take the
+machine over without reading the controls give lag frames (test `[amigalag]`).
+
 Open items:
-- **Lag frames:** vAmiga does not report whether the machine read its controls, so no frame counts as lagged.
 - **Exec, step and trace hooks** for Vitrine's debugger (vAmiga's own debugger is compiled in but not wired up).
 - **The A1000** (its Kickstart is loaded from disk into the WOM) and **AGA** (A1200, A4000, CD32: vAmiga's AGA is
   partial).

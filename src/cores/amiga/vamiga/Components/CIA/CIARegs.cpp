@@ -13,6 +13,7 @@
 #include "CIA.h"
 #include "Constants.h"
 #include "Keyboard.h"
+#include "Amiga.h"  // Vitrine
 
 namespace vamiga {
 
@@ -24,6 +25,11 @@ CIA::peek(u16 addr)
     u8 result;
 
     wakeUp();
+
+    // Vitrine: CIA-A's port A (the fire buttons) and its serial register (the keyboard) are controls (lag detection)
+    if (isCIAA() && (addr == 0x00 || addr == 0x0C)) {
+        amiga.inputPolls++;
+    }
 
     switch(addr) {
             

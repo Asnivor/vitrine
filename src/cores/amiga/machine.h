@@ -51,7 +51,8 @@ public:
   Machine& operator=(const Machine&) = delete;
 
   // Runs until Agnus ends the frame (vertical sync); renders the picture into `frame()` and collects the audio.
-  void run_frame();
+  // Returns whether the machine read its controls during the frame (see the patches in tools/vamiga).
+  bool run_frame();
   void hard_reset();
   void soft_reset();
 

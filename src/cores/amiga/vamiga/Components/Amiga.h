@@ -112,6 +112,9 @@ public:
 
 public:
 
+    // Vitrine: the reads of the controls so far (lag detection, src/cores/amiga/machine.cpp); not state
+    i64 inputPolls = 0;
+
     // Host system information
     Host host = Host(*this);
 

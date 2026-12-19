@@ -7,12 +7,11 @@
 
 #include "cores/amiga/machine.h"
 
-#include "vaconfig.h" // vAmiga's headers expect it first
-
 #include "Emulator.h"
 #include "FloppyDisk.h"
 #include "Snapshot.h"
 #include "rvlib/Images/ADF/ADFFile.h"
+#include "vaconfig.h" // vAmiga's headers expect it first
 
 #include <algorithm>
 #include <array>
@@ -58,7 +57,8 @@ std::int16_t to_s16(float sample) {
 struct Machine::Impl {
   vamiga::Emulator emulator;
   vamiga::Amiga& amiga = emulator.main;
-  std::vector<std::uint32_t> frame = std::vector<std::uint32_t>(static_cast<std::size_t>(Frame::kWidth) * Frame::kHeight);
+  std::vector<std::uint32_t> frame =
+      std::vector<std::uint32_t>(static_cast<std::size_t>(Frame::kWidth) * Frame::kHeight);
   std::vector<std::int16_t> audio = std::vector<std::int16_t>(kMaxAudioFramesPerFrame * 2);
   std::size_t audio_samples = 0;
   std::array<float, kMaxAudioFramesPerFrame> left{};
@@ -111,8 +111,9 @@ struct Machine::Impl {
       available = static_cast<std::size_t>(stream.count());
     }
     available = std::min(available, kMaxAudioFramesPerFrame);
-    const std::size_t copied =
-        available == 0 ? 0 : static_cast<std::size_t>(stream.copyStereo(left.data(), right.data(), static_cast<vamiga::isize>(available)));
+    const std::size_t copied = available == 0 ? 0
+                                              : static_cast<std::size_t>(stream.copyStereo(
+                                                    left.data(), right.data(), static_cast<vamiga::isize>(available)));
     for (std::size_t index = 0; index < copied; ++index) {
       audio[index * 2] = to_s16(left[index]);
       audio[index * 2 + 1] = to_s16(right[index]);
@@ -125,7 +126,8 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
   vamiga::Emulator& emulator = impl_->emulator;
   emulator.initialize();
   emulator.set(preset_for(config.model));
-  emulator.set(vamiga::Opt::AMIGA_VIDEO_FORMAT, static_cast<vamiga::i64>(config.ntsc ? vamiga::TV::NTSC : vamiga::TV::PAL));
+  emulator.set(vamiga::Opt::AMIGA_VIDEO_FORMAT,
+               static_cast<vamiga::i64>(config.ntsc ? vamiga::TV::NTSC : vamiga::TV::PAL));
   emulator.set(vamiga::Opt::MEM_CHIP_RAM, config.chip_ram_kb);
   emulator.set(vamiga::Opt::MEM_SLOW_RAM, config.slow_ram_kb);
   emulator.set(vamiga::Opt::MEM_RAM_INIT_PATTERN, static_cast<vamiga::i64>(vamiga::RamInitPattern::ALL_ZEROES));
@@ -151,10 +153,12 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
 
 Machine::~Machine() = default;
 
-void Machine::run_frame() {
+bool Machine::run_frame() {
+  const auto polls = impl_->amiga.inputPolls;
   impl_->amiga.computeFrame();
   impl_->render_frame();
   impl_->collect_audio();
+  return impl_->amiga.inputPolls != polls;
 }
 
 void Machine::hard_reset() {
@@ -162,29 +166,17 @@ void Machine::hard_reset() {
   impl_->empty_audio();
 }
 
-void Machine::soft_reset() {
-  impl_->emulator.softReset();
-}
+void Machine::soft_reset() { impl_->emulator.softReset(); }
 
-const std::uint32_t* Machine::frame() const {
-  return impl_->frame.data();
-}
+const std::uint32_t* Machine::frame() const { return impl_->frame.data(); }
 
-bool Machine::interlaced() const {
-  return impl_->interlaced;
-}
+bool Machine::interlaced() const { return impl_->interlaced; }
 
-std::span<const std::int16_t> Machine::audio() const {
-  return {impl_->audio.data(), impl_->audio_samples};
-}
+std::span<const std::int16_t> Machine::audio() const { return {impl_->audio.data(), impl_->audio_samples}; }
 
-double Machine::frames_per_second() const {
-  return impl_->amiga.nativeRefreshRate();
-}
+double Machine::frames_per_second() const { return impl_->amiga.nativeRefreshRate(); }
 
-std::int64_t Machine::cpu_cycles() const {
-  return impl_->amiga.cpu.getCpuClock();
-}
+std::int64_t Machine::cpu_cycles() const { return impl_->amiga.cpu.getCpuClock(); }
 
 void Machine::set_key(std::uint8_t raw_code, bool down) {
   if (down) {
@@ -247,17 +239,11 @@ std::optional<std::string> Machine::insert_disk(int drive, std::span<const std::
   }
 }
 
-void Machine::eject_disk(int drive) {
-  drive_for(impl_->amiga, drive).ejectDisk();
-}
+void Machine::eject_disk(int drive) { drive_for(impl_->amiga, drive).ejectDisk(); }
 
-bool Machine::drive_motor(int drive) const {
-  return drive_for(impl_->amiga, drive).getMotor();
-}
+bool Machine::drive_motor(int drive) const { return drive_for(impl_->amiga, drive).getMotor(); }
 
-int Machine::drive_cylinder(int drive) const {
-  return static_cast<int>(drive_for(impl_->amiga, drive).currentCyl());
-}
+int Machine::drive_cylinder(int drive) const { return static_cast<int>(drive_for(impl_->amiga, drive).currentCyl()); }
 
 std::vector<std::uint8_t> Machine::save_state() {
   const vamiga::Snapshot snapshot(impl_->amiga);
@@ -279,17 +265,11 @@ std::uint8_t Machine::peek(std::uint32_t address) const {
   return impl_->amiga.mem.spypeek8<vamiga::Accessor::CPU>(address);
 }
 
-void Machine::poke(std::uint32_t address, std::uint8_t value) {
-  impl_->amiga.mem.patch(address, value);
-}
+void Machine::poke(std::uint32_t address, std::uint8_t value) { impl_->amiga.mem.patch(address, value); }
 
-std::uint8_t* Machine::chip_ram() {
-  return impl_->amiga.mem.chip;
-}
+std::uint8_t* Machine::chip_ram() { return impl_->amiga.mem.chip; }
 
-std::size_t Machine::chip_ram_size() const {
-  return static_cast<std::size_t>(impl_->amiga.mem.getConfig().chipSize);
-}
+std::size_t Machine::chip_ram_size() const { return static_cast<std::size_t>(impl_->amiga.mem.getConfig().chipSize); }
 
 CpuRegisters Machine::registers() const {
   const vamiga::CPU& cpu = impl_->amiga.cpu;

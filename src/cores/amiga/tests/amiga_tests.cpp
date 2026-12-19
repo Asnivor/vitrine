@@ -22,10 +22,9 @@ namespace {
 
 using namespace vitrine;
 const auto kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
-const auto kWorkbench13 =
-    kLocal / "amiga/tosec/Commodore/Amiga/Operating Systems/Workbench" /
-    "Workbench v1.3 rev 34.20 (1988)(Commodore)(A500-A2000)(GB)(Disk 1 of 2)(Workbench)" /
-    "Workbench v1.3 rev 34.20 (1988)(Commodore)(A500-A2000)(GB)(Disk 1 of 2)(Workbench).adf";
+const auto kWorkbench13 = kLocal / "amiga/tosec/Commodore/Amiga/Operating Systems/Workbench" /
+                          "Workbench v1.3 rev 34.20 (1988)(Commodore)(A500-A2000)(GB)(Disk 1 of 2)(Workbench)" /
+                          "Workbench v1.3 rev 34.20 (1988)(Commodore)(A500-A2000)(GB)(Disk 1 of 2)(Workbench).adf";
 
 std::vector<std::uint8_t> read_file(const std::filesystem::path& path) {
   std::ifstream file(path, std::ios::binary);
@@ -105,6 +104,27 @@ TEST_CASE("Amiga 500: each Kickstart and model starts (local)", "[amiga][amigabo
     INFO(model << " with Kickstart " << kickstart);
     CHECK(colours(*session).size() >= 4);
   }
+}
+
+TEST_CASE("Amiga 500: Kickstart reads the controls every frame once it is up (local)", "[amiga][amigalag]") {
+  // Lag frames are the ones in which nothing read the controls. Kickstart's input handler reads the mouse counters
+  // every vertical blank once exec is running, so the insert-disk screen has none; the reset and memory check
+  // before it are lag frames.
+  auto session = boot();
+  const auto input = session->make_input();
+  int lagged_early = 0;
+  int lagged_late = 0;
+  for (int frame = 0; frame < 400; ++frame) {
+    const bool lagged = session->run_frame(input, {false, true}).lagged;
+    if (lagged && frame < 10) {
+      ++lagged_early;
+    }
+    if (lagged && frame >= 300) {
+      ++lagged_late;
+    }
+  }
+  CHECK(lagged_early > 0);
+  CHECK(lagged_late == 0);
 }
 
 TEST_CASE("Amiga 500: 600 frames give 12 seconds of audio at 50 Hz (local)", "[amiga][amigasound]") {

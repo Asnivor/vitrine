@@ -68,8 +68,8 @@ std::span<const FirmwareRequirement> amiga_firmware() {
   static const std::vector<FirmwareRequirement> kFirmware = [] {
     std::vector<FirmwareRequirement> list;
     for (const Kickstart& kickstart : kKickstarts) {
-      list.push_back({kickstart.firmware_id, kickstart.description, false,
-                      {{kickstart.sha1, kickstart.size, kickstart.label}}});
+      list.push_back(
+          {kickstart.firmware_id, kickstart.description, false, {{kickstart.sha1, kickstart.size, kickstart.label}}});
     }
     return list;
   }();
@@ -129,7 +129,8 @@ public:
       kickstart_setting = info.default_kickstart;
     }
     const Kickstart& kickstart = kickstart_for(kickstart_setting);
-    std::optional<std::vector<std::uint8_t>> rom = params.firmware ? params.firmware(kickstart.firmware_id) : std::nullopt;
+    std::optional<std::vector<std::uint8_t>> rom =
+        params.firmware ? params.firmware(kickstart.firmware_id) : std::nullopt;
     if (!rom) {
       throw std::runtime_error(std::string("Missing Amiga firmware: ") + kickstart.description + " (" +
                                kickstart.firmware_id + ")");
@@ -198,11 +199,14 @@ public:
 
   FrameResult run_frame(const InputFrame& input, RunFlags) override {
     apply_input(input);
-    machine_->run_frame();
+    // A lag frame is one in which the machine read none of its controls (the custom chips' JOYxDAT, POTxDAT and
+    // POTGOR, CIA-A's port A and the keyboard's serial register).
+    counters_.is_lag = !machine_->run_frame();
+    if (counters_.is_lag) {
+      ++counters_.lag_count;
+    }
     ++counters_.frame;
-    // vAmiga does not report whether the machine read its controls, so no frame is counted as lagged.
-    counters_.is_lag = false;
-    return {false, 0};
+    return {counters_.is_lag, 0};
   }
 
   void sync_state(StateArchive& archive) override {

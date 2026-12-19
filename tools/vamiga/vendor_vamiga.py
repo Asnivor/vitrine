@@ -161,6 +161,23 @@ PATCHES = [
      "    if (!isLaunched()) {\n\n        throw CoreError(CoreError::NOT_LAUNCHED,\n"
      "                        \"The emulator thread has not been launched yet. Missing call to launch().\");\n    }\n",
      "    // Vitrine: no emulator thread; state changes run in the caller's thread.\n"),
+    # Lag detection: the machine counts the reads of its controls (the mouse and joystick counters, the pot and
+    # button lines, CIA-A's fire buttons and the keyboard's serial register); a frame with none is a lag frame.
+    ("Components/Amiga.h", "    // Host system information\n    Host host = Host(*this);\n",
+     "    // Vitrine: the reads of the controls so far (lag detection, src/cores/amiga/machine.cpp); not state\n"
+     "    i64 inputPolls = 0;\n\n"
+     "    // Host system information\n    Host host = Host(*this);\n"),
+    ("Components/Memory/Memory.cpp", "u16\nMemory::peekCustom16(u32 addr)\n{\n    u16 result;\n",
+     "u16\nMemory::peekCustom16(u32 addr)\n{\n    u16 result;\n\n"
+     "    // Vitrine: JOY0DAT, JOY1DAT, POT0DAT, POT1DAT and POTGOR are the controls (lag detection)\n"
+     "    if (auto reg = addr & 0x1FE; reg == 0x00A || reg == 0x00C || reg == 0x012 || reg == 0x014 || reg == 0x016) {\n"
+     "        amiga.inputPolls++;\n    }\n"),
+    ("Components/CIA/CIARegs.cpp", '#include "Keyboard.h"\n', '#include "Keyboard.h"\n#include "Amiga.h"  // Vitrine\n'),
+    ("Components/CIA/CIARegs.cpp", "    u8 result;\n\n    wakeUp();\n\n    switch(addr) {\n            \n        case 0x00: // CIA_DATA_PORT_A\n",
+     "    u8 result;\n\n    wakeUp();\n\n"
+     "    // Vitrine: CIA-A's port A (the fire buttons) and its serial register (the keyboard) are controls (lag detection)\n"
+     "    if (isCIAA() && (addr == 0x00 || addr == 0x0C)) {\n        amiga.inputPolls++;\n    }\n\n"
+     "    switch(addr) {\n            \n        case 0x00: // CIA_DATA_PORT_A\n"),
 ]
 
 

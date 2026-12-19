@@ -2999,6 +2999,11 @@ Memory::peekCustom16(u32 addr)
 {
     u16 result;
 
+    // Vitrine: JOY0DAT, JOY1DAT, POT0DAT, POT1DAT and POTGOR are the controls (lag detection)
+    if (auto reg = addr & 0x1FE; reg == 0x00A || reg == 0x00C || reg == 0x012 || reg == 0x014 || reg == 0x016) {
+        amiga.inputPolls++;
+    }
+
     switch ((addr >> 1) & 0xFF) {
 
         case 0x002 >> 1: // DMACONR
