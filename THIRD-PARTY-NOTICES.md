@@ -89,6 +89,7 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 
 | MAME's Microbee driver and .tap format (the machine's wiring, memory map, PIO wiring, SY6545 video, keyboard matrix names, palette, banking, and the .tap FSK waveform), ported to C++ | MAME (github.com/mamedev/mame), `src/mame/ausnz/mbee.cpp`, `mbee.h`, `mbee_m.cpp`, `mbee_v.cpp` and `src/lib/formats/mbee_cas.cpp`, copyright-holder Robbbert | BSD-3-Clause (`licenses/MAME-microbee-BSD-3-Clause.txt`) | `src/cores/microbee/microbee.cpp`, `microbee_tape.*`, `keyboard.*` |
 
+| MAME (the Ohio Scientific Superboard II, Challenger 1P and UK101 driver, video and machine definitions) | MAME `src/mame/osi/osi.cpp`, `osi.h`, `osi_v.cpp`, copyright-holders Curt Coder, Robbbert and Wilbert Pol: the memory maps, input ports and keyboard matrix, 540/630 video modes, palette, sound interfaces, cassette timers and the ROM identities | BSD-3-Clause (`licenses/MAME-osi-BSD-3-Clause.txt`) | `src/cores/osi/osi.cpp`, `firmware.h`, `keyboard.*`, `video.*`, `cassette.*` |
 ## Shipped data files (not compiled into the program)
 
 | Component | Upstream | Licence | Files in Vitrine |

@@ -2250,6 +2250,23 @@ body .dropdown-sheet {
 .osk.nascom .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
 .osk.nascom .osk-key.down .lg-top1, .osk.nascom .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Ohio Scientific / Compukit keyboard (cores/osi/keyboard.cpp): a dark case with charcoal keys and white legends;
+   the SHIFT/RETURN modifiers in amber. */
+.osk.osi { background-color: #1c1d1fee; border-color: #4a4c50; }
+.osk.osi .osk-row { height: 48dp; }
+.osk.osi .osk-key {
+  height: 44dp; border-radius: 3dp; color: #f4f1e8;
+  background-color: #34363b; border: 1dp #4c4f55; border-bottom-color: #17181a; border-right-color: #26282c;
+}
+.osk.osi .osk-key:hover { background-color: #444750; }
+.osk.osi .osk-key.modifier { background-color: #232428; border-color: #3b3d42; border-bottom-color: #0f1012; color: #f0c46a; }
+.osk.osi .osk-key.modifier:hover { background-color: #2e3035; }
+.osk.osi .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.osi .lg-top1 { left: 6dp; top: 3dp; font-size: 8.5dp; color: #d8d4c8; }
+.osk.osi .lg-main1 { left: 6dp; top: 16dp; font-size: 15dp; }
+.osk.osi .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.osi .osk-key.down .lg-top1, .osk.osi .osk-key.down .osk-label { color: #ffffff; }
+
 .osk.zx81 { background-color: #17191df2; border-color: #54565b; }
 .osk.zx81 .osk-row { height: 39dp; }
 .osk.zx81 .osk-key { border-radius: 0; background-color: #101821; border-color: #5c849d; color: #edf9ff; }

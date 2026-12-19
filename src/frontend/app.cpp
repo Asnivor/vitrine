@@ -1861,6 +1861,10 @@ const BezelModel* App::machine_monitor() const {
   if (core == "galaksija") {
     return find_bezel("bwtv");  // a monochrome TV of the period
   }
+  if (core == "osi") {
+    // the Superboard II and UK101 were shown on a black-and-white TV; the Challenger 1P's 630 board is in colour
+    return find_bezel(session_->sync_settings().get_string("model") == "Challenger 1P" ? "tv" : "bwtv");
+  }
   if (core == "nascom") {
     // the Nascoms were usually shown on a monochrome monitor or a portable black-and-white TV
     return find_bezel("bwtv");
