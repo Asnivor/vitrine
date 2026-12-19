@@ -343,6 +343,13 @@ target_link_libraries(vitrine_devices PUBLIC vitrine_sid)
 target_sources(vitrine_devices PRIVATE
   storage/tape/formats/rk_cas/rk_cas_format.cpp)
 
+# The Micronique Hector's cassette format (.k7/.cin/.for) and the TI SN76477 sound generator.
+target_sources(vitrine_devices PRIVATE
+  storage/tape/formats/hector_tape/hector_tape.cpp
+  storage/tape/formats/hector_tape/hector_tape.h
+  sound/sn76477/sn76477.cpp
+  sound/sn76477/sn76477.h)
+
 # The Intel 8275 CRT controller and 8257 DMA controller (the Radio-86RK family).
 target_sources(vitrine_devices PRIVATE
   video/i8275/i8275.cpp
@@ -446,6 +453,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/rp5c15/tests/rp5c15_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/rk_cas/tests/rk_cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/kc_cas/tests/kc_cas_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/hector_tape/tests/hector_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/sn76477/tests/sn76477_tests.cpp
   PARENT_SCOPE)
 
 add_library(vitrine_ymopn STATIC sound/ymopn/ymopn.cpp sound/ymopn/ymopn.h)

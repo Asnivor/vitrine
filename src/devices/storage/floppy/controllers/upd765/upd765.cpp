@@ -203,6 +203,13 @@ std::vector<TrackSector>* Upd765::write_list() {
 void Upd765::reset() {
   phase_ = Phase::Idle;
   tc_ = false;
+  if (drq_) {
+    drq_ = false;
+    if (host != nullptr) {
+      host->on_fdc_data_request(false);
+    }
+  }
+  dma_byte_pending_ = false;
   param_count_ = res_ptr_ = res_len_ = exec_ptr_ = 0;
   write_gap_cycles_ = 0;
   exec_byte_ready_ = exec_write_ = format_mode_ = exec_started_ = false;
@@ -225,6 +232,12 @@ void Upd765::reset() {
 // ---- the clock: drives, overlapped seeks, and the timing of the execution phase ----
 
 void Upd765::clock(int cpu_cycles) {
+  // In DMA mode a write byte is followed by a fresh DRQ on the next cycle (a low-high edge for the
+  // host's NMI): the chip asks for the next byte then.
+  if (dma_byte_pending_ && phase_ == Phase::Execution && exec_write_) {
+    dma_byte_pending_ = false;
+    exec_byte_ready_ = true;
+  }
   // A drive answering to two unit numbers turns once.
   for (std::size_t i = 0; i < 4; ++i) {
     if (drives[i] != nullptr && std::find(drives.begin(), drives.end(), drives[i]) == drives.begin() + static_cast<std::ptrdiff_t>(i)) {
@@ -293,6 +306,7 @@ void Upd765::clock(int cpu_cycles) {
       }
     }
   }
+  update_drq();
 }
 
 void Upd765::end_search() {
@@ -698,6 +712,38 @@ void Upd765::write_data(std::uint8_t data) {
     break;
   }
   case Phase::Result: break;
+  }
+}
+
+std::uint8_t Upd765::dma_read() {
+  if (non_dma_ || phase_ != Phase::Execution || exec_write_ || !exec_byte_ready_) {
+    return 0xFF;
+  }
+  const std::uint8_t value = read_data();
+  update_drq();
+  return value;
+}
+
+void Upd765::dma_write(std::uint8_t value) {
+  if (non_dma_ || phase_ != Phase::Execution || !exec_write_ || !exec_byte_ready_) {
+    return;
+  }
+  write_data(value);
+  if (phase_ == Phase::Execution && exec_write_ && exec_byte_ready_ && write_gap_cycles_ == 0) {
+    // the byte was taken: drop DRQ and ask for the next one on the next clock (an edge for NMI)
+    exec_byte_ready_ = false;
+    dma_byte_pending_ = true;
+  }
+  update_drq();
+}
+
+void Upd765::update_drq() {
+  const bool want = !non_dma_ && phase_ == Phase::Execution && !post_ && !searching_ && exec_byte_ready_;
+  if (want != drq_) {
+    drq_ = want;
+    if (host != nullptr) {
+      host->on_fdc_data_request(want);
+    }
   }
 }
 
@@ -1591,7 +1637,7 @@ void Upd765::lower_int() {
 }
 
 void Upd765::sync_state(emu::StateArchive& ar) {
-  ar.section("Upd765", 3, [&] {
+  ar.section("Upd765", 4, [&] {
     ar.sync("phase", phase_);
     ar.sync("opcode", opcode_);
     ar.sync("mt", mt_);
@@ -1703,6 +1749,13 @@ void Upd765::sync_state(emu::StateArchive& ar) {
       ar.sync("tc", tc_);
     } else {
       tc_ = false;
+    }
+    if (!ar.is_reading() || ar.section_version() >= 4) {
+      ar.sync("drq", drq_);
+      ar.sync("dma_byte_pending", dma_byte_pending_);
+    } else {
+      drq_ = false;
+      dma_byte_pending_ = false;
     }
     auto weak_state = weak_rng.state();
     ar.sync("weak_rng", weak_state);
