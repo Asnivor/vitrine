@@ -152,10 +152,16 @@ ring modulator, and the noise's clock sources and `2^n - 1` lengths.
 3. **The BASIC cartridge with EXDOS** has not been booted together (the EXDOS ROM uses pages &20-&21; the cartridge
    is mapped at page &04, MAME's cartslot window). Both EXOS models and EXDOS have been tested without it.
 4. **Tape loader acceleration** for EXOS's tape loader: not built. No real recorded Enterprise tape exists locally,
-   so tape playback has not been checked against a capture. **Recording is wired but untested** (2026-12-18): Dave's
-   B7 output goes to the deck while B5's REMOTE 1 is on, and Record Tape and the blank CSW exist, but no test has yet
-   saved from IS-BASIC and loaded the recording back (the tests reach EXOS and the Word Processor, not BASIC). That
-   round trip is the next step, and the first test of the tape signal in either direction.
+   so tape playback has not been checked against a capture. **The SAVE round trip does not load yet** (2026-12-19,
+   its test hidden as `[.taperoundtrip]`). The tape output is now Dave's left-hand output, as MAME's `dave_lh_w`
+   wires it (the cassette level is whether the left D/A is non-zero; followed here for the left channel's D/A mode,
+   register 7 bit 3 with the level in register 8), recorded while REMOTE 1 runs; B7 carries only the serial lines.
+   IS-BASIC's `SAVE "T"` then records about 60 s: a leader of half-pulses near 430 us and some 900 longer and shorter
+   ones. On a fresh machine `LOAD "T"` reads B6 about four million times and sees every edge of it, with either
+   polarity of the input bits, but never finishes. Next: read EXOS's tape routines (segment 0) for how it drives the
+   output (D/A or a tone channel gated by its sync bit) and how it times the input, and compare.
+   The test also found that IS-BASIC drops the first keys after it starts (a Return first fixes it), and that the
+   keys named `Key 1` and `Key 0` do not type 1 and 0 (item 1).
 5. **`.dtf`, `.com`, `.prg`, `.bas` and the EXOS-module `.tap`** are not loader media yet; the `.img` disks and
    the cartridge are. A program-file slot (an EXDOS disk built in memory holding the file, or the file put into RAM as
    EXOS's loader would) would make TOSEC's 1,500 `.com` files load at once.

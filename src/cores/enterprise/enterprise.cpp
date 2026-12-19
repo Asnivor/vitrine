@@ -234,6 +234,7 @@ private:
   void write(std::uint16_t a, std::uint8_t v);
   std::uint8_t in(std::uint16_t port);
   void out(std::uint16_t port, std::uint8_t v);
+  void record_tape_out();
   [[nodiscard]] std::uint8_t exdos_status() const;
   void exdos_write(std::uint8_t value);
   void read_controls(const InputFrame& input);
@@ -646,6 +647,9 @@ void Enterprise::out(std::uint16_t port, std::uint8_t v) {
   }
   if (lo >= 0xA0 && lo <= 0xAF) {
     dave_.write_port(lo, v);
+    if (lo == 0xA7 || lo == 0xA8) {
+      record_tape_out();
+    }
     return;
   }
   if (lo >= 0xB0 && lo <= 0xBF) {
@@ -660,12 +664,25 @@ void Enterprise::out(std::uint16_t port, std::uint8_t v) {
       }
     }
     dave_.write_port(lo, v);
-    if (lo == 0xB7 && deck_.recording()) {
-      const bool motor = (dave_.keyboard_control() & 0x40) != 0;
-      deck_.record_level(motor && (dave_.b7() & 0x80) != 0, now());
+    if (lo == 0xB5) {
+      record_tape_out();
     }
     return;
   }
+}
+
+// The tape output is Dave's left-hand audio output (MAME's ep64.cpp, dave_lh_w: the cassette's level is whether the
+// left D/A is non-zero). EXOS writes the tape with the left channel in D/A mode (register 7 bit 3), the level in
+// register 8; the tone channels' contribution to the left output is not followed here. Recorded while REMOTE 1 (B5
+// bit 6) runs the motor.
+void Enterprise::record_tape_out() {
+  if (!deck_.recording()) {
+    return;
+  }
+  const auto& regs = dave_.registers();
+  const bool motor = (dave_.keyboard_control() & 0x40) != 0;
+  const bool dac = (regs[7] & 0x08) != 0 && (regs[8] & 0x3F) != 0;
+  deck_.record_level(motor && dac, now());
 }
 
 void* Enterprise::query_service(ServiceId id) {

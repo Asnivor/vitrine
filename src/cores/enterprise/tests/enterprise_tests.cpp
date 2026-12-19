@@ -6,6 +6,7 @@
 // built-in joystick; the media slots take the formats the TOSEC set has.
 
 #include "cores/registry.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/state/codec.h"
@@ -129,7 +130,7 @@ void tap(host::Session& s, const char* key, bool shift = false) {
   if (shift) {
     in.set_pressed(*s.controller().find_button("Key Space 2"), true);
   }
-  for (int i = 0; i < 2; ++i) {
+  for (int i = 0; i < 4; ++i) {
     s.run_frame(in);
   }
   run(s, 8);
@@ -461,8 +462,8 @@ TEST_CASE("Enterprise: a run with EXDOS and a disk is deterministic and its stat
   CHECK(s->digest() == expected);
 }
 
-// Hidden until fixed (the core's doc, open items): the recording does not load back yet: IS-BASIC SAVE and LOAD run,
-// but RUN does not print 42 (the screen reads back garbled).
+// Hidden until fixed (the core's doc, Open items 4): IS-BASIC saves the program (SAVE returns ok, the recording has
+// a leader and data), and a fresh machine reads every edge of it through B6, but LOAD does not finish.
 TEST_CASE("Enterprise: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[.taperoundtrip]") {
   if (!have_firmware()) {
     SKIP("the Enterprise's EXOS ROMs are not in tests/data/local/firmware/enterprise");
@@ -475,7 +476,10 @@ TEST_CASE("Enterprise: a BASIC SAVE to a blank tape loads back on a fresh machin
   auto source = boot("Ep128", {{"exdos", "false"}, {"auto_tape", "false"}});
   source->insert_media(1, read_file(basic), "ep64_basic_2.1.rom"); // (the cartridge slot without EXDOS)
   run(*source, 600);
-  type_line(*source, "10 PRINT 42");
+  // IS-BASIC drops the first keys it is given after starting: a Return first, then the line.
+  tap(*source, "Key Return");
+  run(*source, 100);
+  type_line(*source, "2 PRINT 42");  // (not 10: the keys labelled 1 and 0 type something else, Open items 1)
   tap(*source, "Key Return");
   run(*source, 150);
 
@@ -496,11 +500,20 @@ TEST_CASE("Enterprise: a BASIC SAVE to a blank tape loads back on a fresh machin
   REQUIRE(bay != nullptr);
   const auto written = bay->written(0, 0);
   REQUIRE(written.has_value());
+  REQUIRE_FALSE(written->image.empty());
+  const auto recorded = devices::read_tape(written->image);
+  std::size_t pulse_count = 0;
+  for (const auto& block : recorded) {
+    pulse_count += block.periods.size();
+  }
+  CHECK(pulse_count > 100);
 
   auto destination = boot("Ep128", {{"exdos", "false"}, {"auto_tape", "false"}});
   destination->insert_media(1, read_file(basic), "ep64_basic_2.1.rom"); // (the cartridge slot without EXDOS)
   run(*destination, 600);
   destination->insert_media(0, written->image, "saved.csw");
+  tap(*destination, "Key Return");
+  run(*destination, 100);
   type_line(*destination, "LOAD \"T\"");
   tap(*destination, "Key Return");
   tap(*destination, "Play Tape");
