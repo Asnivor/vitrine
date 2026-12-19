@@ -12,7 +12,7 @@ border) is checked, the keyboard types through the controller's buttons, real In
 CSW tape that a fresh 2HR+ loads and `RUN`s to print 42, the TOSEC `[BIN]` files run from their
 raw load address, the SN76477 and one-bit sounds play, and the Disc II and mini-disc controller
 paths read and write blank formatted images. Loader acceleration, CP/M / disk-BASIC booting,
-the printer and an MX 80c 80-column video test are open items (see below).
+an MX 80c 80-column video test remain open items (see below).
 
 ## The machines
 
@@ -55,7 +55,11 @@ exactly 20 ms; 60 Hz alternates 2,333,333 and 2,333,334 master ticks over three 
 - **8255 PPI**: on the 2HR/Victor/2HR+ every I/O port is the PPI's four registers (A, B, C,
   command); HRX uses F0-FF, the MX F0-F3, the mini-disc F0-FF plus 04-07 (WD1793) and 08 (drive
   control). Port A/B/C carry the printer strobe and the Disc II's byte handshake (PC1/PC2 low move
-  a byte, PC4/PC5 report a byte ready, PC7 is printer not-busy).
+  a byte, PC4/PC5 report a byte ready, PC7 is printer not-busy). The printer takes port A as PC0
+  rises. BASIC III strobes it with the 8255's bit set/reset control words (port A, then PC0 set and
+  cleared), which MAME stores as the mode word: MAME prints only when port A is written with PC0
+  already high, so its LPRINT prints nothing. PC7 always reads ready, as in MAME, so LPRINT never
+  waits when no printer is fitted.
 - **Disc II** (HRX and MX): its own Z80 at 4 MHz with its ROM banked at 0000-3FFF (switched to
   RAM by any read/write of ports 00-0F), RAM at 4000-FFFF, the byte handshake at ports 30/40/50,
   the uPD765 status/data at 60/61 and the DMA data port at 70. An output to 50 controls the
@@ -126,6 +130,10 @@ Bomber); loader acceleration is not implemented.
 - Both disk types expose `DriveActivity` ("5.25inch" / "3.5inch"), `DiskInfo` (sector layout)
   and write protection.
 
+The models with the 8255 expose `emu::Printer` when the `printer` sync setting is on. `printed()`
+holds the bytes strobed out in the last frame; the buffer is reserved and the output is not part
+of the state.
+
 ## Controls
 
 | Control | Action |
@@ -142,10 +150,12 @@ legend. The on-screen keyboard shape is `hector`.
 
 ## Settings
 
-Only the sync setting `model` (`interact`, `hector1`, `hec2hr`, `victor`, `hec2hrp` (default),
-`hec2hrx`, `hec2mdhrx`, `hec2mx40`, `hec2mx80`). There are no cosmetic settings and no
-per-model sync settings beyond `model`. The launcher card is "Micronique Hector", maker
-"Micronique".
+The sync setting `model` (`interact`, `hector1`, `hec2hr`, `victor`, `hec2hrp` (default),
+`hec2hrx`, `hec2mdhrx`, `hec2mx40`, `hec2mx80`) and the sync setting `printer` (default false)
+are available. The printer setting applies to the models with an 8255 PPI:
+`hec2hr`, `victor`, `hec2hrp`, `hec2hrx`, `hec2mdhrx`, `hec2mx40` and `hec2mx80`;
+`interact` and `hector1` expose no printer service because they have no PPI. There are no cosmetic
+settings. The launcher card is "Micronique Hector", maker "Micronique".
 
 ## Firmware
 
@@ -203,7 +213,9 @@ frame audio lengths; the on-screen keyboard rows, legends, joystick/paddle input
 the Disc II with a blank formatted 200K image (the Disc II ROM reports "DISQUETTE ... MAUVAISE",
 drive A spins and the DiskInfo report shows ten 512-byte sectors); the mini-disc menu, WD1793
 Read Address (C=0 H=0 R=1 N=2) and Write Sector with `.hmd` write-back; and savestate replay on
-all nine models. Shared device tests: `src/devices/sound/sn76477/tests` and
+all nine models. BASIC III `LPRINT "hello"` on the 2HR+ prints `hello` and a carriage return
+through `emu::Printer`; with the printer off there is no service, and the Interact has none.
+Shared device tests: `src/devices/sound/sn76477/tests` and
 `src/devices/storage/tape/formats/hector_tape/tests` (tag `[hector]`).
 
 Verified so far: `[hector]` passed 2110 assertions in 15 cases (see the progress log for the
@@ -218,8 +230,6 @@ and the shared `[floppy]`, `[upd765]`, `[wd1793]`, `[osk]` and `[allcores]` tags
 - **CP/M and disk BASIC boot** are untested: there are no disk images in the local media. The
   Disc II controller path is tested only as far as the ROM's disk-boot attempt on a blank
   formatted image and the uPD765's own shared tests; no CP/M or Hector disk was booted.
-- **Printer**: the 8255 printer strobe/output is wired to the port A writes but no Printer
-  service is exposed (MAME's printer output is not modelled).
 - **MX 80c 80-column video** is implemented (`hector_80c`) but has no dedicated picture test;
   MAME marks MX 80c software incompatible with the other models.
 - **Timing accuracy**: the Interact's 8080 is stepped an instruction at a time (the 8080 core

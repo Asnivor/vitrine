@@ -21,6 +21,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -70,7 +71,7 @@ std::vector<std::uint8_t> read_file(const std::filesystem::path& path) {
   return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
-std::unique_ptr<host::Session> boot(const std::string& model = "hec2hrp") {
+std::unique_ptr<host::Session> boot(const std::string& model = "hec2hrp", bool printer = false) {
   const auto& factory = cores::hector_factory();
   static host::FirmwareManager manager(kLocal / "firmware", {});
   host::SessionOptions options;
@@ -80,6 +81,7 @@ std::unique_ptr<host::Session> boot(const std::string& model = "hec2hrp") {
   }
   emu::SettingsValues sync(factory.sync_schema());
   sync.set("model", model);
+  sync.set("printer", printer);
   return std::make_unique<host::Session>(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
 }
 
@@ -403,6 +405,42 @@ TEST_CASE("Hector models boot to their menus (local)", "[hector][hectorboot]") {
       CHECK(pixel(*session, view.width - 1, view.height - 1) == 0xFF000000u);
     }
   }
+}
+
+TEST_CASE("Hector BASIC printer output and BUSY state (local)", "[hector][printer]") {
+  if (!have_fonts()) {
+    SKIP("Missing local Hector firmware");
+  }
+  const auto print_hello = [](bool fitted) {
+    auto session = boot("hec2hrp", fitted);
+    REQUIRE((session->core().service<emu::Printer>() != nullptr) == fitted);
+    run(*session, 180);
+    press(*session, "Key 3");
+    run(*session, 120);
+    type_line(*session, "LPRINT \"HELLO\"");
+    // The printer service keeps one frame's bytes: collect them frame by frame, from the Return that runs LPRINT.
+    const auto* printer = session->core().service<emu::Printer>();
+    std::string out;
+    auto enter = session->make_input();
+    enter.set_pressed(*session->controller().find_button("Key Return"), true);
+    const auto idle = session->make_input();
+    for (int frame = 0; frame < 120; ++frame) {
+      session->run_frame(frame < 5 ? enter : idle);
+      if (printer != nullptr) {
+        for (const auto byte : printer->printed()) {
+          out.push_back(static_cast<char>(byte));
+        }
+      }
+    }
+    return out;
+  };
+  // (the typed letters reach BASIC in lower case, and LPRINT ends the line with a carriage return)
+  CHECK(print_hello(true) == "hello\r");
+  CHECK(print_hello(false).empty());
+
+  auto interact = boot("interact", true);
+  CHECK(interact->core().service<emu::Printer>() == nullptr);
+  run(*interact, 30);
 }
 
 TEST_CASE("Hector keyboard types through the controller on every model (local)", "[hector][hectorkeyboard]") {

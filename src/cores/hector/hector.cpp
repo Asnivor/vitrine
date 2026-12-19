@@ -88,6 +88,7 @@ struct ModelInfo {
   bool reset_hr;     // MAME machine_reset's hector_reset(hr, ...)
   bool reset_hr_key; // MAME m_is_hr: what the Reset key's branch does (and the bank/disc2 reset)
   bool extended;     // banked RAM/ROM (HRX, MX, HRX mini-disc)
+  bool has_ppi;
   bool has_disc2;
   bool has_minidisc;
   bool has_bank_switch; // hec2hrp_mem's 0x0800-0x0808 handler (all Z80 models but Hector 1)
@@ -97,20 +98,25 @@ struct ModelInfo {
 };
 
 constexpr ModelInfo kModels[] = {
-    // id, label, z80, clock, refresh, reset_hr, reset_hr_key, extended, disc2, minidisc, bank switch, mx, mx80, rom
+    // id, label, z80, clock, refresh, reset_hr, reset_hr_key, extended, ppi, disc2, minidisc, bank switch, mx, mx80, rom
     {"interact", "Interact Family Computer", false, 2'000'000, 60, false, false, false, false, false, false, false,
      false, 0x0800},
-    {"hector1", "Hector 1", true, 1'750'000, 60, false, false, false, false, false, false, false, false, 0x1000},
-    {"hec2hr", "Hector 2HR", true, 5'000'000, 50, true, true, false, false, false, true, false, false, 0x1000},
-    {"victor", "Victor", true, 5'000'000, 50, true, true, false, false, false, true, false, false, 0x1000},
-    {"hec2hrp", "Hector 2HR+", true, 5'000'000, 50, true, false, false, false, false, true, false, false, 0x4000},
-    {"hec2hrx", "Hector HRX + Disc II", true, 5'000'000, 50, true, false, true, true, false, true, false, false,
+    {"hector1", "Hector 1", true, 1'750'000, 60, false, false, false, false, false, false, false, false, false,
+     0x1000},
+    {"hec2hr", "Hector 2HR", true, 5'000'000, 50, true, true, false, true, false, false, true, false, false, 0x1000},
+    {"victor", "Victor", true, 5'000'000, 50, true, true, false, true, false, false, true, false, false, 0x1000},
+    {"hec2hrp", "Hector 2HR+", true, 5'000'000, 50, true, false, false, true, false, false, true, false, false,
      0x4000},
-    {"hec2mdhrx", "Hector HRX + mini Disc", true, 5'000'000, 50, true, true, true, false, true, true, false, false,
+    {"hec2hrx", "Hector HRX + Disc II", true, 5'000'000, 50, true, false, true, true, true, false, true, false, false,
      0x4000},
-    {"hec2mx40", "Hector MX 40c + Disc II", true, 5'000'000, 50, true, true, true, true, false, true, true, false,
+    {"hec2mdhrx", "Hector HRX + mini Disc", true, 5'000'000, 50, true, true, true, true, false, true, true, false,
+     false,
      0x4000},
-    {"hec2mx80", "Hector MX 80c + Disc II", true, 5'000'000, 50, true, true, true, true, false, true, true, true,
+    {"hec2mx40", "Hector MX 40c + Disc II", true, 5'000'000, 50, true, true, true, true, true, false, true, true,
+     false,
+     0x4000},
+    {"hec2mx80", "Hector MX 80c + Disc II", true, 5'000'000, 50, true, true, true, true, true, false, true, true,
+     true,
      0x4000},
 };
 
@@ -217,6 +223,7 @@ class Hector final : public Core,
                      private DriveActivity,
                      private DiskInfo,
                      private TapeDeckStatus,
+                     private Printer,
                      private Debuggable,
                      private Disassembler,
                      private Tracer,
@@ -364,6 +371,8 @@ private:
   Controls controls() const override {
     return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
   }
+  // Printer
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return printed_; }
   // Debuggable
   std::vector<RegisterValue> registers() const override;
   bool set_register(std::string_view name, std::uint64_t value) override;
@@ -453,6 +462,7 @@ private:
   int rom_page_ = 0;
   bool bank3_ram_ = false;
   std::uint8_t ppi_a_ = 0, ppi_b_ = 0, ppi_c_h_ = 0, ppi_c_l_ = 0, ppi_cmd_ = 0;
+  bool printer_strobe_ = false;
   std::uint8_t state3000_ = 0, oldstate3000_ = 0, oldstate1000_ = 0;
   bool write_cassette_ = false;
   int counter_write_ = 0;
@@ -494,6 +504,11 @@ private:
   devices::OneBitBeeper beeper_{"hector"};
   std::span<const std::int16_t> audio_;
 
+  // printer (output only; the room is reserved so run_frame does not allocate)
+  bool printer_fitted_ = false;
+  std::vector<std::uint8_t> printed_;
+  static constexpr std::size_t kPrintedRoom = 32768;
+
   // video
   Video video_;
 
@@ -524,6 +539,8 @@ Hector::Hector(const CoreCreateParams& params)
   bus_.machine_ = this;
   tape_link_.machine_ = this;
   fdc_host_.machine_ = this;
+  printer_fitted_ = info_.has_ppi && params.sync_settings.get_bool("printer");
+  printed_.reserve(kPrintedRoom);
 
   const auto fetch = [&](const char* id, std::size_t expected, std::vector<std::uint8_t>& target, std::size_t offset) {
     const auto data = params.firmware ? params.firmware(id) : std::nullopt;
@@ -616,6 +633,7 @@ void Hector::power_on() {
   std::fill(hector_vram_.begin(), hector_vram_.end(), std::uint8_t{0});
   video_.reset_colours();
   ppi_a_ = ppi_b_ = ppi_c_h_ = ppi_c_l_ = ppi_cmd_ = 0;
+  printer_strobe_ = false;
   flag_hr_ = info_.reset_hr;
   flag_clk_ = false;
   flag_80c_ = false;
@@ -1162,7 +1180,9 @@ std::uint8_t Hector::io_8255_r(int offset) {
       if (data_r_ready_ != 0) {
         ppi_c_h_ = static_cast<std::uint8_t>(ppi_c_h_ + 0x20); // PC5
       }
-      ppi_c_h_ = static_cast<std::uint8_t>(ppi_c_h_ & 0x7F); // PC7: printer not busy
+      // PC7: the printer's BUSY, always ready (MAME's): with no printer fitted the bytes go nowhere, and LPRINT
+      // does not wait.
+      ppi_c_h_ = static_cast<std::uint8_t>(ppi_c_h_ & 0x7F);
       data_h = ppi_c_h_;
     }
     return static_cast<std::uint8_t>(data_l | data_h);
@@ -1173,13 +1193,13 @@ std::uint8_t Hector::io_8255_r(int offset) {
 void Hector::io_8255_w(int offset, std::uint8_t value) {
   offset &= 3;
   if (offset == 0) {
-    ppi_a_ = value;
-    // PC0 is the printer's strobe; the printer is not modelled.
+    ppi_a_ = value; // (the printer's data, and the byte for the Disc II)
   } else if (offset == 1) {
     ppi_b_ = value;
   } else if (offset == 2) {
     if ((ppi_cmd_ & 0x01) == 0) {
       ppi_c_l_ = static_cast<std::uint8_t>(value & 0x0F);
+      printer_strobe_ = (ppi_c_l_ & 0x01) != 0;
       // PC1 low: Hector takes the byte the Disc II wrote at port 40.
       if ((ppi_c_l_ & 0x02) == 0) {
         ppi_b_ = data_write_;
@@ -1194,8 +1214,21 @@ void Hector::io_8255_w(int offset, std::uint8_t value) {
     if ((ppi_cmd_ & 0x08) == 0) {
       ppi_c_h_ = static_cast<std::uint8_t>(value & 0xF0);
     }
-  } else {
+  } else if ((value & 0x80) != 0) {
     ppi_cmd_ = value;
+  } else {
+    // A control word with bit 7 clear is the 8255's bit set/reset of port C: the BASIC ROM strobes the printer this
+    // way, writing the byte to port A, then setting and clearing PC0 (MAME stores such a word as the mode and prints
+    // only when port A is written with PC0 already high, so LPRINT prints nothing there). The printer takes port A
+    // as PC0 rises. Only PC0 is followed: PC1 and PC2's Disc II handshakes are driven by port C writes.
+    if (((value >> 1) & 0x07) == 0) {
+      const bool strobe = (value & 0x01) != 0;
+      if (strobe && !printer_strobe_ && printer_fitted_ && printed_.size() < kPrintedRoom) {
+        printed_.push_back(ppi_a_);
+      }
+      printer_strobe_ = strobe;
+      ppi_c_l_ = static_cast<std::uint8_t>((ppi_c_l_ & 0x0E) | (strobe ? 0x01 : 0x00));
+    }
   }
 }
 
@@ -1958,6 +1991,7 @@ std::vector<std::string> Hector::blocks() const {
 // ---- Core::run_frame and state ----
 
 FrameResult Hector::run_frame(const InputFrame& input, RunFlags flags) {
+  printed_.clear();
   const bool power = input.pressed(power_button_);
   const bool reset = input.pressed(reset_button_);
   if (power && !power_held_) {
@@ -2019,7 +2053,7 @@ FrameResult Hector::run_frame(const InputFrame& input, RunFlags flags) {
 }
 
 void Hector::sync_state(StateArchive& archive) {
-  archive.section("hector", 1, [&] {
+  archive.section("hector", 2, [&] {
     archive.sync_vector("ram", ram_);
     archive.sync_vector("video_ram", hector_vram_);
     archive.sync("master_time", master_time_);
@@ -2045,6 +2079,9 @@ void Hector::sync_state(StateArchive& archive) {
     archive.sync("ppi_c_h", ppi_c_h_);
     archive.sync("ppi_c_l", ppi_c_l_);
     archive.sync("ppi_cmd", ppi_cmd_);
+    if (archive.section_version() >= 2) {
+      archive.sync("printer_strobe", printer_strobe_);
+    }
     archive.sync("state3000", state3000_);
     archive.sync("oldstate3000", oldstate3000_);
     archive.sync("oldstate1000", oldstate1000_);
@@ -2529,6 +2566,8 @@ void* Hector::query_service(ServiceId id) {
     return info_.has_disc2 || info_.has_minidisc ? static_cast<DiskInfo*>(this) : nullptr;
   case ServiceId::TapeDeck:
     return static_cast<TapeDeckStatus*>(this);
+  case ServiceId::Printer:
+    return printer_fitted_ ? static_cast<Printer*>(this) : nullptr;
   case ServiceId::Debuggable:
     return static_cast<Debuggable*>(this);
   case ServiceId::Disassembler:
@@ -2567,6 +2606,11 @@ public:
         models.push_back({model.id, model.label});
       }
       schema.add_enum("model", "Model", "Choose the Micronique or Interact machine.", "hec2hrp", models);
+      schema.add_bool("printer", "Printer",
+                      "A printer on the 8255 PPI port: the bytes the machine strobes out on port A are written to a file. "
+                      "The setting has effect on Hector 2HR/Victor/2HR+/HRX/MX models; Interact and Hector 1 have no "
+                      "8255 printer port.",
+                      false);
       return schema;
     }();
     return kSync;
