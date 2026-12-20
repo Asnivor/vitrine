@@ -235,6 +235,19 @@ struct Machine::Impl {
       centre = texel_of(((sync_end + next_sync) / 2) % cycles);
     }
     const int start = centre - Frame::kWidth / 2;
+    // Programmed horizontal blanking: AGA only (ECS Denise has no HBSTRT/HBSTOP), with BPLCON0's ECSENA and BPLCON3's
+    // EXTBLKEN. The registers count Denise's horizontal position in super-hires (35 ns) steps, bits 0-7 in 280 ns and
+    // bits 8-10 the 35 ns ones, as the display window does (Linux's amifb puts HBSTOP 4 after DIWSTRT); Denise's
+    // position at texel i is HBLANK_MIN x 8 + i.
+    const vamiga::Denise& denise = amiga.denise;
+    const bool hblank = denise.isAGA() && (denise.bplcon0 & 0x0001) != 0 && (denise.bplcon3 & 0x0001) != 0;
+    const auto position = [](std::uint16_t reg) { return (reg & 0xFF) * 8 + ((reg >> 8) & 7); };
+    const int blank_from = position(agnus.hbstrt);
+    const int blank_to = position(agnus.hbstop);
+    const auto blanked = [&](int texel) {
+      const int at = static_cast<int>(vamiga::HBLANK_MIN) * 8 + texel;
+      return blank_from <= blank_to ? at >= blank_from && at < blank_to : at >= blank_from || at < blank_to;
+    };
     for (int line = 0; line < lines_shown; ++line) {
       const std::uint32_t* source = texels + static_cast<std::ptrdiff_t>(first + line) * texture_width;
       const int row = line * rows_per_line + (laced ? field_row : 0);
@@ -242,7 +255,7 @@ struct Machine::Impl {
       for (int x = 0; x < Frame::kWidth; ++x) {
         const int at = start + x;
         // outside the line the beam is in its sync and blanking: black
-        const std::uint32_t texel = at >= 0 && at < line_texels ? source[at] : 0;
+        const std::uint32_t texel = at >= 0 && at < line_texels && !(hblank && blanked(at)) ? source[at] : 0;
         target[x] = texel | ((texel >> 4) & 0x000F0F0Fu) | 0xFF000000u;
       }
     }

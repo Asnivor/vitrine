@@ -780,3 +780,45 @@ TEST_CASE("Amiga 600: a programmed beam interlaced draws each field on its own r
   CHECK(std::ranges::count(view.row(y), 0xFFFF0000u) > 400);
   CHECK(std::ranges::count(view.row(y + 1), 0xFFFF0000u) > 400);
 }
+
+TEST_CASE("Amiga: programmed horizontal blanking, on AGA with ECSENA and EXTBLKEN only (local)", "[amiga][amigaprod]") {
+  // The productivity boot block with BPLCON0 $0201 (ECSENA), BPLCON3 $0C01 (EXTBLKEN), HBSTRT $0032 and HBSTOP $004B,
+  // and VBSTRT $0000, VBSTOP $0019 (Kickstart 3.1 leaves VBSTRT at 1, which with VARVBEN blanks the whole frame):
+  // blanking from Denise's position 400 to 600 (super-hires steps), texels 256 to 456 (Denise counts from 144 at
+  // texel 0). The monitor centres the 114-cycle line, so the picture starts 72 texels before the line: columns 328 to
+  // 528 are black on the A1200. ECS Denise has no HBSTRT/HBSTOP: the A600 shows them red.
+  const std::vector<std::uint8_t> code{
+      0x41, 0xF9, 0x00, 0xDF, 0xF0, 0x00,  // lea $DFF000,a0
+      0x31, 0x7C, 0x7F, 0xFF, 0x00, 0x9A,  // INTENA off
+      0x31, 0x7C, 0x7F, 0xFF, 0x00, 0x96,  // DMACON off
+      0x31, 0x7C, 0x0F, 0x00, 0x01, 0x80,  // COLOR00 red
+      0x31, 0x7C, 0x02, 0x01, 0x01, 0x00,  // BPLCON0 COLOR, ECSENA
+      0x31, 0x7C, 0x0C, 0x01, 0x01, 0x06,  // BPLCON3 EXTBLKEN
+      0x31, 0x7C, 0x00, 0x32, 0x01, 0xC4,  // HBSTRT
+      0x31, 0x7C, 0x00, 0x4B, 0x01, 0xC6,  // HBSTOP
+      0x31, 0x7C, 0x00, 0x00, 0x01, 0xCC,  // VBSTRT
+      0x31, 0x7C, 0x00, 0x19, 0x01, 0xCE,  // VBSTOP
+      0x31, 0x7C, 0x00, 0x71, 0x01, 0xC0,  // HTOTAL
+      0x31, 0x7C, 0x02, 0x0C, 0x01, 0xC8,  // VTOTAL
+      0x31, 0x7C, 0x1B, 0xA8, 0x01, 0xDC,  // BEAMCON0
+      0x60, 0xFE};
+  for (const char* model : {"a1200", "a600"}) {
+    INFO(model);
+    auto session = boot({{"model", model}});
+    auto* bay = session->core().service<emu::MediaBay>();
+    REQUIRE(bay != nullptr);
+    bay->add(0, boot_disk(code), "blanking.adf");
+    emu::SettingsValues settings(cores::amiga_factory().settings_schema());
+    settings.set("monitor", "1960");
+    session->put_settings(settings);
+    run(*session, 400);
+    const auto view = session->core().video();
+    REQUIRE(view.rows_per_line == 1);
+    const auto row = view.row(view.height / 2);
+    CHECK(row[250] == 0xFFFF0000u); // left of the band (Denise draws this short line from about column 210)
+    CHECK(row[650] == 0xFFFF0000u); // right of it
+    const bool aga = std::string(model) == "a1200";
+    CHECK((row[340] == 0xFFFF0000u) == !aga);
+    CHECK((row[515] == 0xFFFF0000u) == !aga);
+  }
+}

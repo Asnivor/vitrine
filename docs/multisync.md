@@ -46,9 +46,16 @@ Backlog item 21. The user, 2026-12-20: multisync next.
   (HSSTRT), as the monitor's timebase places it; without, the line is centred. vAmiga already scan-doubles sprites
   and bitplanes (FMODE's SSCAN2 and BSCAN2). The 1942's DblPAL and the interlaced beam have boot-block tests besides.
 
+- **Programmed horizontal blanking** (2026-12-20): HBSTRT/HBSTOP count Denise's horizontal position in super-hires
+  (35 ns) steps, bits 0-7 in 280 ns and bits 8-10 the 35 ns ones: the display window's coordinates, not Agnus's DMA
+  cycles (Linux's amifb puts HBSTOP 4 after DIWSTRT and HBSTRT 4 after DIWSTOP). Read as DMA cycles, Workbench 2.04's
+  values would have blanked a third of its own screen. The blanking applies on AGA only, with BPLCON0's ECSENA and
+  BPLCON3's EXTBLKEN (WinUAE's notes: ECS Denise has no HBSTRT/HBSTOP); Workbench 3.0's drivers set both (BPLCON3
+  $0C81) and blank Denise's positions 64 to 240, left of what the monitor shows. A boot-block test programs a band in
+  the middle of a red screen: black on an A1200, red on an A600. Kickstart 3.1 leaves VBSTRT at 1: a program that
+  sets VARVBEN without VBSTRT and VBSTOP blanks its whole frame, as on the hardware.
+
 ## Next
 
-1. **Programmed horizontal blanking** (HBSTRT/HBSTOP): its units against Denise's counter are not settled, so the
-   picture is not blanked by it (vertical blanking, VBSTOP, is).
-2. **Steady scale**: each mode keeps its own picture at the tube's 4:3, so the presenter fills the same tube in
+1. **Steady scale**: each mode keeps its own picture at the tube's 4:3, so the presenter fills the same tube in
    every mode; resampling all modes into one raster would make uneven scanlines.
