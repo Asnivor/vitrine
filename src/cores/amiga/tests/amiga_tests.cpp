@@ -547,3 +547,56 @@ TEST_CASE("Amiga CD32: Fly Harder boots from its CD to its story screens (local)
   run(*session, 60);
   CHECK(session->digest() == expected);
 }
+
+TEST_CASE("Amiga 500: the four-player adapter's sticks reach the CIAs as the CPU reads them (local)",
+          "[amiga][amigaports]") {
+  auto session = boot({{"parallel", "4player"}});
+  // A boot block that copies CIA-A's port B (the parallel data lines) to $100 and CIA-B's port A (BUSY, POUT, SEL)
+  // to $101, round and round: move.b $BFE101,$100; move.b $BFD000,$101; bra.s back.
+  std::vector<std::uint8_t> disk(901120, 0);
+  const std::vector<std::uint8_t> code{0x13, 0xF9, 0x00, 0xBF, 0xE1, 0x01, 0x00, 0x00, 0x01, 0x00, 0x13,
+                                       0xF9, 0x00, 0xBF, 0xD0, 0x00, 0x00, 0x00, 0x01, 0x01, 0x60, 0xEA};
+  disk[0] = 'D';
+  disk[1] = 'O';
+  disk[2] = 'S';
+  disk[10] = 0x03;
+  disk[11] = 0x70; // the root block, 880
+  std::copy(code.begin(), code.end(), disk.begin() + 12);
+  std::uint32_t sum = 0;
+  for (std::size_t i = 0; i < 1024; i += 4) {
+    const std::uint32_t word = (std::uint32_t{disk[i]} << 24) | (std::uint32_t{disk[i + 1]} << 16) |
+                               (std::uint32_t{disk[i + 2]} << 8) | disk[i + 3];
+    const std::uint32_t before = sum;
+    sum += word;
+    sum += sum < before ? 1 : 0; // the carry wraps round
+  }
+  sum = ~sum;
+  for (int i = 0; i < 4; ++i) {
+    disk[4 + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(sum >> (24 - 8 * i));
+  }
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  bay->add(0, disk, "ports.adf");
+  auto* memory = session->core().service<emu::MemoryDomains>();
+  REQUIRE(memory != nullptr);
+  emu::MemoryDomain* bus = memory->find("System Bus");
+  REQUIRE(bus != nullptr);
+
+  run(*session, 400);
+  CHECK(bus->peek(0x100) == 0xFF);
+  CHECK((bus->peek(0x101) & 0x05) == 0x05);
+
+  auto input = session->make_input();
+  const auto press = [&](const char* name) {
+    const auto button = session->controller().find_button(name);
+    REQUIRE(button);
+    input.set_pressed(*button, true);
+  };
+  press("P3 Up");
+  press("P3 Fire");
+  press("P4 Right");
+  session->run_frame(input, {true, true});
+  session->run_frame(input, {true, true});
+  CHECK(bus->peek(0x100) == 0x7E); // P3's up on bit 0, P4's right on bit 7
+  CHECK((bus->peek(0x101) & 0x05) == 0x01); // P3's fire pulls SEL low, BUSY stays high
+}
