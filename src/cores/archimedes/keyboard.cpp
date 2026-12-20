@@ -54,6 +54,9 @@ void Keyboard::update(const emu::InputFrame& input) {
   for (unsigned code = 0; code < buttons_.size(); ++code) {
     if ((code < std::size(kKeys) && code != kMissing) || code >= kMouse) {
       down_[code] = static_cast<std::uint8_t>(input.pressed(buttons_[code]));
+      if (down_[code] != 0 && reported_[code] == 0) {
+        tapped_[code] = 1;
+      }
     }
   }
   x_ = std::clamp(x_ + input.axis(horizontal_), -64, 63);
@@ -78,6 +81,7 @@ void Keyboard::command(int value) {
   if (value == kReset) {
     mode_ = 0;
     reported_.fill(0);
+    tapped_.fill(0);
     waiting_ = false;
     second_ = -1;
     send(kReset);
@@ -104,9 +108,11 @@ void Keyboard::command(int value) {
 void Keyboard::scan() {
   if ((mode_ & 1) != 0) {
     for (unsigned code = 0; code < down_.size(); ++code) {
-      if (down_[code] != reported_[code]) {
-        reported_[code] = down_[code];
-        const int prefix = down_[code] != 0 ? kDown : kUp;
+      const auto now = static_cast<std::uint8_t>(down_[code] | tapped_[code]);
+      if (now != reported_[code]) {
+        reported_[code] = now;
+        tapped_[code] = 0;
+        const int prefix = now != 0 ? kDown : kUp;
         send(prefix | static_cast<int>(code >> 4));
         second_ = prefix | static_cast<int>(code & 15);
         waiting_ = true;
@@ -246,6 +252,9 @@ std::map<std::string, std::string> Keyboard::bindings() {
 void Keyboard::sync_state(emu::StateArchive& archive) {
   archive.sync_array("Down", std::span(down_));
   archive.sync_array("Reported", std::span(reported_));
+  if (archive.section_version() >= 2) {
+    archive.sync_array("Tapped", std::span(tapped_));
+  }
   archive.sync("X", x_);
   archive.sync("Y", y_);
   archive.sync("Leds", leds_);

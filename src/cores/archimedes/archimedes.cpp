@@ -410,7 +410,7 @@ public:
       archive.section("MEMC", 1, [&] { memory_.sync_state(archive); });
       archive.section("IOC", 1, [&] { ioc_.sync_state(archive); });
       archive.section("Floppy", 1, [&] { floppy_.sync_state(archive); });
-      archive.section("Keyboard", 1, [&] { keyboard_.sync_state(archive); });
+      archive.section("Keyboard", 2, [&] { keyboard_.sync_state(archive); });
       archive.section("CMOS", 2, [&] { cmos_.sync_state(archive); });
       archive.section("VIDC", 1, [&] { video_.sync_state(archive); });
     });

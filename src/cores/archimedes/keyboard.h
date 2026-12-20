@@ -26,6 +26,9 @@ private:
   std::array<std::size_t, kMouse + 3> buttons_{};
   std::array<std::uint8_t, kMouse + 3> down_{};
   std::array<std::uint8_t, kMouse + 3> reported_{};
+  // Keys pressed since their last report: a press that ends before the next scan is still sent, down then up, as
+  // the keyboard's own controller queues it (the host may take several frames to acknowledge a byte).
+  std::array<std::uint8_t, kMouse + 3> tapped_{};
   std::size_t horizontal_ = 0;
   std::size_t vertical_ = 0;
   int x_ = 0;

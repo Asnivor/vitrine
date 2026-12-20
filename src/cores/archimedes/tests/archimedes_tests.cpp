@@ -159,14 +159,13 @@ TEST_CASE("Archimedes Shift boot from ADF, APD and JFD (local)", "[archimedes][a
     }
   }
 }
-TEST_CASE("A5000 catalogues a double-density disc through the 82C710 (local)", "[archimedes][a5000]") {
-  // RISC OS 3.11's ADFS waits for the controller's reset interrupt (C0 to C3), needs the index pulse on IOC's IF,
-  // tries 500 kbit/s first (a double-density disc must read nothing there) and moves the sector by DMA under FIQ.
+// *CAT of the 1stWord+ disc from the command line (F12): whether its listing fills the command window.
+void check_catalogue(const char* model) {
   const auto file = kLocal / "archimedes/mame-sl/archimedes/archimedes/1stwordp/1stWordPlus (Acorn).adf";
   if (!std::filesystem::exists(file)) {
     SKIP("Local disc unavailable");
   }
-  auto session = machine("aa5000", "311");
+  auto session = machine(model, "311");
   std::ifstream stream(file, std::ios::binary);
   std::vector<std::uint8_t> bytes(static_cast<std::size_t>(std::filesystem::file_size(file)));
   REQUIRE(stream.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size())));
@@ -194,9 +193,17 @@ TEST_CASE("A5000 catalogues a double-density disc through the 82C710 (local)", "
   }
   CHECK(inked >= 50);
 }
+TEST_CASE("A5000 catalogues a double-density disc through the 82C710 (local)", "[archimedes][a5000]") {
+  // RISC OS 3.11's ADFS waits for the controller's reset interrupt (C0 to C3), needs the index pulse on IOC's IF,
+  // tries 500 kbit/s first (a double-density disc must read nothing there) and moves the sector by DMA under FIQ.
+  check_catalogue("aa5000");
+}
+TEST_CASE("A3010 types at the command line and catalogues a disc through the 82C711 (local)", "[archimedes][a3010]") {
+  check_catalogue("aa3010");
+}
 TEST_CASE("A3010 boots its own RISC OS 3.11 to the A5000's desktop (local)", "[archimedes][a3010]") {
-  // The ARM250 machines: 12 MHz memory, the 82C711 found by its UART scratch register. Keys are not acted on yet
-  // (docs/archimedes.md), so this checks the desktop the two machines draw: the icon bar with the drive and Apps.
+  // The ARM250 machines: 12 MHz memory, the 82C711 found by its UART scratch register. The desktop the two machines
+  // draw: the icon bar with the drive and Apps.
   auto a3010 = machine("aa3010", "311");
   auto a5000 = machine("aa5000", "311");
   run(*a3010, 900);
