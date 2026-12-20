@@ -15,8 +15,9 @@ drive light), a hard disk (below), the keyboard (every key, the on-screen A500 k
 a mouse or joystick in port 1 and a joystick in port 2 (one, two or three buttons; the "Ports" settings), Fast
 RAM, WHDLoad packs (below), presets (A500 with or without the A501, A500 Plus, A600, A2000, a WHDLoad machine;
 [machine-configuration.md](machine-configuration.md)), 48 kHz stereo audio, savestates (vAmiga's snapshot inside Vitrine's state)
-that restore byte for byte and replay exactly (below), memory views (System Bus, Chip RAM), the 68000's registers and disassembly, the 1084S bezel and
-libretro box art.
+that restore byte for byte and replay exactly (below), memory views (System Bus, Chip RAM), the 68000's registers and disassembly, the period monitors as bezels
+(the core's Monitor setting: the 1080, 1081, 1084S, 1084S-D, 1083S, 1085S, 1942, 1950, 1960, a CM8833 or a TV;
+Automatic picks each model's usual one) and libretro box art.
 
 Lag frames: a frame is lagged when the machine read none of its controls: the custom chips' JOY0DAT, JOY1DAT, POT0DAT,
 POT1DAT and POTGOR, CIA-A's port A (the fire buttons) or its serial register (the keyboard). vAmiga counts those reads

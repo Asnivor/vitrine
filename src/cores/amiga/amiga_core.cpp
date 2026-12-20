@@ -797,7 +797,26 @@ public:
   }
 
   const SettingsSchema& settings_schema() const override {
-    static const SettingsSchema kSettings{};
+    static const SettingsSchema kSettings = [] {
+      SettingsSchema schema;
+      // The monitor drawn round the picture (cosmetic: the bezel and its tube's mask). Automatic: the A1000's 1080,
+      // the 1084S for the A500 and A2000, the later Daewoo 1084S for the A500 Plus and A600, the 1085S for the
+      // A1200 and the dual-scan 1942 for the A4000.
+      schema.add_enum("monitor", "Monitor", "The monitor drawn round the picture.", "auto",
+                      {{"auto", "Automatic"},
+                       {"1080", "1080"},
+                       {"1081", "1081"},
+                       {"1084S", "1084S"},
+                       {"1084S-D", "1084S-D"},
+                       {"1083S", "1083S"},
+                       {"1085S", "1085S"},
+                       {"1942", "1942"},
+                       {"1950", "1950"},
+                       {"1960", "1960"},
+                       {"CM8833", "Philips CM8833"},
+                       {"TV", "TV"}});
+      return schema;
+    }();
     return kSettings;
   }
 

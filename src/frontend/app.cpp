@@ -28,6 +28,7 @@
 #include <algorithm>
 #include <cmath>
 #include <array>
+#include <map>
 #include <unordered_set>
 #include <cctype>
 #include <chrono>
@@ -1714,8 +1715,21 @@ const BezelModel* App::machine_monitor() const {
     return find_bezel(display == "1701" ? "c1701" : display == "1084S" ? "c1084s" : display == "TV" ? "tv" : "c1702");
   }
   if (core == "amiga") {
-    // Commodore's 1084S, the Amiga 500's usual colour monitor
-    return find_bezel("c1084s");
+    // the period monitors (the core's Monitor setting): on Automatic, each model's usual one
+    std::string display = session_->settings().get_string("monitor");
+    if (display == "auto") {
+      const auto& model = session_->sync_settings().get_string("model");
+      display = model == "a500plus" || model == "a600" ? "1084S-D"
+                : model == "a1200"                    ? "1085S"
+                : model == "a4000"                    ? "1942"
+                                                      : "1084S";
+    }
+    static const std::map<std::string, std::string, std::less<>> kAmigaBezels{
+        {"1080", "c1080"},   {"1081", "c1081"},   {"1084S", "c1084s"}, {"1084S-D", "c1084sd"},
+        {"1083S", "c1083s"}, {"1085S", "c1085s"}, {"1942", "c1942"},   {"1950", "c1950"},
+        {"1960", "c1960"},   {"CM8833", "cm8833"}, {"TV", "tv"}};
+    const auto it = kAmigaBezels.find(display);
+    return find_bezel(it != kAmigaBezels.end() ? it->second : "c1084s");
   }
   if (core == "cbm2") {
     // the 80-column B/CBM machines' green monitor (the CBM case), or a Commodore colour monitor for the P500

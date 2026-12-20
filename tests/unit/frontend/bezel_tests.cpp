@@ -129,9 +129,10 @@ TEST_CASE("Every colour monitor's bezel has its tube's mask; the monochrome ones
       continue;
     }
     CHECK(m.tube.mask != BezelTube::None);
-    // a 13" or 14" tube: a TV-grade mask (about 0.65 mm) to a computer monitor's (0.42 mm)
+    // a 13" or 14" tube: a TV-grade mask (about 0.65 mm) to a computer monitor's (0.42 mm), or a multiscan
+    // monitor's finer one (the 1950's 0.31 mm, the 1960's 0.28 mm)
     CHECK(m.tube.triads_across >= 300.0f);
-    CHECK(m.tube.triads_across <= 600.0f);
+    CHECK(m.tube.triads_across <= (id == "c1950" || id == "c1960" ? 800.0f : 600.0f));
     CHECK(m.tube.strength > 0.0f);
     CHECK(m.tube.strength <= 0.5f);
   }

@@ -565,6 +565,94 @@ inline constexpr BezelLabel kCm8Labels[] = {
     {"CM-8", 0.80f, 0.940f, 0.014f, 0x54565A, BezelLabel::Plate, true},
 };
 
+// ---- The Amiga's monitors (backlog item 20), each measured from a straight-on photograph in the Big Book of Amiga
+// Hardware (bigbookofamigahardware.com, Monitors), used only to measure from. Commodore's badge reads VITRINE, as on
+// the 1084S; the model numbers stay.
+
+// The 1080, the Amiga 1000's monitor (1985): a warm beige case with a deep surround of the same plastic, the logo
+// on the chin at the left, a small power button at the right and a lip along the bottom.
+inline constexpr BezelShape kC1080Shapes[] = {
+    {0.03f, 0.935f, 0.97f, 0.939f, BezelShape::Groove, 0},
+    {0.880f, 0.858f, 0.930f, 0.892f, BezelShape::Button, 0},
+    {0.905f, 0.900f, 0.918f, 0.908f, BezelShape::Light, 0},
+    {0.020f, 0.950f, 0.085f, 0.975f, BezelShape::Button, 0}, // the power switch under the lip
+};
+inline constexpr BezelLabel kC1080Labels[] = {
+    {"Vitrine", 0.235f, 0.880f, 0.030f, 0x5A5550, BezelLabel::Badge, true},
+};
+
+// The Daewoo case Commodore used from about 1990 for the 1084S-D, the 1085S and the 1083S: an off-white case with a
+// light grey surround, a silver plate with the maker and model at the chin's left, a small lamp at its right, and a
+// ledge below with the controls (a switch and four small round buttons) behind a recessed strip.
+inline constexpr BezelShape kDaewooShapes[] = {
+    {0.083f, 0.813f, 0.263f, 0.854f, BezelShape::Plate, 0xC9CDD2},   // the badge plate
+    {0.855f, 0.842f, 0.868f, 0.850f, BezelShape::Light, 0},
+    {0.015f, 0.862f, 0.985f, 0.866f, BezelShape::Groove, 0},         // the ledge
+    {0.097f, 0.905f, 0.903f, 0.972f, BezelShape::Panel, 0},          // the controls' recess
+    {0.342f, 0.912f, 0.372f, 0.935f, BezelShape::Button, 0},         // the switch
+    {0.488f, 0.913f, 0.512f, 0.938f, BezelShape::RoundButton, 0xC4C4C0},
+    {0.556f, 0.913f, 0.580f, 0.938f, BezelShape::RoundButton, 0xC4C4C0},
+    {0.624f, 0.913f, 0.648f, 0.938f, BezelShape::RoundButton, 0xC4C4C0},
+    {0.693f, 0.913f, 0.717f, 0.938f, BezelShape::RoundButton, 0xC4C4C0},
+};
+inline constexpr BezelLabel kC1084sdLabels[] = {
+    {"Vitrine 1084S", 0.173f, 0.826f, 0.019f, 0x2C3E66, BezelLabel::Plate, true},
+    {"VIDEO MONITOR", 0.173f, 0.845f, 0.0085f, 0x2C3E66, BezelLabel::Small, true},
+};
+inline constexpr BezelLabel kC1085sLabels[] = {
+    {"Vitrine 1085S", 0.173f, 0.826f, 0.019f, 0x2C3E66, BezelLabel::Plate, true},
+    {"VIDEO MONITOR", 0.173f, 0.845f, 0.0085f, 0x2C3E66, BezelLabel::Small, true},
+};
+inline constexpr BezelLabel kC1083sLabels[] = {
+    {"Vitrine 1083S", 0.173f, 0.826f, 0.019f, 0x2C3E66, BezelLabel::Plate, true},
+    {"VIDEO MONITOR", 0.173f, 0.845f, 0.0085f, 0x2C3E66, BezelLabel::Small, true},
+};
+
+// The 1081 (1986, Philips-built like the first 1084): the 1084's case, its plate reading the model.
+inline constexpr BezelLabel kC1081Labels[] = {
+    {"1081", 0.0785f, 0.9285f, 0.022f, 0x3C7FC0, BezelLabel::Badge, true},
+    {"Vitrine", 0.474f, 0.940f, 0.024f, 0x1F4E9A, BezelLabel::Badge, true},
+    {"POWER", 0.850f, 0.962f, 0.0080f, 0x333333, BezelLabel::Plate, true},
+};
+
+// The 1950 and 1960 multiscan monitors (the A3000's): a tall off-white case with a grey surround, the silver plate at
+// the chin's left, the scan-mode lamps and the round power button with its lamp at the right, and a small door over
+// the controls at the bottom right.
+inline constexpr BezelShape kC1950Shapes[] = {
+    {0.103f, 0.894f, 0.287f, 0.936f, BezelShape::Plate, 0xC9CDD2},   // the badge plate
+    {0.640f, 0.930f, 0.650f, 0.938f, BezelShape::Light, 0x3B7BE6},   // the scan-mode lamps
+    {0.665f, 0.930f, 0.675f, 0.938f, BezelShape::Light, 0xE0A020},
+    {0.690f, 0.930f, 0.700f, 0.938f, BezelShape::Light, 0x3FD25A},
+    {0.715f, 0.930f, 0.725f, 0.938f, BezelShape::Light, 0},
+    {0.812f, 0.915f, 0.840f, 0.945f, BezelShape::RoundButton, 0},    // power
+    {0.858f, 0.927f, 0.874f, 0.933f, BezelShape::Light, 0x3FD25A},
+    {0.015f, 0.951f, 0.985f, 0.955f, BezelShape::Groove, 0},
+    {0.788f, 0.956f, 0.865f, 0.987f, BezelShape::Plate, 0xCDC7B7},          // the controls' door
+};
+inline constexpr BezelLabel kC1950Labels[] = {
+    {"Vitrine 1950", 0.195f, 0.915f, 0.019f, 0x2C3E66, BezelLabel::Plate, true},
+};
+inline constexpr BezelLabel kC1960Labels[] = {
+    {"Vitrine 1960", 0.195f, 0.915f, 0.019f, 0x2C3E66, BezelLabel::Plate, true},
+};
+
+// The 1942 (the A1200's and A4000's dual-scan monitor, 1993): a white case with a putty surround, the maker and model
+// printed on the surround's bottom left, and a ledge with a row of small push buttons along the bottom.
+inline constexpr BezelShape kC1942Shapes[] = {
+    {0.020f, 0.880f, 0.980f, 0.884f, BezelShape::Groove, 0},
+    {0.300f, 0.912f, 0.330f, 0.935f, BezelShape::Button, 0},
+    {0.360f, 0.912f, 0.390f, 0.935f, BezelShape::Button, 0},
+    {0.420f, 0.912f, 0.450f, 0.935f, BezelShape::Button, 0},
+    {0.480f, 0.912f, 0.510f, 0.935f, BezelShape::Button, 0},
+    {0.540f, 0.912f, 0.570f, 0.935f, BezelShape::Button, 0},
+    {0.840f, 0.905f, 0.880f, 0.940f, BezelShape::Button, 0},          // power
+    {0.900f, 0.918f, 0.914f, 0.926f, BezelShape::Light, 0x3FD25A},
+};
+inline constexpr BezelLabel kC1942Labels[] = {
+    {"Vitrine", 0.140f, 0.835f, 0.016f, 0x2C3E66, BezelLabel::Plate, true},
+    {"1942", 0.140f, 0.855f, 0.011f, 0x2C3E66, BezelLabel::Plate, true},
+};
+
 } // namespace bezel_detail
 
 inline constexpr BezelModel kBezelModels[] = {
@@ -594,6 +682,30 @@ inline constexpr BezelModel kBezelModels[] = {
     {"c1084s", "Commodore 1084S colour monitor", 0.149f, 0.146f, 0.2125f, 0.3125f, 0.079f, 0.115f, 0.818f, 0.012f, 0.05f,
      0xD5D1C7, 0xCFCBC2, bezel_detail::kC1084sShapes, bezel_detail::kC1084sLabels, 0.03f,
      {BezelTube::Slot, 555.0f, 0.3f}},  // 0.42 mm across the 1084-D's 233 mm picture
+    {"c1080", "Commodore 1080 colour monitor", 0.19f, 0.19f, 0.26f, 0.32f, 0.07f, 0.09f, 0.82f, 0.015f, 0.05f,
+     0xD9D2C0, 0xE0DACA, bezel_detail::kC1080Shapes, bezel_detail::kC1080Labels, 0.03f,
+     {BezelTube::Slot, 400.0f, 0.3f}},  // a 13" in-line tube, as the 1702's (an estimate)
+    {"c1081", "Commodore 1081 colour monitor", 0.149f, 0.146f, 0.2125f, 0.3125f, 0.079f, 0.115f, 0.818f, 0.012f, 0.05f,
+     0xD5D1C7, 0xCFCBC2, bezel_detail::kC1084sShapes, bezel_detail::kC1081Labels, 0.03f,
+     {BezelTube::Slot, 555.0f, 0.3f}},  // the Philips 1084's tube
+    {"c1084sd", "Commodore 1084S-D colour monitor", 0.147f, 0.144f, 0.21f, 0.42f, 0.066f, 0.086f, 0.785f, 0.010f,
+     0.04f, 0xD9D4C6, 0xA9AAA6, bezel_detail::kDaewooShapes, bezel_detail::kC1084sdLabels, 0.02f,
+     {BezelTube::Slot, 555.0f, 0.3f}},  // the 1084-D's 0.41-0.42 mm tube
+    {"c1085s", "Commodore 1085S colour monitor", 0.147f, 0.144f, 0.21f, 0.42f, 0.066f, 0.086f, 0.785f, 0.010f, 0.04f,
+     0xD9D4C6, 0xA9AAA6, bezel_detail::kDaewooShapes, bezel_detail::kC1085sLabels, 0.02f,
+     {BezelTube::Slot, 555.0f, 0.3f}},
+    {"c1083s", "Commodore 1083S colour monitor", 0.147f, 0.144f, 0.21f, 0.42f, 0.066f, 0.086f, 0.785f, 0.010f, 0.04f,
+     0xD9D4C6, 0xA9AAA6, bezel_detail::kDaewooShapes, bezel_detail::kC1083sLabels, 0.02f,
+     {BezelTube::Slot, 555.0f, 0.3f}},
+    {"c1942", "Commodore 1942 dual-scan monitor", 0.13f, 0.13f, 0.17f, 0.30f, 0.05f, 0.06f, 0.80f, 0.012f, 0.03f,
+     0xECE9E3, 0xCBC6BA, bezel_detail::kC1942Shapes, bezel_detail::kC1942Labels, 0.02f,
+     {BezelTube::Dot, 560.0f, 0.3f}},  // a 14" 0.39 mm dot-pitch VGA tube (an estimate)
+    {"c1950", "Commodore 1950 multiscan monitor", 0.174f, 0.167f, 0.248f, 0.277f, 0.085f, 0.099f, 0.86f, 0.012f, 0.03f,
+     0xD8D2C2, 0xAAA9A4, bezel_detail::kC1950Shapes, bezel_detail::kC1950Labels, 0.02f,
+     {BezelTube::Dot, 700.0f, 0.3f}},  // a 14" 0.31 mm multiscan tube (an estimate)
+    {"c1960", "Commodore 1960 multiscan monitor", 0.174f, 0.167f, 0.248f, 0.277f, 0.085f, 0.099f, 0.86f, 0.012f, 0.03f,
+     0xD8D2C2, 0xAAA9A4, bezel_detail::kC1950Shapes, bezel_detail::kC1960Labels, 0.02f,
+     {BezelTube::Dot, 790.0f, 0.3f}},  // its 0.28 mm tube (an estimate)
     {"bwtv", "Black-and-white portable TV", 0.12f, 0.40f, 0.16f, 0.18f, 0.045f, 0.075f, 0.915f, 0.03f, 0.07f,
      0xE2D9C1, 0x2A2824, bezel_detail::kBwTvShapes, bezel_detail::kBwTvLabels, -1.0f, {}, 0.228f},
     {"applemonitor2", "Apple Monitor II", 0.23f, 0.27f, 0.30f, 0.38f, 0.12f, 0.11f, 0.88f, 0.015f, 0.06f,
