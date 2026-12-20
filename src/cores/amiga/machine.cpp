@@ -8,6 +8,7 @@
 #include "cores/amiga/machine.h"
 
 #include "cores/amiga/akiko.h"
+#include "cores/amiga/cdtv.h"
 
 // clang-format off
 #include "vaconfig.h" // vAmiga's headers expect it first
@@ -56,6 +57,8 @@ vamiga::ModelPreset preset_for(Model model) {
     return vamiga::ModelPreset::A4000;
   case Model::CD32:
     return vamiga::ModelPreset::A1200; // the A1200's AGA and 68EC020; Akiko and the CD32's ROM are added
+  case Model::CDTV:
+    return vamiga::ModelPreset::A500; // an A500's OCS, with a Fat Agnus, the clock, the DMAC and the CDTV's ROM added
   case Model::A500:
   default:
     return vamiga::ModelPreset::A500;
@@ -86,6 +89,10 @@ struct Machine::Impl {
   // The CD32's Akiko and the bus entry vAmiga reaches it by (nullptr elsewhere).
   std::unique_ptr<Akiko> akiko;
   vamiga::Memory::VitrineBusDevice akiko_device{};
+  // The CDTV's DMAC (a Zorro board), its battery-backed RAM (nullptr elsewhere).
+  std::unique_ptr<Cdtv> cdtv;
+  vamiga::VitrineBoard::Device cdtv_board{};
+  vamiga::Memory::VitrineBusDevice cdtv_nvram{};
 
   // Akiko's DMA and command rings live in chip RAM.
   static std::uint8_t chip_read(void* context, std::uint32_t address) {
@@ -112,10 +119,34 @@ struct Machine::Impl {
   static void akiko_write16(void* context, std::uint32_t address, std::uint16_t value) {
     static_cast<Impl*>(context)->akiko->write16(address, value);
   }
-  // Once a line: the drive's time, and its interrupt (INT2, the ports' level) while Akiko asks for it.
+  static std::uint8_t cdtv_read8(void* context, std::uint32_t address) {
+    return static_cast<Impl*>(context)->cdtv->read8(address);
+  }
+  static std::uint16_t cdtv_read16(void* context, std::uint32_t address) {
+    return static_cast<Impl*>(context)->cdtv->read16(address);
+  }
+  static void cdtv_write8(void* context, std::uint32_t address, std::uint8_t value) {
+    static_cast<Impl*>(context)->cdtv->write8(address, value);
+  }
+  static void cdtv_write16(void* context, std::uint32_t address, std::uint16_t value) {
+    static_cast<Impl*>(context)->cdtv->write16(address, value);
+  }
+  static std::uint8_t nvram_read8(void* context, std::uint32_t address) {
+    return static_cast<Impl*>(context)->cdtv->nvram_read8(address);
+  }
+  static std::uint16_t nvram_read16(void* context, std::uint32_t address) {
+    return static_cast<Impl*>(context)->cdtv->nvram_read16(address);
+  }
+  static void nvram_write8(void* context, std::uint32_t address, std::uint8_t value) {
+    static_cast<Impl*>(context)->cdtv->nvram_write8(address, value);
+  }
+  static void nvram_write16(void* context, std::uint32_t address, std::uint16_t value) {
+    static_cast<Impl*>(context)->cdtv->nvram_write16(address, value);
+  }
+  // Once a line: the drive's time, and its interrupt (INT2, the ports' level) while Akiko or the DMAC asks for it.
   static void line(void* context) {
     auto& self = *static_cast<Impl*>(context);
-    if (self.akiko->tick_line()) {
+    if (self.akiko ? self.akiko->tick_line() : self.cdtv->tick_line()) {
       self.amiga.paula.raiseIrq(vamiga::IrqSource::PORTS);
     }
   }
@@ -174,6 +205,9 @@ struct Machine::Impl {
     if (akiko) {
       akiko->mix_audio(std::span(audio.data(), audio_samples)); // the CD's audio beside Paula's
     }
+    if (cdtv) {
+      cdtv->mix_audio(std::span(audio.data(), audio_samples));
+    }
   }
 };
 
@@ -195,6 +229,9 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
   emulator.set(vamiga::Opt::MON_PALETTE, static_cast<vamiga::i64>(vamiga::Palette::RGB));
   emulator.set(vamiga::Opt::HOST_SAMPLE_RATE, static_cast<vamiga::i64>(kAudioRate));
   emulator.set(vamiga::Opt::AUD_ASR, false); // adaptive sample rate follows the wall clock: never in Vitrine
+  // Its idle fast path skips the filters while the output's last sample is silent, so their state hangs on what the
+  // output buffer held, which a loaded state empties: a replay's next sound came out different. Always filtered.
+  emulator.set(vamiga::Opt::AUD_FASTPATH, false);
   for (int drive = 0; drive < 4; ++drive) {
     emulator.set(vamiga::Opt::DRIVE_CONNECT, drive < config.floppy_drives ? 1 : 0, {drive});
   }
@@ -220,6 +257,24 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
   } else {
     impl_->amiga.mem.loadRom(config.kickstart.data(), static_cast<vamiga::isize>(config.kickstart.size()));
   }
+  if (config.model == Model::CDTV) {
+    emulator.set(vamiga::Opt::AGNUS_REVISION, static_cast<vamiga::i64>(vamiga::AgnusRevision::ECS_1MB));
+    emulator.set(vamiga::Opt::RTC_MODEL, static_cast<vamiga::i64>(vamiga::RTCRevision::OKI));
+    emulator.set(vamiga::Opt::MEM_CHIP_RAM, config.chip_ram_kb);
+    if (!config.extended_rom.empty()) {
+      impl_->amiga.mem.loadExt(config.extended_rom.data(), static_cast<vamiga::isize>(config.extended_rom.size()));
+      emulator.set(vamiga::Opt::MEM_EXT_START, 0xF0);
+    }
+    impl_->cdtv = std::make_unique<Cdtv>(Cdtv::Bus{impl_.get(), &Impl::chip_write}, config.ntsc ? 63'556 : 64'000);
+    impl_->cdtv_board = {impl_.get(),         &Impl::cdtv_read8, &Impl::cdtv_read16, &Impl::cdtv_write8,
+                         &Impl::cdtv_write16, Cdtv::kProduct,    Cdtv::kFlags,       Cdtv::kManufacturer};
+    impl_->amiga.vitrineBoard.device = &impl_->cdtv_board;
+    impl_->cdtv_nvram = {impl_.get(), &Impl::nvram_read8, &Impl::nvram_read16, &Impl::nvram_write8,
+                         &Impl::nvram_write16};
+    impl_->amiga.mem.vitrineDc8 = &impl_->cdtv_nvram;
+    impl_->amiga.agnus.vitrineLineContext = impl_.get();
+    impl_->amiga.agnus.vitrineLineHook = &Impl::line;
+  }
   impl_->amiga.rtc.vitrineStart = config.rtc_start;
   emulator.powerOn();
   emulator.run();
@@ -236,23 +291,30 @@ bool Machine::run_frame() {
   return impl_->amiga.inputPolls != polls;
 }
 
-bool Machine::has_cd() const { return impl_->akiko != nullptr; }
+bool Machine::has_cd() const { return impl_->akiko != nullptr || impl_->cdtv != nullptr; }
 
 void Machine::insert_cd(std::shared_ptr<const devices::optical::CdImage> disc) {
   if (impl_->akiko) {
     impl_->akiko->insert(std::move(disc));
+  } else if (impl_->cdtv) {
+    impl_->cdtv->insert(std::move(disc));
   }
 }
 
 void Machine::sync_cd_state(emu::StateArchive& archive) {
   if (impl_->akiko) {
     impl_->akiko->sync_state(archive);
+  } else if (impl_->cdtv) {
+    impl_->cdtv->sync_state(archive);
   }
 }
 
 void Machine::hard_reset() {
   if (impl_->akiko) {
     impl_->akiko->reset();
+  }
+  if (impl_->cdtv) {
+    impl_->cdtv->reset();
   }
   impl_->emulator.hardReset();
   impl_->empty_audio();

@@ -248,4 +248,18 @@ ZorroBoard::shutup()
     state = BoardState::SHUTUP;
 }
 
+// Vitrine: see ZorroBoard.h
+void
+VitrineBoard::_didReset(bool hard)
+{
+    if (hard) state = pluggedIn() ? BoardState::AUTOCONF : BoardState::SHUTUP;
+}
+
+void
+VitrineBoard::updateMemSrcTables()
+{
+    if (baseAddr == 0) return;
+    mem.cpuMemSrc[firstPage()] = MemSrc::ZOR2;
+}
+
 }

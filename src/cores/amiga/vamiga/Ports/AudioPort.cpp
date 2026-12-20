@@ -329,7 +329,7 @@ AudioPort::cacheMetrics() const
 void
 AudioPort::_didLoad()
 {
-    for (isize i = 0; i < 4; i++) sampler[i].reset();
+    // Vitrine: the samplers come back with the snapshot (serializeSampler), so a loaded state sounds as it was saved
 }
 
 void

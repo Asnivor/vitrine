@@ -19,7 +19,7 @@
 
 namespace vitrine::cores::amiga {
 
-enum class Model : int { A500, A1000, A2000, A500Plus, A600, A1200, A4000, CD32 };
+enum class Model : int { A500, A1000, A2000, A500Plus, A600, A1200, A4000, CD32, CDTV };
 
 struct MachineConfig {
   Model model = Model::A500;
@@ -33,6 +33,8 @@ struct MachineConfig {
   // extended ROM at 0xE00000); Akiko at 0xB80000 runs the CD drive.
   int floppy_drives = 1;               // DF0 to DF3
   std::vector<std::uint8_t> kickstart; // 256 KB or 512 KB
+  // The CDTV: its 256 KB extended ROM at 0xF00000 (Kickstart 1.3 is `kickstart`); the DMAC runs the CD drive.
+  std::vector<std::uint8_t> extended_rom;
   // What the real-time clock (the A2000's and A500 Plus's) shows at power-on, in seconds since 1970 (UTC); it counts
   // emulated time from there, never the computer's.
   std::int64_t rtc_start = 0;

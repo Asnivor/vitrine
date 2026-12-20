@@ -31,6 +31,7 @@ public:
     class CPU &cpu;
     class Denise &denise;
     class DiagBoard &diagBoard;
+    class VitrineBoard &vitrineBoard; // Vitrine
     class DiskController &diskController;
     class XRay &xray;
     class FloppyDrive &df0;

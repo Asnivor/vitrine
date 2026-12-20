@@ -159,6 +159,7 @@ public:
     RamExpansion ramExpansion = RamExpansion(*this);
     Z3RamExpansion z3RamExpansion = Z3RamExpansion(*this);
     DiagBoard diagBoard= DiagBoard(*this);
+    VitrineBoard vitrineBoard = VitrineBoard(*this); // Vitrine
 
     // Other Peripherals
     Keyboard keyboard = Keyboard(*this);
@@ -277,6 +278,7 @@ public:
         CLONE(ramExpansion)
         CLONE(z3RamExpansion)
         CLONE(diagBoard)
+        CLONE(vitrineBoard)
         CLONE(ciaA)
         CLONE(ciaB)
         CLONE(mem)

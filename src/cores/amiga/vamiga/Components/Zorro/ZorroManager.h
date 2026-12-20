@@ -36,12 +36,13 @@ class ZorroManager final : public SubComponent {
 public:
 
     // Number of emulated Zorro slots
-    static constexpr isize slotCount = 7;
+    static constexpr isize slotCount = 8; // Vitrine: one more, its own board first
     
 private:
     
     ZorroBoard *slots[slotCount + 1] = {
         
+        &vitrineBoard, // Vitrine
         &ramExpansion,
         &z3RamExpansion,
         &hd0con,

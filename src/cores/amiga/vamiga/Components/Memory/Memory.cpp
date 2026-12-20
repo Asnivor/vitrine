@@ -1778,7 +1778,8 @@ Memory::peek8 <Accessor::CPU> (u32 addr)
         case MemSrc::CIA:           return peek8 <Accessor::CPU, MemSrc::CIA>      (addr);
         case MemSrc::CIA_MIRROR:    if (vitrineAkiko && (addr >> 16 & 0xFF) == 0xB8) { dataBus = vitrineAkiko->read8(vitrineAkiko->context, addr); return u8(dataBus); } // Vitrine
                                     return peek8 <Accessor::CPU, MemSrc::CIA>      (addr);
-        case MemSrc::RTC:           return peek8 <Accessor::CPU, MemSrc::RTC>      (addr);
+        case MemSrc::RTC:           if (vitrineDc8 && (addr & 0xFF8000) == 0xDC8000) { dataBus = vitrineDc8->read8(vitrineDc8->context, addr); return u8(dataBus); } // Vitrine
+                                    return peek8 <Accessor::CPU, MemSrc::RTC>      (addr);
         case MemSrc::CUSTOM:        return peek8 <Accessor::CPU, MemSrc::CUSTOM>   (addr);
         case MemSrc::CUSTOM_MIRROR: return peek8 <Accessor::CPU, MemSrc::CUSTOM>   (addr);
         case MemSrc::ZOR2_AUTOCONF:      return peek8 <Accessor::CPU, MemSrc::ZOR2_AUTOCONF> (addr);
@@ -1812,7 +1813,8 @@ Memory::peek16 <Accessor::CPU> (u32 addr)
         case MemSrc::CIA:           return peek16 <Accessor::CPU, MemSrc::CIA>      (addr);
         case MemSrc::CIA_MIRROR:    if (vitrineAkiko && (addr >> 16 & 0xFF) == 0xB8) { dataBus = vitrineAkiko->read16(vitrineAkiko->context, addr); return dataBus; } // Vitrine
                                     return peek16 <Accessor::CPU, MemSrc::CIA>      (addr);
-        case MemSrc::RTC:           return peek16 <Accessor::CPU, MemSrc::RTC>      (addr);
+        case MemSrc::RTC:           if (vitrineDc8 && (addr & 0xFF8000) == 0xDC8000) { dataBus = vitrineDc8->read16(vitrineDc8->context, addr); return dataBus; } // Vitrine
+                                    return peek16 <Accessor::CPU, MemSrc::RTC>      (addr);
         case MemSrc::CUSTOM:        return peek16 <Accessor::CPU, MemSrc::CUSTOM>   (addr);
         case MemSrc::CUSTOM_MIRROR: return peek16 <Accessor::CPU, MemSrc::CUSTOM>   (addr);
         case MemSrc::ZOR2_AUTOCONF:      return peek16 <Accessor::CPU, MemSrc::ZOR2_AUTOCONF> (addr);
@@ -1846,7 +1848,8 @@ Memory::spypeek16 <Accessor::CPU> (u32 addr) const
         case MemSrc::CIA:           return spypeek16 <Accessor::CPU, MemSrc::CIA>      (addr);
         case MemSrc::CIA_MIRROR:    if (vitrineAkiko && (addr >> 16 & 0xFF) == 0xB8) return 0; // Vitrine: not read by the debugger
                                     return spypeek16 <Accessor::CPU, MemSrc::CIA>      (addr);
-        case MemSrc::RTC:           return spypeek16 <Accessor::CPU, MemSrc::RTC>      (addr);
+        case MemSrc::RTC:           if (vitrineDc8 && (addr & 0xFF8000) == 0xDC8000) return vitrineDc8->read16(vitrineDc8->context, addr); // Vitrine: plain memory
+                                    return spypeek16 <Accessor::CPU, MemSrc::RTC>      (addr);
         case MemSrc::CUSTOM:        return spypeek16 <Accessor::CPU, MemSrc::CUSTOM>   (addr);
         case MemSrc::CUSTOM_MIRROR: return spypeek16 <Accessor::CPU, MemSrc::CUSTOM>   (addr);
         case MemSrc::ZOR2_AUTOCONF:      return spypeek16 <Accessor::CPU, MemSrc::ZOR2_AUTOCONF> (addr);
@@ -2599,7 +2602,8 @@ Memory::poke8 <Accessor::CPU> (u32 addr, u8 value)
         case MemSrc::CIA:           poke8 <Accessor::CPU, MemSrc::CIA>      (addr, value); return;
         case MemSrc::CIA_MIRROR:    if (vitrineAkiko && (addr >> 16 & 0xFF) == 0xB8) { vitrineAkiko->write8(vitrineAkiko->context, addr, value); return; } // Vitrine
                                     poke8 <Accessor::CPU, MemSrc::CIA>      (addr, value); return;
-        case MemSrc::RTC:           poke8 <Accessor::CPU, MemSrc::RTC>      (addr, value); return;
+        case MemSrc::RTC:           if (vitrineDc8 && (addr & 0xFF8000) == 0xDC8000) { vitrineDc8->write8(vitrineDc8->context, addr, value); return; } // Vitrine
+                                    poke8 <Accessor::CPU, MemSrc::RTC>      (addr, value); return;
         case MemSrc::CUSTOM:        poke8 <Accessor::CPU, MemSrc::CUSTOM>   (addr, value); return;
         case MemSrc::CUSTOM_MIRROR: poke8 <Accessor::CPU, MemSrc::CUSTOM>   (addr, value); return;
         case MemSrc::ZOR2_AUTOCONF:      poke8 <Accessor::CPU, MemSrc::ZOR2_AUTOCONF> (addr, value); return;
@@ -2633,7 +2637,8 @@ Memory::poke16 <Accessor::CPU> (u32 addr, u16 value)
         case MemSrc::CIA:           poke16 <Accessor::CPU, MemSrc::CIA>      (addr, value); return;
         case MemSrc::CIA_MIRROR:    if (vitrineAkiko && (addr >> 16 & 0xFF) == 0xB8) { vitrineAkiko->write16(vitrineAkiko->context, addr, value); return; } // Vitrine
                                     poke16 <Accessor::CPU, MemSrc::CIA>      (addr, value); return;
-        case MemSrc::RTC:           poke16 <Accessor::CPU, MemSrc::RTC>      (addr, value); return;
+        case MemSrc::RTC:           if (vitrineDc8 && (addr & 0xFF8000) == 0xDC8000) { vitrineDc8->write16(vitrineDc8->context, addr, value); return; } // Vitrine
+                                    poke16 <Accessor::CPU, MemSrc::RTC>      (addr, value); return;
         case MemSrc::CUSTOM:        poke16 <Accessor::CPU, MemSrc::CUSTOM>   (addr, value); return;
         case MemSrc::CUSTOM_MIRROR: poke16 <Accessor::CPU, MemSrc::CUSTOM>   (addr, value); return;
         case MemSrc::ZOR2_AUTOCONF:      poke16 <Accessor::CPU, MemSrc::ZOR2_AUTOCONF> (addr, value); return;

@@ -100,7 +100,7 @@ Paula::cacheInfo() const
 void
 Paula::_didLoad()
 {
-    audioPort.clear();
+    // Vitrine: the filters come back with the snapshot; Vitrine empties the output stream itself after a load
 }
 
 void

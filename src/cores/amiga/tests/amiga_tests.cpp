@@ -114,9 +114,11 @@ TEST_CASE("Amiga 500: each Kickstart and model starts (local)", "[amiga][amigabo
                                                                            {"a600", "2.05-350"},
                                                                            {"a1200", "3.1-a1200"},
                                                                            {"a4000", "3.1-a4000"},
-                                                                           {"cd32", "cd32"}}) {
+                                                                           {"cd32", "cd32"},
+                                                                           {"cdtv", "1.3"}}) {
     auto session = boot({{"model", model}, {"kickstart", kickstart}});
-    run(*session, model == "cd32" ? 1500 : 400); // the CD32's own start screen comes after its drive's check
+    // the CD32's and CDTV's own start screens come after their drives' checks
+    run(*session, model == "cd32" || model == "cdtv" ? 1500 : 400);
     INFO(model << " with Kickstart " << kickstart);
     CHECK(colours(*session).size() >= 4);
   }
@@ -354,7 +356,7 @@ TEST_CASE("Amiga: every model replays deterministically from a state under rando
   options.firmware = manager.provider(factory.firmware());
   // The input devices' state (the keys held, the mouse, the joystick) and the clock are in the state; the A2000's
   // and A500 Plus's clock counts emulated time.
-  for (const char* model : {"a500", "a500plus", "a600", "a2000", "a1200", "a4000", "cd32"}) {
+  for (const char* model : {"a500", "a500plus", "a600", "a2000", "a1200", "a4000", "cd32", "cdtv"}) {
     emu::SettingsValues sync(factory.sync_schema());
     sync.set("model", model);
     host::apply_model_defaults(factory, sync); // as the host gives each model (the CD32's 2 MB, its pad)
@@ -597,6 +599,34 @@ TEST_CASE("Amiga 500: the four-player adapter's sticks reach the CIAs as the CPU
   press("P4 Right");
   session->run_frame(input, {true, true});
   session->run_frame(input, {true, true});
-  CHECK(bus->peek(0x100) == 0x7E); // P3's up on bit 0, P4's right on bit 7
+  CHECK(bus->peek(0x100) == 0x7E);          // P3's up on bit 0, P4's right on bit 7
   CHECK((bus->peek(0x101) & 0x05) == 0x01); // P3's fire pulls SEL low, BUSY stays high
+}
+
+TEST_CASE("Amiga CDTV: Turrican boots from its CHD to the title screen (local)", "[amiga][amigacdtv][.slow]") {
+  const auto chd = kLocal / "amiga/cdtv/Turrican (Germany).chd";
+  if (!std::filesystem::exists(chd)) {
+    SKIP("Missing the local CDTV disc");
+  }
+  auto session = boot({{"model", "cdtv"}});
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  std::size_t cd = bay->slots().size();
+  for (std::size_t i = 0; i < bay->slots().size(); ++i) {
+    if (bay->slots()[i].id == "cd") {
+      cd = i;
+    }
+  }
+  REQUIRE(cd < bay->slots().size());
+  bay->add(cd, read_file(chd), "Turrican (Germany)");
+  // the CDTV's start screen, its drive's check, the game loading at single speed through the DMAC
+  run(*session, 900);
+  CHECK(colours(*session).size() > 16);
+  // a state with the drive mid-read restores and replays exactly
+  const auto state = session->save_state();
+  run(*session, 60);
+  const auto expected = session->digest();
+  session->load_state(state);
+  run(*session, 60);
+  CHECK(session->digest() == expected);
 }

@@ -169,4 +169,69 @@ private:
     virtual void updateMemSrcTables() { };
 };
 
+/* Vitrine: a Zorro II board Vitrine adds (the CDTV's DMAC), first in the autoconfig chain, its 64 KB reached through
+ * plain function pointers; no device: not plugged in.
+ */
+class VitrineBoard final : public ZorroBoard {
+
+public:
+
+    struct Device {
+        void *context;
+        u8 (*read8)(void *context, u32 addr);
+        u16 (*read16)(void *context, u32 addr);
+        void (*write8)(void *context, u32 addr, u8 value);
+        void (*write16)(void *context, u32 addr, u16 value);
+        u8 product;
+        u8 flags;
+        u16 manufacturer;
+    };
+    Device *device = nullptr;
+
+    using ZorroBoard::ZorroBoard;
+    VitrineBoard& operator= (const VitrineBoard& other) {
+
+        CLONE(baseAddr)
+        CLONE(state)
+        return *this;
+    }
+
+private:
+
+    template <class T>
+    void serialize(T& worker)
+    {
+        if (isSoftResetter(worker)) return;
+        worker << baseAddr << state;
+
+    } SERIALIZERS(serialize);
+
+    void _didReset(bool hard) override;
+
+public:
+
+    const Options &getOptions() const override { return options; }
+    bool pluggedIn() const override { return device != nullptr; }
+    isize pages() const override { return 1; }
+    u8 type() const override { return ERT_ZORROII; }
+    u8 product() const override { return device ? device->product : 0; }
+    u8 flags() const override { return device ? device->flags : 0; }
+    u16 manufacturer() const override { return device ? device->manufacturer : 0; }
+    u32 serialNumber() const override { return 0; }
+    u16 initDiagVec() const override { return 0; }
+    string vendorName() const override { return "Commodore"; }
+    string productName() const override { return "DMAC"; }
+    string revisionName() const override { return "1"; }
+
+private:
+
+    void updateMemSrcTables() override;
+    u8 peek8(u32 addr) override { return device->read8(device->context, addr); }
+    u16 peek16(u32 addr) override { return device->read16(device->context, addr); }
+    u8 spypeek8(u32 addr) const override { return 0; }
+    u16 spypeek16(u32 addr) const override { return 0; }
+    void poke8(u32 addr, u8 value) override { device->write8(device->context, addr, value); }
+    void poke16(u32 addr, u16 value) override { device->write16(device->context, addr, value); }
+};
+
 }

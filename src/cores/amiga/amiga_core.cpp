@@ -126,6 +126,36 @@ std::optional<std::vector<std::uint8_t>> load_kickstart(const Kickstart& kicksta
   return std::nullopt;
 }
 
+// The CDTV's extended ROM (cdtv.device 35.9, at 0xF00000): the whole image, or its two chips, 391008-01 on the
+// even bytes and 391009-01 on the odd (MAME's ROM_LOAD16_BYTE).
+constexpr const char* kCdtvRomId = "amiga.cdtv";
+constexpr const char* kCdtvRomSha1 = "7ba40ffa17e500ed9fed041f3424bd81d9c907be";
+constexpr const char* kCdtvHiId = "amiga.cdtv_hi";
+constexpr const char* kCdtvHiSha1 = "277a1778924496353ffe56be68063d2a334360e4";
+constexpr const char* kCdtvLoId = "amiga.cdtv_lo";
+constexpr const char* kCdtvLoSha1 = "41b06d1679c6e6933c3378b7626025f7641ebc5c";
+
+std::optional<std::vector<std::uint8_t>> load_cdtv_rom(const FirmwareProvider& firmware) {
+  if (!firmware) {
+    return std::nullopt;
+  }
+  if (auto rom = firmware(kCdtvRomId)) {
+    return rom;
+  }
+  const auto hi = firmware(kCdtvHiId);
+  const auto lo = firmware(kCdtvLoId);
+  if (!hi || !lo) {
+    return std::nullopt;
+  }
+  std::vector<std::uint8_t> rom;
+  rom.reserve(hi->size() + lo->size());
+  for (std::size_t at = 0; at < hi->size() && at < lo->size(); ++at) {
+    rom.push_back((*hi)[at]);
+    rom.push_back((*lo)[at]);
+  }
+  return rom;
+}
+
 // WHDLoad packs (see whdload.h): WHDLoad itself and the relocation tables its Kickstart emulation needs beside an
 // image (Devs:Kickstarts), the user's own files like the ROMs. WHDLoad is from WHDLoad_usr.lha (whdload.de), the
 // tables from Aminet's util/boot/skick346.lha. Another WHDLoad version can be chosen as an override.
@@ -177,6 +207,12 @@ std::span<const FirmwareRequirement> amiga_firmware() {
                         {{kickstart.lo_sha1, kickstart.size / 2, kickstart.chips}}});
       }
     }
+    list.push_back({kCdtvRomId,
+                    "CDTV extended ROM 1.0 (cdtv.device 35.9)",
+                    false,
+                    {{kCdtvRomSha1, 262144, "391008-01, 391009-01"}}});
+    list.push_back({kCdtvHiId, "CDTV extended ROM 1.0, even bytes", false, {{kCdtvHiSha1, 131072, "391008-01"}}});
+    list.push_back({kCdtvLoId, "CDTV extended ROM 1.0, odd bytes", false, {{kCdtvLoSha1, 131072, "391009-01"}}});
     for (const WhdloadFile& file : kWhdloadFiles) {
       list.push_back({file.firmware_id, file.description, false, {{file.sha1, file.size, file.label}}});
     }
@@ -202,6 +238,7 @@ constexpr std::array kModels = {
     ModelInfo{"a1200", "Amiga 1200", Model::A1200, "3.1-a1200", 2048, 0},
     ModelInfo{"a4000", "Amiga 4000", Model::A4000, "3.1-a4000", 2048, 0},
     ModelInfo{"cd32", "Amiga CD32", Model::CD32, "cd32", 2048, 0},
+    ModelInfo{"cdtv", "Commodore CDTV", Model::CDTV, "1.3", 1024, 0},
 };
 
 const ModelInfo& model_info(std::string_view setting) {
@@ -294,6 +331,14 @@ public:
     config.cd32_pads = cd32_pads_;
     const int stick_buttons = cd32_pads_ ? 2 : std::stoi(sync.get_string("stick_buttons"));
     config.kickstart = std::move(*rom);
+    if (info.model == Model::CDTV) {
+      auto extended = load_cdtv_rom(params.firmware);
+      if (!extended) {
+        throw std::runtime_error(std::string("Missing Amiga firmware: the CDTV's extended ROM (") + kCdtvRomId +
+                                 ", or " + kCdtvHiId + " and " + kCdtvLoId + ")");
+      }
+      config.extended_rom = std::move(*extended);
+    }
     // The version in the ROM's header (word 6); WHDLoad needs 37 (2.04) or later.
     kickstart_version_ = config.kickstart.size() > 13 ? (config.kickstart[12] << 8) | config.kickstart[13] : 0;
     if (params.firmware) {
@@ -838,7 +883,9 @@ public:
       // and the OCS/ECS ones on the others.
       for (const Kickstart& kickstart : kKickstarts) {
         const std::string setting = kickstart.setting;
-        if (!kickstart.aga) {
+        if (setting == "1.3") {
+          schema.option_models("kickstart", setting, {"a500", "a500plus", "a600", "a2000", "cdtv"});
+        } else if (!kickstart.aga) {
           schema.option_models("kickstart", setting, {"a500", "a500plus", "a600", "a2000"});
         } else if (setting == "cd32") {
           schema.option_models("kickstart", setting, {"cd32"});
@@ -858,16 +905,16 @@ public:
       schema.option_models("chip_ram", "2048", {"a500plus", "a600", "a1200", "a4000", "cd32"});
       schema.option_models("chip_ram", "256", {"a500", "a2000"});
       schema.option_models("chip_ram", "512", {"a500", "a500plus", "a600", "a2000"});
-      schema.option_models("chip_ram", "1024", {"a500", "a500plus", "a600", "a2000"});
+      schema.option_models("chip_ram", "1024", {"a500", "a500plus", "a600", "a2000", "cdtv"});
       schema.group("Expansions")
           .add_enum("fast_ram", "Fast RAM",
                     "Fast RAM on an expansion (autoconfig at 0x200000), as WHDLoad likes for "
                     "preloading a game.",
                     "0", {{"0", "None"}, {"1024", "1 MB"}, {"2048", "2 MB"}, {"4096", "4 MB"}, {"8192", "8 MB"}});
       schema.group("Drives").add_enum(
-          "drives", "Floppy drives", "The floppy drives connected (DF0 is built in).", "1",
-          {{"1", "DF0 only"}, {"2", "DF0 and DF1"}, {"3", "DF0 to DF2"}, {"4", "DF0 to DF3"}});
-      schema.for_models({"a500", "a500plus", "a600", "a2000", "a1200", "a4000"}); // the CD32 has none
+          "drives", "Floppy drives", "The floppy drives connected (DF0 is built in; the CDTV's is its external 1011).",
+          "1", {{"1", "DF0 only"}, {"2", "DF0 and DF1"}, {"3", "DF0 to DF2"}, {"4", "DF0 to DF3"}});
+      schema.for_models({"a500", "a500plus", "a600", "a2000", "a1200", "a4000", "cdtv"}); // the CD32 has none
       schema.add_enum("hard_disks", "Hard disks",
                       "The hard disk units on the controller: DH0 (which boots, and takes WHDLoad packs) and up to "
                       "three more.",
@@ -963,6 +1010,11 @@ public:
          "Amiga CD32",
          "The CD32 console: the A1200's AGA chips, Akiko and its double-speed CD drive.",
          {{"model", SettingValue(std::string("cd32"))}}},
+        {"cdtv",
+         "Commodore CDTV",
+         "The CDTV: an A500's chips with 1 MB of chip RAM, Kickstart 1.3, its extended ROM and the DMAC's single-speed "
+         "CD drive.",
+         {{"model", SettingValue(std::string("cdtv"))}}},
         {"whdload",
          "WHDLoad machine",
          "An A600 with 2 MB of Fast RAM, for games installed to the hard disk (WHDLoad packs).",

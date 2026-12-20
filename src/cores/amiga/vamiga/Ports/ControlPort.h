@@ -122,7 +122,11 @@ private:
         << mouseCounterX
         << mouseCounterY
         << chargeDX
-        << chargeDY;
+        << chargeDY
+
+        // Vitrine: the mouse position the counters last moved to, which the next movement is measured from
+        << mouseX
+        << mouseY;
 
     } SERIALIZERS(serialize);
 

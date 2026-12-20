@@ -89,6 +89,7 @@ Amiga::Amiga(class Emulator& ref, isize id) : CoreComponent(ref, id)
         &ramExpansion,
         &z3RamExpansion,
         &diagBoard,
+        &vitrineBoard, // Vitrine
         &ciaA,
         &ciaB,
         &mem,

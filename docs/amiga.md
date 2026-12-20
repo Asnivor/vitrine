@@ -75,13 +75,42 @@ MAME's own Akiko protocol (a TOC command, no compare registers) does not boot th
   edge of the fire line (the CIA's output) shifts it, and pin 9 reads its top bit. Controls: Fire (red), Fire 2
   (blue), Yellow, Green, Forward, Reverse, Play. International Karate + starts from it.
 - **Discs:** the CD slot takes a cue sheet with its files (a zip, or a .cue whose files share its name), a CHD or an
-  ISO,
-  through `devices/storage/optical/cd_image`. A disc is in the state by its hash only.
+  ISO, through `devices/storage/optical/cd_image`. A disc is in the state by its hash only.
 
 Tested (local, Redump dumps): International Karate + and Fly Harder boot to their titles and attract screens.
 **Pinball Fantasies** reads its file system and starts its CD audio, then crashes (its exception vectors end up
 holding text): open.
 
+
+### The CDTV
+
+The CDTV (1991) is vAmiga's A500 with a Fat Agnus (8372, 1 MB of chip RAM), the OKI clock, Kickstart 1.3 and the
+CDTV's 256 KB extended ROM at 0xF00000 (`amiga.cdtv`, or its chips `amiga.cdtv_hi` 391008-01 on the even bytes and
+`amiga.cdtv_lo` 391009-01 on the odd; cdtv.device 35.9), and the **DMAC** (`cores/amiga/cdtv.*`), Vitrine's own port
+of MiSTer's Minimig CDTV (GPL-3.0-or-later: `rtl/cdtv_bridge.v` for the DMAC and its 6525 TPI, `rtl/cpu_wrapper.v` for
+its autoconfig identity, `rtl/cdtv_nvram.v` for the battery RAM, Main_MiSTer's `cdtv_cd.cpp` for the drive).
+
+- **Reached from vAmiga** through a Zorro II board Vitrine adds first in the autoconfig chain (`VitrineBoard`, a vAmiga
+  patch: Commodore West Chester's product 3, 64 KB, configured at 0xE90000 by Kickstart), whose page goes to the
+  DMAC's handlers; another patch sends 0xDC8000-0xDCFFFF (beside the clock) to the 16 KB battery-backed RAM (in the
+  state; not yet kept between sessions). The line hook steps the drive and raises INT2 for the DMAC or the TPI.
+- **The DMAC:** commands to the drive go out through a FIFO at 0xA1 and its answers come back there; the sector FIFO
+  (8 KB) is drained by the DMA a word at a time into memory (ACR, WTC), with its end interrupt; the TPI latches the
+  drive's status change (STCH), answer ready (STEN) and the subcode clock (SCOR, about 1/74 s), prioritised as the
+  6525 does; port B shifts the CD audio volume into the DAC.
+- **The drive** (a Matsushita CR-511: "MATSHITA0.96") keeps its own time: sectors every 13.3 ms (single speed) after
+  a read command, 500 ms seeks, status-change notices repeated every 250 ms after a disc goes in until a command comes,
+  700 ms for a changed disc to settle, play start and end notices (the end one repeated every 60 ms until acknowledged);
+  CD audio at single speed, mixed beside Paula at the volume the program set.
+- **No front panel or remote yet:** the CDTV's infrared pad and its front-panel keys (the 6500/1 on the keyboard
+  line) are not modelled; the joystick and mouse ports are.
+- Turrican, Team Yankee, the Lemmings disc and Barney Bear Goes to School (39 CD audio tracks, played at full volume
+  through the DAC and muted between them) boot from Redump's CHDs.
+
+**States replay exactly with sound and the mouse** (found with the CDTV, true of every model): vAmiga's control port
+measured the first mouse movement after a load from where the mouse had gone since, and a load reset the samplers and
+filters the snapshot had restored; both are patched. vAmiga's idle fast path (no filtering while the output buffer's
+last sample is silent) is off, since Vitrine empties that buffer after a load.
 ### WHDLoad packs
 
 The hard disk slot (DH0) also takes a **WHDLoad pack**, a game installed to run from a hard disk, as users have them:

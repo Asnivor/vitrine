@@ -80,3 +80,9 @@ Vitrine's own files in the folder above are named `amiga_core.*` and `amiga_keyb
 find Vitrine's headers first.
 - `Components/CIA/CIA.h`, `.cpp`: the parallel port's lines as a device drives them (`vitrineParallelData`,
   `vitrineParallelStatus`), for the four-player adapter.
+- `Components/Zorro/ZorroBoard.*`, `ZorroManager.h`, `Amiga.*`, `Infrastructure/SubComponent.*`: `VitrineBoard`, a Zorro II
+  board first in the chain that Vitrine's device answers (the CDTV's DMAC); `Components/Memory/Memory.*`: 0xDC8000-0xDCFFFF
+  to Vitrine's device (`vitrineDc8`, the CDTV's battery RAM).
+- `Ports/ControlPort.h`: the mouse position the port's counters last moved to is in the snapshot (the next movement
+  after a load was measured from wherever the mouse had gone since); `Ports/AudioPort.cpp` and
+  `Components/Paula/Paula.cpp`: loading a snapshot keeps the samplers and filters it restored.

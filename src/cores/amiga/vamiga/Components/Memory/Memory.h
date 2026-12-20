@@ -287,6 +287,7 @@ public:
         void (*write16)(void *context, u32 addr, u16 value);
     };
     VitrineBusDevice *vitrineAkiko = nullptr;
+    VitrineBusDevice *vitrineDc8 = nullptr; // 0xDC8000-0xDCFFFF (the CDTV's battery-backed RAM)
 
 private:
 
