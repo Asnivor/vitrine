@@ -317,7 +317,7 @@ TEST_CASE("X1 turbo 400-line mode keeps odd and even rasters distinct", "[x1][x1
                0x01, 0x00, 0x48, 0x3E, 0xFF, 0xED, 0x79, // blue on raster 1
                0x76},
               true);
-  run(*session, 5);
+  run(*session, 60); // the dual-scan display switches over to 24 kHz (blank for 800 ms)
   const auto view = session->core().video();
   CHECK(view.height >= 800);
   int blue = 0;
@@ -325,6 +325,37 @@ TEST_CASE("X1 turbo 400-line mode keeps odd and even rasters distinct", "[x1][x1
     blue += static_cast<int>(std::ranges::count(view.row(y), 0xFF0000FFu));
   }
   CHECK(blue == 16); // one byte, two CRT rows
+}
+
+TEST_CASE("X1 turbo: the display blanks while it switches to 24 kHz; a 15 kHz monitor shows none of it",
+          "[x1][x1bus]") {
+  const auto shows = [](const emu::VideoView& view) {
+    for (int y = 0; y < view.height; ++y) {
+      if (std::ranges::count(view.row(y), 0xFF0000FFu) > 0) {
+        return true;
+      }
+    }
+    return false;
+  };
+  for (const bool dual : {true, false}) {
+    INFO((dual ? "dual-scan" : "15 kHz"));
+    auto session =
+        machine({0x01, 0x03, 0x1A, 0x3E, 0x82, 0xED, 0x79, 0x0D, 0xAF, 0xED, 0x79, // PC6 low, 640 dots
+                 0x01, 0xD0, 0x1F, 0x3E, 0x41, 0xED, 0x79,                         // SCRN high scan, 16 rasters
+                 0x01, 0x00, 0x18, 0x3E, 0x01, 0xED, 0x79,                         // R1 displayed columns
+                 0x0C, 0x3E, 0x50, 0xED, 0x79, 0x0D, 0x3E, 0x06, 0xED, 0x79, 0x0C, 0x3E, 0x19, 0xED, 0x79, // R6 rows
+                 0x0D, 0x3E, 0x09, 0xED, 0x79, 0x0C, 0x3E, 0x0F, 0xED, 0x79,                               // R9 height
+                 0x01, 0x00, 0x48, 0x3E, 0xFF, 0xED, 0x79, // blue on raster 1
+                 0x76},
+                true);
+    emu::SettingsValues settings(session->factory().settings_schema());
+    settings.set("monitor", dual ? "dual" : "standard");
+    session->put_settings(settings);
+    run(*session, 5);
+    CHECK_FALSE(shows(session->core().video()));
+    run(*session, 55);
+    CHECK(shows(session->core().video()) == dual);
+  }
 }
 
 TEST_CASE("X1 PSG reads both active-low joysticks", "[x1][x1bus]") {

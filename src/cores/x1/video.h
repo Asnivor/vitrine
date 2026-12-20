@@ -5,10 +5,12 @@
 
 #include "devices/video/crt_monitor/crt_monitor.h"
 #include "devices/video/crtc6845/crtc6845.h"
+#include "devices/video/multisync_monitor/multisync_monitor.h"
 #include "emu/core.h"
 
 #include <array>
 #include <optional>
+#include <vector>
 
 namespace vitrine::cores::x1 {
 
@@ -24,6 +26,9 @@ public:
   void draw_line(int line, bool render, std::uint64_t frame);
   void end_frame();
   emu::VideoView view() const;
+  // The display (a cosmetic setting): the turbo's dual-scan one, or a 15 kHz monitor that shows nothing of the turbo's
+  // 24 kHz modes.
+  void set_dual_scan(bool dual);
   int status() const;
   void set_width(bool low) { low_resolution_ = low; }
   std::uint8_t read(int port, int dot);
@@ -56,6 +61,9 @@ private:
   devices::CrtMonitor monitor_;
   std::optional<devices::CrtMonitor> turbo_monitor_;
   bool high_scan_ = false;
+  // whether the display takes the scan rate, and its blank while it switches over (a relay) to the other
+  devices::MultisyncTimebase timebase_{devices::MonitorScan::x1_dual()};
+  std::vector<std::uint32_t> black_; // the picture of a display showing nothing
   std::array<std::uint8_t, 2048> font_{};
   std::array<std::uint8_t, 8192> ank_{};
   std::array<std::uint8_t, 131072> kanji_{};

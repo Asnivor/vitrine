@@ -159,7 +159,9 @@ public:
   void reset_counters() override { counters_ = {}; }
   AudioView audio() const override { return {audio_}; }
   VideoView video() const override { return video_.view(); }
-  void put_settings(const SettingsValues&) override {}
+  void put_settings(const SettingsValues& settings) override {
+    video_.set_dual_scan(settings.get_string("monitor") != "standard");
+  }
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     const bool power = input.pressed(power_button_);
@@ -1135,7 +1137,14 @@ public:
     return kSync;
   }
   const SettingsSchema& settings_schema() const override {
-    static const SettingsSchema kSettings{};
+    static const SettingsSchema kSettings = [] {
+      SettingsSchema schema;
+      schema.add_enum("monitor", "Monitor",
+                      "The display: the X1 turbo's dual-scan one (15 and 24 kHz), or a 15 kHz monitor or TV, which "
+                      "shows nothing of the turbo's 24 kHz high-resolution modes.",
+                      "dual", {{"dual", "Dual-scan display"}, {"standard", "15 kHz monitor"}});
+      return schema;
+    }();
     return kSettings;
   }
   std::span<const FirmwareRequirement> firmware() const override {

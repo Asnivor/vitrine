@@ -74,6 +74,7 @@ Video::Video(const emu::CoreCreateParams& params, bool turbo) : turbo_(turbo), m
   std::copy(font.begin(), font.end(), font_.begin());
   if (turbo) {
     turbo_monitor_.emplace(profile(kTurboLines));
+    black_.assign(static_cast<std::size_t>(turbo_monitor_->width()) * turbo_monitor_->height(), 0xFF000000u);
     const auto ank = load("ank", ank_.size());
     std::copy(ank.begin(), ank.end(), ank_.begin());
     // init_x1_kanji interleaves the left and right 16-byte halves from separate chips.
@@ -306,10 +307,28 @@ void Video::draw_line(int line, bool render, std::uint64_t frame) {
   }
 }
 
-void Video::end_frame() { (high_scan_ ? *turbo_monitor_ : monitor_).end_frame(); }
+void Video::end_frame() {
+  // a field at 60 Hz either way: 262 lines (15.72 kHz) or the turbo's 416 (24.96 kHz)
+  const int lines = high_scan_ ? kTurboLines : kLines;
+  timebase_.frame(std::int64_t{lines} * 6'000, 6'000, 1'000'000'000 / 60);
+  (high_scan_ ? *turbo_monitor_ : monitor_).end_frame();
+}
+
+void Video::set_dual_scan(bool dual) {
+  timebase_.set_scan(dual ? devices::MonitorScan::x1_dual() : devices::MonitorScan::standard());
+}
 
 emu::VideoView Video::view() const {
   const auto& monitor = high_scan_ ? *turbo_monitor_ : monitor_;
+  if (!timebase_.showing() && !black_.empty()) {
+    return {black_.data(),
+            monitor.width(),
+            monitor.height(),
+            monitor.width(),
+            monitor.width(),
+            monitor.virtual_height(),
+            2};
+  }
   return {monitor.picture().data(),
           monitor.width(),
           monitor.height(),
@@ -320,12 +339,15 @@ emu::VideoView Video::view() const {
 }
 
 void Video::sync_state(emu::StateArchive& archive) {
-  archive.section("video", 1, [&] {
+  archive.section("video", 2, [&] {
     crtc_.sync_state(archive);
     monitor_.sync_state(archive);
     if (turbo_monitor_) {
       archive.sync("high_scan", high_scan_);
       archive.section("turbo_monitor", 1, [&] { turbo_monitor_->sync_state(archive); });
+      if (archive.section_version() >= 2) {
+        timebase_.sync_state(archive);
+      }
     }
     archive.sync_array("text", std::span(text_));
     archive.sync_array("gram", std::span(gram_));

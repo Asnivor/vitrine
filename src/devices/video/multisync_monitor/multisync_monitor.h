@@ -37,6 +37,8 @@ struct MonitorScan {
   static MonitorScan akf18();
   // A VGA monitor: 31-32 kHz (VGA's 31.47 kHz), 50-75 Hz.
   static MonitorScan vga();
+  // The Sharp X1 turbo's dual-scan display: 15.7 kHz and 24.8 kHz bands (15-16.5, 24-25.5), 55-65 Hz.
+  static MonitorScan x1_dual();
 };
 
 // A monitor's timebase, a frame at a time: whether the signal's rates are within its ranges, and the blank while

@@ -20,3 +20,6 @@ GPL-3.0-or-later. The core's remaining declarations and wrappers name no origin.
 
 The core uses Z80, 8255 PPI, Z80 CTC/DMA/SIO, AY-3-8910, WD1793, floppy media/formats, tape deck/formats and
 CRT monitor devices from `src/devices/`.
+
+The display is a cosmetic setting: the turbo's dual-scan one, which blanks for 800 ms while it switches between
+15.72 and 24.96 kHz, or a 15 kHz monitor, which shows nothing of the 24 kHz modes (`devices/video/multisync_monitor`).

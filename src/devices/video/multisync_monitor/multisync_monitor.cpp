@@ -51,6 +51,13 @@ MonitorScan MonitorScan::c1950() { return one_band(15'000, 35'000, 50, 80, 500);
 // 15.625 kHz modes; other listings give 15 kHz.
 MonitorScan MonitorScan::c1960() { return one_band(15'000, 38'000, 50, 87, 500); }
 MonitorScan MonitorScan::akf18() { return one_band(15'000, 38'000, 47, 90, 500); }
+MonitorScan MonitorScan::x1_dual() {
+  MonitorScan scan = one_band(15'000, 16'500, 55, 65, 800);
+  scan.line[1] = {24'000 * kHz, 25'500 * kHz};
+  scan.line_bands = 2;
+  return scan;
+}
+
 MonitorScan MonitorScan::vga() { return one_band(31'000, 32'000, 50, 75, 500); }
 
 void MultisyncTimebase::frame(std::int64_t line_centihz, std::int64_t field_centihz, std::int64_t frame_ns) {
