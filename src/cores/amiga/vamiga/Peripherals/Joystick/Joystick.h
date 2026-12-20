@@ -129,7 +129,17 @@ private:
             << config.autofire
             << config.autofireBursts
             << config.autofireBullets
-            << config.autofireDelay;
+            << config.autofireDelay
+
+            // Vitrine: the stick and buttons as held, so a restored snapshot takes the next input as the original did
+            << button
+            << button2
+            << button3
+            << axisX
+            << axisY
+            << bulletCounter
+            << nextAutofireFrame
+            << nextAutofireReleaseFrame;
         }
 
     } SERIALIZERS(serialize);

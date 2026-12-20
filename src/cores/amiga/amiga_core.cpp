@@ -6,12 +6,17 @@
 
 #include "cores/amiga/amiga_core.h"
 
+#include "common/compress.h"
 #include "common/hash.h"
 #include "cores/amiga/amiga_keyboard.h"
+#include "cores/amiga/amiga_media.h"
 #include "cores/amiga/machine.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
 #include "emu/media_queue.h"
 
+#include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -101,6 +106,39 @@ const ModelInfo& model_info(std::string_view setting) {
   return kModels[0];
 }
 
+// "YYYY-MM-DD HH:MM:SS" (1978 to 2077, the years the clock chip and AmigaOS's battclock.resource keep) as seconds
+// since 1970, UTC; nothing if it isn't one.
+std::optional<std::int64_t> parse_rtc_start(std::string_view text) {
+  if (text.size() != 19 || text[4] != '-' || text[7] != '-' || text[10] != ' ' || text[13] != ':' || text[16] != ':') {
+    return std::nullopt;
+  }
+  for (std::size_t index = 0; index < text.size(); ++index) {
+    const bool separator = index == 4 || index == 7 || index == 10 || index == 13 || index == 16;
+    if (!separator && (text[index] < '0' || text[index] > '9')) {
+      return std::nullopt;
+    }
+  }
+  const auto number = [&](std::size_t at, std::size_t digits) {
+    int value = 0;
+    for (std::size_t index = 0; index < digits; ++index) {
+      value = value * 10 + (text[at + index] - '0');
+    }
+    return value;
+  };
+  const int year = number(0, 4);
+  const int hours = number(11, 2);
+  const int minutes = number(14, 2);
+  const int seconds = number(17, 2);
+  const std::chrono::year_month_day date{std::chrono::year{year},
+                                         std::chrono::month{static_cast<unsigned>(number(5, 2))},
+                                         std::chrono::day{static_cast<unsigned>(number(8, 2))}};
+  if (!date.ok() || year < 1978 || year > 2077 || hours > 23 || minutes > 59 || seconds > 59) {
+    return std::nullopt;
+  }
+  const auto days = std::chrono::sys_days(date).time_since_epoch().count();
+  return static_cast<std::int64_t>(days) * 86400 + hours * 3600 + minutes * 60 + seconds;
+}
+
 const Kickstart& kickstart_for(std::string_view setting) {
   for (const Kickstart& kickstart : kKickstarts) {
     if (setting == kickstart.setting) {
@@ -143,6 +181,13 @@ public:
     config.slow_ram_kb = std::stoi(sync.get_string("slow_ram"));
     config.floppy_drives = std::stoi(sync.get_string("drives"));
     config.kickstart = std::move(*rom);
+    const auto rtc_start = parse_rtc_start(sync.get_string("rtc_start"));
+    if (!rtc_start) {
+      throw std::runtime_error("The Amiga clock's start is not a date and time from 1978 to 2077 (YYYY-MM-DD "
+                               "HH:MM:SS): " +
+                               sync.get_string("rtc_start"));
+    }
+    config.rtc_start = *rtc_start;
     drive_count_ = config.floppy_drives;
     machine_ = std::make_unique<Machine>(config);
     // The colour clock over the cycles of a frame: PAL 313 lines of 227 cycles (49.92 Hz), NTSC 263 lines of 227 and
@@ -165,8 +210,11 @@ public:
 
     // ---- media ----
     for (int drive = 0; drive < drive_count_; ++drive) {
-      slots_.push_back({"df" + std::to_string(drive), "DF" + std::to_string(drive) + ":", {"adf"}});
+      slots_.push_back(
+          {"df" + std::to_string(drive), "DF" + std::to_string(drive) + ":", {"adf", "adz", "dms", "ipf"}});
     }
+    hard_drive_slot_ = slots_.size();
+    slots_.push_back({"dh0", "Hard disk (DH0:)", {"hdf", "hdz"}});
 
     chip_domain_.emplace("Chip RAM", std::span<std::uint8_t>(machine_->chip_ram(), machine_->chip_ram_size()));
     domains_.push_back(&bus_);
@@ -210,12 +258,30 @@ public:
   }
 
   void sync_state(StateArchive& archive) override {
-    archive.section("amiga", 1, [&] {
+    archive.section("amiga", 2, [&] {
       archive.sync("frame", counters_.frame);
       archive.sync("lag_count", counters_.lag_count);
       archive.sync("is_lag", counters_.is_lag);
       for (int drive = 0; drive < drive_count_; ++drive) {
         disks_[static_cast<std::size_t>(drive)].sync_state(archive, "df" + std::to_string(drive));
+      }
+      if (archive.section_version() >= 2) {
+        disks_[hard_drive_slot_].sync_state(archive, "dh0");
+        // The controls as last sent to the machine, which is told of changes only (its own side of them is in the
+        // snapshot below).
+        std::vector<std::uint8_t> keys(previous_keys_.begin(), previous_keys_.end());
+        archive.sync_vector("keys_down", keys);
+        std::vector<std::uint8_t> latches = machine_->input_latches();
+        archive.sync_vector("input_latches", latches);
+        archive.sync("reset_down", reset_down_);
+        archive.sync("power_down", power_down_);
+        if (archive.is_reading()) {
+          if (keys.size() != previous_keys_.size()) {
+            throw std::runtime_error("The Amiga state has a different keyboard");
+          }
+          std::copy(keys.begin(), keys.end(), previous_keys_.begin());
+          machine_->set_input_latches(latches);
+        }
       }
       // The machine itself, as vAmiga's snapshot (the chips, memory, the drives and the disks in them).
       std::vector<std::uint8_t> snapshot;
@@ -303,7 +369,7 @@ private:
       return;
     }
     disks_[slot].set_current(index);
-    load_drive(static_cast<int>(slot));
+    load_slot(slot);
   }
 
   void remove(std::size_t slot, std::size_t index) override {
@@ -313,7 +379,7 @@ private:
     const bool was_in = disks_[slot].current() == index;
     disks_[slot].remove(index);
     if (was_in) {
-      load_drive(static_cast<int>(slot));
+      load_slot(slot);
     }
   }
 
@@ -325,13 +391,41 @@ private:
     return slot < slots_.size() ? disks_[slot].current() : std::nullopt;
   }
 
-  void load_drive(int drive) {
-    const auto* entry = disks_[static_cast<std::size_t>(drive)].current_entry();
+  // A gzipped image (.adz, .hdz) unpacked; an IPF converted to an extended ADF (see eadf_from_flux).
+  static std::vector<std::uint8_t> prepare(std::span<const std::uint8_t> image) {
+    std::vector<std::uint8_t> data;
+    if (is_gzip(image)) {
+      auto unpacked = gunzip(image);
+      if (!unpacked) {
+        throw std::runtime_error("The image could not be unpacked");
+      }
+      data = std::move(*unpacked);
+    } else {
+      data.assign(image.begin(), image.end());
+    }
+    if (devices::is_ipf(data)) {
+      return amiga::eadf_from_flux(devices::flux_from_ipf(data));
+    }
+    return data;
+  }
+
+  void load_slot(std::size_t slot) {
+    const auto* entry = disks_[slot].current_entry();
+    if (slot == hard_drive_slot_) {
+      // Fitting or removing the drive restarts the machine (see Machine::attach_hard_drive).
+      if (entry == nullptr) {
+        machine_->detach_hard_drive();
+      } else if (const auto error = machine_->attach_hard_drive(prepare(entry->value))) {
+        throw std::runtime_error("The hard disk image could not be used: " + *error);
+      }
+      return;
+    }
+    const int drive = static_cast<int>(slot);
     if (entry == nullptr) {
       machine_->eject_disk(drive);
       return;
     }
-    if (const auto error = machine_->insert_disk(drive, entry->value, entry->name)) {
+    if (const auto error = machine_->insert_disk(drive, prepare(entry->value), entry->name)) {
       throw std::runtime_error("The disk image could not be read: " + *error);
     }
   }
@@ -435,7 +529,8 @@ private:
   bool reset_down_ = false;
   bool power_down_ = false;
   std::vector<MediaSlot> slots_;
-  std::array<MediaQueue<std::vector<std::uint8_t>>, kDriveCount> disks_{};
+  std::size_t hard_drive_slot_ = 0;                                            // after the floppy drives
+  std::array<MediaQueue<std::vector<std::uint8_t>>, kDriveCount + 1> disks_{}; // by slot
   BusDomain bus_;
   std::optional<ByteSpanDomain> chip_domain_;
   std::vector<MemoryDomain*> domains_;
@@ -450,7 +545,7 @@ public:
                                 "Amiga",
                                 "Vitrine contributors; emulation by vAmiga (Dirk W. Hoffmann)",
                                 "Commodore's Amiga 500, 500 Plus, 600 and 2000, with the OCS and ECS chipsets, "
-                                "Kickstart 1.2 to 3.1 and up to four floppy drives.",
+                                "Kickstart 1.2 to 3.1, up to four floppy drives and a hard disk.",
                                 "Commodore"};
     return kInfo;
   }
@@ -477,6 +572,11 @@ public:
                       {{"0", "None"}, {"512", "512 KB"}, {"1024", "1 MB"}, {"1536", "1.5 MB"}});
       schema.add_enum("drives", "Floppy drives", "The floppy drives connected (DF0 is built in).", "1",
                       {{"1", "DF0 only"}, {"2", "DF0 and DF1"}, {"3", "DF0 to DF2"}, {"4", "DF0 to DF3"}});
+      schema.add_string("rtc_start", "Clock start",
+                        "The date and time the battery-backed clock (the A2000's and A500 Plus's) starts at, as "
+                        "YYYY-MM-DD HH:MM:SS (1978 to 2077). It counts emulated time from there, never the "
+                        "computer's, so a run repeats.",
+                        "1990-01-01 00:00:00");
       return schema;
     }();
     return kSchema;

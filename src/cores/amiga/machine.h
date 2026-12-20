@@ -25,6 +25,9 @@ struct MachineConfig {
   int slow_ram_kb = 512;               // the A501 trapdoor expansion ("slow" or "ranger" RAM at 0xC00000)
   int floppy_drives = 1;               // DF0 to DF3
   std::vector<std::uint8_t> kickstart; // 256 KB or 512 KB
+  // What the real-time clock (the A2000's and A500 Plus's) shows at power-on, in seconds since 1970 (UTC); it counts
+  // emulated time from there, never the computer's.
+  std::int64_t rtc_start = 0;
 };
 
 // The emulator's picture, one frame: 0xAARRGGBB, `kWidth` x `kHeight`, two buffer rows per Amiga line (the fields of
@@ -68,15 +71,25 @@ public:
   // Port 1 (the mouse port) and port 2 (the joystick port), each as a mouse or a joystick.
   void set_joystick(int port, bool up, bool down, bool left, bool right, bool fire);
   void set_mouse(int port, int dx, int dy, bool left, bool right);
+  // The joysticks' and mouse buttons' state as last sent (vAmiga is told of changes only), for savestates: 14 bytes.
+  [[nodiscard]] std::vector<std::uint8_t> input_latches() const;
+  void set_input_latches(std::span<const std::uint8_t> latches);
 
-  // Floppy drives DF0-DF3. Returns an error message, or nothing.
+  // Floppy drives DF0-DF3: an ADF, an extended ADF (raw MFM tracks) or a DMS archive. Returns an error message, or
+  // nothing.
   [[nodiscard]] std::optional<std::string> insert_disk(int drive, std::span<const std::uint8_t> image,
                                                        const std::string& name);
   void eject_disk(int drive);
   [[nodiscard]] bool drive_motor(int drive) const;
   [[nodiscard]] int drive_cylinder(int drive) const;
 
-  // The whole machine as vAmiga's snapshot (uncompressed).
+  // The hard drive DH0: an HDF (a bare partition or a whole disk with its RDB), on vAmiga's own autoconfig controller,
+  // which Kickstart 1.3 and later boot from (vAmiga patches 1.2's expansion library). The controller is found only at
+  // power-on, so attaching or removing the drive restarts the machine. Returns an error message, or nothing.
+  [[nodiscard]] std::optional<std::string> attach_hard_drive(std::span<const std::uint8_t> image);
+  void detach_hard_drive();
+
+  // The whole machine as vAmiga's snapshot (uncompressed; a hard drive's disk is in it, up to 128 MB).
   [[nodiscard]] std::vector<std::uint8_t> save_state();
   [[nodiscard]] bool load_state(std::span<const std::uint8_t> data);
 

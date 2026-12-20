@@ -123,7 +123,10 @@ private:
 
         worker
 
-        << config.accurate;
+        << config.accurate
+
+        // Vitrine: the keys held, so a restored snapshot takes the next key events as the original did
+        << keyDown;
 
     } SERIALIZERS(serialize);
 

@@ -339,7 +339,9 @@ HardDrive::create(retro::vault::SVMFile &svm, isize megabytes, amiga::FSFormat f
 void
 HardDrive::_initialize()
 {
-
+    // Vitrine: an empty drive starts with the description a restored empty one gets (see _didLoad()), so the same
+    // machine gives the same snapshot before and after a restore
+    init();
 }
 
 void

@@ -15,11 +15,15 @@
 #include "FloppyDisk.h"
 #include "Snapshot.h"
 #include "rvlib/Images/ADF/ADFFile.h"
+#include "rvlib/Images/DMS/DMSFile.h"
+#include "rvlib/Images/EADF/EADFFile.h"
+#include "rvlib/Images/HDF/HDFFile.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <exception>
+#include <string_view>
 
 namespace vitrine::cores::amiga {
 
@@ -149,6 +153,7 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
   impl_->amiga.controlPort1.setDevice(vamiga::ControlPortDevice::MOUSE);
   impl_->amiga.controlPort2.setDevice(vamiga::ControlPortDevice::JOYSTICK);
   impl_->amiga.mem.loadRom(config.kickstart.data(), static_cast<vamiga::isize>(config.kickstart.size()));
+  impl_->amiga.rtc.vitrineStart = config.rtc_start;
   emulator.powerOn();
   emulator.run();
   impl_->empty_audio();
@@ -215,6 +220,32 @@ void Machine::set_mouse(int port, int dx, int dy, bool left, bool right) {
   }
 }
 
+std::vector<std::uint8_t> Machine::input_latches() const {
+  std::vector<std::uint8_t> latches;
+  for (const auto& port : impl_->joystick) {
+    latches.insert(latches.end(), port.begin(), port.end());
+  }
+  for (const auto& port : impl_->mouse_buttons) {
+    latches.insert(latches.end(), port.begin(), port.end());
+  }
+  return latches;
+}
+
+void Machine::set_input_latches(std::span<const std::uint8_t> latches) {
+  std::size_t index = 0;
+  const auto next = [&] { return index < latches.size() && latches[index++] != 0; };
+  for (auto& port : impl_->joystick) {
+    for (bool& value : port) {
+      value = next();
+    }
+  }
+  for (auto& port : impl_->mouse_buttons) {
+    for (bool& value : port) {
+      value = next();
+    }
+  }
+}
+
 namespace {
 
 vamiga::FloppyDrive& drive_for(vamiga::Amiga& amiga, int drive) {
@@ -232,10 +263,32 @@ vamiga::FloppyDrive& drive_for(vamiga::Amiga& amiga, int drive) {
 
 } // namespace
 
+namespace {
+
+bool starts_with(std::span<const std::uint8_t> image, std::string_view magic) {
+  return image.size() >= magic.size() &&
+         std::equal(magic.begin(), magic.end(), image.begin(),
+                    [](char a, std::uint8_t b) { return static_cast<std::uint8_t>(a) == b; });
+}
+
+// The image by its header: an extended ADF (raw MFM tracks, "UAE-1ADF"), a DMS archive ("DMS!"), else a plain ADF.
+std::unique_ptr<vamiga::FloppyDisk> make_disk(std::span<const std::uint8_t> image) {
+  const auto* data = image.data();
+  const auto size = static_cast<vamiga::isize>(image.size());
+  if (starts_with(image, "UAE-1ADF") || starts_with(image, "UAE--ADF")) {
+    return std::make_unique<vamiga::FloppyDisk>(retro::vault::EADFFile(data, size));
+  }
+  if (starts_with(image, "DMS!")) {
+    return std::make_unique<vamiga::FloppyDisk>(retro::vault::DMSFile(data, size));
+  }
+  return std::make_unique<vamiga::FloppyDisk>(retro::vault::ADFFile(data, size));
+}
+
+} // namespace
+
 std::optional<std::string> Machine::insert_disk(int drive, std::span<const std::uint8_t> image, const std::string&) {
   try {
-    const retro::vault::ADFFile adf(image.data(), static_cast<vamiga::isize>(image.size()));
-    drive_for(impl_->amiga, drive).insertDisk(std::make_unique<vamiga::FloppyDisk>(adf));
+    drive_for(impl_->amiga, drive).insertDisk(make_disk(image));
     return std::nullopt;
   } catch (const std::exception& error) {
     return std::string(error.what());
@@ -248,8 +301,33 @@ bool Machine::drive_motor(int drive) const { return drive_for(impl_->amiga, driv
 
 int Machine::drive_cylinder(int drive) const { return static_cast<int>(drive_for(impl_->amiga, drive).currentCyl()); }
 
+std::optional<std::string> Machine::attach_hard_drive(std::span<const std::uint8_t> image) {
+  try {
+    auto hdf = std::make_unique<retro::vault::HDFFile>();
+    hdf->init(image.data(), static_cast<vamiga::isize>(image.size()));
+    impl_->amiga.hd0.init(std::move(hdf));
+    impl_->emulator.set(vamiga::Opt::HDC_CONNECT, 1, {0});
+    hard_reset();
+    return std::nullopt;
+  } catch (const std::exception& error) {
+    return std::string(error.what());
+  }
+}
+
+void Machine::detach_hard_drive() {
+  impl_->emulator.set(vamiga::Opt::HDC_CONNECT, 0, {0});
+  impl_->amiga.hd0.detach();
+  hard_reset();
+}
+
 std::vector<std::uint8_t> Machine::save_state() {
-  const vamiga::Snapshot snapshot(impl_->amiga);
+  vamiga::Snapshot snapshot(impl_->amiga);
+  // The snapshot's preview (vAmiga's file browser shows it) is the last picture drawn and its creation time the
+  // computer's clock, neither of them the machine's state: blanked, so the same machine gives the same bytes, a
+  // restored state included.
+  vamiga::Thumbnail& thumbnail = snapshot.getHeader()->screenshot;
+  std::fill(std::begin(thumbnail.screen), std::end(thumbnail.screen), 0u);
+  thumbnail.timestamp = 0;
   return {snapshot.data.ptr, snapshot.data.ptr + snapshot.data.size};
 }
 

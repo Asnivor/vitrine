@@ -55,6 +55,14 @@ class RTC final : public SubComponent {
 
     // The result of the most recent query
     i64 lastMeasuredValue = 0;
+
+public:
+
+    // Vitrine: the time the clock shows at power-on, in seconds since 1970 (UTC), from Vitrine's "rtc_start" setting.
+    // The clock counts emulated time from there, never the host's, so a run repeats.
+    i64 vitrineStart = 0;
+
+private:
     
     
     //

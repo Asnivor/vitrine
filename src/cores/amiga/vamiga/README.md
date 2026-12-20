@@ -40,6 +40,15 @@ applies Vitrine's edits (its `PATCHES` list) and writes `vamiga.cmake`. To chang
 - `Components/Amiga.h`, `Memory/Memory.cpp`, `CIA/CIARegs.cpp`: the Amiga counts the reads of its controls (JOY0DAT,
   JOY1DAT, POT0DAT, POT1DAT, POTGOR, CIA-A's port A and serial register) in `inputPolls`, for Vitrine's lag frames.
   The count is not part of vAmiga's snapshot; Vitrine compares it before and after each frame.
+- `Ports/AudioPort.h`: the audio pipeline's running state (the sample position, the master volumes, the filters and
+  the four samplers' pending samples) is in the snapshot, so a restored state sounds as the original went on to.
+- `Peripherals/Keyboard/Keyboard.h`, `Peripherals/Mouse/Mouse.h`, `Peripherals/Joystick/Joystick.h` and `.cpp`,
+  `utlib/.../wrappers/Sticky.h`: the keys held, the mouse (position and buttons) and the joystick are in the snapshot,
+  and the joystick is no longer cleared after a load.
+- `Components/RTC/RTC.h`, `RTC.cpp`: the clock counts emulated time from `vitrineStart` (Vitrine's "Clock start"
+  setting) and converts it in UTC, never reading the computer's clock or time zone.
+- `Peripherals/Drive/HardDrive.cpp`: an empty hard drive starts with the description a restored empty one gets, so the
+  same machine gives the same snapshot before and after a restore.
 
 ## Third-party code inside vAmiga
 

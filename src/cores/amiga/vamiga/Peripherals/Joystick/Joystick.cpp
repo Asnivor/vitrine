@@ -120,10 +120,7 @@ Joystick::_dump(Category category, std::ostream &os) const
 void
 Joystick::_didLoad()
 {
-    // Discard any active joystick movements
-    button = false;
-    axisX = 0;
-    axisY = 0;
+    // Vitrine: the stick and buttons come from the snapshot (see serialize()), as the machine had them
 }
 
 void

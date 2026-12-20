@@ -360,6 +360,8 @@ add_library(vitrine_amiga STATIC
   amiga/amiga_core.h
   amiga/amiga_keyboard.cpp
   amiga/amiga_keyboard.h
+  amiga/amiga_media.cpp
+  amiga/amiga_media.h
   amiga/machine.cpp
   amiga/machine.h)
 target_link_libraries(vitrine_amiga PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_vamiga)

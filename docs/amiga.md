@@ -1,15 +1,17 @@
 # Commodore Amiga: research and plan
 
-Status (2026-12-19): **working core, first version** (core id `amiga`). The Amiga 500, 500 Plus, 600 and 2000 boot
-Kickstart 1.2, 1.3, 2.04, 2.05 and 3.1; Workbench 1.3 boots from an ADF in DF0 to the AmigaDOS prompt. The
+Status (2026-12-20): **working core** (core id `amiga`). The Amiga 500, 500 Plus, 600 and 2000 boot Kickstart 1.2,
+1.3, 2.04, 2.05 and 3.1; Workbench 1.3 boots from an ADF in DF0 to the AmigaDOS prompt, and from an HDF in DH0 to the
+Workbench; IPF originals load (Insanity Fight, the Shadow of the Beast rolling demo). The
 emulation is **vAmiga's own, vendored** (`src/cores/amiga/vamiga/`, MPL-2.0, the user's choice on 2026-12-19 over a
 hand port), with Vitrine's core around it (`src/cores/amiga/`). The 68000 is Moira (vAmiga's copy); Vitrine's own
 copy of Moira (`src/devices/cpu/m68000/`, passing the whole SingleStepTests suite) is for the Atari ST.
 
 What works: the four models and seven Kickstarts as settings, PAL and NTSC, chip and slow RAM, one to four floppy
-drives with ADF images (queues, drive sounds, the drive light), the keyboard (every key, the on-screen A500 keyboard),
+drives with ADF, extended ADF (raw MFM), DMS and IPF images, gzipped ones too (`.adz`) (queues, drive sounds, the
+drive light), a hard disk (below), the keyboard (every key, the on-screen A500 keyboard),
 a mouse in port 1 and a joystick in port 2, 48 kHz stereo audio, savestates (vAmiga's snapshot inside Vitrine's state)
-that replay exactly, memory views (System Bus, Chip RAM), the 68000's registers and disassembly, the 1084S bezel and
+that restore byte for byte and replay exactly (below), memory views (System Bus, Chip RAM), the 68000's registers and disassembly, the 1084S bezel and
 libretro box art.
 
 Lag frames: a frame is lagged when the machine read none of its controls: the custom chips' JOY0DAT, JOY1DAT, POT0DAT,
@@ -18,15 +20,37 @@ for Vitrine (a patch in `tools/vamiga/vendor_vamiga.py`, marked "Vitrine:"). Onc
 handler reads the mouse counters every vertical blank, so only the reset, the memory check and programs that take the
 machine over without reading the controls give lag frames (test `[amigalag]`).
 
+**IPF.** vAmiga reads no IPF, so Vitrine decodes it with its own reader (`devices/storage/floppy/formats/ipf`) and
+hands vAmiga an extended ADF of raw MFM tracks, one bit per cell (`amiga_media.cpp`). A track the IPF has no data for
+(its "noise" density: unformatted on the original) is filled with seeded noise, as vAmiga fills its own blank tracks.
+The extended ADF has no place for weak bits, so they read as stored.
+
+**Hard disk.** The media slot after the floppy drives, "Hard disk (DH0:)", takes an HDF (`.hdf`, gzipped `.hdz`):
+a bare partition (an ADF is one too) or a whole disk with its RDB. It goes on vAmiga's own autoconfig controller, which
+Kickstart 1.3 and later boot from (vAmiga patches 1.2). The controller is found only at power-on, so fitting or
+removing the disk restarts the machine. The disk lives in memory and is part of every savestate (vAmiga's snapshot
+holds it, up to 128 MB), so writes to it are saved with the state and a replay sees the same disk.
+
+**Savestates and determinism** (2026-12-20). vAmiga's snapshot left out what it treats as the host's: the audio
+pipeline's running state (the samplers' pending samples, the filters, the master volumes and the sample position), the
+keys held, the mouse and its buttons, and the joystick (which it also cleared after every load). Restored, the sound
+then drifted from the original and a held key or button could be lost. Vitrine's patches (marked "Vitrine:",
+`tools/vamiga/vendor_vamiga.py`) put them in, and the core saves the controls it last sent vAmiga. The real-time clock
+(the A2000's and A500 Plus's) read the computer's clock and time zone; it now counts emulated time from the sync
+setting **Clock start** (`rtc_start`, default 1990-01-01 00:00:00), in UTC. The snapshot's preview picture and its
+creation time are blanked, so the same machine gives the same bytes. `vitrine-cli verify-determinism` passes on every
+model (test `[amigastate]`).
+
 Open items:
 - **Exec, step and trace hooks** for Vitrine's debugger (vAmiga's own debugger is compiled in but not wired up).
 - **The A1000** (its Kickstart is loaded from disk into the WOM) and **AGA** (A1200, A4000, CD32: vAmiga's AGA is
   partial).
-- **Other disk formats** vAmiga reads (extended ADF, DMS, EXE, IMG) are not offered yet.
-- **IPF** (the SPS preservation images of the protected originals): Vitrine already decodes IPF into flux and
-  bitstream tracks (`devices/storage/floppy/formats/ipf`); for vAmiga, which does not read IPF itself, the tracks are
-  to be converted into its MFM track data.
-- **Hard drives**: HDF images in vAmiga's hard drive controller, through a media slot.
+- **Other disk formats** vAmiga reads (EXE, IMG) are not offered yet.
+- **IPF:** weak bits (the extended ADF can't carry them), and **Datastorm** (SPS 1555): its loader reads its tracks
+  cleanly but keeps re-reading cylinder 1 and recalibrating, the same from a plain ADF of its sectors, so the cause is
+  not the IPF conversion.
+- **Hard disks:** one drive (vAmiga has four); a disk over 128 MB would be left out of vAmiga's snapshot, so a state
+  could not restore it; every savestate and rewind point carries the whole disk, which is costly for large disks.
 - **WHDLoad** (the user's request, 2026-12-19): open the WHDLoad packs users already have (`.lha`, `.lzh`, `.zip`); no
   tool to make them. At load time the pack would be unpacked onto a temporary hard disk with a startup-sequence that
   runs its slave, with WHDLoad itself and the Kickstart image files it needs coming from the firmware folder.

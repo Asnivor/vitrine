@@ -191,7 +191,50 @@ private:
         << volL.maximum
         << volR.maximum;
 
+        // Vitrine: the audio pipeline's running state (the sample position, the master volumes, the filters and the
+        // four samplers' pending samples), so that a restored snapshot sounds exactly as the original went on to.
+        worker
+
+        << fraction
+        << volL.current
+        << volR.current
+        << filter.loFilter.tmpL
+        << filter.loFilter.tmpR
+        << filter.ledFilter.tmpL
+        << filter.ledFilter.tmpR
+        << filter.hiFilter.tmpL
+        << filter.hiFilter.tmpR;
+
+        for (isize i = 0; i < 4; i++) serializeSampler(worker, sampler[i]);
+
     } SERIALIZERS(serialize);
+
+    // Vitrine: a sampler's live samples (its key, the cycle, and the value), oldest first
+    template <class T>
+    void serializeSampler(T& worker, Sampler &s)
+    {
+        i64 count = s.count();
+        worker << count;
+
+        if constexpr (std::is_same_v<T, SerReader>) {
+
+            s.clear();
+            for (i64 j = 0; j < count; j++) {
+
+                i64 key = 0; i16 value = 0;
+                worker << key << value;
+                s.append(key, value);
+            }
+
+        } else {
+
+            for (isize j = 0, k = s.begin(); j < count; j++, k = s.next(k)) {
+
+                i64 key = s.keys[k]; i16 value = s.elements[k];
+                worker << key << value;
+            }
+        }
+    }
 
 
     //

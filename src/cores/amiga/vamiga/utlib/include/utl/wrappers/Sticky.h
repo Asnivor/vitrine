@@ -91,6 +91,13 @@ public:
         newValue = value;
         change = when;
     }
+
+    // Vitrine: the signal's history, for a snapshot
+    template <class W>
+    void serialize(W& worker)
+    {
+        worker << oldValue << change << newValue;
+    }
 };
 
 }

@@ -14,6 +14,7 @@
 #include "Amiga.h"
 #include "utl/chrono.h"
 #include "utl/io.h"
+#include <chrono> // Vitrine: UTC calendar conversions
 
 namespace vamiga {
 
@@ -127,46 +128,53 @@ RTC::_dump(Category category, std::ostream &os) const
     }
 }
 
+// Vitrine: calendar conversions in UTC, so the clock never depends on the host's time zone
+static std::tm
+vitrineUtc(time_t time)
+{
+    using namespace std::chrono;
+
+    auto secs = sys_seconds{seconds{(i64)time}};
+    auto day = floor<days>(secs);
+    year_month_day ymd{day};
+    hh_mm_ss hms{secs - day};
+
+    std::tm result = {};
+    result.tm_year = int(ymd.year()) - 1900;
+    result.tm_mon = int(unsigned(ymd.month())) - 1;
+    result.tm_mday = int(unsigned(ymd.day()));
+    result.tm_hour = int(hms.hours().count());
+    result.tm_min = int(hms.minutes().count());
+    result.tm_sec = int(hms.seconds().count());
+    result.tm_wday = int(weekday{day}.c_encoding());
+    result.tm_yday = int((day - sys_days{ymd.year() / January / 1}).count());
+    return result;
+}
+
+// Vitrine: the inverse, normalising out-of-range fields as mktime does
+static time_t
+vitrineFromUtc(const std::tm &t)
+{
+    using namespace std::chrono;
+
+    auto month = year{t.tm_year + 1900} / January + months{t.tm_mon};
+    auto day = sys_days{month / 1} + days{t.tm_mday - 1};
+    auto secs = sys_seconds{day} + hours{t.tm_hour} + minutes{t.tm_min} + seconds{t.tm_sec};
+    return (time_t)secs.time_since_epoch().count();
+}
+
 time_t
 RTC::getTime()
 {
-    Cycle result;
-    Cycle master = cpu.getMasterClock();
-    auto timeBetweenCalls = AS_SEC(master - lastCall);
-    
-    if (timeBetweenCalls > 2 || lastCall == 0) {
-        
-        /* If the time between two read accesses is long, or this function is being
-         * called for the first time, we compute the result based on the host machine's
-         * current time and the timeDiff offset.
-         */
-        lastMeasure = master;
-        lastMeasuredValue = (i64)time(nullptr);
-        result = (time_t)lastMeasuredValue + (time_t)timeDiff;
-
-    } else {
-
-        /* If the time between two read accesses is short, we compute the result
-         * based on the number of master-clock cycles that have elapsed since the
-         * host time was last queried.
-         *
-         * This ensures correct RTC behavior in warp mode.For example, during boot,
-         * Kickstart queries the RTC twice with a delay of over one second. If we
-         * always used the host machine's current time, the reported delay would be
-         * shorter than expected in warp mode.
-         */
-        auto elapsedTime = AS_SEC(master - lastMeasure);
-        result = (time_t)lastMeasuredValue + (time_t)elapsedTime;
-    }
-    
-    lastCall = master;
-    return result;
+    // Vitrine: emulated time since power-on, from the start Vitrine sets (vitrineStart), plus what the Amiga set
+    return (time_t)(vitrineStart + timeDiff + AS_SEC(cpu.getMasterClock()));
 }
 
 void
 RTC::setTime(time_t t)
 {
-    timeDiff = (i64)(t - time(nullptr));
+    // Vitrine: the difference to the emulated clock (see getTime())
+    timeDiff = (i64)(t - (vitrineStart + AS_SEC(cpu.getMasterClock())));
 }
 
 void
@@ -236,7 +244,7 @@ RTC::time2registers()
     time_t rtcTime = getTime();
     
     // Convert the time_t value to a tm struct
-    auto t = utl::Time::local(rtcTime);
+    auto t = vitrineUtc(rtcTime); // Vitrine: UTC, not the host's time zone
     
     // Write the registers
     config.model == RTCRevision::RICOH ? time2registersRicoh(&t) : time2registersOki(&t);
@@ -316,7 +324,7 @@ RTC::registers2time()
     config.model == RTCRevision::RICOH ? registers2timeRicoh(&t) : registers2timeOki(&t);
 
     // Convert the tm struct to a time_t value
-    time_t rtcTime = mktime(&t);
+    time_t rtcTime = vitrineFromUtc(t); // Vitrine: UTC, not the host's time zone
     
     // Update the real-time clock
     setTime(rtcTime);

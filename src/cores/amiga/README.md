@@ -16,7 +16,8 @@ Hoffmann under MPL-2.0 in `vamiga/`; it has its own licence and usage record in
 |---|---|
 | `amiga_core.cpp/.h` | Vitrine `Core` implementation, settings, controller definition, savestates and factory. |
 | `amiga_keyboard.cpp/.h` | Amiga keyboard controls and on-screen keyboard bindings. |
-| `machine.cpp/.h` | Vitrine's bridge to vAmiga: model setup, media, frame execution, video and audio. |
+| `amiga_media.cpp/.h` | Media conversions for vAmiga: an IPF's decoded tracks as an extended ADF of raw MFM tracks. |
+| `machine.cpp/.h` | Vitrine's bridge to vAmiga: model setup, floppy and hard disks, frame execution, video, audio and snapshots. |
 | `tests/` | Catch2 Amiga wrapper and local-firmware/media tests. |
 | `vamiga/` | Vendored vAmiga emulation and RV/utility libraries described in `vamiga/README.md`. |
 

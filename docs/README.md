@@ -90,7 +90,7 @@ into that repo and will drift.
 | [kc85-progress.md](kc85-progress.md) | The Robotron KC 85 worker's progress log (2026-12-18) |
 | [archimedes.md](archimedes.md) | The Acorn Archimedes core (status first): the A305 to A440/1, A3000, A540, A5000 and the ARM250 A3010, A3020 and A4000; ARM2/ARM3/ARM250, MEMC, VIDC, IOC, the keyboard, ADF, JFD, APD, SCP and IPF discs, the A5000's 82C710 floppy, open items; sources and licences (MAME, ArcEm's ARMulator, not Arculator), [implementation progress](archimedes-progress.md) |
 | [pc6001.md](pc6001.md) | NEC PC-6001, Trek, mkII and mkIISR, [progress](pc6001-progress.md) |
-| [amiga.md](amiga.md) | The Commodore Amiga core (status first): the A500, A500 Plus, A600 and A2000 on vAmiga's emulation, vendored (MPL-2.0); the models, the chips, sources and licences (WinUAE GPL-2.0 only, not portable), vAmigaTS and SingleStepTests as test data, the design in Vitrine, open items |
+| [amiga.md](amiga.md) | The Commodore Amiga core (status first): the A500, A500 Plus, A600 and A2000 on vAmiga's emulation, vendored (MPL-2.0); ADF, DMS, extended ADF and IPF floppies (IPF through Vitrine's decoder), an HDF hard disk, savestates that restore byte for byte (vAmiga's audio, input and clock state patched in); the models, the chips, sources and licences (WinUAE GPL-2.0 only, not portable), vAmigaTS and SingleStepTests as test data, the design in Vitrine, open items |
 | [microtan.md](microtan.md) | Tangerine Microtan 65 and Micron, TANEX, snapshots, `.hex` programs and cassettes, [progress](microtan-progress.md) |
 | [fm7.md](fm7.md) | Fujitsu FM-7, FM-NEW7, FM-77AV and FM-8, [progress](fm7-progress.md) |
 | [pc88-accuracy.md](pc88-accuracy.md) | PC-88 timing review: measured real-hardware figures against the core |

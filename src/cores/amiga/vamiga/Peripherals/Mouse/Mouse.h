@@ -174,7 +174,20 @@ private:
 
             worker
 
-            << config.pullUpResistors;
+            << config.pullUpResistors
+
+            // Vitrine: where the mouse is and its buttons, so a restored snapshot takes the next input as the
+            // original did
+            << mouseX
+            << mouseY
+            << oldMouseX
+            << oldMouseY
+            << targetX
+            << targetY;
+
+            leftButton.serialize(worker);
+            middleButton.serialize(worker);
+            rightButton.serialize(worker);
         }
 
     } SERIALIZERS(serialize);
