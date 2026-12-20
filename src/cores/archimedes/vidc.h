@@ -45,6 +45,12 @@ public:
   bool flyback() const { return line_ < timing(VerticalDisplay) + 1 || line_ >= timing(VerticalEnd) + 1; }
   unsigned frames() const { return frames_; }
   unsigned period() const;
+  // The signal's line and field rates (hundredths of a hertz) and a frame's length (ns), as the VIDC is set now.
+  std::int64_t line_centihz() const { return std::int64_t{rate()} * 100'000'000 / width(); }
+  std::int64_t field_centihz() const { return line_centihz() / height(); }
+  std::int64_t frame_ns() const { return std::int64_t{width()} * height() * 1000 / rate(); }
+  // The picture of a monitor showing nothing: black, 4:3.
+  emu::VideoView blank_video() const;
   emu::VideoView video() const;
   emu::AudioView end_audio();
   void sync_state(emu::StateArchive& archive);

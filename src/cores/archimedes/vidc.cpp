@@ -4,6 +4,7 @@
 #include "cores/archimedes/vidc.h"
 
 #include <algorithm>
+#include <vector>
 
 namespace vitrine::cores::archimedes {
 
@@ -175,6 +176,11 @@ emu::VideoView Vidc::video() const {
   const auto visible_height = static_cast<int>(end_y - y);
   return {pixels_.data() + y * kPitch + x, visible_width, visible_height, kPitch,
           visible_height * 4 / 3,          visible_height};
+}
+
+emu::VideoView Vidc::blank_video() const {
+  static const std::vector<std::uint32_t> kBlack(640 * 512, 0xff000000);
+  return {kBlack.data(), 640, 512, 640, 640, 480};
 }
 
 emu::AudioView Vidc::end_audio() {

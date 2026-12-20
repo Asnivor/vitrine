@@ -6,6 +6,7 @@ All working documents for the project live here. **When you add a document, add 
 |---|---|
 | [implementation-plan.md](implementation-plan.md) | The architecture and phased plan for the base application. **Start here.** |
 | [machine-configuration.md](machine-configuration.md) | Picking peripherals and configurations per model, deterministically: hardware as SyncSettings, groups, per-model fields and options, port devices, presets, no silent changes |
+| [multisync.md](multisync.md) | Multisync and dual-scan monitors: their ranges, the frame-level timebase (the Archimedes), next steps (X1, PC-88, the Amiga) |
 | [code-style.md](code-style.md) | How the C++ reads beyond clang-format: names, comments, files, licence headers; linked from every worker brief |
 | [firmware-page-progress.md](firmware-page-progress.md) | Launcher firmware page work and verification |
 | [licensing.md](licensing.md) | GPL-3.0-or-later policy, the compatibility table, and how to record borrowed code |

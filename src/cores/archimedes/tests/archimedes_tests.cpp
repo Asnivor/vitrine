@@ -220,3 +220,34 @@ TEST_CASE("A3010 boots its own RISC OS 3.11 to the A5000's desktop (local)", "[a
   }
 }
 } // namespace
+
+namespace {
+
+bool picture_shows(const vitrine::emu::VideoView& video) {
+  for (int y = 0; y < video.height; ++y) {
+    for (const std::uint32_t pixel : video.row(y)) {
+      if (pixel != 0xff000000u) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+TEST_CASE("A310: the desktop's 15 kHz mode shows on a multiscan, not on a VGA monitor (local)", "[archimedes][monitor]") {
+  auto a310 = machine("aa310", "311");
+  run(*a310, 900);
+  CHECK(picture_shows(a310->core().video())); // the AKF18, the default
+  const auto& factory = cores::archimedes_factory();
+  emu::SettingsValues settings(factory.settings_schema());
+  settings.set("monitor", "vga");
+  a310->put_settings(settings);
+  run(*a310, 2);
+  CHECK_FALSE(picture_shows(a310->core().video()));
+  settings.set("monitor", "standard");
+  a310->put_settings(settings);
+  run(*a310, 2);
+  CHECK(picture_shows(a310->core().video()));
+}
+
+} // namespace

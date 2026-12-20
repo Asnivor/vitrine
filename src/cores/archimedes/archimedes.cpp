@@ -8,6 +8,7 @@
 #include "cores/archimedes/ioc.h"
 #include "cores/archimedes/keyboard.h"
 #include "cores/archimedes/vidc.h"
+#include "devices/video/multisync_monitor/multisync_monitor.h"
 
 #include <algorithm>
 #include <format>
@@ -377,6 +378,7 @@ public:
       cpu_.step(ioc_.irq(), ioc_.fiq());
     }
     audio_ = video_.end_audio();
+    monitor_.frame(video_.line_centihz(), video_.field_centihz(), video_.frame_ns());
     ++counters_.frame;
     counters_.is_lag = !polled_;
     if (!polled_) {
@@ -384,14 +386,19 @@ public:
     }
     return {!polled_, cycles_ - start};
   }
-  VideoView video() const override { return video_.video(); }
+  VideoView video() const override { return monitor_.showing() ? video_.video() : video_.blank_video(); }
   AudioView audio() const override { return audio_; }
   Rational refresh_rate() const override { return {kClock, std::max(1u, video_.period())}; }
   FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }
-  void put_settings(const SettingsValues&) override {}
+  void put_settings(const SettingsValues& settings) override {
+    const auto& monitor = settings.get_string("monitor");
+    monitor_.set_scan(monitor == "akf18"  ? devices::MonitorScan::akf18()
+                      : monitor == "vga" ? devices::MonitorScan::vga()
+                                          : devices::MonitorScan::standard());
+  }
   void sync_state(StateArchive& archive) override {
-    archive.section("archimedes", 2, [&] {
+    archive.section("archimedes", 3, [&] {
       archive.sync("Frame", counters_.frame);
       archive.sync("Lag", counters_.lag_count);
       archive.sync("IsLag", counters_.is_lag);
@@ -413,6 +420,9 @@ public:
       archive.section("Keyboard", 2, [&] { keyboard_.sync_state(archive); });
       archive.section("CMOS", 2, [&] { cmos_.sync_state(archive); });
       archive.section("VIDC", 1, [&] { video_.sync_state(archive); });
+      if (archive.section_version() >= 3) {
+        monitor_.sync_state(archive);
+      }
     });
   }
 
@@ -551,6 +561,9 @@ private:
   Floppy floppy_{a5000_};
   Cmos cmos_;
   Vidc video_;
+  // The monitor (a cosmetic setting): whether it takes the mode the VIDC is set to, and its blank while it locks
+  // to a new one.
+  devices::MultisyncTimebase monitor_{devices::MonitorScan::akf18()};
   AudioView audio_{};
   mutable devices::Arm<Machine> cpu_;
   BusDomain bus_{*this};
@@ -598,7 +611,18 @@ public:
   }
   std::map<std::string, std::string> default_bindings() const override { return Keyboard::bindings(); }
   const SettingsSchema& settings_schema() const override {
-    static const SettingsSchema kSettings{};
+    static const SettingsSchema kSettings = [] {
+      SettingsSchema schema;
+      // The monitor (cosmetic: the machine runs the same): a mode it can't take shows nothing, as on the real one,
+      // and a new mode blanks while a multiscan locks to it.
+      schema.add_enum("monitor", "Monitor",
+                      "The monitor on the video port: Acorn's standard colour monitor (15 kHz modes only), the AKF18 "
+                      "multiscan (15-38 kHz: the 24 kHz modes and VGA ones as well), or a VGA monitor (31 kHz modes "
+                      "only).",
+                      "akf18",
+                      {{"standard", "Standard (15 kHz)"}, {"akf18", "AKF18 multiscan"}, {"vga", "VGA"}});
+      return schema;
+    }();
     return kSettings;
   }
   std::span<const FirmwareRequirement> firmware() const override {

@@ -81,6 +81,9 @@ nearly all the games; then the A5000 (ARM3, 82C710); then the ARM250 machines. T
   border colour, the 32-pixel-wide hardware cursor with three colours, the pixel clock from 24 MHz (and 25.175/36 MHz
   on monitors that need them); **sound**: 8 channels of 8-bit logarithmic (µ-law-like) samples fed by MEMC's sound
   DMA, each channel with a stereo image position, the sample rate register.
+  **The monitor** (2026-12-20, a cosmetic setting): Standard (15 kHz), the AKF18 multiscan (15-38 kHz, the default) or VGA
+  (31 kHz). The VIDC's line and field rates are checked against it once a frame (`devices/video/multisync_monitor`): a
+  mode it can't take shows black, and a change of mode blanks for half a second while the multiscan locks.
 - **IOC** (VL86C410): IRQ and FIQ control (status, request, mask), four 16-bit timers at 2 MHz (timer 0 the
   centisecond tick, timer 3 the keyboard serial clock), the keyboard serial link (KART), the I2C bus to the PCF8583
   CMOS RAM and clock, the control register, the podule and expansion card selects.
