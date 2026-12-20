@@ -48,6 +48,13 @@ setting **Clock start** (`rtc_start`, default 1990-01-01 00:00:00), in UTC. The 
 creation time are blanked, so the same machine gives the same bytes. `vitrine-cli verify-determinism` passes on every
 model (test `[amigastate]`).
 
+### Programmed beams: productivity and the multisyncs
+
+ECS's programmable beam is a vAmiga patch (see [multisync.md](multisync.md)): BEAMCON0's VARBEAMEN with HTOTAL and
+VTOTAL sets the line and frame, as Workbench 2's Multiscan (Productivity, 640x480 at 31.4 kHz) and Workbench 3's
+Productivity and VGA drivers do. The Monitor setting decides what shows: the 1942, 1950 and 1960 take them; a 15 kHz
+monitor (the 1080 to 1085S, a TV) shows nothing. A frame is drawn a row a line, centred, from VBSTOP.
+
 ### The CD32
 
 The CD32 is vAmiga's A1200 (AGA, a 68EC020) with the CD32's 1 MB ROM (`amiga.cd32`, 391640-03: Kickstart 40.60 in

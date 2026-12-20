@@ -873,7 +873,7 @@ Agnus::updateSpriteDMA()
 void
 Agnus::eolHandler()
 {
-    assert(pos.h == PAL::HPOS_CNT || pos.h == NTSC::HPOS_CNT);
+    assert(pos.h == pos.hCnt() || pos.h == PAL::HPOS_CNT || pos.h == NTSC::HPOS_CNT); // Vitrine: hCnt()
 
     // Pass control to the debuggers
     debugger.eolHandler();
@@ -881,6 +881,9 @@ Agnus::eolHandler()
 
     // Vitrine: see Agnus.h
     if (vitrineLineHook) vitrineLineHook(vitrineLineContext);
+
+    // Vitrine: a programmed line and frame take effect from the next line
+    vitrineLatchVarBeam();
 
     // Move to the next line
     pos.eol();
@@ -922,6 +925,21 @@ Agnus::eolHandler()
     // Schedule the first BPL and DAS events
     scheduleFirstBplEvent();
     scheduleFirstDasEvent();
+}
+
+// Vitrine: see Agnus.h. HTOTAL counts the line's DMA cycles less one (8 bits), VTOTAL the frame's lines less one.
+void
+Agnus::vitrineLatchVarBeam()
+{
+    isize h = 0, v = 0;
+    if (!isOCS() && (vitrineBeamcon0 & 0x80)) {
+        h = std::clamp(isize(htotal & 0xFF) + 1, isize(0x40), isize(HPOS_CNT));
+        v = std::clamp(isize(vtotal & 0x7FF) + 1, isize(64), isize(VPOS_CNT));
+    }
+    if (h == pos.varH && v == pos.varV) return;
+    pos.varH = h;
+    pos.varV = v;
+    sequencer.vitrineSetLineEnd(h ? h - 1 : 0);
 }
 
 void

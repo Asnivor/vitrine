@@ -527,6 +527,8 @@ Agnus::pokeBEAMCON0(u16 value)
 
     if (agnus.isOCS()) return;
 
+    vitrineBeamcon0 = value; // Vitrine: see Agnus.h
+
     // 15: unused       11: LOLDIS      7: VARBEAMEN    3: unused
     // 14: HARDDIS      10: CSCBEN      6: DUAL         2: CSYTRUE
     // 13: LPENDIS       9: VARVSYEN    5: PAL          1: VSYTRUE

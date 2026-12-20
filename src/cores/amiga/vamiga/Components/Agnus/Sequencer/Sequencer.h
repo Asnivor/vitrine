@@ -402,6 +402,14 @@ private:
 
     // Updates the jump table for the dasEvent table
     void updateDasJumpTable(i16 end = HPOS_MAX);
+
+public:
+
+    // Vitrine: a programmed line ends at `hmax` (0: the standard line): the sprite DMA update and the end of the
+    // line move there, and the slots after it are empty
+    void vitrineSetLineEnd(isize hmax);
+
+private:
     
     
     //

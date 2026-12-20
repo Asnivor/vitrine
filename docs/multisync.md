@@ -23,10 +23,21 @@ Backlog item 21. The user, 2026-12-20: multisync next.
 - **PC-88**: nothing to do. Its 24 kHz monitor is a sync setting fixed at power-on (the DIP switch), so it never
   switches scan rate while running.
 
+- **The Amiga** (2026-12-20): ECS's programmable beam, a vAmiga patch (vAmiga stores BEAMCON0 and HTOTAL but did
+  nothing with them). With BEAMCON0's VARBEAMEN, HTOTAL + 1 is the line's DMA cycles and VTOTAL + 1 the frame's lines,
+  taken at the end of a line: the beam's arithmetic and frame lengths follow them, the end of line (and the sprite DMA
+  update) move to the line's last cycle, the second VBL strobe is held inside the line, and the frame buffers hold 628
+  lines (VPIXELS was 313). Vitrine draws a programmed frame a row a line, from VBSTOP, one super-hires texel a pixel,
+  the line centred (as a multisync's controls would); its refresh rate follows the beam. The Monitor setting gives the
+  ranges: the 1942, 1950 and 1960 show it, the 15 kHz monitors nothing (Automatic: the 1942 on the A4000, a 15 kHz
+  one elsewhere). Workbench 2.04's Multiscan driver (AddMonitor 3, its Productivity mode $39024) writes BEAMCON0 $1A88,
+  HTOTAL $71, VTOTAL $20C, HBSTRT $08, HBSTOP $38, VBSTRT $00, VBSTOP $1D: 31.4 kHz, 59.8 Hz; it boots to the
+  AmigaDOS window at 640x480 on an A500 Plus with a 1960. A test boot block programs the same beam.
+
 ## Next
 
-1. **The Amiga**: vAmiga stores BEAMCON0 and HTOTAL but does nothing with them, so it has no productivity (31 kHz),
-   scan-doubled or programmable modes. Those need emulating in vAmiga first (Agnus's variable beam counters, the
-   DMA slots, Denise's output); then the Amiga's Monitor setting takes the 1942, 1950 and 1960 ranges.
+1. **The Amiga's other modes**: AGA's scan-doubled ones (DblPAL, DblNTSC, Multiscan through FMODE's BSCAN2 and
+   BPLCON3's SCANDBL) and the programmed sync and blanking (HSSTRT/HSSTOP, VARHSYEN, CSCBEN) are not modelled; neither
+   is interlace on a programmed frame.
 2. **Steady scale**: each mode keeps its own picture at the tube's 4:3, so the presenter fills the same tube in
    every mode; resampling all modes into one raster would make uneven scanlines.

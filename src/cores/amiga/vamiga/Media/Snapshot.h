@@ -26,7 +26,7 @@ struct Thumbnail {
     i32 height;                          ///< Image height
     
     /// Raw texture data
-    u32 screen[(HPIXELS / 2) * (VPIXELS / 1)];
+    u32 screen[(HPIXELS / 2) * PAL::VPOS_CNT]; // Vitrine: a PAL frame's, as before VPIXELS grew
     
     /// Creation date and time
     time_t timestamp;

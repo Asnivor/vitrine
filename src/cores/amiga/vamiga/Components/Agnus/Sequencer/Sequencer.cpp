@@ -50,7 +50,8 @@ Sequencer::eolHandler()
 
     // Check the vertical DIW flipflop
     // if (agnus.pos.v == vstop || agnus.inLastRasterline()) {
-    if (agnus.pos.v == vstop || agnus.pos.v == (agnus.isPAL() ? 312 : 262)) {
+    if (agnus.pos.v == vstop ||
+        agnus.pos.v == (agnus.pos.varV ? agnus.pos.varV - 1 : agnus.isPAL() ? 312 : 262)) { // Vitrine: varV
         
         logmsg(LOG_SEQ, "eolHandler: Vertical flipflop off\n");
         ddfInitial.bpv = ddf.bpv = false;

@@ -71,6 +71,15 @@ public:
 
   [[nodiscard]] const std::uint32_t* frame() const;
   [[nodiscard]] bool interlaced() const;
+  // The scan the last frame was drawn at: a programmed beam (ECS's BEAMCON0 VARBEAMEN: productivity and the like)
+  // gives one picture row a line, from `rows` lines; the standard ones give two rows a line, Frame::kHeight in all.
+  struct Scan {
+    bool programmed = false;
+    int rows = 0;
+    std::int64_t line_centihz = 0, field_centihz = 0; // the line and field rates, hundredths of a hertz
+    std::int64_t dma_hz = 0, frame_dma_cycles = 0;    // the frame's length: DMA cycles at dma_hz
+  };
+  [[nodiscard]] const Scan& scan() const;
   // The audio of the last frame: interleaved stereo s16 at 48 kHz.
   [[nodiscard]] std::span<const std::int16_t> audio() const;
   [[nodiscard]] double frames_per_second() const;

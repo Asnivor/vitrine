@@ -77,8 +77,9 @@ static const isize HPOS_MAX =      HPOS_MAX_LL;
 
 }
 
-static const isize VPOS_CNT =           PAL::VPOS_CNT;
-static const isize VPOS_MAX =           PAL::VPOS_MAX;
+// Vitrine: room for a programmed frame (BEAMCON0's VARBEAMEN with VTOTAL), as ECS's 525-line productivity mode
+static const isize VPOS_CNT =           628;
+static const isize VPOS_MAX =           627;
 static const isize HPOS_CNT =           NTSC::HPOS_CNT_LL;
 static const isize HPOS_MAX =           NTSC::HPOS_MAX_LL;
 
@@ -88,7 +89,7 @@ static const isize HPOS_MAX =           NTSC::HPOS_MAX_LL;
  * All values are measured in pixels. One DMA cycle corresponds to 4 pixels.
  * Hence, HPIXELS equals 4 * HPOS_CNT.
  */
-static const isize VPIXELS =    313;                // VPOS_CNT
+static const isize VPIXELS =    628;                // VPOS_CNT (Vitrine: was 313)
 static const isize HPIXELS =    912;                // 4 * HPOS_CNT
 static const isize PIXELS =     VPIXELS * HPIXELS;
 

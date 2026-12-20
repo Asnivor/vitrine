@@ -185,7 +185,8 @@ Agnus::scheduleStrobe1Event()
 void
 Agnus::scheduleStrobe2Event()
 {
-    schedulePos<SLOT_VBL>(5, 178, VBL_STROBE2);
+    // Vitrine: on a programmed line shorter than that, its last cycle
+    schedulePos<SLOT_VBL>(5, pos.varH ? std::min(isize(178), pos.hMax()) : 178, VBL_STROBE2);
 }
 
 void
@@ -679,7 +680,7 @@ Agnus::serviceVBLEvent(EventID id)
         case VBL_STROBE2:
 
             assert(!isPAL() || pos.v == 5);
-            assert(!isPAL() || pos.h == 178);
+            assert(!isPAL() || pos.varH || pos.h == 178); // Vitrine: varH
 
             // Nothing is done here at the moment
             cancel<SLOT_VBL>();
@@ -870,9 +871,9 @@ Agnus::serviceDASEvent(EventID id)
 
         case DAS_EOL:
 
-            assert(pos.h == PAL::HPOS_MAX || pos.h == NTSC::HPOS_MAX);
+            assert(pos.h == pos.hMax() || pos.h == PAL::HPOS_MAX || pos.h == NTSC::HPOS_MAX); // Vitrine: hMax()
 
-            if (pos.h == PAL::HPOS_MAX && pos.lol) {
+            if (!pos.varH && pos.h == PAL::HPOS_MAX && pos.lol) {
 
                 // Run for an additional cycle (long line)
                 break;

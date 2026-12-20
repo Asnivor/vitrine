@@ -163,6 +163,7 @@ public:
     rom_domain_.rebind(rom_);
     cmos_.initialise_calendar();
     cpu_.reset();
+    put_settings(params.settings);
   }
 
   void advance(unsigned clocks) {
@@ -393,9 +394,9 @@ public:
   void reset_counters() override { counters_ = {}; }
   void put_settings(const SettingsValues& settings) override {
     const auto& monitor = settings.get_string("monitor");
-    monitor_.set_scan(monitor == "akf18"  ? devices::MonitorScan::akf18()
+    monitor_.set_scan(monitor == "akf18" ? devices::MonitorScan::akf18()
                       : monitor == "vga" ? devices::MonitorScan::vga()
-                                          : devices::MonitorScan::standard());
+                                         : devices::MonitorScan::standard());
   }
   void sync_state(StateArchive& archive) override {
     archive.section("archimedes", 3, [&] {
@@ -619,8 +620,7 @@ public:
                       "The monitor on the video port: Acorn's standard colour monitor (15 kHz modes only), the AKF18 "
                       "multiscan (15-38 kHz: the 24 kHz modes and VGA ones as well), or a VGA monitor (31 kHz modes "
                       "only).",
-                      "akf18",
-                      {{"standard", "Standard (15 kHz)"}, {"akf18", "AKF18 multiscan"}, {"vga", "VGA"}});
+                      "akf18", {{"standard", "Standard (15 kHz)"}, {"akf18", "AKF18 multiscan"}, {"vga", "VGA"}});
       return schema;
     }();
     return kSettings;

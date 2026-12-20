@@ -686,3 +686,74 @@ TEST_CASE("Amiga CD32: Pinball Fantasies plays its CD audio without the ROM over
   CHECK((vector(0x20) & 0xFF000000u) == 0); // the privilege violation vector points somewhere real
   CHECK(colours(*session).size() > 16);     // the table menu
 }
+
+namespace {
+
+// A bootable ADF whose boot block is `code` (DOS, its checksum, the root block at 880).
+std::vector<std::uint8_t> boot_disk(const std::vector<std::uint8_t>& code) {
+  std::vector<std::uint8_t> disk(901120, 0);
+  disk[0] = 'D';
+  disk[1] = 'O';
+  disk[2] = 'S';
+  disk[10] = 0x03;
+  disk[11] = 0x70;
+  std::copy(code.begin(), code.end(), disk.begin() + 12);
+  std::uint32_t sum = 0;
+  for (std::size_t i = 0; i < 1024; i += 4) {
+    const std::uint32_t word = (std::uint32_t{disk[i]} << 24) | (std::uint32_t{disk[i + 1]} << 16) |
+                               (std::uint32_t{disk[i + 2]} << 8) | disk[i + 3];
+    const std::uint32_t before = sum;
+    sum += word;
+    sum += sum < before ? 1 : 0;
+  }
+  sum = ~sum;
+  for (int i = 0; i < 4; ++i) {
+    disk[4 + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(sum >> (24 - 8 * i));
+  }
+  return disk;
+}
+
+} // namespace
+
+TEST_CASE("Amiga 600: a programmed 31 kHz beam (productivity) shows on a multisync, not on a 15 kHz monitor (local)",
+          "[amiga][amigaprod]") {
+  auto session = boot({{"model", "a600"}});
+  // lea $DFF000,a0; interrupts and DMA off; COLOR00 red; HTOTAL $71 (114 DMA cycles a line, 31.1 kHz); VTOTAL $20C
+  // (525 lines); BEAMCON0 $1BA8 (VARVBEN, LOLDIS, VARVSYEN, VARHSYEN, VARBEAMEN, PAL); then round and round.
+  const std::vector<std::uint8_t> code{0x41, 0xF9, 0x00, 0xDF, 0xF0, 0x00, 0x31, 0x7C, 0x7F, 0xFF, 0x00,
+                                       0x9A, 0x31, 0x7C, 0x7F, 0xFF, 0x00, 0x96, 0x31, 0x7C, 0x0F, 0x00,
+                                       0x01, 0x80, 0x31, 0x7C, 0x00, 0x71, 0x01, 0xC0, 0x31, 0x7C, 0x02,
+                                       0x0C, 0x01, 0xC8, 0x31, 0x7C, 0x1B, 0xA8, 0x01, 0xDC, 0x60, 0xFE};
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  bay->add(0, boot_disk(code), "productivity.adf");
+  run(*session, 400);
+  const auto red = [](const emu::VideoView& view) {
+    int count = 0;
+    for (int y = 0; y < view.height; ++y) {
+      count += static_cast<int>(std::ranges::count(view.row(y), 0xFFFF0000u));
+    }
+    return count;
+  };
+  // a line a row, 525 of them, at 3,546,895 / (114 x 525) = 59.26 Hz
+  const auto view = session->core().video();
+  CHECK(view.rows_per_line == 1);
+  CHECK(view.height == 525);
+  const auto rate = session->core().refresh_rate();
+  CHECK(rate.num * 100 / rate.den == 5926);
+  CHECK(red(view) == 0); // the A600's 15 kHz monitor shows nothing of it
+
+  emu::SettingsValues settings(cores::amiga_factory().settings_schema());
+  settings.set("monitor", "1960");
+  session->put_settings(settings);
+  run(*session, 2);
+  CHECK(red(session->core().video()) > 400 * 500);
+
+  // a state taken on the programmed beam restores it and replays exactly
+  const auto state = session->save_state();
+  run(*session, 30);
+  const auto expected = session->digest();
+  session->load_state(state);
+  run(*session, 30);
+  CHECK(session->digest() == expected);
+}

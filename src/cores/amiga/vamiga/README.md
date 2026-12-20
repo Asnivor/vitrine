@@ -88,3 +88,6 @@ find Vitrine's headers first.
   `Components/Paula/Paula.cpp`: loading a snapshot keeps the samplers and filters it restored.
 - `Components/Memory/Memory.*`, `Components/CIA/CIA.*`: on the CD32 (`vitrineCiaOverlay` false), CIA-A's PA0 holds the ROM
   overlay only from reset until Kickstart makes it an output; after that it is the CD audio's mute.
+- `Components/Agnus/Beam.*`, `Agnus.*`, `AgnusEvents.cpp`, `AgnusRegs.cpp`, `Sequencer/*`, `Infrastructure/Constants.h`,
+  `Media/Snapshot.h`: ECS's programmable beam (BEAMCON0's VARBEAMEN with HTOTAL and VTOTAL), latched at a line's end,
+  and frame buffers of 628 lines (VARBEAM_PATCHES).

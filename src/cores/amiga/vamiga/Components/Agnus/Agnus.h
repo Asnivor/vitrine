@@ -308,6 +308,7 @@ private:
         << vsstrt
         << hcenter
         << hhposw
+        << vitrineBeamcon0
         << dskpt
         << audpt
         << audlc
@@ -652,6 +653,10 @@ public:
     template <int x> void setSPRxCTL(u16 value);
 
     void pokeBEAMCON0(u16 value);
+
+    // Vitrine: BEAMCON0 as last written, and the programmed beam (VARBEAMEN, HTOTAL, VTOTAL) taken at a line's end
+    u16 vitrineBeamcon0 = 0;
+    void vitrineLatchVarBeam();
 
     // ECS registers recognized but not yet implemented (see field comment)
     void pokeHTOTAL(u16 value);

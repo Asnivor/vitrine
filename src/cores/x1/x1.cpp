@@ -139,6 +139,7 @@ public:
     reset_button_ = controller_.add_button("Reset", "Power");
     power_button_ = controller_.add_button("Power", "Power");
     reset(true);
+    put_settings(params.settings);
   }
 
   const ControllerDefinition& controller() const override { return controller_; }

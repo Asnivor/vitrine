@@ -27,7 +27,7 @@ Beam::operator+=(isize i)
 
     while (i > 0) {
 
-        cycles = i < PAL::HPOS_MAX ? i : PAL::HPOS_MAX;
+        cycles = i < hMax() ? i : hMax(); // Vitrine: a programmed line can be shorter
         i -= cycles;
         h += cycles;
 
@@ -68,7 +68,7 @@ Beam::operator-=(isize i)
 
     while (i > 0) {
 
-        cycles = i < PAL::HPOS_MAX ? i : PAL::HPOS_MAX;
+        cycles = i < hMax() ? i : hMax(); // Vitrine: a programmed line can be shorter
         i -= cycles;
         h -= cycles;
 
@@ -109,14 +109,16 @@ Beam::diff(isize v2, isize h2) const
     // over to the next frame.
     if (b.v == v2 && h2 < b.h) {
 
-        b = b + PAL::HPOS_CNT;
-        result += PAL::HPOS_CNT;
+        auto n = b.hCnt(); // Vitrine: the line's own length
+        b = b + n;
+        result += n;
     }
 
     while (b.v != v2) {
 
-        b = b + PAL::HPOS_CNT;
-        result += PAL::HPOS_CNT;
+        auto n = b.hCnt(); // Vitrine: the line's own length
+        b = b + n;
+        result += n;
 
         if (result > threshold) {
 
@@ -209,6 +211,7 @@ Beam::cyclesPerFrame(FrameType type)
 isize
 Beam::cyclesPerFrame() const
 {
+    if (varH) return varH * varV; // Vitrine: a programmed frame
     return cyclesPerFrame(predictFrameType());
 }
 
@@ -229,6 +232,7 @@ Beam::cyclesPerFrames(isize count, FrameType type, bool toggle)
 isize
 Beam::cyclesPerFrames(isize count) const
 {
+    if (varH) return count * varH * varV; // Vitrine: a programmed frame
     return cyclesPerFrames(count, predictFrameType(), lofToggle);
 }
 

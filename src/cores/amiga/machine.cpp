@@ -82,6 +82,7 @@ struct Machine::Impl {
   std::array<float, kMaxAudioFramesPerFrame> left{};
   std::array<float, kMaxAudioFramesPerFrame> right{};
   bool interlaced = false;
+  Machine::Scan scan;
   // The joystick and mouse buttons as last set, to send vAmiga only the changes.
   std::array<std::array<bool, 5>, 2> joystick{};
   std::array<std::array<bool, 2>, 2> mouse_buttons{};
@@ -158,6 +159,11 @@ struct Machine::Impl {
     const vamiga::Texture& texture = emulator.getTexture();
     const auto* texels = reinterpret_cast<const std::uint32_t*>(texture.pixels.ptr);
     const int texture_width = static_cast<int>(vamiga::Tex::width);
+    update_scan();
+    if (scan.programmed) {
+      render_programmed(texels, texture_width);
+      return;
+    }
     interlaced = texture.lof != texture.prevlof;
     // A progressive picture fills both rows of each line; an interlaced one writes its own field's rows only, so the
     // other field stays from the previous frame, as on the monitor.
@@ -177,6 +183,45 @@ struct Machine::Impl {
           const std::uint32_t texel = source[kHBlankEndTexels + x * 2];
           target[x] = texel | ((texel >> 4) & 0x000F0F0Fu) | 0xFF000000u;
         }
+      }
+    }
+  }
+
+  // The beam the frame was drawn at. Agnus counts DMA cycles: a line of hCnt, a frame of vCnt lines.
+  void update_scan() {
+    const vamiga::Beam& pos = amiga.agnus.pos;
+    const bool pal = amiga.agnus.isPAL();
+    scan.dma_hz = pal ? 3'546'895 : 3'579'545;
+    scan.programmed = pos.varH != 0;
+    scan.rows = Frame::kHeight;
+    const std::int64_t h = scan.programmed ? pos.varH : pal ? 227 : 227; // NTSC alternates 227 and 228: 227.5
+    const std::int64_t v = scan.programmed ? pos.varV : pal ? 313 : 263;
+    scan.line_centihz = pal || scan.programmed ? scan.dma_hz * 100 / h : scan.dma_hz * 200 / 455;
+    scan.field_centihz = scan.line_centihz / v;
+    scan.frame_dma_cycles = pal || scan.programmed ? h * v : 263 * 455 / 2;
+  }
+
+  // A programmed frame (productivity, a 31 kHz line): one row a line, from the end of vertical blanking (VBSTOP when
+  // VARVBEN programs it) to the frame's end or VBSTRT, and one super-hires texel a pixel (the line is half as long,
+  // so its super-hires pixels span what hires ones do at 15 kHz).
+  void render_programmed(const std::uint32_t* texels, int texture_width) {
+    const vamiga::Agnus& agnus = amiga.agnus;
+    const int lines = static_cast<int>(agnus.pos.varV);
+    const bool varvben = (agnus.vitrineBeamcon0 & 0x1000) != 0;
+    int first = varvben ? static_cast<int>(agnus.vbstop & 0x7FF) : 25;
+    int last = varvben && (agnus.vbstrt & 0x7FF) > first ? static_cast<int>(agnus.vbstrt & 0x7FF) : lines;
+    first = std::clamp(first, 0, lines);
+    last = std::clamp(last, first, lines);
+    const int rows = std::min(last - first, Frame::kHeight);
+    scan.rows = rows;
+    // the line, 8 super-hires texels a DMA cycle, centred in the picture as a multisync's centring control would
+    const int start = std::max(0, (8 * static_cast<int>(agnus.pos.varH) - Frame::kWidth) / 2);
+    for (int row = 0; row < rows; ++row) {
+      const std::uint32_t* source = texels + static_cast<std::ptrdiff_t>(first + row) * texture_width;
+      std::uint32_t* target = frame.data() + static_cast<std::ptrdiff_t>(row) * Frame::kWidth;
+      for (int x = 0; x < Frame::kWidth; ++x) {
+        const std::uint32_t texel = source[start + x];
+        target[x] = texel | ((texel >> 4) & 0x000F0F0Fu) | 0xFF000000u;
       }
     }
   }
@@ -342,6 +387,8 @@ void Machine::soft_reset() { impl_->emulator.softReset(); }
 const std::uint32_t* Machine::frame() const { return impl_->frame.data(); }
 
 bool Machine::interlaced() const { return impl_->interlaced; }
+
+const Machine::Scan& Machine::scan() const { return impl_->scan; }
 
 std::span<const std::int16_t> Machine::audio() const { return {impl_->audio.data(), impl_->audio_samples}; }
 

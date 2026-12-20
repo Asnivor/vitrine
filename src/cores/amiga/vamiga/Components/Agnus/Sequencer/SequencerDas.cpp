@@ -70,6 +70,23 @@ Sequencer::initDasEventTable()
     }
 }
 
+// Vitrine: see Sequencer.h. The slots from 0x38 on are the same in every DMACON table.
+void
+Sequencer::vitrineSetLineEnd(isize hmax)
+{
+    for (isize i = 0x38; i < HPOS_CNT; i++) dasEvent[i] = dasDMA[0][i];
+    if (hmax > 0) {
+        for (isize i = hmax + 1; i < HPOS_CNT; i++) dasEvent[i] = EVENT_NONE;
+        for (isize i = 0x38; i <= hmax; i++) if (dasEvent[i] == DAS_SDMA || dasEvent[i] == DAS_EOL) dasEvent[i] = EVENT_NONE;
+        if (0x66 > hmax - 2) dasEvent[hmax - 2] = DAS_TICK;
+        dasEvent[hmax - 1] = DAS_SDMA;
+        dasEvent[hmax] = DAS_EOL;
+        dasEvent[HPOS_MAX] = DAS_EOL; // never reached: the line ends first; a next event for the scheduler
+    }
+    for (isize i = 0; i < HPOS_CNT; i++) nextDasEvent[i] = HPOS_MAX;
+    updateDasJumpTable();
+}
+
 void
 Sequencer::initDasEvents()
 {

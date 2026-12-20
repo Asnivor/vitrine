@@ -42,6 +42,10 @@ struct Beam : Streamable
     // The type of the current line
     TV type;
 
+    // Vitrine: a programmed line and frame (BEAMCON0's VARBEAMEN): HTOTAL + 1 and VTOTAL + 1; 0 when off
+    isize varH = 0;
+    isize varV = 0;
+
 
     //
     // Methods from Streamable
@@ -61,7 +65,9 @@ public:
         << lofToggle
         << lol
         << lolToggle
-        << type;
+        << type
+        << varH
+        << varV;
 
         return worker;
     }
@@ -79,10 +85,10 @@ public:
     // Querying boundaries
     //
 
-    isize hCnt() const { return lol ? 228 : 227; }
-    isize hMax() const { return lol ? 227 : 226; }
-    isize vCnt() const { return type == TV::PAL ? vCntPal() : vCntNtsc(); }
-    isize vMax() const { return type == TV::PAL ? vMaxPal() : vMaxNtsc(); }
+    isize hCnt() const { return varH ? varH : lol ? 228 : 227; } // Vitrine: varH
+    isize hMax() const { return varH ? varH - 1 : lol ? 227 : 226; }
+    isize vCnt() const { return varV ? varV : type == TV::PAL ? vCntPal() : vCntNtsc(); } // Vitrine: varV
+    isize vMax() const { return varV ? varV - 1 : type == TV::PAL ? vMaxPal() : vMaxNtsc(); }
     isize vMaxPal() const { return lof ? 312 : 311; }
     isize vMaxNtsc() const { return lof ? 262 : 261; }
     isize vCntPal() const { return lof ? 313 : 312; }

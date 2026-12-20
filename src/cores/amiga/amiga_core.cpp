@@ -13,6 +13,7 @@
 #include "cores/amiga/machine.h"
 #include "cores/amiga/whdload.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/video/multisync_monitor/multisync_monitor.h"
 #include "emu/media_queue.h"
 
 #include <algorithm>
@@ -320,6 +321,7 @@ public:
 
     MachineConfig config;
     config.model = info.model;
+    model_ = info.model;
     cd32_ = info.model == Model::CD32;
     config.ntsc = sync.get_string("video") == "ntsc";
     config.chip_ram_kb = std::stoi(sync.get_string("chip_ram"));
@@ -438,25 +440,44 @@ public:
     domains_.push_back(&*chip_domain_);
     bus_.machine_ = machine_.get();
     previous_keys_.assign(key_buttons_.size(), false);
+    put_settings(params.settings);
   }
 
   // ---- Core ----
 
   const ControllerDefinition& controller() const override { return controller_; }
-  [[nodiscard]] Rational refresh_rate() const override { return refresh_rate_; }
+  [[nodiscard]] Rational refresh_rate() const override {
+    // a programmed beam (productivity's 525 lines of 114 DMA cycles) sets its own frame rate
+    const auto& scan = machine_->scan();
+    return scan.programmed && scan.frame_dma_cycles > 0 ? Rational(scan.dma_hz, scan.frame_dma_cycles) : refresh_rate_;
+  }
   FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }
-  void put_settings(const SettingsValues&) override {}
+  // The monitor (a cosmetic setting): whether it takes the scan (a 15 kHz one shows nothing of productivity's
+  // 31 kHz), and its blank while a multisync locks to a new one.
+  void put_settings(const SettingsValues& settings) override {
+    std::string monitor = settings.get_string("monitor");
+    if (monitor == "auto") {
+      monitor = model_ == Model::A4000 ? "1942" : "standard";
+    }
+    monitor_.set_scan(monitor == "1942"   ? devices::MonitorScan::c1942()
+                      : monitor == "1950" ? devices::MonitorScan::c1950()
+                      : monitor == "1960" ? devices::MonitorScan::c1960()
+                                          : devices::MonitorScan::standard());
+  }
 
   VideoView video() const override {
+    static const std::vector<std::uint32_t> kBlack(
+        static_cast<std::size_t>(amiga::Frame::kWidth) * amiga::Frame::kHeight, 0xFF000000u);
+    const auto& scan = machine_->scan();
     VideoView view;
-    view.pixels = machine_->frame();
+    view.pixels = monitor_.showing() ? machine_->frame() : kBlack.data();
     view.width = amiga::Frame::kWidth;
-    view.height = amiga::Frame::kHeight;
+    view.height = scan.programmed ? std::max(scan.rows, 1) : amiga::Frame::kHeight;
     view.pitch = amiga::Frame::kWidth;
     view.virtual_width = 768; // the overscan area at 4:3
     view.virtual_height = 576;
-    view.rows_per_line = 2;
+    view.rows_per_line = scan.programmed ? 1 : 2;
     return view;
   }
 
@@ -467,6 +488,9 @@ public:
     // A lag frame is one in which the machine read none of its controls (the custom chips' JOYxDAT, POTxDAT and
     // POTGOR, CIA-A's port A and the keyboard's serial register).
     counters_.is_lag = !machine_->run_frame();
+    const auto& scan = machine_->scan();
+    monitor_.frame(scan.line_centihz, scan.field_centihz,
+                   scan.dma_hz > 0 ? scan.frame_dma_cycles * 1'000'000'000 / scan.dma_hz : 20'000'000);
     if (counters_.is_lag) {
       ++counters_.lag_count;
     }
@@ -475,7 +499,7 @@ public:
   }
 
   void sync_state(StateArchive& archive) override {
-    archive.section("amiga", 4, [&] {
+    archive.section("amiga", 5, [&] {
       archive.sync("frame", counters_.frame);
       archive.sync("lag_count", counters_.lag_count);
       archive.sync("is_lag", counters_.is_lag);
@@ -497,6 +521,9 @@ public:
         archive.sync_vector("input_latches", latches);
         archive.sync("reset_down", reset_down_);
         archive.sync("power_down", power_down_);
+        if (archive.section_version() >= 5) {
+          monitor_.sync_state(archive);
+        }
         if (archive.section_version() >= 3 && cd_slot_ != SIZE_MAX) {
           // the CD32's disc and its drive, Akiko's registers and NVRAM (not in vAmiga's snapshot)
           disks_[cd_slot_].sync_state(archive, "cd");
@@ -851,6 +878,8 @@ private:
   amiga::WhdloadKit whdload_kit_; // WHDLoad and the Kickstarts its packs may need, when the firmware has them
   int kickstart_version_ = 0;
   int hard_drive_count_ = 1;
+  Model model_ = Model::A500;
+  devices::MultisyncTimebase monitor_{devices::MonitorScan::standard()};
   bool cd32_ = false;
   std::size_t hard_drive_slot_ = 0;                                            // after the floppy drives
   std::array<MediaQueue<std::vector<std::uint8_t>>, kDriveCount + 5> disks_{}; // by slot: floppies, hard disks, CD
@@ -960,7 +989,11 @@ public:
       // The monitor drawn round the picture (cosmetic: the bezel and its tube's mask). Automatic: the A1000's 1080,
       // the 1084S for the A500 and A2000, the later Daewoo 1084S for the A500 Plus and A600, the 1085S for the
       // A1200 and the dual-scan 1942 for the A4000.
-      schema.add_enum("monitor", "Monitor", "The monitor drawn round the picture.", "auto",
+      schema.add_enum("monitor", "Monitor",
+                      "The monitor drawn round the picture, and the scan rates it takes: the 1942 (15 and 31 kHz) and "
+                      "the 1950 and 1960 multisyncs show productivity and the other programmed modes; the others, "
+                      "15 kHz monitors, show nothing of them.",
+                      "auto",
                       {{"auto", "Automatic"},
                        {"1080", "1080"},
                        {"1081", "1081"},
