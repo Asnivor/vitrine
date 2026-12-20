@@ -58,6 +58,10 @@ public:
   [[nodiscard]] static CdImage from_cue(std::string_view cue, const FileSource& files);
   // An ISO 9660 image: one Mode 1 data track of 2048-byte sectors.
   [[nodiscard]] static CdImage from_iso(std::vector<std::uint8_t> data);
+  // A CHD (MAME's compressed format, through libchdr), its hunks decoded as they are read. Throws std::runtime_error
+  // when it isn't a CD CHD.
+  [[nodiscard]] static CdImage from_chd(std::vector<std::uint8_t> data);
+  [[nodiscard]] static bool is_chd(std::span<const std::uint8_t> data);
 
   [[nodiscard]] const std::vector<CdTrack>& tracks() const { return tracks_; }
   [[nodiscard]] std::int32_t leadout() const { return leadout_; }
@@ -73,8 +77,12 @@ public:
   [[nodiscard]] QSubcode subcode_q(std::int32_t lba) const;
 
 private:
+  struct Chd; // a CHD and the hunk last decoded (cd_image.cpp)
   struct Source {
     std::shared_ptr<const std::vector<std::uint8_t>> file;
+    std::shared_ptr<Chd> chd; // instead of `file`: the CHD and the frame of the stored first sector
+    std::uint32_t chd_frame = 0;
+    std::int32_t chd_frames = 0; // the frames it holds (a POSTGAP after them is silence)
     std::size_t offset = 0;      // of the track's first stored sector (its INDEX 00 when the file holds the pregap)
     std::int32_t first = 0;      // the LBA stored there
     std::size_t sector_size = 0; // 2048, 2336 or 2352

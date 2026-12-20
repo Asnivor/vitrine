@@ -202,3 +202,53 @@ TEST_CASE("CD image: a Redump CD32 disc's sectors are rebuilt byte for byte from
   CHECK(user[0] == 1);
   CHECK(std::string(user.begin() + 1, user.begin() + 6) == "CD001");
 }
+
+TEST_CASE("CD image: a CHD reads every sector as its cue sheet and BIN files do (local)", "[optical]") {
+  const auto dir = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/amiga/cd32";
+  const auto read = [](const std::filesystem::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(in), {});
+  };
+  struct Disc {
+    std::filesystem::path chd, cue_dir, cue;
+  };
+  const std::vector<Disc> discs{
+      {dir / "International Karate + (Europe).chd", dir, dir / "International Karate + (Europe).cue"},
+      {dir / "Pinball Fantasies (Europe).chd", dir / "Pinball Fantasies (Europe)",
+       dir / "Pinball Fantasies (Europe)/Pinball Fantasies (Europe).cue"},
+  };
+  int checked = 0;
+  for (const auto& disc : discs) {
+    if (!std::filesystem::exists(disc.chd) || !std::filesystem::exists(disc.cue)) {
+      continue;
+    }
+    INFO(disc.chd.filename().string());
+    auto chd_bytes = read(disc.chd);
+    REQUIRE(CdImage::is_chd(chd_bytes));
+    const CdImage chd = CdImage::from_chd(std::move(chd_bytes));
+    const auto cue_bytes = read(disc.cue);
+    const CdImage cue = CdImage::from_cue(std::string(cue_bytes.begin(), cue_bytes.end()),
+                                          [&](std::string_view name) -> std::optional<std::vector<std::uint8_t>> {
+                                            return read(disc.cue_dir / std::string(name));
+                                          });
+    REQUIRE(chd.tracks().size() == cue.tracks().size());
+    for (std::size_t t = 0; t < chd.tracks().size(); ++t) {
+      CHECK(chd.tracks()[t].start == cue.tracks()[t].start);
+      CHECK(chd.tracks()[t].kind == cue.tracks()[t].kind);
+    }
+    CHECK(chd.leadout() == cue.leadout());
+    int mismatched = 0;
+    for (std::int32_t lba = 0; lba < cue.leadout(); ++lba) {
+      std::array<std::uint8_t, kRawSectorBytes> a{};
+      std::array<std::uint8_t, kRawSectorBytes> b{};
+      chd.read_raw(lba, a);
+      cue.read_raw(lba, b);
+      mismatched += a == b ? 0 : 1;
+    }
+    CHECK(mismatched == 0);
+    ++checked;
+  }
+  if (checked == 0) {
+    SKIP("Missing the local CD32 discs");
+  }
+}

@@ -37,3 +37,36 @@ if(MSVC)
 else()
   target_compile_options(lhasa PRIVATE -w)
 endif()
+
+# Romain Tisserand's libchdr (MAME's CHD format, read only), its sources unchanged, at 72db197 (2026-11-28): with its
+# bundled LZMA decoder (public domain) and dr_flac (public domain / MIT-0); zstd and miniz are vcpkg's (miniz through a
+# one-line forwarding header in deps/miniz-3.1.2). CD images in CHD (devices/storage/optical/cd_image).
+find_package(miniz CONFIG REQUIRED)
+find_package(zstd CONFIG REQUIRED)
+add_library(chdr STATIC
+  libchdr/src/libchdr_bitstream.c
+  libchdr/src/libchdr_cdrom.c
+  libchdr/src/libchdr_chd.c
+  libchdr/src/libchdr_codec_avhuff.c
+  libchdr/src/libchdr_codec_cdfl.c
+  libchdr/src/libchdr_codec_cdlz.c
+  libchdr/src/libchdr_codec_cdzl.c
+  libchdr/src/libchdr_codec_cdzs.c
+  libchdr/src/libchdr_codec_flac.c
+  libchdr/src/libchdr_codec_huff.c
+  libchdr/src/libchdr_codec_lzma.c
+  libchdr/src/libchdr_codec_zlib.c
+  libchdr/src/libchdr_codec_zstd.c
+  libchdr/src/libchdr_flac.c
+  libchdr/src/libchdr_huffman.c
+  libchdr/deps/lzma-26.02/src/LzmaDec.c)
+target_include_directories(chdr SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/libchdr/include")
+target_compile_definitions(chdr PRIVATE CHDR_SYSTEM_ZSTD)
+target_link_libraries(chdr PRIVATE miniz::miniz
+  $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>)
+if(MSVC)
+  target_compile_options(chdr PRIVATE /w)
+  target_compile_definitions(chdr PRIVATE _CRT_SECURE_NO_WARNINGS)
+else()
+  target_compile_options(chdr PRIVATE -w)
+endif()

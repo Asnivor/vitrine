@@ -5,7 +5,10 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <cstring>
+#include <libchdr/cdrom.h>
+#include <libchdr/chd.h>
 #include <stdexcept>
 
 namespace vitrine::devices::optical {
@@ -180,12 +183,157 @@ void encode_mode1_sector(std::span<std::uint8_t, kRawSectorBytes> sector) {
   ecc_block(sector.data() + 12, 52, 43, 86, 88, sector.data() + 0x8C8);
 }
 
+// ---- CHD ----
+
+struct CdImage::Chd {
+  std::vector<std::uint8_t> data;
+  std::size_t position = 0;
+  chd_file* file = nullptr;
+  std::uint32_t frames_per_hunk = 0;
+  std::vector<std::uint8_t> hunk;
+  std::int64_t cached = -1;
+
+  ~Chd() {
+    if (file != nullptr) {
+      chd_close(file);
+    }
+  }
+
+  // A frame's 2352 bytes (its subcode after them), decoding its hunk if it isn't the last one read.
+  const std::uint8_t* frame(std::uint32_t index) {
+    const std::uint32_t hunk_index = index / frames_per_hunk;
+    if (cached != hunk_index) {
+      if (chd_read(file, hunk_index, hunk.data()) != CHDERR_NONE) {
+        cached = -1;
+        return nullptr;
+      }
+      cached = hunk_index;
+    }
+    return hunk.data() + static_cast<std::size_t>(index % frames_per_hunk) * CD_FRAME_SIZE;
+  }
+
+  static std::uint64_t size(void* self) { return static_cast<Chd*>(self)->data.size(); }
+  static std::size_t read(void* buffer, std::size_t size, std::size_t count, void* self) {
+    auto& chd = *static_cast<Chd*>(self);
+    const std::size_t want = size * count;
+    const std::size_t n = std::min(want, chd.data.size() - std::min(chd.position, chd.data.size()));
+    std::memcpy(buffer, chd.data.data() + chd.position, n);
+    chd.position += n;
+    return size == 0 ? 0 : n / size;
+  }
+  static int close(void*) { return 0; }
+  static int seek(void* self, std::int64_t offset, int whence) {
+    auto& chd = *static_cast<Chd*>(self);
+    const std::int64_t base = whence == SEEK_SET   ? 0
+                              : whence == SEEK_CUR ? static_cast<std::int64_t>(chd.position)
+                                                   : static_cast<std::int64_t>(chd.data.size());
+    const std::int64_t at = base + offset;
+    if (at < 0) {
+      return -1;
+    }
+    chd.position = static_cast<std::size_t>(at);
+    return 0;
+  }
+};
+
+bool CdImage::is_chd(std::span<const std::uint8_t> data) {
+  return data.size() >= 8 && std::memcmp(data.data(), "MComprHD", 8) == 0;
+}
+
+// MAME's CD layout in a CHD: each track's frames (2352 bytes of sector, then 96 of subcode) one after another, each
+// track padded to a whole number of four frames; a track's metadata gives its type, its frames, and its pregap, which
+// is in the frames when its type starts with V (otherwise it is silence the image doesn't hold). Audio is big-endian.
+CdImage CdImage::from_chd(std::vector<std::uint8_t> data) {
+  static const core_file_callbacks kCallbacks{&Chd::size, &Chd::read, &Chd::close, &Chd::seek};
+  auto chd = std::make_shared<Chd>();
+  chd->data = std::move(data);
+  if (chd_open_core_file_callbacks(&kCallbacks, chd.get(), CHD_OPEN_READ, nullptr, &chd->file) != CHDERR_NONE) {
+    chd->file = nullptr;
+    throw std::runtime_error("The CHD could not be opened");
+  }
+  const chd_header* header = chd_get_header(chd->file);
+  if (header == nullptr || header->hunkbytes == 0 || header->hunkbytes % CD_FRAME_SIZE != 0) {
+    throw std::runtime_error("The CHD is not a CD image");
+  }
+  chd->frames_per_hunk = header->hunkbytes / CD_FRAME_SIZE;
+  chd->hunk.resize(header->hunkbytes);
+
+  CdImage image;
+  std::int32_t lba = 0;
+  std::uint32_t chd_frame = 0;
+  for (std::uint32_t index = 0;; ++index) {
+    char meta[256] = {};
+    std::uint32_t length = 0;
+    int number = 0, frames = 0, pregap = 0, postgap = 0;
+    char type[32] = {}, subtype[32] = {}, pgtype[32] = {}, pgsub[32] = {};
+    if (chd_get_metadata(chd->file, CDROM_TRACK_METADATA2_TAG, index, meta, sizeof(meta) - 1, &length, nullptr,
+                         nullptr) == CHDERR_NONE) {
+      if (std::sscanf(meta, CDROM_TRACK_METADATA2_FORMAT, &number, type, subtype, &frames, &pregap, pgtype, pgsub,
+                      &postgap) < 4) {
+        throw std::runtime_error("The CHD's track list can't be read");
+      }
+    } else if (chd_get_metadata(chd->file, CDROM_TRACK_METADATA_TAG, index, meta, sizeof(meta) - 1, &length, nullptr,
+                                nullptr) == CHDERR_NONE) {
+      if (std::sscanf(meta, CDROM_TRACK_METADATA_FORMAT, &number, type, subtype, &frames) < 4) {
+        throw std::runtime_error("The CHD's track list can't be read");
+      }
+    } else {
+      break;
+    }
+    const std::string kind(type);
+    TrackKind track_kind = TrackKind::Mode1;
+    std::size_t sector_size = kRawSectorBytes;
+    if (kind == "AUDIO") {
+      track_kind = TrackKind::Audio;
+    } else if (kind == "MODE1" || kind == "MODE2_FORM1") {
+      sector_size = kDataSectorBytes;
+    } else if (kind == "MODE1_RAW") {
+      sector_size = kRawSectorBytes;
+    } else if (kind == "MODE2") {
+      track_kind = TrackKind::Mode2;
+      sector_size = 2336;
+    } else if (kind == "MODE2_RAW" || kind == "MODE2_FORM_MIX") {
+      track_kind = TrackKind::Mode2;
+    } else {
+      throw std::runtime_error("The CHD's track type is not supported: " + kind);
+    }
+    const bool pregap_stored = pgtype[0] == 'V';
+    if (index == 0 && !pregap_stored) {
+      lba = -pregap; // the first track's unstored pause is the disc's lead-in, before LBA 0
+    }
+    CdTrack track;
+    track.number = number;
+    track.kind = track_kind;
+    track.pregap_start = lba;
+    track.start = lba + pregap;
+    track.end = lba + (pregap_stored ? frames : pregap + frames) + postgap;
+    image.tracks_.push_back(track);
+    Source source;
+    source.chd = chd;
+    source.chd_frame = chd_frame;
+    source.chd_frames = frames;
+    source.first = pregap_stored ? lba : lba + pregap;
+    source.sector_size = sector_size;
+    source.swap = track_kind == TrackKind::Audio; // a CHD keeps CD audio big-endian
+    image.sources_.push_back(source);
+    lba = track.end;
+    chd_frame += static_cast<std::uint32_t>((frames + 3) / 4 * 4);
+  }
+  if (image.tracks_.empty()) {
+    throw std::runtime_error("The CHD has no CD tracks");
+  }
+  image.leadout_ = lba;
+  return image;
+}
+
 CdImage CdImage::from_iso(std::vector<std::uint8_t> data) {
   CdImage image;
   const auto sectors = static_cast<std::int32_t>(data.size() / kDataSectorBytes);
   image.tracks_.push_back({1, TrackKind::Mode1, 0, 0, sectors});
-  image.sources_.push_back(
-      {std::make_shared<const std::vector<std::uint8_t>>(std::move(data)), 0, 0, kDataSectorBytes, false});
+  Source source;
+  source.file = std::make_shared<const std::vector<std::uint8_t>>(std::move(data));
+  source.sector_size = kDataSectorBytes;
+  image.sources_.push_back(source);
   image.leadout_ = sectors;
   return image;
 }
@@ -305,7 +453,13 @@ CdImage CdImage::from_cue(std::string_view cue, const FileSource& files) {
       track.start = base + inserted + p.index1;
       track.pregap_start = base + inserted + first_stored - p.pregap;
       image.tracks_.push_back(track);
-      image.sources_.push_back({file.data, bytes_at, base + inserted + first_stored, p.sector_size, file.swap});
+      Source source;
+      source.file = file.data;
+      source.offset = bytes_at;
+      source.first = base + inserted + first_stored;
+      source.sector_size = p.sector_size;
+      source.swap = file.swap;
+      image.sources_.push_back(source);
     }
     // The file's last track runs to its end.
     const std::size_t left = file.data->size() > bytes_at ? file.data->size() - bytes_at : 0;
@@ -348,11 +502,22 @@ bool CdImage::read_raw(std::int32_t lba, std::span<std::uint8_t, kRawSectorBytes
     }
     return true;
   }
-  const std::size_t offset = source.offset + static_cast<std::size_t>(lba - source.first) * source.sector_size;
-  const std::vector<std::uint8_t>& file = *source.file;
-  const std::size_t available = offset < file.size() ? std::min(source.sector_size, file.size() - offset) : 0;
+  // the stored bytes: from the file, or from the CHD's frame
+  const std::uint8_t* bytes = nullptr;
+  std::size_t available = 0;
+  if (source.chd) {
+    bytes = lba - source.first < source.chd_frames
+                ? source.chd->frame(source.chd_frame + static_cast<std::uint32_t>(lba - source.first))
+                : nullptr;
+    available = bytes != nullptr ? source.sector_size : 0;
+  } else {
+    const std::size_t offset = source.offset + static_cast<std::size_t>(lba - source.first) * source.sector_size;
+    const std::vector<std::uint8_t>& file = *source.file;
+    available = offset < file.size() ? std::min(source.sector_size, file.size() - offset) : 0;
+    bytes = file.data() + std::min(offset, file.size());
+  }
   if (source.sector_size == kRawSectorBytes) {
-    std::copy_n(file.begin() + static_cast<std::ptrdiff_t>(offset), available, out.begin());
+    std::copy_n(bytes, available, out.begin());
     if (source.swap && track->kind == TrackKind::Audio) {
       for (std::size_t i = 0; i + 1 < kRawSectorBytes; i += 2) {
         std::swap(out[i], out[i + 1]);
@@ -362,13 +527,13 @@ bool CdImage::read_raw(std::int32_t lba, std::span<std::uint8_t, kRawSectorBytes
   }
   if (source.sector_size == kDataSectorBytes) {
     write_sync_and_header(out, lba, 1);
-    std::copy_n(file.begin() + static_cast<std::ptrdiff_t>(offset), available, out.begin() + 16);
+    std::copy_n(bytes, available, out.begin() + 16);
     encode_mode1_sector(out);
     return true;
   }
   // Mode 2 stored as 2336 bytes: everything after the header
   write_sync_and_header(out, lba, 2);
-  std::copy_n(file.begin() + static_cast<std::ptrdiff_t>(offset), available, out.begin() + 16);
+  std::copy_n(bytes, available, out.begin() + 16);
   return true;
 }
 

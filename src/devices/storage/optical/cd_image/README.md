@@ -8,6 +8,10 @@ A CD as an image, for the CD-based machines to come (the CD32 and CDTV first; do
   `MODE1/2048`, `MODE1/2352`, `MODE2/2336` and `MODE2/2352`; `INDEX 00`/`01`, `PREGAP` (a pause the files don't hold)
   and `POSTGAP`. LBA 0 is the first track's INDEX 01.
 - **ISO** images: one Mode 1 track of 2048-byte sectors.
+- **CHD** (MAME's compressed format) through libchdr (`external/libchdr`, BSD-3-Clause): the tracks from its CHT2 (or
+  CHTR) metadata, each track's frames one after another (2352 bytes and 96 of subcode, padded to four frames), a
+  pregap in the frames when its type starts with V; hunks decoded as they are read, the last one kept; audio
+  byte-swapped from the CHD's big-endian.
 - **Reading:** a data sector's 2048 user bytes (Mode 1, Mode 2 form 1), or the whole 2352-byte sector. A Mode 1
   sector the image keeps as 2048 bytes is rebuilt whole: the sync, the header (its MSF in BCD), the EDC and the P and Q
   parity of the ECC.
@@ -17,7 +21,7 @@ A CD as an image, for the CD-based machines to come (the CD32 and CDTV first; do
 The image has no timing: a drive reads it at its own pace (seek, spin-up, read rate, audio latency), which
 belongs to the drive component (docs/research/amiga-expansion.md, "CD drives").
 
-Not yet: CHD (libchdr, BSD-3-Clause, would be vendored), CloneCD's `.ccd/.img/.sub` with the R-W subchannels CD+G
+Not yet: CloneCD's `.ccd/.img/.sub` with the R-W subchannels CD+G
 needs, multi-session discs.
 
 ## Where it comes from
