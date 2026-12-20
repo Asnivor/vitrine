@@ -806,13 +806,13 @@ public:
 
     template<EventSlot s> void schedulePos(isize vpos, isize hpos, EventID id) {
 
-        assert(vpos > pos.v || (vpos == pos.v && hpos >= pos.h));
+        assert(pos.varH || vpos > pos.v || (vpos == pos.v && hpos >= pos.h)); // Vitrine: a programmed frame may be shorter
         scheduleRel<s>(DMA_CYCLES(pos.diff(vpos, hpos)), id);
     }
 
     template<EventSlot s> void schedulePos(isize vpos, isize hpos, EventID id, i64 data) {
 
-        assert(vpos > pos.v || (vpos == pos.v && hpos >= pos.h));
+        assert(pos.varH || vpos > pos.v || (vpos == pos.v && hpos >= pos.h)); // Vitrine: a programmed frame may be shorter
         scheduleRel<s>(DMA_CYCLES(pos.diff(vpos, hpos)), id, data);
     }
     
@@ -822,7 +822,7 @@ public:
 
     template<EventSlot s> void reschedulePos(i16 vpos, i16 hpos) {
 
-        assert(vpos > pos.v || (vpos == pos.v && hpos >= pos.h));
+        assert(pos.varH || vpos > pos.v || (vpos == pos.v && hpos >= pos.h)); // Vitrine: a programmed frame may be shorter
         rescheduleRel<s>(DMA_CYCLES(pos.diff(vpos, hpos)));
     }
 

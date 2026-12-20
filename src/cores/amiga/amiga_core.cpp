@@ -468,7 +468,7 @@ public:
 
   VideoView video() const override {
     static const std::vector<std::uint32_t> kBlack(
-        static_cast<std::size_t>(amiga::Frame::kWidth) * amiga::Frame::kHeight, 0xFF000000u);
+        static_cast<std::size_t>(amiga::Frame::kWidth) * amiga::Frame::kMaxHeight, 0xFF000000u);
     const auto& scan = machine_->scan();
     VideoView view;
     view.pixels = monitor_.showing() ? machine_->frame() : kBlack.data();
@@ -477,7 +477,7 @@ public:
     view.pitch = amiga::Frame::kWidth;
     view.virtual_width = 768; // the overscan area at 4:3
     view.virtual_height = 576;
-    view.rows_per_line = scan.programmed ? 1 : 2;
+    view.rows_per_line = scan.rows_per_line;
     return view;
   }
 

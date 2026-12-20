@@ -41,7 +41,9 @@ MonitorScan MonitorScan::standard() { return one_band(15'000, 16'500, 45, 65, 0)
 
 MonitorScan MonitorScan::c1942() {
   MonitorScan scan = one_band(15'600, 15'800, 47, 75, 800);
-  scan.line[1] = {27'300 * kHz, 31'500 * kHz};
+  // its upper band, given as 27.3-31.5 kHz, takes DblPAL's 27.28 kHz (on a PAL machine's clock), the mode the 1942 was
+  // sold for: its edge is taken as 27 kHz
+  scan.line[1] = {27'000 * kHz, 31'500 * kHz};
   scan.line_bands = 2;
   return scan;
 }

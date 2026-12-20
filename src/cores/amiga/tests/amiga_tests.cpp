@@ -757,3 +757,26 @@ TEST_CASE("Amiga 600: a programmed 31 kHz beam (productivity) shows on a multisy
   run(*session, 30);
   CHECK(session->digest() == expected);
 }
+
+TEST_CASE("Amiga 600: a programmed beam interlaced draws each field on its own rows (local)", "[amiga][amigaprod]") {
+  auto session = boot({{"model", "a600"}});
+  // as the productivity test's boot block, with BPLCON0 $0204 (LACE) as well
+  const std::vector<std::uint8_t> code{0x41, 0xF9, 0x00, 0xDF, 0xF0, 0x00, 0x31, 0x7C, 0x7F, 0xFF, 0x00, 0x9A, 0x31,
+                                       0x7C, 0x7F, 0xFF, 0x00, 0x96, 0x31, 0x7C, 0x0F, 0x00, 0x01, 0x80, 0x31, 0x7C,
+                                       0x02, 0x04, 0x01, 0x00, 0x31, 0x7C, 0x00, 0x71, 0x01, 0xC0, 0x31, 0x7C, 0x02,
+                                       0x0C, 0x01, 0xC8, 0x31, 0x7C, 0x1B, 0xA8, 0x01, 0xDC, 0x60, 0xFE};
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  bay->add(0, boot_disk(code), "interlace.adf");
+  emu::SettingsValues settings(cores::amiga_factory().settings_schema());
+  settings.set("monitor", "1960");
+  session->put_settings(settings);
+  run(*session, 400);
+  const auto view = session->core().video();
+  CHECK(view.rows_per_line == 2);
+  CHECK(view.height == 2 * 525);
+  // both fields' rows are drawn: red in the first two rows of the picture's middle
+  const int y = view.height / 2;
+  CHECK(std::ranges::count(view.row(y), 0xFFFF0000u) > 400);
+  CHECK(std::ranges::count(view.row(y + 1), 0xFFFF0000u) > 400);
+}

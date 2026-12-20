@@ -43,8 +43,9 @@ struct MachineConfig {
 // The emulator's picture, one frame: 0xAARRGGBB, `kWidth` x `kHeight`, two buffer rows per Amiga line (the fields of
 // an interlaced picture land on alternate rows; a progressive picture fills both rows).
 struct Frame {
-  static constexpr int kWidth = 768;  // hires pixels, from the end of horizontal blanking
-  static constexpr int kHeight = 574; // 287 lines (PAL) from the end of vertical blanking, two rows each
+  static constexpr int kWidth = 768;      // hires pixels, from the end of horizontal blanking
+  static constexpr int kHeight = 574;     // 287 lines (PAL) from the end of vertical blanking, two rows each
+  static constexpr int kMaxHeight = 1152; // a programmed interlaced frame: up to 576 lines a field, two rows each
 };
 
 struct CpuRegisters {
@@ -76,6 +77,7 @@ public:
   struct Scan {
     bool programmed = false;
     int rows = 0;
+    int rows_per_line = 2;
     std::int64_t line_centihz = 0, field_centihz = 0; // the line and field rates, hundredths of a hertz
     std::int64_t dma_hz = 0, frame_dma_cycles = 0;    // the frame's length: DMA cycles at dma_hz
   };

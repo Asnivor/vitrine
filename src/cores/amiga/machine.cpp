@@ -76,7 +76,7 @@ struct Machine::Impl {
   vamiga::Emulator emulator;
   vamiga::Amiga& amiga = emulator.main;
   std::vector<std::uint32_t> frame =
-      std::vector<std::uint32_t>(static_cast<std::size_t>(Frame::kWidth) * Frame::kHeight);
+      std::vector<std::uint32_t>(static_cast<std::size_t>(Frame::kWidth) * Frame::kMaxHeight);
   std::vector<std::int16_t> audio = std::vector<std::int16_t>(kMaxAudioFramesPerFrame * 2);
   std::size_t audio_samples = 0;
   std::array<float, kMaxAudioFramesPerFrame> left{};
@@ -161,7 +161,7 @@ struct Machine::Impl {
     const int texture_width = static_cast<int>(vamiga::Tex::width);
     update_scan();
     if (scan.programmed) {
-      render_programmed(texels, texture_width);
+      render_programmed(texels, texture_width, texture.lof != texture.prevlof, texture.lof ? 0 : 1);
       return;
     }
     interlaced = texture.lof != texture.prevlof;
@@ -194,6 +194,7 @@ struct Machine::Impl {
     scan.dma_hz = pal ? 3'546'895 : 3'579'545;
     scan.programmed = pos.varH != 0;
     scan.rows = Frame::kHeight;
+    scan.rows_per_line = 2;
     const std::int64_t h = scan.programmed ? pos.varH : pal ? 227 : 227; // NTSC alternates 227 and 228: 227.5
     const std::int64_t v = scan.programmed ? pos.varV : pal ? 313 : 263;
     scan.line_centihz = pal || scan.programmed ? scan.dma_hz * 100 / h : scan.dma_hz * 200 / 455;
@@ -201,26 +202,47 @@ struct Machine::Impl {
     scan.frame_dma_cycles = pal || scan.programmed ? h * v : 263 * 455 / 2;
   }
 
-  // A programmed frame (productivity, a 31 kHz line): one row a line, from the end of vertical blanking (VBSTOP when
-  // VARVBEN programs it) to the frame's end or VBSTRT, and one super-hires texel a pixel (the line is half as long,
-  // so its super-hires pixels span what hires ones do at 15 kHz).
-  void render_programmed(const std::uint32_t* texels, int texture_width) {
+  // A programmed frame (productivity, DblPAL and the like, at 27-31 kHz): one row a line, from the end of vertical
+  // blanking (VBSTOP when VARVBEN programs it) to the frame's end or VBSTRT, two rows a line when interlaced (each
+  // field on its own rows, the other kept from the last frame), and one super-hires texel a pixel (the line is half as
+  // long, so its super-hires pixels span what hires ones do at 15 kHz). Across, the monitor's timebase centres the
+  // picture between the end of horizontal sync and the next one (HSSTRT, HSSTOP when VARHSYEN programs them), else
+  // the whole line is centred.
+  void render_programmed(const std::uint32_t* texels, int texture_width, bool laced, int field_row) {
     const vamiga::Agnus& agnus = amiga.agnus;
     const int lines = static_cast<int>(agnus.pos.varV);
+    const int cycles = static_cast<int>(agnus.pos.varH);
     const bool varvben = (agnus.vitrineBeamcon0 & 0x1000) != 0;
+    const bool varhsyen = (agnus.vitrineBeamcon0 & 0x0100) != 0;
     int first = varvben ? static_cast<int>(agnus.vbstop & 0x7FF) : 25;
     int last = varvben && (agnus.vbstrt & 0x7FF) > first ? static_cast<int>(agnus.vbstrt & 0x7FF) : lines;
     first = std::clamp(first, 0, lines);
     last = std::clamp(last, first, lines);
-    const int rows = std::min(last - first, Frame::kHeight);
-    scan.rows = rows;
-    // the line, 8 super-hires texels a DMA cycle, centred in the picture as a multisync's centring control would
-    const int start = std::max(0, (8 * static_cast<int>(agnus.pos.varH) - Frame::kWidth) / 2);
-    for (int row = 0; row < rows; ++row) {
-      const std::uint32_t* source = texels + static_cast<std::ptrdiff_t>(first + row) * texture_width;
+    const int rows_per_line = laced ? 2 : 1;
+    const int lines_shown = std::min(last - first, Frame::kMaxHeight / rows_per_line);
+    scan.rows = lines_shown * rows_per_line;
+    scan.rows_per_line = rows_per_line;
+    // where the line's cycles lie in the texture: from HBLANK_MIN on, the ones before it after the line's end
+    const int line_texels = 8 * cycles;
+    const auto texel_of = [&](int cycle) {
+      const int hblank = static_cast<int>(vamiga::HBLANK_MIN);
+      return 8 * (cycle >= hblank ? cycle - hblank : cycle - hblank + cycles);
+    };
+    int centre = line_texels / 2;
+    if (varhsyen) {
+      const int sync_end = agnus.hsstop & 0xFF;
+      const int next_sync = (agnus.hsstrt & 0xFF) + cycles;
+      centre = texel_of(((sync_end + next_sync) / 2) % cycles);
+    }
+    const int start = centre - Frame::kWidth / 2;
+    for (int line = 0; line < lines_shown; ++line) {
+      const std::uint32_t* source = texels + static_cast<std::ptrdiff_t>(first + line) * texture_width;
+      const int row = line * rows_per_line + (laced ? field_row : 0);
       std::uint32_t* target = frame.data() + static_cast<std::ptrdiff_t>(row) * Frame::kWidth;
       for (int x = 0; x < Frame::kWidth; ++x) {
-        const std::uint32_t texel = source[start + x];
+        const int at = start + x;
+        // outside the line the beam is in its sync and blanking: black
+        const std::uint32_t texel = at >= 0 && at < line_texels ? source[at] : 0;
         target[x] = texel | ((texel >> 4) & 0x000F0F0Fu) | 0xFF000000u;
       }
     }

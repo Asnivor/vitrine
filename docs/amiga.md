@@ -53,7 +53,9 @@ model (test `[amigastate]`).
 ECS's programmable beam is a vAmiga patch (see [multisync.md](multisync.md)): BEAMCON0's VARBEAMEN with HTOTAL and
 VTOTAL sets the line and frame, as Workbench 2's Multiscan (Productivity, 640x480 at 31.4 kHz) and Workbench 3's
 Productivity and VGA drivers do. The Monitor setting decides what shows: the 1942, 1950 and 1960 take them; a 15 kHz
-monitor (the 1080 to 1085S, a TV) shows nothing. A frame is drawn a row a line, centred, from VBSTOP.
+monitor (the 1080 to 1085S, a TV) shows nothing. A frame is drawn a row a line (two, interlaced) from VBSTOP, centred
+between the horizontal syncs. Tested with Workbench 2.04's Multiscan, and Workbench 3.0's DblPAL (on a 1942), Multiscan
+and Productivity Interlace on an A1200.
 
 ### The CD32
 
