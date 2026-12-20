@@ -879,6 +879,9 @@ Agnus::eolHandler()
     debugger.eolHandler();
     xray.eolHandler();
 
+    // Vitrine: see Agnus.h
+    if (vitrineLineHook) vitrineLineHook(vitrineLineContext);
+
     // Move to the next line
     pos.eol();
 

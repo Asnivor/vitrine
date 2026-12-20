@@ -46,6 +46,39 @@ setting **Clock start** (`rtc_start`, default 1990-01-01 00:00:00), in UTC. The 
 creation time are blanked, so the same machine gives the same bytes. `vitrine-cli verify-determinism` passes on every
 model (test `[amigastate]`).
 
+### The CD32
+
+The CD32 is vAmiga's A1200 (AGA, a 68EC020) with the CD32's 1 MB ROM (`amiga.cd32`, 391640-03: Kickstart 40.60 in
+the first half, the CD32's own ROM in the second, mapped at 0xE00000), no floppy drive, and **Akiko**
+(`cores/amiga/akiko.*`), Vitrine's own port of the MiSTer Minimig CD32 (GPL-3.0-or-later: `rtl/akiko.v` for the
+controller, Main_MiSTer's `akiko_cd32.cpp` for the drive) with MAME's chunky-to-planar converter (BSD-3-Clause).
+MAME's own Akiko protocol (a TOC command, no compare registers) does not boot the CD32 ROM; MiSTer's does.
+
+- **Reached from vAmiga** through a patch on the CIAs' mirror pages: 0xB80000-0xB8FFFF goes to Akiko's handlers
+  (plain function pointers); a second patch calls Vitrine at the end of every line, which steps the drive and raises
+  INT2 while Akiko's requests and enables meet.
+- **The controller:** the command ring (at +0x200 of its base) read by DMA up to the transmit compare index, the
+  answers written to the receive ring up to its compare index, the transmit-done, receive-done, drive and sector
+  interrupts, the sector buffers (the highest one asked for first: the counter in byte 3, the raw sector from byte 4,
+  a zeroed area at 0xC00), the 24C08 NVRAM on its I2C lines (in the state), chunky to planar.
+- **The drive keeps its own time** (the user's point: games are written against the real drive): it says "CHINON
+  O-658-2 24"; spins up for 8.8 s from cold (3.5 s after a disc change) before its TOC can be read; the TOC comes as
+  packets from the lead-in, each point three times, 1.67 ms apart; seeks take 19 to 102 sector times by distance (the
+  drive's measured table); sectors arrive every 13.3 ms at single speed, 6.7 ms at double; CD audio plays at single
+  speed with its start and end notices; commands wait 1 ms before the drive takes them.
+- **CD audio** is read off the disc at 44.1 kHz and mixed into the 48 kHz output beside Paula, at half scale.
+- **The CD32 pad** (Joystick buttons: CD32 pad, the CD32's default, and offered on every model): a vAmiga patch after
+  the Minimig's `userio.v` (GPL-3.0-or-later). Pin 5 driven low through POTGO selects its pad mode; an 8-bit register
+  loads the buttons (blue, red, yellow, green, forward, reverse, play, then 1, active low) while it is high, each rising
+  edge of the fire line (the CIA's output) shifts it, and pin 9 reads its top bit. Controls: Fire (red), Fire 2
+  (blue), Yellow, Green, Forward, Reverse, Play. International Karate + starts from it.
+- **Discs:** the CD slot takes a cue sheet with its files (a zip, or a .cue whose files share its name) or an ISO,
+  through `devices/storage/optical/cd_image`. A disc is in the state by its hash only.
+
+Tested (local, Redump dumps): International Karate + and Fly Harder boot to their titles and attract screens.
+**Pinball Fantasies** reads its file system and starts its CD audio, then crashes (its exception vectors end up
+holding text): open.
+
 ### WHDLoad packs
 
 The hard disk slot (DH0) also takes a **WHDLoad pack**, a game installed to run from a hard disk, as users have them:

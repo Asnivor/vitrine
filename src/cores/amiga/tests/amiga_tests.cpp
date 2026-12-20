@@ -43,9 +43,14 @@ std::unique_ptr<host::Session> boot(const std::map<std::string, std::string>& sy
   host::SessionOptions options;
   options.firmware = manager.provider(factory.firmware());
   emu::SettingsValues sync(factory.sync_schema());
+  std::vector<std::string> given;
   for (const auto& [key, value] : sync_values) {
     sync.set(key, value);
+    given.push_back(key);
   }
+  // each model's own defaults where the test didn't choose (the CD32's 2 MB of chip RAM, its pad), as the host does
+  host::apply_model_defaults(factory, sync, given);
+  host::fit_to_model(factory, sync);
   std::unique_ptr<host::Session> session;
   std::string error;
   try {
@@ -103,11 +108,15 @@ TEST_CASE("Amiga 500: Kickstart 1.3 draws the insert-disk picture (local)", "[am
 }
 
 TEST_CASE("Amiga 500: each Kickstart and model starts (local)", "[amiga][amigaboot]") {
-  for (const auto& [model, kickstart] : std::map<std::string, std::string>{
-           {"a500", "1.2"}, {"a2000", "1.3"}, {"a500plus", "2.04"}, {"a600", "2.05-350"},
-           {"a1200", "3.1-a1200"}, {"a4000", "3.1-a4000"}}) {
+  for (const auto& [model, kickstart] : std::map<std::string, std::string>{{"a500", "1.2"},
+                                                                           {"a2000", "1.3"},
+                                                                           {"a500plus", "2.04"},
+                                                                           {"a600", "2.05-350"},
+                                                                           {"a1200", "3.1-a1200"},
+                                                                           {"a4000", "3.1-a4000"},
+                                                                           {"cd32", "cd32"}}) {
     auto session = boot({{"model", model}, {"kickstart", kickstart}});
-    run(*session, 400);
+    run(*session, model == "cd32" ? 1500 : 400); // the CD32's own start screen comes after its drive's check
     INFO(model << " with Kickstart " << kickstart);
     CHECK(colours(*session).size() >= 4);
   }
@@ -345,9 +354,11 @@ TEST_CASE("Amiga: every model replays deterministically from a state under rando
   options.firmware = manager.provider(factory.firmware());
   // The input devices' state (the keys held, the mouse, the joystick) and the clock are in the state; the A2000's
   // and A500 Plus's clock counts emulated time.
-  for (const char* model : {"a500", "a500plus", "a600", "a2000", "a1200", "a4000"}) {
+  for (const char* model : {"a500", "a500plus", "a600", "a2000", "a1200", "a4000", "cd32"}) {
     emu::SettingsValues sync(factory.sync_schema());
     sync.set("model", model);
+    host::apply_model_defaults(factory, sync); // as the host gives each model (the CD32's 2 MB, its pad)
+    host::fit_to_model(factory, sync);
     host::DeterminismReport report;
     try {
       report = host::verify_determinism(factory, sync, 300, 1, options);
@@ -410,9 +421,8 @@ TEST_CASE("Amiga: a WHDLoad pack unpacks from LHA and zip, and its icon names th
   files.push_back({"LemmingsFiles/saves/", {}});
   const auto with_folder = cores::amiga::unpack_pack(*cores::amiga::pack_from_files(files));
   REQUIRE(with_folder);
-  CHECK(std::ranges::any_of(*with_folder, [](const cores::amiga::PackEntry& e) {
-    return e.directory && e.path == "LemmingsFiles/saves";
-  }));
+  CHECK(std::ranges::any_of(
+      *with_folder, [](const cores::amiga::PackEntry& e) { return e.directory && e.path == "LemmingsFiles/saves"; }));
   // Without a slave it isn't a pack.
   const std::vector<emu::NamedFile> no_slave{{"readme.txt", entries->front().data}};
   CHECK_FALSE(cores::amiga::pack_from_files(no_slave));
@@ -501,4 +511,39 @@ TEST_CASE("Amiga: the presets are machines each model can be, and are recognised
     CHECK(host::fit_to_model(factory, sync).empty());
     CHECK(host::matching_preset(factory, sync) == preset.id);
   }
+}
+
+TEST_CASE("Amiga CD32: Fly Harder boots from its CD to its story screens (local)", "[amiga][amigacd32][.slow]") {
+  const auto dir = kLocal / "amiga/cd32";
+  const auto cue = dir / "Fly Harder (Europe).cue";
+  const auto bin = dir / "Fly Harder (Europe).bin";
+  if (!std::filesystem::exists(cue) || !std::filesystem::exists(bin)) {
+    SKIP("Missing the local CD32 disc");
+  }
+  auto session = boot({{"model", "cd32"}});
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  std::size_t cd = bay->slots().size();
+  for (std::size_t i = 0; i < bay->slots().size(); ++i) {
+    if (bay->slots()[i].id == "cd") {
+      cd = i;
+    }
+  }
+  REQUIRE(cd < bay->slots().size());
+  const auto cue_bytes = read_file(cue);
+  const auto bin_bytes = read_file(bin);
+  const std::vector<emu::NamedFile> files{{cue.filename().string(), cue_bytes}, {bin.filename().string(), bin_bytes}};
+  auto bundle = bay->merge_files(cd, files);
+  REQUIRE(bundle);
+  bay->add(cd, std::move(*bundle), "Fly Harder (Europe)");
+  // the drive spins up (8.8 s), the TOC is read, the game loads at single speed
+  run(*session, 2600);
+  CHECK(colours(*session).size() > 16);
+  // a state with the drive mid-read restores and replays exactly
+  const auto state = session->save_state();
+  run(*session, 60);
+  const auto expected = session->digest();
+  session->load_state(state);
+  run(*session, 60);
+  CHECK(session->digest() == expected);
 }

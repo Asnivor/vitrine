@@ -88,6 +88,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/mz2500/tests/mz2500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/kc85/tests/kc85_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/amiga_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/akiko_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/acorn/tests/archimedes_format_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/vidc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/archimedes_tests.cpp

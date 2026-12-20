@@ -92,6 +92,9 @@ constexpr std::array kKickstarts = {
               "5fe04842d04a489720f0f4bb0e46948199406f49", 524288, "kick40068.A4000", "amiga.kick31_a4000_hi",
               "24e52b5efc02049517387ab7b1a1475fc540350e", "amiga.kick31_a4000_lo",
               "313c7cbda5779e56f19a41d34e760f517626d882", "kick40068 (U175, U176)", true},
+    Kickstart{"cd32", "amiga.cd32", "Kickstart 3.1 (40.60) and the CD32 ROM",
+              "06807db3181637455f4d46582d9972afec8956d9", 1048576, "391640-03", nullptr, nullptr, nullptr, nullptr,
+              nullptr, true},
 };
 
 // An AGA ROM from its two chips: each 16-bit half byte-swapped, as MAME's sets keep them (ROM_LOAD32_WORD_SWAP), the
@@ -164,9 +167,13 @@ std::span<const FirmwareRequirement> amiga_firmware() {
           {kickstart.firmware_id, kickstart.description, false, {{kickstart.sha1, kickstart.size, kickstart.label}}});
       if (kickstart.hi_id != nullptr) {
         // or its two chips
-        list.push_back({kickstart.hi_id, std::string(kickstart.description) + ", high chip", false,
+        list.push_back({kickstart.hi_id,
+                        std::string(kickstart.description) + ", high chip",
+                        false,
                         {{kickstart.hi_sha1, kickstart.size / 2, kickstart.chips}}});
-        list.push_back({kickstart.lo_id, std::string(kickstart.description) + ", low chip", false,
+        list.push_back({kickstart.lo_id,
+                        std::string(kickstart.description) + ", low chip",
+                        false,
                         {{kickstart.lo_sha1, kickstart.size / 2, kickstart.chips}}});
       }
     }
@@ -194,6 +201,7 @@ constexpr std::array kModels = {
     ModelInfo{"a2000", "Amiga 2000", Model::A2000, "1.3", 512, 512},
     ModelInfo{"a1200", "Amiga 1200", Model::A1200, "3.1-a1200", 2048, 0},
     ModelInfo{"a4000", "Amiga 4000", Model::A4000, "3.1-a4000", 2048, 0},
+    ModelInfo{"cd32", "Amiga CD32", Model::CD32, "cd32", 2048, 0},
 };
 
 const ModelInfo& model_info(std::string_view setting) {
@@ -278,9 +286,13 @@ public:
     config.chip_ram_kb = std::stoi(sync.get_string("chip_ram"));
     config.slow_ram_kb = std::stoi(sync.get_string("slow_ram"));
     config.fast_ram_kb = std::stoi(sync.get_string("fast_ram"));
-    config.floppy_drives = std::stoi(sync.get_string("drives"));
+    // The CD32 has no floppy drive.
+    config.floppy_drives = info.model == Model::CD32 ? 0 : std::stoi(sync.get_string("drives"));
     config.port1_joystick = sync.get_string("port1") == "joystick";
-    const int stick_buttons = std::stoi(sync.get_string("stick_buttons"));
+    // a CD32 pad's seven buttons, or a stick's one to three
+    cd32_pads_ = sync.get_string("stick_buttons") == "cd32";
+    config.cd32_pads = cd32_pads_;
+    const int stick_buttons = cd32_pads_ ? 2 : std::stoi(sync.get_string("stick_buttons"));
     config.kickstart = std::move(*rom);
     // The version in the ROM's header (word 6); WHDLoad needs 37 (2.04) or later.
     kickstart_version_ = config.kickstart.size() > 13 ? (config.kickstart[12] << 8) | config.kickstart[13] : 0;
@@ -330,6 +342,12 @@ public:
       for (int extra = 2; extra <= stick_buttons; ++extra) {
         buttons.push_back(controller_.add_button(player + " Fire " + std::to_string(extra), "Joystick"));
       }
+      // a CD32 pad: Fire is its red button, Fire 2 its blue; then its other five
+      if (cd32_pads_) {
+        for (const char* name : {"Yellow", "Green", "Forward", "Reverse", "Play"}) {
+          buttons.push_back(controller_.add_button(player + " " + name, "Joystick"));
+        }
+      }
     };
     add_stick("P2", joystick_buttons_);
     if (config.port1_joystick) {
@@ -350,6 +368,10 @@ public:
     }
     hard_drive_slot_ = slots_.size();
     slots_.push_back({"dh0", "Hard disk (DH0:)", {"hdf", "hdz", "lha", "lzh"}});
+    if (machine_->has_cd()) {
+      cd_slot_ = slots_.size();
+      slots_.push_back({"cd", "CD", {"cue", "iso"}});
+    }
 
     chip_domain_.emplace("Chip RAM", std::span<std::uint8_t>(machine_->chip_ram(), machine_->chip_ram_size()));
     domains_.push_back(&bus_);
@@ -393,7 +415,7 @@ public:
   }
 
   void sync_state(StateArchive& archive) override {
-    archive.section("amiga", 2, [&] {
+    archive.section("amiga", 3, [&] {
       archive.sync("frame", counters_.frame);
       archive.sync("lag_count", counters_.lag_count);
       archive.sync("is_lag", counters_.is_lag);
@@ -410,6 +432,11 @@ public:
         archive.sync_vector("input_latches", latches);
         archive.sync("reset_down", reset_down_);
         archive.sync("power_down", power_down_);
+        if (archive.section_version() >= 3 && cd_slot_ != SIZE_MAX) {
+          // the CD32's disc and its drive, Akiko's registers and NVRAM (not in vAmiga's snapshot)
+          disks_[cd_slot_].sync_state(archive, "cd");
+          machine_->sync_cd_state(archive);
+        }
         if (archive.is_reading()) {
           if (keys.size() != previous_keys_.size()) {
             throw std::runtime_error("The Amiga state has a different keyboard");
@@ -468,6 +495,14 @@ private:
     }
     const auto stick = [&](int port, const std::vector<std::size_t>& buttons) {
       const auto held = [&](std::size_t index) { return index < buttons.size() && input.pressed(buttons[index]); };
+      if (cd32_pads_) {
+        machine_->set_joystick(port, held(0), held(1), held(2), held(3), held(4), held(5));
+        // blue, red, yellow, green, forward, reverse, play
+        const auto bit = [&](std::size_t index, int shift) { return held(index) ? 1u << shift : 0u; };
+        machine_->set_cd32_buttons(port, static_cast<std::uint8_t>(bit(5, 0) | bit(4, 1) | bit(6, 2) | bit(7, 3) |
+                                                                   bit(8, 4) | bit(9, 5) | bit(10, 6)));
+        return;
+      }
       machine_->set_joystick(port, held(0), held(1), held(2), held(3), held(4), held(5), held(6));
     };
     stick(2, joystick_buttons_);
@@ -538,6 +573,9 @@ private:
   // A zip's files that make a WHDLoad pack, kept together for the hard disk (see whdload.h).
   std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
                                                        std::span<const NamedFile> files) const override {
+    if (slot == cd_slot_) {
+      return amiga::cd_bundle_from_files(files); // a cue sheet with its tracks' files
+    }
     return slot == hard_drive_slot_ ? amiga::pack_from_files(files) : std::nullopt;
   }
 
@@ -588,6 +626,11 @@ private:
 
   void load_slot(std::size_t slot) {
     const auto* entry = disks_[slot].current_entry();
+    if (slot == cd_slot_) {
+      // a disc changed as on the real drive: the machine sees the new TOC at its next read
+      machine_->insert_cd(entry == nullptr ? nullptr : amiga::cd_from_image(entry->value));
+      return;
+    }
     if (slot == hard_drive_slot_) {
       // Fitting or removing the drive restarts the machine (see Machine::attach_hard_drive).
       if (entry == nullptr) {
@@ -698,6 +741,7 @@ private:
   std::vector<KeyButton> key_buttons_;
   std::vector<bool> previous_keys_;
   std::vector<std::size_t> joystick_buttons_;
+  bool cd32_pads_ = false;                 // the sticks are CD32 pads
   std::vector<std::size_t> port1_buttons_; // a stick in port 1 (empty: the mouse is there)
   std::size_t mouse_x_ = 0;
   std::size_t mouse_y_ = 0;
@@ -711,7 +755,8 @@ private:
   amiga::WhdloadKit whdload_kit_; // WHDLoad and the Kickstarts its packs may need, when the firmware has them
   int kickstart_version_ = 0;
   std::size_t hard_drive_slot_ = 0;                                            // after the floppy drives
-  std::array<MediaQueue<std::vector<std::uint8_t>>, kDriveCount + 1> disks_{}; // by slot
+  std::array<MediaQueue<std::vector<std::uint8_t>>, kDriveCount + 2> disks_{}; // by slot
+  std::size_t cd_slot_ = SIZE_MAX;                                             // the CD32's drive, after the hard disk
   BusDomain bus_;
   std::optional<ByteSpanDomain> chip_domain_;
   std::vector<MemoryDomain*> domains_;
@@ -752,6 +797,8 @@ public:
         const std::string setting = kickstart.setting;
         if (!kickstart.aga) {
           schema.option_models("kickstart", setting, {"a500", "a500plus", "a600", "a2000"});
+        } else if (setting == "cd32") {
+          schema.option_models("kickstart", setting, {"cd32"});
         } else {
           schema.option_models("kickstart", setting, {setting.ends_with("a1200") ? "a1200" : "a4000"});
         }
@@ -765,7 +812,7 @@ public:
       // The A500 and A2000 take slow RAM (the A501, the CPU slot's boards); the A500 Plus's and A600's trapdoor cards
       // add chip RAM instead, up to 2 MB with their 8375 Agnus.
       schema.for_models({"a500", "a2000"});
-      schema.option_models("chip_ram", "2048", {"a500plus", "a600", "a1200", "a4000"});
+      schema.option_models("chip_ram", "2048", {"a500plus", "a600", "a1200", "a4000", "cd32"});
       schema.option_models("chip_ram", "256", {"a500", "a2000"});
       schema.option_models("chip_ram", "512", {"a500", "a500plus", "a600", "a2000"});
       schema.option_models("chip_ram", "1024", {"a500", "a500plus", "a600", "a2000"});
@@ -777,14 +824,17 @@ public:
       schema.group("Drives").add_enum(
           "drives", "Floppy drives", "The floppy drives connected (DF0 is built in).", "1",
           {{"1", "DF0 only"}, {"2", "DF0 and DF1"}, {"3", "DF0 to DF2"}, {"4", "DF0 to DF3"}});
+      schema.for_models({"a500", "a500plus", "a600", "a2000", "a1200", "a4000"}); // the CD32 has none
       schema.group("Ports").add_enum("port1", "Port 1",
                                      "What is plugged into the first control port: the mouse, or a joystick for "
                                      "two-player games (P1's controls).",
                                      "mouse", {{"mouse", "Mouse"}, {"joystick", "Joystick"}});
-      schema.add_enum("stick_buttons", "Joystick buttons",
-                      "The joysticks' fire buttons: one, as Commodore's and most of the day's, or the two or three of a "
-                      "Sega-style pad that some later games read (on the POTGO pins).",
-                      "1", {{"1", "One"}, {"2", "Two"}, {"3", "Three"}});
+      schema.add_enum(
+          "stick_buttons", "Joystick buttons",
+          "The joysticks' fire buttons: one, as Commodore's and most of the day's, or the two or three of a "
+          "Sega-style pad that some later games read (on the POTGO pins), or the CD32's seven-button pad (read "
+          "a button at a time through the same pins).",
+          "1", {{"1", "One"}, {"2", "Two"}, {"3", "Three"}, {"cd32", "CD32 pad"}});
       schema.group("Clock").add_string(
           "rtc_start", "Clock start",
           "The date and time the battery-backed clock (the A2000's and A500 Plus's) starts at, as "
@@ -820,11 +870,12 @@ public:
     return kSettings;
   }
 
-  std::vector<std::string> per_model_sync_keys() const override { return {"chip_ram", "slow_ram"}; }
+  std::vector<std::string> per_model_sync_keys() const override { return {"chip_ram", "slow_ram", "stick_buttons"}; }
   std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
     const ModelInfo& info = model_info(model);
     return {{"chip_ram", SettingValue(std::to_string(info.chip_ram_kb))},
-            {"slow_ram", SettingValue(std::to_string(info.slow_ram_kb))}};
+            {"slow_ram", SettingValue(std::to_string(info.slow_ram_kb))},
+            {"stick_buttons", SettingValue(std::string(info.model == Model::CD32 ? "cd32" : "1"))}};
   }
 
   std::vector<MachinePreset> presets() const override {
@@ -849,10 +900,18 @@ public:
          "Amiga 2000",
          "The A2000 with Kickstart 1.3, 512 KB chip and 512 KB slow RAM.",
          {{"model", SettingValue(std::string("a2000"))}}},
-        {"a1200", "Amiga 1200", "The AGA A1200 with its 68EC020, Kickstart 3.1 and 2 MB of chip RAM.",
+        {"a1200",
+         "Amiga 1200",
+         "The AGA A1200 with its 68EC020, Kickstart 3.1 and 2 MB of chip RAM.",
          {{"model", SettingValue(std::string("a1200"))}}},
-        {"a4000", "Amiga 4000", "The AGA A4000 with a 68EC030, Kickstart 3.1 and 2 MB of chip RAM.",
+        {"a4000",
+         "Amiga 4000",
+         "The AGA A4000 with a 68EC030, Kickstart 3.1 and 2 MB of chip RAM.",
          {{"model", SettingValue(std::string("a4000"))}}},
+        {"cd32",
+         "Amiga CD32",
+         "The CD32 console: the A1200's AGA chips, Akiko and its double-speed CD drive.",
+         {{"model", SettingValue(std::string("cd32"))}}},
         {"whdload",
          "WHDLoad machine",
          "An A600 with 2 MB of Fast RAM, for games installed to the hard disk (WHDLoad packs).",

@@ -358,6 +358,8 @@ include(amiga/vamiga/vamiga.cmake)
 add_library(vitrine_amiga STATIC
   amiga/amiga_core.cpp
   amiga/amiga_core.h
+  amiga/akiko.cpp
+  amiga/akiko.h
   amiga/amiga_keyboard.cpp
   amiga/amiga_keyboard.h
   amiga/amiga_media.cpp

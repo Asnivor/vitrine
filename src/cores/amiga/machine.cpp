@@ -7,6 +7,8 @@
 
 #include "cores/amiga/machine.h"
 
+#include "cores/amiga/akiko.h"
+
 // clang-format off
 #include "vaconfig.h" // vAmiga's headers expect it first
 // clang-format on
@@ -52,6 +54,8 @@ vamiga::ModelPreset preset_for(Model model) {
     return vamiga::ModelPreset::A1200;
   case Model::A4000:
     return vamiga::ModelPreset::A4000;
+  case Model::CD32:
+    return vamiga::ModelPreset::A1200; // the A1200's AGA and 68EC020; Akiko and the CD32's ROM are added
   case Model::A500:
   default:
     return vamiga::ModelPreset::A500;
@@ -79,6 +83,42 @@ struct Machine::Impl {
   std::array<std::array<bool, 5>, 2> joystick{};
   std::array<std::array<bool, 2>, 2> mouse_buttons{};
   std::array<std::array<bool, 2>, 2> joystick_extra{}; // the second and third buttons
+  // The CD32's Akiko and the bus entry vAmiga reaches it by (nullptr elsewhere).
+  std::unique_ptr<Akiko> akiko;
+  vamiga::Memory::VitrineBusDevice akiko_device{};
+
+  // Akiko's DMA and command rings live in chip RAM.
+  static std::uint8_t chip_read(void* context, std::uint32_t address) {
+    auto& self = *static_cast<Impl*>(context);
+    const auto size = static_cast<std::uint32_t>(self.amiga.mem.getConfig().chipSize);
+    return address < size ? self.amiga.mem.chip[address] : 0xFF;
+  }
+  static void chip_write(void* context, std::uint32_t address, std::uint8_t value) {
+    auto& self = *static_cast<Impl*>(context);
+    const auto size = static_cast<std::uint32_t>(self.amiga.mem.getConfig().chipSize);
+    if (address < size) {
+      self.amiga.mem.chip[address] = value;
+    }
+  }
+  static std::uint8_t akiko_read8(void* context, std::uint32_t address) {
+    return static_cast<Impl*>(context)->akiko->read8(address);
+  }
+  static std::uint16_t akiko_read16(void* context, std::uint32_t address) {
+    return static_cast<Impl*>(context)->akiko->read16(address);
+  }
+  static void akiko_write8(void* context, std::uint32_t address, std::uint8_t value) {
+    static_cast<Impl*>(context)->akiko->write8(address, value);
+  }
+  static void akiko_write16(void* context, std::uint32_t address, std::uint16_t value) {
+    static_cast<Impl*>(context)->akiko->write16(address, value);
+  }
+  // Once a line: the drive's time, and its interrupt (INT2, the ports' level) while Akiko asks for it.
+  static void line(void* context) {
+    auto& self = *static_cast<Impl*>(context);
+    if (self.akiko->tick_line()) {
+      self.amiga.paula.raiseIrq(vamiga::IrqSource::PORTS);
+    }
+  }
 
   void render_frame() {
     const vamiga::Texture& texture = emulator.getTexture();
@@ -131,6 +171,9 @@ struct Machine::Impl {
       audio[index * 2 + 1] = to_s16(right[index]);
     }
     audio_samples = copied * 2;
+    if (akiko) {
+      akiko->mix_audio(std::span(audio.data(), audio_samples)); // the CD's audio beside Paula's
+    }
   }
 };
 
@@ -156,10 +199,27 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
     emulator.set(vamiga::Opt::DRIVE_CONNECT, drive < config.floppy_drives ? 1 : 0, {drive});
   }
   impl_->amiga.audioPort.setSampleRate(kAudioRate);
+  impl_->amiga.controlPort1.joystick.vitrineCd32 = config.cd32_pads;
+  impl_->amiga.controlPort2.joystick.vitrineCd32 = config.cd32_pads;
   impl_->amiga.controlPort1.setDevice(config.port1_joystick ? vamiga::ControlPortDevice::JOYSTICK
                                                             : vamiga::ControlPortDevice::MOUSE);
   impl_->amiga.controlPort2.setDevice(vamiga::ControlPortDevice::JOYSTICK);
-  impl_->amiga.mem.loadRom(config.kickstart.data(), static_cast<vamiga::isize>(config.kickstart.size()));
+  if (config.model == Model::CD32 && config.kickstart.size() == 0x100000) {
+    // Kickstart in the first half, the CD32's own ROM in the second, at 0xE00000
+    impl_->amiga.mem.loadRom(config.kickstart.data(), 0x80000);
+    impl_->amiga.mem.loadExt(config.kickstart.data() + 0x80000, 0x80000);
+    emulator.set(vamiga::Opt::MEM_EXT_START, 0xE0);
+    // a line: 227 colour clocks (PAL) or 227.5 (NTSC)
+    impl_->akiko = std::make_unique<Akiko>(Akiko::Bus{impl_.get(), &Impl::chip_read, &Impl::chip_write},
+                                           config.ntsc ? 63'556 : 64'000);
+    impl_->akiko_device = {impl_.get(), &Impl::akiko_read8, &Impl::akiko_read16, &Impl::akiko_write8,
+                           &Impl::akiko_write16};
+    impl_->amiga.mem.vitrineAkiko = &impl_->akiko_device;
+    impl_->amiga.agnus.vitrineLineContext = impl_.get();
+    impl_->amiga.agnus.vitrineLineHook = &Impl::line;
+  } else {
+    impl_->amiga.mem.loadRom(config.kickstart.data(), static_cast<vamiga::isize>(config.kickstart.size()));
+  }
   impl_->amiga.rtc.vitrineStart = config.rtc_start;
   emulator.powerOn();
   emulator.run();
@@ -176,7 +236,24 @@ bool Machine::run_frame() {
   return impl_->amiga.inputPolls != polls;
 }
 
+bool Machine::has_cd() const { return impl_->akiko != nullptr; }
+
+void Machine::insert_cd(std::shared_ptr<const devices::optical::CdImage> disc) {
+  if (impl_->akiko) {
+    impl_->akiko->insert(std::move(disc));
+  }
+}
+
+void Machine::sync_cd_state(emu::StateArchive& archive) {
+  if (impl_->akiko) {
+    impl_->akiko->sync_state(archive);
+  }
+}
+
 void Machine::hard_reset() {
+  if (impl_->akiko) {
+    impl_->akiko->reset();
+  }
   impl_->emulator.hardReset();
   impl_->empty_audio();
 }
@@ -218,6 +295,11 @@ void Machine::set_joystick(int port, bool up, bool down, bool left, bool right, 
     control_port.joystick.trigger(fire3 ? vamiga::GamePadAction::PRESS_FIRE3 : vamiga::GamePadAction::RELEASE_FIRE3);
     extra[1] = fire3;
   }
+}
+
+void Machine::set_cd32_buttons(int port, std::uint8_t pressed) {
+  vamiga::ControlPort& control_port = port == 1 ? impl_->amiga.controlPort1 : impl_->amiga.controlPort2;
+  control_port.joystick.vitrineCd32Buttons = pressed;
 }
 
 void Machine::set_mouse(int port, int dx, int dy, bool left, bool right) {

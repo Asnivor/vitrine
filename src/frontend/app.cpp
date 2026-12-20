@@ -1722,6 +1722,7 @@ const BezelModel* App::machine_monitor() const {
       display = model == "a500plus" || model == "a600" ? "1084S-D"
                 : model == "a1200"                    ? "1085S"
                 : model == "a4000"                    ? "1942"
+                : model == "cd32"                     ? "TV"
                                                       : "1084S";
     }
     static const std::map<std::string, std::string, std::less<>> kAmigaBezels{

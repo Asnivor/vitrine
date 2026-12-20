@@ -139,7 +139,12 @@ private:
             << axisY
             << bulletCounter
             << nextAutofireFrame
-            << nextAutofireReleaseFrame;
+            << nextAutofireReleaseFrame
+
+            // Vitrine: a CD32 pad's shift register and its clock line as last seen
+            << vitrineCd32Buttons
+            << vitrineCd32Reg
+            << vitrineCd32Fire;
         }
 
     } SERIALIZERS(serialize);
@@ -193,6 +198,23 @@ public:
 
     // Modifies the PRA bits of CIA A according to the current button state
     void changePra(u8 &pra) const;
+
+public:
+
+    /* Vitrine: a CD32 pad (the user's choice for the port). Pin 5 driven low through POTGO selects its pad mode;
+     * while it is high an 8-bit register loads the buttons (active low: blue, red, yellow, green, forward,
+     * reverse, play, then 1); in pad mode each rising edge of the fire line, now the CIA's output, shifts it left
+     * and pin 9 reads its top bit. After the MiSTer Minimig's rtl/userio.v (GPL-3.0-or-later).
+     */
+    bool vitrineCd32 = false;
+    u8 vitrineCd32Buttons = 0; // pressed: bit 0 blue, 1 red, 2 yellow, 3 green, 4 forward, 5 reverse, 6 play
+    mutable u8 vitrineCd32Reg = 0xFF;
+    bool vitrineCd32Fire = true;
+    bool vitrinePadMode(u16 potgo) const;
+    u8 vitrineCd32Load() const;
+    void vitrineCd32Potgo(u16 oldPotgo, u16 newPotgo);
+    void vitrineCd32Clock(u8 pa, u8 ddra);
+
 
     // Callback handler for function ControlPort::joydat()
     u16 joydat() const;

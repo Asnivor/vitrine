@@ -12,6 +12,7 @@ Three web research passes for the Amiga core, condensed. Nothing here is decided
 | Amiberry | claims GPL-3.0, but derives from WinUAE | **Treat as excluded** |
 | UAE drive sound samples (in WinUAE, FS-UAE, Amiberry, PUAE; one in vAmiga as `drive_snatch_uae`) | no author or licence stated | Excluded |
 | vAmiga core | MPL-2.0 | Vendored already |
+| Main_MiSTer `support/minimig/akiko_cd32.cpp`, `cdtv_cd.cpp` | GPL-3.0-or-later | The CD32's and CDTV's drives as the MiSTer core runs them: the real protocol, seek table, spin-up; ported for Akiko |
 | vAmigaTS | GPL-3.0 | Real-hardware photo tests: the accuracy oracle |
 | MAME `amiga/` drivers, `akiko.cpp`, `cr511b.cpp` | BSD-3-Clause | Functional reference (MAME's Amiga drivers are all `MACHINE_NOT_WORKING`) |
 | MAME `bus/amiga/` (a570, a590, action_replay, zorro cards), `dmac.cpp`, `gayle.cpp` | GPL-2.0-or-later | Usable as reference under GPL-3.0-or-later |
@@ -84,8 +85,8 @@ chapter, EAB threads on FMODE DDF rules and Linux's `amifb.c` fill in most; edge
   - the latency from a play command to the first audio sample, audio at 1x whatever the data speed, and the Q
     subcode's position advancing with it;
   - the drive's status and errors as the controller sees them (Akiko's DMA rings, the CDTV's DMAC/TPI handshake).
-  Figures come from the drives' data sheets and service manuals where they can be found (Sony KSM-2101BAM in the CD32,
-  MKE CR-511B in the CDTV), else measurements published by others; each one recorded with its source.
+  Built (2026-12-20) with Main_MiSTer's figures: spin-up 8.8 s cold, 3.5 s warm; seeks 19-102 sector times by
+  distance; TOC packets 1.67 ms apart; a 1 ms command turnaround (docs/amiga.md, The CD32).
 
 ## Recommended path (research's)
 

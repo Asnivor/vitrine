@@ -261,6 +261,10 @@ public:
 public:
     
     Agnus(Amiga& ref);
+
+    // Vitrine: called at the end of every line (a device Vitrine adds, such as the CD32's drive, keeps its time)
+    void (*vitrineLineHook)(void *context) = nullptr;
+    void *vitrineLineContext = nullptr;
     Agnus& operator= (const Agnus& other);
  
     

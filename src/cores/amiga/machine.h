@@ -6,6 +6,9 @@
 
 #pragma once
 
+#include "devices/storage/optical/cd_image/cd_image.h"
+#include "emu/state_archive.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -16,15 +19,18 @@
 
 namespace vitrine::cores::amiga {
 
-enum class Model : int { A500, A1000, A2000, A500Plus, A600, A1200, A4000 };
+enum class Model : int { A500, A1000, A2000, A500Plus, A600, A1200, A4000, CD32 };
 
 struct MachineConfig {
   Model model = Model::A500;
   bool ntsc = false;
   int chip_ram_kb = 512;
-  int slow_ram_kb = 512;               // the A501 trapdoor expansion ("slow" or "ranger" RAM at 0xC00000)
-  int fast_ram_kb = 0;                 // on an autoconfig expansion
-  bool port1_joystick = false;         // a joystick in port 1 (two-player games) instead of the mouse
+  int slow_ram_kb = 512;       // the A501 trapdoor expansion ("slow" or "ranger" RAM at 0xC00000)
+  int fast_ram_kb = 0;         // on an autoconfig expansion
+  bool port1_joystick = false; // a joystick in port 1 (two-player games) instead of the mouse
+  bool cd32_pads = false;      // the joysticks are CD32 pads
+  // The CD32: `kickstart` is its 1 MB ROM, Kickstart in the first half and the CD32's own in the second (the
+  // extended ROM at 0xE00000); Akiko at 0xB80000 runs the CD drive.
   int floppy_drives = 1;               // DF0 to DF3
   std::vector<std::uint8_t> kickstart; // 256 KB or 512 KB
   // What the real-time clock (the A2000's and A500 Plus's) shows at power-on, in seconds since 1970 (UTC); it counts
@@ -75,6 +81,8 @@ public:
   void set_joystick(int port, bool up, bool down, bool left, bool right, bool fire, bool fire2 = false,
                     bool fire3 = false);
   void set_mouse(int port, int dx, int dy, bool left, bool right);
+  // A CD32 pad's buttons, pressed bits: 0 blue, 1 red, 2 yellow, 3 green, 4 forward, 5 reverse, 6 play.
+  void set_cd32_buttons(int port, std::uint8_t pressed);
   // The joysticks' and mouse buttons' state as last sent (vAmiga is told of changes only), for savestates: 18 bytes
   // (the sticks' extra buttons last; a 14-byte list from an older state leaves them up).
   [[nodiscard]] std::vector<std::uint8_t> input_latches() const;
@@ -103,6 +111,11 @@ public:
   // Debugging: the CPU's view of memory (no side effects), the registers, one disassembled instruction.
   [[nodiscard]] std::uint8_t peek(std::uint32_t address) const;
   void poke(std::uint32_t address, std::uint8_t value);
+  // The CD32's drive (only on the CD32): the disc in it, or none; Akiko's state for savestates.
+  [[nodiscard]] bool has_cd() const;
+  void insert_cd(std::shared_ptr<const devices::optical::CdImage> disc);
+  void sync_cd_state(emu::StateArchive& archive);
+
   [[nodiscard]] std::uint8_t* chip_ram();
   [[nodiscard]] std::size_t chip_ram_size() const;
   [[nodiscard]] CpuRegisters registers() const;

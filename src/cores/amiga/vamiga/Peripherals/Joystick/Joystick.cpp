@@ -176,6 +176,17 @@ Joystick::changePotgo(u16 &potgo) const
     u16 maskR = port.isPort1() ? 0x0400 : 0x4000;
     u16 maskM = port.isPort1() ? 0x0100 : 0x1000;
 
+    // Vitrine: a CD32 pad in its pad mode answers on pin 9 with its register's top bit
+    if (vitrineCd32) {
+
+        if (vitrinePadMode(paula.potgo)) {
+
+            if (vitrineCd32Reg & 0x80) potgo |= maskR; else potgo &= ~maskR;
+            return;
+        }
+        vitrineCd32Reg = vitrineCd32Load();
+    }
+
     if (button2) {
         potgo &= ~maskR;
     } else {
@@ -194,7 +205,49 @@ Joystick::changePra(u8 &pra) const
 {
     u16 mask = port.isPort1() ? 0x40 : 0x80;
 
+    // Vitrine: in a CD32 pad's pad mode the fire line is the computer's clock output
+    if (vitrineCd32 && vitrinePadMode(paula.potgo)) return;
+
     if (button) pra &= ~mask;
+}
+
+// Vitrine: the CD32 pad (see Joystick.h)
+bool
+Joystick::vitrinePadMode(u16 potgo) const
+{
+    u16 out = port.isPort1() ? 0x0200 : 0x2000;
+    u16 dat = port.isPort1() ? 0x0100 : 0x1000;
+    return (potgo & out) && !(potgo & dat);
+}
+
+u8
+Joystick::vitrineCd32Load() const
+{
+    u8 b = vitrineCd32Buttons;
+    u8 pressed = u8(((b >> 0) & 1) << 7 | ((b >> 1) & 1) << 6 | ((b >> 2) & 1) << 5 | ((b >> 3) & 1) << 4 |
+                    ((b >> 4) & 1) << 3 | ((b >> 5) & 1) << 2 | ((b >> 6) & 1) << 1);
+    return u8(~pressed | 0x01);
+}
+
+void
+Joystick::vitrineCd32Potgo(u16 oldPotgo, u16 newPotgo)
+{
+    // entering the pad mode keeps the buttons as they were while pin 5 was high
+    if (vitrineCd32 && !vitrinePadMode(oldPotgo) && vitrinePadMode(newPotgo)) vitrineCd32Reg = vitrineCd32Load();
+}
+
+void
+Joystick::vitrineCd32Clock(u8 pa, u8 ddra)
+{
+    if (!vitrineCd32) return;
+    u8 mask = port.isPort1() ? 0x40 : 0x80;
+    bool line = (ddra & mask) ? (pa & mask) != 0 : true;
+    if (!vitrinePadMode(paula.potgo)) {
+        vitrineCd32Reg = vitrineCd32Load();
+    } else if (line && !vitrineCd32Fire) {
+        vitrineCd32Reg = u8(vitrineCd32Reg << 1);
+    }
+    vitrineCd32Fire = line;
 }
 
 u16

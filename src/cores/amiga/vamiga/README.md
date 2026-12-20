@@ -53,6 +53,10 @@ applies Vitrine's edits (its `PATCHES` list) and writes `vamiga.cmake`. To chang
   builds (a WHDLoad pack's) is the same bytes every time.
 - `Peripherals/Drive/FloppyDrive.h`, `.cpp`: `vitrineSteps` counts every head step, for the GUI's drive sounds (the
   empty drive's polling clicks included); it is not in the snapshot.
+- `Components/Memory/Memory.h`, `.cpp`, `Components/Agnus/Agnus.h`, `.cpp`: the CD32's Akiko on the CIA mirror's
+  0xB8 page (`vitrineAkiko`, plain function pointers), and a hook at the end of every line (`vitrineLineHook`).
+- `Peripherals/Joystick/Joystick.h`, `.cpp`, `Components/Paula/PaulaRegs.cpp`, `Components/CIA/CIA.cpp`: the CD32 pad
+  (`vitrineCd32`), after the Minimig's `userio.v` (GPL-3.0-or-later), its register in the snapshot.
 
 ## Third-party code inside vAmiga
 

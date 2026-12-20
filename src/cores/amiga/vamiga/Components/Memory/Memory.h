@@ -274,6 +274,22 @@ public:
     // The last value on the data bus
     u16 dataBus;
 
+public:
+
+    /* Vitrine: a device Vitrine adds on the CIAs' mirror pages, in 0xB80000-0xB8FFFF (the CD32's Akiko), reached
+     * through plain function pointers (no virtual calls on the bus); nullptr: the CIA mirror as before.
+     */
+    struct VitrineBusDevice {
+        void *context;
+        u8 (*read8)(void *context, u32 addr);
+        u16 (*read16)(void *context, u32 addr);
+        void (*write8)(void *context, u32 addr, u8 value);
+        void (*write16)(void *context, u32 addr, u16 value);
+    };
+    VitrineBusDevice *vitrineAkiko = nullptr;
+
+private:
+
     // Statistics
     // MemMetrics _metrics = {};
 

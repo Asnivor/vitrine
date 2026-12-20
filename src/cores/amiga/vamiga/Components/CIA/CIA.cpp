@@ -841,6 +841,10 @@ CIAA::updatePA()
 {
     u8 oldpa = pa;
     pa = computePA();
+
+    // Vitrine: the fire lines clock a CD32 pad (see Joystick.h)
+    controlPort1.joystick.vitrineCd32Clock(pa, ddra);
+    controlPort2.joystick.vitrineCd32Clock(pa, ddra);
     
     if (oldpa ^ pa) {
         

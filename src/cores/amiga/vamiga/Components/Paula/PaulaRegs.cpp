@@ -188,6 +188,10 @@ Paula::pokePOTGO(u16 value)
 {
     logmsg(LOG_POTREG, "pokePOTGO(%x)\n", value);
 
+    // Vitrine: a CD32 pad takes its buttons as pin 5 goes low (see Joystick.h)
+    controlPort1.joystick.vitrineCd32Potgo(potgo, value);
+    controlPort2.joystick.vitrineCd32Potgo(potgo, value);
+
     potgo = value;
 
     // Take care of bits that are configured as outputs
