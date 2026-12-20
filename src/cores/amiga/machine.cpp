@@ -146,6 +146,9 @@ struct Machine::Impl {
   // Once a line: the drive's time, and its interrupt (INT2, the ports' level) while Akiko or the DMAC asks for it.
   static void line(void* context) {
     auto& self = *static_cast<Impl*>(context);
+    if (self.akiko) {
+      self.akiko->set_mute((self.amiga.ciaA.vitrineDdra() & 1) != 0 && (self.amiga.ciaA.getPA() & 1) == 0);
+    }
     if (self.akiko ? self.akiko->tick_line() : self.cdtv->tick_line()) {
       self.amiga.paula.raiseIrq(vamiga::IrqSource::PORTS);
     }
@@ -246,6 +249,8 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
     impl_->amiga.mem.loadRom(config.kickstart.data(), 0x80000);
     impl_->amiga.mem.loadExt(config.kickstart.data() + 0x80000, 0x80000);
     emulator.set(vamiga::Opt::MEM_EXT_START, 0xE0);
+    // CIA-A's PA0 is the CD audio's mute on the CD32; the ROM overlay holds only from reset
+    impl_->amiga.mem.vitrineCiaOverlay = false;
     // a line: 227 colour clocks (PAL) or 227.5 (NTSC)
     impl_->akiko = std::make_unique<Akiko>(Akiko::Bus{impl_.get(), &Impl::chip_read, &Impl::chip_write},
                                            config.ntsc ? 63'556 : 64'000);
@@ -306,6 +311,18 @@ void Machine::sync_cd_state(emu::StateArchive& archive) {
     impl_->akiko->sync_state(archive);
   } else if (impl_->cdtv) {
     impl_->cdtv->sync_state(archive);
+  }
+}
+
+std::vector<std::uint8_t> Machine::cd_nvram() const {
+  return impl_->akiko ? impl_->akiko->nvram() : impl_->cdtv ? impl_->cdtv->nvram() : std::vector<std::uint8_t>{};
+}
+
+void Machine::set_cd_nvram(std::span<const std::uint8_t> data) {
+  if (impl_->akiko) {
+    impl_->akiko->set_nvram(data);
+  } else if (impl_->cdtv) {
+    impl_->cdtv->set_nvram(data);
   }
 }
 

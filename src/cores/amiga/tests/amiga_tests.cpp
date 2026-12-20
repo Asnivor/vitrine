@@ -22,6 +22,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace {
@@ -629,4 +630,59 @@ TEST_CASE("Amiga CDTV: Turrican boots from its CHD to the title screen (local)",
   session->load_state(state);
   run(*session, 60);
   CHECK(session->digest() == expected);
+}
+
+TEST_CASE("Amiga CD32 and CDTV: their NVRAM is kept between sessions as save RAM (local)", "[amiga][amigasaveram]") {
+  for (const auto& [model, name, size] : std::vector<std::tuple<std::string, std::string, std::size_t>>{
+           {"cd32", "CD32-nvram", 1024}, {"cdtv", "CDTV-nvram", 16384}}) {
+    INFO(model);
+    auto session = boot({{"model", model}});
+    auto* save_ram = session->core().service<emu::SaveRam>();
+    REQUIRE(save_ram != nullptr);
+    CHECK(save_ram->save_ram_name() == name);
+    std::vector<std::uint8_t> data(size);
+    for (std::size_t i = 0; i < size; ++i) {
+      data[i] = static_cast<std::uint8_t>(i * 13 + 5);
+    }
+    save_ram->load_save_ram(data);
+    CHECK(save_ram->save_ram() == data);
+    // a file of the wrong size is a fresh battery
+    save_ram->load_save_ram(std::vector<std::uint8_t>(7, 0xAA));
+    CHECK(save_ram->save_ram() == std::vector<std::uint8_t>(size, 0));
+  }
+  // the other models have none
+  auto a500 = boot();
+  CHECK(a500->core().service<emu::SaveRam>() == nullptr);
+}
+
+TEST_CASE("Amiga CD32: Pinball Fantasies plays its CD audio without the ROM overlay coming back (local)",
+          "[amiga][amigacd32][.slow]") {
+  const auto chd = kLocal / "amiga/cd32/Pinball Fantasies (Europe).chd";
+  if (!std::filesystem::exists(chd)) {
+    SKIP("Missing the local CD32 disc");
+  }
+  auto session = boot({{"model", "cd32"}});
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  std::size_t cd = bay->slots().size();
+  for (std::size_t i = 0; i < bay->slots().size(); ++i) {
+    if (bay->slots()[i].id == "cd") {
+      cd = i;
+    }
+  }
+  REQUIRE(cd < bay->slots().size());
+  bay->add(cd, read_file(chd), "Pinball Fantasies (Europe)");
+  // The cd.device raises CIA-A's PA0 to play (on the CD32 the CD audio's mute); taken as the overlay, it put Kickstart
+  // back over the vectors and the stack, and the game crashed at about frame 1117.
+  run(*session, 2200);
+  auto* memory = session->core().service<emu::MemoryDomains>();
+  REQUIRE(memory != nullptr);
+  emu::MemoryDomain* bus = memory->find("System Bus");
+  REQUIRE(bus != nullptr);
+  const auto vector = [&](std::uint32_t address) {
+    return std::uint32_t{bus->peek(address)} << 24 | std::uint32_t{bus->peek(address + 1)} << 16 |
+           std::uint32_t{bus->peek(address + 2)} << 8 | bus->peek(address + 3);
+  };
+  CHECK((vector(0x20) & 0xFF000000u) == 0); // the privilege violation vector points somewhere real
+  CHECK(colours(*session).size() > 16);     // the table menu
 }

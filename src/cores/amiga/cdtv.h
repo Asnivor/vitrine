@@ -61,6 +61,10 @@ public:
 
   void sync_state(emu::StateArchive& archive);
 
+  // The battery RAM's 16 KB, kept between sessions; anything but 16 KB is a fresh battery (zeros).
+  [[nodiscard]] std::vector<std::uint8_t> nvram() const { return {nvram_.begin(), nvram_.end()}; }
+  void set_nvram(std::span<const std::uint8_t> data);
+
 private:
   enum class Access { Read, WriteHigh, WriteLow, WriteWord };
   std::uint16_t access(std::uint32_t offset, Access kind, std::uint16_t value);

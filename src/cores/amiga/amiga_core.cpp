@@ -301,7 +301,8 @@ class AmigaCore final : public Core,
                         private MemoryDomains,
                         private OnScreenKeyboard,
                         private Debuggable,
-                        private Disassembler {
+                        private Disassembler,
+                        private SaveRam {
 public:
   explicit AmigaCore(const CoreCreateParams& params) {
     const SettingsValues& sync = params.sync_settings;
@@ -319,6 +320,7 @@ public:
 
     MachineConfig config;
     config.model = info.model;
+    cd32_ = info.model == Model::CD32;
     config.ntsc = sync.get_string("video") == "ntsc";
     config.chip_ram_kb = std::stoi(sync.get_string("chip_ram"));
     config.slow_ram_kb = std::stoi(sync.get_string("slow_ram"));
@@ -525,6 +527,11 @@ public:
     });
   }
 
+  // ---- SaveRam: the CD32's NVRAM (games' saves, the language), the CDTV's battery RAM (bookmarks) ----
+  [[nodiscard]] std::string save_ram_name() const override { return cd32_ ? "CD32-nvram" : "CDTV-nvram"; }
+  [[nodiscard]] std::vector<std::uint8_t> save_ram() const override { return machine_->cd_nvram(); }
+  void load_save_ram(std::span<const std::uint8_t> data) override { machine_->set_cd_nvram(data); }
+
 protected:
   void* query_service(ServiceId id) override {
     switch (id) {
@@ -542,6 +549,8 @@ protected:
       return static_cast<Debuggable*>(this);
     case ServiceId::Disassembler:
       return static_cast<Disassembler*>(this);
+    case ServiceId::SaveRam:
+      return machine_->cd_nvram().empty() ? nullptr : static_cast<SaveRam*>(this);
     default:
       return nullptr;
     }
@@ -842,6 +851,7 @@ private:
   amiga::WhdloadKit whdload_kit_; // WHDLoad and the Kickstarts its packs may need, when the firmware has them
   int kickstart_version_ = 0;
   int hard_drive_count_ = 1;
+  bool cd32_ = false;
   std::size_t hard_drive_slot_ = 0;                                            // after the floppy drives
   std::array<MediaQueue<std::vector<std::uint8_t>>, kDriveCount + 5> disks_{}; // by slot: floppies, hard disks, CD
   std::size_t cd_slot_ = SIZE_MAX;                                             // the CD32's drive, after the hard disk

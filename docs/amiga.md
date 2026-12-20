@@ -77,9 +77,12 @@ MAME's own Akiko protocol (a TOC command, no compare registers) does not boot th
 - **Discs:** the CD slot takes a cue sheet with its files (a zip, or a .cue whose files share its name), a CHD or an
   ISO, through `devices/storage/optical/cd_image`. A disc is in the state by its hash only.
 
-Tested (local, Redump dumps): International Karate + and Fly Harder boot to their titles and attract screens.
-**Pinball Fantasies** reads its file system and starts its CD audio, then crashes (its exception vectors end up
-holding text): open.
+- **CIA-A's PA0 is the CD audio's mute**, not the ROM overlay (a vAmiga patch): on the CD32 the overlay holds only
+  from reset until Kickstart makes PA0 an output, and the cd.device raises PA0 to play. vAmiga took it as the
+  overlay, so Kickstart's ROM came back over chip RAM, stack and vectors, the moment Pinball Fantasies began to play.
+
+Tested (local, Redump dumps): International Karate + and Fly Harder boot to their titles and attract screens;
+Pinball Fantasies to its table menu.
 
 
 ### The CDTV
@@ -93,7 +96,7 @@ its autoconfig identity, `rtl/cdtv_nvram.v` for the battery RAM, Main_MiSTer's `
 - **Reached from vAmiga** through a Zorro II board Vitrine adds first in the autoconfig chain (`VitrineBoard`, a vAmiga
   patch: Commodore West Chester's product 3, 64 KB, configured at 0xE90000 by Kickstart), whose page goes to the
   DMAC's handlers; another patch sends 0xDC8000-0xDCFFFF (beside the clock) to the 16 KB battery-backed RAM (in the
-  state; not yet kept between sessions). The line hook steps the drive and raises INT2 for the DMAC or the TPI.
+  state, and kept between sessions as the CDTV's save RAM, `CDTV-nvram`, as the CD32's 1 KB NVRAM is, `CD32-nvram`). The line hook steps the drive and raises INT2 for the DMAC or the TPI.
 - **The DMAC:** commands to the drive go out through a FIFO at 0xA1 and its answers come back there; the sector FIFO
   (8 KB) is drained by the DMA a word at a time into memory (ACR, WTC), with its end interrupt; the TPI latches the
   drive's status change (STCH), answer ready (STEN) and the subcode clock (SCOR, about 1/74 s), prioritised as the

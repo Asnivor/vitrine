@@ -706,6 +706,9 @@ public:
     // Emulates the reception of a keycode from the keyboard
     void setKeyCode(u8 keyCode);
 
+    // Vitrine: port A's data direction (the CD32's overlay and mute)
+    u8 vitrineDdra() const { return ddra; }
+
     // Vitrine: the parallel port's data lines as a device drives them (port B's inputs; 0xFF: nothing)
     u8 vitrineParallelData = 0xFF;
 };

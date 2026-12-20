@@ -289,6 +289,12 @@ public:
     VitrineBusDevice *vitrineAkiko = nullptr;
     VitrineBusDevice *vitrineDc8 = nullptr; // 0xDC8000-0xDCFFFF (the CDTV's battery-backed RAM)
 
+    /* Vitrine: false on the CD32, whose CIA-A PA0 is the CD audio's mute, not the ROM overlay: the overlay holds
+     * only from reset until Kickstart makes PA0 an output. vitrineOvl is the overlay the tables were built with.
+     */
+    bool vitrineCiaOverlay = true;
+    bool vitrineOvl = false;
+
 private:
 
     // Statistics

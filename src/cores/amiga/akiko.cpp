@@ -800,7 +800,7 @@ void Akiko::mix_audio(std::span<std::int16_t> out) {
       const std::int64_t a = audio_[at * 2 + channel];
       const std::int64_t b = audio_[(at + 1) * 2 + channel];
       const std::int64_t sample = a + (((b - a) * fraction) >> 16);
-      const std::int64_t mixed = out[frame + channel] + sample / 2; // CD audio at half scale beside Paula
+      const std::int64_t mixed = out[frame + channel] + (muted_ ? 0 : sample / 2); // half scale beside Paula
       out[frame + channel] = static_cast<std::int16_t>(std::clamp<std::int64_t>(mixed, -32768, 32767));
     }
     audio_phase_ += kStep;
@@ -892,6 +892,13 @@ void Akiko::i2c_update() {
 }
 
 // ---- savestates ----
+
+void Akiko::set_nvram(std::span<const std::uint8_t> data) {
+  nvram_.fill(0);
+  if (data.size() == nvram_.size()) {
+    std::copy(data.begin(), data.end(), nvram_.begin());
+  }
+}
 
 void Akiko::sync_state(emu::StateArchive& archive) {
   archive.sync("intreq", intreq_);

@@ -888,6 +888,13 @@ void Cdtv::mix_audio(std::span<std::int16_t> out) {
   audio_phase_ -= std::uint64_t{drop} << 32;
 }
 
+void Cdtv::set_nvram(std::span<const std::uint8_t> data) {
+  nvram_.fill(0);
+  if (data.size() == nvram_.size()) {
+    std::copy(data.begin(), data.end(), nvram_.begin());
+  }
+}
+
 void Cdtv::sync_state(emu::StateArchive& archive) {
   archive.sync("istr", istr_);
   archive.sync("cntr", cntr_);

@@ -48,10 +48,16 @@ public:
   bool tick_line();
   [[nodiscard]] bool irq() const { return (intreq_ & intena_ & 0xFE000000u) != 0; }
 
+  // The CD audio's mute: CIA-A's PA0 low as an output (the cd.device raises it to play).
+  void set_mute(bool mute) { muted_ = mute; }
   // CD audio for one frame, mixed onto `out` (stereo s16 at 48 kHz).
   void mix_audio(std::span<std::int16_t> out);
 
   void sync_state(emu::StateArchive& archive);
+
+  // The NVRAM's 1 KB, kept between sessions; anything but 1 KB is a fresh chip (zeros).
+  [[nodiscard]] std::vector<std::uint8_t> nvram() const { return {nvram_.begin(), nvram_.end()}; }
+  void set_nvram(std::span<const std::uint8_t> data);
 
 private:
   void write_byte(std::uint32_t address, std::uint8_t value);
@@ -120,6 +126,7 @@ private:
   // CD audio at 44.1 kHz waiting to be mixed
   std::vector<std::int16_t> audio_;
   std::uint64_t audio_phase_ = 0;
+  bool muted_ = false; // set every line from the CIA (not state of its own)
 
   // ---- chunky to planar ----
   std::uint16_t c2p_high_ = 0;

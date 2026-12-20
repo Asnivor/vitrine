@@ -985,6 +985,8 @@ Memory::updateCpuMemSrcTable()
     isize slowRamPages = config.slowSize / 0x10000;
     
     bool ovl = ciaa.getPA() & 1;
+    if (!vitrineCiaOverlay) ovl = ovl && !(ciaa.vitrineDdra() & 1); // Vitrine: see Memory.h
+    vitrineOvl = ovl;
     auto board = motherboard.getModel();
     bool old = board == MotherboardModel::A1000 || board == MotherboardModel::A2000A;
 

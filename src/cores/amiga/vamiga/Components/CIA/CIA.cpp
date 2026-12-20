@@ -861,7 +861,9 @@ CIAA::updatePA()
     }
 
     // Check the OVL bit which controls the Kickstart ROM overlay
-    if ((oldpa ^ pa) & 0b00000001) {
+    // Vitrine: or, on the CD32, whether PA0 has become an output (see Memory.h)
+    if (((oldpa ^ pa) & 0b00000001) ||
+        (!mem.vitrineCiaOverlay && mem.vitrineOvl != ((pa & 1) && !(ddra & 1)))) {
         mem.updateMemSrcTables();
     }
 }

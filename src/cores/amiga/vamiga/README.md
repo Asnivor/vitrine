@@ -86,3 +86,5 @@ find Vitrine's headers first.
 - `Ports/ControlPort.h`: the mouse position the port's counters last moved to is in the snapshot (the next movement
   after a load was measured from wherever the mouse had gone since); `Ports/AudioPort.cpp` and
   `Components/Paula/Paula.cpp`: loading a snapshot keeps the samplers and filters it restored.
+- `Components/Memory/Memory.*`, `Components/CIA/CIA.*`: on the CD32 (`vitrineCiaOverlay` false), CIA-A's PA0 holds the ROM
+  overlay only from reset until Kickstart makes it an output; after that it is the CD audio's mute.
