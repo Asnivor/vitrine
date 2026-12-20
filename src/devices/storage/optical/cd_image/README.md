@@ -1,0 +1,28 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# CD image
+
+A CD as an image, for the CD-based machines to come (the CD32 and CDTV first; docs/research/amiga-expansion.md):
+
+- **Cue sheets** with their `BINARY`, `MOTOROLA` (big-endian audio) or `WAVE` files: `TRACK` types `AUDIO`,
+  `MODE1/2048`, `MODE1/2352`, `MODE2/2336` and `MODE2/2352`; `INDEX 00`/`01`, `PREGAP` (a pause the files don't hold)
+  and `POSTGAP`. LBA 0 is the first track's INDEX 01.
+- **ISO** images: one Mode 1 track of 2048-byte sectors.
+- **Reading:** a data sector's 2048 user bytes (Mode 1, Mode 2 form 1), or the whole 2352-byte sector. A Mode 1
+  sector the image keeps as 2048 bytes is rebuilt whole: the sync, the header (its MSF in BCD), the EDC and the P and Q
+  parity of the ECC.
+- **The Q subcode** a drive reports (track, index, the times relative to the track and absolute), made from the table
+  of contents: the pregap counts down to INDEX 01, and past the end is the lead-out (track 0xAA).
+
+The image has no timing: a drive reads it at its own pace (seek, spin-up, read rate, audio latency), which
+belongs to the drive component (docs/research/amiga-expansion.md, "CD drives").
+
+Not yet: CHD (libchdr, BSD-3-Clause, would be vendored), CloneCD's `.ccd/.img/.sub` with the R-W subchannels CD+G
+needs, multi-session discs.
+
+## Where it comes from
+
+Vitrine's own, written from ECMA-130 (*Data interchange on read-only 120 mm optical data disks*, 2nd edition, 1996):
+the sector layout (14), the EDC polynomial (14.3) and the Reed-Solomon product code of Annex A, and the Q channel's
+mode 1 (22.3.3). The cue sheet format is CDRWIN's, as commonly documented. Tests (`tests/cd_image_tests.cpp`) check
+the EDC by its remainder and the ECC by each P and Q codeword's syndromes, computed apart from the encoder.

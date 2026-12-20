@@ -9,6 +9,7 @@ add_library(vitrine_devices STATIC
   cpu/arm/arm.cpp
   cpu/arm/arm_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
+  storage/optical/cd_image/cd_image.cpp
   storage/tape/formats/pc88_tape/pc88_tape.cpp
   storage/tape/formats/kc_cas/kc_cas_format.cpp
   sound/upd7752/upd7752.cpp

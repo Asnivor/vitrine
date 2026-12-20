@@ -104,6 +104,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/sound/ymopn/tests/ymopn_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/arm/tests/arm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/mcs48/tests/mcs48_disasm_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/optical/cd_image/tests/cd_image_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/pc88_tape/tests/pc88_tape_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/upd7752/tests/upd7752_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/pc6001_tape/tests/pc6001_tape_tests.cpp

@@ -70,6 +70,23 @@ chapter, EAB threads on FMODE DDF rules and Linux's `amifb.c` fill in most; edge
   ccd/img/sub (the only common one with subchannel data). Vitrine has no optical image component yet: a new
   `devices/storage/optical/` would serve later cores too.
 
+## CD drives: images and timing (2026-12-20)
+
+- **Images:** `devices/storage/optical/cd_image` (cue/bin with BINARY or WAVE files, ISO; Mode 1 sectors rebuilt
+  with EDC/ECC; Q subcode from the TOC). Checked against Redump's CD32 dumps (local: International Karate +, Fly
+  Harder). CD audio needs larger discs with audio tracks (Redump's CD32 set, archive.org `commodore_amiga_cd32`;
+  CDTV: `RedumpCommodoreAmigaCDTV`): to fetch when the drive is built. CHD next (libchdr, BSD-3-Clause).
+- **Timing matters** (the user, 2026-12-20): games are written against the real drive's speed, so the drive is a
+  component of its own (`devices/storage/optical/drives/`), stepped in emulated cycles, never instant:
+  - the spin-up from rest and the spin-down after idling;
+  - a seek's time by distance (track to track, a full stroke), and the rotational latency to the sector;
+  - the read rate: the CD32's drive at double speed (150 sectors a second), the CDTV's CR-511B at single (75);
+  - the latency from a play command to the first audio sample, audio at 1x whatever the data speed, and the Q
+    subcode's position advancing with it;
+  - the drive's status and errors as the controller sees them (Akiko's DMA rings, the CDTV's DMAC/TPI handshake).
+  Figures come from the drives' data sheets and service manuals where they can be found (Sony KSM-2101BAM in the CD32,
+  MKE CR-511B in the CDTV), else measurements published by others; each one recorded with its source.
+
 ## Recommended path (research's)
 
 1. Expose vAmiga's AGA: map the A1200 and A4000, re-vendor 6.0b2 or later for their IDE, pin determinism tests and run
