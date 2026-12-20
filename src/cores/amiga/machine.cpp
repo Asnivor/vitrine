@@ -48,6 +48,10 @@ vamiga::ModelPreset preset_for(Model model) {
     return vamiga::ModelPreset::A500P;
   case Model::A600:
     return vamiga::ModelPreset::A600;
+  case Model::A1200:
+    return vamiga::ModelPreset::A1200;
+  case Model::A4000:
+    return vamiga::ModelPreset::A4000;
   case Model::A500:
   default:
     return vamiga::ModelPreset::A500;
@@ -74,6 +78,7 @@ struct Machine::Impl {
   // The joystick and mouse buttons as last set, to send vAmiga only the changes.
   std::array<std::array<bool, 5>, 2> joystick{};
   std::array<std::array<bool, 2>, 2> mouse_buttons{};
+  std::array<std::array<bool, 2>, 2> joystick_extra{}; // the second and third buttons
 
   void render_frame() {
     const vamiga::Texture& texture = emulator.getTexture();
@@ -137,6 +142,7 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
                static_cast<vamiga::i64>(config.ntsc ? vamiga::TV::NTSC : vamiga::TV::PAL));
   emulator.set(vamiga::Opt::MEM_CHIP_RAM, config.chip_ram_kb);
   emulator.set(vamiga::Opt::MEM_SLOW_RAM, config.slow_ram_kb);
+  emulator.set(vamiga::Opt::MEM_FAST_RAM, config.fast_ram_kb);
   emulator.set(vamiga::Opt::MEM_RAM_INIT_PATTERN, static_cast<vamiga::i64>(vamiga::RamInitPattern::ALL_ZEROES));
   emulator.set(vamiga::Opt::AMIGA_WARP_MODE, static_cast<vamiga::i64>(vamiga::Warp::NEVER));
   emulator.set(vamiga::Opt::AMIGA_WARP_BOOT, 0);
@@ -150,7 +156,8 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
     emulator.set(vamiga::Opt::DRIVE_CONNECT, drive < config.floppy_drives ? 1 : 0, {drive});
   }
   impl_->amiga.audioPort.setSampleRate(kAudioRate);
-  impl_->amiga.controlPort1.setDevice(vamiga::ControlPortDevice::MOUSE);
+  impl_->amiga.controlPort1.setDevice(config.port1_joystick ? vamiga::ControlPortDevice::JOYSTICK
+                                                            : vamiga::ControlPortDevice::MOUSE);
   impl_->amiga.controlPort2.setDevice(vamiga::ControlPortDevice::JOYSTICK);
   impl_->amiga.mem.loadRom(config.kickstart.data(), static_cast<vamiga::isize>(config.kickstart.size()));
   impl_->amiga.rtc.vitrineStart = config.rtc_start;
@@ -194,13 +201,22 @@ void Machine::set_key(std::uint8_t raw_code, bool down) {
   }
 }
 
-void Machine::set_joystick(int port, bool up, bool down, bool left, bool right, bool fire) {
+void Machine::set_joystick(int port, bool up, bool down, bool left, bool right, bool fire, bool fire2, bool fire3) {
   vamiga::ControlPort& control_port = port == 1 ? impl_->amiga.controlPort1 : impl_->amiga.controlPort2;
   const std::array<bool, 5> state{up, down, left, right, fire};
   std::array<bool, 5>& previous = impl_->joystick[static_cast<std::size_t>(port == 1 ? 0 : 1)];
   if (state != previous) {
     control_port.joystick.trigger(state, previous);
     previous = state;
+  }
+  std::array<bool, 2>& extra = impl_->joystick_extra[static_cast<std::size_t>(port == 1 ? 0 : 1)];
+  if (fire2 != extra[0]) {
+    control_port.joystick.trigger(fire2 ? vamiga::GamePadAction::PRESS_FIRE2 : vamiga::GamePadAction::RELEASE_FIRE2);
+    extra[0] = fire2;
+  }
+  if (fire3 != extra[1]) {
+    control_port.joystick.trigger(fire3 ? vamiga::GamePadAction::PRESS_FIRE3 : vamiga::GamePadAction::RELEASE_FIRE3);
+    extra[1] = fire3;
   }
 }
 
@@ -228,6 +244,9 @@ std::vector<std::uint8_t> Machine::input_latches() const {
   for (const auto& port : impl_->mouse_buttons) {
     latches.insert(latches.end(), port.begin(), port.end());
   }
+  for (const auto& port : impl_->joystick_extra) {
+    latches.insert(latches.end(), port.begin(), port.end());
+  }
   return latches;
 }
 
@@ -240,6 +259,11 @@ void Machine::set_input_latches(std::span<const std::uint8_t> latches) {
     }
   }
   for (auto& port : impl_->mouse_buttons) {
+    for (bool& value : port) {
+      value = next();
+    }
+  }
+  for (auto& port : impl_->joystick_extra) {
     for (bool& value : port) {
       value = next();
     }
@@ -300,6 +324,8 @@ void Machine::eject_disk(int drive) { drive_for(impl_->amiga, drive).ejectDisk()
 bool Machine::drive_motor(int drive) const { return drive_for(impl_->amiga, drive).getMotor(); }
 
 int Machine::drive_cylinder(int drive) const { return static_cast<int>(drive_for(impl_->amiga, drive).currentCyl()); }
+
+std::uint64_t Machine::drive_steps(int drive) const { return drive_for(impl_->amiga, drive).vitrineSteps; }
 
 std::optional<std::string> Machine::attach_hard_drive(std::span<const std::uint8_t> image) {
   try {

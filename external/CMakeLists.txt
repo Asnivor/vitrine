@@ -23,3 +23,17 @@ endif()
 # Aaron Giles' OPN family, built with upstream sources unchanged.
 add_library(ymfm STATIC ymfm/ymfm_opn.cpp ymfm/ymfm_adpcm.cpp ymfm/ymfm_ssg.cpp)
 target_include_directories(ymfm SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/ymfm")
+
+# Simon Howard's lhasa 0.4.0 LHA/LZH decompressor (lib/ only), built with upstream sources unchanged. The Amiga core
+# unpacks WHDLoad packs with it, in memory.
+file(GLOB VITRINE_LHASA_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/lhasa/*.c")
+# These are #included by other sources, not compiled on their own.
+list(FILTER VITRINE_LHASA_SOURCES EXCLUDE REGEX "/(bit_stream_reader|lh_new_decoder|pma_common|tree_decode)\\.c$")
+add_library(lhasa STATIC ${VITRINE_LHASA_SOURCES})
+target_include_directories(lhasa SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/lhasa/public")
+if(MSVC)
+  target_compile_options(lhasa PRIVATE /w)
+  target_compile_definitions(lhasa PRIVATE _CRT_SECURE_NO_WARNINGS)
+else()
+  target_compile_options(lhasa PRIVATE -w)
+endif()

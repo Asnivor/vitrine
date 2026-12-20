@@ -11,6 +11,7 @@
 #include "cores/amiga/amiga_keyboard.h"
 #include "cores/amiga/amiga_media.h"
 #include "cores/amiga/machine.h"
+#include "cores/amiga/whdload.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "emu/media_queue.h"
 
@@ -50,24 +51,110 @@ struct Kickstart {
   const char* sha1;
   std::uint64_t size;
   const char* label;
+  // The AGA machines' 32-bit ROMs are two 16-bit chips (MAME's sets have them as halves, each byte-swapped): their
+  // ids and SHA-1s, or nullptr. The whole image (`sha1`) is taken first.
+  const char* hi_id;
+  const char* hi_sha1;
+  const char* lo_id;
+  const char* lo_sha1;
+  const char* chips; // the halves' part numbers, for the firmware list
+  bool aga;          // for the AGA models only (the others' ROMs are for the OCS/ECS ones)
 };
 
 constexpr std::array kKickstarts = {
     Kickstart{"1.2", "amiga.kick12", "Kickstart 1.2 (33.180)", "11f9e62cf299f72184835b7b2a70a16333fc0d88", 262144,
-              "315093-01"},
+              "315093-01", nullptr, nullptr, nullptr, nullptr, nullptr, false},
     Kickstart{"1.3", "amiga.kick13", "Kickstart 1.3 (34.5)", "891e9a547772fe0c6c19b610baf8bc4ea7fcb785", 262144,
-              "315093-02"},
+              "315093-02", nullptr, nullptr, nullptr, nullptr, nullptr, false},
     Kickstart{"2.04", "amiga.kick204", "Kickstart 2.04 (37.175)", "c5839f5cb98a7a8947065c3ed2f14f5f42e334a1", 524288,
-              "390979-01"},
+              "390979-01", nullptr, nullptr, nullptr, nullptr, nullptr, false},
     Kickstart{"2.05-299", "amiga.kick205_299", "Kickstart 2.05 (37.299)", "87508de834dc7eb47359cede72d2e3c8a2e5d8db",
-              524288, "391388-01"},
+              524288, "391388-01", nullptr, nullptr, nullptr, nullptr, nullptr, false},
     Kickstart{"2.05-300", "amiga.kick205_300", "Kickstart 2.05 (37.300)", "f72d89148dac39c696e30b10859ebc859226637b",
-              524288, "391304-01"},
+              524288, "391304-01", nullptr, nullptr, nullptr, nullptr, nullptr, false},
     Kickstart{"2.05-350", "amiga.kick205_350", "Kickstart 2.05 (37.350)", "02843c4253bbd29aba535b0aa3bd9a85034ecde4",
-              524288, "391304-02"},
+              524288, "391304-02", nullptr, nullptr, nullptr, nullptr, nullptr, false},
     Kickstart{"3.1", "amiga.kick31", "Kickstart 3.1 (40.63)", "3b7f1493b27e212830f989f26ca76c02049f09ca", 524288,
-              "kick40063"},
+              "kick40063", nullptr, nullptr, nullptr, nullptr, nullptr, false},
+    Kickstart{"3.0-a1200", "amiga.kick30_a1200", "Kickstart 3.0 (39.106), A1200",
+              "70033828182fffc7ed106e5373a8b89dda76faa5", 524288, "kick39106.A1200", "amiga.kick30_a1200_hi",
+              "999eb81c65dfd07a71ee19315d99c7eb858ab186", "amiga.kick30_a1200_lo",
+              "3341108d3a402882b5ef9d3b242cbf3c8ab1a3e9", "391523-01 (U6A), 391524-01 (U6B)", true},
+    Kickstart{"3.1-a1200", "amiga.kick31_a1200", "Kickstart 3.1 (40.68), A1200",
+              "e21545723fe8374e91342617604f1b3d703094f1", 524288, "kick40068.A1200", "amiga.kick31_a1200_hi",
+              "b8800f5f909298109ea69690b1b8523fa22ddb37", "amiga.kick31_a1200_lo",
+              "90e331be1970b0e53f53a9b0390b51b59b3869c2", "391773-01 (U6A), 391774-01 (U6B)", true},
+    Kickstart{"3.0-a4000", "amiga.kick30_a4000", "Kickstart 3.0 (39.106), A4000",
+              "f0b4e9e29e12218c2d5bd7020e4e785297d91fd7", 524288, "kick39106.A4000", "amiga.kick30_a4000_hi",
+              "196e9f3f9cad934e181c07da33083b1f0a3c702f", "amiga.kick30_a4000_lo",
+              "42fbed3453d1f11ccbde89a9826f2d1175cca5cc", "391513-02 (U175), 391514-02 (U176)", true},
+    Kickstart{"3.1-a4000", "amiga.kick31_a4000", "Kickstart 3.1 (40.68), A4000",
+              "5fe04842d04a489720f0f4bb0e46948199406f49", 524288, "kick40068.A4000", "amiga.kick31_a4000_hi",
+              "24e52b5efc02049517387ab7b1a1475fc540350e", "amiga.kick31_a4000_lo",
+              "313c7cbda5779e56f19a41d34e760f517626d882", "kick40068 (U175, U176)", true},
 };
+
+// An AGA ROM from its two chips: each 16-bit half byte-swapped, as MAME's sets keep them (ROM_LOAD32_WORD_SWAP), the
+// high half's words first in each 32-bit long.
+std::vector<std::uint8_t> combine_rom(std::span<const std::uint8_t> hi, std::span<const std::uint8_t> lo) {
+  std::vector<std::uint8_t> rom;
+  rom.reserve(hi.size() + lo.size());
+  for (std::size_t at = 0; at + 1 < hi.size() && at + 1 < lo.size(); at += 2) {
+    rom.insert(rom.end(), {hi[at + 1], hi[at], lo[at + 1], lo[at]});
+  }
+  return rom;
+}
+
+// The Kickstart's image: the whole file, else its two chips together.
+std::optional<std::vector<std::uint8_t>> load_kickstart(const Kickstart& kickstart, const FirmwareProvider& firmware) {
+  if (!firmware) {
+    return std::nullopt;
+  }
+  if (auto rom = firmware(kickstart.firmware_id)) {
+    return rom;
+  }
+  if (kickstart.hi_id != nullptr) {
+    const auto hi = firmware(kickstart.hi_id);
+    const auto lo = firmware(kickstart.lo_id);
+    if (hi && lo) {
+      return combine_rom(*hi, *lo);
+    }
+  }
+  return std::nullopt;
+}
+
+// WHDLoad packs (see whdload.h): WHDLoad itself and the relocation tables its Kickstart emulation needs beside an
+// image (Devs:Kickstarts), the user's own files like the ROMs. WHDLoad is from WHDLoad_usr.lha (whdload.de), the
+// tables from Aminet's util/boot/skick346.lha. Another WHDLoad version can be chosen as an override.
+struct WhdloadFile {
+  const char* firmware_id;
+  const char* description;
+  const char* sha1;
+  std::uint64_t size;
+  const char* label;
+  const char* name; // in Devs:Kickstarts; empty for WHDLoad itself
+};
+
+constexpr std::array kWhdloadFiles = {
+    WhdloadFile{"amiga.whdload", "WHDLoad (C/WHDLoad), for WHDLoad packs", "72a7099df38d6decef6d7daab8f06fe8ab438d1f",
+                162674, "WHDLoad 20.1", ""},
+    WhdloadFile{"amiga.whdload_rtb12", "Kickstart 1.2 relocation table for WHDLoad (skick346)",
+                "1d1c557f4a0f5ea88aeb96d68b09f41990340f70", 3882, "kick33180.A500.RTB", "kick33180.A500.RTB"},
+    WhdloadFile{"amiga.whdload_rtb13", "Kickstart 1.3 relocation table for WHDLoad (skick346)",
+                "209c109855f94c935439b60950d049527d2f2484", 4020, "kick34005.A500.RTB", "kick34005.A500.RTB"},
+    WhdloadFile{"amiga.whdload_rtb31", "Kickstart 3.1 relocation table for WHDLoad (skick346)",
+                "ca2d6e1e2b4883929447a05e29418533723a419c", 5000, "kick40063.A600.RTB", "kick40063.A600.RTB"},
+    WhdloadFile{"amiga.whdload_rtb31_a1200", "Kickstart 3.1 (A1200) relocation table for WHDLoad (skick346)",
+                "1ad1b55e7226bd5cd66def8370a69f19244da796", 5008, "kick40068.A1200.RTB", "kick40068.A1200.RTB"},
+};
+
+// The Kickstart images WHDLoad's Kickstart emulation loads, by the names it looks for.
+constexpr std::array<std::pair<const char*, const char*>, 4> kWhdloadKickstarts = {{
+    {"amiga.kick12", "kick33180.A500"},
+    {"amiga.kick13", "kick34005.A500"},
+    {"amiga.kick31", "kick40063.A600"},
+    {"amiga.kick31_a1200", "kick40068.A1200"},
+}};
 
 std::span<const FirmwareRequirement> amiga_firmware() {
   static const std::vector<FirmwareRequirement> kFirmware = [] {
@@ -75,6 +162,16 @@ std::span<const FirmwareRequirement> amiga_firmware() {
     for (const Kickstart& kickstart : kKickstarts) {
       list.push_back(
           {kickstart.firmware_id, kickstart.description, false, {{kickstart.sha1, kickstart.size, kickstart.label}}});
+      if (kickstart.hi_id != nullptr) {
+        // or its two chips
+        list.push_back({kickstart.hi_id, std::string(kickstart.description) + ", high chip", false,
+                        {{kickstart.hi_sha1, kickstart.size / 2, kickstart.chips}}});
+        list.push_back({kickstart.lo_id, std::string(kickstart.description) + ", low chip", false,
+                        {{kickstart.lo_sha1, kickstart.size / 2, kickstart.chips}}});
+      }
+    }
+    for (const WhdloadFile& file : kWhdloadFiles) {
+      list.push_back({file.firmware_id, file.description, false, {{file.sha1, file.size, file.label}}});
     }
     return list;
   }();
@@ -95,6 +192,8 @@ constexpr std::array kModels = {
     ModelInfo{"a500plus", "Amiga 500 Plus", Model::A500Plus, "2.04", 1024, 0},
     ModelInfo{"a600", "Amiga 600", Model::A600, "2.05-350", 1024, 0},
     ModelInfo{"a2000", "Amiga 2000", Model::A2000, "1.3", 512, 512},
+    ModelInfo{"a1200", "Amiga 1200", Model::A1200, "3.1-a1200", 2048, 0},
+    ModelInfo{"a4000", "Amiga 4000", Model::A4000, "3.1-a4000", 2048, 0},
 };
 
 const ModelInfo& model_info(std::string_view setting) {
@@ -167,8 +266,7 @@ public:
       kickstart_setting = info.default_kickstart;
     }
     const Kickstart& kickstart = kickstart_for(kickstart_setting);
-    std::optional<std::vector<std::uint8_t>> rom =
-        params.firmware ? params.firmware(kickstart.firmware_id) : std::nullopt;
+    std::optional<std::vector<std::uint8_t>> rom = load_kickstart(kickstart, params.firmware);
     if (!rom) {
       throw std::runtime_error(std::string("Missing Amiga firmware: ") + kickstart.description + " (" +
                                kickstart.firmware_id + ")");
@@ -179,8 +277,33 @@ public:
     config.ntsc = sync.get_string("video") == "ntsc";
     config.chip_ram_kb = std::stoi(sync.get_string("chip_ram"));
     config.slow_ram_kb = std::stoi(sync.get_string("slow_ram"));
+    config.fast_ram_kb = std::stoi(sync.get_string("fast_ram"));
     config.floppy_drives = std::stoi(sync.get_string("drives"));
+    config.port1_joystick = sync.get_string("port1") == "joystick";
+    const int stick_buttons = std::stoi(sync.get_string("stick_buttons"));
     config.kickstart = std::move(*rom);
+    // The version in the ROM's header (word 6); WHDLoad needs 37 (2.04) or later.
+    kickstart_version_ = config.kickstart.size() > 13 ? (config.kickstart[12] << 8) | config.kickstart[13] : 0;
+    if (params.firmware) {
+      for (const WhdloadFile& file : kWhdloadFiles) {
+        if (auto bytes = params.firmware(file.firmware_id)) {
+          if (*file.name == '\0') {
+            whdload_kit_.whdload = std::move(*bytes);
+          } else {
+            whdload_kit_.kickstarts.emplace_back(file.name, std::move(*bytes));
+          }
+        }
+      }
+      for (const auto& [firmware_id, name] : kWhdloadKickstarts) {
+        for (const Kickstart& candidate : kKickstarts) {
+          if (std::string_view(candidate.firmware_id) == firmware_id) {
+            if (auto bytes = load_kickstart(candidate, params.firmware)) {
+              whdload_kit_.kickstarts.emplace_back(name, std::move(*bytes));
+            }
+          }
+        }
+      }
+    }
     const auto rtc_start = parse_rtc_start(sync.get_string("rtc_start"));
     if (!rtc_start) {
       throw std::runtime_error("The Amiga clock's start is not a date and time from 1978 to 2077 (YYYY-MM-DD "
@@ -198,13 +321,25 @@ public:
     for (const amiga::AmigaKey& key : amiga::keys()) {
       key_buttons_.push_back({controller_.add_button(key.control, "Keyboard"), key.raw_code});
     }
-    for (const char* name : {"Up", "Down", "Left", "Right", "Fire"}) {
-      joystick_buttons_.push_back(controller_.add_button(std::string("P2 ") + name, "Joystick"));
+    // The sticks: P2's in port 2, P1's in port 1 when a stick is there instead of the mouse; the extra buttons only
+    // on a two- or three-button stick, so the usual machine's controls (and its movies' input) stay as they were.
+    const auto add_stick = [&](const std::string& player, std::vector<std::size_t>& buttons) {
+      for (const char* name : {"Up", "Down", "Left", "Right", "Fire"}) {
+        buttons.push_back(controller_.add_button(player + " " + name, "Joystick"));
+      }
+      for (int extra = 2; extra <= stick_buttons; ++extra) {
+        buttons.push_back(controller_.add_button(player + " Fire " + std::to_string(extra), "Joystick"));
+      }
+    };
+    add_stick("P2", joystick_buttons_);
+    if (config.port1_joystick) {
+      add_stick("P1", port1_buttons_);
+    } else {
+      mouse_x_ = controller_.add_axis("P1 Mouse X", {-127, 127, 0}, "Mouse");
+      mouse_y_ = controller_.add_axis("P1 Mouse Y", {-127, 127, 0}, "Mouse");
+      mouse_left_ = controller_.add_button("P1 Mouse Left", "Mouse");
+      mouse_right_ = controller_.add_button("P1 Mouse Right", "Mouse");
     }
-    mouse_x_ = controller_.add_axis("P1 Mouse X", {-127, 127, 0}, "Mouse");
-    mouse_y_ = controller_.add_axis("P1 Mouse Y", {-127, 127, 0}, "Mouse");
-    mouse_left_ = controller_.add_button("P1 Mouse Left", "Mouse");
-    mouse_right_ = controller_.add_button("P1 Mouse Right", "Mouse");
     reset_button_ = controller_.add_button("Reset", "Power");
     power_button_ = controller_.add_button("Power", "Power");
 
@@ -214,7 +349,7 @@ public:
           {"df" + std::to_string(drive), "DF" + std::to_string(drive) + ":", {"adf", "adz", "dms", "ipf"}});
     }
     hard_drive_slot_ = slots_.size();
-    slots_.push_back({"dh0", "Hard disk (DH0:)", {"hdf", "hdz"}});
+    slots_.push_back({"dh0", "Hard disk (DH0:)", {"hdf", "hdz", "lha", "lzh"}});
 
     chip_domain_.emplace("Chip RAM", std::span<std::uint8_t>(machine_->chip_ram(), machine_->chip_ram_size()));
     domains_.push_back(&bus_);
@@ -331,11 +466,17 @@ private:
         previous_keys_[index] = down;
       }
     }
-    machine_->set_joystick(2, input.pressed(joystick_buttons_[0]), input.pressed(joystick_buttons_[1]),
-                           input.pressed(joystick_buttons_[2]), input.pressed(joystick_buttons_[3]),
-                           input.pressed(joystick_buttons_[4]));
-    machine_->set_mouse(1, input.axis(mouse_x_), input.axis(mouse_y_), input.pressed(mouse_left_),
-                        input.pressed(mouse_right_));
+    const auto stick = [&](int port, const std::vector<std::size_t>& buttons) {
+      const auto held = [&](std::size_t index) { return index < buttons.size() && input.pressed(buttons[index]); };
+      machine_->set_joystick(port, held(0), held(1), held(2), held(3), held(4), held(5), held(6));
+    };
+    stick(2, joystick_buttons_);
+    if (!port1_buttons_.empty()) {
+      stick(1, port1_buttons_);
+    } else {
+      machine_->set_mouse(1, input.axis(mouse_x_), input.axis(mouse_y_), input.pressed(mouse_left_),
+                          input.pressed(mouse_right_));
+    }
     const bool reset = input.pressed(reset_button_);
     if (reset && !reset_down_) {
       machine_->soft_reset();
@@ -355,6 +496,9 @@ private:
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
     if (slot >= slots_.size()) {
       throw std::out_of_range("No such media slot");
+    }
+    if (slot == hard_drive_slot_ && (amiga::is_lha(image) || amiga::is_pack(image))) {
+      can_run_whdload(); // refused before it joins the queue
     }
     const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
     const std::size_t index = disks_[slot].add(std::move(name), hash, std::move(image));
@@ -391,8 +535,38 @@ private:
     return slot < slots_.size() ? disks_[slot].current() : std::nullopt;
   }
 
-  // A gzipped image (.adz, .hdz) unpacked; an IPF converted to an extended ADF (see eadf_from_flux).
-  static std::vector<std::uint8_t> prepare(std::span<const std::uint8_t> image) {
+  // A zip's files that make a WHDLoad pack, kept together for the hard disk (see whdload.h).
+  std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                       std::span<const NamedFile> files) const override {
+    return slot == hard_drive_slot_ ? amiga::pack_from_files(files) : std::nullopt;
+  }
+
+  // Throws unless this machine can run WHDLoad packs: a WHDLoad preset would fix a Kickstart too old for it.
+  void can_run_whdload() const {
+    if (kickstart_version_ < 37) {
+      throw MediaNeedsConfig("WHDLoad needs Kickstart 2.04 or later: choose a Kickstart of 2.04 or later, or the "
+                             "A500 Plus or A600",
+                             "whdload");
+    }
+    if (whdload_kit_.whdload.empty()) {
+      throw std::runtime_error("WHDLoad packs need WHDLoad itself: put C/WHDLoad from WHDLoad_usr.lha (whdload.de) "
+                               "with the firmware (amiga.whdload)");
+    }
+  }
+
+  // A WHDLoad pack (LHA, or a zip's files) made into a hard disk that boots into the game.
+  std::vector<std::uint8_t> whdload_hdf(std::span<const std::uint8_t> image) const {
+    can_run_whdload();
+    auto pack = amiga::is_pack(image) ? amiga::unpack_pack(image) : amiga::unpack_lha(image);
+    if (!pack) {
+      throw std::runtime_error("The WHDLoad pack could not be unpacked");
+    }
+    return amiga::whdload_disk(*pack, whdload_kit_).hdf;
+  }
+
+  // A gzipped image (.adz, .hdz) unpacked; an IPF converted to an extended ADF (see eadf_from_flux); a WHDLoad pack
+  // made into a hard disk.
+  std::vector<std::uint8_t> prepare(std::span<const std::uint8_t> image) const {
     std::vector<std::uint8_t> data;
     if (is_gzip(image)) {
       auto unpacked = gunzip(image);
@@ -405,6 +579,9 @@ private:
     }
     if (devices::is_ipf(data)) {
       return amiga::eadf_from_flux(devices::flux_from_ipf(data));
+    }
+    if (amiga::is_lha(data) || amiga::is_pack(data)) {
+      return whdload_hdf(data);
     }
     return data;
   }
@@ -439,7 +616,8 @@ private:
       state.kind = "3.5inch";
       state.motor = machine_->drive_motor(drive);
       state.disk = disks_[static_cast<std::size_t>(drive)].current().has_value();
-      state.steps = static_cast<std::uint64_t>(machine_->drive_cylinder(drive));
+      state.steps = machine_->drive_steps(drive); // each step, the empty drive's polling clicks included
+      state.step_ms = 3;                          // the Amiga's track-to-track time (trackdisk.device)
       list.push_back(state);
     }
     return list;
@@ -520,6 +698,7 @@ private:
   std::vector<KeyButton> key_buttons_;
   std::vector<bool> previous_keys_;
   std::vector<std::size_t> joystick_buttons_;
+  std::vector<std::size_t> port1_buttons_; // a stick in port 1 (empty: the mouse is there)
   std::size_t mouse_x_ = 0;
   std::size_t mouse_y_ = 0;
   std::size_t mouse_left_ = 0;
@@ -529,6 +708,8 @@ private:
   bool reset_down_ = false;
   bool power_down_ = false;
   std::vector<MediaSlot> slots_;
+  amiga::WhdloadKit whdload_kit_; // WHDLoad and the Kickstarts its packs may need, when the firmware has them
+  int kickstart_version_ = 0;
   std::size_t hard_drive_slot_ = 0;                                            // after the floppy drives
   std::array<MediaQueue<std::vector<std::uint8_t>>, kDriveCount + 1> disks_{}; // by slot
   BusDomain bus_;
@@ -539,14 +720,15 @@ private:
 class AmigaFactory final : public CoreFactory {
 public:
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"amiga",
-                                "Amiga",
-                                "Commodore Amiga",
-                                "Amiga",
-                                "Vitrine contributors; emulation by vAmiga (Dirk W. Hoffmann)",
-                                "Commodore's Amiga 500, 500 Plus, 600 and 2000, with the OCS and ECS chipsets, "
-                                "Kickstart 1.2 to 3.1, up to four floppy drives and a hard disk.",
-                                "Commodore"};
+    static const CoreInfo kInfo{
+        "amiga",
+        "Amiga",
+        "Commodore Amiga",
+        "Amiga",
+        "Vitrine contributors; emulation by vAmiga (Dirk W. Hoffmann)",
+        "Commodore's Amiga 500, 500 Plus, 600, 2000, 1200 and 4000, with the OCS, ECS and AGA chipsets, "
+        "Kickstart 1.2 to 3.1, up to four floppy drives and a hard disk, which can be a WHDLoad pack.",
+        "Commodore"};
     return kInfo;
   }
 
@@ -557,26 +739,58 @@ public:
       for (const ModelInfo& info : kModels) {
         models.push_back({info.setting, info.name});
       }
-      schema.add_enum("model", "Model", "Choose the Amiga model.", "a500", models);
+      schema.group("Model").add_enum("model", "Model", "Choose the Amiga model.", "a500", models);
       std::vector<SettingOption> kickstarts{{"auto", "Default for the model"}};
       for (const Kickstart& kickstart : kKickstarts) {
         kickstarts.push_back({kickstart.setting, kickstart.description});
       }
       schema.add_enum("kickstart", "Kickstart", "The Kickstart ROM fitted; the default is the model's usual one.",
                       "auto", kickstarts);
+      // The AGA machines' ROMs are their own (a 32-bit bus, their hardware): each is offered on its own model only,
+      // and the OCS/ECS ones on the others.
+      for (const Kickstart& kickstart : kKickstarts) {
+        const std::string setting = kickstart.setting;
+        if (!kickstart.aga) {
+          schema.option_models("kickstart", setting, {"a500", "a500plus", "a600", "a2000"});
+        } else {
+          schema.option_models("kickstart", setting, {setting.ends_with("a1200") ? "a1200" : "a4000"});
+        }
+      }
       schema.add_enum("video", "Video standard", "PAL (50 Hz) or NTSC (60 Hz).", "pal",
                       {{"pal", "PAL"}, {"ntsc", "NTSC"}});
-      schema.add_enum("chip_ram", "Chip RAM", "The chip RAM fitted.", "512",
-                      {{"256", "256 KB"}, {"512", "512 KB"}, {"1024", "1 MB"}, {"2048", "2 MB"}});
+      schema.group("Memory").add_enum("chip_ram", "Chip RAM", "The chip RAM fitted.", "512",
+                                      {{"256", "256 KB"}, {"512", "512 KB"}, {"1024", "1 MB"}, {"2048", "2 MB"}});
       schema.add_enum("slow_ram", "Slow RAM", "The trapdoor (\"slow\") RAM at 0xC00000, as the A501 adds.", "512",
                       {{"0", "None"}, {"512", "512 KB"}, {"1024", "1 MB"}, {"1536", "1.5 MB"}});
-      schema.add_enum("drives", "Floppy drives", "The floppy drives connected (DF0 is built in).", "1",
-                      {{"1", "DF0 only"}, {"2", "DF0 and DF1"}, {"3", "DF0 to DF2"}, {"4", "DF0 to DF3"}});
-      schema.add_string("rtc_start", "Clock start",
-                        "The date and time the battery-backed clock (the A2000's and A500 Plus's) starts at, as "
-                        "YYYY-MM-DD HH:MM:SS (1978 to 2077). It counts emulated time from there, never the "
-                        "computer's, so a run repeats.",
-                        "1990-01-01 00:00:00");
+      // The A500 and A2000 take slow RAM (the A501, the CPU slot's boards); the A500 Plus's and A600's trapdoor cards
+      // add chip RAM instead, up to 2 MB with their 8375 Agnus.
+      schema.for_models({"a500", "a2000"});
+      schema.option_models("chip_ram", "2048", {"a500plus", "a600", "a1200", "a4000"});
+      schema.option_models("chip_ram", "256", {"a500", "a2000"});
+      schema.option_models("chip_ram", "512", {"a500", "a500plus", "a600", "a2000"});
+      schema.option_models("chip_ram", "1024", {"a500", "a500plus", "a600", "a2000"});
+      schema.group("Expansions")
+          .add_enum("fast_ram", "Fast RAM",
+                    "Fast RAM on an expansion (autoconfig at 0x200000), as WHDLoad likes for "
+                    "preloading a game.",
+                    "0", {{"0", "None"}, {"1024", "1 MB"}, {"2048", "2 MB"}, {"4096", "4 MB"}, {"8192", "8 MB"}});
+      schema.group("Drives").add_enum(
+          "drives", "Floppy drives", "The floppy drives connected (DF0 is built in).", "1",
+          {{"1", "DF0 only"}, {"2", "DF0 and DF1"}, {"3", "DF0 to DF2"}, {"4", "DF0 to DF3"}});
+      schema.group("Ports").add_enum("port1", "Port 1",
+                                     "What is plugged into the first control port: the mouse, or a joystick for "
+                                     "two-player games (P1's controls).",
+                                     "mouse", {{"mouse", "Mouse"}, {"joystick", "Joystick"}});
+      schema.add_enum("stick_buttons", "Joystick buttons",
+                      "The joysticks' fire buttons: one, as Commodore's and most of the day's, or the two or three of a "
+                      "Sega-style pad that some later games read (on the POTGO pins).",
+                      "1", {{"1", "One"}, {"2", "Two"}, {"3", "Three"}});
+      schema.group("Clock").add_string(
+          "rtc_start", "Clock start",
+          "The date and time the battery-backed clock (the A2000's and A500 Plus's) starts at, as "
+          "YYYY-MM-DD HH:MM:SS (1978 to 2077). It counts emulated time from there, never the "
+          "computer's, so a run repeats.",
+          "1990-01-01 00:00:00");
       return schema;
     }();
     return kSchema;
@@ -592,6 +806,39 @@ public:
     const ModelInfo& info = model_info(model);
     return {{"chip_ram", SettingValue(std::to_string(info.chip_ram_kb))},
             {"slow_ram", SettingValue(std::to_string(info.slow_ram_kb))}};
+  }
+
+  std::vector<MachinePreset> presets() const override {
+    return {
+        {"a500",
+         "Amiga 500 with the A501",
+         "The A500 with its usual 512 KB trapdoor expansion: 1 MB, Kickstart 1.3.",
+         {{"model", SettingValue(std::string("a500"))}}},
+        {"a500-512k",
+         "Amiga 500 (512 KB)",
+         "The A500 as it came: 512 KB of chip RAM and nothing in the trapdoor.",
+         {{"model", SettingValue(std::string("a500"))}, {"slow_ram", SettingValue(std::string("0"))}}},
+        {"a500plus",
+         "Amiga 500 Plus",
+         "The ECS A500 with Kickstart 2.04 and 1 MB of chip RAM.",
+         {{"model", SettingValue(std::string("a500plus"))}}},
+        {"a600",
+         "Amiga 600",
+         "The A600 with Kickstart 2.05 and 1 MB of chip RAM.",
+         {{"model", SettingValue(std::string("a600"))}}},
+        {"a2000",
+         "Amiga 2000",
+         "The A2000 with Kickstart 1.3, 512 KB chip and 512 KB slow RAM.",
+         {{"model", SettingValue(std::string("a2000"))}}},
+        {"a1200", "Amiga 1200", "The AGA A1200 with its 68EC020, Kickstart 3.1 and 2 MB of chip RAM.",
+         {{"model", SettingValue(std::string("a1200"))}}},
+        {"a4000", "Amiga 4000", "The AGA A4000 with a 68EC030, Kickstart 3.1 and 2 MB of chip RAM.",
+         {{"model", SettingValue(std::string("a4000"))}}},
+        {"whdload",
+         "WHDLoad machine",
+         "An A600 with 2 MB of Fast RAM, for games installed to the hard disk (WHDLoad packs).",
+         {{"model", SettingValue(std::string("a600"))}, {"fast_ram", SettingValue(std::string("2048"))}}},
+    };
   }
 
   std::span<const FirmwareRequirement> firmware() const override { return amiga_firmware(); }

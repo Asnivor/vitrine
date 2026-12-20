@@ -1,7 +1,9 @@
 # Commodore Amiga: research and plan
 
 Status (2026-12-20): **working core** (core id `amiga`). The Amiga 500, 500 Plus, 600 and 2000 boot Kickstart 1.2,
-1.3, 2.04, 2.05 and 3.1; Workbench 1.3 boots from an ADF in DF0 to the AmigaDOS prompt, and from an HDF in DH0 to the
+1.3, 2.04, 2.05 and 3.1; the AGA Amiga 1200 and 4000 (vAmiga's Alice and Lisa, a 68EC020 and 68EC030) boot their
+Kickstart 3.0 and 3.1, from the whole ROM or MAME's two chips (each byte-swapped, combined by the core), and run AGA
+games (Pinball Fantasies AGA from its WHDLoad pack); Workbench 1.3 boots from an ADF in DF0 to the AmigaDOS prompt, and from an HDF in DH0 to the
 Workbench; IPF originals load (Insanity Fight, the Shadow of the Beast rolling demo). The
 emulation is **vAmiga's own, vendored** (`src/cores/amiga/vamiga/`, MPL-2.0, the user's choice on 2026-12-19 over a
 hand port), with Vitrine's core around it (`src/cores/amiga/`). The 68000 is Moira (vAmiga's copy); Vitrine's own
@@ -10,7 +12,9 @@ copy of Moira (`src/devices/cpu/m68000/`, passing the whole SingleStepTests suit
 What works: the four models and seven Kickstarts as settings, PAL and NTSC, chip and slow RAM, one to four floppy
 drives with ADF, extended ADF (raw MFM), DMS and IPF images, gzipped ones too (`.adz`) (queues, drive sounds, the
 drive light), a hard disk (below), the keyboard (every key, the on-screen A500 keyboard),
-a mouse in port 1 and a joystick in port 2, 48 kHz stereo audio, savestates (vAmiga's snapshot inside Vitrine's state)
+a mouse or joystick in port 1 and a joystick in port 2 (one, two or three buttons; the "Ports" settings), Fast
+RAM, WHDLoad packs (below), presets (A500 with or without the A501, A500 Plus, A600, A2000, a WHDLoad machine;
+[machine-configuration.md](machine-configuration.md)), 48 kHz stereo audio, savestates (vAmiga's snapshot inside Vitrine's state)
 that restore byte for byte and replay exactly (below), memory views (System Bus, Chip RAM), the 68000's registers and disassembly, the 1084S bezel and
 libretro box art.
 
@@ -41,20 +45,46 @@ setting **Clock start** (`rtc_start`, default 1990-01-01 00:00:00), in UTC. The 
 creation time are blanked, so the same machine gives the same bytes. `vitrine-cli verify-determinism` passes on every
 model (test `[amigastate]`).
 
+### WHDLoad packs
+
+The hard disk slot (DH0) also takes a **WHDLoad pack**, a game installed to run from a hard disk, as users have them:
+an LHA archive (`.lha`, `.lzh`, unpacked in memory by lhasa, `external/lhasa`) or a zip (its files kept together as one
+medium by `merge_files`). `cores/amiga/whdload.*` makes it into an FFS hard disk:
+
+- the pack's files as they are, `C/WHDLoad`, and in `Devs/Kickstarts` the Kickstart images WHDLoad's Kickstart
+  emulation asks for (`kick33180.A500`, `kick34005.A500`, `kick40063.A600`, from the firmware the core already knows)
+  with their relocation tables (`.RTB`);
+- an `S/startup-sequence` that changes to the slave's folder and starts WHDLoad with it. The slave is the one the
+  pack's icon names (`SLAVE=`); the icon's other tool types that are WHDLoad options (`PRELOAD`, `CUSTOM1=`...) are
+  passed on, anything else (NewIcons data) is not. Without an icon: the first slave, with `Preload`.
+
+WHDLoad itself and the relocation tables are the user's files: WHDLoad's licence allows no redistribution, and
+`skick346.lha`'s only unchanged. They are optional firmware: `amiga.whdload` (C/WHDLoad from `WHDLoad_usr.lha`,
+whdload.de; WHDLoad 20.1's SHA-1 is known, another version can be chosen as an override) and `amiga.whdload_rtb12`,
+`_rtb13`, `_rtb31` (Aminet `util/boot/skick346.lha`). WHDLoad needs Kickstart 2.04 or later: a pack in a machine with
+1.2 or 1.3 is refused with that message. The **Fast RAM** setting (off, 1 to 8 MB) gives WHDLoad room to preload.
+
+The disk is the same bytes every time: files go on in path order and vAmiga's file system dates its blocks 1990-01-01
+(a Vitrine patch; it used the computer's clock). Tested: Lemmings (LHA), Datastorm and Pinball Dreams (zip) boot to the
+game on an A600 with 2 MB of Fast RAM (`[amigawhd]`). Datastorm, whose IPF hangs (below), runs this way.
+
 Open items:
 - **Exec, step and trace hooks** for Vitrine's debugger (vAmiga's own debugger is compiled in but not wired up).
-- **The A1000** (its Kickstart is loaded from disk into the WOM) and **AGA** (A1200, A4000, CD32: vAmiga's AGA is
-  partial).
+- **The A1000** (its Kickstart is loaded from disk into the WOM).
+- **AGA:** vAmiga's Lisa is marked partial, its 68020 is table-timed; no AGA regression media yet (vAmigaTS's AGA
+  tests are the candidate). The A1200's IDE is vAmiga's generic controller (upstream 6.0b2 has native ATA). The CD32
+  and CDTV need Vitrine's own CD hardware ([research/amiga-expansion.md](research/amiga-expansion.md)).
 - **Other disk formats** vAmiga reads (EXE, IMG) are not offered yet.
 - **IPF:** weak bits (the extended ADF can't carry them), and **Datastorm** (SPS 1555): its loader reads its tracks
   cleanly but keeps re-reading cylinder 1 and recalibrating, the same from a plain ADF of its sectors, so the cause is
   not the IPF conversion.
 - **Hard disks:** one drive (vAmiga has four); a disk over 128 MB would be left out of vAmiga's snapshot, so a state
   could not restore it; every savestate and rewind point carries the whole disk, which is costly for large disks.
-- **WHDLoad** (the user's request, 2026-12-19): open the WHDLoad packs users already have (`.lha`, `.lzh`, `.zip`); no
-  tool to make them. At load time the pack would be unpacked onto a temporary hard disk with a startup-sequence that
-  runs its slave, with WHDLoad itself and the Kickstart image files it needs coming from the firmware folder.
 - **vAmigaTS** as a regression suite (section 3).
+- **WHDLoad:** packs with several slaves start the one their icon names; options are passed on only from that icon. A
+  pack's disk is built again whenever it goes in, and a savestate carries it whole like any hard disk.
+- **Peripherals** (research 2026-12-20, decided later): the CD32 pad, the four-player parallel adapter, two- and
+  three-button sticks, more hard disks, the Action Replay, a null-modem link; see the backlog.
 - **Picture:** the 768x574 window is fixed; vAmiga's own overscan centring and viewport tracking are not used.
 
 ## 1. The machines

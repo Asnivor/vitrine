@@ -126,6 +126,13 @@ private:
     u64 cylinderHistory;
 
 public:
+
+    // Vitrine: every head step ever taken, for the GUI's drive sounds (not in a snapshot: only its changes are heard)
+    u64 vitrineSteps = 0;
+
+private:
+
+public:
     
     // The currently inserted disk (if any)
     std::unique_ptr<FloppyDisk> disk;

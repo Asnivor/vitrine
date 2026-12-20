@@ -68,8 +68,8 @@ FSBlock::init(FSBlockType t)
             set32(0, 2);                         // Type
             set32(3, (u32)hashTableSize());      // Hash table size
             set32(-50, 0xFFFFFFFF);              // Bitmap validity
-            setCreationDate(time(nullptr));      // Creation date
-            setModificationDate(time(nullptr));  // Modification date
+            setCreationDate(time_t(631152000));  // Creation date (Vitrine: a fixed 1990-01-01, never the host's clock)
+            setModificationDate(time_t(631152000)); // Modification date (Vitrine: as above)
             set32(-1, 1);                        // Sub type
             break;
 
@@ -77,7 +77,7 @@ FSBlock::init(FSBlockType t)
 
             set32(0, 2);                         // Type
             set32(1, nr);                        // Block pointer to itself
-            setCreationDate(time(nullptr));      // Creation date
+            setCreationDate(time_t(631152000));  // Creation date (Vitrine: a fixed 1990-01-01, never the host's clock)
             set32(-1, 2);                        // Sub type
             break;
 
@@ -85,7 +85,7 @@ FSBlock::init(FSBlockType t)
 
             set32(0, 2);                         // Type
             set32(1, nr);                        // Block pointer to itself
-            setCreationDate(time(nullptr));      // Creation date
+            setCreationDate(time_t(631152000));  // Creation date (Vitrine: a fixed 1990-01-01, never the host's clock)
             set32(-1, (u32)-3);                  // Sub type
             break;
 

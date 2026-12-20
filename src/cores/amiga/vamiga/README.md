@@ -49,6 +49,10 @@ applies Vitrine's edits (its `PATCHES` list) and writes `vamiga.cmake`. To chang
   setting) and converts it in UTC, never reading the computer's clock or time zone.
 - `Peripherals/Drive/HardDrive.cpp`: an empty hard drive starts with the description a restored empty one gets, so the
   same machine gives the same snapshot before and after a restore.
+- `rvlib/FileSystems/Amiga/FSBlock.cpp`: new blocks are dated 1990-01-01, not by the computer's clock, so a disk Vitrine
+  builds (a WHDLoad pack's) is the same bytes every time.
+- `Peripherals/Drive/FloppyDrive.h`, `.cpp`: `vitrineSteps` counts every head step, for the GUI's drive sounds (the
+  empty drive's polling clicks included); it is not in the snapshot.
 
 ## Third-party code inside vAmiga
 

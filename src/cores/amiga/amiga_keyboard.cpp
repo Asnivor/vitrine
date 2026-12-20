@@ -132,7 +132,8 @@ std::span<const AmigaKey> keys() {
 
 std::vector<emu::KeyboardRow> keyboard_layout() {
   // The A500's keyboard (USA), row by row: the function row, then the main block with the cursor keys and the
-  // numeric pad to its right.
+  // numeric pad to its right. In key widths: Del and Help, the cursor keys' inverted T (Up over Down) and the pad's
+  // columns line up from row to row; the pad starts 18.5 keys in.
   std::vector<emu::KeyboardRow> rows(6);
   rows[0].keys = {cap("Key Esc", "Esc"), gap(0.5f),       cap("Key F1", "F1"), cap("Key F2", "F2"),
                   cap("Key F3", "F3"),   cap("Key F4", "F4"), cap("Key F5", "F5"), gap(0.5f),
@@ -149,15 +150,15 @@ std::vector<emu::KeyboardRow> keyboard_layout() {
   rows[2].keys = {cap("Key Tab", "Tab", 1.5f), cap("Key Q", "Q"), cap("Key W", "W"), cap("Key E", "E"),
                   cap("Key R", "R"),           cap("Key T", "T"), cap("Key Y", "Y"), cap("Key U", "U"),
                   cap("Key I", "I"),           cap("Key O", "O"), cap("Key P", "P"), cap("Key Left Bracket", "["),
-                  cap("Key Right Bracket", "]"), cap("Key Return", "Return", 1.5f), gap(3.0f),
+                  cap("Key Right Bracket", "]"), cap("Key Return", "Return", 1.5f), gap(3.5f),
                   cap("Key Keypad 7", "7"),    cap("Key Keypad 8", "8"), cap("Key Keypad 9", "9"),
                   cap("Key Keypad -", "-")};
   rows[3].keys = {cap("Key Ctrl", "Ctrl"),     cap("Key Caps Lock", "Caps"),   cap("Key A", "A"),
                   cap("Key S", "S"),           cap("Key D", "D"),              cap("Key F", "F"),
                   cap("Key G", "G"),           cap("Key H", "H"),              cap("Key J", "J"),
                   cap("Key K", "K"),           cap("Key L", "L"),              cap("Key Semicolon", ";"),
-                  cap("Key Apostrophe", "'"),  cap("Key International 1", "#"), gap(1.5f),
-                  cap("Key Cursor Up", "\xE2\x86\x91"), gap(1.5f),            cap("Key Keypad 4", "4"),
+                  cap("Key Apostrophe", "'"),  cap("Key International 1", "#"), gap(2.5f),
+                  cap("Key Cursor Up", "\xE2\x86\x91"), gap(1.0f), cap("Key Keypad 4", "4"),
                   cap("Key Keypad 5", "5"),    cap("Key Keypad 6", "6"),       cap("Key Keypad +", "+")};
   rows[4].keys = {cap("Key Left Shift", "Shift", 1.5f), cap("Key International 2", "<"),
                   cap("Key Z", "Z"),                    cap("Key X", "X"),
@@ -167,7 +168,7 @@ std::vector<emu::KeyboardRow> keyboard_layout() {
                   cap("Key Period", "."),               cap("Key Slash", "/"),
                   cap("Key Right Shift", "Shift", 2.5f), gap(0.5f),
                   cap("Key Cursor Left", "\xE2\x86\x90"), cap("Key Cursor Down", "\xE2\x86\x93"),
-                  cap("Key Cursor Right", "\xE2\x86\x92"), gap(0.5f),
+                  cap("Key Cursor Right", "\xE2\x86\x92"),
                   cap("Key Keypad 1", "1"),             cap("Key Keypad 2", "2"),
                   cap("Key Keypad 3", "3"),             cap("Key Keypad Enter", "Enter")};
   rows[5].keys = {gap(1.5f),
@@ -176,9 +177,10 @@ std::vector<emu::KeyboardRow> keyboard_layout() {
                   cap("Key Space", "", 9.0f),
                   cap("Key Right Amiga", "A", 1.25f),
                   cap("Key Right Alt", "Alt", 1.25f),
-                  gap(5.0f),
+                  gap(3.0f),
                   cap("Key Keypad 0", "0", 2.0f),
-                  cap("Key Keypad .", ".")};
+                  cap("Key Keypad .", "."),
+                  cap("Key Keypad Enter", "")}; // Enter is two rows tall: its lower half
   // The A500's grey keys: the function row, the editing and modifier keys and the cursor keys; the letters, digits,
   // punctuation, Space and the numeric pad are off-white.
   for (emu::KeyboardRow& row : rows) {

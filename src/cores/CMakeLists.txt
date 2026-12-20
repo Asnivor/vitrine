@@ -363,8 +363,10 @@ add_library(vitrine_amiga STATIC
   amiga/amiga_media.cpp
   amiga/amiga_media.h
   amiga/machine.cpp
-  amiga/machine.h)
-target_link_libraries(vitrine_amiga PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_vamiga)
+  amiga/machine.h
+  amiga/whdload.cpp
+  amiga/whdload.h)
+target_link_libraries(vitrine_amiga PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_vamiga lhasa)
 vitrine_target_defaults(vitrine_amiga)
 
 add_library(vitrine_kc85 STATIC

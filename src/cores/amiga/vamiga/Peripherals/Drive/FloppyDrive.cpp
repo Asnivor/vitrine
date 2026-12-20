@@ -973,6 +973,8 @@ FloppyDrive::step(isize dir)
     
     if (didStep) {
 
+        vitrineSteps++; // Vitrine: see FloppyDrive.h
+
         // Push drive head forward
         if CONSTEXPR (ALIGN_HEAD) head.offset = 0;
 

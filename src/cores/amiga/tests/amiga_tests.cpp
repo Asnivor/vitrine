@@ -4,14 +4,17 @@
 #include "cores/amiga/amiga_core.h"
 #include "cores/amiga/amiga_keyboard.h"
 #include "cores/amiga/amiga_media.h"
+#include "cores/amiga/whdload.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "emu/services.h"
+#include "host/core_settings.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/runner.h"
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -101,7 +104,8 @@ TEST_CASE("Amiga 500: Kickstart 1.3 draws the insert-disk picture (local)", "[am
 
 TEST_CASE("Amiga 500: each Kickstart and model starts (local)", "[amiga][amigaboot]") {
   for (const auto& [model, kickstart] : std::map<std::string, std::string>{
-           {"a500", "1.2"}, {"a2000", "1.3"}, {"a500plus", "2.04"}, {"a600", "2.05-350"}}) {
+           {"a500", "1.2"}, {"a2000", "1.3"}, {"a500plus", "2.04"}, {"a600", "2.05-350"},
+           {"a1200", "3.1-a1200"}, {"a4000", "3.1-a4000"}}) {
     auto session = boot({{"model", model}, {"kickstart", kickstart}});
     run(*session, 400);
     INFO(model << " with Kickstart " << kickstart);
@@ -341,7 +345,7 @@ TEST_CASE("Amiga: every model replays deterministically from a state under rando
   options.firmware = manager.provider(factory.firmware());
   // The input devices' state (the keys held, the mouse, the joystick) and the clock are in the state; the A2000's
   // and A500 Plus's clock counts emulated time.
-  for (const char* model : {"a500", "a500plus", "a600", "a2000"}) {
+  for (const char* model : {"a500", "a500plus", "a600", "a2000", "a1200", "a4000"}) {
     emu::SettingsValues sync(factory.sync_schema());
     sync.set("model", model);
     host::DeterminismReport report;
@@ -352,5 +356,149 @@ TEST_CASE("Amiga: every model replays deterministically from a state under rando
     }
     INFO(model << ": " << report.check << " at frame " << report.frame << ": " << report.detail);
     CHECK(report.passed);
+  }
+}
+
+namespace {
+
+const auto kWhdloadPacks = kLocal / "amiga/whdload/packs";
+
+std::string entry_names(const std::vector<cores::amiga::PackEntry>& entries) {
+  std::string names;
+  for (const auto& entry : entries) {
+    names += entry.path + "\n";
+  }
+  return names;
+}
+
+} // namespace
+
+TEST_CASE("Amiga: a WHDLoad pack unpacks from LHA and zip, and its icon names the slave (local)", "[amiga][amigawhd]") {
+  const auto lha_path = kWhdloadPacks / "Lemmings_v1.5_Files_2089.lha";
+  const auto zip_files = kWhdloadPacks / "x/Datastorm";
+  if (!std::filesystem::exists(lha_path)) {
+    SKIP("Missing the local WHDLoad packs");
+  }
+  const auto lha = read_file(lha_path);
+  REQUIRE(cores::amiga::is_lha(lha));
+  const auto entries = cores::amiga::unpack_lha(lha);
+  REQUIRE(entries);
+  INFO(entry_names(*entries));
+  CHECK(std::ranges::count_if(*entries, [](const cores::amiga::PackEntry& e) { return !e.directory; }) == 166);
+  const auto slave = std::ranges::find_if(
+      *entries, [](const cores::amiga::PackEntry& e) { return e.path == "LemmingsFiles/LemmingsFiles.Slave"; });
+  REQUIRE(slave != entries->end());
+  CHECK(slave->data.size() == 2036);
+  const auto icon = std::ranges::find_if(
+      *entries, [](const cores::amiga::PackEntry& e) { return e.path == "LemmingsFiles/LemmingsFiles.info"; });
+  REQUIRE(icon != entries->end());
+  const auto tool_types = cores::amiga::icon_tool_types(icon->data);
+  CHECK(std::ranges::find(tool_types, std::string("SLAVE=LemmingsFiles.Slave")) != tool_types.end());
+
+  // The files as a zip gives them, kept together, come back the same.
+  std::vector<emu::NamedFile> files;
+  for (const auto& entry : *entries) {
+    files.push_back({entry.path + (entry.directory ? "/" : ""), entry.data});
+  }
+  const auto pack = cores::amiga::pack_from_files(files);
+  REQUIRE(pack);
+  const auto again = cores::amiga::unpack_pack(*pack);
+  REQUIRE(again);
+  CHECK(again->size() == entries->size());
+  CHECK(again->front().data == entries->front().data);
+  // A folder survives the round trip, even with nothing in it (a game's save folder).
+  files.push_back({"LemmingsFiles/saves/", {}});
+  const auto with_folder = cores::amiga::unpack_pack(*cores::amiga::pack_from_files(files));
+  REQUIRE(with_folder);
+  CHECK(std::ranges::any_of(*with_folder, [](const cores::amiga::PackEntry& e) {
+    return e.directory && e.path == "LemmingsFiles/saves";
+  }));
+  // Without a slave it isn't a pack.
+  const std::vector<emu::NamedFile> no_slave{{"readme.txt", entries->front().data}};
+  CHECK_FALSE(cores::amiga::pack_from_files(no_slave));
+}
+
+TEST_CASE("Amiga: a WHDLoad pack's disk is the same every time and starts the icon's slave (local)",
+          "[amiga][amigawhd]") {
+  const auto lha_path = kWhdloadPacks / "Lemmings_v1.5_Files_2089.lha";
+  if (!std::filesystem::exists(lha_path)) {
+    SKIP("Missing the local WHDLoad packs");
+  }
+  const auto entries = cores::amiga::unpack_lha(read_file(lha_path));
+  REQUIRE(entries);
+  cores::amiga::WhdloadKit kit;
+  kit.whdload.assign(5000, 0x4E);
+  const auto first = cores::amiga::whdload_disk(*entries, kit);
+  const auto second = cores::amiga::whdload_disk(*entries, kit);
+  CHECK(first.hdf == second.hdf);
+  CHECK(first.hdf.size() % 16384 == 0);
+  CHECK(first.slave == "LemmingsFiles/LemmingsFiles.Slave");
+  CHECK(first.command.find("\"LemmingsFiles.Slave\"") != std::string::npos);
+  CHECK(first.command.find("PRELOAD") != std::string::npos);
+  // An FFS root ("DOS\1").
+  CHECK(first.hdf[0] == 'D');
+  CHECK(first.hdf[3] == 1);
+  // No slave: refused.
+  const std::vector<cores::amiga::PackEntry> nothing{{"ReadMe", {1, 2, 3}}};
+  CHECK_THROWS(cores::amiga::whdload_disk(nothing, kit));
+}
+
+TEST_CASE("Amiga 600: a WHDLoad pack in DH0 boots into the game (local)", "[amiga][amigawhd][.slow]") {
+  const auto lha_path = kWhdloadPacks / "Lemmings_v1.5_Files_2089.lha";
+  if (!std::filesystem::exists(lha_path)) {
+    SKIP("Missing the local WHDLoad packs");
+  }
+  auto session = boot({{"model", "a600"}, {"fast_ram", "2048"}});
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  bay->add(1, read_file(lha_path), lha_path.filename().string());
+  run(*session, 1500);
+  // The Psygnosis owl and Lemmings' menu are far more colourful than Kickstart's or the Shell's screens.
+  CHECK(colours(*session).size() > 12);
+}
+
+TEST_CASE("Amiga 500: an empty drive's polling clicks count as head steps (local)", "[amiga][amigasound]") {
+  auto session = boot();
+  auto* activity = session->core().service<emu::DriveActivity>();
+  REQUIRE(activity != nullptr);
+  run(*session, 100);
+  const auto before = activity->drives().front().steps;
+  run(*session, 500);
+  const auto drives = activity->drives();
+  CHECK_FALSE(drives.front().disk);
+  // Kickstart steps the head out and back every few seconds to see whether a disk has gone in.
+  CHECK(drives.front().steps >= before + 2);
+}
+
+TEST_CASE("Amiga 500: a WHDLoad pack on Kickstart 1.3 is refused with the WHDLoad preset offered (local)",
+          "[amiga][amigawhd]") {
+  const auto lha_path = kWhdloadPacks / "Lemmings_v1.5_Files_2089.lha";
+  if (!std::filesystem::exists(lha_path)) {
+    SKIP("Missing the local WHDLoad packs");
+  }
+  auto session = boot();
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  std::string preset;
+  try {
+    bay->add(1, read_file(lha_path), lha_path.filename().string());
+  } catch (const emu::MediaNeedsConfig& need) {
+    preset = need.preset();
+  }
+  CHECK(preset == "whdload");
+  CHECK(bay->queue(1).empty()); // refused before it joined the queue
+  // the preset exists and is a machine that can take it
+  const auto presets = cores::amiga_factory().presets();
+  CHECK(std::ranges::any_of(presets, [](const emu::MachinePreset& p) { return p.id == "whdload"; }));
+}
+
+TEST_CASE("Amiga: the presets are machines each model can be, and are recognised", "[amiga]") {
+  const auto& factory = cores::amiga_factory();
+  for (const auto& preset : factory.presets()) {
+    emu::SettingsValues sync(factory.sync_schema());
+    REQUIRE(host::apply_preset(factory, sync, preset.id));
+    INFO(preset.id);
+    CHECK(host::fit_to_model(factory, sync).empty());
+    CHECK(host::matching_preset(factory, sync) == preset.id);
   }
 }

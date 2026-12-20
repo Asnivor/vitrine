@@ -16,13 +16,15 @@
 
 namespace vitrine::cores::amiga {
 
-enum class Model : int { A500, A1000, A2000, A500Plus, A600 };
+enum class Model : int { A500, A1000, A2000, A500Plus, A600, A1200, A4000 };
 
 struct MachineConfig {
   Model model = Model::A500;
   bool ntsc = false;
   int chip_ram_kb = 512;
   int slow_ram_kb = 512;               // the A501 trapdoor expansion ("slow" or "ranger" RAM at 0xC00000)
+  int fast_ram_kb = 0;                 // on an autoconfig expansion
+  bool port1_joystick = false;         // a joystick in port 1 (two-player games) instead of the mouse
   int floppy_drives = 1;               // DF0 to DF3
   std::vector<std::uint8_t> kickstart; // 256 KB or 512 KB
   // What the real-time clock (the A2000's and A500 Plus's) shows at power-on, in seconds since 1970 (UTC); it counts
@@ -69,9 +71,12 @@ public:
   // The keyboard by Amiga raw key code (0x00-0x67).
   void set_key(std::uint8_t raw_code, bool down);
   // Port 1 (the mouse port) and port 2 (the joystick port), each as a mouse or a joystick.
-  void set_joystick(int port, bool up, bool down, bool left, bool right, bool fire);
+  // fire2 and fire3: a two- or three-button stick's extra buttons (on POTGO's pins).
+  void set_joystick(int port, bool up, bool down, bool left, bool right, bool fire, bool fire2 = false,
+                    bool fire3 = false);
   void set_mouse(int port, int dx, int dy, bool left, bool right);
-  // The joysticks' and mouse buttons' state as last sent (vAmiga is told of changes only), for savestates: 14 bytes.
+  // The joysticks' and mouse buttons' state as last sent (vAmiga is told of changes only), for savestates: 18 bytes
+  // (the sticks' extra buttons last; a 14-byte list from an older state leaves them up).
   [[nodiscard]] std::vector<std::uint8_t> input_latches() const;
   void set_input_latches(std::span<const std::uint8_t> latches);
 
@@ -82,6 +87,8 @@ public:
   void eject_disk(int drive);
   [[nodiscard]] bool drive_motor(int drive) const;
   [[nodiscard]] int drive_cylinder(int drive) const;
+  // Head steps taken, ever (for the drive sounds; not part of a state).
+  [[nodiscard]] std::uint64_t drive_steps(int drive) const;
 
   // The hard drive DH0: an HDF (a bare partition or a whole disk with its RDB), on vAmiga's own autoconfig controller,
   // which Kickstart 1.3 and later boot from (vAmiga patches 1.2's expansion library). The controller is found only at

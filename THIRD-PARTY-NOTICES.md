@@ -48,6 +48,7 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 | MAME (2d_dsk) | `src/lib/formats/2d_dsk.cpp` (Dirk Best) | BSD-3-Clause (`licenses/MAME-2d_dsk-BSD-3-Clause.txt`) | `src/devices/storage/floppy/formats/d88` |
 | MAME (PC-80S31) | pc80s31k.cpp (Angelo Salese, Olivier Galibert) | BSD-3-Clause (`licenses/MAME-pc8801-BSD-3-Clause.txt`) | `src/devices/storage/drives/pc80s31` |
 | ymfm | Aaron Giles, ymfm OPN, SSG and ADPCM sources from MAME | BSD-3-Clause (`licenses/ymfm-BSD-3-Clause.txt`) | `external/ymfm` (unmodified) |
+| lhasa | Simon Howard, lhasa 0.4.0 `lib/` (LHA/LZH decompression; https://github.com/fragglet/lhasa) | ISC (`licenses/lhasa-ISC.txt`) | `external/lhasa` (unmodified) |
 | MAME (T88) | src/lib/formats/pc88_t88.cpp (Fabio Priuli) | BSD-3-Clause (`licenses/MAME-pc8801-BSD-3-Clause.txt`) | `src/devices/storage/tape/formats/pc88_tape` |
 | MAME (?PD7752) | src/devices/sound/upd7752.cpp (Angelo Salese) | BSD-3-Clause (`licenses/MAME-pc6001-BSD-3-Clause.txt`) | `src/devices/sound/upd7752` |
 | MAME (Archimedes discs) | src/lib/formats/acorn_dsk.cpp, jfd_dsk.cpp and apd_dsk.cpp (Dirk Best, Nigel Barnes) | BSD-3-Clause (`licenses/MAME-archimedes-BSD-3-Clause.txt`) | `src/devices/storage/floppy/formats/acorn/archimedes_formats.cpp` |
