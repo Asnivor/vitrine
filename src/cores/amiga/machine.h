@@ -83,6 +83,9 @@ public:
   void set_mouse(int port, int dx, int dy, bool left, bool right);
   // A CD32 pad's buttons, pressed bits: 0 blue, 1 red, 2 yellow, 3 green, 4 forward, 5 reverse, 6 play.
   void set_cd32_buttons(int port, std::uint8_t pressed);
+  // A device on the parallel port: its data lines (CIA-A port B's inputs) and BUSY, POUT, SEL (CIA-B port A, bits 0-2),
+  // as it drives them (0xFF: nothing pulled low).
+  void set_parallel(std::uint8_t data, std::uint8_t status);
   // The joysticks' and mouse buttons' state as last sent (vAmiga is told of changes only), for savestates: 18 bytes
   // (the sticks' extra buttons last; a 14-byte list from an older state leaves them up).
   [[nodiscard]] std::vector<std::uint8_t> input_latches() const;
@@ -101,8 +104,8 @@ public:
   // The hard drive DH0: an HDF (a bare partition or a whole disk with its RDB), on vAmiga's own autoconfig controller,
   // which Kickstart 1.3 and later boot from (vAmiga patches 1.2's expansion library). The controller is found only at
   // power-on, so attaching or removing the drive restarts the machine. Returns an error message, or nothing.
-  [[nodiscard]] std::optional<std::string> attach_hard_drive(std::span<const std::uint8_t> image);
-  void detach_hard_drive();
+  [[nodiscard]] std::optional<std::string> attach_hard_drive(int unit, std::span<const std::uint8_t> image);
+  void detach_hard_drive(int unit);
 
   // The whole machine as vAmiga's snapshot (uncompressed; a hard drive's disk is in it, up to 128 MB).
   [[nodiscard]] std::vector<std::uint8_t> save_state();

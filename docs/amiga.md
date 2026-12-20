@@ -12,7 +12,9 @@ copy of Moira (`src/devices/cpu/m68000/`, passing the whole SingleStepTests suit
 What works: the four models and seven Kickstarts as settings, PAL and NTSC, chip and slow RAM, one to four floppy
 drives with ADF, extended ADF (raw MFM), DMS and IPF images, gzipped ones too (`.adz`) (queues, drive sounds, the
 drive light), a hard disk (below), the keyboard (every key, the on-screen A500 keyboard),
-a mouse or joystick in port 1 and a joystick in port 2 (one, two or three buttons; the "Ports" settings), Fast
+a mouse or joystick in port 1 and a joystick in port 2 (one, two or three buttons, or a CD32 pad; the "Ports"
+settings), the four-player adapter on the parallel port (P3 and P4, wired as Commodore's Amiga Mail IX-1 gives it:
+the data lines and BUSY/SEL), up to four hard disks (DH0 boots), Fast
 RAM, WHDLoad packs (below), presets (A500 with or without the A501, A500 Plus, A600, A2000, a WHDLoad machine;
 [machine-configuration.md](machine-configuration.md)), 48 kHz stereo audio, savestates (vAmiga's snapshot inside Vitrine's state)
 that restore byte for byte and replay exactly (below), memory views (System Bus, Chip RAM), the 68000's registers and disassembly, the period monitors as bezels
@@ -72,7 +74,8 @@ MAME's own Akiko protocol (a TOC command, no compare registers) does not boot th
   loads the buttons (blue, red, yellow, green, forward, reverse, play, then 1, active low) while it is high, each rising
   edge of the fire line (the CIA's output) shifts it, and pin 9 reads its top bit. Controls: Fire (red), Fire 2
   (blue), Yellow, Green, Forward, Reverse, Play. International Karate + starts from it.
-- **Discs:** the CD slot takes a cue sheet with its files (a zip, or a .cue whose files share its name) or an ISO,
+- **Discs:** the CD slot takes a cue sheet with its files (a zip, or a .cue whose files share its name), a CHD or an
+  ISO,
   through `devices/storage/optical/cd_image`. A disc is in the state by its hash only.
 
 Tested (local, Redump dumps): International Karate + and Fly Harder boot to their titles and attract screens.
@@ -112,7 +115,7 @@ Open items:
 - **IPF:** weak bits (the extended ADF can't carry them), and **Datastorm** (SPS 1555): its loader reads its tracks
   cleanly but keeps re-reading cylinder 1 and recalibrating, the same from a plain ADF of its sectors, so the cause is
   not the IPF conversion.
-- **Hard disks:** one drive (vAmiga has four); a disk over 128 MB would be left out of vAmiga's snapshot, so a state
+- **Hard disks:** a disk over 128 MB would be left out of vAmiga's snapshot, so a state
   could not restore it; every savestate and rewind point carries the whole disk, which is costly for large disks.
 - **vAmigaTS** as a regression suite (section 3).
 - **WHDLoad:** packs with several slaves start the one their icon names; options are passed on only from that icon. A

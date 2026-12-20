@@ -78,3 +78,5 @@ texture, the sound its audio stream at 48 kHz, the savestate its snapshot.
 Vitrine's own files in the folder above are named `amiga_core.*` and `amiga_keyboard.*`, not `amiga.*` and
 `keyboard.*`: Windows file names ignore case, and vAmiga's `#include "Amiga.h"` and `"Keyboard.h"` would otherwise
 find Vitrine's headers first.
+- `Components/CIA/CIA.h`, `.cpp`: the parallel port's lines as a device drives them (`vitrineParallelData`,
+  `vitrineParallelStatus`), for the four-player adapter.

@@ -297,6 +297,11 @@ void Machine::set_joystick(int port, bool up, bool down, bool left, bool right, 
   }
 }
 
+void Machine::set_parallel(std::uint8_t data, std::uint8_t status) {
+  impl_->amiga.ciaA.vitrineParallelData = data;
+  impl_->amiga.ciaB.vitrineParallelStatus = status;
+}
+
 void Machine::set_cd32_buttons(int port, std::uint8_t pressed) {
   vamiga::ControlPort& control_port = port == 1 ? impl_->amiga.controlPort1 : impl_->amiga.controlPort2;
   control_port.joystick.vitrineCd32Buttons = pressed;
@@ -409,12 +414,29 @@ int Machine::drive_cylinder(int drive) const { return static_cast<int>(drive_for
 
 std::uint64_t Machine::drive_steps(int drive) const { return drive_for(impl_->amiga, drive).vitrineSteps; }
 
-std::optional<std::string> Machine::attach_hard_drive(std::span<const std::uint8_t> image) {
+namespace {
+
+vamiga::HardDrive& hard_drive(vamiga::Amiga& amiga, int unit) {
+  switch (unit) {
+  case 1:
+    return amiga.hd1;
+  case 2:
+    return amiga.hd2;
+  case 3:
+    return amiga.hd3;
+  default:
+    return amiga.hd0;
+  }
+}
+
+} // namespace
+
+std::optional<std::string> Machine::attach_hard_drive(int unit, std::span<const std::uint8_t> image) {
   try {
     auto hdf = std::make_unique<retro::vault::HDFFile>();
     hdf->init(image.data(), static_cast<vamiga::isize>(image.size()));
-    impl_->amiga.hd0.init(std::move(hdf));
-    impl_->emulator.set(vamiga::Opt::HDC_CONNECT, 1, {0});
+    hard_drive(impl_->amiga, unit).init(std::move(hdf));
+    impl_->emulator.set(vamiga::Opt::HDC_CONNECT, 1, {unit});
     hard_reset();
     return std::nullopt;
   } catch (const std::exception& error) {
@@ -422,9 +444,9 @@ std::optional<std::string> Machine::attach_hard_drive(std::span<const std::uint8
   }
 }
 
-void Machine::detach_hard_drive() {
-  impl_->emulator.set(vamiga::Opt::HDC_CONNECT, 0, {0});
-  impl_->amiga.hd0.detach();
+void Machine::detach_hard_drive(int unit) {
+  impl_->emulator.set(vamiga::Opt::HDC_CONNECT, 0, {unit});
+  hard_drive(impl_->amiga, unit).detach();
   hard_reset();
 }
 

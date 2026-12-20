@@ -122,6 +122,9 @@ std::shared_ptr<const devices::optical::CdImage> cd_from_image(std::span<const s
   using devices::optical::CdImage;
   const bool bundle = image.size() >= kCdBundleMagic.size() &&
                       std::memcmp(image.data(), kCdBundleMagic.data(), kCdBundleMagic.size()) == 0;
+  if (!bundle && CdImage::is_chd(image)) {
+    return std::make_shared<const CdImage>(CdImage::from_chd(std::vector<std::uint8_t>(image.begin(), image.end())));
+  }
   if (!bundle) {
     // a cue sheet on its own is text naming files that aren't here
     const std::string head(image.begin(),

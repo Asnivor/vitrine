@@ -360,6 +360,14 @@ public:
     }
     reset_button_ = controller_.add_button("Reset", "Power");
     power_button_ = controller_.add_button("Power", "Power");
+    // The four-player adapter on the parallel port: two more one-button sticks (Commodore's Amiga Mail IX-1)
+    if (sync.get_string("parallel") == "4player") {
+      for (const char* player : {"P3", "P4"}) {
+        for (const char* name : {"Up", "Down", "Left", "Right", "Fire"}) {
+          parallel_buttons_.push_back(controller_.add_button(std::string(player) + " " + name, "Joystick"));
+        }
+      }
+    }
 
     // ---- media ----
     for (int drive = 0; drive < drive_count_; ++drive) {
@@ -368,9 +376,14 @@ public:
     }
     hard_drive_slot_ = slots_.size();
     slots_.push_back({"dh0", "Hard disk (DH0:)", {"hdf", "hdz", "lha", "lzh"}});
+    // more hard disks on the same controller (a WHDLoad pack boots from DH0 only)
+    hard_drive_count_ = std::stoi(sync.get_string("hard_disks"));
+    for (int unit = 1; unit < hard_drive_count_; ++unit) {
+      slots_.push_back({"dh" + std::to_string(unit), "Hard disk (DH" + std::to_string(unit) + ":)", {"hdf", "hdz"}});
+    }
     if (machine_->has_cd()) {
       cd_slot_ = slots_.size();
-      slots_.push_back({"cd", "CD", {"cue", "iso"}});
+      slots_.push_back({"cd", "CD", {"cue", "chd", "iso"}});
     }
 
     chip_domain_.emplace("Chip RAM", std::span<std::uint8_t>(machine_->chip_ram(), machine_->chip_ram_size()));
@@ -415,7 +428,7 @@ public:
   }
 
   void sync_state(StateArchive& archive) override {
-    archive.section("amiga", 3, [&] {
+    archive.section("amiga", 4, [&] {
       archive.sync("frame", counters_.frame);
       archive.sync("lag_count", counters_.lag_count);
       archive.sync("is_lag", counters_.is_lag);
@@ -424,6 +437,11 @@ public:
       }
       if (archive.section_version() >= 2) {
         disks_[hard_drive_slot_].sync_state(archive, "dh0");
+        if (archive.section_version() >= 4) {
+          for (int unit = 1; unit < hard_drive_count_; ++unit) {
+            disks_[hard_drive_slot_ + static_cast<std::size_t>(unit)].sync_state(archive, "dh" + std::to_string(unit));
+          }
+        }
         // The controls as last sent to the machine, which is told of changes only (its own side of them is in the
         // snapshot below).
         std::vector<std::uint8_t> keys(previous_keys_.begin(), previous_keys_.end());
@@ -511,6 +529,28 @@ private:
     } else {
       machine_->set_mouse(1, input.axis(mouse_x_), input.axis(mouse_y_), input.pressed(mouse_left_),
                           input.pressed(mouse_right_));
+    }
+    if (!parallel_buttons_.empty()) {
+      // the data lines: P3's up, down, left, right on bits 0-3, P4's on 4-7; P3's fire on SEL, P4's on BUSY; all
+      // pulled low by a closed switch
+      const auto held = [&](std::size_t index) { return input.pressed(parallel_buttons_[index]); };
+      std::uint8_t data = 0xFF;
+      for (std::size_t bit = 0; bit < 4; ++bit) {
+        if (held(bit)) {
+          data = static_cast<std::uint8_t>(data & ~(1u << bit));
+        }
+        if (held(5 + bit)) {
+          data = static_cast<std::uint8_t>(data & ~(1u << (4 + bit)));
+        }
+      }
+      std::uint8_t status = 0xFF;
+      if (held(4)) {
+        status = static_cast<std::uint8_t>(status & ~0x04u); // SEL
+      }
+      if (held(9)) {
+        status = static_cast<std::uint8_t>(status & ~0x01u); // BUSY
+      }
+      machine_->set_parallel(data, status);
     }
     const bool reset = input.pressed(reset_button_);
     if (reset && !reset_down_) {
@@ -631,11 +671,12 @@ private:
       machine_->insert_cd(entry == nullptr ? nullptr : amiga::cd_from_image(entry->value));
       return;
     }
-    if (slot == hard_drive_slot_) {
-      // Fitting or removing the drive restarts the machine (see Machine::attach_hard_drive).
+    if (slot >= hard_drive_slot_ && slot < hard_drive_slot_ + static_cast<std::size_t>(hard_drive_count_)) {
+      // Fitting or removing a drive restarts the machine (see Machine::attach_hard_drive).
+      const int unit = static_cast<int>(slot - hard_drive_slot_);
       if (entry == nullptr) {
-        machine_->detach_hard_drive();
-      } else if (const auto error = machine_->attach_hard_drive(prepare(entry->value))) {
+        machine_->detach_hard_drive(unit);
+      } else if (const auto error = machine_->attach_hard_drive(unit, prepare(entry->value))) {
         throw std::runtime_error("The hard disk image could not be used: " + *error);
       }
       return;
@@ -741,8 +782,9 @@ private:
   std::vector<KeyButton> key_buttons_;
   std::vector<bool> previous_keys_;
   std::vector<std::size_t> joystick_buttons_;
-  bool cd32_pads_ = false;                 // the sticks are CD32 pads
-  std::vector<std::size_t> port1_buttons_; // a stick in port 1 (empty: the mouse is there)
+  std::vector<std::size_t> parallel_buttons_; // P3's and P4's sticks on the four-player adapter
+  bool cd32_pads_ = false;                    // the sticks are CD32 pads
+  std::vector<std::size_t> port1_buttons_;    // a stick in port 1 (empty: the mouse is there)
   std::size_t mouse_x_ = 0;
   std::size_t mouse_y_ = 0;
   std::size_t mouse_left_ = 0;
@@ -754,8 +796,9 @@ private:
   std::vector<MediaSlot> slots_;
   amiga::WhdloadKit whdload_kit_; // WHDLoad and the Kickstarts its packs may need, when the firmware has them
   int kickstart_version_ = 0;
+  int hard_drive_count_ = 1;
   std::size_t hard_drive_slot_ = 0;                                            // after the floppy drives
-  std::array<MediaQueue<std::vector<std::uint8_t>>, kDriveCount + 2> disks_{}; // by slot
+  std::array<MediaQueue<std::vector<std::uint8_t>>, kDriveCount + 5> disks_{}; // by slot: floppies, hard disks, CD
   std::size_t cd_slot_ = SIZE_MAX;                                             // the CD32's drive, after the hard disk
   BusDomain bus_;
   std::optional<ByteSpanDomain> chip_domain_;
@@ -825,10 +868,18 @@ public:
           "drives", "Floppy drives", "The floppy drives connected (DF0 is built in).", "1",
           {{"1", "DF0 only"}, {"2", "DF0 and DF1"}, {"3", "DF0 to DF2"}, {"4", "DF0 to DF3"}});
       schema.for_models({"a500", "a500plus", "a600", "a2000", "a1200", "a4000"}); // the CD32 has none
+      schema.add_enum("hard_disks", "Hard disks",
+                      "The hard disk units on the controller: DH0 (which boots, and takes WHDLoad packs) and up to "
+                      "three more.",
+                      "1", {{"1", "DH0"}, {"2", "DH0 and DH1"}, {"3", "DH0 to DH2"}, {"4", "DH0 to DH3"}});
       schema.group("Ports").add_enum("port1", "Port 1",
                                      "What is plugged into the first control port: the mouse, or a joystick for "
                                      "two-player games (P1's controls).",
                                      "mouse", {{"mouse", "Mouse"}, {"joystick", "Joystick"}});
+      schema.add_enum("parallel", "Parallel port",
+                      "What is plugged into the parallel port: nothing, or the four-player adapter that two more "
+                      "one-button joysticks (P3 and P4) plug into, as Dyna Blaster, Super Skidmarks or Kick Off 2 use.",
+                      "none", {{"none", "Nothing"}, {"4player", "Four-player adapter"}});
       schema.add_enum(
           "stick_buttons", "Joystick buttons",
           "The joysticks' fire buttons: one, as Commodore's and most of the day's, or the two or three of a "

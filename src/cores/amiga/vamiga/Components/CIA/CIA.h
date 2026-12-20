@@ -705,6 +705,9 @@ public:
 
     // Emulates the reception of a keycode from the keyboard
     void setKeyCode(u8 keyCode);
+
+    // Vitrine: the parallel port's data lines as a device drives them (port B's inputs; 0xFF: nothing)
+    u8 vitrineParallelData = 0xFF;
 };
 
 
@@ -717,6 +720,9 @@ class CIAB final : public CIA {
 public:
     
     CIAB(Amiga& ref) : CIA(ref, 1) { };
+
+    // Vitrine: the parallel port's BUSY (bit 0), POUT (bit 1) and SEL (bit 2) lines as a device drives them
+    u8 vitrineParallelStatus = 0xFF;
 
 private:
 

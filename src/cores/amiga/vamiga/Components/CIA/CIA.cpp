@@ -953,7 +953,7 @@ CIAA::portBinternal() const
 u8
 CIAA::portBexternal() const
 {
-    return 0xFF;
+    return vitrineParallelData; // Vitrine: see CIA.h
 }
 
 void
@@ -1010,8 +1010,8 @@ CIAB::portAexternal() const
 {
     u8 result = 0xFF;
 
-    // Parallel port
-    // NOT IMPLEMENTED
+    // Parallel port (Vitrine: the lines a device drives, see CIA.h)
+    result &= u8(vitrineParallelStatus | 0xF8);
 
     // Shared between parallel and serial port
     if (serialPort.getRI()) CLR_BIT(result, 2);
