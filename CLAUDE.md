@@ -110,6 +110,13 @@ Movies depend on this.
 - **Never** put every component of a type in one flat folder, MAME-style.
 - Each component folder holds its sources, tests and a README recording where it was ported from.
 
+**Model cards**
+- Every model a core offers gets its launcher card, `ui/models/<core id>/<model value>.png`, in the same change
+  that adds the model.
+- Each card is a freely licensed photograph (Wikimedia Commons), cut out and scaled to 480 pixels wide, credited
+  in `ui/models/README.md`.
+- Where no free photograph of a model exists, a sibling with the same case stands in, and the README says so.
+
 **Movies** use a Vitrine-specific extension, `.vtm`, never `.bk2`.
 
 **Firmware**

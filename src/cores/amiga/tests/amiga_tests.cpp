@@ -22,6 +22,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <vector>
 
@@ -63,6 +64,17 @@ std::unique_ptr<host::Session> boot(const std::map<std::string, std::string>& sy
     SKIP("Missing local Amiga firmware: " + error);
   }
   return session;
+}
+
+// The media bay's slot with this id ("df0", "dh0", "cd"): its number moves with the drives fitted.
+std::size_t slot(emu::MediaBay& bay, std::string_view id) {
+  for (std::size_t i = 0; i < bay.slots().size(); ++i) {
+    if (bay.slots()[i].id == id) {
+      return i;
+    }
+  }
+  FAIL("no slot " << id);
+  return 0;
 }
 
 void run(host::Session& session, int frames) {
@@ -304,10 +316,10 @@ TEST_CASE("Amiga 500: Workbench 1.3 boots from an HDF in DH0, and the state carr
   auto* bay = session->core().service<emu::MediaBay>();
   REQUIRE(bay != nullptr);
   const auto slots = bay->slots();
-  REQUIRE(slots.size() == 2); // DF0 and the hard disk
-  CHECK(slots[1].id == "dh0");
+  REQUIRE(slots.size() == 3); // DF0, DF1 (two drives, the default) and the hard disk
+  CHECK(slots[2].id == "dh0");
   // A floppy image is an OFS volume, and an HDF without an RDB is a bare partition: the same bytes.
-  bay->add(1, read_file(kWorkbench13), "workbench13.hdf");
+  bay->add(slot(*bay, "dh0"), read_file(kWorkbench13), "workbench13.hdf");
   run(*session, 1500);
   // The Workbench screen (0x05A blue) with its title bar: the startup-sequence ran from DH0.
   CHECK(share(*session, 0xFF0055AAu) > 0.5);
@@ -464,7 +476,7 @@ TEST_CASE("Amiga 600: a WHDLoad pack in DH0 boots into the game (local)", "[amig
   auto session = boot({{"model", "a600"}, {"fast_ram", "2048"}});
   auto* bay = session->core().service<emu::MediaBay>();
   REQUIRE(bay != nullptr);
-  bay->add(1, read_file(lha_path), lha_path.filename().string());
+  bay->add(slot(*bay, "dh0"), read_file(lha_path), lha_path.filename().string());
   run(*session, 1500);
   // The Psygnosis owl and Lemmings' menu are far more colourful than Kickstart's or the Shell's screens.
   CHECK(colours(*session).size() > 12);
@@ -494,7 +506,7 @@ TEST_CASE("Amiga 500: a WHDLoad pack on Kickstart 1.3 is refused with the WHDLoa
   REQUIRE(bay != nullptr);
   std::string preset;
   try {
-    bay->add(1, read_file(lha_path), lha_path.filename().string());
+    bay->add(slot(*bay, "dh0"), read_file(lha_path), lha_path.filename().string());
   } catch (const emu::MediaNeedsConfig& need) {
     preset = need.preset();
   }
@@ -787,21 +799,20 @@ TEST_CASE("Amiga: programmed horizontal blanking, on AGA with ECSENA and EXTBLKE
   // blanking from Denise's position 400 to 600 (super-hires steps), texels 256 to 456 (Denise counts from 144 at
   // texel 0). The monitor centres the 114-cycle line, so the picture starts 72 texels before the line: columns 328 to
   // 528 are black on the A1200. ECS Denise has no HBSTRT/HBSTOP: the A600 shows them red.
-  const std::vector<std::uint8_t> code{
-      0x41, 0xF9, 0x00, 0xDF, 0xF0, 0x00,  // lea $DFF000,a0
-      0x31, 0x7C, 0x7F, 0xFF, 0x00, 0x9A,  // INTENA off
-      0x31, 0x7C, 0x7F, 0xFF, 0x00, 0x96,  // DMACON off
-      0x31, 0x7C, 0x0F, 0x00, 0x01, 0x80,  // COLOR00 red
-      0x31, 0x7C, 0x02, 0x01, 0x01, 0x00,  // BPLCON0 COLOR, ECSENA
-      0x31, 0x7C, 0x0C, 0x01, 0x01, 0x06,  // BPLCON3 EXTBLKEN
-      0x31, 0x7C, 0x00, 0x32, 0x01, 0xC4,  // HBSTRT
-      0x31, 0x7C, 0x00, 0x4B, 0x01, 0xC6,  // HBSTOP
-      0x31, 0x7C, 0x00, 0x00, 0x01, 0xCC,  // VBSTRT
-      0x31, 0x7C, 0x00, 0x19, 0x01, 0xCE,  // VBSTOP
-      0x31, 0x7C, 0x00, 0x71, 0x01, 0xC0,  // HTOTAL
-      0x31, 0x7C, 0x02, 0x0C, 0x01, 0xC8,  // VTOTAL
-      0x31, 0x7C, 0x1B, 0xA8, 0x01, 0xDC,  // BEAMCON0
-      0x60, 0xFE};
+  const std::vector<std::uint8_t> code{0x41, 0xF9, 0x00, 0xDF, 0xF0, 0x00, // lea $DFF000,a0
+                                       0x31, 0x7C, 0x7F, 0xFF, 0x00, 0x9A, // INTENA off
+                                       0x31, 0x7C, 0x7F, 0xFF, 0x00, 0x96, // DMACON off
+                                       0x31, 0x7C, 0x0F, 0x00, 0x01, 0x80, // COLOR00 red
+                                       0x31, 0x7C, 0x02, 0x01, 0x01, 0x00, // BPLCON0 COLOR, ECSENA
+                                       0x31, 0x7C, 0x0C, 0x01, 0x01, 0x06, // BPLCON3 EXTBLKEN
+                                       0x31, 0x7C, 0x00, 0x32, 0x01, 0xC4, // HBSTRT
+                                       0x31, 0x7C, 0x00, 0x4B, 0x01, 0xC6, // HBSTOP
+                                       0x31, 0x7C, 0x00, 0x00, 0x01, 0xCC, // VBSTRT
+                                       0x31, 0x7C, 0x00, 0x19, 0x01, 0xCE, // VBSTOP
+                                       0x31, 0x7C, 0x00, 0x71, 0x01, 0xC0, // HTOTAL
+                                       0x31, 0x7C, 0x02, 0x0C, 0x01, 0xC8, // VTOTAL
+                                       0x31, 0x7C, 0x1B, 0xA8, 0x01, 0xDC, // BEAMCON0
+                                       0x60, 0xFE};
   for (const char* model : {"a1200", "a600"}) {
     INFO(model);
     auto session = boot({{"model", model}});

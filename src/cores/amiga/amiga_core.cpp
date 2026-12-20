@@ -1011,12 +1011,17 @@ public:
     return kSettings;
   }
 
-  std::vector<std::string> per_model_sync_keys() const override { return {"chip_ram", "slow_ram", "stick_buttons"}; }
+  std::vector<std::string> per_model_sync_keys() const override {
+    return {"chip_ram", "slow_ram", "stick_buttons", "drives"};
+  }
   std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
     const ModelInfo& info = model_info(model);
     return {{"chip_ram", SettingValue(std::to_string(info.chip_ram_kb))},
             {"slow_ram", SettingValue(std::to_string(info.slow_ram_kb))},
-            {"stick_buttons", SettingValue(std::string(info.model == Model::CD32 ? "cd32" : "1"))}};
+            {"stick_buttons", SettingValue(std::string(info.model == Model::CD32 ? "cd32" : "1"))},
+            // two drives, as most Amigas had: an external DF1 on the wedge machines, a second internal one in the
+            // big boxes; the CDTV its one external 1011 (the CD32 has none, whatever this says)
+            {"drives", SettingValue(std::string(info.model == Model::CDTV ? "1" : "2"))}};
   }
 
   std::vector<MachinePreset> presets() const override {
