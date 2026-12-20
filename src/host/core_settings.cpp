@@ -73,6 +73,7 @@ emu::SettingsValues load_sync_settings(const Config& config, const emu::CoreFact
       sync.set(key, own.get(key));
     }
   }
+  fit_to_model(factory, sync);
   return sync;
 }
 
@@ -95,6 +96,105 @@ void save_sync_settings(Config& config, const emu::CoreFactory& factory, const e
     }
     set_config_value(config, path + "/" + key, sync.get(key));
   }
+}
+
+std::vector<std::string> fit_to_model(const emu::CoreFactory& factory, emu::SettingsValues& sync) {
+  std::vector<std::string> changed;
+  const auto* field = model_field(factory);
+  if (field == nullptr) {
+    return changed;
+  }
+  const std::string model = sync.get_string(field->key);
+  const auto defaults = factory.model_sync_defaults(model);
+  for (const auto& f : factory.sync_schema().fields()) {
+    if (&f == field) {
+      continue;
+    }
+    const auto own = defaults.find(f.key);
+    const emu::SettingValue fallback = own != defaults.end() ? own->second : f.default_value;
+    const auto& value = sync.get(f.key);
+    emu::SettingValue wanted = value;
+    if (!f.available_on(model)) {
+      wanted = fallback;
+    } else if (f.type == emu::SettingType::Enum && !f.option_available(std::get<std::string>(value), model)) {
+      wanted = fallback;
+      if (!f.option_available(std::get<std::string>(wanted), model)) {
+        for (const auto& option : f.options) {
+          if (f.option_available(option.value, model)) {
+            wanted = option.value;
+            break;
+          }
+        }
+      }
+    }
+    if (wanted != value) {
+      sync.set(f.key, wanted);
+      changed.push_back(f.key);
+    }
+  }
+  return changed;
+}
+
+namespace {
+
+// Every key some preset sets: a preset that leaves one out means its default.
+std::vector<std::string> preset_keys(const emu::CoreFactory& factory) {
+  std::vector<std::string> keys;
+  for (const auto& preset : factory.presets()) {
+    for (const auto& [key, value] : preset.values) {
+      if (std::ranges::find(keys, key) == keys.end()) {
+        keys.push_back(key);
+      }
+    }
+  }
+  return keys;
+}
+
+} // namespace
+
+std::optional<std::string> matching_preset(const emu::CoreFactory& factory, const emu::SettingsValues& sync) {
+  auto keys = preset_keys(factory);
+  for (const auto& key : factory.per_model_sync_keys()) {
+    if (std::ranges::find(keys, key) == keys.end()) {
+      keys.push_back(key);
+    }
+  }
+  for (const auto& preset : factory.presets()) {
+    emu::SettingsValues expected = sync;
+    if (!apply_preset(factory, expected, preset.id)) {
+      continue;
+    }
+    // settings no preset speaks of (the video standard, the clock) don't tell presets apart
+    if (std::ranges::all_of(keys, [&](const std::string& key) { return expected.get(key) == sync.get(key); })) {
+      return preset.id;
+    }
+  }
+  return std::nullopt;
+}
+
+bool apply_preset(const emu::CoreFactory& factory, emu::SettingsValues& sync, std::string_view id) {
+  const auto presets = factory.presets();
+  const auto preset = std::ranges::find_if(presets, [&](const emu::MachinePreset& p) { return p.id == id; });
+  if (preset == presets.end()) {
+    return false;
+  }
+  const auto* field = model_field(factory);
+  for (const auto& key : preset_keys(factory)) {
+    if (field == nullptr || key != field->key) {
+      sync.set(key, factory.sync_schema().find(key)->default_value);
+    }
+  }
+  if (field != nullptr) {
+    if (const auto model = preset->values.find(field->key); model != preset->values.end()) {
+      sync.set(field->key, model->second);
+    }
+    apply_model_defaults(factory, sync);
+  }
+  for (const auto& [key, value] : preset->values) {
+    sync.set(key, value);
+  }
+  fit_to_model(factory, sync);
+  return true;
 }
 
 } // namespace vitrine::host

@@ -34,4 +34,17 @@ void apply_model_defaults(const emu::CoreFactory& factory, emu::SettingsValues& 
 // one, which keeps its own.
 void save_sync_settings(Config& config, const emu::CoreFactory& factory, const emu::SettingsValues& sync);
 
+// Puts every sync setting the model can't have (or an option it can't take) back to the model's default, else the
+// schema's, else the first option it can take, so the values always describe a machine that can exist. Returns the
+// keys it changed.
+std::vector<std::string> fit_to_model(const emu::CoreFactory& factory, emu::SettingsValues& sync);
+
+// The preset these values are, if any (its values all match, and the model's other per-model settings are at their
+// defaults).
+[[nodiscard]] std::optional<std::string> matching_preset(const emu::CoreFactory& factory,
+                                                         const emu::SettingsValues& sync);
+
+// Sets a preset's values (its model's defaults first). False for an unknown id.
+bool apply_preset(const emu::CoreFactory& factory, emu::SettingsValues& sync, std::string_view id);
+
 } // namespace vitrine::host

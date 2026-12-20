@@ -3,6 +3,9 @@
 
 #include "frontend/settings_screen.h"
 
+#include "emu/core.h"
+#include "host/core_settings.h"
+
 #include <RmlUi/Core.h>
 
 #include <stdexcept>
@@ -27,7 +30,10 @@ struct RowView {
   bool error = false;
   bool stacked = false;  // many or long options: they go under the text, the row's full width
   Rml::Vector<OptionView> options;
+  Rml::String heading; // the section this row starts (empty: it continues the one above)
 };
+
+constexpr const char* kPresetKey = "__preset";
 
 struct BindView {
   Rml::String name;
@@ -68,6 +74,7 @@ struct SettingsScreen::Impl {
   bool is_binding_tab = false;
   Rml::String note;
   Rml::Vector<RowView> rows;
+  Rml::Vector<Rml::String> problems; // the machine's sheet: combinations its core refuses
   Rml::Vector<BindView> binds;
   bool restart_visible = false;
   std::vector<bool> dirty;  // per settings page
@@ -87,15 +94,54 @@ struct SettingsScreen::Impl {
     is_binding_tab = current >= static_cast<int>(pages.size());
     rows.clear();
     binds.clear();
+    problems.clear();
     restart_visible = false;
     if (SettingsPage* page = current_page()) {
       note = page->note;
       restart_visible = page->apply_on_restart && dirty[static_cast<std::size_t>(current)];
+      // The model the values describe, which decides the settings and options shown.
+      std::string model;
+      if (page->factory != nullptr) {
+        if (const auto* field = host::model_field(*page->factory)) {
+          model = page->values.get_string(field->key);
+        }
+        if (const auto presets = page->factory->presets(); !presets.empty()) {
+          const auto chosen = host::matching_preset(*page->factory, page->values);
+          RowView row;
+          row.key = kPresetKey;
+          row.label = "Preset";
+          row.kind = "enum";
+          row.text = chosen.value_or("custom");
+          row.description = "A ready-made machine; choosing one sets the settings below. Custom: your own choice.";
+          for (const auto& preset : presets) {
+            row.options.push_back({preset.id, preset.label});
+            if (chosen == preset.id) {
+              row.description = preset.description;
+            }
+          }
+          if (!chosen) {
+            row.options.push_back({"custom", "Custom"});
+          }
+          row.stacked = true;
+          rows.push_back(std::move(row));
+        }
+        for (const auto& problem : page->factory->check(page->values)) {
+          problems.push_back(problem);
+        }
+      }
+      std::string group;
       for (const auto& field : page->values.schema().fields()) {
         if (!page->fields.empty() && std::find(page->fields.begin(), page->fields.end(), field.key) == page->fields.end()) {
           continue;
         }
+        if (!model.empty() && !field.available_on(model)) {
+          continue;
+        }
         RowView row;
+        if (field.group != group) {
+          row.heading = field.group;
+          group = field.group;
+        }
         row.key = field.key;
         row.label = field.label;
         row.description = field.description;
@@ -111,6 +157,9 @@ struct SettingsScreen::Impl {
           {
             std::size_t chars = 0;
             for (const auto& o : field.options) {
+              if (!model.empty() && !field.option_available(o.value, model)) {
+                continue;
+              }
               row.options.push_back({o.value, o.label});
               chars += o.label.size();
             }
@@ -138,7 +187,16 @@ struct SettingsScreen::Impl {
       return;
     }
     try {
+      const auto* model_field = page->factory != nullptr ? host::model_field(*page->factory) : nullptr;
+      const std::string model_before = model_field != nullptr ? page->values.get_string(model_field->key) : "";
       apply(page->values);
+      if (page->factory != nullptr) {
+        // another model brings its own defaults for its per-model settings (the host keeps the ones chosen)
+        if (model_field != nullptr && key != kPresetKey && page->values.get_string(model_field->key) != model_before) {
+          host::apply_model_defaults(*page->factory, page->values);
+        }
+        host::fit_to_model(*page->factory, page->values);
+      }
     } catch (const emu::SettingsError&) {
       for (auto& row : rows) {
         if (row.key == key) {
@@ -181,6 +239,7 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
     row.RegisterMember("error", &RowView::error);
     row.RegisterMember("stacked", &RowView::stacked);
     row.RegisterMember("options", &RowView::options);
+    row.RegisterMember("heading", &RowView::heading);
   }
   ctor.RegisterArray<Rml::Vector<RowView>>();
   if (auto bind = ctor.RegisterStruct<BindView>()) {
@@ -201,6 +260,8 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
   ctor.Bind("is_binding_tab", &s.is_binding_tab);
   ctor.Bind("note", &s.note);
   ctor.Bind("rows", &s.rows);
+  ctor.RegisterArray<Rml::Vector<Rml::String>>();
+  ctor.Bind("problems", &s.problems);
   ctor.Bind("binds", &s.binds);
   ctor.Bind("restart_visible", &s.restart_visible);
 
@@ -224,6 +285,15 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
     }
     const auto key = args[0].Get<Rml::String>();
     const auto value = args[1].Get<Rml::String>();
+    if (key == kPresetKey) {
+      const SettingsPage* page = s.current_page();
+      if (page == nullptr || page->factory == nullptr || value == "custom") {
+        return;
+      }
+      const emu::CoreFactory& factory = *page->factory;
+      s.edited(key, [&](emu::SettingsValues& v) { host::apply_preset(factory, v, value); });
+      return;
+    }
     s.edited(key, [&](emu::SettingsValues& v) { v.set(key, value); });
   });
   ctor.BindEventCallback("edit", [&s](Rml::DataModelHandle, Rml::Event& ev, Args args) {

@@ -26,8 +26,42 @@ SettingsSchema& SettingsSchema::add(SettingField field) {
   if (find(field.key) != nullptr) {
     throw SettingsError("duplicate setting key: " + field.key);
   }
+  field.group = group_;
   fields_.push_back(std::move(field));
   return *this;
+}
+
+SettingsSchema& SettingsSchema::group(std::string name) {
+  group_ = std::move(name);
+  return *this;
+}
+
+SettingsSchema& SettingsSchema::for_models(std::vector<std::string> models) {
+  if (fields_.empty()) {
+    throw SettingsError("for_models before any setting");
+  }
+  fields_.back().models = std::move(models);
+  return *this;
+}
+
+SettingsSchema& SettingsSchema::option_models(std::string_view key, std::string_view value,
+                                              std::vector<std::string> models) {
+  auto it = std::find_if(fields_.begin(), fields_.end(), [&](const SettingField& f) { return f.key == key; });
+  if (it == fields_.end() || it->type != SettingType::Enum ||
+      std::none_of(it->options.begin(), it->options.end(), [&](const SettingOption& o) { return o.value == value; })) {
+    throw SettingsError("option_models: no option " + std::string(value) + " of " + std::string(key));
+  }
+  it->option_models[std::string(value)] = std::move(models);
+  return *this;
+}
+
+bool SettingField::available_on(std::string_view model) const {
+  return models.empty() || std::find(models.begin(), models.end(), model) != models.end();
+}
+
+bool SettingField::option_available(std::string_view value, std::string_view model) const {
+  const auto it = option_models.find(std::string(value));
+  return it == option_models.end() || std::find(it->second.begin(), it->second.end(), model) != it->second.end();
 }
 
 SettingsSchema& SettingsSchema::add_bool(std::string key, std::string label, std::string description,

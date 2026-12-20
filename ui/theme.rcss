@@ -637,6 +637,28 @@ body {
 
 .notice.visible { opacity: 1; transform: translateY(0dp); }
 
+.offer {
+  position: absolute;
+  bottom: 22dp;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: 480dp;
+  padding: 14dp 16dp;
+  box-sizing: border-box;
+  border-radius: 12dp;
+  background-color: #141a26f8;
+  border: 1dp #5b8cff;
+  font-size: 14dp;
+  color: #e8ecf3;
+  pointer-events: auto;
+}
+.offer-text { text-align: center; line-height: 19dp; }
+.offer-buttons { display: flex; flex-direction: row; justify-content: center; margin-top: 12dp; }
+.offer-buttons .button { margin: 0 6dp; }
+.button.quiet { background-color: #2b3449; color: #c9d1e0; }
+.button.quiet:hover, .button.quiet:focus { background-color: #3a4560; }
+
 .info {
   position: absolute;
   bottom: 18dp;
@@ -766,6 +788,27 @@ body {
 .row-label { font-weight: 500; color: #e8ecf3; }
 .row-desc { margin-top: 3dp; font-size: 12dp; line-height: 17dp; color: #7f8aa0; }
 .row-control { flex: 0 1 auto; }
+/* a section of the machine's sheet (docs/machine-configuration.md) */
+.group-heading {
+  margin-top: 22dp;
+  padding-bottom: 6dp;
+  border-bottom: 1dp #2c3650;
+  font-size: 12dp;
+  font-weight: 600;
+  letter-spacing: 1dp;
+  text-transform: uppercase;
+  color: #8fb0ff;
+}
+.row.preset { background-color: #141b2a; padding-left: 10dp; padding-right: 10dp; border-radius: 8dp; }
+.problem {
+  margin-top: 12dp;
+  padding: 8dp 12dp;
+  border-radius: 8dp;
+  background-color: #2a1616;
+  border: 1dp #6b2a2a;
+  font-size: 13dp;
+  color: #f3b0b0;
+}
 
 .switch {
   position: relative;
@@ -2147,6 +2190,8 @@ body .dropdown-sheet {
 .osk.amiga .osk-key.modifier, .osk.amiga .osk-key.accent { background-color: #b9b4a8; color: #2c2b28; }
 .osk.amiga .osk-key:hover { background-color: #fffcf2; }
 .osk.amiga .osk-key.down { background-color: #e6702e; color: #ffffff; }
+.osk.amiga .osk-label { color: #2c2b28; }  /* dark legends on every key, as the A500's */
+.osk.amiga .osk-key.down .osk-label { color: #ffffff; }
 .osk.archimedes { background-color: #d1cfc4; border-color: #8f9089; }
 .osk.archimedes .osk-row { height: 44dp; }
 .osk.archimedes .osk-key { background-color: #edece5; color: #242826; border-color: #a5a69d; }

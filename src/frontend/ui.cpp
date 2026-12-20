@@ -330,6 +330,9 @@ struct Ui::Impl {
   Rml::String status;
   Rml::String notice;
   bool notice_visible = false;
+  Rml::String offer;
+  Rml::String offer_action;
+  std::function<void()> offer_accept;
   Uint64 notice_until = 0;
   Rml::String info;
   Rml::String input_text;
@@ -698,6 +701,22 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("status", &s.status);
     ctor.Bind("notice", &s.notice);
     ctor.Bind("notice_visible", &s.notice_visible);
+    ctor.Bind("offer", &s.offer);
+    ctor.Bind("offer_action", &s.offer_action);
+    ctor.BindEventCallback("offer_accept", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      auto accept = std::move(s.offer_accept);
+      s.offer.clear();
+      s.offer_accept = nullptr;
+      s.hud_model.DirtyVariable("offer");
+      if (accept) {
+        accept();
+      }
+    });
+    ctor.BindEventCallback("offer_dismiss", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.offer.clear();
+      s.offer_accept = nullptr;
+      s.hud_model.DirtyVariable("offer");
+    });
     ctor.Bind("info", &s.info);
     ctor.Bind("input_text", &s.input_text);
     ctor.Bind("menu_key", &s.menu_key);
@@ -1705,6 +1724,22 @@ void Ui::notify(const std::string& text) {
   s.notice_until = SDL_GetTicks() + kNoticeMilliseconds;
   s.hud_model.DirtyVariable("notice");
   s.hud_model.DirtyVariable("notice_visible");
+}
+
+void Ui::offer(const std::string& text, const std::string& action, std::function<void()> accept) {
+  auto& s = *impl_;
+  s.offer = text;
+  s.offer_action = action;
+  s.offer_accept = std::move(accept);
+  s.hud_model.DirtyVariable("offer");
+  s.hud_model.DirtyVariable("offer_action");
+}
+
+void Ui::clear_offer() {
+  auto& s = *impl_;
+  s.offer.clear();
+  s.offer_accept = nullptr;
+  s.hud_model.DirtyVariable("offer");
 }
 
 void Ui::set_info(const std::string& text) {

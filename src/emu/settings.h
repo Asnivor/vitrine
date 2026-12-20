@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <map>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -39,6 +40,16 @@ struct SettingField {
   std::int64_t min = std::numeric_limits<std::int64_t>::min();
   std::int64_t max = std::numeric_limits<std::int64_t>::max();
   std::vector<SettingOption> options;  // Enum only
+  // Where it is shown and when it applies (docs/machine-configuration.md): its section on the machine's sheet (empty:
+  // the top), the models (values of the core's "model" or "machine" setting) that have it (empty: every model), and
+  // for an enum the options only some models can take (option value -> those models).
+  std::string group;
+  std::vector<std::string> models;
+  std::map<std::string, std::vector<std::string>> option_models;
+
+  // Whether a machine of that model has this setting, and can take this option.
+  [[nodiscard]] bool available_on(std::string_view model) const;
+  [[nodiscard]] bool option_available(std::string_view value, std::string_view model) const;
 };
 
 class SettingsError : public std::runtime_error {
@@ -55,6 +66,13 @@ public:
                            std::vector<SettingOption> options);
   SettingsSchema& add_string(std::string key, std::string label, std::string description, std::string default_value);
 
+  // The section the fields added after this go in (empty: the top).
+  SettingsSchema& group(std::string name);
+  // The models the field added last exists on.
+  SettingsSchema& for_models(std::vector<std::string> models);
+  // The models an enum's option exists on (throws SettingsError for an unknown key or value).
+  SettingsSchema& option_models(std::string_view key, std::string_view value, std::vector<std::string> models);
+
   [[nodiscard]] const std::vector<SettingField>& fields() const { return fields_; }
   [[nodiscard]] const SettingField* find(std::string_view key) const;
   [[nodiscard]] std::size_t index_of(std::string_view key) const;  // throws SettingsError if unknown
@@ -63,6 +81,7 @@ private:
   SettingsSchema& add(SettingField field);
 
   std::vector<SettingField> fields_;
+  std::string group_;
 };
 
 // A full set of values for one schema. Always complete and valid: every field has a value that

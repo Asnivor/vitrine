@@ -100,6 +100,11 @@ const DriveSounds::Samples& DriveSounds::samples(const std::string& kind) {
     if (s.bump.empty()) {
       s.bump = s.step;
     }
+    // optional: a disk going in and coming out (from this mechanism's folder only; another's would be wrong)
+    if (dir == dir_ / kind) {
+      s.insert = load_wav(dir / "insert.wav");
+      s.eject = load_wav(dir / "eject.wav");
+    }
     s.loaded = !s.motor_loop.empty();
   }
   return it->second;
@@ -120,7 +125,7 @@ void DriveSounds::frame(std::span<std::int16_t> frame, std::span<const emu::Driv
       continue;
     }
     if (!seen.known) {  // first sight: a motor already running just hums; no backlog of steps
-      seen = {true, d.motor, d.steps, d.bumps};
+      seen = {true, d.motor, d.steps, d.bumps, d.disk};
       if (d.motor) {
         voices_.push_back({&s.motor_loop, 0, 0, true, 0, i, true, kMotorLevel});
       }
@@ -149,6 +154,14 @@ void DriveSounds::frame(std::span<std::int16_t> frame, std::span<const emu::Driv
       const std::size_t limit = k + 1 < steps ? static_cast<std::size_t>(spacing) : 0;
       voices_.push_back({sound, 0, static_cast<std::int64_t>(k) * spacing, false, 0, i, false, 1.0f, true, limit});
     }
+    // a disk put in or taken out, where the mechanism has the sound
+    if (d.disk != seen.disk) {
+      const auto& sound = d.disk ? s.insert : s.eject;
+      if (!sound.empty()) {
+        voices_.push_back({&sound, 0, 0, false, 0, i, false, 1.0f, true});
+      }
+    }
+    seen.disk = d.disk;
     seen.motor = d.motor;
     seen.steps = d.steps;
     seen.bumps = d.bumps;

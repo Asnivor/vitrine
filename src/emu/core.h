@@ -100,6 +100,15 @@ protected:
   [[nodiscard]] virtual void* query_service(ServiceId) { return nullptr; }
 };
 
+// A named machine configuration (docs/machine-configuration.md): the model and the sync settings that differ from its
+// defaults. Choosing one only sets those values; movies and states hold the values, never the preset.
+struct MachinePreset {
+  std::string id;          // "a500-a501"
+  std::string label;       // "Amiga 500 with the A501 (1 MB)"
+  std::string description; // one line for the machine's sheet
+  std::map<std::string, SettingValue> values;
+};
+
 class CoreFactory {
 public:
   virtual ~CoreFactory() = default;
@@ -121,6 +130,12 @@ public:
   [[nodiscard]] virtual std::map<std::string, SettingValue> model_sync_defaults(std::string_view /*model*/) const {
     return {};
   }
+
+  // Named configurations, in the order they are offered.
+  [[nodiscard]] virtual std::vector<MachinePreset> presets() const { return {}; }
+  // Combinations of sync settings this core refuses beyond what each model can have (the schema says that), each
+  // as a sentence for the machine's sheet; create() throws for them too.
+  [[nodiscard]] virtual std::vector<std::string> check(const SettingsValues& /*sync*/) const { return {}; }
 
   // Throws on failure (missing firmware, invalid settings combination...).
   [[nodiscard]] virtual std::unique_ptr<Core> create(const CoreCreateParams& params) const = 0;

@@ -177,6 +177,8 @@ private:
   // Machine settings saved but not yet in the running machine (it restarts to apply them).
   [[nodiscard]] bool sync_settings_pending() const;
   void restart_machine(bool new_settings, std::optional<emu::SettingsValues> sync = std::nullopt);
+  void offer_preset_for_media(std::size_t slot, std::vector<std::filesystem::path> paths,
+                              const emu::MediaNeedsConfig& need);
   void insert_queued_disk(int index);
   void core_menu(const std::string& id);
   // An RZX recording played from its start, on the model it was made on, paused first with a notice

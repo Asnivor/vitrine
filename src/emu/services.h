@@ -8,7 +8,9 @@
 #include <functional>
 #include <optional>
 #include <span>
+#include <stdexcept>
 #include <string>
+#include <utility>
 #include <string_view>
 #include <vector>
 
@@ -398,6 +400,19 @@ struct MediaSlot {
   std::string label;  // shown in the UI
   std::vector<std::string> extensions;  // lower-case, without the dot
   bool queues = true;  // false: a medium is applied at once (a snapshot), nothing waits behind it
+};
+
+// A medium the machine can't take as it is configured, but a preset could (a WHDLoad pack on Kickstart 1.3): thrown by
+// MediaBay::add. The host may offer to restart the machine as that preset with the medium; it never changes the
+// machine by itself (docs/machine-configuration.md).
+class MediaNeedsConfig : public std::runtime_error {
+public:
+  MediaNeedsConfig(const std::string& message, std::string preset)
+      : std::runtime_error(message), preset_(std::move(preset)) {}
+  [[nodiscard]] const std::string& preset() const { return preset_; }
+
+private:
+  std::string preset_;
 };
 
 // A file from an archive, offered to a slot together with the others (see merge_files).

@@ -12,6 +12,7 @@ or recorded videos. Each folder is one mechanism, named by the `kind` a core rep
 | `motor_stop.wav` | the motor spinning down |
 | `step.wav` | one step of the head (a seek plays it once per track, at the drive's step rate) |
 | `bump.wav` | optional: the head knocking against its stop (the 1541's, when its DOS steps past track 1); without it a bump plays the step |
+| `insert.wav`, `eject.wav` | optional: a disk going in and coming out (played when the core reports the change); only a mechanism's own folder's are used |
 
 All are 48 kHz, 16-bit mono.
 
@@ -25,7 +26,8 @@ https://commons.wikimedia.org/wiki/File:CPC6128_loading_Turbo_Esprit_from_floppy
 `3.5inch/` was cut from **"Amiga 2000 loading Lotus Turbo Challenge 2 from floppy disk"** by
 **Morn**, on Wikimedia Commons:
 https://commons.wikimedia.org/wiki/File:Amiga_2000_loading_Lotus_Turbo_Challenge_2_from_floppy_disk.flac
-(an Amiga 2000's 3.5-inch drive). It plays for the Pentagon's drive and the +3's 3.5" option. The
+(an Amiga 2000's 3.5-inch drive), licensed CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/);
+the clips are cut and changed from it, as described here, and stay under CC BY-SA 4.0. It plays for the Pentagon's drive and the +3's 3.5" option. The
 recording has no spin-down (it fades out), so `motor_stop.wav` is the running motor slowed by a third
 and faded over 0.6 s. `tools/generators/cut_drive_sounds_35.py` makes the set from the recording.
 
@@ -65,3 +67,8 @@ Licence of `3inch/` and `3.5inch/`: **Creative Commons Attribution-ShareAlike 4.
 https://creativecommons.org/licenses/by-sa/4.0/. These excerpts are adapted from the recordings
 (cut, joined into a loop, faded, slowed) and are shared under the same licence. They are data files
 shipped alongside Vitrine, not part of its GPL-licensed program code.
+
+`3.5inch/insert.wav` and `eject.wav` were cut from **"Amiga 600 floppy drive sounds"** by **asiekierka**
+(OpenGameArt, https://opengameart.org/content/amiga-600-floppy-drive-sounds, and Freesound,
+https://freesound.org/people/asiekierka/packs/34759/), CC0: `floppy_insert.ogg` and `floppy_eject.ogg`, trimmed, faded
+and levelled by `tools/generators/cut_drive_sounds_35_insert.py`.

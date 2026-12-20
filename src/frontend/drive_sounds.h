@@ -15,8 +15,9 @@
 
 namespace vitrine::frontend {
 
-// Disk drive sounds (backlog 8): the motor spinning up, running and spinning down, and the head
-// stepping (and knocking against its stop: bump.wav, the 1541's), from recordings of the real
+// Disk drive sounds (backlog 8): the motor spinning up, running and spinning down, the head
+// stepping (and knocking against its stop: bump.wav, the 1541's), and a disk going in and coming
+// out (insert.wav, eject.wav, where the mechanism has them), from recordings of the real
 // mechanism (sounds/<kind>/). They are mixed into the sound the
 // user hears, after the machine's own audio and outside emulation, so movies, savestates and video
 // dumps are untouched. The drive state comes from the core's DriveActivity service, once a frame.
@@ -36,7 +37,8 @@ public:
 private:
   struct Samples {
     std::vector<std::int16_t> motor_start, motor_loop, motor_stop, step;  // mono, 48 kHz
-    std::vector<std::int16_t> bump;  // the head against its stop (the 1541's), else the step
+    std::vector<std::int16_t> bump;          // the head against its stop (the 1541's), else the step
+    std::vector<std::int16_t> insert, eject; // a disk going in and coming out; empty: silent
     bool loaded = false;
   };
   struct Voice {
@@ -65,6 +67,7 @@ private:
     bool motor = false;
     std::uint64_t steps = 0;
     std::uint64_t bumps = 0;
+    bool disk = false;
   };
 
   const Samples& samples(const std::string& kind);

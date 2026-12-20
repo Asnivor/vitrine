@@ -26,7 +26,9 @@
       </div>
 
       <div data-if="!is_binding_tab">
-        <div class="row" data-for="row : rows" data-class-stacked="row.stacked">
+        <div data-for="row : rows">
+        <div class="group-heading" data-if="row.heading != ''">{{ row.heading }}</div>
+        <div class="row" data-class-stacked="row.stacked" data-class-preset="row.key == '__preset'">
           <div class="row-text">
             <div class="row-label">{{ row.label }}</div>
             <div class="row-desc">{{ row.description }}</div>
@@ -43,6 +45,8 @@
                    data-attr-value="row.text" data-event-change="edit(row.key)"/>
           </div>
         </div>
+        </div>
+        <div class="problem" data-for="p : problems">{{ p }}</div>
       </div>
 
       <div data-if="is_binding_tab">

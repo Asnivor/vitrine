@@ -2017,6 +2017,7 @@ void App::open_core_settings(const std::string& tab) {
                                           "Machine > Reset or Power off and on), and are stored with savestates "
                                           "and movies.",
                    std::move(saved_sync), true, sync_pending});
+  pages.back().factory = &factory;  // groups, the model's own settings, presets
   if (!factory.settings_schema().fields().empty()) {
     pages.push_back({"core", "Picture & sound", "Cosmetic options for the " + system + ". They apply immediately.",
                      session_->settings(), false});
@@ -3564,9 +3565,44 @@ void App::insert_media_files(std::size_t slot, std::vector<std::filesystem::path
       text += "  ·  skipped " + std::to_string(r.errors.size()) + ": " + r.errors.front();
     }
     notify(text);
+  } catch (const emu::MediaNeedsConfig& need) {
+    offer_preset_for_media(slot, std::move(paths), need);
   } catch (const std::exception& e) {
     notify(std::string("Could not insert: ") + e.what());
   }
+}
+
+// A medium this machine can't take but one of its presets could (a WHDLoad pack on Kickstart 1.3): the user may
+// restart as that preset with the medium; the machine is never changed by itself (docs/machine-configuration.md).
+void App::offer_preset_for_media(std::size_t slot, std::vector<std::filesystem::path> paths,
+                                 const emu::MediaNeedsConfig& need) {
+  const auto presets = session_->factory().presets();
+  const auto preset = std::ranges::find_if(presets, [&](const emu::MachinePreset& p) { return p.id == need.preset(); });
+  if (preset == presets.end()) {
+    notify(std::string("Could not insert: ") + need.what());
+    return;
+  }
+  const auto* bay = session_->core().service<emu::MediaBay>();
+  const std::string slot_id = bay != nullptr ? bay->slots()[slot].id : std::string();
+  ui_->offer(std::string(need.what()) + ".", "Restart as " + preset->label,
+             [this, slot_id, paths = std::move(paths), id = preset->id] {
+               if (!session_) {
+                 return;
+               }
+               auto values = session_->sync_settings();
+               host::apply_preset(session_->factory(), values, id);
+               host::save_sync_settings(config_, session_->factory(), values);
+               save_config();
+               restart_machine(true, values);
+               // the new machine's slots may be laid out differently: the medium goes to the slot of the same id
+               const auto* now = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+               for (std::size_t i = 0; now != nullptr && i < now->slots().size(); ++i) {
+                 if (now->slots()[i].id == slot_id) {
+                   insert_media_files(i, paths);
+                   break;
+                 }
+               }
+             });
 }
 
 // Dropping files on the window: a movie plays and firmware installs; media go to the first slot that

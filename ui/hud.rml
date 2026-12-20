@@ -15,6 +15,14 @@
   </div>
   <div class="status" data-class-visible="status != ''" data-class-below-bar="bar_visible">{{ status }}</div>
   <div class="notice" data-class-visible="notice_visible">{{ notice }}</div>
+  <!-- an offer the user answers (a medium that needs another machine: restart as a preset?) -->
+  <div class="offer" data-if="offer != ''">
+    <div class="offer-text">{{ offer }}</div>
+    <div class="offer-buttons">
+      <div class="button" data-event-click="offer_accept()">{{ offer_action }}</div>
+      <div class="button quiet" data-event-click="offer_dismiss()">Not now</div>
+    </div>
+  </div>
   <div class="info" data-if="info != ''">{{ info }}</div>
   <div class="movie-badge" data-if="movie_badge != ''" data-class-recording="movie_recording" data-class-below-bar="bar_visible" data-class-wide="movie_badge_wide">{{ movie_badge }}</div>
   <div class="input-display" data-if="input_text != ''">{{ input_text }}</div>

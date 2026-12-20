@@ -155,6 +155,9 @@ public:
 
   // A short message that fades out after a few seconds (replaces any current one).
   void notify(const std::string& text);
+  // A question in the HUD with one action and "Not now", kept until answered (or replaced by another offer).
+  void offer(const std::string& text, const std::string& action, std::function<void()> accept);
+  void clear_offer();
   // The optional readout in the corner (FPS, frame counter). Empty hides it.
   void set_info(const std::string& text);
   // The datacorder: a cassette whose reels show the tape's progress, labelled with the tape's name.

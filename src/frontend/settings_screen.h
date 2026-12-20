@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "emu/core.h"
 #include "emu/settings.h"
 
 #include <filesystem>
@@ -33,6 +34,9 @@ public:
     bool apply_on_restart = false;
     bool pending = false;  // apply_on_restart: these values were changed and the machine not yet restarted
     std::vector<std::string> fields = {};  // the keys shown, in schema order (empty: all of them)
+    // The machine's sheet: its core, for the model's own settings and options, its presets and the combinations it
+    // refuses (docs/machine-configuration.md). nullptr elsewhere.
+    const emu::CoreFactory* factory = nullptr;
   };
   struct BindingRow {
     std::string name;   // control name or hotkey id

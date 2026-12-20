@@ -96,3 +96,88 @@ TEST_CASE("Per-model sync settings: model defaults yield to values given explici
   host::apply_model_defaults(f, sync, {"joystick"});
   CHECK(sync.get_string("joystick") == "Kempston");
 }
+
+namespace {
+
+// A core whose models differ in what they have (docs/machine-configuration.md): only "big" has the expansion, only
+// "big" takes 2 MB, and two presets.
+class Configurable final : public emu::CoreFactory {
+public:
+  Configurable() {
+    info_.id = "configurable";
+    schema_.group("Model").add_enum("model", "Model", "", "small", {{"small", "Small"}, {"big", "Big"}});
+    schema_.group("Memory").add_enum("ram", "RAM", "", "1", {{"1", "1 MB"}, {"2", "2 MB"}});
+    schema_.option_models("ram", "2", {"big"});
+    schema_.group("Expansions").add_bool("expansion", "Expansion", "", false).for_models({"big"});
+    schema_.add_bool("turbo", "Turbo", "", false);
+  }
+  [[nodiscard]] const emu::CoreInfo& info() const override { return info_; }
+  [[nodiscard]] const emu::SettingsSchema& sync_schema() const override { return schema_; }
+  [[nodiscard]] const emu::SettingsSchema& settings_schema() const override { return empty_; }
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    return {
+        {"small", "Small", "", {{"model", std::string("small")}}},
+        {"big-full", "Big, full", "", {{"model", std::string("big")}, {"ram", std::string("2")}, {"expansion", true}}},
+        {"big", "Big", "", {{"model", std::string("big")}}}};
+  }
+  [[nodiscard]] std::unique_ptr<emu::Core> create(const emu::CoreCreateParams&) const override {
+    throw std::logic_error("not for running");
+  }
+
+private:
+  emu::CoreInfo info_;
+  emu::SettingsSchema schema_;
+  emu::SettingsSchema empty_;
+};
+
+} // namespace
+
+TEST_CASE("Machine configuration: the schema keeps groups and what each model has", "[host][config]") {
+  const Configurable f;
+  const auto& fields = f.sync_schema().fields();
+  CHECK(fields[0].group == "Model");
+  CHECK(fields[2].group == "Expansions");
+  CHECK(fields[3].group == "Expansions"); // the group carries on to the fields after it
+  CHECK(fields[2].available_on("big"));
+  CHECK_FALSE(fields[2].available_on("small"));
+  CHECK(fields[3].available_on("small"));
+  CHECK(fields[1].option_available("1", "small"));
+  CHECK_FALSE(fields[1].option_available("2", "small"));
+  CHECK_THROWS_AS(emu::SettingsSchema().option_models("nothing", "1", {}), emu::SettingsError);
+}
+
+TEST_CASE("Machine configuration: values a model can't have go back to what it can", "[host][config]") {
+  const Configurable f;
+  emu::SettingsValues sync(f.sync_schema());
+  sync.set("model", std::string("big"));
+  sync.set("ram", std::string("2"));
+  sync.set("expansion", true);
+  CHECK(host::fit_to_model(f, sync).empty());
+  sync.set("model", std::string("small"));
+  const auto changed = host::fit_to_model(f, sync);
+  CHECK(changed.size() == 2);
+  CHECK(sync.get_string("ram") == "1");
+  CHECK_FALSE(sync.get_bool("expansion"));
+}
+
+TEST_CASE("Machine configuration: presets set their values and are recognised, Custom otherwise", "[host][config]") {
+  const Configurable f;
+  emu::SettingsValues sync(f.sync_schema());
+  CHECK(host::matching_preset(f, sync) == "small");
+  REQUIRE(host::apply_preset(f, sync, "big-full"));
+  CHECK(sync.get_string("model") == "big");
+  CHECK(sync.get_string("ram") == "2");
+  CHECK(sync.get_bool("expansion"));
+  CHECK(host::matching_preset(f, sync) == "big-full");
+  // a preset that leaves a setting out means its default: "big" is not "big-full"
+  REQUIRE(host::apply_preset(f, sync, "big"));
+  CHECK(sync.get_string("ram") == "1");
+  CHECK_FALSE(sync.get_bool("expansion"));
+  CHECK(host::matching_preset(f, sync) == "big");
+  // a setting no preset speaks of doesn't matter; one changed by hand makes it Custom
+  sync.set("turbo", true);
+  CHECK(host::matching_preset(f, sync) == "big");
+  sync.set("expansion", true);
+  CHECK_FALSE(host::matching_preset(f, sync));
+  CHECK_FALSE(host::apply_preset(f, sync, "nothing"));
+}

@@ -115,20 +115,29 @@ std::vector<MediaFile> read_media_files(const std::filesystem::path& path, const
   const ZipReader zip(data);
   auto names = zip.names();
   std::ranges::sort(names);
-  std::erase_if(names, [](const std::string& n) { return n.empty() || n.back() == '/'; });
 
-  // Files that make one medium only together come first: the core decides.
+  // Files that make one medium only together come first: the core decides. They are offered with the archive's
+  // folders (names ending in '/', no bytes), as merge_archive offers them when the medium is read again: an empty
+  // folder can matter (a WHDLoad pack's save folder).
+  {
+    std::vector<std::vector<std::uint8_t>> all_contents;
+    std::vector<emu::NamedFile> all_files;
+    all_contents.reserve(names.size());
+    for (const auto& n : names) {
+      all_contents.push_back(to_bytes(*zip.read(n)));
+    }
+    for (std::size_t i = 0; i < names.size(); ++i) {
+      all_files.push_back({names[i], all_contents[i]});
+    }
+    if (auto merged = bay.merge_files(slot, all_files)) {
+      return {{utf8(path.filename()), utf8(path) + "|*", std::move(*merged)}};
+    }
+  }
+  std::erase_if(names, [](const std::string& n) { return n.empty() || n.back() == '/'; });
   std::vector<std::vector<std::uint8_t>> contents;
-  std::vector<emu::NamedFile> files;
   contents.reserve(names.size());
   for (const auto& n : names) {
     contents.push_back(to_bytes(*zip.read(n)));
-  }
-  for (std::size_t i = 0; i < names.size(); ++i) {
-    files.push_back({names[i], contents[i]});
-  }
-  if (auto merged = bay.merge_files(slot, files)) {
-    return {{utf8(path.filename()), utf8(path) + "|*", std::move(*merged)}};
   }
 
   std::vector<MediaFile> out;
