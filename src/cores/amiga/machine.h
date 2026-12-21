@@ -150,6 +150,9 @@ public:
   [[nodiscard]] std::size_t chip_ram_size() const;
   [[nodiscard]] CpuRegisters registers() const;
   [[nodiscard]] std::string disassemble(std::uint32_t address, int& length) const;
+  // While set, called with each instruction's address before it runs (the exec hook and the trace logger). Not part
+  // of the state; it must not change the machine. An empty function removes it.
+  void set_step_hook(std::function<void(std::uint32_t pc)> hook);
 
 private:
   struct Impl;

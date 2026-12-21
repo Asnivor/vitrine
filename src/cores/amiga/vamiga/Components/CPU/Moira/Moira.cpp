@@ -239,6 +239,9 @@ Moira::execute()
         // Fast path: Call the instruction handler and return
         //
 
+        // Vitrine: see Moira.h
+        if (vitrineStepHook) vitrineStepHook(vitrineStepContext, reg.pc0);
+
         try {
             (this->*exec[queue.ird])(queue.ird);
         } catch (const std::exception &exc) {
@@ -291,6 +294,9 @@ Moira::execute()
             sync((compat == Compatibility::MUSASHI) ? 1 : 2);
             return clock - start;
         }
+
+        // Vitrine: see Moira.h
+        if (vitrineStepHook) vitrineStepHook(vitrineStepContext, reg.pc0);
 
         // If logging is enabled, record the executed instruction
         if (flags & LOGGING) {

@@ -21,6 +21,8 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <format>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
@@ -304,6 +306,8 @@ class AmigaCore final : public Core,
                         private OnScreenKeyboard,
                         private Debuggable,
                         private Disassembler,
+                        private Tracer,
+                        private ExecHooks,
                         private SaveRam {
 public:
   explicit AmigaCore(const CoreCreateParams& params) {
@@ -622,6 +626,10 @@ protected:
       return static_cast<Debuggable*>(this);
     case ServiceId::Disassembler:
       return static_cast<Disassembler*>(this);
+    case ServiceId::Tracer:
+      return static_cast<Tracer*>(this);
+    case ServiceId::ExecHooks:
+      return static_cast<ExecHooks*>(this);
     case ServiceId::SaveRam:
       return machine_->cd_nvram().empty() ? nullptr : static_cast<SaveRam*>(this);
     default:
@@ -914,6 +922,42 @@ private:
     return {std::move(text), length};
   }
 
+  // ---- Tracer, ExecHooks: both fed by the 68000's step hook, which is set only while one of them is ----
+
+  std::string trace_header() const override { return "PC      Instruction                     D0-D7, A0-A7, SR"; }
+  void set_trace_sink(std::function<void(const TraceLine&)> sink) override {
+    trace_ = std::move(sink);
+    update_step_hook();
+  }
+  void set_exec_hook(std::function<void(std::uint64_t)> hook) override {
+    exec_ = std::move(hook);
+    update_step_hook();
+  }
+  void update_step_hook() {
+    if (!trace_ && !exec_) {
+      machine_->set_step_hook({});
+      return;
+    }
+    machine_->set_step_hook([this](std::uint32_t pc) {
+      if (exec_) {
+        exec_(pc);
+      }
+      if (trace_) {
+        const amiga::CpuRegisters cpu = machine_->registers();
+        std::string values;
+        for (int index = 0; index < 8; ++index) {
+          values += std::format(" D{}={:08X}", index, cpu.d[index]);
+        }
+        for (int index = 0; index < 8; ++index) {
+          values += std::format(" A{}={:08X}", index, cpu.a[index]);
+        }
+        values += std::format(" SR={:04X}", cpu.sr);
+        int length = 2;
+        trace_({std::format("{:06X}  {}", pc, machine_->disassemble(pc, length)), values});
+      }
+    });
+  }
+
   struct KeyButton {
     std::size_t button;
     std::uint8_t raw_code;
@@ -927,6 +971,8 @@ private:
   std::vector<KeyButton> key_buttons_;
   std::vector<bool> previous_keys_;
   std::vector<std::uint8_t> snapshot_buffer_; // the machine's snapshot, reused from one state to the next
+  std::function<void(const TraceLine&)> trace_;
+  std::function<void(std::uint64_t)> exec_;
   std::vector<std::size_t> joystick_buttons_;
   std::vector<std::size_t> parallel_buttons_; // P3's and P4's sticks on the four-player adapter
   bool cd32_pads_ = false;                    // the sticks are CD32 pads

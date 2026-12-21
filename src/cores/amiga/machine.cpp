@@ -27,6 +27,7 @@
 #include <cmath>
 #include <cstring>
 #include <exception>
+#include <functional>
 #include <string_view>
 
 namespace vitrine::cores::amiga {
@@ -76,6 +77,7 @@ std::int16_t to_s16(float sample) {
 struct Machine::Impl {
   vamiga::Emulator emulator;
   vamiga::Amiga& amiga = emulator.main;
+  std::function<void(std::uint32_t)> step_hook; // see Machine::set_step_hook
   std::vector<std::uint32_t> frame =
       std::vector<std::uint32_t>(static_cast<std::size_t>(Frame::kWidth) * Frame::kMaxHeight);
   std::vector<std::int16_t> audio = std::vector<std::int16_t>(kMaxAudioFramesPerFrame * 2);
@@ -717,6 +719,18 @@ CpuRegisters Machine::registers() const {
   result.usp = cpu.getUSP();
   result.isp = cpu.getISP();
   return result;
+}
+
+void Machine::set_step_hook(std::function<void(std::uint32_t pc)> hook) {
+  impl_->step_hook = std::move(hook);
+  auto& cpu = impl_->amiga.cpu;
+  if (impl_->step_hook) {
+    cpu.vitrineStepContext = impl_.get();
+    cpu.vitrineStepHook = [](void* context, vamiga::u32 pc) { static_cast<Impl*>(context)->step_hook(pc); };
+  } else {
+    cpu.vitrineStepHook = nullptr;
+    cpu.vitrineStepContext = nullptr;
+  }
 }
 
 std::string Machine::disassemble(std::uint32_t address, int& length) const {

@@ -170,7 +170,8 @@ The disk is the same bytes every time: files go on in path order and vAmiga's fi
 game on an A600 with 2 MB of Fast RAM (`[amigawhd]`). Datastorm, whose IPF hangs (below), runs this way.
 
 Open items:
-- **Exec, step and trace hooks** for Vitrine's debugger (vAmiga's own debugger is compiled in but not wired up).
+- ~~Exec and trace hooks~~ (done 2026-12-21: a step hook in vAmiga's Moira feeds Lua's exec hook and the trace logger;
+  a step hook with the stack pointer and interrupts, as the jukebox's ripper uses, is still to do).
 - **The A1000** (its Kickstart is loaded from disk into the WOM).
 - **AGA:** vAmiga's Lisa is marked partial, its 68020 is table-timed; no AGA regression media yet (vAmigaTS's AGA
   tests are the candidate). The A1200's IDE is vAmiga's generic controller (upstream 6.0b2 has native ATA). The CD32

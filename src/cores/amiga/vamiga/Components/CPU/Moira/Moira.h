@@ -450,6 +450,11 @@ public:
      * setClock() to change it.
      */
     void reset();
+
+    // Vitrine: while set, called with each instruction's address before it runs (the Amiga core's exec hook and
+    // trace logger). Not part of the state, never set by the machine itself.
+    void (*vitrineStepHook)(void *context, u32 pc) = nullptr;
+    void *vitrineStepContext = nullptr;
     
     /** @brief Executes a single instruction
      *

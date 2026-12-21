@@ -307,6 +307,31 @@ TEST_CASE("Amiga 500: Insanity Fight boots from its IPF to the language menu (lo
   CHECK(colours(*session).size() > 16);
 }
 
+TEST_CASE("Amiga: the exec hook and the trace see every instruction while set (local)", "[amiga]") {
+  auto session = boot();
+  auto* hooks = session->core().service<emu::ExecHooks>();
+  auto* tracer = session->core().service<emu::Tracer>();
+  REQUIRE(hooks != nullptr);
+  REQUIRE(tracer != nullptr);
+  std::uint64_t executed = 0;
+  std::uint64_t traced = 0;
+  bool rom = false;
+  hooks->set_exec_hook([&](std::uint64_t address) {
+    ++executed;
+    rom = rom || address >= 0xF80000;
+  });
+  tracer->set_trace_sink([&](const emu::TraceLine& line) { traced += line.disassembly.empty() ? 0 : 1; });
+  run(*session, 2);
+  CHECK(executed > 1000); // Kickstart's start-up
+  CHECK(traced == executed);
+  CHECK(rom);
+  hooks->set_exec_hook({});
+  tracer->set_trace_sink({});
+  const auto before = executed;
+  run(*session, 2);
+  CHECK(executed == before);
+}
+
 TEST_CASE("Amiga CD32: no keyboard as sold, one on the AUX socket when chosen (local)", "[amiga][amigacd32]") {
   {
     auto session = boot({{"model", "cd32"}});
