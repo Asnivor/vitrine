@@ -418,7 +418,22 @@ void Machine::hard_reset() {
   impl_->empty_audio();
 }
 
-void Machine::soft_reset() { impl_->emulator.softReset(); }
+// The Reset key (Ctrl-Amiga-Amiga): the reset line resets every device, as vAmiga's soft reset does (it models the
+// RESET instruction), and the CPU as well, which starts again from the vectors in ROM (the overlay is back on).
+// vAmiga's soft reset alone left the CPU running where it was among reset chips, and the machine hung on a black
+// screen. RAM is kept, as on the machine, so reset-proof programs (a RAD: disk, LoadModule's modules) survive; a hard
+// reset would wipe it.
+void Machine::soft_reset() {
+  if (impl_->akiko) {
+    impl_->akiko->reset();
+  }
+  if (impl_->cdtv) {
+    impl_->cdtv->reset();
+  }
+  impl_->emulator.softReset();
+  impl_->amiga.mem.updateMemSrcTables();
+  impl_->amiga.cpu.Moira::reset();
+}
 
 const std::uint32_t* Machine::frame() const { return impl_->frame.data(); }
 

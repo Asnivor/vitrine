@@ -52,6 +52,12 @@ sizes through `std::filesystem` (Windows' `stat` fails from 2 GB), up to 255 hea
 drives 255), and direct SCSI (`HD_SCSICMD`: READ/WRITE 6/10/16, READ CAPACITY, INQUIRY, TEST UNIT READY and the
 like), which PFS3's `PDS\3` uses for everything. vAmiga's controller already had TD64 and NSD for disks beyond 4 GB.
 
+**Resets** (2026-12-21, backlog 30). The Reset control is the keyboard's reset (Ctrl-Amiga-Amiga): every chip and board
+resets, as on the reset line, and so does the CPU, which starts again from the vectors in ROM; RAM is kept, so
+reset-proof programs survive. A program's RESET instruction (exec's ColdReboot, LoadModule) resets the chips and boards
+and leaves the CPU to jump back into the ROM itself. Either way the autoconfig boards (the hard drive controller, the
+RAM boards, the CDTV's DMAC) unconfigure and are found again, so a reboot boots from DH0 again (vAmiga patch).
+
 **Savestates and determinism** (2026-12-20). vAmiga's snapshot left out what it treats as the host's: the audio
 pipeline's running state (the samplers' pending samples, the filters, the master volumes and the sample position), the
 keys held, the mouse and its buttons, and the joystick (which it also cleared after every load). Restored, the sound

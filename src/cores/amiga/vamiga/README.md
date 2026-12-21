@@ -70,6 +70,10 @@ applies Vitrine's edits (its `PATCHES` list) and writes `vamiga.cmake`. To chang
 - `Components/Zorro/HdController.cpp`, `HdControllerTypes.h`: `HD_SCSICMD`, direct SCSI (READ/WRITE 6/10/16, READ
   CAPACITY, INQUIRY, TEST UNIT READY, REQUEST SENSE and the no-ops), listed among the NSD commands; PFS3's `PDS\3`
   uses nothing else.
+- `Components/Zorro/HdController.cpp`, `DiagBoard.cpp`, `RamExpansion.cpp`, `Z3RamExpansion.cpp` (and the CDTV's
+  `VitrineBoard`): every autoconfig board unconfigures on a soft reset too (the RESET instruction and the keyboard's
+  reset pull the reset line), so a reboot, as LoadModule's, finds them again. `Components/Paula/Paula.cpp`: a reset
+  clears the CPU's interrupt lines (a soft reset could come while one was asserted, and a debug assertion fired).
 
 ## Third-party code inside vAmiga
 

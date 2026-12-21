@@ -345,6 +345,29 @@ TEST_CASE("Amiga 500: Workbench 1.3 boots from an HDF in DH0, and the state carr
   CHECK(session->digest() == expected);
 }
 
+TEST_CASE("Amiga 500: after a reset the hard disk boots again (its controller is found anew) (local)",
+          "[amiga][amigahdf][.slow]") {
+  if (!std::filesystem::exists(kWorkbench13)) {
+    SKIP("Missing the local Workbench 1.3 disk");
+  }
+  auto session = boot();
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  bay->add(slot(*bay, "dh0"), read_file(kWorkbench13), "workbench13.hdf");
+  run(*session, 1500);
+  REQUIRE(share(*session, 0xFF0055AAu) > 0.5);
+  // the Reset key (as Ctrl-Amiga-Amiga, or a program's RESET instruction: LoadModule reboots so) pulls the reset line,
+  // and the autoconfig boards are configured again; the hard disk's controller with them
+  auto input = session->make_input();
+  const auto reset = session->controller().find_button("Reset");
+  REQUIRE(reset);
+  input.set_pressed(*reset, true);
+  session->run_frame(input);
+  input.set_pressed(*reset, false);
+  run(*session, 1500);
+  CHECK(share(*session, 0xFF0055AAu) > 0.5); // Workbench again, not Kickstart's insert-disk picture
+}
+
 TEST_CASE("Amiga 500: a hard disk read from its file boots, replays from a state, and its file is left alone (local)",
           "[amiga][amigahdf][.slow]") {
   if (!std::filesystem::exists(kWorkbench13)) {

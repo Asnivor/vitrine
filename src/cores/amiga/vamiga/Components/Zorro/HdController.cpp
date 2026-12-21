@@ -84,13 +84,13 @@ HdController::_didReset(bool hard)
         // Patch Kickstart Rom (1.2 only)
         mem.patchExpansionLib();
 
-        // Set initial state
-        state = pluggedIn() ? BoardState::AUTOCONF : BoardState::SHUTUP;
-        resetHdcState();
-        
         // Wipe out previously recorded usage information
         _metrics = {};
     }
+
+    // Set initial state (Vitrine: on a soft reset too (the RESET instruction and the keyboard's reset pull the reset line, and every autoconfig board unconfigures: a reboot, as LoadModule's, finds it again))
+    state = pluggedIn() ? BoardState::AUTOCONF : BoardState::SHUTUP;
+    resetHdcState();
 }
 
 i64

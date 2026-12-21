@@ -51,9 +51,9 @@ Paula::_didReset(bool hard)
 {
     for (isize i = 0; i < 16; i++) setIntreq[i] = NEVER;
 
-    // This should not be needed...
-    // cpu.setIPL(0);
-    assert(cpu.getIPL() == 0);
+    // Vitrine: a reset clears Paula's interrupt requests, so the CPU's interrupt lines go low (a soft reset, from the
+    // Reset key or a RESET instruction, can come while one is asserted: the assertion this replaces then fired)
+    cpu.setIPL(0);
 }
 
 void

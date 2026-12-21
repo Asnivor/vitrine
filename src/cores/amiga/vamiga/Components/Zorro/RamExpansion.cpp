@@ -24,11 +24,8 @@ RamExpansion::_dump(Category category, std::ostream &os) const
 void
 RamExpansion::_didReset(bool hard)
 {
-    if (hard) {
-
-        // Enter autoconfig state, if FastRam should be emulated
-        state = mem.fastRamSize() ? BoardState::AUTOCONF : BoardState::SHUTUP;
-    }
+    // Enter autoconfig state, if FastRam should be emulated (Vitrine: on a soft reset too (the RESET instruction and the keyboard's reset pull the reset line, and every autoconfig board unconfigures: a reboot, as LoadModule's, finds it again))
+    state = mem.fastRamSize() ? BoardState::AUTOCONF : BoardState::SHUTUP;
 }
 
 bool

@@ -252,7 +252,8 @@ ZorroBoard::shutup()
 void
 VitrineBoard::_didReset(bool hard)
 {
-    if (hard) state = pluggedIn() ? BoardState::AUTOCONF : BoardState::SHUTUP;
+    state = pluggedIn() ? BoardState::AUTOCONF : BoardState::SHUTUP; // on a soft reset too (see HdController)
+    (void)hard;
 }
 
 void
