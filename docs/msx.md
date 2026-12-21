@@ -263,12 +263,7 @@ bits 0 and 1 banks 0 and 1, bit 2 bank 2 only with bit 5) and selects SCC+ mode 
 holds &3F in SCC mode, the SCC+ at &B800 while bank 3 has bit 7 set in SCC+ mode. A bank number outside the
 cartridge's range maps nothing.
 
-- **A tape the MSX records loads back with a byte wrong** (found 2026-12-18 by the round-trip test, hidden as
-  `[.msxtaperoundtrip]` until fixed). `10 PRINT 42`, `CSAVE"T"`, then `CLOAD"T"` on a fresh machine: the file is
-  found and loads, but it lists as `10 PRINT 84`, the number's byte &2A read as &54 (its bits a place out), while
-  the name and the `PRINT` token come through. The recording looks sound (a 2400 Hz leader of 204/227 us halves,
-  1200 Hz halves of 410-430 us), so the fault is in a bit's timing, on the recording or the reading side.
-
+- ~~A tape the MSX records loads back with a byte wrong~~ (fixed 2026-12-21: CSW files played 0.46% fast; backlog 34).
 - MSX turbo R remains out of scope.
 - **More mappers:** Game Master 2, Zemina's, Panasoft, the Konami
   synthesiser's DAC.

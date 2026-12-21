@@ -66,19 +66,26 @@ std::vector<TapeBlock> read_csw(std::span<const std::uint8_t> data) {
   t.set_block_id(0x18);
   t.initial_level = (flags & 1) != 0;
   bool level = !t.initial_level;
-  const int rate = (69888 * 50) / sample_rate;
+  // Samples to tape T-states (3.5 MHz, the deck's unit and the WAV reader's) exactly, from the running total. (It was
+  // a whole 79 T-states a sample against a 3,494,400 Hz reference, so every CSW played 0.46% fast: backlog 34.)
+  constexpr std::int64_t kTstatesPerSecond = 3'500'000;
+  std::int64_t sample_total = 0;
+  std::int64_t tstates_emitted = 0;
   std::size_t idx = 0;
   for (int emitted = 0; idx < pulses.size() && (total_pulses < 0 || emitted < total_pulses); ++emitted) {
-    int samples = pulses[idx++];
+    std::int64_t samples = pulses[idx++];
     if (samples == 0 && idx + 4 <= pulses.size()) {
-      samples = int32(pulses, idx);
+      samples = static_cast<std::uint32_t>(int32(pulses, idx));
       idx += 4;
     }
+    sample_total += samples;
+    const std::int64_t tstates_total = sample_total * kTstatesPerSecond / sample_rate;
     level = !level;
-    t.add_period(samples * rate, level);
+    t.add_period(static_cast<int>(std::min<std::int64_t>(tstates_total - tstates_emitted, 0x7FFFFFFF)), level);
+    tstates_emitted = tstates_total;
   }
   level = !level;
-  t.add_period((69888 * 50) / 10, level);  // closing period
+  t.add_period(kTstatesPerSecond / 10, level); // closing period
   std::vector<TapeBlock> blocks;
   blocks.push_back(std::move(t));
   return blocks;

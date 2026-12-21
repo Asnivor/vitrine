@@ -21,7 +21,8 @@ All MIT (BizHawk team) except UEF, C64 TAP and the detector; changes GPL-3.0-or-
 **Recording (decision 20):** `TapeDeck::record()` takes the machine's tape output (`record_level`) as a block of
 pulses, marked `recorded`, put in at the head when it stops. Recorded blocks are kept in the deck's state with their
 places. `tape_signal` flattens a tape to its runs of level, and `write_csw` and `write_c64_tap` write a whole tape
-out as a CSW (v1, RLE, 44.1 kHz) or a C64 TAP (v1): Vitrine's own code.
+out as a CSW (v2, RLE, 352.8 kHz) or a C64 TAP (v1): Vitrine's own code. CSW samples become 3.5 MHz tape T-states exactly
+(the deck's unit and the WAV reader's), from the running total.
 
 The deck resumes where its motor stopped rather than rewinding (the CPC firmware drops the motor
 between records), and a `stop(false)` lets the gap between records survive a motor stop. Its state

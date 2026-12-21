@@ -255,9 +255,9 @@ TEST_CASE("MSX: BASIC runs what is typed (local)", "[msx][local]") {
   CHECK(screen_text(*s).find(" 42 ") != std::string::npos);
 }
 
-// Hidden until the fault it found is fixed (docs/msx.md, open items): CLOAD finds the file and loads it, but the
-// program comes back as 10 PRINT 84, one byte with its bits a place out (&2A read as &54).
-TEST_CASE("MSX: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[.msxtaperoundtrip]") {
+// The recording loads back and runs. It came back as 10 PRINT 84 (one byte with its bits a place out) while CSW files
+// played 0.46% fast (the reader's whole 79 T-states a sample): fixed 2026-12-21, backlog 34.
+TEST_CASE("MSX: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[msx][local]") {
   if (!have_bios("msx.bios_eu")) {
     SKIP("no European MSX BIOS in tests/data/local/firmware");
   }

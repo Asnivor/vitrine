@@ -148,25 +148,38 @@ std::vector<SignalRun> tape_signal(const std::vector<TapeBlock>& blocks) {
   return runs;
 }
 
+// CSW version 2 at 352,800 Hz (eight times CD audio, 2.8 us a sample): the edges a machine wrote, to within a few
+// microseconds (at 44,100 Hz a sample is 22.7 us). read_csw reads it back exactly.
 std::vector<std::uint8_t> write_csw(const std::vector<TapeBlock>& blocks) {
-  constexpr int kRate = 44100;
-  constexpr double kTstatesPerSecond = 69888.0 * 50;  // (read_csw's reference)
+  constexpr std::int64_t kRate = 352'800;
+  constexpr std::int64_t kTstatesPerSecond = 3'500'000; // tape T-states (read_csw's unit)
   const auto runs = tape_signal(blocks);
-  std::vector<std::uint8_t> out(0x20, 0);
+  std::vector<std::uint8_t> out(0x34, 0);
   const std::string_view sig = "Compressed Square Wave";
   std::copy(sig.begin(), sig.end(), out.begin());
   out[0x16] = 0x1A;
-  out[0x17] = 1;  // version 1.01
-  out[0x18] = 1;
-  out[0x19] = static_cast<std::uint8_t>(kRate & 0xFF);
-  out[0x1A] = static_cast<std::uint8_t>(kRate >> 8);
-  out[0x1B] = 1;  // RLE
-  out[0x1C] = !runs.empty() && runs.front().level ? 1 : 0;  // the first pulse's polarity
-  double carry = 0;
+  out[0x17] = 2; // version 2.00
+  out[0x18] = 0;
+  const auto put32 = [&](std::size_t at, std::uint32_t v) {
+    for (int k = 0; k < 4; ++k) {
+      out[at + static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(v >> (8 * k));
+    }
+  };
+  put32(0x19, static_cast<std::uint32_t>(kRate));
+  put32(0x1D, static_cast<std::uint32_t>(runs.size()));
+  out[0x21] = 1;                                           // RLE
+  out[0x22] = !runs.empty() && runs.front().level ? 1 : 0; // the first pulse's polarity
+  out[0x23] = 0;                                           // no header extension
+  const std::string_view app = "Vitrine";
+  std::copy(app.begin(), app.end(), out.begin() + 0x24);
+  // samples from the running total, so rounding never drifts
+  std::int64_t tstates_total = 0;
+  std::int64_t samples_emitted = 0;
   for (const auto& r : runs) {
-    const double exact = static_cast<double>(r.tstates) * kRate / kTstatesPerSecond + carry;
-    auto samples = static_cast<std::uint32_t>(std::max(1.0, std::floor(exact + 0.5)));
-    carry = exact - samples;
+    tstates_total += r.tstates;
+    const std::int64_t samples_total = (tstates_total * kRate + kTstatesPerSecond / 2) / kTstatesPerSecond;
+    const auto samples = static_cast<std::uint32_t>(std::max<std::int64_t>(1, samples_total - samples_emitted));
+    samples_emitted += samples;
     if (samples <= 255) {
       out.push_back(static_cast<std::uint8_t>(samples));
     } else {

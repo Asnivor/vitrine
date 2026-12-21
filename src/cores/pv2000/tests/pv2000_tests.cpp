@@ -270,9 +270,7 @@ SavedTape record_program(const char* program_line, const char* save_command) {
   const auto blocks = devices::read_csw(out.csw);
   const auto runs = devices::tape_signal(blocks);
   constexpr int kRate = 44100;
-  // The CSW reader's 79 T-state sample step is 0.3% shorter than its reference 3,494,400/44,100; put the
-  // recording's real timing back before sampling it into the WAV.
-  const double csw_fix = (3'494'400.0 / 44'100.0) / 79.0;
+  const double csw_fix = 1.0; // (the CSW reader's T-states are real time, as the WAV's)
   const double tstates_per_sample = 3'500'000.0 / kRate;
   double total_tstates = 0;
   for (const auto& r : runs) {

@@ -65,12 +65,9 @@ constexpr std::size_t kCart16K = 0x4000;
 // The cassette interface's bit clock. Each port &60 access (the ROM's IN in its bit routine and the OUT that
 // follows it) is paced to the clock: two ticks make a bit cell. The fast mode (port &00 bit 2, the BIOS
 // filename's "(F)" option) is four times the slow mode: 300 and 1200 baud, about 11,958 and 2,990 CPU cycles
-// a bit. On reading, the tick is scaled by the CSW readers' 79 T-state sample step (79 / 79.238), so a tape
-// written by the machine's own SAVE and saved as a CSW (or WAV) plays back at the rate the bit routine samples.
-constexpr std::int64_t kTapeTickWriteSlow = 5'979;
-constexpr std::int64_t kTapeTickWriteFast = 1'495;
-constexpr std::int64_t kTapeTickReadSlow = 5'961;
-constexpr std::int64_t kTapeTickReadFast = 1'490;
+// a bit. The same tick reads and writes: tapes (CSW and WAV alike) play back at their recorded speed.
+constexpr std::int64_t kTapeTickSlow = 5'979;
+constexpr std::int64_t kTapeTickFast = 1'495;
 
 const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
@@ -381,11 +378,7 @@ public:
       cpu_.TotalExecutedCycles += tape_tick_ - t;
     }
     const bool fast = (cassette_conf_ & 0x04) != 0;
-    const bool reading = (cassette_conf_ & 0x08) != 0;
-    // A WAV keeps the recorded duration (its reader's samples are 3.5 MHz T-states); a CSW's are 79 T-states
-    const bool csw_rate = reading && !tape_wav_;
-    const auto period = csw_rate ? (fast ? kTapeTickReadFast : kTapeTickReadSlow)
-                                 : (fast ? kTapeTickWriteFast : kTapeTickWriteSlow);
+    const auto period = fast ? kTapeTickFast : kTapeTickSlow;
     tape_tick_ = now() + period;
   }
 
@@ -1075,7 +1068,7 @@ private:
   MediaQueue<std::vector<devices::TapeBlock>> tapes_;
   std::optional<std::size_t> in_deck_;
   bool auto_tape_ = true;
-  bool tape_wav_ = false; // the loaded tape is a WAV (its timings are not CSW's 79-T-state steps)
+  bool tape_wav_ = false; // the loaded tape is a WAV (kept in the state; CSW and WAV now play alike)
   std::vector<std::size_t> tape_buttons_;
   std::array<bool, kTapeButtonCount> tape_held_{};
 

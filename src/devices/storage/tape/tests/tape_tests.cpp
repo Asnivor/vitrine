@@ -293,9 +293,14 @@ TEST_CASE("CSW v2 reads every pulse when long pulses make the stream longer than
     const auto c = read_csw(csw);
     REQUIRE(c.size() == 1);
     REQUIRE(c[0].periods.size() == pulses.size() + 1);  // (and the closing period)
-    const int rate = (69888 * 50) / 44100;
+    // exact: from the running total of samples at 3.5 MHz T-states
+    std::int64_t total = 0;
+    std::int64_t emitted = 0;
     for (std::size_t i = 0; i < pulses.size(); ++i) {
-      CHECK(c[0].periods[i] == pulses[i] * rate);
+      total += pulses[i];
+      const std::int64_t at = total * 3'500'000 / 44100;
+      CHECK(c[0].periods[i] == at - emitted);
+      emitted = at;
     }
   }
 }
@@ -314,7 +319,7 @@ TEST_CASE("CSW v1 and a WAV of the same signal decode to the same pulses", "[tap
   const auto c = read_csw(csw);
   REQUIRE(c.size() == 1);
   REQUIRE(c[0].periods.size() == pulses.size() + 1);
-  CHECK(c[0].periods[0] == 10 * ((69888 * 50) / 44100));
+  CHECK(c[0].periods[0] == 10 * 3'500'000 / 44100); // 793, as a WAV's
 
   // The same pulses as a 16-bit mono WAV (with leading silence-free square wave).
   std::vector<std::uint8_t> wav{'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E', 'f', 'm', 't', ' '};
