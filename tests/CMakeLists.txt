@@ -5,7 +5,9 @@ find_package(Catch2 3 CONFIG REQUIRED)
 include(Catch)
 
 add_executable(vitrine_tests
+  integration/determinism_tests.cpp
   integration/osk_tests.cpp
+  integration/preset_tests.cpp
   support/crt_reports.cpp
   integration/testcore_tests.cpp
   unit/automation/automation_tests.cpp

@@ -13,6 +13,8 @@ All working documents for the project live here. **When you add a document, add 
 | [ui-spike.md](ui-spike.md) | Phase 2 spike: RmlUi on SDL_GPU, findings and recommendation |
 | [media-queue.md](media-queue.md) | Media queues per slot (multi-tape and multi-disk games), and media inside zip archives |
 | [backlog.md](backlog.md) | Requested features not yet scheduled (model images, monitor overlays, on-screen keyboard, animated datacorder...) |
+| [emulation-thread.md](emulation-thread.md) | Design: emulation on its own thread (backlog 29): why (a slow present or frame starves the sound), the Session owned by the emulation thread, calls and posts, the published status, the order of work |
+| [core-audit.md](core-audit.md) | Every core against the standard core's checklist (determinism, settings, firmware, services, licence headers, documents, model cards, presets): the table and the gaps (backlog 25) |
 | [open-items.md](open-items.md) | Every core's unfinished work in one place: the most wanted fixes, each core's open-items section with its headlines, and what isn't recorded elsewhere |
 | [firmware.md](firmware.md) | Every ROM and firmware file each system can use, generated from the cores' declarations (`vitrine-cli firmware --markdown`): required or optional, shipped or not, and the known dumps with sizes and SHA-1s |
 | [open-questions.md](open-questions.md) | Questions waiting for the user's decision, each with what was done meanwhile |
@@ -38,6 +40,7 @@ into that repo and will drift.
 | [fdc-suites.md](fdc-suites.md) | Kevin Thacker's uPD765 suites run on the +3 for the first time: the harness, the six bugs in the Spectrum builds it patches, the skipped tests, results per suite against AIHawk's CPC runs, the failures by kind |
 | [aihawk-backport-log.md](aihawk-backport-log.md) | Running log of fixes Vitrine has made to behaviour AIHawk shares (uPD765 polling, the +3 FDC suite patches...), written for AIHawk's maintainer to backport |
 | [disciple.md](disciple.md) | The MGT DISCiPLE: history, machines (48K, +, 128K, +2), the hardware from the PAL equations (paging at &0001/&0008/&0066/&028E, the boot flip-flop, ports, a WD1772 like the +D's), what it shares with the +D, and the recommendation to build both on one WD1772 and MGT-format implementation |
+| [zxspectrum.md](zxspectrum.md) | The ZX Spectrum core's map: the models, and which document covers each topic (the ULA, ULAplus, tape loading, the disk interfaces, Interface 1, Multiface, the printer, speech, RZX, the jukebox) |
 | [plusd.md](plusd.md) | The MGT +D disk and printer interface: its history and who used it on which machines (48K, 128K, +2; +2A/+3 with Datel's Fixer), the hardware (WD1772, paging, ports, from the PAL equations), G+DOS and the system tape, the MGT disk format and images, the ROM's licence (Datel's permission), test media and the plan |
 | [opus.md](opus.md) | The Opus Discovery disk interface: the setting, firmware and OPD disks, the hardware as built (paging after the fetch, the memory-mapped WD1770 and 6821 PIA, DRQ on the NMI), tests |
 | [zxc-cartridges.md](zxc-cartridges.md) | Paul Farrow's ZXC2/ZXC3/ZXC4 banked Interface 2 cartridges: the board setting, their paging control (the top 64 bytes; the ZXC4's lower area, bank sets and Interface 1/cassette traps), the flash, what isn't modelled, tests |
