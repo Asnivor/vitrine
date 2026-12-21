@@ -96,7 +96,25 @@ has no commercial cassette images. External recordings may need speed adjustment
 - **The Laser tape speed.** Laser BASIC loads its own CSAVE recording only with playback at 107% (the
   `tape_speed` default for the computers). On the real machine a recording loads at normal speed, so a
   timing or polarity difference between the recording (CA2) and playback (inverted CA1) paths is
-  likely: find it and return the default to 100%.
+  likely: find it and return the default to 100%. **Investigated 2026-12-21, cause not found; code
+  left as it was.** The recording and playback paths check out: the CSW's pilot halves are 355 and
+  391 CPU cycles, exactly what the ROM's loops at $E834/$E87B and the standard 6502 timings make
+  (the high half carries the routine's return, the pilot loop's `CLC/DEX/BNE/JSR` and the next call's
+  prologue); the CSW round trip reproduces 746.04 cycles a bit; the deck's T-state ratio cancels
+  between recording and playing and matches the CPU rate. CA1 polarity and edge selection, CSW
+  rounding, interrupts (I=1 during the load), the VDP's access slots (the print's VRAM read returns
+  the real byte), the motor line and the Play/Return lead order make no difference. What remains is
+  the phase of `$F07E`'s first `$F108` after LOADING PROGRAM: it takes the leftover CA1 flag set
+  during the print, so its `Y` is a partial pulse whose size depends only on the chain from the
+  last synced pilot edge (about 3405 CPU cycles: `$E84F`'s 143 cycles, the print's 3177 cycles and
+  the small epilogues) modulo the pilot period (746). At nominal speed that leaves 182 cycles after
+  `$E865`'s delay, Y=20, against a pilot of Y=28/29, so `$F084` sees a rise of exactly 8, restarts,
+  stores the long bit that is the marker's 1 and A5's bit 7 in a row, and then reads from A5 bit 4
+  as `$2C`; the sliding read never recovers. Both the Laser and Salora Manager ROMs (period 970
+  there, Y=36 against a pilot of 40/41) fail the same way in this core. Every instruction in the
+  chain and the print matches the 6502 datasheet, so a faithful 6502 model gives this phase at
+  100%; it only lands in the loader's other accepted window at about 95% or 104-107% tape speed.
+  This matches MAME's note that the Manager "can load its own recordings if you try a few times".
 - **Laser DOS disks.** DOS boots and `DIR` reads the disk, but the only test image (Kaarme) has an
   empty catalogue, and a reconstructed directory entry has not loaded a playable program. A good
   Laser DOS disk image is needed; disk writes are unverified.
