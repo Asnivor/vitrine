@@ -75,6 +75,19 @@ constexpr std::int64_t kFrameCycles = static_cast<std::int64_t>(kLineDots) * kFr
 // which is 16 samples a bit at 1200 baud and 64 at 300 (four rcp clocks a bit at 300).
 constexpr std::int64_t kCassTickCycles = 110; // 2,106,333 / 19,148 = 110 CPU cycles, MAME's cassette timer
 
+// The cassette decoder recovers the bit clock as the hardware does with its phase-locked loop (schematic sheet 51,
+// "Manchester Encoder" and "Manchester Decoder"): the encoder takes its waveform from free-running clock taps, so
+// at 1200 baud a 1 bit toggles a quarter and three quarters of the way through its 16-tick cell and a 0 bit halfway
+// through, and a 300-baud bit is the same pattern over 8 or 4 cycles of its 64-tick cell (8 and 16 transitions for
+// a 1, 8 for a 0). Each cell's transitions sit symmetrically about its centre, so the mean of their times tracks
+// the bit clock; a cell with 1 transition is a 0 bit and one with 2 (or, at 300 baud, 8 or 16) is a 1 bit. Times
+// are fixed point so the state and the decode are deterministic.
+constexpr int kPllShift = 16;
+constexpr std::int64_t kPllPhaseDiv = 4;     // fraction of the cell-mean error added to the next cell start
+constexpr std::int64_t kPllPeriodDiv = 4096; // period trim from the same error
+constexpr std::int64_t kCell1200 = 16;       // cass ticks in a 1200-baud bit cell (1200 Hz clock / 16)
+constexpr std::int64_t kCell300 = 64;        // cass ticks in a 300-baud bit cell
+
 constexpr std::size_t kScreenBase = 0xF080; // the upper-left character
 constexpr std::size_t kVideoRamBase = 0xF000;
 constexpr std::size_t kCharRomBase = 0xF800;
@@ -477,7 +490,7 @@ public:
         ar.sync("lag_count", counters_.lag_count);
         ar.sync("is_lag", counters_.is_lag);
       });
-      ar.section("machine", 2, [&] {
+      ar.section("machine", 3, [&] {
         ar.sync("frame_base", frame_base_);
         ar.sync("next_cass_tick", next_cass_tick_);
         ar.sync("render_line", render_line_);
@@ -486,7 +499,10 @@ public:
         ar.sync("baud1200", baud_1200_);
         ar.sync("rs232", rs232_);
         ar.sync("cass_level", cass_level_);
-        ar.sync("cass_length", cass_length_);
+        if (ar.section_version() < 3) {
+          std::int32_t legacy_cass_length = 0; // the old fixed interval threshold's counter
+          ar.sync("cass_length", legacy_cass_length);
+        }
         ar.sync("rx_line", rx_line_);
         ar.sync("rx_state", rx_state_);
         ar.sync("rx_clock", rx_clock_);
@@ -509,9 +525,25 @@ public:
           ar.sync("tx_rcp_count", tx_rcp_count_);
           ar.sync("tx_fsk_on", tx_fsk_on_);
           ar.sync("tx_fsk_level", tx_fsk_level_);
-          ar.sync("tx_half_left", tx_half_left_);
+          if (ar.section_version() < 3) {
+            std::int32_t legacy_half_ticks = 0; // the old encoder's half-cycle counter
+            ar.sync("tx_half_left", legacy_half_ticks);
+          }
         } else if (ar.is_reading()) {
           reset_uart_transmitter();
+        }
+        if (ar.section_version() >= 3) {
+          ar.sync("tx_cell_tick", tx_cell_tick_);
+          ar.sync("cass_playing", cass_playing_);
+          ar.sync("cass_tick_index", cass_tick_index_);
+          ar.sync("pll_locked", pll_locked_);
+          ar.sync("pll_grid", pll_grid_);
+          ar.sync("pll_period", pll_period_);
+          ar.sync("pll_count", pll_count_);
+          ar.sync("pll_sum", pll_sum_);
+        } else if (ar.is_reading()) {
+          tx_cell_tick_ = 0;
+          reset_cass_pll();
         }
         ar.sync("power_held", power_held_);
         ar.sync("reset_held", reset_held_);
@@ -895,7 +927,17 @@ private:
     tx_rcp_count_ = 0;
     tx_fsk_on_ = false;
     tx_fsk_level_ = true;
-    tx_half_left_ = 0;
+    tx_cell_tick_ = 0;
+  }
+
+  void reset_cass_pll() {
+    cass_playing_ = false;
+    cass_tick_index_ = 0;
+    pll_locked_ = false;
+    pll_grid_ = 0;
+    pll_period_ = (baud_1200_ ? kCell1200 : kCell300) << kPllShift;
+    pll_count_ = 0;
+    pll_sum_ = 0;
   }
 
   void reset_decoder() {
@@ -905,26 +947,68 @@ private:
     rx_data_ = 0;
     rx_line_ = true;
     cass_level_ = false;
-    cass_length_ = 0;
     rcp_count_ = 0;
     next_cass_tick_ = now();
+    reset_cass_pll();
   }
 
-  // One sample tick: the FSK is turned back into the UART's NRZ input (MAME's cassette_tc), then the UART's
-  // receive clock samples it.
+  // One bit cell of the recovered clock is complete: its transition count says whether the bit is a 1, and the
+  // mean of the transition times is the cell's centre, which steers the clock towards the tape's speed.
+  void finish_cass_cell() {
+    const std::int64_t nominal = (baud_1200_ ? kCell1200 : kCell300) << kPllShift;
+    std::int64_t error = 0;
+    bool bit = true; // no transitions is the idle mark
+    if (pll_count_ > 0) {
+      const std::int64_t mean = pll_sum_ / pll_count_;
+      error = mean - (pll_grid_ + pll_period_ / 2);
+      bit = baud_1200_ ? pll_count_ >= 2 : pll_count_ >= 12;
+    }
+    rx_line_ = bit;
+    const std::int64_t limit = (pll_period_ * 3) / 10;
+    error = std::clamp(error, -limit, limit);
+    // Round to nearest on both signs (integer division truncates towards zero).
+    const std::int64_t half_phase = kPllPhaseDiv / 2;
+    const std::int64_t phase_step =
+        (error + (error >= 0 ? half_phase : -half_phase)) / kPllPhaseDiv;
+    const std::int64_t half_period = kPllPeriodDiv / 2;
+    const std::int64_t period_step =
+        (error + (error >= 0 ? half_period : -half_period)) / kPllPeriodDiv;
+    pll_grid_ += pll_period_ + phase_step;
+    pll_period_ = std::clamp(pll_period_ + period_step, nominal * 3 / 4, nominal * 5 / 4);
+    pll_count_ = 0;
+    pll_sum_ = 0;
+  }
+
+  // One sample tick: the cassette's edges drive a cell-mean PLL whose bits feed the UART's NRZ input, then the
+  // UART's receive clock samples it.
   void cass_tick(std::int64_t t) {
     if (deck_.playing()) {
       const bool level = deck_.ear_bit(t);
-      ++cass_length_;
-      const int threshold = baud_1200_ ? 10 : 6;
-      if (level != cass_level_ || (baud_1200_ && cass_length_ == threshold)) {
-        const bool nrz = cass_length_ < threshold || cass_length_ > 0x20;
-        if (level != cass_level_) {
-          cass_length_ = 0;
-          cass_level_ = level;
-        }
-        rx_line_ = nrz;
+      if (!cass_playing_) {
+        reset_cass_pll();
+        cass_playing_ = true;
+        cass_level_ = level;
       }
+      const std::int64_t tick = cass_tick_index_++;
+      const std::int64_t q = tick << kPllShift;
+      while (pll_locked_ && q >= pll_grid_ + pll_period_) {
+        finish_cass_cell();
+      }
+      if (level != cass_level_) {
+        if (!pll_locked_) {
+          pll_locked_ = true;
+          pll_grid_ = q - pll_period_ / 2;
+          pll_count_ = 0;
+          pll_sum_ = 0;
+        }
+        if (q >= pll_grid_) {
+          ++pll_count_;
+          pll_sum_ += q;
+        }
+        cass_level_ = level;
+      }
+    } else {
+      cass_playing_ = false;
     }
     if (--rcp_count_ <= 0) {
       rcp_count_ = baud_1200_ ? 1 : 4; // 16 receive clocks a bit: one a tick at 1200, one in four at 300
@@ -937,13 +1021,12 @@ private:
     fsk_tick(t);
   }
 
-  // The cassette's FSK, on the same 19.1 kHz tick as the decoder (MAME: "synchronisation of the frequency pulses
-  // to the uart is extremely important"): every bit starts with a change of level, and a half-cycle lasts 8 ticks
-  // for a 1 and 16 for a 0 at 1200 baud (CUTS: a cycle of 1200 Hz, half a cycle of 600 Hz), 4 and 8 at 300 (the
-  // Kansas City Standard's 2400 and 1200 Hz), so a bit of 16 or 64 ticks always ends on a change. Between bytes the
-  // line idles at 1 and the tone runs on: the leader. It runs while a motor is on and the deck records.
-  [[nodiscard]] int fsk_half_ticks() const { return baud_1200_ ? (tx_line_ ? 8 : 16) : (tx_line_ ? 4 : 8); }
-
+  // The cassette's FSK, on the same 19.1 kHz tick as the decoder. The tape interface's encoder (schematic sheet 51)
+  // switches the output between free-running clocks: at 1200 baud a 1 bit is one cycle of 1200 Hz, with changes a
+  // quarter and three quarters of the way through its 16-tick cell, and a 0 bit is half a cycle of 600 Hz, changing
+  // halfway through; at 300 baud a bit is 8 cycles of 2400 Hz or 4 cycles of 1200 Hz over its 64-tick cell. Between
+  // bytes the UART line idles at 1 and the 1 bit's tone runs on: the leader. It runs while a motor is on and the
+  // deck records.
   void fsk_tick(std::int64_t t) {
     const bool on = (portfe_ & 0x30) != 0 && deck_.recording();
     if (!on) {
@@ -952,19 +1035,33 @@ private:
     }
     if (!tx_fsk_on_) {
       tx_fsk_on_ = true;
-      tx_half_left_ = 0;
+      tx_cell_tick_ = 0;
     }
-    if (--tx_half_left_ <= 0) {
+    bool change = false;
+    if (baud_1200_) {
+      if (tx_line_) {
+        change = tx_cell_tick_ == 4 || tx_cell_tick_ == 12;
+      } else {
+        change = tx_cell_tick_ == 8;
+      }
+    } else if (tx_line_) {
+      change = tx_cell_tick_ >= 2 && tx_cell_tick_ < kCell300 && (tx_cell_tick_ - 2) % 4 == 0;
+    } else {
+      change = tx_cell_tick_ >= 4 && tx_cell_tick_ < kCell300 && (tx_cell_tick_ - 4) % 8 == 0;
+    }
+    if (change) {
       tx_fsk_level_ = !tx_fsk_level_;
       deck_.record_level(tx_fsk_level_, t);
-      tx_half_left_ = fsk_half_ticks();
+    }
+    if (++tx_cell_tick_ >= (baud_1200_ ? kCell1200 : kCell300)) {
+      tx_cell_tick_ = 0; // the tone's bit clock keeps running while the UART line holds its level
     }
   }
 
-  // A bit starts: the line takes its level and the FSK changes level now (on this tick).
+  // A bit starts: the UART's line takes its level and the encoder's bit cell starts now.
   void tx_bit_start(bool line) {
     tx_line_ = line;
-    tx_half_left_ = 0;
+    tx_cell_tick_ = 0;
   }
 
   // The UART's transmitter (an AY-3-1015's): a byte written to &FC waits in the holding register (TBMT low) until
@@ -1823,11 +1920,14 @@ private:
   std::uint8_t rx_data_ = 0, rx_byte_ = 0;
   bool rx_rda_ = false, rx_overrun_ = false, rx_framing_ = false;
   bool cass_level_ = false;
-  std::int32_t cass_length_ = 0;
+  bool cass_playing_ = false;
+  std::int64_t cass_tick_index_ = 0;
+  bool pll_locked_ = false;
+  std::int64_t pll_grid_ = 0, pll_period_ = 0, pll_count_ = 0, pll_sum_ = 0;
   std::int64_t next_cass_tick_ = 0;
   std::uint8_t tx_holding_ = 0, tx_shift_ = 0;
   bool tx_line_ = true, tx_tbmt_ = true, tx_fsk_on_ = false, tx_fsk_level_ = true;
-  int tx_state_ = kTxIdle, tx_clock_ = 0, tx_bit_ = 0, tx_rcp_count_ = 0, tx_half_left_ = 0;
+  int tx_state_ = kTxIdle, tx_clock_ = 0, tx_bit_ = 0, tx_rcp_count_ = 0, tx_cell_tick_ = 0;
 
   // tape
   TapeLink tape_link_ = [this] {

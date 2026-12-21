@@ -793,11 +793,10 @@ TEST_CASE("Sorcerer: tape recording savestate halfway is stable (local)",
   CHECK(replayed->image == expected->image);
 }
 
-// A tool, not a test yet: the whole of Fastgammon's first program from the recording, CLOAD to READY and LIST. It
-// fails today with BASIC's tape CRC error (docs/sorcerer.md, open items: the recording's leader is 2400 Hz and its
-// data halves cluster at 7-9, 10-12 and 17-19 ticks, not the 8 and 16 MAME's 1200-baud format makes). Run it with
-// "[.sorcerertape]" against a clean recording.
-TEST_CASE("Sorcerer: Fastgammon loads from its recording with no CRC error (tool)", "[.sorcerertape]") {
+// The whole of Fastgammon's first program from the recording: CLOAD to READY with no CRC error. The tape is a
+// monitor machine-code file (&01F0, 0x1980 bytes, not a tokenized BASIC program), so after CLOAD its banner is in
+// RAM at &01F0 + &1310 = &1500.
+TEST_CASE("Sorcerer: Fastgammon loads from its recording with no CRC error (local)", "[sorcerer][tape][local]") {
   if (!have_firmware() || !std::filesystem::exists(kTape)) {
     SKIP("the Sorcerer ROMs or the Fastgammon tape are not in tests/data/local");
   }
@@ -814,8 +813,13 @@ TEST_CASE("Sorcerer: Fastgammon loads from its recording with no CRC error (tool
   }
   INFO(text);
   CHECK(text.find("ERROR") == std::string::npos);
-  type(*s, "LIST\n");
-  run(*s, 120);
-  INFO(screen_text(*s));
-  CHECK(screen_text(*s).find("REM") != std::string::npos);
+  CHECK(text.find("FOUND - FGAM") != std::string::npos);
+  const auto* memory = s->core().service<emu::MemoryDomains>()->main_memory();
+  REQUIRE(memory != nullptr);
+  constexpr std::string_view kBanner = "> > > F A S T G A M M O N > > >";
+  std::string banner;
+  for (std::uint64_t i = 0; i < kBanner.size(); ++i) {
+    banner += static_cast<char>(memory->peek(0x1500 + i));
+  }
+  CHECK(banner == kBanner);
 }

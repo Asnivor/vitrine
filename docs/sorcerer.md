@@ -1,9 +1,10 @@
 # Exidy Sorcerer core
 
-**Status (2026-12-16): working for the monitor, the ROM-PAC, snapshots, tape recording and the disk system (the Micropolis
+**Status (2026-12-21): working for the monitor, the ROM-PAC, snapshots, tape recording and the disk system (the Micropolis
 controller boots CP/M from the 332,640-byte disks, writes and reads files back, and has write-back, savestates,
 drive sounds and the disk panel; the video/disk unit's FD1793 ports and boot ROM are fitted); the cassette
-interface reads real recordings and writes CSW recordings; the local MP3-sourced tape still fails its CRC.**
+interface reads real recordings (the local MP3-sourced Fastgammon tape now loads cleanly) and writes CSW
+recordings.**
 
 The core id is `sorcerer`; the launcher's maker is Exidy. Tests are tagged `[sorcerer]` (and `[local]` where they
 need the local firmware or media), in `src/cores/sorcerer/tests/sorcerer_tests.cpp`.
@@ -57,13 +58,20 @@ lines 12-15 the calculator pad. SHIFT LOCK latches on each press. The on-screen 
 (`devices/sound/dac`) feeding the machine's `StereoSynth` at the CPU clock; a 1-bit speaker program sounds through
 the same DAC.
 
-**Cassette.** The AY-3-1015 UART's data and status are the ports above. The cassette interface turns the FSK signal
-into the UART's NRZ input (MAME's `cassette_tc`): a decoder tick every 110 CPU cycles (19,148 Hz), a short pulse
-(a 1) or a long pulse (a 0) per baud, then the UART's receiver samples 16 clocks a bit, a low start bit, eight data
-bits least significant first and the stop bit. The monitor and BASIC select 1200 baud and a motor by writing
-&50 to port &FE; either motor bit starts the deck (with `auto_tape`), and clearing both lets it run down. While the
-status port is polled and no byte is waiting, `accelerate_loaders` moves the tape on to the next received byte
-(every bit is still decoded from the signal).
+**Cassette.** The AY-3-1015 UART's data and status are the ports above. The full interface follows the Exidy tape
+interface board (schematic SC30-3135-1A, sheet 51). Its clock pulse generator makes 19.2 kHz, 4800, 2400 and 1200 Hz
+taps from the 2.106 MHz CPU clock / 55; the encoder (`fsk_tick` in `sorcerer.cpp`) switches between them, so the
+FSK is phase-continuous: at 1200 baud a 1 bit (one cycle of 1200 Hz) changes a quarter and three quarters of the
+way through its 16-tick cell and a 0 bit (half a cycle of 600 Hz) changes halfway through; at 300 baud a bit is 8
+cycles of 2400 Hz or 4 cycles of 1200 Hz over its 64-tick cell (8 or 16 transitions for a 1, 8 for a 0). On the
+input side the comparator's edges drive a one-shot and a phase-locked loop; the core models the PLL as a cell-mean
+clock recovery on a tick every 110 CPU cycles (19,148 Hz): every bit cell's transitions are symmetric about its
+centre, so their mean steers the cell clock, and the cell's transition count gives the bit (1 transition is 0, 2 is
+1 at 1200 baud; 8 is 0 and 16 is 1 at 300). Each decoded bit feeds the UART's NRZ input, with a low start bit,
+eight data bits least significant first and two stop bits. The monitor and BASIC select 1200 baud and a motor by
+writing &50 to port &FE; either motor bit starts the deck (with `auto_tape`), and clearing both lets it run down.
+While the status port is polled and no byte is waiting, `accelerate_loaders` moves the tape on to the next received
+byte (every bit is still decoded from the signal).
 
 There is one deck: either motor bit plays it (the second cassette unit is not a separate deck). WAV recordings
 are sliced by the core itself rather than the shared reader: the local recordings are MP3-sourced
@@ -170,9 +178,10 @@ Cosmetic settings: `display` (Monitor/CRT or Clean), `phosphor` (Green or White)
 
 - **Tape** (`tape` slot): WAV, CSW, TZX, TAP. The deck is a `TapeDeck` at the CPU's clock; either motor bit plays
   it and the UART reads it. `Record Tape` records what the UART sends (its transmitter: a holding register, TBMT,
-  start, 8 data and 2 stop bits) as the cassette's FSK on the decoder's own 19.1 kHz tick: every bit starts with a
-  change, and a half-cycle is 8 ticks for a 1 and 16 for a 0 at 1200 baud, 4 and 8 at 300; between bytes the mark
-  tone runs on, which is the leader. The recording is written back as CSW. The transport controls work; `DriveLight` shows the tape.
+  start, 8 data and 2 stop bits) as the cassette's phase-continuous FSK on the decoder's own 19.1 kHz tick: at 1200
+  baud a 1 bit changes a quarter and three quarters of the way through its 16-tick cell and a 0 bit halfway; at 300
+  baud a bit is 8 cycles of 2400 Hz or 4 cycles of 1200 Hz over its 64-tick cell. Between bytes the mark tone runs
+  on, which is the leader. The recording is written back as CSW. The transport controls work; `DriveLight` shows the tape.
 - **ROM-PAC** (`rom` slot, `.bin`/`.rom`): an 8K image of &C000-&DFFF. Standard BASIC in the local TOSEC set is
   four 2K files; join them in order (the test does). Extended BASIC is a single 8K image. With a ROM-PAC in, the
   monitor's `PP` command jumps to it (BASIC's `READY`); the monitor's power-on check for the PAC runs only before
@@ -186,7 +195,7 @@ Cosmetic settings: `display` (Monitor/CRT or Clean), `phosphor` (Green or White)
 
 ## Tests and results
 
-`vitrine_tests.exe "[sorcerer]"`: **14 cases, 2027 assertions, all pass** (2026-12-14, local firmware and
+`vitrine_tests.exe "[sorcerer]"`: **19 cases, 3584 assertions, all pass** (2026-12-21, local firmware and
 media). `[sorcerer-format]`: **3 cases, 7 assertions, all pass** (the shared Sorcerer image format).
 
 - both models boot to the monitor's prompt (local firmware);
@@ -194,6 +203,8 @@ media). `[sorcerer-format]`: **3 cases, 7 assertions, all pass** (the shared Sor
 - a run is deterministic and a savestate at frame 100 replays it;
 - the local Fastgammon WAV is parsed into a tape block;
 - BASIC's `CLOAD` turns the motor on, the deck plays and the UART receives the recording;
+- **Fastgammon loads from the local recording with no CRC error**: `CLOAD` finds the monitor machine-code file
+  (`FGAM`, &1980 bytes from &01F0) and leaves its banner (`> > > F A S T G A M M O N > > >`) in RAM at &1500;
 - the Galaxian `.snp` restores a picture and a program counter, and the state round-trips;
 - Extended BASIC in an 8K ROM-PAC starts (`READY`);
 - the CRT monitor locks and shows the prompt;
@@ -222,23 +233,17 @@ final PNG showed the maze.
 
 ## Open items
 
-- **The local tape's CRC.** CLOAD starts the motor, sets 1200 baud and decodes the recording, but BASIC reports
-  `ERROR - TAPE CRC ERROR` after about 8.5 s. The recording is MP3-sourced with heavy hiss and a drifting level;
-  decoding it with different slicer bands gives the same text but a handful of differing bytes, and its two copies
-  on the tape differ in 10-15 bytes of graphics data. What is left: a proper FSK receiver (a band-pass/limiter or
-  a PLL) and a retry/repair path, or a cleaner source recording. The core's interface (motor, baud, UART) is
-  proven by the decode. Review (2026-12-13): a half-cycle histogram of the recording shows its leader at 2400 Hz (4-tick halves of the
-  19.1 kHz sampler) and its data halves in clusters at 7-9, 10-12 and 17-19 ticks, where MAME's 1200-baud format
-  makes 8 and 16 with a 1200 Hz idle tone. Band-pass filtering it (500 Hz-4 kHz) before the slicer still ends in the
-  CRC error, and an offline decoder with fixed half-cycle splits (10-13 ticks) produced no readable bytes (it may
-  itself be wrong: the core's own decode reads the header). A clean recording, or MAME's `.tape` bytes, would show
-  whether the decoder or the recording is at fault. `[.sorcerertape]` runs the full CLOAD. 2026-12-16: the
-  sampler replayed the previous frame's 320 or so ticks at every frame boundary (its next tick was moved back a
-  frame although it counts in absolute cycles); fixed, but the CRC error remains, so that was not its cause. The
-  core's own recordings (above) load back with no CRC error at both baud rates, so the decoder reads a clean
-  Sorcerer signal: the fault is in this recording, whose halves fall at 7-9, 10-12 and 17-19 ticks rather than the
-  8 and 16 a Sorcerer writes.
-- A test that accelerated and real-time loads leave the same memory (blocked by the above).
+- ~~**The local tape's CRC.**~~ **Done 2026-12-21: the recording was not damaged.** The fault was the core's
+  decoder: it expected MAME's bit-aligned waveform (a half-cycle of 8 ticks for a 1 and 16 for a 0, with a change
+  at every bit boundary). The Sorcerer's own tape interface encoder is phase-continuous (schematic SC30-3135-1A,
+  sheet 51: the free-running clock taps make a 1 bit change at a quarter and three quarters of its cell and a 0
+  bit halfway), so the recording's half-cycles fall at 7-9, 10-12 and 17-19 ticks — 8, the 12-tick boundary
+  between a 0 and a 1, and 16 — and a fixed threshold on them misreads bits. Decoding the recording offline with
+  the hardware's phase-continuous model and a clock-recovery PLL gives both copies byte-for-byte identical
+  (0 differences), the 16-byte header's checksum, and all 26 data blocks' checksums (length &1980 = 6,528 bytes:
+  twenty-five 256-byte blocks and a final 128-byte block; the stored checksum is -(sum of bytes + count) mod 256). The core now models that PLL and encodes
+  recordings the same way; the CLOAD/LIST test is no longer hidden and reads the loaded machine-code banner.
+- A test that accelerated and real-time loads leave the same memory.
 - **The video/disk unit's own disks**: its FD1793 ports, control port and boot ROM are fitted, but MAME's own
   emulation of the unit is guesswork (it locks up after the sign-on), no image for its drives is in the local set,
   and its single-density/drive-select wiring has not been tested against real software. The Micropolis controller
@@ -258,6 +263,11 @@ final PNG showed the maze.
 - **The WAV slicer is the core's own** because the shared reader's hysteresis cannot follow the local MP3-sourced
   recordings; the band is half the recent peak (fitted against Fastgammon, where it minimises the two copies'
   differences). Other formats use the shared reader.
+- **The cassette decoder recovers the bit clock with a cell-mean PLL**, modelling the tape interface board's
+  phase-locked loop, instead of MAME's fixed interval threshold: every bit cell's transitions are symmetric about
+  its centre, so their mean steers a fixed-point cell clock and the transition count per cell gives the bit. The
+  encoder writes the same phase-continuous FSK the board's clock taps make, so the core's own recordings round-trip
+  at 1200 and 300 baud.
 - **The display defaults to the CRT monitor**, with a clean mode offered as a cosmetic setting.
 - **The disk system is one sync setting (`disk`: None/Micropolis), off by default.** On, it fits MAME's
   `sorcererd` machine: the Micropolis controller, the 1K boot ROM at &BC00-&BFFF (diskboot and the video unit's
