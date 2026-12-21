@@ -812,4 +812,4 @@ title needs either.
 **Evidence:** five local HFE images (a flux-sourced Spectrum one among them) have no good sector containing such a
 run; XZR passes both checks from its SCP.
 
-**Vitrine commit:** (this change).
+**Vitrine commit:** 6f98710.
