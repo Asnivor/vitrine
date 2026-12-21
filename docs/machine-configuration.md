@@ -98,4 +98,7 @@ any restart does).
 2. The Machine sheet: section headings, hidden fields and options, the `check()` problems.
 3. Presets: the factory call, the sheet's picker, the launcher.
 4. The Amiga converted (groups, model limits, port devices, presets), then `MediaNeedsConfig` for WHDLoad.
-5. Other cores as they are touched (the CPC's expansions and light guns, the Spectrum's interfaces).
+5. Other cores as they are touched (the CPC's expansions and light guns, the Spectrum's interfaces). Presets added 2026-12-21: the ZX
+   Spectrum (each model; the 48K with Interface 1, the +D or the Multiface One; the 128 and +3 with their Multifaces)
+   and the Amstrad CPC (each model; the 464 with the Magnum Light Phaser; the 6128 with the FD-1, 576K or the M4
+   Board). `tests/integration/preset_tests.cpp` checks every core's presets apply and are recognised.

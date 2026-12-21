@@ -2424,6 +2424,54 @@ public:
     return kFirmware;
   }
 
+  // The models as they came, and the peripherals most owners added (docs/machine-configuration.md §4). Choosing one
+  // resets the disk interface, Interface 1, Multiface and the rest to their defaults first.
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    const auto s = [](const char* v) { return SettingValue(std::string(v)); };
+    return {
+        {"48k", "ZX Spectrum 48K", "The 48K as it came, with a Kempston joystick.", {{"machine", s("ZXSpectrum48")}}},
+        {"48k-if1",
+         "48K with Interface 1",
+         "The 48K with Sinclair's Interface 1 and two Microdrives.",
+         {{"machine", s("ZXSpectrum48")}, {"interface1", s("Edition2")}}},
+        {"48k-plusd",
+         "48K with the +D",
+         "The 48K with MGT's +D disk and printer interface and a 3.5-inch drive.",
+         {{"machine", s("ZXSpectrum48")}, {"disk_interface", s("PlusD")}}},
+        {"48k-multiface",
+         "48K with the Multiface One",
+         "The 48K with Romantic Robot's Multiface One behind its red button.",
+         {{"machine", s("ZXSpectrum48")}, {"multiface", s("One")}}},
+        {"16k", "ZX Spectrum 16K", "The first Spectrum, 16K of RAM.", {{"machine", s("ZXSpectrum16")}}},
+        {"128k", "ZX Spectrum 128", "The 128 with its AY sound chip and 128 BASIC.", {{"machine", s("ZXSpectrum128")}}},
+        {"128k-multiface",
+         "128 with the Multiface 128",
+         "The 128 with Romantic Robot's Multiface 128.",
+         {{"machine", s("ZXSpectrum128")}, {"multiface", s("M128")}}},
+        {"plus2",
+         "ZX Spectrum +2",
+         "Amstrad's grey +2 with its built-in cassette deck.",
+         {{"machine", s("ZXSpectrum128Plus2")}}},
+        {"plus2a",
+         "ZX Spectrum +2A",
+         "The black +2A (the +3's board with a cassette deck).",
+         {{"machine", s("ZXSpectrum128Plus2a")}}},
+        {"plus3", "ZX Spectrum +3", "The +3 with its 3-inch disk drive.", {{"machine", s("ZXSpectrum128Plus3")}}},
+        {"plus3-multiface",
+         "+3 with the Multiface 3",
+         "The +3 with Romantic Robot's Multiface 3.",
+         {{"machine", s("ZXSpectrum128Plus3")}, {"multiface", s("M3")}}},
+        {"pentagon",
+         "Pentagon 128",
+         "The Pentagon 128 with its Beta 128 disk interface (TR-DOS).",
+         {{"machine", s("Pentagon128")}}},
+        {"scorpion",
+         "Scorpion ZS-256",
+         "The Scorpion ZS-256 with its Beta 128 (TR-DOS).",
+         {{"machine", s("Scorpion256")}}},
+    };
+  }
+
   // Each model has its own joysticks. The Scorpion starts without a Kempston, as in Fuse, where it is
   // an add-on: the Scorpion's service monitor (its 128 TR-DOS) waits for port &1F to read bits 5-7
   // high, which a Kempston pulls low.

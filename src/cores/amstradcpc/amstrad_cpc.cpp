@@ -1387,6 +1387,43 @@ public:
     return std::make_unique<AmstradCpc>(params);
   }
   [[nodiscard]] std::vector<std::string> per_model_sync_keys() const override { return {"crtc_type"}; }
+  // The models as they came, and the additions most owners made (docs/machine-configuration.md §4).
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    const auto s = [](const char* v) { return SettingValue(std::string(v)); };
+    return {
+        {"cpc464", "CPC 464", "The 464 with its built-in cassette deck and 64K.", {{"machine", s("CPC464")}}},
+        {"cpc464-phaser",
+         "CPC 464 with the Magnum Light Phaser",
+         "The 464 with Amstrad's light gun, as sold in the Light Phaser pack.",
+         {{"machine", s("CPC464")}, {"light_gun", s("MagnumLightPhaser")}}},
+        {"cpc664", "CPC 664", "The 664 with its 3-inch drive and 64K.", {{"machine", s("CPC664")}}},
+        {"cpc6128", "CPC 6128", "The 6128 with its 3-inch drive and 128K.", {{"machine", s("CPC6128")}}},
+        {"cpc6128-fd1",
+         "CPC 6128 with the FD-1",
+         "The 6128 with Amstrad's FD-1 second 3-inch drive as drive B.",
+         {{"machine", s("CPC6128")}, {"second_drive", SettingValue(true)}}},
+        {"cpc6128-576k",
+         "CPC 6128 with 576K",
+         "The 6128 with a memory expansion to 576K, as RAM disks and big programs used.",
+         {{"machine", s("CPC6128")}, {"memory_expansion", s("Expanded576K")}}},
+        {"cpc6128-m4",
+         "CPC 6128 with the M4 Board",
+         "The 6128 with the modern M4 Board (files from an SD card).",
+         {{"machine", s("CPC6128")}, {"m4_board", SettingValue(true)}}},
+        {"cpc464plus",
+         "464 Plus",
+         "The 464 Plus with its cartridge slot and cassette deck.",
+         {{"machine", s("CPC464Plus")}}},
+        {"cpc6128plus",
+         "6128 Plus",
+         "The 6128 Plus with its cartridge slot and 3-inch drive.",
+         {{"machine", s("CPC6128Plus")}}},
+        {"gx4000",
+         "GX4000",
+         "Amstrad's console: the Plus range's cartridges, no keyboard.",
+         {{"machine", s("GX4000")}}},
+    };
+  }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     // where the CPC's keys sit, on a UK PC keyboard; the function keypad on the numeric keypad
     std::map<std::string, std::string> b{
