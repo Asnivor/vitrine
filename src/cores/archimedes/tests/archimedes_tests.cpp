@@ -160,6 +160,22 @@ TEST_CASE("Archimedes Shift boot from ADF, APD and JFD (local)", "[archimedes][a
   }
 }
 // *CAT of the 1stWord+ disc from the command line (F12): whether its listing fills the command window.
+// The pixel rows of the white command window (F12's, below the desktop) with black text on them.
+int command_window_rows(const emu::VideoView& video) {
+  int inked = 0;
+  for (int y = 0; y < static_cast<int>(video.height); ++y) {
+    const auto row = video.row(y);
+    int white = 0;
+    int black = 0;
+    for (int x = 0; x < video.width; ++x) {
+      white += row[x] == 0xffffffff ? 1 : 0;
+      black += row[x] == 0xff000000 ? 1 : 0;
+    }
+    inked += white > 400 && black > 0 ? 1 : 0;
+  }
+  return inked;
+}
+
 void check_catalogue(const char* model) {
   const auto file = kLocal / "archimedes/mame-sl/archimedes/archimedes/1stwordp/1stWordPlus (Acorn).adf";
   if (!std::filesystem::exists(file)) {
@@ -179,19 +195,7 @@ void check_catalogue(const char* model) {
   run(*session, 400);
   // The listing (directory, CSD, library, URD and three rows of files) fills far more text rows of the white
   // command window than an error ("Disc not understood", "Drive empty") does.
-  const auto video = session->core().video();
-  int inked = 0;
-  for (int y = 0; y < static_cast<int>(video.height); ++y) {
-    const auto row = video.row(y);
-    int white = 0;
-    int black = 0;
-    for (int x = 0; x < video.width; ++x) {
-      white += row[x] == 0xffffffff ? 1 : 0;
-      black += row[x] == 0xff000000 ? 1 : 0;
-    }
-    inked += white > 400 && black > 0 ? 1 : 0;
-  }
-  CHECK(inked >= 50);
+  CHECK(command_window_rows(session->core().video()) >= 50);
 }
 TEST_CASE("A5000 catalogues a double-density disc through the 82C710 (local)", "[archimedes][a5000]") {
   // RISC OS 3.11's ADFS waits for the controller's reset interrupt (C0 to C3), needs the index pulse on IOC's IF,
@@ -200,6 +204,31 @@ TEST_CASE("A5000 catalogues a double-density disc through the 82C710 (local)", "
 }
 TEST_CASE("A3010 types at the command line and catalogues a disc through the 82C711 (local)", "[archimedes][a3010]") {
   check_catalogue("aa3010");
+}
+// *CAT with no disc in the drive gives ADFS's "Drive empty" and the prompt again: three text rows in the command
+// window (*cat, the error and *), where a hang leaves the one. The Super I/O machines hung here while the Digital
+// Input Register's disk-changed bit read as set with no disc (MAME's upc82c710 dir_r: an absent disc reads 0).
+void check_empty_drive(const char* model) {
+  auto session = machine(model, "311");
+  run(*session, 900);
+  press(*session, "F12");
+  run(*session, 20);
+  for (const auto* key : {"C", "A", "T", "Return"}) {
+    press(*session, key);
+  }
+  run(*session, 600);
+  const int rows = command_window_rows(session->core().video());
+  CHECK(rows >= 14);
+  CHECK(rows < 50);
+}
+TEST_CASE("A310: *CAT on an empty drive returns to the prompt (local)", "[archimedes][emptydrive]") {
+  check_empty_drive("aa310");
+}
+TEST_CASE("A5000: *CAT on an empty drive returns to the prompt (82C710) (local)", "[archimedes][a5000][emptydrive]") {
+  check_empty_drive("aa5000");
+}
+TEST_CASE("A3010: *CAT on an empty drive returns to the prompt (82C711) (local)", "[archimedes][a3010][emptydrive]") {
+  check_empty_drive("aa3010");
 }
 TEST_CASE("A3010 boots its own RISC OS 3.11 to the A5000's desktop (local)", "[archimedes][a3010]") {
   // The ARM250 machines: 12 MHz memory, the 82C711 found by its UART scratch register. The desktop the two machines
@@ -248,6 +277,22 @@ TEST_CASE("A310: the desktop's 15 kHz mode shows on a multiscan, not on a VGA mo
   a310->put_settings(settings);
   run(*a310, 2);
   CHECK(picture_shows(a310->core().video()));
+}
+
+TEST_CASE("Archimedes: every mode fills the same tube (local)", "[archimedes][monitor]") {
+  // A multiscan sizes each mode to its screen, so the presenter fills the same 4:3 tube in every mode, and the picture
+  // keeps its place and scale across a mode change (backlog 21): the A310's desktop (a 15 kHz mode of 256 lines and
+  // its border) and the A5000's (a VGA mode of 480) differ in lines, not in display size.
+  auto a310 = machine("aa310", "311");
+  auto a5000 = machine("aa5000", "311");
+  run(*a310, 900);
+  run(*a5000, 900);
+  const auto low = a310->core().video();
+  const auto high = a5000->core().video();
+  CHECK(high.height > low.height + 150);
+  CHECK(high.virtual_width == low.virtual_width);
+  CHECK(high.virtual_height == low.virtual_height);
+  CHECK(low.virtual_width * 3 == low.virtual_height * 4);
 }
 
 } // namespace

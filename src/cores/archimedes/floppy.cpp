@@ -29,7 +29,6 @@ constexpr unsigned kData = 0x3f5;
 constexpr unsigned kInput = 0x3f7;
 constexpr unsigned kRun = 4;
 constexpr unsigned kMotor0 = 16;
-constexpr unsigned kChanged = 128;
 // the CCR's data rates (MAME upd765 set_rate): 500, 300, 250 kbit/s and 1 Mbit/s
 constexpr int kRates[] = {500, 300, 250, 1000};
 } // namespace
@@ -93,8 +92,7 @@ std::uint8_t Floppy::read(unsigned address) {
     }
     return data;
   }
-  // MAME upc82c710.cpp io_r: the DOR is write-only, port 3F3 reads 20 and the DIR reports a change only for a
-  // drive selected with its motor on.
+  // MAME upc82c710.cpp io_r: the DOR is write-only and port 3F3 reads 20.
   switch ((address >> 2) & 0x7ff) {
   case kTape:
     return 0x20;
@@ -103,7 +101,11 @@ std::uint8_t Floppy::read(unsigned address) {
   case kData:
     return pc_.read_data();
   case kInput:
-    return selected() && !drive_.disk ? kChanged : 0;
+    // Bit 7 is the drive's disk-changed line. MAME (upc82c710.cpp dir_r) reports it set for an empty drive while its
+    // motor runs; there RISC OS 3.11's ADFS never gives "Drive empty" (it hung on *CAT), where with the line clear it
+    // tries the drive, finds no disc and says so, as the real machines do. With a disc in, it has always read clear.
+    // Why the hardware differs from MAME (Acorn's drives and how they wire the line) is not known.
+    return 0;
   default:
     return 0xff;
   }

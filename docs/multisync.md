@@ -55,7 +55,11 @@ Backlog item 21. The user, 2026-12-20: multisync next.
   the middle of a red screen: black on an A1200, red on an A600. Kickstart 3.1 leaves VBSTRT at 1: a program that
   sets VARVBEN without VBSTRT and VBSTOP blanks its whole frame, as on the hardware.
 
-## Next
+- **Steady scale** (2026-12-21): each mode keeps its own raster, and the core reports one display size for all of
+  them, so the presenter fills the same 4:3 tube in every mode and the picture keeps its place and scale across a mode
+  change, integer scaling included (whose multiple follows the display size, not the mode's lines). The Amiga (768 x
+  576) and the X1 (720 x 540, both monitors) already did; the Archimedes reported each mode's lines (a 256-line mode
+  as 341 x 256, a VGA one as 640 x 480) and now reports 640 x 480 for all (test "Archimedes: every mode fills the same
+  tube"). Resampling every mode into one raster instead would make uneven scanlines.
 
-1. **Steady scale**: each mode keeps its own picture at the tube's 4:3, so the presenter fills the same tube in
-   every mode; resampling all modes into one raster would make uneven scanlines.
+Backlog 21 is done.

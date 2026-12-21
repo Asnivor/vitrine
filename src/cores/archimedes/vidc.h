@@ -58,6 +58,9 @@ public:
 
 private:
   static constexpr unsigned kPitch = 2048;
+  // The display size every mode is shown at: the monitor's 4:3 tube (see video()).
+  static constexpr int kTubeWidth = 640;
+  static constexpr int kTubeHeight = 480;
   static constexpr unsigned kLines = 1024;
   std::array<unsigned, 64> registers_{};
   std::vector<std::uint32_t> pixels_;

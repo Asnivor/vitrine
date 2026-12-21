@@ -170,17 +170,18 @@ emu::VideoView Vidc::video() const {
   const auto end_x = 2 * timing(HorizontalBorderEnd) + 1;
   const auto end_y = timing(VerticalBorderEnd) + 1;
   if (end_x <= x || end_y <= y) {
-    return {pixels_.data(), 640, 256, kPitch, 640, 480};
+    return {pixels_.data(), 640, 256, kPitch, kTubeWidth, kTubeHeight};
   }
   const auto visible_width = static_cast<int>(end_x - x);
   const auto visible_height = static_cast<int>(end_y - y);
-  return {pixels_.data() + y * kPitch + x, visible_width, visible_height, kPitch,
-          visible_height * 4 / 3,          visible_height};
+  // Every mode fills the same 4:3 tube, as the multiscan sizes each mode to its screen: the display size does not
+  // follow the mode's lines, so the picture keeps its place and scale (integer scaling's too) across a mode change.
+  return {pixels_.data() + y * kPitch + x, visible_width, visible_height, kPitch, kTubeWidth, kTubeHeight};
 }
 
 emu::VideoView Vidc::blank_video() const {
   static const std::vector<std::uint32_t> kBlack(640 * 512, 0xff000000);
-  return {kBlack.data(), 640, 512, 640, 640, 480};
+  return {kBlack.data(), 640, 512, 640, kTubeWidth, kTubeHeight};
 }
 
 emu::AudioView Vidc::end_audio() {

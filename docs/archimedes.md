@@ -28,9 +28,11 @@ track recorded at another rate reads no address marks. The ARM3's cache hits now
 to pile up and stall the CPU for thousands of clocks at once, starving the floppy's FIQ).
 
 Open items:
-- **An empty drive on the Super I/O machines** (A5000, A3010, A3020, A4000): `*CAT` or opening the drive with no disc
-  in it hangs (no "Drive empty" after 18 seconds); with a disc both catalogue it. (The ARM250 machines' keys, once
-  thought ignored, work: test presses of one frame were lost because RISC OS 3.11 on the A3010 is slow to acknowledge
+- ~~**An empty drive on the Super I/O machines**~~ (fixed 2026-12-21): `*CAT` with no disc hung the A5000, A3010,
+  A3020 and A4000. The Digital Input Register's disk-changed bit read as set for an empty drive (as MAME's 82C710
+  has it); RISC OS 3.11's ADFS then never gave up, where with the bit clear it tries the drive and says "Drive empty",
+  as the real machines do (tests `[emptydrive]`). Why the hardware differs from MAME is not known. (The ARM250
+  machines' keys, once thought ignored, work: test presses of one frame were lost because RISC OS 3.11 on the A3010 is slow to acknowledge
   the keyboard's bytes; the keyboard now keeps a press until it has sent it, as its own controller does, and a press
   of a few frames, as anyone's, types normally.)
 - **Hard discs**: the A440's ST506 (HD63463), the A5000's and A3020/A4000's IDE, the A540's SCSI.
