@@ -43,6 +43,8 @@ public:
   DebugTools& operator=(const DebugTools&) = delete;
 
   [[nodiscard]] bool visible() const { return visible_; }
+  // The machine's debugger has stopped it (a breakpoint, a step): no frames until it goes on.
+  [[nodiscard]] bool stopped() const;
   void set_visible(bool visible);
 
   // The machine the tools look at (null when none runs). Re-attach after a new session starts.

@@ -161,6 +161,8 @@ void DebugTools::attach(host::Session* session) {
   }
 }
 
+bool DebugTools::stopped() const { return debugger_ != nullptr && debugger_->stopped(); }
+
 std::optional<std::string> DebugTools::take_break() {
   const bool stopped = debugger_ != nullptr && debugger_->stopped();
   const bool fresh = stopped && !was_stopped_;

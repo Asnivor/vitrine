@@ -3,7 +3,36 @@
 # Emulation on its own thread (design)
 
 Backlog 29 (2026-12-20). The user asked whether the UI pieces shouldn't be on a different thread. This page is the
-design; nothing here is built yet.
+design, and (below, "Built") what has been built of it.
+
+## Built
+
+**Stage 1** (2026-12-21): `frontend/emulation_thread.*`, the thread with its lock and the hand-off, unit-tested
+(`[emuthread]`).
+
+**Stage 2** (2026-12-21): the app runs the machine on it, by a lock rather than by wrapping every Session access:
+- one mutex guards the Session and everything a frame touches; the main loop holds it for each pass, all but the
+  wait for the display (`SDL_WaitAndAcquireGPUSwapchainTexture` in `render()`), which is where a slow present held the
+  machine back; before taking it back the main thread hands off to a step that is waiting for it;
+- the thread's step (`App::emulation_step`) runs the frames due through the same `step_emulation()` as before, so
+  pacing, rewind, fast-forward, the A/V dump, drive sounds and Lua's frame hooks are unchanged;
+- it runs only in plain play (`App::threaded_emulation`): the machine running, the clock or audio throttle, no Lua
+  script, none of the dev options that act on the GUI from inside a frame, the debugger not stopped. Otherwise the
+  main loop runs the frames as before. The Speed page's "Emulation thread" turns it off;
+- the log says where the machine runs ("the machine runs on its own thread" / "the main thread") as it changes.
+
+Checked: the Spectrum and the Amiga (The Chaos Engine) in real time over RDP at 4K, clock and audio throttles: no
+underruns after start-up; the setting off and the VSync throttle behave as before (the VSync throttle on RDP's 32 Hz
+display was already starved, as before); a Lua script runs on the main thread and the thread takes over when it ends.
+
+The lock makes step 1 of the plan below (wrapping every access in `call`) unnecessary: the Session is only ever
+touched with the lock held. What the lock doesn't give is the main thread's UI work (about 14 ms a pass) running
+alongside the machine; stage 3 (the published status, posted input) is for that, if it is ever needed.
+
+Measured (The Chaos Engine on an A1200, RDP at 4K, 32 Hz): the main thread holds the lock about 300 ms a second (the
+panels, RmlUi and drawing; about 3.7 ms a pass) and waits for the display about 700 ms unlocked; the thread's steps take
+about 390 ms a second and keep 50 frames a second with no underruns. The lock leaves the machine room to spare, so
+stage 3 is not needed now.
 
 ## Why
 

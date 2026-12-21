@@ -313,6 +313,10 @@ const emu::SettingsSchema& speed_schema() {
     s.add_bool("unthrottled", "Unthrottled",
                "Run as fast as possible. For this session only: Vitrine always starts throttled.", false);
     s.add_bool("vsync", "VSync", "Wait for the display's refresh when presenting: no tearing.", true);
+    s.add_bool("emulation_thread", "Emulation thread",
+               "Run the machine on a thread of its own, so a slow display or a busy screen never holds it (or its "
+               "sound) back. Off: one thread does everything, as before. (The VSync throttle always uses one.)",
+               true);
     s.add_enum("speed", "Speed", "Emulation speed with the clock throttle.", "100",
                {{"50", "50%"}, {"75", "75%"}, {"100", "100%"}, {"150", "150%"}, {"200", "200%"}, {"400", "400%"}});
     s.add_enum("fast_forward_speed", "Fast-forward speed", "Speed while the fast-forward key is held.", "400",
@@ -844,7 +848,14 @@ void App::save_config() {
 int App::run() {
   last_ticks_ns_ = SDL_GetTicksNS();
   start_ns_ = last_ticks_ns_;
+  // The machine's own thread (docs/emulation-thread.md). The main loop holds its lock through each pass, all but the
+  // wait for the display (render()); the thread runs the frames while it can (emulation_step()).
+  emu_thread_ = std::make_unique<frontend::EmulationThread>(
+      [this] { return emulation_step(); }, [](std::int64_t ns) { SDL_DelayPrecise(static_cast<Uint64>(ns)); });
+  emu_thread_->start();
   while (running_) {
+    std::unique_lock<std::mutex> frame_lock(emu_thread_->mutex());
+    frame_lock_ = &frame_lock;
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
       handle_event(event);
@@ -887,7 +898,14 @@ int App::run() {
       }
     }
     debug_->attach(session_.get());
-    step_emulation();
+    const bool threaded = threaded_emulation();
+    if (threaded != threaded_logged_) {
+      SDL_Log("Vitrine: the machine runs on %s", threaded ? "its own thread" : "the main thread");
+      threaded_logged_ = threaded;
+    }
+    if (!threaded) {
+      step_emulation();
+    }
     if (const auto hit = debug_->take_break(); hit && !rewinding_ && state_ == State::Running) {
       set_state(State::Halted);
       notify(*hit);
@@ -913,8 +931,28 @@ int App::run() {
     ui_->update();
     debug_->build(state_ != State::Running, data_dir("paths/traces", "traces"));
     render();
+    frame_lock_ = nullptr;
   }
+  emu_thread_->stop();
   return exit_code_;
+}
+
+// Whether the emulation thread runs the frames now: in plain play. The VSync throttle runs a frame per display refresh
+// (the main loop's own pace); a Lua script and the dev options that act on the GUI from inside a frame keep everything
+// on one thread; a stopped debugger stops the frames.
+bool App::threaded_emulation() const {
+  return emu_thread_ && session_ && state_ == State::Running && speed_settings_.get_bool("emulation_thread") &&
+         speed_settings_.get_string("throttle") != "vsync" && !lua_ && !options_.pause_at &&
+         options_.click_keys.empty() && options_.drag_window.empty() && !(debug_ && debug_->stopped());
+}
+
+// The emulation thread's step, with the lock held: the frames due now. It asks again in a millisecond.
+std::int64_t App::emulation_step() {
+  if (!threaded_emulation()) {
+    return 0;
+  }
+  step_emulation();
+  return 1'000'000;
 }
 
 void App::handle_event(SDL_Event& event) {
@@ -4435,7 +4473,17 @@ void App::render() {
   SDL_GPUTexture* swapchain = nullptr;
   Uint32 w = 0;
   Uint32 h = 0;
-  if (!SDL_WaitAndAcquireGPUSwapchainTexture(cmd, window_, &swapchain, &w, &h) || swapchain == nullptr) {
+  // The wait for the display, without the lock: the emulation thread runs the machine meanwhile. Before taking the
+  // lock back, a step waiting for it goes first.
+  if (frame_lock_ != nullptr && frame_lock_->owns_lock()) {
+    frame_lock_->unlock();
+  }
+  const bool acquired = SDL_WaitAndAcquireGPUSwapchainTexture(cmd, window_, &swapchain, &w, &h);
+  if (frame_lock_ != nullptr && !frame_lock_->owns_lock()) {
+    emu_thread_->handoff();
+    frame_lock_->lock();
+  }
+  if (!acquired || swapchain == nullptr) {
     SDL_CancelGPUCommandBuffer(cmd);  // minimised: nothing to draw into
     return;
   }

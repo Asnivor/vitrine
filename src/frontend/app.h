@@ -5,9 +5,13 @@
 
 #include "automation/api.h"
 #include "automation/lua/lua_host.h"
+#include "cores/zxspectrum/tools/multiload.h"
+#include "cores/zxspectrum/tools/snapshot_to_disk.h"
+#include "cores/zxspectrum/tools/tape_to_disk.h"
 #include "frontend/audio_output.h"
 #include "frontend/debug/debug_tools.h"
 #include "frontend/drive_sounds.h"
+#include "frontend/emulation_thread.h"
 #include "frontend/file_dialogs.h"
 #include "frontend/host_input_sdl.h"
 #include "frontend/hotkeys.h"
@@ -16,21 +20,18 @@
 #include "frontend/ui.h"
 #include "host/artwork/artwork_service.h"
 #include "host/avdump/av_dump.h"
-#include "jukebox/rip/vgm_recorder.h"
-#include "cores/zxspectrum/tools/multiload.h"
-#include "cores/zxspectrum/tools/snapshot_to_disk.h"
-#include "cores/zxspectrum/tools/tape_to_disk.h"
 #include "host/config.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/input/input_chain.h"
 #include "host/media/recent_media.h"
 #include "host/midi/midi_file.h"
 #include "host/printer/dot_printout.h"
-#include "host/firmware/firmware_manager.h"
-#include "host/input/input_chain.h"
 #include "host/session.h"
 #include "jukebox/playlist.h"
-#include "jukebox/track.h"
 #include "jukebox/rip/rip.h"
 #include "jukebox/rip/sid_ripper.h"
+#include "jukebox/rip/vgm_recorder.h"
+#include "jukebox/track.h"
 
 #include <SDL3/SDL.h>
 
@@ -93,6 +94,9 @@ private:
   void set_state(State state);
   void set_fast_forward(bool on);
   void step_emulation();
+  // The emulation thread (docs/emulation-thread.md): whether it runs the frames now, and its step (lock held).
+  [[nodiscard]] bool threaded_emulation() const;
+  std::int64_t emulation_step();
   void run_frames(int count, bool with_audio, bool direct, bool racing = false);
   // Away from normal speed, sound plays in snatches unless the user turned it off.
   [[nodiscard]] bool racing_sound() const;
@@ -328,6 +332,9 @@ private:
   std::unique_ptr<AudioOutput> audio_;
   std::unique_ptr<Ui> ui_;
   std::unique_ptr<DebugTools> debug_;
+  std::unique_ptr<frontend::EmulationThread> emu_thread_;
+  std::unique_lock<std::mutex>* frame_lock_ = nullptr; // the main loop's hold on the emulation thread's lock
+  bool threaded_logged_ = false;                       // (for the log: where the machine last ran)
   std::unique_ptr<DriveSounds> drive_sounds_;
   // what the media screen's Recent lists show, per slot, so a click finds its file
   std::vector<std::vector<host::RecentMedia::Entry>> recent_shown_;
