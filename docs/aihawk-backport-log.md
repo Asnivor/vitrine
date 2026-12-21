@@ -775,3 +775,22 @@ only if BUSY was clear when the command arrived.
 disk ..." and the Microbee's CP/M tests pass together; every WD1793 user's tests pass (152 cases).
 
 **Vitrine commit:** `b6e5c24`.
+
+## 2026-12-21 06:00 +0000: CSW: samples to T-states exactly
+
+**BizHawk:** `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Media/Tape/CSW/CswConverter.cs`, line 206:
+`var rate = (69888 * 50) / sampleRate;` then `samples * rate` per pulse. At 44,100 Hz the integer division gives 79
+T-states a sample where 3,494,400 / 44,100 is 79.24 (and the Spectrum's clock is 3.5 MHz, 79.37), so every CSW plays
+0.3% to 0.46% fast; at other rates the error grows (9% at 352,800 Hz).
+
+**How it shows:** a loader with tight timing reads a CSW recording of the machine's own SAVE with a bit out of place
+(Vitrine's MSX read `10 PRINT 42` back as `10 PRINT 84`), and a core that compensated for it (Vitrine's PV-2000 had a
+separate read tick) plays a WAV and a CSW of the same signal at different speeds.
+
+**Vitrine:** `src/devices/storage/tape/formats/csw/csw_format.cpp`. Keep the running total of samples and emit each
+period as `total * 3,500,000 / sampleRate` minus what was emitted: exact, with no drift. (`write_csw` now writes CSW
+2.00 at 352,800 Hz the same way.)
+
+**Evidence:** the MSX, PV-2000, TRS-80, VTech and Aquarius SAVE-then-LOAD tests pass; the tape unit tests (98 cases).
+
+**Vitrine commit:** `1edd80f`.
