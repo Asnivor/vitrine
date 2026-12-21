@@ -9,4 +9,4 @@ of a machine's state.
 **Origin:** written from the structure and tuning constants of Freeverb by Jezar at Dreampoint (2000),
 which its author released into the public domain. No code was copied.
 
-Tests: `src/cores/jukebox/tests/vgm_tests.cpp` ("Jukebox reverb").
+Tests: `tests/freeverb_tests.cpp`, and `src/cores/jukebox/tests/vgm_tests.cpp` ("Jukebox reverb").
