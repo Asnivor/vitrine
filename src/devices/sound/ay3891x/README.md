@@ -6,6 +6,7 @@ General Instrument's programmable sound generator and Yamaha's version of it: th
 channels, a noise generator, an envelope, the mixer and the volume DAC. The Spectrum 128 and its
 successors, the Pentagon and other clones, the Amstrad CPC and the jukebox all use this one device
 (`ay3891x.{h,cpp}`); its tests are in `../tests/sound_tests.cpp`.
+Its own public-interface unit tests are in `tests/ay3891x_tests.cpp`.
 
 ## Where it comes from
 

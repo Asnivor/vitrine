@@ -398,6 +398,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_disassembler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tests/sound_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dave/tests/dave_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/ay3891x/tests/ay3891x_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/nick/tests/nick_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/saa1099/tests/saa1099_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sn76489/tests/sn76489_tests.cpp
