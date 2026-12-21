@@ -401,7 +401,7 @@ public:
         ar.sync("lag_count", counters_.lag_count);
         ar.sync("is_lag", counters_.is_lag);
       });
-      ar.section("machine", 1, [&] {
+      ar.section("machine", 2, [&] {
         ar.sync("frame_base", frame_base_);
         ar.sync("crtc_base", crtc_base_);
         ar.sync("crtc_index", crtc_index_);
@@ -412,6 +412,11 @@ public:
         ar.sync("port58", port58_);
         ar.sync_array("bank_entry", std::span(bank_entry_));
         ar.sync("shift_lock", shift_lock_);
+        // whether Shift Lock's key was down last frame, which its toggle is measured against (version 2): without it a
+        // restored state took the next press differently
+        if (ar.section_version() >= 2) {
+          ar.sync("shift_lock_held", shift_lock_held_);
+        }
         ar.sync("motor", motor_);
         ar.sync("tape_out", tape_out_);
         ar.sync("power_held", power_held_);
