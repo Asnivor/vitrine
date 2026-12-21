@@ -40,7 +40,8 @@ void store(std::vector<std::uint8_t>& image, std::size_t offset, std::size_t val
 
 bool is_d88(std::span<const std::uint8_t> image) {
   return image.size() >= kHeader && little(image, kLength, 4) == image.size() &&
-         (image[kMedia] == 0 || image[kMedia] == 0x10);
+         (image[kMedia] == 0 || image[kMedia] == 0x10 || image[kMedia] == 0x20 || image[kMedia] == 0x30 ||
+          image[kMedia] == 0x40);
 }
 
 FluxDisk flux_from_d88(std::span<const std::uint8_t> image) {
@@ -49,7 +50,8 @@ FluxDisk flux_from_d88(std::span<const std::uint8_t> image) {
   }
   FluxDisk disk;
   disk.write_protected = image[kProtect] != 0;
-  disk.declare_geometry(image[kMedia] == 0 ? 40 : 80, 2);
+  const int heads = image[kMedia] == 0x30 || image[kMedia] == 0x40 ? 1 : 2;
+  disk.declare_geometry(image[kMedia] == 0 || image[kMedia] == 0x30 ? 40 : 80, heads);
   for (int entry = kDirectory; entry < kHeader; entry += 4) {
     auto offset = little(image, entry, 4);
     if (offset == 0) {
@@ -58,20 +60,27 @@ FluxDisk flux_from_d88(std::span<const std::uint8_t> image) {
     if (offset < kHeader || offset > image.size() - kSectorHeader) {
       throw DiskFormatError("Invalid D88 track offset.");
     }
-    const auto count = little(image, offset + kCount, 2);
-    if (count > 64) {
+    auto count = little(image, offset + kCount, 2);
+    // Broken VFMAN converters store 0x1000 where the sector count is 0x10.
+    // Derived from: MAME src/lib/formats/d88_dsk.cpp's broken-converter handling.
+    if (count == 0x1000) {
+      count = 0x10;
+    }
+    if (count > 256) {
       throw DiskFormatError("Too many sectors on a D88 track.");
     }
     std::vector<TrackSector> sectors;
     for (std::size_t i = 0; i < count; ++i) {
-      if (offset > image.size() - kSectorHeader) {
-        throw DiskFormatError("Incomplete D88 sector header.");
+      if (offset > image.size() || kSectorHeader > image.size() - offset) {
+        break;
       }
       const auto header = image.subspan(offset, kSectorHeader);
       offset += kSectorHeader;
       const auto length = little(header, kSize, 2);
-      if (length > image.size() - offset || length > 8192) {
-        throw DiskFormatError("Invalid D88 sector length.");
+      // MAME advances by the actual data-size field and stops cleanly when that
+      // field runs beyond the file. Wild D88 images use zero or mismatched sizes.
+      if (length > image.size() - offset || length > 65536) {
+        break;
       }
       auto& sector = sectors.emplace_back();
       sector.c = header[0];
@@ -87,8 +96,10 @@ FluxDisk flux_from_d88(std::span<const std::uint8_t> image) {
       sector.data_size_override = static_cast<int>(length);
       offset += length;
     }
-    const int face = (entry - kDirectory) / 4;
-    disk.set_track(face / 2, face % 2, mfm_format::build_standard_track(sectors, kSharp2D.gap3));
+    if (!sectors.empty()) {
+      const int face = (entry - kDirectory) / 4;
+      disk.set_track(face / heads, face % heads, mfm_format::build_standard_track(sectors, kSharp2D.gap3));
+    }
   }
   return disk;
 }

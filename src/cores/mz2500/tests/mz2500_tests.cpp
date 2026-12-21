@@ -358,6 +358,32 @@ TEST_CASE("MZ-2500 runs Arion from the software list to its title (local)", "[mz
   CHECK(session->digest() == digest_a);
 }
 
+TEST_CASE("MZ-2500 opens the Excite Bike D88 software-list image (local)", "[mz2500][mz2500game]") {
+  if (!std::filesystem::exists(kSoftwareList / "excitbik.zip")) {
+    SKIP("Missing local Excite Bike disk");
+  }
+  auto session = boot();
+  insert_software(*session, 0, "excitbik.zip");
+  run(*session, 900);
+
+  const auto view = session->core().video();
+  std::set<std::uint32_t> colours;
+  int non_black = 0;
+  for (int y = 0; y < view.height; ++y) {
+    const auto row = view.row(y);
+    for (int x = 0; x < view.width; ++x) {
+      colours.insert(row[x]);
+      if (row[x] != 0xFF000000u) {
+        ++non_black;
+      }
+    }
+  }
+  CAPTURE(colours.size(), non_black, view.width, view.height);
+  CHECK(screen(*session).size() > 0);
+  CHECK(colours.size() >= 4);
+  CHECK(non_black > view.width * view.height / 20);
+}
+
 TEST_CASE("MZ-2500 boots the TOSEC Cross Chase disk to its title (local)", "[mz2500][mz2500game]") {
   std::filesystem::path image;
   if (std::filesystem::exists(kTosec)) {

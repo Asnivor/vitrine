@@ -1589,6 +1589,12 @@ void Link::WriteHardware(std::uint16_t port, std::uint8_t value) {
 
 class Mz2500Factory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "Sharp ");
+    return presets;
+  }
+
   const CoreInfo& info() const override {
     static const CoreInfo kInfo{"mz2500",
                                 "MZ-2500",
