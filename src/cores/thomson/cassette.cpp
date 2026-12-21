@@ -12,8 +12,9 @@
 
 namespace vitrine::cores::thomson {
 namespace {
-constexpr int kToBit = 3899;  // 1114 us (thom_cas.cpp TO7_BIT_LENGTH)
-constexpr int kMoHalf = 1458; // half of 833 us
+constexpr int kToBit = 3899;     // 1114 us (thom_cas.cpp TO7_BIT_LENGTH)
+constexpr int kToCrossings = 13; // MAME to7_get_cassette: 6300 Hz gives 15 crossings in 15/14 of a bit, 4500 Hz 10
+constexpr int kMoHalf = 1458;    // half of 833 us
 constexpr int kDirectory = 0, kData = 1, kEnd = 255;
 
 // WAV/CSW: MAME to7_get_cassette distinguishes 4500 from 6300 Hz by counting
@@ -26,7 +27,9 @@ void demodulate(devices::TapeBlock& block) {
     while (window < kToBit * 15 / 14 && end < block.periods.size()) {
       window += block.periods[end++];
     }
-    block.levels[i] = end - i >= 13 ? 1 : 0;
+    // The window spans periods i to end-1, whose crossings are the edges after the one starting period i.
+    const int crossings = static_cast<int>(end - i) - 1;
+    block.levels[i] = crossings >= kToCrossings ? 1 : 0;
     window -= block.periods[i];
   }
 }

@@ -188,7 +188,8 @@ against the TO7/TO7-70 and MO5 technical manuals (Thomson, in French; local in t
 `[thomson]` passed all 21 cases (1719 assertions) on 2026-12-14, including the 12 original cases covering
 BASIC, tape, cartridges, disks, bus and signals. CTest reported 1491 passes and one unrelated FFmpeg skip.
 Local tests use firmware in `tests/data/local/firmware/thomson/` and media in `tests/data/local/thomson/`.
-Tape recording tests: the MO5's BASIC SAVE loads back on a fresh MO5 (with a state saved halfway through the SAVE and reloaded); the TO7 records its signal.
+Tape recording tests: the TO7, TO7/70 and MO5's BASIC SAVE load back on a fresh machine, with a state
+saved halfway through the MO5's SAVE and reloaded.
 
 The second generation adds `[thomson2]` for all seven BASIC prompts, state replay, bank aliases,
 all thirteen video encodings, mouse packet parity and FD transfers. `[thomson2media]` covers MultiDOS
@@ -203,10 +204,14 @@ The TO9 produced 576000 stereo sample frames at 48 kHz over 600 video frames.
 ## Open items
 
 - Light-pen games remain untested.
-- **The TO7's own recording does not load back yet.** `SAVE` on the TO7 records the MC6846's CTO, and the
+- ~~**The TO7's own recording does not load back yet.** `SAVE` on the TO7 records the MC6846's CTO, and the
   recording has the TO7's two tones (6.3 kHz cycles, of uneven 68 and 91 us halves, and 4.5 kHz halves of about
   113 us), but a fresh TO7 does not load it. The uneven halves (the timer's output, or how this core clocks it) and
-  the waveform loader's half-period test are the places to look. The MO5's recording loads back (tested).
+  the waveform loader's half-period test are the places to look. The MO5's recording loads back (tested).~~
+  Fixed 2026-12-21: the waveform loader's sliding window over CSW/WAV periods counted the period starting at the
+  window's start as one of the thirteen crossings, so the 4.5 kHz zero tone crossed the threshold mid-bit and the
+  TO7 monitor read wrong bits. It now counts only the crossings inside the window (MAME's `to7_get_cassette`);
+  the TO7 and TO7/70 reload their own recordings in the test.
 - The on-screen keyboards' spacing and legends are provisional: check them against photographs.
 - The CQ 90-028 Quick Disk (an MC6852 and the shared Quick Disk drive) and the CD 90-015 (MC6843) are not built.
 - The nanoréseau, speech, MIDI and RS-232 extensions.

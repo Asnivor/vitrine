@@ -266,14 +266,25 @@ void press_control(host::Session& session, const std::string& name) {
   run(session, 6);
 }
 
-TEST_CASE("Thomson MO5 records BASIC and reloads it; the TO7 records (local)",
+TEST_CASE("Thomson TO7, TO7/70 and MO5 record BASIC and reload it (local)",
           "[thomson][thomsontape][thomsonrecord]") {
-  for (const bool mo : {false, true}) {
-    DYNAMIC_SECTION((mo ? "MO5" : "TO7")) {
-      auto session = boot(mo ? "MO5" : "TO7");
-      if (!mo) {
-        basic_cartridge(*session);
-      }
+  for (const std::string model : {"TO7", "TO7/70", "MO5"}) {
+    DYNAMIC_SECTION(model) {
+      const bool mo = model == "MO5";
+      const auto prepare = [&](host::Session& session) {
+        if (mo) {
+          return;
+        }
+        basic_cartridge(session);
+        run(session, 90);
+        if (model == "TO7") {
+          select_basic_with_pen(session);
+        } else {
+          press(session, "1");
+        }
+      };
+      auto session = boot(model);
+      prepare(*session);
       run(*session, 150);
       auto* deck = session->core().service<emu::TapeDeckStatus>();
       const auto blank = deck->blank_tape();
@@ -307,17 +318,11 @@ TEST_CASE("Thomson MO5 records BASIC and reloads it; the TO7 records (local)",
       const auto written = bay->written(1, bay->current(1).value_or(0));
       REQUIRE(written.has_value());
       if (!mo) {
-        // The TO7 records its two tones (the MC6846's CTO: 6.3 kHz cycles of 68 + 91 us halves and 4.5 kHz halves of
-        // about 113 us), but its own recording does not load back yet (docs/thomson.md, open items): check only that
-        // it recorded a signal.
         CHECK(written->image.size() > 20000);
-        continue;
       }
 
-      auto fresh = boot(mo ? "MO5" : "TO7");
-      if (!mo) {
-        basic_cartridge(*fresh);
-      }
+      auto fresh = boot(model);
+      prepare(*fresh);
       run(*fresh, 150);
       fresh->insert_media(1, written->image, "saved.csw");
       for (const char* key : {"L", "O", "A", "D", "\"", "T", "\""}) {
