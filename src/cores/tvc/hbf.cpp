@@ -58,6 +58,7 @@ Hbf::Hbf(std::int64_t cpu_hz) {
   drives[0].set_profile(devices::FloppyDriveProfile::kFloppy525);
   drives[1].set_profile(devices::FloppyDriveProfile::kFloppy525);
   fdc.drives = {&drives[0], &drives[1], nullptr, nullptr};
+  fdc.paced_reads = true;
   fdc.configure_timing(cpu_hz);
   host_.hbf = this;
   fdc.host = &host_;

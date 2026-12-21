@@ -126,7 +126,7 @@ Bomber); loader acceleration is not implemented.
   (40 x 1 x 10 x 512, sectors numbered from 0, `.he2`), 720K (80 x 2 x 9 x 512, `.he7`), 800K
   (80 x 2 x 10 x 512, `.he8`). Writing back emits the same raw geometry.
 - **Mini Disc**: 3.5-inch drive, WD1793 clocked at 1 MHz, `.hmd` (70 x 2 x 9 x 512 from sector 1;
-  an 80-track image is also accepted for convenience).
+  an 80-track image is also accepted for convenience). Sector reads are paced at the disc's byte time.
 - Both disk types expose `DriveActivity` ("5.25inch" / "3.5inch"), `DiskInfo` (sector layout)
   and write protection.
 

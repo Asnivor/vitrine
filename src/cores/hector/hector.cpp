@@ -606,6 +606,7 @@ Hector::Hector(const CoreCreateParams& params)
     drives_[0].set_profile(devices::FloppyDriveProfile::kFloppy35);
     drives_[0].configure_timing(1'000'000);
     mini_fdc_.drives = {&drives_[0], nullptr, nullptr, nullptr};
+    mini_fdc_.paced_reads = true;
     mini_fdc_.configure_timing(1'000'000);
     mini_fdc_.reset();
   }

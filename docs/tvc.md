@@ -7,7 +7,7 @@ and 2.2, and the Russian TVC 64+ clone), draws the 6845 video in 2, 4 and 16 col
 palette and border, makes sound through `StereoSynth`, accepts the matrix keyboard and two
 joysticks, loads TOSEC `.cas` games, records BASIC `SAVE` output to a tape block and CSW image,
 maps cartridges, and carries the HBF interface (WD1793, four ROM choices, formatted 360K/720K disk
-images).
+images). Sector reads are paced at the disc's byte time.
 
 **Open items**
 
