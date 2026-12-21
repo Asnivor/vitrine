@@ -1102,6 +1102,27 @@ private:
 
 class OricFactory final : public CoreFactory {
 public:
+  // The models, and the setups their owners commonly had (docs/machine-configuration.md §4).
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    const auto s = [](const char* v) { return SettingValue(std::string(v)); };
+    return {
+        {"atmos", "Oric Atmos with the Microdisc", "The Atmos with Oric's Microdisc drive.", {{"machine", s("Atmos")}}},
+        {"atmos-tape",
+         "Oric Atmos",
+         "The Atmos on cassette alone.",
+         {{"machine", s("Atmos")}, {"disk_interface", s("None")}}},
+        {"oric1",
+         "Oric-1 (48K)",
+         "The Oric-1 with 48K, on cassette.",
+         {{"machine", s("Oric1")}, {"disk_interface", s("None")}}},
+        {"oric1-16k",
+         "Oric-1 (16K)",
+         "The 16K Oric-1, on cassette.",
+         {{"machine", s("Oric1_16K")}, {"disk_interface", s("None")}}},
+        {"pravetz", "Pravetz 8D", "The Bulgarian Pravetz 8D.", {{"machine", s("Pravetz8D")}}},
+    };
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"oric",
                                 "Oric",

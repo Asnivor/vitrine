@@ -945,6 +945,26 @@ private:
 
 class DragonFactory final : public CoreFactory {
 public:
+  // The models, and the setups their owners commonly had (docs/machine-configuration.md §4).
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    const auto s = [](const char* v) { return SettingValue(std::string(v)); };
+    return {
+        {"dragon32", "Dragon 32", "The Dragon 32 with DragonDOS.", {{"model", s("Dragon32")}}},
+        {"dragon32-tape",
+         "Dragon 32 without a disk",
+         "The Dragon 32 on cassette alone.",
+         {{"model", s("Dragon32")}, {"dos", s("None")}}},
+        {"dragon64", "Dragon 64", "The Dragon 64 with its serial port and 64K.", {{"model", s("Dragon64")}}},
+        {"coco", "TRS-80 Color Computer 2", "Tandy's Color Computer 2.", {{"model", s("CoCo")}}},
+        {"coco3", "Color Computer 3", "The CoCo 3 with its GIME and 128K (NTSC).", {{"model", s("CoCo3")}}},
+        {"coco3-512k",
+         "Color Computer 3 with 512K",
+         "The CoCo 3 with the 512K upgrade most owners fitted.",
+         {{"model", s("CoCo3")}, {"ram", s("512K")}}},
+        {"coco3pal", "Color Computer 3 (PAL)", "The PAL CoCo 3.", {{"model", s("CoCo3PAL")}}},
+    };
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"dragon", "Dragon", "Dragon", "Dragon", "Vitrine contributors",
                                 "The Dragon 32 and Dragon 64, Wales's 6809 home computers, and the Tandy Color Computer 2 "

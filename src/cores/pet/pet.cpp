@@ -1079,6 +1079,19 @@ void CpuLink::write(std::uint16_t address, std::uint8_t value) { core.write(addr
 
 class Factory final : public CoreFactory {
 public:
+  // The models, and the setups their owners commonly had (docs/machine-configuration.md §4).
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    const auto s = [](const char* v) { return SettingValue(std::string(v)); };
+    return {
+        {"2001", "PET 2001", "The first PET, with its chiclet keyboard and built-in cassette.", {{"model", s("2001")}}},
+        {"2001n", "PET 2001-N", "The 2001 with a full keyboard and an external cassette.", {{"model", s("2001n")}}},
+        {"3032", "CBM 3032", "The 3032 with BASIC 2.", {{"model", s("3032")}}},
+        {"4032", "CBM 4032", "The 4032 with BASIC 4 and a 40-column screen.", {{"model", s("4032")}}},
+        {"8032", "CBM 8032", "The 8032 with an 80-column screen.", {{"model", s("8032")}}},
+        {"8096", "CBM 8096", "The 8096 with 96K.", {{"model", s("8096")}}},
+    };
+  }
+
   Factory() {
     std::vector<SettingOption> models;
     for (const auto& model : kModels)

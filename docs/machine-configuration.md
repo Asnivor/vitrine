@@ -103,5 +103,6 @@ any restart does).
    and the Amstrad CPC (each model; the 464 with the Magnum Light Phaser; the 6128 with the FD-1, 576K or the M4
    Board); then the C64 (its models, a 512K REU, a GEOS setup, a second SID), the BBC Micro (its models, the 8271, the
    6502 Second Processor, the Music 5000, speech), the Atari 8-bits (each model, 1050 drives), the MSX (each model) and
-   the Archimedes (each model, Arthur and RISC OS 2 variants). `tests/integration/preset_tests.cpp` checks every core's
+   the Archimedes (each model, Arthur and RISC OS 2 variants); then the Dragon and CoCo, Electron, Oric, SAM Coupé,
+   VIC-20, C16/Plus 4 and PET (each model, and their common expansions). `tests/integration/preset_tests.cpp` checks every core's
    presets apply and are recognised.

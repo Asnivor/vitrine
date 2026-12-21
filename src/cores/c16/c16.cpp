@@ -1248,6 +1248,20 @@ private:
 
 class C16Factory final : public CoreFactory {
 public:
+  // The models, and the setups their owners commonly had (docs/machine-configuration.md §4).
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    const auto s = [](const char* v) { return SettingValue(std::string(v)); };
+    return {
+        {"plus4", "Plus/4", "The Plus/4 with its built-in software (PAL).", {{"model", s("Plus4")}}},
+        {"plus4-ntsc", "Plus/4 (NTSC)", "The American Plus/4.", {{"model", s("Plus4Ntsc")}}},
+        {"c16", "Commodore 16", "The C16 with 16K (PAL).", {{"model", s("C16")}}},
+        {"c16-ntsc", "Commodore 16 (NTSC)", "The American C16.", {{"model", s("C16Ntsc")}}},
+        {"c16-64k", "Commodore 16 with 64K", "A C16 with a 64K upgrade.", {{"model", s("C16_64K")}}},
+        {"c116", "Commodore 116", "The rubber-keyed C116.", {{"model", s("C116")}}},
+        {"c232", "Commodore 232", "The C232 prototype (32K).", {{"model", s("C232")}}},
+    };
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"c16", "C16", "Commodore 16 and Plus/4", "Commodore 16/Plus 4", "Vitrine contributors",
                                 "The C16, C116 and Plus/4: Commodore's TED machines, PAL and NTSC.", "Commodore"};

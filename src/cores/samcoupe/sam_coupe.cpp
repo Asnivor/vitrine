@@ -2239,6 +2239,20 @@ void Link::OnExecFetch(std::uint16_t a) {
 
 class SamCoupeFactory final : public CoreFactory {
 public:
+  // The models, and the setups their owners commonly had (docs/machine-configuration.md §4).
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    const auto s = [](const char* v) { return SettingValue(std::string(v)); };
+    return {
+        {"coupe512", "SAM Coupe (512K)", "The SAM Coupe with 512K.", {{"machine", s("Coupe512")}}},
+        {"coupe256", "SAM Coupe (256K)", "The first SAM Coupe, 256K.", {{"machine", s("Coupe256")}}},
+        {"coupe512-1mb",
+         "SAM Coupe with 1 MB external",
+         "The 512K SAM Coupe with a 1 MB external memory pack.",
+         {{"machine", s("Coupe512")}, {"external_mb", SettingValue(std::int64_t{1})}}},
+        {"elite", "SAM Elite", "The SAM Elite.", {{"machine", s("Elite")}}},
+    };
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"samcoupe", "", "SAM Coupé", "SAM Coupé", "Vitrine contributors",
                                 "The SAM Coupé (256K and 512K) and the SAM Élite.",

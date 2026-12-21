@@ -1111,6 +1111,33 @@ private:
 
 class ElectronFactory final : public CoreFactory {
 public:
+  // The models, and the setups their owners commonly had (docs/machine-configuration.md §4).
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    const auto s = [](const char* v) { return SettingValue(std::string(v)); };
+    return {
+        {"electron",
+         "Electron with the Plus 1",
+         "The Electron with Acorn's Plus 1 (cartridges, joysticks, printer).",
+         {{"model", s("Electron")}}},
+        {"electron-bare",
+         "Electron",
+         "The Electron alone, as it came.",
+         {{"model", s("Electron")}, {"plus1", SettingValue(false)}}},
+        {"electron-plus3",
+         "Electron with the Plus 3",
+         "The Electron with the Plus 1 and the Plus 3's 3.5-inch drive (ADFS).",
+         {{"model", s("Electron")}, {"plus3", s("ADFS")}}},
+        {"electron-firstbyte",
+         "Electron with a First Byte joystick",
+         "The Electron with First Byte's joystick interface.",
+         {{"model", s("Electron")}, {"first_byte", SettingValue(true)}}},
+        {"electron64",
+         "Electron with the Master RAM Board",
+         "The Electron with Slogger's Master RAM Board.",
+         {{"model", s("Electron64")}}},
+    };
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"electron", "Electron", "Acorn Electron", "Electron", "Vitrine contributors",
                                 "The Acorn Electron, the BBC Micro's little brother, with its Plus 1 and Plus 3.",

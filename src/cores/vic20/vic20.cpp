@@ -1396,6 +1396,28 @@ private:
 
 class Vic20Factory final : public CoreFactory {
 public:
+  // The models, and the setups their owners commonly had (docs/machine-configuration.md §4).
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    const auto s = [](const char* v) { return SettingValue(std::string(v)); };
+    return {
+        {"vic-pal", "VIC-20 (PAL)", "The VIC-20 as sold in Europe, unexpanded.", {{"model", s("VicPal")}}},
+        {"vic-ntsc", "VIC-20 (NTSC)", "The VIC-20 as sold in America, unexpanded.", {{"model", s("VicNtsc")}}},
+        {"vic1001", "VIC-1001", "The Japanese VIC-1001.", {{"model", s("Vic1001")}}},
+        {"vic-8k",
+         "VIC-20 with 8K",
+         "A PAL VIC-20 with an 8K expansion.",
+         {{"model", s("VicPal")}, {"memory", s("8K")}}},
+        {"vic-35k",
+         "VIC-20 fully expanded",
+         "A PAL VIC-20 with every expansion block (35K).",
+         {{"model", s("VicPal")}, {"memory", s("35K")}}},
+        {"vic-superexpander",
+         "VIC-20 with the Super Expander",
+         "A PAL VIC-20 with Commodore's Super Expander cartridge.",
+         {{"model", s("VicPal")}, {"memory", s("SuperExpander")}}},
+    };
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"vic20", "VIC20", "Commodore VIC-20", "Commodore VIC-20", "Vitrine contributors",
                                 "The VIC-20, PAL and NTSC, and Japan's VIC-1001, with the memory expansions.",
