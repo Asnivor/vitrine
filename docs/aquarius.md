@@ -228,6 +228,10 @@ AY-3-8910 and the hand controllers). The core agrees with them:
 
 ## Open items
 
+- **The tape round trip works** (2026-12-21): a BASIC CSAVE to a blank tape loads back by name and runs (the test,
+  `[aquarius]`, had been hidden because it stopped the tape at "Found:"). The recording's half-periods are 295/590 us
+  where real tapes have 272/544: the ROM's loops run about 8% slower than on the machine, worth checking against the
+  missing video contention's opposite (something slowing the CPU).
 - **The Aquarius II's own on-screen keyboard**: a typewriter layout with a space bar, in place of the Aquarius's
   rubber keys (same matrix, so only the layout and style change). A photograph is needed for its rows.
 - **The Quick Disk: notes and what's left** (built 2026-12-14, see "The Quick Disk" above). Radofin's Aquarius Quick Disk was a cartridge holding AQ-DOS (V1.01 and V1.02,
