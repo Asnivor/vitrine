@@ -694,6 +694,18 @@ private:
 
 class ThomsonFactory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "Thomson ");
+    for (auto& preset : presets) {
+      if (preset.id == "pc-128") {
+        preset.label = "Olivetti Prodest PC 128";
+        preset.description = "The Olivetti Prodest PC 128.";
+      }
+    }
+    return presets;
+  }
+
   const CoreInfo& info() const override {
     static const CoreInfo kInfo{"thomson",
                                 "Thomson",

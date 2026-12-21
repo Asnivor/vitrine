@@ -1492,6 +1492,17 @@ void Link::OnExecFetch(std::uint16_t address) { machine_->on_exec_fetch(address)
 
 class CgenieFactory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "");
+    presets.push_back(
+        {"cgenie-disk",
+         "Colour Genie with the disk controller",
+         "The Colour Genie with the disk controller.",
+         {{"model", emu::SettingValue(std::string("cgenie"))}, {"disk_controller", emu::SettingValue(true)}}});
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"cgenie",
                                 "CGenie",

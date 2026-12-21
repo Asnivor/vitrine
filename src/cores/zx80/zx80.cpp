@@ -937,6 +937,17 @@ void Link::OnExecFetch(std::uint16_t a) {
 
 class Zx80Factory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "Sinclair ");
+    presets.push_back(
+        {"zx80-16k",
+         "Sinclair ZX80 with a 16K RAM pack",
+         "The ZX80 with 16K.",
+         {{"model", emu::SettingValue(std::string("ZX80"))}, {"ram", emu::SettingValue(std::string("16"))}}});
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"zx80",    "", "Sinclair ZX80", "Sinclair ZX80", "Vitrine contributors",
                                 "The Sinclair ZX80, with its 4K Integer BASIC ROM or the ZX81's 8K ROM fitted.",

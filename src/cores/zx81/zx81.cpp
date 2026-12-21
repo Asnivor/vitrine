@@ -1032,6 +1032,22 @@ void Link::NMICallback() {}
 
 class Zx81Factory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "");
+    presets.push_back(
+        {"zx81-1k",
+         "Sinclair ZX81 (1K)",
+         "The ZX81 as sold, with its own 1K.",
+         {{"model", emu::SettingValue(std::string("zx81"))}, {"ram", emu::SettingValue(std::string("1"))}}});
+    presets.push_back(
+        {"zx81-larken",
+         "Sinclair ZX81 with Larken LDOS",
+         "The ZX81 with the Larken disk interface.",
+         {{"model", emu::SettingValue(std::string("zx81"))}, {"disk", emu::SettingValue(std::string("larken"))}}});
+    return presets;
+  }
+
   const CoreInfo& info() const override {
     static const CoreInfo info{"zx81",
                                "ZX81",

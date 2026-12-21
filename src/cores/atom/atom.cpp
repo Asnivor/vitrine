@@ -856,6 +856,17 @@ private:
 
 class AtomFactory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "Acorn ");
+    presets.push_back(
+        {"atom-colour",
+         "Acorn Atom with the Colour Card",
+         "The 12K Atom with floating point and the Colour Card.",
+         {{"model", emu::SettingValue(std::string("Atom12"))}, {"colour_card", emu::SettingValue(true)}}});
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"atom", "Atom", "Acorn Atom", "Acorn Atom", "Vitrine contributors",
                                 "The Acorn Atom in 2K, 5K and 12K, with or without the floating-point ROM and "

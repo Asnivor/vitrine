@@ -1437,6 +1437,16 @@ void Link::OnExecFetch(std::uint16_t a) { m->on_exec_fetch(a); }
 
 class Sc3000Factory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "Sega ");
+    presets.push_back({"sc3000-sf7000",
+                       "Sega SC-3000 with the SF-7000",
+                       "The SC-3000 (NTSC) with the SF-7000 disk unit.",
+                       {{"model", emu::SettingValue(std::string("SC-3000"))}, {"sf7000", emu::SettingValue(true)}}});
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"sc3000",
                                 "SC3000",

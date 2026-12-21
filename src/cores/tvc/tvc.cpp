@@ -1462,6 +1462,16 @@ std::int64_t TapeLink::total_cycles() const { return m->now(); }
 
 class TvcFactory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "Videoton ");
+    presets.push_back({"tvc64p-hbf",
+                       "Videoton TVC 64+ with the HBF disk interface",
+                       "The TVC 64+ (BASIC 2.2) with the HBF floppy interface.",
+                       {{"model", emu::SettingValue(std::string("tvc64p"))}, {"hbf", emu::SettingValue(true)}}});
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"tvc",
                                 "Videoton TV-Computer",

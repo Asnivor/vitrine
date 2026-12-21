@@ -429,6 +429,16 @@ private:
 
 class Ti99Factory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "");
+    presets.push_back({"ti99-disk",
+                       "TI-99/4A with the disk controller",
+                       "The TI-99/4A (60 Hz) with the 32K expansion, speech and TI's disk controller.",
+                       {{"model", emu::SettingValue(std::string("NTSC"))}, {"disk", emu::SettingValue(true)}}});
+    return presets;
+  }
+
   const CoreInfo& info() const override {
     static const CoreInfo kInfo{"ti99",
                                 "TI99",

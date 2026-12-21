@@ -1320,6 +1320,16 @@ void Link::OnExecFetch(std::uint16_t a) { m->accelerate(a); }
 
 class AquariusFactory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "Mattel ");
+    presets.push_back({"aquarius-qd",
+                       "Mattel Aquarius with the Quick Disk",
+                       "The Aquarius (NTSC) with the Mini Expander and the Quick Disk.",
+                       {{"model", emu::SettingValue(std::string("NTSC"))}, {"quick_disk", emu::SettingValue(true)}}});
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"aquarius",
                                 "",

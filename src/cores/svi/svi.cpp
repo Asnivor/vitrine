@@ -1521,6 +1521,17 @@ void Link::OnExecFetch(std::uint16_t a) { m->on_exec_fetch(a); }
 
 class SviFactory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "Spectravideo ");
+    presets.push_back(
+        {"328-disk",
+         "Spectravideo SVI-328 with a disk drive",
+         "The SVI-328 (PAL) with one disk drive.",
+         {{"model", emu::SettingValue(std::string("328"))}, {"disk_drives", emu::SettingValue(std::string("1"))}}});
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"svi",
                                 "SVI",

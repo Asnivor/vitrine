@@ -1212,6 +1212,16 @@ void Link::OnExecFetch(std::uint16_t) {}
 
 class EnterpriseFactory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "");
+    presets.push_back({"ep128-exdos",
+                       "Enterprise 128 with EXDOS",
+                       "The Enterprise 128 with the EXDOS disk interface.",
+                       {{"model", emu::SettingValue(std::string("Ep128"))}, {"exdos", emu::SettingValue(true)}}});
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"enterprise",
                                 "Enterprise",

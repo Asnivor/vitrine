@@ -1935,6 +1935,17 @@ void Link::OnExecFetch(std::uint16_t a) {
 
 class SorcererFactory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "Exidy ");
+    presets.push_back({"sorcerer-micropolis",
+                       "Exidy Sorcerer with Micropolis drives",
+                       "The Sorcerer with the Micropolis disk system.",
+                       {{"model", emu::SettingValue(std::string("Sorcerer"))},
+                        {"disk", emu::SettingValue(std::string("Micropolis"))}}});
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"sorcerer",
                                 "",

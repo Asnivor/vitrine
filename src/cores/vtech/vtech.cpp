@@ -781,6 +781,21 @@ private:
 
 class VTechFactory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "");
+    presets.push_back(
+        {"vz200-16k",
+         "VZ-200 with the 16K module",
+         "The Dick Smith VZ-200 with the 16K memory module.",
+         {{"model", emu::SettingValue(std::string("VZ200"))}, {"memexp", emu::SettingValue(std::string("16K"))}}});
+    presets.push_back({"laser310-disk",
+                       "Laser 310 with the disk controller",
+                       "The Laser 310 / VZ-300 with the disk controller.",
+                       {{"model", emu::SettingValue(std::string("Laser310"))}, {"disk", emu::SettingValue(true)}}});
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"vtech",
                                 "VTech",

@@ -594,6 +594,17 @@ private:
 
 class Mc10Factory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "");
+    presets.push_back(
+        {"mc10-20k",
+         "TRS-80 MC-10 with the 16K RAM pack",
+         "The MC-10 with 20K.",
+         {{"model", emu::SettingValue(std::string("MC10"))}, {"ram", emu::SettingValue(std::string("20K"))}}});
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{
         "mc10", "", "TRS-80 MC-10 / Matra Alice", "TRS-80 MC-10 & Matra Alice", "Vitrine contributors",

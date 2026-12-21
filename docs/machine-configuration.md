@@ -106,3 +106,12 @@ any restart does).
    the Archimedes (each model, Arthur and RISC OS 2 variants); then the Dragon and CoCo, Electron, Oric, SAM Coupé,
    VIC-20, C16/Plus 4 and PET (each model, and their common expansions). `tests/integration/preset_tests.cpp` checks every core's
    presets apply and are recognised.
+   Then (2026-12-21) every other core with models: `emu::model_presets` makes one preset a model from the model
+   setting's own labels (the maker's name put in front where a label lacks it), and each core adds its common
+   expansions after them (the MTX's FDX and Silicon Disc, the Sord M5's EM-5 and FD-5, the ZX81's Larken LDOS, the
+   C128 in 80 columns, the Atom's Colour Card, the Enterprise's EXDOS, the SVI-328 and Laser 310 with disks, the
+   Sorcerer's Micropolis drives, the TRS-80's Expansion Interface, the Colour Genie's disk controller, the TI-99's
+   disk controller, the MZ-700 and MZ-80K with floppies, the MC-10's 16K pack, the Aquarius's Quick Disk, the
+   SC-3000's SF-7000, the PC-8801mkII SR's 24 kHz monitor, the TVC's HBF). A preset that only repeats a model's
+   defaults is left out (the ZX81 and the 8K-ROM ZX80 come with 16K): it would never be recognised as itself. The
+   Einstein (no models) has its one- and two-drive presets; the Adam and PV-2000 have none.

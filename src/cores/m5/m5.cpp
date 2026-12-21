@@ -1653,6 +1653,23 @@ void Fd5Link::WriteHardware(std::uint16_t port, std::uint8_t v) { f->write_io(po
 
 class M5Factory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "");
+    presets.push_back(
+        {"m5-em5",
+         "Sord M5 with the EM-5",
+         "The European M5 with the EM-5 memory expansion.",
+         {{"model", emu::SettingValue(std::string("Europe"))}, {"expansion", emu::SettingValue(std::string("EM5"))}}});
+    presets.push_back({"m5-fd5",
+                       "Sord M5 with the FD-5",
+                       "The M5 with the 64KBI memory and the FD-5 floppy unit.",
+                       {{"model", emu::SettingValue(std::string("Japan"))},
+                        {"expansion", emu::SettingValue(std::string("64KBI"))},
+                        {"fd5", emu::SettingValue(true)}}});
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"m5",
                                 "",

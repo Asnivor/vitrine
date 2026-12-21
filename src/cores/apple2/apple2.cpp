@@ -1035,6 +1035,12 @@ void Bus::write(std::uint16_t address, std::uint8_t value) { machine.write(addre
 
 class Apple2Factory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "");
+    return presets;
+  }
+
   const CoreInfo& info() const override {
     static const CoreInfo info{"apple2",
                                "AppleII",

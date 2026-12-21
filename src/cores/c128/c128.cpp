@@ -811,6 +811,18 @@ private:
 
 class Factory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "Commodore ");
+    presets.push_back({"c128-80",
+                       "Commodore C128 (PAL), 80 columns",
+                       "The C128 with 64K of VDC RAM, starting in the 80-column editor.",
+                       {{"model", emu::SettingValue(std::string("C128Pal"))},
+                        {"vdc_ram", emu::SettingValue(std::string("64"))},
+                        {"boot_80", emu::SettingValue(true)}}});
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo info{"c128",
                                "C128",

@@ -1704,6 +1704,17 @@ void Link::OnExecFetch(std::uint16_t a) { m->on_exec_fetch(a); }
 
 class Trs80Factory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "TRS-80 ");
+    presets.push_back(
+        {"model1-ei",
+         "TRS-80 Model I with the Expansion Interface",
+         "The Level II Model I with the Expansion Interface and its disk drives.",
+         {{"model", emu::SettingValue(std::string("LevelII"))}, {"expansion_interface", emu::SettingValue(true)}}});
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"trs80",
                                 "TRS80",

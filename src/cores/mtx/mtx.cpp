@@ -1942,6 +1942,27 @@ void Link::OnExecFetch(std::uint16_t a) {
 
 class MtxFactory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "Memotech ");
+    presets.push_back({"mtx512-tape",
+                       "Memotech MTX512 on cassette",
+                       "The MTX512 with no disk system.",
+                       {{"model", emu::SettingValue(std::string("MTX512"))},
+                        {"disk_system", emu::SettingValue(std::string("None"))}}});
+    presets.push_back({"mtx512-fdx",
+                       "Memotech MTX512 with the FDX",
+                       "The MTX512 with the FDX disk system and CP/M.",
+                       {{"model", emu::SettingValue(std::string("MTX512"))},
+                        {"disk_system", emu::SettingValue(std::string("FDX"))}}});
+    presets.push_back({"rs128-silicon",
+                       "Memotech RS128 with a Silicon Disc",
+                       "The RS128 with a 512K Silicon Disc.",
+                       {{"model", emu::SettingValue(std::string("RS128"))},
+                        {"silicon_disc", emu::SettingValue(std::string("512K"))}}});
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{
         "mtx",     "", "Memotech MTX", "Memotech MTX", "Vitrine contributors", "The Memotech MTX500, MTX512 and RS128.",

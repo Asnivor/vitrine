@@ -1259,6 +1259,20 @@ void Link::OnExecFetch(std::uint16_t) {}
 
 class EinsteinFactory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    std::vector<emu::MachinePreset> presets;
+    presets.push_back({"einstein",
+                       "Tatung Einstein",
+                       "The Einstein with its one 3-inch drive.",
+                       {{"disk_drives", emu::SettingValue(std::string("1"))}}});
+    presets.push_back({"einstein-2",
+                       "Tatung Einstein with two drives",
+                       "The Einstein with a second 3-inch drive.",
+                       {{"disk_drives", emu::SettingValue(std::string("2"))}}});
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"einstein",
                                 "TatungEinstein",

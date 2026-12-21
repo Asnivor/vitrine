@@ -109,6 +109,35 @@ struct MachinePreset {
   std::map<std::string, SettingValue> values;
 };
 
+// One preset a model, from the sync schema's enum `key` (its options in order): labelled as the option is, with
+// `maker` in front for labels that don't name the maker ("Thomson " + "TO7"), and an id made from the option's value
+// ("TO7/70" -> "to7-70", "II+" -> "iiplus"). A core adds its expansions' presets after these.
+[[nodiscard]] inline std::vector<MachinePreset>
+model_presets(const SettingsSchema& sync, std::string_view key = "model", std::string_view maker = {}) {
+  std::vector<MachinePreset> presets;
+  const SettingField* field = sync.find(key);
+  if (field == nullptr) {
+    return presets;
+  }
+  for (const auto& option : field->options) {
+    std::string id;
+    for (const char c : option.value) {
+      if (c >= 'A' && c <= 'Z') {
+        id += static_cast<char>(c - 'A' + 'a');
+      } else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+        id += c;
+      } else if (c == '+') {
+        id += "plus";
+      } else if (!id.empty() && id.back() != '-') {
+        id += '-';
+      }
+    }
+    std::string label = std::string(maker) + option.label;
+    presets.push_back({std::move(id), label, "The " + label + ".", {{std::string(key), SettingValue(option.value)}}});
+  }
+  return presets;
+}
+
 class CoreFactory {
 public:
   virtual ~CoreFactory() = default;

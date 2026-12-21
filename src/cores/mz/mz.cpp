@@ -1715,6 +1715,22 @@ void Link::OnExecFetch(std::uint16_t address) {
 
 class MzFactory final : public CoreFactory {
 public:
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "Sharp ");
+    presets.push_back(
+        {"mz700-fd",
+         "Sharp MZ-700 with the MZ-1E05",
+         "The MZ-700 with the MZ-1E05 floppy interface.",
+         {{"model", emu::SettingValue(std::string("MZ-700"))}, {"floppy", emu::SettingValue(std::string("MZ-1E05"))}}});
+    presets.push_back(
+        {"mz80k-fd",
+         "Sharp MZ-80K with the MZ-80FD",
+         "The MZ-80K with the MZ-80FD floppy unit.",
+         {{"model", emu::SettingValue(std::string("MZ-80K"))}, {"floppy", emu::SettingValue(std::string("MZ-80FD"))}}});
+    return presets;
+  }
+
   const CoreInfo& info() const override {
     static const CoreInfo kInfo{
         "mz",

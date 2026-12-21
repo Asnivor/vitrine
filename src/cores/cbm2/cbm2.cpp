@@ -489,6 +489,12 @@ public:
         "p500_901225-01.u76", 0x1000, "adc7c31e18c7c7413d54802ef2f4193da14711aa");
   }
 
+  // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    auto presets = emu::model_presets(sync_schema(), "model", "Commodore ");
+    return presets;
+  }
+
   [[nodiscard]] const CoreInfo& info() const override { return info_; }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_; }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_; }
