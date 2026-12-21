@@ -105,6 +105,14 @@ void Dave::selectable_edge() {
   }
 }
 
+// A tone channel clocking the selectable interrupt latches it on every counter overflow, not just the rising
+// edge of B4 bit 0: the Dave documentation (A7 bit 5-6: every underflow to 0 toggles bit 0 and sets bit 1) and
+// MAME's dave_device::update_tone_channel (which ORs IRQ_50HZ_LATCH on every edge of the tone channel).
+void Dave::selectable_tone_overflow() {
+  irq_status_ ^= kSelLevel;
+  irq_status_ |= kSelLatch;
+}
+
 int Dave::tone_period(int channel) const {
   const auto u = static_cast<std::size_t>(channel * 2);
   return (regs_[u] | ((regs_[u + 1] & 0x0F) << 8)) + 1;
@@ -202,7 +210,7 @@ void Dave::sound_tick(std::uint32_t at) {
       }
       const int sel = (regs_[7] >> 5) & 3;
       if (sel == ch + 2) {
-        selectable_edge();  // the tone counter itself clocks the selectable interrupt, on every overflow
+        selectable_tone_overflow();  // the tone counter itself clocks the selectable interrupt, on every overflow
       }
     }
     const int clock_channel = ch == 0 ? 1 : ch == 1 ? 2 : 3;

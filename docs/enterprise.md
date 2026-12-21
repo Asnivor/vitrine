@@ -111,7 +111,7 @@ keyboard to these, and the on-screen keyboard uses the `enterprise` shape.
   through `MediaBay::written`. EXDOS starts at the EXOS logo with a bootable disk (a key) or, without one, from
   the Word Processor's F8 prompt by typing `EXDOS`; IS-DOS's `:DIR` lists `A:`.
 - Tape: `.tap`, `.tzx`, `.wav`, `.csw`, `.pzx`, `.cdt` through the shared formats/deck. Record Tape writes a
-  CSW from Dave's B7 output while REMOTE 1 is active.
+  CSW from Dave's left-hand D/A output (register 7 bit 3, the level in register 8) while REMOTE 1 is active.
 - Cartridge: `.rom`/`.bin`, a 16 KB EXOS extension ROM (BASIC 2.1 is the familiar one).
 
 The TOSEC set's enterprise games are `.com`, `.bas`, `.dtf`, `.img` and ZX Spectrum conversions; the
@@ -119,21 +119,24 @@ The TOSEC set's enterprise games are `.com`, `.bas`, `.dtf`, `.img` and ZX Spect
 
 ## Tests and results
 
-`src/cores/enterprise/tests/enterprise_tests.cpp` (`[enterprise]`, 8 cases):
+`src/cores/enterprise/tests/enterprise_tests.cpp` (`[enterprise]`, 10 cases):
 - EXOS boots on both models (local firmware) and has written Nick's video RAM, with the 4 MHz /
   80,000-cycle frame and the 256 x 256 picture; both `[enterprise]` and `[allcores]` pass.
 - A run is deterministic and a savestate halfway carries on to the same digest.
 - The controller has the keyboard legends, the built-in joystick, the tape controls and the OSK.
 - The media slots are present and the disk drive reports its 3.5-inch mechanism.
+- EXOS's start screen appears, a key enters the Word Processor, and typed keys reach it (local).
 - EXDOS starts with the card fitted and no disk, and with the IS-DOS image boots IS-DOS, whose `:DIR` lists the
   disk (local).
 - IS-DOS loads and runs CHKDSK; `COPY EXDOS.INI TEST.INI` writes back through `MediaBay::written` as a changed
   737280-byte image (with the `TEST    INI` directory entry), and after a reset `:DIR` shows 13 files / 551K free
   and `TEST` (local).
 - A run with EXDOS and a disk is deterministic and its savestate replays (local).
+- IS-BASIC with EXDOS saves a program to a disk, which `LOAD`s and `RUN`s to 42 after a reset (local).
+- IS-BASIC's SAVE to a blank CSW loads back on a fresh machine and `RUN`s to 42 (local).
 
-Results (debug, 2026-12-14): `[enterprise]` 154 assertions in 8 cases passed; `[nick]` 16 assertions in 3 cases
-and `[dave]` 1140 in 15 passed.
+Results (debug, 2026-12-21): `[enterprise]` 237 assertions in 10 cases passed; `[dave]` 1142 in 15 passed;
+`[allcores]` 2867 assertions in 1 case passed.
 
 `[dave]` and `[nick]` unit tests cover the new shared devices (paging/wait states, keyboard matrix,
 interrupt time bases, a tone; the colour format/bias, a pixel-mode LPT line, the video interrupt).
@@ -154,16 +157,19 @@ ring modulator, and the noise's clock sources and `2^n - 1` lengths.
    `SAVE "T.BAS"` writes the program to the disk (written back), which `LOAD "T.BAS"` reads after a reset and `RUN`s
    to 42; a savestate then replays (test).
 4. **Tape loader acceleration** for EXOS's tape loader: not built. No real recorded Enterprise tape exists locally,
-   so tape playback has not been checked against a capture. **The SAVE round trip does not load yet** (2026-12-19,
-   its test hidden as `[.taperoundtrip]`). The tape output is now Dave's left-hand output, as MAME's `dave_lh_w`
-   wires it (the cassette level is whether the left D/A is non-zero; followed here for the left channel's D/A mode,
-   register 7 bit 3 with the level in register 8), recorded while REMOTE 1 runs; B7 carries only the serial lines.
-   IS-BASIC's `SAVE "T"` then records about 60 s: a leader of half-pulses near 430 us and some 900 longer and shorter
-   ones. On a fresh machine `LOAD "T"` reads B6 about four million times and sees every edge of it, with either
-   polarity of the input bits, but never finishes. Next: read EXOS's tape routines (segment 0) for how it drives the
-   output (D/A or a tone channel gated by its sync bit) and how it times the input, and compare.
-   The test also found that IS-BASIC drops the first keys after it starts (a Return first fixes it), and that the
-   keys named `Key 1` and `Key 0` do not type 1 and 0 (item 1).
+   so tape playback has not been checked against a capture. ~~**The SAVE round trip does not load yet**~~ (done
+   2026-12-21, its test now `[enterprise]`). What was wrong: Dave's selectable interrupt clocked by a tone channel
+   latched only on the rising edge of B4 bit 0, so it came every second tone-0 overflow. EXOS drives its tape output
+   and times its tape input with that interrupt (and HALTs on it): the recorded half-pulses were twice the hardware
+   length (leader ~424 us instead of ~212 us; bit half-pulses ~343 us and ~504 us instead of ~172 us and ~252 us)
+   and the reader's HALT timing ran at half rate too. Dave now latches on every overflow, as Dave's documentation (A7 bits
+   5-6: every underflow toggles bit 0 and sets bit 1) and MAME's `dave_device::update_tone_channel` have it; the
+   recorded leader half-pulses are 212 us (EXOS's table: 34h leader, 2Ah bit 1, 3Eh bit 0, 56h sync). The tape
+   output is Dave's left-hand output, as MAME's `dave_lh_w` wires it (the cassette level is whether the left D/A is
+   non-zero; followed here for the left channel's D/A mode, register 7 bit 3 with the level in register 8),
+   recorded while REMOTE 1 runs; B7 carries only the serial lines. IS-BASIC's `SAVE "T"` to a blank CSW now loads
+   back on a fresh machine and `RUN`s to 42. The test also found that IS-BASIC drops the first keys after it starts
+   (a Return first fixes it), and that the keys named `Key 1` and `Key 0` do not type 1 and 0 (item 1).
 5. **`.dtf`, `.com`, `.prg`, `.bas` and the EXOS-module `.tap`** are not loader media yet; the `.img` disks and
    the cartridge are. A program-file slot (an EXDOS disk built in memory holding the file, or the file put into RAM as
    EXOS's loader would) would make TOSEC's 1,500 `.com` files load at once.

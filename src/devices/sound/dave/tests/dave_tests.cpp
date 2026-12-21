@@ -119,7 +119,7 @@ TEST_CASE("Dave: the 1 kHz source and a tone channel's edges clock the selectabl
     }
   }
   CHECK(latches == 10);
-  // tone 0 at 250 kHz / 125: an edge every 500 us, a rising one every ms
+  // tone 0 at 250 kHz / 125: an overflow every 500 us toggles B4 bit 0 and sets bit 1 on every overflow
   d.write_port(0xA0, 124);
   d.write_port(0xA1, 0);
   d.write_port(0xA7, 0x40);  // tone 0
@@ -133,6 +133,13 @@ TEST_CASE("Dave: the 1 kHz source and a tone channel's edges clock the selectabl
   }
   CHECK(latches >= 9);
   CHECK(latches <= 11);
+  // the latch also sets on the falling edge of bit 0 (the next overflow), not only a rising one
+  d.write_port(0xB4, 0x03);
+  run(d, 2100);
+  CHECK(d.irq());  // the first overflow after clearing: bit 0 rises
+  d.write_port(0xB4, 0x03);
+  run(d, 2000);
+  CHECK(d.irq());  // the next overflow: bit 0 falls and still latches
 }
 
 TEST_CASE("Dave: a tone reaches the stereo synth", "[dave]") {

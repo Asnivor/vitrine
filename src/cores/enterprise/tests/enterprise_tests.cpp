@@ -561,9 +561,9 @@ TEST_CASE("Enterprise: IS-BASIC and EXDOS save and reload a BASIC program (local
   CHECK(s->digest() == expected);
 }
 
-// Hidden until fixed (the core's doc, Open items 4): IS-BASIC saves the program (SAVE returns ok, the recording has
-// a leader and data), and a fresh machine reads every edge of it through B6, but LOAD does not finish.
-TEST_CASE("Enterprise: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[.taperoundtrip]") {
+// IS-BASIC saves the program to a blank CSW (SAVE returns ok, the recording has a leader and data), and a fresh
+// machine reads it through B6 and RUNs it to 42.
+TEST_CASE("Enterprise: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[enterprise]") {
   if (!have_firmware()) {
     SKIP("the Enterprise's EXOS ROMs are not in tests/data/local/firmware/enterprise");
   }

@@ -107,6 +107,7 @@ public:
 private:
   void sound_tick(std::uint32_t at);
   void selectable_edge();
+  void selectable_tone_overflow();
   [[nodiscard]] int tone_period(int channel) const;
   void output(std::uint32_t at);
   // One clock of a maximal-length polynomial counter: the register shifts left, the new bit 0 is the
