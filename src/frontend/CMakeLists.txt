@@ -16,6 +16,7 @@ add_executable(vitrine
   debug/debug_tools.cpp
   bezel.h
   drive_sounds.cpp
+  emulation_thread.cpp
   drive_sounds.h
   debug/debug_tools.h
   file_dialogs.cpp
