@@ -2243,13 +2243,13 @@ public:
   [[nodiscard]] std::vector<MachinePreset> presets() const override {
     const auto s = [](const char* v) { return SettingValue(std::string(v)); };
     return {
-        {"coupe512", "SAM Coupe (512K)", "The SAM Coupe with 512K.", {{"machine", s("Coupe512")}}},
-        {"coupe256", "SAM Coupe (256K)", "The first SAM Coupe, 256K.", {{"machine", s("Coupe256")}}},
+        {"coupe512", "SAM Coupé (512K)", "The SAM Coupé with 512K.", {{"machine", s("Coupe512")}}},
+        {"coupe256", "SAM Coupé (256K)", "The first SAM Coupé, 256K.", {{"machine", s("Coupe256")}}},
         {"coupe512-1mb",
-         "SAM Coupe with 1 MB external",
-         "The 512K SAM Coupe with a 1 MB external memory pack.",
+         "SAM Coupé with 1 MB external",
+         "The 512K SAM Coupé with a 1 MB external memory pack.",
          {{"machine", s("Coupe512")}, {"external_mb", SettingValue(std::int64_t{1})}}},
-        {"elite", "SAM Elite", "The SAM Elite.", {{"machine", s("Elite")}}},
+        {"elite", "SAM Élite", "The SAM Élite.", {{"machine", s("Elite")}}},
     };
   }
 
