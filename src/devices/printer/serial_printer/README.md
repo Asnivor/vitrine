@@ -31,5 +31,5 @@ two stop bits, the bit time from BAUD, 9600 by default). Vitrine's own code.
 ## Tests
 
 `tests/serial_printer_tests.cpp`: "Hello", CR, LF, 0x00 and 0xFF at the rate and 4% either side of it; a frame with a
-space stop bit dropped; the state round-trips mid-byte. The ZX core's test (`cores/zxspectrum/tests/centronics_tests.cpp`)
+space stop bit dropped; the state round-trips mid-byte. The ZX core's test (`src/cores/zxspectrum/tests/centronics_tests.cpp`)
 prints `LPRINT "hi"` from 128 BASIC on the 128 and +2 through the ROM's own routine.

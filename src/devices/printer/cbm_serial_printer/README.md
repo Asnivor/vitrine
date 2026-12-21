@@ -34,5 +34,5 @@ the KERNAL sends (LISTEN 0x20+device, UNLISTEN 0x3F, TALK 0x40+device, UNTALK 0x
 
 `tests/cbm_serial_printer_tests.cpp`: a hand-driven talker, at the KERNAL's pace, opens a file (the name not printed),
 prints "HI" with EOI on the last byte, and a byte for device 8 passes it by; the state round-trips. The C64's own test
-(`cores/c64/tests/c64_disk_tests.cpp`) prints with `OPEN4,4:PRINT#4,"HI":CLOSE4` through Commodore's KERNAL
+(`src/cores/c64/tests/c64_disk_tests.cpp`) prints with `OPEN4,4:PRINT#4,"HI":CLOSE4` through Commodore's KERNAL
 (local), with and without a 1541 on the bus.

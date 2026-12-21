@@ -9,4 +9,4 @@ ASIC's imitation of it (ACCC p. 295; Kevin Thacker's asicppi tests). The chip is
 ## Where it comes from
 
 Ported from CPCHawk's `PPI_8255.cs`, the author's own work, so it carries Vitrine's plain GPL
-header. Its tests are the CPC core's `cpc_ppi_tests.cpp` (from CPCHawk's CpcPpiTests).
+header. Its tests are the CPC core's `src/cores/amstradcpc/tests/cpc_ppi_tests.cpp` (from CPCHawk's CpcPpiTests).

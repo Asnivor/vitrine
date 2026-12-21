@@ -43,7 +43,7 @@ algorithm. No code is taken from nibtools or the BCL.
 
 ## Tests
 
-`tests/unit/devices/storage/floppy/nib_tests.cpp`:
+`src/devices/storage/floppy/tests/nib_tests.cpp`:
 - LZ77 streams decode;
 - a synthetic track tiled past a revolution is cut to its length;
 - local dumps from archive.org (DumpClub64's NIB set) read their BAM and directory. They are local only, in
