@@ -18,7 +18,8 @@ constexpr std::string_view kSetMagic = "VITFLUXSET";
 
 } // namespace
 
-std::vector<std::uint8_t> flux_to_cells(std::span<const std::int64_t> flux, std::int64_t cell_time_ns, int& cell_count) {
+std::vector<std::uint8_t> flux_to_cells(std::span<const std::int64_t> flux, std::int64_t cell_time_ns, int& cell_count,
+                                        std::vector<std::uint32_t>* timing) {
   // Seed the cell estimate from this track's own flux: total time over total cells, iterated so the
   // classification settles (long gap and index intervals are left out of the average).
   double cell = static_cast<double>(cell_time_ns);
@@ -51,6 +52,11 @@ std::vector<std::uint8_t> flux_to_cells(std::span<const std::int64_t> flux, std:
   const double hi = centre * 1.20;
   std::vector<bool> cells;
   cells.reserve(flux.size() * 3);
+  std::int64_t elapsed_ns = 0; // the time at the start of this interval's first cell
+  if (timing != nullptr) {
+    timing->clear();
+    timing->push_back(0);
+  }
   for (const auto f : flux) {
     const double period = std::clamp(centre + freq, lo, hi);
     int n = static_cast<int>(static_cast<double>(f) / period + 0.5);
@@ -58,10 +64,24 @@ std::vector<std::uint8_t> flux_to_cells(std::span<const std::int64_t> flux, std:
     if (n <= 5) {  // follow real data intervals, not long gaps
       freq += (static_cast<double>(f) / n - period) * kKi;
     }
+    const auto first = static_cast<std::int64_t>(cells.size());
     for (int c = 0; c < n - 1; ++c) {
       cells.push_back(false);
     }
     cells.push_back(true);  // the flux transition, on the last cell
+    if (timing != nullptr) {
+      // the interval's cells share its time evenly; an entry falls at the start of each cell on a stride
+      // boundary among them (cell 0's is the table's first)
+      const auto end = static_cast<std::int64_t>(cells.size());
+      constexpr std::int64_t kStride = MfmTrack::kTimingStride;
+      for (std::int64_t at = std::max(kStride, (first + kStride - 1) / kStride * kStride); at < end; at += kStride) {
+        timing->push_back(static_cast<std::uint32_t>(elapsed_ns + f * (at - first) / n));
+      }
+    }
+    elapsed_ns += f;
+  }
+  if (timing != nullptr) {
+    timing->push_back(static_cast<std::uint32_t>(elapsed_ns));
   }
 
   cell_count = static_cast<int>(cells.size());
@@ -93,11 +113,13 @@ std::shared_ptr<const MfmTrack> best_revolution(std::span<const std::int64_t> fl
   WeakBitRng rng;
   for (const auto rev : revolutions) {
     int count = 0;
-    auto packed = flux_to_cells(rev, cell_time_ns, count);
+    std::vector<std::uint32_t> timing;
+    auto packed = flux_to_cells(rev, cell_time_ns, count, &timing);
     if (count == 0) {
       continue;
     }
-    auto track = std::make_shared<const MfmTrack>(std::move(packed), count);
+    auto track =
+        std::make_shared<const MfmTrack>(std::move(packed), count, std::vector<std::uint8_t>{}, std::move(timing));
     int good = 0;
     for (const auto& loc : mfm_format::decode_sector_locations(*track, rng)) {
       if (loc.sector.id_crc_ok && loc.sector.data_crc_ok) {

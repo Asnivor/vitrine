@@ -3,7 +3,8 @@
 
 // HxC Floppy Emulator HFE v1/v2 ("HXCPICFE"): each track a raw cell bitstream (clock and data),
 // LSB first - how MfmTrack packs cells - with the two sides in alternating 256-byte halves of
-// 512-byte blocks. Loading is de-interleaving, nothing more; the controller finds the sync marks.
+// 512-byte blocks. Loading is de-interleaving, plus marking runs with no flux weak; the controller
+// finds the sync marks.
 // HFE v3 ("HXCHFEV3") adds an opcode stream and is not read.
 
 #include "devices/storage/floppy/formats/disk_formats.h"
@@ -44,6 +45,41 @@ std::vector<std::uint8_t> deinterleave(std::span<const std::uint8_t> d, std::siz
   return out;
 }
 
+// MFM never leaves more than three cells without a flux transition. A longer run is a stretch the
+// drive reads as noise: an unwritten patch or a deliberately weak sector (XZR's protection reads one
+// sector eight times and wants its bytes to differ). Its cells are marked weak, so each read draws
+// new bits. A track with no transitions at all is unformatted and stays as it is.
+std::vector<std::uint8_t> weak_runs(const std::vector<std::uint8_t>& cells, int count) {
+  constexpr int kLongestMfmGap = 3;
+  const auto cell = [&](int i) { return (cells[static_cast<std::size_t>(i >> 3)] & (1 << (i & 7))) != 0; };
+  int first = 0;
+  while (first < count && !cell(first)) {
+    ++first;
+  }
+  std::vector<std::uint8_t> weak;
+  if (first == count) {
+    return weak;
+  }
+  // Walk the ring once from a transition, so a run across the index is seen whole.
+  int run = 0;
+  for (int step = 1; step <= count; ++step) {
+    const int i = (first + step) % count;
+    if (!cell(i)) {
+      ++run;
+      continue;
+    }
+    if (run > kLongestMfmGap) {
+      weak.resize(cells.size());
+      for (int k = 1; k <= run; ++k) {
+        const int at = (i - k + count) % count;
+        weak[static_cast<std::size_t>(at >> 3)] |= static_cast<std::uint8_t>(1 << (at & 7));
+      }
+    }
+    run = 0;
+  }
+  return weak;
+}
+
 } // namespace
 
 bool is_hfe(std::span<const std::uint8_t> d) { return matches(d, "HXCPICFE"); }
@@ -77,7 +113,8 @@ FluxDisk flux_from_hfe(std::span<const std::uint8_t> d) {
         continue;
       }
       const int count = static_cast<int>(cells.size() * 8);
-      disk.set_track(t, side, std::make_shared<const MfmTrack>(std::move(cells), count));
+      auto weak = weak_runs(cells, count);
+      disk.set_track(t, side, std::make_shared<const MfmTrack>(std::move(cells), count, std::move(weak)));
     }
   }
   return disk;

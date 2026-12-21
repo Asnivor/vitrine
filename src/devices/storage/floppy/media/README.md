@@ -2,7 +2,8 @@
 
 ## Holds
 
-- `flux_disk.h`, `flux_disk.cpp`: the mutable flux-disk container, weak-bit RNG, MFM track storage and written-track savestate data.
+- `flux_disk.h`, `flux_disk.cpp`: the mutable flux-disk container, weak-bit RNG, MFM track storage (with optional weak
+  cells and optional timing: a flux capture's time at every 64th cell) and written-track savestate data.
 - `fm_format.h`, `fm_format.cpp`: FM track writing and sector decoding.
 - `gcr_disk.h`, `gcr_disk.cpp`: Commodore GCR half-tracks, D64/D71/G64/G71 loading and writing.
 - `mfm_format.h`, `mfm_format.cpp`: MFM sector structures, track building and sector decoding.

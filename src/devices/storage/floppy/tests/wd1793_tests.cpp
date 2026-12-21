@@ -298,3 +298,106 @@ TEST_CASE("WD1793: Write Track with no data ends at the index pulse with Lost Da
     REQUIRE(got[static_cast<std::size_t>(i)] == raw[off + static_cast<std::size_t>(i)]);  // the track untouched
   }
 }
+
+namespace {
+
+constexpr std::uint8_t kLostData = 0x04;
+
+// With paced_reads, the CPU cycle (from the command) at which each byte's DRQ rose.
+std::vector<int> paced_drq_cycles(Wd1793& fdc) {
+  std::vector<int> at;
+  int cycle = 0;
+  for (int i = 0; i < 4'000'000 && (fdc.read_status() & kBusy) != 0; ++i) {
+    if (fdc.data_request()) {
+      at.push_back(cycle);
+      static_cast<void>(fdc.read_data());
+    }
+    fdc.clock(4);
+    cycle += 4;
+  }
+  return at;
+}
+
+} // namespace
+
+TEST_CASE("WD1793: paced reads bring a sector's bytes a byte time apart", "[floppy][wd1793]") {
+  const auto raw = make_raw();
+  Rig rig(raw);
+  rig.fdc.paced_reads = true;
+  const auto got = rig.read_sector(0, 1, 7);
+  REQUIRE(got.size() == static_cast<std::size_t>(kSecSize));
+  const auto off = raw_offset(1, 0, 7);
+  for (int i = 0; i < kSecSize; ++i) {
+    REQUIRE(got[static_cast<std::size_t>(i)] == raw[off + static_cast<std::size_t>(i)]);
+  }
+  CHECK((rig.fdc.read_status() & kLostData) == 0);
+
+  rig.fdc.write_sector(3);
+  rig.fdc.write_command(0x80);
+  const auto at = paced_drq_cycles(rig.fdc);
+  REQUIRE(at.size() == static_cast<std::size_t>(kSecSize));
+  // 32 us a byte in double density, at the Beta's 3.5469 MHz: 113.5 cycles
+  const double per_byte = static_cast<double>(at.back() - at.front()) / (kSecSize - 1);
+  CHECK(per_byte > 112.0);
+  CHECK(per_byte < 115.0);
+}
+
+TEST_CASE("WD1793: a paced read nobody keeps up with ends in Lost Data", "[floppy][wd1793]") {
+  const auto raw = make_raw();
+  Rig rig(raw);
+  rig.fdc.paced_reads = true;
+  rig.seek(0, 0);
+  rig.fdc.write_track(0);
+  rig.fdc.write_sector(2);
+  rig.fdc.write_command(0x80);
+  rig.run_until_idle(); // never reads the data register
+  CHECK((rig.fdc.read_status() & kLostData) != 0);
+}
+
+TEST_CASE("WD1793: a paced read takes as long as the flux track's timing says", "[floppy][wd1793]") {
+  // A standard track whose second half was written 3% slow, as a copy protection's long sector is.
+  std::vector<TrackSector> sectors;
+  for (int r = 1; r <= kSectors; ++r) {
+    TrackSector s;
+    s.r = static_cast<std::uint8_t>(r);
+    s.n = 1;
+    s.data.assign(kSecSize, static_cast<std::uint8_t>(r));
+    sectors.push_back(std::move(s));
+  }
+  const auto standard = mfm_format::build_standard_track(sectors);
+  const int count = standard->cell_count();
+  const int half = count / 2;
+  std::vector<std::uint32_t> timing;
+  const auto time_at = [&](std::int64_t cell) {
+    return static_cast<std::uint32_t>(cell <= half ? cell * 2000 : half * 2000 + (cell - half) * 2060);
+  };
+  for (int at = 0; at < count; at += MfmTrack::kTimingStride) {
+    timing.push_back(time_at(at));
+  }
+  timing.push_back(time_at(count));
+  auto disk = std::make_shared<FluxDisk>();
+  disk->set_track(0, 0,
+                  std::make_shared<const MfmTrack>(standard->packed_cells(), count, std::vector<std::uint8_t>{},
+                                                   std::move(timing)));
+  FloppyDrive drive{FloppyDriveProfile{kCyls, kHeads, 300}};
+  drive.disk = disk;
+  drive.motor_on = true;
+  Wd1793 fdc;
+  fdc.drives[0] = &drive;
+  fdc.configure_timing(3'546'900);
+  fdc.reset();
+  fdc.paced_reads = true;
+  fdc.set_system(0, 0, true);
+  const auto transfer = [&](int r) {
+    fdc.write_track(0);
+    fdc.write_sector(static_cast<std::uint8_t>(r));
+    fdc.write_command(0x80);
+    const auto at = paced_drq_cycles(fdc);
+    REQUIRE(at.size() == static_cast<std::size_t>(kSecSize));
+    return at.back() - at.front();
+  };
+  const int fast = transfer(2);   // in the first half
+  const int slow = transfer(15);  // in the second
+  CHECK(slow > fast * 102 / 100); // 3% longer, give or take the polling
+  CHECK(slow < fast * 104 / 100);
+}

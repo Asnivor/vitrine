@@ -24,6 +24,7 @@ std::uint32_t le32(std::span<const std::uint8_t> d, std::size_t o) {
 
 struct Revolution {
   std::vector<std::uint8_t> packed;
+  std::vector<std::uint32_t> timing;
   int cells = 0;
   std::vector<SectorLocation> sectors;
 };
@@ -54,7 +55,7 @@ Revolution decode_revolution(std::span<const std::uint8_t> d, std::size_t tdh, i
     flux.push_back((carry + v) * tick_ns);
     carry = 0;
   }
-  r.packed = flux_to_cells(flux, kDefaultCellTimeNs, r.cells);
+  r.packed = flux_to_cells(flux, kDefaultCellTimeNs, r.cells, &r.timing);
   if (r.cells > 0) {
     WeakBitRng rng;
     r.sectors = mfm_format::decode_sector_locations(MfmTrack(r.packed, r.cells), rng);
@@ -177,7 +178,9 @@ FluxDisk flux_from_scp(std::span<const std::uint8_t> d) {
     // Track slots are physical (cylinder * 2 + head) even for a single-sided image; the head mode
     // only says which head a single-sided image's slots belong to.
     const int head = head_mode == 1 ? 0 : head_mode == 2 ? 1 : (t & 1);
-    disk.set_track(t >> 1, head, std::make_shared<const MfmTrack>(std::move(chosen.packed), chosen.cells, std::move(weak)));
+    disk.set_track(t >> 1, head,
+                   std::make_shared<const MfmTrack>(std::move(chosen.packed), chosen.cells, std::move(weak),
+                                                    std::move(chosen.timing)));
   }
   return disk;
 }

@@ -18,9 +18,10 @@ inline constexpr std::int64_t kDefaultCellTimeNs = 2000;
 // The software data separator shared by the flux-level formats: flux intervals (ns) in, MFM cells
 // out, packed LSB-first as MfmTrack keeps them. A real dump does not run at exactly the nominal cell
 // time and has per-transition jitter, so the cell time is first estimated from the track's own flux,
-// then followed by a slow integral loop.
+// then followed by a slow integral loop. With `timing`, it also gets the track's MfmTrack timing
+// table: where each cell really fell in time, so a sector written slow or fast keeps its length.
 [[nodiscard]] std::vector<std::uint8_t> flux_to_cells(std::span<const std::int64_t> flux, std::int64_t cell_time_ns,
-                                                      int& cell_count);
+                                                      int& cell_count, std::vector<std::uint32_t>* timing = nullptr);
 
 // Of a capture over several revolutions (cut at `cuts`, the flux index of each index pulse), the
 // revolution that decodes the most sectors with good CRCs. Null if nothing decodes.

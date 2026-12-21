@@ -105,7 +105,7 @@ TEST_CASE("Sharp X1 IPL replay (local)", "[x1][x1boot]") {
 }
 
 void insert(host::Session& session, std::size_t slot, std::string_view filename) {
-  const auto root = kLocal / "x1/tosec/Sharp";
+  const auto root = kLocal / "x1"; // TOSEC's sets and MAME's software list
   if (std::filesystem::exists(root)) {
     for (const auto& entry : std::filesystem::recursive_directory_iterator(root)) {
       if (entry.path().filename() == filename) {
@@ -246,7 +246,7 @@ TEST_CASE("X1 boots D88 and HFE software (local)", "[x1][x1games]") {
   SECTION("Nocturne") {
     auto session = boot("x1");
     insert(*session, 1, "Nocturne (1988)(System Boys)(JP).hfe");
-    run(*session, 1140);
+    run(*session, 1500); // the disc turns at its own pace: sectors come as they reach the head
     CHECK(screen(*session).find("NOCTURNE") != std::string::npos);
   }
 }
@@ -417,24 +417,6 @@ TEST_CASE("X1: CAPS and KANA lamps follow the keyboard locks", "[x1]") {
   CHECK(keyboard->lit_keys() == std::vector<std::string>{"Key KANA"});
 }
 
-TEST_CASE("X1 debug gandhara", "[x1debug]") {
-  auto session = boot("x1turbo40");
-  insert(*session, 1, "Gandhara (1987)(Enix)(JP).d88");
-  auto* dbg = session->core().service<emu::Debuggable>();
-  auto* hooks = session->core().service<emu::ExecHooks>();
-  static int frame = 0;
-  hooks->set_port_write_hook([&](std::uint64_t port, std::uint8_t value) {
-    if (frame >= 360 && frame <= 400 && port >= 0xFF8 && port <= 0xFFC) {
-      WARN("f" << frame << " port=" << std::hex << port << " val=" << static_cast<int>(value) << " cyc "
-               << std::dec << dbg->total_cycles());
-    }
-  });
-  for (frame = 0; frame < 401; ++frame) {
-    run(*session, 1);
-  }
-}
-
-
 TEST_CASE("X1 Galaxian builds readable title glyphs on the beam (local)", "[x1][x1games]") {
   auto session = boot("x1");
   insert(*session, 1, "Galaxian X-1 (19xx)(Namco).2d");
@@ -458,6 +440,56 @@ TEST_CASE("X1 Gall Force starts with an empty second drive (local)", "[x1][x1gam
   INFO(screen(*session));
   CHECK(screen(*session).find("Disk read error") == std::string::npos);
   CHECK(screen(*session).find("GALL FORCE ETERNAL STORY") != std::string::npos);
+}
+
+// Pixels that aren't black in the current picture.
+int lit_pixels(host::Session& session) {
+  const auto view = session.core().video();
+  int lit = 0;
+  for (int y = 0; y < view.height; ++y) {
+    for (const auto pixel : view.row(y)) {
+      lit += (pixel & 0xFFFFFFu) != 0 ? 1 : 0;
+    }
+  }
+  return lit;
+}
+
+// XZR's loader reads sector F7 on track 0 side 1 eight times and wants its bytes to differ (no-flux runs read as
+// weak bits), then times reads of F7 and F6 on track 1, where F7 was written about 3% slow, and wants F7 at least six
+// polling loops longer: that needs a flux image's timing (the SCP) and paced reads. It then asks for Disk B.
+TEST_CASE("X1 XZR passes its protection from the flux image (local)", "[x1][x1games]") {
+  auto session = boot("x1turbo40");
+  insert(*session, 1, "XZR - Hakai no Guuzou (1988)(Telenet Japan)(JP)(Disk A).scp");
+  insert(*session, 2, "XZR - Hakai no Guuzou (1988)(Telenet Japan)(JP)(Disk B).hfe");
+  const auto* ram = session->core().service<emu::MemoryDomains>()->main_memory();
+  const auto word = [&](int at) { return ram->peek(at) | (ram->peek(at + 1) << 8); };
+  // 4176 tests the error code, then compares the two counts
+  int checks = 0;
+  int error = -1;
+  int difference = 0;
+  auto* hooks = session->core().service<emu::ExecHooks>();
+  hooks->set_exec_hook([&](std::uint64_t address) {
+    if (address == 0x4176 && checks++ == 0) {
+      error = ram->peek(0x43D6);
+      difference = word(0x43D7) - word(0x43D9);
+    }
+  });
+  run(*session, 1500);
+  hooks->set_exec_hook(nullptr);
+  REQUIRE(checks > 0);
+  CHECK(error == 0);      // F7 on track 0 read differently each time, and every read had a good CRC
+  CHECK(difference >= 6); // F7's poll count on track 1 against F6's
+  run(*session, 1800);
+  CHECK(lit_pixels(*session) > 2000); // the intro's text
+}
+
+// Gandhara is two disks (MAME's software list has both; TOSEC only the first): with Disk B it reaches its title.
+TEST_CASE("X1 Gandhara reaches its title with both disks (local)", "[x1][x1games]") {
+  auto session = boot("x1turbo40");
+  insert(*session, 1, "gandhara a.d88");
+  insert(*session, 2, "gandhara b.d88");
+  run(*session, 2400);
+  CHECK(lit_pixels(*session) > 40000);
 }
 
 } // namespace

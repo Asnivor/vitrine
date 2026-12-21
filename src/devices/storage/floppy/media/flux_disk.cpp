@@ -19,6 +19,31 @@ std::uint16_t MfmTrack::window16(int pos) const {
   return v;
 }
 
+std::int64_t MfmTrack::time_at(int cell) const {
+  const int slot = cell / kTimingStride;
+  const int last = static_cast<int>(timing_.size()) - 1;
+  if (slot >= last) {
+    return timing_.back();
+  }
+  // the last slot before the end may be shorter than a stride: it ends at count_
+  const int from_cell = slot * kTimingStride;
+  const int to_cell = slot + 1 == last ? count_ : from_cell + kTimingStride;
+  const std::int64_t t0 = timing_[static_cast<std::size_t>(slot)];
+  const std::int64_t t1 = timing_[static_cast<std::size_t>(slot + 1)];
+  return to_cell == from_cell ? t0 : t0 + (t1 - t0) * (cell - from_cell) / (to_cell - from_cell);
+}
+
+std::int64_t MfmTrack::span_ns(int from, int to) const {
+  if (timing_.empty() || count_ <= 0 || to < from) {
+    return 0;
+  }
+  const std::int64_t revolution = timing_.back();
+  const int start = ((from % count_) + count_) % count_;
+  const int end = start + (to - from);
+  const std::int64_t whole = end / count_;
+  return whole * revolution + time_at(end % count_) - time_at(start);
+}
+
 // ---- writer ----
 
 void MfmTrackWriter::emit_data_bit(int bit) {

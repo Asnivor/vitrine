@@ -108,9 +108,17 @@ int Video::status() const {
   return (line_ < height * crtc_.reg(kRows) ? 0x80 : 0) | (line_ >= height * crtc_.reg(kVsync) ? 4 : 0);
 }
 
+// The cell addressed by the beam, for PCG/ANK reads and compatibility-mode writes.
+int Video::pcg_beam_address(int dot) const {
+  const int height = std::min(8, crtc_.reg(kMaxRaster) + 1);
+  const int column = dot * (crtc_.reg(0) + 1) / kDots;
+  const int cell = (start() + line_ / height * crtc_.reg(kColumns) + column) & 0x7FF;
+  return text_[kText + cell] * 8 + line_ % height;
+}
+
+// High-speed mode addresses a sentinel cell instead of the beam; the first of these with the PCG attribute.
 int Video::pcg_address(int port, int dot) const {
   if ((screen_ & 0x20) != 0) {
-    // Turbo high-speed mode uses a sentinel character instead of following the beam.
     for (int cell : {0x7FF, 0x3FF, 0x5FF, 0x1FF}) {
       if ((text_[cell] & kPcg) != 0) {
         return text_[kText + cell] * 8 + ((port >> 1) & 7);
@@ -118,10 +126,17 @@ int Video::pcg_address(int port, int dot) const {
     }
     return text_[kText + 0x3FF] * 8 + ((port >> 1) & 7);
   }
-  const int height = std::min(8, crtc_.reg(kMaxRaster) + 1);
-  const int column = dot * (crtc_.reg(0) + 1) / kDots;
-  const int cell = (start() + line_ / height * crtc_.reg(kColumns) + column) & 0x7FF;
-  return text_[kText + cell] * 8 + line_ % height;
+  return pcg_beam_address(dot);
+}
+
+// High-speed Kanji reads use the first of those cells WITHOUT the PCG attribute (MAME check_chr_addr).
+int Video::chr_address() const {
+  for (int cell : {0x7FF, 0x3FF, 0x5FF, 0x1FF}) {
+    if ((text_[cell] & kPcg) == 0) {
+      return cell;
+    }
+  }
+  return 0x3FF;
 }
 
 int Video::text_address(int port) const {
@@ -154,7 +169,16 @@ std::uint8_t Video::read(int port, int dot) {
     return text_[text_address(port)];
   }
   if (port >= kFont && port < kIndex) {
-    const auto index = pcg_address(port, dot);
+    if (turbo_ && port < kPattern && (screen_ & 0x20) != 0) {
+      // High-speed mode: port 1400h-14FFh reads Kanji ROM, not the ANK font.
+      // Derived from: MAME src/mame/sharp/x1.cpp x1_state::pcg_r.
+      const int cell = chr_address();
+      const int extension = text_[kKanji + cell];
+      const int glyph = (text_[kText + cell] | (extension << 8)) & 0xFFF;
+      const int index = glyph * 32 + (port & 0x0F) + ((extension & 0x40) >> 2);
+      return kanji_[static_cast<std::size_t>(index)];
+    }
+    const auto index = pcg_beam_address(dot);
     return port < kPattern ? font_[index] : pcg_[index + ((port - kPattern) >> 8) * kCells];
   }
   if (turbo_ && (port == kKanjiLow || port == kKanjiHigh)) {

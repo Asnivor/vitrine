@@ -17,8 +17,8 @@ namespace vitrine::devices {
 // The Western Digital WD1793 of the Beta Disk interface (TR-DOS): positioning (restore, seek, step)
 // with the datasheet's step rates and head-settle times, read/write sector (single and multiple),
 // read address, read track (a reconstructed stream) and write track (format). Data moves on
-// demand as the host polls the data register; a missing sector reports Record Not Found after the
-// ~1 s the chip spends searching.
+// demand as the host polls the data register, or, with paced_reads, a sector's bytes arrive as the
+// disk turns; a missing sector reports Record Not Found after the ~1 s the chip spends searching.
 class Wd1793 {
 public:
   Wd1793() { recompute_timing(); }
@@ -30,6 +30,11 @@ public:
   // Gall Force's disk search times out into Disk read error if an empty drive answers Not Ready). Such a drive
   // reports ready and a command runs, finding only the empty track.
   bool ready_tied = false;
+  // A Read Sector's bytes reach the data register at the disk's own rate (a byte every 32 us in
+  // double density, or as a flux image's timing says), with Lost Data when the host misses one, and
+  // the command ends two byte times after the last, once the CRC has passed. Off, they move as fast
+  // as the host reads them. The X1 turns it on: XZR times its reads of a sector written slow.
+  bool paced_reads = false;
 
   void configure_timing(std::int64_t cpu_clock_hz);
   // The Microbee's BIOS reads only a Read Address command's four ID bytes (C, H, R, N) and then
@@ -83,6 +88,8 @@ private:
   void finish_type1();
   void do_read_search();
   void finish_read_sector();
+  void tick_paced_read(int cpu_cycles);
+  void plan_paced_read(const MfmTrack& track, int data_start_cell, std::size_t bytes);
   void finish_read_address();
   void finish_type2_error(std::uint8_t status_bit);
   void begin_rnf_wait();
@@ -115,6 +122,11 @@ private:
   int timer_ = 0;
   std::vector<std::uint8_t> xfer_;
   int xfer_ptr_ = 0;
+  // paced_reads: the CPU cycle, from the data mark, at which each data byte and then the CRC's end
+  // arrive; how far the transfer has run; and whether this transfer is paced at all.
+  std::vector<std::int32_t> xfer_due_;
+  std::int64_t xfer_elapsed_ = 0;
+  bool xfer_paced_ = false;
   bool xfer_crc_error_ = false;
   bool multi_ = false;
   bool deleted_data_ = false;

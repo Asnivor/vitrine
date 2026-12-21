@@ -50,6 +50,8 @@ private:
   bool crtc_has_split() const { return false; }
   int start() const;
   int pcg_address(int port, int dot) const;
+  int pcg_beam_address(int dot) const;
+  int chr_address() const;
   int text_address(int port) const;
   int gram_bank() const;
   int kanji_offset() const;

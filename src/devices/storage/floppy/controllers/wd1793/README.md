@@ -15,3 +15,10 @@ this folder; Vitrine writes it against the Western Digital controller behaviour.
 `ready_tied` (off by default) is for machines whose drives' READY line is tied true, as the Sharp X1's is: a fitted
 drive then reports ready with no disc in it, and a command runs and finds only the empty track (Record Not Found)
 instead of failing at once with Not Ready.
+
+`paced_reads` (off by default; the X1 turns it on) makes Read Sector work as the disc turns: the first byte comes
+when the sector reaches the head (from the drive's rotation, past its ID field), then each byte when its 16 cells
+have passed, at the track's own timing when a flux image recorded one (`MfmTrack::timing`), else 32 us a byte in
+double density. A byte the host hasn't read when the next arrives sets Lost Data, and the command ends two byte times
+after the last, once the CRC has passed. Without it, bytes move as fast as the host reads them, which the other
+cores' timing was written against; each can turn it on once its tests pass with it.

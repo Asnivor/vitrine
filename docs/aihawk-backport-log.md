@@ -794,3 +794,22 @@ period as `total * 3,500,000 / sampleRate` minus what was emitted: exact, with n
 **Evidence:** the MSX, PV-2000, TRS-80, VTech and Aquarius SAVE-then-LOAD tests pass; the tape unit tests (98 cases).
 
 **Vitrine commit:** `1edd80f`.
+
+## 2026-12-21 18:00 +0000: HFE: runs with no flux read as weak bits; flux tracks keep their timing
+
+**What:** two things a fixed-rate cell stream loses. (1) MFM never leaves more than three cells without a flux
+transition; a longer run in an HFE is a stretch a drive reads as noise (an unwritten patch, or a protection's weak
+sector). Read as stored, it gives the same bytes on every read. (2) A flux capture (SCP, KryoFlux) records how long
+each sector took; decoding it to cells at one rate throws that away, and a protection that times a read of a sector
+written slow (XZR on the Sharp X1: about 3% slow, measured by counting status polls) cannot pass.
+
+**Vitrine:** `src/devices/storage/floppy/formats/hfe/hfe_format.cpp` (`weak_runs`: cells of a run longer than three
+are marked weak; an all-zero track stays unformatted); `formats/flux/flux_tools.cpp` (`flux_to_cells` gives a timing
+table, the time at every 64th cell) kept on `MfmTrack`; `controllers/wd1793` `paced_reads` delivers a sector's bytes
+at that timing. Relevant to BizHawk's flux formats (the HFE and SCP readers in the CPC and Spectrum cores) if a
+title needs either.
+
+**Evidence:** five local HFE images (a flux-sourced Spectrum one among them) have no good sector containing such a
+run; XZR passes both checks from its SCP.
+
+**Vitrine commit:** (this change).

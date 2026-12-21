@@ -91,6 +91,9 @@ void Wd1793::reset() {
   type1_status_ = true;
   xfer_.clear();
   xfer_ptr_ = 0;
+  xfer_due_.clear();
+  xfer_elapsed_ = 0;
+  xfer_paced_ = false;
   raise_intrq(false);
   // A reset also issues a Restore: modelled by parking the heads.
   for (auto* d : drives) {
@@ -137,6 +140,14 @@ void Wd1793::write_command(std::uint8_t value) {
 
 std::uint8_t Wd1793::read_data() {
   const std::uint8_t v = data_reg_;
+  if (xfer_paced_ && state_ == State::ReadTransfer) {
+    // the next byte comes from the disk, not from this read
+    if (drq_) {
+      drq_ = false;
+      raise_drq(false);
+    }
+    return v;
+  }
   if ((state_ == State::ReadTransfer || state_ == State::ReadAddress) && drq_) {
     ++xfer_ptr_;
     if (xfer_ptr_ < static_cast<int>(xfer_.size())) {
@@ -250,6 +261,7 @@ void Wd1793::force_interrupt(std::uint8_t cmd) {
   }
   state_ = State::Idle;
   status_ = u8(status_ & ~ST_BUSY);
+  xfer_paced_ = false;
   drq_ = false;
   raise_drq(false);
   if ((cmd & 0x08) != 0) {
@@ -278,6 +290,11 @@ void Wd1793::clock(int cpu_cycles) {
   case State::ReadSearch:
     if ((timer_ -= cpu_cycles) <= 0) {
       do_read_search();
+    }
+    break;
+  case State::ReadTransfer:
+    if (xfer_paced_) {
+      tick_paced_read(cpu_cycles);
     }
     break;
   case State::RnfWait:
@@ -355,15 +372,15 @@ void Wd1793::do_read_search() {
     return;
   }
   const auto track = d->current_track(side_);
-  std::vector<DecodedSector> sectors;
+  std::vector<SectorLocation> sectors;
   if (track) {
-    sectors = mfm_format::decode_sectors(*track, weak_rng);
+    sectors = mfm_format::decode_sector_locations(*track, weak_rng);
   }
-  const DecodedSector* found = nullptr;
-  for (const auto& s : sectors) {
+  const SectorLocation* found = nullptr;
+  for (const auto& loc : sectors) {
     // R against the sector register and C against the track register; the side is the latch's.
-    if (s.r == sector_reg_ && s.c == track_reg_) {
-      found = &s;
+    if (loc.sector.r == sector_reg_ && loc.sector.c == track_reg_) {
+      found = &loc;
       break;
     }
   }
@@ -371,18 +388,77 @@ void Wd1793::do_read_search() {
     begin_rnf_wait();
     return;
   }
-  xfer_ = found->data;
+  xfer_ = found->sector.data;
   xfer_ptr_ = 0;
-  xfer_crc_error_ = !found->data_crc_ok;
-  deleted_data_ = found->deleted;
+  xfer_crc_error_ = !found->sector.data_crc_ok;
+  deleted_data_ = found->sector.deleted;
   if (xfer_.empty()) {
     finish_read_sector();
+    return;
+  }
+  state_ = State::ReadTransfer;
+  xfer_paced_ = paced_reads;
+  if (xfer_paced_) {
+    plan_paced_read(*track, found->data_start_cell, xfer_.size());
     return;
   }
   data_reg_ = xfer_[0];
   drq_ = true;
   raise_drq(true);
-  state_ = State::ReadTransfer;
+}
+
+// The sector's bytes come as the disk turns: first the head must reach the sector (its ID field,
+// then the data mark), so the wait runs from where the drive's rotation is now; then each byte is
+// assembled 16 cells after the previous one, and the CRC's two bytes follow the data. With a flux
+// image's timing the cells take as long as they did on the original disk.
+void Wd1793::plan_paced_read(const MfmTrack& track, int data_start_cell, std::size_t bytes) {
+  constexpr int kCellsPerByte = 16;
+  // From the ID field's sync to the first data byte: the ID (3 x A1, FE, C H R N, CRC), gap 2's 22
+  // bytes, 12 sync bytes and the data mark (3 x A1, FB): the head must pass the ID first.
+  constexpr int kIdToDataCells = 44 * kCellsPerByte;
+  const std::int64_t nominal_cell_ns = dden_ ? 2'000 : 4'000;
+  const int count = track.cell_count();
+  const auto cell_ns = [&](int from, int to) {
+    return track.has_timing() ? track.span_ns(from, to) : nominal_cell_ns * (to - from);
+  };
+  // the head's place on the track now, as a time from the index
+  std::int64_t wait_ns = 0;
+  auto* d = active_drive();
+  if (d != nullptr && count > 0) {
+    const std::int64_t revolution_ns = cell_ns(0, count);
+    const int per_rev = d->cycles_per_revolution();
+    const std::int64_t head_ns = per_rev > 0 ? revolution_ns * d->rotation_cycles() / per_rev : 0;
+    const int id_cell = ((data_start_cell - kIdToDataCells) % count + count) % count;
+    const std::int64_t id_ns = cell_ns(0, id_cell);
+    wait_ns = ((id_ns - head_ns) % revolution_ns + revolution_ns) % revolution_ns +
+              cell_ns(id_cell, id_cell + kIdToDataCells);
+  }
+  xfer_due_.assign(bytes + 2, 0);
+  for (std::size_t k = 0; k < bytes + 2; ++k) {
+    const int cells = static_cast<int>(k + 1) * kCellsPerByte;
+    const std::int64_t ns = wait_ns + cell_ns(data_start_cell, data_start_cell + cells);
+    xfer_due_[k] = static_cast<std::int32_t>(ns * cpu_hz_ / 1'000'000'000);
+  }
+  xfer_elapsed_ = 0;
+  xfer_ptr_ = 0;
+}
+
+void Wd1793::tick_paced_read(int cpu_cycles) {
+  xfer_elapsed_ += cpu_cycles;
+  const auto bytes = static_cast<int>(xfer_.size());
+  while (xfer_ptr_ < bytes && xfer_elapsed_ >= xfer_due_[static_cast<std::size_t>(xfer_ptr_)]) {
+    if (drq_) {
+      status_ |= ST2_LOSTDATA; // the host never read the last byte: it is overwritten
+    }
+    data_reg_ = xfer_[static_cast<std::size_t>(xfer_ptr_)];
+    ++xfer_ptr_;
+    drq_ = true;
+    raise_drq(true);
+  }
+  if (xfer_ptr_ == bytes && xfer_elapsed_ >= xfer_due_.back()) {
+    xfer_paced_ = false;
+    finish_read_sector();
+  }
 }
 
 void Wd1793::finish_read_sector() {
@@ -537,6 +613,7 @@ void Wd1793::start_read_track() {
   xfer_crc_error_ = false;
   deleted_data_ = false;
   multi_ = false;
+  xfer_paced_ = false; // Read Track's stream is a reconstruction: it moves on demand
   data_reg_ = xfer_[0];
   drq_ = true;
   raise_drq(true);
@@ -613,7 +690,7 @@ void Wd1793::raise_drq(bool asserted) {
 }
 
 void Wd1793::sync_state(emu::StateArchive& ar) {
-  ar.section("Wd1793", 1, [&] {
+  ar.section("Wd1793", 2, [&] {
     ar.sync("status", status_);
     ar.sync("command", command_);
     ar.sync("track_reg", track_reg_);
@@ -655,6 +732,26 @@ void Wd1793::sync_state(emu::StateArchive& ar) {
       ar.sync("ws_deleted" + n, s.deleted);
       ar.sync("ws_id_crc_error" + n, s.id_crc_error);
       ar.sync("ws_data_crc_error" + n, s.data_crc_error);
+    }
+    if (ar.section_version() >= 2) {
+      // as little-endian bytes: the archive keeps byte vectors
+      std::vector<std::uint8_t> due;
+      for (const auto v : xfer_due_) {
+        for (int b = 0; b < 4; ++b) {
+          due.push_back(static_cast<std::uint8_t>(static_cast<std::uint32_t>(v) >> (8 * b)));
+        }
+      }
+      ar.sync_vector("xfer_due", due);
+      xfer_due_.assign(due.size() / 4, 0);
+      for (std::size_t i = 0; i < xfer_due_.size(); ++i) {
+        std::uint32_t v = 0;
+        for (int b = 0; b < 4; ++b) {
+          v |= static_cast<std::uint32_t>(due[i * 4 + static_cast<std::size_t>(b)]) << (8 * b);
+        }
+        xfer_due_[i] = static_cast<std::int32_t>(v);
+      }
+      ar.sync("xfer_elapsed", xfer_elapsed_);
+      ar.sync("xfer_paced", xfer_paced_);
     }
     auto weak_state = weak_rng.state();
     ar.sync("weak_rng", weak_state);

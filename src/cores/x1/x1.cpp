@@ -117,6 +117,7 @@ public:
     }
     fdc_.drives = {&floppy_drives_[0], &floppy_drives_[1], nullptr, nullptr};
     fdc_.ready_tied = true;
+    fdc_.paced_reads = true;
     fdc_.configure_timing(kCpuHz);
     psg_.set_variant(devices::Ay3891x::Variant::AY_3_8910);
     psg_.init_variable(kCpuHz / 2, kCpuHz);
@@ -252,7 +253,6 @@ private:
     psg_.reset();
     fdc_.reset();
     fdc_pending_ = 0;
-    ready_at_ = 0;
     cartridge_address_.fill(0);
     bank_ = kRamSelected;
     rom_enabled_ = true;
@@ -268,7 +268,7 @@ private:
       return true;
     }
     // MAME fdc_drq_w inverts the MB8877 pin before it reaches RDY.
-    if (!dma_.ready(!fdc_.data_request() || now() < ready_at_)) {
+    if (!dma_.ready(!fdc_.data_request())) {
       return false;
     }
     const auto value = dma_.source_io() ? in(dma_.source()) : peek_bus(dma_.source());
@@ -406,16 +406,13 @@ private:
       return cart && offset < cart->value.size() ? cart->value[offset] : 0;
     }
     case kCommand:
-      if (now() < ready_at_ && fdc_.data_request()) {
-        return static_cast<std::uint8_t>(fdc_.read_status() & ~2);
-      }
       return fdc_.read_status();
     case kTrack:
       return fdc_.read_track();
     case kSector:
       return fdc_.read_sector();
     case kData:
-      return now() < ready_at_ ? 0xFF : fdc_.read_data();
+      return fdc_.read_data();
     case kSwitches:
       return turbo_ ? 0xF1 : 0xFF; // boot from 2D, non-interlaced
     case kBank:
@@ -461,15 +458,11 @@ private:
     case kRomLow:
       cartridge_address_[port - kRomHigh] = value;
       return;
-    case kCommand: {
-      // The IPL at 0254 reads the old data register before it polls DRQ.
-      // The shared WD1793 finds a sector on the first tick. Allow the MB8877
-      // at least two MFM byte times to see the data mark before exposing DRQ.
-      constexpr int kSearchCycles = 2 * 32 * (kCpuHz / 1'000'000);
-      ready_at_ = now() + ((value & 0xE0) == 0x80 ? kSearchCycles : 0);
+    case kCommand:
+      // The IPL at 0254 reads the old data register before it polls DRQ: with paced reads the first byte
+      // arrives a byte time after the data mark, as on the MB8877, so that read finds the old value.
       fdc_.write_command(value);
       return;
-    }
     case kTrack:
       fdc_.write_track(value);
       return;
@@ -513,7 +506,7 @@ private:
   }
 
   void sync_state(StateArchive& archive) override {
-    archive.section("x1", 1, [&] {
+    archive.section("x1", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       if (turbo_) {
         archive.sync_array("expansion", std::span(expansion_));
@@ -552,7 +545,10 @@ private:
       deck_.sync_state(archive);
       archive.sync_array("motor_delay", std::span(motor_delay_));
       archive.sync("fdc_pending", fdc_pending_);
-      archive.sync("ready_at", ready_at_);
+      if (archive.section_version() < 2) {
+        std::int64_t ready_at = 0; // version 1 held DRQ back after a read command; paced reads replaced it
+        archive.sync("ready_at", ready_at);
+      }
       fdc_.sync_state(archive);
       for (auto& drive : floppy_drives_) {
         drive.sync_state(archive);
@@ -670,6 +666,7 @@ private:
     }
     if (const int drive = disk_of(slot); drive >= 0) {
       auto flux = devices::is_hfe(image)   ? devices::flux_from_hfe(image)
+                  : devices::is_scp(image) ? devices::flux_from_scp(image)
                   : devices::is_d88(image) ? devices::flux_from_d88(image)
                                            : devices::flux_from_2d(image);
       auto disk = std::make_shared<devices::FluxDisk>(std::move(flux));
@@ -1025,7 +1022,6 @@ private:
   std::array<std::uint8_t, 32768> rom_{};
   bool rom_enabled_ = true, extended_ = false, polled_ = false;
   int fraction_ = 0, port_c_ = 0, dot_ = 0, bank_ = 0;
-  std::int64_t ready_at_ = 0;
   std::int64_t start_ = 0;
   std::size_t reset_button_ = 0, power_button_ = 0;
   bool reset_held_ = false, power_held_ = false;
@@ -1035,8 +1031,8 @@ private:
   MediaQueue<std::vector<std::uint8_t>> cartridges_;
   std::array<std::uint8_t, 3> cartridge_address_{};
   std::vector<MediaSlot> slots_{{"tape", "Cassette", {"tap", "cas", "wav", "csw"}},
-                                {"drive_0", "Drive 0", {"2d", "d88", "hfe"}},
-                                {"drive_1", "Drive 1", {"2d", "d88", "hfe"}},
+                                {"drive_0", "Drive 0", {"2d", "d88", "hfe", "scp"}},
+                                {"drive_1", "Drive 1", {"2d", "d88", "hfe", "scp"}},
                                 {"rom", "ROM cartridge", {"bin", "rom"}}};
   std::vector<std::size_t> tape_buttons_;
   std::array<std::uint8_t, 6> tape_held_{};

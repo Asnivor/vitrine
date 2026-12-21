@@ -47,11 +47,19 @@ private:
 };
 
 // One track as the drive head sees it: a ring of MFM cells (two per data bit, clock then data),
-// with an optional mask of weak cells that read randomly.
+// with an optional mask of weak cells that read randomly, and optional timing: a flux capture
+// keeps how long its cells really took, so a sector written at a different speed (a copy
+// protection that times a read) reads in its own time.
 class MfmTrack {
 public:
-  MfmTrack(std::vector<std::uint8_t> packed_cells, int cell_count, std::vector<std::uint8_t> weak_mask = {})
-      : cells_(std::move(packed_cells)), weak_(std::move(weak_mask)), count_(cell_count) {}
+  // The timing table holds the time from cell 0, in nanoseconds, at every kTimingStride-th cell below
+  // cell_count, then the whole revolution's time: ceil(cell_count / stride) + 1 entries. Empty: every
+  // cell takes the controller's nominal cell time.
+  static constexpr int kTimingStride = 64;
+
+  MfmTrack(std::vector<std::uint8_t> packed_cells, int cell_count, std::vector<std::uint8_t> weak_mask = {},
+           std::vector<std::uint32_t> timing = {})
+      : cells_(std::move(packed_cells)), weak_(std::move(weak_mask)), timing_(std::move(timing)), count_(cell_count) {}
 
   [[nodiscard]] int cell_count() const { return count_; }
   [[nodiscard]] bool cell(int i) const { return (cells_[static_cast<std::size_t>(i >> 3)] & (1 << (i & 7))) != 0; }
@@ -60,12 +68,19 @@ public:
   }
   [[nodiscard]] const std::vector<std::uint8_t>& packed_cells() const { return cells_; }
   [[nodiscard]] const std::vector<std::uint8_t>& weak_mask() const { return weak_; }
+  [[nodiscard]] bool has_timing() const { return !timing_.empty(); }
+  [[nodiscard]] const std::vector<std::uint32_t>& timing() const { return timing_; }
+  // The time the head takes from cell `from` to cell `to` (to >= from; wrapping past the index is
+  // allowed up to one more revolution), from the timing table; 0 when the track has none.
+  [[nodiscard]] std::int64_t span_ns(int from, int to) const;
   // 16 cells starting at `pos` (wrapping), first cell in the top bit.
   [[nodiscard]] std::uint16_t window16(int pos) const;
 
 private:
   std::vector<std::uint8_t> cells_;  // cell i at cells_[i >> 3] bit (i & 7)
   std::vector<std::uint8_t> weak_;   // same packing; empty = no weak cells
+  std::vector<std::uint32_t> timing_;                 // see kTimingStride; empty = nominal
+  [[nodiscard]] std::int64_t time_at(int cell) const; // from cell 0, 0 <= cell <= count_
   int count_;
 };
 

@@ -446,3 +446,71 @@ TEST_CASE("Real flux dumps decode (local)", "[.][floppy][flux-dumps][local]") {
     CHECK_FALSE(mfm_format::decode_sectors(*disk.track(0, 0), rng).empty());
   }
 }
+
+TEST_CASE("Flux timing: the data separator keeps how long a slow sector took", "[floppy][flux]") {
+  const auto track = nine_sector_track(1, 1, 0x20);
+  // the flux of the track, with its second half written 3% slow
+  const int half = track->cell_count() / 2;
+  std::vector<std::int64_t> flux;
+  int prev = -1;
+  for (int i = 0; i < track->cell_count(); ++i) {
+    if (!track->cell(i)) {
+      continue;
+    }
+    flux.push_back(static_cast<std::int64_t>(i - prev) * (i < half ? 2000 : 2060));
+    prev = i;
+  }
+  int count = 0;
+  std::vector<std::uint32_t> timing;
+  auto packed = flux_to_cells(flux, kDefaultCellTimeNs, count, &timing);
+  const MfmTrack decoded(std::move(packed), count, {}, std::move(timing));
+  REQUIRE(decoded.has_timing());
+  REQUIRE(good_sectors(decoded, 1) == 9);
+  // every stride's entry is there: none is skipped where an interval ends on a boundary
+  const auto& table = decoded.timing();
+  REQUIRE(table.size() ==
+          static_cast<std::size_t>((count + MfmTrack::kTimingStride - 1) / MfmTrack::kTimingStride + 1));
+  for (std::size_t i = 0; i + 2 < table.size(); ++i) {
+    const auto step = table[i + 1] - table[i];
+    REQUIRE(step > 64 * 1900);
+    REQUIRE(step < 64 * 2160);
+  }
+  WeakBitRng rng;
+  const auto locations = mfm_format::decode_sector_locations(decoded, rng);
+  REQUIRE(locations.size() == 9);
+  constexpr int kSectorCells = 512 * 16;
+  const auto first =
+      decoded.span_ns(locations.front().data_start_cell, locations.front().data_start_cell + kSectorCells);
+  const auto last = decoded.span_ns(locations.back().data_start_cell, locations.back().data_start_cell + kSectorCells);
+  CHECK(first > kSectorCells * 1990LL);
+  CHECK(first < kSectorCells * 2010LL);
+  CHECK(last > kSectorCells * 2040LL);
+  CHECK(last < kSectorCells * 2080LL);
+  // across the index: one revolution's time plus the start of the next
+  CHECK(decoded.span_ns(count - 64, count + 64) == decoded.span_ns(count - 64, count) + decoded.span_ns(0, 64));
+  CHECK(decoded.span_ns(0, count) == static_cast<std::int64_t>(table.back()));
+}
+
+TEST_CASE("HFE: a run of cells with no flux reads as weak", "[floppy][flux]") {
+  std::vector<std::uint8_t> hfe(512 * 3);
+  std::ranges::copy(std::string_view("HXCPICFE"), hfe.begin());
+  hfe[0x009] = 2; // tracks
+  hfe[0x00A] = 1; // sides
+  hfe[0x012] = 1; // LUT at block 1
+  hfe[0x014] = 0xFF;
+  hfe[0x200] = 2; // track 0 at block 2, 512 bytes
+  hfe[0x203] = 2;
+  // track 0: MFM-like cells (a transition every other cell), with 16 cells of no flux at 80..95
+  std::fill_n(hfe.begin() + 0x400, 256, 0x55);
+  hfe[0x400 + 10] = 0;
+  hfe[0x400 + 11] = 0;
+  // track 1 has no LUT entry, and an all-zero track would stay as it is (unformatted)
+  const auto disk = flux_from_hfe(hfe);
+  const auto t = disk.track(0, 0);
+  REQUIRE(t);
+  // 0x55 ends each byte on a zero cell (bit 7), so the run is cells 79..95
+  for (int i = 0; i < t->cell_count(); ++i) {
+    INFO("cell " << i);
+    CHECK(t->weak(i) == (i >= 79 && i <= 95));
+  }
+}
