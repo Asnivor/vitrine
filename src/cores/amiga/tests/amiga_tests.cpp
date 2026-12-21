@@ -47,7 +47,7 @@ std::unique_ptr<host::Session> boot(const std::map<std::string, std::string>& sy
   emu::SettingsValues sync(factory.sync_schema());
   std::vector<std::string> given;
   for (const auto& [key, value] : sync_values) {
-    sync.set(key, value);
+    sync.set_from_string(key, value); // by the setting's type ("true" for a switch)
     given.push_back(key);
   }
   // each model's own defaults where the test didn't choose (the CD32's 2 MB of chip RAM, its pad), as the host does
@@ -305,6 +305,20 @@ TEST_CASE("Amiga 500: Insanity Fight boots from its IPF to the language menu (lo
   run(*session, 1500);
   // Kickstart's insert-disk picture has 4 colours; the game's star field and logo many more.
   CHECK(colours(*session).size() > 16);
+}
+
+TEST_CASE("Amiga CD32: no keyboard as sold, one on the AUX socket when chosen (local)", "[amiga][amigacd32]") {
+  {
+    auto session = boot({{"model", "cd32"}});
+    CHECK_FALSE(session->controller().find_button("Key A"));
+    CHECK(session->core().service<emu::OnScreenKeyboard>() == nullptr);
+  }
+  auto session = boot({{"model", "cd32"}, {"aux_keyboard", "true"}});
+  CHECK(session->controller().find_button("Key A"));
+  CHECK(session->core().service<emu::OnScreenKeyboard>() != nullptr);
+  // the other models keep theirs, whatever the setting says
+  auto a1200 = boot({{"model", "a1200"}});
+  CHECK(a1200->controller().find_button("Key A"));
 }
 
 TEST_CASE("Amiga 500: Workbench 1.3 boots from an HDF in DH0, and the state carries the disk (local)",

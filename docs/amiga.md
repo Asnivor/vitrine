@@ -92,6 +92,9 @@ MAME's own Akiko protocol (a TOC command, no compare registers) does not boot th
   drive's measured table); sectors arrive every 13.3 ms at single speed, 6.7 ms at double; CD audio plays at single
   speed with its start and end notices; commands wait 1 ms before the drive takes them.
 - **CD audio** is read off the disc at 44.1 kHz and mixed into the 48 kHz output beside Paula, at half scale.
+- **No keyboard as sold** (2026-12-21, backlog 23): the CD32 has no key controls and no on-screen keyboard. Its AUX
+  socket takes an Amiga keyboard (and the SX-1 and SX32 expansions add a keyboard port): the "AUX keyboard" sync
+  setting (Ports, CD32 only, off) gives it the usual keyboard.
 - **The CD32 pad** (Joystick buttons: CD32 pad, the CD32's default, and offered on every model): a vAmiga patch after
   the Minimig's `userio.v` (GPL-3.0-or-later). Pin 5 driven low through POTGO selects its pad mode; an 8-bit register
   loads the buttons (blue, red, yellow, green, forward, reverse, play, then 1, active low) while it is high, each rising

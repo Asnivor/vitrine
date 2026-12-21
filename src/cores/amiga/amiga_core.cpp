@@ -324,6 +324,8 @@ public:
     config.model = info.model;
     model_ = info.model;
     cd32_ = info.model == Model::CD32;
+    // The CD32 has no keyboard as sold; its AUX socket (or an SX-1's or SX32's keyboard port) takes an Amiga one.
+    has_keyboard_ = !cd32_ || sync.get_bool("aux_keyboard");
     config.ntsc = sync.get_string("video") == "ntsc";
     config.chip_ram_kb = std::stoi(sync.get_string("chip_ram"));
     config.slow_ram_kb = std::stoi(sync.get_string("slow_ram"));
@@ -381,7 +383,9 @@ public:
 
     // ---- the controls ----
     for (const amiga::AmigaKey& key : amiga::keys()) {
-      key_buttons_.push_back({controller_.add_button(key.control, "Keyboard"), key.raw_code});
+      if (has_keyboard_) {
+        key_buttons_.push_back({controller_.add_button(key.control, "Keyboard"), key.raw_code});
+      }
     }
     // The sticks: P2's in port 2, P1's in port 1 when a stick is there instead of the mouse; the extra buttons only
     // on a two- or three-button stick, so the usual machine's controls (and its movies' input) stay as they were.
@@ -613,7 +617,7 @@ protected:
     case ServiceId::MemoryDomains:
       return static_cast<MemoryDomains*>(this);
     case ServiceId::OnScreenKeyboard:
-      return static_cast<OnScreenKeyboard*>(this);
+      return has_keyboard_ ? static_cast<OnScreenKeyboard*>(this) : nullptr;
     case ServiceId::Debuggable:
       return static_cast<Debuggable*>(this);
     case ServiceId::Disassembler:
@@ -942,6 +946,7 @@ private:
   Model model_ = Model::A500;
   devices::MultisyncTimebase monitor_{devices::MonitorScan::standard()};
   bool cd32_ = false;
+  bool has_keyboard_ = true; // false on a CD32 without a keyboard on its AUX socket
   std::size_t hard_drive_slot_ = 0;                                            // after the floppy drives
   // A queue entry: the image's bytes, or the file a large hard disk image is read from (add_file).
   struct Medium {
@@ -1038,6 +1043,11 @@ public:
           "Sega-style pad that some later games read (on the POTGO pins), or the CD32's seven-button pad (read "
           "a button at a time through the same pins).",
           "1", {{"1", "One"}, {"2", "Two"}, {"3", "Three"}, {"cd32", "CD32 pad"}});
+      schema.add_bool("aux_keyboard", "AUX keyboard",
+                      "An Amiga keyboard on the CD32's AUX socket (or the keyboard port of an SX-1 or SX32 "
+                      "expansion). Off: the CD32 as sold, with no keyboard.",
+                      false);
+      schema.for_models({"cd32"});
       schema.group("Clock").add_string(
           "rtc_start", "Clock start",
           "The date and time the battery-backed clock (the A2000's and A500 Plus's) starts at, as "
