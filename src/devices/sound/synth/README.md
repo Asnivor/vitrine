@@ -19,4 +19,5 @@ The header and implementation are ported from BizHawk's
 
 ## Tests
 
-There is no dedicated synth test file in `tests/`; machine audio and determinism tests exercise the shared output path.
+Dedicated public-interface coverage is in `src/devices/sound/synth/tests/band_limited_synth_tests.cpp`; machine audio and
+determinism tests also exercise the shared output path.

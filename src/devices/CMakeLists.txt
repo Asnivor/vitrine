@@ -418,6 +418,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/am29f040/tests/am29f040_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dac/tests/dac8_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/reverb/tests/freeverb_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/synth/tests/band_limited_synth_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/msm6242/tests/msm6242_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/ds17887/tests/ds17887_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ata/tests/ata_tests.cpp
@@ -427,6 +428,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/tube/tests/tube_ula_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cia6526/tests/cia6526_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/flux_format_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/d81_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/hxc_stream_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/wd1793_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/svi_cas/tests/svi_cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/wd1772_tests.cpp
@@ -434,6 +437,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/upd765_fdc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/c64tap_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/uef_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/oric_tap_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_protection_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_counting_tests.cpp
