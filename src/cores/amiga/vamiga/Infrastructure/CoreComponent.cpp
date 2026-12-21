@@ -266,7 +266,8 @@ CoreComponent::load(const u8 *buf)
         auto count = u64(reader.ptr - (buf + result));
 
         // Check integrity
-        if (size != count || hash != c->checksum(false) || SNAP_CORRUPTED) {
+        // Vitrine: a zero hash is a snapshot saved without one (see save()); older ones are still checked
+        if (size != count || (hash != 0 && hash != c->checksum(false)) || SNAP_CORRUPTED) {
 
             logmsg(LOG_ERROR, "Loaded %llu bytes (expected %llu)\n", count, size);
             logmsg(LOG_ERROR, "Hash: %llx (expected %llx)\n", hash, c->checksum(false));
@@ -295,7 +296,7 @@ CoreComponent::save(u8 *buffer)
 
         // Save the size and the checksum for this component
         write64(ptr, c->size(false));
-        write64(ptr, c->checksum(false));
+        write64(ptr, 0); // Vitrine: no checksum (hashing megabytes a byte at a time made rewind's captures too slow)
 
         // Save the internal state of this component
         SerWriter writer(ptr); *c << writer;

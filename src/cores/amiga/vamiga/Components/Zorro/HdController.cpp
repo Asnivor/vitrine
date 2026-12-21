@@ -292,6 +292,7 @@ const u16 nsdCommandList[] = {
     u16(IoCommand::NSD_TD_WRITE64),
     u16(IoCommand::NSD_TD_SEEK64),
     u16(IoCommand::NSD_TD_FORMAT64),
+    u16(IoCommand::HD_SCSICMD), // Vitrine
     0
 };
 
@@ -573,6 +574,93 @@ HdController::processCmd(u32 ptr)
                 actual = NSD_QUERY_SIZE;
             }
             break;
+
+        case IoCommand::HD_SCSICMD:
+        {
+            /* Vitrine: direct SCSI (scsidisk.h's SCSICmd at io_Data), the commands a file system sends a disk
+             * (PFS3's "PDS\3" talks to the drive in nothing else): reading, writing, the capacity and the
+             * inquiry. Anything else ends in CHECK CONDITION, as on a disk that doesn't know the command.
+             */
+            auto rd8 = [&](u32 a) { return u8(mem.spypeek8 <Accessor::CPU> (a)); };
+            auto rd16 = [&](u32 a) { return u16(mem.spypeek16 <Accessor::CPU> (a)); };
+            auto rd32 = [&](u32 a) { return u32(rd16(a)) << 16 | rd16(a + 2); };
+
+            u32 data = rd32(addr + 0), dataLength = rd32(addr + 4), command = rd32(addr + 12);
+            u16 commandLength = rd16(addr + 16);
+            u8 cdb[16] = { };
+            for (isize i = 0; i < std::min<isize>(commandLength, 16); i++) cdb[i] = rd8(command + u32(i));
+
+            auto &geo = drive.getGeometry();
+            auto blocks = i64(geo.numBlocks());
+            auto bsize = i64(geo.bsize);
+            u8 status = 0;
+            u32 done = 0;
+
+            auto transfer = [&](i64 lba, i64 count, bool write) {
+                if (lba < 0 || count < 0 || lba + count > blocks || count * bsize > i64(dataLength)) { status = 2; return; }
+                auto err = write ? drive.write(lba * bsize, count * bsize, data) : drive.read(lba * bsize, count * bsize, data);
+                if (err) status = 2; else done = u32(count * bsize);
+            };
+            auto reply = [&](const u8 *bytes, isize len) {
+                len = std::min<isize>(len, isize(dataLength));
+                for (isize i = 0; i < len; i++) mem.patch(data + u32(i), bytes[i]);
+                done = u32(len);
+            };
+
+            switch (cdb[0]) {
+
+                case 0x00: break;                                   // TEST UNIT READY
+                case 0x1B: case 0x1E: case 0x35: break;             // START STOP, PREVENT ALLOW, SYNCHRONIZE CACHE
+                case 0x03: { u8 sense[18] = { 0x70 }; reply(sense, 18); break; } // REQUEST SENSE: no error
+                case 0x12:                                          // INQUIRY
+                {
+                    u8 inq[36] = { 0x00, 0x00, 0x02, 0x02, 31 };
+                    std::memcpy(inq + 8, "VITRINE HARD FILE       1.0 ", 28);
+                    reply(inq, 36);
+                    break;
+                }
+                case 0x25:                                          // READ CAPACITY (10)
+                {
+                    auto last = u32(std::min<i64>(blocks - 1, 0xFFFFFFFF));
+                    u8 cap[8] = { u8(last >> 24), u8(last >> 16), u8(last >> 8), u8(last),
+                                  u8(bsize >> 24), u8(bsize >> 16), u8(bsize >> 8), u8(bsize) };
+                    reply(cap, 8);
+                    break;
+                }
+                case 0x08: case 0x0A:                               // READ (6), WRITE (6)
+                {
+                    i64 lba = i64(cdb[1] & 0x1F) << 16 | i64(cdb[2]) << 8 | cdb[3];
+                    transfer(lba, cdb[4] ? cdb[4] : 256, cdb[0] == 0x0A);
+                    break;
+                }
+                case 0x28: case 0x2A:                               // READ (10), WRITE (10)
+                {
+                    i64 lba = i64(cdb[2]) << 24 | i64(cdb[3]) << 16 | i64(cdb[4]) << 8 | cdb[5];
+                    transfer(lba, i64(cdb[7]) << 8 | cdb[8], cdb[0] == 0x2A);
+                    break;
+                }
+                case 0x88: case 0x8A:                               // READ (16), WRITE (16)
+                {
+                    i64 lba = 0, count = 0;
+                    for (isize i = 2; i < 10; i++) lba = lba << 8 | cdb[i];
+                    for (isize i = 10; i < 14; i++) count = count << 8 | cdb[i];
+                    transfer(lba, count, cdb[0] == 0x8A);
+                    break;
+                }
+                default:
+
+                    logmsg(LOG_HDR, "Unsupported SCSI command: %02x\n", cdb[0]);
+                    status = 2;
+            }
+
+            mem.patch(addr + 8, done);                              // scsi_Actual
+            mem.patch(addr + 18, commandLength);                    // scsi_CmdActual
+            mem.patch(addr + 21, status);                           // scsi_Status
+            mem.patch(addr + 28, u16(0));                           // scsi_SenseActual
+            if (status) error = 45;                                 // HFERR_BadStatus
+            actual = 30;                                            // sizeof(struct SCSICmd)
+            break;
+        }
 
         case IoCommand::RESET:
         case IoCommand::UPDATE:

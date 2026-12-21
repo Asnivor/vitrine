@@ -59,12 +59,14 @@ ensureExtension(const fs::path &path, const string &extension)
 isize
 getSizeOfFile(const fs::path &path)
 {
-    struct stat fileProperties;
+    // Vitrine: std::filesystem, whose sizes are 64-bit everywhere (Windows' stat() fails on files of 2 GB and more)
+    std::error_code ec;
+    auto size = fs::file_size(path, ec);
 
-    if (stat(path.string().c_str(), &fileProperties) != 0)
+    if (ec)
         return -1;
 
-    return (isize)fileProperties.st_size;
+    return (isize)size;
 }
 
 bool

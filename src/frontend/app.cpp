@@ -1174,6 +1174,7 @@ void App::handle_hotkeys() {
     change_speed(-1);
   }
   if (state_ == State::Running) {
+    update_present_mode();
     set_rewinding(hotkeys_.held(Hotkey::Rewind));
     set_fast_forward(!rewinding_ && hotkeys_.held(Hotkey::FastForward));
     if (const bool turbo = !rewinding_ && hotkeys_.held(Hotkey::Turbo); turbo != turbo_) {
@@ -3961,17 +3962,41 @@ void App::open_speed() {
 
 // VSync throttle needs vsync; unthrottled, turbo and fast-forward must not wait for it (BizHawk turns
 // vsync off for them too), or the display's refresh caps emulation speed. Otherwise follow the
-// setting, falling back to whatever the driver offers.
+// setting, falling back to whatever the driver offers. With the clock or audio throttle, a display that refreshes
+// more slowly than the machine (an RDP session's 32 Hz under a 50 Hz Amiga) must not hold emulation back either:
+// waiting for it ran the machine at the display's rate, and its sound starved. Such a display gets mailbox
+// presentation (no tearing, frames dropped) instead. Called every running frame: the machine's rate can change (a
+// programmed Amiga beam); SDL is asked only when the mode would change.
 void App::update_present_mode() {
   const bool racing = this->racing();
-  const bool vsync = (speed_settings_.get_bool("vsync") && !racing) || speed_settings_.get_string("throttle") == "vsync";
+  const bool vsync_throttle = speed_settings_.get_string("throttle") == "vsync";
+  bool vsync = (speed_settings_.get_bool("vsync") && !racing) || vsync_throttle;
+  bool slow_display = false;
+  if (vsync && !vsync_throttle && session_) {
+    const SDL_DisplayMode* dm = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window_));
+    const Rational rate = session_->core().refresh_rate();
+    if (dm != nullptr && dm->refresh_rate > 0 && rate.den > 0) {
+      const double machine_hz = static_cast<double>(rate.num) / static_cast<double>(rate.den);
+      slow_display = dm->refresh_rate < machine_hz * 0.95;
+    }
+  }
+  const int wanted = !vsync ? 0 : slow_display ? 1 : 2; // 0 no wait, 1 mailbox, 2 vsync
+  if (wanted == present_wanted_) {
+    return;
+  }
+  present_wanted_ = wanted;
   SDL_GPUPresentMode mode = SDL_GPU_PRESENTMODE_VSYNC;
-  if (!vsync) {
+  if (wanted == 1 && SDL_WindowSupportsGPUPresentMode(device_, window_, SDL_GPU_PRESENTMODE_MAILBOX)) {
+    mode = SDL_GPU_PRESENTMODE_MAILBOX;
+  } else if (wanted <= 1) {
     if (SDL_WindowSupportsGPUPresentMode(device_, window_, SDL_GPU_PRESENTMODE_IMMEDIATE)) {
       mode = SDL_GPU_PRESENTMODE_IMMEDIATE;
     } else if (SDL_WindowSupportsGPUPresentMode(device_, window_, SDL_GPU_PRESENTMODE_MAILBOX)) {
       mode = SDL_GPU_PRESENTMODE_MAILBOX;
     }
+  }
+  if (slow_display) {
+    SDL_Log("Vitrine: the display refreshes more slowly than the machine: presenting without waiting for it");
   }
   if (present_mode_ != mode) {
     SDL_SetGPUSwapchainParameters(device_, window_, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode);

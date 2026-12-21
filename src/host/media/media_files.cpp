@@ -4,12 +4,15 @@
 #include "host/media/media_files.h"
 
 #include "common/long_path.h"
+#include "common/sha1.h"
 #include "host/state/codec.h"
 #include "host/state/savestate_file.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstring>
+#include <fstream>
 #include <stdexcept>
 
 namespace vitrine::host {
@@ -99,6 +102,13 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
 std::vector<MediaFile> read_media_files(const std::filesystem::path& path, const emu::MediaBay& bay, std::size_t slot) {
   if (slot >= bay.slots().size()) {
     throw std::runtime_error("no such media slot");
+  }
+  if (!is_archive(path)) {
+    // a disk image of gigabytes: left in its file for the core to read as it goes (Session::add_media_file)
+    std::error_code ec;
+    if (const auto size = std::filesystem::file_size(long_path(path), ec); !ec && size >= kStreamedMediaBytes) {
+      return {{utf8(path.filename()), utf8(path), {}, true}};
+    }
   }
   const auto data = read_file(path);
   if (!is_archive(path)) {
@@ -232,6 +242,45 @@ std::optional<std::vector<std::uint8_t>> read_media_path(std::string_view path) 
   } catch (const std::exception&) {
   }
   return std::nullopt;
+}
+
+std::optional<std::string> sampled_sha1(const std::filesystem::path& path) {
+  std::error_code ec;
+  const auto size = std::filesystem::file_size(long_path(path), ec);
+  if (ec) {
+    return std::nullopt;
+  }
+  std::ifstream in(long_path(path), std::ios::binary);
+  if (!in) {
+    return std::nullopt;
+  }
+  constexpr std::uint64_t kSamples = 64;
+  constexpr std::uint64_t kBlock = 64 * 1024;
+  Sha1 sha;
+  std::array<std::byte, 8> length{};
+  for (std::size_t b = 0; b < length.size(); ++b) {
+    length[b] = static_cast<std::byte>(size >> (8 * b));
+  }
+  sha.update(length);
+  std::vector<char> block(kBlock);
+  const std::uint64_t span = size > kBlock ? size - kBlock : 0;
+  for (std::uint64_t i = 0; i < kSamples; ++i) {
+    const std::uint64_t at = span * i / (kSamples - 1);
+    in.seekg(static_cast<std::streamoff>(at));
+    in.read(block.data(), static_cast<std::streamsize>(std::min(kBlock, size - std::min(at, size))));
+    if (in.bad()) {
+      return std::nullopt;
+    }
+    sha.update(std::as_bytes(std::span(block.data(), static_cast<std::size_t>(in.gcount()))));
+    in.clear();
+  }
+  static constexpr char kHex[] = "0123456789abcdef";
+  std::string hex;
+  for (const auto byte : sha.digest()) {
+    hex.push_back(kHex[byte >> 4]);
+    hex.push_back(kHex[byte & 15]);
+  }
+  return hex;
 }
 
 } // namespace vitrine::host

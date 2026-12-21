@@ -102,6 +102,13 @@ public:
      */
     void init(const class LinearDevice& device);
 
+    // Vitrine: the pages written since the image was opened (see utl::BackedBuffer::vitrineForEachDirtyPage)
+    template <class F>
+    void vitrineForEachDirtyPage(F &&f) const { data.vitrineForEachDirtyPage(std::forward<F>(f)); }
+
+    // Vitrine: never write the file back, whatever is asked (the user's own image stays as it was)
+    void vitrineSetReadOnly() { data.readOnly = true; }
+
 protected:
 
     // Changes the size of the image, keeping its contents

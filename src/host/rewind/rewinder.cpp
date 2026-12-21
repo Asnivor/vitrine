@@ -7,10 +7,11 @@
 
 #include "host/state/codec.h"
 
-#include <algorithm>
-#include <cstring>
-
 #include <zstd.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
 
 namespace vitrine::host {
 
@@ -21,10 +22,21 @@ std::uint32_t Rewinder::interval() const {
     return config_.fixed_interval;
   }
   if (last_state_size_ == 0) {
-    return 1;
+    return cost_interval_;
   }
   const std::size_t states_that_fit = std::max<std::size_t>(ring_.size() / last_state_size_, 1);
-  return static_cast<std::uint32_t>((config_.target_frames + states_that_fit - 1) / states_that_fit);
+  const auto by_size = static_cast<std::uint32_t>((config_.target_frames + states_that_fit - 1) / states_that_fit);
+  return std::max(by_size, cost_interval_);
+}
+
+void Rewinder::note_capture_cost(double seconds, double frame_seconds) {
+  if (config_.max_capture_share <= 0 || frame_seconds <= 0 || seconds < 0) {
+    return;
+  }
+  // smoothed, so one slow capture (a page fault, the system busy) doesn't swing the interval
+  capture_seconds_ = capture_seconds_ == 0 ? seconds : capture_seconds_ * 0.75 + seconds * 0.25;
+  const double frames = capture_seconds_ / (config_.max_capture_share * frame_seconds);
+  cost_interval_ = static_cast<std::uint32_t>(std::clamp(std::ceil(frames), 1.0, 600.0));
 }
 
 bool Rewinder::should_capture(std::uint64_t frame) const {

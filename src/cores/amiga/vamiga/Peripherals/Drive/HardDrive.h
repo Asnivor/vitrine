@@ -128,6 +128,9 @@ public:
      */
     fs::path imagePath() const { return image ? image->path : fs::path(); }
 
+    // Vitrine: the disk itself (nullptr if there is none), for the pages written to a file-backed one
+    HDFFile *vitrineImage() const { return image.get(); }
+
 private:
 
     // Current position of the read/write head

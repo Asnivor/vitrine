@@ -3,14 +3,15 @@
 
 #include "host/session.h"
 
-#include "host/debug/debugger.h"
-
+#include "common/hash.h"
 #include "common/sha1.h"
 #include "common/version.h"
+#include "host/debug/debugger.h"
 #include "host/media/media_files.h"
 #include "host/state/savestate_file.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 #include <format>
 #include <stdexcept>
@@ -70,10 +71,15 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
   if (rewinder_ && !rewind_suspended_) {
     const auto frame = core_->counters().frame;
     if (rewinder_->should_capture(frame)) {
+      const auto started = std::chrono::steady_clock::now();
       capture_buffer_.clear();
       auto ar = emu::StateArchive::writer(capture_buffer_);
       sync_with_header(ar);
       rewinder_->capture(frame, capture_buffer_);
+      // how long that took, so rewind captures less often where a state is large (see note_capture_cost)
+      const Rational rate = core_->refresh_rate();
+      rewinder_->note_capture_cost(std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count(),
+                                   static_cast<double>(rate.den) / static_cast<double>(rate.num));
     }
   }
   const emu::InputFrame* in = &input;
@@ -215,7 +221,18 @@ void Session::do_media(MediaEvent event, std::vector<std::uint8_t> image) {
     if (event.sha1.empty()) {
       event.sha1 = sha1_hex(std::as_bytes(std::span(image)));
     }
-    const auto index = bay.add(event.slot, image, event.name);
+    std::size_t index = 0;
+    if (event.sha1.starts_with(kSampledMediaPrefix)) {
+      // read by the core from its file (add_media_file)
+      const auto added =
+          bay.add_file(event.slot, from_utf8(event.path), event.name, fnv1a64(std::as_bytes(std::span(event.sha1))));
+      if (!added) {
+        throw std::runtime_error("\"" + event.name + "\" is too large for this slot");
+      }
+      index = *added;
+    } else {
+      index = bay.add(event.slot, image, event.name);
+    }
     if (event.action == A::Insert) {
       bay.select(event.slot, index);
     }
@@ -263,6 +280,35 @@ std::size_t Session::add_media(std::size_t slot, std::vector<std::uint8_t> image
   const auto before = media_bay().queue(slot).size();
   do_media({0, MediaEvent::Action::Add, slot, {}, std::move(name), std::move(path)}, std::move(image));
   return before;
+}
+
+std::size_t Session::add_media_file(std::size_t slot, const std::filesystem::path& path, std::string name) {
+  const auto identity = sampled_sha1(path);
+  if (!identity) {
+    throw std::runtime_error("\"" + name + "\" could not be read");
+  }
+  const auto before = media_bay().queue(slot).size();
+  do_media(
+      {0, MediaEvent::Action::Add, slot, std::string(kSampledMediaPrefix) + *identity, std::move(name), to_utf8(path)},
+      {});
+  return before;
+}
+
+void Session::insert_media_file(std::size_t slot, const std::filesystem::path& path, std::string name) {
+  select_media(slot, add_media_file(slot, path, std::move(name)));
+}
+
+void Session::insert_media(std::size_t slot, MediaFile file) {
+  if (file.streamed) {
+    insert_media_file(slot, from_utf8(file.path), std::move(file.name));
+  } else {
+    insert_media(slot, std::move(file.data), std::move(file.name), std::move(file.path));
+  }
+}
+
+std::size_t Session::add_media(std::size_t slot, MediaFile file) {
+  return file.streamed ? add_media_file(slot, from_utf8(file.path), std::move(file.name))
+                       : add_media(slot, std::move(file.data), std::move(file.name), std::move(file.path));
 }
 
 void Session::select_media(std::size_t slot, std::optional<std::size_t> index) {
@@ -443,6 +489,18 @@ void Session::start_playback(Movie movie, const MediaResolver& resolver) {
   movie_media_.clear();
   for (const auto& e : movie.media) {
     if (e.action != MediaEvent::Action::Insert && e.action != MediaEvent::Action::Add) {
+      continue;
+    }
+    if (e.sha1.starts_with(kSampledMediaPrefix)) {
+      // read from its file as the movie plays (add_media_file): only where it was recorded
+      const auto identity = sampled_sha1(from_utf8(e.path));
+      if (!identity) {
+        throw std::runtime_error("the movie needs \"" + e.name + "\", which could not be found");
+      }
+      if (std::string(kSampledMediaPrefix) + *identity != e.sha1) {
+        throw std::runtime_error("\"" + e.name + "\" is not the same file the movie was recorded with");
+      }
+      movie_media_.emplace_back(e.sha1, std::vector<std::uint8_t>{});
       continue;
     }
     auto image = resolver ? resolver(e) : std::nullopt;

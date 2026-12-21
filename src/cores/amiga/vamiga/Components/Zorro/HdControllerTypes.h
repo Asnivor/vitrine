@@ -101,7 +101,7 @@ enum class IoCommand
     TD_WRITE64,         // 25
     TD_SEEK64,          // 26
     TD_FORMAT64,        // 27
-    HD_SCSICMD,         // 28 (not supported)
+    HD_SCSICMD,         // 28 (Vitrine: supported, see HdController::processCmd)
 
     /* New Style Device commands
      *

@@ -960,9 +960,9 @@ void insert_media(host::Session& session, const std::vector<std::string>& media)
     // the first medium for a slot goes in; the rest (more --media, or a zip's others) queue behind it
     for (auto& f : host::read_media_files(path, *bay, slot)) {
       if (bay->queue(slot).empty()) {
-        session.insert_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
+        session.insert_media(slot, std::move(f));
       } else {
-        session.add_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
+        session.add_media(slot, std::move(f));
       }
     }
   }

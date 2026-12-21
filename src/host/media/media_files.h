@@ -19,6 +19,7 @@ struct MediaFile {
   std::string name; // shown to the user: the file's name, or the entry's within an archive
   std::string path; // where it came from: "C:/games/x.tzx", or "C:/games/x.zip|disk1.dsk" (BizHawk's notation)
   std::vector<std::uint8_t> data;
+  bool streamed = false; // too large to read (kStreamedMediaBytes and up): data is empty, the core reads the file
 };
 
 [[nodiscard]] bool is_archive(const std::filesystem::path& path);
@@ -49,5 +50,14 @@ struct MediaFile {
 // so a movie finds the set again.
 [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::path& file,
                                                                       const emu::MediaBay& bay, std::size_t slot);
+
+// Media from this size up are offered to the core as files (MediaBay::add_file) rather than read into memory: a hard
+// disk image of several gigabytes would otherwise be copied, hashed and held whole.
+inline constexpr std::uint64_t kStreamedMediaBytes = 256ull * 1024 * 1024;
+
+// The identity of a file too large to hash whole: a SHA-1 of its size and 64 blocks of 64 KB spread evenly through it,
+// the first and the last included (hex). Two different disk images of the same size that agree in every sample are
+// taken for the same one. nullopt if the file can't be read.
+[[nodiscard]] std::optional<std::string> sampled_sha1(const std::filesystem::path& path);
 
 } // namespace vitrine::host

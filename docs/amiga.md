@@ -36,8 +36,21 @@ The extended ADF has no place for weak bits, so they read as stored.
 **Hard disk.** The media slot after the floppy drives, "Hard disk (DH0:)", takes an HDF (`.hdf`, gzipped `.hdz`):
 a bare partition (an ADF is one too) or a whole disk with its RDB. It goes on vAmiga's own autoconfig controller, which
 Kickstart 1.3 and later boot from (vAmiga patches 1.2). The controller is found only at power-on, so fitting or
-removing the disk restarts the machine. The disk lives in memory and is part of every savestate (vAmiga's snapshot
-holds it, up to 128 MB), so writes to it are saved with the state and a replay sees the same disk.
+removing the disk restarts the machine. A disk under 256 MB lives in memory and is part of every savestate (vAmiga's
+snapshot holds it), so writes to it are saved with the state and a replay sees the same disk.
+
+**Large hard disks** (2026-12-21, backlog 27). From 256 MB up (`host::kStreamedMediaBytes`) an image is never read into
+memory: `read_media_files` hands it over as a streamed `MediaFile`, the Session adds it with `add_media_file`, and
+the core's `MediaBay::add_file` attaches it with vAmiga's lazy image (`HardDrive::init(path)`), which reads 4 KB pages
+as the machine asks for them. On Windows its buffer reserves address space and commits pages as they are read (Vitrine
+patch: `malloc` committed the whole size up front). The file is never written: the drive is read-only to the file
+(write-through is NEVER), and what the machine writes stays in memory. vAmiga's snapshot holds only the file's path,
+so the Amiga state (section version 6) carries the written pages (`dhN_written`) and puts them back after loading.
+The medium's identity is a SHA-1 of the file's size and 64 samples of 64 KB through it (`host::sampled_sha1`,
+recorded as `sampled:<hex>`); a movie finds the file where it was recorded. Other Vitrine patches for big disks: file
+sizes through `std::filesystem` (Windows' `stat` fails from 2 GB), up to 255 heads (HDToolBox and WinUAE give large
+drives 255), and direct SCSI (`HD_SCSICMD`: READ/WRITE 6/10/16, READ CAPACITY, INQUIRY, TEST UNIT READY and the
+like), which PFS3's `PDS\3` uses for everything. vAmiga's controller already had TD64 and NSD for disks beyond 4 GB.
 
 **Savestates and determinism** (2026-12-20). vAmiga's snapshot left out what it treats as the host's: the audio
 pipeline's running state (the samplers' pending samples, the filters, the master volumes and the sample position), the

@@ -72,7 +72,7 @@ constexpr bool operator!=(const TSLink &a, const TSLink &b) noexcept {
  * cannot be described by the CHS fields it has to pass through.
  */
 static const isize HDR_C_MAX =  32768;
-static const isize HDR_H_MAX =  16;     ///< Maximum number of heads
+static const isize HDR_H_MAX =  255;    ///< Maximum number of heads (Vitrine: 255, as RDBs made by HDToolBox and WinUAE give large drives; the controller addresses blocks, never CHS)
 static const isize HDR_S_MAX =  256;    ///< Maximum number of sectors per track
 
 /** Bounds for proposing a geometry

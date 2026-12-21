@@ -57,6 +57,19 @@ applies Vitrine's edits (its `PATCHES` list) and writes `vamiga.cmake`. To chang
   0xB8 page (`vitrineAkiko`, plain function pointers), and a hook at the end of every line (`vitrineLineHook`).
 - `Peripherals/Joystick/Joystick.h`, `.cpp`, `Components/Paula/PaulaRegs.cpp`, `Components/CIA/CIA.cpp`: the CD32 pad
   (`vitrineCd32`), after the Minimig's `userio.v` (GPL-3.0-or-later), its register in the snapshot.
+- `Infrastructure/CoreComponent.cpp`: snapshots are saved without vAmiga's per-component FNV checksum (it hashed every
+  byte, a byte at a time, and made rewind's captures slower than a frame); one saved without it loads unchecked, an
+  older one with it is still checked.
+- `utlib/src/storage/BackedBuffer.cpp`, `utlib/include/utl/storage/BackedBuffer.h`, `rvlib/Images/BinaryImage.h`,
+  `Peripherals/Drive/HardDrive.h`: on Windows the lazy buffer reserves address space and commits each page as it is
+  read (`malloc` committed the whole of a multi-gigabyte image up front); the pages written are listed
+  (`vitrineForEachDirtyPage`) and an image can be made read-only (`vitrineSetReadOnly`), reached through
+  `HardDrive::vitrineImage`, so Vitrine keeps a file-backed disk's writes in its own state.
+- `utlib/src/io/Files.cpp`: file sizes through `std::filesystem` (Windows' `stat` fails on files of 2 GB and more).
+- `rvlib/Devices/DeviceTypes.h`: up to 255 heads, as RDBs give large drives (the controller addresses blocks).
+- `Components/Zorro/HdController.cpp`, `HdControllerTypes.h`: `HD_SCSICMD`, direct SCSI (READ/WRITE 6/10/16, READ
+  CAPACITY, INQUIRY, TEST UNIT READY, REQUEST SENSE and the no-ops), listed among the NSD commands; PFS3's `PDS\3`
+  uses nothing else.
 
 ## Third-party code inside vAmiga
 

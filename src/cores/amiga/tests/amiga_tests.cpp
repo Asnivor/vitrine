@@ -331,6 +331,46 @@ TEST_CASE("Amiga 500: Workbench 1.3 boots from an HDF in DH0, and the state carr
   CHECK(session->digest() == expected);
 }
 
+TEST_CASE("Amiga 500: a hard disk read from its file boots, replays from a state, and its file is left alone (local)",
+          "[amiga][amigahdf][.slow]") {
+  if (!std::filesystem::exists(kWorkbench13)) {
+    SKIP("Missing the local Workbench 1.3 disk");
+  }
+  // the same bytes as the test above, as a file the core reads as the machine goes (an image of gigabytes is not
+  // read into memory: Session::add_media_file)
+  const auto file = std::filesystem::temp_directory_path() / "vitrine-amiga-streamed.hdf";
+  const auto bytes = read_file(kWorkbench13);
+  {
+    std::ofstream out(file, std::ios::binary);
+    out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+  }
+  {
+    auto session = boot();
+    auto* bay = session->core().service<emu::MediaBay>();
+    REQUIRE(bay != nullptr);
+    session->insert_media_file(slot(*bay, "dh0"), file, "streamed.hdf");
+    REQUIRE(session->media().size() == 1);
+    CHECK(session->media()[0].sha1.starts_with(host::kSampledMediaPrefix));
+    CHECK(session->media()[0].image.empty());
+    run(*session, 1500);
+    CHECK(share(*session, 0xFF0055AAu) > 0.5); // the Workbench screen: the startup-sequence ran from DH0
+    const auto state = session->save_state();
+    run(*session, 60);
+    const auto expected = session->digest();
+    session->load_state(state);
+    run(*session, 60);
+    CHECK(session->digest() == expected);
+    // the machine's media history replays onto a fresh one (a movie's media), the file again by its path
+    auto again = boot();
+    again->replay_media(session->media_history(), session->media());
+    auto* again_bay = again->core().service<emu::MediaBay>();
+    REQUIRE(again_bay != nullptr);
+    CHECK(again_bay->queue(slot(*again_bay, "dh0")) == std::vector<std::string>{"streamed.hdf"});
+  }
+  CHECK(read_file(file) == bytes); // never written back
+  std::filesystem::remove(file);
+}
+
 TEST_CASE("Amiga 500: a state taken at the Workbench restores exactly and replays its picture and sound (local)",
           "[amiga][amigastate][.slow]") {
   if (!std::filesystem::exists(kWorkbench13)) {

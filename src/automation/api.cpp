@@ -188,16 +188,16 @@ void Api::insert_media(std::size_t slot, const std::filesystem::path& path) {
   for (std::size_t i = 0; i < files.size(); ++i) {
     auto& f = files[i];
     if (i == 0) {
-      session_->insert_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
+      session_->insert_media(slot, std::move(f));
     } else {
-      session_->add_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
+      session_->add_media(slot, std::move(f));
     }
   }
 }
 
 void Api::add_media(std::size_t slot, const std::filesystem::path& path) {
   for (auto& f : host::read_media_files(path, bay_of(*session_), slot)) {
-    session_->add_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
+    session_->add_media(slot, std::move(f));
   }
 }
 

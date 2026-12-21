@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstring>
 #include <exception>
 #include <string_view>
 
@@ -605,21 +606,67 @@ std::optional<std::string> Machine::attach_hard_drive(int unit, std::span<const 
   }
 }
 
+std::optional<std::string> Machine::attach_hard_drive_file(int unit, const std::filesystem::path& path) {
+  try {
+    auto& drive = hard_drive(impl_->amiga, unit);
+    drive.init(path); // vAmiga's lazy image: blocks are read as the machine asks for them
+    if (auto* image = drive.vitrineImage()) {
+      image->vitrineSetReadOnly();
+    }
+    impl_->emulator.set(vamiga::Opt::HDC_CONNECT, 1, {unit});
+    hard_reset();
+    return std::nullopt;
+  } catch (const std::exception& error) {
+    return std::string(error.what());
+  }
+}
+
+bool Machine::hard_drive_file_backed(int unit) const {
+  const auto* image = hard_drive(impl_->amiga, unit).vitrineImage();
+  return image != nullptr && image->fileBacked();
+}
+
+void Machine::hard_drive_pages(int unit,
+                               const std::function<void(std::uint64_t, std::span<const std::uint8_t>)>& f) const {
+  if (const auto* image = hard_drive(impl_->amiga, unit).vitrineImage(); image != nullptr && image->fileBacked()) {
+    image->vitrineForEachDirtyPage([&](vamiga::isize offset, const vamiga::u8* bytes, vamiga::isize length) {
+      f(static_cast<std::uint64_t>(offset), std::span<const std::uint8_t>(bytes, static_cast<std::size_t>(length)));
+    });
+  }
+}
+
+void Machine::write_hard_drive(int unit, std::uint64_t offset, std::span<const std::uint8_t> bytes) {
+  auto* image = hard_drive(impl_->amiga, unit).vitrineImage();
+  if (image == nullptr || offset + bytes.size() > static_cast<std::uint64_t>(image->getSize())) {
+    return;
+  }
+  auto view = image->mutableByteView(static_cast<vamiga::isize>(offset), static_cast<vamiga::isize>(bytes.size()));
+  std::memcpy(const_cast<vamiga::u8*>(view.data()), bytes.data(), bytes.size());
+}
+
 void Machine::detach_hard_drive(int unit) {
   impl_->emulator.set(vamiga::Opt::HDC_CONNECT, 0, {unit});
   hard_drive(impl_->amiga, unit).detach();
   hard_reset();
 }
 
-std::vector<std::uint8_t> Machine::save_state() {
-  vamiga::Snapshot snapshot(impl_->amiga);
-  // The snapshot's preview (vAmiga's file browser shows it) is the last picture drawn and its creation time the
-  // computer's clock, neither of them the machine's state: blanked, so the same machine gives the same bytes, a
-  // restored state included.
-  vamiga::Thumbnail& thumbnail = snapshot.getHeader()->screenshot;
-  std::fill(std::begin(thumbnail.screen), std::end(thumbnail.screen), 0u);
-  thumbnail.timestamp = 0;
-  return {snapshot.data.ptr, snapshot.data.ptr + snapshot.data.size};
+// vAmiga's snapshot, written straight into `out` (reused from one save to the next: rewind captures every few
+// frames, and a fresh 11 MB buffer each time cost more than the save itself). The header is Snapshot's own with no
+// preview: vAmiga's file browser shows the last picture drawn and its creation time is the computer's clock, neither
+// of them the machine's state, so the same machine gives the same bytes, a restored state included.
+void Machine::save_state(std::vector<std::uint8_t>& out) {
+  const auto size = static_cast<std::size_t>(impl_->amiga.size());
+  out.resize(sizeof(vamiga::SnapshotHeader) + size);
+  auto* header = reinterpret_cast<vamiga::SnapshotHeader*>(out.data());
+  std::memset(header, 0, sizeof(vamiga::SnapshotHeader));
+  constexpr char kMagic[] = {'V', 'A', 'S', 'N', 'A', 'P'};
+  std::memcpy(header->magic, kMagic, sizeof(kMagic));
+  header->major = SNP_MAJOR;
+  header->minor = SNP_MINOR;
+  header->subminor = SNP_SUBMINOR;
+  header->beta = SNP_BETA;
+  header->rawSize = static_cast<std::int32_t>(out.size());
+  impl_->amiga.save(out.data() + sizeof(vamiga::SnapshotHeader));
 }
 
 bool Machine::load_state(std::span<const std::uint8_t> data) {

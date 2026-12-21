@@ -396,6 +396,7 @@ private:
   bool rewinding_ = false;
   bool turbo_ = false;
   std::optional<SDL_GPUPresentMode> present_mode_;
+  int present_wanted_ = -1;         // update_present_mode()'s last choice: 0 no wait, 1 mailbox, 2 vsync
   std::uint64_t skip_counter_ = 0;  // manual frame skip: frames since the last rendered one
   bool rewind_exhausted_noted_ = false;
   int current_slot_ = 1;

@@ -21,12 +21,16 @@ struct RewindConfig {
   // If set, capture exactly every N frames instead.
   std::uint32_t fixed_interval = 0;
   bool compress = true;  // zstd level 1 per state
+  // Captures may take at most this share of the machine's frame time (0: no limit). A machine with megabytes of
+  // state (an Amiga's 11 MB) captured every frame would otherwise run slower than real time.
+  double max_capture_share = 0.1;
 };
 
 // BizHawk's rewind buffer (plan §8.2): states in one byte ring, oldest evicted first. The capture
 // interval adapts so the ring covers about `target_frames` of play:
 //   interval = ceil(target_frames / (buffer_bytes / last_state_size))
-// so small states are captured every frame and huge ones less often.
+// so small states are captured every frame and huge ones less often. It is also kept long enough that capturing
+// costs at most `max_capture_share` of the frame time (note_capture_cost: how long the last one took).
 //
 // Frames are the core's frame counter *before* the frame ran (Session captures before running).
 class Rewinder {
@@ -43,6 +47,10 @@ public:
   [[nodiscard]] std::span<const std::byte> newest_before(std::uint64_t before, std::uint64_t* frame = nullptr);
 
   void clear();
+
+  // How long the last capture took (saving and storing the state), against the machine's frame time, both in seconds.
+  // Host timing: it only decides how often states are kept, never what the machine does.
+  void note_capture_cost(double seconds, double frame_seconds);
 
   [[nodiscard]] std::size_t count() const { return entries_.size(); }
   [[nodiscard]] std::size_t used_bytes() const { return used_; }
@@ -71,6 +79,8 @@ private:
   std::deque<Entry> entries_;
   std::size_t used_ = 0;
   std::size_t last_state_size_ = 0;
+  double capture_seconds_ = 0;      // smoothed cost of one capture
+  std::uint32_t cost_interval_ = 1; // the interval that keeps capturing within max_capture_share
   std::uint32_t interval_scale_ = 1;
   std::vector<std::byte> scratch_;
   std::vector<std::byte> out_;

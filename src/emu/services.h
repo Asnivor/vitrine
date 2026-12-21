@@ -5,13 +5,14 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
-#include <utility>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace vitrine::emu {
@@ -432,6 +433,13 @@ public:
   // An image may become more than one entry (each side of a double-sided disk); the index is the
   // first. Throws std::runtime_error if the image is not acceptable for the slot.
   virtual std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) = 0;
+  // A medium the core reads from its file as the machine uses it, for images too large to copy into memory (an Amiga
+  // hard disk of several gigabytes). The file is never written. nullopt: the slot takes only images (add()). The host
+  // identifies such a medium by its size and samples of its contents (host::sampled_sha1), not by every byte.
+  virtual std::optional<std::size_t> add_file(std::size_t /*slot*/, const std::filesystem::path& /*path*/,
+                                              std::string /*name*/, std::uint64_t /*identity*/) {
+    return std::nullopt;
+  }
   // Inserts that entry, or ejects (nullopt); the queue keeps every entry.
   virtual void select(std::size_t slot, std::optional<std::size_t> index) = 0;
   // Drops an entry from the queue, ejecting it if it is in.

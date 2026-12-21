@@ -20,6 +20,7 @@
 #include <array>
 #include <chrono>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <span>
@@ -499,7 +500,7 @@ public:
   }
 
   void sync_state(StateArchive& archive) override {
-    archive.section("amiga", 5, [&] {
+    archive.section("amiga", 6, [&] {
       archive.sync("frame", counters_.frame);
       archive.sync("lag_count", counters_.lag_count);
       archive.sync("is_lag", counters_.is_lag);
@@ -538,9 +539,9 @@ public:
         }
       }
       // The machine itself, as vAmiga's snapshot (the chips, memory, the drives and the disks in them).
-      std::vector<std::uint8_t> snapshot;
+      std::vector<std::uint8_t>& snapshot = snapshot_buffer_; // kept: a fresh one per capture is slow (rewind)
       if (archive.mode() != StateArchive::Mode::Read) {
-        snapshot = machine_->save_state();
+        machine_->save_state(snapshot);
       }
       if (archive.mode() == StateArchive::Mode::Text) {
         std::uint64_t digest = fnv1a64(std::as_bytes(std::span(snapshot)));
@@ -550,6 +551,47 @@ public:
       }
       if (archive.is_reading() && !machine_->load_state(snapshot)) {
         throw std::runtime_error("The Amiga state could not be restored");
+      }
+      // What the machine wrote to a hard disk read from its file (version 6): vAmiga's snapshot holds only the file's
+      // path, and loading it opens the file afresh. Each page: its offset (8 bytes), length (4), then its bytes.
+      if (archive.section_version() >= 6) {
+        for (int unit = 0; unit < hard_drive_count_; ++unit) {
+          std::vector<std::uint8_t> pages;
+          if (archive.mode() != StateArchive::Mode::Read) {
+            machine_->hard_drive_pages(unit, [&](std::uint64_t offset, std::span<const std::uint8_t> bytes) {
+              for (int b = 0; b < 8; ++b) {
+                pages.push_back(static_cast<std::uint8_t>(offset >> (8 * b)));
+              }
+              for (int b = 0; b < 4; ++b) {
+                pages.push_back(static_cast<std::uint8_t>(bytes.size() >> (8 * b)));
+              }
+              pages.insert(pages.end(), bytes.begin(), bytes.end());
+            });
+          }
+          const std::string name = "dh" + std::to_string(unit) + "_written";
+          if (archive.mode() == StateArchive::Mode::Text) {
+            std::uint64_t digest = fnv1a64(std::as_bytes(std::span(pages)));
+            archive.sync(name, digest);
+            continue;
+          }
+          archive.sync_vector(name, pages);
+          for (std::size_t at = 0; archive.is_reading() && at + 12 <= pages.size();) {
+            std::uint64_t offset = 0;
+            std::uint32_t length = 0;
+            for (int b = 0; b < 8; ++b) {
+              offset |= static_cast<std::uint64_t>(pages[at + static_cast<std::size_t>(b)]) << (8 * b);
+            }
+            for (int b = 0; b < 4; ++b) {
+              length |= static_cast<std::uint32_t>(pages[at + 8 + static_cast<std::size_t>(b)]) << (8 * b);
+            }
+            at += 12;
+            if (at + length > pages.size()) {
+              throw std::runtime_error("The Amiga state's hard disk writes are damaged");
+            }
+            machine_->write_hard_drive(unit, offset, std::span(pages).subspan(at, length));
+            at += length;
+          }
+        }
       }
     });
   }
@@ -657,7 +699,21 @@ private:
       can_run_whdload(); // refused before it joins the queue
     }
     const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
-    const std::size_t index = disks_[slot].add(std::move(name), hash, std::move(image));
+    const std::size_t index = disks_[slot].add(std::move(name), hash, {std::move(image), {}});
+    if (!disks_[slot].current()) {
+      select(slot, index);
+    }
+    return index;
+  }
+
+  // A hard disk image of several gigabytes, read from its file as the machine goes (see
+  // Machine::attach_hard_drive_file).
+  std::optional<std::size_t> add_file(std::size_t slot, const std::filesystem::path& path, std::string name,
+                                      std::uint64_t identity) override {
+    if (slot < hard_drive_slot_ || slot >= hard_drive_slot_ + static_cast<std::size_t>(hard_drive_count_)) {
+      return std::nullopt;
+    }
+    const std::size_t index = disks_[slot].add(std::move(name), identity, {{}, path});
     if (!disks_[slot].current()) {
       select(slot, index);
     }
@@ -749,7 +805,7 @@ private:
     const auto* entry = disks_[slot].current_entry();
     if (slot == cd_slot_) {
       // a disc changed as on the real drive: the machine sees the new TOC at its next read
-      machine_->insert_cd(entry == nullptr ? nullptr : amiga::cd_from_image(entry->value));
+      machine_->insert_cd(entry == nullptr ? nullptr : amiga::cd_from_image(entry->value.bytes));
       return;
     }
     if (slot >= hard_drive_slot_ && slot < hard_drive_slot_ + static_cast<std::size_t>(hard_drive_count_)) {
@@ -757,7 +813,11 @@ private:
       const int unit = static_cast<int>(slot - hard_drive_slot_);
       if (entry == nullptr) {
         machine_->detach_hard_drive(unit);
-      } else if (const auto error = machine_->attach_hard_drive(unit, prepare(entry->value))) {
+      } else if (!entry->value.file.empty()) {
+        if (const auto error = machine_->attach_hard_drive_file(unit, entry->value.file)) {
+          throw std::runtime_error("The hard disk image could not be used: " + *error);
+        }
+      } else if (const auto error = machine_->attach_hard_drive(unit, prepare(entry->value.bytes))) {
         throw std::runtime_error("The hard disk image could not be used: " + *error);
       }
       return;
@@ -767,7 +827,7 @@ private:
       machine_->eject_disk(drive);
       return;
     }
-    if (const auto error = machine_->insert_disk(drive, prepare(entry->value), entry->name)) {
+    if (const auto error = machine_->insert_disk(drive, prepare(entry->value.bytes), entry->name)) {
       throw std::runtime_error("The disk image could not be read: " + *error);
     }
   }
@@ -862,6 +922,7 @@ private:
   FrameCounters counters_{};
   std::vector<KeyButton> key_buttons_;
   std::vector<bool> previous_keys_;
+  std::vector<std::uint8_t> snapshot_buffer_; // the machine's snapshot, reused from one state to the next
   std::vector<std::size_t> joystick_buttons_;
   std::vector<std::size_t> parallel_buttons_; // P3's and P4's sticks on the four-player adapter
   bool cd32_pads_ = false;                    // the sticks are CD32 pads
@@ -882,7 +943,12 @@ private:
   devices::MultisyncTimebase monitor_{devices::MonitorScan::standard()};
   bool cd32_ = false;
   std::size_t hard_drive_slot_ = 0;                                            // after the floppy drives
-  std::array<MediaQueue<std::vector<std::uint8_t>>, kDriveCount + 5> disks_{}; // by slot: floppies, hard disks, CD
+  // A queue entry: the image's bytes, or the file a large hard disk image is read from (add_file).
+  struct Medium {
+    std::vector<std::uint8_t> bytes;
+    std::filesystem::path file;
+  };
+  std::array<MediaQueue<Medium>, kDriveCount + 5> disks_{};                    // by slot: floppies, hard disks, CD
   std::size_t cd_slot_ = SIZE_MAX;                                             // the CD32's drive, after the hard disk
   BusDomain bus_;
   std::optional<ByteSpanDomain> chip_domain_;

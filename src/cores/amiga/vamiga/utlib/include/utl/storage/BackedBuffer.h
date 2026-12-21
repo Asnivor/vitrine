@@ -170,6 +170,15 @@ public:
     // Returns true if the buffer has a file to load from and persist to
     bool backed() const { return !file.empty(); }
 
+    // Vitrine: calls f(offset, bytes, length) for each modified page, in order (for a snapshot of what was written)
+    template <class F>
+    void vitrineForEachDirtyPage(F &&f) const
+    {
+        for (isize p = 0; p < isize(pages.size()); p++) {
+            if (pages[p] == Page::Dirty) f(p * pageSize, (const u8 *)(mem + p * pageSize), std::min(pageSize, bytes - p * pageSize));
+        }
+    }
+
 
     //
     // Accessing

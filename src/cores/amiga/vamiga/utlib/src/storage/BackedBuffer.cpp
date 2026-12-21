@@ -17,7 +17,41 @@
 #include <new>
 #include <utility>
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 namespace utl {
+
+#ifdef _WIN32
+/* Vitrine: Windows' malloc commits the whole size against the system's commit limit up front, so an image of
+ * several gigabytes took all the memory there was before a block of it was read. Address space is reserved
+ * instead, and each page committed as fetch() fills it (zeroed by the system, then overwritten).
+ */
+static u8 *
+vitrineReserve(isize size)
+{
+    return (u8 *)VirtualAlloc(nullptr, size_t(size), MEM_RESERVE, PAGE_READWRITE);
+}
+
+static void
+vitrineCommit(u8 *ptr, isize len)
+{
+    if (len > 0 && !VirtualAlloc(ptr, size_t(len), MEM_COMMIT, PAGE_READWRITE)) throw std::bad_alloc();
+}
+
+static void
+vitrineRelease(u8 *ptr)
+{
+    if (ptr) VirtualFree(ptr, 0, MEM_RELEASE);
+}
+#endif
 
 BackedBuffer::BackedBuffer(isize size)
 {
@@ -77,7 +111,11 @@ BackedBuffer::init(isize size)
         // Since fetch() initializes each page before handing it out, the initial
         // contents do not matter.
         
+#ifdef _WIN32
+        mem = vitrineReserve(size); // Vitrine: see vitrineReserve()
+#else
         mem = (u8 *)std::malloc(size_t(size));
+#endif
         if (!mem) throw std::bad_alloc();
     }
 
@@ -117,6 +155,24 @@ BackedBuffer::resize(isize size)
     // Get the memory first, so that a failure changes nothing
     u8 *newMem = nullptr;
 
+#ifdef _WIN32
+    // Vitrine: a fresh reservation, with the pages loaded so far carried over (see vitrineReserve())
+    if (size) {
+
+        newMem = vitrineReserve(size);
+        if (!newMem) throw std::bad_alloc();
+
+        auto keep = std::min(size, oldBytes);
+        for (isize p = 0; p * pageSize < keep; p++) {
+
+            if (pages[p] == Page::Absent) continue;
+            auto len = std::min(pageSize, keep - p * pageSize);
+            vitrineCommit(newMem + p * pageSize, len);
+            std::memcpy(newMem + p * pageSize, mem + p * pageSize, size_t(len));
+        }
+    }
+    vitrineRelease(mem);
+#else
     if (size) {
 
         newMem = (u8 *)std::realloc(mem, size_t(size));
@@ -126,6 +182,7 @@ BackedBuffer::resize(isize size)
 
         std::free(mem);
     }
+#endif
 
     mem = newMem;
     bytes = size;
@@ -170,7 +227,11 @@ BackedBuffer::detach()
 void
 BackedBuffer::dealloc()
 {
+#ifdef _WIN32
+    vitrineRelease(mem); // Vitrine: see vitrineReserve()
+#else
     std::free(mem);
+#endif
 
     in.close();
     out.close();
@@ -267,6 +328,10 @@ BackedBuffer::fetch(isize first, isize last) const
 {
     auto begin = first * pageSize;
     auto end = std::min(last * pageSize, bytes);
+
+#ifdef _WIN32
+    vitrineCommit(mem + begin, end - begin); // Vitrine: see vitrineReserve()
+#endif
 
     // Bytes up to 'covered' come from the file, the rest is zero
     auto covered = std::clamp(fileBytes, begin, end);

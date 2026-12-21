@@ -11,6 +11,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
@@ -119,9 +121,18 @@ public:
   // power-on, so attaching or removing the drive restarts the machine. Returns an error message, or nothing.
   [[nodiscard]] std::optional<std::string> attach_hard_drive(int unit, std::span<const std::uint8_t> image);
   void detach_hard_drive(int unit);
+  // A hard disk image read from its file as the machine uses it, for images too large to hold in memory (several
+  // gigabytes). The file is never written: the machine's writes stay in memory, where hard_drive_pages() finds them.
+  [[nodiscard]] std::optional<std::string> attach_hard_drive_file(int unit, const std::filesystem::path& path);
+  // Whether the unit's disk is read from a file (attach_hard_drive_file).
+  [[nodiscard]] bool hard_drive_file_backed(int unit) const;
+  // The pages written to a file-backed disk, in order: f(offset, bytes). vAmiga's snapshot holds only the file's path
+  // (loading one opens the file afresh), so a state keeps these and write_hard_drive() puts them back.
+  void hard_drive_pages(int unit, const std::function<void(std::uint64_t, std::span<const std::uint8_t>)>& f) const;
+  void write_hard_drive(int unit, std::uint64_t offset, std::span<const std::uint8_t> bytes);
 
   // The whole machine as vAmiga's snapshot (uncompressed; a hard drive's disk is in it, up to 128 MB).
-  [[nodiscard]] std::vector<std::uint8_t> save_state();
+  void save_state(std::vector<std::uint8_t>& out); // vAmiga's snapshot into out (its capacity reused)
   [[nodiscard]] bool load_state(std::span<const std::uint8_t> data);
 
   // Debugging: the CPU's view of memory (no side effects), the registers, one disassembled instruction.

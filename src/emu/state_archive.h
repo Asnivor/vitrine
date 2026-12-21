@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -151,20 +152,42 @@ void StateArchive::sync_array(std::string_view name, std::span<T, Extent> values
   } else {
   using U = std::make_unsigned_t<T>;
   switch (mode_) {
-  case Mode::Write:
+  case Mode::Write: {
+    // In bulk (a machine's memory is megabytes: rewind captures it every few frames), little-endian like write_uint.
     write_uint(values.size(), 4);
-    for (const T v : values) {
-      write_uint(static_cast<U>(v), sizeof(T));
+    const std::size_t at = out_->size();
+    out_->resize(at + values.size() * sizeof(T));
+    std::byte* dst = out_->data() + at;
+    if constexpr (sizeof(T) == 1) {
+      std::memcpy(dst, values.data(), values.size());
+    } else {
+      for (const T v : values) {
+        for (std::size_t b = 0; b < sizeof(T); ++b) {
+          *dst++ = static_cast<std::byte>((static_cast<U>(v) >> (8 * b)) & 0xFF);
+        }
+      }
     }
     break;
+  }
   case Mode::Read: {
     const auto count = read_uint(4, name);
     if (count != values.size()) {
       fail(name, "array length " + std::to_string(count) + " does not match expected " + std::to_string(values.size()));
     }
-    for (T& v : values) {
-      v = static_cast<T>(static_cast<U>(read_uint(sizeof(T), name)));
+    require(values.size() * sizeof(T), name);
+    const std::byte* src = in_.data() + pos_;
+    if constexpr (sizeof(T) == 1) {
+      std::memcpy(values.data(), src, values.size());
+    } else {
+      for (T& v : values) {
+        U u = 0;
+        for (std::size_t b = 0; b < sizeof(T); ++b) {
+          u = static_cast<U>(u | (static_cast<U>(std::to_integer<std::uint8_t>(*src++)) << (8 * b)));
+        }
+        v = static_cast<T>(u);
+      }
     }
+    pos_ += values.size() * sizeof(T);
     break;
   }
   case Mode::Text: {

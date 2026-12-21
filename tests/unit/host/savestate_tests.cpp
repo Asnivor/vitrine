@@ -191,6 +191,28 @@ TEST_CASE("Rewinder adapts its interval to the state size", "[host][rewind]") {
   CHECK(r.should_capture(3));        // going back in time starts a new timeline
 }
 
+TEST_CASE("Rewinder keeps slow captures within their share of the frame time", "[host][rewind]") {
+  host::Rewinder r({.buffer_bytes = 100 * 1000 * 1000, .target_frames = 600, .fixed_interval = 0, .compress = false});
+  r.capture(0, std::vector<std::byte>(1000));
+  CHECK(r.interval() == 1);
+  // an Amiga-sized capture: 5 ms against a 20 ms frame is 25%; at most 10% means every third frame
+  r.note_capture_cost(0.005, 0.020);
+  CHECK(r.interval() == 3);
+  CHECK_FALSE(r.should_capture(2));
+  CHECK(r.should_capture(3));
+  // smoothed: one quick capture brings it down only part of the way
+  r.note_capture_cost(0.0001, 0.020);
+  CHECK(r.interval() == 2);
+  for (int i = 0; i < 20; ++i) {
+    r.note_capture_cost(0.0001, 0.020);
+  }
+  CHECK(r.interval() == 1);
+  // 0 turns the limit off
+  host::Rewinder off({.buffer_bytes = 100 * 1000 * 1000, .max_capture_share = 0});
+  off.note_capture_cost(1.0, 0.020);
+  CHECK(off.interval() == 1);
+}
+
 TEST_CASE("Rewinder spaces captures further apart when scaled", "[host][rewind]") {
   host::Rewinder r({.buffer_bytes = 100 * 1000, .target_frames = 600, .fixed_interval = 2, .compress = false});
   r.capture(0, std::vector<std::byte>(1000));

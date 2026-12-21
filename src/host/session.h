@@ -5,6 +5,7 @@
 
 #include "emu/core.h"
 #include "host/frame_digest.h"
+#include "host/media/media_files.h"
 #include "host/movie/movie_session.h"
 #include "host/rewind/rewinder.h"
 
@@ -15,6 +16,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -34,9 +36,12 @@ struct InsertedMedia {
   std::size_t slot = 0;
   std::string name;
   std::string path;
-  std::string sha1;
-  std::vector<std::uint8_t> image;
+  std::string sha1;                // a streamed medium's: "sampled:<hex>" (see Session::add_media_file)
+  std::vector<std::uint8_t> image; // empty for a streamed medium, which the core reads from `path`
 };
+
+// The SHA-1 field's prefix for a medium the core reads from its file (Session::add_media_file).
+inline constexpr std::string_view kSampledMediaPrefix = "sampled:";
 
 // Finds a medium for movie playback: given a recorded event (name, path hint, SHA-1), returns its
 // bytes or nullopt. The caller checks the SHA-1.
@@ -94,6 +99,14 @@ public:
   void eject_media(std::size_t slot);
   // Appends to the slot's queue (going in if nothing is in); returns the new entry's index.
   std::size_t add_media(std::size_t slot, std::vector<std::uint8_t> image, std::string name, std::string path = {});
+  // A medium too large to read into memory (host::kStreamedMediaBytes and up: an Amiga hard disk of gigabytes), which
+  // the core reads from its file as it goes (MediaBay::add_file). Its identity is host::sampled_sha1, recorded as
+  // "sampled:<hex>". Throws std::runtime_error if the slot takes only whole images, or the file can't be read.
+  std::size_t add_media_file(std::size_t slot, const std::filesystem::path& path, std::string name);
+  void insert_media_file(std::size_t slot, const std::filesystem::path& path, std::string name);
+  // A medium as read_media_files gives it: read into memory, or streamed (MediaFile::streamed).
+  void insert_media(std::size_t slot, MediaFile file);
+  std::size_t add_media(std::size_t slot, MediaFile file);
   void select_media(std::size_t slot, std::optional<std::size_t> index);
   void remove_media(std::size_t slot, std::size_t index);
   // Winds a slot's medium (a tape) to a position (a block). Logged by a recording movie; not part

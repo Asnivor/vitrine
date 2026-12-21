@@ -97,7 +97,17 @@ MediaSetResult load_media_set(Session& session, std::size_t slot, std::span<cons
   std::optional<std::size_t> first_index;  // the queue entry of the first medium in order
   for (std::size_t i = 0; i < files.size(); ++i) {
     auto& f = files[i];
-    const auto sha1 = sha1_hex(std::as_bytes(std::span(f.data)));
+    std::string sha1;
+    if (f.streamed) {
+      const auto sampled = sampled_sha1(std::filesystem::path(std::u8string(f.path.begin(), f.path.end())));
+      if (!sampled) {
+        result.errors.push_back(f.name + ": could not be read");
+        continue;
+      }
+      sha1 = std::string(kSampledMediaPrefix) + *sampled;
+    } else {
+      sha1 = sha1_hex(std::as_bytes(std::span(f.data)));
+    }
     if (!seen.insert(sha1).second) {
       continue;  // the same medium twice in the set
     }
@@ -115,9 +125,9 @@ MediaSetResult load_media_set(Session& session, std::size_t slot, std::span<cons
     }
     const auto before = bay->queue(slot).size();
     if (goes_in) {
-      session.insert_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
+      session.insert_media(slot, std::move(f));
     } else {
-      session.add_media(slot, std::move(f.data), std::move(f.name), std::move(f.path));
+      session.add_media(slot, std::move(f));
     }
     if (!first_index) {
       first_index = before;
