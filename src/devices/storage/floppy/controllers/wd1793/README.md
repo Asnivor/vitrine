@@ -11,3 +11,7 @@ It is used for the Beta Disk interface and shares the MFM track, drive and CRC m
 Used by the MSX, Microbee, Sharp X1 and ZX Spectrum cores, and also wired into the
 Colour Genie, Lynx, MTX and Spectravideo disk hardware. It has no third-party origin in
 this folder; Vitrine writes it against the Western Digital controller behaviour.
+
+`ready_tied` (off by default) is for machines whose drives' READY line is tied true, as the Sharp X1's is: a fitted
+drive then reports ready with no disc in it, and a command runs and finds only the empty track (Record Not Found)
+instead of failing at once with Not Ready.

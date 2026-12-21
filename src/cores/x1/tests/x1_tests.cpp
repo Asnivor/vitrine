@@ -417,4 +417,47 @@ TEST_CASE("X1: CAPS and KANA lamps follow the keyboard locks", "[x1]") {
   CHECK(keyboard->lit_keys() == std::vector<std::string>{"Key KANA"});
 }
 
+TEST_CASE("X1 debug gandhara", "[x1debug]") {
+  auto session = boot("x1turbo40");
+  insert(*session, 1, "Gandhara (1987)(Enix)(JP).d88");
+  auto* dbg = session->core().service<emu::Debuggable>();
+  auto* hooks = session->core().service<emu::ExecHooks>();
+  static int frame = 0;
+  hooks->set_port_write_hook([&](std::uint64_t port, std::uint8_t value) {
+    if (frame >= 360 && frame <= 400 && port >= 0xFF8 && port <= 0xFFC) {
+      WARN("f" << frame << " port=" << std::hex << port << " val=" << static_cast<int>(value) << " cyc "
+               << std::dec << dbg->total_cycles());
+    }
+  });
+  for (frame = 0; frame < 401; ++frame) {
+    run(*session, 1);
+  }
+}
+
+
+TEST_CASE("X1 Galaxian builds readable title glyphs on the beam (local)", "[x1][x1games]") {
+  auto session = boot("x1");
+  insert(*session, 1, "Galaxian X-1 (19xx)(Namco).2d");
+  run(*session, 1200);
+  INFO(screen(*session));
+  CHECK(screen(*session).find("WE ARE THE GALAXIANS") != std::string::npos);
+  // The title is drawn with generated PCG glyphs; W's planes must hold its bitmap.
+  static constexpr std::array<std::uint8_t, 8> kW{0x63, 0x63, 0x63, 0x6B, 0x7F, 0x77, 0x63, 0x00};
+  const auto* pcg = session->core().service<emu::MemoryDomains>()->find("PCG");
+  for (int plane = 0; plane < 3; ++plane) {
+    for (int row = 0; row < 8; ++row) {
+      CHECK(pcg->peek(plane * 0x800 + 0x57 * 8 + row) == kW[static_cast<std::size_t>(row)]);
+    }
+  }
+}
+
+TEST_CASE("X1 Gall Force starts with an empty second drive (local)", "[x1][x1games]") {
+  auto session = boot("x1");
+  insert(*session, 1, "Gall Force - Eternal Story (19xx)(-)(Disk 1 of 3).d88");
+  run(*session, 1200);
+  INFO(screen(*session));
+  CHECK(screen(*session).find("Disk read error") == std::string::npos);
+  CHECK(screen(*session).find("GALL FORCE ETERNAL STORY") != std::string::npos);
+}
+
 } // namespace

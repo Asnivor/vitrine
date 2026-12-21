@@ -119,7 +119,8 @@ int Video::pcg_address(int port, int dot) const {
     return text_[kText + 0x3FF] * 8 + ((port >> 1) & 7);
   }
   const int height = std::min(8, crtc_.reg(kMaxRaster) + 1);
-  const int cell = (start() + line_ / height * crtc_.reg(kColumns) + dot / 8) & 0x7FF;
+  const int column = dot * (crtc_.reg(0) + 1) / kDots;
+  const int cell = (start() + line_ / height * crtc_.reg(kColumns) + column) & 0x7FF;
   return text_[kText + cell] * 8 + line_ % height;
 }
 

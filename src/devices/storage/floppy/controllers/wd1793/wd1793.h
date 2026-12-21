@@ -26,6 +26,10 @@ public:
   std::array<FloppyDrive*, 4> drives{};
   FdcHost* host = nullptr;
   WeakBitRng weak_rng{0};
+  // Some machines tie the drives' READY line true (the Sharp X1: its loader probes both drives at start-up, and
+  // Gall Force's disk search times out into Disk read error if an empty drive answers Not Ready). Such a drive
+  // reports ready and a command runs, finding only the empty track.
+  bool ready_tied = false;
 
   void configure_timing(std::int64_t cpu_clock_hz);
   // The Microbee's BIOS reads only a Read Address command's four ID bytes (C, H, R, N) and then
@@ -68,6 +72,7 @@ private:
   };
 
   FloppyDrive* active_drive() const { return drives[static_cast<std::size_t>(unit_ & 3)]; }
+  [[nodiscard]] bool drive_ready(const FloppyDrive* d) const { return d != nullptr && (ready_tied || d->ready()); }
   void recompute_timing();
   void begin_type1(std::uint8_t cmd);
   void begin_type2(std::uint8_t cmd);

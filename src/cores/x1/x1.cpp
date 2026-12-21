@@ -116,6 +116,7 @@ public:
       expansion_.resize(15 * ram_.size());
     }
     fdc_.drives = {&floppy_drives_[0], &floppy_drives_[1], nullptr, nullptr};
+    fdc_.ready_tied = true;
     fdc_.configure_timing(kCpuHz);
     psg_.set_variant(devices::Ay3891x::Variant::AY_3_8910);
     psg_.init_variable(kCpuHz / 2, kCpuHz);

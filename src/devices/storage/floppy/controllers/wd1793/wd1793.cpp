@@ -350,7 +350,7 @@ void Wd1793::finish_type1() {
 
 void Wd1793::do_read_search() {
   auto* d = active_drive();
-  if (d == nullptr || !d->ready()) {
+  if (!drive_ready(d)) {
     finish_type2_error(ST_NOTREADY);
     return;
   }
@@ -425,7 +425,7 @@ void Wd1793::begin_rnf_wait() {
 
 void Wd1793::start_read_address() {
   auto* d = active_drive();
-  if (d == nullptr || !d->ready()) {
+  if (!drive_ready(d)) {
     finish_type2_error(ST_NOTREADY);
     return;
   }
@@ -458,7 +458,7 @@ void Wd1793::start_read_address() {
 
 void Wd1793::start_write_sector() {
   auto* d = active_drive();
-  if (d == nullptr || !d->ready()) {
+  if (!drive_ready(d)) {
     finish_type2_error(ST_NOTREADY);
     return;
   }
@@ -509,7 +509,7 @@ void Wd1793::finish_write_sector() {
 // TR-DOS and copiers that scan a track. CRC bytes are left 0.
 void Wd1793::start_read_track() {
   auto* d = active_drive();
-  if (d == nullptr || !d->ready()) {
+  if (!drive_ready(d)) {
     finish_type2_error(ST_NOTREADY);
     return;
   }
@@ -545,7 +545,7 @@ void Wd1793::start_read_track() {
 
 void Wd1793::start_write_track() {
   auto* d = active_drive();
-  if (d == nullptr || !d->ready()) {
+  if (!drive_ready(d)) {
     finish_type2_error(ST_NOTREADY);
     return;
   }
@@ -576,10 +576,10 @@ void Wd1793::finish_write_track() {
 std::uint8_t Wd1793::compose_status() const {
   const auto* d = active_drive();
   std::uint8_t s = status_;
-  if (d == nullptr || !d->ready()) {
-    s |= ST_NOTREADY;
-  } else {
+  if (drive_ready(d)) {
     s = u8(s & ~ST_NOTREADY);
+  } else {
+    s |= ST_NOTREADY;
   }
   if (type1_status_) {
     s = d != nullptr && d->track0() ? u8(s | ST1_TRACK0) : u8(s & ~ST1_TRACK0);
