@@ -33,6 +33,7 @@ class Ti99 final : public Core,
                    public ExecHooks,
                    public MediaBay,
                    public DriveActivity,
+                   public DriveLight,
                    public SaveRam,
                    public OnScreenKeyboard {
 public:
@@ -326,6 +327,18 @@ public:
     }
     return result;
   }
+  // The disk card's light: on while a drive's motor runs (the controller card's LED).
+  bool light_on() const override {
+    if (board_.disk_) {
+      for (const auto& drive : board_.disk_->drives_) {
+        if (drive.motor_on) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  std::string light_label() const override { return "Disk"; }
   std::string save_ram_name() const override { return "TI-99-Mini-Memory"; }
   std::vector<std::uint8_t> save_ram() const override {
     const auto& bytes = board_.cartridge_ && board_.cartridge_->mini_ ? board_.cartridge_->ram_ : battery_;
@@ -357,6 +370,8 @@ public:
       return static_cast<MediaBay*>(this);
     case DriveActivity::kId:
       return board_.disk_ ? static_cast<DriveActivity*>(this) : nullptr;
+    case DriveLight::kId:
+      return board_.disk_ ? static_cast<DriveLight*>(this) : nullptr;
     case SaveRam::kId:
       return static_cast<SaveRam*>(this);
     case OnScreenKeyboard::kId:

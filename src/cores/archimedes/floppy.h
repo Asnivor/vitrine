@@ -12,12 +12,16 @@ namespace vitrine::cores::archimedes {
 
 // A310 internal 3.5-inch drive. The IOC peripheral selects route the WD1772
 // and two external latches. The controller advances in 8 MHz bus clocks.
-class Floppy final : public emu::MediaBay, public emu::DriveActivity {
+class Floppy final : public emu::MediaBay, public emu::DriveActivity, public emu::DriveLight {
 public:
   static constexpr unsigned kController = 0x03310000;
   static constexpr unsigned kLatchA = 0x03350040;
   static constexpr unsigned kLatchB = 0x03350018;
   explicit Floppy(bool super_io = false);
+
+  // The drive's light, lit while its motor runs (as the drive's own LED follows its motor-on line).
+  [[nodiscard]] bool light_on() const override { return drive_.motor_on; }
+  [[nodiscard]] std::string light_label() const override { return "Disk"; }
   void reset();
   void advance(unsigned clocks);
   // The 82C710 passes DRQ and INTR on only with the DOR's reset and DMA enable bits both set.

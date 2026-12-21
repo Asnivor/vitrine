@@ -487,6 +487,8 @@ private:
       return static_cast<MediaBay*>(&floppy_);
     case ServiceId::DriveActivity:
       return static_cast<DriveActivity*>(&floppy_);
+    case ServiceId::DriveLight:
+      return static_cast<DriveLight*>(&floppy_);
     case ServiceId::OnScreenKeyboard:
       return static_cast<OnScreenKeyboard*>(&keyboard_);
     case ServiceId::ExecHooks:
