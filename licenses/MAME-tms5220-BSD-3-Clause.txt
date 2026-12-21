@@ -1,4 +1,4 @@
-MAME src/devices/sound/tms5220.cpp, tms5220.h, tms5110r.hxx (the TMS5220's tables)
+MAME src/devices/sound/tms5220.cpp, tms5220.h, tms5110r.hxx (the TMS5220's and TMS5200/CD2501E's tables)
 license:BSD-3-Clause
 copyright-holders:Frank Palazzolo, Aaron Giles, Jonathan Gevaryahu, Raphael Nabet, Couriersud, Michael Zapf
 

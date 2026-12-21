@@ -5,7 +5,7 @@
 3. [x] Keyboard, joysticks, ui/theme.rcss and local BASIC test
 4. [x] Command modules, RPK, TOSEC parts and Mini Memory
 5. [x] 32K expansion
-6. [ ] PSG and speech (working host interface and ROMs, 5220 filter approximation, exact 5200 tables still open)
+6. [x] PSG and speech (working host interface and ROMs, TMS5200/CD2501E tables added to the shared device 2026-12-21)
 7. [x] Disk card, drives and images in src/cores/ti99/ using existing src/devices/storage/floppy/
 8. [x] Cassette
 9. [x] States, save RAM and determinism

@@ -12,17 +12,18 @@
 
 namespace vitrine::devices {
 
-// A TMS5220 on a machine's bus (README.md): the chip run on its own clock against the CPU's cycles, its /READY
-// timer counted in chip clocks, and each 8 kHz sample stepped into the machine's stereo synth at the cycle it
-// falls. The machine drives /RS and /WS and the data bus, and reads /READY and /INT.
+// A TMS5220 or TMS5200 on a machine's bus (README.md): the chip run on its own clock against the CPU's cycles,
+// its /READY timer counted in chip clocks, and each 8 kHz sample stepped into the machine's stereo synth at the
+// cycle it falls. The machine drives /RS and /WS and the data bus, and reads /READY and /INT.
 class Tms5220Clocked {
 public:
   // The speech output's level against the machine's other sound: MAME routes the BBC's speech at half its full
   // scale beside the SN76489's four channels, about two of them at full volume (7/16 of the chip's range here).
   static constexpr int kLevelNum = 7, kLevelDen = 16;
 
-  Tms5220Clocked(std::vector<std::uint8_t> vsm_rom, std::int64_t chip_hz, std::int64_t cpu_hz)
-      : chip_(std::move(vsm_rom)), chip_hz_(chip_hz), cpu_hz_(cpu_hz) {}
+  Tms5220Clocked(std::vector<std::uint8_t> vsm_rom, std::int64_t chip_hz, std::int64_t cpu_hz,
+                 Tms5220::Variant variant = Tms5220::Variant::kTms5220)
+      : chip_(std::move(vsm_rom), variant), chip_hz_(chip_hz), cpu_hz_(cpu_hz) {}
 
   // `cycle`: CPU cycles into the frame. The chip as it stands then.
   Tms5220& at(int cycle, StereoSynth& out) {

@@ -11,6 +11,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include <miniz.h>
 
+#include <algorithm>
+#include <cmath>
 #include <filesystem>
 
 namespace {
@@ -475,6 +477,80 @@ TEST_CASE("TI-99/4A BwG replays deterministically (local)", "[ti99][ti99bwg]") {
   const auto report = host::verify_determinism(*factory, sync, 120, 1, options);
   INFO(report.check << " at frame " << report.frame << ": " << report.detail);
   CHECK(report.passed);
+}
+
+TEST_CASE("TI-99/4A Parsec's speech sounds through the Speech Synthesizer (local)", "[ti99][speech]") {
+  const auto* factory = cores::find_core("ti99");
+  REQUIRE(factory != nullptr);
+  static host::FirmwareManager manager(kLocal / "firmware", {});
+  bool speech_roms = true;
+  for (const auto& requirement : factory->firmware()) {
+    if (requirement.id.starts_with("ti99.speech") && !manager.resolve(requirement).found()) {
+      speech_roms = false;
+    }
+  }
+  if (!speech_roms) {
+    SKIP("Missing local TI speech vocabulary ROMs");
+  }
+  auto session = boot("NTSC");
+  for (const auto* part : {"1", "2"}) {
+    insert(*session, std::string("Parsec (1982)(Texas Instruments)(Part ") + part + " of 2)[PHM 3112].zip");
+  }
+  run(*session, 180);
+  press(*session, "Space");
+  run(*session, 90);
+  press(*session, "2");
+  run(*session, 240);
+  const auto prompt = screen(*session);
+  INFO(prompt);
+  REQUIRE(prompt.find("PRESS ANY KEY TO BEGIN") != std::string::npos);
+  int speech_writes = 0;
+  auto* hooks = session->core().service<emu::ExecHooks>();
+  hooks->set_port_write_hook([&](std::uint64_t address, std::uint8_t) {
+    if ((address & 0xfc00) == 0x9400) {
+      ++speech_writes;
+    }
+  });
+  press(*session, "Space");
+  constexpr int kFrames = 360;
+  constexpr int kSpeechLevel = 250;  // above the low-level tail after the phrase
+  std::size_t channel_samples = 0, active = 0, first_active = 0, last_active = 0;
+  bool seen = false;
+  int peak = 0;
+  double sum_squares = 0.0;
+  const auto input = session->make_input();
+  for (int frame = 0; frame < kFrames; ++frame) {
+    session->run_frame(input);
+    for (const auto v : session->core().audio().samples) {
+      const auto amplitude = std::abs(static_cast<int>(v));
+      if (amplitude > kSpeechLevel) {
+        if (!seen) {
+          first_active = channel_samples;
+          seen = true;
+        }
+        last_active = channel_samples;
+        ++active;
+      }
+      if (amplitude > peak) {
+        peak = amplitude;
+      }
+      sum_squares += static_cast<double>(v) * static_cast<double>(v);
+      ++channel_samples;
+    }
+  }
+  hooks->set_port_write_hook({});
+  const auto total_seconds = static_cast<double>(channel_samples / emu::kAudioChannels) / emu::kAudioSampleRate;
+  const auto active_seconds = static_cast<double>(active / emu::kAudioChannels) / emu::kAudioSampleRate;
+  const auto span_seconds =
+      static_cast<double>((last_active - first_active) / emu::kAudioChannels) / emu::kAudioSampleRate;
+  const auto rms = std::sqrt(sum_squares / static_cast<double>(channel_samples));
+  INFO("speech writes " << speech_writes << ", audio " << total_seconds << " s, active " << active_seconds
+                         << " s, span " << span_seconds << " s, peak " << peak << ", rms " << rms);
+  CHECK(speech_writes > 1);
+  CHECK(peak > 1000);
+  CHECK(active_seconds > 0.25);
+  CHECK(span_seconds > 1.0);
+  CHECK(span_seconds < 4.0);
 }
 
 TEST_CASE("TI-99/4A title screen (local)", "[ti99]") {

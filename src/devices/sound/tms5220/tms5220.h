@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright-holders: Frank Palazzolo, Aaron Giles, Jonathan Gevaryahu, Raphael Nabet, Couriersud, Michael Zapf
 // Derived from: MAME src/devices/sound/tms5220.cpp @ d0f1c15a0f6df2dd51a754cb46e6175b7079c8f2,
-//   tms5220.h, and the TMS5220's tables in tms5110r.hxx @ 2d5bb2dc20176f765a5fb7f1e59ff4e27a41e34e
+//   tms5220.h, and the TMS5220's and TMS5200/CD2501E's tables in tms5110r.hxx
+//   @ 2d5bb2dc20176f765a5fb7f1e59ff4e27a41e34e
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once
@@ -15,11 +16,10 @@
 
 namespace vitrine::devices {
 
-// Texas Instruments' TMS5220 voice synthesis processor (README.md), as in Acorn's speech system for the BBC
-// Micro: linear-predictive speech, a frame of energy, pitch and ten reflection coefficients every 25 ms,
-// interpolated eight times a frame and run through a ten-stage lattice filter, from a TMS6100 speech ROM
-// (Speak) or from a 16-byte FIFO the host fills (Speak External). One sample every 80 chip clocks: 8 kHz at
-// the BBC's 640 kHz.
+// Texas Instruments' TMS5220 and TMS5200/CD2501E voice synthesis processors (README.md): linear-predictive
+// speech, a frame of energy, pitch and ten reflection coefficients every 25 ms, interpolated eight times a
+// frame and run through a ten-stage lattice filter, from a TMS6100 speech ROM (Speak) or from a 16-byte FIFO
+// the host fills (Speak External). One sample every 80 chip clocks: 8 kHz at the BBC's and TI-99's 640 kHz.
 //
 // The host side: /RS and /WS (active low), the data bus, and two outputs, /READY and /INT. A read or write
 // starts when its line falls; /READY goes high again 16 chip clocks later, when the byte has been taken or
@@ -28,7 +28,25 @@ class Tms5220 {
 public:
   static constexpr int kClockDivider = 80;  // chip clocks per output sample
 
-  explicit Tms5220(std::vector<std::uint8_t> vsm_rom);
+  // The chip's coefficient set. The TMS5220 (the BBC Micro's speech system, the default) and the
+  // TMS5200/CD2501E (the TI-99/4A Speech Synthesizer; MAME treats CD2501E as TMS5200) share the energy,
+  // chirp, interpolation, frame format and host interface; only their pitch and K tables differ (MAME
+  // tms5110r.hxx: TI_5220_PITCH and TI_5110_5220_LPC against TI_2501E_PITCH and TI_2801_2501E_LPC).
+  enum class Variant {
+    kTms5220,
+    kTms5200,
+  };
+
+  explicit Tms5220(std::vector<std::uint8_t> vsm_rom, Variant variant = Variant::kTms5220);
+
+  // The frame last parsed, with its energy, pitch and K indices looked up in the selected chip's tables
+  // (before the chip's silence and unvoiced zeroing). For tests and debugging.
+  struct DecodedFrame {
+    std::int16_t energy = 0;
+    std::int16_t pitch = 0;
+    std::array<std::int16_t, 10> k{};
+  };
+  [[nodiscard]] DecodedFrame decoded_frame() const;
 
   void reset();
 
@@ -83,6 +101,7 @@ private:
   [[nodiscard]] bool new_frame_unvoiced_flag() const { return new_pitch_ == 0; }
 
   Tms6100 vsm_;
+  Variant variant_ = Variant::kTms5220;
   bool schedule_dummy_read_ = false;
   std::uint8_t read_byte_register_ = 0;
   bool rdb_flag_ = false;

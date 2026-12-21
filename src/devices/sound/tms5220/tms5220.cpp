@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright-holders: Frank Palazzolo, Aaron Giles, Jonathan Gevaryahu, Raphael Nabet, Couriersud, Michael Zapf
 // Derived from: MAME src/devices/sound/tms5220.cpp @ d0f1c15a0f6df2dd51a754cb46e6175b7079c8f2,
-//   and the TMS5220's tables in tms5110r.hxx @ 2d5bb2dc20176f765a5fb7f1e59ff4e27a41e34e
+//   and the TMS5220's and TMS5200/CD2501E's tables in tms5110r.hxx @ 2d5bb2dc20176f765a5fb7f1e59ff4e27a41e34e
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 //
-// The TMS5220 only (MAME's other variants left out), with MAME's defaults: the analog output, the fast start
-// (TALK set with SPEN) and the patent's stepwise interpolation. MAME's comments on the chip's behaviour are kept
-// where they explain a choice.
+// The TMS5220 and TMS5200/CD2501E only (MAME's other variants left out), with MAME's defaults: the analog
+// output, the fast start (TALK set with SPEN) and the patent's stepwise interpolation. The TMS5200/CD2501E
+// differs from the TMS5220 only in its pitch and K tables; both use a 6-bit pitch, the same energy and chirp
+// tables, the same interpolation (reload 0, no rate control) and the same 52xx host interface. MAME's comments
+// on the chip's behaviour are kept where they explain a choice.
 
 #include "devices/sound/tms5220/tms5220.h"
 
@@ -18,8 +20,8 @@ namespace vitrine::devices {
 
 namespace {
 
-// The TMS5220's ROM tables (tms5110r.hxx: TI_028X_LATER_ENERGY, TI_5220_PITCH, TI_5110_5220_LPC,
-// TI_LATER_CHIRP, TI_INTERP).
+// The ROM tables (tms5110r.hxx: TI_028X_LATER_ENERGY, TI_5220_PITCH, TI_5110_5220_LPC for the TMS5220;
+// TI_2501E_PITCH and TI_2801_2501E_LPC for the TMS5200/CD2501E; TI_LATER_CHIRP and TI_INTERP shared).
 constexpr int kNumK = 10;
 constexpr int kEnergyBits = 4;
 constexpr int kPitchBits = 6;
@@ -27,12 +29,18 @@ constexpr std::array<int, kNumK> kKBits = {5, 5, 4, 4, 4, 4, 4, 3, 3, 3};
 
 constexpr std::array<std::int16_t, 16> kEnergy = {0, 1, 2, 3, 4, 6, 8, 11, 16, 23, 33, 47, 63, 85, 114, 0};
 
-constexpr std::array<std::int16_t, 64> kPitch = {
+constexpr std::array<std::int16_t, 64> kPitch5220 = {
     0,  15, 16, 17, 18, 19, 20, 21, 22, 23, 24,  25,  26,  27,  28,  29,  30,  31,  32,  33,  34,  35,
     36, 37, 38, 39, 40, 41, 42, 44, 46, 48, 50,  52,  53,  56,  58,  60,  62,  65,  68,  70,  72,  76,
     78, 80, 84, 86, 91, 94, 98, 101, 105, 109, 114, 118, 122, 127, 132, 137, 142, 148, 153, 159};
 
-constexpr std::array<std::array<std::int16_t, 32>, kNumK> kK = {{
+// TI_2501E_PITCH: the TMS5200/CD2501E pitch table.
+constexpr std::array<std::int16_t, 64> kPitch5200 = {
+    0,  14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,  28,  29,  30,  31,  32,  34,  36,
+    38, 40, 41, 43, 45, 48, 49, 51, 54, 55, 57, 60, 62, 64, 68,  72,  74,  76,  81,  85,  87,  90,
+    96, 99, 103, 107, 112, 117, 122, 127, 133, 139, 145, 151, 157, 164, 171, 178, 186, 194, 202, 211};
+
+constexpr std::array<std::array<std::int16_t, 32>, kNumK> kK5220 = {{
     {-501, -498, -497, -495, -493, -491, -488, -482, -478, -474, -469, -464, -459, -452, -445, -437,
      -412, -380, -339, -288, -227, -158, -81,  -1,   80,   157,  226,  287,  337,  379,  411,  436},
     {-328, -303, -274, -244, -211, -175, -138, -99, -59, -18, 24,  64,  105, 143, 180, 215,
@@ -47,6 +55,22 @@ constexpr std::array<std::array<std::int16_t, 32>, kNumK> kK = {{
     {-205, -132, -59, 14, 87, 160, 234, 307},
 }};
 
+// TI_2801_2501E_LPC: the TMS5200/CD2501E reflection coefficients (K8-K10 have eight entries, K3-K7 sixteen).
+constexpr std::array<std::array<std::int16_t, 32>, kNumK> kK5200 = {{
+    {-501, -498, -495, -490, -485, -478, -469, -459, -446, -431, -412, -389, -362, -331, -295, -253,
+     -207, -156, -102, -45,  13,   70,   126,  179,  228,  272,  311,  345,  374,  399,  420,  437},
+    {-376, -357, -335, -312, -286, -258, -227, -195, -161, -124, -87, -49, -10, 29, 68, 106,
+     143,  178,  212,  243,  272,  299,  324,  346,  366,  384,  400, 414, 427, 438, 448, 506},
+    {-407, -381, -349, -311, -268, -218, -162, -102, -39, 25, 89, 149, 206, 257, 302, 341},
+    {-290, -252, -209, -163, -114, -62, -9, 44, 97, 147, 194, 238, 278, 313, 344, 371},
+    {-318, -283, -245, -202, -156, -107, -56, -3, 49, 101, 150, 196, 239, 278, 313, 344},
+    {-193, -152, -109, -65, -20, 26, 71, 115, 158, 198, 235, 270, 301, 330, 355, 377},
+    {-254, -218, -180, -140, -97, -53, -8, 36, 81, 124, 165, 204, 240, 274, 304, 332},
+    {-205, -112, -10, 92, 187, 269, 336, 387},
+    {-249, -183, -110, -32, 48, 126, 198, 261},
+    {-190, -133, -73, -10, 53, 115, 173, 227},
+}};
+
 constexpr std::array<std::uint8_t, 52> kChirp = {
     0x00, 0x03, 0x0f, 0x28, 0x4c, 0x6c, 0x71, 0x50, 0x25, 0x26, 0x4c, 0x44, 0x1a, 0x32, 0x3b, 0x13, 0x37, 0x1a,
     0x25, 0x1f, 0x1d, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -58,9 +82,31 @@ constexpr std::array<int, 8> kInterpShift = {0, 3, 3, 3, 2, 2, 1, 1};
 // The TMS5220 reloads its interpolation counter with 0 (the 5220C's rate control is not this chip's).
 constexpr std::uint8_t kReload = 0;
 
+const std::array<std::int16_t, 64>& pitch_table(Tms5220::Variant variant) {
+  return variant == Tms5220::Variant::kTms5200 ? kPitch5200 : kPitch5220;
+}
+
+const std::array<std::array<std::int16_t, 32>, kNumK>& k_table(Tms5220::Variant variant) {
+  return variant == Tms5220::Variant::kTms5200 ? kK5200 : kK5220;
+}
+
 } // namespace
 
-Tms5220::Tms5220(std::vector<std::uint8_t> vsm_rom) : vsm_(std::move(vsm_rom)) { reset(); }
+Tms5220::Tms5220(std::vector<std::uint8_t> vsm_rom, Variant variant)
+    : vsm_(std::move(vsm_rom)), variant_(variant) {
+  reset();
+}
+
+Tms5220::DecodedFrame Tms5220::decoded_frame() const {
+  DecodedFrame frame;
+  frame.energy = kEnergy[new_energy_];
+  frame.pitch = pitch_table(variant_)[new_pitch_];
+  const auto& table = k_table(variant_);
+  for (std::size_t i = 0; i < frame.k.size(); ++i) {
+    frame.k[i] = table[i][new_k_[i]];
+  }
+  return frame;
+}
 
 void Tms5220::reset() {
   vsm_.reset();
@@ -523,12 +569,14 @@ std::int16_t Tms5220::sample() {
               (current_energy_ + (((kEnergy[new_energy_] - current_energy_) * keep) >> shift)) * (zpar_ ? 0 : 1));
         } else if (pc_ == 1) {
           current_pitch_ = static_cast<std::int16_t>(
-              (current_pitch_ + (((kPitch[new_pitch_] - current_pitch_) * keep) >> shift)) * (zpar_ ? 0 : 1));
+              (current_pitch_ + (((pitch_table(variant_)[new_pitch_] - current_pitch_) * keep) >> shift)) *
+              (zpar_ ? 0 : 1));
         } else if (pc_ >= 2 && pc_ <= 11) {
           const auto i = static_cast<std::size_t>(pc_ - 2);
           const bool zero = i < 4 ? zpar_ : uv_zpar_;
+          const auto& table = k_table(variant_);
           current_k_[i] = static_cast<std::int16_t>(
-              (current_k_[i] + (((kK[i][new_k_[i]] - current_k_[i]) * keep) >> shift)) * (zero ? 0 : 1));
+              (current_k_[i] + (((table[i][new_k_[i]] - current_k_[i]) * keep) >> shift)) * (zero ? 0 : 1));
         }
       }
     }

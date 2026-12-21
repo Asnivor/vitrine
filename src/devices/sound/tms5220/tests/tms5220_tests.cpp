@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -49,6 +50,84 @@ void load_address(Tms5220& chip, std::uint32_t address) {
   for (int i = 0; i < 5; ++i) {
     write_byte(chip, static_cast<std::uint8_t>(0x40 | ((address >> (4 * i)) & 0xF)));
   }
+}
+
+// A Speak External bit stream: each field is written most significant bit first, while the chip reads
+// each FIFO byte least significant bit first.
+class FrameBits {
+public:
+  void put(std::uint32_t value, int bits) {
+    for (int i = bits - 1; i >= 0; --i) {
+      if (((value >> i) & 1) != 0) {
+        bytes_.back() |= static_cast<std::uint8_t>(1 << (bit_ & 7));
+      }
+      ++bit_;
+      if ((bit_ & 7) == 0) {
+        bytes_.push_back(0);
+      }
+    }
+  }
+  [[nodiscard]] std::vector<std::uint8_t> bytes() const { return bytes_; }
+
+private:
+  std::vector<std::uint8_t> bytes_{0};
+  int bit_ = 0;
+};
+
+// energy, then the repeat flag clear, pitch and the ten K indices.
+void put_voiced_frame(FrameBits& bits, int energy, int pitch, const std::array<int, 10>& k) {
+  constexpr std::array<int, 10> kBits = {5, 5, 4, 4, 4, 4, 4, 3, 3, 3};
+  bits.put(static_cast<std::uint32_t>(energy), 4);
+  bits.put(0, 1);  // repeat: new coefficients follow
+  bits.put(static_cast<std::uint32_t>(pitch), 6);
+  for (std::size_t i = 0; i < k.size(); ++i) {
+    bits.put(static_cast<std::uint32_t>(k[i]), kBits[i]);
+  }
+}
+
+struct ExpectedFrame {
+  std::int16_t energy;
+  std::int16_t pitch;
+  std::array<std::int16_t, 10> k;
+};
+
+// Speak the stream and check each frame against the values the chip's tables give.
+void check_frames(Tms5220::Variant variant, const std::vector<std::uint8_t>& stream, const ExpectedFrame& first,
+                  const ExpectedFrame& second) {
+  Tms5220 chip({}, variant);
+  (void)read_status(chip);  // clears the interrupt raised at reset
+  write_byte(chip, 0x60);   // Speak External
+  for (const auto b : stream) {
+    write_byte(chip, b);
+  }
+  const auto step_until = [&](const auto& predicate) {
+    for (int n = 0; n < 8000 * 4; ++n) {
+      if (predicate(chip.decoded_frame())) {
+        return true;
+      }
+      (void)chip.sample();
+    }
+    return predicate(chip.decoded_frame());
+  };
+  const auto same = [](const Tms5220::DecodedFrame& got, const ExpectedFrame& want) {
+    return got.energy == want.energy && got.pitch == want.pitch && got.k == want.k;
+  };
+  REQUIRE(step_until([&](const auto& frame) { return same(frame, first); }));
+  CHECK(chip.decoded_frame().energy == first.energy);
+  CHECK(chip.decoded_frame().pitch == first.pitch);
+  CHECK(chip.decoded_frame().k == first.k);
+  REQUIRE(step_until([&](const auto& frame) { return same(frame, second); }));
+  CHECK(chip.decoded_frame().energy == second.energy);
+  CHECK(chip.decoded_frame().pitch == second.pitch);
+  CHECK(chip.decoded_frame().k == second.k);
+  // the stop frame (energy 15) halts speech
+  REQUIRE(step_until([](const auto& frame) { return frame.energy == 0; }));
+  bool stopped = false;
+  for (int n = 0; n < 8000 && !stopped; ++n) {
+    stopped = !chip.talking();
+    (void)chip.sample();
+  }
+  CHECK(stopped);
 }
 
 } // namespace
@@ -139,6 +218,24 @@ TEST_CASE("TMS5220 Speak from the speech ROM: a frame, then the stop code", "[so
     }
   }
   CHECK(stopped);
+}
+
+TEST_CASE("TMS5220 and TMS5200/CD2501E decode the same frames with their own pitch and K tables",
+          "[sound][tms5220]") {
+  FrameBits bits;
+  put_voiced_frame(bits, 9, 16, {20, 5, 15, 0, 15, 8, 1, 4, 7, 3});
+  put_voiced_frame(bits, 12, 40, {3, 29, 0, 15, 0, 15, 15, 0, 0, 0});
+  bits.put(0x0F, 4);  // stop frame
+  const auto stream = bits.bytes();
+  REQUIRE(stream.size() <= 16);
+  SECTION("TMS5220 keeps its own tables by default") {
+    check_frames(Tms5220::Variant::kTms5220, stream, {23, 30, {-227, -175, 368, -328, 368, 98, -260, 124, 307, 14}},
+                 {63, 68, {-495, 470, -441, 506, -328, 409, 409, -256, -256, -205}});
+  }
+  SECTION("TMS5200/CD2501E uses the TI-99/4A Speech Synthesizer's tables") {
+    check_frames(Tms5220::Variant::kTms5200, stream, {23, 29, {13, -258, 341, -290, 344, 158, -218, 187, 261, -10}},
+                 {63, 81, {-490, 438, -407, 371, -318, 377, 332, -205, -249, -190}});
+  }
 }
 
 TEST_CASE("TMS5220 state round-trips", "[sound][tms5220]") {

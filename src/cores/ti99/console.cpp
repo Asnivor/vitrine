@@ -86,7 +86,8 @@ Console::Console(const emu::CoreCreateParams& params)
     const auto second = params.firmware("ti99.speech2");
     if (first && second && first->size() == 16384 && second->size() == 16384) {
       first->insert(first->end(), second->begin(), second->end());
-      speech_.emplace(std::move(*first));
+      // The sidecar's voice synthesis processor is the CD2501E (TMS5200), not the TMS5220 (speechsyn.cpp).
+      speech_.emplace(std::move(*first), devices::Tms5220::Variant::kTms5200);
     }
   }
   synth_.set_rates(kCpuHz, emu::kAudioSampleRate);
@@ -147,8 +148,8 @@ std::int64_t Console::dots() const {
   return cycles_ * (video_.pal() ? 10687500 : 10738635) / (2 * kCpuHz);
 }
 
-// The sidecar's CD2501E uses the TMS6100 serial bus and runs at 640 kHz
-// (speechsyn.cpp). The shared LPC filter currently uses 5220 coefficients.
+// The sidecar's CD2501E (TMS5200) uses the TMS6100 serial bus and runs at 640 kHz
+// (speechsyn.cpp); the shared device is configured with the CD2501E/TMS5200 tables.
 void Console::speech_to(std::int64_t cycle) {
   if (!speech_) {
     return;
