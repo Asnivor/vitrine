@@ -137,6 +137,9 @@ The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (11
 
 ## Open items
 
+- **Loading by name** (found 2026-12-21): a tape the TRS-80 records loads back with a plain `CLOAD` (its test,
+  `[trs80]`, does so on Level II and the Model III), but `CLOAD"T"` never finds it, though the name byte is on the tape
+  (decoded: A5, D3 D3 D3, `T`). The ROM's name comparison, or the bytes around it as the core plays them, to look into.
 - **Disk programs** (resolved at review, 2026-12-13): TRSDOS's file loader works (Disk BASIC loads from the TRSDOS
   2.1 disk, tested). The AIGAMES disks that failed are LDOS/NEWDOS-format data disks (32-byte directory entries, no
   system), which TRSDOS 2.1 itself reports as "DIRECTORY READ ERROR"; they need their own DOS.

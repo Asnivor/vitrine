@@ -137,6 +137,8 @@ magazine's graphics after `LOAD`/`RUN`.
 
 ## Open items
 
+- **The tape round trip works** (2026-12-21): a BASIC SAVE to a blank tape loads back and runs (the test, `[vtech]`, had
+  been hidden because it waited for the deck to stop, which never happens on a machine without a motor relay).
 - **Loader acceleration.** Tapes load at normal speed (about 5 s for a short BASIC program, a minute for a long
   one). The ROM times every pulse against fixed counts, so a faster tape can't be read; acceleration needs the
   ROM's bit reader hooked (fast-forwarding the deck to each edge while giving the CPU the time it would have

@@ -366,9 +366,9 @@ TEST_CASE("VTech: the tape transport loads and plays a cassette", "[vtech]") {
   CHECK(!deck->playing());
 }
 
-// Hidden until fixed (the core's doc, open items): the recording does not load back yet: CLOAD never finishes on the
-// recording.
-TEST_CASE("VTech: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[.taperoundtrip]") {
+// The recording loads back and runs. (It was hidden as failing because the test waited for the deck to stop, which it
+// never does on a machine without a motor relay: the blank tape plays on.)
+TEST_CASE("VTech: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[vtech][local]") {
   if (!have_roms()) {
     SKIP("The VTech ROMs are not in tests/data/local/firmware/vtech");
   }
@@ -441,22 +441,12 @@ TEST_CASE("VTech: a BASIC SAVE to a blank tape loads back on a fresh machine (lo
                 {"Key Return"}});
   press(*fresh, "Play Tape", 4);
 
-  bool load_finished = false;
+  // the VZ has no motor relay: the deck plays on past the program (the blank tape's rest), so give the load its time
   auto* fresh_deck = fresh->core().service<emu::TapeDeckStatus>();
   REQUIRE(fresh_deck != nullptr);
-  bool load_started = false;
-  for (int frame = 0; frame < 4000; ++frame) {
-    run(*fresh, 1);
-    if (fresh_deck->playing()) {
-      load_started = true;
-    }
-    if (load_started && !fresh_deck->playing()) {
-      load_finished = true;
-      break;
-    }
-  }
+  run(*fresh, 4000);
+  CHECK(fresh_deck->playing());
   press(*fresh, "Stop Tape", 4);
-  CHECK(load_finished);
   type(*fresh, {{"Key R"}, {"Key U"}, {"Key N"}, {"Key Return"}});
   run(*fresh, 120);
   const auto text = screen(*fresh);
