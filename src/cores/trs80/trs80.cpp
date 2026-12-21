@@ -675,15 +675,25 @@ public:
     }
     if (!level) {
       // A falling edge: the Model I's input latch (bit 7 of port &FF) sets; the Model III's fast
-      // cassette raises its falling-edge interrupt and clears its data bit.
+      // cassette raises its falling-edge interrupt and clears its data bit. The input detector holds the
+      // SR latch's set input active for the audio pulse (Technical Reference Handbook, Figure 12), so the
+      // ROM's short OUTSIG* reset cannot clear it until that pulse has ended. A CASSOUT pulse is the two
+      // equal phases of 01D9's high and low run, and the recorded signal keeps the high one. The pulse is
+      // measured in tape T-states, so accelerated loading sees the same hold.
       tape_latch_ = true;
+      const auto at = deck_.elapsed_tstates();
+      const auto width = tape_pulse_start_ > 0 && at > tape_pulse_start_ ? at - tape_pulse_start_ : 0;
+      tape_latch_until_ = at + 2 * width;
       if (setup_.model_iii()) {
         cass_data_ = 0;
         raise_irq(0x02);
       }
-    } else if (setup_.model_iii()) {
-      cass_data_ = 0x01;
-      raise_irq(0x01);
+    } else {
+      tape_pulse_start_ = deck_.elapsed_tstates();
+      if (setup_.model_iii()) {
+        cass_data_ = 0x01;
+        raise_irq(0x01);
+      }
     }
     tape_level_ = level;
   }
@@ -717,7 +727,10 @@ public:
   }
   void port_ff_write_model1(std::uint8_t v) {
     port_ff_ = v;
-    tape_latch_ = false;
+    // While the detector's pulse is still on the input its set holds the latch (see tape_edge).
+    if (!deck_.playing() || deck_.elapsed_tstates() >= tape_latch_until_) {
+      tape_latch_ = false;
+    }
     tape_motor((v & 0x04) != 0);
     wide_ = (v & 0x08) != 0;
     if (!motor_) {
@@ -947,6 +960,8 @@ public:
     port_ec_ = 0;
     port_ff_ = 0;
     tape_latch_ = false;
+    tape_pulse_start_ = 0;
+    tape_latch_until_ = 0;
     cass_data_ = 0;
     tape_level_ = false;
     motor_ = false;
@@ -1514,7 +1529,7 @@ public:
         ar.sync("lag_count", counters_.lag_count);
         ar.sync("is_lag", counters_.is_lag);
       });
-      ar.section("machine", 1, [&] {
+      ar.section("machine", 2, [&] {
         ar.sync("frame_base", frame_base_);
         ar.sync("rtc_next", rtc_next_);
         ar.sync("irq_latch", irq_latch_);
@@ -1525,6 +1540,10 @@ public:
         ar.sync("port_ff", port_ff_);
         ar.sync("port_ec", port_ec_);
         ar.sync("tape_latch", tape_latch_);
+        if (ar.section_version() >= 2) {
+          ar.sync("tape_pulse_start", tape_pulse_start_);
+          ar.sync("tape_latch_until", tape_latch_until_);
+        }
         ar.sync("tape_level", tape_level_);
         ar.sync("cass_data", cass_data_);
         ar.sync("tape_next", tape_next_);
@@ -1606,6 +1625,7 @@ public:
   std::uint8_t nmi_mask_ = 0, nmi_data_ = 0;
   std::uint8_t port_ff_ = 0, port_ec_ = 0;
   bool tape_latch_ = false, tape_level_ = false;
+  std::int64_t tape_pulse_start_ = 0, tape_latch_until_ = 0;
   std::uint8_t cass_data_ = 0;
   std::int64_t tape_next_ = kNever;
   bool motor_ = false;

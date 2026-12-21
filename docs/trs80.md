@@ -2,7 +2,8 @@
 
 **Status (2026-12-13):** working for both machines. All three models boot to BASIC (local firmware) and answer
 `PRINT 6*7`; the Model I boots TRSDOS 2.1 from a JV3 image and lists a directory; the Model III boots TRSDOS 1.3
-from a DMK; a BASIC tape loads with `CLOAD`, accelerated and in real time to the same memory; `/CMD` programs
+from a DMK; a BASIC tape loads with `CLOAD`, accelerated and in real time to the same memory, and recorded tapes
+load by name with `CLOAD"T"`; `/CMD` programs
 quickload; the FD1771 (Model I) and FD1793 (Model III) controllers run the disks. A game from a disk image and the
 ROM's `SYSTEM` loader are not yet verified (open items below), and the picture is drawn directly rather than
 through the shared CRT monitor.
@@ -128,6 +129,8 @@ new controller variant:
 - the keyboard's keys are all controller buttons, and the on-screen keyboard's are too;
 - the cassette-port speaker makes sound;
 - `CLOAD` loads a BASIC tape, accelerated as in real time (same RAM hash, fewer frames);
+- a BASIC SAVE to a blank tape loads back on a fresh machine with `CLOAD`, finds it by name with `CLOAD"T"` (`RUN`
+  shows 42) and skips it with `CLOAD"X"`, on Level II and the Model III;
 - a `/CMD` program quickloads;
 - the Model I boots TRSDOS 2.1 from a JV3 and lists its files;
 - the Model III boots TRSDOS 1.3 from a DMK;
@@ -137,9 +140,16 @@ The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (11
 
 ## Open items
 
-- **Loading by name** (found 2026-12-21): a tape the TRS-80 records loads back with a plain `CLOAD` (its test,
-  `[trs80]`, does so on Level II and the Model III), but `CLOAD"T"` never finds it, though the name byte is on the tape
-  (decoded: A5, D3 D3 D3, `T`). The ROM's name comparison, or the bytes around it as the core plays them, to look into.
+- ~~**Loading by name**~~ (resolved 2026-12-21): a tape the TRS-80 records loads back with a plain `CLOAD`, by
+  name with `CLOAD"T"` on Level II and the Model III, and `CLOAD"X"` skips it. The Level II ROM parses the quoted
+  name and sets up the load between its A5 sync and its first D3 header pulse (about 2.1 ms), so the first header
+  bit's data pulse arrived just before the ROM reset the cassette input latch at &024C. The core cleared the latch
+  on every write to port &FF, so that reset erased the pulse: the ROM read the first D3 as &53, missed the header
+  and searched on through the program. On the machine the input detector holds the latch's set input through the
+  audio pulse, so the short OUTSIG* reset cannot clear it; the core now keeps the latch set for the two-phase
+  pulse that produced the recorded high run. The recorded bytes and pulse lengths were otherwise the ROM's own
+  CSAVE (A5, D3 D3 D3, `T`, and ~128 us high with ~1.89 ms between zero-bit pulses), and a real `.cas` tape loads
+  by name too.
 - **Disk programs** (resolved at review, 2026-12-13): TRSDOS's file loader works (Disk BASIC loads from the TRSDOS
   2.1 disk, tested). The AIGAMES disks that failed are LDOS/NEWDOS-format data disks (32-byte directory entries, no
   system), which TRSDOS 2.1 itself reports as "DIRECTORY READ ERROR"; they need their own DOS.
@@ -174,3 +184,8 @@ The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (11
    table; most of TOSEC's 6,700 CMD files then load.
 7. **No bezel**: the TRS-80's monitor is part of the machine and the project has no TRS-80 bezel model; the picture
    is drawn white on black, the correct aspect.
+8. **The cassette input latch holds through the detector's pulse.** The Level II ROM's `CLOAD"name"` parses the name
+   and sets up the load after its A5 sync, so the first D3 header bit's pulse arrives just before the ROM resets the
+   input latch at &024C. A short OUTSIG* reset does not clear a latch whose set input is still active (the
+   handbook's Z24 SR latch, Figure 12); the core keeps it set for the CASSOUT pulse's two equal phases, measured in
+   tape T-states so accelerated loading keeps the same hold.

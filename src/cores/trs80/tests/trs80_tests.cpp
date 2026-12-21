@@ -94,6 +94,26 @@ std::string screen_chars(host::Session& s) {
   return out;
 }
 
+// The BASIC line the recorded program holds, tokenised: line number 10, PRINT (token &B2), " 42".
+bool program_in_ram(host::Session& s) {
+  auto* bus = domain(s, "System Bus");
+  REQUIRE(bus != nullptr);
+  constexpr std::uint8_t kProgram[] = {0x0A, 0x00, 0xB2, 0x20, 0x34, 0x32};
+  for (std::uint64_t a = 0x4000; a + sizeof(kProgram) <= 0x10000; ++a) {
+    bool match = true;
+    for (std::size_t i = 0; i < sizeof(kProgram); ++i) {
+      if (bus->peek(a + i) != kProgram[i]) {
+        match = false;
+        break;
+      }
+    }
+    if (match) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void press(host::Session& s, std::initializer_list<std::string> names, int frames = 8) {
   auto in = s.make_input();
   for (const auto& n : names) {
@@ -320,8 +340,8 @@ TEST_CASE("TRS-80: CLOAD loads a BASIC tape, accelerated as in real time (local)
   CHECK(loaded_at[0] < loaded_at[1]);  // the loader's passes moved out of the way
 }
 
-// The recording (two-level where the machine's output has three) loads back with a plain CLOAD. CLOAD"T", by name,
-// never finds it though the name byte is on the tape (decoded: A5, D3 D3 D3, "T"): the core's doc, open items.
+// The recording (two-level where the machine's output has three) loads back on a fresh machine with a plain
+// CLOAD, finds the file by name with CLOAD"T" and runs it, and skips it for a name that is not on the tape.
 TEST_CASE("TRS-80: a BASIC SAVE to a blank tape loads back on a fresh machine (local)", "[trs80][local]") {
   for (const char* model : {"LevelII", "ModelIII"}) {
     DYNAMIC_SECTION(model) {
@@ -360,33 +380,62 @@ TEST_CASE("TRS-80: a BASIC SAVE to a blank tape loads back on a fresh machine (l
       REQUIRE(bay != nullptr);
       const auto written = bay->written(0, 0);
       REQUIRE(written.has_value());
+      struct Attempt {
+        const char* command;
+        bool expect_load;
+      };
+      for (const auto attempt : {Attempt{"CLOAD", true}, Attempt{"CLOAD\"T\"", true},
+                                 Attempt{"CLOAD\"X\"", false}}) {
+        INFO(attempt.command);
+        auto fresh =
+            boot(model, {{"accelerate_loaders", "false"}, {"auto_tape", "false"}, {"disk_drives", "None"}});
+        to_basic(*fresh, std::string(model) == "ModelIII");
+        fresh->insert_media(0, written->image, "saved." + written->extension);
+        CHECK_FALSE(program_in_ram(*fresh));
+        type(*fresh, std::string(attempt.command) + "\n");
+        press(*fresh, {"Key Enter"});
+        press(*fresh, {"Play Tape"});
 
-      auto fresh = boot(model, {{"accelerate_loaders", "false"}, {"auto_tape", "false"}, {"disk_drives", "None"}});
-      to_basic(*fresh, std::string(model) == "ModelIII");
-      fresh->insert_media(0, written->image, "saved." + written->extension);
-      type(*fresh, "CLOAD\n");
-      press(*fresh, {"Key Enter"});
-      press(*fresh, {"Play Tape"});
-
-      // the deck plays on past the program (the blank tape's rest), so wait for BASIC's READY after the CLOAD instead
-      auto* fresh_deck = fresh->core().service<emu::TapeDeckStatus>();
-      REQUIRE(fresh_deck != nullptr);
-      bool loaded = false;
-      for (int frame = 0; frame < 5000 && !loaded; ++frame) {
-        run(*fresh, 1);
-        const auto text = screen_chars(*fresh);
-        if (text.find("Cass") != std::string::npos) {
-          press(*fresh, {"Key Enter"});
+        auto* fresh_deck = fresh->core().service<emu::TapeDeckStatus>();
+        REQUIRE(fresh_deck != nullptr);
+        if (attempt.expect_load) {
+          // the deck plays on past the program (the blank tape's rest), so wait for BASIC's READY after the CLOAD
+          bool loaded = false;
+          for (int frame = 0; frame < 5000 && !loaded; ++frame) {
+            run(*fresh, 1);
+            const auto text = screen_chars(*fresh);
+            if (text.find("Cass") != std::string::npos) {
+              press(*fresh, {"Key Enter"});
+            }
+            loaded = text.rfind("READY") != std::string::npos && text.rfind("READY") > text.rfind("CLOAD");
+          }
+          press(*fresh, {"Stop Tape"});
+          CHECK(loaded);
+          CHECK(program_in_ram(*fresh));
+          type(*fresh, "RUN\n");
+          run(*fresh, 120);
+          const auto text = screen_chars(*fresh);
+          INFO(text);
+          CHECK(text.find("42") != std::string::npos);
+        } else {
+          // A name that does not match is skipped: the ROM looks for another file and never returns to READY.
+          // Run past the recorded program and stop the tape, then check nothing was loaded.
+          for (int frame = 0; frame < 2000 && fresh_deck->position_seconds() < 9.0; ++frame) {
+            run(*fresh, 1);
+            const auto text = screen_chars(*fresh);
+            if (text.find("Cass") != std::string::npos) {
+              press(*fresh, {"Key Enter"});
+            }
+          }
+          press(*fresh, {"Stop Tape"});
+          const auto text = screen_chars(*fresh);
+          INFO(text);
+          CHECK_FALSE(program_in_ram(*fresh));
+          const bool back_at_ready =
+              text.rfind("READY") != std::string::npos && text.rfind("READY") > text.rfind("CLOAD");
+          CHECK_FALSE(back_at_ready);
         }
-        loaded = text.rfind("READY") != std::string::npos && text.rfind("READY") > text.rfind("CLOAD");
       }
-      press(*fresh, {"Stop Tape"});
-      CHECK(loaded);
-      type(*fresh, "RUN\n");
-      run(*fresh, 120);
-      const auto text = screen_chars(*fresh);
-      INFO(text);
-      CHECK(text.find("42") != std::string::npos);
     }
   }
 }
