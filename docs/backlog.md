@@ -65,7 +65,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Dragon / CoCo | [dragon.md](dragon.md) §10, §6.8 | PAK snapshots, Delta DOS, 3rd/4th drives, CoCo RS-232, the D64's ACIA, cartridge sound, Lode Runner |
 | Einstein | [einstein.md](einstein.md) §10 | 80-column card, the 8251 and printer, tape, Ctrl-Break, the remaining game survey, XtalDOS coverage, the AY write log |
 | Electron | [electron.md](electron.md) §10 | Plus 2 and other expansions, the Cumana catalogue, ULA fine timing, survey failures |
-| Enterprise | [enterprise.md](enterprise.md) Open items | tape SAVE round trip fails (its test is hidden as `[.taperoundtrip]`: the recording is made and read edge by edge, but LOAD never finishes), **key labels** (`Key 1` and `Key 0` included), wait states, tape loading/acceleration needs a real recording, more loader media |
+| Enterprise | [enterprise.md](enterprise.md) Open items | **key labels** (`Key 1` and `Key 0` included), wait states, tape loading/acceleration needs a real recording, more loader media |
 | Exelvision EXL 100 / Exeltel | [exl100.md](exl100.md) Open items | Exeltel: the TMS7042 is rebuilt (no real dump), the Exelmemoire/CROS cartridge (the Spanish ROM needs it), paging bits 1-2 (the cartridge page), speech-ROM phrases, modem; joysticks, disks, loader acceleration, K7 write-back, speech survey, more cartridges |
 | Fujitsu FM-7 | [fm7.md](fm7.md) Decisions and limitations | The keyboard MCU (undumped; sampled once a frame), the 6809's bus timing approximated per instruction, the WD1793 taking bytes directly |
 | Galaksija | [galaksija.md](galaksija.md) Open items | The keyboard's physical row order, Pac Man Plus's playfield and Tetris Plus's odd block, the `.gal` loader's HALT and latch state, the 12 or 13 glyph rows |
@@ -94,17 +94,17 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Radio-86RK / Mikrosha / Apogey | [radio86rk.md](radio86rk.md) §10 | Partner-01.01, the 8276's differences, the Mikrosha's ROM-disk port as a media slot, the CPU's DMA freeze granularity, the 8275 interrupt not wired |
 | SAM Coupé | [samcoupe.md](samcoupe.md) Status | The S6 accuracy pass, light pen, the S7 peripherals not yet built |
 | Sega SC-3000 / SF-7000 | [sc3000.md](sc3000.md) §10 | The SF-7000's USART and printer, Othello Multivision, the katakana legends, the SN76489A's ready line |
-| Sorcerer | [sorcerer.md](sorcerer.md) Open items | **Tape CRC**, the video/disk unit's own disks (no local image), monitor variants, Word Processor PAC, tape SAVE, mid-line video |
+| Sorcerer | [sorcerer.md](sorcerer.md) Open items | The video/disk unit's own disks (no local image), monitor variants, Word Processor PAC, tape SAVE, mid-line video |
 | Spectravideo | [svi.md](svi.md) §10 | SV-806 80-column card, FM track 0 / disk format, ZCPR3 image, printer and RS-232 cards, flash loading |
 | Super-80 | [super80.md](super80.md) §10 | Disks (the R and V's WD2793 and Z80DMA), the original's frame rate, a loader acceleration for other loaders |
-| Thomson | [thomson.md](thomson.md) Open items | The TO7's own recording doesn't load back, light-pen games untested, the on-screen keyboards' spacing, the Quick Disk and CD 90-015, the nanoréseau, speech, MIDI and RS-232, raw-track and FM disks, the 2 MiB Goldorak cartridge |
-| TI-99/4A | [ti99.md](ti99.md) Decisions and open items | **Speech coefficients**, DIV timing, GROM READY, FD1771 command details, RPK banks, the CorComp card |
-| TRS-80 | [trs80.md](trs80.md) Open items | CLOAD by name never finds a tape the machine recorded (a plain CLOAD loads it: the round trip works, 2026-12-21), `crt_monitor`, printer and UART, Model 4, lower-case modification |
+| Thomson | [thomson.md](thomson.md) Open items | Light-pen games untested, the on-screen keyboards' spacing, the Quick Disk and CD 90-015, the nanoréseau, speech, MIDI and RS-232, raw-track and FM disks, the 2 MiB Goldorak cartridge |
+| TI-99/4A | [ti99.md](ti99.md) Decisions and open items | DIV timing, GROM READY, FD1771 command details, RPK banks, the CorComp card |
+| TRS-80 | [trs80.md](trs80.md) Open items | `crt_monitor`, printer and UART, Model 4, lower-case modification |
 | TRS-80 MC-10 / Alice | [mc10.md](mc10.md) §11 | The MCX-128, printers and the serial port, a TV decode, Alice `.k7` variants, leader acceleration, SCI timing |
 | Videoton TVC | [tvc.md](tvc.md) Status | HBF disks untested (no image), loader acceleration, the joysticks' wiring unverified, the tone generator, the cassette leader's frequency |
 | Philips VG5000 | [vg5000.md](vg5000.md) Open items | Printer service and setting, EF9345 8x80 and 40-column variable modes and KRC commands |
 | VIC-20 | [vic20.md](vic20.md) §10 | VIA CB1 shift modes, Tokra's $9000 test, banked cartridge menus, user port and RS-232, blanking timings |
-| Sharp X1 | [x1.md](x1.md) References and open items | Gall Force's disk error, XZR and turbo Gandhara blank, Galaxian's colours; PCG timing and raster effects, byte-level DMA, the SIO with no peer, CAS playback unverified, D88 FM/HD and joined volumes; the CZ-8BS1 FM board out of scope; the MB8877's sector-search delay belongs in the shared WD1793 |
+| Sharp X1 | [x1.md](x1.md) References and open items | XZR and turbo Gandhara blank; PCG timing and raster effects, byte-level DMA, the SIO with no peer, CAS playback unverified, D88 FM/HD and joined volumes; the CZ-8BS1 FM board out of scope; the MB8877's sector-search delay belongs in the shared WD1793 |
 | ZX80 | [zx80.md](zx80.md) §9 | Loader acceleration, hi-res tricks, ZX Printer, MicroAce, 8K-ROM keyboard, border widths |
 | ZX81 | [zx81.md](zx81.md) Open items | ZXpand (Larken LDOS is built; no original Larken images), hi-res modes, ZX Printer, Chroma 81, QS sound, Lambda and other clones |
 | ZX Spectrum | [plusd.md](plusd.md), [interface1.md](interface1.md), [ferranti-ula.md](ferranti-ula.md) and the other ZX docs | Each peripheral's doc has its status. ULA snow, gate traces and Membrain are in [ferranti-ula.md](ferranti-ula.md) |
