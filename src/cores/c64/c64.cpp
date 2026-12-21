@@ -1630,6 +1630,34 @@ private:
 
 class C64Factory final : public CoreFactory {
 public:
+  // The models, and the setups their owners commonly had (docs/machine-configuration.md §4).
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    const auto s = [](const char* v) { return SettingValue(std::string(v)); };
+    return {
+        {"c64-pal", "Commodore 64 (PAL)", "The breadbin C64 as sold in Europe.", {{"model", s("C64Pal")}}},
+        {"c64-ntsc",
+         "Commodore 64 (NTSC)",
+         "The breadbin C64 as sold in America and Japan.",
+         {{"model", s("C64Ntsc")}}},
+        {"c64c-pal", "Commodore 64C (PAL)", "The later, flatter C64C with the 8580 SID.", {{"model", s("C64cPal")}}},
+        {"c64c-ntsc", "Commodore 64C (NTSC)", "The later, flatter C64C with the 8580 SID.", {{"model", s("C64cNtsc")}}},
+        {"c64-reu",
+         "C64 with a 512K REU",
+         "A PAL C64 with Commodore's 1750 RAM Expansion Unit (512K).",
+         {{"model", s("C64Pal")}, {"reu", s("512")}}},
+        {"c64-geos",
+         "C64 for GEOS",
+         "A PAL C64 with a 1351 mouse in port 1 and a 512K REU, as GEOS users had it.",
+         {{"model", s("C64Pal")}, {"port1", s("Mouse")}, {"reu", s("512")}}},
+        {"c64-2sid",
+         "C64 with a second SID",
+         "A PAL C64 with a second SID at $D420, for stereo SID music.",
+         {{"model", s("C64Pal")}, {"sid2", s("D420")}}},
+        {"sx64", "SX-64", "Commodore's portable C64 with its built-in 1541 and monitor.", {{"model", s("C64Sx")}}},
+        {"c64gs", "C64GS", "Commodore's cartridge console on the C64's board.", {{"model", s("C64Gs")}}},
+    };
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"c64", "C64", "Commodore 64", "Commodore 64", "Vitrine contributors",
                                 "The C64 and C64C, NTSC and PAL, the SX-64 and the C64GS console.", "Commodore"};

@@ -1201,6 +1201,30 @@ private:
 
 class Atari800Factory final : public CoreFactory {
 public:
+  // The models, and the setups their owners commonly had (docs/machine-configuration.md §4).
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    const auto s = [](const char* v) { return SettingValue(std::string(v)); };
+    return {
+        {"400", "Atari 400", "The 400 with its membrane keyboard.", {{"model", s("400")}}},
+        {"800", "Atari 800", "The 800 with its two cartridge slots.", {{"model", s("800")}}},
+        {"1200xl", "Atari 1200XL", "The 1200XL.", {{"model", s("1200XL")}}},
+        {"600xl", "Atari 600XL", "The 600XL with 16K.", {{"model", s("600XL")}}},
+        {"800xl", "Atari 800XL", "The 800XL with 64K and an 810 drive.", {{"model", s("800XL")}}},
+        {"800xl-1050",
+         "Atari 800XL with a 1050",
+         "The 800XL with the 1050 drive (enhanced density).",
+         {{"model", s("800XL")}, {"drive_type", s("1050")}}},
+        {"65xe", "Atari 65XE", "The 65XE.", {{"model", s("65XE")}}},
+        {"130xe", "Atari 130XE", "The 130XE with 128K.", {{"model", s("130XE")}}},
+        {"130xe-1050x2",
+         "Atari 130XE with two 1050s",
+         "The 130XE with two 1050 drives.",
+         {{"model", s("130XE")}, {"drives", s("2")}, {"drive_type", s("1050")}}},
+        {"800xe", "Atari 800XE", "The 800XE.", {{"model", s("800XE")}}},
+        {"xegs", "Atari XE Game System", "The XEGS console with its keyboard.", {{"model", s("XEGS")}}},
+    };
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"atari800", "A800", "Atari 8-bit", "Atari 8-bit", "Vitrine contributors",
                                 "The Atari 400 and 800, the XL range and the XE range, with their disk drives, "

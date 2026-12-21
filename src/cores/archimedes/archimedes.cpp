@@ -581,6 +581,30 @@ private:
 
 class Factory final : public CoreFactory {
 public:
+  // The models, and the setups their owners commonly had (docs/machine-configuration.md §4).
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    const auto s = [](const char* v) { return SettingValue(std::string(v)); };
+    return {
+        {"a310", "Archimedes 310", "The A310 with RISC OS 3.11.", {{"model", s("aa310")}}},
+        {"a310-arthur",
+         "Archimedes 310 with Arthur",
+         "The A310 with Arthur 1.20, as it first came.",
+         {{"model", s("aa310")}, {"rom", s("120")}}},
+        {"a305", "Archimedes 305", "The A305 (512K).", {{"model", s("aa305")}}},
+        {"a440", "Archimedes 440", "The A440 with 4 MB.", {{"model", s("aa440")}}},
+        {"a3000", "BBC A3000", "The A3000 with RISC OS 3.11.", {{"model", s("aa3000")}}},
+        {"a3000-ro2",
+         "BBC A3000 with RISC OS 2",
+         "The A3000 with RISC OS 2.01, as it came.",
+         {{"model", s("aa3000")}, {"rom", s("201")}}},
+        {"a540", "Archimedes 540", "The A540 with its ARM3.", {{"model", s("aa540")}}},
+        {"a5000", "A5000", "The A5000 with its ARM3 and RISC OS 3.", {{"model", s("aa5000")}}},
+        {"a3010", "A3010", "The ARM250 A3010.", {{"model", s("aa3010")}}},
+        {"a3020", "A3020", "The ARM250 A3020.", {{"model", s("aa3020")}}},
+        {"a4000", "A4000", "The ARM250 A4000.", {{"model", s("aa4000")}}},
+    };
+  }
+
   const CoreInfo& info() const override {
     static const CoreInfo kInfo{"archimedes",
                                 "Archimedes",

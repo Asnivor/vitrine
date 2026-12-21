@@ -101,4 +101,7 @@ any restart does).
 5. Other cores as they are touched (the CPC's expansions and light guns, the Spectrum's interfaces). Presets added 2026-12-21: the ZX
    Spectrum (each model; the 48K with Interface 1, the +D or the Multiface One; the 128 and +3 with their Multifaces)
    and the Amstrad CPC (each model; the 464 with the Magnum Light Phaser; the 6128 with the FD-1, 576K or the M4
-   Board). `tests/integration/preset_tests.cpp` checks every core's presets apply and are recognised.
+   Board); then the C64 (its models, a 512K REU, a GEOS setup, a second SID), the BBC Micro (its models, the 8271, the
+   6502 Second Processor, the Music 5000, speech), the Atari 8-bits (each model, 1050 drives), the MSX (each model) and
+   the Archimedes (each model, Arthur and RISC OS 2 variants). `tests/integration/preset_tests.cpp` checks every core's
+   presets apply and are recognised.

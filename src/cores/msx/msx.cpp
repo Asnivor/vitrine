@@ -2124,6 +2124,21 @@ void Link::OnExecFetch(std::uint16_t a) {
 
 class MsxFactory final : public CoreFactory {
 public:
+  // The models, and the setups their owners commonly had (docs/machine-configuration.md §4).
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    const auto s = [](const char* v) { return SettingValue(std::string(v)); };
+    return {
+        {"europe", "MSX1 (Europe)", "A European MSX1 (Sony HB-10P style).", {{"model", s("Europe")}}},
+        {"usa", "MSX1 (America)", "An American MSX1 (Spectravideo SVI-728).", {{"model", s("USA")}}},
+        {"japan", "MSX1 (Japan)", "A Japanese MSX1.", {{"model", s("Japan")}}},
+        {"nms8245", "Philips NMS 8245", "Philips's MSX2 with a disk drive.", {{"model", s("NMS8245")}}},
+        {"hbf1xd", "Sony HB-F1XD", "Sony's MSX2 with a disk drive.", {{"model", s("HBF1XD")}}},
+        {"fsa1", "Panasonic FS-A1", "Panasonic's MSX2.", {{"model", s("FSA1")}}},
+        {"fsa1wx", "Panasonic FS-A1WX", "Panasonic's MSX2+.", {{"model", s("FSA1WX")}}},
+        {"hbf1xv", "Sony HB-F1XV", "Sony's MSX2+.", {{"model", s("HBF1XV")}}},
+    };
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"msx",
                                 "MSX",

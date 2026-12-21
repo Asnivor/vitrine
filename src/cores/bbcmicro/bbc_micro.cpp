@@ -969,6 +969,41 @@ private:
 
 class BbcMicroFactory final : public CoreFactory {
 public:
+  // The models, and the setups their owners commonly had (docs/machine-configuration.md §4).
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    const auto s = [](const char* v) { return SettingValue(std::string(v)); };
+    return {
+        {"b", "BBC Micro Model B", "The Model B with Acorn's 1770 disc interface.", {{"machine", s("B")}}},
+        {"b-8271",
+         "Model B with the 8271",
+         "The Model B with Acorn's original 8271 disc interface (DFS 0.90).",
+         {{"machine", s("B")}, {"disc_interface", s("Acorn8271")}}},
+        {"b-tape",
+         "Model B with no disc interface",
+         "The Model B on cassette alone.",
+         {{"machine", s("B")}, {"disc_interface", s("None")}}},
+        {"b-6502",
+         "Model B with a 6502 Second Processor",
+         "The Model B with Acorn's 6502 Second Processor on the Tube.",
+         {{"machine", s("B")}, {"second_processor", s("6502")}}},
+        {"b-music5000",
+         "Model B with the Music 5000",
+         "The Model B with Hybrid Music's Music 5000 synthesiser.",
+         {{"machine", s("B")}, {"music5000", SettingValue(true)}}},
+        {"b-speech",
+         "Model B with speech",
+         "The Model B with Acorn's speech upgrade (TMS5220).",
+         {{"machine", s("B")}, {"speech", SettingValue(true)}}},
+        {"a", "BBC Micro Model A", "The Model A: 16K and no disc interface as sold.", {{"machine", s("A")}}},
+        {"bplus", "BBC Micro B+", "The B+ with 64K and the 1770.", {{"machine", s("BPlus")}}},
+        {"master128", "BBC Master 128", "The Master 128.", {{"machine", s("Master128")}}},
+        {"mastercompact",
+         "BBC Master Compact",
+         "The Master Compact with its 3.5-inch drive.",
+         {{"machine", s("MasterCompact")}}},
+    };
+  }
+
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"bbcmicro", "BBC", "BBC Micro", "BBC Micro", "Vitrine contributors",
                                 "The Model B, A and B+, the Master 128 and the Master Compact.", "Acorn"};
