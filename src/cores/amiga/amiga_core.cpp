@@ -542,6 +542,7 @@ public:
                       : monitor == "1950" ? devices::MonitorScan::c1950()
                       : monitor == "1960" ? devices::MonitorScan::c1960()
                                           : devices::MonitorScan::standard());
+    crop_borders_ = settings.get_string("borders") == "crop";
   }
 
   VideoView video() const override {
@@ -556,6 +557,10 @@ public:
     view.virtual_width = 768; // the overscan area at 4:3
     view.virtual_height = 576;
     view.rows_per_line = scan.rows_per_line;
+    if (crop_borders_ && monitor_.showing()) {
+      const auto window = machine_->display_window();
+      view.used = {window.x, window.y, window.w, window.h};
+    }
     return view;
   }
 
@@ -801,6 +806,33 @@ private:
       select(slot, index);
     }
     return index;
+  }
+
+  // The unit whose disk is read from its file, if that is what the slot holds.
+  std::optional<int> file_unit(std::size_t slot) const {
+    if (slot < hard_drive_slot_ || slot >= hard_drive_slot_ + static_cast<std::size_t>(hard_drive_count_)) {
+      return std::nullopt;
+    }
+    const int unit = static_cast<int>(slot - hard_drive_slot_);
+    return machine_->hard_drive_file_backed(unit) ? std::optional(unit) : std::nullopt;
+  }
+
+  std::optional<std::uint64_t> file_writes(std::size_t slot) const override {
+    const auto unit = file_unit(slot);
+    return unit ? std::optional(machine_->hard_drive_writes(*unit)) : std::nullopt;
+  }
+
+  void file_parts(std::size_t slot,
+                  const std::function<void(std::uint64_t, std::span<const std::uint8_t>)>& f) const override {
+    if (const auto unit = file_unit(slot)) {
+      machine_->hard_drive_pages(*unit, f);
+    }
+  }
+
+  void write_file_part(std::size_t slot, std::uint64_t offset, std::span<const std::uint8_t> bytes) override {
+    if (const auto unit = file_unit(slot)) {
+      machine_->write_hard_drive(*unit, offset, bytes);
+    }
   }
 
   void select(std::size_t slot, std::optional<std::size_t> index) override {
@@ -1074,6 +1106,7 @@ private:
   Model model_ = Model::A500;
   devices::MultisyncTimebase monitor_{devices::MonitorScan::standard()};
   bool cd32_ = false;
+  bool crop_borders_ = false;       // a cosmetic setting
   bool has_keyboard_ = true;        // false on a CD32 without a keyboard on its AUX socket
   std::size_t hard_drive_slot_ = 0; // after the floppy drives
   // A queue entry: the image's bytes, or the file a large hard disk image is read from (add_file).
@@ -1221,6 +1254,13 @@ public:
                        {"1960", "1960"},
                        {"CM8833", "Philips CM8833"},
                        {"TV", "TV"}});
+      schema.add_enum(
+          "borders", "Borders",
+          "Show: the whole picture a monitor could show, borders and all. Crop: only as much as the program "
+          "displays in, larger in the window, following it as it changes (a programmed mode, as "
+          "productivity, is always shown whole). Recorded video keeps the whole picture unless Vitrine's "
+          "settings say otherwise.",
+          "show", {{"show", "Show"}, {"crop", "Crop"}});
       return schema;
     }();
     return kSettings;

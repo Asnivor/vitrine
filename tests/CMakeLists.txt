@@ -42,10 +42,12 @@ add_executable(vitrine_tests
   unit/jukebox/song_lengths_tests.cpp
   unit/jukebox/vgm_recorder_tests.cpp
   unit/host/firmware_tests.cpp
+  unit/host/image_changes_tests.cpp
   unit/host/input_tests.cpp
   unit/host/media_files_tests.cpp
   unit/host/media_set_tests.cpp
   unit/host/midi_file_tests.cpp
+  unit/host/picture_crop_tests.cpp
   unit/host/recent_media_tests.cpp
   unit/host/movie_tests.cpp
   unit/host/savestate_tests.cpp

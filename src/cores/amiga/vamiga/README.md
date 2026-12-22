@@ -63,8 +63,10 @@ applies Vitrine's edits (its `PATCHES` list) and writes `vamiga.cmake`. To chang
 - `utlib/src/storage/BackedBuffer.cpp`, `utlib/include/utl/storage/BackedBuffer.h`, `rvlib/Images/BinaryImage.h`,
   `Peripherals/Drive/HardDrive.h`: on Windows the lazy buffer reserves address space and commits each page as it is
   read (`malloc` committed the whole of a multi-gigabyte image up front); the pages written are listed
-  (`vitrineForEachDirtyPage`) and an image can be made read-only (`vitrineSetReadOnly`), reached through
+  (`vitrineForEachDirtyPage`) and the writes counted (`vitrineWrites`), and an image can be made read-only (`vitrineSetReadOnly`), reached through
   `HardDrive::vitrineImage`, so Vitrine keeps a file-backed disk's writes in its own state.
+- `Components/Denise/{Denise.cpp,DeniseDebugger.*}`: the display window over the last frame's lines that showed
+  bitplanes (`vitrineViewPort`), for cropping the borders.
 - `utlib/src/io/Files.cpp`: file sizes through `std::filesystem` (Windows' `stat` fails on files of 2 GB and more).
 - `rvlib/Devices/DeviceTypes.h`: up to 255 heads, as RDBs give large drives (the controller addresses blocks).
 - `Components/Zorro/HdController.cpp`, `HdControllerTypes.h`: `HD_SCSICMD`, direct SCSI (READ/WRITE 6/10/16, READ

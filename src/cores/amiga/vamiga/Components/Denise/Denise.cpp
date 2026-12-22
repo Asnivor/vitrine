@@ -1693,6 +1693,9 @@ Denise::hsyncHandler(isize vpos)
     spriteClipBegin = borderSprites() ? 0 : PIXEL_CNT;
     spriteClipEnd = PIXEL_CNT + 64;
 
+    // Vitrine: note the display window of a line that showed bitplanes
+    if (bplDatBegin != PIXEL_CNT) debugger.vitrineRecordLine(vpos, hstrt, hstop);
+
     // Close the display window again (BPL1DAT reopens it)
     bplDatBegin = PIXEL_CNT;
 

@@ -102,6 +102,9 @@ private:
     mutable std::vector<Page> pages;
     isize dirtyPages = 0;
 
+    // Vitrine: writable views handed out since the buffer was made (see vitrineWrites)
+    u64 vitrineWriteCount = 0;
+
 
     //
     // Initializing
@@ -169,6 +172,9 @@ public:
 
     // Returns true if the buffer has a file to load from and persist to
     bool backed() const { return !file.empty(); }
+
+    // Vitrine: goes up with each write, so a caller can tell that something new was written
+    u64 vitrineWrites() const { return vitrineWriteCount; }
 
     // Vitrine: calls f(offset, bytes, length) for each modified page, in order (for a snapshot of what was written)
     template <class F>

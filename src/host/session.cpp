@@ -60,6 +60,7 @@ Session::Session(const emu::CoreFactory& factory, emu::SettingsValues sync_setti
   }
   const emu::CoreCreateParams params{sync_settings_, settings_, options.deterministic, options.firmware, options.message};
   options_ = std::move(options);
+  image_changes_.set_policy(options_.image_changes);
   core_ = factory.create(params);
 }
 
@@ -168,13 +169,45 @@ void Session::sync_with_header(emu::StateArchive& ar) {
 }
 
 void Session::load_state(std::span<const std::byte> state) {
+  save_image_changes(true);
   load_state_keep_rewind(state);
+  follow_loaded_images(true);
   if (rewinder_) {
     rewinder_->clear();
   }
 }
 
 void Session::enable_rewind(const RewindConfig& config) { rewinder_.emplace(config); }
+
+void Session::save_image_changes(bool now) {
+  const auto* bay = core_->service<emu::MediaBay>();
+  if (bay == nullptr || !keeps_image_changes()) {
+    return;
+  }
+  for (std::size_t slot = 0; slot < bay->slots().size(); ++slot) {
+    image_changes_.save(*bay, slot, now, options_.message);
+  }
+}
+
+void Session::write_images() { image_changes_.write_images(options_.message); }
+
+std::optional<ImageChangesKeeper::Medium> Session::file_medium(std::size_t slot) const {
+  const auto* medium = current_media(slot);
+  if (medium == nullptr || !medium->sha1.starts_with(kSampledMediaPrefix)) {
+    return std::nullopt;
+  }
+  return ImageChangesKeeper::Medium{static_cast<std::size_t>(medium - media_.data()), from_utf8(medium->path)};
+}
+
+void Session::follow_loaded_images(bool keep_previous) {
+  const auto* bay = core_->service<emu::MediaBay>();
+  if (bay == nullptr || !keeps_image_changes()) {
+    return;
+  }
+  for (std::size_t slot = 0; slot < bay->slots().size(); ++slot) {
+    image_changes_.state_loaded(*bay, slot, file_medium(slot), keep_previous);
+  }
+}
 
 std::vector<Session::WrittenMedium> Session::written_media() const {
   std::vector<WrittenMedium> out;
@@ -212,6 +245,12 @@ void Session::do_media(MediaEvent event, std::vector<std::uint8_t> image) {
     throw std::out_of_range("no such media slot");
   }
   using A = MediaEvent::Action;
+  // A large image's changes are saved before it goes out, and put back as it goes in (below).
+  const bool was_in = bay.current(event.slot).has_value();
+  const bool moves = event.action != A::Seek && event.action != A::WriteProtect;
+  if (moves && keeps_image_changes()) {
+    image_changes_.save(bay, event.slot, true, options_.message);
+  }
   const auto selected = [&]() -> std::optional<std::size_t> {
     return event.index >= 0 ? std::optional<std::size_t>(static_cast<std::size_t>(event.index)) : std::nullopt;
   };
@@ -259,6 +298,14 @@ void Session::do_media(MediaEvent event, std::vector<std::uint8_t> image) {
       }
     }
     break;
+  }
+  const bool went_in = event.action == A::Insert || event.action == A::Select || (event.action == A::Add && !was_in);
+  if (moves && !keeps_image_changes()) {
+    image_changes_.forget(event.slot);
+  } else if (went_in) {
+    image_changes_.inserted(bay, event.slot, file_medium(event.slot), options_.message);
+  } else if (!bay.current(event.slot)) {
+    image_changes_.forget(event.slot);
   }
   event.frame = 0;
   if (event.action != A::Seek) {
@@ -463,7 +510,15 @@ void Session::start_recording(std::string author) {
   for (const auto& e : media_history_) {
     movie.media.push_back(e);
   }
-  if (core_->counters().frame != 0) {
+  // Changes to a large image from before the movie are in no medium it names, but a state holds them: so it starts from
+  // one, and plays the same whatever is written to the image's changes file afterwards.
+  bool images_changed = false;
+  if (const auto* bay = core_->service<emu::MediaBay>()) {
+    for (std::size_t slot = 0; slot < bay->slots().size(); ++slot) {
+      images_changed = images_changed || bay->file_writes(slot).value_or(0) != 0;
+    }
+  }
+  if (core_->counters().frame != 0 || images_changed) {
     core_->reset_counters();
     movie.set_header("StartsFromSavestate", "True");
     movie.anchor_state = save_state();
@@ -518,8 +573,11 @@ void Session::start_playback(Movie movie, const MediaResolver& resolver) {
     }
     movie_media_.emplace_back(e.sha1, *image);
   }
+  save_image_changes(true);
   movie_.reset();
-  clear_media();  // the movie brings its own
+  image_changes_.forget_all();
+  media_are_users_ = false;
+  clear_media(); // the movie brings its own
   skip_media_at_frame0_ = false;
   movie_.emplace(std::move(movie), controller(), factory_->info().system_id, MovieMode::Play);
   // Frame-0 media goes in before an anchor state loads (states check which media is inserted).
@@ -556,6 +614,7 @@ bool Session::rewind_step() {
     return false;
   }
   load_state_keep_rewind(state);
+  follow_loaded_images(false);
   rewound_ = true;
   return true;
 }

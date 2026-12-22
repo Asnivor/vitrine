@@ -60,7 +60,11 @@ add_library(vitrine_host STATIC
   state/savestate_file.cpp
   state/savestate_file.h
   trace/trace_logger.cpp
-  trace/trace_logger.h)
+  media/image_changes.cpp
+  media/image_changes.h
+  trace/trace_logger.h
+  video/picture_crop.cpp
+  video/picture_crop.h)
 add_library(vitrine::host ALIAS vitrine_host)
 
 target_link_libraries(vitrine_host

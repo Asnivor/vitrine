@@ -440,6 +440,15 @@ public:
                                               std::string /*name*/, std::uint64_t /*identity*/) {
     return std::nullopt;
   }
+  // The slot's inserted medium when it is one from add_file(): how often the machine has written to it, a number that
+  // changes with every write (it may start again when a state is loaded). nullopt for anything else.
+  [[nodiscard]] virtual std::optional<std::uint64_t> file_writes(std::size_t /*slot*/) const { return std::nullopt; }
+  // The parts of that medium written so far, in order, as they now are: f(offset, bytes).
+  virtual void file_parts(std::size_t /*slot*/,
+                          const std::function<void(std::uint64_t, std::span<const std::uint8_t>)>& /*f*/) const {}
+  // Puts such a part (from an earlier session) over the medium's file, before the machine has used it.
+  virtual void write_file_part(std::size_t /*slot*/, std::uint64_t /*offset*/,
+                               std::span<const std::uint8_t> /*bytes*/) {}
   // Inserts that entry, or ejects (nullopt); the queue keeps every entry.
   virtual void select(std::size_t slot, std::optional<std::size_t> index) = 0;
   // Drops an entry from the queue, ejecting it if it is in.

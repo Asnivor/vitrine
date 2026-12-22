@@ -5,6 +5,7 @@
 
 #include "emu/core.h"
 #include "host/frame_digest.h"
+#include "host/media/image_changes.h"
 #include "host/media/media_files.h"
 #include "host/movie/movie_session.h"
 #include "host/rewind/rewinder.h"
@@ -29,6 +30,8 @@ struct SessionOptions {
   // Resolves the core's firmware (see FirmwareManager::provider); empty = none available.
   emu::FirmwareProvider firmware;
   emu::MessageSink message;
+  // The machine's writes to images read from their files (Session::add_media_file): kept nowhere by default.
+  ImageChangesPolicy image_changes;
 };
 
 // A medium added to one of the core's MediaBay slots.
@@ -132,6 +135,17 @@ public:
     std::vector<std::uint8_t> image;
   };
   [[nodiscard]] std::vector<WrittenMedium> written_media() const;
+  // ---- changes to large images (images read from their files: add_media_file) ----
+  // With SessionOptions::image_changes.keep, an image's changes from earlier sessions (host/media/image_changes.h) are
+  // put back as it goes in, and this saves the new ones: at once, or (`now` false, for calls every second or two) once
+  // the machine has stopped writing. Never while a movie records or plays, nor after one has played: a movie's disks
+  // are as it recorded them, and what it writes is not the user's.
+  void save_image_changes(bool now);
+  // A change of policy: keeping starts with the next image to go in.
+  void set_image_changes(const ImageChangesPolicy& policy) { image_changes_.set_policy(policy); }
+  // With image_changes.write_image too: the changes written into the images themselves. The last thing before the
+  // session goes, since the images are then no longer the ones the machine opened.
+  void write_images();
   // The file the slot's inserted medium came from (one file may be several entries: a disk's sides).
   [[nodiscard]] const InsertedMedia* current_media(std::size_t slot) const;
   // Every media change this session (frames not set), which rebuilds the queues exactly when
@@ -212,6 +226,11 @@ private:
   void sync_with_header(emu::StateArchive& archive);
   void load_state_keep_rewind(std::span<const std::byte> state);
   void apply_media_event(const MediaEvent& event);
+  // The slot's inserted medium if it is one read from its file.
+  [[nodiscard]] std::optional<ImageChangesKeeper::Medium> file_medium(std::size_t slot) const;
+  // After a state load: see ImageChangesKeeper::state_loaded.
+  void follow_loaded_images(bool keep_previous);
+  [[nodiscard]] bool keeps_image_changes() const { return !movie_ && media_are_users_; }
   // Carries out a media change, keeping the history, and logs it to a recording movie.
   void do_media(MediaEvent event, std::vector<std::uint8_t> image);
   void clear_media();
@@ -237,6 +256,8 @@ private:
   bool movie_ended_ = false;
   bool skip_media_at_frame0_ = false;
   bool save_ram_is_users_ = true;
+  ImageChangesKeeper image_changes_;
+  bool media_are_users_ = true; // false once a movie has put its own in
   std::function<void(std::span<const std::uint8_t>)> printer_sink_;
   std::function<void(int, std::span<const std::uint8_t>)> printer_dots_sink_;
   std::function<void(std::span<const emu::MidiOut::Byte>)> midi_sink_;
