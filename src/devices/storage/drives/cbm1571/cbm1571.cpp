@@ -92,7 +92,13 @@ std::uint8_t Cbm1571::read(std::uint16_t a) {
     return via2_.read(a & 0x0F);
   }
   if (a >= 0x1800) {
-    return via1_.read(a & 0x0F);
+    const std::uint8_t value = via1_.read(a & 0x0F);
+    if ((a & 0x0F) == 0x01 || (a & 0x0F) == 0x0F) {
+      // the poll that sees PA7 takes it too: the DOS's 2 MHz write loops (BIT $180F / BMI / STA $1C01, at $97BC
+      // in 310654-05) never read VIA2's port A, so a latch only that read cleared would hand them every byte at once
+      byte_latch_ = false;
+    }
+    return value;
   }
   return static_cast<std::uint8_t>(a >> 8);
 }

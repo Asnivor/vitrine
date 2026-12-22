@@ -39,8 +39,8 @@ struct Link {
 // - **VIA1 port B and CA1: the serial bus**, as the 1541's (PB0 DATA in, PB1 DATA out, PB2 CLK in, PB3 CLK out,
 //   PB4 ATN acknowledge, PB5-6 the device jumpers, PB7 and CA1 ATN in; DATA also pulled while ATN and the
 //   acknowledge differ). **Port A:** PA0 the track 1 sensor (0: the head is there), PA1 the fast serial
-//   direction, PA2 the side (1: the second head), PA5 the clock (1: 2 MHz), PA7 BYTE READY (0: a byte is in,
-//   until VIA2's port A is read).
+//   direction, PA2 the side (1: the second head), PA5 the clock (1: 2 MHz), PA7 BYTE READY (0: a byte is in or out,
+//   until PA is read or VIA2's port A is).
 // - **VIA2: the mechanism**, as the 1541's; the read/write electronics are the 1541's (CbmGcrHead), clocked
 //   from the same 16 MHz whatever the processor's speed.
 // - **The CIA** shifts bytes over the fast serial bus (its SP on DATA, CNT on SRQ); a C64 never drives SRQ, so
@@ -118,8 +118,8 @@ private:
   bool irq1_ = false, irq2_ = false;
   bool fast_ = false;      // PA5: 2 MHz
   bool odd_tick_ = false;  // at 1 MHz, the tick the processor sits out
-  // PA7's BYTE READY: latched as a byte completes, cleared as the DOS reads it from VIA2's port A (at 2 MHz the
-  // DOS polls it in a loop longer than the head's pulse)
+  // PA7's BYTE READY: latched as a byte completes, cleared as the DOS polls it or reads the byte from VIA2's port A
+  // (at 2 MHz the DOS polls it in a loop longer than the head's pulse)
   bool byte_latch_ = false, byte_was_ready_ = false;
 };
 
