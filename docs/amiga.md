@@ -163,6 +163,34 @@ reference): 2 KB, kept between sessions as `A570-nvram`. None of the CDTV's own 
 the clock). Not modelled: its socket for 2 MB of RAM (the Fast RAM setting stands in) and its SCSI module. Turrican
 boots from its CDTV disc on an A500 with it (`[amigacdtv]`).
 
+### The Action Replay (not built)
+
+Looked into 2026-12-22 (backlog 18). vAmiga has no freezer cartridge. The ROMs are local (TOSEC: MK I 1.0 and 1.5,
+64 KB; MK II 2.05, 2.12 and 2.14, 128 KB; MK III 3.09 and 3.17, 256 KB; the Action Replay 1200 and Action Cartridge
+Super IV Pro besides). The one usable description of the hardware is MAME's `bus/amiga/cpuslot/action_replay.cpp`
+(GPL-2.0-or-later), and MAME marks it unfinished: the MK I is not implemented at all, the MK II "needs better Copper
+emulation to have a chance at working", the MK III is "not working" (it needs other reset handling), and breakpoints,
+slow motion and the A2000 version are missing. WinUAE's working one is GPL-2.0-only (not portable, rule 3). Without a
+working reference or the cartridge's documentation, building it means reverse-engineering the ROMs' expectations, so
+it is left until one of those is to hand. What MAME gives for the MK II and MK III, as the starting point:
+
+- **The map** (at 0x400000 while the cartridge is visible): its ROM (256 KB; a 128 KB MK II ROM mirrored), a status
+  word at 0x400000/0x400002 (why it was entered: 0 the button, 1 a read of 0xBFE001, 2 a write to 0xBFD100, 3 a
+  reset), a mode register written at 0x400000 (bit 1: freeze on a read of 0xBFE001; bit 0: on a write to 0xBFD100),
+  a "restore" register at 0x400006 that gives chip RAM back, and 64 KB of RAM at 0x440000 (mirrored to 0x47FFFF),
+  only the top 16 KB of it 16 bits wide (the low byte lane has 8 KB).
+- **Freezing:** the button (a control, as asked) pulls the CPU's interrupt lines to level 7; when the CPU then fetches
+  the NMI vector (0x7C, supervisor data), the cartridge maps its ROM over the bottom 256 KB as well as at 0x400000, so
+  the vector and the handler are its own. It hides again (unmaps 0x400000-0x47FFFF) at the first instruction fetched
+  outside its ROM.
+- **Custom registers:** every CPU write to 0xDFF000-0xDFF1FF while it is hidden is copied into its RAM at 0x44F000,
+  which is how it can show and restore the write-only chip registers.
+- **Reset:** after a reset its first sight of a chip RAM write raises the NMI too (its start-up screen).
+
+In vAmiga this would be a Vitrine device consulted at the top of the CPU's memory accesses (a null-pointer test when
+none is fitted), a patch letting Paula's interrupt level be forced to 7, and the cartridge's RAM and registers in the
+state; a sync setting "Cartridge" (A500 and A2000, as backlog 18 says) with the ROM as optional firmware per version.
+
 **States replay exactly with sound and the mouse** (found with the CDTV, true of every model): vAmiga's control port
 measured the first mouse movement after a load from where the mouse had gone since, and a load reset the samplers and
 filters the snapshot had restored; both are patched. vAmiga's idle fast path (no filtering while the output buffer's
