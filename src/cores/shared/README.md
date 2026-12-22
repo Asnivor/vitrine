@@ -1,0 +1,16 @@
+# Parts shared by the cores
+
+Building blocks a core puts together, so that a new machine is mostly its own hardware. They hold no machine
+knowledge. The Robotron Z 1013, Specialist, PK-01 Lviv, Primo and Orion-128 cores are made with them; older cores have
+their own copies of the same code.
+
+| File | What it is |
+|---|---|
+| `slot_bay.h` | A `MediaBay` made of slot devices, each with its own queue; `ImageSlot` for ROM modules and programs |
+| `cassette.h` | A cassette recorder: slot, deck, transport buttons, optional motor relay, status, recordings kept as CSW |
+| `z80_tape_skip.h` | Loader acceleration: whole passes of a loader's waiting loop taken out of the tape |
+| `matrix_keyboard.h` | A keyboard from one table: buttons, matrix, on-screen keyboard and default bindings |
+| `z80_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's Z80 |
+| `bus_domain.h` | The "System Bus" memory domain |
+
+All are written for Vitrine (GPL-3.0-or-later).
