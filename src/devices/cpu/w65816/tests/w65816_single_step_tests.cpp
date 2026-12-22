@@ -283,11 +283,11 @@ std::string run_case(TestBus& bus, W65816<TestBus>& cpu, const Case& test) {
   return problem;
 }
 
-// The start of a file: a megabyte at a time until it holds more than `limit` cases. Most take under a kilobyte, but the
+// The start of a file: 64 KB at a time until it holds more than `limit` cases. Most take under a kilobyte, but the
 // block moves' about a hundred, and the whole set is 2.5 GB.
 std::string read_file(const std::filesystem::path& path, int limit) {
   constexpr std::string_view kCaseKey = "\"name\"";
-  constexpr std::size_t kChunk = 1 << 20;
+  constexpr std::size_t kChunk = 1 << 16;
   std::ifstream in(path, std::ios::binary);
   std::string text;
   int cases = 0;
