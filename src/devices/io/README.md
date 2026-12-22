@@ -7,6 +7,7 @@ Shared input, output and bus-controller devices.
 | Folder | What |
 |---|---|
 | `adc0844/` | ADC0844 analogue-to-digital converter |
+| `adb/` | Apple Desktop Bus devices: a keyboard and a mouse |
 | `apple_rtc/` | Apple 343-0042 clock and battery RAM |
 | `cia6526/` | MOS 6526/8521 complex interface adapter |
 | `i8253/` | Intel 8253 programmable interval timer |

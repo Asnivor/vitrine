@@ -53,6 +53,8 @@ public:
   void write(std::uint8_t address, std::uint8_t value);
 
   [[nodiscard]] bool irq() const { return irq_active_; }
+  // False while no oscillator has its interrupt enabled, so that a machine need not look for one at every slot.
+  [[nodiscard]] bool may_interrupt() const { return irq_active_ || may_interrupt_; }
   [[nodiscard]] int enabled_oscillators() const { return enabled_; }
   // The last byte read from the wave memory, which its data bus still shows.
   [[nodiscard]] std::uint8_t bus() const { return bus_; }
@@ -89,6 +91,7 @@ private:
   // At the end of its table, or on a zero sample. True if the oscillator raised its end condition.
   bool advance(int number, Oscillator& oscillator, Oscillator& partner, std::uint8_t sample);
   void end_round();
+  void find_interrupts();
   void lose_stale_registers(int number);
   [[nodiscard]] std::uint8_t sample_at(std::uint32_t address) const;
 
@@ -99,6 +102,7 @@ private:
   std::uint8_t enabled_ = 1;
   std::uint8_t interrupt_oscillator_ = 0;
   bool irq_active_ = false;
+  bool may_interrupt_ = true;
   std::uint64_t interrupt_slot_ = 0;
   std::uint64_t slot_ = 0;
   std::uint8_t scan_ = kIdleScan;

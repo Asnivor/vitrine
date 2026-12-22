@@ -299,6 +299,8 @@ target_sources(vitrine_devices PRIVATE
   cpu/m740/m50740.inl
   cpu/m740/m740.h
   cpu/m740/m740.inl
+  io/adb/adb_device.cpp
+  io/adb/adb_device.h
   io/apple_rtc/apple_rtc.cpp
   io/apple_rtc/apple_rtc.h
   io/z8530gs/z8530gs.cpp
@@ -428,6 +430,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/w65816/tests/w65816_program_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/w65816/tests/w65816_single_step_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m740/tests/m740_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/adb/tests/adb_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/apple_rtc/tests/apple_rtc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/z8530gs/tests/z8530gs_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/es5503/tests/es5503_tests.cpp

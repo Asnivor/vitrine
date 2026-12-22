@@ -42,6 +42,7 @@ Es5503::Es5503(std::uint32_t clock, int channels) : clock_(clock), channels_(cha
 
 void Es5503::power_on() {
   oscillators_.fill({}); // dynamic registers that nothing has refreshed read as ones
+  may_interrupt_ = true;
   for (Oscillator& oscillator : oscillators_) {
     oscillator.refreshed = slot_;
   }
@@ -289,6 +290,7 @@ void Es5503::write(std::uint8_t address, std::uint8_t value) {
     // Halting it from outside raises no interrupt and starts no partner. Any write drops a waiting request.
     oscillator.interrupt_pending = false;
     oscillator.control = value;
+    find_interrupts();
     break;
   case 6:
     oscillator.table = (oscillator.table & 0xFF00) | ((value & 0x40) != 0 ? 0x10000u : 0u);
@@ -298,6 +300,13 @@ void Es5503::write(std::uint8_t address, std::uint8_t value) {
   default: // the data registers are read-only
     break;
   }
+}
+
+// Any oscillator with its interrupt enabled, whether it runs now or its partner may start it.
+void Es5503::find_interrupts() {
+  may_interrupt_ = std::any_of(oscillators_.begin(), oscillators_.end(), [](const Oscillator& oscillator) {
+    return (oscillator.control & kInterruptEnable) != 0;
+  });
 }
 
 void Es5503::sync_state(emu::StateArchive& archive) {
@@ -331,6 +340,9 @@ void Es5503::sync_state(emu::StateArchive& archive) {
     archive.sync_array("Output", std::span(output_));
     if (archive.is_reading() && (interrupt_oscillator_ >= kOscillators || scan_ >= kOscillators)) {
       throw emu::StateError("ES5503 oscillator number out of range");
+    }
+    if (archive.is_reading()) {
+      find_interrupts();
     }
   });
 }
