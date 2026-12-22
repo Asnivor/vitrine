@@ -417,6 +417,20 @@ inline constexpr BezelShape kAppleColorShapes[] = {
     {0.905f, 0.9788f, 0.935f, 0.9850f, BezelShape::Plate, 0x009DDC},
 };
 
+// The AppleColor RGB Monitor of the Apple IIGS (A2M6014), measured from a photograph of one on its machine (Wikimedia
+// Commons, "Apple Museum (Prague) Apple IIGS Woz (1986).jpg"): a platinum case with rounded corners and an even border,
+// a light stepped surround, and at the bottom nothing but the badge (six bands of colour here) and a slanting green
+// power lamp. A 12" tube.
+inline constexpr BezelShape kAppleRgbShapes[] = {
+    {0.131f, 0.9200f, 0.163f, 0.9267f, BezelShape::Plate, 0x61BB46},  // the badge
+    {0.131f, 0.9267f, 0.163f, 0.9333f, BezelShape::Plate, 0xFDB827},
+    {0.131f, 0.9333f, 0.163f, 0.9400f, BezelShape::Plate, 0xF5821F},
+    {0.131f, 0.9400f, 0.163f, 0.9467f, BezelShape::Plate, 0xE03A3E},
+    {0.131f, 0.9467f, 0.163f, 0.9533f, BezelShape::Plate, 0x963D97},
+    {0.131f, 0.9533f, 0.163f, 0.9600f, BezelShape::Plate, 0x009DDC},
+    {0.854f, 0.9170f, 0.864f, 0.9590f, BezelShape::Light, 0x3FD25A},  // the power lamp
+};
+
 // A Philips colour monitor of the CM8833 kind, as Philips' MSX computers were sold with in Europe (after a
 // photograph of a Philips MSX2 set-up at Play Expo 2013, Wikimedia Commons): an anthracite case with softly
 // rounded corners, a fairly thin surround, and a chin with the maker's badge (VITRINE here) at the left, the
@@ -724,6 +738,9 @@ inline constexpr BezelModel kBezelModels[] = {
     {"applecolor", "AppleColor Composite Monitor IIe", 0.18f, 0.18f, 0.22f, 0.40f, 0.07f, 0.05f, 0.82f, 0.012f, 0.05f,
      0xE6E3DA, 0xCAC6BC, bezel_detail::kAppleColorShapes, {}, 0.02f,
      {BezelTube::Slot, 400.0f, 0.3f}},  // a 13" composite colour tube, TV-grade (an estimate)
+    {"applergb", "AppleColor RGB Monitor", 0.186f, 0.184f, 0.244f, 0.228f, 0.097f, 0.128f, 0.88f, 0.04f, 0.035f,
+     0xD9D7D0, 0xC6C4BD, bezel_detail::kAppleRgbShapes, {}, 0.02f,
+     {BezelTube::Slot, 600.0f, 0.3f}},  // a 12" analogue RGB tube of 0.4 mm pitch (an estimate)
     // Approximate the Acorn colour monitor with the Philips tube and lower controls.
     {"akf12", "Acorn AKF12 colour monitor", 0.12f, 0.12f, 0.14f, 0.28f, 0.05f, 0.05f, 0.83f, 0.03f, 0.05f,
      0xDFDCD1, 0xBDBBAF, bezel_detail::kCm8833Shapes, bezel_detail::kAkf12Labels, -1.0f,

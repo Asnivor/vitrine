@@ -1944,6 +1944,9 @@ const BezelModel* App::machine_monitor() const {
     const auto& display = session_->settings().get_string("display");
     return find_bezel(display == "TV" ? "tv" : display == "1702" ? "c1702" : display == "1084S" ? "c1084s" : "off");
   }
+  if (core == "apple2gs") {
+    return find_bezel("applergb"); // the AppleColor RGB Monitor sold with it
+  }
   if (core == "apple2") {
     // Automatic: in colour a TV (as most were), a monochrome screen Apple's own: the Monitor IIc on a IIc, else
     // the Monitor II. Monitor: Apple's in colour too, the AppleColor Composite Monitor IIe.
