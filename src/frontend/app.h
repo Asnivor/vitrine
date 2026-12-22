@@ -26,6 +26,7 @@
 #include "host/avdump/ffmpeg_tool.h"
 #include "host/avdump/movie_video.h"
 #include "host/video/film_look.h"
+#include "host/video/beam.h"
 #include "host/config.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input/input_chain.h"
@@ -70,6 +71,7 @@ public:
     std::filesystem::path lua_script;       // run this Lua script alongside the machine
     std::string choose_core;                // select this core on the start screen
     bool show_shelf = false;                // the start screen with its games listed
+    double beam = 0;                        // CRT-like motion as if the display made this many refreshes a frame
     std::vector<std::filesystem::path> shelf_folders;  // these folders on the shelf, looked through at once
     std::string find_music;                 // scan this tape, disk or snapshot for music at start
     bool show_firmware = false;             // open the launcher's firmware page
@@ -126,6 +128,8 @@ private:
   void open_view();
   void open_speed();
   void apply_speed_settings();
+  void look_ahead(const emu::InputFrame& input);
+  void update_beam(bool new_frame);
   void update_present_mode();
   void change_speed(int direction);
   void run_unthrottled(Uint64 budget_ns);
@@ -471,6 +475,11 @@ private:
 
   Options options_;
   State state_ = State::Launcher;
+  const emu::VideoView* ahead_ = nullptr;  // instant response's picture, while it is newer than the machine's own
+  double ahead_seconds_ = 0;               // what looking ahead takes, smoothed
+  bool ahead_too_slow_ = false;            // it was given up for this session
+  host::BeamClock beam_clock_;
+  Uint64 frame_came_ns_ = 0;  // when the newest frame was first drawn
   std::unique_ptr<host::GameShelf> shelf_;
   std::string shelf_search_;
   std::vector<std::size_t> shelf_found_;                     // the games listed, by their index on the shelf

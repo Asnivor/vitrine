@@ -54,6 +54,8 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
       } else {
         throw std::runtime_error("--panel expects firmware, firmware:end or debug");
       }
+    } else if (arg == "--beam") {
+      options.beam = std::stod(std::string(value));
     } else if (arg == "--shelf") {
       options.show_shelf = true;
       if (!value.empty()) {

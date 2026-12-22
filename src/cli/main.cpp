@@ -177,6 +177,8 @@ options:
   --script FILE.lua       run: drive the core with a Lua script (stops when it ends;
                           --frames then defaults to unlimited); client.exit(n) sets the exit code
   --userdata key=value    values for the script's userdata.get (repeatable)
+  --look-ahead N          look N frames ahead after every frame, as instant response does (a check: the digest must
+                          stay the same)
   --game FILE             a game's file: run it on the machine it is for (give several for its disks or sides)
   --media slot=PATH       insert a medium before the first frame; repeating it for a slot (or
                           a zip of several) queues the rest behind the first
@@ -232,6 +234,7 @@ struct Args {
   std::vector<std::string> userdata;
   std::vector<std::string> media;
   std::vector<std::string> game;
+  int look_ahead = 0;
   std::string address = "127.0.0.1";
   std::uint16_t port = 47800;
   std::uint64_t watchdog_seconds = 0;
@@ -303,6 +306,8 @@ Args parse_args(int argc, char** argv) {
       args.script = value();
     } else if (opt == "--userdata") {
       args.userdata.emplace_back(value());
+    } else if (opt == "--look-ahead") {
+      args.look_ahead = static_cast<int>(parse_u64(opt, value()));
     } else if (opt == "--game") {
       args.game.emplace_back(value());
     } else if (opt == "--media") {
@@ -1543,6 +1548,7 @@ int cmd_run(const Args& args) {
   options.frames = args.frames;
   options.input_seed = args.input_seed;
   options.record_frames = !args.record_path.empty();
+  options.look_ahead = args.look_ahead;
   const auto record = host::run(session, options);
 
   std::printf("core        %s\n", record.core.c_str());

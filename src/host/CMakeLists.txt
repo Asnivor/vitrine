@@ -90,6 +90,8 @@ add_library(vitrine_host STATIC
   shelf/recognise.h
   shelf/start_game.cpp
   shelf/start_game.h
+  video/beam.cpp
+  video/beam.h
   video/film_look.cpp
   video/film_look.h
   video/picture_crop.cpp

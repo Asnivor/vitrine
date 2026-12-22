@@ -191,6 +191,12 @@ const emu::SettingsSchema& view_schema() {
                "slot or aperture-grille mask, at the tube's pitch). Off: the CRT style's scanlines and curve alone, on "
                "any monitor.",
                true);
+    s.add_enum("crt_motion", "CRT-like motion",
+               "On a display of 100 Hz or more: each refresh shows only what a tube's beam lights in that time, so moving "
+               "things are sharp instead of smeared. Bright: as bright as without. Sharp and Sharpest: clearer still, and "
+               "dimmer; turn the display up. It flickers as a CRT did: leave it off if flicker is a danger or a trouble "
+               "to you.",
+               "off", {{"off", "Off"}, {"bright", "Bright"}, {"sharp", "Sharp"}, {"sharpest", "Sharpest"}});
     s.add_enum("bezel", "Bezel",
                "The TV or monitor drawn around the picture, as the machine was usually seen (the Spectrum on a "
                "portable colour TV). Drawn in the window only, never in recorded video.",
@@ -355,6 +361,12 @@ const emu::SettingsSchema& speed_schema() {
                true);
     s.add_enum("speed", "Speed", "Emulation speed with the clock throttle.", "100",
                {{"50", "50%"}, {"75", "75%"}, {"100", "100%"}, {"150", "150%"}, {"200", "200%"}, {"400", "400%"}});
+    s.add_enum("run_ahead", "Instant response",
+               "Show the picture one or two frames early, as the machine will draw it if you keep the same keys down: what "
+               "you press shows sooner. Most games of the time answer a frame or two late by themselves, and 1 is safe with "
+               "nearly all; if things jump about as you change direction, choose less. Movies aren't affected. Takes two "
+               "or three times the computer's work, and turns itself off for a machine that is too much for it.",
+               "0", {{"0", "Off"}, {"1", "1 frame"}, {"2", "2 frames"}});
     s.add_enum("fast_forward_speed", "Fast-forward speed", "Speed while the fast-forward key is held.", "400",
                {{"150", "150%"}, {"200", "200%"}, {"400", "400%"}, {"800", "800%"}});
     s.add_enum("frame_skip", "Frame skip", "Draw only one frame in every N+1. 0 draws every frame.", "0",
@@ -1737,6 +1749,9 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
     session_ = std::make_unique<host::Session>(*factory, sync, settings, std::move(session_options));
     crop_.reset();
     drive_sounds_->reset();
+    ahead_ = nullptr;
+    ahead_seconds_ = 0;
+    ahead_too_slow_ = false;
     restore_save_ram();
     attach_printer();
     attach_midi();
@@ -4228,6 +4243,25 @@ void App::update_status() {
 //  - frame skip N: at most one frame in N+1 is drawn (with auto-minimise, only while behind).
 // Every frame's audio goes to the device when `with_audio` (`direct`: audio throttle, no rate control).
 // `racing` (away from normal speed): frames are heard only as the device has room (push_racing).
+// Instant response: the picture to show is the machine's a frame or two from now.
+void App::look_ahead(const emu::InputFrame& input) {
+  ahead_ = nullptr;
+  const int frames = speed_settings_.get_string("run_ahead")[0] - '0';
+  if (frames <= 0 || ahead_too_slow_ || racing() || state_ != State::Running) {
+    return;
+  }
+  const auto started = SDL_GetTicksNS();
+  ahead_ = session_->look_ahead(input, frames);
+  const double took = static_cast<double>(SDL_GetTicksNS() - started) * 1e-9;
+  ahead_seconds_ += (took - ahead_seconds_) * 0.02;
+  const Rational rate = session_->core().refresh_rate();
+  if (ahead_seconds_ > 0.6 * static_cast<double>(rate.den) / static_cast<double>(rate.num)) {
+    ahead_too_slow_ = true;
+    ahead_ = nullptr;
+    notify("Instant response is off: this machine takes too much of the computer's time for it");
+  }
+}
+
 void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
   const int skip = std::stoi(speed_settings_.get_string("frame_skip"));
   const bool auto_minimize = speed_settings_.get_bool("auto_minimize_skipping");
@@ -4266,6 +4300,7 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
     }
     if (render) {
       frame_ready_ = true;
+      look_ahead(input);
     }
     if (!options_.click_keys.empty()) {
       // the dev clicks: from the given frame, one on-screen key every 12 frames
@@ -4502,6 +4537,35 @@ void App::step_emulation() {
   run_frames(due, with_audio, false, !with_audio && racing_sound());
 }
 
+// CRT-like motion for the refresh about to be drawn: only in play at a steady speed, on a display with the refreshes for it.
+void App::update_beam(bool new_frame) {
+  const auto now = SDL_GetTicksNS();
+  if (new_frame) {
+    beam_clock_.frame();
+    frame_came_ns_ = now;
+  }
+  const auto& wanted = view_settings_.get_string("crt_motion");
+  const Rational rate = session_ ? session_->core().refresh_rate() : Rational{0, 1};
+  double machine_hz = rate.den > 0 ? static_cast<double>(rate.num) / static_cast<double>(rate.den) : 0;
+  machine_hz *= std::stoi(speed_settings_.get_string("speed")) / 100.0;
+  const SDL_DisplayMode* dm = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window_));
+  double refreshes = dm != nullptr && machine_hz > 0 ? dm->refresh_rate / machine_hz : 0;
+  bool on = wanted != "off" && state_ == State::Running && present_mode_ == SDL_GPU_PRESENTMODE_VSYNC &&
+            speed_settings_.get_string("throttle") != "vsync" && !racing();
+  if (options_.beam > 0) {
+    refreshes = options_.beam;
+    on = session_ != nullptr;
+  }
+  if (!on || refreshes < 1.9) {
+    beam_clock_.reset();
+    presenter_->set_beam({});
+    return;
+  }
+  const double since = static_cast<double>(now - frame_came_ns_) * 1e-9 * machine_hz;
+  const auto window = beam_clock_.refresh(1.0 / refreshes, since);
+  presenter_->set_beam(Presenter::Beam{window.from, window.to, wanted == "sharpest" ? 0.3 : wanted == "sharp" ? 0.55 : 1.0});
+}
+
 void App::render() {
   SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(device_);
   if (cmd == nullptr) {
@@ -4524,12 +4588,16 @@ void App::render() {
     SDL_CancelGPUCommandBuffer(cmd);  // minimised: nothing to draw into
     return;
   }
+  bool new_frame = false;
   if (presenter_->upload_pending(cmd)) {
     frame_ready_ = false;  // a loaded state's picture replaces the stale core buffer
   } else if (session_ && frame_ready_) {
-    presenter_->upload(cmd, crop_.frame(session_->core().video()));
+    presenter_->upload(cmd, crop_.frame(ahead_ != nullptr ? *ahead_ : session_->core().video()));
+    ahead_ = nullptr;
     frame_ready_ = false;
+    new_frame = true;
   }
+  update_beam(new_frame);
   Presenter::Mode mode = Presenter::Mode::Clear;
   if (session_ && state_ != State::Launcher) {
     // Paused, the game stays as it is under the menu bar and its dropdowns (no frosting).

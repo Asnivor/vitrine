@@ -138,6 +138,32 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
   return result;
 }
 
+const emu::VideoView* Session::look_ahead(const emu::InputFrame& input, int frames) {
+  if (frames <= 0 || replaying_ || debugger_ != nullptr || (movie_ && movie_->mode() == MovieMode::Play)) {
+    return nullptr;
+  }
+  if (const auto* recording = core_->service<emu::InputRecording>(); recording != nullptr && (recording->recording() || recording->playback().playing)) {
+    return nullptr;
+  }
+  look_buffer_.clear();
+  auto keep = emu::StateArchive::writer(look_buffer_);
+  core_->sync_state(keep);
+  for (int i = 0; i < frames; ++i) {
+    (void)core_->run_frame(input, {.render_video = i == frames - 1, .render_audio = false});
+  }
+  const auto seen = core_->video();
+  look_pixels_.resize(static_cast<std::size_t>(seen.width) * static_cast<std::size_t>(seen.height));
+  for (int y = 0; y < seen.height; ++y) {
+    std::ranges::copy(seen.row(y), look_pixels_.begin() + static_cast<std::ptrdiff_t>(y) * seen.width);
+  }
+  look_picture_ = seen;
+  look_picture_.pixels = look_pixels_.data();
+  look_picture_.pitch = seen.width;
+  auto back = emu::StateArchive::reader(look_buffer_);
+  core_->sync_state(back);
+  return &look_picture_;
+}
+
 FrameDigest Session::digest() const { return {hash_video(core_->video()), hash_audio(core_->audio()), last_lagged_}; }
 
 void Session::put_settings(emu::SettingsValues settings) {

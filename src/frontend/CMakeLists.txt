@@ -24,6 +24,7 @@ vitrine_add_shaders(vitrine_picture
   shaders/quad.vert.hlsl
   shaders/sharp_bilinear.frag.hlsl
   shaders/blur.frag.hlsl
+  shaders/beam.frag.hlsl
   shaders/crt.frag.hlsl
   shaders/bezel.frag.hlsl)
 # Development builds read ui/ straight from the source tree (see find_ui_dir()).

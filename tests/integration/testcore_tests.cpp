@@ -167,3 +167,25 @@ TEST_CASE("testcore state is complete: a reloaded session continues identically"
     REQUIRE(a.digest() == b.digest());
   }
 }
+
+TEST_CASE("Looking ahead shows the picture to come and changes nothing", "[testcore][look_ahead]") {
+  auto s = make_session(sync_values());
+  host::RunOptions options;
+  options.frames = 600;
+  options.input_seed = 1;
+  options.record_frames = false;
+  options.look_ahead = 2;
+  CHECK(to_hex(host::run(s, options).run_digest) == "9d882ac14c863910");
+
+  auto input = s.make_input();
+  s.run_frame(input);
+  const auto now = s.digest().video;
+  const auto* ahead = s.look_ahead(input, 2);
+  REQUIRE(ahead != nullptr);
+  const auto shown = host::hash_video(*ahead);
+  CHECK(shown != now);
+  s.run_frame(input);
+  s.run_frame(input);
+  CHECK(shown == s.digest().video);
+  CHECK(s.look_ahead(input, 0) == nullptr);
+}

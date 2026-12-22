@@ -72,6 +72,7 @@ RunRecord run(Session& session, const RunOptions& options) {
       record.per_frame.push_back({frame, d});
     }
     record.final_digest = d;
+    (void)session.look_ahead(input, options.look_ahead);
   }
   record.elapsed_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
   record.frames = options.frames;

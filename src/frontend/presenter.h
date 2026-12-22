@@ -34,6 +34,14 @@ public:
   Presenter(const Presenter&) = delete;
   Presenter& operator=(const Presenter&) = delete;
 
+  // CRT-like motion: each draw shows the light of one display refresh (host/video/beam.h) of the last frames uploaded.
+  // Without one, the newest frame as it is.
+  struct Beam {
+    double from = 0, to = 0;
+    double gain = 1;
+  };
+  void set_beam(const std::optional<Beam>& beam) { beam_ = beam; }
+
   // Copies a frame into the GPU texture. Call before draw(), outside any pass.
   void upload(SDL_GPUCommandBuffer* cmd, const emu::VideoView& video);
   // Queues a picture to show instead of the core's current buffer (a loaded state's framebuffer).
@@ -113,6 +121,7 @@ private:
   void ensure_blur_targets(std::uint32_t w, std::uint32_t h);
   void ensure_glow_targets();
   void make_glow(SDL_GPUCommandBuffer* cmd);
+  void light_beam(SDL_GPUCommandBuffer* cmd);
   void pass(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, bool clear, SDL_GPUGraphicsPipeline* pipeline,
             SDL_GPUTexture* source, const QuadUniforms& quad, const FragmentUniforms& params, const Rect* viewport,
             std::uint32_t target_w, std::uint32_t target_h);
@@ -126,6 +135,7 @@ private:
   SDL_GPUGraphicsPipeline* sharp_to_offscreen_ = nullptr;
   SDL_GPUGraphicsPipeline* blur_to_offscreen_ = nullptr;
   SDL_GPUGraphicsPipeline* crt_to_swapchain_ = nullptr;
+  SDL_GPUGraphicsPipeline* beam_to_lit_ = nullptr;
   SDL_GPUGraphicsPipeline* bezel_to_swapchain_ = nullptr;  // blended over the picture
   const BezelModel* bezel_ = nullptr;
   BezelTube tube_{};
@@ -136,7 +146,14 @@ private:
   int reserved_left_ = 0;
   int reserved_right_ = 0;
 
+  // The last three frames, for the beam; picture_ is the newest, and shown_ what is drawn: it, or the beam's light.
+  SDL_GPUTexture* frames_[3] = {};
+  int newest_ = 0;
+  int frames_filled_ = 0;
   SDL_GPUTexture* picture_ = nullptr;
+  SDL_GPUTexture* lit_ = nullptr;
+  SDL_GPUTexture* shown_ = nullptr;
+  std::optional<Beam> beam_;
   SDL_GPUTransferBuffer* transfer_ = nullptr;
   int tex_w_ = 0, tex_h_ = 0;
   int line_rows_ = 1;  // the picture's rows a scanline takes (VideoView::rows_per_line)

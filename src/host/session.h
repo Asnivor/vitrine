@@ -80,6 +80,12 @@ public:
 
   emu::FrameResult run_frame(const emu::InputFrame& input, emu::RunFlags flags = {});
 
+  // Instant response (docs/instant-response.md): the picture `frames` frames from now if the controls stay as they are. The
+  // machine runs that far and its state is put back, so call it once the last frame's sound and picture have been used:
+  // core().video() isn't part of the state and may show the picture ahead until the next frame. Null while a movie is
+  // playing or a debugger is attached. The picture is good until the next call.
+  [[nodiscard]] const emu::VideoView* look_ahead(const emu::InputFrame& input, int frames);
+
   // Digest of the most recent frame's video and audio.
   [[nodiscard]] FrameDigest digest() const;
 
@@ -279,6 +285,9 @@ private:
   bool replaying_ = false;           // following a route: not new play, and nothing outside hears of it
   bool save_ram_is_default_ = true;  // no battery-backed memory of the user's was put in
   std::vector<std::byte> capture_buffer_;  // reused every capture
+  std::vector<std::byte> look_buffer_;     // look_ahead's, reused
+  std::vector<std::uint32_t> look_pixels_;
+  emu::VideoView look_picture_;
   std::vector<InsertedMedia> media_;
   std::vector<MediaEvent> media_history_;
   std::vector<std::vector<std::size_t>> queue_sources_;  // per slot, per queue entry: its index in media_
