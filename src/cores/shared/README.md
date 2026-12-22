@@ -8,9 +8,13 @@ their own copies of the same code.
 |---|---|
 | `slot_bay.h` | A `MediaBay` made of slot devices, each with its own queue; `ImageSlot` for ROM modules and programs |
 | `cassette.h` | A cassette recorder: slot, deck, transport buttons, optional motor relay, status, recordings kept as CSW |
+| `disk_station.h` | A WD1793 with two drives, their slots and status; disks written back in the machine's raw format |
 | `z80_tape_skip.h` | Loader acceleration: whole passes of a loader's waiting loop taken out of the tape |
 | `matrix_keyboard.h` | A keyboard from one table: buttons, matrix, on-screen keyboard and default bindings |
 | `z80_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's Z80 |
+| `i8080_debug.h` | The same over a machine's 8080 |
+| `i8080_tape_skip.h` | Loader acceleration on the 8080, for any loader: a loop whose tape reads find nothing changed |
+| `machine_base.h` | What every core has: Reset and Power, frame and lag counters, sound, domains, services |
 | `bus_domain.h` | The "System Bus" memory domain |
 
 All are written for Vitrine (GPL-3.0-or-later).

@@ -42,6 +42,9 @@ void Cassette::sample(const emu::InputFrame& input) {
     }
     held_[index] = down;
   }
+  if (deck_.playing()) {
+    static_cast<void>(ear()); // the tape turns, and runs out, whether the machine listens or not
+  }
 }
 
 void Cassette::press(Button button) {

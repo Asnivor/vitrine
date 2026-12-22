@@ -19,6 +19,7 @@
 #include <iterator>
 #include <map>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -55,8 +56,8 @@ public:
       values.set(key, value);
     }
     try {
-      session_ = std::make_unique<host::Session>(*factory, values, emu::SettingsValues(factory->settings_schema()),
-                                                 options);
+      session_ =
+          std::make_unique<host::Session>(*factory, values, emu::SettingsValues(factory->settings_schema()), options);
     } catch (const std::exception& error) {
       const std::string message = error.what();
       if (message.find("firmware") != std::string::npos) {
@@ -100,6 +101,19 @@ public:
     run(gap);
   }
 
+  // A key with a shift, which goes down first, as a typist's does.
+  void press_shifted(const std::string& shift, const std::string& key, int hold = 4, int gap = 4) {
+    press({shift}, 3, 0);
+    press({shift, key}, hold, gap);
+  }
+  // Types on keys named "Key " and the character; a new line is Enter.
+  void type(std::string_view text, int hold = 4, int gap = 4) {
+    for (const char character : text) {
+      const std::string key = character == ' ' ? "Space" : character == '\n' ? "Enter" : std::string(1, character);
+      press({"Key " + key}, hold, gap);
+    }
+  }
+
   [[nodiscard]] std::uint8_t peek(std::uint16_t address, std::string_view domain = "System Bus") {
     auto* memory = session_->core().service<emu::MemoryDomains>()->find(domain);
     REQUIRE(memory != nullptr);
@@ -120,8 +134,7 @@ public:
         return index;
       }
     }
-    FAIL("no media slot " << id);
-    return 0;
+    throw std::out_of_range("no media slot " + std::string(id));
   }
   void insert(std::string_view slot_id, std::vector<std::uint8_t> image, const std::string& name) {
     session_->insert_media(slot(slot_id), std::move(image), name, name);

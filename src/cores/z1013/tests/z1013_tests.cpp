@@ -60,7 +60,7 @@ void type_membrane(TestMachine& machine, const std::string& text) {
   for (const char c : text) {
     const auto keys = membrane_keys(c);
     if (keys.size() == 2) {
-      machine.press({keys[0], keys[1]}, 6, 6);
+      machine.press_shifted(keys[0], keys[1], 6, 6);
     } else {
       machine.press({keys[0]}, 6, 6);
     }
@@ -148,8 +148,10 @@ TEST_CASE("Z 1013 models boot and their keyboards type (local)", "[z1013][local]
       INFO(after);
       CHECK(after.find("D F000 F007") != std::string::npos);
       char bytes[16];
-      std::snprintf(bytes, sizeof bytes, "F000 %02X %02X", machine.peek(0xF000), machine.peek(0xF001));
-      CHECK(after.find(bytes) != std::string::npos);
+      std::snprintf(bytes, sizeof bytes, "%02X %02X", machine.peek(0xF000), machine.peek(0xF001));
+      const auto address = after.rfind("F000 ");
+      REQUIRE(address != std::string::npos);
+      CHECK(after.find(bytes, address) != std::string::npos); // (Müller's puts the bytes on the next line)
       cores::testing::check_controls(machine);
     }
   }
@@ -182,7 +184,7 @@ TEST_CASE("Z 1013 tapes load through the monitor, accelerated or not (local)", "
       machine.press({"Play Tape"}, 1, 0);
       machine.press({"Key Enter"}, 6, 6);
       REQUIRE(machine.run_until([&] { return machine.peek(0xF0) == 'T'; }, 1000));
-      machine.run(accelerate ? 1 : 4);
+      machine.run(accelerate ? 1 : std::string(model) == "Z1013.01" ? 8 : 4); // the rest of the header
       machine.press({"Stop Tape"}, 1, 1); // the program follows a leader of its own: time to type
       type_membrane(machine, "L 200 457");
       machine.press({"Play Tape"}, 1, 0);

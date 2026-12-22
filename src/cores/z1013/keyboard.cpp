@@ -382,8 +382,10 @@ std::uint8_t Keyboard::rows(bool upper_half) const {
   if (column_ > 7) {
     return 0x0F;
   }
+  // Only the 8x8 keyboard has a switch between its halves, worked by port B's fourth bit; the membrane has four rows.
   const std::uint32_t keys = matrix_.line(column_);
-  return static_cast<std::uint8_t>(~(upper_half ? keys >> 4 : keys) & 0x0F);
+  const bool upper = upper_half && kind_ == KeyboardKind::Matrix8x8;
+  return static_cast<std::uint8_t>(~(upper ? keys >> 4 : keys) & 0x0F);
 }
 
 // The office keyboards: a diode coder turns the row into its number (from 1), negated, and the codes of several keys
