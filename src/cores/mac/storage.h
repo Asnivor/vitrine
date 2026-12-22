@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "devices/storage/ata/ata_device.h"
+#include "devices/storage/floppy/controllers/iwm/iwm.h"
+#include "devices/storage/floppy/drives/sony35/sony35.h"
+#include "devices/storage/floppy/formats/mac/mac_disk.h"
+#include "devices/storage/scsi/disk/scsi_disk.h"
+#include "devices/storage/scsi/ncr5380/ncr5380.h"
+#include "emu/media_queue.h"
+#include "emu/services.h"
+
+#include <array>
+#include <memory>
+
+namespace vitrine::cores::mac {
+
+// The Macintosh's disks: the IWM with its two Sony drives, and from the Plus the 5380 with a SCSI hard disk; and the
+// slots they appear as. Times are counts of the CPU's clock.
+class Storage final : public emu::MediaBay, public emu::DriveActivity, public emu::DriveLight {
+public:
+  // `iwm_scale`: the IWM's clock over the CPU's.
+  Storage(int clock, int iwm_scale, devices::Sony35Drive::Model drives, bool second_drive, bool scsi);
+
+  void reset(std::uint64_t now);
+  // The time, which the host's changes (a disk put in between frames) take effect at.
+  void set_time(std::uint64_t now) { now_ = now; }
+  // Once a scan line: the IWM's off-timer, and a disk that the computer has ejected.
+  void tick(std::uint64_t now);
+
+  std::uint8_t iwm_read(int address, std::uint64_t now);
+  void iwm_write(int address, std::uint8_t value, std::uint64_t now);
+  [[nodiscard]] std::uint8_t iwm_peek(int address) const { return iwm_.peek(address); }
+  void set_head_select(bool high, std::uint64_t now);
+  void set_speed(std::uint32_t milli_rpm, std::uint64_t now);
+  [[nodiscard]] const devices::Sony35Drive& drive(int index) const { return drives_[static_cast<std::size_t>(index)]; }
+
+  [[nodiscard]] devices::Ncr5380& scsi() { return scsi_; }
+  [[nodiscard]] const devices::Ncr5380& scsi() const { return scsi_; }
+
+  void sync_state(emu::StateArchive& archive);
+
+  // ---- DriveLight ----
+  [[nodiscard]] bool light_on() const override;
+  [[nodiscard]] std::string light_label() const override { return "Disk"; }
+  // ---- MediaBay ----
+  [[nodiscard]] std::span<const emu::MediaSlot> slots() const override { return slots_; }
+  std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override;
+  void select(std::size_t slot, std::optional<std::size_t> index) override;
+  void remove(std::size_t slot, std::size_t index) override;
+  [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override;
+  [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override;
+  [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override;
+  bool set_write_protected(std::size_t slot, bool on) override;
+  [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override;
+  // ---- DriveActivity ----
+  [[nodiscard]] std::vector<Drive> drives() const override;
+
+private:
+  static constexpr std::size_t kDrives = 2;
+  using Disk = std::shared_ptr<devices::MacDisk>;
+  using HardDisk = std::shared_ptr<devices::AtaImage>;
+
+  [[nodiscard]] bool is_hard_disk(std::size_t slot) const { return slot >= drive_count_; }
+  void insert(std::size_t slot);
+
+  std::uint64_t scale_;
+  std::uint64_t now_ = 0;
+  std::size_t drive_count_;
+  bool has_scsi_;
+  std::vector<emu::MediaSlot> slots_;
+  std::array<emu::MediaQueue<Disk>, kDrives> queues_;
+  emu::MediaQueue<HardDisk> hard_disks_;
+  std::array<devices::Sony35Drive, kDrives> drives_;
+  devices::Iwm iwm_;
+  devices::ScsiDisk hard_disk_;
+  devices::Ncr5380 scsi_;
+  std::uint64_t last_accesses_ = 0;
+  int hard_disk_light_ = 0;  // scan lines the light stays on for. Not state.
+};
+
+} // namespace vitrine::cores::mac

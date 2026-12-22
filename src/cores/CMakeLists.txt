@@ -742,6 +742,21 @@ target_link_libraries(vitrine_atarist PUBLIC vitrine::emu PRIVATE vitrine::devic
 vitrine_target_defaults(vitrine_atarist)
 target_link_libraries(vitrine_cores PRIVATE vitrine_atarist)
 
+vitrine_add_moira(vitrine_moira_mac vitrine::cores::mac
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_mac STATIC
+  mac/keyboard.cpp
+  mac/keyboard.h
+  mac/mac.cpp
+  mac/mac.h
+  mac/sound.cpp
+  mac/sound.h
+  mac/storage.cpp
+  mac/storage.h)
+target_link_libraries(vitrine_mac PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_moira_mac)
+vitrine_target_defaults(vitrine_mac)
+target_link_libraries(vitrine_cores PRIVATE vitrine_mac)
+
 add_library(vitrine_archimedes STATIC
   archimedes/floppy.cpp
   archimedes/floppy.h

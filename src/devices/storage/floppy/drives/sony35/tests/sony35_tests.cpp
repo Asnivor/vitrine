@@ -152,6 +152,14 @@ TEST_CASE("Sony 3.5\" drive: the flux comes once a revolution where the cells ar
     ++counted;
   }
   CHECK(std::abs(static_cast<int>(counted) - static_cast<int>(reversals)) <= 1);
+  // whichever clock it is asked from, a reversal is never missed: the last clock before it, or its own
+  std::uint64_t asked = 1000;
+  for (int i = 0; i < 20000; ++i) {
+    const std::uint64_t next = drive.next_flux(asked);
+    REQUIRE(drive.next_flux(next - 1) == next);
+    REQUIRE(drive.next_flux(next) == next);
+    asked = next + 1;
+  }
   CHECK(shortest >= 15);
 }
 

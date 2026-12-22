@@ -140,8 +140,15 @@ std::uint64_t Sony35Drive::next_flux(std::uint64_t time) {
       // the reversal is in the middle of its cell
       const std::uint64_t place =
           (revolution << kAngleBits) + ((std::uint64_t{cell} * 2 + 1) << (kAngleBits - 1)) / count;
-      if (place >= angle) {
-        return base_time_ + (place - base_angle_ + angle_per_clock_ - 1) / angle_per_clock_;
+      // It is heard at the first whole clock after it, and by then the disk has turned a little further: so it is
+      // that clock, not the angle, that says whether it is still to come.
+      if (place + angle_per_clock_ > base_angle_) {
+        const std::uint64_t heard =
+            place <= base_angle_ ? base_time_
+                                 : base_time_ + (place - base_angle_ + angle_per_clock_ - 1) / angle_per_clock_;
+        if (heard >= time) {
+          return heard;
+        }
       }
     }
     quiet = flux ? 0 : quiet + 1;
