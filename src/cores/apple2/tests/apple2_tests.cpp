@@ -433,3 +433,51 @@ TEST_CASE("Apple II state replays keyboard, video and audio (local)", "[apple2]"
   CHECK(s->save_state() == end);
   CHECK(s->digest() == digest);
 }
+
+// Apple's colours by name (the Apple II Reference Manual): which four dots of a colour cycle are lit.
+TEST_CASE("Apple II hi-res and lo-res colours have their documented hues", "[apple2]") {
+  struct Rgb {
+    int r, g, b;
+  };
+  const auto shown = [](std::uint8_t even, std::uint8_t odd, bool hires) {
+    auto video = std::make_unique<cores::apple2::Video>();
+    video->settings("NTSC");
+    for (unsigned line = 0; line < 192; ++line) {
+      video->start_line();
+      for (unsigned column = 0; column < 40; ++column) {
+        video->cell(line, column, (column & 1) != 0 ? odd : even, 0, false, hires, false, false, false, false, {});
+      }
+    }
+    video->render();
+    const auto view = video->view();
+    int r = 0, g = 0, b = 0;
+    const auto start = static_cast<std::size_t>(100 * cores::apple2::Video::kWidth + cores::apple2::Video::kLeft + 280);
+    for (std::size_t i = 0; i < 16; ++i) {
+      const auto p = view.pixels[start + i];
+      r += (p >> 16) & 255;
+      g += (p >> 8) & 255;
+      b += p & 255;
+    }
+    return Rgb{r / 16, g / 16, b / 16};
+  };
+  const auto check = [&](const char* what, Rgb c, bool right) {
+    INFO(what << ": " << c.r << ' ' << c.g << ' ' << c.b);
+    CHECK(right);
+  };
+  auto c = shown(0x2A, 0x55, true);
+  check("HCOLOR 1, green", c, c.g > c.r + 40 && c.g > c.b + 40);
+  c = shown(0x55, 0x2A, true);
+  check("HCOLOR 2, violet", c, c.b > c.g + 40 && c.r > c.g + 40);
+  c = shown(0xAA, 0xD5, true);
+  check("HCOLOR 5, orange", c, c.r > c.g + 40 && c.g > c.b + 40);
+  c = shown(0xD5, 0xAA, true);
+  check("HCOLOR 6, blue", c, c.b > c.g + 40 && c.g > c.r + 40);
+  c = shown(0x11, 0x11, false);
+  check("COLOR 1, magenta", c, c.r > c.g + 40 && c.b > c.g);
+  c = shown(0x22, 0x22, false);
+  check("COLOR 2, dark blue", c, c.b > c.r + 40 && c.b > c.g + 40);
+  c = shown(0x44, 0x44, false);
+  check("COLOR 4, dark green", c, c.g > c.r + 40 && c.g > c.b);
+  c = shown(0x88, 0x88, false);
+  check("COLOR 8, brown", c, c.r > c.b + 40 && c.g > c.b);
+}

@@ -173,7 +173,7 @@ MAME or AppleWin source was incorporated. The Pravetz keyboards are from photogr
 
 ## Open items
 
-- Compare blanking addresses, composite colour phase and double-resolution output
+- Compare blanking addresses and double-resolution output
   against hardware. Expand mid-line switch and timing-sensitive software tests.
 - The Disk II's logic state sequencer and weak bits now follow the 341-0028 PROM
   and the MC3470 amplifier, and the protected WOZ originals boot through it. Not
@@ -195,3 +195,7 @@ MAME or AppleWin source was incorporated. The Pravetz keyboards are from photogr
   dot in bit 6. The IIe's video ROMs hold it in bit 0, which the video draws first. The II/II+ font's seven dots
   are now turned round as it loads (`firmware.h`). Checked by eye: DOS 3.3's System Master banner on the II+ and the
   IIe, and Choplifter's title in NTSC colour.
+- **Every colour was one dot out** (fixed 2026-12-22; found by comparing with the Apple IIGS core). HCOLOR 1, 2, 5 and
+  6 drew orange, blue, violet and green instead of green, violet, orange and blue: the decoder's subcarrier phase was
+  a quarter of a cycle late. A test now holds the four hi-res and the four single-dot lo-res colours to the names in
+  Apple's manual.
