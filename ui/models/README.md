@@ -104,6 +104,7 @@ The Pentagon 128 has no picture: Commons has no freely licensed photograph of on
 | `mz80b/MZ-80B.png` | [Sharp MZ-80B.jpg](https://commons.wikimedia.org/wiki/File:Sharp_MZ-80B.jpg). Cut out from its white background | teclas.org (Flickr) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
 | `mc10/Alice90.png` | [Alice 90 console.jpg](https://commons.wikimedia.org/wiki/File:Alice_90_console.jpg). A close view of the keyboard and case | Museo8bits | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5) |
 | `super80/super80.png`, `super80d.png`, `super80e.png`, `super80m.png`, `super80r.png`, `super80v.png` | [Dick Smith Super 80 kit computer.JPG](https://commons.wikimedia.org/wiki/File:Dick_Smith_Super_80_kit_computer.JPG). The kit in its case, open: every variant was this board and keyboard, with its own ROMs and video options | GFHandel | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `mz/MZ-1500.png` | [MZ-1500.jpg](https://commons.wikimedia.org/wiki/File:MZ-1500.jpg). Cut out along its edges | うぃき野郎 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `microbee/mbee.png`, `microbee/mbeeic.png` | [Microbee32K IC.png](https://commons.wikimedia.org/wiki/File:Microbee32K_IC.png). The Series 1 case the 16K Standard and 32K IC shared | Suzy Jackson (Suzyj) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `microbee/mbee56.png` | [Microbee Computer-In-A-Book.jpg](https://commons.wikimedia.org/wiki/File:Microbee_Computer-In-A-Book.jpg). The disk-based Computer-In-A-Book with its drives and monitor, cut out from the white background. No free photographs of the PC85 or 128K were found | Bilby | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
 | `sc3000/SC-3000.png`, `sc3000/SC-3000PAL.png` | [Sega SC-3000 wb (shadow removed version).jpg](https://commons.wikimedia.org/wiki/File:Sega_SC-3000_wb_%28shadow_removed_version%29.jpg) | Bilby; cut-out and shadow removal by Xiejunmingsa | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
@@ -158,5 +159,5 @@ FM-77AV, the Sharp MZ-2500 and MZ-2520, the Casio PV-2000, the Philips VG5000 (o
 opened), the Amiga 4000 (only on cluttered desks, or a later black clone) and the CDTV (only under its monitor, with
 labels or its remote on top). Also searched without a usable result: the SX-64 (only on a wooden floor or a
 cloth that GrabCut can't separate cleanly), the TO9 (Commons' "TO9" is a TO9+), the Ohio Scientific Challenger 1P and
-UK101, the CBM P500 and 700 series, the Philips NMS 8245, the Sony HB-F1XD and HB-F1XV, the X1turbo and the MZ-1500
+UK101, the CBM P500 and 700 series, the Philips NMS 8245, the Sony HB-F1XD and HB-F1XV, the X1turbo
 (cut off by the frame), the Hector HRX and MX models, the Interact and Victor, and the Microtan's Micron. The Coleco Adam has one model and starts without the picker.

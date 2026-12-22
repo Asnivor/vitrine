@@ -74,6 +74,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/thomson/tests/disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/thomson/tests/second_generation_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mz/tests/mz_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/mz/tests/mz1500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mz/tests/gdg_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mz80b/tests/mz80b_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mc10/tests/mc10_tests.cpp
