@@ -83,6 +83,18 @@ private:
   std::uint64_t track_;
 };
 
+// An Apple II's 5.25-inch disk with the sectors of each track in the other of its two orders: DOS 3.3's or ProDOS's.
+// The same swap goes either way.
+class AppleOrderSource : public Source {
+public:
+  explicit AppleOrderSource(std::shared_ptr<const Source> whole) : whole_(std::move(whole)) {}
+  [[nodiscard]] std::uint64_t size() const override { return whole_->size(); }
+  bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override;
+
+private:
+  std::shared_ptr<const Source> whole_;
+};
+
 // A partition of another.
 class PartSource : public Source {
 public:

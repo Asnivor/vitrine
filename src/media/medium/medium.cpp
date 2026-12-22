@@ -59,8 +59,8 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
     }
   }
   // the surest marks first; DFS has the least of one
-  for (const auto open :
-       {open_iso9660, open_amiga_dos, open_pfs3, open_trdos, open_mgt, open_cbm_dos, open_fat, open_acorn_dfs}) {
+  for (const auto open : {open_iso9660, open_mac, open_amiga_dos, open_pfs3, open_prodos, open_apple_dos, open_trdos,
+                          open_mgt, open_cbm_dos, open_fat, open_acorn_dfs}) {
     if (auto files = open(source)) {
       return files;
     }
@@ -98,6 +98,36 @@ void amiga_partitions(const std::shared_ptr<const Source>& disk, std::vector<Vol
     v.offset = env(9) * cylinder;
     v.size = std::min((env(10) - env(9) + 1) * cylinder, disk->size() - v.offset);
     out.push_back(std::move(v));
+  }
+}
+
+// Volumes from a Macintosh's partition map: a block for each, from the second on.
+void mac_partitions(const std::shared_ptr<const Source>& disk, std::vector<Volume>& out) {
+  std::uint32_t count = 1;
+  for (std::uint32_t i = 1; i <= count && i < 128; ++i) {
+    const auto p = disk->bytes(std::uint64_t{i} * 512, 512);
+    if (p[0] != 'P' || p[1] != 'M') {
+      return;
+    }
+    count = be32(p, 4);
+    const auto text = [&](std::size_t at) {
+      std::string s;
+      for (std::size_t n = 0; n < 32 && p[at + n] != 0; ++n) {
+        s += p[at + n] >= 0x20 && p[at + n] < 0x7F ? static_cast<char>(p[at + n]) : '?';
+      }
+      return s;
+    };
+    Volume v;
+    v.name = text(16);
+    v.type = text(48);
+    v.offset = std::uint64_t{be32(p, 8)} * 512;
+    v.size = std::min(std::uint64_t{be32(p, 12)} * 512, disk->size() - std::min(v.offset, disk->size()));
+    if (v.name.empty()) {
+      v.name = std::format("partition {}", i);
+    }
+    if (v.type != "Apple_partition_map" && v.type != "Apple_Free" && v.size != 0) {
+      out.push_back(std::move(v));
+    }
   }
 }
 
@@ -237,6 +267,11 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       if (data != nullptr) {
         decode(m, *f, *data);
       }
+    } else if (f->id == "dc42") {
+      m.sectors = std::make_shared<PartSource>(whole, 84, be32(whole->bytes(64, 4), 0));
+    } else if (f->id == "2mg") {
+      const auto h = whole->bytes(0, 64);
+      m.sectors = std::make_shared<PartSource>(whole, le32(h, 24), le32(h, 28));
     } else if (!is_one_of(f->id, {"stx", "msa", "dms", "atr", "atx", "imd", "woz", "vdk", "adz"})) {
       m.sectors = whole;
     }
@@ -251,6 +286,8 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
   }
   if (f->id == "rdb") {
     amiga_partitions(m.sectors, m.volumes);
+  } else if (f->id == "apm") {
+    mac_partitions(m.sectors, m.volumes);
   } else if (f->id == "mbr") {
     pc_partitions(m.sectors, m.volumes);
   } else if (f->id == "dsd") {

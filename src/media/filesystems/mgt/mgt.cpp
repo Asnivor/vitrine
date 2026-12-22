@@ -79,7 +79,7 @@ public:
                                                              "128K snapshot",
                                                              "Opentype",
                                                              "execute",
-                                                             "",
+                                                             "UNI-DOS folder (not opened)",
                                                              "",
                                                              "",
                                                              "",

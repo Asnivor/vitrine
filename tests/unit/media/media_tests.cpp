@@ -347,6 +347,200 @@ TEST_CASE("Media: a +D disk's files without their headers", "[media]") {
   CHECK(data.bytes == file);
 }
 
+TEST_CASE("Media: Apple II disks, with their sectors in either order", "[media]") {
+  const auto swapped = [](const Bytes& d) {
+    Bytes o(d.size());
+    for (std::size_t s = 0; s < d.size() / 256; ++s) {
+      const auto n = s % 16, to = s - n + (n == 0 || n == 15 ? n : 15 - n);
+      std::copy_n(d.begin() + static_cast<std::ptrdiff_t>(s * 256), 256,
+                  o.begin() + static_cast<std::ptrdiff_t>(to * 256));
+    }
+    return o;
+  };
+  SECTION("DOS 3.3") {
+    const auto file = pattern(300);
+    Bytes d(143360);
+    const auto place = [](std::size_t track, std::size_t sector) { return (track * 16 + sector) * 256; };
+    const auto v = place(17, 0), c = place(17, 15), l = place(18, 1);
+    d[v + 1] = 17;
+    d[v + 2] = 15;
+    d[v + 6] = 254;
+    d[v + 0x27] = 122;
+    d[v + 0x34] = 35;
+    d[v + 0x35] = 16;
+    d[v + 0x37] = 1;
+    d[v + 0x38] = 0xFF; // eight sectors free on track 0
+    d[c + 11] = 18;
+    d[c + 12] = 1;
+    d[c + 13] = 0x84; // locked, binary
+    for (std::size_t i = 0; i < 30; ++i) {
+      d[c + 14 + i] = static_cast<std::uint8_t>((i < 5 ? "HELLO"[i] : ' ') | 0x80);
+    }
+    d[c + 44] = 3;
+    d[l + 12] = 19;
+    d[l + 13] = 0;
+    d[l + 14] = 20;
+    d[l + 15] = 5;
+    d[place(19, 0) + 1] = 0x20; // to $2000
+    d[place(19, 0) + 2] = 300 - 256;
+    d[place(19, 0) + 3] = 1;
+    std::copy_n(file.begin(), 252, d.begin() + static_cast<std::ptrdiff_t>(place(19, 0)) + 4);
+    std::copy(file.begin() + 252, file.end(), d.begin() + static_cast<std::ptrdiff_t>(place(20, 5)));
+    for (const auto& image : {d, swapped(d)}) {
+      const auto m = media::open_medium(image, "x.dsk");
+      const auto& files = files_of(m);
+      CHECK(files.name() == "Apple DOS 3.3");
+      CHECK(files.free_bytes() == 2048);
+      const auto list = files.list();
+      REQUIRE(list.size() == 1);
+      CHECK(list[0].name == "HELLO");
+      CHECK(list[0].kind == "binary A$2000");
+      CHECK(files.read(list[0]).bytes == file);
+    }
+  }
+  SECTION("ProDOS") {
+    const auto file = pattern(700);
+    Bytes d(143360);
+    const auto block = [](std::size_t n) { return n * 512; };
+    const auto word = [&](std::size_t at, unsigned value) {
+      d[at] = static_cast<std::uint8_t>(value);
+      d[at + 1] = static_cast<std::uint8_t>(value >> 8);
+    };
+    d[block(2) + 4] = 0xF4;
+    put(d, block(2) + 5, "WORK");
+    d[block(2) + 0x23] = 39;
+    d[block(2) + 0x24] = 13;
+    word(block(2) + 0x27, 6);
+    word(block(2) + 0x29, 280);
+    d[block(6)] = 0x0F;
+    const auto entry = [&](std::size_t at, unsigned storage, std::string_view n, unsigned type, unsigned key,
+                           unsigned size) {
+      d[at] = static_cast<std::uint8_t>(storage << 4 | n.size());
+      put(d, at + 1, n);
+      d[at + 0x10] = static_cast<std::uint8_t>(type);
+      word(at + 0x11, key);
+      word(at + 0x15, size);
+      word(at + 0x21, 86 << 9 | 9 << 5 | 15);
+    };
+    entry(block(2) + 4 + 39, 0xD, "GAMES", 0x0F, 10, 512);
+    d[block(10) + 4] = 0xE5;
+    entry(block(10) + 4 + 39, 2, "ONE", 0x04, 20, 700);
+    d[block(20)] = 50;
+    d[block(20) + 1] = 40;
+    std::copy_n(file.begin(), 512, d.begin() + static_cast<std::ptrdiff_t>(block(50)));
+    std::copy(file.begin() + 512, file.end(), d.begin() + static_cast<std::ptrdiff_t>(block(40)));
+    for (const auto& image : {d, swapped(d)}) {
+      const auto m = media::open_medium(image, "x.po");
+      const auto& files = files_of(m);
+      CHECK(files.name() == "ProDOS");
+      CHECK(files.label() == "WORK");
+      CHECK(files.free_bytes() == 4u * 512);
+      const auto one = media::find_file(files, "games/one");
+      REQUIRE(one);
+      CHECK(one->kind == "TXT");
+      CHECK(one->date == "1986-09-15 00:00:00");
+      CHECK(files.read(*one).bytes == file);
+    }
+  }
+}
+
+TEST_CASE("Media: Macintosh disks, flat and with folders, and both forks", "[media]") {
+  const auto file = pattern(700), resource = pattern(90);
+  SECTION("MFS, in a DiskCopy file") {
+    Bytes d(409600);
+    be16(d, 1024, 0xD2D7);
+    be16(d, 1024 + 14, 4);
+    be16(d, 1024 + 16, 12);
+    be16(d, 1024 + 18, 391);
+    be32(d, 1024 + 20, 1024);
+    be16(d, 1024 + 28, 16);
+    be16(d, 1024 + 34, 100);
+    d[1024 + 36] = 4;
+    put(d, 1024 + 37, "Disk");
+    d[1024 + 64] = 0x00; // block 2 is the last of its chain, and so is block 3
+    d[1024 + 65] = 0x10;
+    d[1024 + 66] = 0x01;
+    const std::size_t e = 4 * 512;
+    d[e] = 0x80;
+    put(d, e + 2, "TEXTttxt");
+    be16(d, e + 22, 2);
+    be32(d, e + 24, 700);
+    be16(d, e + 32, 3);
+    be32(d, e + 34, 90);
+    d[e + 50] = 6;
+    put(d, e + 51, "Read\x8E!"); // e acute
+    std::ranges::copy(file, d.begin() + 16 * 512);
+    std::ranges::copy(resource, d.begin() + 18 * 512);
+    Bytes copy(84);
+    copy[0] = 4;
+    be32(copy, 64, 409600);
+    copy[82] = 1;
+    copy.insert(copy.end(), d.begin(), d.end());
+    const auto m = media::open_medium(copy, "x.image");
+    CHECK(m.format()->id == "dc42");
+    const auto& files = files_of(m);
+    CHECK(files.name() == "Macintosh MFS");
+    CHECK(files.label() == "Disk");
+    const auto list = files.list();
+    REQUIRE(list.size() == 2);
+    CHECK(list[0].name == "Read\xC3\xA9!");
+    CHECK(list[0].kind == "type TEXT, creator ttxt");
+    CHECK(files.read(list[0]).bytes == file);
+    CHECK(list[1].kind == "resource fork");
+    CHECK(files.read(list[1]).bytes == resource);
+  }
+  SECTION("HFS") {
+    Bytes d(819200);
+    be16(d, 1024, 0x4244);
+    be16(d, 1024 + 18, 1590);
+    be32(d, 1024 + 20, 512);
+    be16(d, 1024 + 28, 5);
+    be16(d, 1024 + 34, 7);
+    d[1024 + 36] = 4;
+    put(d, 1024 + 37, "Work");
+    be32(d, 1024 + 146, 1024); // the catalogue: blocks 10 and 11
+    be16(d, 1024 + 150, 10);
+    be16(d, 1024 + 152, 2);
+    const std::size_t head = 15 * 512, leaf = 16 * 512;
+    be32(d, head + 24, 1);
+    d[leaf + 8] = 0xFF;
+    be16(d, leaf + 10, 2);
+    be16(d, leaf + 510, 14);
+    const std::size_t folder = leaf + 14; // a key of 6 + 5, then the folder's record
+    d[folder] = 11;
+    be32(d, folder + 2, 2);
+    d[folder + 6] = 5;
+    put(d, folder + 7, "Games");
+    d[folder + 12] = 1;
+    be32(d, folder + 18, 20);
+    be16(d, leaf + 508, 14 + 12 + 70);
+    const std::size_t one = leaf + 14 + 12 + 70;
+    d[one] = 9;
+    be32(d, one + 2, 20);
+    d[one + 6] = 3;
+    put(d, one + 7, "One");
+    const auto r = one + 10;
+    d[r] = 2;
+    be32(d, r + 20, 21);
+    be32(d, r + 26, 700);
+    be16(d, r + 74, 30); // two runs of a block
+    be16(d, r + 76, 1);
+    be16(d, r + 78, 40);
+    be16(d, r + 80, 1);
+    be16(d, leaf + 506, static_cast<unsigned>(r + 102 - leaf));
+    std::copy_n(file.begin(), 512, d.begin() + 35 * 512);
+    std::copy(file.begin() + 512, file.end(), d.begin() + 45 * 512);
+    const auto m = media::open_medium(d, "x.img");
+    const auto& files = files_of(m);
+    CHECK(files.name() == "Macintosh HFS");
+    const auto found = media::find_file(files, "Games/One");
+    REQUIRE(found);
+    const auto data = files.read(*found);
+    CHECK(data.whole());
+    CHECK(data.bytes == file);
+  }
+}
+
 TEST_CASE("Media: a CD's files", "[media]") {
   const auto file = pattern(3000);
   Bytes d(24 * 2048);

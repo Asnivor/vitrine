@@ -46,14 +46,22 @@ vitrine-cli media extract <file> [path] --to <folder> [--part N]
 | TR-DOS | TRD and SCL, and any dump of one |
 | +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers |
 | Acorn DFS | BBC Micro, Electron and Atom; each side of a DSD is a volume |
+| Apple DOS 3.3, ProDOS | 5.25-inch images in either sector order; ProDOS on any disk, with resource forks |
+| Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` |
 | ISO 9660 | CDs as ISO or CHD, with Joliet's long names |
 
-Partition tables: the Amiga's (RDB) and the PC's (MBR, with logical partitions).
+Partition tables: the Amiga's (RDB), the Macintosh's and the PC's (MBR, with logical partitions).
+
+## How well it reads
+
+A sample of 245 real disks that hold a known filing system, from 13 machines, gave about 7,500 files. 22 of them came off damaged,
+each with its reason. The ones looked into were damaged, protected or cut short on the disk itself.
 
 ## Not yet
 
-- Filing systems: SFS (Amiga), Opus, MDOS, ADFS, Apple DOS and ProDOS, HFS, QDOS, Human68k, and the rest of the plan's list.
+- Filing systems: SFS (Amiga), Opus, MDOS, ADFS, HFS Plus, QDOS, Human68k, and the rest of the plan's list.
 - Looking inside MSA, STX, DMS, ATR, ATX, ImageDisk, WOZ and cue sheet images, and tapes. They are identified only.
 - A CHD of a hard disk: it says so, but can't be looked into. DFS disks with 62 files show the first 31.
+- UNI-DOS's folders on a +D disk are listed but not opened.
 - An ADF that boots its own way has no filing system, so it stays *likely*.
 - Changing, converting and creating images, and the screens in Vitrine.

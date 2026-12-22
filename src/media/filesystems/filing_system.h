@@ -61,6 +61,10 @@ public:
 [[nodiscard]] std::unique_ptr<FilingSystem> open_acorn_dfs(std::shared_ptr<const Source> source); // one side of a disk
 [[nodiscard]] std::unique_ptr<FilingSystem> open_trdos(std::shared_ptr<const Source> source);
 [[nodiscard]] std::unique_ptr<FilingSystem> open_mgt(std::shared_ptr<const Source> source);
+[[nodiscard]] std::unique_ptr<FilingSystem>
+open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
+[[nodiscard]] std::unique_ptr<FilingSystem> open_prodos(std::shared_ptr<const Source> source);  // the same
+[[nodiscard]] std::unique_ptr<FilingSystem> open_mac(std::shared_ptr<const Source> source);     // MFS and HFS
 [[nodiscard]] std::unique_ptr<FilingSystem> open_iso9660(std::shared_ptr<const Source> source); // from the disc's start
 // `layout`: the disk's sectors, when they are known; the CPC's formats go by their numbers.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_cpm(std::shared_ptr<const Source> source, const FluxLayout& layout);
