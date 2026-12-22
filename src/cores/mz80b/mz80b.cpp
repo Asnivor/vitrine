@@ -889,7 +889,7 @@ public:
                                 "MZ-80B",
                                 "Vitrine contributors",
                                 "Sharp MZ-80B, MZ-2000 and MZ-2200. Load BASIC or a game from the cassette deck.",
-                                "Sharp"};
+                                "Sharp", 1981};
     return kInfo;
   }
   const SettingsSchema& sync_schema() const override {

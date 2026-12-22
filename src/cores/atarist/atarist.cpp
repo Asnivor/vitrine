@@ -1019,7 +1019,7 @@ public:
                                 "Atari ST",
                                 "Vitrine contributors",
                                 "The 520 and 1040 STFM, Mega ST, 520 STE and 1040 STE with TOS and GEM.",
-                                "Atari"};
+                                "Atari", 1985};
     return kInfo;
   }
   const SettingsSchema& sync_schema() const override {

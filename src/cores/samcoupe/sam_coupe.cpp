@@ -2256,7 +2256,7 @@ public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"samcoupe", "", "SAM Coupé", "SAM Coupé", "Vitrine contributors",
                                 "The SAM Coupé (256K and 512K) and the SAM Élite.",
-                                "MGT"};
+                                "MGT", 1989};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

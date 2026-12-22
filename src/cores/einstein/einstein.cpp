@@ -1281,7 +1281,7 @@ public:
                                 "Vitrine contributors",
                                 "The Tatung Einstein TC-01: a Z80 with a TMS9929A, an AY-3-8910 and 3-inch disks, "
                                 "running MOS 1.2 or 1.21.",
-                                "Tatung"};
+                                "Tatung", 1984};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

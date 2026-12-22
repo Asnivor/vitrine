@@ -1230,7 +1230,7 @@ public:
                                 "Vitrine contributors",
                                 "The Enterprise 64 and Enterprise 128 home computers: EXOS, Nick's video and Dave's "
                                 "sound.",
-                                "Enterprise"};
+                                "Enterprise", 1985};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

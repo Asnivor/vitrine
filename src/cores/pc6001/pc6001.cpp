@@ -1513,7 +1513,7 @@ public:
                                 "PC-6001",
                                 "Vitrine contributors",
                                 "NEC PC-6001, American PC-6001A Trek, PC-6001mkII and mkIISR.",
-                                "NEC"};
+                                "NEC", 1981};
     return kInfo;
   }
   const SettingsSchema& sync_schema() const override {

@@ -1180,7 +1180,7 @@ private:
                  "Commodore PET / CBM",
                  "Vitrine contributors",
                  "Commodore's PET 2001, 2001N, CBM 3032, 4032, 8032 and 8096 with their built-in screens.",
-                 "Commodore"};
+                 "Commodore", 1977};
   SettingsSchema sync_, settings_;
   std::vector<FirmwareRequirement> firmware_;
 };

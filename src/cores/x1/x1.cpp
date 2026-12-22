@@ -1124,7 +1124,7 @@ public:
                                 "X1",
                                 "Vitrine contributors",
                                 "Sharp X1 (CZ-800C, X1C, X1D, X1Cs, X1Ck, X1F and X1G) and X1 turbo models 40 and 10.",
-                                "Sharp"};
+                                "Sharp", 1982};
     return kInfo;
   }
   const SettingsSchema& sync_schema() const override {

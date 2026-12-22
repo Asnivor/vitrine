@@ -17,8 +17,9 @@
 
 #include <algorithm>
 #include <map>
-#include <set>
+#include <sstream>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace vitrine::frontend {
@@ -32,8 +33,7 @@ constexpr Uint64 kMenuButtonMilliseconds = 2500;
 struct ModelRow {
   Rml::String value;
   Rml::String label;
-  bool last = false;
-  Rml::String image;  // ui/models/<core>/<value>.png as an absolute path, or empty
+  bool selected = false;
 };
 
 struct FirmwareLink {
@@ -126,24 +126,17 @@ KeySize key_size(std::string_view shape) {
 // The panel's padding and border around the keys (.osk in theme.rcss).
 constexpr float kOskChromeDp = 22.0f;
 
-struct CoreCard {
+// A machine in the start screen's list.
+struct MachineRow {
   Rml::String id;
-  Rml::String system;
   Rml::String name;
-  Rml::String description;
-  bool available = true;
-  std::string haystack;  // lower-case text the launcher's search box matches: maker, system, models
+  Rml::String year;
+  bool selected = false;
+  std::string haystack;  // lower-case text the search box matches: maker, system, year, description, models
 };
-
-// The launcher's cards under one maker's heading ("Sinclair": the ZX80, ZX81 and Spectrum).
-// Each is a panel with its maker's name as the header; closed (the header alone, naming its machines) until it
-// is clicked, open while a search is typed.
-struct CoreGroup {
-  Rml::String maker;
-  std::vector<CoreCard> cards;
-  bool open = false;
-  Rml::String summary;  // the header's line when closed: "Commodore 16 and Plus/4 · Commodore 64 · ..."
-  Rml::String count;    // "3 machines"
+// One of the list's columns, read downwards.
+struct MachineColumn {
+  std::vector<MachineRow> rows;
 };
 
 std::string lower(std::string text) {
@@ -155,57 +148,33 @@ std::string lower(std::string text) {
   return text;
 }
 
-// The heading a card goes under: its maker up to any " / " ("Sinclair / Timex" is Sinclair's).
-// Vitrine's own (the jukebox) goes last, as Music.
-std::string group_name(const std::string& maker) {
-  if (maker.empty() || maker == "Vitrine") {
-    return "Music";
+// True if every word of `query` is in the text.
+bool matches(const std::string& haystack, const std::string& query) {
+  std::istringstream words(lower(query));
+  for (std::string word; words >> word;) {
+    if (haystack.find(word) == std::string::npos) {
+      return false;
+    }
   }
-  const auto slash = maker.find(" / ");
-  return slash == std::string::npos ? maker : maker.substr(0, slash);
+  return true;
 }
 
-// The groups holding the cards that match every word of `query`, makers in alphabetical order with
-// Music last, cards in alphabetical order within each.
-std::vector<CoreGroup> group_cards(const std::vector<CoreCard>& cards, const std::string& query,
-                                   const std::set<std::string>& open) {
-  std::vector<std::string> words;
-  const auto q = lower(query);
-  for (std::size_t i = 0; i < q.size();) {
-    const auto start = q.find_first_not_of(" \t", i);
-    if (start == std::string::npos) {
-      break;
-    }
-    const auto end = q.find_first_of(" \t", start);
-    words.push_back(q.substr(start, end - start));
-    i = end == std::string::npos ? q.size() : end;
+// A machine's photograph: the model's (ui/models/README.md), else any of the machine's, else empty.
+std::filesystem::path model_picture(const std::filesystem::path& ui_dir, const std::string& core,
+                                    const std::string& model) {
+  const auto dir = ui_dir / "models" / core;
+  std::error_code ec;
+  if (const auto own = dir / (model + ".png"); !model.empty() && std::filesystem::is_regular_file(own, ec)) {
+    return own;
   }
-  std::vector<CoreGroup> groups;
-  for (const auto& card : cards) {
-    if (!std::all_of(words.begin(), words.end(),
-                     [&card](const std::string& w) { return card.haystack.find(w) != std::string::npos; })) {
-      continue;
+  std::vector<std::filesystem::path> others;
+  for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+    if (entry.path().extension() == ".png") {
+      others.push_back(entry.path());
     }
-    const auto name = group_name(card.system);
-    auto it = std::find_if(groups.begin(), groups.end(), [&name](const CoreGroup& g) { return g.maker == name; });
-    if (it == groups.end()) {
-      groups.push_back({name, {}});
-      it = groups.end() - 1;
-    }
-    it->cards.push_back(card);
   }
-  const auto rank = [](const CoreGroup& g) { return std::make_pair(g.maker == "Music", lower(g.maker)); };
-  std::sort(groups.begin(), groups.end(), [&rank](const CoreGroup& a, const CoreGroup& b) { return rank(a) < rank(b); });
-  for (auto& g : groups) {
-    std::sort(g.cards.begin(), g.cards.end(),
-              [](const CoreCard& a, const CoreCard& b) { return lower(a.name) < lower(b.name); });
-    g.open = !words.empty() || open.count(g.maker) != 0;
-    for (const auto& card : g.cards) {
-      g.summary += (g.summary.empty() ? "" : "  ·  ") + card.name;
-    }
-    g.count = std::to_string(g.cards.size()) + (g.cards.size() == 1 ? " machine" : " machines");
-  }
-  return groups;
+  // (in the same order on every system)
+  return others.empty() ? std::filesystem::path() : *std::min_element(others.begin(), others.end());
 }
 
 } // namespace
@@ -232,18 +201,113 @@ struct Ui::Impl {
   bool bar_peek = false; // shown while running because the mouse moved
 
   // data models
-  std::vector<CoreCard> cards;    // every machine on the launcher
-  std::vector<CoreGroup> groups;  // those the search matches, under their makers' headings
-  Rml::String query;              // the launcher's search box
-  std::set<std::string> open_groups;  // the makers' panels opened by a click
-
-  void regroup() {
-    groups = group_cards(cards, query, open_groups);
-    launcher_model.DirtyVariable("groups");
-    launcher_model.DirtyVariable("no_match");
-    launcher_model.DirtyVariable("query");
-  }
+  std::vector<MachineRow> machines;    // every machine, in the list's order
+  std::vector<MachineColumn> columns;  // those the search matches
+  std::size_t column_count = 3;
+  std::size_t matched = 0;
+  Rml::String query;    // the start screen's search box
+  Rml::String machine;  // the selected machine's core id
   std::vector<ModelRow> models;
+  Rml::String model;
+  Rml::String machine_name, machine_made, machine_about, machine_photo;
+  Rml::String machine_screen;  // the picture on its screen, or empty
+  Rml::String screen_note;     // instead of one, or under it
+  std::function<void(const std::string& core, const std::string& model)> select_machine;
+
+  [[nodiscard]] std::vector<const MachineRow*> found() const {
+    std::vector<const MachineRow*> rows;
+    for (const auto& c : columns) {
+      for (const auto& r : c.rows) {
+        rows.push_back(&r);
+      }
+    }
+    return rows;
+  }
+
+  // The list again, for the search, the selection or the window's width; a search that leaves out the selected
+  // machine selects the first it finds.
+  void relist() {
+    std::vector<MachineRow> rows;
+    for (const auto& m : machines) {
+      if (matches(m.haystack, query)) {
+        rows.push_back(m);
+      }
+    }
+    matched = rows.size();
+    if (!rows.empty() && std::none_of(rows.begin(), rows.end(), [this](const auto& r) { return r.id == machine; })) {
+      machine = rows.front().id;
+      if (select_machine) {
+        select_machine(machine, "");
+      }
+    }
+    // each column as long as with every machine showing, so a search doesn't spread a few over all of them
+    const auto length = std::max<std::size_t>((machines.size() + column_count - 1) / column_count, 1);
+    columns.assign(column_count, {});
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+      rows[i].selected = rows[i].id == machine;
+      columns[i / length].rows.push_back(std::move(rows[i]));
+    }
+    for (const auto* name : {"columns", "count", "no_match", "query"}) {
+      launcher_model.DirtyVariable(name);
+    }
+  }
+
+  void select(const Rml::String& core) {
+    if (core == machine) {
+      return;
+    }
+    machine = core;
+    if (select_machine) {
+      select_machine(core, "");
+    }
+    relist();
+    scroll_to_machine = true;
+  }
+
+  // Moves the selection by rows or columns, as the list reads.
+  void move(int rows, int across) {
+    for (std::size_t c = 0; c < columns.size(); ++c) {
+      for (std::size_t r = 0; r < columns[c].rows.size(); ++r) {
+        if (columns[c].rows[r].id != machine) {
+          continue;
+        }
+        if (across != 0) {
+          const auto to = static_cast<std::ptrdiff_t>(c) + across;
+          if (to >= 0 && to < static_cast<std::ptrdiff_t>(columns.size()) && !columns[to].rows.empty()) {
+            select(Rml::String(columns[to].rows[std::min(r, columns[to].rows.size() - 1)].id));
+          }
+          return;
+        }
+        const auto all = found();
+        const auto at = std::find_if(all.begin(), all.end(), [this](const auto* m) { return m->id == machine; }) - all.begin();
+        const auto to = std::clamp<std::ptrdiff_t>(at + rows, 0, static_cast<std::ptrdiff_t>(all.size()) - 1);
+        select(Rml::String(all[static_cast<std::size_t>(to)]->id));
+        return;
+      }
+    }
+  }
+
+  void start_machine() {
+    if (matched != 0 && !machine.empty()) {
+      callbacks.start_machine(machine, model);
+    }
+  }
+
+  // Back to the list; the machine selected may be able to start now.
+  void leave_firmware() {
+    firmware_open = false;
+    launcher_model.DirtyVariable("firmware_open");
+    if (select_machine) {
+      select_machine(machine, model);
+    }
+  }
+
+  void focus_search() {
+    if (auto* field = launcher->GetElementById("find")) {
+      field->Focus();
+    }
+  }
+  bool scroll_to_machine = false;
   bool firmware_open = false;
   std::vector<FirmwareSystem> systems;
   std::vector<FirmwareLink> firmware_links;
@@ -319,10 +383,6 @@ struct Ui::Impl {
     }
   }
 
-  bool choosing = false;
-  Rml::String choosing_core;
-  Rml::String choosing_system;
-  Rml::String choosing_name;
   Rml::DataModelHandle launcher_model;
   Rml::String logo;  // the launcher's icon (ui/vitrine-icon.png), as an absolute path
   std::filesystem::path ui_dir;
@@ -454,83 +514,109 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     if (!info.on_launcher) {
       continue;
     }
-    // who made the system as the kicker, the system as the title; the search also finds its models
-    std::string haystack = info.maker + "\n" + info.system + "\n" + info.name + "\n" + info.description;
+    // the search finds a machine by its maker, year, description and models too
+    const std::string year = info.year != 0 ? std::to_string(info.year) : "";
+    std::string haystack = info.maker + "\n" + info.system + "\n" + year + "\n" + info.description;
     if (const auto* field = host::model_field(*factory)) {
       for (const auto& o : field->options) {
         haystack += "\n" + o.label;
       }
     }
-    s.cards.push_back({info.id, info.maker, info.system, info.description, true, lower(haystack)});
+    // (the list has room for the first name of several: "Commodore PET / CBM")
+    const auto name = info.system.substr(0, std::min(info.system.find(" / "), info.system.find(" (")));
+    s.machines.push_back({info.id, name, year, false, lower(haystack)});
   }
-  s.groups = group_cards(s.cards, "", s.open_groups);
+  // by name, with what isn't a machine (the jukebox, which has no year) last
+  std::sort(s.machines.begin(), s.machines.end(), [](const MachineRow& a, const MachineRow& b) {
+    return std::make_pair(a.year.empty(), lower(a.name)) < std::make_pair(b.year.empty(), lower(b.name));
+  });
 
   s.logo = rml_image_path(ui_dir / "vitrine-icon.png");
   s.ui_dir = ui_dir;
   if (auto ctor = s.context->CreateDataModel("launcher")) {
-    if (auto card = ctor.RegisterStruct<CoreCard>()) {
-      card.RegisterMember("id", &CoreCard::id);
-      card.RegisterMember("system", &CoreCard::system);
-      card.RegisterMember("name", &CoreCard::name);
-      card.RegisterMember("description", &CoreCard::description);
-      card.RegisterMember("available", &CoreCard::available);
+    if (auto row = ctor.RegisterStruct<MachineRow>()) {
+      row.RegisterMember("id", &MachineRow::id);
+      row.RegisterMember("name", &MachineRow::name);
+      row.RegisterMember("year", &MachineRow::year);
+      row.RegisterMember("selected", &MachineRow::selected);
     }
-    ctor.RegisterArray<std::vector<CoreCard>>();
-    if (auto group = ctor.RegisterStruct<CoreGroup>()) {
-      group.RegisterMember("maker", &CoreGroup::maker);
-      group.RegisterMember("cards", &CoreGroup::cards);
-      group.RegisterMember("open", &CoreGroup::open);
-      group.RegisterMember("summary", &CoreGroup::summary);
-      group.RegisterMember("count", &CoreGroup::count);
+    ctor.RegisterArray<std::vector<MachineRow>>();
+    if (auto column = ctor.RegisterStruct<MachineColumn>()) {
+      column.RegisterMember("rows", &MachineColumn::rows);
     }
-    ctor.RegisterArray<std::vector<CoreGroup>>();
-    ctor.Bind("groups", &s.groups);
+    ctor.RegisterArray<std::vector<MachineColumn>>();
+    ctor.Bind("columns", &s.columns);
     ctor.Bind("query", &s.query);
-    ctor.BindFunc("no_match", [&s](Rml::Variant& v) { v = s.groups.empty(); });
-    // the search box: the cards follow each keystroke; Enter starts the only machine left
+    ctor.BindFunc("no_match", [&s](Rml::Variant& v) { v = s.matched == 0; });
+    ctor.BindFunc("count", [&s](Rml::Variant& v) {
+      // the jukebox isn't a machine
+      const auto rows = s.found();
+      const auto n = std::count_if(rows.begin(), rows.end(), [](const auto* r) { return !r->year.empty(); });
+      v = std::to_string(n) + (n == 1 ? " machine" : " machines");
+    });
+    ctor.Bind("machine_name", &s.machine_name);
+    ctor.Bind("machine_made", &s.machine_made);
+    ctor.Bind("machine_about", &s.machine_about);
+    ctor.Bind("machine_photo", &s.machine_photo);
+    ctor.Bind("machine_screen", &s.machine_screen);
+    ctor.Bind("screen_note", &s.screen_note);
+    // the search box: the list follows each keystroke; the arrows move the selection, Enter starts it, Esc clears
     ctor.BindEventCallback("search", [&s](Rml::DataModelHandle, Rml::Event& ev, const Rml::VariantList&) {
       s.query = ev.GetParameter<Rml::String>("value", s.query);
-      s.regroup();
+      s.relist();
     });
     ctor.BindEventCallback("search_key", [&s](Rml::DataModelHandle, Rml::Event& ev, const Rml::VariantList&) {
       const auto key = static_cast<Rml::Input::KeyIdentifier>(ev.GetParameter<int>("key_identifier", 0));
-      if (key == Rml::Input::KI_RETURN && s.groups.size() == 1 && s.groups[0].cards.size() == 1) {
-        s.callbacks.start_core(s.groups[0].cards[0].id);
-      } else if (key == Rml::Input::KI_ESCAPE && !s.query.empty()) {
+      switch (key) {
+      case Rml::Input::KI_RETURN:
+      case Rml::Input::KI_NUMPADENTER: s.start_machine(); break;
+      case Rml::Input::KI_UP: s.move(-1, 0); break;
+      case Rml::Input::KI_DOWN: s.move(1, 0); break;
+      // (the text's own once there is some)
+      case Rml::Input::KI_LEFT:
+      case Rml::Input::KI_RIGHT:
+        if (!s.query.empty()) {
+          return;
+        }
+        s.move(0, key == Rml::Input::KI_LEFT ? -1 : 1);
+        break;
+      case Rml::Input::KI_ESCAPE:
+        if (s.query.empty()) {
+          return;
+        }
         s.query.clear();
-        s.regroup();
-        ev.StopPropagation();
+        s.relist();
+        break;
+      default: return;
       }
-    });
-    // a maker's header opens or closes its panel (while a search is typed, every match is open)
-    ctor.BindEventCallback("toggle_group", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-      if (args.empty() || !s.query.empty()) {
-        return;
-      }
-      // one maker open at a time: opening a panel closes the others; its header closes it again
-      const auto maker = args[0].Get<Rml::String>();
-      const bool was_open = s.open_groups.count(maker) != 0;
-      s.open_groups.clear();
-      if (!was_open) {
-        s.open_groups.insert(maker);
-      }
-      s.regroup();
+      ev.StopPropagation();
     });
     ctor.BindEventCallback("clear_search", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
       s.query.clear();
-      s.regroup();
+      s.relist();
+      s.focus_search();
     });
+    ctor.BindEventCallback("select", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      if (!args.empty()) {
+        s.select(args[0].Get<Rml::String>());
+        s.focus_search();  // typing still searches
+      }
+    });
+    ctor.BindEventCallback("pick", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      if (!args.empty() && s.select_machine) {
+        s.select_machine(s.machine, args[0].Get<Rml::String>());
+      }
+    });
+    ctor.BindEventCallback("start", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.start_machine(); });
     ctor.Bind("version", &s.version);
     ctor.Bind("logo", &s.logo);
     if (auto row = ctor.RegisterStruct<ModelRow>()) {
       row.RegisterMember("value", &ModelRow::value);
       row.RegisterMember("label", &ModelRow::label);
-      row.RegisterMember("last", &ModelRow::last);
-      row.RegisterMember("image", &ModelRow::image);
+      row.RegisterMember("selected", &ModelRow::selected);
     }
     ctor.RegisterArray<std::vector<ModelRow>>();
     ctor.Bind("models", &s.models);
-    ctor.Bind("choosing", &s.choosing);
     if (auto dump = ctor.RegisterStruct<FirmwareDump>()) {
       dump.RegisterMember("sha1", &FirmwareDump::sha1);
       dump.RegisterMember("size", &FirmwareDump::size);
@@ -585,40 +671,12 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       s.callbacks.open_firmware();
     });
     ctor.BindEventCallback("close_firmware", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-      s.firmware_open = false;
-      s.launcher_model.DirtyVariable("firmware_open");
+      s.leave_firmware();
     });
     ctor.BindEventCallback("open_firmware_folder", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
       s.callbacks.open_firmware_folder();
     });
-    ctor.Bind("choosing_system", &s.choosing_system);
-    ctor.Bind("choosing_name", &s.choosing_name);
-    ctor.BindEventCallback("pick", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-      if (args.empty()) {
-        return;
-      }
-      const std::string core = s.choosing_core;
-      const auto model = args[0].Get<Rml::String>();
-      s.choosing = false;
-      s.launcher_model.DirtyVariable("choosing");
-      s.callbacks.start_model(core, model);
-    });
-    ctor.BindEventCallback("cancel_models", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-      s.choosing = false;
-      s.launcher_model.DirtyVariable("choosing");
-    });
     s.launcher_model = ctor.GetModelHandle();
-    ctor.BindEventCallback("start", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-      if (args.empty()) {
-        return;
-      }
-      const auto id = args[0].Get<Rml::String>();
-      for (const auto& card : s.cards) {
-        if (card.id == id && card.available) {
-          s.callbacks.start_core(id);
-        }
-      }
-    });
   }
 
   if (auto ctor = s.context->CreateDataModel("overlay")) {
@@ -935,6 +993,21 @@ void Ui::process_event(SDL_Event& event) { RmlSDL::InputEventHandler(impl_->cont
 
 void Ui::update() {
   auto& s = *impl_;
+  if (s.launcher->IsVisible()) {
+    const auto width = static_cast<float>(s.context->GetDimensions().x) / s.context->GetDensityIndependentPixelRatio();
+    const std::size_t columns = width >= 1100.0f ? 3 : width >= 820.0f ? 2 : 1;
+    if (columns != s.column_count) {
+      s.column_count = columns;
+      s.relist();
+      s.scroll_to_machine = true;
+    }
+    if (std::exchange(s.scroll_to_machine, false)) {
+      s.context->Update();  // the rows as they are now
+      if (auto* row = s.launcher->QuerySelector(".machine.selected")) {
+        row->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest));
+      }
+    }
+  }
   // While running, the bar hides a few seconds after the mouse stops, unless the pointer is on it.
   if (s.bar_peek) {
     const auto* hover = s.context->GetHoverElement();
@@ -1583,39 +1656,45 @@ void Ui::search_launcher(const std::string& text) {
     return;
   }
   s.query = text;
-  s.regroup();
+  s.relist();
 }
 
-void Ui::show_models(const std::string& core_id, const std::string& system, const std::string& name,
-                     const std::vector<ModelChoice>& models, const std::string& last) {
+void Ui::on_select_machine(std::function<void(const std::string& core, const std::string& model)> f) {
+  impl_->select_machine = std::move(f);
+}
+
+void Ui::show_machine(const Machine& m) {
   auto& s = *impl_;
+  const bool moved = s.machine != m.core;
+  s.machine = m.core;
+  s.model = m.model;
+  s.machine_name = m.name;
+  s.machine_made = m.made;
+  s.machine_about = m.about;
+  s.machine_photo = rml_image_path(model_picture(s.ui_dir, m.core, m.model));
   s.models.clear();
-  for (const auto& m : models) {
-    // a picture of the model, if ui/models/<core>/<value>.png exists (ui/models/README.md)
-    const auto picture = s.ui_dir / "models" / core_id / (m.value + ".png");
-    std::error_code ec;
-    s.models.push_back({m.value, m.label, m.value == last,
-                        std::filesystem::is_regular_file(picture, ec) ? rml_image_path(picture) : Rml::String()});
+  for (const auto& choice : m.models) {
+    s.models.push_back({choice.value, choice.label, choice.value == m.model});
   }
-  s.choosing_core = core_id;
-  s.choosing_system = system;
-  s.choosing_name = name;
-  s.choosing = true;
-  s.launcher_model.DirtyVariable("models");
-  s.launcher_model.DirtyVariable("choosing");
-  s.launcher_model.DirtyVariable("choosing_system");
-  s.launcher_model.DirtyVariable("choosing_name");
+  for (const auto* name : {"machine_name", "machine_made", "machine_about", "machine_photo", "models"}) {
+    s.launcher_model.DirtyVariable(name);
+  }
+  if (moved || s.columns.empty()) {
+    s.relist();
+    s.scroll_to_machine = true;
+  }
 }
 
-void Ui::hide_models() {
+void Ui::show_machine_screen(const std::filesystem::path& picture, const std::string& note) {
   auto& s = *impl_;
-  if (s.choosing) {
-    s.choosing = false;
-    s.launcher_model.DirtyVariable("choosing");
+  s.machine_screen = rml_image_path(picture);
+  s.screen_note = note;
+  if (!s.machine_screen.empty()) {
+    Rml::ReleaseTexture(s.machine_screen);  // the file may be a newer picture
   }
+  s.launcher_model.DirtyVariable("machine_screen");
+  s.launcher_model.DirtyVariable("screen_note");
 }
-
-bool Ui::models_open() const { return impl_->choosing; }
 
 void Ui::show_firmware(std::vector<FirmwareSystem> systems) {
   auto& s = *impl_;
@@ -1652,8 +1731,7 @@ void Ui::scroll_firmware_to_end() {
 void Ui::hide_firmware() {
   auto& s = *impl_;
   if (s.firmware_open) {
-    s.firmware_open = false;
-    s.launcher_model.DirtyVariable("firmware_open");
+    s.leave_firmware();
   }
 }
 

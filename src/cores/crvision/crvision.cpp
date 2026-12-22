@@ -927,7 +927,7 @@ public:
     static const CoreInfo kInfo{"crvision", "CreatiVision", "VTech CreatiVision", "CreatiVision and Laser 2001",
                                 "Vitrine contributors",
                                 "Play CreatiVision cartridges or write BASIC on the Laser 2001 and Salora Manager.",
-                                "VTech"};
+                                "VTech", 1982};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override {

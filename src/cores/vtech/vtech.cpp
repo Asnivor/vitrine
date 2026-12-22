@@ -804,7 +804,7 @@ public:
                                 "Vitrine contributors",
                                 "The VTech Laser 110/200/210/310 and the Dick Smith VZ-200/VZ200 and VZ-300: Z80 machines with "
                                 "the MC6847 video display generator, tape, .vz snapshots and VZ DOS disks.",
-                                "VTech"};
+                                "VTech", 1983};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

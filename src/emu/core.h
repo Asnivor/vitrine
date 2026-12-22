@@ -30,7 +30,8 @@ struct CoreInfo {
   std::string name;         // display name of the core: Vitrine's cores go by their system's name
   std::string authors;
   std::string description;  // one or two sentences for the launcher
-  std::string maker;        // who made the system: the launcher card's kicker ("Sinclair")
+  std::string maker;        // who made the system: shown on the start screen ("Sinclair")
+  int year = 0;             // the year the family's first machine went on sale; 0: none (the jukebox)
   bool on_launcher = true;  // false: reached only by id (the CLI, --core), as testcore is
 };
 

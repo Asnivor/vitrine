@@ -1541,7 +1541,7 @@ public:
                                 "Spectravideo's SVI-318 and SVI-328, the MSX's direct ancestors: a Z80, a TMS9918A or "
                                 "TMS9929A, an AY-3-8910 and an 8255, with cartridges, cassettes and the SV-801 disk "
                                 "controller.",
-                                "Spectravideo"};
+                                "Spectravideo", 1983};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

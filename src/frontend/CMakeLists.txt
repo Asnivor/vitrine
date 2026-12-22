@@ -56,6 +56,8 @@ add_executable(vitrine
   presenter.h
   settings_screen.cpp
   settings_screen.h
+  startup_screens.cpp
+  startup_screens.h
   states_screen.cpp
   states_screen.h
   ui.cpp

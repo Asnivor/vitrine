@@ -1131,7 +1131,7 @@ public:
                                 "Vitrine contributors",
                                 "The Oric-1 (16K and 48K), the Oric Atmos and the Pravetz 8D, with tapes and the "
                                 "Microdisc and Jasmin disk interfaces.",
-                                "Tangerine"};
+                                "Tangerine", 1983};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

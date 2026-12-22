@@ -6,61 +6,57 @@
   <link type="text/rcss" href="theme.rcss"/>
 </head>
 <body id="launcher" data-model="launcher">
-  <!-- one column, centred while it fits; the launcher scrolls when it doesn't (a small window, many machines) -->
-  <div class="launch-column" data-if="!firmware_open">
-  <div class="brand">
-    <!-- the logo (docs/branding.md): the icon, VITRINE and MULTI-SYSTEM EMULATOR beside it -->
-    <div class="wordmark"><img class="wordmark-icon" data-attr-src="logo"/><div class="wordmark-words"><div class="wordmark-text">VITRINE</div><div class="wordmark-sub">MULTI-SYSTEM EMULATOR</div></div></div>
-    <div class="tagline">Choose a machine to start</div>
-  </div>
-
-  <!-- the search box: the cards narrow with each keystroke (maker, machine or model); Enter starts
-       the only one left, Esc clears it -->
-  <div class="search">
-    <input type="text" class="search-field" autofocus="" data-value="query"
-           data-event-change="search()" data-event-keydown="search_key()"/>
-    <div class="search-hint" data-if="query == ''">Search machines and models</div>
-    <div class="search-clear" data-if="query != ''" data-event-click="clear_search()">×</div>
-  </div>
-
-  <!-- one panel per maker: its header names the machines and opens it; a search opens every match -->
-  <div class="groups">
-    <div class="group" data-for="g : groups" data-class-open="g.open">
-      <div class="group-head" data-event-click="toggle_group(g.maker)">
-        <div class="group-chevron"><div class="chevron"/></div>
-        <div class="group-name">{{ g.maker }}</div>
-        <div class="group-summary" data-if="!g.open">{{ g.summary }}</div>
-        <div class="group-count">{{ g.count }}</div>
+  <!-- the start screen: every machine in a list, and beside it the selected one (docs/start-screen.md) -->
+  <div class="start" data-if="!firmware_open">
+    <div class="machines">
+      <div class="start-head">
+        <!-- the logo (docs/branding.md) -->
+        <img class="start-icon" data-attr-src="logo"/>
+        <div class="start-wordmark">VITRINE</div>
+        <div class="start-count">{{ count }}</div>
       </div>
-      <div class="group-cards" data-if="g.open">
-        <div class="card" data-for="core : g.cards"
-             data-class-unavailable="!core.available"
-             data-event-click="start(core.id)">
-          <div class="card-system">{{ core.system }}</div>
-          <div class="card-name">{{ core.name }}</div>
-          <div class="card-desc">{{ core.description }}</div>
-          <div class="badge" data-if="!core.available">Coming soon</div>
+      <!-- the list narrows with each keystroke; the arrows move the selection, Enter starts it, Esc clears -->
+      <div class="find">
+        <input type="text" id="find" class="find-field" autofocus="" data-value="query"
+               data-event-change="search()" data-event-keydown="search_key()"/>
+        <div class="find-hint" data-if="query == ''">Start typing: spectrum, amiga, sharp, 1984</div>
+        <div class="search-clear" data-if="query != ''" data-event-click="clear_search()">×</div>
+      </div>
+      <div class="machine-list">
+        <div class="machine-column" data-for="column : columns">
+          <div class="machine" data-for="m : column.rows" data-class-selected="m.selected"
+               data-event-click="select(m.id)" data-event-dblclick="start()">
+            <div class="machine-name">{{ m.name }}</div>
+            <div class="machine-year">{{ m.year }}</div>
+          </div>
         </div>
       </div>
+      <div class="no-match" data-if="no_match">No machine matches “{{ query }}”.</div>
+      <div class="start-foot">Vitrine {{ version }}  ·  GPL-3.0-or-later</div>
     </div>
-    <div class="no-match" data-if="no_match">No machine matches “{{ query }}”.</div>
-  </div>
 
-  <div class="models-scrim" data-if="choosing" data-event-click="cancel_models()"/>
-  <div class="models pick" data-if="choosing">
-    <div class="panel-kicker">{{ choosing_name }}</div>
-    <div class="panel-title">{{ choosing_system }}</div>
-    <div class="model-grid">
-      <div class="model-tile" data-for="m : models" data-class-last="m.last" data-event-click="pick(m.value)">
-        <div class="model-picture"><img data-if="m.image != ''" data-attr-src="m.image"/></div>
-        <div class="model-name">{{ m.label }}</div>
-        <div class="model-hint" data-if="m.last">last used</div>
+    <div class="chosen">
+      <div class="chosen-scroll">
+        <div class="monitor">
+          <div class="monitor-glass">
+            <div class="monitor-note">{{ screen_note }}</div>
+            <img class="monitor-picture" data-if="machine_screen != ''" data-attr-src="machine_screen"/>
+          </div>
+        </div>
+        <div class="photo"><img data-if="machine_photo != ''" data-attr-src="machine_photo"/></div>
+        <div class="chosen-name">{{ machine_name }}</div>
+        <div class="chosen-made">{{ machine_made }}</div>
+        <div class="chosen-about">{{ machine_about }}</div>
+        <div class="chosen-models">
+          <div class="chosen-model" data-for="m : models" data-class-selected="m.selected"
+               data-event-click="pick(m.value)">{{ m.label }}</div>
+        </div>
+      </div>
+      <div class="chosen-actions">
+        <div class="start-button" data-event-click="start()">Start</div>
+        <div class="firmware-button" data-event-click="open_firmware()">Firmware</div>
       </div>
     </div>
-    <div class="model back" data-event-click="cancel_models()">Back</div>
-  </div>
-
-  <div class="footer"><span class="link" data-event-click="open_firmware()">Firmware…</span>  ·  Vitrine {{ version }}  ·  GPL-3.0-or-later</div>
   </div>
   <div class="firmware" data-if="firmware_open">
     <div class="fw-bar">

@@ -1512,7 +1512,7 @@ public:
                                 "The EACA Colour Genie EG2000 and its New Zealand model: Colour BASIC, the "
                                 "6845's 40-column text and 160 x 96 graphics, the AY-3-8910, cassette and the "
                                 "EG2013 disk controller.",
-                                "EACA"};
+                                "EACA", 1982};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

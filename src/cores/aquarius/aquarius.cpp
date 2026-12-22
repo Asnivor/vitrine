@@ -1338,7 +1338,7 @@ public:
                                 "Vitrine contributors",
                                 "Mattel's Aquarius (NTSC and PAL) and the Aquarius II, with the Mini Expander, "
                                 "cartridges, RAM cartridges, cassettes and the TEA1002 colour encoder.",
-                                "Mattel"};
+                                "Mattel", 1983};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

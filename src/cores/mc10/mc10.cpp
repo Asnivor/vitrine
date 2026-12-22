@@ -611,7 +611,7 @@ public:
         "Tandy's TRS-80 MC-10, the 4K Micro Color Computer, and its French cousins the Matra & Hachette Alice, "
         "Alice 32 and Alice 90: an MC6803 at 0.89 MHz, the MC6847 or EF9345 video chip's text and graphics, "
         "1-bit sound and cassette tapes.",
-        "Tandy"};
+        "Tandy", 1983};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

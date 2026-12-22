@@ -1456,7 +1456,7 @@ public:
                                 "The Sega SC-3000 and SC-3000H computers and the SG-1000 and SG-1000 II consoles: "
                                 "cartridges (SC-3000 BASIC and the game library), the SK-1100 keyboard, joysticks, "
                                 "TMS9918A/TMS9929A video, SN76489 sound and cassettes.",
-                                "Sega"};
+                                "Sega", 1983};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

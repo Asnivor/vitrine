@@ -871,7 +871,7 @@ public:
     static const CoreInfo kInfo{"atom", "Atom", "Acorn Atom", "Acorn Atom", "Vitrine contributors",
                                 "The Acorn Atom in 2K, 5K and 12K, with or without the floating-point ROM and "
                                 "with the Acorn disk pack.",
-                                "Acorn"};
+                                "Acorn", 1980};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

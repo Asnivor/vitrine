@@ -714,7 +714,7 @@ public:
                                 "Vitrine contributors",
                                 "Thomson TO7, TO7/70, TO8, TO8D, TO9, TO9+, MO5, MO5E, MO6 and MO5 NR home computers "
                                 "and the Olivetti Prodest PC 128.",
-                                "Thomson"};
+                                "Thomson", 1982};
     return kInfo;
   }
   const SettingsSchema& sync_schema() const override {

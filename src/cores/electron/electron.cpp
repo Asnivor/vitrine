@@ -1141,7 +1141,7 @@ public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"electron", "Electron", "Acorn Electron", "Electron", "Vitrine contributors",
                                 "The Acorn Electron, the BBC Micro's little brother, with its Plus 1 and Plus 3.",
-                                "Acorn"};
+                                "Acorn", 1983};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

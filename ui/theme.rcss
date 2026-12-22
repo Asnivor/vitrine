@@ -22,58 +22,187 @@ body {
   color: #e8ecf3;
 }
 
-/* ---- launcher ------------------------------------------------------------------------------ */
+/* ---- start screen --------------------------------------------------------------------------- */
 
 #launcher {
-  nav: auto;  /* arrow keys move focus into the cards from the document itself */
-  decorator: vertical-gradient(#161b26 #0b0e14);
-  overflow-y: auto;
+  nav: none;
+  background-color: #0b0e14;
 }
 
-.launch-column {
+.start { display: flex; flex-direction: row; width: 100%; height: 100%; }
+
+/* the list: the wordmark, the search box, the machines in columns */
+.machines {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  /* from the top, not centred: the search box stays put while the cards under it narrow */
-  justify-content: flex-start;
-  min-height: 100%;
-  padding: 48dp 0 28dp 0;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
   box-sizing: border-box;
+  padding: 26dp 30dp 14dp 42dp;
 }
-
-.brand { text-align: center; }
-
-.wordmark {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.wordmark-icon { width: 84dp; height: 84dp; margin-right: 26dp; }
-.wordmark-words { text-align: left; }
-.wordmark-text {
+.start-head { display: flex; flex-direction: row; align-items: center; }
+.start-icon { width: 44dp; height: 44dp; margin-right: 14dp; }
+.start-wordmark {
   font-family: "Inter Display";
   font-weight: 700;
-  font-size: 54dp;
-  letter-spacing: 8dp;
+  font-size: 28dp;
+  letter-spacing: 5dp;
   color: #ffffff;
 }
-/* the logomark's second line: light blue, widely tracked, under the name */
-.wordmark-sub {
-  font-family: Inter;
-  font-weight: 500;
+.start-count { margin-left: auto; font-size: 14dp; color: #a3adbf; white-space: nowrap; }
+.find { position: relative; margin: 14dp 0 14dp 0; }
+.find-field {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9dp 40dp 9dp 0;
+  border-bottom: 2dp #2b3449;
+  font-size: 20dp;
+  color: #ffffff;
+  cursor: text;
+}
+.find-field:focus { border-color: #3fa9f5; }
+/* RmlUi has no placeholder: a hint behind the empty field (it lets clicks through to it) */
+.find-hint { position: absolute; left: 1dp; top: 9dp; font-size: 20dp; color: #717d93; white-space: nowrap; pointer-events: none; }
+.machine-list {
+  display: flex;
+  flex-direction: row;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+.machine-column { flex: 1 1 0; min-width: 0; margin-right: 10dp; }
+.machine {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 33dp;
+  padding: 0 10dp;
+  box-sizing: border-box;
+  border-radius: 6dp;
   font-size: 15dp;
-  letter-spacing: 3.6dp;
-  color: #3fa9f5;
-  margin-top: 2dp;
+  cursor: pointer;
+}
+.machine:hover { background-color: #18202e; }
+.machine-name { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.machine-year { flex: 0 0 auto; margin-left: 8dp; font-size: 13dp; color: #8b95a7; }
+.machine.selected { background-color: #3fa9f5; color: #04111d; font-weight: 600; }
+.machine.selected .machine-year { color: #04111d; font-weight: 400; }
+.no-match { flex: 100 1 0; font-size: 15dp; color: #a3adbf; }
+.start-foot { margin-top: 10dp; font-size: 12dp; color: #717d93; }
+
+/* the selected machine: its screen with its photograph in front, what it is, its models, Start */
+.chosen {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 488dp;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 28dp 0 28dp 0;
+  background-color: #131824;
+}
+.chosen-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0 40dp; }
+.monitor {
+  width: 384dp;
+  height: 294dp;
+  margin: 0 auto;
+  padding: 12dp;
+  box-sizing: border-box;
+  border-radius: 16dp;
+  border: 1dp #2b3449;
+  background-color: #05070b;
+}
+.monitor-glass { position: relative; width: 100%; height: 100%; background-color: #0e131d; }
+.monitor-note {
+  position: absolute;
+  left: 40dp; right: 40dp; top: 42%;
+  text-align: center;
+  font-size: 14dp;
+  line-height: 21dp;
+  color: #a3adbf;
+}
+.monitor-picture { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.photo {
+  position: relative;
+  height: 168dp;
+  margin-top: -20dp;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.photo img { max-width: 320dp; max-height: 168dp; }
+.chosen-name {
+  margin-top: 16dp;
+  font-family: "Inter Display";
+  font-weight: 700;
+  font-size: 30dp;
+  line-height: 35dp;
+  color: #ffffff;
+}
+.chosen-made { margin-top: 4dp; font-size: 14dp; color: #7fc4ff; }
+.chosen-about { margin-top: 8dp; font-size: 14dp; line-height: 21dp; color: #b4bdcc; }
+.chosen-models { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 14dp; }
+.chosen-model {
+  margin: 0 8dp 8dp 0;
+  padding: 9dp 13dp;
+  border-radius: 8dp;
+  border: 1dp #39445a;
+  font-size: 14dp;
+  color: #e8ecf3;
+  cursor: pointer;
+  tab-index: auto;
+}
+.chosen-model:hover, .chosen-model:focus-visible { border-color: #7fc4ff; }
+.chosen-model.selected { background-color: #1b3550; border-color: #7fc4ff; color: #ffffff; }
+.chosen-actions { display: flex; flex-direction: row; padding: 16dp 40dp 0 40dp; }
+.start-button, .firmware-button {
+  height: 50dp;
+  line-height: 50dp;
+  border-radius: 10dp;
+  text-align: center;
+  cursor: pointer;
+  tab-index: auto;
+}
+.start-button { flex: 1 1 0; background-color: #3fa9f5; color: #04111d; font-size: 17dp; font-weight: 600; }
+.start-button:hover, .start-button:focus-visible { background-color: #7fc4ff; }
+.firmware-button { margin-left: 12dp; padding: 0 20dp; border: 1dp #39445a; font-size: 15dp; }
+.firmware-button:hover, .firmware-button:focus-visible { border-color: #7fc4ff; }
+
+/* a shorter window: the whole list and the machine still fit without scrolling at 720dp */
+@media (max-height: 850dp) {
+  .machines { padding-top: 16dp; padding-bottom: 8dp; }
+  .start-icon { width: 34dp; height: 34dp; }
+  .start-wordmark { font-size: 22dp; letter-spacing: 4dp; }
+  .find { margin: 6dp 0 8dp 0; }
+  .find-field, .find-hint { font-size: 17dp; }
+  .machine { height: 25.5dp; font-size: 13.5dp; }
+  .start-foot { margin-top: 4dp; }
+  .chosen { padding: 18dp 0; flex-basis: 430dp; }
+  .monitor { width: 296dp; height: 228dp; padding: 9dp; }
+  .photo { height: 124dp; margin-top: -14dp; }
+  .photo img { max-width: 250dp; max-height: 124dp; }
+  .chosen-name { margin-top: 10dp; font-size: 24dp; line-height: 28dp; }
+  .chosen-made { font-size: 13dp; }
+  .chosen-about { margin-top: 5dp; font-size: 12.5dp; line-height: 17dp; }
+  .chosen-models { margin-top: 10dp; }
+  .chosen-model { margin: 0 6dp 6dp 0; padding: 6dp 10dp; font-size: 13dp; }
+  .chosen-actions { padding-top: 10dp; }
+  .start-button, .firmware-button { height: 42dp; line-height: 42dp; }
+}
+@media (max-height: 560dp) {
+  .monitor { width: 208dp; height: 161dp; padding: 7dp; }
+  .monitor-note { left: 14dp; right: 14dp; top: 30%; font-size: 12.5dp; line-height: 17dp; }
+  .photo { height: 88dp; margin-top: -10dp; }
+  .photo img { max-width: 180dp; max-height: 88dp; }
+}
+@media (max-width: 820dp) {
+  .machines { padding-left: 20dp; padding-right: 14dp; }
+  .chosen { flex-basis: 340dp; }
+  .chosen-scroll, .chosen-actions { padding-left: 18dp; padding-right: 18dp; }
 }
 
-.tagline {
-  margin-top: 18dp;
-  font-size: 17dp;
-  color: #8b95a7;
-}
-
-/* The search box under the tagline */
+/* A search box (the firmware page's) */
 .search {
   position: relative;
   margin-top: 30dp;
@@ -114,190 +243,6 @@ body {
 }
 .search-clear:hover { color: #ffffff; background-color: #202839; }
 
-/* The makers' panels, one under another: a header bar (closed: the maker, its machines, a count), the cards
-   inside when open */
-.groups {
-  display: block;
-  margin-top: 24dp;
-  /* a set width: RmlUi centres a max-width box on its unwrapped width, which pushed the rows left */
-  width: 1252dp;
-  max-width: 100%;
-}
-.group {
-  margin: 0 0 10dp 0;
-  background-color: #111621;
-  border: 1dp #232b3c;
-  border-radius: 12dp;
-}
-.group.open { border-color: #2f3a52; background-color: #121826; }
-.group-head {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  padding: 12dp 20dp;
-  cursor: pointer;
-  border-radius: 12dp;
-  transition: background-color 0.15s cubic-out;
-}
-.group-head:hover { background-color: #1a2131; }
-.group-chevron { width: 22dp; height: 14dp; }
-/* drawn, not a glyph (Inter has no triangles): two borders of a square, pointing right when closed, down when open */
-.chevron {
-  width: 7dp;
-  height: 7dp;
-  margin: 3dp 0 0 2dp;
-  border-right: 2dp #5b8cff;
-  border-bottom: 2dp #5b8cff;
-  transform: rotate(-45deg);
-  transition: transform 0.15s cubic-out;
-}
-.group.open .chevron { transform: rotate(45deg); margin: 1dp 0 0 2dp; }
-.group-name {
-  font-size: 17dp;
-  font-weight: 600;
-  color: #ffffff;
-  white-space: nowrap;
-}
-.group-summary {
-  flex: 1 1 auto;
-  margin-left: 18dp;
-  font-size: 13.5dp;
-  color: #6f7a8f;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.group-count {
-  flex: 0 0 auto;
-  margin-left: auto;
-  padding-left: 16dp;
-  font-size: 12.5dp;
-  color: #6f7a8f;
-  white-space: nowrap;
-}
-.group-cards {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: stretch;
-  padding: 0 0 8dp 10dp;
-  border-top: 1dp #232b3c;
-}
-.no-match {
-  margin-top: 30dp;
-  font-size: 15dp;
-  color: #8b95a7;
-}
-
-.card {
-  width: 228dp;
-  min-height: 158dp;  /* grows with a long description; the row's cards stretch to the tallest */
-  margin: 8dp;
-  padding: 18dp 18dp;
-  box-sizing: border-box;
-  background-color: #171d2a;
-  border: 1dp #283044;
-  border-radius: 14dp;
-  tab-index: auto;
-  nav: auto;
-  cursor: pointer;
-  transition: transform background-color border-color 0.18s cubic-out;
-}
-
-.card:hover, .card:focus {
-  background-color: #202839;
-  border-color: #5b8cff;
-  transform: translateY(-4dp);
-}
-
-.card:active { transform: translateY(-1dp); }
-
-.card-system {
-  font-size: 12dp;
-  font-weight: 600;
-  color: #5b8cff;
-}
-
-.card-name {
-  margin-top: 6dp;
-  font-size: 20dp;
-  font-weight: 600;
-  color: #ffffff;
-}
-
-.card-desc {
-  margin-top: 8dp;
-  font-size: 12.5dp;
-  line-height: 18dp;
-  color: #8b95a7;
-}
-
-.models-scrim {
-  position: fixed;  /* over the window, wherever the launcher is scrolled to */
-  left: 0; top: 0; right: 0; bottom: 0;
-  background-color: #0b0e14c0;
-}
-.models {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  width: 380dp;
-  margin-left: -190dp;
-  transform: translateY(-50%);
-  padding: 26dp 22dp 18dp 22dp;
-  box-sizing: border-box;
-  background-color: #141a26;
-  border: 1dp #2b3449;
-  border-radius: 18dp;
-}
-.model {
-  display: block;
-  padding: 11dp 14dp;
-  margin-top: 4dp;
-  border-radius: 10dp;
-  font-size: 15dp;
-  color: #e8ecf3;
-  cursor: pointer;
-  tab-index: auto;
-}
-.model:hover, .model:focus { background-color: #5b8cff; color: #ffffff; }
-.model.last { border: 1dp #5b8cff; }
-.model .hint { float: right; font-size: 12dp; color: #8b95a7; }
-.model:hover .hint { color: #e8ecf3; }
-.model.back { margin-top: 12dp; color: #8b95a7; }
-/* the model picker: a tile per model, four to a row, with its picture (ui/models/) when there is one */
-.models.pick { width: 900dp; margin-left: -450dp; }
-.model-grid { display: block; margin-top: 6dp; text-align: center; }
-.model-tile {
-  position: relative;
-  display: inline-block;
-  width: 200dp;
-  margin: 5dp;
-  padding: 10dp 10dp 9dp 10dp;
-  box-sizing: border-box;
-  border: 1dp #222a3b;
-  border-radius: 12dp;
-  background-color: #10151f;
-  text-align: center;
-  cursor: pointer;
-  tab-index: auto;
-  vertical-align: top;
-}
-.model-tile:hover, .model-tile:focus { background-color: #1d2740; border-color: #5b8cff; }
-.model-tile.last { border-color: #5b8cff; }
-.model-picture { display: block; height: 96dp; line-height: 96dp; }
-.model-picture img { max-width: 180dp; max-height: 96dp; vertical-align: middle; }
-.model-name { display: block; margin-top: 6dp; font-size: 14dp; color: #e8ecf3; }
-/* "last used": a badge in the tile's corner, so every tile is the same height */
-.model-hint {
-  position: absolute;
-  top: 7dp;
-  right: 8dp;
-  padding: 1dp 7dp;
-  border-radius: 8dp;
-  background-color: #5b8cff;
-  font-size: 10dp;
-  color: #ffffff;
-}
 /* Keep both lists independent so a long ROM list never pushes the machine selector away. */
 .firmware {
   display: flex;
@@ -372,33 +317,6 @@ body {
 .fw-empty { padding: 32dp; text-align: center; color: #a1acc0; }
 .fw-foot { text-align: center; }
 .fw-foot.message { color: #a6c2ff; font-weight: 600; }
-.footer .link { color: #8b95a7; cursor: pointer; }
-.footer .link:hover { color: #5b8cff; }
-
-.card.unavailable { cursor: unavailable; }
-.card.unavailable .card-name, .card.unavailable .card-system { color: #566074; }
-.card.unavailable:hover, .card.unavailable:focus {
-  background-color: #171d2a;
-  border-color: #283044;
-  transform: none;
-}
-
-.badge {
-  margin-top: 12dp;
-  display: inline-block;
-  padding: 3dp 9dp;
-  border-radius: 9dp;
-  background-color: #222a3b;
-  font-size: 11dp;
-  font-weight: 600;
-  color: #8b95a7;
-}
-
-.footer {
-  margin-top: 48dp;
-  font-size: 12dp;
-  color: #566074;
-}
 
 /* ---- in-game overlay ------------------------------------------------------------------------ */
 

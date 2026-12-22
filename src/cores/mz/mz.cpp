@@ -1739,7 +1739,7 @@ public:
         "MZ",
         "Vitrine contributors",
         "Sharp MZ-80K, MZ-80A, MZ-700, MZ-800 and MZ-1500 with cassette and Quick Disk support.",
-        "Sharp"};
+        "Sharp", 1978};
     return kInfo;
   }
   const SettingsSchema& sync_schema() const override {

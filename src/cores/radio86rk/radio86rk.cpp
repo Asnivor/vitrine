@@ -1301,7 +1301,7 @@ public:
         "Vitrine contributors",
         "The Soviet 8080-based home computer family: the Radio-86RK (32K and 16K), Mikrosha and Apogey BK-01, "
         "with the 8275 CRT controller and 8257 DMA display and cassette tape loading.",
-        "Radio magazine"};
+        "Radio magazine", 1986};
     return kInfo;
   }
 

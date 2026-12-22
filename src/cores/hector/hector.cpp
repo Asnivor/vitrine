@@ -2601,7 +2601,7 @@ public:
                                 "Micronique Hector: the Interact Family Computer, Victor, Hector 1, 2HR, 2HR+, "
                                 "HRX (with the Disc II or mini Disc) and MX 40c/MX 80c, in 4-colour bitmap video with "
                                 "SN76477 sound and cassette.",
-                                "Micronique"};
+                                "Micronique", 1983};
     return kInfo;
   }
 

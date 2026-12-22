@@ -606,7 +606,7 @@ public:
                                 "The Philips VG5000 and the Radiola and Schneider VG5000 versions: a Z80 with the "
                                 "EF9345 video controller (40 columns, 8 colours, semigraphics), 24K of RAM, 1-bit "
                                 "sound and cassette.",
-                                "Philips"};
+                                "Philips", 1984};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

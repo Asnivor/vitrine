@@ -1055,7 +1055,7 @@ public:
                                "Sinclair ZX81",
                                "Vitrine contributors",
                                "Sinclair's ZX81 and the Timex Sinclair 1000 and 1500.",
-                               "Sinclair / Timex"};
+                               "Sinclair / Timex", 1981};
     return info;
   }
   const SettingsSchema& sync_schema() const override { return zx81_sync_schema(); }

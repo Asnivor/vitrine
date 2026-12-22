@@ -1132,7 +1132,7 @@ public:
         "Vitrine contributors; emulation by vAmiga (Dirk W. Hoffmann)",
         "Commodore's Amiga 1000, 500, 500 Plus, 600, 2000, 1200 and 4000, with the OCS, ECS and AGA chipsets, "
         "Kickstart 1.2 to 3.1, up to four floppy drives and a hard disk, which can be a WHDLoad pack.",
-        "Commodore"};
+        "Commodore", 1985};
     return kInfo;
   }
 

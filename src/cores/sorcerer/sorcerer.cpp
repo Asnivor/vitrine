@@ -2055,7 +2055,7 @@ public:
                                 "The Exidy Sorcerer and Sorcerer II: a Z80 home computer with a 64 x 30 character "
                                 "display, user-defined graphics, ROM-PAC cartridges, a cassette interface, and "
                                 "the Micropolis disk system for CP/M (with the video/disk unit's FD1793).",
-                                "Exidy"};
+                                "Exidy", 1978};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

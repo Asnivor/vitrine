@@ -1660,7 +1660,7 @@ public:
 
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"c64", "C64", "Commodore 64", "Commodore 64", "Vitrine contributors",
-                                "The C64 and C64C, NTSC and PAL, the SX-64 and the C64GS console.", "Commodore"};
+                                "The C64 and C64C, NTSC and PAL, the SX-64 and the C64GS console.", "Commodore", 1982};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

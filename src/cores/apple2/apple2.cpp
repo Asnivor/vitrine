@@ -1048,7 +1048,7 @@ public:
                                "Apple II",
                                "Vitrine contributors",
                                "Apple II, II+, IIe, enhanced IIe and IIc home computers.",
-                               "Apple"};
+                               "Apple", 1977};
     return info;
   }
   const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

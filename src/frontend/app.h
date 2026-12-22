@@ -17,6 +17,7 @@
 #include "frontend/hotkeys.h"
 #include "frontend/key_presser.h"
 #include "frontend/presenter.h"
+#include "frontend/startup_screens.h"
 #include "frontend/ui.h"
 #include "host/artwork/artwork_service.h"
 #include "host/avdump/av_dump.h"
@@ -62,7 +63,7 @@ public:
     std::optional<std::uint64_t> pause_at;  // open the pause overlay after this many frames
     std::string pause_screen;               // with pause_at: "settings" opens the settings screen
     std::filesystem::path lua_script;       // run this Lua script alongside the machine
-    std::string choose_core;                // open the launcher's model picker for this core
+    std::string choose_core;                // select this core on the start screen
     std::string find_music;                 // scan this tape, disk or snapshot for music at start
     bool show_firmware = false;             // open the launcher's firmware page
     bool firmware_end = false;              // capture the last machine and ROM
@@ -294,8 +295,11 @@ private:
   void update_ffmpeg_download();
   void tape_action(const std::string& action, bool reopen_media = true);
   void check_vsync_rate();
-  // The launcher's card: a core with models opens the model picker, others start at once.
-  void choose_core(const std::string& core_id);
+  // The start screen: the machine (and model) selected in its list, and the picture on its screen.
+  void select_machine(const std::string& core_id, const std::string& model = {});
+  [[nodiscard]] std::filesystem::path screen_path(const std::string& core_id, const std::string& model, bool startup) const;
+  void keep_screen();
+  void update_startup_screen();
   void start_model(const std::string& core_id, const std::string& model);
   host::FirmwareManager& firmware();
   void show_firmware();
@@ -413,6 +417,11 @@ private:
 
   Options options_;
   State state_ = State::Launcher;
+  const emu::CoreFactory* selected_factory_ = nullptr;     // the machine selected on the start screen
+  std::optional<emu::SettingsValues> selected_sync_;
+  std::string selected_model_;
+  std::uint64_t startup_due_ns_ = 0;                       // when to have its start-up screen taken (0: not)
+  std::unique_ptr<StartupScreens> startup_screens_;
   bool running_ = true;
   bool frame_ready_ = false;
   bool fast_forward_ = false;

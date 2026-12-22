@@ -32,9 +32,8 @@ namespace vitrine::frontend {
 class Ui {
 public:
   struct Callbacks {
-    std::function<void(const std::string& core_id)> start_core;
-    // A model chosen in the launcher's model picker.
-    std::function<void(const std::string& core_id, const std::string& model)> start_model;
+    // The start screen's Start: a machine, and the model of it chosen there (empty for one without models).
+    std::function<void(const std::string& core_id, const std::string& model)> start_machine;
     std::function<void()> open_firmware;
     std::function<void(const std::string& id, bool clear)> choose_firmware;
     std::function<void()> open_firmware_folder;
@@ -92,16 +91,26 @@ public:
   void show(Screen screen);
   // Shown in the HUD toast and the overlay header.
   void set_running_core(const std::string& system, const std::string& name);
-  // The launcher's model picker: the models of a core, the last-used one highlighted.
+  // The start screen's right-hand side: the machine selected in its list.
   struct ModelChoice {
     std::string value;
     std::string label;
   };
+  struct Machine {
+    std::string core;
+    std::string name;
+    std::string made;   // "Sinclair, 1982"
+    std::string about;
+    std::vector<ModelChoice> models;
+    std::string model;  // the one chosen
+  };
+  void show_machine(const Machine& machine);
+  // What is on that machine's screen: a picture, a note, or both.
+  void show_machine_screen(const std::filesystem::path& picture, const std::string& note);
+  // Called as a machine is selected in the list (`model` empty: the one last used) or a model of it is.
+  void on_select_machine(std::function<void(const std::string& core, const std::string& model)> f);
   // The launcher's search box set to `text`, as if typed (a dev option, for screenshots).
   void search_launcher(const std::string& text);
-  void show_models(const std::string& core_id, const std::string& system, const std::string& name,
-                   const std::vector<ModelChoice>& models, const std::string& last);
-  void hide_models();
   // The launcher's firmware page.
   // One dump a ROM accepts (emu::KnownDump), as shown under it.
   struct FirmwareDump {
@@ -129,7 +138,6 @@ public:
   void scroll_firmware_to_end();  // dev capture after layout
   void hide_firmware();
   [[nodiscard]] bool firmware_open() const;
-  [[nodiscard]] bool models_open() const;
   // Briefly shows the "<core> · F12 menu" hint.
   void show_toast();
   // The key shown in that hint.

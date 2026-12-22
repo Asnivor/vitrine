@@ -1006,7 +1006,7 @@ public:
 
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"bbcmicro", "BBC", "BBC Micro", "BBC Micro", "Vitrine contributors",
-                                "The Model B, A and B+, the Master 128 and the Master Compact.", "Acorn"};
+                                "The Model B, A and B+, the Master 128 and the Master Compact.", "Acorn", 1981};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

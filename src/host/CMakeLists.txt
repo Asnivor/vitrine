@@ -61,6 +61,8 @@ add_library(vitrine_host STATIC
   input_generator.cpp
   input_generator.h
   runner.cpp
+  startup_screen.cpp
+  startup_screen.h
   runner.h
   rewind/rewinder.cpp
   rewind/rewinder.h

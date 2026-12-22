@@ -1233,7 +1233,7 @@ public:
                                "Ohio Scientific Superboard II and Challenger 1P, and the Compukit UK101: 6502 "
                                "machines with the SYNMON/MONUK monitors, Microsoft BASIC, a character display, "
                                "a polled keyboard and 300-baud Kansas City cassette.",
-                               "Ohio Scientific"};
+                               "Ohio Scientific", 1978};
     return info;
   }
   const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

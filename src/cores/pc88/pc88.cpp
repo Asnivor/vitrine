@@ -1318,7 +1318,7 @@ public:
                                 "PC-88",
                                 "Vitrine contributors",
                                 "NEC PC-8001 and PC-8801 computers including the mkII SR, FR, MR, MH, FA and MA.",
-                                "NEC"};
+                                "NEC", 1979};
     return kInfo;
   }
   const SettingsSchema& sync_schema() const override {

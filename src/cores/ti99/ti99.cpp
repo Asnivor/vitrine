@@ -446,7 +446,7 @@ public:
                                 "TI-99/4A",
                                 "Vitrine contributors",
                                 "The TI-99/4A with TI BASIC, including the European and QI consoles.",
-                                "Texas Instruments"};
+                                "Texas Instruments", 1981};
     return kInfo;
   }
   const SettingsSchema& settings_schema() const override {

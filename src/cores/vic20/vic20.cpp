@@ -1421,7 +1421,7 @@ public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"vic20", "VIC20", "Commodore VIC-20", "Commodore VIC-20", "Vitrine contributors",
                                 "The VIC-20, PAL and NTSC, and Japan's VIC-1001, with the memory expansions.",
-                                "Commodore"};
+                                "Commodore", 1980};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

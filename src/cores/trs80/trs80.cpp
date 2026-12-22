@@ -1743,7 +1743,7 @@ public:
                                 "Vitrine contributors",
                                 "The TRS-80 Model I (Level I and Level II, with or without the Expansion "
                                 "Interface) and Model III: BASIC, cassette and disks.",
-                                "Tandy"};
+                                "Tandy", 1977};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

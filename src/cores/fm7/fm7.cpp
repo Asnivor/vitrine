@@ -1376,7 +1376,7 @@ public:
                                 "FM-7",
                                 "Vitrine contributors",
                                 "Fujitsu FM-7, FM-NEW7, FM-77AV and FM-8 computers with F-BASIC and two disk drives.",
-                                "Fujitsu"};
+                                "Fujitsu", 1982};
     return kInfo;
   }
   const SettingsSchema& sync_schema() const override {

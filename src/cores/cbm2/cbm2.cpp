@@ -576,7 +576,7 @@ private:
                  "Vitrine contributors",
                  "Commodore's CBM-II range: the B128 and B256, CBM 610/620, B128-80HP and CBM 710/720 "
                  "80-column machines, and the 40-column VIC-II P500.",
-                 "Commodore"};
+                 "Commodore", 1982};
   SettingsSchema sync_, settings_;
   std::vector<FirmwareRequirement> firmware_;
 };

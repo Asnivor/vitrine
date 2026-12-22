@@ -1678,7 +1678,7 @@ public:
                                 "Vitrine contributors",
                                 "The Sord M5 home computer (Japan or Europe): BASIC-I/G/F and game cartridges, "
                                 "tapes on its cassette deck, and the FD-5 floppy disk unit on its expansion port.",
-                                "Sord"};
+                                "Sord", 1982};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

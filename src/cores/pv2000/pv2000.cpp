@@ -1124,7 +1124,7 @@ public:
                                 "Vitrine contributors",
                                 "The Casio PV-2000 (\"Rakuga Kids\"), the 1983 Z80 home computer with a TMS9928A, "
                                 "an SN76489A, a cartridge slot and a cassette interface.",
-                                "Casio"};
+                                "Casio", 1983};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

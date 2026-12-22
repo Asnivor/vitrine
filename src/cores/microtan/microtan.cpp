@@ -1651,7 +1651,7 @@ public:
                                 "Vitrine contributors",
                                 "Tangerine Microtan 65 and Micron 6502 computers, with the TANEX board, TANBUG, "
                                 "chunky graphics, the MT009 keyboard or MT006 hex keypad, cassettes and snapshots.",
-                                "Tangerine"};
+                                "Tangerine", 1979};
     return kInfo;
   }
   const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

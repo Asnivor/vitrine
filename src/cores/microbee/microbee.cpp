@@ -2111,7 +2111,7 @@ public:
         "microbee", "", "Microbee", "Microbee", "Vitrine contributors",
         "The Applied Technology and Microbee Systems Microbee range: the 16K Standard, 32K IC, PC85, "
         "56K/64K disk model and 128K.",
-        "Applied Technology"};
+        "Applied Technology", 1982};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

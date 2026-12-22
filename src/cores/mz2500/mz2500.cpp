@@ -1603,7 +1603,7 @@ public:
                                 "Vitrine contributors",
                                 "Sharp MZ-2500 (Super MZ) and the cut-down MZ-2520: BASIC-M25 boots from the "
                                 "3.5-inch disk drives, with text/PCG and graphics video, YM2203 sound.",
-                                "Sharp"};
+                                "Sharp", 1985};
     return kInfo;
   }
   const SettingsSchema& sync_schema() const override {

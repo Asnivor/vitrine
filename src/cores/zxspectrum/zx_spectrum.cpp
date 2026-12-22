@@ -2351,7 +2351,7 @@ public:
                                 "ZX Spectrum",
                                 "Asnivor, Alyosha (BizHawk); Vitrine contributors",
                                 "The ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion ZS-256.",
-                                "Sinclair"};
+                                "Sinclair", 1982};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

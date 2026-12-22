@@ -1131,7 +1131,7 @@ public:
                                 "Vitrine contributors",
                                 "The Galaksija and Galaksija Plus, Voja Antonić's Z80 home computers with software-made "
                                 "video, cassette and (on the Plus) AY sound and high-resolution graphics.",
-                                "Elektronika inženjering"};
+                                "Elektronika inženjering", 1983};
     return kInfo;
   }
 

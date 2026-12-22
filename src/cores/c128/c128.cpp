@@ -830,7 +830,7 @@ public:
                                "Commodore 128",
                                "Vitrine contributors",
                                "The Commodore 128, 128D and 128DCR in PAL and NTSC with 40- and 80-column displays.",
-                               "Commodore"};
+                               "Commodore", 1985};
     return info;
   }
 

@@ -1363,7 +1363,7 @@ public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"amstradcpc", "AmstradCPC", "Amstrad CPC", "Amstrad CPC", "Vitrine contributors",
                                 "The CPC 464, 664 and 6128, the 464 Plus and 6128 Plus, and the GX4000.",
-                                "Amstrad"};
+                                "Amstrad", 1984};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

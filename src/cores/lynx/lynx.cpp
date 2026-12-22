@@ -1527,7 +1527,7 @@ public:
                                 "Vitrine contributors",
                                 "Camputers' Lynx home computers: the 48K and 96K (a 4 MHz Z80, 256 x 248 "
                                 "graphics, cassette) and the 128K (6 MHz, 512 x 248, cassette and 5.25 inch disks).",
-                                "Camputers"};
+                                "Camputers", 1983};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

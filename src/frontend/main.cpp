@@ -22,7 +22,7 @@ namespace {
 //   --drag-window <id>:<dx>,<dy>  at the --pause-at frame, instead of pausing: drags that floating window (tape, disk, keyboard, art) by
 //                     its bar, through the UI's own input (never the system's), as a test of dragging
 //                     ...and open that screen over the pause menu
-//   --choose-core <id>   open the launcher's model picker for that core
+//   --choose-core <id>   select that machine on the start screen
 //   --find-music <file>  scan a tape, disk or snapshot for its music and show what's found
 //   --panel firmware[:end]  open firmware, optionally at the bottom of both lists (also accepts --search)
 //   --drop <file>        as if the file were dropped onto the window (repeatable)

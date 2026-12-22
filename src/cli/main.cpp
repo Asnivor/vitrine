@@ -45,6 +45,7 @@
 #include "host/movie/movie.h"
 #include "host/runner.h"
 #include "host/session.h"
+#include "host/startup_screen.h"
 #include "host/state/codec.h"
 #include "host/state/savestate_file.h"
 #include "host/trace/trace_logger.h"
@@ -111,6 +112,8 @@ constexpr const char* kUsage = R"(usage:
                                                zip of them) are each scanned, and repeated tunes dropped
   vitrine-cli firmware [--core <id>] [--markdown]  list each core's firmware and where it resolves
                                                (--markdown: every declaration as docs/firmware.md's tables)
+  vitrine-cli startup-screen --core <id> <out.png> [--sync k=v] [--frames N]
+                                               the machine's start-up screen, as the start screen takes it
   vitrine-cli disassemble --core <id> --from A --to B [--frames N] [--media slot=path] [--trace out.txt]
                                                a listing of the CPU's view of memory from A to B (hex),
                                                after running N frames (default 0), as the debugger shows
@@ -402,7 +405,7 @@ Args parse_args(int argc, char** argv) {
       args.output = opt;
     } else if ((args.command == "play" || args.command == "artwork" || args.command == "disk-info" ||
                 args.command == "tape-to-disk" || args.command == "snapshot-to-disk" || args.command == "tape-screen" ||
-                args.command == "syncless-export") &&
+                args.command == "syncless-export" || args.command == "startup-screen") &&
                args.movie.empty() && !opt.starts_with("--")) {
       args.movie = opt;
     } else {
@@ -1842,6 +1845,27 @@ int cmd_jukebox(const Args& args) {
 }
 
 // A listing of the CPU's view of memory, as the debugger's disassembly shows it.
+int cmd_startup_screen(const Args& args) {
+  if (args.movie.empty()) {
+    throw UsageError{"startup-screen needs a PNG to write"};
+  }
+  const auto& factory = require_core(args);
+  auto fw = make_firmware(args);
+  host::StartupScreenLimits limits;
+  if (args.frames_given) {
+    limits.frames = args.frames;
+  }
+  const auto screen =
+      host::capture_startup_screen(factory, make_sync(factory, args.sync), fw.provider(factory.firmware()), limits);
+  if (screen.result != host::StartupScreen::Result::Shown) {
+    std::printf("nothing     %s showed nothing\n", factory.info().system.c_str());
+    return kExitCheckFailed;
+  }
+  write_file(args.movie, std::string(reinterpret_cast<const char*>(screen.png.data()), screen.png.size()));
+  std::printf("screen      %s, from frame %llu\n", args.movie.c_str(), static_cast<unsigned long long>(screen.frame));
+  return kExitOk;
+}
+
 int cmd_disassemble(const Args& args) {
   const auto& factory = require_core(args);
   if (!args.from || !args.to || *args.to < *args.from) {
@@ -1940,6 +1964,9 @@ int main(int argc, char** argv) {
     }
     if (args.command == "run") {
       return cmd_run(args);
+    }
+    if (args.command == "startup-screen") {
+      return cmd_startup_screen(args);
     }
     if (args.command == "disassemble") {
       return cmd_disassemble(args);

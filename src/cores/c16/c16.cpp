@@ -1264,7 +1264,7 @@ public:
 
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"c16", "C16", "Commodore 16 and Plus/4", "Commodore 16/Plus 4", "Vitrine contributors",
-                                "The C16, C116 and Plus/4: Commodore's TED machines, PAL and NTSC.", "Commodore"};
+                                "The C16, C116 and Plus/4: Commodore's TED machines, PAL and NTSC.", "Commodore", 1984};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

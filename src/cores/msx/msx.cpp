@@ -2147,7 +2147,7 @@ public:
                                 "Vitrine contributors",
                                 "MSX1, MSX2 and MSX2+ with Philips NMS 8245, Sony HB-F1XD and HB-F1XV, Panasonic FS-A1 "
                                 "and FS-A1WX, and C-BIOS.",
-                                "ASCII / Microsoft"};
+                                "ASCII / Microsoft", 1983};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

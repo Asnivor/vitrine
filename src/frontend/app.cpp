@@ -22,6 +22,7 @@
 #include "host/media/media_set.h"
 #include "host/media/recent_media.h"
 #include "host/movie/movie.h"
+#include "host/startup_screen.h"
 #include "host/state/codec.h"
 #include "host/state/savestate_file.h"
 
@@ -294,6 +295,34 @@ const emu::SettingsSchema& devices_schema() {
 
 // "2026-10-12T20:29:03Z" (UTC, as stored in Info.json) -> "2026-10-12 21:29" in local time.
 // (Calendar types plus C localtime, as GCC 13's library has no chrono::parse or time zones.)
+std::filesystem::path bundled_firmware_dir() {
+  const char* base = SDL_GetBasePath();
+  return host::default_bundled_firmware_dir(base != nullptr ? base : "");
+}
+
+// When a machine was last used: "today at 21:40", "yesterday at 21:40", else "3 Dec 2026".
+std::string played_text(std::time_t when) {
+  const auto local = [](std::time_t t) {
+    std::tm tm{};
+#ifdef _WIN32
+    localtime_s(&tm, &t);
+#else
+    localtime_r(&t, &tm);
+#endif
+    return tm;
+  };
+  const auto date = [](const std::tm& tm) {
+    return std::chrono::sys_days{std::chrono::year{tm.tm_year + 1900} / (tm.tm_mon + 1) / tm.tm_mday};
+  };
+  const auto then = local(when);
+  const auto days = (date(local(std::time(nullptr))) - date(then)).count();
+  if (days == 0 || days == 1) {
+    return std::format("{} at {:02}:{:02}", days == 0 ? "today" : "yesterday", then.tm_hour, then.tm_min);
+  }
+  static constexpr std::array kMonths{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+  return std::format("{} {} {}", then.tm_mday, kMonths[static_cast<std::size_t>(then.tm_mon)], then.tm_year + 1900);
+}
+
 std::string local_time_text(const std::string& iso_utc) {
   int y = 0, mo = 0, d = 0, h = 0, mi = 0, s = 0;
   if (std::sscanf(iso_utc.c_str(), "%d-%d-%dT%d:%d:%dZ", &y, &mo, &d, &h, &mi, &s) != 6) {
@@ -485,8 +514,13 @@ App::App(Options options)
   ui_ = std::make_unique<Ui>(
       window_, device_, find_ui_dir(),
       Ui::Callbacks{
-          [this](const std::string& id) { choose_core(id); },
-          [this](const std::string& id, const std::string& model) { start_model(id, model); },
+          [this](const std::string& id, const std::string& model) {
+            if (model.empty()) {
+              start_core(id);
+            } else {
+              start_model(id, model);
+            }
+          },
           [this] { show_firmware(); },
           [this](const std::string& id, bool clear) { choose_firmware(id, clear); },
           [this] {
@@ -763,8 +797,10 @@ App::App(Options options)
     }
     start_core(options_.core);
   }
-  if (!options_.choose_core.empty()) {
-    choose_core(options_.choose_core);
+  ui_->on_select_machine([this](const std::string& core, const std::string& model) { select_machine(core, model); });
+  if (state_ == State::Launcher) {
+    select_machine(options_.choose_core.empty() ? config_.get_string("launcher/last_core", "zxspectrum")
+                                                : options_.choose_core);
   }
   if (!options_.find_music.empty()) {
     start_music_scan(std::vector<std::filesystem::path>{path_from_utf8(options_.find_music.c_str())});
@@ -806,6 +842,7 @@ App::~App() {
   finish_midi();
   save_printout(true);
   save_config();
+  keep_screen();
   keep_save_ram();
   keep_written_media();
   keep_image_changes(true);
@@ -945,6 +982,7 @@ int App::run() {
     if (options_.show_bar && (state_ == State::Running || state_ == State::Halted)) {
       ui_->reveal_menu_button();
     }
+    update_startup_screen();
     ui_->update();
     debug_->build(state_ != State::Running, data_dir("paths/traces", "traces"));
     render();
@@ -1011,10 +1049,6 @@ void App::handle_event(SDL_Event& event) {
   }
   // Escape is the machine's while it runs (CPC ESC, Spectrum BREAK mappings). In menus it backs out.
   if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE && !event.key.repeat && !capture_) {
-    if (state_ == State::Launcher && ui_->models_open()) {
-      ui_->hide_models();
-      return;
-    }
     if (state_ == State::Launcher && ui_->firmware_open()) {
       ui_->hide_firmware();
       return;
@@ -1381,9 +1415,7 @@ void App::open_states(StatesScreen::Mode mode) {
 
 host::FirmwareManager& App::firmware() {
   if (!firmware_) {
-    const char* base = SDL_GetBasePath();
-    firmware_ = std::make_unique<host::FirmwareManager>(data_dir("paths/firmware", "firmware"),
-                                                        host::default_bundled_firmware_dir(base != nullptr ? base : ""));
+    firmware_ = std::make_unique<host::FirmwareManager>(data_dir("paths/firmware", "firmware"), bundled_firmware_dir());
     for (const auto& [id, path] : config_.get_string_map("firmware/overrides")) {
       firmware_->set_override(id, path_from_utf8(path.c_str()));
     }
@@ -1511,20 +1543,103 @@ bool App::install_firmware(const std::filesystem::path& path) {
   return true;
 }
 
-void App::choose_core(const std::string& core_id) {
+// The start screen's right-hand side: `core_id`'s model `model`, or the one last used.
+void App::select_machine(const std::string& core_id, const std::string& model) {
   const auto* factory = cores::find_core(core_id);
-  const auto* field = factory != nullptr ? host::model_field(*factory) : nullptr;
-  if (field == nullptr) {
-    start_core(core_id);
-    return;
+  if (factory == nullptr || !factory->info().on_launcher) {
+    factory = cores::find_core("zxspectrum");  // (a core this build doesn't have, or a test one)
+  }
+  const auto& info = factory->info();
+  Ui::Machine machine{info.id, info.system, info.maker, info.description, {}, {}};
+  if (info.year != 0) {
+    machine.made += ", " + std::to_string(info.year);
   }
   std::vector<std::string> problems;
-  const auto sync = host::load_sync_settings(config_, *factory, &problems);
-  std::vector<Ui::ModelChoice> models;
-  for (const auto& o : field->options) {
-    models.push_back({o.value, o.label});
+  selected_sync_ = host::load_sync_settings(config_, *factory, &problems,
+                                            model.empty() ? std::nullopt : std::optional<std::string_view>(model));
+  if (const auto* field = host::model_field(*factory)) {
+    for (const auto& o : field->options) {
+      // the machine's name is above them: "ZX Spectrum 128" is "128" here
+      const auto prefix = info.system + " ";
+      machine.models.push_back({o.value, o.label.starts_with(prefix) ? o.label.substr(prefix.size()) : o.label});
+    }
+    machine.model = selected_sync_->get_string(field->key);
   }
-  ui_->show_models(core_id, factory->info().system, factory->info().name, models, sync.get_string(field->key));
+  selected_factory_ = factory;
+  selected_model_ = machine.model;
+
+  // where it was left, else its start-up screen
+  const auto last = screen_path(info.id, machine.model, false);
+  const auto start = screen_path(info.id, machine.model, true);
+  std::error_code ec;
+  startup_due_ns_ = 0;
+  if (std::filesystem::exists(last, ec)) {
+    const auto played = std::filesystem::last_write_time(last, ec);
+    const auto when = std::chrono::system_clock::now() +
+                      std::chrono::duration_cast<std::chrono::seconds>(played - std::filesystem::file_time_type::clock::now());
+    machine.made += "  ·  last played " + played_text(std::chrono::system_clock::to_time_t(when));
+    ui_->show_machine_screen(last, "");
+  } else if (std::filesystem::exists(start, ec)) {
+    ui_->show_machine_screen(start, "");
+  } else {
+    // not at once: the arrow keys may be running through the list
+    ui_->show_machine_screen({}, "");
+    startup_due_ns_ = SDL_GetTicksNS() + 350'000'000;
+  }
+  ui_->show_machine(machine);
+}
+
+// The picture of a machine's screen, kept for the start screen: as it was left, or as it starts.
+std::filesystem::path App::screen_path(const std::string& core_id, const std::string& model, bool startup) const {
+  return data_dir("paths/screens", "screens") / core_id / ((model.empty() ? "machine" : model) + (startup ? ".start.png" : ".png"));
+}
+
+// The machine's screen as the user leaves it.
+void App::keep_screen() {
+  if (!session_ || !host::has_detail(session_->core().video())) {
+    return;
+  }
+  const auto& factory = session_->factory();
+  const auto* field = host::model_field(factory);
+  const auto path = screen_path(factory.info().id, field != nullptr ? session_->sync_settings().get_string(field->key) : "", false);
+  std::error_code ec;
+  std::filesystem::create_directories(path.parent_path(), ec);
+  const auto png = host::encode_png(session_->core().video());
+  std::ofstream(path, std::ios::binary).write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+}
+
+// Has the selected machine's start-up screen taken when there is no picture of it yet.
+void App::update_startup_screen() {
+  if (state_ != State::Launcher || selected_factory_ == nullptr) {
+    return;
+  }
+  if (startup_due_ns_ != 0 && SDL_GetTicksNS() >= startup_due_ns_) {
+    startup_due_ns_ = 0;
+    if (!startup_screens_) {
+      startup_screens_ = std::make_unique<StartupScreens>(data_dir("paths/firmware", "firmware"), bundled_firmware_dir());
+    }
+    std::map<std::string, std::filesystem::path> chosen;
+    for (const auto& [id, path] : firmware().overrides()) {
+      chosen[id] = path;
+    }
+    ui_->show_machine_screen({}, "Starting it to see its screen…");
+    startup_screens_->request({selected_factory_, *selected_sync_, std::move(chosen), selected_model_,
+                               screen_path(selected_factory_->info().id, selected_model_, true)});
+  }
+  if (!startup_screens_) {
+    return;
+  }
+  if (const auto done = startup_screens_->take();
+      done && done->core == selected_factory_->info().id && done->model == selected_model_) {
+    if (!done->error.empty()) {
+      SDL_Log("Vitrine: no start-up screen for %s: %s", done->core.c_str(), done->error.c_str());
+      ui_->show_machine_screen({}, "This model can't start yet. Check its firmware.");
+    } else if (done->path.empty()) {
+      ui_->show_machine_screen({}, "It shows nothing until something is loaded.");
+    } else {
+      ui_->show_machine_screen(done->path, "");
+    }
+  }
 }
 
 void App::start_model(const std::string& core_id, const std::string& model) {
@@ -1546,6 +1661,10 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   if (factory == nullptr) {
     return;
   }
+  if (startup_screens_) {
+    startup_screens_->stop();  // its machine goes before the user's is made
+  }
+  startup_due_ns_ = 0;
   if (session_ && session_->movie() != nullptr) {
     stop_movie();
   }
@@ -1568,6 +1687,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   finish_vgm();            // (it reads the old machine)
   finish_midi();
   save_printout(true);
+  keep_screen();
   keep_save_ram();
   keep_written_media();
   keep_image_changes(false);
@@ -4234,6 +4354,7 @@ void App::stop_core() {
   finish_midi();
   save_printout(true);
   save_config();
+  keep_screen();
   keep_save_ram();
   keep_written_media();
   keep_image_changes(true);
@@ -4245,6 +4366,7 @@ void App::stop_core() {
   frame_ready_ = false;
   update_window_title(nullptr, nullptr);
   set_state(State::Launcher);
+  select_machine(config_.get_string("launcher/last_core", "zxspectrum"));
 }
 
 void App::update_window_title(const emu::CoreFactory* factory, const emu::SettingsValues* sync) {

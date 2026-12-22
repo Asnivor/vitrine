@@ -1422,7 +1422,7 @@ public:
                                 "Vitrine contributors",
                                 "Robotron's KC 85 computers from the HC 900 / KC 85/2 through the KC 85/3, "
                                 "KC 85/4 and KC 85/5, with their modules.",
-                                "Robotron"};
+                                "Robotron", 1984};
     return kInfo;
   }
   const SettingsSchema& sync_schema() const override {

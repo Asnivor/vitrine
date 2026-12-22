@@ -970,7 +970,7 @@ public:
                                 "The Dragon 32 and Dragon 64, Wales's 6809 home computers, and the Tandy Color Computer 2 "
                                 "and 3 they were built from: the CoCo 3 in its NTSC and PAL versions, with the GIME's "
                                 "memory manager, palette, 640-pixel graphics and 80-column text.",
-                                "Dragon Data"};
+                                "Dragon Data", 1982};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

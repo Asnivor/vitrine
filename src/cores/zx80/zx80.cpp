@@ -951,7 +951,7 @@ public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"zx80",    "", "Sinclair ZX80", "Sinclair ZX80", "Vitrine contributors",
                                 "The Sinclair ZX80, with its 4K Integer BASIC ROM or the ZX81's 8K ROM fitted.",
-                                "Sinclair"};
+                                "Sinclair", 1980};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

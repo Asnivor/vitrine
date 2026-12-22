@@ -1221,7 +1221,7 @@ public:
                                 "Vitrine contributors",
                                 "The Nascom 1 and Nascom 2 single-board computers: NAS-SYS and NAS-BUG monitors, "
                                 "a 48 x 16 character display, cassette tapes and the Nascom 2's 8K BASIC.",
-                                "Nascom"};
+                                "Nascom", 1977};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

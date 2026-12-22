@@ -1348,7 +1348,7 @@ public:
                                "Jupiter Cantab's Jupiter Ace, the 1982 home computer that ran FORTH instead of "
                                "BASIC, as a 3K machine or with a 16K, 32K or 48K RAM pack, and the Deep Thought "
                                "disk interface.",
-                               "Jupiter Cantab"};
+                               "Jupiter Cantab", 1982};
     return info;
   }
   const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

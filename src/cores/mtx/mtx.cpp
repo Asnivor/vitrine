@@ -1966,7 +1966,7 @@ public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{
         "mtx",     "", "Memotech MTX", "Memotech MTX", "Vitrine contributors", "The Memotech MTX500, MTX512 and RS128.",
-        "Memotech"};
+        "Memotech", 1983};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

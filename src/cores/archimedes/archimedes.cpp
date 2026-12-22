@@ -612,7 +612,7 @@ public:
                                 "Acorn Archimedes",
                                 "Vitrine contributors",
                                 "The Archimedes 300 and 400 series, BBC A3000 and A5000 with Arthur or RISC OS.",
-                                "Acorn"};
+                                "Acorn", 1987};
     return kInfo;
   }
   const SettingsSchema& sync_schema() const override {

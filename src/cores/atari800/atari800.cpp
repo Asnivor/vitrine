@@ -1229,7 +1229,7 @@ public:
     static const CoreInfo kInfo{"atari800", "A800", "Atari 8-bit", "Atari 8-bit", "Vitrine contributors",
                                 "The Atari 400 and 800, the XL range and the XE range, with their disk drives, "
                                 "program recorder and cartridges.",
-                                "Atari"};
+                                "Atari", 1979};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

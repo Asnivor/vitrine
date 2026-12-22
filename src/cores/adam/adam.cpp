@@ -1237,7 +1237,7 @@ public:
                                 "The Coleco Adam home computer: the Z80, TMS9928A video and SN76489 sound, the "
                                 "6801-based ADAMnet with its keyboard, Digital Data Pack tape drives, disk drives "
                                 "and printer, SmartWRITER and SmartBASIC, and ColecoVision cartridges.",
-                                "Coleco"};
+                                "Coleco", 1983};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

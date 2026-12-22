@@ -1379,7 +1379,7 @@ public:
                                 "Vitrine contributors",
                                 "Amstrad's word processors that run CP/M Plus: the PCW8256, PCW8512, PCW9512, PCW9256 "
                                 "and PCW9512+.",
-                                "Amstrad"};
+                                "Amstrad", 1985};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
