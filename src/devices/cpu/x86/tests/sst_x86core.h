@@ -197,11 +197,12 @@ inline std::size_t timing_kind(std::string name, bool fault) {
 }
 
 // Runs the first `per_file` tests of each file, or all of them for 0. `flags_mask(file name)` is the FLAGS mask, and
-// `excluded` has the hashes of the tests to leave out. With `timing`, prints how far each file's clocks are off.
+// `excluded` has the hashes of the tests to leave out. With `timing`, prints how far each file's clocks are off;
+// `first` then leaves out the tests before it, which the figures were taken from.
 template <devices::X86Model kModel, class FlagsMask>
 SstX86Totals run_x86_folder(const std::filesystem::path& folder, const std::filesystem::path& revocations,
                             std::uint32_t per_file, FlagsMask flags_mask, const std::set<std::string>& excluded,
-                            bool timing = false) {
+                            bool timing = false, std::uint32_t first = 0) {
   constexpr std::size_t kLongestTest = 6000; // roughly, in bytes
   static SstX86Bench<kModel> bench;
   constexpr std::int64_t kUncounted = SstX86Bench<kModel>::k32 ? 4 : 6;
@@ -220,6 +221,9 @@ SstX86Totals run_x86_folder(const std::filesystem::path& folder, const std::file
     std::string first_problem;
     MooTest test;
     for (std::uint32_t i = 0; (per_file == 0 || i < per_file) && file.next(test); ++i) {
+      if (i < first) {
+        continue;
+      }
       if (withdrawn.contains(test.hash)) {
         ++totals.withdrawn;
         continue;

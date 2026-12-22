@@ -63,13 +63,13 @@ const std::set<std::string> kExcluded = {
     "82e4dc7d0031b8d567e3146c754acbad3287c3de",
 };
 
-void run_suite(std::uint32_t per_file, bool timing = false) {
+void run_suite(std::uint32_t per_file, bool timing = false, std::uint32_t first = 0) {
   const auto folder = vitrine::x86_tests::moo_suite("80386/v1_ex_real_mode");
   if (folder.empty()) {
     SKIP("no SingleStepTests for the 80386 (local)");
   }
   const auto totals = vitrine::x86_tests::run_x86_folder<X86Model::k80386Sx>(
-      folder, folder.parent_path() / "revocation_list.txt", per_file, flags_mask, kExcluded, timing);
+      folder, folder.parent_path() / "revocation_list.txt", per_file, flags_mask, kExcluded, timing, first);
   CHECK(totals.passed > 0);
   CHECK(totals.failed == 0);
 }
@@ -81,3 +81,7 @@ TEST_CASE("80386: a sample of every opcode of SingleStepTests (local)", "[i80386
 TEST_CASE("80386: all of SingleStepTests (local)", "[.][x86-full][i80386-full]") { run_suite(0); }
 
 TEST_CASE("80386: how far the clocks are from SingleStepTests' (local)", "[.][x86-timing]") { run_suite(100, true); }
+
+TEST_CASE("80386: the same for the tests after that sample (local)", "[.][x86-timing-rest]") {
+  run_suite(0, true, 100);
+}

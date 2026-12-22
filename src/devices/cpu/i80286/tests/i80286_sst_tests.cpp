@@ -20,13 +20,13 @@ using vitrine::devices::X86Model;
 // known.
 std::uint32_t flags_mask(const std::string&) { return 0xFFFF; }
 
-void run_suite(std::uint32_t per_file, bool timing = false) {
+void run_suite(std::uint32_t per_file, bool timing = false, std::uint32_t first = 0) {
   const auto folder = vitrine::x86_tests::moo_suite("80286/v1_real_mode");
   if (folder.empty()) {
     SKIP("no SingleStepTests for the 80286 (local)");
   }
   const auto totals = vitrine::x86_tests::run_x86_folder<X86Model::k80286>(
-      folder, folder.parent_path() / "revocation_list.txt", per_file, flags_mask, {}, timing);
+      folder, folder.parent_path() / "revocation_list.txt", per_file, flags_mask, {}, timing, first);
   CHECK(totals.passed > 0);
   CHECK(totals.failed == 0);
 }
@@ -38,3 +38,7 @@ TEST_CASE("80286: a sample of every opcode of SingleStepTests (local)", "[i80286
 TEST_CASE("80286: all of SingleStepTests (local)", "[.][x86-full][i80286-full]") { run_suite(0); }
 
 TEST_CASE("80286: how far the clocks are from SingleStepTests' (local)", "[.][x86-timing]") { run_suite(200, true); }
+
+TEST_CASE("80286: the same for the tests after that sample (local)", "[.][x86-timing-rest]") {
+  run_suite(0, true, 200);
+}
