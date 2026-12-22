@@ -825,8 +825,9 @@ sector). Read as stored, it gives the same bytes on every read. (2) A flux captu
 each sector took; decoding it to cells at one rate throws that away, and a protection that times a read of a sector
 written slow (XZR on the Sharp X1: about 3% slow, measured by counting status polls) cannot pass.
 
-**Vitrine:** `src/devices/storage/floppy/formats/hfe/hfe_format.cpp` (`weak_runs`: cells of a run longer than three
-are marked weak; an all-zero track stays unformatted); `formats/flux/flux_tools.cpp` (`flux_to_cells` gives a timing
+**Vitrine:** `src/devices/storage/floppy/formats/hfe/hfe_format.cpp` (`weak_runs`: cells of a run longer than five
+are marked weak (three until 2026-12-22: an odd run of four in a sound sector, as a broken sync or a splice
+leaves, must read the same every time); an all-zero track stays unformatted); `formats/flux/flux_tools.cpp` (`flux_to_cells` gives a timing
 table, the time at every 64th cell) kept on `MfmTrack`; `controllers/wd1793` `paced_reads` delivers a sector's bytes
 at that timing. Relevant to BizHawk's flux formats (the HFE and SCP readers in the CPC and Spectrum cores) if a
 title needs either.
@@ -886,3 +887,17 @@ filled by a static constructor, so it is null on the worker thread that writes t
 made to compare: this is from reading its source.
 
 **Vitrine commit:** this one ("Video dumps: every writer, format and setting of BizHawk's").
+
+## 2026-12-22 23:30 +0000: a disk's weak sectors survive being written
+
+**What:** turning a track back into sectors (`to_track_sectors`) forgot which bytes were weak. Two results: saving a
+disk as an Extended DSK froze a protection's weak sector, though the writer has code for storing copies; and a sector
+write by the WD1793 or uPD765, which rebuilds the track, froze every weak sector beside the one written.
+
+**Vitrine:** `src/devices/storage/floppy/media/mfm_format.cpp` (a track with weak cells is read three times, and a
+sector that differs keeps the three as `weak_copies`); `controllers/wd1793` clears the copies of the sector it writes
+and holds the rest in its state (section version 3); `controllers/upd765` rebuilds its list after a state load without
+drawing from the saved random source.
+
+**Evidence:** `[wd1793]` "writing one sector leaves the track's weak sector weak"; `[media]` "what a format can't hold
+is said"; Speedlock and ST images convert to an Extended DSK with their weak sectors.

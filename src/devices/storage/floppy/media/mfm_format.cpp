@@ -3,6 +3,7 @@
 
 #include "devices/storage/floppy/media/mfm_format.h"
 
+#include <algorithm>
 #include <unordered_set>
 
 namespace vitrine::devices::mfm_format {
@@ -179,8 +180,22 @@ std::vector<DecodedSector> decode_sectors(const MfmTrack& track, WeakBitRng& rng
 
 std::vector<TrackSector> to_track_sectors(const MfmTrack& track, WeakBitRng& rng) {
   std::vector<TrackSector> out;
-  for (auto& d : decode_sectors(track, rng)) {
+  auto sectors = decode_sectors(track, rng);
+  // Weak cells read differently each time: read them again, for the copies that show where.
+  std::vector<std::vector<DecodedSector>> again;
+  if (std::ranges::any_of(track.weak_mask(), [](std::uint8_t b) { return b != 0; })) {
+    again = {decode_sectors(track, rng), decode_sectors(track, rng)};
+  }
+  for (std::size_t i = 0; i < sectors.size(); ++i) {
+    auto& d = sectors[i];
     TrackSector s;
+    const auto same_place = [&](const auto& read) {
+      return i < read.size() && read[i].r == d.r && read[i].n == d.n && read[i].data.size() == d.data.size();
+    };
+    if (!again.empty() && std::ranges::all_of(again, same_place) &&
+        std::ranges::any_of(again, [&](const auto& read) { return read[i].data != d.data; })) {
+      s.weak_copies = {d.data, again[0][i].data, again[1][i].data};
+    }
     s.c = d.c;
     s.h = d.h;
     s.r = d.r;

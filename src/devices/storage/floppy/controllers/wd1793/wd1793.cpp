@@ -568,6 +568,7 @@ void Wd1793::finish_write_sector() {
   ts.data = xfer_;
   ts.deleted = deleted_data_;
   ts.data_crc_error = false;  // a fresh write lays down a good CRC
+  ts.weak_copies.clear();     // and makes a weak sector solid
   if (auto* d = active_drive()) {
     d->write_track(side_, mfm_format::build_standard_track(write_sectors_));
   }
@@ -690,7 +691,7 @@ void Wd1793::raise_drq(bool asserted) {
 }
 
 void Wd1793::sync_state(emu::StateArchive& ar) {
-  ar.section("Wd1793", 2, [&] {
+  ar.section("Wd1793", 3, [&] {
     ar.sync("status", status_);
     ar.sync("command", command_);
     ar.sync("track_reg", track_reg_);
@@ -752,6 +753,19 @@ void Wd1793::sync_state(emu::StateArchive& ar) {
       }
       ar.sync("xfer_elapsed", xfer_elapsed_);
       ar.sync("xfer_paced", xfer_paced_);
+    }
+    for (std::uint32_t i = 0; i < count; ++i) { // the track's weak sectors, written back with the rest
+      auto& weak = write_sectors_[i].weak_copies;
+      auto copies = static_cast<std::uint32_t>(weak.size());
+      if (ar.section_version() >= 3) {
+        ar.sync("ws_weak_count" + std::to_string(i), copies);
+      } else {
+        copies = 0;
+      }
+      weak.resize(copies);
+      for (std::uint32_t k = 0; k < copies; ++k) {
+        ar.sync_vector("ws_weak" + std::to_string(i) + "_" + std::to_string(k), weak[k]);
+      }
     }
     auto weak_state = weak_rng.state();
     ar.sync("weak_rng", weak_state);
