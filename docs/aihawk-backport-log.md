@@ -829,3 +829,23 @@ has the same truncation.
 tape unit tests pass.
 
 **Vitrine commit:** 6a5df3b.
+
+## 2026-12-22 10:00 +0000: 1541: a disk change is seen through the write-protect sensor; the stepper turns from the head
+
+**What:** (1) The 1541's DOS notices a new disk only by the write-protect sensor changing (the disk's edge passes its
+light as it goes in or out). A sensor that only reflected the tab missed a swap between two disks with the same ID,
+and the DOS kept the first disk's BAM and directory. (2) The stepper turned by the difference between the new phase and
+the last one, not from the head's own position: a head held at the stop by a bump moved as soon as the phases came
+round, and could end half a track out.
+
+**Vitrine:** `src/devices/storage/drives/cbm1541/gcr_head.{h,cpp}` (`write_protect_sensed`: the sensor is dark for
+0.25 s after an insert or eject; `step` turns from `half_track & 3`), used by the 1541 and 1571. Also the 1571's
+BYTE READY latch clears when VIA1's port A is read (its 2 MHz write loop never reads VIA2's), and the WD1772 gains an
+opt-in commit time for a Type I command with nothing to do (the 1581's DOS waits for BUSY after a restore).
+Relevant to BizHawk's C64 core (`Drive1541`) if it shows the same: swap two disks with the same ID and list the
+directory.
+
+**Evidence:** `src/devices/storage/drives/cbm1541/tests/cbm1541_tests.cpp` (a disk swap is noticed; the stepper and
+the stop), and the 1571 and 1581 tests; the C64, C128, C16 and VIC-20 disk tests pass.
+
+**Vitrine commit:** c2a0de8.
