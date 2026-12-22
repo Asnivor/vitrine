@@ -237,9 +237,9 @@ private:
 
 } // namespace
 
-MicrodriveTape::MicrodriveTape() : tape_(kPairs) {}
+MicrodriveTape::MicrodriveTape() : tape_(kLongest) {}
 
-MicrodriveTape::MicrodriveTape(std::span<const std::uint8_t> image) : tape_(kPairs) {
+MicrodriveTape::MicrodriveTape(std::span<const std::uint8_t> image) {
   if (image.size() == kImageLength) {
     original_.assign(image.begin(), image.end());
     repair_stale_checksums(original_);
@@ -254,18 +254,23 @@ MicrodriveTape::MicrodriveTape(std::span<const std::uint8_t> image) : tape_(kPai
 }
 
 void MicrodriveTape::load_qlay(std::span<const std::uint8_t> image) {
-  std::ranges::fill(tape_, Pair{});
+  // Sectors that were never formatted aren't on the tape at all; an image with none is a blank tape.
+  std::vector<const std::uint8_t*> sectors;
+  for (std::size_t i = 0; i < kSectors && !image.empty(); ++i) {
+    const auto* sector = image.data() + i * kSectorLength;
+    if (sector[kHeaderSync] == 0xff && sector[kHeaderSync + 1] == 0xff) {
+      sectors.push_back(sector);
+    }
+  }
+  tape_.assign(sectors.empty() ? kLongest : sectors.size() * kSectorPairs, Pair{});
   const auto put = [&](std::size_t at, const std::uint8_t* bytes, int pairs) {
     for (int i = 0; i < pairs; ++i) {
       tape_[at + static_cast<std::size_t>(i)] = {bytes[2 * i], bytes[2 * i + 1], 1};
     }
   };
-  for (std::size_t i = 0; i < kSectors && !image.empty(); ++i) {
-    const auto* sector = image.data() + i * kSectorLength;
+  for (std::size_t i = 0; i < sectors.size(); ++i) {
+    const auto* sector = sectors[i];
     const std::size_t base = i * kSectorPairs;
-    if (sector[kHeaderSync] != 0xff || sector[kHeaderSync + 1] != 0xff) {
-      continue; // never formatted
-    }
     put(base, sector, kHeaderPairs);
     if (sector[kBlockSync] == 0xff && sector[kBlockSync + 1] == 0xff) {
       put(base + kHeaderPairs + kHeaderGapPairs, sector + kBlockPreamble, kBlockPairs);
@@ -360,6 +365,7 @@ MicrodriveChain::Bit MicrodriveChain::tick(std::uint16_t pair) {
     if (!selected_[i] || tape == nullptr) {
       continue;
     }
+    position_[i] %= tape->pairs(); // another cartridge may be longer
     // The cartridge's tab feeds the erase head and holds the drive in read mode when it is missing.
     const bool can_write = !tape->write_protected;
     if (write_ && can_write) {
@@ -377,7 +383,7 @@ MicrodriveChain::Bit MicrodriveChain::tick(std::uint16_t pair) {
       }
     }
     if (last) {
-      position_[i] = (position_[i] + 1) % MicrodriveTape::kPairs;
+      position_[i] = (position_[i] + 1) % tape->pairs();
     }
   }
   bit_ = (bit_ + 1) & 7;

@@ -15,9 +15,12 @@ constexpr int kSideBorder = 16;
 constexpr int kPicture = 512;
 constexpr int kWidth = kPicture + 2 * kSideBorder;
 constexpr int kSlotPixels = 16;
+constexpr int kTallest = 288;
+constexpr std::uint32_t kBlack = 0xff000000u;
 
 constexpr std::uint8_t kBlank = 0x02;
 constexpr std::uint8_t kEightColours = 0x08;
+constexpr std::uint8_t kSixtyHertz = 0x40; // set by the US ROM for a 525-line television
 constexpr std::uint8_t kSecondScreen = 0x80;
 
 // About two changes a second: MAME's rate, in frames.
@@ -30,18 +33,12 @@ constexpr std::uint32_t colour(int grb) {
 
 } // namespace
 
-// 312 lines, or 262 at 60 Hz, where the picture starts four lines after the interrupt and fills all but two of the
-// lines left: more than a television shows, which is why the US ROM has its own windows.
-Zx8301::Zx8301(bool ntsc)
-    : lines_(ntsc ? 262 : 312), first_line_(ntsc ? 4 : 32), top_(ntsc ? 2 : 16), height_(kVisibleLines + 2 * top_),
-      // Square pixels at 10 MHz: PAL's are 14.75 MHz, NTSC's 12.27 MHz, both for a pair of field lines.
-      virtual_width_(ntsc ? kWidth * 27 / 22 : kWidth * 59 / 40), virtual_height_(2 * height_),
-      screen_(static_cast<std::size_t>(kWidth * height_), 0xff000000u) {}
+Zx8301::Zx8301() : screen_(static_cast<std::size_t>(kWidth * kTallest), kBlack) {}
 
 void Zx8301::reset() { control_ = 0; }
 
 void Zx8301::draw_slot(int line, int slot, std::span<const std::uint8_t> ram) {
-  auto* out = screen_.data() + (line + top_) * kWidth + kSideBorder + slot * kSlotPixels;
+  auto* out = screen_.data() + (line + border_lines()) * kWidth + kSideBorder + slot * kSlotPixels;
   if ((control_ & kBlank) != 0) {
     std::fill_n(out, kSlotPixels, colour(0));
     return;
@@ -82,15 +79,19 @@ bool Zx8301::advance(int cycles, std::span<const std::uint8_t> ram) {
       next_slot_ = 0;
       ++frames_;
       ended = true;
+      if (const bool sixty = (control_ & kSixtyHertz) != 0; sixty != sixty_) {
+        sixty_ = sixty;
+        std::ranges::fill(screen_, kBlack);
+      }
       continue;
     }
-    const int line = next_slot_ / kLineCycles - first_line_;
+    const int line = next_slot_ / kLineCycles;
     const int slot = next_slot_ % kLineCycles / kSlotCycles;
     if (slot == 0) {
       flashing_ = false;
     }
-    if (line >= 0 && line < kVisibleLines && slot < 32) {
-      draw_slot(line, slot, ram);
+    if (slot < 32 && on_picture(line)) {
+      draw_slot(line - first_line(), slot, ram);
     }
     next_slot_ += kSlotCycles;
   }
@@ -98,14 +99,17 @@ bool Zx8301::advance(int cycles, std::span<const std::uint8_t> ram) {
 }
 
 emu::VideoView Zx8301::video() const {
-  emu::VideoView view{screen_.data(), kWidth, height_, kWidth, virtual_width_, virtual_height_};
-  view.used = {kSideBorder, top_, kPicture, kVisibleLines};
+  const int height = picture_lines() + 2 * border_lines();
+  // Square pixels at 10 MHz: PAL's are 14.75 MHz, NTSC's 12.27 MHz, both for a pair of field lines.
+  emu::VideoView view{screen_.data(), kWidth, height, kWidth, sixty_ ? kWidth * 27 / 22 : kWidth * 59 / 40, 2 * height};
+  view.used = {kSideBorder, border_lines(), kPicture, picture_lines()};
   return view;
 }
 
 void Zx8301::sync_state(emu::StateArchive& archive) {
   archive.section("ZX8301", 1, [&] {
     archive.sync("Control", control_);
+    archive.sync("SixtyHertz", sixty_);
     archive.sync("Cycle", cycle_);
     archive.sync("NextSlot", next_slot_);
     archive.sync("Frames", frames_);

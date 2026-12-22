@@ -26,7 +26,7 @@ public:
   static constexpr int kBlockPairs = 269;    // the block header, the data and their preambles
   static constexpr int kSectorGapPairs = 60; // 4.8 ms erased
   static constexpr int kSectorPairs = kHeaderPairs + kHeaderGapPairs + kBlockPairs + kSectorGapPairs;
-  static constexpr int kPairs = kSectors * kSectorPairs;
+  static constexpr int kLongest = kSectors * kSectorPairs;
 
   // A blank cartridge, ready for FORMAT.
   MicrodriveTape();
@@ -38,6 +38,9 @@ public:
     std::uint8_t right = 0;
     std::uint8_t recorded = 0;
   };
+  // How long the loop is. Cartridges differ: one that formats to 215 sectors is shorter than one of 255, and the ROM
+  // gives up on a tape with half a second of nothing on it.
+  [[nodiscard]] int pairs() const { return static_cast<int>(tape_.size()); }
   [[nodiscard]] const Pair& at(int position) const { return tape_[static_cast<std::size_t>(position)]; }
   void record(int position, Pair pair) {
     tape_[static_cast<std::size_t>(position)] = pair;

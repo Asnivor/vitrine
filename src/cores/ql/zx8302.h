@@ -51,7 +51,8 @@ public:
   [[nodiscard]] bool link_output() const { return link_to_ipc_; }
   [[nodiscard]] bool baud_x4() const { return baud_x4_; }
 
-  // The serial lines: both transmitters' data, high when idle, and the handshakes the chip reads.
+  // The serial lines: both transmitters' data, high when idle, and whether the far ends are ready, which the status
+  // register shows inverted.
   [[nodiscard]] bool transmit_line(int port) const { return line_[static_cast<std::size_t>(port)]; }
   void set_handshake(bool dtr1, bool cts2) {
     dtr1_ = dtr1;

@@ -247,7 +247,6 @@ class Machine final : public emu::Core,
 public:
   explicit Machine(const CoreCreateParams& params)
       : rom_(load_system_rom(params)), ram_(kRamSize), expansion_(expansion_ram(params.sync_settings)),
-        video_(params.sync_settings.get_string("model") == "ql_us"),
         keyboard_(controller_, legends(params.sync_settings.get_string("model"))),
         ipc_(load(params, kIpcRom.file, kIpcRom.size), peripheral_, keyboard_), card_(fit_trump_card(params)),
         media_(peripheral_.drives, card_.get()), has_printer_(params.sync_settings.get_string("ser1") == "printer"),
@@ -744,7 +743,7 @@ public:
       SettingsSchema schema;
       schema.add_enum("model", "Model", "Choose the country the QL was made for.", "ql",
                       {{"ql", "QL"},
-                       {"ql_us", "QL (US, 60 Hz)"},
+                       {"ql_us", "QL (US)"},
                        {"ql_de", "QL (German)"},
                        {"ql_es", "QL (Spanish)"},
                        {"ql_it", "QL (Italian)"},

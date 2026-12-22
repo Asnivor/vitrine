@@ -119,8 +119,8 @@ TEST_CASE("Microdrive: only the drive holding the select bit turns", "[ql][micro
   const auto& sync = chain.tapes[1]->at(5);
   CHECK(sync.left == 0xff);
   CHECK(sync.right == 0xff);
-  // One turn is 255 sectors of 378 pairs of 80 us.
-  CHECK(MicrodriveTape::kPairs * 8 * 10 / 1000 == 7711);
+  // The longest tape is 255 sectors of 378 pairs of 80 us.
+  CHECK(MicrodriveTape::kLongest * 8 * 10 / 1000 == 7711);
 }
 
 TEST_CASE("Microdrive: gaps, reading and writing", "[ql][microdrive]") {
@@ -163,4 +163,27 @@ TEST_CASE("Microdrive: gaps, reading and writing", "[ql][microdrive]") {
     chain.tick(0xa55a);
   }
   CHECK_FALSE(chain.tapes[0]->written());
+}
+
+TEST_CASE("Microdrive: a cartridge with fewer sectors is a shorter loop", "[ql][microdrive]") {
+  CHECK(MicrodriveTape(qlay(200)).pairs() == 200 * MicrodriveTape::kSectorPairs);
+  CHECK(MicrodriveTape(qlay(0)).pairs() == MicrodriveTape::kLongest); // a blank one
+}
+
+TEST_CASE("Microdrive: checksums left behind by PC tools are put right, others are kept", "[ql][microdrive]") {
+  const auto good = qlay(20);
+  auto stale = good;
+  auto damaged = good;
+  // Sector 3's block still has the sum of an unused sector's.
+  stale[3 * kSector + 42] = 0x0c;
+  stale[3 * kSector + 43] = 0x10;
+  // The cartridge was renamed: every header's sum is off by the same amount.
+  for (std::size_t i = 0; i < 20; ++i) {
+    stale[i * kSector + 26] = static_cast<std::uint8_t>(stale[i * kSector + 26] + 7);
+  }
+  CHECK(MicrodriveTape(stale).image() == good);
+  damaged[3 * kSector + 26] ^= 0x40;
+  damaged[4 * kSector + 42] ^= 0x40;
+  damaged[5 * kSector + 564] ^= 0x40;
+  CHECK(MicrodriveTape(damaged).image() == damaged);
 }

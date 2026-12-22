@@ -56,7 +56,7 @@ std::uint8_t Zx8302::peek(std::uint32_t address) const {
   switch (address & 0x23) {
   case kStatus:
     return static_cast<std::uint8_t>((transmit_full_ ? 0x02 : 0) | (receive_ready_ ? 0x04 : 0) | (gap_ ? 0x08 : 0) |
-                                     (dtr1_ ? 0x10 : 0) | (cts2_ ? 0x20 : 0) | (link_busy_ ? 0x40 : 0) |
+                                     (dtr1_ ? 0 : 0x10) | (cts2_ ? 0 : 0x20) | (link_busy_ ? 0x40 : 0) |
                                      (link_read_ ? 0x80 : 0));
   case kInterrupts:
     return pending_;
@@ -84,6 +84,12 @@ void Zx8302::write(std::uint32_t address, std::uint8_t value) {
     second_phase_ = 0;
     break;
   case kClockStep:
+    // Bits 1-4, low, each step one byte of the counter, the lowest first: how QDOS sets it.
+    for (int byte = 0; byte < 4; ++byte) {
+      if ((value & (2 << byte)) == 0) {
+        seconds_ += std::uint32_t{1} << (8 * byte);
+      }
+    }
     break;
   case kTransmitControl:
     transmit_control_ = value;
