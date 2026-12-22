@@ -117,7 +117,7 @@ void Cbm1541::drive_pins() {
 
   // VIA2 port B: write protect (the tab covers the sensor: 0) and SYNC (0 while it lasts)
   std::uint8_t in2 = 0xFF;
-  if (head_.disk() && head_.disk()->write_protected) {
+  if (head_.write_protect_sensed()) {
     in2 &= static_cast<std::uint8_t>(~0x10);
   }
   if (head_.sync()) {
@@ -149,7 +149,7 @@ void Cbm1541::tick() {
 }
 
 void Cbm1541::sync_state(emu::StateArchive& ar) {
-  ar.section("Cbm1541", 2, [&] {
+  ar.section("Cbm1541", 3, [&] {
     cpu_.sync_state(ar);
     ar.section("via1", 1, [&] { via1_.sync_state(ar); });
     ar.section("via2", 1, [&] { via2_.sync_state(ar); });
@@ -160,6 +160,9 @@ void Cbm1541::sync_state(emu::StateArchive& ar) {
     ar.sync("irq1", irq1_);
     ar.sync("irq2", irq2_);
     head_.sync_state(ar);
+    if (ar.section_version() >= 3) {
+      head_.sync_sensor_state(ar);
+    }
   });
 }
 

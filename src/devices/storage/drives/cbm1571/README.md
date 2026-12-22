@@ -27,7 +27,7 @@ processor and its chips take every other tick.
     - PA5, the 2 MHz switch;
     - PA7, BYTE READY.
   - At 2 MHz the DOS polls PA7 in a loop longer than the head's pulse. So PA7 latches as a byte completes and
-    clears when VIA2's port A is read.
+    clears when the DOS reads it (VIA1's port A) or reads the byte (VIA2's port A).
 - **VIA2 and the read/write electronics** are the 1541's: `cbm1541/gcr_head.*` (`CbmGcrHead`) is shared by
   both drives, and adds the second side. The electronics run from the 16 MHz clock at either processor speed.
 - **The disk:** `floppy/media/gcr_disk.*`. A double-sided disk has a second set of 84 half-tracks.
@@ -47,14 +47,32 @@ No emulator's code is used. The ROM (310654-05, `c64.1571`) is Commodore's and s
 
 ## Tests
 
-`src/cores/c64/tests/c64_disk_tests.cpp`:
+`tests/cbm1571_tests.cpp` (`[cbm1571]`), the drive on its own with its DOS (local ROM: they SKIP without it), on a
+serial bus driven by hand at the KERNAL's pace (`tests/support/cbm_drive_host.h`):
+- it boots in 1541 mode (`73,CBM DOS V3.0 1571`, one side, 1 MHz);
+- in 1541 mode a D64 lists and LOADs, and U1 block reads in each zone land on the right half-track;
+- VIA1's PA0 (the track 1 sensor, read with M-R) is 0 only at track 1;
+- after `U0>M1` it runs at 2 MHz: block reads of a D71's second side select the second head, its files LOAD, and
+  `U0>M0` goes back; a SAVE in that mode writes back (`to_d71`);
+- write protect (`26, WRITE PROTECT ON`), a second disk with the same ID seen as new, and a state saved mid-LOAD at
+  2 MHz carrying on to the same bytes, deterministically.
+
+`src/cores/c64/tests/c64_disk_tests.cpp` (and the C128's):
 - a D71 lays out with both sides;
 - with the local ROMs, a D64 lists and LOADs in 1541 mode;
 - after `U0>M1`, a program on a D71's track 36 (the second side) LOADs and RUNs.
+
+## Faults found by the tests (2026-12-22)
+
+- **Nothing could be written in the 1571's own mode.** PA7's BYTE READY latch cleared only when VIA2's port A was
+  read. The DOS's 2 MHz write loops (`BIT $180F / BMI / STA $1C01`, at $97BC in 310654-05) never read it, so after
+  the first byte every poll saw a byte ready and the DOS wrote the whole block at once: `25, WRITE ERROR` on every
+  SAVE after `U0>M1`. The poll of PA now takes the latch too.
+- **A disk change went unseen** (the write-protect sensor; see `../cbm1541/README.md`). The `Cbm1571` section is
+  version 2, with the sensor's time left.
 
 ## Not yet
 
 - **Burst (fast serial) transfers.** The CIA's SP is not wired to DATA, nor CNT to SRQ. Only a C128 uses them.
 - **MFM disks through the WD1770,** for CP/M and IBM formats. The controller is there, but no disk reaches it.
 - **The disk panel** shows the first side only.
-- **Writing a D71 or G71 back** (decision 20's write-back).

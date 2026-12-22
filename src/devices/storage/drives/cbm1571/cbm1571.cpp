@@ -92,7 +92,13 @@ std::uint8_t Cbm1571::read(std::uint16_t a) {
     return via2_.read(a & 0x0F);
   }
   if (a >= 0x1800) {
-    return via1_.read(a & 0x0F);
+    const std::uint8_t value = via1_.read(a & 0x0F);
+    if ((a & 0x0F) == 0x01 || (a & 0x0F) == 0x0F) {
+      // the poll that sees PA7 takes it too: the DOS's 2 MHz write loops (BIT $180F / BMI / STA $1C01, at $97BC
+      // in 310654-05) never read VIA2's port A, so a latch only that read cleared would hand them every byte at once
+      byte_latch_ = false;
+    }
+    return value;
   }
   return static_cast<std::uint8_t>(a >> 8);
 }
@@ -153,7 +159,7 @@ void Cbm1571::drive_pins() {
 
   // VIA2 port B: write protect (the tab covers the sensor: 0) and SYNC (0 while it lasts)
   std::uint8_t in2 = 0xFF;
-  if (head_.disk() && head_.disk()->write_protected) {
+  if (head_.write_protect_sensed()) {
     in2 &= static_cast<std::uint8_t>(~0x10);
   }
   if (head_.sync()) {
@@ -197,7 +203,7 @@ void Cbm1571::tick() {
 }
 
 void Cbm1571::sync_state(emu::StateArchive& ar) {
-  ar.section("Cbm1571", 1, [&] {
+  ar.section("Cbm1571", 2, [&] {
     cpu_.sync_state(ar);
     ar.section("via1", 1, [&] { via1_.sync_state(ar); });
     ar.section("via2", 1, [&] { via2_.sync_state(ar); });
@@ -220,6 +226,9 @@ void Cbm1571::sync_state(emu::StateArchive& ar) {
     ar.sync("clk", clk);
     ar.sync("data", data);
     others_ = {atn, clk, data};
+    if (ar.section_version() >= 2) {
+      head_.sync_sensor_state(ar);
+    }
   });
 }
 

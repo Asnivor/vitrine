@@ -366,6 +366,8 @@ void Wd1772::event() {
   case Phase::Settle:
     if (after_settle_ == 0) {
       begin_verify();
+    } else if (after_settle_ == 3) {
+      finish();  // a Type I with nothing to do, its commit time over (set_type1_commit_us)
     } else if (after_settle_ == 1) {
       if ((command_ & 0x20) != 0 && drive() != nullptr && drive()->write_protected()) {
         finish(S_WP);
@@ -731,6 +733,10 @@ void Wd1772::step_once() {
       after_settle_ = 0;
       phase_ = Phase::Settle;
       wait_ = ms(15);
+    } else if (steps_ == 0 && type1_commit_us_ > 0) {
+      after_settle_ = 3;
+      phase_ = Phase::Settle;
+      wait_ = std::max<std::int64_t>(1, cpu_hz_ * type1_commit_us_ / 1'000'000);
     } else {
       finish();
     }

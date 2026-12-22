@@ -17,11 +17,18 @@ void CbmGcrHead::power_on() {
   sync_ = writing_ = false;
   clock_ = 0;
   last_phase_ = half_track_ & 3;
+  sensor_blocked_ = 0;
 }
 
 void CbmGcrHead::insert(std::shared_ptr<GcrDisk> disk) {
   disk_ = std::move(disk);
   bit_pos_ = 0;
+  sensor_blocked_ = kSensorBlocked;
+}
+
+void CbmGcrHead::eject() {
+  disk_.reset();
+  sensor_blocked_ = kSensorBlocked;
 }
 
 std::uint32_t CbmGcrHead::track_length(int half_track) const {
@@ -38,8 +45,14 @@ GcrDisk::Track* CbmGcrHead::track() {
 }
 
 void CbmGcrHead::step(int phase) {
-  const int diff = (phase - last_phase_) & 3;
+  // The rotor turns to the phase energised, from where the head is (each half-track sits at its own phase, the
+  // half-track's low two bits), not from the phase before: held at the stop by phases beyond track 1, the head
+  // stays put when they come back, and only a phase one in from track 1's moves it.
+  if (phase == last_phase_) {
+    return;  // (the phases as they were)
+  }
   last_phase_ = phase;
+  const int diff = (phase - (half_track_ & 3)) & 3;
   int next = half_track_;
   if (diff == 1) {
     ++next;
@@ -70,6 +83,7 @@ void CbmGcrHead::step(int phase) {
 
 void CbmGcrHead::rotate(int clocks, bool motor, int zone, bool write, std::uint8_t write_byte) {
   byte_ready_ = std::max(0, byte_ready_ - clocks);
+  sensor_blocked_ = std::max(0, sensor_blocked_ - clocks);
   if (!motor || !disk_) {
     sync_ = false;
     return;

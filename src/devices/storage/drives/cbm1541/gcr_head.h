@@ -23,8 +23,9 @@ class CbmGcrHead {
 public:
   void power_on();
 
+  // A disk in or out: either way its edge passes the write-protect sensor's light for a moment.
   void insert(std::shared_ptr<GcrDisk> disk);
-  void eject() { disk_.reset(); }
+  void eject();
   [[nodiscard]] const std::shared_ptr<GcrDisk>& disk() const { return disk_; }
 
   // The stepper's phases (0-3) as they now stand.
@@ -36,6 +37,11 @@ public:
   // `zone`'s rate, reading, or writing `write_byte`'s bits (taken as each byte begins).
   void rotate(int clocks, bool motor, int zone, bool write, std::uint8_t write_byte);
 
+  // The write-protect sensor (true: no light through the write-enable notch): a protected disk's covered notch, or a
+  // disk's edge passing as it goes in or out. The DOSes see a disk change by this line changing.
+  [[nodiscard]] bool write_protect_sensed() const {
+    return sensor_blocked_ > 0 || (disk_ && disk_->write_protected);
+  }
   [[nodiscard]] bool sync() const { return sync_; }
   [[nodiscard]] bool byte_ready() const { return byte_ready_ > 0; }
   [[nodiscard]] std::uint8_t read_byte() const { return read_byte_; }
@@ -57,6 +63,11 @@ public:
 
   // (the keys inside the drive's own section)
   void sync_state(emu::StateArchive& ar);
+  // the sensor's blocked time, a key added since (the drives sync it where their section's version has it)
+  void sync_sensor_state(emu::StateArchive& ar) { ar.sync("sensor_blocked", sensor_blocked_); }
+
+  // 16 MHz clocks the sensor stays dark as a disk goes in or comes out (a quarter of a second, as the 1551's)
+  static constexpr int kSensorBlocked = 16 * 250'000;
 
 private:
   [[nodiscard]] GcrDisk::Track* track();
@@ -77,6 +88,7 @@ private:
   int byte_ready_ = 0;  // 16 MHz ticks BYTE READY stays low
   bool writing_ = false;
   std::uint8_t read_byte_ = 0xFF;
+  int sensor_blocked_ = 0;  // 16 MHz clocks the write-protect sensor stays dark (a disk passing it)
 };
 
 } // namespace vitrine::devices
