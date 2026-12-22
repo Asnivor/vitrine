@@ -25,8 +25,15 @@ out on CB2, the SR flag after eight (not in the free-running mode); a read or wr
 Micro, the 1541 and the Oric keep b2's model exactly; the VIC-20 turns both on, and with them passes all of VICE's
 VIC-20 VIA tests (`via_sr` 32, `via_pb7` 2, `viavarious` 15, `via_wrap` 4 and the rest: docs/vic20.md §8.1).
 
+**Shifting under CB1 (2026-12-22, the Macintosh), opt-in:** `set_external_shift_clock(true)`, with the shifting on, gives
+the two modes whose clock comes in on CB1 (011 and 111): a bit in from CB2 as CB1 rises, or out as it falls, the SR
+flag after each eight, the count started again by an access to SR (Rockwell's R6522 data sheet). In mode 111 CB2
+keeps the last bit shifted out, by whichever mode did it: the Macintosh's ROM pulls the keyboard's data line low with
+a zero shifted out under phi2, then lets the keyboard clock the command. Off by default, so no other machine changes.
+
 ## Not modelled
 
 - With the shift register off (b2's model), it holds what is written and doesn't shift.
-- CB1 as the shift register's clock output, and shifting under an external CB1 clock (nothing drives one).
+- CB1 as the shift register's clock output.
+- Shifting with the register "disabled" (mode 000), which a real 6522 does on CB1's edges too.
 - The PB6 pulse counting is there (T2 in pulse mode).

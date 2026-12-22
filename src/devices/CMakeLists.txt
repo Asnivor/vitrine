@@ -74,6 +74,22 @@ add_library(vitrine_devices STATIC
   storage/quickdisk/quickdisk.h
   storage/ata/ata_device.cpp
   storage/ata/ata_device.h
+  storage/scsi/disk/scsi_disk.cpp
+  storage/scsi/disk/scsi_disk.h
+  storage/scsi/ncr5380/ncr5380.cpp
+  storage/scsi/ncr5380/ncr5380.h
+  storage/floppy/media/sony_disk.cpp
+  storage/floppy/media/sony_disk.h
+  storage/floppy/formats/mac/mac_disk.cpp
+  storage/floppy/formats/mac/mac_disk.h
+  storage/floppy/drives/sony35/sony35.cpp
+  storage/floppy/drives/sony35/sony35.h
+  storage/floppy/controllers/iwm/iwm.cpp
+  storage/floppy/controllers/iwm/iwm.h
+  rtc/macrtc/macrtc.cpp
+  rtc/macrtc/macrtc.h
+  io/z8530mac/z8530mac.cpp
+  io/z8530mac/z8530mac.h
   sound/ay3891x/ay3891x.cpp
   sound/ay3891x/ay3891x.h
   sound/dave/dave.cpp

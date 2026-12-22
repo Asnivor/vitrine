@@ -24,3 +24,4 @@ Shared input, output and bus-controller devices.
 | `z80dma/` | Zilog Z80 DMA |
 | `z80pio/` | Zilog Z80 PIO |
 | `z80sio/` | Z80 SIO synchronous serial interface |
+| `z8530mac/` | Zilog Z8530 serial controller, as a Macintosh uses it (to be joined with the X68000's) |

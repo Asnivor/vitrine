@@ -170,6 +170,12 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/video/tea1002/tests/tea1002_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/v9938/tests/v9938_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/rtc/rp5c01/tests/rp5c01_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/rtc/macrtc/tests/macrtc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/z8530mac/tests/z8530mac_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/ncr5380/tests/ncr5380_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/mac/tests/mac_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/drives/sony35/tests/sony35_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/controllers/iwm/tests/iwm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/bbc_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dragon/tests/dragon_boot_tests.cpp

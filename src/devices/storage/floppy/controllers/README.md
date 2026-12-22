@@ -4,6 +4,7 @@ This folder groups floppy-controller implementations and their readmes.
 
 - [`disk2/`](disk2/README.md): Apple Disk II/IWM and its quarter-track, motor and weak-bit behaviour.
 - [`i8271/`](i8271/README.md): Intel 8271 controller used by Acorn and BBC Micro machines.
+- [`iwm/`](iwm/README.md): Apple's IWM, for the Macintosh (and, in time, the Apple IIGS).
 - [`upd765/`](upd765/README.md): NEC uPD765 family controller used by CPC and PC-compatible-style disk hardware.
 - [`wd1772/`](wd1772/README.md): Western Digital 1772 controller used by several 8-bit machines.
 - [`wd1793/`](wd1793/): Western Digital 1793 controller implementation; it has no README yet.
