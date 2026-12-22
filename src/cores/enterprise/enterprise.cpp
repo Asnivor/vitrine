@@ -919,12 +919,10 @@ std::optional<MediaBay::Written> Enterprise::written(std::size_t slot, std::size
     }
     const auto& disk = *disks_.entries()[index].value;
     if (disk.cylinders() == 80 && disk.sides() == 2) {
-      return Written{raw_720k_from_flux(disk), "img"};
+      return devices::checked_disk(disk, raw_720k_from_flux(disk), "img",
+                                   [](auto d) { return devices::flux_from_raw_sectors(d, {80, 2, 9, 512, 1, 78}); });
     }
-    if (auto w = devices::write_disk_image(disk, "disk.img", "img")) {
-      return Written{std::move(w->image), w->extension};
-    }
-    return std::nullopt;
+    return Written{devices::edsk_from_flux(disk), "dsk"};  // (no other raw shape goes in the drive)
   }
   if (slot != tape_slot_ || tapes_.current() != index || !deck_.has_recordings()) {
     return std::nullopt;

@@ -825,7 +825,8 @@ public:
       if (index >= entries.size() || !entries[index].value->has_writes()) {
         return std::nullopt;
       }
-      return Written{adam::dsk_from_flux(*entries[index].value), "dsk"};
+      const auto& disk = *entries[index].value;
+      return devices::checked_disk(disk, adam::dsk_from_flux(disk), "dsk", adam::load_dsk);
     }
     return std::nullopt;
   }

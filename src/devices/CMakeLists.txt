@@ -170,6 +170,7 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/kryoflux/kryoflux_format.cpp
   storage/floppy/formats/scp/scp_format.cpp
   storage/floppy/formats/sector_formats.cpp
+  storage/floppy/formats/written_disk.cpp
   storage/floppy/formats/sam/sam_formats.cpp
   storage/floppy/formats/oric/oric_formats.cpp
   storage/floppy/formats/oric/oric_formats.h

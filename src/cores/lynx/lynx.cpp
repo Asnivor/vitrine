@@ -1086,11 +1086,7 @@ public:
       if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
         return std::nullopt;
       }
-      const auto written = devices::write_disk_image(*q.entries()[index].value, q.entries()[index].name, "ldf");
-      if (!written) {
-        return std::nullopt;
-      }
-      return Written{written->image, written->extension};
+      return devices::write_disk_image(*q.entries()[index].value, q.entries()[index].name, "ldf");
     }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;

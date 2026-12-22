@@ -1089,7 +1089,8 @@ public:
       if (!fd5_ || index >= disks_.entries().size() || !disks_.entries()[index].value->has_writes()) {
         return std::nullopt;
       }
-      return Written{fd5_raw_from_flux(*disks_.entries()[index].value), "dsk"};
+      const auto& disk = *disks_.entries()[index].value;
+      return devices::checked_disk(disk, fd5_raw_from_flux(disk), "dsk", load_fd5_disk);
     }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;

@@ -1052,11 +1052,7 @@ private:
     if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
       return std::nullopt;
     }
-    auto w = devices::write_disk_image(*q.entries()[index].value, q.entries()[index].name, "dsk");
-    if (!w) {
-      return std::nullopt;
-    }
-    return Written{std::move(w->image), std::move(w->extension)};
+    return devices::write_disk_image(*q.entries()[index].value, q.entries()[index].name, "dsk");
   }
 
   // ---- DriveLight, DriveActivity, DiskInfo ----

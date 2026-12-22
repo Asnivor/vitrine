@@ -1559,11 +1559,7 @@ private:
       if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
         return std::nullopt;
       }
-      const auto out = devices::write_disk_image(*q.entries()[index].value, q.entries()[index].name, "dsk");
-      if (!out) {
-        return std::nullopt;
-      }
-      return Written{out->image, out->extension};
+      return devices::write_disk_image(*q.entries()[index].value, q.entries()[index].name, "dsk");
     }
     return std::nullopt;
   }

@@ -761,9 +761,7 @@ private:
     if (q == nullptr || index >= q->entries().size()) return std::nullopt;
     const auto& e = q->entries()[index];
     if (!e.value || !e.value->has_writes()) return std::nullopt;
-    auto w = devices::write_disk_image(*e.value, e.name, "adf");
-    if (!w) return std::nullopt;
-    return Written{std::move(w->image), std::move(w->extension)};
+    return devices::write_disk_image(*e.value, e.name, "adf");
   }
   // A zip of a two-ROM cartridge's ROMs ("[lorom]" and "[uprom]"): the cartridge.
   [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,

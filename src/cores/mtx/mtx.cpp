@@ -1474,7 +1474,8 @@ private:
       if (q.entries()[index].name.ends_with(".dsk")) {
         return Written{devices::edsk_from_flux(disk), "dsk"};
       }
-      return Written{mtx::mfloppy_from_flux(disk), "mfloppy"};
+      return devices::checked_disk(disk, mtx::mfloppy_from_flux(disk), "mfloppy",
+                                   [](auto d) { return mtx::load_mtx_disk(d, "disk.mfloppy"); });
     }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;

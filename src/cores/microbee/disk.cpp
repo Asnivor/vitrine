@@ -147,7 +147,7 @@ std::optional<WrittenMicrobeeDisk> write_microbee_disk(const devices::FluxDisk& 
       }
       image = std::move(ordered);
     }
-    return WrittenMicrobeeDisk{std::move(image), ext};
+    return devices::checked_disk(disk, std::move(image), ext, [&name](auto d) { return load_microbee_disk(d, name); });
   }
   return WrittenMicrobeeDisk{devices::edsk_from_flux(disk), "dsk"};
 }

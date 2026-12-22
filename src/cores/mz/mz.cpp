@@ -1220,11 +1220,7 @@ private:
       if (!entry.value || !entry.value->has_writes()) {
         return std::nullopt;
       }
-      auto written = devices::write_disk_image(*entry.value, entry.name, "dsk");
-      if (!written) {
-        return std::nullopt;
-      }
-      return Written{std::move(written->image), std::move(written->extension)};
+      return devices::write_disk_image(*entry.value, entry.name, "dsk");
     }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;

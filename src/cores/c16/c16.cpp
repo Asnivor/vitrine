@@ -721,10 +721,11 @@ private:
     if (!d || !d->dirty) {
       return std::nullopt;
     }
-    if (index < formats_.size() && formats_[index] == "d64") {
+    const bool d64 = index < formats_.size() && formats_[index] == "d64";
+    if (d64 && devices::sectors_all_read(*d)) {
       return Written{devices::to_d64(*d), "d64"};
     }
-    return Written{devices::to_g64(*d), "g64"};
+    return Written{devices::to_g64(*d), "g64", d64, d64 ? "saved with its tracks as they are: it has sectors a D64 file can't hold" : ""};
   }
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
     const auto* e = slot == drive_slot_ ? disks_.current_entry() : nullptr;

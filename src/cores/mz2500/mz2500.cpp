@@ -1321,11 +1321,7 @@ std::optional<MediaBay::Written> Mz2500::written(std::size_t slot, std::size_t i
   if (!entry.value || !entry.value->has_writes()) {
     return std::nullopt;
   }
-  auto result = devices::write_disk_image(*entry.value, entry.name, "d88");
-  if (!result) {
-    return std::nullopt;
-  }
-  return Written{std::move(result->image), std::move(result->extension)};
+  return devices::write_disk_image(*entry.value, entry.name, "d88");
 }
 
 bool Mz2500::seek(std::size_t slot, std::size_t position) {

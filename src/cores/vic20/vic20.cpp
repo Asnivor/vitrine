@@ -872,10 +872,10 @@ private:
     }
     const auto& d = disks_.entries()[index].value;
     if (d.gcr && d.gcr->dirty) {
-      if (d.format == "d64") {
+      if (d.format == "d64" && devices::sectors_all_read(*d.gcr)) {
         return Written{devices::to_d64(*d.gcr), "d64"};
       }
-      return Written{devices::to_g64(*d.gcr), "g64"};
+      return Written{devices::to_g64(*d.gcr), "g64", d.format == "d64", d.format == "d64" ? "saved with its tracks as they are: it has sectors a D64 file can't hold" : ""};
     }
     return std::nullopt;
   }

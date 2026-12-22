@@ -11,6 +11,7 @@
 #include "devices/storage/floppy/media/gcr_disk.h"
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 
 namespace vitrine::devices {
@@ -281,11 +282,13 @@ namespace {
 
 // A track's sectors as the DOS would read them: each header's sector (its track number `t`), then the data block
 // after it. `count` sectors of 256 bytes; those that can't be read are left zero (found false).
-void read_track_sectors(const GcrDisk::Track& track, int t, int count, std::uint8_t* sectors, std::vector<bool>& found) {
+// Returns false if a header or block found had a wrong checksum, which the sectors alone don't tell.
+bool read_track_sectors(const GcrDisk::Track& track, int t, int count, std::uint8_t* sectors, std::vector<bool>& found) {
   found.assign(static_cast<std::size_t>(count), false);
   if (track.bit_count < 1000) {
-    return;
+    return true;
   }
+  bool sound = true;
   const std::uint32_t n = track.bit_count;
   // `count` bytes starting at bit `at`
   const auto read = [&](std::uint32_t at, std::uint8_t* out, int bytes) {
@@ -317,16 +320,23 @@ void read_track_sectors(const GcrDisk::Track& track, int t, int count, std::uint
     }
     if (raw[0] == 0x08) {
       pending_sector = raw[2] < count && raw[3] == t ? raw[2] : -1;
+      sound = sound && raw[1] == (raw[2] ^ raw[3] ^ raw[4] ^ raw[5]);
     } else if (raw[0] == 0x07 && pending_sector >= 0) {
       std::uint8_t gb[325], data[260];
       read(i, gb, 325);
       if (gcr_decode_block(gb, data)) {
         std::memcpy(sectors + static_cast<std::size_t>(pending_sector) * 256, data + 1, 256);
         found[static_cast<std::size_t>(pending_sector)] = true;
+        std::uint8_t sum = 0;
+        for (int k = 1; k <= 256; ++k) {
+          sum ^= data[k];
+        }
+        sound = sound && sum == data[257];
       }
       pending_sector = -1;
     }
   }
+  return sound;
 }
 
 } // namespace
@@ -349,6 +359,23 @@ std::vector<std::uint8_t> to_d64(const GcrDisk& disk) {
     out.insert(out.end(), sectors_of[static_cast<std::size_t>(t)].begin(), sectors_of[static_cast<std::size_t>(t)].end());
   }
   return out;
+}
+
+bool sectors_all_read(const GcrDisk& disk) {
+  std::array<std::uint8_t, 21 * 256> sectors{};
+  for (int side = 0; side < (disk.double_sided ? 2 : 1); ++side) {
+    const auto& tracks = side == 0 ? disk.tracks : disk.second_side;
+    for (int physical = 1; physical <= (disk.double_sided ? 35 : 42); ++physical) {
+      std::vector<bool> found;
+      const bool sound = read_track_sectors(tracks[static_cast<std::size_t>((physical - 1) * 2)], physical + 35 * side, gcr_sectors(physical),
+                         sectors.data(), found);
+      const auto count = std::ranges::count(found, true);
+      if (!sound || (count != gcr_sectors(physical) && (physical <= 35 || count != 0))) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 std::vector<std::uint8_t> to_d71(const GcrDisk& disk) {

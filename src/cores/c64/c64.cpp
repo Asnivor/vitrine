@@ -25,6 +25,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/analysis/gcr_disk_info.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
@@ -1070,19 +1071,21 @@ private:
     }
     const auto& d = disks_.entries()[index].value;
     if (d.gcr && d.gcr->dirty) {
-      if (d.format == "d64") {
+      if (d.format == "d64" && devices::sectors_all_read(*d.gcr)) {
         return Written{devices::to_d64(*d.gcr), "d64"};
       }
-      if (d.format == "d71") {
+      if (d.format == "d71" && devices::sectors_all_read(*d.gcr)) {
         return Written{devices::to_d71(*d.gcr), "d71"};
       }
       if (d.format == "p64") {
         return Written{devices::to_p64(*d.gcr), "p64"};
       }
-      return Written{devices::to_g64(*d.gcr), d.gcr->double_sided ? "g71" : "g64"};
+      const bool lossy = d.format == "d64" || d.format == "d71";
+      return Written{devices::to_g64(*d.gcr), d.gcr->double_sided ? "g71" : "g64", lossy,
+                     lossy ? "saved with its tracks as they are: it has sectors its own kind of file can't hold" : ""};
     }
     if (d.mfm && d.mfm->has_writes()) {
-      return Written{devices::to_d81(*d.mfm), "d81"};
+      return devices::checked_disk(*d.mfm, devices::to_d81(*d.mfm), "d81", devices::load_d81);
     }
     return std::nullopt;
   }

@@ -426,7 +426,7 @@ DiskWritten disk_from_flux(const devices::FluxDisk& disk, std::string_view name)
     return {std::move(out), "jv1"};
   }
   if (auto written = devices::write_disk_image(disk, name, "dsk")) {
-    return {std::move(written->image), std::move(written->extension)};
+    return *std::move(written);
   }
   return {};
 }

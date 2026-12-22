@@ -578,11 +578,7 @@ private:
       // back as the Atom's own raw sector dump
       return Written{devices::acorn_disc_from_flux(*e.value, "atom.ssd"), "dsk"};
     }
-    auto w = devices::write_disk_image(*e.value, e.name, "ssd");
-    if (!w) {
-      return std::nullopt;
-    }
-    return Written{std::move(w->image), std::move(w->extension)};
+    return devices::write_disk_image(*e.value, e.name, "ssd");
   }
 
   bool seek(std::size_t slot, std::size_t position) override {

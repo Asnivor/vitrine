@@ -967,7 +967,8 @@ public:
       if (index >= sf_disks_.entries().size() || !sf_disks_.entries()[index].value->has_writes()) {
         return std::nullopt;
       }
-      return Written{sf7_from_flux(*sf_disks_.entries()[index].value), "sf7"};
+      const auto& disk = *sf_disks_.entries()[index].value;
+      return devices::checked_disk(disk, sf7_from_flux(disk), "sf7", load_sf7);
     }
     if (slot != kTapeSlot || !machine_.keyboard || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;

@@ -653,8 +653,8 @@ private:
     const auto& e = q->entries()[index];
     if (!e.value || !e.value->has_writes()) return std::nullopt;
     const auto ext = lower_ext(e.name);
-    if (ext == "dsk" || ext == "jvc") return Written{devices::jvc_from_flux(*e.value), ext};
-    return Written{devices::vdk_from_flux(*e.value), "vdk"};
+    if (ext == "dsk" || ext == "jvc") return devices::checked_disk(*e.value, devices::jvc_from_flux(*e.value), ext, devices::flux_from_jvc);
+    return devices::checked_disk(*e.value, devices::vdk_from_flux(*e.value), "vdk", devices::flux_from_vdk);
   }
   bool seek(std::size_t slot, std::size_t position) override {
     if (slot != tape_slot_ || position >= machine_->deck.blocks().size()) return false;

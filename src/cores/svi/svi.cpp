@@ -1098,7 +1098,8 @@ private:
       if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
         return std::nullopt;
       }
-      return Written{svi::svi_dsk_from_flux(*q.entries()[index].value), "dsk"};
+      const auto& disk = *q.entries()[index].value;
+      return devices::checked_disk(disk, svi::svi_dsk_from_flux(disk), "dsk", svi::load_svi_disk);
     }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;

@@ -906,11 +906,7 @@ private:
     if (!e.value.disk || !e.value.disk->has_writes()) {
       return std::nullopt;
     }
-    auto w = devices::write_disk_image(*e.value.disk, e.name, "dsk");
-    if (!w) {
-      return std::nullopt;
-    }
-    return Written{std::move(w->image), std::move(w->extension)};
+    return devices::write_disk_image(*e.value.disk, e.name, "dsk");
   }
 
   bool set_write_protected(std::size_t slot, bool on) override {

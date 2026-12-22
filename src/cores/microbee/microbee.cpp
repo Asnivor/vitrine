@@ -1621,11 +1621,7 @@ std::optional<MediaBay::Written> Microbee::written(std::size_t slot, std::size_t
   if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
     return std::nullopt;
   }
-  const auto written_disk = microbee::write_microbee_disk(*q.entries()[index].value, q.entries()[index].name);
-  if (!written_disk) {
-    return std::nullopt;
-  }
-  return Written{written_disk->image, written_disk->extension};
+  return microbee::write_microbee_disk(*q.entries()[index].value, q.entries()[index].name);
 }
 
 // ---- TapeDeckStatus ----

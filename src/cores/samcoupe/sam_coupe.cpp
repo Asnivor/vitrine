@@ -2024,11 +2024,7 @@ private:
     if (!e.value || !e.value->has_writes()) {
       return std::nullopt;
     }
-    auto w = devices::write_disk_image(*e.value, e.name, "mgt");
-    if (!w) {
-      return std::nullopt;
-    }
-    return Written{std::move(w->image), std::move(w->extension)};
+    return devices::write_disk_image(*e.value, e.name, "mgt");
   }
 
   bool set_write_protected(std::size_t slot, bool on) override {
