@@ -1093,6 +1093,24 @@ TEST_CASE("Media: files are added to a disk, renamed and deleted, and all of it 
   CHECK(kinds == 26);
 }
 
+TEST_CASE("Media: a BBC disc's image that stops after its last file grows when one is added", "[media][edit]") {
+  auto image = vitrine::media::make_blank(*vitrine::media::find_blank("bbc"), {});
+  {
+    vitrine::media::ImageEdit first(vitrine::media::open_medium(image, "disc.ssd"));
+    (void)first.add(0, "", {"FIRST", std::vector<std::uint8_t>(300, 5), {}, {}});
+    image = first.image();
+    image.resize(4 * 256);
+  }
+  vitrine::media::ImageEdit edit(vitrine::media::open_medium(image, "disc.ssd"));
+  (void)edit.add(0, "", {"HELLO", std::vector<std::uint8_t>(1000, 7), "load &FF1900, run &FF8023", {}});
+  const auto changed = edit.image();
+  CHECK(changed.size() == 8 * 256);
+  const auto again = vitrine::media::open_medium(changed, "disc.ssd");
+  const auto files = again.volumes[0].files->list();
+  REQUIRE(files.size() == 2);
+  CHECK(files[1].kind == "load &FF1900, run &FF8023");
+}
+
 TEST_CASE("Media: folders are made, filled and deleted", "[media][edit]") {
   for (const auto* id : {"pc-360", "st", "msx", "pc-1440", "amiga", "amiga-ofs", "prodos", "prodos-800"}) {
     INFO(id);

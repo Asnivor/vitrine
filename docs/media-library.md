@@ -15,6 +15,8 @@ vitrine-cli media list <file> [folder] [--all] [--part N]
 vitrine-cli media extract <file> [path] --to <folder> [--part N]
 vitrine-cli media convert <file> <new file> [--format F] [--plan] [--allow-loss]
 vitrine-cli media formats
+vitrine-cli media add <file> <files or folders>... [--folder F] [--part N] [--to <new file>]
+vitrine-cli media delete <file> <path>... | rename <file> <path> <name> | make-folder <file> <name>
 vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
 ```
 
@@ -30,7 +32,7 @@ vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
   no two have the same number (the 1541's ID, the ST's serial). Without the rest it lists the kinds. A blank PC, MSX, Apple
   or Atari disk is for files: it has no system on it, and a PC one says so if a computer is started from it.
 - `--json` gives any of them to a script. The exit code is 1 if the file isn't known, or if a file came out damaged.
-- Nothing here changes an image.
+- `add`, `delete`, `rename` and `make-folder` change what is on an image: see below.
 
 ## In Vitrine
 
@@ -40,10 +42,33 @@ vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
   its text, or its bytes. Save one file, or all of them into a folder with the image's name.
 - **Convert**: pick a format and Vitrine converts the disk, reads it back and lists what the format can't hold, before
   anything is saved.
+- **Add files, New folder, Rename, Delete**: they change the disk in memory only, so the list shows how it will be. **Save
+  changes** writes them to the image, **Save as a new image** leaves it alone, and **Discard them** goes back.
 - **New blank**: every kind `create` has.
 
 For screenshots, `vitrine --media-tool <image> [--media-tool-do "row:3,convert,format:1"]` opens it with an image and clicks
-through it: `volume:N`, `row:N`, `up`, `files`, `convert`, `format:N`, `create`, `blank:N`.
+through it: `volume:N`, `row:N`, `up`, `files`, `convert`, `format:N`, `create`, `blank:N`, `folder`,
+`rename`, `delete`.
+
+## Changing an image
+
+Files go on, come off and get new names on every filing system in the table marked *yes*. A name is fitted to the machine:
+eight letters and three for MS-DOS, sixteen for a 1541, capitals where the machine has only those. If there is a file of
+that name already, nothing is done.
+
+- The machine is told what a file is by its ending or by what it had on another disk: `.prg`, `.seq` and `.usr` on a
+  Commodore's; `.bas`, `.txt` and `.bin` on an Apple's; `.B`, `.C` on TR-DOS's. A file that needs a header of the machine's
+  own (AMSDOS, +3DOS) goes on as it is.
+- The changed image is read back before anything is written, and every file on it, changed or not, must be as it should be.
+  If one isn't, nothing is written.
+- Saving over an image keeps the first version beside it as `<name>.bak`, and replaces the file whole.
+- An image that keeps a disk's recording (HFE, SCP, IPF, G64 and the like) has to be converted to a plain one first. So has
+  one in a zip or squeezed (ADZ): save it as a new image.
+- A sector that is protected or damaged is never written to; the tool says so.
+
+Tried on the machines themselves: files put on new disks load on the C64, CPC, BBC Micro, MSX, Spectrum +3, Pentagon (TR-DOS)
+and Apple II, and AmigaOS 1.3 and 3.0 start from Workbench disks whose startup file was replaced. The +D, ProDOS and
+Atari DOS writers have only been checked by reading back.
 
 ## How it works
 
@@ -60,20 +85,20 @@ through it: `volume:N`, `row:N`, `up`, `files`, `convert`, `format:N`, `create`,
 
 ## What it reads
 
-| Filing system | Disks |
-|---|---|
-| Commodore DOS | 1541 (35, 40 and 42 tracks), 1571, 1581, 8050, 8250 |
-| AmigaDOS | OFS and FFS, floppies and partitions |
-| PFS3 | Amiga partitions, with superindexes, links and large files ([pfs3.md](pfs3.md)) |
-| FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions |
-| CP/M | the CPC's data and system formats, the +3's and the PCW's; +3DOS and AMSDOS headers are explained |
-| TR-DOS | TRD and SCL, and any dump of one |
-| +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers |
-| Acorn DFS | BBC Micro, Electron and Atom; each side of a DSD is a volume |
-| Apple DOS 3.3, ProDOS | 5.25-inch images in either sector order; ProDOS on any disk, with resource forks |
-| Atari DOS 2 | and MyDOS with its folders; ATR and XFD |
-| Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` |
-| ISO 9660 | CDs as ISO, CHD, or a cue sheet with its tracks beside it, with Joliet's long names |
+| Filing system | Disks | Can be changed |
+|---|---|---|
+| Commodore DOS | 1541 (35, 40 and 42 tracks), 1571, 1581, 8050, 8250 | yes |
+| AmigaDOS | OFS and FFS, floppies and partitions | yes, but not with a directory cache |
+| PFS3 | Amiga partitions, with superindexes, links and large files ([pfs3.md](pfs3.md)) | no |
+| FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions | yes |
+| CP/M | the CPC's data and system formats, the +3's and the PCW's; +3DOS and AMSDOS headers are explained | yes |
+| TR-DOS | TRD and SCL, and any dump of one | yes |
+| +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers | yes |
+| Acorn DFS | BBC Micro, Electron and Atom; each side of a DSD is a volume | yes |
+| Apple DOS 3.3, ProDOS | 5.25-inch images in either sector order; ProDOS on any disk, with resource forks | yes |
+| Atari DOS 2 | and MyDOS with its folders; ATR and XFD | yes, but not with MyDOS's larger maps |
+| Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` | no |
+| ISO 9660 | CDs as ISO, CHD, or a cue sheet with its tracks beside it, with Joliet's long names | no |
 
 Tapes are read the same way. Each file the machine's ROM saved is put together from its header and its blocks, and says so if a
 block is missing or its check is wrong. What a game's own loader reads has no header, and is listed as `block 007`.
@@ -106,5 +131,6 @@ Dragon tapes that end without the end mark.
 - A CHD of a hard disk: it says so, but can't be looked into. DFS disks with 62 files show the first 31.
 - UNI-DOS's folders on a +D disk are listed but not opened.
 - An ADF that boots its own way has no filing system, so it stays *likely*.
-- Changing images (adding, renaming and deleting files), and converting tapes, hard disks and CDs.
+- Changing the disks not marked *yes* above, links, files with two forks, and images over 64 MB; converting tapes, hard
+  disks and CDs.
 - Partitioned and formatted hard disks: `create` makes an empty one, for the machine's own tools.

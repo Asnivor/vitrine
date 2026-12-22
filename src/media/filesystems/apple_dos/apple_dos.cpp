@@ -154,9 +154,9 @@ public:
     unsigned address = 0x2000;
     int type = file.kind == "text" || (file.kind.empty() && (extension == "TXT" || extension == "TEXT")) ? 0
                : file.kind == "Integer BASIC"                                                            ? 1
-               : file.kind == "Applesoft BASIC"                                                          ? 2
+               : file.kind == "Applesoft BASIC" || (file.kind.empty() && extension == "BAS")             ? 2
                                                                                                          : 4;
-    if (file.kind.empty() && (extension == "BIN" || type == 0)) {
+    if (file.kind.empty() && (extension == "BIN" || extension == "BAS" || type == 0)) {
       wanted.remove_suffix(extension.size() + 1);
     }
     (void)std::sscanf(file.kind.c_str(), "binary A$%X", &address);

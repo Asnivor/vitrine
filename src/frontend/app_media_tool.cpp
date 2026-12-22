@@ -8,6 +8,7 @@
 #include "host/media/image_tool.h"
 #include "media/convert/convert.h"
 #include "media/create/blank.h"
+#include "media/edit/edit.h"
 
 #include <algorithm>
 #include <atomic>
@@ -72,6 +73,7 @@ struct App::MediaWork {
   std::vector<media::FileEntry> folders; // those opened, the innermost last
   std::vector<media::FileEntry> files;   // what the window lists
   int selected = -1;
+  std::shared_ptr<media::ImageEdit> edit; // the image being changed; null: it is as it was opened
   const media::Target* target = nullptr;
   media::Conversion conversion;
   const media::Blank* blank = nullptr;
@@ -80,8 +82,19 @@ struct App::MediaWork {
   std::atomic<int> saved{0};
   std::atomic<bool> stop{false};
 
+  // The image with its changes. Only while there is a `medium`.
+  [[nodiscard]] const media::Medium& now() const { return edit ? edit->medium() : *medium; }
+  // The open folder as a path for host::add_from_disk, and what is in it.
+  [[nodiscard]] std::string folder_path() const {
+    std::string path;
+    for (const auto& f : folders) {
+      path += (path.empty() ? "" : "/") + f.name;
+    }
+    return path;
+  }
   [[nodiscard]] const media::FilingSystem* filing() const {
-    return medium && volume < medium->volumes.size() ? medium->volumes[volume].files.get() : nullptr;
+    const auto& m = now();
+    return medium && volume < m.volumes.size() ? m.volumes[volume].files.get() : nullptr;
   }
 };
 
@@ -95,7 +108,13 @@ App::MediaWork& App::media_work() {
 void App::open_media_tool(const std::filesystem::path& image) {
   auto& w = media_work();
   if (!image.empty() && !w.job.valid()) {
+    if (w.edit && w.edit->changed()) {
+      w.view.note = "This image has changes that aren't saved: save or discard them first.";
+      show_media_tool();
+      return;
+    }
     w.view = {};
+    w.edit.reset();
     w.volume = 0;
     w.path = image;
     try {
@@ -180,9 +199,11 @@ void App::show_media_tool() {
   v.what.clear();
   v.problem.clear();
   v.can_convert = false;
+  v.can_change = files_can_change();
+  v.changed = w.edit && w.edit->changed();
   const auto* files = w.filing();
   if (w.medium) {
-    const auto& m = *w.medium;
+    const auto& m = w.now();
     v.problem = m.problem;
     if (const auto* f = m.format()) {
       std::string on_it;
@@ -232,6 +253,7 @@ void App::show_media_tool() {
     v.labelled = w.blank != nullptr && w.blank->labelled;
   }
   ui_->media_tool().show(v);
+  v.name.reset();
 }
 
 void App::save_media_files(bool all) {
@@ -259,21 +281,22 @@ void App::save_media_files(bool all) {
     }
     w.saved = 0;
     w.stop = false;
-    w.job = std::async(std::launch::async, [work = media_work_, medium = w.medium, files = w.filing(), what, to] {
-      int damaged = 0;
-      try {
-        host::save_files(*files, what ? &*what : nullptr, to, [&](const host::SavedFile& f) {
-          ++work->saved;
-          damaged += f.problem.empty() ? 0 : 1;
-          return !work->stop;
+    w.job = std::async(
+        std::launch::async, [work = media_work_, medium = w.medium, edit = w.edit, files = w.filing(), what, to] {
+          int damaged = 0;
+          try {
+            host::save_files(*files, what ? &*what : nullptr, to, [&](const host::SavedFile& f) {
+              ++work->saved;
+              damaged += f.problem.empty() ? 0 : 1;
+              return !work->stop;
+            });
+          } catch (const std::exception& e) {
+            return std::format("Stopped after {}: {}", work->saved.load(), e.what());
+          }
+          const int n = work->saved;
+          return std::format("{} {} file{} to {}{}", work->stop ? "Stopped: saved" : "Saved", n, n == 1 ? "" : "s",
+                             utf8(to), damaged == 0 ? "" : std::format(". {} of them came out damaged.", damaged));
         });
-      } catch (const std::exception& e) {
-        return std::format("Stopped after {}: {}", work->saved.load(), e.what());
-      }
-      const int n = work->saved;
-      return std::format("{} {} file{} to {}{}", work->stop ? "Stopped: saved" : "Saved", n, n == 1 ? "" : "s",
-                         utf8(to), damaged == 0 ? "" : std::format(". {} of them came out damaged.", damaged));
-    });
     show_media_tool();
   });
 }
@@ -304,6 +327,50 @@ void App::stop_media_tool() {
     media_work_->stop = true;
     media_work_->job.wait();
   }
+}
+
+// Whether files can be added to what is open and taken off it.
+bool App::files_can_change() {
+  auto& w = media_work();
+  if (!w.medium || w.filing() == nullptr || !w.filing()->can_change() || w.medium->data == nullptr) {
+    return false;
+  }
+  if (!w.edit) { // the format may stand in the way
+    try {
+      w.edit = std::make_shared<media::ImageEdit>(*w.medium);
+      list_media_folder(false);
+    } catch (const std::exception&) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// The path of the file that is picked, or else of the open folder.
+std::string App::chosen_media_path() {
+  auto& w = media_work();
+  auto path = w.folder_path();
+  if (w.selected >= 0) {
+    path += (path.empty() ? "" : "/") + w.files[static_cast<std::size_t>(w.selected)].name;
+  }
+  return path;
+}
+
+// Changes the image in memory and lists it again. `apply` says how it went.
+void App::change_media(const std::function<std::string(media::ImageEdit&)>& apply) {
+  auto& w = media_work();
+  if (!files_can_change()) {
+    return;
+  }
+  std::string note;
+  try {
+    note = apply(*w.edit);
+  } catch (const std::exception& e) {
+    note = std::string("Not done: ") + e.what() + ".";
+  }
+  list_media_folder(false);
+  w.view.note = note;
+  show_media_tool();
 }
 
 void App::media_tool_action(const std::string& action, int index) {
@@ -368,8 +435,88 @@ void App::media_tool_action(const std::string& action, int index) {
     }
     return;
   }
+  if (action == "save_copy") {
+    if (w.edit) {
+      try {
+        const auto dot = w.medium->name.rfind('.');
+        const auto own = dot != std::string::npos ? w.medium->name.substr(dot + 1) : std::string("img");
+        save_as(own, w.medium->format()->name, utf8(w.path.stem()) + " (changed)", w.edit->image());
+      } catch (const std::exception& e) {
+        v.note = std::string("Not saved: ") + e.what();
+        show_media_tool();
+      }
+    }
+    return;
+  }
+  if (action == "add") {
+    dialogs_->open_many({{"Every file", "*"}}, path_from_utf8(config_.get_string("paths/media_tool", "").c_str()),
+                        [this](const std::vector<std::filesystem::path>& files) {
+                          change_media([&](auto& edit) {
+                            auto& work = media_work();
+                            int count = 0;
+                            for (const auto& f : files) {
+                              count += host::add_from_disk(edit, work.volume, work.folder_path(), f);
+                            }
+                            return std::format("Added {} file{}. Save the changes to keep {}.", count,
+                                               count == 1 ? "" : "s", count == 1 ? "it" : "them");
+                          });
+                        });
+    return;
+  }
   v.note.clear();
-  if (action == "volume") {
+  const bool picked = w.selected >= 0 || !w.folders.empty();
+  if ((action == "rename" || action == "delete") && !picked) {
+    v.note = "Pick a file first.";
+  } else if (action == "folder" || action == "rename") {
+    v.naming = action == "folder" ? "folder" : "file";
+    v.name = action == "folder"  ? ""
+             : w.selected >= 0   ? w.files[static_cast<std::size_t>(w.selected)].name
+             : w.folders.empty() ? ""
+                                 : w.folders.back().name;
+  } else if (action == "no_name") {
+    v.naming.clear();
+  } else if (action == "name" && !v.naming.empty()) {
+    const auto wanted = ui_->media_tool().label();
+    const bool folder = v.naming == "folder";
+    v.naming.clear();
+    change_media([&](auto& edit) {
+      if (folder) {
+        return "Made " + edit.make_folder(w.volume, w.folder_path(), wanted) + ".";
+      }
+      const auto path = chosen_media_path();
+      const auto name = edit.rename(w.volume, path, wanted);
+      if (w.selected < 0 && !w.folders.empty()) {
+        w.folders.back().name = name;
+      }
+      return "Its name is now " + name + ".";
+    });
+    return;
+  } else if (action == "delete") {
+    change_media([&](auto& edit) {
+      const auto path = chosen_media_path();
+      edit.remove(w.volume, path);
+      if (w.selected < 0 && !w.folders.empty()) {
+        w.folders.pop_back();
+      }
+      return "Deleted " + path + ".";
+    });
+    return;
+  } else if (action == "discard") {
+    w.edit.reset();
+    list_media_folder(true);
+    v.note = "The changes are gone; the image is as it was.";
+  } else if (action == "save_changes" && w.edit) {
+    try {
+      const auto image = w.edit->image();
+      host::save_over(w.path, *w.medium->data, image);
+      w.edit.reset();
+      w.medium = std::make_shared<media::Medium>(host::open_image(w.path));
+      list_media_folder(true);
+      v.note = "Saved. The image as it was first is beside it, as " + utf8(w.path.filename()) + ".bak.";
+    } catch (const std::exception& e) {
+      v.note = std::string("Not saved: ") + e.what();
+    }
+  } else if (action == "volume") {
     w.volume = i;
     list_media_folder(true);
   } else if (action == "row") {

@@ -30,6 +30,8 @@ struct MediaTool::Impl {
   Callbacks callbacks;
   Rml::String page, title, what, problem, folder, selected, selected_about, note, label;
   bool converted = false, labelled = false, can_convert = false, busy = false;
+  bool can_change = false, changed = false;
+  Rml::String naming;
   Rml::Vector<RowView> files;
   Rml::Vector<ChoiceView> volumes, formats, blanks;
   Rml::Vector<Rml::String> preview, losses;
@@ -73,6 +75,9 @@ MediaTool::MediaTool(Rml::Context* context, const std::filesystem::path& ui_dir,
   ctor.Bind("labelled", &s.labelled);
   ctor.Bind("can_convert", &s.can_convert);
   ctor.Bind("busy", &s.busy);
+  ctor.Bind("can_change", &s.can_change);
+  ctor.Bind("changed", &s.changed);
+  ctor.Bind("naming", &s.naming);
   ctor.Bind("files", &s.files);
   ctor.Bind("volumes", &s.volumes);
   ctor.Bind("formats", &s.formats);
@@ -109,6 +114,12 @@ void MediaTool::show(const View& v) {
   s.labelled = v.labelled;
   s.can_convert = v.can_convert;
   s.busy = v.busy;
+  s.can_change = v.can_change;
+  s.changed = v.changed;
+  s.naming = v.naming;
+  if (v.name) {
+    s.label = *v.name;
+  }
   s.files.clear();
   for (const auto& r : v.files) {
     s.files.push_back({static_cast<int>(s.files.size()), r.name, r.size, r.about, r.folder, r.selected});

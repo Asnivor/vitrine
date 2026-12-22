@@ -138,6 +138,10 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli media convert <file> <new file>  the disk in another format (--format where the name doesn't say it),
                                                after saying what that format can't hold: --plan stops there,
                                                --allow-loss writes it even so; `media formats` lists them
+  vitrine-cli media add <file> <files or folders>... [--folder F]
+                                               puts files on it; also `media delete <file> <path>...`,
+                                               `media rename <file> <path> <name>` and `media make-folder <file> <name>`.
+                                               The image as it was stays beside it as .bak; --to makes a new image
   vitrine-cli media create <kind> <new file>   a blank disk or tape, formatted for its machine (--label NAME; --size MB
                                                for a hard disk); without the rest, `media create` lists the kinds
   vitrine-cli tape-to-disk <tape> [out.dsk]    plan a bootable +3 disk from a Spectrum tape (its files, the

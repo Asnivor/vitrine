@@ -2873,6 +2873,11 @@ timelinepicture { display: block; }
 .mt-field-name { font-size: 12dp; color: #9aa3b5; margin-bottom: 4dp; }
 .mt-label { width: 260dp; padding: 6dp 9dp; border: 1dp #39445a; border-radius: 6dp; background-color: #0d1017; font-size: 14dp; color: #ffffff; }
 .mt-label:focus { border-color: #5b8cff; }
+.mt-field-buttons { display: flex; margin-top: 8dp; }
+.mt-field-buttons .button { margin-right: 8dp; }
+.mt-changes { display: flex; margin-top: 8dp; }
+.mt-changes .button { margin-right: 8dp; }
+.mt-none { padding: 6dp 10dp; }
 .mt-note { margin-top: 10dp; font-size: 12dp; color: #c9d1e0; word-break: break-word; }
 .start-tool { margin-left: 16dp; color: #a3adbf; cursor: pointer; }
 .start-tool:hover { color: #ffffff; }

@@ -25,17 +25,18 @@
 
     <div class="mt-main" data-if="page == 'files'">
       <div class="mt-empty" data-if="title == ''">
-        Open an image, or drop one here. Nothing in this window changes the file you open.
+        Open an image, or drop one here. The file itself changes only when you save changes to it.
       </div>
       <div class="mt-tabs" data-if="volumes.size > 1">
         <div class="mt-tab" data-for="v : volumes" data-class-selected="v.selected" data-event-click="act('volume', v.index)">{{ v.label }}<span class="mt-tab-note">{{ v.note }}</span></div>
       </div>
       <div class="mt-problem" data-if="problem != ''">{{ problem }}</div>
-      <div class="mt-body" data-if="files.size > 0 || folder != ''">
+      <div class="mt-body" data-if="files.size > 0 || folder != '' || can_change">
         <div class="mt-files">
           <div class="mt-row mt-up" data-if="folder != ''" data-event-click="act('up')">
             <div class="mt-name">‹  {{ folder }}</div>
           </div>
+          <div class="mt-nothing mt-none" data-if="files.size == 0">Nothing here yet.</div>
           <div class="mt-row" data-for="f : files" data-class-selected="f.selected" data-class-folder="f.folder"
                data-event-click="act('row', f.index)">
             <div class="mt-name">{{ f.name }}</div>
@@ -46,10 +47,26 @@
         <div class="mt-look">
           <div class="mt-look-name" data-if="selected != ''">{{ selected }}</div>
           <div class="td-note" data-if="selected != ''">{{ selected_about }}</div>
-          <div class="mt-nothing" data-if="selected == ''">Pick a file to look at it.</div>
+          <div class="mt-field" data-if="naming != ''">
+            <div class="mt-field-name" data-if="naming == 'folder'">The new folder's name</div>
+            <div class="mt-field-name" data-if="naming == 'file'">Its new name</div>
+            <input type="text" class="mt-label" maxlength="60" data-value="label"/>
+            <div class="mt-field-buttons">
+              <div class="button small" data-event-click="act('name')">OK</div>
+              <div class="button small secondary" data-event-click="act('no_name')">Cancel</div>
+            </div>
+          </div>
+          <div class="mt-nothing" data-if="selected == '' &amp;&amp; naming == ''">Pick a file to look at it.</div>
           <div class="mt-preview" data-if="preview.size > 0"><div class="mt-line" data-for="line : preview">{{ line }}</div></div>
         </div>
       </div>
+    </div>
+
+    <div class="mt-changes" data-if="page == 'files' &amp;&amp; can_change &amp;&amp; !busy">
+      <div class="button small secondary" data-event-click="act('add')">Add files…</div>
+      <div class="button small secondary" data-event-click="act('folder')">New folder…</div>
+      <div class="button small secondary" data-if="selected != '' || folder != ''" data-event-click="act('rename')">Rename…</div>
+      <div class="button small secondary" data-if="selected != '' || folder != ''" data-event-click="act('delete')">Delete</div>
     </div>
 
     <div class="mt-main" data-if="page == 'convert'">
@@ -92,9 +109,12 @@
 
     <div class="mt-note" data-if="note != ''">{{ note }}</div>
     <div class="td-actions">
-      <div class="button" data-if="page == 'files' &amp;&amp; selected != '' &amp;&amp; !busy" data-event-click="act('save_file')">Save this file…</div>
-      <div class="button secondary" data-if="page == 'files' &amp;&amp; files.size > 0 &amp;&amp; !busy" data-event-click="act('save_all')">Save all of them…</div>
-      <div class="button secondary" data-if="page == 'files' &amp;&amp; can_convert &amp;&amp; !busy" data-event-click="act('convert')">Convert…</div>
+      <div class="button" data-if="page == 'files' &amp;&amp; changed &amp;&amp; !busy" data-event-click="act('save_changes')">Save changes</div>
+      <div class="button secondary" data-if="page == 'files' &amp;&amp; changed &amp;&amp; !busy" data-event-click="act('save_copy')">Save as a new image…</div>
+      <div class="button secondary" data-if="page == 'files' &amp;&amp; changed &amp;&amp; !busy" data-event-click="act('discard')">Discard them</div>
+      <div class="button" data-if="page == 'files' &amp;&amp; selected != '' &amp;&amp; !busy &amp;&amp; !changed" data-event-click="act('save_file')">Save this file…</div>
+      <div class="button secondary" data-if="page == 'files' &amp;&amp; files.size > 0 &amp;&amp; !busy &amp;&amp; !changed" data-event-click="act('save_all')">Save all of them…</div>
+      <div class="button secondary" data-if="page == 'files' &amp;&amp; can_convert &amp;&amp; !busy &amp;&amp; !changed" data-event-click="act('convert')">Convert…</div>
       <div class="button" data-if="page == 'convert' &amp;&amp; converted &amp;&amp; losses.size == 0" data-event-click="act('save_converted')">Save as this…</div>
       <div class="button secondary" data-if="page == 'convert' &amp;&amp; converted &amp;&amp; losses.size > 0" data-event-click="act('save_converted')">Save it even so…</div>
       <div class="button" data-if="page == 'create' &amp;&amp; selected != ''" data-event-click="act('save_blank')">Make it…</div>

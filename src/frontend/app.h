@@ -57,6 +57,10 @@
 #include <thread>
 #include <vector>
 
+namespace vitrine::media {
+class ImageEdit;
+}
+
 namespace vitrine::frontend {
 
 // The GUI application: one window, one SDL_GPU device, the RmlUi shell and (when a machine is
@@ -207,6 +211,9 @@ private:
   void show_media_tool();
   void save_media_files(bool all);
   void media_tool_action(const std::string& action, int index);
+  [[nodiscard]] bool files_can_change();
+  [[nodiscard]] std::string chosen_media_path();
+  void change_media(const std::function<std::string(media::ImageEdit&)>& apply);
   void update_media_tool();
   void stop_media_tool();
   [[nodiscard]] MediaTool::Callbacks media_tool_callbacks();

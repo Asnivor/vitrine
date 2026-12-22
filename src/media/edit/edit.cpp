@@ -124,6 +124,10 @@ ImageEdit::ImageEdit(const Medium& medium) {
   if (!medium.sectors->read(0, all)) {
     throw std::runtime_error("parts of it can't be read, so it can't be changed safely");
   }
+  if ((f->id == "ssd" || f->id == "dsd") && all.size() >= 512) { // may stop after the last file: the rest is empty
+    const auto side = std::size_t{(all[262] & 3u) << 8 | all[263]} * 256;
+    all.resize(std::max(all.size(), f->id == "dsd" ? 2 * side : side));
+  }
   disk_ = std::make_shared<EditSource>(std::move(all));
   medium_ = reopen(original_, disk_);
 }
@@ -333,6 +337,9 @@ std::vector<std::uint8_t> ImageEdit::put_back() const {
         continue; // the half those sectors don't have
       }
       to = header + (from < 768 ? from / 2 : from - 384);
+    }
+    if (to + count > out.size() && (id == "ssd" || id == "dsd")) {
+      out.resize(to + count);
     }
     if (to + count > out.size()) {
       throw std::runtime_error("the image is shorter than the disk");

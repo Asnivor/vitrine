@@ -60,7 +60,7 @@ into that repo and will drift.
 | [re-shoot.md](re-shoot.md) | A recording filmed again in other looks: the machine's monitor, sizes up to 4K, vertical; the off-screen drawing shared by the window and `vitrine-cli --film` |
 | [game-shelf.md](game-shelf.md) | The game shelf (backlog 41): games from the user's folders on the start screen, how each one's machine is told, what is kept for a game, the command line. |
 | [crt-motion.md](crt-motion.md) | CRT-like motion (backlog 42): each display refresh shows what a tube's beam lights in that time; the sum, the clock, what is untested. |
-| [media-library.md](media-library.md) | The media library and `vitrine-cli media` (backlog 45): what an image is, and the files on it. |
+| [media-library.md](media-library.md) | The media library and `vitrine-cli media` (backlog 45): what an image is, the files on it, changing them, converting and making images. |
 | [pfs3.md](pfs3.md) | PFS3, the Amiga's hard disk filing system: the format's layout, from which Vitrine's own reader is written. |
 | [instant-response.md](instant-response.md) | Instant response (backlog 43): the picture a frame or two early, and how nothing else sees those frames. |
 | [ci.md](ci.md) | CI and dev builds: the manual Windows dev-build workflow; the manual test workflow on the user's two build VMs (Windows, Linux), with the local test data; what follows once public |

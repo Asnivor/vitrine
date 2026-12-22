@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -47,10 +48,15 @@ public:
     bool labelled = false;         // the chosen blank can have a name
     std::string note;              // how the last thing went
     bool can_convert = false, busy = false;
+    bool can_change = false;       // files can be added, renamed and deleted
+    bool changed = false;          // and have been, and aren't saved
+    std::string naming;            // "folder" or "file": a name is being asked for
+    std::optional<std::string> name; // what the name's field is to say now
   };
   struct Callbacks {
     // What was clicked, and which one: "open", "volume", "row", "up", "save_file", "save_all", "stop", "files", "convert",
-    // "format", "save_converted", "create", "blank", "save_blank".
+    // "format", "save_converted", "create", "blank", "save_blank", "add", "folder", "rename", "name" (the name is typed),
+    // "no_name", "delete", "save_changes", "save_copy", "discard".
     std::function<void(const std::string& action, int index)> act;
     std::function<void()> close;
   };
@@ -64,7 +70,7 @@ public:
   void close();
   void raise();
   [[nodiscard]] bool is_open() const;
-  [[nodiscard]] std::string label() const; // what is typed as the blank disk's name
+  [[nodiscard]] std::string label() const; // what is typed as a name
 
 private:
   struct Impl;
