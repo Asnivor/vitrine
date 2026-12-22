@@ -9,8 +9,12 @@ Shared input, output and bus-controller devices.
 | `adc0844/` | ADC0844 analogue-to-digital converter |
 | `cia6526/` | MOS 6526/8521 complex interface adapter |
 | `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |
-| `i8253/` | Intel 8253 programmable interval timer |
+| `i8042/` | Intel 8042 as the PC AT's keyboard controller, and the keyboard |
+| `i8237/` | Intel 8237A DMA controller |
+| `i8253/` | Intel 8253 and 8254 programmable interval timers |
 | `i8257/` | Intel 8257 DMA controller |
+| `i8259/` | Intel 8259A interrupt controller |
+| `ins8250/` | National INS8250, 16450 and 16550A serial ports |
 | `mc6821/` | Motorola MC6821 peripheral interface adapter |
 | `mc6846/` | Motorola MC6846 programmable communications interface |
 | `mc6850/` | Motorola MC6850 asynchronous communications interface adapter |

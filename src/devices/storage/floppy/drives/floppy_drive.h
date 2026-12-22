@@ -19,6 +19,7 @@ struct FloppyDriveProfile {
   int spin_up_ms = 1000;      // motor on to at-speed
   int track_to_track_ms = 0;  // fastest step (0 = no floor)
   int settle_ms = 0;          // after the last step
+  int last_cylinder = 0;      // where the head meets its stop; 0 = never
 
   static const FloppyDriveProfile kGeneric;
   // The 3" drives of the Spectrum +3 and the CPC (Matsushita EME-150 / EME-156): single-sided,
@@ -26,6 +27,8 @@ struct FloppyDriveProfile {
   static const FloppyDriveProfile kEme150;
   // A 3.5" double-sided 80-track drive.
   static const FloppyDriveProfile kFloppy35;
+  // The PC's 360K drive: 5.25", double-sided, 40 tracks. The AT's BIOS tells it from a 1.2M one by its stop.
+  static const FloppyDriveProfile kFloppy525Pc360;
   // A 5.25" double-sided 80-track drive (the BBC Micro's: 40-track discs read in it too, as an image's
   // tracks are where the drive steps to).
   static const FloppyDriveProfile kFloppy525;
@@ -67,9 +70,12 @@ public:
   void clock(int cpu_cycles);
 
   // The head can go a little past the nominal cylinder count (disks are often formatted to 42
-  // tracks on a 40-track 3" drive), so stepping in is not clamped.
+  // tracks on a 40-track 3" drive), so stepping in is not clamped, unless the profile has a stop.
   void step(bool toward_higher_cylinder) {
     if (toward_higher_cylinder) {
+      if (profile_.last_cylinder > 0 && cylinder_ >= profile_.last_cylinder) {
+        return;
+      }
       ++cylinder_;
       ++steps_taken;
     } else if (cylinder_ > 0) {

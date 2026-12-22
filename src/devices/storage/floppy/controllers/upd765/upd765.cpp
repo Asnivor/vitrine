@@ -582,12 +582,17 @@ void Upd765::step_drive(int u, FloppyDrive& drive, bool outward) {
 // Kevin Thacker's fdc_gen, "motor on (wait), sense int, motor off (wait), sense int": with the drive's
 // motor started, Sense Interrupt gives &C0 (and the PCN); stopped, &C8.
 void Upd765::poll_ready() {
+  bool changed = false;
   for (std::size_t u = 0; u < 4; ++u) {
     const bool ready = ready_all_units || line_ready(drives[u]);
     if (ready != polled_ready_[u]) {
       polled_ready_[u] = ready;
       ready_int_pending_[u] = ready_change_irq;
+      changed = true;
     }
+  }
+  if (ready_changes_share_irq && !changed) {
+    return;
   }
   // the line stays up while a change or a seek is unreported (reading a result drops it for that result)
   if (std::find(ready_int_pending_.begin(), ready_int_pending_.end(), true) != ready_int_pending_.end() ||
@@ -1649,6 +1654,14 @@ void Upd765::terminal_count() {
     return;
   }
   tc_ = true;
+  if (!exec_write_ && exec_ptr_ > 0 && (result_[1] & ST1_ND) != 0) {
+    // The sector that isn't there is one the chip never gets to: a PC asks for up to EOT and stops with TC.
+    result_[1] = u8(result_[1] & ~ST1_ND);
+    result_[2] = u8(result_[2] & ~(ST2_WC | ST2_BC));
+    if (!seg_r_.empty()) {
+      result_[5] = seg_r_.back();
+    }
+  }
   if (second_side_) {
     // The last byte of side 0 was the last wanted: the command ends before anything of side 1 moves.
     searching_ = search_then_result_ = post_ = false;

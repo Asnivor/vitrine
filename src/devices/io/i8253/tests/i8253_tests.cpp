@@ -107,4 +107,42 @@ TEST_CASE("8253 mode 5 waits for a trigger and accepts a second trigger", "[i825
   timer.clock(0);
   CHECK(timer.output(0));
 }
+
+TEST_CASE("8254 read-back gives a counter's status, then its count", "[i8253]") {
+  I8253 timer(I8253::Part::k8254);
+  timer.gate(0, true);
+  timer.write(3, 0x36); // counter 0, pair, mode 3
+  timer.write(0, 0x10);
+  timer.write(0, 0x00);
+  timer.write(3, 0xE2); // status only
+  CHECK(timer.read(0) == 0xF6); // OUT high, the count not loaded yet
+  timer.clock(0);
+  timer.write(3, 0xC2); // status and count
+  timer.clock(0, 3);
+  CHECK(timer.read(0) == 0xB6);
+  CHECK(timer.read(0) == 0x10);
+  CHECK(timer.read(0) == 0x00);
+  CHECK(timer.read(0) == 0x0A); // and the counter itself again
+
+  I8253 older;
+  older.write(3, 0x36);
+  older.write(3, 0xE2); // reserved: nothing latched
+  CHECK(older.read(0) == 0x00);
+}
+
+TEST_CASE("8254 read-back latches several counters at once", "[i8253]") {
+  I8253 timer(I8253::Part::k8254);
+  for (int channel = 0; channel < 3; ++channel) {
+    timer.gate(channel, true);
+    timer.write(3, static_cast<std::uint8_t>((channel << 6) | 0x14)); // low byte, mode 2
+    timer.write(channel, 100);
+    timer.clock(channel, 1 + channel);
+  }
+  timer.write(3, 0xDE); // all three counts
+  for (int channel = 0; channel < 3; ++channel) {
+    timer.clock(channel, 10);
+    CHECK(timer.read(channel) == 100 - channel);
+    CHECK(timer.read(channel) == 90 - channel);
+  }
+}
 } // namespace

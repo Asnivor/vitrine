@@ -1405,8 +1405,19 @@ public:
                                 "Sharp X68000",
                                 "Vitrine contributors",
                                 "The X68000 (and its ACE, EXPERT and PRO), SUPER, XVI and X68030, with FM and ADPCM sound and Human68k.",
-                                "Sharp"};
+                                "Sharp",
+                                1987};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
+    static constexpr emu::ModelParts kParts[] = {
+        {"", "Motorola 68000, 10 MHz", "Sharp X68000 graphics, text and sprites", "Yamaha YM2151, Oki MSM6258", "2M",
+         "5.25-inch disk, SASI hard disk"},
+        {"super", "", "", "", "", "5.25-inch disk, SCSI hard disk"},
+        {"xvi", "Motorola 68000, 16 MHz", "", "", "", "5.25-inch disk, SCSI hard disk"},
+        {"x68030", "Motorola 68030, 25 MHz", "", "", "4M", "5.25-inch disk, SCSI hard disk"},
+    };
+    return kParts;
   }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSchema = [] {

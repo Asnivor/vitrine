@@ -7,6 +7,7 @@
 #include "cores/x68000/video.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 
 #include <algorithm>
@@ -287,16 +288,27 @@ std::optional<Disks::Written> Disks::written(std::size_t slot, std::size_t index
     return std::nullopt;
   }
   const Floppy& floppy = *queue.entries()[index].value;
-  switch (floppy.format) {
-  case Format::Dim: return Written{devices::dim_from_flux(floppy.disk, floppy.header), floppy.extension};
-  case Format::D88: {
+  const auto d88 = [&](bool converted, std::string note) {
     auto image = devices::d88_from_flux(floppy.disk);
     image[0x1B] = 0x20; // 2HD
-    return Written{std::move(image), floppy.extension};
+    return Written{std::move(image), converted ? "d88" : floppy.extension, converted, std::move(note)};
+  };
+  if (floppy.format == Format::D88) {
+    return d88(false, {});
   }
-  case Format::Xdf: break;
+  // the others hold only the standard layout: a disk with anything else on it is saved as a D88
+  const bool dim = floppy.format == Format::Dim;
+  auto image = dim ? devices::dim_from_flux(floppy.disk, floppy.header) : devices::xdf_from_flux(floppy.disk);
+  bool held = false;
+  try {
+    held = devices::holds_the_disk(dim ? devices::flux_from_dim(image) : devices::flux_from_xdf(image), floppy.disk);
+  } catch (const std::exception&) {
+    // not even an image its own reader takes
   }
-  return Written{devices::xdf_from_flux(floppy.disk), floppy.extension};
+  if (!held) {
+    return d88(true, std::string("saved as a D88: it has sectors a ") + (dim ? "DIM" : "XDF") + " file can't hold");
+  }
+  return Written{std::move(image), floppy.extension};
 }
 
 std::vector<emu::DriveActivity::Drive> Disks::drives() const {

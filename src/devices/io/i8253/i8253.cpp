@@ -39,19 +39,49 @@ std::uint16_t I8253::Counter::visible() const {
   return static_cast<std::uint16_t>(packed);
 }
 
+void I8253::Counter::latch_count() {
+  // A second latch before the first is read changes nothing.
+  if (!latched_) {
+    latch_ = visible();
+    latched_ = true;
+  }
+}
+
+std::uint8_t I8253::Counter::status() const {
+  return static_cast<std::uint8_t>((output_ ? 0x80 : 0) | (null_ ? 0x40 : 0) | (access_ << kAccessShift) |
+                                   (mode_ << kModeShift) | (bcd_ ? 1 : 0));
+}
+
+// Intel 8254, Read-Back Command: 1 1 COUNT# STATUS# CNT2 CNT1 CNT0 0.
+void I8253::read_back(std::uint8_t value) {
+  for (int channel = 0; channel < 3; ++channel) {
+    if (((value >> (channel + 1)) & 1) == 0) {
+      continue;
+    }
+    auto& counter = counters_[channel];
+    if ((value & 0x20) == 0) {
+      counter.latch_count();
+    }
+    if ((value & 0x10) == 0 && !counter.status_latched_) {
+      counter.status_ = counter.status();
+      counter.status_latched_ = true;
+    }
+  }
+}
+
 void I8253::write(int port, std::uint8_t value) {
   if (port == kControl) {
     const int channel = value >> kSelectShift;
     if (channel == kControl) {
+      if (part_ == Part::k8254) {
+        read_back(value);
+      }
       return; // SC=11 is reserved on the 8253.
     }
     auto& counter = counters_[channel];
     const auto access = static_cast<Access>((value >> kAccessShift) & 3);
     if (access == kLatch) {
-      if (!counter.latched_) {
-        counter.latch_ = counter.visible();
-        counter.latched_ = true;
-      }
+      counter.latch_count();
       return;
     }
     const bool gate = counter.gate_;
@@ -80,6 +110,7 @@ void I8253::write(int port, std::uint8_t value) {
   counter.reload_ = counter.access_ == kLow ? value : static_cast<std::uint16_t>((value << 8) | low);
   counter.write_high_ = false;
   counter.programmed_ = true;
+  counter.null_ = true;
   switch (counter.mode_) {
   case kTerminal:
     counter.output_ = false;
@@ -104,6 +135,10 @@ std::uint8_t I8253::read(int port) {
     return 0xff;
   }
   auto& counter = counters_[port];
+  if (counter.status_latched_) {
+    counter.status_latched_ = false; // the status comes first, then the count if that was latched too
+    return counter.status_;
+  }
   const auto value = counter.latched_ ? counter.latch_ : counter.visible();
   const bool high = counter.access_ == kHigh || counter.read_high_;
   counter.read_high_ = counter.access_ == kPair && !counter.read_high_;
@@ -133,6 +168,7 @@ void I8253::Counter::tick() {
     load_ = false;
     running_ = true;
     count_ = divisor();
+    null_ = false;
     output_ = mode_ != kTerminal && mode_ != kOneShot;
     return;
   }
@@ -152,6 +188,7 @@ void I8253::Counter::tick() {
     if (count_ <= 0) {
       output_ = !output_;
       count_ = divisor();
+      null_ = false;
     }
     return;
   }
@@ -162,6 +199,7 @@ void I8253::Counter::tick() {
   if (mode_ == kRate) {
     if (count_ == 0) {
       count_ = divisor();
+      null_ = false;
     }
     output_ = count_ != 1;
   } else if (count_ == 0) {
@@ -202,6 +240,11 @@ void I8253::sync_state(emu::StateArchive& archive) {
       archive.sync("reload", counter.reload_);
       archive.sync("low", counter.low_);
       archive.sync("count", counter.count_);
+      if (part_ == Part::k8254) {
+        archive.sync("null", counter.null_);
+        archive.sync("status_latched", counter.status_latched_);
+        archive.sync("status", counter.status_);
+      }
     });
   }
 }
