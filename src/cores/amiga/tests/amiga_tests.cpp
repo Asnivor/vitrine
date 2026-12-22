@@ -935,3 +935,58 @@ TEST_CASE("Amiga: programmed horizontal blanking, on AGA with ECSENA and EXTBLKE
     CHECK((row[515] == 0xFFFF0000u) == !aga);
   }
 }
+
+namespace {
+
+// A minimal Amiga executable (a hunk file): one code hunk that writes red to COLOR00 for ever.
+std::vector<std::uint8_t> red_executable() {
+  return {
+      0x00, 0x00, 0x03, 0xF3,             // HUNK_HEADER
+      0x00, 0x00, 0x00, 0x00,             // no resident library names
+      0x00, 0x00, 0x00, 0x01,             // one hunk
+      0x00, 0x00, 0x00, 0x00,             // first
+      0x00, 0x00, 0x00, 0x00,             // last
+      0x00, 0x00, 0x00, 0x04,             // its size in longs
+      0x00, 0x00, 0x03, 0xE9,             // HUNK_CODE
+      0x00, 0x00, 0x00, 0x04,             // four longs
+      0x41, 0xF9, 0x00, 0xDF, 0xF1, 0x80, // lea $dff180,a0
+      0x30, 0xBC, 0x0F, 0x00,             // loop: move.w #$0f00,(a0)
+      0x60, 0xFA,                         // bra.s loop
+      0x4E, 0x71, 0x4E, 0x71,             // nop, nop
+      0x00, 0x00, 0x03, 0xF2,             // HUNK_END
+  };
+}
+
+} // namespace
+
+TEST_CASE("Amiga 500: an executable in DF0 goes on a bootable disk that runs it (local)", "[amiga][amigadisk]") {
+  auto session = boot();
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  CHECK(std::ranges::find(bay->slots()[0].extensions, "exe") != bay->slots()[0].extensions.end());
+  bay->add(0, red_executable(), "red.exe");
+  run(*session, 900);
+  // Kickstart 1.3 boots the disk, its startup-sequence runs the program, which paints the background red.
+  CHECK(share(*session, 0xFFFF0000u) > 0.3);
+}
+
+TEST_CASE("Amiga 500: a 720 KB PC disk image (.img) goes in; other sizes are refused (local)", "[amiga][amigadisk]") {
+  auto session = boot();
+  auto* bay = session->core().service<emu::MediaBay>();
+  auto* activity = session->core().service<emu::DriveActivity>();
+  REQUIRE(bay != nullptr);
+  REQUIRE(activity != nullptr);
+  CHECK(std::ranges::find(bay->slots()[0].extensions, "img") != bay->slots()[0].extensions.end());
+  std::vector<std::uint8_t> pc_disk(737280, 0xF6); // a freshly formatted PC disk's filler
+  bay->add(0, pc_disk, "blank.img");
+  run(*session, 50);
+  CHECK(activity->drives().front().disk);
+
+  std::string error;
+  try {
+    bay->add(1, std::vector<std::uint8_t>(1474560, 0xF6), "hd.img");
+  } catch (const std::exception& refused) {
+    error = refused.what();
+  }
+  CHECK(error.find("720 KB") != std::string::npos);
+}

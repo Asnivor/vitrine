@@ -429,8 +429,9 @@ public:
 
     // ---- media ----
     for (int drive = 0; drive < drive_count_; ++drive) {
-      slots_.push_back(
-          {"df" + std::to_string(drive), "DF" + std::to_string(drive) + ":", {"adf", "adz", "dms", "ipf"}});
+      slots_.push_back({"df" + std::to_string(drive),
+                        "DF" + std::to_string(drive) + ":",
+                        {"adf", "adz", "dms", "ipf", "exe", "img"}});
     }
     hard_drive_slot_ = slots_.size();
     slots_.push_back({"dh0", "Hard disk (DH0:)", {"hdf", "hdz", "lha", "lzh"}});
@@ -992,15 +993,15 @@ private:
   Model model_ = Model::A500;
   devices::MultisyncTimebase monitor_{devices::MonitorScan::standard()};
   bool cd32_ = false;
-  bool has_keyboard_ = true; // false on a CD32 without a keyboard on its AUX socket
-  std::size_t hard_drive_slot_ = 0;                                            // after the floppy drives
+  bool has_keyboard_ = true;        // false on a CD32 without a keyboard on its AUX socket
+  std::size_t hard_drive_slot_ = 0; // after the floppy drives
   // A queue entry: the image's bytes, or the file a large hard disk image is read from (add_file).
   struct Medium {
     std::vector<std::uint8_t> bytes;
     std::filesystem::path file;
   };
-  std::array<MediaQueue<Medium>, kDriveCount + 5> disks_{};                    // by slot: floppies, hard disks, CD
-  std::size_t cd_slot_ = SIZE_MAX;                                             // the CD32's drive, after the hard disk
+  std::array<MediaQueue<Medium>, kDriveCount + 5> disks_{}; // by slot: floppies, hard disks, CD
+  std::size_t cd_slot_ = SIZE_MAX;                          // the CD32's drive, after the hard disk
   BusDomain bus_;
   std::optional<ByteSpanDomain> chip_domain_;
   std::vector<MemoryDomain*> domains_;

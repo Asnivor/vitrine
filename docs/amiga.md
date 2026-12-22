@@ -11,7 +11,9 @@ copy of Moira (`src/devices/cpu/m68000/`, passing the whole SingleStepTests suit
 
 What works: the four models and seven Kickstarts as settings, PAL and NTSC, chip and slow RAM, one to four floppy
 drives (two by default, as most Amigas had: an external DF1 on the A500, A500 Plus, A600 and A1200, a second
-internal one in the A2000 and A4000; the CDTV one, its external 1011) with ADF, extended ADF (raw MFM), DMS and IPF images, gzipped ones too (`.adz`) (queues, drive sounds, the
+internal one in the A2000 and A4000; the CDTV one, its external 1011) with ADF, extended ADF (raw MFM), DMS and IPF images, gzipped ones too (`.adz`), an Amiga executable (`.exe`: vAmiga
+writes it to a bootable OFS disk whose startup-sequence runs it) and a 720 KB PC disk image (`.img`, its tracks in the PC's
+MFM, for CrossDOS) (queues, drive sounds, the
 drive light), a hard disk (below), the keyboard (every key, the on-screen A500 keyboard),
 a mouse or joystick in port 1 and a joystick in port 2 (one, two or three buttons, or a CD32 pad; the "Ports"
 settings), the four-player adapter on the parallel port (P3 and P4, wired as Commodore's Amiga Mail IX-1 gives it:
@@ -223,7 +225,7 @@ Open items:
 - **AGA:** vAmiga's Lisa is marked partial, its 68020 is table-timed; no AGA regression media yet (vAmigaTS's AGA
   tests are the candidate). The A1200's IDE is vAmiga's generic controller (upstream 6.0b2 has native ATA). The CD32
   and CDTV need Vitrine's own CD hardware ([research/amiga-expansion.md](research/amiga-expansion.md)).
-- **Other disk formats** vAmiga reads (EXE, IMG) are not offered yet.
+- ~~Other disk formats~~ (done 2026-12-22: EXE and IMG in the floppy drives; vAmiga's IMG is 720 KB only).
 - **IPF:** weak bits (the extended ADF can't carry them), and **Datastorm** (SPS 1555): its loader reads its tracks
   cleanly but keeps re-reading cylinder 1 and recalibrating, the same from a plain ADF of its sectors, so the cause is
   not the IPF conversion.

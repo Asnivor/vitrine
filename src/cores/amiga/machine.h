@@ -106,8 +106,8 @@ public:
   [[nodiscard]] std::vector<std::uint8_t> input_latches() const;
   void set_input_latches(std::span<const std::uint8_t> latches);
 
-  // Floppy drives DF0-DF3: an ADF, an extended ADF (raw MFM tracks) or a DMS archive. Returns an error message, or
-  // nothing.
+  // Floppy drives DF0-DF3: an ADF, an extended ADF (raw MFM tracks), a DMS archive, an Amiga executable (put on a
+  // bootable disk that runs it) or a 720 KB PC disk image (.img). Returns an error message, or nothing.
   [[nodiscard]] std::optional<std::string> insert_disk(int drive, std::span<const std::uint8_t> image,
                                                        const std::string& name);
   void eject_disk(int drive);

@@ -20,14 +20,18 @@
 #include "rvlib/Images/ADF/ADFFile.h"
 #include "rvlib/Images/DMS/DMSFile.h"
 #include "rvlib/Images/EADF/EADFFile.h"
+#include "rvlib/Images/EXE/EXEFile.h"
 #include "rvlib/Images/HDF/HDFFile.h"
+#include "rvlib/Images/IMG/IMGFile.h"
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <cstring>
 #include <exception>
 #include <functional>
+#include <stdexcept>
 #include <string_view>
 
 namespace vitrine::cores::amiga {
@@ -561,8 +565,20 @@ bool starts_with(std::span<const std::uint8_t> image, std::string_view magic) {
                     [](char a, std::uint8_t b) { return static_cast<std::uint8_t>(a) == b; });
 }
 
-// The image by its header: an extended ADF (raw MFM tracks, "UAE-1ADF"), a DMS archive ("DMS!"), else a plain ADF.
-std::unique_ptr<vamiga::FloppyDisk> make_disk(std::span<const std::uint8_t> image) {
+// The largest executable vAmiga puts on a double-density disk (the drives are DD; a bigger one needs an HD disk).
+constexpr std::size_t kMaxExecutableBytes = 853000;
+
+bool ends_with_nocase(std::string_view name, std::string_view suffix) {
+  return name.size() >= suffix.size() &&
+         std::ranges::equal(name.substr(name.size() - suffix.size()), suffix,
+                            [](char a, char b) { return std::tolower(static_cast<unsigned char>(a)) == b; });
+}
+
+// The image by its header: an extended ADF (raw MFM tracks, "UAE-1ADF"), a DMS archive ("DMS!"), an Amiga executable
+// (its hunk header, 0x3F3), which vAmiga puts on a bootable OFS disk with a startup-sequence that runs it; a PC disk
+// image (.img, 720 KB only: vAmiga's IMG is 3.5" DD), its tracks written in the PC's MFM for CrossDOS; else a plain
+// ADF.
+std::unique_ptr<vamiga::FloppyDisk> make_disk(std::span<const std::uint8_t> image, std::string_view name) {
   const auto* data = image.data();
   const auto size = static_cast<vamiga::isize>(image.size());
   if (starts_with(image, "UAE-1ADF") || starts_with(image, "UAE--ADF")) {
@@ -571,14 +587,27 @@ std::unique_ptr<vamiga::FloppyDisk> make_disk(std::span<const std::uint8_t> imag
   if (starts_with(image, "DMS!")) {
     return std::make_unique<vamiga::FloppyDisk>(retro::vault::DMSFile(data, size));
   }
+  if (starts_with(image, std::string_view("\0\0\3\xF3", 4))) {
+    if (image.size() > kMaxExecutableBytes) {
+      throw std::runtime_error("The executable is too big for a floppy disk");
+    }
+    return std::make_unique<vamiga::FloppyDisk>(retro::vault::EXEFile(data, size));
+  }
+  if (image.size() == retro::vault::IMGFile::IMGSIZE_35_DD) {
+    return std::make_unique<vamiga::FloppyDisk>(retro::vault::IMGFile(data, size));
+  }
+  if (ends_with_nocase(name, ".img")) {
+    throw std::runtime_error("Only 720 KB PC disk images (.img) can be read");
+  }
   return std::make_unique<vamiga::FloppyDisk>(retro::vault::ADFFile(data, size));
 }
 
 } // namespace
 
-std::optional<std::string> Machine::insert_disk(int drive, std::span<const std::uint8_t> image, const std::string&) {
+std::optional<std::string> Machine::insert_disk(int drive, std::span<const std::uint8_t> image,
+                                                const std::string& name) {
   try {
-    drive_for(impl_->amiga, drive).insertDisk(make_disk(image));
+    drive_for(impl_->amiga, drive).insertDisk(make_disk(image, name));
     return std::nullopt;
   } catch (const std::exception& error) {
     return std::string(error.what());
