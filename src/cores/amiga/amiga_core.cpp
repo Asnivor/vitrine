@@ -993,7 +993,7 @@ private:
     return {std::move(text), length};
   }
 
-  // ---- Tracer, ExecHooks: both fed by the 68000's step hook, which is set only while one of them is ----
+  // ---- Tracer, ExecHooks: all fed by the 68000's step hook, which is set only while one of them is ----
 
   std::string trace_header() const override { return "PC      Instruction                     D0-D7, A0-A7, SR"; }
   void set_trace_sink(std::function<void(const TraceLine&)> sink) override {
@@ -1004,14 +1004,24 @@ private:
     exec_ = std::move(hook);
     update_step_hook();
   }
+  // The jukebox's ripper: each instruction's address with the stack pointer (A7, the supervisor's in an interrupt
+  // handler), and whether an interrupt has just been taken (the handler's first instruction).
+  bool set_step_hook(std::function<void(const Step&)> hook) override {
+    step_ = std::move(hook);
+    update_step_hook();
+    return true;
+  }
   void update_step_hook() {
-    if (!trace_ && !exec_) {
+    if (!trace_ && !exec_ && !step_) {
       machine_->set_step_hook({});
       return;
     }
-    machine_->set_step_hook([this](std::uint32_t pc) {
+    machine_->set_step_hook([this](std::uint32_t pc, std::uint32_t sp, bool interrupt) {
       if (exec_) {
         exec_(pc);
+      }
+      if (step_) {
+        step_({pc, sp, interrupt});
       }
       if (trace_) {
         const amiga::CpuRegisters cpu = machine_->registers();
@@ -1044,6 +1054,7 @@ private:
   std::vector<std::uint8_t> snapshot_buffer_; // the machine's snapshot, reused from one state to the next
   std::function<void(const TraceLine&)> trace_;
   std::function<void(std::uint64_t)> exec_;
+  std::function<void(const Step&)> step_;
   std::vector<std::size_t> joystick_buttons_;
   std::vector<std::size_t> parallel_buttons_; // P3's and P4's sticks on the four-player adapter
   bool cd32_pads_ = false;                    // the sticks are CD32 pads

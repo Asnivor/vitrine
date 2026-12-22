@@ -333,6 +333,48 @@ TEST_CASE("Amiga: the exec hook and the trace see every instruction while set (l
   CHECK(executed == before);
 }
 
+TEST_CASE(
+    "Amiga: the step hook gives the stack pointer and the interrupts taken, as the jukebox's ripper needs (local)",
+    "[amiga]") {
+  auto session = boot();
+  run(*session, 300); // Kickstart up, its vertical blank interrupt running
+  auto* hooks = session->core().service<emu::ExecHooks>();
+  auto* memory = session->core().service<emu::MemoryDomains>();
+  REQUIRE(hooks != nullptr);
+  REQUIRE(memory != nullptr);
+  emu::MemoryDomain* bus = memory->find("System Bus");
+  REQUIRE(bus != nullptr);
+  // the 68000's autovectors, levels 1 to 7 (0x64 to 0x7C): where an interrupt's handler starts
+  std::set<std::uint64_t> handlers;
+  for (std::uint64_t vector = 0x64; vector <= 0x7C; vector += 4) {
+    handlers.insert(static_cast<std::uint64_t>(bus->peek(vector)) << 24 | bus->peek(vector + 1) << 16 |
+                    bus->peek(vector + 2) << 8 | bus->peek(vector + 3));
+  }
+  std::uint64_t steps = 0;
+  std::uint64_t interrupts = 0;
+  std::uint64_t in_handlers = 0;
+  bool sp_even = true;
+  std::uint64_t supervisor_sr = 0;
+  REQUIRE(hooks->set_step_hook([&](const emu::ExecHooks::Step& step) {
+    ++steps;
+    sp_even = sp_even && step.sp % 2 == 0 && step.sp != 0;
+    if (step.interrupt) {
+      ++interrupts;
+      in_handlers += handlers.contains(step.pc) ? 1 : 0;
+      // the exception frame on the supervisor stack: the status register as it was, then the return address
+      const auto sr = static_cast<std::uint64_t>(bus->peek(step.sp)) << 8 | bus->peek(step.sp + 1);
+      supervisor_sr += (sr & 0x0700) < 0x0700 ? 1 : 0;
+    }
+  }));
+  run(*session, 50);
+  hooks->set_step_hook({});
+  CHECK(steps > 10'000);
+  CHECK(interrupts >= 50); // at least the vertical blank's, every frame
+  CHECK(in_handlers == interrupts);
+  CHECK(supervisor_sr == interrupts);
+  CHECK(sp_even);
+}
+
 TEST_CASE("Amiga CD32: no keyboard as sold, one on the AUX socket when chosen (local)", "[amiga][amigacd32]") {
   {
     auto session = boot({{"model", "cd32"}});

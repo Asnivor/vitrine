@@ -81,7 +81,7 @@ std::int16_t to_s16(float sample) {
 struct Machine::Impl {
   vamiga::Emulator emulator;
   vamiga::Amiga& amiga = emulator.main;
-  std::function<void(std::uint32_t)> step_hook; // see Machine::set_step_hook
+  std::function<void(std::uint32_t, std::uint32_t, bool)> step_hook; // see Machine::set_step_hook
   std::vector<std::uint32_t> frame =
       std::vector<std::uint32_t>(static_cast<std::size_t>(Frame::kWidth) * Frame::kMaxHeight);
   std::vector<std::int16_t> audio = std::vector<std::int16_t>(kMaxAudioFramesPerFrame * 2);
@@ -768,12 +768,14 @@ CpuRegisters Machine::registers() const {
   return result;
 }
 
-void Machine::set_step_hook(std::function<void(std::uint32_t pc)> hook) {
+void Machine::set_step_hook(std::function<void(std::uint32_t pc, std::uint32_t sp, bool interrupt)> hook) {
   impl_->step_hook = std::move(hook);
   auto& cpu = impl_->amiga.cpu;
   if (impl_->step_hook) {
     cpu.vitrineStepContext = impl_.get();
-    cpu.vitrineStepHook = [](void* context, vamiga::u32 pc) { static_cast<Impl*>(context)->step_hook(pc); };
+    cpu.vitrineStepHook = [](void* context, vamiga::u32 pc, vamiga::u32 sp, bool interrupt) {
+      static_cast<Impl*>(context)->step_hook(pc, sp, interrupt);
+    };
   } else {
     cpu.vitrineStepHook = nullptr;
     cpu.vitrineStepContext = nullptr;

@@ -240,7 +240,10 @@ Moira::execute()
         //
 
         // Vitrine: see Moira.h
-        if (vitrineStepHook) vitrineStepHook(vitrineStepContext, reg.pc0);
+        if (vitrineStepHook) {
+            vitrineStepHook(vitrineStepContext, reg.pc0, reg.sp, vitrineInterrupted);
+            vitrineInterrupted = false;
+        }
 
         try {
             (this->*exec[queue.ird])(queue.ird);
@@ -296,7 +299,10 @@ Moira::execute()
         }
 
         // Vitrine: see Moira.h
-        if (vitrineStepHook) vitrineStepHook(vitrineStepContext, reg.pc0);
+        if (vitrineStepHook) {
+            vitrineStepHook(vitrineStepContext, reg.pc0, reg.sp, vitrineInterrupted);
+            vitrineInterrupted = false;
+        }
 
         // If logging is enabled, record the executed instruction
         if (flags & LOGGING) {
@@ -613,6 +619,7 @@ Moira::checkForIrq()
 
         // Trigger interrupt
         execInterrupt(reg.ipl);
+        vitrineInterrupted = true; // Vitrine: see Moira.h
 
         return true;
 

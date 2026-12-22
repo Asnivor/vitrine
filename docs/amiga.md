@@ -284,7 +284,9 @@ What Vitrine could do (a decision for the user; nothing is built):
 
 Open items:
 - ~~Exec and trace hooks~~ (done 2026-12-21: a step hook in vAmiga's Moira feeds Lua's exec hook and the trace logger;
-  a step hook with the stack pointer and interrupts, as the jukebox's ripper uses, is still to do).
+  the step hook with the stack pointer and the interrupts taken, as the jukebox's ripper uses, done 2026-12-22: Moira
+  marks where it takes an interrupt, and the next instruction, the handler's first, comes with `interrupt` set; the
+  stack pointer is A7, the supervisor's in a handler).
 - ~~**The A1000**~~ (done 2026-12-22, below).
 - **AGA:** vAmiga's Lisa is marked partial, its 68020 is table-timed; no AGA regression media yet (vAmigaTS's AGA
   tests are the candidate). The A1200's IDE is vAmiga's generic controller (upstream 6.0b2 has native ATA). The CD32
