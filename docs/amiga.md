@@ -304,6 +304,17 @@ Open items:
   three-button sticks, more hard disks, the Action Replay, a null-modem link; see the backlog. The A570 done
   2026-12-22 (above); the CDTV's remote is still open (its section).
 - **Picture:** the 768x574 window is fixed; vAmiga's own overscan centring and viewport tracking are not used.
+  Looked into 2026-12-22, not built (a decision for the user): vAmiga tracks the largest display window of each frame
+  (`DeniseDebugger::latchedMaxViewPort`, in super-hires texture columns plus `HBLANK_MIN` x 8, and lines) and its app
+  centres a *zoomed* cutout on it ("Narrow", "Wide", "Extreme", or its own zoom factors), clamped to the visible area
+  (columns 144 to 1816 at PAL, lines 26 to 312). Vitrine's window already is nearly all of that: 1536 columns from 240,
+  and every visible line, so it could move only 68 hires pixels across and not at all down: centring means nothing
+  without a cutout, and a cutout is a smaller picture. Its size changing with the game would undo the steady scale the
+  multisync work gives (one display size for every mode, docs/multisync.md) and change an A/V dump's size mid-run; a
+  fixed cutout (vAmiga's zoom presets) scaled back up is a presenter's job. The way that keeps both: the core reports
+  the tracked window as a cosmetic hint beside its picture (the 768x574 frame unchanged, so states, movies, dumps and
+  the multisync presenter are untouched) and the GUI, on a setting, crops and scales to it with vAmiga's damping (a
+  change at most every 200 ms). Whether dumps should follow the cutout is the user's call.
 
 ## 1. The machines
 
