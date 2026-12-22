@@ -45,6 +45,9 @@ void X86Core<Link, kModel>::reset() {
   external_ = 0;
   debug_status_ = 0;
   queued_ = 0;
+  posted_ = 0;
+  flush_lead_ = 0;
+  restart_prefetch(eip_);
 }
 
 // ---- faults and interrupts ----
@@ -77,6 +80,7 @@ void X86Core<Link, kModel>::deliver_fault() {
     debug_status_ = 0;
     interrupt(vector, InterruptSource::kException, error);
     if (!faulted_) {
+      restart_prefetch(eip_);
       return;
     }
     const int second = fault_vector_;
@@ -106,8 +110,10 @@ void X86Core<Link, kModel>::enter_shutdown() {
 template <class Link, X86Model kModel>
 void X86Core<Link, kModel>::interrupt(int vector, InterruptSource source, std::uint32_t error) {
   external_ = source == InterruptSource::kSoftware ? 0 : 1;
-  charge_by_model(source == InterruptSource::kSoftware ? 0 : 45, source == InterruptSource::kSoftware ? 0 : 23,
-                  source == InterruptSource::kSoftware ? 0 : 37, source == InterruptSource::kSoftware ? 0 : 26);
+  if (source != InterruptSource::kSoftware) {
+    charge_by_model(45, 23, 36, 26);
+  }
+  flush_lead_ = 7; // the target's first word is fetched before the pushes
   if (protected_mode() || virtual_mode()) {
     interrupt_protected(vector, source, source == InterruptSource::kException && pushes_error(vector), error);
   } else {
@@ -344,7 +350,7 @@ void X86Core<Link, kModel>::load_segment(int index, std::uint16_t selector) {
     set_real_segment(index, selector);
     return;
   }
-  charge_by_model(0, 15, 15, 6);
+  charge_by_model(0, 15, 16, 6);
   if (index == kSs) {
     SegmentState stack;
     if ((selector & 0xFFFC) == 0) {
@@ -444,7 +450,7 @@ void X86Core<Link, kModel>::far_transfer(Transfer kind, std::uint16_t selector, 
     return;
   }
 
-  charge_by_model(0, 13, 17, 14);
+  charge_by_model(0, 13, call ? 14 : 10, 14);
   const std::uint32_t error = selector & 0xFFFCU;
   if (error == 0) {
     raise(kProtectionFault);
@@ -602,7 +608,7 @@ void X86Core<Link, kModel>::far_return(bool wide, std::uint32_t release) {
     return;
   }
 
-  charge_by_model(0, 10, 14, 5);
+  charge_by_model(0, 10, 11, 5);
   const std::uint32_t size = wide ? 4 : 2;
   const std::uint32_t offset = wide ? stack_word<std::uint32_t>(0) : stack_word<std::uint16_t>(0);
   const auto selector = static_cast<std::uint16_t>(wide ? stack_word<std::uint32_t>(1) : stack_word<std::uint16_t>(1));
@@ -701,6 +707,7 @@ void X86Core<Link, kModel>::interrupt_return(bool wide) {
     if (faulted_) {
       return;
     }
+    charge_by_model(0, 0, wide ? -3 : 0, 0);
     set_real_segment(kCs, selector);
     jump_to(offset);
     std::uint32_t mask = wide ? 0xFFFFFFFF & ~x86::kVirtual86 : 0xFFFF;
@@ -714,7 +721,7 @@ void X86Core<Link, kModel>::interrupt_return(bool wide) {
     return;
   }
 
-  charge_by_model(0, 14, 16, 0);
+  charge_by_model(0, 14, 11, 0);
   if ((system_flags_ & x86::kNestedTask) != 0) {
     const auto back = read_system<std::uint16_t>(task_.base);
     Descriptor descriptor;
@@ -1470,6 +1477,17 @@ void X86Core<Link, kModel>::sync_state(emu::StateArchive& archive) {
     archive.sync("interrupt_taken", interrupt_taken_);
     archive.sync("cycles", cycles_);
     archive.sync("queued", queued_);
+    if constexpr (k386) {
+      archive.sync("bus_time", bus_time_);
+      archive.sync("decode_time", decode_time_);
+      archive.sync_array("dword_times", std::span(dword_times_));
+      archive.sync_array("start_times", std::span(start_times_));
+      archive.sync("start_index", start_index_);
+      archive.sync("next_dword", next_dword_);
+      archive.sync("decoded_dword", decoded_dword_);
+      archive.sync("flush_lead", flush_lead_);
+      archive.sync("posted", posted_);
+    }
     // The TLB is part of what a program sees: a page table changed without a flush still has its old effect.
     for (auto& table : tlb_) {
       for (Tlb& entry : table) {

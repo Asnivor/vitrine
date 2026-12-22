@@ -10,7 +10,7 @@ Working log for the branch `cl/x86`; removed when the work is done. The design i
 - [x] 80286 (suite, protected mode); 80386 passes its suite and test386.asm
 - [x] 80386, 486 instructions
 - [x] 8042, MC146818, AT POST and boot
-- [ ] 80386 timing
+- [x] 80386 timing
 - [ ] x87
 - [x] 8250/16450/16550, uPD765 check
 - [ ] speeds, full suite, final docs

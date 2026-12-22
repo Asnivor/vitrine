@@ -29,10 +29,6 @@ void run_suite(std::uint32_t per_file, bool timing = false) {
       folder, folder.parent_path() / "revocation_list.txt", per_file, flags_mask, {}, timing);
   CHECK(totals.passed > 0);
   CHECK(totals.failed == 0);
-  if (timing) {
-    WARN("clocks " << totals.clocks << ", recorded " << totals.recorded << "; within two clocks: " << totals.within_two
-                   << " of " << totals.passed << "; withdrawn " << totals.withdrawn);
-  }
 }
 
 } // namespace

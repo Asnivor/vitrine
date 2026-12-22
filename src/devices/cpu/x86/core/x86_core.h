@@ -66,6 +66,7 @@ public:
   static constexpr bool k486 = kModel >= X86Model::k80486;
   static constexpr bool k186 = kModel <= X86Model::k80188;
   static constexpr bool k286 = kModel == X86Model::k80286;
+  static constexpr bool k386 = k32 && !k486;
   static constexpr bool kBitwiseDivider = k286 || (k32 && !k486); // IDIV with the divider's own mistakes
   static constexpr int kBusBytes = kModel == X86Model::k80188 ? 1 : kModel >= X86Model::k80386Dx ? 4 : 2;
   static constexpr std::uint32_t kAddressMask = k186                                   ? 0xFFFFF
@@ -131,6 +132,8 @@ public:
   void set_ip(std::uint32_t value) {
     eip_ = value;
     queued_ = 0;
+    flush_lead_ = 0;
+    restart_prefetch(value);
   }
   [[nodiscard]] std::uint32_t flags() const;
   void set_flags(std::uint32_t value);
@@ -323,6 +326,7 @@ private:
 
   // ---- the instruction stream ----
   void begin_fetch();
+  [[nodiscard]] std::uint8_t fetch_byte();
   [[nodiscard]] std::uint8_t fetch8();
   [[nodiscard]] std::uint16_t fetch16();
   [[nodiscard]] std::uint32_t fetch32();
@@ -550,8 +554,18 @@ private:
   void charge(int clocks) { cycles_ += static_cast<std::uint64_t>(static_cast<std::int64_t>(clocks)); }
   void charge_opcode(std::uint8_t opcode, bool continued);
   void charge_multiplier(std::uint32_t multiplier);
+  void charge_second_operand();
   void charge_string(std::uint8_t opcode);
   void charge_fetch(bool continued);
+  void charge_extended_memory();
+  void charge_fault(std::uint8_t opcode);
+  // The 80386's prefetcher and decoder.
+  void begin_decoding();
+  void decode_component();
+  void fetch_dword();
+  void wait_for_dword(std::uint32_t dword);
+  void charge_decoding(bool continued);
+  void restart_prefetch(std::uint32_t target);
   void charge_extended(std::uint8_t opcode);
   // Clocks by processor: 80186, 80286, 80386, 80486.
   void charge_by_model(int i186, int i286, int i386, int i486) {
@@ -582,8 +596,11 @@ private:
   std::uint32_t ea_offset_ = 0;
   bool address32_ = false, operand32_ = false;
   std::uint8_t override_ = kSegments;
-  std::uint8_t repeat_ = 0;        // F2h or F3h
-  int shift_count_ = 0;            // for the timing
+  std::uint8_t repeat_ = 0; // F2h or F3h
+  int shift_count_ = 0;     // for the timing
+  // For the timing, two bits for each access, the last in bits 0 and 1: it lay in two dwords; it ended with two cycles.
+  std::uint8_t accesses_ = 0;
+  std::uint8_t second_opcode_ = 0; // after 0Fh, for the timing
   std::uint8_t address_parts_ = 0; // for the timing: 2 with a base and an index, 3 with a displacement too
   bool locked_ = false;
   bool repeating_ = false;  // a string instruction that has already made a turn
@@ -612,6 +629,16 @@ private:
   std::int32_t data_clocks_ = 0; // of this instruction's own bus cycles
   std::uint64_t instruction_start_ = 0;
   std::uint8_t code_wait_states_ = 0;
+  // The 80386's front end (see x86_core_timing.inl). Times are values of cycles_; dwords are linear addresses / 4.
+  std::uint64_t bus_time_ = 0;                 // when the prefetcher's last bus cycle ended
+  std::uint64_t decode_time_ = 0;              // when the last component was decoded
+  std::array<std::uint64_t, 8> dword_times_{}; // when the queue's dwords arrived, by the low bits of their number
+  std::array<std::uint64_t, 3> start_times_{}; // of the last three instructions
+  std::uint8_t start_index_ = 0;               // the oldest of them
+  std::uint32_t next_dword_ = 0;               // that the prefetcher will fetch
+  std::uint32_t decoded_dword_ = 0;            // that the last component ended in
+  std::int8_t flush_lead_ = 0;                 // clocks between the start of a target's fetch and the jump's end
+  std::uint8_t posted_ = 0;                    // clocks that the last write still needs the bus for
 
   std::array<std::array<Tlb, kTlbEntries>, 2> tlb_; // by privilege: [1] is the user's
 };

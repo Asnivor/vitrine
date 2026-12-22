@@ -459,6 +459,7 @@ void X86Core<Link, kModel>::begin_fetch() {
   const SegmentState& code = segments_[kCs];
   fetch_ip_ = eip_;
   fetch_pointer_ = nullptr;
+  begin_decoding();
   if constexpr (pages_available()) {
     const std::uint32_t linear = code.base + eip_;
     if ((linear & 0xFFF) <= 0xFF0 && eip_ <= code.limit && code.limit - eip_ >= 15) {
@@ -472,7 +473,7 @@ void X86Core<Link, kModel>::begin_fetch() {
 }
 
 template <class Link, X86Model kModel>
-std::uint8_t X86Core<Link, kModel>::fetch8() {
+std::uint8_t X86Core<Link, kModel>::fetch_byte() {
   constexpr std::uint32_t kLongest = k286 ? 10 : 15;
   if (fetch_pointer_ != nullptr) {
     // Prefixes can take an instruction past the longest there is; nothing else can.
@@ -503,15 +504,28 @@ std::uint8_t X86Core<Link, kModel>::fetch8() {
 }
 
 template <class Link, X86Model kModel>
+std::uint8_t X86Core<Link, kModel>::fetch8() {
+  const std::uint8_t value = fetch_byte();
+  decode_component();
+  return value;
+}
+
+template <class Link, X86Model kModel>
 std::uint16_t X86Core<Link, kModel>::fetch16() {
-  const std::uint32_t low = fetch8();
-  return static_cast<std::uint16_t>(low | (static_cast<std::uint32_t>(fetch8()) << 8));
+  const std::uint32_t low = fetch_byte();
+  const std::uint32_t high = fetch_byte();
+  decode_component();
+  return static_cast<std::uint16_t>(low | (high << 8));
 }
 
 template <class Link, X86Model kModel>
 std::uint32_t X86Core<Link, kModel>::fetch32() {
-  const std::uint32_t low = fetch16();
-  return low | (static_cast<std::uint32_t>(fetch16()) << 16);
+  std::uint32_t value = 0;
+  for (int shift = 0; shift < 32; shift += 8) {
+    value |= static_cast<std::uint32_t>(fetch_byte()) << shift;
+  }
+  decode_component();
+  return value;
 }
 
 // ---- the stack ----

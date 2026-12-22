@@ -62,6 +62,7 @@ void X86Core<Link, kModel>::run_instruction() {
   locked_ = false;
   modrm_ = 0xC0;
   address_parts_ = 0;
+  accesses_ = 0;
   operand32_ = address32_ = k32 && segments_[kCs].big;
 
   if constexpr (k32) {
@@ -123,7 +124,7 @@ void X86Core<Link, kModel>::run_instruction() {
       break;
     }
     if (prefix) {
-      charge_by_model(2, 0, 1, 1);
+      charge_by_model(2, 0, 0, 1); // on the 80386 it is a component to decode, and no more
       opcode = fetch8();
       prefix = !faulted_;
     }
@@ -145,7 +146,11 @@ void X86Core<Link, kModel>::finish_instruction(std::uint8_t opcode, bool continu
     } else {
       execute<std::uint16_t>(opcode);
     }
-    charge_opcode(opcode, continued);
+    if (k386 && faulted_) {
+      charge_fault(opcode);
+    } else {
+      charge_opcode(opcode, continued);
+    }
     charge_fetch(continued);
     if (!faulted_) {
       eip_ = k32 ? fetch_ip_ : fetch_ip_ & 0xFFFF;
@@ -165,9 +170,13 @@ void X86Core<Link, kModel>::finish_instruction(std::uint8_t opcode, bool continu
       repeating_ = false;
       interrupt(kDebug, InterruptSource::kHardware);
       if (!faulted_) {
+        restart_prefetch(eip_);
         return;
       }
     }
+  } else if constexpr (k386) {
+    charge_fault(opcode);
+    charge_fetch(continued);
   }
   deliver_fault();
 }
@@ -197,6 +206,8 @@ bool X86Core<Link, kModel>::take_interrupts() {
   interrupt(vector, InterruptSource::kHardware);
   if (faulted_) {
     deliver_fault();
+  } else {
+    restart_prefetch(eip_);
   }
   interrupt_taken_ = true;
   return true;
@@ -651,7 +662,7 @@ void X86Core<Link, kModel>::execute(std::uint8_t opcode) {
   case 0xCE:
     if (status_.overflow != 0) {
       eip_ = next_ip();
-      charge_by_model(44, 21, 32, 25);
+      charge_by_model(44, 21, 33, 25);
       interrupt(kOverflowTrap, InterruptSource::kSoftware);
     }
     return;
@@ -695,6 +706,7 @@ void X86Core<Link, kModel>::execute(std::uint8_t opcode) {
   case 0xD5: {
     const Byte base = fetch8();
     const auto product = static_cast<Byte>(reg<Byte>(4) * base);
+    charge_multiplier(base);
     const Byte value = add<Byte>(reg<Byte>(0), product);
     if constexpr (k286) { // like a multiplication
       status_.overflow = status_.carry;
@@ -730,7 +742,7 @@ void X86Core<Link, kModel>::execute(std::uint8_t opcode) {
     const bool zero = status_.zero == 0;
     if (count != 0 && (opcode == 0xE2 || zero == (opcode == 0xE1))) {
       jump_relative<T>(displacement);
-      charge_by_model(10, 4, 0, 1);
+      charge_by_model(10, 4, -3, 1);
     }
     return;
   }
@@ -738,7 +750,7 @@ void X86Core<Link, kModel>::execute(std::uint8_t opcode) {
     const auto displacement = static_cast<std::uint32_t>(static_cast<std::int8_t>(fetch8()));
     if (address_reg(kCx) == 0) {
       jump_relative<T>(displacement);
-      charge_by_model(10, 4, 4, 3);
+      charge_by_model(10, 4, 5, 3);
     }
     return;
   }
@@ -1090,11 +1102,14 @@ void X86Core<Link, kModel>::enter() {
       push<T>(read<T>(kSs, pointer & stack_mask()));
     }
     push<T>(static_cast<T>(frame));
-    charge_by_model(10 + (level - 1) * 16, 4 + (level - 1) * 4, 2 + (level - 1) * 4, 3 + (level - 1) * 3);
+    charge_by_model(10 + (level - 1) * 16, 4 + (level - 1) * 4, level == 1 ? 2 : 2 + level * 4, 3 + (level - 1) * 3);
   }
   set_reg<T>(kBp, static_cast<T>(frame));
   set_stack_pointer(regs[kSp] - size);
   if constexpr (k32) {
+    if ((regs[kSp] & 3) + sizeof(T) > 4) {
+      charge_by_model(0, 0, 6, 0); // the 80386 tries the stack's new end, here in two dwords
+    }
     // The new end of the stack has to be writable already.
     if (!faulted_ && (cr0_ & kCr0Paging) != 0) {
       static_cast<void>(find_page(segments_[kSs].base + (regs[kSp] & stack_mask()), true, user_mode()));
@@ -1260,15 +1275,19 @@ void X86Core<Link, kModel>::string_turn(std::uint8_t opcode) {
   case 0xA6: {
     T first = 0;
     T second = 0;
-    if constexpr (k286) { // the destination comes first
+    if constexpr (!k186) { // the destination comes first
       second = read<T>(kEs, address_reg(kDi));
       if (faulted_) {
-        keep({kDi}, 0);
+        if constexpr (k286) {
+          keep({kDi}, 0);
+        }
         return;
       }
       first = read<T>(data_segment(), address_reg(kSi));
       if (faulted_) {
-        keep({kSi, kDi}, 1);
+        if constexpr (k286) {
+          keep({kSi, kDi}, 1);
+        }
         return;
       }
     } else {
@@ -1386,7 +1405,7 @@ void X86Core<Link, kModel>::execute_extended() {
   if (faulted_) {
     return;
   }
-  charge_extended(opcode);
+  second_opcode_ = opcode;
   if constexpr (k32) {
     const bool bit_change = opcode == 0xAB || opcode == 0xB3 || opcode == 0xBB || opcode == 0xBA;
     const bool exchange = k486 && (opcode == 0xB0 || opcode == 0xB1 || opcode == 0xC0 || opcode == 0xC1);
@@ -1558,7 +1577,13 @@ void X86Core<Link, kModel>::execute_extended() {
         const int bit = opcode == 0xBC ? std::countr_zero(wide) : 31 - std::countl_zero(wide);
         set_reg<T>(modrm_reg(), static_cast<T>(bit));
         const int from_top = static_cast<int>(sizeof(T) * 8) - 1 - static_cast<int>(bit);
-        charge(opcode == 0xBC ? bit * (k486 ? 1 : 3) : from_top * 3);
+        if (opcode == 0xBC) {
+          charge_by_model(0, 0, bit == 0 ? 0 : bit * 3 + 1, bit);
+        } else {
+          charge_by_model(0, 0, from_top * 3 - 1, from_top * 3);
+        }
+      } else if (!faulted_) {
+        charge_by_model(0, 0, -4, 0);
       }
       return;
     }

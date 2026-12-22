@@ -172,10 +172,29 @@ struct SstX86Totals {
   std::uint64_t passed = 0, failed = 0;
   std::uint64_t withdrawn = 0; // by the suite's author
   std::uint64_t excluded = 0;  // by us
-  // The clocks from the jump to the HLT, ours against the chip's. A recording also has the decoder's start and the
-  // HLT's own end, which are the same six clocks (80286) or eight (80386) in all of them.
-  std::uint64_t clocks = 0, recorded = 0, within_two = 0;
+  // The clocks from the jump to the HLT, ours against the chip's. A recording also has the jump's own end and the
+  // HLT's, which are the same clocks in all of them: see kUncounted.
+  struct Timing {
+    const char* name;
+    std::uint64_t tests = 0, clocks = 0, recorded = 0, within_two = 0;
+  };
+  std::array<Timing, 4> timing = {{{"instructions"}, {"faults"}, {"string"}, {"I/O"}}};
 };
+
+// Which of the four kinds of timing a file's test is.
+inline std::size_t timing_kind(std::string name, bool fault) {
+  while (name.size() > 2 && (name.starts_with("66") || name.starts_with("67"))) {
+    name.erase(0, 2);
+  }
+  const auto opcode = name.size() == 2 ? std::strtol(name.c_str(), nullptr, 16) : 0;
+  if ((opcode >= 0xE4 && opcode <= 0xE7) || (opcode >= 0xEC && opcode <= 0xEF) || (opcode >= 0x6C && opcode <= 0x6F)) {
+    return 3;
+  }
+  if ((opcode >= 0xA4 && opcode <= 0xA7) || (opcode >= 0xAA && opcode <= 0xAF)) {
+    return 2;
+  }
+  return fault ? 1 : 0;
+}
 
 // Runs the first `per_file` tests of each file, or all of them for 0. `flags_mask(file name)` is the FLAGS mask, and
 // `excluded` has the hashes of the tests to leave out. With `timing`, prints how far each file's clocks are off.
@@ -185,7 +204,7 @@ SstX86Totals run_x86_folder(const std::filesystem::path& folder, const std::file
                             bool timing = false) {
   constexpr std::size_t kLongestTest = 6000; // roughly, in bytes
   static SstX86Bench<kModel> bench;
-  constexpr bool k32 = SstX86Bench<kModel>::k32;
+  constexpr std::int64_t kUncounted = SstX86Bench<kModel>::k32 ? 4 : 6;
   const auto withdrawn = moo_revocations(revocations);
   SstX86Totals totals;
   for (const std::filesystem::path& path : moo_files(folder)) {
@@ -213,12 +232,14 @@ SstX86Totals run_x86_folder(const std::filesystem::path& folder, const std::file
       if (problem.empty()) {
         ++passed;
         const auto recorded = static_cast<std::int64_t>(test.cycles.size());
-        const std::int64_t error = bench.clocks + (k32 ? 8 : 6) - recorded;
+        const std::int64_t error = bench.clocks + kUncounted - recorded;
         difference += error;
         absolute += static_cast<std::uint64_t>(std::abs(error));
-        totals.clocks += static_cast<std::uint64_t>(bench.clocks);
-        totals.recorded += static_cast<std::uint64_t>(recorded);
-        totals.within_two += std::abs(error) <= 2 ? 1 : 0;
+        auto& kind = totals.timing[timing_kind(name, test.has_exception)];
+        ++kind.tests;
+        kind.clocks += static_cast<std::uint64_t>(bench.clocks + kUncounted);
+        kind.recorded += static_cast<std::uint64_t>(recorded);
+        kind.within_two += std::abs(error) <= 2 ? 1 : 0;
       } else {
         if (failed == 0) {
           first_problem =
@@ -238,6 +259,14 @@ SstX86Totals run_x86_folder(const std::filesystem::path& folder, const std::file
       const auto count = static_cast<double>(passed);
       WARN(std::format("{:10} clocks off by {:+.2f} on average, {:.2f} without the sign", name,
                        static_cast<double>(difference) / count, static_cast<double>(absolute) / count));
+    }
+  }
+  if (timing) {
+    for (const auto& kind : totals.timing) {
+      WARN(std::format("{}: {} tests, {:.1f} % within two clocks; {} clocks, {} recorded", kind.name, kind.tests,
+                       100.0 * static_cast<double>(kind.within_two) /
+                           static_cast<double>(std::max<std::uint64_t>(kind.tests, 1)),
+                       kind.clocks, kind.recorded));
     }
   }
   return totals;

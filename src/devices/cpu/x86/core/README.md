@@ -24,7 +24,8 @@ by the clock, it works an instruction at a time.
   through `read8` and so on. Call `flush_pages()` when the memory map or the A20 gate changes.
 - **Repeated string instructions** make one turn a `step()`, and as many as fit before `until` in `run()`.
 - **Clocks** are Intel's published ones, plus bus cycles for unaligned or wide operands, wait states, and waiting for the
-  prefetch queue. docs/x86.md has how near that comes to a real 80286 and 80386EX.
+  prefetch queue. The 80386 has its prefetcher and decoder modelled beside the execution unit. docs/x86.md has the rules
+  and how near they come to a real 80286 and 80386EX.
 
 ## Limits
 
