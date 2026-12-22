@@ -51,6 +51,8 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/hardware/multiface.h
   zxspectrum/hardware/currah.cpp
   zxspectrum/hardware/currah.h
+  zxspectrum/hardware/timex_dock.cpp
+  zxspectrum/hardware/timex_dock.h
   zxspectrum/hardware/zx_printer.cpp
   zxspectrum/hardware/zxc_cartridge.cpp
   zxspectrum/hardware/zx_printer.h
@@ -72,6 +74,8 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/machine/net_random.h
   zxspectrum/machine/spectrum_base.cpp
   zxspectrum/machine/spectrum_base.h
+  zxspectrum/machine/timex.cpp
+  zxspectrum/machine/timex.h
   zxspectrum/machine/ula.cpp
   zxspectrum/machine/ula.h
   zxspectrum/media/rzx.cpp

@@ -41,7 +41,7 @@ struct ModelInfo {
   const char* firmware;
 };
 
-constexpr std::array<ModelInfo, 8> kModels{{
+constexpr std::array<ModelInfo, 11> kModels{{
     {"ZXSpectrum16", "ZX Spectrum 16K", MachineType::ZX16, "zx.rom48"},
     {"ZXSpectrum48", "ZX Spectrum 48K / 48K+", MachineType::ZX48, "zx.rom48"},
     {"ZXSpectrum128", "ZX Spectrum 128", MachineType::ZX128, "zx.rom128"},
@@ -50,7 +50,13 @@ constexpr std::array<ModelInfo, 8> kModels{{
     {"ZXSpectrum128Plus3", "ZX Spectrum +3", MachineType::ZX128Plus3, "zx.romplus2a"},
     {"Pentagon128", "Pentagon 128", MachineType::Pentagon128, "zx.rompentagon"},
     {"Scorpion256", "Scorpion ZS-256", MachineType::Scorpion256, "zx.romscorpion"},
+    {"TimexTC2048", "Timex Computer 2048", MachineType::TimexTC2048, "zx.romtc2048"},
+    {"TimexTC2068", "Timex Computer 2068", MachineType::TimexTC2068, "zx.romts2068home"},
+    {"TimexTS2068", "Timex Sinclair 2068", MachineType::TimexTS2068, "zx.romts2068home"},
 }};
+
+// Timex's 2068s, with the cartridge connector, the EXROM and an AY of their own.
+constexpr bool is_timex_2068(MachineType t) { return t == MachineType::TimexTC2068 || t == MachineType::TimexTS2068; }
 
 // The models with a Beta 128 disk interface and TR-DOS.
 constexpr bool is_beta(MachineType t) { return t == MachineType::Pentagon128 || t == MachineType::Scorpion256; }
@@ -87,7 +93,9 @@ std::vector<SettingOption> joystick_options() {
           {"SinclairLEFT", "Sinclair 1 (keys 1-5)"},
           {"SinclairRIGHT", "Sinclair 2 (keys 6-0)"},
           {"Cursor", "Cursor (keys 5-8, 0)"},
-          {"Fuller", "Fuller (port &7F)"}};
+          {"Fuller", "Fuller (port &7F)"},
+          {"TimexLEFT", "Timex 2068, left port"},
+          {"TimexRIGHT", "Timex 2068, right port"}};
 }
 
 zx::JoystickType joystick_type(const std::string& v) {
@@ -105,6 +113,12 @@ zx::JoystickType joystick_type(const std::string& v) {
   }
   if (v == "Fuller") {
     return zx::JoystickType::Fuller;
+  }
+  if (v == "TimexLEFT") {
+    return zx::JoystickType::TimexLeft;
+  }
+  if (v == "TimexRIGHT") {
+    return zx::JoystickType::TimexRight;
   }
   return zx::JoystickType::Null;
 }
@@ -285,7 +299,9 @@ const SettingsSchema& settings_schema_instance() {
                 {"48k", "16K / 48K (rubber keys)"},
                 {"plus", "Spectrum+ / 128K"},
                 {"plus2", "+2 (grey)"},
-                {"plus3", "+2A / +3 (black)"}});
+                {"plus3", "+2A / +3 (black)"},
+                {"timex2068", "Timex 2068"},
+                {"timex2048", "Timex Computer 2048"}});
     return s;
   }();
   return schema;
@@ -404,7 +420,8 @@ public:
     config.auto_load_tape = sync.get_bool("auto_load_tape");
     config.pentagon_525_drive = sync.get_string("pentagon_drive") == "Drive525Inch";
     config.plus3_35_drive = sync.get_string("plus3_drive") == "Drive35Inch";
-    config.ulaplus = sync.get_bool("ulaplus");
+    config.ulaplus =
+        sync.get_bool("ulaplus") && !zx::is_timex(config.type); // (in the ULA's socket: the SCLD is no ULA)
     config.printer = sync.get_bool("printer") &&
                      (config.type == MachineType::ZX128 || config.type == MachineType::ZX128Plus2 ||
                       config.type == MachineType::ZX128Plus2a || config.type == MachineType::ZX128Plus3 ||
@@ -413,7 +430,8 @@ public:
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.cmos = sync.get_string("cpu") == "CMOS";
     config.ym = sync.get_string("sound_chip") == "YM";
-    config.turbosound = sync.get_bool("turbosound");
+    config.turbosound =
+        sync.get_bool("turbosound") && !is_timex_2068(config.type); // (its second chip is chosen at &FFFD)
     if (const auto& iface = sync.get_string("ay_interface"); iface == "Melodik") {
       config.ay_interface = zx::AyInterface::Melodik;
     } else if (iface == "Fuller") {
@@ -459,7 +477,7 @@ public:
       config.currah_rom = need(params, "zx.currah");
       config.sp0256_rom = need(params, "zx.sp0256al2");
     }
-    if (sync.get_bool("zx_printer") && takes_interface1(model.type)) {
+    if (sync.get_bool("zx_printer") && (takes_interface1(model.type) || zx::is_timex(model.type))) {
       if (config.disk_interface != zx::DiskInterface::None && config.disk_interface != zx::DiskInterface::Opus) {
         throw std::runtime_error("the ZX Printer can't be fitted with the +D, DISCiPLE or Didaktik 80: it answers "
                                  "every port with A2 low, as their disk controllers' ports are");
@@ -478,6 +496,9 @@ public:
     if (model.type == MachineType::Pentagon128) {
       const auto trdos = need(params, "zx.romtrdos");
       rom.insert(rom.end(), trdos.begin(), trdos.end());
+    } else if (is_timex_2068(model.type)) {
+      const auto exrom = need(params, "zx.romts2068exrom");
+      rom.insert(rom.end(), exrom.begin(), exrom.end());
     }
 
     machine_ = zx::make_machine(config);
@@ -513,6 +534,9 @@ public:
       // Sinclair's ZX Interface 2: a ROM cartridge (its ROMCS holds the machine's ROMs off; the +2A's and +3's port
       // doesn't let it), after the other slots so their numbers stay as they were
       media_slots_.push_back({"cartridge", "Interface 2 cartridge", {"rom", "bin"}});
+      cart_slot_ = media_slots_.size() - 1;
+    } else if (machine_->dock() != nullptr) {
+      media_slots_.push_back({"cartridge", "Timex Command Cartridge", {"dck"}});
       cart_slot_ = media_slots_.size() - 1;
     }
     if1_ = machine_->interface1();
@@ -567,7 +591,14 @@ public:
 
   [[nodiscard]] VideoView video() const override {
     const auto& u = machine_->ula();
-    return {u.output().data(), u.output_width(), u.output_height(), u.output_width(), u.output_width(), u.output_height()};
+    // (the Timex picture has two pixels for each of the Spectrum's)
+    int shown_width = u.output_width() / u.pixel_scale();
+    if (machine_->type() == MachineType::TimexTS2068) {
+      // an NTSC picture's 240 lines fill the screen that a PAL one's 288 do: a pixel of the 7.056 MHz dot clock is
+      // 12.2727 / 2 / 7.056 = 0.87 as wide as it is high
+      shown_width = shown_width * 87 / 100;
+    }
+    return {u.output().data(), u.output_width(), u.output_height(), u.output_width(), shown_width, u.output_height()};
   }
   [[nodiscard]] AudioView audio() const override { return {machine_->audio()}; }
   [[nodiscard]] Rational refresh_rate() const override {
@@ -824,6 +855,17 @@ private:
         add("RAM - BANK 1", m.ram[1]);
         add("RAM - BANK 2", m.ram[2]);
         break;
+      case MachineType::TimexTC2048:
+      case MachineType::TimexTC2068:
+      case MachineType::TimexTS2068:
+        add("ROM - HOME", m.rom[0], false);
+        if (m.dock() != nullptr) {
+          add("ROM - EXROM", std::span(m.rom[1]).first(zx::TimexDock::kChunkBytes), false);
+        }
+        add("RAM - 4000-7FFF (Screens)", m.ram[0]);
+        add("RAM - 8000-BFFF", m.ram[1]);
+        add("RAM - C000-FFFF", m.ram[2]);
+        break;
       default: {
         const bool plus3 = m.type() == MachineType::ZX128Plus2a || m.type() == MachineType::ZX128Plus3;
         add("ROM - 128K Editor & Menu", m.rom[0], false);
@@ -936,7 +978,9 @@ private:
       return index;
     }
     if (slot == cart_slot_) {
-      if (const auto board = zxc_board()) {
+      if (machine_->dock() != nullptr) {
+        zx::TimexDock().insert(image);  // (throws if it isn't one)
+      } else if (const auto board = zxc_board()) {
         if (image.empty() || image.size() > zx::ZxcCartridge::capacity(*board)) {
           throw std::runtime_error("A " + if2_board_ + " cartridge's image is at most " +
                                    std::to_string(zx::ZxcCartridge::capacity(*board) / 1024) + "K");
@@ -1328,6 +1372,10 @@ private:
   // machine keeps its ROM, and the cartridge pages its banks over it.
   void load_cartridge(bool power) {
     cart_in_port_ = carts_.current();
+    if (auto* dock = machine_->dock()) {
+      load_dock(*dock, power);
+      return;
+    }
     std::vector<std::uint8_t> image = rom_;
     std::unique_ptr<zx::ZxcCartridge> zxc;
     if (const auto* e = carts_.current_entry()) {
@@ -1349,6 +1397,19 @@ private:
     machine_->set_zxc(std::move(zxc));
     if (power) {
       machine_->reset_line();  // (as the Power button: the Z80 itself, then the machine)
+      machine_->hard_reset();
+    }
+  }
+
+  // A Timex cartridge in the 2068s' connector, or none, and with `power` the machine switched off and on.
+  void load_dock(zx::TimexDock& dock, bool power) {
+    dock.remove();
+    if (const auto* e = carts_.current_entry()) {
+      dock.insert(e->value);
+    }
+    machine_->rebuild_memory_map();
+    if (power) {
+      machine_->reset_line();
       machine_->hard_reset();
     }
   }
@@ -1499,7 +1560,16 @@ private:
     if (keyboard_ == "plus3") {
       return zx::KeyboardModel::Plus3;
     }
+    if (keyboard_ == "timex2068") {
+      return zx::KeyboardModel::Timex2068;
+    }
+    if (keyboard_ == "timex2048") {
+      return zx::KeyboardModel::Timex2048;
+    }
     switch (machine_->type()) {
+    case MachineType::TimexTC2048: return zx::KeyboardModel::Timex2048;
+    case MachineType::TimexTC2068:
+    case MachineType::TimexTS2068: return zx::KeyboardModel::Timex2068;
     case MachineType::ZX128: return zx::KeyboardModel::Plus;
     case MachineType::ZX128Plus2: return zx::KeyboardModel::Plus2;
     case MachineType::ZX128Plus2a:
@@ -2025,7 +2095,7 @@ private:
       }
       // the screen on show (bank 5, or 7 when a 128 shows its shadow screen; a 48K's first)
       const auto t = machine_->type();
-      const bool is48 = t == MachineType::ZX16 || t == MachineType::ZX48;
+      const bool is48 = zx::is_48k_layout(t);
       const auto& bank = is48 ? machine_->ram[0] : machine_->shadow_paged ? machine_->ram[7] : machine_->ram[5];
       const auto attributes = bank.begin() + 6144;
       if (std::any_of(attributes, bank.begin() + 6912, [&](std::uint8_t a) { return a != *attributes; })) {
@@ -2345,13 +2415,15 @@ private:
 class ZxSpectrumFactory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"zxspectrum",
-                                "ZXSpectrum",
-                                "ZX Spectrum",
-                                "ZX Spectrum",
-                                "Asnivor, Alyosha (BizHawk); Vitrine contributors",
-                                "The ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion ZS-256.",
-                                "Sinclair"};
+    static const CoreInfo kInfo{
+        "zxspectrum",
+        "ZXSpectrum",
+        "ZX Spectrum",
+        "ZX Spectrum",
+        "Asnivor, Alyosha (BizHawk); Vitrine contributors",
+        "The ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion ZS-256, and "
+        "Timex's TC2048, TC2068 and Timex Sinclair 2068.",
+        "Sinclair"};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
@@ -2359,66 +2431,137 @@ public:
 
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {
     static const std::vector<FirmwareRequirement> kFirmware = {
-        {"zx.rom48", "ZX Spectrum 48K ROM", true, {{"5ea7c2b824672e914525d1d5c419d71b84a426a2", 16384, "48K ROM", KnownDump::Status::Ideal}}},
-        {"zx.rom128", "ZX Spectrum 128 ROM", true, {{"16375d42ea109b47edded7a16028de7fdb3013a1", 32768, "128 ROM", KnownDump::Status::Ideal}}},
-        {"zx.romplus2", "ZX Spectrum +2 ROM", true, {{"8cafb292af58617907b9e6b9093d3588a75849b8", 32768, "+2 ROM", KnownDump::Status::Ideal}}},
-        {"zx.romplus2a", "ZX Spectrum +2A/+3 ROM", true, {{"929bf1a5e5687ebd8d7245f9b513a596c0ec21a4", 65536, "+2A/+3 ROM v4.1", KnownDump::Status::Ideal}}},
-        {"zx.rompentagon", "Pentagon 128 ROM (for the Pentagon model)", false,
+        {"zx.rom48",
+         "ZX Spectrum 48K ROM",
+         true,
+         {{"5ea7c2b824672e914525d1d5c419d71b84a426a2", 16384, "48K ROM", KnownDump::Status::Ideal}}},
+        {"zx.rom128",
+         "ZX Spectrum 128 ROM",
+         true,
+         {{"16375d42ea109b47edded7a16028de7fdb3013a1", 32768, "128 ROM", KnownDump::Status::Ideal}}},
+        {"zx.romplus2",
+         "ZX Spectrum +2 ROM",
+         true,
+         {{"8cafb292af58617907b9e6b9093d3588a75849b8", 32768, "+2 ROM", KnownDump::Status::Ideal}}},
+        {"zx.romplus2a",
+         "ZX Spectrum +2A/+3 ROM",
+         true,
+         {{"929bf1a5e5687ebd8d7245f9b513a596c0ec21a4", 65536, "+2A/+3 ROM v4.1", KnownDump::Status::Ideal}}},
+        {"zx.rompentagon",
+         "Pentagon 128 ROM (for the Pentagon model)",
+         false,
          {{"a584272f21dc82c14b7d4f1ed440e23a976e71f0", 32768, "Pentagon 128 ROM", KnownDump::Status::Ideal}}},
-        {"zx.romtrdos", "TR-DOS ROM (for the Pentagon model and the Beta 128 interface)", false,
+        {"zx.romtrdos",
+         "TR-DOS ROM (for the Pentagon model and the Beta 128 interface)",
+         false,
          {{"282eb7bc819aad2a12fd954e76f7838a4e1a7929", 16384, "TR-DOS ROM", KnownDump::Status::Ideal}}},
         // four 16K banks: 128 editor and menu, 48 BASIC, service monitor, TR-DOS 5.03 (CRC32 99F57CE1)
-        {"zx.romscorpion", "Scorpion ZS-256 ROM v2.94 (for the Scorpion model)", false,
+        {"zx.romscorpion",
+         "Scorpion ZS-256 ROM v2.94 (for the Scorpion model)",
+         false,
          {{"083bb57ad52cc871b92d3e1794fd9790872c3584", 65536, "Scorpion ZS-256 ROM v2.94", KnownDump::Status::Ideal}}},
-        {"zx.plusd", "MGT +D ROM (for the +D disk interface)", false,
+        // Timex's machines: the TC2048's 16K ROM (the 48K's with seven bytes changed), and the 24K of the 2068s. The
+        // TC2068 has the TS2068's two ROMs unchanged; the Polish Unipolbrit 2086, a TC2068, has its own HOME ROM.
+        {"zx.romtc2048",
+         "Timex Computer 2048 ROM (for the TC2048 model)",
+         false,
+         {{"febb2d495b6eda7cdcb4074935d6e9d9f328972d", 16384, "TC2048 ROM", KnownDump::Status::Ideal}}},
+        {"zx.romts2068home",
+         "Timex 2068 HOME ROM (for the TC2068 and TS2068 models)",
+         false,
+         {{"1446cb2780a9dedf640404a639fa3ae518b2d8aa", 16384, "TS2068 HOME ROM", KnownDump::Status::Ideal},
+          {"1d525fe5cdc82ab46767f665ad735eb5363f1f51", 16384, "Unipolbrit 2086 HOME ROM v1.2",
+           KnownDump::Status::Acceptable}}},
+        {"zx.romts2068exrom",
+         "Timex 2068 EXROM (for the TC2068 and TS2068 models)",
+         false,
+         {{"7e265a2c1f621ed365ea23bdcafdedbc79c1299c", 8192, "TS2068 EXROM", KnownDump::Status::Ideal}}},
+        {"zx.plusd",
+         "MGT +D ROM (for the +D disk interface)",
+         false,
          {{"6b841dc5797ef7eb219ad455cd1e434ca3b9d30d", 8192, "+D ROM 1.A", KnownDump::Status::Ideal}}},
-        {"zx.disciple", "MGT DISCiPLE ROM (for the DISCiPLE disk interface)", false,
+        {"zx.disciple",
+         "MGT DISCiPLE ROM (for the DISCiPLE disk interface)",
+         false,
          {{"9a75ed4b293f968985be4c9aa893cd88276d1ced", 8192, "DISCiPLE ROM (GDOS)", KnownDump::Status::Ideal}}},
         // S.D. Software's UNI-DOS ROMs (Stephen Warr, 1990), as TOSEC has them
-        {"zx.plusd.unidos", "UNI-DOS ROM for the +D (for the +D with UNI-DOS)", false,
+        {"zx.plusd.unidos",
+         "UNI-DOS ROM for the +D (for the +D with UNI-DOS)",
+         false,
          {{"399c8c7c8335bc59849a2182c32347603fd0288a", 8192, "+D UNI-DOS ROM", KnownDump::Status::Ideal}}},
         // the Opus Discovery's ROMs (MAME's list; TOSEC's "v1.2" is MAME's 2.1)
-        {"zx.opus", "Opus Discovery ROM (for the Opus Discovery disk interface)", false,
+        {"zx.opus",
+         "Opus Discovery ROM (for the Opus Discovery disk interface)",
+         false,
          {{"0eee1c503f71709fce8b7560dadc2d07d15edb80", 8192, "Opus Discovery ROM v2.2", KnownDump::Status::Ideal},
           {"71f1c8a8b923f7751d1ff48d30b8e18a15b92591", 8192, "Opus Discovery ROM v2.22", KnownDump::Status::Acceptable},
           {"31999a68901392bba907cf5a15e264b6759f1a29", 8192, "Opus Discovery ROM v2.1", KnownDump::Status::Acceptable},
-          {"2975f7eb61d44e898cdd6e3196893e95637f17ff", 8192, "QuickDOS v2.31 (MegaSoft)", KnownDump::Status::Acceptable},
-          {"098a812c4707251f647553a2abc1436afa38f43c", 8192, "EXCOM v2.28 (Paul Cheffings)", KnownDump::Status::Acceptable}}},
+          {"2975f7eb61d44e898cdd6e3196893e95637f17ff", 8192, "QuickDOS v2.31 (MegaSoft)",
+           KnownDump::Status::Acceptable},
+          {"098a812c4707251f647553a2abc1436afa38f43c", 8192, "EXCOM v2.28 (Paul Cheffings)",
+           KnownDump::Status::Acceptable}}},
         // the Didaktik 40/80's MDOS 1 ROMs, as TOSEC has them (the 1991 one dumped with its 2K RAM after the 14K ROM).
         // (TOSEC's "MDOS v2.0 (1993)" is MDOS 2, for the later board: zx.d80mdos2)
-        {"zx.d80", "Didaktik 80 ROM (MDOS 1; for the Didaktik 80 disk interface)", false,
+        {"zx.d80",
+         "Didaktik 80 ROM (MDOS 1; for the Didaktik 80 disk interface)",
+         false,
          {{"b2f780f8097743a5b418a531a4d2622406b03a5e", 14336, "Didaktik 80 MDOS v1.0 (1992)", KnownDump::Status::Ideal},
-          {"408db451040646b4f1db5108b47099a725b3d987", 16384, "Didaktik 80 MDOS v1.0 (1991)", KnownDump::Status::Acceptable}}},
+          {"408db451040646b4f1db5108b47099a725b3d987", 16384, "Didaktik 80 MDOS v1.0 (1991)",
+           KnownDump::Status::Acceptable}}},
         // MDOS 2 for the Didaktik 80's later board (its WD37C65B): TOSEC's, dumped with the 2K RAM after the 14K ROM,
         // and MAME's mdos20.bin
-        {"zx.d80mdos2", "Didaktik 80 ROM (MDOS 2; for the Didaktik 80 with MDOS 2)", false,
+        {"zx.d80mdos2",
+         "Didaktik 80 ROM (MDOS 2; for the Didaktik 80 with MDOS 2)",
+         false,
          {{"82670fda56708185cfa6c40ca44bbcf9f8e254a0", 16384, "Didaktik 80 MDOS v2.0 (1993)", KnownDump::Status::Ideal},
-          {"e8d3355051fb287dd0dda34ba8824442130c8254", 16384, "Didaktik 80 MDOS 2.0 (MAME)", KnownDump::Status::Acceptable}}},
-        {"zx.disciple.unidos", "UNI-DOS ROM for the DISCiPLE (for the DISCiPLE with UNI-DOS)", false,
+          {"e8d3355051fb287dd0dda34ba8824442130c8254", 16384, "Didaktik 80 MDOS 2.0 (MAME)",
+           KnownDump::Status::Acceptable}}},
+        {"zx.disciple.unidos",
+         "UNI-DOS ROM for the DISCiPLE (for the DISCiPLE with UNI-DOS)",
+         false,
          {{"6277abe6358c99ab894795536a1eb9393f25b9b1", 8192, "DISCiPLE UNI-DOS ROM", KnownDump::Status::Ideal}}},
         // Sinclair's Interface 1 ROMs, as TOSEC has them
-        {"zx.if1", "ZX Interface 1 ROM, edition 2 (for the Interface 1)", false,
+        {"zx.if1",
+         "ZX Interface 1 ROM, edition 2 (for the Interface 1)",
+         false,
          {{"5cfb6bca4177c45fefd571734576b55e3a127c08", 8192, "Interface 1 ROM edition 2", KnownDump::Status::Ideal}}},
-        {"zx.if1.ed1", "ZX Interface 1 ROM, edition 1 (for the Interface 1 with its first ROM)", false,
+        {"zx.if1.ed1",
+         "ZX Interface 1 ROM, edition 1 (for the Interface 1 with its first ROM)",
+         false,
          {{"4ffd9ed9c00cdc6f92ce69fdd8b618ef1203f48e", 8192, "Interface 1 ROM edition 1", KnownDump::Status::Ideal}}},
         // Romantic Robot's Multiface ROMs, as TOSEC has them (each dump's screen number, "ScNu", in its name)
-        {"zx.mf1", "Multiface One ROM (for the Multiface One)", false,
+        {"zx.mf1",
+         "Multiface One ROM (for the Multiface One)",
+         false,
          {{"ba28754a3cc31a4ca579829ed4310c313409cf5d", 8192, "Multiface One MU21 (ScNu E4)", KnownDump::Status::Ideal},
-          {"91a40d8f503ef825df3e2ed712897dbf4ca3671d", 8192, "Multiface One MU21 (ScNu 67)", KnownDump::Status::Acceptable},
-          {"b442eb634a72fb63f1ccbbd0021a7a581152888d", 8192, "Multiface One MU20 (ScNu 23)", KnownDump::Status::Acceptable},
-          {"20cd508b0143166558a7238c7a9ccfbe37b90b0d", 8192, "Multiface One MU20 (ScNu FE)", KnownDump::Status::Acceptable},
-          {"c3018d1b495b8bc0a135038db0987de7091c9d4c", 8192, "Multiface One MU12 (ScNu CB)", KnownDump::Status::Acceptable}}},
-        {"zx.mf128", "Multiface 128 ROM (for the Multiface 128)", false,
+          {"91a40d8f503ef825df3e2ed712897dbf4ca3671d", 8192, "Multiface One MU21 (ScNu 67)",
+           KnownDump::Status::Acceptable},
+          {"b442eb634a72fb63f1ccbbd0021a7a581152888d", 8192, "Multiface One MU20 (ScNu 23)",
+           KnownDump::Status::Acceptable},
+          {"20cd508b0143166558a7238c7a9ccfbe37b90b0d", 8192, "Multiface One MU20 (ScNu FE)",
+           KnownDump::Status::Acceptable},
+          {"c3018d1b495b8bc0a135038db0987de7091c9d4c", 8192, "Multiface One MU12 (ScNu CB)",
+           KnownDump::Status::Acceptable}}},
+        {"zx.mf128",
+         "Multiface 128 ROM (for the Multiface 128)",
+         false,
          {{"8df204ab490b87c389971ce0c7fb5f9cbd281f14", 8192, "Multiface 128 87.2 v36", KnownDump::Status::Ideal},
           {"6cd6fd2c0fbb40a989a568db9d08ba8eed49cbbd", 8192, "Multiface 128 87.12 v35", KnownDump::Status::Acceptable},
           {"2104962bb6097e58fcab63969bbaca424a872bb5", 8192, "Multiface 128 87.1 v34", KnownDump::Status::Acceptable},
-          {"f03f4ecbcf4a654f4775d16bda0d4cc47f884379", 8192, "Multiface 128 87.2 (ScNu 1D)", KnownDump::Status::Acceptable}}},
-        {"zx.mf3", "Multiface 3 ROM (for the Multiface 3)", false,
+          {"f03f4ecbcf4a654f4775d16bda0d4cc47f884379", 8192, "Multiface 128 87.2 (ScNu 1D)",
+           KnownDump::Status::Acceptable}}},
+        {"zx.mf3",
+         "Multiface 3 ROM (for the Multiface 3)",
+         false,
          {{"5d74d2e2e5a537639da92ff120f8a6d86f474495", 8192, "Multiface 3 3C v50", KnownDump::Status::Ideal}}},
         // Currah's MicroSpeech: its own ROM (TOSEC's "MicroSpeech (19xx)(Currah)") and the speech chip's
-        {"zx.currah", "Currah MicroSpeech ROM (for the Currah MicroSpeech)", false,
+        {"zx.currah",
+         "Currah MicroSpeech ROM (for the Currah MicroSpeech)",
+         false,
          {{"90dbba5afbf07949df9cbdcb0a8ec0b106340422", 2048, "MicroSpeech (Currah)", KnownDump::Status::Ideal}}},
-        {"zx.sp0256al2", "SP0256-AL2 speech ROM (for the Currah MicroSpeech)", false,
+        {"zx.sp0256al2",
+         "SP0256-AL2 speech ROM (for the Currah MicroSpeech)",
+         false,
          {{"e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc", 2048, "SP0256-AL2", KnownDump::Status::Ideal}}},
     };
     return kFirmware;
@@ -2469,6 +2612,18 @@ public:
          "Scorpion ZS-256",
          "The Scorpion ZS-256 with its Beta 128 (TR-DOS).",
          {{"machine", s("Scorpion256")}}},
+        {"tc2048",
+         "Timex Computer 2048",
+         "Timex Portugal's 48K Spectrum with the SCLD's screen modes and a Kempston port of its own.",
+         {{"machine", s("TimexTC2048")}}},
+        {"tc2068",
+         "Timex Computer 2068",
+         "Timex Portugal's PAL 2068: cartridges, an AY and two joystick ports.",
+         {{"machine", s("TimexTC2068")}}},
+        {"ts2068",
+         "Timex Sinclair 2068",
+         "The American 2068: NTSC, cartridges, an AY and two joystick ports.",
+         {{"machine", s("TimexTS2068")}}},
     };
   }
 
@@ -2481,6 +2636,12 @@ public:
   [[nodiscard]] std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
     if (model == "Scorpion256") {
       return {{"joystick1", std::string("NULL")}};
+    }
+    if (model == "TimexTC2068" || model == "TimexTS2068") {
+      // the two joystick ports the 2068s have (and no Kempston or Sinclair interface that fits them)
+      return {{"joystick1", std::string("TimexLEFT")},
+              {"joystick2", std::string("TimexRIGHT")},
+              {"joystick3", std::string("NULL")}};
     }
     return {};
   }

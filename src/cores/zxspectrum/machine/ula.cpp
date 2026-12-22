@@ -1,13 +1,15 @@
-// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
+// SPDX-License-Identifier: MIT AND GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
 // Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/ULA.cs and the per-model
-//               Screen classes
+//               Screen classes; Fuse display.c, peripherals/scld.c and libspectrum timings.c (the Timex machines),
+//               GPL-2.0-or-later, Copyright (c) 1999-2016 Philip Kendall, Thomas Harte, Witold Filipczyk, Fredrick Meunier, Stuart Brady
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "cores/zxspectrum/machine/ula.h"
 
 #include "cores/zxspectrum/machine/spectrum_base.h"
 
+#include <algorithm>
 #include <array>
 
 namespace vitrine::cores::zx {
@@ -119,11 +121,48 @@ Ula::Ula(SpectrumBase& machine, MachineType type, BorderType border) : machine_(
     border_4t = false;
     border_4t_stage = 0;
     break;
+  case MachineType::TimexTC2048:
+  case MachineType::TimexTC2068:
+    // The 48K's frame, the picture 15 T-states sooner after the interrupt (Fuse's top left pixel: 14321 to the 48K's
+    // 14336).
+    interrupt_start_time = 3;
+    interrupt_length = 32;
+    render_table_offset = 71;
+    contention_offset = 6;
+    floating_bus_offset = 1;
+    clock_speed = 3'500'000;
+    frame_cycle_length = 69888;
+    scanline_time = 224;
+    first_paper_line = 64;
+    first_paper_tstate = 64;
+    border_4t = true;
+    border_4t_stage = 1;
+    pixel_scale_ = 2;
+    break;
+  case MachineType::TimexTS2068:
+    // NTSC: the 14.112 MHz crystal over 4, 224 T-states a line and 262 lines, 60.11 Hz (the TS2068 Technical Manual);
+    // the top left pixel 9169 T-states after the interrupt (Fuse).
+    interrupt_start_time = 3;
+    interrupt_length = 32;
+    render_table_offset = 71;
+    contention_offset = 6;
+    floating_bus_offset = 1;
+    clock_speed = 3'528'000;
+    frame_cycle_length = 58688;
+    scanline_time = 224;
+    first_paper_line = 41;
+    first_paper_tstate = 64;
+    border_4t = true;
+    border_4t_stage = 1;
+    pixel_scale_ = 2;
+    border_top_ = 24;
+    border_bottom_ = 24;
+    break;
   }
   border_left_time = 24;
   border_right_time = 24;
   scanline_width_ = border_left_ + screen_width_ + border_right_;
-  buffer_width_ = scanline_width_;
+  buffer_width_ = scanline_width_ * pixel_scale_;
   buffer_height_ = screen_height_ + border_top_ + border_bottom_;
   screen_.assign(static_cast<std::size_t>(buffer_width_) * buffer_height_, 0);
   switch (border_) {
@@ -136,15 +175,15 @@ Ula::Ula(SpectrumBase& machine, MachineType type, BorderType border) : machine_(
     out_height_ = screen_height_;
     break;
   case BorderType::Medium:
-    out_width_ = screen_width_ + 48;
+    out_width_ = (screen_width_ + 48) * pixel_scale_;
     out_height_ = screen_height_ + 48;
     break;
   case BorderType::Small:
-    out_width_ = screen_width_ + 20;
+    out_width_ = (screen_width_ + 20) * pixel_scale_;
     out_height_ = screen_height_ + 20;
     break;
   case BorderType::None:
-    out_width_ = screen_width_;
+    out_width_ = screen_width_ * pixel_scale_;
     out_height_ = screen_height_;
     break;
   }
@@ -173,7 +212,7 @@ void Ula::build_render_table() {
 void Ula::calculate_render_item(int item, int line, int pix) {
   auto& r = renderer_[static_cast<std::size_t>(item)];
   r.action = RenderAction::None;
-  const int pitch = screen_width_ + border_right_ + border_left_;
+  const int pitch = buffer_width_;
   const int scr_pix = pix - first_paper_tstate;
   const int scr_lin = line - first_paper_line;
   if (first_paper_line - border_top_ <= line && line < first_paper_line + 192 + border_bottom_ &&
@@ -189,6 +228,7 @@ void Ula::calculate_render_item(int item, int line, int pix) {
       case 1:
         r.action = RenderAction::Shift1AndFetchAttribute2;
         r.attribute_address = attribute_address(scr_pix + 3, scr_lin);
+        r.byte_address = byte_address(scr_pix + 3, scr_lin);  // (the Timex modes fetch from the bitmap here too)
         break;
       case 2: r.action = RenderAction::Shift1; break;
       case 3: r.action = RenderAction::Shift1Last; break;
@@ -201,6 +241,7 @@ void Ula::calculate_render_item(int item, int line, int pix) {
       case 7:
         r.action = pix < first_paper_tstate + 128 - 2 ? RenderAction::Shift2AndFetchAttribute1 : RenderAction::Shift2;
         r.attribute_address = attribute_address(scr_pix + 1, scr_lin);
+        r.byte_address = byte_address(scr_pix + 1, scr_lin);
         break;
       default: break;
       }
@@ -210,11 +251,12 @@ void Ula::calculate_render_item(int item, int line, int pix) {
     } else if (first_paper_line <= line && line < first_paper_line + 192 && pix == first_paper_tstate - 1) {
       r.action = RenderAction::BorderAndFetchAttribute1;
       r.attribute_address = attribute_address(scr_pix + 1, scr_lin);
+      r.byte_address = byte_address(scr_pix + 1, scr_lin);
     } else {
       r.action = RenderAction::Border;
     }
     const int wy = line - (first_paper_line - border_top_);
-    const int wx = (pix - (first_paper_tstate - border_left_time)) * 2;
+    const int wx = (pix - (first_paper_tstate - border_left_time)) * 2 * pixel_scale_;
     r.line_offset = wy * pitch + wx;
   }
 }
@@ -225,7 +267,10 @@ void Ula::create_contention() {
   case MachineType::ZX16:
   case MachineType::ZX48:
   case MachineType::ZX128:
-  case MachineType::ZX128Plus2: pattern = {6, 5, 4, 3, 2, 1, 0, 0}; break;
+  case MachineType::ZX128Plus2:
+  case MachineType::TimexTC2048:
+  case MachineType::TimexTC2068:
+  case MachineType::TimexTS2068: pattern = {6, 5, 4, 3, 2, 1, 0, 0}; break;
   case MachineType::ZX128Plus2a:
   case MachineType::ZX128Plus3: pattern = {1, 0, 7, 6, 5, 4, 3, 2}; break;
   case MachineType::Pentagon128:
@@ -254,7 +299,7 @@ void Ula::create_contention() {
 
 int Ula::fetch_phase(int t) const {
   if (type_ == MachineType::Pentagon128 || type_ == MachineType::Scorpion256 || type_ == MachineType::ZX128Plus2a ||
-      type_ == MachineType::ZX128Plus3) {
+      type_ == MachineType::ZX128Plus3 || is_timex(type_)) {
     return -1;
   }
   int shifted = (t + render_table_offset + contention_offset) % frame_cycle_length;
@@ -313,7 +358,7 @@ void Ula::cycle_clock(std::int64_t total_cycles) {
     ++ula_cycle_counter;
     if (interrupt_raised_) {
       if (ula_cycle_counter < interrupt_length + interrupt_start_time) {
-        cpu.FlagI = true;  // /INT still held low
+        cpu.FlagI = (display_control & kInterruptOff) == 0;  // /INT still held low
       } else {
         cpu.FlagI = false;
         interrupt_raised_ = false;
@@ -321,7 +366,7 @@ void Ula::cycle_clock(std::int64_t total_cycles) {
     } else if (ula_cycle_counter == frame_cycle_length + interrupt_start_time &&
                machine_.rzx_mode != SpectrumBase::RzxMode::Playing) {
       interrupt_raised_ = true;
-      cpu.FlagI = true;
+      cpu.FlagI = (display_control & kInterruptOff) == 0;
       frame_end = true;
       ula_cycle_counter = interrupt_start_time;
       catch_up();  // (drawn with the flash as it was)
@@ -422,9 +467,99 @@ void Ula::process_ink_paper(std::uint8_t attr) {
   }
 }
 
+// The Timex SCLD's two fetches for a cell (display_control, in the header).
+std::uint8_t Ula::timex_bitmap(const RenderCycle& item) const {
+  const int file = (display_control & kDisplayAlternate) != 0 ? 0x2000 : 0;
+  return machine_.fetch_screen_memory(static_cast<std::uint16_t>(item.byte_address + file));
+}
+
+std::uint8_t Ula::timex_attribute(const RenderCycle& item) const {
+  if ((display_control & kDisplayColour8x1) != 0) {
+    return machine_.fetch_screen_memory(static_cast<std::uint16_t>(item.byte_address + 0x2000));
+  }
+  const int file = (display_control & kDisplayAlternate) != 0 ? 0x2000 : 0;
+  return machine_.fetch_screen_memory(static_cast<std::uint16_t>(item.attribute_address + file));
+}
+
+// The Timex picture, two pixels for each of the Spectrum's: a T-state draws four.
+void Ula::render_timex(int to_cycle) {
+  const bool wide = (display_control & kDisplay512) != 0;
+  const int wide_ink = (display_control >> 3) & 0x07;
+  const std::uint32_t wide_ink_argb = kPalette[static_cast<std::size_t>(8 + wide_ink)];
+  const std::uint32_t wide_paper_argb = kPalette[static_cast<std::size_t>(8 + (wide_ink ^ 0x07))];
+  const auto border = [&](int offset) {
+    const std::uint32_t colour = wide ? wide_paper_argb : kPalette[static_cast<std::size_t>(fetch_border_)];
+    std::fill_n(screen_.begin() + offset, 4, colour);
+  };
+  // `phase` is the T-state within the cell (0-3), `bitmap` its bitmap byte as fetched, `attribute` the second fetch
+  const auto cell = [&](int offset, int phase, std::uint8_t bitmap, std::uint8_t attribute) {
+    auto* pixel = screen_.data() + offset;
+    if (wide) {
+      const int bits = ((bitmap << 8) | attribute) >> (12 - 4 * phase);
+      for (int i = 0; i < 4; ++i) {
+        pixel[i] = (bits & (0x08 >> i)) != 0 ? wide_ink_argb : wide_paper_argb;
+      }
+      return;
+    }
+    const int bits = bitmap >> (6 - 2 * phase);
+    pixel[0] = pixel[1] = (bits & 0x02) != 0 ? pal_ink_ : pal_paper_;
+    pixel[2] = pixel[3] = (bits & 0x01) != 0 ? pal_ink_ : pal_paper_;
+  };
+  for (int t = last_tstate; t < to_cycle; ++t) {
+    if ((t & 3) == border_4t_stage) {
+      fetch_border_ = border_color;
+    }
+    const auto& item = renderer_[static_cast<std::size_t>(t)];
+    const int offset = item.line_offset;
+    switch (item.action) {
+    case RenderAction::None: break;
+    case RenderAction::Border: border(offset); break;
+    case RenderAction::BorderAndFetchByte1:
+      border(offset);
+      fetch_b1_ = timex_bitmap(item);
+      break;
+    case RenderAction::BorderAndFetchAttribute1:
+      border(offset);
+      fetch_a1_ = timex_attribute(item);
+      process_ink_paper(fetch_a1_);
+      break;
+    case RenderAction::Shift1AndFetchByte2:
+      cell(offset, 0, fetch_b1_, fetch_a1_);
+      fetch_b2_ = timex_bitmap(item);
+      break;
+    case RenderAction::Shift1AndFetchAttribute2:
+      cell(offset, 1, fetch_b1_, fetch_a1_);
+      fetch_a2_ = timex_attribute(item);
+      break;
+    case RenderAction::Shift1: cell(offset, 2, fetch_b1_, fetch_a1_); break;
+    case RenderAction::Shift1Last:
+      cell(offset, 3, fetch_b1_, fetch_a1_);
+      process_ink_paper(fetch_a2_);
+      timex_cell_t_ = t + 1;
+      break;
+    case RenderAction::Shift2:
+    case RenderAction::Shift2Last: cell(offset, t - timex_cell_t_, fetch_b2_, fetch_a2_); break;
+    case RenderAction::Shift2AndFetchByte1:
+      cell(offset, t - timex_cell_t_, fetch_b2_, fetch_a2_);
+      fetch_b1_ = timex_bitmap(item);
+      break;
+    case RenderAction::Shift2AndFetchAttribute1:
+      cell(offset, t - timex_cell_t_, fetch_b2_, fetch_a2_);
+      fetch_a1_ = timex_attribute(item);
+      process_ink_paper(fetch_a1_);
+      break;
+    }
+  }
+  last_tstate = to_cycle;
+}
+
 void Ula::render_screen(int to_cycle) {
   if (to_cycle > frame_cycle_length) {
     to_cycle = frame_cycle_length;
+  }
+  if (is_timex(type_)) {
+    render_timex(to_cycle);
+    return;
   }
   auto px = [&](int off, std::uint32_t c) { screen_[static_cast<std::size_t>(off)] = c; };
   // the border's colour, looked up again only when the latched border changes (the palette and ULA+
@@ -562,6 +697,9 @@ void Ula::read_floating_bus(int tstate, int& result, std::uint16_t port) const {
     }
     break;
   }
+  case MachineType::TimexTC2048:
+  case MachineType::TimexTC2068:
+  case MachineType::TimexTS2068: break;  // none
   case MachineType::Pentagon128:
   case MachineType::Scorpion256: break;  // ZXHawk gives none: the port reads &FF
   }

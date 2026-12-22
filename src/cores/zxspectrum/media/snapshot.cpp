@@ -179,6 +179,9 @@ Snapshot read_z80(std::span<const std::uint8_t> d) {
     case 8: s.machine = Snapshot::Machine::Plus3; break;
     case 12: s.machine = Snapshot::Machine::Plus2; break;
     case 13: s.machine = Snapshot::Machine::Plus2a; break;
+    case 14: s.timex = Snapshot::Timex::TC2048; break;
+    case 15: s.timex = Snapshot::Timex::TC2068; break;
+    case 128: s.timex = Snapshot::Timex::TS2068; break;
     default: throw SnapshotError("unsupported hardware in the .z80 snapshot");
     }
   }
@@ -193,6 +196,16 @@ Snapshot read_z80(std::span<const std::uint8_t> d) {
     s.ay_registers = ay;
     if (!v2 && extra == 55) {
       s.port_1ffd = d[32 + 54];
+    }
+  }
+  if (s.timex != Snapshot::Timex::None) {
+    s.timex_horizontal_select = d[35];
+    s.timex_display_control = d[36];
+    if (s.timex != Snapshot::Timex::TC2048) {
+      s.ay_selected = d[38];
+      std::array<std::uint8_t, 16> ay{};
+      std::copy_n(d.begin() + 39, 16, ay.begin());
+      s.ay_registers = ay;
     }
   }
   // Pages: 3 bytes each (length, page number) then the data (length &FFFF: 16K uncompressed).
@@ -229,7 +242,7 @@ Snapshot read_z80(std::span<const std::uint8_t> d) {
 
 // ---- .szx: a "ZXST" header, then blocks of a 4-character id and a 32-bit length ----
 //   header: magic, major and minor version, machine (0 16K, 1 48K, 2 128K, 3 +2, 4 +2A, 5 +3, 6 +3e,
-//           7 Pentagon 128), flags
+//           7 Pentagon 128, 8 TC2048, 9 TC2068, 12 TS2068), flags
 //   Z80R:   AF BC DE HL AF' BC' DE' HL' IX IY SP PC (16-bit LE), I R IFF1 IFF2 IM, cycles (32),
 //           hold-int cycles, flags, MEMPTR
 //   SPCR:   border, port &7FFD, port &1FFD (or &EFF7), port &FE, 4 reserved
@@ -239,6 +252,7 @@ Snapshot read_z80(std::span<const std::uint8_t> d) {
 //           custom ROM's size and bytes (none here)
 //   MFCE:   the Multiface: model (0 the One, 1 the 128), flags (1 paged, 2 the RAM zlib-compressed, 4 software
 //           lockout, 8 the red button disabled, 16 switched off, 32 16K of RAM), its RAM (8K, or 16K)
+//   SCLD:   the Timex ports &F4 and &FF
 //   PLTT:   ULAplus: flags (1: the 64-colour palette on), the selected register, the 64 entries
 //           (then, from zx-state 1.5, Timex port &FF, not used)
 // Other blocks (keyboard, joysticks, tape, disk, peripherals) are not needed to resume the machine.
@@ -261,6 +275,9 @@ Snapshot read_szx(std::span<const std::uint8_t> d) {
   case 4: s.machine = Snapshot::Machine::Plus2a; break;
   case 5:
   case 6: s.machine = Snapshot::Machine::Plus3; break;
+  case 8: s.timex = Snapshot::Timex::TC2048; break;
+  case 9: s.timex = Snapshot::Timex::TC2068; break;
+  case 12: s.timex = Snapshot::Timex::TS2068; break;
   default: throw SnapshotError("unsupported machine in the .szx snapshot");
   }
   const auto le32 = [&](std::size_t at) {
@@ -348,6 +365,9 @@ Snapshot read_szx(std::span<const std::uint8_t> d) {
       if ((flags & 0x10) == 0) {
         s.multiface = m;  // (switched off: as if not fitted)
       }
+    } else if (id == "SCLD" && size >= 2) {
+      s.timex_horizontal_select = b[0];
+      s.timex_display_control = b[1];
     } else if (id == "PLTT" && size >= 66) {
       Snapshot::Ulaplus u;
       u.on = (b[0] & 0x01) != 0;
@@ -377,7 +397,14 @@ Snapshot read_szx(std::span<const std::uint8_t> d) {
 std::vector<std::uint8_t> write_szx(const Snapshot& s) {
   std::vector<std::uint8_t> d{'Z', 'X', 'S', 'T', 1, 4};
   switch (s.machine) {
-  case Snapshot::Machine::K48: d.push_back(1); break;
+  case Snapshot::Machine::K48:
+    switch (s.timex) {
+    case Snapshot::Timex::None: d.push_back(1); break;
+    case Snapshot::Timex::TC2048: d.push_back(8); break;
+    case Snapshot::Timex::TC2068: d.push_back(9); break;
+    case Snapshot::Timex::TS2068: d.push_back(12); break;
+    }
+    break;
   case Snapshot::Machine::K128: d.push_back(2); break;
   case Snapshot::Machine::Plus2: d.push_back(3); break;
   case Snapshot::Machine::Plus2a: d.push_back(4); break;
@@ -426,6 +453,9 @@ std::vector<std::uint8_t> write_szx(const Snapshot& s) {
     ay.insert(ay.end(), s.ay_registers->begin(), s.ay_registers->end());
     block("AY\0\0", ay);
   }
+  if (s.timex != Snapshot::Timex::None) {
+    block("SCLD", {s.timex_horizontal_select, s.timex_display_control});
+  }
   if (s.multiface) {
     const auto& m = *s.multiface;
     std::vector<std::uint8_t> mfce{static_cast<std::uint8_t>(m.one ? 0 : 1),
@@ -471,7 +501,13 @@ std::vector<std::uint8_t> write_z80(const Snapshot& s) {
   put16(30, 55);  // version 3, with &1FFD
   put16(32, s.pc);
   switch (s.machine) {
-  case Snapshot::Machine::K48: d[34] = s.if1_paged ? 1 : 0; break;     // (1: with an Interface 1)
+  case Snapshot::Machine::K48:
+    d[34] = s.if1_paged                              ? 1  // (with an Interface 1)
+            : s.timex == Snapshot::Timex::TC2048 ? 14
+            : s.timex == Snapshot::Timex::TC2068 ? 15
+            : s.timex == Snapshot::Timex::TS2068 ? 128
+                                                 : 0;
+    break;
   case Snapshot::Machine::K128: d[34] = s.if1_paged ? 5 : 4; break;
   case Snapshot::Machine::Plus2: d[34] = 12; break;
   case Snapshot::Machine::Plus2a: d[34] = 13; break;
@@ -479,6 +515,14 @@ std::vector<std::uint8_t> write_z80(const Snapshot& s) {
   }
   if (s.if1_paged && *s.if1_paged) {
     d[36] = 0xFF;  // its ROM paged in
+  }
+  if (s.timex != Snapshot::Timex::None) {
+    d[35] = s.timex_horizontal_select;
+    d[36] = s.timex_display_control;
+    if (s.ay_registers) {
+      d[38] = s.ay_selected;
+      std::copy(s.ay_registers->begin(), s.ay_registers->end(), d.begin() + 39);
+    }
   }
   if (s.is_128()) {
     d[35] = s.port_7ffd;

@@ -14,7 +14,18 @@
 
 namespace vitrine::cores::zx {
 
-enum class MachineType { ZX16, ZX48, ZX128, ZX128Plus2, ZX128Plus2a, ZX128Plus3, Pentagon128, Scorpion256 };
+enum class MachineType { ZX16, ZX48, ZX128, ZX128Plus2, ZX128Plus2a, ZX128Plus3, Pentagon128, Scorpion256,
+                         TimexTC2048, TimexTC2068, TimexTS2068 };
+
+// Timex's machines (machine/timex.h).
+[[nodiscard]] constexpr bool is_timex(MachineType type) {
+  return type == MachineType::TimexTC2048 || type == MachineType::TimexTC2068 || type == MachineType::TimexTS2068;
+}
+// The machines laid out as a 48K: RAM banks 0, 1 and 2 at &4000, &8000 and &C000, and no 128 paging.
+[[nodiscard]] constexpr bool is_48k_layout(MachineType type) {
+  return type == MachineType::ZX16 || type == MachineType::ZX48 || is_timex(type);
+}
+
 enum class BorderType { Full, Medium, Small, None, Widescreen };
 
 class SpectrumBase;
@@ -124,6 +135,20 @@ public:
   [[nodiscard]] std::uint8_t ulaplus_mode() const { return ulaplus_mode_; }
   void ulaplus_restore(const std::array<std::uint8_t, 64>& palette, std::uint8_t reg, std::uint8_t mode);
 
+  // The Timex SCLD's display control register, port &FF (0, a Spectrum's picture, on every other machine). Bits 0-2:
+  //   bit 0  the display file at &6000 instead of &4000
+  //   bit 1  the attributes from the bitmap's own layout 8K up, one for each cell's eight pixels of a line (8x1)
+  //   bit 2  512 pixels across in two colours: each cell's bitmap byte, then the byte the bits above fetch for it as
+  //          an attribute (so 6 is the documented mode: the two display files' columns by turns)
+  // Bits 3-5: the 512-pixel mode's ink, its paper and border the complement, both bright. Bit 6: no frame interrupt.
+  static constexpr std::uint8_t kDisplayAlternate = 0x01;
+  static constexpr std::uint8_t kDisplayColour8x1 = 0x02;
+  static constexpr std::uint8_t kDisplay512 = 0x04;
+  static constexpr std::uint8_t kInterruptOff = 0x40;
+  std::uint8_t display_control = 0;
+  // Pixels the picture has for each of the Spectrum's: 2 on the Timex machines, for their 512-pixel mode.
+  [[nodiscard]] int pixel_scale() const { return pixel_scale_; }
+
   // ULA snow (docs/ferranti-ula.md): a refresh cycle whose I is in contended memory, at T4 = t4 (a
   // frame cycle), with refresh address R (7 bits). The ULA fetches a cell pair per 2 T-states, four
   // bytes per 8: bitmap 1, attribute 1, bitmap 2, attribute 2, starting two T-states into each
@@ -149,6 +174,9 @@ private:
   void calculate_render_item(int item, int line, int pix);
   void create_contention();
   void process_ink_paper(std::uint8_t attr);
+  void render_timex(int to_cycle);
+  [[nodiscard]] std::uint8_t timex_bitmap(const RenderCycle& item) const;
+  [[nodiscard]] std::uint8_t timex_attribute(const RenderCycle& item) const;
   void calc_flash_counter();
   [[nodiscard]] int fetch_phase(int t) const;  // the T-state within an 8-T fetch group, or -1 outside the screen
   [[nodiscard]] std::uint8_t snow_read(std::uint16_t addr) const;
@@ -169,6 +197,7 @@ private:
   int screen_width_ = 256, screen_height_ = 192;
   int border_top_ = 48, border_bottom_ = 48, border_left_ = 48, border_right_ = 48;
   int scanline_width_ = 0;
+  int pixel_scale_ = 1;
   int buffer_width_ = 0, buffer_height_ = 0;
 
   std::vector<RenderCycle> renderer_;
@@ -179,6 +208,7 @@ private:
   std::uint8_t fetch_b1_ = 0, fetch_a1_ = 0, fetch_b2_ = 0, fetch_a2_ = 0;
   int ink_ = 0, paper_ = 0, fetch_border_ = 0, bright_ = 0, flash_ = 0;
   std::uint32_t pal_paper_ = 0, pal_ink_ = 0;
+  int timex_cell_t_ = 0;  // the frame cycle the second cell of a pair began at (always set before it is used)
   // snow: the pending effect (0 none, 1 pair 1 from row R and pair 2 repeated, 2 pair 2 repeated),
   // until the end of its fetch group; the last pair-1 bytes as fetched
   int snow_kind_ = 0;

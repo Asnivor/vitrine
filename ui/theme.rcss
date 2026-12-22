@@ -1439,6 +1439,42 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.zx-plus .lg-main1 { bottom: 3dp; font-size: 14dp; font-weight: 700; }
 .osk.zx-plus .lg-main1.word { top: 0; bottom: 0; padding-top: 21dp; font-size: 9dp; line-height: 10dp; white-space: normal; }
 
+/* The Timex 2068s (cream keys on silver) and the TC2048 (cream keys on black): 42 keys, the symbol white on a black strip across the
+   key's foot, the other legends on the case above and below */
+.osk.timex-2068, .osk.timex-2048 { padding: 6dp 14dp 4dp 14dp; }
+.osk.timex-2068 { background-color: #b9bbbdf5; border-color: #8c8f92; }
+.osk.timex-2048 { background-color: #17171bf5; border-color: #35353c; }
+.osk.timex-2068 .osk-row, .osk.timex-2048 .osk-row { height: 56dp; padding-top: 25dp; }
+.osk.timex-2068 .osk-key, .osk.timex-2048 .osk-key {
+  height: 42dp;
+  margin-right: 12dp;
+  border-radius: 4dp;
+}
+.osk.timex-2068 .osk-key { background-color: #d9d4c4; border: 1dp #8f8a7c; color: #101010; }
+.osk.timex-2068 .osk-key:hover { background-color: #e9e4d4; }
+.osk.timex-2048 .osk-key { background-color: #ece8d8; border: 1dp #a9a595; color: #101010; }
+.osk.timex-2048 .osk-key:hover { background-color: #fbf8ea; }
+.osk.timex-2068 .osk-key.down, .osk.timex-2048 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.timex-2068 .lg-main1, .osk.timex-2048 .lg-main1 { left: 5dp; top: 1dp; font-size: 13dp; font-weight: 700; color: #101010; }
+.osk.timex-2068 .lg-main1.word, .osk.timex-2048 .lg-main1.word {
+  left: 0; right: 0; top: 8dp; font-size: 9dp; line-height: 11dp; white-space: normal; text-align: center;
+}
+.osk.timex-2068 .lg-middle1, .osk.timex-2048 .lg-middle1 {
+  left: 0; right: 0; top: 14dp; font-size: 8.5dp; text-align: center; color: #101010;
+}
+.osk.timex-2068 .lg-topright1, .osk.timex-2048 .lg-topright1 { right: 5dp; top: 4dp; }
+.osk.timex-2068 .lg-topright1 .gfx, .osk.timex-2048 .lg-topright1 .gfx { right: 0; top: 0; border: 1dp #6b675b; }
+.osk.timex-2068 .lg-bottomright1, .osk.timex-2048 .lg-bottomright1 {
+  left: 3dp; right: 3dp; bottom: 3dp; height: 11dp; line-height: 11dp;
+  font-size: 9dp; text-align: center; background-color: #151515; color: #ffffff;
+}
+.osk.timex-2068 .lg-above1, .osk.timex-2048 .lg-above1 { left: -6dp; right: -6dp; bottom: 52dp; font-size: 8dp; text-align: center; }
+.osk.timex-2068 .lg-above2, .osk.timex-2048 .lg-above2 { left: -6dp; right: -6dp; bottom: 43dp; font-size: 8dp; text-align: center; }
+.osk.timex-2068 .lg-below1, .osk.timex-2048 .lg-below1 { left: -6dp; right: -6dp; top: 42dp; font-size: 8dp; text-align: center; }
+.osk.timex-2068 .lg-above2, .osk.timex-2068 .lg-below1 { color: #101010; }
+.osk.timex-2068 .lg-above1 { background-color: #151515; color: #ffffff; }
+.osk.timex-2048 .lg-above1, .osk.timex-2048 .lg-above2, .osk.timex-2048 .lg-below1 { color: #ffffff; }
+
 /* +2 (grey) and +2A / +3 (black): plain keys, the symbol above the character */
 .osk.zx-plus2 { background-color: #6c6f73f2; border-color: #7e8186; }
 .osk.zx-plus3 { background-color: #1a1b1df2; border-color: #2c2e33; }

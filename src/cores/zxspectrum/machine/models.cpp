@@ -6,6 +6,7 @@
 
 #include "cores/zxspectrum/machine/net_random.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
+#include "cores/zxspectrum/machine/timex.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -656,6 +657,9 @@ std::unique_ptr<SpectrumBase> make_machine(const MachineConfig& config) {
   case MachineType::ZX128Plus3: return std::make_unique<ZxPlus2a>(config);
   case MachineType::Pentagon128: return std::make_unique<Pentagon>(config);
   case MachineType::Scorpion256: return std::make_unique<Scorpion>(config);
+  case MachineType::TimexTC2048:
+  case MachineType::TimexTC2068:
+  case MachineType::TimexTS2068: return make_timex_machine(config);
   }
   throw std::invalid_argument("unknown Spectrum model");
 }

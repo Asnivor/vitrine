@@ -12,8 +12,10 @@ A port of ZXHawk, BizHawk's Spectrum core, onto Vitrine's shared devices: the Z8
 class structure are kept, so movies' input logs and fixes carry across. Where ZXHawk and the hardware (or Fuse)
 disagree, Vitrine follows the hardware; movies need not sync with AIHawk's.
 
-**Models** (`machine`): the 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion ZS-256 (decision 13).
-The Amstrad ROMs ship in `firmware/zxspectrum/`; the Pentagon, Scorpion and TR-DOS ROMs come from the user.
+**Models** (`machine`): the 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion ZS-256 (decision 13),
+and Timex's TC2048, TC2068 and TS2068 ([below](#the-timex-machines)).
+The Amstrad ROMs ship in `firmware/zxspectrum/`; the Pentagon, Scorpion, Timex and TR-DOS ROMs come
+from the user.
 
 ## Topics
 
@@ -33,6 +35,47 @@ The Amstrad ROMs ship in `firmware/zxspectrum/`; the Pentagon, Scorpion and TR-D
 | RZX input recordings | [rzx.md](rzx.md) |
 | AY music in the jukebox, and ripping a game's music to `.ay` | [jukebox.md](jukebox.md) |
 | Snapshots: `.sna`, `.z80` and `.szx` in and out | the core's README |
+
+## The Timex machines
+
+| `machine` | Machine | Frame | ROM | Extras |
+|---|---|---|---|---|
+| `TimexTC2048` | Timex Computer 2048 (Portugal) | 69,888 T-states of 3.5 MHz, 50.08 Hz | 16K, the 48K's with seven bytes changed | Kempston port built in |
+| `TimexTC2068` | Timex Computer 2068 (Portugal) | as the TC2048 | 16K HOME and 8K EXROM | cartridge connector, AY-3-8912, two joystick ports |
+| `TimexTS2068` | Timex Sinclair 2068 (USA) | 58,688 T-states of 3.528 MHz (14.112 MHz / 4): 224 by 262 lines, 60.11 Hz | the same two | as the TC2068 |
+
+**The ROMs.** A TC2068 has the TS2068's HOME ROM and EXROM unchanged: Fuse's sets for the two machines are the same
+bytes, and both start with Timex Computer Corp.'s copyright line. The Polish Unipolbrit 2086 is a TC2068 whose HOME ROM differs
+in 52 bytes; it is accepted in the HOME ROM's place (`zx.romts2068home`). None of them may be distributed.
+
+**The SCLD** takes the ULA's place (`machine/timex.*`, `machine/ula.*`):
+
+- **Port &FF** (read and write): bits 0-2 the picture, 3-5 the ink of the 512-pixel mode (its paper and the border are
+  the complement, all bright), 6 holds the frame interrupt off, 7 picks the bank the next port switches in.
+- **Port &F4**: a bit for each 8K of the address space, 0 for the machine's own (HOME) memory and 1 for the DOCK (the
+  cartridge) or the EXROM.
+- **Pictures**: 0 the Spectrum's; 1 the second one at &6000; 2 the 8 by 1 colour mode, with an attribute at &6000 for
+  each bitmap byte; 6 the 512 by 192 one, with alternate columns from the two files. The picture is always drawn two
+  pixels to a Spectrum pixel, so a program may change mode in mid-frame. The TS2068's pixels are 0.87 as wide as they
+  are high on an NTSC set.
+- **Timing**: contention is the 48K's pattern over &4000-&7FFF, whichever bank is there. The first pixel comes at
+  T-state 14,321 on the PAL machines and 9,169 on the TS2068 (Fuse's figures). There is no floating bus.
+
+**The 2068s' AY** is at &F5 (register) and &F6 (data). Reading its port A with A8 or A9 high gives the left or right
+joystick, active low: the "Timex 2068, left port" and "right port" joystick types.
+
+**Cartridges** (`.dck`, the "Timex Command Cartridge" slot): the DOCK bank and any chunks of the EXROM and HOME banks
+the image replaces, RAM included. Putting one in switches the machine off and on. `[zx][timex]` starts Gyruss, Hungry
+Horace, Androids, Crazy Bugs!, Penetrator and Shadow of the Unicorn (machine-code, BASIC and 64K cartridges).
+
+**Tapes** load at their own speed through the EXROM's loader, which flash loading traps at &0111. `.z80`, `.sna` and
+`.szx` snapshots keep the machine and its two registers.
+
+**Not there**: the Timex FDD 3 and 3000 disk systems, the TS2040 printer beyond what the ZX Printer option covers, and
+the bus expansion unit. ULAplus, TurboSound and the Spectrum's disk interfaces are not offered on these machines. The
+contention figures are Fuse's and have not been checked against hardware here.
+
+Sources: the TS2068 Technical Manual, Fuse (GPL-2.0-or-later) and libspectrum's timings.
 
 ## Open items
 

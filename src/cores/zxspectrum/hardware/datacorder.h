@@ -65,6 +65,7 @@ public:
 private:
   void monitor_read();
   void monitor_frame();
+  [[nodiscard]] int monitor_frames() const;
   void auto_stop();
 
   SpectrumBase& machine_;
