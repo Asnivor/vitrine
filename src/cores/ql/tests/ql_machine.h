@@ -13,6 +13,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -34,8 +35,11 @@ public:
     try {
       session_ = std::make_unique<host::Session>(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
       input_.emplace(session_->make_input());
-    } catch (const std::runtime_error&) {
-      session_.reset(); // no ROMs here
+    } catch (const std::runtime_error& error) {
+      if (!std::string_view(error.what()).starts_with("The Sinclair QL needs its ROM")) {
+        throw;
+      }
+      session_.reset();
     }
   }
 
@@ -68,22 +72,25 @@ public:
     }
     run(2);
   }
-  // The characters whose keys carry the same name on every QL's keyboard; '\n' is ENTER.
+  // '\n' is ENTER. The shifted characters are the British keyboard's; the others are on every QL's under one name.
+  // Letters go unshifted whichever case they are written in, and the machine sees small ones.
   void type(std::string_view text) {
     for (const char c : text) {
       if (c == '\n') {
         press("Key ENTER");
       } else if (c == ' ') {
         press("Key SPACE");
+      } else if (const auto at = kShifted.find(c); at != std::string_view::npos) {
+        press(std::string("Key ") + kUnshifted[at], true);
       } else {
-        press(std::string("Key ") + c);
+        press(std::string("Key ") + static_cast<char>(c >= 'a' && c <= 'z' ? c - 'a' + 'A' : c));
       }
     }
   }
 
   // Past the memory test and "F1 ... monitor / F2 ... TV", with F1.
-  void start_basic() {
-    run(kStartFrames);
+  void start_basic(int memory_test_frames = kStartFrames) {
+    run(memory_test_frames);
     press("Key F1");
     run(420); // it looks for a boot program on each drive first
   }
@@ -102,6 +109,8 @@ public:
   }
 
 private:
+  static constexpr std::string_view kShifted = "!@#$%^&*()_+:\"<>?";
+  static constexpr std::string_view kUnshifted = "1234567890-=;',./";
   static constexpr int kStartFrames = 420;
 
   std::unique_ptr<host::Session> session_;

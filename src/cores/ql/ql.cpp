@@ -128,7 +128,6 @@ constexpr TrumpRom kTrumpRoms[] = {
     {"128", "trumpcard128.rom", "3ad584ee74b6a7e46685e6b7bece1abe4d6f6937"},
     {"127", "trumpcard127.rom", "69fa132cb73b9391a70e8fd3e5656890dbc0203f"},
     {"125", "trumpcard125.rom", "9b3458cf3a279ed86ba395dc45c8f26939d6c44d"},
-    {"121", "trumpcard121.rom", "22da747afad5bc91184daf0d8b055a5e5264c67b"},
 };
 
 std::string firmware_id(std::string_view file) {
@@ -278,14 +277,18 @@ public:
 
   // ---- the bus ----
 
+  // The board repeats every 256K. A memory expansion turns it off (DSMCL) for everything above, not only for its own RAM:
+  // with 128K fitted, the ROM's sizing would otherwise take the repeat of the first 128K for more of it.
+  [[nodiscard]] bool off_board(std::uint32_t address) const {
+    return address >= kExpansionRam && (card_ || !expansion_.empty());
+  }
+
   // Whether the ZX8301 arbitrates an access: its RAM and the on-board registers, unless a card has taken the address.
   [[nodiscard]] bool arbitrated(std::uint32_t address) const {
-    if (address >= kExpansionRam) {
-      if (card_ || address - kExpansionRam < expansion_.size()) {
-        return false;
-      }
-      address &= kBoardMask;
+    if (off_board(address)) {
+      return false;
     }
+    address &= kBoardMask;
     return address >= kRam || (address >= kRegisters && address < kRegistersEnd);
   }
 
@@ -302,12 +305,10 @@ public:
     if (card_ && card_->claims(address)) {
       return card_->peek(address);
     }
-    if (address >= kExpansionRam) {
-      if (address - kExpansionRam < expansion_.size()) {
-        return expansion_[address - kExpansionRam];
-      }
-      address &= kBoardMask;
+    if (off_board(address)) {
+      return address - kExpansionRam < expansion_.size() ? expansion_[address - kExpansionRam] : 0;
     }
+    address &= kBoardMask;
     if (address < kRomSize) {
       return rom_[address];
     }
@@ -353,13 +354,13 @@ public:
       card_->write(address, value);
       return;
     }
-    if (address >= kExpansionRam) {
+    if (off_board(address)) {
       if (address - kExpansionRam < expansion_.size()) {
         expansion_[address - kExpansionRam] = value;
-        return;
       }
-      address &= kBoardMask;
+      return;
     }
+    address &= kBoardMask;
     if (address >= kRam) {
       ram_[address - kRam] = value;
     } else if (address >= kRegisters && address < kRegistersEnd) {
@@ -604,12 +605,10 @@ private:
   }
 
   [[nodiscard]] bool on_registers(std::uint32_t address) const {
-    if (address >= kExpansionRam) {
-      if (address - kExpansionRam < expansion_.size()) {
-        return false;
-      }
-      address &= kBoardMask;
+    if (off_board(address)) {
+      return false;
     }
+    address &= kBoardMask;
     return address >= kRegisters && address < kRegistersEnd && (address & kVideoSelect) == 0;
   }
 
@@ -770,7 +769,7 @@ public:
                        {"trump512", "Trump Card, 512 KB (640 KB in all)"},
                        {"trump768", "Trump Card, 768 KB (896 KB in all)"}});
       schema.add_enum("trump_rom", "Trump Card ROM", "Choose the Trump Card's own ROM.", "131",
-                      {{"131", "1.31"}, {"128", "1.28"}, {"127", "1.27"}, {"125", "1.25"}, {"121", "1.21A"}});
+                      {{"131", "1.31"}, {"128", "1.28"}, {"127", "1.27"}, {"125", "1.25"}});
       schema.add_enum("ser1", "Serial port 1", "Choose what is plugged into SER1.", "none",
                       {{"none", "Nothing"}, {"printer", "Printer (9600 baud, to a file)"},
                        {"ser2", "A lead to SER2"}});

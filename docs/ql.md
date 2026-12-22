@@ -5,7 +5,19 @@ settled or open. Status first; the hardware reference follows.
 
 ## 1. Status
 
-In progress; see [`ql-progress.md`](ql-progress.md) for the day-to-day log.
+Built. Six models (British, US, German, Spanish, Italian, Greek) and eleven system ROMs start and take typing.
+Microdrives, ROM cartridges, expansion RAM, the Trump Card with its disks, both serial ports and the joysticks work;
+34 titles have been run (§10). Memory timing is within 0.5% of the loops measured on a real QL (§4).
+
+Left out or open:
+
+- **Danish QL**: its ROM set has a third chip at $1C000 (`extra.rom`) that has never been dumped, and stops on a black
+  screen without it. **French and Swedish** ROMs haven't been dumped at all.
+- **Gold Card**: see §7.
+- **The network** (NET1, NET2): the line is always quiet, and what the machine sends goes nowhere.
+- **60 Hz**: the line at which the picture starts, and so the size of the top border, is a guess (§3).
+- Transmit control's direct output (bit 7 of $18002) isn't modelled; nor is the time a microdrive's motor takes to start.
+- **BEEP's lengths** have been measured but not compared with a real QL's (§5).
 
 ## 2. The machine
 
@@ -46,12 +58,14 @@ line is high).
 | $18021 | pending interrupts | acknowledge (bits 0-4) and masks (bits 5-7) |
 | $18022 | microdrive track 1 | transmit data |
 | $18023 | microdrive track 2 | |
-| $18063 | | display control: bit 1 blank, bit 3 eight colours, bit 7 screen 1 |
+| $18063 | | display control: bit 1 blank, bit 3 eight colours, bit 6 the 60 Hz picture (§3), bit 7 screen 1 |
 
 - Transmit control: bits 0-2 the baud rate (19200 >> n, and 75 for n = 7), bits 3-4 the destination (SER1, SER2,
   microdrive, network), bit 7 direct output.
 - Status: bit 0 network, 1 transmit buffer full, 2 receive buffer ready, 3 microdrive gap, 4 SER1 DTR, 5 SER2 CTS,
-  6 IPC busy, 7 COMDATA.
+  6 IPC busy, 7 COMDATA. The two handshakes read 0 when the far end is ready: the ROM's transmit routine waits for that.
+- Clock step: each of bits 1 to 4 that is written low steps one byte of the clock, bit 1 the lowest. QDOS sets the clock
+  by a reset and then these steps.
 - Microdrive control: bit 0 select data, 1 select clock, 2 write, 3 erase.
 - Interrupts: bit 0 gap, 1 interface, 2 transmit, 3 frame, 4 external; masks 5 gap, 6 interface, 7 transmit.
 
@@ -63,7 +77,11 @@ pixels take 51.2 us of the 64 us line: almost all a television shows, which is w
 - Four colours: 512 x 256, one bit each of green (even byte) and red (odd byte); both lit is white.
 - Eight colours: 256 x 256, GFGFGFGF in the even byte and RBRBRBRB in the odd one. F toggles flashing, which holds the
   colour of the pixel that started it for the flash's other half. It is off at the start of each line.
-- PAL: 480 CPU cycles a line, 312 lines, 50.08 Hz. 60 Hz: 262 lines.
+- 50 Hz: 480 CPU cycles a line, 312 lines, 50.08 Hz, 256 of them picture.
+- 60 Hz: 262 lines, 59.64 Hz, 192 of them picture (QL Technical Guide 12.1: a 525-line television shows 192 lines, a
+  monitor all 256 at 50 Hz). Bit 6 of $18063 picks it. That comes from the US ROM: JSU sets the bit as it starts, keeps
+  it for F2 (a television) and clears it for F1 (a monitor), and JS never sets it. The chip is the same in every model, so the core obeys it in all of
+  them. The first picture line, 44 lines after the frame interrupt, puts the picture in the middle and is a guess.
 
 ## 4. Processor timing
 
@@ -103,12 +121,32 @@ It runs its own ROM at 733,333 machine cycles a second (11 MHz / 15).
 | P2.0 | SER2's received data (/INT falls with either port's) |
 | P2.1 | the loudspeaker |
 | P2.2, P2.3 | IPL0/2 and IPL1 |
-| P2.4, P2.5 | SER1 CTS, SER2 DTR |
+| P2.4, P2.5 | SER1 CTS, SER2 DTR; low is ready |
 | P2.7 | COMDATA |
 | T1 | four times the baud rate, from the ZX8302 |
 
 Joysticks are wired across the keyboard: CTL1 presses the cursor keys and SPACE, CTL2 presses F1-F5 (QL User Guide,
 Concepts, "joystick"). Up is F4, down F2, left F1, right F3, fire F5.
+
+### Sound
+
+Nothing generates the tones but the 8049's program toggling P2.1. For `BEEP 13888,p` the core gives:
+
+| Pitch | Frequency | Length |
+|---|---|---|
+| 0 | 1100 Hz | 0.92 s |
+| 20 | 378 Hz | 0.70 s |
+| 100 | 104 Hz | 0.65 s |
+
+The length depends on the pitch because the program counts it down once for each half-wave. No recording of a real QL was
+at hand to compare these with.
+
+### Serial ports
+
+- SER1's setting offers a printer (9600 baud) or a lead to SER2, which joins the machine to itself.
+- Sending is the ZX8302's; receiving is the 8049's program sampling the line.
+- When it starts, the ROM's write to $18020 also fills the transmit register, so one byte of 0 goes out of SER1 at 19200
+  baud. A 9600-baud printer takes it for a stray character. That is the machine's behaviour and it has been kept.
 
 ## 6. Microdrives
 
@@ -124,9 +162,19 @@ of bytes takes 80 us and a full turn of the tape about 8 seconds. The model is M
 
 Checksums are $0F0F plus the sum of the bytes, low byte first.
 
+- **Length.** The tape is as long as the sectors in the image, since the ROM gives up with "bad or changed medium" after
+  half a second of nothing. A blank image is the longest tape, 255 sectors.
+- **Old checksums.** Programs on PCs that made or renamed images often left the sums of the previous contents. The ROM
+  refuses those sectors, so they are put right when the image is loaded, but only where the old sum is one of the known
+  leftovers. Any other bad checksum stays bad.
+- **Blank cartridges** are 174,930 zero bytes, formatted with `FORMAT mdv1_name`; 241 sectors come out good.
+- **Write-back** is always QLAY.
+
 ## 7. Expansion
 
-- Expansion RAM at $40000.
+- Expansion RAM at $40000: 128K, 256K or 512K. It turns the board off for every address above, so the board's repeats are
+  gone too. With 128K they would show the on-board RAM again at $60000, and the ROM would count it as more memory and
+  then fail its test.
 - Miracle Systems Trump Card: a WD1772 at $1C000 (8 MHz), drive control at $1E000, a 32K ROM at $10000 that also appears
   at $C0000 from a read of $0C000-$0FFFF until one of $10000-$17FFF, and up to 768K of RAM (MAME
   `bus/ql/trumpcard.cpp`, BSD-3-Clause; the card's PALs have not been dumped). MAME hides all the RAM from $C0000 while
@@ -153,9 +201,13 @@ SHA-1s are those of the local dumps, which match MAME's `sinclair/ql.cpp`.
 | Spanish, MGE | `mge.ic33`, `mge.ic34` | `bf5af7e53a472d4e9871f182210787d601db0634`, `bd2868656008de85d7c191598588017ae8aa3339` |
 | Italian, MGI | `mge.ic33`, `mgi.ic34` | as MGE, `162b1052737500f3c13497cdf0f813ba006bdae9` |
 | Greek, EFP | `efp.ic33`, `efp.ic34` | `43c1e0215cf540cbbda240b1048910ff55681059`, `f9dc571d2d4f68520b306ecc7516acaeea69ec0d` |
-| Danish, MGD | `mgd.ic33`, `mgd.ic34` | `dc57939ffb8741e17967a1d2479c339750ec7ff6`, `0ff3046b5276da6639d3fe79b22ae25cc265d540` |
+| Danish, MGD (not offered) | `mgd.ic33`, `mgd.ic34` | `dc57939ffb8741e17967a1d2479c339750ec7ff6`, `0ff3046b5276da6639d3fe79b22ae25cc265d540` |
 
-French and Swedish ROMs exist but have not been dumped.
+The version MT.INF returns: JS 1.10, JM 1.03, AH 1.02, TB 1.03, Minerva 1.89, JSU 1U10, MF 1.14, MGG 1G13,
+MGE 1E13, EFP 1.13.
+
+The Trump Card's ROMs are 1.25, 1.27, 1.28 and 1.31; 1.31 is the default. 1.21A is not offered: the one dump, which MAME
+lists too, begins $37FB where QDOS looks for $4AFB, so the card's half of it never starts.
 
 ## 9. Sources
 
@@ -166,9 +218,33 @@ French and Swedish ROMs exist but have not been dumped.
 - *Microdrive image formats* (`docs/Microdrives.pdf` in the QL Homepage collection).
 - Q-emuLator, uQLx, sQLux and SMSQmulator were not read: their licences don't allow it, or don't say.
 
-## 10. Order of work
+## 10. Software
 
-1. The board: 68008, ZX8301, ZX8302, 8049, keyboard, sound; every ROM to its prompt.
-2. Timing against the real machine's figures.
-3. Microdrives, then the ROM cartridge, expansion RAM and the Trump Card.
-4. Debug services, states, on-screen keyboard, cards, software.
+Run on the release build and looked at. "Play" means the game's own screen, answering keys.
+
+| Title | Medium | Result |
+|---|---|---|
+| Assault and Battery, Bugs & Bombs, Chess, Gunner, M-Cosmic, M-Cruncher, M-Treasure, Pac-Man, Paladin, Space Invaders, Space Pods, SpeedFreaks, Spook, Starport 2001, The Games Cartridge, 3D OXO, Wipeout | microdrive | play |
+| Pudge | microdrive | its demonstration game |
+| QL Metropolis | microdrive | its menu |
+| QL Cavern | microdrive with a Toolkit II cartridge | its menu; it calls ALCHP, which Toolkit II adds |
+| The Pawn | three microdrives | play, after changing cartridges; it resets the machine without its key cartridge in drive 2 |
+| The Pawn | disk | play |
+| Attack of the Things, Froggy, Q Ball, QGames, Space Raid, Starburst, Zapman, Josiah Oobadiah | microdrive | title, instructions or menu; not taken further |
+| Pitman, QStar 1, P.I. Cole: The Invisible Case | disk | title or language menu; not taken further |
+| Psion Quill, Abacus, Archive, Easel | microdrive and disk | working screen |
+| QL Expert, SPEM demo | microdrive | run |
+| Simulator (Liberation Software) | disk | asks for the time, then stopped on the test's stray keys; not taken further |
+| Toolkit II 2.10 | ROM cartridge | installs |
+| QBert 2 | microdrive | asks "DEVICE?"; not taken further |
+
+Cartridges without a `boot` file start with `LRUN mdv1_name_boot`; `DIR mdv1_` gives the name.
+
+## 11. Decisions
+
+- The models are the national machines. The British ROM versions and Minerva are a setting, since any QL could be given
+  them.
+- 50 or 60 Hz follows the register, not the model.
+- The Trump Card's ROM hides only its own 32K of RAM (§7).
+- Known leftover checksums are repaired on loading; the user's cartridge would otherwise not load on any QL.
+- Sound, keyboard and serial input are whatever the 8049's own ROM does.

@@ -16,6 +16,11 @@ sectors are given their preambles, and Mdump's their checksums. MDI's rising sec
 is numbered downwards when it is formatted. Tapes are written back as QLAY, found on the tape by their gaps and preambles
 as the ROM finds them.
 
+The tape is as long as the sectors in the image; a blank image is the longest, 255 sectors.
+
+Images made or renamed on a PC often carry checksums left from their previous contents. `repair_stale_checksums` puts
+right the ones that match those known leftovers, and leaves every other bad checksum as it is.
+
 Mdump 2's list of bad sectors isn't used: those sectors are blank in the image.
 
 ## Not modelled
