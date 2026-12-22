@@ -612,8 +612,24 @@ public:
                                 "Acorn Archimedes",
                                 "Vitrine contributors",
                                 "The Archimedes 300 and 400 series, BBC A3000 and A5000 with Arthur or RISC OS.",
-                                "Acorn"};
+                                "Acorn", 1987};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Acorn ARM2, 8 MHz", "Acorn VIDC1a", "Acorn VIDC1a", "1M", "3.5-inch disk (WD1772)"},
+        {"aa305", "", "", "", "512K", ""},
+        {"aa440", "", "", "", "4M", "3.5-inch disk (WD1772), hard disk"},
+        {"aa4101", "", "", "", "1M", ""},
+        {"aa4201|aa4401", "", "", "", "2M", ""},
+        {"aa4401", "", "", "", "4M", ""},
+        {"aa540", "Acorn ARM3, 26 MHz", "", "", "4M", "3.5-inch disk (WD1772), hard disk"},
+        {"aa5000", "Acorn ARM3, 25 MHz", "", "", "2M", "3.5-inch disk (82C710), hard disk"},
+        {"aa3010|aa3020", "Acorn ARM250, 12 MHz", "", "", "1M", "3.5-inch disk (82C711)"},
+        {"aa3020", "", "", "", "2M", ""},
+        {"aa4000", "Acorn ARM250, 12 MHz", "", "", "2M", "3.5-inch disk (82C711), hard disk"},
+    };
+    return kParts;
   }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {

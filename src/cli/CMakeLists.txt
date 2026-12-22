@@ -4,4 +4,8 @@
 add_executable(vitrine_cli main.cpp $<$<PLATFORM_ID:Windows>:vitrine.rc>)
 set_target_properties(vitrine_cli PROPERTIES OUTPUT_NAME vitrine-cli)
 target_link_libraries(vitrine_cli PRIVATE vitrine::automation vitrine::cores vitrine::jukebox)
+if(VITRINE_BUILD_GUI)
+  target_link_libraries(vitrine_cli PRIVATE vitrine::picture)  # --film
+  target_compile_definitions(vitrine_cli PRIVATE VITRINE_CLI_FILM=1)
+endif()
 vitrine_target_defaults(vitrine_cli)

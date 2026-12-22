@@ -496,6 +496,15 @@ public:
   }
 
   [[nodiscard]] const CoreInfo& info() const override { return info_; }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6509 (a 6502), 2 MHz", "Motorola 6845 CRTC", "MOS SID 6581", "128K", "5.25-inch disk, cartridge"},
+        {"B256|CBM620|CBM720", "", "", "", "256K", ""},
+        {"P500|P500P", "MOS 6509 (a 6502), 1 MHz", "MOS VIC-II 6567", "", "", ""},
+        {"P500P", "", "MOS VIC-II 6569", "", "", ""},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_; }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_; }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override { return firmware_; }
@@ -576,7 +585,7 @@ private:
                  "Vitrine contributors",
                  "Commodore's CBM-II range: the B128 and B256, CBM 610/620, B128-80HP and CBM 710/720 "
                  "80-column machines, and the 40-column VIC-II P500.",
-                 "Commodore"};
+                 "Commodore", 1982};
   SettingsSchema sync_, settings_;
   std::vector<FirmwareRequirement> firmware_;
 };

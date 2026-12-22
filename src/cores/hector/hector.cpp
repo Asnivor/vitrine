@@ -2601,10 +2601,21 @@ public:
                                 "Micronique Hector: the Interact Family Computer, Victor, Hector 1, 2HR, 2HR+, "
                                 "HRX (with the Disc II or mini Disc) and MX 40c/MX 80c, in 4-colour bitmap video with "
                                 "SN76477 sound and cassette.",
-                                "Micronique"};
+                                "Micronique", 1983};
     return kInfo;
   }
 
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 5 MHz", "discrete logic", "Texas Instruments SN76477", "48K", "cassette"},
+        {"interact", "Intel 8080A, 2 MHz", "", "", "16K", ""},
+        {"hector1", "Zilog Z80, 1.75 MHz", "", "", "16K", ""},
+        {"victor", "", "", "", "16K", ""},
+        {"hec2mdhrx", "", "", "", "", "cassette, mini disk (WD1793)"},
+        {"hec2mx40|hec2mx80", "", "", "", "", "cassette, 5.25-inch disk (NEC uPD765A)"},
+    };
+    return kParts;
+  }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;

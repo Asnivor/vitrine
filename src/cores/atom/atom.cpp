@@ -578,11 +578,7 @@ private:
       // back as the Atom's own raw sector dump
       return Written{devices::acorn_disc_from_flux(*e.value, "atom.ssd"), "dsk"};
     }
-    auto w = devices::write_disk_image(*e.value, e.name, "ssd");
-    if (!w) {
-      return std::nullopt;
-    }
-    return Written{std::move(w->image), std::move(w->extension)};
+    return devices::write_disk_image(*e.value, e.name, "ssd");
   }
 
   bool seek(std::size_t slot, std::size_t position) override {
@@ -871,8 +867,17 @@ public:
     static const CoreInfo kInfo{"atom", "Atom", "Acorn Atom", "Acorn Atom", "Vitrine contributors",
                                 "The Acorn Atom in 2K, 5K and 12K, with or without the floating-point ROM and "
                                 "with the Acorn disk pack.",
-                                "Acorn"};
+                                "Acorn", 1980};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6502, 1 MHz", "Motorola MC6847", "beeper", "12K", "cassette"},
+        {"Atom5|Atom5NoFP", "", "", "", "5K", ""},
+        {"Atom2|Atom2NoFP", "", "", "", "2K", ""},
+        {"AtomDisk", "", "", "", "", "cassette, 5.25-inch disk (Intel 8271)"},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

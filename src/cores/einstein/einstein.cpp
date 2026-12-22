@@ -1281,8 +1281,15 @@ public:
                                 "Vitrine contributors",
                                 "The Tatung Einstein TC-01: a Z80 with a TMS9929A, an AY-3-8910 and 3-inch disks, "
                                 "running MOS 1.2 or 1.21.",
-                                "Tatung"};
+                                "Tatung", 1984};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 4 MHz", "Texas Instruments TMS9129", "General Instrument AY-3-8910", "64K",
+         "3-inch disk (WD1770)"},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

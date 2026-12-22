@@ -673,8 +673,15 @@ public:
                                 "The Philips P2000T (40 x 24 teletext display on a TV with a BASIC cartridge) and "
                                 "P2000M (80-column monochrome monitor with attribute RAM), with the MDCR mini "
                                 "cassette, 1-bit sound and expandable RAM.",
-                                "Philips"};
+                                "Philips", 1980};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 2.5 MHz", "Mullard SAA5050 teletext", "beeper", "16K", "mini-cassette, cartridge"},
+        {"P2000M", "", "discrete logic, 80 columns", "", "", "mini-cassette, cartridge, disk (NEC uPD765A)"},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

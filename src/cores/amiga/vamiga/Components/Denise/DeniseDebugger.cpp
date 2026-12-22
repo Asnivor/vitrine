@@ -145,6 +145,9 @@ DeniseDebugger::hsyncHandler(isize vpos)
 void
 DeniseDebugger::vsyncHandler()
 {
+    vitrineLatched = vitrineWindow; // Vitrine
+    vitrineWindow = { };
+
     //
     // Viewport tracking
     //

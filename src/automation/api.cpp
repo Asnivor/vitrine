@@ -46,6 +46,7 @@ void Api::set_register(const std::string& name, std::uint64_t value) {
   if (dbg == nullptr || !dbg->set_register(name, value)) {
     throw ApiError("no writable register '" + name + "'");
   }
+  session_->machine_changed();
 }
 
 void Api::set_button(const std::string& name, bool pressed) {
@@ -137,6 +138,26 @@ void Api::write(const std::string& name, std::uint64_t address, std::span<const 
   for (std::size_t i = 0; i < bytes.size(); ++i) {
     d.poke(address + i, bytes[i]);
   }
+  session_->machine_changed();
+}
+
+void Api::enable_timeline() {
+  if (session_->timeline() == nullptr) {
+    session_->enable_timeline({});
+  }
+}
+
+host::Timeline& Api::timeline() {
+  auto* timeline = session_->timeline();
+  if (timeline == nullptr) {
+    throw ApiError("no timeline is being kept (timeline.enable)");
+  }
+  return *timeline;
+}
+
+void Api::save_timeline_movie(const std::filesystem::path& path, host::Timeline::Position to,
+                              std::optional<host::Timeline::Position> from) {
+  session_->timeline_movie(to, from, {}).save(path);
 }
 
 std::uint64_t Api::hash(const std::string& name, std::uint64_t address, std::uint64_t length) const {

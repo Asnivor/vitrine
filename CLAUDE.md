@@ -117,6 +117,10 @@ Movies depend on this.
   in `ui/models/README.md`.
 - Where no free photograph of a model exists, a sibling with the same case stands in, and the README says so.
 
+**Model parts**
+- Every model says what it is built from (`CoreFactory::parts()`: processor, video, sound, memory, media), in the same
+  change that adds the model. The start screen shows and searches them ("6502"), and a test checks that none is missing.
+
 **Movies** use a Vitrine-specific extension, `.vtm`, never `.bk2`.
 
 **Firmware**
@@ -239,6 +243,10 @@ vitrine-cli disk-info <image>                          # tracks, sectors, catalo
 vitrine-cli disassemble --core X --from A --to B [--frames N] [--trace out.txt]  # a listing of the CPU's view (hex addresses)
 vitrine-cli tape-to-disk <tape> [out.dsk]              # a bootable +3 disk from a ROM-loading tape
 vitrine-cli snapshot-to-disk <snap> [out.dsk]          # a +3 disk that restores a .z80/.sna/.szx (run ... --save-snapshot f.z80 takes one)
+vitrine-cli run ... --dump f.mkv [--dump-type W --dump-set k=v]  # a video dump; `dump-settings` lists BizHawk's writers, formats and settings (docs/video-dump-parity.md)
+vitrine-cli run|play ... --dump f.mkv --film monitor|monitor4k|case|sharp4k|vertical|clean  # the picture filmed on its monitor (docs/re-shoot.md)
+vitrine-cli shelf <folder>... ; run --game <file>      # games in folders with their machines; run one (docs/game-shelf.md)
+vitrine-cli syncless-export|get-ffmpeg                 # a syncless recording into one video; download ffmpeg into userdata
 vitrine-cli jukebox list|render|rip ...                 # .ay music (docs/jukebox.md): list songs, render to WAV/FLAC, rip a game's AY music to .ay (a C64's SID music to .sid)
 ```
 
@@ -263,7 +271,7 @@ Use `--watchdog <s>` on unattended runs.
 
 | Topic | Details |
 |---|---|
-| Dev options | `--core <id>` skips the launcher; `--pause-at <frame>` opens the pause menu at that frame; `--pause-screen settings[:<tab index>]` (View, Speed, Vitrine, Hotkeys), `machine[:<page>]` (the machine's own sheet: `sync`, `core`, `devices`, `controls`, `hotkeys`), `view`, `media` (`media:recent:<slot>` with that slot's Recent dropdown open), `viewer` (the box art enlarged), `tapedisk` (the tape-to-disk tool; `tapedisk:capture` also presses Capture now, `tapedisk:load` Capture as it loads), `states:save` or `states:load` opens that screen on top; `menu:<name>` opens a menu bar dropdown (`machine`, `states`, `movie`, `video`, `core`: the running system's own menu). `--drag-window <id>:<dx>,<dy>` (`tape`, `disk`, `cartridge`, `keyboard`, `art`) pauses at the `--pause-at` frame and drags that floating window by its bar, through RmlUi's own input (not the system's), to test dragging and the saved place. `--click-keys <frame>:<control>|<control>...` clicks those on-screen keys from that frame, one every 12 frames, through RmlUi's own input; the log says what each click landed on (a document over the keyboard shows up as its `body#...`). `--show-bar 1` keeps the menu bar showing while running (as after a mouse move). `--search <text>` types that into the launcher's search box. `--bezel <id>` draws that bezel (`frontend/bezel.h`) round any machine. `vitrine-cli run ... --save-state <file>` writes a state file, e.g. to fill slots. Use these to drive the GUI into a state for screenshots. **Never send synthetic keypresses**: they reach the user's other windows. |
+| Dev options | `--core <id>` skips the launcher; `--pause-at <frame>` opens the pause menu at that frame; `--pause-screen settings[:<tab index>]` (View, Speed, Vitrine, Recording, Hotkeys), `machine[:<page>]` (the machine's own sheet: `sync`, `core`, `devices`, `controls`, `hotkeys`), `view`, `media` (`media:recent:<slot>` with that slot's Recent dropdown open), `viewer` (the box art enlarged), `tapedisk` (the tape-to-disk tool; `tapedisk:capture` also presses Capture now, `tapedisk:load` Capture as it loads), `states:save` or `states:load` opens that screen on top; `menu:<name>` opens a menu bar dropdown (`machine`, `states`, `movie`, `video`, `core`: the running system's own menu). `--drag-window <id>:<dx>,<dy>` (`tape`, `disk`, `cartridge`, `keyboard`, `art`) pauses at the `--pause-at` frame and drags that floating window by its bar, through RmlUi's own input (not the system's), to test dragging and the saved place. `--click-keys <frame>:<control>|<control>...` clicks those on-screen keys from that frame, one every 12 frames, through RmlUi's own input; the log says what each click landed on (a document over the keyboard shows up as its `body#...`). `--show-bar 1` keeps the menu bar showing while running (as after a mouse move). `--search <text>` types that into the launcher's search box. `--bezel <id>` draws that bezel (`frontend/bezel.h`) round any machine. `vitrine-cli run ... --save-state <file>` writes a state file, e.g. to fill slots. Use these to drive the GUI into a state for screenshots. **Never send synthetic keypresses**: they reach the user's other windows. |
 | Config | Portable: `userdata/config.json` next to the exe, with states, movies, videos, user firmware and the artwork cache beside it; the per-user folder (`%APPDATA%\Vitrine\Vitrine`) only when the exe's folder is read-only. `VITRINE_CONFIG=<file>` overrides it; use that for automated runs so the user's real config is untouched. |
 | Audio in automated runs | Set `SDL_AUDIO_DRIVER=dummy`, otherwise the test tone plays on the user's headset. |
 | Logs | Go to stderr (`SDL_Log`). Audio underruns are counted and logged on exit. |

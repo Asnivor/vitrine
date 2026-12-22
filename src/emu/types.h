@@ -42,7 +42,14 @@ struct VideoView {
   int pitch = 0;
   int virtual_width = 0;
   int virtual_height = 0;
-  int rows_per_line = 1;  // buffer rows a scanline takes (the CPC's monitor draws two, for interlace)
+  int rows_per_line = 1; // buffer rows a scanline takes (the CPC's monitor draws two, for interlace)
+  // The part of the buffer the machine is displaying in, inside its borders, when the user wants those cropped (a core
+  // setting; host::PictureCrop does it). Empty: show all of it.
+  struct Area {
+    int x = 0, y = 0, w = 0, h = 0;
+    friend constexpr bool operator==(const Area&, const Area&) = default;
+  };
+  Area used{};
 
   [[nodiscard]] std::span<const std::uint32_t> row(int y) const {
     return {pixels + static_cast<std::ptrdiff_t>(y) * pitch, static_cast<std::size_t>(width)};

@@ -699,6 +699,29 @@ void Machine::hard_drive_pages(int unit,
   }
 }
 
+Machine::Window Machine::display_window() const {
+  if (impl_->scan.programmed) {
+    return {};
+  }
+  // Denise's positions are super-hires, counted from the start of the line; the texture starts at HBLANK_MIN.
+  const auto port = impl_->amiga.denise.debugger.vitrineViewPort();
+  const auto column = [](vamiga::isize position) {
+    const int texel = static_cast<int>(position) - static_cast<int>(vamiga::HBLANK_MIN) * 8 - kHBlankEndTexels;
+    return std::clamp(texel / 2, 0, Frame::kWidth);
+  };
+  const auto row = [](vamiga::isize line) {
+    return std::clamp((static_cast<int>(line) - kFirstLine) * 2, 0, Frame::kHeight);
+  };
+  const int x = column(port.hstrt);
+  const int y = row(port.vstrt);
+  return {x, y, std::max(column(port.hstop) - x, 0), std::max(row(port.vstop) - y, 0)};
+}
+
+std::uint64_t Machine::hard_drive_writes(int unit) const {
+  const auto* image = hard_drive(impl_->amiga, unit).vitrineImage();
+  return image != nullptr ? image->vitrineWrites() : 0;
+}
+
 void Machine::write_hard_drive(int unit, std::uint64_t offset, std::span<const std::uint8_t> bytes) {
   auto* image = hard_drive(impl_->amiga, unit).vitrineImage();
   if (image == nullptr || offset + bytes.size() > static_cast<std::uint64_t>(image->getSize())) {

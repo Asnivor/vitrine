@@ -11,6 +11,7 @@
 #include "host/firmware/firmware_manager.h"
 #include "host/runner.h"
 #include "host/session.h"
+#include "support/temp_path.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -118,6 +119,22 @@ TEST_CASE("Amiga 500: Kickstart 1.3 draws the insert-disk picture (local)", "[am
   CHECK(picture.size() >= 4);
   CHECK(share(*session, 0xFFFFFFFFu) > 0.5);
   CHECK(picture.contains(0xFF7777CCu)); // the disk's blue, 0x77C
+}
+
+TEST_CASE("Amiga: the borders are those outside the view, not the window the system opens above it (local)",
+          "[amiga][crop]") {
+  auto session = boot();
+  emu::SettingsValues settings(cores::amiga_factory().settings_schema());
+  settings.set("borders", std::string("crop"));
+  session->put_settings(settings);
+  run(*session, 600);
+  // Kickstart 1.3's insert-disk screen: a 320-pixel view (640 here) at the standard place, 81/2C, of 200 or 256 lines.
+  const auto used = session->core().video().used;
+  INFO(used.w << "x" << used.h << "+" << used.x << "+" << used.y);
+  CHECK(std::abs(used.x - 64) <= 4);
+  CHECK(std::abs(used.w - 640) <= 4);
+  CHECK(std::abs(used.y - 36) <= 4);
+  CHECK((std::abs(used.h - 400) <= 4 || std::abs(used.h - 512) <= 4));
 }
 
 TEST_CASE("Amiga 500: each Kickstart and model starts (local)", "[amiga][amigaboot]") {
@@ -474,6 +491,129 @@ TEST_CASE("Amiga 500: a hard disk read from its file boots, replays from a state
   }
   CHECK(read_file(file) == bytes); // never written back
   std::filesystem::remove(file);
+}
+
+// A blank 1 MB hard disk image read from its file, and whatever is kept beside it, gone afterwards.
+struct StreamedImage {
+  std::filesystem::path path = test::temp_path("amiga-changes.hdf");
+  std::vector<std::uint8_t> original = std::vector<std::uint8_t>(1024 * 1024);
+  StreamedImage() {
+    std::ofstream out(path, std::ios::binary);
+    out.write(reinterpret_cast<const char*>(original.data()), static_cast<std::streamsize>(original.size()));
+  }
+  ~StreamedImage() {
+    std::error_code ec;
+    for (const char* suffix : {"", ".vtd", ".vtd.bak"}) {
+      std::filesystem::remove(std::filesystem::path(path) += suffix, ec);
+    }
+  }
+};
+
+// The machine with that image in DH0, its changes kept; `poke` writes to the disk as the machine's controller does.
+struct KeptMachine {
+  std::unique_ptr<host::Session> session = boot();
+  emu::MediaBay* bay = session->core().service<emu::MediaBay>();
+  std::size_t dh0 = slot(*bay, "dh0");
+
+  explicit KeptMachine(const StreamedImage& image, bool write_image = false) {
+    session->set_image_changes({true, write_image});
+    session->insert_media_file(dh0, image.path, "changes.hdf");
+  }
+  void poke(std::uint64_t offset, std::uint8_t value) {
+    bay->write_file_part(dh0, offset, std::vector<std::uint8_t>(512, value));
+  }
+  // The byte at an offset the machine has written, if it has.
+  [[nodiscard]] std::optional<std::uint8_t> written(std::uint64_t offset) const {
+    std::optional<std::uint8_t> found;
+    bay->file_parts(dh0, [&](std::uint64_t at, std::span<const std::uint8_t> bytes) {
+      if (offset >= at && offset < at + bytes.size()) {
+        found = bytes[static_cast<std::size_t>(offset - at)];
+      }
+    });
+    return found;
+  }
+};
+
+TEST_CASE("Amiga: a large hard disk's changes are kept beside it (local)", "[amiga][amigahdf][imagechanges]") {
+  const StreamedImage image;
+  const auto kept = host::image_changes_path(image.path);
+  {
+    KeptMachine machine(image);
+    CHECK(machine.bay->file_writes(machine.dh0) == 0); // opening it writes nothing
+    machine.session->save_image_changes(true);
+    CHECK_FALSE(std::filesystem::exists(kept)); // nothing to keep yet
+    machine.poke(8192, 0x11);
+    machine.session->save_image_changes(false); // it has just written: wait
+    CHECK_FALSE(std::filesystem::exists(kept));
+    machine.session->save_image_changes(false); // and now it has stopped
+    CHECK(std::filesystem::exists(kept));
+  }
+  CHECK(read_file(image.path) == image.original);
+
+  SECTION("they are back in the next session, and after an eject") {
+    KeptMachine machine(image);
+    CHECK(machine.written(8192) == 0x11);
+    machine.poke(8192, 0x22);
+    machine.session->eject_media(machine.dh0);
+    machine.session->select_media(machine.dh0, 0);
+    CHECK(machine.written(8192) == 0x22);
+  }
+  SECTION("a loaded state's disk is the one kept, the newer one beside it as a backup") {
+    KeptMachine machine(image);
+    const auto state = machine.session->save_state();
+    machine.poke(8192, 0x33);
+    machine.session->load_state(state); // (which keeps the 0x33 first)
+    CHECK(machine.written(8192) == 0x11);
+    machine.session->save_image_changes(true);
+    CHECK(host::load_image_changes(kept)->parts.at(0).bytes.at(0) == 0x11);
+    CHECK(host::load_image_changes(std::filesystem::path(kept) += ".bak")->parts.at(0).bytes.at(0) == 0x33);
+  }
+  SECTION("a movie carries them, and neither it nor its playback changes them") {
+    host::Movie movie;
+    {
+      KeptMachine machine(image);
+      machine.session->start_recording("test");
+      run(*machine.session, 2);
+      machine.poke(16384, 0x44);
+      machine.session->save_image_changes(true);
+      movie = machine.session->movie()->movie();
+    }
+    CHECK(movie.anchor_state.has_value());
+    CHECK(host::load_image_changes(kept)->parts.size() == 1);
+    KeptMachine machine(image);
+    machine.poke(8192, 0x55); // a later session's, kept as the movie starts
+    machine.session->start_playback(movie, {});
+    CHECK(machine.written(8192) == 0x11);
+    machine.session->stop_movie();
+    machine.poke(8192, 0x66);
+    machine.session->save_image_changes(true);
+    CHECK(host::load_image_changes(kept)->parts.at(0).bytes.at(0) == 0x55);
+  }
+  SECTION("written into the image only when asked") {
+    {
+      KeptMachine machine(image);
+      machine.session->write_images();
+      CHECK(read_file(image.path) == image.original);
+    }
+    KeptMachine machine(image, true);
+    machine.session->write_images();
+    CHECK_FALSE(std::filesystem::exists(kept));
+    auto expected = image.original;
+    std::fill_n(expected.begin() + 8192, 512, std::uint8_t{0x11});
+    CHECK(read_file(image.path) == expected);
+  }
+  SECTION("changes made to another image are neither used nor overwritten") {
+    auto other = image.original;
+    other[0] = 1;
+    std::ofstream(image.path, std::ios::binary)
+        .write(reinterpret_cast<const char*>(other.data()), static_cast<std::streamsize>(other.size()));
+    const auto before = read_file(kept);
+    KeptMachine machine(image);
+    CHECK_FALSE(machine.written(8192));
+    machine.poke(0, 0x77);
+    machine.session->save_image_changes(true);
+    CHECK(read_file(kept) == before);
+  }
 }
 
 TEST_CASE("Amiga 500: a state taken at the Workbench restores exactly and replays its picture and sound (local)",

@@ -106,6 +106,9 @@ public:
     template <class F>
     void vitrineForEachDirtyPage(F &&f) const { data.vitrineForEachDirtyPage(std::forward<F>(f)); }
 
+    // Vitrine: see utl::BackedBuffer::vitrineWrites
+    u64 vitrineWrites() const { return data.vitrineWrites(); }
+
     // Vitrine: never write the file back, whatever is asked (the user's own image stays as it was)
     void vitrineSetReadOnly() { data.readOnly = true; }
 

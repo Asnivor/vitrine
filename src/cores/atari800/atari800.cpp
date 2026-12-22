@@ -1229,8 +1229,19 @@ public:
     static const CoreInfo kInfo{"atari800", "A800", "Atari 8-bit", "Atari 8-bit", "Vitrine contributors",
                                 "The Atari 400 and 800, the XL range and the XE range, with their disk drives, "
                                 "program recorder and cartridges.",
-                                "Atari"};
+                                "Atari", 1979};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6502C, 1.79 MHz", "Atari ANTIC and GTIA", "Atari POKEY", "64K",
+         "cassette, 5.25-inch disk, cartridge"},
+        {"400", "MOS 6502B, 1.79 MHz", "", "", "16K", ""},
+        {"800", "MOS 6502B, 1.79 MHz", "", "", "48K", ""},
+        {"600XL", "", "", "", "16K", ""},
+        {"130XE", "", "", "", "128K", ""},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

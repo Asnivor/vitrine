@@ -83,4 +83,41 @@ void Video::render(const std::uint8_t* video_ram, bool wide, bool seven_bit, std
   }
 }
 
+// From MAME's trs80m3_v.cpp, screen_update_trs80m3.
+void Video::render_model4(const std::uint8_t* video_ram, const Mode& mode, std::uint32_t* out) const {
+  constexpr int kVideoRamMask = 0x7FF;
+  const int columns = mode.eighty ? 80 : 64;
+  const int rows = mode.eighty ? 24 : 16;
+  const int lines = mode.eighty ? 10 : 12;
+  const int step = mode.wide ? 2 : 1;
+  for (int row = 0; row < rows; ++row) {
+    for (int line = 0; line < lines; ++line) {
+      for (int column = 0; column < columns; column += step) {
+        const std::uint8_t code = video_ram[(mode.start + row * columns + column) & kVideoRamMask];
+        std::uint8_t dots = 0;
+        if ((code & 0x80) != 0 && !mode.inverse && (code & 0x40) == 0) {
+          const int band = (line & 0x0C) >> 1;  // two blocks across, a band of them every four lines
+          dots = static_cast<std::uint8_t>(((code >> band) & 1) * 0xF0 | ((code >> (band + 1)) & 1) * 0x0F);
+        } else {
+          int glyph = code;
+          if (mode.inverse) {
+            glyph &= 0x7F;
+          } else if ((code & 0x80) != 0 && mode.alternate) {
+            glyph &= 0xBF;
+          }
+          if (line < 8) {
+            dots = chargen_[static_cast<std::size_t>(glyph * 8 + line)];
+          }
+          if (mode.inverse && (code & 0x80) != 0) {
+            dots = static_cast<std::uint8_t>(~dots);
+          }
+        }
+        for (int bit = 7; bit >= 0; --bit) {
+          *out++ = (dots & (1 << bit)) != 0 ? kWhite : 0;
+        }
+      }
+    }
+  }
+}
+
 } // namespace vitrine::cores::trs80

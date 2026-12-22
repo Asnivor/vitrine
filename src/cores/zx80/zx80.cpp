@@ -951,8 +951,14 @@ public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"zx80",    "", "Sinclair ZX80", "Sinclair ZX80", "Vitrine contributors",
                                 "The Sinclair ZX80, with its 4K Integer BASIC ROM or the ZX81's 8K ROM fitted.",
-                                "Sinclair"};
+                                "Sinclair", 1980};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.25 MHz", "discrete logic, drawn by the Z80", "", "1K", "cassette"},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

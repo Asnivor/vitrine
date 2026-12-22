@@ -24,7 +24,8 @@ character least significant bit first, as the SIO shifts it). It reads three for
   emulators and TOSEC keep them. Writes back as `.qdf`.
 - **`.mzq`**, Unicard's: the blocks alone (`00 16 16 A5`, the block, the text "CRC"). They're rebuilt into a spiral
   the way the MZ's ROM records one (TOSEC's `.qdf` images show it): a gap of zeros, eight &16 sync characters, the
-  &A5 mark and block, its CRC, six &16, the gap to the next. Writes back as `.qdf`.
+  &A5 mark and block, its CRC, six &16, the gap to the next (2,800 bytes, or less where there are too many blocks
+  for that). Writes back as `.qdf`.
 
 `blank_quick_disk()` rebuilds FlashFloppy's `Blank.qd` (a track of &11 bytes: alternating data bits) for a new disk
 the machine formats itself.

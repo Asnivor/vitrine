@@ -22,7 +22,7 @@ namespace {
 //   --drag-window <id>:<dx>,<dy>  at the --pause-at frame, instead of pausing: drags that floating window (tape, disk, keyboard, art) by
 //                     its bar, through the UI's own input (never the system's), as a test of dragging
 //                     ...and open that screen over the pause menu
-//   --choose-core <id>   open the launcher's model picker for that core
+//   --choose-core <id>   select that machine on the start screen
 //   --find-music <file>  scan a tape, disk or snapshot for its music and show what's found
 //   --panel firmware[:end]  open firmware, optionally at the bottom of both lists (also accepts --search)
 //   --drop <file>        as if the file were dropped onto the window (repeatable)
@@ -53,6 +53,13 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
         options.show_debug_tools = true;
       } else {
         throw std::runtime_error("--panel expects firmware, firmware:end or debug");
+      }
+    } else if (arg == "--beam") {
+      options.beam = std::stod(std::string(value));
+    } else if (arg == "--shelf") {
+      options.show_shelf = true;
+      if (!value.empty()) {
+        options.shelf_folders.push_back(vitrine::frontend::path_from_utf8(std::string(value).c_str()));
       }
     } else if (arg == "--choose-core") {
       options.choose_core = value;

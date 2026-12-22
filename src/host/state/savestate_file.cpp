@@ -190,6 +190,27 @@ std::vector<std::byte> read_file(const std::filesystem::path& path) {
   return data;
 }
 
+void replace_file(const std::filesystem::path& path, std::span<const std::byte> data) {
+  auto temp = path;
+  temp += ".tmp";
+  std::error_code ec;
+  {
+    std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+    out.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+    out.close();
+    if (!out) {
+      std::filesystem::remove(temp, ec);
+      throw std::runtime_error("could not write " + temp.string());
+    }
+  }
+  std::filesystem::rename(temp, path, ec);
+  if (ec) {
+    const auto why = ec.message();
+    std::filesystem::remove(temp, ec);
+    throw std::runtime_error("could not write " + path.string() + ": " + why);
+  }
+}
+
 void save_state_file(Session& session, const std::filesystem::path& path) {
   const auto data = write_savestate(session);
   std::error_code ec;

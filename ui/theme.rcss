@@ -22,58 +22,220 @@ body {
   color: #e8ecf3;
 }
 
-/* ---- launcher ------------------------------------------------------------------------------ */
+/* ---- start screen --------------------------------------------------------------------------- */
 
 #launcher {
-  nav: auto;  /* arrow keys move focus into the cards from the document itself */
-  decorator: vertical-gradient(#161b26 #0b0e14);
-  overflow-y: auto;
+  nav: none;
+  background-color: #0b0e14;
 }
 
-.launch-column {
+.start { display: flex; flex-direction: row; width: 100%; height: 100%; }
+
+/* the list: the wordmark, the search box, the machines in columns */
+.machines {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  /* from the top, not centred: the search box stays put while the cards under it narrow */
-  justify-content: flex-start;
-  min-height: 100%;
-  padding: 48dp 0 28dp 0;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
   box-sizing: border-box;
+  padding: 26dp 30dp 14dp 42dp;
 }
-
-.brand { text-align: center; }
-
-.wordmark {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.wordmark-icon { width: 84dp; height: 84dp; margin-right: 26dp; }
-.wordmark-words { text-align: left; }
-.wordmark-text {
+.start-head { display: flex; flex-direction: row; align-items: center; }
+.start-icon { width: 44dp; height: 44dp; margin-right: 14dp; }
+.start-wordmark {
   font-family: "Inter Display";
   font-weight: 700;
-  font-size: 54dp;
-  letter-spacing: 8dp;
+  font-size: 28dp;
+  letter-spacing: 5dp;
   color: #ffffff;
 }
-/* the logomark's second line: light blue, widely tracked, under the name */
-.wordmark-sub {
-  font-family: Inter;
-  font-weight: 500;
+.start-count { margin-left: auto; color: #a3adbf; white-space: nowrap; }
+.start-lists { display: flex; flex-direction: row; margin-left: auto; }
+.start-list {
+  margin-left: 18dp;
+  padding: 4dp 0;
   font-size: 15dp;
-  letter-spacing: 3.6dp;
-  color: #3fa9f5;
-  margin-top: 2dp;
+  color: #a3adbf;
+  border-bottom: 2dp transparent;
+  cursor: pointer;
+}
+.start-list:hover { color: #ffffff; }
+.start-list.selected { color: #ffffff; font-weight: 600; border-color: #3fa9f5; }
+.find { position: relative; margin: 14dp 0 14dp 0; }
+.find-field {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9dp 40dp 9dp 0;
+  border-bottom: 2dp #2b3449;
+  font-size: 20dp;
+  color: #ffffff;
+  cursor: text;
+}
+.find-field:focus { border-color: #3fa9f5; }
+/* RmlUi has no placeholder: a hint behind the empty field (it lets clicks through to it) */
+.find-hint { position: absolute; left: 1dp; top: 9dp; font-size: 20dp; color: #717d93; white-space: nowrap; pointer-events: none; }
+.machine-list {
+  display: flex;
+  flex-direction: row;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+.machine-column { flex: 1 1 0; min-width: 0; margin-right: 10dp; }
+.machine {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 33dp;
+  padding: 0 10dp;
+  box-sizing: border-box;
+  border-radius: 6dp;
+  font-size: 15dp;
+  cursor: pointer;
+}
+.machine:hover { background-color: #18202e; }
+.machine-name { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.machine-year { flex: 0 0 auto; margin-left: 8dp; font-size: 13dp; color: #8b95a7; }
+.machine.selected { background-color: #3fa9f5; color: #04111d; font-weight: 600; }
+.machine.selected .machine-year { color: #04111d; font-weight: 400; }
+.no-match { flex: 100 1 0; font-size: 15dp; color: #a3adbf; }
+.start-foot { display: flex; flex-direction: row; margin-top: 10dp; font-size: 12dp; color: #717d93; }
+/* the game shelf, in the machines' place */
+.shelf-year { width: 36dp; text-align: right; }
+.shelf-empty { width: 100%; max-width: 420dp; margin-top: 12dp; font-size: 15dp; line-height: 23dp; color: #b4bdcc; }
+.shelf-add {
+  display: inline-block;
+  margin-top: 16dp;
+  padding: 8dp 18dp;
+  border-radius: 8dp;
+  background-color: #3fa9f5;
+  color: #04111d;
+  font-weight: 600;
+  cursor: pointer;
+}
+.shelf-foot { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; margin-top: 10dp; font-size: 13dp; color: #a3adbf; }
+.shelf-folder { margin: 0 10dp 4dp 0; padding: 3dp 4dp 3dp 10dp; border-radius: 6dp; background-color: #18202e; }
+.shelf-remove { padding: 0 6dp; color: #8b95a7; cursor: pointer; }
+.shelf-remove:hover { color: #ffffff; }
+.shelf-link { margin: 0 14dp 4dp 0; color: #7fc4ff; cursor: pointer; }
+.shelf-link:hover { color: #ffffff; }
+
+/* the selected machine: its screen with its photograph in front, what it is, its models, Start */
+.chosen {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 488dp;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 28dp 0 28dp 0;
+  background-color: #131824;
+}
+.chosen-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0 40dp; }
+.monitor {
+  width: 384dp;
+  height: 294dp;
+  margin: 0 auto;
+  padding: 12dp;
+  box-sizing: border-box;
+  border-radius: 16dp;
+  border: 1dp #2b3449;
+  background-color: #05070b;
+}
+.monitor-glass { position: relative; width: 100%; height: 100%; background-color: #0e131d; }
+.monitor-note {
+  position: absolute;
+  left: 40dp; right: 40dp; top: 42%;
+  text-align: center;
+  font-size: 14dp;
+  line-height: 21dp;
+  color: #a3adbf;
+}
+.monitor-picture { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.photo {
+  position: relative;
+  height: 168dp;
+  margin-top: -20dp;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.photo img { max-width: 320dp; max-height: 168dp; }
+.chosen-name {
+  margin-top: 16dp;
+  font-family: "Inter Display";
+  font-weight: 700;
+  font-size: 30dp;
+  line-height: 35dp;
+  color: #ffffff;
+}
+.chosen-name.under { margin-top: 18dp; font-size: 18dp; }
+.chosen-made { margin-top: 4dp; font-size: 14dp; color: #7fc4ff; }
+.chosen-about { margin-top: 8dp; font-size: 14dp; line-height: 21dp; color: #b4bdcc; }
+.chosen-parts { margin-top: 8dp; font-size: 13dp; line-height: 19dp; color: #8b95a7; }
+.chosen-models { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 14dp; }
+.chosen-model {
+  margin: 0 8dp 8dp 0;
+  padding: 9dp 13dp;
+  border-radius: 8dp;
+  border: 1dp #39445a;
+  font-size: 14dp;
+  color: #e8ecf3;
+  cursor: pointer;
+  tab-index: auto;
+}
+.chosen-model:hover, .chosen-model:focus-visible { border-color: #7fc4ff; }
+.chosen-model.selected { background-color: #1b3550; border-color: #7fc4ff; color: #ffffff; }
+.chosen-actions { display: flex; flex-direction: row; padding: 16dp 40dp 0 40dp; }
+.start-button, .firmware-button {
+  height: 50dp;
+  line-height: 50dp;
+  border-radius: 10dp;
+  text-align: center;
+  cursor: pointer;
+  tab-index: auto;
+}
+.start-button { flex: 1 1 0; background-color: #3fa9f5; color: #04111d; font-size: 17dp; font-weight: 600; }
+.start-button:hover, .start-button:focus-visible { background-color: #7fc4ff; }
+.firmware-button { margin-left: 12dp; padding: 0 20dp; border: 1dp #39445a; font-size: 15dp; }
+.firmware-button:hover, .firmware-button:focus-visible { border-color: #7fc4ff; }
+
+/* a shorter window: the whole list and the machine still fit without scrolling at 720dp */
+@media (max-height: 850dp) {
+  .machines { padding-top: 16dp; padding-bottom: 8dp; }
+  .start-icon { width: 34dp; height: 34dp; }
+  .start-wordmark { font-size: 22dp; letter-spacing: 4dp; }
+  .find { margin: 6dp 0 8dp 0; }
+  .find-field, .find-hint { font-size: 17dp; }
+  .machine { height: 25.5dp; font-size: 13.5dp; }
+  .start-foot { margin-top: 4dp; }
+  .chosen { padding: 18dp 0; flex-basis: 430dp; }
+  .monitor { width: 296dp; height: 228dp; padding: 9dp; }
+  .photo { height: 124dp; margin-top: -14dp; }
+  .photo img { max-width: 250dp; max-height: 124dp; }
+  .chosen-name { margin-top: 10dp; font-size: 24dp; line-height: 28dp; }
+  .chosen-made { font-size: 13dp; }
+  .chosen-about { margin-top: 5dp; font-size: 12.5dp; line-height: 17dp; }
+  .chosen-models { margin-top: 10dp; }
+  .chosen-model { margin: 0 6dp 6dp 0; padding: 6dp 10dp; font-size: 13dp; }
+  .chosen-actions { padding-top: 10dp; }
+  .start-button, .firmware-button { height: 42dp; line-height: 42dp; }
+}
+@media (max-height: 560dp) {
+  .monitor { width: 208dp; height: 161dp; padding: 7dp; }
+  .monitor-note { left: 14dp; right: 14dp; top: 30%; font-size: 12.5dp; line-height: 17dp; }
+  .photo { height: 88dp; margin-top: -10dp; }
+  .photo img { max-width: 180dp; max-height: 88dp; }
+}
+@media (max-width: 820dp) {
+  .machines { padding-left: 20dp; padding-right: 14dp; }
+  .chosen { flex-basis: 340dp; }
+  .chosen-scroll, .chosen-actions { padding-left: 18dp; padding-right: 18dp; }
+  .find-hint { font-size: 14dp; top: 13dp; }
 }
 
-.tagline {
-  margin-top: 18dp;
-  font-size: 17dp;
-  color: #8b95a7;
-}
-
-/* The search box under the tagline */
+/* A search box (the firmware page's) */
 .search {
   position: relative;
   margin-top: 30dp;
@@ -114,190 +276,6 @@ body {
 }
 .search-clear:hover { color: #ffffff; background-color: #202839; }
 
-/* The makers' panels, one under another: a header bar (closed: the maker, its machines, a count), the cards
-   inside when open */
-.groups {
-  display: block;
-  margin-top: 24dp;
-  /* a set width: RmlUi centres a max-width box on its unwrapped width, which pushed the rows left */
-  width: 1252dp;
-  max-width: 100%;
-}
-.group {
-  margin: 0 0 10dp 0;
-  background-color: #111621;
-  border: 1dp #232b3c;
-  border-radius: 12dp;
-}
-.group.open { border-color: #2f3a52; background-color: #121826; }
-.group-head {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  padding: 12dp 20dp;
-  cursor: pointer;
-  border-radius: 12dp;
-  transition: background-color 0.15s cubic-out;
-}
-.group-head:hover { background-color: #1a2131; }
-.group-chevron { width: 22dp; height: 14dp; }
-/* drawn, not a glyph (Inter has no triangles): two borders of a square, pointing right when closed, down when open */
-.chevron {
-  width: 7dp;
-  height: 7dp;
-  margin: 3dp 0 0 2dp;
-  border-right: 2dp #5b8cff;
-  border-bottom: 2dp #5b8cff;
-  transform: rotate(-45deg);
-  transition: transform 0.15s cubic-out;
-}
-.group.open .chevron { transform: rotate(45deg); margin: 1dp 0 0 2dp; }
-.group-name {
-  font-size: 17dp;
-  font-weight: 600;
-  color: #ffffff;
-  white-space: nowrap;
-}
-.group-summary {
-  flex: 1 1 auto;
-  margin-left: 18dp;
-  font-size: 13.5dp;
-  color: #6f7a8f;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.group-count {
-  flex: 0 0 auto;
-  margin-left: auto;
-  padding-left: 16dp;
-  font-size: 12.5dp;
-  color: #6f7a8f;
-  white-space: nowrap;
-}
-.group-cards {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: stretch;
-  padding: 0 0 8dp 10dp;
-  border-top: 1dp #232b3c;
-}
-.no-match {
-  margin-top: 30dp;
-  font-size: 15dp;
-  color: #8b95a7;
-}
-
-.card {
-  width: 228dp;
-  min-height: 158dp;  /* grows with a long description; the row's cards stretch to the tallest */
-  margin: 8dp;
-  padding: 18dp 18dp;
-  box-sizing: border-box;
-  background-color: #171d2a;
-  border: 1dp #283044;
-  border-radius: 14dp;
-  tab-index: auto;
-  nav: auto;
-  cursor: pointer;
-  transition: transform background-color border-color 0.18s cubic-out;
-}
-
-.card:hover, .card:focus {
-  background-color: #202839;
-  border-color: #5b8cff;
-  transform: translateY(-4dp);
-}
-
-.card:active { transform: translateY(-1dp); }
-
-.card-system {
-  font-size: 12dp;
-  font-weight: 600;
-  color: #5b8cff;
-}
-
-.card-name {
-  margin-top: 6dp;
-  font-size: 20dp;
-  font-weight: 600;
-  color: #ffffff;
-}
-
-.card-desc {
-  margin-top: 8dp;
-  font-size: 12.5dp;
-  line-height: 18dp;
-  color: #8b95a7;
-}
-
-.models-scrim {
-  position: fixed;  /* over the window, wherever the launcher is scrolled to */
-  left: 0; top: 0; right: 0; bottom: 0;
-  background-color: #0b0e14c0;
-}
-.models {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  width: 380dp;
-  margin-left: -190dp;
-  transform: translateY(-50%);
-  padding: 26dp 22dp 18dp 22dp;
-  box-sizing: border-box;
-  background-color: #141a26;
-  border: 1dp #2b3449;
-  border-radius: 18dp;
-}
-.model {
-  display: block;
-  padding: 11dp 14dp;
-  margin-top: 4dp;
-  border-radius: 10dp;
-  font-size: 15dp;
-  color: #e8ecf3;
-  cursor: pointer;
-  tab-index: auto;
-}
-.model:hover, .model:focus { background-color: #5b8cff; color: #ffffff; }
-.model.last { border: 1dp #5b8cff; }
-.model .hint { float: right; font-size: 12dp; color: #8b95a7; }
-.model:hover .hint { color: #e8ecf3; }
-.model.back { margin-top: 12dp; color: #8b95a7; }
-/* the model picker: a tile per model, four to a row, with its picture (ui/models/) when there is one */
-.models.pick { width: 900dp; margin-left: -450dp; }
-.model-grid { display: block; margin-top: 6dp; text-align: center; }
-.model-tile {
-  position: relative;
-  display: inline-block;
-  width: 200dp;
-  margin: 5dp;
-  padding: 10dp 10dp 9dp 10dp;
-  box-sizing: border-box;
-  border: 1dp #222a3b;
-  border-radius: 12dp;
-  background-color: #10151f;
-  text-align: center;
-  cursor: pointer;
-  tab-index: auto;
-  vertical-align: top;
-}
-.model-tile:hover, .model-tile:focus { background-color: #1d2740; border-color: #5b8cff; }
-.model-tile.last { border-color: #5b8cff; }
-.model-picture { display: block; height: 96dp; line-height: 96dp; }
-.model-picture img { max-width: 180dp; max-height: 96dp; vertical-align: middle; }
-.model-name { display: block; margin-top: 6dp; font-size: 14dp; color: #e8ecf3; }
-/* "last used": a badge in the tile's corner, so every tile is the same height */
-.model-hint {
-  position: absolute;
-  top: 7dp;
-  right: 8dp;
-  padding: 1dp 7dp;
-  border-radius: 8dp;
-  background-color: #5b8cff;
-  font-size: 10dp;
-  color: #ffffff;
-}
 /* Keep both lists independent so a long ROM list never pushes the machine selector away. */
 .firmware {
   display: flex;
@@ -372,33 +350,6 @@ body {
 .fw-empty { padding: 32dp; text-align: center; color: #a1acc0; }
 .fw-foot { text-align: center; }
 .fw-foot.message { color: #a6c2ff; font-weight: 600; }
-.footer .link { color: #8b95a7; cursor: pointer; }
-.footer .link:hover { color: #5b8cff; }
-
-.card.unavailable { cursor: unavailable; }
-.card.unavailable .card-name, .card.unavailable .card-system { color: #566074; }
-.card.unavailable:hover, .card.unavailable:focus {
-  background-color: #171d2a;
-  border-color: #283044;
-  transform: none;
-}
-
-.badge {
-  margin-top: 12dp;
-  display: inline-block;
-  padding: 3dp 9dp;
-  border-radius: 9dp;
-  background-color: #222a3b;
-  font-size: 11dp;
-  font-weight: 600;
-  color: #8b95a7;
-}
-
-.footer {
-  margin-top: 48dp;
-  font-size: 12dp;
-  color: #566074;
-}
 
 /* ---- in-game overlay ------------------------------------------------------------------------ */
 
@@ -1439,6 +1390,42 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.zx-plus .lg-main1 { bottom: 3dp; font-size: 14dp; font-weight: 700; }
 .osk.zx-plus .lg-main1.word { top: 0; bottom: 0; padding-top: 21dp; font-size: 9dp; line-height: 10dp; white-space: normal; }
 
+/* The Timex 2068s (cream keys on silver) and the TC2048 (cream keys on black): 42 keys, the symbol white on a black strip across the
+   key's foot, the other legends on the case above and below */
+.osk.timex-2068, .osk.timex-2048 { padding: 6dp 14dp 4dp 14dp; }
+.osk.timex-2068 { background-color: #b9bbbdf5; border-color: #8c8f92; }
+.osk.timex-2048 { background-color: #17171bf5; border-color: #35353c; }
+.osk.timex-2068 .osk-row, .osk.timex-2048 .osk-row { height: 56dp; padding-top: 25dp; }
+.osk.timex-2068 .osk-key, .osk.timex-2048 .osk-key {
+  height: 42dp;
+  margin-right: 12dp;
+  border-radius: 4dp;
+}
+.osk.timex-2068 .osk-key { background-color: #d9d4c4; border: 1dp #8f8a7c; color: #101010; }
+.osk.timex-2068 .osk-key:hover { background-color: #e9e4d4; }
+.osk.timex-2048 .osk-key { background-color: #ece8d8; border: 1dp #a9a595; color: #101010; }
+.osk.timex-2048 .osk-key:hover { background-color: #fbf8ea; }
+.osk.timex-2068 .osk-key.down, .osk.timex-2048 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.timex-2068 .lg-main1, .osk.timex-2048 .lg-main1 { left: 5dp; top: 1dp; font-size: 13dp; font-weight: 700; color: #101010; }
+.osk.timex-2068 .lg-main1.word, .osk.timex-2048 .lg-main1.word {
+  left: 0; right: 0; top: 8dp; font-size: 9dp; line-height: 11dp; white-space: normal; text-align: center;
+}
+.osk.timex-2068 .lg-middle1, .osk.timex-2048 .lg-middle1 {
+  left: 0; right: 0; top: 14dp; font-size: 8.5dp; text-align: center; color: #101010;
+}
+.osk.timex-2068 .lg-topright1, .osk.timex-2048 .lg-topright1 { right: 5dp; top: 4dp; }
+.osk.timex-2068 .lg-topright1 .gfx, .osk.timex-2048 .lg-topright1 .gfx { right: 0; top: 0; border: 1dp #6b675b; }
+.osk.timex-2068 .lg-bottomright1, .osk.timex-2048 .lg-bottomright1 {
+  left: 3dp; right: 3dp; bottom: 3dp; height: 11dp; line-height: 11dp;
+  font-size: 9dp; text-align: center; background-color: #151515; color: #ffffff;
+}
+.osk.timex-2068 .lg-above1, .osk.timex-2048 .lg-above1 { left: -6dp; right: -6dp; bottom: 52dp; font-size: 8dp; text-align: center; }
+.osk.timex-2068 .lg-above2, .osk.timex-2048 .lg-above2 { left: -6dp; right: -6dp; bottom: 43dp; font-size: 8dp; text-align: center; }
+.osk.timex-2068 .lg-below1, .osk.timex-2048 .lg-below1 { left: -6dp; right: -6dp; top: 42dp; font-size: 8dp; text-align: center; }
+.osk.timex-2068 .lg-above2, .osk.timex-2068 .lg-below1 { color: #101010; }
+.osk.timex-2068 .lg-above1 { background-color: #151515; color: #ffffff; }
+.osk.timex-2048 .lg-above1, .osk.timex-2048 .lg-above2, .osk.timex-2048 .lg-below1 { color: #ffffff; }
+
 /* +2 (grey) and +2A / +3 (black): plain keys, the symbol above the character */
 .osk.zx-plus2 { background-color: #6c6f73f2; border-color: #7e8186; }
 .osk.zx-plus3 { background-color: #1a1b1df2; border-color: #2c2e33; }
@@ -1585,6 +1572,23 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.atom .lg-main1 { left: 7dp; bottom: 5dp; font-size: 15dp; }
 .osk.atom .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
 
+.osk.pravetz82 { background-color: #e3bf7df5; border-color: #a5803f; }
+.osk.pravetz8m { background-color: #c4bfb7f5; border-color: #87827a; }
+.osk.pravetz82 .osk-row, .osk.pravetz8m .osk-row { height: 50dp; }
+.osk.pravetz82 .osk-key { background-color: #1d1e24; border: 1dp #4a4b55; border-radius: 3dp; color: #f2f2ee; }
+.osk.pravetz8m .osk-key { background-color: #e2dfd8; border: 1dp #a29d94; border-radius: 3dp; color: #26262a; }
+.osk.pravetz82 .osk-label { color: #f2f2ee; }
+.osk.pravetz8m .osk-label { color: #26262a; }
+.osk.pravetz82 .osk-key.modifier { background-color: #7c7f88; border-color: #a3a6ae; }
+.osk.pravetz8m .osk-key.modifier { background-color: #d2cec5; }
+.osk.pravetz82 .osk-key:hover { background-color: #3b3d49; }
+.osk.pravetz8m .osk-key:hover { background-color: #f5f3ee; }
+.osk.pravetz82 .osk-key.down, .osk.pravetz8m .osk-key.down { background-color: #d8921f; border-color: #f5c674; }
+.osk.pravetz82 .lg-main1, .osk.pravetz8m .lg-main1 { left: 7dp; bottom: 4dp; font-size: 15dp; }
+.osk.pravetz82 .lg-main1.word, .osk.pravetz8m .lg-main1.word {
+  left: 0; right: 0; bottom: 17dp; font-size: 10dp; text-align: center;
+}
+.osk.pravetz82 .lg-top1, .osk.pravetz8m .lg-top1 { left: 7dp; top: 3dp; font-size: 14dp; }
 .osk.apple2, .osk.apple2e { background-color: #a99a76; border-color: #74694e; }
 .osk.apple2 .osk-row, .osk.apple2e .osk-row { height: 48dp; }
 .osk.apple2 .osk-key, .osk.apple2e .osk-key {
@@ -1811,27 +1815,6 @@ body .dropdown-sheet {
 .viewer-prev { left: 18dp; top: 50%; margin-top: -22dp; }
 .viewer-next { right: 18dp; top: 50%; margin-top: -22dp; }
 .viewer-close { right: 18dp; top: 18dp; font-size: 24dp; }
-
-/* ---- the lettering on the TV or monitor around the picture (Ui::set_bezel_text) --------------- */
-
-.bz { position: absolute; white-space: nowrap; pointer-events: none; font-weight: 600; }
-.bz.centred { text-align: center; }
-.bz.logo { font-family: Inter; font-weight: 700; }
-.bz.boxed { border: 1.5px #e8e8e8; padding: 0 0.25em; }
-/* the TV's VITRINE in the logo's typeface and tracking (docs/branding.md): Inter Display Bold, 8dp at
-   54dp in the launcher */
-.bz.tv-logo { font-family: "Inter Display"; font-weight: 700; letter-spacing: 0.15em; }
-/* the tracking follows the last letter too: half of it again on the left keeps the word itself centred */
-.bz.tv-logo.centred { box-sizing: border-box; padding-left: 0.15em; }
-.bz.monitor-logo { font-family: Anton; font-weight: 400; }
-/* a model plate's print: bold and a little tracked, so it reads at a few pixels high */
-.bz.plate { font-family: Inter; font-weight: 700; letter-spacing: 0.06em; }
-.bz.plate.centred { box-sizing: border-box; padding-left: 0.06em; }
-/* a maker's badge: heavy display letters, slightly tight, with a faint shadow as printed on a plate */
-.bz.maker { font-family: "Inter Display"; font-weight: 700; letter-spacing: -0.01em; font-effect: shadow(1px 1px #00000040); }
-/* in outline: the outline effect paints a thickened copy of each letter behind it, so the letters are
-   filled with the badge's own colour (bezel.h) and the white edge reads as an outline */
-.bz.monitor-logo.outline { font-effect: outline(1.5px #f2f2f2); }
 
 /* ---- the tape panel (tape.rml): docked beside the picture or floating over it ---------------- */
 
@@ -2168,6 +2151,18 @@ body .dropdown-sheet {
 .osk.mz80k .osk-label, .osk.mz700 .osk-key.modifier .osk-label, .osk.mz700 .osk-key.accent .osk-label,
 .osk.mz700 .osk-key.down .osk-label, .osk.mz700 .osk-key:hover .osk-label { color: #ffffff; }
 .osk.mz700 .osk-alt { color: #c0392b; }
+.osk.mz1500 { background-color: #2b3340f5; border-color: #171c24; }
+.osk.mz1500 .osk-row { height: 50dp; }
+.osk.mz1500 .osk-key { background-color: #e8dcae; border: 1dp #b5a878; border-radius: 3dp; color: #24262a; }
+.osk.mz1500 .osk-label { color: #24262a; }
+.osk.mz1500 .osk-key.modifier { background-color: #cfcab6; border-color: #97937f; }
+.osk.mz1500 .osk-key.accent { background-color: #2f62a8; border-color: #1f4478; }
+.osk.mz1500 .osk-key.accent .osk-label { color: #ffffff; }
+.osk.mz1500 .osk-key:hover { background-color: #f6eecb; }
+.osk.mz1500 .osk-key.accent:hover { background-color: #4b7fc6; }
+.osk.mz1500 .osk-key.down { background-color: #ba4027; border-color: #e88a72; }
+.osk.mz1500 .lg-main1 { left: 7dp; bottom: 3dp; font-size: 15dp; font-weight: bold; }
+.osk.mz1500 .lg-top1 { left: 8dp; top: 1dp; font-size: 11dp; }
 
 .osk.pc88 { background-color: #c8c3b6; border-color: #898579; }
 .osk.pc88 .osk-row { height: 48dp; }
@@ -2362,6 +2357,17 @@ body .dropdown-sheet {
 .osk.zx81 .lg-main1.word { font-size: 8dp; bottom: 11dp; }
 .osk.zx81 .lg-top1 { left: 4dp; top: 2dp; font-size: 8dp; color: #b2d7ee; }
 .osk.zx81 .lg-bottomright1 { right: 3dp; bottom: 1dp; font-size: 7dp; color: #ed9d83; }
+
+/* The Lambda 8300: green rubber keys on a dark panel in a cream case, SHIFT's words in the panel's green. */
+.osk.lambda8300 { background-color: #16292af2; border-color: #d8cba6; }
+.osk.lambda8300 .osk-row { height: 46dp; }
+.osk.lambda8300 .osk-key { border-radius: 5dp; background-color: #226b4c; border-color: #3b8f69; color: #f2f5ee; }
+.osk.lambda8300 .osk-key:hover { background-color: #2c8560; }
+.osk.lambda8300 .osk-key.down { background-color: #4fb888; border-color: #c6f3dc; }
+.osk.lambda8300 .lg-main1 { left: 7dp; bottom: 5dp; font-size: 16dp; font-weight: bold; }
+.osk.lambda8300 .lg-main1.word { font-size: 9dp; bottom: 11dp; }
+.osk.lambda8300 .lg-top1 { left: 5dp; top: 2dp; font-size: 8dp; color: #a9d8bf; }
+.osk.lambda8300 .lg-topright1 { right: 6dp; top: 4dp; font-size: 12dp; color: #f2f5ee; }
 
 
 /* Jupiter Cantab's Jupiter Ace: grey keys on a black case, the symbol-shift legends in red at the top right
@@ -2712,3 +2718,81 @@ body .dropdown-sheet {
 .osk.hector .osk-alt { color: #f0b34a; height: 12dp; padding-top: 2dp; font-size: 8dp; }
 .osk.hector .osk-label { font-size: 11dp; line-height: 12dp; }
 .osk.hector .osk-key.modifier .osk-label { font-size: 9dp; }
+
+/* ---- the session's timeline (timeline.rml) ---- */
+timelinepicture { display: block; }
+#timeline { width: 100%; height: 100%; pointer-events: none; }
+#timeline-strip {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  padding: 8dp 14dp 10dp 14dp;
+  background-color: #0d111af0;
+  border-top: 1dp #1f2738;
+  pointer-events: auto;
+}
+.tl-head { display: flex; flex-direction: row; align-items: center; height: 28dp; }
+.tl-time { font-size: 15dp; font-weight: 600; color: #ffffff; white-space: nowrap; }
+.tl-length { font-size: 12dp; font-weight: 400; color: #8b95a7; }
+.tl-takes { display: flex; flex-direction: row; margin-left: 14dp; overflow: hidden; }
+.tl-take {
+  padding: 2dp 9dp; margin-right: 4dp; border-radius: 6dp; font-size: 11dp; white-space: nowrap;
+  background-color: #1d2536; color: #8b95a7; cursor: pointer;
+}
+.tl-take:hover { color: #ffffff; }
+.tl-take.current { background-color: #3a4560; color: #ffffff; }
+.tl-note { flex: 1; margin: 0 14dp; font-size: 11dp; color: #8b95a7; white-space: nowrap; overflow: hidden; }
+.tl-tools { display: flex; flex-direction: row; align-items: center; white-space: nowrap; }
+.tl-pictures { display: flex; flex-direction: row; margin-top: 6dp; overflow: hidden; }
+.tl-cell { flex: 1 1 0; margin-right: 4dp; border: 1dp #1f2738; border-radius: 4dp; cursor: pointer; position: relative; }
+.tl-cell:hover { border-color: #5b8cff; }
+.tl-cell.current { border-color: #ffffff; }
+.tl-cell timelinepicture { width: 100%; height: 78dp; }
+.tl-cell-time {
+  position: absolute; right: 2dp; bottom: 2dp; padding: 0 4dp; border-radius: 3dp;
+  background-color: #0b0e14c0; font-size: 10dp; color: #c9d1e0;
+}
+.tl-bar { position: relative; height: 18dp; margin-top: 6dp; cursor: pointer; drag: drag; }
+.tl-track { position: absolute; left: 0; right: 0; top: 7dp; height: 4dp; border-radius: 2dp; background-color: #2b3449; }
+.tl-range { position: absolute; top: 5dp; height: 8dp; border-radius: 2dp; background-color: #5b8cff80; }
+.tl-mark { position: absolute; top: 5dp; width: 2dp; height: 8dp; background-color: #5fdf7f; }
+.tl-mark.branch { background-color: #ffb454; }
+.tl-head-line { position: absolute; top: 0; width: 3dp; height: 18dp; margin-left: -1dp; border-radius: 1dp; background-color: #ffffff; }
+.tl-preview {
+  position: absolute; bottom: 150dp; width: 240dp; margin-left: -120dp; padding: 4dp;
+  background-color: #0d111af0; border: 1dp #3a4560; border-radius: 6dp; pointer-events: none;
+}
+.tl-preview timelinepicture { width: 100%; height: 174dp; }
+.tl-preview-time { text-align: center; font-size: 12dp; color: #ffffff; }
+
+/* ---- Re-shoot (reshoot.rml): a movie filmed again in other looks ------------------------------------ */
+
+.rs-window { width: 940dp; margin-left: -470dp; top: 54dp; margin-top: 0; max-height: 88%; }
+.rs-window .tape-top { align-items: center; }
+.rs-window .tape-top .button { margin-right: 10dp; }
+.rs-body { display: flex; margin-top: 14dp; }
+.rs-stage { width: 560dp; flex: 0 0 560dp; }
+.rs-frame { width: 560dp; height: 315dp; background-color: #05070b; border-radius: 6dp; text-align: center; overflow: hidden; }
+.rs-picture { height: 315dp; max-width: 560dp; }
+.rs-time { display: flex; justify-content: center; align-items: center; margin-top: 10dp; }
+.rs-time .button { margin: 0 3dp; padding: 4dp 9dp; font-size: 12dp; }
+.rs-clock { width: 90dp; text-align: center; font-size: 16dp; font-weight: 600; color: #e8ecf3; }
+.rs-clock.seeking { color: #6f7a90; }
+.rs-looks { flex: 1; margin-left: 16dp; }
+.rs-look { display: flex; align-items: center; padding: 5dp; margin-bottom: 4dp; border-radius: 6dp; border: 1dp #00000000; cursor: pointer; }
+.rs-look:hover { background-color: #1a2030; }
+.rs-look.shown { background-color: #1a2234; border-color: #5b8cff; }
+.rs-thumb { width: 80dp; height: 45dp; flex: 0 0 80dp; text-align: center; background-color: #05070b; border-radius: 3dp; overflow: hidden; }
+.rs-thumb img { height: 45dp; max-width: 80dp; }
+.rs-words { flex: 1; margin-left: 9dp; }
+.rs-name { font-size: 13dp; font-weight: 600; color: #e8ecf3; }
+.rs-size { font-size: 11dp; color: #8b95a7; }
+.rs-about { font-size: 11dp; color: #9aa3b5; }
+.rs-tick {
+  width: 20dp; height: 20dp; flex: 0 0 20dp; margin-left: 8dp; box-sizing: border-box; border: 1dp #3a4358; border-radius: 5dp;
+  text-align: center; font-size: 13dp; line-height: 18dp; color: #00000000;
+}
+.rs-tick:hover { border-color: #5b8cff; }
+.rs-tick.on { background-color: #5b8cff; border-color: #5b8cff; color: #ffffff; }
+.rs-jobs { margin-top: 12dp; }
+.rs-job { margin-bottom: 6dp; font-size: 12dp; color: #c9d1e0; }
+.rs-job-state { margin-left: 10dp; color: #9aa3b5; }

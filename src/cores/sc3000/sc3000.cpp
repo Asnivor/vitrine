@@ -967,7 +967,8 @@ public:
       if (index >= sf_disks_.entries().size() || !sf_disks_.entries()[index].value->has_writes()) {
         return std::nullopt;
       }
-      return Written{sf7_from_flux(*sf_disks_.entries()[index].value), "sf7"};
+      const auto& disk = *sf_disks_.entries()[index].value;
+      return devices::checked_disk(disk, sf7_from_flux(disk), "sf7", load_sf7);
     }
     if (slot != kTapeSlot || !machine_.keyboard || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
@@ -1456,8 +1457,17 @@ public:
                                 "The Sega SC-3000 and SC-3000H computers and the SG-1000 and SG-1000 II consoles: "
                                 "cartridges (SC-3000 BASIC and the game library), the SK-1100 keyboard, joysticks, "
                                 "TMS9918A/TMS9929A video, SN76489 sound and cassettes.",
-                                "Sega"};
+                                "Sega", 1983};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.58 MHz", "Texas Instruments TMS9918A", "Texas Instruments SN76489A", "2K",
+         "cartridge, cassette, 3-inch disk (NEC uPD765A)"},
+        {"SC-3000PAL", "", "Texas Instruments TMS9929A", "", "", ""},
+        {"SG-1000|SG-1000II", "", "", "", "1K", "cartridge"},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

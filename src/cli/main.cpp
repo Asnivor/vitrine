@@ -25,9 +25,16 @@
 #include "cores/zx81/zx81_disk.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 #include "host/media/media_files.h"
+#include "host/shelf/start_game.h"
 #include "host/midi/midi_file.h"
 #include "host/printer/dot_printout.h"
+#ifdef VITRINE_CLI_FILM
+#include "frontend/filmed_picture.h"
+#include "frontend/monitors.h"
+#endif
 #include "host/avdump/av_dump.h"
+#include "host/avdump/dump_settings.h"
+#include "host/avdump/ffmpeg_tool.h"
 #include "host/artwork/artwork_service.h"
 #include "host/core_settings.h"
 #include "cores/jukebox/ay_file.h"
@@ -43,9 +50,16 @@
 #include "host/movie/movie.h"
 #include "host/runner.h"
 #include "host/session.h"
+#include "host/startup_screen.h"
 #include "host/state/codec.h"
 #include "host/state/savestate_file.h"
 #include "host/trace/trace_logger.h"
+#include "host/video/picture_crop.h"
+#include "jukebox/player.h"
+#include "jukebox/rip/rip.h"
+#include "jukebox/rip/sid_ripper.h"
+#include "jukebox/rip/vgm_recorder.h"
+#include "jukebox/track.h"
 
 #include <algorithm>
 #include <atomic>
@@ -61,6 +75,9 @@
 #include <stdexcept>
 #include <fstream>
 #include <optional>
+#include <set>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -100,6 +117,9 @@ constexpr const char* kUsage = R"(usage:
                                                zip of them) are each scanned, and repeated tunes dropped
   vitrine-cli firmware [--core <id>] [--markdown]  list each core's firmware and where it resolves
                                                (--markdown: every declaration as docs/firmware.md's tables)
+  vitrine-cli shelf <folder>...                  the games in folders, with the machine each is for
+  vitrine-cli startup-screen --core <id> <out.png> [--sync k=v] [--frames N]
+                                               the machine's start-up screen, as the start screen takes it
   vitrine-cli disassemble --core <id> --from A --to B [--frames N] [--media slot=path] [--trace out.txt]
                                                a listing of the CPU's view of memory from A to B (hex),
                                                after running N frames (default 0), as the debugger shows
@@ -125,6 +145,12 @@ constexpr const char* kUsage = R"(usage:
                                                option, else 3" sides out-1.dsk, out-2.dsk...).
                                                --screen S.scr: the loading screen to show (6912 bytes)
 
+  vitrine-cli dump-settings                    every video dump setting, writer and ffmpeg format
+  vitrine-cli syncless-export <name.syncless.txt> <video> [--dump-set key=value]...
+                                               a syncless recording made into one video
+  vitrine-cli get-ffmpeg                       download ffmpeg (Windows) for dumping video, checked against
+                                               its published digest, into userdata/ffmpeg
+
 options:
   --sync key=value        set a sync setting (repeatable)
   --setting key=value     set a cosmetic setting (repeatable; run only)
@@ -143,12 +169,17 @@ options:
   --vgm PATH              run: record the sound chips as a VGM log (.vgz: gzipped); the SAM's SAA
   --vgm-mode whole|rip    whole: everything run (default); rip: from the first sound, one time
                           round the music's loop, with the loop point set
+  --image-changes MODE    run: writes to disk images of 256 MB and up: keep (in IMAGE.vtd, put back next time) or
+                          write (into the image too, at the end); without it they are dropped
   --save-snapshot PATH    run: then one more frame, and the machine as the system's snapshot file
                           (a ZX Spectrum's .z80), as at the start of that frame's first instruction
   --trace PATH            run/play: write a CPU trace (BizHawk's format; large: keep runs short)
   --script FILE.lua       run: drive the core with a Lua script (stops when it ends;
                           --frames then defaults to unlimited); client.exit(n) sets the exit code
   --userdata key=value    values for the script's userdata.get (repeatable)
+  --look-ahead N          look N frames ahead after every frame, as instant response does (a check: the digest must
+                          stay the same)
+  --game FILE             a game's file: run it on the machine it is for (give several for its disks or sides)
   --media slot=PATH       insert a medium before the first frame; repeating it for a slot (or
                           a zip of several) queues the rest behind the first
   --address A             serve: address to listen on (default 127.0.0.1)
@@ -158,8 +189,18 @@ options:
                           the bundled firmware/ is always searched after it
   --dump PATH             run/play: write the video and audio (.mkv/.mp4/... via ffmpeg,
                           .png for a numbered PNG sequence plus .wav, .wav for audio only)
-  --dump-format F         auto|ffmpeg|png|wav (default auto: from the extension)
-  --ffmpeg PATH           the ffmpeg executable (default: found on the PATH)
+  --dump-type WRITER      write it with one of BizHawk's writers or Vitrine's (see dump-settings)
+  --dump-set key=value    set a video dump setting (repeatable), e.g. --dump-set ffmpeg_format=WebM
+  --dump-length N         dump only the first N frames
+  --dump-frames N,N,...   dump only these frames
+  --dump-crop WxH+X+Y     dump only that part of the picture (in its own pixels); a dump of a machine
+                          whose borders are cropped (--setting borders=crop) ends by printing the area
+  --film LOOK             dump the picture filmed again: clean, monitor, monitor4k, case, sharp4k or vertical
+                          (docs/re-shoot.md; needs a graphics card, no window)
+  --film-set key=value    change something of the look (repeatable): width, height, monitor=machine|none,
+                          fit=picture|chin|case, style=sharp|rounded|crt, tube_mask, integer_scaling
+  --dump-format F         auto|ffmpeg|png|wav (default auto: from the extension), without the settings above
+  --ffmpeg PATH           the ffmpeg executable (default: get-ffmpeg's, or found on the PATH)
   --video-args "ARGS"     ffmpeg video codec options (default libx264 crf 16)
   --audio-args "ARGS"     ffmpeg audio codec options (default flac)
 
@@ -185,12 +226,15 @@ struct Args {
   std::string printer_path;
   std::string midi_path;
   std::string save_snapshot_path;
+  host::ImageChangesPolicy image_changes;
   std::string vgm_path;
   std::string vgm_mode = "whole";
   std::string trace_path;
   std::string script;
   std::vector<std::string> userdata;
   std::vector<std::string> media;
+  std::vector<std::string> game;
+  int look_ahead = 0;
   std::string address = "127.0.0.1";
   std::uint16_t port = 47800;
   std::uint64_t watchdog_seconds = 0;
@@ -198,6 +242,12 @@ struct Args {
   std::string movie;
   std::string dump;
   std::string dump_format = "auto";
+  std::vector<std::string> dump_set;
+  std::string film;
+  std::vector<std::string> film_set;
+  std::optional<std::uint64_t> dump_length;
+  std::set<std::uint64_t> dump_frames;
+  std::optional<emu::VideoView::Area> dump_crop;
   std::string ffmpeg;
   std::string video_args;
   std::string audio_args;
@@ -256,8 +306,18 @@ Args parse_args(int argc, char** argv) {
       args.script = value();
     } else if (opt == "--userdata") {
       args.userdata.emplace_back(value());
+    } else if (opt == "--look-ahead") {
+      args.look_ahead = static_cast<int>(parse_u64(opt, value()));
+    } else if (opt == "--game") {
+      args.game.emplace_back(value());
     } else if (opt == "--media") {
       args.media.emplace_back(value());
+    } else if (opt == "--image-changes") {
+      const auto what = value();
+      if (what != "keep" && what != "write") {
+        throw UsageError{"--image-changes is keep or write"};
+      }
+      args.image_changes = {true, what == "write"};
     } else if (opt == "--address") {
       args.address = value();
     } else if (opt == "--port") {
@@ -305,8 +365,33 @@ Args parse_args(int argc, char** argv) {
       args.trace_path = value();
     } else if (opt == "--firmware-dir") {
       args.firmware_dir = value();
-    } else if (opt == "--dump") {
+    } else if (opt == "--dump-type") {
+      args.dump_set.push_back("writer=" + std::string(value()));
+    } else if (opt == "--dump-set") {
+      args.dump_set.emplace_back(value());
+    } else if (opt == "--film") {
+      args.film = value();
+    } else if (opt == "--film-set") {
+      args.film_set.emplace_back(value());
+    } else if (opt == "--dump-length") {
+      args.dump_length = parse_u64(opt, value());
+    } else if (opt == "--dump-frames") {
+      std::istringstream list{std::string(value())};
+      for (std::string number; std::getline(list, number, ',');) {
+        args.dump_frames.insert(parse_u64(opt, number));
+      }
+    } else if (opt == "--dump" || opt == "--dump-name") {
       args.dump = value();
+    } else if (opt == "--dump-crop") {
+      // WxH+X+Y, in the picture's pixels
+      const std::string text(value());
+      emu::VideoView::Area a;
+      int used = 0;
+      if (std::sscanf(text.c_str(), "%dx%d+%d+%d%n", &a.w, &a.h, &a.x, &a.y, &used) != 4 ||
+          used != static_cast<int>(text.size()) || a.w <= 0 || a.h <= 0 || a.x < 0 || a.y < 0) {
+        throw UsageError{"--dump-crop expects WxH+X+Y"};
+      }
+      args.dump_crop = a;
     } else if (opt == "--dump-format") {
       args.dump_format = value();
     } else if (opt == "--ffmpeg") {
@@ -337,13 +422,15 @@ Args parse_args(int argc, char** argv) {
         throw UsageError{std::string(opt) + " expects a hexadecimal address"};
       }
       (opt == "--from" ? args.from : args.to) = v;
-    } else if (args.command == "jukebox" && !opt.starts_with("--")) {
+    } else if ((args.command == "jukebox" || args.command == "shelf") && !opt.starts_with("--")) {
       args.positional.emplace_back(opt);
-    } else if ((args.command == "tape-to-disk" || args.command == "snapshot-to-disk" || args.command == "tape-screen") &&
+    } else if ((args.command == "tape-to-disk" || args.command == "snapshot-to-disk" || args.command == "tape-screen" ||
+                args.command == "syncless-export") &&
                !args.movie.empty() && args.output.empty() && !opt.starts_with("--")) {
       args.output = opt;
     } else if ((args.command == "play" || args.command == "artwork" || args.command == "disk-info" ||
-                args.command == "tape-to-disk" || args.command == "snapshot-to-disk" || args.command == "tape-screen") &&
+                args.command == "tape-to-disk" || args.command == "snapshot-to-disk" || args.command == "tape-screen" ||
+                args.command == "syncless-export" || args.command == "startup-screen") &&
                args.movie.empty() && !opt.starts_with("--")) {
       args.movie = opt;
     } else {
@@ -893,6 +980,12 @@ int cmd_list_cores() {
   for (const auto* f : cores::all_cores()) {
     const auto& info = f->info();
     std::printf("%s  -  %s\n  %s\n", info.id.c_str(), info.system.c_str(), info.description.c_str());
+    if (!f->parts().empty()) {
+      const auto* field = host::model_field(*f);
+      for (const auto& model : field != nullptr ? field->options : std::vector<emu::SettingOption>{{"", ""}}) {
+        std::printf("    parts     %s: %s\n", model.value.c_str(), host::parts_text(host::model_parts(*f, model.value)).c_str());
+      }
+    }
     list_schema("--sync   ", f->sync_schema());
     list_schema("--setting", f->settings_schema());
   }
@@ -945,6 +1038,15 @@ private:
   std::thread thread_;
 };
 
+// --image-changes: what the machine wrote to its large images, saved however the run ends.
+struct ImageChangesAtEnd {
+  host::Session& session;
+  ~ImageChangesAtEnd() {
+    session.save_image_changes(true);
+    session.write_images();
+  }
+};
+
 void insert_media(host::Session& session, const std::vector<std::string>& media) {
   for (const auto& m : media) {
     const auto eq = m.find('=');
@@ -968,11 +1070,36 @@ void insert_media(host::Session& session, const std::vector<std::string>& media)
   }
 }
 
-std::unique_ptr<host::AvDumper> make_dumper(const Args& args) {
+std::filesystem::path ffmpeg_folder() { return g_exe_dir / "userdata" / "ffmpeg"; }
+
+std::string ffmpeg_path(const Args& args) {
+  return args.ffmpeg.empty() ? host::find_ffmpeg(ffmpeg_folder()) : args.ffmpeg;
+}
+
+host::DumpSettings make_dump_settings(const Args& args) {
+  emu::SettingsValues values(host::dump_schema());
+  for (const auto& assignment : args.dump_set) {
+    values.set_assignment(assignment);
+  }
+  auto settings = host::dump_settings(values);
+  if (settings.capture_osd || settings.crop) {
+    throw UsageError{
+        "capture_osd and crop follow the window, which vitrine-cli hasn't got (--dump-crop names an area)"};
+  }
+  return settings;
+}
+
+// `movie`: the one being played, for the writers that keep its details.
+std::unique_ptr<host::AvDumper> make_dumper(const Args& args, const std::optional<host::DumpMovie>& movie = {}) {
   if (args.dump.empty()) {
     return nullptr;
   }
   const std::filesystem::path path = args.dump;
+  if (!args.dump_set.empty()) {
+    const auto settings = make_dump_settings(args);
+    return std::make_unique<host::AvDumper>(host::make_dump_writer(settings, path, ffmpeg_path(args), movie),
+                                            settings.dumper_options());
+  }
   std::string format = args.dump_format;
   if (format == "auto") {
     const auto ext = path.extension().string();
@@ -987,25 +1114,110 @@ std::unique_ptr<host::AvDumper> make_dumper(const Args& args) {
   if (format != "ffmpeg") {
     throw UsageError{"--dump-format expects auto, ffmpeg, png or wav"};
   }
-  const std::string ffmpeg = args.ffmpeg.empty() ? host::find_ffmpeg() : args.ffmpeg;
+  const std::string ffmpeg = ffmpeg_path(args);
   if (ffmpeg.empty()) {
-    throw std::runtime_error("ffmpeg was not found on the PATH (use --ffmpeg, or dump .png or .wav)");
-  }
-  if (args.video_args.empty() && args.audio_args.empty()) {
-    return std::make_unique<host::AvDumper>(host::make_ffmpeg_writer(path, ffmpeg));
+    throw std::runtime_error("ffmpeg was not found (use get-ffmpeg or --ffmpeg, or dump .png or .wav)");
   }
   return std::make_unique<host::AvDumper>(host::make_ffmpeg_writer(
-      path, ffmpeg, args.video_args.empty() ? "-c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p" : args.video_args,
-      args.audio_args.empty() ? "-c:a flac" : args.audio_args));
+      path, ffmpeg,
+      (args.video_args.empty() ? std::string(host::kHighQualityVideo) : args.video_args) + " " +
+          (args.audio_args.empty() ? std::string(host::kLosslessSound) : args.audio_args)));
 }
 
-void dump_frame(host::AvDumper* dumper, host::Session& session) {
-  if (dumper != nullptr) {
-    dumper->add(session.core().video(), session.core().audio(), session.core().refresh_rate());
+// The machine's picture filmed again, if --film asks for it.
+std::function<emu::VideoView(const emu::VideoView&)> make_film(const Args& args, const host::Session& session) {
+  if (args.film.empty() && args.film_set.empty()) {
+    return {};
   }
+  const auto* preset = host::find_film_preset(args.film.empty() ? "monitor" : args.film);
+  if (preset == nullptr) {
+    throw UsageError{"--film expects clean, monitor, monitor4k, case, sharp4k or vertical"};
+  }
+  auto values = host::film_values(preset->look);
+  for (const auto& assignment : args.film_set) {
+    values.set_assignment(assignment);
+  }
+  const auto look = host::film_look(values);
+  if (!look.filmed || args.dump.empty()) {
+    return {};
+  }
+#ifdef VITRINE_CLI_FILM
+  struct Film {
+    frontend::FilmDevice device;
+    frontend::FilmedPicture picture{device.get(), frontend::find_ui_dir(), false};
+  };
+  const auto film = std::make_shared<Film>();
+  film->picture.set_look(look, frontend::machine_monitor(session.factory().info().id, session.sync_settings(), session.settings()));
+  return [film](const emu::VideoView& video) { return film->picture.film(video); };
+#else
+  (void)session;
+  throw std::runtime_error("this vitrine-cli was built without the window's drawing: --film isn't in it");
+#endif
 }
 
-void finish_dump(host::AvDumper* dumper, const Args& args) {
+// `crop` follows the picture as the window's would (each frame, dumped or not), for finish_dump to report.
+void dump_frame(host::AvDumper* dumper, host::Session& session, const Args& args, host::PictureCrop& crop,
+                const std::function<emu::VideoView(const emu::VideoView&)>& film = {}) {
+  if (dumper == nullptr) {
+    return;
+  }
+  (void)crop.frame(session.core().video());
+  const auto number = session.core().counters().frame;
+  if ((args.dump_length && dumper->frames_added() >= *args.dump_length) ||
+      (!args.dump_frames.empty() && !args.dump_frames.contains(number))) {
+    return;
+  }
+  const auto whole = session.core().video();
+  const auto video = args.dump_crop ? host::crop_view(whole, *args.dump_crop) : whole;
+  dumper->add(film ? film(video) : video, session.core().audio(),
+              session.core().refresh_rate(), number);
+}
+
+int cmd_dump_settings() {
+  std::printf("writers (writer=ID):\n");
+  for (const auto& w : host::video_writers()) {
+    std::printf("  %-14s %s. %s\n", std::string(w.id).c_str(), std::string(w.name).c_str(),
+                std::string(w.description).c_str());
+  }
+  std::printf("\nffmpeg formats (ffmpeg_format=NAME):\n");
+  for (const auto& p : host::ffmpeg_presets()) {
+    std::printf("  %s%s: %s\n      %s\n", std::string(p.name).c_str(), p.vitrine ? " (Vitrine's)" : "",
+                std::string(p.description).c_str(), std::string(p.command).c_str());
+  }
+  std::printf("\nsettings:\n");
+  const emu::SettingsValues defaults(host::dump_schema());
+  for (const auto& field : host::dump_schema().fields()) {
+    std::string value;
+    if (field.type == emu::SettingType::Bool) {
+      value = defaults.get_bool(field.key) ? "true" : "false";
+    } else if (field.type == emu::SettingType::Int) {
+      value = std::to_string(defaults.get_int(field.key));
+    } else {
+      value = defaults.get_string(field.key);
+    }
+    std::printf("  %s=%s\n      %s\n", field.key.c_str(), value.c_str(), field.description.c_str());
+  }
+  return kExitOk;
+}
+
+int cmd_syncless_export(const Args& args) {
+  if (args.movie.empty() || args.output.empty()) {
+    throw UsageError{"syncless-export <name.syncless.txt> <video>"};
+  }
+  const auto frames = host::export_syncless(args.movie, make_dump_settings(args), args.output, ffmpeg_path(args));
+  std::printf("exported    %s: %llu video frames\n", args.output.c_str(), static_cast<unsigned long long>(frames));
+  return kExitOk;
+}
+
+int cmd_get_ffmpeg() {
+  const auto folder = ffmpeg_folder();
+  std::printf("downloading ffmpeg (%d MB) from %s\n", host::kFfmpegDownloadMegabytes, host::kFfmpegDownloadSite);
+  host::download_ffmpeg(folder);
+  std::printf("installed   %s\n", folder.string().c_str());
+  return kExitOk;
+}
+
+void finish_dump(host::AvDumper* dumper, const Args& args, const host::PictureCrop& crop) {
   if (dumper == nullptr) {
     return;
   }
@@ -1014,9 +1226,14 @@ void finish_dump(host::AvDumper* dumper, const Args& args) {
               static_cast<unsigned long long>(dumper->frames_written()),
               static_cast<unsigned long long>(dumper->frames_duplicated()),
               static_cast<unsigned long long>(dumper->frames_dropped()));
+  if (const auto& area = crop.current()) {
+    // What the window would crop to now, to give to a second run.
+    std::printf("picture     --dump-crop %dx%d+%d+%d leaves out the borders\n", area->w, area->h, area->x, area->y);
+  }
 }
 
-int cmd_run_script(const Args& args, host::Session& session, Watchdog& watchdog, host::AvDumper* dumper) {
+int cmd_run_script(const Args& args, host::Session& session, Watchdog& watchdog, host::AvDumper* dumper,
+                   host::PictureCrop& crop) {
   host::InputChain input(session.controller());
   automation::Api api(session, input);
   automation::LuaHost lua(api, [](std::string_view line) { std::printf("%.*s\n", static_cast<int>(line.size()), line.data()); });
@@ -1034,7 +1251,7 @@ int cmd_run_script(const Args& args, host::Session& session, Watchdog& watchdog,
     }
     lua.before_frame();
     session.run_frame(input.latch_overrides_only());
-    dump_frame(dumper, session);
+    dump_frame(dumper, session, args, crop);
     watchdog.tick();
     ++frames;
     lua.after_frame();
@@ -1049,6 +1266,10 @@ int cmd_serve(const Args& args) {
   host::Session session(factory, make_sync(factory, args.sync),
                         make_values(factory.settings_schema(), args.settings), session_options(factory, fw));
   insert_media(session, args.media);
+  if (!args.game.empty()) {
+    const std::vector<std::filesystem::path> files(args.game.begin(), args.game.end());
+    (void)host::insert_game(session, files);
+  }
   host::InputChain input(session.controller());
   automation::Api api(session, input);
   automation::RemoteServer server(args.address, args.port);
@@ -1265,14 +1486,22 @@ int cmd_run(const Args& args) {
       printer->flush();
     });
   }
-  DotPrintoutOut printout(session, args.printer_path);  // (not const: its sink adds to it)
+  DotPrintoutOut printout(session, args.printer_path); // (not const: its sink adds to it)
+  session.set_image_changes(args.image_changes);
+  const ImageChangesAtEnd image_changes{session};
   insert_media(session, args.media);
+  if (!args.game.empty()) {
+    const std::vector<std::filesystem::path> files(args.game.begin(), args.game.end());
+    (void)host::insert_game(session, files);
+  }
   const auto trace = make_trace(args, session);
   Watchdog watchdog(args.watchdog_seconds);
   const auto dumper = make_dumper(args);
+  const auto film = make_film(args, session);
+  host::PictureCrop crop;
   if (!args.script.empty()) {
-    const int code = cmd_run_script(args, session, watchdog, dumper.get());
-    finish_dump(dumper.get(), args);
+    const int code = cmd_run_script(args, session, watchdog, dumper.get(), crop);
+    finish_dump(dumper.get(), args, crop);
     if (!args.save_state_path.empty()) {
       host::save_state_file(session, args.save_state_path);
     }
@@ -1296,7 +1525,7 @@ int cmd_run(const Args& args) {
       }
       session.run_frame(input);
       if (dumper) {
-        dump_frame(dumper.get(), session);
+        dump_frame(dumper.get(), session, args, crop, film);
       }
       if (vgm) {
         vgm->frame_done();
@@ -1304,7 +1533,7 @@ int cmd_run(const Args& args) {
       watchdog.tick();
     }
     if (dumper) {
-      finish_dump(dumper.get(), args);
+      finish_dump(dumper.get(), args, crop);
     }
     if (vgm) {
       write_vgm(*vgm, factory, args);
@@ -1319,6 +1548,7 @@ int cmd_run(const Args& args) {
   options.frames = args.frames;
   options.input_seed = args.input_seed;
   options.record_frames = !args.record_path.empty();
+  options.look_ahead = args.look_ahead;
   const auto record = host::run(session, options);
 
   std::printf("core        %s\n", record.core.c_str());
@@ -1359,24 +1589,30 @@ int cmd_play(const Args& args) {
   host::Session session(*factory, emu::SettingsValues::from_json(factory->sync_schema(), movie.sync_settings),
                         make_values(factory->settings_schema(), args.settings), session_options(*factory, fw));
   const auto length = movie.frames.size();
+  host::DumpMovie details{movie.header("GameName"), movie.header("Author"), 0, movie.rerecords()};
+  if (const auto rate = session.core().refresh_rate(); rate.num > 0) {
+    details.length_ms = static_cast<std::uint64_t>(length) * 1000 * rate.den / rate.num;
+  }
   session.start_playback(std::move(movie), host::file_media_resolver(path.parent_path()));
   const auto trace = make_trace(args, session);
   Watchdog watchdog(args.watchdog_seconds);
-  const auto dumper = make_dumper(args);
+  const auto dumper = make_dumper(args, details);
+  const auto film = make_film(args, session);
+  host::PictureCrop crop;
   const std::uint64_t limit = args.frames_given ? args.frames : ~std::uint64_t{0};
   std::uint64_t frames = 0;
   // Playback supplies the input; the frame given here is ignored while the movie plays.
   const auto input = session.make_input();
   while (frames < limit) {
     session.run_frame(input);
-    dump_frame(dumper.get(), session);
+    dump_frame(dumper.get(), session, args, crop, film);
     watchdog.tick();
     ++frames;
     if (session.take_movie_ended()) {
       break;
     }
   }
-  finish_dump(dumper.get(), args);
+  finish_dump(dumper.get(), args, crop);
   std::printf("played      %llu of %llu frames\n", static_cast<unsigned long long>(frames),
               static_cast<unsigned long long>(length));
   std::printf("final       %s\n", to_hex(session.digest().video).c_str());
@@ -1679,11 +1915,32 @@ int cmd_jukebox(const Args& args) {
     std::printf("%2d. %-40s %u frames%s\n", t.song + 1, t.title.c_str(), player.frame(),
                 player.ended_on_silence() ? " (ended on silence)" : "");
   }
-  finish_dump(dumper.get(), args);
+  finish_dump(dumper.get(), args, {});
   return total > 0 ? kExitOk : kExitCheckFailed;
 }
 
 // A listing of the CPU's view of memory, as the debugger's disassembly shows it.
+int cmd_startup_screen(const Args& args) {
+  if (args.movie.empty()) {
+    throw UsageError{"startup-screen needs a PNG to write"};
+  }
+  const auto& factory = require_core(args);
+  auto fw = make_firmware(args);
+  host::StartupScreenLimits limits;
+  if (args.frames_given) {
+    limits.frames = args.frames;
+  }
+  const auto screen =
+      host::capture_startup_screen(factory, make_sync(factory, args.sync), fw.provider(factory.firmware()), limits);
+  if (screen.result != host::StartupScreen::Result::Shown) {
+    std::printf("nothing     %s showed nothing\n", factory.info().system.c_str());
+    return kExitCheckFailed;
+  }
+  write_file(args.movie, std::string(reinterpret_cast<const char*>(screen.png.data()), screen.png.size()));
+  std::printf("screen      %s, from frame %llu\n", args.movie.c_str(), static_cast<unsigned long long>(screen.frame));
+  return kExitOk;
+}
+
 int cmd_disassemble(const Args& args) {
   const auto& factory = require_core(args);
   if (!args.from || !args.to || *args.to < *args.from) {
@@ -1693,6 +1950,10 @@ int cmd_disassemble(const Args& args) {
   host::Session session(factory, make_sync(factory, args.sync),
                         make_values(factory.settings_schema(), args.settings), session_options(factory, fw));
   insert_media(session, args.media);
+  if (!args.game.empty()) {
+    const std::vector<std::filesystem::path> files(args.game.begin(), args.game.end());
+    (void)host::insert_game(session, files);
+  }
   const auto idle = session.make_input();
   for (std::uint64_t i = 0; i < (args.frames_given ? args.frames : 0); ++i) {
     session.run_frame(idle);
@@ -1739,6 +2000,57 @@ int cmd_disassemble(const Args& args) {
   return kExitOk;
 }
 
+// --game: the machine and preset the file is for, unless --core says; any --sync goes over the preset's.
+void choose_game_machine(Args& args) {
+  if (args.game.empty()) {
+    return;
+  }
+  const auto found = host::recognise_file(args.game.front());
+  if (!found) {
+    throw UsageError{"--game: not a game Vitrine knows: " + args.game.front()};
+  }
+  auto machine = found->machines.front();
+  if (args.core.empty()) {
+    args.core = machine.core;
+  } else if (const auto it = std::ranges::find(found->machines, args.core, &host::Recognised::Machine::core); it != found->machines.end()) {
+    machine = *it;
+  } else {
+    machine = {args.core, {}};
+  }
+  for (const auto& preset : require_core(args).presets()) {
+    if (preset.id != machine.preset) {
+      continue;
+    }
+    std::vector<std::string> sync;
+    for (const auto& [key, value] : preset.values) {
+      const auto* b = std::get_if<bool>(&value);
+      const auto* n = std::get_if<std::int64_t>(&value);
+      sync.push_back(key + "=" + (b != nullptr ? (*b ? "true" : "false") : n != nullptr ? std::to_string(*n) : std::get<std::string>(value)));
+    }
+    args.sync.insert(args.sync.begin(), sync.begin(), sync.end());
+  }
+}
+
+int cmd_shelf(const Args& args) {
+  if (args.positional.empty()) {
+    throw UsageError{"shelf needs a folder"};
+  }
+  std::vector<std::filesystem::path> folders(args.positional.begin(), args.positional.end());
+  std::size_t unsure = 0;
+  const auto games = host::GameShelf::scan(folders);
+  for (const auto& g : games) {
+    std::string machines;
+    for (const auto& m : g.machines) {
+      machines += (machines.empty() ? "" : ",") + m.core + (m.preset.empty() ? "" : ":" + m.preset);
+    }
+    unsure += g.sure ? 0 : 1;
+    std::printf("%s%s\t%s\t%s\t%zu\t%s\n", machines.c_str(), g.sure ? "" : "?", g.title.c_str(), g.year.c_str(), g.files.size(),
+                g.key().c_str());
+  }
+  std::printf("%zu games, %zu whose machine is a guess\n", games.size(), unsure);
+  return kExitOk;
+}
+
 int cmd_verify_determinism(const Args& args) {
   const auto& factory = require_core(args);
   if (!args.settings.empty()) {
@@ -1776,12 +2088,19 @@ int main(int argc, char** argv) {
   }
   g_exe_dir = std::filesystem::absolute(std::filesystem::path(argv[0])).parent_path();
   try {
-    const Args args = parse_args(argc, argv);
+    Args args = parse_args(argc, argv);
+    choose_game_machine(args);
     if (args.command == "list-cores") {
       return cmd_list_cores();
     }
+    if (args.command == "shelf") {
+      return cmd_shelf(args);
+    }
     if (args.command == "run") {
       return cmd_run(args);
+    }
+    if (args.command == "startup-screen") {
+      return cmd_startup_screen(args);
     }
     if (args.command == "disassemble") {
       return cmd_disassemble(args);
@@ -1812,6 +2131,15 @@ int main(int argc, char** argv) {
     }
     if (args.command == "tape-screen") {
       return cmd_tape_screen(args);
+    }
+    if (args.command == "dump-settings") {
+      return cmd_dump_settings();
+    }
+    if (args.command == "syncless-export") {
+      return cmd_syncless_export(args);
+    }
+    if (args.command == "get-ffmpeg") {
+      return cmd_get_ffmpeg();
     }
     if (args.command == "snapshot-to-disk") {
       return cmd_snapshot_to_disk(args);

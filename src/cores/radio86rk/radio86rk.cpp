@@ -1301,10 +1301,19 @@ public:
         "Vitrine contributors",
         "The Soviet 8080-based home computer family: the Radio-86RK (32K and 16K), Mikrosha and Apogey BK-01, "
         "with the 8275 CRT controller and 8257 DMA display and cassette tape loading.",
-        "Radio magazine"};
+        "Radio magazine", 1986};
     return kInfo;
   }
 
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Soviet KR580VM80A (an Intel 8080), 1.78 MHz", "Intel 8275 CRTC and 8257 DMA", "beeper", "32K",
+         "cassette"},
+        {"Radio-86RK 16K", "", "", "", "16K", ""},
+        {"Apogey BK-01", "", "", "Intel 8253 timer", "64K", ""},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;

@@ -1089,7 +1089,8 @@ public:
       if (!fd5_ || index >= disks_.entries().size() || !disks_.entries()[index].value->has_writes()) {
         return std::nullopt;
       }
-      return Written{fd5_raw_from_flux(*disks_.entries()[index].value), "dsk"};
+      const auto& disk = *disks_.entries()[index].value;
+      return devices::checked_disk(disk, fd5_raw_from_flux(disk), "dsk", load_fd5_disk);
     }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
@@ -1678,8 +1679,16 @@ public:
                                 "Vitrine contributors",
                                 "The Sord M5 home computer (Japan or Europe): BASIC-I/G/F and game cartridges, "
                                 "tapes on its cassette deck, and the FD-5 floppy disk unit on its expansion port.",
-                                "Sord"};
+                                "Sord", 1982};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.58 MHz", "Texas Instruments TMS9918A", "Texas Instruments SN76489A", "4K",
+         "cartridge, cassette, 3-inch disk (NEC uPD765A)"},
+        {"Europe", "", "Texas Instruments TMS9929A", "", "", ""},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

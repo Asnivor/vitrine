@@ -1474,7 +1474,8 @@ private:
       if (q.entries()[index].name.ends_with(".dsk")) {
         return Written{devices::edsk_from_flux(disk), "dsk"};
       }
-      return Written{mtx::mfloppy_from_flux(disk), "mfloppy"};
+      return devices::checked_disk(disk, mtx::mfloppy_from_flux(disk), "mfloppy",
+                                   [](auto d) { return mtx::load_mtx_disk(d, "disk.mfloppy"); });
     }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
@@ -1966,8 +1967,17 @@ public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{
         "mtx",     "", "Memotech MTX", "Memotech MTX", "Vitrine contributors", "The Memotech MTX500, MTX512 and RS128.",
-        "Memotech"};
+        "Memotech", 1983};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 4 MHz", "Texas Instruments TMS9929A", "Texas Instruments SN76489A", "64K",
+         "cassette, disk (WD1793)"},
+        {"MTX500", "", "", "", "32K", ""},
+        {"RS128", "", "", "", "128K", ""},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

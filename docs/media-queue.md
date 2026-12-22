@@ -124,6 +124,22 @@ AIHawk never wrote media back, and changes otherwise stay in the machine and its
     So an IPF, UDI, HFE, SCP or other flux image comes back as the machine's own format, beside the original.
 - **Tapes** recorded on are written back too (below).
 
+### Nothing is lost quietly (2026-12-22)
+
+A plain sector image (MGT, IMG, TRD, OPD, D40/D80, D81, SSD, DSD, ADFS, JVC, VDK, and the raw images of the MSX,
+Spectravideo, Adam, SF-7000, FD-5, SDX, Enterprise and Microbee) has no place for an unreadable or deleted sector, or one more
+than usual. These writers used to put zeros there and say nothing. Now `checked_disk` reads the image back and compares every
+sector with the disk:
+
+- **All there:** saved as before.
+- **Something missing:** an Extended DSK, beside the original and never over it, with a notice. A D64 or D71 becomes a G64
+  or G71 the same way.
+- **Single density** (the BBC Micro's DFS): the Extended DSK writer has no FM, so the disk isn't saved and a notice says so. Its changes
+  are still in savestates.
+
+The file is written beside the original and then put in its place, so a crash or a full disk leaves the old one whole.
+The Sorcerer's and the TRS-80's JV1 writers don't have the check yet.
+
 ### Recording tapes (decision 20, built 2026-10-20)
 
 **Record Tape** (BizHawk's name; also a ● Record button on the tape panel and in Media) records on every core with

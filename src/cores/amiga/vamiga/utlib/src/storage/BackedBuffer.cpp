@@ -262,6 +262,7 @@ BackedBuffer::mutableByteView(isize offset, isize len)
 
     if (len) {
 
+        vitrineWriteCount++; // Vitrine
         for (auto p = offset / pageSize; p <= (offset + len - 1) / pageSize; p++) {
 
             if (pages[p] != Page::Dirty) { pages[p] = Page::Dirty; dirtyPages++; }

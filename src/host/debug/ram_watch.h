@@ -64,7 +64,8 @@ public:
   // Reads every watch from the core (once a frame, after it; also after a state load).
   void update(emu::MemoryDomains* domains);
   // Writes the frozen watches' values (before a frame).
-  void apply_freezes(emu::MemoryDomains* domains) const;
+  // True if any value was frozen, and so written.
+  bool apply_freezes(emu::MemoryDomains* domains) const;
   // Writes a value (in the watch's size and byte order).
   bool write(emu::MemoryDomains* domains, std::size_t index, std::uint32_t value) const;
   void clear_change_counts();

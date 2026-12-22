@@ -3,6 +3,8 @@
 
 #include "frontend/presenter.h"
 
+#include "host/video/beam.h"
+#include "shaders/beam.frag.h"
 #include "shaders/bezel.frag.h"
 #include "shaders/blur.frag.h"
 #include "shaders/crt.frag.h"
@@ -20,6 +22,7 @@ namespace {
 
 constexpr SDL_FColor kBackground{0.02f, 0.025f, 0.035f, 1.0f};
 constexpr SDL_GPUTextureFormat kOffscreenFormat = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+constexpr SDL_GPUTextureFormat kLitFormat = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;  // the dark steps matter
 constexpr std::uint32_t kBlurDownscale = 4;  // blur at a quarter of the window size
 constexpr int kBlurIterations = 2;
 constexpr float kBlurSpread = 1.6f;
@@ -134,7 +137,7 @@ void to_ndc(const Rect& r, std::uint32_t target_w, std::uint32_t target_h, float
 
 } // namespace
 
-Presenter::Presenter(SDL_GPUDevice* device, SDL_Window* window) : device_(device) {
+Presenter::Presenter(SDL_GPUDevice* device, SDL_GPUTextureFormat format) : device_(device) {
   SDL_GPUSamplerCreateInfo sampler{};
   sampler.min_filter = SDL_GPU_FILTER_LINEAR;
   sampler.mag_filter = SDL_GPU_FILTER_LINEAR;
@@ -146,7 +149,7 @@ Presenter::Presenter(SDL_GPUDevice* device, SDL_Window* window) : device_(device
   if (sampler_ == nullptr) {
     throw std::runtime_error(std::string("could not create a sampler: ") + SDL_GetError());
   }
-  create_pipelines(SDL_GetGPUSwapchainTextureFormat(device_, window));
+  create_pipelines(format);
 }
 
 Presenter::~Presenter() {
@@ -154,7 +157,7 @@ Presenter::~Presenter() {
   release_blur();
   release_glow();
   for (SDL_GPUGraphicsPipeline* p :
-       {sharp_to_swapchain_, sharp_to_offscreen_, blur_to_offscreen_, crt_to_swapchain_, bezel_to_swapchain_}) {
+       {sharp_to_swapchain_, sharp_to_offscreen_, blur_to_offscreen_, crt_to_swapchain_, beam_to_lit_, bezel_to_swapchain_}) {
     if (p != nullptr) {
       SDL_ReleaseGPUGraphicsPipeline(device_, p);
     }
@@ -186,6 +189,11 @@ void Presenter::create_pipelines(SDL_GPUTextureFormat swapchain_format) {
   sharp_to_offscreen_ = create_pipeline(device_, vert, sharp_frag, kOffscreenFormat);
   blur_to_offscreen_ = create_pipeline(device_, vert, blur_frag, kOffscreenFormat);
   crt_to_swapchain_ = create_pipeline(device_, vert, crt_frag, swapchain_format);
+  const ShaderBytes beam{beam_frag_spirv, beam_frag_spirv_size, beam_frag_dxil,
+                         beam_frag_dxil_size, beam_frag_msl, beam_frag_msl_size};
+  SDL_GPUShader* beam_frag = create_shader(device_, beam, SDL_GPU_SHADERSTAGE_FRAGMENT, 3, 1);
+  beam_to_lit_ = create_pipeline(device_, vert, beam_frag, kLitFormat);
+  SDL_ReleaseGPUShader(device_, beam_frag);
   bezel_to_swapchain_ = create_pipeline(device_, vert, bezel_frag, swapchain_format, true);
   SDL_ReleaseGPUShader(device_, bezel_frag);
   SDL_ReleaseGPUShader(device_, vert);
@@ -199,10 +207,13 @@ void Presenter::release_picture() {
     SDL_ReleaseGPUTransferBuffer(device_, transfer_);
     transfer_ = nullptr;
   }
-  if (picture_ != nullptr) {
-    SDL_ReleaseGPUTexture(device_, picture_);
-    picture_ = nullptr;
+  for (SDL_GPUTexture** t : {&frames_[0], &frames_[1], &frames_[2], &lit_}) {
+    if (*t != nullptr) {
+      SDL_ReleaseGPUTexture(device_, *t);
+      *t = nullptr;
+    }
   }
+  picture_ = shown_ = nullptr;
   tex_w_ = tex_h_ = 0;
 }
 
@@ -236,8 +247,12 @@ void Presenter::ensure_picture(int w, int h) {
   }
   release_picture();
   // Core pixels are 0xAARRGGBB words; in little-endian memory that is B, G, R, A.
-  picture_ = create_texture(device_, static_cast<std::uint32_t>(w), static_cast<std::uint32_t>(h),
-                            SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+  for (auto& frame : frames_) {
+    frame = create_texture(device_, static_cast<std::uint32_t>(w), static_cast<std::uint32_t>(h),
+                           SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+  }
+  frames_filled_ = 0;
+  newest_ = 0;
   SDL_GPUTransferBufferCreateInfo tb{};
   tb.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
   tb.size = static_cast<Uint32>(w) * static_cast<Uint32>(h) * 4;
@@ -333,6 +348,9 @@ void Presenter::upload(SDL_GPUCommandBuffer* cmd, const emu::VideoView& video) {
   }
   SDL_UnmapGPUTransferBuffer(device_, transfer_);
 
+  newest_ = (newest_ + 1) % 3;
+  picture_ = shown_ = frames_[newest_];
+  frames_filled_ = std::min(frames_filled_ + 1, 3);
   SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
   SDL_GPUTextureTransferInfo src{};
   src.transfer_buffer = transfer_;
@@ -394,6 +412,32 @@ void Presenter::pass(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, bool cle
   SDL_EndGPURenderPass(rp);
 }
 
+// The light of this refresh, at the picture's own size: everything after draws it as it would the frame.
+void Presenter::light_beam(SDL_GPUCommandBuffer* cmd) {
+  if (lit_ == nullptr) {
+    lit_ = create_texture(device_, static_cast<std::uint32_t>(tex_w_), static_cast<std::uint32_t>(tex_h_), kLitFormat,
+                          SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER);
+  }
+  SDL_GPUColorTargetInfo color{};
+  color.texture = lit_;
+  color.load_op = SDL_GPU_LOADOP_DONT_CARE;
+  color.store_op = SDL_GPU_STOREOP_STORE;
+  color.cycle = true;
+  SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(cmd, &color, 1, nullptr);
+  SDL_BindGPUGraphicsPipeline(rp, beam_to_lit_);
+  const QuadUniforms quad{{-1, 1, 1, -1}, {0, 0, 1, 1}};
+  const float params[4] = {static_cast<float>(beam_->from), static_cast<float>(beam_->to), static_cast<float>(beam_->gain),
+                           static_cast<float>(host::kBeamPictureTime)};
+  SDL_PushGPUVertexUniformData(cmd, 0, &quad, sizeof quad);
+  SDL_PushGPUFragmentUniformData(cmd, 0, params, sizeof params);
+  const SDL_GPUTextureSamplerBinding bindings[3] = {
+      {frames_[newest_], sampler_}, {frames_[(newest_ + 2) % 3], sampler_}, {frames_[(newest_ + 1) % 3], sampler_}};
+  SDL_BindGPUFragmentSamplers(rp, 0, bindings, 3);
+  SDL_DrawGPUPrimitives(rp, 4, 1, 0, 0);
+  SDL_EndGPURenderPass(rp);
+  shown_ = lit_;
+}
+
 void Presenter::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uint32_t target_w,
                      std::uint32_t target_h, Mode mode) {
   if (mode == Mode::Clear || !has_frame_ || target_w == 0 || target_h == 0) {
@@ -409,6 +453,10 @@ void Presenter::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uin
   const auto tex_w = static_cast<float>(tex_w_);
   const auto tex_h = static_cast<float>(tex_h_);
 
+  shown_ = picture_;
+  if (mode == Mode::Picture && beam_ && frames_filled_ == 3) {
+    light_beam(cmd);
+  }
   bezel_layout_.reset();
   if (mode == Mode::Picture) {
     const int room = std::max(static_cast<int>(target_w) - reserved_left_ - reserved_right_, 1);
@@ -436,7 +484,7 @@ void Presenter::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uin
     const FragmentUniforms params{{tex_w, tex_h},
                                   {static_cast<float>(r.w) / tex_w, static_cast<float>(r.h) / tex_h},
                                   {1, 1, 1, 1}};
-    pass(cmd, target, true, sharp_to_swapchain_, picture_, quad, params, nullptr, target_w, target_h);
+    pass(cmd, target, true, sharp_to_swapchain_, shown_, quad, params, nullptr, target_w, target_h);
     if (bezel_layout_) {
       draw_bezel(cmd, target, target_w, target_h, *bezel_layout_);
     }
@@ -514,7 +562,7 @@ void Presenter::draw_crt(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std:
   SDL_BindGPUGraphicsPipeline(rp, crt_to_swapchain_);
   const SDL_GPUViewport vp{0, 0, static_cast<float>(target_w), static_cast<float>(target_h), 0, 1};
   SDL_SetGPUViewport(rp, &vp);
-  const SDL_GPUTextureSamplerBinding binding{picture_, sampler_};
+  const SDL_GPUTextureSamplerBinding binding{shown_, sampler_};
   SDL_BindGPUFragmentSamplers(rp, 0, &binding, 1);
   SDL_PushGPUVertexUniformData(cmd, 0, &quad, sizeof(quad));
   SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof(u));

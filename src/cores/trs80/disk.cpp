@@ -173,6 +173,7 @@ struct DmkTrack {
   std::vector<devices::TrackSector> sectors;
 };
 
+// A dump may run on past the tracks its header gives (TOSEC's BASICG 1.01.01 has one track more than its 80).
 bool parse_dmk(std::span<const std::uint8_t> data, devices::FluxDisk& disk) {
   if (data.size() < 16 || (data[0] != 0 && data[0] != 0xFF)) {
     return false;
@@ -187,7 +188,7 @@ bool parse_dmk(std::span<const std::uint8_t> data, devices::FluxDisk& disk) {
   const int track_size = le16(&data[2]);
   const std::uint8_t flags = data[4];
   if (tracks == 0 || track_size <= 0x80 || track_size > 0x3FFF ||
-      data.size() != 16u + static_cast<std::size_t>(tracks) * static_cast<std::size_t>(heads) *
+      data.size() < 16u + static_cast<std::size_t>(tracks) * static_cast<std::size_t>(heads) *
                                static_cast<std::size_t>(track_size)) {
     return false;
   }
@@ -267,11 +268,20 @@ bool parse_dmk(std::span<const std::uint8_t> data, devices::FluxDisk& disk) {
   return true;
 }
 
+// A Model 4 drive turns at 299 rpm, inside the 1.5% a 5.25" drive is allowed. At exactly 300 a turn is twelve frames,
+// so the 60 Hz interrupt would fall on the same byte in every turn. TRSDOS 6 waits for a sector's first byte with
+// interrupts on, and a sector that lost that byte to the interrupt would then lose it in every retry.
+devices::FloppyDriveProfile drive_profile(Disk::Machine machine) {
+  if (machine == Disk::Machine::Model4) {
+    return {40, 2, 299, 500, 12, 15};
+  }
+  return {40, 1, 300, 500, 12, 15};
+}
+
 } // namespace
 
 Disk::Disk(Machine machine, std::int64_t cpu_hz)
-    : drives_{devices::FloppyDrive(devices::FloppyDriveProfile{40, 1, 300, 500, 12, 15}),
-              devices::FloppyDrive(devices::FloppyDriveProfile{40, 1, 300, 500, 12, 15})},
+    : drives_{devices::FloppyDrive(drive_profile(machine)), devices::FloppyDrive(drive_profile(machine))},
       machine_(machine) {
   fdc_.drives = {&drives_[0], &drives_[1]};
   fdc_.host = this;
@@ -297,7 +307,7 @@ void Disk::catch_up(std::int64_t cycle) {
 void Disk::reset(std::int64_t cycle) {
   catch_up(cycle);
   fdc_.reset();
-  fdc_.select(-1, 0, machine_ == Machine::ModelIII);
+  fdc_.select(-1, 0, machine_ != Machine::ModelI);
   for (auto& d : drives_) {
     d.motor_on = false;
   }
@@ -416,7 +426,7 @@ DiskWritten disk_from_flux(const devices::FluxDisk& disk, std::string_view name)
     return {std::move(out), "jv1"};
   }
   if (auto written = devices::write_disk_image(disk, name, "dsk")) {
-    return {std::move(written->image), std::move(written->extension)};
+    return *std::move(written);
   }
   return {};
 }

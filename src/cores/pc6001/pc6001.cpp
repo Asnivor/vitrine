@@ -1513,8 +1513,18 @@ public:
                                 "PC-6001",
                                 "Vitrine contributors",
                                 "NEC PC-6001, American PC-6001A Trek, PC-6001mkII and mkIISR.",
-                                "NEC"};
+                                "NEC", 1981};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "NEC uPD780C (a Z80), 4 MHz", "Mitsubishi M5C6847 (an MC6847)", "General Instrument AY-3-8910", "16K",
+         "cassette, cartridge, disk"},
+        {"pc6001mk2", "", "NEC gate array", "General Instrument AY-3-8910, NEC uPD7752 speech", "64K", ""},
+        {"pc6001mk2sr", "", "NEC gate array", "Yamaha YM2203 (OPN), NEC uPD7752 speech", "64K",
+         "cassette, cartridge, 5.25-inch disk"},
+    };
+    return kParts;
   }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {

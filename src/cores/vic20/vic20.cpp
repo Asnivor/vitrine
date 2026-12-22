@@ -872,10 +872,10 @@ private:
     }
     const auto& d = disks_.entries()[index].value;
     if (d.gcr && d.gcr->dirty) {
-      if (d.format == "d64") {
+      if (d.format == "d64" && devices::sectors_all_read(*d.gcr)) {
         return Written{devices::to_d64(*d.gcr), "d64"};
       }
-      return Written{devices::to_g64(*d.gcr), "g64"};
+      return Written{devices::to_g64(*d.gcr), "g64", d.format == "d64", d.format == "d64" ? "saved with its tracks as they are: it has sectors a D64 file can't hold" : ""};
     }
     return std::nullopt;
   }
@@ -1421,8 +1421,15 @@ public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"vic20", "VIC20", "Commodore VIC-20", "Commodore VIC-20", "Vitrine contributors",
                                 "The VIC-20, PAL and NTSC, and Japan's VIC-1001, with the memory expansions.",
-                                "Commodore"};
+                                "Commodore", 1980};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6502A, 1.108 MHz", "MOS VIC 6561", "MOS VIC 6561", "5K", "cassette, 5.25-inch disk, cartridge"},
+        {"VicNtsc|Vic1001", "MOS 6502A, 1.023 MHz", "MOS VIC 6560", "MOS VIC 6560", "", ""},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

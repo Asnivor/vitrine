@@ -1321,11 +1321,7 @@ std::optional<MediaBay::Written> Mz2500::written(std::size_t slot, std::size_t i
   if (!entry.value || !entry.value->has_writes()) {
     return std::nullopt;
   }
-  auto result = devices::write_disk_image(*entry.value, entry.name, "d88");
-  if (!result) {
-    return std::nullopt;
-  }
-  return Written{std::move(result->image), std::move(result->extension)};
+  return devices::write_disk_image(*entry.value, entry.name, "d88");
 }
 
 bool Mz2500::seek(std::size_t slot, std::size_t position) {
@@ -1603,8 +1599,16 @@ public:
                                 "Vitrine contributors",
                                 "Sharp MZ-2500 (Super MZ) and the cut-down MZ-2520: BASIC-M25 boots from the "
                                 "3.5-inch disk drives, with text/PCG and graphics video, YM2203 sound.",
-                                "Sharp"};
+                                "Sharp", 1985};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80B, 6 MHz", "custom LSI", "Yamaha YM2203 (OPN)", "128K",
+         "3.5-inch disk (Fujitsu MB8876A, a WD1791), cassette"},
+        {"mz2520", "", "", "", "", "3.5-inch disk (Fujitsu MB8876A, a WD1791)"},
+    };
+    return kParts;
   }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {

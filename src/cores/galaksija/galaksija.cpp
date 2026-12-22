@@ -1131,10 +1131,17 @@ public:
                                 "Vitrine contributors",
                                 "The Galaksija and Galaksija Plus, Voja Antonić's Z80 home computers with software-made "
                                 "video, cassette and (on the Plus) AY sound and high-resolution graphics.",
-                                "Elektronika inženjering"};
+                                "Elektronika inženjering", 1983};
     return kInfo;
   }
 
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.07 MHz", "discrete logic, drawn by the Z80", "", "6K", "cassette"},
+        {"Galaksija Plus", "", "", "General Instrument AY-3-8910", "48K", ""},
+    };
+    return kParts;
+  }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;

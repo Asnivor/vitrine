@@ -1131,8 +1131,17 @@ public:
                                 "Vitrine contributors",
                                 "The Oric-1 (16K and 48K), the Oric Atmos and the Pravetz 8D, with tapes and the "
                                 "Microdisc and Jasmin disk interfaces.",
-                                "Tangerine"};
+                                "Tangerine", 1983};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6502A, 1 MHz", "Oric HCS10017 ULA", "General Instrument AY-3-8912", "48K",
+         "cassette, 3-inch disk (WD1793, Microdisc)"},
+        {"Oric1_16K", "", "", "", "16K", "cassette"},
+        {"Pravetz8D", "CM630 (a CMOS 6502), 1 MHz", "", "", "", "cassette, disk"},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

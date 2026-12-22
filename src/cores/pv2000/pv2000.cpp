@@ -1124,8 +1124,15 @@ public:
                                 "Vitrine contributors",
                                 "The Casio PV-2000 (\"Rakuga Kids\"), the 1983 Z80 home computer with a TMS9928A, "
                                 "an SN76489A, a cartridge slot and a cassette interface.",
-                                "Casio"};
+                                "Casio", 1983};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.58 MHz", "Texas Instruments TMS9918A", "Texas Instruments SN76489A", "4K",
+         "cartridge, cassette"},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

@@ -1233,8 +1233,14 @@ public:
                                "Ohio Scientific Superboard II and Challenger 1P, and the Compukit UK101: 6502 "
                                "machines with the SYNMON/MONUK monitors, Microsoft BASIC, a character display, "
                                "a polled keyboard and 300-baud Kansas City cassette.",
-                               "Ohio Scientific"};
+                               "Ohio Scientific", 1978};
     return info;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6502, 1 MHz", "discrete logic", "", "8K", "cassette"},
+    };
+    return kParts;
   }
   const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

@@ -1,6 +1,9 @@
-# The TRS-80 Model I and Model III core
+# The TRS-80 Model I, Model III and Model 4 core
 
-**Status (2026-12-13):** working for both machines. All three models boot to BASIC (local firmware) and answer
+**Status (2026-12-22):** the [Model 4 and 4P](#the-model-4-and-4p) boot TRSDOS 6 and list its disk, and the Model 4
+starts its Model III BASIC from ROM.
+
+**Status (2026-12-13):** the Model I and Model III are working. All three models boot to BASIC (local firmware) and answer
 `PRINT 6*7`; the Model I boots TRSDOS 2.1 from a JV3 image and lists a directory; the Model III boots TRSDOS 1.3
 from a DMK; a BASIC tape loads with `CLOAD`, accelerated and in real time to the same memory, and recorded tapes
 load by name with `CLOAD"T"`; `/CMD` programs
@@ -15,6 +18,8 @@ through the shared CRT monitor.
 | `LevelI` | Model I, Level I BASIC | 4K | 4K (`trs80_level1.rom`) | none | none | 250 baud |
 | `LevelII` (default) | Model I, Level II BASIC | 16K; 48K with the Expansion Interface | 12K (three 4K ROMs) | 40 Hz from the EI (25 ms) | FD1771 with the EI | 500 baud |
 | `ModelIII` | Model III | 48K | 8K + 4K + 2K | 30 Hz; cassette edges on E0/E4; FDC on NMI | FD1793, one or two 5.25" drives | 500 or 1500 baud |
+| `Model4` | Model 4 | 64K or 128K | 14K (the Model III's BASIC) | the Model III's | FD1793, one or two double-sided 5.25" drives | 500 or 1500 baud |
+| `Model4P` | Model 4P, the portable | 64K or 128K | 4K boot ROM | the Model III's | the Model 4's | none |
 
 The Z80 runs at 1.774083 MHz (Model I, the 10.6445 MHz master / 6) or 2.02752 MHz (Model III, 20.2752 MHz / 10).
 The frames are 29,568 and 33,792 CPU cycles; the picture is 60 Hz (Model I 10.6445 MHz / 672 dots / 264 lines;
@@ -51,7 +56,55 @@ Model III 12.672 MHz / 800 / 264).
   cassette's falling and rising edges are bits 1 and 0, and the FDC's INTRQ is an NMI (E4 bit 7). The 1500-baud
   loader's /WAIT on F4 bit 6 is modelled, which keeps its two `INI`s a byte apart.
 
+## The Model 4 and 4P
+
+From Radio Shack's *Model 4/4P Technical Reference Manual*, whose section numbers are given here, and MAME's
+`trs80m3.cpp`.
+
+- **Clock.** 2.02752 MHz as a Model III, 4.05504 MHz with bit 6 of port EC. The core counts time in the fast clock. The
+  Model 4 (not the 4P) stretches two T-states of every opcode fetch at 4 MHz (figure 3-3), and video RAM accesses have a
+  wait state while port EC bit 5 asks for them (figure 3-5).
+- **Port 84, the options register** (3.1.4). Bits 0-1 choose one of four memory maps, bit 2 the 80 x 24 screen, bit 3
+  reverse video for codes with bit 7 set, bits 4-6 the second 64K's banks and bit 7 the half of the video RAM seen at
+  &3C00.
+
+  | Map | &0000-&3FFF | &4000-&FFFF |
+  |---|---|---|
+  | I | the Model III's: ROM, keyboard at &3800, 1K of video at &3C00 | RAM |
+  | II | RAM, with the keyboard and video as in map I | RAM |
+  | III | RAM | RAM, with the keyboard at &F400 and all 2K of video at &F800 |
+  | IV | RAM | RAM |
+
+- **128K** (`model4_memory`). Either 32K half of the CPU's space can be either half of the second 64K.
+- **Display.** 64 x 16 is the Model III's picture; 80 x 24 has 8 x 10 cells. Both have the same frame, 60 Hz. The CRTC's
+  start address can be written.
+- **Interrupt.** The timer is the picture's: 60 Hz at 4 MHz, 30 Hz at 2 MHz.
+- **Sound.** Port 90 bit 0 drives the sound board's transducer.
+- **Keyboard.** CTRL, CAPS, F1-F3 and a second SHIFT of its own on the Model III's row 7.
+- **Disk.** The Model III's controller. The Model 4's /WAIT lets go by itself after 1024 us. The drives turn at 299 rpm:
+  at exactly 300 a turn is twelve frames, and TRSDOS 6, which waits for a sector's first byte with interrupts on, could
+  lose that byte to the same interrupt in every retry. It did, in `DIR` on the 4P. A real drive (300 rpm within 1.5%)
+  is never locked to the picture.
+- **High-resolution board** (`graphics_board`; the Model 4P Service Manual, 5.6.1): 32K of its own, 128 bytes by 256
+  lines. Port 80 is the X register, 81 Y, 82 the byte there and 83 the options: bit 0 shows the board's picture, bits 2
+  and 3 count X and Y down instead of up, bits 4 and 5 hold them still on a read and 6 and 7 on a write. Ports 8C and 8D
+  scroll the picture by bytes and lines. Without mixing it is 640 x 240 whatever the text's mode; with port 8E bit 0 set
+  it is mixed with the text, and is 512 x 192 in 64 columns. Bit 1's wait states are not modelled. Tried with Tandy's
+  `HRGTEST/CMD` and BASICG 1.01, and Lode Runner (tcdev's conversion).
+- **The 4P** has no BASIC and no cassette port. Its boot ROM, switched by port 9C over the RAM below &1000, starts the
+  disk. Map I's lower 16K is RAM that cannot be written, where a Model III disk's loader puts the Model III ROMs.
+
+The local `trs80m4p_loader_hack.rom` (504 bytes) is not a dump of any Tandy chip, so it is not declared.
+
+### Open points
+
+- The hard disk and the RS-232C port are not built.
+- Tandy's `MODELA/III` file, which the 4P needs for Model III mode, is not in the local set, so that mode is untested.
+- Whether the 4P's gate-array board stretches its opcode fetches is not said in the manual; the core does not.
+
 ## References and licences
+
+- Radio Shack, *TRS-80 Model 4/4P Technical Reference Manual* (Tandy, 1983-85) for everything in the section above.
 
 - Radio Shack, *TRS-80 Micro Computer Technical Reference Handbook* (2nd edition, 1982; local copy) for the Model I's
   memory map, keyboard matrix, video and cassette port.
@@ -83,6 +136,10 @@ All declared, all local-only (never committed). Checked with `sha1sum`.
 | `trs80.m3c` | `trs80m3_8040316c.u106` | 2048 | `6f395bba822d39d3cd2b73c8ea25aab4c4c26da7` |
 | `trs80.m3chargen` | `trs80m3_8044316a.u36` | 2048 | `c52ee41439bd5e57c3b113ebfd61c951e2af4446` |
 
+The Model 4 uses `trs80.m4` (`trs80m4.rom`, 14336 bytes, `752555fdd0ff23abc9f35c6e03d9d9b4c0e9677b`) with
+`trs80.m3chargen`, and the 4P `trs80.m4pboot` (`trs80m4p_8075332.u69`, 4096, `6393396eaa10a84b9e9f0cf5930aba73defc5c52`)
+and `trs80.m4pchargen` (`trs80m4p_8049007.u103`, 2048, `c9426ab2b2aa5380dc97a7b9c048ccd1bbde92ca`).
+
 Acceptable alternates are declared too: the R/S Level II ROMs (`0e63fc11…`, `2a38e0a2…`, `6279f6a6…`), the Model III
 ROM C rev B (`297dca75…`) and Network III v2 (`bef621e5…`), and the Model III Level I ROM (`f823ab6c…`, declared but
 not yet used by a model).
@@ -99,7 +156,7 @@ arrows are the PC's, and LEFT also takes Backspace.
 
 ## Settings
 
-Sync settings: `model` (`LevelI`, `LevelII`, `ModelIII`), `expansion_interface` (Model I: 48K, the timer, the
+Sync settings: `model` (`LevelI`, `LevelII`, `ModelIII`, `Model4`, `Model4P`), `model4_memory` (`64`, `128`), `graphics_board`, `expansion_interface` (Model I: 48K, the timer, the
 printer and the disks), `disk_drives` (`None`, `1`, `2`), `accelerate_loaders`, `auto_tape` (the motor line runs the
 deck) and `printer`. Cosmetic: `volume` (the cassette-port speaker).
 
@@ -134,6 +191,9 @@ new controller variant:
 - a `/CMD` program quickloads;
 - the Model I boots TRSDOS 2.1 from a JV3 and lists its files;
 - the Model III boots TRSDOS 1.3 from a DMK;
+- the Model 4 (`model4_tests.cpp`, tag `[model4]`): BASIC and a typed line, the four maps, 128K, 80 x 24 and reverse
+  video, both clocks and the timer, the sound port's pitch, TRSDOS 6 booting and `DIR` on the Model 4 and the 4P,
+  savestates and determinism; a hidden survey, `[.trs80m4survey]`, runs every local Model 4 disk;
 - the FD1771's step rates, FM-only operation, ignored side bit and READY behaviour.
 
 The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (114 cases) pass. The full ctest run (1,202 cases) was attempted but is too slow on this shared machine to finish here; the suites touching this work were run in one process instead (see the progress log).
@@ -161,8 +221,8 @@ The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (11
 - **The Model III's 1500-baud cassette** (resolved 2026-12-13): CLOAD at high speed loads fast `.cas` tapes (tested).
   The signal builder had put a cell of silence after the 7F sync, as the slow format needs after its A5; on a fast
   tape that broke the bits' run. The fast loader is not accelerated.
-- **The Model 4** in Model III mode, the Model III Level I ROM, the alternate character set and the 80-column mode
-  are not modelled.
+- **The Model III Level I ROM** and its alternate character set are not modelled.
+- **The Model 4**: see its own [open points](#open-points).
 - **Lower case**: the machine displays the stock generator's glyphs; a lower-case modification's ROM is not in the
   local set.
 

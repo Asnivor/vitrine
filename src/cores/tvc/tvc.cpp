@@ -1481,8 +1481,15 @@ public:
                                 "Videoton's Hungarian TV-Computer: the TVC 64 (BASIC 1.2) and the TVC 64+ "
                                 "(BASIC 2.1 and 2.2) with a Z80, 6845 graphics in 2, 4 and 16 colours, "
                                 "cassette, cartridges and the HBF floppy interface.",
-                                "Videoton"};
+                                "Videoton", 1986};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.125 MHz", "Motorola 6845 CRTC", "4-bit volume and a tone counter", "64K",
+         "cassette, cartridge, disk (WD1793)"},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

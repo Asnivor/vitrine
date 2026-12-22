@@ -17,6 +17,8 @@ namespace vitrine::cores::zx {
 namespace {
 
 constexpr std::uint8_t kFlagC = 0x01;
+constexpr std::uint16_t kTrapFromStart = 0x056B - 0x0556;  // LD-BYTES to its first RET NZ
+constexpr std::uint16_t kRetFromTrap = 0x05E2 - 0x056B;    // ... and on to the RET
 
 // A block that only describes the tape (text, archive info, groups): skipped over, as Fuse does.
 bool metadata(const devices::TapeBlock& b) {
@@ -40,10 +42,12 @@ std::uint8_t cp_flags(std::uint8_t a, std::uint8_t n) {
 } // namespace
 
 bool flash_load(SpectrumBase& m) {
-  // the 48K BASIC ROM, whichever of a model's ROMs that is: LD-BYTES's INC D, its RET NZ, and the RET
-  // every load returns through
-  if (m.peek_memory(0x0556) != 0x14 || m.peek_memory(0x056B) != 0xC0 ||
-      m.peek_memory(0x05E2) != 0xC9) {
+  // the 48K BASIC ROM, whichever of a model's ROMs that is, or the Timex 2068's EXROM (the same code at &00FC):
+  // LD-BYTES's INC D, its RET NZ, and the RET every load returns through
+  const auto trap = m.flash_trap_;
+  const auto load_ret = static_cast<std::uint16_t>(trap + kRetFromTrap);
+  if (m.peek_memory(static_cast<std::uint16_t>(trap - kTrapFromStart)) != 0x14 || m.peek_memory(trap) != 0xC0 ||
+      m.peek_memory(load_ret) != 0xC9) {
     return false;
   }
   auto& tape = m.tape();
@@ -140,7 +144,7 @@ bool flash_load(SpectrumBase& m) {
   r[Cpu::L] = l;
   cpu.set_reg16(Cpu::E, Cpu::D, static_cast<std::uint16_t>(de - i));
   cpu.set_reg16(Cpu::Ixl, Cpu::Ixh, static_cast<std::uint16_t>(ix + i));
-  cpu.set_reg16(Cpu::PCl, Cpu::PCh, 0x05E2);
+  cpu.set_reg16(Cpu::PCl, Cpu::PCh, load_ret);
 
   // the tape on to the next block, stopped, ready for the next load (a turbo block then plays for real)
   int next = index + 1;

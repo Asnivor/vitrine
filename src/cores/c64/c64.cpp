@@ -25,6 +25,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/analysis/gcr_disk_info.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
@@ -1070,19 +1071,21 @@ private:
     }
     const auto& d = disks_.entries()[index].value;
     if (d.gcr && d.gcr->dirty) {
-      if (d.format == "d64") {
+      if (d.format == "d64" && devices::sectors_all_read(*d.gcr)) {
         return Written{devices::to_d64(*d.gcr), "d64"};
       }
-      if (d.format == "d71") {
+      if (d.format == "d71" && devices::sectors_all_read(*d.gcr)) {
         return Written{devices::to_d71(*d.gcr), "d71"};
       }
       if (d.format == "p64") {
         return Written{devices::to_p64(*d.gcr), "p64"};
       }
-      return Written{devices::to_g64(*d.gcr), d.gcr->double_sided ? "g71" : "g64"};
+      const bool lossy = d.format == "d64" || d.format == "d71";
+      return Written{devices::to_g64(*d.gcr), d.gcr->double_sided ? "g71" : "g64", lossy,
+                     lossy ? "saved with its tracks as they are: it has sectors its own kind of file can't hold" : ""};
     }
     if (d.mfm && d.mfm->has_writes()) {
-      return Written{devices::to_d81(*d.mfm), "d81"};
+      return devices::checked_disk(*d.mfm, devices::to_d81(*d.mfm), "d81", devices::load_d81);
     }
     return std::nullopt;
   }
@@ -1660,8 +1663,21 @@ public:
 
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"c64", "C64", "Commodore 64", "Commodore 64", "Vitrine contributors",
-                                "The C64 and C64C, NTSC and PAL, the SX-64 and the C64GS console.", "Commodore"};
+                                "The C64 and C64C, NTSC and PAL, the SX-64 and the C64GS console.", "Commodore", 1982};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6510 (a 6502), 0.985 MHz", "MOS VIC-II 6569", "MOS SID 6581", "64K",
+         "cassette, 5.25-inch disk (1541), cartridge"},
+        {"C64Ntsc|C64Sx", "MOS 6510 (a 6502), 1.023 MHz", "MOS VIC-II 6567", "", "", ""},
+        {"C64NtscEarly", "MOS 6510 (a 6502), 1.023 MHz", "MOS VIC-II 6567 R56A", "", "", ""},
+        {"C64cNtsc", "MOS 8500 (a 6502), 1.023 MHz", "MOS VIC-II 8562", "MOS SID 8580", "", ""},
+        {"C64cPal", "MOS 8500 (a 6502), 0.985 MHz", "MOS VIC-II 8565", "MOS SID 8580", "", ""},
+        {"C64Gs", "MOS 8500 (a 6502), 0.985 MHz", "MOS VIC-II 8565", "MOS SID 8580", "", "cartridge"},
+        {"C64PalN", "MOS 6510 (a 6502), 1.023 MHz", "MOS VIC-II 6572", "", "", ""},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

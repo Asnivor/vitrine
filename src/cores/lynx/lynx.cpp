@@ -1086,11 +1086,7 @@ public:
       if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
         return std::nullopt;
       }
-      const auto written = devices::write_disk_image(*q.entries()[index].value, q.entries()[index].name, "ldf");
-      if (!written) {
-        return std::nullopt;
-      }
-      return Written{written->image, written->extension};
+      return devices::write_disk_image(*q.entries()[index].value, q.entries()[index].name, "ldf");
     }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
@@ -1527,8 +1523,16 @@ public:
                                 "Vitrine contributors",
                                 "Camputers' Lynx home computers: the 48K and 96K (a 4 MHz Z80, 256 x 248 "
                                 "graphics, cassette) and the 128K (6 MHz, 512 x 248, cassette and 5.25 inch disks).",
-                                "Camputers"};
+                                "Camputers", 1983};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 4 MHz", "Motorola 6845 CRTC", "6-bit DAC", "48K", "cassette, 5.25-inch disk (WD1793)"},
+        {"96K", "", "", "", "96K", ""},
+        {"128K", "Zilog Z80B, 6 MHz", "", "", "128K", ""},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

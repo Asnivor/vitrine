@@ -810,11 +810,7 @@ private:
       if (!entry.value || !entry.value->has_writes()) {
         return std::nullopt;
       }
-      auto written = devices::write_disk_image(*entry.value, entry.name, "d88");
-      if (!written) {
-        return std::nullopt;
-      }
-      return Written{std::move(written->image), std::move(written->extension)};
+      return devices::write_disk_image(*entry.value, entry.name, "d88");
     }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
@@ -1124,8 +1120,15 @@ public:
                                 "X1",
                                 "Vitrine contributors",
                                 "Sharp X1 (CZ-800C, X1C, X1D, X1Cs, X1Ck, X1F and X1G) and X1 turbo models 40 and 10.",
-                                "Sharp"};
+                                "Sharp", 1982};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 4 MHz", "Motorola 6845 CRTC", "General Instrument AY-3-8910", "64K",
+         "cassette, disk (Fujitsu MB8877A, a WD1793)"},
+    };
+    return kParts;
   }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {

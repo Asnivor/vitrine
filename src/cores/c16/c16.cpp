@@ -721,10 +721,11 @@ private:
     if (!d || !d->dirty) {
       return std::nullopt;
     }
-    if (index < formats_.size() && formats_[index] == "d64") {
+    const bool d64 = index < formats_.size() && formats_[index] == "d64";
+    if (d64 && devices::sectors_all_read(*d)) {
       return Written{devices::to_d64(*d), "d64"};
     }
-    return Written{devices::to_g64(*d), "g64"};
+    return Written{devices::to_g64(*d), "g64", d64, d64 ? "saved with its tracks as they are: it has sectors a D64 file can't hold" : ""};
   }
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
     const auto* e = slot == drive_slot_ ? disks_.current_entry() : nullptr;
@@ -1264,8 +1265,17 @@ public:
 
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"c16", "C16", "Commodore 16 and Plus/4", "Commodore 16/Plus 4", "Vitrine contributors",
-                                "The C16, C116 and Plus/4: Commodore's TED machines, PAL and NTSC.", "Commodore"};
+                                "The C16, C116 and Plus/4: Commodore's TED machines, PAL and NTSC.", "Commodore", 1984};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 7501 (a 6502), 1.77 MHz", "MOS TED 7360", "MOS TED 7360", "16K",
+         "cassette, 5.25-inch disk, cartridge"},
+        {"C16_64K|Plus4|Plus4Ntsc", "", "", "", "64K", ""},
+        {"C232", "", "", "", "32K", ""},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

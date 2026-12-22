@@ -6,7 +6,10 @@
 #include "emu/core.h"
 
 #include <array>
+#include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace vitrine::cores::apple2 {
 
@@ -75,6 +78,173 @@ inline constexpr Key kKeys[] = {
     {"Up", "Up", 11, 11, true},
     {"Down", "Down", 10, 10, true},
 };
+
+// The Pravetz 82 and 8M: the letters of KOI-7, whose Cyrillic capitals are 32 codes above the Latin letters they sound
+// like. The 82's plain keys give Cyrillic and its white LAT keys Latin; the 8M's plain keys give Latin and its KIR keys
+// Cyrillic; each has a lock beside them (yellow on the 82, underlined on the 8M). Layouts from photographs of both
+// machines (Wikimedia Commons, Pravetz-8-82.jpg and Pravetz-8M.jpg).
+struct PravetzKey {
+  const char* name;
+  const char* binding;
+  std::uint8_t plain, shifted; // on a letter's key the Latin and the Cyrillic code
+  const char* cyrillic;        // the letter printed with the Latin one, or null
+  bool on_82 = true, on_8m = true;
+};
+
+inline constexpr PravetzKey kPravetzKeys[] = {
+    {"Esc", "Escape", 27, 27, nullptr},
+    {"1", "1", '1', '!', nullptr},
+    {"2", "2", '2', '"', nullptr},
+    {"3", "3", '3', '#', nullptr},
+    {"4", "4", '4', '$', nullptr},
+    {"5", "5", '5', '%', nullptr},
+    {"6", "6", '6', '&', nullptr},
+    {"7", "7", '7', '\'', nullptr},
+    {"8", "8", '8', '(', nullptr},
+    {"9", "9", '9', ')', nullptr},
+    {"0", "0", '0', '0', nullptr},
+    {"Colon", "'", ':', '*', nullptr},
+    {"Minus", "-", '-', '=', nullptr},
+    {"Caret", "=", '^', '~', "\xD0\xA7"},
+    {"Q", "Q", 'Q', 'q', "\xD0\xAF"},
+    {"W", "W", 'W', 'w', "\xD0\x92"},
+    {"E", "E", 'E', 'e', "\xD0\x95"},
+    {"R", "R", 'R', 'r', "\xD0\xA0"},
+    {"T", "T", 'T', 't', "\xD0\xA2"},
+    {"Y", "Y", 'Y', 'y', "\xD0\xAB"},
+    {"U", "U", 'U', 'u', "\xD0\xA3"},
+    {"I", "I", 'I', 'i', "\xD0\x98"},
+    {"O", "O", 'O', 'o', "\xD0\x9E"},
+    {"P", "P", 'P', 'p', "\xD0\x9F"},
+    {"At", "`", '@', '`', "\xD0\xAE"},
+    {"Backslash", "\\", '\\', '|', "\xD0\xAD", false, true},
+    {"Return", "Return", 13, 13, nullptr},
+    {"A", "A", 'A', 'a', "\xD0\x90"},
+    {"S", "S", 'S', 's', "\xD0\xA1"},
+    {"D", "D", 'D', 'd', "\xD0\x94"},
+    {"F", "F", 'F', 'f', "\xD0\xA4"},
+    {"G", "G", 'G', 'g', "\xD0\x93"},
+    {"H", "H", 'H', 'h', "\xD0\xA5"},
+    {"J", "J", 'J', 'j', "\xD0\x99"},
+    {"K", "K", 'K', 'k', "\xD0\x9A"},
+    {"L", "L", 'L', 'l', "\xD0\x9B"},
+    {"Semicolon", ";", ';', '+', nullptr},
+    {"Left Bracket", "[", '[', '{', "\xD0\xA8"},
+    {"Right Bracket", "]", ']', '}', "\xD0\xA9"},
+    {"Down", "Down", 10, 10, nullptr, true, false},
+    {"Delete", "Delete", 127, 127, nullptr, false, true},
+    {"Z", "Z", 'Z', 'z', "\xD0\x97"},
+    {"X", "X", 'X', 'x', "\xD0\xAC"},
+    {"C", "C", 'C', 'c', "\xD0\xA6"},
+    {"V", "V", 'V', 'v', "\xD0\x96"},
+    {"B", "B", 'B', 'b', "\xD0\x91"},
+    {"N", "N", 'N', 'n', "\xD0\x9D"},
+    {"M", "M", 'M', 'm', "\xD0\x9C"},
+    {"Comma", ",", ',', '<', nullptr},
+    {"Period", ".", '.', '>', nullptr},
+    {"Slash", "/", '/', '?', nullptr},
+    {"Space", "Space", ' ', ' ', nullptr},
+    // (the 82 has neither: MK+H and MK+U give their codes, and here they stay on the host's arrows)
+    {"Left", "Left, Backspace", 8, 8, nullptr},
+    {"Right", "Right", 21, 21, nullptr},
+};
+static_assert(std::size(kPravetzKeys) <= std::size(kKeys)); // they share the core's arrays of keys
+
+// The code a Pravetz key sends: `other` is the LAT or KIR key, `lock` its lock, for the letters only.
+inline std::uint8_t pravetz_code(const PravetzKey& key, bool pravetz_82, bool other, bool lock, bool control) {
+  if (key.cyrillic == nullptr) {
+    return other ? key.shifted : key.plain;
+  }
+  if (control) {
+    return key.plain & 0x1F;
+  }
+  const bool cyrillic = (other || lock) != pravetz_82;
+  // The 82's Yu, Sha, Shcha and Che have the codes of @, [, ] and ^, and those signs the codes 32 up.
+  const bool swapped = pravetz_82 && (key.plain == '@' || key.plain > 'Z');
+  return cyrillic != swapped ? key.shifted : key.plain;
+}
+
+inline std::vector<emu::KeyboardRow> pravetz_keyboard_rows(bool pravetz_82) {
+  using Place = emu::KeyLegend::Place;
+  const auto make = [pravetz_82](std::initializer_list<std::string_view> names, float indent) {
+    emu::KeyboardRow row;
+    row.indent = indent;
+    for (const auto name : names) {
+      emu::KeyCap cap;
+      cap.control = name == "Reset" ? "Reset" : "Key " + std::string(name);
+      const std::string other = pravetz_82 ? "\xD0\x9B\xD0\x90\xD0\xA2" : "\xD0\x9A\xD0\x98\xD0\xA0"; // LAT, KIR
+      std::string main(name), top;
+      if (name == "Reset") {
+        main = "RST";
+      } else if (name == "Esc") {
+        main = "\xD0\x9E\xD0\xA1\xD0\x92"; // OSV
+      } else if (name == "Ctrl") {
+        main = "\xD0\x9C\xD0\x9A"; // MK
+      } else if (name == "Shift") {
+        main = other;
+      } else if (name == "Shift Lock") {
+        main = other + " \xE2\x86\x93";
+      } else if (name == "Repeat") {
+        main = "RPT";
+      } else if (name == "Return") {
+        main = "RETURN";
+        cap.width = 1.7f;
+      } else if (name == "Delete") {
+        main = "DEL";
+      } else if (name == "Left") {
+        main = "\xE2\x86\x90";
+      } else if (name == "Right") {
+        main = "\xE2\x86\x92";
+      } else if (name == "Down") {
+        main = "\xE2\x86\x93";
+      } else if (name == "Space") {
+        main.clear();
+        cap.width = 8;
+      } else {
+        for (const auto& key : kPravetzKeys) {
+          if (key.name == name) {
+            main = static_cast<char>(key.plain);
+            top = key.cyrillic != nullptr      ? std::string(key.cyrillic)
+                  : key.shifted != key.plain ? std::string(1, static_cast<char>(key.shifted))
+                                             : std::string();
+            if (pravetz_82 && key.cyrillic == nullptr) {
+              std::swap(main, top); // the 82's keycaps have the plain sign above
+            }
+          }
+        }
+      }
+      cap.label = main.empty() ? top : main;
+      cap.sticky = name == "Shift" || name == "Ctrl";
+      cap.modifier = cap.sticky || name == "Shift Lock" || name == "Esc" || name == "Reset";
+      if (!main.empty()) {
+        cap.legends.push_back({Place::Main, main});
+      }
+      if (!top.empty()) {
+        cap.legends.push_back({Place::Top, top});
+      }
+      row.keys.push_back(std::move(cap));
+    }
+    return row;
+  };
+  if (pravetz_82) {
+    return {make({"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Colon", "Minus", "Caret", "Reset"}, 0.5f),
+            make({"Esc", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "At", "Repeat", "Return"}, 0.0f),
+            make({"Ctrl", "A", "S", "D", "F", "G", "H", "J", "K", "L", "Semicolon", "Left Bracket", "Right Bracket",
+                  "Down"},
+                 0.4f),
+            make({"Shift", "Z", "X", "C", "V", "B", "N", "M", "Comma", "Period", "Slash", "Shift", "Shift Lock"}, 0.9f),
+            make({"Space"}, 3.5f)};
+  }
+  return {make({"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Colon", "Minus", "Caret", "Reset"}, 0.7f),
+          make({"Esc", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "At", "Backslash", "Return"}, 0.1f),
+          make({"Ctrl", "A", "S", "D", "F", "G", "H", "J", "K", "L", "Semicolon", "Left Bracket", "Right Bracket",
+                "Shift Lock"},
+               0.6f),
+          make({"Shift", "Delete", "Z", "X", "C", "V", "B", "N", "M", "Comma", "Period", "Slash", "Shift", "Left",
+                "Right"},
+               0.0f),
+          make({"Space"}, 3.5f)};
+}
 
 inline std::string key_name(std::string_view key) { return "Key " + std::string(key); }
 

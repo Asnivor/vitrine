@@ -54,6 +54,25 @@ sizes through `std::filesystem` (Windows' `stat` fails from 2 GB), up to 255 hea
 drives 255), and direct SCSI (`HD_SCSICMD`: READ/WRITE 6/10/16, READ CAPACITY, INQUIRY, TEST UNIT READY and the
 like), which PFS3's `PDS\3` uses for everything. vAmiga's controller already had TD64 and NSD for disks beyond 4 GB.
 
+**Changes to a large hard disk** (2026-12-22, backlog 35) are kept in a file beside the image, `<image>.vtd`, and put
+back when the image next goes in; the image is left as it was. `host::ImageChangesKeeper`
+(`src/host/media/image_changes.h`) does it for the Session, through the media bay's `file_writes`, `file_parts` and
+`write_file_part`:
+- **Options:** the GUI's "Keep changes to large hard disk images" (on) and "Write those changes into the image too"
+  (off); `vitrine-cli run --image-changes keep|write` (nothing is kept without it, so automated runs repeat).
+- **The file** holds the 4 KB pages written, the image's size and sampled identity, and a SHA-1 of itself. One that is
+  damaged, or made for another image, is neither used nor overwritten, and the user is told. It is written whole beside
+  the old one and renamed over it.
+- **When:** once the machine has written nothing for a couple of seconds, before a state loads or the disk goes out,
+  and as the machine stops.
+- **States:** a loaded state's disk becomes the one kept, so an old state takes the disk back in time; the file as it
+  was is kept as `<image>.vtd.bak`.
+- **Movies:** nothing is saved while one records or plays, nor after one has played until the machine is restarted. A
+  recording that starts with changes in place starts from a state, at power-on too, so the movie carries them.
+- **Into the image** (the second option): as the machine stops. The changes file is first marked as going in, so if
+  that is interrupted the next session still puts every page back. The image's sampled identity can change, and states
+  and movies made with it before are then refused; the option says so.
+
 **Resets** (2026-12-21, backlog 30). The Reset control is the keyboard's reset (Ctrl-Amiga-Amiga): every chip and board
 resets, as on the reset line, and so does the CPU, which starts again from the vectors in ROM; RAM is kept, so
 reset-proof programs survive. A program's RESET instruction (exec's ColdReboot, LoadModule) resets the chips and boards
@@ -284,9 +303,11 @@ line is left over from the image's original WinUAE setup, where `WHD:` was a hos
 WHDLoad partition are started from their icons there. Pressing Cancel on the "Please insert volume WHD:" requester
 boots on to the Workbench, as backlog 30 found, and loses nothing.
 
-What Vitrine could do (a decision for the user; nothing is built):
+**Decided 2026-12-22: 3**, with an option, off by default, to write to the image too ("Changes to a large hard disk",
+above). The options as they were put:
 
-1. **Nothing** (the current state): Cancel once per boot. Since a streamed image is never written (above), editing
+
+1. **Nothing** (as it was): Cancel once per boot. Since a streamed image was never written, editing
    the startup-sequence in the machine doesn't last beyond the session or a state.
 2. **A second disk named WHD** on DH1 to DH3 (works today): any HDF with a partition whose volume is `WHD` and a
    `BattleDuel/BattleDuel` folder.
@@ -329,18 +350,13 @@ Open items:
 - **Peripherals** (research 2026-12-20, decided later): the CD32 pad, the four-player parallel adapter, two- and
   three-button sticks, more hard disks, the Action Replay, a null-modem link; see the backlog. The A570 done
   2026-12-22 (above); the CDTV's remote is still open (its section).
-- **Picture:** the 768x574 window is fixed; vAmiga's own overscan centring and viewport tracking are not used.
-  Looked into 2026-12-22, not built (a decision for the user): vAmiga tracks the largest display window of each frame
-  (`DeniseDebugger::latchedMaxViewPort`, in super-hires texture columns plus `HBLANK_MIN` x 8, and lines) and its app
-  centres a *zoomed* cutout on it ("Narrow", "Wide", "Extreme", or its own zoom factors), clamped to the visible area
-  (columns 144 to 1816 at PAL, lines 26 to 312). Vitrine's window already is nearly all of that: 1536 columns from 240,
-  and every visible line, so it could move only 68 hires pixels across and not at all down: centring means nothing
-  without a cutout, and a cutout is a smaller picture. Its size changing with the game would undo the steady scale the
-  multisync work gives (one display size for every mode, docs/multisync.md) and change an A/V dump's size mid-run; a
-  fixed cutout (vAmiga's zoom presets) scaled back up is a presenter's job. The way that keeps both: the core reports
-  the tracked window as a cosmetic hint beside its picture (the 768x574 frame unchanged, so states, movies, dumps and
-  the multisync presenter are untouched) and the GUI, on a setting, crops and scales to it with vAmiga's damping (a
-  change at most every 200 ms). Whether dumps should follow the cutout is the user's call.
+- **Borders** (2026-12-22): the core's cosmetic setting "Borders" (Show, the default, or Crop). With Crop the core
+  reports the frame's display window beside its picture (`VideoView::used`, from vAmiga's
+  `DeniseDebugger::vitrineViewPort`) and `host::PictureCrop` shows the smallest area of the picture's own shape round
+  it, so bezels fit as before. It widens at once and moves in after 50 steady frames. The frame itself stays 768x574,
+  so states, movies and dumps are the same either way. As in BizHawk, a dump records the core's whole frame; Vitrine's
+  "Crop the borders" in the Recording settings (off by default) fixes the dump to the crop in force as it starts
+  (`vitrine-cli --dump-crop WxH+X+Y`). A programmed beam (productivity) is always shown whole.
 
 ## 1. The machines
 

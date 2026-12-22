@@ -56,5 +56,7 @@ LoadedSavestate read_savestate(Session& session, std::span<const std::byte> file
 void save_state_file(Session& session, const std::filesystem::path& path);
 LoadedSavestate load_state_file(Session& session, const std::filesystem::path& path);
 [[nodiscard]] std::vector<std::byte> read_file(const std::filesystem::path& path);
+// Writes a file beside `path` first and then puts it in its place, so that stopping part-way leaves the old one whole.
+void replace_file(const std::filesystem::path& path, std::span<const std::byte> data);
 
 } // namespace vitrine::host

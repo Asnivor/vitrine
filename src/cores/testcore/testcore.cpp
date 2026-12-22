@@ -443,7 +443,7 @@ class TestCoreFactory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"testcore", "TestCore", "Test Machine", "TestCore", "Vitrine contributors",
-                                "A synthetic machine for testing Vitrine itself.", "Vitrine", false};
+                                "A synthetic machine for testing Vitrine itself.", "Vitrine", 0, false};
     return kInfo;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }

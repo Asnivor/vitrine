@@ -18,6 +18,8 @@ BASIC program through the Disk II bitstream.
 | --- | --- | --- | --- |
 | II | NMOS 6502 | 48K | Integer BASIC and original Monitor |
 | II+ | NMOS 6502 | 64K | Applesoft, Autostart Monitor, 48K main RAM and 16K in the language card |
+| Pravetz 82 | NMOS 6502 | 48K | Applesoft with a Cyrillic Autostart Monitor |
+| Pravetz 8M | NMOS 6502 | 64K | As the 82, with its own handling of the Cyrillic letters |
 | IIe | NMOS 6502 | 128K | IIe Monitor and Applesoft, extended 80-column RAM |
 | Enhanced IIe | CMOS 65C12 model of the 65C02 | 128K | Enhanced Monitor and Applesoft, extended 80-column RAM and MouseText |
 | IIc | CMOS 65C12 model of the 65C02 | 128K | ROM 255, 0, 3 or 4, MouseText and built-in disk bootstrap |
@@ -41,6 +43,21 @@ write selection, auxiliary zero page and stack, 80STORE and PAGE2 overrides and
 internal slot ROMs. The IIc adds the $C028 ROM bank latch and the IWM mode and
 status behaviour used on startup.
 
+## Pravetz 82 and 8M
+
+The Bulgarian Pravetz 82 (1982) and 8M are II+ machines with Cyrillic ROMs, characters and keyboards.
+
+- **Codes.** KOI-7: the Cyrillic capitals are 32 codes above the Latin letters they sound like. The 82 has Ю, Ш, Щ and Ч at
+  the codes of `@`, `[`, `]` and `^`, and those signs 32 codes up, as AppleWin has them for that model.
+- **Keyboard.** The 82's plain keys give Cyrillic; its ЛАТ keys, or their lock, give Latin. The 8M's plain keys give Latin
+  and its КИР keys Cyrillic. `Key Shift` is that key and `Key Shift Lock` the lock. The machines start in Latin, which
+  BASIC needs: the 82 with its lock down and the 8M with it up. МК is Ctrl. The 82 repeats a key only while RPT is held.
+- **Character generator.** Neither machine's own chip is in the local set. Until `pravetz82_chr.bin` or `pravetz8m_chr.bin`
+  is there, the core puts the later Pravetz 8C's Cyrillic letters into the II's set, and says so in a message.
+- **Not built.** The 8M's Z80 board for CP/M: no description of its address decoding was found. The Pravetz 8C is an
+  enhanced IIe with PAL timing, a keyboard processor whose ROM is missing and a soft switch at $C060; this core is
+  NTSC only.
+
 ## Firmware
 
 Keep the local dumps in `tests/data/local/firmware/apple2/` or import them in the
@@ -52,6 +69,8 @@ verified SHA-1s and requirements are declared in [firmware.h](../src/cores/apple
 | II | `apple2_341-0001-00.e0` through `apple2_341-0004-00.f8` |
 | II+ | `apple2_apple2jp_341-0011.d0` through `apple2_apple2jp_341-0015.f0`, and `apple2_341-0020-00.f8` |
 | II and II+ video | `apple2_a2.chr` |
+| Pravetz 82 | The II+'s first four chips, `apple2_prav82_pravetz82.f0`, `apple2_prav82_pravetz82.f8`; optional `pravetz82_chr.bin` |
+| Pravetz 8M | The same with `apple2_prav8m_pravetz8m.d8` and `apple2_prav8m_pravetz8m.f8`; optional `pravetz8m_chr.bin`. Both use `apple2e_prav8c_charrom.d20` for the letters meanwhile |
 | IIe | `apple2e_342-0135-b.64`, `apple2e_342-0134-a.64`, `apple2e_342-0133-a.chr` |
 | Enhanced IIe | `apple2e_apple2ee_342-0304-a.e10`, `apple2e_apple2ee_342-0303-a.e8`, `apple2e_apple2ee_342-0265-a.chr` |
 | IIc | `apple2c_a2c.128`, `apple2c_apple2c0_3420033a.256`, `apple2c_apple2c3_342-0445-a.256`, `apple2c_apple2c4_3410445b.256`, and the 0265 character image shared with the enhanced IIe |
@@ -63,7 +82,7 @@ verified SHA-1s and requirements are declared in [firmware.h](../src/cores/apple
 
 | Setting | Choices |
 | --- | --- |
-| Model | II, II+, IIe, Enhanced IIe, IIc |
+| Model | II, II+, Pravetz 82, Pravetz 8M, IIe, Enhanced IIe, IIc |
 | Memory | Automatic, 16K/32K/48K/64K on the II and II+, or 64K/128K on the IIe. The 64K IIe has the standard 1K 80-column card. The IIc uses 128K. |
 | IIc ROM revision | 255 (default), 0, 3, 4 |
 | Disk II card | On by default. The IIc uses its internal controller. |
@@ -105,6 +124,9 @@ as CSW. The shared formats and controller have their own tests.
 With the sequencer PROM, the controller reads and writes nibbles exactly as the card does, weak bits
 are deterministic across a savestate, the WOZ originals still boot and DOS 3.3 and ProDOS still write.
 
+`pravetz_tests.cpp` (tag `[pravetz]`) covers the key codes, the on-screen keyboards, the Cyrillic banner, a typed line and a
+Cyrillic string, state replay, and DOS 3.3 booting and `CATALOG` on both machines.
+
 The TOSEC tests boot DOS 3.3 and ProDOS from Choplifter images. They redirect the
 startup filenames in memory to reach BASIC, issue `CATALOG` and `SAVE`, and check
 the exported images for the new filename. The game-entry test uses an unmodified
@@ -123,7 +145,8 @@ Reference Manual*, and Worth and Lechner's *Beneath Apple DOS*. The books remain
 copyright their respective holders. The implementation is original Vitrine code.
 The [WOZ specification](https://applesaucefdc.com/woz/reference2/) defines the image
 container. The local firmware dumps use MAME's set layout and remain separate.
-No MAME or AppleWin source was incorporated.
+The Pravetz 82's letter positions follow AppleWin's `source/Pravets.cpp` and character bitmap (GPL-2.0-or-later). No other
+MAME or AppleWin source was incorporated. The Pravetz keyboards are from photographs on Wikimedia Commons.
 
 ## Decisions
 
@@ -162,6 +185,7 @@ No MAME or AppleWin source was incorporated.
   keyboard encoder's punctuation and repeat behaviour. Verify WAV and CSW
   playback with commercial tapes. The shared cassette deck allocates a block
   description when a tape starts or changes block.
+- The Pravetz character generators (`pravetz82_chr.bin`, `pravetz8m_chr.bin`), the 8M's Z80 board and the Pravetz 8C.
 - Mockingboard, mouse card, serial and Super Serial Card, printers, ProDOS clocks,
   CP/M cards, Videx 80-column card and clones.
 

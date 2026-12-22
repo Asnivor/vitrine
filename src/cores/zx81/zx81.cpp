@@ -4,10 +4,13 @@
 #include "cores/zx81/zx81.h"
 
 #include "common/hash.h"
+#include "cores/zx81/lambda8300.h"
 #include "cores/zx81/zx81_disk.h"
 #include "cores/zx81/zx81_tape.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
+#include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/core.h"
@@ -35,11 +38,8 @@ constexpr int kMaxHeight = 256;
 constexpr int kLeft = 102;
 constexpr std::uint8_t kWhite = 0;
 constexpr std::uint8_t kBlack = 1;
+constexpr std::uint8_t kFirstColor = 2; // a field byte from here is one of the Lambda's eight colours
 constexpr int kLarkenLdosBytes = 2048;
-
-// The cassette routines are at the same addresses in the supported Sinclair and Timex ROMs.
-constexpr std::uint16_t kLoad = 0x0340, kReadByte = 0x034C, kWaitForBurst = 0x0350;
-constexpr std::uint16_t kFoundLeader = 0x035F, kReturnByte = 0x03A1, kRestoreDisplay = 0x0207;
 
 struct Key {
   const char* name;
@@ -104,12 +104,16 @@ const SettingsSchema& zx81_sync_schema() {
     s.add_enum("model", "Model", "The machine and its TV standard.", "zx81",
                {{"zx81", "Sinclair ZX81 (50 Hz)"},
                 {"ts1000", "Timex Sinclair 1000 (60 Hz)"},
-                {"ts1500", "Timex Sinclair 1500 (60 Hz)"}});
+                {"ts1500", "Timex Sinclair 1500 (60 Hz)"},
+                {"lambda8300", "Lambda 8300 (50 Hz)"}});
     s.add_enum(
         "ram", "RAM", "Total installed RAM, including expansion packs.", "auto",
         {{"auto", "Model default"}, {"1", "1 KB"}, {"2", "2 KB"}, {"16", "16 KB"}, {"32", "32 KB"}, {"48", "48 KB"}});
     s.add_enum("disk", "Disk interface", "The Larken LDOS disk system.", "none",
                {{"none", "None"}, {"larken", "Larken LDOS"}});
+    s.add_bool("lambda_color", "Lambda colour module",
+               "The Lambda 8300's plug-in colour module, for INK, PAPER and BORDER. The other machines ignore it.",
+               false);
     s.add_bool("flash_load", "Flash load", "Pass program image bytes to the ROM loader without cassette delays.",
                false);
     s.add_bool("accelerate", "Accelerate tape loader", "Shorten the ROM's wait for the next tape burst.", true);
@@ -154,22 +158,41 @@ public:
         domains_{&bus_domain_, &ram_domain_, &rom_domain_} {
     const auto& sync = params.sync_settings;
     const auto& model = sync.get_string("model");
-    ntsc_ = model != "zx81";
+    lambda_ = model == "lambda8300";
+    ntsc_ = model != "zx81" && !lambda_;
+    color_module_ = lambda_ && sync.get_bool("lambda_color");
     const auto& ram = sync.get_string("ram");
     const int kb = ram == "auto" ? default_ram(model) : std::stoi(ram);
-    if ((model == "ts1000" && kb < 2) || (model == "ts1500" && kb < 16)) {
+    if (((model == "ts1000" || lambda_) && kb < 2) || (model == "ts1500" && kb < 16)) {
       throw SettingsError("The RAM setting is smaller than the machine's built-in RAM");
     }
     ram_.resize(static_cast<std::size_t>(kb) * 1024);
-    larken_ = sync.get_string("disk") == "larken";
+    larken_ = !lambda_ && sync.get_string("disk") == "larken";
     // LDOS calls the later ROMs' FAST/SLOW entry points at &0F23 and &0F2B; the first edition has
     // other code there (see docs/zx81.md).
-    const std::string id = model == "ts1500" ? "zx81.ts1500" : larken_ ? "zx81.rom_larken" : "zx81.rom";
+    const std::string id = lambda_             ? "zx81.lambda"
+                           : model == "ts1500" ? "zx81.ts1500"
+                           : larken_           ? "zx81.rom_larken"
+                                               : "zx81.rom";
     auto rom = params.firmware ? params.firmware(id) : std::nullopt;
     if (!rom || rom->size() != 8192) {
       throw std::runtime_error("Missing 8 KB ZX81 firmware (" + id + ")");
     }
     rom_ = std::move(*rom);
+    if (lambda_) {
+      auto font = params.firmware ? params.firmware("zx81.lambdafont") : std::nullopt;
+      if (!font || font->size() != zx81::kLambdaFontBytes) {
+        throw std::runtime_error("Missing 512-byte Lambda 8300 character generator (zx81.lambdafont)");
+      }
+      font_ = std::move(*font);
+      tape_rom_ = zx81::kLambdaTape;
+      paper_ = kBlack;
+      ink_ = kWhite;
+      field_.fill(paper_);
+      completed_.fill(paper_);
+      beeper_.set_volume(70);
+      synth_.set_rates(kClock, kAudioSampleRate);
+    }
     flash_ = sync.get_bool("flash_load");
     accelerate_ = sync.get_bool("accelerate");
     if (larken_) {
@@ -185,6 +208,12 @@ public:
     for (const auto& row : kKeys) {
       for (const auto& key : row) {
         controller_.add_button(std::string("Key ") + key.name, "Keyboard");
+      }
+    }
+    if (lambda_) {
+      constexpr std::array kStick{"P1 Up", "P1 Down", "P1 Left", "P1 Right", "P1 Button"};
+      for (std::size_t i = 0; i < kStick.size(); ++i) {
+        stick_buttons_[i] = controller_.add_button(kStick[i], "Joystick");
       }
     }
     reset_button_ = controller_.add_button("Reset");
@@ -210,7 +239,9 @@ public:
   FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }
   void put_settings(const SettingsValues&) override {}
-  AudioView audio() const override { return {std::span(silence_).first(audio_samples_)}; }
+  AudioView audio() const override {
+    return lambda_ ? AudioView{audio_} : AudioView{std::span(silence_).first(audio_samples_)};
+  }
   VideoView video() const override { return {pixels_.data(), kWidth, height(), kWidth, height() * 4 / 3, height()}; }
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
@@ -218,11 +249,15 @@ public:
     polled_ = false;
     const auto start = now();
     const auto end = start + frame_cycles();
+    frame_start_ = start;
     while (now() < end) {
       if (++horizontal_ == kLine) {
         horizontal_ = 0;
       } else if (horizontal_ == kHsyncStart) {
         scanline_ = std::min(scanline_ + 1, kMaxHeight + top() + 1);
+        if (color_on_) {
+          draw_border(0);
+        }
         if (vsync_) {
           glyph_row_ = 0;
         } else {
@@ -245,6 +280,10 @@ public:
     }
     const auto audio_start = (start % kClock) * kAudioSampleRate;
     const auto audio_end = audio_start + frame_cycles() * std::int64_t{kAudioSampleRate};
+    if (lambda_) {
+      const auto samples = synth_.end_frame(static_cast<std::uint32_t>(now() - start));
+      audio_ = flags.render_audio ? samples : std::span<const std::int16_t>{};
+    }
     audio_samples_ = flags.render_audio ? static_cast<std::size_t>(2 * (audio_end / kClock - audio_start / kClock)) : 0;
     counters_.is_lag = !polled_;
     counters_.lag_count += !polled_;
@@ -280,6 +319,17 @@ public:
       }
       deck_.sync_state(ar);
       ar.sync("Flash byte", flash_byte_);
+      if (lambda_) {
+        ar.section("Lambda", 1, [&] {
+          ar.sync("Character line", font_line_);
+          ar.sync("Character", font_code_);
+          ar.sync("Colour on", color_on_);
+          ar.sync("Border", border_);
+          ar.sync_array("Colour RAM", std::span(color_ram_));
+          beeper_.sync_state(ar);
+          synth_.sync_state(ar);
+        });
+      }
       if (larken_) {
         ar.sync_array("Larken RAM", std::span(larken_ram_));
         disk_controller_.sync_state(ar);
@@ -357,12 +407,24 @@ private:
     if (larken_ && address >= 0x3800 && address < 0x4000) {
       return ldos_rom_[static_cast<std::size_t>(address - 0x3800)];
     }
+    if (color_module_ && address >= 0x2000 && address < 0x3000) {
+      return color_ram_[address % zx81::kLambdaColorBytes];
+    }
     const int offset = ram_offset(address);
     return offset < 0 ? rom_[address & 0x1FFF] : ram_[static_cast<std::size_t>(offset)];
   }
   void poke(std::uint16_t address, std::uint8_t value) {
     if (larken_ && address >= 0x3000 && address < 0x3800) {
       larken_ram_[static_cast<std::size_t>(address - 0x3000)] = value;
+      return;
+    }
+    if (color_module_ && address >= 0x2000 && address < 0x4000) {
+      if (address < 0x3000) {
+        color_ram_[address % zx81::kLambdaColorBytes] = value;
+      } else {
+        // Any write to an odd address here turns the module on, to an even one off.
+        color_on_ = (address & 1) != 0;
+      }
       return;
     }
     const int offset = ram_offset(address);
@@ -377,29 +439,88 @@ private:
 
   void present(bool locked) {
     for (std::size_t i = 0; i < pixels_.size(); ++i) {
-      pixels_[i] = locked && completed_[i] == kBlack ? 0xFF000000 : 0xFFFFFFFF;
+      const auto shade = locked ? completed_[i] : paper_;
+      pixels_[i] = shade >= kFirstColor ? zx81::kLambdaColors[shade - kFirstColor]
+                   : shade == kBlack    ? 0xFF000000
+                                        : 0xFFFFFFFF;
     }
+  }
+
+  // The colour module's border from `x` to the end of the line: the paper of the last HALT it saw.
+  void draw_border(int x) {
+    const int y = scanline_ - top();
+    if (vsync_ || y < 0 || y >= height() || x >= kWidth) {
+      return;
+    }
+    const auto line = field_.begin() + y * kWidth;
+    std::fill(line + std::max(0, x), line + kWidth, border_);
+  }
+
+  // The ULA's picture of a character: from the ROM on the ZX81, whose I register supplies A9-A15 and the ULA
+  // A0-A8; from a generator of its own on the Lambda, whatever I holds.
+  [[nodiscard]] std::uint8_t glyph(std::uint8_t code) const {
+    if (lambda_) {
+      return font_[static_cast<std::size_t>((code & 0x3F) * 8 + glyph_row_)];
+    }
+    return read(static_cast<std::uint16_t>((cpu_.Regs[Cpu::I] & 0xFE) * 256 + (code & 0x3F) * 8 + glyph_row_));
   }
 
   std::uint8_t fetch(std::uint16_t address) {
     const auto byte = read(address >= 0xC000 ? address & 0x7FFF : address);
+    const int x = horizontal_ * 2 - kLeft;
     if (!(address & 0x8000) || (byte & 0x40)) {
+      if (color_on_ && address >= 0xC000 && byte == 0x76) {
+        // The module takes each line's border from the attribute of the HALT that ends it.
+        border_ = paper_color(address);
+        draw_border(x);
+      }
       return byte;
     }
     const int y = scanline_ - top();
-    const int x = horizontal_ * 2 - kLeft;
     if (!vsync_ && y >= 0 && y < height() && x > -8 && x < kWidth) {
-      // A9-A15 are supplied by the high refresh byte; the ULA supplies A0-A8.
-      const auto glyph = (cpu_.Regs[Cpu::I] & 0xFE) * 256 + (byte & 0x3F) * 8 + glyph_row_;
-      const auto bits = read(static_cast<std::uint16_t>(glyph)) ^ ((byte & 0x80) ? 0xFF : 0);
+      const auto bits = glyph(byte) ^ ((byte & 0x80) ? 0xFF : 0);
+      const auto ink = color_on_ ? ink_color(address) : ink_;
+      const auto paper = color_on_ ? paper_color(address) : paper_;
       for (int i = std::max(0, -x); i < std::min(8, kWidth - x); ++i) {
-        field_[static_cast<std::size_t>(y * kWidth + x + i)] = (bits & (0x80 >> i)) ? kBlack : kWhite;
+        field_[static_cast<std::size_t>(y * kWidth + x + i)] = (bits & (0x80 >> i)) ? ink : paper;
       }
     }
     return 0;
   }
 
+  // The module's attribute for the display file's byte: ink in bits 0-2, paper and border in bits 4-6. The module
+  // looks it up a character late, by the address after the byte's: the ROM keeps the attribute of the HALT at &409E in
+  // &209F and those of the 32 characters after it from &20A0.
+  [[nodiscard]] std::uint8_t color_attribute(std::uint16_t address) const {
+    return color_ram_[(address + 1) % zx81::kLambdaColorBytes];
+  }
+  [[nodiscard]] std::uint8_t ink_color(std::uint16_t address) const {
+    return static_cast<std::uint8_t>(kFirstColor + (color_attribute(address) & 7));
+  }
+  [[nodiscard]] std::uint8_t paper_color(std::uint16_t address) const {
+    return static_cast<std::uint8_t>(kFirstColor + ((color_attribute(address) >> 4) & 7));
+  }
+
+  // The Lambda decodes the whole low byte of the port. Its ROM reads the character generator through &F5 and &F6
+  // while the line NMI is on, which the ZX81's one-bit decoding would turn off.
+  std::uint8_t lambda_in(std::uint16_t port) {
+    switch (port & 0xFF) {
+    case 0x7E:
+      return 0xFE; // the PAL diode, from A7 to the keyboard's bit 0
+    case 0xF5:
+      beeper_.set_level(synth_, static_cast<std::uint32_t>(now() - frame_start_), !beeper_.level());
+      return 0xFF;
+    case 0xF6:
+      return font_[static_cast<std::size_t>(font_code_ * 8 + font_line_)];
+    default:
+      return 0xFF; // &FB too: no printer
+    }
+  }
+
   std::uint8_t in(std::uint16_t port) {
+    if (lambda_ && (port & 0xFF) != 0xFE) {
+      return lambda_in(port);
+    }
     if ((port & 1) != 0) {
       return larken_ ? disk_controller_.read(port, now()) : 0xFF;
     }
@@ -426,6 +547,14 @@ private:
   }
 
   void out(std::uint16_t port, std::uint8_t value) {
+    if (lambda_ && (port & 0xFF) < 0xFD) {
+      if ((port & 0xFF) == 0xF5) {
+        font_line_ = value & 7;
+      } else if ((port & 0xFF) == 0xF6) {
+        font_code_ = value & 0x3F;
+      }
+      return;
+    }
     if (larken_ && (port & 1) != 0) {
       disk_controller_.write(port, value, now());
     }
@@ -434,7 +563,7 @@ private:
       deck_.record_level(true, now());
       if (now() - sync_start_ >= 2 * kLine) {
         completed_.swap(field_);
-        field_.fill(kWhite);
+        field_.fill(paper_);
         scanline_ = 0;
         last_field_ = now();
       }
@@ -453,14 +582,17 @@ private:
     if ((power && !power_held_) || (reset && !reset_held_)) {
       if (power && !power_held_) {
         std::ranges::fill(ram_, std::uint8_t{0});
+        // The colour module is off until the ROM turns it on; the reset key leaves it as it is.
+        color_ram_.fill(0);
+        color_on_ = false;
       }
       cpu_.ResetLine();
       nmi_enabled_ = vsync_ = loading_ = false;
       flash_byte_ = 0;
       last_field_ = -1'000'000;
       horizontal_ = scanline_ = glyph_row_ = 0;
-      field_.fill(kWhite);
-      completed_.fill(kWhite);
+      field_.fill(paper_);
+      completed_.fill(paper_);
       deck_.stop(false);
       if (larken_) {
         disk_controller_.reset();
@@ -477,6 +609,16 @@ private:
         if (input.pressed(static_cast<std::size_t>(row * 10 + col))) {
           const int bit = col < 5 ? col : 9 - col;
           matrix_[static_cast<std::size_t>(kMatrixRow[row][col / 5])] &= static_cast<std::uint8_t>(~(1 << bit));
+        }
+      }
+    }
+    if (lambda_) {
+      // The joystick socket joins keyboard bit 3 to A11 (up), A10 (down), A12 (left), A9 (right) and A13 (fire):
+      // the 4, R, 7, F and U keys.
+      constexpr std::array<std::size_t, 5> kStickRow{3, 2, 4, 1, 5};
+      for (std::size_t i = 0; i < kStickRow.size(); ++i) {
+        if (input.pressed(stick_buttons_[i])) {
+          matrix_[kStickRow[i]] &= 0xF7;
         }
       }
     }
@@ -510,21 +652,21 @@ private:
   }
 
   void tape_fetch(std::uint16_t address) {
-    if (address == kLoad) {
+    if (address == tape_rom_.load) {
       loading_ = true;
       const auto* entry = tapes_.current_entry();
       if (!(flash_ && entry && entry->value.program)) {
         deck_.play();
       }
-    } else if (address == kReadByte) {
+    } else if (address == tape_rom_.read_byte) {
       const auto* entry = tapes_.current_entry();
       if (flash_ && entry && entry->value.program && !deck_.playing()) {
         const auto& bytes = entry->value.blocks.front().data;
         if (flash_byte_ < bytes.size()) {
           const auto sp = cpu_.reg16(Cpu::SPl, Cpu::SPh);
-          if (read(sp) == 0x4A && read(static_cast<std::uint16_t>(sp + 1)) == 0x03) {
+          if ((read(sp) | (read(static_cast<std::uint16_t>(sp + 1)) << 8)) == tape_rom_.leader_return) {
             // The initial wait discards its own return address when the leader ends.
-            cpu_.set_reg16(Cpu::PCl, Cpu::PCh, kFoundLeader);
+            cpu_.set_reg16(Cpu::PCl, Cpu::PCh, tape_rom_.found_leader);
             return;
           }
           // The byte reader returns C with carry set. Its callers handle name matching,
@@ -534,13 +676,13 @@ private:
           cpu_.Regs[Cpu::B] = 0;
           const int parity = std::popcount(byte) % 2 == 0 ? 4 : 0;
           cpu_.Regs[Cpu::F] = static_cast<std::uint8_t>((byte & 0xA8) | 1 | (byte == 0 ? 0x40 : 0) | parity);
-          cpu_.set_reg16(Cpu::PCl, Cpu::PCh, kReturnByte);
+          cpu_.set_reg16(Cpu::PCl, Cpu::PCh, tape_rom_.return_byte);
         }
       }
-    } else if (address == kRestoreDisplay) {
+    } else if (address == tape_rom_.restore_display) {
       loading_ = false;
       deck_.stop(false);
-    } else if (accelerate_ && address == kWaitForBurst && deck_.playing() && !cpu_.IFF1() && !nmi_enabled_ &&
+    } else if (accelerate_ && address == tape_rom_.wait_for_burst && deck_.playing() && !cpu_.IFF1() && !nmi_enabled_ &&
                !deck_.ear_bit(now())) {
       // The byte reader ignores the length of the initial silence. Leave the tail of
       // the silence and the burst itself to the ROM's timing and BREAK polling.
@@ -806,8 +948,11 @@ private:
     return report_[d];
   }
 
-  KeyboardStyle keyboard_style() const override { return {"zx81"}; }
+  KeyboardStyle keyboard_style() const override { return {lambda_ ? "lambda8300" : "zx81"}; }
   std::vector<KeyboardRow> keyboard_layout() const override {
+    if (lambda_) {
+      return zx81::lambda_keyboard_rows();
+    }
     std::vector<KeyboardRow> rows;
     for (const auto& keys : kKeys) {
       KeyboardRow row;
@@ -949,6 +1094,20 @@ private:
 
   Cpu cpu_;
   std::vector<std::uint8_t> rom_, ram_;
+  zx81::TapeRoutines tape_rom_ = zx81::kSinclairTape;
+
+  // The Lambda 8300: its character generator, speaker and colour module.
+  bool lambda_ = false, color_module_ = false, color_on_ = false;
+  std::vector<std::uint8_t> font_;
+  std::uint8_t font_line_ = 0, font_code_ = 0;
+  std::array<std::uint8_t, zx81::kLambdaColorBytes> color_ram_{};
+  std::uint8_t border_ = kFirstColor;
+  std::uint8_t paper_ = kWhite, ink_ = kBlack; // the composite picture's two levels: the Lambda's are inverted
+  devices::StereoSynth synth_{4096};
+  devices::OneBitBeeper beeper_{"Lambda"};
+  std::span<const std::int16_t> audio_;
+  std::int64_t frame_start_ = 0;
+
   bool larken_ = false;
   std::vector<std::uint8_t> ldos_rom_, larken_ram_;
   zx81::LarkenController disk_controller_;
@@ -957,6 +1116,7 @@ private:
   ControllerDefinition controller_{"ZX81 Keyboard"};
   std::array<std::uint8_t, 8> matrix_{};
   std::size_t reset_button_ = 0, power_button_ = 0;
+  std::array<std::size_t, 5> stick_buttons_{};
   std::array<std::size_t, 6> tape_buttons_{};
   std::array<bool, 6> tape_held_{};
   bool ntsc_ = false, polled_ = false, power_held_ = false, reset_held_ = false;
@@ -1013,9 +1173,9 @@ void Link::WriteHardware(std::uint16_t port, std::uint8_t value) {
   machine->out(port, value);
 }
 void Link::OnExecFetch(std::uint16_t address) {
-  if (address == kLoad ||
-      (machine->loading_ && (address == kReadByte || address == kWaitForBurst || address == kRestoreDisplay)))
-      [[unlikely]] {
+  const auto& rom = machine->tape_rom_;
+  if (address == rom.load || (machine->loading_ && (address == rom.read_byte || address == rom.wait_for_burst ||
+                                                    address == rom.restore_display))) [[unlikely]] {
     machine->tape_fetch(address);
   }
 }
@@ -1045,6 +1205,10 @@ public:
          "Sinclair ZX81 with Larken LDOS",
          "The ZX81 with the Larken disk interface.",
          {{"model", emu::SettingValue(std::string("zx81"))}, {"disk", emu::SettingValue(std::string("larken"))}}});
+    presets.push_back({"lambda8300-colour",
+                       "Lambda 8300 with the colour module",
+                       "The Lambda 8300 with its plug-in colour module, which INK, PAPER and BORDER need.",
+                       {{"model", emu::SettingValue(std::string("lambda8300"))}, {"lambda_color", true}}});
     return presets;
   }
 
@@ -1054,9 +1218,18 @@ public:
                                "Sinclair ZX81",
                                "Sinclair ZX81",
                                "Vitrine contributors",
-                               "Sinclair's ZX81 and the Timex Sinclair 1000 and 1500.",
-                               "Sinclair / Timex"};
+                               "Sinclair's ZX81, the Timex Sinclair 1000 and 1500, and the Lambda 8300.",
+                               "Sinclair / Timex / Lambda", 1981};
     return info;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.25 MHz", "Ferranti ULA, drawn by the Z80", "", "1K", "cassette"},
+        {"ts1000", "", "", "", "2K", ""},
+        {"ts1500", "", "", "", "16K", ""},
+        {"lambda8300", "", "", "beeper", "2K", ""},
+    };
+    return kParts;
   }
   const SettingsSchema& sync_schema() const override { return zx81_sync_schema(); }
   const SettingsSchema& settings_schema() const override {
@@ -1086,6 +1259,15 @@ public:
                             "Larken LDOS 2 KB EPROM (required for the Larken disk system)",
                             false,
                             {{"94320d9a265730a74de8f360d2cb66a4c851c45d", 2048, "Larken LDOS (larken81.rom)"}}},
+        FirmwareRequirement{"zx81.lambda",
+                            "Lambda 8300 BASIC ROM (required for the Lambda 8300)",
+                            false,
+                            {{"9b22daf2f3a991aa6a358ef95b091654c3ca1bdf", 8192, "Lambda 8300 (lambda.rom)"}}},
+        FirmwareRequirement{
+            "zx81.lambdafont",
+            "Lambda 8300 character generator (required for the Lambda 8300)",
+            false,
+            {{"34a7a5afee511dc8bba28eccf305c873d80a557a", 512, "Lambda 8300 (8300_fnt.bin)"}}},
     };
     return requirements;
   }
@@ -1108,6 +1290,12 @@ public:
     bindings["Key NewLine"] = "Return, Keypad Enter";
     bindings["Key Period"] = ".";
     bindings["Key Space"] = "Space";
+    // The Lambda 8300's joystick.
+    bindings["P1 Up"] = "Pad1 Up, Pad1 LStickUp";
+    bindings["P1 Down"] = "Pad1 Down, Pad1 LStickDown";
+    bindings["P1 Left"] = "Pad1 Left, Pad1 LStickLeft";
+    bindings["P1 Right"] = "Pad1 Right, Pad1 LStickRight";
+    bindings["P1 Button"] = "Pad1 A";
     return bindings;
   }
 };

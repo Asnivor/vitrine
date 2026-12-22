@@ -8,6 +8,7 @@
 #include "cores/zxspectrum/tools/multiload.h"
 #include "cores/zxspectrum/tools/snapshot_to_disk.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
+#include "frontend/filmed_picture.h"
 #include "frontend/audio_output.h"
 #include "frontend/debug/debug_tools.h"
 #include "frontend/drive_sounds.h"
@@ -17,9 +18,15 @@
 #include "frontend/hotkeys.h"
 #include "frontend/key_presser.h"
 #include "frontend/presenter.h"
+#include "frontend/startup_screens.h"
 #include "frontend/ui.h"
 #include "host/artwork/artwork_service.h"
 #include "host/avdump/av_dump.h"
+#include "host/avdump/dump_settings.h"
+#include "host/avdump/ffmpeg_tool.h"
+#include "host/avdump/movie_video.h"
+#include "host/video/film_look.h"
+#include "host/video/beam.h"
 #include "host/config.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input/input_chain.h"
@@ -27,6 +34,8 @@
 #include "host/midi/midi_file.h"
 #include "host/printer/dot_printout.h"
 #include "host/session.h"
+#include "host/shelf/game_shelf.h"
+#include "host/video/picture_crop.h"
 #include "jukebox/playlist.h"
 #include "jukebox/rip/rip.h"
 #include "jukebox/rip/sid_ripper.h"
@@ -38,6 +47,8 @@
 #include <atomic>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
+#include <future>
 #include <map>
 #include <memory>
 #include <optional>
@@ -58,7 +69,10 @@ public:
     std::optional<std::uint64_t> pause_at;  // open the pause overlay after this many frames
     std::string pause_screen;               // with pause_at: "settings" opens the settings screen
     std::filesystem::path lua_script;       // run this Lua script alongside the machine
-    std::string choose_core;                // open the launcher's model picker for this core
+    std::string choose_core;                // select this core on the start screen
+    bool show_shelf = false;                // the start screen with its games listed
+    double beam = 0;                        // CRT-like motion as if the display made this many refreshes a frame
+    std::vector<std::filesystem::path> shelf_folders;  // these folders on the shelf, looked through at once
     std::string find_music;                 // scan this tape, disk or snapshot for music at start
     bool show_firmware = false;             // open the launcher's firmware page
     bool firmware_end = false;              // capture the last machine and ROM
@@ -114,6 +128,8 @@ private:
   void open_view();
   void open_speed();
   void apply_speed_settings();
+  void look_ahead(const emu::InputFrame& input);
+  void update_beam(bool new_frame);
   void update_present_mode();
   void change_speed(int direction);
   void run_unthrottled(Uint64 budget_ns);
@@ -156,6 +172,36 @@ private:
   void update_tape_panel();
   void update_disk_panel();
   void toggle_tape_panel();
+  // The session's timeline (app_timeline.cpp).
+  void start_timeline();
+  void update_timeline();
+  void toggle_timeline();
+  void go_to(host::Timeline::Position position);
+  void save_timeline_movie(std::optional<host::Timeline::Position> from, host::Timeline::Position to);
+  void save_timeline_video(std::optional<host::Timeline::Position> from, host::Timeline::Position to);
+  void update_movie_video();
+  // Re-shoot: a movie filmed again in other looks (app_reshoot.cpp).
+  struct Reshoot;
+  void open_reshoot(const std::filesystem::path& movie = {});  // none: it asks for one
+  void choose_reshoot_movie();
+  void load_reshoot(const std::filesystem::path& path);
+  void restart_reshoot_preview();
+  void move_reshoot_preview(int seconds);
+  [[nodiscard]] std::filesystem::path reshoot_picture(const host::FilmPreset& preset, int width);
+  void make_reshoot_videos();
+  void start_reshoot_job(std::size_t index);
+  void cancel_reshoot();
+  void update_reshoot();
+  void show_reshoot();
+  [[nodiscard]] ReshootTool::Callbacks reshoot_callbacks();
+  [[nodiscard]] FilmedPicture& filmed_picture();
+  std::shared_ptr<Reshoot> reshoot_;
+  std::unique_ptr<FilmedPicture> filmed_picture_;  // goes after ui_: RmlUi must have stopped
+  void keep_session();
+  [[nodiscard]] std::string movie_author() const;
+  std::unique_ptr<host::MovieVideo> movie_video_;  // a stretch being made into a video
+  std::filesystem::path movie_video_path_;
+  int movie_video_said_ = 0;  // tenths done, last shown
   void toggle_disk_panel();
   // The cartridge panel (backlog 15), for a core with a cartridge port.
   void update_cart_panel();
@@ -282,10 +328,36 @@ private:
   // (category "Mouse") take its movement since the last frame.
   void pointer_axes();
   void record_video();
+  // Asks for a video's file, with the writer chosen in the Recording settings.
+  void choose_video_file(std::function<void(std::filesystem::path path, const host::DumpSettings& settings)> chosen);
+  void start_video(std::filesystem::path path, host::DumpSettings settings);
+  void open_recording_settings();
+  [[nodiscard]] std::string recording_note() const;
+  [[nodiscard]] std::string ffmpeg_path() const;
+  void get_ffmpeg();
+  void update_ffmpeg_download();
   void tape_action(const std::string& action, bool reopen_media = true);
   void check_vsync_rate();
-  // The launcher's card: a core with models opens the model picker, others start at once.
-  void choose_core(const std::string& core_id);
+  // The start screen: the machine (and model) selected in its list, and the picture on its screen.
+  // (`sync`: with these settings, not the saved ones)
+  void select_machine(const std::string& core_id, const std::string& model = {}, const emu::SettingsValues* sync = nullptr);
+  // The game shelf (app_shelf.cpp).
+  host::GameShelf& shelf();
+  [[nodiscard]] std::vector<std::filesystem::path> shelf_folders() const;
+  void wire_shelf();
+  void scan_shelf();
+  void stop_shelf_scan();
+  void update_shelf();
+  void list_shelf();
+  [[nodiscard]] const host::ShelfGame* selected_game();
+  void select_game(int row);
+  void pick_game_model(const std::string& core, const std::string& model);
+  void play_game();
+  [[nodiscard]] emu::SettingsValues machine_sync(const emu::CoreFactory& factory) const;
+  void keep_machine_sync(const emu::CoreFactory& factory, const emu::SettingsValues& sync);
+  [[nodiscard]] std::filesystem::path screen_path(const std::string& core_id, const std::string& model, bool startup) const;
+  void keep_screen();
+  void update_startup_screen();
   void start_model(const std::string& core_id, const std::string& model);
   host::FirmwareManager& firmware();
   void show_firmware();
@@ -300,6 +372,9 @@ private:
   [[nodiscard]] emu::RunFlags frame_flags(bool render, bool audio) const;
   void dump_frame();
   // Renders the frame again into an offscreen texture and saves it as a PNG (dev captures).
+  // The window's contents at that size, drawn again somewhere they can be read back: 0xAARRGGBB. `video`: a frame to
+  // show first. Empty if the graphics card refused.
+  [[nodiscard]] std::vector<std::uint32_t> draw_window(Uint32 w, Uint32 h, const emu::VideoView* video, bool debug);
   void capture_window(SDL_GPUTexture* swapchain_format_source, Uint32 w, Uint32 h);
   Uint64 start_ns_ = 0;
   bool captured_ = false;
@@ -316,6 +391,8 @@ private:
   // Decision 20: media the machine has written, saved to their files when the "write_back" option is on.
   void update_written_media();
   void keep_written_media();
+  void keep_image_changes(bool stopping);
+  [[nodiscard]] host::ImageChangesPolicy image_changes_policy() const;
   Uint64 written_media_checked_ns_ = 0;
   std::map<std::string, std::uint64_t> written_media_saved_;  // the file, and the hash of what was last saved there
   void open_settings();
@@ -377,6 +454,7 @@ private:
   emu::SettingsValues view_settings_;
   emu::SettingsValues devices_settings_;  // tape, disk, keyboard and artwork options (in the core menu)
   emu::SettingsValues speed_settings_;
+  emu::SettingsValues dump_settings_; // how video is recorded (host::dump_schema)
   Hotkeys hotkeys_;
   host::HostInput host_state_;  // this loop's physical input, minus keys held for hotkeys
 
@@ -397,6 +475,30 @@ private:
 
   Options options_;
   State state_ = State::Launcher;
+  const emu::VideoView* ahead_ = nullptr;  // instant response's picture, while it is newer than the machine's own
+  double ahead_seconds_ = 0;               // what looking ahead takes, smoothed
+  bool ahead_too_slow_ = false;            // it was given up for this session
+  host::BeamClock beam_clock_;
+  Uint64 frame_came_ns_ = 0;  // when the newest frame was first drawn
+  std::unique_ptr<host::GameShelf> shelf_;
+  std::string shelf_search_;
+  std::vector<std::size_t> shelf_found_;                     // the games listed, by their index on the shelf
+  std::vector<host::Recognised::Machine> shelf_machines_;    // the selected game's
+  int shelf_selected_ = -1;                                  // its row
+  std::unique_ptr<host::GameShelf::Progress> shelf_progress_;
+  std::future<std::vector<host::ShelfGame>> shelf_scan_;     // (after the progress it writes)
+  Uint64 shelf_note_due_ = 0;
+  struct PlayingGame {
+    host::ShelfGame game;
+    std::string core;
+    emu::SettingsValues sync;
+  };
+  std::optional<PlayingGame> playing_;                       // the shelf's game in the running machine
+  const emu::CoreFactory* selected_factory_ = nullptr;     // the machine selected on the start screen
+  std::optional<emu::SettingsValues> selected_sync_;
+  std::string selected_model_;
+  std::uint64_t startup_due_ns_ = 0;                       // when to have its start-up screen taken (0: not)
+  std::unique_ptr<StartupScreens> startup_screens_;
   bool running_ = true;
   bool frame_ready_ = false;
   bool fast_forward_ = false;
@@ -408,8 +510,13 @@ private:
   bool rewind_exhausted_noted_ = false;
   int current_slot_ = 1;
   std::filesystem::path movie_path_;
+  host::PictureCrop crop_; // the borders off the picture shown, where the core's settings ask for it
+  std::optional<emu::VideoView::Area> dump_crop_; // the recording's, fixed as it starts
   std::unique_ptr<host::AvDumper> dumper_;
-  std::unique_ptr<jukebox::VgmRecorder> vgm_;  // recording the sound chips (needs session_: stopped first)
+  bool dump_display_ = false; // it records the picture as the window shows it
+  host::DownloadProgress ffmpeg_progress_;
+  std::future<void> ffmpeg_download_;         // valid while ffmpeg is being fetched
+  std::unique_ptr<jukebox::VgmRecorder> vgm_; // recording the sound chips (needs session_: stopped first)
   std::filesystem::path vgm_path_;
   // MIDI out kept in a file (the machine's "Record MIDI out"): written as the session ends, and every few seconds
   std::unique_ptr<host::MidiFileWriter> midi_;

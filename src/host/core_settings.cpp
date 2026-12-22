@@ -197,4 +197,37 @@ bool apply_preset(const emu::CoreFactory& factory, emu::SettingsValues& sync, st
   return true;
 }
 
+emu::ModelParts model_parts(const emu::CoreFactory& factory, std::string_view model) {
+  emu::ModelParts parts;
+  for (const auto& row : factory.parts()) {
+    bool this_model = row.models.empty();
+    for (auto rest = row.models; !rest.empty() && !this_model;) {
+      const auto bar = rest.find('|');
+      this_model = rest.substr(0, bar) == model;
+      rest = bar == std::string_view::npos ? std::string_view{} : rest.substr(bar + 1);
+    }
+    if (!this_model) {
+      continue;
+    }
+    for (const auto member : {&emu::ModelParts::processor, &emu::ModelParts::video, &emu::ModelParts::sound,
+                              &emu::ModelParts::memory, &emu::ModelParts::media}) {
+      if (!(row.*member).empty()) {
+        parts.*member = row.*member;
+      }
+    }
+  }
+  parts.models = model;
+  return parts;
+}
+
+std::string parts_text(const emu::ModelParts& parts) {
+  std::string text;
+  for (const auto part : {parts.processor, parts.video, parts.sound, parts.memory, parts.media}) {
+    if (!part.empty()) {
+      text += (text.empty() ? "" : "  ·  ") + std::string(part);
+    }
+  }
+  return text;
+}
+
 } // namespace vitrine::host

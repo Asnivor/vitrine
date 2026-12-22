@@ -906,11 +906,7 @@ private:
     if (!e.value.disk || !e.value.disk->has_writes()) {
       return std::nullopt;
     }
-    auto w = devices::write_disk_image(*e.value.disk, e.name, "dsk");
-    if (!w) {
-      return std::nullopt;
-    }
-    return Written{std::move(w->image), std::move(w->extension)};
+    return devices::write_disk_image(*e.value.disk, e.name, "dsk");
   }
 
   bool set_write_protected(std::size_t slot, bool on) override {
@@ -1363,8 +1359,20 @@ public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"amstradcpc", "AmstradCPC", "Amstrad CPC", "Amstrad CPC", "Vitrine contributors",
                                 "The CPC 464, 664 and 6128, the 464 Plus and 6128 Plus, and the GX4000.",
-                                "Amstrad"};
+                                "Amstrad", 1984};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 4 MHz", "Motorola 6845 CRTC, Amstrad gate array", "General Instrument AY-3-8912", "64K",
+         "cassette"},
+        {"CPC664", "", "", "", "", "3-inch disk (NEC uPD765A), cassette"},
+        {"CPC6128", "", "", "", "128K", "3-inch disk (NEC uPD765A), cassette"},
+        {"CPC464Plus", "", "Amstrad ASIC (6845 CRTC)", "", "", "cassette, cartridge"},
+        {"CPC6128Plus", "", "Amstrad ASIC (6845 CRTC)", "", "128K", "3-inch disk (NEC uPD765A), cartridge"},
+        {"GX4000", "", "Amstrad ASIC (6845 CRTC)", "", "", "cartridge"},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

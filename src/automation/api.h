@@ -75,6 +75,15 @@ public:
   void save_state_file(const std::filesystem::path& path);
   void load_state_file(const std::filesystem::path& path);
 
+  // ---- the session's timeline (host/timeline/timeline.h) ----
+  // Kept from here on. A session that already keeps one goes on with it.
+  void enable_timeline();
+  // Throws ApiError if none is kept.
+  [[nodiscard]] host::Timeline& timeline();
+  void go_to(host::Timeline::Position position) { session_->go_to(position); }
+  void save_timeline_movie(const std::filesystem::path& path, host::Timeline::Position to,
+                           std::optional<host::Timeline::Position> from);
+
   // ---- video / audio ----
   [[nodiscard]] std::vector<std::byte> screenshot_png() const;
   void screenshot(const std::filesystem::path& path) const;

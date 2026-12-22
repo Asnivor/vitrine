@@ -927,8 +927,17 @@ public:
     static const CoreInfo kInfo{"crvision", "CreatiVision", "VTech CreatiVision", "CreatiVision and Laser 2001",
                                 "Vitrine contributors",
                                 "Play CreatiVision cartridges or write BASIC on the Laser 2001 and Salora Manager.",
-                                "VTech"};
+                                "VTech", 1982};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Rockwell 6502A, 2 MHz", "Texas Instruments TMS9929A", "Texas Instruments SN76489A", "1K",
+         "cartridge, cassette"},
+        {"japan", "", "Texas Instruments TMS9918A", "", "", ""},
+        {"laser2001|manager", "", "", "", "16K", "cartridge, cassette, disk"},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override {
     static const auto kSchema = [] {

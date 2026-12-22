@@ -19,6 +19,7 @@ struct RunOptions {
   // Drive the core with RandomInput(seed); no input at all if unset.
   std::optional<std::uint64_t> input_seed;
   bool record_frames = true;  // keep every frame's digest in the record
+  int look_ahead = 0;         // look this many frames ahead after each (Session::look_ahead): nothing may come out different
 };
 
 struct FrameRecord {

@@ -3,7 +3,9 @@
 
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
 #include "devices/storage/floppy/controllers/wd1793/wd1793.h"
+#include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/fm_format.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -445,8 +447,11 @@ TEST_CASE("Disk writers: a written disk goes back in its own format, else the ma
   CHECK(write_disk_image(disk, "game.scl", "trd")->extension == "trd");  // (an SCL is written as the TRD it is)
   CHECK(write_disk_image(disk, "game.ipf", "dsk")->extension == "dsk");  // not writable in kind: the machine's
   CHECK(write_disk_image(disk, "game.dsk", "trd")->extension == "dsk");
-  CHECK(write_disk_image(disk, "game.ssd", "ssd")->extension == "ssd");
-  CHECK(write_disk_image(disk, "game.fsd", "ssd")->extension == "dsd");  // two sides: a DSD
+  // a BBC Micro's disc, two sides: the SSD and the FSD it came from can't hold the second, a DSD does
+  const auto dfs = load_acorn_disc("game.dsd", std::vector<std::uint8_t>(80 * 2 * 10 * 256, 0x5A));
+  CHECK(write_disk_image(dfs, "game.dsd", "ssd")->extension == "dsd");
+  CHECK(write_disk_image(dfs, "game.ssd", "ssd")->extension == "dsd");
+  CHECK(write_disk_image(dfs, "game.fsd", "ssd")->extension == "dsd");
   CHECK_FALSE(write_disk_image(disk, "game.ipf", "").has_value());
 }
 
@@ -468,4 +473,47 @@ TEST_CASE("OPD images read and write back", "[floppy][opd]") {
     CHECK(written->image == image);
   }
   CHECK(!vitrine::devices::is_opd_size(std::vector<std::uint8_t>(1000)));
+}
+
+TEST_CASE("A disk with something its sector image can't hold is saved another way", "[floppy][formats]") {
+  using namespace vitrine::devices;
+  const std::vector<std::uint8_t> trd(80 * 2 * 16 * 256, 0x33);
+  const auto with_change = [&](auto change) {
+    auto disk = flux_from_trd(trd);
+    WeakBitRng rng;
+    auto sectors = mfm_format::to_track_sectors(*disk.track(5, 1), rng);
+    change(sectors);
+    disk.set_track(5, 1, mfm_format::build_standard_track(sectors, 20));
+    return disk;
+  };
+  const auto plain = write_disk_image(with_change([](auto& s) { s[3].data.assign(256, 0x77); }), "game.trd", "trd");
+  CHECK(plain->extension == "trd");
+  CHECK_FALSE(plain->converted);
+  CHECK(plain->note.empty());
+  CHECK(plain->image[(5 * 2 + 1) * 16 * 256 + 3 * 256] == 0x77);
+
+  const auto crc = with_change([](auto& s) { s[3].data_crc_error = true; });
+  const auto deleted = with_change([](auto& s) { s[3].deleted = true; });
+  const auto missing = with_change([](auto& s) { s.erase(s.begin() + 3); });
+  const auto odd = with_change([](auto& s) { s[3].r = 0xF5; });
+  for (const auto* disk : {&crc, &deleted, &missing, &odd}) {
+    const auto written = write_disk_image(*disk, "game.trd", "trd");
+    CHECK(written->extension == "dsk");
+    CHECK(written->converted);
+    CHECK_FALSE(written->note.empty());
+    CHECK(holds_the_disk(load_disk_image(written->image), *disk));
+  }
+
+  // single density has no other format to go to: it isn't saved, and says so
+  auto dfs = load_acorn_disc("a.ssd", std::vector<std::uint8_t>(40 * 10 * 256, 0x11));
+  WeakBitRng rng;
+  auto located = fm_format::decode_sectors(*dfs.track(2, 0), rng);
+  std::vector<TrackSector> sectors;
+  for (const auto& s : located) {
+    sectors.push_back({.c = s.c, .h = s.h, .r = s.r, .n = s.n, .data = s.data, .data_crc_error = s.r == 4});
+  }
+  dfs.set_track(2, 0, fm_format::build_standard_track(sectors));
+  const auto refused = write_disk_image(dfs, "a.ssd", "ssd");
+  CHECK(refused->image.empty());
+  CHECK_FALSE(refused->note.empty());
 }

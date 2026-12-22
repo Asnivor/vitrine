@@ -1119,6 +1119,16 @@ public:
   }
 
   [[nodiscard]] const CoreInfo& info() const override { return info_; }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6502, 1 MHz", "discrete logic, 40 columns", "", "8K", "cassette, 5.25-inch disk"},
+        {"2001n|3032", "", "", "", "32K", ""},
+        {"4032", "", "Motorola 6845 CRTC, 40 columns", "beeper", "32K", ""},
+        {"8032", "", "Motorola 6845 CRTC, 80 columns", "beeper", "32K", ""},
+        {"8096", "", "Motorola 6845 CRTC, 80 columns", "beeper", "96K", ""},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_; }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_; }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override { return firmware_; }
@@ -1180,7 +1190,7 @@ private:
                  "Commodore PET / CBM",
                  "Vitrine contributors",
                  "Commodore's PET 2001, 2001N, CBM 3032, 4032, 8032 and 8096 with their built-in screens.",
-                 "Commodore"};
+                 "Commodore", 1977};
   SettingsSchema sync_, settings_;
   std::vector<FirmwareRequirement> firmware_;
 };

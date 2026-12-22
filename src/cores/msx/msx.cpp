@@ -1562,7 +1562,8 @@ private:
       if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
         return std::nullopt;
       }
-      return Written{msx::dsk_from_flux(*q.entries()[index].value), "dsk"};
+      const auto& disk = *q.entries()[index].value;
+      return devices::checked_disk(disk, msx::dsk_from_flux(disk), "dsk", msx::load_msx_disk);
     }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
@@ -2147,8 +2148,22 @@ public:
                                 "Vitrine contributors",
                                 "MSX1, MSX2 and MSX2+ with Philips NMS 8245, Sony HB-F1XD and HB-F1XV, Panasonic FS-A1 "
                                 "and FS-A1WX, and C-BIOS.",
-                                "ASCII / Microsoft"};
+                                "ASCII / Microsoft", 1983};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.58 MHz", "Texas Instruments TMS9929A", "General Instrument AY-3-8910", "64K",
+         "cartridge, cassette, disk"},
+        {"USA|Japan|CBIOS2EU|CBIOS2JP", "", "Texas Instruments TMS9918A", "", "", ""},
+        {"CBIOS2EU|CBIOS2JP|CBIOS2P|NMS8245|FSA1", "", "Yamaha V9938", "General Instrument AY-3-8910", "", ""},
+        {"NMS8245", "", "", "Yamaha YM2149", "128K", "cartridge, cassette, 3.5-inch disk (WD2793)"},
+        {"HBF1XD", "", "Yamaha V9938", "Yamaha YM2149", "64K", "cartridge, cassette, 3.5-inch disk (WD2793)"},
+        {"FSA1WX|HBF1XV", "", "Yamaha V9958", "Yamaha YM2149, Yamaha YM2413 (MSX-MUSIC)", "64K",
+         "cartridge, cassette, 3.5-inch disk"},
+        {"CBIOS2P", "", "Yamaha V9958", "General Instrument AY-3-8910", "", ""},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

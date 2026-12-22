@@ -92,6 +92,12 @@ public:
     std::int64_t dma_hz = 0, frame_dma_cycles = 0;    // the frame's length: DMA cycles at dma_hz
   };
   [[nodiscard]] const Scan& scan() const;
+  // The display window (DIWSTRT, DIWSTOP) of the last frame, the largest if it changed down the screen, in the
+  // frame's pixels; empty for a programmed beam or a window off the picture.
+  struct Window {
+    int x = 0, y = 0, w = 0, h = 0;
+  };
+  [[nodiscard]] Window display_window() const;
   // The audio of the last frame: interleaved stereo s16 at 48 kHz.
   [[nodiscard]] std::span<const std::int16_t> audio() const;
   [[nodiscard]] double frames_per_second() const;
@@ -137,6 +143,8 @@ public:
   // The pages written to a file-backed disk, in order: f(offset, bytes). vAmiga's snapshot holds only the file's path
   // (loading one opens the file afresh), so a state keeps these and write_hard_drive() puts them back.
   void hard_drive_pages(int unit, const std::function<void(std::uint64_t, std::span<const std::uint8_t>)>& f) const;
+  // How often it has been written (from 0 when the file is opened, by a snapshot's loading too).
+  [[nodiscard]] std::uint64_t hard_drive_writes(int unit) const;
   void write_hard_drive(int unit, std::uint64_t offset, std::span<const std::uint8_t> bytes);
 
   // The whole machine as vAmiga's snapshot (uncompressed; a hard drive's disk is in it, up to 128 MB).

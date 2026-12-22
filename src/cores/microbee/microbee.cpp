@@ -1621,11 +1621,7 @@ std::optional<MediaBay::Written> Microbee::written(std::size_t slot, std::size_t
   if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
     return std::nullopt;
   }
-  const auto written_disk = microbee::write_microbee_disk(*q.entries()[index].value, q.entries()[index].name);
-  if (!written_disk) {
-    return std::nullopt;
-  }
-  return Written{written_disk->image, written_disk->extension};
+  return microbee::write_microbee_disk(*q.entries()[index].value, q.entries()[index].name);
 }
 
 // ---- TapeDeckStatus ----
@@ -2111,8 +2107,17 @@ public:
         "microbee", "", "Microbee", "Microbee", "Vitrine contributors",
         "The Applied Technology and Microbee Systems Microbee range: the 16K Standard, 32K IC, PC85, "
         "56K/64K disk model and 128K.",
-        "Applied Technology"};
+        "Applied Technology", 1982};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.375 MHz", "Synertek SY6545 CRTC (a 6845)", "beeper", "16K", "cassette"},
+        {"mbeeic|mbeepc85", "", "", "", "32K", ""},
+        {"mbee56", "", "", "", "64K", "5.25-inch disk (WD2793)"},
+        {"mbee128", "", "", "", "128K", "5.25-inch disk (WD2793)"},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

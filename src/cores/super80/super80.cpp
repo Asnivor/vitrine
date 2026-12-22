@@ -1624,8 +1624,15 @@ public:
                                 "Vitrine contributors",
                                 "The Dick Smith Super-80 V1.2, V2.2, El Graphix 4, colour (8R0/V3.7) and the 6845 "
                                 "Super-80R/VDUEB and Super-80V, with quickload programs and cassette tapes.",
-                                "Dick Smith"};
+                                "Dick Smith", 1981};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80, 2 MHz", "discrete logic", "beeper", "48K", "cassette"},
+        {"super80r|super80v", "", "Motorola 6845 CRTC", "", "", ""},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

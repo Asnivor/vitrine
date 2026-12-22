@@ -5,8 +5,10 @@
 
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/floppy/media/mfm_format.h"
+#include "emu/services.h"
 
 #include <cstdint>
+#include <functional>
 #include <span>
 #include <string_view>
 #include <string>
@@ -99,10 +101,15 @@ void apply_speedlock_weak_synthesis(ParsedDsk& disk);
 // A disk the machine wrote to, back as a file (decision 20): in the format `name`'s extension says when Vitrine
 // writes it (DSK as an Extended DSK, TRD, SCL as a TRD, MGT, IMG, OPD, D40/D80, D81, SSD, DSD, ADFS images), else in `fallback`
 // (the machine's own: "dsk", "trd", "mgt", "ssd"...). nullopt if neither can be written.
-struct WrittenDisk {
-  std::vector<std::uint8_t> image;
-  std::string extension;  // lower case, no dot
-};
+// A plain sector image is read back first: if it doesn't hold everything on the disk (an unreadable or a deleted
+// sector, one more than the format has), the disk is written as an Extended DSK instead, or not at all if it is single
+// density, with a note that says so.
+using WrittenDisk = emu::MediaBay::Written;
+using DiskReader = std::function<FluxDisk(std::span<const std::uint8_t>)>;
+// `image` with its extension if `read` gets everything on the disk back from it, else as above.
+[[nodiscard]] WrittenDisk checked_disk(const FluxDisk& disk, std::vector<std::uint8_t> image, std::string extension,
+                                       const DiskReader& read);
+[[nodiscard]] bool holds_the_disk(const FluxDisk& written, const FluxDisk& disk);
 [[nodiscard]] std::optional<WrittenDisk> write_disk_image(const FluxDisk& disk, std::string_view name,
                                                           std::string_view fallback);
 // A TR-DOS disk's sectors back as a TRD: 16 sectors of 256 bytes a track, the sides of each cylinder in turn

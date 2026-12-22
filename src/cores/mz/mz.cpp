@@ -45,6 +45,13 @@ constexpr int kColourHz = kMasterHz / 5;
 constexpr int kMonoHz = 2'000'000;
 constexpr int kLineDots = 568;
 constexpr int kPalLines = 312;
+// The Japanese colour machine runs from the NTSC crystal. The MZ-1500 Owner's Manual gives the CPU
+// 3.58 MHz (p.61) and the 8253 895 kHz and the 15.7 kHz line rate (p.66). The clock routine in 9Z-502M
+// counts &3D54 (15700) lines a second at &033E, where the European 1Z-013A counts &3CFB (15611), so
+// a line is 228 CPU cycles or 456 dots.
+constexpr int kNtscMasterHz = 14'318'180;
+constexpr int kNtscLineDots = 456;
+constexpr int kNtscLines = 262;
 constexpr int kMonoLines = 262;
 constexpr int kColumns = 40;
 constexpr int kWidth = kColumns * 8;
@@ -83,6 +90,13 @@ enum ExpansionPort {
   kQuickDisk,
   kPrinter = 0xfc
 };
+// MZ-1500 Owner's Manual p.88, the MZ-1R18 RAM file.
+constexpr int kRamFileData = 0xea;
+constexpr int kRamFileAddress = 0xeb;
+// MZ-1500 Owner's Manual p.78 (port F0) and p.76 (the second screen's colour table).
+constexpr int kTilesShown = 1;
+constexpr int kTilesInFront = 2;
+constexpr int kTileEnable = 0x08;
 constexpr int kGdgStatus = 0xce;
 constexpr int kBitmap = 0x8000;
 constexpr int kCharacterRam = 0xc000;
@@ -98,14 +112,16 @@ enum class FloppyInterface { None, Mz1e05, Mz80fd };
 constexpr std::uint32_t kPalette[] = {0xff000000, 0xff0000ff, 0xffff0000, 0xffff00ff,
                                       0xff00ff00, 0xff00ffff, 0xffffff00, 0xffffffff};
 
-devices::CrtMonitor::Profile profile(int lines, int scale) {
+devices::CrtMonitor::Profile profile(int lines, int line_dots, int scale) {
   devices::CrtMonitor::Profile tube;
-  tube.line_pixels = tube.buffer_width = kLineDots * scale;
-  tube.pixel_hz = lines == kPalLines ? kMasterHz / 2 : kLineDots * lines * 60;
+  tube.line_pixels = tube.buffer_width = line_dots * scale;
+  tube.pixel_hz = lines == kPalLines              ? kMasterHz / 2
+                  : line_dots == kNtscLineDots ? kNtscMasterHz / 2
+                                               : line_dots * lines * 60;
   tube.pixel_hz *= scale;
   tube.field_lines = lines;
   tube.buffer_lines = 2 * lines;
-  tube.trim_left = tube.trim_right = (kLineDots - 384) * scale / 2;
+  tube.trim_left = tube.trim_right = (line_dots - 384) * scale / 2;
   // The beam starts at the end of the three-line sync pulse. Each
   // scanline occupies two rows in the CRT buffer.
   tube.trim_top = lines - 240 - 6;
@@ -153,9 +169,14 @@ public:
       : model_(params.sync_settings.get_string("model")), mz1500_(model_ == "MZ-1500"), mz800_(model_ == "MZ-800"),
         enhanced_(mz1500_ || mz800_), colour_(enhanced_ || model_.starts_with("MZ-700")),
         clock_hz_(mz800_    ? kGdgClock
+                  : mz1500_ ? kNtscMasterHz / 4
                   : colour_ ? kColourHz
                             : kMonoHz),
-        lines_(colour_ ? kPalLines : kMonoLines), monitor_(profile(lines_, mz800_ ? 2 : 1)),
+        lines_(mz1500_   ? kNtscLines
+               : colour_ ? kPalLines
+                         : kMonoLines),
+        line_dots_(mz1500_ ? kNtscLineDots : kLineDots), crystal_divider_(mz1500_ ? 4 : 5),
+        monitor_(profile(lines_, line_dots_, mz800_ ? 2 : 1)),
         keyboard_(controller_, model_), deck_(tape_link_, clock_hz_ / 3'500'000.0) {
     const std::string id = model_ == "MZ-700"    ? "700"
                            : model_ == "MZ-700J" ? "700j"
@@ -239,6 +260,9 @@ public:
       slots_.push_back({"drive_1", "Drive 1", {"dsk"}});
     }
     accelerate_ = params.sync_settings.get_bool("accelerate");
+    if (mz1500_ && params.sync_settings.get_bool("ram_file")) {
+      ram_file_.resize(65536);
+    }
     bus_.machine_ = this;
     tape_link_.machine_ = this;
     synth_.set_rates(clock_hz_, kAudioSampleRate);
@@ -253,10 +277,13 @@ public:
 
   const ControllerDefinition& controller() const override { return controller_; }
   std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
-  KeyboardStyle keyboard_style() const override { return {colour_ ? "mz700" : "mz80k"}; }
+  KeyboardStyle keyboard_style() const override { return {mz1500_ ? "mz1500" : colour_ ? "mz700" : "mz80k"}; }
   Rational refresh_rate() const override {
     if (mz800_) {
       return {50, 1};
+    }
+    if (mz1500_) {
+      return {kNtscMasterHz, 2 * kNtscLineDots * kNtscLines};
     }
     return colour_ ? Rational{kMasterHz, 2 * kLineDots * kPalLines} : Rational{60, 1};
   }
@@ -296,20 +323,20 @@ public:
     for (int line = 0; line < lines_; ++line) {
       const int y = line - top;
       vblank_ = y < 0 || y >= kHeight;
-      if (enhanced_) {
-        // 5Z001 at 3C23 and 1Z-016A at 44DC unmasks PA4 to time the startup tune through IM 2.
+      if (mz800_) {
+        // 1Z-016A at 44DC unmasks PA4 to time the startup tune through IM 2.
         pio_.port_b_write(printer_status());
       }
       draw_line(line, y, flags.render_video);
-      // 568 dots at master/2 against the CPU's master/5.
-      fraction_ += mz800_ ? kGdgClock : colour_ ? kLineDots * 2 : kMonoHz;
-      const int denominator = mz800_ ? lines_ * 50 : colour_ ? 5 : lines_ * 60;
+      // 568 dots at master/2 against the CPU's master/5, or 456 against master/4 on the MZ-1500.
+      fraction_ += mz800_ ? kGdgClock : colour_ ? line_dots_ * 2 : kMonoHz;
+      const int denominator = mz800_ ? lines_ * 50 : colour_ ? crystal_divider_ : lines_ * 60;
       const int cycles = fraction_ / denominator;
       fraction_ %= denominator;
-      const int left = (cycles - cycles * kWidth / kLineDots) / 2;
+      const int left = (cycles - cycles * kWidth / line_dots_) / 2;
       for (int cycle = 0; cycle < cycles; ++cycle) {
         hblank_ = cycle < left || cycle >= cycles - left;
-        if (enhanced_ && (cycle == left || cycle == cycles - left)) {
+        if (mz800_ && (cycle == left || cycle == cycles - left)) {
           // Uridium initialises the PIO with CF 3F D7 DF at 37CB, enabling
           // interrupts on the PA5 blanking signal before HALT at 8FA8.
           pio_.port_b_write(printer_status());
@@ -332,7 +359,7 @@ public:
     const auto cycles = static_cast<std::uint32_t>(now() - start);
     audio_ = synth_.end_frame(cycles);
     if (mz1500_) {
-      // Each PSG drives one speaker. Both amplifiers also receive the PIT.
+      // Each PSG drives one output socket. The PIT joins the first (Owner's Manual p.79).
       const auto right = right_synth_.end_frame(cycles);
       for (std::size_t i = 0; i < audio_.size(); i += 2) {
         stereo_[i] = audio_[i];
@@ -359,6 +386,8 @@ private:
       ram_.fill(0);
       video_.fill(0);
       pcg_.fill(0);
+      std::fill(ram_file_.begin(), ram_file_.end(), std::uint8_t{0});
+      ram_file_address_ = 0;
     }
     if (enhanced_) {
       quick_disk_.reset();
@@ -435,7 +464,7 @@ private:
         right_.tick(false, 0, right_synth_, time);
       }
     }
-    sound_phase_ += colour_ ? 5 : 16;
+    sound_phase_ += colour_ ? crystal_divider_ : 16;
     if (sound_phase_ >= 16) {
       sound_phase_ -= 16;
       // MZ-80K service manual p.8. A divide-by-two flip-flop follows
@@ -447,14 +476,15 @@ private:
       if (high != speaker_) {
         const int delta = high ? 6000 : -6000;
         synth_.add_delta(time, delta, delta);
-        if (mz1500_) {
-          right_synth_.add_delta(time, delta, delta);
-        }
         speaker_ = high;
       }
     }
-    clock_phase_ += colour_ ? 5 : 1;
-    const int divider = colour_ ? kLineDots * 2 : 64;
+    if (mz1500_ && printer_status() != timer_pins_) {
+      timer_pins_ = printer_status();
+      pio_.port_b_write(timer_pins_);
+    }
+    clock_phase_ += colour_ ? crystal_divider_ : 1;
+    const int divider = colour_ ? line_dots_ * 2 : 64;
     if (clock_phase_ >= divider) {
       clock_phase_ -= divider;
       if (timer_.clock(1) != 0) {
@@ -487,15 +517,15 @@ private:
   void draw_line(int line, int y, bool render) {
     // SA-1510 keeps the display origin at &117D (MAME screen_update_mz80a).
     const int origin = model_ == "MZ-80A" ? ram_[kScroll] | (ram_[kScroll + 1] << 8) : 0;
-    constexpr int kLeft = (kLineDots - kWidth) / 2;
+    const int left = (line_dots_ - kWidth) / 2;
     const int scale = mz800_ ? 2 : 1;
     const bool graphics = mz800_ && !gdg_.text();
-    for (int dot = 0; dot < kLineDots * scale; ++dot) {
-      const int x = dot / scale - kLeft;
+    for (int dot = 0; dot < line_dots_ * scale; ++dot) {
+      const int x = dot / scale - left;
       std::uint32_t pixel = kPalette[0];
       const bool active = render && !vblank_ && x >= 0 && x < kWidth;
       if (graphics) {
-        pixel = active ? gdg_.pixel(dot - kLeft * scale, y) : gdg_.border();
+        pixel = active ? gdg_.pixel(dot - left * scale, y) : gdg_.border();
       } else if (active) {
         const int cell = (origin + y / 8 * kColumns + x / 8) & 0x7ff;
         const auto attribute = colour_ ? video_[kAttributes - kVideo + cell] : 0;
@@ -508,27 +538,35 @@ private:
         const bool foreground = (bits & mask) != 0;
         pixel = foreground ? ink : kPalette[attribute & 7];
         if (mz1500_) {
-          // Flappy writes a second tile map in the unused half of each text page.
-          const int tile = video_[cell + 0x400] | ((video_[cell + 0xc00] & 3) << 8);
-          const int offset = tile * 8 + y % 8;
+          // The second screen's tile codes and colour table fill the other half of each text page
+          // (Owner's Manual pp.74-76). Bits 7 and 6 of the table pick one of four blocks of 256
+          // tiles and bit 3 shows the cell. Colour 0 lets the first screen through.
+          const int text = foreground ? (attribute >> 4) & 7 : attribute & 7;
+          const int tile_attribute = video_[cell + 0xc00];
           int colour = 0;
-          for (int plane = 0; plane < 3; ++plane) {
-            if ((pcg_[plane * kPcgPlaneSize + offset] & (0x80 >> (x & 7))) != 0) {
-              colour |= 1 << plane;
+          if ((priority_ & kTilesShown) != 0 && (tile_attribute & kTileEnable) != 0) {
+            const int tile = video_[cell + 0x400] | ((tile_attribute & 0xc0) << 2);
+            const int offset = tile * 8 + y % 8;
+            for (int plane = 0; plane < 3; ++plane) {
+              if ((pcg_[plane * kPcgPlaneSize + offset] & (0x80 >> (x & 7))) != 0) {
+                colour |= 1 << plane;
+              }
             }
           }
-          const int text = foreground ? (attribute >> 4) & 7 : attribute & 7;
-          pixel = kPalette[palette_[colour != 0 && ((priority_ & 1) != 0 || text == 0) ? colour : text]];
+          // The first screen's background is always behind both (p.78).
+          const bool tile_wins = colour != 0 && (!foreground || (priority_ & kTilesInFront) != 0);
+          pixel = kPalette[palette_[tile_wins ? colour : text]];
         }
       }
-      monitor_.video_clock(pixel, dot >= (kLineDots - 46) * scale && dot < (kLineDots - 6) * scale, line < 3, render);
+      monitor_.video_clock(pixel, dot >= (line_dots_ - 46) * scale && dot < (line_dots_ - 6) * scale, line < 3, render);
     }
   }
 
   // MZ-700 memory switching, service manual p.7. Writes always
   // reach the RAM behind the monitor. E6 restores the previous upper bank.
   void bank(int port, int value = 0) {
-    if (mz1500_ && port >= kLowRam && port <= kUnlock) {
+    // E0 and E2 only switch the bottom 4K (Owner's Manual p.63).
+    if (mz1500_ && port != kLowRam && port != kMonitor) {
       // 9Z-502M clears the planes at D000-EFFF. Flappy returns to RAM with OUT E1.
       pcg_bank_ = port == kLock ? value & 3 : 0;
       if (pcg_bank_ != 0) {
@@ -600,7 +638,8 @@ private:
     }
     if (address >= kVideo) {
       if (locked_) {
-        return 0xff;
+        // OUT E5 with 0 opens the MZ-1500's character generator (Owner's Manual p.62).
+        return mz1500_ && address < kPeripheral ? font_[address - kVideo] : 0xff;
       }
       if (display_) {
         if (has_floppy() && address >= kFloppyBase) {
@@ -818,10 +857,17 @@ private:
         archive.sync("last_fetch", last_fetch_);
         left_.sync_state(archive);
         if (mz1500_) {
-          archive.section("right", 1, [&] {
+          archive.section("right", 2, [&] {
             right_.sync_state(archive);
             right_synth_.sync_state(archive);
+            archive.sync("timer_pins", timer_pins_);
           });
+          if (!ram_file_.empty()) {
+            archive.section("ram_file", 1, [&] {
+              archive.sync_array("data", std::span(ram_file_));
+              archive.sync("address", ram_file_address_);
+            });
+          }
         }
         const auto previous_disk = quick_media_.current();
         quick_media_.sync_state(archive, "mz/quick");
@@ -1174,11 +1220,7 @@ private:
       if (!entry.value || !entry.value->has_writes()) {
         return std::nullopt;
       }
-      auto written = devices::write_disk_image(*entry.value, entry.name, "dsk");
-      if (!written) {
-        return std::nullopt;
-      }
-      return Written{std::move(written->image), std::move(written->extension)};
+      return devices::write_disk_image(*entry.value, entry.name, "dsk");
     }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
@@ -1514,7 +1556,15 @@ private:
     }
   }
 
-  std::uint8_t printer_status() const { return static_cast<std::uint8_t>((hblank_ ? 0x20 : 0) | (vblank_ ? 0 : 0x10)); }
+  // The PIO's port A beside the printer's lines. The MZ-800 has its blanking signals on PA4 and PA5. The MZ-1500 has
+  // the 8253's OUT0 and OUT2 there (Owner's Manual p.67, whose text calls the second OUT1), and 5Z001 times its music
+  // by the first: at 3C23 it arms PA4 alone and loads counter 0 with &22A5, 9.9 ms.
+  std::uint8_t printer_status() const {
+    if (mz1500_) {
+      return static_cast<std::uint8_t>((timer_.output(0) ? 0x10 : 0) | (timer_.output(2) ? 0x20 : 0));
+    }
+    return static_cast<std::uint8_t>((hblank_ ? 0x20 : 0) | (vblank_ ? 0 : 0x10));
+  }
 
   std::uint8_t input(int port) {
     const int low = port & 0xff;
@@ -1531,6 +1581,9 @@ private:
       if (low >= kQuickDisk && low < kQuickDisk + 4) {
         return quick_disk_.read(low - kQuickDisk, now());
       }
+      if (low == kRamFileData && !ram_file_.empty()) {
+        return ram_file_[ram_file_address_++];
+      }
       if (low >= kPrinter) {
         return pio_.read((low - kPrinter) ^ 3); // control at FC/FD, data at FE/FF (E8BE)
       }
@@ -1538,10 +1591,12 @@ private:
         polled_ = true;
         return keyboard_.stick(low & 1);
       }
-      if (low >= kPpi && low < kPit) {
+      // The MZ-1500 has these two chips in memory only (Owner's Manual p.64). Its BASIC 5Z001 finds the
+      // RS-232C board's SIO at D0-D3 instead, and sets it up at 3454.
+      if (mz800_ && low >= kPpi && low < kPit) {
         return static_cast<std::uint8_t>(ppi_.read(low & 3));
       }
-      if (low >= kPit && low < kPit + 4) {
+      if (mz800_ && low >= kPit && low < kPit + 4) {
         return timer_.read(low & 3);
       }
     }
@@ -1554,9 +1609,9 @@ private:
       quick_disk_.write(low - kQuickDisk, value, now());
     } else if (low >= kPrinter) {
       pio_.write((low - kPrinter) ^ 3, value);
-    } else if (low >= kPpi && low < kPit) {
+    } else if (mz800_ && low >= kPpi && low < kPit) {
       ppi_.write(low & 3, value);
-    } else if (low >= kPit && low < kPit + 4) {
+    } else if (mz800_ && low >= kPit && low < kPit + 4) {
       timer_.write(low & 3, value);
     } else if (low == kLeftSound || (mz1500_ && low == kBothSound)) {
       left_.write_byte(value);
@@ -1571,6 +1626,11 @@ private:
         priority_ = value;
       } else if (low == kPalettePort) {
         palette_[(value >> 4) & 7] = value & 7;
+      } else if (low == kRamFileAddress) {
+        // OUT (C),r carries A8-A15 in B. Each access then steps the address.
+        ram_file_address_ = static_cast<std::uint16_t>((port & 0xff00) | value);
+      } else if (low == kRamFileData && !ram_file_.empty()) {
+        ram_file_[ram_file_address_++] = value;
       }
     }
   }
@@ -1581,7 +1641,7 @@ private:
   mz::Gdg gdg_;
   std::array<std::uint8_t, kRomSize> character_rom_{};
   bool colour_;
-  int clock_hz_, lines_;
+  int clock_hz_, lines_, line_dots_, crystal_divider_;
   Cpu cpu_{Link{this}};
   devices::Ppi8255<Mz> ppi_{*this};
   devices::I8253 timer_;
@@ -1597,6 +1657,9 @@ private:
   std::array<std::uint8_t, 8> palette_{};
   std::array<std::uint8_t, 0x2000> upper_rom_{};
   int pcg_bank_ = 0, priority_ = 0;
+  std::vector<std::uint8_t> ram_file_;
+  std::uint16_t ram_file_address_ = 0;
+  std::uint8_t timer_pins_ = 0; // PA4 and PA5 as the PIO last saw them
   devices::StereoSynth synth_;
   devices::CrtMonitor monitor_;
   ControllerDefinition controller_{"Sharp MZ"};
@@ -1739,8 +1802,18 @@ public:
         "MZ",
         "Vitrine contributors",
         "Sharp MZ-80K, MZ-80A, MZ-700, MZ-800 and MZ-1500 with cassette and Quick Disk support.",
-        "Sharp"};
+        "Sharp", 1978};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.5 MHz", "custom LSI", "Intel 8253 timer", "64K", "cassette, Quick Disk"},
+        {"MZ-80K|MZ-80A", "Zilog Z80, 2 MHz", "discrete logic", "Intel 8253 timer", "48K", "cassette"},
+        {"MZ-1500", "", "", "Intel 8253 timer, two Texas Instruments SN76489", "", "Quick Disk, cassette"},
+        {"MZ-800", "", "custom LSI (GDG)", "Intel 8253 timer, Texas Instruments SN76489", "",
+         "cassette, Quick Disk, disk (WD2793)"},
+    };
+    return kParts;
   }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
@@ -1758,6 +1831,7 @@ public:
                        {"willy_ge", "Willy (German)"},
                        {"willy_jap", "Willy (Japanese)"}});
       schema.add_bool("mz700_mode", "MZ-700 mode", "Set the MZ-800 rear switch for MZ-700 software.", false);
+      schema.add_bool("ram_file", "RAM file (MZ-1R18)", "Fit the MZ-1500's 64K RAM file board.", false);
       schema.add_bool("accelerate", "Accelerate cassette loading", "Skip the monitor's PWM loop for Sharp files.",
                       true);
       schema.add_enum("floppy", "Floppy interface", "Adds a Sharp floppy disk interface to the machine.", "None",

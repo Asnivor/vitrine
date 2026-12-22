@@ -2024,11 +2024,7 @@ private:
     if (!e.value || !e.value->has_writes()) {
       return std::nullopt;
     }
-    auto w = devices::write_disk_image(*e.value, e.name, "mgt");
-    if (!w) {
-      return std::nullopt;
-    }
-    return Written{std::move(w->image), std::move(w->extension)};
+    return devices::write_disk_image(*e.value, e.name, "mgt");
   }
 
   bool set_write_protected(std::size_t slot, bool on) override {
@@ -2256,8 +2252,15 @@ public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"samcoupe", "", "SAM Coupé", "SAM Coupé", "Vitrine contributors",
                                 "The SAM Coupé (256K and 512K) and the SAM Élite.",
-                                "MGT"};
+                                "MGT", 1989};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80B, 6 MHz", "MGT ASIC", "Philips SAA1099", "512K", "3.5-inch disk (VL1772), cassette"},
+        {"Coupe256", "", "", "", "256K", ""},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

@@ -653,8 +653,8 @@ private:
     const auto& e = q->entries()[index];
     if (!e.value || !e.value->has_writes()) return std::nullopt;
     const auto ext = lower_ext(e.name);
-    if (ext == "dsk" || ext == "jvc") return Written{devices::jvc_from_flux(*e.value), ext};
-    return Written{devices::vdk_from_flux(*e.value), "vdk"};
+    if (ext == "dsk" || ext == "jvc") return devices::checked_disk(*e.value, devices::jvc_from_flux(*e.value), ext, devices::flux_from_jvc);
+    return devices::checked_disk(*e.value, devices::vdk_from_flux(*e.value), "vdk", devices::flux_from_vdk);
   }
   bool seek(std::size_t slot, std::size_t position) override {
     if (slot != tape_slot_ || position >= machine_->deck.blocks().size()) return false;
@@ -970,8 +970,19 @@ public:
                                 "The Dragon 32 and Dragon 64, Wales's 6809 home computers, and the Tandy Color Computer 2 "
                                 "and 3 they were built from: the CoCo 3 in its NTSC and PAL versions, with the GIME's "
                                 "memory manager, palette, 640-pixel graphics and 80-column text.",
-                                "Dragon Data"};
+                                "Dragon Data", 1982};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Motorola 6809E, 0.89 MHz", "Motorola MC6847", "6-bit DAC", "32K",
+         "cassette, 5.25-inch disk (WD2797), cartridge"},
+        {"Dragon64", "", "", "", "64K", ""},
+        {"CoCo", "", "", "", "64K", "cassette, 5.25-inch disk (WD1793), cartridge"},
+        {"CoCo3|CoCo3PAL", "Motorola 68B09E, 1.79 MHz", "Tandy GIME", "", "128K to 512K",
+         "cassette, 5.25-inch disk (WD1773), cartridge"},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

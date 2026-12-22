@@ -446,12 +446,20 @@ public:
                                 "TI-99/4A",
                                 "Vitrine contributors",
                                 "The TI-99/4A with TI BASIC, including the European and QI consoles.",
-                                "Texas Instruments"};
+                                "Texas Instruments", 1981};
     return kInfo;
   }
   const SettingsSchema& settings_schema() const override {
     static const SettingsSchema kSettings{};
     return kSettings;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Texas Instruments TMS9900, 3 MHz", "Texas Instruments TMS9918A",
+         "Texas Instruments SN76489, TMS5200 speech", "16K", "cassette, cartridge, 5.25-inch disk"},
+        {"PAL", "", "Texas Instruments TMS9929A", "Texas Instruments SN76489, TMS5200 speech", "", ""},
+    };
+    return kParts;
   }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {

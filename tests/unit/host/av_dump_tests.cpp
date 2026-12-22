@@ -119,7 +119,8 @@ TEST_CASE("ffmpeg writer encodes an odd-sized frame (the C64's 385 x 541) with x
   const auto path = vitrine::test::temp_path("vitrine_av_dump_odd.mkv");
   std::filesystem::remove(path);
   {
-    host::AvDumper dumper(host::make_ffmpeg_writer(path, ffmpeg));
+    host::AvDumper dumper(
+        host::make_ffmpeg_writer(path, ffmpeg, std::string(host::kHighQualityVideo) + " " + host::kLosslessSound));
     std::vector<std::uint32_t> pixels(5 * 3, 0xFF336699u);
     std::vector<std::int16_t> audio(960 * 2, 0);
     for (int i = 0; i < 10; ++i) {

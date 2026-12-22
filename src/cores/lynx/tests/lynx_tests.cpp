@@ -21,6 +21,7 @@
 #include <initializer_list>
 #include <iterator>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace vitrine;
@@ -30,7 +31,7 @@ namespace {
 const std::filesystem::path kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
 const std::filesystem::path kShipped = std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware";
 
-bool have_firmware(std::initializer_list<const char*> ids) {
+bool have_firmware(const std::vector<const char*>& ids) {
   const auto* f = cores::find_core("lynx");
   host::FirmwareManager fw(kLocal / "firmware", kShipped);
   for (const auto& r : f->firmware()) {
@@ -180,10 +181,12 @@ std::filesystem::path tosec_file(const std::filesystem::path& dir, const std::st
 } // namespace
 
 TEST_CASE("Lynx: every model boots and draws its prompt (local)", "[lynx][local]") {
-  for (const auto& [model, ids] :
-       {std::pair{"48K", std::initializer_list<const char*>{"lynx.lynx48_1", "lynx.lynx48_2"}},
-        std::pair{"96K", std::initializer_list<const char*>{"lynx.lynx96_1", "lynx.lynx96_2", "lynx.dosrom"}},
-        std::pair{"128K", std::initializer_list<const char*>{"lynx.lynx128_1", "lynx.dosrom"}}}) {
+  // (Vectors: the arrays behind initializer lists nested in a range-for's list are gone before its first pass.)
+  const std::vector<std::pair<std::string, std::vector<const char*>>> models = {
+      {"48K", {"lynx.lynx48_1", "lynx.lynx48_2"}},
+      {"96K", {"lynx.lynx96_1", "lynx.lynx96_2", "lynx.dosrom"}},
+      {"128K", {"lynx.lynx128_1", "lynx.dosrom"}}};
+  for (const auto& [model, ids] : models) {
     INFO(model);
     if (!have_firmware(ids)) {
       SKIP("The local Lynx firmware is absent");

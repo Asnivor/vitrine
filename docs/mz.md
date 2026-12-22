@@ -167,7 +167,7 @@ Play Tape after C. A bootable Quick Disk in slot 1 can start at power-on.
 In the CLI the cassette is slot 0. For example, use
 `--sync model=MZ-800 --media 0=program.mzf`.
 
-* MZ-1500 uses the Japanese font and KANA key. The 9Z-502M dump contains
+* MZ-1500 runs at 3.579545 MHz, 59.92 Hz (228 clocks a line, 262 lines). It uses the Japanese font and KANA key (the on-screen keyboard leaves out the caps' kana, which the interface's font lacks). The 9Z-502M dump contains
   1Z-009B at 0000–0FFF followed by the 6 KiB IPL and disk code for
   E800–FFFF. Flappy boots from Flappy_A.mzq. Insert Flappy_B.mzq
   when asked and press Space. TOSEC Ascend starts from cassette.
@@ -190,10 +190,13 @@ In the CLI the cassette is slot 0. For example, use
 
 The MZ-700 map above still applies in text mode, with extended firmware
 above the I/O registers. On the MZ-1500, OUT E5 with 1, 2 or 3 selects
-an 8 KiB programmable character plane at D000–EFFF. OUT E6 returns
-to the previous mapping. The second halves of the text and attribute
-pages contain programmable tile codes. PCG shifts the high bit first,
-opposite to the text ROM. On the MZ-800, IN E0 enables character ROM
+an 8 KiB programmable character plane at D000–EFFF. OUT E5 with 0 opens the character
+generator ROM at D000–DFFF. OUT E6 returns to the previous mapping. The
+second halves of the text and attribute pages contain tile codes: the
+attribute has bits 8 and 9 of the tile number in bits 6 and 7 and shows
+the tile in bit 3. PCG shifts the high bit first, opposite to the text
+ROM. Port F0 bit 0 shows the tiles and bit 1 puts them in front of the
+text. A tile's colour 0 is transparent. On the MZ-800, IN E0 enables character ROM
 at 1000 and either character RAM at C000 in text mode or bitmap RAM
 at 8000 in graphics mode. IN E1 restores RAM. The bitmap window
 ends at 9FFF or BFFF depending on horizontal resolution. In graphics
@@ -204,12 +207,13 @@ mode D000 is work RAM.
 | CC, CD on 800 | GDG write and read format. Plane select, logical operations, replace, masked paint and colour search. |
 | CE on 800 | Display mode and status. Bit 3 selects text. Bit 2 selects 640 dots, bit 1 combines both frames for greater depth and bit 0 selects the displayed frame. |
 | CF on 800 | Scroll and border registers selected by the high byte of the port. |
-| D0–D7 | 8255 and 8253 alongside the memory-mapped interface. |
+| D0–D7 on 800 | 8255 and 8253 alongside the memory-mapped interface. The MZ-1500 has them in memory only; its BASIC looks for an RS-232C board at D0–D3. |
 | E9 on 1500 | Write both SN76489s. |
+| EA, EB on 1500 | MZ-1R18 RAM file (`ram_file`), 64 KiB. EB sets the address, its high byte from the port's. EA reads or writes and moves on. |
 | F0–F1 reads | Independent active-low joystick inputs, directions and two triggers. |
 | F0 writes on 800 | Four palette entries or palette bank. |
 | F0–F1 writes on 1500 | PCG priority and eight-entry palette. |
-| F2–F3 | SN76489 stereo pair on 1500, F2 only on 800. The PIT speaker feeds both channels. |
+| F2–F3 | SN76489 stereo pair on 1500, F2 only on 800. The PIT speaker feeds both channels on the 800 and the left one, with the first SN76489, on the 1500. |
 | F4–F7 | Quick Disk SIO A/B data and A/B control. The monitor contains its own driver. |
 | FC–FF | Z80 PIO control A/B, then data A/B. Printer stub and blanking interrupts. |
 
@@ -217,7 +221,8 @@ The GDG has four 8 KiB pages. At 320 dots it displays two four-colour
 frames or a single 16-colour frame. At 640 dots it displays two
 two-colour frames or one four-colour frame. All modes have 200 lines.
 The PIO's PA4 clocks the 1Z-016A startup tune and PA5 wakes Uridium
-from HALT. The shared PIO's external input method drives channel B,
+from HALT. On the MZ-1500 those two pins are the 8253's OUT0 and OUT2,
+and its BASIC times music with them. The shared PIO's external input method drives channel B,
 so the adapter exchanges channels for this wiring.
 
 ### Additional firmware
@@ -237,21 +242,29 @@ so the adapter exchanges channels for this wiring.
 MZ-800 BASIC 1Z-016A printed 42 in graphics mode. MZ-700 BASIC
 1Z-013B printed 42 and passed SAVE, NEW, LOAD and RUN on both machines.
 The 600-frame stereo WAVs contained 576000 samples per channel on the
-800 and 575581 on the 1500 (the existing PAL timing from MAME).
-The MZ-1500's Japanese television timing needs hardware confirmation.
+800.
+`[mz1500]` checks the MZ-1500's frame rate, tile bank, priority and
+transparency, the character ROM window, the RAM file, a typed line in
+BASIC 5Z001 and Flappy across two Quick Disks.
 `[mz]` includes monitor replay, Quick Disk writes and state restore,
 GDG operations and cassette recording. See the [work log](sharp-progress.md).
 
 MAME marks both machines as incomplete. The GDG scroll window, exact
-palette intensities, read combinations, PCG priority and video bus waits
+palette intensities, read combinations and video bus waits
 need further hardware checks. Scanline rendering does not reproduce
-mid-line changes. The Willy loader was seen waiting at F37A. The
-Unicard-specific multi-file mzfloader image exceeds the shared MZQ
-reader's gap budget. The MZ-1500 5Z001 Quick Disk BASIC reached its
-free-memory message but failed before Ready. The optional floppy controllers described above
+mid-line changes: on the MZ-1500 only palette and priority writes could
+show one, as video RAM writes wait for blanking. The Willy loader was seen waiting at F37A. The
+local 5Z001 image was changed for the Unicard's own Quick Disk ports
+(74–77), so BASIC reaches Ready but reports `QD:Unformat error` when it
+looks for a program to start. The MZ-700J's monitor has the MZ-1500's
+NTSC clock constant, yet that model still uses the PAL raster. The optional floppy controllers described above
 remain limited to the older machines.
 
 ## References and licences
+
+* Sharp, [*MZ-1500 Owner's Manual*](https://www.8bity.cz/files/Sharp/Sharp_MZ-1500_Owners-Manual_GS_OCR.pdf) (Japanese):
+  timing (pp.61, 66), the PIO and its timer pins (p.67), the video priority, PCG windows, the RAM file and the sound
+  outputs (p.79).
 
 * Sharp MZ-700 Service Manual, pp.5–7, 11–14 and 31. MZ-700 Owner's Manual, pp.117–118.
   MZ-80K Service Manual, pp.6–8. The manuals and local ROMs are reference material.
@@ -303,7 +316,7 @@ blue screen inside the black border. Local cases skip without their dumps.
   drive-select details beyond the ROM's accesses are open. The boot ROM's 1K file is mapped at
   F000–F3FF; the upper half of the file (the ROM map's second 512 bytes) is not executed by the
   boot path.
-* **MZ-1E14 Quick Disk** and the MZ-800/1500 remain unbuilt.
+* **MZ-1E14 Quick Disk** remains unbuilt for the MZ-700.
 
 ## Decisions
 

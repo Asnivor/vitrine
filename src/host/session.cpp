@@ -8,6 +8,7 @@
 #include "common/version.h"
 #include "host/debug/debugger.h"
 #include "host/media/media_files.h"
+#include "host/state/codec.h"
 #include "host/state/savestate_file.h"
 
 #include <algorithm>
@@ -60,6 +61,7 @@ Session::Session(const emu::CoreFactory& factory, emu::SettingsValues sync_setti
   }
   const emu::CoreCreateParams params{sync_settings_, settings_, options.deterministic, options.firmware, options.message};
   options_ = std::move(options);
+  image_changes_.set_policy(options_.image_changes);
   core_ = factory.create(params);
 }
 
@@ -68,7 +70,7 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
   if (before_frame_) {
     before_frame_();
   }
-  if (rewinder_ && !rewind_suspended_) {
+  if (rewinder_ && !rewind_suspended_ && !replaying_) {
     const auto frame = core_->counters().frame;
     if (rewinder_->should_capture(frame)) {
       const auto started = std::chrono::steady_clock::now();
@@ -94,6 +96,9 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
     }
     in = &movie_->input_for_frame(frame, input);
   }
+  if (timeline_ && !replaying_) {
+    timeline_->before_frame(timeline_machine());
+  }
   if (debugger_ != nullptr) {
     debugger_->before_frame(*in, flags);
   }
@@ -103,10 +108,13 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
   if (auto* rec = core_->service<emu::InputRecording>(); rec != nullptr && rec->recording()) {
     rec->collect_recorded_frame();
   }
+  if (timeline_ && !replaying_) {
+    timeline_->after_frame(*in, flags.render_video ? core_->video() : emu::VideoView{});
+  }
   if (movie_ && movie_->after_frame(core_->counters().frame)) {
     movie_ended_ = true;
   }
-  if (const bool rewound = std::exchange(rewound_, false); !rewound) {
+  if (const bool rewound = std::exchange(rewound_, false); !rewound && !replaying_) {
     if (printer_sink_) {
       if (const auto* p = core_->service<emu::Printer>(); p != nullptr && !p->printed().empty()) {
         printer_sink_(p->printed());
@@ -130,6 +138,32 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
   return result;
 }
 
+const emu::VideoView* Session::look_ahead(const emu::InputFrame& input, int frames) {
+  if (frames <= 0 || replaying_ || debugger_ != nullptr || (movie_ && movie_->mode() == MovieMode::Play)) {
+    return nullptr;
+  }
+  if (const auto* recording = core_->service<emu::InputRecording>(); recording != nullptr && (recording->recording() || recording->playback().playing)) {
+    return nullptr;
+  }
+  look_buffer_.clear();
+  auto keep = emu::StateArchive::writer(look_buffer_);
+  core_->sync_state(keep);
+  for (int i = 0; i < frames; ++i) {
+    (void)core_->run_frame(input, {.render_video = i == frames - 1, .render_audio = false});
+  }
+  const auto seen = core_->video();
+  look_pixels_.resize(static_cast<std::size_t>(seen.width) * static_cast<std::size_t>(seen.height));
+  for (int y = 0; y < seen.height; ++y) {
+    std::ranges::copy(seen.row(y), look_pixels_.begin() + static_cast<std::ptrdiff_t>(y) * seen.width);
+  }
+  look_picture_ = seen;
+  look_picture_.pixels = look_pixels_.data();
+  look_picture_.pitch = seen.width;
+  auto back = emu::StateArchive::reader(look_buffer_);
+  core_->sync_state(back);
+  return &look_picture_;
+}
+
 FrameDigest Session::digest() const { return {hash_video(core_->video()), hash_audio(core_->audio()), last_lagged_}; }
 
 void Session::put_settings(emu::SettingsValues settings) {
@@ -141,6 +175,14 @@ void Session::put_settings(emu::SettingsValues settings) {
 }
 
 std::vector<std::byte> Session::save_state() {
+  auto out = write_state();
+  if (timeline_) {
+    timeline_->state_saved(fnv1a64(out));
+  }
+  return out;
+}
+
+std::vector<std::byte> Session::write_state() {
   settle_debugger();
   std::vector<std::byte> out;
   auto ar = emu::StateArchive::writer(out);
@@ -168,13 +210,53 @@ void Session::sync_with_header(emu::StateArchive& ar) {
 }
 
 void Session::load_state(std::span<const std::byte> state) {
+  save_image_changes(true);
   load_state_keep_rewind(state);
+  follow_loaded_images(true);
   if (rewinder_) {
     rewinder_->clear();
+  }
+  if (timeline_) {
+    // one saved earlier in this session is a place on the timeline; any other begins a new one
+    if (const auto place = timeline_->find_state(fnv1a64(state))) {
+      timeline_->moved_to(*place);
+    } else {
+      timeline_->state_from_elsewhere();
+    }
   }
 }
 
 void Session::enable_rewind(const RewindConfig& config) { rewinder_.emplace(config); }
+
+void Session::save_image_changes(bool now) {
+  const auto* bay = core_->service<emu::MediaBay>();
+  if (bay == nullptr || !keeps_image_changes()) {
+    return;
+  }
+  for (std::size_t slot = 0; slot < bay->slots().size(); ++slot) {
+    image_changes_.save(*bay, slot, now, options_.message);
+  }
+}
+
+void Session::write_images() { image_changes_.write_images(options_.message); }
+
+std::optional<ImageChangesKeeper::Medium> Session::file_medium(std::size_t slot) const {
+  const auto* medium = current_media(slot);
+  if (medium == nullptr || !medium->sha1.starts_with(kSampledMediaPrefix)) {
+    return std::nullopt;
+  }
+  return ImageChangesKeeper::Medium{static_cast<std::size_t>(medium - media_.data()), from_utf8(medium->path)};
+}
+
+void Session::follow_loaded_images(bool keep_previous) {
+  const auto* bay = core_->service<emu::MediaBay>();
+  if (bay == nullptr || !keeps_image_changes()) {
+    return;
+  }
+  for (std::size_t slot = 0; slot < bay->slots().size(); ++slot) {
+    image_changes_.state_loaded(*bay, slot, file_medium(slot), keep_previous);
+  }
+}
 
 std::vector<Session::WrittenMedium> Session::written_media() const {
   std::vector<WrittenMedium> out;
@@ -190,7 +272,7 @@ std::vector<Session::WrittenMedium> Session::written_media() const {
       }
       if (auto w = bay->written(slot, i)) {
         const auto& m = media_[sources[i]];
-        out.push_back({slot, i, m.name, m.path, std::move(w->extension), std::move(w->image)});
+        out.push_back({slot, i, m.name, m.path, std::move(w->extension), std::move(w->image), w->converted, std::move(w->note)});
       }
     }
   }
@@ -212,6 +294,12 @@ void Session::do_media(MediaEvent event, std::vector<std::uint8_t> image) {
     throw std::out_of_range("no such media slot");
   }
   using A = MediaEvent::Action;
+  // A large image's changes are saved before it goes out, and put back as it goes in (below).
+  const bool was_in = bay.current(event.slot).has_value();
+  const bool moves = event.action != A::Seek && event.action != A::WriteProtect;
+  if (moves && keeps_image_changes()) {
+    image_changes_.save(bay, event.slot, true, options_.message);
+  }
   const auto selected = [&]() -> std::optional<std::size_t> {
     return event.index >= 0 ? std::optional<std::size_t>(static_cast<std::size_t>(event.index)) : std::nullopt;
   };
@@ -260,9 +348,20 @@ void Session::do_media(MediaEvent event, std::vector<std::uint8_t> image) {
     }
     break;
   }
+  const bool went_in = event.action == A::Insert || event.action == A::Select || (event.action == A::Add && !was_in);
+  if (moves && !keeps_image_changes()) {
+    image_changes_.forget(event.slot);
+  } else if (went_in) {
+    image_changes_.inserted(bay, event.slot, file_medium(event.slot), options_.message);
+  } else if (!bay.current(event.slot)) {
+    image_changes_.forget(event.slot);
+  }
   event.frame = 0;
   if (event.action != A::Seek) {
     media_history_.push_back(event);
+  }
+  if (timeline_ && !replaying_) {
+    timeline_->media_changed(timeline_machine(), event);
   }
   if (movie_) {
     event.frame = core_->counters().frame;
@@ -436,6 +535,8 @@ void Session::load_save_ram(std::span<const std::uint8_t> data) {
   settle_debugger();
   if (auto* s = core_->service<emu::SaveRam>()) {
     s->load_save_ram(data);
+    save_ram_is_default_ = save_ram_is_default_ && data.empty();
+    machine_changed();
   }
 }
 
@@ -444,11 +545,11 @@ void Session::save_ram_to_defaults() {
   if (auto* s = core_->service<emu::SaveRam>()) {
     s->load_save_ram({});
     save_ram_is_users_ = false;
+    machine_changed();
   }
 }
 
-void Session::start_recording(std::string author) {
-  settle_debugger();
+Movie Session::new_movie(std::string author) const {
   Movie movie;
   movie.set_header("MovieVersion", std::string(Movie::kMovieVersion));
   movie.set_header("emuVersion", std::string("Vitrine ") + version::kString);
@@ -459,14 +560,28 @@ void Session::start_recording(std::string author) {
   movie.set_header("Author", std::move(author));
   movie.set_rerecords(0);
   movie.sync_settings = sync_settings_.to_json();
+  return movie;
+}
+
+void Session::start_recording(std::string author) {
+  settle_debugger();
+  Movie movie = new_movie(std::move(author));
   // the queues as they stand: every change so far, at frame 0
   for (const auto& e : media_history_) {
     movie.media.push_back(e);
   }
-  if (core_->counters().frame != 0) {
+  // Changes to a large image from before the movie are in no medium it names, but a state holds them: so it starts from
+  // one, and plays the same whatever is written to the image's changes file afterwards.
+  bool images_changed = false;
+  if (const auto* bay = core_->service<emu::MediaBay>()) {
+    for (std::size_t slot = 0; slot < bay->slots().size(); ++slot) {
+      images_changed = images_changed || bay->file_writes(slot).value_or(0) != 0;
+    }
+  }
+  if (core_->counters().frame != 0 || images_changed) {
     core_->reset_counters();
     movie.set_header("StartsFromSavestate", "True");
-    movie.anchor_state = save_state();
+    movie.anchor_state = write_state();
   } else {
     save_ram_to_defaults();
   }
@@ -518,8 +633,11 @@ void Session::start_playback(Movie movie, const MediaResolver& resolver) {
     }
     movie_media_.emplace_back(e.sha1, *image);
   }
+  save_image_changes(true);
   movie_.reset();
-  clear_media();  // the movie brings its own
+  image_changes_.forget_all();
+  media_are_users_ = false;
+  clear_media(); // the movie brings its own
   skip_media_at_frame0_ = false;
   movie_.emplace(std::move(movie), controller(), factory_->info().system_id, MovieMode::Play);
   // Frame-0 media goes in before an anchor state loads (states check which media is inserted).
@@ -535,6 +653,9 @@ void Session::start_playback(Movie movie, const MediaResolver& resolver) {
   }
   if (rewinder_) {
     rewinder_->clear();
+  }
+  if (timeline_) {
+    timeline_->state_from_elsewhere();
   }
   movie_ended_ = false;
 }
@@ -556,6 +677,10 @@ bool Session::rewind_step() {
     return false;
   }
   load_state_keep_rewind(state);
+  follow_loaded_images(false);
+  if (timeline_) {
+    timeline_->moved_back(core_->counters().frame);
+  }
   rewound_ = true;
   return true;
 }
@@ -575,7 +700,7 @@ void Session::load_state_keep_rewind(std::span<const std::byte> state) {
   }
   // A failed load can leave a core half-written (and the header check runs after last_lagged_ is
   // read), so keep a known-good copy and restore it on any failure.
-  const auto backup = save_state();
+  const auto backup = write_state();
   try {
     auto ar = emu::StateArchive::reader(state);
     sync_with_header(ar);
@@ -586,6 +711,185 @@ void Session::load_state_keep_rewind(std::span<const std::byte> state) {
     throw;
   }
   reconcile_media();
+}
+
+// ---- the timeline ----
+
+void Session::enable_timeline(const TimelineConfig& config) { timeline_.emplace(config); }
+
+Timeline::Machine Session::timeline_machine() {
+  Timeline::Machine machine;
+  machine.frame = core_->counters().frame;
+  // A machine fresh from the factory plays the same anywhere; one with the user's battery-backed memory or a hard disk
+  // changed on an earlier day needs its state.
+  machine.power_on = machine.frame == 0 && save_ram_is_default_;
+  if (const auto* bay = core_->service<emu::MediaBay>(); bay != nullptr && machine.power_on) {
+    for (std::size_t slot = 0; slot < bay->slots().size(); ++slot) {
+      machine.power_on = machine.power_on && bay->file_writes(slot).value_or(0) == 0;
+    }
+  }
+  machine.save = [this](std::vector<std::byte>& out) {
+    auto ar = emu::StateArchive::writer(out);
+    sync_with_header(ar);
+  };
+  machine.media = [this]() -> const std::vector<MediaEvent>& { return media_history_; };
+  return machine;
+}
+
+void Session::follow(const Timeline& timeline, const Timeline::Route& route, const std::vector<InsertedMedia>& media) {
+  const auto state = zstd_decompress(*route.state);
+  try {
+    load_state_keep_rewind(state);
+  } catch (const emu::StateError&) {
+    // What was in the slots then has gone since: fill them again as they were.
+    const std::vector<InsertedMedia> held = media;
+    clear_media();
+    replay_media(route.media, held);
+    load_state_keep_rewind(state);
+  }
+  const auto make_changes = [&](const Timeline::Take& take, std::uint64_t frame) {
+    for (const auto& event : take.events) {
+      if (event.frame != frame) {
+        continue;
+      }
+      std::vector<std::uint8_t> image;
+      if (event.action == MediaEvent::Action::Insert || event.action == MediaEvent::Action::Add) {
+        const auto it = std::ranges::find(media, event.sha1, &InsertedMedia::sha1);
+        if (it == media.end()) {
+          throw std::runtime_error("\"" + event.name + "\" is no longer at hand");
+        }
+        image = it->image;
+      }
+      do_media(event, std::move(image));
+    }
+  };
+  for (std::size_t i = 0; i < route.legs.size(); ++i) {
+    const auto& leg = route.legs[i];
+    const auto& take = timeline.takes()[leg.take];
+    if (!leg.events_at_from_done) {
+      make_changes(take, leg.from);
+    }
+    for (auto frame = leg.from; frame < leg.to; ++frame) {
+      const bool last = frame + 1 == leg.to && i + 1 == route.legs.size();
+      run_frame(timeline.input_at({leg.take, frame}, controller()), {.render_video = last, .render_audio = false});
+      make_changes(take, frame + 1);
+    }
+  }
+}
+
+void Session::go_to(Timeline::Position position) {
+  if (!timeline_) {
+    throw std::runtime_error("this session keeps no timeline");
+  }
+  if (movie_) {
+    throw std::runtime_error("stop the movie first");
+  }
+  const auto route = timeline_->route_to(position);
+  if (!route) {
+    throw std::runtime_error("that moment is not on the timeline");
+  }
+  save_image_changes(true);
+  const auto backup = write_state();
+  const auto backup_history = media_history_;
+  auto media = media_;  // (loading an earlier moment may empty the slots)
+  replaying_ = true;
+  const auto before_frame = std::exchange(before_frame_, {});
+  const auto put_back = [&] {
+    before_frame_ = before_frame;
+    replaying_ = false;
+  };
+  try {
+    follow(*timeline_, *route, media);
+  } catch (...) {
+    clear_media();
+    replay_media(backup_history, media);
+    load_state_keep_rewind(backup);
+    put_back();
+    throw;
+  }
+  put_back();
+  // Everything there ever was stays at hand: another take may need it.
+  for (auto& m : media) {
+    if (std::ranges::find(media_, m.sha1, &InsertedMedia::sha1) == media_.end()) {
+      media_.push_back(std::move(m));
+    }
+  }
+  follow_loaded_images(true);
+  if (rewinder_) {
+    rewinder_->clear();
+  }
+  timeline_->moved_to(route->target);
+}
+
+Movie Session::timeline_movie(Timeline::Position to, std::optional<Timeline::Position> from, std::string author) {
+  if (!timeline_) {
+    throw std::runtime_error("this session keeps no timeline");
+  }
+  const auto& takes = timeline_->takes();
+  auto legs = timeline_->path_to(to);
+  if (legs.empty()) {
+    throw std::runtime_error("that moment is not on the timeline");
+  }
+  // only what runs without a break: from the last take that begins with a state of its own
+  const auto anchor = timeline_->anchor_of(to.take);
+  while (legs.front().take != anchor) {
+    legs.erase(legs.begin());
+  }
+  if (from) {
+    while (!legs.empty() && legs.front().take != from->take) {
+      legs.erase(legs.begin());
+    }
+    if (legs.empty() || from->frame < legs.front().from || from->frame > legs.front().to) {
+      throw std::runtime_error("the machine was changed from outside between those two moments");
+    }
+    legs.front().from = from->frame;
+  }
+  if (std::ranges::any_of(legs, [&](const auto& leg) { return !takes[leg.take].exact; })) {
+    throw std::runtime_error("this stretch can't be played again exactly: something kept changing the machine's memory");
+  }
+
+  Movie movie = new_movie(std::move(author));
+  const Timeline::Position start{legs.front().take, legs.front().from};
+  const auto& first = takes[start.take];
+  if (first.power_on && start.frame == first.start) {
+    movie.media = first.media_before;
+  } else {
+    auto options = options_;
+    options.image_changes = {};
+    options.message = {};
+    Session other(*factory_, sync_settings_, settings_, options);
+    auto route = timeline_->route_to(start);
+    other.replay_media(route->media, media_);
+    other.replaying_ = true;
+    other.follow(*timeline_, *route, media_);
+    other.core_->reset_counters();
+    movie.media = other.media_history_;
+    movie.set_header("StartsFromSavestate", "True");
+    movie.anchor_state = other.write_state();
+  }
+  for (auto& e : movie.media) {
+    e.frame = 0;
+  }
+  const InputLogCodec codec(controller(), factory_->info().system_id);
+  movie.log_key = codec.log_key();
+  for (std::size_t i = 0; i < legs.size(); ++i) {
+    const auto& leg = legs[i];
+    const auto base = static_cast<std::uint64_t>(movie.frames.size());
+    for (const auto& e : takes[leg.take].events) {
+      // a cut start's own changes are in its state already
+      const bool in_state = i == 0 && from && e.frame <= leg.from;
+      if (e.frame < leg.from || e.frame > leg.to || in_state) {
+        continue;
+      }
+      auto event = e;
+      event.frame = base + (e.frame - leg.from);
+      movie.media.push_back(std::move(event));
+    }
+    for (auto frame = leg.from; frame < leg.to; ++frame) {
+      movie.frames.push_back(codec.encode(timeline_->input_at({leg.take, frame}, controller())));
+    }
+  }
+  return movie;
 }
 
 std::string Session::dump_state_text() {

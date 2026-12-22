@@ -34,6 +34,12 @@ void apply_model_defaults(const emu::CoreFactory& factory, emu::SettingsValues& 
 // one, which keeps its own.
 void save_sync_settings(Config& config, const emu::CoreFactory& factory, const emu::SettingsValues& sync);
 
+// A model's parts, put together from the core's rows (emu::ModelParts; `models` is then the model). Empty strings for a
+// core without any.
+[[nodiscard]] emu::ModelParts model_parts(const emu::CoreFactory& factory, std::string_view model);
+// "Zilog Z80A, 3.5 MHz  ·  Ferranti ULA  ·  beeper  ·  48K  ·  cassette", or empty.
+[[nodiscard]] std::string parts_text(const emu::ModelParts& parts);
+
 // Puts every sync setting the model can't have (or an option it can't take) back to the model's default, else the
 // schema's, else the first option it can take, so the values always describe a machine that can exist. Returns the
 // keys it changed.

@@ -94,6 +94,9 @@ bool gcr_decode_block(const std::uint8_t in[325], std::uint8_t out[260]);
 // The disk's sectors read back as a D64 (35 tracks, or 40 when any sector beyond 35 can be read; sectors that
 // cannot be read are left zero).
 [[nodiscard]] std::vector<std::uint8_t> to_d64(const GcrDisk& disk);
+// Whether every sector of the disk reads, its checksums right, so that a D64 (or a D71 of a two-sided one) loses none of them. Tracks 36 to 42
+// may be unformatted.
+[[nodiscard]] bool sectors_all_read(const GcrDisk& disk);
 // Both sides read back as a D71 (1366 sectors; a single-sided disk's second side left zero).
 [[nodiscard]] std::vector<std::uint8_t> to_d71(const GcrDisk& disk);
 // The tracks themselves as a G64 (a double-sided disk as a G71, "GCR-1571"): each half-track's bits and speed zone,

@@ -8,6 +8,8 @@
 
 #include "cores/mz/keyboard.h"
 
+#include <algorithm>
+#include <iterator>
 #include <sstream>
 
 namespace vitrine::cores::mz {
@@ -55,6 +57,22 @@ constexpr const char* kDesktop[] = {
 };
 
 constexpr const char* kDirections[] = {"Up", "Down", "Left", "Right", "Fire 1", "Fire 2"};
+
+// The MZ-1500's keycaps, from a photograph of the machine (Wikimedia Commons, MZ-1500.jpg). The matrix and the names of
+// the controls are the MZ-700's. The caps' kana are left out: the interface's font has no Japanese.
+struct JapaneseCap {
+  const char *name, *main, *shifted;
+};
+constexpr JapaneseCap kJapaneseCaps[] = {
+    {"1", "1", "!"}, {"2", "2", "\""}, {"3", "3", "#"}, {"4", "4", "$"}, {"5", "5", "%"}, {"6", "6", "&"},
+    {"7", "7", "'"}, {"8", "8", "("}, {"9", "9", ")"}, {"0", "0", "π"}, {"-", "-", "¥"}, {"^", "+", "£"},
+    {"\\", "*", "\\"}, {"Q", "Q", ""}, {"W", "W", ""}, {"E", "E", ""}, {"R", "R", ""}, {"T", "T", ""}, {"Y", "Y", ""},
+    {"U", "U", ""}, {"I", "I", ""}, {"O", "O", ""}, {"P", "P", ""}, {"@", "@", ""}, {"[", "(", "↑"}, {"_", "=", ""},
+    {"A", "A", ""}, {"S", "S", ""}, {"D", "D", ""}, {"F", "F", ""}, {"G", "G", ""}, {"H", "H", ""}, {"J", "J", ""},
+    {"K", "K", ""}, {"L", "L", ""}, {";", ";", ""}, {":", ":", ""}, {"]", ")", "↓"}, {"Z", "Z", ""}, {"X", "X", ""},
+    {"C", "C", ""}, {"V", "V", ""}, {"B", "B", ""}, {"N", "N", ""}, {"M", "M", ""}, {",", ",", "<"}, {".", ".", ">"},
+    {"/", "/", "←"}, {"?", "?", "→"},
+};
 
 } // namespace
 
@@ -143,9 +161,6 @@ std::vector<emu::KeyboardRow> Keyboard::layout() const {
       }
       key.control = "Key " + label;
       key.label = label.starts_with("KP") ? label.substr(2) : label;
-      if (japanese_ && label == "\\") {
-        key.label = "¥";
-      }
       key.sticky = label == "SHIFT" || label == "RSHIFT" || label == "CTRL";
       key.modifier = key.sticky || label == "GRAPH" || label == "ALPHA";
       const bool function = label.size() == 2 && label[0] == 'F';
@@ -163,6 +178,20 @@ std::vector<emu::KeyboardRow> Keyboard::layout() const {
         key.width = grid_ ? 3.0f : 8.0f;
       } else if (key.sticky || label == "CR" || function || label == "ALPHA" || label == "BREAK") {
         key.width = grid_ ? 1.0f : label == "SHIFT" ? 2.0f : 1.5f;
+      }
+      if (japanese_) {
+        using Place = emu::KeyLegend::Place;
+        const auto* cap = std::find_if(std::begin(kJapaneseCaps), std::end(kJapaneseCaps),
+                                       [&](const JapaneseCap& candidate) { return label == candidate.name; });
+        if (cap != std::end(kJapaneseCaps)) {
+          key.label = cap->main;
+          key.legends = {{Place::Main, cap->main}};
+          if (*cap->shifted != 0) {
+            key.legends.push_back({Place::Top, cap->shifted});
+          }
+        } else if (label == "KANA") {
+          key.modifier = true;
+        }
       }
     }
   }

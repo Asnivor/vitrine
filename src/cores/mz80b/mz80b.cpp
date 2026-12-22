@@ -889,8 +889,14 @@ public:
                                 "MZ-80B",
                                 "Vitrine contributors",
                                 "Sharp MZ-80B, MZ-2000 and MZ-2200. Load BASIC or a game from the cassette deck.",
-                                "Sharp"};
+                                "Sharp", 1981};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 4 MHz", "discrete logic", "beeper", "64K", "cassette"},
+    };
+    return kParts;
   }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {

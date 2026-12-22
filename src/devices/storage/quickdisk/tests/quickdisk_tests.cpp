@@ -192,3 +192,32 @@ TEST_CASE("Quick Disk: Unicard's .mzq is rebuilt with good CRCs (local)", "[quic
   // It writes back as a .qdf.
   CHECK(quick_disk_extension(*image) == "qdf");
 }
+
+TEST_CASE("Quick Disk: an .mzq of many blocks gets shorter gaps, and one too large is refused", "[quickdisk]") {
+  const auto image_of = [](int blocks, int length) {
+    std::vector<std::uint8_t> mzq = {0x00, 0x16, 0x16, 0xA5, static_cast<std::uint8_t>(blocks), 'C', 'R', 'C'};
+    for (int block = 0; block < blocks; ++block) {
+      mzq.insert(mzq.end(), {0x00, 0x16, 0x16, 0xA5, 0x05, static_cast<std::uint8_t>(length),
+                             static_cast<std::uint8_t>(length >> 8)});
+      mzq.insert(mzq.end(), static_cast<std::size_t>(length), static_cast<std::uint8_t>(0x40 + block));
+      mzq.insert(mzq.end(), {'C', 'R', 'C'});
+    }
+    return mzq;
+  };
+  const auto image = read_quick_disk(image_of(13, 4'000), "mzq"); // 13 gaps of 2,800 would not fit
+  REQUIRE(image.has_value());
+  BlockReader reader;
+  reader.qd.drive().insert(*image);
+  reader.out(3, 0x05);
+  reader.out(3, 0x80);
+  std::vector<std::uint8_t> bytes;
+  bool crc_ok = false;
+  REQUIRE(reader.read_block(bytes, 2, crc_ok));
+  for (int block = 0; block < 13; ++block) {
+    CAPTURE(block);
+    REQUIRE(reader.read_block(bytes, 4'004, crc_ok));
+    CHECK(crc_ok);
+    CHECK(bytes[4] == 0x40 + block);
+  }
+  CHECK_FALSE(read_quick_disk(image_of(20, 4'000), "mzq").has_value());
+}

@@ -159,59 +159,82 @@ void check_count(const char* what, int measured, int expected, int percent = 2) 
 bool have_media() { return std::filesystem::exists(kSystemDisk) && std::filesystem::exists(kTestDisk); }
 } // namespace
 
-TEST_CASE("PC-88 memory waits match a PC-8801FH (local)", "[pc88][pc88timing]") {
+// FH/PC-8801FH.N88.txt, 15 kHz: M1 test (two loops), ROM test (ROM, RAM), GVRAM test with the colour screen and
+// the graphics displayed (SCREEN 0,0) and hidden (SCREEN 0,2), blue plane read and write; then t-gvram2's
+// display-period read and write counts with the graphics displayed. In V1S without the high-speed bit the core
+// charges an average for an access the hardware schedules, so its whole-frame counts are held to 5% and its
+// display-period ones (which the average is fitted to most closely) to 3% (8 MHz: 185 against 181).
+struct Expected {
+  Mode mode;
+  int m1a, m1b, rom, ram, gvram_read, gvram_write, hidden_read, hidden_write, display_read, display_write;
+};
+
+// One test case a mode, so that they can run side by side: each boots Disk BASIC and measures for minutes.
+void check_memory_waits(const Expected& row) {
   if (!have_media()) {
     SKIP("Missing the FH Disk BASIC disk or Crazy Unit's test disk in tests/data/local");
   }
-  // FH/PC-8801FH.N88.txt, 15 kHz: M1 test (two loops), ROM test (ROM, RAM), GVRAM test with the colour screen and
-  // the graphics displayed (SCREEN 0,0) and hidden (SCREEN 0,2), blue plane read and write; then t-gvram2's
-  // display-period read and write counts with the graphics displayed. In V1S without the high-speed bit the core
-  // charges an average for an access the hardware schedules, so its whole-frame counts are held to 5% and its
-  // display-period ones (which the average is fitted to most closely) to 3% (8 MHz: 185 against 181).
-  struct Expected {
-    Mode mode;
-    int m1a, m1b, rom, ram, gvram_read, gvram_write, hidden_read, hidden_write, display_read, display_write;
-  };
-  const Expected kRows[] = {
-      {{"v2", false, false}, 0x4CB6, 0x4CB6, 0x3503, 0x3503, 0x3001, 0x300F, 0x3503, 0x3503, 0x0249, 0x0249},
-      {{"v1h", false, false}, 0x4CB6, 0x4CB6, 0x3503, 0x3503, 0x3001, 0x300F, 0x3503, 0x3503, 0x0249, 0x0249},
-      {{"v1s", false, false}, 0x4486, 0x431C, 0x2D86, 0x2D86, 0x0FCD, 0x101D, 0x2D86, 0x2D86, 0x006A, 0x006A},
-      {{"v2", false, true}, 0x3CB8, 0x3CB7, 0x29EA, 0x29EA, 0x2835, 0x28AD, 0x29EA, 0x2C32, 0x01F7, 0x01F8},
-      {{"v2", true, false}, 0x7A9D, 0x7A9D, 0x54A5, 0x54A5, 0x477B, 0x4782, 0x4CBC, 0x4CBC, 0x0380, 0x0381},
-      {{"v2", true, true}, 0x657F, 0x657F, 0x4604, 0x4604, 0x3EFA, 0x3EE4, 0x4325, 0x4325, 0x031E, 0x031E},
-      {{"v1s", true, false}, 0x7AA2, 0x7AA2, 0x54A8, 0x54A8, 0x1B3A, 0x1B99, 0x4CBC, 0x4CBC, 0x00B5, 0x00B5},
-  };
-  for (const auto& row : kRows) {
-    DYNAMIC_SECTION(row.mode.basic << (row.mode.fast ? " 8 MHz" : " 4 MHz")
-                                   << (row.mode.memory_wait ? " wait on" : " wait off")) {
-      Bench bench(row.mode);
-      INFO(bench.screen());
-      REQUIRE(bench.loaded());
-      const auto m1 = bench.usr("DEF USR1=&HBBE0:W=USR1(0)", 2);
-      check_count("M1 loop 1", m1[0], row.m1a);
-      check_count("M1 loop 2", m1[1], row.m1b);
-      const auto rom = bench.usr("DEF USR2=&HBC40:W=USR2(0)", 2);
-      check_count("ROM", rom[0], row.rom);
-      check_count("RAM", rom[1], row.ram);
-      if (row.gvram_read != 0) {
-        bench.line("SCREEN 0,0");
-        const auto shown = bench.usr("DEF USR5=&HBE60:W=USR5(0)", 2);
-        const int averaged = row.mode.basic == "v1s" ? 5 : 2;
-        check_count("GVRAM read, displayed", shown[0], row.gvram_read, averaged);
-        check_count("GVRAM write, displayed", shown[1], row.gvram_write, averaged);
-        if (row.display_read != 0) {
-          const auto display = bench.usr("DEF USR6=&HBEF0:W=USR6(0)", 4);
-          const int display_percent = row.mode.basic == "v1s" ? 3 : 2;
-          check_count("GVRAM read, display period", display[0], row.display_read, display_percent);
-          check_count("GVRAM write, display period", display[2], row.display_write, display_percent);
-        }
-        bench.line("SCREEN 0,2");
-        const auto hidden = bench.usr("DEF USR5=&HBE60:W=USR5(0)", 2);
-        check_count("GVRAM read, hidden", hidden[0], row.hidden_read);
-        check_count("GVRAM write, hidden", hidden[1], row.hidden_write);
-      }
+  Bench bench(row.mode);
+  INFO(bench.screen());
+  REQUIRE(bench.loaded());
+  const auto m1 = bench.usr("DEF USR1=&HBBE0:W=USR1(0)", 2);
+  check_count("M1 loop 1", m1[0], row.m1a);
+  check_count("M1 loop 2", m1[1], row.m1b);
+  const auto rom = bench.usr("DEF USR2=&HBC40:W=USR2(0)", 2);
+  check_count("ROM", rom[0], row.rom);
+  check_count("RAM", rom[1], row.ram);
+  if (row.gvram_read != 0) {
+    bench.line("SCREEN 0,0");
+    const auto shown = bench.usr("DEF USR5=&HBE60:W=USR5(0)", 2);
+    const int averaged = row.mode.basic == "v1s" ? 5 : 2;
+    check_count("GVRAM read, displayed", shown[0], row.gvram_read, averaged);
+    check_count("GVRAM write, displayed", shown[1], row.gvram_write, averaged);
+    if (row.display_read != 0) {
+      const auto display = bench.usr("DEF USR6=&HBEF0:W=USR6(0)", 4);
+      const int display_percent = row.mode.basic == "v1s" ? 3 : 2;
+      check_count("GVRAM read, display period", display[0], row.display_read, display_percent);
+      check_count("GVRAM write, display period", display[2], row.display_write, display_percent);
     }
+    bench.line("SCREEN 0,2");
+    const auto hidden = bench.usr("DEF USR5=&HBE60:W=USR5(0)", 2);
+    check_count("GVRAM read, hidden", hidden[0], row.hidden_read);
+    check_count("GVRAM write, hidden", hidden[1], row.hidden_write);
   }
+}
+
+TEST_CASE("PC-88 memory waits match a PC-8801FH: V2, 4 MHz, wait off (local)", "[pc88][pc88timing]") {
+  check_memory_waits(
+      {{"v2", false, false}, 0x4CB6, 0x4CB6, 0x3503, 0x3503, 0x3001, 0x300F, 0x3503, 0x3503, 0x0249, 0x0249});
+}
+
+TEST_CASE("PC-88 memory waits match a PC-8801FH: V1H, 4 MHz, wait off (local)", "[pc88][pc88timing]") {
+  check_memory_waits(
+      {{"v1h", false, false}, 0x4CB6, 0x4CB6, 0x3503, 0x3503, 0x3001, 0x300F, 0x3503, 0x3503, 0x0249, 0x0249});
+}
+
+TEST_CASE("PC-88 memory waits match a PC-8801FH: V1S, 4 MHz, wait off (local)", "[pc88][pc88timing]") {
+  check_memory_waits(
+      {{"v1s", false, false}, 0x4486, 0x431C, 0x2D86, 0x2D86, 0x0FCD, 0x101D, 0x2D86, 0x2D86, 0x006A, 0x006A});
+}
+
+TEST_CASE("PC-88 memory waits match a PC-8801FH: V2, 4 MHz, wait on (local)", "[pc88][pc88timing]") {
+  check_memory_waits(
+      {{"v2", false, true}, 0x3CB8, 0x3CB7, 0x29EA, 0x29EA, 0x2835, 0x28AD, 0x29EA, 0x2C32, 0x01F7, 0x01F8});
+}
+
+TEST_CASE("PC-88 memory waits match a PC-8801FH: V2, 8 MHz, wait off (local)", "[pc88][pc88timing]") {
+  check_memory_waits(
+      {{"v2", true, false}, 0x7A9D, 0x7A9D, 0x54A5, 0x54A5, 0x477B, 0x4782, 0x4CBC, 0x4CBC, 0x0380, 0x0381});
+}
+
+TEST_CASE("PC-88 memory waits match a PC-8801FH: V2, 8 MHz, wait on (local)", "[pc88][pc88timing]") {
+  check_memory_waits(
+      {{"v2", true, true}, 0x657F, 0x657F, 0x4604, 0x4604, 0x3EFA, 0x3EE4, 0x4325, 0x4325, 0x031E, 0x031E});
+}
+
+TEST_CASE("PC-88 memory waits match a PC-8801FH: V1S, 8 MHz, wait off (local)", "[pc88][pc88timing]") {
+  check_memory_waits(
+      {{"v1s", true, false}, 0x7AA2, 0x7AA2, 0x54A8, 0x54A8, 0x1B3A, 0x1B99, 0x4CBC, 0x4CBC, 0x00B5, 0x00B5});
 }
 
 TEST_CASE("PC-88 frames follow the uPD3301 at the FH's measured rates (local)", "[pc88][pc88frames]") {

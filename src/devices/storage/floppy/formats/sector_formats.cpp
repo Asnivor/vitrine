@@ -253,36 +253,43 @@ std::optional<WrittenDisk> write_disk_image(const FluxDisk& disk, std::string_vi
       return WrittenDisk{edsk_from_flux(disk), "dsk"};
     }
     if (e == "trd" || e == "scl") {
-      return WrittenDisk{trd_from_flux(disk), "trd"};
+      return checked_disk(disk, trd_from_flux(disk), "trd", flux_from_trd);
     }
     if (e == "mgt") {
-      return WrittenDisk{mgt_from_flux(disk, false), "mgt"};
+      return checked_disk(disk, mgt_from_flux(disk, false), "mgt", [](auto d) { return flux_from_mgt(d, false); });
     }
     if (e == "img") {
-      return WrittenDisk{mgt_from_flux(disk, true), "img"};
+      return checked_disk(disk, mgt_from_flux(disk, true), "img", [](auto d) { return flux_from_mgt(d, true); });
     }
     if (e == "opd" || e == "opu") {
-      return WrittenDisk{opd_from_flux(disk), e};
+      return checked_disk(disk, opd_from_flux(disk), e, flux_from_opd);
     }
     if (e == "d80" || e == "d40") {
-      return WrittenDisk{d80_from_flux(disk), e};
+      return checked_disk(disk, d80_from_flux(disk), e, flux_from_d80);
     }
     if (e == "d81") {
-      return WrittenDisk{to_d81(disk), "d81"};
+      return checked_disk(disk, to_d81(disk), "d81", load_d81);
     }
     if (e == "ssd" || e == "dsd" || e == "adf" || e == "ads" || e == "adm" || e == "adl") {
-      return WrittenDisk{acorn_disc_from_flux(disk, "x." + e), e};
+      return checked_disk(disk, acorn_disc_from_flux(disk, "x." + e), e,
+                          [&e](auto d) { return load_acorn_disc("x." + e, d); });
     }
     return std::nullopt;
   };
-  if (auto w = as(ext)) {
-    return w;
+  auto written = as(ext);
+  if (written && !written->converted && !written->image.empty()) {
+    return written;
   }
+  // The machine's own format, perhaps a roomier one than the file's (two sides).
   std::string f(fallback);
   if (f == "ssd" && disk.sides() > 1) {
     f = "dsd";
   }
-  return as(f);
+  if (auto own = as(f); own && (!written || (!own->converted && !own->image.empty()))) {
+    own->converted = own->converted || written.has_value();
+    return own;
+  }
+  return written;
 }
 
 std::vector<std::uint8_t> trd_from_flux(const FluxDisk& disk) {

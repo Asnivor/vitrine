@@ -4,6 +4,7 @@
 #pragma once
 
 #include "emu/services.h"
+#include "frontend/monitors.h"
 #include "frontend/cassette.h"
 #include "frontend/media_screen.h"
 #include "frontend/picture_viewer.h"
@@ -11,8 +12,10 @@
 #include "frontend/disk_panel.h"
 #include "frontend/music_browser.h"
 #include "frontend/now_playing.h"
+#include "frontend/reshoot_tool.h"
 #include "frontend/tape_disk_tool.h"
 #include "frontend/tape_panel.h"
+#include "frontend/timeline_strip.h"
 #include "frontend/settings_screen.h"
 #include "frontend/states_screen.h"
 
@@ -32,9 +35,8 @@ namespace vitrine::frontend {
 class Ui {
 public:
   struct Callbacks {
-    std::function<void(const std::string& core_id)> start_core;
-    // A model chosen in the launcher's model picker.
-    std::function<void(const std::string& core_id, const std::string& model)> start_model;
+    // The start screen's Start: a machine, and the model of it chosen there (empty for one without models).
+    std::function<void(const std::string& core_id, const std::string& model)> start_machine;
     std::function<void()> open_firmware;
     std::function<void(const std::string& id, bool clear)> choose_firmware;
     std::function<void()> open_firmware_folder;
@@ -55,6 +57,8 @@ public:
     std::function<void()> record_video;
     std::function<void()> stop_video;  // (a VGM recording too)
     std::function<void()> record_vgm;
+    std::function<void()> open_recording_settings;
+    std::function<void()> get_ffmpeg;
     std::function<void()> toggle_debug;
     std::function<void()> open_box_art;   // the box art was clicked: show it big
     std::function<void()> viewer_closed;  // the picture viewer closed
@@ -71,6 +75,10 @@ public:
     DiskPanel::Callbacks disk;
     CartridgePanel::Callbacks cartridge;
     TapeDiskTool::Callbacks tape_disk;
+    TimelineStrip::Callbacks timeline;
+    ReshootTool::Callbacks reshoot;
+    std::function<void()> open_reshoot;
+    std::function<void()> toggle_timeline;
     MusicBrowser::Callbacks music;
     NowPlaying::Callbacks now_playing;
   };
@@ -90,16 +98,56 @@ public:
   void show(Screen screen);
   // Shown in the HUD toast and the overlay header.
   void set_running_core(const std::string& system, const std::string& name);
-  // The launcher's model picker: the models of a core, the last-used one highlighted.
+  // The start screen's right-hand side: the machine selected in its list.
   struct ModelChoice {
     std::string value;
     std::string label;
   };
+  struct Machine {
+    std::string core;
+    std::string name;
+    std::string made;   // "Sinclair, 1982"
+    std::string about;
+    std::string parts;  // the model's processor, chips, memory and media
+    std::vector<ModelChoice> models;
+    std::string model;  // the one chosen
+  };
+  void show_machine(const Machine& machine);
+  // What is on that machine's screen: a picture, a note, or both.
+  void show_machine_screen(const std::filesystem::path& picture, const std::string& note);
+  // Called as a machine is selected in the list (`model` empty: the one last used) or a model of it is.
+  void on_select_machine(std::function<void(const std::string& core, const std::string& model)> f);
+  // The start screen's other list: the game shelf (docs/game-shelf.md).
+  struct ShelfRow {
+    std::string title;
+    std::string machine;  // "ZX Spectrum", with a "?" while that is a guess
+    std::string year;
+  };
+  struct Game {
+    std::string title;  // empty: none selected
+    std::string about;  // "Firebird, 1985  ·  2 disks or sides"
+    std::vector<std::string> machines;  // that it may be for
+    int machine = 0;                    // the one it starts on
+    int row = -1;
+    bool playable = false;
+  };
+  struct ShelfCallbacks {
+    std::function<void(const std::string&)> search;
+    std::function<void(int row)> select;
+    std::function<void(int machine)> pick_machine;
+    std::function<void()> play;
+    std::function<void()> add_folder;
+    std::function<void(int folder)> remove_folder;
+    std::function<void()> scan;
+    std::function<void(bool games)> show;  // the list was changed to the games, or back to the machines
+  };
+  void on_shelf(ShelfCallbacks callbacks);
+  void show_shelf(std::vector<ShelfRow> rows, std::vector<std::string> folders);
+  void show_shelf_note(const std::string& note);
+  void show_game(const Game& game);
+  void open_shelf(bool games);
   // The launcher's search box set to `text`, as if typed (a dev option, for screenshots).
   void search_launcher(const std::string& text);
-  void show_models(const std::string& core_id, const std::string& system, const std::string& name,
-                   const std::vector<ModelChoice>& models, const std::string& last);
-  void hide_models();
   // The launcher's firmware page.
   // One dump a ROM accepts (emu::KnownDump), as shown under it.
   struct FirmwareDump {
@@ -127,7 +175,6 @@ public:
   void scroll_firmware_to_end();  // dev capture after layout
   void hide_firmware();
   [[nodiscard]] bool firmware_open() const;
-  [[nodiscard]] bool models_open() const;
   // Briefly shows the "<core> · F12 menu" hint.
   void show_toast();
   // The key shown in that hint.
@@ -139,9 +186,11 @@ public:
   [[nodiscard]] MediaScreen& media();
   [[nodiscard]] PictureViewer& viewer();
   [[nodiscard]] TapePanel& tape_panel();
+  [[nodiscard]] TimelineStrip& timeline_strip();
   [[nodiscard]] DiskPanel& disk_panel();
   [[nodiscard]] CartridgePanel& cartridge_panel();
   [[nodiscard]] TapeDiskTool& tape_disk_tool();
+  [[nodiscard]] ReshootTool& reshoot_tool();
   [[nodiscard]] MusicBrowser& music_browser();
   [[nodiscard]] NowPlaying& now_playing();
   // Movie items in the pause menu, and the REC / PLAY badge in the HUD (empty text hides it).
@@ -150,6 +199,8 @@ public:
   void set_movie_badge(const std::string& text, bool recording, bool wide = false);
   // The video-recording items in the pause menu.
   void set_video_active(bool active);
+  // Whether to offer a download of ffmpeg in the Video menu.
+  void set_ffmpeg_missing(bool missing);
   // True while a screen over the pause menu (settings, states) is open.
   [[nodiscard]] bool sub_screen_open() const;
 
@@ -170,12 +221,6 @@ public:
   // its height, its light lit while `busy`.
   void set_disk(const std::filesystem::path& scan, float aspect, bool busy);
   // The lettering on the TV or monitor drawn around the picture (Presenter's bezel), in window pixels.
-  struct BezelText {
-    std::string text;
-    float left = 0, top = 0, width = 0, font_px = 0;
-    std::uint32_t color = 0;
-    std::string style;  // "small", "logo", "logo boxed"
-  };
   void set_bezel_text(const std::vector<BezelText>& text);
   // Box art over the on-screen keyboard (empty hides it).
   void set_box_art(const std::filesystem::path& image);

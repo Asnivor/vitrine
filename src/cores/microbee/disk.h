@@ -4,6 +4,7 @@
 #pragma once
 
 #include "devices/storage/floppy/media/flux_disk.h"
+#include "emu/services.h"
 
 #include <cstdint>
 #include <optional>
@@ -22,10 +23,7 @@ namespace vitrine::cores::microbee {
 
 // A disk the machine wrote to, back as the format its file name gives (an Extended DSK for .dsk,
 // else raw sectors in the same layout).
-struct WrittenMicrobeeDisk {
-  std::vector<std::uint8_t> image;
-  std::string extension;
-};
+using WrittenMicrobeeDisk = emu::MediaBay::Written;
 [[nodiscard]] std::optional<WrittenMicrobeeDisk> write_microbee_disk(const devices::FluxDisk& disk,
                                                                      const std::string& name);
 

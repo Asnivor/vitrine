@@ -919,12 +919,10 @@ std::optional<MediaBay::Written> Enterprise::written(std::size_t slot, std::size
     }
     const auto& disk = *disks_.entries()[index].value;
     if (disk.cylinders() == 80 && disk.sides() == 2) {
-      return Written{raw_720k_from_flux(disk), "img"};
+      return devices::checked_disk(disk, raw_720k_from_flux(disk), "img",
+                                   [](auto d) { return devices::flux_from_raw_sectors(d, {80, 2, 9, 512, 1, 78}); });
     }
-    if (auto w = devices::write_disk_image(disk, "disk.img", "img")) {
-      return Written{std::move(w->image), w->extension};
-    }
-    return std::nullopt;
+    return Written{devices::edsk_from_flux(disk), "dsk"};  // (no other raw shape goes in the drive)
   }
   if (slot != tape_slot_ || tapes_.current() != index || !deck_.has_recordings()) {
     return std::nullopt;
@@ -1230,8 +1228,15 @@ public:
                                 "Vitrine contributors",
                                 "The Enterprise 64 and Enterprise 128 home computers: EXOS, Nick's video and Dave's "
                                 "sound.",
-                                "Enterprise"};
+                                "Enterprise", 1985};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 4 MHz", "Nick", "Dave", "128K", "cassette, disk (WD1770), cartridge"},
+        {"Ep64", "", "", "", "64K", ""},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Client.EmuHawk/AVOut/AVSync.cs (VideoStretcher)
+// Derived from: BizHawk src/BizHawk.Client.EmuHawk/AVOut/AVSync.cs, WavWriter.cs, FFmpegWriter.cs, MainForm.cs
+// (GetCaptureProvider)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "host/avdump/av_dump.h"
 
+#include "host/avdump/nut_muxer.h"
+#include "host/avdump/wav_file.h"
 #include "host/state/codec.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
+#include <deque>
 #include <format>
 #include <fstream>
 #include <stdexcept>
@@ -30,71 +33,30 @@ namespace {
 
 // ---- WAV ---------------------------------------------------------------------------------------
 
-class WavFile {
-public:
-  void open(const std::filesystem::path& path, std::uint32_t rate) {
-    rate_ = rate;
-    out_.open(path, std::ios::binary | std::ios::trunc);
-    if (!out_) {
-      throw std::runtime_error("could not create " + path.string());
-    }
-    write_header(0);
-  }
-  void write(std::span<const std::int16_t> samples) {
-    out_.write(reinterpret_cast<const char*>(samples.data()), static_cast<std::streamsize>(samples.size_bytes()));
-    data_bytes_ += samples.size_bytes();
-  }
-  void close() {
-    if (!out_.is_open()) {
-      return;
-    }
-    out_.seekp(0);
-    write_header(data_bytes_);  // sizes are only known at the end
-    out_.close();
-  }
-
-private:
-  void put32(std::uint32_t v) {
-    const char b[4] = {static_cast<char>(v), static_cast<char>(v >> 8), static_cast<char>(v >> 16), static_cast<char>(v >> 24)};
-    out_.write(b, 4);
-  }
-  void put16(std::uint16_t v) {
-    const char b[2] = {static_cast<char>(v), static_cast<char>(v >> 8)};
-    out_.write(b, 2);
-  }
-  void write_header(std::uint64_t data_bytes) {
-    // Plain 44-byte RIFF header; capped at 4 GB (over 6 hours at 48 kHz stereo s16).
-    const auto data = static_cast<std::uint32_t>(std::min<std::uint64_t>(data_bytes, 0xFFFFFFFFull - 36));
-    out_.write("RIFF", 4);
-    put32(36 + data);
-    out_.write("WAVEfmt ", 8);
-    put32(16);
-    put16(1);  // PCM
-    put16(2);  // stereo
-    put32(rate_);
-    put32(rate_ * 4);
-    put16(4);
-    put16(16);
-    out_.write("data", 4);
-    put32(data);
-  }
-
-  std::ofstream out_;
-  std::uint32_t rate_ = 0;
-  std::uint64_t data_bytes_ = 0;
-};
-
 class WavWriter final : public AvWriter {
 public:
   explicit WavWriter(std::filesystem::path path) : path_(std::move(path)) {}
-  void begin(const AvFormat& format) override { wav_.open(path_, format.sample_rate); }
+  void begin(const AvFormat& format) override {
+    rate_ = format.sample_rate;
+    wav_.open(path_, rate_);
+  }
   void frame(std::span<const std::uint32_t>) override {}
-  void audio(std::span<const std::int16_t> samples) override { wav_.write(samples); }
+  void audio(std::span<const std::int16_t> samples) override {
+    wav_.write(samples);
+    if (wav_.data_bytes() >= kSplitBytes) {
+      wav_.close();
+      wav_.open(numbered_file(path_, ++segment_), rate_);
+    }
+  }
   void finish() override { wav_.close(); }
 
 private:
+  static constexpr std::uint64_t kSplitBytes = 2'000'000'000;
+
   std::filesystem::path path_;
   WavFile wav_;
+  std::uint32_t rate_ = 0;
+  int segment_ = 0;
 };
 
 // ---- PNG sequence --------------------------------------------------------------------------------
@@ -146,33 +108,58 @@ int run_command(const std::string& command) {
 #endif
 }
 
+// The last lines ffmpeg said, for the message when it fails.
+std::string last_lines(const std::filesystem::path& log) {
+  constexpr std::size_t kLines = 5;
+  std::ifstream in(log);
+  std::deque<std::string> lines;
+  for (std::string line; std::getline(in, line);) {
+    if (line.ends_with('\r')) {
+      line.pop_back();
+    }
+    if (!line.empty()) {
+      lines.push_back(std::move(line));
+    }
+    if (lines.size() > kLines) {
+      lines.pop_front();
+    }
+  }
+  std::string text;
+  for (const auto& line : lines) {
+    text += "\n" + line;
+  }
+  return text;
+}
+
 class FfmpegWriter final : public AvWriter {
 public:
-  FfmpegWriter(std::filesystem::path path, std::string ffmpeg, std::string video_args, std::string audio_args)
-      : path_(std::move(path)), ffmpeg_(std::move(ffmpeg)), video_args_(std::move(video_args)),
-        audio_args_(std::move(audio_args)) {}
+  FfmpegWriter(std::filesystem::path path, std::string ffmpeg, std::string command)
+      : path_(std::move(path)), ffmpeg_(std::move(ffmpeg)), command_(std::move(command)) {}
   ~FfmpegWriter() override {
     if (pipe_ != nullptr) {
       VITRINE_PCLOSE(pipe_);
+      remove_log();
     }
   }
 
-  void begin(const AvFormat& format) override {
-    video_tmp_ = path_;
-    video_tmp_ += ".video.mkv";
-    audio_tmp_ = path_;
-    audio_tmp_ += ".audio.wav";
-    wav_.open(audio_tmp_, format.sample_rate);
-    // An odd width or height (the C64's 385 x 541) gets a black column or row: 4:2:0 encoders need even sizes,
-    // and padding keeps every pixel as it was (no scaling).
-    // Non-square pixels: tell the encoder the display aspect via the sample aspect ratio.
-    const auto sar_num = static_cast<long long>(format.virtual_width) * format.height;
-    const auto sar_den = static_cast<long long>(format.virtual_height) * format.width;
-    const std::string command =
-        quote(ffmpeg_) + " -hide_banner -loglevel error -y -f rawvideo -pix_fmt bgra -s " +
-        std::to_string(format.width) + "x" + std::to_string(format.height) + " -framerate " +
-        std::to_string(format.fps.num) + "/" + std::to_string(format.fps.den) + " -i - -vf pad=ceil(iw/2)*2:ceil(ih/2)*2,setsar=" +
-        std::to_string(sar_num) + "/" + std::to_string(sar_den) + " " + video_args_ + " " + quote(video_tmp_.string());
+  void begin(const AvFormat& format) override { start(format); }
+  [[nodiscard]] bool takes_sizes() const override { return true; }
+  void resize(const AvFormat& format) override {
+    end();
+    ++segment_;
+    start(format);
+  }
+  void frame(std::span<const std::uint32_t> pixels) override { muxer_->video(pixels); }
+  void audio(std::span<const std::int16_t> samples) override { muxer_->audio(samples); }
+  void finish() override { end(); }
+
+private:
+  void start(const AvFormat& format) {
+    const auto file = numbered_file(path_, segment_);
+    log_ = file;
+    log_ += ".ffmpeg.log";
+    const std::string command = quote(ffmpeg_) + " -hide_banner -loglevel error -y -f nut -i - " + command_ + " " +
+                                quote(file.string()) + " 2>" + quote(log_.string());
 #ifdef _WIN32
     pipe_ = VITRINE_POPEN(("\"" + command + "\"").c_str(), "wb");
 #else
@@ -181,37 +168,41 @@ public:
     if (pipe_ == nullptr) {
       throw std::runtime_error("could not start ffmpeg (" + ffmpeg_ + ")");
     }
+    muxer_ = std::make_unique<NutMuxer>(format, [this](std::span<const std::uint8_t> bytes) {
+      if (std::fwrite(bytes.data(), 1, bytes.size(), pipe_) != bytes.size()) {
+        fail("ffmpeg stopped");
+      }
+    });
   }
-  void frame(std::span<const std::uint32_t> pixels) override {
-    if (std::fwrite(pixels.data(), 4, pixels.size(), pipe_) != pixels.size()) {
-      throw std::runtime_error("ffmpeg stopped accepting video (see its error output)");
-    }
-  }
-  void audio(std::span<const std::int16_t> samples) override { wav_.write(samples); }
-  void finish() override {
-    wav_.close();
-    const int video_status = VITRINE_PCLOSE(pipe_);
+  void end() {
+    muxer_->finish();
+    muxer_.reset();
+    const int status = VITRINE_PCLOSE(pipe_);
     pipe_ = nullptr;
-    if (video_status != 0) {
-      throw std::runtime_error("ffmpeg failed while encoding the video");
+    if (status != 0) {
+      fail("ffmpeg failed");
     }
-    const std::string mux = quote(ffmpeg_) + " -hide_banner -loglevel error -y -i " + quote(video_tmp_.string()) +
-                            " -i " + quote(audio_tmp_.string()) + " -map 0:v -map 1:a -c:v copy " + audio_args_ +
-                            " -shortest " + quote(path_.string());
-    if (run_command(mux) != 0) {
-      throw std::runtime_error("ffmpeg failed while muxing the audio (intermediate files kept)");
+    remove_log();
+  }
+  [[noreturn]] void fail(const std::string& what) {
+    if (pipe_ != nullptr) {
+      VITRINE_PCLOSE(pipe_); // it has said all it will once it is closed
+      pipe_ = nullptr;
     }
-    std::error_code ec;
-    std::filesystem::remove(video_tmp_, ec);
-    std::filesystem::remove(audio_tmp_, ec);
+    const auto said = last_lines(log_);
+    remove_log();
+    throw std::runtime_error(what + (said.empty() ? std::string(" without saying why") : ":" + said));
+  }
+  void remove_log() {
+    std::error_code error;
+    std::filesystem::remove(log_, error);
   }
 
-private:
-  std::filesystem::path path_;
-  std::string ffmpeg_, video_args_, audio_args_;
-  std::filesystem::path video_tmp_, audio_tmp_;
+  std::filesystem::path path_, log_;
+  std::string ffmpeg_, command_;
   std::FILE* pipe_ = nullptr;
-  WavFile wav_;
+  std::unique_ptr<NutMuxer> muxer_;
+  int segment_ = 0;
 };
 
 // Sound only, in the format the file's extension names: written as a WAV beside it, then encoded by
@@ -310,8 +301,8 @@ std::vector<std::uint32_t> scale_png_rows(std::span<const std::uint32_t> pixels,
 }
 
 std::unique_ptr<AvWriter> make_ffmpeg_writer(const std::filesystem::path& path, const std::string& ffmpeg,
-                                             const std::string& video_args, const std::string& audio_args) {
-  return std::make_unique<FfmpegWriter>(path, ffmpeg, video_args, audio_args);
+                                             const std::string& command) {
+  return std::make_unique<FfmpegWriter>(path, ffmpeg, command);
 }
 
 std::string find_ffmpeg() {
@@ -344,38 +335,122 @@ std::string find_ffmpeg() {
   return {};
 }
 
-void AvDumper::write_frame(const emu::VideoView& video) {
-  if (video.width == format_.width && video.height == format_.height && video.pitch == video.width) {
-    writer_->frame(std::span(video.pixels, static_cast<std::size_t>(video.width) * video.height));
-  } else {
-    // Resolution changed mid-dump (a mode switch): nearest-neighbour to the dump's size.
-    scaled_.resize(static_cast<std::size_t>(format_.width) * format_.height);
-    for (int y = 0; y < format_.height; ++y) {
-      const auto row = video.row(y * video.height / format_.height);
-      for (int x = 0; x < format_.width; ++x) {
-        scaled_[static_cast<std::size_t>(y) * format_.width + x] = row[static_cast<std::size_t>(x * video.width / format_.width)];
-      }
+namespace {
+
+void scale_nearest(const emu::VideoView& video, int width, int height, std::vector<std::uint32_t>& out) {
+  out.resize(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
+  auto* target = out.data();
+  for (int y = 0; y < height; ++y) {
+    const auto row = video.row(static_cast<int>(static_cast<std::int64_t>(y) * video.height / height));
+    for (int x = 0; x < width; ++x) {
+      *target++ = row[static_cast<std::size_t>(static_cast<std::int64_t>(x) * video.width / width)];
     }
+  }
+}
+
+} // namespace
+
+// The picture at the size asked for: resized (its pixels then square), or padded (its pixels as they were).
+emu::VideoView AvDumper::shape(const emu::VideoView& video) {
+  const int width = options_.width;
+  const int height = options_.height;
+  if (width <= 0 || height <= 0) {
+    return video;
+  }
+  if (!options_.pad) {
+    scale_nearest(video, width, height, shaped_);
+    return {shaped_.data(), width, height, width, width, height};
+  }
+  shaped_.assign(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), 0xFF000000u);
+  const int left = (width - video.width) / 2; // negative when the picture is larger: its middle is kept
+  const int top = (height - video.height) / 2;
+  const int first_x = std::max(0, left);
+  const int end_x = std::min(width, left + video.width);
+  for (int y = std::max(0, top); y < std::min(height, top + video.height); ++y) {
+    const auto row = video.row(y - top);
+    std::copy(row.begin() + (first_x - left), row.begin() + (end_x - left),
+              shaped_.begin() + static_cast<std::ptrdiff_t>(y) * width + first_x);
+  }
+  return {shaped_.data(),
+          width,
+          height,
+          width,
+          static_cast<int>(static_cast<std::int64_t>(width) * video.virtual_width / video.width),
+          static_cast<int>(static_cast<std::int64_t>(height) * video.virtual_height / video.height),
+          video.rows_per_line};
+}
+
+void AvDumper::write_frame(const emu::VideoView& video) {
+  const bool same = video.width == format_.width && video.height == format_.height;
+  if (!same && writer_->takes_sizes()) {
+    format_.width = video.width;
+    format_.height = video.height;
+    format_.virtual_width = video.virtual_width;
+    format_.virtual_height = video.virtual_height;
+    format_.rows_per_line = video.rows_per_line;
+    writer_->resize(format_);
+  }
+  if (video.width == format_.width && video.height == format_.height && video.pitch == video.width) {
+    writer_->frame(
+        std::span(video.pixels, static_cast<std::size_t>(video.width) * static_cast<std::size_t>(video.height)));
+  } else {
+    scale_nearest(video, format_.width, format_.height, scaled_);
     writer_->frame(scaled_);
   }
   ++frames_written_;
 }
 
-void AvDumper::add(const emu::VideoView& video, const emu::AudioView& audio, Rational fps) {
+// Exactly rate/fps samples for this frame, taken from what the machine has made. A shortage or a surplus of more than
+// half a frame is stretched or squeezed (linear), so the sound can't drift from the picture.
+void AvDumper::write_fitted_audio(std::span<const std::int16_t> samples) {
+  constexpr auto kChannels = static_cast<std::size_t>(emu::kAudioChannels);
+  sound_.insert(sound_.end(), samples.begin(), samples.end());
+  const auto fps_num = static_cast<std::int64_t>(format_.fps.num);
+  const auto owed =
+      static_cast<std::int64_t>(format_.sample_rate) * static_cast<std::int64_t>(format_.fps.den) + sound_remainder_;
+  const auto wanted = static_cast<std::size_t>(owed / fps_num);
+  sound_remainder_ = owed % fps_num;
+  const auto have = sound_.size() / kChannels;
+  if (have >= wanted && have - wanted <= wanted / 2) {
+    writer_->audio(std::span(sound_).first(wanted * kChannels));
+    sound_.erase(sound_.begin(), sound_.begin() + static_cast<std::ptrdiff_t>(wanted * kChannels));
+    return;
+  }
+  std::vector<std::int16_t> fitted(wanted * kChannels);
+  for (std::size_t i = 0; have > 0 && i < wanted; ++i) {
+    const auto at = i * have;
+    const auto first = at / wanted;
+    const auto part = static_cast<std::int64_t>(at % wanted);
+    const auto second = std::min(first + 1, have - 1);
+    for (std::size_t c = 0; c < kChannels; ++c) {
+      const std::int64_t a = sound_[first * kChannels + c];
+      const std::int64_t b = sound_[second * kChannels + c];
+      fitted[i * kChannels + c] = static_cast<std::int16_t>(a + (b - a) * part / static_cast<std::int64_t>(wanted));
+    }
+  }
+  sound_.clear();
+  writer_->audio(fitted);
+}
+
+void AvDumper::add(const emu::VideoView& picture, const emu::AudioView& audio, Rational fps, std::uint64_t number,
+                   std::uint32_t sample_rate) {
+  const auto video = shape(picture);
   if (!started_) {
-    format_ = {fps,
-               video.width,
-               video.height,
-               video.virtual_width,
-               video.virtual_height,
-               emu::kAudioSampleRate,
-               video.rows_per_line};
+    format_ = {fps,         video.width,        video.height, video.virtual_width, video.virtual_height,
+               sample_rate, video.rows_per_line};
     writer_->begin(format_);
     // Each video frame counts as fps.den * rate / fps.num samples; thresholds as BizHawk's.
     thresh_total_ = static_cast<std::int64_t>(fps.den) * format_.sample_rate;
     thresh_one_ = thresh_total_ * 4 / 10;
     thresh_more_ = thresh_total_ * 9 / 10;
     started_ = true;
+  }
+  ++frames_added_;
+  writer_->set_frame(number);
+  if (!options_.audio_sync) {
+    write_frame(video);
+    write_fitted_audio(audio.samples);
+    return;
   }
   accumulated_ += static_cast<std::int64_t>(audio.frames()) * static_cast<std::int64_t>(format_.fps.num);
   if (accumulated_ >= thresh_one_) {
@@ -394,6 +469,10 @@ void AvDumper::add(const emu::VideoView& video, const emu::AudioView& audio, Rat
 
 void AvDumper::finish() {
   if (started_) {
+    if (!sound_.empty()) {
+      writer_->audio(sound_);
+      sound_.clear();
+    }
     writer_->finish();
   }
 }

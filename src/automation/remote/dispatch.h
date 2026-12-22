@@ -29,6 +29,8 @@ struct RemoteHost {
 //   memory.write [domain, address] + 1 attachment · memory.hash [domain, address, length]
 //   video.frame -> attachment (ARGB words, width, height) · video.png -> attachment · video.save_png [path]
 //   state.save -> attachment · state.load + attachment · state.save_file [path] · state.load_file [path]
+//   timeline.enable · timeline.status -> {now{take, frame}, takes[{start, end, parent|null, own_state, exact, checkpoints}]}
+//   timeline.go_to [take, frame] · timeline.save_movie [path, to{take, frame}, from{take, frame}|absent]
 //   media.insert [slot, path] · media.eject [slot] · media.add [slot, path] · media.protect [slot, on]
 //   media.select [slot, index|null] · media.remove [slot, index] · media.queue [slot] -> {queue, current}
 //   tape.blocks -> {blocks[{title, type, program, program_name, starts_program, start_seconds,

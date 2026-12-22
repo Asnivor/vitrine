@@ -5,9 +5,11 @@
 
 #include "emu/core.h"
 #include "host/frame_digest.h"
+#include "host/media/image_changes.h"
 #include "host/media/media_files.h"
 #include "host/movie/movie_session.h"
 #include "host/rewind/rewinder.h"
+#include "host/timeline/timeline.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -29,6 +31,8 @@ struct SessionOptions {
   // Resolves the core's firmware (see FirmwareManager::provider); empty = none available.
   emu::FirmwareProvider firmware;
   emu::MessageSink message;
+  // The machine's writes to images read from their files (Session::add_media_file): kept nowhere by default.
+  ImageChangesPolicy image_changes;
 };
 
 // A medium added to one of the core's MediaBay slots.
@@ -75,6 +79,12 @@ public:
   [[nodiscard]] emu::InputFrame make_input() const { return emu::InputFrame(controller()); }
 
   emu::FrameResult run_frame(const emu::InputFrame& input, emu::RunFlags flags = {});
+
+  // Instant response (docs/instant-response.md): the picture `frames` frames from now if the controls stay as they are. The
+  // machine runs that far and its state is put back, so call it once the last frame's sound and picture have been used:
+  // core().video() isn't part of the state and may show the picture ahead until the next frame. Null while a movie is
+  // playing or a debugger is attached. The picture is good until the next call.
+  [[nodiscard]] const emu::VideoView* look_ahead(const emu::InputFrame& input, int frames);
 
   // Digest of the most recent frame's video and audio.
   [[nodiscard]] FrameDigest digest() const;
@@ -129,9 +139,22 @@ public:
     std::string name;        // the file's name, as inserted
     std::string path;        // where it came from (may be "archive.zip|entry", or empty)
     std::string extension;   // the format it is written in, without the dot
-    std::vector<std::uint8_t> image;
+    std::vector<std::uint8_t> image;  // empty: not saved, as `note` says
+    bool converted = false;           // another format than its file's
+    std::string note;                 // for the user
   };
   [[nodiscard]] std::vector<WrittenMedium> written_media() const;
+  // ---- changes to large images (images read from their files: add_media_file) ----
+  // With SessionOptions::image_changes.keep, an image's changes from earlier sessions (host/media/image_changes.h) are
+  // put back as it goes in, and this saves the new ones: at once, or (`now` false, for calls every second or two) once
+  // the machine has stopped writing. Never while a movie records or plays, nor after one has played: a movie's disks
+  // are as it recorded them, and what it writes is not the user's.
+  void save_image_changes(bool now);
+  // A change of policy: keeping starts with the next image to go in.
+  void set_image_changes(const ImageChangesPolicy& policy) { image_changes_.set_policy(policy); }
+  // With image_changes.write_image too: the changes written into the images themselves. The last thing before the
+  // session goes, since the images are then no longer the ones the machine opened.
+  void write_images();
   // The file the slot's inserted medium came from (one file may be several entries: a disk's sides).
   [[nodiscard]] const InsertedMedia* current_media(std::size_t slot) const;
   // Every media change this session (frames not set), which rebuilds the queues exactly when
@@ -198,6 +221,26 @@ public:
   // rewind. Returns false when there is nothing older to go back to.
   bool rewind_step();
 
+  // ---- the timeline (host/timeline/timeline.h, docs/session-timeline.md) ----
+  // While enabled, everything played is kept: input, media changes, and a state every few seconds.
+  void enable_timeline(const TimelineConfig& config);
+  void disable_timeline() { timeline_.reset(); }
+  [[nodiscard]] Timeline* timeline() { return timeline_ ? &*timeline_ : nullptr; }
+  [[nodiscard]] const Timeline* timeline() const { return timeline_ ? &*timeline_ : nullptr; }
+  // Takes the machine to a moment of the timeline. Playing on from there starts a new take; nothing played is lost.
+  // Not while a movie records or plays. Throws std::runtime_error, leaving the machine as it was.
+  void go_to(Timeline::Position position);
+  // The play from `from` to `to`, which must lie on one path without a break in it (Timeline::anchor_of), as a movie.
+  // Without `from`: as far back as it goes unbroken. The machine itself is left alone: a second one does the work.
+  [[nodiscard]] Movie timeline_movie(Timeline::Position to, std::optional<Timeline::Position> from, std::string author);
+  // Something outside the machine changed its memory or registers (a debugger's or a script's write), so its input alone
+  // no longer explains it.
+  void machine_changed() {
+    if (timeline_) {
+      timeline_->disturbed();
+    }
+  }
+
   // ---- the debugger (host/debug/debugger.h) ----
   // The session's debugger, made on first use and shared by everything that wants one (the GUI's debug tools,
   // Lua's memory callbacks). A Debugger made separately (tests) registers itself instead while it exists.
@@ -211,7 +254,17 @@ private:
   void settle_debugger();
   void sync_with_header(emu::StateArchive& archive);
   void load_state_keep_rewind(std::span<const std::byte> state);
+  [[nodiscard]] std::vector<std::byte> write_state();
+  [[nodiscard]] Timeline::Machine timeline_machine();
+  [[nodiscard]] Movie new_movie(std::string author) const;
+  // Loads a route's state and runs its stretches: on this session, or on another of the same machine.
+  void follow(const Timeline& timeline, const Timeline::Route& route, const std::vector<InsertedMedia>& media);
   void apply_media_event(const MediaEvent& event);
+  // The slot's inserted medium if it is one read from its file.
+  [[nodiscard]] std::optional<ImageChangesKeeper::Medium> file_medium(std::size_t slot) const;
+  // After a state load: see ImageChangesKeeper::state_loaded.
+  void follow_loaded_images(bool keep_previous);
+  [[nodiscard]] bool keeps_image_changes() const { return !movie_ && media_are_users_; }
   // Carries out a media change, keeping the history, and logs it to a recording movie.
   void do_media(MediaEvent event, std::vector<std::uint8_t> image);
   void clear_media();
@@ -228,7 +281,13 @@ private:
   bool last_lagged_ = false;
   std::optional<Rewinder> rewinder_;
   bool rewind_suspended_ = false;
+  std::optional<Timeline> timeline_;
+  bool replaying_ = false;           // following a route: not new play, and nothing outside hears of it
+  bool save_ram_is_default_ = true;  // no battery-backed memory of the user's was put in
   std::vector<std::byte> capture_buffer_;  // reused every capture
+  std::vector<std::byte> look_buffer_;     // look_ahead's, reused
+  std::vector<std::uint32_t> look_pixels_;
+  emu::VideoView look_picture_;
   std::vector<InsertedMedia> media_;
   std::vector<MediaEvent> media_history_;
   std::vector<std::vector<std::size_t>> queue_sources_;  // per slot, per queue entry: its index in media_
@@ -237,6 +296,8 @@ private:
   bool movie_ended_ = false;
   bool skip_media_at_frame0_ = false;
   bool save_ram_is_users_ = true;
+  ImageChangesKeeper image_changes_;
+  bool media_are_users_ = true; // false once a movie has put its own in
   std::function<void(std::span<const std::uint8_t>)> printer_sink_;
   std::function<void(int, std::span<const std::uint8_t>)> printer_dots_sink_;
   std::function<void(std::span<const emu::MidiOut::Byte>)> midi_sink_;

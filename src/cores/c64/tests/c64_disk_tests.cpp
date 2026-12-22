@@ -16,6 +16,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstring>
 #include <filesystem>
 #include <memory>
@@ -195,6 +196,16 @@ TEST_CASE("1541: a D64's GCR reads back to the same sectors", "[c64][disk]") {
   CHECK(disk.tracks[1].bit_count == 0);   // the half-tracks are empty
   CHECK(disk.tracks[68].bit_count == 6250 * 8);  // track 35
   CHECK(devices::to_d64(disk) == d64);
+  CHECK(devices::sectors_all_read(disk));
+  // a D64 would hold zeros, or data without its wrong checksum: a G64 is written for these
+  auto unreadable = disk;
+  auto& bits = unreadable.tracks[20].bits;
+  std::fill(bits.begin() + 400, bits.begin() + 600, std::uint8_t{0});
+  CHECK_FALSE(devices::sectors_all_read(unreadable));
+  auto wrong = disk;
+  auto& byte = wrong.tracks[20].bits;
+  std::fill(byte.begin() + 400, byte.begin() + 407, std::uint8_t{0x55});  // (56 bits of good GCR, not whole bytes)
+  CHECK_FALSE(devices::sectors_all_read(wrong));
 }
 
 TEST_CASE("1541: a program LOADs from disk and the directory lists (Commodore's ROMs)", "[c64][disk]") {

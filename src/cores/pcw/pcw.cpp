@@ -1052,11 +1052,7 @@ private:
     if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
       return std::nullopt;
     }
-    auto w = devices::write_disk_image(*q.entries()[index].value, q.entries()[index].name, "dsk");
-    if (!w) {
-      return std::nullopt;
-    }
-    return Written{std::move(w->image), std::move(w->extension)};
+    return devices::write_disk_image(*q.entries()[index].value, q.entries()[index].name, "dsk");
   }
 
   // ---- DriveLight, DriveActivity, DiskInfo ----
@@ -1379,8 +1375,17 @@ public:
                                 "Vitrine contributors",
                                 "Amstrad's word processors that run CP/M Plus: the PCW8256, PCW8512, PCW9512, PCW9256 "
                                 "and PCW9512+.",
-                                "Amstrad"};
+                                "Amstrad", 1985};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.4 MHz", "Amstrad gate array", "beeper", "256K", "3-inch disk (NEC uPD765A)"},
+        {"PCW8512|PCW9512", "", "", "", "512K", ""},
+        {"PCW9256", "", "", "", "256K", "3.5-inch disk (NEC uPD765A)"},
+        {"PCW9512Plus", "", "", "", "512K", "3.5-inch disk (NEC uPD765A)"},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

@@ -825,7 +825,8 @@ public:
       if (index >= entries.size() || !entries[index].value->has_writes()) {
         return std::nullopt;
       }
-      return Written{adam::dsk_from_flux(*entries[index].value), "dsk"};
+      const auto& disk = *entries[index].value;
+      return devices::checked_disk(disk, adam::dsk_from_flux(disk), "dsk", adam::load_dsk);
     }
     return std::nullopt;
   }
@@ -1237,8 +1238,15 @@ public:
                                 "The Coleco Adam home computer: the Z80, TMS9928A video and SN76489 sound, the "
                                 "6801-based ADAMnet with its keyboard, Digital Data Pack tape drives, disk drives "
                                 "and printer, SmartWRITER and SmartBASIC, and ColecoVision cartridges.",
-                                "Coleco"};
+                                "Coleco", 1983};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.58 MHz", "Texas Instruments TMS9928A", "Texas Instruments SN76489A", "64K",
+         "digital data pack, 5.25-inch disk, cartridge"},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

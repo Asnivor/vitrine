@@ -62,6 +62,29 @@ public:
     
     using SubComponent::SubComponent;
 
+    // Vitrine: the display window over the last frame's lines that showed bitplanes, for cropping the borders (empty if
+    // none did). latchedMaxViewPort also has windows nothing was drawn in: Kickstart's copper list opens one from line 5
+    // to 320 at the top of each frame, before the view's own.
+    ViewPortInfo vitrineViewPort() const { return vitrineLatched; }
+
+    // Vitrine: called at the end of each line that showed bitplanes
+    void vitrineRecordLine(isize vpos, isize hstrt, isize hstop)
+    {
+        auto &w = vitrineWindow;
+        bool first = w.vstop == 0;
+        w.hstrt = first ? hstrt : std::min(w.hstrt, hstrt);
+        w.hstop = first ? hstop : std::max(w.hstop, hstop);
+        w.vstrt = first ? vpos : std::min(w.vstrt, vpos);
+        w.vstop = std::max(w.vstop, vpos + 1);
+    }
+
+private:
+
+    ViewPortInfo vitrineWindow = { };
+    ViewPortInfo vitrineLatched = { };
+
+public:
+
     DeniseDebugger& operator= (const DeniseDebugger& other) {
 
         return *this;

@@ -42,6 +42,12 @@ void FileDialogs::save(std::vector<Filter> filters, const std::filesystem::path&
                          request->start.empty() ? nullptr : request->start.c_str());
 }
 
+void FileDialogs::open_folder(const std::filesystem::path& start, Done done) {
+  auto* request = new Request{this, {}, {}, start.string(),
+                              [done = std::move(done)](std::vector<std::filesystem::path> chosen) { done(chosen.front()); }};
+  SDL_ShowOpenFolderDialog(on_result, request, window_, request->start.empty() ? nullptr : request->start.c_str(), false);
+}
+
 void SDLCALL FileDialogs::on_result(void* userdata, const char* const* files, int /*filter*/) {
   auto* request = static_cast<Request*>(userdata);
   if (files != nullptr && files[0] != nullptr) {

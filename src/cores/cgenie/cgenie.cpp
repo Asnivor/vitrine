@@ -1512,8 +1512,15 @@ public:
                                 "The EACA Colour Genie EG2000 and its New Zealand model: Colour BASIC, the "
                                 "6845's 40-column text and 160 x 96 graphics, the AY-3-8910, cassette and the "
                                 "EG2013 disk controller.",
-                                "EACA"};
+                                "EACA", 1982};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80, 2.2 MHz", "Motorola 6845 CRTC", "General Instrument AY-3-8910", "32K",
+         "cassette, 5.25-inch disk (WD1793), cartridge"},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

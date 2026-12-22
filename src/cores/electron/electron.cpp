@@ -761,9 +761,7 @@ private:
     if (q == nullptr || index >= q->entries().size()) return std::nullopt;
     const auto& e = q->entries()[index];
     if (!e.value || !e.value->has_writes()) return std::nullopt;
-    auto w = devices::write_disk_image(*e.value, e.name, "adf");
-    if (!w) return std::nullopt;
-    return Written{std::move(w->image), std::move(w->extension)};
+    return devices::write_disk_image(*e.value, e.name, "adf");
   }
   // A zip of a two-ROM cartridge's ROMs ("[lorom]" and "[uprom]"): the cartridge.
   [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
@@ -1141,8 +1139,15 @@ public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"electron", "Electron", "Acorn Electron", "Electron", "Vitrine contributors",
                                 "The Acorn Electron, the BBC Micro's little brother, with its Plus 1 and Plus 3.",
-                                "Acorn"};
+                                "Acorn", 1983};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6502A, 2 MHz", "Ferranti ULA", "Ferranti ULA", "32K", "cassette, disk (WD1770), cartridge"},
+        {"Electron64", "", "", "", "64K", ""},
+    };
+    return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

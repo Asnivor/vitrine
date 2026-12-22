@@ -1071,11 +1071,7 @@ private:
       if (!entry.value || !entry.value->has_writes()) {
         return std::nullopt;
       }
-      auto written = devices::write_disk_image(*entry.value, entry.name, "d88");
-      if (!written) {
-        return std::nullopt;
-      }
-      return Written{std::move(written->image), std::move(written->extension)};
+      return devices::write_disk_image(*entry.value, entry.name, "d88");
     }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
@@ -1376,8 +1372,17 @@ public:
                                 "FM-7",
                                 "Vitrine contributors",
                                 "Fujitsu FM-7, FM-NEW7, FM-77AV and FM-8 computers with F-BASIC and two disk drives.",
-                                "Fujitsu"};
+                                "Fujitsu", 1982};
     return kInfo;
+  }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "two Motorola 68B09, 2 MHz", "discrete logic, a processor of its own", "General Instrument AY-3-8910",
+         "64K", "cassette, 5.25-inch disk (Fujitsu MB8877A, a WD1793)"},
+        {"fm8", "two Motorola 6809, 1.2 MHz", "", "beeper", "", ""},
+        {"fm77av", "", "", "Yamaha YM2203 (OPN)", "128K", "3.5-inch disk (Fujitsu MB8877A, a WD1793), cassette"},
+    };
+    return kParts;
   }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {

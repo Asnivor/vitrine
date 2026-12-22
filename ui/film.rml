@@ -1,0 +1,10 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<!-- The lettering of the monitor in a filmed picture (frontend::FilmedPicture), which has nothing else of the interface -->
+<rml>
+<head>
+  <title>Film</title>
+  <link type="text/rcss" href="bezel.rcss"/>
+</head>
+<body style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; font-family: Inter;"><div id="case"></div></body>
+</rml>
