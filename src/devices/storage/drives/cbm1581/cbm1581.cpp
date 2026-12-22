@@ -17,6 +17,7 @@ Cbm1581::Cbm1581(Config config) : config_(std::move(config)), cpu_(link_, M6502V
   config_.rom.resize(0x8000, 0xFF);
   fdc_.drives = {&drive_, nullptr};
   fdc_.configure_timing(kClockHz);
+  fdc_.set_type1_commit_us(32);  // the DOS waits for BUSY after a restore (see Wd1772::set_type1_commit_us)
   drive_.configure_timing(kClockHz);
   power_on();
 }

@@ -22,8 +22,20 @@ by PB1, or by the ATN acknowledge (PB4) while ATN is asserted: an AND, not the 1
 VICE's 1581 (`drive/iec/cia1581d.c`, `iecbus/iecbus.c`, `drive/iec/fdd.c`) for the side select's sense, ATN on FLAG,
 the acknowledge's wiring and the D81's physical layout. No code is taken from VICE.
 
-**Not modelled:** the burst (fast serial) mode, which only a C128 drives; writing a disk back to its file (decision
-20: a global option to come).
+**Not modelled:** the burst (fast serial) mode, which only a C128 drives.
 
-**Tests:** `src/cores/c64/tests/c64_disk_tests.cpp`: a D81 built there reads back as written, and on a C64 with the
-1581 (local ROMs) its directory lists and a program LOADs and RUNs.
+**Tests:** `tests/cbm1581_tests.cpp` (`[cbm1581]`), the drive on its own with its DOS (local ROM: they SKIP without
+it), on a serial bus driven by hand at the KERNAL's pace (`tests/support/cbm_drive_host.h`): it boots
+(`73,COPYRIGHT CBM DOS V10 1581`) with a D81 already in; the directory lists (`3159 BLOCKS FREE.`) and a program
+LOADs; U1 block reads on both sides of cylinders 0 to 79 come back as the D81 has them, with the head on the right
+cylinder, and track 81 is refused; a SAVE writes back (`to_d81`); write protect (CIA PB6 as the DOS reads it, and
+`26, WRITE PROTECT ON`); /DISK CHANGE (CIA PA7) low from an eject and a new disk's directory read; the jumpers make
+it device 10; a state saved mid-LOAD carries on to the same bytes, and two drives driven alike stay identical.
+`src/cores/c64/tests/c64_disk_tests.cpp` uses it in a C64: a D81 built there reads back as written, and its directory
+lists and a program LOADs and RUNs.
+
+**Fault found by the tests (2026-12-22): the drive hung at power-on with a disk in.** Its DOS writes a restore to the
+WD1772 and then waits for BUSY to rise (`BIT $6000 / BEQ`, $CBF5 in 318045-02). With the head already at track 0
+the controller ended the restore as it was written, so BUSY never rose and the DOS waited for ever: the drive
+answered nothing until reset with the disk out. The 1581 now has the WD1772 keep BUSY 32 microseconds for a Type I
+command with nothing to do (`Wd1772::set_type1_commit_us`, off for the other machines).

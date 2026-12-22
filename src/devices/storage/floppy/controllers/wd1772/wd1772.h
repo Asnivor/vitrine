@@ -68,6 +68,12 @@ public:
   void set_1770(bool on) { is_1770_ = on; }
   // The WD2797 (see above).
   void set_2797(bool on) { is_2797_ = on; }
+  // A Type I command with nothing to do (a restore with the head at track 0, a seek to the track it is on, no
+  // verify) keeps BUSY this many microseconds, as the chip's microcode takes the command (b2's 32 us for a Force
+  // Interrupt's), instead of ending as it is written. The 1581's DOS writes a restore and then waits for BUSY to
+  // rise (BIT $6000 / BEQ, at $CBF5 in 318045-02); a command ended at once leaves it waiting for ever. Off (0) by
+  // default: the machines written against this chip so far are unchanged.
+  void set_type1_commit_us(int us) { type1_commit_us_ = us; }
   // The interface runs the drives' motors itself (a one-shot, as the TI BwG's): the chip's MO output is
   // not wired to them, so set_motor leaves the drives' motor_on lines alone.
   void set_external_motor(bool on) { external_motor_ = on; }
@@ -256,7 +262,8 @@ private:
   int idle_index_ = 0;          // index pulses since the last command ended (MO goes off at 9)
   int steps_ = 0;               // a restore's steps so far
   bool seek_mode_ = false;      // Type I: restore/seek (step until the track register reaches DSR)
-  int after_settle_ = 0;        // what the 15 ms settle leads to: 0 verify, 1 Type II, 2 Type III
+  int after_settle_ = 0;        // what the 15 ms settle leads to: 0 verify, 1 Type II, 2 Type III, 3 the end
+  int type1_commit_us_ = 0;     // set_type1_commit_us (configuration, not state)
   bool crc_low_pending_ = false;  // write track: an F7's second CRC byte still to go down
   int last_rotation_ = 0;
 

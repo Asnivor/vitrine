@@ -25,6 +25,12 @@ whose results were recorded on one):
   clears it, but a Master's DFS runs on after a &D8, which it couldn't if the NMI line stayed high.
 The +D's tests are unchanged by both.
 
+**A Type I command with nothing to do keeps BUSY a moment, where asked (2026-12-22):** `set_type1_commit_us` makes a
+restore with the head at track 0 (or a seek to the track it is on), without verify, hold BUSY that many microseconds
+instead of ending as it is written. The Commodore 1581's DOS writes a restore and then waits for BUSY to rise
+(`BIT $6000 / BEQ` at $CBF5 in 318045-02), so a command ended at once hung it; the 1581 sets 32 us (b2's figure for
+the microcode taking a command). Off by default, so the other machines are unchanged.
+
 **A search begun before the drive is up to speed (2026-11-01):** with the motor already on, a Type II or III
 command with h = 1 skips the six-revolution spin-up and starts its search at once, though the drive may still be
 coming up to speed. Its IDs are then read as soon as the disk is there. UNI-DOS's ROM sends a Read Address
