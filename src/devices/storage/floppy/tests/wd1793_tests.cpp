@@ -151,6 +151,28 @@ TEST_CASE("WD1793: Write Sector round-trips through the flux and leaves its neig
   }
 }
 
+TEST_CASE("WD1793: writing one sector leaves the track's weak sector weak, until it is written itself",
+          "[floppy][wd1793]") {
+  Rig rig(make_raw());
+  std::vector<TrackSector> sectors(2);
+  for (std::size_t i = 0; i < 2; ++i) {
+    sectors[i].r = static_cast<std::uint8_t>(i + 1);
+    sectors[i].n = 1;
+    sectors[i].data.assign(256, 0x33);
+  }
+  sectors[1].weak_copies = {std::vector<std::uint8_t>(256, 0x0F), std::vector<std::uint8_t>(256, 0xF0)};
+  rig.drive.disk->set_track(0, 0, mfm_format::build_standard_track(sectors));
+  CHECK(rig.read_sector(0, 0, 2) != rig.read_sector(0, 0, 2));
+
+  const std::vector<std::uint8_t> payload(256, 0x5A);
+  (void)rig.write_sector(0, 0, 1, payload);
+  CHECK(rig.read_sector(0, 0, 1) == payload);
+  CHECK(rig.read_sector(0, 0, 2) != rig.read_sector(0, 0, 2));
+
+  (void)rig.write_sector(0, 0, 2, payload);
+  CHECK(rig.read_sector(0, 0, 2) == payload);
+}
+
 TEST_CASE("WD1793: Write Sector on a write-protected disk is refused", "[floppy][wd1793]") {
   Rig rig(make_raw(), true);
   const auto st = rig.write_sector(0, 0, 1, std::vector<std::uint8_t>(kSecSize));

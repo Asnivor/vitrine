@@ -12,12 +12,18 @@ frontend, so that it can have a program of its own as well as a place inside Vit
 vitrine-cli media identify <file>
 vitrine-cli media list <file> [folder] [--all] [--part N]
 vitrine-cli media extract <file> [path] --to <folder> [--part N]
+vitrine-cli media convert <file> <new file> [--format F] [--plan] [--allow-loss]
+vitrine-cli media formats
 ```
 
 - A zip is looked into, and its surest image used. A gzipped image is unpacked.
 - `--part N` means one partition of a hard disk; without it, all of them.
 - `extract` never replaces a file: a second `GAME` becomes `GAME (2)`. Names a disk could use to leave the folder, and names
   Windows reserves, are changed.
+- `convert` writes a floppy disk in another format (`formats` lists them), taken from the new file's name or `--format`.
+  It reads back what it made and compares it with the disk, sector by sector. Anything that isn't there is listed, and
+  then nothing is written without `--allow-loss`. `--plan` only says what would be lost. A file that exists is never
+  replaced.
 - `--json` gives any of them to a script. The exit code is 1 if the file isn't known, or if a file came out damaged.
 - Nothing here changes an image.
 
@@ -82,4 +88,4 @@ Dragon tapes that end without the end mark.
 - A CHD of a hard disk: it says so, but can't be looked into. DFS disks with 62 files show the first 31.
 - UNI-DOS's folders on a +D disk are listed but not opened.
 - An ADF that boots its own way has no filing system, so it stays *likely*.
-- Changing, converting and creating images, and the screens in Vitrine.
+- Changing and creating images, converting tapes, hard disks and CDs, and the screens in Vitrine.

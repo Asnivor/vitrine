@@ -1,0 +1,311 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "media/convert/convert.h"
+
+#include "devices/storage/floppy/formats/acorn/acorn_formats.h"
+#include "devices/storage/floppy/formats/atarist/st.h"
+#include "devices/storage/floppy/formats/atarist/stx.h"
+#include "devices/storage/floppy/formats/d81/d81.h"
+#include "devices/storage/floppy/formats/d88/d88.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
+#include "devices/storage/floppy/formats/oric/oric_formats.h"
+#include "devices/storage/floppy/formats/p64/p64.h"
+#include "devices/storage/floppy/media/fm_format.h"
+#include "devices/storage/floppy/media/gcr_disk.h"
+#include "devices/storage/floppy/media/mfm_format.h"
+
+#include <algorithm>
+#include <array>
+#include <format>
+#include <functional>
+#include <map>
+#include <optional>
+#include <stdexcept>
+
+namespace vitrine::media {
+namespace {
+
+using devices::FluxDisk;
+using devices::GcrDisk;
+using Bytes = std::vector<std::uint8_t>;
+using View = std::span<const std::uint8_t>;
+
+constexpr auto kTargets = std::to_array<Target>({
+    {"edsk", "dsk", "Extended DSK", "Amstrad CPC, PCW and Spectrum +3; keeps most protections"},
+    {"hfe", "hfe", "HFE", "for a Gotek drive or the HxC tools; keeps every bit, not its timing"},
+    {"d88", "d88", "D88", "Japanese machines"},
+    {"trd", "trd", "TRD", "TR-DOS disks"},
+    {"mgt", "mgt", "MGT", "+D, DISCiPLE and SAM Coupé; ten sectors a track"},
+    {"img", "img", "MGT, side by side", "the same, one whole side and then the other"},
+    {"opd", "opd", "OPD", "Opus Discovery"},
+    {"st", "st", "ST", "Atari ST; sectors only"},
+    {"msa", "msa", "MSA", "Atari ST; the same, made smaller"},
+    {"ssd", "ssd", "SSD", "BBC Micro and Electron DFS, one side"},
+    {"dsd", "dsd", "DSD", "BBC Micro and Electron DFS, two sides"},
+    {"vdk", "vdk", "VDK", "Dragon"},
+    {"d64", "d64", "D64", "Commodore 1541; sectors only"},
+    {"d71", "d71", "D71", "Commodore 1571; sectors only"},
+    {"d81", "d81", "D81", "Commodore 1581"},
+    {"g64", "g64", "G64", "Commodore 1541; keeps every bit"},
+    {"p64", "p64", "P64", "Commodore 1541; keeps every bit"},
+});
+
+bool is_one_of(std::string_view id, std::initializer_list<std::string_view> ids) {
+  return std::ranges::find(ids, id) != ids.end();
+}
+
+bool is_commodore(std::string_view id) { return is_one_of(id, {"d64", "d71", "g64", "g71", "p64"}); }
+
+std::string extension(std::string_view name) {
+  const auto dot = name.rfind('.');
+  std::string e(dot == std::string_view::npos ? std::string_view() : name.substr(dot + 1));
+  std::ranges::transform(e, e.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
+  return e;
+}
+
+// ---- a disk of the PC's kind of tracks (MFM or FM) ----
+
+FluxDisk flux_of(const Medium& medium, View data) {
+  const auto* f = medium.format();
+  const std::string id(f != nullptr ? f->id : "");
+  if (is_one_of(id, {"edsk", "dsk", "hfe", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88", "scl", "trd"})) {
+    return devices::load_disk_image(data);
+  }
+  if (id == "oric") {
+    return devices::load_oric_disk(data);
+  }
+  if (id == "stx") {
+    return devices::load_stx(data);
+  }
+  if (id == "vdk") {
+    return devices::flux_from_vdk(data);
+  }
+  if (id == "d81") {
+    return devices::load_d81(data);
+  }
+  if (id == "ssd" || id == "dsd") {
+    return devices::load_acorn_disc("disk." + id, data);
+  }
+  if (id == "mgt") {
+    return devices::flux_from_mgt(data, extension(medium.name) == "img");
+  }
+  const bool fat = !medium.volumes.empty() && medium.volumes.front().files != nullptr &&
+                   medium.volumes.front().files->name().starts_with("FAT12");
+  const auto ext = extension(medium.name);
+  if (id == "opd") {
+    return devices::flux_from_opd(data);
+  }
+  if (is_one_of(ext, {"d40", "d80"}) && devices::is_d80_image(data)) {
+    return devices::flux_from_d80(data);
+  }
+  if (id == "msa" || (id == "sectors" && (fat || ext == "st"))) {
+    return devices::load_st(data).disk;
+  }
+  throw std::runtime_error("Vitrine can't write a disk of this kind in that format");
+}
+
+struct Sectors {
+  std::vector<devices::DecodedSector> list;
+  std::vector<bool> weak; // whether each reads differently the next time
+};
+
+Sectors sectors_on(const FluxDisk& disk, int cylinder, int side) {
+  Sectors s;
+  if (const auto track = disk.track(cylinder, side)) {
+    const auto decode = [&](std::uint64_t seed) {
+      devices::WeakBitRng rng(seed);
+      auto list = devices::mfm_format::decode_sectors(*track, rng);
+      return list.empty() ? devices::fm_format::decode_sectors(*track, rng) : list;
+    };
+    s.list = decode(1);
+    const auto again = decode(2);
+    for (std::size_t i = 0; i < s.list.size(); ++i) {
+      s.weak.push_back(i >= again.size() || again[i].data != s.list[i].data);
+    }
+  }
+  return s;
+}
+
+// What `written` lacks of `disk`, one line for each kind of loss.
+std::vector<std::string> compare(const FluxDisk& disk, const FluxDisk& written, bool cells_kept) {
+  std::map<std::string, std::pair<int, std::string>> kinds; // how many, and where first
+  const auto lose = [&](const std::string& what, int c, int s, int r) {
+    auto& k = kinds[what];
+    if (k.first++ == 0) {
+      k.second = std::format("track {} side {}, sector {}", c, s, r);
+    }
+  };
+  bool timing = false;
+  int blank = 0;
+  for (int c = 0; c < disk.cylinders(); ++c) {
+    for (int side = 0; side < disk.sides(); ++side) {
+      const auto track = disk.track(c, side);
+      if (!track) {
+        continue;
+      }
+      timing = timing || track->has_timing();
+      const auto from = sectors_on(disk, c, side), to = sectors_on(written, c, side);
+      blank += from.list.empty() && to.list.empty() && !cells_kept ? 1 : 0;
+      for (const auto& x : from.list) {
+        const bool is_weak = from.weak[static_cast<std::size_t>(&x - from.list.data())];
+        const auto same = std::ranges::find_if(to.list, [&](const auto& y) {
+          if (is_weak && to.weak[static_cast<std::size_t>(&y - to.list.data())]) {
+            return y.r == x.r && y.n == x.n;
+          }
+          return y.r == x.r && y.n == x.n && y.has_data == x.has_data && y.data_crc_ok == x.data_crc_ok &&
+                 y.deleted == x.deleted && y.id_crc_ok == x.id_crc_ok && y.data == x.data;
+        });
+        if (same != to.list.end()) {
+          continue;
+        }
+        const auto near = std::ranges::find_if(to.list, [&](const auto& y) { return y.r == x.r && y.n == x.n; });
+        if (near == to.list.end()) {
+          lose("sectors it has no place for", c, side, x.r);
+        } else if (is_weak) {
+          lose("sectors that read differently each time, as some protections want", c, side, x.r);
+        } else if (!x.data_crc_ok || !x.id_crc_ok || !x.has_data) {
+          lose("damaged or protected sectors, which it can't hold as they are", c, side, x.r);
+        } else if (x.deleted != near->deleted && x.data == near->data) {
+          lose("sectors marked as deleted, whose mark it can't keep", c, side, x.r);
+        } else {
+          lose("sectors whose contents differ", c, side, x.r);
+        }
+      }
+    }
+  }
+  std::vector<std::string> out;
+  for (const auto& [what, k] : kinds) {
+    out.push_back(std::format("{} {} (the first: {})", k.first, what, k.second));
+  }
+  if (timing) {
+    out.push_back("the timing of its bits, which some protections measure");
+  }
+  if (blank != 0 && !out.empty()) {
+    out.push_back(std::format("{} tracks with no sectors on them, which may be blank", blank));
+  }
+  return out;
+}
+
+devices::StImage st_image(const FluxDisk& disk, const FluxLayout& layout, std::string kind) {
+  devices::StImage image;
+  image.disk = disk;
+  image.geometry.cylinders = layout.cylinders;
+  image.geometry.heads = layout.sides;
+  image.geometry.sectors_per_track = layout.sectors;
+  image.geometry.sector_size = layout.sector_size;
+  image.geometry.first_sector_id = layout.first_sector;
+  image.extension = std::move(kind);
+  return image;
+}
+
+Conversion convert_flux(const FluxDisk& disk, std::string_view id) {
+  using Write = std::function<Bytes(const FluxDisk&)>;
+  using Read = std::function<FluxDisk(View)>;
+  const auto acorn = [](const char* name) {
+    return std::pair<Write, Read>([name](const FluxDisk& d) { return devices::acorn_disc_from_flux(d, name); },
+                                  [name](View d) { return devices::load_acorn_disc(name, d); });
+  };
+  const auto st = [](const char* kind) {
+    return std::pair<Write, Read>(
+        [kind](const FluxDisk& d) {
+          const auto flat = flat_image(d);
+          if (flat.source == nullptr || flat.layout.sector_size != 512 || flat.layout.first_sector != 1) {
+            throw std::runtime_error("an Atari ST's image holds sectors of 512 bytes, numbered from 1");
+          }
+          return devices::write_st(st_image(d, flat.layout, kind));
+        },
+        [](View d) { return devices::load_st(d).disk; });
+  };
+  const std::map<std::string_view, std::pair<Write, Read>> formats = {
+      {"edsk", {devices::edsk_from_flux, devices::flux_from_cpc_dsk}},
+      {"hfe", {devices::hfe_from_flux, devices::flux_from_hfe}},
+      {"d88", {devices::d88_from_flux, devices::flux_from_d88}},
+      {"trd", {devices::trd_from_flux, devices::flux_from_trd}},
+      {"mgt",
+       {[](const FluxDisk& d) { return devices::mgt_from_flux(d, false); },
+        [](View d) { return devices::flux_from_mgt(d, false); }}},
+      {"img",
+       {[](const FluxDisk& d) { return devices::mgt_from_flux(d, true); },
+        [](View d) { return devices::flux_from_mgt(d, true); }}},
+      {"opd", {devices::opd_from_flux, devices::flux_from_opd}},
+      {"st", st("st")},
+      {"msa", st("msa")},
+      {"ssd", acorn("disk.ssd")},
+      {"dsd", acorn("disk.dsd")},
+      {"vdk", {devices::vdk_from_flux, devices::flux_from_vdk}},
+      {"d81", {devices::to_d81, devices::load_d81}},
+  };
+  const auto it = formats.find(id);
+  if (it == formats.end()) {
+    throw std::runtime_error("that format is only for Commodore's own disks");
+  }
+  Conversion result;
+  try {
+    result.image = it->second.first(disk);
+    result.losses = compare(disk, it->second.second(result.image), id == "hfe");
+  } catch (const std::exception& e) {
+    result.image.clear();
+    result.losses = {std::string("all of it: ") + e.what()};
+  }
+  return result;
+}
+
+// ---- Commodore's ----
+
+Conversion convert_commodore(const Medium& medium, View data, std::string_view id) {
+  const auto* f = medium.format();
+  const auto disk = f->id == "p64" ? devices::load_p64(data) : devices::load_gcr_disk(data);
+  Conversion result;
+  if (id == "g64" || id == "p64") {
+    if (disk.double_sided) {
+      result.losses.emplace_back("its second side");
+    }
+    result.image = id == "g64" ? devices::to_g64(disk) : devices::to_p64(disk);
+    return result;
+  }
+  if (id != "d64" && id != "d71") {
+    throw std::runtime_error("a Commodore 1541's disk is recorded in a way of its own, which that format can't hold");
+  }
+  if (id == "d64" && disk.double_sided) {
+    result.losses.emplace_back("its second side");
+  }
+  if (!devices::sectors_all_read(disk)) {
+    result.losses.emplace_back("sectors that can't be read (a protected or damaged disk), which would be zeros");
+  }
+  result.image = id == "d64" ? devices::to_d64(disk) : devices::to_d71(disk);
+  return result;
+}
+
+} // namespace
+
+std::span<const Target> targets() { return kTargets; }
+
+const Target* find_target(std::string_view name) {
+  const auto by_id = std::ranges::find(kTargets, name, &Target::id);
+  if (by_id != kTargets.end()) {
+    return &*by_id;
+  }
+  const auto by_extension = std::ranges::find(kTargets, name, &Target::extension);
+  return by_extension != kTargets.end() ? &*by_extension : nullptr;
+}
+
+Conversion convert(const Medium& medium, const Target& target) {
+  const auto* f = medium.format();
+  if (f == nullptr) {
+    throw std::runtime_error("Vitrine doesn't know this kind of file");
+  }
+  if (f->kind != Kind::Disk) {
+    throw std::runtime_error("only floppy disks can be converted so far");
+  }
+  if (medium.data == nullptr) {
+    throw std::runtime_error("it is too large to be a floppy disk");
+  }
+  if (is_commodore(f->id)) {
+    return convert_commodore(medium, *medium.data, target.id);
+  }
+  return convert_flux(flux_of(medium, *medium.data), target.id);
+}
+
+} // namespace vitrine::media

@@ -222,7 +222,8 @@ std::vector<TrackSector>* Upd765::write_list() {
   if (!write_list_ && !write_targets_.empty()) {
     if (auto* d = active_drive()) {
       if (auto t = d->current_track(side_)) {
-        write_list_ = track_sectors(mf_, *t, weak_rng, fm_reads);
+        auto rng = weak_rng; // only after a state is loaded: the run that saved it drew nothing here
+        write_list_ = track_sectors(mf_, *t, rng, fm_reads);
       }
     }
   }

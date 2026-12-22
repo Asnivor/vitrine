@@ -127,7 +127,7 @@ public:
     if (composite) {
       // There are 228 subcarrier periods per scanline. Text disables the burst.
       decoder_.decode(signal_.data(), zero_.data(), zero_.data(), kWidth, kHeight, kWidth,
-                      -static_cast<double>(kLeft) / 4.0 + 0.125, 0.0, false, image_.data(), kWidth);
+                      -static_cast<double>(kLeft) / 4.0 - 0.125, 0.0, false, image_.data(), kWidth);
       for (std::size_t i = 0; i < image_.size(); ++i) {
         if (!burst_[i])
           image_[i] = signal_[i] > 0 ? 0xffffffff : 0xff000000;

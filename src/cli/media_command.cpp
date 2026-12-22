@@ -4,6 +4,7 @@
 #include "cli/media_command.h"
 
 #include "host/state/codec.h"
+#include "media/convert/convert.h"
 #include "media/medium/medium.h"
 
 #include <nlohmann/json.hpp>
@@ -21,9 +22,10 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+// clang-format off: shellapi.h needs windows.h first
 #include <windows.h>
-
-#include <shellapi.h> // needs windows.h first
+#include <shellapi.h>
+// clang-format on
 #endif
 
 namespace vitrine::cli {
@@ -36,7 +38,8 @@ namespace fs = std::filesystem;
 struct Options {
   std::string action, file, path, to;
   int part = 0; // from 1; 0: all
-  bool json = false, all = false;
+  std::string format;
+  bool json = false, all = false, allow_loss = false, plan = false;
 };
 
 Options parse(std::span<const std::string> args) {
@@ -57,6 +60,12 @@ Options parse(std::span<const std::string> args) {
       if (o.part == 0) {
         throw std::invalid_argument("--part expects a partition's number, from 1");
       }
+    } else if (a == "--format") {
+      o.format = value();
+    } else if (a == "--allow-loss") {
+      o.allow_loss = true;
+    } else if (a == "--plan") {
+      o.plan = true;
     } else if (a == "--json") {
       o.json = true;
     } else if (a == "--all") {
@@ -73,7 +82,7 @@ Options parse(std::span<const std::string> args) {
       throw std::invalid_argument("too many arguments");
     }
   }
-  if (o.file.empty()) {
+  if (o.file.empty() && o.action != "formats") {
     throw std::invalid_argument("media needs an action and a file");
   }
   return o;
@@ -391,6 +400,71 @@ int extract(const media::Medium& m, const Options& o) {
   return damaged != 0 ? 1 : 0;
 }
 
+int formats(const Options& o) {
+  json all = json::array();
+  for (const auto& t : media::targets()) {
+    if (o.json) {
+      all.push_back({{"id", t.id}, {"extension", t.extension}, {"name", t.name}, {"note", t.note}});
+    } else {
+      std::printf("%-6s %-20s %s\n", std::string(t.id).c_str(), std::string(t.name).c_str(),
+                  std::string(t.note).c_str());
+    }
+  }
+  if (o.json) {
+    std::printf("%s\n", all.dump(1).c_str());
+  }
+  return 0;
+}
+
+int convert(const media::Medium& m, const Options& o) {
+  if (o.path.empty()) {
+    throw std::invalid_argument("convert needs the new image's name");
+  }
+  const auto out = to_real_path(o.path);
+  auto wanted = o.format;
+  if (wanted.empty()) {
+    const auto e = out.extension().u8string();
+    for (std::size_t i = 1; i < e.size(); ++i) {
+      wanted += static_cast<char>(e[i] >= 'A' && e[i] <= 'Z' ? e[i] + 32 : e[i]);
+    }
+  }
+  const auto* target = media::find_target(wanted);
+  if (target == nullptr) {
+    throw std::invalid_argument("disks can't be written as '" + wanted + "'; `media formats` lists what they can");
+  }
+  if (!o.plan && fs::exists(fs::symlink_status(out))) {
+    throw std::runtime_error(o.path + " is there already");
+  }
+  const auto result = media::convert(m, *target);
+  const bool write = !o.plan && !result.image.empty() && (result.losses.empty() || o.allow_loss);
+  if (write) {
+    std::ofstream file(out, std::ios::binary);
+    file.write(reinterpret_cast<const char*>(result.image.data()), static_cast<std::streamsize>(result.image.size()));
+    if (!file.flush()) {
+      throw std::runtime_error("can't write " + o.path);
+    }
+  }
+  if (o.json) {
+    std::printf("%s\n", json({{"format", target->id}, {"written", write}, {"losses", result.losses}}).dump(1).c_str());
+  } else {
+    const std::string name(target->name);
+    if (result.losses.empty()) {
+      std::printf("%s holds everything on this disk\n", name.c_str());
+    } else {
+      std::printf("%s can't hold:\n", name.c_str());
+      for (const auto& loss : result.losses) {
+        std::printf("  %s\n", loss.c_str());
+      }
+    }
+    if (write) {
+      std::printf("written: %s, %zu bytes\n", o.path.c_str(), result.image.size());
+    } else if (!o.plan && !result.image.empty()) {
+      std::printf("not written; --allow-loss writes it all the same\n");
+    }
+  }
+  return o.plan || write ? 0 : 1;
+}
+
 } // namespace
 
 std::vector<std::string> media_args(int argc, char** argv) {
@@ -412,10 +486,16 @@ std::vector<std::string> media_args(int argc, char** argv) {
 
 int media_command(std::span<const std::string> args) {
   const auto o = parse(args);
-  if (o.action != "identify" && o.action != "list" && o.action != "extract") {
-    throw std::invalid_argument("media can identify, list or extract, not '" + o.action + "'");
+  if (o.action == "formats") {
+    return formats(o);
+  }
+  if (o.action != "identify" && o.action != "list" && o.action != "extract" && o.action != "convert") {
+    throw std::invalid_argument("media can identify, list, extract or convert, not '" + o.action + "'");
   }
   const auto m = open(o.file);
+  if (o.action == "convert") {
+    return convert(m, o);
+  }
   return o.action == "identify" ? identify(m, o) : o.action == "list" ? list(m, o) : extract(m, o);
 }
 
