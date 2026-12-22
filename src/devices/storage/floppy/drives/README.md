@@ -5,6 +5,8 @@
 - `floppy_drive.h`: `FloppyDriveProfile` and `FloppyDrive`, including motor, spin-up, rotation, index, head and step state.
 - `floppy_drive.cpp`: drive timing, clocking, stepping and state synchronisation.
 
+- [`sony35/`](sony35/README.md): Apple's variable-speed 400K and 800K Sony drives.
+
 ## Used by
 
 The drive is used by amstradcpc, atom, bbcmicro, cgenie, dragon, einstein, electron, enterprise, msx, mtx, mz, oric,

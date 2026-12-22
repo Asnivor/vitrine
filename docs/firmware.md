@@ -1232,6 +1232,23 @@ file can also be chosen by hand for any id.
 | `ql.trumpcard127.rom` | Trump Card ROM, trumpcard127.rom | optional | no | `trumpcard127.rom`, 32768, `69fa132cb73b9391a70e8fd3e5656890dbc0203f`, ideal |
 | `ql.trumpcard125.rom` | Trump Card ROM, trumpcard125.rom | optional | no | `trumpcard125.rom`, 32768, `9b3458cf3a279ed86ba395dc45c8f26939d6c44d`, ideal |
 
+## Macintosh (`mac`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mac.342-0341-c.u6d` | Macintosh Plus and 512Ke (third) ROM, high byte | **required** | no | `342-0341-c.u6d`, 65536, `41317614ac71eb94941e9952f6ea37407e21ffff`, ideal |
+| `mac.342-0342-b.u8d` | Macintosh Plus and 512Ke (third) ROM, low byte | **required** | no | `342-0342-b.u8d`, 65536, `72f658c02bae265e8845899582575fb7c784ee87`, ideal |
+| `mac.m0110a` | Macintosh Plus keyboard (M0110A) | **required** | no | `341-0332-a.bin`, 1024, `a80404a122d74721cda13b285c412057c2c78bd7`, ideal |
+| `mac.342-0220-a.u6d` | Macintosh 128K ROM, high byte | optional | no | `342-0220-a.u6d`, 32768, `2590ff4af5ac0361babdf0dc5da18e2eecad454a`, ideal |
+| `mac.342-0221-a.u8d` | Macintosh 128K ROM, low byte | optional | no | `342-0221-a.u8d`, 32768, `8507932a854bd28196a17785c8b1851cb53eaf64`, ideal |
+| `mac.342-0220-b.u6d` | Macintosh 512K ROM, high byte | optional | no | `342-0220-b.u6d`, 32768, `101ca6570f5a273e400d1a8bc63e15ee0e94153e`, ideal |
+| `mac.342-0221-b.u8d` | Macintosh 512K ROM, low byte | optional | no | `342-0221-b.u8d`, 32768, `575586109e876cffa4a4d472cb38771aa21b70cb`, ideal |
+| `mac.m0110` | Macintosh keyboard (M0110) | optional | no | `ip8021h_2173.bin`, 1024, `32a3b58afb445a8675b12a4de3aec2fa00c99222`, ideal |
+| `mac.macse.rom` | Macintosh SE ROM | optional | no | `macse.rom`, 262144, `58532b7d0d49659fd5228ac334a1b094f0241968`, ideal |
+| `mac.342-0341-b.u6d` | Macintosh Plus and 512Ke (second) ROM, high byte | optional | no | `342-0341-b.u6d`, 65536, `bf43fa4f5a3dcbbac20f1fe1deedee0895454379`, ideal |
+| `mac.342-0342-a.u8d` | Macintosh Plus and 512Ke (second) ROM, low byte | optional | no | `342-0342-a.u8d`, 65536, `679f529fbfc05f9cc98924c53457d2996dfcb1a7`, ideal |
+| `mac.342-0341-a.u6d` | Macintosh Plus and 512Ke (first) ROM, high byte | optional | no | `342-0341-a.u6d`, 65536, `be780580033d914b5035d60b5ebbd66bd1d28a9b`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

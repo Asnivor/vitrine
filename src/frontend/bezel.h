@@ -557,6 +557,48 @@ inline constexpr BezelLabel kPcw9512Labels[] = {
     {"POWER", 0.840f, 0.870f, 0.011f, 0xD8D8D8, BezelLabel::Small, true},
 };
 
+// The compact Macintosh's own face (1984), from photographs of a 128K and a 512K (Wikimedia Commons, "Macintosh 128k
+// transparency.png" and "Mac-512k-snF6448HFM0001E.jpg"): a tall case with its 9" tube high in it, the 3.5" drive's
+// slot with its thumb cut-out at the right below, the small square badge at the lower left, and the narrower foot
+// with the keyboard's socket. The Plus has its name beside the badge. A white P4 tube: no mask.
+#define VITRINE_MACINTOSH_FACE                                                                                         \
+  {0.800f, 0.628f, 0.910f, 0.678f, BezelShape::Panel, 0},         /* the thumb's cut-out */                            \
+  {0.560f, 0.652f, 0.905f, 0.664f, BezelShape::Plate, 0x1C1B19},  /* the slot */                                       \
+  {0.935f, 0.655f, 0.943f, 0.661f, BezelShape::Socket, 0},        /* the emergency eject hole */                       \
+  {0.020f, 0.868f, 0.980f, 0.872f, BezelShape::Groove, 0},        /* the foot */                                       \
+  {0.840f, 0.905f, 0.885f, 0.942f, BezelShape::Plate, 0x1C1B19}   /* the keyboard's socket */
+inline constexpr BezelShape kMacintoshShapes[] = {
+    VITRINE_MACINTOSH_FACE,
+    {0.120f, 0.745f, 0.300f, 0.785f, BezelShape::Panel, 0},  // the badge
+};
+inline constexpr BezelShape kMacintoshPlusShapes[] = {VITRINE_MACINTOSH_FACE};
+#undef VITRINE_MACINTOSH_FACE
+// The SE, from "Macintosh SE cropped.jpg" (Wikimedia Commons): its two drives' slots at the right, each in one of the
+// raised bars that run across the face, the badge and the name below them, and the ribbed foot.
+inline constexpr BezelShape kMacintoshSeShapes[] = {
+    {0.045f, 0.640f, 0.955f, 0.644f, BezelShape::Groove, 0},
+    {0.045f, 0.675f, 0.955f, 0.679f, BezelShape::Groove, 0},
+    {0.045f, 0.710f, 0.955f, 0.714f, BezelShape::Groove, 0},
+    {0.045f, 0.745f, 0.955f, 0.749f, BezelShape::Groove, 0},
+    {0.045f, 0.780f, 0.955f, 0.784f, BezelShape::Groove, 0},
+    {0.460f, 0.620f, 0.870f, 0.634f, BezelShape::Plate, 0x1C1B19},  // the upper drive
+    {0.460f, 0.758f, 0.870f, 0.772f, BezelShape::Plate, 0x1C1B19},  // the lower drive
+    {0.905f, 0.624f, 0.913f, 0.630f, BezelShape::Socket, 0},        // their emergency eject holes
+    {0.905f, 0.762f, 0.913f, 0.768f, BezelShape::Socket, 0},
+    {0.020f, 0.880f, 0.980f, 0.884f, BezelShape::Groove, 0},        // the foot
+};
+inline constexpr BezelLabel kMacintoshSeLabels[] = {
+    {"VITRINE", 0.110f, 0.830f, 0.014f, 0x4A4843, BezelLabel::Plate, true},
+    {"Macintosh SE", 0.860f, 0.830f, 0.013f, 0x4A4843, BezelLabel::Small, true},
+};
+inline constexpr BezelLabel kMacintoshLabels[] = {
+    {"VITRINE", 0.210f, 0.765f, 0.014f, 0x55503F, BezelLabel::Plate, true},
+};
+inline constexpr BezelLabel kMacintoshPlusLabels[] = {
+    {"VITRINE", 0.120f, 0.660f, 0.014f, 0x4A4843, BezelLabel::Plate, false},
+    {"Macintosh Plus", 0.270f, 0.660f, 0.013f, 0x4A4843, BezelLabel::Small, false},
+};
+
 // Tatung's colour monitor, as sold beside the Einstein, from a photograph (Wikimedia Commons, "Tatung RGB
 // monitor.jpg"): a dark brown-black case, a deep stepped black surround, and on the chin the badge (VITRINE
 // here) at the right, "RGB Monitor" lettered in red at the lower left, the flap and the power button.
@@ -759,6 +801,12 @@ inline constexpr BezelModel kBezelModels[] = {
      0xE6E3D9, 0xC9C5BA, bezel_detail::kPcw8512Shapes, bezel_detail::kPcw8512Labels, 0.015f, {}, 0.243f},
     {"pcw9512", "Amstrad PCW9512 monitor", 0.12f, 0.40f, 0.17f, 0.20f, 0.055f, 0.09f, 0.89f, 0.02f, 0.05f,
      0xE6E3D9, 0xC9C5BA, bezel_detail::kPcwShapes, bezel_detail::kPcw9512Labels, 0.015f, {}, 0.243f},
+    {"macintosh", "Apple Macintosh", 0.19f, 0.19f, 0.43f, 1.36f, 0.110f, 0.110f, 0.540f, 0.012f, 0.05f,
+     0xD8CDAE, 0x1D1C1A, bezel_detail::kMacintoshShapes, bezel_detail::kMacintoshLabels, 0.07f},
+    {"macplus", "Apple Macintosh Plus", 0.19f, 0.19f, 0.43f, 1.36f, 0.110f, 0.110f, 0.540f, 0.012f, 0.05f,
+     0xD2CEC4, 0x1D1C1A, bezel_detail::kMacintoshPlusShapes, bezel_detail::kMacintoshPlusLabels, 0.07f},
+    {"macse", "Apple Macintosh SE", 0.19f, 0.19f, 0.43f, 1.36f, 0.110f, 0.110f, 0.540f, 0.012f, 0.05f,
+     0xD2CEC4, 0x1D1C1A, bezel_detail::kMacintoshSeShapes, bezel_detail::kMacintoshSeLabels, 0.07f},
     {"cm8", "Tandy CM-8 colour monitor", 0.145f, 0.155f, 0.185f, 0.21f, 0.030f, 0.048f, 0.905f, 0.02f, 0.06f,
      0xD5D1C6, 0x232326, bezel_detail::kCubShapes, bezel_detail::kCm8Labels, -1.0f,
      {BezelTube::Slot, 385.0f, 0.3f}},  // a 14" colour monitor's tube, as the Cub's (an estimate)

@@ -6,6 +6,7 @@ Shared input, output and bus-controller devices.
 
 | Folder | What |
 |---|---|
+| `adb/` | The Apple Desktop Bus: mouse, keyboard and the Macintosh's transceiver |
 | `adc0844/` | ADC0844 analogue-to-digital converter |
 | `cia6526/` | MOS 6526/8521 complex interface adapter |
 | `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |
@@ -30,3 +31,4 @@ Shared input, output and bus-controller devices.
 | `z80pio/` | Zilog Z80 PIO |
 | `z80sio/` | Z80 SIO synchronous serial interface |
 | `z8530/` | Zilog Z8530 serial communications controller |
+| `z8530mac/` | Zilog Z8530 serial controller, as a Macintosh uses it (to be joined with the X68000's) |

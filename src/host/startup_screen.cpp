@@ -65,6 +65,19 @@ bool has_detail(const emu::VideoView& video) {
   if (video.pixels == nullptr || video.width <= 0 || video.height <= 0) {
     return false;
   }
+  // the same few rows from top to bottom: a grey made of dots (a Macintosh's empty screen)
+  constexpr int kPatternRows = 4;
+  for (int period = 2; period <= kPatternRows; ++period) {
+    bool repeats = true;
+    for (int y = period; y < video.height && repeats; ++y) {
+      const auto* row = video.pixels + static_cast<std::ptrdiff_t>(y) * video.pitch;
+      const auto* before = row - static_cast<std::ptrdiff_t>(period) * video.pitch;
+      repeats = std::equal(row, row + video.width, before, [](auto a, auto b) { return ((a ^ b) & kRgb) == 0; });
+    }
+    if (repeats) {
+      return false;
+    }
+  }
   // rows unlike the one above: a border round an empty screen makes two, a line of text several
   int changes = 0;
   for (int y = 1; y < video.height; ++y) {

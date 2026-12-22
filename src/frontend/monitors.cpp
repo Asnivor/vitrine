@@ -10,17 +10,23 @@
 
 namespace vitrine::frontend {
 
-const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValues& sync, const emu::SettingsValues& settings) {
+const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValues& sync,
+                                  const emu::SettingsValues& settings) {
   // the machine's own: a CPC's is what its settings say it is plugged into (Monitor or TV); on Auto,
   // the CTM644, the Plus range's white monitor, or the GX4000's white TV
   if (core == "amstradcpc") {
     const auto& model = sync.get_string("machine");
     const auto& display = settings.get_string("display");
     if (display == "Auto") {
-      return find_bezel(model == "GX4000" ? "whitetv" : model == "CPC464Plus" || model == "CPC6128Plus" ? "plus" : "ctm644");
+      return find_bezel(model == "GX4000"                                 ? "whitetv"
+                        : model == "CPC464Plus" || model == "CPC6128Plus" ? "plus"
+                                                                          : "ctm644");
     }
-    return find_bezel(display == "GT65" ? "gt65" : display == "Plus" ? "plus" : display == "TV" ? "tv"
-                      : display == "WhiteTV" ? "whitetv" : "ctm644");
+    return find_bezel(display == "GT65"      ? "gt65"
+                      : display == "Plus"    ? "plus"
+                      : display == "TV"      ? "tv"
+                      : display == "WhiteTV" ? "whitetv"
+                                             : "ctm644");
   }
   if (core == "c64") {
     // the period monitors (docs/research/commodore-monitors.md): on Auto, the 1702 for a breadbin, the
@@ -38,15 +44,15 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     if (display == "auto") {
       const auto& model = sync.get_string("model");
       display = model == "a500plus" || model == "a600" ? "1084S-D"
-                : model == "a1200"                    ? "1085S"
-                : model == "a4000"                    ? "1942"
-                : model == "a1000"                    ? "1080"
-                : model == "cd32" || model == "cdtv"  ? "TV"
-                                                      : "1084S";
+                : model == "a1200"                     ? "1085S"
+                : model == "a4000"                     ? "1942"
+                : model == "a1000"                     ? "1080"
+                : model == "cd32" || model == "cdtv"   ? "TV"
+                                                       : "1084S";
     }
     static const std::map<std::string, std::string, std::less<>> kAmigaBezels{
-        {"1080", "c1080"},   {"1081", "c1081"},   {"1084S", "c1084s"}, {"1084S-D", "c1084sd"},
-        {"1083S", "c1083s"}, {"1085S", "c1085s"}, {"1942", "c1942"},   {"1950", "c1950"},
+        {"1080", "c1080"},   {"1081", "c1081"},    {"1084S", "c1084s"}, {"1084S-D", "c1084sd"},
+        {"1083S", "c1083s"}, {"1085S", "c1085s"},  {"1942", "c1942"},   {"1950", "c1950"},
         {"1960", "c1960"},   {"CM8833", "cm8833"}, {"TV", "tv"}};
     const auto it = kAmigaBezels.find(display);
     return find_bezel(it != kAmigaBezels.end() ? it->second : "c1084s");
@@ -71,6 +77,11 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "archimedes") {
     return find_bezel("akf12");
+  }
+  if (core == "mac") {
+    // the screen is built into the machine: its own face
+    const auto& model = sync.get_string("model");
+    return find_bezel(model == "se" ? "macse" : model == "plus" ? "macplus" : "macintosh");
   }
   if (core == "ql") {
     return find_bezel("cub"); // Microvitec made the QL its own version of the Cub, the 1451/DQ3
@@ -131,7 +142,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     return find_bezel(model == "MZ-80K" || model == "MZ-80A" ? "gt65" : "tv");
   }
   if (core == "exl100") {
-    return find_bezel("tv");  // the EXL 100 and Exeltel drive a television
+    return find_bezel("tv"); // the EXL 100 and Exeltel drive a television
   }
   if (core == "microbee") {
     // a period monitor or television; the 16K Standard's picture could be fed to either
@@ -214,10 +225,10 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     return find_bezel(model == "PCW8256" ? "pcw8256" : model == "PCW8512" ? "pcw8512" : "pcw9512");
   }
   if (core == "atom") {
-    return find_bezel("bwtv");  // sold for a black-and-white TV
+    return find_bezel("bwtv"); // sold for a black-and-white TV
   }
   if (core == "galaksija") {
-    return find_bezel("bwtv");  // a monochrome TV of the period
+    return find_bezel("bwtv"); // a monochrome TV of the period
   }
   if (core == "osi") {
     // the Superboard II and UK101 were shown on a black-and-white TV; the Challenger 1P's 630 board is in colour
@@ -232,7 +243,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     return find_bezel("bwtv");
   }
   if (core == "einstein") {
-    return find_bezel("tatung");  // Tatung's colour monitor, sold beside it
+    return find_bezel("tatung"); // Tatung's colour monitor, sold beside it
   }
   if (core == "lynx") {
     // the Lynx had an aerial lead and an RGB socket; most were tuned into a television (the manual's first
@@ -245,9 +256,11 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
 
   // a TV of the period where the machine had no monitor of its own in common use
-  return find_bezel(core == "thomson" || core == "ti99" || core == "zxspectrum" || core == "mtx" || core == "m5" || core == "enterprise" || core == "pv2000" ? "tv"
-                    : core == "samcoupe"                                                      ? "whitetv"
-                                                                                              : "off");
+  return find_bezel(core == "thomson" || core == "ti99" || core == "zxspectrum" || core == "mtx" || core == "m5" ||
+                            core == "enterprise" || core == "pv2000"
+                        ? "tv"
+                    : core == "samcoupe" ? "whitetv"
+                                         : "off");
 }
 
 BezelFit bezel_fit(std::string_view name) {
@@ -255,7 +268,9 @@ BezelFit bezel_fit(std::string_view name) {
 }
 
 Presenter::Style picture_style(std::string_view name) {
-  return name == "crt" ? Presenter::Style::Crt : name == "rounded" ? Presenter::Style::Rounded : Presenter::Style::Sharp;
+  return name == "crt"       ? Presenter::Style::Crt
+         : name == "rounded" ? Presenter::Style::Rounded
+                             : Presenter::Style::Sharp;
 }
 
 std::vector<BezelText> bezel_lettering(const BezelModel& model, const BezelLayout& layout) {
@@ -266,27 +281,43 @@ std::vector<BezelText> bezel_lettering(const BezelModel& model, const BezelLayou
   for (const auto& l : model.labels) {
     BezelText t;
     t.text = l.text;
-    t.font_px = l.size * dh / 0.72f;  // a letter's height is about 0.72 of its font size
+    t.font_px = l.size * dh / 0.72f; // a letter's height is about 0.72 of its font size
     t.top = static_cast<float>(d.y) + l.y * dh - t.font_px / 2;
     // centred: about 0.6 of the font size per letter (Inter), so a boxed name's box hugs it
     // each typeface's letters are about this wide for their size
-    const float per_letter = l.style == BezelLabel::Small                                                 ? 0.62f
-                             : l.style == BezelLabel::TvLogo                                              ? 0.85f
+    const float per_letter = l.style == BezelLabel::Small                                                      ? 0.62f
+                             : l.style == BezelLabel::TvLogo                                                   ? 0.85f
                              : l.style == BezelLabel::MonitorLogo || l.style == BezelLabel::MonitorLogoOutline ? 0.43f
-                             : l.style == BezelLabel::Plate                                               ? 0.70f
-                                                                                                          : 0.68f;
+                             : l.style == BezelLabel::Plate                                                    ? 0.70f
+                                                                                                               : 0.68f;
     const float estimate = static_cast<float>(std::strlen(l.text)) * t.font_px * per_letter;
     t.left = static_cast<float>(d.x) + l.x * dw - (l.centred ? estimate / 2 : 0.0f);
     t.color = l.color;
     switch (l.style) {
-    case BezelLabel::Small: t.style = "small"; break;
-    case BezelLabel::Logo: t.style = "logo"; break;
-    case BezelLabel::LogoBoxed: t.style = "logo boxed"; break;
-    case BezelLabel::TvLogo: t.style = "tv-logo"; break;
-    case BezelLabel::MonitorLogo: t.style = "monitor-logo"; break;
-    case BezelLabel::MonitorLogoOutline: t.style = "monitor-logo outline"; break;
-    case BezelLabel::Plate: t.style = "plate"; break;
-    case BezelLabel::Badge: t.style = "maker"; break;  // (not "badge": the UI has one)
+    case BezelLabel::Small:
+      t.style = "small";
+      break;
+    case BezelLabel::Logo:
+      t.style = "logo";
+      break;
+    case BezelLabel::LogoBoxed:
+      t.style = "logo boxed";
+      break;
+    case BezelLabel::TvLogo:
+      t.style = "tv-logo";
+      break;
+    case BezelLabel::MonitorLogo:
+      t.style = "monitor-logo";
+      break;
+    case BezelLabel::MonitorLogoOutline:
+      t.style = "monitor-logo outline";
+      break;
+    case BezelLabel::Plate:
+      t.style = "plate";
+      break;
+    case BezelLabel::Badge:
+      t.style = "maker";
+      break; // (not "badge": the UI has one)
     }
     // centred exactly, not on the estimate: a box twice its width, centred on the point, its text
     // centred in it (a boxed name keeps the estimate, so its outline hugs it)

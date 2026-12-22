@@ -2212,6 +2212,23 @@ body .dropdown-sheet {
 .osk.ql .osk-key:hover { background-color: #3a3d43; }
 .osk.ql .osk-key.down { background-color: #c8322b; }
 
+/* Macintosh: one brown-beige for case and keys on the M0110, platinum on the M0110A with its keypad */
+.osk.mac-m0110 { background-color: #d3c7a8; border-color: #9c9176; }
+.osk.mac-m0110 .osk-key { background-color: #b3a486; color: #262219; border-color: #83775c; }
+.osk.mac-m0110 .osk-label, .osk.mac-m0110 .osk-alt { color: #262219; }
+.osk.mac-m0110 .osk-key:hover { background-color: #cbbd9f; }
+.osk.mac-m0110 .osk-key.down { background-color: #75b5cf; }
+.osk.mac-m0110a { background-color: #d8d4ca; border-color: #9b978d; }
+.osk.mac-m0110a .osk-key { background-color: #8f8a7f; color: #ffffff; border-color: #68645b; }
+.osk.mac-m0110a .osk-label, .osk.mac-m0110a .osk-alt { color: #ffffff; }
+.osk.mac-m0110a .osk-key:hover { background-color: #aaa599; }
+.osk.mac-m0110a .osk-key.down { background-color: #3f8fae; }
+.osk.mac-m0116 { background-color: #d8d4ca; border-color: #9b978d; }
+.osk.mac-m0116 .osk-key { background-color: #c9c5ba; color: #2b2a27; border-color: #8d897e; }
+.osk.mac-m0116 .osk-label, .osk.mac-m0116 .osk-alt { color: #2b2a27; }
+.osk.mac-m0116 .osk-key:hover { background-color: #e6e2d8; }
+.osk.mac-m0116 .osk-key.down { background-color: #75b5cf; }
+
 .osk.archimedes { background-color: #d1cfc4; border-color: #8f9089; }
 .osk.archimedes .osk-row { height: 44dp; }
 .osk.archimedes .osk-key { background-color: #edece5; color: #242826; border-color: #a5a69d; }

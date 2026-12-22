@@ -176,3 +176,49 @@ TEST_CASE("Via6522: PB7 goes high as ACR bit 7 is set (opt-in)", "[via6522]") {
   via.write(5, 0x01);  // starting T1 takes it low
   CHECK_FALSE(via.pb7());
 }
+
+TEST_CASE("Via6522: the shift register under a clock on CB1 takes and sends a byte (opt-in)", "[via6522]") {
+  constexpr int kShiftIn = 0x0C;
+  constexpr int kShiftOut = 0x1C;
+  constexpr int kHalfBit = 5;
+  Via6522 via;
+  via.set_shift_register(true);
+  via.set_external_shift_clock(true);
+  // A clock pulse, low then high, with a level on CB2 from outside.
+  const auto pulse = [&](bool data) {
+    int sent = 0;
+    for (const bool high : {false, true}) {
+      for (int cycle = 0; cycle < kHalfBit; ++cycle) {
+        via.phi2_leading();
+        via.b.c1 = high ? 1 : 0;
+        if (!data) {
+          via.b.c2 = 0;
+        }
+        via.phi2_trailing();
+      }
+      sent = via.b.c2;
+    }
+    return sent;
+  };
+  pulse(true);
+  via.write(11, kShiftIn);
+  via.read(10);
+  constexpr int kByte = 0x7B;
+  for (int bit = 7; bit >= 0; --bit) {
+    CHECK((via.ifr & Via6522::kSr) == 0);
+    pulse(((kByte >> bit) & 1) != 0);
+  }
+  CHECK((via.ifr & Via6522::kSr) != 0);
+  CHECK(via.read(10) == kByte);
+  CHECK((via.ifr & Via6522::kSr) == 0);
+
+  via.write(11, kShiftOut);
+  via.write(10, kByte);
+  int sent = 0;
+  for (int bit = 0; bit < 8; ++bit) {
+    CHECK((via.ifr & Via6522::kSr) == 0);
+    sent = (sent << 1) | pulse(true);
+  }
+  CHECK(sent == kByte);
+  CHECK((via.ifr & Via6522::kSr) != 0);
+}

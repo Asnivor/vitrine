@@ -4,13 +4,14 @@
 #include "cores/registry.h"
 
 #include "cores/adam/adam.h"
+#include "cores/amiga/amiga_core.h"
 #include "cores/amstradcpc/amstrad_cpc.h"
 #include "cores/apple2/apple2.h"
 #include "cores/aquarius/aquarius.h"
-#include "cores/atari800/atari800.h"
-#include "cores/atom/atom.h"
 #include "cores/archimedes/archimedes.h"
+#include "cores/atari800/atari800.h"
 #include "cores/atarist/atarist.h"
+#include "cores/atom/atom.h"
 #include "cores/bbcmicro/bbc_micro.h"
 #include "cores/c128/c128.h"
 #include "cores/c16/c16.h"
@@ -25,12 +26,13 @@
 #include "cores/exl100/exl100.h"
 #include "cores/fm7/fm7.h"
 #include "cores/galaksija/galaksija.h"
+#include "cores/hector/hector.h"
 #include "cores/jukebox/jukebox.h"
 #include "cores/jupace/jupace.h"
 #include "cores/kc85/kc85.h"
-#include "cores/amiga/amiga_core.h"
 #include "cores/lynx/lynx.h"
 #include "cores/m5/m5.h"
+#include "cores/mac/mac.h"
 #include "cores/mc10/mc10.h"
 #include "cores/microbee/microbee.h"
 #include "cores/microtan/microtan.h"
@@ -44,7 +46,6 @@
 #include "cores/osi/osi.h"
 #include "cores/p2000t/p2000t.h"
 #include "cores/pc6001/pc6001.h"
-#include "cores/hector/hector.h"
 #include "cores/pc88/pc88.h"
 #include "cores/pcw/pcw.h"
 #include "cores/pet/pet.h"
@@ -91,15 +92,15 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &cbm2_factory(),       &crvision_factory(),   &x1_factory(),         &mz80b_factory(),    &pc88_factory(),
       &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &kc85_factory(),
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
-      &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(), &jukebox_factory(),
-      &testcore_factory(),
+      &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
+      &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }
 
 const emu::CoreFactory* find_core(std::string_view id) {
   if (id == "aymusic") {
-    id = "jukebox";  // the jukebox's old name, in configs, recent media and movies
+    id = "jukebox"; // the jukebox's old name, in configs, recent media and movies
   }
   for (const auto* factory : all_cores()) {
     if (factory->info().id == id) {

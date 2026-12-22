@@ -124,7 +124,8 @@ TEST_CASE("Every colour monitor's bezel has its tube's mask; the monochrome ones
     INFO(m.id);
     const std::string_view id = m.id;
     if (id == "gt65" || id == "bwtv" || id == "applemonitor2" || id == "applemonitor2c" || id == "pet2001" ||
-        id == "cbm" || id == "cbm8032" || id == "pcw8256" || id == "pcw8512" || id == "pcw9512" || id == "sm124") {
+        id == "cbm" || id == "cbm8032" || id == "pcw8256" || id == "pcw8512" || id == "pcw9512" || id == "sm124" ||
+        id == "macintosh" || id == "macplus" || id == "macse") {
       CHECK(m.tube.mask == BezelTube::None);  // a monochrome tube
       continue;
     }

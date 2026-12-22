@@ -60,6 +60,10 @@ add_library(vitrine_devices STATIC
   io/ppi8255/ppi8255.h
   io/upd7002/upd7002.h
   io/adc0844/adc0844.h
+  io/adb/adb_device.cpp
+  io/adb/adb_device.h
+  io/adb/adb_transceiver.cpp
+  io/adb/adb_transceiver.h
   io/via6522/via6522.cpp
   io/via6522/via6522.h
   logic/pal16l8/pal16l8.h
@@ -86,6 +90,22 @@ add_library(vitrine_devices STATIC
   storage/microdrive/microdrive.h
   storage/ata/ata_device.cpp
   storage/ata/ata_device.h
+  storage/scsi/bus_disk/scsi_bus_disk.cpp
+  storage/scsi/bus_disk/scsi_bus_disk.h
+  storage/scsi/ncr5380/ncr5380.cpp
+  storage/scsi/ncr5380/ncr5380.h
+  storage/floppy/media/sony_disk.cpp
+  storage/floppy/media/sony_disk.h
+  storage/floppy/formats/mac/mac_disk.cpp
+  storage/floppy/formats/mac/mac_disk.h
+  storage/floppy/drives/sony35/sony35.cpp
+  storage/floppy/drives/sony35/sony35.h
+  storage/floppy/controllers/iwm/iwm.cpp
+  storage/floppy/controllers/iwm/iwm.h
+  rtc/macrtc/macrtc.cpp
+  rtc/macrtc/macrtc.h
+  io/z8530mac/z8530mac.cpp
+  io/z8530mac/z8530mac.h
   sound/ay3891x/ay3891x.cpp
   sound/ay3891x/ay3891x.h
   sound/dave/dave.cpp

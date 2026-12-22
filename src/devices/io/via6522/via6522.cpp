@@ -205,6 +205,9 @@ bool Via6522::phi2_leading() {
 }
 
 bool Via6522::phi2_trailing() {
+  if (shift_register_ && external_shift_clock_ && b.c1 != b.old_c1) {
+    shift_on_cb1(b.c1 == 0, b.c1 != 0, b.c2 != 0);
+  }
   tick_control(a, (acr_ & 0x01) != 0, pcr_, kCa2);
   tick_control(b, (acr_ & 0x02) != 0, pcr_ >> 4, kCb2);
   if (shift_register_) {
@@ -222,7 +225,7 @@ bool Via6522::phi2_trailing() {
         shift();
       }
     }
-    if ((acr_ & 0x10) != 0 && (acr_ & 0x1C) != 0x1C) {
+    if ((acr_ & 0x10) != 0 && ((acr_ & 0x1C) != 0x1C || external_shift_clock_)) {
       b.c2 = sr_cb2_;  // shifting out: CB2 is the register's
     }
   }
@@ -264,8 +267,8 @@ bool Via6522::phi2_trailing() {
 void Via6522::setup_shifting() {
   switch ((acr_ >> 2) & 7) {
     case 1: case 3: case 5: case 7:
-      if (sr_state_ == 16) {
-        sr_state_ = 0;
+      if (sr_state_ == 16 || (external_shift_clock_ && (acr_ & 0x0C) == 0x0C)) {
+        sr_state_ = 0;  // (under CB1 an access always starts the count of eight again)
       }
       break;
     case 2: case 6:
@@ -305,6 +308,28 @@ void Via6522::shift() {
     } else {
       ifr |= kSr;
     }
+  }
+}
+
+// Modes 011 and 111: CB1 is the clock (Rockwell's R6522 data sheet, "Shift in/out under control of external clock").
+// The counter only says when eight have gone by: the register keeps shifting.
+void Via6522::shift_on_cb1(bool falling, bool rising, bool cb2) {
+  const int mode = (acr_ >> 2) & 7;
+  if (mode == 7 && falling) {
+    const auto bit = static_cast<std::uint8_t>(sr_ >> 7);
+    sr_ = static_cast<std::uint8_t>((sr_ << 1) | bit);
+    sr_cb2_ = bit;
+  } else if (mode == 3 && rising) {
+    sr_ = static_cast<std::uint8_t>((sr_ << 1) | (cb2 ? 1 : 0));
+  } else {
+    return;
+  }
+  if (sr_state_ >= 16) {
+    sr_state_ = 0;
+  }
+  sr_state_ = static_cast<std::uint8_t>(sr_state_ + 2);
+  if (sr_state_ == 16) {
+    ifr |= kSr;
   }
 }
 

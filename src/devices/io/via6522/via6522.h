@@ -48,15 +48,21 @@ public:
   std::uint8_t ifr = 0, ier = 0;
 
   void reset() {
-    const bool sr = shift_register_, pb7 = pb7_on_acr_;
+    const bool sr = shift_register_, pb7 = pb7_on_acr_, external = external_shift_clock_;
     *this = Via6522();
     shift_register_ = sr;
+    external_shift_clock_ = external;
     pb7_on_acr_ = pb7;
   }
   // The shift register's shifting (off: b2's model, the register holds what is written). On, after VICE's viacore.c:
   // its eight modes (ACR bits 2-4), T2's low byte an 8-bit counter in the T2 modes, the bits on CB2, the SR flag
   // after eight; CB1 as its clock is not driven out. Stays set through reset().
   void set_shift_register(bool on) { shift_register_ = on; }
+  // The shift register's two modes with CB1 as its clock (011 and 111), which only do anything with shifting on: the
+  // machine drives b.c1; a bit comes in from b.c2 as CB1 rises, or goes out as it falls, and the SR flag is set after
+  // each eight. In mode 111 CB2 keeps the last bit shifted out, by any of the output modes. A Macintosh's keyboard is
+  // clocked in and out so. Stays set through reset().
+  void set_external_shift_clock(bool on) { external_shift_clock_ = on; }
   // T1's PB7 output set high as ACR bit 7 is set (VICE's via_pb7 tests, measured on a VIC-20); off: b2's model, where
   // only starting T1 (low) and its time-outs (a toggle) move it. Stays set through reset().
   void set_pb7_high_on_acr(bool on) { pb7_on_acr_ = on; }
@@ -100,9 +106,11 @@ private:
   // ---- the shift register's shifting (when on) ----
   void setup_shifting();
   void shift();
+  void shift_on_cb1(bool falling, bool rising, bool cb2);
   [[nodiscard]] bool t2_eight_bit() const { return (acr_ & 0x0C) == 0x04 || (acr_ & 0x1C) == 0x10; }
   bool shift_register_ = false;
   bool pb7_on_acr_ = false;
+  bool external_shift_clock_ = false;
   std::uint8_t sr_state_ = 16;   // 0-15 the half-bits done, 16 finished
   std::uint8_t sr_phi2_delay_ = 0;  // the phi2 modes: the first shift a cycle after the access
   bool t2_reload_low_ = false;   // T2's low byte ran out: reloaded from the latch next, then a shift

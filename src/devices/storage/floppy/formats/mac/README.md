@@ -1,0 +1,30 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Macintosh disk images
+
+| Format | Read | Written back |
+|---|---|---|
+| DiskCopy 4.2 (`.dc42`, `.image`), 400K and 800K, with or without tags | yes | yes, with its name and new checksums |
+| Raw sectors (`.dsk`, `.img`), 409,600 or 819,200 bytes | yes | yes |
+| MOOF (`.moof`), bitstream and flux tracks | yes | yes, as bitstream tracks |
+
+A sector image is laid out as the Macintosh's own driver formats it: 6-and-2 GCR, self-sync groups, address and data
+marks, 2:1 interleave, 12 to 8 sectors a track by zone. Written disks are read back from their cells the way the
+driver reads them. If a sector can't be found, a sector image could not hold the disk, so it is saved as a MOOF
+rather than losing anything.
+
+A MOOF's checksum is checked. Its flux tracks are turned into cells of about 2 microseconds as they are loaded.
+
+## Origin
+
+MAME `src/lib/formats/ap_dsk35.cpp` (sector layout, GCR, DiskCopy), `as_dsk.cpp` (MOOF) and `flopimg.cpp`
+(Olivier Galibert, R. Belmont, BSD-3-Clause). The MOOF format is John K. Morris's, from its published reference.
+
+## Not modelled
+
+- 720K and 1.44 MB MFM disks (they need a SuperDrive), and the Apple II and Lisa layouts.
+- NDIF and UDIF images (DiskCopy 6).
+
+## Tests
+
+`tests/mac_disk_tests.cpp`, tag `[mac-disk]`.
