@@ -33,6 +33,7 @@
 #include "host/midi/midi_file.h"
 #include "host/printer/dot_printout.h"
 #include "host/session.h"
+#include "host/shelf/game_shelf.h"
 #include "host/video/picture_crop.h"
 #include "jukebox/playlist.h"
 #include "jukebox/rip/rip.h"
@@ -68,6 +69,8 @@ public:
     std::string pause_screen;               // with pause_at: "settings" opens the settings screen
     std::filesystem::path lua_script;       // run this Lua script alongside the machine
     std::string choose_core;                // select this core on the start screen
+    bool show_shelf = false;                // the start screen with its games listed
+    std::vector<std::filesystem::path> shelf_folders;  // these folders on the shelf, looked through at once
     std::string find_music;                 // scan this tape, disk or snapshot for music at start
     bool show_firmware = false;             // open the launcher's firmware page
     bool firmware_end = false;              // capture the last machine and ROM
@@ -332,7 +335,22 @@ private:
   void tape_action(const std::string& action, bool reopen_media = true);
   void check_vsync_rate();
   // The start screen: the machine (and model) selected in its list, and the picture on its screen.
-  void select_machine(const std::string& core_id, const std::string& model = {});
+  // (`sync`: with these settings, not the saved ones)
+  void select_machine(const std::string& core_id, const std::string& model = {}, const emu::SettingsValues* sync = nullptr);
+  // The game shelf (app_shelf.cpp).
+  host::GameShelf& shelf();
+  [[nodiscard]] std::vector<std::filesystem::path> shelf_folders() const;
+  void wire_shelf();
+  void scan_shelf();
+  void stop_shelf_scan();
+  void update_shelf();
+  void list_shelf();
+  [[nodiscard]] const host::ShelfGame* selected_game();
+  void select_game(int row);
+  void pick_game_model(const std::string& core, const std::string& model);
+  void play_game();
+  [[nodiscard]] emu::SettingsValues machine_sync(const emu::CoreFactory& factory) const;
+  void keep_machine_sync(const emu::CoreFactory& factory, const emu::SettingsValues& sync);
   [[nodiscard]] std::filesystem::path screen_path(const std::string& core_id, const std::string& model, bool startup) const;
   void keep_screen();
   void update_startup_screen();
@@ -453,6 +471,20 @@ private:
 
   Options options_;
   State state_ = State::Launcher;
+  std::unique_ptr<host::GameShelf> shelf_;
+  std::string shelf_search_;
+  std::vector<std::size_t> shelf_found_;                     // the games listed, by their index on the shelf
+  std::vector<host::Recognised::Machine> shelf_machines_;    // the selected game's
+  int shelf_selected_ = -1;                                  // its row
+  std::unique_ptr<host::GameShelf::Progress> shelf_progress_;
+  std::future<std::vector<host::ShelfGame>> shelf_scan_;     // (after the progress it writes)
+  Uint64 shelf_note_due_ = 0;
+  struct PlayingGame {
+    host::ShelfGame game;
+    std::string core;
+    emu::SettingsValues sync;
+  };
+  std::optional<PlayingGame> playing_;                       // the shelf's game in the running machine
   const emu::CoreFactory* selected_factory_ = nullptr;     // the machine selected on the start screen
   std::optional<emu::SettingsValues> selected_sync_;
   std::string selected_model_;

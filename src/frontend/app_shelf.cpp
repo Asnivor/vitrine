@@ -1,0 +1,264 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The game shelf on the start screen (docs/game-shelf.md): the games in the user's folders, the machine each starts on,
+// and what was settled for one.
+
+#include "cores/registry.h"
+#include "frontend/app.h"
+#include "host/core_settings.h"
+#include "host/shelf/start_game.h"
+
+#include <algorithm>
+#include <chrono>
+#include <utility>
+
+namespace vitrine::frontend {
+
+namespace {
+
+constexpr std::size_t kMostRows = 300; // the list draws no more; a search reaches the rest
+constexpr const char* kFolders = "shelf/folders";
+
+std::string utf8(const std::filesystem::path& path) {
+  const auto u = path.u8string();
+  return {u.begin(), u.end()};
+}
+
+} // namespace
+
+host::GameShelf& App::shelf() {
+  if (!shelf_) {
+    shelf_ = std::make_unique<host::GameShelf>(data_dir("paths/shelf", "shelf") / "games.json");
+  }
+  return *shelf_;
+}
+
+std::vector<std::filesystem::path> App::shelf_folders() const {
+  std::vector<std::filesystem::path> folders;
+  for (const auto& f : config_.get_string_list(kFolders)) {
+    folders.push_back(path_from_utf8(f.c_str()));
+  }
+  return folders;
+}
+
+void App::wire_shelf() {
+  ui_->on_shelf({
+      [this](const std::string& text) {
+        shelf_search_ = text;
+        list_shelf();
+      },
+      [this](int row) { select_game(row); },
+      [this](int machine) {
+        // the user says which machine it is for: kept
+        if (auto* game = selected_game();
+            game != nullptr && static_cast<std::size_t>(machine) < shelf_machines_.size()) {
+          const auto& m = shelf_machines_[static_cast<std::size_t>(machine)];
+          shelf().remember(*game, {m.core, host::game_settings(config_, *cores::find_core(m.core), m).to_json()});
+          select_game(shelf_selected_);
+        }
+      },
+      [this] { play_game(); },
+      [this] {
+        dialogs_->open_folder({}, [this](const std::filesystem::path& p) {
+          auto folders = config_.get_string_list(kFolders);
+          if (std::ranges::find(folders, utf8(p)) == folders.end()) {
+            folders.push_back(utf8(p));
+            config_.set_string_list(kFolders, folders);
+            save_config();
+          }
+          scan_shelf();
+        });
+      },
+      [this](int folder) {
+        auto folders = config_.get_string_list(kFolders);
+        if (folder >= 0 && static_cast<std::size_t>(folder) < folders.size()) {
+          folders.erase(folders.begin() + folder);
+          config_.set_string_list(kFolders, folders);
+          save_config();
+          scan_shelf();
+        }
+      },
+      [this] { scan_shelf(); },
+      [this](bool games) {
+        config_.set_string("launcher/list", games ? "games" : "machines");
+        if (games) {
+          list_shelf();
+        } else {
+          shelf_selected_ = -1;
+          ui_->show_game({});
+        }
+      },
+  });
+}
+
+// Looks through the folders again, on a thread of its own: thousands of files take a while.
+void App::scan_shelf() {
+  stop_shelf_scan();
+  shelf_progress_ = std::make_unique<host::GameShelf::Progress>();
+  shelf_scan_ = std::async(std::launch::async, [folders = shelf_folders(), progress = shelf_progress_.get()] {
+    return host::GameShelf::scan(folders, progress);
+  });
+  list_shelf();
+}
+
+void App::stop_shelf_scan() {
+  if (shelf_scan_.valid()) {
+    shelf_progress_->cancel = true;
+    shelf_scan_.wait();
+    shelf_scan_ = {};
+  }
+}
+
+// Once a loop: the scan's count, then its games.
+void App::update_shelf() {
+  if (!shelf_scan_.valid()) {
+    return;
+  }
+  if (shelf_scan_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+    if (SDL_GetTicks() >= shelf_note_due_) {
+      shelf_note_due_ = SDL_GetTicks() + 250;
+      ui_->show_shelf_note("Looking… " + std::to_string(shelf_progress_->files.load()) + " files");
+    }
+    return;
+  }
+  shelf().set_games(shelf_scan_.get());
+  list_shelf();
+}
+
+void App::list_shelf() {
+  shelf_found_ = shelf().find(shelf_search_);
+  std::vector<Ui::ShelfRow> rows;
+  for (const auto i : shelf_found_) {
+    if (rows.size() == kMostRows) {
+      break;
+    }
+    const auto& g = shelf().games()[i];
+    const auto choice = shelf().choice(g);
+    const auto* factory = cores::find_core(choice ? choice->core : g.machines.front().core);
+    auto name = g.title + (g.version.empty() ? "" : "  " + g.version);
+    rows.push_back(
+        {std::move(name), (factory != nullptr ? factory->info().system : "?") + (g.sure || choice ? "" : "?"), g.year});
+  }
+  std::vector<std::string> folders;
+  for (const auto& f : shelf_folders()) {
+    folders.push_back(utf8(f.filename().empty() ? f : f.filename()));
+  }
+  std::string note = std::to_string(shelf_found_.size()) + (shelf_found_.size() == 1 ? " game" : " games");
+  if (shelf_found_.size() > kMostRows) {
+    note += ", the first " + std::to_string(kMostRows) + " shown";
+  }
+  const bool any = !rows.empty();
+  ui_->show_shelf(std::move(rows), std::move(folders));
+  ui_->show_shelf_note(note);
+  shelf_selected_ = -1;
+  if (any) {
+    select_game(0);
+  } else {
+    ui_->show_game({});
+  }
+}
+
+const host::ShelfGame* App::selected_game() {
+  return shelf_selected_ >= 0 && static_cast<std::size_t>(shelf_selected_) < shelf_found_.size()
+             ? &shelf().games()[shelf_found_[static_cast<std::size_t>(shelf_selected_)]]
+             : nullptr;
+}
+
+// The right-hand side: the game, over the machine it starts on.
+void App::select_game(int row) {
+  shelf_selected_ = row;
+  const auto* game = selected_game();
+  if (game == nullptr) {
+    return;
+  }
+  const auto choice = shelf().choice(*game);
+  shelf_machines_.clear();
+  for (const auto& m : game->machines) {
+    if (cores::find_core(m.core) != nullptr) {
+      shelf_machines_.push_back(m);
+    }
+  }
+  if (shelf_machines_.empty()) {
+    ui_->show_game({game->title, "Vitrine doesn't have its machine yet", {}, 0, row, false});
+    return;
+  }
+  std::size_t at = 0;
+  Ui::Game shown{game->title, game->publisher, {}, 0, row, true};
+  for (std::size_t i = 0; i < shelf_machines_.size(); ++i) {
+    shown.machines.push_back(cores::find_core(shelf_machines_[i].core)->info().system);
+    if (choice && choice->core == shelf_machines_[i].core) {
+      at = i;
+    }
+  }
+  shown.machine = static_cast<int>(at);
+  if (!game->year.empty()) {
+    shown.about += (shown.about.empty() ? "" : ", ") + game->year;
+  }
+  if (game->files.size() > 1) {
+    shown.about += (shown.about.empty() ? "" : "  ·  ") + std::to_string(game->files.size()) + " disks or sides";
+  }
+  if (!game->sure && !choice) {
+    shown.about += std::string(shown.about.empty() ? "" : "  ·  ") + "pick its machine if this isn't it";
+  }
+  const auto& factory = *cores::find_core(shelf_machines_[at].core);
+  const auto sync = host::game_settings(config_, factory, shelf_machines_[at], choice);
+  select_machine(factory.info().id, {}, &sync);
+  ui_->show_game(shown);
+}
+
+// A model picked for the selected game: kept for it.
+void App::pick_game_model(const std::string& core, const std::string& model) {
+  if (const auto* game = selected_game()) {
+    shelf().remember(*game,
+                     {core, host::load_sync_settings(config_, *cores::find_core(core), nullptr, model).to_json()});
+    select_game(shelf_selected_);
+  }
+}
+
+void App::play_game() {
+  const auto* selected = selected_game();
+  if (selected == nullptr || shelf_machines_.empty() || !selected_sync_ || selected_factory_ == nullptr) {
+    return;
+  }
+  const auto game = *selected;
+  const auto sync = *selected_sync_;
+  const auto core = selected_factory_->info().id;
+  start_core(core, sync);
+  if (!session_ || session_->factory().info().id != core) {
+    return; // it said why
+  }
+  playing_ = PlayingGame{game, core, sync};
+  try {
+    const auto r = host::insert_game(*session_, game.files);
+    std::string text = "Inserted " + r.first;
+    if (r.added > 1) {
+      text += "  (+" + std::to_string(r.added - 1) + " more in the queue)";
+    }
+    notify(text);
+  } catch (const emu::MediaNeedsConfig& need) {
+    if (const auto slot = host::media_slot_for(game.files.front(), *session_->core().service<emu::MediaBay>())) {
+      offer_preset_for_media(*slot, game.files, need);
+    }
+  } catch (const std::exception& e) {
+    notify(std::string("Could not insert: ") + e.what());
+  }
+  set_state(State::Running);
+}
+
+// The machine settings in force: the game's own while one from the shelf is playing, else the core's.
+emu::SettingsValues App::machine_sync(const emu::CoreFactory& factory) const {
+  return playing_ && playing_->core == factory.info().id ? playing_->sync
+                                                         : host::load_sync_settings(config_, factory, nullptr);
+}
+
+void App::keep_machine_sync(const emu::CoreFactory& factory, const emu::SettingsValues& sync) {
+  if (playing_ && playing_->core == factory.info().id) {
+    playing_->sync = sync;
+    shelf().remember(playing_->game, {playing_->core, sync.to_json()});
+  } else {
+    host::save_sync_settings(config_, factory, sync);
+  }
+}
+
+} // namespace vitrine::frontend

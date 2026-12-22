@@ -25,6 +25,7 @@
 #include "cores/zx81/zx81_disk.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 #include "host/media/media_files.h"
+#include "host/shelf/start_game.h"
 #include "host/midi/midi_file.h"
 #include "host/printer/dot_printout.h"
 #ifdef VITRINE_CLI_FILM
@@ -116,6 +117,7 @@ constexpr const char* kUsage = R"(usage:
                                                zip of them) are each scanned, and repeated tunes dropped
   vitrine-cli firmware [--core <id>] [--markdown]  list each core's firmware and where it resolves
                                                (--markdown: every declaration as docs/firmware.md's tables)
+  vitrine-cli shelf <folder>...                  the games in folders, with the machine each is for
   vitrine-cli startup-screen --core <id> <out.png> [--sync k=v] [--frames N]
                                                the machine's start-up screen, as the start screen takes it
   vitrine-cli disassemble --core <id> --from A --to B [--frames N] [--media slot=path] [--trace out.txt]
@@ -175,6 +177,7 @@ options:
   --script FILE.lua       run: drive the core with a Lua script (stops when it ends;
                           --frames then defaults to unlimited); client.exit(n) sets the exit code
   --userdata key=value    values for the script's userdata.get (repeatable)
+  --game FILE             a game's file: run it on the machine it is for (give several for its disks or sides)
   --media slot=PATH       insert a medium before the first frame; repeating it for a slot (or
                           a zip of several) queues the rest behind the first
   --address A             serve: address to listen on (default 127.0.0.1)
@@ -228,6 +231,7 @@ struct Args {
   std::string script;
   std::vector<std::string> userdata;
   std::vector<std::string> media;
+  std::vector<std::string> game;
   std::string address = "127.0.0.1";
   std::uint16_t port = 47800;
   std::uint64_t watchdog_seconds = 0;
@@ -299,6 +303,8 @@ Args parse_args(int argc, char** argv) {
       args.script = value();
     } else if (opt == "--userdata") {
       args.userdata.emplace_back(value());
+    } else if (opt == "--game") {
+      args.game.emplace_back(value());
     } else if (opt == "--media") {
       args.media.emplace_back(value());
     } else if (opt == "--image-changes") {
@@ -411,7 +417,7 @@ Args parse_args(int argc, char** argv) {
         throw UsageError{std::string(opt) + " expects a hexadecimal address"};
       }
       (opt == "--from" ? args.from : args.to) = v;
-    } else if (args.command == "jukebox" && !opt.starts_with("--")) {
+    } else if ((args.command == "jukebox" || args.command == "shelf") && !opt.starts_with("--")) {
       args.positional.emplace_back(opt);
     } else if ((args.command == "tape-to-disk" || args.command == "snapshot-to-disk" || args.command == "tape-screen" ||
                 args.command == "syncless-export") &&
@@ -1249,6 +1255,10 @@ int cmd_serve(const Args& args) {
   host::Session session(factory, make_sync(factory, args.sync),
                         make_values(factory.settings_schema(), args.settings), session_options(factory, fw));
   insert_media(session, args.media);
+  if (!args.game.empty()) {
+    const std::vector<std::filesystem::path> files(args.game.begin(), args.game.end());
+    (void)host::insert_game(session, files);
+  }
   host::InputChain input(session.controller());
   automation::Api api(session, input);
   automation::RemoteServer server(args.address, args.port);
@@ -1469,6 +1479,10 @@ int cmd_run(const Args& args) {
   session.set_image_changes(args.image_changes);
   const ImageChangesAtEnd image_changes{session};
   insert_media(session, args.media);
+  if (!args.game.empty()) {
+    const std::vector<std::filesystem::path> files(args.game.begin(), args.game.end());
+    (void)host::insert_game(session, files);
+  }
   const auto trace = make_trace(args, session);
   Watchdog watchdog(args.watchdog_seconds);
   const auto dumper = make_dumper(args);
@@ -1924,6 +1938,10 @@ int cmd_disassemble(const Args& args) {
   host::Session session(factory, make_sync(factory, args.sync),
                         make_values(factory.settings_schema(), args.settings), session_options(factory, fw));
   insert_media(session, args.media);
+  if (!args.game.empty()) {
+    const std::vector<std::filesystem::path> files(args.game.begin(), args.game.end());
+    (void)host::insert_game(session, files);
+  }
   const auto idle = session.make_input();
   for (std::uint64_t i = 0; i < (args.frames_given ? args.frames : 0); ++i) {
     session.run_frame(idle);
@@ -1970,6 +1988,57 @@ int cmd_disassemble(const Args& args) {
   return kExitOk;
 }
 
+// --game: the machine and preset the file is for, unless --core says; any --sync goes over the preset's.
+void choose_game_machine(Args& args) {
+  if (args.game.empty()) {
+    return;
+  }
+  const auto found = host::recognise_file(args.game.front());
+  if (!found) {
+    throw UsageError{"--game: not a game Vitrine knows: " + args.game.front()};
+  }
+  auto machine = found->machines.front();
+  if (args.core.empty()) {
+    args.core = machine.core;
+  } else if (const auto it = std::ranges::find(found->machines, args.core, &host::Recognised::Machine::core); it != found->machines.end()) {
+    machine = *it;
+  } else {
+    machine = {args.core, {}};
+  }
+  for (const auto& preset : require_core(args).presets()) {
+    if (preset.id != machine.preset) {
+      continue;
+    }
+    std::vector<std::string> sync;
+    for (const auto& [key, value] : preset.values) {
+      const auto* b = std::get_if<bool>(&value);
+      const auto* n = std::get_if<std::int64_t>(&value);
+      sync.push_back(key + "=" + (b != nullptr ? (*b ? "true" : "false") : n != nullptr ? std::to_string(*n) : std::get<std::string>(value)));
+    }
+    args.sync.insert(args.sync.begin(), sync.begin(), sync.end());
+  }
+}
+
+int cmd_shelf(const Args& args) {
+  if (args.positional.empty()) {
+    throw UsageError{"shelf needs a folder"};
+  }
+  std::vector<std::filesystem::path> folders(args.positional.begin(), args.positional.end());
+  std::size_t unsure = 0;
+  const auto games = host::GameShelf::scan(folders);
+  for (const auto& g : games) {
+    std::string machines;
+    for (const auto& m : g.machines) {
+      machines += (machines.empty() ? "" : ",") + m.core + (m.preset.empty() ? "" : ":" + m.preset);
+    }
+    unsure += g.sure ? 0 : 1;
+    std::printf("%s%s\t%s\t%s\t%zu\t%s\n", machines.c_str(), g.sure ? "" : "?", g.title.c_str(), g.year.c_str(), g.files.size(),
+                g.key().c_str());
+  }
+  std::printf("%zu games, %zu whose machine is a guess\n", games.size(), unsure);
+  return kExitOk;
+}
+
 int cmd_verify_determinism(const Args& args) {
   const auto& factory = require_core(args);
   if (!args.settings.empty()) {
@@ -2007,9 +2076,13 @@ int main(int argc, char** argv) {
   }
   g_exe_dir = std::filesystem::absolute(std::filesystem::path(argv[0])).parent_path();
   try {
-    const Args args = parse_args(argc, argv);
+    Args args = parse_args(argc, argv);
+    choose_game_machine(args);
     if (args.command == "list-cores") {
       return cmd_list_cores();
+    }
+    if (args.command == "shelf") {
+      return cmd_shelf(args);
     }
     if (args.command == "run") {
       return cmd_run(args);

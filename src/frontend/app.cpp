@@ -581,13 +581,13 @@ App::App(Options options)
                   apply_speed_settings();
                 } else if (page == "sync" && session_) {
                   // saved now; any restart of the machine applies it
-                  host::save_sync_settings(config_, session_->factory(), values);
+                  keep_machine_sync(session_->factory(), values);
                 }
                 save_config();
               },
               [this](const std::string& page, const emu::SettingsValues& values) {
                 if (page == "sync" && session_) {
-                  host::save_sync_settings(config_, session_->factory(), values);
+                  keep_machine_sync(session_->factory(), values);
                   save_config();
                   restart_machine(true);
                 }
@@ -801,10 +801,29 @@ App::App(Options options)
     }
     start_core(options_.core);
   }
-  ui_->on_select_machine([this](const std::string& core, const std::string& model) { select_machine(core, model); });
+  ui_->on_select_machine([this](const std::string& core, const std::string& model) {
+    if (selected_game() != nullptr) {
+      pick_game_model(core, model);  // (the machines' own list is hidden: a model of the game's)
+    } else {
+      select_machine(core, model);
+    }
+  });
+  wire_shelf();
   if (state_ == State::Launcher) {
     select_machine(options_.choose_core.empty() ? config_.get_string("launcher/last_core", "zxspectrum")
                                                 : options_.choose_core);
+    if (!options_.shelf_folders.empty()) {
+      std::vector<std::string> folders;
+      for (const auto& p : options_.shelf_folders) {
+        const auto u = p.u8string();
+        folders.emplace_back(u.begin(), u.end());
+      }
+      config_.set_string_list("shelf/folders", folders);
+      scan_shelf();
+    }
+    if (options_.show_shelf || (options_.choose_core.empty() && config_.get_string("launcher/list", "machines") == "games")) {
+      ui_->open_shelf(true);
+    }
   }
   if (!options_.find_music.empty()) {
     start_music_scan(std::vector<std::filesystem::path>{path_from_utf8(options_.find_music.c_str())});
@@ -832,6 +851,7 @@ App::App(Options options)
 }
 
 App::~App() {
+  stop_shelf_scan();
   ffmpeg_progress_.cancel = true; // its thread is waited for as ffmpeg_download_ goes
   stop_music_scan(true);
   save_movie();
@@ -993,6 +1013,7 @@ int App::run() {
       ui_->reveal_menu_button();
     }
     update_startup_screen();
+    update_shelf();
     ui_->update();
     debug_->build(state_ != State::Running, data_dir("paths/traces", "traces"));
     render();
@@ -1558,7 +1579,7 @@ bool App::install_firmware(const std::filesystem::path& path) {
 }
 
 // The start screen's right-hand side: `core_id`'s model `model`, or the one last used.
-void App::select_machine(const std::string& core_id, const std::string& model) {
+void App::select_machine(const std::string& core_id, const std::string& model, const emu::SettingsValues* sync) {
   const auto* factory = cores::find_core(core_id);
   if (factory == nullptr || !factory->info().on_launcher) {
     factory = cores::find_core("zxspectrum");  // (a core this build doesn't have, or a test one)
@@ -1569,8 +1590,9 @@ void App::select_machine(const std::string& core_id, const std::string& model) {
     machine.made += ", " + std::to_string(info.year);
   }
   std::vector<std::string> problems;
-  selected_sync_ = host::load_sync_settings(config_, *factory, &problems,
-                                            model.empty() ? std::nullopt : std::optional<std::string_view>(model));
+  selected_sync_ = sync != nullptr ? *sync
+                                   : host::load_sync_settings(config_, *factory, &problems,
+                                                              model.empty() ? std::nullopt : std::optional<std::string_view>(model));
   if (const auto* field = host::model_field(*factory)) {
     for (const auto& o : field->options) {
       // the machine's name is above them: "ZX Spectrum 128" is "128" here
@@ -1683,7 +1705,11 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
     stop_movie();
   }
   std::vector<std::string> problems;
+  if (playing_ && playing_->core != core_id) {
+    playing_.reset();
+  }
   auto sync = sync_override ? *sync_override
+              : playing_    ? playing_->sync
                             : host::load_sync_settings(config_, *factory, &problems);
   auto settings = config_.get_settings(core_path(core_id, "settings"), factory->settings_schema(), &problems);
   for (const auto& p : problems) {
@@ -1747,7 +1773,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
 
   // Write everything back, defaults included, so config.json shows every option. (A movie's own
   // settings are used for its playback only, not saved as the user's.)
-  if (!sync_override) {
+  if (!sync_override && !playing_) {
     host::save_sync_settings(config_, *factory, sync);
   }
   config_.set_string("launcher/last_core", core_id);
@@ -1956,7 +1982,7 @@ void App::open_core_settings(const std::string& tab) {
   auto& core = session_->core();
   const auto& system = factory.info().system;
   std::vector<SettingsScreen::SettingsPage> pages;
-  auto saved_sync = host::load_sync_settings(config_, factory, nullptr);
+  auto saved_sync = machine_sync(factory);
   const bool sync_pending = saved_sync.to_json() != session_->sync_settings().to_json();
   pages.push_back({"sync", "Machine", "How the " + system +
                                           " is built. Changes take effect when the machine restarts (here, or "
@@ -3399,7 +3425,7 @@ bool App::sync_settings_pending() const {
     return false;
   }
   const auto& factory = session_->factory();
-  return host::load_sync_settings(config_, factory, nullptr).to_json() !=
+  return machine_sync(factory).to_json() !=
          session_->sync_settings().to_json();
 }
 
@@ -3537,7 +3563,7 @@ void App::offer_preset_for_media(std::size_t slot, std::vector<std::filesystem::
                }
                auto values = session_->sync_settings();
                host::apply_preset(session_->factory(), values, id);
-               host::save_sync_settings(config_, session_->factory(), values);
+               keep_machine_sync(session_->factory(), values);
                save_config();
                restart_machine(true, values);
                // the new machine's slots may be laid out differently: the medium goes to the slot of the same id
@@ -3641,6 +3667,7 @@ void App::play_movie(const std::filesystem::path& path) {
       throw std::runtime_error("this movie is for a machine Vitrine doesn't have (" + core + ")");
     }
     auto sync = emu::SettingsValues::from_json(factory->sync_schema(), movie.sync_settings);
+    playing_.reset();
     start_core(id, sync);
     session_->start_playback(std::move(movie), host::file_media_resolver(path.parent_path()));
     movie_path_ = path;
@@ -4107,10 +4134,15 @@ void App::stop_core() {
   debug_->attach(nullptr);
   ui_->timeline_strip().reset();
   session_.reset();
+  playing_.reset();
   frame_ready_ = false;
   update_window_title(nullptr, nullptr);
   set_state(State::Launcher);
-  select_machine(config_.get_string("launcher/last_core", "zxspectrum"));
+  if (selected_game() != nullptr) {
+    select_game(shelf_selected_);  // back where it was chosen
+  } else {
+    select_machine(config_.get_string("launcher/last_core", "zxspectrum"));
+  }
 }
 
 void App::update_window_title(const emu::CoreFactory* factory, const emu::SettingsValues* sync) {

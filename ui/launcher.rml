@@ -13,16 +13,39 @@
         <!-- the logo (docs/branding.md) -->
         <img class="start-icon" data-attr-src="logo"/>
         <div class="start-wordmark">VITRINE</div>
-        <div class="start-count">{{ count }}</div>
+        <div class="start-lists">
+          <div class="start-list" data-class-selected="!shelf_open" data-event-click="show_shelf(false)">Machines</div>
+          <div class="start-list" data-class-selected="shelf_open" data-event-click="show_shelf(true)">Games</div>
+        </div>
       </div>
       <!-- the list narrows with each keystroke; the arrows move the selection, Enter starts it, Esc clears -->
       <div class="find">
         <input type="text" id="find" class="find-field" autofocus="" data-value="query"
                data-event-change="search()" data-event-keydown="search_key()"/>
-        <div class="find-hint" data-if="query == ''">Start typing: spectrum, amiga, sharp, 1984</div>
+        <div class="find-hint" data-if="query == '' && !shelf_open">Start typing: spectrum, amiga, sharp, 1984</div>
+        <div class="find-hint" data-if="query == '' && shelf_open">Start typing: a game, publisher or year</div>
         <div class="search-clear" data-if="query != ''" data-event-click="clear_search()">×</div>
       </div>
-      <div class="machine-list">
+      <div class="machine-list" data-if="shelf_open">
+        <div class="shelf-empty" data-if="shelf_folders.size == 0">
+          <div>Add the folder your games are in. Vitrine lists what it finds there, tells each game's machine, and never changes the files.</div>
+          <div class="shelf-add" data-event-click="add_folder()">Add a folder</div>
+        </div>
+        <div class="machine-column">
+          <div class="machine shelf-row" data-for="g : shelf_rows" data-class-selected="g.selected"
+               data-event-click="select_game(g.index)" data-event-dblclick="start()">
+            <div class="machine-name">{{ g.title }}</div>
+            <div class="machine-year">{{ g.machine }}</div>
+            <div class="machine-year shelf-year">{{ g.year }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="shelf-foot" data-if="shelf_open && shelf_folders.size > 0">
+        <div class="shelf-folder" data-for="f : shelf_folders">{{ f.label }}<span class="shelf-remove" data-event-click="remove_folder(f.index)">×</span></div>
+        <div class="shelf-link" data-event-click="add_folder()">Add a folder</div>
+        <div class="shelf-link" data-event-click="scan_shelf()">Look again</div>
+      </div>
+      <div class="machine-list" data-if="!shelf_open">
         <div class="machine-column" data-for="column : columns">
           <div class="machine" data-for="m : column.rows" data-class-selected="m.selected"
                data-event-click="select(m.id)" data-event-dblclick="start()">
@@ -31,8 +54,12 @@
           </div>
         </div>
       </div>
-      <div class="no-match" data-if="no_match">No machine matches “{{ query }}”.</div>
-      <div class="start-foot">Vitrine {{ version }}  ·  GPL-3.0-or-later</div>
+      <div class="no-match" data-if="no_match && !shelf_open">No machine matches “{{ query }}”.</div>
+      <div class="start-foot">
+        <div>Vitrine {{ version }}  ·  GPL-3.0-or-later</div>
+        <div class="start-count" data-if="!shelf_open">{{ count }}</div>
+        <div class="start-count" data-if="shelf_open">{{ shelf_note }}</div>
+      </div>
     </div>
 
     <div class="chosen">
@@ -44,7 +71,15 @@
           </div>
         </div>
         <div class="photo"><img data-if="machine_photo != ''" data-attr-src="machine_photo"/></div>
-        <div class="chosen-name">{{ machine_name }}</div>
+        <div class="game" data-if="shelf_open && game_title != ''">
+          <div class="chosen-name">{{ game_title }}</div>
+          <div class="chosen-made">{{ game_about }}</div>
+          <div class="chosen-models" data-if="game_machines.size > 0">
+            <div class="chosen-model" data-for="m : game_machines" data-class-selected="m.selected"
+                 data-event-click="game_machine(m.index)">{{ m.label }}</div>
+          </div>
+        </div>
+        <div class="chosen-name" data-class-under="shelf_open && game_title != ''">{{ machine_name }}</div>
         <div class="chosen-made">{{ machine_made }}</div>
         <div class="chosen-about">{{ machine_about }}</div>
         <div class="chosen-models">

@@ -116,6 +116,35 @@ public:
   void show_machine_screen(const std::filesystem::path& picture, const std::string& note);
   // Called as a machine is selected in the list (`model` empty: the one last used) or a model of it is.
   void on_select_machine(std::function<void(const std::string& core, const std::string& model)> f);
+  // The start screen's other list: the game shelf (docs/game-shelf.md).
+  struct ShelfRow {
+    std::string title;
+    std::string machine;  // "ZX Spectrum", with a "?" while that is a guess
+    std::string year;
+  };
+  struct Game {
+    std::string title;  // empty: none selected
+    std::string about;  // "Firebird, 1985  ·  2 disks or sides"
+    std::vector<std::string> machines;  // that it may be for
+    int machine = 0;                    // the one it starts on
+    int row = -1;
+    bool playable = false;
+  };
+  struct ShelfCallbacks {
+    std::function<void(const std::string&)> search;
+    std::function<void(int row)> select;
+    std::function<void(int machine)> pick_machine;
+    std::function<void()> play;
+    std::function<void()> add_folder;
+    std::function<void(int folder)> remove_folder;
+    std::function<void()> scan;
+    std::function<void(bool games)> show;  // the list was changed to the games, or back to the machines
+  };
+  void on_shelf(ShelfCallbacks callbacks);
+  void show_shelf(std::vector<ShelfRow> rows, std::vector<std::string> folders);
+  void show_shelf_note(const std::string& note);
+  void show_game(const Game& game);
+  void open_shelf(bool games);
   // The launcher's search box set to `text`, as if typed (a dev option, for screenshots).
   void search_launcher(const std::string& text);
   // The launcher's firmware page.

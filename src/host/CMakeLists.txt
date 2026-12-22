@@ -84,6 +84,12 @@ add_library(vitrine_host STATIC
   state/savestate_file.h
   trace/trace_logger.cpp
   trace/trace_logger.h
+  shelf/game_shelf.cpp
+  shelf/game_shelf.h
+  shelf/recognise.cpp
+  shelf/recognise.h
+  shelf/start_game.cpp
+  shelf/start_game.h
   video/film_look.cpp
   video/film_look.h
   video/picture_crop.cpp

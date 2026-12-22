@@ -37,6 +37,7 @@ add_executable(vitrine_tests
   unit/host/config_tests.cpp
   unit/host/core_settings_tests.cpp
   unit/host/startup_screen_tests.cpp
+  unit/host/shelf_tests.cpp
   unit/host/timeline_tests.cpp
   unit/host/debugger_tests.cpp
   unit/jukebox/player_tests.cpp

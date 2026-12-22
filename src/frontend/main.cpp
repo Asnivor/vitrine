@@ -54,6 +54,11 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
       } else {
         throw std::runtime_error("--panel expects firmware, firmware:end or debug");
       }
+    } else if (arg == "--shelf") {
+      options.show_shelf = true;
+      if (!value.empty()) {
+        options.shelf_folders.push_back(vitrine::frontend::path_from_utf8(std::string(value).c_str()));
+      }
     } else if (arg == "--choose-core") {
       options.choose_core = value;
     } else if (arg == "--find-music") {

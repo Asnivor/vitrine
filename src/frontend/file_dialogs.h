@@ -36,6 +36,7 @@ public:
   // The same, choosing any number of files (Ctrl/Shift-click).
   void open_many(std::vector<Filter> filters, const std::filesystem::path& start, DoneMany done);
   void save(std::vector<Filter> filters, const std::filesystem::path& start, Done done);
+  void open_folder(const std::filesystem::path& start, Done done);
 
   // Runs the callbacks of dialogs that have finished. Call once per loop.
   void pump();

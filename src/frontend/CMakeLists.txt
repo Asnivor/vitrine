@@ -58,6 +58,7 @@ add_executable(vitrine
   disk_panel.h
   app_jukebox.cpp
   app_reshoot.cpp
+  app_shelf.cpp
   app_timeline.cpp
   music_browser.cpp
   music_browser.h

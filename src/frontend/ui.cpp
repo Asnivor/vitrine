@@ -218,6 +218,54 @@ struct Ui::Impl {
   Rml::String screen_note;     // instead of one, or under it
   std::function<void(const std::string& core, const std::string& model)> select_machine;
 
+  // The game shelf, in the machines' place.
+  struct ShelfRowView {
+    Rml::String title, machine, year;
+    int index = 0;
+    bool selected = false;
+  };
+  struct ShelfChip {
+    Rml::String label;
+    int index = 0;
+    bool selected = false;
+  };
+  bool shelf_open = false;
+  Ui::ShelfCallbacks shelf;
+  std::vector<ShelfRowView> shelf_rows;
+  std::vector<ShelfChip> shelf_folders;
+  std::vector<ShelfChip> game_machines;
+  Rml::String shelf_note, game_title, game_about;
+  int game_row = -1;
+  bool game_playable = false;
+
+  void open_shelf(bool games) {
+    if (games == shelf_open) {
+      return;
+    }
+    shelf_open = games;
+    query.clear();
+    launcher_model.DirtyVariable("shelf_open");
+    if (games && shelf.search) {
+      shelf.search("");
+    }
+    if (shelf.show) {
+      shelf.show(games);
+    }
+    relist();
+    scroll_to_machine = true;
+    focus_search();
+  }
+  void searched() {
+    if (shelf_open) {
+      launcher_model.DirtyVariable("query");
+      if (shelf.search) {
+        shelf.search(query);
+      }
+    } else {
+      relist();
+    }
+  }
+
   [[nodiscard]] std::vector<const MachineRow*> found() const {
     std::vector<const MachineRow*> rows;
     for (const auto& c : columns) {
@@ -270,6 +318,14 @@ struct Ui::Impl {
 
   // Moves the selection by rows or columns, as the list reads.
   void move(int rows, int across) {
+    if (shelf_open) {
+      const auto to = std::clamp(game_row + rows, 0, std::max(static_cast<int>(shelf_rows.size()) - 1, 0));
+      if (rows != 0 && !shelf_rows.empty() && to != game_row) {
+        shelf.select(to);
+        scroll_to_machine = true;
+      }
+      return;
+    }
     for (std::size_t c = 0; c < columns.size(); ++c) {
       for (std::size_t r = 0; r < columns[c].rows.size(); ++r) {
         if (columns[c].rows[r].id != machine) {
@@ -292,6 +348,12 @@ struct Ui::Impl {
   }
 
   void start_machine() {
+    if (shelf_open) {
+      if (game_playable && shelf.play) {
+        shelf.play();
+      }
+      return;
+    }
     if (matched != 0 && !machine.empty()) {
       callbacks.start_machine(machine, model);
     }
@@ -569,7 +631,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     // the search box: the list follows each keystroke; the arrows move the selection, Enter starts it, Esc clears
     ctor.BindEventCallback("search", [&s](Rml::DataModelHandle, Rml::Event& ev, const Rml::VariantList&) {
       s.query = ev.GetParameter<Rml::String>("value", s.query);
-      s.relist();
+      s.searched();
     });
     ctor.BindEventCallback("search_key", [&s](Rml::DataModelHandle, Rml::Event& ev, const Rml::VariantList&) {
       const auto key = static_cast<Rml::Input::KeyIdentifier>(ev.GetParameter<int>("key_identifier", 0));
@@ -591,7 +653,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
           return;
         }
         s.query.clear();
-        s.relist();
+        s.searched();
         break;
       default: return;
       }
@@ -599,7 +661,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     });
     ctor.BindEventCallback("clear_search", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
       s.query.clear();
-      s.relist();
+      s.searched();
       s.focus_search();
     });
     ctor.BindEventCallback("select", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
@@ -612,6 +674,44 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       if (!args.empty() && s.select_machine) {
         s.select_machine(s.machine, args[0].Get<Rml::String>());
       }
+    });
+    if (auto row = ctor.RegisterStruct<Impl::ShelfRowView>()) {
+      row.RegisterMember("title", &Impl::ShelfRowView::title);
+      row.RegisterMember("machine", &Impl::ShelfRowView::machine);
+      row.RegisterMember("year", &Impl::ShelfRowView::year);
+      row.RegisterMember("index", &Impl::ShelfRowView::index);
+      row.RegisterMember("selected", &Impl::ShelfRowView::selected);
+    }
+    ctor.RegisterArray<std::vector<Impl::ShelfRowView>>();
+    if (auto chip = ctor.RegisterStruct<Impl::ShelfChip>()) {
+      chip.RegisterMember("label", &Impl::ShelfChip::label);
+      chip.RegisterMember("index", &Impl::ShelfChip::index);
+      chip.RegisterMember("selected", &Impl::ShelfChip::selected);
+    }
+    ctor.RegisterArray<std::vector<Impl::ShelfChip>>();
+    ctor.Bind("shelf_open", &s.shelf_open);
+    ctor.Bind("shelf_rows", &s.shelf_rows);
+    ctor.Bind("shelf_folders", &s.shelf_folders);
+    ctor.Bind("shelf_note", &s.shelf_note);
+    ctor.Bind("game_title", &s.game_title);
+    ctor.Bind("game_about", &s.game_about);
+    ctor.Bind("game_machines", &s.game_machines);
+    ctor.Bind("game_playable", &s.game_playable);
+    const auto on_index = [&ctor, &s](const char* name, std::function<void(int)> Ui::ShelfCallbacks::*f) {
+      ctor.BindEventCallback(name, [&s, f](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+        if (!args.empty() && s.shelf.*f) {
+          (s.shelf.*f)(args[0].Get<int>());
+          s.focus_search();
+        }
+      });
+    };
+    on_index("select_game", &Ui::ShelfCallbacks::select);
+    on_index("game_machine", &Ui::ShelfCallbacks::pick_machine);
+    on_index("remove_folder", &Ui::ShelfCallbacks::remove_folder);
+    ctor.BindEventCallback("add_folder", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.shelf.add_folder(); });
+    ctor.BindEventCallback("scan_shelf", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.shelf.scan(); });
+    ctor.BindEventCallback("show_shelf", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      s.open_shelf(!args.empty() && args[0].Get<bool>());
     });
     ctor.BindEventCallback("start", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.start_machine(); });
     ctor.Bind("version", &s.version);
@@ -1013,7 +1113,7 @@ void Ui::update() {
     }
     if (std::exchange(s.scroll_to_machine, false)) {
       s.context->Update();  // the rows as they are now
-      if (auto* row = s.launcher->QuerySelector(".machine.selected")) {
+      if (auto* row = s.launcher->QuerySelector(s.shelf_open ? ".shelf-row.selected" : ".machine.selected")) {
         row->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest));
       }
     }
@@ -1675,7 +1775,51 @@ void Ui::search_launcher(const std::string& text) {
     return;
   }
   s.query = text;
-  s.relist();
+  s.searched();
+}
+
+void Ui::on_shelf(ShelfCallbacks callbacks) { impl_->shelf = std::move(callbacks); }
+
+void Ui::open_shelf(bool games) { impl_->open_shelf(games); }
+
+void Ui::show_shelf(std::vector<ShelfRow> rows, std::vector<std::string> folders) {
+  auto& s = *impl_;
+  s.shelf_rows.clear();
+  for (auto& r : rows) {
+    s.shelf_rows.push_back({std::move(r.title), std::move(r.machine), std::move(r.year), static_cast<int>(s.shelf_rows.size()), false});
+  }
+  s.shelf_folders.clear();
+  for (auto& f : folders) {
+    s.shelf_folders.push_back({std::move(f), static_cast<int>(s.shelf_folders.size()), false});
+  }
+  s.launcher_model.DirtyVariable("shelf_rows");
+  s.launcher_model.DirtyVariable("shelf_folders");
+}
+
+void Ui::show_shelf_note(const std::string& note) {
+  impl_->shelf_note = note;
+  impl_->launcher_model.DirtyVariable("shelf_note");
+}
+
+void Ui::show_game(const Game& game) {
+  auto& s = *impl_;
+  s.game_title = game.title;
+  s.game_about = game.about;
+  s.game_row = game.row;
+  s.game_playable = game.playable;
+  s.game_machines.clear();
+  if (game.machines.size() > 1) {
+    for (const auto& m : game.machines) {
+      const auto i = static_cast<int>(s.game_machines.size());
+      s.game_machines.push_back({m, i, i == game.machine});
+    }
+  }
+  for (std::size_t i = 0; i < s.shelf_rows.size(); ++i) {
+    s.shelf_rows[i].selected = static_cast<int>(i) == game.row;
+  }
+  for (const auto* name : {"game_title", "game_about", "game_machines", "game_playable", "shelf_rows"}) {
+    s.launcher_model.DirtyVariable(name);
+  }
 }
 
 void Ui::on_select_machine(std::function<void(const std::string& core, const std::string& model)> f) {

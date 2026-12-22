@@ -50,7 +50,18 @@ body {
   letter-spacing: 5dp;
   color: #ffffff;
 }
-.start-count { margin-left: auto; font-size: 14dp; color: #a3adbf; white-space: nowrap; }
+.start-count { margin-left: auto; color: #a3adbf; white-space: nowrap; }
+.start-lists { display: flex; flex-direction: row; margin-left: auto; }
+.start-list {
+  margin-left: 18dp;
+  padding: 4dp 0;
+  font-size: 15dp;
+  color: #a3adbf;
+  border-bottom: 2dp transparent;
+  cursor: pointer;
+}
+.start-list:hover { color: #ffffff; }
+.start-list.selected { color: #ffffff; font-weight: 600; border-color: #3fa9f5; }
 .find { position: relative; margin: 14dp 0 14dp 0; }
 .find-field {
   display: block;
@@ -90,7 +101,26 @@ body {
 .machine.selected { background-color: #3fa9f5; color: #04111d; font-weight: 600; }
 .machine.selected .machine-year { color: #04111d; font-weight: 400; }
 .no-match { flex: 100 1 0; font-size: 15dp; color: #a3adbf; }
-.start-foot { margin-top: 10dp; font-size: 12dp; color: #717d93; }
+.start-foot { display: flex; flex-direction: row; margin-top: 10dp; font-size: 12dp; color: #717d93; }
+/* the game shelf, in the machines' place */
+.shelf-year { width: 36dp; text-align: right; }
+.shelf-empty { width: 100%; max-width: 420dp; margin-top: 12dp; font-size: 15dp; line-height: 23dp; color: #b4bdcc; }
+.shelf-add {
+  display: inline-block;
+  margin-top: 16dp;
+  padding: 8dp 18dp;
+  border-radius: 8dp;
+  background-color: #3fa9f5;
+  color: #04111d;
+  font-weight: 600;
+  cursor: pointer;
+}
+.shelf-foot { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; margin-top: 10dp; font-size: 13dp; color: #a3adbf; }
+.shelf-folder { margin: 0 10dp 4dp 0; padding: 3dp 4dp 3dp 10dp; border-radius: 6dp; background-color: #18202e; }
+.shelf-remove { padding: 0 6dp; color: #8b95a7; cursor: pointer; }
+.shelf-remove:hover { color: #ffffff; }
+.shelf-link { margin: 0 14dp 4dp 0; color: #7fc4ff; cursor: pointer; }
+.shelf-link:hover { color: #ffffff; }
 
 /* the selected machine: its screen with its photograph in front, what it is, its models, Start */
 .chosen {
@@ -140,6 +170,7 @@ body {
   line-height: 35dp;
   color: #ffffff;
 }
+.chosen-name.under { margin-top: 18dp; font-size: 18dp; }
 .chosen-made { margin-top: 4dp; font-size: 14dp; color: #7fc4ff; }
 .chosen-about { margin-top: 8dp; font-size: 14dp; line-height: 21dp; color: #b4bdcc; }
 .chosen-models { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 14dp; }
