@@ -170,6 +170,16 @@ std::optional<std::vector<std::uint8_t>> load_extended_rom(const FirmwareProvide
   return rom;
 }
 
+// The A1000's boot ROM (MAME's 252179-01 on the even bytes, 252180-01 on the odd), which loads Kickstart from a disk
+// into the writable control store; vAmiga also knows the 8 KB dump of its program.
+constexpr const char* kA1000BootId = "amiga.a1000_boot";
+constexpr const char* kA1000BootSha1 = "ba93b8b85ca0d83a68225cc33b95050d72d2fdd7";
+constexpr const char* kA1000Boot8kSha1 = "c87f9fada4ee4e69f3cca0c36193be822b9f5fe6";
+constexpr const char* kA1000BootHiId = "amiga.a1000_boot_hi";
+constexpr const char* kA1000BootHiSha1 = "2155b4887f064c5e01e0a2ebb4a0cc2a3e88d9e8";
+constexpr const char* kA1000BootLoId = "amiga.a1000_boot_lo";
+constexpr const char* kA1000BootLoSha1 = "2c307d02f10ad332a479b50767fd0463efc2844b";
+
 // WHDLoad packs (see whdload.h): WHDLoad itself and the relocation tables its Kickstart emulation needs beside an
 // image (Devs:Kickstarts), the user's own files like the ROMs. WHDLoad is from WHDLoad_usr.lha (whdload.de), the
 // tables from Aminet's util/boot/skick346.lha. Another WHDLoad version can be chosen as an override.
@@ -233,6 +243,13 @@ std::span<const FirmwareRequirement> amiga_firmware() {
                     {{kA570RomSha1, 262144, "CDTV extended ROM 2.30"}}});
     list.push_back({kA570HiId, "A570 CD drive ROM 2.30, even bytes", false, {{kA570HiSha1, 131072, "2.30 U34"}}});
     list.push_back({kA570LoId, "A570 CD drive ROM 2.30, odd bytes", false, {{kA570LoSha1, 131072, "2.30 U35"}}});
+    list.push_back({kA1000BootId,
+                    "Amiga 1000 boot ROM",
+                    false,
+                    {{kA1000BootSha1, 65536, "252179-01, 252180-01"}, {kA1000Boot8kSha1, 8192, "8 KB dump"}}});
+    list.push_back(
+        {kA1000BootHiId, "Amiga 1000 boot ROM, even bytes", false, {{kA1000BootHiSha1, 32768, "252179-01"}}});
+    list.push_back({kA1000BootLoId, "Amiga 1000 boot ROM, odd bytes", false, {{kA1000BootLoSha1, 32768, "252180-01"}}});
     for (const WhdloadFile& file : kWhdloadFiles) {
       list.push_back({file.firmware_id, file.description, false, {{file.sha1, file.size, file.label}}});
     }
@@ -252,6 +269,7 @@ struct ModelInfo {
 
 constexpr std::array kModels = {
     ModelInfo{"a500", "Amiga 500", Model::A500, "1.3", 512, 512},
+    ModelInfo{"a1000", "Amiga 1000", Model::A1000, "1.3", 512, 0},
     ModelInfo{"a500plus", "Amiga 500 Plus", Model::A500Plus, "2.04", 1024, 0},
     ModelInfo{"a600", "Amiga 600", Model::A600, "2.05-350", 1024, 0},
     ModelInfo{"a2000", "Amiga 2000", Model::A2000, "1.3", 512, 512},
@@ -333,11 +351,29 @@ public:
     if (kickstart_setting == "auto") {
       kickstart_setting = info.default_kickstart;
     }
-    const Kickstart& kickstart = kickstart_for(kickstart_setting);
-    std::optional<std::vector<std::uint8_t>> rom = load_kickstart(kickstart, params.firmware);
-    if (!rom) {
-      throw std::runtime_error(std::string("Missing Amiga firmware: ") + kickstart.description + " (" +
-                               kickstart.firmware_id + ")");
+    // The A1000 can leave Kickstart to its boot ROM, which asks for the Kickstart disk.
+    const bool a1000 = info.model == Model::A1000;
+    std::optional<std::vector<std::uint8_t>> rom;
+    if (!(a1000 && kickstart_setting == "disk")) {
+      const Kickstart& kickstart = kickstart_for(kickstart_setting);
+      rom = load_kickstart(kickstart, params.firmware);
+      if (!rom) {
+        throw std::runtime_error(std::string("Missing Amiga firmware: ") + kickstart.description + " (" +
+                                 kickstart.firmware_id + ")");
+      }
+    }
+    std::optional<std::vector<std::uint8_t>> boot_rom;
+    if (a1000) {
+      boot_rom = load_extended_rom(params.firmware, kA1000BootId, kA1000BootHiId, kA1000BootLoId);
+      if (!boot_rom) {
+        throw std::runtime_error(std::string("Missing Amiga firmware: the Amiga 1000's boot ROM (") + kA1000BootId +
+                                 ", or " + kA1000BootHiId + " and " + kA1000BootLoId + ")");
+      }
+      // Its program is the first 8 KB (the 8 KB dump is just that), which vAmiga mirrors through the ROM's space and
+      // takes for a boot ROM (it makes the WOM) only when it is that small.
+      if (boot_rom->size() > 8192) {
+        boot_rom->resize(8192);
+      }
     }
 
     MachineConfig config;
@@ -357,7 +393,15 @@ public:
     cd32_pads_ = sync.get_string("stick_buttons") == "cd32";
     config.cd32_pads = cd32_pads_;
     const int stick_buttons = cd32_pads_ ? 2 : std::stoi(sync.get_string("stick_buttons"));
-    config.kickstart = std::move(*rom);
+    if (a1000) {
+      config.kickstart = std::move(*boot_rom);
+      if (rom) {
+        config.wom_kickstart = std::move(*rom);
+      }
+    } else {
+      config.kickstart = std::move(*rom);
+    }
+    const std::vector<std::uint8_t>& kickstart_image = a1000 ? config.wom_kickstart : config.kickstart;
     if (info.model == Model::CDTV) {
       auto extended = load_extended_rom(params.firmware, kCdtvRomId, kCdtvHiId, kCdtvLoId);
       if (!extended) {
@@ -375,7 +419,7 @@ public:
       config.a570 = true;
     }
     // The version in the ROM's header (word 6); WHDLoad needs 37 (2.04) or later.
-    kickstart_version_ = config.kickstart.size() > 13 ? (config.kickstart[12] << 8) | config.kickstart[13] : 0;
+    kickstart_version_ = kickstart_image.size() > 13 ? (kickstart_image[12] << 8) | kickstart_image[13] : 0;
     if (params.firmware) {
       for (const WhdloadFile& file : kWhdloadFiles) {
         if (auto bytes = params.firmware(file.firmware_id)) {
@@ -1042,7 +1086,7 @@ public:
         "Commodore Amiga",
         "Amiga",
         "Vitrine contributors; emulation by vAmiga (Dirk W. Hoffmann)",
-        "Commodore's Amiga 500, 500 Plus, 600, 2000, 1200 and 4000, with the OCS, ECS and AGA chipsets, "
+        "Commodore's Amiga 1000, 500, 500 Plus, 600, 2000, 1200 and 4000, with the OCS, ECS and AGA chipsets, "
         "Kickstart 1.2 to 3.1, up to four floppy drives and a hard disk, which can be a WHDLoad pack.",
         "Commodore"};
     return kInfo;
@@ -1060,6 +1104,7 @@ public:
       for (const Kickstart& kickstart : kKickstarts) {
         kickstarts.push_back({kickstart.setting, kickstart.description});
       }
+      kickstarts.push_back({"disk", "From a Kickstart disk (the boot ROM asks for it)"});
       schema.add_enum("kickstart", "Kickstart", "The Kickstart ROM fitted; the default is the model's usual one.",
                       "auto", kickstarts);
       // The AGA machines' ROMs are their own (a 32-bit bus, their hardware): each is offered on its own model only,
@@ -1067,7 +1112,9 @@ public:
       for (const Kickstart& kickstart : kKickstarts) {
         const std::string setting = kickstart.setting;
         if (setting == "1.3") {
-          schema.option_models("kickstart", setting, {"a500", "a500plus", "a600", "a2000", "cdtv"});
+          schema.option_models("kickstart", setting, {"a500", "a1000", "a500plus", "a600", "a2000", "cdtv"});
+        } else if (setting == "1.2") {
+          schema.option_models("kickstart", setting, {"a500", "a1000", "a500plus", "a600", "a2000"});
         } else if (!kickstart.aga) {
           schema.option_models("kickstart", setting, {"a500", "a500plus", "a600", "a2000"});
         } else if (setting == "cd32") {
@@ -1076,6 +1123,9 @@ public:
           schema.option_models("kickstart", setting, {setting.ends_with("a1200") ? "a1200" : "a4000"});
         }
       }
+      // The A1000 alone: its boot ROM loads Kickstart from a disk; a Kickstart chosen above is already in its
+      // writable control store, as after that disk.
+      schema.option_models("kickstart", "disk", {"a1000"});
       schema.add_enum("video", "Video standard", "PAL (50 Hz) or NTSC (60 Hz).", "pal",
                       {{"pal", "PAL"}, {"ntsc", "NTSC"}});
       schema.group("Memory").add_enum("chip_ram", "Chip RAM", "The chip RAM fitted.", "512",
@@ -1086,8 +1136,8 @@ public:
       // add chip RAM instead, up to 2 MB with their 8375 Agnus.
       schema.for_models({"a500", "a2000"});
       schema.option_models("chip_ram", "2048", {"a500plus", "a600", "a1200", "a4000", "cd32"});
-      schema.option_models("chip_ram", "256", {"a500", "a2000"});
-      schema.option_models("chip_ram", "512", {"a500", "a500plus", "a600", "a2000"});
+      schema.option_models("chip_ram", "256", {"a500", "a1000", "a2000"});
+      schema.option_models("chip_ram", "512", {"a500", "a1000", "a500plus", "a600", "a2000"});
       schema.option_models("chip_ram", "1024", {"a500", "a500plus", "a600", "a2000", "cdtv"});
       schema.group("Expansions")
           .add_enum("fast_ram", "Fast RAM",
@@ -1102,7 +1152,7 @@ public:
       schema.group("Drives").add_enum(
           "drives", "Floppy drives", "The floppy drives connected (DF0 is built in; the CDTV's is its external 1011).",
           "1", {{"1", "DF0 only"}, {"2", "DF0 and DF1"}, {"3", "DF0 to DF2"}, {"4", "DF0 to DF3"}});
-      schema.for_models({"a500", "a500plus", "a600", "a2000", "a1200", "a4000", "cdtv"}); // the CD32 has none
+      schema.for_models({"a500", "a1000", "a500plus", "a600", "a2000", "a1200", "a4000", "cdtv"}); // the CD32 has none
       schema.add_enum("hard_disks", "Hard disks",
                       "The hard disk units on the controller: DH0 (which boots, and takes WHDLoad packs) and up to "
                       "three more.",
@@ -1188,6 +1238,11 @@ public:
          "Amiga 500 (512 KB)",
          "The A500 as it came: 512 KB of chip RAM and nothing in the trapdoor.",
          {{"model", SettingValue(std::string("a500"))}, {"slow_ram", SettingValue(std::string("0"))}}},
+        {"a1000",
+         "Amiga 1000",
+         "The first Amiga: 512 KB of chip RAM (with its front expansion) and Kickstart 1.3 in its writable control "
+         "store, as after its Kickstart disk.",
+         {{"model", SettingValue(std::string("a1000"))}}},
         {"a500plus",
          "Amiga 500 Plus",
          "The ECS A500 with Kickstart 2.04 and 1 MB of chip RAM.",

@@ -70,6 +70,23 @@ setting **Clock start** (`rtc_start`, default 1990-01-01 00:00:00), in UTC. The 
 creation time are blanked, so the same machine gives the same bytes. `vitrine-cli verify-determinism` passes on every
 model (test `[amigastate]`).
 
+### The Amiga 1000
+
+The A1000 (2026-12-22) is vAmiga's own (its A1000 preset: the old OCS Agnus, the 8520s, no clock) with its **boot
+ROM** (`amiga.a1000_boot`, MAME's 252179-01 on the even bytes and 252180-01 on the odd, or those two chips; the 8 KB
+dump of its program is known too). Only the program's first 8 KB go to vAmiga, which mirrors it and makes the 256 KB
+writable control store (WOM) only for a ROM that small. Two ways to start, the **Kickstart** setting:
+
+- **1.3 (the default) or 1.2:** the Kickstart is put in the WOM and write-protected before the machine starts, as after
+  its Kickstart disk had been read; Kickstart's insert-disk picture follows. A reset keeps it, as on the machine.
+- **"From a Kickstart disk":** the boot ROM waits (on a grey screen) for a Kickstart disk in DF0 and loads it into the
+  WOM: "KICK" at the start of the first block, the 256 KB image from the second. Tested with a disk made from
+  Kickstart 1.3's ROM (`[amigaboot]`).
+
+512 KB of chip RAM by default (the front expansion most had; 256 KB as sold), two drives (the external 1010), the 1080
+monitor's bezel on Automatic. The WOM is in vAmiga's snapshot with the ROMs. No card for the launcher yet
+(ui/models/README.md).
+
 ### Programmed beams: productivity and the multisyncs
 
 ECS's programmable beam is a vAmiga patch (see [multisync.md](multisync.md)): BEAMCON0's VARBEAMEN with HTOTAL and
@@ -268,7 +285,7 @@ What Vitrine could do (a decision for the user; nothing is built):
 Open items:
 - ~~Exec and trace hooks~~ (done 2026-12-21: a step hook in vAmiga's Moira feeds Lua's exec hook and the trace logger;
   a step hook with the stack pointer and interrupts, as the jukebox's ripper uses, is still to do).
-- **The A1000** (its Kickstart is loaded from disk into the WOM).
+- ~~**The A1000**~~ (done 2026-12-22, below).
 - **AGA:** vAmiga's Lisa is marked partial, its 68020 is table-timed; no AGA regression media yet (vAmigaTS's AGA
   tests are the candidate). The A1200's IDE is vAmiga's generic controller (upstream 6.0b2 has native ATA). The CD32
   and CDTV need Vitrine's own CD hardware ([research/amiga-expansion.md](research/amiga-expansion.md)).
@@ -287,6 +304,8 @@ Open items:
 - **Picture:** the 768x574 window is fixed; vAmiga's own overscan centring and viewport tracking are not used.
 
 ## 1. The machines
+
+(The A500, A500 Plus, A600, A2000, A1000, A1200, A4000, CD32 and CDTV are built; the A3000 is not.)
 
 | Model | Year | CPU | Chipset | Kickstart | Notes |
 |---|---|---|---|---|---|

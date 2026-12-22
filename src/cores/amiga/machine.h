@@ -41,6 +41,10 @@ struct MachineConfig {
   // CDTV's 2.30) at 0xF00000 and its 2 KB of bookmark EEPROM at 0xDC8000; none of the CDTV's own parts (the Fat
   // Agnus, the clock).
   bool a570 = false;
+  // The A1000: `kickstart` is its boot ROM, which reads Kickstart from a disk into the 256 KB writable control store
+  // (WOM) and write-protects it. A Kickstart here is put there and protected before the machine starts, as after its
+  // disk was read (a reset keeps it, as on the machine); empty: the boot ROM asks for the disk.
+  std::vector<std::uint8_t> wom_kickstart;
   // What the real-time clock (the A2000's and A500 Plus's) shows at power-on, in seconds since 1970 (UTC); it counts
   // emulated time from there, never the computer's.
   std::int64_t rtc_start = 0;

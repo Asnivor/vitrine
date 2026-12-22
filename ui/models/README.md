@@ -148,7 +148,8 @@ PC-8001 file there is credited to another website, so its CC0 claim is doubtful)
 FM-77AV, the Sharp MZ-2500 and MZ-2520, the Casio PV-2000, the Philips VG5000 (only close-ups), the Exelvision EXL 100
 (only edge-on under its monitor) and Exeltel. Added 2026-12-21: the Archimedes A5000 and A4000 (only close-ups and the case
 opened), the Amiga 4000 (only on cluttered desks, or a later black clone) and the CDTV (only under its monitor, with
-labels or its remote on top). Also searched without a usable result: the SX-64 (only on a wooden floor or a
+labels or its remote on top). Added 2026-12-22 without a card yet: the Amiga 1000 (the card is to be cut from a
+free photograph; none was fetched in that change). Also searched without a usable result: the SX-64 (only on a wooden floor or a
 cloth that GrabCut can't separate cleanly), the TO9 (Commons' "TO9" is a TO9+), the Ohio Scientific Challenger 1P and
 UK101, the CBM P500 and 700 series, the Philips NMS 8245, the Sony HB-F1XD and HB-F1XV, the X1turbo and the MZ-1500
 (cut off by the frame), the Hector HRX and MX models, the Interact and Victor, and the Microtan's Micron. The Coleco Adam has one model and starts without the picker.

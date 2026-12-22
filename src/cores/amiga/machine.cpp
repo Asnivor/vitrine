@@ -377,6 +377,16 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
   }
   impl_->amiga.rtc.vitrineStart = config.rtc_start;
   emulator.powerOn();
+  if (config.model == Model::A1000 && !config.wom_kickstart.empty() && impl_->amiga.mem.hasWom()) {
+    // the Kickstart in the WOM, write-protected, then the reset that starts it (the boot ROM is no longer seen)
+    auto& mem = impl_->amiga.mem;
+    const auto size = std::min(config.wom_kickstart.size(), static_cast<std::size_t>(mem.getConfig().womSize));
+    std::memcpy(mem.wom, config.wom_kickstart.data(), size);
+    mem.womTraits.invalidate();
+    mem.womIsLocked = true;
+    mem.updateMemSrcTables();
+    emulator.hardReset();
+  }
   emulator.run();
   impl_->empty_audio();
 }

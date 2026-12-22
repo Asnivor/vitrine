@@ -128,7 +128,8 @@ TEST_CASE("Amiga 500: each Kickstart and model starts (local)", "[amiga][amigabo
                                                                            {"a1200", "3.1-a1200"},
                                                                            {"a4000", "3.1-a4000"},
                                                                            {"cd32", "cd32"},
-                                                                           {"cdtv", "1.3"}}) {
+                                                                           {"cdtv", "1.3"},
+                                                                           {"a1000", "1.2"}}) {
     auto session = boot({{"model", model}, {"kickstart", kickstart}});
     // the CD32's and CDTV's own start screens come after their drives' checks
     run(*session, model == "cd32" || model == "cdtv" ? 1500 : 400);
@@ -471,7 +472,7 @@ TEST_CASE("Amiga: every model replays deterministically from a state under rando
   options.firmware = manager.provider(factory.firmware());
   // The input devices' state (the keys held, the mouse, the joystick) and the clock are in the state; the A2000's
   // and A500 Plus's clock counts emulated time.
-  for (const char* model : {"a500", "a500plus", "a600", "a2000", "a1200", "a4000", "cd32", "cdtv"}) {
+  for (const char* model : {"a500", "a1000", "a500plus", "a600", "a2000", "a1200", "a4000", "cd32", "cdtv"}) {
     emu::SettingsValues sync(factory.sync_schema());
     sync.set("model", model);
     host::apply_model_defaults(factory, sync); // as the host gives each model (the CD32's 2 MB, its pad)
@@ -1022,4 +1023,42 @@ TEST_CASE("Amiga: the A570 is offered on the A500 and A500 Plus only, and its pr
   sync.set_from_string("model", "a600");
   host::fit_to_model(factory, sync);
   CHECK(sync.get_string("cd_drive") == "none");
+}
+
+TEST_CASE("Amiga 1000: Kickstart 1.3 in the writable control store draws the insert-disk picture (local)",
+          "[amiga][amigaboot]") {
+  auto session = boot({{"model", "a1000"}});
+  run(*session, 300);
+  CHECK(share(*session, 0xFFFFFFFFu) > 0.5);
+  CHECK(colours(*session).contains(0xFF7777CCu)); // Kickstart 1.3's disk, as on the A500
+  // a reset keeps the Kickstart, as the machine's WOM did
+  auto input = session->make_input();
+  const auto reset = session->controller().find_button("Reset");
+  REQUIRE(reset);
+  input.set_pressed(*reset, true);
+  session->run_frame(input);
+  input.set_pressed(*reset, false);
+  run(*session, 300);
+  CHECK(colours(*session).contains(0xFF7777CCu));
+}
+
+TEST_CASE("Amiga 1000: the boot ROM asks for the Kickstart disk and loads Kickstart from it (local)",
+          "[amiga][amigaboot]") {
+  auto session = boot({{"model", "a1000"}, {"kickstart", "disk"}});
+  run(*session, 600);
+  // the boot ROM waits for the Kickstart disk (on a grey screen): not Kickstart 1.3's insert-disk picture
+  CHECK_FALSE(colours(*session).contains(0xFF7777CCu));
+  // a Kickstart disk: "KICK" in the first block, the 256 KB image from the second
+  static host::FirmwareManager manager(kLocal / "firmware", {});
+  const auto provider = manager.provider(cores::amiga_factory().firmware());
+  const auto kickstart = provider("amiga.kick13");
+  REQUIRE(kickstart.has_value());
+  std::vector<std::uint8_t> disk(901120, 0);
+  std::copy_n("KICK", 4, disk.begin());
+  std::copy(kickstart->begin(), kickstart->end(), disk.begin() + 512);
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  bay->add(0, disk, "Kickstart 1.3.adf");
+  run(*session, 1200);
+  CHECK(colours(*session).contains(0xFF7777CCu)); // Kickstart 1.3 started: its insert-disk picture
 }
