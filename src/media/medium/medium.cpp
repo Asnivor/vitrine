@@ -28,7 +28,7 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
       return cpm;
     }
   }
-  for (const auto open : {open_amiga_dos, open_cbm_dos, open_fat}) {
+  for (const auto open : {open_amiga_dos, open_pfs3, open_cbm_dos, open_fat}) {
     if (auto files = open(source)) {
       return files;
     }

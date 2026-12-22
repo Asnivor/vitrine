@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/filesystems/amiga_dos/amiga_text.h"
 #include "media/filesystems/filing_system.h"
 
 #include <algorithm>
 #include <array>
-#include <chrono>
 #include <format>
 #include <set>
 
@@ -19,21 +19,6 @@ namespace {
 constexpr std::size_t kSecondaryType = 4, kExtension = 8, kHashChain = 16, kName = 80, kDate = 92, kComment = 184,
                       kSize = 188, kProtect = 192, kLastPointer = 204;
 constexpr std::uint32_t kHeader = 2, kList = 16;
-
-std::string latin1(std::span<const std::uint8_t> text) {
-  std::string out;
-  for (const std::uint8_t c : text) {
-    if (c < 0x20 || (c >= 0x7F && c < 0xA0)) {
-      out += std::format("{{{:02X}}}", c);
-    } else if (c < 0x80) {
-      out += static_cast<char>(c);
-    } else {
-      out += static_cast<char>(0xC0 | c >> 6);
-      out += static_cast<char>(0x80 | (c & 0x3F));
-    }
-  }
-  return out;
-}
 
 class AmigaDos : public FilingSystem {
 public:
@@ -119,7 +104,7 @@ public:
         f.size = type == -3 ? word(*e, kSize) : 0;
         f.kind = type == 3 ? "soft link" : type == 4 || type == -4 ? "hard link" : "";
         f.comment = text(*e, kComment, 79);
-        f.attributes = protection(word(*e, kProtect));
+        f.attributes = amiga_protection(word(*e, kProtect));
         f.date = date(*e);
         f.where = at;
         files.push_back(std::move(f));
@@ -200,28 +185,10 @@ private:
   }
   [[nodiscard]] static std::string text(const Block& b, std::size_t from_end, std::size_t longest) {
     const auto at = b.size() - from_end;
-    return latin1(std::span(b).subspan(at + 1, std::min<std::size_t>(b[at], longest)));
-  }
-  [[nodiscard]] static std::string protection(std::uint32_t bits) {
-    // the first four are set to forbid, the rest to say so
-    std::string s;
-    static constexpr std::string_view kLetters = "hsparwed";
-    for (std::size_t i = 0; i < 8; ++i) {
-      const bool set = (bits >> (7 - i) & 1) != 0;
-      s += set == (i < 4) ? kLetters[i] : '-';
-    }
-    return s == "----rwed" ? std::string() : s;
+    return amiga_text(std::span(b).subspan(at + 1, std::min<std::size_t>(b[at], longest)));
   }
   [[nodiscard]] static std::string date(const Block& b) {
-    const auto days = word(b, kDate), minutes = word(b, kDate - 4), ticks = word(b, kDate - 8);
-    if (days == 0 || days > 60000 || minutes >= 1440 || ticks >= 3000) {
-      return {};
-    }
-    const std::chrono::year_month_day d{std::chrono::sys_days{std::chrono::January / 1 / 1978} +
-                                        std::chrono::days{days}};
-    return std::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", static_cast<int>(d.year()),
-                       static_cast<unsigned>(d.month()), static_cast<unsigned>(d.day()), minutes / 60, minutes % 60,
-                       ticks / 50);
+    return amiga_date(word(b, kDate), word(b, kDate - 4), word(b, kDate - 8));
   }
 
   std::shared_ptr<const Source> source_;

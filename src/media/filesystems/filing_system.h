@@ -54,6 +54,7 @@ public:
 [[nodiscard]] std::unique_ptr<FilingSystem> open_cbm_dos(std::shared_ptr<const Source> source);
 [[nodiscard]] std::unique_ptr<FilingSystem> open_fat(std::shared_ptr<const Source> source);
 [[nodiscard]] std::unique_ptr<FilingSystem> open_amiga_dos(std::shared_ptr<const Source> source);
+[[nodiscard]] std::unique_ptr<FilingSystem> open_pfs3(std::shared_ptr<const Source> source);
 // `layout`: the disk's sectors, when they are known; the CPC's formats go by their numbers.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_cpm(std::shared_ptr<const Source> source, const FluxLayout& layout);
 

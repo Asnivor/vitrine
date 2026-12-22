@@ -5,10 +5,13 @@
 # the frontend, so that a program of its own stays possible.
 add_library(vitrine_media STATIC
   filesystems/amiga_dos/amiga_dos.cpp
+  filesystems/amiga_dos/amiga_text.cpp
+  filesystems/amiga_dos/amiga_text.h
   filesystems/cbm_dos/cbm_dos.cpp
   filesystems/cpm/cpm.cpp
   filesystems/fat/fat.cpp
   filesystems/filing_system.h
+  filesystems/pfs3/pfs3.cpp
   medium/medium.cpp
   medium/medium.h
   registry/formats.cpp

@@ -106,6 +106,75 @@ Bytes adf(const Bytes& file) {
   return d;
 }
 
+void be16(Bytes& d, std::size_t at, unsigned v) {
+  d[at] = static_cast<std::uint8_t>(v >> 8);
+  d[at + 1] = static_cast<std::uint8_t>(v);
+}
+
+// A PFS3 volume of 1,000 sectors, its first 100 reserved: a folder "Games" with "One", 700 bytes in two runs, and at
+// the top a hard link to it. The anodes are found through the root block, or through a superindex.
+Bytes pfs3(const Bytes& file, bool superindex) {
+  Bytes d(1000 * 512);
+  const std::size_t root = 1024;
+  put(d, 0, std::string_view("PFS\1", 4));
+  put(d, root, std::string_view("PFS\1", 4));
+  be32(d, root + 4, 0x7F | (superindex ? 0x80 : 0));
+  d[root + 20] = 4;
+  put(d, root + 21, "Work");
+  be32(d, root + 52, 99);
+  be32(d, root + 56, 2);
+  be16(d, root + 64, 1024);
+  be32(d, root + 68, 800);
+  be32(d, root + 72, 50);
+  be32(d, root + 84, 1000);
+  be32(d, root + 88, 10);
+  const auto block = [](std::size_t sector) { return sector * 512; };
+  put(d, block(10), "EX");
+  put(d, block(12), "SB");
+  put(d, block(14), "IB");
+  put(d, block(16), "AB");
+  if (superindex) {
+    be32(d, block(10) + 64, 12);
+    be32(d, block(12) + 12, 14);
+  } else {
+    be32(d, root + 116, 14);
+  }
+  be32(d, block(14) + 12, 16);
+  const auto anode = [&](std::size_t n, std::uint32_t length, std::uint32_t start, std::uint32_t next) {
+    be32(d, block(16) + 16 + 12 * n, length);
+    be32(d, block(16) + 16 + 12 * n + 4, start);
+    be32(d, block(16) + 16 + 12 * n + 8, next);
+  };
+  anode(5, 1, 20, 0);
+  anode(6, 1, 22, 0);
+  anode(7, 1, 500, 8);
+  anode(8, 1, 300, 0);
+  anode(9, 6, 5, 0); // the link: the object's folder, the link's folder
+  const auto entry = [&](std::size_t at, int type, std::uint32_t first, std::size_t size, std::string_view n,
+                         unsigned link) {
+    const std::size_t length = ((20 + n.size()) & ~std::size_t{1}) + (link != 0 ? 4 : 2);
+    d[at] = static_cast<std::uint8_t>(length);
+    d[at + 1] = static_cast<std::uint8_t>(type);
+    be32(d, at + 2, first);
+    be32(d, at + 6, static_cast<std::uint32_t>(size));
+    be16(d, at + 10, 5000);
+    d[at + 17] = static_cast<std::uint8_t>(n.size());
+    put(d, at + 18, n);
+    if (link != 0) {
+      be16(d, at + length - 4, link);
+      be16(d, at + length - 2, 2);
+    }
+    return at + length;
+  };
+  put(d, block(20), "DB");
+  put(d, block(22), "DB");
+  entry(entry(block(20) + 20, 2, 6, 0, "Games", 0), -4, 9, 0, "Link", 7);
+  entry(block(22) + 20, -3, 7, file.size(), "One", 0);
+  std::copy_n(file.begin(), 512, d.begin() + 500 * 512);
+  std::copy(file.begin() + 512, file.end(), d.begin() + 300 * 512);
+  return d;
+}
+
 const media::FilingSystem& files_of(const media::Medium& m) {
   REQUIRE(m.volumes.size() == 1);
   REQUIRE(m.volumes[0].files != nullptr);
@@ -188,6 +257,29 @@ TEST_CASE("Media: an Amiga disk's folders and files", "[media]") {
   CHECK(inside.read(*media::find_file(inside, "S/Startup-Sequence")).bytes == file);
 }
 
+TEST_CASE("Media: a PFS3 volume's folders, files and links", "[media]") {
+  const auto file = pattern(700);
+  for (const bool superindex : {false, true}) {
+    const auto m = media::open_medium(pfs3(file, superindex), "x.hdf");
+    const auto& files = files_of(m);
+    CHECK(files.name() == "PFS3");
+    CHECK(files.label() == "Work");
+    CHECK(files.free_bytes() == 750u * 512);
+    const auto top = files.list();
+    REQUIRE(top.size() == 2);
+    CHECK(top[0].folder);
+    CHECK(top[1].kind == "hard link");
+    CHECK(top[1].size == 700);
+    CHECK(files.read(top[1]).bytes == file);
+    const auto one = media::find_file(files, "games/one");
+    REQUIRE(one);
+    CHECK(one->date == "1991-09-10 00:00:00");
+    const auto data = files.read(*one);
+    CHECK(data.whole());
+    CHECK(data.bytes == file);
+  }
+}
+
 TEST_CASE("Media: a FAT disk's files, and damage that is told", "[media]") {
   const auto program = tos_program(5000);
   const auto image = devices::st_program_disc(program);
@@ -242,6 +334,7 @@ TEST_CASE("Media: images cut short or altered never bring it down", "[media]") {
   const std::vector<std::pair<Bytes, std::string>> images = {
       {d64(pattern(300)), "x.d64"},
       {adf(pattern(700)), "x.adf"},
+      {pfs3(pattern(700), true), "x.hdf"},
       {devices::st_program_disc(tos_program(5000)), "x.st"},
       {devices::plus3dos::make_disk({{"a.bin", devices::plus3dos::FileType::Code, pattern(2000), 32768, 32768}}),
        "x.dsk"}};
