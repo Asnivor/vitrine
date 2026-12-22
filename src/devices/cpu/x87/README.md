@@ -23,9 +23,11 @@
 ## How exact
 
 - Against the x87 unit of an AMD Ryzen 7 5800X, 12 million random instructions on random registers, control words and
-  operands gave no difference in registers, tags, status or memory. The transcendental functions were allowed to differ in the last bit
-  (theirs do from chip to chip), and in the C1 flag, which goes with it. 500 of the recordings are in `tests/`.
-- Here, a transcendental result is worked out in 128 bits and rounded once. Angles are reduced with a pi of 66 bits, as on Intel's chips.
+  operands gave no difference in registers, tags, status or memory. The transcendental functions were allowed to
+  differ in the last bit (theirs do from chip to chip), and in the C1 flag, which goes with it. 500 of the recordings
+  are in `tests/`.
+- Here, a transcendental result is worked out in 128 bits and rounded once. Angles are reduced with a pi of 66 bits,
+  as on Intel's chips.
 - Clocks are typical figures from Intel's manuals, not measured.
 
 ## Limits
