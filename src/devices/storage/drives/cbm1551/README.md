@@ -19,4 +19,14 @@ sense inverted for a moment after a disk change. The mechanism is the shared 154
   TPI; the byte is on the TPI's port B, SYNC on port C bit 6 (low).
 - Port C bit 4 chooses reading (1) or writing (0); writing, port B's output goes onto the disk.
 
-Tests: the C16 core's disk tests (`src/cores/c16/tests`).
+## Tests
+
+`tests/cbm1551_tests.cpp` (`[cbm1551]`), the drive on its own with its DOS (local ROM: they SKIP without it), driven
+through the cable's TPI as the Plus/4's KERNAL drives it (its TCBM routines, $EC8B-$EDF9 in 318005-05: the $55
+check for a drive, the codes $81-$84, DAV on port C bit 6 against ACK on bit 7, the status on port B):
+- the drive found at $FEF0 and not at $FEC0; with its jumper for device 9, at $FEC0 and not at $FEF0;
+- it boots (`73,CBM DOS V2.6 TDISK`); a D64 lists and LOADs; U1 block reads in each zone land on the right
+  half-track; a SAVE writes back (`to_d64`); write protect (port bit 4 and `26, WRITE PROTECT ON`); a second disk
+  with the same ID seen as new; a state saved mid-LOAD carries on to the same bytes, deterministically.
+
+The C16 core's disk tests (`src/cores/c16/tests`) use it in a Plus/4. No fault was found in the 1551 itself.
