@@ -44,9 +44,35 @@ halves).
 
 ## Tests
 
-`src/cores/c64/tests/c64_disk_tests.cpp`:
+`tests/cbm1541_tests.cpp` (`[cbm1541]`), the drive on its own:
+- the head (`CbmGcrHead`) on a D64 made in the test: every sector of tracks 1, 18, 25 and 35 found after its SYNC,
+  its header and data block decoded from GCR with the right track, ID and checksums; a revolution takes 200 ms at
+  each zone's bit rate; the stepper's phases, the stop at track 1 and the rattle of a bump; written bytes read back,
+  and a write-protected disk keeps its bits;
+- the whole drive with its DOS (the 1541-II's ROM and the first 1541's two halves, local: they SKIP without them),
+  on a serial bus driven by hand at the C64 KERNAL's pace (`tests/support/cbm_drive_host.h`): it boots and reports
+  `73,CBM DOS V2.6 1541`; ATN is answered on DATA at once by the hardware; `LOAD"$"` and `LOAD"HELLO"`; a U1 block
+  read of a sector in each speed zone lands the head on the right half-track; a SAVE writes back (`to_d64`) and
+  reads again; a write-protected disk answers `26, WRITE PROTECT ON`; a second disk with the same ID is seen as a
+  new disk; the jumpers make it device 9; a state saved mid-LOAD carries on to the same bytes in another drive, and
+  two drives driven alike stay identical.
+
+`src/cores/c64/tests/c64_disk_tests.cpp` (and the C16, VIC-20 and C128 cores' tests) use it in a machine:
 - a D64 made in the test (a BAM, a directory, one program) round-trips through GCR;
 - with the ROMs, `LOAD "$",8` lists it and `LOAD "HELLO",8` loads and RUNs, on PAL and NTSC.
+
+## Faults found by the tests (2026-12-22)
+
+- **A disk change went unseen.** The DOS notices a new disk only by the write-protect sensor changing, which on the
+  real drive happens as the disk's edge passes the light going in or out. Here the sensor read only the disk's own
+  tab, so swapping one unprotected disk for another with the same ID left the DOS working from the first disk's BAM
+  (a directory showed the old name; a SAVE would have allocated from the wrong BAM). `CbmGcrHead` now keeps the
+  sensor dark for a quarter of a second after an insert or an eject (`write_protect_sensed`), as the 1551's model
+  already did; the 1571 shares it. (State: the `Cbm1541` section is version 3, with the time left.)
+- **The stepper turned from the last phase, not from the head.** Held against the stop at track 1 by the phases of
+  a bump, the head was moved in as soon as the phases came back round, and could finish half a track out. It now
+  turns from the phase of the half-track it is on: the phase beyond track 1 knocks, the opposite one does nothing,
+  and the next pulls it in (the rattle a bump makes).
 
 ## Not yet
 
