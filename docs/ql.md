@@ -7,7 +7,7 @@ settled or open. Status first; the hardware reference follows.
 
 Built. Six models (British, US, German, Spanish, Italian, Greek) and eleven system ROMs start and take typing.
 Microdrives, ROM cartridges, expansion RAM, the Trump Card with its disks, both serial ports and the joysticks work;
-34 titles have been run (§10). Memory timing is within 0.5% of the loops measured on a real QL (§4).
+41 titles have been run (§10). Memory timing is within 0.5% of the loops measured on a real QL (§4).
 
 Left out or open:
 
@@ -220,23 +220,23 @@ lists too, begins $37FB where QDOS looks for $4AFB, so the card's half of it nev
 
 ## 10. Software
 
-Run on the release build and looked at. "Play" means the game's own screen, answering keys.
+Run on the release build and looked at. "Play" means its game is running, past any title screen.
 
 | Title | Medium | Result |
 |---|---|---|
-| Assault and Battery, Bugs & Bombs, Chess, Gunner, M-Cosmic, M-Cruncher, M-Treasure, Pac-Man, Paladin, Space Invaders, Space Pods, SpeedFreaks, Spook, Starport 2001, The Games Cartridge, 3D OXO, Wipeout | microdrive | play |
+| Assault and Battery, Bugs & Bombs, Chess, Froggy, Gunner, M-Cosmic, M-Cruncher, M-Treasure, Pac-Man, Paladin, Q Ball, Space Invaders, Space Pods, SpeedFreaks, Spook, Starport 2001, The Games Cartridge, 3D OXO, Wipeout | microdrive | play |
 | Pudge | microdrive | its demonstration game |
 | QL Metropolis | microdrive | its menu |
 | QL Cavern | microdrive with a Toolkit II cartridge | its menu; it calls ALCHP, which Toolkit II adds |
 | The Pawn | three microdrives | play, after changing cartridges; it resets the machine without its key cartridge in drive 2 |
 | The Pawn | disk | play |
-| Attack of the Things, Froggy, Q Ball, QGames, Space Raid, Starburst, Zapman, Josiah Oobadiah | microdrive | title, instructions or menu; not taken further |
+| Attack of the Things, QGames, Space Raid, Starburst, Zapman, Josiah Oobadiah | microdrive | title, instructions or menu; not taken further |
 | Pitman, QStar 1, P.I. Cole: The Invisible Case | disk | title or language menu; not taken further |
 | Psion Quill, Abacus, Archive, Easel | microdrive and disk | working screen |
 | QL Expert, SPEM demo | microdrive | run |
 | Simulator (Liberation Software) | disk | asks for the time, then stopped on the test's stray keys; not taken further |
 | Toolkit II 2.10 | ROM cartridge | installs |
-| QBert 2 | microdrive | asks "DEVICE?"; not taken further |
+| QBert 2 | microdrive | asks "DEVICE?" (answer `mdv1_`), loads and asks for the game's speed; not taken further |
 
 Cartridges without a `boot` file start with `LRUN mdv1_name_boot`; `DIR mdv1_` gives the name.
 

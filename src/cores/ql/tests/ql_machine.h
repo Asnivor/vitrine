@@ -7,6 +7,7 @@
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
 
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -23,7 +24,7 @@ namespace vitrine::cores::ql {
 // A QL for the tests, driven through its controls as a user would.
 class QlMachine {
 public:
-  explicit QlMachine(const std::map<std::string, std::string>& sync_values) {
+  explicit QlMachine(const std::map<std::string, std::string>& sync_values) : sync_values_(sync_values) {
     const auto& factory = ql_factory();
     static host::FirmwareManager manager(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/firmware", {});
     emu::SettingsValues sync(factory.sync_schema());
@@ -93,13 +94,25 @@ public:
   }
 
   // Past the memory test and "F1 ... monitor / F2 ... TV", with F1.
+  // Without media, a second machine with the same settings takes the first one's state: the start is slow in a debug
+  // build, and the tests that try one thing after another each want a fresh machine.
   void start_basic(int memory_test_frames = kStartFrames) {
+    static std::map<std::map<std::string, std::string>, std::vector<std::byte>> started;
+    const auto known = started.find(sync_values_);
+    if (!has_media_ && known != started.end()) {
+      session_->load_state(known->second);
+      return;
+    }
     run(memory_test_frames);
     press("Key F1");
     run(420); // it looks for a boot program on each drive first
+    if (!has_media_) {
+      started[sync_values_] = session_->save_state();
+    }
   }
 
   void insert(std::string_view slot, std::vector<std::uint8_t> image, const std::string& name) {
+    has_media_ = true;
     session_->insert_media(slot_index(slot), std::move(image), name);
   }
   [[nodiscard]] std::size_t slot_index(std::string_view id) {
@@ -117,6 +130,8 @@ private:
   static constexpr std::string_view kUnshifted = "1234567890-=;',./";
   static constexpr int kStartFrames = 420;
 
+  std::map<std::string, std::string> sync_values_;
+  bool has_media_ = false;
   std::unique_ptr<host::Session> session_;
   std::optional<emu::InputFrame> input_;
 };

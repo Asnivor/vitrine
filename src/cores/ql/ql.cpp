@@ -55,6 +55,7 @@ struct RomPart {
 
 struct RomSet {
   std::string_view setting; // the value of the model's ROM setting
+  std::string_view name;
   std::string_view model;
   std::array<RomPart, 3> parts;
 };
@@ -63,53 +64,66 @@ struct RomSet {
 constexpr RomPart kNoPart{nullptr, nullptr, 0};
 constexpr RomSet kRomSets[] = {
     {"js",
+     "JS",
      "ql",
      {{{"ql.js 0000.ic33", "59fd4372771a630967ee102760f4652904d7d5fa", 0x8000},
        {"ql.js 8000.ic34", "b8c9203026a7de6a44bd0942ec9343e8b222cb41", 0x4000},
        kNoPart}}},
     {"jm",
+     "JM",
      "ql",
      {{{"ql.jm 0000.ic33", "7929e716dfe88318bbe99e34f47d039957fe3cc0", 0x8000},
        {"ql.jm 8000.ic34", "1e7c47a59fc40bd96dfefc2f4d86827c15f0199e", 0x4000},
        kNoPart}}},
     {"ah",
+     "AH",
      "ql",
      {{{"ah.ic33.1", "142d6f01a9621aff5e0ad678bd3cbf5cde0db801", 0x4000},
        {"ah.ic33.2", "ff6f597b30ea03ce480a3d6728fd1d858da34d6a", 0x4000},
        {"ah.ic34", "bdd10d111e7ba488551a27c8d3b2743917ff1307", 0x4000}}}},
     {"tb",
+     "TB",
      "ql",
      {{{"tb.ic33", "7df8028e6671afc4ebd5f65bf6c2d6019181f239", 0x8000},
        {"tb.ic34", "9d6bc0b794541a4cec2203256ae92c7e68d1011d", 0x4000},
        kNoPart}}},
-    {"minerva", "", {{{"minerva.rom", "84a99c4df13b97f90baf1ec8cb6c2e52e3e1bb4d", 0xc000}, kNoPart, kNoPart}}},
+    {"minerva",
+     "Minerva 1.89",
+     "",
+     {{{"minerva.rom", "84a99c4df13b97f90baf1ec8cb6c2e52e3e1bb4d", 0xc000}, kNoPart, kNoPart}}},
     {"jsu",
+     "US (JSU)",
      "ql_us",
      {{{"jsu.ic33", "c06f92eabaf3e6dd298c51cb7f7535d8ef0ef9c5", 0x8000},
        {"jsu.ic34", "9fbc3e42ec463fa42f9c535d63780ff53a9313ec", 0x4000},
        kNoPart}}},
     {"mf",
+     "German (MF)",
      "ql_de",
      {{{"mf.ic33", "d3bcd0614cf9b52e9d7fc2832e11463e5030476b", 0x8000},
        {"mf.ic34", "c3603768c08535c25f077eed02fb80128aff13d9", 0x4000},
        kNoPart}}},
     {"mgg",
+     "German (MGG)",
      "ql_de",
      {{{"mgg.ic33", "cd02a3cd79af90d48b65077d0571efc2f12f146e", 0x8000},
        {"mgg.ic34", "ffc0be9649f26019d7be82925c18dc699259877f", 0x4000},
        kNoPart}}},
     {"mge",
+     "Spanish (MGE)",
      "ql_es",
      {{{"mge.ic33", "bf5af7e53a472d4e9871f182210787d601db0634", 0x8000},
        {"mge.ic34", "bd2868656008de85d7c191598588017ae8aa3339", 0x4000},
        kNoPart}}},
     // The Italian set's first ROM is the Spanish one's.
     {"mgi",
+     "Italian (MGI)",
      "ql_it",
      {{{"mge.ic33", "bf5af7e53a472d4e9871f182210787d601db0634", 0x8000},
        {"mgi.ic34", "162b1052737500f3c13497cdf0f813ba006bdae9", 0x4000},
        kNoPart}}},
     {"efp",
+     "Greek (EFP)",
      "ql_gr",
      {{{"efp.ic33", "43c1e0215cf540cbbda240b1048910ff55681059", 0x8000},
        {"efp.ic34", "f9dc571d2d4f68520b306ecc7516acaeea69ec0d", 0x4000},
@@ -808,7 +822,8 @@ public:
       for (const auto& set : kRomSets) {
         for (const auto& part : set.parts) {
           if (part.file != nullptr) {
-            add(part.file, part.sha1, part.size, std::format("Sinclair QL ROM, {}", part.file), set.setting == "js");
+            add(part.file, part.sha1, part.size, std::format("Sinclair QL {} ROM, {}", set.name, part.file),
+                set.setting == "js");
           }
         }
       }
