@@ -47,8 +47,9 @@ vitrine-cli media extract <file> [path] --to <folder> [--part N]
 | +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers |
 | Acorn DFS | BBC Micro, Electron and Atom; each side of a DSD is a volume |
 | Apple DOS 3.3, ProDOS | 5.25-inch images in either sector order; ProDOS on any disk, with resource forks |
+| Atari DOS 2 | and MyDOS with its folders; ATR and XFD |
 | Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` |
-| ISO 9660 | CDs as ISO or CHD, with Joliet's long names |
+| ISO 9660 | CDs as ISO, CHD, or a cue sheet with its tracks beside it, with Joliet's long names |
 
 Tapes are read the same way. Each file the machine's ROM saved is put together from its header and its blocks, and says so if a
 block is missing or its check is wrong. What a game's own loader reads has no header, and is listed as `block 007`.
@@ -75,8 +76,8 @@ Dragon tapes that end without the end mark.
 
 ## Not yet
 
-- Filing systems: SFS (Amiga), Opus, MDOS, ADFS, HFS Plus, QDOS, Human68k, and the rest of the plan's list.
-- Looking inside MSA, STX, DMS, ATR, ATX, ImageDisk, WOZ and cue sheet images. They are identified only.
+- Filing systems: SFS (Amiga), SpartaDOS, Opus, MDOS, ADFS, HFS Plus, QDOS, Human68k, and the rest of the plan's list.
+- Looking inside DMS, ATX, ImageDisk and WOZ images. They are identified only.
 - Tapes that are recordings of sound (WAV, CSW, WavPack), and the Atari's, the TRS-80's and other machines' tape images.
 - A CHD of a hard disk: it says so, but can't be looked into. DFS disks with 62 files show the first 31.
 - UNI-DOS's folders on a +D disk are listed but not opened.

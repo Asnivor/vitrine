@@ -68,6 +68,8 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 [[nodiscard]] std::unique_ptr<FilingSystem> open_prodos(std::shared_ptr<const Source> source);  // the same
 [[nodiscard]] std::unique_ptr<FilingSystem> open_mac(std::shared_ptr<const Source> source);     // MFS and HFS
 [[nodiscard]] std::unique_ptr<FilingSystem> open_iso9660(std::shared_ptr<const Source> source); // from the disc's start
+// An Atari 8-bit's disk, all of its sectors of one size (the first three padded).
+[[nodiscard]] std::unique_ptr<FilingSystem> open_atari_dos(std::shared_ptr<const Source> source, std::size_t sector);
 // `layout`: the disk's sectors, when they are known; the CPC's formats go by their numbers.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_cpm(std::shared_ptr<const Source> source, const FluxLayout& layout);
 

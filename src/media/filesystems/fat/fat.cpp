@@ -158,9 +158,9 @@ public:
   [[nodiscard]] bool plausible() const {
     const auto fat = source_->bytes(l_.fat, 4);
     // the first byte is the media's, F0 or F8 to FF, and the rest of the two entries is ones; the ST's own formatter
-    // leaves them 0
+    // leaves them 0, and FTL's games all but the first
     const bool begins = (fat[0] >= 0xF8 || fat[0] == 0xF0) && fat[1] == 0xFF;
-    const bool zero = fat[0] == 0 && fat[1] == 0 && fat[2] == 0;
+    const bool zero = (fat[0] == 0 || fat[0] == 0xFF) && fat[1] == 0 && fat[2] == 0;
     if (!begins && !zero) {
       return false;
     }

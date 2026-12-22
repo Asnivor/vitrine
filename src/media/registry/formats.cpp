@@ -103,6 +103,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"d81", "D81", Kind::Disk, "d81", "c64 c128", whole<devices::is_d81>, kBySize},
     Format{"d80", "D80", Kind::Disk, "d80", "pet cbm2", sized<533248>, kBySize},
     Format{"d82", "D82", Kind::Disk, "d82", "pet cbm2", sized<1066496>, kBySize},
+    Format{"xfd", "XFD", Kind::Disk, "xfd", "atari800", sized<92160, 133120, 183936, 184320>, kBySize},
     Format{"adf", "ADF", Kind::Disk, "adf", "amiga", sized<901120, 1802240>, kBySize},
     Format{"trd", "TRD (TR-DOS)", Kind::Disk, "trd", "zxspectrum", probe<devices::is_trd, kContents>,
            "TR-DOS's own sector is where it should be"},
@@ -144,6 +145,10 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "RS-IDE") ? kSignature : kNo; }, kHeader},
     Format{"chd", "CHD", Kind::Cd, "chd", "", [](Data d, std::uint64_t) {
              return starts(d, "MComprHD") ? kSignature : kNo; }, kHeader},
+    Format{"cue", "CD cue sheet", Kind::Cd, "cue", "", [](Data d, std::uint64_t size) {
+             const std::string_view text(reinterpret_cast<const char*>(d.data()), std::min<std::size_t>(d.size(), 4096));
+             return size < 262'144 && text.find("FILE ") != text.npos && text.find("TRACK ") != text.npos ? kSignature : kNo; },
+           "it lists a CD's tracks"},
     Format{"iso", "ISO 9660 CD", Kind::Cd, "iso", "", [](Data d, std::uint64_t) {
              return starts(d, "CD001", 0x8001) ? kSignature : kNo; }, "it has an ISO 9660 volume"},
     // ---- tapes

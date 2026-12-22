@@ -4,7 +4,10 @@
 #include "media/medium/medium.h"
 
 #include "common/compress.h"
+#include "devices/storage/floppy/formats/atarist/st.h"
+#include "devices/storage/floppy/formats/atarist/stx.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
@@ -187,13 +190,31 @@ void decode(Medium& m, const Format& f, const std::vector<std::uint8_t>& data) {
     }
     return;
   }
-  auto flux = flat_image(f.id == "oric" ? devices::load_oric_disk(data) : devices::load_disk_image(data));
+  auto flux = flat_image(f.id == "oric"  ? devices::load_oric_disk(data)
+                         : f.id == "msa" ? devices::load_st(data).disk
+                         : f.id == "stx" ? devices::load_stx(data)
+                         : f.id == "vdk" ? devices::flux_from_vdk(data)
+                                         : devices::load_disk_image(data));
   if (flux.source == nullptr) {
     m.problem = "no sector on it can be read";
     return;
   }
   m.sectors = flux.source;
   m.layout = flux.layout;
+}
+
+// An Atari 8-bit's sectors, all of one size: the first three hold 128 bytes whatever the others do.
+std::shared_ptr<const Source> atari_sectors(std::span<const std::uint8_t> data, std::size_t size) {
+  if (size == 128 || data.size() % size == 0) {
+    return std::make_shared<MemorySource>(std::vector<std::uint8_t>(data.begin(), data.end()));
+  }
+  std::vector<std::uint8_t> out(3 * size);
+  for (std::size_t n = 0; n < 3 && (n + 1) * 128 <= data.size(); ++n) {
+    std::ranges::copy(data.subspan(n * 128, 128), out.begin() + static_cast<std::ptrdiff_t>(n * size));
+  }
+  const auto rest = data.subspan(std::min<std::size_t>(384, data.size()));
+  out.insert(out.end(), rest.begin(), rest.end());
+  return std::make_shared<MemorySource>(std::move(out));
 }
 
 // Puts a match with files that make sense before others that only had the right size.
@@ -204,10 +225,11 @@ void settle(Medium& m) {
   }
   const auto files = m.volumes.front().files->name();
   const auto fits = [&](const Format& f) {
-    static constexpr std::array<std::pair<std::string_view, std::string_view>, 9> kUsual = {
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 10> kUsual = {
         {{"Commodore", "d64 d71 d81 d80 d82"},
          {"AmigaDOS", "adf hdf"},
          {"PFS3", "hdf"},
+         {"Atari DOS", "xfd"},
          {"TR-DOS", "trd"},
          {"+D", "mgt"},
          {"SAM DOS", "mgt"},
@@ -228,7 +250,8 @@ void settle(Medium& m) {
   }
 }
 
-void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const std::vector<std::uint8_t>* data) {
+void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const std::vector<std::uint8_t>* data,
+                 const std::filesystem::path& folder = {}) {
   const auto* f = m.format();
   if (f == nullptr || f->probe == nullptr || m.matches.front().certainty == Certainty::Possible) {
     // nothing sure: an odd size, or another name. Files on it settle the matter.
@@ -266,6 +289,7 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
   if (f->kind == Kind::Tape || f->kind == Kind::QuickDisk) {
     return;
   }
+  std::size_t atari = 0; // an Atari 8-bit's disk: its sectors' size
   try {
     if (f->id == "chd") {
       constexpr std::uint64_t kLargest = 2ull << 30;
@@ -274,17 +298,36 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       }
       m.sectors = std::make_shared<CdSource>(devices::optical::CdImage::from_chd(
           data != nullptr ? *data : whole->bytes(0, static_cast<std::size_t>(whole->size()))));
+    } else if (f->id == "cue" && data != nullptr && !folder.empty()) {
+      m.sectors = std::make_shared<CdSource>(devices::optical::CdImage::from_cue(
+          std::string_view(reinterpret_cast<const char*>(data->data()), data->size()),
+          [&](std::string_view name) -> std::optional<std::vector<std::uint8_t>> {
+            // only the name: a cue sheet from elsewhere may give a whole path
+            const auto file = folder / std::filesystem::path(std::u8string(name.begin(), name.end())).filename();
+            std::error_code none;
+            if (!std::filesystem::is_regular_file(file, none)) {
+              return std::nullopt;
+            }
+            const FileSource track(file);
+            return track.bytes(0, static_cast<std::size_t>(track.size()));
+          }));
     } else if (is_one_of(f->id, {"edsk", "dsk", "hfe", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88", "scl", "trd",
-                                 "g64", "g71", "p64", "oric"})) {
+                                 "g64", "g71", "p64", "oric", "msa", "stx", "vdk"})) {
       if (data != nullptr) {
         decode(m, *f, *data);
       }
+    } else if (f->id == "atr" && data != nullptr) {
+      atari = le16(*data, 4) == 256 ? 256 : 128;
+      m.sectors = atari_sectors(std::span(*data).subspan(16), atari);
+    } else if (f->id == "xfd" && data != nullptr) {
+      atari = data->size() > 133'120 ? 256 : 128;
+      m.sectors = atari_sectors(*data, atari);
     } else if (f->id == "dc42") {
       m.sectors = std::make_shared<PartSource>(whole, 84, be32(whole->bytes(64, 4), 0));
     } else if (f->id == "2mg") {
       const auto h = whole->bytes(0, 64);
       m.sectors = std::make_shared<PartSource>(whole, le32(h, 24), le32(h, 28));
-    } else if (!is_one_of(f->id, {"stx", "msa", "dms", "atr", "atx", "imd", "woz", "vdk", "adz"})) {
+    } else if (!is_one_of(f->id, {"dms", "atx", "imd", "woz", "adz", "cue"})) {
       m.sectors = whole;
     }
   } catch (const std::exception& e) {
@@ -320,14 +363,30 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
     }
     v.source = v.offset == 0 && v.size == m.sectors->size() ? m.sectors
                                                             : std::make_shared<PartSource>(m.sectors, v.offset, v.size);
-    v.files = filing_system(v.source, m.layout);
+    v.files = atari != 0 ? open_atari_dos(v.source, atari) : filing_system(v.source, m.layout);
+    if (v.files == nullptr && m.layout && m.layout->sides == 2 && m.volumes.size() == 1) {
+      // files on one side only, with something of the game's own on the other
+      auto side = std::make_shared<SideSource>(m.sectors, 0,
+                                               static_cast<std::uint64_t>(m.layout->sectors) *
+                                                   static_cast<std::uint64_t>(m.layout->sector_size));
+      auto one = *m.layout;
+      one.sides = 1;
+      if (auto files = filing_system(side, one)) {
+        v.name = "side 0";
+        v.size = side->size();
+        v.source = std::move(side);
+        v.files = std::move(files);
+      }
+    }
   }
   settle(m);
 }
 
 } // namespace
 
-Medium open_medium(std::vector<std::uint8_t> data, std::string name) {
+namespace {
+
+Medium open_held(std::vector<std::uint8_t> data, std::string name, const std::filesystem::path& folder) {
   Medium m;
   m.name = std::move(name);
   m.size = data.size();
@@ -343,8 +402,14 @@ Medium open_medium(std::vector<std::uint8_t> data, std::string name) {
   const auto whole = std::make_shared<MemorySource>(std::move(data));
   const auto bytes = whole->bytes(0, static_cast<std::size_t>(whole->size()));
   m.matches = identify(std::span(bytes).first(std::min(bytes.size(), kProbeBytes)), whole->size(), m.name);
-  look_inside(m, whole, &bytes);
+  look_inside(m, whole, &bytes, folder);
   return m;
+}
+
+} // namespace
+
+Medium open_medium(std::vector<std::uint8_t> data, std::string name) {
+  return open_held(std::move(data), std::move(name), {});
 }
 
 Medium open_medium_file(const std::filesystem::path& path) {
@@ -353,7 +418,8 @@ Medium open_medium_file(const std::filesystem::path& path) {
   const auto text = path.filename().u8string();
   std::string name(text.begin(), text.end());
   if (whole->size() <= kHeld) {
-    return open_medium(whole->bytes(0, static_cast<std::size_t>(whole->size())), std::move(name));
+    return open_held(whole->bytes(0, static_cast<std::size_t>(whole->size())), std::move(name),
+                     std::filesystem::absolute(path).parent_path());
   }
   Medium m;
   m.name = std::move(name);

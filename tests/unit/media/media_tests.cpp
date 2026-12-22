@@ -728,6 +728,51 @@ TEST_CASE("Media: the files on tapes", "[media]") {
   }
 }
 
+TEST_CASE("Media: an Atari 8-bit's disk, in single and double density", "[media]") {
+  const auto file = pattern(300);
+  for (const std::size_t size : {std::size_t{128}, std::size_t{256}}) {
+    const auto place = [&](std::size_t sector) {
+      return 16 + (size == 128 || sector <= 3 ? (sector - 1) * 128 : 384 + (sector - 4) * 256);
+    };
+    Bytes d(place(721));
+    d[0] = 0x96;
+    d[1] = 0x02;
+    d[4] = static_cast<std::uint8_t>(size);
+    d[5] = static_cast<std::uint8_t>(size >> 8);
+    const auto map = place(360);
+    d[map] = 2;
+    d[map + 1] = 0xC3; // 707 sectors, 700 of them free
+    d[map + 2] = 0x02;
+    d[map + 3] = 0xBC;
+    d[map + 4] = 0x02;
+    const auto e = place(361) + 16; // the second entry, after a deleted one
+    d[place(361)] = 0x80;
+    d[e] = 0x62;
+    d[e + 1] = static_cast<std::uint8_t>(size == 128 ? 3 : 2);
+    d[e + 3] = 10;
+    put(d, e + 5, "GAME    BAS");
+    const std::size_t each = size - 3;
+    for (std::size_t n = 0; n * each < 300; ++n) {
+      const auto at = place(10 + n * 7), used = std::min<std::size_t>(each, 300 - n * each);
+      std::copy_n(file.begin() + static_cast<std::ptrdiff_t>(n * each), used,
+                  d.begin() + static_cast<std::ptrdiff_t>(at));
+      d[at + size - 3] = 1 << 2;
+      d[at + size - 2] = static_cast<std::uint8_t>((n + 1) * each < 300 ? 17 + n * 7 : 0);
+      d[at + size - 1] = static_cast<std::uint8_t>(used);
+    }
+    const auto m = media::open_medium(d, "x.atr");
+    const auto& files = files_of(m);
+    CHECK(files.name() == "Atari DOS 2");
+    CHECK(files.free_bytes() == 700 * each);
+    const auto list = files.list();
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].name == "GAME.BAS");
+    CHECK(list[0].attributes == "locked");
+    CHECK(list[0].size == 300);
+    CHECK(files.read(list[0]).bytes == file);
+  }
+}
+
 TEST_CASE("Media: a CD's files", "[media]") {
   const auto file = pattern(3000);
   Bytes d(24 * 2048);
