@@ -74,9 +74,10 @@ applies Vitrine's edits (its `PATCHES` list) and writes `vamiga.cmake`. To chang
   `VitrineBoard`): every autoconfig board unconfigures on a soft reset too (the RESET instruction and the keyboard's
   reset pull the reset line), so a reboot, as LoadModule's, finds them again. `Components/Paula/Paula.cpp`: a reset
   clears the CPU's interrupt lines (a soft reset could come while one was asserted, and a debug assertion fired).
-- `Components/CPU/Moira/Moira.h`, `Moira.cpp`: `vitrineStepHook`, called with each instruction's address before it
-  runs, on the fast path and the slow one (a null check while unset), for the core's exec hook and trace logger. It is
-  not one of Moira's flags, so it never reaches a snapshot.
+- `Components/CPU/Moira/Moira.h`, `Moira.cpp`: `vitrineStepHook`, called with each instruction's address, the stack
+  pointer and whether an interrupt has just been taken (`vitrineInterrupted`, set where `checkForIrq` takes one) before
+  it runs, on the fast path and the slow one (a null check while unset), for the core's exec and step hooks and trace
+  logger. It is not one of Moira's flags, so it never reaches a snapshot.
 
 ## Third-party code inside vAmiga
 

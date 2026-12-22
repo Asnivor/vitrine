@@ -94,6 +94,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/amiga_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/akiko_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/cdtv_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/vamigats_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/acorn/tests/archimedes_format_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/lmc1992/tests/lmc1992_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc68901/tests/mc68901_tests.cpp

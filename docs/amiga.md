@@ -11,7 +11,9 @@ copy of Moira (`src/devices/cpu/m68000/`, passing the whole SingleStepTests suit
 
 What works: the four models and seven Kickstarts as settings, PAL and NTSC, chip and slow RAM, one to four floppy
 drives (two by default, as most Amigas had: an external DF1 on the A500, A500 Plus, A600 and A1200, a second
-internal one in the A2000 and A4000; the CDTV one, its external 1011) with ADF, extended ADF (raw MFM), DMS and IPF images, gzipped ones too (`.adz`) (queues, drive sounds, the
+internal one in the A2000 and A4000; the CDTV one, its external 1011) with ADF, extended ADF (raw MFM), DMS and IPF images, gzipped ones too (`.adz`), an Amiga executable (`.exe`: vAmiga
+writes it to a bootable OFS disk whose startup-sequence runs it) and a 720 KB PC disk image (`.img`, its tracks in the PC's
+MFM, for CrossDOS) (queues, drive sounds, the
 drive light), a hard disk (below), the keyboard (every key, the on-screen A500 keyboard),
 a mouse or joystick in port 1 and a joystick in port 2 (one, two or three buttons, or a CD32 pad; the "Ports"
 settings), the four-player adapter on the parallel port (P3 and P4, wired as Commodore's Amiga Mail IX-1 gives it:
@@ -67,6 +69,23 @@ then drifted from the original and a held key or button could be lost. Vitrine's
 setting **Clock start** (`rtc_start`, default 1990-01-01 00:00:00), in UTC. The snapshot's preview picture and its
 creation time are blanked, so the same machine gives the same bytes. `vitrine-cli verify-determinism` passes on every
 model (test `[amigastate]`).
+
+### The Amiga 1000
+
+The A1000 (2026-12-22) is vAmiga's own (its A1000 preset: the old OCS Agnus, the 8520s, no clock) with its **boot
+ROM** (`amiga.a1000_boot`, MAME's 252179-01 on the even bytes and 252180-01 on the odd, or those two chips; the 8 KB
+dump of its program is known too). Only the program's first 8 KB go to vAmiga, which mirrors it and makes the 256 KB
+writable control store (WOM) only for a ROM that small. Two ways to start, the **Kickstart** setting:
+
+- **1.3 (the default) or 1.2:** the Kickstart is put in the WOM and write-protected before the machine starts, as after
+  its Kickstart disk had been read; Kickstart's insert-disk picture follows. A reset keeps it, as on the machine.
+- **"From a Kickstart disk":** the boot ROM waits (on a grey screen) for a Kickstart disk in DF0 and loads it into the
+  WOM: "KICK" at the start of the first block, the 256 KB image from the second. Tested with a disk made from
+  Kickstart 1.3's ROM (`[amigaboot]`).
+
+512 KB of chip RAM by default (the front expansion most had; 256 KB as sold), two drives (the external 1010), the 1080
+monitor's bezel on Automatic. The WOM is in vAmiga's snapshot with the ROMs. No card for the launcher yet
+(ui/models/README.md).
 
 ### Programmed beams: productivity and the multisyncs
 
@@ -137,10 +156,83 @@ its autoconfig identity, `rtl/cdtv_nvram.v` for the battery RAM, Main_MiSTer's `
   a read command, 500 ms seeks, status-change notices repeated every 250 ms after a disc goes in until a command comes,
   700 ms for a changed disc to settle, play start and end notices (the end one repeated every 60 ms until acknowledged);
   CD audio at single speed, mixed beside Paula at the volume the program set.
-- **No front panel or remote yet:** the CDTV's infrared pad and its front-panel keys (the 6500/1 on the keyboard
-  line) are not modelled; the joystick and mouse ports are.
+- **No front panel or remote yet:** the CDTV's infrared pad and its front-panel keys are not modelled; the joystick
+  and mouse ports are. Looked into 2026-12-22: the remote's infrared is decoded by a MOS 6500/1 (U75, 252609-02) whose
+  program reaches the Amiga only through the keyboard's clock and data lines (MAME's `cdtv_state::rccpu_porta_w`);
+  the final part's ROM is undumped (MAME: NO_DUMP), the only dump is a pre-production player's external EPROM
+  (`cdtv_v1.3-1990-10-01`, local), and MAME leaves the infrared input unconnected. The extended ROM's "CDTV
+  JoyMouse" (inside playerprefs.library) and `cdtv.ihandler` turn what arrives into input events. What the 6500/1
+  sends for each remote key (raw key codes for Play, Stop and the like, the pad's moves in its mouse and joystick
+  modes) is documented nowhere to hand: modelling it means running that pre-production program on a 6502 with the
+  remote's infrared protocol (also undocumented here), or a listing of the codes from a real CDTV. Left open.
 - Turrican, Team Yankee, the Lemmings disc and Barney Bear Goes to School (39 CD audio tracks, played at full volume
   through the DAC and muted between them) boot from Redump's CHDs.
+
+### The A570
+
+The A570 (1992, first called the A690) is the CDTV on an A500's expansion port: the **CD drive** setting (Expansions,
+A500 and A500 Plus; preset "Amiga 500 with the A570") fits it. It is the CDTV's DMAC, TPI and single-speed drive
+(`cores/amiga/cdtv.*`, the same code) with its own ROM, 391298-01, which is the CDTV's extended ROM 2.30 (`amiga.a570`,
+or the CDTV 2.30's two chips `amiga.a570_hi` and `amiga.a570_lo`; cdtv.device 35.14 with the A570's own `a690`
+module), at 0xF00000, where Kickstart 1.3 finds and starts it. Its bookmark memory is two 2 KB EEPROMs at 0xDC8000, one
+on each byte lane, of which the window reaches 1 KB each (MAME's `bus/amiga/cpuslot/a570.cpp`, GPL-2.0-or-later, the
+reference): 2 KB, kept between sessions as `A570-nvram`. None of the CDTV's own parts come with it (the 1 MB Agnus,
+the clock). Not modelled: its socket for 2 MB of RAM (the Fast RAM setting stands in) and its SCSI module. Turrican
+boots from its CDTV disc on an A500 with it (`[amigacdtv]`).
+
+### vAmigaTS as a regression suite
+
+vAmigaTS (GPL-3.0, local only: `VITRINE_VAMIGATS`, else `tests/data/local/amiga/vAmigaTS`, else the references beside
+the work trees, section 4) has, for each test, an ADF that boots on Kickstart 1.3, a RetroShell script and vAmiga's
+own picture of the result (`.raw`: 716 x 285 RGB from hires column 4 x 0x31 and the end of vertical blanking, the
+cutout vAmiga's `RegressionTester` dumps; its author checked them against the real machines' photographs, the `.JPG`
+beside them). `vamigats_tests.cpp` follows each script as far as Vitrine can: the machine (`A500_OCS_1MB` is Vitrine's
+A500 with the A501; `A500_ECS_1MB`, vAmiga's A500 with the 1 MB ECS Agnus, is Vitrine's A2000, the same Agnus and
+Denise on the A2000's board, with its clock), DF0 alone, the waits (PAL frames), a script's own cutout; a script with
+anything else (a 68010, NTSC, collision settings, the joystick, the A500 Plus and A1200 schemes) is skipped. The
+picture is compared pixel for pixel with the reference, the colours as a partition (vAmiga's regression palette is its
+adjusted "colour" one, Vitrine's the plain RGB): each reference colour must be one Vitrine colour and the other way
+round.
+
+- `[amigats]`: a sample, run with the Amiga tests.
+- `[amigats][.slow]`, "the whole suite": every script (or a folder of them, `VITRINE_VAMIGATS_ONLY=Agnus/Copper`), the
+  ones that differ listed, the totals given; hours in a debug build.
+
+First run (2026-12-22, a debug build, the scripts that name their own ADF, all of them `A500_ECS_1MB`): **385 the
+same, 31 different** (the shared-ADF `_ocs`/`_ecs` scripts were found only after it). The differences, not yet looked
+into: Denise's BPLCON1 overscan tests (26 or 27 pixels each, an edge of the cutout), BPLCON0 `modes2b/2c/3c` and
+`invplanes1`, `Denise/Misc/Overscan/overscan2`, Copper `copbpl2` and `copbpl2h`, the POTGO tests `potgo0` to `potgo7`
+(what sits in the ports: Vitrine has a mouse in port 1 and a joystick in port 2), `Misc/Init/Registers/showcia2` and
+`showocs` (power-on register contents), Paula's `dmatim2` and `dmatim6`, and the drive's `step4`. Some will be the
+A2000 standing in for the ECS A500, some Vitrine's own vAmiga patches (programmed blanking, the overlay), some real.
+
+### The Action Replay (not built)
+
+Looked into 2026-12-22 (backlog 18). vAmiga has no freezer cartridge. The ROMs are local (TOSEC: MK I 1.0 and 1.5,
+64 KB; MK II 2.05, 2.12 and 2.14, 128 KB; MK III 3.09 and 3.17, 256 KB; the Action Replay 1200 and Action Cartridge
+Super IV Pro besides). The one usable description of the hardware is MAME's `bus/amiga/cpuslot/action_replay.cpp`
+(GPL-2.0-or-later), and MAME marks it unfinished: the MK I is not implemented at all, the MK II "needs better Copper
+emulation to have a chance at working", the MK III is "not working" (it needs other reset handling), and breakpoints,
+slow motion and the A2000 version are missing. WinUAE's working one is GPL-2.0-only (not portable, rule 3). Without a
+working reference or the cartridge's documentation, building it means reverse-engineering the ROMs' expectations, so
+it is left until one of those is to hand. What MAME gives for the MK II and MK III, as the starting point:
+
+- **The map** (at 0x400000 while the cartridge is visible): its ROM (256 KB; a 128 KB MK II ROM mirrored), a status
+  word at 0x400000/0x400002 (why it was entered: 0 the button, 1 a read of 0xBFE001, 2 a write to 0xBFD100, 3 a
+  reset), a mode register written at 0x400000 (bit 1: freeze on a read of 0xBFE001; bit 0: on a write to 0xBFD100),
+  a "restore" register at 0x400006 that gives chip RAM back, and 64 KB of RAM at 0x440000 (mirrored to 0x47FFFF),
+  only the top 16 KB of it 16 bits wide (the low byte lane has 8 KB).
+- **Freezing:** the button (a control, as asked) pulls the CPU's interrupt lines to level 7; when the CPU then fetches
+  the NMI vector (0x7C, supervisor data), the cartridge maps its ROM over the bottom 256 KB as well as at 0x400000, so
+  the vector and the handler are its own. It hides again (unmaps 0x400000-0x47FFFF) at the first instruction fetched
+  outside its ROM.
+- **Custom registers:** every CPU write to 0xDFF000-0xDFF1FF while it is hidden is copied into its RAM at 0x44F000,
+  which is how it can show and restore the write-only chip registers.
+- **Reset:** after a reset its first sight of a chip RAM write raises the NMI too (its start-up screen).
+
+In vAmiga this would be a Vitrine device consulted at the top of the CPU's memory accesses (a null-pointer test when
+none is fitted), a patch letting Paula's interrupt level be forced to 7, and the cartridge's RAM and registers in the
+state; a sync setting "Cartridge" (A500 and A2000, as backlog 18 says) with the ROM as optional firmware per version.
 
 **States replay exactly with sound and the mouse** (found with the CDTV, true of every model): vAmiga's control port
 measured the first mouse movement after a load from where the mouse had gone since, and a load reset the samplers and
@@ -169,27 +261,90 @@ The disk is the same bytes every time: files go on in path order and vAmiga's fi
 (a Vitrine patch; it used the computer's clock). Tested: Lemmings (LHA), Datastorm and Pinball Dreams (zip) boot to the
 game on an A600 with 2 MB of Fast RAM (`[amigawhd]`). Datastorm, whose IPF hangs (below), runs this way.
 
+### The 14 GB WHDLoad image and its WHD: volume (backlog 35)
+
+Checked 2026-12-22 by reading the image's blocks (read only) with a small script: its RDB (255 heads, 63 sectors,
+1827 cylinders) holds three **PFS3** partitions (`PFS\3`), not FFS:
+
+| Device | Volume | Size | Contents |
+|---|---|---|---|
+| DH0 (bootable) | Workbench | 259 MB | Workbench 3.1 with NewIcons, DOpus, ToolsDaemon and the like; `WHDScripts` (empty) |
+| DH1 | Work | 5977 MB | AmigaE, Desperado, Games, Modules, Samples, Songs, TheRippersKit |
+| DH2 | WHDLoad | 8080 MB | the installed games: `0-9`, `A` to `Z`, `AGA`, `CD32`, `CDTV`, `Demos`, `Foreign` |
+
+The only use of `WHD:` anywhere on DH0 (every file under 64 KB, six folders deep: scripts, icons, prefs) is one line
+of `S:startup-sequence` (not the user-startup, which is empty), just before LoadWB:
+
+    Assign >NIL: BD: WHD:BattleDuel/BattleDuel
+
+and **BattleDuel is on none of the three partitions** (checked two folders deep on each: DH2's `B` holds BattleBound,
+BattleChess and the rest, not BattleDuel). So no assign to one of the image's own partitions would satisfy it: the
+line is left over from the image's original WinUAE setup, where `WHD:` was a host folder holding that one game (its
+`S:ExtractGames` also names a `DH3:`, another device of that setup). Nothing else needs `WHD:`: the games on the
+WHDLoad partition are started from their icons there. Pressing Cancel on the "Please insert volume WHD:" requester
+boots on to the Workbench, as backlog 30 found, and loses nothing.
+
+What Vitrine could do (a decision for the user; nothing is built):
+
+1. **Nothing** (the current state): Cancel once per boot. Since a streamed image is never written (above), editing
+   the startup-sequence in the machine doesn't last beyond the session or a state.
+2. **A second disk named WHD** on DH1 to DH3 (works today): any HDF with a partition whose volume is `WHD` and a
+   `BattleDuel/BattleDuel` folder.
+3. **Changes to a streamed image kept beside it** (a write overlay, e.g. `<image>.vtd`, of the pages written), so the
+   user can edit the line out once. General and useful for every large image, but it makes the medium's content
+   depend on a second file, which movies and the sampled identity must then include.
+4. **A host folder as a drive**, as WinUAE's directory hard drive. vAmiga has no such handler: WinUAE's is a DOS
+   packet handler in 68000 code that traps into the emulator for every packet (`filesys.cpp`, GPL-2.0, not portable),
+   and vAmiga's hard drive controller only reads and writes blocks (its boot ROM loads file systems from the RDB). Two
+   ways:
+   - **a folder copied into an FFS volume when it goes in**, as WHDLoad packs are (`whdload.cpp`, with vAmiga's
+     `FileSystem`): small work (a directory medium in `read_media_files` and the media bay, the volume named after the
+     folder, a size limit, changes not written back), deterministic (the disk is the folder's bytes), and enough for
+     a folder of a few games;
+   - **a live handler**: Vitrine's own 68000 handler in the controller's ROM, talking DOS packets to the host through
+     a register page (as the CDTV's DMAC is reached), with the host folder's state and every open file in the
+     savestate. Feasible in vAmiga's design but a large job, and the movie's determinism would rest on the folder
+     never changing.
+
+   The first is the one to build when the user wants it.
+
 Open items:
 - ~~Exec and trace hooks~~ (done 2026-12-21: a step hook in vAmiga's Moira feeds Lua's exec hook and the trace logger;
-  a step hook with the stack pointer and interrupts, as the jukebox's ripper uses, is still to do).
-- **The A1000** (its Kickstart is loaded from disk into the WOM).
+  the step hook with the stack pointer and the interrupts taken, as the jukebox's ripper uses, done 2026-12-22: Moira
+  marks where it takes an interrupt, and the next instruction, the handler's first, comes with `interrupt` set; the
+  stack pointer is A7, the supervisor's in a handler).
+- ~~**The A1000**~~ (done 2026-12-22, below).
 - **AGA:** vAmiga's Lisa is marked partial, its 68020 is table-timed; no AGA regression media yet (vAmigaTS's AGA
   tests are the candidate). The A1200's IDE is vAmiga's generic controller (upstream 6.0b2 has native ATA). The CD32
   and CDTV need Vitrine's own CD hardware ([research/amiga-expansion.md](research/amiga-expansion.md)).
-- **Other disk formats** vAmiga reads (EXE, IMG) are not offered yet.
+- ~~Other disk formats~~ (done 2026-12-22: EXE and IMG in the floppy drives; vAmiga's IMG is 720 KB only).
 - **IPF:** weak bits (the extended ADF can't carry them), and **Datastorm** (SPS 1555): its loader reads its tracks
   cleanly but keeps re-reading cylinder 1 and recalibrating, the same from a plain ADF of its sectors, so the cause is
   not the IPF conversion.
 - **Hard disks:** a disk over 128 MB would be left out of vAmiga's snapshot, so a state
   could not restore it; every savestate and rewind point carries the whole disk, which is costly for large disks.
-- **vAmigaTS** as a regression suite (section 3).
+- ~~**vAmigaTS** as a regression suite~~ (2026-12-22: `src/cores/amiga/tests/vamigats_tests.cpp`, below).
 - **WHDLoad:** packs with several slaves start the one their icon names; options are passed on only from that icon. A
   pack's disk is built again whenever it goes in, and a savestate carries it whole like any hard disk.
 - **Peripherals** (research 2026-12-20, decided later): the CD32 pad, the four-player parallel adapter, two- and
-  three-button sticks, more hard disks, the Action Replay, a null-modem link; see the backlog.
+  three-button sticks, more hard disks, the Action Replay, a null-modem link; see the backlog. The A570 done
+  2026-12-22 (above); the CDTV's remote is still open (its section).
 - **Picture:** the 768x574 window is fixed; vAmiga's own overscan centring and viewport tracking are not used.
+  Looked into 2026-12-22, not built (a decision for the user): vAmiga tracks the largest display window of each frame
+  (`DeniseDebugger::latchedMaxViewPort`, in super-hires texture columns plus `HBLANK_MIN` x 8, and lines) and its app
+  centres a *zoomed* cutout on it ("Narrow", "Wide", "Extreme", or its own zoom factors), clamped to the visible area
+  (columns 144 to 1816 at PAL, lines 26 to 312). Vitrine's window already is nearly all of that: 1536 columns from 240,
+  and every visible line, so it could move only 68 hires pixels across and not at all down: centring means nothing
+  without a cutout, and a cutout is a smaller picture. Its size changing with the game would undo the steady scale the
+  multisync work gives (one display size for every mode, docs/multisync.md) and change an A/V dump's size mid-run; a
+  fixed cutout (vAmiga's zoom presets) scaled back up is a presenter's job. The way that keeps both: the core reports
+  the tracked window as a cosmetic hint beside its picture (the 768x574 frame unchanged, so states, movies, dumps and
+  the multisync presenter are untouched) and the GUI, on a setting, crops and scales to it with vAmiga's damping (a
+  change at most every 200 ms). Whether dumps should follow the cutout is the user's call.
 
 ## 1. The machines
+
+(The A500, A500 Plus, A600, A2000, A1000, A1200, A4000, CD32 and CDTV are built; the A3000 is not.)
 
 | Model | Year | CPU | Chipset | Kickstart | Notes |
 |---|---|---|---|---|---|

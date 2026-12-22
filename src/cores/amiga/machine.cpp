@@ -20,14 +20,18 @@
 #include "rvlib/Images/ADF/ADFFile.h"
 #include "rvlib/Images/DMS/DMSFile.h"
 #include "rvlib/Images/EADF/EADFFile.h"
+#include "rvlib/Images/EXE/EXEFile.h"
 #include "rvlib/Images/HDF/HDFFile.h"
+#include "rvlib/Images/IMG/IMGFile.h"
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <cstring>
 #include <exception>
 #include <functional>
+#include <stdexcept>
 #include <string_view>
 
 namespace vitrine::cores::amiga {
@@ -77,7 +81,7 @@ std::int16_t to_s16(float sample) {
 struct Machine::Impl {
   vamiga::Emulator emulator;
   vamiga::Amiga& amiga = emulator.main;
-  std::function<void(std::uint32_t)> step_hook; // see Machine::set_step_hook
+  std::function<void(std::uint32_t, std::uint32_t, bool)> step_hook; // see Machine::set_step_hook
   std::vector<std::uint32_t> frame =
       std::vector<std::uint32_t>(static_cast<std::size_t>(Frame::kWidth) * Frame::kMaxHeight);
   std::vector<std::int16_t> audio = std::vector<std::int16_t>(kMaxAudioFramesPerFrame * 2);
@@ -95,6 +99,7 @@ struct Machine::Impl {
   vamiga::Memory::VitrineBusDevice akiko_device{};
   // The CDTV's DMAC (a Zorro board), its battery-backed RAM (nullptr elsewhere).
   std::unique_ptr<Cdtv> cdtv;
+  bool a570 = false; // the DMAC is an A570's
   vamiga::VitrineBoard::Device cdtv_board{};
   vamiga::Memory::VitrineBusDevice cdtv_nvram{};
 
@@ -345,10 +350,13 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
   } else {
     impl_->amiga.mem.loadRom(config.kickstart.data(), static_cast<vamiga::isize>(config.kickstart.size()));
   }
-  if (config.model == Model::CDTV) {
-    emulator.set(vamiga::Opt::AGNUS_REVISION, static_cast<vamiga::i64>(vamiga::AgnusRevision::ECS_1MB));
-    emulator.set(vamiga::Opt::RTC_MODEL, static_cast<vamiga::i64>(vamiga::RTCRevision::OKI));
-    emulator.set(vamiga::Opt::MEM_CHIP_RAM, config.chip_ram_kb);
+  // The CDTV, or an A500 with the A570: the same DMAC, drive and ROM address.
+  if (config.model == Model::CDTV || config.a570) {
+    if (config.model == Model::CDTV) {
+      emulator.set(vamiga::Opt::AGNUS_REVISION, static_cast<vamiga::i64>(vamiga::AgnusRevision::ECS_1MB));
+      emulator.set(vamiga::Opt::RTC_MODEL, static_cast<vamiga::i64>(vamiga::RTCRevision::OKI));
+      emulator.set(vamiga::Opt::MEM_CHIP_RAM, config.chip_ram_kb);
+    }
     if (!config.extended_rom.empty()) {
       impl_->amiga.mem.loadExt(config.extended_rom.data(), static_cast<vamiga::isize>(config.extended_rom.size()));
       emulator.set(vamiga::Opt::MEM_EXT_START, 0xF0);
@@ -357,6 +365,10 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
     impl_->cdtv_board = {impl_.get(),         &Impl::cdtv_read8, &Impl::cdtv_read16, &Impl::cdtv_write8,
                          &Impl::cdtv_write16, Cdtv::kProduct,    Cdtv::kFlags,       Cdtv::kManufacturer};
     impl_->amiga.vitrineBoard.device = &impl_->cdtv_board;
+    impl_->a570 = config.model != Model::CDTV;
+    if (impl_->a570) {
+      impl_->cdtv->set_a570_nvram(); // two 2 KB EEPROMs (AT28C16), one a byte lane, not the CDTV's 16 KB
+    }
     impl_->cdtv_nvram = {impl_.get(), &Impl::nvram_read8, &Impl::nvram_read16, &Impl::nvram_write8,
                          &Impl::nvram_write16};
     impl_->amiga.mem.vitrineDc8 = &impl_->cdtv_nvram;
@@ -365,6 +377,16 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
   }
   impl_->amiga.rtc.vitrineStart = config.rtc_start;
   emulator.powerOn();
+  if (config.model == Model::A1000 && !config.wom_kickstart.empty() && impl_->amiga.mem.hasWom()) {
+    // the Kickstart in the WOM, write-protected, then the reset that starts it (the boot ROM is no longer seen)
+    auto& mem = impl_->amiga.mem;
+    const auto size = std::min(config.wom_kickstart.size(), static_cast<std::size_t>(mem.getConfig().womSize));
+    std::memcpy(mem.wom, config.wom_kickstart.data(), size);
+    mem.womTraits.invalidate();
+    mem.womIsLocked = true;
+    mem.updateMemSrcTables();
+    emulator.hardReset();
+  }
   emulator.run();
   impl_->empty_audio();
 }
@@ -561,8 +583,20 @@ bool starts_with(std::span<const std::uint8_t> image, std::string_view magic) {
                     [](char a, std::uint8_t b) { return static_cast<std::uint8_t>(a) == b; });
 }
 
-// The image by its header: an extended ADF (raw MFM tracks, "UAE-1ADF"), a DMS archive ("DMS!"), else a plain ADF.
-std::unique_ptr<vamiga::FloppyDisk> make_disk(std::span<const std::uint8_t> image) {
+// The largest executable vAmiga puts on a double-density disk (the drives are DD; a bigger one needs an HD disk).
+constexpr std::size_t kMaxExecutableBytes = 853000;
+
+bool ends_with_nocase(std::string_view name, std::string_view suffix) {
+  return name.size() >= suffix.size() &&
+         std::ranges::equal(name.substr(name.size() - suffix.size()), suffix,
+                            [](char a, char b) { return std::tolower(static_cast<unsigned char>(a)) == b; });
+}
+
+// The image by its header: an extended ADF (raw MFM tracks, "UAE-1ADF"), a DMS archive ("DMS!"), an Amiga executable
+// (its hunk header, 0x3F3), which vAmiga puts on a bootable OFS disk with a startup-sequence that runs it; a PC disk
+// image (.img, 720 KB only: vAmiga's IMG is 3.5" DD), its tracks written in the PC's MFM for CrossDOS; else a plain
+// ADF.
+std::unique_ptr<vamiga::FloppyDisk> make_disk(std::span<const std::uint8_t> image, std::string_view name) {
   const auto* data = image.data();
   const auto size = static_cast<vamiga::isize>(image.size());
   if (starts_with(image, "UAE-1ADF") || starts_with(image, "UAE--ADF")) {
@@ -571,14 +605,27 @@ std::unique_ptr<vamiga::FloppyDisk> make_disk(std::span<const std::uint8_t> imag
   if (starts_with(image, "DMS!")) {
     return std::make_unique<vamiga::FloppyDisk>(retro::vault::DMSFile(data, size));
   }
+  if (starts_with(image, std::string_view("\0\0\3\xF3", 4))) {
+    if (image.size() > kMaxExecutableBytes) {
+      throw std::runtime_error("The executable is too big for a floppy disk");
+    }
+    return std::make_unique<vamiga::FloppyDisk>(retro::vault::EXEFile(data, size));
+  }
+  if (image.size() == retro::vault::IMGFile::IMGSIZE_35_DD) {
+    return std::make_unique<vamiga::FloppyDisk>(retro::vault::IMGFile(data, size));
+  }
+  if (ends_with_nocase(name, ".img")) {
+    throw std::runtime_error("Only 720 KB PC disk images (.img) can be read");
+  }
   return std::make_unique<vamiga::FloppyDisk>(retro::vault::ADFFile(data, size));
 }
 
 } // namespace
 
-std::optional<std::string> Machine::insert_disk(int drive, std::span<const std::uint8_t> image, const std::string&) {
+std::optional<std::string> Machine::insert_disk(int drive, std::span<const std::uint8_t> image,
+                                                const std::string& name) {
   try {
-    drive_for(impl_->amiga, drive).insertDisk(make_disk(image));
+    drive_for(impl_->amiga, drive).insertDisk(make_disk(image, name));
     return std::nullopt;
   } catch (const std::exception& error) {
     return std::string(error.what());
@@ -721,12 +768,14 @@ CpuRegisters Machine::registers() const {
   return result;
 }
 
-void Machine::set_step_hook(std::function<void(std::uint32_t pc)> hook) {
+void Machine::set_step_hook(std::function<void(std::uint32_t pc, std::uint32_t sp, bool interrupt)> hook) {
   impl_->step_hook = std::move(hook);
   auto& cpu = impl_->amiga.cpu;
   if (impl_->step_hook) {
     cpu.vitrineStepContext = impl_.get();
-    cpu.vitrineStepHook = [](void* context, vamiga::u32 pc) { static_cast<Impl*>(context)->step_hook(pc); };
+    cpu.vitrineStepHook = [](void* context, vamiga::u32 pc, vamiga::u32 sp, bool interrupt) {
+      static_cast<Impl*>(context)->step_hook(pc, sp, interrupt);
+    };
   } else {
     cpu.vitrineStepHook = nullptr;
     cpu.vitrineStepContext = nullptr;

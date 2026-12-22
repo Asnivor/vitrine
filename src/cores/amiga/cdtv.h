@@ -5,7 +5,8 @@
 // latch and the CD audio volume shifted into port B, the command and answer FIFOs; rtl/cpu_wrapper.v: the DMAC's
 // autoconfig identity; rtl/cdtv_nvram.v: the battery-backed RAM. Main_MiSTer support/minimig/cdtv_cd.cpp
 // (GPL-3.0-or-later): the CD drive (a Matsushita CR-511's commands and answers, its status changes, sector reads at
-// single speed and CD audio).
+// single speed and CD audio). MAME src/devices/bus/amiga/cpuslot/a570.cpp (GPL-2.0-or-later, copyright-holder Dirk
+// Best): the A570's bookmark EEPROMs.
 //
 // The CDTV's DMAC (390563-01), a Zorro II board first in the autoconfig chain, with the TPI and the drive behind it,
 // and the 16 KB battery-backed RAM at 0xDC8000. The drive keeps its own time, stepped once a scanline.
@@ -47,9 +48,12 @@ public:
   void write8(std::uint32_t address, std::uint8_t value);
 
   // The battery-backed RAM at 0xDC8000-0xDCFFFF: 16 KB, one byte per address (the window's lower half repeated).
-  std::uint8_t nvram_read8(std::uint32_t address) const { return nvram_[address & 0x3FFF]; }
+  // The A570's: two 2 KB EEPROMs, one on each byte lane, of which the 0x800 window repeated reaches 1 KB each
+  // (MAME's a570.cpp maps them so), so 2 KB in all.
+  std::uint8_t nvram_read8(std::uint32_t address) const { return nvram_[address & nvram_mask_]; }
   std::uint16_t nvram_read16(std::uint32_t address) const;
-  void nvram_write8(std::uint32_t address, std::uint8_t value) { nvram_[address & 0x3FFF] = value; }
+  void nvram_write8(std::uint32_t address, std::uint8_t value) { nvram_[address & nvram_mask_] = value; }
+  void set_a570_nvram() { nvram_mask_ = 0x7FF; }
   void nvram_write16(std::uint32_t address, std::uint16_t value);
 
   // One scanline of time; true while the DMAC or the TPI asks for an interrupt (INT2).
@@ -61,8 +65,10 @@ public:
 
   void sync_state(emu::StateArchive& archive);
 
-  // The battery RAM's 16 KB, kept between sessions; anything but 16 KB is a fresh battery (zeros).
-  [[nodiscard]] std::vector<std::uint8_t> nvram() const { return {nvram_.begin(), nvram_.end()}; }
+  // The battery RAM's 16 KB (the A570's 2 KB), kept between sessions; any other size is a fresh battery (zeros).
+  [[nodiscard]] std::vector<std::uint8_t> nvram() const {
+    return {nvram_.begin(), nvram_.begin() + static_cast<std::ptrdiff_t>(nvram_mask_ + 1)};
+  }
   void set_nvram(std::span<const std::uint8_t> data);
 
 private:
@@ -139,6 +145,7 @@ private:
   std::uint64_t audio_phase_ = 0;
 
   std::array<std::uint8_t, 16384> nvram_{};
+  std::uint32_t nvram_mask_ = 0x3FFF;
 };
 
 } // namespace vitrine::cores::amiga

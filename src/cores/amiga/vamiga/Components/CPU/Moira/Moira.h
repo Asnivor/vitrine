@@ -451,10 +451,12 @@ public:
      */
     void reset();
 
-    // Vitrine: while set, called with each instruction's address before it runs (the Amiga core's exec hook and
-    // trace logger). Not part of the state, never set by the machine itself.
-    void (*vitrineStepHook)(void *context, u32 pc) = nullptr;
+    // Vitrine: while set, called before each instruction runs with its address, the stack pointer and whether an
+    // interrupt has just been taken (this is its handler's first instruction): the Amiga core's exec and step hooks
+    // and its trace logger. Not part of the state, never set by the machine itself.
+    void (*vitrineStepHook)(void *context, u32 pc, u32 sp, bool interrupt) = nullptr;
     void *vitrineStepContext = nullptr;
+    bool vitrineInterrupted = false;
     
     /** @brief Executes a single instruction
      *

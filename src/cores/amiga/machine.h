@@ -37,6 +37,14 @@ struct MachineConfig {
   std::vector<std::uint8_t> kickstart; // 256 KB or 512 KB
   // The CDTV: its 256 KB extended ROM at 0xF00000 (Kickstart 1.3 is `kickstart`); the DMAC runs the CD drive.
   std::vector<std::uint8_t> extended_rom;
+  // The A570 CD drive on an A500's expansion port: the CDTV's DMAC and drive with its own ROM (`extended_rom`, the
+  // CDTV's 2.30) at 0xF00000 and its 2 KB of bookmark EEPROM at 0xDC8000; none of the CDTV's own parts (the Fat
+  // Agnus, the clock).
+  bool a570 = false;
+  // The A1000: `kickstart` is its boot ROM, which reads Kickstart from a disk into the 256 KB writable control store
+  // (WOM) and write-protects it. A Kickstart here is put there and protected before the machine starts, as after its
+  // disk was read (a reset keeps it, as on the machine); empty: the boot ROM asks for the disk.
+  std::vector<std::uint8_t> wom_kickstart;
   // What the real-time clock (the A2000's and A500 Plus's) shows at power-on, in seconds since 1970 (UTC); it counts
   // emulated time from there, never the computer's.
   std::int64_t rtc_start = 0;
@@ -106,8 +114,8 @@ public:
   [[nodiscard]] std::vector<std::uint8_t> input_latches() const;
   void set_input_latches(std::span<const std::uint8_t> latches);
 
-  // Floppy drives DF0-DF3: an ADF, an extended ADF (raw MFM tracks) or a DMS archive. Returns an error message, or
-  // nothing.
+  // Floppy drives DF0-DF3: an ADF, an extended ADF (raw MFM tracks), a DMS archive, an Amiga executable (put on a
+  // bootable disk that runs it) or a 720 KB PC disk image (.img). Returns an error message, or nothing.
   [[nodiscard]] std::optional<std::string> insert_disk(int drive, std::span<const std::uint8_t> image,
                                                        const std::string& name);
   void eject_disk(int drive);
@@ -152,7 +160,7 @@ public:
   [[nodiscard]] std::string disassemble(std::uint32_t address, int& length) const;
   // While set, called with each instruction's address before it runs (the exec hook and the trace logger). Not part
   // of the state; it must not change the machine. An empty function removes it.
-  void set_step_hook(std::function<void(std::uint32_t pc)> hook);
+  void set_step_hook(std::function<void(std::uint32_t pc, std::uint32_t sp, bool interrupt)> hook);
 
 private:
   struct Impl;

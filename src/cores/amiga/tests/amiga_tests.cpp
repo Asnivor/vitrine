@@ -128,7 +128,8 @@ TEST_CASE("Amiga 500: each Kickstart and model starts (local)", "[amiga][amigabo
                                                                            {"a1200", "3.1-a1200"},
                                                                            {"a4000", "3.1-a4000"},
                                                                            {"cd32", "cd32"},
-                                                                           {"cdtv", "1.3"}}) {
+                                                                           {"cdtv", "1.3"},
+                                                                           {"a1000", "1.2"}}) {
     auto session = boot({{"model", model}, {"kickstart", kickstart}});
     // the CD32's and CDTV's own start screens come after their drives' checks
     run(*session, model == "cd32" || model == "cdtv" ? 1500 : 400);
@@ -332,6 +333,48 @@ TEST_CASE("Amiga: the exec hook and the trace see every instruction while set (l
   CHECK(executed == before);
 }
 
+TEST_CASE(
+    "Amiga: the step hook gives the stack pointer and the interrupts taken, as the jukebox's ripper needs (local)",
+    "[amiga]") {
+  auto session = boot();
+  run(*session, 300); // Kickstart up, its vertical blank interrupt running
+  auto* hooks = session->core().service<emu::ExecHooks>();
+  auto* memory = session->core().service<emu::MemoryDomains>();
+  REQUIRE(hooks != nullptr);
+  REQUIRE(memory != nullptr);
+  emu::MemoryDomain* bus = memory->find("System Bus");
+  REQUIRE(bus != nullptr);
+  // the 68000's autovectors, levels 1 to 7 (0x64 to 0x7C): where an interrupt's handler starts
+  std::set<std::uint64_t> handlers;
+  for (std::uint64_t vector = 0x64; vector <= 0x7C; vector += 4) {
+    handlers.insert(static_cast<std::uint64_t>(bus->peek(vector)) << 24 | bus->peek(vector + 1) << 16 |
+                    bus->peek(vector + 2) << 8 | bus->peek(vector + 3));
+  }
+  std::uint64_t steps = 0;
+  std::uint64_t interrupts = 0;
+  std::uint64_t in_handlers = 0;
+  bool sp_even = true;
+  std::uint64_t supervisor_sr = 0;
+  REQUIRE(hooks->set_step_hook([&](const emu::ExecHooks::Step& step) {
+    ++steps;
+    sp_even = sp_even && step.sp % 2 == 0 && step.sp != 0;
+    if (step.interrupt) {
+      ++interrupts;
+      in_handlers += handlers.contains(step.pc) ? 1 : 0;
+      // the exception frame on the supervisor stack: the status register as it was, then the return address
+      const auto sr = static_cast<std::uint64_t>(bus->peek(step.sp)) << 8 | bus->peek(step.sp + 1);
+      supervisor_sr += (sr & 0x0700) < 0x0700 ? 1 : 0;
+    }
+  }));
+  run(*session, 50);
+  hooks->set_step_hook({});
+  CHECK(steps > 10'000);
+  CHECK(interrupts >= 50); // at least the vertical blank's, every frame
+  CHECK(in_handlers == interrupts);
+  CHECK(supervisor_sr == interrupts);
+  CHECK(sp_even);
+}
+
 TEST_CASE("Amiga CD32: no keyboard as sold, one on the AUX socket when chosen (local)", "[amiga][amigacd32]") {
   {
     auto session = boot({{"model", "cd32"}});
@@ -471,7 +514,7 @@ TEST_CASE("Amiga: every model replays deterministically from a state under rando
   options.firmware = manager.provider(factory.firmware());
   // The input devices' state (the keys held, the mouse, the joystick) and the clock are in the state; the A2000's
   // and A500 Plus's clock counts emulated time.
-  for (const char* model : {"a500", "a500plus", "a600", "a2000", "a1200", "a4000", "cd32", "cdtv"}) {
+  for (const char* model : {"a500", "a1000", "a500plus", "a600", "a2000", "a1200", "a4000", "cd32", "cdtv"}) {
     emu::SettingsValues sync(factory.sync_schema());
     sync.set("model", model);
     host::apply_model_defaults(factory, sync); // as the host gives each model (the CD32's 2 MB, its pad)
@@ -746,11 +789,12 @@ TEST_CASE("Amiga CDTV: Turrican boots from its CHD to the title screen (local)",
   CHECK(session->digest() == expected);
 }
 
-TEST_CASE("Amiga CD32 and CDTV: their NVRAM is kept between sessions as save RAM (local)", "[amiga][amigasaveram]") {
+TEST_CASE("Amiga CD32, CDTV and A570: their NVRAM is kept between sessions as save RAM (local)",
+          "[amiga][amigasaveram]") {
   for (const auto& [model, name, size] : std::vector<std::tuple<std::string, std::string, std::size_t>>{
-           {"cd32", "CD32-nvram", 1024}, {"cdtv", "CDTV-nvram", 16384}}) {
+           {"cd32", "CD32-nvram", 1024}, {"cdtv", "CDTV-nvram", 16384}, {"a570", "A570-nvram", 2048}}) {
     INFO(model);
-    auto session = boot({{"model", model}});
+    auto session = model == "a570" ? boot({{"model", "a500"}, {"cd_drive", "a570"}}) : boot({{"model", model}});
     auto* save_ram = session->core().service<emu::SaveRam>();
     REQUIRE(save_ram != nullptr);
     CHECK(save_ram->save_ram_name() == name);
@@ -934,4 +978,129 @@ TEST_CASE("Amiga: programmed horizontal blanking, on AGA with ECSENA and EXTBLKE
     CHECK((row[340] == 0xFFFF0000u) == !aga);
     CHECK((row[515] == 0xFFFF0000u) == !aga);
   }
+}
+
+namespace {
+
+// A minimal Amiga executable (a hunk file): one code hunk that writes red to COLOR00 for ever.
+std::vector<std::uint8_t> red_executable() {
+  return {
+      0x00, 0x00, 0x03, 0xF3,             // HUNK_HEADER
+      0x00, 0x00, 0x00, 0x00,             // no resident library names
+      0x00, 0x00, 0x00, 0x01,             // one hunk
+      0x00, 0x00, 0x00, 0x00,             // first
+      0x00, 0x00, 0x00, 0x00,             // last
+      0x00, 0x00, 0x00, 0x04,             // its size in longs
+      0x00, 0x00, 0x03, 0xE9,             // HUNK_CODE
+      0x00, 0x00, 0x00, 0x04,             // four longs
+      0x41, 0xF9, 0x00, 0xDF, 0xF1, 0x80, // lea $dff180,a0
+      0x30, 0xBC, 0x0F, 0x00,             // loop: move.w #$0f00,(a0)
+      0x60, 0xFA,                         // bra.s loop
+      0x4E, 0x71, 0x4E, 0x71,             // nop, nop
+      0x00, 0x00, 0x03, 0xF2,             // HUNK_END
+  };
+}
+
+} // namespace
+
+TEST_CASE("Amiga 500: an executable in DF0 goes on a bootable disk that runs it (local)", "[amiga][amigadisk]") {
+  auto session = boot();
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  CHECK(std::ranges::find(bay->slots()[0].extensions, "exe") != bay->slots()[0].extensions.end());
+  bay->add(0, red_executable(), "red.exe");
+  run(*session, 900);
+  // Kickstart 1.3 boots the disk, its startup-sequence runs the program, which paints the background red.
+  CHECK(share(*session, 0xFFFF0000u) > 0.3);
+}
+
+TEST_CASE("Amiga 500: a 720 KB PC disk image (.img) goes in; other sizes are refused (local)", "[amiga][amigadisk]") {
+  auto session = boot();
+  auto* bay = session->core().service<emu::MediaBay>();
+  auto* activity = session->core().service<emu::DriveActivity>();
+  REQUIRE(bay != nullptr);
+  REQUIRE(activity != nullptr);
+  CHECK(std::ranges::find(bay->slots()[0].extensions, "img") != bay->slots()[0].extensions.end());
+  std::vector<std::uint8_t> pc_disk(737280, 0xF6); // a freshly formatted PC disk's filler
+  bay->add(0, pc_disk, "blank.img");
+  run(*session, 50);
+  CHECK(activity->drives().front().disk);
+
+  std::string error;
+  try {
+    bay->add(1, std::vector<std::uint8_t>(1474560, 0xF6), "hd.img");
+  } catch (const std::exception& refused) {
+    error = refused.what();
+  }
+  CHECK(error.find("720 KB") != std::string::npos);
+}
+
+TEST_CASE("Amiga 500 with the A570: Turrican boots from its CDTV disc to the title screen (local)",
+          "[amiga][amigacdtv][.slow]") {
+  const auto chd = kLocal / "amiga/cdtv/Turrican (Germany).chd";
+  if (!std::filesystem::exists(chd)) {
+    SKIP("Missing the local CDTV disc");
+  }
+  auto session = boot({{"model", "a500"}, {"cd_drive", "a570"}});
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  bay->add(slot(*bay, "cd"), read_file(chd), "Turrican (Germany)");
+  // Kickstart 1.3 finds the A570's ROM at 0xF00000, which boots the disc through the DMAC
+  run(*session, 1200);
+  CHECK(colours(*session).size() > 16);
+  const auto state = session->save_state();
+  run(*session, 60);
+  const auto expected = session->digest();
+  session->load_state(state);
+  run(*session, 60);
+  CHECK(session->digest() == expected);
+}
+
+TEST_CASE("Amiga: the A570 is offered on the A500 and A500 Plus only, and its preset is one", "[amiga]") {
+  const auto& factory = cores::amiga_factory();
+  emu::SettingsValues sync(factory.sync_schema());
+  REQUIRE(host::apply_preset(factory, sync, "a500-a570"));
+  CHECK(sync.get_string("cd_drive") == "a570");
+  CHECK(host::fit_to_model(factory, sync).empty());
+  sync.set_from_string("model", "a600");
+  host::fit_to_model(factory, sync);
+  CHECK(sync.get_string("cd_drive") == "none");
+}
+
+TEST_CASE("Amiga 1000: Kickstart 1.3 in the writable control store draws the insert-disk picture (local)",
+          "[amiga][amigaboot]") {
+  auto session = boot({{"model", "a1000"}});
+  run(*session, 300);
+  CHECK(share(*session, 0xFFFFFFFFu) > 0.5);
+  CHECK(colours(*session).contains(0xFF7777CCu)); // Kickstart 1.3's disk, as on the A500
+  // a reset keeps the Kickstart, as the machine's WOM did
+  auto input = session->make_input();
+  const auto reset = session->controller().find_button("Reset");
+  REQUIRE(reset);
+  input.set_pressed(*reset, true);
+  session->run_frame(input);
+  input.set_pressed(*reset, false);
+  run(*session, 300);
+  CHECK(colours(*session).contains(0xFF7777CCu));
+}
+
+TEST_CASE("Amiga 1000: the boot ROM asks for the Kickstart disk and loads Kickstart from it (local)",
+          "[amiga][amigaboot]") {
+  auto session = boot({{"model", "a1000"}, {"kickstart", "disk"}});
+  run(*session, 600);
+  // the boot ROM waits for the Kickstart disk (on a grey screen): not Kickstart 1.3's insert-disk picture
+  CHECK_FALSE(colours(*session).contains(0xFF7777CCu));
+  // a Kickstart disk: "KICK" in the first block, the 256 KB image from the second
+  static host::FirmwareManager manager(kLocal / "firmware", {});
+  const auto provider = manager.provider(cores::amiga_factory().firmware());
+  const auto kickstart = provider("amiga.kick13");
+  REQUIRE(kickstart.has_value());
+  std::vector<std::uint8_t> disk(901120, 0);
+  std::copy_n("KICK", 4, disk.begin());
+  std::copy(kickstart->begin(), kickstart->end(), disk.begin() + 512);
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  bay->add(0, disk, "Kickstart 1.3.adf");
+  run(*session, 1200);
+  CHECK(colours(*session).contains(0xFF7777CCu)); // Kickstart 1.3 started: its insert-disk picture
 }
