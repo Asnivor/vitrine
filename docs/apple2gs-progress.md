@@ -23,6 +23,5 @@ state of the work.
 
 ## Open
 
-- Street Sports Soccer on ROM 03 stops with error `$0301`; it runs on ROM 01.
 - `344s0047.bin`, the Mega II's eight-language character ROM, is not local. The US set stands in.
 - The older `apple2` core draws hi-res colours a quarter turn out (`HCOLOR=1` orange, not green). This core's are right.

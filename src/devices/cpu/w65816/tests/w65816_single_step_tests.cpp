@@ -22,6 +22,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -282,12 +283,26 @@ std::string run_case(TestBus& bus, W65816<TestBus>& cpu, const Case& test) {
   return problem;
 }
 
-// The start of a file, as far as its first `limit` cases can reach: MVN's, the longest, take about 11 KB each.
+// The start of a file: a megabyte at a time until it holds more than `limit` cases. Most take under a kilobyte, but the
+// block moves' about a hundred, and the whole set is 2.5 GB.
 std::string read_file(const std::filesystem::path& path, int limit) {
-  const std::uintmax_t size =
-      std::min<std::uintmax_t>(std::filesystem::file_size(path), limit * std::uintmax_t{16'384});
-  std::string text(static_cast<std::size_t>(size), '\0');
-  std::ifstream(path, std::ios::binary).read(text.data(), static_cast<std::streamsize>(size));
+  constexpr std::string_view kCaseKey = "\"name\"";
+  constexpr std::size_t kChunk = 1 << 20;
+  std::ifstream in(path, std::ios::binary);
+  std::string text;
+  int cases = 0;
+  while (in && cases <= limit) {
+    const std::size_t start = text.size();
+    text.resize(start + kChunk);
+    in.read(text.data() + start, static_cast<std::streamsize>(kChunk));
+    text.resize(start + static_cast<std::size_t>(in.gcount()));
+    // A key cut by the end of the last chunk counts in this one.
+    std::size_t at = start < kCaseKey.size() ? 0 : start - kCaseKey.size() + 1;
+    while ((at = text.find(kCaseKey, at)) != std::string::npos) {
+      ++cases;
+      at += kCaseKey.size();
+    }
+  }
   return text;
 }
 

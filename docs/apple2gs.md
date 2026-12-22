@@ -150,9 +150,9 @@ Many originals take over a minute to load (Taito's about 5,000 frames), as they 
 | Paperboy | 3.5-inch original | 03 | In play |
 | Arkanoid | 3.5-inch original | 03 | Its demonstration game runs |
 | Arkanoid II | 3.5-inch original | 01 | In play |
-| Qix | 3.5-inch original | 01 | In play |
+| Qix | 3.5-inch original | 01 | In play. On 00 its GS/OS asks for ROM 01, which is right |
 | Rastan | two 3.5-inch originals | 01 | In play |
-| Thexder | 3.5-inch original | 01 | In play |
+| Thexder | 3.5-inch original | 01 | In play (on 00, tried as far as its title) |
 | Zany Golf | 3.5-inch original | 01, 03 | In play |
 | Marble Madness | 3.5-inch original | 01 | In play, with the mouse |
 | 4th & Inches | 3.5-inch original | 01 | In play |
@@ -165,14 +165,14 @@ Many originals take over a minute to load (Taito's about 5,000 frames), as they 
 | KABOOM! | hard disk 2MG | 01 | In play |
 | Flapple Bird | 3.5-inch PO | 01 | In play |
 | Night Driver | 3.5-inch PO | 03 | In play |
-| Nucleus, Modulae, Delta, California, Megademo (demos) | 3.5-inch 2MG | 01 | Run with their raster effects and Ensoniq music |
+| Nucleus, Modulae, Delta, California, Megademo (demos) | 3.5-inch 2MG | 01 (Nucleus on 00 too) | Run with their raster effects and Ensoniq music |
 | California Games, Gauntlet | 3.5-inch original | 01 (Gauntlet on 00 too) | Menus and character choice; not taken into play |
 | Silpheed, Captain Blood, Crystal Quest | 3.5-inch original | 01 | Introduction or title |
 | Tunnels of Armageddon | 3.5-inch PO | 01 | Publisher's screen; not taken further |
 | Battle Chess, Tetris, Hostage | 3.5-inch original | 03, 00, 01 | Stop at the question about the manual |
 | Wolfenstein 3D | hard disk 2MG, System 6 on 3.5-inch | 03 | Its window opens in the Finder; not started |
 | Street Sports Soccer | 3.5-inch original | 01 | Up to its joystick prompt |
-| Street Sports Soccer | 3.5-inch original | 03 | **"Unable to run SOCCER Err=$0301".** Cause not found: it may be the game's or ours |
+| Street Sports Soccer | 3.5-inch original | 03 | **"Unable to run SOCCER Err=$0301".** The game asks the Miscellaneous Tools for an identity of type `$4000`; ROM 03's `GetNewID` compares with exactly that value and refuses it, ROM 01's allows it. So a real ROM 03 refuses it too |
 | Choplifter, Serpentine | 5.25-inch WOZ | 00, 01, 03 (Serpentine 01) | **Restart after the title.** Choplifter compares the ROM's reset routine at `$FA62` with an Apple II's and restarts when it differs, so a real IIGS refuses it too. Serpentine does the same thing on the screen; its code was not traced |
 
 Not a title but useful: the 5.25-inch drive's write-protect line reads high while phase 1 is on, and nothing is written
