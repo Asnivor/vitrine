@@ -4,14 +4,19 @@
 # The media library (docs/media-library.md): what an image is, and the files on it. It must never need a core, the host or
 # the frontend, so that a program of its own stays possible.
 add_library(vitrine_media STATIC
+  filesystems/acorn_dfs/acorn_dfs.cpp
   filesystems/amiga_dos/amiga_dos.cpp
   filesystems/amiga_dos/amiga_text.cpp
   filesystems/amiga_dos/amiga_text.h
   filesystems/cbm_dos/cbm_dos.cpp
   filesystems/cpm/cpm.cpp
   filesystems/fat/fat.cpp
+  filesystems/filing_system.cpp
   filesystems/filing_system.h
+  filesystems/iso9660/iso9660.cpp
+  filesystems/mgt/mgt.cpp
   filesystems/pfs3/pfs3.cpp
+  filesystems/trdos/trdos.cpp
   medium/medium.cpp
   medium/medium.h
   registry/formats.cpp

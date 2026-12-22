@@ -49,12 +49,19 @@ public:
   [[nodiscard]] virtual FileData read(const FileEntry& file) const = 0;
 };
 
+// A file that is one piece of the disk.
+[[nodiscard]] FileData read_run(const Source& source, std::uint64_t offset, std::uint64_t size);
+
 // The filing system on `source`, or null if it holds none Vitrine reads. Each is certain of its own: a wrong answer
 // is worse than none.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_cbm_dos(std::shared_ptr<const Source> source);
 [[nodiscard]] std::unique_ptr<FilingSystem> open_fat(std::shared_ptr<const Source> source);
 [[nodiscard]] std::unique_ptr<FilingSystem> open_amiga_dos(std::shared_ptr<const Source> source);
 [[nodiscard]] std::unique_ptr<FilingSystem> open_pfs3(std::shared_ptr<const Source> source);
+[[nodiscard]] std::unique_ptr<FilingSystem> open_acorn_dfs(std::shared_ptr<const Source> source); // one side of a disk
+[[nodiscard]] std::unique_ptr<FilingSystem> open_trdos(std::shared_ptr<const Source> source);
+[[nodiscard]] std::unique_ptr<FilingSystem> open_mgt(std::shared_ptr<const Source> source);
+[[nodiscard]] std::unique_ptr<FilingSystem> open_iso9660(std::shared_ptr<const Source> source); // from the disc's start
 // `layout`: the disk's sectors, when they are known; the CPC's formats go by their numbers.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_cpm(std::shared_ptr<const Source> source, const FluxLayout& layout);
 

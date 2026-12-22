@@ -83,6 +83,25 @@ bool PartSource::read(std::uint64_t offset, std::span<std::uint8_t> out) const {
   return whole_->read(offset_ + offset, out);
 }
 
+std::uint64_t SideSource::size() const {
+  const auto whole = whole_->size(), pair = 2 * track_, rest = whole % pair;
+  const auto own = side_ == 0 ? std::min(rest, track_) : rest - std::min(rest, track_);
+  return whole / pair * track_ + own;
+}
+
+bool SideSource::read(std::uint64_t offset, std::span<std::uint8_t> out) const {
+  bool good = true;
+  while (!out.empty()) {
+    const auto within = offset % track_;
+    const auto count = static_cast<std::size_t>(std::min<std::uint64_t>(out.size(), track_ - within));
+    const auto from = (offset / track_ * 2 + static_cast<std::uint64_t>(side_)) * track_ + within;
+    good = whole_->read(from, out.first(count)) && good;
+    offset += count;
+    out = out.subspan(count);
+  }
+  return good;
+}
+
 FluxImage flat_image(const devices::FluxDisk& disk) {
   struct Track {
     int cylinder, side;

@@ -8,11 +8,13 @@
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
+#include "devices/storage/optical/cd_image/cd_image.h"
 
 #include <algorithm>
 #include <array>
 #include <format>
 #include <set>
+#include <stdexcept>
 
 namespace vitrine::media {
 namespace {
@@ -21,6 +23,34 @@ bool is_one_of(std::string_view id, std::initializer_list<std::string_view> ids)
   return std::ranges::find(ids, id) != ids.end();
 }
 
+// A CD's data sectors, each at its own address; silence reads as unreadable.
+class CdSource : public Source {
+public:
+  explicit CdSource(devices::optical::CdImage disc) : disc_(std::move(disc)) {}
+  [[nodiscard]] std::uint64_t size() const override { return static_cast<std::uint64_t>(disc_.leadout()) * kSector; }
+  bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override {
+    std::array<std::uint8_t, kSector> s = {};
+    bool good = true;
+    while (!out.empty()) {
+      const auto within = static_cast<std::size_t>(offset % kSector);
+      const auto count = std::min(out.size(), kSector - within);
+      const auto lba = static_cast<std::int32_t>(std::min<std::uint64_t>(offset / kSector, 0x7FFFFFFF));
+      if (!disc_.read_data(lba, s)) {
+        s.fill(0);
+        good = false;
+      }
+      std::copy_n(s.begin() + static_cast<std::ptrdiff_t>(within), count, out.begin());
+      out = out.subspan(count);
+      offset += count;
+    }
+    return good;
+  }
+
+private:
+  static constexpr std::size_t kSector = devices::optical::kDataSectorBytes;
+  devices::optical::CdImage disc_;
+};
+
 std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>& source,
                                             const std::optional<FluxLayout>& layout) {
   if (layout) {
@@ -28,7 +58,9 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
       return cpm;
     }
   }
-  for (const auto open : {open_amiga_dos, open_pfs3, open_cbm_dos, open_fat}) {
+  // the surest marks first; DFS has the least of one
+  for (const auto open :
+       {open_iso9660, open_amiga_dos, open_pfs3, open_trdos, open_mgt, open_cbm_dos, open_fat, open_acorn_dfs}) {
     if (auto files = open(source)) {
       return files;
     }
@@ -142,9 +174,18 @@ void settle(Medium& m) {
   }
   const auto files = m.volumes.front().files->name();
   const auto fits = [&](const Format& f) {
-    return files.starts_with("Commodore")  ? is_one_of(f.id, {"d64", "d71", "d81", "d80", "d82"})
-           : files.starts_with("AmigaDOS") ? is_one_of(f.id, {"adf", "hdf"})
-                                           : is_one_of(f.id, {"sectors", "hdf"});
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 9> kUsual = {
+        {{"Commodore", "d64 d71 d81 d80 d82"},
+         {"AmigaDOS", "adf hdf"},
+         {"PFS3", "hdf"},
+         {"TR-DOS", "trd"},
+         {"+D", "mgt"},
+         {"SAM DOS", "mgt"},
+         {"Acorn DFS", "ssd dsd"},
+         {"ISO 9660", "iso"},
+         {"", "sectors hdf"}}};
+    const auto usual = std::ranges::find_if(kUsual, [&](const auto& u) { return files.starts_with(u.first); });
+    return usual->second.find(f.id) != std::string_view::npos;
   };
   auto it = std::ranges::find_if(m.matches, [&](const Match& x) { return fits(*x.format); });
   if (it == m.matches.end()) {
@@ -167,8 +208,10 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       m.volumes.back().size = whole->size();
       m.volumes.back().source = whole;
       m.volumes.back().files = std::move(files);
-      if (std::ranges::none_of(m.matches, [](const Match& x) { return x.format->id == "sectors"; })) {
-        m.matches.push_back({find_format("sectors"), Certainty::Possible, ""});
+      const auto name = m.volumes.back().files->name();
+      const auto* own = find_format(name == "Acorn DFS" ? "ssd" : "sectors");
+      if (std::ranges::none_of(m.matches, [&](const Match& x) { return x.format == own; })) {
+        m.matches.push_back({own, Certainty::Possible, ""}); // the files say it is
       }
       settle(m);
       return;
@@ -178,12 +221,19 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
     m.problem = "Vitrine doesn't know this kind of file";
     return;
   }
-  if (f->kind == Kind::Tape || f->kind == Kind::Cd || f->kind == Kind::QuickDisk) {
+  if (f->kind == Kind::Tape || f->kind == Kind::QuickDisk) {
     return;
   }
   try {
-    if (is_one_of(f->id, {"edsk", "dsk", "hfe", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88", "scl", "trd", "g64",
-                          "g71", "p64", "oric"})) {
+    if (f->id == "chd") {
+      constexpr std::uint64_t kLargest = 2ull << 30;
+      if (data == nullptr && whole->size() > kLargest) {
+        throw std::runtime_error("it is too large to look inside");
+      }
+      m.sectors = std::make_shared<CdSource>(devices::optical::CdImage::from_chd(
+          data != nullptr ? *data : whole->bytes(0, static_cast<std::size_t>(whole->size()))));
+    } else if (is_one_of(f->id, {"edsk", "dsk", "hfe", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88", "scl", "trd",
+                                 "g64", "g71", "p64", "oric"})) {
       if (data != nullptr) {
         decode(m, *f, *data);
       }
@@ -203,11 +253,22 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
     amiga_partitions(m.sectors, m.volumes);
   } else if (f->id == "mbr") {
     pc_partitions(m.sectors, m.volumes);
+  } else if (f->id == "dsd") {
+    for (int side = 0; side < 2; ++side) {
+      auto& v = m.volumes.emplace_back();
+      v.name = side == 0 ? "side 0" : "side 2"; // as DFS numbers its drives
+      v.source = std::make_shared<SideSource>(m.sectors, side, 10 * 256);
+      v.size = v.source->size();
+    }
   } else {
     m.volumes.emplace_back();
     m.volumes.back().size = m.sectors->size();
   }
   for (auto& v : m.volumes) {
+    if (v.source != nullptr) {
+      v.files = open_acorn_dfs(v.source);
+      continue;
+    }
     v.source = v.offset == 0 && v.size == m.sectors->size() ? m.sectors
                                                             : std::make_shared<PartSource>(m.sectors, v.offset, v.size);
     v.files = filing_system(v.source, m.layout);

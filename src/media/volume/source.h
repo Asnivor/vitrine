@@ -69,6 +69,20 @@ private:
   std::uint64_t size_ = 0;
 };
 
+// One side of a disk whose image has the two sides' tracks by turns.
+class SideSource : public Source {
+public:
+  SideSource(std::shared_ptr<const Source> whole, int side, std::uint64_t track_bytes)
+      : whole_(std::move(whole)), side_(side), track_(track_bytes) {}
+  [[nodiscard]] std::uint64_t size() const override;
+  bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override;
+
+private:
+  std::shared_ptr<const Source> whole_;
+  int side_;
+  std::uint64_t track_;
+};
+
 // A partition of another.
 class PartSource : public Source {
 public:

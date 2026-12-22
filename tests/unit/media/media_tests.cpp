@@ -280,6 +280,110 @@ TEST_CASE("Media: a PFS3 volume's folders, files and links", "[media]") {
   }
 }
 
+TEST_CASE("Media: a DFS disk, whole, cut short and two-sided", "[media]") {
+  const auto file = pattern(300);
+  Bytes d(400 * 256);
+  put(d, 0, "MYDISC");
+  put(d, 8, "GAME   $");
+  d[261] = 8;
+  d[262] = 1; // 400 sectors
+  d[263] = 0x90;
+  be16(d, 256 + 8, 0x0019); // &1900, low byte first
+  be16(d, 256 + 10, 0x2380);
+  be16(d, 256 + 12, 0x2C01);
+  d[256 + 15] = 2;
+  std::ranges::copy(file, d.begin() + 512);
+  const auto check = [&](const media::FilingSystem& files) {
+    CHECK(files.name() == "Acorn DFS");
+    CHECK(files.label() == "MYDISC");
+    const auto list = files.list();
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].name == "GAME");
+    CHECK(list[0].kind == "load &1900, run &8023");
+    CHECK(files.read(list[0]).bytes == file);
+  };
+  check(files_of(media::open_medium(d, "x.ssd")));
+  const auto cut = media::open_medium(Bytes(d.begin(), d.begin() + 1024), "x.ssd");
+  CHECK(cut.format()->id == "ssd");
+  check(files_of(cut));
+  Bytes both;
+  for (std::size_t at = 0; at < d.size(); at += 2560) {
+    both.insert(both.end(), 2560, std::uint8_t{0});
+    both.insert(both.end(), d.begin() + static_cast<std::ptrdiff_t>(at),
+                d.begin() + static_cast<std::ptrdiff_t>(at + 2560));
+  }
+  const auto two = media::open_medium(both, "x.dsd");
+  REQUIRE(two.volumes.size() == 2);
+  CHECK(two.volumes[0].files == nullptr);
+  REQUIRE(two.volumes[1].files != nullptr);
+  check(*two.volumes[1].files);
+}
+
+TEST_CASE("Media: a +D disk's files without their headers", "[media]") {
+  const auto file = pattern(700);
+  Bytes d(819200);
+  const auto entry = 256; // the second
+  d[entry] = 4;
+  put(d, entry + 1, "code      ");
+  d[entry + 12] = 2;
+  d[entry + 13] = 4;
+  d[entry + 14] = 1;
+  be16(d, entry + 212, 0xBC02);
+  be16(d, entry + 214, 0x0080);
+  // track 4 of side 0, then the same track of side 1
+  std::copy_n(file.begin(), 501, d.begin() + 8 * 5120 + 9);
+  d[8 * 5120 + 510] = 0x84;
+  d[8 * 5120 + 511] = 1;
+  std::copy(file.begin() + 501, file.end(), d.begin() + 9 * 5120);
+  const auto m = media::open_medium(d, "x.mgt");
+  CHECK(m.matches[0].certainty == Certainty::Contents);
+  const auto& files = files_of(m);
+  const auto list = files.list();
+  REQUIRE(list.size() == 1);
+  CHECK(list[0].name == "code");
+  CHECK(list[0].kind == "CODE 32768,700");
+  const auto data = files.read(list[0]);
+  CHECK(data.whole());
+  CHECK(data.bytes == file);
+}
+
+TEST_CASE("Media: a CD's files", "[media]") {
+  const auto file = pattern(3000);
+  Bytes d(24 * 2048);
+  const auto record = [&](std::size_t at, std::uint8_t where, std::uint32_t size, bool folder, std::string_view name) {
+    const auto length = (33 + name.size() + 1) & ~std::size_t{1};
+    d[at] = static_cast<std::uint8_t>(length);
+    d[at + 2] = where;
+    d[at + 10] = static_cast<std::uint8_t>(size);
+    d[at + 11] = static_cast<std::uint8_t>(size >> 8);
+    d[at + 18] = 94;
+    d[at + 19] = 3;
+    d[at + 20] = 10;
+    d[at + 25] = folder ? 2 : 0;
+    d[at + 32] = static_cast<std::uint8_t>(name.size());
+    put(d, at + 33, name);
+    return at + length;
+  };
+  const std::size_t head = 16 * 2048;
+  d[head] = 1;
+  put(d, head + 1, "CD001");
+  put(d, head + 40, "MYDISC                          ");
+  record(head + 156, 20, 2048, true, std::string_view("\0", 1));
+  d[head + 2048] = 255;
+  put(d, head + 2049, "CD001");
+  record(record(20 * 2048, 20, 2048, true, std::string_view("\0", 1)), 21, 2048, true, "DATA");
+  record(21 * 2048, 22, 3000, false, "README.TXT;1");
+  std::ranges::copy(file, d.begin() + 22 * 2048);
+  const auto m = media::open_medium(d, "x.iso");
+  CHECK(m.format()->id == "iso");
+  const auto& files = files_of(m);
+  CHECK(files.label() == "MYDISC");
+  const auto found = media::find_file(files, "data/readme.txt");
+  REQUIRE(found);
+  CHECK(found->date == "1994-03-10 00:00:00");
+  CHECK(files.read(*found).bytes == file);
+}
+
 TEST_CASE("Media: a FAT disk's files, and damage that is told", "[media]") {
   const auto program = tos_program(5000);
   const auto image = devices::st_program_disc(program);

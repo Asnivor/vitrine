@@ -43,14 +43,17 @@ vitrine-cli media extract <file> [path] --to <folder> [--part N]
 | PFS3 | Amiga partitions, with superindexes, links and large files ([pfs3.md](pfs3.md)) |
 | FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions |
 | CP/M | the CPC's data and system formats, the +3's and the PCW's; +3DOS and AMSDOS headers are explained |
+| TR-DOS | TRD and SCL, and any dump of one |
+| +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers |
+| Acorn DFS | BBC Micro, Electron and Atom; each side of a DSD is a volume |
+| ISO 9660 | CDs as ISO or CHD, with Joliet's long names |
 
 Partition tables: the Amiga's (RDB) and the PC's (MBR, with logical partitions).
 
 ## Not yet
 
-- Filing systems: SFS (Amiga), TR-DOS, +D and SAM DOS, Opus, MDOS, Acorn DFS and ADFS, Apple DOS and ProDOS, HFS, ISO
-  9660, QDOS, Human68k, and the rest of the plan's list.
-- Looking inside MSA, STX, DMS, ATR, ATX, ImageDisk, WOZ and CHD images, and tapes. They are identified only.
-- A CHD is always called a CD, though some are hard disks.
+- Filing systems: SFS (Amiga), Opus, MDOS, ADFS, Apple DOS and ProDOS, HFS, QDOS, Human68k, and the rest of the plan's list.
+- Looking inside MSA, STX, DMS, ATR, ATX, ImageDisk, WOZ and cue sheet images, and tapes. They are identified only.
+- A CHD of a hard disk: it says so, but can't be looked into. DFS disks with 62 files show the first 31.
 - An ADF that boots its own way has no filing system, so it stays *likely*.
 - Changing, converting and creating images, and the screens in Vitrine.
