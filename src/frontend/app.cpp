@@ -13,6 +13,8 @@
 #include "cores/registry.h"
 #include "cores/zxspectrum/media/rzx.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
+#include "frontend/window_chrome.h"
+#include "host/avdump/avi_codec.h"
 #include "host/core_settings.h"
 #include "jukebox/rip/rip.h"
 #include "jukebox/track.h"
@@ -162,6 +164,17 @@ const emu::SettingsSchema& host_schema() {
                "beside it), or as a new file beside it (\"name (written).g64\") when not, or when it came from an "
                "archive. Saved a few seconds after a change and as the machine stops. Never while a movie records "
                "or plays. Off: changes stay in the machine and its savestates only (BizHawk's way).",
+               false);
+    s.add_bool("large_image_changes", "Keep changes to large hard disk images",
+               "What the machine writes to a hard disk image of 256 MB or more is kept in a file beside the image "
+               "(\"name.hdf.vtd\") and put back when the image next goes in. The image itself is left as it was. Never "
+               "while a movie records or plays. Off: changes last until the machine stops, and in its savestates. "
+               "Takes effect when an image next goes in.",
+               true);
+    s.add_bool("large_image_write", "Write those changes into the image too",
+               "As the machine stops, write the changes kept beside a large hard disk image into the image itself. "
+               "There is no backup of the image, and savestates and movies made with it before may no longer load. "
+               "Needs the option above.",
                false);
     return s;
   }();
@@ -355,11 +368,8 @@ bool is_modifier(const std::string& name) {
 } // namespace
 
 App::App(Options options)
-    : host_settings_(host_schema()),
-      view_settings_(view_schema()),
-      devices_settings_(devices_schema()),
-      speed_settings_(speed_schema()),
-      options_(std::move(options)) {
+    : host_settings_(host_schema()), view_settings_(view_schema()), devices_settings_(devices_schema()),
+      speed_settings_(speed_schema()), dump_settings_(host::dump_schema()), options_(std::move(options)) {
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
     throw std::runtime_error(std::string("SDL_Init failed: ") + SDL_GetError());
   }
@@ -376,7 +386,8 @@ App::App(Options options)
   {
     std::vector<std::string> problems;
     host_settings_ = config_.get_settings("host", host_schema(), nullptr);
-    view_settings_ = config_.get_settings("view", view_schema(), nullptr);  // older builds kept device options here
+    dump_settings_ = config_.get_settings("recording", host::dump_schema(), nullptr);
+    view_settings_ = config_.get_settings("view", view_schema(), nullptr); // older builds kept device options here
     if (config_.get_int("devices/keyboard_zoom", -1) >= 0) {
       devices_settings_ = config_.get_settings("devices", devices_schema(), &problems);
     } else {
@@ -471,275 +482,276 @@ App::App(Options options)
                                               }
                                             },
                                         });
-  ui_ = std::make_unique<Ui>(window_, device_, find_ui_dir(),
-                             Ui::Callbacks{
-                                 [this](const std::string& id) { choose_core(id); },
-                                 [this](const std::string& id, const std::string& model) { start_model(id, model); },
-                                 [this] { show_firmware(); },
-                                 [this](const std::string& id, bool clear) { choose_firmware(id, clear); },
-                                 [this] {
-                                   std::filesystem::create_directories(firmware().user_dir());
-                                   const auto url = "file:///" + firmware().user_dir().generic_string();
-                                   SDL_OpenURL(url.c_str());
-                                 },
-                                 [this] { set_state(State::Running); },
-                                 [this] { reset_machine(false); },
-                                 [this] { reset_machine(true); },
-                                 [this] { stop_core(); },
-                                 [this] { running_ = false; },
-                                 [this] { open_settings(); },
-                                 [this] {
-                                   if (state_ == State::Running || state_ == State::Halted) {
-                                     set_state(State::Menu);
-                                   }
-                                 },
-                                 [this] { open_view(); },
-                                 [this] { open_speed(); },
-                                 [this](StatesScreen::Mode mode) { open_states(mode); },
-                                 [this] { open_media(); },
-                                 [this](bool from_power_on) { record_movie(from_power_on); },
-                                 [this] {
-                                   dialogs_->open({{"Vitrine movie", "vtm"}}, data_dir("paths/movies", "movies"),
-                                                  [this](const std::filesystem::path& p) { play_movie(p); });
-                                 },
-                                 [this] { stop_movie(); },
-                                 [this] { record_video(); },
-                                 [this] { stop_video(); },
-                                 [this] { record_vgm(); },
-                                 [this] { debug_->set_visible(!debug_->visible()); },
-                                 [this] { open_box_art(); },
-                                 [this] {
-                                   if (resume_after_viewer_ && state_ == State::Halted) {
-                                     set_state(State::Running);
-                                   }
-                                   resume_after_viewer_ = false;
-                                 },
-                                 [this](const std::string& id, std::optional<std::pair<float, float>> place) {
-                                   set_window_place(id, place);
-                                 },
-                                 [this](const std::string& id) { close_window(id); },
-                                 [this] { toggle_tape_panel(); },
-                                 [this] { toggle_disk_panel(); },
-                                 SettingsScreen::Callbacks{
-                                     [this](const std::string& page, const emu::SettingsValues& values) {
-                                       if (page == "core" && session_) {
-                                         session_->put_settings(values);
-                                         config_.set_settings(core_path(session_->factory().info().id, "settings"),
-                                                              values);
-                                       } else if (page == "host") {
-                                         host_settings_ = values;
-                                         apply_host_settings();
-                                       } else if (page == "view") {
-                                         view_settings_ = values;
-                                         apply_host_settings();
-                                       } else if (page == "devices") {
-                                         devices_settings_ = values;
-                                         update_artwork();
-                                       } else if (page == "speed") {
-                                         speed_settings_ = values;
-                                         apply_speed_settings();
-                                       } else if (page == "sync" && session_) {
-                                         // saved now; any restart of the machine applies it
-                                         host::save_sync_settings(config_, session_->factory(), values);
-                                       }
-                                       save_config();
-                                     },
-                                     [this](const std::string& page, const emu::SettingsValues& values) {
-                                       if (page == "sync" && session_) {
-                                         host::save_sync_settings(config_, session_->factory(), values);
-                                         save_config();
-                                         restart_machine(true);
-                                       }
-                                     },
-                                     [this](const std::string& page, const std::string& name) {
-                                       capture_ = Capture{page, name, host_input_->poll()};
-                                     },
-                                     [this] {
-                                       capture_.reset();
-                                       ui_->show(Ui::Screen::Paused);
-                                     },
-                                 },
-                                 StatesScreen::Callbacks{
-                                     [this](StatesScreen::Mode mode, int slot) {
-                                       current_slot_ = slot;
-                                       if (mode == StatesScreen::Mode::Save) {
-                                         save_slot(slot);
-                                         ui_->show(Ui::Screen::Paused);
-                                       } else if (load_slot(slot)) {
-                                         set_state(State::Running);
-                                       }
-                                     },
-                                     [this] { ui_->show(Ui::Screen::Paused); },
-                                 },
-                                 MediaScreen::Callbacks{
-                                     [this](const std::string& action) { tape_action(action); },
-                                     [this](int slot) { choose_media_file(slot, false); },
-                                     [this](int slot) { choose_media_file(slot, true); },
-                                     [this](int slot) {
-                                       if (session_) {
-                                         session_->eject_media(static_cast<std::size_t>(slot));
-                                         notify("Ejected");
-                                         open_media();
-                                       }
-                                     },
-                                     [this](int slot, int entry) {
-                                       if (session_) {
-                                         session_->select_media(static_cast<std::size_t>(slot), static_cast<std::size_t>(entry));
-                                         open_media();
-                                       }
-                                     },
-                                     [this](int slot, int entry) {
-                                       if (session_) {
-                                         session_->remove_media(static_cast<std::size_t>(slot), static_cast<std::size_t>(entry));
-                                         open_media();
-                                       }
-                                     },
-                                     [this](int slot, int entry) {
-                                       if (const auto* files = recent_entry(slot, entry)) {
-                                         auto set = *files;  // open_media() relists
-                                         insert_media_files(static_cast<std::size_t>(slot), std::move(set));
-                                         open_media();
-                                       }
-                                     },
-                                     [this](int slot, int entry) {
-                                       if (const auto* files = recent_entry(slot, entry)) {
-                                         const auto& info = session_->core().service<emu::MediaBay>()->slots()
-                                                                [static_cast<std::size_t>(slot)];
-                                         host::RecentMedia(config_).remove(session_->factory().info().id, info.id, *files);
-                                         open_media();
-                                       }
-                                     },
-                                     [this](int slot) {
-                                       if (!session_) {
-                                         return;
-                                       }
-                                       const auto now = session_->core().service<emu::MediaBay>()->write_protected(
-                                           static_cast<std::size_t>(slot));
-                                       if (now) {
-                                         session_->set_write_protected(static_cast<std::size_t>(slot), !*now);
-                                         notify(*now ? "Disk writable" : "Disk write-protected");
-                                         open_media();
-                                       }
-                                     },
-                                     [this] { ui_->show(Ui::Screen::Paused); },
-                                 },
-                                 TapePanel::Callbacks{
-                                     [this](int block) {
-                                       const auto* deck = session_ ? session_->core().service<emu::TapeDeckStatus>() : nullptr;
-                                       if (deck != nullptr && block >= 0) {
-                                         session_->seek_media(deck->media_slot(), static_cast<std::size_t>(block));
-                                       }
-                                     },
-                                     [this](const std::string& action) { tape_action(action, false); },
-                                     [this] { open_tape_disk_tool(); },
-                                     [this] { close_window("tape"); },
-                                     [this] { set_window_place("tape", std::nullopt); },
-                                     [this](int index) {
-                                       const auto* deck = session_ ? session_->core().service<emu::TapeDeckStatus>() : nullptr;
-                                       auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
-                                       if (deck != nullptr && bay != nullptr && index >= 0 &&
-                                           static_cast<std::size_t>(index) < bay->queue(deck->media_slot()).size()) {
-                                         session_->select_media(deck->media_slot(), static_cast<std::size_t>(index));
-                                       }
-                                     },
-                                 },
-                                 DiskPanel::Callbacks{
-                                     [this] { close_window("disk"); },
-                                     [this] { set_window_place("disk", std::nullopt); },
-                                     [this](int index) { insert_queued_disk(index); },
-                                     [this](int drive) { disk_panel_drive_ = drive; },
-                                 },
-                                 CartridgePanel::Callbacks{
-                                     [this] { close_window("cartridge"); },
-                                     [this] { set_window_place("cartridge", std::nullopt); },
-                                     [this] {
-                                       if (session_ && press_control("Freeze")) {
-                                         notify("Freeze");
-                                       }
-                                     },
-                                 },
-                                 TapeDiskTool::Callbacks{
-                                     [this](bool insert) { save_tape_disk(insert); },
-                                     [this] {
-                                       tape_disk_plan_.reset();
-                                       tape_disk_snapshot_.reset();
-                                       tape_disk_multiload_.reset();
-                                       if (tape_disk_armed_) {
-                                         if (auto* x = session_ ? session_->core().service<emu::SnapshotExport>() : nullptr) {
-                                           x->arm_load_capture(false);
-                                         }
-                                         tape_disk_armed_ = false;
-                                       }
-                                     },
-                                     [this] { capture_tape_disk(); },
-                                     [this] {
-                                       if (tape_disk_multiload_) {
-                                         auto& o = tape_disk_multiload_->options;
-                                         o.three_and_a_half = !o.three_and_a_half;
-                                         show_tape_disk_capture();
-                                       }
-                                     },
-                                     [this] { capture_tape_disk_loading(); },
-                                 },
-                                 MusicBrowser::Callbacks{
-                                     [this] { stop_music_scan(false); },
-                                     [this](int i) { play_found_tune(i); },
-                                     [this](int i) {
-                                       if (music_scan_ && i >= 0 && static_cast<std::size_t>(i) < music_scan_->selected.size()) {
-                                         music_scan_->selected[static_cast<std::size_t>(i)] =
-                                             !music_scan_->selected[static_cast<std::size_t>(i)];
-                                         show_music_browser();
-                                       }
-                                     },
-                                     [this] { (void)save_found_tunes_ay(); },
-                                     [this] { open_found_tunes(); },
-                                     [this](const std::string& format) { render_found_tunes(format); },
-                                     [this] {
-                                       std::filesystem::create_directories(jukebox_dir());
-                                       const auto url = "file:///" + jukebox_dir().generic_string();
-                                       SDL_OpenURL(url.c_str());
-                                     },
-                                     [this] { stop_music_scan(false); },
-                                 },
-                                 NowPlaying::Callbacks{
-                                     [this](int song) {
-                                       if (session_ && song >= 0) {
-                                         session_->seek_media(0, static_cast<std::size_t>(song));
-                                         set_state(State::Running);
-                                       }
-                                     },
-                                     [this] { step_song(-1); },
-                                     [this] { step_song(1); },
-                                     [this] { step_song(0); },
-                                     [this] { set_state(state_ == State::Running ? State::Halted : State::Running); },
-                                     [this] { save_music_file_as(); },
-                                     [this] { export_current_song(); },
-                                     [this](int song) { add_to_playlist(song); },
-                                     [this] { play_playlist(); },
-                                     [this](int i) {
-                                       if (i >= 0 && static_cast<std::size_t>(i) < playlist_.size()) {
-                                         playlist_.erase(playlist_.begin() + i);
-                                         now_playing_shown_.clear();
-                                       }
-                                     },
-                                     [this](int i) {
-                                       if (i > 0 && static_cast<std::size_t>(i) < playlist_.size()) {
-                                         std::swap(playlist_[static_cast<std::size_t>(i)], playlist_[static_cast<std::size_t>(i) - 1]);
-                                         now_playing_shown_.clear();
-                                       }
-                                     },
-                                     [this] { save_playlist(); },
-                                     [this] { export_playlist(); },
-                                     [this] {
-                                       playlist_.clear();
-                                       now_playing_shown_.clear();
-                                     },
-                                     [this] { choose_music_scan_file(); },
-                                     [this](int ch) { change_channel(ch, 0, true, false); },
-                                     [this](int ch, int step) { change_channel(ch, step, false, false); },
-                                     [this](int ch) { change_channel(ch, 0, false, true); },
-                                 },
-                             });
+  ui_ = std::make_unique<Ui>(
+      window_, device_, find_ui_dir(),
+      Ui::Callbacks{
+          [this](const std::string& id) { choose_core(id); },
+          [this](const std::string& id, const std::string& model) { start_model(id, model); },
+          [this] { show_firmware(); },
+          [this](const std::string& id, bool clear) { choose_firmware(id, clear); },
+          [this] {
+            std::filesystem::create_directories(firmware().user_dir());
+            const auto url = "file:///" + firmware().user_dir().generic_string();
+            SDL_OpenURL(url.c_str());
+          },
+          [this] { set_state(State::Running); },
+          [this] { reset_machine(false); },
+          [this] { reset_machine(true); },
+          [this] { stop_core(); },
+          [this] { running_ = false; },
+          [this] { open_settings(); },
+          [this] {
+            if (state_ == State::Running || state_ == State::Halted) {
+              set_state(State::Menu);
+            }
+          },
+          [this] { open_view(); },
+          [this] { open_speed(); },
+          [this](StatesScreen::Mode mode) { open_states(mode); },
+          [this] { open_media(); },
+          [this](bool from_power_on) { record_movie(from_power_on); },
+          [this] {
+            dialogs_->open({{"Vitrine movie", "vtm"}}, data_dir("paths/movies", "movies"),
+                           [this](const std::filesystem::path& p) { play_movie(p); });
+          },
+          [this] { stop_movie(); },
+          [this] { record_video(); },
+          [this] { stop_video(); },
+          [this] { record_vgm(); },
+          [this] { open_recording_settings(); },
+          [this] { get_ffmpeg(); },
+          [this] { debug_->set_visible(!debug_->visible()); },
+          [this] { open_box_art(); },
+          [this] {
+            if (resume_after_viewer_ && state_ == State::Halted) {
+              set_state(State::Running);
+            }
+            resume_after_viewer_ = false;
+          },
+          [this](const std::string& id, std::optional<std::pair<float, float>> place) { set_window_place(id, place); },
+          [this](const std::string& id) { close_window(id); },
+          [this] { toggle_tape_panel(); },
+          [this] { toggle_disk_panel(); },
+          SettingsScreen::Callbacks{
+              [this](const std::string& page, const emu::SettingsValues& values) {
+                if (page == "core" && session_) {
+                  session_->put_settings(values);
+                  config_.set_settings(core_path(session_->factory().info().id, "settings"), values);
+                } else if (page == "host") {
+                  host_settings_ = values;
+                  apply_host_settings();
+                } else if (page == "recording") {
+                  dump_settings_ = values;
+                } else if (page == "view") {
+                  view_settings_ = values;
+                  apply_host_settings();
+                } else if (page == "devices") {
+                  devices_settings_ = values;
+                  update_artwork();
+                } else if (page == "speed") {
+                  speed_settings_ = values;
+                  apply_speed_settings();
+                } else if (page == "sync" && session_) {
+                  // saved now; any restart of the machine applies it
+                  host::save_sync_settings(config_, session_->factory(), values);
+                }
+                save_config();
+              },
+              [this](const std::string& page, const emu::SettingsValues& values) {
+                if (page == "sync" && session_) {
+                  host::save_sync_settings(config_, session_->factory(), values);
+                  save_config();
+                  restart_machine(true);
+                }
+              },
+              [this](const std::string& page, const std::string& name) {
+                capture_ = Capture{page, name, host_input_->poll()};
+              },
+              [this] {
+                capture_.reset();
+                ui_->show(Ui::Screen::Paused);
+              },
+          },
+          StatesScreen::Callbacks{
+              [this](StatesScreen::Mode mode, int slot) {
+                current_slot_ = slot;
+                if (mode == StatesScreen::Mode::Save) {
+                  save_slot(slot);
+                  ui_->show(Ui::Screen::Paused);
+                } else if (load_slot(slot)) {
+                  set_state(State::Running);
+                }
+              },
+              [this] { ui_->show(Ui::Screen::Paused); },
+          },
+          MediaScreen::Callbacks{
+              [this](const std::string& action) { tape_action(action); },
+              [this](int slot) { choose_media_file(slot, false); },
+              [this](int slot) { choose_media_file(slot, true); },
+              [this](int slot) {
+                if (session_) {
+                  session_->eject_media(static_cast<std::size_t>(slot));
+                  notify("Ejected");
+                  open_media();
+                }
+              },
+              [this](int slot, int entry) {
+                if (session_) {
+                  session_->select_media(static_cast<std::size_t>(slot), static_cast<std::size_t>(entry));
+                  open_media();
+                }
+              },
+              [this](int slot, int entry) {
+                if (session_) {
+                  session_->remove_media(static_cast<std::size_t>(slot), static_cast<std::size_t>(entry));
+                  open_media();
+                }
+              },
+              [this](int slot, int entry) {
+                if (const auto* files = recent_entry(slot, entry)) {
+                  auto set = *files; // open_media() relists
+                  insert_media_files(static_cast<std::size_t>(slot), std::move(set));
+                  open_media();
+                }
+              },
+              [this](int slot, int entry) {
+                if (const auto* files = recent_entry(slot, entry)) {
+                  const auto& info = session_->core().service<emu::MediaBay>()->slots()[static_cast<std::size_t>(slot)];
+                  host::RecentMedia(config_).remove(session_->factory().info().id, info.id, *files);
+                  open_media();
+                }
+              },
+              [this](int slot) {
+                if (!session_) {
+                  return;
+                }
+                const auto now =
+                    session_->core().service<emu::MediaBay>()->write_protected(static_cast<std::size_t>(slot));
+                if (now) {
+                  session_->set_write_protected(static_cast<std::size_t>(slot), !*now);
+                  notify(*now ? "Disk writable" : "Disk write-protected");
+                  open_media();
+                }
+              },
+              [this] { ui_->show(Ui::Screen::Paused); },
+          },
+          TapePanel::Callbacks{
+              [this](int block) {
+                const auto* deck = session_ ? session_->core().service<emu::TapeDeckStatus>() : nullptr;
+                if (deck != nullptr && block >= 0) {
+                  session_->seek_media(deck->media_slot(), static_cast<std::size_t>(block));
+                }
+              },
+              [this](const std::string& action) { tape_action(action, false); },
+              [this] { open_tape_disk_tool(); },
+              [this] { close_window("tape"); },
+              [this] { set_window_place("tape", std::nullopt); },
+              [this](int index) {
+                const auto* deck = session_ ? session_->core().service<emu::TapeDeckStatus>() : nullptr;
+                auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+                if (deck != nullptr && bay != nullptr && index >= 0 &&
+                    static_cast<std::size_t>(index) < bay->queue(deck->media_slot()).size()) {
+                  session_->select_media(deck->media_slot(), static_cast<std::size_t>(index));
+                }
+              },
+          },
+          DiskPanel::Callbacks{
+              [this] { close_window("disk"); },
+              [this] { set_window_place("disk", std::nullopt); },
+              [this](int index) { insert_queued_disk(index); },
+              [this](int drive) { disk_panel_drive_ = drive; },
+          },
+          CartridgePanel::Callbacks{
+              [this] { close_window("cartridge"); },
+              [this] { set_window_place("cartridge", std::nullopt); },
+              [this] {
+                if (session_ && press_control("Freeze")) {
+                  notify("Freeze");
+                }
+              },
+          },
+          TapeDiskTool::Callbacks{
+              [this](bool insert) { save_tape_disk(insert); },
+              [this] {
+                tape_disk_plan_.reset();
+                tape_disk_snapshot_.reset();
+                tape_disk_multiload_.reset();
+                if (tape_disk_armed_) {
+                  if (auto* x = session_ ? session_->core().service<emu::SnapshotExport>() : nullptr) {
+                    x->arm_load_capture(false);
+                  }
+                  tape_disk_armed_ = false;
+                }
+              },
+              [this] { capture_tape_disk(); },
+              [this] {
+                if (tape_disk_multiload_) {
+                  auto& o = tape_disk_multiload_->options;
+                  o.three_and_a_half = !o.three_and_a_half;
+                  show_tape_disk_capture();
+                }
+              },
+              [this] { capture_tape_disk_loading(); },
+          },
+          MusicBrowser::Callbacks{
+              [this] { stop_music_scan(false); },
+              [this](int i) { play_found_tune(i); },
+              [this](int i) {
+                if (music_scan_ && i >= 0 && static_cast<std::size_t>(i) < music_scan_->selected.size()) {
+                  music_scan_->selected[static_cast<std::size_t>(i)] =
+                      !music_scan_->selected[static_cast<std::size_t>(i)];
+                  show_music_browser();
+                }
+              },
+              [this] { (void)save_found_tunes_ay(); },
+              [this] { open_found_tunes(); },
+              [this](const std::string& format) { render_found_tunes(format); },
+              [this] {
+                std::filesystem::create_directories(jukebox_dir());
+                const auto url = "file:///" + jukebox_dir().generic_string();
+                SDL_OpenURL(url.c_str());
+              },
+              [this] { stop_music_scan(false); },
+          },
+          NowPlaying::Callbacks{
+              [this](int song) {
+                if (session_ && song >= 0) {
+                  session_->seek_media(0, static_cast<std::size_t>(song));
+                  set_state(State::Running);
+                }
+              },
+              [this] { step_song(-1); },
+              [this] { step_song(1); },
+              [this] { step_song(0); },
+              [this] { set_state(state_ == State::Running ? State::Halted : State::Running); },
+              [this] { save_music_file_as(); },
+              [this] { export_current_song(); },
+              [this](int song) { add_to_playlist(song); },
+              [this] { play_playlist(); },
+              [this](int i) {
+                if (i >= 0 && static_cast<std::size_t>(i) < playlist_.size()) {
+                  playlist_.erase(playlist_.begin() + i);
+                  now_playing_shown_.clear();
+                }
+              },
+              [this](int i) {
+                if (i > 0 && static_cast<std::size_t>(i) < playlist_.size()) {
+                  std::swap(playlist_[static_cast<std::size_t>(i)], playlist_[static_cast<std::size_t>(i) - 1]);
+                  now_playing_shown_.clear();
+                }
+              },
+              [this] { save_playlist(); },
+              [this] { export_playlist(); },
+              [this] {
+                playlist_.clear();
+                now_playing_shown_.clear();
+              },
+              [this] { choose_music_scan_file(); },
+              [this](int ch) { change_channel(ch, 0, true, false); },
+              [this](int ch, int step) { change_channel(ch, step, false, false); },
+              [this](int ch) { change_channel(ch, 0, false, true); },
+          },
+      });
   SDL_ShowWindow(window_);
   ui_->set_menu_key(hotkeys_.primary(Hotkey::Menu));
   if (!startup_notice.empty()) {
@@ -780,6 +792,7 @@ App::App(Options options)
 }
 
 App::~App() {
+  ffmpeg_progress_.cancel = true; // its thread is waited for as ffmpeg_download_ goes
   stop_music_scan(true);
   save_movie();
   if (dumper_) {
@@ -795,7 +808,8 @@ App::~App() {
   save_config();
   keep_save_ram();
   keep_written_media();
-  debug_->attach(nullptr);  // before the machine it may be tracing goes
+  keep_image_changes(true);
+  debug_->attach(nullptr); // before the machine it may be tracing goes
   session_.reset();
   host_input_.reset();
   audio_.reset();
@@ -830,6 +844,7 @@ void App::save_config() {
   hotkeys_.save(config_);
   config_.set_settings("host", host_settings_);
   config_.set_settings("view", view_settings_);
+  config_.set_settings("recording", dump_settings_);
   config_.set_settings("devices", devices_settings_);
   config_.set_settings("speed", speed_settings_);
   config_.set_int("states/slot", current_slot_);
@@ -848,6 +863,7 @@ void App::save_config() {
 int App::run() {
   last_ticks_ns_ = SDL_GetTicksNS();
   start_ns_ = last_ticks_ns_;
+  ui_->set_ffmpeg_missing(ffmpeg_path().empty());
   // The machine's own thread (docs/emulation-thread.md). The main loop holds its lock through each pass, all but the
   // wait for the display (render()); the thread runs the frames while it can (emulation_step()).
   emu_thread_ = std::make_unique<frontend::EmulationThread>(
@@ -887,6 +903,7 @@ int App::run() {
       set_mouse_captured(false);
     }
     dialogs_->pump();
+    update_ffmpeg_download();
     if (lua_) {
       lua_->tick();
       if (const auto code = lua_->exit_code(); code && !lua_->running()) {
@@ -938,12 +955,13 @@ int App::run() {
 }
 
 // Whether the emulation thread runs the frames now: in plain play. The VSync throttle runs a frame per display refresh
-// (the main loop's own pace); a Lua script and the dev options that act on the GUI from inside a frame keep everything
-// on one thread; a stopped debugger stops the frames.
+// (the main loop's own pace); a recording of the display draws it each frame; a Lua script and the dev options that act
+// on the GUI from inside a frame keep everything on one thread; a stopped debugger stops the frames.
 bool App::threaded_emulation() const {
   return emu_thread_ && session_ && state_ == State::Running && speed_settings_.get_bool("emulation_thread") &&
-         speed_settings_.get_string("throttle") != "vsync" && !lua_ && !options_.pause_at &&
-         options_.click_keys.empty() && options_.drag_window.empty() && !(debug_ && debug_->stopped());
+         speed_settings_.get_string("throttle") != "vsync" && !lua_ && !(dumper_ && dump_display_) &&
+         !options_.pause_at && options_.click_keys.empty() && options_.drag_window.empty() &&
+         !(debug_ && debug_->stopped());
 }
 
 // The emulation thread's step, with the lock held: the frames due now. It asks again in a millisecond.
@@ -1545,14 +1563,17 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   host::SessionOptions session_options;
   session_options.firmware = firmware_->provider(factory->firmware());
   session_options.message = [this](std::string_view m) { notify(std::string(m)); };
-  debug_->attach(nullptr);  // before the machine it may be tracing goes
-  finish_vgm();  // (it reads the old machine)
+  session_options.image_changes = image_changes_policy();
+  debug_->attach(nullptr); // before the machine it may be tracing goes
+  finish_vgm();            // (it reads the old machine)
   finish_midi();
   save_printout(true);
   keep_save_ram();
   keep_written_media();
+  keep_image_changes(false);
   try {
     session_ = std::make_unique<host::Session>(*factory, sync, settings, std::move(session_options));
+    crop_.reset();
     drive_sounds_->reset();
     restore_save_ram();
     attach_printer();
@@ -2028,6 +2049,13 @@ void App::apply_host_settings() {
                                                : Presenter::Style::Sharp);
   }
   audio_->set_volume(static_cast<float>(host_settings_.get_int("volume")) / 100.0f);
+  if (session_) {
+    session_->set_image_changes(image_changes_policy());
+  }
+}
+
+host::ImageChangesPolicy App::image_changes_policy() const {
+  return {host_settings_.get_bool("large_image_changes"), host_settings_.get_bool("large_image_write")};
 }
 
 void App::open_settings() {
@@ -2039,6 +2067,7 @@ void App::open_settings() {
   pages.push_back({"speed", "Speed", "How fast emulation runs and what paces it. Shared by every machine.",
                    speed_settings_, false});
   pages.push_back({"host", "Vitrine", "Options for Vitrine itself, shared by every machine.", host_settings_, false});
+  pages.push_back({"recording", "Recording", recording_note(), dump_settings_, false});
 
   std::vector<SettingsScreen::BindingPage> binding_pages;
   SettingsScreen::BindingPage hotkeys{"hotkeys", "Hotkeys",
@@ -3788,7 +3817,22 @@ void App::dump_frame() {
     return;
   }
   try {
-    dumper_->add(session_->core().video(), session_->core().audio(), session_->core().refresh_rate());
+    auto video = session_->core().video();
+    std::vector<std::uint32_t> display;
+    if (dump_display_) {
+      int w = 0;
+      int h = 0;
+      SDL_GetWindowSizeInPixels(window_, &w, &h);
+      const auto shown = crop_.frame(video);
+      display = draw_window(static_cast<Uint32>(w), static_cast<Uint32>(h), &shown, false);
+      if (display.empty()) {
+        throw std::runtime_error("the display could not be read back");
+      }
+      video = {display.data(), w, h, w, w, h};
+    } else if (dump_crop_) {
+      video = host::crop_view(video, *dump_crop_);
+    }
+    dumper_->add(video, session_->core().audio(), session_->core().refresh_rate(), session_->core().counters().frame);
   } catch (const std::exception& e) {
     dumper_.reset();
     ui_->set_video_active(false);
@@ -3797,49 +3841,120 @@ void App::dump_frame() {
   }
 }
 
-// BizHawk's "Record AVI/WAV": the extension picks the writer (ffmpeg for video containers).
+// BizHawk's "Record AVI/WAV": the writer chosen in the Recording settings, to a file asked for here.
 void App::record_video() {
   if (!session_ || dumper_ || vgm_) {
     return;
   }
-  const auto stamp = std::format("{:%Y%m%d-%H%M}", std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
-  const auto start = data_dir("paths/videos", "videos") / (session_->factory().info().id + "-" + stamp + ".mkv");
-  dialogs_->save({{"Matroska video (ffmpeg)", "mkv"}, {"MP4 video (ffmpeg)", "mp4"}, {"PNG sequence + WAV", "png"},
-                  {"WAV audio only", "wav"}},
-                 start, [this](std::filesystem::path path) {
-                   if (!session_) {
-                     return;
-                   }
-                   if (path.extension().empty()) {
-                     path += ".mkv";
-                   }
-                   const auto ext = path.extension().string();
-                   try {
-                     if (ext == ".wav") {
-                       dumper_ = std::make_unique<host::AvDumper>(host::make_wav_writer(path));
-                     } else if (ext == ".png") {
-                       dumper_ = std::make_unique<host::AvDumper>(host::make_png_sequence_writer(path));
-                     } else {
-                       std::string ffmpeg = config_.get_string("paths/ffmpeg", "");
-                       if (ffmpeg.empty()) {
-                         ffmpeg = host::find_ffmpeg();
-                       }
-                       if (ffmpeg.empty()) {
-                         throw std::runtime_error("ffmpeg was not found. Install it (or set paths/ffmpeg in config.json), "
-                                                  "or record a .png sequence or .wav");
-                       }
-                       dumper_ = std::make_unique<host::AvDumper>(host::make_ffmpeg_writer(path, ffmpeg));
-                     }
-                     dump_path_ = path;
-                     ui_->set_video_active(true);
-                     notify("Recording video to " + path.filename().string());
-                     set_state(State::Running);
-                     update_status();
-                   } catch (const std::exception& e) {
-                     dumper_.reset();
-                     notify(std::string("Could not record video: ") + e.what());
-                   }
-                 });
+  const auto settings = host::dump_settings(dump_settings_);
+  if (settings.writer == "ffmpeg" && ffmpeg_path().empty()) {
+    notify(host::ffmpeg_download_available()
+               ? "Recording video needs ffmpeg: Video > Get ffmpeg downloads it. Or choose another writer in the "
+                 "Recording settings"
+               : "Recording video needs ffmpeg: install it, or choose another writer in the Recording settings");
+    return;
+  }
+  std::string extension;
+  try {
+    extension = host::dump_extension(settings);
+  } catch (const std::exception& e) {
+    notify(std::string("Could not record video: ") + e.what());
+    return;
+  }
+  const auto stamp =
+      std::format("{:%Y%m%d-%H%M}", std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
+  const auto start =
+      data_dir("paths/videos", "videos") / (session_->factory().info().id + "-" + stamp + "." + extension);
+  const auto writers = host::video_writers();
+  const auto writer =
+      std::find_if(writers.begin(), writers.end(), [&](const auto& w) { return w.id == settings.writer; });
+  const std::string name(settings.writer == "ffmpeg" ? std::string_view(settings.ffmpeg_format) : writer->name);
+  std::vector<FileDialogs::Filter> filters;
+  if (!extension.empty()) { // (a custom command need not name its container)
+    filters.push_back({name, extension});
+  }
+  if (settings.writer == "imagesequence") {
+    filters.push_back({name + " (JPG)", "jpg"});
+  }
+  filters.push_back({"Any file", "*"});
+  dialogs_->save(std::move(filters), start, [this, settings, extension](std::filesystem::path path) {
+    const bool named = path.has_extension() && (settings.writer != "syncless" || path.string().ends_with(extension));
+    if (!named && !extension.empty()) {
+      path += "." + extension;
+    }
+    start_video(std::move(path), settings);
+  });
+}
+
+void App::start_video(std::filesystem::path path, host::DumpSettings settings) {
+  if (!session_ || dumper_ || vgm_) {
+    return;
+  }
+  try {
+#ifdef _WIN32
+    if (settings.writer == "vfwavi") { // Windows' own dialog, each time, as in BizHawk
+      auto* window =
+          SDL_GetPointerProperty(SDL_GetWindowProperties(window_), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
+      const auto codec = host::choose_avi_codec(window, settings.avi_codec);
+      if (!codec) {
+        return;
+      }
+      settings.avi_codec = *codec;
+      dump_settings_.set("avi_codec", *codec);
+    }
+#endif
+    std::optional<host::DumpMovie> movie;
+    if (const auto* playing = session_->movie()) {
+      const auto& m = playing->movie();
+      const auto rate = session_->core().refresh_rate();
+      movie = host::DumpMovie{m.header("GameName"), m.header("Author"),
+                              static_cast<std::uint64_t>(m.frames.size()) * 1000 * rate.den / rate.num, m.rerecords()};
+    }
+    dumper_ = std::make_unique<host::AvDumper>(host::make_dump_writer(settings, path, ffmpeg_path(), movie),
+                                               settings.dumper_options());
+  } catch (const std::exception& e) {
+    notify(std::string("Could not record video: ") + e.what());
+    return;
+  }
+  dump_display_ = settings.capture_osd;
+  dump_crop_ = settings.crop ? crop_.current() : std::nullopt;
+  dump_path_ = path;
+  ui_->set_video_active(true);
+  notify("Recording video to " + path.filename().string());
+  set_state(State::Running);
+  update_status();
+}
+
+// The one named in config.json, the one Get ffmpeg fetched, or one on the PATH.
+std::string App::ffmpeg_path() const {
+  const auto named = config_.get_string("paths/ffmpeg", "");
+  return named.empty() ? host::find_ffmpeg(config_path_.parent_path() / "ffmpeg") : named;
+}
+
+void App::get_ffmpeg() {
+  if (ffmpeg_download_.valid()) {
+    notify(std::format("ffmpeg is downloading: {} of {} MB", ffmpeg_progress_.received / 1'000'000,
+                       host::kFfmpegDownloadMegabytes));
+    return;
+  }
+  notify(std::format("Downloading ffmpeg from {} ({} MB)", host::kFfmpegDownloadSite, host::kFfmpegDownloadMegabytes));
+  ffmpeg_progress_.received = 0;
+  ffmpeg_download_ = std::async(std::launch::async, [this, folder = config_path_.parent_path() / "ffmpeg"] {
+    host::download_ffmpeg(folder, &ffmpeg_progress_);
+  });
+}
+
+void App::update_ffmpeg_download() {
+  if (!ffmpeg_download_.valid() || ffmpeg_download_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+    return;
+  }
+  try {
+    ffmpeg_download_.get();
+    notify("ffmpeg is ready: Video > Record video");
+  } catch (const std::exception& e) {
+    notify(std::string("Could not get ffmpeg: ") + e.what());
+  }
+  ui_->set_ffmpeg_missing(ffmpeg_path().empty());
 }
 
 void App::record_vgm() {
@@ -4002,6 +4117,22 @@ void App::open_speed() {
   ui_->settings().select_tab(1);  // right after View
 }
 
+void App::open_recording_settings() {
+  open_settings();
+  ui_->settings().select_tab(3);
+}
+
+// The picture's size now, to choose a size from.
+std::string App::recording_note() const {
+  std::string note = "How Video > Record video writes its files. Taken up when the next recording starts.";
+  if (session_) {
+    const auto video = session_->core().video();
+    note += std::format(" The picture is {} x {} now", video.width, video.height);
+    note += video.width % 4 != 0 || video.height % 4 != 0 ? ": not a multiple of 4, which some codecs refuse." : ".";
+  }
+  return note;
+}
+
 // VSync throttle needs vsync; unthrottled, turbo and fast-forward must not wait for it (BizHawk turns
 // vsync off for them too), or the display's refresh caps emulation speed. Otherwise follow the
 // setting, falling back to whatever the driver offers. With the clock or audio throttle, a display that refreshes
@@ -4105,6 +4236,7 @@ void App::stop_core() {
   save_config();
   keep_save_ram();
   keep_written_media();
+  keep_image_changes(true);
   lua_.reset();
   api_.reset();
   input_chain_ = {};
@@ -4494,7 +4626,7 @@ void App::render() {
   if (presenter_->upload_pending(cmd)) {
     frame_ready_ = false;  // a loaded state's picture replaces the stale core buffer
   } else if (session_ && frame_ready_) {
-    presenter_->upload(cmd, session_->core().video());
+    presenter_->upload(cmd, crop_.frame(session_->core().video()));
     frame_ready_ = false;
   }
   Presenter::Mode mode = Presenter::Mode::Clear;
@@ -4517,8 +4649,8 @@ void App::render() {
   }
 }
 
-void App::capture_window(SDL_GPUTexture*, Uint32 w, Uint32 h) {
-  // The same drawing into a texture we can read back (a swapchain image may not be copyable).
+// The same drawing as render()'s into a texture that can be read back (a swapchain image may not be copyable).
+std::vector<std::uint32_t> App::draw_window(Uint32 w, Uint32 h, const emu::VideoView* video, bool debug) {
   SDL_GPUTextureCreateInfo info{};
   info.type = SDL_GPU_TEXTURETYPE_2D;
   info.format = SDL_GetGPUSwapchainTextureFormat(device_, window_);
@@ -4534,16 +4666,23 @@ void App::capture_window(SDL_GPUTexture*, Uint32 w, Uint32 h) {
   SDL_GPUTransferBuffer* buffer = SDL_CreateGPUTransferBuffer(device_, &tinfo);
   if (target == nullptr || buffer == nullptr) {
     SDL_Log("Vitrine: capture failed: %s", SDL_GetError());
-    return;
+    SDL_ReleaseGPUTransferBuffer(device_, buffer);
+    SDL_ReleaseGPUTexture(device_, target);
+    return {};
   }
   SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(device_);
+  if (video != nullptr) {
+    presenter_->upload(cmd, *video);
+  }
   Presenter::Mode mode = Presenter::Mode::Clear;
   if (session_ && state_ != State::Launcher) {
     mode = Presenter::Mode::Picture;
   }
   presenter_->draw(cmd, target, w, h, mode);
   ui_->render(cmd, target, w, h);
-  debug_->render(cmd, target);
+  if (debug) {
+    debug_->render(cmd, target);
+  }
   SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
   SDL_GPUTextureRegion src{};
   src.texture = target;
@@ -4568,8 +4707,16 @@ void App::capture_window(SDL_GPUTexture*, Uint32 w, Uint32 h) {
   SDL_UnmapGPUTransferBuffer(device_, buffer);
   SDL_ReleaseGPUTransferBuffer(device_, buffer);
   SDL_ReleaseGPUTexture(device_, target);
-  const emu::VideoView view{pixels.data(), static_cast<int>(w), static_cast<int>(h), static_cast<int>(w),
-                            static_cast<int>(w), static_cast<int>(h)};
+  return pixels;
+}
+
+void App::capture_window(SDL_GPUTexture*, Uint32 w, Uint32 h) {
+  const auto pixels = draw_window(w, h, nullptr, true);
+  if (pixels.empty()) {
+    return;
+  }
+  const emu::VideoView view{pixels.data(),       static_cast<int>(w), static_cast<int>(h),
+                            static_cast<int>(w), static_cast<int>(w), static_cast<int>(h)};
   const auto png = host::encode_png(view);
   std::ofstream out(options_.capture, std::ios::binary);
   out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
@@ -4595,6 +4742,20 @@ void App::update_written_media() {
   }
   written_media_checked_ns_ = now;
   keep_written_media();
+  if (session_) {
+    session_->save_image_changes(false);
+  }
+}
+
+// The machine's changes to large images, saved as it stops (or is built again).
+void App::keep_image_changes(bool stopping) {
+  if (!session_) {
+    return;
+  }
+  session_->save_image_changes(true);
+  if (stopping) {
+    session_->write_images();
+  }
 }
 
 // The media the machine has written to, saved to their files (or beside them): see the "write_back" option.

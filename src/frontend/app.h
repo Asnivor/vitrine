@@ -20,6 +20,8 @@
 #include "frontend/ui.h"
 #include "host/artwork/artwork_service.h"
 #include "host/avdump/av_dump.h"
+#include "host/avdump/dump_settings.h"
+#include "host/avdump/ffmpeg_tool.h"
 #include "host/config.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input/input_chain.h"
@@ -27,6 +29,7 @@
 #include "host/midi/midi_file.h"
 #include "host/printer/dot_printout.h"
 #include "host/session.h"
+#include "host/video/picture_crop.h"
 #include "jukebox/playlist.h"
 #include "jukebox/rip/rip.h"
 #include "jukebox/rip/sid_ripper.h"
@@ -38,6 +41,7 @@
 #include <atomic>
 #include <cstdint>
 #include <filesystem>
+#include <future>
 #include <map>
 #include <memory>
 #include <optional>
@@ -282,6 +286,12 @@ private:
   // (category "Mouse") take its movement since the last frame.
   void pointer_axes();
   void record_video();
+  void start_video(std::filesystem::path path, host::DumpSettings settings);
+  void open_recording_settings();
+  [[nodiscard]] std::string recording_note() const;
+  [[nodiscard]] std::string ffmpeg_path() const;
+  void get_ffmpeg();
+  void update_ffmpeg_download();
   void tape_action(const std::string& action, bool reopen_media = true);
   void check_vsync_rate();
   // The launcher's card: a core with models opens the model picker, others start at once.
@@ -300,6 +310,9 @@ private:
   [[nodiscard]] emu::RunFlags frame_flags(bool render, bool audio) const;
   void dump_frame();
   // Renders the frame again into an offscreen texture and saves it as a PNG (dev captures).
+  // The window's contents at that size, drawn again somewhere they can be read back: 0xAARRGGBB. `video`: a frame to
+  // show first. Empty if the graphics card refused.
+  [[nodiscard]] std::vector<std::uint32_t> draw_window(Uint32 w, Uint32 h, const emu::VideoView* video, bool debug);
   void capture_window(SDL_GPUTexture* swapchain_format_source, Uint32 w, Uint32 h);
   Uint64 start_ns_ = 0;
   bool captured_ = false;
@@ -316,6 +329,8 @@ private:
   // Decision 20: media the machine has written, saved to their files when the "write_back" option is on.
   void update_written_media();
   void keep_written_media();
+  void keep_image_changes(bool stopping);
+  [[nodiscard]] host::ImageChangesPolicy image_changes_policy() const;
   Uint64 written_media_checked_ns_ = 0;
   std::map<std::string, std::uint64_t> written_media_saved_;  // the file, and the hash of what was last saved there
   void open_settings();
@@ -377,6 +392,7 @@ private:
   emu::SettingsValues view_settings_;
   emu::SettingsValues devices_settings_;  // tape, disk, keyboard and artwork options (in the core menu)
   emu::SettingsValues speed_settings_;
+  emu::SettingsValues dump_settings_; // how video is recorded (host::dump_schema)
   Hotkeys hotkeys_;
   host::HostInput host_state_;  // this loop's physical input, minus keys held for hotkeys
 
@@ -408,8 +424,13 @@ private:
   bool rewind_exhausted_noted_ = false;
   int current_slot_ = 1;
   std::filesystem::path movie_path_;
+  host::PictureCrop crop_; // the borders off the picture shown, where the core's settings ask for it
+  std::optional<emu::VideoView::Area> dump_crop_; // the recording's, fixed as it starts
   std::unique_ptr<host::AvDumper> dumper_;
-  std::unique_ptr<jukebox::VgmRecorder> vgm_;  // recording the sound chips (needs session_: stopped first)
+  bool dump_display_ = false; // it records the picture as the window shows it
+  host::DownloadProgress ffmpeg_progress_;
+  std::future<void> ffmpeg_download_;         // valid while ffmpeg is being fetched
+  std::unique_ptr<jukebox::VgmRecorder> vgm_; // recording the sound chips (needs session_: stopped first)
   std::filesystem::path vgm_path_;
   // MIDI out kept in a file (the machine's "Record MIDI out"): written as the session ends, and every few seconds
   std::unique_ptr<host::MidiFileWriter> midi_;

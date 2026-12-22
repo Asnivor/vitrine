@@ -7,6 +7,8 @@
 
 #include "common/version.h"
 #include "cores/registry.h"
+#include "frontend/window_layout.h"
+#include "host/avdump/ffmpeg_tool.h"
 #include "host/core_settings.h"
 
 #include <RmlUi/Core.h>
@@ -342,8 +344,9 @@ struct Ui::Impl {
   Uint64 menu_button_until = 0;
   bool movie_active = false;
   bool video_active = false;
-  bool bar_visible = false;  // the menu bar is showing (the HUD's toast, status and badge go below it)
-  bool movie_badge_wide = false;  // the badge carries a sentence, not a counter
+  bool ffmpeg_missing = false;
+  bool bar_visible = false;      // the menu bar is showing (the HUD's toast, status and badge go below it)
+  bool movie_badge_wide = false; // the badge carries a sentence, not a counter
   Rml::String core_menu_title;
   std::vector<CoreMenuEntry> core_menu_items;
   std::vector<Ui::CoreMenuItem> core_menu_source;
@@ -622,6 +625,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("system", &s.running_system);
     ctor.Bind("movie_active", &s.movie_active);
     ctor.Bind("video_active", &s.video_active);
+    ctor.Bind("ffmpeg_missing", &s.ffmpeg_missing);
     if (auto item = ctor.RegisterStruct<CoreMenuEntry>()) {
       item.RegisterMember("id", &CoreMenuEntry::id);
       item.RegisterMember("label", &CoreMenuEntry::label);
@@ -679,6 +683,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     bind("record_video", nullptr, [&s] { s.callbacks.record_video(); });
     bind("stop_video", nullptr, [&s] { s.callbacks.stop_video(); });
     bind("record_vgm", nullptr, [&s] { s.callbacks.record_vgm(); });
+    bind("recording_settings", "settings", [&s] { s.callbacks.open_recording_settings(); });
+    bind("get_ffmpeg", nullptr, [&s] { s.callbacks.get_ffmpeg(); });
     bind("media", "media", [&s] { s.callbacks.open_media(); });
     bind("record_power_on", nullptr, [&s] { s.callbacks.record_movie(true); });
     bind("record_here", nullptr, [&s] { s.callbacks.record_movie(false); });
@@ -1171,6 +1177,15 @@ void Ui::set_movie_active(bool active) {
   if (s.movie_active != active) {
     s.movie_active = active;
     s.overlay_model.DirtyVariable("movie_active");
+  }
+}
+
+void Ui::set_ffmpeg_missing(bool missing) {
+  auto& s = *impl_;
+  missing = missing && host::ffmpeg_download_available();
+  if (s.ffmpeg_missing != missing) {
+    s.ffmpeg_missing = missing;
+    s.overlay_model.DirtyVariable("ffmpeg_missing");
   }
 }
 

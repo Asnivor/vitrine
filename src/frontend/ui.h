@@ -55,6 +55,8 @@ public:
     std::function<void()> record_video;
     std::function<void()> stop_video;  // (a VGM recording too)
     std::function<void()> record_vgm;
+    std::function<void()> open_recording_settings;
+    std::function<void()> get_ffmpeg;
     std::function<void()> toggle_debug;
     std::function<void()> open_box_art;   // the box art was clicked: show it big
     std::function<void()> viewer_closed;  // the picture viewer closed
@@ -150,6 +152,8 @@ public:
   void set_movie_badge(const std::string& text, bool recording, bool wide = false);
   // The video-recording items in the pause menu.
   void set_video_active(bool active);
+  // Whether to offer a download of ffmpeg in the Video menu.
+  void set_ffmpeg_missing(bool missing);
   // True while a screen over the pause menu (settings, states) is open.
   [[nodiscard]] bool sub_screen_open() const;
 

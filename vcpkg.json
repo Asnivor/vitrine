@@ -12,6 +12,7 @@
     "sol2",
     "asio",
     "wavpack",
+    "libjpeg-turbo",
     {
       "name": "curl",
       "default-features": false,

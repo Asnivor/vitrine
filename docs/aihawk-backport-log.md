@@ -849,3 +849,18 @@ directory.
 the stop), and the 1571 and 1581 tests; the C64, C128, C16 and VIC-20 disk tests pass.
 
 **Vitrine commit:** c2a0de8.
+
+## 2026-12-22 10:30 +0000: JMD writer: packet lengths no reader can follow
+
+**What:** `src/BizHawk.Client.EmuHawk/AVOut/JMDWriter.cs`, `JmdFile.WriteVar`: a packet's length is seven bits a byte,
+the highest first, with bit 7 set on every byte but the last. The loop sets it on `i is 0`, the lowest seven bits,
+which are written last; the others lack it. A length of 4 (every audio packet) is written `84`, so a reader goes on
+into the data. The test should be `i > 0`, and a length of 0 stays `00`. Also, `ScratchSpace` is `[ThreadStatic]` but
+filled by a static constructor, so it is null on the worker thread that writes the packets.
+
+**Vitrine:** `src/host/avdump/jmd_writer.cpp` (`put_length`).
+
+**Evidence:** `tests/unit/host/dump_writers_tests.cpp` reads a JMD file back packet by packet. BizHawk's own file was not
+made to compare: this is from reading its source.
+
+**Vitrine commit:** this one ("Video dumps: every writer, format and setting of BizHawk's").

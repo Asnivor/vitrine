@@ -33,6 +33,7 @@ add_executable(vitrine_tests
   unit/host/libretro_names_tests.cpp
   unit/host/audio_rate_controller_tests.cpp
   unit/host/av_dump_tests.cpp
+  unit/host/dump_writers_tests.cpp
   unit/host/config_tests.cpp
   unit/host/core_settings_tests.cpp
   unit/host/debugger_tests.cpp

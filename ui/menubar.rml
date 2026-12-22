@@ -63,6 +63,8 @@
         <div class="item" data-if="!video_active" data-event-click="record_video()">Record video…</div>
         <div class="item" data-if="!video_active" data-event-click="record_vgm()">Record sound chips (VGM)…</div>
         <div class="item" data-if="video_active" data-event-click="stop_video()">Stop recording</div>
+        <div class="item" data-event-click="recording_settings()">Recording settings…</div>
+        <div class="item" data-if="ffmpeg_missing" data-event-click="get_ffmpeg()">Get ffmpeg (119 MB download)</div>
       </div>
     </div>
 

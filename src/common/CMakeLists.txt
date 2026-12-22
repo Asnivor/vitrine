@@ -15,6 +15,8 @@ add_library(vitrine_common STATIC
   md5.h
   sha1.cpp
   sha1.h
+  sha256.cpp
+  sha256.h
   rational.h
   version.h.in)
 add_library(vitrine::common ALIAS vitrine_common)

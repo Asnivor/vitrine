@@ -5,6 +5,7 @@ find_package(nlohmann_json CONFIG REQUIRED)
 find_package(zstd CONFIG REQUIRED)
 find_package(miniz CONFIG REQUIRED)
 find_package(CURL CONFIG REQUIRED)
+find_package(libjpeg-turbo CONFIG REQUIRED)
 
 add_library(vitrine_host STATIC
   artwork/artwork_service.cpp
@@ -13,6 +14,20 @@ add_library(vitrine_host STATIC
   audio_rate_controller.h
   avdump/av_dump.cpp
   avdump/av_dump.h
+  avdump/avi_codec.h
+  avdump/dump_settings.cpp
+  avdump/dump_settings.h
+  avdump/ffmpeg_tool.cpp
+  avdump/ffmpeg_tool.h
+  avdump/gif_writer.cpp
+  avdump/image_writers.cpp
+  avdump/jmd_writer.cpp
+  avdump/nut_muxer.cpp
+  avdump/nut_muxer.h
+  avdump/nut_writer.cpp
+  avdump/wav_file.cpp
+  avdump/wav_file.h
+  avdump/writers.h
   config.cpp
   config.h
   core_settings.cpp
@@ -31,6 +46,8 @@ add_library(vitrine_host STATIC
   movie/movie.h
   movie/movie_session.cpp
   movie/movie_session.h
+  media/image_changes.cpp
+  media/image_changes.h
   media/media_files.cpp
   media/media_files.h
   media/media_set.cpp
@@ -60,8 +77,6 @@ add_library(vitrine_host STATIC
   state/savestate_file.cpp
   state/savestate_file.h
   trace/trace_logger.cpp
-  media/image_changes.cpp
-  media/image_changes.h
   trace/trace_logger.h
   video/picture_crop.cpp
   video/picture_crop.h)
@@ -69,7 +84,12 @@ add_library(vitrine::host ALIAS vitrine_host)
 
 target_link_libraries(vitrine_host
   PUBLIC vitrine::emu
-  PRIVATE CURL::libcurl nlohmann_json::nlohmann_json $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static> miniz::miniz)
+  PRIVATE CURL::libcurl nlohmann_json::nlohmann_json $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static> miniz::miniz
+    $<IF:$<TARGET_EXISTS:libjpeg-turbo::turbojpeg>,libjpeg-turbo::turbojpeg,libjpeg-turbo::turbojpeg-static>)
+if(WIN32)
+  target_sources(vitrine_host PRIVATE avdump/avi_writer.cpp)
+  target_link_libraries(vitrine_host PRIVATE vfw32)
+endif()
 
 # Development builds find the bundled firmware/ in the source tree (see default_bundled_firmware_dir()).
 target_compile_definitions(vitrine_host PRIVATE VITRINE_SOURCE_FIRMWARE_DIR="${PROJECT_SOURCE_DIR}/firmware")
