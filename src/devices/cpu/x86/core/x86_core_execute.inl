@@ -150,6 +150,9 @@ void X86Core<Link, kModel>::finish_instruction(std::uint8_t opcode, bool continu
       charge_fault(opcode);
     } else {
       charge_opcode(opcode, continued);
+      if (k286 && faulted_) {
+        charge_early_fault(opcode);
+      }
     }
     charge_fetch(continued);
     if (!faulted_) {

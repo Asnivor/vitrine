@@ -567,6 +567,7 @@ private:
   void charge_fetch(bool continued);
   void charge_extended_memory();
   void charge_fault(std::uint8_t opcode);
+  void charge_early_fault(std::uint8_t opcode);
   // The 80386's prefetcher and decoder.
   void begin_decoding();
   void decode_component();

@@ -63,7 +63,7 @@ constexpr std::array<std::array<X86Clocks, 256>, 4> make_clock_tables() {
       {0x98, 0x98, {{{2, 2}, {2, 2}, {3, 3}, {3, 3}}}},         // CBW
       {0x99, 0x99, {{{4, 4}, {2, 2}, {2, 2}, {3, 3}}}},         // CWD
       {0x9A, 0x9A, {{{23, 23}, {13, 13}, {20, 20}, {18, 18}}}}, // CALL far
-      {0x9B, 0x9B, {{{6, 6}, {3, 3}, {7, 7}, {1, 1}}}},         // WAIT
+      {0x9B, 0x9B, {{{6, 6}, {7, 7}, {7, 7}, {1, 1}}}},         // WAIT
       {0x9C, 0x9C, {{{9, 9}, {3, 3}, {8, 8}, {4, 4}}}},         // PUSHF
       {0x9D, 0x9D, {{{8, 8}, {6, 6}, {8, 8}, {9, 9}}}},         // POPF
       {0x9E, 0x9E, {{{3, 3}, {2, 2}, {3, 3}, {2, 2}}}},         // SAHF
@@ -94,7 +94,9 @@ constexpr std::array<std::array<X86Clocks, 256>, 4> make_clock_tables() {
       {0xD5, 0xD5, {{{15, 15}, {14, 14}, {2, 2}, {14, 14}}}},   // AAD, and the multiplier's on the 80386
       {0xD6, 0xD6, {{{3, 3}, {3, 3}, {3, 3}, {2, 2}}}},         // SALC
       {0xD7, 0xD7, {{{11, 11}, {5, 5}, {5, 5}, {4, 4}}}},       // XLAT
-      {0xD8, 0xDF, {{{6, 6}, {5, 5}, {2, 2}, {1, 1}}}},         // the coprocessor's own time comes on top
+      // ESC. The coprocessor's own time comes on top. The 80286 writes the opcode and the two addresses to ports F8h and
+      // FCh, whether there is a coprocessor or not.
+      {0xD8, 0xDF, {{{6, 6}, {15, 27}, {2, 2}, {1, 1}}}},
       {0xE0, 0xE2, {{{6, 6}, {4, 4}, {12, 12}, {6, 6}}}},       // LOOP, not taken
       {0xE3, 0xE3, {{{6, 6}, {4, 4}, {5, 5}, {5, 5}}}},         // JCXZ
       {0xE4, 0xE5, {{{10, 10}, {5, 5}, {12, 12}, {14, 14}}}},   // IN
@@ -346,6 +348,25 @@ void X86Core<Link, kModel>::charge_fault(std::uint8_t opcode) {
     } else if (opcode == 0x0F && (second_opcode_ & 0xF0) == 0x90) {
       charge(2); // the condition
     }
+    return;
+  }
+}
+
+// On the 80286 these find their fault before or after the time that the instruction would take. By the recordings.
+template <class Link, X86Model kModel>
+void X86Core<Link, kModel>::charge_early_fault(std::uint8_t opcode) {
+  switch (opcode) {
+  case 0xC4: // LES, LDS
+  case 0xC5:
+    charge(-4);
+    return;
+  case 0xC9: // LEAVE
+    charge(11);
+    return;
+  case 0xFF: // CALL and JMP through a far pointer
+    charge(modrm_reg() == 3 ? -8 : modrm_reg() == 5 ? -7 : 0);
+    return;
+  default:
     return;
   }
 }
