@@ -169,6 +169,53 @@ The disk is the same bytes every time: files go on in path order and vAmiga's fi
 (a Vitrine patch; it used the computer's clock). Tested: Lemmings (LHA), Datastorm and Pinball Dreams (zip) boot to the
 game on an A600 with 2 MB of Fast RAM (`[amigawhd]`). Datastorm, whose IPF hangs (below), runs this way.
 
+### The 14 GB WHDLoad image and its WHD: volume (backlog 35)
+
+Checked 2026-12-22 by reading the image's blocks (read only) with a small script: its RDB (255 heads, 63 sectors,
+1827 cylinders) holds three **PFS3** partitions (`PFS\3`), not FFS:
+
+| Device | Volume | Size | Contents |
+|---|---|---|---|
+| DH0 (bootable) | Workbench | 259 MB | Workbench 3.1 with NewIcons, DOpus, ToolsDaemon and the like; `WHDScripts` (empty) |
+| DH1 | Work | 5977 MB | AmigaE, Desperado, Games, Modules, Samples, Songs, TheRippersKit |
+| DH2 | WHDLoad | 8080 MB | the installed games: `0-9`, `A` to `Z`, `AGA`, `CD32`, `CDTV`, `Demos`, `Foreign` |
+
+The only use of `WHD:` anywhere on DH0 (every file under 64 KB, six folders deep: scripts, icons, prefs) is one line
+of `S:startup-sequence` (not the user-startup, which is empty), just before LoadWB:
+
+    Assign >NIL: BD: WHD:BattleDuel/BattleDuel
+
+and **BattleDuel is on none of the three partitions** (checked two folders deep on each: DH2's `B` holds BattleBound,
+BattleChess and the rest, not BattleDuel). So no assign to one of the image's own partitions would satisfy it: the
+line is left over from the image's original WinUAE setup, where `WHD:` was a host folder holding that one game (its
+`S:ExtractGames` also names a `DH3:`, another device of that setup). Nothing else needs `WHD:`: the games on the
+WHDLoad partition are started from their icons there. Pressing Cancel on the "Please insert volume WHD:" requester
+boots on to the Workbench, as backlog 30 found, and loses nothing.
+
+What Vitrine could do (a decision for the user; nothing is built):
+
+1. **Nothing** (the current state): Cancel once per boot. Since a streamed image is never written (above), editing
+   the startup-sequence in the machine doesn't last beyond the session or a state.
+2. **A second disk named WHD** on DH1 to DH3 (works today): any HDF with a partition whose volume is `WHD` and a
+   `BattleDuel/BattleDuel` folder.
+3. **Changes to a streamed image kept beside it** (a write overlay, e.g. `<image>.vtd`, of the pages written), so the
+   user can edit the line out once. General and useful for every large image, but it makes the medium's content
+   depend on a second file, which movies and the sampled identity must then include.
+4. **A host folder as a drive**, as WinUAE's directory hard drive. vAmiga has no such handler: WinUAE's is a DOS
+   packet handler in 68000 code that traps into the emulator for every packet (`filesys.cpp`, GPL-2.0, not portable),
+   and vAmiga's hard drive controller only reads and writes blocks (its boot ROM loads file systems from the RDB). Two
+   ways:
+   - **a folder copied into an FFS volume when it goes in**, as WHDLoad packs are (`whdload.cpp`, with vAmiga's
+     `FileSystem`): small work (a directory medium in `read_media_files` and the media bay, the volume named after the
+     folder, a size limit, changes not written back), deterministic (the disk is the folder's bytes), and enough for
+     a folder of a few games;
+   - **a live handler**: Vitrine's own 68000 handler in the controller's ROM, talking DOS packets to the host through
+     a register page (as the CDTV's DMAC is reached), with the host folder's state and every open file in the
+     savestate. Feasible in vAmiga's design but a large job, and the movie's determinism would rest on the folder
+     never changing.
+
+   The first is the one to build when the user wants it.
+
 Open items:
 - ~~Exec and trace hooks~~ (done 2026-12-21: a step hook in vAmiga's Moira feeds Lua's exec hook and the trace logger;
   a step hook with the stack pointer and interrupts, as the jukebox's ripper uses, is still to do).
