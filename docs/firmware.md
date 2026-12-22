@@ -1189,17 +1189,7 @@ file can also be chosen by hand for any id.
 | `atarist.tos104nl.bin` | tos104nl.bin | optional | no | `tos104nl.bin`, 196608, `6de7c96b2d2e5c68778f4bce3eaf85a4e121f166`, ideal |
 | `atarist.tos100uk.bin` | tos100uk.bin | optional | no | `tos100uk.bin`, 196608, `9a6e4c88533a9eaa4d55cdc040e47443e0226eb2`, ideal |
 
-## Jukebox (`jukebox`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
-|---|---|---|---|---|
-| `c64.kernal` | C64 KERNAL | optional | no | `KERNAL 901227-03`, 8192, `1d503e56df85a62fee696e7618dc5b4e781df1bb`, ideal |
-| `c64.basic` | C64 BASIC V2 | optional | no | `BASIC 901226-01`, 8192, `79015323128650c742a3694c9429aa91f355905e`, ideal |
-| `c64.chargen` | C64 character ROM | optional | yes | `Character ROM 901225-01`, 4096, `adc7c31e18c7c7413d54802ef2f4193da14711aa`, ideal<br>`MEGA65 Open ROMs character set`, 4096, `466e399a5e994b52f6cef6019b32b9f6b504cd14`, acceptable |
-| `c64.openroms_kernal` | MEGA65 Open ROMs KERNAL | optional | yes | `Open ROMs KERNAL (generic)`, 8192, `2ecf1bf1553bf77ba8a007a18a1a7c291d215b33`, acceptable |
-| `c64.openroms_basic` | MEGA65 Open ROMs BASIC | optional | yes | `Open ROMs BASIC (generic)`, 8192, `4468852d4fde3394ca750f45d1c83914e218dac5`, acceptable |
-
-## X68000 (`x68000`)
+## Sharp X68000 (`x68000`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
@@ -1210,3 +1200,13 @@ file can also be chosen by hand for any id.
 | `x68000.scsi-xvi` | XVI's SCSI ROM (scsiinco.bin) | optional | no | `scsiinco.bin`, 8192, `101a9bba8ea4bb90965c144bcfd7182f889ab958`, ideal |
 | `x68000.ipl-x68030` | X68030's IPL ROM 1.3 (iplrom30.dat) | optional | no | `iplrom30.dat`, 131072, `239e9124568c862c31d9ec0605e32373ea74b86a`, ideal |
 | `x68000.rom-x68030` | X68030's SCSI and Human68k ROM (rom30.dat) | optional | no | `rom30.dat`, 131072, `80419ca72ff027fab29f0760f38b05905dd2fcae`, ideal |
+
+## Jukebox (`jukebox`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `c64.kernal` | C64 KERNAL | optional | no | `KERNAL 901227-03`, 8192, `1d503e56df85a62fee696e7618dc5b4e781df1bb`, ideal |
+| `c64.basic` | C64 BASIC V2 | optional | no | `BASIC 901226-01`, 8192, `79015323128650c742a3694c9429aa91f355905e`, ideal |
+| `c64.chargen` | C64 character ROM | optional | yes | `Character ROM 901225-01`, 4096, `adc7c31e18c7c7413d54802ef2f4193da14711aa`, ideal<br>`MEGA65 Open ROMs character set`, 4096, `466e399a5e994b52f6cef6019b32b9f6b504cd14`, acceptable |
+| `c64.openroms_kernal` | MEGA65 Open ROMs KERNAL | optional | yes | `Open ROMs KERNAL (generic)`, 8192, `2ecf1bf1553bf77ba8a007a18a1a7c291d215b33`, acceptable |
+| `c64.openroms_basic` | MEGA65 Open ROMs BASIC | optional | yes | `Open ROMs BASIC (generic)`, 8192, `4468852d4fde3394ca750f45d1c83914e218dac5`, acceptable |

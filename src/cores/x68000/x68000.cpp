@@ -1401,7 +1401,7 @@ public:
   const CoreInfo& info() const override {
     static const CoreInfo kInfo{"x68000",
                                 "X68000",
-                                "X68000",
+                                "Sharp X68000",
                                 "Sharp X68000",
                                 "Vitrine contributors",
                                 "The X68000 (and its ACE, EXPERT and PRO), SUPER, XVI and X68030, with FM and ADPCM sound and Human68k.",
