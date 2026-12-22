@@ -110,5 +110,5 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | VIC-20 | [vic20.md](vic20.md) §10 | VIA CB1 shift modes, Tokra's $9000 test, banked cartridge menus, user port and RS-232, blanking timings |
 | Sharp X1 | [x1.md](x1.md) References and open items | XZR's intro Kanji look doubled and Gandhara's title texture shows "8" characters (both now boot: XZR from the SCP, Gandhara with MAME's Disk B); PCG timing and raster effects, byte-level DMA, the SIO with no peer, CAS playback unverified, D88 FM/HD and joined volumes; the CZ-8BS1 FM board out of scope |
 | ZX80 | [zx80.md](zx80.md) §9 | Loader acceleration, hi-res tricks, ZX Printer, MicroAce, 8K-ROM keyboard, border widths |
-| ZX81 | [zx81.md](zx81.md) Open items | ZXpand (Larken LDOS is built; no original Larken images), hi-res modes, ZX Printer, Chroma 81, QS sound, Lambda and other clones |
+| ZX81 | [zx81.md](zx81.md) Open items | ZXpand (Larken LDOS is built; no original Larken images), hi-res modes, ZX Printer, Chroma 81, QS sound, other clones than the Lambda 8300 |
 | ZX Spectrum | [plusd.md](plusd.md), [interface1.md](interface1.md), [ferranti-ula.md](ferranti-ula.md) and the other ZX docs | Each peripheral's doc has its status. ULA snow, gate traces and Membrain are in [ferranti-ula.md](ferranti-ula.md) |

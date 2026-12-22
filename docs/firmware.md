@@ -299,6 +299,8 @@ file can also be chosen by hand for any id.
 | `zx81.ts1500` | Timex Sinclair 1500 BASIC ROM (required for TS1500) | optional | no | `TS1500 (ts1500_d2364c_649.u2)`, 8192, `3eb437359221b4406d236085ec66fa02278e7495`, ideal |
 | `zx81.rom_larken` | Later Sinclair ZX81 BASIC ROM (second or third edition; required for the Larken disk) | optional | no | `ZX81 second edition (zx81a.rom)`, 8192, `7b143ee964e9ada89d1f9e88f0bd48d919184cfc`, ideal<br>`ZX81 third edition (zx81b.rom)`, 8192, `c6d8e06cb936989f6e1cc7a56d1f092da854a515`, ideal |
 | `zx81.larken` | Larken LDOS 2 KB EPROM (required for the Larken disk system) | optional | no | `Larken LDOS (larken81.rom)`, 2048, `94320d9a265730a74de8f360d2cb66a4c851c45d`, ideal |
+| `zx81.lambda` | Lambda 8300 BASIC ROM (required for the Lambda 8300) | optional | no | `Lambda 8300 (lambda.rom)`, 8192, `9b22daf2f3a991aa6a358ef95b091654c3ca1bdf`, ideal |
+| `zx81.lambdafont` | Lambda 8300 character generator (required for the Lambda 8300) | optional | no | `Lambda 8300 (8300_fnt.bin)`, 512, `34a7a5afee511dc8bba28eccf305c873d80a557a`, ideal |
 
 ## Apple II (`apple2`)
 
@@ -314,8 +316,6 @@ file can also be chosen by hand for any id.
 | `apple2.applesoft_e8` | apple2_apple2jp_341-0014.e8 | optional | no | `apple2_apple2jp_341-0014.e8`, 2048, `37501be96d36d041667c15d63e0c1eff2f7dd4e9`, ideal |
 | `apple2.applesoft_f0` | apple2_apple2jp_341-0015.f0 | optional | no | `apple2_apple2jp_341-0015.f0`, 2048, `e6bf91ed28464f42b807f798fc6422e5948bf581`, ideal |
 | `apple2.autostart` | apple2_341-0020-00.f8 | optional | no | `apple2_341-0020-00.f8`, 2048, `a28852ff997b4790e53d8d0352112c4b1a395098`, ideal |
-| `apple2.iie_cd` | apple2e_342-0135-b.64 | optional | no | `apple2e_342-0135-b.64`, 8192, `523838c19c79f481fa02df56856da1ec3816d16e`, ideal |
-| `apple2.iie_ef` | apple2e_342-0134-a.64 | optional | no | `apple2e_342-0134-a.64`, 8192, `8895a4b703f2184b673078f411f4089889b61c54`, ideal |
 | `apple2.pravetz_f0` | apple2_prav82_pravetz82.f0 | optional | no | `apple2_prav82_pravetz82.f0`, 2048, `ce6e42e6c9a6c98e92522af7a6090cd04c56c778`, ideal |
 | `apple2.pravetz82_f8` | apple2_prav82_pravetz82.f8 | optional | no | `apple2_prav82_pravetz82.f8`, 2048, `db30bedec98305e31a14acb9e2a92be1c4853807`, ideal |
 | `apple2.pravetz8m_d8` | apple2_prav8m_pravetz8m.d8 | optional | no | `apple2_prav8m_pravetz8m.d8`, 2048, `f7b1457b48fe6974c4de7e976df3a8fca6b7b661`, ideal |
@@ -323,6 +323,8 @@ file can also be chosen by hand for any id.
 | `apple2.pravetz82_character` | pravetz82_chr.bin | optional | no | `pravetz82_chr.bin`, 2048, `b2074675d1890b5d1f0a14ed1758665f190ea3c7`, ideal |
 | `apple2.pravetz8m_character` | pravetz8m_chr.bin | optional | no | `pravetz8m_chr.bin`, 8192, `4db7544e049bc7aeab4b4da2f8ef9fbeb3ceff24`, ideal |
 | `apple2.pravetz8c_character` | apple2e_prav8c_charrom.d20 | optional | no | `apple2e_prav8c_charrom.d20`, 8192, `934603a441c631bd841ea0d2ff39525474461e47`, ideal |
+| `apple2.iie_cd` | apple2e_342-0135-b.64 | optional | no | `apple2e_342-0135-b.64`, 8192, `523838c19c79f481fa02df56856da1ec3816d16e`, ideal |
+| `apple2.iie_ef` | apple2e_342-0134-a.64 | optional | no | `apple2e_342-0134-a.64`, 8192, `8895a4b703f2184b673078f411f4089889b61c54`, ideal |
 | `apple2.enhanced_cd` | apple2e_apple2ee_342-0304-a.e10 | optional | no | `apple2e_apple2ee_342-0304-a.e10`, 8192, `3aecc56a26134df51e65e17f33ae80c1f1ac93e6`, ideal |
 | `apple2.enhanced_ef` | apple2e_apple2ee_342-0303-a.e8 | optional | no | `apple2e_apple2ee_342-0303-a.e8`, 8192, `afb09bb96038232dc757d40c0605623cae38088e`, ideal |
 | `apple2.iic_255` | apple2c_a2c.128 | optional | no | `apple2c_a2c.128`, 16384, `1a9b8aca5e32bb702ddb7791daddd60a89655729`, ideal |
@@ -458,6 +460,9 @@ file can also be chosen by hand for any id.
 | `trs80.m3c` | TRS-80 Model III Level II BASIC ROM C (2K, U106) | optional | no | `trs80m3_8040316c.u106 (rev C)`, 2048, `6f395bba822d39d3cd2b73c8ea25aab4c4c26da7`, ideal<br>`trs80m3_8040316b.u106 (rev B)`, 2048, `297dca756a9d3c6fd13e0fa6f93d172ff795b520`, acceptable<br>`trs80m3_276a.u106 (Network III v2)`, 2048, `bef621e5ae2a8c1f9e7f6325b7841f5ab8ab7e6a`, acceptable |
 | `trs80.m3chargen` | TRS-80 Model III character generator (2K, U36) | optional | no | `trs80m3_8044316a.u36`, 2048, `c52ee41439bd5e57c3b113ebfd61c951e2af4446`, ideal |
 | `trs80.m3l1` | TRS-80 Model III Level I BASIC ROM (4K, U104) | optional | no | `trs80m3_8040032.u104`, 4096, `f823ab6ceb102588d27e5f5c751e31175289291c`, ideal |
+| `trs80.m4` | TRS-80 Model 4 BASIC ROMs (14K, U68, U69 and U70) | optional | no | `trs80m4.rom`, 14336, `752555fdd0ff23abc9f35c6e03d9d9b4c0e9677b`, acceptable |
+| `trs80.m4pboot` | TRS-80 Model 4P boot ROM (4K, U69) | optional | no | `trs80m4p_8075332.u69`, 4096, `6393396eaa10a84b9e9f0cf5930aba73defc5c52`, ideal |
+| `trs80.m4pchargen` | TRS-80 Model 4P character generator (2K, U103) | optional | no | `trs80m4p_8049007.u103`, 2048, `c9426ab2b2aa5380dc97a7b9c048ccd1bbde92ca`, ideal |
 
 ## Colour Genie EG2000 (`cgenie`)
 
@@ -467,9 +472,6 @@ file can also be chosen by hand for any id.
 | `cgenie.rom2` | Colour Genie BASIC ROM 2 (4K, &1000: Z2) | optional | no | `cgenie_cg_rom2.z2`, 4096, `343d595b4eeaea627f9c36d5cef3827c79593425`, ideal |
 | `cgenie.rom3` | Colour Genie BASIC ROM 3 (4K, &2000: Z3) | optional | no | `cgenie_cg_rom3.z3`, 4096, `6ba151759fd8fd367806cf2dd5f1dfc33ee9521f`, ideal |
 | `cgenie.rom4` | Colour Genie BASIC ROM 4 (4K, &3000: Z4) | optional | no | `cgenie_cg_rom4.z4`, 4096, `d7d61208a9855ffd09ecb051618f5ed6a8816f3f`, ideal |
-| `trs80.m4` | TRS-80 Model 4 BASIC ROMs (14K, U68, U69 and U70) | optional | no | `trs80m4.rom`, 14336, `752555fdd0ff23abc9f35c6e03d9d9b4c0e9677b`, acceptable |
-| `trs80.m4pboot` | TRS-80 Model 4P boot ROM (4K, U69) | optional | no | `trs80m4p_8075332.u69`, 4096, `6393396eaa10a84b9e9f0cf5930aba73defc5c52`, ideal |
-| `trs80.m4pchargen` | TRS-80 Model 4P character generator (2K, U103) | optional | no | `trs80m4p_8049007.u103`, 2048, `c9426ab2b2aa5380dc97a7b9c048ccd1bbde92ca`, ideal |
 | `cgenie.font` | Colour Genie character ROM (2K) | optional | no | `cgenie_cgenie1.fnt`, 2048, `d53df8212b521892cc56be690db0bb474627d2ff`, ideal<br>`cgenie_cgenieg.fnt (German umlauts)`, 2048, `fb96f608fdb47391145fdcd614a9c7a79756e6a4`, acceptable |
 | `cgenienz.rom1` | Colour Genie New Zealand BASIC version 1 (16K) | optional | no | `cgenienz_cg-basic-rom-v1-pal-en.rom`, 16384, `b7f984bc5cd979c7ad11ff909e8134f694aea7aa`, ideal |
 | `cgenienz.rom2` | Colour Genie New Zealand BASIC version 2 (16K) | optional | no | `cgenienz_cgromv2.rom`, 16384, `e199e4429bab6f9fca2bb05e71324538928a693a`, ideal |

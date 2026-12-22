@@ -1,7 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Sinclair ZX81
 
-The ZX81 core covers the Sinclair ZX81 and its tape/disk attachments. See
+The ZX81 core covers the Sinclair ZX81, the Timex Sinclair 1000 and 1500, the Lambda 8300 and their tape/disk
+attachments. See
 [`docs/zx81.md`](../../../docs/zx81.md) for models, memory, settings, media, firmware, tests and open items.
 
 ## Where it comes from
@@ -11,6 +12,7 @@ The top-level ZX81 files name no upstream origin and are Vitrine's own GPL-3.0-o
 | File | What it holds |
 |---|---|
 | `zx81.cpp/.h` | Core factory, ZX81 frame/memory/I/O state, video and media/services. |
+| `lambda8300.cpp/.h` | The Lambda 8300's keyboard, tape routine addresses and colour palette. |
 | `zx81_disk.cpp/.h` | ZX81 disk-interface and disk image handling. |
 | `zx81_tape.h` | ZX81 tape-block declarations. |
 | `tests/` | Catch2 ZX81 boot, tape/disk and determinism tests. |

@@ -2221,6 +2221,18 @@ body .dropdown-sheet {
 .osk.mz80k .osk-label, .osk.mz700 .osk-key.modifier .osk-label, .osk.mz700 .osk-key.accent .osk-label,
 .osk.mz700 .osk-key.down .osk-label, .osk.mz700 .osk-key:hover .osk-label { color: #ffffff; }
 .osk.mz700 .osk-alt { color: #c0392b; }
+.osk.mz1500 { background-color: #2b3340f5; border-color: #171c24; }
+.osk.mz1500 .osk-row { height: 50dp; }
+.osk.mz1500 .osk-key { background-color: #e8dcae; border: 1dp #b5a878; border-radius: 3dp; color: #24262a; }
+.osk.mz1500 .osk-label { color: #24262a; }
+.osk.mz1500 .osk-key.modifier { background-color: #cfcab6; border-color: #97937f; }
+.osk.mz1500 .osk-key.accent { background-color: #2f62a8; border-color: #1f4478; }
+.osk.mz1500 .osk-key.accent .osk-label { color: #ffffff; }
+.osk.mz1500 .osk-key:hover { background-color: #f6eecb; }
+.osk.mz1500 .osk-key.accent:hover { background-color: #4b7fc6; }
+.osk.mz1500 .osk-key.down { background-color: #ba4027; border-color: #e88a72; }
+.osk.mz1500 .lg-main1 { left: 7dp; bottom: 3dp; font-size: 15dp; font-weight: bold; }
+.osk.mz1500 .lg-top1 { left: 8dp; top: 1dp; font-size: 11dp; }
 
 .osk.pc88 { background-color: #c8c3b6; border-color: #898579; }
 .osk.pc88 .osk-row { height: 48dp; }
@@ -2238,18 +2250,6 @@ body .dropdown-sheet {
 .osk.kc85 .osk-alt { color: #e8b34d; }
 /* Commodore Amiga 500: off-white keys on the beige case, the modifiers and function keys a warm grey */
 .osk.amiga { background-color: #d9d3c2; border-color: #a49d8b; }
-.osk.mz1500 { background-color: #2b3340f5; border-color: #171c24; }
-.osk.mz1500 .osk-row { height: 50dp; }
-.osk.mz1500 .osk-key { background-color: #e8dcae; border: 1dp #b5a878; border-radius: 3dp; color: #24262a; }
-.osk.mz1500 .osk-label { color: #24262a; }
-.osk.mz1500 .osk-key.modifier { background-color: #cfcab6; border-color: #97937f; }
-.osk.mz1500 .osk-key.accent { background-color: #2f62a8; border-color: #1f4478; }
-.osk.mz1500 .osk-key.accent .osk-label { color: #ffffff; }
-.osk.mz1500 .osk-key:hover { background-color: #f6eecb; }
-.osk.mz1500 .osk-key.accent:hover { background-color: #4b7fc6; }
-.osk.mz1500 .osk-key.down { background-color: #ba4027; border-color: #e88a72; }
-.osk.mz1500 .lg-main1 { left: 7dp; bottom: 3dp; font-size: 15dp; font-weight: bold; }
-.osk.mz1500 .lg-top1 { left: 8dp; top: 1dp; font-size: 11dp; }
 .osk.amiga .osk-row { height: 40dp; }
 .osk.amiga .osk-key { background-color: #efebe1; color: #2c2b28; border-color: #a7a194; }
 .osk.amiga .osk-key.modifier, .osk.amiga .osk-key.accent { background-color: #b9b4a8; color: #2c2b28; }
@@ -2418,6 +2418,17 @@ body .dropdown-sheet {
 .osk.zx81 .lg-main1.word { font-size: 8dp; bottom: 11dp; }
 .osk.zx81 .lg-top1 { left: 4dp; top: 2dp; font-size: 8dp; color: #b2d7ee; }
 .osk.zx81 .lg-bottomright1 { right: 3dp; bottom: 1dp; font-size: 7dp; color: #ed9d83; }
+
+/* The Lambda 8300: green rubber keys on a dark panel in a cream case, SHIFT's words in the panel's green. */
+.osk.lambda8300 { background-color: #16292af2; border-color: #d8cba6; }
+.osk.lambda8300 .osk-row { height: 46dp; }
+.osk.lambda8300 .osk-key { border-radius: 5dp; background-color: #226b4c; border-color: #3b8f69; color: #f2f5ee; }
+.osk.lambda8300 .osk-key:hover { background-color: #2c8560; }
+.osk.lambda8300 .osk-key.down { background-color: #4fb888; border-color: #c6f3dc; }
+.osk.lambda8300 .lg-main1 { left: 7dp; bottom: 5dp; font-size: 16dp; font-weight: bold; }
+.osk.lambda8300 .lg-main1.word { font-size: 9dp; bottom: 11dp; }
+.osk.lambda8300 .lg-top1 { left: 5dp; top: 2dp; font-size: 8dp; color: #a9d8bf; }
+.osk.lambda8300 .lg-topright1 { right: 6dp; top: 4dp; font-size: 12dp; color: #f2f5ee; }
 
 
 /* Jupiter Cantab's Jupiter Ace: grey keys on a black case, the symbol-shift legends in red at the top right

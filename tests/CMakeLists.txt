@@ -84,6 +84,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/microbee/tests/microbee_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/zx81_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/zx81_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/lambda8300_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/d88/tests/d88_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80dma/tests/z80dma_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/sp0256/tests/sp0256_tests.cpp
@@ -134,9 +135,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/aquarius/tests/aquarius_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/svi/tests/svi_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/trs80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/model4_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cgenie/tests/cgenie_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/wd1771_tests.cpp
-  ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/model4_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lynx/tests/lynx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tvc/tests/tvc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/m5/tests/m5_tests.cpp
@@ -145,8 +146,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/pcw/tests/pcw_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx80/tests/zx80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple2/tests/apple2_tests.cpp
-  ${PROJECT_SOURCE_DIR}/src/cores/atom/tests/atom_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple2/tests/pravetz_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atom/tests/atom_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/controllers/disk2/tests/disk2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/apple/tests/apple_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/sorcerer/tests/sorcerer_format_tests.cpp
