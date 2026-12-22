@@ -88,6 +88,8 @@ into that repo and will drift.
 | [zx81.md](zx81.md) | The Sinclair ZX81, Timex Sinclair 1000/1500 and Lambda 8300 core, with ROM-driven video, FAST and SLOW, keyboard, cassette loading, and the Larken LDOS disk system |
 | [disk-zx81-progress.md](disk-zx81-progress.md) | The ZX81 Larken disk worker's progress log (2026-12-14): every checkpoint, command and result |
 | [apple2.md](apple2.md) | Apple II, II+, IIe, enhanced IIe and IIc and the Pravetz 82 and 8M, with NTSC video, BASIC, Disk II, cassette, firmware and tests |
+| [apple2gs.md](apple2gs.md) | The Apple IIGS with ROM 00, 01 and 03: clocks, memory map, video, sound, disks and hard disks, firmware, the software tried, what is left out |
+| [apple2gs-progress.md](apple2gs-progress.md) | The Apple IIGS worker's progress log (2026-12-22) |
 | [aquarius-progress.md](aquarius-progress.md) | The Aquarius worker's progress log (2026-12-14): every checkpoint, the commands and results |
 | [disk-ent-svi-progress.md](disk-ent-svi-progress.md) | The disk worker's progress log for the Enterprise (EXDOS/IS-DOS) and Spectravideo (Disk BASIC/CP/M) (2026-12-14): every checkpoint, the commands and results |
 | [disk-fixes-progress.md](disk-fixes-progress.md) | The shared disk fixes work log: VTech flux write-back and TI-99/4A double-density disk support, controller fixes and tests |

@@ -340,6 +340,19 @@ file can also be chosen by hand for any id.
 | `apple2.disk2` | a2diskii_341-0027-a.p5 | optional | no | `a2diskii_341-0027-a.p5`, 256, `d4181c9f046aafc3fb326b381baac809d9e38d16`, ideal |
 | `apple2.disk2_sequencer` | a2diskii_341-0028-a.rom | optional | no | `a2diskii_341-0028-a.rom`, 256, `e5c38009b679757b410809bc09a85008ab83212b`, ideal |
 
+## Apple IIGS (`apple2gs`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `apple2gs.rom00` | Apple IIGS ROM 00 | optional | no | `342-0077-a`, 131072, `ff0c245dd0732ec4413a934fd80efc2defd8a8e3`, ideal |
+| `apple2gs.rom01` | Apple IIGS ROM 01 | optional | no | `342-0077-b`, 131072, `e4fc7560b69d062cb2da5b1ffbe11cd1ca03cc37`, ideal |
+| `apple2gs.rom03.fc` | Apple IIGS ROM 03, banks $FC-$FD | optional | no | `341-0728`, 131072, `c0f4704233ead14cb8e1e8a68fbd7063c56afd27`, ideal |
+| `apple2gs.rom03.fe` | Apple IIGS ROM 03, banks $FE-$FF | optional | no | `341-0748`, 131072, `c70576869deec92ca82c78438b1d5c686eac7480`, ideal |
+| `apple2gs.adb01` | Apple IIGS ADB microcontroller (ROM 00 and 01) | optional | no | `341s0345.bin`, 3072, `97e421f5247c00a0ca34cd08b6209df573101480`, ideal |
+| `apple2gs.adb03` | Apple IIGS ADB microcontroller (ROM 03) | optional | no | `341s0632-2.bin`, 4096, `141d18c36a617ab9dce668445440d34354be0672`, ideal |
+| `apple2gs.characters` | Mega II characters, eight languages | optional | no | `344s0047.bin`, 16384, `5a5a77c8ec45632aea1a57cd9c9257f7f6e44668`, ideal |
+| `apple2gs.characters.us` | Mega II characters, US only | optional | no | `apple2gs.chr`, 4096, `34e2443e2ef960a36c047a09ed5a93f471797f89`, ideal |
+
 ## Commodore PET / CBM (`pet`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
