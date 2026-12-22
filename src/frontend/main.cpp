@@ -63,6 +63,10 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
       }
     } else if (arg == "--choose-core") {
       options.choose_core = value;
+    } else if (arg == "--media-tool") {
+      options.media_tool = vitrine::frontend::path_from_utf8(std::string(value).c_str());
+    } else if (arg == "--media-tool-do") {
+      options.media_tool_do = value;
     } else if (arg == "--find-music") {
       options.find_music = value;
     } else if (arg == "--capture") {

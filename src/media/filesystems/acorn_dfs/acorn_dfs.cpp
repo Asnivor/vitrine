@@ -16,10 +16,10 @@ class AcornDfs : public FilingSystem {
 public:
   explicit AcornDfs(std::shared_ptr<const Source> source) : source_(std::move(source)), c_(source_->bytes(0, 512)) {}
 
-  [[nodiscard]] bool plausible() const {
+  [[nodiscard]] bool plausible(bool known) const {
     const std::uint64_t sectors = total();
     // it has no mark of its own, so all it says must fit: a side is 40 or 80 tracks, though an image may stop early
-    if (c_[261] % 8 != 0 || c_[261] == 0 || (c_[262] & 0xCC) != 0 || (sectors != 400 && sectors != 800) ||
+    if (c_[261] % 8 != 0 || (c_[261] == 0 && !known) || (c_[262] & 0xCC) != 0 || (sectors != 400 && sectors != 800) ||
         source_->size() % 256 != 0) {
       return false;
     }
@@ -107,12 +107,12 @@ private:
 
 } // namespace
 
-std::unique_ptr<FilingSystem> open_acorn_dfs(std::shared_ptr<const Source> source) {
+std::unique_ptr<FilingSystem> open_acorn_dfs(std::shared_ptr<const Source> source, bool known) {
   if (source->size() < 512) {
     return nullptr;
   }
   auto files = std::make_unique<AcornDfs>(std::move(source));
-  return files->plausible() ? std::move(files) : nullptr;
+  return files->plausible(known) ? std::move(files) : nullptr;
 }
 
 } // namespace vitrine::media

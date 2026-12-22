@@ -63,7 +63,8 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
   }
   // the surest marks first; DFS has the least of one
   for (const auto open : {open_iso9660, open_mac, open_amiga_dos, open_pfs3, open_prodos, open_apple_dos, open_trdos,
-                          open_mgt, open_cbm_dos, open_fat, open_acorn_dfs}) {
+                          +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); }, open_cbm_dos,
+                          open_fat, +[](std::shared_ptr<const Source> s) { return open_acorn_dfs(std::move(s)); }}) {
     if (auto files = open(source)) {
       return files;
     }
@@ -358,7 +359,7 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
   }
   for (auto& v : m.volumes) {
     if (v.source != nullptr) {
-      v.files = open_acorn_dfs(v.source);
+      v.files = open_acorn_dfs(v.source, m.format() != nullptr && m.format()->id == "dsd");
       continue;
     }
     v.source = v.offset == 0 && v.size == m.sectors->size() ? m.sectors
@@ -380,6 +381,13 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
     }
   }
   settle(m);
+  // A disk with nothing on it has no files to tell its kind by, so its name does.
+  if (m.format() != nullptr && m.volumes.size() == 1 && m.volumes[0].files == nullptr) {
+    auto& v = m.volumes[0];
+    v.files = m.format()->id == "mgt"   ? open_mgt(v.source, true)
+              : m.format()->id == "ssd" ? open_acorn_dfs(v.source, true)
+                                        : nullptr;
+  }
 }
 
 } // namespace

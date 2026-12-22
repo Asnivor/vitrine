@@ -60,9 +60,11 @@ public:
 [[nodiscard]] std::unique_ptr<FilingSystem> open_fat(std::shared_ptr<const Source> source);
 [[nodiscard]] std::unique_ptr<FilingSystem> open_amiga_dos(std::shared_ptr<const Source> source);
 [[nodiscard]] std::unique_ptr<FilingSystem> open_pfs3(std::shared_ptr<const Source> source);
-[[nodiscard]] std::unique_ptr<FilingSystem> open_acorn_dfs(std::shared_ptr<const Source> source); // one side of a disk
 [[nodiscard]] std::unique_ptr<FilingSystem> open_trdos(std::shared_ptr<const Source> source);
-[[nodiscard]] std::unique_ptr<FilingSystem> open_mgt(std::shared_ptr<const Source> source);
+// `known`: the image is known to be of this kind, so that an empty directory is one.
+[[nodiscard]] std::unique_ptr<FilingSystem> open_mgt(std::shared_ptr<const Source> source, bool known = false);
+[[nodiscard]] std::unique_ptr<FilingSystem> open_acorn_dfs(std::shared_ptr<const Source> source,
+                                                           bool known = false); // one side of a disk
 [[nodiscard]] std::unique_ptr<FilingSystem>
 open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 [[nodiscard]] std::unique_ptr<FilingSystem> open_prodos(std::shared_ptr<const Source> source);  // the same

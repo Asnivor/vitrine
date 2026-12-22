@@ -179,14 +179,14 @@ private:
 
 } // namespace
 
-std::unique_ptr<FilingSystem> open_mgt(std::shared_ptr<const Source> source) {
+std::unique_ptr<FilingSystem> open_mgt(std::shared_ptr<const Source> source, bool known) {
   if (source->size() < 40 * 2 * kTrack || source->size() > 90 * 2 * kTrack || source->size() % kTrack != 0) {
     return nullptr;
   }
   auto turns = std::make_unique<Mgt>(source, false);
   auto sides = std::make_unique<Mgt>(source, true);
   auto& best = sides->score() > turns->score() ? sides : turns;
-  return best->score() >= 1 ? std::move(best) : nullptr;
+  return best->score() >= (known ? 0 : 1) ? std::move(best) : nullptr;
 }
 
 } // namespace vitrine::media

@@ -28,6 +28,9 @@ struct Target {
 // By its id or its extension; null if disks aren't written in it.
 [[nodiscard]] const Target* find_target(std::string_view name);
 
+// Those that suit the disk: a Commodore 1541's recording fits none of the others, and theirs none of its.
+[[nodiscard]] std::vector<const Target*> targets_for(const Medium& medium);
+
 struct Conversion {
   std::vector<std::uint8_t> image; // empty if the format can't hold this disk at all
   std::vector<std::string> losses; // what it leaves out, for the user; empty: everything is there

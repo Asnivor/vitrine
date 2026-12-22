@@ -4,7 +4,8 @@ What an image file is, and the files on it, for every machine Vitrine has. The r
 [`research/media-tool.md`](research/media-tool.md); this is what is built.
 
 The library is `src/media` (`vitrine_media`). It depends on `common` and `devices` only, never on a core, the host or the
-frontend, so that it can have a program of its own as well as a place inside Vitrine. For now `vitrine-cli media` uses it.
+frontend, so that it can have a program of its own as well as a place inside Vitrine. `vitrine-cli media` and the media
+tool's window use it, both through `host/media/image_tool` for this computer's files and zips.
 
 ## Use
 
@@ -14,6 +15,7 @@ vitrine-cli media list <file> [folder] [--all] [--part N]
 vitrine-cli media extract <file> [path] --to <folder> [--part N]
 vitrine-cli media convert <file> <new file> [--format F] [--plan] [--allow-loss]
 vitrine-cli media formats
+vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
 ```
 
 - A zip is looked into, and its surest image used. A gzipped image is unpacked.
@@ -24,8 +26,24 @@ vitrine-cli media formats
   It reads back what it made and compares it with the disk, sector by sector. Anything that isn't there is listed, and
   then nothing is written without `--allow-loss`. `--plan` only says what would be lost. A file that exists is never
   replaced.
+- `create` makes a blank disk or tape. A disk is formatted as its machine does it, with a name where it can have one, and
+  no two have the same number (the 1541's ID, the ST's serial). Without the rest it lists the kinds. A blank PC, MSX, Apple
+  or Atari disk is for files: it has no system on it, and a PC one says so if a computer is started from it.
 - `--json` gives any of them to a script. The exit code is 1 if the file isn't known, or if a file came out damaged.
 - Nothing here changes an image.
+
+## In Vitrine
+
+**Media tool** at the foot of the start screen, or in the Machine menu. Open an image there, or drop one on the window.
+
+- **Files**: what the image is and how sure that is, its partitions as tabs, its folders and files. Picking a file shows
+  its text, or its bytes. Save one file, or all of them into a folder with the image's name.
+- **Convert**: pick a format and Vitrine converts the disk, reads it back and lists what the format can't hold, before
+  anything is saved.
+- **New blank**: every kind `create` has.
+
+For screenshots, `vitrine --media-tool <image> [--media-tool-do "row:3,convert,format:1"]` opens it with an image and clicks
+through it: `volume:N`, `row:N`, `up`, `files`, `convert`, `format:N`, `create`, `blank:N`.
 
 ## How it works
 
@@ -88,4 +106,5 @@ Dragon tapes that end without the end mark.
 - A CHD of a hard disk: it says so, but can't be looked into. DFS disks with 62 files show the first 31.
 - UNI-DOS's folders on a +D disk are listed but not opened.
 - An ADF that boots its own way has no filing system, so it stays *likely*.
-- Changing and creating images, converting tapes, hard disks and CDs, and the screens in Vitrine.
+- Changing images (adding, renaming and deleting files), and converting tapes, hard disks and CDs.
+- Partitioned and formatted hard disks: `create` makes an empty one, for the machine's own tools.

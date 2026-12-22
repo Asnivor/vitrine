@@ -742,6 +742,8 @@ App::App(Options options)
           },
           reshoot_callbacks(),
           [this] { open_reshoot(); },
+          media_tool_callbacks(),
+          [this] { open_media_tool(); },
           [this] { toggle_timeline(); },
           MusicBrowser::Callbacks{
               [this] { stop_music_scan(false); },
@@ -840,6 +842,17 @@ App::App(Options options)
   if (!options_.find_music.empty()) {
     start_music_scan(std::vector<std::filesystem::path>{path_from_utf8(options_.find_music.c_str())});
   }
+  if (options_.media_tool) {
+    open_media_tool(*options_.media_tool);
+    std::string_view rest = options_.media_tool_do;
+    while (!rest.empty()) {
+      const auto one = rest.substr(0, rest.find(','));
+      rest.remove_prefix(std::min(rest.size(), one.size() + 1));
+      const auto colon = one.find(':');
+      media_tool_action(std::string(one.substr(0, colon)),
+                        colon == std::string_view::npos ? 0 : std::atoi(std::string(one.substr(colon + 1)).c_str()));
+    }
+  }
   debug_->set_visible(options_.show_debug_tools);
   ui_->on_keyboard_click([this](const std::string& control) { keyboard_click(control); });
   ui_->on_core_menu([this](const std::string& id) { core_menu(id); });
@@ -889,6 +902,7 @@ App::~App() {
   audio_.reset();
   debug_.reset();
   reshoot_.reset();
+  stop_media_tool();
   ui_.reset();
   filmed_picture_.reset();
   presenter_.reset();
@@ -1014,6 +1028,7 @@ int App::run() {
     update_timeline();
     update_movie_video();
     update_reshoot();
+    update_media_tool();
     update_music_scan();
     update_now_playing();
     update_tape_racing();
@@ -1104,6 +1119,10 @@ void App::handle_event(SDL_Event& event) {
       ui_->reshoot_tool().close();
       return;
     }
+    if (ui_->media_tool().is_open()) {
+      ui_->media_tool().close();
+      return;
+    }
     if (ui_->sub_screen_open()) {
       ui_->show(Ui::Screen::Paused);
       return;
@@ -1129,7 +1148,9 @@ void App::handle_event(SDL_Event& event) {
   if (event.type == SDL_EVENT_DROP_COMPLETE) {
     auto dropped = std::move(pending_drops_);
     pending_drops_.clear();
-    if (!dropped.empty()) {
+    if (!dropped.empty() && ui_->media_tool().is_open()) {
+      open_media_tool(dropped.front());
+    } else if (!dropped.empty()) {
       handle_dropped_files(dropped);
     }
     return;

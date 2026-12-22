@@ -74,6 +74,8 @@ public:
     double beam = 0;                        // CRT-like motion as if the display made this many refreshes a frame
     std::vector<std::filesystem::path> shelf_folders;  // these folders on the shelf, looked through at once
     std::string find_music;                 // scan this tape, disk or snapshot for music at start
+    std::optional<std::filesystem::path> media_tool;  // open the media tool at start, with this image if one is given
+    std::string media_tool_do;              // and do these there: "row:3,convert,format:1"
     bool show_firmware = false;             // open the launcher's firmware page
     bool firmware_end = false;              // capture the last machine and ROM
     bool show_debug_tools = false;          // open the debug tools
@@ -196,6 +198,20 @@ private:
   [[nodiscard]] ReshootTool::Callbacks reshoot_callbacks();
   [[nodiscard]] FilmedPicture& filmed_picture();
   std::shared_ptr<Reshoot> reshoot_;
+  // The media tool: looking into images, converting and making them (app_media_tool.cpp).
+  struct MediaWork;
+  [[nodiscard]] MediaWork& media_work();
+  void open_media_tool(const std::filesystem::path& image = {});
+  void list_media_folder(bool from_top);
+  void look_at_media_file(int row);
+  void show_media_tool();
+  void save_media_files(bool all);
+  void media_tool_action(const std::string& action, int index);
+  void update_media_tool();
+  void stop_media_tool();
+  [[nodiscard]] MediaTool::Callbacks media_tool_callbacks();
+  std::shared_ptr<MediaWork> media_work_;
+  Uint64 media_note_due_ = 0;
   std::unique_ptr<FilmedPicture> filmed_picture_;  // goes after ui_: RmlUi must have stopped
   void keep_session();
   [[nodiscard]] std::string movie_author() const;

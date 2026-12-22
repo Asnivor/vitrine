@@ -50,6 +50,8 @@ add_library(vitrine_host STATIC
   movie/movie_session.h
   media/image_changes.cpp
   media/image_changes.h
+  media/image_tool.cpp
+  media/image_tool.h
   media/media_files.cpp
   media/media_files.h
   media/media_set.cpp
@@ -99,7 +101,7 @@ add_library(vitrine_host STATIC
 add_library(vitrine::host ALIAS vitrine_host)
 
 target_link_libraries(vitrine_host
-  PUBLIC vitrine::emu
+  PUBLIC vitrine::emu vitrine::media
   PRIVATE CURL::libcurl nlohmann_json::nlohmann_json $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static> miniz::miniz
     $<IF:$<TARGET_EXISTS:libjpeg-turbo::turbojpeg>,libjpeg-turbo::turbojpeg,libjpeg-turbo::turbojpeg-static>)
 if(WIN32)

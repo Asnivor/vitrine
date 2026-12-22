@@ -1,0 +1,469 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "media/create/blank.h"
+
+#include "devices/storage/floppy/formats/disk_formats.h"
+
+#include <algorithm>
+#include <array>
+#include <stdexcept>
+#include <string>
+
+namespace vitrine::media {
+namespace {
+
+using Bytes = std::vector<std::uint8_t>;
+
+constexpr auto kBlanks = std::to_array<Blank>({
+    {"c64", "d64", "Commodore 1541 disk", "C64, C128, VIC-20, Plus/4; 170K", true},
+    {"c128", "d71", "Commodore 1571 disk", "C128, both sides; 340K", true},
+    {"1581", "d81", "Commodore 1581 disk", "C64, C128; 800K", true},
+    {"amiga", "adf", "Amiga disk", "the fast filing system, Kickstart 2 on; 880K", true},
+    {"amiga-ofs", "adf", "Amiga disk, old filing system", "every Kickstart; 880K", true},
+    {"st", "st", "Atari ST disk", "two sides; 720K", true},
+    {"st-ss", "st", "Atari ST disk, one side", "360K", true},
+    {"msx", "dsk", "MSX disk", "two sides; 720K", true},
+    {"msx-ss", "dsk", "MSX disk, one side", "360K", true},
+    {"pc-160", "img", "PC disk, 160K", "5.25-inch, one side, DOS 1", true},
+    {"pc-180", "img", "PC disk, 180K", "5.25-inch, one side", true},
+    {"pc-320", "img", "PC disk, 320K", "5.25-inch, DOS 1.1", true},
+    {"pc-360", "img", "PC disk, 360K", "5.25-inch", true},
+    {"pc-720", "img", "PC disk, 720K", "3.5-inch", true},
+    {"pc-1200", "img", "PC disk, 1.2M", "5.25-inch, high density", true},
+    {"pc-1440", "img", "PC disk, 1.44M", "3.5-inch, high density", true},
+    {"plus3", "dsk", "Spectrum +3 disk", "also the PCW's 180K drive; 173K"},
+    {"cpc", "dsk", "Amstrad CPC disk", "data format; 178K"},
+    {"trdos", "trd", "TR-DOS disk", "Beta 128, 80 tracks, two sides; 640K", true},
+    {"plusd", "mgt", "+D, DISCiPLE or SAM Coupé disk", "800K"},
+    {"bbc", "ssd", "BBC Micro disc", "DFS, 80 tracks; 200K", true},
+    {"bbc-ds", "dsd", "BBC Micro disc, both sides", "DFS, drives 0 and 2; 400K", true},
+    {"apple2", "do", "Apple II disk, DOS 3.3", "for files; it doesn't start a machine; 140K"},
+    {"prodos", "po", "Apple II disk, ProDOS", "5.25-inch, for files; 140K", true},
+    {"prodos-800", "po", "Apple II or IIGS disk, ProDOS", "3.5-inch, for files; 800K", true},
+    {"atari", "atr", "Atari 8-bit disk, DOS 2", "single density, for files; 90K"},
+    {"tap", "tap", "Spectrum tape", "TAP"},
+    {"tzx", "tzx", "Spectrum tape", "TZX"},
+    {"cdt", "cdt", "Amstrad CPC tape", "CDT"},
+    {"uef", "uef", "BBC Micro or Electron tape", "UEF"},
+    {"c64-tape", "tap", "Commodore 64 tape", "TAP"},
+    {"hard-disk", "img", "Hard disk", "raw and not partitioned: the machine's own tools do that", false, true},
+});
+
+void text(Bytes& d, std::size_t at, std::string_view s, std::size_t size, char pad) {
+  for (std::size_t i = 0; i < size; ++i) {
+    d[at + i] = static_cast<std::uint8_t>(i < s.size() ? s[i] : pad);
+  }
+}
+
+// The label with only the characters every machine has, in capitals.
+std::string plain(std::string_view label, std::size_t longest) {
+  std::string out;
+  for (const char c : label) {
+    if (out.size() < longest && c >= ' ' && c < 0x7F) {
+      out += c >= 'a' && c <= 'z' ? static_cast<char>(c - 32) : c;
+    }
+  }
+  while (!out.empty() && out.back() == ' ') {
+    out.pop_back();
+  }
+  return out;
+}
+
+void le16(Bytes& d, std::size_t at, unsigned v) {
+  d[at] = static_cast<std::uint8_t>(v);
+  d[at + 1] = static_cast<std::uint8_t>(v >> 8);
+}
+
+void be32(Bytes& d, std::size_t at, std::uint32_t v) {
+  for (std::size_t i = 0; i < 4; ++i) {
+    d[at + i] = static_cast<std::uint8_t>(v >> (24 - 8 * i));
+  }
+}
+
+// ---- Commodore's ----
+
+// The two characters that tell the drive one disk from another.
+std::array<std::uint8_t, 2> disk_id(std::uint32_t serial) {
+  constexpr std::string_view kCharacters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  return {static_cast<std::uint8_t>(kCharacters[serial / 36 % 36]),
+          static_cast<std::uint8_t>(kCharacters[serial % 36])};
+}
+
+Bytes commodore_1541(const BlankOptions& o, bool two_sides) {
+  const auto sectors_on = [](int track) {
+    const int t = (track - 1) % 35 + 1;
+    return t < 18 ? 21 : t < 25 ? 19 : t < 31 ? 18 : 17;
+  };
+  const auto place = [&](int track, int sector) {
+    std::size_t at = 0;
+    for (int t = 1; t < track; ++t) {
+      at += static_cast<std::size_t>(sectors_on(t));
+    }
+    return (at + static_cast<std::size_t>(sector)) * 256;
+  };
+  Bytes d(place(two_sides ? 71 : 36, 0));
+  const auto bam = place(18, 0), directory = place(18, 1), second = two_sides ? place(53, 0) : 0;
+  d[bam] = 18;
+  d[bam + 1] = 1;
+  d[bam + 2] = 'A';
+  d[bam + 3] = two_sides ? 0x80 : 0;
+  for (int t = 1; t <= (two_sides ? 70 : 35); ++t) {
+    // the second side's directory track is kept free of files
+    const int used = t == 18 ? 2 : t == 53 ? sectors_on(t) : 0;
+    const auto map = ((1u << sectors_on(t)) - 1) & ~((1u << used) - 1);
+    const auto count = static_cast<std::uint8_t>(sectors_on(t) - used);
+    std::size_t at = bam + 4 * static_cast<std::size_t>(t) + 1;
+    if (t > 35) {
+      d[bam + 0xDD + static_cast<std::size_t>(t - 36)] = count;
+      at = second + 3 * static_cast<std::size_t>(t - 36);
+    } else {
+      d[at - 1] = count;
+    }
+    for (std::size_t i = 0; i < 3; ++i) {
+      d[at + i] = static_cast<std::uint8_t>(map >> (8 * i));
+    }
+  }
+  std::fill_n(d.begin() + static_cast<std::ptrdiff_t>(bam) + 0x90, 27, std::uint8_t{0xA0});
+  text(d, bam + 0x90, plain(o.label, 16), 16, static_cast<char>(0xA0));
+  std::ranges::copy(disk_id(o.serial), d.begin() + static_cast<std::ptrdiff_t>(bam) + 0xA2);
+  text(d, bam + 0xA5, "2A", 2, ' ');
+  d[directory + 1] = 0xFF;
+  return d;
+}
+
+Bytes commodore_1581(const BlankOptions& o) {
+  Bytes d(80 * 40 * 256);
+  const auto track40 = [](std::size_t sector) { return (39 * 40 + sector) * 256; };
+  const auto id = disk_id(o.serial);
+  const auto header = track40(0);
+  d[header] = 40;
+  d[header + 1] = 3;
+  d[header + 2] = 'D';
+  std::fill_n(d.begin() + static_cast<std::ptrdiff_t>(header) + 4, 25, std::uint8_t{0xA0});
+  text(d, header + 4, plain(o.label, 16), 16, static_cast<char>(0xA0));
+  std::ranges::copy(id, d.begin() + static_cast<std::ptrdiff_t>(header) + 0x16);
+  text(d, header + 0x19, "3D", 2, ' ');
+  for (std::size_t half = 0; half < 2; ++half) {
+    const auto map = track40(1 + half);
+    d[map] = half == 0 ? 40 : 0;
+    d[map + 1] = half == 0 ? 2 : 0xFF;
+    d[map + 2] = 'D';
+    d[map + 3] = static_cast<std::uint8_t>(~'D');
+    std::ranges::copy(id, d.begin() + static_cast<std::ptrdiff_t>(map) + 4);
+    d[map + 6] = 0xC0; // verify writes, check header checksums
+    for (std::size_t t = 0; t < 40; ++t) {
+      const auto at = map + 0x10 + 6 * t;
+      std::fill_n(d.begin() + static_cast<std::ptrdiff_t>(at), 6, std::uint8_t{0xFF});
+      d[at] = 40;
+      if (half == 0 && t == 39) { // the directory's own: the header, the two maps and the first directory sector
+        d[at] = 36;
+        d[at + 1] = 0xF0;
+      }
+    }
+  }
+  d[track40(3) + 1] = 0xFF;
+  return d;
+}
+
+// ---- the Amiga's ----
+
+Bytes amiga(const BlankOptions& o, bool fast) {
+  constexpr std::size_t kBlocks = 1760, kRoot = 880, kBlock = 512;
+  Bytes d(kBlocks * kBlock);
+  text(d, 0, "DOS", 3, ' ');
+  d[3] = fast ? 1 : 0;
+  const auto checksum = [&](std::size_t block, std::size_t field) {
+    std::uint32_t sum = 0;
+    for (std::size_t i = 0; i < kBlock; i += 4) {
+      const auto at = block * kBlock + i;
+      sum += static_cast<std::uint32_t>(d[at]) << 24 | static_cast<std::uint32_t>(d[at + 1]) << 16 |
+             static_cast<std::uint32_t>(d[at + 2]) << 8 | d[at + 3];
+    }
+    be32(d, block * kBlock + field, 0 - sum);
+  };
+  const auto root = kRoot * kBlock;
+  be32(d, root, 2);         // a header block
+  be32(d, root + 12, 72);   // its hash table's size
+  be32(d, root + 312, ~0u); // the map of free blocks is right
+  be32(d, root + 316, kRoot + 1);
+  // (a drive's name can have any letters; an empty one can't be used)
+  std::string name(o.label.empty() ? std::string_view("Empty") : o.label);
+  std::erase_if(name, [](char c) { return c == ':' || c == '/' || c < ' ' || c > '~'; });
+  name.resize(std::min<std::size_t>(name.size(), 30));
+  if (name.empty()) {
+    name = "Empty";
+  }
+  d[root + 432] = static_cast<std::uint8_t>(name.size());
+  std::ranges::copy(name, d.begin() + static_cast<std::ptrdiff_t>(root) + 433);
+  be32(d, root + 508, 1); // a root block
+  checksum(kRoot, 20);
+  const auto map = (kRoot + 1) * kBlock;
+  for (std::size_t block = 2; block < kBlocks; ++block) {
+    if (block != kRoot && block != kRoot + 1) {
+      const auto n = block - 2;
+      d[map + 4 + n / 32 * 4 + (3 - n % 32 / 8)] |= static_cast<std::uint8_t>(1 << (n % 8));
+    }
+  }
+  checksum(kRoot + 1, 0);
+  return d;
+}
+
+// ---- DOS, TOS and MSX-DOS ----
+
+struct Fat {
+  std::string_view id;
+  int tracks, sides, sectors, cluster, root, table;
+  std::uint8_t media;
+};
+constexpr auto kFats = std::to_array<Fat>({
+    {"st", 80, 2, 9, 2, 112, 5, 0xF9},
+    {"st-ss", 80, 1, 9, 2, 112, 5, 0xF8},
+    {"msx", 80, 2, 9, 2, 112, 3, 0xF9},
+    {"msx-ss", 80, 1, 9, 2, 112, 2, 0xF8},
+    {"pc-160", 40, 1, 8, 1, 64, 1, 0xFE},
+    {"pc-180", 40, 1, 9, 1, 64, 2, 0xFC},
+    {"pc-320", 40, 2, 8, 2, 112, 1, 0xFF},
+    {"pc-360", 40, 2, 9, 2, 112, 2, 0xFD},
+    {"pc-720", 80, 2, 9, 2, 112, 3, 0xF9},
+    {"pc-1200", 80, 2, 15, 1, 224, 7, 0xF9},
+    {"pc-1440", 80, 2, 18, 1, 224, 9, 0xF0},
+});
+
+Bytes fat(const Fat& f, const BlankOptions& o) {
+  constexpr std::size_t kSector = 512;
+  const auto total = static_cast<unsigned>(f.tracks * f.sides * f.sectors);
+  Bytes d(total * kSector);
+  if (f.id.starts_with("pc")) {
+    d[0] = 0xEB;
+    d[1] = 0x3C;
+    d[2] = 0x90;
+    text(d, 3, "VITRINE", 8, ' ');
+    // print the message below, wait for a key and try again
+    constexpr std::string_view kMessage = "This disk doesn't start a computer. Change it and press a key.\r\n";
+    constexpr auto kCode = std::to_array<std::uint8_t>({
+        0xFA, 0x31, 0xC0, 0x8E, 0xD0, 0xBC, 0x00, 0x7C, 0xFB, // cli; xor ax,ax; mov ss,ax; mov sp,7C00; sti
+        0x8E, 0xD8, 0xBE, 0x63, 0x7C, 0xFC,                   // mov ds,ax; mov si,7C63; cld
+        0xAC, 0x08, 0xC0, 0x74, 0x09,                         // next: lodsb; or al,al; jz done
+        0xB4, 0x0E, 0xBB, 0x07, 0x00, 0xCD, 0x10, 0xEB, 0xF2, // mov ah,0E; mov bx,7; int 10; jmp next
+        0x31, 0xC0, 0xCD, 0x16, 0xCD, 0x19,                   // done: xor ax,ax; int 16; int 19
+    });
+    static_assert(0x3E + kCode.size() <= 0x63);
+    std::ranges::copy(kCode, d.begin() + 0x3E);
+    std::ranges::copy(kMessage, d.begin() + 0x63);
+    d[510] = 0x55;
+    d[511] = 0xAA;
+  } else if (f.id.starts_with("msx")) {
+    d[0] = 0xEB;
+    d[1] = 0xFE;
+    d[2] = 0x90;
+    text(d, 3, "VITRINE", 8, ' ');
+    d[0x1E] = 0xD0; // where the ROM calls it: RET NC, for no program to start
+    d[0x1F] = 0xC9;
+  } else {
+    // TOS sees a changed disk by this number
+    for (std::size_t i = 0; i < 3; ++i) {
+      d[8 + i] = static_cast<std::uint8_t>(o.serial >> (8 * i));
+    }
+  }
+  le16(d, 11, kSector);
+  d[13] = static_cast<std::uint8_t>(f.cluster);
+  le16(d, 14, 1);
+  d[16] = 2;
+  le16(d, 17, static_cast<unsigned>(f.root));
+  le16(d, 19, total);
+  d[21] = f.media;
+  le16(d, 22, static_cast<unsigned>(f.table));
+  le16(d, 24, static_cast<unsigned>(f.sectors));
+  le16(d, 26, static_cast<unsigned>(f.sides));
+  for (std::size_t copy = 0; copy < 2; ++copy) {
+    const auto at = (1 + copy * static_cast<std::size_t>(f.table)) * kSector;
+    d[at] = f.media;
+    d[at + 1] = 0xFF;
+    d[at + 2] = 0xFF;
+  }
+  if (const auto label = plain(o.label, 11); !label.empty()) {
+    const auto at = (1 + 2 * static_cast<std::size_t>(f.table)) * kSector;
+    text(d, at, label, 11, ' ');
+    d[at + 11] = 0x08;
+  }
+  return d;
+}
+
+// ---- the Spectrum's, the CPC's, the SAM's, the BBC's ----
+
+Bytes trdos(const BlankOptions& o) {
+  Bytes d(80 * 2 * 16 * 256);
+  const std::size_t info = 8 * 256;
+  d[info + 0xE2] = 1;    // the first free track; its sector is 0
+  d[info + 0xE3] = 0x16; // 80 tracks, two sides
+  le16(d, info + 0xE5, 159 * 16);
+  d[info + 0xE7] = 0x10; // TR-DOS's mark
+  text(d, info + 0xEA, "", 9, ' ');
+  text(d, info + 0xF5, plain(o.label, 8), 8, ' ');
+  return d;
+}
+
+Bytes dfs(const BlankOptions& o, bool two_sides) {
+  constexpr std::size_t kTrack = 10 * 256;
+  Bytes d(80 * kTrack * (two_sides ? 2 : 1));
+  const auto title = plain(o.label, 12);
+  // (a DSD holds each track of the first side and then of the second)
+  for (std::size_t at = 0; at < (two_sides ? 2 * kTrack : kTrack); at += kTrack) {
+    text(d, at, title, 8, ' ');
+    text(d, at + 256, title.size() > 8 ? std::string_view(title).substr(8) : std::string_view(), 4, ' ');
+    d[at + 256 + 6] = 800 >> 8;
+    d[at + 256 + 7] = 800 & 0xFF;
+  }
+  return d;
+}
+
+// ---- Apple's and Atari's ----
+
+Bytes apple_dos(const BlankOptions& o) {
+  Bytes d(35 * 16 * 256);
+  const auto at = [](std::size_t track, std::size_t sector) { return (track * 16 + sector) * 256; };
+  const auto vtoc = at(17, 0);
+  d[vtoc + 1] = 17;
+  d[vtoc + 2] = 15;
+  d[vtoc + 3] = 3; // DOS 3.3
+  d[vtoc + 6] = static_cast<std::uint8_t>(o.serial == 1 ? 254 : 1 + o.serial % 254);
+  d[vtoc + 0x27] = 122;
+  d[vtoc + 0x30] = 17;
+  d[vtoc + 0x31] = 1;
+  d[vtoc + 0x34] = 35;
+  d[vtoc + 0x35] = 16;
+  le16(d, vtoc + 0x36, 256);
+  for (std::size_t track = 1; track < 35; ++track) { // (a file can't use track 0: its number means the end)
+    if (track != 17) {
+      d[vtoc + 0x38 + 4 * track] = 0xFF;
+      d[vtoc + 0x39 + 4 * track] = 0xFF;
+    }
+  }
+  for (std::size_t sector = 15; sector > 1; --sector) {
+    d[at(17, sector) + 1] = 17;
+    d[at(17, sector) + 2] = static_cast<std::uint8_t>(sector - 1);
+  }
+  return d;
+}
+
+Bytes prodos(const BlankOptions& o, unsigned blocks) {
+  Bytes d(static_cast<std::size_t>(blocks) * 512);
+  for (unsigned b = 2; b < 6; ++b) {
+    le16(d, b * 512, b == 2 ? 0 : b - 1);
+    le16(d, b * 512 + 2, b == 5 ? 0 : b + 1);
+  }
+  std::string name;
+  for (const char c : plain(o.label, 40)) { // letters, digits and full stops, a letter first
+    const bool letter = c >= 'A' && c <= 'Z';
+    if (name.size() < 15 && (letter || (!name.empty() && ((c >= '0' && c <= '9') || c == '.' || c == ' ')))) {
+      name += c == ' ' ? '.' : c;
+    }
+  }
+  if (name.empty()) {
+    name = "BLANK";
+  }
+  const std::size_t header = 2 * 512 + 4;
+  d[header] = static_cast<std::uint8_t>(0xF0 | name.size());
+  std::ranges::copy(name, d.begin() + header + 1);
+  d[header + 30] = 0xC3; // may be read, written, renamed and destroyed
+  d[header + 31] = 0x27;
+  d[header + 32] = 0x0D;
+  le16(d, header + 35, 6);
+  le16(d, header + 37, blocks);
+  for (unsigned b = 7; b < blocks; ++b) {
+    d[6 * 512 + b / 8] |= static_cast<std::uint8_t>(0x80 >> (b % 8));
+  }
+  return d;
+}
+
+Bytes atari_dos() {
+  constexpr std::size_t kSectors = 720, kSector = 128, kHeader = 16;
+  Bytes d(kHeader + kSectors * kSector);
+  le16(d, 0, 0x0296);
+  le16(d, 2, kSectors * kSector / 16);
+  le16(d, 4, kSector);
+  const auto vtoc = kHeader + 359 * kSector;
+  d[vtoc] = 2;
+  le16(d, vtoc + 1, 707);
+  le16(d, vtoc + 3, 707);
+  for (std::size_t s = 4; s < kSectors; ++s) {
+    if (s < 360 || s > 368) {
+      d[vtoc + 10 + s / 8] |= static_cast<std::uint8_t>(0x80 >> (s % 8));
+    }
+  }
+  return d;
+}
+
+Bytes bytes(std::string_view s) { return {s.begin(), s.end()}; }
+
+} // namespace
+
+std::span<const Blank> blanks() { return kBlanks; }
+
+const Blank* find_blank(std::string_view id) {
+  const auto it = std::ranges::find(kBlanks, id, &Blank::id);
+  return it != kBlanks.end() ? &*it : nullptr;
+}
+
+std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) {
+  using namespace std::string_view_literals;
+  const auto id = blank.id;
+  if (const auto f = std::ranges::find(kFats, id, &Fat::id); f != kFats.end()) {
+    return fat(*f, o);
+  }
+  if (id == "c64" || id == "c128") {
+    return commodore_1541(o, id == "c128");
+  }
+  if (id == "1581") {
+    return commodore_1581(o);
+  }
+  if (id == "amiga" || id == "amiga-ofs") {
+    return amiga(o, id == "amiga");
+  }
+  if (id == "plus3" || id == "cpc") {
+    // CP/M's empty directory is the filler a format leaves; the first sector's number says which kind it is
+    auto geometry = devices::DiskGeometry::plus3();
+    geometry.first_sector_id = id == "cpc" ? 0xC1 : 1;
+    return devices::edsk_from_flux(devices::flux_from_raw_sectors(Bytes(40 * 9 * 512, 0xE5), geometry));
+  }
+  if (id == "trdos") {
+    return trdos(o);
+  }
+  if (id == "plusd") {
+    return Bytes(819200);
+  }
+  if (id == "bbc" || id == "bbc-ds") {
+    return dfs(o, id == "bbc-ds");
+  }
+  if (id == "apple2") {
+    return apple_dos(o);
+  }
+  if (id == "prodos" || id == "prodos-800") {
+    return prodos(o, id == "prodos" ? 280 : 1600);
+  }
+  if (id == "atari") {
+    return atari_dos();
+  }
+  if (id == "tap") {
+    return {};
+  }
+  if (id == "tzx" || id == "cdt") {
+    return bytes("ZXTape!\x1A\x01\x14"sv);
+  }
+  if (id == "uef") {
+    return bytes("UEF File!\0\x0A\0"sv);
+  }
+  if (id == "c64-tape") {
+    return bytes("C64-TAPE-RAW\x01\0\0\0\0\0\0\0"sv);
+  }
+  if (id == "hard-disk") {
+    if (o.megabytes < 1 || o.megabytes > 2048) {
+      throw std::runtime_error("a hard disk can be 1 to 2048 MB");
+    }
+    return Bytes(static_cast<std::size_t>(o.megabytes) << 20);
+  }
+  throw std::runtime_error("that can't be made yet");
+}
+
+} // namespace vitrine::media

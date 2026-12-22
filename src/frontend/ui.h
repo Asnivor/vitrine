@@ -10,6 +10,7 @@
 #include "frontend/picture_viewer.h"
 #include "frontend/cartridge_panel.h"
 #include "frontend/disk_panel.h"
+#include "frontend/media_tool.h"
 #include "frontend/music_browser.h"
 #include "frontend/now_playing.h"
 #include "frontend/reshoot_tool.h"
@@ -78,6 +79,8 @@ public:
     TimelineStrip::Callbacks timeline;
     ReshootTool::Callbacks reshoot;
     std::function<void()> open_reshoot;
+    MediaTool::Callbacks media_tool;
+    std::function<void()> open_media_tool;
     std::function<void()> toggle_timeline;
     MusicBrowser::Callbacks music;
     NowPlaying::Callbacks now_playing;
@@ -191,6 +194,7 @@ public:
   [[nodiscard]] CartridgePanel& cartridge_panel();
   [[nodiscard]] TapeDiskTool& tape_disk_tool();
   [[nodiscard]] ReshootTool& reshoot_tool();
+  [[nodiscard]] MediaTool& media_tool();
   [[nodiscard]] MusicBrowser& music_browser();
   [[nodiscard]] NowPlaying& now_playing();
   // Movie items in the pause menu, and the REC / PLAY badge in the HUD (empty text hides it).

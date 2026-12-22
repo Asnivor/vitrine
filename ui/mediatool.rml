@@ -1,0 +1,107 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>Media tool</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<!-- The media tool (frontend/media_tool), opened from the start screen's foot and the Machine menu: what an image is, the
+     files on it, the image in another format, and blank media. -->
+<body id="mediatool" data-model="mediatool">
+  <div class="td-backdrop" data-event-click="close()"/>
+  <div class="td-window mt-window">
+    <div class="tape-top">
+      <div class="tape-head">
+        <div class="tape-kicker">Media tool</div>
+        <div class="tape-name" data-if="page != 'create' &amp;&amp; title != ''">{{ title }}</div>
+        <div class="tape-name" data-if="page != 'create' &amp;&amp; title == ''">Look inside a disk, tape, hard disk or CD</div>
+        <div class="tape-name" data-if="page == 'create'">Make a blank disk or tape</div>
+        <div class="td-note" data-if="page != 'create' &amp;&amp; what != ''">{{ what }}</div>
+      </div>
+      <div class="button small secondary" data-if="!busy" data-event-click="act('open')">Open an image…</div>
+      <div class="button small secondary" data-if="page != 'create' &amp;&amp; !busy" data-event-click="act('create')">New blank…</div>
+      <div class="tape-close" data-event-click="close()">×</div>
+    </div>
+
+    <div class="mt-main" data-if="page == 'files'">
+      <div class="mt-empty" data-if="title == ''">
+        Open an image, or drop one here. Nothing in this window changes the file you open.
+      </div>
+      <div class="mt-tabs" data-if="volumes.size > 1">
+        <div class="mt-tab" data-for="v : volumes" data-class-selected="v.selected" data-event-click="act('volume', v.index)">{{ v.label }}<span class="mt-tab-note">{{ v.note }}</span></div>
+      </div>
+      <div class="mt-problem" data-if="problem != ''">{{ problem }}</div>
+      <div class="mt-body" data-if="files.size > 0 || folder != ''">
+        <div class="mt-files">
+          <div class="mt-row mt-up" data-if="folder != ''" data-event-click="act('up')">
+            <div class="mt-name">‹  {{ folder }}</div>
+          </div>
+          <div class="mt-row" data-for="f : files" data-class-selected="f.selected" data-class-folder="f.folder"
+               data-event-click="act('row', f.index)">
+            <div class="mt-name">{{ f.name }}</div>
+            <div class="mt-about">{{ f.about }}</div>
+            <div class="mt-size">{{ f.size }}</div>
+          </div>
+        </div>
+        <div class="mt-look">
+          <div class="mt-look-name" data-if="selected != ''">{{ selected }}</div>
+          <div class="td-note" data-if="selected != ''">{{ selected_about }}</div>
+          <div class="mt-nothing" data-if="selected == ''">Pick a file to look at it.</div>
+          <div class="mt-preview" data-if="preview.size > 0"><div class="mt-line" data-for="line : preview">{{ line }}</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-main" data-if="page == 'convert'">
+      <div class="mt-body">
+        <div class="mt-files">
+          <div class="mt-row mt-choice" data-for="f : formats" data-class-selected="f.selected" data-event-click="act('format', f.index)">
+            <div class="mt-name">{{ f.label }}</div>
+            <div class="mt-choice-note">{{ f.note }}</div>
+          </div>
+        </div>
+        <div class="mt-look">
+          <div class="mt-nothing" data-if="selected == ''">Pick a format. Vitrine converts the disk, reads it back and says here what that format can't hold.</div>
+          <div class="mt-look-name" data-if="selected != ''">{{ selected }}</div>
+          <div class="mt-good" data-if="selected != '' &amp;&amp; losses.size == 0">It holds everything on this disk.</div>
+          <div class="mt-problem" data-if="losses.size > 0">It can't hold:</div>
+          <div class="mt-loss" data-for="l : losses">{{ l }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-main" data-if="page == 'create'">
+      <div class="mt-body">
+        <div class="mt-files mt-blanks">
+          <div class="mt-row mt-choice" data-for="b : blanks" data-class-selected="b.selected" data-event-click="act('blank', b.index)">
+            <div class="mt-name">{{ b.label }}</div>
+            <div class="mt-choice-note">{{ b.note }}</div>
+          </div>
+        </div>
+        <div class="mt-look">
+          <div class="mt-look-name" data-if="selected != ''">{{ selected }}</div>
+          <div class="td-note" data-if="selected != ''">{{ selected_about }}</div>
+          <div class="mt-field" data-if="labelled">
+            <div class="mt-field-name">The disk's name</div>
+            <input type="text" class="mt-label" maxlength="30" data-value="label"/>
+          </div>
+          <div class="mt-nothing" data-if="selected == ''">Pick a kind of disk or tape. A disk comes formatted, as its machine does it.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-note" data-if="note != ''">{{ note }}</div>
+    <div class="td-actions">
+      <div class="button" data-if="page == 'files' &amp;&amp; selected != '' &amp;&amp; !busy" data-event-click="act('save_file')">Save this file…</div>
+      <div class="button secondary" data-if="page == 'files' &amp;&amp; files.size > 0 &amp;&amp; !busy" data-event-click="act('save_all')">Save all of them…</div>
+      <div class="button secondary" data-if="page == 'files' &amp;&amp; can_convert &amp;&amp; !busy" data-event-click="act('convert')">Convert…</div>
+      <div class="button" data-if="page == 'convert' &amp;&amp; converted &amp;&amp; losses.size == 0" data-event-click="act('save_converted')">Save as this…</div>
+      <div class="button secondary" data-if="page == 'convert' &amp;&amp; converted &amp;&amp; losses.size > 0" data-event-click="act('save_converted')">Save it even so…</div>
+      <div class="button" data-if="page == 'create' &amp;&amp; selected != ''" data-event-click="act('save_blank')">Make it…</div>
+      <div class="button secondary" data-if="page != 'files'" data-event-click="act('files')">Back</div>
+      <div class="button secondary" data-if="busy" data-event-click="act('stop')">Stop</div>
+      <div class="button secondary" data-event-click="close()">Close</div>
+    </div>
+  </div>
+</body>
+</rml>

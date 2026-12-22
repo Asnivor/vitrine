@@ -5,6 +5,7 @@
 #include "devices/storage/floppy/formats/atarist/st.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "media/convert/convert.h"
+#include "media/create/blank.h"
 #include "media/medium/medium.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -847,6 +848,58 @@ TEST_CASE("Media: a +3 disk's files with their headers", "[media]") {
   const auto data = files.read(list[0]);
   REQUIRE(data.bytes.size() == 2128);
   CHECK(std::equal(code.begin(), code.end(), data.bytes.begin() + 128));
+}
+
+TEST_CASE("Media: a blank disk reads back empty, with its machine's free space", "[media]") {
+  struct Expected {
+    std::string_view id;
+    std::uint64_t free;
+    std::string_view label;
+  };
+  const std::vector<Expected> expected = {
+      {"c64", 664 * 254, "MY DISK"},
+      {"c128", 1328 * 254, "MY DISK"},
+      {"1581", 3160 * 254, "MY DISK"},
+      {"amiga", 1756 * 512, "My disk"},
+      {"amiga-ofs", 1756 * 488, "My disk"},
+      {"st", 711 * 1024, "MY DISK"},
+      {"msx", 713 * 1024, "MY DISK"},
+      {"msx-ss", 354 * 1024, "MY DISK"},
+      {"pc-160", 313 * 512, "MY DISK"},
+      {"pc-180", 351 * 512, "MY DISK"},
+      {"pc-320", 315 * 1024, "MY DISK"},
+      {"pc-360", 354 * 1024, "MY DISK"},
+      {"pc-720", 713 * 1024, "MY DISK"},
+      {"pc-1200", 2371 * 512, "MY DISK"},
+      {"pc-1440", 2847 * 512, "MY DISK"},
+      {"plus3", 173 * 1024, ""},
+      {"cpc", 178 * 1024, ""},
+      {"trdos", 2544 * 256, "MY DISK"},
+      {"plusd", 1560 * 510, ""},
+      {"bbc", 798 * 256, "MY DISK"},
+      {"bbc-ds", 798 * 256, "MY DISK"},
+      {"prodos", 273 * 512, "MY.DISK"},
+      {"prodos-800", 1593 * 512, "MY.DISK"},
+  };
+  for (const auto& e : expected) {
+    INFO(e.id);
+    const auto* blank = media::find_blank(e.id);
+    REQUIRE(blank != nullptr);
+    const auto m = media::open_medium(media::make_blank(*blank, {"My disk", 77}), "x." + std::string(blank->extension));
+    INFO(m.problem);
+    REQUIRE_FALSE(m.volumes.empty());
+    REQUIRE(m.volumes[0].files != nullptr);
+    const auto& files = *m.volumes[0].files;
+    INFO(files.name());
+    CHECK(files.list().empty());
+    CHECK(files.free_bytes().value_or(0) == e.free);
+    CHECK(files.label() == e.label);
+  }
+  for (const auto& blank : media::blanks()) { // every one can be made, and has a name of its own
+    INFO(blank.id);
+    CHECK((!media::make_blank(blank, {}).empty() || blank.id == "tap"));
+    CHECK(media::find_blank(blank.id) == &blank);
+  }
 }
 
 TEST_CASE("Media: a disk goes to another format and back with nothing lost", "[media]") {

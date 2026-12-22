@@ -3,8 +3,9 @@
 
 #include "cli/media_command.h"
 
-#include "host/state/codec.h"
+#include "host/media/image_tool.h"
 #include "media/convert/convert.h"
+#include "media/create/blank.h"
 #include "media/medium/medium.h"
 
 #include <nlohmann/json.hpp>
@@ -12,9 +13,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <optional>
+#include <random>
 #include <stdexcept>
 #include <vector>
 
@@ -38,7 +38,8 @@ namespace fs = std::filesystem;
 struct Options {
   std::string action, file, path, to;
   int part = 0; // from 1; 0: all
-  std::string format;
+  std::string format, label;
+  int megabytes = 20;
   bool json = false, all = false, allow_loss = false, plan = false;
 };
 
@@ -62,6 +63,12 @@ Options parse(std::span<const std::string> args) {
       }
     } else if (a == "--format") {
       o.format = value();
+    } else if (a == "--label") {
+      o.label = value();
+    } else if (a == "--size") {
+      const auto& v = value();
+      o.megabytes =
+          !v.empty() && v.size() < 5 && v.find_first_not_of("0123456789") == std::string::npos ? std::stoi(v) : 0;
     } else if (a == "--allow-loss") {
       o.allow_loss = true;
     } else if (a == "--plan") {
@@ -82,53 +89,13 @@ Options parse(std::span<const std::string> args) {
       throw std::invalid_argument("too many arguments");
     }
   }
-  if (o.file.empty() && o.action != "formats") {
+  if (o.file.empty() && o.action != "formats" && o.action != "create") {
     throw std::invalid_argument("media needs an action and a file");
   }
   return o;
 }
 
 fs::path to_path(const std::string& utf8) { return fs::path(std::u8string(utf8.begin(), utf8.end())); }
-
-// The same for a file or folder of this computer's: Windows takes a path over 260 characters only when marked as long.
-fs::path to_real_path(const std::string& utf8) {
-  auto path = to_path(utf8);
-#ifdef _WIN32
-  path = fs::absolute(path).lexically_normal().make_preferred();
-  if (const auto& text = path.native(); text.size() > 200 && !text.starts_with(L"\\\\")) {
-    path = L"\\\\?\\" + text;
-  }
-#endif
-  return path;
-}
-
-// The image, or the first one Vitrine knows in a zip.
-media::Medium open(const std::string& file) {
-  const auto path = to_real_path(file);
-  auto medium = media::open_medium_file(path);
-  std::ifstream in(path, std::ios::binary);
-  char start[4] = {};
-  in.read(start, 4);
-  if (std::string_view(start, 4) != std::string_view("PK\3\4", 4)) {
-    return medium;
-  }
-  in.seekg(0);
-  std::vector<char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-  const host::ZipReader zip(std::as_bytes(std::span(bytes)));
-  std::optional<media::Medium> best;
-  for (const auto& name : zip.names()) {
-    const auto entry = zip.read(name);
-    if (!entry) {
-      continue;
-    }
-    const auto* from = reinterpret_cast<const std::uint8_t*>(entry->data());
-    auto m = media::open_medium({from, from + entry->size()}, name);
-    if (!m.matches.empty() && (!best || m.matches.front().certainty > best->matches.front().certainty)) {
-      best = std::move(m);
-    }
-  }
-  return best ? std::move(*best) : std::move(medium);
-}
 
 const char* certainty_name(media::Certainty c) {
   switch (c) {
@@ -312,18 +279,6 @@ int list(const media::Medium& m, const Options& o) {
   return 0;
 }
 
-// A name nothing has yet in `folder`.
-fs::path fresh(const fs::path& folder, const std::string& name) {
-  const auto wanted = to_path(media::safe_file_name(name));
-  auto path = folder / wanted;
-  for (int n = 2; fs::exists(fs::symlink_status(path)); ++n) {
-    path = folder / wanted.stem();
-    path += " (" + std::to_string(n) + ")";
-    path += wanted.extension();
-  }
-  return path;
-}
-
 int extract(const media::Medium& m, const Options& o) {
   if (o.to.empty()) {
     throw std::invalid_argument("extract needs --to and a folder");
@@ -331,45 +286,24 @@ int extract(const media::Medium& m, const Options& o) {
   int written = 0, damaged = 0;
   bool found = false;
   json report = json::array();
-  const auto save = [&](const media::FilingSystem& files, const media::FileEntry& e, const fs::path& folder) {
-    const auto data = files.read(e);
-    const auto path = fresh(folder, e.name);
-    std::ofstream out(path, std::ios::binary);
-    out.write(reinterpret_cast<const char*>(data.bytes.data()), static_cast<std::streamsize>(data.bytes.size()));
-    if (!out.flush()) {
-      throw std::runtime_error("can't write to " + o.to);
-    }
+  const auto saved = [&](const host::SavedFile& f) {
     ++written;
-    std::string problem = data.problem;
-    if (problem.empty() && !data.bad.empty()) {
-      problem = "parts of it can't be read";
-    }
-    damaged += problem.empty() ? 0 : 1;
-    const auto text = path.u8string();
+    damaged += f.problem.empty() ? 0 : 1;
+    const auto text = f.path.u8string();
     const std::string shown(text.begin(), text.end());
     if (o.json) {
-      report.push_back({{"file", shown}, {"size", data.bytes.size()}});
-      if (!problem.empty()) {
-        report.back()["problem"] = problem;
+      report.push_back({{"file", shown}, {"size", f.size}});
+      if (!f.problem.empty()) {
+        report.back()["problem"] = f.problem;
       }
     } else {
-      std::printf("%s%s\n", shown.c_str(), problem.empty() ? "" : ("  DAMAGED: " + problem).c_str());
+      std::printf("%s%s\n", shown.c_str(), f.problem.empty() ? "" : ("  DAMAGED: " + f.problem).c_str());
     }
-  };
-  const auto save_folder = [&](auto&& self, const media::FilingSystem& files, const media::FileEntry* from,
-                               const fs::path& folder, int depth) -> void {
-    fs::create_directories(folder);
-    for (const auto& e : files.list(from)) {
-      if (!e.folder) {
-        save(files, e, folder);
-      } else if (depth < kDeepest) {
-        self(self, files, &e, folder / to_path(media::safe_file_name(e.name)), depth + 1);
-      }
-    }
+    return true;
   };
   const auto volumes = chosen(m, o);
   for (const auto* v : volumes) {
-    auto folder = to_real_path(o.to);
+    auto folder = to_path(o.to);
     if (volumes.size() > 1) {
       folder /= to_path(media::safe_file_name(v->name));
     }
@@ -381,12 +315,7 @@ int extract(const media::Medium& m, const Options& o) {
       }
     }
     found = true;
-    if (one && !one->folder) {
-      fs::create_directories(folder);
-      save(*v->files, *one, folder);
-    } else {
-      save_folder(save_folder, *v->files, one ? &*one : nullptr, folder, 0);
-    }
+    host::save_files(*v->files, one ? &*one : nullptr, folder, saved);
   }
   if (!found) {
     throw std::runtime_error(o.path + " isn't on it");
@@ -416,11 +345,50 @@ int formats(const Options& o) {
   return 0;
 }
 
+// `create <kind> <file>`; without them, the kinds there are.
+int create(const Options& o) {
+  if (o.file.empty()) {
+    json all = json::array();
+    for (const auto& b : media::blanks()) {
+      if (o.json) {
+        all.push_back({{"id", b.id}, {"extension", b.extension}, {"name", b.name}, {"note", b.note}});
+      } else {
+        std::printf("%-11s .%-4s %s: %s\n", std::string(b.id).c_str(), std::string(b.extension).c_str(),
+                    std::string(b.name).c_str(), std::string(b.note).c_str());
+      }
+    }
+    if (o.json) {
+      std::printf("%s\n", all.dump(1).c_str());
+    }
+    return 0;
+  }
+  const auto* blank = media::find_blank(o.file);
+  if (blank == nullptr) {
+    throw std::invalid_argument("no blank medium is called '" + o.file + "'; `media create` lists them");
+  }
+  if (o.path.empty()) {
+    throw std::invalid_argument("create needs the new image's name");
+  }
+  media::BlankOptions options;
+  options.label = o.label;
+  options.megabytes = static_cast<std::uint32_t>(o.megabytes);
+  // no two disks alike, for the machines that tell a changed disk by its number
+  options.serial = static_cast<std::uint32_t>(std::random_device{}()) & 0xFFFFFF;
+  const auto image = media::make_blank(*blank, options);
+  host::save_new_file(to_path(o.path), image);
+  if (o.json) {
+    std::printf("%s\n", json({{"file", o.path}, {"size", image.size()}}).dump(1).c_str());
+  } else {
+    std::printf("written: %s, %zu bytes\n", o.path.c_str(), image.size());
+  }
+  return 0;
+}
+
 int convert(const media::Medium& m, const Options& o) {
   if (o.path.empty()) {
     throw std::invalid_argument("convert needs the new image's name");
   }
-  const auto out = to_real_path(o.path);
+  const auto out = to_path(o.path);
   auto wanted = o.format;
   if (wanted.empty()) {
     const auto e = out.extension().u8string();
@@ -432,17 +400,13 @@ int convert(const media::Medium& m, const Options& o) {
   if (target == nullptr) {
     throw std::invalid_argument("disks can't be written as '" + wanted + "'; `media formats` lists what they can");
   }
-  if (!o.plan && fs::exists(fs::symlink_status(out))) {
+  if (!o.plan && fs::exists(fs::symlink_status(host::long_path(out)))) {
     throw std::runtime_error(o.path + " is there already");
   }
   const auto result = media::convert(m, *target);
   const bool write = !o.plan && !result.image.empty() && (result.losses.empty() || o.allow_loss);
   if (write) {
-    std::ofstream file(out, std::ios::binary);
-    file.write(reinterpret_cast<const char*>(result.image.data()), static_cast<std::streamsize>(result.image.size()));
-    if (!file.flush()) {
-      throw std::runtime_error("can't write " + o.path);
-    }
+    host::save_new_file(out, result.image);
   }
   if (o.json) {
     std::printf("%s\n", json({{"format", target->id}, {"written", write}, {"losses", result.losses}}).dump(1).c_str());
@@ -489,10 +453,13 @@ int media_command(std::span<const std::string> args) {
   if (o.action == "formats") {
     return formats(o);
   }
-  if (o.action != "identify" && o.action != "list" && o.action != "extract" && o.action != "convert") {
-    throw std::invalid_argument("media can identify, list, extract or convert, not '" + o.action + "'");
+  if (o.action == "create") {
+    return create(o);
   }
-  const auto m = open(o.file);
+  if (o.action != "identify" && o.action != "list" && o.action != "extract" && o.action != "convert") {
+    throw std::invalid_argument("media can identify, list, extract, convert or create, not '" + o.action + "'");
+  }
+  const auto m = host::open_image(to_path(o.file));
   if (o.action == "convert") {
     return convert(m, o);
   }

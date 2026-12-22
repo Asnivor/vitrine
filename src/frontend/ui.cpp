@@ -539,6 +539,7 @@ struct Ui::Impl {
   std::unique_ptr<CartridgePanel> cartridge;
   std::unique_ptr<TapeDiskTool> tape_disk;
   std::unique_ptr<ReshootTool> reshoot;
+  std::unique_ptr<MediaTool> media_tool;
   std::unique_ptr<TimelineStrip> timeline;
   std::unique_ptr<MusicBrowser> music;
   std::unique_ptr<NowPlaying> now_playing;
@@ -564,7 +565,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     }
   }
   // the bezels' lettering (bezel.h): a condensed grotesque for the monitors, a wide one for the TV
-  for (const char* face : {"anton/Anton-Regular.ttf"}) {
+  // and an even-width one for bytes in the media tool
+  for (const char* face : {"anton/Anton-Regular.ttf", "jetbrains-mono/JetBrainsMono-Regular.ttf"}) {
     const auto path = (ui_dir / "fonts" / face).string();
     if (!Rml::LoadFontFace(path, false)) {
       SDL_Log("Vitrine: could not load font %s", path.c_str());
@@ -784,6 +786,9 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.BindEventCallback("open_firmware", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
       s.callbacks.open_firmware();
     });
+    ctor.BindEventCallback("open_media_tool", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      s.callbacks.open_media_tool();
+    });
     ctor.BindEventCallback("close_firmware", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
       s.leave_firmware();
     });
@@ -862,6 +867,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     bind("record_here", nullptr, [&s] { s.callbacks.record_movie(false); });
     bind("play_movie", nullptr, [&s] { s.callbacks.play_movie(); });
     bind("open_reshoot", nullptr, [&s] { s.callbacks.open_reshoot(); });
+    bind("open_media_tool", nullptr, [&s] { s.callbacks.open_media_tool(); });
     bind("stop_movie", nullptr, [&s] { s.callbacks.stop_movie(); });
     bind("reset", nullptr, [&s] { s.callbacks.reset(); });
     bind("power_cycle", nullptr, [&s] { s.callbacks.power_cycle(); });
@@ -1041,6 +1047,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.cartridge = std::make_unique<CartridgePanel>(s.context, ui_dir, s.callbacks.cartridge);
   s.tape_disk = std::make_unique<TapeDiskTool>(s.context, ui_dir, s.callbacks.tape_disk);
   s.reshoot = std::make_unique<ReshootTool>(s.context, ui_dir, s.callbacks.reshoot);
+  s.media_tool = std::make_unique<MediaTool>(s.context, ui_dir, s.callbacks.media_tool);
   s.timeline = std::make_unique<TimelineStrip>(s.context, ui_dir, s.callbacks.timeline);
   s.music = std::make_unique<MusicBrowser>(s.context, ui_dir, s.callbacks.music);
   s.now_playing = std::make_unique<NowPlaying>(s.context, ui_dir, s.callbacks.now_playing);
@@ -1165,6 +1172,9 @@ void Ui::update() {
   if (s.reshoot->is_open()) {
     s.reshoot->raise();
   }
+  if (s.media_tool->is_open()) {
+    s.media_tool->raise();
+  }
   if (const bool bar = s.menubar != nullptr && s.menubar->IsVisible(); bar != s.bar_visible) {
     s.bar_visible = bar;
     s.hud_model.DirtyVariable("bar_visible");
@@ -1231,6 +1241,7 @@ DiskPanel& Ui::disk_panel() { return *impl_->disk; }
 CartridgePanel& Ui::cartridge_panel() { return *impl_->cartridge; }
 
 ReshootTool& Ui::reshoot_tool() { return *impl_->reshoot; }
+MediaTool& Ui::media_tool() { return *impl_->media_tool; }
 
 TapeDiskTool& Ui::tape_disk_tool() { return *impl_->tape_disk; }
 

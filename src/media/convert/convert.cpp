@@ -282,6 +282,19 @@ Conversion convert_commodore(const Medium& medium, View data, std::string_view i
 
 std::span<const Target> targets() { return kTargets; }
 
+std::vector<const Target*> targets_for(const Medium& medium) {
+  std::vector<const Target*> out;
+  const auto* f = medium.format();
+  if (f != nullptr && f->kind == Kind::Disk && medium.data != nullptr) {
+    for (const auto& t : kTargets) {
+      if (is_commodore(t.id) == is_commodore(f->id)) {
+        out.push_back(&t);
+      }
+    }
+  }
+  return out;
+}
+
 const Target* find_target(std::string_view name) {
   const auto by_id = std::ranges::find(kTargets, name, &Target::id);
   if (by_id != kTargets.end()) {

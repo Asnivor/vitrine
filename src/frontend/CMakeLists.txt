@@ -58,6 +58,7 @@ add_executable(vitrine
   disk_panel.cpp
   disk_panel.h
   app_jukebox.cpp
+  app_media_tool.cpp
   app_reshoot.cpp
   app_shelf.cpp
   app_timeline.cpp
@@ -79,6 +80,8 @@ add_executable(vitrine
   window_layout.cpp
   window_layout.h
   media_screen.h
+  media_tool.cpp
+  media_tool.h
   reshoot_tool.cpp
   reshoot_tool.h
   settings_screen.cpp

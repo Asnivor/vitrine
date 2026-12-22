@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "host/media/image_tool.h"
+
+#include "host/state/codec.h"
+
+#include <algorithm>
+#include <format>
+#include <fstream>
+#include <iterator>
+#include <optional>
+#include <stdexcept>
+#include <string_view>
+
+namespace vitrine::host {
+namespace {
+
+namespace fs = std::filesystem;
+
+constexpr int kDeepest = 32; // a damaged folder can hold itself
+
+fs::path to_path(const std::string& utf8) { return fs::path(std::u8string(utf8.begin(), utf8.end())); }
+
+std::string shown(const fs::path& path) {
+  const auto u = path.u8string();
+  return {u.begin(), u.end()};
+}
+
+// A name nothing has yet in `folder`.
+fs::path fresh(const fs::path& folder, const std::string& name) {
+  const auto wanted = to_path(media::safe_file_name(name));
+  auto path = folder / wanted;
+  for (int n = 2; fs::exists(fs::symlink_status(path)); ++n) {
+    path = folder / wanted.stem();
+    path += " (" + std::to_string(n) + ")";
+    path += wanted.extension();
+  }
+  return path;
+}
+
+bool save_one(const media::FilingSystem& files, const media::FileEntry& e, const fs::path& folder,
+              const std::function<bool(const SavedFile&)>& saved) {
+  const auto data = files.read(e);
+  SavedFile s;
+  s.path = fresh(folder, e.name);
+  s.size = data.bytes.size();
+  s.problem = data.problem.empty() && !data.bad.empty() ? "parts of it can't be read" : data.problem;
+  std::ofstream out(s.path, std::ios::binary);
+  out.write(reinterpret_cast<const char*>(data.bytes.data()), static_cast<std::streamsize>(data.bytes.size()));
+  if (!out.flush()) {
+    throw std::runtime_error("can't write " + shown(s.path));
+  }
+  return saved(s);
+}
+
+bool save_folder(const media::FilingSystem& files, const media::FileEntry* from, const fs::path& folder, int depth,
+                 const std::function<bool(const SavedFile&)>& saved) {
+  fs::create_directories(folder);
+  for (const auto& e : files.list(from)) {
+    const bool go_on =
+        !e.folder ? save_one(files, e, folder, saved)
+                  : depth >= kDeepest ||
+                        save_folder(files, &e, folder / to_path(media::safe_file_name(e.name)), depth + 1, saved);
+    if (!go_on) {
+      return false;
+    }
+  }
+  return true;
+}
+
+} // namespace
+
+fs::path long_path(fs::path path) {
+#ifdef _WIN32
+  path = fs::absolute(path).lexically_normal().make_preferred();
+  if (const auto& text = path.native(); text.size() > 200 && !text.starts_with(L"\\\\")) {
+    path = L"\\\\?\\" + text;
+  }
+#endif
+  return path;
+}
+
+media::Medium open_image(const fs::path& given) {
+  const auto path = long_path(given);
+  auto medium = media::open_medium_file(path);
+  std::ifstream in(path, std::ios::binary);
+  char start[4] = {};
+  in.read(start, 4);
+  if (std::string_view(start, 4) != std::string_view("PK\3\4", 4)) {
+    return medium;
+  }
+  in.seekg(0);
+  std::vector<char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const ZipReader zip(std::as_bytes(std::span(bytes)));
+  std::optional<media::Medium> best;
+  for (const auto& name : zip.names()) {
+    const auto entry = zip.read(name);
+    if (!entry) {
+      continue;
+    }
+    const auto* from = reinterpret_cast<const std::uint8_t*>(entry->data());
+    auto m = media::open_medium({from, from + entry->size()}, name);
+    if (!m.matches.empty() && (!best || m.matches.front().certainty > best->matches.front().certainty)) {
+      best = std::move(m);
+    }
+  }
+  return best ? std::move(*best) : std::move(medium);
+}
+
+void save_files(const media::FilingSystem& files, const media::FileEntry* what, const fs::path& folder,
+                const std::function<bool(const SavedFile&)>& saved) {
+  const auto to = long_path(folder);
+  if (what != nullptr && !what->folder) {
+    fs::create_directories(to);
+    (void)save_one(files, *what, to, saved);
+  } else {
+    (void)save_folder(files, what, to, 0, saved);
+  }
+}
+
+void save_new_file(const fs::path& given, std::span<const std::uint8_t> data) {
+  const auto path = long_path(given);
+  if (fs::exists(fs::symlink_status(path))) {
+    throw std::runtime_error(shown(given) + " is there already");
+  }
+  std::ofstream out(path, std::ios::binary);
+  out.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+  if (!out.flush()) {
+    throw std::runtime_error("can't write " + shown(given));
+  }
+}
+
+Preview preview(std::span<const std::uint8_t> data, std::size_t lines) {
+  Preview p;
+  const auto sample = data.first(std::min<std::size_t>(data.size(), 2048));
+  const auto printable = [](std::uint8_t b) { return (b >= 32 && b < 127) || b == '\r' || b == '\n' || b == '\t'; };
+  // text may end with a machine's own mark or padding, but has little else in it that can't be printed
+  p.text = !sample.empty() && std::ranges::count_if(sample, printable) * 20 >= std::ssize(sample) * 19;
+  if (p.text) {
+    std::string line;
+    const auto end_line = [&] {
+      p.lines.push_back(std::move(line));
+      line.clear();
+    };
+    for (std::size_t i = 0; i < data.size() && p.lines.size() < lines; ++i) {
+      const auto b = data[i];
+      if (b == '\n' || b == '\r') { // CR LF, LF or CR
+        end_line();
+        i += b == '\r' && i + 1 < data.size() && data[i + 1] == '\n' ? 1 : 0;
+      } else if (b == '\t') {
+        line.append(8 - line.size() % 8, ' ');
+      } else if (b >= 32 && b < 127) {
+        line += static_cast<char>(b);
+      }
+      if (line.size() == 80) {
+        end_line();
+      }
+    }
+    if (!line.empty() && p.lines.size() < lines) {
+      end_line();
+    }
+    return p;
+  }
+  for (std::size_t at = 0; at < data.size() && p.lines.size() < lines; at += 16) {
+    auto line = std::format("{:06X} ", at);
+    std::string characters;
+    for (std::size_t i = 0; i < 16; ++i) {
+      if (at + i < data.size()) {
+        const auto b = data[at + i];
+        line += std::format(" {:02X}", b);
+        characters += b >= 32 && b < 127 ? static_cast<char>(b) : '.';
+      } else {
+        line += "   ";
+      }
+    }
+    p.lines.push_back(line + "  " + characters);
+  }
+  return p;
+}
+
+} // namespace vitrine::host
